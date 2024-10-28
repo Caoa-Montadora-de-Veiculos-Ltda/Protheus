@@ -157,8 +157,8 @@ DEFINE MSDIALOG oMov140 FROM aSizeHalf[7],0 TO aSizeHalf[6],aSizeHalf[5] TITLE (
 	@ aPos[1,1] + 004, aPos[1,2] + 350 SAY cBloqVei SIZE 100,08 OF oMov140 PIXEL COLOR CLR_RED
 	@ aPos[1,1] + 004, aPos[1,4] - 097 SAY "<< " + cChaInt + " >>" SIZE 50,08 OF oMov140 PIXEL COLOR CLR_RED
 	@ aPos[1,1] + 003, aPos[1,4] - 050 BUTTON oGrpSair PROMPT "SAIR" OF oMov140 SIZE 50,10 PIXEL ACTION oMov140:End() //SAIR
-
 	// Fim Veiculo
+
 	// --------------------- //
 	// Movimentacoes Fiscais // 
 	// --------------------- //
@@ -174,9 +174,9 @@ DEFINE MSDIALOG oMov140 FROM aSizeHalf[7],0 TO aSizeHalf[6],aSizeHalf[5] TITLE (
 		SIZE 200,08 PIXEL WHEN !Empty(cPesqV) // Exibir NFs de frete em linhas separadas
 
 	@ aPos[2,1] + 008, aPos[2,2] + 165 SAY "Ordem" SIZE 50,08 OF oMov140 PIXEL
-
 	@ aPos[2,1] + 007, aPos[2,2] + 185 RADIO oRadio VAR nRadio PROMPT "Cronologica", "Cronologica Inversa" 3D OF oMov140 PIXEL SIZE 075,10 // Cronologica / Cronologica Inversa
 	oRadio:bChange := {|| FS_ORDEM(nRadio) }
+
 	// Listbox Movimentacoes Fiscais
 	oLbMov140 := TWBrowse():New( aPos[2,1]+035, aPos[2,2]+001, aPos[2,4]-4, aPos[2,3]-(aPos[2,1]+36),,,,oMov140 ,,,,,,,,,,,,.F.,,.T.,,.F.,,, )
 	oLbMov140:AddColumn( TCColumn():New( "Data"                          , { || Transform(aMov[oLbMov140:nAt,1], "@D")                } ,,,,"LEFT",  025 ,.F.,.F.,,,,.F.,) )
@@ -189,9 +189,8 @@ DEFINE MSDIALOG oMov140 FROM aSizeHalf[7],0 TO aSizeHalf[6],aSizeHalf[5] TITLE (
 	oLbMov140:AddColumn( TCColumn():New( "NF/Serie"                      , { || aMov[oLbMov140:nAt,7]                                 } ,,,,"LEFT",  043 ,.F.,.F.,,,,.F.,) )
 	oLbMov140:AddColumn( TCColumn():New( "Valor"                         , { || Transform(aMov[oLbMov140:nAt, 8], "@E 99,999,999.99") } ,,,,"RIGHT", 042 ,.F.,.F.,,,,.F.,) )
 	oLbMov140:AddColumn( TCColumn():New( "Custo+Frete"                   , { || Transform(aMov[oLbMov140:nAt,12], "@E 99,999,999.99") } ,,,,"RIGHT", 042 ,.F.,.F.,,,,.F.,) )
-	oLbMov140:AddColumn( TCColumn():New( "Fornecedor/Clisnte"            , { || aMov[oLbMov140:nAt,9]                                 } ,,,,"LEFT",  120 ,.F.,.F.,,,,.F.,) )
+	oLbMov140:AddColumn( TCColumn():New( "Fornecedor/Cliente"            , { || aMov[oLbMov140:nAt,9]                                 } ,,,,"LEFT",  120 ,.F.,.F.,,,,.F.,) )
 	oLbMov140:AddColumn( TCColumn():New( "Transacao/Atendimento"         , { || aMov[oLbMov140:nAt,10]                                } ,,,,"LEFT",  040 ,.F.,.F.,,,,.F.,) )
-
 	If VVF->(FieldPos("VVF_NUMOP")) <> 0
 		oLbMov140:AddColumn( TCColumn():New( AllTrim(RetTitle("VVF_NUMOP")) , { || aMov[oLbMov140:nAt,15]                              } ,,,,"LEFT",  042 ,.F.,.F.,,,,.F.,) )
 	EndIf
@@ -212,6 +211,7 @@ DEFINE MSDIALOG oMov140 FROM aSizeHalf[7],0 TO aSizeHalf[6],aSizeHalf[5] TITLE (
 							aInt[oLbInt140:nAt,4] }}
 	// Fim Listbox Movimentacoes Internas
 	// Fim Movimentacoes Internas
+
 	// Atendimentos Não Finalizados
 	@ aPos[3,1] - 003, aPos[3,2] + (aPos[3,4] * 0.3) TO aPos[3,3], aPos[3,4] + 001 LABEL (" " + "Atendimentos Nao Finalizados" + " ") OF oMov140 PIXEL // Atendimentos Nao Finalizados
 
@@ -281,7 +281,7 @@ Static Function FS_PESQVEI(nTip, aPos, lPEVC140VEI)
 Local aRet      := {}
 Local lRet      := .f.
 Local nTam      := 0
-Local cNome     := ""
+//Local cNome     := ""
 Local cFilMov   := ""
 Local cQuery    := ""
 Local cQAlSC6   := "SQLSC6"  // VV1
@@ -290,31 +290,37 @@ Local cQAlSB1   := "SQLSB1"  // SB1
 
 Local cQAlVV1	:= "SQLVV1"	 // VV1
 Local cQAlSB2   := "SQLSB2"  // SB2
-Local cQAlVVFG  := "SQLVVFG" // VVF/VVG
-Local cQAlVV0A  := "SQLVV0A" // VV0/VVA/VV9
-Local cQAlSF2	:= "SQLSF2"	 // SF2
-Local cQSD3OP	:= "SQD3"
-
-Local cQAlSD1   := "SQLSD1"  // SD1
-Local cQAlSD2   := "SQLSD2"  // SD2
+//Local cQAlVVFG  := "SQLVVFG" // VVF/VVG
+//Local cQAlVV0A  := "SQLVV0A" // VV0/VVA/VV9
+//Local cQAlSF2	:= "SQLSF2"	 // SF2
+//Local cQSD3OP	:= "SQD3"
+//Local cQSD1DV	:= "SQD1"
+//Local cQAlSD1   := "SQLSD1"  // SD1
+//Local cQAlSD2   := "SQLSD2"  // SD2
 Local cQAlSD3   := "SQLSD3"  // SD3
 Local cSTATUS   := ""
+Local cQSDB := "SQSDB"
+Local cQSD3 := "SQSD3"
+Local cQSC6 := "SQSC6"
+Local cQSD1 := "SQSD1"
+
+Local dData
 
 //Local aVV1      := {}
 //Local cGetKey   := Alltrim(cPesqV)
-Local cNroNF    := ""
-Local cSerNF    := ""
+//Local cNroNF    := ""
+//Local cSerNF    := ""
 Local cB1COD    := ""
 Local cVV1MOD	:= ""
 Local cVV1SEG	:= ""
 //Local lAchouVV1 := .f.
 
 Local nCont     := 0
-Local nCntFor   := 0
-Local aNFsTodas := {} // TODAS NFs de Frete relacionadas
+//Local nCntFor   := 0
+//Local aNFsTodas := {} // TODAS NFs de Frete relacionadas
 Local cGruVei   := PadR(GetMv("MV_GRUVEI"),SX3->(TamSX3('B1_GRUPO')[1])) // Grupo do Veiculo
-Local lTIPMOV   := ( VV0->(FieldPos("VV0_TIPMOV")) > 0 ) // Tipo de Movimento ( Normal / Agregacao / Desagregacao )
-Local lNUMOP    := ( VVF->(FieldPos("VVF_NUMOP")) > 0 ) // Numero da OP quando intergado com SIGAPCP
+//Local lTIPMOV   := ( VV0->(FieldPos("VV0_TIPMOV")) > 0 ) // Tipo de Movimento ( Normal / Agregacao / Desagregacao )
+//Local lNUMOP    := ( VVF->(FieldPos("VVF_NUMOP")) > 0 ) // Numero da OP quando intergado com SIGAPCP
 //
 Local cNamSB1   := RetSqlName("SB1")
 Local cNamSB2   := RetSqlName("SB2")
@@ -323,38 +329,41 @@ Local cNamSD2   := RetSqlName("SD2")
 Local cNamSD3   := RetSqlName("SD3")
 Local cNamSA1   := RetSqlName("SA1")
 Local cNamSA2   := RetSqlName("SA2")
-Local cNamVVF   := RetSqlName("VVF")
-Local cNamVVG   := RetSqlName("VVG")
-Local cNamVV9   := RetSqlName("VV9")
-Local cNamVV0   := RetSqlName("VV0")
-Local cNamVVA   := RetSqlName("VVA")
+//Local cNamVVF   := RetSqlName("VVF")
+//Local cNamVVG   := RetSqlName("VVG")
+//Local cNamVV9   := RetSqlName("VV9")
+//Local cNamVV0   := RetSqlName("VV0")
+//Local cNamVVA   := RetSqlName("VVA")
 Local cNamSF4   := RetSqlName("SF4")
 Local cNamVOO   := RetSqlName("VOO")
 Local cNamSF5   := RetSqlName("SF5")
-Local cNamSF2   := RetSqlName("SF2")
+//Local cNamSF2   := RetSqlName("SF2")
+Local cNamSDB	:= RetSqlName("SDB")
+Local cNamSC6	:= RetSqlName("SC6")
 //
 Local cFilSA1   := ""
 Local cFilSA2   := ""
 Local cFilSF4   := ""
 //
-Local cAgrDes   := ""
-Local cDescTES  := ""
+//Local cAgrDes   := ""
+//Local cDescTES  := ""
 //
 Local cBkpFilAnt := cFilAnt
+Local cFil := ""
 //Local cAuxEmpresa := ""
 //
 Local nRECVOO   := 0
 //
 //Local lVVF_TIPDOC := ( VVF->(FieldPos("VVF_TIPDOC")) > 0 )
-Local lVV0_TIPDOC := ( VV0->(FieldPos("VV0_TIPDOC")) > 0 )
+//Local lVV0_TIPDOC := ( VV0->(FieldPos("VV0_TIPDOC")) > 0 )
 Local lVV1_MSBLQL := ( VV1->(FieldPos("VV1_MSBLQL")) > 0 )
 //
-Local xOrd01    := ctod("")
-Local xOrd11    := ""
+//Local xOrd01    := ctod("")
+//Local xOrd11    := ""
 //
-Local lFuncFrete := FindFunction("VA1800111_LevantaTodasNFsFretes")
+//Local lFuncFrete := FindFunction("VA1800111_LevantaTodasNFsFretes")
 //
-Local lFim
+//Local lFim
 //
 aMov     := {}
 aInt     := {}
@@ -406,7 +415,7 @@ Else
 		lRet := .f.
 		//cChaInt:= VV1->VV1_CHAINT
 		cPesqV := left(SC6->C6_CHASSI + space(30), 30)
-        cPesqV   := cChassi
+    	cPesqV := cChassi
 
 		cQuery := "SELECT               "    //Chassi interno   VV1.VV1_CHAINT
 		cQuery += "       SC6.C6_CHASSI "    //VV1.VV1_CHASSI
@@ -451,15 +460,14 @@ Else
 			aVei[3,3] := Alltrim(( cQAlSC6 )->( C6_XCOREXT ))
 			aVei[4,3] := Transform(( cQAlSC6 )->( C6_XFABMOD ), "@R 9999/9999")
 			aVei[5,3] := IIF(!Empty(cPlaVei), Transform(cPlaVei, X3Picture("VV1_PLAVEI")), "")
-    
-    // Ponto de Entrada para retorno de Informacoes customizadas do Veiculo
+
+			// Ponto de Entrada para retorno de Informacoes customizadas do Veiculo
 			////If lPEVC140VEI
 				////nTamPadrao := 5 // Tamanho padrão do vetor "aVei" (Informacoes Chassi - Descricao VEICULO)
 
 				/*aVeiAux := ExecBlock("VC140VEI", .f., .f., { 1, cChassi, cChaInt })*/
 
 				// Colunas customizadas pelo Ponto de Entrada referente ao Veiculo
-
 				////For nCont := 1 to Len(aVeiAux)
 				////	aVei[nTamPadrao + nCont, 3] := aVeiAux[nCont,1] // Incluir apenas os dados
 				////Next
@@ -555,7 +563,6 @@ Else
 				cQuery += "   AND SB2.B2_QATU > 0 " // Somente Registros com Estoque
 				cQuery += "   AND SB2.D_E_L_E_T_  = ' '"
 				dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cQAlSB2 , .F., .T. )
-
 				If !( cQAlSB2 )->( Eof() ) .AND.  Empty(cSitVei)
 					cFilAtu := "Em estoque na filial " + ( cQAlSB2 )->( B2_FILIAL )  // Em estoque na filial
    				nTam := aScan(aFil,{|x| x[1] == cFilAnt })
@@ -631,7 +638,7 @@ Else
 				( cQAlSD3 )->( dbCloseArea() )
 			
 			EndIf
-
+			/*
 			// Movimentacao Externa -> Entradas //
 			// Rubens - 07/08/2009
 			// Se a VV1 for exclusiva, deve pesquisar pelo CHASSI do Veiculo
@@ -829,7 +836,84 @@ Else
 				( cQAlVVFG )->( DbSkip() )
 			EndDo
 			( cQAlVVFG )->( dbCloseArea() )
+			//victor \/ inicio
+			// Movimentacao Externa -> Entradas de Devolu��o pelo Documento de Entrada - SD1//
+			// Victor - 22/10/2024
+			cQuery := " SELECT SF1.F1_FILIAL, SD1.D1_PEDIDO, SF1.F1_EMISSAO, SD1.D1_TES, SD1.D1_NFORI,"
+			cQuery += " SF1.F1_DOC, SF1.F1_SERIE, SF1.F1_FORNECE, SF1.F1_LOJA, SD1.D1_VUNIT, "
+			cQuery += " SD1.D1_TOTAL, SF1.R_E_C_N_O_ RECSF1, SF1.F1_TIPO, SF1.F1_ESPECIE "
+			cQuery += 	" FROM SD1010 SD1 "
+			cQuery += 		" INNER JOIN SF1010 SF1 "
+        	cQuery += 		" ON SF1.F1_FILIAL = SD1.D1_FILIAL "
+        	cQuery +=		" AND SF1.F1_DOC = SD1.D1_DOC "
+	        cQuery += 		" AND SF1.F1_SERIE = SD1.D1_SERIE "
+        	cQuery += 		" AND SF1.D_E_L_E_T_ = ' ' "
+		    cQuery +=   	" AND SF1.F1_FORNECE = SD1.D1_FORNECE "
+        	cQuery += 		" AND SF1.F1_LOJA = SD1.D1_LOJA "
+			cQuery += " WHERE SD1.D1_FILIAL = '"+xFilial("SD1")+"'"
+			cQuery += "	AND  SD1.D1_CHASSI = '" + cChassi +"' "
+			cQuery += " AND SD1.D_E_L_E_T_ = ' ' "
 
+			dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cQSD1DV , .F., .T. )
+
+			While !( cQSD1DV )->( Eof() )
+
+				cSitVVF := "" //left(X3CBOXDESC("VVF_SITNFI",( cQAlVVFG )->( VVF_SITNFI ))+space(15),15)
+				cOpeVVF := ""
+				cTipDoc := ( cQSD1DV )->F1_ESPECIE //PadR( X3CBOXDESC("VVF_TIPDOC", ( cQAlVVFG )->VVF_TIPDOC ) , 15 )
+				cNumOP  := ""
+
+				If !Empty( ( cQSD1DV )->F1_TIPO ) .AND. ( cQSD1DV )->F1_TIPO == 'D'
+					cOpeVVF := "Devolucao" // Agregacao / Desagregacao
+				Else
+					cOpeVVF := ( cQSD1DV )->F1_TIPO
+				EndIf
+
+				If !Empty(( cQSD1DV )->( F1_DOC ))
+					cDescTES := ( cQSD1DV )->( D1_TES )+"-"+left(FM_SQL("SELECT F4_TEXTO FROM "+cNamSF4+" WHERE F4_FILIAL='"+cFilSF4+"' AND F4_CODIGO='"+( cQSD1DV )->( D1_TES )+"' AND D_E_L_E_T_=' '"),18)
+				Else
+					cDescTES := " - "
+				EndIf
+
+				cFilMov := ""
+				nTam := aScan(aFil,{|x| x[1] == cFilAnt })
+				If nTam > 0
+					cFilMov += "-"+left(aFil[nTam,2]+space(20),20)
+				EndIf
+
+				cNome := ""
+				If ( cQSD1DV )->F1_TIPO == 'D' // Devolucao = Cliente
+					cNome := left(FM_SQL("SELECT A1_NOME FROM "+cNamSA1+" WHERE A1_FILIAL='"+cFilSA1+"' AND A1_COD='"+( cQSD1DV )->( F1_FORNECE )+"' AND A1_LOJA='"+( cQSD1DV )->( F1_LOJA )+"' AND D_E_L_E_T_=' '"),30)
+				Else
+					cNome := left(FM_SQL("SELECT A2_NOME FROM "+cNamSA2+" WHERE A2_FILIAL='"+cFilSA2+"' AND A2_COD='"+( cQSD1DV )->( F1_FORNECE )+"' AND A2_LOJA='"+( cQSD1DV )->( F1_LOJA )+"' AND D_E_L_E_T_=' '"),30)
+				EndIf
+
+				cNumOP := "" //(cQAlVVFG)->VVF_NUMOP
+
+				// ENTRADA 
+				Aadd(aMov,{	;
+					stod(( cQSD1DV )->( F1_EMISSAO )) , ; // 01
+					cFilAnt+cFilMov , ; // 02
+					"2-"+"Entrada" , ; // 03  str(30)
+					cOpeVVF , ; // 04
+					cDescTES , ; // 05
+					cSitVVF , ; // 06
+					( cQSD1DV )->( F1_DOC )+"-"+( cQSD1DV )->( F1_SERIE ) , ; // 07
+					( cQSD1DV )->( D1_VUNIT ) , ; // 08
+					( cQSD1DV )->( F1_FORNECE )+"-"+( cQSD1DV )->( F1_LOJA )+" "+cNome , ; // 09
+					( cQSD1DV )->( D1_NFORI ) , ; // 10
+					( cQSD1DV )->( F1_EMISSAO ) , ; // 11
+					( cQSD1DV )->( D1_TOTAL ) , ; // 12
+					"" ,; // 13
+					cTipDoc ,;  // 14
+					cNumOP })  // 15
+				//
+
+				dbSelectArea(cQSD1DV)
+				( cQSD1DV )->( DbSkip() )
+			EndDo
+			( cQSD1DV )->( dbCloseArea() )
+			//victor /\ fim
 			// Movimentacao Externa -> Saidas //
 			// Rubens - 07/08/2009
 			// Se a VV1 for exclusiva, deve pesquisar pelo CHASSI do Veiculo
@@ -858,7 +942,7 @@ Else
 
 			lFim := !( cQAlVV0A )->( Eof() )
 
-      If lFim 
+			If lFim 
 				While !( cQAlVV0A )->( Eof() )
 				
 					cSitVV0 := left(X3CBOXDESC("VV0_SITNFI",( cQAlVV0A )->( VV0_SITNFI ))+space(15),15)
@@ -990,29 +1074,6 @@ Else
 				// Movimentacao Externa -> Saidas //
 				// Victor Matos - 21/10/2024
 				// Se a VV1 for exclusiva, deve pesquisar pelo CHASSI do Veiculo
-				/*
-				cQuery := "SELECT VV0.VV0_FILIAL , VV0.VV0_DTHEMI , VV0.VV0_NUMTRA , VV0.VV0_OPEMOV , VV0.VV0_SITNFI , VV0.VV0_DATMOV , VV0.VV0_CLIFOR , VVA.VVA_CODTES , VV0.VV0_TIPFAT , VV9.VV9_STATUS , "
-				cQuery +=       " VV0.VV0_NUMNFI , VV0.VV0_SERNFI , VV0.VV0_NNFFDI , VV0.VV0_SNFFDI , VV0.VV0_CODCLI , VV0.VV0_LOJA , VVA.VVA_VALVDA , VVA.VVA_VCAVEI , VVA.VVA_VALFRE , VV0.R_E_C_N_O_ RECVV0 "
-				cQuery += "     , VV0.VV0_TIPDOC "
-				If lTIPMOV
-					cQuery += ", VV0.VV0_TIPMOV "
-				EndIf
-				cQuery += " FROM "+cNamVVA+" VVA "
-				cQuery +=        " JOIN "+cNamVV0+" VV0 "
-				cQuery +=             " ON VV0.VV0_FILIAL = VVA.VVA_FILIAL "
-				cQuery +=            " AND VV0.VV0_NUMTRA = VVA.VVA_NUMTRA "
-				cQuery +=            " AND VV0.D_E_L_E_T_=' ' "
-				cQuery +=  " LEFT JOIN "+cNamVV9+" VV9 "
-				cQuery +=             " ON VV9.VV9_FILIAL = VVA.VVA_FILIAL "
-				cQuery +=            " AND VV9.VV9_NUMATE = VVA.VVA_NUMTRA "
-				cQuery +=            " AND VV9.D_E_L_E_T_=' ' "
-				cQuery += " WHERE VVA.VVA_FILIAL = '"+xFilial("VVA")+"' AND "
-				cQuery +=       " VVA.VVA_CHAINT = '"+cChaInt+"' AND "
-				If !lVNFCanc // Nao mostrar NFs Cacneladas
-					cQuery += "VV0.VV0_SITNFI <> '0' AND "
-				EndIf
-				cQuery +=       " VVA.D_E_L_E_T_ = ' '"
-				*/
 				cQuery := "SELECT SF2.F2_FILIAL, SD2.D2_PEDIDO, SF2.F2_EMISSAO, SF2.F2_TIPOCLI, SD2.D2_TES, "
         		cQuery += "SF2.F2_DOC, SF2.F2_SERIE, SF2.F2_CLIENTE, SF2.F2_LOJA, SD2.D2_PRCVEN, SD2.D2_CUSTO1, SD2.D2_VALFRE, SF2.R_E_C_N_O_ RECSF2, "
 				cQuery += "SF2.F2_TIPO "
@@ -1020,12 +1081,14 @@ Else
 				cQuery += 		"INNER JOIN "+cNamSF2+" SF2 "
     			cQuery += 		"ON SF2.F2_FILIAL = SD2.D2_FILIAL "
 				cQuery += 		"AND SF2.F2_DOC = SD2.D2_DOC "
+				cQuery += 		"AND SF2.F2_SERIE = SD2.D2_SERIE "
+				cQuery += 		"AND SF2.F2_CLIENTE = SD2.D2_CLIENTE "
+				cQuery += 		"AND SF2.F2_LOJA = SD2.D2_LOJA "
 				cQuery += 		"AND SF2.D_E_L_E_T_ = ' ' "
 				cQuery += "WHERE SD2.D_E_L_E_T_ = ' ' AND "
 				cQuery += 		" SD2.D2_FILIAL = '"+xFilial("SD2")+"' AND "
-				cQuery += 		" SD2.D2_NUMSERI = '"+cChassi+"' "
-
-				//cQuery := ChangeQuery(cQuery)
+				cQuery += 		" SD2.D2_NUMSERI = '"+cChassi+"' AND "
+				cQuery +=		" SD2.D2_COD = '"+cB1COD+"' "
 
 				dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cQAlSF2 , .F., .T. ) // cQAlVV0A
 
@@ -1033,19 +1096,9 @@ Else
 				
 					//cSitVV0 := left(X3CBOXDESC("VV0_SITNFI",( cQAlVV0A )->( VV0_SITNFI ))+space(15),15)
 					cSitVV0 := ""
-					cOpeVV0 := "Venda"
+					cOpeVV0 := ""
 					cAgrDes := ""
 					cTipDoc := "NF"//( cQAlSF2 )->F2_TIPO
-
-					//If lTIPMOV .and. ( cQAlVV0A )->( VV0_TIPMOV ) <> "0"
-					//	cAgrDes := ( cQAlVV0A )->( VV0_TIPMOV )
-					//EndIf
-
-					//If !Empty(cAgrDes)
-					//	cOpeVV0 := IIf(cAgrDes=="1","Agregacao","Desagregacao") // Agregacao / Desagregacao
-					//Else
-					//	cOpeVV0 := left(X3CBOXDESC("VV0_OPEMOV",( cQAlVV0A )->( VV0_OPEMOV ))+space(15),15)
-					//EndIf
 
 					cFilMov := ""
 					nTam := aScan(aFil,{|x| x[1] == cFilAnt })
@@ -1055,11 +1108,6 @@ Else
 
 					cNroNF := ( cQAlSF2 )->( F2_DOC )
 					cSerNF := ( cQAlSF2 )->( F2_SERIE )
-					//If ( cQAlSF2 )->( VV0_TIPFAT ) == "2" // Faturamento Direto
-					//	cNroNF := ( cQAlSF2 )->( VV0_NNFFDI )
-					//	cSerNF := ( cQAlSF2 )->( VV0_SNFFDI )
-					//EndIf
-
 					If ! Empty(cNroNF)
 						cDescTES := ( cQAlSF2 )->( D2_TES )+"-"+left(FM_SQL("SELECT F4_TEXTO FROM "+cNamSF4+" WHERE F4_FILIAL='"+cFilSF4+"' AND F4_CODIGO='"+( cQAlSF2 )->( D2_TES )+"' AND D_E_L_E_T_=' '"),18)
 					Else
@@ -1068,94 +1116,280 @@ Else
 					EndIf
 					
 					cSTATUS := ""
-					//If cSTATUS == "A" .and. lVendid
-					//	cSTATUS := "X"
-					//EndIf
-					If ( cQAlSF2 )->F2_TIPO == 'N' // N=NF Normal - D=Devolucao - C=NFComplementar ou Conhec. - Trans=NFcomplementar de ICMS - P=NFcomplementar de IPI
-						cSTATUS := "F" // F - Para entrar no vetor de Movimentacoes
-					EndIf
+
+					Do Case
+						Case ( cQAlSF2 )->F2_TIPO == 'N' // N=NF Normal - D=Devolucao - C=NFComplementar ou Conhec. - Trans=NFcomplementar de ICMS - P=NFcomplementar de IPI
+							cOpeVV0 := "Venda"
+						Case ( cQAlSF2 )->F2_TIPO == 'D'
+							cOpeVV0 := "Devolucao"
+						Case ( cQAlSF2 )->F2_TIPO == 'C'
+							cOpeVV0 := "NF Compl."
+						Case ( cQAlSF2 )->F2_TIPO == 'Transp.I'
+							cOpeVV0 := "NF Compl. ICMS"
+						Case ( cQAlSF2 )->F2_TIPO == 'P'
+							cOpeVV0 := "NF Compl. IPI"
+					EndCase
 
 					cNome := ""
-					//If ( cQAlSF2 )->( F2_TIPOCLI ) == "R" // Fornecedor
-					//	cNome := left(FM_SQL("SELECT A2_NOME FROM "+cNamSA2+" WHERE A2_FILIAL='"+cFilSA2+"' AND A2_COD='"+( cQAlSF2 )->( F2_CLIENTE )+"' AND A2_LOJA='"+( cQAlSF2 )->( F2_LOJA )+"' AND D_E_L_E_T_=' '"),30)
-					//Else
-						cNome := left(FM_SQL("SELECT A1_NOME FROM "+cNamSA1+" WHERE A1_FILIAL='"+cFilSA1+"' AND A1_COD='"+( cQAlSF2 )->( F2_CLIENTE )+"' AND A1_LOJA='"+( cQAlSF2 )->( F2_LOJA )+"' AND D_E_L_E_T_=' '"),30)
-					//EndIf
+					cNome := left(FM_SQL("SELECT A1_NOME FROM "+cNamSA1+" WHERE A1_FILIAL='"+cFilSA1+"' AND A1_COD='"+( cQAlSF2 )->( F2_CLIENTE )+"' AND A1_LOJA='"+( cQAlSF2 )->( F2_LOJA )+"' AND D_E_L_E_T_=' '"),30)
 
-					//If cSTATUS <> "F" .and. Empty( cNroNF+cSerNF ) .and. ( ( cQAlVV0A )->( VV0_OPEMOV )+( cQAlVV0A )->( VV0_SITNFI ) ) $ cAte
-					//	Aadd(aAte,{ ;
-					//		cSTATUS,;
-					//		stod(( cQAlVV0A )->( VV0_DATMOV )),;
-					//		cFilAnt+cFilMov,;
-					//		( cQAlVV0A )->( VV0_NUMTRA ),;
-					//		( cQAlVV0A )->( VVA_CODTES )+"-"+left(FM_SQL("SELECT F4_TEXTO FROM "+cNamSF4+" WHERE F4_FILIAL='"+cFilSF4+"' AND F4_CODIGO='"+( cQAlVV0A )->( VVA_CODTES )+"' AND D_E_L_E_T_=' '"),18),;
-					//		( cQAlVV0A )->( VVA_VALVDA ),;
-					//		( cQAlVV0A )->( VV0_CODCLI )+"-"+( cQAlVV0A )->( VV0_LOJA )+" " + cNome })
-					//Else
-						// SAIDA
-						Aadd(aMov,{ ;
-							stod(( cQAlSF2 )->( F2_EMISSAO )) ,; // 01
-							cFilAnt+cFilMov ,; // 02
-							"1-"+"Saida" ,; // 03 STR0029
-							cOpeVV0 ,; // 04
-							cDescTES ,; // 05
-							cSitVV0 ,; // 06
-							cNroNF+"-"+cSerNF ,; // 07
-							( cQAlSF2 )->( D2_PRCVEN ) ,; // 08
-							( cQAlSF2 )->( F2_CLIENTE )+"-"+( cQAlSF2 )->( F2_LOJA )+" "+cNome ,; // 09
-							( cQAlSF2 )->( D2_PEDIDO ) ,; // 10
-							( cQAlSF2 )->( F2_EMISSAO ) ,; // 11
-							( cQAlSF2 )->( D2_CUSTO1 )+( cQAlSF2 )->( D2_VALFRE ) ,; // 12
-							( cQAlSF2 )->( RECSF2 ),; // 13
-							cTipDoc ,;  // 14
-							"" })  // 15
-						//
+					// SAIDA
+					Aadd(aMov,{ ;
+						stod(( cQAlSF2 )->( F2_EMISSAO )) ,; // 01
+						cFilAnt+cFilMov ,; // 02
+						"1-"+"Saida" ,; // 03 STR0029
+						cOpeVV0 ,; // 04
+						cDescTES ,; // 05
+						cSitVV0 ,; // 06
+						cNroNF+"-"+cSerNF ,; // 07
+						( cQAlSF2 )->( D2_PRCVEN ) ,; // 08
+						( cQAlSF2 )->( F2_CLIENTE )+"-"+( cQAlSF2 )->( F2_LOJA )+" "+cNome ,; // 09
+						( cQAlSF2 )->( D2_PEDIDO ) ,; // 10
+						( cQAlSF2 )->( F2_EMISSAO ) ,; // 11
+						( cQAlSF2 )->( D2_CUSTO1 )+( cQAlSF2 )->( D2_VALFRE ) ,; // 12
+						( cQAlSF2 )->( RECSF2 ),; // 13
+						cTipDoc ,;  // 14
+						"" })  // 15
+					//
+					If lVNFComp .and. !Empty(( cQAlSF2 )->( F2_DOC )) //.and. ( !lVV0_TIPDOC .or. ( cQAlVV0A )->( VV0_TIPDOC ) <> '2' )
+						cQuery := "SELECT SD2.D2_EMISSAO , SD2.D2_TES , SD2.D2_DOC , SD2.D2_SERIE , SD2.D2_TOTAL , SD2.D2_CLIENTE , SD2.D2_LOJA , SA1.A1_NOME , SD2.D2_TOTAL "
+						cQuery +=  " FROM "+cNamSD2+" SD2 "
+						cQuery +=         " JOIN "+cNamSA1+" SA1 "
+						cQuery +=               " ON SA1.A1_FILIAL = '"+xFilial("SA1")+"'"
+						cQuery +=              " AND SA1.A1_COD = SD2.D2_CLIENTE "
+						cQuery +=              " AND SA1.A1_LOJA = SD2.D2_LOJA "
+						cQuery +=              " AND SA1.D_E_L_E_T_ = ' ' "
+						cQuery += "WHERE SD2.D2_FILIAL ='" + xFilial("SD2") + "' AND "
+						cQuery +=      " SD2.D2_NFORI ='"+( cQAlSF2 )->F2_DOC+"' AND "
+						cQuery +=      " SD2.D2_SERIORI = '"+( cQAlSF2 )->F2_SERIE+"' AND "
+						cQuery +=      " SD2.D2_COD = '"+cB1COD+"' AND "
+						cQuery +=      " SD2.D2_TIPO ='C' AND "
+						cQuery +=      " SD2.D_E_L_E_T_ =' ' "
+						dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cQAlSD2 , .F., .T. )
+						While !( cQAlSD2 )->( Eof() )
 
-						If lVNFComp .and. !Empty(( cQAlSF2 )->( F2_DOC )) //.and. ( !lVV0_TIPDOC .or. ( cQAlVV0A )->( VV0_TIPDOC ) <> '2' )
-							cQuery := "SELECT SD2.D2_EMISSAO , SD2.D2_TES , SD2.D2_DOC , SD2.D2_SERIE , SD2.D2_TOTAL , SD2.D2_CLIENTE , SD2.D2_LOJA , SA1.A1_NOME , SD2.D2_TOTAL "
-							cQuery +=  " FROM "+cNamSD2+" SD2 "
-							cQuery +=         " JOIN "+cNamSA1+" SA1 "
-							cQuery +=               " ON SA1.A1_FILIAL = '"+xFilial("SA1")+"'"
-							cQuery +=              " AND SA1.A1_COD = SD2.D2_CLIENTE "
-							cQuery +=              " AND SA1.A1_LOJA = SD2.D2_LOJA "
-							cQuery +=              " AND SA1.D_E_L_E_T_ = ' ' "
-							cQuery += "WHERE SD2.D2_FILIAL ='" + xFilial("SD2") + "' AND "
-							cQuery +=      " SD2.D2_NFORI ='"+( cQAlSF2 )->F2_DOC+"' AND "
-							cQuery +=      " SD2.D2_SERIORI = '"+( cQAlSF2 )->F2_SERIE+"' AND "
-							cQuery +=      " SD2.D2_COD = '"+cB1COD+"' AND "
-							cQuery +=      " SD2.D2_TIPO ='C' AND "
-							cQuery +=      " SD2.D_E_L_E_T_ =' ' "
-							dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cQAlSD2 , .F., .T. )
-							While !( cQAlSD2 )->( Eof() )
+							// COMPLEMENTO 
+							Aadd(aMov,{	;
+								stod(( cQAlSD2 )->( D2_EMISSAO )) , ; // 01
+								cFilAnt+cFilMov , ; // 02
+								"1-"+"Saida" , ; // 03 STR0029
+								" " , ; // 04 STR0050
+								( cQAlSD2 )->( D2_TES )+"-"+left(FM_SQL("SELECT F4_TEXTO FROM "+cNamSF4+" WHERE F4_FILIAL='"+cFilSF4+"' AND F4_CODIGO='"+( cQAlSD2 )->( D2_TES )+"' AND D_E_L_E_T_=' '"),18) , ; // 05
+								cSitVV0 , ; // 06
+								( cQAlSD2 )->( D2_DOC )+"-"+( cQAlSD2 )->( D2_SERIE ) , ; // 07
+								( cQAlSD2 )->( D2_TOTAL ) , ; // 08
+								( cQAlSD2 )->( D2_CLIENTE )+"-"+( cQAlSD2 )->( D2_LOJA )+" "+( cQAlSD2 )->( A1_NOME ) , ; // 09
+								"" , ; // 10
+								dtoc(stod(( cQAlSD2 )->( D2_EMISSAO ))) , ; // 11
+								( cQAlSD2 )->( D2_TOTAL ) , ; // 12
+								-1 ,; // 13
+								"" ,;  // 14
+								"" })  // 15
+							//
+							dbSelectArea(cQAlSD2)
+							( cQAlSD2 )->( DbSkip() )
+						Enddo
+						( cQAlSD2 )->( dbCloseArea() )
+					EndIf
 
-								// COMPLEMENTO 
-								Aadd(aMov,{	;
-									stod(( cQAlSD2 )->( D2_EMISSAO )) , ; // 01
-									cFilAnt+cFilMov , ; // 02
-									"1-"+"Saida" , ; // 03 STR0029
-									" " , ; // 04 STR0050
-									( cQAlSD2 )->( D2_TES )+"-"+left(FM_SQL("SELECT F4_TEXTO FROM "+cNamSF4+" WHERE F4_FILIAL='"+cFilSF4+"' AND F4_CODIGO='"+( cQAlSD2 )->( D2_TES )+"' AND D_E_L_E_T_=' '"),18) , ; // 05
-									cSitVV0 , ; // 06
-									( cQAlSD2 )->( D2_DOC )+"-"+( cQAlSD2 )->( D2_SERIE ) , ; // 07
-									( cQAlSD2 )->( D2_TOTAL ) , ; // 08
-									( cQAlSD2 )->( D2_CLIENTE )+"-"+( cQAlSD2 )->( D2_LOJA )+" "+( cQAlSD2 )->( A1_NOME ) , ; // 09
-									"" , ; // 10
-									dtoc(stod(( cQAlSD2 )->( D2_EMISSAO ))) , ; // 11
-									( cQAlSD2 )->( D2_TOTAL ) , ; // 12
-									-1 ,; // 13
-									"" ,;  // 14
-									"" })  // 15
-								//
-								dbSelectArea(cQAlSD2)
-								( cQAlSD2 )->( DbSkip() )
-							Enddo
-							( cQAlSD2 )->( dbCloseArea() )
-						EndIf
-					//EndIf
 					( cQAlSF2 )->( DbSkip() )
 				EndDo
 				( cQAlSF2 )->( dbCloseArea() )
 			EndIf
+			*/
+//victor \/ inicio
+			// Movimentacoes SDB //
+			// Victor - 22/10/2024
+			cQuery := "SELECT SDB.DB_PRODUTO, SDB.DB_DOC, SDB.DB_SERIE, SDB.DB_TIPONF, SDB.DB_ORIGEM, SDB.DB_DATA, "
+			cQuery += "SDB.DB_CLIFOR, SDB.DB_LOJA, SDB.R_E_C_N_O_ RECSBB "
+			cQuery += "FROM "+cNamSDB+" SDB "
+			cQuery +=	"WHERE SDB.D_E_L_E_T_ = ' ' AND "
+			cQuery += 	"SDB.DB_FILIAL = '"+xFilial("SDB")+"' AND "
+			cQuery += 	"SDB.DB_NUMSERI = '"+cChassi+"' "
+			cQuery += "ORDER BY SDB.DB_DATA, SDB.R_E_C_N_O_"
+
+			dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cQSDB , .F., .T. )
+
+			While !( cQSDB )->( Eof() )
+
+				cDBPrd   := ( cQSDB )->( DB_PRODUTO )
+				cDBDoc   := ( cQSDB )->( DB_DOC )
+				cDBSerie := ( cQSDB )->( DB_SERIE )
+				cDBTpNF  := ( cQSDB )->( DB_TIPONF )
+				cDBOrig  := ( cQSDB )->( DB_ORIGEM )
+				cDBData  := ( cQSDB )->( DB_DATA )
+				cDBCliFo := ( cQSDB )->( DB_CLIFOR )
+				cDBLoja	 := ( cQSDB )->( DB_LOJA )
+				cDBRecno := ( cQSDB )->( RECSBB )
+
+				Do Case
+					Case cDBOrig == 'SD3'
+
+						cQuery := "SELECT SD3.D3_EMISSAO, SD3.D3_TM, SF5.F5_TEXTO, SD3.D3_CUSTO1, "
+						cQuery += "SD3.D3_OP, SD3.R_E_C_N_O_ RECSD3 "
+						cQuery += "FROM "+cNamSD3+" SD3 "
+						cQuery += 	"LEFT JOIN "+cNamSF5+" SF5 "
+						cQuery += 		"ON SF5.F5_FILIAL = SD3.D3_FILIAL "
+						cQuery +=		"AND SF5.F5_CODIGO = SD3.D3_TM "
+						cQuery += 		"AND SF5.D_E_L_E_T_ = ' ' "
+						cQuery += "WHERE SD3.D_E_L_E_T_ = ' ' "
+						cQuery += "AND SD3.D3_FILIAL = '"+xFilial("SD3")+"' "
+						cQuery += "AND SD3.D3_COD = '"+ cDBPrd +"' "
+						If !Empty(cDBDoc)
+							cQuery += "AND SD3.D3_DOC = '"+ cDBDoc +"' "
+						EndIf
+						cQuery += "AND (SD3.D3_NUMSERI = '"+ cChassi +"' OR SD3.D3_XCHASSI = '"+ cChassi +"') "
+
+						dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cQSD3 , .F., .T. )
+
+						dData	:= stod(cDBData)	// 01 - Data Movimentacao
+
+						cFilMov := ""
+						nTam := aScan(aFil,{|x| x[1] == cFilAnt })
+						If nTam > 0
+							cFilMov += "-"+left(aFil[nTam,2]+space(20),20)
+						EndIf
+						cFil := cFilAnt + cFilMov	//02 - Filial
+						
+						Do Case
+							Case val(( cQSD3 )->( D3_TM )) == 100
+								cTipo	:= "0-"+"OP"	// 03 - Tipo
+							Case val(( cQSD3 )->( D3_TM )) <= 500
+								cTipo	:= "2-"+"Entrada"
+							Otherwise
+								cTipo	:= "1-"+"Saida"
+						EndCase
+
+						cOperacao	:= "Interna"	// 04 - Operacao (Op, Entrada, Saida)
+						cTES 		:= ( cQSD3 )->( D3_TM ) + "-" + ( cQSD3 )->( F5_TEXTO )	// 05 - TES/TM (Codigo + Descricao)
+						cStatus		:= "-"	// 06 - Status
+						cDoc		:= IIf(!Empty(cDBDoc), cDBDoc, "-")	// 07 - Documento (NF-Serie)
+						cValor		:= ( cQSD3 )->( D3_CUSTO1 )	// 08 - Valor Unit�rio
+						cCliente	:= "-"	// 09 - Cliente
+						cTransac	:= "-"	// 10 - Transacao/Atendimento
+						cEmissao	:= ( cQSD3 )->( D3_EMISSAO )	// 11 - Data de Emissao
+						cTotal 		:= ( cQSD3 )->( D3_CUSTO1 )	// 12 - Valor Total (Custo+Frete)
+						cRecno 		:= cDBRecno/*( cQSD3 )->( RECSD3 )*/	// 13 - Recno
+						cTipoDoc 	:= Iif(val(( cQSD3 )->( D3_TM )) == 100, "Producao","Movimentacao")	// 14 - Tipo do Documento
+						cOp 		:= Iif(val(( cQSD3 )->( D3_TM )) == 100, ( cQSD3 )->( D3_OP ),"-")	// 15 - N�mero da OP
+
+						( cQSD3 )->( dbCloseArea() )
+
+					Case cDBOrig == 'SC6'
+
+						cQuery := "SELECT SC6.C6_PRCVEN, SC6.C6_TES, SC6.C6_CLI, SC6.C6_LOJA, "
+						cQuery += "SC6.C6_NUM, SC6.C6_DATFAT, SC6.C6_VALOR, SC6.C6_CLI, SC6.C6_LOJA, "
+						cQuery += "SC6.R_E_C_N_O_ RECSC6, SA1.A1_NOME "
+						cQuery += "FROM "+cNamSC6+" SC6 "
+						cQuery +=	" JOIN "+cNamSA1+" SA1 "
+						cQuery +=		" ON SA1.A1_FILIAL = '"+xFilial("SA1")+"' "
+						cQuery +=		" AND SA1.A1_COD = SC6.C6_CLI "
+						cQuery +=		" AND SA1.A1_LOJA = SC6.C6_LOJA "
+						cQuery +=		" AND SA1.D_E_L_E_T_ = ' ' "
+						cQuery += "WHERE SC6.C6_PRODUTO = '"+ cDBPrd +"' "
+						cQuery += "AND SC6.C6_NOTA = '"+ cDBDoc +"' "
+						cQuery += "AND SC6.C6_SERIE = '"+ cDBSerie +"' "
+						cQuery += "AND (SC6.C6_NUMSERI = '"+ cChassi +"' OR SC6.C6_CHASSI = '"+ cChassi +"') "
+						cQuery += "AND SC6.D_E_L_E_T_ = ' ' "
+
+						dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cQSC6 , .F., .T. )
+
+						dData	:= stod(cDBData)	// 01 - Data Movimentacao
+
+						cFilMov := ""
+						nTam := aScan(aFil,{|x| x[1] == cFilAnt })
+						If nTam > 0
+							cFilMov += "-"+left(aFil[nTam,2]+space(20),20)
+						EndIf
+						cFil := cFilAnt + cFilMov	//02 - Filial
+						
+						cTipo		:= "1-"+"Saida"	// 03 - Tipo
+						cOperacao	:= "Venda"	// 04 - Operacao (Op, Entrada, Saida)
+						cTES 		:= ( cQSC6 )->( C6_TES )+"-"+left(FM_SQL("SELECT F4_TEXTO FROM "+cNamSF4+" WHERE F4_FILIAL='"+cFilSF4+"' AND F4_CODIGO='"+( cQSC6 )->( C6_TES )+"' AND D_E_L_E_T_=' '"),18)	// 05 - TES/TM (Codigo + Descricao)
+						cStatus		:= "-"	// 06 - Status
+						cDoc		:= cDBDoc+"-"+cDBSerie	// 07 - Documento (NF-Serie)
+						cValor		:= ( cQSC6 )->( C6_PRCVEN )	// 08 - Valor Unit�rio
+						cCliente	:= ( cQSC6 )->( C6_CLI )+"-"+( cQSC6 )->( C6_LOJA )+" "+( cQSC6 )->( A1_NOME )	// 09 - Cliente
+						cTransac	:= ( cQSC6 )->( C6_NUM )	// 10 - Transacao/Atendimento
+						cEmissao	:= ( cQSC6 )->( C6_DATFAT )	// 11 - Data de Emissao
+						cTotal 		:= ( cQSC6 )->( C6_VALOR )	// 12 - Valor Total (Custo+Frete)
+						cRecno 		:= cDBRecno/*( cQSC6 )->( RECSC6 )*/	// 13 - Recno
+						cTipoDoc 	:= "NF"	// 14 - Tipo do Documento
+						cOp 		:= "-"	// 15 - N�mero da OP
+
+						( cQSC6 )->( dbCloseArea() )
+
+					Case cDBOrig == 'SD1'
+					
+						cQuery := "SELECT SD1.D1_FORNECE, SD1.D1_LOJA, SD1.D1_TES, SD1.D1_DOC, SD1.D1_SERIE, "
+						cQuery += "SD1.D1_EMISSAO, SD1.D1_VUNIT, SD1.D1_TOTAL, SD1.D1_NFORI, SD1.D1_SERIORI, "
+						cQuery += "SD1.D1_ITEMORI, SD1.R_E_C_N_O_ RECSD1, "
+						cQuery += "SA1.A1_COD, SA1.A1_LOJA, SA1.A1_NOME "
+						cQuery += "FROM SD1010 SD1 "
+						cQuery +=     "JOIN SA1010 SA1 "
+						cQuery +=         "ON SA1.A1_COD = SD1.D1_FORNECE "
+						cQuery +=         "AND SA1.A1_LOJA = SD1.D1_LOJA "
+						cQuery +=         "AND SA1.D_E_L_E_T_ = ' ' "
+						cQuery += "WHERE SD1.D1_DOC = '"+ cDBDoc +"' "
+						cQuery += "AND SD1.D1_SERIE = '"+ cDBSerie +"' "
+						cQuery += "AND SD1.D1_FORNECE = '"+ cDBCliFo +"' "
+						cQuery += "AND SD1.D1_LOJA = '"+ cDBLoja +"' "
+						cQuery += "AND SD1.D1_COD = '"+ cDBPrd +"' "
+						cQuery += "AND SD1.D_E_L_E_T_ = ' ' "
+
+						dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cQSD1 , .F., .T. )
+
+						dData	:= stod(cDBData)	// 01 - Data Movimentacao
+
+						cFilMov := ""
+						nTam := aScan(aFil,{|x| x[1] == cFilAnt })
+						If nTam > 0
+							cFilMov += "-"+left(aFil[nTam,2]+space(20),20)
+						EndIf
+						cFil := cFilAnt + cFilMov	//02 - Filial
+						
+						cTipo		:= "2-"+"Entrada"	// 03 - Tipo
+						cOperacao	:= "Devolucao"	// 04 - Operacao (Op, Entrada, Saida)
+						cTES 		:= ( cQSD1 )->( D1_TES )+"-"+left(FM_SQL("SELECT F4_TEXTO FROM "+cNamSF4+" WHERE F4_FILIAL='"+cFilSF4+"' AND F4_CODIGO='"+( cQSD1 )->( D1_TES )+"' AND D_E_L_E_T_=' '"),18)	// 05 - TES/TM (Codigo + Descricao)
+						cStatus		:= "-"	// 06 - Status
+						cDoc		:= cDBDoc+"-"+cDBSerie	// 07 - Documento (NF-Serie)
+						cValor		:= ( cQSD1 )->( D1_VUNIT )	// 08 - Valor Unit�rio
+						cCliente	:= ( cQSD1 )->( D1_FORNECE )+"-"+( cQSD1 )->( D1_LOJA )+" "+( cQSD1 )->( A1_NOME )	// 09 - Cliente
+						cTransac	:= ( cQSD1 )->( D1_NFORI )+"-"+( cQSD1 )->( D1_SERIORI )+" "+( cQSD1 )->( D1_ITEMORI )	// 10 - Transacao/Atendimento
+						cEmissao	:= ( cQSD1 )->( D1_EMISSAO )	// 11 - Data de Emissao
+						cTotal 		:= ( cQSD1 )->( D1_TOTAL )	// 12 - Valor Total (Custo+Frete)
+						cRecno 		:= cDBRecno/*( cQSD1 )->( RECSD1 )*/	// 13 - Recno
+						cTipoDoc 	:= "NF"	// 14 - Tipo do Documento
+						cOp 		:= "-"	// 15 - N�mero da OP
+
+						( cQSD1 )->( dbCloseArea() )
+
+				EndCase
+
+				// Informacao a ser exibida
+				Aadd(aMov,{	;
+					dData		,;	// 01 dData
+					cFil		,;	// 02 cFil
+					cTipo		,;	// 03 cTipo
+					cOperacao	,;	// 04 cOperacao
+					cTES		,;	// 05 cTES
+					cStatus		,;	// 06 cStatus
+					cDoc		,;	// 07 cDoc
+					cValor		,;	// 08 cValor
+					cCliente	,;	// 09 cCliente
+					cTransac	,;	// 10 cTransac
+					cEmissao	,;	// 11 cEmissao
+					cTotal		,;	// 12 cTotal
+					cRecno		,;	// 13 cRecno
+					cTipoDoc	,;	// 14 cTipoDoc
+					cOp 		})	// 15 cOp
+				//
+
+				dbSelectArea(cQSDB)
+				( cQSDB )->( DbSkip() )
+			EndDo
+			( cQSDB )->( dbCloseArea() )
+//victor /\ fim
 		Next nCont
 		cFilAnt := cBkpFilAnt
 		FS_NFCANC('M',cGruVei,cNamSB1,cNamSD1,cNamSD2,cNamSA1,cNamSA2) // Monta Vetor das NF's Canceladas
@@ -1169,10 +1403,11 @@ Else
 EndIf
 //
 
+// Organiza as informa��es do Array das movimentacoes
 If len(aMov) <= 0
 	Aadd(aMov,{ ctod("") , "" , "   " , "" , "" , "" , "" , 0 , "" , "" , "", 0, -1 , "" , "" })
 Else
-	aSort(aMov,1,,{|x,y| dtos(x[1]) + substr(x[11],10,8) + x[10] < dtos(y[1]) + substr(y[11],10,8) + y[10] })
+	aSort(aMov,,, {|x,y| if( x[1] == y[1] , x[13] < y[13], x[13] < y[13] ) }/*{|x,y| dtos(x[1]) + substr(x[11],10,8) + x[10] < dtos(y[1]) + substr(y[11],10,8) + y[10] }*/)
 EndIf
 
 If len(aInt) <= 0
@@ -1349,13 +1584,17 @@ Else// cTip == 'V' // Visualiza Tela com NF's Canceladas
 		// Informacoes Chassi
 		@ aPos[1,1] - 003, aPos[1,2] TO aPos[1,3] + 003, aPos[1,4] - 055 LABEL (" " + "Informacoes Chassi" + " ") OF oNFCan140 PIXEL // Informacoes Chassi
 
+		// Informacoes Chassi
+		@ aPos[1,1] - 003, aPos[1,2] TO aPos[1,3] + 003, aPos[1,4] - 055 LABEL (" " + "Informacoes Chassi" + " ") OF oNFCan140 PIXEL // Informacoes Chassi
+
 		// Listbox Informacoes Chassi
 		FS_OLBVEI(1, aPos)
 		// Fim Listbox Informacoes Chassi
 
 		@ aPos[1,1] + 015, aPos[1,4] - 050 BUTTON oNFCSair PROMPT "SAIR" OF oNFCan140 SIZE 50,10 PIXEL ACTION oNFCan140:End() //SAIR
 		// Fim Informacoes Chassi
-		// Entrada - NF/Serie
+
+    // Entrada - NF/Serie
 		@ aPos[2,1], aPos[2,2] TO aPos[2,3] + 003, aPos[2,4] + 001 LABEL (" " + "Entrada" + " - " + "NF/Serie" + " ") OF oNFCan140 PIXEL // Entrada - NF/Serie
 
 		// Listbox Entrada - NF/Serie
@@ -1607,9 +1846,9 @@ Return
 */
 Static Function FS_ORDEM(nRadio)
 if nRadio == 1
-	aSort(aMov,1,,{|x,y| dtos(x[1])+substr(x[11],10,8) < dtos(y[1])+substr(y[11],10,8) })
+	aSort(aMov,,, {|x,y| if( x[1] == y[1] , x[13] < y[13], x[13] < y[13] ) }) //aSort(aMov,1,,{|x,y| dtos(x[1])+substr(x[11],10,8) < dtos(y[1])+substr(y[11],10,8) })
 Else
-	aSort(aMov,1,,{|x,y| dtos(x[1])+substr(x[11],10,8) > dtos(y[1])+substr(y[11],10,8) })
+	aSort(aMov,,, {|x,y| if( x[1] == y[1] , x[13] > y[13], x[13] > y[13] ) }) //aSort(aMov,1,,{|x,y| dtos(x[1])+substr(x[11],10,8) > dtos(y[1])+substr(y[11],10,8) })
 Endif
 oLbMov140:Refresh()
 Return(.t.)
