@@ -38,5 +38,8 @@
    #define STR0035 "IDMES ja cadastrado na tabela de Backflush"
    #define STR0036 "Quantidade produzida da OP mais quantidade do BackFlush maior que a quantidade existente na OP"
    #define STR0037 "Sequencia de Produção não preencdiha no Cadastro do Produto ( B1_XPCPSEQ )"
+   #define STR0038 "Produto não informado, o mesmo é obrigatório para validação do Veículo"
+   #define STR0039 "Chassi não informado, o mesmo é obrigatório para validação do Veículo"
+   #define STR0040 "Armazem não informado, o mesmo é obrigatório para validação do Veículo"   
 #endif
 

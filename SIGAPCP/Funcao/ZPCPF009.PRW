@@ -322,16 +322,33 @@ Begin Sequence
        !Empty(oXml:_TotvsMessage:_BusinessMessage:_BusinessContent:_MachineCode:Text)
         _cMaquina := oXml:_TotvsMessage:_BusinessMessage:_BusinessContent:_MachineCode:Text
     EndIf
-
-
+	//GAP287 - Verificação de cor de veículo na Prod  DAC-29/10/2024 
+	//Gravar o numero do Chassi em todas as fases, sevirá para comparativo entre fases
+	_cChassi := ""
+	//Inicialmente não vou abortar processo
+	If Type("oXml:_TotvsMessage:_BusinessMessage:_BusinessContent:_DocumentCode:Text") <> "U" 
+		_cDocCod :=	Alltrim(oXml:_TotvsMessage:_BusinessMessage:_BusinessContent:_DocumentCode:Text)        	
+   		_aDocCod := StrTokArr(_cDocCod,";")//95PBAK51BLBK111840;SerialNumberMotor;2019;2019        	
+   		If Len(_aDocCod) >= 1   //a Primeira posição é reterente ao Chassi       
+     		_cChassi := Upper(_aDocCod[1]) 
+		EndIf
+	Endif	
 	//Verificar Se possui Chassi/motor / ano
 	If 	_cLocPad == _cLocal .and. SB1->B1_GRUPO == _cGrpProd
+		//GAP287 - Verificação de cor de veículo na Prod  DAC-29/10/2024 
+		//validar quando for veiculo novo, deixo esta validação aqui pois pode mudar no parametro o padrão quando do desenv é VN, mas pode mudar de acordo com parâmetro
+		//inicialmente a validação é referente a COR
+		If !zValidVeic(_cCodProd, _cChassi, _cLocal, @_aMsgErro)
+			_lGravaSZZ	:= .F.
+			Break
+		Endif
    		//localizar a Marca
 		VV2->(DbSetOrder(7))  //VV2_FILIAL+VV2_PRODUT
 		If !VV2->(DbSeek(xFilial('VV2')+SB1->B1_COD))
 			Aadd(_aMsgErro,{"MT2681IMPMES17",OemToAnsi(STR0017)+" - "+_cCodProd})	//Marca de Veículo não cadastrada para o Veículo
 		Endif
-
+		/* 	//GAP287 - Verificação de cor de veículo na Prod  DAC-29/10/2024 
+			//Esta carregando acima os dados do chassi
 		_cChassi := ""
 		If Type("oXml:_TotvsMessage:_BusinessMessage:_BusinessContent:_DocumentCode:Text") == "U" 
 			Aadd(_aMsgErro,{"MT2681IMPMES21",OemToAnsi(STR0021)})	//Não foi enviada na TAG informações do Chassi
@@ -342,6 +359,11 @@ Begin Sequence
    		If Len(_aDocCod) >= 1   //a Primeira posição é reterente ao Chassi       
      		_cChassi := Upper(_aDocCod[1]) 
 		EndIf
+		*/
+		If Type("oXml:_TotvsMessage:_BusinessMessage:_BusinessContent:_DocumentCode:Text") == "U" 
+			Aadd(_aMsgErro,{"MT2681IMPMES21",OemToAnsi(STR0021)})	//Não foi enviada na TAG informações do Chassi
+			Break
+    	Endif
 		If Empty(_cChassi)
 			Aadd(_aMsgErro,{"MT2681IMPMES22",OemToAnsi(STR0022)})	//Não foi informado numeração do Chassi
 		ElseIf Len(AllTrim(_cChassi)) <> _nTamChassi
@@ -403,7 +425,7 @@ If Len(_aMsgErro) > 0
 	Next
 	//Enviar e-mail com erros
 	U_ZPCPF07EM(_aMsgErro,_aChave,OemToAnsi(STR0026))  //Informações importação MES referente ao XML  
-//Caso não tenha erros grava em tabela temporaria
+	//Caso não tenha erros grava em tabela temporaria
 Else
 	If _lGravaSZZ
 		//Verifica se é apontamento ou estorno
@@ -798,6 +820,75 @@ Begin Sequence
 	Endif
 End Begin
 Return cXML
+
+
+
+	// 
+	//
+//-------------------------------------------------------------------
+/*/{Protheus.doc} ZPCF009VZZ
+Rdmake 		Validar quando for veiculo novo, se manteve as mesmas caracteristicas do inicio   
+@author 	DAC denilso.carvalho
+@since 		03/08/2020
+@version 	
+@param      _cCodProd   Produto a ser validado
+			_cChassi	Chassi veiculo par pestuiisa	
+			_cLocal		Local do Veículo tem que ser o mesmo do locPAD
+			_aMsgErro	Array de msg caso ocorra erro
+@return    	_lRet
+@obs 		
+@project  	GAP287 - Verificação de cor de veículo na Prod  DAC-29/10/2024
+/*/
+//-------------------------------------------------------------------
+
+Static Function zValidVeic(_cCodProd, _cChassi, _cLocal, _aMsgErro)
+Local _lRet 		:= .F. 
+Local _cArmazemPrd 	:= "PRD"   //o armazem que servira com o comparativo será este
+Local _cAliasPesq   := GetNextAlias()
+Local _cMsg
+
+Default _cCodProd  	:= ""
+Default _cChassi	:= ""
+Default _cLocal		:= ""
+Default _aMsgErro	:= {}
+
+Begin Sequence 
+	If Empty(_cCodProd)
+		Aadd(_aMsgErro,{"MT99999999999999",OemToAnsi(STR0038) })	//"Produto não informado, o mesmo é obrigatório para validação do Veículo"
+		Break
+	Endif 
+	If Empty(_cChassi)
+		Aadd(_aMsgErro,{"MT99999999999999",OemToAnsi(STR0039) })	//"Chassi não informado, o mesmo é obrigatório para validação do Veículo"
+		Break
+	Endif 
+	If Empty(_cLocal)
+		Aadd(_aMsgErro,{"MT99999999999999",OemToAnsi(STR0040) })	//"Armazem não informado, o mesmo é obrigatório para validação do Veículo"
+		Break
+	Endif 
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporÃ¡rio 
+        SELECT  COALESCE( SZZ.R_E_C_N_O_, 0) AS NREGSZZ 
+	    FROM %Table:SZZ% SZZ
+	    WHERE   SZZ.%notDel%	 
+	        AND SZZ.ZZ_FILIAL 	= %xFilial:SZZ%
+            AND SZZ.ZZ_CHASSI 	= %Exp:_cChassi%
+            AND SZZ.ZZ_LOCAL 	= %Exp:_cArmazemPrd%
+			AND SZZ.ZZ_PRODUTO  <> ' '
+			AND SUBSTR (TRIM(SZZ.ZZ_PRODUTO),-3)  <> SUBSTR (TRIM(%Exp:_cCodProd%),-3)
+ 	EndSql
+	//Verificar se aborta ou deixa continuar
+    If  (_cAliasPesq)->(!Eof())
+		SZZ->(DbGoto((_cAliasPesq)->NREGSZZ))
+		_cMsg := "Chassi "+AllTrim(SZZ->ZZ_CHASSI)+" com Inconsistencia entre a COR,  produto "+AllTrIm(SZZ->ZZ_PRODUTO)+" armazem PRD em relacao a COR do produto "+AllTrIm(_cCodProd)+" no armazen "+_cLocal
+		Aadd(_aMsgErro,{"MT99999999999999",Upper(_cMsg) })	
+		Break
+	Endif
+	_lRet := .T.
+End Sequence 
+If !Empty(_cAliasPesq) .And. Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+Return _lRet 	
 
 
 
