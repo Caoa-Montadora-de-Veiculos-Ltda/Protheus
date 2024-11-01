@@ -16,7 +16,7 @@ RAIZ CNPJ	GRUPO
 
 user function ZPECF041()
     Local cCNPJ         := M->A1_CGC
-    local nDesconto   	:= SuperGetMV( "CMV_PEC052"  ,,"" )  //Parâmetro para indicar o percentual de desconto para as revendas
+    local nDesconto   	:= SuperGetMV( "CMV_PEC052"  ,, 40 )  //Parâmetro para indicar o percentual de desconto para as revendas
     
     if SUBSTR(cCNPJ,1,8) $ "29402622|54820774|16794464|00944145"
        M->A1_DESC := nDesconto
