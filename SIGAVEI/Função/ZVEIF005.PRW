@@ -21,7 +21,7 @@ Local nCont       := 0
 Local nRadio      := 1
 Local aVeiAux     := {}
 Local lPEVC140VEI := ExistBlock("VC140VEI")
-Local cVMvOutFil  := "0" // 0 = Sem Permissao ( Não Ver Movimentacoes de Filiais se o usuario nao tem acesso )
+Local cVMvOutFil  := "0" // 0 = Sem Permissao ( Nao Ver Movimentacoes de Filiais se o usuario nao tem acesso )
 //
 Private cPesqV   := space(30) // Pesquisa VEICULO
 Private cChaInt  := space(6) // ChaInt VEICULO
@@ -113,7 +113,8 @@ Aadd(aAte, { "O" , ctod("") , "" , "" , "" , 0 , "" })
 	aVeiAux := ExecBlock("VC140VEI", .f., .f., { 0, "", "" })
 EndIf*/
 
-// Array Listbox (Padrão)
+// Array Listbox (Padrao)
+Aadd(aVei, { "Data"    , 25, "" }) // Data
 Aadd(aVei, { "Marca"   , 25, "" }) // Marca
 Aadd(aVei, { "Modelo"  , 50, "" }) // Modelo
 Aadd(aVei, { "Cor"     , 50, "" }) // Cor
@@ -201,21 +202,22 @@ DEFINE MSDIALOG oMov140 FROM aSizeHalf[7],0 TO aSizeHalf[6],aSizeHalf[5] TITLE (
 	// Movimentacoes Internas
 	@ aPos[3,1] - 003, aPos[3,2] TO aPos[3,3], (aPos[3,4] * 0.3) + 002 LABEL (" " + "Movimentacoes Internas" + " ") OF oMov140 PIXEL // Movimentacoes Internas
 	// Listbox Movimentacoes Internas
-	@ aPos[3,1] + 004, aPos[3,2] + 001 LISTBOX oLbInt140 FIELDS HEADER "Data", "Filial", "Arm", "Localizacao" COLSIZES 25, 27, 15, 60; //Data # Filial # Arm. # Localizacao
+	@ aPos[3,1] + 004, aPos[3,2] + 001 LISTBOX oLbInt140 FIELDS HEADER "Data", "Filial", "Arm", "Localizacao", "Cod.Produto" COLSIZES 25, 27, 15, 60, 60; //Data # Filial # Arm. # Localizacao # Cod. Produto
 		SIZE ((aPos[3,4] - aPos[3,2]) * 0.3) - 2, aPos[3,3] - aPos[3,1] - 5 OF oMov140 PIXEL
 
 	oLbInt140:SetArray(aInt)
-	oLbInt140:bLine := { || {  Transform(aInt[oLbInt140:nAt,1], "@D"),;
-							aInt[oLbInt140:nAt,2],                 ;
-							aInt[oLbInt140:nAt,3],                 ;
-							aInt[oLbInt140:nAt,4] }}
+	oLbInt140:bLine := { || { Transform(aInt[oLbInt140:nAt,1], "@D"),;
+										aInt[oLbInt140:nAt,2],;
+										aInt[oLbInt140:nAt,3],;
+										aInt[oLbInt140:nAt,4],;
+										aInt[oLbInt140:nAt,5] }}
 	// Fim Listbox Movimentacoes Internas
 	// Fim Movimentacoes Internas
 
-	// Atendimentos Não Finalizados
+	// Atendimentos Nao Finalizados
 	@ aPos[3,1] - 003, aPos[3,2] + (aPos[3,4] * 0.3) TO aPos[3,3], aPos[3,4] + 001 LABEL (" " + "Atendimentos Nao Finalizados" + " ") OF oMov140 PIXEL // Atendimentos Nao Finalizados
 
-	// Listbox Atendimentos Não Finalizados
+	// Listbox Atendimentos Nao Finalizados
 	@ aPos[3,1] + 004, aPos[3,2] + 001 + (aPos[3,4] * 0.3) LISTBOX oLbAte140 FIELDS HEADER "", "Data", "Filial", "Atendimento", "TES",; // Data # Filial # Atendimento # TES
 		"Valor", "Cliente" COLSIZES 10, 25, 27, 35, 45, 45, 150 SIZE ((aPos[3,4] - aPos[3,2]) * 0.7) - 2, aPos[3,3] - aPos[3,1] - 5; // Valor # Cliente
 			OF oMov140 PIXEL ON DBLCLICK FS_VERATEND(aAte[oLbAte140:nAt,3], aAte[oLbAte140:nAt,4])
@@ -235,8 +237,8 @@ DEFINE MSDIALOG oMov140 FROM aSizeHalf[7],0 TO aSizeHalf[6],aSizeHalf[5] TITLE (
 							aAte[oLbAte140:nAt,5],                                            ;
 							FG_AlinVlrs(Transform(aAte[oLbAte140:nAt,6], "@E 99,999,999.99")),;
 							aAte[oLbAte140:nAt,7] }}
-	// Fim Listbox Atendimentos Não Finalizados
-	// Fim Atendimentos Não Finalizados
+	// Fim Listbox Atendimentos Nao Finalizados
+	// Fim Atendimentos Nao Finalizados
 
 	// Informacoes Chassi
 	@ aPos[4,1] - 003, aPos[4,2] TO aPos[4,3] + 003, aPos[4,4] - 125 LABEL (" " + "Informacoes Chassi" + " ") OF oMov140 PIXEL // Informacoes Chassi
@@ -304,7 +306,17 @@ Local cQSD3 := "SQSD3"
 Local cQSC6 := "SQSC6"
 Local cQSD1 := "SQSD1"
 
-Local dData
+Local dData		:= ""
+Local cDBPrd  	:= ""
+Local cDBDoc  	:= ""
+Local cDBSerie	:= ""
+Local cDBTpNF 	:= ""
+Local cDBOrig 	:= ""
+Local cDBData 	:= ""
+Local cDBCliFo	:= ""
+Local cDBLoja	:= ""
+Local cDBRecno	:= ""
+//Local cPrdAnt	:= ""
 
 //Local aVV1      := {}
 //Local cGetKey   := Alltrim(cPesqV)
@@ -340,6 +352,7 @@ Local cNamSF5   := RetSqlName("SF5")
 //Local cNamSF2   := RetSqlName("SF2")
 Local cNamSDB	:= RetSqlName("SDB")
 Local cNamSC6	:= RetSqlName("SC6")
+Local cNamVV1	:= RetSqlName("VV1")
 //
 Local cFilSA1   := ""
 Local cFilSA2   := ""
@@ -454,7 +467,7 @@ Else
 			cChassi := ( cQAlSC6 )->( C6_CHASSI )
 			cChaInt := ( cQAlSC6 )->( VV1_CHAINT )
 			cPlaVei := ( cQAlSC6 )->( VV1_PLAVEI )
-			// Informacoes Chassi - Descricao VEICULO (Padrão)
+			// Informacoes Chassi - Descricao VEICULO (Padrao)
 			aVei[1,3] := ( cQAlSC6 )->( C6_XCODMAR )
 			aVei[2,3] := Alltrim(( cQAlSC6 )->( C6_XDESMOD ))
 			aVei[3,3] := Alltrim(( cQAlSC6 )->( C6_XCOREXT ))
@@ -463,7 +476,7 @@ Else
 
 			// Ponto de Entrada para retorno de Informacoes customizadas do Veiculo
 			////If lPEVC140VEI
-				////nTamPadrao := 5 // Tamanho padrão do vetor "aVei" (Informacoes Chassi - Descricao VEICULO)
+				////nTamPadrao := 5 // Tamanho Padrao do vetor "aVei" (Informacoes Chassi - Descricao VEICULO)
 
 				/*aVeiAux := ExecBlock("VC140VEI", .f., .f., { 1, cChassi, cChaInt })*/
 
@@ -527,7 +540,7 @@ Else
 		If !( cQAlSB1 )->( Eof() )
 			cB1COD := ( cQAlSB1 )->( B1_COD )  // Codigo do Produto (VEICULO)
 		Else
-			// Caso não encontre na SB1 faz o levantamento do Codigo no VV1 //
+			// Caso Nao encontre na SB1 faz o levantamento do Codigo no VV1 //
 			cQuery := "SELECT VV1.VV1_MODVEI, "
 			cQuery += 		" VV1.VV1_SEGMOD "
 			cQuery += "  FROM "+RetSqlName("VV1") + " VV1 "
@@ -598,14 +611,14 @@ Else
 					EndIf
 
 					If ( cQAlSD3 )->( D3_TM ) == '499' // Movimentacao Interna
-
+/*
 						Aadd(aInt,{;
 							stod(( cQAlSD3 )->( D3_EMISSAO )),;
 							cFilAnt+cFilMov,;
 							( cQAlSD3 )->( D3_LOCAL ),;
 							( cQAlSD3 )->( D3_LOCALIZ ),;
 							( cQAlSD3 )->( D3_NUMSEQ ) })
-
+*/
 					Else // Despesas do Veiculo
 
 						nRECVOO := FM_SQL("SELECT R_E_C_N_O_ FROM "  + cNamVOO + " WHERE VOO_FILIAL='"+xFilial("VOO")+"' AND VOO_D3DVEI='"+( cQAlSD3 )->( D3_NUMSEQ )+"' AND D_E_L_E_T_=' '")
@@ -1069,7 +1082,7 @@ Else
 					( cQAlVV0A )->( DbSkip() )
 				EndDo
 				( cQAlVV0A )->( dbCloseArea() )
-			Else //Caso não tenha localizado a venda, procura a venda pelo pedido de venda padrão SC5, SC6, SF2, SD2
+			Else //Caso Nao tenha localizado a venda, procura a venda pelo pedido de venda Padrao SC5, SC6, SF2, SD2
 				( cQAlVV0A )->( dbCloseArea() )
 				// Movimentacao Externa -> Saidas //
 				// Victor Matos - 21/10/2024
@@ -1226,12 +1239,18 @@ Else
 					Case cDBOrig == 'SD3'
 
 						cQuery := "SELECT SD3.D3_EMISSAO, SD3.D3_TM, SF5.F5_TEXTO, SD3.D3_CUSTO1, "
-						cQuery += "SD3.D3_OP, SD3.R_E_C_N_O_ RECSD3 "
+						cQuery += "SD3.D3_LOCAL, SD3.D3_LOCALIZ, SD3.D3_OP, SD3.R_E_C_N_O_ RECSD3, "
+						cQuery += "VV1.VV1_CODMAR, VV1.VV1_MODVEI, VV1.VV1_SEGMOD, VV1.VV1_CORVEI, "
+						cQuery += "VV1.VV1_CORVEI, VV1.VV1_FABMOD, VV1.VV1_PLAVEI "
 						cQuery += "FROM "+cNamSD3+" SD3 "
 						cQuery += 	"LEFT JOIN "+cNamSF5+" SF5 "
 						cQuery += 		"ON SF5.F5_FILIAL = SD3.D3_FILIAL "
 						cQuery +=		"AND SF5.F5_CODIGO = SD3.D3_TM "
 						cQuery += 		"AND SF5.D_E_L_E_T_ = ' ' "
+						cQuery += 	"JOIN "+cNamVV1+" VV1 "
+						cQuery += 		"ON VV1.VV1_FILIAL = SD3.D3_FILIAL "
+						cQuery +=		"AND (VV1.VV1_CHASSI = SD3.D3_XCHASSI OR VV1.VV1_CHASSI = SD3.D3_NUMSERI) "
+						cQuery += 		"AND VV1.D_E_L_E_T_ = ' ' "
 						cQuery += "WHERE SD3.D_E_L_E_T_ = ' ' "
 						cQuery += "AND SD3.D3_FILIAL = '"+xFilial("SD3")+"' "
 						cQuery += "AND SD3.D3_COD = '"+ cDBPrd +"' "
@@ -1242,36 +1261,81 @@ Else
 
 						dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cQSD3 , .F., .T. )
 
-						dData	:= stod(cDBData)	// 01 - Data Movimentacao
+						If val(( cQSD3 )->( D3_TM )) == 100
+							dData	:= stod(cDBData)	// 01 - Data Movimentacao
 
-						cFilMov := ""
-						nTam := aScan(aFil,{|x| x[1] == cFilAnt })
-						If nTam > 0
-							cFilMov += "-"+left(aFil[nTam,2]+space(20),20)
+							cFilMov := ""
+							nTam := aScan(aFil,{|x| x[1] == cFilAnt })
+							If nTam > 0
+								cFilMov += "-"+left(aFil[nTam,2]+space(20),20)
+							EndIf
+							cFil := cFilAnt + cFilMov	//02 - Filial
+							
+							Do Case
+								Case val(( cQSD3 )->( D3_TM )) == 100
+									cTipo	:= "0-"+"OP"	// 03 - Tipo
+								Case val(( cQSD3 )->( D3_TM )) <= 500
+									cTipo	:= "2-"+"Entrada"
+								Otherwise
+									cTipo	:= "1-"+"Saida"
+							EndCase
+
+							cOperacao	:= "Interna"	// 04 - Operacao (Op, Entrada, Saida)
+							cTES 		:= ( cQSD3 )->( D3_TM ) + "-" + ( cQSD3 )->( F5_TEXTO )	// 05 - TES/TM (Codigo + Descricao)
+							cStatus		:= "-"	// 06 - Status
+							cDoc		:= IIf(!Empty(cDBDoc), cDBDoc, "-")	// 07 - Documento (NF-Serie)
+							cValor		:= ( cQSD3 )->( D3_CUSTO1 )	// 08 - Valor Unit�rio
+							cCliente	:= "-"	// 09 - Cliente
+							cTransac	:= "-"	// 10 - Transacao/Atendimento
+							cEmissao	:= ( cQSD3 )->( D3_EMISSAO )	// 11 - Data de Emissao
+							cTotal 		:= ( cQSD3 )->( D3_CUSTO1 )	// 12 - Valor Total (Custo+Frete)
+							cRecno 		:= cDBRecno/*( cQSD3 )->( RECSD3 )*/	// 13 - Recno
+							cTipoDoc 	:= Iif(val(( cQSD3 )->( D3_TM )) == 100, "Producao","Movimentacao")	// 14 - Tipo do Documento
+							cOp 		:= Iif(val(( cQSD3 )->( D3_TM )) == 100, ( cQSD3 )->( D3_OP ),"-")	// 15 - Numero da OP
+
+							// Informacao a ser exibida
+							Aadd(aMov,{	;
+							dData		,;	// 01 dData
+							cFil		,;	// 02 cFil
+							cTipo		,;	// 03 cTipo
+							cOperacao	,;	// 04 cOperacao
+							cTES		,;	// 05 cTES
+							cStatus		,;	// 06 cStatus
+							cDoc		,;	// 07 cDoc
+							cValor		,;	// 08 cValor
+							cCliente	,;	// 09 cCliente
+							cTransac	,;	// 10 cTransac
+							cEmissao	,;	// 11 cEmissao
+							cTotal		,;	// 12 cTotal
+							cRecno		,;	// 13 cRecno
+							cTipoDoc	,;	// 14 cTipoDoc
+							cOp 		})	// 15 cOp
+							//
+
+						Else
+/*
+							If cPrdAnt != cDBPrd // Caso tenha tipo alguma altera��o de Cor ou Modelo do ve�culo
+								cPrdAnt := cDBPrd
+					
+								// Informacoes Chassi - Descricao VEICULO (Padrao)
+								aVei[1,3] := stod(cDBData) // Data
+								aVei[2,3] := ( cQSD3 )->( VV1_CODMAR ) // Marca
+								aVei[3,3] := Alltrim(( cQSD3 )->( VV1_MODVEI )) + Alltrim(( cQSD3 )->( VV1_SEGMOD ))// Modelo
+								aVei[4,3] := Alltrim(( cQSD3 )->( VV1_CORVEI )) // Cor
+								aVei[5,3] := Transform(( cQSD3 )->( VV1_FABMOD ), "@R 9999/9999") // Fabricacao/Modelo
+								aVei[6,3] := ( cQSD3 )->( VV1_PLAVEI ) // Placa
+
+							EndIf
+*/
+							//Grava as movimentacoes internas
+							Aadd(aInt,{;
+								stod(( cQSD3 )->( D3_EMISSAO )),;
+								cFil,;
+								( cQSD3 )->( D3_LOCAL ),;
+								( cQSD3 )->( D3_LOCALIZ ),;
+								cDBPrd })
+
 						EndIf
-						cFil := cFilAnt + cFilMov	//02 - Filial
-						
-						Do Case
-							Case val(( cQSD3 )->( D3_TM )) == 100
-								cTipo	:= "0-"+"OP"	// 03 - Tipo
-							Case val(( cQSD3 )->( D3_TM )) <= 500
-								cTipo	:= "2-"+"Entrada"
-							Otherwise
-								cTipo	:= "1-"+"Saida"
-						EndCase
-
-						cOperacao	:= "Interna"	// 04 - Operacao (Op, Entrada, Saida)
-						cTES 		:= ( cQSD3 )->( D3_TM ) + "-" + ( cQSD3 )->( F5_TEXTO )	// 05 - TES/TM (Codigo + Descricao)
-						cStatus		:= "-"	// 06 - Status
-						cDoc		:= IIf(!Empty(cDBDoc), cDBDoc, "-")	// 07 - Documento (NF-Serie)
-						cValor		:= ( cQSD3 )->( D3_CUSTO1 )	// 08 - Valor Unit�rio
-						cCliente	:= "-"	// 09 - Cliente
-						cTransac	:= "-"	// 10 - Transacao/Atendimento
-						cEmissao	:= ( cQSD3 )->( D3_EMISSAO )	// 11 - Data de Emissao
-						cTotal 		:= ( cQSD3 )->( D3_CUSTO1 )	// 12 - Valor Total (Custo+Frete)
-						cRecno 		:= cDBRecno/*( cQSD3 )->( RECSD3 )*/	// 13 - Recno
-						cTipoDoc 	:= Iif(val(( cQSD3 )->( D3_TM )) == 100, "Producao","Movimentacao")	// 14 - Tipo do Documento
-						cOp 		:= Iif(val(( cQSD3 )->( D3_TM )) == 100, ( cQSD3 )->( D3_OP ),"-")	// 15 - N�mero da OP
 
 						( cQSD3 )->( dbCloseArea() )
 
@@ -1315,7 +1379,26 @@ Else
 						cTotal 		:= ( cQSC6 )->( C6_VALOR )	// 12 - Valor Total (Custo+Frete)
 						cRecno 		:= cDBRecno/*( cQSC6 )->( RECSC6 )*/	// 13 - Recno
 						cTipoDoc 	:= "NF"	// 14 - Tipo do Documento
-						cOp 		:= "-"	// 15 - N�mero da OP
+						cOp 		:= "-"	// 15 - Numero da OP
+
+						// Informacao a ser exibida
+						Aadd(aMov,{	;
+						dData		,;	// 01 dData
+						cFil		,;	// 02 cFil
+						cTipo		,;	// 03 cTipo
+						cOperacao	,;	// 04 cOperacao
+						cTES		,;	// 05 cTES
+						cStatus		,;	// 06 cStatus
+						cDoc		,;	// 07 cDoc
+						cValor		,;	// 08 cValor
+						cCliente	,;	// 09 cCliente
+						cTransac	,;	// 10 cTransac
+						cEmissao	,;	// 11 cEmissao
+						cTotal		,;	// 12 cTotal
+						cRecno		,;	// 13 cRecno
+						cTipoDoc	,;	// 14 cTipoDoc
+						cOp 		})	// 15 cOp
+						//
 
 						( cQSC6 )->( dbCloseArea() )
 
@@ -1360,35 +1443,38 @@ Else
 						cTotal 		:= ( cQSD1 )->( D1_TOTAL )	// 12 - Valor Total (Custo+Frete)
 						cRecno 		:= cDBRecno/*( cQSD1 )->( RECSD1 )*/	// 13 - Recno
 						cTipoDoc 	:= "NF"	// 14 - Tipo do Documento
-						cOp 		:= "-"	// 15 - N�mero da OP
+						cOp 		:= "-"	// 15 - Numero da OP
+
+						// Informacao a ser exibida
+						Aadd(aMov,{	;
+						dData		,;	// 01 dData
+						cFil		,;	// 02 cFil
+						cTipo		,;	// 03 cTipo
+						cOperacao	,;	// 04 cOperacao
+						cTES		,;	// 05 cTES
+						cStatus		,;	// 06 cStatus
+						cDoc		,;	// 07 cDoc
+						cValor		,;	// 08 cValor
+						cCliente	,;	// 09 cCliente
+						cTransac	,;	// 10 cTransac
+						cEmissao	,;	// 11 cEmissao
+						cTotal		,;	// 12 cTotal
+						cRecno		,;	// 13 cRecno
+						cTipoDoc	,;	// 14 cTipoDoc
+						cOp 		})	// 15 cOp
+						//
 
 						( cQSD1 )->( dbCloseArea() )
 
 				EndCase
 
-				// Informacao a ser exibida
-				Aadd(aMov,{	;
-					dData		,;	// 01 dData
-					cFil		,;	// 02 cFil
-					cTipo		,;	// 03 cTipo
-					cOperacao	,;	// 04 cOperacao
-					cTES		,;	// 05 cTES
-					cStatus		,;	// 06 cStatus
-					cDoc		,;	// 07 cDoc
-					cValor		,;	// 08 cValor
-					cCliente	,;	// 09 cCliente
-					cTransac	,;	// 10 cTransac
-					cEmissao	,;	// 11 cEmissao
-					cTotal		,;	// 12 cTotal
-					cRecno		,;	// 13 cRecno
-					cTipoDoc	,;	// 14 cTipoDoc
-					cOp 		})	// 15 cOp
-				//
-
 				dbSelectArea(cQSDB)
 				( cQSDB )->( DbSkip() )
+
 			EndDo
+
 			( cQSDB )->( dbCloseArea() )
+
 //victor /\ fim
 		Next nCont
 		cFilAnt := cBkpFilAnt
@@ -1403,7 +1489,7 @@ Else
 EndIf
 //
 
-// Organiza as informa��es do Array das movimentacoes
+// Organiza as informacoes do Array das movimentacoes
 If len(aMov) <= 0
 	Aadd(aMov,{ ctod("") , "" , "   " , "" , "" , "" , "" , 0 , "" , "" , "", 0, -1 , "" , "" })
 Else
@@ -1436,14 +1522,15 @@ If nTip > 0
 	// Listbox Movimentacoes Internas
 	oLbInt140:nAt := 1
 	oLbInt140:SetArray(aInt)
-	oLbInt140:bLine := { || {  Transform(aInt[oLbInt140:nAt,1], "@D"),;
-							aInt[oLbInt140:nAt,2],                 ;
-							aInt[oLbInt140:nAt,3],                 ;
-							aInt[oLbInt140:nAt,4] }}
+	oLbInt140:bLine := { || { Transform(aInt[oLbInt140:nAt,1], "@D"),;
+										aInt[oLbInt140:nAt,2],;
+										aInt[oLbInt140:nAt,3],;
+										aInt[oLbInt140:nAt,4],;
+										aInt[oLbInt140:nAt,5] }}
 	oLbInt140:SetFocus()
 	oLbInt140:Refresh()
 	// Listbox Movimentacoes Internas
-	// Listbox Atendimentos Não Finalizados
+	// Listbox Atendimentos Nao Finalizados
 	oLbAte140:nAt := 1
 	oLbAte140:SetArray(aAte)
 	oLbAte140:bLine := { || {  IIF(aAte[oLbAte140:nAt,1] == "A", oBR_VERDE,                      ;
@@ -1463,7 +1550,7 @@ If nTip > 0
 	oLbAte140:SetFocus()
 	oLbAte140:Refresh()
 	oLbMov140:SetFocus()
-	// Fim Listbox Atendimentos Não Finalizados
+	// Fim Listbox Atendimentos Nao Finalizados
 
 	// Listbox Informacoes Chassi
 	FS_OLBVEI(0, aPos)
