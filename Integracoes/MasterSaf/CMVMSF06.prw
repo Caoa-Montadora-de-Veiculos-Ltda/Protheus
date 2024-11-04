@@ -2983,7 +2983,7 @@ Static Function fSAFX08()
 				
 				// posiciona tabelas auxiliares
 				SB1->(dbSetOrder(1))
-				If SB1->(!dbSeek(Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+SFT->FT_PRODUTO))
+				If SB1->(!dbSeek(xFILIAL("SB1")+SFT->FT_PRODUTO))
 					cErro := cTab+": Não encontrado tabela: SB1, filial/produto: "+Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+"/"+SFT->FT_PRODUTO+", serie/documento: "+SFT->FT_SERIE+"/"+SFT->FT_NFISCAL+"." 
 					MS06GrvLog(cErro)
 					lContinua := .F.
@@ -3269,7 +3269,8 @@ Static Function fSAFX09()
 				
 				// posiciona tabelas auxiliares
 				SB1->(dbSetOrder(1))
-				If SB1->(!dbSeek(Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+SFT->FT_PRODUTO))
+				//If SB1->(!dbSeek(Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+SFT->FT_PRODUTO))
+				If SB1->(!dbSeek(xFilial("SB1")+SFT->FT_PRODUTO))
 					lContinua := .F.
 					cErro := cTab+": Não encontrado tabela: SB1, filial/produto: "+Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+"/"+SFT->FT_PRODUTO+", serie/documento: "+SFT->FT_SERIE+"/"+SFT->FT_NFISCAL+"."
 					MS06GrvLog(cErro)
@@ -3466,7 +3467,8 @@ Static Function fSAFX10()
 				
 				// posiciona tabelas auxiliares
 				SB1->(dbSetOrder(1))
-				If SB1->(!dbSeek(Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+SFT->FT_PRODUTO))
+				//If SB1->(!dbSeek(Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+SFT->FT_PRODUTO))
+				If SB1->(!dbSeek(xFilial("SB1")+SFT->FT_PRODUTO))
 					lContinua := .F.
 					cErro := cTab+": Não encontrado tabela: SB1, filial/produto: "+Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+"/"+SFT->FT_PRODUTO+", serie/documento: "+SFT->FT_SERIE+"/"+SFT->FT_NFISCAL+"."
 					MS06GrvLog(cErro)
@@ -3587,7 +3589,8 @@ Static Function fSAFX10()
 				
 				// posiciona tabelas auxiliares
 				SB1->(dbSetOrder(1))
-				If SB1->(!dbSeek(Padr(Subs(SD3->D3_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+SD3->D3_COD))
+				//If SB1->(!dbSeek(Padr(Subs(SD3->D3_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+SD3->D3_COD))
+				If SB1->(!dbSeek(xFILIAL("SB1")+SD3->D3_COD))
 					lContinua := .F.
 					cErro := cTab+": Não encontrado tabela: SB1, filial/produto: "+Padr(Subs(SD3->D3_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+"/"+SD3->D3_COD+", movimento interno: "+SD3->D3_DOC+"." 
 					MS06GrvLog(cErro)
@@ -3799,7 +3802,8 @@ Static Function fSAFX17()
 					SG1->(dbGoto((cAliasTrb)->SG1_RECNO))
 					
 					SB1COMP->(dbSetOrder(1))
-					If SB1COMP->(!dbSeek(SB1->B1_FILIAL+SG1->G1_COMP))
+//					If SB1COMP->(!dbSeek(SB1->B1_FILIAL+SG1->G1_COMP))
+		   			If SB1COMP->(!dbSeek(xFilial("SB1")+SG1->G1_COMP))
 						lContinua := .F.
 						cErro := cTab+": Não encontrado componente: SG1, PRODUTO: "+SG1->G1_COD+", COMPONENTE: "+SG1->G1_COMP+"."
 						MS06GrvLog(cErro)
@@ -3905,7 +3909,8 @@ Static Function fSAFX18()
 					SG1->(dbGoto((cAliasTrb)->SG1_RECNO))
 					
 					SB1COMP->(dbSetOrder(1))
-					If SB1COMP->(!dbSeek(SB1->B1_FILIAL+SG1->G1_COMP))
+			//		If SB1COMP->(!dbSeek(SB1->B1_FILIAL+SG1->G1_COMP))
+					If SB1COMP->(!dbSeek(xFilial("SB1")+SG1->G1_COMP))
 						lContinua := .F.
 						cErro := cTab+": Não encontrado componente: SG1, PRODUTO: "+SG1->G1_COD+", COMPONENTE: "+SG1->G1_COMP+"."
 						MS06GrvLog(cErro)
@@ -3994,7 +3999,8 @@ Static Function fSAFX49()
 				Endif	
 				
 				SB1->(dbSetOrder(1))
-				If SB1->(!dbSeek(Padr(Subs((cAliasTrb)->D1_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+(cAliasTrb)->D1_COD))
+			//	If SB1->(!dbSeek(Padr(Subs((cAliasTrb)->D1_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+(cAliasTrb)->D1_COD))
+				If SB1->(!dbSeek(xFILIAL("SB1")+(cAliasTrb)->D1_COD))
 					lContinua := .F.
 					cErro := cTab+": Não encontrado tabela: SB1, filial/produto: "+Padr(Subs((cAliasTrb)->D1_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+"/"+(cAliasTrb)->D1_COD+", serie/documento: "+(cAliasTrb)->F1_SERIE+"/"+(cAliasTrb)->F1_DOC+"." 
 					MS06GrvLog(cErro)
@@ -4703,7 +4709,8 @@ Static Function fSAFX112()
 				CC7->(dbSeek(xFilial("CC7")+SFT->FT_TES))
 				
 				SB1->(dbSetOrder(1))
-				If SB1->(!dbSeek(Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+SFT->FT_PRODUTO))
+				//If SB1->(!dbSeek(Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+SFT->FT_PRODUTO))
+				If SB1->(!dbSeek(xFilial("SB1")+SFT->FT_PRODUTO))
 					lContinua := .F.
 					cErro := cTab+": Não encontrado tabela: SB1, filial/produto: "+Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+"/"+SFT->FT_PRODUTO+", serie/documento: "+SFT->FT_SERIE+"/"+SFT->FT_NFISCAL+"." 
 					MS06GrvLog(cErro)
@@ -4884,7 +4891,7 @@ Static Function fSAFX113()
 				CC7->(dbSeek(xFilial("CC7")+SFT->FT_TES))
 				
 				SB1->(dbSetOrder(1))
-				If SB1->(!dbSeek(Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+SFT->FT_PRODUTO))
+				If SB1->(!dbSeek(xFILIAL("SB1")+SFT->FT_PRODUTO))
 					lContinua := .F.
 					cErro := cTab+": Não encontrado tabela: SB1, filial/produto: "+Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+"/"+SFT->FT_PRODUTO+", serie/documento: "+SFT->FT_SERIE+"/"+SFT->FT_NFISCAL+"." 
 					MS06GrvLog(cErro)
@@ -5085,7 +5092,8 @@ Static Function fSAFX114()
 				SFT->(dbGoto((cAliasTrb)->SFT_RECNO))
 				
 				SB1->(dbSetOrder(1))
-				If SB1->(!dbSeek(Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+SFT->FT_PRODUTO))
+			//	If SB1->(!dbSeek(Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+SFT->FT_PRODUTO))
+		    	If SB1->(!dbSeek(xFilial("SB1")+SFT->FT_PRODUTO))
 					lContinua := .F.
 					cErro := cTab+": Não encontrado tabela: SB1, filial/produto: "+Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+"/"+SFT->FT_PRODUTO+", serie/documento: "+SFT->FT_SERIE+"/"+SFT->FT_NFISCAL+"."
 					MS06GrvLog(cErro)
@@ -5225,7 +5233,8 @@ Static Function fSAFX116()
 				CC7->(dbSeek(xFilial("CC7")+SFT->FT_TES))
 
 				SB1->(dbSetOrder(1))
-				If SB1->(!dbSeek(Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+SFT->FT_PRODUTO))
+				//If SB1->(!dbSeek(Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+SFT->FT_PRODUTO))
+				If SB1->(!dbSeek(xFilial("SB1")+SFT->FT_PRODUTO))
 					lContinua := .F.
 					cErro := cTab+": Não encontrado tabela: SB1, filial/produto: "+Padr(Subs(SFT->FT_FILIAL,1,6),TamSX3("B1_FILIAL")[1])+"/"+SFT->FT_PRODUTO+", serie/documento: "+SFT->FT_SERIE+"/"+SFT->FT_NFISCAL+"." 
 					MS06GrvLog(cErro)
@@ -5559,7 +5568,7 @@ Static Function fSAFX153()
 						//cTpCorr := BlcKTpCorr((aAliasK[nCnt])->ORIGEM)
 						
 						SB1->(dbSetOrder(1))
-						If SB1->(!dbSeek(Padr(Subs(cFilAnt,1,6),TamSX3("B1_FILIAL")[1])+(aAliasK[nCnt])->COD_ITEM))
+						If SB1->(!dbSeek(xFILIAL("SB1")+(aAliasK[nCnt])->COD_ITEM))
 							lContinua := .F.
 							cErro := cTab+": Não encontrado tabela: SB1, filial/produto: "+Padr(Subs(cFilAnt,1,6),TamSX3("B1_FILIAL")[1])+"/"+(aAliasK[nCnt])->COD_ITEM+", produto Bloco K: "+(aAliasK[nCnt])->COD_ITEM+"." 
 							MS06GrvLog(cErro)
@@ -5636,7 +5645,8 @@ Static Function fSAFX154()
 						lContinua := .T.
 						
 						SB1->(dbSetOrder(1))
-						If SB1->(!dbSeek(Padr(Subs(cFilAnt,1,6),TamSX3("B1_FILIAL")[1])+(aAliasK[nCnt])->COD_ITEM))
+						//If SB1->(!dbSeek(Padr(Subs(cFilAnt,1,6),TamSX3("B1_FILIAL")[1])+(aAliasK[nCnt])->COD_ITEM))
+						If SB1->(!dbSeek(xFILIAL("SB1")+(aAliasK[nCnt])->COD_ITEM))
 							lContinua := .F.
 							cErro := cTab+": Não encontrado tabela: SB1, filial/produto: "+Padr(Subs(cFilAnt,1,6),TamSX3("B1_FILIAL")[1])+"/"+(aAliasK[nCnt])->COD_ITEM+", produto Bloco K: "+(aAliasK[nCnt])->COD_ITEM+"." 
 							MS06GrvLog(cErro)
@@ -5672,7 +5682,8 @@ Static Function fSAFX154()
 							aItens[Len(aItens)][nPosCmpCab][2] := Eval(bCmpZerado,"SB1->B1_UM")
 							If "K255" $ (aAliasK[nCnt])
 								If !Empty((aAliasK[nCnt])->COD_INS_SU)
-									If SB1->(!dbSeek(Padr(Subs(cFilAnt,1,6),TamSX3("B1_FILIAL")[1])+(aAliasK[nCnt])->COD_INS_SU))
+									//If SB1->(!dbSeek(Padr(Subs(cFilAnt,1,6),TamSX3("B1_FILIAL")[1])+(aAliasK[nCnt])->COD_INS_SU))
+									If SB1->(!dbSeek(xFILIAL("SB1")+(aAliasK[nCnt])->COD_INS_SU))
 										lContinua := .F.
 										cErro := cTab+": Não encontrado tabela: SB1, filial/produto: "+Padr(Subs(cFilAnt,1,6),TamSX3("B1_FILIAL")[1])+"/"+(aAliasK[nCnt])->COD_INS_SU+", produto insumo Bloco K: "+(aAliasK[nCnt])->COD_INS_SU+"." 
 										MS06GrvLog(cErro)
@@ -5745,7 +5756,8 @@ Static Function fSAFX235()
 						Endif	
 						
 						SB1->(dbSetOrder(1))
-						If SB1->(!dbSeek(Padr(Subs(cFilAnt,1,6),TamSX3("B1_FILIAL")[1])+(aAliasK[nCnt])->COD_ITEM))
+						//If SB1->(!dbSeek(Padr(Subs(cFilAnt,1,6),TamSX3("B1_FILIAL")[1])+(aAliasK[nCnt])->COD_ITEM))
+						If SB1->(!dbSeek(xFilial("SB1")+(aAliasK[nCnt])->COD_ITEM))
 							lContinua := .F.
 							cErro := cTab+": Não encontrado tabela: SB1, filial/produto: "+Padr(Subs(cFilAnt,1,6),TamSX3("B1_FILIAL")[1])+"/"+(aAliasK[nCnt])->COD_ITEM+", produto Bloco K: "+(aAliasK[nCnt])->COD_ITEM+"." 
 							MS06GrvLog(cErro)
@@ -5850,7 +5862,9 @@ Static Function fSAFX236()
 						Endif	
 						
 						SB1->(dbSetOrder(1))
-						If SB1->(!dbSeek(Padr(Subs(cFilAnt,1,6),TamSX3("B1_FILIAL")[1])+(aAliasK[nCnt])->COD_ITEM))
+
+						//If SB1->(!dbSeek(Padr(Subs(cFilAnt,1,6),TamSX3("B1_FILIAL")[1])+(aAliasK[nCnt])->COD_ITEM))
+						If SB1->(!dbSeek(xFilial("SB1")+(aAliasK[nCnt])->COD_ITEM))
 							lContinua := .F.
 							cErro := cTab+": Não encontrado tabela: SB1, filial/produto: "+Padr(Subs(cFilAnt,1,6),TamSX3("B1_FILIAL")[1])+"/"+(aAliasK[nCnt])->COD_ITEM+", produto Bloco K: "+(aAliasK[nCnt])->COD_ITEM+"." 
 							MS06GrvLog(cErro)
@@ -5900,7 +5914,8 @@ Static Function fSAFX236()
 							aItens[Len(aItens)][nPosCmpCab][2] := IIf(!Empty((aAliasK[nCnt])->QTD_COR_P),"1","2")
 							If "K275" $ (aAliasK[nCnt])
 								If cTpCorr $ "4/5"
-									If SB1->(!dbSeek(Padr(Subs(cFilAnt,1,6),TamSX3("B1_FILIAL")[1])+(aAliasK[nCnt])->COD_INS_SU))
+									//If SB1->(!dbSeek(Padr(Subs(cFilAnt,1,6),TamSX3("B1_FILIAL")[1])+(aAliasK[nCnt])->COD_INS_SU))
+									If SB1->(!dbSeek(xFILIAL("SB1")+(aAliasK[nCnt])->COD_INS_SU))								
 										lContinua := .F.
 										cErro := cTab+": Não encontrado tabela: SB1, filial/produto: "+Padr(Subs(cFilAnt,1,6),TamSX3("B1_FILIAL")[1])+"/"+(aAliasK[nCnt])->COD_INS_SU+", produto insumo Bloco K: "+(aAliasK[nCnt])->COD_INS_SU+"." 
 										MS06GrvLog(cErro)
