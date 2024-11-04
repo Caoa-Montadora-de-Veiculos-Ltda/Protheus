@@ -3673,11 +3673,11 @@ Static Function fSAFX16()
 		
 		cQ += CRLF + " 	INNER JOIN " + RetSqlName("SG1") + " SG1 "
 		cQ += CRLF + " 		ON SG1.D_E_L_E_T_ = ' ' "
-		cQ += CRLF + " 		AND SG1.SUBSTR(G1_FILIAL,1,6) = SUBSTR(SB1.B1_FILIAL,1,6) "
+		//cQ += CRLF + " 		AND SG1.SUBSTR(G1_FILIAL,1,6) = SUBSTR(SB1.B1_FILIAL,1,6) "
 		cQ += CRLF + " 		AND SG1.G1_COD = B1_COD "
 		
 		cQ += CRLF + " 	WHERE   SB1.D_E_L_E_T_ = ' ' "
-		cQ += CRLF + " 		AND SUBSTR(SB1.B1_FILIAL,1,6) BETWEEN '" + Subs(cFilDe,1,6) + "' AND '" + Subs(cFilAte,1,6) + "' "
+		//cQ += CRLF + " 		AND SUBSTR(SB1.B1_FILIAL,1,6) BETWEEN '" + Subs(cFilDe,1,6) + "' AND '" + Subs(cFilAte,1,6) + "' "
 		cQ += CRLF + " 		AND SB1.B1_COD BETWEEN '" + cProdDe + "' AND '" + cProdAte + "' "
 		cQ += CRLF + " 		AND SB1.B1_TIPO    = 'PA' "
 		cQ += CRLF + " 		AND SB1.B1_MSBLQL <> '1' "
@@ -3769,11 +3769,11 @@ Static Function fSAFX17()
 		
 		cQ += CRLF + " 	INNER JOIN " + RetSqlName("SG1") + " SG1 "
 		cQ += CRLF + " 		ON  SG1.D_E_L_E_T_ = ' ' "
-		cQ += CRLF + " 		AND SUBSTR(SG1.G1_FILIAL,1,6) = SUBSTR(SB1.B1_FILIAL,1,6) "
+		//cQ += CRLF + " 		AND SUBSTR(SG1.G1_FILIAL,1,6) = SUBSTR(SB1.B1_FILIAL,1,6) "
 		cQ += CRLF + " 		AND SG1.G1_COD = SB1.B1_COD "
 		
 		cQ += CRLF + " 	WHERE   SB1.D_E_L_E_T_ = ' ' "
-		cQ += CRLF + " 		AND SUBSTR(SB1.B1_FILIAL,1,6) BETWEEN '" + Subs(cFilDe,1,6) + "' AND '" + Subs(cFilAte,1,6) + "' "
+		//cQ += CRLF + " 		AND SUBSTR(SB1.B1_FILIAL,1,6) BETWEEN '" + Subs(cFilDe,1,6) + "' AND '" + Subs(cFilAte,1,6) + "' "
 		cQ += CRLF + " 		AND SB1.B1_COD BETWEEN '" + cProdDe + "' AND '" + cProdAte + "' "
 		//cQ +CRLF + = 		 "AND B1_TIPO <> 'PA' "
 		cQ += CRLF + " 		AND SB1.B1_MSBLQL <> '1' "
@@ -3876,11 +3876,11 @@ Static Function fSAFX18()
 		
 		cQ += CRLF + " 		INNER JOIN " + RetSqlName("SG1") + " SG1 "
 		cQ += CRLF + " 			ON  SG1.D_E_L_E_T_ = ' ' "
-		cQ += CRLF + " 			AND SUBSTR(SG1.G1_FILIAL,1,6) = SUBSTR(SB1.B1_FILIAL,1,6) "
+		//cQ += CRLF + " 			AND SUBSTR(SG1.G1_FILIAL,1,6) = SUBSTR(SB1.B1_FILIAL,1,6) "
 		cQ += CRLF + " 			AND SG1.G1_COD = SB1.B1_COD "
 
 		cQ += CRLF + " 	WHERE   SB1.D_E_L_E_T_ = ' ' "
-		cQ += CRLF + " 		AND SUBSTR(SB1.B1_FILIAL,1,6) BETWEEN '" + Subs(cFilDe,1,6) + "' AND '" + Subs(cFilAte,1,6) + "' "
+		//cQ += CRLF + " 		AND SUBSTR(SB1.B1_FILIAL,1,6) BETWEEN '" + Subs(cFilDe,1,6) + "' AND '" + Subs(cFilAte,1,6) + "' "
 		cQ += CRLF + " 		AND SB1.B1_COD BETWEEN '" + cProdDe + "' AND '" + cProdAte + "' "
 		cQ += CRLF + " 		AND SB1.B1_MSBLQL <> '1' "
 		cQ += CRLF + "		AND SG1.G1_COD     = '" + aSG1[nCnt] + "' "
@@ -4161,12 +4161,12 @@ Static Function fSAFX52()
 	
 	cQ += CRLF + " 	INNER JOIN " + RetSqlName("SB1") + " SB1 "
 	cQ += CRLF + " 		ON  SB1.D_E_L_E_T_ = ' ' "
-	cQ += CRLF + " 		AND SUBSTR(SB1.B1_FILIAL,1,6) = SUBSTR(SB9.B9_FILIAL,1,6) "
+//	cQ += CRLF + " 		AND SUBSTR(SB1.B1_FILIAL,1,6) = SUBSTR(SB9.B9_FILIAL,1,6) "
 	cQ += CRLF + " 		AND SB1.B1_COD   = SB9.B9_COD "
 	cQ += CRLF + " 		AND SB1.B1_TIPO <> 'SV' "
 	
 	cQ += CRLF + " 	WHERE   SB9.D_E_L_E_T_ = ' ' "
-	cQ += CRLF + " 		AND SB9.B9_FILIAL BETWEEN '" + cFilDe         + "' AND '" + cFilAte        + "' "
+//	cQ += CRLF + " 		AND SB9.B9_FILIAL BETWEEN '" + cFilDe         + "' AND '" + cFilAte        + "' "
 	cQ += CRLF + " 		AND SB9.B9_DATA   BETWEEN '" + dTos(dDataIni) + "' AND '" + dTos(dDataFim) + "' "
 	cQ += CRLF + " 		AND SB9.B9_QINI > 0 "
 	cQ += CRLF + " 	ORDER BY SB9.B9_FILIAL,SB9.B9_COD "
@@ -6015,11 +6015,11 @@ Static Function fSAFX520()
 	cQ += CRLF + " FROM " + RetSqlName("F0M") + " F0M "
 	cQ += CRLF + " 	INNER JOIN " + RetSqlName("SB1") + " SB1 "
 	cQ += CRLF + " 		ON  SB1.D_E_L_E_T_ = ' ' "
-	cQ += CRLF + " 		AND SUBSTR(B1_FILIAL,1,6) = SUBSTR(F0M_FILIAL,1,6) "
+//	cQ += CRLF + " 		AND SUBSTR(B1_FILIAL,1,6) = SUBSTR(F0M_FILIAL,1,6) "
 	cQ += CRLF + " 		AND B1_COD   = F0M_CODIGO "
 	cQ += CRLF + " 		AND B1_TIPO <> 'SV' "
 	cQ += CRLF + " WHERE F0M.D_E_L_E_T_ = ' ' "
-	cQ += CRLF + " 	 AND F0M_FILIAL BETWEEN '"+cFilDe+"' AND '"+cFilAte+"' "
+//	cQ += CRLF + " 	 AND F0M_FILIAL BETWEEN '"+cFilDe+"' AND '"+cFilAte+"' "
 	cQ += CRLF + " 	 AND F0M_DTFECH BETWEEN '"+dTos(dDataIni)+"' AND '"+dTos(dDataFim)+"' "
 	cQ += CRLF + " ORDER BY F0M_FILIAL,F0M_DTFECH,F0M_CODIGO "
 
@@ -6252,11 +6252,11 @@ Static Function fSAFX2013()
 
 	cQ += CRLF + " 	LEFT JOIN " + RetSqlName("SB5") + " SB5 "
 	cQ += CRLF + " 		ON  SB5.D_E_L_E_T_ = ' ' "
-	cQ += CRLF + " 		AND B5_FILIAL      = B1_FILIAL "
+//	cQ += CRLF + " 		AND B5_FILIAL      = B1_FILIAL "
 	cQ += CRLF + " 		AND B5_COD         = B1_COD "
 
 	cQ += CRLF + " WHERE SB1.D_E_L_E_T_ = ' ' "
-	cQ += CRLF + " 	 AND SUBSTR(B1_FILIAL,1,6) BETWEEN '" + Subs(cFilDe,1,6) + "' AND '" + Subs(cFilAte,1,6) + "' "
+//	cQ += CRLF + " 	 AND SUBSTR(B1_FILIAL,1,6) BETWEEN '" + Subs(cFilDe,1,6) + "' AND '" + Subs(cFilAte,1,6) + "' "
 	cQ += CRLF + " 	 AND B1_COD BETWEEN '" + cProdDe + "' AND '" + cProdAte + "' "
 	cQ += CRLF + " 	 AND B1_MSBLQL <> '1' "
 	cQ += CRLF + " 	 AND B1_TIPO   <> 'SV' "
@@ -6364,7 +6364,7 @@ Static Function fSAFX2018()
 	cQ := CRLF + " SELECT SB1.R_E_C_N_O_ SB1_RECNO "
 	cQ += CRLF + " FROM " + RetSqlName("SB1") + " SB1 "
 	cQ += CRLF + " WHERE    SB1.D_E_L_E_T_ = ' ' "
-	cQ += CRLF + " 		AND SUBSTR(B1_FILIAL,1,6) BETWEEN '" + Subs(cFilDe,1,6) + "' AND '" + Subs(cFilAte,1,6) + "' "
+	//cQ += CRLF + " 		AND SUBSTR(B1_FILIAL,1,6) BETWEEN '" + Subs(cFilDe,1,6) + "' AND '" + Subs(cFilAte,1,6) + "' "
 	cQ += CRLF + " 		AND B1_COD BETWEEN '" + cProdDe + "' AND '" + cProdAte + "' "
 	cQ += CRLF + " 		AND B1_MSBLQL <> '1' "
 	cQ += CRLF + " 		AND B1_TIPO   = 'SV' "
