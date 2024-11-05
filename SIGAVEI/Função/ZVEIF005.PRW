@@ -78,7 +78,7 @@ aSM0Ver  := oHelperFil:GetAllFil( ( cVMvOutFil <> "0" ) ) // .t. = Retorna todas
 // Traz todas as Filiais que o usuario tem Permissao de CLICAR na linha referente a Movimentacao
 aSM0Clic := oHelperFil:GetAllFil( ( cVMvOutFil == "2" ) ) // .t. = Retorna todas as Filiais mesmo que o usuario nao tem acesso / .f. = Retorna somente as Filiais que o usuario tem acesso
 
-//Ponto de entrada para verificação se permite utilizar a rotina.
+//Ponto de entrada para verificacao se permite utilizar a rotina.
 /*if ExistBlock("VC140VRF")
 	if !ExecBlock("VC140VRF",.f.,.f.)
 		Return
@@ -108,13 +108,12 @@ Aadd(aInt, { ctod("") , "" , "" , "" , "" })
 Aadd(aAte, { "O" , ctod("") , "" , "" , "" , 0 , "" })
 
 // Ponto de Entrada para retorno de Informacoes customizadas do Veiculo
-// Retorna: títulos das colunas e tamanhos das colunas
+// Retorna: titulos das colunas e tamanhos das colunas
 /*If lPEVC140VEI
 	aVeiAux := ExecBlock("VC140VEI", .f., .f., { 0, "", "" })
 EndIf*/
 
 // Array Listbox (Padrao)
-Aadd(aVei, { "Data"    , 25, "" }) // Data
 Aadd(aVei, { "Marca"   , 25, "" }) // Marca
 Aadd(aVei, { "Modelo"  , 50, "" }) // Modelo
 Aadd(aVei, { "Cor"     , 50, "" }) // Cor
@@ -248,7 +247,7 @@ DEFINE MSDIALOG oMov140 FROM aSizeHalf[7],0 TO aSizeHalf[6],aSizeHalf[5] TITLE (
 	// Fim Listbox Informacoes Chassi
 	// Fim Informacoes Chassi
 
-	// Botões
+	// Botoes
 	@ aPos[4,1] + 005, aPos[4,4] - 120 BUTTON oGrpDesBlo PROMPT ("Veiculo Desbloqueado" + CHR(13) + CHR(10) + "Visualiza Historico") OF oMov140 SIZE 65,25 PIXEL ACTION FS_BLOQVEI() // Veiculo Desbloqueado / Visualiza Historico
 	oGrpDesBlo:lVisible := lBotDesB
 
@@ -257,7 +256,7 @@ DEFINE MSDIALOG oMov140 FROM aSizeHalf[7],0 TO aSizeHalf[6],aSizeHalf[5] TITLE (
 
 	@ aPos[4,1] + 005, aPos[4,4] - 050 BUTTON oGrpNFCanc PROMPT "NFs Canceladas" OF oMov140 SIZE 50,10 PIXEL ACTION FS_NFCANC('V') WHEN ( len(aNFCanE) > 0 .or. len(aNFCanS) > 0 ) //NFs Canceladas
 	@ aPos[4,1] + 020, aPos[4,4] - 050 BUTTON oGrpLegend PROMPT "Legenda" OF oMov140 SIZE 50,10 PIXEL ACTION VXA018LEG() //Legenda
-	// Fim Botões
+	// Fim Botoes
 
 ACTIVATE MSDIALOG oMov140
 
@@ -273,8 +272,8 @@ Return
 ±±³Descricao ³ Levantamento do Nome do Cliente 			                  ³±±
 ±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
 ±±³Parametros³ nTip = Tipo de Chamada (0 - Inicial / 1 - Pesquisa)        ³±±
-±±³          ³ aPos = Posição do objeto na tela principal                 ³±±
-±±³          ³ lPEVC140VEI = Existência do Ponto de Entrada VC140VEI      ³±±
+±±³          ³ aPos = Posicao do objeto na tela principal                 ³±±
+±±³          ³ lPEVC140VEI = Existencia do Ponto de Entrada VC140VEI      ³±±
 ±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
 ±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
 ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
@@ -352,7 +351,7 @@ Local cNamSF5   := RetSqlName("SF5")
 //Local cNamSF2   := RetSqlName("SF2")
 Local cNamSDB	:= RetSqlName("SDB")
 Local cNamSC6	:= RetSqlName("SC6")
-Local cNamVV1	:= RetSqlName("VV1")
+//Local cNamVV1	:= RetSqlName("VV1")
 //
 Local cFilSA1   := ""
 Local cFilSA2   := ""
@@ -434,8 +433,12 @@ Else
 		cQuery += "       SC6.C6_CHASSI "    //VV1.VV1_CHASSI
 		cQuery += "     , SC6.C6_XCODMAR"    //VV1.VV1_CODMAR
 		cQuery += "     , VV1.VV1_CHAINT"    //Chassi Interno 
-		cQuery += "     , VV1.VV1_SITVEI"    //Situação         VV1.VV1_SITVEI
-		cQuery += "     , VV1.VV1_PLAVEI"    //Número da Placa  VV1.VV1_PLAVEI
+		cQuery += "     , VV1.VV1_SITVEI"    //Situacao         VV1.VV1_SITVEI
+		cQuery += "     , VV1.VV1_PLAVEI"    //Numero da Placa  VV1.VV1_PLAVEI
+		cQuery += "		, VV1.VV1_CORVEI"
+		cQuery += "		, VV1.VV1_CODMAR"
+		cQuery += "		, VV1.VV1_FABMOD"
+		cQuery += "		, SC6.C6_DESCRI"
 		cQuery += "     , SC6.C6_XFABMOD"    //VV1.VV1_FABMOD
 		cQuery += "     , SC6.C6_XDESMOD"    //VV2.VV2_DESMOD
 		cQuery += "     , SC6.C6_XCOREXT"
@@ -460,6 +463,7 @@ Else
 		cQuery += "WHERE SC6.C6_FILIAL = '" + xFilial("SC6") + " ' "
 		cQuery += "  AND SC6.C6_CHASSI = '" + cPesqV + "' "    //AND VV1.VV1_CHAINT = '" + cChaInt + "' "
 		cQuery += "  AND SC6.D_E_L_E_T_ = ' ' "
+		cQuery += "ORDER BY SC6.C6_DATFAT DESC"
 		dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cQAlSC6, .F., .T. )
 
 		If !( cQAlSC6 )->( Eof() )
@@ -468,10 +472,10 @@ Else
 			cChaInt := ( cQAlSC6 )->( VV1_CHAINT )
 			cPlaVei := ( cQAlSC6 )->( VV1_PLAVEI )
 			// Informacoes Chassi - Descricao VEICULO (Padrao)
-			aVei[1,3] := ( cQAlSC6 )->( C6_XCODMAR )
-			aVei[2,3] := Alltrim(( cQAlSC6 )->( C6_XDESMOD ))
-			aVei[3,3] := Alltrim(( cQAlSC6 )->( C6_XCOREXT ))
-			aVei[4,3] := Transform(( cQAlSC6 )->( C6_XFABMOD ), "@R 9999/9999")
+			aVei[1,3] := Iif(!Empty(( cQAlSC6 )->( C6_XCODMAR )),Alltrim(( cQAlSC6 )->( C6_XCODMAR )),AllTrim(( cQAlSC6 )->( VV1_CODMAR )))
+			aVei[2,3] := Iif(!Empty(( cQAlSC6 )->( C6_XDESMOD )),Alltrim(( cQAlSC6 )->( C6_XDESMOD )),Alltrim(( cQAlSC6 )->( C6_DESCRI )))
+			aVei[3,3] := Iif(!Empty(( cQAlSC6 )->( C6_XCOREXT )),Alltrim(( cQAlSC6 )->( C6_XCOREXT )),Alltrim(( cQAlSC6 )->( VV1_CORVEI )))
+			aVei[4,3] := Iif(!Empty(( cQAlSC6 )->( C6_XFABMOD )),Transform(( cQAlSC6 )->( C6_XFABMOD ), "@R 9999/9999"),Transform(( cQAlSC6 )->( VV1_FABMOD ), "@R 9999/9999"))
 			aVei[5,3] := IIF(!Empty(cPlaVei), Transform(cPlaVei, X3Picture("VV1_PLAVEI")), "")
 
 			// Ponto de Entrada para retorno de Informacoes customizadas do Veiculo
@@ -598,7 +602,7 @@ Else
 				cQuery += "WHERE SD3.D3_FILIAL   = '" + xFilial("SD3") + "'"
 				cQuery += "   AND SD3.D3_COD     = '" + cB1COD +"' "
 				cQuery += "   AND SD3.D3_TM IN ('499','"+Alltrim(GetNewPar("MV_MIL0065","_"))+"') "
-				cQuery += "   AND SD3.D3_CF NOT LIKE 'PR%' " // Nao considerar movimentos de produção
+				cQuery += "   AND SD3.D3_CF NOT LIKE 'PR%' " // Nao considerar movimentos de Producao
 				cQuery += "   AND SD3.D3_ESTORNO <> 'S' "    // Nao imprimir registros estornados
 				cQuery += "   AND SD3.D_E_L_E_T_ =  ' '"
 				dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cQAlSD3 , .F., .T. )
@@ -1239,18 +1243,12 @@ Else
 					Case cDBOrig == 'SD3'
 
 						cQuery := "SELECT SD3.D3_EMISSAO, SD3.D3_TM, SF5.F5_TEXTO, SD3.D3_CUSTO1, "
-						cQuery += "SD3.D3_LOCAL, SD3.D3_LOCALIZ, SD3.D3_OP, SD3.R_E_C_N_O_ RECSD3, "
-						cQuery += "VV1.VV1_CODMAR, VV1.VV1_MODVEI, VV1.VV1_SEGMOD, VV1.VV1_CORVEI, "
-						cQuery += "VV1.VV1_CORVEI, VV1.VV1_FABMOD, VV1.VV1_PLAVEI "
+						cQuery += "SD3.D3_LOCAL, SD3.D3_LOCALIZ, SD3.D3_OP, SD3.R_E_C_N_O_ RECSD3 "
 						cQuery += "FROM "+cNamSD3+" SD3 "
 						cQuery += 	"LEFT JOIN "+cNamSF5+" SF5 "
 						cQuery += 		"ON SF5.F5_FILIAL = SD3.D3_FILIAL "
 						cQuery +=		"AND SF5.F5_CODIGO = SD3.D3_TM "
 						cQuery += 		"AND SF5.D_E_L_E_T_ = ' ' "
-						cQuery += 	"JOIN "+cNamVV1+" VV1 "
-						cQuery += 		"ON VV1.VV1_FILIAL = SD3.D3_FILIAL "
-						cQuery +=		"AND (VV1.VV1_CHASSI = SD3.D3_XCHASSI OR VV1.VV1_CHASSI = SD3.D3_NUMSERI) "
-						cQuery += 		"AND VV1.D_E_L_E_T_ = ' ' "
 						cQuery += "WHERE SD3.D_E_L_E_T_ = ' ' "
 						cQuery += "AND SD3.D3_FILIAL = '"+xFilial("SD3")+"' "
 						cQuery += "AND SD3.D3_COD = '"+ cDBPrd +"' "
@@ -1284,7 +1282,7 @@ Else
 							cTES 		:= ( cQSD3 )->( D3_TM ) + "-" + ( cQSD3 )->( F5_TEXTO )	// 05 - TES/TM (Codigo + Descricao)
 							cStatus		:= "-"	// 06 - Status
 							cDoc		:= IIf(!Empty(cDBDoc), cDBDoc, "-")	// 07 - Documento (NF-Serie)
-							cValor		:= ( cQSD3 )->( D3_CUSTO1 )	// 08 - Valor Unit�rio
+							cValor		:= ( cQSD3 )->( D3_CUSTO1 )	// 08 - Valor Unitario
 							cCliente	:= "-"	// 09 - Cliente
 							cTransac	:= "-"	// 10 - Transacao/Atendimento
 							cEmissao	:= ( cQSD3 )->( D3_EMISSAO )	// 11 - Data de Emissao
@@ -1313,20 +1311,7 @@ Else
 							//
 
 						Else
-/*
-							If cPrdAnt != cDBPrd // Caso tenha tipo alguma altera��o de Cor ou Modelo do ve�culo
-								cPrdAnt := cDBPrd
-					
-								// Informacoes Chassi - Descricao VEICULO (Padrao)
-								aVei[1,3] := stod(cDBData) // Data
-								aVei[2,3] := ( cQSD3 )->( VV1_CODMAR ) // Marca
-								aVei[3,3] := Alltrim(( cQSD3 )->( VV1_MODVEI )) + Alltrim(( cQSD3 )->( VV1_SEGMOD ))// Modelo
-								aVei[4,3] := Alltrim(( cQSD3 )->( VV1_CORVEI )) // Cor
-								aVei[5,3] := Transform(( cQSD3 )->( VV1_FABMOD ), "@R 9999/9999") // Fabricacao/Modelo
-								aVei[6,3] := ( cQSD3 )->( VV1_PLAVEI ) // Placa
 
-							EndIf
-*/
 							//Grava as movimentacoes internas
 							Aadd(aInt,{;
 								stod(( cQSD3 )->( D3_EMISSAO )),;
@@ -1372,7 +1357,7 @@ Else
 						cTES 		:= ( cQSC6 )->( C6_TES )+"-"+left(FM_SQL("SELECT F4_TEXTO FROM "+cNamSF4+" WHERE F4_FILIAL='"+cFilSF4+"' AND F4_CODIGO='"+( cQSC6 )->( C6_TES )+"' AND D_E_L_E_T_=' '"),18)	// 05 - TES/TM (Codigo + Descricao)
 						cStatus		:= "-"	// 06 - Status
 						cDoc		:= cDBDoc+"-"+cDBSerie	// 07 - Documento (NF-Serie)
-						cValor		:= ( cQSC6 )->( C6_PRCVEN )	// 08 - Valor Unit�rio
+						cValor		:= ( cQSC6 )->( C6_PRCVEN )	// 08 - Valor Unitario
 						cCliente	:= ( cQSC6 )->( C6_CLI )+"-"+( cQSC6 )->( C6_LOJA )+" "+( cQSC6 )->( A1_NOME )	// 09 - Cliente
 						cTransac	:= ( cQSC6 )->( C6_NUM )	// 10 - Transacao/Atendimento
 						cEmissao	:= ( cQSC6 )->( C6_DATFAT )	// 11 - Data de Emissao
@@ -1436,7 +1421,7 @@ Else
 						cTES 		:= ( cQSD1 )->( D1_TES )+"-"+left(FM_SQL("SELECT F4_TEXTO FROM "+cNamSF4+" WHERE F4_FILIAL='"+cFilSF4+"' AND F4_CODIGO='"+( cQSD1 )->( D1_TES )+"' AND D_E_L_E_T_=' '"),18)	// 05 - TES/TM (Codigo + Descricao)
 						cStatus		:= "-"	// 06 - Status
 						cDoc		:= cDBDoc+"-"+cDBSerie	// 07 - Documento (NF-Serie)
-						cValor		:= ( cQSD1 )->( D1_VUNIT )	// 08 - Valor Unit�rio
+						cValor		:= ( cQSD1 )->( D1_VUNIT )	// 08 - Valor Unitario
 						cCliente	:= ( cQSD1 )->( D1_FORNECE )+"-"+( cQSD1 )->( D1_LOJA )+" "+( cQSD1 )->( A1_NOME )	// 09 - Cliente
 						cTransac	:= ( cQSD1 )->( D1_NFORI )+"-"+( cQSD1 )->( D1_SERIORI )+" "+( cQSD1 )->( D1_ITEMORI )	// 10 - Transacao/Atendimento
 						cEmissao	:= ( cQSD1 )->( D1_EMISSAO )	// 11 - Data de Emissao
@@ -1949,7 +1934,7 @@ Return(.t.)
 ±±³Descricao ³ Listbox da Descrição do Veiculo                            ³±±
 ±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
 ±±³Parametros³ nTip = Tipo de Chamada (0 - Inicial / 1 - Pesquisa)        ³±±
-±±³          ³ aPos = Posição dos objetos nas telas (Principal /          ³±±
+±±³          ³ aPos = Posicao dos objetos nas telas (Principal /          ³±±
 ±±³          ³        NFCanceladas / Historico Bloqueio/Desbloqueio )     ³±±
 ±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
 ±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
