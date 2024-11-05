@@ -213,7 +213,8 @@ DEFINE MSDIALOG oMov140 FROM aSizeHalf[7],0 TO aSizeHalf[6],aSizeHalf[5] TITLE (
 	// Fim Listbox Movimentacoes Internas
 	// Fim Movimentacoes Internas
 
-	// Atendimentos Nao Finalizados
+  // Atendimentos Nao Finalizados
+
 	@ aPos[3,1] - 003, aPos[3,2] + (aPos[3,4] * 0.3) TO aPos[3,3], aPos[3,4] + 001 LABEL (" " + "Atendimentos Nao Finalizados" + " ") OF oMov140 PIXEL // Atendimentos Nao Finalizados
 
 	// Listbox Atendimentos Nao Finalizados
@@ -304,7 +305,6 @@ Local cQSDB := "SQSDB"
 Local cQSD3 := "SQSD3"
 Local cQSC6 := "SQSC6"
 Local cQSD1 := "SQSD1"
-
 Local dData		:= ""
 Local cDBPrd  	:= ""
 Local cDBDoc  	:= ""
@@ -316,7 +316,6 @@ Local cDBCliFo	:= ""
 Local cDBLoja	:= ""
 Local cDBRecno	:= ""
 //Local cPrdAnt	:= ""
-
 //Local aVV1      := {}
 //Local cGetKey   := Alltrim(cPesqV)
 //Local cNroNF    := ""
@@ -904,9 +903,8 @@ Else
 				Else
 					cNome := left(FM_SQL("SELECT A2_NOME FROM "+cNamSA2+" WHERE A2_FILIAL='"+cFilSA2+"' AND A2_COD='"+( cQSD1DV )->( F1_FORNECE )+"' AND A2_LOJA='"+( cQSD1DV )->( F1_LOJA )+"' AND D_E_L_E_T_=' '"),30)
 				EndIf
-
-				cNumOP := "" //(cQAlVVFG)->VVF_NUMOP
-
+ 
+			  cNumOP := "" //(cQAlVVFG)->VVF_NUMOP
 				// ENTRADA 
 				Aadd(aMov,{	;
 					stod(( cQSD1DV )->( F1_EMISSAO )) , ; // 01
@@ -1364,8 +1362,7 @@ Else
 						cTotal 		:= ( cQSC6 )->( C6_VALOR )	// 12 - Valor Total (Custo+Frete)
 						cRecno 		:= cDBRecno/*( cQSC6 )->( RECSC6 )*/	// 13 - Recno
 						cTipoDoc 	:= "NF"	// 14 - Tipo do Documento
-						cOp 		:= "-"	// 15 - Numero da OP
-
+						cOp 	   	:= "-"	// 15 - Numero da OP
 						// Informacao a ser exibida
 						Aadd(aMov,{	;
 						dData		,;	// 01 dData
@@ -1384,7 +1381,6 @@ Else
 						cTipoDoc	,;	// 14 cTipoDoc
 						cOp 		})	// 15 cOp
 						//
-
 						( cQSC6 )->( dbCloseArea() )
 
 					Case cDBOrig == 'SD1'
@@ -1416,11 +1412,11 @@ Else
 						EndIf
 						cFil := cFilAnt + cFilMov	//02 - Filial
 						
-						cTipo		:= "2-"+"Entrada"	// 03 - Tipo
+						cTipo		  := "2-"+"Entrada"	// 03 - Tipo
 						cOperacao	:= "Devolucao"	// 04 - Operacao (Op, Entrada, Saida)
-						cTES 		:= ( cQSD1 )->( D1_TES )+"-"+left(FM_SQL("SELECT F4_TEXTO FROM "+cNamSF4+" WHERE F4_FILIAL='"+cFilSF4+"' AND F4_CODIGO='"+( cQSD1 )->( D1_TES )+"' AND D_E_L_E_T_=' '"),18)	// 05 - TES/TM (Codigo + Descricao)
+						cTES 		  := ( cQSD1 )->( D1_TES )+"-"+left(FM_SQL("SELECT F4_TEXTO FROM "+cNamSF4+" WHERE F4_FILIAL='"+cFilSF4+"' AND F4_CODIGO='"+( cQSD1 )->( D1_TES )+"' AND D_E_L_E_T_=' '"),18)	// 05 - TES/TM (Codigo + Descricao)
 						cStatus		:= "-"	// 06 - Status
-						cDoc		:= cDBDoc+"-"+cDBSerie	// 07 - Documento (NF-Serie)
+						cDoc		  := cDBDoc+"-"+cDBSerie	// 07 - Documento (NF-Serie)
 						cValor		:= ( cQSD1 )->( D1_VUNIT )	// 08 - Valor Unitario
 						cCliente	:= ( cQSD1 )->( D1_FORNECE )+"-"+( cQSD1 )->( D1_LOJA )+" "+( cQSD1 )->( A1_NOME )	// 09 - Cliente
 						cTransac	:= ( cQSD1 )->( D1_NFORI )+"-"+( cQSD1 )->( D1_SERIORI )+" "+( cQSD1 )->( D1_ITEMORI )	// 10 - Transacao/Atendimento
@@ -1428,7 +1424,7 @@ Else
 						cTotal 		:= ( cQSD1 )->( D1_TOTAL )	// 12 - Valor Total (Custo+Frete)
 						cRecno 		:= cDBRecno/*( cQSD1 )->( RECSD1 )*/	// 13 - Recno
 						cTipoDoc 	:= "NF"	// 14 - Tipo do Documento
-						cOp 		:= "-"	// 15 - Numero da OP
+						cOp 	  	:= "-"	// 15 - Numero da OP
 
 						// Informacao a ser exibida
 						Aadd(aMov,{	;
@@ -1448,7 +1444,6 @@ Else
 						cTipoDoc	,;	// 14 cTipoDoc
 						cOp 		})	// 15 cOp
 						//
-
 						( cQSD1 )->( dbCloseArea() )
 
 				EndCase
@@ -1475,6 +1470,7 @@ EndIf
 //
 
 // Organiza as informacoes do Array das movimentacoes
+
 If len(aMov) <= 0
 	Aadd(aMov,{ ctod("") , "" , "   " , "" , "" , "" , "" , 0 , "" , "" , "", 0, -1 , "" , "" })
 Else
