@@ -120,10 +120,10 @@ Static Function xIncCT2(oDados)
 	Local aCont		:= nil
 	
 	Private cFilCT1	:= "          " // xFilial("CT1")
-	Private cFilCTT	:= "2010      " // xFilial("CTT")
-	Private cFilCTH	:= "2010      " // xFilial("CTH")
+	Private cFilCTT	:= "          " // xFilial("CTT")
+	Private cFilCTH	:= "          " // xFilial("CTH")
 	Private cFilCTF	:= "2010022001" // xFilial("CTF")
-	Private cFilCTD := "2010      " // xFilial("CTD")
+	Private cFilCTD := "          " // xFilial("CTD")
 	private lMsHelpAuto     := .T. // Se .T. direciona as mensagens de help para o arq. de log
 	private lMsErroAuto     := .F.
 	private lAutoErrNoFile  := .T. // Precisa estar como .T. para GetAutoGRLog() retornar o array com erros
@@ -181,8 +181,8 @@ Static Function xIncCT2(oDados)
 		EndIf
 			
 		CTF->(DbSetOrder(1))
-		If CTF->(DbSeek(cFilCTF+oDados:cabecalho:DataLancto+cLote+cSubLote))
-			While CTF->CTF_FILIAL		== cFilCTF      						.And. ;
+		If CTF->(DbSeek(xFilial("CTF")+oDados:cabecalho:DataLancto+cLote+cSubLote))
+			While CTF->CTF_FILIAL		== xFilial("CTF")  						.And. ;
 				  CTF->CTF_DATA			== Stod(oDados:cabecalho:DataLancto)	.And. ;
 				  CTF->CTF_LOTE			== cLote								.And. ;
 				  CTF->CTF_SBLOTE		== cSubLote
@@ -220,7 +220,7 @@ Static Function xIncCT2(oDados)
 			aItem := {}
 			
 			//AADD(aItem,{'CT2_FILIAL' 	 , oDados:cabecalho:FilialProtheus 						, NIL})
-			AADD(aItem,{'CT2_FILIAL' 	 , '2010022001' 										, NIL})
+			AADD(aItem,{'CT2_FILIAL' 	 , '2010      ' 										, NIL})
 			AADD(aItem,{'CT2_LINHA'  	 , oDados:itens[nI]:Item 		   						, NIL})
 			AADD(aItem,{'CT2_DC'  	 	 , oDados:itens[nI]:TipoLancto	   						, NIL})
 			AADD(aItem,{'CT2_MOEDLC'	 ,'01' 							   						, NIL})
@@ -422,7 +422,7 @@ Static Function xValGer(oDados)
 			
 			CT1->(dbSetOrder(1))//CT1_FILIAL+CT1_CONTA
 			//If CT1->(dbSeek(cFilCT1 + oDados:itens[nI]:ContaDebito))
-			If CT1->(dbSeek(cFilCT1 + cContaDebito))
+			If CT1->(dbSeek(xFilial("CT1") + cContaDebito))
 				If CT1->CT1_BLOQ == "1"//Bloqueado
 					cMsgErro += "Conta Debito Esta Bloqueada Conta:" + Alltrim(oDados:itens[nI]:ContaDebito) + CRLF 
 					lRet	:= .F.							
@@ -496,7 +496,7 @@ Static Function xValGer(oDados)
 			
 			CT1->(dbSetOrder(1))//CT1_FILIAL+CT1_CONTA
 			//If CT1->(dbSeek(cFilCT1 + oDados:itens[nI]:ContaCredito))
-			If CT1->(dbSeek(cFilCT1 + cContaCredito))
+			If CT1->(dbSeek(xFilial("CT1")+ cContaCredito))
 				If CT1->CT1_BLOQ == "1"//Bloqueado
 					cMsgErro 	+= "Conta Credito Esta Bloqueada Conta:" + Alltrim(oDados:itens[nI]:ContaCredito) + CRLF
 					lRet		:= .F.
@@ -570,7 +570,7 @@ Static Function xValGer(oDados)
 
 			CTT->(dbSetOrder(1))//CTT_FILIAL+CTT_CUSTO
 			//If CTT->(dbSeek(cFilCTt + oDados:itens[nI]:CentroCustoDebito))
-			If CTT->(dbSeek(cFilCTt + cCustoDebito))
+			If CTT->(dbSeek(xFilial("CTT") + cCustoDebito))
 				If CTT->CTT_BLOQ == "1"//Bloqueado
 					cMsgErro 	+= "Centro Custo Debito Esta Bloqueado CC:" + Alltrim(oDados:itens[nI]:CentroCustoDebito) + CRLF
 					lRet		:= .F.
@@ -589,7 +589,7 @@ Static Function xValGer(oDados)
 
 			CTT->(dbSetOrder(1))//CTT_FILIAL+CTT_CUSTO
 			//If CTT->(dbSeek(cFilCTt + oDados:itens[nI]:CentroCustoCredito))
-			If CTT->(dbSeek(cFilCTt + cCustoCredito))
+			If CTT->(dbSeek(xFilial("CTT")+ cCustoCredito))
 				If CTT->CTT_BLOQ == "1"//Bloqueado
 					cMsgErro 	+= "Centro Custo Credito Esta Bloqueado CC:" + Alltrim(oDados:itens[nI]:CentroCustoCredito) + CRLF
 					lRet		:= .F.
@@ -608,7 +608,7 @@ Static Function xValGer(oDados)
 			
 			CTD->(dbSetOrder(1))//CTD_FILIAL+CTD_ITEM
 			//If CTD->( dbSeek(cFilCTD + oDados:itens[nI]:ItemContaDebito ))
-			If CTD->( dbSeek(cFilCTD + cItemDebito ))
+			If CTD->( dbSeek(xFilial("CTD") + cItemDebito ))
 				If CTD->CTD_BLOQ == "1"//Bloqueado
 					cMsgErro 	+= "Item Contabil Debito Esta Bloqueado Item:" + Alltrim(oDados:itens[nI]:ItemContaDebito) + CRLF
 					lRet		:= .F.
@@ -627,7 +627,7 @@ Static Function xValGer(oDados)
 
 			CTD->(dbSetOrder(1))//CTD_FILIAL+CTD_ITEM
 			//If CTD->(dbSeek(cFilCTD + oDados:itens[nI]:ItemContaCredito))
-			If CTD->(dbSeek(cFilCTD + cItemCredito))
+			If CTD->(dbSeek(xFilial("CTD") + cItemCredito))
 				If CTD->CTD_BLOQ == "1"//Bloqueado
 					cMsgErro 	+= "Item Contabil Credito Esta Bloqueado Item:" + Alltrim(oDados:itens[nI]:ItemContaCredito) + CRLF
 					lRet		:= .F.
@@ -646,7 +646,7 @@ Static Function xValGer(oDados)
 			
 			CTH->(dbSetOrder(1))//CTH_FILIAL+CTH_CLVL
 			//If CTH->(dbSeek(cFilCTH + oDados:itens[nI]:ClasseValorDebito))
-			If CTH->(dbSeek(cFilCTH + cCLVLDebito))
+			If CTH->(dbSeek(xFilial("CTH") + cCLVLDebito))
 				If CTH->CTH_BLOQ == "1"//Bloqueado
 					cMsgErro 	+= "Classe Valor Debito Esta Bloqueado Item:" + Alltrim(oDados:itens[nI]:ClasseValorDebito) + CRLF
 					lRet		:= .F.
@@ -665,7 +665,7 @@ Static Function xValGer(oDados)
 
 			CTH->(dbSetOrder(1))//CTH_FILIAL+CTH_CLVL
 			//If CTH->(dbSeek(cFilCTH + oDados:itens[nI]:ClasseValorCredito))
-			If CTH->(dbSeek(cFilCTH + cCLVLCredito))
+			If CTH->(dbSeek(xFilial("CTH") + cCLVLCredito))
 				If CTH->CTH_BLOQ == "1"//Bloqueado
 					cMsgErro 	+= "Classe Valor Credito Esta Bloqueado Classe:" + Alltrim(oDados:itens[nI]:ClasseValorCredito) + CRLF
 					lRet		:= .F.
