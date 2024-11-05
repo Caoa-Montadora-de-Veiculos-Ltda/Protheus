@@ -301,12 +301,12 @@ While !(cAliasQry)->(EOF())
 			cQ := "SELECT MAX(SE2.R_E_C_N_O_) SE2_RECNO "
 			cQ += "FROM "+retSQLName("SE2")+" SE2 "
 			cQ += "WHERE "
-			cQ += "E2_FILIAL = '"+SF1->F1_FILIAL+"' "
+			cQ += "    E2_FILORIG = '"+SF1->F1_FILIAL+"' "
 			cQ += "AND E2_FORNECE = '"+SF1->F1_FORNECE+"' "
-			cQ += "AND E2_LOJA = '"+SF1->F1_LOJA+"' "
+			cQ += "AND E2_LOJA    = '"+SF1->F1_LOJA+"' "
 			cQ += "AND E2_PREFIXO = '"+SF1->F1_SERIE+"' "
-			cQ += "AND E2_NUM = '"+SF1->F1_DUPL+"' "
-			cQ += "AND E2_TIPO = '"+MVNOTAFIS+"' "
+			cQ += "AND E2_NUM     = '"+SF1->F1_DUPL+"' "
+			cQ += "AND E2_TIPO    = '"+MVNOTAFIS+"' "
 			if (cAliasQry)->Z7_XOPESAP == 2 //Se for exclusao, deve considerar somente os deletados
 				cQ += "AND D_E_L_E_T_ = '*' "
 			endif
