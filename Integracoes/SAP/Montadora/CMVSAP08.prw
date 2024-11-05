@@ -195,7 +195,8 @@ user function CMVSAP08( aParam )
 		// para lancamentos originados a partir de notas fiscais, verifica se estao autorizadas na sefaz
 		DBSELECTAREA('CT2')
 		CT2->(dbSetOrder(1))
-		If CT2->(dbSeek((cAliasQry)->Z7_FILIAL+Subs((cAliasQry)->Z7_XCHAVE,1,8)+Subs((cAliasQry)->Z7_XCHAVE,9,TamSX3("CT2_LOTE")[1])+Subs((cAliasQry)->Z7_XCHAVE,15,TamSX3("CT2_SBLOTE")[1])+Subs((cAliasQry)->Z7_XCHAVE,18,TamSX3("CT2_DOC")[1])))
+		//If CT2->(dbSeek((cAliasQry)->Z7_FILIAL+Subs((cAliasQry)->Z7_XCHAVE,1,8)+Subs((cAliasQry)->Z7_XCHAVE,9,TamSX3("CT2_LOTE")[1])+Subs((cAliasQry)->Z7_XCHAVE,15,TamSX3("CT2_SBLOTE")[1])+Subs((cAliasQry)->Z7_XCHAVE,18,TamSX3("CT2_DOC")[1])))
+		If CT2->(dbSeek(xFilial("CT2")+Subs((cAliasQry)->Z7_XCHAVE,1,8)+Subs((cAliasQry)->Z7_XCHAVE,9,TamSX3("CT2_LOTE")[1])+Subs((cAliasQry)->Z7_XCHAVE,15,TamSX3("CT2_SBLOTE")[1])+Subs((cAliasQry)->Z7_XCHAVE,18,TamSX3("CT2_DOC")[1])))
 			If CT2->CT2_LP $ "610/650" // lancamentos de faturamento e compras
 				// posicionar pela CV3, pois para notas de saida geradas pelo sigavei o campo ct2_key estah vindo em branco
 				// problema deverah ser corrigido, mas enquanto estah assim...
@@ -332,7 +333,7 @@ user function CMVSAP08( aParam )
 				If (cAliasCT2)->(!Eof())
 				
 					//--------------------------------------------------------Adicionar campos Nescessarios
-					cXDiv := Right( AllTrim(xEncCGC((cAliasCT2)->CT2_FILIAL)), 4 )
+					cXDiv := Right( AllTrim(xEncCGC((cAliasCT2)->CT2_FILORI)), 4 )
 					
 					// Define o valor de cada parâmeto necessário
 					nPos := aScan( aSimple, {|aVet| aVet[2] == "sistema" } )
@@ -368,7 +369,7 @@ user function CMVSAP08( aParam )
 					EndIf
 		
 					nPos := aScan( aSimple, {|aVet| aVet[2] == "empresa" } )
-					xRet := oWsdl:SetValue( aSimple[nPos][1], SUBSTR((cAliasCT2)->CT2_FILIAL,1,4) )	//empresa
+					xRet := oWsdl:SetValue( aSimple[nPos][1], SUBSTR((cAliasCT2)->CT2_FILORI,1,4) )	//empresa
 					If !xRet
 						U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","empresa Erro: " + oWsdl:cError)
 						(cAliasQry)->(dbSkip())
@@ -384,7 +385,7 @@ user function CMVSAP08( aParam )
 					EndIf
 		
 					nPos := aScan( aSimple, {|aVet| aVet[2] == "filial" } )
-					xRet := oWsdl:SetValue( aSimple[nPos][1], RIGHT((cAliasCT2)->CT2_FILIAL, 4) )	//filial
+					xRet := oWsdl:SetValue( aSimple[nPos][1], RIGHT((cAliasCT2)->CT2_FILORI, 4) )	//filial
 					If !xRet
 						U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","filial Erro: " + oWsdl:cError)
 						(cAliasQry)->(dbSkip())
@@ -678,6 +679,7 @@ Static Function xQryCt2(cxFil,cxChav)
 	cQry += " CT2.CT2_DEBITO , " + CRLF
 	cQry += " CT2.CT2_DOC    , " + CRLF
 	cQry += " CT2.CT2_FILIAL , " + CRLF
+	cQry += " CT2.CT2_FILORI , " + CRLF
 	cQry += " CT2.CT2_HIST   , " + CRLF
 	cQry += " CT2.CT2_LINHA  , " + CRLF
 	cQry += " CT2.CT2_LOTE   , " + CRLF
@@ -690,10 +692,10 @@ Static Function xQryCt2(cxFil,cxChav)
 	cQry += " FROM " + RetSqlName("CT2") + " CT2  " + CRLF
 	cQry += " WHERE  " + CRLF
 	cQry += " CT2.D_E_L_E_T_ = ' ' " + CRLF
-	cQry += " 	AND CT2.CT2_FILIAL = '" + cxFil + "' "
+	cQry += " 	AND CT2.CT2_FILORI = '" + cxFil + "' "
 	cQry += " 	AND CT2.CT2_DATA || CT2.CT2_LOTE || CT2.CT2_SBLOTE || CT2.CT2_DOC = '" + Alltrim(cxChav)  + "' "
 	cQry += " 	AND CT2.CT2_TPSALD = '1' " 
-	cQry += " ORDER BY CT2_FILIAL, CT2_DATA, CT2_LOTE, CT2_SBLOTE, CT2_DOC, CT2_LINHA "
+	cQry += " ORDER BY CT2_FILIAL,CT2_FILORI, CT2_DATA, CT2_LOTE, CT2_SBLOTE, CT2_DOC, CT2_LINHA "
 
 	cQry := ChangeQuery(cQry)     
 

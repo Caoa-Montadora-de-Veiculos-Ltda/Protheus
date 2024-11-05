@@ -228,9 +228,9 @@ Static Function xBaixTit(cxFil,cChave,cInterface)
 						cCliFor := SE1->E1_CLIENTE
 						cLoja := SE1->E1_LOJA
 					Endif
-					If SE1->(dbSeek(SZ7->Z7_FILIAL+cCliFor+cLoja+cPref+cTit))
+					If SE1->(dbSeek(xFilial("SE1")+cCliFor+cLoja+cPref+cTit))
 						While SE1->(!Eof()) .and. SZ7->Z7_FILIAL+cCliFor+cLoja+cPref+cTit == ;
-								SE1->E1_FILIAL+SE1->E1_CLIENTE+SE1->E1_LOJA+SE1->E1_PREFIXO+SE1->E1_NUM
+								SE1->E1_FILORIG+SE1->E1_CLIENTE+SE1->E1_LOJA+SE1->E1_PREFIXO+SE1->E1_NUM
 							If cParc == IIf(Empty(cParc),SE1->E1_PARCELA,StrZero(Val(SE1->E1_PARCELA),TamSX3("E1_PARCELA")[1]))
 								//If SE1->E1_TIPO == MVNOTAFIS .or. SE1->E1_TIPO == "NCC" // .or. SE1->E1_TIPO $ MVPROVIS
 								If Alltrim(SE1->E1_TIPO) $ cTiposFin .or. SE1->E1_TIPO == "NCC" // .or. SE1->E1_TIPO $ MVPROVIS
@@ -315,8 +315,8 @@ Static Function xBaixTit(cxFil,cChave,cInterface)
 						cCliFor := SE2->E2_FORNECE
 						cLoja := SE2->E2_LOJA
 					Endif
-					If SE2->(dbSeek(SZ7->Z7_FILIAL+cCliFor+cLoja+cPref+cTit))
-						While SE2->(!Eof()) .and. SZ7->Z7_FILIAL+cCliFor+cLoja+cPref+cTit == ;
+					If SE2->(dbSeek(xFilial("SE2")+cCliFor+cLoja+cPref+cTit))
+						While SE2->(!Eof()) .and. xFilial("SE2")+cCliFor+cLoja+cPref+cTit == ;
 								SE2->E2_FILIAL+SE2->E2_FORNECE+SE2->E2_LOJA+SE2->E2_PREFIXO+SE2->E2_NUM
 							If SE2->E2_TIPO == MVNOTAFIS ; // titulos normais
 								.or. SE2->E2_TIPO == "NDF" ; // devolucao
