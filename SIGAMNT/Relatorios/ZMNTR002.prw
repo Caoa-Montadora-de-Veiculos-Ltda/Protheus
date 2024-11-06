@@ -9,7 +9,7 @@ Autor....:              CAOA - Valter Carvalho
 Data.....:              11/09/2020
 Descricao / Objetivo:   Relatorio de minimo Max montagem, 19 - Manutenï¿½ï¿½o de Ativo\MNT103 - Relatï¿½rio Follow Up Sintetico
 Solicitante:            Julia Alcantara
-Obs........:            Incluído compo com valor última compra
+Obs........:            Incluï¿½do compo com valor ï¿½ltima compra
 ===================================================================================== */
 User Function ZMNTR002() // u_ZMNTR002()   e  GRAEXCEL
     Local aPergs   := {}
@@ -156,7 +156,7 @@ Static Function zListaDados(aItens)
         aAux := zGetSc7((cTb)->B1_COD)
         (cTb)->QT_PED := aAux[1]  //pedido
         (cTb)->QT_ENT := aAux[2]  //enregue
-        (cTb)->QT_PRC := aAux[3]  //preço
+        (cTb)->QT_PRC := aAux[3]  //preï¿½o
 
         // calcula o custo total, custo x saldo
         (cTb)->B2_CMT := (cTb)->B2_QATU * (cTb)->B2_CM1
@@ -196,7 +196,7 @@ Static Function zGetSc7(cProd)
 
 	If (cAlias)->(eof())
 		cAlias->(dbCloseArea())
-		MsgStop("Dados não encontrados! ")
+		MsgStop("Dados nï¿½o encontrados! ")
 		Return
     Else
         aRes[1] :=  (cAlias)->C7_QUANT
@@ -265,10 +265,10 @@ Static Function zGetQtB1()
     cmd += CRLF + "   B1_COD, B1_DESC, B1_XDESCL1, B1_EMIN, B1_EMAX, SUM(B2_QATU) AS B2_QATU "
     cmd += CRLF + " FROM " + RetSqlName("SB1") + " SB1"
     cmd += CRLF + " LEFT JOIN " + RetSqlName("SB2") + " SB2"
-    cmd += CRLF + " ON SB2.D_E_L_E_T_ = ' ' AND B2_FILIAL = '" + cFilAnt + "' AND B2_COD = B1_COD"
+    cmd += CRLF + " ON SB2.D_E_L_E_T_ = ' ' AND B2_FILIAL = '" + FwXFilial("SB2") + "' AND B2_COD = B1_COD" // cFilAnt
     cmd += CRLF + " WHERE "
     cmd += CRLF + "     SB1.D_E_L_E_T_ = ' '"
-    cmd += CRLF + " AND B1_FILIAL = '" + Subst(cFilAnt, 1 , 6) + "' "
+    cmd += CRLF + " AND B1_FILIAL = '" + FwXFilial("SB1") + "' " //Subst(cFilAnt, 1 , 6)
     cmd += CRLF + " AND B1_TIPO >= '"   + aRt[1]  + "' AND B1_TIPO <= '"   + aRt[2] + "' "
     cmd += CRLF + " AND B1_GRUPO >= '"  + aRt[3]  + "' AND B1_GRUPO <= '"  + aRt[4] + "' "
     cmd += CRLF + " AND B1_LOCPAD >= '" + aRt[5]  + "' AND B1_LOCPAD <= '" + aRt[6] + "' "
@@ -327,7 +327,7 @@ Static Function zGetQtC1(cProd)
     cmd += CRLF + " FROM " + RetSqlName("SC1") + " SC1 "
     cmd += CRLF + " WHERE
     cmd += CRLF + "     D_E_L_E_T_ = ' '  "
-    cmd += CRLF + " AND C1_FILIAL = '"+ cFilAnt +"' "
+    cmd += CRLF + " AND C1_FILIAL = '"+ FwXFilial("SC1") +"' " //cFilAnt
     cmd += CRLF + " AND C1_QUJE <> C1_QUANT "
     cmd += CRLF + " AND C1_RESIDUO <> 'S' "
     cmd += CRLF + " AND C1_APROV NOT IN  ('B', 'R')
