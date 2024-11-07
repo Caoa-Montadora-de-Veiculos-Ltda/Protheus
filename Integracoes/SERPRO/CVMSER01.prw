@@ -139,7 +139,7 @@ Endif
 	SZ4->(DbGoTop())
 	
 	// Apresenta o MarkBrowse
-	MarkBrow("SZ4","Z4_MARKBR","SZ4->Z4_CODRET",aCampos,/*lInverte*/,cMarca,/*marcatodos*/,,,,"U_CVMSER1M()",,,,aColors,)
+	MarkBrow("SZ4","Z4_MARKBR","SZ4->Z4_CODRET",aCampos,/*lInverte*/,cMarca,"U_ZDupClick()",,,,"U_CVMSER1M()",,,,aColors,)
 	
 	// Desfaz o indice e filtro temporario
 	DbSelectArea("SZ4")
@@ -316,7 +316,7 @@ Private aRegs 	:= {}
 		SELECT 	SZ4.R_E_C_N_O_ NREGSZ4
 		FROM  %Table:SZ4% SZ4 
 		WHERE 	SZ4.Z4_FILIAL 	=  %xFilial:SZ4% 
-			AND SZ4.Z4_MARKBR	= %Exp:cMarca% 
+			AND SZ4.Z4_MARKBR	=  %Exp:cMarca% 
 			AND SZ4.Z4_CODRET 	<> 'OK'
 			AND SZ4.%notDel%
 	EndSql
@@ -987,3 +987,34 @@ Static Function ZCOMF99B(_cFile990,cArqLog)
 	RestArea(aArea)
 
 Return(aDadosLi)
+
+
+/*/{Protheus.doc} ZDupClick
+//Ação de duplo clique na coluna de marcação
+@author A. Carlos
+@since 18/09/20
+@version  
+@type function
+/*/
+User Function ZDupClick()
+SZ4->(DbGoTop())
+Do While SZ4->(!EoF())
+
+ 	If IsMark("Z4_MARKBR", cMarca )
+		RecLock("SZ4",.F.)
+		SZ4->Z4_MARKBR := Space(2)
+		MsUnLock()
+	Else
+		If SZ4->Z4_CODRET <> "OK"
+			RecLock("SZ4",.F.)
+			SZ4->Z4_MARKBR := cMarca
+			MsUnLock()
+		EndIf
+	EndIf
+
+	SZ4->( DbSkip() )
+	//Loop
+
+Enddo
+
+Return(.T.)
