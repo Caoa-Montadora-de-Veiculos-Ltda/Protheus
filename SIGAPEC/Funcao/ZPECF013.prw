@@ -1348,6 +1348,7 @@ Local _cMens
 Local _cLike		:= "PEDIDO: "+cZK_XPICKI
 Local _cDtEpi		:= " "
 Local nDesconto     := 0 
+Local nRegistro     := 0
 Local _Tipo         := " "
 
 //Private TRBNF   //:= GetNextAlias()
@@ -1699,6 +1700,7 @@ Begin Sequence
 	    //Para os pedidos de garantia, zero o desconto, pois não deve ser considerado e depois que gera a nf eu retorno  
 		If SA1->A1_DESC > 0 .AND.  VS1->VS1_XTPPED = _Tipo
 		   nDesconto := SA1->A1_DESC
+		   nRegistro := SA1->(RECNO())
 		   RecLock("SA1",.F.)
 		   SA1->A1_DESC := 0
 		   SA1->(MsUnlock())
@@ -1708,6 +1710,7 @@ Begin Sequence
 
 		//Retorno o percentual de desconto zerado acima
 		If nDesconto > 0 .AND.  VS1->VS1_XTPPED = _Tipo
+		   SA1->(DBGoTO(nRegistro))
  		   RecLock("SA1",.F.)
 		   SA1->A1_DESC := 	nDesconto
 		   SA1->(MsUnlock())
