@@ -1705,7 +1705,7 @@ Begin Sequence
 		   SA1->A1_DESC := 0
 		   SA1->(MsUnlock())
 		EndIf
-		
+
 		OFIXX004("VS1",3,aOrcs) 
 
 		//Retorno o percentual de desconto zerado acima
