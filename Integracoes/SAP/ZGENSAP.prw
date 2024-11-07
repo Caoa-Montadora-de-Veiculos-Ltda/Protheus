@@ -9,7 +9,7 @@
 Programa.:              ZGENSAPF01
 Autor....:              Evandro Mariano
 Data.....:              16/11/2022
-Descricao / Objetivo:   
+Descricao / Objetivo:   Ajustado p/ compartilhamento das filiais
 ===================================================================================== */
 //User Function SAP19TitEEC(lMoeda1,lAdt) //lTit,lAdt,lTx)
 User Function ZF01GENSAP(lMoeda1,lAdt) //lTit,lAdt,lTx)
