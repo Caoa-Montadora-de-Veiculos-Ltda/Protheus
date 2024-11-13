@@ -109,13 +109,13 @@ Begin Sequence
     //Legenda da grade, é obrigatório carregar antes de montar as colunas
     //A=ABERTO;F=FATURADO;C=CANCELADO
 	
-	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'A'  "  ,"WHITE"     ,"Em Aberto")
-	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'L'  "  ,"GREEN"     ,"Liberado Faturamento")
-	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'P'  "  ,"YELOW"     ,"Liberado Parcial")
-    _oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'F'  "  ,"BLUE" 	   	,"Faturado")
-	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'C'  "  ,"RED"       ,"Cancelado")
-	_oBrw:AddLegend("AllTrim(ZZP_STATUS) <> ' '  " ,"GRAY"      ,"Pendente")
-	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'B'  " ,"BLACK"     ,"Bloqueado")
+	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'A'  "  	,"WHITE"     ,"Em Aberto")
+	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'L'  "  	,"GREEN"     ,"Liberado Faturamento")
+	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'P'  "  	,"YELOW"     ,"Liberado Parcial")
+    _oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'F'  "  	,"BLUE" 	   	,"Faturado")
+	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'C'  "  	,"RED"       ,"Cancelado")
+	_oBrw:AddLegend("AllTrim(ZZP_STATUS) <> ' '  " 	,"GRAY"      ,"Pendente")
+	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'B'  " 	,"BLACK"     	,"Bloqueado")
 	
 	_oBrw:SetPreEditCell({|| DbSelectArea(_cAliasZF026), .T.})
     _oBrw:SetEditCell( .T. , { || .T. } )
@@ -450,8 +450,6 @@ Begin Sequence
 			_nQtdeChassi := ZFATF026AV(ZZP->ZZP_CODPRD, ZZP->ZZP_FABMOD, ZZP->ZZP_CODPRV, _nQtdeLZZP, _nQtdeLib, @_nQtdEmpenho) 
 			If _nQtdeChassi >= _nQtdeCalc 	
 				_lRet := ZFATF26EMP( 1, ZZP->ZZP_FILIAL, ZZP->ZZP_CODPRV, ZZP->ZZP_CODCLI, ZZP->ZZP_LOJCLI, ZZP->ZZP_CODPRD, ZZP->ZZP_FABMOD, _nQtdeCalc, /*_lMens*/ )
-				//_lRet  := U_ZTF30EMP(SC5->C5_FILIAL, SC5->C5_NUM, /*_cItem*/, /*_cCodProd*/, /*_cFabMod*/, /*_nLimChassi*/, @_nQtdeEmp, _lJob,  /*_oSay*/ )
-
 				If _lRet
 					_nQtde	:= _nQtdeCalc + _nQtdeLZZP
 				Endif 	
@@ -1190,4 +1188,5 @@ Begin Sequence
 
 End Sequence 
 Return _oColumn
+
 

@@ -260,7 +260,7 @@ Begin Sequence
     Self:_oBrowseZZN:SetFixedBrowse(.T.)
 	Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'A'  "  ,"WHITE"     ,"Em Aberto")
 	Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'L'  "  ,"GREEN"     ,"Liberado Faturamento")
-	Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'P'  "  ,"YELLOW"    ,"Liberado Parcial")
+	//Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'P'  "  ,"YELLOW"    ,"Liberado Parcial")
     Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'F'  "  ,"BLUE" 	   ,"Faturado")
 	Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'C'  "  ,"RED"       ,"Cancelado")
 	Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) <> ' '  " ,"GRAY"      ,"Pendente")

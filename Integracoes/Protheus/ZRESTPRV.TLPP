@@ -296,7 +296,6 @@ Begin Sequence
 		Aadd( _aLinha, { "C6_XDESMAR"	, VE1->VE1_DESMAR			, Nil } )   
 		Aadd( _aLinha, { "C6_XCORINT"	, _cCorInterna				, Nil } )   
 		Aadd( _aLinha, { "C6_XCOREXT"	, _cCorExterna				, Nil } )   
-		Aadd( _aLinha, { "C6_XDESMOD"	, VV2->VV2_DESMOD			, Nil } )   
 		Aadd( _aLinha, { "C6_XSEGMOD"	, _cSegMod					, Nil } )   
 		Aadd( _aLinha, { "C6_XDESSEG"	, VVX->VVX_DESSEG  			, Nil } )   
 		Aadd( _aLinha, { "C6_XFABMOD"	, _cFabMod					, Nil } )   

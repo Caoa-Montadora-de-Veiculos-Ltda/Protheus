@@ -36,10 +36,12 @@ Modelo de Dados
 @history    
 /*/
 FUNCTION U_ZFT030GP( _cPedCli, _cCgc, _aCabPed, _aItens,  _nOpc, _cEmpresa, _cFilial )
-Local _cError 		As Character
+Local _cMsgError 		As Character
 Local _cNumPed		As Character
 Local _cItem		As Character
 Local _cIdItem		As Character
+Local _cStatus		As Character
+Local _cCodProd		As Character
 
 Local _aError 		As Array	
 Local _aGrvItens	As Array	
@@ -55,11 +57,13 @@ Local _lBloqueado	As Logical
 Local _nQtdeItem	As Numeric
 Local _nPosItem		As Numeric
 Local _nPosQtdItem	As Numeric
+Local _nPosProd		As Numeric
 Local _nPosCpo		As Numeric
 Local _nPos     	As Numeric 
 Local _nCount     	As Numeric 
 Local _nQtdeEmp		As Numeric	
 Local _nPosIdItem	As Numeric
+Local _nStatus		As Numeric
 
 Local _oJsonRet		As Object 
 
@@ -69,7 +73,6 @@ Default _cCgc		:= ""
 Default _aCabPed 	:= {} 
 Default _aItens		:= {} 
 Default _nOpc  		:= 0
-Default _cMsg 	 	:= ""
 Default _cEmpresa	:= "" 
 Default _cFilial    := ""
 
@@ -84,6 +87,7 @@ Begin Sequence
 	_aCab 		:= {} 
 	_aItemRet	:= {}
 	_lJob		:= IsBlind()
+	_cStatus	:= ""
 	If _lJob 
 		//Tratar abertura da empresa conforme enviado no parametro
 		Conout("U_ZFT030GP - Iniciando JOB")
@@ -96,14 +100,9 @@ Begin Sequence
 	Endif
 
 	_lRet 	:= .F.
-	Aadd( _aCab, {"pedidovei"	, _cPedCli})
-	Aadd( _aCab, {"cnpjcpf"		, _cCgc}) 
-	Aadd( _aCab, {"previsaonr"	, "" }) 
-
-
  	If Empty(_cPedCli) 	.Or. Len(_aCabPed) == 0 .Or. Len(_aItens) == 0 .Or. _nOpc == 0
-		_cError := "Problemas com parametros na rotina U_ZFT030GP"
-		U_ZRETMsgJson("erropad",_cError)
+		_cMsgError := "Problemas com parametros na rotina U_ZFT030GP"
+		U_ZRETMsgJson("erropad",_cMsgError)
 		Break 
 	Endif 
 
@@ -114,12 +113,14 @@ Begin Sequence
 	_nPosItem		:= 0
 	_nPosQtdItem	:= 0
 	_nPosIDitem		:= 0
+	_cMsgError			:= ""
 
 	//Guardar o Numero do Pedido
 	_nPosCpo := Ascan(_aCabPed,{|x| x[1] == "C5_NUM"})
 	If _nPosCpo == 0 
-		_cError := "Nao localizado campo ref ao numero pedido na rotina ZFT030GP"
-		U_ZRETMsgJson("pedidovei",_cError)
+		_cStatus 	:= "erropad"
+		_cMsgError 	:= "Nao localizado campo ref ao numero pedido na rotina ZFT030GP"
+		U_ZRETMsgJson("pedidovei",_cMsgError)
 		Break 
 	Endif	
 	If _lNovo
@@ -139,13 +140,18 @@ Begin Sequence
 		If _aItens[1, _nPos, 1] == "C6_XIDITEM"
 			_nPosIdItem := _nPos 
 		Endif	
-		If _nPosItem > 0 .And. _nPosQtdItem > 0 .And. _nPosIdItem > 0
+		If _aItens[1, _nPos, 1] == "C6_PRODUTO"
+			_nPosProd := _nPos 
+		Endif	
+
+		If _nPosItem > 0 .And. _nPosQtdItem > 0 .And. _nPosIdItem > 0 .And. _nPosProd > 0
 			Exit
 		Endif
 	Next 
-	If _nPosItem == 0 .Or. _nPosQtdItem == 0 
-		_cError := "Nao localizado referencia a item e ou qtde do item na rotina ZFT030GP"
-		U_ZRETMsgJson("qtdeitem",_cError)
+	If _nPosItem == 0 .Or. _nPosQtdItem == 0
+		_cStatus 	:= "erropad" 
+		_cMsgError 	:= "Nao localizado referencia a item e ou qtde do item na rotina ZFT030GP"
+		U_ZRETMsgJson("qtdeitem",_cMsgError)
 		Break 
 	Endif	
 	
@@ -168,65 +174,129 @@ Begin Sequence
 			_aItens[_nCount, _nPosQtdItem, 2] 	:= 1  //Atualiza o numerdo do item  
 			AAdd(_aGrvItens, Aclone(_aItens[_nCount]))
 		Next _nPos	
-		//Guardar as referencias para retorno json
-		U_ZRETMsgJson("ok", "Item Pedido recebido com Sucesso")
-		Aadd( _aItemRet, {"iditem"				, _cIdItem})
-		Aadd( _aItemRet, {"status"				, _aMsgRet[Len(_aMsgRet),1]})
-		Aadd( _aItemRet, {"ocorrencia"			, _aMsgRet[Len(_aMsgRet),2]})
-		Aadd( _aItemRet, {"qtderecebida"		, _nQtdeItem })
-		Aadd( _aItemRet, {"qtdeocorrencia"		, 0 })
-		Aadd( _aItemRet, {"qtdefaturada"		, 0 })
-		Aadd( _aItemRet, {"notafiscalnr"		, ""})
-		Aadd( _aItemRet, {"notafiscalserie"		, ""})
-		Aadd( _aItemRet, {"notafiscalemissao"	, "" })
-		Aadd( _aItemRet, {"notafiscalxml"		, ""})
 	Next _nCount 
-	lMsErroAuto 	:= .F.	// variável que define que o help deve ser gravado no arquivo de log e que as informações estão vindo à partir da rotina automática.
-	lAutoErrNoFile 	:= .T.  //Variavel de Controle do GetAutoGRLog
+
+	Begin Transaction 	
+		lMsErroAuto 	:= .F.	// variável que define que o help deve ser gravado no arquivo de log e que as informações estão vindo à partir da rotina automática.
+		lAutoErrNoFile 	:= .T.  //Variavel de Controle do GetAutoGRLog
 	
-	MSExecAuto({|a, b, c, d| MATA410(a, b, c, d)}, _aCabPed, _aGrvItens, _nOpc , .F.)
-	If lMsErroAuto
-		_aError	:= {}
-		_cError := "Erro Padrao Pedido "+ _cPedCli + CRLF
-		// se estiver em debug, pega o log inteiro do erro para uma analise mais detalhada
-		_aError := GetAutoGRLog()
-		For _nPos := 1 To Len(_aError)
-			If !Empty((AllTrim(_aError[_nPos])))  	
-				_cError	+= 	Upper(AllTrim(_aError[_nPos])) + CRLF
-			EndIf		
-		Next _nPos			
-		RollBackSX8()
-		//Caso tenha erro será abortado neste momento devo atualizar os retornos dos itens
-		U_ZRETMsgJson("erropad",_cError)
-		_nStatus	:= _aMsgRet[Len(_aMsgRet),1]
-		For _nPos := 1 To Len(_aItemRet)
-			_aItemRet[_nPos,2] 	:=  _nStatus	//status
-			_aItemRet[_nPos,3]  :=  _cError		//ocorrencia
-			_aItemRet[_nPos,5] 	:=  _nQtdeItem	//qtdeocorrencia
-		Next	
-		Break
-	Endif
-	_lRet := .T.
-	ConfirmSX8()
-	//Selecionar Chassis
-	//Neste Caso nao ira abortar processo somente avisara que possui itens que nao tem chassi ou ocorrerão erros na seleção do chassi
-	_nQtdeEmp := 0  //Qtde empenhada
-	U_ZTF30EMP(SC5->C5_FILIAL, SC5->C5_NUM, /*_cItem*/, /*_cCodProd*/, /*_cFabMod*/, /*_nLimChassi*/, @_nQtdeEmp, _lJob,  /*_oSay*/ )
+		MSExecAuto({|a, b, c, d| MATA410(a, b, c, d)}, _aCabPed, _aGrvItens, _nOpc , .F.)
+		If lMsErroAuto
+			_aError	:= {}
+			_cMsgError := "Erro Padrao Pedido "+ _cPedCli + CRLF
+			// se estiver em debug, pega o log inteiro do erro para uma analise mais detalhada
+			_aError := GetAutoGRLog()
+			For _nPos := 1 To Len(_aError)
+				If !Empty((AllTrim(_aError[_nPos])))  	
+					_cMsgError	+= 	Upper(AllTrim(_aError[_nPos])) + CRLF
+				EndIf		
+			Next _nPos			
+			RollBackSX8()
+			U_ZRETMsgJson("erropad",_cMsgError)
+			_lRet := .F.
+		Else //Caso não continuo a validação
+			//Incluir VRJ VRK será mantido o orçamento veículos para não prejudicar alterações realizadas anteriormente
+			_lRet  := ZTF30VRK(_cPedCli, _aCabPed, _aGrvItens)
+			If _lRet 
+				ConfirmSX8(SC5->C5_FILIAL, SC5->C5_NUM)
+				U_ZRETMsgJson("erropad",_cMsgError)
+			Endif 
+		Endif
+	End Transaction
+	//Se deu erro na gravação não continuar
+	If !_lRet
+		_cStatus 	:= "erropad" 
+		Break 
+	Endif 
+	_nQtdeEmp 	:= 0  //Qtde empenhada
+	_lRet 		:= U_ZTF30EMP(SC5->C5_FILIAL, SC5->C5_NUM, /*_cItem*/, /*_cCodProd*/, /*_cFabMod*/, @_nQtdeEmp, _lJob,  /*_oSay*/ )
+	If _lRet 
+		_cStatus 	:= "oklib"
+		_cMsgError	:= "Item Processamento executado com Sucesso, Inclusão do Pedido "+SC5->C5_FILIAL
+	Else 
+		_cStatus 	:= ""   //Para verificar SC6 
+	Endif 
 End Sequence
-//Caso ocorra erros antes do execauto
-If Len(_aItemRet) == 0
-	Aadd( _aItemRet, {"iditem"			, StrZero(9,10)})
-	Aadd( _aItemRet, {"status"			, _aMsgRet[Len(_aMsgRet),1]})
-	Aadd( _aItemRet, {"ocorrencia"		, _aMsgRet[Len(_aMsgRet),2]})
-	Aadd( _aItemRet, {"qtderecebida"	, 0 })
-	Aadd( _aItemRet, {"qtdeocorrencia"	, 0 })
-	Aadd( _aItemRet, {"qtdefaturada"	, 0 })
-Endif
-//Carregar informações dos documentos a serem enviados
+//Carregar Cabeçalho de Retorno
+_aCab := {}
+Aadd( _aCab, {"pedidovei"	, _cPedCli})
+Aadd( _aCab, {"cnpjcpf"		, _cCgc}) 
+Aadd( _aCab, {"previsaonr"	, "" }) 
+
+//Prepara para enviar dados de retorno
+_aItemRet	:= {}
+For _nPos := 1 To  Len(_aGrvItens)
+	_cIdItem 	:= _aGrvItens[_nPos, _nPosIdItem,2]	
+	_cItem 		:= _aGrvItens[_nPos, _nPosItem,2]	
+	_cCodProd 	:= _aGrvItens[_nPos, _nPosProd,2] 
+	_nQtdeItem	:= _aGrvItens[_nPos, _nPosQtdItem, 2] 
+	_cMsg 		:= If(!Empty(_cMsgError), _cMsgError, "") 
+	//Se estiver em branco necessário repassar pelos itens de pedidos
+	If Empty(_cStatus) 
+		SC6->(DbSetOrder(1))  //C6_FILIAL+C6_NUM+C6_ITEM+C6_PRODUTO
+		SC6->(DbSeek(FwxFilial("SC6")+_cNumPed+_cItem+_cCodProd))
+		_nQtdeItem	:= SC6->C6_QTDVEN
+		_nQtdeLib   := SC6->C6_QTDLIB
+		_nStatus 	:= Val(SC6->C6_XRESSTA)
+
+		_nPosCpo 	:= Ascan(_aRetMsg,{|x| x[1] == _nStatus})
+		If _nPosCpo > 0 
+			_cStatus := _aRetMsg[_nPosCpo,2]
+		Else 
+			_cStatus := ""
+		Endif
+		_cMsg 		:= AllTrim(SC6->C6_XOBSPRV)
+		_nQtdeOcor 	:= If(_nStatus > 101, _nQtdeItem - _nQtdeLib, 0)
+	Else 
+		_nQtdeOcor 	:= If(_nStatus >= 100 .Or. _nStatus <= 101, 0, _nQtdeItem)
+	Endif 
+	Aadd(_aItemRet ,U_ZFT030ST( _cIdItem, _cStatus, _cMsg, _nQtdeItem, _nQtdeOcor, /*_nqtdefat*/, /*_cNota*/, /*_cSerMF*/, /*_dDtNf*/, /*_cXml*/))	
+Next _nPos 
+//Prepara o retorno do Json
 _oJsonRet := U_ZFT030CT( _aCab, _aItemRet, _lJob)
 //DAC*** somente liberar quando Autoware passar a API
 //ZWSRENVPOS( _oJsonRet, _lJob)
 Return Nil	
+
+
+Static Function U_ZFT030ST( _cIdItem, _cStatus, _cMsg, _nQtdeItem, _nQtdeOcor, _nqtdefat, _cNota, _cSerMF, _dDtNf, _cXml)
+Local _aRet 		:= {} 		As Array
+Local _nStatus 		:= 0		As Numeric 
+Local _cMsgRet 		:= ""       As Character
+
+Default _cIdItem 	:= ""
+Default _cStatus  	:= ""
+Default _cMsg 		:= ""
+Default _nQtdeItem 	:= 0
+Default _nQtdeOcor	:= 0
+Default _nqtdefat 	:= 0
+Default _cNota 		:= ""
+Default _cSerMF 	:= ""
+Default _dDtNf 		:= ""
+Default _cXml		:= ""
+
+	//Guardar as referencias para retorno json
+	If !Empty(_cStatus)
+		U_ZRETMsgJson(_cStatus, _cMsg)
+		_nStatus		:= _aMsgRet[Len(_aMsgRet),1]
+		_cMsgRet 		:= _aMsgRet[Len(_aMsgRet),2]	
+	Else 
+		_nStatus		:= _aMsgRet[Len(_aMsgRet),1]
+		_cMsgRet 		:= _aMsgRet[Len(_aMsgRet),2]	
+	Endif 
+	Aadd( _aRet, {"iditem"				, _cIdItem})
+	Aadd( _aRet, {"status"				, _nStatus})
+	Aadd( _aRet, {"ocorrencia"			, _cMsgRet})
+	Aadd( _aRet, {"qtderecebida"		, _nQtdeItem })
+	Aadd( _aRet, {"qtdeocorrencia"		, _nQtdeOcor })
+	Aadd( _aRet, {"qtdefaturada"		, _nqtdefat })
+	Aadd( _aRet, {"notafiscalnr"		, _cNota})
+	Aadd( _aRet, {"notafiscalserie"		, _cSerMF})
+	Aadd( _aRet, {"notafiscalemissao"	, _dDtNf })
+	Aadd( _aRet, {"notafiscalxml"		, _cXml})
+
+Return _aRet	
+
 
 
 
@@ -251,8 +321,8 @@ Default _aItemRet	:= {}
 Default _lJob 		:= IsBlind()
 
 	If Len(_aCab) == 0 .Or. Len(_aItemRet) == 0
-		_cError := "Nao Informado cabeçalho e ou item "
-		U_ZRETMsgJson("errointerno",_cError)
+		_cMsgError := "Nao Informado cabeçalho e ou item "
+		U_ZRETMsgJson("errointerno",_cMsgError)
 		Return .F.
 	Endif
     _oJsonRet 				:= JsonObject():new()
@@ -303,7 +373,7 @@ Local _aHeader     	As Character
 Local _cHeaderGet  	As Character  
 Local _cApi 		As Character
 Local _cJson 		As Character	
-Local _cError		As Character
+Local _cMsgError		As Character
 Local _nCont		As numeric
 Local _nTempo		As numeric
 Local _oJsRet		As Object        
@@ -344,36 +414,188 @@ Begin Sequence
 		EndIf 
 	EndDo
 	if Valtype(_cRes) = "U"
-		_cError := "Nao existe retorno do Host, excedido o numero de tentativas de conexÃ£o"
-		U_ZRETMsgJson("errointerno",_cError)
+		_cMsgError := "Nao existe retorno do Host, excedido o numero de tentativas de conexÃ£o"
+		U_ZRETMsgJson("errointerno",_cMsgError)
 		Break
 	EndIf
 	_oJsRet:FromJSON(_cRes)
 	if _oJsRet:hasProperty("status") = .F.
-		_cError := "Nao retornou Status de Processamento:" + _cRes
-		U_ZRETMsgJson("errointerno",_cError)
+		_cMsgError := "Nao retornou Status de Processamento:" + _cRes
+		U_ZRETMsgJson("errointerno",_cMsgError)
 		Break
 	Endif
 	if  _oJsRet["status"] = 100  
-		_cError := "Processado com Sucesso "+_cRes
-		U_ZRETMsgJson("ok",_cError)
+		_cMsgError := "Processado com Sucesso "+_cRes
+		U_ZRETMsgJson("oklib",_cMsgError)
 		_lRet := .T.
 		Break
 	EndIf
 	if  _oJsRet["status"] >= 500  .Or. _oJsRet["status"] <= 599
-		_cError := "Erro interno do servidor Autoware "+_cRes
-		U_ZRETMsgJson("erropad",_cError)
+		_cMsgError := "Erro interno do servidor Autoware "+_cRes
+		U_ZRETMsgJson("erropad",_cMsgError)
 		Break
 	EndIf
 	if  _oJsRet["status"] >= 600  .Or. _oJsRet["status"] <= 700
-		_cError := "Erro Retorno Padrao "+_cRes
-		U_ZRETMsgJson("erropad",_cError)
+		_cMsgError := "Erro Retorno Padrao "+_cRes
+		U_ZRETMsgJson("erropad",_cMsgError)
 		Break
 	EndIf
 End Sequence
 Conout("ZFATF030 : "+_aMsgRet[1,2])
 //SetRestFault(_aMsgRet[1,1],_aMsgRet[1,2])
 Return _lRet
+
+
+//Gravar VRJ/VRK manter processo anterior
+Static Function ZTF30VRK(_cPedCli, _aCabPed, _aGrvItens)
+Local _aCab 	:= {}		As Array 
+Local _aItem 	:= {}		As Array
+Local _lRet 	:= .F.		As Logical 
+
+Local _nPos 				As Numeric 
+Local _nPosCpo 				As Numeric 
+Local _cMens				As Character
+
+Default _cPedCli			:= ""
+Default _aCabPed			:= ""
+Default _aGrvItens			:= ""
+
+Begin Sequence 
+	If Empty(_cPedCli) .Or. Len(_aCabPed) == 0 .Or. Len(_aGrvItens) == 0
+       _cMens := "Problemas na gravaçao Ped Veiculo ZTF30VRK, verificar com ADM Sistemas"
+		U_ZRETMsgJson("erropad",_cMens)
+		Break
+	Endif
+	_nPosCpo := _aCab[ Ascan(_aCabPed,{|x| x[1] == "C5_NUM"})]
+
+	Aadd(_aCab, {"VRJ_FILIAL"   , FwXfilial("VRJ")  ,Nil})
+	Aadd(_aCab, {"VRJ_PEDCOM"   , _cPedCli  		,Nil})
+	For _nPos := 1 To Len(_aCabPed)
+		If _aCabPed[_nPos,1] == "C5_XTIPVEN"
+			Aadd(_aCab, {"VRJ_TIPVEN"   , _aCabPed[_nPos,2] ,Nil})
+		ElseIf _aCabPed[_nPos,1] == "C5_CONDPAG"
+			Aadd(_aCab, {"VRJ_FORPAG"   , _aCabPed[_nPos,2]	,Nil})
+		ElseIf _aCabPed[_nPos,1] == "C5_CLIENTE"
+			Aadd(_aCab, {"VRJ_CODCLI"   , _aCabPed[_nPos,2]	,Nil})
+		ElseIf _aCabPed[_nPos,1] == "C5_LOJACLI"
+			Aadd(_aCab, {"VRJ_LOJA"   	, _aCabPed[_nPos,2]	,Nil})
+		ElseIf _aCabPed[_nPos,1] == "C5_EMISSAO"
+			Aadd(_aCab, {"VRJ_DATDIG" 	, _aCabPed[_nPos,2]	,Nil})
+		ElseIf _aCabPed[_nPos,1] == "C5_NATUREZ"
+			Aadd(_aCab, {"VRJ_NATURE" 	, _aCabPed[_nPos,2]	,Nil})
+		Endif
+	Next _nPos
+
+	If Len(_aCab) == 0
+       _cMens := "Problemas na gravaçao Ped Veiculo cabecalho ZTF30VRK, verificar com ADM Sistemas"
+		U_ZRETMsgJson("erropad",_cMens)
+		Break
+	Endif
+
+	For _nPos := 1 To Len(_aGrvItens)
+		If _aGrvItens[_nPos,1] == "C6_ITEM"
+			Aadd(_aItem, {"VRK_ITEPED"  	, _aGrvItens[_nPos,2] ,Nil})
+		ElseIf _aGrvItens[_nPos,1] == "C6_XCODMAR"
+			Aadd(_aItem, {"VRK_CODMAR"   	, _aGrvItens[_nPos,2] ,Nil})
+		ElseIf _aGrvItens[_nPos,1] == "C6_XGRPMOD"
+			Aadd(_aItem, {"VRK_GRUMOD"   	, _aGrvItens[_nPos,2] ,Nil})
+		ElseIf _aGrvItens[_nPos,1] == "C6_XMODVEI"
+			Aadd(_aItem, {"VRK_MODVEI"   	, _aGrvItens[_nPos,2] ,Nil})
+		ElseIf _aGrvItens[_nPos,1] == "C6_XSEGMOD"
+			Aadd(_aItem, {"VRK_SEGMOD"   	, _aGrvItens[_nPos,2] ,Nil})
+		ElseIf _aGrvItens[_nPos,1] == "C6_XFABMOD"
+			Aadd(_aItem, {"VRK_FABMOD"   	, _aGrvItens[_nPos,2] ,Nil})
+		ElseIf _aGrvItens[_nPos,1] == "C6_XCOREXT"
+			Aadd(_aItem, {"VRK_COREXT"   	, _aGrvItens[_nPos,2] ,Nil})
+		ElseIf _aGrvItens[_nPos,1] == "C6_XCORINT"
+			Aadd(_aItem, {"VRK_CORINT"   	, _aGrvItens[_nPos,2] ,Nil})
+		ElseIf _aGrvItens[_nPos,1] == "C6_PRODUTO"
+			Aadd(_aItem, {"B1COD"   		, _aGrvItens[_nPos,2] ,Nil})
+		ElseIf _aGrvItens[_nPos,1] == "C6_OPER"
+			Aadd(_aItem, {"VRK_OPER"   		, _aGrvItens[_nPos,2] ,Nil})
+		ElseIf _aGrvItens[_nPos,1] == "C6_TES"
+			Aadd(_aItem, {"VRK_CODTES"   	, _aGrvItens[_nPos,2] ,Nil})
+		ElseIf _aGrvItens[_nPos,1] == "C6_XIDITEM"
+			Aadd(_aItem, {"VRK_XID"   		, _aGrvItens[_nPos,2] ,Nil})
+		Endif
+	Next _nPos
+
+	If Len(_aItem) == 0
+       _cMens := "Problemas na gravaçao Ped Veiculo itens ZTF30VRK, verificar com ADM Sistemas"
+		U_ZRETMsgJson("erropad",_cMens)
+		Break
+	Endif
+
+	_lRet := ZTF30VRKGR(  _aCab, _aItem )
+End Sequence
+Return _lRet  
+
+
+
+
+
+/*
+=====================================================================================
+Programa.:              zGravaPed
+Autor....:              CAOA - Projeto Implementação Montadora
+Data.....:              
+Descricao / Objetivo:   Grava o pedido
+Doc. Origem:            
+Solicitante:            
+Uso......:              
+Obs......:
+=====================================================================================
+*/
+Static Function ZTF30VRKGR(  aCpoVRJ, aCpoVRK )
+Local _lRet          	:= .T.
+Local _aArea         	:= GetArea()
+Local _aRotAnt 			:= aRotina
+Local aErro				:= {}
+Local cErro				:= ""
+
+Private _oModel      
+Private _oModelVRK
+Private aRotina         := {}
+Private aHeader         := {}
+Private aCols           := {}
+Private N               := 1
+Private BREFRESH        := { || .T. }
+Private ASAIDACONSOLE   := {}
+Private lMsHelpAuto     := .T.
+Private lMsErroAuto     := .F.
+
+_oModel  	:= FWLoadModel('VEIA060')
+aRotina 	:= FWLoadMenuDef('VEIA060')
+
+Begin Transaction 
+	FWMVCRotAuto(_oModel				,; //Model
+				"VRJ"					,; //Alias
+				MODEL_OPERATION_INSERT	,; //Operacao
+				{{'MODEL_VRJ', aCpoVRJ},;
+				 {"MODEL_VRK", aCpoVRK}})
+	If lMsErroAuto .And. Upper(Alltrim(VRJ->VRJ_PEDCOM)) != Upper(Alltrim(aCpoVRJ[2][2]))
+		aErro   := oModel:GetErrorMessage()
+		cErro +=  "Id do formulario de origem:" + ' [' + AllToChar( aErro[1]  ) + ']'+CRLF 
+		cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( aErro[2]  ) + ']'+CRLF
+		cErro +=  "Id do formulario de erro:  " + ' [' + AllToChar( aErro[3]  ) + ']'+CRLF
+		cErro +=  "Id do campo de erro:       " + ' [' + AllToChar( aErro[4]  ) + ']'+CRLF
+		cErro +=  "Id do erro:                " + ' [' + AllToChar( aErro[5]  ) + ']'+CRLF
+		cErro +=  "Mensagem do erro:          " + ' [' + AllToChar( aErro[6]  ) + ']'+CRLF
+		cErro +=  "Mensagem da solucao:       " + ' [' + AllToChar( aErro[7]  ) + ']'+CRLF
+		cErro +=  "Valor atribuido:           " + ' [' + AllToChar( aErro[8]  ) + ']'+CRLF
+		cErro +=  "Valor anterior:            " + ' [' + AllToChar( aErro[9]  ) + ']'+CRLF
+		lRet := .F.
+       _cMens := "Problemas na gravaçao Ped Veiculo  ZTF30VRKGR: " +AllToChar( aErro[6])+ " , verificar com ADM Sistemas"
+		U_ZRETMsgJson("erropad",_cMens)
+	EndIf
+	oModel:DeActivate()
+
+End Transaction
+RestArea(_aArea)
+aRotina 	:= _aRotAnt
+_lRet 		:= lMsErroAuto
+Return _lRet
+
 
 
 
@@ -394,602 +616,124 @@ Realiza o Empenho  de acordo com a seleção recebida
 @ Obs		
 @history    
 /*/
-Function U_ZTF30EMP(_cFilPed, _cPedido, _cItem, _cCodProd, _cFabMod, _nLimChassi, _nQtdeEmp, _lJob, _oSay )
-/*
-Local _lLiber                       As Logical
-Local _lParcial                     As Logical
-Local _lTrans                       As Logical
-Local _lCredito                     As Logical
-Local _lEstoque                     As Logical
-Local _lAvCred                      As Logical
-Local _lAvEst                       As Logical
-Local _lItLib                       As Logical
-Local _lLibPed                      As Logical
-Local _lRet 						As Logical 
-*/
+Function U_ZTF30EMP(_cFilPed, _cPedido, _cItem, _cCodProd, _cFabMod, _nQtdeEmp, _lJob, _oSay )
 Local _cAliasEmp                    As Character
-Local _cAliasCH                     As Character
 Local _cMens                        As Character
-Local _cCC_STATUS                   As Character    
 Local _cWhere                       As Character   
-Local _cStatuSC6 					As Character
+Local _cCampos  					As Character
+Local _cJoin						As Character
 
-Local _nQtdeChassi                  As Numeric
-Local _nQtdLib                      As Numeric
-Local _nLinhas                      As Numeric
-Local _nSaldoSB2					As Numeric
-Local _nSaldoSBF					As Numeric
+Local _nPos 						As Numeric
 
-//Local _nPosCpo                      As Numeric
+Local _aCampos						As Array  
+Local _aPrevisao					As Array	
 
-//Local _aPrevisao                    As Array
-//Local _aSC5                     	As Array
-//Local _aChassi                      As Array
+Local _lRet							As Logical
 
-Default _cAlias     := ""                  //  ter um retorno da função GAP167  Previsao de Faturamento
 Default _cFilPed    := FwxFilial("SC6")
 Default _cPedido    := ""
 Default _cItem      := ""
-Default _nLimChassi := 0          
-Default _nQtdeEmp	:= 0  
-Default _lJob       := IsBlind()    
 Default	_cCodProd	:= ""
 Default _cFabMod	:= ""
-//DeFault _oSay  		As Object
+Default _nQtdeEmp	:= 0  
+Default _lJob       := IsBlind()    
+DeFault _oSay  		:= Object
 
-Private  _lLiber     := .T.
-Private  _lParcial   := .T.
-Private  _lTrans     := .F.
-Private  _lCredito   := .T.
-Private  _lEstoque   := .T.
-Private  _lAvCred    := .T.
-Private  _lAvEst     := .T.
-Private  _lItLib     := .T.
-Private  _lLibPed    := .F.
 
 Begin Sequence
 	_lRet		:= .F.
     _cAliasEmp  := GetNextAlias() 
     _cWhere     := ""
-	_cStatuSC6	:= "101" 
-
+	_cJoin		:= ""	
+	_cMens		:= ""
     If Empty(_cPedido)
-       _cMens := "Falta informação do parametro Pedido para Empenho"
+       _cMens := "Falta informação do parametro Pedido para Empenho U_ZTF30EMP"
 		U_ZRETMsgJson("erropad",_cMens)
 		Break 
 	Endif  
-	_cWhere :=	"	        AND SC6.C6_FILIAL 	= '"+_cFilPed+"' "
-    _cWhere +=  "           AND SC6.C6_NUM      = '"+_cPedido+"' "
-	If !Empty(_cCodProd)
-        _cWhere := "        AND SC6.C6_PRODUTO     = '"+_cCodProd+"' "  
-    Endif    
+	//Criar  condições para chamar funcionalidade que calcula empenho
+	_aCampos 	:=   U_XZFT19CP()
+	_cCampos 	:= CRLF +" 'F' AS LUPD "
+	For _nPos := 1 To Len( _aCampos )	
+		If SubsTr(_aCampos[_nPos],1,3) == "C6_"
+			_cCampos += CRLF + ", "+_aCampos[_nPos]
+		ElseIf SubsTr(_aCampos[_nPos],1,3) == "C5_"
+			_cCampos += CRLF + ", "+_aCampos[_nPos]
+		ElseIf SubsTr(_aCampos[_nPos],1,4) == "VRJ_"
+			_cCampos += CRLF + ", "+_aCampos[_nPos]
+		ElseIf SubsTr(_aCampos[_nPos],1,4) == "VRK_"
+			_cCampos += CRLF + ", "+_aCampos[_nPos]
+		Endif
+	Next _nPos
+    _cCampos += CRLF + ", SC6.R_E_C_N_O_ NREGSC6 "
+	_cCampos += CRLF + ", SC5.R_E_C_N_O_ NREGSC5 "
+	_cCampos += CRLF
+	_cCampos := "%"+_cCampos+"%"
+
+	_cJoin 	+=  CRLF +" LEFT JOIN " + RetSqlName("VRJ") + " VRJ "
+	_cJoin 	+=  CRLF +"		ON  VRJ.VRJ_FILIAL = '" + xFilial("VRJ") + "' "
+	_cJoin 	+=  CRLF +" 	AND VRJ.VRJ_PEDCOM = SC6.C6_PEDCLI "
+	_cJoin 	+= 	CRLF +"		AND VRJ.VRJ_STATUS in ('A','F') "
+	_cJoin 	+= 	CRLF +"		AND VRJ.D_E_L_E_T_ = ' ' "
+
+    _cJoin 	+= 	CRLF + " LEFT JOIN " + RetSqlName("VRK") + " VRK "
+    _cJoin 	+= 	CRLF + "     ON  VRK.VRK_FILIAL = '" + FWxFilial("VRK") + "' "
+    _cJoin 	+= 	CRLF + "     AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO "
+    _cJoin 	+= 	CRLF + "     AND VRK.VRK_ITEPED = LPad(SC6.C6_ITEM,3,'0') "
+
+
+	_cWhere :=	"	        AND SC6.C6_FILIAL 	= '"+_cFilPed+"' " 		+ CRLF
+    _cWhere +=  "           AND SC6.C6_NUM      = '"+_cPedido+"' " 		+ CRLF
     If !Empty(_cItem)
-        _cWhere := "        AND SC6.C6_ITEM     = '"+_cItem+"' "
+        _cWhere := "        AND SC6.C6_ITEM     = '"+_cItem+"' " 		+CRLF
+    Endif    
+	If !Empty(_cCodProd)
+        _cWhere := "        AND SC6.C6_PRODUTO 	= '"+_cCodProd+"' " 	+CRLF
     Endif    
     If !Empty(_cFabMod)
-        _cWhere := "        AND SC6.C6_XFABMOD     = '"+_cFabMod+"' " 
+        _cWhere := "        AND SC6.C6_XFABMOD  = '"+_cFabMod+"' " 		+CRLF
     Endif    
-    _cWhere +=  "           AND SC6.C6_CHASSI  = ' '" 
+    _cWhere +=  "           AND SC6.C6_CHASSI  	= ' ' " 				+CRLF
+	If _nQtdeEmp > 0
+		_nRow		:= AllTrim(Str(_nQtdeEmp + 1))
+		//_nRow 		:= "%"+_nRow+"%"
+		_cWhere	+= CRLF + " AND ROWNUM 	<  "+_nRow
+	Endif 
 
 	_cWhere := "%"+_cWhere+"%"
 	BeginSql Alias _cAliasEmp //Define o nome do alias temporário 
         %NoParser%
-		SELECT 	C6_NUM
-                , C6_ITEM
-                , SC6.C6_CHASSI
-                , SC6.R_E_C_N_O_ NREGSC6 
-                , SC5.R_E_C_N_O_ NREGSC5
+		SELECT 	%Exp:_cCampos% 
    		FROM  	%Table:SC6% SC6
         JOIN    %Table:SC5% SC5 
                 ON  SC5.%notDel%
 				AND SC5.C5_FILIAL 	= %xFilial:SC5%  
 				AND SC5.C5_NUM 	    = SC6.C6_NUM  
+				AND SC5.C5_CLIENTE 	= SC6.C6_CLI
+				AND SC5.C5_LOJACLI 	= SC6.C6_LOJA
+		%Exp:_cJoin%
 		WHERE  	SC6.%notDel% 
 			    %Exp:_cWhere%
 		ORDER BY SC6.C6_NUM, SC6.C6_ITEM	
 	EndSql
 	If (_cAliasEmp)->(Eof()) 
-        _cMens := "Nao localizado registros para o Pedido "+_cFilPed+"-"+_cPedido+" para Empenho"
-		U_ZRETMsgJson("erropad",_cMens)
+        _cMens := "Nao localizado registros para o Pedido "+_cFilPed+"-"+_cPedido+" para Empenho U_ZTF30EMP"
+		//U_ZRETMsgJson("erropad",_cMens)
 		Break 
 	Endif  
+	//Não retornando nenhuma Previsão é erro de empenho
+	_aPrevisao := U_XZFT19EP(_cAliasEmp)   //localizado em ZFATF019 retorna o numero(s) de registros (recno) SC6 que foram processados
+	If Len(_aPrevisao) == 0 
+       _cMens := "Não foi possivel realizar empenho U_ZTF30EMP, verificar com ADM Sistemas"
+		//U_ZRETMsgJson("erropad",_cMens)
+		Break
+	Endif  
+	//Retornando pelo menos uma previsao ajustar retorna baseado na quantidade liberada
 
-    _cAliasCH := GetNextAlias()  //Carregar novo select a ser realizado    
-    While (_cAliasEmp)->(!Eof()) .and. If(_nLimChassi > 0, _nLinhas <= _nLimChassi,.T.)
-        SC6->(DbGoto((_cAliasEmp)->NREGSC6))    
-        SC5->(DbGoto((_cAliasEmp)->NREGSC5))    
-		//If Ascan(_aSC5, (_cAliasEmp)->NREGSC5)	== 0
-		//	Aadd(_aSC5,(_cAliasEmp)->NREGSC5)
-		//Endif
-        SB1->(DbSetOrder(1))
-		//verificar Saldo
-		SB2->(DbSetOrder(1))
-		SB2->(DbSeek(FWxFilial("SB2")+SC6->C6_PRODUTO+SC6->C6_LOCAL))
-		_nSaldoSB2 := SB2->(SaldoSb2())
-		If _nSaldoSB2 <= 0
-            _cMens := "Item "+SC6->C6_ITEM+" referente ao Pedido "+SC6->C6_NUM+" nao possui saldo disponivel para Empenho"
-			ZFT30GRLog(_cMens)
-            (_cAliasEmp)->(DbSkip())
-            Loop  
-		Endif
-        If ! _lJob 
-            oSay:SetText("Preparando pedido: " + (_cAliasEmp)->C6_NUM+" ...")
-   	        ProcessMessage()
-        Endif 
+	_lRet := .T. 
 
-        If Select(_cAliasCH) <> 0
-	        (_cAliasCH)->(DbCloseArea())
-        Endif    
-	    _cQuery  := U_XZFT30CH(SC6->C6_PRODUTO      ;
-                                , /*_cLocal*/       ;
-                                , /*_cNumSerie*/    ;
-                                , /*cChassi*/       ;
-                                , SC6->C6_XFABMOD   ;   
-                                , /*_aCampos*/)     
-	    TcQuery _cQuery new alias (_cAliasCH)
-	    DbSelectArea(_cAliasCH)
-	    If (_cAliasCH)->(Eof())
-            _cMens := "Item "+SC6->C6_ITEM+" referente ao Pedido "+SC6->C6_NUM+" nao localizado Chassi disponivel para Empenho"
-			U_ZRETMsgJson("erropad",_cMens)
-            (_cAliasEmp)->(DbSkip())
-            Loop  
-		Endif 
-	    (_cAliasCH)->(DbGotop())
-	    Count To _nQtdeChassi	  //Conta quantos chassis estão disponiveis
-	    (_cAliasCH)->(DbGotop())
-		//Avaliar se consegue utilizar Chassi  para veiculo
-    	While (_cAliasCH)->(!Eof())
-        	// Define Variaveis usados pelo MATA440 *
-        	_lLiber     := .T.
-        	_lParcial   := .T.
-        	_lTrans     := .F.
-        	_lCredito   := .T.
-        	_lEstoque   := .T.
-        	_lAvCred    := .T.
-        	_lAvEst     := .T.
-        	_lItLib     := .T.
-        	_lLibPed    := .F.
-        	_lGrava     := .T.
-        	_cChassi    := (_cAliasCH)->VV1_CHASSI
-        	_cLocaliz   := (_cAliasCH)->BF_LOCALIZ
-        	_cLocal     := (_cAliasCH)->BF_LOCAL
-        	_cNumSeq    := (_cAliasCH)->DB_NUMSEQ
-        	_dDataDes   := CtoD((_cAliasCH)->VB0_DATDES)
-
-        	// Posiciona registros para efetuar a liberacao *
-        	SB1->(DbSeek(xFilial("SB1")+SC6->C6_PRODUTO))
-			//Verificar saldo por endereço
-    		SBF->(DbSetOrder(1))
-			_nSaldoSBF := 0
-    		If SBF->(DbSeek(xFilial("SBF") + _cLocal + _cLocaliz + SC6->C6_PRODUTO + _cChassi))  //SC6->C6_NUMSERI
-				_nSaldoSBF := SaldoSBF(		_cLocal				;
-											, _cLocaliz			;
-											, SC6->C6_PRODUTO	;
-											, _cChassi			;
-											, /*cLoteCtl*/		;
-											, /*cNumLote*/)
-     			//_nSaldoSBF := SaldoSBF(.F.,"SBF",.F.,.F.,.F.) 
-				If _nSaldoSBF <= 0
-            		_cMens := "Item "+SC6->C6_ITEM+" referente ao Pedido "+SC6->C6_NUM+" nao possui saldo disponivel no endereço para o chassi "+_cChassi+" para Empenho"
-					U_ZRETMsgJson("erropad",_cMens)
-            		(_cAliasEmp)->(DbSkip())
-				Endif 
-			Endif
-        	
-			Begin Transaction 
-            	If Empty(SC5->C5_STATUS)
-            	    If ! SC5->(RecLock("SC5",.F.))
-            	        _cMens := "Pedido "+SC6->C6_NUM+" nao foi possivel acessar tabela (SC5) Pedido para Empenho "
-						U_ZRETMsgJson("erropad",_cMens)
-            	        Break 
-            	    Endif 
-            	    SC5->C5_STATUS := "XX"
-            	    SC5->(MsUnlock())
-            	EndIf
-
-            	If ! SC6->(RecLock("SC6",.F.))
-            	    _cMens := "Item "+SC6->C6_ITEM+" referente ao Pedido "+SC6->C6_NUM+" nao foi possivel acessar tabela de item (SC6) Pedido para Empenho "
-					U_ZRETMsgJson("erropad",_cMens)
-            	    Break
-            	    _lGrava := .F.  
-            	Endif
-            	If _lGrava
-            	    _nQtdLib  := 1
-					SC6->C6_QTDLIB  := _nQtdLib 
-            	    SC6->C6_LOTECTL := CriaVar("C6_LOTECTL")
-            	    SC6->C6_DTVALID := CriaVar("C6_DTVALID")
-            	    SC6->C6_NUMSERI := _cNumSeq		//(_cAliasCH)->DB_NUMSEQ
-            	    SC6->C6_CHASSI  := _cChassi		//(_cAliasCH)->VV1_CHASSI
-            	    SC6->C6_LOCALIZ := _cLocaliz	//(_cAliasCH)->BF_LOCALIZ
-					If SC6->(FieldPos("C6_XRESSTA")) > 0
-						SC6->C6_XRESSTA := _cStatuSC6
-					Endif							
-					/*
-					    SC6->C6_XPRCTAB := (cCabAlias)->VRK_VALTAB	    //Valor de Tabela  
-					    SC6->C6_XVLRPRD := (cCabAlias)->VRK_VALPRE  	//Valor Pretendido   
-					    SC6->C6_XVLRMVT := (cCabAlias)->VRK_VALMOV  	//VALOR DO MOVIMENTO
-					    SC6->C6_XBASST 	:= (cCabAlias)->VRK_XBASST	    //Valor Base ICMS ST	
-        			    SC6->C6_XVLRVDA  = (cCabAlias)->VRK_VALVDA  	//VALOR DA VENDA          
-					*/
-            	    SC6->(MsUnLock())
-
-            	    //Efetua a Liberacao por item 
-					//EX ABAIXO ESTORNA A LIBERAÇÃO CASO EXISTA 
-            	    //If SC9->(DbSeek(FWxFilial('SC9')+SC6->C6_NUM+SC6->C6_ITEM))
-            	    //    SC9->(a460Estorna(.T.))
-            	    //Endif    
-            	    _nQtdLib   := SC6->C6_QTDLIB
-            	    _nQtdLib   := SC6->( MaLibDoFat(SC6->(RecNo())  ;
-            	                            , _nQtdLib      ;
-            	                            , @_lCredito    ;    
-            	                            , @_lEstoque    ;
-            	                            , _lAvCred      ;
-            	                            , _lAvEst       ;
-            	                            , _lLiber       ;
-            	                            , _lTrans) )
-					/*
-					If !_lCredito
-            	   	 	_cMens := "Item "+SC6->C6_ITEM+" referente ao Pedido "+SC6->C6_NUM+" nao localizado bloqueado limite de Credito Pedido para Empenho "
-						U_ZRETMsgJson("erropad",_cMens)
-            	    	//(_cAliasCH)->(DbSkip())
-            	    	_lGrava := .F.   
-					Endif 	
-					If !_lEstoque
-            	    	_cMens := "Item "+SC6->C6_ITEM+" referente ao Pedido "+SC6->C6_NUM+" nao localizado bloqueado nao existe estoque Pedido para Empenho "
-						U_ZRETMsgJson("erropad",_cMens)
-            	    	//(_cAliasCH)->(DbSkip())
-            	    	_lGrava := .F.   
-					Endif
-					*/ 	
-                	SDC->(DbSetOrder(1))
-                	SDC->(DbGoTop())
-                	//BF LOCALIZADA NA QUERY CHASSI DISPONIVES
-                	If !SDC->(DbSeek(xFilial("SDC")+SC6->C6_PRODUTO         ;
-                	                              +SC6->C6_LOCAL            ;
-                	                              +"SC6"                    ;
-                	                              +SC6->C6_NUM              ;
-                	                              +SC6->C6_ITEM             ;
-                	                              +SC9->C9_SEQUEN           ;
-                	                              +CriaVar("DC_LOTECTL")    ;
-                	                              +CriaVar("DC_NUMLOTE")    ;
-                	                              +_cLocaliz  ;
-                	                              +_cChassi ))
-                	    _cMens := "Item "+SC6->C6_ITEM+" referente ao Pedido "+SC6->C6_NUM+" nao localizado Saldo Chassi Pedido para Empenho "
-						U_ZRETMsgJson("erropad",_cMens)
-                	    //(_cAliasCH)->(DbSkip())
-                	    _lGrava := .F.   
-            		Endif
-            	Endif
-				If _lGrava 
-            	    //Tabela SCC nao é gerada
-            	    If Empty(Alltrim(SC9->C9_BLCRED)) .And. Empty(Alltrim(SC9->C9_BLEST )) .And. Empty(Alltrim(SC9->C9_BLWMS ))
-            	        cCC_STATUS  := "1"
-            	    ElseIf SC9->C9_BLCRED == "01" ; _cCC_STATUS  := "2"
-            	    ElseIf SC9->C9_BLCRED == "04" ; _cCC_STATUS  := "3"
-            	    ElseIf SC9->C9_BLCRED == "05" ; _cCC_STATUS  := "4"
-            	    ElseIf SC9->C9_BLCRED == "06" ; _cCC_STATUS  := "5"
-            	    ElseIf SC9->C9_BLCRED == "09" ; _cCC_STATUS  := "6"
-            	    ElseIf SC9->C9_BLEST  == "02" ; _cCC_STATUS  := "7"
-            	    ElseIf SC9->C9_BLEST  == "03" ; _cCC_STATUS  := "8"
-            	    ElseIf SC9->C9_BLWMS  == "01" ; _cCC_STATUS  := "9"
-            	    ElseIf SC9->C9_BLWMS  == "02" ; _cCC_STATUS  := "A"
-            	    ElseIf SC9->C9_BLWMS  == "03" ; _cCC_STATUS  := "B"
-            	    ElseIf SC9->C9_BLWMS  == "05" ; _cCC_STATUS  := "C"
-            	    ElseIf SC9->C9_BLWMS  == "06" ; _cCC_STATUS  := "D"
-            	    ElseIf SC9->C9_BLWMS  == "07" ; _cCC_STATUS  := "E"
-            	    EndIf
-
-            	    If _cCC_STATUS <> "1"
-            	        _cMens := "Item "+SC6->C6_ITEM+" referente ao Pedido "+SC6->C6_NUM+" nao liberado na liberação Pedido para Empenho "
-						U_ZRETMsgJson("erropad",_cMens)
-            	        //(_cAliasCH)->(DbSkip())
-            	        _lGrava := .F.   
-            	    Endif                                                
-            	Endif
-            	If _lGrava  
-            	    If !SC9->(RecLock("SC9",.F.))
-            	        _cMens := "Item "+SC6->C6_ITEM+" referente ao Pedido "+SC6->C6_NUM+" nao foi possivel acessar tabela de liberação (SC9) Pedido para Empenho "
-						U_ZRETMsgJson("erropad",_cMens)
-            	        //(_cAliasCH)->(DbSkip())
-            	        _lGrava := .F.    
-            	    Endif
-            	Endif 
-            	If _lGrava      
-            	    SC9->C9_XCODMAR := SC6->C6_XCODMAR 
-            	    SC9->C9_XMODVEI := SC6->C6_XMODVEI
-            	    SC9->C9_XSEGMOD := SC6->C6_XSEGMOD
-            	    SC9->C9_XFABMOD := SC6->C6_XFABMOD
-            	    SC9->C9_XCORINT := SC6->C6_XCORINT
-            	    SC9->C9_XCOREXT := SC6->C6_XCOREXT
-            	    SC9->C9_XGRPMOD := ""
-            	    If Empty(SC9->C9_SEQUEN)
-            	        SC9->C9_SEQUEN  := SDC->DC_SEQ
-            	    EndIf
-            	    SC9->(MsUnLock())
-            	    //DBCommitAll()
-            	    //Aadd(_aPrevisao, SC6->(Recno()))
-            	    //Adel(_aEmpenho[_nPosCpo,4],1)             //apago o chassi utilizado
-            	    //aSize(_aEmpenho, Len(_aEmpenho[_nPosCpo,4])-1)      //Ajustando empenhos
-				Else
-					DisarmTransaction()
-				Endif
-        	End Transaction    
-			//conseguiu fazer empenho posso sair
-			If _lGrava
-				_nQtdeEmp ++  //indica quantidade empenhada
-				_lRet := .T.
-				Exit   //Caso chegou aqui conseguiu fazer o empenho    
-			Endif
-			(_cAliasCH)->(DbSkip())
-		EndDo	
-        _nLinhas ++      //	//Atualização realizada pela Totvs, acrescentada na lógica DAC 14/05/2024
-        (_cAliasEmp)->(DbSkip())
-    EndDo
 End Sequence 
 Return _lRet
-
-
-Static Function ZFT30GRLog(_aRegSc6)
-Local _nPos 	As Numeric
-Local _cMens 	As Character
-
-Default _aMsg 		:= {}
-Default _nRegSc6	:= 0
-
-	If FieldPos("C6_XOBSPR") == 0 .Or.  Len(_aMsg) == 0 
-		Return Nil
-	Endif 
-
-	If _nRegSc6 > 0
-		SC6->(DbGoto(_nRegSc6))
-	Endif  
-  
-	//Caso esteja informado o numero do registro
-  	If ! SC6->(RecLock("SC6",.F.))
-        _cMens := "Item "+SC6->C6_ITEM+" referente ao Pedido "+SC6->C6_NUM+" nao foi possivel acessar tabela de item (SC6) Pedido para Empenho "
-
-	Else 
-		_cMens := ""
-		For _nPos 	:= 1 To Len( _aMsg )
-			_cMens	+= _aMsg + CRLF
-		Next
-	Endif 
-	If !Empty(_cMens) 
-		SC6->C6_XOBSPR := SC6->C6_XOBSPR+ CRLF +_cMens
-	Endif
-	SC6->(MsUnlock())
-Return Nil
-
-/*/{Protheus.doc} U_ZFTF30EP
-Realiza o Empenho 		
-@author 	CAOA DAC
-@since 		
-@version 	undefined
-@param 		_nOpcEmp = 1 Criar Empenho
-            _nOpcEmp = 2 Retirar Empenho
-@type 		Static function
-@ Obs		
-@history    
-/*/
-Function U_ZFTF30EP( _oSay, _nOpcEmp, _cFilPrev, _cCodPrev, _nRegZZP, _nQtde, _lJob, _aMsgRet )
-Local _cAliasEmp	:= GetNextAlias()   AS Character
-Local _lRet 		:= .T.              AS Logical
-Local _cCampos		:= ""               AS Character
-Local _cWhere		:= ""               AS Character
-Local _cJoinSC6     := "                AS Character
-Local _aPrevisao 	:= {}               AS Array
-Local _nRow			:= 0                AS Numeric
-
-Default _nOpcEmp	:= 0                
-Default	_cFilPrev   := FwxFilial("ZZP") 
-Default _cCodPrev   := ""
-Default _nRegZZP 	:= 0
-Default _nQtde		:= 0
-Default _lJob 		:= IsBlind() 
-Default _aMsgRet   := {}
-
-Begin Sequence
-	//nao pode vir em branco
-	iF Empty(_cCodPrev)
-		If _lJob
-	    	ApMsgStop("Codigo previsao em branco, verificar com ADM Sistemas", "Previsão Faturamento")
-		Endif	
-		_lRet	:=  .F.
-		Break 
-	Endif
-
-	_cWhere := " "
-	If _nRegZZP > 0
-		_cWhere	+= CRLF + " AND ZZP.R_E_C_N_O_ = "+AllTrim(Str(_nRegZZP))
-	Else
-		_cWhere 	+= CRLF +"		AND ZZP.ZZP_FILIAL = '"+_cFilPrev+"' "
-    	_cWhere 	+= CRLF + "     AND ZZP.ZZP_CODPRV = '"+_cCodPrev+"' " 
-	Endif 
-	If _nQtde > 0
-		_nRow		:= _nQtde + 1
-		_cWhere	    += CRLF + " AND ROWNUM 	<  "+AllTrim(Str(_nRow))
-	Endif 
-	If !Empty(_cWhere)
-		_cWhere	+= CRLF
-	Endif
-	_cWhere := "%"+_cWhere+"%"
-
-	//incluir empenho 
-	_cJoinSC6 := ""
-	If _nOpcEmp == 1  
-		_cJoinSC6	+= CRLF + " AND SC6.C6_CHASSI = ' '  "
-	//Retirar empenho 
-	ElseIf  _nOpcEmp == 2
-		_cJoinSC6	+= CRLF + " AND SC6.C6_CHASSI  <> ' '  "
-	Endif 
-	//Qtde de colunas, quando informado este campo será validado até a quantidade enviada
-	//Acrescentar  + 1 no select nao valida = somente > ou <
-
-	If !Empty(_cJoinSC6)
-		_cJoinSC6	+= CRLF
-	Endif
-	_cJoinSC6 := "%"+_cJoinSC6+"%"
-
-	BeginSql Alias _cAliasEmp //Define o nome do alias temporário 
-        %NoParser%
-		WITH PEDIDOS_FAT AS (
-								SELECT 	C6_NUM
-                                        , C6_ITEM
-                                        , SC6.C6_CHASSI
-                                        , SC6.R_E_C_N_O_ NREGSC6 
-                                        , SC5.R_E_C_N_O_ NREGSC5
-								FROM  	%Table:ZZP% ZZP 
-   								JOIN 	%Table:SC6% SC6
-									ON  SC6.%notDel% 
-									AND SC6.C6_FILIAL 	= %xFilial:SC6%  
-									AND SC6.C6_XFILPVR 	= ZZP.ZZP_FILIAL  
-									AND SC6.C6_XCODPVR 	= ZZP.ZZP_CODPRV
- 									AND SC6.C6_CLI  	= ZZP.ZZP_CODCLI 
-									AND SC6.C6_LOJA  	= ZZP.ZZP_LOJCLI 
- 									AND SC6.C6_PRODUTO  = ZZP.ZZP_CODPRD 
-									AND SC6.C6_XFABMOD	= ZZP.ZZP_FABMOD
-									AND SC6.C6_NOTA 	= ' '   
- 									%Exp:_cJoinSC6%
-                                JOIN    %Table:SC5% SC5 
-                                    ON  SC5.%notDel%
-									AND SC5.C5_FILIAL 	= %xFilial:SC5%  
-									AND SC5.C5_NUM 	    = SC6.C6_NUM  
-								WHERE  	ZZP.%notDel% 
-										%Exp:_cWhere%
-								) 
-		SELECT  PEDIDOS_FAT.* 
-				%Exp:_cCampos% 
-		FROM PEDIDOS_FAT		
-		ORDER BY C6_NUM, C6_ITEM	
-	EndSql
-	iF (_cAliasEmp)->(Eof()) 
-		If _lJob
-	    	ApMsgStop("nao localizado registros para serem empenhados nos pedidos", "Previsão Faturamento")
-		Endif	
-		_lRet	:=  .F.
-		Break 
-	Endif  
-	If _nOpcEmp == 1
-		_aPrevisao := U_ZFTF30E1(_oSay, _cAliasEmp, /*_nLimChassi*/, _lJob, _aMsgRet )
-		If Len(_aPrevisao) == 0 
-			_cMens := "nao foi possivel realizar empenho XZFT19EP, verificar com ADM Sistemas"
-			Aadd(_aMsgRet, _cMens)
-			If _lJob
-	    		ApMsgStop(_cMens, "Previsao Faturamento")
-			Endif
-			_lRet := .F. 
-			Break
-		Endif  
-	ElseIf _nOpcEmp == 2
-		U_XZFT19ET(_cAliasEmp)   //localizado em ZFATF019
-	Endif
-End Sequence
-If Select(_cAliasEmp) <> 0
-	(_cAliasEmp)->(DbCloseArea())
-	Ferase(_cAliasEmp+GetDBExtension())
-Endif
-
-Return _lRet 
-
-
-/*/{Protheus.doc} U_XZFT30CH
-Verificar saldo de chassi disponivel 		
-@author 	CAOA DAC
-@since 		
-@version 	undefined
-@param 		
-@type 		Static function
-@ Obs		
-@history    
-/*/
-Function U_XZFT30CH(_cProduto, _cLocal, _cNumSerie, _cChassi, _cFabMod, _aCampos)
-Local _cQuery 		AS Character
-Local _nPos 		AS Numeric
-
-Default _cProduto	:= ""
-Default _cLocal 	:= "VN "
-Default _cNumSerie	:= ""
-Default _cChassi	:= ""
-Default _cFabMod    := ""
-Default _aCampos    := { 	"VV1.VV1_FILIAL",;
-							"SBF.BF_PRODUTO",;
-							"VV1.VV1_CHASSI",;
-							"VV1.VV1_CODMAR",;
-							"VV1.VV1_MODVEI",;
-							"VV1.VV1_SEGMOD",;
-							"VV1.VV1_FABMOD",;
-							"VV1.VV1_CORVEI",;
-							"SBF.BF_LOCAL"	,;
-							"SBF.BF_LOCALIZ",;
-							"SBF.BF_QUANT"	;
-						}
-    _cQuery := ""
-    _cQuery += CRLF + " SELECT A.* "
-    _cQuery += CRLF + "  FROM (  "
-    _cQuery += CRLF + "      SELECT "
-
-    For _nPos := 1 To Len(_aCampos)
-        _cQuery += CRLF + If(_nPos > 1,"    , ","     ")+_aCampos[_nPos]
-    Next
-
-	_cQuery += CRLF + "     , SUM(SBF.BF_QUANT) OVER (ORDER BY BF_PRODUTO) AS QTDETOT " 	
-
-    _cQuery += CRLF + "     , (SELECT MAX(SDB.DB_NUMSEQ) "
-    _cQuery += CRLF + "          FROM " + RetSqlName("SDB") + " SDB"
-    _cQuery += CRLF + "          WHERE  SDB.DB_FILIAL       = '"+xFilial("SDB")+"'"
-    _cQuery += CRLF + "             AND SDB.DB_ESTORNO      = ' '"
-    _cQuery += CRLF + "             AND SDB.DB_ATUEST       = 'S'"
-    _cQuery += CRLF + "             AND SDB.DB_LOCAL        = SBF.BF_LOCAL"
-    _cQuery += CRLF + "             AND SDB.DB_LOCALIZ      = SBF.BF_LOCALIZ"
-    _cQuery += CRLF + "             AND SDB.DB_NUMSERI      = SBF.BF_NUMSERI"
-    _cQuery += CRLF + "             AND SDB.DB_PRODUTO      = SBF.BF_PRODUTO"
-    _cQuery += CRLF + "             AND SDB.D_E_L_E_T_      = ' ') DB_NUMSEQ,"
-    _cQuery += CRLF + "             NVL((SELECT VB0_DATDES FROM " + RetSqlName("VB0") + "  VB0 "
-    _cQuery += CRLF + "                  WHERE VB0.VB0_DATBLO||VB0.VB0_HORBLO =( "
-    _cQuery += CRLF + "                                                     SELECT max(VB0A.VB0_DATBLO||VB0A.VB0_HORBLO) as DATBLOQ "
-    _cQuery += CRLF + "                                                     FROM " + RetSqlName("VB0") + "  VB0A "
-    _cQuery += CRLF + "                                                        WHERE VB0A.VB0_FILIAL = VB0.VB0_FILIAL "
-    _cQuery += CRLF + "                                                          AND VB0A.vb0_chaint = VB0.VB0_CHAINT "
-    _cQuery += CRLF + "                                                          AND VB0A.D_E_L_E_T_ = ' ') "
-    _cQuery += CRLF + "                 AND VB0.VB0_FILIAL = '" + xFilial("VB0") + "' "
-    _cQuery += CRLF + "                 AND VB0.VB0_CHAINT = VV1.VV1_CHAINT "
-    _cQuery += CRLF + "                 AND VB0.D_E_L_E_T_ = ' '),'99999999') AS VB0_DATDES "
-    _cQuery += CRLF + "     , NVL(SC6.C6_CHASSI,'OK' ) AS CHASSI
-//    _cQuery += CRLF + "     , NVL(VV1.VV1_CHASSI,'OK' ) AS CHASSI
-    _cQuery += CRLF + " FROM " + RetSqlName("VV1") + " VV1 "
-    _cQuery += CRLF + "      INNER JOIN " + RetSqlName("SBF") + " SBF "
-    _cQuery += CRLF + "          ON  SBF.BF_FILIAL  = '" + xFilial("SBF") + "'"
-    _cQuery += CRLF + "          AND SBF.BF_NUMSERI = VV1.VV1_CHASSI "
-    _cQuery += CRLF + "          AND SBF.D_E_L_E_T_ = VV1.D_E_L_E_T_ "
-    _cQuery += CRLF + "          AND SBF.BF_QUANT   > 0 "
-    _cQuery += CRLF + "          AND SBF.BF_EMPENHO = 0 "
-    //_cQuery += CRLF + "          AND SBF.BF_PRODUTO = '" + (cCabAlias)->C6_PRODUTO + "' "
-    //_cQuery += CRLF + "          AND SBF.BF_LOCAL   = '" + (cCabAlias)->C6_LOCAL   + "' "
-	If !Empty(_cProduto)
-		_cQuery += CRLF + "		    AND SBF.BF_PRODUTO = '" +_cProduto+"' "	
-	Endif	
-	If !Empty(_cLocal)
-    	_cQuery += CRLF + "         AND SBF.BF_LOCAL   = '" +_cLocal+ "' "					
-    Endif	
-    If !Empty(Alltrim(_cNumSerie))
-        _cQuery += CRLF + "         AND SBF.BF_NUMSERI      = '" + _cNumSerie + "' "
-    EndIf
-	_cQuery += CRLF + "      LEFT JOIN " + RetSqlName("SC6") + " SC6 "
-    _cQuery += CRLF + "          ON  SC6.C6_FILIAL   = '" + xFilial("SC6") + "' "
-    _cQuery += CRLF + "          AND SC6.C6_CHASSI  = VV1.VV1_CHASSI "
-    _cQuery += CRLF + "          AND SC6.D_E_L_E_T_ = ' ' "
- 
-    _cQuery += CRLF + "      WHERE   VV1.VV1_FILIAL      = '" + xFilial("VV1") + "' "
-    //_cQuery += CRLF + "          AND VV1.VV1_CHASSI      = '" +cChassi+ "' "
-    _cQuery += CRLF + "          AND VV1.VV1_SITVEI      = '0' "
-    _cQuery += CRLF + "          AND VV1.VV1_IMOBI       = '0' "
-    _cQuery += CRLF + "          AND VV1.VV1_FABMOD      = '" + _cFabMod + "' "
-    _cQuery += CRLF + "          AND VV1.D_E_L_E_T_      = ' ') A "
-    _cQuery += CRLF + " WHERE A.VB0_DATDES > '        ' "
-    _cQuery += CRLF + "   AND A.CHASSI     = 'OK' " 
-    _cQuery += CRLF + " ORDER BY A.VV1_FILIAL,A.BF_PRODUTO,A.DB_NUMSEQ,A.VV1_CHASSI "
-Return _cQuery
-
 
 
 /*/{Protheus.doc} ZRESTPRVMsg
@@ -1005,8 +749,8 @@ Local _aRet AS Array
 Begin Sequence
 	_aRet := {}
 	//			Nr Ret	Tags Json			Item	Obrig	Descrição	
-	Aadd(_aRet, {100,	"ok"				, .F.	, .F., 	"Item Pedido recebido com sucesso"})
-	Aadd(_aRet, {150,	"okfat"			    , .T.	, .F., 	"Faturamento do item realizado com sucesso"})
+	Aadd(_aRet, {100,	"ok"				, .F.	, .F., 	"Item Pedido recebido com sucesso, sera realizado validação e gravação do mesmo"})
+	Aadd(_aRet, {101,	"oklib"			    , .T.	, .F., 	"Item Processamento executado com Sucesso, Inclusão do Pedido "})
 
 	Aadd(_aRet, {300,	"empresa"			, .F.	, .F., 	"Empresa nao informada"})
 	Aadd(_aRet, {301,	"filial"			, .F.	, .F., 	"Filial nao informada"})
@@ -1048,62 +792,7 @@ Begin Sequence
 End Sequence
 Return _aRet
 
-/*
-{ "pedidovei":"021ABC000",
-  "cnpjcpf" :"10213051001399",
- 	"previsaonr":"00000001",
-  "Itens":
- 				[
-        	{ "iditem":"XXX01",
-						"status":"465", 
-						"ocorrencia":"Nao existem chassis disponivel para veiculo",
-						"qtderecebida":3,
-						"qtdeocorrencia":1,
-						"qtdefaturada":0,
-  					"notafiscalnr":"",
-  					"notafiscalserie":"",
-  					"notafiscalemissao":"",
-  					"notafiscalxml":""
-					},
-        	{ "iditem":"XXX01",
-						"status":"150", 
-						"ocorrencia":"Faturamento do item realizado com sucesso",
-						"qtderecebida":3,
-						"qtdeocorrencia":0,
-						"qtdefaturada":1,
-  					"notafiscalnr":"000000089",
-  					"notafiscalserie":"7  ",
-  					"notafiscalemissao":"20240920",
-  					"notafiscalxml":"formato xml "
-						},
-        	{ "iditem":"XXX01",
-						"status":"150", 
-						"ocorrencia":"Faturamento do item realizado com sucesso",
-						"qtderecebida":3,
-						"qtdeocorrencia":0,
-						"qtdefaturada":1,
-  					"notafiscalnr":"000000090",
-  					"notafiscalserie":"7  ",
-  					"notafiscalemissao":"20240920",
-  					"notafiscalxml":"formato xml "
-						},
-						{ "iditem":"XXX02",
-							"status":"100", 
-							"ocorrencia":"Faturamento do item realizado com sucesso",
-						  "qtderecebida":1,
-							"qtdeocorrencia":0,
-						 	"qtdefaturada":1,
-  						"notafiscalnr":"000000091",
-  						"notafiscalserie":"7  ",
-  						"notafiscalemissao":"20240920",
-  						"notafiscalxml":"formato xm "
-						}
-				]
-}*/
 
-
-
-//////////////////////////////////////////////////
 /*
 =====================================================================================
 Programa.:              ZRESTPRVMonitor
@@ -1153,7 +842,6 @@ Default _cHsIni		:= Time()
 				_nErro,;				//Retorno código
 				_aCampos)				//Campos pré definidos para gravar no SZ1 
 Return Nil
-
 
 
 /*
@@ -1206,295 +894,3 @@ Return _lRet
 
 */
 
-
-
-Static Function M2LibDoFat( nRegSC6   , nQtdaLib  , lCredito  , lEstoque  , ;
-					 lAvCred   , lAvEst    , lLibPar   , lTrfLocal , ;
-					 aEmpenho  , bBlock    , aEmpPronto, lTrocaLot , ;
-					 lGeraDCF  , nVlrCred  , nQtdalib2 , lLogMsg   , ;
-					 lOrdSepLib)
-
-Local aArea    	    := GetArea("SC6")
-Local aAreaSA1 	    := SA1->(GetArea())
-Local aAreaSF4 	    := SF4->(GetArea())
-Local aAreaSC5 	    := {}
-Local aAreaSC6 	    := {}
-Local nQtdLib  	    := nQtdALib
-Local nQtdLib2 	    := nQtdALib2
-Local lContinua	    := .T.
-Local lLibItPrev    := SuperGetMV( 'MV_FATLBPR', .F., .T. )	//Indica se permite a libera?o de Itens previstos do Pedido de Venda
-
-//????????????????????????????????
-//?Integracao SIGAFAT e SIGADPR                                 ?
-//????????????????????????????????
-Local lIFatDpr	 := SuperGetMV("MV_IFATDPR",.F.,.F.)
-
-nQtdLib := nQtdALib
-//?????????????????????????????????????
-//?eta os parametros defaults                                             ?
-//?????????????????????????????????????
-DEFAULT nQtdALib   := SC6->C6_QTDLIB
-DEFAULT nQtdALib2  := SC6->C6_QTDLIB2
-DEFAULT lCredito   := .T.
-DEFAULT lEstoque   := .T.
-DEFAULT lAvCred    := .T.
-DEFAULT lAvEst     := .T.
-DEFAULT lGeraDCF   := .T.
-DEFAULT lLogMsg    := .F.
-DEFAULT lOrdSepLib := .F.
-//?????????????????????????????????????
-//?osiciona Pedido                                                        ?
-//?????????????????????????????????????
-If Empty(SC6->C6_BLOQUEI) .And. AllTrim(SC6->C6_BLQ)<>"R" .And. !(lOrdSepLib)
-
-	dbSelectArea("SC6")
-	If nRegSC6<>0
-		aAreaSC6 := GetArea()
-		MsGoto(nRegSC6)
-	Else
-		aAreaSC6 := GetArea("SC6")
-	EndIf
-
-	If SB1->B1_FILIAL+SB1->B1_COD <> xFilial('SB1')+SC6->C6_PRODUTO
-		SB1->(DbSetOrder(1))
-		SB1->(MsSeek(xFilial('SB1')+SC6->C6_PRODUTO))
-	Endif
-	dbSelectArea("SC5")
-	dbSetOrder(1)
-	If ( xFilial("SC5")==SC5->C5_FILIAL .And. SC5->C5_NUM==SC6->C6_NUM )
-		aAreaSC5 := GetArea("SC5")
-	Else
-		MsSeek(xFilial("SC5")+SC6->C6_NUM)
-		aAreaSC5 := GetArea()
-	EndIf
-	//?????????????????????????????????????
-	//?ntegracao com EEC													   ?
-	//?uncao: AvChkStDesp()												   ?
-	//?arametros: Nro do pedido de venda. 									   ?
-	//?etorno: True  - O pedido de venda podera ser liberado visto que as 	   ?
-	//?				despesas ja foram integradas.						   ?
-	//?        False - O pedido de venda n? poder?ser liberado visto que    ?
-	//?				existem pendencias para as despesas.				   ?
-	//?????????????????????????????????????
-	If !Empty(SC5->C5_PEDEXP)
-		If FindFunction("AvChkStDesp")
-			If !AvChkStDesp(SC5->C5_NUM)
-				lContinua := .F.
-			EndIf
-		EndIf
-	EndIf
-
-	//------------------------------------------------------------------------------
-	// Verifica o tipo de opera?o (C6_TPOP) antes de liberar. Itens previstos n?
-	// podem ser liberados a menos que o par?etro MV_FATLBPR esteja como .T.
-	// Altera?o realizada para atender o requisito de Programa?o de Entrega.
-	//------------------------------------------------------------------------------
-	If ( SC6->C6_TPOP == "P" ) .And. ( !lLibItPrev )
-		lContinua := .F.
-	EndIf
-
-	//????????????????????????????????????
-	//?M_SER004_CRM019_Integra?o_Faturamento_DPR                           ?
-	//?Se o item eh do tipo "Desenvolvimento" nao libera para faturamento   ?
-	//?Autor: Thiago Tavares													   ?
-	//?Data: 25/10/2013															   ?
-	//????????????????????????????????????
-	If lIFatDpr
-		If SC6->C6_TPPROD == "2"
-			lContinua := .F.
-		EndIf
-	EndIf
-
-	If lContinua
-		If nRegSC6 == 0 .Or. ( RecLock("SC5") .And. RecLock("SC6") )
-			If Empty(SC5->C5_BLQ)
-				If nQtdALib2 == 0 .And. SC6->C6_UNSVEN <> 0
-					nQtdALib2 := SB1->(ConvUm(SC6->C6_PRODUTO,nQtdALib,Nil,2))
-					If nQtdALib2 == 0
-						If SC6->C6_QTDVEN-SC6->C6_QTDEMP-SC6->C6_QTDENT-nQtdALib==0
-							nQtdALib2 := SC6->C6_UNSVEN-SC6->C6_QTDEMP2-SC6->C6_QTDENT2
-						Else
-							nQtdALib2 := nQtdALib*SC6->C6_UNSVEN/SC6->C6_QTDVEN
-						EndIf
-					EndIf
-					SC6->C6_QTDLIB2:= nQtdALib2
-					nQtdALib2 := SC6->C6_QTDLIB2
-				EndIf
-				SC6->C6_QTDLIB := nQtdALib
-				SC6->C6_QTDLIB2:= nQtdALib2
-				FatAtuEmpN("-")
-				nQtdLib := a440GeraC9(@nQtdLib,@lCredito,@lEstoque,lAvCred,lAvEst,lLibPar,lTrfLocal,@aEmpenho,bBlock,aEmpPronto,lTrocaLot,lGeraDCF,@nVlrCred,@nQtdlib2)
-				FatAtuEmpN("+")
-			EndIf
-		EndIf
-	Else
-		nQtdLib := 0
-	EndIf
-	RestArea(aAreaSC5)
-	RestArea(aAreaSC6)
-
-Else
-	nQtdLib := 0
-Endif
-
-//?????????????????????????????????????
-//?estaura a Entrada                                                      ?
-//?????????????????????????????????????
-RestArea(aAreaSA1)
-RestArea(aAreaSF4)
-RestArea(aArea)
-Return(nQtdLib)
-
-
-
-
-/*
-//==========================================================
-//funcionalidade para gravar rmk
-       Aadd(aLinha,{"VRK_ITEPED"   ,cItem                                                      ,Nil})
-        Aadd(aLinha,{"VRK_CODMAR"   ,cWSMarca                                                   ,Nil})
-        Aadd(aLinha,{"VRK_GRUMOD"   ,cWSLinha                                                   ,Nil})
-        Aadd(aLinha,{"VRK_MODVEI"   ,cWSModelo                                                  ,Nil})
-        Aadd(aLinha,{"VRK_SEGMOD"   ,cWSModCom                                                  ,Nil})
-        Aadd(aLinha,{"VRK_FABMOD"   ,cWSAnoF+cWSAnoM                                            ,Nil})
-        Aadd(aLinha,{"VRK_COREXT"   ,cWSCorExt                                                  ,Nil})
-        Aadd(aLinha,{"VRK_CORINT"   ,cWSCorInt                                                  ,Nil})  
-        Aadd(aLinha,{"B1COD"        ,Alltrim(cWSModelo)+Alltrim(cWSModCom)                      ,Nil})
-
-        IF !Empty(cOper1)
-            cTesFinal := MaTesInt(2,cOper1,cCodCli,cLjCli,"C",_cProduto,"C6_TES") 
-            Conout("[ CMVAUT01 ] - Processando Pedido: " + AllTrim(cWSPedido) +" - Primeira TES Inteligente - Operacao 01 -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
-            IF !Empty(cTesFinal)
-                AAdd(aLinha,{"VRK_OPER" ,cOper1 ,Nil})
-                bTem       := .T.
-            EndIf
-        EndIf
-        
-        IF !Empty(cOper2) .And.  !bTem
-              cTesFinal := MaTesInt(2,cOper2,cCodCli,cLjCli,"C",_cProduto,"C6_TES")
-              Conout("[ CMVAUT01 ] - Processando Pedido: " + AllTrim(cWSPedido) +" - Segunda TES Inteligente - Operacao 02 -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
-              IF !Empty(cTesFinal)
-                 AAdd(aLinha,{"VRK_OPER"    ,cOper2 ,Nil})
-                 bTem       := .T.
-              EndIf
-        EndIf
-
-        AAdd(aLinha,{"VRK_CODTES"   ,If(!Empty(Alltrim(cTesFinal)),cTesFinal,cTes)  ,Nil})
-        Aadd(aLinha,{"VRK_XID"      ,nWSID                                          ,Nil})
-        cItem := SOMA1(cItem) 
-        Aadd(aItens, aLinha)
-        
-    Next nI
-//Next nX
-
-// Montando a Data de Emisso
-dEmis := Ctod(cWSDtPed)       
-
-Aadd(aCabec,{"VRJ_FILIAL"   ,cWsFILIAL  ,Nil})
-Aadd(aCabec,{"VRJ_PEDCOM"   ,cWSPedido  ,Nil})
-Aadd(aCabec,{"VRJ_TIPVEN"   ,cWSTipoPed ,Nil})
-Aadd(aCabec,{"VRJ_FORPAG"   ,cWsPag     ,Nil})
-Aadd(aCabec,{"VRJ_CODCLI"   ,cCodCli    ,Nil})
-Aadd(aCabec,{"VRJ_LOJA"     ,cLjCli     ,Nil})
-Aadd(aCabec,{"VRJ_DATDIG"   ,dEmis      ,Nil})    
-Aadd(aCabec,{"VRJ_NATURE"   ,cWSNat     ,Nil})
-//Aadd(aCabec,{"VRJ_OBSPED" ,cWSObserv  ,Nil})
-
-Conout("[ CMVAUT01 ] - Pedido: " + AllTrim(cWSPedido) + " - Iniciando gravacao do pedido - INICIO -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
-
-//If !zGravaPed(aCabec, aItens )
- */
-
-
-
-/*
-=====================================================================================
-Programa.:              zGravaPed
-Autor....:              CAOA - Projeto Implementação Montadora
-Data.....:              
-Descricao / Objetivo:   Grava o pedido
-Doc. Origem:            
-Solicitante:            
-Uso......:              
-Obs......:
-=====================================================================================
-*/
-/*
-Static Function ZzGravaWRK(  aCpoVRJ, aCpoVRK )
-
-Local _aRotAnt			:= aRotina
-Local lRet              := .T.
-Local aCabPed           := {}
-Local aItePed           := {}
-Local cQuery            := ""
-Local cTmpAlias         := GetNextAlias()
-Local aArea             := GetArea()
-Local aLinha            := {}
-Local cProduto          := ""
-Local cCorInt           := ""
-Local cCorExt           := ""
-Local cNumPed           := ""
-Local cStartPath        := GetSrvProfString("Startpath","\")
-Local cLog              := ""
-Local cPedAuto          := ""
-
-Private _oModel      
-Private oModelVRK
-Private aRotina         := {}
-Private aHeader         := {}
-Private aCols           := {}
-Private N               := 1
-Private BREFRESH        := { || .T. }
-Private ASAIDACONSOLE   := {}
-Private lMsHelpAuto     := .T.
-Private lMsErroAuto     := .F.
-
-_oModel  	:= FWLoadModel('VEIA060')
-aRotina 	:= FWLoadMenuDef('VEIA060')
-
-Begin Transaction 
-	FWMVCRotAuto(_oModel				,; //Model
-				"VRJ"					,; //Alias
-				MODEL_OPERATION_INSERT	,; //Operacao
-				{{'MODEL_VRJ', aCpoVRJ},;
-				 {"MODEL_VRK", aCpoVRK}})
-	If lMsErroAuto .And. Upper(Alltrim(VRJ->VRJ_PEDCOM)) != Upper(Alltrim(aCpoVRJ[2][2]))
-		aErro   := oModel:GetErrorMessage()
-		cErro +=  "Id do formulario de origem:" + ' [' + AllToChar( aErro[1]  ) + ']'+CRLF 
-		cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( aErro[2]  ) + ']'+CRLF
-		cErro +=  "Id do formulario de erro:  " + ' [' + AllToChar( aErro[3]  ) + ']'+CRLF
-		cErro +=  "Id do campo de erro:       " + ' [' + AllToChar( aErro[4]  ) + ']'+CRLF
-		cErro +=  "Id do erro:                " + ' [' + AllToChar( aErro[5]  ) + ']'+CRLF
-		cErro +=  "Mensagem do erro:          " + ' [' + AllToChar( aErro[6]  ) + ']'+CRLF
-		cErro +=  "Mensagem da solucao:       " + ' [' + AllToChar( aErro[7]  ) + ']'+CRLF
-		cErro +=  "Valor atribuido:           " + ' [' + AllToChar( aErro[8]  ) + ']'+CRLF
-		cErro +=  "Valor anterior:            " + ' [' + AllToChar( aErro[9]  ) + ']'+CRLF
-		lRet := .F.
-        //DisarmTransaction()
-	EndIf
-	oModel:DeActivate()
-    If lMsErroAuto .And. Upper(Alltrim(VRJ->VRJ_PEDCOM)) != Upper(Alltrim(aCpoVRJ[2][2]))
-        aErro   := oModel:GetErrorMessage()
-        cErro +=  "Id do formulario de origem:" + ' [' + AllToChar( aErro[1]  ) + ']'+CRLF 
-        cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( aErro[2]  ) + ']'+CRLF
-        cErro +=  "Id do formulario de erro:  " + ' [' + AllToChar( aErro[3]  ) + ']'+CRLF
-        cErro +=  "Id do campo de erro:       " + ' [' + AllToChar( aErro[4]  ) + ']'+CRLF
-        cErro +=  "Id do erro:                " + ' [' + AllToChar( aErro[5]  ) + ']'+CRLF
-        cErro +=  "Mensagem do erro:          " + ' [' + AllToChar( aErro[6]  ) + ']'+CRLF
-        cErro +=  "Mensagem da solucao:       " + ' [' + AllToChar( aErro[7]  ) + ']'+CRLF
-        cErro +=  "Valor atribuido:           " + ' [' + AllToChar( aErro[8]  ) + ']'+CRLF
-        cErro +=  "Valor anterior:            " + ' [' + AllToChar( aErro[9]  ) + ']'+CRLF
-        lRet := .F.
-        cTipErro := "0"
-        DisarmTransaction()
-	Endif
-    oModel:DeActivate()
-
-End Transaction
-
-Conout("[ CMVAUT01 ] FIM - Transaction -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
-
-RestArea(aArea)
-
-Return lRet
-*/

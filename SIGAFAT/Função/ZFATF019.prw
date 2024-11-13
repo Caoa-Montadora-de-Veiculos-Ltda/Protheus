@@ -1171,7 +1171,7 @@ Descricao / Objetivo: Faz a AtrualizaÃ§Ã£o dos Pedidos de Vendas
 =======================================================================================
 */
 
-Static Function fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,cNumPed,cChassi, _aPrevisao)
+Static Function fAtuPeds(cCabAlias, oSay, cCabTable, oCabTable, cNumPed, cChassi, _aPrevisao)
 
 Local cQuery        As Character
 Local cTmpAlias     As Character
@@ -1197,6 +1197,8 @@ Local _lPrevisao    As Logical
 //Local _cItem        As Character
 Local _cCC_STATUS   As Character
 Local nLinhas       As Numeric
+Local _cStatusOK    := "101"    As Character
+Local _cStatusNOK   := "466"    As Character
 
 Default _aPrevisao  := {}   //  ter um retorno da funÃ§Ã£o GAP167  Previsao de Faturamento
 
@@ -1703,11 +1705,6 @@ While (cCabAlias)->(!Eof()) .and. If(nLimChassi > 0, nLinhas <= nLimChassi,.T.)
                 EndIf
 
                 //GAP228 -Integração Faturamento Autoware  DAC 02/10/2024
-                If Empty(SC6->C6_CHASSI) .And. SC6->(RecLock("SC6",.F.))
-                    SC6->C6_CHASSI =  (cTmpAlias)->VV1_CHASSI 
-                    SC6->(MsUnlock())
-                Endif 
-                DBCommitAll()
                 Aadd(_aPrevisao,n_RecnoSc6)
                 nLinhas ++      //	//AtualizaÃ§Ã£o realizada pela Totvs, acrescentada na lÃ³gica DAC 14/05/2024
             //Else
@@ -1715,6 +1712,27 @@ While (cCabAlias)->(!Eof()) .and. If(nLimChassi > 0, nLinhas <= nLimChassi,.T.)
             EndIf
             //End Transaction
 
+            //GAP228 -Integração Faturamento Autoware  DAC 02/10/2024
+            If _lPrevisao  
+                If  SC6->(RecLock("SC6",.F.))
+                    //Caso não sonsiga empenhar 
+                    If  ! lLibPed .And. (!Empty(SC6->C6_LOTECTL) .Or. !Empty(SC6->C6_NUMSERI) .Or. !Empty(SC6->C6_CHASSI) )
+                        SC6->C6_XRESSTA     :=  _cStatusNOK  //Gravar status no SC6 para previsão
+                        If !Empty(SC6->C6_CHASSI)
+                            SC6->C6_CHASSI  :=  Space(TamSX3("C6_CHASSI")[1])   //Gravar status no SC6 para previsão
+                        Endif 
+
+                    //Se empenhar     
+                    Else 
+                        SC6->C6_XRESSTA     :=  _cStatusOK
+                        If Empty(SC6->C6_CHASSI)
+                            SC6->C6_CHASSI  :=  (cTmpAlias)->VV1_CHASSI   //Gravar status no SC6 para previsão
+                        Endif 
+                    Endif
+                    SC6->(MsUnlock())
+                Endif 
+            Endif     
+  
             If !_lPrevisao
                 //If ! lLibPed 
                 If ! lLibPed .And. (!Empty(SC6->C6_LOTECTL) .Or. !Empty(SC6->C6_NUMSERI) .Or. !Empty(SC6->C6_CHASSI) )
