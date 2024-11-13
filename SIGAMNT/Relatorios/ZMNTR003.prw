@@ -232,13 +232,13 @@ Static Function zGetCps()
     Aadd(aFields,{"C1_QUANT",  TamSx3("C1_QUANT")[3],   TamSx3("C1_QUANT")[1], TamSx3("C1_QUANT")[2], "Qt sol" ,30})
     Aadd(aFields,{"C7_QUANT",  TamSx3("C7_QUANT")[3],   TamSx3("C7_QUANT")[1], TamSx3("C7_QUANT")[2], "Qt Ped" ,30})
     Aadd(aFields,{"C7_QUJE",  TamSx3("C7_QUJE")[3],   TamSx3("C7_QUJE")[1], TamSx3("C7_QUJE")[2], "Qt Entr" ,25})
-    Aadd(aFields,{"STATUS_C7",  "C",    006, 0, "Status Ped" , 25})    
-    Aadd(aFields,{"D1_DOC",  "C",    13, 0, "Doc fiscal" , 25})    
-    Aadd(aFields,{"D1_SERIE",  "C",    3, 0, "Sr doc fiscal" , 6})    
-    Aadd(aFields,{"BF_LOCALIZ",  "C",   100, 0, "Localização", 100})
-    Aadd(aFields,{"C1_XOBSITE",  "C",   250, 0, "Observação Item" , 250})
-	Aadd(aFields,{"C1_XOBSREQ",  "C",   250, 0, "Observação Geral" , 250})
-    Aadd(aFields,{"C1_XMOTR",  "C",   250, 0, "Motivo Recusa" , 250})
+    Aadd(aFields,{"STATUS_C7"  ,  "C",   006, 0, "Status Ped" , 25})    
+    Aadd(aFields,{"D1_DOC"     ,  "C",    13, 0, "Doc fiscal" , 25})    
+    Aadd(aFields,{"D1_SERIE"   ,  "C",     3, 0, "Sr doc fiscal" , 6})    
+    Aadd(aFields,{"BF_LOCALIZ" ,  "C",   100, 0, "Localização", 100})
+    Aadd(aFields,{"C1_XOBSITE" ,  "C",   250, 0, "Observação Item" , 250})
+	Aadd(aFields,{"C1_XOBSMRE" ,  "C",   250, 0, "Observação Geral" , 250})
+    //Aadd(aFields,{"C1_XMOTR"   ,  "C",   250, 0, "Motivo Recusa" , 250})
 Return aFields
 
 
@@ -309,7 +309,10 @@ Static Function zGetItens(oSay)
     cmd += CRLF + " , SD1.D1_DOC"
 
     cmd += CRLF + " , UTL_RAW.CAST_TO_VARCHAR2(dbms_lob.substr(C1_XOBSITE, 250, 1)) AS C1_XOBSITE "
-	cmd += CRLF + " , UTL_RAW.CAST_TO_VARCHAR2(dbms_lob.substr(C1_XOBSREQ, 250, 1)) AS C1_XOBSREQ "
+	
+    //cmd += CRLF + " , UTL_RAW.CAST_TO_VARCHAR2(dbms_lob.substr(C1_XOBSREQ, 250, 1)) AS C1_XOBSREQ "
+   
+    cmd += CRLF + " , UTL_RAW.CAST_TO_VARCHAR2(dbms_lob.substr(C1_XOBSMRE, 250, 1)) AS C1_XOBSMRE "
     cmd += CRLF + " , C1_XMOTR "
    
     cmd += CRLF + " FROM " + RetSqlName("SC1") + " C1 "
