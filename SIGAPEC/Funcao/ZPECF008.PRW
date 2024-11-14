@@ -205,7 +205,7 @@ Responsável pelo processamento Aglutinando e Separando do orçamento passando pel
 @history    06/07/2022 DAC - Alterado select para onda incluído para não trazer com picking preenchido ZK_XPICKI
 /*/
 Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel, _oSay )
-Local _cAliasTRB    	:= GetNextAlias()      
+Local _cAliasTRB    	:= GetNextAlias()       
 Local _cCliFatDe 		:= _aRet[01]
 Local _cLojaCFDe		:= _aRet[02]
 Local _cCliFatAte 	    := _aRet[03]
@@ -232,8 +232,8 @@ Local _cFaseOrc 		:= AllTrim(GetNewPar("MV_FASEORC","023R45F"))
 Local _cConectWis  		:= AllTrim(SuperGetMV( "CMV_PEC031"  ,,"WIS.V_ENDERECO_ESTOQUE@DBLINK_WISPROD")) 
 Local _cTPedTransf 		:= AllTrim(SuperGetMV( "CMV_PEC038" ,,"" ))   //Parâmetro para indicação de tipo de pedido de transferencia
 
-Local xCMVPEC052 		:= GetNewPar("CMV_PEC052","300") // Fase de Conferencia e Separacao
-Local xCMvPEC053 		:= Alltrim(GetNewPar("CMV_PEC053","")) // Fase de Conferencia e Separacao
+Local xCMVPEC053 		:= GetNewPar("CMV_PEC053","300") // Faturamento Mínimo picking Sigapec
+Local xCMvPEC054 		:= Alltrim(GetNewPar("CMV_PEC054","")) // “ID Usuário exceção regra Faturamento Minimo Sigapec”
 
 Local _nRegProcess		:= 0
 Local _nProcessado		:= 0
@@ -265,7 +265,8 @@ Local _cHsFinal
 Local _cCdEmpWIS
 Local _cLojaCredito
 Local _cFaseRet
-
+Local _nReg
+Local _nFatMim := 0
 _dInicio 	:= Date()
 _cHsInicio 	:= SubsTr(Time(),1,5)
 _dFinal 	:= Date() 
@@ -502,6 +503,8 @@ Begin Sequence
 		_lSepara		:= .F.
 		_lValCred 		:= .T.
 		_nLimAvalia 	:= 0
+		_nReg           := (_cAliasTRB)->NREGVS1
+		_nFatMim        := 0
 		//DAC montar um while com controle do order by para pickin
 		//Guardo orçamentos para poder agrrupar os produtos nos itens
   		While (_cAliasTRB)->(!Eof()) .And. _cTipoPed 	== (_cAliasTRB)->VS1_XTPPED .And. 	_cTipoModal	== (_cAliasTRB)->VS1_XTPTRA ;
@@ -514,6 +517,8 @@ Begin Sequence
 			_lInconSaldo 	:= .F.  //inconsistencias com saldo serão as unicas que gravarão XBO = S conforme alinhado com Zé 04/02/2022  DAC 04/02/2022
 			_nProcessado	++
 			VS1->(DbGoto((_cAliasTRB)->NREGVS1))
+
+			
 			If !Softlock("VS1") // Travar Registro do VS1
         		Help( , ,OemToAnsi(STR0028),,OemToAnsi("Não Foi possível travar registro orçamento "+VS1->VS1_NUMORC+" para processamento a operação será abortada !"),4,1) //Atenção / "Não Foi ossivel travar registro para processamento a operação será abortada ! 
 				_lRet 	:= .F.
@@ -633,7 +638,7 @@ Begin Sequence
 										_lRet     := .F.
 									EndIf
 								EndIf
-								If !_lRet
+							If !_lRet
 									_lValCred := .F.
 									Disarmtransaction()	
 								EndIf
@@ -648,13 +653,13 @@ Begin Sequence
 					//alert(cUserName) //Login
 					//alert(__cUserID) //Codigo usuario
 					//alert(UsrFullName(__cUserID)) //nome completo do usuário
-					If VS1->VS1_VTOTNF <= val(xCMVPEC052) .and. __cUserID <>  alltrim(xCMVPEC053)   //Codigo do Usuario
-					   _lRet     := .F.
-					   Disarmtransaction()	
-					   Alert("Orçamento não atingiu o valor do faturamento minimo - Revisar Parametro: CMV_PEC039")
-					Else
-					   Alert("Orçamento Ok - Acima do faturamento minimo!")
-					Endif
+					//If VS1->VS1_VTOTNF <= xCMVPEC053 .and. __cUserID <>  alltrim(xCMVPEC054)   //Codigo do Usuario
+					    // _lRet     := .F.
+					   //Disarmtransaction()	
+					//   Alert("Orçamento não atingiu o valor do faturamento minimo - Revisar Parametro: CMV_PEC039")
+					//Else
+					//   Alert("Orçamento Ok - Acima do faturamento minimo!")
+					//Endif
 					//Fim da Rotina - GAP169
 
 
@@ -707,7 +712,7 @@ Begin Sequence
 			VS1->VS1_XDTAGL		:= Date()
 			VS1->VS1_XHSAGL		:= Time()
 			VS1->VS1_XUSUGL		:= RetCodUsr()
-			VS1->VS1_OBSAGL		:= _cObs + CRLF  + AllTrim(VS1->VS1_OBSAGL)
+			VS1->VS1_OBSAGL		:= iif (VS1->VS1_XBO <> "M", _cObs + CRLF  + AllTrim(VS1->VS1_OBSAGL), VS1->VS1_OBSAGL )
 			//caso tenha passado não estar marcado como problema 
 			/*
 			If _lInconSaldo .and. VS1->VS1_XBO <> "S"
@@ -721,12 +726,13 @@ Begin Sequence
 			If !_lValCred .and. !_lRet 
 				VS1->VS1_XBO	:= "N"
 				VS1->VS1_STATUS := "3"
-			ElseIf _lInconSaldo //.And. VS1->VS1_XBO <> "S" 
+			ElseIf _lInconSaldo .And. VS1->VS1_XBO <> "M" 
 				VS1->VS1_XBO	:= "S"
 				VS1->VS1_STATUS := "0"
 			ElseIf !_lInconSaldo .And. _lRet  //.And. _lRet .And. VS1->VS1_XBO == "S"
 				VS1->VS1_XBO	:= "N"
 			EndIf	
+		    _nFatMim := _nFatMim + VS1->VS1_VTOTNF
 			VS1->(MsUnlock()) // Retirar SoftLock do VS1
 			(_cAliasTRB)->(DbSkip())
 			_oSay:SetText(StrZero(_nRegProcess,7)+" Registros - Reg. Lidos " + StrZero(_nProcessado,7)+ " Reg. Gerados "+StrZero(_nGerado,7)  )
@@ -734,6 +740,45 @@ Begin Sequence
     	EndDo
 		//Garantir que ira retirar o lock
 		VS1->(MsUnlock()) // Retirar SoftLock do VS1
+        
+
+        //GAP169 - Faturamento Mínimo (Sandro Ferreira - 23/08/24)
+		//Inicio Tratativa do faturamento minimo - Sandro
+		If _nFatMim <= xCMVPEC053 .and. __cUserID <>  alltrim(xCMVPEC054)   //Codigo do Usuario
+			_lRet			:= .F.
+			_lSepara        := .F.
+			_aMensAglu		:= {}
+            _cObs           := ""
+			For _nPos := 1 To Len(_aVS1)
+				VS1->(DbGoto(_aVS1[_nPos]))
+				//gravar informações no VS1
+				_cObs := 	Upper("Não Respeitou o faturamento minimo: "+ _cAglutina +" em "+ DtoC(Date()) +" "+ ;
+							SubsTr(Time(),1,5) +" hs." +If(_lRet," com sucesso "," não realizado")) + CRLF
+				
+				If Len(_aMensAglu) > 0
+					For _nPos := 1 To Len(_aMensAglu)
+						If !Empty(_aMensAglu[_nPos])
+							_cObs += Upper((_aMensAglu[_nPos]) + CRLF)
+						EndIf	
+					Next
+				EndIf
+
+				//Retorno para o registro VS1 pode ter sido disposicionado DAC 20/06/2022
+				VS1->(RecLock("VS1",.F.))
+				VS1->VS1_STATUS     := "0"
+				VS1->VS1_XBO        := "M"
+				VS1->VS1_XAGLU 		:= " "  //zera o numero da Aglutinação
+				VS1->VS1_XDTAGL		:= Date()
+				VS1->VS1_XHSAGL		:= Time()
+				VS1->VS1_XUSUGL		:= RetCodUsr()
+				VS1->VS1_OBSAGL		:= _cObs 
+				VS1->(MsUnlock()) // Retirar SoftLock do VS1
+
+			Next
+
+		Endif
+	   //Fim Tratativa do faturamento minimo - Sandro
+
 		If _lSepara
 			//Gera o numero do picking para envio RG LOG
 			_cPicking := U_XGERPIK2( _aVS1 )  //Enviar separação para aglutinação ZPECFUNA cria um numero de picking antes do envio para separaçao
