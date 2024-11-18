@@ -199,7 +199,9 @@ Begin Sequence
 			_lRet  := ZTF30VRK(_cPedCli, _aCabPed, _aGrvItens)
 			If _lRet 
 				ConfirmSX8(SC5->C5_FILIAL, SC5->C5_NUM)
-				U_ZRETMsgJson("erropad",_cMsgError)
+				U_ZRETMsgJson("erropad",_cMsgError) 
+			Else 
+				Disarmtransaction()
 			Endif 
 		Endif
 	End Transaction
@@ -248,7 +250,7 @@ For _nPos := 1 To  Len(_aGrvItens)
 		_cMsg 		:= AllTrim(SC6->C6_XOBSPRV)
 		_nQtdeOcor 	:= If(_nStatus > 101, _nQtdeItem - _nQtdeLib, 0)
 	Else 
-		_nQtdeOcor 	:= If(_nStatus >= 100 .Or. _nStatus <= 101, 0, _nQtdeItem)
+		_nQtdeOcor 	:= If(_nStatus >= 100 .And. _nStatus <= 101, 0, _nQtdeItem)
 	Endif 
 	Aadd(_aItemRet ,U_ZFT030ST( _cIdItem, _cStatus, _cMsg, _nQtdeItem, _nQtdeOcor, /*_nqtdefat*/, /*_cNota*/, /*_cSerMF*/, /*_dDtNf*/, /*_cXml*/))	
 Next _nPos 
@@ -450,23 +452,27 @@ Return _lRet
 Static Function ZTF30VRK(_cPedCli, _aCabPed, _aGrvItens)
 Local _aCab 	:= {}		As Array 
 Local _aItem 	:= {}		As Array
+Local _aLinha	:= {}		As Array
+
 Local _lRet 	:= .F.		As Logical 
 
 Local _nPos 				As Numeric 
 Local _nPosCpo 				As Numeric 
+Local _nCount				As Numeric
+
 Local _cMens				As Character
 
 Default _cPedCli			:= ""
-Default _aCabPed			:= ""
-Default _aGrvItens			:= ""
+Default _aCabPed			:= {}
+Default _aGrvItens			:= {}
 
 Begin Sequence 
 	If Empty(_cPedCli) .Or. Len(_aCabPed) == 0 .Or. Len(_aGrvItens) == 0
        _cMens := "Problemas na gravaçao Ped Veiculo ZTF30VRK, verificar com ADM Sistemas"
 		U_ZRETMsgJson("erropad",_cMens)
 		Break
-	Endif
-	_nPosCpo := _aCab[ Ascan(_aCabPed,{|x| x[1] == "C5_NUM"})]
+	Endif 
+	_nPosCpo := Ascan(_aCabPed,{|x| x[1] == "C5_NUM"})
 
 	Aadd(_aCab, {"VRJ_FILIAL"   , FwXfilial("VRJ")  ,Nil})
 	Aadd(_aCab, {"VRJ_PEDCOM"   , _cPedCli  		,Nil})
@@ -491,33 +497,37 @@ Begin Sequence
 		U_ZRETMsgJson("erropad",_cMens)
 		Break
 	Endif
-
+	_aItem := {}
 	For _nPos := 1 To Len(_aGrvItens)
-		If _aGrvItens[_nPos,1] == "C6_ITEM"
-			Aadd(_aItem, {"VRK_ITEPED"  	, _aGrvItens[_nPos,2] ,Nil})
-		ElseIf _aGrvItens[_nPos,1] == "C6_XCODMAR"
-			Aadd(_aItem, {"VRK_CODMAR"   	, _aGrvItens[_nPos,2] ,Nil})
-		ElseIf _aGrvItens[_nPos,1] == "C6_XGRPMOD"
-			Aadd(_aItem, {"VRK_GRUMOD"   	, _aGrvItens[_nPos,2] ,Nil})
-		ElseIf _aGrvItens[_nPos,1] == "C6_XMODVEI"
-			Aadd(_aItem, {"VRK_MODVEI"   	, _aGrvItens[_nPos,2] ,Nil})
-		ElseIf _aGrvItens[_nPos,1] == "C6_XSEGMOD"
-			Aadd(_aItem, {"VRK_SEGMOD"   	, _aGrvItens[_nPos,2] ,Nil})
-		ElseIf _aGrvItens[_nPos,1] == "C6_XFABMOD"
-			Aadd(_aItem, {"VRK_FABMOD"   	, _aGrvItens[_nPos,2] ,Nil})
-		ElseIf _aGrvItens[_nPos,1] == "C6_XCOREXT"
-			Aadd(_aItem, {"VRK_COREXT"   	, _aGrvItens[_nPos,2] ,Nil})
-		ElseIf _aGrvItens[_nPos,1] == "C6_XCORINT"
-			Aadd(_aItem, {"VRK_CORINT"   	, _aGrvItens[_nPos,2] ,Nil})
-		ElseIf _aGrvItens[_nPos,1] == "C6_PRODUTO"
-			Aadd(_aItem, {"B1COD"   		, _aGrvItens[_nPos,2] ,Nil})
-		ElseIf _aGrvItens[_nPos,1] == "C6_OPER"
-			Aadd(_aItem, {"VRK_OPER"   		, _aGrvItens[_nPos,2] ,Nil})
-		ElseIf _aGrvItens[_nPos,1] == "C6_TES"
-			Aadd(_aItem, {"VRK_CODTES"   	, _aGrvItens[_nPos,2] ,Nil})
-		ElseIf _aGrvItens[_nPos,1] == "C6_XIDITEM"
-			Aadd(_aItem, {"VRK_XID"   		, _aGrvItens[_nPos,2] ,Nil})
-		Endif
+		_aLinha := {}
+		For _nCount := 1 To Len(_aGrvItens[_nCount])
+			If _aGrvItens[_nPos, _nCount, 1] == "C6_ITEM"
+				Aadd(_aLinha, {"VRK_ITEPED"  	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
+			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XCODMAR"
+				Aadd(_aLinha, {"VRK_CODMAR"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
+			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XGRPMOD"
+				Aadd(_aLinha, {"VRK_GRUMOD"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
+			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XMODVEI"
+				Aadd(_aLinha, {"VRK_MODVEI"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
+			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XSEGMOD"
+				Aadd(_aLinha, {"VRK_SEGMOD"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
+			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XFABMOD"
+				Aadd(_aLinha, {"VRK_FABMOD"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
+			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XCOREXT"
+				Aadd(_aLinha, {"VRK_COREXT"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
+			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XCORINT"
+				Aadd(_aLinha, {"VRK_CORINT"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
+			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_PRODUTO"
+				Aadd(_aLinha, {"B1COD"   		, _aGrvItens[_nPos, _nCount, 2] ,Nil})
+			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_OPER"
+				Aadd(_aLinha, {"VRK_OPER"   		, _aGrvItens[_nPos, _nCount, 2] ,Nil})
+			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_TES"
+				Aadd(_aLinha, {"VRK_CODTES"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
+			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XIDITEM"
+				Aadd(_aLinha, {"VRK_XID"   		, _aGrvItens[_nPos, _nCount, 2] ,Nil})
+			Endif
+		Next _nCount
+		Aadd(_aItem, _aLinha)		
 	Next _nPos
 
 	If Len(_aItem) == 0
@@ -549,7 +559,7 @@ Obs......:
 Static Function ZTF30VRKGR(  aCpoVRJ, aCpoVRK )
 Local _lRet          	:= .T.
 Local _aArea         	:= GetArea()
-Local _aRotAnt 			:= aRotina
+Local _aRotAnt 			:= Nil //aRotina
 Local aErro				:= {}
 Local cErro				:= ""
 
