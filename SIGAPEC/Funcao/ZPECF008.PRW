@@ -646,25 +646,7 @@ Begin Sequence
 						EndIf	
 					Endif   //Fim tratamento por tipo pedido transferencia FDR
 					
-
-
-                    //GAP169 - Faturamento Mínimo (Sandro Ferreira - 23/08/24)
-					//Incio da Rotina - GAP169
-					//alert(cUserName) //Login
-					//alert(__cUserID) //Codigo usuario
-					//alert(UsrFullName(__cUserID)) //nome completo do usuário
-					//If VS1->VS1_VTOTNF <= xCMVPEC053 .and. __cUserID <>  alltrim(xCMVPEC054)   //Codigo do Usuario
-					    // _lRet     := .F.
-					   //Disarmtransaction()	
-					//   Alert("Orçamento não atingiu o valor do faturamento minimo - Revisar Parametro: CMV_PEC039")
-					//Else
-					//   Alert("Orçamento Ok - Acima do faturamento minimo!")
-					//Endif
-					//Fim da Rotina - GAP169
-
-
-
-					//Atualiza fase para Separação e se necessário gera Backorder
+        			//Atualiza fase para Separação e se necessário gera Backorder
 					//Retorno para o registro VS1 pode ter sido disposicionado DAC 20/06/2022
 					//Mesmo que esta bloqueado por limite de crédito deixo fazer o carregamento devido os arquivos em bakorder
 					VS1->(DbGoto((_cAliasTRB)->NREGVS1))
@@ -712,7 +694,10 @@ Begin Sequence
 			VS1->VS1_XDTAGL		:= Date()
 			VS1->VS1_XHSAGL		:= Time()
 			VS1->VS1_XUSUGL		:= RetCodUsr()
-			VS1->VS1_OBSAGL		:= iif (VS1->VS1_XBO <> "M", _cObs + CRLF  + AllTrim(VS1->VS1_OBSAGL), VS1->VS1_OBSAGL )
+			VS1->VS1_OBSAGL	    := Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
+			//VS1->VS1_OBSAGL		:= iif (VS1->VS1_XBO <> "M", upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL), upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL) )
+			//VS1->VS1_OBSAGL		:= iif (VS1->VS1_XBO <> "S", _cObs + CRLF  + AllTrim(VS1->VS1_OBSAGL), VS1->VS1_OBSAGL )
+			//		VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
 			//caso tenha passado não estar marcado como problema 
 			/*
 			If _lInconSaldo .and. VS1->VS1_XBO <> "S"
@@ -733,51 +718,61 @@ Begin Sequence
 				VS1->VS1_XBO	:= "N"
 			EndIf	
 		    _nFatMim := _nFatMim + VS1->VS1_VTOTNF
+
 			VS1->(MsUnlock()) // Retirar SoftLock do VS1
 			(_cAliasTRB)->(DbSkip())
+            
+			/* INICIO GAP169   */
+			//Verifica se mudou de orçamento
+            If (_cAliasTRB)->(Eof())  .Or. (_cTipoPed 	<> (_cAliasTRB)->VS1_XTPPED .Or. 	_cTipoModal	<> (_cAliasTRB)->VS1_XTPTRA ;
+									  .Or.  _cCliFat  	<> (_cAliasTRB)->VS1_CLIFAT .Or. 	_cLoja 		<> (_cAliasTRB)->VS1_LOJA ;
+									  .Or.  _cFormaPgto <> (_cAliasTRB)->VS1_FORPAG)
+				//Verifica se atingiu o faturamento minimo
+				If _nFatMim <= xCMVPEC053 .and. __cUserID <>  alltrim(xCMVPEC054) .and. _lRet  //Codigo do Usuario
+
+					_lRet			:= .F.
+					_lSepara        := .F.
+					_aMensAglu		:= {}
+					_cObs           := ""
+					For _nPos := 1 To Len(_aVS1)
+						VS1->(DbGoto(_aVS1[_nPos]))
+						U_XRETSTVS1(VS1->VS1_NUMORC, /*_lTela*/)
+						VS1->(DbGoto(_aVS1[_nPos]))
+					
+						//gravar informações no VS1
+						_cObs := 	Upper("Não Respeitou o faturamento minimo: "+ _cAglutina +" em "+ DtoC(Date()) +" "+ ;
+									SubsTr(Time(),1,5) +" hs." +If(_lRet," com sucesso "," não realizado")) + CRLF
+						
+						If Len(_aMensAglu) > 0
+							For _nPos := 1 To Len(_aMensAglu)
+								If !Empty(_aMensAglu[_nPos])
+									_cObs += Upper((_aMensAglu[_nPos]) + CRLF)
+								EndIf	
+							Next
+						EndIf
+
+						//Retorno para o registro VS1 pode ter sido disposicionado DAC 20/06/2022
+						VS1->(RecLock("VS1",.F.))
+						VS1->VS1_STATUS     := "0"
+						VS1->VS1_XBO        := "M" 
+						VS1->VS1_XAGLU 		:= " "  //zera o numero da Aglutinação
+						VS1->VS1_XDTAGL		:= Date()
+						VS1->VS1_XHSAGL		:= Time()
+						VS1->VS1_XUSUGL		:= RetCodUsr()
+						//VS1->VS1_OBSAGL		:= _cObs 
+                        VS1->VS1_OBSAGL		:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
+						VS1->(MsUnlock()) // Retirar SoftLock do VS1 
+
+					Next
+				Endif
+			Endif
+			/* FIM GAP169   */
+
 			_oSay:SetText(StrZero(_nRegProcess,7)+" Registros - Reg. Lidos " + StrZero(_nProcessado,7)+ " Reg. Gerados "+StrZero(_nGerado,7)  )
 			ProcessMessage() 
     	EndDo
 		//Garantir que ira retirar o lock
 		VS1->(MsUnlock()) // Retirar SoftLock do VS1
-        
-
-        //GAP169 - Faturamento Mínimo (Sandro Ferreira - 23/08/24)
-		//Inicio Tratativa do faturamento minimo - Sandro
-		If _nFatMim <= xCMVPEC053 .and. __cUserID <>  alltrim(xCMVPEC054)   //Codigo do Usuario
-			_lRet			:= .F.
-			_lSepara        := .F.
-			_aMensAglu		:= {}
-            _cObs           := ""
-			For _nPos := 1 To Len(_aVS1)
-				VS1->(DbGoto(_aVS1[_nPos]))
-				//gravar informações no VS1
-				_cObs := 	Upper("Não Respeitou o faturamento minimo: "+ _cAglutina +" em "+ DtoC(Date()) +" "+ ;
-							SubsTr(Time(),1,5) +" hs." +If(_lRet," com sucesso "," não realizado")) + CRLF
-				
-				If Len(_aMensAglu) > 0
-					For _nPos := 1 To Len(_aMensAglu)
-						If !Empty(_aMensAglu[_nPos])
-							_cObs += Upper((_aMensAglu[_nPos]) + CRLF)
-						EndIf	
-					Next
-				EndIf
-
-				//Retorno para o registro VS1 pode ter sido disposicionado DAC 20/06/2022
-				VS1->(RecLock("VS1",.F.))
-				VS1->VS1_STATUS     := "0"
-				VS1->VS1_XBO        := "M"
-				VS1->VS1_XAGLU 		:= " "  //zera o numero da Aglutinação
-				VS1->VS1_XDTAGL		:= Date()
-				VS1->VS1_XHSAGL		:= Time()
-				VS1->VS1_XUSUGL		:= RetCodUsr()
-				VS1->VS1_OBSAGL		:= _cObs 
-				VS1->(MsUnlock()) // Retirar SoftLock do VS1
-
-			Next
-
-		Endif
-	   //Fim Tratativa do faturamento minimo - Sandro
 
 		If _lSepara
 			//Gera o numero do picking para envio RG LOG
