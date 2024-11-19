@@ -6,7 +6,6 @@
 
 //#DEFINE CRLF chr(13) + chr(10)  //final de linha
 
-
 /*---------------------------------------------------------------------------------------
 {Protheus.doc} ZPCPJ001
 Rdmake 	JOB Processar Importação recebida do MES BackFlushu 
