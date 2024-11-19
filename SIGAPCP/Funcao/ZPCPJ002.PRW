@@ -24,7 +24,7 @@ Rdmake 	JOB Processar Importação recebida do MES BackFlushu
 @obs         
 @project    CAOA - Processo Backflush 4_0
 @menu       Nao Informado
-@history    
+@history    DAC 19/11/2024 - GAP300 - Ajuste em filiais select 
 
 /*/
 
