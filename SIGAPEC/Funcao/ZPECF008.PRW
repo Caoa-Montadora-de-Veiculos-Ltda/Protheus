@@ -763,10 +763,9 @@ Begin Sequence
 			_oSay:SetText(StrZero(_nRegProcess,7)+" Registros - Reg. Lidos " + StrZero(_nProcessado,7)+ " Reg. Gerados "+StrZero(_nGerado,7)  )
         	ProcessMessage() 
 
-			//Verificar na Vx5
+			//Verificar na Vx5 se orçamento deve ser aglutinado
 			_cTP := " "
-			//_cTP = Verif_TP(VS1->VS1_XTPPED)
-            _cTP := AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do orï¿½amento (Venda/Transferencia/Remessa)
+		    _cTP := AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do orï¿½amento (Venda/Transferencia/Remessa)
 
 			//Verifica se é para aglutina
             If (_cAliasTRB)->(!Eof())  .And. (_cTipoPed 	= (_cAliasTRB)->VS1_XTPPED  .And. 	_cTipoModal	= (_cAliasTRB)->VS1_XTPTRA ;
