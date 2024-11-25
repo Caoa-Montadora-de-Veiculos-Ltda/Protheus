@@ -233,6 +233,10 @@ Local _cFaseOrc 		:= AllTrim(GetNewPar("MV_FASEORC","023R45F"))
 Local _cConectWis  		:= AllTrim(SuperGetMV( "CMV_PEC031"  ,,"WIS.V_ENDERECO_ESTOQUE@DBLINK_WISPROD")) 
 Local _cTPedTransf 		:= AllTrim(SuperGetMV( "CMV_PEC038" ,,"" ))   //Parâmetro para indicação de tipo de pedido de transferencia
 
+Local xCMVPEC053 		:= GetNewPar("CMV_PEC053","300") // Faturamento Mínimo picking Sigapec
+Local xCMvPEC054 		:= Alltrim(GetNewPar("CMV_PEC054","")) // “ID Usuário exceção regra Faturamento Minimo Sigapec”
+
+
 Local _nRegProcess		:= 0
 Local _nProcessado		:= 0
 Local _nGerado			:= 0
@@ -263,6 +267,9 @@ Local _cHsFinal
 Local _cCdEmpWIS
 Local _cLojaCredito
 Local _cFaseRet
+Local _nReg
+Local _cTP
+Local _nFatMim := 0
 
 _dInicio 	:= Date()
 _cHsInicio 	:= SubsTr(Time(),1,5)
@@ -520,6 +527,14 @@ Begin Sequence
 			Endif
         Endif
 
+		//If se orcamento for para aglutinar
+		  //Rotina normal abaixo
+		//Else
+		  //Desenvolver rotina para não aglutinar
+		//Endif
+
+		
+
 		//organizar para geração do Picking após o acumuo dos orçamentos DAC 14/06/2022
 		_cTipoPed		:= (_cAliasTRB)->VS1_XTPPED
 		_cTipoModal		:= (_cAliasTRB)->VS1_XTPTRA
@@ -530,6 +545,9 @@ Begin Sequence
 		_lSepara		:= .F.
 		_lValCred 		:= .T.
 		_nLimAvalia 	:= 0
+		_nReg           := (_cAliasTRB)->NREGVS1
+		_nFatMim        := 0
+
 		//DAC montar um while com controle do order by para pickin
 		//Guardo orçamentos para poder agrrupar os produtos nos itens
   		While (_cAliasTRB)->(!Eof()) .And. _cTipoPed 	== (_cAliasTRB)->VS1_XTPPED .And. 	_cTipoModal	== (_cAliasTRB)->VS1_XTPTRA ;
@@ -730,19 +748,39 @@ Begin Sequence
 			If !_lValCred .and. !_lRet 
 				VS1->VS1_XBO	:= "N"
 				VS1->VS1_STATUS := "3"
-			ElseIf _lInconSaldo //.And. VS1->VS1_XBO <> "S" 
+			ElseIf _lInconSaldo .And. VS1->VS1_XBO <> "M"
 				VS1->VS1_XBO	:= "S"
 				VS1->VS1_STATUS := "0"
 			ElseIf !_lInconSaldo .And. _lRet  //.And. _lRet .And. VS1->VS1_XBO == "S"
 				VS1->VS1_XBO	:= "N"
 			EndIf	
+
+		    _nFatMim := _nFatMim + VS1->VS1_VTOTNF
+
 			VS1->(MsUnlock()) // Retirar SoftLock do VS1
 			(_cAliasTRB)->(DbSkip())
+
 			_oSay:SetText(StrZero(_nRegProcess,7)+" Registros - Reg. Lidos " + StrZero(_nProcessado,7)+ " Reg. Gerados "+StrZero(_nGerado,7)  )
-			ProcessMessage() 
+        	ProcessMessage() 
+
+			//Verificar na Vx5
+			_cTP := " "
+			//_cTP = Verif_TP(VS1->VS1_XTPPED)
+            _cTP := AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do orï¿½amento (Venda/Transferencia/Remessa)
+
+			//Verifica se é para aglutina
+            If (_cAliasTRB)->(!Eof())  .And. (_cTipoPed 	= (_cAliasTRB)->VS1_XTPPED  .And. 	_cTipoModal	= (_cAliasTRB)->VS1_XTPTRA ;
+									   .And.  _cCliFat  	= (_cAliasTRB)->VS1_CLIFAT  .And. 	_cLoja 		= (_cAliasTRB)->VS1_LOJA ;
+									   .And.  _cFormaPgto   = (_cAliasTRB)->VS1_FORPAG) .and.   _cTP       =  (_cAliasTRB)->VS1_XTPPED  //sE ACHOU NA Z07
+               Exit
+			Endif
+
+
+
     	EndDo
 		//Garantir que ira retirar o lock
 		VS1->(MsUnlock()) // Retirar SoftLock do VS1
+		
 		If _lSepara
 			//Gera o numero do picking para envio RG LOG
 			_cPicking := U_XGERPIK2( _aVS1 )  //Enviar separação para aglutinação ZPECFUNA cria um numero de picking antes do envio para separaçao
@@ -1243,7 +1281,6 @@ Static Function ZPECF08SIM( _cNumOrc, _cGrupo, _cCodItem, _cLocal, _nQtdeItem, _
 			Aadd(_aMensAglu,"Não existe item Similar para o produto " +AllTrim(_cCodItem))	
 			Break	
 		Endif
-		
 		For _nPos := 1 To Len(_aItemSim)
 			_cGrupoSubst	:= _aItemSim[_nPos,1]
 			_cCodSimilar	:= _aItemSim[_nPos,2]//AllTrim(_aItemSim[_nPos,2])
