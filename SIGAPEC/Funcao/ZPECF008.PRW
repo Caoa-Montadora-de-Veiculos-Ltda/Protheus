@@ -66,6 +66,8 @@ User Function ZPECF008()
 
 	Private _cAglutina 	:= ""
 	Private _aMensAglu	:= {}
+	Private _dDtaOnda   := dDataBase
+	Private _cHoraOnda	:= SubStr(Time(),1,5)
 	
 	Begin Sequence
 		If !_lZPECF008                             
@@ -170,6 +172,9 @@ User Function ZPECF008()
 		Endif
 		_cAglutina 	:= ""
 		_aMensAglu	:= {}
+		_dDtaOnda   := dDataBase
+		_cHoraOnda	:= SubStr(Time(),1,5)
+		
 		//Carregar processo
 		For _nPos := 1 To Len(_aArmazem)
 			NNR->(DbSetOrder(1)) //NNR_FILIAL+NNR_CODIGO                                                                                                                                           
@@ -233,10 +238,6 @@ Local _cFaseOrc 		:= AllTrim(GetNewPar("MV_FASEORC","023R45F"))
 Local _cConectWis  		:= AllTrim(SuperGetMV( "CMV_PEC031"  ,,"WIS.V_ENDERECO_ESTOQUE@DBLINK_WISPROD")) 
 Local _cTPedTransf 		:= AllTrim(SuperGetMV( "CMV_PEC038" ,,"" ))   //Parâmetro para indicação de tipo de pedido de transferencia
 
-Local xCMVPEC053 		:= GetNewPar("CMV_PEC053","300") // Faturamento Mínimo picking Sigapec
-Local xCMvPEC054 		:= Alltrim(GetNewPar("CMV_PEC054","")) // “ID Usuário exceção regra Faturamento Minimo Sigapec”
-
-
 Local _nRegProcess		:= 0
 Local _nProcessado		:= 0
 Local _nGerado			:= 0
@@ -267,9 +268,7 @@ Local _cHsFinal
 Local _cCdEmpWIS
 Local _cLojaCredito
 Local _cFaseRet
-Local _nReg
 Local _cTP
-Local _nFatMim := 0
 
 _dInicio 	:= Date()
 _cHsInicio 	:= SubsTr(Time(),1,5)
@@ -497,43 +496,40 @@ Begin Sequence
 			Loop
 		Endif	
 		*/
-
+		If ( (_cAliasTRB)->VS1_XDTIMP + (_cAliasTRB)->VS1_XHSIMP ) > ( Dtos(_dDtaOnda) + _cHoraOnda )
+			(_cAliasTRB)->(DbSkip())
+			Loop
+		EndIf
 	    If _cLocal = '02'
-			If Select(_cAliasTP) <> 0
-				(_cAliasTP)->(DbCloseArea())
-			Endif  
 			
-			BeginSql Alias _cAliasTP //Define o nome do alias temporário 
-				SELECT 	VX5.VX5_CHAVE,
-						VX5.VX5_CODIGO,
-						VX5.VX5_DESCRI
-				FROM  %Table:VX5% VX5 
-				WHERE 	VX5.VX5_FILIAL 	=  %xFilial:VX5% 
-					AND VX5.VX5_CHAVE 	= 'Z06'
-					AND VX5.%notDel%
-				ORDER BY VX5.VX5_CHAVE, VX5.VX5_CODIGO	
-			EndSql
+				If Select(_cAliasTP) <> 0
+					(_cAliasTP)->(DbCloseArea())
+				Endif  
+				
+				BeginSql Alias _cAliasTP //Define o nome do alias temporário 
+					SELECT 	VX5.VX5_CHAVE,
+							VX5.VX5_CODIGO,
+							VX5.VX5_DESCRI
+					FROM  %Table:VX5% VX5 
+					WHERE 	VX5.VX5_FILIAL 	=  %xFilial:VX5% 
+						AND VX5.VX5_CHAVE 	= 'Z06'
+						AND VX5.%notDel%
+					ORDER BY VX5.VX5_CHAVE, VX5.VX5_CODIGO	
+				EndSql
 
-    		_Arm02 := .F.
-			While (_cAliasTP)->(!Eof())
-                iF (_cAliasTP)->VX5_CODIGO = (_cAliasTRB)->VS1_XTPPED
-                   _Arm02 := .T.
+				_Arm02 := .F.
+				While (_cAliasTP)->(!Eof())
+					iF (_cAliasTP)->VX5_CODIGO = (_cAliasTRB)->VS1_XTPPED
+					_Arm02 := .T.
+					Endif
+					(_cAliasTP)->(DbSkip())
+				EndDo	
+				If !_Arm02
+					(_cAliasTRB)->(DbSkip())
+					Loop
 				Endif
-				(_cAliasTP)->(DbSkip())
-			EndDo	
-			If !_Arm02
-				(_cAliasTRB)->(DbSkip())
-				Loop
-			Endif
+				
         Endif
-
-		//If se orcamento for para aglutinar
-		  //Rotina normal abaixo
-		//Else
-		  //Desenvolver rotina para não aglutinar
-		//Endif
-
-		
 
 		//organizar para geração do Picking após o acumuo dos orçamentos DAC 14/06/2022
 		_cTipoPed		:= (_cAliasTRB)->VS1_XTPPED
@@ -545,9 +541,6 @@ Begin Sequence
 		_lSepara		:= .F.
 		_lValCred 		:= .T.
 		_nLimAvalia 	:= 0
-		_nReg           := (_cAliasTRB)->NREGVS1
-		_nFatMim        := 0
-
 		//DAC montar um while com controle do order by para pickin
 		//Guardo orçamentos para poder agrrupar os produtos nos itens
   		While (_cAliasTRB)->(!Eof()) .And. _cTipoPed 	== (_cAliasTRB)->VS1_XTPPED .And. 	_cTipoModal	== (_cAliasTRB)->VS1_XTPTRA ;
@@ -583,7 +576,9 @@ Begin Sequence
 			//Estamos com um problema no padrão conforme abaixo e, acredito que como paliativo, até que seja feita essa correção, o ideal seria que, todos Orc.Fases no status ‘3’ que estejam no parâmetro da rotina de Separação, retornem para status ‘0’ antes da chamada da função de análise de crédito do padrão evitando o bloqueio indevido dos mesmos.
 			If VS1->VS1_STATUS == "3"
 				VS1->(RecLock("VS1",.F.))
-				VS1->VS1_STATUS := "0"
+					VS1->VS1_STATUS := "0"
+					VS1->VS1_DATALT := Date()
+					VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
 				VS1->(MsUnlock())
 			EndIf
 			//somente validar se não for transferência o tipo de pedido, esta transferência sera de Barueri para FDR DAC 08/02/2023
@@ -612,7 +607,9 @@ Begin Sequence
 					//Conforme José TOTVS caso esteja nesta fase voltar para zero se não 01/12/2021 
 					If VS1->VS1_STATUS == "2"
 						VS1->(RecLock("VS1",.F.))
-						VS1->VS1_STATUS := "0"
+							VS1->VS1_STATUS := "0"
+							VS1->VS1_DATALT := Date()
+							VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
 						VS1->(MsUnlock())
 						//_lRet	:= .F.  DEIXAR CONTINUAR temporariamente conforme solicitado
 					EndIf
@@ -652,8 +649,10 @@ Begin Sequence
 								//Conforme José TOTVS caso esteja nesta fase voltar para zero se não 01/12/2021 
 								If VS1->VS1_STATUS == "3"
 									VS1->(RecLock("VS1",.F.))
-									VS1->VS1_STATUS := "0"
-									VS1->VS1_XBO    := "N"
+										VS1->VS1_STATUS := "0"
+										VS1->VS1_XBO    := "N"
+										VS1->VS1_DATALT := Date()
+										VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
 									VS1->(MsUnlock())
 									//_lRet	:= .F.  DEIXAR CONTINUAR
 								EndIf
@@ -730,42 +729,39 @@ Begin Sequence
 				Next
 			EndIf
   			VS1->(RecLock("VS1",.F.))
-			VS1->VS1_XAGLU 		:= _cAglutina  //Gravar o numero da Aglutinação
-			VS1->VS1_XDTAGL		:= Date()
-			VS1->VS1_XHSAGL		:= Time()
-			VS1->VS1_XUSUGL		:= RetCodUsr()
-			VS1->VS1_OBSAGL		:= _cObs + CRLF  + AllTrim(VS1->VS1_OBSAGL)
-			//caso tenha passado não estar marcado como problema 
-			/*
-			If _lInconSaldo .and. VS1->VS1_XBO <> "S"
-				If _lRet 
-					VS1->VS1_XBO	:= "N"
-				ElseIf !_lRet 
-					VS1->VS1_XBO	:= "S"
+				VS1->VS1_XAGLU 		:= _cAglutina  //Gravar o numero da Aglutinação
+				VS1->VS1_XDTAGL		:= Date()
+				VS1->VS1_XHSAGL		:= Time()
+				VS1->VS1_XUSUGL		:= RetCodUsr()
+				VS1->VS1_OBSAGL		:= _cObs + CRLF  + AllTrim(VS1->VS1_OBSAGL)
+				VS1->VS1_DATALT 	:= Date()
+				VS1->VS1_XHRALT		:= SubsTr(Time(),1,5)
+				//caso tenha passado não estar marcado como problema 
+				/*
+				If _lInconSaldo .and. VS1->VS1_XBO <> "S"
+					If _lRet 
+						VS1->VS1_XBO	:= "N"
+					ElseIf !_lRet 
+						VS1->VS1_XBO	:= "S"
+					EndIf
 				EndIf
-			EndIf
-			*/
-			If !_lValCred .and. !_lRet 
-				VS1->VS1_XBO	:= "N"
-				VS1->VS1_STATUS := "3"
-			ElseIf _lInconSaldo .And. VS1->VS1_XBO <> "M"
-				VS1->VS1_XBO	:= "S"
-				VS1->VS1_STATUS := "0"
-			ElseIf !_lInconSaldo .And. _lRet  //.And. _lRet .And. VS1->VS1_XBO == "S"
-				VS1->VS1_XBO	:= "N"
-			EndIf	
-
-		    _nFatMim := _nFatMim + VS1->VS1_VTOTNF
-
+				*/
+				If !_lValCred .and. !_lRet 
+					VS1->VS1_XBO	:= "N"
+					VS1->VS1_STATUS := "3"
+				ElseIf _lInconSaldo //.And. VS1->VS1_XBO <> "S" 
+					VS1->VS1_XBO	:= "S"
+					VS1->VS1_STATUS := "0"
+				ElseIf !_lInconSaldo .And. _lRet  //.And. _lRet .And. VS1->VS1_XBO == "S"
+					VS1->VS1_XBO	:= "N"
+				EndIf	
 			VS1->(MsUnlock()) // Retirar SoftLock do VS1
 			(_cAliasTRB)->(DbSkip())
-
 			_oSay:SetText(StrZero(_nRegProcess,7)+" Registros - Reg. Lidos " + StrZero(_nProcessado,7)+ " Reg. Gerados "+StrZero(_nGerado,7)  )
-        	ProcessMessage() 
+			ProcessMessage() 
 
-			//Verificar na Vx5 se orçamento deve ser aglutinado
-			_cTP := " "
-		    _cTP := AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do orï¿½amento (Venda/Transferencia/Remessa)
+			//Verificar o tipo de orçamento na Vx5, para saber se aglutina ou não 
+            _cTP := AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do orï¿½amento (Venda/Transferencia/Remessa)
 
 			//Verifica se é para aglutina
             If (_cAliasTRB)->(!Eof())  .And. (_cTipoPed 	= (_cAliasTRB)->VS1_XTPPED  .And. 	_cTipoModal	= (_cAliasTRB)->VS1_XTPTRA ;
@@ -774,12 +770,9 @@ Begin Sequence
                Exit
 			Endif
 
-
-
     	EndDo
 		//Garantir que ira retirar o lock
 		VS1->(MsUnlock()) // Retirar SoftLock do VS1
-		
 		If _lSepara
 			//Gera o numero do picking para envio RG LOG
 			_cPicking := U_XGERPIK2( _aVS1 )  //Enviar separação para aglutinação ZPECFUNA cria um numero de picking antes do envio para separaçao
@@ -883,7 +876,7 @@ Local _lZera
 Local _cObs
 Local _nSAldo := 0
 Local _aRet := {}
-Local _cTipoSub := Space(3)
+//Local _cTipoSub := Space(3)
 Private _aSubsit := {}
 Private _aSimilar:= {}
 
@@ -1280,6 +1273,7 @@ Static Function ZPECF08SIM( _cNumOrc, _cGrupo, _cCodItem, _cLocal, _nQtdeItem, _
 			Aadd(_aMensAglu,"Não existe item Similar para o produto " +AllTrim(_cCodItem))	
 			Break	
 		Endif
+		
 		For _nPos := 1 To Len(_aItemSim)
 			_cGrupoSubst	:= _aItemSim[_nPos,1]
 			_cCodSimilar	:= _aItemSim[_nPos,2]//AllTrim(_aItemSim[_nPos,2])
@@ -1519,8 +1513,8 @@ Static Function	ZPECF8KITAvalia(_cTipo, _cNumOrc, _nQtdeItem, _cGrupoKit, _cCodK
 				For _nCount := 1 To Len(_oSaldoPec:_aError)
 					Aadd(_aMensAglu, _oSaldoPec:_aError[_nCount])
 				Next _nCount
-				(_cAliasPesq)->(DbSkip())
-				Loop
+				//(_cAliasPesq)->(DbSkip())
+				//Loop
 			Endif	
 			_nSaldoSB2 := _oSaldoPec:_nSaldoPEC
 
@@ -2274,7 +2268,9 @@ Return Nil
 //Volta status do orçamento para "0" 
 Static Function RetCancel()
 	RecLock('VS1',.F.)
-	VS1->VS1_STATUS := '0'
+		VS1->VS1_STATUS := '0'
+		VS1->VS1_DATALT := Date()
+		VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
 	VS1->(MsUnlock())
 Return Nil
 
@@ -2438,7 +2434,9 @@ Static Function ZPEC08PROVisorio(_cAglutina, _cWhere, _cLocal, _cConectWis, _cCd
 		_cQuery += "SET 	VS1.VS1_XAGLU 	= '" +_cAglutina+ "'" + CRLF
 		_cQuery += " 	,	VS1.VS1_XONDA 	= '" +_cAglutina+ "'" + CRLF
 		_cQuery += " 	,	VS1.VS1_XONDDT  = '" +DtOS(Date())+ "'" + CRLF
-		_cQuery += " 	,	VS1.VS1_XONDHS  = '" +SubsTr(Time(),1,5)+ "'" + CRLF	
+		_cQuery += " 	,	VS1.VS1_XONDHS  = '" +SubsTr(Time(),1,5)+ "'" + CRLF
+		_cQuery += " 	,	VS1_DATALT  	= '" +DtOS(Date())+ "'" + CRLF
+		_cQuery += " 	,	VS1_XHRALT	  	= '" +SubsTr(Time(),1,5)+ "'" + CRLF
 		_cQuery += " 	,	VS1.VS1_OBSAGL 	=  RAWTOHEX('"+_cObs+ chr(13) + chr(10) +"' ||  NVL(UTL_RAW.CAST_TO_VARCHAR2(dbms_lob.substr(VS1.VS1_OBSAGL , 2000, 1)),' ') )" + CRLF   
 		_cQuery += "WHERE VS1.D_E_L_E_T_  = ' '" + CRLF
 		_cQuery += 		_cWhere
@@ -2815,10 +2813,12 @@ _cObs	:= Upper(_cObs)
 Aadd(_aMensAglu,Upper(_cObs))
 //Gravo informações do processo
 VS1->(RecLock("VS1",.F.))
-//Se o Status esta igual a 3 e liberei algum parcial atualizo o status para 0 Normal
-If _lAvalia .And. VS1->VS1_STATUS == "3"
-	VS1->VS1_STATUS := "0"
-Endif
+	//Se o Status esta igual a 3 e liberei algum parcial atualizo o status para 0 Normal
+	If _lAvalia .And. VS1->VS1_STATUS == "3"
+		VS1->VS1_STATUS := "0"
+	Endif
+	VS1->VS1_DATALT := Date()
+	VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
 VS1->(MsUnlock())
 Return _lAvalia  //neste caso sempre volto vervadeiro
 
@@ -2956,12 +2956,15 @@ Next
 Aadd(_aMensAglu,Upper(_cObs))
 //Gravo informações do processo
 VS1->(RecLock("VS1",.F.))
-//Se o Status esta igual a 3 e liberei algum parcial atualizo o status para 0 Normal
-If _lRet .And. VS1->VS1_STATUS == "3"
-	VS1->VS1_STATUS := "0"
-	VS1->VS1_XBO	:= "N"
-Endif
+	//Se o Status esta igual a 3 e liberei algum parcial atualizo o status para 0 Normal
+	If _lRet .And. VS1->VS1_STATUS == "3"
+		VS1->VS1_STATUS := "0"
+		VS1->VS1_XBO	:= "N"
+	Endif
+	VS1->VS1_DATALT := Date()
+	VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
 VS1->(MsUnlock())
+
 Return _lRet
 
 
