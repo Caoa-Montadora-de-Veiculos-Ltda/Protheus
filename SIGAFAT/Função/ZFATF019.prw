@@ -4,6 +4,7 @@
 #Include 'Colors.Ch'
 #Include "TopConn.Ch"
 #Include "TbiConn.CH"
+#INCLUDE "FWMVCDEF.CH"
 
 Static cMarca 	 := GetMark()
 Static CrLf      := (Chr(13)+Chr(10))
@@ -4748,6 +4749,76 @@ Endif
 Return _lRet
  
 
+
+/*
+=====================================================================================
+Programa.:              XZFT9VRK
+Autor....:              CAOA - Projeto Implementação Montadora
+Data.....:              
+Descricao / Objetivo:   Grava o pedido
+Doc. Origem:            
+Solicitante:            
+Uso......:              
+Obs......:
+=====================================================================================
+*/
+User Function XZFT9VRK(  aCpoVRJ, aCpoVRK )
+Local _lRet          	:= .T.
+Local _aArea         	:= GetArea()
+Local _aRotAnt 			:= Nil //aRotina
+Local aErro				:= {}
+Local cErro				:= ""
+Local cBkpFunName 		:= FunName()
+Local nBkpModulo  		:= nModulo
+
+Private _oModel      
+Private _oModelVRK
+Private aRotina         := {}
+Private aHeader         := {}
+Private aCols           := {}
+Private N               := 1
+Private BREFRESH        := { || .T. }
+Private ASAIDACONSOLE   := {}
+Private lMsHelpAuto     := .T.
+Private lMsErroAuto     := .F.
+
+SetFunName('VEIA060')
+nModulo := 11
+
+_oModel  	:= FWLoadModel('VEIA060')
+aRotina 	:= FWLoadMenuDef('VEIA060')
+
+Begin Transaction 
+	FWMVCRotAuto(_oModel				,; //Model
+				"VRJ"					,; //Alias
+				MODEL_OPERATION_INSERT	,; //Operacao
+				{{'MODEL_VRJ', aCpoVRJ},;
+				 {"MODEL_VRK", aCpoVRK}})
+	If lMsErroAuto .And. Upper(Alltrim(VRJ->VRJ_PEDCOM)) != Upper(Alltrim(aCpoVRJ[2][2]))
+		aErro   := oModel:GetErrorMessage()
+		cErro +=  "Id do formulario de origem:" + ' [' + AllToChar( aErro[1]  ) + ']'+CRLF 
+		cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( aErro[2]  ) + ']'+CRLF
+		cErro +=  "Id do formulario de erro:  " + ' [' + AllToChar( aErro[3]  ) + ']'+CRLF
+		cErro +=  "Id do campo de erro:       " + ' [' + AllToChar( aErro[4]  ) + ']'+CRLF
+		cErro +=  "Id do erro:                " + ' [' + AllToChar( aErro[5]  ) + ']'+CRLF
+		cErro +=  "Mensagem do erro:          " + ' [' + AllToChar( aErro[6]  ) + ']'+CRLF
+		cErro +=  "Mensagem da solucao:       " + ' [' + AllToChar( aErro[7]  ) + ']'+CRLF
+		cErro +=  "Valor atribuido:           " + ' [' + AllToChar( aErro[8]  ) + ']'+CRLF
+		cErro +=  "Valor anterior:            " + ' [' + AllToChar( aErro[9]  ) + ']'+CRLF
+		lRet := .F.
+       _cMens := "Problemas na gravaçao Ped Veiculo  ZTF30VRKGR: " +AllToChar( aErro[6])+ " , verificar com ADM Sistemas"
+		U_ZRETMsgJson("erropad",_cMens)
+	EndIf
+	oModel:DeActivate()
+
+End Transaction
+SetFunName(cBkpFunName)
+nModulo	:= nBkpModulo
+
+RestArea(_aArea)
+aRotina 	:= _aRotAnt
+_lRet 		:= lMsErroAuto
+Return _lRet
 
 
 //CabeÃ§alho

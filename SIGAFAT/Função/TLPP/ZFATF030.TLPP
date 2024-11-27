@@ -461,6 +461,8 @@ Local _nPosCpo 				As Numeric
 Local _nCount				As Numeric
 
 Local _cMens				As Character
+Local _cModVei 				As Character
+Local _cSegMod 				As Character
 
 Default _cPedCli			:= ""
 Default _aCabPed			:= {}
@@ -499,7 +501,9 @@ Begin Sequence
 	Endif
 	_aItem := {}
 	For _nPos := 1 To Len(_aGrvItens)
-		_aLinha := {}
+		_aLinha 	:= {}
+		_cModVei 	:= ""
+		_cSegMod 	:= ""
 		For _nCount := 1 To Len(_aGrvItens[_nCount])
 			If _aGrvItens[_nPos, _nCount, 1] == "C6_ITEM"
 				Aadd(_aLinha, {"VRK_ITEPED"  	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
@@ -509,8 +513,10 @@ Begin Sequence
 				Aadd(_aLinha, {"VRK_GRUMOD"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
 			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XMODVEI"
 				Aadd(_aLinha, {"VRK_MODVEI"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
+				_cModVei 	:= _aGrvItens[_nPos, _nCount, 2]
 			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XSEGMOD"
 				Aadd(_aLinha, {"VRK_SEGMOD"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
+				_cSegMod	:= _aGrvItens[_nPos, _nCount, 2]
 			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XFABMOD"
 				Aadd(_aLinha, {"VRK_FABMOD"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
 			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XCOREXT"
@@ -527,6 +533,7 @@ Begin Sequence
 				Aadd(_aLinha, {"VRK_XID"   		, _aGrvItens[_nPos, _nCount, 2] ,Nil})
 			Endif
 		Next _nCount
+        Aadd(_aLinha,{"B1COD"        ,Alltrim(_cModVei)+Alltrim(_cSegMod)                      ,Nil})
 		Aadd(_aItem, _aLinha)		
 	Next _nPos
 
@@ -536,7 +543,9 @@ Begin Sequence
 		Break
 	Endif
 
-	_lRet := ZTF30VRKGR(  _aCab, _aItem )
+	//_lRet := ZTF30VRKGR(  _aCab, _aItem )
+
+	_lRet := U_XZFT9VRK(  _aCab, _aItem )
 End Sequence
 Return _lRet  
 
@@ -562,6 +571,9 @@ Local _aArea         	:= GetArea()
 Local _aRotAnt 			:= Nil //aRotina
 Local aErro				:= {}
 Local cErro				:= ""
+Local cBkpFunName 		:= FunName()
+Local nBkpModulo  		:= nModulo
+
 
 Private _oModel      
 Private _oModelVRK
@@ -573,6 +585,9 @@ Private BREFRESH        := { || .T. }
 Private ASAIDACONSOLE   := {}
 Private lMsHelpAuto     := .T.
 Private lMsErroAuto     := .F.
+
+SetFunName('VEIA060')
+nModulo := 11
 
 _oModel  	:= FWLoadModel('VEIA060')
 aRotina 	:= FWLoadMenuDef('VEIA060')
@@ -601,6 +616,9 @@ Begin Transaction
 	oModel:DeActivate()
 
 End Transaction
+SetFunName(cBkpFunName)
+nModulo	:= nBkpModulo
+
 RestArea(_aArea)
 aRotina 	:= _aRotAnt
 _lRet 		:= lMsErroAuto
