@@ -17,9 +17,9 @@ Serviço de integração Consulta Saldo em Estoque
 			https://jsonlint.com/?code=   //VALIDAR JSON
             https://jsoneditoronline.org/#left=local.sowavu  //estrutura do json
 /*/
-User Function ZRESTESL( _oJson , _cEmpFil , _cResp )
+User Function ZRESTESL( _oJson , _cEmpFil , _cResp, _oJsonRet )
 Local _aMsg :=	{}		As Array
-Local _oJsonRet			As Object
+//Local _oJsonRet			As Object
 
 Private _aRetMsg As Array
 Private _aMsgRet As Array
