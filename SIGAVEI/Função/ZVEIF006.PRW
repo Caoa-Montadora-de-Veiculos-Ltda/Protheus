@@ -30,7 +30,7 @@ User Function ZVEIF006()
 	_cFile990 := cGetFile(cExtens,cTitulo1,,cMainPath,.T.)
 
 	If !File(_cFile990)
-		MsgAlert("Arquivo CSV: " + _cFile990 + " não localizado","[ZVEIF006] - Atenção")
+		MsgAlert("Arquivo CSV: " + _cFile990 + " nao localizado","[ZVEIF006] - Atencao")
 	Else
 
 		Processa({|| ZCOMF99B(_cFile990,@cArqLog)}, "[ZVEIF006] - Carga de Dados.", "Aguarde .... Realizando a carga dos registros...." )
