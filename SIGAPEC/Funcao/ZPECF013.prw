@@ -1714,7 +1714,7 @@ Begin Sequence
 		OFIXX004("VS1",3,aOrcs) 
 
 		//Retorno o percentual de desconto zerado acima
-		If nDesconto > 0 .AND.  VS1->VS1_XTPPED = _Tipo
+		If nDesconto > 0  // .AND.  VS1->VS1_XTPPED = _Tipo Tirado, não esta voltando o desconto
 		   SA1->(DBGoTO(nRegistro))
  		   RecLock("SA1",.F.)
 		   SA1->A1_DESC := 	nDesconto
