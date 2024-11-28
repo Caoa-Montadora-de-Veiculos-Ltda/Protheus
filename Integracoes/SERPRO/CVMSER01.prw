@@ -39,7 +39,7 @@ Local _oSay
 Local y 		
 	
 Private cMarca      := "OK"
-Private cCadastro   := OemToAnsi("Integracao com o SERPRO")
+Private cCadastro   := OemToAnsi("IntegraÁ„o com o SERPRO")
 Private cPerg       := "CVMSER01"
 Private cFiltro 	:= " "
 Private aDadosLi	:= {}
@@ -92,7 +92,7 @@ Private aDadosLi	:= {}
 	oBrowse:AddFilter('Veiculos Serpro',"@ "+cFiltro,.t.,.t.,)
 
 	//Legendas
-	oBrowse:AddLegend(" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)=='' ", "BR_BRANCO", "Nenhuma acao tomada")
+	oBrowse:AddLegend(" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)=='' ", "BR_BRANCO", "Nenhuma aÁ„o tomada")
 	oBrowse:AddLegend(" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)<>'' ", "BR_AZUL"  , "Arquivos Gerados")
 	oBrowse:AddLegend(" AllTrim(Z4_CODRET)=='OK' .And. AllTrim(Z4_ARQRET)<>'' ", "BR_VERDE" , "Retorno com sucesso")
 	oBrowse:AddLegend(" AllTrim(Z4_CODRET)<>'OK' .And. AllTrim(Z4_ARQRET)<>'' ", "BR_VERMELHO", "Retorno com Falha")
@@ -151,7 +151,7 @@ Return nil
 User Function CVMSER2L()
 Local aCor := {}
 	
-	aAdd(aCor,{"BR_BRANCO", 	"Nenhuma acao tomada"})
+	aAdd(aCor,{"BR_BRANCO", 	"Nenhuma aÁ„o tomada"})
 	aAdd(aCor,{"BR_AZUL", 		"Arquivos Gerados"})
 	aAdd(aCor,{"BR_VERDE", 		"Retorno com sucesso"})
 	aAdd(aCor,{"BR_VERMELHO", 	"Retorno com Falha"})
@@ -195,7 +195,7 @@ Default _cFiltro := ""
 	EndSql
 	(_cAliasPesq)->(DbGoTop())
 	If (_cAliasPesq)->(Eof())
-		MsgInfo("Nao existem itens selecionados para gerar o arquivo. Por favor selecione algum item.", "Selecionar itens")
+		MsgInfo("N„o existem itens selecionados para gerar o arquivo. Por favor selecione algum item.", "Selecionar itens")
 		Return Nil
 	Endif 
 
@@ -216,12 +216,12 @@ Default _cFiltro := ""
 		(_cAliasPesq)->(DbSkip())
 	EndDo
 
-	If MsgYesNo("Confirma a geracao do arquivo?", "Confirma geracao")
+	If MsgYesNo("Confirma a geraÁ„o do arquivo?", "Confirma geraÁ„o")
 		lRet := fGeraAux( aRegs )
 		If lRet
-			MsgInfo("Arquivo de envio gerado com sucesso.","Geracao do arquivo")
+			MsgInfo("Arquivo de envio gerado com sucesso.","GeraÁ„o do arquivo")
 		Else
-			MsgInfo("Falha na geracao do arquivo de envio.","Geracao do arquivo")
+			MsgInfo("Falha na geraÁ„o do arquivo de envio.","GeraÁ„o do arquivo")
 		EndIf
 	Endif
 
@@ -384,7 +384,7 @@ Local _nAtualizados 	:= 0
 	DbUseArea(.T.,"TOPCONN",TCGENQRY(,,cSql001),cAliasZ4,.F.,.T.)
 
 	If (cAliasZ4)->(EoF())
-		MsgInfo("Nao foram encontradas informacoes com os filtros informados. Por favor, revise os filtros.", "Sem novas informacoes")
+		MsgInfo("N„o foram encontradas informaÁıes com os filtros informados. Por favor, revise os filtros.", "Sem novas informaÁıes")
 		Return nIL
 	EndIf
 	
@@ -498,7 +498,7 @@ Local cRegFTP 			:= " "
 Local cNumLot 			:= " "
 //Local cMesFab 			:= " "	
 Local cModVei           := " "
-Local cArqDir 			:= cGetFile("Documentos LS|*.LS|LE|*.LE",OemToAnsi("Selecionar o diretorio para geracao..."),0,"C:\",.T.,GETF_LOCALHARD+GETF_RETDIRECTORY, .F.)
+Local cArqDir 			:= cGetFile("Documentos LS|*.LS|LE|*.LE",OemToAnsi("Selecionar o diretÛrio para geraÁ„o..."),0,"C:\",.T.,GETF_LOCALHARD+GETF_RETDIRECTORY, .F.)
 Local cArqName 			:= ""
 Local cArqAmb 			:= SuperGetMv("CAOA_VEI01", .F., "HO", "")
 Local nXi 				:= 0
@@ -536,29 +536,29 @@ Local _cTipoMontgem		:= ""
 	
 	nHandle := FCreate(cArqDir + cArqName)
 	If nHandle < 0
-		MSGINFO( "Nao foi possi≠vel localizar o arquivo!!! ", "[CVMSER01] - Atencao" )
+		MSGINFO( "N„o foi possÌvel localizar o arquivo!!! ", "[CVMSER01] - AtenÁ„o" )
 		lRet := .F.
 		Return lRet
 	EndIf
 	
 	// ITP - CABE√áALHO DO ARQUIVO (COM O LOTE)
 	cRegITP := ""
-	cRegITP += "ITP" 										// 001 a 003: IDENTIFICA√á√ÉO DO REGISTRO <ITP>
-	/* falta defini√ß√£o de onde vem este campo*/
-	cRegITP += "000" 										// 004 a 006: N√öMERO DA TRASA√á√ÉO DE COMUNICA√á√ÉO <n√£o definido>
-	cRegITP += "02" 										// 007 a 008: N√öMERO DA VERS√ÉO DO LAY-OUT <02 (Obrigat√≥rio)>
-	cRegITP += cNumLot 										// 009 a 013: N√öMERO DO LOTE <SZ4->Z4_LOTE> 
-	cRegITP += DToS(dDataBase) +""+ StrTran(Time(),":","") 	// 014 a 027: IDENTIFICA√á√ÉO DA GERA√á√ÉO DO MOVIMENTO <AAAAMMDDHHNNSS>
-	cRegITP += SM0->M0_CGC 									// 028 a 041: IDENTIFICA√á√ÉO DO TRANSMISSOR NA COMUNICA√á√ÉO
-	cRegITP += "33683111000107" 							// 042 a 055: IDENTIFICA√á√ÉO DO RECEPTOR NA COMUNICA√á√ÉO
-	/* falta defini√ß√£o de onde vem este campo*/
-	cRegITP += PadR("95P",06) 								// 056 a 061: C√ìDIGO INTERNO DO TRANSMISSOR <C√≥digo da Montadora conforme tabela do DENATRAN >
-	/* falta defini√ß√£o de onde vem este campo*/
-	cRegITP += Space(08) 									// 062 a 069: C√ìDIGO INTERNO DO RECEPTOR (c√≥digo do SERPRO no cliente)
-	/* falta defini√ß√£o de onde vem este campo*/
-	cRegITP += PadR("AN31",04) 								// 070 a 073: C√ìDIGO INTERNO DO CLIENTE < C√≥digo Cliente da Montadora, conforme tabela do DENATRAN (Obs. As Montadoras dever√£o solicitar este c√≥digo ao DENATRAN) >
-	cRegITP += Space(80) 									// 074 a 153: ESPA√áO (FILLER) <Brancos>
-	cRegITP += cEnter
+	cRegITP += "ITP" 										// 001 a 003: IDENTIFICA«√O DO REGISTRO <ITP>
+	/* falta definiÁ„o de onde vem este campo*/
+	cRegITP += "000" 										// 004 a 006: N⁄MERO DA TRASA«√O DE COMUNICA«√O <n„o definido>
+	cRegITP += "02" 										// 007 a 008: N⁄MERO DA VERS√O DO LAY-OUT <02 (ObrigatÛrio)>
+	cRegITP += cNumLot 										// 009 a 013: N⁄MERO DO LOTE <SZ4->Z4_LOTE> 
+	cRegITP += DToS(dDataBase) +""+ StrTran(Time(),":","") 	// 014 a 027: IDENTIFICA«√O DA GERA«√O DO MOVIMENTO <AAAAMMDDHHNNSS>
+	cRegITP += SM0->M0_CGC 									// 028 a 041: IDENTIFICA«√O DO TRANSMISSOR NA COMUNICA«√O
+	cRegITP += "33683111000107" 							// 042 a 055: IDENTIFICA«√O DO RECEPTOR NA COMUNICA«√O
+	/* falta definiÁ„o de onde vem este campo*/
+	cRegITP += PadR("95P",06) 								// 056 a 061: C”DIGO INTERNO DO TRANSMISSOR <CÛdigo da Montadora conforme tabela do DENATRAN >
+	/* falta definiÁ„o de onde vem este campo*/
+	cRegITP += Space(08) 									// 062 a 069: C”DIGO INTERNO DO RECEPTOR (cÛdigo do SERPRO no cliente)
+	/* falta definiÁ„o de onde vem este campo*/
+	cRegITP += PadR("AN31",04) 								// 070 a 073: C”DIGO INTERNO DO CLIENTE < CÛdigo Cliente da Montadora, conforme tabela do DENATRAN (Obs. As Montadoras dever„o solicitar este cÛdigo ao DENATRAN) >
+	cRegITP += Space(80) 									// 074 a 153: ESPA«O (FILLER) <Brancos>
+	cRegITP += Enter
 	nContReg += 1
 	FWrite(nHandle, cRegITP )
 	
@@ -757,12 +757,12 @@ Local _cTipoMontgem		:= ""
         EndIF
 		If Select(cTmpAlias) <> 0 ; (cTmpAlias)->(DbCloseArea()) ; EndIf
 		RestArea(aOriArea)
-		cRegVF1 += '7276001'// Fixo conforme orienta√ß√£o CAOA Substr(W6_LOCALN,1,7)// 114 a 120: C√ìDIGO DA UNIDADE LOCAL DA SRF <C√≥digo da Unidade Local do Desembara√ßo Aduaneiro>
-		cRegVF1 += IIF(VV1->VV1_DISCAT=='0','N','S')             // 121 a 121: DISPENSA DE CAT <Indica se o ve√≠culo tem dispensa de Certifica√ß√£o de Adequa√ß√£o √† Legisla√ß√£o de Tr√¢nsito. Em caso de dispensa, preencher com ¬ëS¬í. Caso contrario, preencher ¬ë N¬í. > 
-		cRegVF1 += SPACE(20) //VV1->VV1_SIMRAV								// 122 a 141: SIMRAV ID <C√≥digo de Identifica√ß√£o SIMRAV> 
-		cRegVF1 += StrZero(VV2->VV2_LCVM,05)					// 142 a 146: LCVM <N√∫mero da Licen√ßa para Uso da Configura√ß√£o de Ve√≠culo ou Motor. Campo n√£o obrigat√≥rio.>
-		cRegVF1 += Space(12) 									// 147 a 153: ESPA√áO (FILLER) <Brancos>
-		cRegVF1 += cEnter
+		cRegVF1 += '7276001'// Fixo conforme orientaÁ„o CAOA Substr(W6_LOCALN,1,7)// 114 a 120: C”DIGO DA UNIDADE LOCAL DA SRF <CÛdigo da Unidade Local do DesembaraÁo Aduaneiro>
+		cRegVF1 += IIF(VV1->VV1_DISCAT=='0','N','S')             // 121 a 121: DISPENSA DE CAT <Indica se o veÌculo tem dispensa de CertificaÁ„o de AdequaÁ„o ‡ LegislaÁ„o de Tr‚nsito. Em caso de dispensa, preencher com ëSí. Caso contrario, preencher ë Ní. > 
+		cRegVF1 += SPACE(20) //VV1->VV1_SIMRAV								// 122 a 141: SIMRAV ID <CÛdigo de IdentificaÁ„o SIMRAV> 
+		cRegVF1 += StrZero(VV2->VV2_LCVM,05)					// 142 a 146: LCVM <N˙mero da LicenÁa para Uso da ConfiguraÁ„o de VeÌculo ou Motor. Campo n„o obrigatÛrio.>
+		cRegVF1 += Space(12) 									// 147 a 153: ESPA«O (FILLER) <Brancos>
+		cRegVF1 += Enter
 		nContReg += 1
 		FWrite(nHandle, cRegVF1 )
 	
@@ -791,10 +791,10 @@ Local _cTipoMontgem		:= ""
 		//cRegVF2 += PadL(StrTran(Alltrim(STR(Round(VV2->VV2_PESBRU/1000,2))),".",""),5,"0") 	// 101 a 105: PESO BRUTO TOTAL <Peso Bruto Total do ve√≠culo expresso em toneladas. Duas casas decimais: NNN,NN toneladas>
 		//cRegVF2 += PadL(StrTran(Alltrim(STR(Round(VV2->VV2_PESBRU * 0.001,2))),".",""),5,"0") 	// 101 a 105: PESO BRUTO TOTAL <Peso Bruto Total do ve√≠culo expresso em toneladas. Duas casas decimais: NNN,NN toneladas>
 		cRegVF2 += PadL(StrTran(Alltrim(Transform(VV2->VV2_PESBRU * 0.001, "@E 999.99")), ",", "" ), 5, "0")
-		cRegVF2 += StrZero(VV2->VV2_QTDEIX,02) 					// 106 a 107: N√öMERO DE EIXOS <Quantidade de Eixos do ve√≠culo>
-		cRegVF2 += StrZero(VV2->VV2_QTDPAS,03) 					// 108 a 110: CAPACIDADE M√ùXIMA DE LOTA√á√ÉO <Quantidade m√°xima permitida de passageiros sentados>
-		cRegVF2 += Space(43)									// 111 a 153: ESPA√áO (FILLER) <Brancos>
-		cRegVF2 += cEnter
+		cRegVF2 += StrZero(VV2->VV2_QTDEIX,02) 					// 106 a 107: N⁄MERO DE EIXOS <Quantidade de Eixos do veÌculo>
+		cRegVF2 += StrZero(VV2->VV2_QTDPAS,03) 					// 108 a 110: CAPACIDADE M¡XIMA DE LOTA«√O <Quantidade m·xima permitida de passageiros sentados>
+		cRegVF2 += Space(43)									// 111 a 153: ESPA«O (FILLER) <Brancos>
+		cRegVF2 += Enter
 		nContReg += 1
 		FWrite(nHandle, cRegVF2 )
 	

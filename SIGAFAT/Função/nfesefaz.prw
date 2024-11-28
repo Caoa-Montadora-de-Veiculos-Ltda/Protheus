@@ -2898,15 +2898,21 @@ If cTipo == "1"
 								//Ajuste realizado para atender a venda dos HR para a HMB			
 								If AllTrim(SD2->D2_TES) == '802' .And. AllTrim(SD2->D2_CLIENTE) == '000008' .And. AllTrim(SD2->D2_LOJA) == '05'
 									aadd(aFCI,{"D4746E77-0A66-4782-B107-864BBEBE3A68"}) 
+
+								ElseIf AllTrim(SD2->D2_TES) == '807' .And. AllTrim(SD2->D2_CLIENTE) == '000008' .And. AllTrim(SD2->D2_LOJA) == '05'
+									aadd(aFCI,{"F9B3E483-5F88-4268-9345-E107EF9E9D94"}) 
 								Else
 									aadd(aFCI,{})
-								EndIf
+								EndIf							
 							EndIf
+
 						Else 
 							//************ Especifico Caoa ******************
 							//Ajuste realizado para atender a venda dos HR para a HMB			
 							If AllTrim(SD2->D2_TES) == '802' .And. AllTrim(SD2->D2_CLIENTE) == '000008' .And. AllTrim(SD2->D2_LOJA) == '05'
 								aadd(aFCI,{"D4746E77-0A66-4782-B107-864BBEBE3A68"}) 
+							ElseIf AllTrim(SD2->D2_TES) == '807' .And. AllTrim(SD2->D2_CLIENTE) == '000008' .And. AllTrim(SD2->D2_LOJA) == '05'
+								aadd(aFCI,{"F9B3E483-5F88-4268-9345-E107EF9E9D94"})
 							Else
 								aadd(aFCI,{})
 							EndIf
@@ -8606,7 +8612,7 @@ If  !lIssQn
 				nVicmsDeson += nValDeson
 				cString += '<valor>'+ConvType(nValDeson,15,4)+'</valor>'				
 			Else
-			    //************ Especifico Caoa ******************
+				//************ Especifico Caoa ******************
 				If Len(aICMSST) >= 7
 					cString += '<valor>'+ConvType(aICMSST[07],15,2)+'</valor>'
 				Else

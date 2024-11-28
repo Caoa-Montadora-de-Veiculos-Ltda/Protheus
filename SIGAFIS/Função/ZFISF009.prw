@@ -179,7 +179,10 @@ Local _aCampos
 	//_oMark:bAllMark := { || SetMarkAll(_oMark:Mark(),_lTodos := !_lTodos ), _oMark:Refresh(.T.)  }
 	_oMark:bAllMark := { || FwMsgRun(,{ |_oSay| SetMarkAll( @_oSay, _oMark:Mark(),_lTodos := !_lTodos ) }, "Selecionando Registros", "Aguarde..."), _oMark:Refresh(.T.)  }
 
-	_oMark:DisableReport()
+    //Incluído p/ apresentar o Botão Outras Ações
+    _oMark:SetMenuDef('')
+    _oMark:SetIgnoreaRotina(.t.)
+	//_oMark:DisableReport()
 	_oMark:SetInvert(.F.)
 	_oMark:SetValid({||ZFISF09MRK()})
     //_oMark:SetDoubleClick({||ZFISF09MRK()})   
