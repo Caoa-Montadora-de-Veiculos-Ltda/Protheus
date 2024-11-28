@@ -430,32 +430,33 @@ Begin Sequence
 	//While ( !Eof() .And. VS1->VS1_NUMORC == VS3->VS3_NUMORC )
 	While ( !Eof() .And. VS1->VS1_XPICKI == SZK->ZK_XPICKI )
 		RecLock("VS1",.f.)
-		VS1->VS1_FORPAG  := cFORPAG
-		VS1->VS1_XTPTRA  := cXTPTRA
-		VS1->VS1_PGTFRE  := cXTPPAG
+			VS1->VS1_FORPAG  := cFORPAG
+			VS1->VS1_XTPTRA  := cXTPTRA
+			VS1->VS1_PGTFRE  := cXTPPAG
+			VS1->VS1_DATALT  := Date()
+			VS1->VS1_XHRALT	 := SubsTr(Time(),1,5)
+			//somente executar alteração caso tenha sido informados valores diferentes do ja gravado DAC 03/03/2022
+			If VS1->VS1_PERDES <> cXPERDES
 
-		//somente executar alteração caso tenha sido informados valores diferentes do ja gravado DAC 03/03/2022
-		If VS1->VS1_PERDES <> cXPERDES
-
-			_nPerDesc := VS1->VS1_PERDES
-			If !GRVCABITEM(VS1->VS1_NUMORC, cXPERDES)
-				RecLock("VS1",.f.)		//não retirar necessário DAC
-				VS1->VS1_PERDES := _nPerDesc
-				VS1->(MsUnlock())
-    			MSGINFO( "Valor de Desconto não aplicato, não foi possivel atualizar itens !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
-				lRet := .F.
-				Break
-			else
-				RecLock("VS1",.f.)		//não retirar necessário DAC
-				VS1->VS1_PERDES := cXPERDES
-				VS1->VS1_DESCON := (VS1->VS1_VTOTNF * cXPERDES) / 100
-				VS1->VS1_VTOTNF := VS1->VS1_VTOTNF - ((VS1->VS1_VTOTNF * cXPERDES) / 100)
-				VS1->(MsUnlock())
-				U_ORCCALFIS(VS1->VS1_NUMORC,.F.)
-			Endif
-		EndIf
-		//não atualiza a msg do SZ1
-		//VS1->VS1_MENNOT := AllTrim(VS1->VS1_MENNOT) + " " + AllTrim(cXMENNOT)
+				_nPerDesc := VS1->VS1_PERDES
+				If !GRVCABITEM(VS1->VS1_NUMORC, cXPERDES)
+					RecLock("VS1",.f.)		//não retirar necessário DAC
+					VS1->VS1_PERDES := _nPerDesc
+					VS1->(MsUnlock())
+					MSGINFO( "Valor de Desconto não aplicato, não foi possivel atualizar itens !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
+					lRet := .F.
+					Break
+				else
+					RecLock("VS1",.f.)		//não retirar necessário DAC
+					VS1->VS1_PERDES := cXPERDES
+					VS1->VS1_DESCON := (VS1->VS1_VTOTNF * cXPERDES) / 100
+					VS1->VS1_VTOTNF := VS1->VS1_VTOTNF - ((VS1->VS1_VTOTNF * cXPERDES) / 100)
+					VS1->(MsUnlock())
+					U_ORCCALFIS(VS1->VS1_NUMORC,.F.)
+				Endif
+			EndIf
+			//não atualiza a msg do SZ1
+			//VS1->VS1_MENNOT := AllTrim(VS1->VS1_MENNOT) + " " + AllTrim(cXMENNOT)
 		VS1->(MsUnLock())
 		VS1->(DbSkip())
 	EndDo
@@ -925,7 +926,9 @@ If _nRegVS1 > 0
 	VS1->(DbGoto(_nRegVS1))
 	//Caso tenha gerado BackOrder gravo dados no orçamento do back 
 	VS1->(RecLock("VS1",.F.))
-	VS1->VS1_OBSAGL		:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
+		VS1->VS1_OBSAGL		:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
+		VS1->VS1_DATALT := Date()
+		VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
 	VS1->(MsUnlock())
 Endif
 If !Empty(_cObs) 
@@ -1121,13 +1124,15 @@ Begin Sequence
 	If  ZPECF013Ultimo(_cNumOrc, _cCodItem) 
 		//deixo a quantidade total é esta que será atualizada a divergência tera que ser atualizada a qual foi transferida para o armazem de divergencia
 		VS1->(RecLock("VS1",.F.))
-		VS1->VS1_XBO	:= "S"
-		VS1->VS1_XPICKI	:= ""
-		VS1->VS1_XDTEPI	:= CtoD(Space(08))
-		VS1->VS1_STATUS := "0"
+			VS1->VS1_XBO	:= "S"
+			VS1->VS1_XPICKI	:= ""
+			VS1->VS1_XDTEPI	:= CtoD(Space(08))
+			VS1->VS1_STATUS := "0"
+			VS1->VS1_DATALT := Date()
+			VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
+		VS1->(MsUnlock())
 		_cObs := "Orcamento "+_cNumOrc+" alterado para BO devido possuir somente um item, no processo de divergengia ZPECF013, Picking "+cZK_XPICKI+" foi retirado do orçamento !"
 		Aadd(_aMens, _cObs )
-		VS1->(MsUnlock())
 		//Atualizar VS3
 		//Apagar Carregamento
 		If !U_XAPAVM5VM6Carregamento(_cNumOrc)	
@@ -1336,7 +1341,7 @@ Local _cAliasNF		:= GetNextAlias()
 
 Local _cStatus		:= "F"
 Local _nRegSZK		:= SZK->(Recno())
-Local _nRegvs3		:= VS3->(Recno())
+//Local _nRegvs3		:= VS3->(Recno())
 Local _cUsuario		:= AllTrim(SuperGetMV( "CMV_WSR015"  ,,"RG LOG" )) 
 Local _cChave   	:= "ZPEC013FAT"
 Local _lControla	:= SuperGetMV( "CMV_PEC023"  ,,.T. )   //Parâmetro para indicar se controlara o bloqueio de faturamento por outro usuario
@@ -1348,6 +1353,7 @@ Local _cMens
 Local _cLike		:= "PEDIDO: "+cZK_XPICKI
 Local _cDtEpi		:= " "
 Local nDesconto     := 0 
+Local nRegistro     := 0
 Local _Tipo         := " "
 
 //Private TRBNF   //:= GetNextAlias()
@@ -1699,6 +1705,7 @@ Begin Sequence
 	    //Para os pedidos de garantia, zero o desconto, pois não deve ser considerado e depois que gera a nf eu retorno  
 		If SA1->A1_DESC > 0 .AND.  VS1->VS1_XTPPED = _Tipo
 		   nDesconto := SA1->A1_DESC
+		   nRegistro := SA1->(RECNO())
 		   RecLock("SA1",.F.)
 		   SA1->A1_DESC := 0
 		   SA1->(MsUnlock())
@@ -1707,7 +1714,8 @@ Begin Sequence
 		OFIXX004("VS1",3,aOrcs) 
 
 		//Retorno o percentual de desconto zerado acima
-		If nDesconto > 0 .AND.  VS1->VS1_XTPPED = _Tipo
+		If nDesconto > 0  // .AND.  VS1->VS1_XTPPED = _Tipo Tirado, não esta voltando o desconto
+		   SA1->(DBGoTO(nRegistro))
  		   RecLock("SA1",.F.)
 		   SA1->A1_DESC := 	nDesconto
 		   SA1->(MsUnlock())
@@ -1766,27 +1774,27 @@ Begin Sequence
 		_cMens		:= ""
 			//dbSelectArea("SM0")
 		VS1->(RecLock("VS1",.F.))
-		VS1->VS1_OBSAGL		:= Upper(_cMens) + CRLF + AllTrim(VS1->VS1_OBSAGL)
-		SM0->(dbSetOrder(1))
+			VS1->VS1_OBSAGL		:= Upper(_cMens) + CRLF + AllTrim(VS1->VS1_OBSAGL)
+			SM0->(dbSetOrder(1))
 
-		If SM0->(dbSeek(cEmpAnt + VS1->VS1_FILIAL))  //FWSM0Util():setSM0PositionBycFilAnt()
-			VS1->VS1_XCGCEM := AllTrim(SM0->M0_CGC)
+			If SM0->(dbSeek(cEmpAnt + VS1->VS1_FILIAL))  //FWSM0Util():setSM0PositionBycFilAnt()
+				VS1->VS1_XCGCEM := AllTrim(SM0->M0_CGC)
+			EndIf
 			VS1->VS1_DATALT := Date()
-			VS1->VS1_XHRALT := Time()
-		EndIf
-		//VS1->VS1_STATUS := "X"
-		//VS1->VS1_FORPAG := _cTipPag // Gravar o VS1_FORPAG em todos os Orcamentos
-		VS1->VS1_NUMPED := _cPedido
-		VS1->VS1_NUMNFI := _cDoc
-		VS1->VS1_SERNFI := _cSerie
-	
-		if VS1->(FieldPos("VS1_STARES")) > 0 
-			VS1->VS1_STARES := "3"
-		Endif
-	
-		_cMens := "Orçamento Faturado com fatura nr. " +_cDoc+ " Serie " +_cSerie+ " em " +DtoC(date()) + " as " + Time() + CRLF
-		VS1->VS1_OBSAGL		:= Upper(_cMens) + CRLF + AllTrim(VS1->VS1_OBSAGL)
-		//VS1->VS1_STARES 	:= U_XRCAOVS3(_cNumOrc)  //Retorna o Status
+			VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
+			//VS1->VS1_STATUS := "X"
+			//VS1->VS1_FORPAG := _cTipPag // Gravar o VS1_FORPAG em todos os Orcamentos
+			VS1->VS1_NUMPED := _cPedido
+			VS1->VS1_NUMNFI := _cDoc
+			VS1->VS1_SERNFI := _cSerie
+		
+			if VS1->(FieldPos("VS1_STARES")) > 0 
+				VS1->VS1_STARES := "3"
+			Endif
+		
+			_cMens := "Orçamento Faturado com fatura nr. " +_cDoc+ " Serie " +_cSerie+ " em " +DtoC(date()) + " as " + Time() + CRLF
+			VS1->VS1_OBSAGL		:= Upper(_cMens) + CRLF + AllTrim(VS1->VS1_OBSAGL)
+			//VS1->VS1_STARES 	:= U_XRCAOVS3(_cNumOrc)  //Retorna o Status
 		VS1->(MsUnLock()) 
 
 		if !lAchou
