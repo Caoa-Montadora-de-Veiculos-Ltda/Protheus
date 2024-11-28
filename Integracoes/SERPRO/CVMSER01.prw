@@ -287,7 +287,6 @@ Local nCountEr 			:= 0
 		SZ4->Z4_CODRET 	:= cCodRet
 		SZ4->Z4_DESCRET := SubString(cMsgRet, 1, 100)
 		SZ4->(MsUnLock())
-
 		If cCodRet == "OK"
 			nCountOK++
 		ElseIf cCodRet == "ER"
@@ -536,7 +535,7 @@ Local _cTipoMontgem		:= ""
 	
 	nHandle := FCreate(cArqDir + cArqName)
 	If nHandle < 0
-		MSGINFO( "Nao foi possi�vel localizar o arquivo!!! ", "[CVMSER01] - Atencao" )
+		MSGINFO( "Nao foi possi�vel localizar o arquivo!!! ", "[CVMSER01] - Atencao" )
 		lRet := .F.
 		Return lRet
 	EndIf
@@ -603,6 +602,7 @@ Local _cTipoMontgem		:= ""
 	SW6->(DbSetOrder(1)) // W2_FILIAL + W6_HAWB   
 	
 	// VF1 - DETALHES DO VEÝCULO (PARTE 1)
+
 	For nXi := 1 To Len(aRegs)
 		cQuery :=  " SELECT * FROM " + RetSqlName("SD2") 
         cQuery +=  " WHERE D_E_L_E_T_ = ' '
@@ -721,6 +721,7 @@ Local _cTipoMontgem		:= ""
 		cRegVF1 += PadR("C",01) 								// 091 a 091: UNIDADE DE POTÊNCIA <Unidade em que potência do veículo foi expressa (Hp/Cv)>
 		//cRegVF1 += StrZero(VV1->VV1_CILMOT,04) 					// 092 a 095: NÚMERO DE CILINDRADAS DO VEÝCULO <Número de Cilindradas de Ciclomotores, Motonetas, Motocicletas, Triciclos e Quadriciclos (Tipos de Veículo = 02, 03, 04, 05 e 21)
 		cRegVF1 += StrZero(VV2->VV2_CILMOT,04) 					// 092 a 095: NÚMERO DE CILINDRADAS DO VEÝCULO <Número de Cilindradas de Ciclomotores, Motonetas, Motocicletas, Triciclos e Quadriciclos (Tipos de Veículo = 02, 03, 04, 05 e 21)
+
 		aOriArea := GetArea()
 		cQuery := ""
 		cQuery += " SELECT	VV1_CHASSI	,														"+(Chr(13)+Chr(10))
