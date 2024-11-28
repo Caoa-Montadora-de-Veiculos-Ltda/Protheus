@@ -1,197 +1,331 @@
-//#Include "Protheus.ch"
-#Include "TopConn.ch"
-#Include "ParmType.ch"
-
-#Define Enter Chr(13)+Chr(10)
-
-//==================================================================================================
-//Programa.:              CVMSER01
-//Autor....:              Alex Lima
-//Data.....:              29/09/2018
-//Descricao / Objetivo:   Comunicação dos arquivos de veículos com o sistema SERPRO
-//Doc. Origem:            MIT044 - Especificação de Personalização: Integração com o SERPRO
-//Solicitante:            CAOA
-//Uso......:              CAOA
-//Obs......:              Rotina de geração de dados para envio e recepção com leiaute pré-definido
-//==================================================================================================
-/*/{Protheus.doc} CVMSER01
-//TODO Integração com o SERPRO
-
+#include "totvs.ch"
+#include "protheus.ch"
+#include "topconn.ch"
+#include "fwbrowse.ch"
+#include 'fwmvcdef.ch'
+/*
+=====================================================================================
+Programa.:              CVMSER01    
+Autor....:              Alex Lima 
+Data.....:              29/09/2018
+Descricao / Objetivo:   Comunicação dos arquivos de veículos com o sistema SERPRO
+Doc. Origem:
+Solicitante:            Geral
+Uso......:              Geral
+Obs......:
+=====================================================================================
+{Protheus.doc} CVMSER01
+//TODO Geração do arquivo para envio.
 @author 	Alex Lima
-@since 		29/10/2018
+@since 		28/10/2018
 @version 	P12
-@type 		function
-@history 	29/10/2018, Alex Lima, Desenvolvimento inicial.
-/*/
-User Function CVMSER01()
+@Obs 		Sem a variavel do Filtro trara diversos registos que possuem a marcação ok
+@History	GAP298 - Ajuste no marcar todos na geração do SERPRO DAC 27/11/2024
+					 Implementado Pesquisa com filtro utilizado no Browse
+					 Alterado para utilizar FWMarkBrowse
+					 Implementado Regua 
+					 Implementado retorno nas sub funções 
+					 Retirado MVC, Retirado Set Menu
+*/
 
-	Local aArea   		:= {}
-	Local cKey    		:= ""
-	Local cArq    		:= ""
-	Local nIndex  		:= 0
-	Local nI      		:= 0
-	Local nOpcao  		:= 0
-	Local cDesc1  		:= "Este programa tem por objetivo efetuar o envio dos arquivos referentes aos "
-	Local cDesc2  		:= "veículos, de acordo com as informações passadas pelo filtro da rotina, para"
-	Local cDesc3  		:= "a integração com o SERPRO."
-	Local aCpos   		:= {}
-	Local aCampos 		:= {}
-	Local aSay    		:= {}
-	Local aButton 		:= {}
-	Local y 			:=0
+Static oBrowse
+
+User function CVMSER01()
+Local aArea   := GetArea()
+//Local oBrowse
+Local _lRet 
+Local _oSay
+Local y 		
 	
-	Private cMarca      := "OK"
-	Private cCadastro   := OemToAnsi("Integração com o SERPRO")
-	Private cPerg       := "CVMSER01"
-	Private cFiltro 	:= " "
-	Private cArquivo    := " "
-	Private nTotal      := 0
-	Private aRotina     := {}
-	Private aColors     := {}
-	Private aDadosLi	:= {}
-	
-	
-	// Monta tela de interação
-	aAdd(aSay,cDesc1)
-	aAdd(aSay,cDesc2)
-	aAdd(aSay,cDesc3)
-	
-	aAdd(aButton, { 1,.T.,{|| nOpcao := 1, FechaBatch() }})
-	aAdd(aButton, { 2,.T.,{|| FechaBatch()              }})
-	
-	FormBatch(cCadastro,aSay,aButton)
-	
-	// Se cancelar
-	If nOpcao <> 1
-	   Return
-	Endif
-	
+Private cMarca      := "OK"
+Private cCadastro   := OemToAnsi("Integração com o SERPRO")
+Private cPerg       := "CVMSER01"
+Private cFiltro 	:= " "
+Private aDadosLi	:= {}
+
 	// Cria as perguntas em SX1
 	CriaSX1()
-	
-	// Monta tela de paramentos para usuario, se cancelar sair
+
+    // Monta tela de paramentos para usuario, se cancelar sair
 	If !Pergunte(cPerg,.T.)
 	   Return
 	Endif
 	
 	// Popula SZ4
-	U_CVMSER1P()
-	
-	// Atribui as variaveis de funcionalidades
-	aAdd( aRotina ,{"Pesquisar", 		"AxPesqui()",0,1})
-	aAdd( aRotina ,{"Gera arquivo", 	"U_CVMSER1G()",0,3})
-	aAdd( aRotina ,{"Retorna arquivo", 	"U_CVMSER1R()",0,3})
-	aAdd( aRotina ,{"Legenda", 			"U_CVMSER1L()",0,4})
-	
-	aAdd( aColors, {" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)=='' ", 	"BR_BRANCO"})
-	aAdd( aColors, {" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)<>'' ", 	"BR_AZUL"})
-	aAdd( aColors, {" AllTrim(Z4_CODRET)=='OK' .And. AllTrim(Z4_ARQRET)<>'' ", 	"BR_VERDE"})
-	aAdd( aColors, {" AllTrim(Z4_CODRET)<>'OK' .And. AllTrim(Z4_ARQRET)<>'' ", 	"BR_VERMELHO"})
-	             
-	// Campos do MarkBrowse
-	aCpos := {"Z4_MARKBR","Z4_LOTE","Z4_OPEMOV","Z4_VEIC","Z4_CHASSI","Z4_MODELO","Z4_DESCRI","Z4_ANOFAB","Z4_ANOMOD","Z4_ARQENV","Z4_DTAENV","Z4_ARQRET","Z4_DTARET","Z4_CODRET","Z4_DESCRET"}
-	dbSelectArea("SX3")
-	dbSetOrder(2)
-	For nI := 1 To Len(aCpos)
-	   SX3->(dbSeek(aCpos[nI]))
-	   aAdd(aCampos,{X3_CAMPO,"",Iif(nI==1,"",Trim(X3_TITULO)),Trim(X3_PICTURE)})
-	Next
-
-    cFiltro := " "
-
-If !Empty(MV_PAR03) 
-       //cFiltro := "SUBS(SZ4->Z4_VEIC,1,3)=SUBS(MV_PAR03,1,3)" 
-	    cFiltro += "SUBS(SZ4->Z4_CODMAR,1,3)=SUBS(MV_PAR03,1,3)"   
-	    If MV_PAR04 == 1 
-	   		ZVEIF006()
+	//U_CVMSER2P()
+	FwMsgRun(,{ |_oSay| U_CVMSER2P( @_lRet, @_oSay ) }, "Selecionando registros", "Aguarde...")  
+	If !_lRet 
+		Return Nil
+	Endif 
+   	cFiltro 	:= " "
+	aDadosLi	:= {}
+    If !Empty(MV_PAR03) 
+	    cFiltro += "Z4_CODMAR = '"+SUBS(MV_PAR03,1,3)+"' "   
+	    If MV_PAR04 == 1  //selecionou que tem que ler arquivo
+			U_ZVEIF006()
 			If Len(aDadosLi) > 0
-				cFiltro += " .AND. ( "
+				cFiltro += " AND ( "
 	        	For y := 1 TO Len(aDadosLi)
 		    		If aDadosLi[y][1] <> "CHASSI"   
-        	         	cFiltro += "ALLTRIM(SZ4->Z4_CHASSI) = '" + aDadosLi[y][1] +"' "+ If(y < Len(aDadosLi) , " .OR. "," )")
+        	         	cFiltro += "TRIM(LTRIM(Z4_CHASSI)) = '" + AllTrim(aDadosLi[y][1]) +"' "+ If(y < Len(aDadosLi) , " OR "," )")
         			ENDIF
         		Next y
-			MsgInfo("Foram localizados: "+ cValToChar(Len(aDadosLi)) ,"Chassis")	
+	    		MsgInfo("Foram localizados: "+ cValToChar(Len(aDadosLi)) ,"Chassis")	
+			Else 
+	    		//MsgInfo("Não Foram localizados Chassis")	
+				Return nil
     		Endif
 		Endif 
-Endif
-   
-    /*If !Empty(MV_PAR05)    
-       cFiltro += SZ4->Z4_MODELO=AllTrim(MV_PAR05)
     Endif
-	If !Empty(MV_PAR04) 
-	   cFiltro += SZ4->Z4_CHASSI = AllTrim(mv_par04) 
-	EndIf 
-	If !Empty(MV_PAR06) 
-		cFiltro += SZ4->Z4_ANOFAB=SUBS(MV_PAR06,1,4)
-		cFiltro += SZ4->Z4_ANOMOD=SUBS(MV_PAR06,5,4)
-	EndIf*/
 
-	DbSelectArea("SZ4")
-	aArea := GetArea()
-	cKey  := IndexKey()
-	cArq := CriaTrab( Nil, .F. )
-	IndRegua("SZ4", cArq, cKey,, cFiltro)
-	nIndex := RetIndex("SZ4")
-	nIndex := nIndex + 1
-	DbSelectArea("SZ4")
-	SZ4->(DbSetOrder(nIndex))
-	SZ4->(DbGoTop())
-	
-	// Apresenta o MarkBrowse
-	MarkBrow("SZ4","Z4_MARKBR","SZ4->Z4_CODRET",aCampos,/*lInverte*/,cMarca,"U_ZDupClick()",,,,"U_CVMSER1M()",,,,aColors,)
-	
-	// Desfaz o indice e filtro temporario
-	DbSelectArea("SZ4")
-	RetIndex("SZ4")
-	Set Filter To 
-	cArq += OrdBagExt()
-	FErase( cArq )
-	RestArea( aArea )
+	// Instanciamento da Classe de Browse
+	oBrowse := FWMarkBrowse():New()
+	oBrowse:SetAlias('SZ4')
+	oBrowse:SetDescription(OemToAnsi(cCadastro))   //Veículos
+    oBrowse:SetFieldMark( 'Z4_MARKBR' )
+    //oBrowse:SetValid({||U_ZVF2VLD()})
+    oBrowse:DisableDetails()
+	oBrowse:DisableReport()
+    oBrowse:SetOnlyFields({"Z4_MARKBR","Z4_LOTE","Z4_OPEMOV","Z4_VEIC","Z4_CHASSI","Z4_MODELO","Z4_DESCRI","Z4_ANOFAB","Z4_ANOMOD","Z4_ARQENV","Z4_DTAENV","Z4_ARQRET","Z4_DTARET","Z4_CODRET","Z4_DESCRET"})
+	//oBrowse:AddFilter('Veiculos Serpro',"@ VV1_IMOBI = '1' OR (VV1_ESTVEI = '0' AND ( ( VV1_SITVEI='0' AND VV1_TRACPA<>' ' ) OR VV1_SITVEI IN ('2','8') ))",.t.,.t.,)
+	oBrowse:AddFilter('Veiculos Serpro',"@ "+cFiltro,.t.,.t.,)
 
-Return Nil
+	//Legendas
+	oBrowse:AddLegend(" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)=='' ", "BR_BRANCO", "Nenhuma ação tomada")
+	oBrowse:AddLegend(" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)<>'' ", "BR_AZUL"  , "Arquivos Gerados")
+	oBrowse:AddLegend(" AllTrim(Z4_CODRET)=='OK' .And. AllTrim(Z4_ARQRET)<>'' ", "BR_VERDE" , "Retorno com sucesso")
+	oBrowse:AddLegend(" AllTrim(Z4_CODRET)<>'OK' .And. AllTrim(Z4_ARQRET)<>'' ", "BR_VERMELHO", "Retorno com Falha")
 
 
-/*/{Protheus.doc} CVMSER1M
-//TODO Marca ou desmarca o registro para processamento 
+	//oBrowse:AddButton("Pesquisar"							, { || AxPesqui()                      		} , , , , .F. , 1 )
+ 	oBrowse:AddButton("Gera arquivo"  	, { || FWMsgRun(, {|_oSay| U_CVMSER2G( cFiltro ) }, "Gerar Arquivo", "Gerando Arquivo") 	},,,, .F., 1 )  
+ 	oBrowse:AddButton("Retorna arquivo"	, { || FWMsgRun(, {|_oSay| U_CVMSER2R( )         }, "Retorno Arquivo", "Processando Retorno") },,,, .F., 1 )  
+	oBrowse:AddButton("Visualizar"		, { || AxVisual("SZ4",SZ4->(Recno()),2)													},,,, .F. , 2 )
+	oBrowse:AddButton("Legenda"			, { || U_CVMSER2L()                      												},,,, .F. , 2 )
 
+	//oBrowse:AddButton("Gera arquivo"						, { || U_CVMSER2G( cFiltro )                      	} , , , , .F. , 1 )
+	//oBrowse:AddButton("Retorna arquivo"						, { || U_CVMSER2R()                      	} , , , , .F. , 1 )
+
+	/*
+	oBrowse := FWMarkBrowse():New()
+	oBrowse:SetAlias('SZ4')
+	oBrowse:SetDescription(OemToAnsi(cCadastro))   //Veículos
+    oBrowse:SetFieldMark( 'Z4_MARKBR' )
+//    oBrowse:SetValid({||U_ZVF2VLD()})
+    oBrowse:DisableDetails()
+	oBrowse:DisableReport()
+
+	//Instanciando o FWMBrowse - Somente com dicionário de dados
+	//oBrowse:= FWMBrowse():New()
+	//Setando a tabela de cadastro de chassis par envio SERPRO
+	//oBrowse:SetAlias('SZ4')
+	//Setando a descrição da rotina
+	//oBrowse:SetDescription(cCadastro)
+	//Exibiando somente os campos referentes ao cadastro 
+    oBrowse:SetOnlyFields({"Z4_MARKBR","Z4_LOTE","Z4_OPEMOV","Z4_VEIC","Z4_CHASSI","Z4_MODELO","Z4_DESCRI","Z4_ANOFAB","Z4_ANOMOD","Z4_ARQENV","Z4_DTAENV","Z4_ARQRET","Z4_DTARET","Z4_CODRET","Z4_DESCRET"})
+
+	//Filtrando os registros 
+	oBrowse:SetFilterDefault( cFiltro )
+
+	//Legendas
+	oBrowse:AddLegend(" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)=='' ", "BR_BRANCO", "Nenhuma ação tomada")
+	oBrowse:AddLegend(" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)<>'' ", "BR_AZUL"  , "Arquivos Gerados")
+	oBrowse:AddLegend(" AllTrim(Z4_CODRET)=='OK' .And. AllTrim(Z4_ARQRET)<>'' ", "BR_VERDE" , "Retorno com sucesso")
+	oBrowse:AddLegend(" AllTrim(Z4_CODRET)<>'OK' .And. AllTrim(Z4_ARQRET)<>'' ", "BR_VERMELHO", "Retorno com Falha")
+	*/
+	//Ativa o Browse
+	oBrowse:Activate()
+	RestArea(aArea)
+Return nil
+
+
+
+ /*/{Protheus.doc} CVMSER2L
+//TODO Cria legenda para usuario identificar os registros
 @author 	Alex Lima
 @since 		28/10/2018
 @version 	P12
+@type 		function
 /*/
-User Function CVMSER1M()
+User Function CVMSER2L()
+Local aCor := {}
+	
+	aAdd(aCor,{"BR_BRANCO", 	"Nenhuma ação tomada"})
+	aAdd(aCor,{"BR_AZUL", 		"Arquivos Gerados"})
+	aAdd(aCor,{"BR_VERDE", 		"Retorno com sucesso"})
+	aAdd(aCor,{"BR_VERMELHO", 	"Retorno com Falha"})
+	
+	BrwLegenda(cCadastro,OemToAnsi("Registros de processamentos"),aCor)
+Return Nil 
 
-	If IsMark("Z4_MARKBR", cMarca )
-		RecLock("SZ4",.F.)
-		SZ4->Z4_MARKBR := Space(2)
-		MsUnLock()
-	Else
-		If SZ4->Z4_CODRET <> "OK"
-			RecLock("SZ4",.F.)
-			SZ4->Z4_MARKBR := cMarca
-			MsUnLock()
+
+/*/{Protheus.doc} CVMSER2G
+//TODO Geração do arquivo para envio.
+@author 	Alex Lima
+@since 		28/10/2018
+@version 	P12
+@Obs 		Sem a variavel do Filtro trara diversos registos que possuem a marcação ok
+@History	GAP298 - Ajuste no marcar todos na geração do SERPRO DAC 27/11/2024
+					 Implementado Pesquisa com filtro utilizado no Browse
+					 Retirar seleção	
+/*/
+User Function CVMSER2G(  _cFiltro )
+Local aArea 		:= GetArea()
+Local lRet 			:= .F.
+Local _cAliasPesq	:= GetNextAlias()   
+Local _cWhere		:= ""
+Local _cMarca 		:= oBrowse:Mark()
+
+Default _cFiltro := ""
+
+	If !Empty(_cFiltro) 
+		_cWhere := " AND "+ _cFiltro
+	Endif
+	_cWhere := "%"+_cWhere+"%"
+
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		SELECT 	SZ4.R_E_C_N_O_ NREGSZ4
+		FROM  %Table:SZ4% SZ4 
+		WHERE 	SZ4.Z4_FILIAL 	=  %xFilial:SZ4% 
+			AND SZ4.Z4_MARKBR	=  %Exp:_cMarca% 
+			AND SZ4.Z4_CODRET 	<> 'OK'
+			AND SZ4.%notDel%
+			%Exp:_cWhere%
+	EndSql
+	(_cAliasPesq)->(DbGoTop())
+	If (_cAliasPesq)->(Eof())
+		MsgInfo("Não existem itens selecionados para gerar o arquivo. Por favor selecione algum item.", "Selecionar itens")
+		Return Nil
+	Endif 
+
+	Private aRegs 	:= {}
+	aRegs 	:= {}
+	While (_cAliasPesq)->(!Eof())
+		SZ4->(DbGoto((_cAliasPesq)->NREGSZ4))
+	   	aAdd( aRegs, {	SZ4->Z4_FILIAL,; 
+						SZ4->Z4_CHASSI,;
+						SZ4->Z4_LOTE,;
+						SZ4->Z4_OPEMOV,;
+						(_cAliasPesq)->NREGSZ4}) 
+		//Retirar Seleção
+		RecLock("SZ4", .F.)
+		SZ4->Z4_MARKBR 	:= ""
+		SZ4->(MsUnLock())
+					
+		(_cAliasPesq)->(DbSkip())
+	EndDo
+
+	If MsgYesNo("Confirma a geração do arquivo?", "Confirma geração")
+		lRet := fGeraAux( aRegs )
+		If lRet
+			MsgInfo("Arquivo de envio gerado com sucesso.","Geração do arquivo")
+		Else
+			MsgInfo("Falha na geração do arquivo de envio.","Geração do arquivo")
 		EndIf
+	Endif
+
+	If Select(_cAliasPesq) <> 0
+		(_cAliasPesq)->(DbCloseArea())
+		Ferase(_cAliasPesq+GetDBExtension())
+	Endif  
+	RestArea(aArea)
+	oBrowse:Refresh(.T.)
+Return Nil
+
+
+/*/{Protheus.doc} CVMSER2R
+//TODO Leitura do arquivo de retorno.
+@author 	Alex Lima
+@since 		28/10/2018
+@version 	P12
+@history 	08/11/2018, Alex Lima, Desenvolvimento inicial efetuado sem o documento de leiaute, apenas com a regra passada pelo analista TOTVS.
+/*/
+User Function CVMSER2R()
+Local aArea 			:= GetArea()
+Local cLine 			:= ""
+Local cChassi 			:= ""
+Local cMsgRet 			:= ""
+Local cCodRet 			:= ""
+Local cArq 				:= cGetFile("Documentos LS|*.LS|",OemToAnsi("Selecionar o arquivo de retorno..."),0,"C:\",.T.,GETF_LOCALHARD, .F.)
+Local nHandle 			:= 0
+Local nCountOk 			:= 0
+Local nCountEr 			:= 0
+	
+	nHandle := FT_FUse(cArq)
+	If nHandle = -1
+		MsgInfo("Falha na leitura do arquivo.","Leitura do arquivo")
+		Return
 	EndIf
+	
+	DbSelectArea("SZ4")
+	SZ4->(DbSetOrder(2)) // Z4_FILIAL + Z4_CHASSI + Z4_LOTE + Z4_ANOLOTE
+	FT_FGoTop()
+	While !FT_FEOF()
+		cLine := ""
+		cLine := FT_FReadLn()
+	
+		cChassi := SubString(cLine,1,17)
+		If SZ4->( !DbSeek( xFilial("SZ4") + cChassi ) )
+			FT_FSKIP()
+			Loop
+		EndIf
+		
+		If SZ4->Z4_CODRET == "OK"
+			FT_FSKIP()
+			Loop
+		EndIf
+		
+		cMsgRet := ""
+		cMsgRet := SubString(cLine,22,50)
+		cCodRet := ""
+		cCodRet := Iif( AllTrim(cMsgRet) == "INCLUIDO", "OK", "ER")
+		
+		RecLock("SZ4", .F.)
+		SZ4->Z4_ARQRET 	:= Right(AllTrim(cArq), 30)
+		SZ4->Z4_DTARET 	:= dDataBase
+		SZ4->Z4_CODRET 	:= cCodRet
+		SZ4->Z4_DESCRET := SubString(cMsgRet, 1, 100)
+		SZ4->(MsUnLock())
 
-Return .T.
+		If cCodRet == "OK"
+			nCountOK++
+		ElseIf cCodRet == "ER"
+			nCountEr++
+		EndIf
+		FT_FSKIP()
+	EndDo
+	
+	FT_FUSE()
+	DbSelectArea("SZ4")
+	SZ4->(DbCloseArea())
+	
+	MsgInfo("Leitura efetuada com sucesso."+Enter+Enter+;
+			"Foram processados "+ cValToChar(nCountEr) +" com <font color='red'><b>erro</b></font>."+Enter+;
+			"Foram processados "+ cValToChar(nCountOk) +" com <font color='blue'><b>sucesso</b></font>." ,"Processamento de retorno do arquivo")
+	
+	RestArea(aArea)
+Return Nil 
 
 
-/*/{Protheus.doc} CVMSER1P
-//TODO Popula o arquivo de dados SZ4, de acordo com as informações do pergunte
-
+/*/{Protheus.doc} CVMSER2P
+//Popula o arquivo de dados SZ4, de acordo com as informações do pergunte
 @author 	Alex Lima
 @since 		29/10/2018
 @version 	P12
+@Obs		
+@History	GAP298 - Ajuste no marcar todos na geração do SERPRO DAC 27/11/2024
+					 Implementado Regua e variavel de tetorno
 /*/
-User Function CVMSER1P()
-Local aArea 	:= GetArea()
-Local cSql001 	:= ""
-Local cAliasZ4 	:= ""
-Local _lNovo 	:= .T.
-//Local cSql002 			:= ""
-//Local cAlD1D2 			:= ""
+User Function CVMSER2P(_lRet , _oSay)
+Local aArea 			:= GetArea()
+Local cSql001 			:= ""
+Local cAliasZ4 			:= ""
+Local _lNovo 			:= .T.
+Local _nLidos 			:= 0
+Local _nAtualizados 	:= 0 
+
+	_lRet		:= .F.  //inicio retorno como falso caso não localizr 
 	
-	//alert(mv_par03)
 	// Consulta principal
 	cAliasZ4 := GetNextAlias()
 	cSql001 := " "
@@ -244,13 +378,10 @@ Local _lNovo 	:= .T.
 	If !Empty(MV_PAR03)     
         cSql001 += "      AND VV1.VV1_CODMAR = '" + AllTrim( MV_PAR03 ) + "' "
 	EndIf
-	memowrite('C:\temp\consulta.sql',cSql001)
+	//memowrite('C:\temp\consulta.sql',cSql001)
 
-    //cSql001 := ChangeQuery(cSql001)
 	DbUseArea(.T.,"TOPCONN",TCGENQRY(,,cSql001),cAliasZ4,.F.,.T.)
 
-	//FwMsgRun(,{|| DbUseArea( .T., "TOPCONN", TcGenQry(, , cSql001), cAliasZ4, .T., .T.)},,"Executando consulta na base de dados.")
-	
 	If (cAliasZ4)->(EoF())
 		MsgInfo("Não foram encontradas informações com os filtros informados. Por favor, revise os filtros.", "Sem novas informações")
 		Return nIL
@@ -260,8 +391,14 @@ Local _lNovo 	:= .T.
 	SZ4->(dbSetOrder(2)) // Z4_FILIAL + Z4_CHASSI + Z4_LOTE + Z4_ANOLOTE
 	DbSelectArea(cAliasZ4)
 	(cAliasZ4)->(DbGoTop())
-
+	_lRet			:= .T.    //indica que ira processar algum registro 
+	_nLidos 		:= 0
+	_nAtualizados 	:= 0 
 	While (cAliasZ4)->(!Eof())
+		_nLidos ++
+		_oSay:SetText("Verificando - Reg Lidos "+StrZero(_nLidos,7)+ " Reg Atualizados "+StrZero(_nAtualizados,7))
+		ProcessMessage()
+
 		cChassi := " "
 		cChassi := PadR( (cAliasZ4)->VVA_CHASSI, TamSx3("Z4_CHASSI")[1] )
 		If	AllTrim( cChassi ) == " "
@@ -272,6 +409,7 @@ Local _lNovo 	:= .T.
 			(cAliasZ4)->( DbSkip() )
 			Loop
 		EndIf
+		_nAtualizados ++
 		_lNovo := SZ4->( !DbSeek( xFilial("SZ4") + cChassi ) )
 		//para alteração validar se esta com referencia OK
 		If If(!_lNovo,AllTrim(SZ4->Z4_CODRET) <> "OK",.T.)
@@ -298,83 +436,52 @@ Local _lNovo 	:= .T.
 Return
 
 
-/*/{Protheus.doc} CVMSER1G
-//TODO Geração do arquivo para envio.
+/*/{Protheus.doc} CriaSx1
+//TODO Cria grupo de perguntas, caso não exista.
 
 @author 	Alex Lima
 @since 		28/10/2018
 @version 	P12
+@type 		function
 /*/
-User Function CVMSER1G()
-Local aArea 		:= GetArea()
-Local lRet 			:= .F.
-Local _cAliasPesq	:= GetNextAlias()   
+Static Function CriaSx1()
 
-Private aRegs 	:= {}
-
-	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
-		SELECT 	SZ4.R_E_C_N_O_ NREGSZ4
-		FROM  %Table:SZ4% SZ4 
-		WHERE 	SZ4.Z4_FILIAL 	=  %xFilial:SZ4% 
-			AND SZ4.Z4_MARKBR	=  %Exp:cMarca% 
-			AND SZ4.Z4_CODRET 	<> 'OK'
-			AND SZ4.%notDel%
-	EndSql
-	(_cAliasPesq)->(DbGoTop())
-	If (_cAliasPesq)->(Eof())
-		MsgInfo("Não existem itens selecionados para gerar o arquivo. Por favor selecione algum item.", "Selecionar itens")
-		Return Nil
-	Endif 
-
-	aRegs 	:= {}
-	While (_cAliasPesq)->(!Eof())
-		SZ4->(DbGoto((_cAliasPesq)->NREGSZ4))
-	   	aAdd( aRegs, {	SZ4->Z4_FILIAL,; 
-						SZ4->Z4_CHASSI,;
-						SZ4->Z4_LOTE,;
-						SZ4->Z4_OPEMOV,;
-						(_cAliasPesq)->NREGSZ4}) 
-		(_cAliasPesq)->(DbSkip())
-	EndDo
-	/*
-	DbSelectArea("SZ4")
-	SZ4->(DbSetOrder(2))
-	SZ4->(DbGoTop())
-	While SZ4->(!Eof())
-	   If SZ4->Z4_MARKBR <> cMarca .Or. SZ4->Z4_CODRET == "OK"
-	      SZ4->(dbSkip())
-	      Loop
-	   Endif
-	   aAdd( aRegs, {SZ4->Z4_FILIAL, SZ4->Z4_CHASSI, SZ4->Z4_LOTE, SZ4->Z4_OPEMOV} )
-	   SZ4->(dbSkip())
-	EndDo
+Local aAreaAnt 	:= GetArea()
+Local aAreaSX1 	:= SX1->(GetArea())
+Local nY 		:= 0
+Local nJ 		:= 0
+Local aReg 		:= {}
 	
-	If Len(aRegs) == 0
-		MsgInfo("Não existem itens selecionados para gerar o arquivo. Por favor selecione algum item.", "Selecionar itens")
-		Return Nil
-	EndIf
-	*/
-
-	If MsgYesNo("Confirma a geração do arquivo?", "Confirma geração")
-		lRet := fGeraAux( aRegs )
-		If lRet
-			MsgInfo("Arquivo de envio gerado com sucesso.","Geração do arquivo")
-		Else
-			MsgInfo("Falha na geração do arquivo de envio.","Geração do arquivo")
+	aAdd(aReg,{cPerg,"01","Data Inicial  ","mv_ch1","D", 08,0,0,"G","","mv_par01","","","","","","","","","","","","","","",""})
+	aAdd(aReg,{cPerg,"02","Data Final    ","mv_ch2","D", 08,0,0,"G","(mv_par02>=mv_par01)","mv_par02","","","","","","","","","","","","","","",""})
+	aAdd(aReg,{cPerg,"03","Marca         ","mv_ch3","C", 03,0,0,"G","","mv_par03","","","","","","","","","","","","","","","VE1_A"})
+	aAdd(aReg,{cPerg,"04","Importar CSV	 ","mv_ch4","N", 01,0,0,"C","","mv_par04","Sim","","","","","Não","","","","","","","","",""})
+	
+	//aAdd(aReg,{cPerg,"05","Modelo      ","mv_ch5","C", 03,0,0,"G","","mv_par05","","","","","","","","","","","","","","","VV2"})
+	//aAdd(aReg,{cPerg,"06","Ano Fab/Modelo","mv_ch6","C", 09,0,0,"G","","mv_par06","","","","","","","","","","","","","","","","","","","@R 9999-9999"})
+	aAdd(aReg,{"X1_GRUPO","X1_ORDEM","X1_PERGUNT","X1_VARIAVL","X1_TIPO","X1_TAMANHO","X1_DECIMAL","X1_PRESEL","X1_GSC","X1_VALID","X1_VAR01","X1_DEF01","X1_CNT01","X1_VAR02","X1_DEF02","X1_CNT02","X1_VAR03","X1_DEF03","X1_CNT03","X1_VAR04","X1_DEF04","X1_CNT04","X1_VAR05","X1_DEF05","X1_CNT05","X1_F3","X1_PYME","X1_GRPSXG","X1_HELP","X1_PICTURE"})
+	
+	DbSelectArea("SX1")
+	DbSetOrder(1)
+	For ny := 1 To Len(aReg) - 1
+		If !DbSeek( PadR( aReg[ny,1], 10) + aReg[ny,2])
+			RecLock("SX1", .T.)
+			For nJ := 1 To Len(aReg[ny])
+				FieldPut( FieldPos( aReg[Len( aReg)][nJ] ), aReg[ny,nJ] )
+			Next nJ
+			MsUnlock()
 		EndIf
-	Endif
+	Next ny	
+	
+	RestArea(aAreaSX1)
+	RestArea(aAreaAnt)
 
-	If Select(_cAliasPesq) <> 0
-		(_cAliasPesq)->(DbCloseArea())
-		Ferase(_cAliasPesq+GetDBExtension())
-	Endif  
-	RestArea(aArea)
 Return Nil
+
 
 
 /*/{Protheus.doc} fGeraAux
 //TODO Executa a leitura dos itens selecionados e faz a geração do arquivo
-
 @author 	Alex Lima
 @since 		28/10/2018
 @version 	P12
@@ -748,273 +855,3 @@ Local _cTipoMontgem		:= ""
 	RestArea(aArea)
 Return lRet
 
-
-/*/{Protheus.doc} CVMSER1R
-//TODO Leitura do arquivo de retorno.
-
-@author 	Alex Lima
-@since 		28/10/2018
-@version 	P12
-
-@history 	08/11/2018, Alex Lima, Desenvolvimento inicial efetuado sem o documento de leiaute, apenas com a regra passada pelo analista TOTVS.
-/*/
-User Function CVMSER1R()
-Local aArea 			:= GetArea()
-Local cLine 			:= ""
-Local cChassi 			:= ""
-Local cMsgRet 			:= ""
-Local cCodRet 			:= ""
-Local cArq 				:= cGetFile("Documentos LS|*.LS|",OemToAnsi("Selecionar o arquivo de retorno..."),0,"C:\",.T.,GETF_LOCALHARD, .F.)
-Local nHandle 			:= 0
-Local nCountOk 			:= 0
-Local nCountEr 			:= 0
-	
-	nHandle := FT_FUse(cArq)
-	If nHandle = -1
-		MsgInfo("Falha na leitura do arquivo.","Leitura do arquivo")
-		Return
-	EndIf
-	
-	DbSelectArea("SZ4")
-	SZ4->(DbSetOrder(2)) // Z4_FILIAL + Z4_CHASSI + Z4_LOTE + Z4_ANOLOTE
-	FT_FGoTop()
-	While !FT_FEOF()
-		cLine := ""
-		cLine := FT_FReadLn()
-	
-		cChassi := SubString(cLine,1,17)
-		If SZ4->( !DbSeek( xFilial("SZ4") + cChassi ) )
-			FT_FSKIP()
-			Loop
-		EndIf
-		
-		If SZ4->Z4_CODRET == "OK"
-			FT_FSKIP()
-			Loop
-		EndIf
-		
-		cMsgRet := ""
-		cMsgRet := SubString(cLine,22,50)
-		cCodRet := ""
-		cCodRet := Iif( AllTrim(cMsgRet) == "INCLUIDO", "OK", "ER")
-		
-		RecLock("SZ4", .F.)
-		SZ4->Z4_ARQRET 	:= Right(AllTrim(cArq), 30)
-		SZ4->Z4_DTARET 	:= dDataBase
-		SZ4->Z4_CODRET 	:= cCodRet
-		SZ4->Z4_DESCRET := SubString(cMsgRet, 1, 100)
-		SZ4->(MsUnLock())
-
-		If cCodRet == "OK"
-			nCountOK++
-		ElseIf cCodRet == "ER"
-			nCountEr++
-		EndIf
-		FT_FSKIP()
-	EndDo
-	
-	FT_FUSE()
-	DbSelectArea("SZ4")
-	SZ4->(DbCloseArea())
-	
-	MsgInfo("Leitura efetuada com sucesso."+Enter+Enter+;
-			"Foram processados "+ cValToChar(nCountEr) +" com <font color='red'><b>erro</b></font>."+Enter+;
-			"Foram processados "+ cValToChar(nCountOk) +" com <font color='blue'><b>sucesso</b></font>." ,"Processamento de retorno do arquivo")
-	
-	RestArea(aArea)
-Return Nil 
- 
- 
- /*/{Protheus.doc} CVMSER1L
-//TODO Cria legenda para usuario identificar os registros
-
-@author 	Alex Lima
-@since 		28/10/2018
-@version 	P12
-@type 		function
-/*/
-User Function CVMSER1L()
-Local aCor := {}
-	
-	aAdd(aCor,{"BR_BRANCO", 	"Nenhuma ação tomada"})
-	aAdd(aCor,{"BR_AZUL", 		"Arquivos Gerados"})
-	aAdd(aCor,{"BR_VERDE", 		"Retorno com sucesso"})
-	aAdd(aCor,{"BR_VERMELHO", 	"Retorno com Falha"})
-	
-	BrwLegenda(cCadastro,OemToAnsi("Registros de processamentos"),aCor)
-Return Nil 
-
-/*/{Protheus.doc} CriaSx1
-//TODO Cria grupo de perguntas, caso não exista.
-
-@author 	Alex Lima
-@since 		28/10/2018
-@version 	P12
-@type 		function
-/*/
-Static Function CriaSx1()
-
-Local aAreaAnt 	:= GetArea()
-Local aAreaSX1 	:= SX1->(GetArea())
-Local nY 		:= 0
-Local nJ 		:= 0
-Local aReg 		:= {}
-	
-	aAdd(aReg,{cPerg,"01","Data Inicial  ","mv_ch1","D", 08,0,0,"G","","mv_par01","","","","","","","","","","","","","","",""})
-	aAdd(aReg,{cPerg,"02","Data Final    ","mv_ch2","D", 08,0,0,"G","(mv_par02>=mv_par01)","mv_par02","","","","","","","","","","","","","","",""})
-	aAdd(aReg,{cPerg,"03","Marca         ","mv_ch3","C", 03,0,0,"G","","mv_par03","","","","","","","","","","","","","","","VE1_A"})
-	aAdd(aReg,{cPerg,"04","Importar CSV	 ","mv_ch4","N", 01,0,0,"C","","mv_par04","Sim","","","","","Não","","","","","","","","",""})
-	
-	//aAdd(aReg,{cPerg,"05","Modelo      ","mv_ch5","C", 03,0,0,"G","","mv_par05","","","","","","","","","","","","","","","VV2"})
-	//aAdd(aReg,{cPerg,"06","Ano Fab/Modelo","mv_ch6","C", 09,0,0,"G","","mv_par06","","","","","","","","","","","","","","","","","","","@R 9999-9999"})
-	aAdd(aReg,{"X1_GRUPO","X1_ORDEM","X1_PERGUNT","X1_VARIAVL","X1_TIPO","X1_TAMANHO","X1_DECIMAL","X1_PRESEL","X1_GSC","X1_VALID","X1_VAR01","X1_DEF01","X1_CNT01","X1_VAR02","X1_DEF02","X1_CNT02","X1_VAR03","X1_DEF03","X1_CNT03","X1_VAR04","X1_DEF04","X1_CNT04","X1_VAR05","X1_DEF05","X1_CNT05","X1_F3","X1_PYME","X1_GRPSXG","X1_HELP","X1_PICTURE"})
-	
-	DbSelectArea("SX1")
-	DbSetOrder(1)
-	For ny := 1 To Len(aReg) - 1
-		If !DbSeek( PadR( aReg[ny,1], 10) + aReg[ny,2])
-			RecLock("SX1", .T.)
-			For nJ := 1 To Len(aReg[ny])
-				FieldPut( FieldPos( aReg[Len( aReg)][nJ] ), aReg[ny,nJ] )
-			Next nJ
-			MsUnlock()
-		EndIf
-	Next ny	
-	
-	RestArea(aAreaSX1)
-	RestArea(aAreaAnt)
-
-Return Nil
-
-Static Function ZVEIF006()
-	Local cTitulo1  := "Selecione o arquivo para Carga "
-	Local cExtens   := "Arquivo CSV | *.CSV"
-	Local cMainPath := "C:\"
-	Local cArqLog   := ""
-	Public _cFile990:= ""
-
-	////U_ZGENUSER( <ID User> , <"NOME DA FUNÇÃO"> , <.F.=Não Exibe Msg; .T.=Exibe Msg> )
-	//IF U_ZGENUSER( RetCodUsr() ,"ZVEIF006" ,.T.) = .F.
-	//	RETURN Nil
-	//ENDIF
-
-	_cFile990 := cGetFile(cExtens,cTitulo1,,cMainPath,.T.)
-
-	If !File(_cFile990)
-		MsgAlert("Arquivo CSV: " + _cFile990 + " não localizado","[ZVEIF006] - Atenção")
-	Else
-
-		Processa({|| ZCOMF99B(_cFile990,@cArqLog)}, "[ZVEIF006] - Carga de Dados.", "Aguarde .... Realizando a carga dos registros...." )
-
-	Endif
-
-Return NIL
-
-
-/*/
-	{Protheus.doc} ZVEIF006
-	@param
-	@author Antonio Oliveira ZCOMF99B
-	@version P12.1.23
-	@since 25/04/2023
-	@return NIL
-	@obs e chamdo pelo PE MA140BUT_PE cria opções: Importa Itens
-	@project
-	@history Importar itens da planilha excel (CSV)
-/*/
-Static Function ZCOMF99B(_cFile990,cArqLog)
-	Local cSeparador     := ";" // Separador do arquivo
-	Local aDados         := {} // Array dos dados da linha do laco
-	Local n              := 0
-	//Local _cAliasQry     := GetNextAlias()
-
-	Local nPosPesq       := 1 //Posição a pesquisar no Array
-	//Local aItens         := {}
-
-	Private _cFil  	     := FWCodFil()
-	Private aItsoma      := {}
-	Private aArea        := GetArea()
-	Private nQtdent      := 0
-	Private nCont        := 0
-	Private lErroGer
-
-	Public _nCtItem      := 0
-	Public _nLinAc       := 0
-
-	ProcRegua(311)    //311
-	IncProc()
-	FT_FUSE(_cFile990)
-	FT_FGOTOP()
-	//FT_FSKIP()
-
-	While !FT_FEOF()
-		cLinha	:= FT_FREADLN()
-
-		aDados	:= Separa(Alltrim(cLinha),cSeparador)
-
-		nCont++
-
-        IF nCont > 1
-		    aadd(aDadosLi, aClone(aDados))
-        ENDIF
-
-		FT_FSKIP(1)
-		IncProc()
-	EndDo
-
-
-	//FT_FUSE()
-
-	//lErroGer := CompacItem(aDadosli,nPosPesq)  //Somar itens idênticos + divisão 200
-
-	//IF !lErroGer
-
-		For n := 1 to Len(aDadosli)
-
-    		IncProc("Analisando linha " + cValToChar(n-1) + " de " + cValToChar(nCont-1) + "...")
-
-			IF  Empty(aDadosLi[nPosPesq])
-				LOOP
-			ENDIF
-
-
-		Next n
-
-
-
-	//ENDIF
-
-	RestArea(aArea)
-
-Return(aDadosLi)
-
-
-/*/{Protheus.doc} ZDupClick
-//Ação de duplo clique na coluna de marcação
-@author A. Carlos
-@since 18/09/20
-@version  
-@type function
-/*/
-User Function ZDupClick()
-SZ4->(DbGoTop())
-Do While SZ4->(!EoF())
-
- 	If IsMark("Z4_MARKBR", cMarca )
-		RecLock("SZ4",.F.)
-		SZ4->Z4_MARKBR := Space(2)
-		MsUnLock()
-	Else
-		If SZ4->Z4_CODRET <> "OK"
-			RecLock("SZ4",.F.)
-			SZ4->Z4_MARKBR := cMarca
-			MsUnLock()
-		EndIf
-	EndIf
-
-	SZ4->( DbSkip() )
-	//Loop
-
-Enddo
-
-Return(.T.)
