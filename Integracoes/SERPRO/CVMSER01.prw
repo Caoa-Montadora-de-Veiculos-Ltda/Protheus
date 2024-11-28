@@ -39,7 +39,7 @@ Local _oSay
 Local y 		
 	
 Private cMarca      := "OK"
-Private cCadastro   := OemToAnsi("Integra��o com o SERPRO")
+Private cCadastro   := OemToAnsi("Integracao com o SERPRO")
 Private cPerg       := "CVMSER01"
 Private cFiltro 	:= " "
 Private aDadosLi	:= {}
@@ -92,7 +92,7 @@ Private aDadosLi	:= {}
 	oBrowse:AddFilter('Veiculos Serpro',"@ "+cFiltro,.t.,.t.,)
 
 	//Legendas
-	oBrowse:AddLegend(" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)=='' ", "BR_BRANCO", "Nenhuma a��o tomada")
+	oBrowse:AddLegend(" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)=='' ", "BR_BRANCO", "Nenhuma acao tomada")
 	oBrowse:AddLegend(" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)<>'' ", "BR_AZUL"  , "Arquivos Gerados")
 	oBrowse:AddLegend(" AllTrim(Z4_CODRET)=='OK' .And. AllTrim(Z4_ARQRET)<>'' ", "BR_VERDE" , "Retorno com sucesso")
 	oBrowse:AddLegend(" AllTrim(Z4_CODRET)<>'OK' .And. AllTrim(Z4_ARQRET)<>'' ", "BR_VERMELHO", "Retorno com Falha")
@@ -151,7 +151,7 @@ Return nil
 User Function CVMSER2L()
 Local aCor := {}
 	
-	aAdd(aCor,{"BR_BRANCO", 	"Nenhuma a��o tomada"})
+	aAdd(aCor,{"BR_BRANCO", 	"Nenhuma acao tomada"})
 	aAdd(aCor,{"BR_AZUL", 		"Arquivos Gerados"})
 	aAdd(aCor,{"BR_VERDE", 		"Retorno com sucesso"})
 	aAdd(aCor,{"BR_VERMELHO", 	"Retorno com Falha"})
@@ -195,7 +195,7 @@ Default _cFiltro := ""
 	EndSql
 	(_cAliasPesq)->(DbGoTop())
 	If (_cAliasPesq)->(Eof())
-		MsgInfo("N�o existem itens selecionados para gerar o arquivo. Por favor selecione algum item.", "Selecionar itens")
+		MsgInfo("Nao existem itens selecionados para gerar o arquivo. Por favor selecione algum item.", "Selecionar itens")
 		Return Nil
 	Endif 
 
@@ -216,12 +216,12 @@ Default _cFiltro := ""
 		(_cAliasPesq)->(DbSkip())
 	EndDo
 
-	If MsgYesNo("Confirma a gera��o do arquivo?", "Confirma gera��o")
+	If MsgYesNo("Confirma a geracao do arquivo?", "Confirma geracao")
 		lRet := fGeraAux( aRegs )
 		If lRet
-			MsgInfo("Arquivo de envio gerado com sucesso.","Gera��o do arquivo")
+			MsgInfo("Arquivo de envio gerado com sucesso.","Geracao do arquivo")
 		Else
-			MsgInfo("Falha na gera��o do arquivo de envio.","Gera��o do arquivo")
+			MsgInfo("Falha na geracao do arquivo de envio.","Geracao do arquivo")
 		EndIf
 	Endif
 
@@ -383,7 +383,7 @@ Local _nAtualizados 	:= 0
 	DbUseArea(.T.,"TOPCONN",TCGENQRY(,,cSql001),cAliasZ4,.F.,.T.)
 
 	If (cAliasZ4)->(EoF())
-		MsgInfo("Não foram encontradas informações com os filtros informados. Por favor, revise os filtros.", "Sem novas informações")
+		MsgInfo("Nao foram encontradas informacoes com os filtros informados. Por favor, revise os filtros.", "Sem novas informacoes")
 		Return nIL
 	EndIf
 	
@@ -497,7 +497,7 @@ Local cRegFTP 			:= " "
 Local cNumLot 			:= " "
 //Local cMesFab 			:= " "	
 Local cModVei           := " "
-Local cArqDir 			:= cGetFile("Documentos LS|*.LS|LE|*.LE",OemToAnsi("Selecionar o diretório para geração..."),0,"C:\",.T.,GETF_LOCALHARD+GETF_RETDIRECTORY, .F.)
+Local cArqDir 			:= cGetFile("Documentos LS|*.LS|LE|*.LE",OemToAnsi("Selecionar o diretorio para geracao..."),0,"C:\",.T.,GETF_LOCALHARD+GETF_RETDIRECTORY, .F.)
 Local cArqName 			:= ""
 Local cArqAmb 			:= SuperGetMv("CAOA_VEI01", .F., "HO", "")
 Local nXi 				:= 0
@@ -535,7 +535,7 @@ Local _cTipoMontgem		:= ""
 	
 	nHandle := FCreate(cArqDir + cArqName)
 	If nHandle < 0
-		MSGINFO( "Não foi possível localizar o arquivo!!! ", "[CVMSER01] - Atenção" )
+		MSGINFO( "Nao foi possi�vel localizar o arquivo!!! ", "[CVMSER01] - Atencao" )
 		lRet := .F.
 		Return lRet
 	EndIf
@@ -557,7 +557,7 @@ Local _cTipoMontgem		:= ""
 	/* falta definição de onde vem este campo*/
 	cRegITP += PadR("AN31",04) 								// 070 a 073: CÓDIGO INTERNO DO CLIENTE < Código Cliente da Montadora, conforme tabela do DENATRAN (Obs. As Montadoras deverão solicitar este código ao DENATRAN) >
 	cRegITP += Space(80) 									// 074 a 153: ESPAÇO (FILLER) <Brancos>
-	cRegITP += Enter
+	cRegITP += cEnter
 	nContReg += 1
 	FWrite(nHandle, cRegITP )
 	
@@ -763,7 +763,7 @@ Local _cTipoMontgem		:= ""
 		cRegVF1 += SPACE(20) //VV1->VV1_SIMRAV								// 122 a 141: SIMRAV ID <Código de Identificação SIMRAV> 
 		cRegVF1 += StrZero(VV2->VV2_LCVM,05)					// 142 a 146: LCVM <Número da Licença para Uso da Configuração de Veículo ou Motor. Campo não obrigatório.>
 		cRegVF1 += Space(12) 									// 147 a 153: ESPAÇO (FILLER) <Brancos>
-		cRegVF1 += Enter
+		cRegVF1 += cEnter
 		nContReg += 1
 		FWrite(nHandle, cRegVF1 )
 	
@@ -793,9 +793,9 @@ Local _cTipoMontgem		:= ""
 		//cRegVF2 += PadL(StrTran(Alltrim(STR(Round(VV2->VV2_PESBRU * 0.001,2))),".",""),5,"0") 	// 101 a 105: PESO BRUTO TOTAL <Peso Bruto Total do veículo expresso em toneladas. Duas casas decimais: NNN,NN toneladas>
 		cRegVF2 += PadL(StrTran(Alltrim(Transform(VV2->VV2_PESBRU * 0.001, "@E 999.99")), ",", "" ), 5, "0")
 		cRegVF2 += StrZero(VV2->VV2_QTDEIX,02) 					// 106 a 107: NÚMERO DE EIXOS <Quantidade de Eixos do veículo>
-		cRegVF2 += StrZero(VV2->VV2_QTDPAS,03) 					// 108 a 110: CAPACIDADE MÁXIMA DE LOTAÇÃO <Quantidade máxima permitida de passageiros sentados>
+		cRegVF2 += StrZero(VV2->VV2_QTDPAS,03) 					// 108 a 110: CAPACIDADE MÝXIMA DE LOTAÇÃO <Quantidade máxima permitida de passageiros sentados>
 		cRegVF2 += Space(43)									// 111 a 153: ESPAÇO (FILLER) <Brancos>
-		cRegVF2 += Enter
+		cRegVF2 += cEnter
 		nContReg += 1
 		FWrite(nHandle, cRegVF2 )
 	
