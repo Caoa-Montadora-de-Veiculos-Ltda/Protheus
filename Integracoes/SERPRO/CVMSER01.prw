@@ -28,6 +28,7 @@ Obs......:
 					 Retirado MVC, Retirado Set Menu
 */
 
+Static cEnter := Chr(13)+Chr(10)
 Static oBrowse
 
 User function CVMSER01()
@@ -38,7 +39,7 @@ Local _oSay
 Local y 		
 	
 Private cMarca      := "OK"
-Private cCadastro   := OemToAnsi("Integração com o SERPRO")
+Private cCadastro   := OemToAnsi("Integracao com o SERPRO")
 Private cPerg       := "CVMSER01"
 Private cFiltro 	:= " "
 Private aDadosLi	:= {}
@@ -91,7 +92,7 @@ Private aDadosLi	:= {}
 	oBrowse:AddFilter('Veiculos Serpro',"@ "+cFiltro,.t.,.t.,)
 
 	//Legendas
-	oBrowse:AddLegend(" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)=='' ", "BR_BRANCO", "Nenhuma ação tomada")
+	oBrowse:AddLegend(" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)=='' ", "BR_BRANCO", "Nenhuma acao tomada")
 	oBrowse:AddLegend(" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)<>'' ", "BR_AZUL"  , "Arquivos Gerados")
 	oBrowse:AddLegend(" AllTrim(Z4_CODRET)=='OK' .And. AllTrim(Z4_ARQRET)<>'' ", "BR_VERDE" , "Retorno com sucesso")
 	oBrowse:AddLegend(" AllTrim(Z4_CODRET)<>'OK' .And. AllTrim(Z4_ARQRET)<>'' ", "BR_VERMELHO", "Retorno com Falha")
@@ -150,7 +151,7 @@ Return nil
 User Function CVMSER2L()
 Local aCor := {}
 	
-	aAdd(aCor,{"BR_BRANCO", 	"Nenhuma ação tomada"})
+	aAdd(aCor,{"BR_BRANCO", 	"Nenhuma acao tomada"})
 	aAdd(aCor,{"BR_AZUL", 		"Arquivos Gerados"})
 	aAdd(aCor,{"BR_VERDE", 		"Retorno com sucesso"})
 	aAdd(aCor,{"BR_VERMELHO", 	"Retorno com Falha"})
@@ -194,7 +195,7 @@ Default _cFiltro := ""
 	EndSql
 	(_cAliasPesq)->(DbGoTop())
 	If (_cAliasPesq)->(Eof())
-		MsgInfo("Não existem itens selecionados para gerar o arquivo. Por favor selecione algum item.", "Selecionar itens")
+		MsgInfo("Nao existem itens selecionados para gerar o arquivo. Por favor selecione algum item.", "Selecionar itens")
 		Return Nil
 	Endif 
 
@@ -215,12 +216,12 @@ Default _cFiltro := ""
 		(_cAliasPesq)->(DbSkip())
 	EndDo
 
-	If MsgYesNo("Confirma a geração do arquivo?", "Confirma geração")
+	If MsgYesNo("Confirma a geracao do arquivo?", "Confirma geracao")
 		lRet := fGeraAux( aRegs )
 		If lRet
-			MsgInfo("Arquivo de envio gerado com sucesso.","Geração do arquivo")
+			MsgInfo("Arquivo de envio gerado com sucesso.","Geracao do arquivo")
 		Else
-			MsgInfo("Falha na geração do arquivo de envio.","Geração do arquivo")
+			MsgInfo("Falha na geracao do arquivo de envio.","Geracao do arquivo")
 		EndIf
 	Endif
 
@@ -299,8 +300,8 @@ Local nCountEr 			:= 0
 	DbSelectArea("SZ4")
 	SZ4->(DbCloseArea())
 	
-	MsgInfo("Leitura efetuada com sucesso."+Enter+Enter+;
-			"Foram processados "+ cValToChar(nCountEr) +" com <font color='red'><b>erro</b></font>."+Enter+;
+	MsgInfo("Leitura efetuada com sucesso."+cEnter+cEnter+;
+			"Foram processados "+ cValToChar(nCountEr) +" com <font color='red'><b>erro</b></font>."+cEnter+;
 			"Foram processados "+ cValToChar(nCountOk) +" com <font color='blue'><b>sucesso</b></font>." ,"Processamento de retorno do arquivo")
 	
 	RestArea(aArea)
@@ -383,7 +384,7 @@ Local _nAtualizados 	:= 0
 	DbUseArea(.T.,"TOPCONN",TCGENQRY(,,cSql001),cAliasZ4,.F.,.T.)
 
 	If (cAliasZ4)->(EoF())
-		MsgInfo("Não foram encontradas informações com os filtros informados. Por favor, revise os filtros.", "Sem novas informações")
+		MsgInfo("Nao foram encontradas informacoes com os filtros informados. Por favor, revise os filtros.", "Sem novas informacoes")
 		Return nIL
 	EndIf
 	
@@ -497,7 +498,7 @@ Local cRegFTP 			:= " "
 Local cNumLot 			:= " "
 //Local cMesFab 			:= " "	
 Local cModVei           := " "
-Local cArqDir 			:= cGetFile("Documentos LS|*.LS|LE|*.LE",OemToAnsi("Selecionar o diretório para geração..."),0,"C:\",.T.,GETF_LOCALHARD+GETF_RETDIRECTORY, .F.)
+Local cArqDir 			:= cGetFile("Documentos LS|*.LS|LE|*.LE",OemToAnsi("Selecionar o diretorio para geracao..."),0,"C:\",.T.,GETF_LOCALHARD+GETF_RETDIRECTORY, .F.)
 Local cArqName 			:= ""
 Local cArqAmb 			:= SuperGetMv("CAOA_VEI01", .F., "HO", "")
 Local nXi 				:= 0
@@ -535,7 +536,7 @@ Local _cTipoMontgem		:= ""
 	
 	nHandle := FCreate(cArqDir + cArqName)
 	If nHandle < 0
-		MSGINFO( "Não foi possível localizar o arquivo!!! ", "[CVMSER01] - Atenção" )
+		MSGINFO( "Nao foi possi�vel localizar o arquivo!!! ", "[CVMSER01] - Atencao" )
 		lRet := .F.
 		Return lRet
 	EndIf
@@ -557,7 +558,7 @@ Local _cTipoMontgem		:= ""
 	/* falta definição de onde vem este campo*/
 	cRegITP += PadR("AN31",04) 								// 070 a 073: CÓDIGO INTERNO DO CLIENTE < Código Cliente da Montadora, conforme tabela do DENATRAN (Obs. As Montadoras deverão solicitar este código ao DENATRAN) >
 	cRegITP += Space(80) 									// 074 a 153: ESPAÇO (FILLER) <Brancos>
-	cRegITP += Enter
+	cRegITP += cEnter
 	nContReg += 1
 	FWrite(nHandle, cRegITP )
 	
@@ -601,7 +602,7 @@ Local _cTipoMontgem		:= ""
 	DbSelectArea("SW6")
 	SW6->(DbSetOrder(1)) // W2_FILIAL + W6_HAWB   
 	
-	// VF1 - DETALHES DO VEÍCULO (PARTE 1)
+	// VF1 - DETALHES DO VEÝCULO (PARTE 1)
 	For nXi := 1 To Len(aRegs)
 		cQuery :=  " SELECT * FROM " + RetSqlName("SD2") 
         cQuery +=  " WHERE D_E_L_E_T_ = ' '
@@ -659,7 +660,7 @@ Local _cTipoMontgem		:= ""
 		SF2->(dbSeek(xFilial("SF2")+cNF ))
 		cRegVF1 := ""
 		cRegVF1 += "VF1" 										// 001 a 003: IDENTIFICAÇÃO DO REGISTRO <VF1>
-		cRegVF1 += PadR(VV1->VV1_CHASSI,17) 					// 004 a 020: IDENTIFICAÇÃO DO VEÍCULO <VIN (Número do Chassi)>
+		cRegVF1 += PadR(VV1->VV1_CHASSI,17) 					// 004 a 020: IDENTIFICAÇÃO DO VEÝCULO <VIN (Número do Chassi)>
 		/*Quando é remarcado?*/
 		cRegVF1 += "N" 											// 021 a 021: CÓDIGO DE SITUAÇÃO DO VIN <N  Normal/ R  Remarcado>
 		/*Quando é exclusão?*/
@@ -676,8 +677,8 @@ Local _cTipoMontgem		:= ""
 		//cRegVF1 += "1" 											// 023 a 023: TIPO DE MONTAGEM <1  Completa/ 2  Incompleta>
 		cRegVF1 += _cTipoMontgem 								// 023 a 023: TIPO DE MONTAGEM <1  Completa/ 2  Incompleta>
 		cRegVF1 += PadR(VVC->VVC_GRUCOR,02) 					// 024 a 025: CÓDIGO DA COR PREDOMINANTE <Código de Cor conforme Tabela DENATRAN>
-		cRegVF1 += PadR(VV2->VV2_TIPVEI,02) 					// 026 a 027: CÓDIGO DO TIPO DE VEÍCULO <Código de Tipo de Veículo conforme Tabela DENATRAN>
-		cRegVF1 += StrZero(Val(VVE->VVE_ESPREN),02) 			// 028 a 029: CÓDIGO DA ESPECIE DO VEÍCULO <Código da Espécie de Veículo conforme Tabela DENATRAN>
+		cRegVF1 += PadR(VV2->VV2_TIPVEI,02) 					// 026 a 027: CÓDIGO DO TIPO DE VEÝCULO <Código de Tipo de Veículo conforme Tabela DENATRAN>
+		cRegVF1 += StrZero(Val(VVE->VVE_ESPREN),02) 			// 028 a 029: CÓDIGO DA ESPECIE DO VEÝCULO <Código da Espécie de Veículo conforme Tabela DENATRAN>
 		cModVei := " "
 		cModVei := VV2->VV2_MODFAB
 		//cModVei := Str( Val(VV2->VV2_TIPREN))
@@ -685,7 +686,7 @@ Local _cTipoMontgem		:= ""
 		//cModVei += Str( Val(VVE->VVE_ESPREN))
 		//cModVei += PadR(VV2->VV2_CARREN,03)'
 		cRegVF1 += PadR(cModVei,06)//PadR(VV2_MODFAB,06) 		// 030 a 035: CÓDIGO DA MARCA/MODELO <Código da Marca /Modelo do Veículo conforme Tabela DENATRAN>  PadR(cModVei,06)
-		cRegVF1 += PadR(VV1->VV1_NUMMOT,21) 					// 036 a 056: NÚMERO DO MOTOR DO VEÍCULO <Número gravado no Motor do veículo>
+		cRegVF1 += PadR(VV1->VV1_NUMMOT,21) 					// 036 a 056: NÚMERO DO MOTOR DO VEÝCULO <Número gravado no Motor do veículo>
 		//Campo COMVEI = 0=Gasolina;1=Alcohol;2=Diesel;3=Gas Natural;4=Alcool/Gasolina;5=Alcool/Gasolina/GNV;9=Sin Combustible                           
 		//cRegVF1 += PadR(VV1->VV1_COMVEI,02) 					// 057 a 058: CÓDIGO DO TIPO DE COMBUSTIVEL <Código do Combustível do veículo, conforme Tabela DENATRAN>
 		DO CASE 
@@ -712,14 +713,14 @@ Local _cTipoMontgem		:= ""
 		cCliTip := Iif( SA1->A1_PESSOA == "F", "1", "2" )
 		cRegVF1 += PadR(cCliTip,01) 							// 061 a 051: CÓDIGO DO TIPO DE CADASTRO DO FATURADO <1  CPF/ 2  CGC>
 		cRegVF1 += PadR(SA1->A1_CGC,14) 						// 062 a 075: NÚMERO DE CADASTRO DO FATURADO <Número do CPF ou CGC do Faturado>
-		cRegVF1 += StrZero(0,2) 								// 076 a 077: CÓDIGO RESTRIÇÃO SOBRE O VEÍCULO <Código de Restrição do veículo, conforme Tabela DENATRAN> "00" sem restrição 
+		cRegVF1 += StrZero(0,2) 								// 076 a 077: CÓDIGO RESTRIÇÃO SOBRE O VEÝCULO <Código de Restrição do veículo, conforme Tabela DENATRAN> "00" sem restrição 
 		cRegVF1 += PadR(SubStr(SUBSTR(DTOS(SF2->F2_EMISSAO),5,2),1,2),02) // VVF->VVF_DATFAB078 a 079: MÊS DE FABRICAÇÃO DO VEICULO <Mês de Fabricação do veículo>  VV1->VV1_FABMES
-		cRegVF1 += PadR(SubStr(VV1->VV1_FABMOD,1,4),04) 		// 080 a 083: ANO DE FABRICAÇÃO DO VEÍCULO <Ano de Fabricação do veículo>
-		cRegVF1 += PadR(SubStr(VV1->VV1_FABMOD,5,4),04) 		// 084 a 087: ANO/MODELO DO VEÍCULO <Ano/Modelo do veículo>
+		cRegVF1 += PadR(SubStr(VV1->VV1_FABMOD,1,4),04) 		// 080 a 083: ANO DE FABRICAÇÃO DO VEÝCULO <Ano de Fabricação do veículo>
+		cRegVF1 += PadR(SubStr(VV1->VV1_FABMOD,5,4),04) 		// 084 a 087: ANO/MODELO DO VEÝCULO <Ano/Modelo do veículo>
 		cRegVF1 += StrZero(VV2->VV2_POTMOT,03) 					// 088 a 090: QUANTIDADE DE POTÊNCIA <Potência do Motor>
 		cRegVF1 += PadR("C",01) 								// 091 a 091: UNIDADE DE POTÊNCIA <Unidade em que potência do veículo foi expressa (Hp/Cv)>
-		//cRegVF1 += StrZero(VV1->VV1_CILMOT,04) 					// 092 a 095: NÚMERO DE CILINDRADAS DO VEÍCULO <Número de Cilindradas de Ciclomotores, Motonetas, Motocicletas, Triciclos e Quadriciclos (Tipos de Veículo = 02, 03, 04, 05 e 21)
-		cRegVF1 += StrZero(VV2->VV2_CILMOT,04) 					// 092 a 095: NÚMERO DE CILINDRADAS DO VEÍCULO <Número de Cilindradas de Ciclomotores, Motonetas, Motocicletas, Triciclos e Quadriciclos (Tipos de Veículo = 02, 03, 04, 05 e 21)
+		//cRegVF1 += StrZero(VV1->VV1_CILMOT,04) 					// 092 a 095: NÚMERO DE CILINDRADAS DO VEÝCULO <Número de Cilindradas de Ciclomotores, Motonetas, Motocicletas, Triciclos e Quadriciclos (Tipos de Veículo = 02, 03, 04, 05 e 21)
+		cRegVF1 += StrZero(VV2->VV2_CILMOT,04) 					// 092 a 095: NÚMERO DE CILINDRADAS DO VEÝCULO <Número de Cilindradas de Ciclomotores, Motonetas, Motocicletas, Triciclos e Quadriciclos (Tipos de Veículo = 02, 03, 04, 05 e 21)
 		aOriArea := GetArea()
 		cQuery := ""
 		cQuery += " SELECT	VV1_CHASSI	,														"+(Chr(13)+Chr(10))
@@ -761,11 +762,11 @@ Local _cTipoMontgem		:= ""
 		cRegVF1 += SPACE(20) //VV1->VV1_SIMRAV								// 122 a 141: SIMRAV ID <Código de Identificação SIMRAV> 
 		cRegVF1 += StrZero(VV2->VV2_LCVM,05)					// 142 a 146: LCVM <Número da Licença para Uso da Configuração de Veículo ou Motor. Campo não obrigatório.>
 		cRegVF1 += Space(12) 									// 147 a 153: ESPAÇO (FILLER) <Brancos>
-		cRegVF1 += Enter
+		cRegVF1 += cEnter
 		nContReg += 1
 		FWrite(nHandle, cRegVF1 )
 	
-		// VF2 - DETALHES DO VEÍCULO (PARTE 2)
+		// VF2 - DETALHES DO VEÝCULO (PARTE 2)
 		cRegVF2 := ""
 		cRegVF2 += "VF2"										// 001 a 003: IDENTIFICAÇÃO DO REGISTRO <VF2>
 		//cRegVF2 += PadL(StrTran(Alltrim(STR(Round(VV2->VV2_CAPTRA/1000,2))),".",""),5,"0")					// 004 a 008: CAPACIDADE MAXIMA DE TRAÇÃO <Quantidade máxima de tração expressa em toneladas. Duas casas decimais: NNN,NN toneladas>
@@ -791,9 +792,9 @@ Local _cTipoMontgem		:= ""
 		//cRegVF2 += PadL(StrTran(Alltrim(STR(Round(VV2->VV2_PESBRU * 0.001,2))),".",""),5,"0") 	// 101 a 105: PESO BRUTO TOTAL <Peso Bruto Total do veículo expresso em toneladas. Duas casas decimais: NNN,NN toneladas>
 		cRegVF2 += PadL(StrTran(Alltrim(Transform(VV2->VV2_PESBRU * 0.001, "@E 999.99")), ",", "" ), 5, "0")
 		cRegVF2 += StrZero(VV2->VV2_QTDEIX,02) 					// 106 a 107: NÚMERO DE EIXOS <Quantidade de Eixos do veículo>
-		cRegVF2 += StrZero(VV2->VV2_QTDPAS,03) 					// 108 a 110: CAPACIDADE MÁXIMA DE LOTAÇÃO <Quantidade máxima permitida de passageiros sentados>
+		cRegVF2 += StrZero(VV2->VV2_QTDPAS,03) 					// 108 a 110: CAPACIDADE MÝXIMA DE LOTAÇÃO <Quantidade máxima permitida de passageiros sentados>
 		cRegVF2 += Space(43)									// 111 a 153: ESPAÇO (FILLER) <Brancos>
-		cRegVF2 += Enter
+		cRegVF2 += cEnter
 		nContReg += 1
 		FWrite(nHandle, cRegVF2 )
 	
