@@ -16,6 +16,10 @@ Static _oCheckTra	As Object
 Static _oCheckAll	As Object
 Static _oCheckPDF	As Object
 Static _oCheckXML	As Object
+Static _oPanelUp
+Static _oTela
+Static _oPanelDown
+
 Static _lCheckCli   AS Logical
 Static _lCheckTra 	AS Logical
 Static _lCheckAll	AS Logical
@@ -25,12 +29,14 @@ Static _lCheckXML	AS Logical
 
 Static _dDataIni	:= CtoD(Space(08))
 Static _dDataFim 	:= Date() //CtoD(Space(08))
-
+Static _nTamArqCSV	:= 100
 Static _cNotaDe	 	:= Space(Len(SF2->F2_DOC))
 Static _cNotaAte 	:= Space(Len(SF2->F2_DOC))
 Static _cCodCli  	:= Space(Len(SF2->F2_CLIENTE))
 Static _cLojaCli 	:= Space(Len(SF2->F2_LOJA))
 Static _cCNPJCli 	:= Space(Len(SA1->A1_CGC))
+Static _cArqCSV		:= Space(_nTamArqCSV)
+
 Static _cEmailEsp	:= Space(200)
 Static _aMsgPrcEmail:= {}
 
@@ -52,9 +58,9 @@ User Function ZFISF009()
 Local _cIdCab
 Local _cIdGrid
 //Local _lMarcar     	:= .F.
-Local _oPanelUp
-Local _oTela
-Local _oPanelDown
+//Local _oPanelUp
+//Local _oTela
+//Local _oPanelDown
 Local _oGroup
 Local _oFnt10    	:= TFont():New("Courier New",10,0)
 Local _aAdvSize		:= {}
@@ -118,9 +124,15 @@ Local _aCampos
 	@ _nLinha+6	, _nCol+160 MSGET _cNotaDe SIZE 010,007		OF _oPanelUp F3 'SF2' PIXEL WHEN .T. VALID .T.
 	@ _nLinha	, _nCol+240 SAY   OemToAnsi("Nota Fiscal Ate") SIZE 038,007 	OF _oPanelUp PIXEL
 	@ _nLinha+6	, _nCol+240	MSGET _cNotaAte SIZE 010,007	OF _oPanelUp F3 'SF2' PIXEL WHEN .T. VALID .T.
-   	_oCheckCli := TCheckBox():New(_nLinha, _nCol+500, "Envia e-mail para Clientes", /*{||_lCheckCli }*/, _oPanelUp, 100, 210,,,,,,,,.T.,,,)
+
+   	_oCheckPDF := TCheckBox():New(_nLinha+6, _nCol+400, "Gerar DANFE",/* {||_lCheckPDF }*/, _oPanelUp, 80, 210,,,,,,,,.T.,,,)
+	_oCheckPDF:bLClicked := {|| _lCheckPDF:=!_lCheckPDF}
+
+   	_oCheckCli := TCheckBox():New(_nLinha+6, _nCol+550, "Envia e-mail para Clientes", /*{||_lCheckCli }*/, _oPanelUp, 100, 210,,,,,,,,.T.,,,)
 	//_oCheckCli := TCheckBox():Create( _oDlgMark,{||_lCheckCli},_nLinha, _nCol+500,'Envia e-mail para Clientes',100,210,,,,,,,,.T.,'Envia e-mail para Clientes',,)
 	_oCheckCli:bLClicked := {|| _lCheckCli:=!_lCheckCli}
+
+
 	_nLinha += 20
 	@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Cod. Cliente") SIZE 038,007 	OF _oPanelUp PIXEL
 	@ _nLinha+6 , _nCol+1	MSGET _cCodCli SIZE 050,007	OF _oPanelUp  	F3 'SA1'	PIXEL WHEN .T. VALID ZFIS09ClilVld(_cCodCli)
@@ -128,21 +140,29 @@ Local _aCampos
 	@ _nLinha+6 , _nCol+80	MSGET _cLojaCli SIZE 050,007	OF _oPanelUp  				PIXEL WHEN .T. VALID ZFIS09ClilVld(_cCodCli, _cLojaCli)
 	@ _nLinha	, _nCol+160 SAY   OemToAnsi("CNPJ Cliente") SIZE 038,007 	OF _oPanelUp PIXEL
 	@ _nLinha+6 , _nCol+160	MSGET _cCNPJCli SIZE 050,007	OF _oPanelUp  				PIXEL WHEN .T. VALID ZFIS09ClilVld(/*_cCodCli*/, /*_cLojaCli*/, _cCNPJCli)
+	@ _nLinha	, _nCol+240 SAY   OemToAnsi("Arquvi CSV NF") SIZE 038,007 	OF _oPanelUp PIXEL
+	@ _nLinha+6	, _nCol+240	MSGET _cArqCSV SIZE 100,007	OF _oPanelUp  		PIXEL WHEN .F. 
 
-   	_oCheckPDF := TCheckBox():New(_nLinha+6, _nCol+240, "Gerar DANFE",/* {||_lCheckPDF }*/, _oPanelUp, 100, 210,,,,,,,,.T.,,,)
-	_oCheckPDF:bLClicked := {|| _lCheckPDF:=!_lCheckPDF}
-
-   	_oCheckXML := TCheckBox():New(_nLinha+6, _nCol+320, "Gerar XML", /*{||_lCheckXML }*/, _oPanelUp, 100, 210,,,,,,,,.T.,,,)
+   	_oCheckXML := TCheckBox():New(_nLinha+6, _nCol+400, "Gerar XML", /*{||_lCheckXML }*/, _oPanelUp, 100, 210,,,,,,,,.T.,,,)
 	_oCheckXML:bLClicked := {|| _lCheckXML:=!_lCheckXML}
 
-   	_oCheckTra := TCheckBox():New(_nLinha, _nCol+500, "Envia e-mail para Transportador", /*{||_lCheckTra }*/, _oPanelUp, 100, 210,,,,,,,,.T.,,,)
+   	_oCheckTra := TCheckBox():New(_nLinha+6, _nCol+550, "Envia e-mail para Transportador", /*{||_lCheckTra }*/, _oPanelUp, 100, 210,,,,,,,,.T.,,,)
 	_oCheckTra:bLClicked := {|| _lCheckTra:=!_lCheckTra}
 	
 	_nLinha += 20
 	@ _nLinha	, _nCol+1 	SAY   OemToAnsi("E-mail Especifico") SIZE 038,007 	OF _oPanelUp PIXEL
 	@ _nLinha+6 , _nCol+1	MSGET _cEmailEsp SIZE 350,007	OF _oPanelUp  		PIXEL WHEN .T. VALID ZFIS09VldEmail(_cEmailEsp)
-   	_oCheckAll := TCheckBox():New(_nLinha, _nCol+500, "Envia e-mail para Todos", /*{||_lCheckAll }*/, _oPanelUp, 100, 210,,,,,,,,.T.,,,)
+
+	//@ _nLinha	, _nCol+400 	SAY   OemToAnsi("Arquivo : ") 		SIZE 045,007 	OF _oPanelUp PIXEL
+	//@ _nLinha+6 , _nCol+400 	Button _oBtn prompt "Selecionar" 	SIZE 038,007 Action getCSV()   OF _oPanelUp PIXEL
+
+
+   	_oCheckAll := TCheckBox():New(_nLinha+6, _nCol+550, "Envia e-mail para Todos", /*{||_lCheckAll }*/, _oPanelUp, 100, 210,,,,,,,,.T.,,,)
 	_oCheckAll:bLClicked := {|| _lCheckAll:=!_lCheckAll}
+
+	//@ 15,15 SAY "Arquivo:" SIZE 45,8 PIXEL OF oPanel
+	//@ 13,40 button oBtn prompt "Selecionar" size 45, 12 action getCSV()  PIXEL OF oPanel
+
 
     //Preparar visualização de colunas   
     _aColumns := {}
@@ -174,36 +194,15 @@ Local _aCampos
     _oMark:AddLegend( "F2_FIMP=='N'"                                    , "BR_PRETO" , OemToAnsi("NF nao autorizada")  )  
     _oMark:AddButton("Envia Docto" 	    , { || FwMsgRun(,{ | _oSay | If(ZFISF09Processa( @_oSay), _oDlgMark:End(),_oMark:Refresh(.T.)) }    , "Processando Arquivo "       , "Aguarde...")  },,,, .F., 2 )  
     _oMark:AddButton("Sel Parametros"   , { || FwMsgRun(,{ | _oSay | ZFISF009Filtro( @_oSay), _oMark:Refresh(.T.) } , "Processando Arquivo "       , "Aguarde...")  },,,, .F., 2 )  
+    _oMark:AddButton("Sel Arquivo CSV"  , { || ZFIS09ACSV()  },,,, .F., 2 )  
 
     //_oMark:bAllMark := { || MsgInfo("Opção desabilitada", "Atenção")  }
 	//_oMark:bAllMark := { || SetMarkAll(_oMark:Mark(),_lTodos := !_lTodos ), _oMark:Refresh(.T.)  }
 	_oMark:bAllMark := { || FwMsgRun(,{ |_oSay| SetMarkAll( @_oSay, _oMark:Mark(),_lTodos := !_lTodos ) }, "Selecionando Registros", "Aguarde..."), _oMark:Refresh(.T.)  }
 
-    //Incluído p/ apresentar o Botão Outras Ações
-    _oMark:SetMenuDef('')
-    _oMark:SetIgnoreaRotina(.t.)
-	//_oMark:DisableReport()
+	_oMark:DisableReport()
 	_oMark:SetInvert(.F.)
 	_oMark:SetValid({||ZFISF09MRK()})
-    //_oMark:SetDoubleClick({||ZFISF09MRK()})   
-	//Indica o Code-Block executado no clique do header da coluna de marca/desmarca
-  	//_lMarcar := .T.
-	//   (Marca somente linhas que houveram itens selecionados na função 
-	//_oMark:SetCustomMarkRec({||ZFISF09MRK()})  
-    //Função para Validar registro selecionado 
-    //_oMark:SetSemaphore(.T.)     
-    //_oMark:Valid(U_???MRK())
-    //_oMark:SetValid({||U_???MRK()})
-    //_oMark:SetDoubleClick({||U_???MRK() })
-    //_oMark:SetCustomMarkRec({||U_????})
-    //_oMark:SetDoubleClick({||U_?????MRK()})   
-	//_oMark:SetEditCell ( .T., {||U_?????()} )
-    //_oMark:AddMarkColumns({| If(ZFISF09MRK(), _oOk, _oNo ) })
-	//_oMark:SetAfterMark({|| ZFISF006VL() })
-    //Montar legenda 
-    //BOTOES
-	//MARCAR TODOS
-	//_oMark:SetMark( _cMarca, "SF2", "F2_OK" )
 	_oMark:Activate()
 	//_oMark:oBrowse:SetFocus() //Seta o foco na grade
 	ACTIVATE MSDIALOG _oDlgMark CENTERED
@@ -214,6 +213,22 @@ If Len(_aRotina) > 0
 Endif
 RestArea(_aArea)
 
+Return Nil
+
+//Abre tela para selecionar arquivo CSV com dados referente ao numero da NFE
+Static Function ZFIS09ACSV()
+Local _cArquivo := ""
+Local _cTipoArq	 := "Arquivos Texto (*.CSV)     | *.CSV |"
+Local _cDirArq   := "C:\"
+	_cArquivo := cGetFile(_cTipoArq, 'Selecione o arquivo a ser importado',0,_cDirArq,.T., GETF_LOCALHARD )
+	If Empty(_cArquivo)
+		_cArqCSV := Space(_nTamArqCSV)
+	Else 
+		_cArqCSV := _cArquivo
+	Endif 	
+	_oPanelUp:Refresh()
+	_oMark:Refresh()
+	_oDlgMark:Refresh()
 Return Nil
 
 
