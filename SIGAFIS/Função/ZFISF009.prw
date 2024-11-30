@@ -9,6 +9,8 @@
 #INCLUDE "TOTVS.CH"
 #INCLUDE "SHELL.CH"
 
+#define CRLF chr(13) + chr(10)  
+
 Static _oMark		As Object
 Static _oDlgMark	As Object
 Static _oCheckCli	As Object
@@ -52,7 +54,8 @@ Gerar arquivo DANFE e XML
 @return  	NIL
 @obs
 @project    GAP117.-.Exportacao.da.Danfe.e.XML.individualmente
-@history    
+@history    GAP306 - Leitura de CSV p o Fiscal baixar DANFES ou XML das nfs 
+					 DAC 29/11/2024 Implementado leitura arquivo CSV para seleção de notas  
 /*/
 User Function ZFISF009()
 Local _cIdCab
@@ -142,7 +145,8 @@ Local _aCampos
 	@ _nLinha+6 , _nCol+160	MSGET _cCNPJCli SIZE 050,007	OF _oPanelUp  				PIXEL WHEN .T. VALID ZFIS09ClilVld(/*_cCodCli*/, /*_cLojaCli*/, _cCNPJCli)
 	@ _nLinha	, _nCol+240 SAY   OemToAnsi("Arquvi CSV NF") SIZE 038,007 	OF _oPanelUp PIXEL
 	@ _nLinha+6	, _nCol+240	MSGET _cArqCSV SIZE 100,007	OF _oPanelUp  		PIXEL WHEN .F. 
-
+	_nLin1 := _nLinha+6
+	_nLin2 := _nCol+240
    	_oCheckXML := TCheckBox():New(_nLinha+6, _nCol+400, "Gerar XML", /*{||_lCheckXML }*/, _oPanelUp, 100, 210,,,,,,,,.T.,,,)
 	_oCheckXML:bLClicked := {|| _lCheckXML:=!_lCheckXML}
 
@@ -194,7 +198,7 @@ Local _aCampos
     _oMark:AddLegend( "F2_FIMP=='N'"                                    , "BR_PRETO" , OemToAnsi("NF nao autorizada")  )  
     _oMark:AddButton("Envia Docto" 	    , { || FwMsgRun(,{ | _oSay | If(ZFISF09Processa( @_oSay), _oDlgMark:End(),_oMark:Refresh(.T.)) }    , "Processando Arquivo "       , "Aguarde...")  },,,, .F., 2 )  
     _oMark:AddButton("Sel Parametros"   , { || FwMsgRun(,{ | _oSay | ZFISF009Filtro( @_oSay), _oMark:Refresh(.T.) } , "Processando Arquivo "       , "Aguarde...")  },,,, .F., 2 )  
-    _oMark:AddButton("Sel Arquivo CSV"  , { || ZFIS09ACSV()  },,,, .F., 2 )  
+    _oMark:AddButton("Sel Arquivo CSV"  , { || ZFIS09ACSV(_nLin1, _nLin2)  },,,, .F., 2 )  
 
     //_oMark:bAllMark := { || MsgInfo("Opção desabilitada", "Atenção")  }
 	//_oMark:bAllMark := { || SetMarkAll(_oMark:Mark(),_lTodos := !_lTodos ), _oMark:Refresh(.T.)  }
@@ -216,7 +220,7 @@ RestArea(_aArea)
 Return Nil
 
 //Abre tela para selecionar arquivo CSV com dados referente ao numero da NFE
-Static Function ZFIS09ACSV()
+Static Function ZFIS09ACSV(_nLin1, _nLin2)
 Local _cArquivo := ""
 Local _cTipoArq	 := "Arquivos Texto (*.CSV)     | *.CSV |"
 Local _cDirArq   := "C:\"
@@ -226,9 +230,12 @@ Local _cDirArq   := "C:\"
 	Else 
 		_cArqCSV := _cArquivo
 	Endif 	
+	@ _nLin1	, _nLin2	MSGET _cArqCSV SIZE 100,007	OF _oPanelUp  		PIXEL WHEN .F. 
 	_oPanelUp:Refresh()
 	_oMark:Refresh()
 	_oDlgMark:Refresh()
+	_oDlgMark:SetFocus()
+
 Return Nil
 
 
@@ -374,7 +381,7 @@ Begin Sequence
 	Endif
 	MsgInfo("Gerado arquivos conforme pasta "+_cPasta+" informada", "Atenção")    
     _oMark:Refresh(.T.)
-
+	_cArqCSV := Space(_nTamArqCSV)  //retirar informações do arquivo CSV caso existam 
 End Sequence 
 If Select(_cAlias) <> 0
 	(_cAlias)->(DbCloseArea())
@@ -622,39 +629,60 @@ Return .T.
 
 /*/{Protheus.doc} ZFISF009Filtro
 Executa Filtro
-@since 
-@version 1.0
+@since 		
+@version 	1.0
 @Obs
-@History
+@History	GAP306 - Leitura de CSV p o Fiscal baixar DANFES ou XML das nfs 
+					 DAC - 30/11/2024 
 /*/
 Static Function ZFISF009Filtro(_oSay)
-Local _cFiltro := ""
+Local _cFiltro 	:= ""
+Local _aNumNfe	:= {} 
+Local _nPos
+Local _cWhere
 
 	DbSelectAre("SF2")
-
 	_cFiltro  +=  " 	F2_FILIAL = '"+xFilial('SF2')+"'"
-	If ! Empty(_cNotaAte)
-		_cFiltro  +=  "	AND F2_DOC BETWEEN '" + _cNotaDe + "' AND '" + _cNotaAte + "' "+ CRLF 
-	Endif
-	If !Empty(_cCodCli) .And. Empty(_cCNPJCli)
-		_cFiltro  +=  "	AND F2_CLIENTE = '" + _cCodCli + "' "+ CRLF 
-		If !Empty(_cLojaCli)
-			_cFiltro  +=  "	AND F2_LOJA = '" + _cLojaCli + "' "+ CRLF 
-		Endif 
-	Endif
-	If !Empty(_cCNPJCli)
-		SA1->(DbSetOrder(3))
-		If SA1->(DbSeek(FWxFilial("SA1")+_cCNPJCli))
-			_cFiltro  +=  "	AND F2_CLIENTE = '" + SA1->A1_COD + "' AND F2_LOJA = '"+SA1->A1_LOJA+"' "+ CRLF 
-		Endif 
-	Endif
 
-	If !Empty(_dDataFim)
-		_cFiltro  +=  "	AND F2_EMISSAO BETWEEN '" + DtoS(_dDataIni) + "' AND   '"+DtoS(_dDataFim)+"' "+ CRLF 
-	Endif
+	//GAP306 - Leitura de CSV p o Fiscal baixar DANFES ou XML das nfs
+	If Empty(_cArqCSV) //somente colocar outros parametro se não informado o numero da nfesefaz
+		If ! Empty(_cNotaAte)
+			_cFiltro  +=  "	AND F2_DOC BETWEEN '" + _cNotaDe + "' AND '" + _cNotaAte + "' "+ CRLF 
+		Endif
+		If !Empty(_cCodCli) .And. Empty(_cCNPJCli)
+			_cFiltro  +=  "	AND F2_CLIENTE = '" + _cCodCli + "' "+ CRLF 
+			If !Empty(_cLojaCli)
+				_cFiltro  +=  "	AND F2_LOJA = '" + _cLojaCli + "' "+ CRLF 
+			Endif 
+		Endif
+		If !Empty(_cCNPJCli)
+			SA1->(DbSetOrder(3))
+			If SA1->(DbSeek(FWxFilial("SA1")+_cCNPJCli))
+				_cFiltro  +=  "	AND F2_CLIENTE = '" + SA1->A1_COD + "' AND F2_LOJA = '"+SA1->A1_LOJA+"' "+ CRLF 
+			Endif 
+		Endif
 
-	_oMark:SetFilterDefault("@"+_cFiltro)
-    _oMark:Refresh(.T.)
+		If !Empty(_dDataFim)
+			_cFiltro  +=  "	AND F2_EMISSAO BETWEEN '" + DtoS(_dDataIni) + "' AND   '"+DtoS(_dDataFim)+"' "+ CRLF 
+		Endif
+	Else 
+		//GAP306 - Leitura de CSV p o Fiscal baixar DANFES ou XML das nfs
+		_aNumNfe := ZFISF09Ler(AllTrim(_cArqCSV))
+		If Len(_aNumNfe) == 0
+			_cArqCSV := Space(_nTamArqCSV)
+			_cFiltro := ""
+		Else 
+			_cWhere  := " AND ( "
+			For _nPos := 1 To Len(_aNumNfe)
+				_cWhere  +=  " F2_CHVNFE = '" + AllTrim(_aNumNfe[_nPos,1]) + "' "+If(_nPos >= Len(_aNumNfe)," )"," OR ")+ CRLF 
+			Next
+			_cFiltro  += _cWhere
+		Endif 
+	Endif	
+	If !Empty(_cFiltro)
+		_oMark:SetFilterDefault("@"+_cFiltro)
+	    _oMark:Refresh(.T.)
+	Endif	
 
 Return _cFiltro
 
@@ -973,3 +1001,37 @@ Static Function MenuDef()
 Local _aRotina := {} 
 Return _aRotina
 
+
+//Ler arquivo CSV DAC 30/11/2024
+Static Function ZFISF09Ler( _cFile, _lMens )
+Local _cSeparador	:= ";" // Separador do arquivo
+Local _aRet      	:= {}  // Array dos dados da linha do laco
+Local _aLinha		:= {}
+Local _nHandle
+
+Default _lMens		:= .T.   //mostra msg
+
+	_nHandle := FT_FUSE(_cFile)
+	If _nHandle == -1
+		If _lMens
+			MsgInfo("Nao foi possivel abrir arquivo "+_cFile, "Atenção")
+		Endif	
+		Return _aRet
+	Endif
+	FT_FGOTOP()
+	//FT_FSKIP()
+	While !FT_FEOF()
+		_cLinha	:= FT_FREADLN()
+   		_aLinha := Separa( AllTrim(_cLinha) ,_cSeparador,.T.) 
+		If Len(_aLinha) > 1 
+			If _lMens
+				MsgInfo("Arquivo "+_cFile+" com problemas no layout, existem mais informações", "Atenção")
+			Endif
+			_aRet 	:= {}  //Zero o processo para não ter erros
+        	Return _aRet
+		ElseIf Len(_aLinha) == 1 
+			Aadd(_aRet, _aLinha)
+		Endif
+		FT_FSKIP()
+	EndDo
+Return _aRet
