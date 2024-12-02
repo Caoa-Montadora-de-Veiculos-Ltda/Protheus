@@ -2,7 +2,7 @@
 #Include "FWMVCDEF.CH"
 #INCLUDE "RESTFUL.CH"
 
-/*/{Protheus.doc} ZRESTESL
+/*/{Protheus.doc} ZRESTVLR
 Serviço de integração Consulta Valor do Modelo
 @author 	Victor Gisoldi Matos 
 @since 		01/10/2024
@@ -17,9 +17,9 @@ Serviço de integração Consulta Valor do Modelo
 			https://jsonlint.com/?code=   //VALIDAR JSON
             https://jsoneditoronline.org/#left=local.sowavu  //estrutura do json
 /*/
-User Function ZRESTVLR( _oJson , _cEmpFil , _cResp )
+User Function ZRESTVLR( _oJson , _cEmpFil , _cResp, _oJsonRet )
 Local _aMsg :=	{}		As Array
-Local _oJsonRet			As Object
+//Local _oJsonRet			As Object
 
 Private _aRetMsg As Array
 Private _aMsgRet As Array
@@ -46,7 +46,7 @@ If Len( _aMsg ) == 0	//Prevensão forçar o envia da mensagem para o REST
 	_aMsg := U_ZSetMsgJson()
 EndIf
 
-Conout( "FINALIZADO FUNCIONALIDADE ZRESTESL em " + DtoC( Date() ) + " as " + Time() )
+Conout( "FINALIZADO FUNCIONALIDADE ZRESTVLR em " + DtoC( Date() ) + " as " + Time() )
 
 Return _aMsg
 

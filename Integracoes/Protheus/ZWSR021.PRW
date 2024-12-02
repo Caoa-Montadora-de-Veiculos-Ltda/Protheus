@@ -60,7 +60,7 @@ Begin Sequence
 			_oJson := JsonObject():new()
    	 		_oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto
 			//    _cJson       := Self:GetContent(,.T.)
-			_aRet := U_ZRESTVLR(@_oJson, _cEmpFil, _cResp)
+			_aRet := U_ZRESTVLR(@_oJson, _cEmpFil, _cResp, @_oJsonRet)
 			//Erro no programa
   		Else 
 			_aRet := {302,"Nao Autorizado"}
@@ -77,7 +77,7 @@ Begin Sequence
 
 	If _aRet[1] == 100
 		//SetRestFault(_aRet[1],_aRet[2])
-		If Len(_aRet) < 3
+	/*	If Len(_aRet) < 3
 			_oJsonRet := JsonObject():new()
 			_oJsonRet['Code'] 		:= 999
 			_oJsonRet['Message']	:= "Problemas com retorno, montagem de campos retorno"
@@ -86,7 +86,8 @@ Begin Sequence
 		Endif 
 		_oJsonRet := JsonObject():new()
 		_oJsonRet := _aRet[3]
-		::SetResponse( _oJsonRet )
+		::SetResponse( _oJsonRet ) */
+		::SetResponse( _oJsonRet:ToJson() )
 	Else
 		_oJsonRet := JsonObject():new()
 		_oJsonRet['Code'] 		:= _aRet[1]
