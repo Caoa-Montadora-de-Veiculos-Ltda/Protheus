@@ -289,7 +289,7 @@ User Function ZCSP_NFESEFAZ()
 
 				cCorInt := Posicione("VV2",7,xFilial("VV2")+aProd[I][2],"VV2_CORINT")
 				aadd(aObsCont,{"corInterna",Alltrim(Posicione("VX5",1,xFilial("VX5")+"066"+cCorInt,"VX5_DESCRI"))})
-				aadd(aObsCont,{"UserEnvio",cUsername})
+				aadd(aObsCont,{"UserEnvio", Iif( Empty(cUsername), UsrRetName("000000"), cUsername) })
 				aadd(aObsCont,{"Programa" ,"PROTHEUS"})
 
 				If !Empty(VV0->VV0_OBSMNF)
