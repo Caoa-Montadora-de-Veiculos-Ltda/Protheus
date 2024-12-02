@@ -55,7 +55,7 @@ Gerar arquivo DANFE e XML
 @obs
 @project    GAP117.-.Exportacao.da.Danfe.e.XML.individualmente
 @history    GAP306 - Leitura de CSV p o Fiscal baixar DANFES ou XML das nfs 
-					 DAC 29/11/2024 Implementado leitura arquivo CSV para seleção de notas  
+					 DAC 29/11/2024 Implementado leitura arquivo CSV para seleção de notas   
 /*/
 User Function ZFISF009()
 Local _cIdCab
