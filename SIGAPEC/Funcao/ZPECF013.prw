@@ -1352,9 +1352,8 @@ Local _nTentativas
 Local _cMens
 Local _cLike		:= "PEDIDO: "+cZK_XPICKI
 Local _cDtEpi		:= " "
-Local nDesconto     := 0 
-Local nRegistro     := 0
-Local _Tipo         := " "
+
+//Local _Tipo         := " "
 
 //Private TRBNF   //:= GetNextAlias()
 Private aHeaderP  		:= {}
@@ -1362,6 +1361,11 @@ Private nImprRoman 		:= 0
 Private _aVarVS3		:= {}
 Private aOrcs			:= {}
 Private _lPrcZPECF013 	:= .F.   //indica que processaraa fatura caso de um cancelamento na tela inicial não tem como saber a informação de processado sera colocada no PE OX004APV
+
+Public nDesconto     := 0 
+Public nRegistro     := 0
+Public _Tipo         := ""
+
 /*
 //Verifica se existe o paramentro 2 da pergunta 
 If ( SX1->( DbSeek( PadR(cPerg , Len(SX1->X1_GRUPO) ) + "02" ) ) )
@@ -1703,23 +1707,25 @@ Begin Sequence
 		_lPrcZPECF013 := .T.
 	Else
 	    //Para os pedidos de garantia, zero o desconto, pois não deve ser considerado e depois que gera a nf eu retorno  
-		If SA1->A1_DESC > 0 .AND.  VS1->VS1_XTPPED = _Tipo
-		   nDesconto := SA1->A1_DESC
-		   nRegistro := SA1->(RECNO())
-		   RecLock("SA1",.F.)
-		   SA1->A1_DESC := 0
-		   SA1->(MsUnlock())
-		EndIf
+		//If SA1->A1_DESC > 0 .AND.  VS1->VS1_XTPPED = _Tipo
+		//   nDesconto := SA1->A1_DESC
+		//   nRegistro := SA1->(RECNO())
+		//   RecLock("SA1",.F.)
+		//   SA1->A1_DESC := 0
+		//   SA1->(MsUnlock())
+		//EndIf
 		
 		OFIXX004("VS1",3,aOrcs) 
 
 		//Retorno o percentual de desconto zerado acima
-		If nDesconto > 0  // .AND.  VS1->VS1_XTPPED = _Tipo Tirado, não esta voltando o desconto
+		If nDesconto > 0 
 		   SA1->(DBGoTO(nRegistro))
  		   RecLock("SA1",.F.)
 		   SA1->A1_DESC := 	nDesconto
 		   SA1->(MsUnlock())
            nDesconto := 0
+		   nRegistro := 0
+
 	    EndIf
 	Endif
 	
