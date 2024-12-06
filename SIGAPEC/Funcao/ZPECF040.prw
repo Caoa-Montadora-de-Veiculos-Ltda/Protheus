@@ -17,6 +17,7 @@ Calculo Curva ABC
 			PEC057 - Cálculo da Curva ABC
 @history    
 /*/
+
 User Function ZPECF040()
 Local _oSay
 
