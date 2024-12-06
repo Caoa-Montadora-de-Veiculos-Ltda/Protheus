@@ -1425,15 +1425,7 @@ Begin Sequence
 	
 	//Verifica o tipo de pedido
 	_Tipo := U_zTpPed( VS1->VS1_XTPPED )
-	
-/*  
-	If SA1->A1_DESC > 0 .AND.  VS1->VS1_XTPPED = _Tipo
-	   nDesconto := SA1->A1_DESC
-	   RecLock("SA1",.F.)
-       SA1->A1_DESC := 0
-   	   SA1->(MsUnlock())
-	EndIf
-*/	
+
 	aAdd(_aIntCab, 	{"NUMERO"        , "C" , 60 , "@!"               }) // Número  ORÇAMENTO
 	aAdd(_aIntCab, 	{"TIPO"          , "C" , 60 , "@!"               }) // Tipo          "
 	aAdd(_aIntCab, 	{"DATA ABERTURA" , "D" , 50 , "@D"               }) // Data Abertura
@@ -1706,14 +1698,7 @@ Begin Sequence
 		Next
 		_lPrcZPECF013 := .T.
 	Else
-	    //Para os pedidos de garantia, zero o desconto, pois não deve ser considerado e depois que gera a nf eu retorno  
-		//If SA1->A1_DESC > 0 .AND.  VS1->VS1_XTPPED = _Tipo
-		//   nDesconto := SA1->A1_DESC
-		//   nRegistro := SA1->(RECNO())
-		//   RecLock("SA1",.F.)
-		//   SA1->A1_DESC := 0
-		//   SA1->(MsUnlock())
-		//EndIf
+
 		
 		OFIXX004("VS1",3,aOrcs) 
 
@@ -1921,14 +1906,7 @@ Begin Sequence
 			SF2->F2_XPESOC := nPesos
 			SF2->(MsUnlock())
 		EndIf
-/*
-		If nDesconto > 0 .AND.  VS1->VS1_XTPPED = _Tipo
- 		   RecLock("SA1",.F.)
-		   SA1->A1_DESC := 	nDesconto
-		   SA1->(MsUnlock())
-           nDesconto := 0
-	    EndIf
-*/
+
 		//--Efetua a gravação dos pesos bruto e cubado na tabela GW8 - GFE
 		U_ZGFEF001(	_cDoc, _cSerie, _cCliente, _cLoja )
 		//--Efetua a gravação do campo GW1_XTPTRA - GFE
