@@ -1037,6 +1037,7 @@ Local _cQuery		AS Character
 Local _lRet 		AS Logical
 Local _lJob			AS Logical	
 Local _lGrava		AS Logical
+Local _lFatAuto 	As Logical	
 Local _aMsg 		AS Array
 Local _aCab			AS Array
 Local _aItens		AS Array
@@ -1052,16 +1053,25 @@ Default _lMens		:= .T.
 
 
 Begin Sequence 
-	_lJob	:= IsBlind()
+	_lFatAuto 	:= .T. 
+	_lJob		:= IsBlind()
 	If ! _lJob .And. !MsgYesNo("Deseja criar nova Previsão dos Pedidos Autoware Importados?") 
-		Break 
+			_lFatAuto := .F. 
+		//Break 
+		If !MsgYesNo("Deseja criar Previsão baseado em registros sem indicação de Previsão?")
+			Break 
+		Endif
 	Endif 
 	
 	If ! _lJob
 		_oSay:SetText("Aguarde Selecionando registros ... Hora: "+Time() )
 		ProcessMessage()
 	Endif
-	_cCodImpPrev	:= "PREVISAO"  //Codigo gravado no momento da importação
+	If _lFatAuto
+		_cCodImpPrev	:= "PREVISAO"  //Codigo gravado no momento da importação
+	Else 
+		_cCodImpPrev	:= Space(TamSX3("ZZN_CODPRV")[1])
+	Endif 
 	_cQuery			:= ""
 	_lRet			:= .F. 
 	_aMsg			:= {}
