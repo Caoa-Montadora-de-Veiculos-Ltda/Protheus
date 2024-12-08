@@ -268,6 +268,7 @@ Local _cHsFinal
 Local _cCdEmpWIS
 Local _cLojaCredito
 Local _cFaseRet
+Local _cTP
 
 _dInicio 	:= Date()
 _cHsInicio 	:= SubsTr(Time(),1,5)
@@ -758,6 +759,17 @@ Begin Sequence
 			(_cAliasTRB)->(DbSkip())
 			_oSay:SetText(StrZero(_nRegProcess,7)+" Registros - Reg. Lidos " + StrZero(_nProcessado,7)+ " Reg. Gerados "+StrZero(_nGerado,7)  )
 			ProcessMessage() 
+
+			//Verificar o tipo de orçamento na Vx5, para saber se aglutina ou não 
+            _cTP := AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do orï¿½amento (Venda/Transferencia/Remessa)
+
+			//Verifica se é para aglutina, caso não seja para aglutina ele sai fora
+            If (_cAliasTRB)->(!Eof())  .And. (_cTipoPed 	= (_cAliasTRB)->VS1_XTPPED  .And. 	_cTipoModal	= (_cAliasTRB)->VS1_XTPTRA ;
+									   .And.  _cCliFat  	= (_cAliasTRB)->VS1_CLIFAT  .And. 	_cLoja 		= (_cAliasTRB)->VS1_LOJA ;
+									   .And.  _cFormaPgto   = (_cAliasTRB)->VS1_FORPAG) .and.   _cTP       =  (_cAliasTRB)->VS1_XTPPED  //sE ACHOU NA Z07
+               Exit
+			Endif
+
     	EndDo
 		//Garantir que ira retirar o lock
 		VS1->(MsUnlock()) // Retirar SoftLock do VS1

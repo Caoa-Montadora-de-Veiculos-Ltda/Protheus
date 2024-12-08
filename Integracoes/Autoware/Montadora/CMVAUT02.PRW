@@ -105,7 +105,8 @@ IF qryNF->(!EOF())
 	    IF UsaColaboracao("1" )
 	    	cXmlNf:= XML_COL()
 	    Else
-	        cXmlNf:= fConsXml(qryNF->F2_DOC, qryNF->F2_SERIE, qryNF->F2_EMISSAO, qryNF->A1_CGC)
+//	        cXmlNf:= fConsXml(qryNF->F2_DOC, qryNF->F2_SERIE, qryNF->F2_EMISSAO, qryNF->A1_CGC)
+			cXmlNf:= ZCONSXML(qryNF->F2_DOC, qryNF->F2_SERIE)
 	    EndIF
 		cSoap := ''
 		IF !Empty(cXmlNf)

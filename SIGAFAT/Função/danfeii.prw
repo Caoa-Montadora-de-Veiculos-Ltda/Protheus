@@ -437,6 +437,9 @@ If !lImpDir .or. MV_PAR04 == 0 /* Caso impressão de DANFE seja realizada via Aut
 
 			For nX := 1 To nLenNotas
 				If !Empty(aXML[nX][2])
+					//Customizaçao CAOA para pegar o XML 
+					cPegaXml := aXML[nX][2]
+					//GAP117.-.Exportacao.da.Danfe.e.XML.individualmente atravez do fonte ZFISF009
 					If !Empty(aXml[nX])
 						cAutoriza   := aXML[nX][1]
 						cCodAutDPEC := aXML[nX][5]
