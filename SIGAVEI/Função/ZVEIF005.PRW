@@ -2,15 +2,10 @@
 #INCLUDE "FWMVCDEF.CH"
 #INCLUDE "TOPCONN.CH"
 /*
-ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
-±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-±±ÚÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄ¿±±
-±±³Funcao    ³ ZVEIF005 ³ Autor ³  A.Carlos             ³ Data ³ 21/05/24 ³±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÝÄÄÄÄÄÄÄÝÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÝÄÄÄÄÄÄÝÄÄÄÄÄÄÄÄÄÄ´±±
-±±³Descricao ³ Consulta Movimentacao dos Veiculos                         ³±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
-±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
+@Funcao ZVEIF005
+@Autor A.Carlos
+@Data 21/05/24
+@Descricao Consulta Movimentacao dos Veiculos
 */
 User Function ZVEIF005(cParCHASSI, cParChaInt)
 Local aObjects  := {}, aInfo := {}, aPos := {}
@@ -104,7 +99,7 @@ cFilAnt := cBkpFilAnt
 
 // Arrays Listbox
 Aadd(aMov, { ctod("") , "" , "   " , "" , "" , "" , "" , 0 ,   "" , "" , "", 0, -1 , "" , "" })
-Aadd(aInt, { ctod("") , "" , "" , "" , "" })
+Aadd(aInt, { ctod("") , "" , "" , "" , "" , "" , "" }) // DATA / FILIAL / LOCAL / ARMAZEM / COD.PROD / Opcional / Cor
 Aadd(aAte, { "O" , ctod("") , "" , "" , "" , 0 , "" })
 
 // Ponto de Entrada para retorno de Informacoes customizadas do Veiculo
@@ -201,19 +196,21 @@ DEFINE MSDIALOG oMov140 FROM aSizeHalf[7],0 TO aSizeHalf[6],aSizeHalf[5] TITLE (
 	// Movimentacoes Internas
 	@ aPos[3,1] - 003, aPos[3,2] TO aPos[3,3], (aPos[3,4] * 0.3) + 002 LABEL (" " + "Movimentacoes Internas" + " ") OF oMov140 PIXEL // Movimentacoes Internas
 	// Listbox Movimentacoes Internas
-	@ aPos[3,1] + 004, aPos[3,2] + 001 LISTBOX oLbInt140 FIELDS HEADER "Data", "Filial", "Arm", "Localizacao", "Cod.Produto" COLSIZES 25, 27, 15, 60, 60; //Data # Filial # Arm. # Localizacao # Cod. Produto
+	@ aPos[3,1] + 004, aPos[3,2] + 001 LISTBOX oLbInt140 FIELDS HEADER "Data", "Filial", "Arm", "Localizacao", "Cod.Produto", "Opcional", "Cor" COLSIZES 25, 27, 15, 60, 60, 60, 60; // DATA / FILIAL / LOCAL / ARMAZEM / COD.PROD / Opcional / Cor
 		SIZE ((aPos[3,4] - aPos[3,2]) * 0.3) - 2, aPos[3,3] - aPos[3,1] - 5 OF oMov140 PIXEL
 
-	oLbInt140:SetArray(aInt)
+	oLbInt140:SetArray(aInt) // DATA / FILIAL / LOCAL / ARMAZEM / COD.PROD / Opcional / Cor
 	oLbInt140:bLine := { || { Transform(aInt[oLbInt140:nAt,1], "@D"),;
 										aInt[oLbInt140:nAt,2],;
 										aInt[oLbInt140:nAt,3],;
 										aInt[oLbInt140:nAt,4],;
-										aInt[oLbInt140:nAt,5] }}
+										aInt[oLbInt140:nAt,5],;
+										aInt[oLbInt140:nAt,6],;
+										aInt[oLbInt140:nAt,7] }}
 	// Fim Listbox Movimentacoes Internas
 	// Fim Movimentacoes Internas
 
-  // Atendimentos Nao Finalizados
+  	// Atendimentos Nao Finalizados
 
 	@ aPos[3,1] - 003, aPos[3,2] + (aPos[3,4] * 0.3) TO aPos[3,3], aPos[3,4] + 001 LABEL (" " + "Atendimentos Nao Finalizados" + " ") OF oMov140 PIXEL // Atendimentos Nao Finalizados
 
@@ -265,19 +262,13 @@ DbSelectArea("VV1")
 Return
 
 /*
-ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
-±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-±±ÚÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄ¿±±
-±±³Funcao    ³ ZVEIF005 ³ Autor ³  A.Carlos             ³ Data ³ 21/05/24 ³±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÝÄÄÄÄÄÄÄÝÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÝÄÄÄÄÄÄÝÄÄÄÄÄÄÄÄÄÄ´±±
-±±³Descricao ³ Levantamento do Nome do Cliente 			                  ³±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
-±±³Parametros³ nTip = Tipo de Chamada (0 - Inicial / 1 - Pesquisa)        ³±±
-±±³          ³ aPos = Posicao do objeto na tela principal                 ³±±
-±±³          ³ lPEVC140VEI = Existencia do Ponto de Entrada VC140VEI      ³±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
-±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
+@Funcao FS_PESQVEI
+@Autor A.Carlos
+@Data 21/05/24
+@Descricao Levantamento do Nome do Cliente
+@Parametros	nTip = Tipo de Chamada (0 - Inicial / 1 - Pesquisa)
+			aPos = Posicao do objeto na tela principal
+			lPEVC140VEI = Existencia do Ponto de Entrada VC140VEI
 */
 Static Function FS_PESQVEI(nTip, aPos, lPEVC140VEI)
 Local aRet      := {}
@@ -307,6 +298,8 @@ Local cQSC6 := "SQSC6"
 Local cQSD1 := "SQSD1"
 Local dData		:= ""
 Local cDBPrd  	:= ""
+Local cOpc	:= ""
+Local cCor		:= ""
 Local cDBDoc  	:= ""
 Local cDBSerie	:= ""
 Local cDBTpNF 	:= ""
@@ -1238,7 +1231,7 @@ Else
 				cDBRecno := ( cQSDB )->( RECSBB )
 
 				Do Case
-					Case cDBOrig == 'SD3'
+					Case cDBOrig == 'SD3' // Busca movimentacoes
 
 						cQuery := "SELECT SD3.D3_EMISSAO, SD3.D3_TM, SF5.F5_TEXTO, SD3.D3_CUSTO1, "
 						cQuery += "SD3.D3_LOCAL, SD3.D3_LOCALIZ, SD3.D3_OP, SD3.R_E_C_N_O_ RECSD3 "
@@ -1257,7 +1250,7 @@ Else
 
 						dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cQSD3 , .F., .T. )
 
-						If val(( cQSD3 )->( D3_TM )) == 100
+						If val(( cQSD3 )->( D3_TM )) == 100 //Se for producao
 							dData	:= stod(cDBData)	// 01 - Data Movimentacao
 
 							cFilMov := ""
@@ -1281,7 +1274,7 @@ Else
 							cStatus		:= "-"	// 06 - Status
 							cDoc		:= IIf(!Empty(cDBDoc), cDBDoc, "-")	// 07 - Documento (NF-Serie)
 							cValor		:= ( cQSD3 )->( D3_CUSTO1 )	// 08 - Valor Unitario
-							cCliente	:= "-"	// 09 - Cliente
+							cCliente	:= cFil // 09 - Cliente
 							cTransac	:= "-"	// 10 - Transacao/Atendimento
 							cEmissao	:= ( cQSD3 )->( D3_EMISSAO )	// 11 - Data de Emissao
 							cTotal 		:= ( cQSD3 )->( D3_CUSTO1 )	// 12 - Valor Total (Custo+Frete)
@@ -1308,21 +1301,32 @@ Else
 							cOp 		})	// 15 cOp
 							//
 
-						Else
+						Else // Outras movimentacoes internas
 
-							//Grava as movimentacoes internas
+							aOpc	:= BuscaOpc(cDBPrd)
+							
+							If !Empty(aOpc)
+
+								cOpc	:= aOpc[1]
+								cCor	:= aOpc[2]
+
+							EndIf
+
+							//Grava as movimentacoes internas: DATA / FILIAL / LOCAL / ARMAZEM / COD.PROD / Opcional / Cor
 							Aadd(aInt,{;
 								stod(( cQSD3 )->( D3_EMISSAO )),;
 								cFil,;
 								( cQSD3 )->( D3_LOCAL ),;
 								( cQSD3 )->( D3_LOCALIZ ),;
-								cDBPrd })
+								cDBPrd,;
+								cOpc,;
+								cCor })
 
 						EndIf
 
 						( cQSD3 )->( dbCloseArea() )
 
-					Case cDBOrig == 'SC6'
+					Case cDBOrig == 'SC6' // Busca Saidas
 
 						cQuery := "SELECT SC6.C6_PRCVEN, SC6.C6_TES, SC6.C6_CLI, SC6.C6_LOJA, "
 						cQuery += "SC6.C6_NUM, SC6.C6_DATFAT, SC6.C6_VALOR, SC6.C6_CLI, SC6.C6_LOJA, "
@@ -1383,7 +1387,7 @@ Else
 						//
 						( cQSC6 )->( dbCloseArea() )
 
-					Case cDBOrig == 'SD1'
+					Case cDBOrig == 'SD1' // Busca Entradas
 					
 						cQuery := "SELECT SD1.D1_FORNECE, SD1.D1_LOJA, SD1.D1_TES, SD1.D1_DOC, SD1.D1_SERIE, "
 						cQuery += "SD1.D1_EMISSAO, SD1.D1_VUNIT, SD1.D1_TOTAL, SD1.D1_NFORI, SD1.D1_SERIORI, "
@@ -1422,7 +1426,7 @@ Else
 						cTransac	:= ( cQSD1 )->( D1_NFORI )+"-"+( cQSD1 )->( D1_SERIORI )+" "+( cQSD1 )->( D1_ITEMORI )	// 10 - Transacao/Atendimento
 						cEmissao	:= ( cQSD1 )->( D1_EMISSAO )	// 11 - Data de Emissao
 						cTotal 		:= ( cQSD1 )->( D1_TOTAL )	// 12 - Valor Total (Custo+Frete)
-						cRecno 		:= cDBRecno/*( cQSD1 )->( RECSD1 )*/	// 13 - Recno
+						cRecno 		:= cDBRecno	// 13 - Recno
 						cTipoDoc 	:= "NF"	// 14 - Tipo do Documento
 						cOp 	  	:= "-"	// 15 - Numero da OP
 
@@ -1478,7 +1482,7 @@ Else
 EndIf
 
 If len(aInt) <= 0
-	Aadd(aInt,{ ctod("") , "" , "" , "" , "" })
+	Aadd(aInt,{ ctod("") , "" , "" , "" , "" , "" , "" }) // DATA / FILIAL / LOCAL / ARMAZEM / COD.PROD / Opcional / Cor
 Else
 	aSort(aInt,1,,{|x,y| x[5] < y[5] })
 	If !Empty(cFilAtu) .and. substr(cFilAtu,len("Filial")+1,len(SB2->B2_FILIAL)) == substr(aInt[len(aInt),2],1,len(SD3->D3_FILIAL))                   //subtrisn + filial
@@ -1502,12 +1506,14 @@ If nTip > 0
 
 	// Listbox Movimentacoes Internas
 	oLbInt140:nAt := 1
-	oLbInt140:SetArray(aInt)
+	oLbInt140:SetArray(aInt) // DATA / FILIAL / LOCAL / ARMAZEM / COD.PROD / Opcional / Cor
 	oLbInt140:bLine := { || { Transform(aInt[oLbInt140:nAt,1], "@D"),;
 										aInt[oLbInt140:nAt,2],;
 										aInt[oLbInt140:nAt,3],;
 										aInt[oLbInt140:nAt,4],;
-										aInt[oLbInt140:nAt,5] }}
+										aInt[oLbInt140:nAt,5],;
+										aInt[oLbInt140:nAt,6],;
+										aInt[oLbInt140:nAt,7] }}
 	oLbInt140:SetFocus()
 	oLbInt140:Refresh()
 	// Listbox Movimentacoes Internas
@@ -1541,16 +1547,10 @@ DbSelectArea("VV1")
 Return lRet
 
 /*
-ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
-±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-±±ÚÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄ¿±±
-±±³Funcao    ³ ZVEIF005 ³ Autor ³  A.Carlos             ³ Data ³ 21/05/24 ³±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÝÄÄÄÄÄÄÄÝÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÝÄÄÄÄÄÄÝÄÄÄÄÄÄÄÄÄÄ´±±
-±±³Descricao ³ Monta Vetor / Visualiza Tela com as NF Canceladas do		  ³±±
-±±³          ³ CHASSI selecionado 					                      ³±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
-±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
+@Funcao FS_NFCANC
+@Autor A.Carlos
+@Data 21/05/24
+@Descricao Monta Vetor / Visualiza Tela com as NF Canceladas do CHASSI selecionado
 */
 Static Function FS_NFCANC(cTip,cGruVei,cNamSB1,cNamSD1,cNamSD2,cNamSA1,cNamSA2)
 Local aObjects   := {}, aInfo := {}, aPos := {}
@@ -1703,15 +1703,10 @@ EndIf
 Return
 
 /*
-ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
-±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-±±ÚÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄ¿±±
-±±³Funcao    ³ ZVEIF005 ³ Autor ³  A.Carlos             ³ Data ³ 21/05/24 ³±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÝÄÄÄÄÄÄÄÝÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÝÄÄÄÄÄÄÝÄÄÄÄÄÄÄÄÄÄ´±±
-±±³Descricao ³ Visualiza Tela com os Bloqueios/Desbloqueios do Veiculo    ³±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
-±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
+@Funcao FS_BLOQVEI
+@Autor A.Carlos
+@Data 21/05/24
+@Descricao Visualiza Tela com os Bloqueios/Desbloqueios do Veiculo
 */
 Static Function FS_BLOQVEI()
 Local aObjects  := {}, aInfo := {}, aPos := {}
@@ -1788,15 +1783,10 @@ ACTIVATE MSDIALOG oBloq140
 Return
 
 /*
-ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
-±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-±±ÚÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄ¿±±
-±±³Funcao    ³ ZVEIF005 ³ Autor ³  A.Carlos             ³ Data ³ 21/05/24 ³±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÝÄÄÄÄÄÄÄÝÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÝÄÄÄÄÄÄÝÄÄÄÄÄÄÄÄÄÄ´±±
-±±³Descricao ³ Visualiza Atendimento no VEIVM011                          |±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
-±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
+@Funcao FS_VERATEND
+@Autor A.Carlos
+@Data 21/05/24
+@Descricao Visualiza Atendimento no VEIVM011
 */
 Static Function FS_VERATEND(cEmpFil,cAtend)
 Local cFilSALVA := cFilAnt
@@ -1835,15 +1825,10 @@ cFilAnt := cFilSALVA
 Return
 
 /*
-ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
-±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-±±ÚÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄ¿±±
-±±³Funcao    ³ ZVEIF005 ³ Autor ³  A.Carlos             ³ Data ³ 21/05/24 ³±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÝÄÄÄÄÄÄÄÝÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÝÄÄÄÄÄÄÝÄÄÄÄÄÄÄÄÄÄ´±±
-±±³Descricao ³ Faz o drill na linha de movimentação para as nfs de ent/sai³±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
-±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
+@Funcao FS_DRILLIN
+@Autor A.Carlos
+@Data 21/05/24
+@Descricao Faz o drill na linha de movimentacaoo para as nfs de ent/saida
 */
 Static Function FS_DRILLIN(nRECNO, cTipo, cParFil)
 Local cFilBkp := cFilAnt
@@ -1902,15 +1887,10 @@ cFilAnt := cFilBkp
 Return
 
 /*
-ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
-±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-±±ÚÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄ¿±±
-±±³Funcao    ³ ZVEIF005 ³ Autor ³  A.Carlos             ³ Data ³ 21/05/24 ³±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÝÄÄÄÄÄÄÄÝÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÝÄÄÄÄÄÄÝÄÄÄÄÄÄÄÄÄÄ´±±
-±±³Descricao ³ Ordena cronalogica ou cronologica inverso.                 ³±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
-±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
+@Funcao FS_ORDEM
+@Autor A.Carlos
+@Data 21/05/24
+@Descricao Ordena cronalogica ou cronologica inverso.
 */
 Static Function FS_ORDEM(nRadio)
 if nRadio == 1
@@ -1922,19 +1902,13 @@ oLbMov140:Refresh()
 Return(.t.)
 
 /*
-ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
-±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-±±ÚÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄ¿±±
-±±³Funcao    ³ ZVEIF005 ³ Autor ³  A.Carlos             ³ Data ³ 21/05/24 ³±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÝÄÄÄÄÄÄÄÝÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÝÄÄÄÄÄÄÝÄÄÄÄÄÄÄÄÄÄ´±±
-±±³Descricao ³ Listbox da Descrição do Veiculo                            ³±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
-±±³Parametros³ nTip = Tipo de Chamada (0 - Inicial / 1 - Pesquisa)        ³±±
-±±³          ³ aPos = Posicao dos objetos nas telas (Principal /          ³±±
-±±³          ³        NFCanceladas / Historico Bloqueio/Desbloqueio )     ³±±
-±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
-±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
+@Funcao FS_OLBVEI
+@Autor A.Carlos
+@Data 21/05/24
+@Descricao Listbox da Descricao do Veiculo
+@Parametros	nTip = Tipo de Chamada (0 - Inicial / 1 - Pesquisa)
+			aPos = Posicao dos objetos nas telas (Principal /
+			NFCanceladas / Historico Bloqueio/Desbloqueio )
 */
 Static Function FS_OLBVEI(nTip, aPos)
 Local nCont := 0
@@ -2002,3 +1976,50 @@ ElseIf nTip == 2
 EndIf
 Return()
 
+/*/{Protheus.doc} BuscaOpc
+	(long_description)
+	@type  Static Function
+	@author user
+	@since 09/12/2024
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
+Static Function BuscaOpc(cDBPrd)
+
+Local aRet		:= {"",""}
+Local cQOpc		:= ""
+local cQry		:= ""
+Local cNamVV2	:= RetSqlName("VV2")
+Local cNamVVC	:= RetSqlName("VVC")
+Local cNamVX5	:= RetSqlName("VX5")
+
+cQOpc := "SQOPC"
+
+cQry := " SELECT VVC.VVC_DESCRI, VX5.VX5_DESCRI "
+cQry += " FROM "+cNamVV2+" VV2 "
+cQry +=		" JOIN "+cNamVX5+" VX5 "
+cQry +=			" ON VX5.VX5_CODIGO = VV2.VV2_OPCION "
+cQry +=			" AND VX5.D_E_L_E_T_ = ' ' "
+cQry += 	" JOIN "+cNamVVC+" VVC "
+cQry +=			" ON VVC.VVC_CODMAR = VV2.VV2_CODMAR "
+cQry +=			" AND VVC.VVC_CORVEI = VV2.VV2_COREXT "
+cQry +=			" AND VVC.D_E_L_E_T_ = ' ' "
+cQry +=	" WHERE VV2.VV2_PRODUT = '"+cDBPrd+"' "
+cQry += " AND VV2.D_E_L_E_T_ = ' ' "
+
+dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQry ), cQOpc , .F., .T. )
+
+If !( cQOpc )->( Eof() )
+		
+	aRet[1]	:= AllTrim((cQOpc)->VX5_DESCRI) // Descricao do Opcional
+	aRet[2] := AllTrim((cQOpc)->VVC_DESCRI) // Descricao da Cor
+
+EndIf
+
+(cQOpc)->(DbCloseArea())
+
+Return aRet
