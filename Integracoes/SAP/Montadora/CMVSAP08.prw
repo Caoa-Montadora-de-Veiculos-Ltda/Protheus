@@ -666,7 +666,10 @@ Static Function xQryCt2(cxFil,cxChav)
 	
 	Local cNextAlias := GetNextAlias()
 	local cQry		 := ""
-	
+	Local _cData     := SubStr(Alltrim(cxChav) ,1 ,8 )
+	Local _cLote     := SubStr(Alltrim(cxChav) ,9 ,6 )
+	Local _cSBLote   := SubStr(Alltrim(cxChav) ,15,3 )
+	Local _cDoc      := SubStr(Alltrim(cxChav) ,18,6 )
 	//Montagem da Query para Extração dos dados
 	cQry := " SELECT " + CRLF
 	cQry += " CT2.CT2_CCC    , " + CRLF
@@ -693,8 +696,12 @@ Static Function xQryCt2(cxFil,cxChav)
 	cQry += " WHERE  " + CRLF
 	cQry += " CT2.D_E_L_E_T_ = ' ' " + CRLF
 	cQry += " 	AND CT2.CT2_FILORI = '" + cxFil + "' "
-	cQry += " 	AND CT2.CT2_DATA || CT2.CT2_LOTE || CT2.CT2_SBLOTE || CT2.CT2_DOC = '" + Alltrim(cxChav)  + "' "
-	cQry += " 	AND CT2.CT2_TPSALD = '1' " 
+	//cQry += " 	AND CT2.CT2_DATA || CT2.CT2_LOTE || CT2.CT2_SBLOTE || CT2.CT2_DOC = '" + Alltrim(cxChav)  + "' "
+	cQry += "	AND CT2.CT2_DATA 	= '" + _cData   + "' " + CRLF
+	cQry += "	AND CT2.CT2_LOTE 	= '" + _cLote   + "' " + CRLF
+	cQry += "	AND CT2.CT2_SBLOTE 	= '" + _cSBLote + "' " + CRLF
+	cQry += "	AND CT2.CT2_DOC 	= '" + _cDoc    + "' " + CRLF
+	cQry += " 	AND CT2.CT2_TPSALD  = '1' " 
 	cQry += " ORDER BY CT2_FILIAL,CT2_FILORI, CT2_DATA, CT2_LOTE, CT2_SBLOTE, CT2_DOC, CT2_LINHA "
 
 	cQry := ChangeQuery(cQry)     
