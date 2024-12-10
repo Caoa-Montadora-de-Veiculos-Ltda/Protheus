@@ -976,10 +976,15 @@ User Function XOFUNVTB(_cCLi, _cLoja, _cCodItem, _lProcUF)
     
 	//Verifica o tipo de pedido
 	Begin Sequence
+		If Type("M->VS1_XTPPED") == "C" 
+			_cTipoPed := M->VS1_XTPPED
+		else
+			_cTipoPed := VS1->VS1_XTPPED
+		endIf
 		
-		_Tipo := U_zTpPed( M->VS1_XTPPED )
+		_Tipo := U_zTpPed( _cTipoPed )
 
-    	IF M->VS1_XTPPED <> _Tipo
+    	IF _cTipoPed <> _Tipo
 			//Acresentado validacão de MemÃ³ria JC informou que algumas funcionalidades chamam variavel DAC 06/10/2022 
 			If Type("M->VS3_FORMUL") == "C" .And.  FWIsInCallStack("OFIXA011") .And. !(FWIsInCallStack("U_ZPECF008"))
 				_cFormula  	:= M->VS3_FORMUL 
@@ -1057,7 +1062,17 @@ User Function XOFUNVTB(_cCLi, _cLoja, _cCodItem, _lProcUF)
 			EndIf
 
 		ELSE
-			_nValTab 	:= SB1->B1_CUSTD	
+			SB2->(DbSetOrder(1))
+			if SB2->(dBseek(xFilial("SB2") + SB1->B1_COD + VS3->VS3_LOCAL))
+				_nValTab := Round( SB2->B2_CM1 , 2 )
+			Endif
+			if _nValTab <= 0
+				_nValTab 	:= SB1->B1_CUSTD	
+			endif  
+			if _nValTab <= 0
+				_nValTab := 1
+			endif  
+						
 		ENDIF
 	
 	End Sequence
@@ -2560,11 +2575,17 @@ Static Function XCALCORCImposto(_nRegVS1, _lAtuaPreco)
 						_nValorUnit := VS3->VS3_VALPEC
 					EndIf
 				ELSE	
-		           IF _lAtuaPreco .AND. VS1->VS1_XTPPED == _Tipo
-					  SB2->(DbSetOrder(1))
-					  if SB2->(dBseek(xFilial("SB2") + PadR(VS3->VS3_CODITE, tamsx3('B2_COD') [1]) + VS3->VS3_LOCAL))
-					     _nValorUnit := Round( SB2->B2_CM1 , 2 )
-					  Endif 
+		           	IF _lAtuaPreco .AND. VS1->VS1_XTPPED == _Tipo
+						SB2->(DbSetOrder(1))
+						if SB2->(dBseek(xFilial("SB2") + PadR(VS3->VS3_CODITE, tamsx3('B2_COD') [1]) + VS3->VS3_LOCAL))
+					    	_nValorUnit := Round( SB2->B2_CM1 , 2 )
+					  	Endif
+					  	if _nValorUnit <= 0
+							_nValorUnit	:= posicione("SB1",1,xFilial("SB1")+PadR(VS3->VS3_CODITE, tamsx3('B2_COD') [1]) ,"B1_CUSTD")
+						endif  
+						if _nValorUnit <= 0
+					  		_nValorUnit := 1
+					  	endif  
 				   ENDIF
 				Endif
 				//somente atualizar valores caso estejam diferentes // Retirado de lAtuaPreco para corrigir erros no Faturamento no VS3_VALTOT 
@@ -5562,7 +5583,8 @@ Local cTexto := ""
 	_cQuery += CRLF + "         AND VS3.VS3_FILIAL = VS1.VS1_FILIAL "
 	_cQuery += CRLF + "         AND VS3.VS3_NUMORC = VS1.VS1_NUMORC "
 	_cQuery += CRLF + "     INNER JOIN  " + RetSqlName("SB1") + " B1 "
-	_cQuery += CRLF + "         ON B1_COD = VS3_CODITE "
+	_cQuery += CRLF + "         ON  B1.B1_COD = VS3_CODITE "
+	_cQuery += CRLF + "         AND B1.D_E_L_E_T_ = ' ' "
 	_cQuery += CRLF + "     LEFT JOIN " + RetSqlName("VE6") + " VE6 "
 	_cQuery += CRLF + "         ON  VE6.VE6_FILIAL = VS1_FILIAL "
 	_cQuery += CRLF + "         AND VE6.VE6_NUMORC = VS3_NUMORC "
