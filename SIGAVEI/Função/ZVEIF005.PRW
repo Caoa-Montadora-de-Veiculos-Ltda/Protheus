@@ -200,6 +200,7 @@ DEFINE MSDIALOG oMov140 FROM aSizeHalf[7],0 TO aSizeHalf[6],aSizeHalf[5] TITLE (
 		SIZE ((aPos[3,4] - aPos[3,2]) * 0.3) - 2, aPos[3,3] - aPos[3,1] - 5 OF oMov140 PIXEL
 
 	oLbInt140:SetArray(aInt) // DATA / FILIAL / LOCAL / ARMAZEM / COD.PROD / Opcional / Cor
+
 	oLbInt140:bLine := { || { Transform(aInt[oLbInt140:nAt,1], "@D"),;
 										aInt[oLbInt140:nAt,2],;
 										aInt[oLbInt140:nAt,3],;
@@ -211,7 +212,6 @@ DEFINE MSDIALOG oMov140 FROM aSizeHalf[7],0 TO aSizeHalf[6],aSizeHalf[5] TITLE (
 	// Fim Movimentacoes Internas
 
   	// Atendimentos Nao Finalizados
-
 	@ aPos[3,1] - 003, aPos[3,2] + (aPos[3,4] * 0.3) TO aPos[3,3], aPos[3,4] + 001 LABEL (" " + "Atendimentos Nao Finalizados" + " ") OF oMov140 PIXEL // Atendimentos Nao Finalizados
 
 	// Listbox Atendimentos Nao Finalizados
@@ -1251,6 +1251,7 @@ Else
 						dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cQSD3 , .F., .T. )
 
 						If val(( cQSD3 )->( D3_TM )) == 100 //Se for producao
+
 							dData	:= stod(cDBData)	// 01 - Data Movimentacao
 
 							cFilMov := ""
@@ -1300,7 +1301,6 @@ Else
 							cTipoDoc	,;	// 14 cTipoDoc
 							cOp 		})	// 15 cOp
 							//
-
 						Else // Outras movimentacoes internas
 
 							aOpc	:= BuscaOpc(cDBPrd)

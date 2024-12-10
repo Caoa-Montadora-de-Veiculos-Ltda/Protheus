@@ -210,7 +210,8 @@ Local qryNF   := ' '
         IF UsaColaboracao("1")
             cXmlNf:= XML_COL((qryNF)->RECF2)
         Else
-            cXmlNf:= fConsXml((qryNF)->F2_DOC, (qryNF)->F2_SERIE, (qryNF)->F2_EMISSAO, (qryNF)->A1_CGC)
+//          cXmlNf:= fConsXml((qryNF)->F2_DOC, (qryNF)->F2_SERIE, (qryNF)->F2_EMISSAO, (qryNF)->A1_CGC)
+            cXmlNf:= ZCONSXML((qryNF)->F2_DOC, (qryNF)->F2_SERIE)
         EndIF
 
         //U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim(qryNF->F2_DOC+qryNF->F2_SERIE) ,'0',cSoap ,qryNF->RECF2)

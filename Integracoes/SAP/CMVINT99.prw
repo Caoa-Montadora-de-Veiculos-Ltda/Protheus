@@ -595,7 +595,8 @@ Static Function xCMVVSE1()
     //	nReg := SE1->(Recno())
     //Else
     SE1->(DbSetOrder(2))//E1_FILIAL+E1_CLIENTE+E1_LOJA+E1_PREFIXO+E1_NUM+E1_PARCELA+E1_TIPO
-    SE1->(dbSeek((cAlias)->(Z7_FILIAL + Z7_XCHAVE)))
+    //SE1->(dbSeek((cAlias)->(Z7_FILIAL + Z7_XCHAVE)))
+    SE1->(dbSeek(xFilial("SE1") + Z7_XCHAVE))
     //Endif
 
     If SE1->(Found()) .or. !Empty(nReg)

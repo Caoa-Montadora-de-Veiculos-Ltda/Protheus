@@ -207,6 +207,8 @@ If Len(_aRegVS1) > 0
 	For _nPos := 1 To Len(_aRegVS1)
 		VS1->(DbGoto(_aRegVS1[_nPos]))
 		VS1->(RecLock("VS1",.F.))
+		VS1->VS1_DATALT := Date()
+		VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
 		VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF + VS1->VS1_OBSAGL
 		//Garantir que deixara os orçamentos com a fase anterior que Ã© de conferencia DAC 29/06/2022
 		//If !_lRet .And. VS1->VS1_STATUS <> _cFaseConf
@@ -326,6 +328,8 @@ Static Function ZPEC11GPIK(_oJson, _cTipo, _aRegVS1, _lDivergencia )
 					//Gravar como liberado para faturar
 					VS1->(RecLock("VS1",.F.))
 					VS1->VS1_STATUS := _cFaseFat
+					VS1->VS1_DATALT := Date()
+					VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
 					//VS1->VS1_OBSAGL	:= Upper(_cObs) +CRLF+ VS1->VS1_OBSAGL  //GAP002 sera gravado posteriormente _aMsgCAOA
 					VS1->(MsUnLock())
 
@@ -894,8 +898,8 @@ Static Function	ZPEC11VWIS(_cPicking, _lDivergencia)//, _lBloqInv)
 				//Carregar os valores em uma matriz para processamento posterior
 				_nPosCpo := Ascan(_aDiverge, {|x| x[2]==(_cAliasPesq)->PROD})  
 				If _nPosCpo > 0 
-					_aDiverge[_nPosCpo, 2] += (_cAliasPesq)->QT_WIS
-					_aDiverge[_nPosCpo, 3] += (_cAliasPesq)->QT_PROT
+					_aDiverge[_nPosCpo, 3] += (_cAliasPesq)->QT_WIS
+					_aDiverge[_nPosCpo, 4] += (_cAliasPesq)->QT_PROT
 				Else
 					Aadd(_aDiverge,{ _cPicking,; 
 									(_cAliasPesq)->PROD,; 
@@ -916,7 +920,7 @@ Static Function	ZPEC11VWIS(_cPicking, _lDivergencia)//, _lBloqInv)
 		//caso seja para abortar processo   1 Abortar pois qtde WIS maior que PRT
 		//									2 Sair pois todas as qtdes WIS estão zeradas
 		//									3 Sair pois todas as quantidades Prothes estão Zeradas	
-		If _lAborta .Or. ! _lQtdWIS .Or. ! _lQtdPRT 
+		If _lAborta .Or. ! _lQtdPRT .Or. (!_lQtdWIS .And. !_lQtdPRT )
 			//1 Abortar pois qtde WIS maior que PRT 	
 			If _lAborta
 				_cMens 		:= _aMsgCAOA[Len(_aMsgCAOA)]
@@ -1636,6 +1640,93 @@ Begin Sequence
 	EndIf
 End Sequence
 Return nil
+
+
+
+Static Function CorteCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes, _lTela)
+		
+	Local _aAuto  		:= {}
+	Local _aItens 		:= {}
+	Local _aMsg			:= {}
+	Local _nOpcAuto     := 0
+	Local _cDocumento   := ""
+	Local _lRet 		:= .T.
+	Local _cMens
+	Local _nPos
+
+	Local aLogAuto := {}
+	//Variaveis de controle do ExecAuto
+	Private lMSHelpAuto     := .T.
+	Private lAutoErrNoFile  := .T.
+	Private lMsErroAuto     := .F.
+
+	Default _cNumOrc	:= ""
+	Default _cArmOrig  	:= ""    //'61' Codigo do Armazem de Pecas RESERVADAS    10080         
+	Default _cArmDes   	:= ""    //'65' ArmazÃ©m para Peças com divergencia                
+	Default _aRegVS3 	:= {}
+	Default _lTela		:= .F.
+	Default _lReserva	:= .T.
+
+	//Private cCodMov     := '501'
+	//Private cCC         := '13030177MA'
+	//Private nVlrCusto   := 1.00
+	//Private dDtaTransf  := Date()
+	//Private cDoc        := '777'
+
+	Begin Sequence
+
+		_nOpcAuto := 3   //Inclusao
+	
+		Begin Transaction
+			//incluir itens VS3
+			//montar por numero de registro	
+			//_cDocumento := GetSxeNum("SD3","D3_DOC")  //não pode ser pelo SX
+			//Implementado pois em alguns casos não esta conseguindo localizar numeração
+			_cDocumento := ""
+			For _nPos := 1 To 10
+				_cDocumento  := Criavar("D3_DOC")
+				_cDocumento	:= IIf(Empty(_cDocumento),NextNumero("SD3",2,"D3_DOC",.T.),_cDocumento)
+				If !Empty(_cDocumento)
+					Exit
+				Endif 
+			Next 	
+			If Empty(_cDocumento)
+				_cMens := "não foi possivel montar numeração SD3, para gerar movimentação." 
+				Aadd(_aMsg,_cErro)
+				_lRet := .F.
+				Disarmtransaction()
+			Else
+				_cDocumento	:= A261RetINV(_cDocumento)
+			Endif 
+
+			If _lRet 		
+				_aAuto := Aclone({})
+				Aadd(_aAuto,{_cDocumento , dDataBase})    //Cabecalho
+				For _nPos := 1 To Len(_aItens)
+					Aadd(_aAuto,_aItens[_nPos])
+				Next
+
+				MSExecAuto({|x,y| mata261(x,y)}, _aAuto, _nOpcAuto)
+				if lMsErroAuto
+					//Pegando log do ExecAuto
+					aLogAuto := GetAutoGRLog()
+					
+					_cMens := "Problemas no execauto MATA261, comunicar ADM Sistemas !!! " 
+					AAdd(_aMsg,_cMens)
+					_lRet := .F.
+					
+					//MostraErro()
+					Disarmtransaction()
+				EndIf
+			Endif	
+		End Transaction
+	End Sequence	
+	If !_lRet
+		AAdd(_aMsg, "Ocorreram problemas na movimentação de armazem  para o orçamento "+_cNumOrc )
+		_cDocumento := "NA"			
+	EndIf
+	
+Return _cDocumento
 
 
 

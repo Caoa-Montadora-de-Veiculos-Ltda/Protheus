@@ -329,7 +329,7 @@ while !(cAliasNF)->(Eof())
 			//varinfo( "", aSimple )
 			
 			//--------------------------------------------------------Adicionar campos Necessarios
-			cXDiv := Right( AllTrim(xEncCGC(SE1->E1_FILIAL)), 4 )
+			cXDiv := Right( AllTrim(xEncCGC(SE1->E1_FILORIG)), 4 )
 			
 			// Define o valor de cada parâmeto necessário
 			nPos := aScan( aSimple, {|aVet| aVet[2] == "sistema" } )

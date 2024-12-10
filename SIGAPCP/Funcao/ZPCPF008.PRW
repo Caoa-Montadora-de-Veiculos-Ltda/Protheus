@@ -213,7 +213,7 @@ Begin Sequence
 	EndIf
 	_aCab	:= {}
 	While (_cAliasPesq)->(!Eof())
-		SDA->(DbGoto(NREGSDA))
+		SDA->(DbGoto((_cAliasPesq)->NREGSDA))
 		//SDA Saldos a Distribuir           
 		Aadd(_aCab,{"DA_PRODUTO",(_cAliasPesq)->DA_PRODUTO	, nil})
 		Aadd(_aCab,{"DA_LOCAL"  ,(_cAliasPesq)->DA_LOCAL	, nil})

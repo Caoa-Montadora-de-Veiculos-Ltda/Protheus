@@ -709,7 +709,7 @@ while !(cAliasNF)->(Eof())
 			nCount := IIf(!Empty(nOcorGL) .and. !Empty(nOcorEstGL),2,1)
 			
 			//--------------------------------------------------------Adicionar campos Necessarios
-			cXDiv := Right( AllTrim(xEncCGC(SE1->E1_FILIAL)), 4 )
+			cXDiv := Right( AllTrim(xEncCGC(SE1->E1_FILORIG)), 4 )
 			
 			// Define o valor de cada parâmeto necessário
 			nPos := aScan( aSimple, {|aVet| aVet[2] == "sistema" } )
@@ -755,7 +755,7 @@ while !(cAliasNF)->(Eof())
 				Endif
 				
 				nPos := aScan( aSimple, {|aVet| aVet[2] == "empresa" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".DocumentHeader#1" } )
-				xRet := oWsdl:SetValue( aSimple[nPos][1], SUBSTR(SE1->E1_FILIAL,1,4) )	//empresa
+				xRet := oWsdl:SetValue( aSimple[nPos][1], SUBSTR(SE1->E1_FILORIG,1,4) )	//empresa
 				If !xRet
 					U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","empresa Erro: " + oWsdl:cError)
 					lContinua := .F.
@@ -773,7 +773,7 @@ while !(cAliasNF)->(Eof())
 				EndIf
 				
 				nPos := aScan( aSimple, {|aVet| aVet[2] == "filial" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".DocumentHeader#1" } )
-				xRet := oWsdl:SetValue( aSimple[nPos][1], RIGHT(SE1->E1_FILIAL, 4) )	//filial
+				xRet := oWsdl:SetValue( aSimple[nPos][1], RIGHT(SE1->E1_FILORIG, 4) )	//filial
 				If !xRet
 					U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","filial Erro: " + oWsdl:cError)
 					lContinua := .F.

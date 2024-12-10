@@ -6,7 +6,6 @@
 
 //#DEFINE CRLF chr(13) + chr(10)  //final de linha
 
-
 /*---------------------------------------------------------------------------------------
 {Protheus.doc} ZPCPJ001
 Rdmake 	JOB Processar Importação recebida do MES BackFlushu 
@@ -24,9 +23,9 @@ Rdmake 	JOB Processar Importação recebida do MES BackFlushu
 @obs         
 @project    CAOA - Processo Backflush 4_0
 @menu       Nao Informado
-@history    
-
+@history    DAC 19/11/2024 - GAP300 - Ajuste em filiais select 
 /*/
+
 
 Static _lJob 	:= .T.
 
@@ -119,6 +118,7 @@ Local _lPagEmp    	:= SuperGetMV( "CMV_PCP104"  ,,.F.)  //Habilitar/desabilitar 
 Local _lManual		:= .F.
 Local aRet 			:= {}
 Local aParamBox 	:= {}
+Local _lZera 		:= .T.
 
 
 	//Se o Date() <= MV_ULMES e MV_DBLQMOV ele não executa nada, não executa o JOB e manda um e-mail de erro para os responsáveis.
@@ -204,7 +204,7 @@ Local aParamBox 	:= {}
 		DbSelectArea((_cAliasSZE))
 		(_cAliasSZE)->(DbGotop())
 		If !(_cAliasSZE)->(EOF())
-			
+			_lZera := .T.      //DAC 19/11/2024   Para realizar upd na função apontamento somente uma vez
 			While (_cAliasSZE)->(!EOF())
 
 				If Select( (_cAliasSZZ) ) > 0
@@ -296,9 +296,9 @@ Local aParamBox 	:= {}
 											If _lRet
 					
 												If (_cAliasSZE)->ZE_CODIGO == '000004' //Quando veiculo, envia dados adicionais para apontamento.
-													_lRet := zProcApont( _aBackFlush[01][03],_aBackFlush[01][04],_aBackFlush[01][10],_nQtdApont	, _aBackFlush[01][11], _aBackFlush[01][06], _aBackFlush[01][07], _aBackFlush[01][08], _aBackFlush)
+													_lRet := zProcApont( _aBackFlush[01][03],_aBackFlush[01][04],_aBackFlush[01][10],_nQtdApont	, _aBackFlush[01][11], _aBackFlush[01][06], _aBackFlush[01][07], _aBackFlush[01][08], _aBackFlush, @_lZera)
 												Else
-													_lRet := zProcApont( _aBackFlush[01][03],_aBackFlush[01][04],_aBackFlush[01][10],_nQtdApont	, , , ,	,_aBackFlush )
+													_lRet := zProcApont( _aBackFlush[01][03],_aBackFlush[01][04],_aBackFlush[01][10],_nQtdApont	, , , ,	,_aBackFlush, @_lZera )
 												EndIf
 												If !_lRet
 													ZGRVSZZ(_aMensErro, "E", _aBackFlush, _nQtdApont)	//--Grava log na tabela SZZ
@@ -464,7 +464,9 @@ Static Function zProcEmpr(_cOp, _nQtdApont, _cProdPai)
 	_cQry += " 		        SD4.D4_QTDEORI														AS FILHO_QTDE_OP, " + CRLF
 	_cQry += " 		        NVL(( SB2.B2_QATU - SB2.B2_RESERVA - SB2.B2_QACLASS ),0)            AS FILHO_SALDO_SB2, " + CRLF
 	_cQry += " 		        CASE  " + CRLF
-	_cQry += " 	        		WHEN SB5.B5_CTRWMS = '1' THEN NVL(( SELECT SUM(D14_QTDEST) FROM " + RetSQLName('D14') + " D14 WHERE D14.D14_FILIAL = '" + FWxFilial('D14') + "' AND D14.D14_LOCAL = 'PRD' AND D14.D14_PRODUT = SD4.D4_COD AND D14_ENDER IN (	SELECT SBE.BE_LOCALIZ FROM " + RetSQLName('SBE') + " SBE WHERE SBE.BE_FILIAL = D14.D14_FILIAL AND SBE.BE_ESTFIS IN ( SELECT DC8.DC8_CODEST FROM " + RetSQLName('DC8') + " DC8	WHERE DC8.DC8_FILIAL = SBE.BE_FILIAL AND DC8.DC8_TPESTR = '7') AND SBE.BE_LOCAL = D14.D14_LOCAL	AND SBE.D_E_L_E_T_ = ' '	) AND D14.D_E_L_E_T_ = ' '  ),0) " + CRLF
+	//_cQry += " 	        		WHEN SB5.B5_CTRWMS = '1' THEN NVL(( SELECT SUM(D14_QTDEST) FROM " + RetSQLName('D14') + " D14 WHERE D14.D14_FILIAL = '" + FWxFilial('D14') + "' AND D14.D14_LOCAL = 'PRD' AND D14.D14_PRODUT = SD4.D4_COD AND D14_ENDER IN (	SELECT SBE.BE_LOCALIZ FROM " + RetSQLName('SBE') + " SBE WHERE SBE.BE_FILIAL = D14.D14_FILIAL AND SBE.BE_ESTFIS IN ( SELECT DC8.DC8_CODEST FROM " + RetSQLName('DC8') + " DC8	WHERE DC8.DC8_FILIAL = SBE.BE_FILIAL AND DC8.DC8_TPESTR = '7') AND SBE.BE_LOCAL = D14.D14_LOCAL	AND SBE.D_E_L_E_T_ = ' '	) AND D14.D_E_L_E_T_ = ' '  ),0) " + CRLF
+	_cQry += " 	        		WHEN SB5.B5_CTRWMS = '1' THEN NVL(( SELECT SUM(D14_QTDEST) FROM " + RetSQLName('D14') + " D14 WHERE D14.D14_FILIAL = '" + FWxFilial('D14') + "' AND D14.D14_LOCAL = 'PRD' AND D14.D14_PRODUT = SD4.D4_COD AND D14_ENDER IN (	SELECT SBE.BE_LOCALIZ FROM " + RetSQLName('SBE') + " SBE WHERE SBE.BE_FILIAL = '"+FWxFilial("SBE")+"' AND SBE.BE_ESTFIS IN ( SELECT DC8.DC8_CODEST FROM " + RetSQLName('DC8') + " DC8	WHERE DC8.DC8_FILIAL = '"+FWxFilial('DC8')+"' AND DC8.DC8_TPESTR = '7') AND SBE.BE_LOCAL = D14.D14_LOCAL	AND SBE.D_E_L_E_T_ = ' '	) AND D14.D_E_L_E_T_ = ' '  ),0) " + CRLF
+
 	_cQry += " 		            WHEN SB5.B5_CTRWMS = '2' THEN 0 " + CRLF
 	_cQry += " 		        ELSE " + CRLF
 	_cQry += " 					0 " + CRLF
@@ -472,22 +474,25 @@ Static Function zProcEmpr(_cOp, _nQtdApont, _cProdPai)
 	_cQry += " 		        NVL((NVL(( SD4.D4_QTDEORI / SC2.C2_QUANT ),0) * " + AllTrim(Str(_nQtdApont)) + " ),0)    		AS FILHO_NECESSIDADE  " + CRLF
 	_cQry += " 	    FROM " + RetSQLName('SC2') + " SC2 " + CRLF
 	_cQry += " 	    	LEFT JOIN " + RetSQLName('SD4') + " SD4  " + CRLF
-	_cQry += " 			    ON SD4.D4_FILIAL 	= SC2.C2_FILIAL " + CRLF
+	//_cQry += " 			    ON SD4.D4_FILIAL 	= SC2.C2_FILIAL " + CRLF  //DAC 18/11/2024 
+	_cQry += " 			    ON SD4.D4_FILIAL 	= '"+ FWxFilial("SD4") +"' "+ CRLF
 	_cQry += " 			    AND SD4.D4_OP 		= SC2.C2_NUM || SC2.C2_ITEM || SC2.C2_SEQUEN " + CRLF
 	_cQry += " 			    AND SD4.D4_PRODUTO 	= SC2.C2_PRODUTO " + CRLF
 	_cQry += " 				AND SD4.D_E_L_E_T_	= ' ' " + CRLF
 	_cQry += " 			INNER JOIN " + RetSQLName('SB1') + " SB1  " + CRLF
 	_cQry += " 			    ON SB1.B1_FILIAL 	= '" + FWxFilial('SB1') + "' " + CRLF
-	_cQry += " 			    AND SB1.B1_COD		= SD4.D4_COD " + CRLF
+	_cQry += " 			    AND SB1.B1_COD		= SD4.D4_COD " + CRLF			
 	_cQry += " 				AND SB1.B1_MSBLQL 	= '2' " + CRLF
 	_cQry += " 			    AND SB1.B1_TIPO IN ('MP','PI') " + CRLF
 	_cQry += " 				AND SB1.D_E_L_E_T_ = ' ' " + CRLF
 	_cQry += " 			LEFT JOIN " + RetSQLName('SB5') + " SB5  " + CRLF
-	_cQry += " 				ON SB5.B5_FILIAL 	= SB1.B1_FILIAL  " + CRLF
+	//_cQry += " 				ON SB5.B5_FILIAL 	= SB1.B1_FILIAL  " + CRLF   //DAC 18/11/2024 
+	_cQry += " 				ON SB5.B5_FILIAL 	=  '"+ FWxFilial("SB5") +"' "+ CRLF
 	_cQry += " 			    AND SB5.B5_COD		= SB1.B1_COD  " + CRLF
 	_cQry += " 				AND SB5.D_E_L_E_T_ = ' ' " + CRLF
 	_cQry += " 			LEFT JOIN " + RetSQLName('SB2') + " SB2  " + CRLF
-	_cQry += " 			    ON SB2.B2_FILIAL 	= SD4.D4_FILIAL " + CRLF
+	//_cQry += " 			    ON SB2.B2_FILIAL 	= SD4.D4_FILIAL " + CRLF  //DAC 18/11/2024 
+	_cQry += " 			    ON SB2.B2_FILIAL 	= '"+ FWxFilial("SB2") +"' "+ CRLF
 	_cQry += " 				AND SB2.B2_COD		= SD4.D4_COD " + CRLF
 	_cQry += " 			    AND SB2.B2_LOCAL	= SD4.D4_LOCAL " + CRLF
 	_cQry += " 			    AND SB2.D_E_L_E_T_ = ' ' " + CRLF
@@ -597,7 +602,7 @@ Realiza o apontamento de Produção.
 @version 	1.0
 @obs		         
 /*/
-Static Function zProcApont(_cOP, _cProduto, _cRecurso, _nQtdeOP, cIDMes, cChassi, cNumMotor, cFabMod, _aBackFlush)
+Static Function zProcApont(_cOP, _cProduto, _cRecurso, _nQtdeOP, cIDMes, cChassi, cNumMotor, cFabMod, _aBackFlush, _lZera)
 
 	Local _lRet			:= .T.
 	Local _aMata681		:= {}
@@ -612,34 +617,36 @@ Static Function zProcApont(_cOP, _cProduto, _cRecurso, _nQtdeOP, cIDMes, cChassi
 	Default	cChassi		:= ""
 	Default	cNumMotor	:= ""
 	Default	cFabMod		:= ""
+	Default _lZera		:= .T.
 
 	Private lMsErroAuto 	:= .F.	// variável que define que o help deve ser gravado no arquivo de log e que as informações estão vindo à partir da rotina automática.
 	//Private lMsHelpAuto 	:= .T.  // força a gravação das informações de erro em array para manipulação da gravação ao invés de gravar direto no arquivo temporário 
 	Private lAutoErrNoFile 	:= .T.  //Variavel de Controle do GetAutoGRLog
+	If _lZera 
+		//limpa a reserva e qaclass.
+		cUpdate :=  " "
+		cUpdate +=  " UPDATE " + RetSqlName("SB2")              						+ CRLF
+		cUpdate	+=  " SET B2_QACLASS = 0, B2_RESERVA = 0, B2_QEMP = 0 "					+ CRLF
+		cUpdate +=  " WHERE B2_FILIAL = '" + FWxFilial("SB2") + "'"						+ CRLF    
+		cUpdate +=  " AND B2_LOCAL = 'PRD' "				     						+ CRLF
+		cUpdate +=  " AND ( B2_QACLASS <> 0  OR B2_RESERVA <> 0  OR B2_QEMP <> 0 ) "	+ CRLF
+		cUpdate +=  " AND D_E_L_E_T_ = ' ' "                        					+ CRLF
 
-	//limpa a reserva e qaclass.
-	cUpdate :=  " "
-	cUpdate +=  " UPDATE " + RetSqlName("SB2")              						+ CRLF
-	cUpdate	+=  " SET B2_QACLASS = 0, B2_RESERVA = 0, B2_QEMP = 0 "					+ CRLF
-	cUpdate +=  " WHERE B2_FILIAL = '" + FWxFilial("SB2") + "'"						+ CRLF    
-	cUpdate +=  " AND B2_LOCAL = 'PRD' "				     						+ CRLF
-	cUpdate +=  " AND ( B2_QACLASS <> 0  OR B2_RESERVA <> 0  OR B2_QEMP <> 0 ) "	+ CRLF
-	cUpdate +=  " AND D_E_L_E_T_ = ' ' "                        					+ CRLF
+		_nStatus := TcSqlExec(cUpdate)
 
-	TcSqlExec(cUpdate)
+		//limpa a reserva e qaclass.
+		cUpdate :=  " "
+		cUpdate +=  " UPDATE " + RetSqlName("SB8")              						+ CRLF
+		cUpdate	+=  " SET B8_QACLASS = 0, B8_EMPENHO = 0 "								+ CRLF
+		cUpdate +=  " WHERE B8_FILIAL = '" + FWxFilial("SB8") + "'"						+ CRLF    
+		cUpdate +=  " AND B8_LOCAL = 'PRD' "				     						+ CRLF
+		cUpdate +=  " AND ( B8_QACLASS <> 0 OR B8_EMPENHO <> 0 ) "						+ CRLF
+		cUpdate +=  " AND D_E_L_E_T_ = ' ' "                        					+ CRLF
 
-	//limpa a reserva e qaclass.
-	cUpdate :=  " "
-	cUpdate +=  " UPDATE " + RetSqlName("SB8")              						+ CRLF
-	cUpdate	+=  " SET B8_QACLASS = 0, B8_EMPENHO = 0 "								+ CRLF
-	cUpdate +=  " WHERE B8_FILIAL = '" + FWxFilial("SB8") + "'"						+ CRLF    
-	cUpdate +=  " AND B8_LOCAL = 'PRD' "				     						+ CRLF
-	cUpdate +=  " AND ( B8_QACLASS <> 0 OR B8_EMPENHO <> 0 ) "						+ CRLF
-	cUpdate +=  " AND D_E_L_E_T_ = ' ' "                        					+ CRLF
-
-	TcSqlExec(cUpdate)
-		
-	CONOUT("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZPCPJ002] Trace001 - Inicio - Apontamento Producao - MATA681 - OP: "+Alltrim(_cOP)+".")
+		_nStatus := TcSqlExec(cUpdate)
+		_lZera := .F. 
+		CONOUT("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZPCPJ002] Trace001 - Inicio - Apontamento Producao - MATA681 - OP: "+Alltrim(_cOP)+".")
+	Endif 
 
 	SB1->(DbSetOrder(1))
 	If SB1->(DbSeek(XFilial("SB1")+_cProduto))  //posicionar o SB1
@@ -822,10 +829,14 @@ Static Function zPagEmpres()
 	_cQry += " 	 								AND D14.D14_PRODUT = SZI.ZI_CODPRD " + CRLF
 	_cQry += " 	 								AND D14_ENDER IN ( 	SELECT SBE.BE_LOCALIZ " + CRLF
 	_cQry += " 													   	FROM " + RetSQLName('SBE') + " SBE " + CRLF
-	_cQry += " 														WHERE SBE.BE_FILIAL = D14.D14_FILIAL 	" + CRLF
+	//_cQry += " 														WHERE SBE.BE_FILIAL = D14.D14_FILIAL 	" + CRLF   //DAC 18/11/2024
+	_cQry += " 														WHERE SBE.BE_FILIAL = '" + FWxFilial('SBE') + "' " + CRLF
+
 	_cQry += " 															AND SBE.BE_ESTFIS IN (	SELECT DC8.DC8_CODEST 	" + CRLF
 	_cQry += " 																					FROM " + RetSQLName('DC8') + " DC8 		" + CRLF
-	_cQry += " 																					WHERE DC8.DC8_FILIAL = SBE.BE_FILIAL 	" + CRLF
+	//_cQry += " 																					WHERE DC8.DC8_FILIAL = SBE.BE_FILIAL 	" + CRLF  //DAC 18/11/2024
+	_cQry += " 																					WHERE DC8.DC8_FILIAL = '" + FWxFilial('DC8') + "' " + CRLF
+
 	_cQry += " 																						AND DC8.DC8_TPESTR = '7') 	" + CRLF
 	_cQry += " 																						AND SBE.BE_LOCAL = D14.D14_LOCAL 		" + CRLF
 	_cQry += " 																						AND SBE.D_E_L_E_T_ = ' '	) 	" + CRLF
@@ -845,10 +856,14 @@ Static Function zPagEmpres()
 	_cQry += " 																						AND D14.D14_PRODUT = SZI.ZI_CODPRD" + CRLF
 	_cQry += " 																						AND D14_ENDER IN ( 	SELECT SBE.BE_LOCALIZ " + CRLF
 	_cQry += " 																										   	FROM " + RetSQLName('SBE') + " SBE " + CRLF
-	_cQry += " 																											WHERE SBE.BE_FILIAL = D14.D14_FILIAL 	" + CRLF
+	//_cQry += " 																											WHERE SBE.BE_FILIAL = D14.D14_FILIAL 	" + CRLF
+	_cQry += " 																											WHERE SBE.BE_FILIAL = '" + FWxFilial('SBE') + "' "  + CRLF
+
 	_cQry += " 																												AND SBE.BE_ESTFIS IN (	SELECT DC8.DC8_CODEST 	" + CRLF
 	_cQry += " 																																		FROM " + RetSQLName('DC8') + " DC8 		" + CRLF
-	_cQry += " 																																		WHERE DC8.DC8_FILIAL = SBE.BE_FILIAL 	" + CRLF
+	//_cQry += " 																																		WHERE DC8.DC8_FILIAL = SBE.BE_FILIAL 	" + CRLF   //DAC 18/11/2024
+	_cQry += " 																																		WHERE DC8.DC8_FILIAL = '" + FWxFilial('DC8') + "' "  + CRLF
+
 	_cQry += " 																																			AND DC8.DC8_TPESTR = '7') 	" + CRLF
 	_cQry += " 																																			AND SBE.BE_LOCAL = D14.D14_LOCAL 		" + CRLF
 	_cQry += " 																																			AND SBE.D_E_L_E_T_ = ' ') )  ),0) 		" + CRLF
@@ -867,12 +882,14 @@ Static Function zPagEmpres()
 	_cQry += " 		AND SB2.B2_LOCAL = SZI.ZI_LOCAL	" + CRLF
 	_cQry += " 		AND SB2.D_E_L_E_T_ = ' ' " + CRLF
 	_cQry += " 	LEFT JOIN " + RetSQLName('SB5') + " SB5 " + CRLF
-	_cQry += " 		ON SB5.B5_FILIAL = SB1.B1_FILIAL " + CRLF
+//	_cQry += " 		ON SB5.B5_FILIAL = SB1.B1_FILIAL " + CRLF			//DAC 18/11/2024
+	_cQry += " 		ON SB5.B5_FILIAL = '" + FWxFilial("SB5") +"' " + CRLF
 	_cQry += " 		AND SB5.B5_COD = SB1.B1_COD " + CRLF
 	_cQry += " 		AND SB5.D_E_L_E_T_ = ' ' " + CRLF
-	_cQry += " WHERE SZI.D_E_L_E_T_ = ' '" + CRLF
+	_cQry += " WHERE SZI.D_E_L_E_T_ = ' ' " + CRLF
+	_cQry += " 		AND SZI.ZI_FILIAL = '"+FWxFilial("SZI")+"' " 	
 	//_cQry += " AND SZI.ZI_CODPRD IN ('201000276AA','B501004F635','B880024F043') " + CRLF
-	_cQry += " AND ( SZI.ZI_QTDEMPR - SZI.ZI_QTDPGEM ) > 0" + CRLF
+	_cQry += " 		AND ( SZI.ZI_QTDEMPR - SZI.ZI_QTDPGEM ) > 0" + CRLF
 	_cQry += " ORDER BY SB1.B1_RASTRO DESC, SZI.ZI_CODPRD" + CRLF
 
 	DbUseArea( .T., "TOPCONN", TcGenQry(,,_cQry), _cAlias, .T., .T. )

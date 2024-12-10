@@ -352,7 +352,8 @@ Static Function fQuery()
 	cQuery += CRLF + "          AND VRL.VRL_PEDIDO = VRK.VRK_PEDIDO "
 	cQuery += CRLF + "          AND VRL.VRL_ITEPED = VRK.VRK_ITEPED "
 	cQuery += CRLF + "          AND VRL.VRL_E1NUM  = VRK.VRK_PEDIDO "
-	cQuery += CRLF + "          AND VRL.VRL_XFORMA = SE1.E1_XFORMA "
+	cQuery += CRLF + "          AND VRL.VRL_E1PARC = SE1.E1_PARCELA"
+//	cQuery += CRLF + "          AND VRL.VRL_XFORMA = SE1.E1_XFORMA   "
 	cQuery += CRLF + "          AND VRL.VRL_E1PREF = 'PVM' "
 	cQuery += CRLF + "          AND VRL.D_E_L_E_T_ = ' '  "
 
