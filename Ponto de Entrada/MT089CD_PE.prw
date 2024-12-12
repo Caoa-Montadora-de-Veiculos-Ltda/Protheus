@@ -137,8 +137,16 @@ Static Function zFBarueri()
 	Local _cCodItem := ""
 	
 	If  cTabela == "" .And. ( FunName() == "OFIXA011" .or. FunName() == "ZPECF008" )
-		_nPosItem := aScan(aHeader,{|x| x[2] == "VS3_CODITE"})
-		_cCodItem := aCols[n,_nPosItem]
+		if type("aHeader") <> 'A'
+			If type('M->VS3_CODITE') == "C"
+				_cCodItem := M->VS3_CODITE
+			Else
+				_cCodItem := VS3->VS3_CODITE
+			Endif
+		else
+			_nPosItem := aScan(aHeader,{|x| x[2] == "VS3_CODITE"})
+			_cCodItem := aCols[n,_nPosItem]
+		endif
 		if cTpOper $ _cTesInt
 			bSort     := {|x,y| x[14] > y[14]} 
 		else
