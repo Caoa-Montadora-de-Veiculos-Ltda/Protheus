@@ -4,6 +4,7 @@
 
 /*/{Protheus.doc} CMVAUT04
 //TODO WS de envio dos dados do status do atendimento 
+
 @author marcos cavalaro
 @since 25/10/2018
 @version 1.0
@@ -36,19 +37,19 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
     If lIsBlind
         RpcSetType(3)
         RpcSetEnv(_aEmpFil[1],_aEmpFil[2])
-                
+               
         MV_PAR01 := CtoD("27/11/2024")    
         MV_PAR02 := CtoD("02/12/2024")
         MV_PAR03 := "9  "        
         MV_PAR04 := "         "  //000185850"
         MV_PAR05 := "9  "
         MV_PAR06 := "ZZZZZZZZZ"
-        
+
     Else
         IDParambox := ProcName()+"A"
 
-        AADD( aParamBox, {1, "Emiss„o de"    , FirstDay(dDataBase)                  , "", "", ""   , "", 060, .F. })	//MV_PAR01
-        AADD( aParamBox, {1, "Emiss„o ate"   , dDataBase                            , "", "", ""   , "", 060, .F. })	//MV_PAR02
+        AADD( aParamBox, {1, "Emiss√£o de"    , FirstDay(dDataBase)                  , "", "", ""   , "", 060, .F. })	//MV_PAR01
+        AADD( aParamBox, {1, "Emiss√£o ate"   , dDataBase                            , "", "", ""   , "", 060, .F. })	//MV_PAR02
         AADD( aParamBox, {1, "Serie de"      , Space(TAMSX3('F2_SERIE')[1])         , "", "", "SF2", "", 060, .F. })	//MV_PAR03
         AADD( aParamBox, {1, "Nota de"       , Space(TAMSX3('F2_DOC')[1])           , "", "", "SF2", "", 060, .F. })	//MV_PAR04
         AADD( aParamBox, {1, "Serei ate"     , Replicate('Z',TAMSX3('F2_SERIE')[1]) , "", "", "SF2", "", 060, .F. })	//MV_PAR05
@@ -118,7 +119,7 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
 
             If !oWsdl:ParseURL( cWsURL )
                 cRet  := '2'
-                cErro := 'N„o foi possivel acessar o WSDL '+oWsdl:cError
+                cErro := 'N√£o foi possivel acessar o WSDL '+oWsdl:cError
                 U_CAOA_MONITOR( cFilant,cRet,'001','004',cErro,'','0',cSoap ,0)
                 freeObj(oWsdl)
                 oWsdl := nil
@@ -129,7 +130,7 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
             aOps := oWsdl:ListOperations()
             If !oWsdl:SetOperation('Enviar')
                 cRet  := '2'
-                cErro := 'N„o foi possivel setar a OperaÁ„o Enviar '+oWsdl:cError
+                cErro := 'N√£o foi possivel setar a Opera√ß√£o Enviar '+oWsdl:cError
                 U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro,'','0',cSoap ,0)
                 freeObj(oWsdl)
                 oWsdl := nil
@@ -176,7 +177,7 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
                     lRet := oWsdl:SendSoapMsg(cSoap)
                     IF !lRet
                         cRet  := '2'
-                        cErro := 'N„o foi possivel enviar o XML '+oWsdl:cError
+                        cErro := 'N√£o foi possivel enviar o XML '+oWsdl:cError
                     Else
                         cRetMsg := Upper( oWsdl:GetSoapResponse() )
                         cRetMsg := GetSimples( cRetMsg , "<RETORNOWSNOTAFISCALDADOS>", "</RETORNOWSNOTAFISCALDADOS>" )
@@ -184,7 +185,7 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
                         cDsRet  := GetSimples( cRetMsg , "<DSRETORNO>", "</DSRETORNO>" )
                         IF Empty(cRetMsg)
                             cRet  := '2'
-                            cErro := 'N„o encontrado mensagem de retorno'
+                            cErro := 'N√£o encontrado mensagem de retorno'
                         Else
                             If Alltrim(cCdRet) == "1" .OR. Alltrim(cCdRet) == "0"
                                 cRet  := '1'
@@ -202,7 +203,7 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
                     Endif
                 Else
                     cRet  := '2'
-                    cErro := 'N„o foi possivel gerar o  XML !'
+                    cErro := 'N√£o foi possivel gerar o  XML !'
                 EndIF
                 
                 U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim(qryNF->F2_DOC+qryNF->F2_SERIE) ,'0',cSoap ,qryNF->RECNOF2)
@@ -261,7 +262,7 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
 
             If !oWsdl:ParseURL( cWsURL )
                 cRet  := '2'
-                cErro := 'N„o foi possivel acessar o WSDL '+oWsdl:cError
+                cErro := 'N√£o foi possivel acessar o WSDL '+oWsdl:cError
                 U_CAOA_MONITOR( cFilant,cRet,'001','004',cErro,'','0',cSoap ,0)
                 freeObj(oWsdl)
                 oWsdl := nil
@@ -273,7 +274,7 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
 
             If !oWsdl:SetOperation('Enviar')
                 cRet  := '2'
-                cErro := 'N„o foi possivel setar a OperaÁ„o Enviar '+oWsdl:cError
+                cErro := 'N√£o foi possivel setar a Opera√ß√£o Enviar '+oWsdl:cError
                 U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro,'','0',cSoap ,0)
                 freeObj(oWsdl)
                 oWsdl := nil
@@ -322,7 +323,7 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
 
                     IF !lRet
                         cRet  := '2'
-                        cErro := 'N„o foi possivel enviar o XML '+oWsdl:cError
+                        cErro := 'N√£o foi possivel enviar o XML '+oWsdl:cError
                     Else
                         cRetMsg := Upper( oWsdl:GetSoapResponse() )
                         cRetMsg := GetSimples( cRetMsg , "<RETORNOWSNOTAFISCALDADOS>", "</RETORNOWSNOTAFISCALDADOS>" )
@@ -331,7 +332,7 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
 
                         IF Empty(cRetMsg)
                             cRet  := '2'
-                            cErro := 'N„o encontrado mensagem de retorno'
+                            cErro := 'N√£o encontrado mensagem de retorno'
                         EndIF
                     Endif
                 Endif
@@ -400,3 +401,4 @@ Static Function XML_COL(RECF2)
     Endif 
 
 Return(cXMLnf)
+

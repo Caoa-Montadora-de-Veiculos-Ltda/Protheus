@@ -17,6 +17,7 @@ Calculo Curva ABC
 			PEC057 - Cálculo da Curva ABC
 @history    
 /*/
+
 User Function ZPECF040()
 Local _oSay
 
@@ -217,7 +218,7 @@ Local _cTimeCalc
 
 Begin Sequence
 
-	_cMens 			:= '<h1>Confirma?</h1><br>Tem certeza que deseja processar Curva ABC ? Os dados atuais serão Apagador ! <font color="#FF0000"><b>  Processar Curva ABC  </b></font>. '
+	_cMens 			:= '<h1>Confirma?</h1><br>Tem certeza que deseja processar Curva ABC ? Os dados atuais serão Apagados ! <font color="#FF0000"><b>  Processar Curva ABC  </b></font>. '
 	If !MsgYesNo( _cMens, _cTititulo )
 		Break
 	Endif	
@@ -364,7 +365,7 @@ Begin Sequence
         Aadd(_aStru, {_aStruct[_nPos], _aTamSx3[03], _aTamSx3[01], _aTamSx3[02] })
     Next
 
-    _cTable := GetNextAlias()
+    //_cTable := GetNextAlias()
     _oTable := FWTemporaryTable():New()
     _oTable:SetFields(_aStru)
     _oTable:AddIndex("INDEX1", {"ZO_COD"} )
@@ -481,19 +482,30 @@ Begin Sequence
     			_cQuery += "	WHEN SB1.B1_XDTINC <> ' ' " + CRLF 
     			_cQuery += " 		AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XDTINC, 'YYYYMMDD'))) <= " + StrZero(_nMesRef,3) + " "
     			_cQuery += " 		AND NVL(SUM(MES_PONTOS.PONTOS),0) = 0 THEN '" + _aPontos[_nPos,1] + "' " + CRLF //--No periodo de 1 ano a partir da data de cadastro não possuir nenhuma venda
-    			_cQuery += "	WHEN SB1.B1_XUCLEG <> ' ' " + CRLF 
-    			_cQuery += " 		AND TRUNC(MONTHS_BETWEEN(TO_DATE('"+DtOs(_dDataCurva)+"', 'YYYYMMDD'), TO_DATE(SB1.B1_XUCLEG, 'YYYYMMDD'))) <= " + StrZero(_nMesRef,3) + " "
+    			_cQuery += "	WHEN SB1.B1_X1CLEG <> ' ' " + CRLF 
+    			_cQuery += " 		AND TRUNC(MONTHS_BETWEEN(TO_DATE('"+DtOs(_dDataCurva)+"', 'YYYYMMDD'), TO_DATE(SB1.B1_X1CLEG, 'YYYYMMDD'))) <= " + StrZero(_nMesRef,3) + " "
     			_cQuery += " 		AND NVL(SUM(MES_PONTOS.PONTOS),0) = 0 THEN '" + _aPontos[_nPos,1] + "' " + CRLF //--No periodo de 1 ano a partir da data de cadastro não possuir nenhuma venda
     			_cQuery += "	WHEN SD1SQL.DT_ULTCMP <> ' ' " + CRLF 
+				_cQuery += "		AND ( NVL(MIN(MES_PONTOS.MESES),0) <= " + StrZero(_nMesRef,3) + " OR TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUVLEG, 'YYYYMMDD')))+1 <= " + StrZero(_nMesRef,3) + " ) "
     			_cQuery += " 		AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SD1SQL.DT_ULTCMP, 'YYYYMMDD'))) <= " + StrZero(_nMesRef,3) + " "
     			_cQuery += " 		AND NVL(SUM(MES_PONTOS.PONTOS),0) = 0 THEN '" + _aPontos[_nPos,1] + "' " + CRLF //--No periodo de 1 ano a partir da data de cadastro não possuir nenhuma venda
 			ElseIf AllTrim(_aPontos[_nPos,2])  == "Q"   //QUANTIDADE
 				//MONTAR AS PRIMEIRAS LINHAS OBEDECER ORDEM
 				//If _aPontos[_nPos,3] = "0"  //ATIVO significa que ainda esta em uma contagem de até com meses fora da curva
     				//_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) <= "+AllTrim((_aPontos[_nPos,4]))+" AND NVL(SUM(MES_PONTOS.PONTOS),0) > "+Str(_nPontosCurva)+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF
-				_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) > 0 AND NVL(MIN(MES_PONTOS.MESES),0)  " + AllTrim((_aPontos[_nPos,3])) + "  " + AllTrim((_aPontos[_nPos,4])) + " THEN '" + AllTrim(_aPontos[_nPos,1]) + "' " + CRLF
-				_cQuery += " 	WHEN SB1.B1_XUVLEG <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUVLEG, 'YYYYMMDD')))+1 " + AllTrim((_aPontos[_nPos,3])) + "  " + AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
-				_cQuery += " 	WHEN SB1.B1_XUCLEG <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUCLEG, 'YYYYMMDD')))+1 " + AllTrim((_aPontos[_nPos,3])) + "  " + AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
+					
+				// VENDA ATUAL
+				_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) >= " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND NVL(MIN(MES_PONTOS.MESES),0)  " + AllTrim((_aPontos[_nPos,3])) + "  " + AllTrim((_aPontos[_nPos,4])) + " THEN '" + AllTrim(_aPontos[_nPos,1]) + "' " + CRLF
+				
+				// VENDA LEGADA
+				_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) = 0 AND SB1.B1_XUVLEG <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUVLEG, 'YYYYMMDD')))+1 BETWEEN " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND " + AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
+					
+				// COMPRA ATUAL
+				_cQuery += " WHEN NVL(MIN(MES_PONTOS.MESES),0) = 0 AND SB1.B1_XUVLEG = ' ' AND SD1SQL.DT_ULTCMP <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SD1SQL.DT_ULTCMP, 'YYYYMMDD')))+1 BETWEEN " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND " + AllTrim((_aPontos[_nPos,4])) + " THEN '" + AllTrim(_aPontos[_nPos,1]) + "' " + CRLF
+				
+				// COMPRA LEGADA
+				_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) = 0 AND SB1.B1_XUVLEG = ' ' AND SD1SQL.DT_ULTCMP = ' ' AND SB1.B1_XUCLEG <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUCLEG, 'YYYYMMDD')))+1 BETWEEN " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND " + AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
+				
 					//_cQuery += " 	WHEN COALESCE(SB1.B1_XDTINC,'        ') = ' ' AND COALESCE(SB1.B1_XUVLEG,'        ') > ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('"+DtOs(_dDataCurva)+"', 'YYYYMMDD'), TO_DATE(SB1.B1_XUVLEG, 'YYYYMMDD')))+1  <= "+AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
 					//_cQuery += " 	WHEN COALESCE(SB1.B1_XDTINC,'        ') = ' ' AND COALESCE(SB1.B1_XUCLEG,'        ') > ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('"+DtOs(_dDataCurva)+"', 'YYYYMMDD'), TO_DATE(SB1.B1_XUCLEG, 'YYYYMMDD')))+1  <= "+AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
 				//ElseIf _aPontos[_nPos,3] = "I"  //INATIVO significa que ainda esta em uma contagem de até com meses fora da curva
@@ -505,7 +517,11 @@ Begin Sequence
    				//	_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) >=  "+AllTrim(_aPontos[_nPos,4])+"   THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF
 				//EndIf 	
 			ElseIf AllTrim(_aPontos[_nPos,2])  == "S"   //ULTIMA POSIÇÃO DA CURVA
- 				_cQuery += " 	WHEN TRUNC(NVL(SB2SQL.SALDO_ESTOQUE,0)) > 0 	THEN 'I' " + CRLF
+ 				_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) >= 73 THEN 'I' " + CRLF
+				_cQuery += " 	WHEN SB1.B1_XUVLEG <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUVLEG, 'YYYYMMDD')))+1 >= 73 THEN 'I' " + CRLF
+				_cQuery += " 	WHEN SB1.B1_XUVLEG = ' ' AND SD1SQL.DT_ULTCMP <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SD1SQL.DT_ULTCMP, 'YYYYMMDD')))+1 >= 73 THEN 'I' " + CRLF
+				_cQuery += " 	WHEN SB1.B1_XUVLEG = ' ' AND SB1.B1_XUCLEG <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUCLEG, 'YYYYMMDD')))+1 >= 73 THEN 'I' " + CRLF
+			//	_cQuery += " 	WHEN TRUNC(NVL(SB2SQL.SALDO_ESTOQUE,0)) > 0 THEN 'I' " + CRLF
 			//GAP139
 			//ElseIf AllTrim(_aPontos[_nPos,2])  == "F"   //ULTIMA POSIÇÃO DA CURVA
 			ElseIf AllTrim(_aPontos[_nPos,2])  == "Z"   //ULTIMA POSIÇÃO DA CURVA
@@ -578,27 +594,27 @@ Begin Sequence
     _cQuery += " 				),0)  AS CUSTO_EXCESSO " + CRLF		//--ZO_EXCUSTO 
 
     _cQuery += "     	, CASE	WHEN SB1.B1_XDTINC <> ' ' " + CRLF
-    _cQuery += "     	  		THEN TRUNC(MONTHS_BETWEEN(TO_DATE('20230731', 'YYYYMMDD'), TO_DATE(SB1.B1_XDTINC, 'YYYYMMDD')))+1 " + CRLF
+    _cQuery += "     	  		THEN TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XDTINC, 'YYYYMMDD')))+1 " + CRLF
     _cQuery += "     	 		ELSE 0 " + CRLF
     _cQuery += "     	 		END AS CURVA_INCLUSAO " + CRLF
 
     _cQuery += "     	, CASE	WHEN SB1.B1_X1VLEG <> ' ' " + CRLF
-    _cQuery += "     	  		THEN TRUNC(MONTHS_BETWEEN(TO_DATE('20230731', 'YYYYMMDD'), TO_DATE(SB1.B1_X1VLEG, 'YYYYMMDD')))+1 " + CRLF
+    _cQuery += "     	  		THEN TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_X1VLEG, 'YYYYMMDD')))+1 " + CRLF
     _cQuery += "     	 		ELSE 0 " + CRLF
     _cQuery += "     	 		END AS CURVA_PVENDA " + CRLF
 
     _cQuery += "     	, CASE	WHEN SB1.B1_XUVLEG <> ' ' " + CRLF
-    _cQuery += "     	  		THEN TRUNC(MONTHS_BETWEEN(TO_DATE('20230731', 'YYYYMMDD'), TO_DATE(SB1.B1_XUVLEG, 'YYYYMMDD')))+1 " + CRLF
+    _cQuery += "     	  		THEN TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUVLEG, 'YYYYMMDD')))+1 " + CRLF
     _cQuery += "     	 		ELSE 0 " + CRLF
     _cQuery += "     	 		END AS CURVA_UVENDA " + CRLF
 
     _cQuery += "     	, CASE	WHEN SB1.B1_X1CLEG <> ' ' " + CRLF
-    _cQuery += "     	  		THEN TRUNC(MONTHS_BETWEEN(TO_DATE('20230731', 'YYYYMMDD'), TO_DATE(SB1.B1_X1CLEG, 'YYYYMMDD')))+1 " + CRLF
+    _cQuery += "     	  		THEN TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_X1CLEG, 'YYYYMMDD')))+1 " + CRLF
     _cQuery += "     	 		ELSE 0 " + CRLF
     _cQuery += "     	 		END AS CURVA_PCOMPRA " + CRLF
 
     _cQuery += "     	, CASE	WHEN SB1.B1_XUCLEG <> ' ' " + CRLF
-    _cQuery += "     	  		THEN TRUNC(MONTHS_BETWEEN(TO_DATE('20230731', 'YYYYMMDD'), TO_DATE(SB1.B1_XUCLEG, 'YYYYMMDD')))+1 " + CRLF
+    _cQuery += "     	  		THEN TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUCLEG, 'YYYYMMDD')))+1 " + CRLF
     _cQuery += "     	 		ELSE 0 " + CRLF
     _cQuery += "     	 		END AS CURVA_UCOMPRA " + CRLF
 
@@ -669,7 +685,7 @@ Begin Sequence
     _cQuery += "  				FROM " + RetSqlName("SD2") + " SD2 " + CRLF 
     _cQuery += "  				WHERE   SD2.D_E_L_E_T_ = ' ' "   + CRLF
     _cQuery += "  					AND SD2.D2_FILIAL BETWEEN  '" + _cFilDe + "' AND '" + _cFilAte + "'  "+ CRLF 
-    _cQuery += "  					AND SD2.D2_EMISSAO BETWEEN '" + DtOs(_dDataCurva - 365) + "' AND '" + DtOs(_dDataCurva) +  "' " 
+    _cQuery += "  					AND SD2.D2_EMISSAO BETWEEN ' ' AND '" + DtOs(_dDataCurva) +  "' " + CRLF
     _cQuery += "  					AND SD2.D2_CF IN " + FormatIn(_cCFVenda,";") + " " + CRLF"
     _cQuery += "  				GROUP BY SD2.D2_COD " + CRLF
     _cQuery += "  			) SD2SQLPRD " + CRLF

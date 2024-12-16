@@ -32,7 +32,7 @@ IF lIsBlind
 	RpcSetEnv(_aMatriz[1],_aMatriz[2])
 		
 	If !LockByName("CMVAUT02")
-		Conout("JOB j· em ExecuÁ„o : CMVAUT02 " + DTOC(dDATABASE) + " - " + TIME() )
+		Conout("JOB j√° em Execu√ß√£o : CMVAUT02 " + DTOC(dDATABASE) + " - " + TIME() )
 		RpcClearEnv()
 		Return
 	EndIf
@@ -83,7 +83,7 @@ IF qryNF->(!EOF())
 	oWsdl:lSSLInsecure := .T.
 	If !oWsdl:ParseURL( cWsURL )
 		cRet  := '2'
-		cErro := 'N„o foi possivel acessar o WSDL '+oWsdl:cError
+		cErro := 'N√£o foi possivel acessar o WSDL '+oWsdl:cError
 		U_CAOA_MONITOR( cFilant,cRet,'001','004',cErro,'','0',cSoap ,0)
 		freeObj(oWsdl)
 		oWsdl := nil
@@ -93,7 +93,7 @@ IF qryNF->(!EOF())
 	aOps := oWsdl:ListOperations()
 	If !oWsdl:SetOperation('Enviar')
 		cRet  := '2'
-		cErro := 'N„o foi possivel setar a OperaÁ„o Enviar '+oWsdl:cError
+		cErro := 'N√£o foi possivel setar a Opera√ß√£o Enviar '+oWsdl:cError
 		U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro,'','0',cSoap ,0)
 		freeObj(oWsdl)
 		oWsdl := nil
@@ -118,12 +118,12 @@ IF qryNF->(!EOF())
 	    	cXmlNf:= XML_COL()
 	    Else
 //	        cXmlNf:= fConsXml(qryNF->F2_DOC, qryNF->F2_SERIE, qryNF->F2_EMISSAO, qryNF->A1_CGC)
-			cXmlNf:= U_ZCONSXML(qryNF->F2_DOC, qryNF->F2_SERIE)
+			      cXmlNf:= U_ZCONSXML(qryNF->F2_DOC, qryNF->F2_SERIE)
 	    EndIF
 		*/
 		cSoap := ''
 		IF !Empty(cXmlNf)
-		    cXMLnf := Encode64(cXmlNf)
+	    cXMLnf := Encode64(cXmlNf)
 			cSoap := " "
 			cSoap := "<?xml version='1.0' encoding='UTF-8' standalone='no' ?>                         "
 			//cSoap += '<x:Envelope xmlns:x="http://schemas.xmlsoap.org/soap/envelope/" xmlns="http://tempuri.org/">'
@@ -146,7 +146,7 @@ IF qryNF->(!EOF())
 			lRet := oWsdl:SendSoapMsg(cSoap)
 			IF !lRet
 				cRet  := '2'
-				cErro := 'N„o foi possivel enviar o XML '+oWsdl:cError
+				cErro := 'N√£o foi possivel enviar o XML '+oWsdl:cError
 			Else
 				cRetMsg := Upper( oWsdl:GetSoapResponse() )
 				cRetMsg := GetSimples( cRetMsg , "<RETORNOWSNOTAFISCALDADOS>", "</RETORNOWSNOTAFISCALDADOS>" )
@@ -154,7 +154,7 @@ IF qryNF->(!EOF())
 				cDsRet  := GetSimples( cRetMsg , "<DSRETORNO>", "</DSRETORNO>" )
 				IF Empty(cRetMsg)
 					cRet  := '2'
-					cErro := 'N„o encontrado mensagem de retorno'
+					cErro := 'N√£o encontrado mensagem de retorno'
 				Else
 					If Alltrim(cCdRet) == "1" .OR. Alltrim(cCdRet) == "0"
 						cRet  := '1'
@@ -172,7 +172,7 @@ IF qryNF->(!EOF())
 			Endif
 		Else
 			cRet  := '2'
-			cErro := 'N„o foi possivel gerar o  XML !'
+			cErro := 'N√£o foi possivel gerar o  XML !'
 		EndIF
 		U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim(qryNF->F2_DOC+qryNF->F2_SERIE) ,'0',cSoap ,qryNF->RECNOF2)
 		qryNF->(dbSkip())
@@ -323,7 +323,7 @@ If !lUsaColab
 	EndIf
 Else
 	If !( ColCheckUpd() )
-		Aviso("SPED", "UPDATE do TOTVS ColaboraÁ„o 2.0 n„o aplicado. Desativado o uso do TOTVS ColaboraÁ„o 2.0",{"Ok"},3)
+		Aviso("SPED", "UPDATE do TOTVS Colabora√ß√£o 2.0 n√£o aplicado. Desativado o uso do TOTVS Colabora√ß√£o 2.0",{"Ok"},3)
 	Else
 		cIdEnt := "000000"
 	EndIf
