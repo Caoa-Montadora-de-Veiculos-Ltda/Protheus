@@ -202,19 +202,32 @@ Local qryNF   := ' '
 	_cQuery += "  ORDER BY F2.F2_EMISSAO desc      "               + CRLF
 	_cQuery := ChangeQuery(_cQuery)
 	dbUseArea(.T.,"TOPCONN",TcGenQry(,,_cQuery),qryNF,.T.,.T.)
-
+     
+    (qryNF)->(DbGoTop())
+    
     While (qryNF)->(!EOF())
 
 		cFilAnt := (qryNF)->F2_FILIAL
- 
+        SF2->(dbGoto( (qryNF)->RECF2 ))	
+
+ 		IF (qryNF)->F2_EMISSAO <= '20241129'  // UsaColaboracao("1" )
+			cXmlNf:= XML_COL( (qryNF)->RECF2 )
+		EndIf
+
+		If Empty(cXmlNf)
+//          cXmlNf:= fConsXml((qryNF)->F2_DOC, (qryNF)->F2_SERIE, (qryNF)->F2_EMISSAO, (qryNF)->A1_CGC)
+            cXmlNf:= U_ZCONSXML((qryNF)->F2_DOC, (qryNF)->F2_SERIE)
+		EndIF
+
+ /*
         IF UsaColaboracao("1")
             cXmlNf:= XML_COL((qryNF)->RECF2)
         Else
 //          cXmlNf:= fConsXml((qryNF)->F2_DOC, (qryNF)->F2_SERIE, (qryNF)->F2_EMISSAO, (qryNF)->A1_CGC)
-            cXmlNf:= ZCONSXML((qryNF)->F2_DOC, (qryNF)->F2_SERIE)
+            cXmlNf:= U_ZCONSXML((qryNF)->F2_DOC, (qryNF)->F2_SERIE)
         EndIF
-
-        //U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim(qryNF->F2_DOC+qryNF->F2_SERIE) ,'0',cSoap ,qryNF->RECF2)
+*/
+        //U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim((qryNF)->F2_DOC+(qryNF)->F2_SERIE) ,'0',cSoap ,(qryNF)->RECF2)
         (qryNF)->(dbSkip())
 
 	EndDo

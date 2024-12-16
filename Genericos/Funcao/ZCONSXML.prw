@@ -90,7 +90,7 @@ Static Function getXmlNfe(cIdEnt, cDocumento, cSerie )
             cVersao := oWebServ:cCfgVersaoResult
 
         EndIf
-
+ 
         FreeObj(oWebServ)
 
         oWebServ := WSNFeSBRA():New()

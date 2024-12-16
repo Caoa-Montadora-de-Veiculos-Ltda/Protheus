@@ -99,15 +99,28 @@ IF qryNF->(!EOF())
 		oWsdl := nil
 		qryNF->(dbCloseArea())
 		Return
-	EndIF
-	While qryNF->(!EOF())
-	    cFilAnt := qryNF->F2_FILIAL
+	EndIF 
+
+	While (qryNF)->(!EOF())
+	    cFilAnt := (qryNF)->F2_FILIAL
+
+		IF (qryNF)->F2_EMISSAO <= '20241129'  // UsaColaboracao("1" )
+			cXmlNf:= XML_COL( (qryNF)->RECF2 )
+		EndIf
+
+		If Empty(cXmlNf)
+//	        cXmlNf:= fConsXml((qryNF)->F2_DOC, (qryNF)->F2_SERIE, (qryNF)->F2_EMISSAO, (qryNF)->A1_CGC)
+			cXmlNf:= U_ZCONSXML((qryNF)->F2_DOC, (qryNF)->F2_SERIE)
+		EndIF
+				
+		/*
 	    IF UsaColaboracao("1" )
 	    	cXmlNf:= XML_COL()
 	    Else
 //	        cXmlNf:= fConsXml(qryNF->F2_DOC, qryNF->F2_SERIE, qryNF->F2_EMISSAO, qryNF->A1_CGC)
-			cXmlNf:= ZCONSXML(qryNF->F2_DOC, qryNF->F2_SERIE)
+			cXmlNf:= U_ZCONSXML(qryNF->F2_DOC, qryNF->F2_SERIE)
 	    EndIF
+		*/
 		cSoap := ''
 		IF !Empty(cXmlNf)
 		    cXMLnf := Encode64(cXmlNf)
@@ -229,6 +242,8 @@ EndIf
  
 
 Return(cXml)
+
+/*
 **********************************************************************************************************
 Static Function XML_COL()
 
@@ -246,6 +261,53 @@ If aInfXMl[1]
 EndIF
 
 Return(cXml)
+
+*/
+
+
+**********************************************************************************************************
+Static Function XML_COL(RECF2)
+
+    Local _cQCol := ' '
+    Local cqxml  := GetNextAlias()
+    
+    SF2->(dbGoto(RECF2))					
+
+    _cQCol := "SELECT CKOCOL.R_E_C_N_O_ RECCKO " + CRLF 
+    _cQCol += "FROM "+ RetSQLname("CKOCOL") + " CKOCOL " + CRLF 
+    _cQCol += "    INNER JOIN " + RetSQLname("CKQ") + " CKQ "         + CRLF 
+    _cQCol += "        ON CKQ.CKQ_FILIAL  = '" + SF2->F2_FILIAL + "'" + CRLF   
+    _cQCol += "		   AND CKQ.CKQ_NUMERO = '" + SF2->F2_DOC    + "'" + CRLF          
+    _cQCol += "		   AND RTRIM(LTRIM(CKQ.CKQ_SERIE,'0')) = '" + RTRIM(LTRIM(SF2->F2_SERIE)) + "'"  + CRLF
+    _cQCol += "		   AND CKQ.CKQ_TP_MOV = '1'   "    + CRLF
+    _cQCol += "		   AND CKQ.CKQ_CODEDI = '170' "    + CRLF
+    _cQCol += "		   AND CKQ.CKQ_STATUS = '2'   "    + CRLF 
+    _cQCol += "		   AND CKQ.D_E_L_E_T_ = ' '   "    + CRLF
+    _cQCol += "WHERE "  + CRLF
+    _cQCol += "		CKOCOL.CKO_FILIAL = '" + xFilial("CKOCOL")  + "'" + CRLF
+    _cQCol += "		AND CKOCOL.CKO_ARQUIV = CKQ.CKQ_ARQUIV "    + CRLF
+    _cQCol += "		AND CKOCOL.CKO_STATUS = CKQ.CKQ_STATUS "    + CRLF 
+    _cQCol += "		AND CKOCOL.D_E_L_E_T_ = ' ' "               + CRLF
+
+    _cQCol := ChangeQuery(_cQCol)
+    dbUseArea(.T.,"TOPCONN",TcGenQry(,,_cQCol),cqxml,.T.,.T.)
+    dbSelectArea(cqxml)
+
+    CKO->(dbSetOrder(1))
+    CKO->(dbGoTo((cqxml)->RECCKO))           // ir p/ o registro da CKQ  27
+
+    cXMLnf := AllTrim(CKO->CKO_XMLRET)      // Carregar XML
+
+    If Empty(cXMLnf)
+        cXMLnf := AllTrim(CKO->CKO_XMLENV)   // Carregar XML
+    EndIf
+
+    If Select(cqxml) <> 0
+        (cqxml)->(DbCloseArea())
+        Ferase(cqxml+GetDBExtension())
+    Endif 
+
+Return(cXMLnf)
 
 Static Function GetIdEnt(lUsaColab)
 
