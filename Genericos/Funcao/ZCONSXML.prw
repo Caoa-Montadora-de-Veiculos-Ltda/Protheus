@@ -26,7 +26,7 @@ User Function ZCONSXML(cDocumento, cSerie)
 	If Empty(cError)
 		XmlNf := getXmlNfe(cIdEnt, cDocumento, cSerie )
 	Else
-		FWAlertError('Conex�o com TSS falhou, verificar...')
+		FWAlertError('Conexão com TSS falhou, verificar...')
 	EndIf
 
 Return(XmlNf)
@@ -148,7 +148,7 @@ Static Function getXmlNfe(cIdEnt, cDocumento, cSerie )
             if !Empty(oDocColab:cXMLRet) // Xml de Retorno da Sefaz
                 cRetorno	:= oDocColab:cXMLRet
             else
-                cRetorno	:= nil    //oDocColab:cXml// Se não foi autorizada não usar! 
+                cRetorno	:= nil    //oDocColab:cXml// Se nÃ£o foi autorizada nÃ£o usar! 
             endif
 
             aDadosXml := ColDadosXMl(cRetorno, aDados, @cErro, @cAviso)
@@ -194,13 +194,13 @@ Static Function getXmlNfe(cIdEnt, cDocumento, cSerie )
         endif
 
         
-        /* Se o Codigo de Retorno da SEFAZ esta preenchido e for maior que 200, entao houve rejeicao por parte da SEFAZ	 - Não faz parte adicionei teste Caique*/
+        /* Se o Codigo de Retorno da SEFAZ esta preenchido e for maior que 200, entao houve rejeicao por parte da SEFAZ	 - NÃ£o faz parte adicionei teste Caique*/
         /*
         If !Empty(aXML[nX][9]) .AND. Val(aXML[nX][9]) > 200
             
-            cNaoAut := "A impressão do DANFE referente ao Doc/Série " + SF2->F2_DOC + "/" + SF2->F2_SERIE + " NÃO FOI REALIZADA pelo motivo abaixo:"
+            cNaoAut := "A impressÃ£o do DANFE referente ao Doc/SÃ©rie " + SF2->F2_DOC + "/" + SF2->F2_SERIE + " NÃƒO FOI REALIZADA pelo motivo abaixo:"
             cNaoAut += CRLF + "[" + aXML[nX][9] + ' - ' + aXML[nX][10] + "]"
-            cNaoAut += CRLF + "Se possível, faça o ajuste e retransmita a NF-e."
+            cNaoAut += CRLF + "Se possÃ­vel, faÃ§a o ajuste e retransmita a NF-e."
 
         endif
         */
