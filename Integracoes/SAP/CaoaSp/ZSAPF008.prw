@@ -47,7 +47,7 @@ user function ZSAPF008( aParam )
 	local _cEmpresa := ""   
 	local _cFilial	:= ""
 	local cXDiv	    := ""
-
+	Local cHttpError := ""
 	private lIsBlind := IsBlind() .OR. Type("__LocalDriver") == "U"
 
 	If !Empty(aParam)
@@ -211,7 +211,7 @@ user function ZSAPF008( aParam )
 		xPostRet	:= httpQuote( cUrl /*<cUrl>*/, "GET" /*<cMethod>*/, /*[cGETParms]*/, /*[cPOSTParms]*/, nTimeOut /*[nTimeOut]*/, aHeadOut /*[aHeadStr]*/, @cHeadRet /*[@cHeaderRet]*/ )
 
 		nStatuHttp	:= 0
-		nStatuHttp	:= httpGetStatus()
+		nStatuHttp	:= httpGetStatus(@cHttpError)
 
 		cTimeFin	:= time()
 		cTimeProc	:= elapTime( cTimeIni, cTimeFin )
@@ -224,6 +224,7 @@ user function ZSAPF008( aParam )
 		Conout(" [SAP] [ZSAPF008] HTTP Method..................: " + "GET" 									)
 		Conout(" [SAP] [ZSAPF008] Status Http (200 a 299 ok)...: " + allTrim( str( nStatuHttp ) ) 			)
 		Conout(" [SAP] [ZSAPF008] Retorno......................: " + allTrim( xPostRet ) 					)
+		Conout(" [SAP] [ZSAPF008] Erro.........................: " + allTrim( cHttpError ) 					)
 		Conout(" [SAP] [ZSAPF008] * * * * * * * * * * * * * * * * * * * * "									)
 
 		if nStatuHttp >= 200 .and. nStatuHttp <= 299
@@ -409,7 +410,7 @@ user function ZSAPF008( aParam )
 		
 					cUsu := Alltrim(Subs((cAliasCT2)->CT2_ORIGEM,9,15)) 
 					nPos := aScan( aSimple, {|aVet| aVet[2] == "textoCabecalhoDocumento" } )
-					xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(!Empty((cAliasCT2)->CT2_XNOME),Alltrim((cAliasCT2)->CT2_XNOME),IIf(!Empty(cUsu),cUsu,Embaralha((cAliasCT2)->CT2_USERGI)))) 	//textoCabecalhoDocumento - Nome do usuário que efetuou o lançamento
+					xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(!Empty((cAliasCT2)->CT2_XNOME),Alltrim((cAliasCT2)->CT2_XNOME),IIf(!Empty(cUsu),cUsu,Embaralha((cAliasCT2)->CT2_USERGI,1)))) 	//textoCabecalhoDocumento - Nome do usuário que efetuou o lançamento
 					If !xRet
 						U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","textoCabecalhoDocumento Erro: " + oWsdl:cError)
 						(cAliasQry)->(dbSkip())
@@ -630,7 +631,7 @@ Static Functio xQryCt2(cxFil,cxChav)
 	cQry += " CT2.CT2_DEBITO , " + CRLF
 	cQry += " CT2.CT2_DOC    , " + CRLF
 	cQry += " CT2.CT2_FILIAL , " + CRLF
-	cQry += " CT2.CT2_FILORIG, " + CRLF
+	cQry += " CT2.CT2_FILORI , " + CRLF
 	cQry += " CT2.CT2_HIST   , " + CRLF
 	cQry += " CT2.CT2_LINHA  , " + CRLF
 	cQry += " CT2.CT2_LOTE   , " + CRLF
@@ -643,14 +644,14 @@ Static Functio xQryCt2(cxFil,cxChav)
 	cQry += " FROM " + RetSqlName("CT2") + " CT2  " + CRLF
 	cQry += " WHERE  " + CRLF
 	cQry += " CT2.D_E_L_E_T_ = ' ' " + CRLF
-	cQry += " 	AND CT2.CT2_FILORIG = '" + cxFil + "' "
+	cQry += " 	AND CT2.CT2_FILORI  = '" + cxFil + "' "
 	//cQry += " 	AND CT2.CT2_DATA || CT2.CT2_LOTE || CT2.CT2_SBLOTE || CT2.CT2_DOC = '" + Alltrim(cxChav)  + "' "
 	cQry += "	AND CT2.CT2_DATA 	= '" + _cData + "' " + CRLF
 	cQry += "	AND CT2.CT2_LOTE 	= '" + _cLote + "' " + CRLF
 	cQry += "	AND CT2.CT2_SBLOTE 	= '" + _cSBLote + "' " + CRLF
 	cQry += "	AND CT2.CT2_DOC 	= '" + _cDoc  + "' " + CRLF
 	cQry += " 	AND CT2.CT2_TPSALD = '1' "  + CRLF
-	cQry += " ORDER BY CT2_FILORIG, CT2_DATA, CT2_LOTE, CT2_SBLOTE, CT2_DOC, CT2_LINHA "
+	cQry += " ORDER BY CT2.CT2_FILORI , CT2.CT2_DATA, CT2.CT2_LOTE, CT2.CT2_SBLOTE, CT2.CT2_DOC, CT2.CT2_LINHA "
 
 	cQry := ChangeQuery(cQry)     
 
