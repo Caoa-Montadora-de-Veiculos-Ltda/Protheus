@@ -21,7 +21,7 @@
 
 User Function MULTIBOL()
 
-	Local	aPergs     := {}
+	//Local	aPergs     := {}
 	Private lExec      := .F.
 	Private cIndexName := ''
 	Private cIndexKey  := ''
@@ -189,8 +189,8 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 	Local nI           := 1
 	Local aCB_RN_NN    := {}
 	Local nVlrAbat	   := 0
-	Local xSetup       := iif(lSetup==nil,.f.,lSetup)
-	Local nDvnn 	   := 0
+	//Local xSetup       := iif(lSetup==nil,.f.,lSetup)
+	//Local nDvnn 	   := 0
 
 	Private cBanco   := ""
 	Private cAgencia := ""
@@ -481,7 +481,7 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 		aDadosBanco[5]						,;//Digito da Conta
 		aDadosBanco[6]						,;//Carteira
 		AllTrim(E1_NUM)+AllTrim(E1_PARCELA)	,;//Documento
-		(E1_SALDO-nVlrAbat)					,;//Valor do Titulo
+		(SE1->E1_SALDO-nVlrAbat)					,;//Valor do Titulo
 		SE1->E1_VENCTO						,;//Vencimento               // ALTERADO EM 20.09.2010 ERA E1_VENCREA, MAS TAVA DANDO ERRO ERRO DE FATOR DE VENCTO
 		SEE->EE_CODEMP ,;//Convenio
 		cNroDoc  								,;//Sequencial
@@ -489,17 +489,18 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 		SE1->E1_PARCELA						,;//Parcela
 		aDadosBanco[3])						  //Agencia Completa
 
-		aDadosTit := {AllTrim(E1_NUM)+AllTrim(E1_PARCELA)	,;  //	[1]	Número do título
-		E1_EMISSAO						,;  //	[2]	Data da emissão do título
+		aDadosTit := {AllTrim(SE1->E1_NUM)+AllTrim(SE1->E1_PARCELA)	,;  //	[1]	Número do título
+		SE1->E1_EMISSAO						,;  //	[2]	Data da emissão do título
 		dDataBase						,;  //	[3]	Data da emissão do boleto
-		E1_VENCTO						,;  //	[4]	Data do vencimento
-		(E1_SALDO - nVlrAbat)			,;  //	[5]	Valor do título
+		SE1->E1_VENCTO						,;  //	[4]	Data do vencimento
+		(SE1->E1_SALDO - nVlrAbat)			,;  //	[5]	Valor do título
 		aCB_RN_NN[3]					,;  //	[6]	Nosso número (Ver fórmula para calculo)
-		E1_PREFIXO						,;  //	[7]	Prefixo da NF
-		E1_TIPO							,;  //	[8]	Tipo do Titulo
-		AllTrim(E1_NUM) + IIF(!Empty(E1_PARCELA)," - " + AllTrim(E1_PARCELA) ,"") }   //	[9]	Numero Titulo + - + Parcela
+		SE1->E1_PREFIXO						,;  //	[7]	Prefixo da NF
+		SE1->E1_TIPO							,;  //	[8]	Tipo do Titulo
+		AllTrim(SE1->E1_NUM) + IIF(!Empty(SE1->E1_PARCELA)," - " + AllTrim(SE1->E1_PARCELA) ,"") }   //	[9]	Numero Titulo + - + Parcela
 
-		aDadCaoa := xChasTit(SE1->E1_FILIAL,SE1->E1_NUM)
+		//aDadCaoa := xChasTit(SE1->E1_FILIAL,SE1->E1_NUM)
+		aDadCaoa := xChasTit(SE1->E1_FILORIG,SE1->E1_NUM)
 
 		If xBanco == nil
 			If Marked("E1_OK")
@@ -1140,12 +1141,12 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	LOCAL oFont14n
 	LOCAL oFont24
 	LOCAL nI := 0
+	LOCAL nz := 0
+	//LOCAL cMailDestino := Space(70)
+	//LOCAL oMailDestino
+	//LOCAL _oDlg
 
-	LOCAL cMailDestino := Space(70)
-	LOCAL oMailDestino
-	LOCAL _oDlg
-
-	LOCAL cMsg 	       := " "
+	//LOCAL cMsg 	       := " "
 
 	Local cBitmap      := "\SYSTEM\001.BMP" // Logo da empresa
 
@@ -1928,7 +1929,7 @@ Static Function xChasTit(cxFil,cNum)
 	EndIf
 
 	RestArea(aAreaVVA)
-	RestArea(aAreaVVA)
+	RestArea(aAreaVV0)
 	RestArea(aAreaVRK)
 	RestArea(aAreaVRJ)
 	RestArea(aArea)
@@ -1942,9 +1943,6 @@ User Function xMulVei()
 
 	dbSelectArea("SE1")
 	SE1->(dbSetOrder(1))//E1_FILIAL+E1_PREFIXO+E1_NUM+E1_PARCELA+E1_TIPO
-
-
-
 
 	RestArea(aAreaSE1)
 	RestArea(aArea)
