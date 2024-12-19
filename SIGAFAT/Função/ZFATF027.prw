@@ -1,3 +1,4 @@
+#INCLUDE "TOTVS.CH"
 #INCLUDE "PROTHEUS.CH"
 #INCLUDE "TOPCONN.CH"
 #INCLUDE "TBICONN.CH"
@@ -12,39 +13,31 @@
 
 User Function ZFATF027(_cDoc, _cSerie, _aEmpFil) 
 
-    Local cQuery      := ''
-    Local cRet        := ''
-    Local cErro       := ''
-    Local cWsURL      := ''
-    Local cSoap       := ''
-    Local lRet        := .F.
-    Local cRetMsg     := ''
-    Local cXmlNf      := ''
-    Local lGera       := ''
 	Local aParamBox   := {}
 	Local aRet        := {}    
 	Local cIDParambox := "ZFATF027A"
     
     Private lIsBlind  := IsBlind() .OR. Type("__LocalDriver") == "U"
     Private oWsdl
+    Private oSay
 
- //   Default _aEmpFil  := {"01","2010022001"}
-    Default _aEmpFil  := {"02","2020012001"}
-    Default _cDoc     := Space(9)
-    Default _cSerie   := Space(3)
+    Default _aEmpFil  := {"01","2010022001"}
+//  Default _aEmpFil  := {"02","2020012001"}
 
-    If lIsBlind
+    If lIsBlind 
         RpcSetType(3)
         RpcSetEnv(_aEmpFil[1],_aEmpFil[2])
                 
-        MV_PAR01 := CtoD("02/12/2024")    
-        MV_PAR02 := CtoD("17/12/2024")
-        MV_PAR03 := "9  "        
-        MV_PAR04 := "         "  //000185850"
-        MV_PAR05 := "9  "
+        MV_PAR01 := dDataBase-3  
+        MV_PAR02 := dDataBase
+        MV_PAR03 := IIf(_aEmpFil[01] == "01", "5  ", "9  ")
+        MV_PAR04 := "         "
+        MV_PAR05 := IIf(_aEmpFil[01] == "01", "5  ", "9  ")
         MV_PAR06 := "ZZZZZZZZZ"
-        
+
+        F027GERA(oSay, lIsBlind)      
     Else
+        _aEmpFil   := {cEmpant, cFilAnt}
         IDParambox := ProcName()+"A"
 
         AADD( aParamBox, {1, "Emissão de"    , FirstDay(dDataBase)                  , "", "", ""   , "", 060, .F. })	//MV_PAR01
@@ -55,13 +48,29 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
         AADD( aParamBox, {1, "Nota ate"      , Replicate('Z',TAMSX3('F2_DOC')[1])   , "", "", "SF2", "", 060, .F. })	//MV_PAR06
         
         If ParamBox(aParamBox,"INTEGRACAO NOTAS - AUTOWARE",@aRet,/*bOk*/,/*aButtons*/,.T./*lCentered*/,/*nPosX*/,/*nPosy*/,/*oDlgWizard*/,cIDParambox /*cLoad*/,.T./*lCanSave*/,.T./*lUserSave*/)       
-            lGera := .F.
+            FwMsgRun(NIL, {|oSay| F027GERA(oSay, lIsBlind)}, "Processando", "Iniciando processo...")
         Else
             Return(.T.)
         EndIf
     EndIf 
     
-    If _aEmpFil[01] == "01"
+Return()
+
+Static Function F027GERA(oSay, lJob)    
+
+    Local cQuery      := ''
+    Local cRet        := ''
+    Local cErro       := ''
+    Local cWsURL      := ''
+    Local cSoap       := ''
+    Local lRet        := .F.
+    Local cRetMsg     := ''
+    Local cXmlNf      := ''
+
+    Default oSay      := Nil
+    Default lJob      := .F.
+
+    If cEmpAnt == "01"
         cQuery :=        " SELECT F2.*, F2.R_E_C_N_O_ RECF2, A1.A1_CGC, VRJ_PEDCOM, VRJ_TIPVEN, VRK_FILIAL, VRK_PEDIDO " 
         cQuery += CRLF + "   FROM "+ RetSQLname("SF2") + " F2 "
         cQuery += CRLF + "   JOIN "+ RetSQLname("SA1") + " A1 "
@@ -98,132 +107,7 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
         cQuery += CRLF + "          AND F2.D_E_L_E_T_  = ' '"                
 
         cQuery += CRLF + " ORDER BY F2.F2_EMISSAO DESC "
-
-        cQuery := ChangeQuery(cQuery)
-        dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),"qryNF",.T.,.T.)
-        dbSelectArea("qryNF")
-
-        cWsURL:= ALLTRIM(SuperGetMV("CAOA_WS004",.T.,'https://treinamento.caoamontadora.com.br/servicos/v2/NotaFiscal.asmx?wsdl')) //http://10.120.41.104/servicos/v2/NotaFiscal.asmx?wsdl 
-
-        qryNF->(dbGoTop())
-        nRrgistr:= 0
-        nTotReg := 0
-        qryNF->(DbEval( {|| nTotReg++ }))
-
-        DBSelectArea("SF2")
-        
-        qryNF->(dbGoTop())
-
-        IF qryNF->(!EOF())
-            oWsdl := TWsdlManager():New()
-            oWsdl:lSSLInsecure := .T.
-
-            If !oWsdl:ParseURL( cWsURL )
-                cRet  := '2'
-                cErro := 'Não foi possivel acessar o WSDL '+oWsdl:cError
-                U_CAOA_MONITOR( cFilant,cRet,'001','004',cErro,'','0',cSoap ,0)
-                freeObj(oWsdl)
-                oWsdl := nil
-                qryNF->(dbCloseArea())
-                Return
-            EndIF
-
-            aOps := oWsdl:ListOperations()
-            If !oWsdl:SetOperation('Enviar')
-                cRet  := '2'
-                cErro := 'Não foi possivel setar a Operação Enviar '+oWsdl:cError
-                U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro,'','0',cSoap ,0)
-                freeObj(oWsdl)
-                oWsdl := nil
-                qryNF->(dbCloseArea())
-                Return
-            EndIF
-
-            While qryNF->(!EOF())
-                cFilAnt := qryNF->F2_FILIAL
-                nRrgistr++
-
-                SF2->(dbGoto( qryNF->RECF2 ))	
-                
-                cXmlNf:= ""
-                
-                IF qryNF->F2_EMISSAO <= '20241129'  // UsaColaboracao("1" )
-                    cXmlNf:= XML_COL( qryNF->RECF2 )
-                EndIf
-
-                If Empty(cXmlNf)
-                 // cXmlNf:= fConsXml(qryNF->F2_DOC, qryNF->F2_SERIE, qryNF->F2_EMISSAO, qryNF->A1_CGC)
-                    cXmlNf:= U_ZCONSXML( qryNF->F2_DOC, qryNF->F2_SERIE)
-                EndIF
-
-                cSoap := ''
-
-                IF !Empty(cXmlNf)
-                    cXMLnf := Encode64(cXmlNf)
-                    cSoap := " "
-                    cSoap := "<?xml version='1.0' encoding='UTF-8' standalone='no' ?>                         "
-                    //cSoap += '<x:Envelope xmlns:x="http://schemas.xmlsoap.org/soap/envelope/" xmlns="http://tempuri.org/">'
-                    cSoap += '<x:Envelope xmlns:x="http://www.w3.org/2003/05/soap-envelope"  xmlns="http://tempuri.org/">'
-                    cSoap += "    <x:Body>                                                             "
-                    cSoap += "        <Enviar                                                                "
-                    cSoap += '            xmlns="http://tempuri.org/">                                        '
-                    cSoap += "            <ListaNotaFiscal>                                                       "
-                    cSoap += "                <DadosNotaFiscal>                                                   "
-                    cSoap += putTag('xmlDANFE',cXMLnf)
-                    cSoap += putTag('tipo',           Alltrim(qryNF->VRJ_TIPVEN))
-                    //cSoap += putTag('tipo', 'vendaVeiculoVarejo')
-                    //cSoap += putTag('Pedido',VRJ->VRJ_PEDCOM)
-                    cSoap += "                </DadosNotaFiscal>                                                  "
-                    cSoap += "            </ListaNotaFiscal>                                                      "
-                    cSoap += "        </Enviar>                                                               "
-                    cSoap += "    </x:Body>                                                            "
-                    cSoap += "</x:Envelope>                                                            "
-                    
-                    lRet := oWsdl:SendSoapMsg(cSoap)
-                    IF !lRet
-                        cRet  := '2'
-                        cErro := 'Não foi possivel enviar o XML '+oWsdl:cError
-                    Else
-                        cRetMsg := Upper( oWsdl:GetSoapResponse() )
-                        cRetMsg := GetSimples( cRetMsg , "<RETORNOWSNOTAFISCALDADOS>", "</RETORNOWSNOTAFISCALDADOS>" )
-                        cCdRet  := GetSimples( cRetMsg , "<CDRETORNO>", "</CDRETORNO>" )
-                        cDsRet  := GetSimples( cRetMsg , "<DSRETORNO>", "</DSRETORNO>" )
-                        IF Empty(cRetMsg)
-                            cRet  := '2'
-                            cErro := 'Não encontrado mensagem de retorno'
-                        Else
-                            If Alltrim(cCdRet) == "1" .OR. Alltrim(cCdRet) == "0"
-                                cRet  := '1'
-                                cErro := 'Integrado com sucesso'
-                                dbSelectArea("SF2")
-                                SF2->(dbGoto(qryNF->RECF2))
-                                RecLock("SF2",.F.)
-                                SF2->F2_XINTEG := 'I'
-                                SF2->(MsUnlock())
-                            Else
-                                cRet  := '2'
-                                cErro := Alltrim(cCdRet)+'-'+Alltrim(cDsRet)
-                            EndIF
-                        EndIF
-                    Endif
-                Else
-                    cRet  := '2'
-                    cErro := 'Não foi possivel gerar o  XML !'
-                EndIF
-                
-                U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim(qryNF->F2_DOC+qryNF->F2_SERIE) ,'0',cSoap ,qryNF->RECF2)
-
-                qryNF->(dbSkip())
-            EndDo
-        EndIF
-        
-        freeObj(oWsdl)               
-        oWsdl := nil
-
-        qryNF->(dbCloseArea())
     Else
-        qryNF := GetNextAlias()
-
         cQuery := CRLF + "SELECT F2.*, F2.R_E_C_N_O_ RECF2, VS1_FILIAL, VS1_NUMNFI, VS1_SERNFI, VS1_CLIFAT, VS1_LOJA, VS1_XTPPED, VS1_NUMPED,A1_CGC" 
         cQuery += CRLF + "  FROM "+ RetSQLname("SF2") +" F2," + RetSQLname("VS1") +" VS1 "     
         
@@ -248,106 +132,162 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
         cQuery += CRLF + "   AND VS1.VS1_SERNFI = F2.F2_SERIE"         
         cQuery += CRLF + "   AND VS1.D_E_L_E_T_ = ' '     "                  
 
-        cQuery += CRLF + " ORDER BY F2.F2_EMISSAO DESC "               
+        cQuery += CRLF + " ORDER BY F2.F2_EMISSAO DESC "       
+    EndIf
+    
+    If !lJob
+        oSay:SetText("Montando query para buscar Notas Fiscais ")
+        ProcessMessages()
+    EndIf
 
-        cQuery := ChangeQuery(cQuery)
-        dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),"qryNF",.T.,.T.)
-        dbSelectArea("qryNF")
+    cQuery := ChangeQuery(cQuery)
+    dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),"qryNF",.T.,.T.)
+    dbSelectArea("qryNF")
 
-        cWsURL:= ALLTRIM(SuperGetMV("CAOA_WS004",.T.,'https://treinamento.caoamontadora.com.br/servicos/v2/NotaFiscal.asmx?wsdl'))  //http://10.120.41.104/servicos/v2/NotaFiscal.asmx?wsdl 
+    cWsURL:= ALLTRIM(SuperGetMV("CAOA_WS004",.T.,'https://treinamento.caoamontadora.com.br/servicos/v2/NotaFiscal.asmx?wsdl')) //http://10.120.41.104/servicos/v2/NotaFiscal.asmx?wsdl 
 
-        qryNF->(dbGoTop())
-        nRrgistr:= 0
-        nTotReg := 0
-        qryNF->(DbEval( {|| nTotReg++ }))
+    qryNF->(dbGoTop())
+    nRrgistr:= 0
+    nTotReg := 0
+    nEnvErro:= 0
+    nEnvSuce:= 0
+    qryNF->(DbEval( {|| nTotReg++ }))
 
-        qryNF->(dbGoTop())
+    DBSelectArea("SF2")
+    
+    qryNF->(dbGoTop())
 
-        IF qryNF->(!EOF())
-            oWsdl := TWsdlManager():New()
-            oWsdl:lSSLInsecure := .T.
+    If qryNF->(!EOF())
+        If !lJob
+            oSay:SetText("Conectando Autoware via SOAP ")
+            ProcessMessages()
+        EndIf
 
-            If !oWsdl:ParseURL( cWsURL )
-                cRet  := '2'
-                cErro := 'Não foi possivel acessar o WSDL '+oWsdl:cError
-                U_CAOA_MONITOR( cFilant,cRet,'001','004',cErro,'','0',cSoap ,0)
-                freeObj(oWsdl)
-                oWsdl := nil
-                qryNF->(dbCloseArea())
-                Return
-            EndIF
+        oWsdl := TWsdlManager():New()
+        oWsdl:lSSLInsecure := .T.
 
-            aOps := oWsdl:ListOperations()
+        If !oWsdl:ParseURL( cWsURL )
+            cRet  := '2'
+            cErro := 'Não foi possivel acessar o WSDL '+oWsdl:cError
 
-            If !oWsdl:SetOperation('Enviar')
-                cRet  := '2'
-                cErro := 'Não foi possivel setar a Operação Enviar '+oWsdl:cError
-                U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro,'','0',cSoap ,0)
-                freeObj(oWsdl)
-                oWsdl := nil
-                qryNF->(dbCloseArea())
-                Return
-            EndIF
+            U_CAOA_MONITOR( cFilant,cRet,'001','004',cErro,'','0',cSoap ,0)
 
-            While qryNF->(!EOF())
-                cFilAnt := qryNF->F2_FILIAL
-                nRrgistr++
+            If !lJob
+                FWAlertError(cErro, "ERRO SOAP - ZFAT027")
+            EndIf
 
-                cXmlNf:= ""
-
-                IF qryNF->F2_EMISSAO <= '20241129'  // UsaColaboracao("1" )
-                    cXmlNf:= XML_COL( qryNF->RECF2 )
-                EndIf
-
-                If Empty(cXmlNf)
-                //  cXmlNf:= fConsXml(qryNF->F2_DOC, qryNF->F2_SERIE, qryNF->F2_EMISSAO, qryNF->A1_CGC)
-                    cXmlNf:= U_ZCONSXML( qryNF->F2_DOC, qryNF->F2_SERIE)
-                EndIF
-
-                cSoap := ''
-
-                IF !Empty(cXmlNf)
-                    cXMLnf := Encode64(cXmlNf)
-                    
-                    cSoap := " "
-                    cSoap := "<?xml version='1.0' encoding='UTF-8' standalone='no' ?>                         "
-                    //cSoap += '<x:Envelope xmlns:x="http://schemas.xmlsoap.org/soap/envelope/" xmlns="http://tempuri.org/">'
-                    cSoap += '<x:Envelope xmlns:x="http://www.w3.org/2003/05/soap-envelope"  xmlns="http://tempuri.org/">'
-                    cSoap += "    <x:Body>                                                             "
-                    cSoap += "        <Enviar                                                                "
-                    cSoap += '            xmlns="http://tempuri.org/">                                        '
-                    cSoap += "            <ListaNotaFiscal>                                                       "
-                    cSoap += "                <DadosNotaFiscal>                                                   "
-                    cSoap += putTag('xmlDANFE',cXMLnf)
-                    cSoap += putTag('tipo',           Alltrim(qryNF->VS1_XTPPED))
-                    //cSoap += putTag('tipo', 'vendaVeiculoVarejo')
-                    //cSoap += putTag('Pedido',VRJ->VRJ_PEDCOM)
-                    cSoap += "                </DadosNotaFiscal>                                                  "
-                    cSoap += "            </ListaNotaFiscal>                                                      "
-                    cSoap += "        </Enviar>                                                               "
-                    cSoap += "    </x:Body>                                                            "
-                    cSoap += "</x:Envelope>                                                            "
-                    
-                    lRet := oWsdl:SendSoapMsg(cSoap)
-
-                    IF !lRet
-                        cRet  := '2'
-                        cErro := 'Não foi possivel enviar o XML '+oWsdl:cError
-                    Else
-                        cRetMsg := Upper( oWsdl:GetSoapResponse() )
-                        cRetMsg := GetSimples( cRetMsg , "<RETORNOWSNOTAFISCALDADOS>", "</RETORNOWSNOTAFISCALDADOS>" )
-                        cCdRet  := GetSimples( cRetMsg , "<CDRETORNO>", "</CDRETORNO>" )
-                        cDsRet  := GetSimples( cRetMsg , "<DSRETORNO>", "</DSRETORNO>" )
-
-                        IF Empty(cRetMsg)
-                            cRet  := '2'
-                            cErro := 'Não encontrado mensagem de retorno'
-                        EndIF
-                    Endif
-                Endif
-            qryNF->(dbSkip())
-            EndDo
+            freeObj(oWsdl)
+            oWsdl := nil
+            qryNF->(dbCloseArea())
+            Return
         EndIF
+
+        aOps := oWsdl:ListOperations()
+        If !oWsdl:SetOperation('Enviar')
+            cRet  := '2'
+            cErro := 'Não foi possivel setar a Operação Enviar '+oWsdl:cError
+
+            U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro,'','0',cSoap ,0)
+
+            If !lJob
+                FWAlertError(cErro, "ERRO SOAP - ZFAT027")
+            EndIf
+
+            freeObj(oWsdl)
+            oWsdl := nil
+            qryNF->(dbCloseArea())
+            Return
+        EndIF
+
+        While qryNF->(!EOF())
+            nRrgistr++
+
+            If !lJob
+                oSay:SetText("Enviando XML, Notas " + StrZero(nRrgistr, 6)+" de "+ StrZero(nTotReg, 6))
+                ProcessMessages()
+            EndIf
+
+            cFilAnt := qryNF->F2_FILIAL
+    
+            SF2->(dbGoto( qryNF->RECF2 ))	
+            
+            cXmlNf:= "" 
+            
+            IF qryNF->F2_EMISSAO <= '20241129'  // UsaColaboracao("1" )
+                cXmlNf:= XML_COL( qryNF->RECF2 )
+            EndIf
+
+            If Empty(cXmlNf)
+                cXmlNf:= U_ZCONSXML( qryNF->F2_DOC, qryNF->F2_SERIE)
+            EndIF
+
+            cSoap := ''
+
+            IF !Empty(cXmlNf) .And. Len(cXmlNf) > 100
+                cXMLnf := Encode64(cXmlNf)
+                cSoap := " "
+                cSoap := "<?xml version='1.0' encoding='UTF-8' standalone='no' ?>                         "
+                cSoap += '<x:Envelope xmlns:x="http://www.w3.org/2003/05/soap-envelope"  xmlns="http://tempuri.org/">'
+                cSoap += "    <x:Body>                                                             "
+                cSoap += "        <Enviar                                                                "
+                cSoap += '            xmlns="http://tempuri.org/">                                        '
+                cSoap += "            <ListaNotaFiscal>                                                       "
+                cSoap += "                <DadosNotaFiscal>                                                   "
+                cSoap += putTag('xmlDANFE',cXMLnf)
+                If cEmpAnt == "01"
+                    cSoap += putTag('tipo',           Alltrim(qryNF->VRJ_TIPVEN))
+                Else
+                    cSoap += putTag('tipo',           Alltrim(qryNF->VS1_XTPPED))
+                EndIf
+                cSoap += "                </DadosNotaFiscal>                                                  "
+                cSoap += "            </ListaNotaFiscal>                                                      "
+                cSoap += "        </Enviar>                                                               "
+                cSoap += "    </x:Body>                                                            "
+                cSoap += "</x:Envelope>                                                            "
+                
+                lRet := oWsdl:SendSoapMsg(cSoap)
+                IF !lRet
+                    cRet  := '2'
+                    cErro := 'Não foi possivel enviar o XML '+oWsdl:cError
+                    nEnvErro++
+                Else
+                    cRetMsg := Upper( oWsdl:GetSoapResponse() )
+                    cRetMsg := GetSimples( cRetMsg , "<RETORNOWSNOTAFISCALDADOS>", "</RETORNOWSNOTAFISCALDADOS>" )
+                    cCdRet  := GetSimples( cRetMsg , "<CDRETORNO>", "</CDRETORNO>" )
+                    cDsRet  := GetSimples( cRetMsg , "<DSRETORNO>", "</DSRETORNO>" )
+
+                    IF Empty(cRetMsg)
+                        cRet  := '2'
+                        cErro := 'Não encontrado mensagem de retorno'
+                        nEnvErro++
+                    Else
+                        If Alltrim(cCdRet) == "1" .OR. Alltrim(cCdRet) == "0"
+                            cRet  := '1'
+                            cErro := 'Integrado com sucesso'
+                            nEnvSuce++
+
+                            dbSelectArea("SF2")
+                            SF2->(dbGoto(qryNF->RECF2))
+                            RecLock("SF2",.F.)
+                            SF2->F2_XINTEG := 'I'
+                            SF2->(MsUnlock())
+                        Else
+                            cRet  := '2'
+                            cErro := Alltrim(cCdRet)+'-'+Alltrim(cDsRet)
+                            nEnvErro++
+                        EndIF
+                    EndIF
+                Endif
+            Else
+                cRet  := '2'
+                cErro := 'Não foi possivel gerar o  XML !'
+                nEnvErro++
+            EndIF
+            
+            U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim(qryNF->F2_DOC+qryNF->F2_SERIE) ,'0',cSoap ,qryNF->RECF2)
+
+            qryNF->(dbSkip())
+        EndDo
         
         freeObj(oWsdl)               
         oWsdl := nil
@@ -355,6 +295,15 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
         qryNF->(dbCloseArea())
     EndIf
 
+    If !lJob
+        If nTotReg > 0
+            FWAlertSuccess(CRLF+"Processados "+ cValToChar(nTotReg) +" Registros"  +CRLF+CRLF+;
+                            StrZero(nEnvSuce,6) +" - Registros com sucesso"  +CRLF+;
+                            StrZero(nEnvErro,6) +" - Registros com erro"     +CRLF, "Processo finalizado! [ZFATF027] ")
+        Else
+            FWAlertInfo("Não há dados para envio", "Verifique parâmetros")
+        EndIf
+    EndIf
 Return
 
 *********************************************************************************************************
@@ -403,7 +352,7 @@ Static Function XML_COL(RECF2)
     If Empty(cXMLnf)
         cXMLnf := AllTrim(CKO->CKO_XMLENV)   // Carregar XML
     EndIf
-
+ 
     If Select(cqxml) <> 0
         (cqxml)->(DbCloseArea())
         Ferase(cqxml+GetDBExtension())

@@ -35,23 +35,23 @@ END WSRESTFUL
 
 WSMETHOD POST;
 WSRECEIVE empresa, filial, token, cnpj, doc, serie;
-WSSERVICE ZWSR015
+    WSSERVICE ZWSR015
 
-Local oJsonRet 	  := JsonObject():New()
-Local cJSON 	  := Self:GetContent()     // ‚Äì> Pega a string do JSON
-Local oParseJSON  := Nil
-Local _cUsuario   := ""
-Local _cSenha     := ""
+    Local oJsonRet 	  := JsonObject():New()
+    Local cJSON 	  := Self:GetContent()     // ‚Äì> Pega a string do JSON
+    Local oParseJSON  := Nil
+    Local _cUsuario   := ""
+    Local _cSenha     := ""
 
-Private aAuto	  := {}
-Private _aRet	  := {}
-Private _cDoc     := ""
-Private _cSerie   := ""
-Private _cCNPJ    := ""
-Private _cToken   := ""
-Private cXmlNf    := ""
+    Private aAuto	  := {}
+    Private _aRet	  := {}
+    Private _cDoc     := ""
+    Private _cSerie   := ""
+    Private _cCNPJ    := ""
+    Private _cToken   := ""
+    Private cXmlNf    := ""
 
-    Conout("ZWSR015 - integra√ßao XML de NF Autoware POST - Inicio "+DtoC(date())+" "+Time())
+    Conout("ZWSR015 - integraÁ„o XML de NF Autoware POST - Inicio "+DtoC(date())+" "+Time())
     ::SetContentType('application/json')
 
     // ‚Äì> Deserializa a string JSON
@@ -79,7 +79,7 @@ Private cXmlNf    := ""
 
 	If Empty(_cUsuario) .or. AllTrim(_cUsuario) <> "caoa.totvs"
         oJsonRet['errorCode']	:= 400
-        oJsonRet['errors']		:= 'Usuario n√£o est√° autorizado a acessar os servi√ßos Protheus!'
+        oJsonRet['errors']		:= 'Usuario N„o est· autorizado a acessar os serviÁos Protheus!'
         ::SetResponse( oJsonRet:ToJson() )
         Break
 	EndIf
@@ -93,21 +93,21 @@ Private cXmlNf    := ""
 
     If Empty(_cToken) .or. AllTrim(_cToken) <> "AUTOWAREXTOTVS"
         oJsonRet['errorCode']	:= 400
-        oJsonRet['errors']		:= 'Aplica√ß√£o Web n√£o est√° autorizada a acessar os servi√ßos Protheus (Token Failed) !'
+        oJsonRet['errors']		:= 'AplicaÁ„o Web N„o est· autorizada a acessar os serviÁos Protheus (Token Failed) !'
         ::SetResponse( oJsonRet:ToJson() )
         Break
  	EndIf
 
     If Empty(_cDoc) .or. Empty(_cSerie) 
         oJsonRet['errorCode']	:= 400
-        oJsonRet['errors']		:= 'Documento ou S√©rie n√£o preenchidos !'
+        oJsonRet['errors']		:= 'Documento ou SÈrie N„o preenchidos !'
         ::SetResponse( oJsonRet:ToJson() )
         Break
  	EndIf
 
     If Empty(_cCNPJ) 
         oJsonRet['errorCode']	:= 400
-        oJsonRet['errors']		:= 'CNPJ n√£o preenchido !'
+        oJsonRet['errors']		:= 'CNPJ N„o preenchido !'
         ::SetResponse( oJsonRet:ToJson() )
         Break
  	EndIf
@@ -115,14 +115,14 @@ Private cXmlNf    := ""
     If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
         If _cCNPJ <> '03471344000509' //CNPJ Caoa | Franco da Rocha
             oJsonRet['errorCode']	:= 400
-            oJsonRet['errors']		:= 'CNPJ n√£o pertencente a Caoa | Franco da Rocha !'
+            oJsonRet['errors']		:= 'CNPJ N„o pertencente a Caoa | Franco da Rocha !'
             ::SetResponse( oJsonRet:ToJson() )
             Break
  	    EndIf
     ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | HMB Hyundai
         If _cCNPJ <> '10394422000657' //CNPJ HMB | Franco da Rocha
             oJsonRet['errorCode']	:= 400
-            oJsonRet['errors']		:= 'CNPJ n√£o pertencente a HMB | Franco da Rocha !'
+            oJsonRet['errors']		:= 'CNPJ N„o pertencente a HMB | Franco da Rocha !'
             ::SetResponse( oJsonRet:ToJson() )
             Break
  	    EndIf
@@ -139,7 +139,7 @@ Private cXmlNf    := ""
         ::SetResponse( oJsonRet:ToJson() )
     Else
         oJsonRet['errorCode']	:= 400
-        oJsonRet['errors']		:= 'N√£o foi possivel gerar o  XML !'
+        oJsonRet['errors']		:= 'N„o foi possivel gerar o  XML !'
         ::SetResponse( oJsonRet:ToJson() )
     EndIF
 
@@ -156,7 +156,7 @@ Private cXmlNf    := ""
         Break
 	EndIf*/
 
-    Conout("ZWSR015 - integra√ßao XML de NF Autoware POST - Final "+DtoC(date())+" "+Time())
+    Conout("ZWSR015 - IntegraÁ„o XML de NF Autoware POST - Final "+DtoC(date())+" "+Time())
 
 Return .T.
 
@@ -178,7 +178,7 @@ Local qryNF   := ' '
 
     //While ( Select(qryNF) <> 0 )
     //    dbSelectArea(qryNF)
-    //    (qryNF)->(dbCloseArea())
+    //    qryNF->(dbCloseArea())
     //    qryNF := GetNextAlias()
     //EndDo
 
@@ -203,37 +203,38 @@ Local qryNF   := ' '
 	_cQuery := ChangeQuery(_cQuery)
 	dbUseArea(.T.,"TOPCONN",TcGenQry(,,_cQuery),qryNF,.T.,.T.)
      
-    (qryNF)->(DbGoTop())
+    qryNF->(dbGoTop())
+    nRrgistr:= 0
+    nTotReg := 0
+    qryNF->(DbEval( {|| nTotReg++ }))
+
+    DBSelectArea("SF2")
     
-    While (qryNF)->(!EOF())
+    qryNF->(dbGoTop())
 
-		cFilAnt := (qryNF)->F2_FILIAL
-        SF2->(dbGoto( (qryNF)->RECF2 ))	
+    While qryNF->(!EOF())
 
- 		IF (qryNF)->F2_EMISSAO <= '20241129'  // UsaColaboracao("1" )
-			cXmlNf:= XML_COL( (qryNF)->RECF2 )
+		cFilAnt := qryNF->F2_FILIAL
+        SF2->(dbGoto( qryNF->RECF2 ))	
+        
+        cXmlNf:= ""
+ 		
+        IF qryNF->F2_EMISSAO <= '20241129'  // UsaColaboracao("1" )
+			cXmlNf:= XML_COL( qryNF->RECF2 )
 		EndIf
 
 		If Empty(cXmlNf)
-//          cXmlNf:= fConsXml((qryNF)->F2_DOC, (qryNF)->F2_SERIE, (qryNF)->F2_EMISSAO, (qryNF)->A1_CGC)
-            cXmlNf:= U_ZCONSXML((qryNF)->F2_DOC, (qryNF)->F2_SERIE)
+//          cXmlNf:= fConsXml(qryNF->F2_DOC, qryNF->F2_SERIE, qryNF->F2_EMISSAO, qryNF->A1_CGC)
+            cXmlNf:= U_ZCONSXML(qryNF->F2_DOC, qryNF->F2_SERIE)
 		EndIF
 
- /*
-        IF UsaColaboracao("1")
-            cXmlNf:= XML_COL((qryNF)->RECF2)
-        Else
-//          cXmlNf:= fConsXml((qryNF)->F2_DOC, (qryNF)->F2_SERIE, (qryNF)->F2_EMISSAO, (qryNF)->A1_CGC)
-            cXmlNf:= U_ZCONSXML((qryNF)->F2_DOC, (qryNF)->F2_SERIE)
-        EndIF
-*/
-        //U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim((qryNF)->F2_DOC+(qryNF)->F2_SERIE) ,'0',cSoap ,(qryNF)->RECF2)
-        (qryNF)->(dbSkip())
+        //U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim(qryNF->F2_DOC+qryNF->F2_SERIE) ,'0',cSoap ,qryNF->RECF2)
+        qryNF->(dbSkip())
 
 	EndDo
 
     If Select(qryNF) <> 0
-	    (qryNF)->(DbCloseArea())
+	    qryNF->(DbCloseArea())
 	    Ferase(qryNF+GetDBExtension())
     Endif 
 
@@ -267,7 +268,7 @@ Local cqxml  := GetNextAlias()
     dbUseArea(.T.,"TOPCONN",TcGenQry(,,_cQCol),cqxml,.T.,.T.)
     dbSelectArea(cqxml)
 
-    CKO->(dbSetOrder(1))
+    CKO->(dbSetOrder(1)) 
     CKO->(dbGoTo((cqxml)->RECCKO))         //ir p/ o registro da CKQ  27
 
     cXMLnf := AllTrim(CKO->CKO_XMLRET)   //Carregar XML
