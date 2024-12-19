@@ -2,7 +2,7 @@
 #INCLUDE "TOPCONN.CH" 
 #INCLUDE "TBICONN.CH"
 #INCLUDE "TOTVS.CH"
- 
+  
 /*/{Protheus.doc} ZCONSXML
     Funcao generica de consulta XML no TSS e TOTVSColoboracao
     @type   User Function

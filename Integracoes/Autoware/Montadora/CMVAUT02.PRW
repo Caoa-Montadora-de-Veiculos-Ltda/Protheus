@@ -70,7 +70,7 @@ User Function CMVAUT02()
 	cQuery += CRLF + "			AND F2.F2_CHVNFE   <> ' ' "
 	cQuery += CRLF + "			AND F2.F2_FIMP     = 'S' "
 	cQuery += CRLF + "          AND F2.D_E_L_E_T_  = ' '"                
-
+ 
 	cQuery += CRLF + " ORDER BY F2.F2_EMISSAO DESC " 
     
     cQuery := ChangeQuery(cQuery) 

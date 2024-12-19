@@ -178,7 +178,7 @@ Local qryNF   := ' '
 
     //While ( Select(qryNF) <> 0 )
     //    dbSelectArea(qryNF)
-    //    qryNF->(dbCloseArea())
+    //    (qryNF)->(dbCloseArea())
     //    qryNF := GetNextAlias()
     //EndDo
 
@@ -203,38 +203,38 @@ Local qryNF   := ' '
 	_cQuery := ChangeQuery(_cQuery)
 	dbUseArea(.T.,"TOPCONN",TcGenQry(,,_cQuery),qryNF,.T.,.T.)
      
-    qryNF->(dbGoTop())
+    (qryNF)->(dbGoTop())
     nRrgistr:= 0
     nTotReg := 0
-    qryNF->(DbEval( {|| nTotReg++ }))
-
+    (qryNF)->(DbEval( {|| nTotReg++ }))
+ 
     DBSelectArea("SF2")
     
-    qryNF->(dbGoTop())
+    (qryNF)->(dbGoTop())
 
-    While qryNF->(!EOF())
+    While (qryNF)->(!EOF())
 
-		cFilAnt := qryNF->F2_FILIAL
-        SF2->(dbGoto( qryNF->RECF2 ))	
+		cFilAnt := (qryNF)->F2_FILIAL
+        SF2->(dbGoto( (qryNF)->RECF2 ))	
         
         cXmlNf:= ""
  		
-        IF qryNF->F2_EMISSAO <= '20241129'  // UsaColaboracao("1" )
-			cXmlNf:= XML_COL( qryNF->RECF2 )
+        IF (qryNF)->F2_EMISSAO <= '20241129'  // UsaColaboracao("1" )
+			cXmlNf:= XML_COL( (qryNF)->RECF2 )
 		EndIf
 
 		If Empty(cXmlNf)
-//          cXmlNf:= fConsXml(qryNF->F2_DOC, qryNF->F2_SERIE, qryNF->F2_EMISSAO, qryNF->A1_CGC)
-            cXmlNf:= U_ZCONSXML(qryNF->F2_DOC, qryNF->F2_SERIE)
+//          cXmlNf:= fConsXml((qryNF)->F2_DOC, (qryNF)->F2_SERIE, (qryNF)->F2_EMISSAO, (qryNF)->A1_CGC)
+            cXmlNf:= U_ZCONSXML((qryNF)->F2_DOC, (qryNF)->F2_SERIE)
 		EndIF
 
-        //U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim(qryNF->F2_DOC+qryNF->F2_SERIE) ,'0',cSoap ,qryNF->RECF2)
-        qryNF->(dbSkip())
+        //U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim((qryNF)->F2_DOC+(qryNF)->F2_SERIE) ,'0',cSoap ,(qryNF)->RECF2)
+        (qryNF)->(dbSkip())
 
 	EndDo
 
     If Select(qryNF) <> 0
-	    qryNF->(DbCloseArea())
+	    (qryNF)->(DbCloseArea())
 	    Ferase(qryNF+GetDBExtension())
     Endif 
 

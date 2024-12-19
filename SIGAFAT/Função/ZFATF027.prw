@@ -192,7 +192,7 @@ Static Function F027GERA(oSay, lJob)
             If !lJob
                 FWAlertError(cErro, "ERRO SOAP - ZFAT027")
             EndIf
-
+ 
             freeObj(oWsdl)
             oWsdl := nil
             qryNF->(dbCloseArea())
