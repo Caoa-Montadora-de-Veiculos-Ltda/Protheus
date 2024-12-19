@@ -11,7 +11,6 @@
 /*/
 
 User Function CMVAUT02()
-	
     Local cQuery      := ''
     Local cRet        := ''
     Local cErro       := ''
@@ -33,7 +32,7 @@ User Function CMVAUT02()
 		RpcSetEnv(_aMatriz[1],_aMatriz[2])
 			
 		If !LockByName("CMVAUT02")
-			Conout("JOB já em Execução : CMVAUT02 " + DTOC(dDATABASE) + " - " + TIME() )
+			Conout("JOB jï¿½ em Execuï¿½ï¿½o : CMVAUT02 " + DTOC(dDATABASE) + " - " + TIME() )
 			RpcClearEnv()
 			Return
 		EndIf	
@@ -96,7 +95,7 @@ User Function CMVAUT02()
 
         If !oWsdl:ParseURL( cWsURL )
             cRet  := '2'
-            cErro := 'Não foi possivel acessar o WSDL '+oWsdl:cError
+            cErro := 'Nï¿½o foi possivel acessar o WSDL '+oWsdl:cError
 
             U_CAOA_MONITOR( cFilant,cRet,'001','004',cErro,'','0',cSoap ,0)
 
@@ -113,7 +112,7 @@ User Function CMVAUT02()
         aOps := oWsdl:ListOperations()
         If !oWsdl:SetOperation('Enviar')
             cRet  := '2'
-            cErro := 'Não foi possivel setar a Operação Enviar '+oWsdl:cError
+            cErro := 'Nï¿½o foi possivel setar a Operaï¿½ï¿½o Enviar '+oWsdl:cError
 
             U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro,'','0',cSoap ,0)
 
@@ -171,7 +170,7 @@ User Function CMVAUT02()
                 lRet := oWsdl:SendSoapMsg(cSoap)
                 IF !lRet
                     cRet  := '2'
-                    cErro := 'Não foi possivel enviar o XML '+oWsdl:cError
+                    cErro := 'Nï¿½o foi possivel enviar o XML '+oWsdl:cError
                     nEnvErro++
                 Else
                     cRetMsg := Upper( oWsdl:GetSoapResponse() )
@@ -181,7 +180,7 @@ User Function CMVAUT02()
 
                     IF Empty(cRetMsg)
                         cRet  := '2'
-                        cErro := 'Não encontrado mensagem de retorno'
+                        cErro := 'Nï¿½o encontrado mensagem de retorno'
                         nEnvErro++
                     Else
                         If Alltrim(cCdRet) == "1" .OR. Alltrim(cCdRet) == "0"
@@ -203,7 +202,7 @@ User Function CMVAUT02()
                 Endif
             Else 
                 cRet  := '2'
-                cErro := 'Não foi possivel gerar o  XML !'
+                cErro := 'Nï¿½o foi possivel gerar o  XML !'
                 nEnvErro++
             EndIF
             
@@ -224,7 +223,7 @@ User Function CMVAUT02()
                             StrZero(nEnvSuce,6) +" - Registros com sucesso"  +CRLF+;
                             StrZero(nEnvErro,6) +" - Registros com erro"     +CRLF, "Processo finalizado! [ZFATF027] ")
         Else
-            FWAlertInfo("Não há dados para envio", "Verifique parâmetros")
+            FWAlertInfo("Nï¿½o hï¿½ dados para envio", "Verifique parï¿½metros")
         EndIf
     EndIf
 Return
@@ -238,8 +237,10 @@ Static Function putTag(cTag,cValor)
 
 Return cRet
 
+Return(cXml)
 
-**********************************************************************************************************
+
+/*
 Static Function XML_COL(RECF2)
 
     Local _cQCol := ' '

@@ -21,6 +21,7 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
     Private oWsdl
     Private oSay
 
+
     Default _aEmpFil  := {"01","2010022001"}
 //  Default _aEmpFil  := {"02","2020012001"}
 
@@ -36,12 +37,13 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
         MV_PAR06 := "ZZZZZZZZZ"
 
         F027GERA(oSay, lIsBlind)      
+
     Else
         _aEmpFil   := {cEmpant, cFilAnt}
         IDParambox := ProcName()+"A"
 
-        AADD( aParamBox, {1, "Emissão de"    , FirstDay(dDataBase)                  , "", "", ""   , "", 060, .F. })	//MV_PAR01
-        AADD( aParamBox, {1, "Emissão ate"   , dDataBase                            , "", "", ""   , "", 060, .F. })	//MV_PAR02
+        AADD( aParamBox, {1, "EmissÃ£o de"    , FirstDay(dDataBase)                  , "", "", ""   , "", 060, .F. })	//MV_PAR01
+        AADD( aParamBox, {1, "EmissÃ£o ate"   , dDataBase                            , "", "", ""   , "", 060, .F. })	//MV_PAR02
         AADD( aParamBox, {1, "Serie de"      , Space(TAMSX3('F2_SERIE')[1])         , "", "", "SF2", "", 060, .F. })	//MV_PAR03
         AADD( aParamBox, {1, "Nota de"       , Space(TAMSX3('F2_DOC')[1])           , "", "", "SF2", "", 060, .F. })	//MV_PAR04
         AADD( aParamBox, {1, "Serei ate"     , Replicate('Z',TAMSX3('F2_SERIE')[1]) , "", "", "SF2", "", 060, .F. })	//MV_PAR05
@@ -90,7 +92,6 @@ Static Function F027GERA(oSay, lJob)
         cQuery += CRLF + "					ON    VRK.VRK_FILIAL  = '" + xFilial('VRK') + "'  "
         cQuery += CRLF + "                 AND ( VRK.VRK_NUMTRA  = VV0.VV0_NUMTRA OR SUBSTR(VRK.VRK_NUMTRA,2,9) = F2.F2_DOC) "
         cQuery += CRLF + "                 AND   VRK.D_E_L_E_T_  =' '  "
-
         cQuery += CRLF + "      JOIN " + RetSQLname("VRJ") + " VRJ 
         cQuery += CRLF + "					ON  VRJ.VRJ_FILIAL    = '" + xFilial('VRJ') + "'  "
         cQuery += CRLF + "                 AND VRJ.VRJ_PEDIDO    = VRK.VRK_PEDIDO "
@@ -168,7 +169,7 @@ Static Function F027GERA(oSay, lJob)
 
         If !oWsdl:ParseURL( cWsURL )
             cRet  := '2'
-            cErro := 'Não foi possivel acessar o WSDL '+oWsdl:cError
+            cErro := 'NÃ£o foi possivel acessar o WSDL '+oWsdl:cError
 
             U_CAOA_MONITOR( cFilant,cRet,'001','004',cErro,'','0',cSoap ,0)
 
@@ -185,7 +186,7 @@ Static Function F027GERA(oSay, lJob)
         aOps := oWsdl:ListOperations()
         If !oWsdl:SetOperation('Enviar')
             cRet  := '2'
-            cErro := 'Não foi possivel setar a Operação Enviar '+oWsdl:cError
+            cErro := 'NÃ£o foi possivel setar a OperaÃ§Ã£o Enviar '+oWsdl:cError
 
             U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro,'','0',cSoap ,0)
 
@@ -248,7 +249,7 @@ Static Function F027GERA(oSay, lJob)
                 lRet := oWsdl:SendSoapMsg(cSoap)
                 IF !lRet
                     cRet  := '2'
-                    cErro := 'Não foi possivel enviar o XML '+oWsdl:cError
+                    cErro := 'NÃ£o foi possivel enviar o XML '+oWsdl:cError
                     nEnvErro++
                 Else
                     cRetMsg := Upper( oWsdl:GetSoapResponse() )
@@ -258,7 +259,7 @@ Static Function F027GERA(oSay, lJob)
 
                     IF Empty(cRetMsg)
                         cRet  := '2'
-                        cErro := 'Não encontrado mensagem de retorno'
+                        cErro := 'NÃ£o encontrado mensagem de retorno'
                         nEnvErro++
                     Else
                         If Alltrim(cCdRet) == "1" .OR. Alltrim(cCdRet) == "0"
@@ -276,11 +277,83 @@ Static Function F027GERA(oSay, lJob)
                             cErro := Alltrim(cCdRet)+'-'+Alltrim(cDsRet)
                             nEnvErro++
                         EndIF
-                    EndIF
-                Endif
-            Else
+                    Endif
+                Else
+                    cRet  := '2'
+                    cErro := 'NÃ£o foi possivel gerar o  XML !'
+                EndIF
+                
+                U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim(qryNF->F2_DOC+qryNF->F2_SERIE) ,'0',cSoap ,qryNF->RECF2)
+
+                qryNF->(dbSkip())
+            EndDo
+        EndIF
+        
+        freeObj(oWsdl)               
+        oWsdl := nil
+
+        qryNF->(dbCloseArea())
+    Else
+        qryNF := GetNextAlias()
+
+        cQuery := CRLF + "SELECT F2.*, F2.R_E_C_N_O_ RECF2, VS1_FILIAL, VS1_NUMNFI, VS1_SERNFI, VS1_CLIFAT, VS1_LOJA, VS1_XTPPED, VS1_NUMPED,A1_CGC" 
+        cQuery += CRLF + "  FROM "+ RetSQLname("SF2") +" F2," + RetSQLname("VS1") +" VS1 "     
+        
+        cQuery += CRLF + " INNER JOIN "+ RetSQLname("SA1") +" A1 "
+        cQuery += CRLF + "    ON A1.A1_COD      = VS1.VS1_CLIFAT "
+        cQuery += CRLF + "   AND A1.A1_LOJA     = VS1.VS1_LOJA"
+        cQuery += CRLF + "   AND A1.D_E_L_E_T_  =   ' '"
+
+        cQuery += CRLF + " WHERE F2.F2_FILIAL   = '" + xfilial("SF2") + "'"  
+        cQuery += CRLF + "   AND F2.F2_CHVNFE   <> ' '"               
+        cQuery += CRLF + "   AND F2.F2_FIMP     = 'S' "               
+        cQuery += CRLF + "	 AND F2.F2_XINTEG   = ' '   "
+        cQuery += CRLF + "	 AND F2.F2_EMISSAO  BETWEEN '"+ DtoS(MV_PAR01) +"' AND '"+ DtoS(MV_PAR02) +"'"
+        cQuery += CRLF + "	 AND F2.F2_SERIE    BETWEEN '" + MV_PAR03 +"' AND '"+ MV_PAR05 +"'"
+        cQuery += CRLF + "	 AND F2.F2_DOC      BETWEEN '" + MV_PAR04 +"' AND '"+ MV_PAR06 +"'"
+        cQuery += CRLF + "   AND F2.D_E_L_E_T_  = ' '"                
+
+        cQuery += CRLF + "   AND VS1.VS1_FILIAL = '" + xfilial("VS1") + "'"  
+        cQuery += CRLF + "   AND VS1.VS1_CLIFAT = F2.F2_CLIENTE"         
+        cQuery += CRLF + "   AND VS1.VS1_LOJA   = F2.F2_LOJA"         
+        cQuery += CRLF + "   AND VS1.VS1_NUMNFI = F2.F2_DOC"         
+        cQuery += CRLF + "   AND VS1.VS1_SERNFI = F2.F2_SERIE"         
+        cQuery += CRLF + "   AND VS1.D_E_L_E_T_ = ' '     "                  
+
+        cQuery += CRLF + " ORDER BY F2.F2_EMISSAO DESC "               
+
+        cQuery := ChangeQuery(cQuery)
+        dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),"qryNF",.T.,.T.)
+        dbSelectArea("qryNF")
+
+        cWsURL:= ALLTRIM(SuperGetMV("CAOA_WS004",.T.,'https://treinamento.caoamontadora.com.br/servicos/v2/NotaFiscal.asmx?wsdl'))  //http://10.120.41.104/servicos/v2/NotaFiscal.asmx?wsdl 
+
+        qryNF->(dbGoTop())
+        nRrgistr:= 0
+        nTotReg := 0
+        qryNF->(DbEval( {|| nTotReg++ }))
+
+        qryNF->(dbGoTop())
+
+        IF qryNF->(!EOF())
+            oWsdl := TWsdlManager():New()
+            oWsdl:lSSLInsecure := .T.
+
+            If !oWsdl:ParseURL( cWsURL )
                 cRet  := '2'
-                cErro := 'Não foi possivel gerar o  XML !'
+                cErro := 'NÃ£o foi possivel acessar o WSDL '+oWsdl:cError
+                U_CAOA_MONITOR( cFilant,cRet,'001','004',cErro,'','0',cSoap ,0)
+                freeObj(oWsdl)
+                oWsdl := nil
+                qryNF->(dbCloseArea())
+                Return
+            EndIF
+
+            aOps := oWsdl:ListOperations()
+
+            If !oWsdl:SetOperation('Enviar')
+                cRet  := '2'
+                cErro := 'NÃ£o foi possivel gerar o  XML !'
                 nEnvErro++
             EndIF
             
@@ -301,7 +374,7 @@ Static Function F027GERA(oSay, lJob)
                             StrZero(nEnvSuce,6) +" - Registros com sucesso"  +CRLF+;
                             StrZero(nEnvErro,6) +" - Registros com erro"     +CRLF, "Processo finalizado! [ZFATF027] ")
         Else
-            FWAlertInfo("Não há dados para envio", "Verifique parâmetros")
+            FWAlertInfo("NÃ£o hÃ¡ dados para envio", "Verifique parÃ¢metros")
         EndIf
     EndIf
 Return
@@ -352,7 +425,7 @@ Static Function XML_COL(RECF2)
     If Empty(cXMLnf)
         cXMLnf := AllTrim(CKO->CKO_XMLENV)   // Carregar XML
     EndIf
- 
+
     If Select(cqxml) <> 0
         (cqxml)->(DbCloseArea())
         Ferase(cqxml+GetDBExtension())
