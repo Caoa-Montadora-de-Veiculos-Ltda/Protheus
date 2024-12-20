@@ -31,6 +31,10 @@ User Function ZPECF042()
     Local aFilter    As Array //Filter Array
     Local nX         As Numeric //Loop Control
     Local nOrder     As Numeric //Order
+
+    IF U_ZGENUSER( RetCodUsr() ,"ZPECF042",.T.) = .F. 
+	   RETURN .F. 
+    ENDIF
  
     aStruct := {}
     AAdd(aStruct, {"NUMREG"    , "N", 12                        , 00})
@@ -286,7 +290,7 @@ Return
 
 Static Function ZPECF42A(_nOpcx)
 Local aAreaAnt := GETAREA()
-//Local _oCourierNw	:= TFont():New("Courier New",,,,.F.,,,,.F.,.F.)
+//Local _oCourierNw	:= TFont():New("Arial",,,,.F.,,,,.F.,.F.)
 Local _oCourierNw	:= TFont():New("Courier New",,20,,.F.,,,,.F.,.F.)
 Local _bXTPIMPGWhen 
 Local _nLin     := 13
@@ -295,11 +299,18 @@ Local lRet	    := .T.
 
 Begin Sequence
 
-	Private aCombo := {"C=CIF","F=FOB","T=Por Conta Terceiro","R=Por Conta Remetente","D=Por Conta Destinatario","S=Sem Frete"}
-	Private cTpPed   := ALLTRIM(VX5->VX5_CODIGO)  +  " - "  +  VX5->VX5_DESCRI
+	Private aCombo := {"VENDA","REMESSA","VENDA/USO","USO INTERNO","REFUGO","TRANSF/USO","REM/ARMZ","MUDANCA/FDR"}
+    Private aCombo1 := {"SIM","NAO"}
+   	Private aCombo2 := {"SIM","NAO"}
+    Private cCodTotvs := iif (_nOpcx = 1, SPACE(03), (cAliasTMP)->VX5_CODIGO)
+    pRIVATE cCodTotvs1 := (cAliasTMP)->VX5_CODIGO
+    Private cDescric := iif (_nOpcx = 1, SPACE(40), (cAliasTMP)->VX5_DESCRI)
+    Private cDescric1 := (cAliasTMP)->VX5_DESCRI
 	Private cTpVda   := (cAliasTMP)->MH2_TIPO
 	Private cPriorid := (cAliasTMP)->CO3_RANK
+    Private cPriorid1 :=iif (_nOpcx = 1, SPACE(04), (cAliasTMP)->CO3_RANK)
 	Private cDePara  := (cAliasTMP)->AA3_STAANT
+    Private cDePara1  := iif (_nOpcx = 1, SPACE(02), (cAliasTMP)->AA3_STAANT)
 	Private cArm02   := (cAliasTMP)->AB8_LOCAL
 	Private cAgrupa  := (cAliasTMP)->VS1_XPICKI
 
@@ -307,61 +318,80 @@ Begin Sequence
     bOK    := {|| nBTOP  := 1,IF(FVAL("bOK"),_oDlg:END(),nBTOP = 0)}
     bSair  := {|| nBTOP  := 0,_oDlg:END()}
 
-    DEFINE MSDIALOG _oDlg TITLE "Manutenção do Tipo de Pedido ---> " + alltrim((cAliasTMP)->VX5_CODIGO) + " - "  +  (cAliasTMP)->VX5_DESCRI   FROM 180,180 TO 490,800 OF oMainWnd PIXEL  FONT _oCourierNw
+    DEFINE MSDIALOG _oDlg TITLE "Manutenção do Tipo de Pedido ---> " + alltrim((cAliasTMP)->VX5_CODIGO) + " - "  +  (cAliasTMP)->VX5_DESCRI   FROM 120,120 TO 490,800 OF oMainWnd PIXEL  FONT _oCourierNw
+
+	@ _nLin, 13 SAY 'Código Totvs:' PIXEL Of _oDlg  PIXEL FONT _oCourierNw
+    IF _nOpcx == 1 //.or. _nOpcx == 2
+       @ _nLin, 130 MSGET cCodTotvs  WHEN .T. SIZE 75, 08 pixel   Of _oDlg PIXEL FONT _oCourierNw
+    Else
+	   @ _nLin, 130 SAY oDesFP VAr cCodTotvs1 SIZE 75, 08 pixel   Of _oDlg PIXEL FONT _oCourierNw
+    Endif
+	_nLin += 20
+
+	@ _nLin, 13 SAY 'Descrição:' PIXEL Of _oDlg  PIXEL FONT _oCourierNw
+    IF _nOpcx == 1 .or. _nOpcx == 2
+       @ _nLin, 130 MSGET cDescric picture "@!" WHEN .T. SIZE 75, 08 pixel   Of _oDlg PIXEL FONT _oCourierNw
+    Else
+	   @ _nLin, 130 SAY oDesFP VAr cDescric1 SIZE 75, 08 pixel   Of _oDlg PIXEL FONT _oCourierNw
+    Endif
+	_nLin += 20
+
 
 	@ _nLin, 13 SAY 'Tipo de Venda: ' PIXEL Of _oDlg  PIXEL FONT _oCourierNw
-	//@ _nLin, 70 MSGET cFORPAG PICTURE PesqPict("SE4","E4_CODIGO") VALID (cFORPAG) F3 "SE4" WHEN .T. SIZE 35, 08 WHEN Eval( _bXTPIMPGWhen ) Of _oDlg PIXEL FONT _oCourierNw
-	//@ _nLin, 70  MSGET cFORPAG PICTURE PesqPict("SE4","E4_CODIGO") VALID !Empty(cFORPAG).And.xValDesc(cFORPAG,@cDesFP,@oDesFP,1) F3 "SE4" WHEN .T. SIZE 35, 08 WHEN Eval( _bXTPIMPGWhen ) Of _oDlg PIXEL FONT _oCourierNw
-	@ _nLin, 130 SAY oDesFP VAr cTpVda SIZE 75, 08  pixel Of _oDlg PIXEL FONT _oCourierNw
+    IF _nOpcx == 1 .or. _nOpcx == 2
+	   @ _nLin, 130 MsComboBOX oCombo Var cTpVda ITEMS aCombo VALID !Empty(cTpVda) SIZE 75, 08 Of _oDlg PIXEL FONT _oCourierNw
+    Else
+       @ _nLin, 130 SAY oDesFP VAr cTpVda SIZE 75, 08  pixel Of _oDlg PIXEL FONT _oCourierNw
+    ENDIF
+
 
 	_nLin += 20
 	@ _nLin, 13 SAY 'Agrupa Picking:' PIXEL  Of _oDlg  PIXEL FONT _oCourierNw
-//	@ _nLin, 70 MSGET cXMENNOT PICTURE PesqPict("VS1","VS1_MENNOT") WHEN Eval( _bXTPIMPGWhen ) Of _oDlg PIXEL FONT _oCourierNw 
-	@ _nLin, 130 SAY oDesFP VAr cAgrupa SIZE 75, 08  pixel Of _oDlg PIXEL FONT _oCourierNw
-
+    IF _nOpcx == 1 .or. _nOpcx == 2
+	   @ _nLin, 130 MsComboBOX oCombo1 Var cAgrupa ITEMS aCombo1 VALID !Empty(cAgrupa) SIZE 75, 08 Of _oDlg PIXEL FONT _oCourierNw
+    Else
+	   @ _nLin, 130 SAY oDesFP VAr cAgrupa SIZE 75, 08  pixel Of _oDlg PIXEL FONT _oCourierNw
+    Endif
 
 	_nLin += 20
 	@ _nLin, 13 SAY 'Rank Prioridade:' PIXEL Of _oDlg  PIXEL FONT _oCourierNw
-	//@ _nLin, 70 MSGET cXTPTRA PICTURE PesqPict("VX5_M5","VX5_CHAVE") VALID (cXTPTRA) F3 "VX5" WHEN .T. SIZE 35, 08 WHEN Eval( _bXTPIMPGWhen ) Of _oDlg PIXEL FONT _oCourierNw
-	//@ _nLin, 70 MSGET cXTPTRA PICTURE PesqPict("VX5_M5","VX5_CHAVE") VALID !Empty(cXTPTRA).And.xValDesc(cXTPTRA,@cDesTP,@oDesTP,2) F3 "VX5_M5" WHEN .T. SIZE 35, 08 WHEN Eval( _bXTPIMPGWhen ) Of _oDlg PIXEL FONT _oCourierNw
-	//@ _nLin, 170 SAY oDesTP VAr cDesTP SIZE 75, 08  Of _oDlg PIXEL FONT _oCourierNw
-	@ _nLin, 130 SAY oDesFP VAr cPriorid SIZE 75, 08 pixel   Of _oDlg PIXEL FONT _oCourierNw
-
+    IF _nOpcx == 1 .or. _nOpcx == 2
+       @ _nLin, 130 MSGET cPriorid1 WHEN .T. SIZE 75, 08 pixel   Of _oDlg PIXEL FONT _oCourierNw
+    Else
+	   @ _nLin, 130 SAY oDesFP VAr cPriorid SIZE 75, 08 pixel   Of _oDlg PIXEL FONT _oCourierNw
+    Endif
 
 	_nLin += 20
 	@ _nLin, 13 SAY 'Consulta Armazem 02:' PIXEL  Of _oDlg  PIXEL FONT _oCourierNw
-//	@ _nLin, 70 MSGET cXPERDES PICTURE PesqPict("VS1","VS1_PERDES") VALID (cXPERDES) SIZE 35, 08 WHEN Eval( _bXTPIMPGWhen ) Of _oDlg PIXEL FONT _oCourierNw
-	@ _nLin, 130 SAY oDesFP VAr cArm02 SIZE 75, 08   pixel of _oDlg PIXEL FONT _oCourierNw
-
+    IF _nOpcx == 1 .or. _nOpcx == 2
+	   @ _nLin, 130 MsComboBOX oCombo2 Var cArm02 ITEMS aCombo2 VALID !Empty(cArm02) SIZE 75, 08 Of _oDlg PIXEL FONT _oCourierNw
+    Else
+       @ _nLin, 130 SAY oDesFP VAr cArm02 SIZE 75, 08   pixel of _oDlg PIXEL FONT _oCourierNw
+    Endif
 
 	_nLin += 20
 	@ _nLin, 13 SAY 'DE-PARA da RGLOG:' PIXEL Of _oDlg  PIXEL FONT _oCourierNw
-	@ _nLin, 130 SAY oDesFP VAr cDePara SIZE 75, 08  Of pixel of _oDlg PIXEL FONT _oCourierNw
-//	@ _nLin, 70 MsComboBOX oCombo Var cXTPPAG ITEMS aCombo VALID !Empty(cXTPPAG) SIZE 75, 08 Of _oDlg PIXEL FONT _oCourierNw
-	//@ _nLin, 170 SAY oDesTP VAr cDesTP SIZE 75, 08  Of _oDlg PIXEL FONT _oCourierNw
-//	@ _nLin, 170 SAY oDesFP VAr cDePara SIZE 75, 08  Of _oDlg PIXEL FONT _oCourierNw
-    _nLin += 20
+    IF _nOpcx == 1 .or. _nOpcx == 2
+       @ _nLin, 130 MSGET cDePara1 picture "!!" WHEN .T. SIZE 75, 08 pixel   Of _oDlg PIXEL FONT _oCourierNw
+    Else
+    	@ _nLin, 130 SAY oDesFP VAr cDePara SIZE 75, 08  Of pixel of _oDlg PIXEL FONT _oCourierNw
+    Endif
+    _nLin += 30
     if  _nOpcx = 4
-	   @ _nLin, 100 BMPBUTTON TYPE 1 ACTION (ZPECF042D(), _oDlg:End()) OBJECT oButtOK
+	   @ _nLin, 100 BMPBUTTON TYPE 1 ACTION (ZPECF042D()) OBJECT oButtOK
     elseif _nOpcx = 3
-      // @ _nLin, 70 BMPBUTTON TYPE 1 ACTION ( (cAliasTMP)->(DbGoTop())  , oBrowse:Refresh(), _oDlg:End()) OBJECT oButtOK  
-       @ _nLin, 100 BMPBUTTON TYPE 1 ACTION () OBJECT oButtOK  
-    else 
-       @ _nLin, 100 BMPBUTTON TYPE 1 ACTION (ZPECF13B(cXPICKI), _oDlg:End()) OBJECT oButtOK
+       @ _nLin, 100 BMPBUTTON TYPE 2 ACTION _oDlg:End() OBJECT oButtOK  
+    elseif  _nOpcx = 1 
+ //      @ _nLin, 100 BMPBUTTON TYPE 1 ACTION (ZPECF042I(), _oDlg:End()) OBJECT oButtOK
+       @ _nLin, 100 BMPBUTTON TYPE 1 ACTION (ZPECF042I()) OBJECT oButtOK
+    elseif _nOpcx == 2
+       @ _nLin, 100 BMPBUTTON TYPE 1 ACTION (ZPECF042A(), ) OBJECT oButtOK
     endif
-    //@ _nLin,140 BMPBUTTON TYPE 2 ACTION TsClsObs(cXPICKI) OBJECT oButtCc
     @ _nLin,200 BMPBUTTON TYPE 2 ACTION _oDlg:End() OBJECT oButtCc
      
     ACTIVATE DIALOG _oDlg CENTERED
 
 End Sequence
-//SZK->(DbGoto(_nRegSZK))
-    //DBSelectArea(cAliasTMP)
-    //(cAliasTMP)->(DbGoTop())  
-    //oBrowse:Refresh()
-//oBrowseLeft:Refresh()
-//oDlg:Refresh()
-//RESTAREA(aAreaAnt)  
 Return(lRet)
 
 
@@ -410,8 +440,273 @@ Local lRet := .F.
            (cAliasTMP)->(DbDelete())
            (cAliasTMP)->(MsUnlock())
         EndIf
+        MsgInfo("Tipo de Pedido excluido com sucesso!")
         DBSelectArea(cAliasTMP)
         (cAliasTMP)->(DbGoTop())        
-         oBrowse:Refresh()
+        oBrowse:Refresh()
+    Endif    
+Return(lRet)
+
+
+Static Function ZPECF042I()
+Local lRet := .T.
+
+
+	if MsgYesNo( "Confirma a Inclusão do Tipo de Pedido?" )
+    
+       if empty(cCodTotvs)
+          MsgInfo("Código Totvs não pode ser em branco!")
+          lRet := .F.
+       Endif
+
+       If empty(cDescric)
+          MsgInfo("Descrição não pode ser em branco!")
+          lRet := .F.
+       Endif
+
+        If empty(cPriorid1)
+          MsgInfo("Rank de Prioridade não pode ser em branco!")
+          lRet := .F.
+       Endif
+
+       If empty(cDePara1)
+          MsgInfo("DePara RGLOG não pode ser em branco!")
+          lRet := .F.
+       Endif
+
+       If (VX5->(DbSeek(xFilial("VX5")+"Z03"+cPriorid1))) .and. lRet 
+          MsgInfo("Rank de Prioridade do Picking, já utilizado!")
+          lRet := .F.
+       Endif
+
+        If Len(alltrim(cPriorid1)) < 3 .and. lRet 
+          MsgInfo("Rank de Prioridade do Picking deve conter 3 carateres !")
+          lRet := .F.
+       Endif
+
+       If !(VX5->(DbSeek(xFilial("VX5")+"Z00"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
+          If (RecLock("VX5", .T.))
+            VX5->VX5_CHAVE  := "Z00"
+            VX5->VX5_CODIGO := cCodTotvs
+			VX5->VX5_DESCRI := cDescric
+             VX5->(MsUnlock())
+          EndIf
+       Else //_nOpcx = 1
+          MsgInfo("Tipo de Pedido Já cadastrado!")
+          lRet := .F.
+       Endif
+
+       If (VX5->(DbSeek(xFilial("VX5")+"Z04"))) .and. lRet //.and. _nOpcx = 1
+          while VX5->VX5_CHAVE = "Z04"
+            IF ALLTRIM(VX5->VX5_DESCRI) = ALLTRIM(cDePara1)
+                MsgInfo("Código de integração RGLOG já em uso!")
+                lRet := .F.
+            ENDIF
+            VX5->(DBSkip())
+          END
+       Endif
+
+       If !(VX5->(DbSeek(xFilial("VX5")+"Z02"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
+          If (RecLock("VX5", .T.))
+            VX5->VX5_CHAVE  := "Z02"
+            VX5->VX5_CODIGO := cCodTotvs
+			VX5->VX5_DESCRI := cTpVda
+             VX5->(MsUnlock())
+          EndIf
+       Endif
+
+       If !(VX5->(DbSeek(xFilial("VX5")+"Z03"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
+          If (RecLock("VX5", .T.))
+            VX5->VX5_CHAVE  := "Z03"
+            VX5->VX5_CODIGO := cCodTotvs
+			VX5->VX5_DESCRI := cPriorid1
+          EndIf
+       Endif
+
+       If !(VX5->(DbSeek(xFilial("VX5")+"Z04"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
+          If (RecLock("VX5", .T.))
+            VX5->VX5_CHAVE  := "Z04"
+            VX5->VX5_CODIGO := cCodTotvs
+			VX5->VX5_DESCRI := cDePara1
+          EndIf
+       Endif
+       
+       If !(VX5->(DbSeek(xFilial("VX5")+"Z06"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
+          If (RecLock("VX5", .T.))
+            VX5->VX5_CHAVE  := "Z06"
+            VX5->VX5_CODIGO := cCodTotvs
+			VX5->VX5_DESCRI := Iif( cArm02 = "Sim", "02", "")
+           EndIf
+        Endif
+
+        If !(VX5->(DbSeek(xFilial("VX5")+"Z07"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
+          If (RecLock("VX5", .T.))
+            VX5->VX5_CHAVE  := "Z07"
+            VX5->VX5_CODIGO := cCodTotvs
+			VX5->VX5_DESCRI := cAgrupa
+           EndIf
+        Endif
+    
+        If lRet 
+           If (RecLock(cAliasTMP, .T.)) 
+              (cAliasTMP)->VX5_CODIGO := cCodTotvs 
+              (cAliasTMP)->VX5_DESCRI := cDescric
+              (cAliasTMP)->MH2_TIPO   := cTpVda
+              (cAliasTMP)->CO3_RANK   := cPriorid1
+              (cAliasTMP)->AA3_STAANT := cDePara1
+              (cAliasTMP)->AB8_LOCAL  := cArm02
+              (cAliasTMP)->VS1_XPICKI := cAgrupa
+              (cAliasTMP)->(MsUnlock())
+           EndIf
+      
+           MsgInfo("Tipo de Pedido cadastrado com sucesso!")
+
+
+           DBSelectArea(cAliasTMP)
+           (cAliasTMP)->(DbGoTop())        
+           oBrowse:Refresh()
+        Endif
+    Endif    
+Return(lRet)
+
+
+Static Function ZPECF042A()
+Local lRet := .T.
+
+	if MsgYesNo( "Confirma a Alteração do Tipo de Pedido?" )
+    
+       If empty(cDescric)
+          MsgInfo("Descrição não pode ser em branco!")
+          lRet := .F.
+       Endif
+
+        If empty(cPriorid1)
+          MsgInfo("Rank de Prioridade não pode ser em branco!")
+          lRet := .F.
+       Endif
+
+       If empty(cDePara1)
+          MsgInfo("DePara RGLOG não pode ser em branco!")
+          lRet := .F.
+       Endif
+/*
+       If (VX5->(DbSeek(xFilial("VX5")+"Z03"+cPriorid1))) .and. lRet 
+          MsgInfo("Rank de Prioridade do Picking, já utilizado!")
+          lRet := .F.
+       Endif
+*/
+       If (VX5->(DbSeek(xFilial("VX5")+"Z03"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
+            IF ALLTRIM(VX5->VX5_DESCRI) <> ALLTRIM(cPriorid1)
+               VX5->(DbGoTop())
+               VX5->(DbSeek(xFilial("VX5")+"Z03"))
+               while VX5->VX5_CHAVE = "Z03"
+                  IF ALLTRIM(VX5->VX5_DESCRI) = ALLTRIM(cPriorid1)
+                     MsgInfo("Código de Prioridade já em uso!")
+                    lRet := .F.
+                  ENDIF
+                  VX5->(DBSkip())
+                END
+            Endif
+       Endif
+
+
+        If Len(alltrim(cPriorid1)) < 3 .and. lRet 
+          MsgInfo("Rank de Prioridade do Picking deve conter 3 carateres !")
+          lRet := .F.
+       Endif
+
+
+       If (VX5->(DbSeek(xFilial("VX5")+"Z04"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
+            IF ALLTRIM(VX5->VX5_DESCRI) <> ALLTRIM(cDePara1)
+               VX5->(DbGoTop())
+               VX5->(DbSeek(xFilial("VX5")+"Z04"))
+               while VX5->VX5_CHAVE = "Z04"
+                  IF ALLTRIM(VX5->VX5_DESCRI) = ALLTRIM(cDePara1)
+                     MsgInfo("Código de integração RGLOG já em uso!")
+                    lRet := .F.
+                  ENDIF
+                  VX5->(DBSkip())
+                END
+            Endif
+       Endif
+
+       If (VX5->(DbSeek(xFilial("VX5")+"Z04"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
+            IF ALLTRIM(VX5->VX5_DESCRI) <> ALLTRIM(cDePara1)
+                If (RecLock("VX5", .F.))
+                    VX5->VX5_DESCRI := cDePara1
+                    VX5->(MsUnlock())
+                EndIf
+            Endif
+       Endif
+
+
+
+       If (VX5->(DbSeek(xFilial("VX5")+"Z00"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
+          If (RecLock("VX5", .F.))
+			VX5->VX5_DESCRI := cDescric
+             VX5->(MsUnlock())
+          EndIf
+       Endif
+
+
+       If (VX5->(DbSeek(xFilial("VX5")+"Z02"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
+          If (RecLock("VX5", .F.))
+			VX5->VX5_DESCRI := cTpVda
+             VX5->(MsUnlock())
+          EndIf
+       Endif
+
+
+       If (VX5->(DbSeek(xFilial("VX5")+"Z03"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
+          If (RecLock("VX5", .F.))
+			VX5->VX5_DESCRI := cPriorid1
+             VX5->(MsUnlock())
+            EndIf
+       Endif
+
+ 
+       If (VX5->(DbSeek(xFilial("VX5")+"Z06"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
+          If (RecLock("VX5", .F.))
+			VX5->VX5_DESCRI := VX5->VX5_DESCRI := Iif( cArm02 = "Sim", "02", "")
+            VX5->(MsUnlock())
+          EndIf
+        Endif
+
+        If cAgrupa = "Sim"
+           If !(VX5->(DbSeek(xFilial("VX5")+"Z07"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
+              If (RecLock("VX5", .T.))
+                 VX5->VX5_CHAVE  := "Z07"
+                 VX5->VX5_CODIGO := cCodTotvs
+			     VX5->VX5_DESCRI := cDescric
+                 VX5->(MsUnlock())
+              EndIf
+            Endif  
+        ElseIf cAgrupa = "Não"   
+            If (VX5->(DbSeek(xFilial("VX5")+"Z07"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
+              If (RecLock("VX5", .F.))
+                 VX5->(DbDelete())
+                 VX5->(MsUnlock())
+              EndIf
+            Endif  
+        Endif
+    
+        If lRet 
+           If (RecLock(cAliasTMP, .F.)) 
+              (cAliasTMP)->VX5_DESCRI := cDescric
+              (cAliasTMP)->MH2_TIPO   := cTpVda
+              (cAliasTMP)->CO3_RANK   := cPriorid1
+              (cAliasTMP)->AA3_STAANT := cDePara1
+              (cAliasTMP)->AB8_LOCAL  := cArm02
+              (cAliasTMP)->VS1_XPICKI := cAgrupa
+              (cAliasTMP)->(MsUnlock())
+           EndIf
+      
+           MsgInfo("Tipo de Pedido alterado com sucesso!")
+
+
+           //DBSelectArea(cAliasTMP)
+           //(cAliasTMP)->(DbGoTop())        
+           oBrowse:Refresh()
+        Endif
     Endif    
 Return(lRet)
