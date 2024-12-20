@@ -278,85 +278,11 @@ Static Function F027GERA(oSay, lJob)
                             nEnvErro++
                         EndIF
                     Endif
-                Else
-                    cRet  := '2'
-                    cErro := 'Não foi possivel gerar o  XML !'
-                EndIF
-                
-                U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim(qryNF->F2_DOC+qryNF->F2_SERIE) ,'0',cSoap ,qryNF->RECF2)
-
-                qryNF->(dbSkip())
-            EndDo
-        EndIF
-        
-        freeObj(oWsdl)               
-        oWsdl := nil
-
-        qryNF->(dbCloseArea())
-    Else
-        qryNF := GetNextAlias()
-
-        cQuery := CRLF + "SELECT F2.*, F2.R_E_C_N_O_ RECF2, VS1_FILIAL, VS1_NUMNFI, VS1_SERNFI, VS1_CLIFAT, VS1_LOJA, VS1_XTPPED, VS1_NUMPED,A1_CGC" 
-        cQuery += CRLF + "  FROM "+ RetSQLname("SF2") +" F2," + RetSQLname("VS1") +" VS1 "     
-        
-        cQuery += CRLF + " INNER JOIN "+ RetSQLname("SA1") +" A1 "
-        cQuery += CRLF + "    ON A1.A1_COD      = VS1.VS1_CLIFAT "
-        cQuery += CRLF + "   AND A1.A1_LOJA     = VS1.VS1_LOJA"
-        cQuery += CRLF + "   AND A1.D_E_L_E_T_  =   ' '"
-
-        cQuery += CRLF + " WHERE F2.F2_FILIAL   = '" + xfilial("SF2") + "'"  
-        cQuery += CRLF + "   AND F2.F2_CHVNFE   <> ' '"               
-        cQuery += CRLF + "   AND F2.F2_FIMP     = 'S' "               
-        cQuery += CRLF + "	 AND F2.F2_XINTEG   = ' '   "
-        cQuery += CRLF + "	 AND F2.F2_EMISSAO  BETWEEN '"+ DtoS(MV_PAR01) +"' AND '"+ DtoS(MV_PAR02) +"'"
-        cQuery += CRLF + "	 AND F2.F2_SERIE    BETWEEN '" + MV_PAR03 +"' AND '"+ MV_PAR05 +"'"
-        cQuery += CRLF + "	 AND F2.F2_DOC      BETWEEN '" + MV_PAR04 +"' AND '"+ MV_PAR06 +"'"
-        cQuery += CRLF + "   AND F2.D_E_L_E_T_  = ' '"                
-
-        cQuery += CRLF + "   AND VS1.VS1_FILIAL = '" + xfilial("VS1") + "'"  
-        cQuery += CRLF + "   AND VS1.VS1_CLIFAT = F2.F2_CLIENTE"         
-        cQuery += CRLF + "   AND VS1.VS1_LOJA   = F2.F2_LOJA"         
-        cQuery += CRLF + "   AND VS1.VS1_NUMNFI = F2.F2_DOC"         
-        cQuery += CRLF + "   AND VS1.VS1_SERNFI = F2.F2_SERIE"         
-        cQuery += CRLF + "   AND VS1.D_E_L_E_T_ = ' '     "                  
-
-        cQuery += CRLF + " ORDER BY F2.F2_EMISSAO DESC "               
-
-        cQuery := ChangeQuery(cQuery)
-        dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),"qryNF",.T.,.T.)
-        dbSelectArea("qryNF")
-
-        cWsURL:= ALLTRIM(SuperGetMV("CAOA_WS004",.T.,'https://treinamento.caoamontadora.com.br/servicos/v2/NotaFiscal.asmx?wsdl'))  //http://10.120.41.104/servicos/v2/NotaFiscal.asmx?wsdl 
-
-        qryNF->(dbGoTop())
-        nRrgistr:= 0
-        nTotReg := 0
-        qryNF->(DbEval( {|| nTotReg++ }))
-
-        qryNF->(dbGoTop())
-
-        IF qryNF->(!EOF())
-            oWsdl := TWsdlManager():New()
-            oWsdl:lSSLInsecure := .T.
-
-            If !oWsdl:ParseURL( cWsURL )
-                cRet  := '2'
-                cErro := 'Não foi possivel acessar o WSDL '+oWsdl:cError
-                U_CAOA_MONITOR( cFilant,cRet,'001','004',cErro,'','0',cSoap ,0)
-                freeObj(oWsdl)
-                oWsdl := nil
-                qryNF->(dbCloseArea())
-                Return
-            EndIF
-
-            aOps := oWsdl:ListOperations()
-
-            If !oWsdl:SetOperation('Enviar')
+                Endif
+            Else
                 cRet  := '2'
                 cErro := 'Não foi possivel gerar o  XML !'
-                nEnvErro++
-            EndIF
-            
+            EndIF                
             U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim(qryNF->F2_DOC+qryNF->F2_SERIE) ,'0',cSoap ,qryNF->RECF2)
 
             qryNF->(dbSkip())
