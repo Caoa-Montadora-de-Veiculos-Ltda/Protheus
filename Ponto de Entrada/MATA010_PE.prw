@@ -154,6 +154,7 @@ If aParam <> NIL
 				RecLock("SB1", .F.)
 					SB1->B1_XDTULT := Date()
 				SB1->(MsUnlock())
+				UpdVS3VE6()
 		        U_ZWSR004(cCodProd)
 			EndIf
 
@@ -227,6 +228,46 @@ EndIf
 
 Return xRet 
 
+
+Static Function UpdVS3VE6()
+Local cUpd := ""
+Local nRet := 0
+
+cUpd := " Update " + RetSqlName("VS3") + " SET VS3_GRUITE = '" + SB1->B1_GRUPO + "' WHERE VS3_FILIAL = '" + xFilial("VS3") + "' AND  VS3_CODITE ='" + SB1->B1_COD + "' and d_e_l_e_t_ =' ' "
+nRet :=  TcSQLExec(cUpd)
+if nRet < 0
+	Help( ,, "MATA010_VS3",, TcSqlError() , 1, 0)
+EndIf
+
+cUpd := " Update " + RetSqlName("VE6") + " SET VE6_GRUITE = '" + SB1->B1_GRUPO + "' WHERE VE6_FILIAL = '" + xFilial("VE6") + "' AND  VE6_CODITE ='" + SB1->B1_COD + "' and d_e_l_e_t_ =' ' "
+nRet :=  TcSQLExec(cUpd)
+
+if nRet < 0
+	Help( ,, "MATA_VE6",, TcSqlError() , 1, 0)
+EndIf
+
+cUpd := " Update " + RetSqlName("SD2") + " SET D2_GRUPO   = '" + SB1->B1_GRUPO + "' WHERE  D2_FILIAL = '" + xFilial("SD2") + "' AND   D2_COD   = '" + SB1->B1_COD + "' and d_e_l_e_t_ =' ' "
+nRet :=  TcSQLExec(cUpd)
+
+cUpd := " Update " + RetSqlName("VEH") + " SET VEH_GRUKIT = '" + SB1->B1_GRUPO + "' WHERE VEH_FILIAL = '" + xFilial("VEH") + "' AND  VEH_CODKIT = '" + SB1->B1_COD + "' and d_e_l_e_t_ =' '"
+nRet :=  TcSQLExec(cUpd)
+
+cUpd := " Update " + RetSqlName("VE8") + " SET VE8_GRUKIT = '" + SB1->B1_GRUPO + "' WHERE VE8_FILIAL = '" + xFilial("VE8") + "' AND  VE8_CODKIT = '" + SB1->B1_COD + "' and d_e_l_e_t_ =' '"
+nRet :=  TcSQLExec(cUpd)
+
+cUpd := " Update " + RetSqlName("VE8") + " SET VE8_GRUITE = '" + SB1->B1_GRUPO + "' WHERE VE8_FILIAL = '" + xFilial("VE8") + "' AND  VE8_CODITE = '" + SB1->B1_COD + "' and d_e_l_e_t_ =' '"
+nRet :=  TcSQLExec(cUpd)
+
+cUpd := " Update " + RetSqlName("VE9") + " SET VE9_GRUITE = '" + SB1->B1_GRUPO + "' WHERE VE9_FILIAL = '" + xFilial("VE9") + "' AND  VE9_ITEANT = '" + SB1->B1_COD + "' and d_e_l_e_t_ =' '"
+nRet :=  TcSQLExec(cUpd)
+
+cUpd := " Update " + RetSqlName("VE9") + " SET VE9_GRUNOV = '" + SB1->B1_GRUPO + "' WHERE VE9_FILIAL = '" + xFilial("VE9") + "' AND  VE9_ITENOV = '" + SB1->B1_COD + "' and d_e_l_e_t_ =' '"
+nRet :=  TcSQLExec(cUpd)
+
+cUpd := " Update " + RetSqlName("SD3") + " SET D3_GRUPO   = '" + SB1->B1_GRUPO + "' WHERE  D3_FILIAL = '" + xFilial("SD3") + "' AND   D3_COD    = '" + SB1->B1_COD + "' and d_e_l_e_t_ =' '"
+nRet :=  TcSQLExec(cUpd)
+
+Return
 /*
 aParam[1] == Object
 aParam[2] == 'FORMPRE'

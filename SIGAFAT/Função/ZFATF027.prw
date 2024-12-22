@@ -21,7 +21,6 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
     Private oWsdl
     Private oSay
 
-
     Default _aEmpFil  := {"01","2010022001"}
 //  Default _aEmpFil  := {"02","2020012001"}
 
@@ -108,6 +107,7 @@ Static Function F027GERA(oSay, lJob)
         cQuery += CRLF + "          AND F2.D_E_L_E_T_  = ' '"                
 
         cQuery += CRLF + " ORDER BY F2.F2_EMISSAO DESC "
+
     Else
         cQuery := CRLF + "SELECT F2.*, F2.R_E_C_N_O_ RECF2, VS1_FILIAL, VS1_NUMNFI, VS1_SERNFI, VS1_CLIFAT, VS1_LOJA, VS1_XTPPED, VS1_NUMPED,A1_CGC" 
         cQuery += CRLF + "  FROM "+ RetSQLname("SF2") +" F2," + RetSQLname("VS1") +" VS1 "     
@@ -163,6 +163,7 @@ Static Function F027GERA(oSay, lJob)
             oSay:SetText("Conectando Autoware via SOAP ")
             ProcessMessages()
         EndIf
+
 
         oWsdl := TWsdlManager():New()
         oWsdl:lSSLInsecure := .T.
@@ -285,7 +286,7 @@ Static Function F027GERA(oSay, lJob)
             EndIF                
             U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim(qryNF->F2_DOC+qryNF->F2_SERIE) ,'0',cSoap ,qryNF->RECF2)
 
-            qryNF->(dbSkip())
+           qryNF->(dbSkip())
         EndDo
         
         freeObj(oWsdl)               

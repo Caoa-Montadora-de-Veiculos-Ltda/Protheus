@@ -34,8 +34,8 @@ WSRESTFUL ZWSR015 DESCRIPTION "Integração Autoware XML - NF" FORMAT APPLICATIO
 END WSRESTFUL
 
 WSMETHOD POST;
-WSRECEIVE empresa, filial, token, cnpj, doc, serie WSSERVICE ZWSR015
 
+WSRECEIVE empresa, filial, token, cnpj, doc, serie WSSERVICE ZWSR015
     Local oJsonRet 	  := JsonObject():New()
     Local cJSON 	  := Self:GetContent()     // –> Pega a string do JSON
     Local oParseJSON  := Nil
