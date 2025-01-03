@@ -68,6 +68,7 @@ Static Function zRel0001()
 				
 				oFWMsExcel:AddColumn("Tabela de Preço por UF","Tabela","Produto"			,1)
 				oFWMsExcel:AddColumn("Tabela de Preço por UF","Tabela","Descricao"			,1)
+				oFWMsExcel:AddColumn("Tabela de Preço por UF","Tabela","Famila da Peca"		,1)
 				oFWMsExcel:AddColumn("Tabela de Preço por UF","Tabela","NCM"				,1)
 				oFWMsExcel:AddColumn("Tabela de Preço por UF","Tabela","Tabela"				,1)
 				oFWMsExcel:AddColumn("Tabela de Preço por UF","Tabela","Origem"				,1)
@@ -143,7 +144,8 @@ Static Function zRel0001()
 				cQuery += " 		DA1.DA1_XSEIMP,										" + CRLF
 				cQuery += " 		DA1.DA1_XSPIMP,										" + CRLF
 				cQuery += " 		DA1.DA1_XTOIMP,										" + CRLF	
-				cQuery += " 		SB1.B1_GRTRIB										" + CRLF	
+				cQuery += " 		SB1.B1_GRTRIB,										" + CRLF
+				cQuery += " 		SB5.B5_CODFAM										" + CRLF	
 				cQuery += " FROM " +  RetSQLName("DA0") +" DA0 							" + CRLF
 				cQuery += " 		INNER JOIN " +  RetSQLName("DA1") +" DA1			" + CRLF
 				cQuery += " 		ON DA1.DA1_FILIAL = DA0.DA0_FILIAL					" + CRLF 
@@ -157,6 +159,9 @@ Static Function zRel0001()
 				cQuery += "         ON SBM.BM_FILIAL = SB1.B1_FILIAL                    " + CRLF
 				cQuery += "         AND SBM.BM_GRUPO = SB1.B1_GRUPO                     " + CRLF
 				cQuery += "         AND SBM.D_E_L_E_T_ = ' '                            " + CRLF
+				cQuery += "     INNER JOIN " + RetSqlName("SB5") + " SB5                " + CRLF
+				cQuery += "         ON SB5.B5_COD = DA1.DA1_CODPRO                   " + CRLF
+				cQuery += "         AND SB5.D_E_L_E_T_ = ' '                            " + CRLF
 				cQuery += " WHERE DA0.DA0_FILIAL = '" + FWxFilial('DA0') + "'			" + CRLF
 				cQuery += " AND DA0.DA0_CODTAB = '" + aRet[1] + "'						" + CRLF
 				cQuery += " AND DA0.D_E_L_E_T_ = ' '									" + CRLF
@@ -181,6 +186,7 @@ Static Function zRel0001()
 					oFWMsExcel:AddRow(	"Tabela de Preço por UF","Tabela",{;
 										(cAliasTRB)->DA1_CODPRO,;
 										AllTrim((cAliasTRB)->B1_DESC),;
+										AllTrim((cAliasTRB)->B5_CODFAM),;
 										(cAliasTRB)->B1_POSIPI,;
 										(cAliasTRB)->DA1_CODTAB,;
 										(cAliasTRB)->B1_ORIGEM+"-"+cOrigem,;
