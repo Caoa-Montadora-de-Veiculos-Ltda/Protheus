@@ -114,7 +114,7 @@ Begin Sequence
 	_nPosQtdItem	:= 0
 	_nPosIDitem		:= 0
 	_cMsgError			:= ""
-
+/*
 	//Guardar o Numero do Pedido
 	_nPosCpo := Ascan(_aCabPed,{|x| x[1] == "C5_NUM"})
 	If _nPosCpo == 0 
@@ -125,10 +125,17 @@ Begin Sequence
 	Endif	
 	If _lNovo
 		_cNumPed := GetSxeNum("SC5","C5_NUM")
+
+		WHILE ExistCpo("SC5", _cNumPed , 1)   //Valido se a numeração já existe para evitar que use uma chave que já existe
+            ConfirmSX8()
+            _cNumPed := GetSxeNum("SC5","C5_NUM")
+        ENDDO
+        ConfirmSX8()
+
 	Else 
 		_cNumPed := SC5->C5_NUM	
 	Endif
-	_aCabPed[_nPosCpo,2] := _cNumPed
+	_aCabPed[_nPosCpo,2] := _cNumPed */
 	//Verificar posição para localizar itens
 	For _nPos := 1 To Len(_aItens[1])
 		If _aItens[1, _nPos, 1] == "C6_ITEM"
@@ -191,14 +198,14 @@ Begin Sequence
 					_cMsgError	+= 	Upper(AllTrim(_aError[_nPos])) + CRLF
 				EndIf		
 			Next _nPos			
-			RollBackSX8()
+			//RollBackSX8() //TESTE - VICTOR
 			U_ZRETMsgJson("erropad",_cMsgError)
 			_lRet := .F.
 		Else //Caso não continuo a validação
 			//Incluir VRJ VRK será mantido o orçamento veículos para não prejudicar alterações realizadas anteriormente
 			_lRet  := ZTF30VRK(_cPedCli, _aCabPed, _aGrvItens)
 			If _lRet 
-				ConfirmSX8(SC5->C5_FILIAL, SC5->C5_NUM)
+				//ConfirmSX8(/*SC5->C5_FILIAL, SC5->C5_NUM*/) //TESTE - VICTOR
 				U_ZRETMsgJson("erropad",_cMsgError) 
 			Else 
 				Disarmtransaction()
@@ -236,7 +243,7 @@ For _nPos := 1 To  Len(_aGrvItens)
 	//Se estiver em branco necessário repassar pelos itens de pedidos
 	If Empty(_cStatus) 
 		SC6->(DbSetOrder(1))  //C6_FILIAL+C6_NUM+C6_ITEM+C6_PRODUTO
-		SC6->(DbSeek(FwxFilial("SC6")+_cNumPed+_cItem+_cCodProd))
+		SC6->(DbSeek(FwxFilial("SC6")+SC6->C6_NUM/*_cNumPed*/+_cItem+_cCodProd))
 		_nQtdeItem	:= SC6->C6_QTDVEN
 		_nQtdeLib   := SC6->C6_QTDLIB
 		_nStatus 	:= Val(SC6->C6_XRESSTA)
@@ -665,7 +672,7 @@ Default	_cCodProd	:= ""
 Default _cFabMod	:= ""
 Default _nQtdeEmp	:= 0  
 Default _lJob       := IsBlind()    
-DeFault _oSay  		:= Object
+//DeFault _oSay  		:= Object
 
 
 Begin Sequence
@@ -697,7 +704,7 @@ Begin Sequence
 	_cCampos += CRLF + ", SC5.R_E_C_N_O_ NREGSC5 "
 	_cCampos += CRLF
 	_cCampos := "%"+_cCampos+"%"
-
+// \/ TESTE - VICTOR
 	_cJoin 	+=  CRLF +" LEFT JOIN " + RetSqlName("VRJ") + " VRJ "
 	_cJoin 	+=  CRLF +"		ON  VRJ.VRJ_FILIAL = '" + xFilial("VRJ") + "' "
 	_cJoin 	+=  CRLF +" 	AND VRJ.VRJ_PEDCOM = SC6.C6_PEDCLI "
@@ -739,7 +746,15 @@ Begin Sequence
 				AND SC5.C5_NUM 	    = SC6.C6_NUM  
 				AND SC5.C5_CLIENTE 	= SC6.C6_CLI
 				AND SC5.C5_LOJACLI 	= SC6.C6_LOJA
-		%Exp:_cJoin%
+		LEFT JOIN %Table:VRJ% VRJ
+				ON  VRJ.VRJ_FILIAL = %xFilial:VRJ%
+				AND VRJ.VRJ_PEDCOM = SC6.C6_PEDCLI
+				AND VRJ.VRJ_STATUS in ('A','F')
+				AND VRJ.%notDel% 
+		LEFT JOIN %Table:VRK% VRK
+    			ON  VRK.VRK_FILIAL = %xFilial:VRK%
+    			AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO
+    			AND VRK.VRK_ITEPED = LPad(SC6.C6_ITEM,3,'0')
 		WHERE  	SC6.%notDel% 
 			    %Exp:_cWhere%
 		ORDER BY SC6.C6_NUM, SC6.C6_ITEM	

@@ -5,7 +5,7 @@
 #INCLUDE "TopConn.ch"
 #INCLUDE "MSGRAPHI.CH"
 #Include "FWMVCDEF.CH"
-#Include "tlpp-core.th"
+//#Include "tlpp-core.th"
 
 Static  _aAlterado 
 
@@ -219,7 +219,7 @@ Begin Sequence
 	If _lNovo
 		_cNumPed := "" //GetSxeNum("SC5","C5_NUM")
 		Aadd( _aCabSC5, { "C5_FILIAL"	, FWxFilial('SC5')						, Nil } )         
-		Aadd( _aCabSC5, { "C5_NUM"		, _cNumPed								, Nil } )         
+		//Aadd( _aCabSC5, { "C5_NUM"		, _cNumPed								, Nil } )     TESTE - VICTOR    
 	Else 
 		_cNumPed := SC5->C5_NUM	
 	Endif

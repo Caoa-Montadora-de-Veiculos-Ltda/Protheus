@@ -61,7 +61,7 @@ Begin Sequence
 		If  _cChave == Decode64(_cAuthorization)
 			_oJson := JsonObject():new()
    	 		_oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto
-			//    _cJson       := Self:GetContent(,.T.)
+			//    _cJson       := Self:GetContent(,.T.) 
 			_aRet := U_ZRESTPRV(@_oJson, _cEmpFil, _cResp)
 			//Erro no programa
   		Else 

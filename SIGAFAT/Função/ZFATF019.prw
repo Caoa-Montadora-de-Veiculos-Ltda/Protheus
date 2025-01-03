@@ -1266,8 +1266,8 @@ EndIf
 //Alterado DAC nÃ£o estava atualizando a contagem de registro com LastRec 
 While (cCabAlias)->(!Eof()) .and. If(nLimChassi > 0, nLinhas <= nLimChassi,.T.)
 
-    oSay:SetText("Preparando pedido: " + (cCabAlias)->C6_NUM+" ...")
-   	ProcessMessage()
+    //oSay:SetText("Preparando pedido: " + (cCabAlias)->C6_NUM+" ...") // TESTE -  VICTOR
+   	//ProcessMessage()
 
     if (cCabAlias)->LUPD <> "T"
         cNumSerie := ""
@@ -4795,7 +4795,7 @@ Begin Transaction
 				{{'MODEL_VRJ', aCpoVRJ},;
 				 {"MODEL_VRK", aCpoVRK}})
 	If lMsErroAuto .And. Upper(Alltrim(VRJ->VRJ_PEDCOM)) != Upper(Alltrim(aCpoVRJ[2][2]))
-		aErro   := oModel:GetErrorMessage()
+		aErro   := _oModel:GetErrorMessage()
 		cErro +=  "Id do formulario de origem:" + ' [' + AllToChar( aErro[1]  ) + ']'+CRLF 
 		cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( aErro[2]  ) + ']'+CRLF
 		cErro +=  "Id do formulario de erro:  " + ' [' + AllToChar( aErro[3]  ) + ']'+CRLF
@@ -4809,7 +4809,7 @@ Begin Transaction
        _cMens := "Problemas na gravaçao Ped Veiculo  ZTF30VRKGR: " +AllToChar( aErro[6])+ " , verificar com ADM Sistemas"
 		U_ZRETMsgJson("erropad",_cMens)
 	EndIf
-	oModel:DeActivate()
+	_oModel:DeActivate()
 
 End Transaction
 SetFunName(cBkpFunName)
