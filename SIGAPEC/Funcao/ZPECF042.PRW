@@ -332,7 +332,7 @@ Begin Sequence
 
 	@ _nLin, 13 SAY 'Código Totvs:' PIXEL Of _oDlg  PIXEL FONT _oCourierNw
     IF _nOpcx == 1 //.or. _nOpcx == 2
-       @ _nLin, 130 MSGET cCodTotvs  WHEN .T. SIZE 75, 08 pixel   Of _oDlg PIXEL FONT _oCourierNw
+       @ _nLin, 130 MSGET cCodTotvs  WHEN .T. SIZE 75, 08 VALID u_format(cCodTotvs) pixel   Of _oDlg PIXEL FONT _oCourierNw
     Else
 	   @ _nLin, 130 SAY oDesFP VAr cCodTotvs1 SIZE 75, 08 pixel   Of _oDlg PIXEL FONT _oCourierNw
     Endif
@@ -834,3 +834,8 @@ Local _cPriorid1
         Endif
     Endif    
 Return(lRet)
+
+
+User Function Format(cCod)
+    cCodTotvs := STRZERO(VAL(cCOD),3)
+Return (cCodTotvs)
