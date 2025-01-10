@@ -172,7 +172,9 @@ Static Function ZFATF14TAT(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 			_cWhereSE1 += " AND SE1.E1_PEDIDO = (SELECT C6_NUM "
 			_cWhereSE1 += "						FROM "+ RetSQLName('SC6') +" SC6 "
 			_cWhereSE1 += "						WHERE  	SC6.C6_FILIAL 	= '"+FwXFilial("SC6")+"' "
-			_cWhereSE1 += "							AND SC6.C6_NUM 		= SE1.E1_PEDIDO
+			_cWhereSE1 += "							AND SC6.C6_NUM 		= SE1.E1_PEDIDO "
+			_cWhereSE1 += "							AND SC6.C6_CLI      = SE1.E1_CLIENTE "
+			_cWhereSE1 += "							AND SC6.C6_LOJA     = SE1.E1_LOJA "
 			_cWhereSE1 += "							AND SC6.C6_OPER IN "+ FormatIn(_cTpOper,";") + " "
 			_cWhereSE1 += "							AND SC6.D_E_L_E_T_ 	= ' '
 			_cWhereSE1 += "							GROUP BY SC6.C6_NUM )"
@@ -272,7 +274,9 @@ Static Function ZFATF14TAB(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 			_cWhereSE1 += " AND SE1.E1_PEDIDO = (SELECT C6_NUM "
 			_cWhereSE1 += "						FROM "+ RetSQLName('SC6') +" SC6 "
 			_cWhereSE1 += "						WHERE  	SC6.C6_FILIAL 	= '"+FwXFilial("SC6")+"' "
-			_cWhereSE1 += "							AND SC6.C6_NUM 		= SE1.E1_PEDIDO
+			_cWhereSE1 += "							AND SC6.C6_NUM 		= SE1.E1_PEDIDO "
+			_cWhereSE1 += "							AND SC6.C6_CLI      = SE1.E1_CLIENTE "
+			_cWhereSE1 += "							AND SC6.C6_LOJA     = SE1.E1_LOJA "
 			_cWhereSE1 += "							AND SC6.C6_OPER IN "+ FormatIn(_cTpOper,";") + " "
 			_cWhereSE1 += "							AND SC6.D_E_L_E_T_ 	= ' '
 			_cWhereSE1 += "							GROUP BY SC6.C6_NUM )"
@@ -456,7 +460,9 @@ Static Function ZFATF14TBF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 		FROM %Table:SC6% SC6  		
 		JOIN %Table:SC5% SC5  		
 			ON 	SC5.C5_FILIAL 	= %XFilial:SC5%
-			AND SC5.C5_NUM		= SC6.C6_NUM	
+			AND SC5.C5_NUM		= SC6.C6_NUM
+			AND SC5.C5_CLIENTE  = SC6.C6_CLI
+			AND SC5.C5_LOJACLI  = SC6.C6_LOJA	
 			AND SC5.C5_NOTA     = ' '
 			AND (SC5.C5_BLQ		<> ' ' OR SC5.C5_CONDPAG 	= ' ')
 			AND SC5.%notDel%
