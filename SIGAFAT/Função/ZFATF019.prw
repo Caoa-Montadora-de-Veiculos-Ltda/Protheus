@@ -1498,7 +1498,7 @@ While (cCabAlias)->(!Eof()) .and. If(nLimChassi > 0, nLinhas <= nLimChassi,.T.)
             * Efetua a Liberacao por item *
             *******************************
             /*/
-            nQtdLib   := SC6->C6_QTDLIB
+            nQtdLib   := 1  //SC6->C6_QTDLIB
             nQtdLib   := MaLibDoFat(SC6->(RecNo()),nQtdLib,@lCredito,@lEstoque,lAvCred,lAvEst,lLiber,lTrans)
 
             //_cLocal := If(_lPrevisao,SC6->C6_LOCAL  , (cCabAlias)->C6_LOCAL )    

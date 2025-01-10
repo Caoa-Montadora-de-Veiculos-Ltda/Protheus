@@ -825,7 +825,7 @@ Static Function ZFATF025QChassi(_cCodProd, _cFabMod)
 Local _cAlias 		:= GetNextAlias()
 Local _cQuery 		:= ""
 Local _nQtdeChassi  := 0
-	_cQuery  := U_XZFT30CH(_cCodProd, /*_cLocal*/, /*_cNumSerie*/, /*cChassi*/, _cFabMod, /*_aCampos*/)
+	_cQuery  := U_XZFT19CH(_cCodProd, /*_cLocal*/, /*_cNumSerie*/, /*cChassi*/, _cFabMod, /*_aCampos*/)
 	TcQuery _cQuery new alias (_cAlias)
 	DbSelectArea(_cAlias)
 	If (_cAlias)->(!Eof())
@@ -1133,7 +1133,7 @@ Begin Sequence
 		//GAP228-Integração Faturamento Autoware 01/10/2024 = Somente permitir seleção de registros não importados pela Autoware
 		//Fazer a separação da nova importação e da antiga
 		//If !_lFatPrevNova	
-    	cQuery += "    	AND SC6.C6_XCODPVR	= '" + Space(TamSX3("ZZN_CODPRV")[1]) + "' "		+CrLf
+    	_cQuery += "    	AND SC6.C6_XCODPVR	= '" + Space(TamSX3("C6_XCODPVR")[1]) + "' "			+CrLf
 		If _lFatPrevNova .And. SC6->(FieldPos("C6_XIDITEM")) > 0  //Indica que a importação é nova  
     		_cQuery += "    AND SC6.C6_XIDITEM	<> '" + Space(TamSX3("C6_XIDITEM")[1]) + "' "		+CrLf
 		ElseIf _lFatPrevNova
@@ -1261,6 +1261,7 @@ Begin Sequence
 				Aadd( _aAux, {"ZZP_VLRTAB" , (_cAliasPrev)->C6_XPRCTAB }) 
 				Aadd( _aAux, {"ZZP_TOTLIB" , _nQtdeLib }) 
 				Aadd( _aAux, {"ZZP_MODVEI" ,  (_cAliasPrev)->C6_XMODVEI}) 
+				Aadd( _aAux, {"ZZP_SEGMOD" ,  (_cAliasPrev)->C6_XSEGMOD}) 
 				Aadd( _aAux, {"ZZP_FABMOD" ,  (_cAliasPrev)->C6_XFABMOD}) 
 				Aadd( _aAux, {"ZZP_OBS"    , Upper(_cMens) }) 
 				Aadd( _aAux, {"ZZP_STATUS" , "A" }) 

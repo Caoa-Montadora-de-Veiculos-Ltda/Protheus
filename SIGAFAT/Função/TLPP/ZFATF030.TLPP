@@ -184,10 +184,11 @@ Begin Sequence
 	Next _nCount 
 
 	Begin Transaction 	
+
 		lMsErroAuto 	:= .F.	// variável que define que o help deve ser gravado no arquivo de log e que as informações estão vindo à partir da rotina automática.
 		lAutoErrNoFile 	:= .T.  //Variavel de Controle do GetAutoGRLog
-	
 		MSExecAuto({|a, b, c, d| MATA410(a, b, c, d)}, _aCabPed, _aGrvItens, _nOpc , .F.)
+		//Erro no ExecAuto
 		If lMsErroAuto
 			_aError	:= {}
 			_cMsgError := "Erro Padrao Pedido "+ _cPedCli + CRLF
@@ -204,11 +205,12 @@ Begin Sequence
 		Else //Caso não continuo a validação
 			//Incluir VRJ VRK será mantido o orçamento veículos para não prejudicar alterações realizadas anteriormente
 			_lRet  := ZTF30VRK(_cPedCli, _aCabPed, _aGrvItens)
-			If !_lRet 
+			//Deixar o processo continuar independente de dar erro somente será parado se o erro for no execauto
+			//If !_lRet 
 				//ConfirmSX8(/*SC5->C5_FILIAL, SC5->C5_NUM*/) //TESTE - VICTOR
 				//U_ZRETMsgJson("erropad",_cMsgError) 
-				Disarmtransaction()
-			Endif 
+				//Disarmtransaction()
+			//Endif 
 		Endif
 	End Transaction
 	//Se deu erro na gravação não continuar
@@ -509,6 +511,7 @@ Begin Sequence
 		_cSegMod 	:= ""
 		For _nCount := 1 To Len(_aGrvItens[_nCount])
 			If _aGrvItens[_nPos, _nCount, 1] == "C6_ITEM"
+				_cItem := StrZero(Val(_aGrvItens[_nPos, _nCount, 2]), TamSX3("VRK_ITEPED")[1])
 				Aadd(_aLinha, {"VRK_ITEPED"  	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
 			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XCODMAR"
 				Aadd(_aLinha, {"VRK_CODMAR"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
@@ -547,7 +550,6 @@ Begin Sequence
 		U_ZRETMsgJson("erropad",_cMens)
 		Break
 	Endif
-
 	_lRet := U_ZFT19VRK(  _aCab, _aItem )
 End Sequence
 Return _lRet  
