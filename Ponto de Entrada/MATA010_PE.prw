@@ -146,7 +146,9 @@ If aParam <> NIL
 	nOpcx := oObj:GetOperation()
 
 	If cIdPonto == 'FORMCOMMITTTSPOS' 
-	
+		If nOpcx == 4  //Inclusão ou Alteração ou Excluir
+        	UpdVS3VE6()
+		Endif
 		IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) .AND. Substr(M->B1_COD,1,1) = "R" .AND. !FWIsInCallStack("U_ZPECF023")//somente Peças Barueri
 	
 			If nOpcx == 3  .or.  nOpcx == 4  .or.  nOpcx == 5  //Inclusão ou Alteração ou Excluir
@@ -154,7 +156,6 @@ If aParam <> NIL
 				RecLock("SB1", .F.)
 					SB1->B1_XDTULT := Date()
 				SB1->(MsUnlock())
-				UpdVS3VE6()
 		        U_ZWSR004(cCodProd)
 			EndIf
 
