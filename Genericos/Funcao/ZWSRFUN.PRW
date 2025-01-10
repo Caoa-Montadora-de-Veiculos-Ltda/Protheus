@@ -149,7 +149,7 @@ Begin Sequence
 		Endif 
 	Endif
 End Sequence
-Return {_nMsg,EncodeUtf8(_cMsg), _oJsonRet}
+Return {_nMsg,EncodeUtf8(_cMsg), _oJsonRet} 
 //Return {"Code":_nMsg,"detailedMessage": "","message":EncodeUtf8(_cMsg)}
 
 

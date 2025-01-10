@@ -75,9 +75,17 @@ Begin Sequence
 		Break
 	EndIf
 
+	If ValType(_aRet) <> "A" .Or. Len(_aRet) == 0 
+		_oJsonRet := JsonObject():new()
+		_oJsonRet['Code'] 		:= 999
+		_oJsonRet['Message']	:= "Problemas em relacao ao retorno Rest, verificar com administrador !"
+		::SetResponse( _oJsonRet:ToJson() )
+		Break
+	EndIf
+
 	If _aRet[1] == 100
 		//SetRestFault(_aRet[1],_aRet[2])
-	/*	If Len(_aRet) < 3
+		If Len(_aRet) < 3
 			_oJsonRet := JsonObject():new()
 			_oJsonRet['Code'] 		:= 999
 			_oJsonRet['Message']	:= "Problemas com retorno, montagem de campos retorno"
@@ -86,15 +94,13 @@ Begin Sequence
 		Endif 
 		_oJsonRet := JsonObject():new()
 		_oJsonRet := _aRet[3]
-		::SetResponse( _oJsonRet ) */
-		::SetResponse( _oJsonRet:ToJson() )
+		::SetResponse( _oJsonRet )
 	Else
 		_oJsonRet := JsonObject():new()
 		_oJsonRet['Code'] 		:= _aRet[1]
 		_oJsonRet['Message']	:= _aRet[2]
 		::SetResponse( _oJsonRet:ToJson() )
 	Endif
-
 End Sequence
 FreeObj(_oJson)
 FreeObj(_oJsonRet)

@@ -144,7 +144,7 @@ Local _cCampo 		:= ""				As Character
 Local _cWhere 		:= ""				As Character
 Local _cIdItem		:= ""				As Character
 Local _cStatus    	:= ""				As Character 
-Local _Ocorrencia 	:= ""				As Character 
+Local _cOcorrencia 	:= ""				As Character 
 Local _nQtdePed		:= 0 				As Numeric 
 Local _nQtdeLib 	:= 0 				As Numeric
 Local _nQtdeFat		:= 0 				As Numeric 
@@ -217,14 +217,14 @@ Begin Sequence
 			_aLinha		:= {}									  
 			_cIdItem	:= If(SC6->(FieldPos("C6_XIDITEM")) > 0, (_cAliasPesq)->C6_XIDITEM, "")   
 			_cStatus    := If(SC6->(FieldPos("C6_XRESSTA")) > 0, (_cAliasPesq)->C6_XRESSTA, "")	
-			_Ocorrencia := ZRESTPFCLO(_cStatus)  //Localizar ocódigo de ocorrencia
+			_cOcorrencia := ZRESTPFCLO(_cStatus)  //Localizar ocódigo de ocorrencia
 			_nQtdePed 	:= (_cAliasPesq)->QTDEPED   //é realizado um a um 
 			_nQtdeLib 	:= (_cAliasPesq)->QTDELIB   //é realizado um a um 
 			_nQtdeFat 	:= If(!Empty((_cAliasPesq)->C6_NOTA) ,1,0)
 
 			Aadd( _aLinha, {"iditem"				, _cIdItem })
 			Aadd( _aLinha, {"status"				, _cStatus })
-			Aadd( _aLinha, {"ocorrencia"			, _Ocorrencia })
+			Aadd( _aLinha, {"ocorrencia"			, _cOcorrencia })
 			Aadd( _aLinha, {"qtderecebida"			, _nQtdePed })  //(_cAliasPesq)->QTDEPED
 			Aadd( _aLinha, {"qtdeocorrencia"		, _nQtdeLib		})   //(_cAliasPesq)->QTDELIB 
 			Aadd( _aLinha, {"qtdefaturada"			, _nQtdeFat 	})   //(_cAliasPesq)->QTDEFAT 

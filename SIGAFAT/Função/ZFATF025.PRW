@@ -759,6 +759,10 @@ Função para inclusão de nova previsao
 Static Function ZFATF025Inclui(  )
 Local _cChave		:= ""
 Local _lRet			:= .T.
+Local _lFatAuto		:= .F.
+Local _lFatPrevAnt 	:= SuperGetMV('CMV_PEC060', .F., .T.)  //indica se trara dados da previsão antiga na integração Autoware
+Local _aPrev		:= {}
+Local _cPrev
 Local _nPos
 Local _oSay
 
@@ -781,11 +785,30 @@ Begin Sequence
 		EndIf
 	EndIf
 
-	//MONTA qUERY
-	If FwMsgRun(,{ |_oSay| ZFATF025Qry(@_oSay ) }, "Processando ", "Aguarde...")  
-    	ApMsgStop("Gerada previsao "+ZZN->ZZN_CODPRV, "Previsão Faturamento")
+	If !MsgYesNo("Deseja criar nova Previsão dos Pedidos Autoware ?") 
+		Break
 	Endif 
 
+	//MONTA qUERY
+	For _nPos := 1 To 2  
+		//GAP228-Integração Faturamento Autoware 08/01/2025 
+		//Caso não controla Faturamento Anterior somente pegara itens no SC6 que possuam indicação PREVISÃO no campo XCODPREV	
+		If ! _lFatPrevAnt .and. _nPos == 1  
+			Loop
+		EndIf
+		_lFatAuto := If(_nPos == 1,.F.,.T. ) 
+		If FwMsgRun(,{ |_oSay| ZFATF025Qry(_lFatAuto, /*_nRegZZN*/, /*_aMsgErro*/, @_oSay ) }, "Processando ", "Aguarde...")  
+			AAdd(_aPrev,ZZN->ZZN_CODPRV) 
+		Endif 	
+	Next
+	If Len(_aPrev) > 0 
+		_cPrev := ""
+		For _nPos := 1 to Len(_aPrev)
+			_cPrev += _aPrev[_nPos]
+			_cPrev +=  If( _nPos == Len(_aPrev), " ", " | ") 
+		Next 
+   		ApMsgStop("Gerada previsao "+_cPrev, "Previsão Faturamento")
+	Endif
 	//ZFT25Change()
 End Sequence
 //Desbloquear processamento
@@ -1027,17 +1050,16 @@ Return Nil
 
 
 //Inclusão de Nova Previsão
-Static Function ZFATF025Qry( _oSay, _nRegZZN )
+Static Function ZFATF025Qry( _lFatPrevNova, _nRegZZN, _aMsgErro, _oSay )
 Local _cAliasPesq 	AS Character
 Local _cAliasPrev 	AS Character
 Local _cNumPrev		AS Character
 Local _cMens		AS Character
-Local _cCodImpPrev	AS Character
 Local _cQuery		AS Character
+Local _cStatusPrev	AS Character
 Local _lRet 		AS Logical
 Local _lJob			AS Logical	
 Local _lGrava		AS Logical
-Local _lFatAuto 	As Logical	
 Local _aMsg 		AS Array
 Local _aCab			AS Array
 Local _aItens		AS Array
@@ -1045,33 +1067,23 @@ Local _aAux			AS Array
 Local _nStatus		AS Numeric
 Local _nOper		AS Numeric
 Local _nQtdeLib		AS Numeric
+Local _nPos			AS Numeric
+Local _nQtdeChassi	AS Numeric
+Local _dEmissao		As Date
 
-//Default _cOrderTab	:
-Default _nRegZZN	:= 0  
-Default _aMsgErro  	:= {}
-Default _lMens		:= .T.
+Default _lFatPrevNova	:= .F.
+Default _nRegZZN		:= 0  
+Default _aMsgErro  		:= {}
+//Default _oSay 		:= Nil
 
 
 Begin Sequence 
-	_lFatAuto 	:= .T. 
 	_lJob		:= IsBlind()
-	If ! _lJob .And. !MsgYesNo("Deseja criar nova Previsão dos Pedidos Autoware Importados?") 
-			_lFatAuto := .F. 
-		//Break 
-		If !MsgYesNo("Deseja criar Previsão baseado em registros sem indicação de Previsão?")
-			Break 
-		Endif
-	Endif 
-	
+	_cStatusPrev:= "120"     	//indica status de pedido em Previsão
 	If ! _lJob
 		_oSay:SetText("Aguarde Selecionando registros ... Hora: "+Time() )
 		ProcessMessage()
 	Endif
-	If _lFatAuto
-		_cCodImpPrev	:= "PREVISAO"  //Codigo gravado no momento da importação
-	Else 
-		_cCodImpPrev	:= Space(TamSX3("ZZN_CODPRV")[1])
-	Endif 
 	_cQuery			:= ""
 	_lRet			:= .F. 
 	_aMsg			:= {}
@@ -1081,7 +1093,7 @@ Begin Sequence
 	ZZP->(DbSetOrder(1))
 	If !Softlock("ZZN") // Travar  ZZN
 		_cMens := "Não foi possivel passar ZZN para exclusivo"
-		Aadd(_aMsgErro,_cMens)
+		Aadd(_aMsg, _cMens)
 		Break	
 	EndIf
 
@@ -1103,37 +1115,58 @@ Begin Sequence
 	Endif	
 
 	If ! _lJob
-		_oSay:SetText("Aguarde Atualizando itens Pedido de Venda ... Hora: "+Time() )
+		_oSay:SetText("Aguarde Atualizando itens Pedido de Venda "+If(_lFatPrevNova,"Nova Importação ","")+"... Hora: "+Time() )
 		ProcessMessage()
 	Endif 
-	_lGrava := .T.
+	_lGrava 	:= .T.
+	_dEmissao	:= dDataBase - 120   //trazer pedidos mais recentes
 	Begin Transaction
     	_cQuery := " UPDATE " + RetSqlName("SC6")+ " SC6 " 					+CrLf
     	_cQuery += " SET SC6.C6_XCODPVR = 	'" + _cNumPrev + "' "			+CrLf
 		_cQuery += " 	,SC6.C6_XDTPVR = 	'" + DtOs(Date()) + "' "		+CrLf
 		_cQuery += " 	,SC6.C6_XUSUPVR = 	'" + RetCodUsr() + "' "			+CrLf
-    	_cQuery += " WHERE SC6.D_E_L_E_T_  	= ' ' "							+CrLf
+		If _lFatPrevNova .And. SC6->(FieldPos("C6_XRESSTA")) > 0 //Gravar status de previsão quando nova integração	
+			_cQuery += " 	,SC6.C6_XRESSTA = 	'" +_cStatusPrev + "' "		+CrLf
+		Endif 
+      	_cQuery += " WHERE SC6.D_E_L_E_T_  	= ' ' "							+CrLf
 		_cQuery += " 	AND SC6.C6_XFILPVR 	= '" + FwXFilial("ZZP") + "' "	+CrLf
-    	_cQuery += "    AND SC6.C6_XCODPVR	= '" + _cCodImpPrev + "' "		+CrLf
-    	_cQuery += "    AND SC6.C6_PEDCLI	<> ' ' "						+CrLf
-    	_cQuery += "    AND SC6.C6_QTDVEN  	> SC6.C6_QTDENT "				+CrLf
-    	_cQuery += "    AND SC6.C6_PEDCLI 	<> ' ' "						+CrLf
-    	_cQuery += "    AND SC6.C6_NOTA     =  ' ' "						+CrLf
-    	_cQuery += "    AND SC6.C6_BLQ      =  ' ' "						+CrLf
 		//GAP228-Integração Faturamento Autoware 01/10/2024 = Somente permitir seleção de registros não importados pela Autoware
-		If SC6->(FieldPos("C6_XIDITEM")) > 0 
-    		_cQuery += "    AND SC6.C6_XIDITEM    =  ' ' "					+CrLf
-		Endif
-
-		_nStatus := TCSqlExec(_cQuery)
-		If (_nStatus < 0)
-			_cMens := "Problemas na Atualização dos itens (SC6) "+CrLf+TCSQLError() 
-			Aadd(_aMsg,_cMens)
-			_lGrava := .F.
-		EndIf
+		//Fazer a separação da nova importação e da antiga
+		//If !_lFatPrevNova	
+    	cQuery += "    	AND SC6.C6_XCODPVR	= '" + Space(TamSX3("ZZN_CODPRV")[1]) + "' "		+CrLf
+		If _lFatPrevNova .And. SC6->(FieldPos("C6_XIDITEM")) > 0  //Indica que a importação é nova  
+    		_cQuery += "    AND SC6.C6_XIDITEM	<> '" + Space(TamSX3("C6_XIDITEM")[1]) + "' "		+CrLf
+		ElseIf _lFatPrevNova
+			_cMens := "Campo C6_XIDITEM não criado "+CrLf 
+			Aadd(_aMsg, _cMens)
+			_lGrava := .F. 
+		Endif 	
+		If _lGrava
+    		_cQuery += "    AND SC6.C6_PEDCLI	<> ' ' "						+CrLf
+    		_cQuery += "    AND SC6.C6_QTDVEN  	> SC6.C6_QTDENT "				+CrLf
+    		_cQuery += "    AND SC6.C6_PEDCLI 	<> ' ' "						+CrLf
+    		_cQuery += "    AND SC6.C6_NOTA     =  ' ' "						+CrLf
+    		_cQuery += "    AND SC6.C6_BLQ      =  ' ' "						+CrLf
+			//GAP228-Integração Faturamento Autoware 08/01/2025 
+			//Validar uma data limite
+  			_cQuery += " AND EXISTS ( "															+CrLf
+  			_cQuery += " 			SELECT SC5.C5_EMISSAO"										+CrLf
+  			_cQuery += " 			FROM "+ RetSqlName("SC5")+ " SC5 " 							+CrLf
+    		_cQuery += " 			WHERE 	SC5.D_E_L_E_T_   	= ' ' "							+CrLf
+			_cQuery += " 					AND SC5.C5_FILIAL 	= '" + FwXFilial("SC5") + "' "	+CrLf
+			_cQuery += " 					AND SC5.C5_NUM		= SC6.C6_NUM "					+CrLf
+			_cQuery += " 					AND SC5.C5_EMISSAO 	>= '" + DtoS(_dEmissao) + "' "	+CrLf
+  			_cQuery += "  			) "															+CrLf
+			_nStatus := TCSqlExec(_cQuery)
+			If (_nStatus < 0)
+				_cMens := "Problemas na Atualização dos itens (SC6) "+CrLf+TCSQLError() 
+				Aadd(_aMsg, _cMens)
+				_lGrava := .F.
+			EndIf
+		Endif	
 		If _lGrava
 			If ! _lJob
-				_oSay:SetText("Aguarde Selecionando itens Previsao ... Hora: "+Time() )
+				_oSay:SetText("Aguarde Selecionando itens Previsao "+If(_lFatPrevNova,"Nova Importação ","")+"... Hora: "+Time() )
 				ProcessMessage()
 			Endif
 			_cAliasPrev 	:= GetNextAlias()
@@ -1149,6 +1182,7 @@ Begin Sequence
 						,SC6.C6_XSEGMOD
 						,SC6.C6_XPRCTAB
 						,SUM(SC6.C6_QTDVEN) AS QTPEDIDO
+						,SUM(C6_QTDLIB) AS QTLIB
 				FROM  	%Table:SC6% SC6 
    				JOIN 	%Table:SC5% SC5
 					ON  SC5.%notDel% 
@@ -1186,13 +1220,13 @@ Begin Sequence
 			EndSql
 			If (_cAliasPrev)->(Eof())
 				_cMens := "Nao localizado item do Pedido de Venda para a Previsao gerar Previsao" 
-				Aadd(_aMsg,_cMens)
+				Aadd(_aMsg, _cMens)
     		    _lGrava := .F. 
 			Endif 
 		Endif 
 		If _lGrava	
 			If ! _lJob
-				_oSay:SetText("Aguarde Gravando itens Previsao ... Hora: "+Time() )
+				_oSay:SetText("Aguarde Gravando itens Previsao "+If(_lFatPrevNova,"Nova Importação ","")+"... Hora: "+Time() )
 				ProcessMessage()
 			Endif
 			//Efetua a gravação ZZN e ZZP
@@ -1208,7 +1242,10 @@ Begin Sequence
 		
 			While (_cAliasPrev)->(!Eof())
 				_aAux := Aclone({})
-				_nQtdeLib := (_cAliasPrev)->QTPEDIDO  * (_cAliasPrev)->C6_XPRCTAB 
+
+				//_nQtdeLib := (_cAliasPrev)->QTPEDIDO  * (_cAliasPrev)->C6_XPRCTAB 
+				_nQtdeLib 		:= (_cAliasPrev)->QTLIB  * (_cAliasPrev)->C6_XPRCTAB 
+				_nQtdeChassi 	:=   ZFATF025QChassi((_cAliasPrev)->C6_PRODUTO, (_cAliasPrev)->C6_XFABMOD) 
 				Aadd( _aAux, {"ZZP_FILIAL" , FwXFilial("ZZP") }) 
 				Aadd( _aAux, {"ZZP_CODPRV" , _cNumPrev }) 
 				Aadd( _aAux, {"ZZP_CODCLI" , (_cAliasPrev)->C6_CLI }) 
@@ -1216,9 +1253,10 @@ Begin Sequence
 				Aadd( _aAux, {"ZZP_CNPJCP" , (_cAliasPrev)->A1_CGC }) 
 				Aadd( _aAux, {"ZZP_CODPRD" , (_cAliasPrev)->C6_PRODUTO }) 
 				Aadd( _aAux, {"ZZP_QTEPED" , (_cAliasPrev)->QTPEDIDO }) 
-				Aadd( _aAux, {"ZZP_CHSDIS" , 0 }) 				//CHASSI QTDE
-				Aadd( _aAux, {"ZZP_QTEDIS" , 0 }) 
-				Aadd( _aAux, {"ZZP_QTELIB" , 0 }) 				//ZZP->ZZP_QTEPED - ZZP->ZZP_QTEDIS
+				//Aadd( _aAux, {"ZZP_CHSDIS" , 0 }) 				//CHASSI QTDE
+				Aadd( _aAux, {"ZZP_CHSDIS" , _nQtdeChassi }) 		//CHASSI QTDE
+				Aadd( _aAux, {"ZZP_QTEDIS" , _nQtdeChassi0 }) 
+				Aadd( _aAux, {"ZZP_QTELIB" , (_cAliasPrev)->QTLIB }) 				//ZZP->ZZP_QTEPED - ZZP->ZZP_QTEDIS
 				Aadd( _aAux, {"ZZP_QTEFAT" , 0 }) 
 				Aadd( _aAux, {"ZZP_VLRTAB" , (_cAliasPrev)->C6_XPRCTAB }) 
 				Aadd( _aAux, {"ZZP_TOTLIB" , _nQtdeLib }) 
@@ -1234,16 +1272,27 @@ Begin Sequence
 				(_cAliasPrev)->(DbSkip())
 			EndDo 
 			_lGrava := ZFAT25MVC( _cNumPrev, _aCab, _aItens, _nOper, _aMsg )
-			If _lGrava
-				_lRet := .T.
-			Else
-				DisarmTransaction()
-			Endif	
 		Endif
+		If _lGrava
+			_lRet := .T.
+		Else
+			DisarmTransaction()
+		Endif	
 	End Transaction
 End Sequence 
 //Para liberar tabela pode estar presa no softlock
 ZZN->(MsUnlock())
+//Caso exista erros
+If Len(_aMsg) > 0
+	_cMens	:= ""
+	For _nPos := 1 To Len(_aMsg)
+		_cMens 	+= _aMsg[_nPos]
+		Aadd(_aMsgErro, _aMsg[_nPos])	
+	Next	
+	If !_lJob 
+   		ApMsgStop("Previsao ... "+_cMens, "Previsão Faturamento")
+	Endif 
+Endif 
 If !Empty(_cAliasPesq) .And. Select(_cAliasPesq) <> 0
 	(_cAliasPesq)->(DbCloseArea())
 	Ferase(_cAliasPesq+GetDBExtension())

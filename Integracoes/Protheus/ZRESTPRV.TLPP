@@ -317,7 +317,7 @@ Begin Sequence
 		Aadd( _aLinha, {  "C6_DTVALID"	, CriaVar("C6_DTVALID")		,	Nil })   
 
 		Aadd( _aLinha, {  "C6_XFILPVR"	, FWxFilial("ZZP")			,	Nil })   
-		Aadd( _aLinha, {  "C6_XCODPVR"	, "PREVISAO"				,	Nil })   
+		//Aadd( _aLinha, {  "C6_XCODPVR"	, "PREVISAO"				,	Nil })   //Controlar por C6_XIDIEM
 
 		If SC6->(FieldPos("C6_XOPCION"))
 			Aadd( _aLinha, {  "C6_XOPCION"	, AllTrim(_oJson["Itens"][_nPos]:GetJsonText("cdopcional")) 	, Nil })   

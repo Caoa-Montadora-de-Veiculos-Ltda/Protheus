@@ -1070,8 +1070,6 @@ Begin Sequence
     _cQuery += "    AND SC6.C6_XCODPVR	= '" +_cCodPrev+ "' "
     _cQuery += "    AND SC6.C6_CHASSI	= '" +Space(Len(SC6->C6_CHASSI))+ "' "
 	_cQuery += _cWhere
-
-
 	_nStatus := TCSqlExec(_cQuery)
 	If (_nStatus < 0)
     	MsgStop("TCSQLError() " + TCSQLError(), "Atualizacao Empenho SC6")

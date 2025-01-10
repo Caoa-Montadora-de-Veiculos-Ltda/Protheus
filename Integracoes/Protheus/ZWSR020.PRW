@@ -86,9 +86,9 @@ Begin Sequence
 			Break
 		Endif 
 		_oJsonRet := JsonObject():new()
-//		_oJsonRet := _aRet[3]
-		_oJsonRet['Code']		:= _aRet[1]
-		_oJsonRet['Message']	:= _aRet[2]
+		_oJsonRet := _aRet[3]
+//		_oJsonRet['Code']		:= _aRet[1]
+//		_oJsonRet['Message']	:= _aRet[2]
 		::SetResponse( _oJsonRet )
 	Else
 		//SetRestFault(_aRet[1],_aRet[2])

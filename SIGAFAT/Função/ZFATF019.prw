@@ -4762,7 +4762,7 @@ Uso......:
 Obs......:
 =====================================================================================
 */
-User Function XZFT9VRK(  aCpoVRJ, aCpoVRK )
+User Function ZFT19VRK(  aCpoVRJ, aCpoVRK )
 Local _lRet          	:= .T.
 Local _aArea         	:= GetArea()
 Local _aRotAnt 			:= Nil //aRotina
@@ -4808,6 +4808,7 @@ Begin Transaction
 		lRet := .F.
        _cMens := "Problemas na gravaçao Ped Veiculo  ZTF30VRKGR: " +AllToChar( aErro[6])+ " , verificar com ADM Sistemas"
 		U_ZRETMsgJson("erropad",_cMens)
+        _lRet := .F.
 	EndIf
 	_oModel:DeActivate()
 
@@ -4817,7 +4818,7 @@ nModulo	:= nBkpModulo
 
 RestArea(_aArea)
 aRotina 	:= _aRotAnt
-_lRet 		:= lMsErroAuto
+//_lRet 		:= !lMsErroAuto
 Return _lRet
 
 
