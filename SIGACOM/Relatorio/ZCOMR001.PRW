@@ -3542,7 +3542,7 @@ STATIC FUNCTION RptSendMail(aElements,aDest,cArqPedido)
 	If oFile:Open()
 		aLinhas    := oFile:GetAllLines()
 		oFile:Close()
-		Aeval(aLinhas, {|cLinha| cHtml += cLinha + Char(13) + Char(10) })
+		Aeval(aLinhas, {|cLinha| cHtml += cLinha + Char(13) + Char(10) }) 
 	Else
 		// ** ************************************************************ ** //
 		// ** ---------- RPO - CORPO DE EMAIL HTML PEDIDO DE COMPRA ****** ** //
