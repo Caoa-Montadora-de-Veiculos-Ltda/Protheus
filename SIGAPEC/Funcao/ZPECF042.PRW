@@ -37,10 +37,27 @@ User Function ZPECF042()
     Local aFilter    As Array //Filter Array
     //Local nX         As Numeric //Loop Control
     Local nOrder     As Numeric //Order
+    Local lExecuta  := SuperGetMV( "CMV_PEC053"  ,,.F.) //Se .T. não pode usar
+    Local nUlt      := 0
 
     IF U_ZGENUSER( RetCodUsr() ,"ZPECF042",.T.) = .F. 
 	   RETURN .F. 
     ENDIF
+
+   IF !lExecuta
+      DBSelectArea("SX6")
+      SX6->(DbGoTop())
+      If (SX6->(DbSeek(xFilial("SX6")+"CMV_PEC053")))
+            If (RecLock("SX6", .F.))
+               SX6->X6_CONTEUD  := ".T."
+               SX6->(MsUnlock())
+            EndIf
+            lExecuta := .T.
+      ENDIF
+   ELSE
+      MsgInfo("No momento o programa não pode ser usado, onda sendo gerada!")
+   	RETURN .F. 
+   ENDIF
  
     aStruct := {}
     AAdd(aStruct, {"NUMREG"    , "N", 12                        , 00})
@@ -254,12 +271,12 @@ User Function ZPECF042()
 		VX5->(DbGoTop())
 		If (VX5->(DbSeek(xFilial("VX5")+"Z07"+(cAliasTMP)->VX5_CODIGO)))
 			If (RecLock(cAliasTMP, .F.))
-				(cAliasTMP)->VS1_XPICKI  := "Sim"
+				(cAliasTMP)->VS1_XPICKI  := "Não"
 				(cAliasTMP)->(MsUnlock())
 			EndIf
         Else
 			If (RecLock(cAliasTMP, .F.))
-				(cAliasTMP)->VS1_XPICKI  := "Não"
+				(cAliasTMP)->VS1_XPICKI  := "Sim"
 				(cAliasTMP)->(MsUnlock())
 			EndIf
         ENDIF
@@ -267,6 +284,10 @@ User Function ZPECF042()
         (cAliasTMP)->(DBSkip())
     EndDo
 
+    DBSelectArea(cAliasTMP)
+    (cAliasTMP)->(DbGoBottom())
+
+    nUlt = val((cAliasTMP)->VX5_CODIGO) + 1
 
     //Monta Browse
     (cAliasTMP)->(DbGoTop())
@@ -281,10 +302,10 @@ User Function ZPECF042()
     //oBrowse:SetFieldFilter(aFilter) //Set Filters
 
 	oBrowse:SetDescription("Tela de Administração de Tipos de Pedidos")
-	oBrowse:AddButton("Inclui"		        , {||ZPECF42A(1)})
-	oBrowse:AddButton("Altera"            , {||ZPECF42A(2)})
-	oBrowse:AddButton("Visualiza"         , {||ZPECF42A(3)})
-	oBrowse:AddButton("Exclui"            , {||ZPECF42A(4)})
+	oBrowse:AddButton("Inclui"		        , {||ZPECF42A(1,nUlt)})
+	oBrowse:AddButton("Altera"            , {||ZPECF42A(2,nUlt)})
+	oBrowse:AddButton("Visualiza"         , {||ZPECF42A(3,nUlt)})
+	oBrowse:AddButton("Exclui"            , {||ZPECF42A(4,nUlt)})
 	oBrowse:SetProfileID( '1' )
 
     oBrowse:Activate(/*oDlg*/) //Caso deseje incluir em um componente de Tela (Dialog, Panel, etc), informar como parâmetro o objeto
@@ -292,11 +313,21 @@ User Function ZPECF042()
     //Delete Temporary Table
     oTempTable:Delete()
 
+   IF lExecuta
+      DBSelectArea("SX6")
+      SX6->(DbGoTop())
+      If (SX6->(DbSeek(xFilial("SX6")+"CMV_PEC053")))
+            If (RecLock("SX6", .F.))
+               SX6->X6_CONTEUD  := ".F."
+               SX6->(MsUnlock())
+            EndIf
+     ENDIF
+   ENDIF
 
 Return 
 
 
-Static Function ZPECF42A(_nOpcx)
+Static Function ZPECF42A(_nOpcx, _nUlt)
 //Local aAreaAnt := GETAREA()
 //Local _oCourierNw	:= TFont():New("Arial",,,,.F.,,,,.F.,.F.)
 Local _oCourierNw	:= TFont():New("Courier New",,20,,.F.,,,,.F.,.F.)
@@ -310,8 +341,8 @@ Begin Sequence
 	Private aCombo := {"VENDA","REMESSA","VENDA/USO","USO INTERNO","REFUGO","TRANSF/USO","REM/ARMZ","MUDANCA/FDR"}
    Private aCombo1 := Iif (AllTrim((cAliasTMP)->VS1_XPICKI) = "Não" , {"Não","Sim"} ,{"Sim","Não"} )
   	Private aCombo2 := Iif (AllTrim((cAliasTMP)->AB8_LOCAL)  = "Não" , {"Não","Sim"} ,{"Sim","Não"} )
-    Private cCodTotvs := iif (_nOpcx = 1, SPACE(03), (cAliasTMP)->VX5_CODIGO)
-    pRIVATE cCodTotvs1 := (cAliasTMP)->VX5_CODIGO
+    Private cCodTotvs := iif (_nOpcx = 1, strzero(_nUlt,3), (cAliasTMP)->VX5_CODIGO)
+//    pRIVATE cCodTotvs1 := (cAliasTMP)->VX5_CODIGO
     Private cDescric := iif (_nOpcx = 1, SPACE(40), (cAliasTMP)->VX5_DESCRI)
     Private cDescric1 := (cAliasTMP)->VX5_DESCRI
   	Private cTpVda   := (cAliasTMP)->MH2_TIPO
@@ -331,11 +362,11 @@ Begin Sequence
     DEFINE MSDIALOG _oDlg TITLE "Manutenção do Tipo de Pedido ---> " + alltrim((cAliasTMP)->VX5_CODIGO) + " - "  +  (cAliasTMP)->VX5_DESCRI   FROM 120,120 TO 490,800 OF oMainWnd PIXEL  FONT _oCourierNw
 
 	@ _nLin, 13 SAY 'Código Totvs:' PIXEL Of _oDlg  PIXEL FONT _oCourierNw
-    IF _nOpcx == 1 //.or. _nOpcx == 2
-       @ _nLin, 130 MSGET cCodTotvs  WHEN .T. SIZE 75, 08 VALID u_format(cCodTotvs) pixel   Of _oDlg PIXEL FONT _oCourierNw
-    Else
-	   @ _nLin, 130 SAY oDesFP VAr cCodTotvs1 SIZE 75, 08 pixel   Of _oDlg PIXEL FONT _oCourierNw
-    Endif
+ ´//   IF _nOpcx == 1 //.or. _nOpcx == 2
+  //     @ _nLin, 130 MSGET cCodTotvs  WHEN .T. SIZE 75, 08 VALID u_format(cCodTotvs) pixel   Of _oDlg PIXEL FONT _oCourierNw
+  //  Else
+	   @ _nLin, 130 SAY oDesFP VAr cCodTotvs SIZE 75, 08 pixel   Of _oDlg PIXEL FONT _oCourierNw
+ //   Endif
 	_nLin += 20
 
 	@ _nLin, 13 SAY 'Descrição:' PIXEL Of _oDlg  PIXEL FONT _oCourierNw
@@ -409,78 +440,102 @@ Return(lRet)
 
 Static Function ZPECF042D()
 Local lRet := .F.
+Local cQuery := ""
+cAliasExis := GetNextAlias()
 
-	If MsgYesNo( "Confirma a Exclusão do Tipo de Pedido: " + Alltrim((cAliasTMP)->VX5_CODIGO) + "  -  " + Alltrim((cAliasTMP)->VX5_DESCRI) +" ? " )
-
-      lRet := .T.
-
-      If (RecLock("Z07", .T.)) 
-         Z07->Z07_DATA   := date()
-         Z07->Z07_OPERA  := "DELETOU"
-         Z07->Z07_USER   := RetCodUsr()
-         Z07->Z07_CODTOT := (cAliasTMP)->VX5_CODIGO
-         Z07->Z07_DESCA  := (cAliasTMP)->VX5_DESCRI
-         Z07->Z07_DESCD  := (cAliasTMP)->VX5_DESCRI
-         Z07->Z07_TPVDA  := (cAliasTMP)->MH2_TIPO   
-         Z07->Z07_TPVDD  := (cAliasTMP)->MH2_TIPO   
-         Z07->Z07_AGRA   := (cAliasTMP)->VS1_XPICKI  
-         Z07->Z07_AGRD   := (cAliasTMP)->VS1_XPICKI  
-         Z07->Z07_RGLOGA := (cAliasTMP)->AA3_STAANT 
-         Z07->Z07_RGLOGD := (cAliasTMP)->AA3_STAANT 
-         Z07->Z07_ARMA   := (cAliasTMP)->AB8_LOCAL  
-         Z07->Z07_ARMD   := (cAliasTMP)->AB8_LOCAL  
-         Z07->Z07_RANKA  := (cAliasTMP)->CO3_RANK   
-         Z07->Z07_RANKD  := (cAliasTMP)->CO3_RANK   
-
-         Z07->(MsUnlock())
-      EndIf
-      If (VX5->(DbSeek(xFilial("VX5")+"Z00"+(cAliasTMP)->VX5_CODIGO)))
-          If (RecLock("VX5", .F.))
-             VX5->(DbDelete())
-             VX5->(MsUnlock())
-          EndIf
-      Endif
-      If (VX5->(DbSeek(xFilial("VX5")+"Z02"+(cAliasTMP)->VX5_CODIGO)))
-          If (RecLock("VX5", .F.))
-              VX5->(DbDelete())
-              VX5->(MsUnlock())
-          EndIf
-      Endif
-      If (VX5->(DbSeek(xFilial("VX5")+"Z03"+(cAliasTMP)->VX5_CODIGO)))
-          If (RecLock("VX5", .F.))
-              VX5->(DbDelete())
-              VX5->(MsUnlock())
-          EndIf
-      Endif
-      If (VX5->(DbSeek(xFilial("VX5")+"Z04"+(cAliasTMP)->VX5_CODIGO)))
-         If (RecLock("VX5", .F.))
-            VX5->(DbDelete())
-            VX5->(MsUnlock())
-         EndIf
-      Endif
-      If (VX5->(DbSeek(xFilial("VX5")+"Z06"+(cAliasTMP)->VX5_CODIGO)))
-           If (RecLock("VX5", .F.))
-              VX5->(DbDelete())
-              VX5->(MsUnlock())
-           EndIf
-      Endif
-      If (VX5->(DbSeek(xFilial("VX5")+"Z07"+(cAliasTMP)->VX5_CODIGO)))
-           If (RecLock("VX5", .F.))
-              VX5->(DbDelete())
-              VX5->(MsUnlock())
-           EndIf
-      Endif
-      If (RecLock(cAliasTMP, .F.))
-           (cAliasTMP)->(DbDelete())
-           (cAliasTMP)->(MsUnlock())
-      EndIf
-      MsgInfo("Tipo de Pedido excluido com sucesso!")
-
-      (cAliasTMP)->(DbGoTop())         
-      oBrowse:Refresh()    
+   //Busca os tipos de pedidos na VX5
+    cQuery := "SELECT VS1.VS1_NUMORC "
+    cQuery += "FROM " + RetSqlName("VS1") + " VS1 "
+    cQuery += "WHERE VS1.VS1_FILIAL = '" + FWxFILIAL("VS1") + "' "
+    cQuery += "  AND VS1.D_E_L_E_T_ = ' ' AND VS1.VS1_XTPPED = '" + Alltrim((cAliasTMP)->VX5_CODIGO) + "'"
     
-   
-    Endif    
+    cQuery := ChangeQuery(cQuery)
+ 
+    PlsQuery(cQuery, cAliasExis )
+ 
+    nOrder := 01
+
+    (cAliasExis)->(DbGoTop())
+
+    iF (cAliasExis)->(Eof())
+
+      If MsgYesNo( "Confirma a Exclusão do Tipo de Pedido: " + Alltrim((cAliasTMP)->VX5_CODIGO) + "  -  " + Alltrim((cAliasTMP)->VX5_DESCRI) +" ? " )
+
+         lRet := .T.
+
+         If (RecLock("Z07", .T.)) 
+            Z07->Z07_DATA   := date()
+            Z07->Z07_OPERA  := "DELETOU"
+            Z07->Z07_USER   := RetCodUsr()
+            Z07->Z07_CODTOT := (cAliasTMP)->VX5_CODIGO
+            Z07->Z07_DESCA  := (cAliasTMP)->VX5_DESCRI
+            Z07->Z07_DESCD  := (cAliasTMP)->VX5_DESCRI
+            Z07->Z07_TPVDA  := (cAliasTMP)->MH2_TIPO   
+            Z07->Z07_TPVDD  := (cAliasTMP)->MH2_TIPO   
+            Z07->Z07_AGRA   := (cAliasTMP)->VS1_XPICKI  
+            Z07->Z07_AGRD   := (cAliasTMP)->VS1_XPICKI  
+            Z07->Z07_RGLOGA := (cAliasTMP)->AA3_STAANT 
+            Z07->Z07_RGLOGD := (cAliasTMP)->AA3_STAANT 
+            Z07->Z07_ARMA   := (cAliasTMP)->AB8_LOCAL  
+            Z07->Z07_ARMD   := (cAliasTMP)->AB8_LOCAL  
+            Z07->Z07_RANKA  := (cAliasTMP)->CO3_RANK   
+            Z07->Z07_RANKD  := (cAliasTMP)->CO3_RANK   
+
+            Z07->(MsUnlock())
+         EndIf
+         If (VX5->(DbSeek(xFilial("VX5")+"Z00"+(cAliasTMP)->VX5_CODIGO)))
+            If (RecLock("VX5", .F.))
+               VX5->(DbDelete())
+               VX5->(MsUnlock())
+            EndIf
+         Endif
+         If (VX5->(DbSeek(xFilial("VX5")+"Z02"+(cAliasTMP)->VX5_CODIGO)))
+            If (RecLock("VX5", .F.))
+               VX5->(DbDelete())
+               VX5->(MsUnlock())
+            EndIf
+         Endif
+         If (VX5->(DbSeek(xFilial("VX5")+"Z03"+(cAliasTMP)->VX5_CODIGO)))
+            If (RecLock("VX5", .F.))
+               VX5->(DbDelete())
+               VX5->(MsUnlock())
+            EndIf
+         Endif
+         If (VX5->(DbSeek(xFilial("VX5")+"Z04"+(cAliasTMP)->VX5_CODIGO)))
+            If (RecLock("VX5", .F.))
+               VX5->(DbDelete())
+               VX5->(MsUnlock())
+            EndIf
+         Endif
+         If (VX5->(DbSeek(xFilial("VX5")+"Z06"+(cAliasTMP)->VX5_CODIGO)))
+            If (RecLock("VX5", .F.))
+               VX5->(DbDelete())
+               VX5->(MsUnlock())
+            EndIf
+         Endif
+         If (VX5->(DbSeek(xFilial("VX5")+"Z07"+(cAliasTMP)->VX5_CODIGO)))
+            If (RecLock("VX5", .F.))
+               VX5->(DbDelete())
+               VX5->(MsUnlock())
+            EndIf
+         Endif
+         If (RecLock(cAliasTMP, .F.))
+            (cAliasTMP)->(DbDelete())
+            (cAliasTMP)->(MsUnlock())
+         EndIf
+         MsgInfo("Tipo de Pedido excluido com sucesso!")
+
+         (cAliasTMP)->(DbGoTop())         
+         oBrowse:Refresh()    
+      
+      
+      Endif    
+  Else
+
+         MsgInfo("Tipo de Pedido não pode ser excluido, Existe movimento com esse tipo de pedido!")
+
+  Endif
+
 Return(lRet)
 
 
@@ -526,18 +581,17 @@ Local lRet := .T.
           lRet := .F.
        Endif
 
-
-       If (VX5->(DbSeek(xFilial("VX5")+"Z04"))) .and. lRet //.and. _nOpcx = 1
-          while VX5->VX5_CHAVE = "Z04"
-            IF ALLTRIM(VX5->VX5_DESCRI) = ALLTRIM(cDePara1)
-                MsgInfo("Código de integração RGLOG já em uso!")
+       
+       If (VX5->(DbSeek(xFilial("VX5")+"Z00"))) .and. lRet //.and. _nOpcx = 1
+          while VX5->VX5_CHAVE = "Z00"
+            IF ALLTRIM(VX5->VX5_DESCRI) = ALLTRIM(cDescric)
+                MsgInfo("Descrição já em uso!")
                 lRet := .F.
             ENDIF
             VX5->(DBSkip())
           END
        Endif
-
-
+       
       If lRet 
         //      
          If (RecLock("VX5", .T.))
@@ -685,7 +739,7 @@ Local _cPriorid1
           lRet := .F.
        Endif
 
-
+       /*
        If (VX5->(DbSeek(xFilial("VX5")+"Z04"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
             IF ALLTRIM(VX5->VX5_DESCRI) <> ALLTRIM(cDePara1)
                VX5->(DbGoTop())
@@ -699,6 +753,7 @@ Local _cPriorid1
                 END
             Endif
        Endif
+       */
     
        If (VX5->(DbSeek(xFilial("VX5")+"Z04"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
             IF SUBSTR(VX5->VX5_DESCRI,1,2) <> SUBSTR(cDePara1,1,2)
@@ -712,6 +767,20 @@ Local _cPriorid1
             Endif
        Endif
 
+       If (VX5->(DbSeek(xFilial("VX5")+"Z00"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
+          IF ALLTRIM(VX5->VX5_DESCRI) <> ALLTRIM(cDescric)
+             If VX5->(DbSeek(xFilial("VX5")+"Z00"))
+                while VX5->VX5_CHAVE = "Z00"
+                   If ALLTRIM(VX5->VX5_DESCRI) = ALLTRIM(cDescric)
+                      MsgInfo("Descrição já em uso!")
+                      lRet := .F.
+                   Endif   
+                   VX5->(DBSkip())
+                END
+             Endif
+          Endif       
+       Endif
+     
 
        If (VX5->(DbSeek(xFilial("VX5")+"Z00"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
           _cDescric := VX5->VX5_DESCRI
