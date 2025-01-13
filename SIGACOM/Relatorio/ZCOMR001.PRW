@@ -3542,7 +3542,7 @@ STATIC FUNCTION RptSendMail(aElements,aDest,cArqPedido)
 	If oFile:Open()
 		aLinhas    := oFile:GetAllLines()
 		oFile:Close()
-		Aeval(aLinhas, {|cLinha| cHtml += cLinha + Char(13) + Char(10) })
+		Aeval(aLinhas, {|cLinha| cHtml += cLinha + Char(13) + Char(10) }) 
 	Else
 		// ** ************************************************************ ** //
 		// ** ---------- RPO - CORPO DE EMAIL HTML PEDIDO DE COMPRA ****** ** //
@@ -3559,7 +3559,7 @@ STATIC FUNCTION RptSendMail(aElements,aDest,cArqPedido)
 	// ** ************************************************************ ** //
 	Aadd(aAnexos, "/templates/compras/" + cPictImg)
 	Aadd(aAnexos, "/templates/compras/" + "Comunicado a Fornecedores e Bancos.pdf")
-	Aadd(aAnexos, "/templates/compras/" + "Instrução de pagamento - compras indiretas.pdf")
+	Aadd(aAnexos, "/templates/compras/" + "Instrucao de pagamento - compras indiretas.pdf")
 
 	// ** ************************************************************ ** //
 	// ** DADOS DO PEDIDO ******************************************** ** //
