@@ -4,7 +4,7 @@
 
 /*/{Protheus.doc} ZREST023
     Processa Json
-@type       Static Function
+@type       User Function
 @author     Victor Gisoldi Matos
 @since      04/01/2025
 @version    1.0
@@ -13,7 +13,7 @@
 @example    (examples)
 @see        (links_or_references)
 /*/
-Static Function ZREST023(_oJson, _cEmpFil, _cResp)
+User Function ZREST023(_oJson, _cEmpFil, _cResp)
 
 Local _aMsg As Array
 
@@ -160,11 +160,13 @@ Return _lRet
 Static Function ZREST023CO( _oJson , _cEmpresa , _cFilAtu , _cResp )
 
     Local _cAliasPesq	:= GetNextAlias()
+	Local cTpNf			:= AllTrim(_oJson:GetJsonText("tipo_nf")) 
+	Local cChave		:= AllTrim(_oJson:GetJsonText("chave_nf")) 
 
 Begin Sequence
 
 	//Função para retorno de códigos, verificar as informações do Json são válidas -- ALTERAR PARA OS CAMPOS QUE SERÃO RECEBIDOS DA RG LOG
-	If !ZRESTValida( _oJson , _cModelo , _cSegmento , _cAnoFab, _cAnoMod )
+	If !ZRESTValida( _oJson , cTpNf , cChave )
 
 		_lRet := .F.
 		Break
@@ -178,7 +180,7 @@ Begin Sequence
 	EndIf
 
     // Query de busca das NFs que possuem a RG Log como transportadora
-    
+    //iF cTpNf == "Saida"
     cQuery := " SELECT SF2.F2_DOC, SF2.F2_SERIE, SF2.F2_CLIENTE, SF2.F2_LOJA, "                         + CRLF // Ajustar os campos que deseja buscar
     cQuery += " SF2.F2_VALBRUT, SF2.F2_VALMERC, SF2.F2_EMISSAO, SD2.D2_DOC, "                           + CRLF // Ajustar os campos que deseja buscar
     cQuery += " SD2.D2_SERIE, SD2.D2_CLIENTE, SD2.D2_LOJA, SD2.D2_EMISSAO, "                            + CRLF // Ajustar os campos que deseja buscar
@@ -200,7 +202,7 @@ Begin Sequence
     //cQuery += "   AND SF2.F2_LOJA = '" + cLoja + "' "                                                 + CRLF  // Caso seja necessário filtrar por uma loja específica
     //F2_EMISSAO
     //F2_EST
-    cQuery += "   AND SF2.F2_CHVNFE <> ' ' "                                                            + CRLF  // Caso queiram buscar todas as NFs transmitidas
+    cQuery += "   AND SF2.F2_CHVNFE = '" + cChave + "' "                                                            + CRLF  // Caso queiram buscar todas as NFs transmitidas
     cQuery += "   AND SF2.F2_TRANSP IN ('000002', '000003', '000004', '000007', '000009', '000010') "   + CRLF  // Transportadoras que são da RG Log         
  
 	cQuery += CRLF + " ORDER BY SF2.F2_EMISSAO DESC " 
@@ -209,13 +211,26 @@ Begin Sequence
     dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),_cAliasPesq,.T.,.T.)
     dbSelectArea(_cAliasPesq)
 
-    /* Aqui iremos criar a estrutura de retorno do Json - Conforme exemplo abaixo
+	If (_cAliasPesq)->(!Eof())
 
-    // Nome do XML da nota
-    cFilePrint := "DANFE_"+AllTrim((_cAliasPesq)->F2_DOC)+Dtos(MSDate())+StrTran(Time(),":","")
+		lRet := .T.
 
-    // https://terminaldeinformacao.com/2016/11/01/exemplo-de-manipulacao-de-xml-advpl/
-    oxml := xmlparserfile(cfile, creplace, cerror, cwarning)
+		// Nome do XML da nota
+    	cFile := "DANFE_"+AllTrim((_cAliasPesq)->F2_DOC)+Dtos(MSDate())+StrTran(Time(),":","")
+
+		// https://terminaldeinformacao.com/2016/11/01/exemplo-de-manipulacao-de-xml-advpl/
+    	oxml := xmlparserfile(cfile, creplace, cerror, cwarning)
+
+	Else
+
+		U_ZRETMsgJson("erro","Documento nao encontrado! Chave: " + cChave )
+		lRet := .F.
+
+	EndIf
+
+    // Aqui iremos criar a estrutura de retorno do Json - Conforme exemplo abaixo
+	
+	/*
 
 	If (_cAliasPesq)->(!Eof())
 		//VVP->((_cAliasPesq)->NREGVVP)
@@ -245,21 +260,21 @@ return _lRet
 @param 
 @type       function
 /*/
-Static Function ZRESTValida( _oJson , _cModelo , _cSegmento , _cAnoFab, _cAnoMod ) // PRECISA DEFINIR O QUE SERÁ RECEBIDO NO JSON
+Static Function ZRESTValida( _oJson , cTpNf , cChave ) // PRECISA DEFINIR O QUE SERÁ RECEBIDO NO JSON
 
 Local _lRet As Logical
 
-Default _cModelo	:= ""
-Default _cSegmento	:= ""
+Default cTpNf	:= ""
+Default cChave	:= ""
 Default _cAnoFab	:= ""
 Default _cAnoMod	:= ""
 
 Begin Sequence
 
 	_lRet := .T.
-
+/*
 	//Valida o código do modelo
-	If len(_cModelo) > 30 .OR. !VldMod(_cModelo)
+	If len(cTpNf) > 30 //.OR. !VldMod(cTpNf)
 		U_ZRETMsgJson("cdmodvei","Código do modelo vazio, ou inválido: " + _cModelo )
 		_lRet := .F.
 		Break
@@ -285,7 +300,7 @@ Begin Sequence
 		_lRet := .F.
 		Break
  	Endif
-
+*/
 End Sequence 
 
 Return _lRet
@@ -348,12 +363,13 @@ Begin Sequence
 	Aadd(_aRet, { 303	 , "ambiente"	   , .F.  , .F.   , "Nao foi possivel acessar ambiente"  } )
 	Aadd(_aRet, { 304	 , "responsavel"   , .F.  , .F.   , "Não Autorizado"					 } )
 
-	Aadd(_aRet, { 400	 , "Tst Rglog"	   , .F.  , .T.   , "Problemas"	 } )
+	Aadd(_aRet, { 400	 , "chave_nf"	   , .F.  , .T.   , "Chave da NF com problemas"	 		 } )
+	Aadd(_aRet, { 401	 , "tipo_nf"	   , .F.  , .T.   , "Tipo da NF com problemas"	 		 } )
 	//Aadd(_aRet, { 401	 , "cdsegmod"	   , .F.  , .T.   , "Segmento do veículo com problemas"  } )
 	//Aadd(_aRet, { 402	 , "anofabricacao" , .F.  , .T.   , "Ano de Fabricacao com problemas"	 } )
 	//Aadd(_aRet, { 403	 , "anomodelo" 	   , .F.  , .T.   , "Ano de Fabricacao com problemas"	 } )
 
-    //Aadd(_aRet, { 600	 , "erropad"       , .F.  , .T.   , "nao foi possivel atualizar Cliente" } )
+    Aadd(_aRet, { 600	 , "erro"       , .F.  , .T.   , "Documento nao encontrado" } )
 
 End Sequence
 
