@@ -13,12 +13,12 @@
 @example    (examples)
 @see        (links_or_references)
 /*/
-User Function ZREST023(_oJson, _cEmpFil, _cResp)
+User Function ZREST023(_oJson, _cEmpFil, _cResp, _oJsonRet)
 
-Local _aMsg As Array
+Local _aMsg :=	{}	As Array
 
-Private _aRetMsg As Array
-Private _aMsgRet As Array
+Private _aRetMsg 	As Array
+Private _aMsgRet 	As Array
 
 Default _cEmpFil := ""
 Default _cResp   := ""
@@ -26,15 +26,17 @@ Default _cResp   := ""
 Begin Sequence
 
 	Conout( "INICIADO FUNCIONALIDADE ZREST023 em " + DtoC(Date()) + " as " + Time() )
-	_aMsg 	 := {}
 	_aRetMsg := ZREST023Msg()   //Carregar tabela com erros
 	_aMsgRet := {}				//carregar msg de errp
 
 	// Processa o Json
 	If ZREST023PR( @_oJson , _cEmpFil , _cResp )
-
-		_aMsg := _aMsgRet // Recebe erro de campos obrigatorios faltando no Json
-
+		//Realiza a consulta
+		If 	ZREST023CO( _oJson , @_oJsonRet )
+			_aMsg := U_ZRETMsgJson("ok","" , _oJsonRet )
+		Else
+			_aMsg := U_ZSetMsgJson()
+		Endif 
 	EndIf
 
 End Sequence
@@ -136,14 +138,7 @@ Begin Sequence
 
 	Endif 	
 	
-	If !ValidOJson( @_oJson , ) // Valida se os itens obrigatórios do Json estão preenchidos
-
-		Break
-
-	EndIf
-	
-	//Realiza a consulta
-	_lRet := ZREST023CO( _oJson , _cEmpresa , _cFilAtu , _cResp )
+	_lRet := ValidOJson( @_oJson , ) // Valida se os itens obrigatórios do Json estão preenchidos
 
 End Sequence
 
@@ -157,35 +152,35 @@ Return _lRet
 @param 
 @type       function
 /*/
-Static Function ZREST023CO( _oJson , _cEmpresa , _cFilAtu , _cResp )
+Static Function ZREST023CO( _oJson , _oJsonRet )
 
-    Local _cAliasPesq	:= GetNextAlias()
-	Local cTpNf			:= AllTrim(_oJson:GetJsonText("tipo_nf")) 
-	Local cChave		:= AllTrim(_oJson:GetJsonText("chave_nf")) 
-
+Local _cAliasPesq	:= GetNextAlias()
+Local cTpNf			:= AllTrim(_oJson:GetJsonText("tipo_nf")) 
+Local cChave		:= AllTrim(_oJson:GetJsonText("chave_nf")) 
+Local cXml			:= ""
+Local _lRet			:= .F.
+Local _cFilNf		:= ""
+Local _cDocNf		:= ""
+Local _cSerieNf		:= ""
 Begin Sequence
 
 	//Função para retorno de códigos, verificar as informações do Json são válidas -- ALTERAR PARA OS CAMPOS QUE SERÃO RECEBIDOS DA RG LOG
 	If !ZRESTValida( _oJson , cTpNf , cChave )
-
-		_lRet := .F.
 		Break
-
 	Endif
 
 	If Select( (_cAliasPesq) ) > 0
-
 		(_cAliasPesq)->(DbCloseArea())
-
 	EndIf
 
     // Query de busca das NFs que possuem a RG Log como transportadora
-    //iF cTpNf == "Saida"
-    cQuery := " SELECT SF2.F2_DOC, SF2.F2_SERIE, SF2.F2_CLIENTE, SF2.F2_LOJA, "                         + CRLF // Ajustar os campos que deseja buscar
-    cQuery += " SF2.F2_VALBRUT, SF2.F2_VALMERC, SF2.F2_EMISSAO, SD2.D2_DOC, "                           + CRLF // Ajustar os campos que deseja buscar
-    cQuery += " SD2.D2_SERIE, SD2.D2_CLIENTE, SD2.D2_LOJA, SD2.D2_EMISSAO, "                            + CRLF // Ajustar os campos que deseja buscar
-    cQuery += " SD2.D2_ITEM, SD2.D2_COD, SD2.D2_UM, SD2.D2_QUANT, "                                     + CRLF // Ajustar os campos que deseja buscar
-    cQuery += " SD2.D2_PRCVEN, SD2.D2_TOTAL "                                                           + CRLF // Ajustar os campos que deseja buscar
+    //iF cTpNf == "S"
+  //  cQuery := " SELECT SFE.F2_FILIAL, SF2.F2_DOC, SF2.F2_SERIE, SF2.F2_CLIENTE, SF2.F2_LOJA, "                         + CRLF // Ajustar os campos que deseja buscar
+ //   cQuery += " SF2.F2_VALBRUT, SF2.F2_VALMERC, SF2.F2_EMISSAO, SD2.D2_DOC, "                           + CRLF // Ajustar os campos que deseja buscar
+ //   cQuery += " SD2.D2_SERIE, SD2.D2_CLIENTE, SD2.D2_LOJA, SD2.D2_EMISSAO, "                            + CRLF // Ajustar os campos que deseja buscar
+  //  cQuery += " SD2.D2_ITEM, SD2.D2_COD, SD2.D2_UM, SD2.D2_QUANT, "                                     + CRLF // Ajustar os campos que deseja buscar
+  //  cQuery += " SD2.D2_PRCVEN, SD2.D2_TOTAL "                                                           + CRLF // Ajustar os campos que deseja buscar
+	cQuery := " SELECT SF2.R_E_C_N_O_ NREGSF2 "															+ CRLF
 	cQuery += " FROM "+ RetSQLname("SF2") + " SF2 "                                                     + CRLF
     cQuery += "     JOIN "+ RetSQLname("SD2") + " SD2 "                                                 + CRLF
     cQuery += "         ON SD2.D2_FILIAL = SF2.F2_FILIAL "                                              + CRLF
@@ -209,46 +204,31 @@ Begin Sequence
     
     cQuery := ChangeQuery(cQuery) 
     dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),_cAliasPesq,.T.,.T.)
-    dbSelectArea(_cAliasPesq)
+    //dbSelectArea(_cAliasPesq)
 
-	If (_cAliasPesq)->(!Eof())
-
-		lRet := .T.
-
-		// Nome do XML da nota
-    	cFile := "DANFE_"+AllTrim((_cAliasPesq)->F2_DOC)+Dtos(MSDate())+StrTran(Time(),":","")
-
-		// https://terminaldeinformacao.com/2016/11/01/exemplo-de-manipulacao-de-xml-advpl/
-    	oxml := xmlparserfile(cfile, creplace, cerror, cwarning)
-
-	Else
-
-		U_ZRETMsgJson("erro","Documento nao encontrado! Chave: " + cChave )
-		lRet := .F.
-
+	If (_cAliasPesq)->(Eof())
+		U_ZRETMsgJson("erronf","Documento nao encontrado! Chave: " + cChave )
+		//ZRETJson( "erro" , "Documento nao encontrado! Chave: " + cChave	  	 , cChave   )
+		Break
 	EndIf
+	SF2->(DbGoto((_cAliasPesq)->NREGSF2))
+	_cFilNf		:= SF2->F2_FILIAL
+	_cDocNf		:= SF2->F2_DOC
+	_cSerieNf	:= SF2->F2_SERIE
 
-    // Aqui iremos criar a estrutura de retorno do Json - Conforme exemplo abaixo
-	
-	/*
+	cXml := U_ZXRETXML(_cFilNf, _cDocNf, _cSerieNf)
 
-	If (_cAliasPesq)->(!Eof())
-		//VVP->((_cAliasPesq)->NREGVVP)
-		_nValTab := (_cAliasPesq)->VALTAB
-		_nValIcm := (_cAliasPesq)->BASEST
-		ZRETJson( "ok" , "cdmodvei"	  	 , _cModelo   )
-		ZRETJson( "ok" , "cdsegmod"	  	 , _cSegmento )
-		ZRETJson( "ok" , "anofabricacao" , _cAnoFab   )
-		ZRETJson( "ok" , "anomodelo"	 , _cAnoMod   )
-		ZRETJson( "ok" , "valortabela"	 , _nValTab	  )
-		ZRETJson( "ok" , "baseicms"	 	 , _nValIcm	  )
-	EndIf
-
-    */
-
-	(_cAliasPesq)->(DbCloseArea())
+	_oJsonRet			:= JsonObject():new()
+	_oJsonRet["xml"]	:= cXml   
+ 
+	lRet := .T.
 
 End Sequence 
+
+If !Empty(_cAliasPesq) .And. Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif
 
 return _lRet
 
@@ -369,7 +349,7 @@ Begin Sequence
 	//Aadd(_aRet, { 402	 , "anofabricacao" , .F.  , .T.   , "Ano de Fabricacao com problemas"	 } )
 	//Aadd(_aRet, { 403	 , "anomodelo" 	   , .F.  , .T.   , "Ano de Fabricacao com problemas"	 } )
 
-    Aadd(_aRet, { 600	 , "erro"       , .F.  , .T.   , "Documento nao encontrado" } )
+    Aadd(_aRet, { 600	 , "erronf"       , .F.  , .F.   , "Documento nao encontrado" } )
 
 End Sequence
 

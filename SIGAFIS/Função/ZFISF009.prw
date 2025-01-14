@@ -405,6 +405,7 @@ Local cDir       	:= SuperGetMV('MV_RELT',,"\SPOOL\")
 Local cNomeArquivo  := ""
 Local _aEnvia		:= {}
 Local _lRet 
+Local _lJob			:= IsBlind()
 
 Private cPegaXml   := ""  //Obtido dentro da rotina da Danfe (danfeii.prw - PrtNfeSef). tem que existir uma variavel Private nestga função
 Private cXMensagem := ""
@@ -424,7 +425,9 @@ Begin Sequence
     	EndDo
 	Endif
     If  !( File(cDir + cNomeArquivo + ".pdf") )
-		MsgInfo(If(!Empty(cXMensagem), cXMensagem, "Problemas para gerar o arquivo pdf "+cNomeArquivo+" na pasta "+cDir+" ref. a NF/SERIE  "+SF2->F2_DOC+"/"+SF2->F2_SERIE+ " ! "), "Atenção")
+		If !_lJob
+			MsgInfo(If(!Empty(cXMensagem), cXMensagem, "Problemas para gerar o arquivo pdf "+cNomeArquivo+" na pasta "+cDir+" ref. a NF/SERIE  "+SF2->F2_DOC+"/"+SF2->F2_SERIE+ " ! "), "Atenção")
+		EndIf
 		_lRet := .F.
         Break
     EndIf
@@ -432,7 +435,9 @@ Begin Sequence
 	If _lCheckPDF
     	_lRet := __CopyFile(cDir + cNomeArquivo + ".pdf", _cPasta+cNomeArquivo+".pdf",,,.F.)
 		If !_lRet
-			MsgInfo("Não foi possivel copiar arquivo "+cDir + cNomeArquivo + ".pdf !", "Atenção")
+			If !_lJob
+				MsgInfo("Não foi possivel copiar arquivo "+cDir + cNomeArquivo + ".pdf !", "Atenção")
+			EndIf
 			Break 
 		Endif
 	Endif 	
@@ -441,7 +446,9 @@ Begin Sequence
     	MemoWrit(cDir + cNomeArquivo + ".xml", cPegaXml)
 	    _lRet := __CopyFile(cDir + cNomeArquivo + ".xml", _cPasta+cNomeArquivo+".xml",,,.F.)
 		If !_lRet
-			MsgInfo("Não foi possivel copiar arquivo "+cDir + cNomeArquivo + ".xml !", "Atenção")
+			If !_lJob
+				MsgInfo("Não foi possivel copiar arquivo "+cDir + cNomeArquivo + ".xml !", "Atenção")
+			EndIf
 			Break 
 		Endif
 	Endif	
@@ -1035,3 +1042,43 @@ Default _lMens		:= .T.   //mostra msg
 		FT_FSKIP()
 	EndDo
 Return _aRet
+
+/*/{Protheus.doc} nomeFunction
+	(long_description)
+	@type  Function
+	@author user
+	@since 14/01/2025
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+	/*/
+//Retornar xml 
+Function U_ZXRETXML(_cFilNf, _cDocNf, _cSerieNf)
+Local _cRet			:= ""	As Character
+Local _cPasta 				As Character
+Local _oSay					As Object
+
+Default	_cFilNf		:= ""
+Default _cDocNf		:= ""
+Default _cSerieNf	:= ""
+
+Begin Sequence 	
+	If Empty(_cFilNf) .Or. _cFilNf <> SF2->F2_FILIAL
+		Break
+	Endif	
+	If Empty(_cDocNf) .Or. _cDocNf <> SF2->F2_DOC
+		Break
+	Endif	
+	If Empty(_cSerieNf) .Or. _cSerieNf <> SF2->F2_SERIE
+		Break
+	Endif	
+
+	_lCheckXML 	:= .F.
+	_lCheckPDF	:= .F.
+	SF2->(MProcDanfe(_cPasta, @_oSay))
+	_cRet := cPegaXml
+End Sequence	
+Return _cRet
