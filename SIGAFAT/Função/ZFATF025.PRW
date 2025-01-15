@@ -723,7 +723,7 @@ Local _cCodPrev
 		FwMsgRun(,{ |_oSay| U_XZFT19FT(_cFilPrev, _cCodPrev, @_oSay) }, "Selecionando dados", "Aguarde...")  
 	ElseIf _nOpc ==  3  //inclusão
 		_nRegZZN := 0
-		ZFATF025Inclui()
+		ZFATF025Inclui(.F.)
 		Self:_oBrowseZZN:GoTop(.T.)
 		Self:_oBrowseZZN:Refresh(.T.)
 		ZFAT025Total( ZZN->ZZN_FILIAL, ZZN->ZZN_CODPRV,  /*_lCarrega*/)
@@ -756,15 +756,16 @@ Função para inclusão de nova previsao
 @ Obs		
 @history    
 /*/
-Static Function ZFATF025Inclui(  )
+Static Function ZFATF025Inclui(  _lFatPrevAnt)
 Local _cChave		:= ""
 Local _lRet			:= .T.
 Local _lFatAuto		:= .F.
-Local _lFatPrevAnt 	:= SuperGetMV('CMV_PEC060', .F., .T.)  //indica se trara dados da previsão antiga na integração Autoware
 Local _aPrev		:= {}
 Local _cPrev
 Local _nPos
 Local _oSay
+
+Default _lFatPrevAnt 	:= SuperGetMV('CMV_PEC060', .F., .T.)  //indica se trara dados da previsão antiga na integração Autoware
 
 Begin Sequence
 	
@@ -1069,6 +1070,7 @@ Local _nOper		AS Numeric
 Local _nQtdeLib		AS Numeric
 Local _nPos			AS Numeric
 Local _nQtdeChassi	AS Numeric
+Local _nQtdeReg		As Numeric
 Local _dEmissao		As Date
 
 Default _lFatPrevNova	:= .F.
@@ -1119,7 +1121,7 @@ Begin Sequence
 		ProcessMessage()
 	Endif 
 	_lGrava 	:= .T.
-	_dEmissao	:= dDataBase - 120   //trazer pedidos mais recentes
+	_dEmissao	:= dDataBase - 360   //trazer pedidos mais recentes
 	Begin Transaction
     	_cQuery := " UPDATE " + RetSqlName("SC6")+ " SC6 " 					+CrLf
     	_cQuery += " SET SC6.C6_XCODPVR = 	'" + _cNumPrev + "' "			+CrLf
@@ -1135,7 +1137,7 @@ Begin Sequence
 		//If !_lFatPrevNova	
     	_cQuery += "    	AND SC6.C6_XCODPVR	= '" + Space(TamSX3("C6_XCODPVR")[1]) + "' "			+CrLf
 		If _lFatPrevNova .And. SC6->(FieldPos("C6_XIDITEM")) > 0  //Indica que a importação é nova  
-    		_cQuery += "    AND SC6.C6_XIDITEM	<> '" + Space(TamSX3("C6_XIDITEM")[1]) + "' "		+CrLf
+    		_cQuery += "    AND SC6.C6_XIDITEM	<> ' ' "		+CrLf
 		ElseIf _lFatPrevNova
 			_cMens := "Campo C6_XIDITEM não criado "+CrLf 
 			Aadd(_aMsg, _cMens)
@@ -1149,10 +1151,10 @@ Begin Sequence
     		_cQuery += "    AND SC6.C6_BLQ      =  ' ' "						+CrLf
 			//GAP228-Integração Faturamento Autoware 08/01/2025 
 			//Validar uma data limite
-  			_cQuery += " AND EXISTS ( "															+CrLf
-  			_cQuery += " 			SELECT SC5.C5_EMISSAO"										+CrLf
-  			_cQuery += " 			FROM "+ RetSqlName("SC5")+ " SC5 " 							+CrLf
-    		_cQuery += " 			WHERE 	SC5.D_E_L_E_T_   	= ' ' "							+CrLf
+  			_cQuery += " 	AND EXISTS ( "														+CrLf
+  			_cQuery += " 				SELECT SC5.C5_EMISSAO"									+CrLf
+  			_cQuery += " 				FROM "+ RetSqlName("SC5")+ " SC5 " 						+CrLf
+    		_cQuery += " 				WHERE 	SC5.D_E_L_E_T_   	= ' ' "						+CrLf
 			_cQuery += " 					AND SC5.C5_FILIAL 	= '" + FwXFilial("SC5") + "' "	+CrLf
 			_cQuery += " 					AND SC5.C5_NUM		= SC6.C6_NUM "					+CrLf
 			_cQuery += " 					AND SC5.C5_EMISSAO 	>= '" + DtoS(_dEmissao) + "' "	+CrLf
@@ -1169,6 +1171,7 @@ Begin Sequence
 				_oSay:SetText("Aguarde Selecionando itens Previsao "+If(_lFatPrevNova,"Nova Importação ","")+"... Hora: "+Time() )
 				ProcessMessage()
 			Endif
+			_nQtdeReg		:= 0
 			_cAliasPrev 	:= GetNextAlias()
 			BeginSql Alias _cAliasPrev //Define o nome do alias temporário 
     		    %NoParser%
@@ -1221,10 +1224,15 @@ Begin Sequence
 			If (_cAliasPrev)->(Eof())
 				_cMens := "Nao localizado item do Pedido de Venda para a Previsao gerar Previsao" 
 				Aadd(_aMsg, _cMens)
-    		    _lGrava := .F. 
+    		    _lGrava 	:= .F. 
+				_nQtdeReg	:= 0
+			Else 
+				(_cAliasPrev)->(DbGotop())
+				Count To _nQtdeReg	  //Conta quantos chassis estão disponiveis
+				(_cAliasPrev)->(DbGotop())
 			Endif 
 		Endif 
-		If _lGrava	
+		If _lGrava	.And. _nQtdeReg > 0
 			If ! _lJob
 				_oSay:SetText("Aguarde Gravando itens Previsao "+If(_lFatPrevNova,"Nova Importação ","")+"... Hora: "+Time() )
 				ProcessMessage()
@@ -1325,6 +1333,7 @@ Local _oModelZZP	AS Object
 Local _aLog			AS Array
 Local _cLog			AS Character
 Local _lRet 		AS Logical
+Local _cCampo		As Character
 
 Default _nOper 		:= 3
 Default _cNumPrev	:= ""
@@ -1352,13 +1361,15 @@ Begin Sequence
 		If _nPos > 1
          	 _oModelZZP:AddLine() //--Quando possui grid no modelo é necessario adicionar linha a linha
 		Endif
-
+		_lRet := .T.
 		For _nCount := 1 To Len(_aItens[_nPos])
       		If !( _oModelZZP:SetValue(_aItens[_nPos, _nCount, 1], _aItens[_nPos, _nCount, 2] ) ) 
-				_nReg := FieldPos(_aItens[_nPos, _nCount, 1])
-        		Break
+				_cCampo := FieldPos(_aItens[_nPos, _nCount, 1])
+        		//Break
+				_lRet := .F.
 			Endif 
 		Next _nCount
+	
 	Next _nPos
 
     If _oModel:VldData()

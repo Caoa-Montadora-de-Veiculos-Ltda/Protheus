@@ -796,7 +796,7 @@ Begin Sequence
     _cJoin 	+= CRLF + " LEFT JOIN " + RetSqlName("VRK") + " VRK "
     _cJoin 	+= CRLF + "     ON  VRK.VRK_FILIAL = '" + FWxFilial("VRK") + "' "
     _cJoin 	+= CRLF + "     AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO "
-    _cJoin 	+= CRLF + "     AND VRK.VRK_ITEPED = LPad(SC6.C6_ITEM,"+TamSX3("VRK_ITEPED")[1]+",'0') "
+    _cJoin 	+= CRLF + "     AND VRK.VRK_ITEPED = LPad(SC6.C6_ITEM,"+StrZero(TamSX3("VRK_ITEPED")[1],2)+",'0') "
 	If !Empty(_cFabMod)
     	_cJoin 	+= CRLF + "     AND VRK.VRK_FABMOD = '"+_cFabMod+"' "
 	Endif
