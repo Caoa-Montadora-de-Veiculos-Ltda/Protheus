@@ -33,7 +33,7 @@ Begin Sequence
 	If ZREST023PR( @_oJson , _cEmpFil , _cResp )
 		//Realiza a consulta
 		If 	ZREST023CO( _oJson , @_oJsonRet )
-			_aMsg := U_ZRETMsgJson("ok","" , _oJsonRet )
+			U_ZRETMsgJson( "ok" ,"" , _oJsonRet)
 		Else
 			_aMsg := U_ZSetMsgJson()
 		Endif 
@@ -216,12 +216,13 @@ Begin Sequence
 	_cDocNf		:= SF2->F2_DOC
 	_cSerieNf	:= SF2->F2_SERIE
 
-	cXml := U_ZXRETXML(_cFilNf, _cDocNf, _cSerieNf)
+	cXml := U_ZCONSXML( _cDocNf, _cSerieNf)
 
 	_oJsonRet			:= JsonObject():new()
-	_oJsonRet["xml"]	:= cXml   
+	_oJsonRet["XML"]		:= cXml
+	//::SetResponse( _oJsonRet:ToJson() )
  
-	lRet := .T.
+	_lRet := .T.
 
 End Sequence 
 
