@@ -1058,8 +1058,11 @@ Return _aRet
 //Retornar xml 
 Function U_ZXRETXML(_cFilNf, _cDocNf, _cSerieNf)
 Local _cRet			:= ""	As Character
+Local cNomeArquivo	:= ""	As Character
+Local cDir			:= ""	As Character
 Local _cPasta 				As Character
-Local _oSay					As Object
+
+Private cPegaXml   	:= ""  //Obtido dentro da rotina da Danfe (danfeii.prw - PrtNfeSef). tem que existir uma variavel Private nestga função
 
 Default	_cFilNf		:= ""
 Default _cDocNf		:= ""
@@ -1076,9 +1079,8 @@ Begin Sequence
 		Break
 	Endif	
 
-	_lCheckXML 	:= .F.
-	_lCheckPDF	:= .F.
-	SF2->(MProcDanfe(_cPasta, @_oSay))
+	XSpedDanfe(0/*nTipo*/, 2/*nPar*/, @cNomeArquivo, @cDir, _cPasta)
+	
 	_cRet := cPegaXml
 End Sequence	
 Return _cRet
