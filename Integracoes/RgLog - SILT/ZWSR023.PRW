@@ -41,7 +41,7 @@ Local _cEmpFil
 Local _cResp	
 Local _cUser 	
 Local _cPass 	
-//Local _nPos
+
 Private _oJsonRet 		:= Nil
 
 Begin Sequence
@@ -63,13 +63,13 @@ Begin Sequence
 		If _cChave == Decode64(_cAuthorization)
 			_oJson := JsonObject():new()
    	 		_oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))
-			_aRet := U_ZREST023(@_oJson, _cEmpFil, _cResp, @_oJsonRet)
+			_aRet := U_ZREST023(@_oJson, _cEmpFil, _cResp, @_oJsonRet) // chama o processamento do Json
   		Else 
 			_aRet := {302,"Nao Autorizado"}
 		Endif
 	Endif
 	
-	If ValType(_aRet) <> "A" .Or. Len(_aRet) == 0 
+	If ValType(_aRet) <> "A" .Or. Len(_aRet) == 0 // caso nao retorne nenhum dos erros esperados
 		_oJsonRet := JsonObject():new()
 		_oJsonRet['Code'] 		:= 999
 		_oJsonRet['Message']	:= "Problemas em relacao ao retorno Rest, verificar com administrador !"
@@ -77,41 +77,14 @@ Begin Sequence
 		Break
 
 	EndIf
-	/*
-	If _aRet[1] == 100*/
-        /*
-		_oJsonRet := JsonObject():new()
 
-		For _nPos := 1 to len(_aRet)
-
-			_oJsonRet[_aRet[_nPos,2]]	:= _aRet[_nPos,3] // cria o retorno com as chaves e os resultados
-
-		Next
-        *//*
-		::SetResponse( _oJsonRet:ToJson() )
-	Else
-		_oJsonRet := JsonObject():new()
-		_oJsonRet['Code'] 		:= _aRet[1]
-		_oJsonRet['Message']	:= _aRet[2]
-		::SetResponse( _oJsonRet:ToJson() )
-
-	Endif*/
-
-    If _aRet[1] == 100
-		//SetRestFault(_aRet[1],_aRet[2])
-		/*If Len(_aRet) < 3
-			_oJsonRet := JsonObject():new()
-			_oJsonRet['Code'] 		:= 999
-			_oJsonRet['Message']	:= "Problemas com retorno, montagem de campos retorno"
-			::SetResponse( _oJsonRet:ToJson() )
-			Break
-		Endif */
+    If _aRet[1] == 100 // caso retorne a consulta com sucesso
 		_oJsonRet := JsonObject():new()
 		_oJsonRet['Code'] 		:= _aRet[1]
 		_oJsonRet['Message']	:= _aRet[2]
 		_oJsonRet['XML'] 		:= _aRet[3]
 		::SetResponse( _oJsonRet )
-	Else
+	Else	// caso retorne erro na consulta
 		_oJsonRet := JsonObject():new()
 		_oJsonRet['Code'] 		:= _aRet[1]
 		_oJsonRet['Message']	:= _aRet[2]
