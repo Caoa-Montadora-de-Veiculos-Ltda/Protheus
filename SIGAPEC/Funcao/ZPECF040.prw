@@ -495,16 +495,16 @@ Begin Sequence
     				//_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) <= "+AllTrim((_aPontos[_nPos,4]))+" AND NVL(SUM(MES_PONTOS.PONTOS),0) > "+Str(_nPontosCurva)+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF
 					
 				// VENDA ATUAL
-				_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) >= " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND NVL(MIN(MES_PONTOS.MESES),0)  " + AllTrim((_aPontos[_nPos,3])) + "  " + AllTrim((_aPontos[_nPos,4])) + " THEN '" + AllTrim(_aPontos[_nPos,1]) + "' " + CRLF
+				_cQuery += " WHEN NVL(MIN(MES_PONTOS.MESES),0) >= " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND NVL(MIN(MES_PONTOS.MESES),0)  " + AllTrim((_aPontos[_nPos,3])) + "  " + AllTrim((_aPontos[_nPos,4])) + " THEN '" + AllTrim(_aPontos[_nPos,1]) + "' " + CRLF
 				
 				// VENDA LEGADA
 				_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) = 0 AND SB1.B1_XUVLEG <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUVLEG, 'YYYYMMDD')))+1 BETWEEN " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND " + AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
 					
 				// COMPRA ATUAL
-				_cQuery += " WHEN NVL(MIN(MES_PONTOS.MESES),0) = 0 AND SB1.B1_XUVLEG = ' ' AND SD1SQL.DT_ULTCMP <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SD1SQL.DT_ULTCMP, 'YYYYMMDD')))+1 BETWEEN " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND " + AllTrim((_aPontos[_nPos,4])) + " THEN '" + AllTrim(_aPontos[_nPos,1]) + "' " + CRLF
+				_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) = 0 AND SB1.B1_XUVLEG = ' ' AND SD1SQL.DT_ULTCMP <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SD1SQL.DT_ULTCMP, 'YYYYMMDD')))+1 BETWEEN " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND " + AllTrim((_aPontos[_nPos,4])) + " THEN '" + AllTrim(_aPontos[_nPos,1]) + "' " + CRLF
 				
 				// COMPRA LEGADA
-				_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) = 0 AND SB1.B1_XUVLEG = ' ' AND SD1SQL.DT_ULTCMP = ' ' AND SB1.B1_XUCLEG <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUCLEG, 'YYYYMMDD')))+1 BETWEEN " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND " + AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
+				_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) = 0 AND SB1.B1_XUVLEG = ' ' AND NVL(MIN(SD1SQL.DT_ULTCMP),0) = 0 AND SB1.B1_XUCLEG <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUCLEG, 'YYYYMMDD')))+1 BETWEEN " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND " + AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
 				
 					//_cQuery += " 	WHEN COALESCE(SB1.B1_XDTINC,'        ') = ' ' AND COALESCE(SB1.B1_XUVLEG,'        ') > ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('"+DtOs(_dDataCurva)+"', 'YYYYMMDD'), TO_DATE(SB1.B1_XUVLEG, 'YYYYMMDD')))+1  <= "+AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
 					//_cQuery += " 	WHEN COALESCE(SB1.B1_XDTINC,'        ') = ' ' AND COALESCE(SB1.B1_XUCLEG,'        ') > ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('"+DtOs(_dDataCurva)+"', 'YYYYMMDD'), TO_DATE(SB1.B1_XUCLEG, 'YYYYMMDD')))+1  <= "+AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
