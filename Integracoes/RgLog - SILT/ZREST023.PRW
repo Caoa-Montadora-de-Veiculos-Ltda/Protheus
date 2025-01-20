@@ -158,36 +158,67 @@ Begin Sequence
 		(_cAliasPesq)->(DbCloseArea())
 	EndIf
 
-	//Se for NF de Saida -- ACRESCENTAR A CONSULTA DE NF DE ENTRADA
-    //iF cTpNf == "S"
+    iF cTpNf == "S" //Se for NF de Saida
 	
-	// Query de busca das NFs que possuem a RG Log como transportadora
-	cQuery := " SELECT SF2.R_E_C_N_O_ NREGSF2 "															+ CRLF
-	cQuery += " FROM "+ RetSQLname("SF2") + " SF2 "                                                     + CRLF
-    cQuery += " WHERE SF2.D_E_L_E_T_ = ' ' "                                                            + CRLF
-    cQuery += "   AND SF2.F2_CHVNFE = '" + cChave + "' "												+ CRLF  // Buscar pela chave da NFs transmitida
-    //cQuery += "   AND SF2.F2_TRANSP IN ('000002', '000003', '000004', '000007', '000009', '000010') "	+ CRLF  // Transportadoras que são da RG Log         
-	cQuery += " ORDER BY SF2.F2_EMISSAO DESC " 															+ CRLF
-    
-    cQuery := ChangeQuery(cQuery) 
-    dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),_cAliasPesq,.T.,.T.)
+		// Query de busca das NFs que possuem a RG Log como transportadora
+		cQuery := " SELECT SF2.R_E_C_N_O_ NREGSF2 "															+ CRLF
+		cQuery += " FROM "+ RetSQLname("SF2") + " SF2 "                                                     + CRLF
+		cQuery += " WHERE SF2.D_E_L_E_T_ = ' ' "                                                            + CRLF
+		cQuery += "   AND SF2.F2_CHVNFE = '" + cChave + "' "												+ CRLF  // Buscar pela chave da NFs transmitida
+		//cQuery += "   AND SF2.F2_TRANSP IN ('000002', '000003', '000004', '000007', '000009', '000010') "	+ CRLF  // Transportadoras que são da RG Log         
+		cQuery += " ORDER BY SF2.F2_EMISSAO DESC " 															+ CRLF
+		
+		cQuery := ChangeQuery(cQuery) 
+		dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),_cAliasPesq,.T.,.T.)
 
-	If (_cAliasPesq)->(Eof())
-		U_ZRETMsgJson("erronf","Documento nao encontrado! Chave: " + cChave )
-		Break
-	EndIf
+		If (_cAliasPesq)->(Eof())
+			U_ZRETMsgJson("erronf","Documento nao encontrado! Chave: " + cChave )
+			Break
+		EndIf
 
-	SF2->(DbGoto((_cAliasPesq)->NREGSF2))
+		SF2->(DbGoto((_cAliasPesq)->NREGSF2))
 
-	_cDocNf		:= SF2->F2_DOC
-	_cSerieNf	:= SF2->F2_SERIE
+		_cDocNf		:= SF2->F2_DOC
+		_cSerieNf	:= SF2->F2_SERIE
 
-	cXml := U_ZCONSXML( _cDocNf, _cSerieNf) // Funcao que consulta o XML
+		cXml := U_ZCONSXML( _cDocNf, _cSerieNf) // Funcao que consulta o XML
 
-	_oJsonRet			:= JsonObject():new()
-	_oJsonRet["XML"]	:= cXml
- 
-	_lRet := .T.
+		_oJsonRet			:= JsonObject():new()
+		_oJsonRet["XML"]	:= cXml
+	
+		_lRet := .T.
+
+    ElseIf cTpNf == "E" //Se for NF de Entrada
+	
+		// Query de busca das NFs que possuem a RG Log como transportadora
+		cQuery := " SELECT SF1.R_E_C_N_O_ NREGSF1 "															+ CRLF
+		cQuery += " FROM "+ RetSQLname("SF1") + " SF1 "                                                     + CRLF
+		cQuery += " WHERE SF1.D_E_L_E_T_ = ' ' "                                                            + CRLF
+		cQuery += "   AND SF1.F1_CHVNFE = '" + cChave + "' "												+ CRLF  // Buscar pela chave da NFs transmitida
+		//cQuery += "   AND SF1.F1_TRANSP IN ('000002', '000003', '000004', '000007', '000009', '000010') "	+ CRLF  // Transportadoras que são da RG Log         
+		cQuery += " ORDER BY SF1.F1_EMISSAO DESC " 															+ CRLF
+		
+		cQuery := ChangeQuery(cQuery) 
+		dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),_cAliasPesq,.T.,.T.)
+
+		If (_cAliasPesq)->(Eof())
+			U_ZRETMsgJson("erronf","Documento nao encontrado! Chave: " + cChave )
+			Break
+		EndIf
+
+		SF1->(DbGoto((_cAliasPesq)->NREGSF1))
+
+		_cDocNf		:= SF1->F1_DOC
+		_cSerieNf	:= SF1->F1_SERIE
+
+		cXml := U_ZCONXMLE( _cDocNf, _cSerieNf) // Funcao que consulta o XML
+
+		_oJsonRet			:= JsonObject():new()
+		_oJsonRet["XML"]	:= cXml
+	
+		_lRet := .T.
+	
+	Endif
 
 End Sequence 
 
