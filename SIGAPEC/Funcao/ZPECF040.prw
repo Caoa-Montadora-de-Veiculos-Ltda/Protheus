@@ -13,8 +13,8 @@ Calculo Curva ABC
 @since  	15/07/2023
 @return  	NIL
 @obs
-@project    GAP014 | C·lculo da Curva ABC
-			PEC057 - C·lculo da Curva ABC
+@project    GAP014 | C√°lculo da Curva ABC
+			PEC057 - C√°lculo da Curva ABC
 @history    
 /*/
 
@@ -29,7 +29,7 @@ Begin Sequence
     _oBrw := FWMBrowse():New()
     _oBrw:SetAlias("SZO")
 	//_oBrw:SetMenuDef('ZPECF040')
-    //_oBrw:SetIgnoreARotina(.T.) // Indica que a mbrowse, ira ignorar a variavel private aRotina na construÁ„o das opÁıes de menu.
+    //_oBrw:SetIgnoreARotina(.T.) // Indica que a mbrowse, ira ignorar a variavel private aRotina na constru√ß√£o das op√ß√µes de menu.
     _oBrw:SetDescription("Curva ABC CAOA")
 	_oBrw:DisableDetails()
 	_oBrw:SetAmbiente(.F.)
@@ -59,14 +59,14 @@ Return Nil
 
 
 /*/{Protheus.doc} ZPECF040PR_ProcessaCurvaABC
-FunÁ„o para processar Curva
+Fun√ß√£o para processar Curva
 @author 	DAC
 @since 		15/07/2023
 @version 	undefined
 @param 		
 @type 		Static function
-@project    GAP014 | C·lculo da Curva ABC
-			PEC057 - C·lculo da Curva ABC
+@project    GAP014 | C√°lculo da Curva ABC
+			PEC057 - C√°lculo da Curva ABC
 @ Obs		
 @history    
 /*/
@@ -96,7 +96,7 @@ Begin Sequence
 		//Garantir que o processamento seja unico
 	_cChave		:= AllTrim(FWCodEmp())+"ZPECF040"
 	If !LockByName(_cChave,.T.,.T.)  
-		//tentar locar por 10 segundos caso n„o consiga n„o prosseguir
+		//tentar locar por 10 segundos caso n√£o consiga n√£o prosseguir
 		_lRet := .F.
 		For _nPos := 1 To 10
 			Sleep( 3000 ) // Para o processamento por 3 segundos
@@ -105,7 +105,7 @@ Begin Sequence
 			EndIf
 		Next		
 		If !_lRet
-			MSGINFO("J· existe um processamento em execuÁ„o rotina ZPECF040, aguarde!", "[ZPECF040] - AtenÁ„o" )
+			MSGINFO("J√° existe um processamento em execu√ß√£o rotina ZPECF040, aguarde!", "[ZPECF040] - Aten√ß√£o" )
 			Break
 		EndIf
 	EndIf
@@ -120,9 +120,9 @@ Begin Sequence
 	//aAdd(_aPar,{3,OemToAnsi("Atualiza Base: ") ,2 ,{"SIM","NAO"}	,80,"",.F.})  
 
 	// Monta Tela principal
-	aAdd(_aSays,OemToAnsi("Este Programa tem  como  a visualizaÁ„o da Curva ABC CAOA")) 
+	aAdd(_aSays,OemToAnsi("Este Programa tem  como  a visualiza√ß√£o da Curva ABC CAOA")) 
 	aAdd(_aSays,OemToAnsi("podendo ser reprocessada esta Curva com todos os Parametros.")) 
-	aAdd(_aSays,OemToAnsi("TambÈm Ser· possivel Gerar Excel dos dados processados para a Curva.")) 
+	aAdd(_aSays,OemToAnsi("Tamb√©m Ser√° possivel Gerar Excel dos dados processados para a Curva.")) 
 
 	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}})
 	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}})
@@ -133,7 +133,7 @@ Begin Sequence
 		Break
 	Endif
 	If Len(_aRet) == 0
-		Help( , ,OemToAnsi("AtenÁ„o"),,OemToAnsi("Necess·rio informar os par‚metros"),4,1)   
+		Help( , ,OemToAnsi("Aten√ß√£o"),,OemToAnsi("Necess√°rio informar os par√¢metros"),4,1)   
 		Break 
 	Endif
 
@@ -143,22 +143,22 @@ Begin Sequence
 
 	SB1->(DbSetOrder(1))
 	If !Empty(_cCodProdDe) .And. !SB1->(DbSeek(FwXFilial("SB1")+_cCodProdDe))
-		Help( , ,OemToAnsi("AtenÁ„o"),,OemToAnsi("CÛdigo Produto "+AllTrim(_cCodProdDe)+" n„o cadastrado"),4,1)   
+		Help( , ,OemToAnsi("Aten√ß√£o"),,OemToAnsi("C√≥digo Produto "+AllTrim(_cCodProdDe)+" n√£o cadastrado"),4,1)   
 		Break 
 	Endif
 	If !Empty(_cCodProdAte) .And. AllTrim(_cCodProdAte) <> Replicate("Z",Len(AllTrim(_cCodProdAte))) 
 		If !SB1->(DbSeek(FwXFilial("SB1")+_cCodProdAte))
-			Help( , ,OemToAnsi("AtenÁ„o"),,OemToAnsi("CÛdigo Produto "+AllTrim(_cCodProdAte)+" n„o cadastrado"),4,1)   
+			Help( , ,OemToAnsi("Aten√ß√£o"),,OemToAnsi("C√≥digo Produto "+AllTrim(_cCodProdAte)+" n√£o cadastrado"),4,1)   
 			Break 
 		Endif
 	Endif
 	VE1->(DbSetOrder(1))
 	If !Empty(_cMarca) .And. !VE1->(DbSeek(FwXFilial("VE1")+_cMarca))
-		Help( , ,OemToAnsi("AtenÁ„o"),,OemToAnsi("CÛdigo VeÌculo "+AllTrim(_cMarca)+" n„o cadastrado"),4,1)   
+		Help( , ,OemToAnsi("Aten√ß√£o"),,OemToAnsi("C√≥digo Ve√≠culo "+AllTrim(_cMarca)+" n√£o cadastrado"),4,1)   
 		Break 
 	Endif 
 	FwMsgRun(,{ |_oSay| ZPECF040QY(_aRet, @_oSay ) }, "Processando a Curva ABC", "Aguarde...")  
-	//Libera para utilizaÁ„o de outros usuarios
+	//Libera para utiliza√ß√£o de outros usuarios
 	_oBrw:Refresh(.T.)
 End Sequence
 //Desbloquear processamento
@@ -175,8 +175,8 @@ Query de processamento Curva
 @version 	undefined
 @param 		
 @type 		Static function
-@project    GAP014 | C·lculo da Curva ABC
-			PEC057 - C·lculo da Curva ABC
+@project    GAP014 | C√°lculo da Curva ABC
+			PEC057 - C√°lculo da Curva ABC
 @ Obs		
 @history    
 /*/
@@ -190,17 +190,17 @@ Local _nMesExcesso  := _aRet[5]
 Local _cAliasPesq   := GetNextAlias()      
 Local _cFilDe		:= Space(TamSx3("B1_FILIAL")[1])
 Local _cFilAte		:= Repl("Z",TamSx3("B1_FILIAL")[1])  
-//Local _cCFVenda     := AllTrim(SuperGetMV( "CMV_PEC047" , ,"5102;5152;5403;6102;6110;6403" ))   //Par‚metro para indicaÁ„o CF de Venda, para controlar select da curva ABC para notas de saida
-//Local _cCFCompra    := AllTrim(SuperGetMV( "CMV_PEC048" , ,"1102;2102;3102" ))   ///Par‚metro para indicaÁ„o CF de Compras, para controlar select da curva ABC para notas de Compras
+//Local _cCFVenda     := AllTrim(SuperGetMV( "CMV_PEC047" , ,"5102;5152;5403;6102;6110;6403" ))   //Par√¢metro para indica√ß√£o CF de Venda, para controlar select da curva ABC para notas de saida
+//Local _cCFCompra    := AllTrim(SuperGetMV( "CMV_PEC048" , ,"1102;2102;3102" ))   ///Par√¢metro para indica√ß√£o CF de Compras, para controlar select da curva ABC para notas de Compras
 //Local _nMesRef      := (SuperGetMV( "CMV_PEC049" , ,12 ))   		//meses referencias para calculo cruva ABC
-Local _cCFVenda     := AllTrim(SuperGetMV( "CMV_PEC047" , ,"" ))   //Par‚metro para indicaÁ„o CF de Venda, para controlar select da curva ABC para notas de saida
-Local _cCFCompra    := AllTrim(SuperGetMV( "CMV_PEC048" , ,"" ))   ///Par‚metro para indicaÁ„o CF de Compras, para controlar select da curva ABC para notas de Compras
+Local _cCFVenda     := AllTrim(SuperGetMV( "CMV_PEC047" , ,"" ))   //Par√¢metro para indica√ß√£o CF de Venda, para controlar select da curva ABC para notas de saida
+Local _cCFCompra    := AllTrim(SuperGetMV( "CMV_PEC048" , ,"" ))   ///Par√¢metro para indica√ß√£o CF de Compras, para controlar select da curva ABC para notas de Compras
 Local _nMesRef      := (SuperGetMV( "CMV_PEC049" , ,0 ))   			//meses referencias para calculo cruva ABC
 Local _aPontos		:= {}
 Local _aStruct 		:= {}	//SZO->(DbStruct())
 Local _aPontoCurva	:= {}
-//Local _nPontosCurva := 150 //pontuaÁ„o maxima na curva ABC
-Local _cCurvaFim    := " "  //indica a ultima informaÁ„o para definir curva a que n„o foi detectada e ou maior tempo de todas
+//Local _nPontosCurva := 150 //pontua√ß√£o maxima na curva ABC
+Local _cCurvaFim    := " "  //indica a ultima informa√ß√£o para definir curva a que n√£o foi detectada e ou maior tempo de todas
 Local _cQuery 		:= ""
 Local _cTititulo  	:= '<font color="#FF0000"><b>IMPORTANTE</b></font>' 
 
@@ -218,35 +218,35 @@ Local _cTimeCalc
 
 Begin Sequence
 
-	_cMens 			:= '<h1>Confirma?</h1><br>Tem certeza que deseja processar Curva ABC ? Os dados atuais ser„o Apagados ! <font color="#FF0000"><b>  Processar Curva ABC  </b></font>. '
+	_cMens 			:= '<h1>Confirma?</h1><br>Tem certeza que deseja processar Curva ABC ? Os dados atuais ser√£o Apagados ! <font color="#FF0000"><b>  Processar Curva ABC  </b></font>. '
 	If !MsgYesNo( _cMens, _cTititulo )
 		Break
 	Endif	
 
 	If Empty(_cCFVenda)
-		_cMens 		:= "Necess·rio informar par‚metros CF Vendas CMV_PEC047"
-		MSGINFO(_cMens , "AtenÁ„o" )
+		_cMens 		:= "Necess√°rio informar par√¢metros CF Vendas CMV_PEC047"
+		MSGINFO(_cMens , "Aten√ß√£o" )
 		Break
 	Endif 
 	
 	If Empty(_cCFCompra)
-		_cMens 		:= "Necess·rio informar par‚metros CF Compras CMV_PEC048"
-		MSGINFO(_cMens , "AtenÁ„o" )
+		_cMens 		:= "Necess√°rio informar par√¢metros CF Compras CMV_PEC048"
+		MSGINFO(_cMens , "Aten√ß√£o" )
 		Break
 	Endif 
 
 	If _nMesRef <= 0
-		_cMens 		:= "Necess·rio informar quantidade de meses para calculo Curva CMV_PEC049"
-		MSGINFO(_cMens , "AtenÁ„o" )
+		_cMens 		:= "Necess√°rio informar quantidade de meses para calculo Curva CMV_PEC049"
+		MSGINFO(_cMens , "Aten√ß√£o" )
 		Break
 	Endif 
 
 	_cHoraIni := Time()
-	_oSay:SetText("Aguarde preparando informaÁıes - Hora: "+Time())
+	_oSay:SetText("Aguarde preparando informa√ß√µes - Hora: "+Time())
 	ProcessMessage()
 
 	//montar regra procura de pontos
-	BeginSql Alias _cAliasPesq //Define o nome do alias tempor·rio 
+	BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio 
 		SELECT 	SX5.X5_CHAVE 			CHAVE,
 				TRIM(SX5.X5_DESCRI) 	TIPO,
 				TRIM(SX5.X5_DESCSPA) 	INICIAL,
@@ -259,8 +259,8 @@ Begin Sequence
 	EndSql
 	(_cAliasPesq)->(DbGoTop())
 	If (_cAliasPesq)->(Eof())
-		_cMens := "N„o existe tabela informada para Curva Quantidade, deseja continuar ?"  
-		MSGINFO(_cMens , "AtenÁ„o" )
+		_cMens := "N√£o existe tabela informada para Curva Quantidade, deseja continuar ?"  
+		MSGINFO(_cMens , "Aten√ß√£o" )
 		Break
 	Endif
 	While (_cAliasPesq)->(!Eof())
@@ -271,14 +271,14 @@ Begin Sequence
 						})
 		(_cAliasPesq)->(DbSkip())				
 	EndDo
-	//Criar select para pegar as pontuaÁıes por movimentaÁ„o vendas tabela SX5 2B
+	//Criar select para pegar as pontua√ß√µes por movimenta√ß√£o vendas tabela SX5 2B
 	If Select(_cAliasPesq) <> 0
 		(_cAliasPesq)->(DbCloseArea())
 	Endif  
 	_aPontoCurva := {}
 	_nPontos     := 0
 	//montar regra procura de pontos
-	BeginSql Alias _cAliasPesq //Define o nome do alias tempor·rio 
+	BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio 
 		SELECT 	SX5.X5_CHAVE 			CHAVE,
 				TRIM(SX5.X5_DESCRI) 	TIPO,
 				TRIM(SX5.X5_DESCSPA) 	INICIAL,
@@ -293,8 +293,8 @@ Begin Sequence
 	(_cAliasPesq)->(DbGoTop())
 	
 	If (_cAliasPesq)->(Eof())
-		_cMens := "N„o existe tabela informada para Curva Quantidade, deseja continuar ?"  
-		MSGINFO(_cMens , "AtenÁ„o" )
+		_cMens := "N√£o existe tabela informada para Curva Quantidade, deseja continuar ?"  
+		MSGINFO(_cMens , "Aten√ß√£o" )
 	Endif
 	While (_cAliasPesq)->(!Eof())
 		_nPontos ++
@@ -305,10 +305,10 @@ Begin Sequence
 							})
 		(_cAliasPesq)->(DbSkip())				
 	EndDo
-	//a quantidade de pontos tem que ser igual ao mes referencia para os calculos da curva pois os mesmos s„o pelo mes referencia
+	//a quantidade de pontos tem que ser igual ao mes referencia para os calculos da curva pois os mesmos s√£o pelo mes referencia
 	If _nPontos <> _nMesRef
-		_cMens := "Quantidade informada referente a pontuaÁ„o no cadastro (SX5) esta de desacordo com a quantidade do meses de referencia !"  
-		MSGINFO(_cMens , "AtenÁ„o" )
+		_cMens := "Quantidade informada referente a pontua√ß√£o no cadastro (SX5) esta de desacordo com a quantidade do meses de referencia !"  
+		MSGINFO(_cMens , "Aten√ß√£o" )
 		Break
 	Endif
 	aSort( _aPontoCurva , , , { |x,y| x[3] > y[3] } )  //para organiar de acordo com os meses
@@ -381,7 +381,7 @@ Begin Sequence
    	    _cQuery += ", "
     Next _nPos
     
-	_cQuery += " D_E_L_E_T_, R_E_C_N_O_ "   //campos que n„o aparecem no browse e devem ser preenchidos
+	_cQuery += " D_E_L_E_T_, R_E_C_N_O_ "   //campos que n√£o aparecem no browse e devem ser preenchidos
     _cQuery += " ) "+ CRLF
 
     _cQuery += " WITH "+ CRLF
@@ -399,7 +399,7 @@ Begin Sequence
 	For _nPos := 1 To Len(_aPontoCurva) 
     	_cQuery += "     			WHEN TRUNC(MONTHS_BETWEEN(TO_DATE('"+DtOs(_dDataCurva)+"', 'YYYYMMDD'), TO_DATE(D2_EMISSAO, 'YYYYMMDD')))+1 =  "+StrZero(_nPos,3)+" AND SUM(NVL(SD2.D2_QUANT,0)) > 0 	THEN "+_aPontoCurva[_nPos,1]+" "+ CRLF  	
 	Next
-	//apÛs montar as demais pontuaÁıes 
+	//ap√≥s montar as demais pontua√ß√µes 
 	If Len(_aPontos) > 0
     	_cQuery += "     			WHEN TRUNC(MONTHS_BETWEEN(TO_DATE('"+DtOs(_dDataCurva)+"', 'YYYYMMDD'), TO_DATE(D2_EMISSAO, 'YYYYMMDD')))+1 <= 24 AND SUM(NVL(SD2.D2_QUANT,0)) >0 	THEN 24 "+ CRLF    	
 	Endif
@@ -465,12 +465,12 @@ Begin Sequence
     _cQuery += " 		,    SB1.B1_COD	        AS ZO_COD" + CRLF   									//--ZO_COD
     _cQuery += " 		,    SB1.B1_DESC        AS DESCRICAO " + CRLF								//--ZO_DESCPRD
     _cQuery += " 		,NVL(SBM.BM_CODMAR,' ')	AS MARCA " + CRLF					//--ZO_MARCA
-	//montar informaÁıes curva ABC pontos	
+	//montar informa√ß√µes curva ABC pontos	
 	If Len(_aPontos) == 0
     	_cQuery += "' ' AS  CURVA_PONTOS " + CRLF											//--ZO_CURVQTD
 	Else
-		//Ajustado GAP139 - N„o estava calculando status como Novo	
-		//Organizar em sequencia para que traga as validaÁoes na fase correta ex N (novo) vem antes de I (sem movimto) 	
+		//Ajustado GAP139 - N√£o estava calculando status como Novo	
+		//Organizar em sequencia para que traga as valida√ßoes na fase correta ex N (novo) vem antes de I (sem movimto) 	
 		aSort(_aPontos,,,{|x,y| x[2]+x[1] < y[2]+y[1]})	
     	_cQuery += " 		, (	SELECT CASE " + CRLF
 		For _nPos := 1 To Len(_aPontos)
@@ -481,50 +481,50 @@ Begin Sequence
 			ElseIf AllTrim(_aPontos[_nPos,2])  == "R"  //NOVO tem que avaliar se tem menos de um ano
     			_cQuery += "	WHEN SB1.B1_XDTINC <> ' ' " + CRLF 
     			_cQuery += " 		AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XDTINC, 'YYYYMMDD'))) <= " + StrZero(_nMesRef,3) + " "
-    			_cQuery += " 		AND NVL(SUM(MES_PONTOS.PONTOS),0) = 0 THEN '" + _aPontos[_nPos,1] + "' " + CRLF //--No periodo de 1 ano a partir da data de cadastro n„o possuir nenhuma venda
+    			_cQuery += " 		AND NVL(SUM(MES_PONTOS.PONTOS),0) = 0 THEN '" + _aPontos[_nPos,1] + "' " + CRLF //--No periodo de 1 ano a partir da data de cadastro n√£o possuir nenhuma venda
     			_cQuery += "	WHEN SB1.B1_X1CLEG <> ' ' " + CRLF 
     			_cQuery += " 		AND TRUNC(MONTHS_BETWEEN(TO_DATE('"+DtOs(_dDataCurva)+"', 'YYYYMMDD'), TO_DATE(SB1.B1_X1CLEG, 'YYYYMMDD'))) <= " + StrZero(_nMesRef,3) + " "
-    			_cQuery += " 		AND NVL(SUM(MES_PONTOS.PONTOS),0) = 0 THEN '" + _aPontos[_nPos,1] + "' " + CRLF //--No periodo de 1 ano a partir da data de cadastro n„o possuir nenhuma venda
+    			_cQuery += " 		AND NVL(SUM(MES_PONTOS.PONTOS),0) = 0 THEN '" + _aPontos[_nPos,1] + "' " + CRLF //--No periodo de 1 ano a partir da data de cadastro n√£o possuir nenhuma venda
     			_cQuery += "	WHEN SD1SQL.DT_ULTCMP <> ' ' " + CRLF 
 				_cQuery += "		AND ( NVL(MIN(MES_PONTOS.MESES),0) <= " + StrZero(_nMesRef,3) + " OR TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUVLEG, 'YYYYMMDD')))+1 <= " + StrZero(_nMesRef,3) + " ) "
     			_cQuery += " 		AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SD1SQL.DT_ULTCMP, 'YYYYMMDD'))) <= " + StrZero(_nMesRef,3) + " "
-    			_cQuery += " 		AND NVL(SUM(MES_PONTOS.PONTOS),0) = 0 THEN '" + _aPontos[_nPos,1] + "' " + CRLF //--No periodo de 1 ano a partir da data de cadastro n„o possuir nenhuma venda
+    			_cQuery += " 		AND NVL(SUM(MES_PONTOS.PONTOS),0) = 0 THEN '" + _aPontos[_nPos,1] + "' " + CRLF //--No periodo de 1 ano a partir da data de cadastro n√£o possuir nenhuma venda
 			ElseIf AllTrim(_aPontos[_nPos,2])  == "Q"   //QUANTIDADE
 				//MONTAR AS PRIMEIRAS LINHAS OBEDECER ORDEM
-				//If _aPontos[_nPos,3] = "0"  //ATIVO significa que ainda esta em uma contagem de atÈ com meses fora da curva
+				//If _aPontos[_nPos,3] = "0"  //ATIVO significa que ainda esta em uma contagem de at√© com meses fora da curva
     				//_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) <= "+AllTrim((_aPontos[_nPos,4]))+" AND NVL(SUM(MES_PONTOS.PONTOS),0) > "+Str(_nPontosCurva)+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF
 					
 				// VENDA ATUAL
-				_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) >= " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND NVL(MIN(MES_PONTOS.MESES),0)  " + AllTrim((_aPontos[_nPos,3])) + "  " + AllTrim((_aPontos[_nPos,4])) + " THEN '" + AllTrim(_aPontos[_nPos,1]) + "' " + CRLF
+  			_cQuery += " WHEN NVL(MIN(MES_PONTOS.MESES),0) >= " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND NVL(MIN(MES_PONTOS.MESES),0)  " + AllTrim((_aPontos[_nPos,3])) + "  " + AllTrim((_aPontos[_nPos,4])) + " THEN '" + AllTrim(_aPontos[_nPos,1]) + "' " + CRLF
 				
 				// VENDA LEGADA
 				_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) = 0 AND SB1.B1_XUVLEG <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUVLEG, 'YYYYMMDD')))+1 BETWEEN " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND " + AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
 					
 				// COMPRA ATUAL
-				_cQuery += " WHEN NVL(MIN(MES_PONTOS.MESES),0) = 0 AND SB1.B1_XUVLEG = ' ' AND SD1SQL.DT_ULTCMP <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SD1SQL.DT_ULTCMP, 'YYYYMMDD')))+1 BETWEEN " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND " + AllTrim((_aPontos[_nPos,4])) + " THEN '" + AllTrim(_aPontos[_nPos,1]) + "' " + CRLF
+				_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) = 0 AND SB1.B1_XUVLEG = ' ' AND SD1SQL.DT_ULTCMP <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SD1SQL.DT_ULTCMP, 'YYYYMMDD')))+1 BETWEEN " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND " + AllTrim((_aPontos[_nPos,4])) + " THEN '" + AllTrim(_aPontos[_nPos,1]) + "' " + CRLF
 				
 				// COMPRA LEGADA
-				_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) = 0 AND SB1.B1_XUVLEG = ' ' AND SD1SQL.DT_ULTCMP = ' ' AND SB1.B1_XUCLEG <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUCLEG, 'YYYYMMDD')))+1 BETWEEN " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND " + AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
+				_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) = 0 AND SB1.B1_XUVLEG = ' ' AND NVL(MIN(SD1SQL.DT_ULTCMP),0) = 0 AND SB1.B1_XUCLEG <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUCLEG, 'YYYYMMDD')))+1 BETWEEN " + cValToChar(Val(AllTrim((_aPontos[_nPos,4])))-11) + " AND " + AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
 				
 					//_cQuery += " 	WHEN COALESCE(SB1.B1_XDTINC,'        ') = ' ' AND COALESCE(SB1.B1_XUVLEG,'        ') > ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('"+DtOs(_dDataCurva)+"', 'YYYYMMDD'), TO_DATE(SB1.B1_XUVLEG, 'YYYYMMDD')))+1  <= "+AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
 					//_cQuery += " 	WHEN COALESCE(SB1.B1_XDTINC,'        ') = ' ' AND COALESCE(SB1.B1_XUCLEG,'        ') > ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('"+DtOs(_dDataCurva)+"', 'YYYYMMDD'), TO_DATE(SB1.B1_XUCLEG, 'YYYYMMDD')))+1  <= "+AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
-				//ElseIf _aPontos[_nPos,3] = "I"  //INATIVO significa que ainda esta em uma contagem de atÈ com meses fora da curva
+				//ElseIf _aPontos[_nPos,3] = "I"  //INATIVO significa que ainda esta em uma contagem de at√© com meses fora da curva
 				//	_cQuery += " 	WHEN COALESCE(SB1.B1_XDTINC,'        ') = ' ' AND NVL(MIN(MES_PONTOS.MESES),0) > 0 AND NVL(MIN(MES_PONTOS.MESES),0) <= "+AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF
 				//	_cQuery += " 	WHEN COALESCE(SB1.B1_XDTINC,'        ') = ' ' AND COALESCE(SB1.B1_XUVLEG,'        ') > ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('"+DtOs(_dDataCurva)+"', 'YYYYMMDD'), TO_DATE(SB1.B1_XUVLEG, 'YYYYMMDD')))+1  <= "+AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
 				//	_cQuery += " 	WHEN COALESCE(SB1.B1_XDTINC,'        ') = ' ' AND COALESCE(SB1.B1_XUCLEG,'        ') > ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('"+DtOs(_dDataCurva)+"', 'YYYYMMDD'), TO_DATE(SB1.B1_XUCLEG, 'YYYYMMDD')))+1  <= "+AllTrim((_aPontos[_nPos,4]))+" THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF 
 
-				//Else  //quando o inicial estiver igual a 0 (zero) significa que È o ultimo valor a ser considderado e sera maior que o mesmo
+				//Else  //quando o inicial estiver igual a 0 (zero) significa que √© o ultimo valor a ser considderado e sera maior que o mesmo
    				//	_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) >=  "+AllTrim(_aPontos[_nPos,4])+"   THEN '"+AllTrim(_aPontos[_nPos,1])+"' " + CRLF
 				//EndIf 	
-			ElseIf AllTrim(_aPontos[_nPos,2])  == "S"   //ULTIMA POSI«√O DA CURVA
+			ElseIf AllTrim(_aPontos[_nPos,2])  == "S"   //ULTIMA POSI√á√ÉO DA CURVA
  				_cQuery += " 	WHEN NVL(MIN(MES_PONTOS.MESES),0) >= 73 THEN 'I' " + CRLF
 				_cQuery += " 	WHEN SB1.B1_XUVLEG <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUVLEG, 'YYYYMMDD')))+1 >= 73 THEN 'I' " + CRLF
 				_cQuery += " 	WHEN SB1.B1_XUVLEG = ' ' AND SD1SQL.DT_ULTCMP <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SD1SQL.DT_ULTCMP, 'YYYYMMDD')))+1 >= 73 THEN 'I' " + CRLF
 				_cQuery += " 	WHEN SB1.B1_XUVLEG = ' ' AND SB1.B1_XUCLEG <> ' ' AND TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(SB1.B1_XUCLEG, 'YYYYMMDD')))+1 >= 73 THEN 'I' " + CRLF
 			//	_cQuery += " 	WHEN TRUNC(NVL(SB2SQL.SALDO_ESTOQUE,0)) > 0 THEN 'I' " + CRLF
 			//GAP139
-			//ElseIf AllTrim(_aPontos[_nPos,2])  == "F"   //ULTIMA POSI«√O DA CURVA
-			ElseIf AllTrim(_aPontos[_nPos,2])  == "Z"   //ULTIMA POSI«√O DA CURVA
+			//ElseIf AllTrim(_aPontos[_nPos,2])  == "F"   //ULTIMA POSI√á√ÉO DA CURVA
+			ElseIf AllTrim(_aPontos[_nPos,2])  == "Z"   //ULTIMA POSI√á√ÉO DA CURVA
 					_cCurvaFim := _aPontos[_nPos,1]
 			EndIf 
 		Next _nPos 
@@ -546,9 +546,9 @@ Begin Sequence
     _cQuery += "   		, TRUNC(NVL(SB2SQL.SALDO_ESTOQUE,0)) AS SALDO_ESTOQUE " + CRLF				//--ZO_SALDOES 
     _cQuery += "  		, NVL(SB2SQL.CUSTO_UNITARIO,0)      AS CUSTO_UNITARIO 	" + CRLF			//--ZO_CUSTUNI
     _cQuery += "  		, NVL(SB2SQL.SALDO_ESTOQUE * SB2SQL.CUSTO_UNITARIO, 0)	AS CUSTO_TOTAL" + CRLF //--ZO_CUSTTOT
-    _cQuery += "  		, SB1.B1_XDTINC AS DT_CAD_PRD " + CRLF							//--ZO_DTPRDCA  DATA da inclus„o cadastro SB1
+    _cQuery += "  		, SB1.B1_XDTINC AS DT_CAD_PRD " + CRLF							//--ZO_DTPRDCA  DATA da inclus√£o cadastro SB1
 
-	//Caso esteja preenchida a do legado a prioridade È dela
+	//Caso esteja preenchida a do legado a prioridade √© dela
     _cQuery += " 	    , 	CASE " + CRLF
     _cQuery += " 	    		WHEN SB1.B1_X1CLEG <> ' ' THEN SB1.B1_X1CLEG " 		+ CRLF		//--Ultima Compra Legado
     _cQuery += " 	    		WHEN SD1SQL.DT_PRIMCMP <> ' ' THEN SD1SQL.DT_PRIMCMP " 	+ CRLF
@@ -561,7 +561,7 @@ Begin Sequence
     _cQuery += " 	    		ELSE ' ' " + CRLF
     _cQuery += " 	    	END AS DT_ULT_CMP " + CRLF												//--ZO_DTULCMP
 	
-	//Caso esteja preenchida a do legado a prioridade È dela
+	//Caso esteja preenchida a do legado a prioridade √© dela
     _cQuery += " 	    , 	CASE " + CRLF
     _cQuery += " 	    		WHEN SB1.B1_X1VLEG <> ' ' THEN SB1.B1_X1VLEG	" + CRLF		//--Ultima Venda Legado
     _cQuery += " 	    		WHEN SD2SQLPRD.NF_PRIVND <> ' ' THEN SD2SQLPRD.NF_PRIVND " 	+ CRLF
@@ -663,7 +663,7 @@ Begin Sequence
     _cQuery += "  					,MIN( SD1.D1_DTDIGIT ) AS DT_PRIMCMP " + CRLF
     _cQuery += "  					,MAX( SD1.D1_DTDIGIT ) AS DT_ULTCMP " + CRLF
     _cQuery += "  				FROM " + RetSqlName("SD1") + " SD1 " + CRLF 
-	//N√O TRARA COMPRA CASO N√O MOVIMENTE ETOQUE  GAP122 DAC - 30/01/2023
+	//N√ÉO TRARA COMPRA CASO N√ÉO MOVIMENTE ETOQUE  GAP122 DAC - 30/01/2023
     //_cQuery += "  				LEFT JOIN "+RetSqlName("SF4")+" SF4 " + CRLF 
     _cQuery += "  				JOIN " + RetSqlName("SF4") + " SF4 " + CRLF 
     _cQuery += " 	 	   			ON  SF4.D_E_L_E_T_ 	= ' ' " + CRLF
@@ -702,7 +702,7 @@ Begin Sequence
 
 	_nStatus := TCSqlExec(_cQuery)
     If (_nStatus < 0)
-        MsgStop("TCSQLError() " + TCSQLError(), "Registros CabeÁalho")
+        MsgStop("TCSQLError() " + TCSQLError(), "Registros Cabe√ßalho")
 		_lRet := .F.
         Break    
     Endif
@@ -718,8 +718,8 @@ Begin Sequence
 	(_cAliasPesq)->(DbGotop())
 	
 	If (_cAliasPesq)->(Eof())
-		_cMens := "N„o foi Calculado Curva para nenhum item !"  
-		MSGINFO(_cMens , "AtenÁ„o" )
+		_cMens := "N√£o foi Calculado Curva para nenhum item !"  
+		MSGINFO(_cMens , "Aten√ß√£o" )
 		Break
 	Endif
 	_nCount := 0
@@ -731,15 +731,15 @@ Begin Sequence
 
 		_lExclusive := !SZO->(DbSeek(FWxFilial("SZO")+(_cAliasPesq)->ZO_COD))
 		If ! RecLock("SZO",_lExclusive)
-			_cMens := "N„o foi possivel INCLUIR item !"  
-			MSGINFO(_cMens , "AtenÁ„o" )
+			_cMens := "N√£o foi possivel INCLUIR item !"  
+			MSGINFO(_cMens , "Aten√ß√£o" )
 			Break
 		Endif
 		For _nPos := 1 To Len(_aStruct)
 			_xValor	:= (_cAliasPesq)->(FieldGet(FieldPos(_aStruct[_nPos])))
 			SZO->(FieldPut(FieldPos(_aStruct[_nPos]), _xValor))
 			If AllTrim(_aStruct[_nPos]) $ "ZO_MESPVEN|ZO_MESUVEN|ZO_MESPCMP|ZO_MESUCMP"
-				If ZPECF040AV( _aStruct[_nPos], @_xValor, _dDataCurva)  //regravo caso exista alteraÁıes de dados
+				If ZPECF040AV( _aStruct[_nPos], @_xValor, _dDataCurva)  //regravo caso exista altera√ß√µes de dados
 					SZO->(FieldPut(FieldPos(_aStruct[_nPos]), _xValor))
 				Endif
 			Endif
@@ -759,12 +759,12 @@ Begin Sequence
 	//TCRefresh("SZO")
     SZO->(DbGoTop())
 	If SZO->(Eof())
-		MSGINFO( "N„o existe dados para a GeraÁ„o da Curva ABC !", "AtenÁ„o" )
+		MSGINFO( "N√£o existe dados para a Gera√ß√£o da Curva ABC !", "Aten√ß√£o" )
 		_lRet := .F.
 		Break
 	Endif
 	_cHoraFim := Time()
-	MSGINFO( "Termino do processamento iniciado as : "+_cHoraIni+" Calculado em "+_cTimeCalc+" finalizado as "+_cHoraFim+" !", "AtenÁ„o" )
+	MSGINFO( "Termino do processamento iniciado as : "+_cHoraIni+" Calculado em "+_cTimeCalc+" finalizado as "+_cHoraFim+" !", "Aten√ß√£o" )
 End Sequence
 /*
 If Select(_cAliasPesq) <> 0
@@ -777,7 +777,7 @@ DbSelectArea("SZO")
 Return Nil
 
 
-//Funcionalidade respons·vel por ajustar meses referente ao tempo que foi realizado compra/venda a base de calculo
+//Funcionalidade respons√°vel por ajustar meses referente ao tempo que foi realizado compra/venda a base de calculo
 Static Function ZPECF040AV( _cCampo, _xValor, _dDataCurva)
 Local _nMes := 0
 Local _lRet := .T.
@@ -831,7 +831,7 @@ Return _lRet
 
 /*
 ---------------------------------------------------------------------
-GeraÁ„o da Planilha com os dados da Consulta.
+Gera√ß√£o da Planilha com os dados da Consulta.
 ---------------------------------------------------------------------
 */
 /*/{Protheus.doc} User Function ZPECF40PL_PlanilhaCurvaABC
@@ -842,8 +842,8 @@ Gera planilha do browse curva ABC
 @since  	28/09/2023
 @return  	NIL
 @obs        
-@project    GAP014 | C·lculo da Curva ABC
-			PEC057 - C·lculo da Curva ABC
+@project    GAP014 | C√°lculo da Curva ABC
+			PEC057 - C√°lculo da Curva ABC
 @history    
 /*/
 Static Function ZPECF40PL_PlanilhaCurvaABC( _oSay )
@@ -877,12 +877,12 @@ Begin Sequence
 		Break 
 	Endif 
 
-	//Selecionar pasta para geraÁ„o
+	//Selecionar pasta para gera√ß√£o
 	_cDir := cGetFile(_cType, OemToAnsi("Selecione a Pasta "), 0,, .T.,GETF_LOCALFLOPPY + GETF_LOCALHARD + GETF_NETWORKDRIVE + GETF_RETDIRECTORY,)
-	//≥ Parametro: GETF_LOCALFLOPPY - Inclui o floppy drive local.   ≥
-	//≥            GETF_LOCALHARD - Inclui o Harddisk local.         ≥
+	//¬≥ Parametro: GETF_LOCALFLOPPY - Inclui o floppy drive local.   ¬≥
+	//¬≥            GETF_LOCALHARD - Inclui o Harddisk local.         ¬≥
 	If Empty(_cDir)
-		MSGInfo("Necess·rio informar uma pasta para a geraÁ„o do arquivo  !","ATENCAO")
+		MSGInfo("Necess√°rio informar uma pasta para a gera√ß√£o do arquivo  !","ATENCAO")
 		Break
 	Endif
 	_cArqXML := _cDir + If(SubsTr(_cDir,Len(_cDir),1) <> "\","\","")+_cNomeArqXML
@@ -892,7 +892,7 @@ Begin Sequence
 			Break 
 		Endif 
 		If Ferase(_cArqXML+".xml") == -1	
-			MSGInfo("N„o foi possivel apagar arquivo "+_cArqXML+"  !","ATENCAO")
+			MSGInfo("N√£o foi possivel apagar arquivo "+_cArqXML+"  !","ATENCAO")
 			_lRet := .F.
 			Break
 		EndIf
@@ -905,14 +905,14 @@ Begin Sequence
 	_oFwExcel:AddTable(_cSheet,_cTable)
 
 
-	BeginSql Alias _cAliasPesq //Define o nome do alias tempor·rio 
+	BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio 
 		SELECT 	NVL(SZO.R_E_C_N_O_,0) NREGSZO
 		FROM  	%Table:SZO% SZO
 		WHERE 	SZO.ZO_FILIAL 	= %xFilial:SZO%
 		ORDER BY SZO.ZO_COD	
 	EndSql
 	If (_cAliasPesq)->(Eof()) .or. (_cAliasPesq)->NREGSZO == 0
-		MSGInfo("N„o Existem Registros para gerar Planilha  !","ATENCAO")
+		MSGInfo("N√£o Existem Registros para gerar Planilha  !","ATENCAO")
 		Break
 	Endif
 
@@ -922,7 +922,7 @@ Begin Sequence
 	Count To _nRegProcess	
 	(_cAliasPesq)->(DbGotop())
 
-	//montar o cabeÁalho
+	//montar o cabe√ßalho
 	_nColunas	:= Len(_oBrw:aColumns)
 	_lTotalizar := .F.
 	lExit := .F.
@@ -934,7 +934,7 @@ Begin Sequence
 							_cTable , ;
 							_oBrw:GetColumn(_nPos):GetTitle() , ;
 							If( _cTipo == "N" , 3 , 1 ) , ;                       // Alinhamento da coluna ( 1-Left,2-Center,3-Right )
-							If( _cTipo == "N" , 2 , If(_cTipo == "D" ,4 ,1) ) , ; // Codigo de formataÁ„o ( 1-General,2-Number,3-Monet·rio,4-DateTime )
+							If( _cTipo == "N" , 2 , If(_cTipo == "D" ,4 ,1) ) , ; // Codigo de formata√ß√£o ( 1-General,2-Number,3-Monet√°rio,4-DateTime )
 							_lTotalizar )
 	Next _nPos
 
@@ -976,7 +976,7 @@ Begin Sequence
 	
 	ProcessMessage()
 	
-	_oExcel := MsExcel():New()           // Abre uma nova conexÑo com Excel.
+	_oExcel := MsExcel():New()           // Abre uma nova conex¬Ño com Excel.
 	_oExcel:WorkBooks:Open(_cArqXML+".xml")     // Abre uma planilha.
 	_oExcel:SetVisible(.T.)              // Visualiza a planilha.
 	_oExcel:Destroy()                    // Encerra o processo do gerenciador de tarefas.
@@ -991,7 +991,7 @@ Return _lRet
 
 
 /*/{Protheus.doc} MenuDef
-Inclus„o dados no menu 		
+Inclus√£o dados no menu 		
 @author 	DAC
 @since 		15/07/2023
 @version 	undefined
@@ -1023,7 +1023,7 @@ Static Function ModelDef()
 	oModel := FWModelActive()
 	// Cria o objeto do Modelo de Dados
 	oModel := MPFormModel():New('ZPF40MDL',  /*bPreValidacao*/, /*bPosValidacao*/, /*bCommit*/, /*bCancel*/ )
-	// Adiciona ao modelo uma estrutura de formul·rio de ediÁ„o por campo
+	// Adiciona ao modelo uma estrutura de formul√°rio de edi√ß√£o por campo
 	oModel:AddFields( 'SZOMASTER', /*cOwner*/, _oStruSZO, /*bPreValidacao*/, /*bPosValidacao*/, /*bCarga*/ )
 	// Adiciona a descricao do Modelo de Dados
     oModel:SetDescription("Curva ABC CAOA")
@@ -1060,7 +1060,7 @@ Static Function ViewDef()
 	oView:AddField('VIEW_SZO',_oStruSZO,'SZOMASTER')        //Adiciona no nosso View um controle do tipo FormFields(antiga enchoice)
     oView:CreateHorizontalBox('BOX_SZO',100)                //-- Seta o dimensionamento de tamanho
     oView:SetOwnerView('VIEW_SZO','BOX_SZO')                //--Amarra a view com as box
-    oView:EnableTitleView('VIEW_SZO', "Curva ABC CAOA") 	//-- Define os tÌtulos do cabeÁalho
+    oView:EnableTitleView('VIEW_SZO', "Curva ABC CAOA") 	//-- Define os t√≠tulos do cabe√ßalho
 
 Return oView
 
