@@ -467,98 +467,99 @@ For nY := 1 to len(aDados)
 		(cAliasW3)->(DbSkip())
 	ENDDO	
 	nZ := 0
-	 
-	For nX := 1 to  len(aDados[nY,5]) 
-		 
-		if aDados[nY,5,nX,19] 
-			LOOP
-		EndIf
-		aSort( aSaldos , , , { |x,y| x[4] > y[4] } )
+	//if  len(aDados[nY,5])  <= len(aSaldos)
+		For nX := 1 to  len(aDados[nY,5]) 
+			
+			if aDados[nY,5,nX,19] 
+				LOOP
+			EndIf
+			aSort( aSaldos , , , { |x,y| x[4] > y[4] } )
 
-		nZ := aScan(aSaldos,{|x| x[4] == aDados[nY,5,nX,10] .and. x[4] > 0 })
-		
-		If nZ > 0
-			nSaldo += aSaldos[nZ,4]
-			aDados[nY,5,nX,10] := aSaldos[nZ,4]
-			aDados[nY,5,nX,12] := 0
-			aDados[nY,5,nX,16] := aDados[nY,5,nX,10]
-			aDados[nY,5,nX,13] := cTipo
-			aDados[nY,5,nX,14] := aSaldos[nZ,6] //Rec
-			aDados[nY,5,nX,15] := aSaldos[nZ,5] //Chave
-			aDados[nY,5,nX,18] := aSaldos[nZ,7]  //cPGI_NUM
-			aDados[nY,5,nX,19] := .T.
-			aSaldos[nZ,4] := 0
-			aDados[nY,7] += aDados[nY,5,nX,16]
-			nQuant := 0
-			Loop
-		EndIf
+			nZ := aScan(aSaldos,{|x| x[4] == aDados[nY,5,nX,10] .and. x[4] > 0 })
+			
+			If nZ > 0
+				nSaldo += aSaldos[nZ,4]
+				aDados[nY,5,nX,10] := aSaldos[nZ,4]
+				aDados[nY,5,nX,12] := 0
+				aDados[nY,5,nX,16] := aDados[nY,5,nX,10]
+				aDados[nY,5,nX,13] := cTipo
+				aDados[nY,5,nX,14] := aSaldos[nZ,6] //Rec
+				aDados[nY,5,nX,15] := aSaldos[nZ,5] //Chave
+				aDados[nY,5,nX,18] := aSaldos[nZ,7]  //cPGI_NUM
+				aDados[nY,5,nX,19] := .T.
+				aSaldos[nZ,4] := 0
+				aDados[nY,7] += aDados[nY,5,nX,16]
+				nQuant := 0
+				Loop
+			EndIf
 
-		nZ := aScan(aSaldos,{|x| x[4] < aDados[nY,5,nX,2] .and. x[4] > 0 })
-		if nZ > 0
-			nQuant := aDados[nY,5,nX,10]
-			nSaldo += aSaldos[nZ,4]
-			aDados[nY,5,nX,10] := aSaldos[nZ,4]
-			aDados[nY,5,nX,12] := nQuant - aSaldos[nZ,4] 
-			aDados[nY,5,nX,16] := aDados[nY,5,nX,10]
-			aDados[nY,5,nX,13] := cTipo
-			aDados[nY,5,nX,14] := aSaldos[nZ,6] //Rec
-			aDados[nY,5,nX,15] := aSaldos[nZ,5] //Chave
-			aDados[nY,5,nX,18] := aSaldos[nZ,7] //cPGI_NUM
-			aDados[nY,5,nX,19] := .T.
-			aSaldos[nZ,4] := 0
-			aDados[nY,7] += aDados[nY,5,nX,16]
-			nQuant := 0
-		EndIf
-		
-		nZ := aScan(aSaldos,{|x| x[4] > aDados[nY,5,nX,2] .and. x[4] > 0 })
-		if nZ > 0
-			nQuant := aDados[nY,5,nX,10]
-			nSaldo += aSaldos[nZ,4]
-			aDados[nY,5,nX,10] := aDados[nY,5,nX,10]
-			aDados[nY,5,nX,12] := 0//nQuant - aSaldos[nZ,4] 
-			aDados[nY,5,nX,16] := aDados[nY,5,nX,10]
-			aDados[nY,5,nX,13] := cTipo
-			aDados[nY,5,nX,14] := aSaldos[nZ,6] //Rec
-			aDados[nY,5,nX,15] := aSaldos[nZ,5] //Chave
-			aDados[nY,5,nX,18] := aSaldos[nZ,7] //cPGI_NUM
-			aDados[nY,5,nX,19] := .T.
-			aSaldos[nZ,4] := aSaldos[nZ,4] - nQuant
-			aDados[nY,7] += aDados[nY,5,nX,16]
-			nQuant := 0
-		EndIf
+			nZ := aScan(aSaldos,{|x| x[4] < aDados[nY,5,nX,2] .and. x[4] > 0 })
+			if nZ > 0
+				nQuant := aDados[nY,5,nX,10]
+				nSaldo += aSaldos[nZ,4]
+				aDados[nY,5,nX,10] := aSaldos[nZ,4]
+				aDados[nY,5,nX,12] := nQuant - aSaldos[nZ,4] 
+				aDados[nY,5,nX,16] := aDados[nY,5,nX,10]
+				aDados[nY,5,nX,13] := cTipo
+				aDados[nY,5,nX,14] := aSaldos[nZ,6] //Rec
+				aDados[nY,5,nX,15] := aSaldos[nZ,5] //Chave
+				aDados[nY,5,nX,18] := aSaldos[nZ,7] //cPGI_NUM
+				aDados[nY,5,nX,19] := .T.
+				aSaldos[nZ,4] := 0
+				aDados[nY,7] += aDados[nY,5,nX,16]
+				nQuant := 0
+			EndIf
+			
+			nZ := aScan(aSaldos,{|x| x[4] > aDados[nY,5,nX,2] .and. x[4] > 0 })
+			if nZ > 0
+				nQuant := aDados[nY,5,nX,10]
+				nSaldo += aSaldos[nZ,4]
+				aDados[nY,5,nX,10] := aDados[nY,5,nX,10]
+				aDados[nY,5,nX,12] := 0//nQuant - aSaldos[nZ,4] 
+				aDados[nY,5,nX,16] := aDados[nY,5,nX,10]
+				aDados[nY,5,nX,13] := cTipo
+				aDados[nY,5,nX,14] := aSaldos[nZ,6] //Rec
+				aDados[nY,5,nX,15] := aSaldos[nZ,5] //Chave
+				aDados[nY,5,nX,18] := aSaldos[nZ,7] //cPGI_NUM
+				aDados[nY,5,nX,19] := .T.
+				aSaldos[nZ,4] := aSaldos[nZ,4] - nQuant
+				aDados[nY,7] += aDados[nY,5,nX,16]
+				nQuant := 0
+			EndIf
 
-	Next nX
-	
-	For nX := 1 to len(aDados[nY,5]) 
-		aSort( aSaldos , , , { |x,y| x[4] > y[4] } )
-		
-		If  aDados[nY,5,nX,12] > 0
-			aItem := {	Space(4),;				//Linha
-						aDados[nY,5,nX, 12] ,;				//Quantidade
-						aDados[nY,5,nX ,03] ,;				//Valor
-						aDados[nY,5,nX ,04] ,;				//Container
-						aDados[nY,5,nX ,05] ,;				//Caixa
-						aDados[nY,5,nX ,06] ,;				//Peso Liquido
-						aDados[nY,5,nX ,07] ,;				//PURCHASE ORDER
-						aDados[nY,5,nX ,08] ,;				//Conhecimento de Embarque
-						aDados[nY,5,nX ,09] ,;				//Navio
-						aDados[nY,5,nX ,12] ,;				//Saldo
-						aDados[nY,5,nX ,11] ,;				//Preço Unitario
-						0 ,;
-						"",;						//RECSW3
-						0 ,;
-						"",;
-						0 ,; 						//RECSW5
-						0 ,; 
-						"",;//Rec da Temporaria
-						.F.,;
-						aDados[nY,5,nX ,20] ;
-					}
-			aDados[nY,5,nX ,12] := 0
-			aadd(aDados[nY,5],aItem)
+		Next nX
+		nLin := nX
+		For nX := nLin to len(aSaldos)//len(aDados[nY,5]) 
+			aSort( aSaldos , , , { |x,y| x[4] > y[4] } )
+			
+			If (nX > len(aDados[nY,5]) .and.  len(aDados[nY,5]) <= len(aSaldos)) .or. (nX < nLin .and. len(aDados[nY,5]) < nLin)//aDados[nY,5,nX,12] > 0
+				aItem := {	Space(4),;				//Linha
+							aDados[nY,5,1, 12] ,;				//Quantidade
+							aDados[nY,5,1 ,03] ,;				//Valor
+							aDados[nY,5,1 ,04] ,;				//Container
+							aDados[nY,5,1 ,05] ,;				//Caixa
+							aDados[nY,5,1 ,06] ,;				//Peso Liquido
+							aDados[nY,5,1 ,07] ,;				//PURCHASE ORDER
+							aDados[nY,5,1 ,08] ,;				//Conhecimento de Embarque
+							aDados[nY,5,1 ,09] ,;				//Navio
+							aDados[nY,5,1 ,10] ,;				//Saldo
+							aDados[nY,5,1 ,11] ,;				//Preço Unitario
+							0 ,;
+							"",;						//RECSW3
+							0 ,;
+							"",;
+							0 ,; 						//RECSW5
+							0 ,; 
+							"",;//Rec da Temporaria
+							.F.,;
+							aDados[nY,5, 1 ,20] ;
+						}
+				//aDados[nY,5,nX ,12] := 0
+				aadd(aDados[nY,5],aItem)
+			endif
 			nLin := Len(aDados[nY,5])
 			nZ := aScan(aSaldos,{|x| x[4] == aDados[nY,5,nLin,10] .and. x[4] > 0 })
-			
+				
 			If nZ > 0
 				nSaldo += aSaldos[nZ,4]
 				aDados[nY,5,nLin,10] := aSaldos[nZ,4]
@@ -606,9 +607,9 @@ For nY := 1 to len(aDados)
 				aDados[nY,7] += aDados[nY,5,nLin,16]
 				nQuant := 0
 			EndIf
-		endIf 
-	Next nX
-
+			//endIf 
+		Next nX
+	//EndIf
 	
 	if aDados[nY,6] > aDados[nY,7] //.and. !lErro
 		U_FCMVEIC0101("Não há saldo para o Item " + AllTrim(cProduto) + "  pedido : " + cPoNum ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
@@ -1453,7 +1454,7 @@ Return
 Static Function zGrvArq()
 	Local lLimpaAnt:= .F.
 	Local cErr	:= ""
-	Local _nStatus := 0
+	//Local _nStatus := 0
 	
 	DbSelectArea('WKSZM') 
 	WKSZM->(DBGOTOP())

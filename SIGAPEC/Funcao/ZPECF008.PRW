@@ -63,6 +63,7 @@ User Function ZPECF008()
 	Local _aOndaRel 	:= {}
 	Local _nPos
 	Local _cVar
+    Local lExecuta  := SuperGetMV( "CMV_PEC053"  ,,.F.) //Se .T. não pode usar
 
 	Private _cAglutina 	:= ""
 	Private _aMensAglu	:= {}
@@ -73,6 +74,23 @@ User Function ZPECF008()
 		If !_lZPECF008                             
 			Break
 		Endif        
+
+		IF !lExecuta
+			DBSelectArea("SX6")
+			SX6->(DbGoTop())
+			If (SX6->(DbSeek(xFilial("SX6")+"CMV_PEC053")))
+				If (RecLock("SX6", .F.))
+				   SX6->X6_CONTEUD  := ".T."
+				   SX6->(MsUnlock())
+				EndIf
+				lExecuta := .T.
+			ENDIF
+		ELSE
+			MsgInfo("A tela de administração de pedido em uso no momento, volte mais tarde!")
+			_lRet := .F.
+			Break	
+		ENDIF
+
 		/* Retirado para utilizar as duas situações onde o orçamento total avalia fator de redução e o de item não  DAC 21/03/2023
 		If _lAvaliaOrc  .And. _lAvaliaItem  
 			Help( , ,"Atenção",,"Não é permitido avaliação de Crédito Total e por Item, rever parametrização com o ADM Sistemas !",4,1) //Atenção / Necessário informar os parâmetros 
@@ -193,6 +211,17 @@ User Function ZPECF008()
 		(_cAliasPesq)->(DbCloseArea())
 		Ferase(_cAliasPesq+GetDBExtension())
 	Endif  
+	
+   IF lExecuta
+      DBSelectArea("SX6")
+      SX6->(DbGoTop())
+      If (SX6->(DbSeek(xFilial("SX6")+"CMV_PEC053")))
+            If (RecLock("SX6", .F.))
+               SX6->X6_CONTEUD  := ".F."
+               SX6->(MsUnlock())
+            EndIf
+     ENDIF
+   ENDIF
 
 Return Nil
 

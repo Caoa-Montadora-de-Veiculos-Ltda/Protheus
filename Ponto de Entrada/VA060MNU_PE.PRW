@@ -16,13 +16,13 @@ User Function VA060MNU()
 	Local aRet := {}
 
 	If FindFunction("U_RF01B062")
-		aAdd(aRet,{"Boleto","U_xGBolVei",	0, 4 })
+		aAdd(aRet,{"Boleto","U_xGBolVei",	0, 2 })
 	EndIF
 
 	// Só executa quando é realizado pela Rotina VEIA060 - Pedido de Venda Montadora ( SigaVEI ).
 	// Dispara a integração do Autoware de forma automática.
 	If FindFunction("U_ZVEIF003")
-		aAdd(aRet,  {"Envio Autoware","U_ZVEIF003()",	0, 4 })
+		aAdd(aRet,  {"Envio Autoware","U_ZVEIF003()",	0, 2 })
 	EndIf
 
 	If ExistFunc("U_tstZonaFranca")
@@ -51,7 +51,7 @@ User Function xGBolVei()
 			U_RF01B062(/*xBanco*/MV_PAR02,/*xAgencia*/MV_PAR03,/*xConta*/MV_PAR04,/*xSubCt*/MV_PAR01,/*lSetup*/,/*cNotIni*/,/*cNotFim*/,/*cSerie*/,SE1->(E1_FILIAL+E1_PREFIXO+E1_NUM))
 		EndIf
 	else
-		Alert("Não Existe Titulo para esse Pedido ")
+		Alert("Nao Existe Titulo para esse Pedido ")
 	EndIf
 	//RF01B062
 

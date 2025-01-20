@@ -229,11 +229,37 @@ Static Function zFBarueri()
 			bAddTes := {||aAdd(aTes[Len(aTes)],AllTrim((cAliasSFM)->FM_DESREF))}//Acrescento campo a ser considerado na TES Inteligente. 
 			
 		EndIf
-	Else
-		bCond   := {||.T.}
-		bSort   := bSort
-		bIRWhile:= {||.T.}
-		bAddTes := {||.T.}
+	ElseIf cTabela == 'SC6' .or. FWIsInCallStack("U_ZGENFTSE")
+		If !Empty(cTabela) .and. (Posicione('SA1' ,1 ,xFilial('SA1') + M->C5_CLIENTE + M->C5_LOJACLI ,'A1_EST' ) $ "CE|SP" .and. lInseProtocolo) /*.And. !(M->VS1_XTPPED) $ '011' */
+				
+			bCond := {|| 	(AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' ) ) == AllTrim((cAliasSFM)->FM_DESREF)  ) .and.;
+							(!Empty((cAliasSFM)->FM_XORIGEM) .and. AllTrim(SB1->B1_ORIGEM ) == AllTrim((cAliasSFM)->FM_XORIGEM)) .or. Empty((cAliasSFM)->FM_XORIGEM) ; 
+					 } 
+			
+			bAddTes := {||aAdd(aTes[Len(aTes)],AllTrim((cAliasSFM)->FM_DESREF))}//Acrescento campo a ser considerado na TES Inteligente. 
+			
+			if cTpOper $ _cTesInt
+				bSort     := {|x,y| x[14] > y[14]} 
+			else
+				bSort     := {|x,y| x[11] > y[11]} 
+			endif 
+			bIRWhile:= {||.T.}
+		Else
+			bCond := {|| (!Empty((cAliasSFM)->FM_XORIGEM) .and. AllTrim(SB1->B1_ORIGEM ) == AllTrim((cAliasSFM)->FM_XORIGEM)) .or. Empty((cAliasSFM)->FM_XORIGEM)  } 
+			
+			bAddTes := {||AADD(aTes[Len(aTes)],(cAliasSFM)->FM_XORIGEM)}//Acrescento campo a ser considerado na TES Inteligente. 
+			
+			if cTpOper $ _cTesInt
+				bSort     := {|x,y| x[14] > y[14]} 
+			else
+				bSort     := {|x,y| x[11] > y[11]} 
+			endif 
+			bIRWhile:= {||.T.}
+		EndIf
+	//	bCond   := {||.T.}
+	//	bSort   := bSort
+	//	bIRWhile:= {||.T.}
+	//	bAddTes := {||.T.}
 	EndIf
 		
 	RestArea(_aArea)

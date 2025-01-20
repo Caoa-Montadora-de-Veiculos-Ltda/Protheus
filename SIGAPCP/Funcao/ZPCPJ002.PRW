@@ -722,7 +722,7 @@ Static Function	zGrvSZI(_cOp, _cDocSD3, _cProdPai,_lCtrlWMS)
 	EndIf
 
 	If _lCtrlWMS
-		_lRet := zUpdDCF(_cDocSD3, "205") 
+		_lRet := zUpdDCF(_cDocSD3, "205", .T.) 
 		_lRet := zFinOSWms( _cDocSD3, "205" )
 	EndIf
 
@@ -1227,12 +1227,14 @@ Static Function	zPagSZI(_cDocSD3, _lCtrlWMS, _nQtdPgto, _cProduto, _cLocal)
 	Local _lRet 	:= .T.
 	Local cAliasQry	:= ""
 
-	//_lRet := zUpdDCF(_cDocSD3, "207") Utilizado somente na criação do emprestimo para usar o endereço BACKFLUSH na baixa via apontamento de produção
-
 	If _lCtrlWMS
-		_lRet := zFinOSWms( _cDocSD3, "207" ) //--No mov de requisição a SD3 só é gerada após a finalização da OS
-	EndIf
+		//_lRet := zUpdDCF(_cDocSD3, "207", .F.)     // Utilizado somente na criação do emprestimo para usar o endereço BACKFLUSH na baixa via apontamento de produção
 
+		//If _lRet
+			_lRet := zFinOSWms( _cDocSD3, "207" ) //--No mov de requisição a SD3 só é gerada após a finalização da OS
+		//EndIf
+	EndIf
+ 
 	If _lRet
 
 		Begin Transaction
@@ -1274,15 +1276,24 @@ Descricao / Objetivo:   Altera o endereço de destino da Tabela DCF para liberaçã
 						do saldo no endereço BACKFLUSH
 =====================================================================================
 */
-Static Function zUpdDCF(_cDocSD3, _cServWMS)
+Static Function zUpdDCF(_cDocSD3, _cServWMS,lGanho)
 	Local _lRet		:= .T.
 	Local _cEndDes	:= SuperGetMV( "CMV_PCP103",,"BACKFLUSH") 
 	Local cUpdate 	:= ""
+
+	Default lGanho  := .T.
 
 	//Altera o endereço de destino da Tabela DCF
 	cUpdate :=  " "
 	cUpdate +=  " UPDATE " + RetSqlName("DCF")              			+ CRLF
 	cUpdate	+=  " SET DCF_ENDDES = '" + _cEndDes + "' "         		+ CRLF
+    /*
+	if lGanho  //205
+	cUpdate	+=  " SET DCF_ENDDES = '" + _cEndDes + "' "         		+ CRLF
+	Else
+	cUpdate	+=  " SET DCF_ENDER  = '" + _cEndDes + "' "         		+ CRLF
+	Endif
+	*/
 	cUpdate +=  " WHERE DCF_FILIAL = '" + FWxFilial("DCF") + "'"		+ CRLF    
 	cUpdate +=  " AND DCF_SERVIC = '" + _cServWMS + "'"     			+ CRLF
 	cUpdate +=  " AND DCF_DOCTO = '" + _cDocSD3 + "'"     				+ CRLF
@@ -1640,7 +1651,7 @@ Static Function FinOrdSer( cIDdcf )
 				ElseIf oMoviServ:oMovServic:ChkSepara(); // Apanhe
 					.Or. oMoviServ:oMovServic:ChkReabast() // (Re)Abastecimento
 					lRet := oMoviServ:RecExit()
-				EndIf
+				EndIf 
 			
 			EndIf
 			If lRet
