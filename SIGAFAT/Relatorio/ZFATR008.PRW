@@ -33,7 +33,7 @@ User Function ZFATR008()
     TRCell():New( oSection ,"COND_PGTO"       ,cAliasTMP ,"FORMA DE PAGAMENTO"        , PesqPict( "SE4" , "E4_DESCRI" ) , TamSx3("E4_DESCRI")[1] , /*lPixel*/ , /* {|| }*/ )
     TRCell():New( oSection ,"DATA_PEDIDO"     ,cAliasTMP ,"DATA DO PEDIDO"            , PesqPict( "SC5" , "C5_EMISSAO"   ) , TamSx3("C5_EMISSAO"  )[1] , /*lPixel*/ , /* {|| }*/ )
     TRCell():New( oSection ,"HORA_PEDIDO"     ,cAliasTMP ,"HORA DO PEDIDO"            , PesqPict( "SC5" , "C5_XHREMIS"   ) , TamSx3("C5_XHREMIS"  )[1] , /*lPixel*/ , /* {|| }*/ )
-//    TRCell():New( oSection ,"NOME_CLI"        ,cAliasTMP ,"Nome"                , PesqPict( "VS1" , "VS1_NCLIFT" ) , TamSx3("VS1_NCLIFT")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"MARCA"           ,cAliasTMP ,"MARCA"                     , PesqPict( "SC6" , "C6_XDESMAR" ) , TamSx3("C6_XDESMAR")[1] , /*lPixel*/ , /* {|| }*/ )
 //    TRCell():New( oSection ,"ESTADO"          ,cAliasTMP ,"UF"                  , PesqPict( "SA1" , "A1_EST"     ) , TamSx3("A1_EST")[1]     , /*lPixel*/ , /* {|| }*/ )    
 //    TRCell():New( oSection ,"COND_PGTO"       ,cAliasTMP ,"Cond.Pagto"          , PesqPict( "VS1" , "VS1_FORPAG" ) , TamSx3("VS1_FORPAG")[1] , /*lPixel*/ , /* {|| }*/ )
 //    TRCell():New( oSection ,"DESC_COND_PGTO"  ,cAliasTMP ,"Desc.Cond.Pagto"     , PesqPict( "SE4" , "E4_DESCRI"  ) , TamSx3("E4_DESCRI" )[1] , /*lPixel*/ , /* {|| }*/ )
@@ -74,7 +74,10 @@ Static Function  ReportPrint(oReport)
         oSection:Cell( "PED_TOT"         ):SetValue( Alltrim(      (cAliasTMP)->C6_NUM              ) )
         oSection:Cell( "COND_PGTO"       ):SetValue( Alltrim(      (cAliasTMP)->COND_PGTO         ) )
         oSection:Cell( "DATA_PEDIDO"     ):SetValue( Alltrim(      (cAliasTMP)->EMISSAO       ) )
-        oSection:Cell( "HORA_PEDIDO"     ):SetValue( Alltrim(      (cAliasTMP)->C5_XHREMIS       ) )       
+        oSection:Cell( "HORA_PEDIDO"     ):SetValue( Alltrim(      (cAliasTMP)->C5_XHREMIS       ) )  
+        oSection:Cell( "MARCA"           ):SetValue( Alltrim(      (cAliasTMP)->C6_XDESMAR       ) )     
+
+
 /*        oSection:Cell( "COD_CLI"         ):SetValue( Alltrim(      (cAliasTMP)->COD_CLI           ) )
         oSection:Cell( "LOJA"            ):SetValue( Alltrim(      (cAliasTMP)->LOJA              ) )
         oSection:Cell( "NOME_CLI"        ):SetValue( Alltrim(      (cAliasTMP)->NOME_CLI          ) )
@@ -110,8 +113,10 @@ Static Function zTmpQry()
 	EndIf
 
     cQuery := " "
-    cQuery += CRLF + " SELECT SC6.C6_NUM, SC6.C6_PEDCLI , SC5.C5_CONDPAG, SE4.E4_DESCRI AS COND_PGTO , "
-    cQuery += CRLF + " SUBSTR(C5_EMISSAO,7,2)||'/'||SUBSTR(C5_EMISSAO,5,2)||'/'||SUBSTR(C5_EMISSAO,1,4) AS EMISSAO, C5_XHREMIS"
+    cQuery += CRLF + " SELECT SC6.C6_NUM,SC6.C6_ITEM, SC6.C6_PEDCLI , SC5.C5_CONDPAG, SE4.E4_DESCRI AS COND_PGTO , SC6.C6_XDESMAR,"
+    cQuery += CRLF + " SUBSTR(C5_EMISSAO,7,2)||'/'||SUBSTR(C5_EMISSAO,5,2)||'/'||SUBSTR(C5_EMISSAO,1,4) AS EMISSAO, C5_XHREMIS   "
+    cQuery += CRLF + " "
+    cQuery += CRLF + "  " 
 
     cQuery += CRLF + " 			FROM " + RetSQLName( 'SC6' ) + " SC6"
 
@@ -127,7 +132,7 @@ Static Function zTmpQry()
 
     cQuery += CRLF + " 			WHERE   SC6.D_E_L_E_T_ = ' '"
     cQuery += CRLF + "              AND SC6.C6_NUM BETWEEN '" + MV_PAR01 +  "' AND '" + MV_PAR02 +"'"
-    cQuery += CRLF + " 			ORDER BY SC6.C6_NUM "
+    cQuery += CRLF + " 			ORDER BY SC6.C6_NUM , SC6.C6_ITEM"
     /* ( "
     cQuery += CRLF + " 			SELECT 	 "
     //cQuery += CRLF + " 					VS1.VS1_XMARCA		AS 	MARCA, "
