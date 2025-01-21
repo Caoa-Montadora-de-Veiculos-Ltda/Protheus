@@ -170,7 +170,7 @@ Local _cGrupoMod 	As Character
 Local _cCorInterna	As Character
 Local _cCorExterna	As Character
 //Local _cError 		AS Character
-Local _cMsg			As Character
+//Local _cMsg			As Character
 Local _cItemcta 	As Character
 Local _cConta  		As Character
 Local _cCLVL  		As Character  	
@@ -199,7 +199,7 @@ Begin Sequence
 	_nMoeda		:= 1
 	_cTipoLib	:= "1"
 	_cTipoOper	:= AllTrim(_oJson:GetJsonText("tpoperacao"))
-	_cStatusSC6 := "100" 
+	_cStatusSC6 := "101" 
 	
 	If _cTipoOper == "1"	//inclui
 		_lNovo := .T.
@@ -328,8 +328,6 @@ Begin Sequence
 		If SC6->(FieldPos("C6_XRESSTA")) > 0
 			Aadd( _aLinha, {  "C6_XRESSTA"	, _cStatusSC6			, 	Nil })   
 		Endif
-
-
     	Aadd( _aItens , _aLinha )
 	Next _nPos 
 	If ! _lGrava 
@@ -342,11 +340,11 @@ Begin Sequence
 	_lRet := .T.
     //Executa a inclusão do pedido e gravação da Previsão
 	If _lRet 
-		StartJob("U_ZFT030GP",GetEnvServer(),.T., _cPedCli, _cCgc, _aCabSC5, _aItens, _nOper,  cEmpAnt, cFilAnt)
+		StartJob("U_ZFT030GP",GetEnvServer(),.F., _cPedCli, _cCgc, _aCabSC5, _aItens, _nOper,  cEmpAnt, cFilAnt)
 	Endif
 End Sequence
 //Mensagens extraidas no processo, após gravar no log
-_cMsg := ZRESTPRVMErros(_oJson, _cPedCli, _lNovo, _lRet) 
+//_cMsg := ZRESTPRVMErros(_oJson, _cPedCli, _lNovo, _lRet) 
 Return _lRet 
 
 
@@ -364,8 +362,8 @@ Local _nError	AS Numeric
 Local _nPos		AS Numeric
 Local _cStatus  AS Character
 
-_cMsg		:= ""
-_nError	:= 0
+	_cMsg			:= ""
+	_nError			:= 0
 	If _lRet 
 		_cStatus 	:=	"1"
 		_cMsg 		:=  "Pedido "+_cPedCli+If(_lNovo," Incluído"," Alterado")+" enviado para processo"+CRLF

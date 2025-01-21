@@ -113,7 +113,7 @@ Begin Sequence
 	_nPosItem		:= 0
 	_nPosQtdItem	:= 0
 	_nPosIDitem		:= 0
-	_cMsgError			:= ""
+	_cMsgError		:= ""
 /*
 	//Guardar o Numero do Pedido
 	_nPosCpo := Ascan(_aCabPed,{|x| x[1] == "C5_NUM"})
@@ -150,8 +150,7 @@ Begin Sequence
 		If _aItens[1, _nPos, 1] == "C6_PRODUTO"
 			_nPosProd := _nPos 
 		Endif	
-
-		If _nPosItem > 0 .And. _nPosQtdItem > 0 .And. _nPosIdItem > 0 .And. _nPosProd > 0
+		If _nPosItem > 0 .And. _nPosQtdItem > 0 .And. _nPosIdItem > 0 .And. _nPosProd > 0 
 			Exit
 		Endif
 	Next 
@@ -371,7 +370,7 @@ Local _nPosArr 		As Numeric
 Return _aItens
 
 
-// Envio do Picking para carregamento
+// Atualização API Autoware
 Static Function ZWSRENVPOS( _oJson, _lJob)   
 Local _lRet 		As Logical
 Local _cUrl			As Character
@@ -512,7 +511,7 @@ Begin Sequence
 		For _nCount := 1 To Len(_aGrvItens[_nCount])
 			If _aGrvItens[_nPos, _nCount, 1] == "C6_ITEM"
 				_cItem := StrZero(Val(_aGrvItens[_nPos, _nCount, 2]), TamSX3("VRK_ITEPED")[1])
-				Aadd(_aLinha, {"VRK_ITEPED"  	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
+				Aadd(_aLinha, {"VRK_ITEPED"  	, _cItem ,Nil})
 			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XCODMAR"
 				Aadd(_aLinha, {"VRK_CODMAR"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
 			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XGRPMOD"
@@ -561,7 +560,7 @@ Return _lRet
 //Rotinas de Previsão
 //===========================================================================
 
-/*/{Protheus.doc} U_ZFTF30E1
+/*/{Protheus.doc} U_ZTF30EMP
 Realiza o Empenho  de acordo com a seleção recebida		
 @author 	CAOA DAC
 @since 		
@@ -625,19 +624,22 @@ Begin Sequence
 	Next _nPos
     _cCampos += CRLF + ", SC6.R_E_C_N_O_ NREGSC6 "
 	_cCampos += CRLF + ", SC5.R_E_C_N_O_ NREGSC5 "
+	_cCampos += CRLF + ", VRK.R_E_C_N_O_ NREGVRK "
 	_cCampos += CRLF
 	_cCampos := "%"+_cCampos+"%"
-// \/ TESTE - VICTOR
-	_cJoin 	+=  CRLF +" LEFT JOIN " + RetSqlName("VRJ") + " VRJ "
+
+	_cJoin 	+=  CRLF +" JOIN " + RetSqlName("VRJ") + " VRJ "
 	_cJoin 	+=  CRLF +"		ON  VRJ.VRJ_FILIAL = '" + xFilial("VRJ") + "' "
 	_cJoin 	+=  CRLF +" 	AND VRJ.VRJ_PEDCOM = SC6.C6_PEDCLI "
 	_cJoin 	+= 	CRLF +"		AND VRJ.VRJ_STATUS in ('A','F') "
 	_cJoin 	+= 	CRLF +"		AND VRJ.D_E_L_E_T_ = ' ' "
 
-    _cJoin 	+= 	CRLF + " LEFT JOIN " + RetSqlName("VRK") + " VRK "
-    _cJoin 	+= 	CRLF + "     ON  VRK.VRK_FILIAL = '" + FWxFilial("VRK") + "' "
-    _cJoin 	+= 	CRLF + "     AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO "
-    _cJoin 	+= 	CRLF + "     AND VRK.VRK_ITEPED = LPad(SC6.C6_ITEM,3,'0') "
+    _cJoin 	+= CRLF + " LEFT JOIN " + RetSqlName("VRK") + " VRK "
+    _cJoin 	+= CRLF + "     ON  VRK.VRK_FILIAL = '" + FWxFilial("VRK") + "' "
+    _cJoin 	+= CRLF + "     AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO "
+    _cJoin 	+= CRLF + "     AND VRK.VRK_ITEPED = LPad(SC6.C6_ITEM,"+StrZero(TamSX3("VRK_ITEPED")[1],2)+",'0') "
+	_cJoin 	+= CRLF 
+	_cJoin 	:= "%"+_cJoin+"%"
 
 
 	_cWhere :=	"	        AND SC6.C6_FILIAL 	= '"+_cFilPed+"' " 		+ CRLF
@@ -652,12 +654,13 @@ Begin Sequence
         _cWhere := "        AND SC6.C6_XFABMOD  = '"+_cFabMod+"' " 		+CRLF
     Endif    
     _cWhere +=  "           AND SC6.C6_CHASSI  	= ' ' " 				+CRLF
+	/*
 	If _nQtdeEmp > 0
 		_nRow		:= AllTrim(Str(_nQtdeEmp + 1))
 		//_nRow 		:= "%"+_nRow+"%"
 		_cWhere	+= CRLF + " AND ROWNUM 	<  "+_nRow
-	Endif 
-
+	Endif
+	*/ 
 	_cWhere := "%"+_cWhere+"%"
 	BeginSql Alias _cAliasEmp //Define o nome do alias temporário 
         %NoParser%
@@ -669,15 +672,7 @@ Begin Sequence
 				AND SC5.C5_NUM 	    = SC6.C6_NUM  
 				AND SC5.C5_CLIENTE 	= SC6.C6_CLI
 				AND SC5.C5_LOJACLI 	= SC6.C6_LOJA
-		LEFT JOIN %Table:VRJ% VRJ
-				ON  VRJ.VRJ_FILIAL = %xFilial:VRJ%
-				AND VRJ.VRJ_PEDCOM = SC6.C6_PEDCLI
-				AND VRJ.VRJ_STATUS in ('A','F')
-				AND VRJ.%notDel% 
-		LEFT JOIN %Table:VRK% VRK
-    			ON  VRK.VRK_FILIAL = %xFilial:VRK%
-    			AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO
-    			AND VRK.VRK_ITEPED = LPad(SC6.C6_ITEM,3,'0')
+		%Exp:_cJoin%
 		WHERE  	SC6.%notDel% 
 			    %Exp:_cWhere%
 		ORDER BY SC6.C6_NUM, SC6.C6_ITEM	
@@ -688,7 +683,7 @@ Begin Sequence
 		Break 
 	Endif  
 	//Não retornando nenhuma Previsão é erro de empenho
-	_aPrevisao := U_XZFT19EP(_cAliasEmp)   //localizado em ZFATF019 retorna o numero(s) de registros (recno) SC6 que foram processados
+	_aPrevisao := U_XZFT19EP(_cAliasEmp, _nQtdeEmp)   //localizado em ZFATF019 retorna o numero(s) de registros (recno) SC6 que foram processados
 	If Len(_aPrevisao) == 0 
        _cMens := "Não foi possivel realizar empenho U_ZTF30EMP, verificar com ADM Sistemas"
 		//U_ZRETMsgJson("erropad",_cMens)
@@ -717,6 +712,8 @@ Begin Sequence
 	//			Nr Ret	Tags Json			Item	Obrig	Descrição	
 	Aadd(_aRet, {100,	"ok"				, .F.	, .F., 	"Item Pedido recebido com sucesso, sera realizado validação e gravação do mesmo"})
 	Aadd(_aRet, {101,	"oklib"			    , .T.	, .F., 	"Item Processamento executado com Sucesso, Inclusão do Pedido "})
+	Aadd(_aRet, {110,	"empenho"			, .F.	, .F., 	"Item empenhado com sucesso"})
+	Aadd(_aRet, {120,	"liberado"			, .F.	, .F., 	"Item liberado para fatuamento"})
 
 	Aadd(_aRet, {300,	"empresa"			, .F.	, .F., 	"Empresa nao informada"})
 	Aadd(_aRet, {301,	"filial"			, .F.	, .F., 	"Filial nao informada"})

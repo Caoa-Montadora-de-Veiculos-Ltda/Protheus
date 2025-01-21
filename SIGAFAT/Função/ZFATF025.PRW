@@ -1072,6 +1072,9 @@ Local _nPos			AS Numeric
 Local _nQtdeChassi	AS Numeric
 Local _nQtdeReg		As Numeric
 Local _dEmissao		As Date
+Local _cStatusPrevisao  := "120"    As Character  	//item em previsao sem Empenho 
+Local _cStatusNPrevisao := "121"    As Character  	//item em previsao sem Empenho
+
 
 Default _lFatPrevNova	:= .F.
 Default _nRegZZN		:= 0  
@@ -1080,8 +1083,7 @@ Default _aMsgErro  		:= {}
 
 
 Begin Sequence 
-	_lJob		:= IsBlind()
-	_cStatusPrev:= "120"     	//indica status de pedido em Previsão
+	_lJob			:= IsBlind()
 	If ! _lJob
 		_oSay:SetText("Aguarde Selecionando registros ... Hora: "+Time() )
 		ProcessMessage()
@@ -1090,6 +1092,7 @@ Begin Sequence
 	_lRet			:= .F. 
 	_aMsg			:= {}
 	_nOper			:= 3
+	_cStatusPrev	:= "120"     	//indica status de pedido em Previsão
 	
 	ZZN->(DbSetOrder(1))
 	ZZP->(DbSetOrder(1))
@@ -1127,8 +1130,14 @@ Begin Sequence
     	_cQuery += " SET SC6.C6_XCODPVR = 	'" + _cNumPrev + "' "			+CrLf
 		_cQuery += " 	,SC6.C6_XDTPVR = 	'" + DtOs(Date()) + "' "		+CrLf
 		_cQuery += " 	,SC6.C6_XUSUPVR = 	'" + RetCodUsr() + "' "			+CrLf
-		If _lFatPrevNova .And. SC6->(FieldPos("C6_XRESSTA")) > 0 //Gravar status de previsão quando nova integração	
-			_cQuery += " 	,SC6.C6_XRESSTA = 	'" +_cStatusPrev + "' "		+CrLf
+		//Gravar status de previsão quando nova integração, quando esta empenhado esta liberado para faturamento este não altera	
+		If _lFatPrevNova .And. SC6->(FieldPos("C6_XRESSTA")) > 0 					//.And. SC6->C6_XRESSTA <> _cStatusEmp   
+			//_cQuery += " 	,SC6.C6_XRESSTA = 	'" +_cStatusPrev + "' "		+CrLf
+			//_cQuery += " 	,SC6.C6_XRESSTA = 	' ' "					+CrLf
+			_cQuery += " 	,SC6.C6_XRESSTA = 	CASE "												+CrLf
+			_cQuery += " 						WHEN SC6.C6_QTDLIB > 0 THEN '"+_cStatusPrevisao+"' "+CrLf 
+			_cQuery += " 						ELSE 	'"+_cStatusNPrevisao+"' " 					+CrLf
+			_cQuery += " 						END  "												+CrLf
 		Endif 
       	_cQuery += " WHERE SC6.D_E_L_E_T_  	= ' ' "							+CrLf
 		_cQuery += " 	AND SC6.C6_XFILPVR 	= '" + FwXFilial("ZZP") + "' "	+CrLf
@@ -1146,11 +1155,11 @@ Begin Sequence
 		If _lGrava
     		_cQuery += "    AND SC6.C6_PEDCLI	<> ' ' "						+CrLf
     		_cQuery += "    AND SC6.C6_QTDVEN  	> SC6.C6_QTDENT "				+CrLf
-    		_cQuery += "    AND SC6.C6_PEDCLI 	<> ' ' "						+CrLf
     		_cQuery += "    AND SC6.C6_NOTA     =  ' ' "						+CrLf
     		_cQuery += "    AND SC6.C6_BLQ      =  ' ' "						+CrLf
 			//GAP228-Integração Faturamento Autoware 08/01/2025 
 			//Validar uma data limite
+			/*
   			_cQuery += " 	AND EXISTS ( "														+CrLf
   			_cQuery += " 				SELECT SC5.C5_EMISSAO"									+CrLf
   			_cQuery += " 				FROM "+ RetSqlName("SC5")+ " SC5 " 						+CrLf
@@ -1159,6 +1168,7 @@ Begin Sequence
 			_cQuery += " 					AND SC5.C5_NUM		= SC6.C6_NUM "					+CrLf
 			_cQuery += " 					AND SC5.C5_EMISSAO 	>= '" + DtoS(_dEmissao) + "' "	+CrLf
   			_cQuery += "  			) "															+CrLf
+			*/
 			_nStatus := TCSqlExec(_cQuery)
 			If (_nStatus < 0)
 				_cMens := "Problemas na Atualização dos itens (SC6) "+CrLf+TCSQLError() 
@@ -1393,7 +1403,7 @@ If ValType(_oModel) == "O"
 	_oModel:Destroy()
 	_oModel := NIL
 Endif
-Return .T. 
+Return _lRet 
 
 
 /*/{Protheus.doc} MenuModelDef

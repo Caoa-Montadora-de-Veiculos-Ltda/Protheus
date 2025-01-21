@@ -775,6 +775,9 @@ Begin Sequence
 			_cCampos += CRLF + ", "+_aCampos[_nPos]
 		Endif
 	Next _nPos
+    _cCampos += CRLF + ", SC6.R_E_C_N_O_ NREGSC6 "
+	_cCampos += CRLF + ", SC5.R_E_C_N_O_ NREGSC5 "
+	_cCampos += CRLF + ", VRK.R_E_C_N_O_ NREGVRK "
 	_cCampos += CRLF
 	_cCampos := "%"+_cCampos+"%"
 
@@ -840,11 +843,16 @@ Begin Sequence
 	Endif 
 	//Qtde de colunas, quando informado este campo será validado até a quantidade enviada
 	//Acrescentar  + 1 no select não valida = somente > ou <
-	If _nQtde > 0
+	
+	//GAP228 -Integração Faturamento Autoware  DAC 02/10/2024
+	//Acrescentado quantidade somente para exclusão com atualização tem que ler todos que possa liberar de acordo com a qtde passada na função empenho
+	//If _nQtde > 0
+	If _nQtde > 0 .And. _nOpcEmp == 2
 		_nRow		:= AllTrim(Str(_nQtde + 1))
 		//_nRow 		:= "%"+_nRow+"%"
 		_cWhere	+= CRLF + " AND ROWNUM 	<  "+_nRow
-	Endif 
+	Endif
+	 
 	If !Empty(_cWhere)
 		_cWhere	+= CRLF
 	Endif
@@ -876,14 +884,15 @@ Begin Sequence
 		Break 
 	Endif  
 	//Esta com problemas nas tabelas descompasado o chassi tem que estar igual nas duas
+	/*
 	If (_cAliasEmp)->C6_CHASSI <> (_cAliasEmp)->VRK_CHASSI
 		ApMsgStop("Não foi possivel realizar empenho XZFT19EP, Chassi esta divergente entre Ped. Venda "+AllTrim((_cAliasEmp)->C6_NUM)+" e Ped.Veiculo "+AllTrim((_cAliasEmp)->C6_PEDCLI) , "Previsao Faturamento")
 		_lRet := .F. 
 		Break
 	Endif
-
+	*/
 	If _nOpcEmp == 1
-		_aPrevisao := U_XZFT19EP(_cAliasEmp)   //localizado em ZFATF019
+		_aPrevisao := U_XZFT19EP(_cAliasEmp, _nQtde)   //localizado em ZFATF019
 		If Len(_aPrevisao) == 0 
 	    	ApMsgStop("Não foi possivel realizar empenho XZFT19EP, verificar com ADM Sistemas", "Previsao Faturamento")
 			_lRet := .F. 
@@ -952,6 +961,7 @@ Local _lLiberado	:= .F.
 Local _lProcessa 	:= .F.
 Local _lRet 		:= .T.
 Local _nRegZZN
+Local _cMsg
 
 Begin Sequence
 	_oSay:SetText("Aguarde Analisado informações - Hora: "+Time())
@@ -968,10 +978,12 @@ Begin Sequence
 	EndDo 		 
 	//Se existe um Registro e esta solicitando cancelamento não deixar não pode ser cancelado somente confirmado
 	If _lLiberado .And. _lCancel .And. _nOpc <> 5 .And. Len(_aReg) > 0 
-	    ApMsgStop("Existem registros com informacao de liberado não podera ser cancelada operacao", "Previsao Faturamento")
-		_oBrW:Refresh(.T.)
-		_lRet := .F.
-		Break
+		_cMsg := "Existem registros com informacao de liberado, deseja sair sem confirmar Faturamento ?"
+		If !MsgYesNo(_cMsg) 
+			_oBrW:Refresh(.T.)
+			_lRet := .F.
+			Break
+		Endif	
 	//Caso tenha seja apertado botão cancelar	
 	ElseIf _lCancel  
 		Break	
@@ -1119,7 +1131,6 @@ Local _lAtualiza := .F.
 							0, ;
 							"" ;
 							}
-
 		Endif
 		Aadd(_AREFRES, _aRet)
 		_lAtualiza := .T.
