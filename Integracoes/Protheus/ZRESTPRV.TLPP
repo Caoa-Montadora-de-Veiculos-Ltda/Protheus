@@ -464,11 +464,11 @@ Begin Sequence
 	Endif
 	//Quando não for inclusao tem que localizar pedido
 	If (_cAliasPesq)->(Eof()) .And. _cTipoOper <> "1"
-		U_ZRETMsgJson("pedido","Pedido "+_cPedCli+" nao localizado !")
+		U_ZRETMsgJson("pedidovei","Pedido "+_cPedCli+" nao localizado !")
 		Break
 	Endif 
 	If  (_cAliasPesq)->NREGSC5 == 0 .And. _cTipoOper <> "1"
-		U_ZRETMsgJson("pedido","Pedido "+_cPedCli+"  nao localizado !")
+		U_ZRETMsgJson("pedidovei","Pedido "+_cPedCli+"  nao localizado !")
 		Break
 	Endif
 	//Reposicionar SC5
@@ -807,6 +807,7 @@ Begin Sequence
 	Aadd(_aRet, {406,	"tpvenda"			, .F.	, .T., 	"Problemas encontrados com Tipo de Venda"})
 	Aadd(_aRet, {407,	"tpfrete"			, .F.	, .F., 	"Problemas encontrados no tipo de Frete"})
 	Aadd(_aRet, {408,	"cdtransporte"		, .F.	, .F., 	"Problemas encontrados com a Transportadora"})
+	Aadd(_aRet, {409,	"pedcli"			, .F.	, .T., 	"Pedido do cliente nao localizado"})
 
 	Aadd(_aRet, {450,	"nritem"			, .T.	, .T., 	"Problemas com numeração sequencial do item"})
 	Aadd(_aRet, {451,	"cdmarca"			, .T.	, .T., 	"Problemas com a Marca Veiculo"})

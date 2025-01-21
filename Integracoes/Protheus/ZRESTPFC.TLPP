@@ -33,6 +33,7 @@ Begin Sequence
 	Conout("INICIANDO FUNCIONALIDADE ZRESTPFC em "+DtoC(Date())+" as "+Time())
 	_aMsgRet 	:= {}
     If ZRESTPFCPR( @_oJson, _cEmpFil, _cResp, @_oJsonRet )
+		_aMsgRet 	:= {}  //Zero para não acumular informações
 		U_ZRETMsgJson("ok","" , _oJsonRet )
 		_aMsg := U_ZSetMsgJson()
 	Else
@@ -249,7 +250,6 @@ If Select((_cAliasPesq)) <> 0
 	(_cAliasPesq)->(DbCloseArea())
 	Ferase(_cAliasPesq+GetDBExtension())
 Endif 
-_aMsgRet 	:= {}  //Zero para não acumular informações
 Return _lRet 
 	/*
 			, ZZP.ZZP_CODPRV
@@ -348,6 +348,8 @@ Begin Sequence
 	Aadd(_aRet, {406,	"estado"			, .F.	, .F., 	"Estado do Cliente com problemas"})
 	Aadd(_aRet, {407,	"pais"				, .F.	, .T., 	"Pais do Cliente com problemas"})
 	Aadd(_aRet, {408,	"email"				, .F.	, .F., 	"E-mail do Cliente com problemas"})
+	Aadd(_aRet, {409,	"pedcli"			, .F.	, .T., 	"Pedido do cliente nao localizado"})
+
 	//Aadd(_aRet, {409,	"tipocli"			, .F.	, .T., 	"Tipo do Cliente com problemas"})
 
 	Aadd(_aRet, {450,	"nritem"			, .T.	, .T., 	"Problemas com numeração sequencial do item"})
