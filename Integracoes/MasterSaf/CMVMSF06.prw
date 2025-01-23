@@ -819,7 +819,7 @@ Static Function GeraTXT(cMsgFinal,oSay)
 	
 	Private c2NomeTab := padr(alltrim(cTab),10," ")      
 	Private n2Handle 
-	Private c2Buffer  := ""
+	Private c2Buffer  := "" 
 	Private l2Gerou   := .F.
 	Private _EMPMS    := ""
 	
@@ -843,7 +843,7 @@ Static Function GeraTXT(cMsgFinal,oSay)
 	FClose(nHandle)
 	IF lGerou .or. l2Gerou 
 
-		If !Empty(cMsgOK)
+		If !Empty(cMsgOK) .And. ( cTab == "SAFX108" .Or. cTab == "SAFX109")
 			cMsgFinal += cMsgOK
 			cMsgFinal += "Tempo de geração " + transform(SECONDS() - nStart,'@E 99,999.999')+ " Segundos " + CRLF + CRLF
 		Else
