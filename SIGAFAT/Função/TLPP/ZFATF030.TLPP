@@ -579,12 +579,9 @@ Local _cMens                        As Character
 Local _cWhere                       As Character   
 Local _cCampos  					As Character
 Local _cJoin						As Character
-
 Local _nPos 						As Numeric
-
 Local _aCampos						As Array  
 Local _aPrevisao					As Array	
-
 Local _lRet							As Logical
 
 Default _cFilPed    := FwxFilial("SC6")

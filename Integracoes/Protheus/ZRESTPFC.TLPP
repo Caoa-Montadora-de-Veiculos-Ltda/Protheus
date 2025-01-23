@@ -140,7 +140,7 @@ Local _cCnPj 		:= ""				As Character
 Local _cCnPjCpf		:= ""				AS Character
 //Local _cPrevisao	:= ""				As Character
 Local _cCodPrev		:= ""				As Character	
-Local _cCampo 		:= ""				As Character
+//Local _cCampo 		:= ""				As Character
 Local _cWhere 		:= ""				As Character
 Local _cIdItem		:= ""				As Character
 Local _cStatus    	:= ""				As Character 
@@ -148,23 +148,13 @@ Local _cOcorrencia 	:= ""				As Character
 Local _nQtdePed		:= 0 				As Numeric 
 Local _nQtdeLib 	:= 0 				As Numeric
 Local _nQtdeFat		:= 0 				As Numeric 
-
+Local _cStatusErro	:= StrZero(300, TamSX3("C6_XRESSTA")[1])
 Begin Sequence 
 	_cCnPjCpf	:= AllTrim(_oJson:GetJsonText("cnpjcpf"))  
 	_cPedCli 	:= AllTrim(_oJson:GetJsonText("pedidovei"))
 	_cCodPrev	:= AllTrim(_oJson:GetJsonText("previsaonr"))
 
-	If SC6->(FieldPos("C6_XIDITEM")) > 0
-		_cCampo += ", C6_XIDITEM "
-	Endif
-	If SC6->(FieldPos("C6_XRESSTA")) > 0
-		_cCampo += ", C6_XRESSTA "
-	Endif
-	If SC6->(FieldPos("C6_XCODPVR")) > 0
-		_cCampo += ", C6_XCODPVR "
-	Endif
-	_cCampo := "%"+_cCampo+"%"
-
+	//_cCampo := "%"+_cCampo+"%"
 
 	If !Empty(_cCodPrev)
 		_cWhere := " AND SC6.C6_XCODPVR	= '"+_cCodPrev+"' " 
@@ -181,10 +171,10 @@ Begin Sequence
 				, SC6.C6_DATFAT
 				, SA1.A1_CGC
 				, SC6.C6_XIDITEM
+				, SC6.C6_XRESSTA
 				, SC6.C6_QTDVEN AS QTDEPED
 				, SC6.C6_QTDLIB AS QTDELIB
 				, SC6.C6_QTDLIB AS QTDEFAT
-				%Exp:_cCampo%
 		FROM %Table:SC6% SC6
 		JOIN %Table:SA1% SA1
 			ON	SA1.%notDel%
@@ -215,18 +205,36 @@ Begin Sequence
 		While (_cAliasPesq)->(!Eof()) .AND. _cPedido == (_cAliasPesq)->C6_PEDCLI .AND. _cCnPj == (_cAliasPesq)->A1_CGC //;
 									  //.AND. _cPrevisao == (_cAliasPesq)->ZZP_CODPRV
 			_aLinha		:= {}									  
+			_aMsgRet 	:= {}
 			_cIdItem	:= If(SC6->(FieldPos("C6_XIDITEM")) > 0, (_cAliasPesq)->C6_XIDITEM, "")   
-			//Quando for faturamento 
+			//Quando for faturado
 			If !Empty((_cAliasPesq)->C6_NOTA)
-				U_ZRETMsgJson("faturado","Data de emissao do Pedido invalida !")
-				_cStatus := StrZero(U_ZSetMsgJson()[1],3)
+				U_ZRETMsgJson("faturado",)
+			//Tem Previsao	
+			ElseIf !Empty((_cAliasPesq)->C6_XCODPVR)
+				If (_cAliasPesq)->QTDELIB > 0
+					U_ZRETMsgJson("liberado",)
+				Else 
+					U_ZRETMsgJson("liberadose",)
+				Endif	
+			//Sem previsao
+			ElseIf Empty((_cAliasPesq)->C6_XCODPVR) .And. !Empty((_cAliasPesq)->C6_XRESSTA) .And. (_cAliasPesq)->C6_XRESSTA < _cStatusErro  
+				If (_cAliasPesq)->QTDELIB > 0
+					U_ZRETMsgJson("empenho",)
+				Else 
+					U_ZRETMsgJson("ok2",)  //neste caso ainda não tem chassi, retono mesmo assim diferente do erro chassi 466
+				Endif	
+			ElseIf !Empty((_cAliasPesq)->C6_XRESSTA)
+				_cStatus 	:= ZRESTPFCLO((_cAliasPesq)->C6_XRESSTA) 
+			//Neste caso tenho divergência
 			Else
-				_cStatus    := If(SC6->(FieldPos("C6_XRESSTA")) > 0, (_cAliasPesq)->C6_XRESSTA, "")	
+				U_ZRETMsgJson("erropad","Inconsistencia na localização do status ref. ao Pedido  "+_cPedcli)
 			Endif
-			_cOcorrencia := ZRESTPFCLO(_cStatus)  	//Localizar ocódigo de ocorrencia
-			_nQtdePed 	:= (_cAliasPesq)->QTDEPED   //é realizado um a um 
-			_nQtdeLib 	:= (_cAliasPesq)->QTDELIB   //é realizado um a um 
-			_nQtdeFat 	:= If(!Empty((_cAliasPesq)->C6_NOTA) ,1,0)
+			_cStatus 		:= StrZero(U_ZSetMsgJson()[1],TamSX3("C6_XRESSTA")[1])
+			_cOcorrencia 	:= U_ZSetMsgJson()[2]  					//Localizar ocódigo de ocorrencia
+			_nQtdePed 		:= (_cAliasPesq)->QTDEPED   //é realizado um a um 
+			_nQtdeLib 		:= (_cAliasPesq)->QTDELIB   //é realizado um a um 
+			_nQtdeFat 		:= If(!Empty((_cAliasPesq)->C6_NOTA) ,1,0)
 
 			Aadd( _aLinha, {"iditem"				, _cIdItem })
 			Aadd( _aLinha, {"status"				, _cStatus })
@@ -284,7 +292,7 @@ Begin Sequence
 	Endif
 	For _nPos := 1 To Len(_aRetMsg)
 		If _aRetMsg[_nPos,1] == Val(_cStatus)
-			_cRet := _aRetMsg[_nPos,5]
+			_cRet := StrZero(_aRetMsg[_nPos,1],TamSX3("C6_XIDITEM")[1])
 		Endif
 	Next
 End Sequence
@@ -329,7 +337,8 @@ Begin Sequence
 
 	Aadd(_aRet, {110,	"empenho"			, .F.	, .F., 	"Item empenhado com sucesso"})
 
-	Aadd(_aRet, {120,	"liberado"			, .F.	, .F., 	"Item liberado para fatuamento"})
+	Aadd(_aRet, {120,	"liberado"			, .F.	, .F., 	"Item liberado para faturamento"})
+	Aadd(_aRet, {121,	"liberadose"		, .F.	, .F., 	"Item em Previsão sem Empenho"})
 
 	Aadd(_aRet, {150,	"faturado"			, .F.	, .F., 	"Fatuamento do item realizado com sucesso"})
 

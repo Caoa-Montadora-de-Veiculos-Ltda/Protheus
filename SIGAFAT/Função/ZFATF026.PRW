@@ -1041,8 +1041,9 @@ Return _lRet
 
 //funcionalidade responsavel por apagar os dados que não foram indicados para liberação
 Static Function AjustaZZP(_aReg, _cFilPrev, _cCodPrev, _nOpc, _aLiberado)
-Local _cStatus 	:= " "
-Local _cWhere	:= ""
+Local _cStatus 			:= " "
+Local _cWhere			:= ""
+Local _cStatusPrevN		:= "101"   	//Pedido Gravado com Sucesso
 //Local _nQtde	:= 0
 
 Local _nPos 
@@ -1075,6 +1076,7 @@ Begin Sequence
     _cQuery := " UPDATE " + RetSqlName("SC6")+ " SC6 "
     _cQuery += " SET SC6.C6_XFILPVR 	= '" + Criavar("C6_XFILPVR") + "' "
     _cQuery += "    ,SC6.C6_XCODPVR  	= '" + Criavar("C6_XCODPVR" ) + "' "
+    _cQuery += "    ,SC6.C6_XRESSTA  	= '" + _cStatusPrevN + "' "
     _cQuery += " WHERE D_E_L_E_T_  		= ' ' "
 	_cQuery += " 	AND SC6.C6_FILIAL 	= '" + FWxFilial("SC6") + "' "
     //_cQuery += "   	AND SC6.C6_PRODUTO	= '" +ZZP->ZZP_CODPRD+ "' "  //não colocar produto na teoria quem não possui chassi não foi selecionado na previsão

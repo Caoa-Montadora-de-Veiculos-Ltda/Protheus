@@ -620,9 +620,7 @@ While (cCabAlias)->(!Eof())
             
             //Verificar status para prosseguir caso campo custo
             If (cCabAlias)->VRJ_STATUS $ "A|F"
-        
                 SDC->(DbSetOrder(3))
-        
                 If !SDC->(DbSeek(xFilial("SDC")+SC6->C6_PRODUTO+SC6->C6_LOCAL+SC6->C6_LOTECTL+SC6->C6_NUMLOTE+SC6->C6_LOCALIZ+SC6->C6_NUMSERI+"SC6"))
                     //GAP228 -Integração Faturamento Autoware - Melhor Performance 
                     If (cCabAlias)->(FieldPos("NREGVRK")) > 0 .And. (cCabAlias)->NREGVRK > 0 
@@ -667,7 +665,6 @@ While (cCabAlias)->(!Eof())
     EndIf
     (cCabAlias)->(DbSkip())
 EndDo
-
 //Caso apÃ³s o cancelamento carregos dados referente a previsÃ£o cancelar a previzÃ£o
 If Len(_aPrevisao) > 0 
     XZFAT9CPRV(_aPrevisao)
@@ -1308,6 +1305,11 @@ While (cCabAlias)->(!Eof()) .and. If(nLimChassi > 0, nLinhas <= nLimChassi,.T.)
         SC6->(DbSetOrder(1))        
         SC6->(DbSeek(xFilial("SC6") + (cCabAlias)->C6_NUM + (cCabAlias)->C6_ITEM))
 
+        //GAP228 -Integração Faturamento Autoware  DAC 10/01/2024
+        //Caso exista ref reposicionar 
+        If (cCabAlias)->(FieldPos("NREGVRK")) > 0 .And. (cCabAlias)->NREGVRK > 0 
+            VRK->(DbGoto((cCabAlias)->NREGVRK))
+        Endif 
         //GAP167  Previsao de Faturamento
         //no caso de previsÃ£o nÃ£o locar temporario
         If !_lPrevisao
@@ -1442,10 +1444,12 @@ While (cCabAlias)->(!Eof()) .and. If(nLimChassi > 0, nLinhas <= nLimChassi,.T.)
             If VRK->(RecLock("SC6",.F.))
                 VRK->VRK_FABMOD := SC6->C6_XFABMOD
                 VRK->(MsUnlock())
-            Endif 
+            Endif
+            _cFabMod    := SC6->C6_XFABMOD 
+        Else 
+            _cFabMod    := (cCabAlias)->VRK_FABMOD 
         Endif
 
-        _cFabMod    := VRK->VRK_FABMOD 
         _lRet       := .T. 
         //Caso não tenha FABMOD não prosseguir
         If Empty(_cFabMod)
@@ -1471,7 +1475,7 @@ While (cCabAlias)->(!Eof()) .and. If(nLimChassi > 0, nLinhas <= nLimChassi,.T.)
 
         If !_lRet 
             If  SC6->(RecLock("SC6",.F.))
-                SC6->C6_XRESSTA     :=  If(!Empty(SC6->C6_XCODPVR), _cStatusNPrevisao, _cStatusEmp)
+                SC6->C6_XRESSTA     :=  If(!Empty(SC6->C6_XCODPVR), _cStatusNPrevisao, _cStatusNOK)
                 SC6->(MsUnlock())
             Endif
             (cCabAlias)->(DbSkip())
@@ -2126,14 +2130,18 @@ While (cCabAlias)->(!Eof()) .And. lContinua
                                             MsgStop("TCSQLError() " + TCSQLError(), "Erro atualizacao VRJ")                                    
                                         EndIf
                                         
-                                        cQuery := "  UPDATE " + RetSqlName("VRK") + " VRK "
+                                        cQuery := " UPDATE " + RetSqlName("VRK") + " VRK "
                                         cQuery += "     SET VRK.VRK_ITETRA = '01', "   //Item do Atendimento      
                                         cQuery += "         VRK.VRK_NUMTRA = 'F" + SD2->D2_DOC + "' "
-                                        cQuery += " WHERE   VRK.VRK_CHASSI = '"  + SDB->DB_NUMSERI + "' "
+                                        cQuery += " WHERE D_E_L_E_T_ = ' ' "
+                                        cQuery += "     AND VRK.VRK_FILIAL = '"  + FwxFilial("VRK") + "' "
+                                        cQuery += "     AND VRK.VRK_CHASSI = '"  + SDB->DB_NUMSERI + "' "
                                         cQuery += "     AND VRK.VRK_ITETRA = ' ' "
-                                        cQuery += "     AND VRK.VRK_PEDIDO = (SELECT VRJ.VRJ_PEDIDO "
+                                        cQuery += "     AND VRK.VRK_PEDIDO = (  SELECT VRJ.VRJ_PEDIDO "
                                         cQuery += "                             FROM " + RetSqlName("VRJ") + " VRJ "
-                                        cQuery += "                             WHERE  VRJ.VRJ_PEDCOM = '" + (cCabAlias)->C6_PEDCLI + "')"
+                                        cQuery += "                             WHERE   VRJ_FILIAL = '" + FwxFilial("VRJ")         + "' " 
+                                        cQuery += "                                 AND VRJ_PEDCOM = '" + (cCabAlias)->C6_PEDCLI + "' "
+                                        cQuery += "                                 AND D_E_L_E_T_ = ' '  )"
                                         nStatus := TCSqlExec(cQuery)
                                         If (nStatus < 0)
                                             MsgStop("TCSQLError() " + TCSQLError(), "Erro atualizacao VRK")                                    
@@ -2141,11 +2149,12 @@ While (cCabAlias)->(!Eof()) .And. lContinua
                                         //U_CMVAUT04((cCabAlias)->VRJ_PEDIDO)
 
                                         //GAP228 -Integração Faturamento Autoware DAC 02/10/2024
-                                        cQuery := "  UPDATE " + RetSqlName("VRK") + " VRK "
-                                        cQuery += "     SET SC6.C6_XNUMTRA  = 'F" + SD2->D2_DOC + "' "
-                                        cQuery += " WHERE   SC6.C6_CHASSI   = '"  + SDB->DB_NUMSERI + "' "
-                                        cQuery += "     AND SC6.C6_ITETRA   = ' ' "
-                                        cQuery += "     AND SC6.C6_PEDIDO   = '" + (cCabAlias)->C6_PEDCLI + "' "
+                                        cQuery := "  UPDATE " + RetSqlName("SC6") + " SC6 "
+                                        cQuery += "     SET SC6.C6_XNUMTRA = 'F" + SD2->D2_DOC + "' "
+                                        cQuery += " WHERE   SC6.D_E_L_E_T_  = ' ' "
+                                        cQuery += "     AND SC6.C6_FILIAL   = '" + FwxFilial("SC6") + "' "
+                                        cQuery += "     AND SC6.C6_PEDCLI   = '" + (cCabAlias)->C6_PEDCLI + "' "
+                                        cQuery += "     AND  SC6.C6_CHASSI  = '"  + SDB->DB_NUMSERI + "' "
                                         nStatus := TCSqlExec(cQuery)
                                         If (nStatus < 0)
                                             MsgStop("TCSQLError() " + TCSQLError(), "Erro atualizacao C6_XNUMTRA")                                    
@@ -4395,6 +4404,8 @@ Return _cQuery
 
 //GAP167  Previsao de Faturamento
 //Realiza o empenho
+//GAP228 -Integração Faturamento Autoware DAC 02/10/2024
+//controlar a quantidade para empenho 
 User Function XZFT19EP(_cAlias, _nQtdeItem)
 Local _aPrevisao := {}
 Local _oSay
