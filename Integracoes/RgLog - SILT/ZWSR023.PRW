@@ -4,7 +4,7 @@
 #INCLUDE "RESTFUL.CH"
 
 /*/{Protheus.doc} ZWSR023
-    WS de envio dos dados da NF para Rglog (Xml Nota Fiscal).
+    WS de envio do XML da NF para Rglog.
 @author 	Victor Gisoldi Matos
 @since 		04/01/2025
 @version 	1.0
@@ -26,9 +26,9 @@ R  - resT OU W WebServer
 023- Sequencial
 /*/
 
-WSRESTFUL ZWSR023 DESCRIPTION "Integração RG Log - Consulta Notas Fiscais!" FORMAT APPLICATION_JSON 
+WSRESTFUL ZWSR023 DESCRIPTION "Integração RG Log - Consulta XML Notas Fiscais!" FORMAT APPLICATION_JSON 
 	WSMETHOD GET ; 
-	        DESCRIPTION "Consulta Notas Fiscais";
+	        DESCRIPTION "Consulta XML Notas Fiscais";
 	        WSSYNTAX "/ZWSR023"
 END WSRESTFUL
 
@@ -46,7 +46,7 @@ Private _oJsonRet 		:= Nil
 
 Begin Sequence
 
-    Conout("ZWSR023 - Integração RG Log - Consulta Notas Fiscais - Inicio "+DtoC(date())+" "+Time())
+    Conout("ZWSR023 - Integração RG Log - Consulta XML Notas Fiscais - Inicio "+DtoC(date())+" "+Time())
     ::SetContentType('application/json')
 	_cAuthorization := Self:GetHeader('Authorization')
 	_cEmpFil 		:= Self:GetHeader("tenantid", .F.)
@@ -95,6 +95,6 @@ End Sequence
 
 FreeObj(_oJson)
 FreeObj(_oJsonRet)
-Conout("ZWSR023 - integração Autoware - Consulta Notas Fiscais - Final "+DtoC(date())+" "+Time())
+Conout("ZWSR023 - integração Autoware - Consulta XML Notas Fiscais - Final "+DtoC(date())+" "+Time())
 
 Return .T.
