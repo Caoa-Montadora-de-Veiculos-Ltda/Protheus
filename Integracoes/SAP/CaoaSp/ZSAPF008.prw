@@ -9,46 +9,45 @@ Integracao de Lancamento Contabil com SAP
 */
 user function ZSAPF008( aParam )
 
-	local oWsdl
-	local cQry			:= ""
-	local cAliasQry		:= ""
-	local cAliasCT2		:= ""
-	local aOps			:= {}
-	local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
-	local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
-	local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
-	local nPortProxy	:= ""//superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
-	local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
-	local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
-	local cUrl			:= ""//allTrim( superGetMv( "CAOASAP08A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c") )
-	local aHeadOut		:= {}
-	local cHeadRet		:= ""
-	local cAutorizat	:= ""
-	local cTimeIni		:= ""
-	local cTimeFin		:= ""
-	local cTimeProc		:= ""
-	local xPostRet		:= nil
-	local nStatuHttp	:= 0
-	local nTimeOut		:= 120
+	Local oWsdl
+	Local cQry			:= ""
+	Local cAliasQry		:= ""
+	Local cAliasCT2		:= ""
+	Local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
+	Local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
+	Local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
+	Local nPortProxy	:= ""//superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
+	Local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
+	Local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
+	Local cUrl			:= ""//allTrim( superGetMv( "CAOASAP08A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c") )
+	Local cHeadRet		:= ""
+	Local cAutorizat	:= ""
+	Local cTimeIni		:= ""
+	Local cTimeFin		:= ""
+	Local cTimeProc		:= ""
+	Local cNota			:= ""
+	Local cSerie		:= ""
+	Local cUsu			:= ""
+	Local cTipoDoc		:= ""
+	Local cEmpJob 		:= ""
+	Local cFilJob 		:= ""
+	Local _cEmpresa 	:= ""   
+	Local _cFilial		:= ""
+	Local cXDiv	    	:= ""
+	Local cHttpError 	:= ""
+	Local nStatuHttp	:= 0
+	Local nTimeOut		:= 120
 	Local nz			:= 1
-	Local cNota := ""
-	Local cSerie := ""
-	Local cUsu := ""
-	Local cTipoDoc := ""
-	Local nDiasErro	:= 0
-	Local nDiasAguar 	:= 0
-	Local nPos := 0
-	Local xRet := Nil
-	
-	Local nRecRep := 0
-	Local cEmpJob := ""
-	Local cFilJob := ""
+	Local nDiasErro		:= 0
+	Local nDiasAguar	:= 0
+	Local nPos			:= 0
+	Local nRecRep 		:= 0
+	Local aOps			:= {}
+	Local aHeadOut		:= {}
+	Local xPostRet		:= nil
+	Local xRet			:= Nil
 
-	local _cEmpresa := ""   
-	local _cFilial	:= ""
-	local cXDiv	    := ""
-	Local cHttpError := ""
-	private lIsBlind := IsBlind() .OR. Type("__LocalDriver") == "U"
+	private lIsBlind 	:= IsBlind() .OR. Type("__LocalDriver") == "U"
 
 	If !Empty(aParam)
 		If ValType(aParam[1][1]) == "C"
@@ -63,14 +62,20 @@ user function ZSAPF008( aParam )
 	Endif		 
 	
 	IF lIsBlind
-		RpcSetType(3)
+		RpcSetType(3) 
 		RpcSetEnv( cEmpJob , cFilJob )
 
-		If !LockByName("ZSAPF008")
-			Alert("JOB já em Execução : ZSAPF008 " + DTOC(dDATABASE) + " - " + TIME() )
-			RpcClearEnv()
-			Return
-		EndIf
+		IF nRecRep == 0
+			If !LockByName("ZSAPF008") 
+				Conout("JOB ja em Execucao : ZSAPF008 " + DTOC(dDATABASE) + " - " + TIME() )
+				RpcClearEnv()
+				Return
+			Else
+				Conout("Conexao realizada com sucesso : ZSAPF008 " + DTOC(dDATABASE) + " - " + TIME() )
+			EndIf
+		ELSE
+			Conout("Conexao realizada com sucesso : ZSAPF008 " + DTOC(dDATABASE) + " - " + TIME() )
+		ENDIF
 	EndIF
 
 	_cEmpresa   := GetMv("CMV_SAP001")   
@@ -88,18 +93,17 @@ user function ZSAPF008( aParam )
 	nDiasAguar	:= superGetMv( "CAOASAP01D"	, , 3 )  // qtde de dias para reprocessar registros com status de aguardando		
 		
 	//Montagem da Query para pegar Itens da Fila
-	cQry := " SELECT " + CRLF
-	cQry += " SZ7.*, " + CRLF
-	cQry += " SZ7.R_E_C_N_O_ SZ7_RECNO   " + CRLF
-	cQry += " FROM " + RetSqlName("SZ7") + " SZ7  " + CRLF
-	cQry += " WHERE  " + CRLF
-	cQry += " SZ7.D_E_L_E_T_ = ' ' " + CRLF
-	//cQry += " AND (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"') OR (Z7_XSTATUS = 'A' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasAguar)+"' AND Z7_XDTINC < '"+dTos(dDataBase-1)+"')) "
-	cQry += "	AND (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"')) " + CRLF
-	//cQry += " AND Z7_XSTATUS = 'P' "
-	cQry += " AND SZ7.Z7_XTABELA = 'CT2' " + CRLF
+	cQry := " SELECT "
+	cQry += " 		SZ7.*, "
+	cQry += " 		SZ7.R_E_C_N_O_ SZ7_RECNO "
+	cQry += " 	FROM " + RetSqlName("SZ7") + " SZ7  "
+	cQry += " 	WHERE  "
+	cQry += " 			SZ7.D_E_L_E_T_ = ' ' "
+	cQry += " 		AND SZ7.Z7_XTABELA = 'CT2' "
 
-	If nRecRep > 0
+	If nRecRep == 0
+		cQry += "	AND (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"')) "
+	Else
 		cQry += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
 	EndIf
 

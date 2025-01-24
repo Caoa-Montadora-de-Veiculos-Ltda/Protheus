@@ -9,49 +9,50 @@ Integracao de Contas a Receber com SAP - titulos a receber provisorios
 */
 user function CMVSAP17( aParam )
 
-local oWsdl
-local cAliasNF		:= ""
-local aOps			:= {}
-local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
-local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
-local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
-local nPortProxy	:= ""//superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
-local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
-local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
-local cUrl			:= ""//allTrim( superGetMv( "CAOASAP12A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375") )
-local aHeadOut		:= {}
-local cHeadRet		:= ""
-local cAutorizat	:= ""
-local cTimeIni		:= ""
-local cTimeFin		:= ""
-local cTimeProc		:= ""
-local xPostRet		:= nil
-local nStatuHttp	:= 0
-local nTimeOut		:= 120
+Local oWsdl
+Local cAliasNF		:= ""
+Local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
+Local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
+Local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
+Local nPortProxy	:= ""//superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
+Local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
+Local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
+Local cUrl			:= ""//allTrim( superGetMv( "CAOASAP12A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375") )
+Local cHeadRet		:= ""
+Local cAutorizat	:= ""
+Local cTimeIni		:= ""
+Local cTimeFin		:= ""
+Local cTimeProc		:= ""
+Local cDoc			:= ""
+Local cPrefVei		:= ""
+Local cFormaBol		:= ""
+Local cErro			:= ""
+Local cQ			:= ""
+Local cFilAntSav	:= ""
+Local cChaveTit		:= ""
+Local nStatuHttp	:= 0
+Local nTimeOut		:= 120
 LOCAL nz			:= 0
-local nNum			:= 0
-Local nNumAux := 0
-Local lContinua := .T.
-Local nRegSE1 := 0
-Local cQ := ""
-Local cFilAntSav := ""
-Local cChaveTit := ""
-Local lInvSinal := .F.
-Local nDiasErro := 0
-Local nTit := 0
-Local cDoc := ""
-Local nRecEnvio := 0
-Local nDiasAguar := 0
-Local cPrefVei := ""
-Local cFormaBol := ""
-Local nPos := 0
-Local xRet := Nil
+Local nNum			:= 0
+Local nNumAux		:= 0
+Local nRegSE1		:= 0
+Local nDiasErro		:= 0
+Local nTit			:= 0
+Local nRecEnvio		:= 0
+Local nDiasAguar	:= 0
+Local nPos			:= 0
+Local lContinua		:= .T.
+Local lInvSinal		:= .F.
+Local aOps			:= {}
+Local aHeadOut		:= {}
+Local xPostRet		:= nil
+Local xRet			:= Nil
 
-Local nRecRep := 0
-Local cEmpJob := ""
-Local cFiJob := ""
+Local cEmpJob 	:= ""
+Local cFiJob 	:= ""
+Local nRecRep 	:= 0
 
-private lIsBlind := IsBlind() .OR. Type("__LocalDriver") == "U"
+Private lIsBlind := IsBlind() .OR. Type("__LocalDriver") == "U"
 
 If !Empty(aParam)
 	If ValType(aParam[1][1]) == "C"
@@ -69,13 +70,17 @@ IF lIsBlind
 	RpcSetType(3)
 	RpcSetEnv( cEmpJob , cFiJob )
 	
-	If !LockByName("CMVSAP17")
-		Alert("JOB já em Execução : CMVSAP17 " + DTOC(dDATABASE) + " - " + TIME() )
-		RpcClearEnv()
-		Return
-	Else
-		Conout("Conexão realizada com sucesso : CMVSAP17 " + DTOC(dDATABASE) + " - " + TIME() )
-	EndIf
+	IF nRecRep == 0
+		If !LockByName("CMVSAP17") 
+			Conout("JOB ja em Execucao : CMVSAP17 " + DTOC(dDATABASE) + " - " + TIME() )
+			RpcClearEnv()
+			Return
+		Else
+			Conout("Conexao realizada com sucesso : CMVSAP17 " + DTOC(dDATABASE) + " - " + TIME() )
+		EndIf
+	ELSE
+		Conout("Conexao realizada com sucesso : CMVSAP17 " + DTOC(dDATABASE) + " - " + TIME() )
+	ENDIF
 EndIF
 
 cUser		:= allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
@@ -97,14 +102,13 @@ endif
 cQ := "SELECT SZ7.*,SZ7.R_E_C_N_O_ SZ7_RECNO "
 cQ += "FROM "+RetSqlName("SZ7")+" SZ7 "
 //cQ += "WHERE (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"') OR (Z7_XSTATUS = 'A' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasAguar)+"' AND Z7_XDTINC < '"+dTos(dDataBase-1)+"')) "
-cQ += "WHERE (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"')) "
-//cQ += "WHERE Z7_XSTATUS = 'P' "
-cQ += "AND Z7_XTABELA = 'SE1' "
-//cQ += " AND Z7_XLOTE = '0000240802' "
-cQ += "AND D_E_L_E_T_ <> '*' "
+cQ += "WHERE SZ7.D_E_L_E_T_ <> '*' "
+cQ += "AND SZ7.Z7_XTABELA = 'SE1' "
 
-If nRecRep > 0
-	cQ += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
+If nRecRep == 0
+	cQ += " 	AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + dTos( dDataBase - nDiasErro ) + "')) "
+Else
+	cQ += " 	AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
 EndIf
 
 cQ += " ORDER BY SZ7.R_E_C_N_O_ "
@@ -209,7 +213,7 @@ while !(cAliasNF)->(Eof())
 	xPostRet	:= httpQuote( cUrl /*<cUrl>*/, "GET" /*<cMethod>*/, /*[cGETParms]*/, /*[cPOSTParms]*/, nTimeOut /*[nTimeOut]*/, aHeadOut /*[aHeadStr]*/, @cHeadRet /*[@cHeaderRet]*/ )
 	
 	nStatuHttp	:= 0
-	nStatuHttp	:= httpGetStatus()
+	nStatuHttp	:= httpGetStatus(@cErro)
 	
 	cTimeFin	:= time()
 	cTimeProc	:= elapTime( cTimeIni, cTimeFin )

@@ -11,7 +11,6 @@ user function CMVSAP02( aParam )
 	local oWsdl
 	local cQry 		    := ""
 	local cAliasQry     := ""
-	local aOps			:= {}
 	local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
 	local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
 	local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
@@ -20,22 +19,24 @@ user function CMVSAP02( aParam )
 	local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
 	//local cUrl		:= allTrim( superGetMv( "CAOASAP02A"	, , "http://srvtvt05caoa.caoa.com.br:51400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c") )
 	local cUrl			:= ""//allTrim( superGetMv( "CAOASAP02A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c") )
-	local aHeadOut		:= {}
 	local cHeadRet		:= ""
 	local cAutorizat	:= ""
 	local cTimeIni		:= ""
 	local cTimeFin		:= ""
 	local cTimeProc		:= ""
-	local xPostRet		:= nil
 	local nStatuHttp	:= 0
 	local nTimeOut		:= 120
 	Local nDiasErro 	:= 0
 	Local nDiasAguar 	:= 0
+	local aHeadOut		:= {}
+	local aOps			:= {}
+	local xPostRet		:= nil
 	
-	Local nRecRep := 0
-	Local cEmpJob := ""
-	Local cFilJob := ""
-
+	Local nRecRep 		:= 0
+	Local cEmpJob 		:= ""
+	Local cFilJob 		:= ""
+	Local cHttpError 	:= ""
+	
 	Private lIsBlind := IsBlind() .OR. Type("__LocalDriver") == "U"
 
 	If !Empty(aParam)
@@ -53,14 +54,17 @@ user function CMVSAP02( aParam )
 	IF lIsBlind
 		RpcSetType(3)
 		RpcSetEnv( cEmpJob , cFilJob )
-
-		If !LockByName("CMVSAP02")
-			Conout("JOB já em Execução : CMVSAP02 " + DTOC(dDATABASE) + " - " + TIME() )
-			RpcClearEnv()
-			Return
-		Else
+		IF nRecRep == 0
+			If !LockByName("CMVSAP02") 
+				Conout("JOB já em Execução : CMVSAP02 " + DTOC(dDATABASE) + " - " + TIME() )
+				RpcClearEnv()
+				Return
+			Else
+				Conout("Conexão realizada com sucesso : CMVSAP02 " + DTOC(dDATABASE) + " - " + TIME() )
+			EndIf
+		ELSE
 			Conout("Conexão realizada com sucesso : CMVSAP02 " + DTOC(dDATABASE) + " - " + TIME() )
-		EndIf
+		ENDIF
 	EndIF
 
 	cUser		:= allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
@@ -95,12 +99,12 @@ user function CMVSAP02( aParam )
 	cQry := "SELECT SZ7.*,SZ7.R_E_C_N_O_ SZ7_RECNO "
 	cQry += "FROM "+RetSqlName("SZ7")+" SZ7 "
 	//cQry += "WHERE (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"') OR (Z7_XSTATUS = 'A' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasAguar)+"' AND Z7_XDTINC < '"+dTos(dDataBase-1)+"')) "
-	cQry += "WHERE (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"')) "
-	//cQry += "WHERE Z7_XSTATUS = 'P' "
-	cQry += "AND Z7_XTABELA = 'SA1' "
-	cQry += "AND D_E_L_E_T_ <> '*' "
-
-	If nRecRep > 0
+	cQry += "WHERE  SZ7.Z7_XTABELA = 'SA1' "
+	cQry += "	AND SZ7.D_E_L_E_T_ <> '*' "
+	
+	If nRecRep == 0
+		cQry += " AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"')) "
+	Else
 		cQry += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
 	EndIf
 
@@ -119,7 +123,7 @@ user function CMVSAP02( aParam )
 		xPostRet	:= httpQuote( cUrl /*<cUrl>*/, "GET" /*<cMethod>*/, /*[cGETParms]*/, /*[cPOSTParms]*/, nTimeOut /*[nTimeOut]*/, aHeadOut /*[aHeadStr]*/, @cHeadRet /*[@cHeaderRet]*/ )
 
 		nStatuHttp	:= 0
-		nStatuHttp	:= httpGetStatus()
+		nStatuHttp	:= httpGetStatus(@cHttpError)
 
 		cTimeFin	:= time()
 		cTimeProc	:= elapTime( cTimeIni, cTimeFin )
@@ -133,6 +137,7 @@ user function CMVSAP02( aParam )
 		conout(" [SAP] [CMVSAP02] Status Http (200 a 299 ok)...: " + allTrim( str( nStatuHttp ) ) )
 		conout(" [SAP] [CMVSAP02] Retorno......................: " + allTrim( xPostRet ) )
 		conout(" [SAP] [CMVSAP02] * * * * * * * * * * * * * * * * * * * * ")
+		
 		//alert(nStatuHttp)
 		if nStatuHttp >= 200 .and. nStatuHttp <= 299
 			memoWrite( "\" + funName() + ".wsdl", xPostRet )
@@ -1015,7 +1020,9 @@ Return (cText)
 
 // chamada via job por arquivo .INI
 user function xCMVSA02(xParam1,xParam2,xParam3)
-
+Default xParam1 := '01'
+Default xParam2 := '2010022001'
+Default xParam3 := '1023159'
 U_CMVSAP02({{xParam1,xParam2,Val(xParam3)}})
 
 Return()
