@@ -82,7 +82,7 @@ Begin Sequence
 		_oJsonRet := JsonObject():new()
 		_oJsonRet['Code'] 		:= _aRet[1]
 		_oJsonRet['Message']	:= _aRet[2]
-		_oJsonRet['Documentos'] := _aRet[3]:GetJsonText("Notas")
+		_oJsonRet['Response']	:= _aRet[3]
 		::SetResponse( _oJsonRet )
 	Else	// caso retorne erro na consulta
 		_oJsonRet := JsonObject():new()

@@ -144,11 +144,10 @@ Local _cAliasPesq	:= GetNextAlias()
 Local cTpNf			:= AllTrim(_oJson:GetJsonText("tipo_nf")) 
 Local cDtIni		:= AllTrim(_oJson:GetJsonText("data_ini"))
 Local cDtFim        := AllTrim(_oJson:GetJsonText("data_fim"))
-Local cXml			:= ""
 Local _lRet			:= .F.
 Local _cDocNf		:= ""
 Local _cSerieNf		:= ""
-Local _dData
+Local _cData
 Local _cChave
 Local oNota
 
@@ -163,14 +162,24 @@ Begin Sequence
 		(_cAliasPesq)->(DbCloseArea())
 	EndIf
 
+    // Criar um array para armazenar as NFs
+    _oJsonRet				:= JsonObject():new()
+	_oJsonRet["Documentos"]	:= {}
+
     iF cTpNf == "S" //Se for NF de Saida
 	
 		// Query de busca das NFs que possuem a RG Log como transportadora
 		cQuery := " SELECT SF2.R_E_C_N_O_ NREGSF2 "															+ CRLF
 		cQuery += " FROM "+ RetSQLname("SF2") + " SF2 "                                                     + CRLF
 		cQuery += " WHERE SF2.D_E_L_E_T_ = ' ' "                                                            + CRLF
-		cQuery += "   AND SF2.F2_CHVNFE = '" + cChave + "' "												+ CRLF  // Buscar pela chave da NFs transmitida
-		//cQuery += "   AND SF2.F2_TRANSP IN ('000002', '000003', '000004', '000007', '000009', '000010') "	+ CRLF  // Transportadoras que são da RG Log         
+		If cDtIni == cDtFim // se as datas forem iguais busca a data igual
+            cQuery += "   AND SF2.F2_EMISSAO = '" + cDtIni + "' "                                           + CRLF
+        Else // se forem diferentes busca entre datas
+            cQuery += "   AND SF2.F2_EMISSAO >= '" + cDtIni + "' AND SF2.F2_EMISSAO <= '" + cDtfIM + "' "   + CRLF
+        EndIf
+		cQuery += "   AND SF2.F2_CHVNFE <> ' ' "            												+ CRLF  // Buscar os documentos que possuem chave
+		// Transportadoras que são da RG Log - verificar a possibilidade de criacao de parâmetro      
+		cQuery += "   AND SF2.F2_TRANSP IN ('000002', '000003', '000004', '000007', '000009', '000010') "	+ CRLF    
 		cQuery += " ORDER BY SF2.F2_EMISSAO DESC " 															+ CRLF
 		
 		cQuery := ChangeQuery(cQuery) 
@@ -181,15 +190,30 @@ Begin Sequence
 			Break
 		EndIf
 
-		SF2->(DbGoto((_cAliasPesq)->NREGSF2))
+        (_cAliasPesq)->(DbGoTop())
+        
+        While (_cAliasPesq)->(!Eof())
 
-		_cDocNf		:= SF2->F2_DOC
-		_cSerieNf	:= SF2->F2_SERIE
+            SF2->(DbGoto((_cAliasPesq)->NREGSF2))
 
-		//cXml := U_ZCONSXML( _cDocNf, _cSerieNf) // Funcao que consulta o XML
+            _cDocNf		:= SF2->F2_DOC
+		    _cSerieNf	:= AllTrim(SF2->F2_SERIE)
+            _cData      := DtoS(SF2->F2_EMISSAO)  // Converte a data para string no formato "YYYYMMDD"
+            _cChave     := SF2->F2_CHVNFE
+        
+            // Cria o objeto JSON para cada nota fiscal
+            oNota := JsonObject():New()
+            oNota["Documento"]  := _cDocNf
+            oNota["Serie"]      := _cSerieNf
+            oNota["Data"]       := _cData
+            oNota["Chave"]      := _cChave
 
-		_oJsonRet			:= JsonObject():new()
-		_oJsonRet["XML"]	:= cXml
+            // Adiciona o objeto ao "array" no formato manual
+            aAdd(_oJsonRet["Documentos"], oNota)
+            
+            (_cAliasPesq)->(Dbskip())
+
+        EndDo
 	
 		_lRet := .T.
 
@@ -199,13 +223,14 @@ Begin Sequence
 		cQuery := " SELECT SF1.R_E_C_N_O_ NREGSF1 "															+ CRLF
 		cQuery += " FROM "+ RetSQLname("SF1") + " SF1 "                                                     + CRLF
 		cQuery += " WHERE SF1.D_E_L_E_T_ = ' ' "                                                            + CRLF
-        If cDtIni == cDtFim
+        If cDtIni == cDtFim // se as datas forem iguais busca a data igual
             cQuery += "   AND SF1.F1_EMISSAO = '" + cDtIni + "' "                                           + CRLF
-        Else
+        Else // se forem diferentes busca entre datas
             cQuery += "   AND SF1.F1_EMISSAO >= '" + cDtIni + "' AND SF1.F1_EMISSAO <= '" + cDtfIM + "' "   + CRLF
-        EndIf
-		cQuery += "   AND SF1.F1_CHVNFE <> ' ' "            												+ CRLF  // Buscar pela chave da NFs transmitida
-		//cQuery += "   AND SF1.F1_TRANSP IN ('000002', '000003', '000004', '000007', '000009', '000010') "	+ CRLF  // Transportadoras que são da RG Log         
+        EndIf 
+		cQuery += "   AND SF1.F1_CHVNFE <> ' ' "            												+ CRLF  // Buscar os documentos que possuem chave
+		// Transportadoras que são da RG Log - verificar a possibilidade de criacao de parâmetro      
+		cQuery += "   AND SF1.F1_TRANSP IN ('000002', '000003', '000004', '000007', '000009', '000010') "	+ CRLF  
 		cQuery += " ORDER BY SF1.F1_EMISSAO DESC " 															+ CRLF
 		
 		cQuery := ChangeQuery(cQuery) 
@@ -217,10 +242,6 @@ Begin Sequence
 		EndIf
 
         (_cAliasPesq)->(DbGoTop())
-
-        // Criar um array para armazenar as NFs
-        _oJsonRet			:= JsonObject():new()
-		_oJsonRet["Notas"]	:= {}
         
         While (_cAliasPesq)->(!Eof())
 
@@ -228,18 +249,18 @@ Begin Sequence
 
             _cDocNf		:= SF1->F1_DOC
 		    _cSerieNf	:= AllTrim(SF1->F1_SERIE)
-            _dData      := Dtoc(SF1->F1_EMISSAO)  // Converte a data para string no formato "YYYYMMDD"
+            _cData      := DtoS(SF1->F1_EMISSAO)  // Converte a data para string no formato "YYYYMMDD"
             _cChave     := SF1->F1_CHVNFE
         
             // Cria o objeto JSON para cada nota fiscal
             oNota := JsonObject():New()
             oNota["Documento"]  := _cDocNf
             oNota["Serie"]      := _cSerieNf
-            oNota["Data"]       := _dData
+            oNota["Data"]       := _cData
             oNota["Chave"]      := _cChave
 
             // Adiciona o objeto ao "array" no formato manual
-            aAdd(_oJsonRet["Notas"], oNota)
+            aAdd(_oJsonRet["Documentos"], oNota)
             
             (_cAliasPesq)->(Dbskip())
 
