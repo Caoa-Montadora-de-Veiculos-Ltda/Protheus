@@ -8,34 +8,34 @@
 Integracao de Clientes com SAP
 */
 user function ZSAPF002( aParam )
-	local oWsdl
-	local cQry 		    := ""
-	local cAliasQry     := ""
-	local aOps			:= {}
-	local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
-	local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
-	local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
-	local nPortProxy	:= ""//superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
-	local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
-	local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
-	//local cUrl		:= allTrim( superGetMv( "CAOASAP02A"	, , "http://srvtvt05caoa.caoa.com.br:51400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c") )
-	local cUrl			:= ""//allTrim( superGetMv( "CAOASAP02A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c") )
-	local aHeadOut		:= {}
-	local cHeadRet		:= ""
-	local cAutorizat	:= ""
-	local cTimeIni		:= ""
-	local cTimeFin		:= ""
-	local cTimeProc		:= ""
-	local xPostRet		:= nil
-	local nStatuHttp	:= 0
-	local nTimeOut		:= 120
+	Local oWsdl
+	Local cQry 		    := ""
+	Local cAliasQry     := ""
+	Local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
+	Local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
+	Local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
+	Local nPortProxy	:= ""//superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
+	Local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
+	Local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
+	//Local cUrl		:= allTrim( superGetMv( "CAOASAP02A"	, , "http://srvtvt05caoa.caoa.com.br:51400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c") )
+	Local cUrl			:= ""//allTrim( superGetMv( "CAOASAP02A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c") )
+	Local cHeadRet		:= ""
+	Local cAutorizat	:= ""
+	Local cTimeIni		:= ""
+	Local cTimeFin		:= ""
+	Local cTimeProc		:= ""
+	Local cFilJob 		:= ""
+	Local cHttpError 	:= ""
+	Local cEmpJob 		:= ""
+	Local nStatuHttp	:= 0
+	Local nTimeOut		:= 120
 	Local nDiasErro 	:= 0
 	Local nDiasAguar 	:= 0
+	Local nRecRep 		:= 0
+	Local aOps			:= {}
+	Local aHeadOut		:= {}
+	Local xPostRet		:= nil
 	
-	Local nRecRep := 0
-	Local cEmpJob := ""
-	Local cFilJob := ""
-
 	Private lIsBlind := IsBlind() .OR. Type("__LocalDriver") == "U"
 
 	If !Empty(aParam)
@@ -54,11 +54,17 @@ user function ZSAPF002( aParam )
 		RpcSetType(3)
 		RpcSetEnv( cEmpJob , cFilJob )
 
-		If !LockByName("ZSAPF002")
-			Conout("JOB já em Execução : ZSAPF002 " + DTOC(dDATABASE) + " - " + TIME() )
-			RpcClearEnv()
-			Return
-		EndIf
+		IF nRecRep == 0
+			If !LockByName("ZSAPF002") 
+				Conout("JOB ja em Execucao : ZSAPF002 " + DTOC(dDATABASE) + " - " + TIME() )
+				RpcClearEnv()
+				Return
+			Else
+				Conout("Conexao realizada com sucesso : ZSAPF002 " + DTOC(dDATABASE) + " - " + TIME() )
+			EndIf
+		ELSE
+			Conout("Conexao realizada com sucesso : ZSAPF002 " + DTOC(dDATABASE) + " - " + TIME() )
+		ENDIF
 	EndIF
 
 	cUser		:= allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
@@ -91,15 +97,15 @@ user function ZSAPF002( aParam )
 	*/
 	
 	cQry := "SELECT SZ7.*,SZ7.R_E_C_N_O_ SZ7_RECNO "
-	cQry += "FROM "+RetSqlName("SZ7")+" SZ7 "
-	//cQry += "WHERE (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"') OR (Z7_XSTATUS = 'A' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasAguar)+"' AND Z7_XDTINC < '"+dTos(dDataBase-1)+"')) "
-	cQry += "WHERE (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"')) "
-	//cQry += "WHERE Z7_XSTATUS = 'P' "
-	cQry += "AND Z7_XTABELA = 'SA1' "
-	cQry += "AND D_E_L_E_T_ <> '*' "
+	cQry += "FROM " + RetSqlName("SZ7") + " SZ7 "
+	cQry += "WHERE "
+	cQry += "		SZ7.Z7_XTABELA = 'SA1' "
+	cQry += "	AND SZ7.D_E_L_E_T_ <> '*' "
 
-	If nRecRep > 0
-		cQry += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
+	If nRecRep == 0
+		cQry += " 	AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + dTos(dDataBase-nDiasErro) + "')) "
+	Else
+		cQry += " 	AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
 	EndIf
 
 	cAliasQry := GetNextAlias()
@@ -117,7 +123,7 @@ user function ZSAPF002( aParam )
 		xPostRet	:= httpQuote( cUrl /*<cUrl>*/, "GET" /*<cMethod>*/, /*[cGETParms]*/, /*[cPOSTParms]*/, nTimeOut /*[nTimeOut]*/, aHeadOut /*[aHeadStr]*/, @cHeadRet /*[@cHeaderRet]*/ )
 
 		nStatuHttp	:= 0
-		nStatuHttp	:= httpGetStatus()
+		nStatuHttp	:= httpGetStatus(@cHttpError)
 
 		cTimeFin	:= time()
 		cTimeProc	:= elapTime( cTimeIni, cTimeFin )

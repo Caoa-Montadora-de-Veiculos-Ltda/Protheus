@@ -13,7 +13,6 @@ user function CMVSAP08( aParam )
 	local cQry			:= ""
 	local cAliasQry		:= ""
 	local cAliasCT2		:= ""
-	local aOps			:= {}
 	local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
 	local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
 	local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
@@ -21,29 +20,30 @@ user function CMVSAP08( aParam )
 	local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
 	local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
 	local cUrl			:= ""//allTrim( superGetMv( "CAOASAP08A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c") )
-	local aHeadOut		:= {}
 	local cHeadRet		:= ""
 	local cAutorizat	:= ""
 	local cTimeIni		:= ""
 	local cTimeFin		:= ""
 	local cTimeProc		:= ""
-	local xPostRet		:= nil
+	Local cSerie		:= ""
+	Local cNota 		:= ""
+	Local cUsu			:= ""
+	Local cTipoDoc		:= ""
 	local nStatuHttp	:= 0
 	local nTimeOut		:= 120
 	Local nz			:= 1
-	Local cNota := ""
-	Local cSerie := ""
-	Local cUsu := ""
-	Local cTipoDoc := ""
-	Local nDiasErro	:= 0
+	Local nDiasErro		:= 0
 	Local nDiasProces 	:= 30
-	Local nPos := 0
-	Local xRet := Nil
+	Local nPos 			:= 0
+	local aOps			:= {}
+	local aHeadOut		:= {}
+	local xPostRet		:= nil
+	Local xRet 			:= Nil
 	
 	Local nRecRep := 0
 	Local cEmpJob := ""
 	Local cFilJob := ""
-
+	Local cErro   := ""
 	private lIsBlind := (IsBlind() .OR. Type("__LocalDriver") == "U") .and. type('httpheadin->main') == 'U' 
 	//Para previnir erro quando for chamado via webservice valida se a variavel httpheadin->main existe 
 
@@ -59,17 +59,22 @@ user function CMVSAP08( aParam )
 		Endif
 	Endif		 
 	
-	IF lIsBlind
+	IF lIsBlind //.and. nRecRep == 0
 		RpcSetType(3)
 		RpcSetEnv( cEmpJob , cFilJob )
 
-		If !LockByName("CMVSAP08")
-			Alert("JOB já em Execução : CMVSAP08 " + DTOC(dDATABASE) + " - " + TIME() )
-			RpcClearEnv()
-			Return
-		Else
-			Conout("Conexão realizada com sucesso : CMVSAP08 " + DTOC(dDATABASE) + " - " + TIME() )
-		EndIf
+		IF nRecRep == 0
+			If !LockByName("CMVSAP08") 
+				Conout("JOB ja em Execucao : CMVSAP08 " + DTOC(dDATABASE) + " - " + TIME() )
+				RpcClearEnv()
+				Return
+			Else
+				Conout("Conexao realizada com sucesso : CMVSAP08 " + DTOC(dDATABASE) + " - " + TIME() )
+			EndIf
+		ELSE
+			Conout("Conexao realizada com sucesso : CMVSAP08 " + DTOC(dDATABASE) + " - " + TIME() )
+		ENDIF
+		DbSelectArea("SZ7")
 	EndIF
 	
 	cUser		:= allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
@@ -108,34 +113,26 @@ user function CMVSAP08( aParam )
 	cQry += " 			,SZ7.Z7_XDTINC " + CRLF
 	cQry += "			,SZ7.Z7_TIPONF " + CRLF
 	cQry += "			,SZ7.Z7_LOTEINC " + CRLF
-	cQry += " 			,COALESCE ( " + CRLF
-	cQry += " 					(select SZ7B.Z7_XSTATUS  " + CRLF
-	cQry += " 						from " + RetSqlName("SZ7") + " SZ7B " + CRLF
-	cQry += " 						WHERE   SZ7B.Z7_FILIAL  = SZ7.Z7_FILIAL " + CRLF
-	cQry += " 							AND	SZ7B.Z7_XTABELA = SZ7.Z7_XTABELA   " + CRLF
-	cQry += " 							AND SZ7B.Z7_DOCORI  = SZ7.Z7_DOCORI   " + CRLF
-	cQry += " 							AND SZ7B.Z7_SERORI  = SZ7.Z7_SERORI  " + CRLF
-	cQry += " 							AND SZ7B.Z7_CLIFOR  = SZ7.Z7_CLIFOR   " + CRLF
-	cQry += " 							AND SZ7B.Z7_LOJA    = SZ7.Z7_LOJA " + CRLF
-	cQry += "							AND SZ7B.Z7_XCHAVE  = SZ7.Z7_XCHAVE " + CRLF
-	cQry += " 							AND SZ7B.D_E_L_E_T_ = ' ' " + CRLF
-	cQry += " 							AND SZ7B.Z7_XSTATUS = 'E' " + CRLF
-	cQry += " 							AND ROWNUM = 1 ) " + CRLF
-	cQry += " 					, ' ' ) STATUS " + CRLF
+	cQry += " 			,CASE WHEN SZ7.Z7_XSTATUS = 'E' THEN 'E' ELSE ' ' END AS STATUS " + CRLF
 	cQry += " 			,SZ7.R_E_C_N_O_ SZ7_RECNO  " + CRLF
 	cQry += " 		from " + RetSqlName("SZ7") + " SZ7  " + CRLF
 	cQry += " 			WHERE   SZ7.Z7_XSTATUS in ('P','E') " + CRLF
 	cQry += " 				AND SZ7.Z7_FILIAL  = '" + xFILIAL("SZ7") + "' " + CRLF
-	cQry += " 				AND SZ7.Z7_XDTINC >= '" + dTos(dDataBase - nDiasProcess) + "'  " + CRLF
 	cQry += " 				AND SZ7.Z7_XTABELA = 'CT2' " + CRLF
 	cQry += " 				AND SZ7.D_E_L_E_T_ = ' ' " + CRLF
 
-	If nRecRep > 0
-		cQry += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
+	If nRecRep == 0
+		cQry += " 				AND SZ7.Z7_XDTINC >= '" + dTos(dDataBase - nDiasProcess) + "'  " + CRLF
+	Else
+		cQry += "				AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
 	EndIf
 
 	cQry += " ) TDD " + CRLF
-	cQry += " 	WHERE STATUS = ' ' OR (STATUS = 'E' AND  Z7_XDTINC >= '" + dTos(dDataBase - nDiasErro) + "' ) " + CRLF
+	
+	If nRecRep == 0
+		cQry += " 	WHERE STATUS = ' ' OR (STATUS = 'E' AND  Z7_XDTINC >= '" + dTos(dDataBase - nDiasErro) + "' ) " + CRLF
+	endIf
+	
 	cQry += " ORDER BY SZ7_RECNO "
 	
 	//********************************************************************************************************************
@@ -248,7 +245,7 @@ user function CMVSAP08( aParam )
 		xPostRet	:= httpQuote( cUrl /*<cUrl>*/, "GET" /*<cMethod>*/, /*[cGETParms]*/, /*[cPOSTParms]*/, nTimeOut /*[nTimeOut]*/, aHeadOut /*[aHeadStr]*/, @cHeadRet /*[@cHeaderRet]*/ )
 
 		nStatuHttp	:= 0
-		nStatuHttp	:= httpGetStatus()
+		nStatuHttp	:= httpGetStatus(@cErro)
 
 		cTimeFin	:= time()
 		cTimeProc	:= elapTime( cTimeIni, cTimeFin )
@@ -447,7 +444,7 @@ user function CMVSAP08( aParam )
 		
 					cUsu := Alltrim(Subs((cAliasCT2)->CT2_ORIGEM,9,15)) 
 					nPos := aScan( aSimple, {|aVet| aVet[2] == "textoCabecalhoDocumento" } )
-					xRet := oWsdl:SetValue( aSimple[nPos][1] , Substr( IIf(!Empty((cAliasCT2)->CT2_XNOME),Alltrim((cAliasCT2)->CT2_XNOME),IIf(!Empty(cUsu),cUsu,Embaralha((cAliasCT2)->CT2_USERGI))),1,25))
+					xRet := oWsdl:SetValue( aSimple[nPos][1] , Substr( IIf(!Empty((cAliasCT2)->CT2_XNOME),Alltrim((cAliasCT2)->CT2_XNOME),IIf(!Empty(cUsu),cUsu,Embaralha((cAliasCT2)->CT2_USERGI,1))),1,25))
 					If !xRet
 						U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","textoCabecalhoDocumento Erro: " + oWsdl:cError)
 						(cAliasQry)->(dbSkip())
@@ -604,7 +601,7 @@ user function CMVSAP08( aParam )
 					EndIf
 					//--------------------------------------------------------Fim Campos
 				Else
-					Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência.",1,0)	
+					Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistencia.",1,0)	
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","[CMVSAP08] - Envio movimento SAP, Movimento contabilizado com inconsistência."," ")
 					(cAliasQry)->(dbSkip())
 					Loop
