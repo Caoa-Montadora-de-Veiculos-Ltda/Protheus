@@ -179,7 +179,7 @@ Begin Sequence
         EndIf
 		cQuery += "   AND SF2.F2_CHVNFE <> ' ' "            												+ CRLF  // Buscar os documentos que possuem chave
 		// Transportadoras que são da RG Log - verificar a possibilidade de criacao de parâmetro      
-		cQuery += "   AND SF2.F2_TRANSP IN ('000002', '000003', '000004', '000007', '000009', '000010') "	+ CRLF    
+		cQuery += "   AND SF2.F2_TRANSP IN ('000002', '000003', '000004', '000007', '000009', '000010', '000013', '000014') "	+ CRLF    
 		cQuery += " ORDER BY SF2.F2_EMISSAO DESC " 															+ CRLF
 		
 		cQuery := ChangeQuery(cQuery) 
@@ -230,7 +230,7 @@ Begin Sequence
         EndIf 
 		cQuery += "   AND SF1.F1_CHVNFE <> ' ' "            												+ CRLF  // Buscar os documentos que possuem chave
 		// Transportadoras que são da RG Log - verificar a possibilidade de criacao de parâmetro      
-		cQuery += "   AND SF1.F1_TRANSP IN ('000002', '000003', '000004', '000007', '000009', '000010') "	+ CRLF  
+		cQuery += "   AND SF1.F1_TRANSP IN ('000002', '000003', '000004', '000007', '000009', '000010', '000013', '000014') "	+ CRLF  
 		cQuery += " ORDER BY SF1.F1_EMISSAO DESC " 															+ CRLF
 		
 		cQuery := ChangeQuery(cQuery) 
