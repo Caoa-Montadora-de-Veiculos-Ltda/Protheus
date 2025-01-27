@@ -62,7 +62,7 @@ Recebe 		Json Pedido POST
 @param 		oJson
 @type 		function
 @ Obs		Os paremetros de token, empresa e filial serão enviados no cabeçalho reader Json
-/*/
+/*/ 
 Static Function ZRESTPRVPR( _oJson, _cEmpFil, _cResp )
 Local _cEmpresa     := ""
 Local _cFilAtu      := ""
@@ -263,7 +263,7 @@ Begin Sequence
 		//_nDesconto	:= Val(_oJson["Itens"][_nPos]:GetJsonText("desconto"))
 		_cItem 		:= Soma1(_cItem)
 		//localizar relacionamento veiculo
-		If ! ZRESTPRVRVeiculo(_cCodProd, _cCodMar, _cModVei, _cSegMod, _cIdItem)  
+		If ! ZRESTPRVRVeiculo(_cCodProd, _cCodMar, _cModVei, _cSegMod, _cPedCli, _cIdItem, _lNovo)  
 			_lGrava := .F. 
 			Exit
 		Endif
@@ -427,6 +427,10 @@ Begin Sequence
 		U_ZRETMsgJson("tpoperacao","Tipo de operacao invalida !")
 		Break
 	Endif  
+	If AllTrim(_cTipoOper) <> "1" 
+		U_ZRETMsgJson("tpoperacao","Permitido somente incluao no Tipo de operacao !")
+		Break
+	Endif
 	//não permitir data de emissão com mais de 1 ano atras
 	If _dTEmissao < _dDataRef
 		U_ZRETMsgJson("dataemissao","Data de emissao do Pedido invalida !")
@@ -457,11 +461,14 @@ Begin Sequence
 			AND SC6.C6_LOJA		= SA1.A1_LOJA
 			AND SC6.C6_PEDCLI 	= %Exp:_cPedCli%
 	EndSql      
+	//Neste caso esta validando o pedido na sua totalidade caso seja necessário  validar iditem existente deverá colocar em loop 
 	//operação incluir 
+	/* Validar com iditem do SC6
 	If (_cAliasPesq)->(!Eof()) .And. _cTipoOper == "1"
 		U_ZRETMsgJson("pedido","Pedido "+_cPedCli+" ja cadastrado !")
 		Break
 	Endif
+	*/
 	//Quando não for inclusao tem que localizar pedido
 	If (_cAliasPesq)->(Eof()) .And. _cTipoOper <> "1"
 		U_ZRETMsgJson("pedidovei","Pedido "+_cPedCli+" nao localizado !")
@@ -582,6 +589,8 @@ If !Empty(_cAliasPesq) .And. Select((_cAliasPesq)) <> 0
 Endif 
 Return _lRet
 
+
+
 //localizar tabela de Veiculo
 Static Function ZRESTPRVPTabela( _cCodMar, _cModVei, _cSegMod, _cFabMod)
 Local _cAliasTab   := GetNextAlias()
@@ -623,7 +632,7 @@ localizar relacionamento veiculo
 @param 
 @type function
 /*/
-Static Function ZRESTPRVRVeiculo(_cCodProd, _cCodMar, _cModVei, _cSegMod, _cIdItem)
+Static Function ZRESTPRVRVeiculo(_cCodProd, _cCodMar, _cModVei, _cSegMod, _cPedCli, _cIdItem, _lNovo)
 Local _cAliasPesq   AS Character
 Local _lRet			AS Logical		
 
@@ -634,6 +643,32 @@ Begin Sequence
 	If ValType(_cIdItem) == "N"  //Garantir que seja caracter
 		_cIdItem := AllTrim(Str(_cIdItem))
 	Endif
+
+	If Empty(_cIdItem)
+		U_ZRETMsgJson("iditem","Produto "+_cCodProd+" com o iditem  não informado !")
+		Break
+	Endif
+
+	//Pesquisar com IDitem
+	BeginSql Alias _cAliasPesq
+		SELECT 	 SC6.R_E_C_N_O_ AS NREGSC6 
+		FROM %Table:SB1% SB1
+       	WHERE SC6.%notDel% 
+			AND SC6.C6_FILIAL  	= %XFilial:SC6%
+			AND SC6.C6_PEDCLI 	= %Exp:_cPedCli%
+			AND SC6.C6_XIDITEM	= %Exp:_cIdItem%
+	EndSql      
+
+	If (_cAliasPesq)->(!Eof()) .And. _lNovo
+		U_ZRETMsgJson("iditem","Pedido "+_cPedCli+" com o iditem "+_cIdItem+" ja possui cadastro !")
+		Break
+	Endif
+	If (_cAliasPesq)->(Eof()) .And. !_lNovo
+		U_ZRETMsgJson("pedidovei","Pedido "+_cPedCli+" com o iditem "+_cIdItem+" nao localizado !")
+		Break
+	Endif
+
+	(_cAliasPesq)->(DbCloseArea())
 	BeginSql Alias _cAliasPesq
 		SELECT 	 SB1.R_E_C_N_O_ AS NREGSB1 
 		FROM %Table:SB1% SB1
