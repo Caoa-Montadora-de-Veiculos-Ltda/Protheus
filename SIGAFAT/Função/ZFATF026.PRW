@@ -806,11 +806,11 @@ Begin Sequence
 	_cJoin 	+= 	CRLF +"		AND VRK.D_E_L_E_T_ = ' ' "
 
     _cJoin 	+= CRLF + " JOIN " + RetSqlName("ZZP") + " ZZP "
-    _cJoin 	+= CRLF + "     ON  ZZP.ZZP_FILIAL = C6_XFILPVR "
+    _cJoin 	+= CRLF + "     ON  ZZP.ZZP_FILIAL = SC6.C6_XFILPVR "
     _cJoin 	+= CRLF + "     AND ZZP.ZZP_CODPRV = SC6.C6_XCODPVR " 
     _cJoin 	+= CRLF + "     AND ZZP.ZZP_CODCLI = SC6.C6_CLI " 
     _cJoin 	+= CRLF + "     AND ZZP.ZZP_LOJCLI = SC6.C6_LOJA " 
-    _cJoin 	+= CRLF + "     AND ZZP.ZZP_CODPRD = C6_PRODUTO " 
+    _cJoin 	+= CRLF + "     AND ZZP.ZZP_CODPRD = SC6.C6_PRODUTO " 
 	If !Empty(_cFabMod)
     	_cJoin 	+= CRLF + "     AND ZZP.ZZP_FABMOD = '"+_cFabMod+"' "  
 	Endif
@@ -899,7 +899,7 @@ Begin Sequence
 			Break
 		Endif  
 	ElseIf _nOpcEmp == 2
-		U_XZFT19ET(_cAliasEmp)   //localizado em ZFATF019
+		U_XZFT19ET(_cAliasEmp, _nQtde)   //localizado em ZFATF019
 	Endif
 End Sequence
 If Select(_cAliasEmp) <> 0
@@ -1043,7 +1043,9 @@ Return _lRet
 Static Function AjustaZZP(_aReg, _cFilPrev, _cCodPrev, _nOpc, _aLiberado)
 Local _cStatus 			:= " "
 Local _cWhere			:= ""
-Local _cStatusPrevN		:= "101"   	//Pedido Gravado com Sucesso
+//Local _cStatusPrevN		:= "101"   	//Pedido Gravado com Sucesso
+Local _cStatusResiduo   := "130"
+Local _CodResiduo		:= "R"
 //Local _nQtde	:= 0
 
 Local _nPos 
@@ -1076,7 +1078,8 @@ Begin Sequence
     _cQuery := " UPDATE " + RetSqlName("SC6")+ " SC6 "
     _cQuery += " SET SC6.C6_XFILPVR 	= '" + Criavar("C6_XFILPVR") + "' "
     _cQuery += "    ,SC6.C6_XCODPVR  	= '" + Criavar("C6_XCODPVR" ) + "' "
-    _cQuery += "    ,SC6.C6_XRESSTA  	= '" + _cStatusPrevN + "' "
+    _cQuery += "    ,SC6.C6_XRESSTA  	= '" + _cStatusResiduo + "' "
+    _cQuery += "    ,SC6,C6_BLQ  		= '" + _CodResiduo + "' "
     _cQuery += " WHERE D_E_L_E_T_  		= ' ' "
 	_cQuery += " 	AND SC6.C6_FILIAL 	= '" + FWxFilial("SC6") + "' "
     //_cQuery += "   	AND SC6.C6_PRODUTO	= '" +ZZP->ZZP_CODPRD+ "' "  //não colocar produto na teoria quem não possui chassi não foi selecionado na previsão

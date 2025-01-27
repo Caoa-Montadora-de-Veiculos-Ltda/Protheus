@@ -1217,6 +1217,7 @@ Begin Sequence
     		 		AND SC6.C6_QTDVEN  	> SC6.C6_QTDENT 
     		 		AND SC6.C6_NOTA     = ' ' 
     		 		AND SC6.C6_BLQ      = ' ' 
+					AND SC6.C6_BLQ		= ' '
 				GROUP BY SC6.C6_CLI
 						,SC6.C6_LOJA
 						,SA1.A1_CGC

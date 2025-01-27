@@ -145,6 +145,7 @@ Local _cWhere 		:= ""				As Character
 Local _cIdItem		:= ""				As Character
 Local _cStatus    	:= ""				As Character 
 Local _cOcorrencia 	:= ""				As Character 
+Local _cNotaFis		:= ""				As Character // XML Nota Fiscal
 Local _nQtdePed		:= 0 				As Numeric 
 Local _nQtdeLib 	:= 0 				As Numeric
 Local _nQtdeFat		:= 0 				As Numeric 
@@ -175,6 +176,7 @@ Begin Sequence
 				, SC6.C6_QTDVEN AS QTDEPED
 				, SC6.C6_QTDLIB AS QTDELIB
 				, SC6.C6_QTDLIB AS QTDEFAT
+				, SC6.C6_BLQ
 		FROM %Table:SC6% SC6
 		JOIN %Table:SA1% SA1
 			ON	SA1.%notDel%
@@ -225,7 +227,8 @@ Begin Sequence
 					U_ZRETMsgJson("ok2",)  //neste caso ainda não tem chassi, retono mesmo assim diferente do erro chassi 466
 				Endif	
 			ElseIf !Empty((_cAliasPesq)->C6_XRESSTA)
-				_cStatus 	:= ZRESTPFCLO((_cAliasPesq)->C6_XRESSTA) 
+				_cStatus 	:= ZRESTPFCLO((_cAliasPesq)->C6_XRESSTA)
+				U_ZRETMsgJson(_cStatus,) 
 			//Neste caso tenho divergência
 			Else
 				U_ZRETMsgJson("erropad","Inconsistencia na localização do status ref. ao Pedido  "+_cPedcli)
@@ -235,6 +238,11 @@ Begin Sequence
 			_nQtdePed 		:= (_cAliasPesq)->QTDEPED   //é realizado um a um 
 			_nQtdeLib 		:= (_cAliasPesq)->QTDELIB   //é realizado um a um 
 			_nQtdeFat 		:= If(!Empty((_cAliasPesq)->C6_NOTA) ,1,0)
+			If !Empty((_cAliasPesq)->C6_NOTA)
+				_cNotaFis	:= U_ZCONSXML( (_cAliasPesq)->C6_NOTA , (_cAliasPesq)->C6_SERIE ) // Funcao que consulta o XML
+			Else 
+				_cNotaFis	:= ""	
+			Endif
 
 			Aadd( _aLinha, {"iditem"				, _cIdItem })
 			Aadd( _aLinha, {"status"				, _cStatus })
@@ -245,7 +253,7 @@ Begin Sequence
 			Aadd( _aLinha, {"notafiscalnr"			, (_cAliasPesq)->C6_NOTA })
 			Aadd( _aLinha, {"notafiscalserie"		, (_cAliasPesq)->C6_SERIE })
 			Aadd( _aLinha, {"notafiscalemissao"		, (_cAliasPesq)->C6_DATFAT })
-			Aadd( _aLinha, {"notafiscalxml"			, "" })
+			Aadd( _aLinha, {"notafiscalxml"			, _cNotaFis })
 			Aadd( _aItemRet, _aLinha)
 			(_cAliasPesq)->(DbSkip())
 		EndDo
@@ -292,7 +300,9 @@ Begin Sequence
 	Endif
 	For _nPos := 1 To Len(_aRetMsg)
 		If _aRetMsg[_nPos,1] == Val(_cStatus)
-			_cRet := StrZero(_aRetMsg[_nPos,1],TamSX3("C6_XIDITEM")[1])
+			//_cRet := StrZero(_aRetMsg[_nPos,2],TamSX3("C6_XRESSTA")[1])
+			_cRet := AllTrim(_aRetMsg[_nPos,2])
+			Exit
 		Endif
 	Next
 End Sequence
