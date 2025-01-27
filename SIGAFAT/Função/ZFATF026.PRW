@@ -109,12 +109,12 @@ Begin Sequence
     //Legenda da grade, é obrigatório carregar antes de montar as colunas
     //A=ABERTO;F=FATURADO;C=CANCELADO
 	
-	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'A'  "  	,"WHITE"     ,"Em Aberto")
-	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'L'  "  	,"GREEN"     ,"Liberado Faturamento")
-	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'P'  "  	,"YELOW"     ,"Liberado Parcial")
-    _oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'F'  "  	,"BLUE" 	   	,"Faturado")
-	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'C'  "  	,"RED"       ,"Cancelado")
-	_oBrw:AddLegend("AllTrim(ZZP_STATUS) <> ' '  " 	,"GRAY"      ,"Pendente")
+	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'A'  "  	,"WHITE"     	,"Em Aberto")
+	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'L'  "  	,"GREEN"     	,"Liberado Faturamento")
+	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'P'  "  	,"YELOW"     	,"Liberado Parcial")
+    _oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'F'  "  	,"BLUE" 		,"Faturado")
+	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'C'  "  	,"RED"       	,"Cancelado")
+	_oBrw:AddLegend("AllTrim(ZZP_STATUS) <> ' '  " 	,"GRAY"      	,"Pendente")
 	_oBrw:AddLegend("AllTrim(ZZP_STATUS) = 'B'  " 	,"BLACK"     	,"Bloqueado")
 	
 	_oBrw:SetPreEditCell({|| DbSelectArea(_cAliasZF026), .T.})
@@ -258,6 +258,7 @@ Processar Pedido
 
 Static Function ZFATF026PR(_cFilPrev, _cCodPrev, _oSay)
 Local _cWhere       := ""
+Local _cStatus 		:= ""
 Local _nPos
 Local _aStru
 Local _oTable
@@ -373,6 +374,23 @@ Begin Sequence
 		MSGINFO( "Não existem dados para visualizar", "Atencao" )
 		Break
 	Endif
+	//GAP228-Integração Faturamento Autoware 08/01/2025	
+	_cStatus := (_cAliasZF026)->ZZP_STATUS	
+	While (_cAliasZF026)->(!Eof())
+		If _cStatus <> (_cAliasZF026)->ZZP_STATUS
+			MSGINFO( "Existem itens com status diferente comunicar ADM Sistemas", "Atencao" )
+			Break
+		Endif 
+		(_cAliasZF026)->(DbSkip())
+	EndDo  
+    (_cAliasZF026)->(DbGoTop())
+	//Atualizar os status caso ocorra divergencia
+	If _cCodPrev == ZZN->ZZN_CODPRV .And. ZZN->ZZN_STATUS <>  _cStatus
+		If RecLock("ZZN",.F.)
+			ZZN->ZZN_STATUS :=  _cStatus
+			ZZN->(MsUnLock())
+		Endif
+	Endif  
 	//RegToMemory (_cAliasZF026, .T. /*lInclui*/, .F. /*lDic*/)
 End Sequence
 Return Nil
@@ -414,7 +432,7 @@ Begin Sequence
 	//Verificar quantidades para avaliar se possui chassis
 	ZZP->( DbGoto(_nRegZZP) )
 	//neste caso não foi alterado
-	If ZZP->ZZP_QTELIB  == _nQtdeLib
+	If ZZP->ZZP_QTELIB  == _nQtdeLib .Or. ZZP->ZZP_STATUS == "f" 
 		Break
 	Endif 
 	_nQtdeLZZP 	:= ZZP->ZZP_QTELIB
@@ -444,7 +462,7 @@ Begin Sequence
 		Endif	
 	Else 
 		//deve ser verificada a diferença para calcular o empenho caso seja maior que zero
-		_nQtdeCalc := _nQtdeLib - _nQtdeLZZP 
+		_nQtdeCalc := _nQtdeLib - _nQtdeLZZP  //(_nQtdePed - _nQtdeFat)
 		iF _nQtdeCalc > 0
 			//Qtde utilizada na previsão (com Chassi) e qtde empenho Disponivel
 			_nQtdeChassi := ZFATF026AV(ZZP->ZZP_CODPRD, ZZP->ZZP_FABMOD, ZZP->ZZP_CODPRV, _nQtdeLZZP, _nQtdeLib, @_nQtdEmpenho) 
@@ -960,6 +978,7 @@ Local _aLiberado 	:= {}
 Local _lLiberado	:= .F. 
 Local _lProcessa 	:= .F.
 Local _lRet 		:= .T.
+Local _cStatus 		:= ""
 Local _nRegZZN
 Local _cMsg
 
@@ -1021,7 +1040,7 @@ Begin Sequence
 		Endif	
 		_nRegZZN := ZZN->(Recno())
 		//Funcionalidade para liberar o SC6 da previsão pode ser UPD
-		AjustaZZP(_aReg, _cFilPrev, _cCodPrev, _nOpc, _aLiberado)
+		_cStatus := AjustaZZP(_aReg, _cFilPrev, _cCodPrev, _nOpc, _aLiberado)
 		//Atualizar Cabeçalho
 		If RecLock("ZZN",.F.)
 			If _nOpc == 5  
@@ -1078,14 +1097,15 @@ Begin Sequence
     _cQuery := " UPDATE " + RetSqlName("SC6")+ " SC6 "
     _cQuery += " SET SC6.C6_XFILPVR 	= '" + Criavar("C6_XFILPVR") + "' "
     _cQuery += "    ,SC6.C6_XCODPVR  	= '" + Criavar("C6_XCODPVR" ) + "' "
-    _cQuery += "    ,SC6.C6_XRESSTA  	= '" + _cStatusResiduo + "' "
-    _cQuery += "    ,SC6,C6_BLQ  		= '" + _CodResiduo + "' "
+    _cQuery += "    ,SC6.C6_XRESSTA  	= '" + _cStatusResiduo + "' "   //INCLUÍDO STATUS DE rESIDUO NO SC6
+    _cQuery += "    ,SC6.C6_BLQ  		= '" + _CodResiduo + "' "		//Alterando para status de Residuo "R
     _cQuery += " WHERE D_E_L_E_T_  		= ' ' "
 	_cQuery += " 	AND SC6.C6_FILIAL 	= '" + FWxFilial("SC6") + "' "
     //_cQuery += "   	AND SC6.C6_PRODUTO	= '" +ZZP->ZZP_CODPRD+ "' "  //não colocar produto na teoria quem não possui chassi não foi selecionado na previsão
     _cQuery += "   	AND SC6.C6_XFILPVR	= '" +_cFilPrev+ "' "
     _cQuery += "    AND SC6.C6_XCODPVR	= '" +_cCodPrev+ "' "
-    _cQuery += "    AND SC6.C6_CHASSI	= '" +Space(Len(SC6->C6_CHASSI))+ "' "
+    _cQuery += "    AND SC6.C6_CHASSI	= ' ' "
+    _cQuery += "    AND SC6.C6_NOTA	   <> ' ' "
 	_cQuery += _cWhere
 	_nStatus := TCSqlExec(_cQuery)
 	If (_nStatus < 0)
@@ -1104,6 +1124,8 @@ Begin Sequence
 	_cQuery += " 	AND ZZP.ZZP_FILIAL 	= '" + _cFilPrev + "' "
     _cQuery += "    AND ZZP.ZZP_CODPRV	= '" + _cCodPrev + "' "
     _cQuery += "   	AND ZZP.ZZP_QTELIB	> 0 "
+    _cQuery += "    AND ZZP.ZZP_STATUS 	NOT IN ('F','C') "
+
 	_nStatus := TCSqlExec(_cQuery)
 	If (_nStatus < 0)
     	MsgStop("TCSQLError() " + TCSQLError(), "Atualizacao Empenho SC6")

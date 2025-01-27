@@ -1168,6 +1168,7 @@ Local _cStatusNOK       := "466"    As Character
 Local _cStatusEmp       := "110"    As Character   //indica empenho
 Local _cStatusPrevisao  := "120"    As Character    //item em previsao sem Empenho
 Local _cStatusNPrevisao := "121"    As Character    //item em previsao sem Empenho
+Local _lJob 		    := IsBlind() As Logical
 
 
 Default _aPrevisao  := {}   //  ter um retorno da funÃ§ao GAP167  Previsao de Faturamento
@@ -1238,8 +1239,10 @@ Public  nLinPos                 As Numeric
         If _lPrevisao .And. _nQtdeItem > 0 .And. _nQtdeItem == _nQtdeEmpenho  
             Exit
         Endif
-        oSay:SetText("Preparando pedido: " + (cCabAlias)->C6_NUM+" ...")
-   	    ProcessMessage()
+        If !_lJob .And. ValType(oSay) <> "U"
+            oSay:SetText("Preparando pedido: " + (cCabAlias)->C6_NUM+" ...")
+   	        ProcessMessage()
+        Endif    
         //if (cCabAlias)->LUPD <> "T"
         if (cCabAlias)->LUPD == "T"
             (cCabAlias)->(DbSkip())
@@ -4241,7 +4244,6 @@ Local _aPrevisao := {}
 Local _oSay
 
 Default _nQtdeItem  := 0
-
 	FwMsgRun(,{ |_oSay| fAtuPeds(_cAlias, _oSay, /*cCabTable*/,/*oCabTable*/,/*cNumPed*/,/*cChassi*/, @_aPrevisao, _nQtdeItem  ) }, "Empenhando registros", "Aguarde...")  
 Return _aPrevisao
 
@@ -4267,6 +4269,11 @@ Local _aParam       := {}
 Local _cWhere       := ""
 Local _cJoin        := ""
 Local _cOrderTab    := ""
+Local _nOper        := 1    //Faturamento
+Local _cStatus      := "F"  //Status a pesquisar no ZZP nao poderÃ¡ existir CANCELAR
+Local _cStatusNew   := "F"  //Status a alterar no ZZN
+Local _aMsg         := {}
+
 Local _nPos
 
 Default _cCodPrev   := ""
@@ -4331,8 +4338,9 @@ Begin Sequence
     fLibPed(_oSay, _aRet, _cWhere, _cJoin, _cOrderTab)
     //GAP228 -  Integração Faturamento Autoware
     //          Atualiza itens selecionados os que não foram faturados serão descartados indicado como residuo
-    XZFT19FTAT()
+        //apos o Faturamento atualizar tabela ZZN
 
+    XZFAT9ZZNC(_cStatus, _cStatusNew, _cFilPrev, _cCodPrev, _nOper, _aMsg, .T. /*_lMens*/)
 
 
 End Sequence

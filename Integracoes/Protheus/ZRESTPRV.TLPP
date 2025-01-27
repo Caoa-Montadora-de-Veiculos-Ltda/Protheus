@@ -652,7 +652,7 @@ Begin Sequence
 	//Pesquisar com IDitem
 	BeginSql Alias _cAliasPesq
 		SELECT 	 SC6.R_E_C_N_O_ AS NREGSC6 
-		FROM %Table:SB1% SB1
+		FROM %Table:SC6% SC6
        	WHERE SC6.%notDel% 
 			AND SC6.C6_FILIAL  	= %XFilial:SC6%
 			AND SC6.C6_PEDCLI 	= %Exp:_cPedCli%
