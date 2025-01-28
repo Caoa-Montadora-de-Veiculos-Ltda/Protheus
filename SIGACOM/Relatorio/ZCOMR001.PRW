@@ -6,7 +6,7 @@
 #DEFINE IMP_SPOOL 2
 
 #DEFINE VBOX      080
-#DEFINE HMARGEM   030
+#DEFINE HMARGEM   030 
 #DEFINE MAXBOXH   860 //800 // Tamanho maximo do box Horizontal
 #DEFINE MAXBOXV   600
 #DEFINE INIBOXH   010
@@ -72,7 +72,7 @@ Uso......:              Pedido de Compra > Browse > Outras Acoes > Impr.PC.CAOA
 Obs......:              Modelo especifico. Padrao CAOA. Modelo atual SAP
 =====================================================================================
 */
-USER FUNCTION ZCOMR001(	cAlias, nReg, nOpcx, oReport, oSetup, lIsLoja, lServer, aEmails ,nRecJob,_aMatriz,cFun,lJob)
+USER FUNCTION ZCOMR001(	cAlias, nReg, nOpcx, oReport, oSetup, lIsLoja, lServer, aEmails ,nRecJob,_aMatriz,cFun,lJob,lBotao)
 	LOCAL aArea     := GetArea()
 	LOCAL lEnd		:= .T.
 	LOCAL cFilePrt  := SubStr(ProcName(),3)
@@ -113,6 +113,7 @@ USER FUNCTION ZCOMR001(	cAlias, nReg, nOpcx, oReport, oSetup, lIsLoja, lServer, 
 	DEFAULT lServer    	:= .F.
 	DEFAULT cFun 		:= alltrim(Funname())
 	DEFAULT lJob 		:= .F.
+	DEFAULT lBotao		:= .F.
 
 	/** =================================================================== **/
 	/** ==================== MARCA D'AGUA DE IMPRESSAO ==================== **/
@@ -211,9 +212,9 @@ USER FUNCTION ZCOMR001(	cAlias, nReg, nOpcx, oReport, oSetup, lIsLoja, lServer, 
 
 	// GERAR DADOS PARA IMPRESSAO
 	If !Empty(cPathInServer)
-		REPORTProc(@oReport, @aElements, .F., cNumPc, lIsLoja)
+		REPORTProc(@oReport, @aElements, .F., cNumPc, lIsLoja, lBotao)
 	Else
-		RptStatus( {|lEnd| REPORTProc(@oReport, @aElements, @lEnd, cNumPc, lIsLoja)}, "Gerando Pedido de Compras..." )
+		RptStatus( {|lEnd| REPORTProc(@oReport, @aElements, @lEnd, cNumPc, lIsLoja, lBotao)}, "Gerando Pedido de Compras..." )
 	EndIf
 
 	MS_Flush()
@@ -334,7 +335,7 @@ Data.....:              20/05/19
 Manutencao efetuada:    Criacao
 =====================================================================================
 */
-STATIC FUNCTION REPORTProc(	oReport	, aElements, lEnd , cNumPc , lIsLoja )
+STATIC FUNCTION REPORTProc(	oReport	, aElements, lEnd , cNumPc , lIsLoja, lBotao )
 	LOCAL aArea      := GetArea()
 	LOCAL aAreaSC7   := SC7->(GetArea())
 
@@ -454,8 +455,7 @@ STATIC FUNCTION REPORTProc(	oReport	, aElements, lEnd , cNumPc , lIsLoja )
 	
 	(cAliasSZV)->(DBGoTop())
 
-
-	ImpDet(@oReport,@aElements,lEnd)
+	ImpDet(@oReport,@aElements,lEnd, lBotao)
 
 	If !Empty(cPathInServer)
 		Imprimir( @oReport, aElements, @lEnd ) 
@@ -640,7 +640,7 @@ Data.....:              20/05/19
 Manutencao efetuada:    Criacao
 =====================================================================================
 */
-STATIC FUNCTION ImpDet(oReport,aElements,lEnd)
+STATIC FUNCTION ImpDet(oReport,aElements,lEnd,lBotao)
 	PRIVATE oFont07    := TFontEx():New(oReport,"Arial",07,07,.F.,.T.,.F.) //Fonte criada, definição de altura e tipo de fonte.
 	PRIVATE oFont09    := TFontEx():New(oReport,"Arial",08,08,.F.,.T.,.F.)
 	PRIVATE oFont10    := TFontEx():New(oReport,"Arial",10,10,.F.,.T.,.F.)
@@ -652,7 +652,7 @@ STATIC FUNCTION ImpDet(oReport,aElements,lEnd)
 	PRIVATE oFont18N   := TFontEx():New(oReport,"Arial",21,21,.T.,.T.,.F.)
 	PRIVATE oFont22N   := TFontEx():New(oReport,"Arial",23,23,.T.,.T.,.F.)
 
-	PrtReport(@oReport,@aElements,@lEnd) //,@nLine
+	PrtReport(@oReport,@aElements,@lEnd, Nil,lBotao) //,@nLine
 
 RETURN()
 
@@ -671,7 +671,7 @@ Data.....:              20/05/19
 Manutencao efetuada:    Criacao
 =====================================================================================
 */
-STATIC FUNCTION PrtReport(oReport,aElements,lEnd,nLine)
+STATIC FUNCTION PrtReport(oReport,aElements,lEnd,nLine,lBotao)
 	LOCAL nHPage       := 000
 	LOCAL nVPage       := 000
 	LOCAL nPosV        := 000
@@ -696,7 +696,7 @@ STATIC FUNCTION PrtReport(oReport,aElements,lEnd,nLine)
 	nBaseTxt := 180
 	nBaseCol := 70
 
-	ReportCab(@oReport,@aElements,@lEnd,nPosV,nFolha,nFolhas,@nLine,@nBaseCol,@nBaseTxt)
+	ReportCab(@oReport,@aElements,@lEnd,nPosV,nFolha,nFolhas,@nLine,@nBaseCol,@nBaseTxt,lBotao)
 	
 RETURN()
 
@@ -720,7 +720,7 @@ Data.....:              20/05/19
 Manutencao efetuada:    Criacao
 =====================================================================================
 */
-STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBaseCol,nBaseTxt)
+STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBaseCol,nBaseTxt,lBotao)
 	LOCAL cPictCabec
 	LOCAL lNewPage    := .F.
 	LOCAL nItRef
@@ -1629,7 +1629,8 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 		IncRegua()
 	EndIf
 	
-	SecTotals(@oReport,@lEnd,@aElements,@oColumns,aTotals,@nLine) //,lNewPage,nPageCount)
+	//SecTotals(@oReport,@lEnd,@aElements,@oColumns,aTotals,@nLine) //,lNewPage,nPageCount)
+	SecTotals(@oReport,@lEnd,@aElements,@oColumns,aTotals,@nLine,Nil,Nil,Nil,Nil,lBotao)	
 
 
 	/** =================================================================================================================================== **/
@@ -2258,7 +2259,7 @@ Data.....:              20/05/19
 Manutencao efetuada:    Criacao
 =====================================================================================
 */
-STATIC FUNCTION SecTotals(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage,nPageCount,aHeader,aCols)
+STATIC FUNCTION SecTotals(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage,nPageCount,aHeader,aCols,lBotao)
 	LOCAL nTotIPI    := 0
 	LOCAL nTotICMST  := 0
 	LOCAL nTotItems  := 0
@@ -2297,10 +2298,6 @@ STATIC FUNCTION SecTotals(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage
 
 	LOCAL oSecTotals := {}
 
-	/** MATA120 **/
-	LOCAL aValores   := {}
-	LOCAL aRefImpos  := MaFisRelImp('MT100',{"SC7"})
-
 	LOCAL nOpcX      := 2 //-- VISUALIZACAO
 	LOCAL cAliasC7   := "SC7"
 	LOCAL nOrderC7   := 1
@@ -2320,6 +2317,12 @@ STATIC FUNCTION SecTotals(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage
 		cMoedaSimb := &("MV_SIMB" + Str((cAliasSC7)->C7_MOEDA,01))
 	EndIf
 
+	/** MATA120 **/
+	If !lBotao
+		aValores   := {}
+	EndIf
+	aRefImpos  := MaFisRelImp('MT100',{"SC7"})
+
 	/** =================================================================================================================================== **/
 	/** ============================================= EXECUTA REFRESH NOS VALORES DE IMPOSTOS ============================================= **/
 	/** =================================================================================================================================== **/
@@ -2330,10 +2333,10 @@ STATIC FUNCTION SecTotals(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage
 		If (cAliasSC7)->(EOF())
 			(cAliasSC7)->(DBGoTop())
 		EndIf
-
+ 
 		/** MATA120 ** CALCULA TOTAIS E IMPOSTOS **/
 		// MaFisEnd()
-		If ! MaFisFound("NF")
+		If ! MaFisFound("NF")  //MaFisFound("IT",N) //  
 			/** =================================================================================================================================== **/
 			/** =================================== MONTAGEM DO aHeader E aCols ATRAVES DA FUNCAO FillGetDados ==================================== **/
 			/** =================================================================================================================================== **/
