@@ -170,6 +170,7 @@ oSection := TRSection():New(oReport    ,"Colunas"    ,{cAliasTMP})
     TRCell():New( oSection  ,"MsgSefaz"     ,cAliasTMP  ,'Msgn Sefaz'                  )
     TRCell():New( oSection  ,"F4_DUPLIC"    ,cAliasTMP  ,'Gera Duplicata'              )
     TRCell():New( oSection  ,"W9_TX_FOB"    ,cAliasTMP  ,'Taxa Cambial'                )
+    TRCell():New( oSection  ,"FT_RECNO"     ,cAliasTMP  ,'Reg.SFT'                     )
 
     oReport:PrintDialog()
 
@@ -202,6 +203,8 @@ Static Function  ReportPrint(oReport)
 	Local cCodNatur		:= ""
 	Local cCodChassi	:= ""
 	Local nVlCom		:= 0
+    Local nTam  		:= 10
+    Local nDec  		:= 0
 
     //Monta Tmp
     ZTmpRadio1()
@@ -545,6 +548,7 @@ Static Function  ReportPrint(oReport)
          oSection:Cell( "F1_MUDESTR"):SetValue( (cAliasTMP)->F1_MUDESTR                                                                                     ) //--Mun. Dest. do Transporte	
          oSection:Cell( "F4_DUPLIC" ):SetValue( Alltrim( (cAliasTMP)->F4_DUPLIC )                                                                           ) //--Gera Duplicata
          oSection:Cell( "W9_TX_FOB" ):SetValue( (cAliasTMP)->W9_TX_FOB                                                                                      ) //-- Taxa Cambial'
+         oSection:Cell( "FT_RECNO"  ):SetValue( Alltrim( StrZero((cAliasTMP)->REGFT,nTam,nDec) )                                                                                 ) //-- Registro na SFT
          oSection:PrintLine()	
 
 	    (cAliasTMP)->(dbSkip() )
@@ -592,7 +596,7 @@ Static Function ZTmpRadio1()
 	cQuery += "         D1_BASEISS, D1_ALIQISS, D1_ABATISS, D1_ABATMAT, D1_VALISS , FT_CODBCC , FT_INDNTFR, " + CRLF
 	cQuery += "         D1_VALFRE , D1_DESPESA, D1_CUSTO  , D1_SEGURO , D1_VALACRS, D1_II     , FT_ICMSCOM, D1_TNATREC, D1_CONHEC, " + CRLF
 	cQuery += "         D1_PESO   , FT_MVALPIS, FT_MVALCOF, W6_DTREG_D, W6_DI_NUM , " + CRLF
-
+	cQuery += "         SFT.R_E_C_N_O_ REGFT, " + CRLF
 	cQuery += "        ( Select SYD.YD_PER_II from " + RetSqlName("SYD") + " SYD " + CRLF
  	cQuery += "	          where SYD.YD_FILIAL  = '" +  FWxFilial('SYD') + "' " + CRLF
 	cQuery += "	        	AND SYD.YD_TEC     = SB1.B1_POSIPI " + CRLF
@@ -600,9 +604,8 @@ Static Function ZTmpRadio1()
 	cQuery += "	        	AND SYD.YD_EX_NBM  = SB1.B1_EX_NBM " + CRLF
     cQuery += "	        	AND SYD.D_E_L_E_T_ = ' ' " + CRLF
     cQuery += "	        	AND     ROWNUM     = 1 " + CRLF
-    cQuery += "	        	) as YD_PER_II,  " + CRLF
-
-    cQuery += "         VRK_OPCION, W9_TX_FOB " + CRLF
+    cQuery += "	        	) as YD_PER_II,    " + CRLF
+    cQuery += "         VRK_OPCION, W9_TX_FOB  " + CRLF
 
 	cQuery += " FROM " + RetSQLName('SD1') + " SD1 "																				+ CRLF
 
@@ -728,7 +731,7 @@ Static Function ZTmpRadio1()
 	cQuery += "             D1_BASIMP6, D1_ALQIMP6, D1_VALIMP6, D1_UM     , D1_QUANT  , D1_CHASSI , D1_DESCZFP, D1_DESCZFC, " + CRLF
 	cQuery += "             D1_BASIMP5, D1_ALQIMP5, D1_VALIMP5, D1_PESO   , D1_ABATINS, D1_AVLINSS, D1_ITEM   , D1_SEGURO , " + CRLF
 	cQuery += "             D1_BASEISS, D1_ALIQISS, D1_ABATISS, D1_ABATMAT, D1_VALISS , FT_CODBCC , FT_INDNTFR, D1_CONHEC , " + CRLF
-	cQuery += "             D1_VALFRE , D1_DESPESA, D1_CUSTO  , D1_VALACRS, D1_II     , D1_TNATREC,  " + CRLF
+	cQuery += "             SFT.R_E_C_N_O_,   D1_VALFRE , D1_DESPESA, D1_CUSTO  , D1_VALACRS, D1_II     , D1_TNATREC,  " + CRLF
 	
     cQuery += "	            F1_ESPECIE, F1_CODNFE, F1_MENNOTA, F1_DOC, F1_SERIE, F1_STATUS, F1_TIPO," + CRLF
     cQuery += "             F1_UFORITR, F1_MUORITR, F1_UFDESTR, F1_MUDESTR,  " + CRLF
