@@ -17,14 +17,14 @@ Sugestão de Compras
 User Function ZPECF042()
 
 Local oBrowse	:= Nil
-Local aArea		:= GetArea()
+Local aArea		:= FWGetArea()
 Local nPos
 Local cTitulo	:= "Sugestao de Compras"
 Local oColumn
 
-Static aPrev 	:= {}
-Static _aRet	:= {}
-Static cAlias 	:= GetNextAlias()
+Static aBrow 	:= {}
+Static _aParam	:= {}
+Static cAliasSai 	:= GetNextAlias()
 Static _cFil 	:= FwXFilial("SB1") 
 
 Begin Sequence
@@ -35,21 +35,21 @@ Begin Sequence
 
 	Else
 
-		DbSelectArea(cAlias)
+		DbSelectArea(cAliasSai)
 
 		oBrowse := FWMBrowse():New()
-		oBrowse:SetAlias(cAlias)
+		oBrowse:SetAlias(cAliasSai)
 		oBrowse:SetDescription(cTitulo)
 
-		For nPos := 1 To Len(aPrev)
-			_xValor := aPrev[nPos,2]
+		For nPos := 1 To Len(aBrow)
+			_xValor := aBrow[nPos,2]
 			oColumn := FWBrwColumn():New()
 			//oColumn:SetData({||_aFil[Self:_OBrPlan:nAt,_aColuna[nPos,2]]})
 			oColumn:SetData(&("{ ||" + _xValor + " }"))
-			oColumn:SetTitle(aPrev[nPos,1])
-			oColumn:SetSize(aPrev[nPos,4])
-			oColumn:SetDecimal(aPrev[nPos,5])
-			oColumn:SetPicture(aPrev[nPos,6])
+			oColumn:SetTitle(aBrow[nPos,1])
+			oColumn:SetSize(aBrow[nPos,4])
+			oColumn:SetDecimal(aBrow[nPos,5])
+			oColumn:SetPicture(aBrow[nPos,6])
 			oColumn:SetEdit(.T.)
 			oBrowse:SetColumns({oColumn})
 		Next
@@ -68,11 +68,11 @@ Begin Sequence
 
 End Sequence
 
-If ValType(cAlias) == "C" .And. Select((cAlias)) <> 0
-	(cAlias)->(DbCloseArea())
+If ValType(cAliasSai) == "C" .And. Select((cAliasSai)) <> 0
+	(cAliasSai)->(DbCloseArea())
 Endif    
 
-RestArea(aArea)
+FWRestArea(aArea)
 
 Return
 
@@ -90,21 +90,24 @@ Return
 /*/
 Static Function ProcSuge( _oSay )
 
-Local _aSays	    := {}
-Local _aButtons	    := {}
+Local _aSays	:= {}
+Local _aButtons	:= {}
+
 Local _cCadastro    := OemToAnsi("Sugestão de Compras")
 Local _cTitle  	    := OemToAnsi("Sugestão de Compras")   
-Local _aPar    	    := {}
-Local _nRet			:= 0
 Local _cCodProdDe	:= Space(TamSx3("B1_COD")[1]) 
 Local _cCodProdAte	:= Space(TamSx3("B1_COD")[1]) 
 Local _cMarca	    := Space(TamSx3("BM_CODMAR")[1])
 Local _cGrupo		:= Space(TamSx3("BM_GRUPO")[1])
-Local _dDiaUtil		:= ctod(Space(8))
 Local _cMeses		:= ""
 Local _cChave		:= ""
-Local _lRet			:= .T.
+
+Local _nRet	:= 0
 Local _nPos
+
+Local _dDia	:= ctod(Space(8))
+
+Local _lRet	:= .T.
 
 Begin Sequence
 
@@ -137,11 +140,11 @@ Begin Sequence
 
 	EndIf
 
-	aAdd(_aPar,{1,OemToAnsi("Produto de")			,_cCodProdDe	,"@!"	,".T."	,"SB1"	,".T."	,100	,.F.	}) 
-	aAdd(_aPar,{1,OemToAnsi("Produto ate")			,_cCodProdAte	,"@!"	,".T."	,"SB1"	,".T."	,100	,.F.	}) 
-	aAdd(_aPar,{1,OemToAnsi("Marca")				,_cMarca		,"@!"	,".T."	,"VE1"	,".T."	,100	,.F.	}) 
-	aAdd(_aPar,{1,OemToAnsi("Grupo")				,_cGrupo		,"@!"	,".T."	,"SBM"	,".T."	,100	,.F.	})
-	aAdd(_aPar,{1,OemToAnsi("Retroagir até o dia")	,_dDiaUtil		,"@D"	,".T."	,	    ,".T."	,100	,.T.	})
+	aAdd(_aParam,{1,OemToAnsi("Produto de")				,_cCodProdDe	,"@!"	,".T."	,"SB1"	,".T."	,100	,.F.	}) 
+	aAdd(_aParam,{1,OemToAnsi("Produto ate")			,_cCodProdAte	,"@!"	,".T."	,"SB1"	,".T."	,100	,.F.	}) 
+	aAdd(_aParam,{1,OemToAnsi("Marca")					,_cMarca		,"@!"	,".T."	,"VE1"	,".T."	,100	,.F.	}) 
+	aAdd(_aParam,{1,OemToAnsi("Grupo")					,_cGrupo		,"@!"	,".T."	,"SBM"	,".T."	,100	,.F.	})
+	aAdd(_aParam,{1,OemToAnsi("Retroagir até o dia")	,_dDia			,"@D"	,".T."	,	    ,".T."	,100	,.T.	})
 
 	// Monta Tela principal
 	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo o Processamento da Sugestão de Compras,")) 
@@ -149,7 +152,7 @@ Begin Sequence
 
 	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1										}})
 	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()												}})
-	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aPar,_cTitle,@_aRet,,,.T.,,,,"ZPECF042",.T.,.T.)	}})
+	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aParam,_cTitle,@_aParam,,,.T.,,,,"ZPECF042",.T.,.T.)	}})
 
 	FormBatch( _cCadastro, _aSays, _aButtons )
 
@@ -160,7 +163,7 @@ Begin Sequence
 
 	Endif
 
-	If Len(_aRet) == 0
+	If Len(_aParam) == 0
 
 		Help( , ,OemToAnsi("Atenção"),,OemToAnsi("Necessário informar os parâmetros"),4,1) 
 		_lRet := .F.  
@@ -168,11 +171,11 @@ Begin Sequence
 
 	Endif
 
-	_cCodProdDe		:= _aRet[1]
-	_cCodProdAte	:= _aRet[2]
-	_cMarca			:= _aRet[3]
-	_cGrupo			:= _aRet[4]
-	_cMeses			:= DtoS(_aRet[5])
+	_cCodProdDe		:= _aParam[1]
+	_cCodProdAte	:= _aParam[2]
+	_cMarca			:= _aParam[3]
+	_cGrupo			:= _aParam[4]
+	_cMeses			:= DtoS(_aParam[5])
 
 	SB1->(DbSetOrder(1))
 	If !Empty(_cCodProdDe) .And. !SB1->(DbSeek(FwXFilial("SB1")+_cCodProdDe))
@@ -206,13 +209,13 @@ Begin Sequence
 
 	If Empty(_cMeses)
 
-		MSGINFO("Necessário informar o mês de referencia", "Atenção")
+		MSGINFO("Necessário informar a data de referencia", "Atenção")
 		_lRet := .F.
 		Break
 
 	Endif
 
-	FwMsgRun(,{ |_oSay| BusDad(_cFil,_aRet, @_oSay ) }, "Processando a Sugestão de Compras", "Aguarde...")  
+	FwMsgRun(,{ |_oSay| BusDad(_cFil,_aParam, @_oSay ) }, "Processando a Sugestão de Compras", "Aguarde...")  
 
 End Sequence
 
@@ -236,154 +239,176 @@ Return _lRet
 	(examples)
 	@see (links_or_references)
 /*/
-Static Function BusDad( _cFil , _aRet , _oSay )
+Static Function BusDad( _cFil , _aParam , _oSay )
+
+Local oTable
 
 Local nPos			:= 0
+
 Local aStru			:= {}
-Local oTable
-Local cQuery		:= ""
 Local aCampos		:= {}
+
+Local cQrySai		:= ""
 Local cTable		:= ""
 Local _cCodProdDe	:= ""
 Local _cCodProdAte	:= ""
 Local _cMarca		:= ""
 Local _cGrupo		:= ""
-Local _dDiaUtil		:= ""
+Local _cData
 
-Default _aRet := {"","","",""}
+Local _nDias		:= 0
 
 Begin Sequence
 
-	_cCodProdDe		:= _aRet[1]
-	_cCodProdAte	:= _aRet[2]
-	_cMarca			:= _aRet[3]
-	_cGrupo			:= _aRet[4]
-	_dDiaUtil		:= DiaUtil(_aRet[5]) // Calculo dos dias uteis
+	_cCodProdDe		:= _aParam[1]
+	_cCodProdAte	:= _aParam[2]
+	_cMarca			:= _aParam[3]
+	_cGrupo			:= _aParam[4]
+	_cData			:= DtoS(_aParam[5])
 
-	If Select((cAlias)) <> 0
+	_nDias		:= DiaUtil(_aParam[5]) // Calculo dos dias uteis
 
-		(cAlias)->(DbCloseArea())
+	If !Empty(cAliasSai) .And. Select((cAliasSai)) <> 0
 
-	Endif     
+		(cAliasSai)->(DbCloseArea())
+		Ferase(cAliasSai+GetDBExtension())
+
+	Endif
 
     aCampos := {}
-    Aadd( aCampos, {"SB1", "B1_COD"  	,.T.})	// Cod Produto
-    Aadd( aCampos, {"SB1", "B1_DESC"  	,.T.})	// Descri Produto
-    Aadd( aCampos, {"SB1", "B1_TIPO"  	,.T.})	// Tipo Produto
-	Aadd( aCampos, {"SB1", "B1_GRUPO"	,.T.})	// Grupo
-	Aadd( aCampos, {"SZO", "ZO_MARCA"	,.T.})	// Marca
-	Aadd( aCampos, {"SZO", "ZO_CURVQTD"	,.T.})	// Curva
-    Aadd( aCampos, {"SB1", "B1_UM"   	,.T.})	// Unidade de Medida
-    //Aadd( aCampos, {"SB1", "B1_EMIN"	,.T.})	// Estoque Minimo
-    //Aadd( aCampos, {"SB1", "B1_ESTSEG"	,.T.})	// Estoque de Seguranca
-    Aadd( aCampos, {"SB2", "B2_QATU"  	,.T.})	// Saldo Atual
-	aAdd( aCampos, {"SB1", "RECNO"     	, "N","Recno"    , 10, 0, "@!",.F. /*não ncluir no browse*/})
+	// Campos utilizados na consulta e no Browse
+	//			   {Alias, Campo		, Tipo , Titulo		 , Tamanho , Decimal , Pict 				, Browse}
+    Aadd( aCampos, {"SD2", "D2_COD"  	, "C"  , "Produto"	 , 23	   , 0		 , "@!" 				, .T.	})	// Cod Produto
+    Aadd( aCampos, {"SB1", "B1_DESC"  	, "C"  , "Descricao" , 60	   , 0		 , "@!" 				, .T.   })	// Descri Produto
+    Aadd( aCampos, {"SB1", "B1_TIPO"  	, "C"  , "Tipo"		 , 2	   , 0		 , "@!" 				, .T.	})	// Tipo Produto
+	Aadd( aCampos, {"SB1", "B1_GRUPO"	, "C"  , "Grupo"	 , 4	   , 0		 , "@!" 				, .T.	})	// Grupo
+	Aadd( aCampos, {"SZO", "ZO_MARCA"	, "C"  , "Marca"	 , 3	   , 0		 ,						, .T. 	})	// Marca
+	Aadd( aCampos, {"SZO", "ZO_CURVQTD"	, "C"  , "Curva"	 , 1	   , 0		 ,						, .T.	})	// Curva
+    Aadd( aCampos, {"SB1", "B1_UM"   	, "C"  , "Unidade"	 , 2	   , 0		 ,						, .T. 	})	// Unidade de Medida
+    Aadd( aCampos, { ""	 , "QTD_ATUAL"  , "N"  , "Qtd. Atual", 13	   , 3		 , "@E 999,999,999.999" , .T. 	})	// Quantidade Atual
+	Aadd( aCampos, { ""	 , "BO"			, "N"  , "Qtd. B.O." , 13	   , 3		 , "@E 999,999,999.999" , .T. 	})	// BO
+	Aadd( aCampos, { ""  , "SUGESTAO"	, "N"  , "Sugestao"  , 13	   , 3		 , "@E 999,999,999.999" , .T. 	})	// Sugestao
+	aAdd( aCampos, {"SB1", "RECNO"     	, "N"  , "Recno"     , 10	   , 0		 , "@!"					, .F. 	})	// Recno
 
-	aPrev	:= {}
-    aStru	:= {}  // Estrutura do Banco
+	aBrow	:= {}	// Apresenta no Browse
+    aStru	:= {}	// Estrutura do Banco
 
     For nPos := 1 To Len(aCampos)
 
-		If Len(aCampos[nPos]) == 3
+		If aCampos[nPos,Len(aCampos[nPos])]		//Valida se a coluna irá para o Browse
 
-			aTamSx3 := TamSX3(aCampos[nPos,2])
+            Aadd(aBrow,{ aCampos[nPos,4],;		//titulo
+                            aCampos[nPos,2],;	//campo
+                            aCampos[nPos,3],;	//tipo
+                            aCampos[nPos,5],;	//tamanho    
+                            aCampos[nPos,6],;	//decimal
+                            aCampos[nPos,7],;	//pict
+                            "";					//Combo
+                        })
 
-			If aCampos[nPos,Len(aCampos[nPos])]				//Valida se a coluna irá para o Browse
+        Endif
 
-                Aadd(aPrev,{ RetTitle(aCampos[nPos,2]),;    //titulo
-                                aCampos[nPos,2],;			//campo
-                                aTamSx3[03],;				//tipo
-                                aTamSx3[01],;				//tamanho
-                                aTamSx3[02],;				//decimal
-                                PesqPict(aCampos[nPos,1],aCampos[nPos,2]),;	//pict
-                                AllTrim(SX3->(X3Cbox())) ;                  //Combo
-                        	})
+        Aadd(aStru, { aCampos[nPos,02], aCampos[nPos,03], aCampos[nPos,05], aCampos[nPos,06] })
 
-            Endif
-
-			Aadd(aStru, {aCampos[nPos,02], aTamSx3[03], aTamSx3[01], aTamSx3[02] })
-
-		Else
-
-		    If aCampos[nPos,Len(aCampos[nPos])]		//Valida se a coluna irá para o Browse
-
-                Aadd(aPrev,{ aCampos[nPos,4],;		//titulo
-                                aCampos[nPos,2],;	//campo
-                                aCampos[nPos,3],;	//tipo
-                                aCampos[nPos,5],;	//tamanho    
-                                aCampos[nPos,6],;	//decimal
-                                aCampos[nPos,7],;	//pict
-                                "";					//Combo
-                                })
-
-            Endif
-
-            Aadd(aStru, { aCampos[nPos,02], aCampos[nPos,03], aCampos[nPos,05], aCampos[nPos,06] })
-
-		EndIf
     Next
 
     oTable := FWTemporaryTable():New()
     oTable:SetFields(aStru)
     oTable:Create()
-    cAlias := oTable:GetAlias()
+    cAliasSai := oTable:GetAlias()
 
     cTable := oTable:GetRealName()
 
-    cQuery := " INSERT INTO "+cTable+"	"									+ (Chr(13)+Chr(10))
-    cQuery += " ("
+	// Carrega campos da tabela temporaria
+    cQrySai := "INSERT INTO "+cTable+"	"															+ (Chr(13)+Chr(10))
+    cQrySai += "("
     For nPos := 01 To Len(aStru)
-        cQuery += aStru[nPos,1]
-        cQuery += ", "
+        cQrySai += aStru[nPos,1]
+        cQrySai += ", "
     NEXT nPos
-    cQuery += " D_E_L_E_T_, R_E_C_N_O_ "  
-    cQuery += " )"															+ CRLF
-    //Carrega campos
-	cQuery +=	" SELECT DISTINCT "											+ CRLF
-	For nPos := 01 To Len(aStru)
-		If aStru[nPos,1] == "RECNO"
-     	   cQuery += "      " + If(nPos > 1,","," ") + " SB1.R_E_C_N_O_"	+ CRLF                    
-		Else 
-			If aStru[nPos,1] == "B2_QATU"
-				cQuery += "      ,SUM(" + aStru[nPos,1] + ") "				+ CRLF  
-			Else
-        		cQuery += "      " + If(nPos > 1,","," ") + aStru[nPos,1]	+ CRLF  
-			EndIf    
-		Endif
-    Next
-	cQuery += "		,' '                 AS  D_E_L_E_T_ "					+ CRLF       
-    cQuery += "		, SB1.R_E_C_N_O_     AS  R_E_C_N_O_ "					+ CRLF
-	cQuery +=	" FROM "+RetSqlName('SB1')+" SB1 " 							+ CRLF
-	cQuery +=	"	JOIN "+RetSqlName('SB2')+" SB2 " 						+ CRLF
-	cQuery += 	"		ON SB2.B2_FILIAL = '"+FwXFilial("SB2")+"' "			+ CRLF
-	cQuery +=	" 		AND SB2.B2_COD = SB1.B1_COD " 						+ CRLF
-	cQuery +=	" 		AND SB2.D_E_L_E_T_ = ' ' " 							+ CRLF
-	cQuery +=	"	JOIN "+RetSqlName('SZO')+" SZO " 						+ CRLF
-	cQuery +=	"		ON SZO.ZO_FILIAL = '"+FwXFilial("SZO")+"' "			+ CRLF
-	cQuery +=	"		AND SZO.ZO_COD = SB1.B1_COD "						+ CRLF
-	cQuery +=	"		AND SZO.D_E_L_E_T_ = ' ' "							+ CRLF
-	If !Empty( _cMarca )
-		cQuery += "			AND SZO.ZO_MARCA = '"+ _cMarca +"' "			+ CRLF
-	EndIf
-	cQuery +=	" WHERE SB1.D_E_L_E_T_ = ' ' " 								+ CRLF
-	cQuery +=   " AND SB1.B1_FILIAL  = '"+ _cFil +"' "						+ CRLF
-	If !Empty( _cCodProdDe ) .OR. !Empty( _cCodProdAte )
-		cQuery += 	" AND SB1.B1_COD BETWEEN '" + _cCodProdDe + "' AND '" + _cCodProdAte + "' " + CRLF
-	EndIf
-	If !Empty( _cGrupo )
-		cQuery += " AND SB1.B1_GRUPO = '" + _cGrupo + "' "					+ CRLF
-	EndIf
-	cQuery +=	" GROUP BY "												+ CRLF
-	For nPos := 01 To Len(aStru)
-		If aStru[nPos,1] == "RECNO"
-     	   cQuery += "      " + If(nPos > 1,","," ") + " SB1.R_E_C_N_O_ "	+ CRLF                    
-		ElseIf aStru[nPos,1] <> "B2_QATU"
-        	cQuery += "      " + If(nPos > 1,","," ") + aStru[nPos,1]		+ CRLF   
-		Endif
-    Next
-	cQuery += " ,' ', SB1.R_E_C_N_O_ "										+ CRLF
-	cQuery +=	" ORDER BY SB1.B1_COD "										+ CRLF
+    cQrySai += "D_E_L_E_T_, R_E_C_N_O_ "  
+    cQrySai += ") "																					+ CRLF
 
+    // Consulta única para buscar a sugestão de compras
+    cQrySai += "SELECT "																			+ CRLF
+    cQrySai += "	SD2.D2_COD, SB1.B1_DESC, SB1.B1_TIPO, SB1.B1_GRUPO, SZO.ZO_MARCA, "				+ CRLF
+	cQrySai += "	SZO.ZO_CURVQTD, SB1.B1_UM, "													+ CRLF
+	// Sub select para a quantidade atual
+	cQrySai += "	(SELECT SUM(B2_QATU) "															+ CRLF
+    cQrySai += "		FROM SB2020 SB2 "															+ CRLF
+    cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' " 												+ CRLF
+    cQrySai += "		AND SB2.B2_COD = SD2.D2_COD) AS QTD_ATUAL, "								+ CRLF
+	// Sub select para a quantidade de B.O. -> Link com os parametros de consulta de pedidos pendentes: https://centraldeatendimento.totvs.com/hc/pt-br/articles/360025984513-Cross-Segmentos-Totvs-Backoffice-Protheus-SIGACOM-Como-filtrar-o-pedido-de-compras-para-mostrar-por-legenda-no-browser
+	cQrySai += "	NVL((SELECT SUM(C7_QUANT) "														+ CRLF
+    cQrySai += "		FROM SC7020 SC7 "															+ CRLF
+    cQrySai += "		WHERE SC7.D_E_L_E_T_ = ' ' "												+ CRLF
+    cQrySai += "			AND SC7.C7_QUJE = 0 "													+ CRLF
+    cQrySai += "			AND SC7.C7_QTDACLA = 0 "												+ CRLF
+    cQrySai += "			AND SC7.C7_CONAPRO <> 'B' "												+ CRLF
+    cQrySai += "			AND SC7.C7_TIPO = 1 "													+ CRLF
+    cQrySai += "			AND SC7.C7_RESIDUO = ' ' "												+ CRLF
+    cQrySai += "			AND SC7.C7_PRODUTO = SD2.D2_COD),0) AS BO, "							+ CRLF
+	// Sub select para a sugestão de compras
+	cQrySai += "	((ROUND((NVL(SUM(SD2.D2_QUANT), 0) / "+_nDias+") * (90+90), 3)) "				+ CRLF
+    cQrySai += "		-(SELECT SUM(B2_QATU) "														+ CRLF
+    cQrySai += "		FROM SB2020 SB2 "															+ CRLF
+    cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' "												+ CRLF
+    cQrySai += "			AND SB2.B2_COD = SD2.D2_COD) "											+ CRLF
+    cQrySai += "		-(NVL((SELECT SUM(C7_QUANT) "												+ CRLF
+    cQrySai += "		FROM SC7020 SC7 "															+ CRLF
+    cQrySai += "		WHERE SC7.D_E_L_E_T_ = ' ' "												+ CRLF
+    cQrySai += "			AND SC7.C7_QUJE = 0 "													+ CRLF
+    cQrySai += "			AND SC7.C7_QTDACLA = 0 "												+ CRLF
+    cQrySai += "			AND SC7.C7_CONAPRO <> 'B' "												+ CRLF
+    cQrySai += "			AND SC7.C7_TIPO = 1 "													+ CRLF
+    cQrySai += "			AND SC7.C7_RESIDUO = ' ' "												+ CRLF
+    cQrySai += "			AND SC7.C7_PRODUTO = SD2.D2_COD),0))) AS SUGESTAO "						+ CRLF
+    
+	cQrySai += "FROM " + RetSqlName('SD2') + " SD2 "												+ CRLF
+	cQrySai += "	JOIN " + RetSqlName('SB1') + " SB1 "											+ CRLF
+	cQrySai += "		ON SB1.D_E_L_E_T_ = ' ' "													+ CRLF
+	cQrySai += "		AND SB1.B1_COD = SD2.D2_COD "												+ CRLF
+	// Se tiver o grupo preenchido no parametro
+	If !Empty(_cGrupo)
+		cQrySai += " 		AND SB1.B1_GRUPO = '" + _cGrupo + "' "									+ CRLF
+	EndIf
+	cQrySai += " 	JOIN " + RetSqlName('SZO') + " SZO "											+ CRLF 
+	cQrySai += "		ON SZO.D_E_L_E_T_ = ' ' "													+ CRLF
+	cQrySai += "		AND SZO.ZO_COD = SD2.D2_COD "												+ CRLF
+	// Se tiver a marca preenchida no parametro
+	If !Empty(_cMarca)
+		cQrySai += "		AND SZO.ZO_MARCA = '" + _cMarca + "' "									+ CRLF
+	EndIf
+    cQrySai += "WHERE SD2.D_E_L_E_T_ = ' ' "														+ CRLF
+    cQrySai += "	AND SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "								+ CRLF
+    cQrySai += "	AND SD2.D2_EMISSAO >= '" + _cData + "' "										+ CRLF
+	// Se tiver o produto de e o produto ate preenchido no parametro
+	If (!Empty(_cCodProdDe) .AND. !Empty(_cCodProdAte)) .AND. (_cCodProdDe <> _cCodProdAte)
+		cQrySai += "	AND SD2.D2_COD BETWEEN '" + _cCodProdDe + "' AND '" + _cCodProdAte + "' "	+ CRLF
+	ElseIf (!Empty(_cCodProdDe) .AND. !Empty(_cCodProdAte)) .AND. (_cCodProdDe == _cCodProdAte)
+		cQrySai += "	AND SD2.D2_COD = '" + _cCodProdDe + "' "									+ CRLF
+	EndIf
+	cQrySai += "GROUP BY SD2.D2_COD, SB1.B1_DESC, SB1.B1_TIPO, SB1.B1_GRUPO, "						+ CRLF
+	cQrySai += "         SZO.ZO_MARCA, SZO.ZO_CURVQTD, SB1.B1_UM "									+ CRLF
+	// Condicao HAVING para sugerir somente produtos que tenham a sugestao maior ou igual a 1
+	cQrySai += "HAVING ((ROUND((NVL(SUM(SD2.D2_QUANT), 0) / "+_nDias+") * (90+90), 3)) "			+ CRLF
+	cQrySai += "        - (SELECT SUM(B2_QATU) "													+ CRLF
+	cQrySai += "           FROM SB2020 SB2 "														+ CRLF
+	cQrySai += "           WHERE SB2.D_E_L_E_T_ = ' ' "												+ CRLF
+	cQrySai += "             AND SB2.B2_COD = SD2.D2_COD) "											+ CRLF
+	cQrySai += "        - (NVL((SELECT SUM(C7_QUANT) "												+ CRLF
+	cQrySai += "                FROM SC7020 SC7 "													+ CRLF
+	cQrySai += "                WHERE SC7.D_E_L_E_T_ = ' ' "										+ CRLF
+	cQrySai += "                  AND SC7.C7_QUJE = 0 "												+ CRLF
+	cQrySai += "                  AND SC7.C7_QTDACLA = 0 "											+ CRLF
+	cQrySai += "                  AND SC7.C7_CONAPRO <> 'B' "										+ CRLF
+	cQrySai += "                  AND SC7.C7_TIPO = 1 "												+ CRLF
+	cQrySai += "                  AND SC7.C7_RESIDUO = ' ' "										+ CRLF
+	cQrySai += "                  AND SC7.C7_PRODUTO = SD2.D2_COD), 0)) "							+ CRLF
+	cQrySai += "    ) >= 1 "																		+ CRLF
+	cQrySai += "ORDER BY SUGESTAO DESC "															+ CRLF
+
+    //cQrySai := ChangeQuery(cQrySai)
 	nStatus := TCSqlExec(cQuery)
 
     If (nStatus < 0)
@@ -393,14 +418,14 @@ Begin Sequence
 
     Endif
 
-	(cAlias)->(DbGoTop())
-	
-	If (cAlias)->(Eof())
+    (cAliasSai)->(DbGoTop())
 
-		MSGINFO( "Não existem dados para visualizar", "Atencao" )
+	If (cAliasSai)->(Eof())
+
+		MSGINFO("Não existem produtos para Sugerir Compras, com os parâmetros informados", "Atenção")
 		Break
 
-	Endif
+	EndIf
 
 End Sequence
 
@@ -424,13 +449,13 @@ Retorna a quantidade de dias úteis entre duas datas
 
 Static Function DiaUtil(dDataIni)
 
-Local aArea		 := FWGetArea()
-Local dDataAtual := Date()
-Local nDiasUteis := 0
+Local aAreaDias		:= FWGetArea()
+Local dDataAtual	:= Date()
+Local nDiasUteis	:= 0
  
 //Busca quantos dias úteis há no intervalo
 nDiasUteis	:= DateWorkDay(dDataIni, dDataAtual)
 
-FWRestArea(aArea)
+FWRestArea(aAreaDias)
 
 Return nDiasUteis
