@@ -140,7 +140,7 @@ Local _cCnPj 		:= ""				As Character
 Local _cCnPjCpf		:= ""				AS Character
 //Local _cPrevisao	:= ""				As Character
 Local _cCodPrev		:= ""				As Character	
-//Local _cCampo 		:= ""				As Character
+Local _cItem 		:= ""				As Character
 Local _cWhere 		:= ""				As Character
 Local _cIdItem		:= ""				As Character
 Local _cStatus    	:= ""				As Character 
@@ -149,17 +149,25 @@ Local _cNotaFis		:= ""				As Character // XML Nota Fiscal
 Local _nQtdePed		:= 0 				As Numeric 
 Local _nQtdeLib 	:= 0 				As Numeric
 Local _nQtdeFat		:= 0 				As Numeric 
-Local _cStatusErro	:= StrZero(300, TamSX3("C6_XRESSTA")[1])
+Local _cStatusNAvalia:= StrZero(130, TamSX3("C6_XRESSTA")[1])
+
 Begin Sequence 
 	_cCnPjCpf	:= AllTrim(_oJson:GetJsonText("cnpjcpf"))  
 	_cPedCli 	:= AllTrim(_oJson:GetJsonText("pedidovei"))
+	_cItem		:= AllTrim(_oJson:GetJsonText("iditem"))
 	_cCodPrev	:= AllTrim(_oJson:GetJsonText("previsaonr"))
 
+	If _cItem == "null"  
+		_cItem := ""	
+	EndIf
 	//_cCampo := "%"+_cCampo+"%"
-
+	_cWhere := ""
 	If !Empty(_cCodPrev)
-		_cWhere := " AND SC6.C6_XCODPVR	= '"+_cCodPrev+"' " 
+		_cWhere += " AND SC6.C6_XCODPVR	= '"+_cCodPrev+"' " 
 	Endif 
+	If !Empty(_cItem)
+		_cWhere += " AND SC6.C6_XIDITEM	= '"+_cItem+"' " 
+	Endif
 	_cWhere := "%"+_cWhere+"%"
 
 	BeginSql Alias _cAliasPesq
@@ -220,7 +228,8 @@ Begin Sequence
 					U_ZRETMsgJson("liberadose",)
 				Endif	
 			//Sem previsao
-			ElseIf Empty((_cAliasPesq)->C6_XCODPVR) .And. !Empty((_cAliasPesq)->C6_XRESSTA) .And. (_cAliasPesq)->C6_XRESSTA < _cStatusErro  
+			ElseIf Empty((_cAliasPesq)->C6_XCODPVR) .And. !Empty((_cAliasPesq)->C6_XRESSTA) .And. ;
+					(_cAliasPesq)->C6_XRESSTA < _cStatusNAvalia  
 				If (_cAliasPesq)->QTDELIB > 0
 					U_ZRETMsgJson("empenho",)
 				Else 
@@ -349,6 +358,8 @@ Begin Sequence
 
 	Aadd(_aRet, {120,	"liberado"			, .F.	, .F., 	"Item liberado para faturamento"})
 	Aadd(_aRet, {121,	"liberadose"		, .F.	, .F., 	"Item em Previsão sem Empenho"})
+
+	Aadd(_aRet, {130,	"descarte"			, .F.	, .F., 	"CAOA Item descartado"})
 
 	Aadd(_aRet, {150,	"faturado"			, .F.	, .F., 	"Fatuamento do item realizado com sucesso"})
 

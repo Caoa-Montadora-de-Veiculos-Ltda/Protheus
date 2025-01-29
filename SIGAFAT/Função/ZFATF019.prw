@@ -446,7 +446,7 @@ Local aCabPed           := {}                               As Array
 Local aItePed           := {}                               As Array
 Local aLinha            := {}                               As Array
 Local _aPrevisao        := {}                               As Array
-Local _lPrevFat         := FWIsInCallStack("U_XZFT19FT")    As Character
+//Local _lPrevFat         := FWIsInCallStack("U_XZFT19FT")    As Character
 Local _lCancela         := FWIsInCallStack("fCanNotas")     As Character
 Local _cRetNPrevisao    := "121"                            As Character    //item em previsao sem Empenho
 Local _cRetGravado      := "101"                            As Character    //Pedido gravado com Sucesso
@@ -482,7 +482,7 @@ Default _nQtdeEmp   := 0
     SC5->(DbSetOrder(1))        
 
     While (cCabAlias)->(!Eof())
-        If _nQtdeEmp > 0 .And. _nQtdeEmp == _nQtdeEstorno
+        If _nQtdeEmp > 0 .And. _nQtdeEmp <= _nQtdeEstorno
             Exit
         Endif
         oSay:SetText("Estornando Empenho pedido: " + (cCabAlias)->C6_NUM+" ...") 
@@ -679,9 +679,9 @@ Default _nQtdeEmp   := 0
 If Len(_aPrevisao) > 0 
     If _lCancela
         XZFAT9CPRV(_aPrevisao)
-    ElseIf _lPrevFat
+   // ElseIf _lPrevFat
     //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
-        XZFAT9ATPV(_aPrev)
+   //     XZFAT9ATPV(_aPrevisao)
     Endif    
 Endif
 Return(.T.)
@@ -1914,7 +1914,7 @@ Private cNotaSer    As Character
 	    cNotaSer  := MAPVLNFS(aPVlNFs,cSerie,.F.,.F.,.T.,.F.,.F.,1,0,.T.,.F.,,,)
                     
         SF2->(DbSetOrder(1))
-		If SF2->(DbSeek(xFilial("SF2")+cNotaSer+cSerie))
+		If !SF2->(DbSeek(xFilial("SF2")+cNotaSer+cSerie))
             (cCabAlias)->(DbSkip())
             Loop 
         Endif     
@@ -1927,11 +1927,9 @@ Private cNotaSer    As Character
         While SD2->(!Eof()) .And. SD2->D2_DOC     == SF2->F2_DOC     .And. SD2->D2_SERIE == SF2->F2_SERIE   ;
                             .And. SD2->D2_CLIENTE == SF2->F2_CLIENTE .And. SD2->D2_LOJA  == SF2->F2_LOJA
 
-            //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
-            //Não utilizar aqui tera que estornar os empenhos para poder retirar
             // GAP167  Previsao de Faturamento 
             //Guardo informaÃ§Ãµes para atualizar  Previsao DAC 09/05/2024
-            /*If _lPrevFat
+            If _lPrevFat
                 Aadd(_aPrev,{   SC6->C6_XFILPVR, ;  //01
                                 SC6->C6_XCODPVR, ;  //02
                                 SF2->F2_CLIENTE,;   //03
@@ -1945,8 +1943,7 @@ Private cNotaSer    As Character
                                 _nRegSC6,;           //11/
                                 .T. ;               //12 Indica que foi faturado //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
                             })
-            Endif */                   
-
+            Endif                    
             SDB->(DbSetOrder(1))
             VV1->(DbSetOrder(2))
 
@@ -2011,9 +2008,9 @@ Private cNotaSer    As Character
     //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
     //Não utilizar aqui tera que estornar os empenhos para poder retirar
     // GAP167  Previsao de Faturamento  DAC 09/05/2024
-    //If Len(_aPrev) > 0
-    //    XZFAT9ATPV(_aPrev)
-    //Endif
+    If Len(_aPrev) > 0
+        XZFAT9ATPV(_aPrev)
+    Endif
     if lContinua
         StartJob("U_CMVAUT04", GetEnvServer(), .F.)//, cEmpAnt, cFilAnt)
     Endif
@@ -4269,10 +4266,6 @@ Local _aParam       := {}
 Local _cWhere       := ""
 Local _cJoin        := ""
 Local _cOrderTab    := ""
-Local _nOper        := 1    //Faturamento
-Local _cStatus      := "F"  //Status a pesquisar no ZZP nao poderÃ¡ existir CANCELAR
-Local _cStatusNew   := "F"  //Status a alterar no ZZN
-Local _aMsg         := {}
 
 Local _nPos
 
@@ -4340,9 +4333,6 @@ Begin Sequence
     //          Atualiza itens selecionados os que não foram faturados serão descartados indicado como residuo
         //apos o Faturamento atualizar tabela ZZN
 
-    XZFAT9ZZNC(_cStatus, _cStatusNew, _cFilPrev, _cCodPrev, _nOper, _aMsg, .T. /*_lMens*/)
-
-
 End Sequence
 Return Nil
 
@@ -4372,7 +4362,6 @@ Local _cMens            := ""
 Local _cStatus          := "F"  //Status a pesquisar no ZZP nao poderÃ¡ existir
 Local _cStatusNew       := "F"  //Status a alterar no ZZN
 Local _nOper            := 1    //Faturamento
-Local _cStatusResiduo   := "130"
 Local _cStatusOK2       := "101"
 Local _nPos 
 Local _cFilPrev
@@ -4390,7 +4379,6 @@ Begin Sequence
 
     _cFilPrev   := SC6->C6_XFILPVR
     _cCodPrev   := SC6->C6_XCODPVR 
-
     For _nPos := 1 To Len(_aPrev) 
         //posicionar  registro inicial
         SC6->(DbGoto(_aPrev[_nPos,11]))
@@ -4399,19 +4387,11 @@ Begin Sequence
             AAdd(_aMsg, _cMens)
             Loop
         ElseIf Empty(SC6->C6_NOTA)
-            _cMens := "Produto "+AllTrim(SC6->C6_PRODUTO)+" referente ao Pedido "+SC6->C6_NUM+" nao foi faturado,  Previsao "+_aPrev[_nPos,01]+"-"+_aPrev[_nPos,02]+" Previsao sera¡ retirada deste Pedido" 
+            _cMens      := "Produto "+AllTrim(SC6->C6_PRODUTO)+" referente ao Pedido "+SC6->C6_NUM+" nao foi faturado,  Previsao "+_aPrev[_nPos,01]+"-"+_aPrev[_nPos,02]+" Previsao sera¡ retirada deste Pedido" 
             If RecLock("SC6",.F.)
-                If _aPrev[_nPos,12]
-                    SC6->C6_XFILPVR := " "
-                    SC6->C6_XCODPVR := " "
-                    SC6->C6_XRESSTA := _cStatusOK2
-                Else 
-                    SC6->C6_XFILPVR := " "
-                    SC6->C6_XCODPVR := "RESIDUO"   //indicar como residuo
-                    SC6->C6_XRESSTA := _cStatusResiduo
-                    //SC6->C6_QTDEMP  := 0
-                    SC6->C6_BLQ     := "R"  //Deixo como se fosso residuo
-                Endif     
+                SC6->C6_XFILPVR := " "
+                SC6->C6_XCODPVR := " "
+                SC6->C6_XRESSTA := _cStatusOK2
                 SC6->(MsUnlock())
             Endif 
             AAdd(_aMsg, _cMens)

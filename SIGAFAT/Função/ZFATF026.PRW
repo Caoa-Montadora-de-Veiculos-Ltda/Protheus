@@ -1063,7 +1063,7 @@ Static Function AjustaZZP(_aReg, _cFilPrev, _cCodPrev, _nOpc, _aLiberado)
 Local _cStatus 			:= " "
 Local _cWhere			:= ""
 //Local _cStatusPrevN		:= "101"   	//Pedido Gravado com Sucesso
-Local _cStatusResiduo   := "130"
+Local _cStatusDescarte  := "130" 		//Descarte CAOA
 Local _CodResiduo		:= "R"
 //Local _nQtde	:= 0
 
@@ -1097,7 +1097,7 @@ Begin Sequence
     _cQuery := " UPDATE " + RetSqlName("SC6")+ " SC6 "
     _cQuery += " SET SC6.C6_XFILPVR 	= '" + Criavar("C6_XFILPVR") + "' "
     _cQuery += "    ,SC6.C6_XCODPVR  	= '" + Criavar("C6_XCODPVR" ) + "' "
-    _cQuery += "    ,SC6.C6_XRESSTA  	= '" + _cStatusResiduo + "' "   //INCLUÍDO STATUS DE rESIDUO NO SC6
+    _cQuery += "    ,SC6.C6_XRESSTA  	= '" + _cStatusDescarte + "' "   //INCLUÍDO STATUS DE rESIDUO NO SC6
     _cQuery += "    ,SC6.C6_BLQ  		= '" + _CodResiduo + "' "		//Alterando para status de Residuo "R
     _cQuery += " WHERE D_E_L_E_T_  		= ' ' "
 	_cQuery += " 	AND SC6.C6_FILIAL 	= '" + FWxFilial("SC6") + "' "
@@ -1105,7 +1105,7 @@ Begin Sequence
     _cQuery += "   	AND SC6.C6_XFILPVR	= '" +_cFilPrev+ "' "
     _cQuery += "    AND SC6.C6_XCODPVR	= '" +_cCodPrev+ "' "
     _cQuery += "    AND SC6.C6_CHASSI	= ' ' "
-    _cQuery += "    AND SC6.C6_NOTA	   <> ' ' "
+    //_cQuery += "    AND SC6.C6_NOTA	   <> ' ' "
 	_cQuery += _cWhere
 	_nStatus := TCSqlExec(_cQuery)
 	If (_nStatus < 0)
@@ -1134,8 +1134,6 @@ Begin Sequence
 End Sequence
 
 Return Nil
-
-
 
 //Ajustar por produto a visualização conforme muda de linha
 Static Function ZFT26Change()

@@ -2,35 +2,39 @@
 #Include "Topconn.ch"
 
 User Function VM011DNF()
-
-	Local lRet	:= .T.
-
+Local lRet	:= .T.
 	lRet := GrvCD9()
-
 Return lRet
 
+
 Static Function GrvCD9()
+Local _lJob 	:= IsBlind()
+Local _aMsg 	:= {}
+Local _cMsg 	:= ""
+Local _lRet 	:= .F.
+Local aArea		:= GetArea()     
+Local cEstadoVei:= ""
+Local nValSol 	:= 0
+Local cCliente  := GetMv("CAOADSCLI",,"000184") 
+Local cProd     := GetMv("CAOADSPRO",,"HEH76B857DA10AESWAS    ") //deve ter a mesma quantidade de caracteres do sx3 - CD2_CODPRO
 
-	Local aArea		:= GetArea()     
-	Local cEstadoVei:= ""
-	Local nValSol 	:= 0
-	Local aParam 
-	Local cCliente  := GetMv("CAOADSCLI",,"000184") 
-	Local cProd     := GetMv("CAOADSPRO",,"HEH76B857DA10AESWAS    ") //deve ter a mesma quantidade de caracteres do sx3 - CD2_CODPRO
+Local _nPos
+Local aParam 
 
+Begin Sequence
 	If Upper(Alltrim(FunName())) <> "ZFATF019"
 		VV0->(dbSetOrder(4))
 		If ! VV0->(dbSeek(xFilial( "VV0" ) + SF2->F2_DOC + SF2->F2_SERIE))
-			CONOUT("Atendimento nao encontrado")
-			RestArea(aArea)
-			Return
+			_cMsg := "Atendimento nao encontrado"
+			Aad(_aMsg, _cMsg)
+			Break
 		EndIf
 	
 		SD2->(dbSetOrder(3))
 		If ! SD2->(dbSeek(xFilial("SD2") + SF2->F2_DOC + SF2->F2_SERIE + SF2->F2_CLIENTE + SF2->F2_LOJA ))
-			CONOUT("Item da Nota fiscal não encontrada")
-			RestArea(aArea)
-			Return
+			_cMsg := "Item da Nota fiscal não encontrada"
+			Aad(_aMsg, _cMsg)
+			Break
 		EndIf
 
 		//If VV0->VV0_TIPFAT  == "1"
@@ -42,26 +46,27 @@ Static Function GrvCD9()
 
 		VVA->(dbSetOrder(1))
 		If ! VVA->(dbSeek(xFilial("VVA") + VV0->VV0_NUMTRA))
-			Conout("Item do atendimento nao encontrado.")
-			Return .f.
+			_cMsg := "Item do atendimento nao encontrado."
+			Aad(_aMsg, _cMsg)
+			Break
 		EndIf
 
 		DbSelectArea( "VV1" )
 		VV1->( DbSetOrder(1) )
 		If ! VV1->( DbSeek( xFilial("VV1") + VVA->VVA_CHAINT ) )
-			Conout("Item do atendimento nao encontrado.")
-			Return .f.
+			_cMsg := "Item do atendimento nao encontrado."
+			Aad(_aMsg, _cMsg)
+			Break
 		EndIf
-
 		FGX_VV2() // Posiciona na tabela de modelos 
 	ElseIf Upper(Alltrim(FunName())) == "ZFATF019" .And. !Empty(Alltrim(SDB->DB_NUMSERI))
 		DbSelectArea( "VV1" )
 		VV1->( DbSetOrder(2) )
 		If ! VV1->( DbSeek( xFilial("VV1") + SDB->DB_NUMSERI ) )
-			Conout("Item do atendimento nao encontrado.")
-			Return .f.
+			_cMsg := "Item do atendimento nao encontrado."
+			Aad(_aMsg, _cMsg)
+			Break
 		EndIf
-	
 		SC5->(DbSetOrder(1))
 		IF SC5->(DbSeek(xFilial("SC5")+SD2->D2_PEDIDO))
 			If SC5->C5_XTIPVEN $ "02/03/04"
@@ -73,8 +78,10 @@ Static Function GrvCD9()
 		FGX_VV2() // Posiciona na tabela de modelos 
 	EndIf
 
-	DbSelectArea( "CD9" )
-
+	
+	//DbSelectArea( "CD9" )
+	//D9_FILIAL+D9_SERIE+D9_DOC+DTOS(D9_DTUSO)   //ORDEM 2                                                                                                                        
+	SD9->(DbSetOrder(2))	
 	RecLock( "CD9", .T. )
 	CD9->CD9_FILIAL := SD2->D2_FILIAL
 	CD9->CD9_TPMOV  := "S"
@@ -114,34 +121,40 @@ Static Function GrvCD9()
 	CD9->CD9_LOTAC  := VV2->VV2_QTDPAS 																						//Quantidade máxima permitida de passageiros sentados, inclusive motorista.
 	CD9->CD9_RESTR  := "0" 																									//Restrição
 	CD9->( MsUnLock() )
-
+	_lRet := .T.
 	//Paleativo CD2 Para tratamento desoneracao ICMS venda Zona Franca - Convenio 66/88
 	//Inicio - Tratamento desoneracao ICMS 
 	If SD2->D2_CLIENTE $ cCliente .And. RTRIM(SD2->D2_COD) $ cProd
-	
 		DbSelectArea("CD2")
 		DbSetOrder(1)
 		If DbSeek(SD2->D2_FILIAL + "S" + SD2->D2_SERIE + SD2->D2_DOC + SD2->D2_CLIENTE + SD2->D2_LOJA + Padr(SD2->D2_ITEM,TamSx3("CD2_ITEM")[1]) + SD2->D2_COD + "ICM")//CD2_FILIAL+CD2_TPMOV+CD2_SERIE+CD2_DOC+CD2_CODCLI+CD2_LOJCLI+CD2_ITEM+CD2_CODPRO+CD2_IMP
 			nValSol := CD2->CD2_VLTRIB
-			
 			If DbSeek(SD2->D2_FILIAL + "S" + SD2->D2_SERIE + SD2->D2_DOC + SD2->D2_CLIENTE + SD2->D2_LOJA + Padr(SD2->D2_ITEM,TamSx3("CD2_ITEM")[1]) + SD2->D2_COD + "SOL")
 				RecLock("CD2", .F.)
 				CD2->CD2_DESONE := 	nValSol
 				CD2->(MsUnLock())
-
 				aParam := {"1",,SD2->D2_SERIE,SD2->D2_DOC,SD2->D2_CLIENTE,SD2->D2_LOJA}
 				If Upper(Alltrim(FunName())) <> "ZFATF019"
 					ExecBlock("XmlNfeSef",.F.,.F.,aParam)
 				EndIf
 			EndIf
-
 		EndIf
-
 	EndIf
-	//Fim - Tratamento desoneracao ICMS 
-	RestArea(aArea)
+End Sequence
+//Fim - Tratamento 
+If Len(_aMsg) > 0 
+	_cMsg := ""
+	For _nPos := 1 To Len(_aMsg)
+	 _cMsg += _aMsg[_nPos]
+	Next 
+	ConOut("VM011DNF"+If(_lRet, " PORCESSO :", " ERRO " )+_cMsg) 
+	If !_lJob 
+		FWAlertError(_cMsg,"ERROR")
+	Endif 
+Endif 	
+RestArea(aArea)
 
-Return .T.	
+Return _lRet	
 
 
 /*
