@@ -3,9 +3,9 @@
 
 /*
 ==========================================================================
-Programa...:    ZPECR007
-Autor......:    CAOA - Fagner Barreto
-Data.......:    20/06/2022
+Programa...:    ZFATR008
+Autor......:    CAOA - Sandro Ferreira
+Data.......:    22/01/2025
 ==========================================================================
 */
 
@@ -28,24 +28,40 @@ User Function ZFATR008()
 	
 	oSection := TRSection():New(oReport    ,"Colunas"    ,{cAliasTMP}) 
 
-    TRCell():New( oSection ,"PED_CLI"         ,cAliasTMP ,"PEDIDO AUTOWARE"           , PesqPict( "SC6" , "C6_PEDCLI" ) , TamSx3("C6_PEDCLI")[1] , /*lPixel*/ , /* {|| }*/ )
-    TRCell():New( oSection ,"PED_TOT"         ,cAliasTMP ,"PEDIDO PROTHEUS"           , PesqPict( "SC5" , "C5_NUM" )    , TamSx3("C5_NUM")[1]    , /*lPixel*/ , /* {|| }*/ )
-    TRCell():New( oSection ,"COND_PGTO"       ,cAliasTMP ,"FORMA DE PAGAMENTO"        , PesqPict( "SE4" , "E4_DESCRI" ) , TamSx3("E4_DESCRI")[1] , /*lPixel*/ , /* {|| }*/ )
-    TRCell():New( oSection ,"DATA_PEDIDO"     ,cAliasTMP ,"DATA DO PEDIDO"            , PesqPict( "SC5" , "C5_EMISSAO"   ) , TamSx3("C5_EMISSAO"  )[1] , /*lPixel*/ , /* {|| }*/ )
-    TRCell():New( oSection ,"HORA_PEDIDO"     ,cAliasTMP ,"HORA DO PEDIDO"            , PesqPict( "SC5" , "C5_XHREMIS"   ) , TamSx3("C5_XHREMIS"  )[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"PED_CLI"         ,cAliasTMP ,"PEDIDO AUTOWARE"           , PesqPict( "SC6" , "C6_PEDCLI" )  , TamSx3("C6_PEDCLI")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"PED_TOT"         ,cAliasTMP ,"PEDIDO PROTHEUS"           , PesqPict( "SC5" , "C5_NUM" )     , TamSx3("C5_NUM")[1]    , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"COND_PGTO"       ,cAliasTMP ,"FORMA DE PAGAMENTO"        , PesqPict( "SE4" , "E4_DESCRI" )  , TamSx3("E4_DESCRI")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"DATA_PEDIDO"     ,cAliasTMP ,"DATA DO PEDIDO"            , PesqPict( "SC5" , "C5_EMISSAO" ) , TamSx3("C5_EMISSAO"  )[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"HORA_PEDIDO"     ,cAliasTMP ,"HORA DO PEDIDO"            , PesqPict( "SC5" , "C5_XHREMIS" ) , TamSx3("C5_XHREMIS"  )[1] , /*lPixel*/ , /* {|| }*/ )
     TRCell():New( oSection ,"MARCA"           ,cAliasTMP ,"MARCA"                     , PesqPict( "SC6" , "C6_XDESMAR" ) , TamSx3("C6_XDESMAR")[1] , /*lPixel*/ , /* {|| }*/ )
-//    TRCell():New( oSection ,"ESTADO"          ,cAliasTMP ,"UF"                  , PesqPict( "SA1" , "A1_EST"     ) , TamSx3("A1_EST")[1]     , /*lPixel*/ , /* {|| }*/ )    
-//    TRCell():New( oSection ,"COND_PGTO"       ,cAliasTMP ,"Cond.Pagto"          , PesqPict( "VS1" , "VS1_FORPAG" ) , TamSx3("VS1_FORPAG")[1] , /*lPixel*/ , /* {|| }*/ )
-//    TRCell():New( oSection ,"DESC_COND_PGTO"  ,cAliasTMP ,"Desc.Cond.Pagto"     , PesqPict( "SE4" , "E4_DESCRI"  ) , TamSx3("E4_DESCRI" )[1] , /*lPixel*/ , /* {|| }*/ )
-//    TRCell():New( oSection ,"DESC_SOLIC"      ,cAliasTMP ,"Descrição Produto"   , PesqPict( "SB1" , "B1_DESC"    ) , TamSx3("B1_DESC"   )[1] , /*lPixel*/ , /* {|| }*/ )
-//    TRCell():New( oSection ,"GRUPO_TRIB"      ,cAliasTMP ,"Grp Tributação"      , PesqPict( "SB1" , "B1_GRTRIB"  ) , TamSx3("B1_GRTRIB" )[1] , /*lPixel*/ , /* {|| }*/ )
-//    TRCell():New( oSection ,"TES"             ,cAliasTMP ,"TES"                 , PesqPict( "VS3" , "VS3_CODTES" ) , TamSx3("VS3_CODTES")[1] , /*lPixel*/ , /* {|| }*/ )
-//    TRCell():New( oSection ,"VALOR"           ,cAliasTMP ,"Valor"               , PesqPict( "VS3" , "VS3_VALTOT" ) , TamSx3("VS3_VALTOT")[1] , /*lPixel*/ , /* {|| }*/ )
-//    TRCell():New( oSection ,"STATUS"          ,cAliasTMP ,"Status"              ,                                  , 30                      , /*lPixel*/ , /* {|| }*/ )
-//    TRCell():New( oSection ,"ERRO01"          ,cAliasTMP ,"ERRO01"              , PesqPict( "SB1" , "B1_DESC"    ) , 30                      , /*lPixel*/ , /* {|| }*/ )
-//    TRCell():New( oSection ,"ERRO02"          ,cAliasTMP ,"ERRO02"              , PesqPict( "SB1" , "B1_DESC"    ) , 30                      , /*lPixel*/ , /* {|| }*/ )
-//    TRCell():New( oSection ,"ERRO03"          ,cAliasTMP ,"ERRO03"              , PesqPict( "SB1" , "B1_DESC"    ) , 30                      , /*lPixel*/ , /* {|| }*/ )
-//    TRCell():New( oSection ,"ERRO04"          ,cAliasTMP ,"ERRO04"              , PesqPict( "SB1" , "B1_DESC"    ) , 30                      , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"USUARIO"         ,cAliasTMP ,"USUARIO"                   , PesqPict( "SC6" , "C6_XUSUPVR" )  , TamSx3("C6_XUSUPVR")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"CGC_CLI"         ,cAliasTMP ,"CNPJ DO CLIENTE"           , PesqPict( "SA1" , "A1_CGC" )      , TamSx3("A1_CGC")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"COD_CLI"         ,cAliasTMP ,"CODIGO DO CLIENTE"         , PesqPict( "SA1" , "A1_COD" )      , TamSx3("A1_COD")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"NOME_CLI"        ,cAliasTMP ,"NOME DO CLIENTE"           , PesqPict( "SA1" , "A1_NOME"   )   , TamSx3("A1_NOME"  )[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"CID_CLI"         ,cAliasTMP ,"CIDADE DO CLIENTE"         , PesqPict( "SA1" , "A1_MUN"   )    , TamSx3("A1_MUN"  )[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"EST_CLI"         ,cAliasTMP ,"ESTADO DO CLIENTE"         , PesqPict( "SA1" , "A1_ESTADO" )   , TamSx3("A1_EST")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"COD_PROD"        ,cAliasTMP ,"CODIGO DO PRODUTO"         , PesqPict( "SC6" , "C6_PRODUTO" )  , TamSx3("C6_PRODUTO"  )[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"DES_PROD"        ,cAliasTMP ,"DESCRICAO DO PRODUTO"      , PesqPict( "SC6" , "C6_DESCRI" )   , TamSx3("C6_DESCRI")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"MOD_VEI"         ,cAliasTMP ,"MODELO DO VEICULO"         , PesqPict( "SC6" , "C6_XMODVEI" )  , TamSx3("C6_XMODVEI")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"DES_SEG"         ,cAliasTMP ,"DES_SEG"                   , PesqPict( "SC6" , "C6_XDESSEG" )  , TamSx3("C6_XDESSEG")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"FAB_MOD"         ,cAliasTMP ,"ANO FAB/MOD"               , PesqPict( "SC6" , "C6_XFABMOD"   ), TamSx3("C6_XFABMOD"  )[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"ANO_MOD"         ,cAliasTMP ,"ANO MODELO"                , PesqPict( "SC6" , "C6_XFABMOD"   ), TamSx3("C6_XFABMOD"  )[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"COR_INT"         ,cAliasTMP ,"COR INTERNA"               , PesqPict( "SC6" , "C6_XCORINT"   ), TamSx3("C6_XCORINT"  )[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"COR_INTD"        ,cAliasTMP ,"DESCRICAO COR INTERNA"     , PesqPict( "VX5" , "VX5_DESCRI"   ), 25 , /*lPixel*/ , /* {|| }*/ )
+   
+    TRCell():New( oSection ,"COR_EXT"         ,cAliasTMP ,"COR EXTERNA"               , PesqPict( "SC6" , "C6_XCOREXT" )  , TamSx3("C6_XCOREXT")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"COR_EXTD"        ,cAliasTMP ,"DESCRICAO COR EXTERNA"     , PesqPict( "VX5" , "VX5_DESCRI" )  , 25, /*lPixel*/ , /* {|| }*/ )
+   
+    TRCell():New( oSection ,"CHASSI"          ,cAliasTMP ,"CHASSI"                    , PesqPict( "SC6" , "C6_CHASSI" )  , TamSx3("C6_CHASSI")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"COD_PREV"        ,cAliasTMP ,"CODIGO DA PREVISAO"        , PesqPict( "SC6" , "C6_XCODPVR" )  , TamSx3("C6_XCODPVR")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"DATA_FAT"        ,cAliasTMP ,"DATA FATURADO"             , PesqPict( "SC6" , "C6_DATFAT"   ), TamSx3("C6_DATFAT"  )[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"NOTA"            ,cAliasTMP ,"NOTA FISCAL"               , PesqPict( "SC6" , "C6_NOTA" )  , TamSx3("C6_NOTA")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"SERIE"           ,cAliasTMP ,"SERIE NF"                  , PesqPict( "SC6" , "C6_SERIE" )  , TamSx3("C6_SERIE")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"PREVISAO"        ,cAliasTMP ,"PREVISAO ENTREGA"         , PesqPict( "SC6" , "C6_XDTPVR" )  , TamSx3("C6_XDTPVR")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"ENTREGA"         ,cAliasTMP ,"DATA DE ENTREGA"           , PesqPict( "SC6" , "C6_ENTREG" )  , TamSx3("C6_ENTREG")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"ATRASO"          ,cAliasTMP ,"DIAS DE ATRASO"            ,                                 ,                        3, /*lPixel*/ , /* {|| }*/ )
+
+
 
     oReport:PrintDialog()
 
@@ -55,6 +71,35 @@ Return
 Static Function  ReportPrint(oReport)
     Local oSection     := oReport:Section(1)
     Local cStatus := ""
+
+
+    If empty(MV_PAR02) 
+       msginfo("Parametro de Numero de Pedido Até não pode ser em branco!")
+       Return .f.
+    Endif
+
+    If empty(MV_PAR04) 
+       msginfo("Parametro de Numero da Nota Até não pode ser em branco!")
+       Return .f.
+    Endif
+
+    If empty(MV_PAR06) 
+       msginfo("Parametro de Série Até não pode ser em branco!")
+       Return .f.
+    Endif
+
+    If empty(MV_PAR08) 
+       msginfo("Parametro de Cliente Até não pode ser em branco!")
+       Return .f.
+    Endif
+
+
+    If empty(MV_PAR09) .or. empty(MV_PAR10)
+       msginfo("Parametro de Data de Emissão não pode ser em branco!")
+       Return .f.
+    Endif
+
+
     //Monta Tmp
     zTmpQry()
 
@@ -70,30 +115,43 @@ Static Function  ReportPrint(oReport)
         cStatus := alltrim((cAliasTMP)->C6_NUM) + " - " + alltrim((cAliasTMP)->C6_PEDCLI )
         oReport:IncMeter()
       
-        oSection:Cell( "PED_CLI"         ):SetValue( Alltrim(      (cAliasTMP)->C6_PEDCLI           ) )
-        oSection:Cell( "PED_TOT"         ):SetValue( Alltrim(      (cAliasTMP)->C6_NUM              ) )
-        oSection:Cell( "COND_PGTO"       ):SetValue( Alltrim(      (cAliasTMP)->COND_PGTO         ) )
+        oSection:Cell( "PED_CLI"         ):SetValue( Alltrim(      (cAliasTMP)->C6_PEDCLI     ) )
+        oSection:Cell( "PED_TOT"         ):SetValue( Alltrim(      (cAliasTMP)->C6_NUM        ) )
+        oSection:Cell( "COND_PGTO"       ):SetValue( Alltrim(      (cAliasTMP)->COND_PGTO     ) )
         oSection:Cell( "DATA_PEDIDO"     ):SetValue( Alltrim(      (cAliasTMP)->EMISSAO       ) )
-        oSection:Cell( "HORA_PEDIDO"     ):SetValue( Alltrim(      (cAliasTMP)->C5_XHREMIS       ) )  
-        oSection:Cell( "MARCA"           ):SetValue( Alltrim(      (cAliasTMP)->C6_XDESMAR       ) )     
+        oSection:Cell( "HORA_PEDIDO"     ):SetValue( Alltrim(      (cAliasTMP)->C5_XHREMIS    ) )  
+        oSection:Cell( "MARCA"           ):SetValue( Alltrim(      (cAliasTMP)->C6_XDESMAR    ) )     
+        oSection:Cell( "USUARIO"         ):SetValue( Alltrim(      (cAliasTMP)->C6_XUSUPVR     ) ) 
+        oSection:Cell( "CGC_CLI"         ):SetValue( Alltrim(      (cAliasTMP)->A1_CGC        ) )
+        oSection:Cell( "COD_CLI"         ):SetValue( Alltrim(      (cAliasTMP)->A1_COD        ) )
+        oSection:Cell( "NOME_CLI"        ):SetValue( Alltrim(      (cAliasTMP)->A1_NOME       ) )
+        oSection:Cell( "CID_CLI"         ):SetValue( Alltrim(      (cAliasTMP)->A1_MUN        ) )  
+        oSection:Cell( "EST_CLI"         ):SetValue( Alltrim(      (cAliasTMP)->A1_EST    ) )     
+        oSection:Cell( "COD_PROD"        ):SetValue( Alltrim(      (cAliasTMP)->C6_PRODUTO    ) )  
+        oSection:Cell( "DES_PROD"        ):SetValue( Alltrim(      (cAliasTMP)->C6_DESCRI     ) )     
+        oSection:Cell( "MOD_VEI"         ):SetValue( Alltrim(      (cAliasTMP)->C6_XMODVEI    ) )
+        oSection:Cell( "DES_SEG"         ):SetValue( Alltrim(      (cAliasTMP)->C6_XDESSEG    ) )
+        oSection:Cell( "FAB_MOD"         ):SetValue( Alltrim(      (cAliasTMP)->C6_XFABMOD    ) )
+        oSection:Cell( "ANO_MOD"         ):SetValue( Alltrim(      (cAliasTMP)->C6_ANOMOD     ) )
+
+        oSection:Cell( "COR_INT"         ):SetValue( Alltrim(      (cAliasTMP)->C6_XCORINT    ) )  
+        oSection:Cell( "COR_INTD"        ):SetValue( Alltrim(      (cAliasTMP)->DESCCORINT    ) )     
+   
+        oSection:Cell( "COR_EXT"         ):SetValue( Alltrim(      (cAliasTMP)->C6_XCOREXT    ) )     
+        oSection:Cell( "COR_EXTD"        ):SetValue( Alltrim(      (cAliasTMP)->DESCCOREXT    ) )   
+
+        oSection:Cell( "CHASSI"          ):SetValue( Alltrim(      (cAliasTMP)->C6_CHASSI     ) ) 
+        oSection:Cell( "COD_PREV"         ):SetValue( Alltrim(     (cAliasTMP)->C6_XCODPVR     ) )  
+        oSection:Cell( "DATA_FAT"        ):SetValue( Alltrim(      (cAliasTMP)->C6_DATFAT     ) )  
+
+        oSection:Cell( "NOTA"            ):SetValue( Alltrim(      (cAliasTMP)->C6_NOTA       ) )     
+        oSection:Cell( "SERIE"           ):SetValue( Alltrim(      (cAliasTMP)->C6_SERIE      ) ) 
+        oSection:Cell( "PREVISAO"        ):SetValue( Alltrim(      (cAliasTMP)->C6_XDTPVR     ) ) 
+        oSection:Cell( "ENTREGA"         ):SetValue( Alltrim(      (cAliasTMP)->C6_ENTREG     ) )  
+        oSection:Cell( "ATRASO"          ):SetValue( (             (cAliasTMP)->C6_ATRASO     ) ) 
 
 
-/*        oSection:Cell( "COD_CLI"         ):SetValue( Alltrim(      (cAliasTMP)->COD_CLI           ) )
-        oSection:Cell( "LOJA"            ):SetValue( Alltrim(      (cAliasTMP)->LOJA              ) )
-        oSection:Cell( "NOME_CLI"        ):SetValue( Alltrim(      (cAliasTMP)->NOME_CLI          ) )
-        oSection:Cell( "ESTADO"          ):SetValue( AllTrim(      (cAliasTMP)->ESTADO            ) )
-        oSection:Cell( "COND_PGTO"       ):SetValue( Alltrim(      (cAliasTMP)->COND_PGTO         ) )
-        oSection:Cell( "DESC_COND_PGTO"  ):SetValue( Alltrim(      (cAliasTMP)->DESC_COND_PGTO    ) )
-        //oSection:Cell( "PROD_SOLIC"      ):SetValue( Alltrim(      (cAliasTMP)->PROD_SOLIC        ) )
-        oSection:Cell( "DESC_SOLIC"      ):SetValue( Alltrim(      (cAliasTMP)->DESC_SOLIC        ) )
-        oSection:Cell( "GRUPO_TRIB"      ):SetValue( Alltrim(      (cAliasTMP)->GRUPO_TRIB        ) )
-        oSection:Cell( "TES"             ):SetValue( Alltrim(      (cAliasTMP)->TES               ) )
-        oSection:Cell( "VALOR"           ):SetValue( Alltrim(      (cAliasTMP)->VALOR             ) )
-        oSection:Cell( "STATUS"          ):SetValue(                cStatus                         )
-        oSection:Cell( "ERRO01"          ):SetValue( Alltrim(      (cAliasTMP)->ERRO01            ) )
-        oSection:Cell( "ERRO02"          ):SetValue( Alltrim(      (cAliasTMP)->ERRO02            ) )
-        oSection:Cell( "ERRO03"          ):SetValue( Alltrim(      (cAliasTMP)->ERRO03            ) )
-        oSection:Cell( "ERRO04"          ):SetValue( Alltrim(      (cAliasTMP)->ERRO04            ) ) */
+        
 
         oSection:PrintLine()	
 
@@ -107,16 +165,24 @@ Return
 //----------------------------------------------------------
 Static Function zTmpQry()
     Local cQuery    := ""
-    
+
 	If Select( cAliasTMP ) > 0
 		(cAliasTMP)->(DbCloseArea())
 	EndIf
 
     cQuery := " "
     cQuery += CRLF + " SELECT SC6.C6_NUM,SC6.C6_ITEM, SC6.C6_PEDCLI , SC5.C5_CONDPAG, SE4.E4_DESCRI AS COND_PGTO , SC6.C6_XDESMAR,"
-    cQuery += CRLF + " SUBSTR(C5_EMISSAO,7,2)||'/'||SUBSTR(C5_EMISSAO,5,2)||'/'||SUBSTR(C5_EMISSAO,1,4) AS EMISSAO, C5_XHREMIS   "
-    cQuery += CRLF + " "
-    cQuery += CRLF + "  " 
+    cQuery += CRLF + " SUBSTR(C5_EMISSAO,7,2)||'/'||SUBSTR(C5_EMISSAO,5,2)||'/'||SUBSTR(C5_EMISSAO,1,4) AS EMISSAO, C5_XHREMIS ,  "
+    cQuery += CRLF + " SA1.A1_COD, SA1.A1_NOME, SA1.A1_CGC, SA1.A1_MUN, SA1.A1_EST , SA1.A1_CGC, SC6.C6_XUSUPVR , "
+    cQuery += CRLF + " SUBSTR(C6_DATFAT,7,2)||'/'||SUBSTR(C6_DATFAT,5,2)||'/'||SUBSTR(C6_DATFAT,1,4) AS C6_DATFAT, "
+    cQuery += CRLF + " C6_SERIE , C6_NOTA, "
+    cQuery += CRLF + " SC6.C6_PRODUTO , SC6.C6_DESCRI , SC6.C6_XMODVEI , SC6.C6_XDESSEG , SC6.C6_XFABMOD, SC6.C6_XCORINT, SC6.C6_XCOREXT, SC6.C6_CHASSI , "
+    cQuery += CRLF + " SUBSTR(SC6.C6_XFABMOD,5,4) AS C6_ANOMOD , 
+    cQuery += CRLF + " SUBSTR(C6_XDTPVR,7,2)||'/'||SUBSTR(C6_XDTPVR,5,2)||'/'||SUBSTR(C6_XDTPVR,1,4) AS C6_XDTPVR, "
+    cQuery += CRLF + " SUBSTR(C6_ENTREG,7,2)||'/'||SUBSTR(C6_ENTREG,5,2)||'/'||SUBSTR(C6_ENTREG,1,4) AS  C6_ENTREG , " 
+    cQuery += CRLF + " COALESCE( TRUNC(SC6.C6_ENTREG - SC6.C6_XDTPVR), 0 ) AS C6_ATRASO , SC6.C6_XCODPVR, "
+    cQuery += 		" SUBSTR( VX5EXT.VX5_DESCRI  ,1, 20 ) DESCCOREXT , "
+	cQuery += 		" SUBSTR( VX5INT.VX5_DESCRI  ,1, 20 ) DESCCORINT "
 
     cQuery += CRLF + " 			FROM " + RetSQLName( 'SC6' ) + " SC6"
 
@@ -129,88 +195,23 @@ Static Function zTmpQry()
     cQuery += CRLF + "		ON SE4.E4_CODIGO = SC5.C5_CONDPAG"
     cQuery += CRLF + "		AND	SE4.D_E_L_E_T_ = ' '"
 
+    cQuery += CRLF + "INNER JOIN " + RetSQLName( 'SA1' ) + " SA1"
+    cQuery += CRLF + "		ON  SA1.A1_COD = SC5.C5_CLIENTE "
+    cQuery += CRLF + "      AND SA1.A1_LOJA = SC5.C5_LOJACLI "
+    cQuery += CRLF + "		AND SA1.D_E_L_E_T_ = ' ' "
 
-    cQuery += CRLF + " 			WHERE   SC6.D_E_L_E_T_ = ' '"
-    cQuery += CRLF + "              AND SC6.C6_NUM BETWEEN '" + MV_PAR01 +  "' AND '" + MV_PAR02 +"'"
+    cQuery +=	CRLF +	" LEFT JOIN " + RetSqlName("VX5") + " VX5INT ON VX5INT.VX5_FILIAL = '" + xFilial("VX5") + "' AND VX5INT.VX5_CHAVE = '066' AND VX5INT.VX5_CODIGO = SC6.C6_XCORINT AND VX5INT.D_E_L_E_T_ = ' ' " 
+	cQuery +=	CRLF +	" LEFT JOIN " + RetSqlName("VX5") + " VX5EXT ON VX5EXT.VX5_FILIAL = '" + xFilial("VX5") + "' AND VX5EXT.VX5_CHAVE = '067' AND VX5EXT.VX5_CODIGO = SC6.C6_XCOREXT AND VX5EXT.D_E_L_E_T_ = ' ' " 
+
+
+    cQuery += CRLF + " 	WHERE   SC6.D_E_L_E_T_ = ' '"
+    cQuery += CRLF + "              AND SC6.C6_NUM     BETWEEN '" + MV_PAR01 +  "' AND '" + MV_PAR02 +"'"
+    cQuery += CRLF + "              AND SC6.C6_NOTA    BETWEEN '" + MV_PAR03 +  "' AND '" + MV_PAR04 +"'"
+    cQuery += CRLF + "              AND SC6.C6_SERIE   BETWEEN '" + MV_PAR05 +  "' AND '" + MV_PAR06 +"'"
+    cQuery += CRLF + "              AND SC5.C5_CLIENTE BETWEEN '" + MV_PAR07 +  "' AND '" + MV_PAR08 +"'"
+    cQuery += CRLF + "              AND SC5.C5_EMISSAO BETWEEN '" + dtos(MV_PAR09) +  "' AND '" + dtos(MV_PAR10) +"'"
+
     cQuery += CRLF + " 			ORDER BY SC6.C6_NUM , SC6.C6_ITEM"
-    /* ( "
-    cQuery += CRLF + " 			SELECT 	 "
-    //cQuery += CRLF + " 					VS1.VS1_XMARCA		AS 	MARCA, "
-    cQuery += CRLF + " 					VS1.VS1_NUMORC		AS 	NUM_ORC, "
-    cQuery += CRLF + "                  VS1.VS1_STATUS      AS  STATUS, "
-    cQuery += CRLF + "                  SX5.X5_DESCRI       AS  DESC_STATUS, "
-    //cQuery += CRLF + " 					VS1.VS1_XPVAW		AS 	PED_AW,"
-    //cQuery += CRLF + " 					VS1.VS1_XDESMB		AS	ORC_DESM,"
-    cQuery += CRLF + " 					VS1.VS1_CLIFAT      AS  COD_CLI, "
-    cQuery += CRLF + " 					VS1.VS1_LOJA        AS  LOJA, "
-    cQuery += CRLF + " 					VS1.VS1_NCLIFT      AS  NOME_CLI,"
-    cQuery += CRLF + "                  SA1.A1_EST          AS  ESTADO,"
-    cQuery += CRLF + " 					RTRIM(VX5_DESCRI)	AS	TIPO_PEDIDO,"
-    cQuery += CRLF + " 					VS1.VS1_FORPAG		AS	COND_PGTO,"
-    cQuery += CRLF + " 					SE4.E4_DESCRI		AS	DESC_COND_PGTO,"
-    //cQuery += CRLF + " 					VS3.VS3_XITSUB		AS	PROD_SOLIC, "
-    cQuery += CRLF + " 					SB1.B1_DESC			AS	DESC_SOLIC,"
-    cQuery += CRLF + " 			       	SB1.B1_GRTRIB		AS GRUPO_TRIB,"
-    cQuery += CRLF + " 			       	VS3.VS3_CODTES		AS TES,"
-    cQuery += CRLF + " 			       	VS3.VS3_VALTOT		AS VALOR,"
-    cQuery += CRLF + " 			       	CASE "
-    cQuery += CRLF + " 			            WHEN SB1.B1_MSBLQL = '1' 	THEN 'ERRO01: PRODUTO BLOQUEADO' "
-    cQuery += CRLF + " 			            ELSE ' ' "
-    cQuery += CRLF + " 			        END AS ERRO01,"
-    cQuery += CRLF + " 			        CASE "
-    cQuery += CRLF + " 			            WHEN SB1.B1_GRTRIB = ' ' 	THEN 'ERRO02: GRUPO DE TRIBUTAÇÃO NÃO INFORMADO NO PRODUTO' "
-    cQuery += CRLF + " 			            ELSE ' ' "
-    cQuery += CRLF + " 			        END AS ERRO02,"
-    cQuery += CRLF + " 			        CASE "
-    cQuery += CRLF + " 			            WHEN VS3.VS3_CODTES = ' ' 	THEN 'ERRO03: TES NÃO PREENCHIDA'"
-    cQuery += CRLF + " 			            ELSE ' ' "
-    cQuery += CRLF + " 			        END AS ERRO03,"
-    cQuery += CRLF + " 					CASE "
-    cQuery += CRLF + " 			            WHEN VS3.VS3_VALTOT = 0 	THEN 'ERRO03: PREÇO NÃO PREENCHIDO'"
-    cQuery += CRLF + " 			            ELSE ' ' "
-    cQuery += CRLF + " 			        END AS ERRO04"
-    
-    cQuery += CRLF + " 			FROM " + RetSQLName( 'VS1' ) + " VS1"
-    
-    cQuery += CRLF + " 				INNER JOIN " + RetSQLName( 'VS3' ) + " VS3"
-    cQuery += CRLF + " 					ON  VS3.VS3_FILIAL = VS1.VS1_FILIAL"
-    cQuery += CRLF + " 					AND VS3.VS3_NUMORC = VS1.VS1_NUMORC "
-    cQuery += CRLF + " 					AND VS3.D_E_L_E_T_ = ' '"
-    
-    cQuery += CRLF + " 				INNER JOIN " + RetSQLName( 'SB1' ) + " SB1"
-    cQuery += CRLF + " 					ON  SB1.B1_FILIAL = '" + FWxFilial('SB1') + "'"
-    cQuery += CRLF + " 					AND SB1.B1_COD = VS3.VS3_XITSUB"
-    cQuery += CRLF + " 					AND SB1.D_E_L_E_T_ = ' '"
-
-    cQuery += CRLF + " 				INNER JOIN " + RetSQLName( 'SA1' ) + " SA1"
-    cQuery += CRLF + " 					ON  SA1.A1_FILIAL = '" + FWxFilial('SA1') + "' "
-    cQuery += CRLF + " 					AND SA1.A1_COD = VS1.VS1_CLIFAT "
-    cQuery += CRLF + "                  AND SA1.A1_LOJA = VS1.VS1_LOJA "
-    cQuery += CRLF + " 					AND SA1.D_E_L_E_T_ = ' ' "
-    
-    cQuery += CRLF + " 				LEFT JOIN " + RetSQLName( 'SE4' ) + " SE4"
-    cQuery += CRLF + " 					ON SE4.E4_FILIAL = '" + FWxFilial('SE4') + "'"
-    cQuery += CRLF + " 					AND SE4.E4_CODIGO = VS1.VS1_FORPAG"
-    cQuery += CRLF + " 					AND	SE4.D_E_L_E_T_ = ' '"
-    
-    cQuery += CRLF + " 				LEFT JOIN " + RetSQLName( 'VX5' ) + " VX5"
-    cQuery += CRLF + " 					ON  VX5.VX5_FILIAL = '" + FWxFilial('VX5') + "'"
-    cQuery += CRLF + " 					AND VX5.VX5_CHAVE = 'Z00' "
-    cQuery += CRLF + " 					AND VX5.VX5_CODIGO =  VS1.VS1_XTPPED"
-    cQuery += CRLF + " 					AND VX5.D_E_L_E_T_ = ' '"
-    
-    cQuery += CRLF + "              LEFT JOIN " + RetSQLName( 'SX5' ) + " SX5  "
-    cQuery += CRLF + " 					ON  SX5.X5_FILIAL = '" + FWxFilial('SX5') + "'"
-    cQuery += CRLF + "                  AND SX5.X5_TABELA = 'VU' "
-    cQuery += CRLF + "                  AND SX5.X5_CHAVE  = VS1.VS1_STATUS "
-
-    cQuery += CRLF + " 			WHERE   VS1.VS1_FILIAL = '" + FWxFilial('VS1') + "'"
-    cQuery += CRLF + " 			    AND VS1.VS1_STATUS <> 'C' "
-    cQuery += CRLF + " 			    AND VS1.D_E_L_E_T_ = ' '"
-    cQuery += CRLF + "              AND VS1.VS1_NUMNFI = ' '"
-    cQuery += CRLF + " 			ORDER BY VS1_XPVAW DESC "
-    cQuery += CRLF + " 			)TMP"*/
-    //cQuery += CRLF + " WHERE TMP.ERRO01 <> ' ' OR TMP.ERRO02 <> ' ' OR TMP.ERRO03 <> ' ' OR TMP.ERRO04 <> ' '"
 
     // Executa a consulta.
 	DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasTMP, .T., .T. )
