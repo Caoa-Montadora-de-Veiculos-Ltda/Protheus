@@ -266,7 +266,7 @@ Begin Sequence
 	_cGrupo			:= _aParam[4]
 	_cData			:= DtoS(_aParam[5])
 
-	_nDias		:= DiaUtil(_aParam[5]) // Calculo dos dias uteis
+	_nDias		:= cValToChar(DiaUtil(_aParam[5])) // Calculo dos dias uteis
 
 	If !Empty(cAliasSai) .And. Select((cAliasSai)) <> 0
 
@@ -277,18 +277,20 @@ Begin Sequence
 
     aCampos := {}
 	// Campos utilizados na consulta e no Browse
-	//			   {Alias, Campo		, Tipo , Titulo		 , Tamanho , Decimal , Pict 				, Browse}
-    Aadd( aCampos, {"SD2", "D2_COD"  	, "C"  , "Produto"	 , 23	   , 0		 , "@!" 				, .T.	})	// Cod Produto
-    Aadd( aCampos, {"SB1", "B1_DESC"  	, "C"  , "Descricao" , 60	   , 0		 , "@!" 				, .T.   })	// Descri Produto
-    Aadd( aCampos, {"SB1", "B1_TIPO"  	, "C"  , "Tipo"		 , 2	   , 0		 , "@!" 				, .T.	})	// Tipo Produto
-	Aadd( aCampos, {"SB1", "B1_GRUPO"	, "C"  , "Grupo"	 , 4	   , 0		 , "@!" 				, .T.	})	// Grupo
-	Aadd( aCampos, {"SZO", "ZO_MARCA"	, "C"  , "Marca"	 , 3	   , 0		 ,						, .T. 	})	// Marca
-	Aadd( aCampos, {"SZO", "ZO_CURVQTD"	, "C"  , "Curva"	 , 1	   , 0		 ,						, .T.	})	// Curva
-    Aadd( aCampos, {"SB1", "B1_UM"   	, "C"  , "Unidade"	 , 2	   , 0		 ,						, .T. 	})	// Unidade de Medida
-    Aadd( aCampos, { ""	 , "QTD_ATUAL"  , "N"  , "Qtd. Atual", 13	   , 3		 , "@E 999,999,999.999" , .T. 	})	// Quantidade Atual
-	Aadd( aCampos, { ""	 , "BO"			, "N"  , "Qtd. B.O." , 13	   , 3		 , "@E 999,999,999.999" , .T. 	})	// BO
-	Aadd( aCampos, { ""  , "SUGESTAO"	, "N"  , "Sugestao"  , 13	   , 3		 , "@E 999,999,999.999" , .T. 	})	// Sugestao
-	aAdd( aCampos, {"SB1", "RECNO"     	, "N"  , "Recno"     , 10	   , 0		 , "@!"					, .F. 	})	// Recno
+	//			   {Alias, Campo		, Tipo , Titulo		 	, Tamanho , Decimal , Pict 				   , Browse}
+    Aadd( aCampos, {"SD2", "D2_COD"  	, "C"  , "Produto"	 	, 23	  , 0		, "@!" 				   , .T.	})	// Cod Produto
+    Aadd( aCampos, {"SB1", "B1_DESC"  	, "C"  , "Descricao" 	, 60	  , 0		, "@!" 				   , .T.	})	// Descri Produto
+    Aadd( aCampos, {"SB1", "B1_TIPO"  	, "C"  , "Tipo"		 	, 2	   	  , 0		, "@!" 				   , .T.	})	// Tipo Produto
+	Aadd( aCampos, {"SB1", "B1_GRUPO"	, "C"  , "Grupo"	 	, 4	   	  , 0		, "@!" 				   , .T.	})	// Grupo
+	Aadd( aCampos, {"SZO", "ZO_MARCA"	, "C"  , "Marca"	 	, 3	   	  , 0		,					   , .T. 	})	// Marca
+	Aadd( aCampos, {"SZO", "ZO_CURVQTD"	, "C"  , "Curva"	 	, 1	   	  , 0		,					   , .T.	})	// Curva
+    Aadd( aCampos, {"SB1", "B1_UM"   	, "C"  , "Unidade"	 	, 2	   	  , 0		,					   , .T. 	})	// Unidade de Medida
+    Aadd( aCampos, { ""	 , "QTD_ATUAL"  , "N"  , "Qtd. Atual"	, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Quantidade Atual
+	Aadd( aCampos, { ""	 , "MEDIA_DIA"  , "N"  , "Media Diaria"	, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Media Diaria
+	Aadd( aCampos, { ""	 , "DEMANDA"	, "N"  , "Demanda"		, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Demanda
+	Aadd( aCampos, { ""	 , "BO"			, "N"  , "Qtd. B.O."	, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// BO
+	Aadd( aCampos, { ""  , "SUGESTAO"	, "N"  , "Sugestao"  	, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Sugestao
+//	aAdd( aCampos, {"SB1", "RECNO"     	, "N"  , "Recno"     	, 10	  , 0		, "@!"				   , .F. 	})	// Recno
 
 	aBrow	:= {}	// Apresenta no Browse
     aStru	:= {}	// Estrutura do Banco
@@ -324,9 +326,11 @@ Begin Sequence
     cQrySai += "("
     For nPos := 01 To Len(aStru)
         cQrySai += aStru[nPos,1]
-        cQrySai += ", "
+		If nPos < Len(aStru)
+			cQrySai += ", "
+		EndIf
     NEXT nPos
-    cQrySai += "D_E_L_E_T_, R_E_C_N_O_ "  
+//    cQrySai += "D_E_L_E_T_, R_E_C_N_O_ "  
     cQrySai += ") "																					+ CRLF
 
     // Consulta única para buscar a sugestão de compras
@@ -338,6 +342,10 @@ Begin Sequence
     cQrySai += "		FROM SB2020 SB2 "															+ CRLF
     cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' " 												+ CRLF
     cQrySai += "		AND SB2.B2_COD = SD2.D2_COD) AS QTD_ATUAL, "								+ CRLF
+	// Sub select para a Media Diaria
+	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"', 3) AS MEDIA_DIA, "	+ CRLF
+	// Sub select para a Demanda
+	cQrySai += "	ROUND((NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"')) * (90+90), 3) AS DEMANDA, "	+ CRLF // o valor 90 refere-se aos 90 DD Cobertura
 	// Sub select para a quantidade de B.O. -> Link com os parametros de consulta de pedidos pendentes: https://centraldeatendimento.totvs.com/hc/pt-br/articles/360025984513-Cross-Segmentos-Totvs-Backoffice-Protheus-SIGACOM-Como-filtrar-o-pedido-de-compras-para-mostrar-por-legenda-no-browser
 	cQrySai += "	NVL((SELECT SUM(C7_QUANT) "														+ CRLF
     cQrySai += "		FROM SC7020 SC7 "															+ CRLF
@@ -349,7 +357,7 @@ Begin Sequence
     cQrySai += "			AND SC7.C7_RESIDUO = ' ' "												+ CRLF
     cQrySai += "			AND SC7.C7_PRODUTO = SD2.D2_COD),0) AS BO, "							+ CRLF
 	// Sub select para a sugestão de compras
-	cQrySai += "	((ROUND((NVL(SUM(SD2.D2_QUANT), 0) / "+_nDias+") * (90+90), 3)) "				+ CRLF
+	cQrySai += "	((ROUND((NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"')) * (90+90), 3)) "	+ CRLF // o valor 180 refere-se aos 90 DD Cobertura + 90 T.Time
     cQrySai += "		-(SELECT SUM(B2_QATU) "														+ CRLF
     cQrySai += "		FROM SB2020 SB2 "															+ CRLF
     cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' "												+ CRLF
@@ -391,7 +399,7 @@ Begin Sequence
 	cQrySai += "GROUP BY SD2.D2_COD, SB1.B1_DESC, SB1.B1_TIPO, SB1.B1_GRUPO, "						+ CRLF
 	cQrySai += "         SZO.ZO_MARCA, SZO.ZO_CURVQTD, SB1.B1_UM "									+ CRLF
 	// Condicao HAVING para sugerir somente produtos que tenham a sugestao maior ou igual a 1
-	cQrySai += "HAVING ((ROUND((NVL(SUM(SD2.D2_QUANT), 0) / "+_nDias+") * (90+90), 3)) "			+ CRLF
+	cQrySai += "HAVING ((ROUND((NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('" + _nDias + "')) * (90+90), 3)) "		+ CRLF // o valor 180 refere-se aos 90 DD Cobertura + 90 T.Time
 	cQrySai += "        - (SELECT SUM(B2_QATU) "													+ CRLF
 	cQrySai += "           FROM SB2020 SB2 "														+ CRLF
 	cQrySai += "           WHERE SB2.D_E_L_E_T_ = ' ' "												+ CRLF
@@ -409,7 +417,7 @@ Begin Sequence
 	cQrySai += "ORDER BY SUGESTAO DESC "															+ CRLF
 
     //cQrySai := ChangeQuery(cQrySai)
-	nStatus := TCSqlExec(cQuery)
+	nStatus := TCSqlExec(cQrySai)
 
     If (nStatus < 0)
 
