@@ -184,6 +184,7 @@ Begin Sequence
 				, SC6.C6_QTDVEN AS QTDEPED
 				, SC6.C6_QTDLIB AS QTDELIB
 				, SC6.C6_QTDLIB AS QTDEFAT
+				, SC6.C6_CHASSI
 				, SC6.C6_BLQ
 		FROM %Table:SC6% SC6
 		JOIN %Table:SA1% SA1
@@ -259,6 +260,7 @@ Begin Sequence
 			Aadd( _aLinha, {"qtderecebida"			, _nQtdePed })  //(_cAliasPesq)->QTDEPED
 			Aadd( _aLinha, {"qtdeocorrencia"		, _nQtdeLib		})   //(_cAliasPesq)->QTDELIB 
 			Aadd( _aLinha, {"qtdefaturada"			, _nQtdeFat 	})   //(_cAliasPesq)->QTDEFAT 
+			Aadd( _aLinha, {"chassi"				, (_cAliasPesq)->C6_CHASSI 	})   //(_cAliasPesq)->QTDEFAT 
 			Aadd( _aLinha, {"notafiscalnr"			, (_cAliasPesq)->C6_NOTA })
 			Aadd( _aLinha, {"notafiscalserie"		, (_cAliasPesq)->C6_SERIE })
 			Aadd( _aLinha, {"notafiscalemissao"		, (_cAliasPesq)->C6_DATFAT })

@@ -896,7 +896,7 @@ Begin Sequence
 	EndSql
 	iF (_cAliasEmp)->(Eof()) 
 		If _lMens
-	    	ApMsgStop("Não localizado registros para serem empenhados nos pedidos", "Previsão Faturamento")
+	    	ApMsgStop("Não localizado registros para "+If(_nOpcEmp==1,"serem empenhados","retirar empenho")+" nos pedidos", "Previsão Faturamento")
 		Endif	
 		_lRet	:=  .F.
 		Break 

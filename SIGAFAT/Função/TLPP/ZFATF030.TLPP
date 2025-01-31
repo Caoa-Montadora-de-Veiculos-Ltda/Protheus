@@ -255,7 +255,7 @@ For _nPos := 1 To  Len(_aGrvItens)
 	Else 
 		_nQtdeOcor 	:= If(_nStatus >= 100 .And. _nStatus <= 101, 0, _nQtdeItem)
 	Endif 
-	Aadd(_aItemRet ,U_ZFT030ST( _cIdItem, _cStatus, _cMsg, _nQtdeItem, _nQtdeOcor, /*_nqtdefat*/, /*_cNota*/, /*_cSerMF*/, /*_dDtNf*/, /*_cXml*/))	
+	Aadd(_aItemRet ,U_ZFT030ST( _cIdItem, _cStatus, _cMsg, _nQtdeItem, _nQtdeOcor, /*_nqtdefat*/, /*chassi*/,/*_cNota*/, /*_cSerMF*/, /*_dDtNf*/, /*_cXml*/))	
 Next _nPos 
 //Prepara o retorno do Json
 _oJsonRet := U_ZFT030CT( _aCab, _aItemRet, _lJob)
@@ -264,7 +264,7 @@ _oJsonRet := U_ZFT030CT( _aCab, _aItemRet, _lJob)
 Return Nil	
 
 //Monta retorno para status
-Static Function U_ZFT030ST( _cIdItem, _cStatus, _cMsg, _nQtdeItem, _nQtdeOcor, _nqtdefat, _cNota, _cSerMF, _dDtNf, _cXml)
+Static Function U_ZFT030ST( _cIdItem, _cStatus, _cMsg, _nQtdeItem, _nQtdeOcor, _nqtdefat, _cChassi, _cNota, _cSerMF, _dDtNf, _cXml)
 Local _aRet 		:= {} 		As Array
 Local _nStatus 		:= 0		As Numeric 
 Local _cMsgRet 		:= ""       As Character
@@ -275,6 +275,7 @@ Default _cMsg 		:= ""
 Default _nQtdeItem 	:= 0
 Default _nQtdeOcor	:= 0
 Default _nqtdefat 	:= 0
+Default _cChassi 	:= ""
 Default _cNota 		:= ""
 Default _cSerMF 	:= ""
 Default _dDtNf 		:= ""
@@ -295,6 +296,7 @@ Default _cXml		:= ""
 	Aadd( _aRet, {"qtderecebida"		, _nQtdeItem })
 	Aadd( _aRet, {"qtdeocorrencia"		, _nQtdeOcor })
 	Aadd( _aRet, {"qtdefaturada"		, _nqtdefat })
+	Aadd( _aRet, {"chassi"				, _cChassi })
 	Aadd( _aRet, {"notafiscalnr"		, _cNota})
 	Aadd( _aRet, {"notafiscalserie"		, _cSerMF})
 	Aadd( _aRet, {"notafiscalemissao"	, _dDtNf })
@@ -359,7 +361,7 @@ Local _nPosArr 		As Numeric
 		_aItens[_nPosArr] ['qtderecebida']			:= If( (_nPosCpo := Ascan(_aItemRet[_nPos],{|x| x[1] == "qtderecebida"})) > 0		, _aItemRet[_nPos, _nPosCpo,2],0 )
 		_aItens[_nPosArr] ['qtdeocorrencia']		:= If( (_nPosCpo := Ascan(_aItemRet[_nPos],{|x| x[1] == "qtdeocorrencia"})) > 0		, _aItemRet[_nPos, _nPosCpo,2],0 )
 		_aItens[_nPosArr] ['qtdefaturada']			:= If( (_nPosCpo := Ascan(_aItemRet[_nPos],{|x| x[1] == "qtdefaturada"})) > 0		, _aItemRet[_nPos, _nPosCpo,2],0 )
-
+		_aItens[_nPosArr] ['chassi']				:= If( (_nPosCpo := Ascan(_aItemRet[_nPos],{|x| x[1] == "chassi"})) > 0				, _aItemRet[_nPos, _nPosCpo,2],"" )
 		_aItens[_nPosArr] ['notafiscalnr']			:= If( (_nPosCpo := Ascan(_aItemRet[_nPos],{|x| x[1] == "notafiscalnr"})) > 0		, _aItemRet[_nPos, _nPosCpo,2],"" )
 		_aItens[_nPosArr] ['notafiscalserie']		:= If( (_nPosCpo := Ascan(_aItemRet[_nPos],{|x| x[1] == "notafiscalserie"})) > 0	, _aItemRet[_nPos, _nPosCpo,2],"" )
 		_aItens[_nPosArr] ['notafiscalemissao']		:= If( (_nPosCpo := Ascan(_aItemRet[_nPos],{|x| x[1] == "notafiscalemissao"})) > 0	, _aItemRet[_nPos, _nPosCpo,2],"" )

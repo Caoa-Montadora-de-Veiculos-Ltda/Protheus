@@ -1135,7 +1135,7 @@ Begin Sequence
 			//_cQuery += " 	,SC6.C6_XRESSTA = 	'" +_cStatusPrev + "' "		+CrLf
 			//_cQuery += " 	,SC6.C6_XRESSTA = 	' ' "					+CrLf
 			_cQuery += " 	,SC6.C6_XRESSTA = 	CASE "												+CrLf
-			_cQuery += " 						WHEN SC6.C6_QTDLIB > 0 THEN '"+_cStatusPrevisao+"' "+CrLf 
+			_cQuery += " 						WHEN SC6.C6_CHASSI <> '  ' THEN '"+_cStatusPrevisao+"' "+CrLf 
 			_cQuery += " 						ELSE 	'"+_cStatusNPrevisao+"' " 					+CrLf
 			_cQuery += " 						END  "												+CrLf
 		Endif 

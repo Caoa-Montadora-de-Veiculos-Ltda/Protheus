@@ -446,22 +446,23 @@ Local aCabPed           := {}                               As Array
 Local aItePed           := {}                               As Array
 Local aLinha            := {}                               As Array
 Local _aPrevisao        := {}                               As Array
-//Local _lPrevFat         := FWIsInCallStack("U_XZFT19FT")    As Character
+Local _lPrevFat         := FWIsInCallStack("U_XZFT19FT")    As Character
 Local _lCancela         := FWIsInCallStack("fCanNotas")     As Character
 Local _cRetNPrevisao    := "121"                            As Character    //item em previsao sem Empenho
 Local _cRetGravado      := "101"                            As Character    //Pedido gravado com Sucesso
+Local _cFilPrv          := ""                               As Character
+Local _cCodPrv          := ""                               As Character        
 Local _nRegSC6          := 0                                As Numeric   
 Local _nQtdeEstorno     := 0                                As Numeric
 Local _lContinua        := .T.                              As Logical
 
+
 Default lOk         := .T.
 Default _nQtdeEmp   := 0
-    //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
-    //utilizar aqui tera que estornar os empenhos para poder liberar pedido e não mais faturar 
     //Quando for chamado pela previsao nao retirado empenho 
-    //If _lPrevFat
-    //    Return .t.
-    //Endif
+    If _lPrevFat
+        Return .t.
+    Endif
 
     _aPrevisao  := {}  //DAC Selecionar os registros que irao ser canceladoss conforme funcionalida fCanNotas
     cCamPed     := "C5_NUM|C5_TIPO|C5_CLIENTE|C5_LOJACLI|C5_LOJAENT|C5_CONDPAG"
@@ -518,12 +519,14 @@ Default _nQtdeEmp   := 0
         Aadd( aCabPed , {"C5_STATUS","  ",Nil})
 
         SC6->(DbSetOrder(1))        
-        If !SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
+        If (cCabAlias)->(FieldPos("NREGSC6")) > 0 .And. (cCabAlias)->NREGSC6 > 0 
+            _nRegSC6 := (cCabAlias)->NREGSC6
+        ElseIf SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
+            _nRegSC6 := SC6->(Recno()) 
+        Else 
             MsgInfo("Pedido/Item  " + (cCabAlias)->C6_NUM+ "-" +(cCabAlias)->C6_ITEM+ "  Nao localizado!", "ERRO")
             (cCabAlias)->(DbSkip())
             Loop    
-        Else 
-            _nRegSC6 := SC6->(Recno())
         Endif 
         //Caso esteja cancelando e esteja em Previsao tem que verificar se a Previsao esta faturada 
         //Previsao quando nao faturada e ou cancelada nao pode estornar
@@ -531,32 +534,36 @@ Default _nQtdeEmp   := 0
         //    (cCabAlias)->(DbSkip())
         //    Loop   
         //Endif
-
+        SC6->(DbGoto(_nRegSC6))
         //GAP228 -Integração Faturamento Autoware - Realizando pesquisa para confirmar existencia da ZZN DAC 16/01/2025
-        If _lCancela .And. !Empty(SC6->C6_XCODPVR)
+        If !_lCancela .And. !Empty(SC6->C6_XCODPVR)  .And. Empty(_cCodPrv) //Neste caso esta gerando com a Previsão
             //Caso não esteja posicionado 
             _lContinua := .T.
             If SC6->C6_XCODPVR <> ZZN->ZZN_CODPRV
                 ZZN->(DbSetOrder(1))  //ZZN_FILIAL+ZZN_CODPRV+DTOS(ZZN_DTINC)
                 If !ZZN->(DbSeek(FwxFilial("ZZN")+AllTrim(SC6->C6_XCODPVR)))
                     _lContinua := .F. 
-                ElseIf ZZN->ZZN_STATUS $ "F_C"
+                Endif 
+                If _lContinua .And. ZZN->ZZN_STATUS $ "F_C" 
                     _lContinua := .F. 
                 Endif 
-            ElseIf (cCabAlias)->(FieldPos("ZZN_STATUS")) .And. !(cCabAlias)->ZZN_STATUS $ "F_C"
-                _lContinua := .F. 
             Endif 
+            If _lContinua
+                _cFilPrv := ZZN->ZZN_FILIAL
+                _cCodPrv := ZZN->ZZN_CODPRV
+            Endif     
+            //Caso tenha inconsistência
             If !_lContinua
                 (cCabAlias)->(DbSkip())
                 Loop   
             Endif
-            /*//GAP228 -Integração Faturamento Autoware DAC 25/01/2025 Substituido acima
-            If (cCabAlias)->(FieldPos("ZZN_STATUS")) .And. !(cCabAlias)->ZZN_STATUS $ "F_C"
-                (cCabAlias)->(DbSkip())
-                Loop   
-            Endif
-            */
-        Endif  
+        Endif
+        //Caso esteja cancelando e esteja em Previsão tem que verificar se a Previsão esta faturada 
+        //Previsão quando não faturada e ou cancelada não pode estornar
+        If _lCancela .And. (cCabAlias)->(FieldPos("ZZN_STATUS")) > 0  .And. !Empty(SC6->C6_XCODPVR) .And. !(cCabAlias)->ZZN_STATUS $ "F_C"
+            (cCabAlias)->(DbSkip())
+            Loop   
+        Endif
 
         SBF->(DbSetOrder(1))
         SBF->(DbSeek(xFilial("SBF")+(cCabAlias)->C6_LOCAL+(cCabAlias)->C6_LOCALIZ+(cCabAlias)->C6_PRODUTO+(cCabAlias)->C6_NUMSERI))
@@ -566,6 +573,7 @@ Default _nQtdeEmp   := 0
         if lOk
             Aadd( aLinha , { "LINPOS"     , "C6_ITEM"               , SC6->C6_ITEM } )
             Aadd( aLinha , { "AUTDELETA"  , "N"                     , Nil          } )
+            Aadd( aLinha , { "C6_ITEM"    , SC6->C6_ITEM            , Nil          } )
             Aadd( aLinha , { "C6_PRODUTO" , SC6->C6_PRODUTO         , Nil          } )
             Aadd( aLinha , { "C6_QTDVEN"  , SC6->C6_QTDVEN          , Nil          } )
             Aadd( aLinha , { "C6_PRCVEN"  , (cCabAlias)->C6_PRCVEN  , Nil          } )
@@ -584,6 +592,7 @@ Default _nQtdeEmp   := 0
             nPosLin := ascan(aCamBkp,{|x| x[nLinha] == (cCabAlias)->(RECNO())})
             Aadd( aLinha , { "LINPOS"     , "C6_ITEM"                 , SC6->C6_ITEM } )
             Aadd( aLinha , { "AUTDELETA"  , "N"                       , Nil          } )
+            Aadd( aLinha , { "C6_ITEM"    , SC6->C6_ITEM            , Nil          } )
             Aadd( aLinha , { "C6_PRODUTO" , SC6->C6_PRODUTO           , Nil          } )
             Aadd( aLinha , { "C6_QTDVEN"  , SC6->C6_QTDVEN            , Nil          } )
             Aadd( aLinha , { "C6_PRCVEN"  , aCamBkp[nPosLin,nPosPrcV] , Nil          } )
@@ -675,15 +684,25 @@ Default _nQtdeEmp   := 0
             (cCabAlias)->(DbSkip())
         Endif
     EndDo
-//Caso apos o cancelamento carregos dados referente a previsao cancelar a previzao
-If Len(_aPrevisao) > 0 
-    If _lCancela
+//Caso após o cancelamento carregos dados referente a previsão cancelar a previzão
+If _lCancela .And. Len(_aPrevisao) > 0 
         XZFAT9CPRV(_aPrevisao)
-   // ElseIf _lPrevFat
-    //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
-   //     XZFAT9ATPV(_aPrevisao)
-    Endif    
-Endif
+   //Caso tenha sido localizado a Previsão
+ElseIf !_lCancela .And. !Empty(_cCodPrv)
+    cQuery := "" 
+    cQuery += CrLf +  " UPDATE "+RetSqlName("SC6") +" SC6 "                                                                           
+    cQuery += CrLf +  " SET SC6.C6_QTDLIB        =  1 "
+    cQuery += CrLf +  " WHERE SC6.D_E_L_E_T_ =   ' ' "  
+    cQuery += CrLf +  "     AND SC6.C6_FILIAL   = '"+FWxFilial("SC6")+"' "
+    cQuery += CrLf +  "     AND SC6.C6_XFILPVR  = '"+_cFilPrv+"' "
+    cQuery += CrLf +  "     AND SC6.C6_XCODPVR  = '"+_cCodPrv+"' "
+    cQuery += CrLf +  "     AND SC6.C6_CHASSI  <>  ' ' "
+    cQuery += CrLf +  "     AND SC6.C6_QTDLIB   =  0 "
+    nStatus := TCSqlExec(cQuery)
+    If (nStatus < 0)
+        MsgStop("TCSQLError() " + TCSQLError(), "Atualizacao Quantidade Liberada")
+    EndIf
+Endif    
 Return(.T.)
 
 /*
