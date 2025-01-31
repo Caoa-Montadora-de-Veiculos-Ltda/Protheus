@@ -210,7 +210,11 @@ Static Function zTmpQry()
     cQuery += CRLF + "              AND SC6.C6_SERIE   BETWEEN '" + MV_PAR05 +  "' AND '" + MV_PAR06 +"'"
     cQuery += CRLF + "              AND SC5.C5_CLIENTE BETWEEN '" + MV_PAR07 +  "' AND '" + MV_PAR08 +"'"
     cQuery += CRLF + "              AND SC5.C5_EMISSAO BETWEEN '" + dtos(MV_PAR09) +  "' AND '" + dtos(MV_PAR10) +"'"
-
+    if MV_PAR11 = 1 //Pedidos em aberto
+       cQuery += CRLF + "           AND SC6.C6_NOTA = ' ' "
+    ElseIf MV_PAR11 = 2 //Pedidos Fatuados
+            cQuery += CRLF + "           AND SC6.C6_NOTA <> ' ' "
+    Endif
     cQuery += CRLF + " 			ORDER BY SC6.C6_NUM , SC6.C6_ITEM"
 
     // Executa a consulta.
