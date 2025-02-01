@@ -1097,6 +1097,7 @@ Begin Sequence
     _cQuery := " UPDATE " + RetSqlName("SC6")+ " SC6 "
     _cQuery += " SET SC6.C6_XFILPVR 	= '" + Criavar("C6_XFILPVR") + "' "
     _cQuery += "    ,SC6.C6_XCODPVR  	= '" + Criavar("C6_XCODPVR" ) + "' "
+    _cQuery += "    ,SC6.C6_QTDLIB      =  0  "
     _cQuery += "    ,SC6.C6_XRESSTA  	= '" + _cStatusDescarte + "' "   //INCLUÍDO STATUS DE rESIDUO NO SC6
     _cQuery += "    ,SC6.C6_BLQ  		= '" + _CodResiduo + "' "		//Alterando para status de Residuo "R
     _cQuery += " WHERE D_E_L_E_T_  		= ' ' "
@@ -1105,6 +1106,8 @@ Begin Sequence
     _cQuery += "   	AND SC6.C6_XFILPVR	= '" +_cFilPrev+ "' "
     _cQuery += "    AND SC6.C6_XCODPVR	= '" +_cCodPrev+ "' "
     _cQuery += "    AND SC6.C6_CHASSI	= ' ' "
+
+	
     //_cQuery += "    AND SC6.C6_NOTA	   <> ' ' "
 	_cQuery += _cWhere
 	_nStatus := TCSqlExec(_cQuery)

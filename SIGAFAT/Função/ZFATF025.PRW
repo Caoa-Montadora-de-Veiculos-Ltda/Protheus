@@ -1123,59 +1123,61 @@ Begin Sequence
 		_oSay:SetText("Aguarde Atualizando itens Pedido de Venda "+If(_lFatPrevNova,"Nova Importação ","")+"... Hora: "+Time() )
 		ProcessMessage()
 	Endif 
+
+	If _lFatPrevNova .And. SC6->(FieldPos("C6_XIDITEM")) == 0  //Indica que a importação é nova  
+		_cMens := "Campo C6_XIDITEM não criado "+CrLf 
+		Aadd(_aMsg, _cMens)
+		Break 
+	Endif	
+
 	_lGrava 	:= .T.
 	_dEmissao	:= dDataBase - 360   //trazer pedidos mais recentes
+
 	Begin Transaction
-    	_cQuery := " UPDATE " + RetSqlName("SC6")+ " SC6 " 					+CrLf
-    	_cQuery += " SET SC6.C6_XCODPVR = 	'" + _cNumPrev + "' "			+CrLf
-		_cQuery += " 	,SC6.C6_XDTPVR = 	'" + DtOs(Date()) + "' "		+CrLf
-		_cQuery += " 	,SC6.C6_XUSUPVR = 	'" + RetCodUsr() + "' "			+CrLf
+    	_cQuery := " UPDATE " + RetSqlName("SC6")+ " SC6 " 										+CrLf
+    	_cQuery += " SET SC6.C6_XFILPVR = 	'" + FwXFilial("ZZN") + "' "						+CrLf
+    	_cQuery += "  	,SC6.C6_XCODPVR = 	'" + _cNumPrev + "' "								+CrLf
+		_cQuery += " 	,SC6.C6_XDTPVR = 	'" + DtOs(Date()) + "' "							+CrLf
+		_cQuery += " 	,SC6.C6_XUSUPVR = 	'" + RetCodUsr() + "' "								+CrLf
 		//Gravar status de previsão quando nova integração, quando esta empenhado esta liberado para faturamento este não altera	
-		If _lFatPrevNova .And. SC6->(FieldPos("C6_XRESSTA")) > 0 					//.And. SC6->C6_XRESSTA <> _cStatusEmp   
-			//_cQuery += " 	,SC6.C6_XRESSTA = 	'" +_cStatusPrev + "' "		+CrLf
-			//_cQuery += " 	,SC6.C6_XRESSTA = 	' ' "					+CrLf
-			_cQuery += " 	,SC6.C6_XRESSTA = 	CASE "												+CrLf
-			_cQuery += " 						WHEN SC6.C6_CHASSI <> '  ' THEN '"+_cStatusPrevisao+"' "+CrLf 
-			_cQuery += " 						ELSE 	'"+_cStatusNPrevisao+"' " 					+CrLf
-			_cQuery += " 						END  "												+CrLf
-		Endif 
-      	_cQuery += " WHERE SC6.D_E_L_E_T_  	= ' ' "							+CrLf
-		_cQuery += " 	AND SC6.C6_XFILPVR 	= '" + FwXFilial("ZZP") + "' "	+CrLf
+		_cQuery += " 	,SC6.C6_XRESSTA = 	CASE "															+CrLf
+		_cQuery += " 						WHEN SC6.C6_CHASSI <> '  ' THEN '"	+_cStatusPrevisao+"' "		+CrLf 
+		_cQuery += " 						ELSE 	'"							+_cStatusNPrevisao+"' " 	+CrLf
+		_cQuery += " 						END  "															+CrLf
+		//Gravar Qtde liberada quando existir chassi em alguns casos ele zera a quantidade liberada
+		_cQuery += " 	,SC6.C6_QTDLIB = 	CASE "												+CrLf
+		_cQuery += " 						WHEN SC6.C6_CHASSI <> '  ' THEN 1  "				+CrLf 
+		_cQuery += " 						ELSE 	0 " 										+CrLf
+		_cQuery += " 						END  "												+CrLf
+      	_cQuery += " WHERE SC6.D_E_L_E_T_  	= ' ' "												+CrLf
+		_cQuery += " 	AND SC6.C6_XFILPVR 	= '" + FwXFilial("ZZN") + "' "						+CrLf
 		//GAP228-Integração Faturamento Autoware 01/10/2024 = Somente permitir seleção de registros não importados pela Autoware
-		//Fazer a separação da nova importação e da antiga
-		//If !_lFatPrevNova	
-    	_cQuery += "    	AND SC6.C6_XCODPVR	= '" + Space(TamSX3("C6_XCODPVR")[1]) + "' "			+CrLf
-		If _lFatPrevNova .And. SC6->(FieldPos("C6_XIDITEM")) > 0  //Indica que a importação é nova  
-    		_cQuery += "    AND SC6.C6_XIDITEM	<> ' ' "		+CrLf
-		ElseIf _lFatPrevNova
-			_cMens := "Campo C6_XIDITEM não criado "+CrLf 
+		//Fazer a separação da nova importação e da antiga o campo C6_XIDITEM nova importação
+    	_cQuery += "    AND SC6.C6_XCODPVR	= '" + Space(TamSX3("C6_XCODPVR")[1]) + "' "		+CrLf
+   		_cQuery += "    AND SC6.C6_XIDITEM	<> ' ' "											+CrLf
+    	_cQuery += "    AND SC6.C6_PEDCLI	<> ' ' "											+CrLf
+    	_cQuery += "    AND SC6.C6_QTDVEN  	> SC6.C6_QTDENT "									+CrLf
+    	_cQuery += "    AND SC6.C6_NOTA     =  ' ' "											+CrLf
+    	_cQuery += "    AND SC6.C6_BLQ      =  ' ' "											+CrLf
+		//GAP228-Integração Faturamento Autoware 08/01/2025 
+		//Validar uma data limite
+		/*
+  		_cQuery += " 	AND EXISTS ( "														+CrLf
+  		_cQuery += " 				SELECT SC5.C5_EMISSAO"									+CrLf
+  		_cQuery += " 				FROM "+ RetSqlName("SC5")+ " SC5 " 						+CrLf
+    	_cQuery += " 				WHERE 	SC5.D_E_L_E_T_   	= ' ' "						+CrLf
+		_cQuery += " 					AND SC5.C5_FILIAL 	= '" + FwXFilial("SC5") + "' "	+CrLf
+		_cQuery += " 					AND SC5.C5_NUM		= SC6.C6_NUM "					+CrLf
+		_cQuery += " 					AND SC5.C5_EMISSAO 	>= '" + DtoS(_dEmissao) + "' "	+CrLf
+  		_cQuery += "  			) "															+CrLf
+		*/
+		_nStatus := TCSqlExec(_cQuery)
+		If (_nStatus < 0)
+			_cMens := "Problemas na Atualização dos itens (SC6) "+CrLf+TCSQLError() 
 			Aadd(_aMsg, _cMens)
-			_lGrava := .F. 
-		Endif 	
-		If _lGrava
-    		_cQuery += "    AND SC6.C6_PEDCLI	<> ' ' "						+CrLf
-    		_cQuery += "    AND SC6.C6_QTDVEN  	> SC6.C6_QTDENT "				+CrLf
-    		_cQuery += "    AND SC6.C6_NOTA     =  ' ' "						+CrLf
-    		_cQuery += "    AND SC6.C6_BLQ      =  ' ' "						+CrLf
-			//GAP228-Integração Faturamento Autoware 08/01/2025 
-			//Validar uma data limite
-			/*
-  			_cQuery += " 	AND EXISTS ( "														+CrLf
-  			_cQuery += " 				SELECT SC5.C5_EMISSAO"									+CrLf
-  			_cQuery += " 				FROM "+ RetSqlName("SC5")+ " SC5 " 						+CrLf
-    		_cQuery += " 				WHERE 	SC5.D_E_L_E_T_   	= ' ' "						+CrLf
-			_cQuery += " 					AND SC5.C5_FILIAL 	= '" + FwXFilial("SC5") + "' "	+CrLf
-			_cQuery += " 					AND SC5.C5_NUM		= SC6.C6_NUM "					+CrLf
-			_cQuery += " 					AND SC5.C5_EMISSAO 	>= '" + DtoS(_dEmissao) + "' "	+CrLf
-  			_cQuery += "  			) "															+CrLf
-			*/
-			_nStatus := TCSqlExec(_cQuery)
-			If (_nStatus < 0)
-				_cMens := "Problemas na Atualização dos itens (SC6) "+CrLf+TCSQLError() 
-				Aadd(_aMsg, _cMens)
-				_lGrava := .F.
-			EndIf
-		Endif	
+			_lGrava := .F.
+		EndIf
+
 		If _lGrava
 			If ! _lJob
 				_oSay:SetText("Aguarde Selecionando itens Previsao "+If(_lFatPrevNova,"Nova Importação ","")+"... Hora: "+Time() )
@@ -1310,9 +1312,12 @@ If Len(_aMsg) > 0
 		Aadd(_aMsgErro, _aMsg[_nPos])	
 	Next	
 	If !_lJob 
-   		ApMsgStop("Previsao ... "+_cMens, "Previsão Faturamento")
-	Endif 
+		FWAlertWarning("Previsao ... "+_cMens,"ATENÇÃO")
+ 	Endif 
 Endif 
+If _lRet .And. !_lJob
+	FWAlertInfo("PPrevisao "+_cNumPrev+" criada com sucesso!","INFO")
+Endif
 If !Empty(_cAliasPesq) .And. Select(_cAliasPesq) <> 0
 	(_cAliasPesq)->(DbCloseArea())
 	Ferase(_cAliasPesq+GetDBExtension())

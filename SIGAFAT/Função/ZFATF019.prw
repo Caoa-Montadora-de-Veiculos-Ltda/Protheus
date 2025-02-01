@@ -402,7 +402,6 @@ Private cFiltroVX5 := "068"
                              {"BMPEXCLUIR",{|| MsgRun('Exclusao Pedido'    ,'Exclusao' ,{|oSay| fVisuPed(cCabAlias,aRotina,5,oSay,cCabTable,oCabTable) })},"Exclusao" },;
                              {"BMPEXCLUIR",{|| MsgRun('Boleto'             ,'Boleto'   ,{|oSay| Boleto(cCabAlias)                                      })},"Boleto"   }},,,,,.F.) CENTERED
     FwMsgRun(,{ |_oSay| fAtuEmp(oSay,cCabAlias,cIteAlias,lOk) }, "Estornando Empenhos", "Aguarde...")  
-
 /*
 { || lOk := .F.,oNwFat001:End() },,{{"BMPINCLUIR",{|| MsgRun('Visualizando Pedido','Consulta' ,{|| fVisuPed(cCabAlias,aRotina,2,oSay,cCabTable,oCabTable) })},"Consulta" },;
                          {"BMPINCLUIR",{|| MsgRun('Inclusao Pedido'    ,'Inclusao' ,{|oSay| fVisuPed(cCabAlias,aRotina,3,oSay,cCabTable,oCabTable) })},"Inclusao" },;
@@ -486,7 +485,7 @@ Default _nQtdeEmp   := 0
         If _nQtdeEmp > 0 .And. _nQtdeEmp <= _nQtdeEstorno
             Exit
         Endif
-        oSay:SetText("Estornando Empenho pedido: " + (cCabAlias)->C6_NUM+" ...") 
+        oSay:SetText("Estornando Empenho pedido: " + (cCabAlias)->C6_NUM+" ... Processando "+StrZero(_nQtdeEstorno + 1,4)) 
         ProcessMessage()    
         //Caso tenha nota não pode cancelar  //Colocado para melhorar desempenho
         If (cCabAlias)->(FieldPos("C6_NOTA")) > 0 .And. !Empty((cCabAlias)->C6_NOTA) 
@@ -696,7 +695,7 @@ ElseIf !_lCancela .And. !Empty(_cCodPrv)
     cQuery += CrLf +  "     AND SC6.C6_FILIAL   = '"+FWxFilial("SC6")+"' "
     cQuery += CrLf +  "     AND SC6.C6_XFILPVR  = '"+_cFilPrv+"' "
     cQuery += CrLf +  "     AND SC6.C6_XCODPVR  = '"+_cCodPrv+"' "
-    cQuery += CrLf +  "     AND SC6.C6_CHASSI  <>  ' ' "
+    cQuery += CrLf +  "     AND SC6.C6_CHASSI   <>  ' ' "
     cQuery += CrLf +  "     AND SC6.C6_QTDLIB   =  0 "
     nStatus := TCSqlExec(cQuery)
     If (nStatus < 0)
@@ -1788,24 +1787,25 @@ Descricao / Objetivo: Gera os Documentos de Saida
 =======================================================================================
 */
 Static Function fGeraDocs(cCabAlias,cIteAlias,oSay,cIteTable)
-Local   aTmpPVl     As Array
-Local   aPVlNFs     As Array
-Local   lUsaNewKey  As Logical
-Local   lContinua   As Logical
-Local   cSerieId    As Character
-Local   aDadosDoc   As Array
-Local   nStatus     As Numeric 
+Local aTmpPVl               As Array
+Local aPVlNFs               As Array
+Local lUsaNewKey            As Logical
+Local lContinua             As Logical
+Local cSerieId              As Character
+Local aDadosDoc             As Array
+Local nStatus               As Numeric 
 // GAP167  Previsao de Faturamento 
-Local   _aPrev      As Array
-Local   _lPrevFat   As Logical
-Local   _nRegSC6    As Numeric 
-Local   _cSeq       As Character
-Local   _cTransp    As Character    
-Local   _cTpFre     AS Character
-Local   _aTransp    AS Array 
+Local _aPrev                As Array
+Local _lPrevFat             As Logical
+Local _nRegSC6              As Numeric 
+Local _cSeq                 As Character
+Local _cTransp              As Character    
+Local _cTpFre               AS Character
+Local _aTransp              AS Array 
+Local _lJob := IsBlind()    As Logical
 
-Private cSerie      As Character
-Private cNotaSer    As Character
+Private cSerie              As Character
+Private cNotaSer            As Character
 
     aDadosDoc  := {}
     lUsaNewKey := GetSX3Cache("F2_SERIE","X3_TAMANHO") == 14 // Verifica se o novo formato de gravacao do Id nos campos _SERIE esta em uso
@@ -1841,12 +1841,15 @@ Private cNotaSer    As Character
 
     (cCabAlias)->(DbGotop())
     While (cCabAlias)->(!Eof()) .And. lContinua
-
         oSay:SetText("Faturando pedido: " + (cCabAlias)->C6_NUM+" ...")
-
         //If !Empty(Alltrim((cCabAlias)->C6_OK))
         //SC5->( DbSetOrder( RetOrder( "SC5","C5_FILIAL+C5_NUM" ) ) )
         If Empty(Alltrim((cCabAlias)->C6_OK)) .Or. !SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM)) 
+            _cMsg := "Pedido "+(cCabAlias)->C6_NUM+" não localizado !"
+            Conout("ZFATF019 ERRO : "+_cMsg)
+            If _lJob
+                FWAlertWarning(_cMsg,"ATENCAO")
+            Endif 
             (cCabAlias)->(DbSkip())
             Loop
         Endif     
@@ -1854,6 +1857,11 @@ Private cNotaSer    As Character
         SC6->(DbSetOrder(RetOrder("SC6","C6_FILIAL+C6_NUM+C6_ITEM+C6_PRODUTO" )))
         //If SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
         If !SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
+            _cMsg := "Pedido "+(cCabAlias)->C6_NUM+" Item "+(cCabAlias)->C6_ITEM+" não localizado !"
+            Conout("ZFATF019 ERRO : "+_cMsg)
+            If _lJob
+                FWAlertWarning(_cMsg,"ATENCAO")
+            Endif 
             (cCabAlias)->(DbSkip())
             Loop
         Endif     
@@ -1874,6 +1882,11 @@ Private cNotaSer    As Character
         //        Empty(Alltrim(SC9->C9_BLEST  )) .And. Empty(Alltrim(SC9->C9_BLCRED )) .And. Empty(Alltrim(SC9->C9_NFISCAL))
         If !SC9->( DbSeek( xFilial("SC6") + (cCabAlias)->C6_NUM + (cCabAlias)->C6_ITEM + _cSeq ) ) .Or. ;
                 !Empty(Alltrim(SC9->C9_BLEST  )) .Or. !Empty(Alltrim(SC9->C9_BLCRED )) .Or. !Empty(Alltrim(SC9->C9_NFISCAL))
+            _cMsg := "Pedido "+(cCabAlias)->C6_NUM+" Item "+(cCabAlias)->C6_ITEM+" não liberado ... tentar liberar novamente o pedido"
+            Conout("ZFATF019 ERRO : "+_cMsg)
+            If _lJob
+                FWAlertWarning(_cMsg,"ATENCAO")
+            Endif 
             (cCabAlias)->(DbSkip())
             Loop
         Endif     
@@ -1934,6 +1947,11 @@ Private cNotaSer    As Character
                     
         SF2->(DbSetOrder(1))
 		If !SF2->(DbSeek(xFilial("SF2")+cNotaSer+cSerie))
+            _cMsg := "Não foi possivel faturar Pedido "+(cCabAlias)->C6_NUM+" item "+(cCabAlias)->C6_ITEM+" !"
+            Conout("ZFATF019 ERRO : "+_cMsg)
+            If _lJob
+                FWAlertWarning(_cMsg,"ATENCAO")
+            Endif 
             (cCabAlias)->(DbSkip())
             Loop 
         Endif     
@@ -1949,18 +1967,8 @@ Private cNotaSer    As Character
             // GAP167  Previsao de Faturamento 
             //Guardo informaÃ§Ãµes para atualizar  Previsao DAC 09/05/2024
             If _lPrevFat
-                Aadd(_aPrev,{   SC6->C6_XFILPVR, ;  //01
-                                SC6->C6_XCODPVR, ;  //02
-                                SF2->F2_CLIENTE,;   //03
-                                SF2->F2_LOJA,;      //04
-                                SD2->D2_COD,;       //05
-                                SC6->C6_XMODVEI,;   //06
-                                SC6->C6_XFABMOD,;   //07  
-                                SF2->F2_DOC,;       //08
-                                SF2->F2_SERIE,;     //09
-                                SD2->D2_QUANT,;     //10
-                                _nRegSC6,;           //11/
-                                .T. ;               //12 Indica que foi faturado //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
+                Aadd(_aPrev,{  _nRegSC6,;           //01/
+                                .T. ;               //02 Indica que foi faturado //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
                             })
             Endif                    
             SDB->(DbSetOrder(1))
@@ -1984,7 +1992,9 @@ Private cNotaSer    As Character
                     cQuery += "    AND D_E_L_E_T_ = ' '"
                     nStatus := TCSqlExec(cQuery)
                     If (nStatus < 0)
-                        MsgStop("TCSQLError() " + TCSQLError(), "Erro atualizacao VRJ")                                    
+                        If _lJob
+                            MsgStop("TCSQLError() " + TCSQLError(), "Erro atualizacao VRJ")                                    
+                        Endif
                     EndIf
                     cQuery := " UPDATE " + RetSqlName("VRK") + " VRK "
                     cQuery += "     SET VRK.VRK_ITETRA = '01', "   //Item do Atendimento      
@@ -2000,7 +2010,9 @@ Private cNotaSer    As Character
                     cQuery += "                                 AND D_E_L_E_T_ = ' '  )"
                     nStatus := TCSqlExec(cQuery)
                     If (nStatus < 0)
-                        MsgStop("TCSQLError() " + TCSQLError(), "Erro atualizacao VRK")                                    
+                        If _lJob
+                            MsgStop("TCSQLError() " + TCSQLError(), "Erro atualizacao VRK")                                    
+                        Endif
                     EndIf
                     //U_CMVAUT04((cCabAlias)->VRJ_PEDIDO)
                     //GAP228 -Integração Faturamento Autoware DAC 02/10/2024
@@ -2012,7 +2024,9 @@ Private cNotaSer    As Character
                     cQuery += "     AND  SC6.C6_CHASSI  = '"  + SDB->DB_NUMSERI + "' "
                     nStatus := TCSqlExec(cQuery)
                     If (nStatus < 0)
-                        MsgStop("TCSQLError() " + TCSQLError(), "Erro atualizacao C6_XNUMTRA")                                    
+                        If _lJob
+                            MsgStop("TCSQLError() " + TCSQLError(), "Erro atualizacao C6_XNUMTRA")                                    
+                        Endif
                     EndIf
                 EndIf
             EndIf
@@ -4382,10 +4396,10 @@ Local _cStatus          := "F"  //Status a pesquisar no ZZP nao poderÃ¡ existir
 Local _cStatusNew       := "F"  //Status a alterar no ZZN
 Local _nOper            := 1    //Faturamento
 Local _cStatusOK2       := "101"
-Local _nPos 
-Local _cFilPrev
-Local _cCodPrev
+Local _cFilPrev         := ""
+Local _cCodPrev         := ""
 Local _nStatus
+Local _nPos 
 
 Default _aPrev := {}
 
@@ -4396,11 +4410,13 @@ Begin Sequence
         Break 
     Endif 
 
-    _cFilPrev   := SC6->C6_XFILPVR
-    _cCodPrev   := SC6->C6_XCODPVR 
     For _nPos := 1 To Len(_aPrev) 
         //posicionar  registro inicial
         SC6->(DbGoto(_aPrev[_nPos,11]))
+        If Empty(_cCodPrev)
+            _cFilPrev   := SC6->C6_XFILPVR
+            _cCodPrev   := SC6->C6_XCODPVR 
+        Endif
         If Empty(SC6->C6_XCODPVR) 
             _cMens := "Produto "+_aPrev[_nPos,06]+" referente ao Pedido "+SC6->C6_NUM+" nao possui previsao "+_aPrev[_nPos,01]+"-"+_aPrev[_nPos,02] 
             AAdd(_aMsg, _cMens)
@@ -4420,31 +4436,31 @@ Begin Sequence
         AAdd(_aMsg,_cMens)
     Next _nPos
 
-    //Atualiza Status dos registros que ficaram no ZZP para liberado Faturamento
-    _cQuery := " UPDATE " + RetSqlName("ZZP")+ " ZZP "
-    _cQuery += " SET ZZP.ZZP_STATUS 	= 'F' "
-	_cQuery += " 	,ZZP.ZZP_QTEFAT 	=  ZZP.ZZP_QTELIB " + CrLf
-    //_cQuery += " 	,	ZZP.ZZP_??? 	=  RAWTOHEX('"+_cObs+ chr(13) + chr(10) +"' ||  NVL(UTL_RAW.CAST_TO_VARCHAR2(dbms_lob.substr(ZZP.ZZP_OBS , 2000, 1)),' ') )" + CRLF   
-    _cQuery += " WHERE ZZP.D_E_L_E_T_  	= ' ' "
-	_cQuery += " 	AND ZZP.ZZP_FILIAL 	= '" + _cFilPrev + "' "
-    _cQuery += "    AND ZZP.ZZP_CODPRV	= '" + _cCodPrev + "' "
-    _cQuery += "   	AND ZZP.ZZP_QTELIB	> 0 "
-    _cQuery += "   	AND ZZP.ZZP_STATUS 	= 'L' "
-	_nStatus := TCSqlExec(_cQuery)
-	If (_nStatus < 0)
-    	MsgStop("TCSQLError() " + TCSQLError(), "Atualizacao Previsao "+_cCodPrev)
-        _lRet := .F. 
-        Break
-	EndIf
-    //apos o Faturamento atualizar tabela ZZN
-    XZFAT9ZZNC(_cStatus, _cStatusNew, _cFilPrev, _cCodPrev, _nOper, _aMsg, .T. /*_lMens*/)
-
+    If !Empty(_cCodPrev)
+        //Atualiza Status dos registros que ficaram no ZZP para liberado Faturamento
+        _cQuery := " UPDATE " + RetSqlName("ZZP")+ " ZZP "
+        _cQuery += " SET ZZP.ZZP_STATUS 	= 'F' "
+	    _cQuery += " 	,ZZP.ZZP_QTEFAT 	=  ZZP.ZZP_QTELIB " + CrLf
+        //_cQuery += " 	,	ZZP.ZZP_??? 	=  RAWTOHEX('"+_cObs+ chr(13) + chr(10) +"' ||  NVL(UTL_RAW.CAST_TO_VARCHAR2(dbms_lob.substr(ZZP.ZZP_OBS , 2000, 1)),' ') )" + CRLF   
+        _cQuery += " WHERE ZZP.D_E_L_E_T_  	= ' ' "
+	    _cQuery += " 	AND ZZP.ZZP_FILIAL 	= '" + _cFilPrev + "' "
+        _cQuery += "    AND ZZP.ZZP_CODPRV	= '" + _cCodPrev + "' "
+        _cQuery += "   	AND ZZP.ZZP_QTELIB	> 0 "
+        _cQuery += "   	AND ZZP.ZZP_STATUS 	= 'L' "
+	    _nStatus := TCSqlExec(_cQuery)
+	    If (_nStatus < 0)
+        	MsgStop("TCSQLError() " + TCSQLError(), "Atualizacao Previsao "+_cCodPrev)
+            _lRet := .F. 
+            Break
+	    EndIf
+        //apos o Faturamento atualizar tabela ZZN
+        XZFAT9ZZNC(_cStatus, _cStatusNew, _cFilPrev, _cCodPrev, _nOper, _aMsg, .T. /*_lMens*/)
+    Endif 
 End Sequence 
 If Select((_cAliasPesq)) <> 0
 	(_cAliasPesq)->(DbCloseArea())
 	Ferase(_cAliasPesq+GetDBExtension())
 Endif 
-
 Return _lRet  
 
 /*
