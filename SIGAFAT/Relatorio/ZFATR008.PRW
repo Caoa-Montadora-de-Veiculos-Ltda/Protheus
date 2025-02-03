@@ -48,20 +48,19 @@ User Function ZFATR008()
     TRCell():New( oSection ,"ANO_MOD"         ,cAliasTMP ,"ANO MODELO"                , PesqPict( "SC6" , "C6_XFABMOD"   ), TamSx3("C6_XFABMOD"  )[1] , /*lPixel*/ , /* {|| }*/ )
     TRCell():New( oSection ,"COR_INT"         ,cAliasTMP ,"COR INTERNA"               , PesqPict( "SC6" , "C6_XCORINT"   ), TamSx3("C6_XCORINT"  )[1] , /*lPixel*/ , /* {|| }*/ )
     TRCell():New( oSection ,"COR_INTD"        ,cAliasTMP ,"DESCRICAO COR INTERNA"     , PesqPict( "VX5" , "VX5_DESCRI"   ), 25 , /*lPixel*/ , /* {|| }*/ )
-   
     TRCell():New( oSection ,"COR_EXT"         ,cAliasTMP ,"COR EXTERNA"               , PesqPict( "SC6" , "C6_XCOREXT" )  , TamSx3("C6_XCOREXT")[1] , /*lPixel*/ , /* {|| }*/ )
     TRCell():New( oSection ,"COR_EXTD"        ,cAliasTMP ,"DESCRICAO COR EXTERNA"     , PesqPict( "VX5" , "VX5_DESCRI" )  , 25, /*lPixel*/ , /* {|| }*/ )
-   
+    TRCell():New( oSection ,"QUANTIDADE"      ,cAliasTMP ,"QUANTIDADE"                , PesqPict( "SC6" , "C6_QTDVEN" )  , TamSx3("C6_QTDVEN")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"QUANT_LIBERADA" ,cAliasTMP ,"QUANT. LIBERADA"           , PesqPict( "SC6" , "C6_QTDLIB" )  , TamSx3("C6_QTDLIB")[1] , /*lPixel*/ , /* {|| }*/ )
+
+    TRCell():New( oSection ,"STATUS"          ,cAliasTMP ,"STATUS"                    ,                                 , 20 , /*lPixel*/ , /* {|| }*/ )
     TRCell():New( oSection ,"CHASSI"          ,cAliasTMP ,"CHASSI"                    , PesqPict( "SC6" , "C6_CHASSI" )  , TamSx3("C6_CHASSI")[1] , /*lPixel*/ , /* {|| }*/ )
-    TRCell():New( oSection ,"COD_PREV"        ,cAliasTMP ,"CODIGO DA PREVISAO"        , PesqPict( "SC6" , "C6_XCODPVR" )  , TamSx3("C6_XCODPVR")[1] , /*lPixel*/ , /* {|| }*/ )
     TRCell():New( oSection ,"DATA_FAT"        ,cAliasTMP ,"DATA FATURADO"             , PesqPict( "SC6" , "C6_DATFAT"   ), TamSx3("C6_DATFAT"  )[1] , /*lPixel*/ , /* {|| }*/ )
     TRCell():New( oSection ,"NOTA"            ,cAliasTMP ,"NOTA FISCAL"               , PesqPict( "SC6" , "C6_NOTA" )  , TamSx3("C6_NOTA")[1] , /*lPixel*/ , /* {|| }*/ )
     TRCell():New( oSection ,"SERIE"           ,cAliasTMP ,"SERIE NF"                  , PesqPict( "SC6" , "C6_SERIE" )  , TamSx3("C6_SERIE")[1] , /*lPixel*/ , /* {|| }*/ )
-    TRCell():New( oSection ,"PREVISAO"        ,cAliasTMP ,"PREVISAO ENTREGA"         , PesqPict( "SC6" , "C6_XDTPVR" )  , TamSx3("C6_XDTPVR")[1] , /*lPixel*/ , /* {|| }*/ )
+    TRCell():New( oSection ,"PREVISAO"        ,cAliasTMP ,"PREVISAO ENTREGA"          , PesqPict( "SC6" , "C6_XDTPVR" )  , TamSx3("C6_XDTPVR")[1] , /*lPixel*/ , /* {|| }*/ )
     TRCell():New( oSection ,"ENTREGA"         ,cAliasTMP ,"DATA DE ENTREGA"           , PesqPict( "SC6" , "C6_ENTREG" )  , TamSx3("C6_ENTREG")[1] , /*lPixel*/ , /* {|| }*/ )
     TRCell():New( oSection ,"ATRASO"          ,cAliasTMP ,"DIAS DE ATRASO"            ,                                 ,                        3, /*lPixel*/ , /* {|| }*/ )
-
-
 
     oReport:PrintDialog()
 
@@ -71,7 +70,6 @@ Return
 Static Function  ReportPrint(oReport)
     Local oSection     := oReport:Section(1)
     Local cStatus := ""
-
 
     If empty(MV_PAR02) 
        msginfo("Parametro de Numero de Pedido Até não pode ser em branco!")
@@ -93,12 +91,10 @@ Static Function  ReportPrint(oReport)
        Return .f.
     Endif
 
-
     If empty(MV_PAR09) .or. empty(MV_PAR10)
        msginfo("Parametro de Data de Emissão não pode ser em branco!")
        Return .f.
     Endif
-
 
     //Monta Tmp
     zTmpQry()
@@ -110,9 +106,23 @@ Static Function  ReportPrint(oReport)
     DbSelectArea((cAliasTMP))
     (cAliasTMP)->(dbGoTop())
     While (cAliasTMP)->(!EoF()) .And. !oReport:Cancel()
+        cStatus := ' '
+        If (cAliasTMP)->C6_QTDVEN = (cAliasTMP)->C6_QTDLIB .and. (cAliasTMP)->C6_QTDLIB > 0
+           cStatus := "Em Analise"
+        Endif
+        If (cAliasTMP)->C6_QTDVEN <> (cAliasTMP)->C6_QTDLIB .and. (cAliasTMP)->C6_QTDLIB = 0
+           cStatus := "Faturado"
+        Endif
+        If (cAliasTMP)->C6_QTDVEN <> (cAliasTMP)->C6_QTDLIB .and. (cAliasTMP)->C6_QTDLIB > 0
+           cStatus := "Atendimento Parcial"
+        Endif
 
+        If (cAliasTMP)->C6_BLQ  = 'R'
+           cStatus := "Encerrado por Residuo"
+        Endif
+        
         // Incrementa a mensagem na régua.
-        cStatus := alltrim((cAliasTMP)->C6_NUM) + " - " + alltrim((cAliasTMP)->C6_PEDCLI )
+        //cStatus := alltrim((cAliasTMP)->C6_NUM) + " - " + alltrim((cAliasTMP)->C6_PEDCLI )
         oReport:IncMeter()
       
         oSection:Cell( "PED_CLI"         ):SetValue( Alltrim(      (cAliasTMP)->C6_PEDCLI     ) )
@@ -133,15 +143,18 @@ Static Function  ReportPrint(oReport)
         oSection:Cell( "DES_SEG"         ):SetValue( Alltrim(      (cAliasTMP)->C6_XDESSEG    ) )
         oSection:Cell( "FAB_MOD"         ):SetValue( Alltrim(      (cAliasTMP)->C6_XFABMOD    ) )
         oSection:Cell( "ANO_MOD"         ):SetValue( Alltrim(      (cAliasTMP)->C6_ANOMOD     ) )
-
         oSection:Cell( "COR_INT"         ):SetValue( Alltrim(      (cAliasTMP)->C6_XCORINT    ) )  
         oSection:Cell( "COR_INTD"        ):SetValue( Alltrim(      (cAliasTMP)->DESCCORINT    ) )     
-   
+ 
         oSection:Cell( "COR_EXT"         ):SetValue( Alltrim(      (cAliasTMP)->C6_XCOREXT    ) )     
         oSection:Cell( "COR_EXTD"        ):SetValue( Alltrim(      (cAliasTMP)->DESCCOREXT    ) )   
+        oSection:Cell( "QUANTIDADE"      ):SetValue(               (cAliasTMP)->C6_QTDVEN     )   
+        oSection:Cell( "QUANT_LIBERADA"  ):SetValue(               (cAliasTMP)->C6_QTDLIB     )   
+
+        oSection:Cell( "STATUS"          ):SetValue(               cStatus    )   
 
         oSection:Cell( "CHASSI"          ):SetValue( Alltrim(      (cAliasTMP)->C6_CHASSI     ) ) 
-        oSection:Cell( "COD_PREV"         ):SetValue( Alltrim(     (cAliasTMP)->C6_XCODPVR     ) )  
+ 
         oSection:Cell( "DATA_FAT"        ):SetValue( Alltrim(      (cAliasTMP)->C6_DATFAT     ) )  
 
         oSection:Cell( "NOTA"            ):SetValue( Alltrim(      (cAliasTMP)->C6_NOTA       ) )     
@@ -149,9 +162,6 @@ Static Function  ReportPrint(oReport)
         oSection:Cell( "PREVISAO"        ):SetValue( Alltrim(      (cAliasTMP)->C6_XDTPVR     ) ) 
         oSection:Cell( "ENTREGA"         ):SetValue( Alltrim(      (cAliasTMP)->C6_ENTREG     ) )  
         oSection:Cell( "ATRASO"          ):SetValue( (             (cAliasTMP)->C6_ATRASO     ) ) 
-
-
-        
 
         oSection:PrintLine()	
 
@@ -180,9 +190,9 @@ Static Function zTmpQry()
     cQuery += CRLF + " SUBSTR(SC6.C6_XFABMOD,5,4) AS C6_ANOMOD , 
     cQuery += CRLF + " SUBSTR(C6_XDTPVR,7,2)||'/'||SUBSTR(C6_XDTPVR,5,2)||'/'||SUBSTR(C6_XDTPVR,1,4) AS C6_XDTPVR, "
     cQuery += CRLF + " SUBSTR(C6_ENTREG,7,2)||'/'||SUBSTR(C6_ENTREG,5,2)||'/'||SUBSTR(C6_ENTREG,1,4) AS  C6_ENTREG , " 
-    cQuery += CRLF + " COALESCE( TRUNC(SC6.C6_ENTREG - SC6.C6_XDTPVR), 0 ) AS C6_ATRASO , SC6.C6_XCODPVR, "
-    cQuery += 		" SUBSTR( VX5EXT.VX5_DESCRI  ,1, 20 ) DESCCOREXT , "
-	cQuery += 		" SUBSTR( VX5INT.VX5_DESCRI  ,1, 20 ) DESCCORINT "
+    cQuery += CRLF + " COALESCE( TRUNC(SC6.C6_ENTREG - SC6.C6_XDTPVR), 0 ) AS C6_ATRASO , SC6.C6_XCODPVR, C6_QTDVEN, C6_QTDLIB, C6_BLQ, "
+    cQuery += CRLF + " SUBSTR( VX5EXT.VX5_DESCRI  ,1, 20 ) DESCCOREXT , "
+	cQuery += CRLF + " SUBSTR( VX5INT.VX5_DESCRI  ,1, 20 ) DESCCORINT "
 
     cQuery += CRLF + " 			FROM " + RetSQLName( 'SC6' ) + " SC6"
 
@@ -202,7 +212,6 @@ Static Function zTmpQry()
 
     cQuery +=	CRLF +	" LEFT JOIN " + RetSqlName("VX5") + " VX5INT ON VX5INT.VX5_FILIAL = '" + xFilial("VX5") + "' AND VX5INT.VX5_CHAVE = '066' AND VX5INT.VX5_CODIGO = SC6.C6_XCORINT AND VX5INT.D_E_L_E_T_ = ' ' " 
 	cQuery +=	CRLF +	" LEFT JOIN " + RetSqlName("VX5") + " VX5EXT ON VX5EXT.VX5_FILIAL = '" + xFilial("VX5") + "' AND VX5EXT.VX5_CHAVE = '067' AND VX5EXT.VX5_CODIGO = SC6.C6_XCOREXT AND VX5EXT.D_E_L_E_T_ = ' ' " 
-
 
     cQuery += CRLF + " 	WHERE   SC6.D_E_L_E_T_ = ' '"
     cQuery += CRLF + "              AND SC6.C6_NUM     BETWEEN '" + MV_PAR01 +  "' AND '" + MV_PAR02 +"'"
