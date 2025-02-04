@@ -3,8 +3,10 @@
 #INCLUDE "FWMVCDEF.CH"
 #include "totvs.ch"
 
+Static oBrowse	:= Nil
+
 /*/{Protheus.doc} ZPECF042
-Sugestão de Compras
+Rotina para o calculo da Sugestão de Compras
 @type  Function
 @author Victor Gisoldi Matos
 @since 13/12/2024
@@ -16,16 +18,17 @@ Sugestão de Compras
 /*/
 User Function ZPECF042()
 
-Local oBrowse	:= Nil
-Local aArea		:= FWGetArea()
+//Local aArea		:= FWGetArea()
 Local nPos
 Local cTitulo	:= "Sugestao de Compras"
 Local oColumn
 
-Static aBrow 	:= {}
-Static _aParam	:= {}
-Static cAliasSai 	:= GetNextAlias()
-Static _cFil 	:= FwXFilial("SB1") 
+Local _oSay
+
+Static aBrow 	 := {}
+Static _aParam	 := {}
+Static cAliasSai := GetNextAlias()
+Static _cFil 	 := FwXFilial("SB1") 
 
 Begin Sequence
 
@@ -68,12 +71,6 @@ Begin Sequence
 
 End Sequence
 
-If ValType(cAliasSai) == "C" .And. Select((cAliasSai)) <> 0
-	(cAliasSai)->(DbCloseArea())
-Endif    
-
-FWRestArea(aArea)
-
 Return
 
 /*/{Protheus.doc} ProcSuge
@@ -92,6 +89,7 @@ Static Function ProcSuge( _oSay )
 
 Local _aSays	:= {}
 Local _aButtons	:= {}
+Local _aRet		:= {}
 
 Local _cCadastro    := OemToAnsi("Sugestão de Compras")
 Local _cTitle  	    := OemToAnsi("Sugestão de Compras")   
@@ -110,8 +108,7 @@ Local _dDia	:= ctod(Space(8))
 Local _lRet	:= .T.
 
 Begin Sequence
-
-	//_lRet := U_ZGENUSER( RetCodUsr() ,"ZPECF040PR" ,.T.)	
+	
 	If !_lRet
 		Break
 	EndIf
@@ -145,7 +142,7 @@ Begin Sequence
 
 	EndIf
 
-	DbSelectArea(cAliasSai)
+	_aParam	 := {}
 
 	aAdd(_aParam,{1,OemToAnsi("Produto de")				,_cCodProdDe	,"@!"	,".T."	,"SB1"	,".T."	,100	,.F.	}) 
 	aAdd(_aParam,{1,OemToAnsi("Produto ate")			,_cCodProdAte	,"@!"	,".T."	,"SB1"	,".T."	,100	,.F.	}) 
@@ -262,7 +259,10 @@ Local _cCodProdAte	:= ""
 Local _cMarca		:= ""
 Local _cGrupo		:= ""
 Local _cData
-
+Local nDDCober		:= SuperGetMV("CAOA_DDCOB") // Dias de cobertura
+Local nTTime		:= SuperGetMV("CAOA_TTIME") // Transit Time
+Local cCobertura	:= "" // Dias de Cobertura + Transit Time
+ 
 Local _nDias		:= 0
 
 Begin Sequence
@@ -273,6 +273,7 @@ Begin Sequence
 	_cGrupo			:= _aRet[4]
 	_cData			:= DtoS(_aRet[5])
 
+	cCobertura	:= cValToChar(nDDCober + nTTime) // Dias de Cobertura + Transit Time
 	_nDias		:= cValToChar(DiaUtil(_aRet[5])) // Calculo dos dias uteis
 
 	If !Empty(cAliasSai) .And. Select((cAliasSai)) <> 0
@@ -338,7 +339,7 @@ Begin Sequence
 			cQrySai += ", "
 		EndIf
     NEXT nPos
-//    cQrySai += "D_E_L_E_T_, R_E_C_N_O_ "  
+	//    cQrySai += "D_E_L_E_T_, R_E_C_N_O_ "  
     cQrySai += ") "																					+ CRLF
 
     // Consulta única para buscar a sugestão de compras
@@ -349,15 +350,17 @@ Begin Sequence
 	cQrySai += "	(SELECT SUM(B2_QATU) "															+ CRLF
     cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "										+ CRLF
     cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' " 												+ CRLF
+	cQrySai += "		AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "							+ CRLF
     cQrySai += "		AND SB2.B2_COD = SD2.D2_COD) AS QTD_ATUAL, "								+ CRLF
 	// Sub select para a Media Diaria
 	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"'), 3) AS MEDIA_DIA, "	+ CRLF
 	// Sub select para a Demanda
-	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"') * (90+90), 3) AS DEMANDA, "	+ CRLF // o valor 90 refere-se aos 90 DD Cobertura
+	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"') * TO_NUMBER('"+cCobertura+"'), 3) AS DEMANDA, "	+ CRLF // o valor 90 refere-se aos 90 DD Cobertura
 	// Sub select para a quantidade em Pedido de Compras
 	cQrySai += "    NVL((SELECT SUM(C7_QUANT) "														+ CRLF
     cQrySai += " 		FROM " + RetSqlName('SC7') + " SC7 "										+ CRLF
     cQrySai += " 		WHERE SC7.D_E_L_E_T_ = ' ' "												+ CRLF
+	cQrySai += "			AND SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "						+ CRLF
     cQrySai += "    		AND SC7.C7_QUJE = 0 "													+ CRLF
     cQrySai += "    		AND SC7.C7_QTDACLA = 0 "												+ CRLF
     cQrySai += "    		AND SC7.C7_CONAPRO <> 'B' "												+ CRLF
@@ -368,16 +371,19 @@ Begin Sequence
 	cQrySai += "	NVL((SELECT SUM(GREATEST(SB2.B2_QPEDVEN - SB2.B2_QATU, 0)) "								+ CRLF
     cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "										+ CRLF
     cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' "												+ CRLF
+	cQrySai += "			AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "						+ CRLF
     cQrySai += "			AND SB2.B2_COD = SD2.D2_COD), 0) AS PEDVEN, "							+ CRLF
 	// Sub select para a sugestão de compras
-	cQrySai += "	(ROUND((NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"')) * (90+90), 3)) "	+ CRLF // o valor 180 refere-se aos 90 DD Cobertura + 90 T.Time
+	cQrySai += "	(ROUND((NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"')) * TO_NUMBER('"+cCobertura+"'), 3)) "	+ CRLF // o valor 180 refere-se aos 90 DD Cobertura + 90 T.Time
     cQrySai += "		-(SELECT SUM(B2_QATU) "														+ CRLF
     cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "										+ CRLF
     cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' "												+ CRLF
+	cQrySai += "			AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "						+ CRLF
     cQrySai += "			AND SB2.B2_COD = SD2.D2_COD) "											+ CRLF
     cQrySai += "		-(NVL((SELECT SUM(C7_QUANT)  "												+ CRLF
     cQrySai += "		FROM " + RetSqlName('SC7') + " SC7  "										+ CRLF
     cQrySai += "		WHERE SC7.D_E_L_E_T_ = ' '  "												+ CRLF
+	cQrySai += "			AND SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "						+ CRLF
     cQrySai += "			AND SC7.C7_QUJE = 0  "													+ CRLF
     cQrySai += "			AND SC7.C7_QTDACLA = 0  "												+ CRLF
     cQrySai += "		   	AND SC7.C7_CONAPRO <> 'B'  "											+ CRLF
@@ -388,6 +394,7 @@ Begin Sequence
 	cQrySai += "FROM " + RetSqlName('SD2') + " SD2 "												+ CRLF
 	cQrySai += "	JOIN " + RetSqlName('SB1') + " SB1 "											+ CRLF
 	cQrySai += "		ON SB1.D_E_L_E_T_ = ' ' "													+ CRLF
+	cQrySai += "		AND SB1.B1_FILIAL = '" + FwXFilial("SB1") + "' "							+ CRLF
 	cQrySai += "		AND SB1.B1_COD = SD2.D2_COD "												+ CRLF
 	// Se tiver o grupo preenchido no parametro
 	If !Empty(_cGrupo)
@@ -395,6 +402,7 @@ Begin Sequence
 	EndIf
 	cQrySai += " 	JOIN " + RetSqlName('SZO') + " SZO "											+ CRLF 
 	cQrySai += "		ON SZO.D_E_L_E_T_ = ' ' "													+ CRLF
+	cQrySai += "		AND SZO.ZO_FILIAL = '" + FwXFilial("SZO") + "' "							+ CRLF
 	cQrySai += "		AND SZO.ZO_COD = SD2.D2_COD "												+ CRLF
 	// Se tiver a marca preenchida no parametro
 	If !Empty(_cMarca)
@@ -412,14 +420,16 @@ Begin Sequence
 	cQrySai += "GROUP BY SD2.D2_COD, SB1.B1_DESC, SB1.B1_TIPO, SB1.B1_GRUPO, "						+ CRLF
 	cQrySai += "         SZO.ZO_MARCA, SZO.ZO_CURVQTD, SB1.B1_UM "									+ CRLF
 	// Condicao HAVING para sugerir somente produtos que tenham a sugestao maior ou igual a 1
-	cQrySai += "HAVING ((ROUND((NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('" + _nDias + "')) * (90+90), 3)) "		+ CRLF // o valor 180 refere-se aos 90 DD Cobertura + 90 T.Time
+	cQrySai += "HAVING ((ROUND((NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('" + _nDias + "')) * TO_NUMBER('"+cCobertura+"'), 3)) "		+ CRLF // o valor 180 refere-se aos 90 DD Cobertura + 90 T.Time
 	cQrySai += "        - (SELECT SUM(B2_QATU) "													+ CRLF
 	cQrySai += "           FROM " + RetSqlName('SB2') + " SB2 "										+ CRLF
 	cQrySai += "           WHERE SB2.D_E_L_E_T_ = ' ' "												+ CRLF
+	cQrySai += "			 AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "						+ CRLF
 	cQrySai += "             AND SB2.B2_COD = SD2.D2_COD) "											+ CRLF
 	cQrySai += "        - (NVL((SELECT SUM(C7_QUANT) "												+ CRLF
     cQrySai += "            FROM " + RetSqlName('SC7') + " SC7 "									+ CRLF
     cQrySai += "            WHERE SC7.D_E_L_E_T_ = ' ' "											+ CRLF
+	cQrySai += "			  AND SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "						+ CRLF
     cQrySai += "              AND SC7.C7_QUJE = 0 "													+ CRLF
     cQrySai += "              AND SC7.C7_QTDACLA = 0 "												+ CRLF
     cQrySai += "              AND SC7.C7_CONAPRO <> 'B' "											+ CRLF
