@@ -728,7 +728,7 @@ Static Function ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nVa
 				If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 					_nSaldo := ( SA1->A1_XLC - ( _nValAbe  ) )
 				Else
-					_nSaldo := ( SA1->A1_XLC - ( _nValAbe + _nValBo + _nValPed ) )
+					_nSaldo := ( SA1->A1_XLC - ( _nValAbe  + _nValPed ) ) //_nSaldo := ( SA1->A1_XLC - ( _nValAbe + _nValBo + _nValPed ) )
 				Endif
 				SA1->A1_XFPATR	:= ZFATF14DIF(SA1->A1_XFPATR, _nValAtr, "A1_XFPATR", @_aGrvLog) //IiF(_nValAtr >= 0, _nValAtr	, 0)
 				SA1->A1_XLMUSA	:= ZFATF14DIF(SA1->A1_XLMUSA, _nValAbe, "A1_XLMUSA", @_aGrvLog) //IiF(_nValAbe >= 0, _nValAbe	, 0)
@@ -847,7 +847,7 @@ Return _cLoja
 
 
 
-//UTILIZADOS PELO DICIONÁRIO
+//UTILIZADOS PELO DICIONÝRIO
 /*/{Protheus.doc} ZF014VTC
 Validação criado para ajustar valor do limite de crédito quando da operação alteração inclusão
 Esta funcionalidade deve ser utilizada na valiação do campo A1_XTPCRED em X3_VALID 
