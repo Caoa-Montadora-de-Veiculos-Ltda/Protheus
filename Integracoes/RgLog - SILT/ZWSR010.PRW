@@ -79,6 +79,7 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 	cQry += " 	,F1_FORNECE	"											+ CRLF
 	cQry += " 	,F1_LOJA	"											+ CRLF
 	cQry += " 	,F1_EMISSAO "											+ CRLF
+	cQry += "	,F1_CHVNFE	"											+ CRLF // A pedido da RGLog, trocado o envio do documento para o envio da chave da nota fiscal Alltrim((_cAlias)->D1_DOC)
 	cQry += " 	,SUBSTR(F1_HORA,1,4)||'0:00' F1_HORA "					+ CRLF
 	cQry += " 	,F1_TIPO "												+ CRLF
 	cQry += " 	,F1_EST  "												+ CRLF
@@ -131,7 +132,7 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 	cQry += " AND F1.F1_XINTEG <> 'X'"       				        	+ CRLF
 	cQry += " AND F1.F1_ESPECIE NOT IN('CTE','NFST') "					+ CRLF
     cQry += " AND F1.D_E_L_E_T_ =	' '"                                + CRLF
-	cQry += " GROUP BY D1_DOC, D1_SERIE, D1_COD, D1_CONHEC, D1_XCASE, F1_FORNECE, F1_LOJA, F1_EMISSAO, SUBSTR(F1_HORA,1,4), F1_TIPO,F1_EST, D1_LOCAL, BM_CODMAR, F1.R_E_C_N_O_ "+ CRLF //, D1_PEDIDO"		+ CRLF
+	cQry += " GROUP BY D1_DOC, D1_SERIE, D1_COD, D1_CONHEC, D1_XCASE, F1_FORNECE, F1_LOJA, F1_EMISSAO, F1_CHVNFE, SUBSTR(F1_HORA,1,4), F1_TIPO,F1_EST, D1_LOCAL, BM_CODMAR, F1.R_E_C_N_O_ "+ CRLF //, D1_PEDIDO"		+ CRLF
 	cQry += " ORDER BY DEPWIS, D1_DOC, D1_SERIE, D1_COD "+ CRLF 
     If Select(_cAlias) > 0
 		(_cAlias)->(dbCloseArea())
@@ -234,7 +235,7 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 				oJsEnt['recebimento']['ds_transportadora']    := ""       //Fixo pelo exemplo RgLog
 				oJsEnt['recebimento']['cd_loja'] 	          := ""
 				oJsEnt['recebimento']['id_leva_devolucao']    := ""
-				oJsEnt['recebimento']['nu_invoice']    	      := IiF( (_cAlias)->F1_TIPO == 'N' , zBuscaInv( (_cAlias)->D1_CONHEC, cForn, cLoja, Alltrim((_cAlias)->D1_DOC) ), Alltrim((_cAlias)->D1_DOC) )
+				oJsEnt['recebimento']['nu_invoice']    	      := IiF( (_cAlias)->F1_TIPO == 'N' , zBuscaInv( (_cAlias)->D1_CONHEC, cForn, cLoja, Alltrim((_cAlias)->F1_CHVNFE) ), Alltrim((_cAlias)->F1_CHVNFE) ) // A pedido da RGLog, trocado o envio do documento para o envio da chave da nota fiscal - IiF( (_cAlias)->F1_TIPO == 'N' , zBuscaInv( (_cAlias)->D1_CONHEC, cForn, cLoja, Alltrim((_cAlias)->D1_DOC) ), Alltrim((_cAlias)->D1_DOC) )
 				//oJsEnt['recebimento']['detalhe']              := ZWSR007ITE(oJsEnt, Alltrim((_cAlias)->D1_DOC), Alltrim((_cAlias)->D1_SERIE), cForn , cLoja ,_cAlias)
 				oJsEnt['recebimento']['detalhe']              := ZWSR007ITE(oJsEnt, Alltrim((_cAlias)->D1_DOC), Alltrim((_cAlias)->D1_SERIE), cForn , cLoja , _cDeposito, @_nItem, _cAlias,cCnpj)  //PEC069
 		
@@ -453,9 +454,9 @@ Return(_cRet)
 */
 
 
-Static Function zBuscaInv(_cHawb, _cFornec, _cLjFornec, cNota)
+Static Function zBuscaInv(_cHawb, _cFornec, _cLjFornec, cChave) //zBuscaInv(_cHawb, _cFornec, _cLjFornec, cNota)
 
-Local _cRet		:= cNota
+Local _cRet		:= cChave // cNota
 Local cQry      := '' 
 Local _cAlsSW9 	:= GetNextAlias()  
 
@@ -482,7 +483,7 @@ Local _cAlsSW9 	:= GetNextAlias()
 	EndIf
 
 	If Empty(_cRet)
-		_cRet := cNota
+		_cRet := cChave // cNota
 	EndIf
 
 
