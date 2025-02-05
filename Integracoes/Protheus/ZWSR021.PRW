@@ -107,3 +107,4 @@ FreeObj(_oJsonRet)
 Conout("ZWSR021 - integração Autoware - Consulta Valor do Modelo - Final "+DtoC(date())+" "+Time())
 
 Return .T.
+

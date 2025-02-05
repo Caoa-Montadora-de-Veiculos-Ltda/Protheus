@@ -249,7 +249,9 @@ Begin Sequence
 			_nQtdeLib 		:= (_cAliasPesq)->QTDELIB   //é realizado um a um 
 			_nQtdeFat 		:= If(!Empty((_cAliasPesq)->C6_NOTA) ,1,0)
 			If !Empty((_cAliasPesq)->C6_NOTA)
-				_cNotaFis	:= U_ZCONSXML( (_cAliasPesq)->C6_NOTA , (_cAliasPesq)->C6_SERIE ) // Funcao que consulta o XML
+				_cNotaFis	:= Encode64(U_ZCONSXML( (_cAliasPesq)->C6_NOTA , (_cAliasPesq)->C6_SERIE )) // Funcao que consulta o XML
+				//_cNotaFis	:= U_ZCONSXML( (_cAliasPesq)->C6_NOTA , (_cAliasPesq)->C6_SERIE ) // Funcao que consulta o XML
+
 			Else 
 				_cNotaFis	:= ""	
 			Endif

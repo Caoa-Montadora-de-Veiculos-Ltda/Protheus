@@ -4412,17 +4412,17 @@ Begin Sequence
 
     For _nPos := 1 To Len(_aPrev) 
         //posicionar  registro inicial
-        SC6->(DbGoto(_aPrev[_nPos,11]))
+        SC6->(DbGoto(_aPrev[_nPos,01]))
         If Empty(_cCodPrev)
             _cFilPrev   := SC6->C6_XFILPVR
             _cCodPrev   := SC6->C6_XCODPVR 
         Endif
         If Empty(SC6->C6_XCODPVR) 
-            _cMens := "Produto "+_aPrev[_nPos,06]+" referente ao Pedido "+SC6->C6_NUM+" nao possui previsao "+_aPrev[_nPos,01]+"-"+_aPrev[_nPos,02] 
+            _cMens := "Produto "+SC6->C6_PRODUTO+" referente ao Pedido "+SC6->C6_NUM+" nao possui previsao " 
             AAdd(_aMsg, _cMens)
             Loop
         ElseIf Empty(SC6->C6_NOTA)
-            _cMens      := "Produto "+AllTrim(SC6->C6_PRODUTO)+" referente ao Pedido "+SC6->C6_NUM+" nao foi faturado,  Previsao "+_aPrev[_nPos,01]+"-"+_aPrev[_nPos,02]+" Previsao sera¡ retirada deste Pedido" 
+            _cMens      := "Produto "+AllTrim(SC6->C6_PRODUTO)+" referente ao Pedido "+SC6->C6_NUM+" nao foi faturado,  Previsao "+SC6->C6_XCODPVR+" Previsao sera¡ retirada deste Pedido" 
             If RecLock("SC6",.F.)
                 SC6->C6_XFILPVR := " "
                 SC6->C6_XCODPVR := " "
@@ -4432,7 +4432,7 @@ Begin Sequence
             AAdd(_aMsg, _cMens)
             Loop
         Endif    
-        _cMens := "Pedido "+SC6->C6_NUM+", produto "+AllTrim(SC6->C6_PRODUTO)+", qtde "+AllTrim(Str(SC6->C6_QTDVEN))+" faturado doc "+_aPrev[_nPos,08]+" serie "+_aPrev[_nPos,09]
+        _cMens := "Pedido "+SC6->C6_NUM+", produto "+AllTrim(SC6->C6_PRODUTO)+", qtde "+AllTrim(Str(SC6->C6_QTDVEN))+" faturado doc "+SC6->C6_NOTA+" serie "+SC6->C6_SERIE
         AAdd(_aMsg,_cMens)
     Next _nPos
 
