@@ -78,7 +78,6 @@ Begin Sequence
 		FGX_VV2() // Posiciona na tabela de modelos 
 	EndIf
 
-	
 	//DbSelectArea( "CD9" )
 	//D9_FILIAL+D9_SERIE+D9_DOC+DTOS(D9_DTUSO)   //ORDEM 2                                                                                                                        
 	SD9->(DbSetOrder(2))	

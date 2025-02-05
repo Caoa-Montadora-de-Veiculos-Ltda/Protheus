@@ -260,7 +260,6 @@ Begin Sequence
 		_cHtml += "									</tr>"+ CRLF
 		ConOut(_aMens[_nPos,1]+" - "+_aMens[_nPos,2])
 	Next
-	
 	/*
 	cMailDestino	- E-mail de Destino
 	cMailCopia		- E-mail de cópia

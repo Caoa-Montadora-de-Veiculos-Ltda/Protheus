@@ -159,7 +159,6 @@ Begin Sequence
 
 	//Concatena Ano de Fabricação + Ano Modelo
 	_cFabMod := _cAnoFab + _cAnoMod 
-			
 	/*	Condições para consultar saldo:
 		VVP_MODVEI = _cModelo
 		VVP_SEGMOD = _cSegmento

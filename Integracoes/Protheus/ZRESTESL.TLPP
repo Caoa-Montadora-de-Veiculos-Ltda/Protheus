@@ -48,6 +48,7 @@ EndIf
 Conout( "FINALIZADO FUNCIONALIDADE ZRESTESL em " + DtoC( Date() ) + " as " + Time() )
 Return _aMsg
 
+
 /*/{Protheus.doc} ZRESTESLPR
 		Recebe Json cliente GET 
 	@author 	Victor Gisoldi Matos

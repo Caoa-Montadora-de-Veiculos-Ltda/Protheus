@@ -97,7 +97,8 @@ Begin Sequence
 		_oJsonRet['Message']	:= _aRet[2]
 		::SetResponse( _oJsonRet:ToJson() )
 	Endif
-	/* 
+	
+	/*  
 	_oJsonRet := Nil
 	_oJsonRet := JsonObject():new()
    	_oJsonRet['Propriedade1'] := EncodeUTF8("Retorno 1", "cp1252") 

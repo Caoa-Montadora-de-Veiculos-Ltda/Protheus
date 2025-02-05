@@ -79,7 +79,6 @@ Begin Sequence
 		_oJsonRet['Message']	:= "Problemas em relacao ao retorno Rest, verificar com administrador !"
 		::SetResponse( _oJsonRet:ToJson() )
 		Break
-
 	EndIf
 
 	If _aRet[1] == 100

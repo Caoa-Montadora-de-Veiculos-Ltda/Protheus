@@ -1129,7 +1129,6 @@ Begin Sequence
 		Aadd(_aMsg, _cMens)
 		Break 
 	Endif	
-
 	_lGrava 	:= .T.
 	_dEmissao	:= dDataBase - 360   //trazer pedidos mais recentes
 

@@ -251,7 +251,6 @@ Begin Sequence
 			If !Empty((_cAliasPesq)->C6_NOTA)
 				_cNotaFis	:= Encode64(U_ZCONSXML( (_cAliasPesq)->C6_NOTA , (_cAliasPesq)->C6_SERIE )) // Funcao que consulta o XML
 				//_cNotaFis	:= U_ZCONSXML( (_cAliasPesq)->C6_NOTA , (_cAliasPesq)->C6_SERIE ) // Funcao que consulta o XML
-
 			Else 
 				_cNotaFis	:= ""	
 			Endif

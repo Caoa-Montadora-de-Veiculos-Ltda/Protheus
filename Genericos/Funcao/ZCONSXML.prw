@@ -86,9 +86,7 @@ Static Function getXmlNfe(cIdEnt, cDocumento, cSerie )
         oWebServ:_URL       := AllTrim(cURL) + '/SPEDCFGNFe.apw'
 
         If(ExecWsRet(oWebServ, 'CFGVersao'))
-
             cVersao := oWebServ:cCfgVersaoResult
-
         EndIf
 
         FreeObj(oWebServ)

@@ -1088,7 +1088,6 @@ Begin Sequence
 		Endif	
 		ZZP->(MsUnlock())
 	Next
-
 	//Colocar depois para aplicar update em observação no SC6  ==> retirado
 	//SC6->C6_MOPC    := AllTrim(SC6->C6_MOPC) + CRLF + Upper(_cMens) + CRLF 
 	//Exemplo SET VS1.VS1_OBSAGL = RAWTOHEX('ALTERADO FORMAG ANTERIOR' || VS1.VS1_FORPAG || ' GMUD NR. ' ||  NVL(UTL_RAW.CAST_TO_VARCHAR2(dbms_lob.substr(VS1.VS1_OBSAGL , 2000, 1)),' ') ) ,

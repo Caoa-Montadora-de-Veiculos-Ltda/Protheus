@@ -227,7 +227,6 @@ _aCab := {}
 Aadd( _aCab, {"pedidovei"	, _cPedCli})
 Aadd( _aCab, {"cnpjcpf"		, _cCgc}) 
 Aadd( _aCab, {"previsaonr"	, "" }) 
-
 //Prepara para enviar dados de retorno
 _aItemRet	:= {}
 For _nPos := 1 To  Len(_aGrvItens)

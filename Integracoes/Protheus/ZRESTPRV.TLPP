@@ -123,7 +123,6 @@ Begin Sequence
 	EndIf
 	//processa json
 	_lRet := ZRESTPRVGR(_oJson, _cEmpresa, _cFilAtu, _cResp)
-
 End Sequence
 Return _lRet
 

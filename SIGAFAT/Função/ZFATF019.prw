@@ -4278,6 +4278,7 @@ Default _nQtdeItem  := 0
 Return _aPrevisao
 
 
+
 //GAP167  Previsao de Faturamento
 //Chamada do Estorno podendo ser xamado de outras funcoes
 User Function XZFT19ET(_cAlias, _nQtdeItem)
