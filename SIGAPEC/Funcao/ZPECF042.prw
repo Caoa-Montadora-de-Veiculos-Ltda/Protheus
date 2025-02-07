@@ -340,104 +340,114 @@ Begin Sequence
 		EndIf
     NEXT nPos
 	//    cQrySai += "D_E_L_E_T_, R_E_C_N_O_ "  
-    cQrySai += ") "																					+ CRLF
+    cQrySai += ") "																												+ CRLF
 
     // Consulta única para buscar a sugestão de compras
-    cQrySai += "SELECT "																			+ CRLF
-    cQrySai += "	SD2.D2_COD, SB1.B1_DESC, SB1.B1_TIPO, SB1.B1_GRUPO, SZO.ZO_MARCA, "				+ CRLF
-	cQrySai += "	SZO.ZO_CURVQTD, SB1.B1_UM, "													+ CRLF
+    cQrySai += "SELECT "																										+ CRLF
+    cQrySai += "	SD2.D2_COD, SB1.B1_DESC, SB1.B1_TIPO, SB1.B1_GRUPO, SZO.ZO_MARCA, "											+ CRLF
+	cQrySai += "	SZO.ZO_CURVQTD, SB1.B1_UM, "																				+ CRLF
 	// Sub select para a quantidade atual
-	cQrySai += "	(SELECT SUM(B2_QATU) "															+ CRLF
-    cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "										+ CRLF
-    cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' " 												+ CRLF
-	cQrySai += "		AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "							+ CRLF
-    cQrySai += "		AND SB2.B2_COD = SD2.D2_COD) AS QTD_ATUAL, "								+ CRLF
+	cQrySai += "	(SELECT SUM(B2_QATU) "																						+ CRLF
+    cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "																	+ CRLF
+    cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' " 																			+ CRLF
+	cQrySai += "		AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "														+ CRLF
+    cQrySai += "		AND SB2.B2_COD = SD2.D2_COD) AS QTD_ATUAL, "															+ CRLF
 	// Sub select para a Media Diaria
-	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"'), 3) AS MEDIA_DIA, "	+ CRLF
+	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"'), 3) AS MEDIA_DIA, "								+ CRLF
 	// Sub select para a Demanda
 	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"') * TO_NUMBER('"+cCobertura+"'), 3) AS DEMANDA, "	+ CRLF // o valor 90 refere-se aos 90 DD Cobertura
 	// Sub select para a quantidade em Pedido de Compras
-	cQrySai += "    NVL((SELECT SUM(C7_QUANT) "														+ CRLF
-    cQrySai += " 		FROM " + RetSqlName('SC7') + " SC7 "										+ CRLF
-    cQrySai += " 		WHERE SC7.D_E_L_E_T_ = ' ' "												+ CRLF
-	cQrySai += "			AND SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "						+ CRLF
-    cQrySai += "    		AND SC7.C7_QUJE = 0 "													+ CRLF
-    cQrySai += "    		AND SC7.C7_QTDACLA = 0 "												+ CRLF
-    cQrySai += "    		AND SC7.C7_CONAPRO <> 'B' "												+ CRLF
-    cQrySai += "    		AND SC7.C7_TIPO = 1 "													+ CRLF
-    cQrySai += "    		AND SC7.C7_RESIDUO = ' ' "												+ CRLF
-    cQrySai += "    		AND SC7.C7_PRODUTO = SD2.D2_COD),0) AS PEDCOM, "						+ CRLF
+	cQrySai += "    NVL((SELECT SUM(C7_QUANT) "																					+ CRLF
+    cQrySai += " 		FROM " + RetSqlName('SC7') + " SC7 "																	+ CRLF
+    cQrySai += " 		WHERE SC7.D_E_L_E_T_ = ' ' "																			+ CRLF
+	cQrySai += "			AND SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "													+ CRLF
+    cQrySai += "    		AND SC7.C7_QUJE = 0 "																				+ CRLF
+    cQrySai += "    		AND SC7.C7_QTDACLA = 0 "																			+ CRLF
+    cQrySai += "    		AND SC7.C7_CONAPRO <> 'B' "																			+ CRLF
+    cQrySai += "    		AND SC7.C7_TIPO = 1 "																				+ CRLF
+    cQrySai += "    		AND SC7.C7_RESIDUO = ' ' "																			+ CRLF
+    cQrySai += "    		AND SC7.C7_PRODUTO = SD2.D2_COD),0) AS PEDCOM, "													+ CRLF
 	// Sub select para a quantidade de B.O. -> Link com os parametros de consulta de pedidos pendentes: https://centraldeatendimento.totvs.com/hc/pt-br/articles/360025984513-Cross-Segmentos-Totvs-Backoffice-Protheus-SIGACOM-Como-filtrar-o-pedido-de-compras-para-mostrar-por-legenda-no-browser
-	cQrySai += "	NVL((SELECT SUM(GREATEST(SB2.B2_QPEDVEN - SB2.B2_QATU, 0)) "								+ CRLF
-    cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "										+ CRLF
-    cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' "												+ CRLF
-	cQrySai += "			AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "						+ CRLF
-    cQrySai += "			AND SB2.B2_COD = SD2.D2_COD), 0) AS PEDVEN, "							+ CRLF
+	cQrySai += "	NVL((SELECT SUM(GREATEST(SB2.B2_QPEDVEN - SB2.B2_QATU, 0)) "												+ CRLF
+    cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "																	+ CRLF
+    cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' "																			+ CRLF
+	cQrySai += "			AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "													+ CRLF
+    cQrySai += "			AND SB2.B2_COD = SD2.D2_COD), 0) AS PEDVEN, "														+ CRLF
 	// Sub select para a sugestão de compras
-	cQrySai += "	(ROUND((NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"')) * TO_NUMBER('"+cCobertura+"'), 3)) "	+ CRLF // o valor 180 refere-se aos 90 DD Cobertura + 90 T.Time
-    cQrySai += "		-(SELECT SUM(B2_QATU) "														+ CRLF
-    cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "										+ CRLF
-    cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' "												+ CRLF
-	cQrySai += "			AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "						+ CRLF
-    cQrySai += "			AND SB2.B2_COD = SD2.D2_COD) "											+ CRLF
-    cQrySai += "		-(NVL((SELECT SUM(C7_QUANT)  "												+ CRLF
-    cQrySai += "		FROM " + RetSqlName('SC7') + " SC7  "										+ CRLF
-    cQrySai += "		WHERE SC7.D_E_L_E_T_ = ' '  "												+ CRLF
-	cQrySai += "			AND SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "						+ CRLF
-    cQrySai += "			AND SC7.C7_QUJE = 0  "													+ CRLF
-    cQrySai += "			AND SC7.C7_QTDACLA = 0  "												+ CRLF
-    cQrySai += "		   	AND SC7.C7_CONAPRO <> 'B'  "											+ CRLF
-    cQrySai += "		   	AND SC7.C7_TIPO = 1  "													+ CRLF
-    cQrySai += "		   	AND SC7.C7_RESIDUO = ' '  "												+ CRLF
-    cQrySai += "		   	AND SC7.C7_PRODUTO = SD2.D2_COD),0)) AS SUGESTAO "						+ CRLF
+	cQrySai += "	(ROUND((NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"')) * TO_NUMBER('"+cCobertura+"'), 3)) "			+ CRLF // cCobertura refere-se aos DD Cobertura + T.Time
+    cQrySai += "	- (SELECT SUM(B2_QATU) "																					+ CRLF
+    cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "																	+ CRLF
+    cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' "																			+ CRLF
+	cQrySai += "			AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "													+ CRLF
+    cQrySai += "			AND SB2.B2_COD = SD2.D2_COD) "																		+ CRLF
+    cQrySai += "	- (NVL((SELECT SUM(C7_QUANT)  "																				+ CRLF
+    cQrySai += "		FROM " + RetSqlName('SC7') + " SC7  "																	+ CRLF
+    cQrySai += "		WHERE SC7.D_E_L_E_T_ = ' '  "																			+ CRLF
+	cQrySai += "			AND SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "													+ CRLF
+    cQrySai += "			AND SC7.C7_QUJE = 0  "																				+ CRLF
+    cQrySai += "			AND SC7.C7_QTDACLA = 0  "																			+ CRLF
+    cQrySai += "		   	AND SC7.C7_CONAPRO <> 'B'  "																		+ CRLF
+    cQrySai += "		   	AND SC7.C7_TIPO = 1  "																				+ CRLF
+    cQrySai += "		   	AND SC7.C7_RESIDUO = ' '  "																			+ CRLF
+    cQrySai += "		   	AND SC7.C7_PRODUTO = SD2.D2_COD),0)) "																+ CRLF
+	cQrySai += "    + NVL((SELECT SUM(GREATEST(SB2.B2_QPEDVEN - SB2.B2_QATU, 0)) "												+ CRLF
+	cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "																	+ CRLF
+	cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' "																			+ CRLF
+	cQrySai += "			AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "													+ CRLF
+	cQrySai += "			AND SB2.B2_COD = SD2.D2_COD), 0) AS SUGESTAO "														+ CRLF
     
-	cQrySai += "FROM " + RetSqlName('SD2') + " SD2 "												+ CRLF
-	cQrySai += "	JOIN " + RetSqlName('SB1') + " SB1 "											+ CRLF
-	cQrySai += "		ON SB1.D_E_L_E_T_ = ' ' "													+ CRLF
-	cQrySai += "		AND SB1.B1_FILIAL = '" + FwXFilial("SB1") + "' "							+ CRLF
-	cQrySai += "		AND SB1.B1_COD = SD2.D2_COD "												+ CRLF
+	cQrySai += "FROM " + RetSqlName('SD2') + " SD2 "																			+ CRLF
+	cQrySai += "	JOIN " + RetSqlName('SB1') + " SB1 "																		+ CRLF
+	cQrySai += "		ON SB1.D_E_L_E_T_ = ' ' "																				+ CRLF
+	cQrySai += "		AND SB1.B1_FILIAL = '" + FwXFilial("SB1") + "' "														+ CRLF
+	cQrySai += "		AND SB1.B1_COD = SD2.D2_COD "																			+ CRLF
 	// Se tiver o grupo preenchido no parametro
 	If !Empty(_cGrupo)
-		cQrySai += " 		AND SB1.B1_GRUPO = '" + _cGrupo + "' "									+ CRLF
+		cQrySai += " 		AND SB1.B1_GRUPO = '" + _cGrupo + "' "																+ CRLF
 	EndIf
-	cQrySai += " 	JOIN " + RetSqlName('SZO') + " SZO "											+ CRLF 
-	cQrySai += "		ON SZO.D_E_L_E_T_ = ' ' "													+ CRLF
-	cQrySai += "		AND SZO.ZO_FILIAL = '" + FwXFilial("SZO") + "' "							+ CRLF
-	cQrySai += "		AND SZO.ZO_COD = SD2.D2_COD "												+ CRLF
+	cQrySai += " 	JOIN " + RetSqlName('SZO') + " SZO "																		+ CRLF 
+	cQrySai += "		ON SZO.D_E_L_E_T_ = ' ' "																				+ CRLF
+	cQrySai += "		AND SZO.ZO_FILIAL = '" + FwXFilial("SZO") + "' "														+ CRLF
+	cQrySai += "		AND SZO.ZO_COD = SD2.D2_COD "																			+ CRLF
 	// Se tiver a marca preenchida no parametro
 	If !Empty(_cMarca)
-		cQrySai += "		AND SZO.ZO_MARCA = '" + _cMarca + "' "									+ CRLF
+		cQrySai += "		AND SZO.ZO_MARCA = '" + _cMarca + "' "																+ CRLF
 	EndIf
-    cQrySai += "WHERE SD2.D_E_L_E_T_ = ' ' "														+ CRLF
-    cQrySai += "	AND SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "								+ CRLF
-    cQrySai += "	AND SD2.D2_EMISSAO >= '" + _cData + "' "										+ CRLF
+    cQrySai += "WHERE SD2.D_E_L_E_T_ = ' ' "																					+ CRLF
+    cQrySai += "	AND SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "															+ CRLF
+    cQrySai += "	AND SD2.D2_EMISSAO >= '" + _cData + "' "																	+ CRLF
 	// Se tiver o produto de e o produto ate preenchido no parametro
 	If (!Empty(_cCodProdDe) .AND. !Empty(_cCodProdAte)) .AND. (_cCodProdDe <> _cCodProdAte)
-		cQrySai += "	AND SD2.D2_COD BETWEEN '" + _cCodProdDe + "' AND '" + _cCodProdAte + "' "	+ CRLF
+		cQrySai += "	AND SD2.D2_COD BETWEEN '" + _cCodProdDe + "' AND '" + _cCodProdAte + "' "								+ CRLF
 	ElseIf (!Empty(_cCodProdDe) .AND. !Empty(_cCodProdAte)) .AND. (_cCodProdDe == _cCodProdAte)
-		cQrySai += "	AND SD2.D2_COD = '" + _cCodProdDe + "' "									+ CRLF
+		cQrySai += "	AND SD2.D2_COD = '" + _cCodProdDe + "' "																+ CRLF
 	EndIf
-	cQrySai += "GROUP BY SD2.D2_COD, SB1.B1_DESC, SB1.B1_TIPO, SB1.B1_GRUPO, "						+ CRLF
-	cQrySai += "         SZO.ZO_MARCA, SZO.ZO_CURVQTD, SB1.B1_UM "									+ CRLF
+	cQrySai += "GROUP BY SD2.D2_COD, SB1.B1_DESC, SB1.B1_TIPO, SB1.B1_GRUPO, "													+ CRLF
+	cQrySai += "         SZO.ZO_MARCA, SZO.ZO_CURVQTD, SB1.B1_UM "																+ CRLF
 	// Condicao HAVING para sugerir somente produtos que tenham a sugestao maior ou igual a 1
-	cQrySai += "HAVING ((ROUND((NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('" + _nDias + "')) * TO_NUMBER('"+cCobertura+"'), 3)) "		+ CRLF // o valor 180 refere-se aos 90 DD Cobertura + 90 T.Time
-	cQrySai += "        - (SELECT SUM(B2_QATU) "													+ CRLF
-	cQrySai += "           FROM " + RetSqlName('SB2') + " SB2 "										+ CRLF
-	cQrySai += "           WHERE SB2.D_E_L_E_T_ = ' ' "												+ CRLF
-	cQrySai += "			 AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "						+ CRLF
-	cQrySai += "             AND SB2.B2_COD = SD2.D2_COD) "											+ CRLF
-	cQrySai += "        - (NVL((SELECT SUM(C7_QUANT) "												+ CRLF
-    cQrySai += "            FROM " + RetSqlName('SC7') + " SC7 "									+ CRLF
-    cQrySai += "            WHERE SC7.D_E_L_E_T_ = ' ' "											+ CRLF
-	cQrySai += "			  AND SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "						+ CRLF
-    cQrySai += "              AND SC7.C7_QUJE = 0 "													+ CRLF
-    cQrySai += "              AND SC7.C7_QTDACLA = 0 "												+ CRLF
-    cQrySai += "              AND SC7.C7_CONAPRO <> 'B' "											+ CRLF
-    cQrySai += "              AND SC7.C7_TIPO = 1 "													+ CRLF
-    cQrySai += "              AND SC7.C7_RESIDUO = ' ' "											+ CRLF
-    cQrySai += "              AND SC7.C7_PRODUTO = SD2.D2_COD), 0)) "								+ CRLF
-	cQrySai += "    ) >= 1 "																		+ CRLF
-	cQrySai += "ORDER BY SUGESTAO DESC "															+ CRLF
+	cQrySai += "HAVING ((ROUND((NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('" + _nDias + "')) * TO_NUMBER('"+cCobertura+"'), 3)) "	+ CRLF // cCobertura refere-se aos DD Cobertura + T.Time
+	cQrySai += "        - (SELECT SUM(B2_QATU) "																				+ CRLF
+	cQrySai += "           FROM " + RetSqlName('SB2') + " SB2 "																	+ CRLF
+	cQrySai += "           WHERE SB2.D_E_L_E_T_ = ' ' "																			+ CRLF
+	cQrySai += "			 AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "													+ CRLF
+	cQrySai += "             AND SB2.B2_COD = SD2.D2_COD) "																		+ CRLF
+	cQrySai += "        - (NVL((SELECT SUM(C7_QUANT) "																			+ CRLF
+    cQrySai += "            FROM " + RetSqlName('SC7') + " SC7 "																+ CRLF
+    cQrySai += "            WHERE SC7.D_E_L_E_T_ = ' ' "																		+ CRLF
+	cQrySai += "			  AND SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "													+ CRLF
+    cQrySai += "              AND SC7.C7_QUJE = 0 "																				+ CRLF
+    cQrySai += "              AND SC7.C7_QTDACLA = 0 "																			+ CRLF
+    cQrySai += "              AND SC7.C7_CONAPRO <> 'B' "																		+ CRLF
+    cQrySai += "              AND SC7.C7_TIPO = 1 "																				+ CRLF
+    cQrySai += "              AND SC7.C7_RESIDUO = ' ' "																		+ CRLF
+    cQrySai += "              AND SC7.C7_PRODUTO = SD2.D2_COD), 0)) "															+ CRLF
+	cQrySai += "        + NVL((SELECT SUM(GREATEST(SB2.B2_QPEDVEN - SB2.B2_QATU, 0)) "											+ CRLF
+	cQrySai += "			FROM " + RetSqlName('SB2') + " SB2 "																+ CRLF
+	cQrySai += "			WHERE SB2.D_E_L_E_T_ = ' ' "																		+ CRLF
+	cQrySai += "				AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "												+ CRLF
+	cQrySai += "				AND SB2.B2_COD = SD2.D2_COD), 0) "																+ CRLF
+	cQrySai += "    ) >= 1 "																									+ CRLF
+	cQrySai += "ORDER BY SUGESTAO DESC "																						+ CRLF
 
     //cQrySai := ChangeQuery(cQrySai)
 	nStatus := TCSqlExec(cQrySai)
