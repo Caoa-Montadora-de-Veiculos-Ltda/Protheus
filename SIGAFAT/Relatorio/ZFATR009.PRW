@@ -22,6 +22,7 @@ Relatório  comparativo Pedidos Pendentes P12 x Autoware
 @menu    	Não Definido
 @history   
 ----------------------------------------------------------------------------------------------------------------------------------------------------------*/
+
 User Function ZFATR009()
 Local _oReport                  As Object
 Local _cPerg   := "ZFATR009"    As Character
