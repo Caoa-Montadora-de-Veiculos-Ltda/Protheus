@@ -105,56 +105,49 @@ Static Function getXmlNfe(cIdEnt, cDocumento, cSerie )
         oWebServ:CCHVFINAL			:= SF2->F2_CHVNFE  
         oWebServ:nDiasparaExclusao	:= 0
 
-        //cXmlRet	:= '<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="' + cVersao + '">'
+
         cXmlRet	:= ""
         If(oWebServ:RETORNAFX())
-            
             oWsRet := oWebServ:oWsRetornaFxResult
-
+            //GAP228 -Integração Faturamento Autoware - DAC 07/02/2024
+            //Retornar em branco caso não tenha dados do XML, não colocar Tag, alterado  nfeProc para NFe
+            If Len(oWsRet:OWSNOTAS:OWSNFES3) > 0 
+                //cXmlRet	:= '<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="' + cVersao + '">'
+                cXmlRet	:= '<NFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="' + cVersao + '">'
+            Endif
             For nI := 1 To Len(oWsRet:OWSNOTAS:OWSNFES3)
-            
                 oXmlNfe := oWsRet:OWSNOTAS:OWSNFES3[nI] 
                 cXmlRet	+= AllTrim(oXmlNfe:oWSNFe:cXML) + AllTrim(oXmlNfe:oWSNFe:cXMLPROT)
-
                 FreeObj(oXmlNfe)
-                
             Next nI
-
             FreeObj(oWsRet)
-
+            //GAP228 -Integração Faturamento Autoware - DAC 07/02/2024
+            //Retornar em branco caso não tenha dados do XML, não colocar Tag, alterado  nfeProc para NFe
+            If !Empty(cXmlRet)
+                //cXmlRet	+= '</nfeProc>'
+                cXmlRet	+= '</NFe>'
+            Endif    
         EndIf
-
-        //cXmlRet	+= '</nfeProc>'
-        
-            cXmlRet64 := cXmlRet
+        cXmlRet64 := cXmlRet
         //  cXmlRet64 := Encode64(cXmlRet)
-
         FreeObj(oWebServ)
-
-    else
-
+    Else
         oDocColab 			:= ColaboracaoDocumentos():new()
         oDocColab:cModelo	:= "NFE"
         oDocColab:cTipoMov	:= "1"
         oDocColab:cIDERP := SF2->F2_SERIE+SF2->F2_DOC+FwGrpCompany()+FwCodFil()
-
         aadd(aRetorno,{"","",SF2->F2_SERIE+SF2->F2_DOC,"","","",CToD(""),"","","",""})
-
         if oDocColab:consultar()
             aDados := ColDadosNf(1,"55") // NF-e
-
             if !Empty(oDocColab:cXMLRet) // Xml de Retorno da Sefaz
                 cRetorno	:= oDocColab:cXMLRet
             else
                 cRetorno	:= nil    //oDocColab:cXml// Se nÃƒÂ£o foi autorizada nÃƒÂ£o usar! 
             endif
-
             aDadosXml := ColDadosXMl(cRetorno, aDados, @cErro, @cAviso)
-
             if '<obsCont xCampo="nRegDPEC">' $ cRetorno
                 aDadosXml[9] := SubStr(cRetorno,At('<obsCont xCampo="nRegDPEC"><xTexto>',cRetorno)+35,15)
             endif
-
             cProtocolo		:= aDadosXml[3]
             cModTrans		:= IIF(Empty(aDadosXml[5]),aDadosXml[7],aDadosXml[5])
             cCodRetNFE 		:= aDadosXml[1]
@@ -188,10 +181,7 @@ Static Function getXmlNfe(cIdEnt, cDocumento, cSerie )
             aRetorno[1][9] := cCodRetNFE
             aRetorno[1][10]:= cMsgNFE
             //aRetorno[1][11]:= cMsgRet 
-
         endif
-
-        
         /* Se o Codigo de Retorno da SEFAZ esta preenchido e for maior que 200, entao houve rejeicao por parte da SEFAZ	 - NÃƒÂ£o faz parte adicionei teste Caique*/
         /*
         If !Empty(aXML[nX][9]) .AND. Val(aXML[nX][9]) > 200
@@ -202,11 +192,9 @@ Static Function getXmlNfe(cIdEnt, cDocumento, cSerie )
 
         endif
         */
-
-        cXmlRet64 := iif(!Empty(cRetorno), Encode64(cRetorno), cRetorno)   
-
+        cXmlRet64 := cRetorno
+        //cXmlRet64 := iif(!Empty(cRetorno), Encode64(cRetorno), cRetorno)   
         FreeObj(oDocColab)
-
     endif
 
 Return(cXmlRet64)
