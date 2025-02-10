@@ -22,6 +22,7 @@ Relatório  comparativo Pedidos Pendentes P12 x Autoware
 @menu    	Não Definido
 @history   
 ----------------------------------------------------------------------------------------------------------------------------------------------------------*/
+
 User Function ZFATR009()
 Local _oReport                  As Object
 Local _cPerg   := "ZFATR009"    As Character
@@ -123,6 +124,7 @@ Return _oReport
 Static Function  ReportPrint(_oReport)
 Local _cAliasPesq   := GetNextAlias()       As Character
 Local _cWhere       := ""                   As Character
+Local _cWhereCD9    := ""                   As Character
 Local _nLinhas      := 0                    As Numeric
 Local _aRegistro    := {}                   As Array    
 Local _oSection     := _oReport:Section(1)  As Object
@@ -152,14 +154,15 @@ Begin Sequence
     If !Empty(MV_PAR04)
         _cWhere += CRLF + "     AND VRJ.VRJ_CODCLI BETWEEN '"+MV_PAR03+"' AND +'"+MV_PAR04+"' " 
     Endif 
+	_cWhere := "%"+_cWhere+"%"
+
     //Verificar Status
     If MV_PAR05 == 1         //Aberto
-        _cWhere += CRLF + "     AND NREGCD9 = 0 "
+        _cWhereCD9 += CRLF + "     AND CD9.R_E_C_N_O_ = 0 "
     ElseIf MV_PAR05 == 2     //Faturados
-        _cWhere += CRLF + "     AND NREGCD9 > 0 "
+        _cWhereCD9 += CRLF + "     AND CD9.R_E_C_N_O_ > 0 "
     Endif  
-
-	_cWhere := "%"+_cWhere+"%"
+	_cWhereCD9 := "%"+_cWhereCD9+"%"
     //, SUM(SC6.C6_QTDLIB) OVER ORDER BY C6_PEDCLI AS NQTDLIBFAT
 
 	_oReport:SetMeter(0)
@@ -207,6 +210,7 @@ Begin Sequence
             AND CD9.CD9_CLIFOR      = SC6.C6_CLI
             AND CD9.CD9_LOJA        = SC6.C6_LOJA
             AND CD9.CD9_CHASSI      = VRK.VRK_CHASSI
+            %Exp:_cWhereCD9%
         LEFT JOIN  %Table:VE1% VE1  
             ON  VE1.%notDel%
             AND VE1.VE1_FILIAL      = %xFilial:VE1%
