@@ -1,11 +1,9 @@
 #INCLUDE "PROTHEUS.CH"   
 #INCLUDE "COLORS.CH"
 #INCLUDE "TBICONN.CH"
-
 static lSpedCodOnu	:= nil
 static lNT23004		:= nil 
 static lCDVLanc		:= nil
-
 /*/
 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
 ±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
@@ -2895,11 +2893,13 @@ If cTipo == "1"
 								EndIf								
 							Else
 								//************ Especifico Caoa ******************
-								//Ajuste realizado para atender a venda dos HR para a HMB			
-								If AllTrim(SD2->D2_TES) == '802' .And. AllTrim(SD2->D2_CLIENTE) == '000008' .And. AllTrim(SD2->D2_LOJA) == '05'
+								//Ajuste realizado para atender a venda dos HR para a HMB	
+								//If AllTrim(SD2->D2_TES) == '802' .And. AllTrim(SD2->D2_CLIENTE) == '000008' .And. AllTrim(SD2->D2_LOJA) == '05'
+								If AllTrim(SD2->D2_CLIENTE) == '000008' .And. AllTrim(Subs(SD2->D2_COD,1,4)) == 'HEH7'
 									aadd(aFCI,{"D4746E77-0A66-4782-B107-864BBEBE3A68"}) 
 
-								ElseIf AllTrim(SD2->D2_TES) == '807' .And. AllTrim(SD2->D2_CLIENTE) == '000008' .And. AllTrim(SD2->D2_LOJA) == '05'
+								//ElseIf AllTrim(SD2->D2_TES) == '807' .And. AllTrim(SD2->D2_CLIENTE) == '000008' .And. AllTrim(SD2->D2_LOJA) == '05'
+								ElseIf AllTrim(SD2->D2_CLIENTE) == '000008' .And. AllTrim(Subs(SD2->D2_COD,1,4)) == 'D3W5'
 									aadd(aFCI,{"F9B3E483-5F88-4268-9345-E107EF9E9D94"}) 
 								Else
 									aadd(aFCI,{})
@@ -2909,9 +2909,12 @@ If cTipo == "1"
 						Else 
 							//************ Especifico Caoa ******************
 							//Ajuste realizado para atender a venda dos HR para a HMB			
-							If AllTrim(SD2->D2_TES) == '802' .And. AllTrim(SD2->D2_CLIENTE) == '000008' .And. AllTrim(SD2->D2_LOJA) == '05'
+//							If AllTrim(SD2->D2_TES) == '802' .And. AllTrim(SD2->D2_CLIENTE) == '000008' .And. AllTrim(SD2->D2_LOJA) == '05'
+							If AllTrim(SD2->D2_CLIENTE) == '000008' .And. AllTrim(Subs(SD2->D2_COD,1,4)) == 'HEH7'
 								aadd(aFCI,{"D4746E77-0A66-4782-B107-864BBEBE3A68"}) 
-							ElseIf AllTrim(SD2->D2_TES) == '807' .And. AllTrim(SD2->D2_CLIENTE) == '000008' .And. AllTrim(SD2->D2_LOJA) == '05'
+
+//							ElseIf AllTrim(SD2->D2_TES) == '807' .And. AllTrim(SD2->D2_CLIENTE) == '000008' .And. AllTrim(SD2->D2_LOJA) == '05'
+							ElseIf AllTrim(SD2->D2_CLIENTE) == '000008' .And. AllTrim(Subs(SD2->D2_COD,1,4)) == 'D3W5'
 								aadd(aFCI,{"F9B3E483-5F88-4268-9345-E107EF9E9D94"})
 							Else
 								aadd(aFCI,{})
@@ -3264,8 +3267,50 @@ If cTipo == "1"
 						else
 							aadd(aExp,{})
 						endif
-							
-					
+
+						//************ Especifico Caoa ******************
+						// GAP349 - Adicionada TAG nDraw por Cintia Araujo 12/02/2025
+						/* 
+						If Empty(aExp[1])
+							cDr_TES1 := Alltrim(SuperGetmv("CMV_FAT015",.F.,"810"))
+							cDr_CODI := Alltrim(SuperGetmv("CMV_FAT016",.F.,"000008"))
+							cDr_LOJA := Alltrim(SuperGetmv("CMV_FAT017",.F.,"01"))
+							cDr_PRD1 := Alltrim(SuperGetmv("CMV_FAT018",.F.,"HEH76B858DBLEESWAS"))
+							cDR_NUM1 := Alltrim(SuperGetmv("CMV_FAT019",.F., "20240047613"))
+
+							cDr_TES2 := Alltrim(SuperGetmv("CMV_FAT020",.F.,"809"))
+							cDr_PRD2 := Alltrim(SuperGetmv("CMV_FAT021",.F.,"D3W5D2G1UGDQ3TRYBLP.D3W5D2G1UGDQ3TRYGRB.D3W5D2G1UGDQ3TRYWAP"))
+							cDR_NUM2 := Alltrim(SuperGetmv("CMV_FAT022",.F.,"20240047591"))
+
+							cCodDraw := "" 
+							lDraw    := .F.
+
+							If SD2->D2_TES == cDr_TES1 .And. SD2->D2_CLIENTE == cDr_CODI .And. SD2->D2_LOJA == cDr_LOJA .And. AllTrim(SD2->D2_COD) == cDr_PRD1
+								cCodDraw := cDR_NUM1
+								lDraw    := .T.
+							EndIf
+ 
+							If SD2->D2_TES == cDr_TES2 .And. SD2->D2_CLIENTE == cDr_CODI .And. SD2->D2_LOJA == cDr_LOJA .And. AllTrim(SD2->D2_COD) $ cDr_PRD2
+								cCodDraw := cDR_NUM2
+								lDraw    := .T.
+							EndIf
+
+							If lDraw 
+								aDados := {}
+								aAdd(aDados,{"","",""})
+								aAdd(aDados,{"","",""})					
+								aAdd(aDados,{"I51","nDraw", cCodDraw })
+								aAdd(aDados,{"","",""})
+								aAdd(aDados,{"","",""})
+								aAdd(aDados,{"","",""})
+								aAdd(aDados,{"","",""})
+								aAdd(aDados,{"","",""})
+								
+								aAdd(aExp[Len(aExp)],aDados)
+							EndIf
+						EndIf
+						//************ Especifico Caoa ******************
+						*/
 
 						If AliasIndic("CD6")  .And. CD6->(FieldPos("CD6_QTAMB")) > 0 .And. CD6->(FieldPos("CD6_UFCONS")) > 0  .And. CD6->(FieldPos("CD6_BCCIDE")) > 0 .And. CD6->(FieldPos("CD6_VALIQ")) > 0 .And. CD6->(FieldPos("CD6_VCIDE")) > 0
 							aCombMono := {}
