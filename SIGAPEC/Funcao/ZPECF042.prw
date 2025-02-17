@@ -148,6 +148,7 @@ Begin Sequence
 	aAdd(_aParam,{1,OemToAnsi("Produto ate")			,_cCodProdAte	,"@!"	,".T."	,"SB1"	,".T."	,100	,.F.	}) 
 	aAdd(_aParam,{1,OemToAnsi("Marca")					,_cMarca		,"@!"	,".T."	,"VE1"	,".T."	,100	,.F.	}) 
 	aAdd(_aParam,{1,OemToAnsi("Grupo")					,_cGrupo		,"@!"	,".T."	,"SBM"	,".T."	,100	,.F.	})
+	aAdd(_aParam,{1,OemToAnsi("Dias de Cobertura")})
 	aAdd(_aParam,{1,OemToAnsi("Retroagir até o dia")	,_dDia			,"@D"	,".T."	,	    ,".T."	,100	,.T.	})
 
 	// Monta Tela principal
@@ -285,20 +286,21 @@ Begin Sequence
 
     aCampos := {}
 	// Campos utilizados na consulta e no Browse
-	//			   {Alias, Campo		, Tipo , Titulo		 			, Tamanho , Decimal , Pict 				   , Browse}
-    Aadd( aCampos, {"SD2", "D2_COD"  	, "C"  , "Produto"	 			, 23	  , 0		, "@!" 				   , .T.	})	// Cod Produto
-    Aadd( aCampos, {"SB1", "B1_DESC"  	, "C"  , "Descricao" 			, 60	  , 0		, "@!" 				   , .T.	})	// Descri Produto
-    Aadd( aCampos, {"SB1", "B1_TIPO"  	, "C"  , "Tipo"		 			, 2	   	  , 0		, "@!" 				   , .T.	})	// Tipo Produto
-	Aadd( aCampos, {"SB1", "B1_GRUPO"	, "C"  , "Grupo"	 			, 4	   	  , 0		, "@!" 				   , .T.	})	// Grupo
-	Aadd( aCampos, {"SZO", "ZO_MARCA"	, "C"  , "Marca"	 			, 3	   	  , 0		,					   , .T. 	})	// Marca
-	Aadd( aCampos, {"SZO", "ZO_CURVQTD"	, "C"  , "Curva"	 			, 1	   	  , 0		,					   , .T.	})	// Curva
-    Aadd( aCampos, {"SB1", "B1_UM"   	, "C"  , "Unidade"	 			, 2	   	  , 0		,					   , .T. 	})	// Unidade de Medida
-    Aadd( aCampos, { ""	 , "QTD_ATUAL"  , "N"  , "Qtd. Atual"			, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Quantidade Atual
-	Aadd( aCampos, { ""	 , "MEDIA_DIA"  , "N"  , "Media Venda Diaria"	, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Media Diaria
-	Aadd( aCampos, { ""	 , "DEMANDA"	, "N"  , "Demanda no Periodo"	, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Demanda
-	Aadd( aCampos, { ""	 , "PEDCOM"		, "N"  , "Em Pedido de Compras"	, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Pedido de Compras
-	Aadd( aCampos, { ""	 , "PEDVEN"		, "N"  , "Qtd. B.O. de Venda"	, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Pedido de Vendas
-	Aadd( aCampos, { ""  , "SUGESTAO"	, "N"  , "Sugestao de Compra"  	, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Sugestao
+	//			   {Alias, Campo		, Tipo , Titulo		 					, Tamanho , Decimal , Pict 				   , Browse}
+    Aadd( aCampos, {"SD2", "D2_COD"  	, "C"  , "Produto"	 					, 23	  , 0		, "@!" 				   , .T.	})	// Cod Produto
+    Aadd( aCampos, {"SB1", "B1_DESC"  	, "C"  , "Descricao" 					, 60	  , 0		, "@!" 				   , .T.	})	// Descri Produto
+    Aadd( aCampos, {"SB1", "B1_TIPO"  	, "C"  , "Tipo"		 					, 2	   	  , 0		, "@!" 				   , .T.	})	// Tipo Produto
+	Aadd( aCampos, {"SB1", "B1_GRUPO"	, "C"  , "Grupo"	 					, 4	   	  , 0		, "@!" 				   , .T.	})	// Grupo
+	Aadd( aCampos, {"SZO", "ZO_MARCA"	, "C"  , "Marca"	 					, 3	   	  , 0		,					   , .T. 	})	// Marca
+	Aadd( aCampos, {"SZO", "ZO_CURVQTD"	, "C"  , "Curva"	 					, 1	   	  , 0		,					   , .T.	})	// Curva
+    Aadd( aCampos, {"SB1", "B1_UM"   	, "C"  , "Unidade"	 					, 2	   	  , 0		,					   , .T. 	})	// Unidade de Medida
+    Aadd( aCampos, { ""	 , "QTD_ATUAL"  , "N"  , "Qtd. Atual"					, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Quantidade Atual
+	Aadd( aCampos, { ""	 , "MEDIA_DIA"  , "N"  , "Media Venda Diaria"			, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Media Diaria
+	Aadd( aCampos, { ""	 , "DEMANDA"	, "N"  , "Demanda no Periodo"			, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Demanda
+	Aadd( aCampos, { ""	 , "PEDCOM"		, "N"  , "Em Pedido de Compras"			, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Pedido de Compras
+	Aadd( aCampos, { ""	 , "PEDVEN"		, "N"  , "Qtd. B.O. de Venda"			, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Pedido de Vendas
+	Aadd( aCampos, { ""  , "SUGESTAO"	, "N"  , "Sugestao de Compra (Mar)"		, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Sugestao Maritmo
+	Aadd( aCampos, { ""  , "SUGAEREO"	, "N"  , "Sugestao de Compra (Aereo)"	, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Sugestao Aereo
 	//aAdd( aCampos, {"SB1", "RECNO"     	, "N"  , "Recno"     	, 10	  , 0		, "@!"				   , .F. 	})	// Recno
 
 	aBrow	:= {}	// Apresenta no Browse
@@ -354,8 +356,12 @@ Begin Sequence
     cQrySai += "		AND SB2.B2_COD = SD2.D2_COD) AS QTD_ATUAL, "															+ CRLF
 	// Sub select para a Media Diaria
 	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"'), 3) AS MEDIA_DIA, "								+ CRLF
-	// Sub select para a Demanda
+	// Sub select para a Demanda (Maritmo)
 	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"') * TO_NUMBER('"+cCobertura+"'), 3) AS DEMANDA, "	+ CRLF // o valor 90 refere-se aos 90 DD Cobertura
+	
+	// Sub select para a Demanda (Aereo)
+	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"') * TO_NUMBER('"+cCobertura+"'), 3) AS DEMANDA, "	+ CRLF // o valor 90 refere-se aos 90 DD Cobertura
+	
 	// Sub select para a quantidade em Pedido de Compras
 	cQrySai += "    NVL((SELECT SUM(C7_QUANT) "																					+ CRLF
     cQrySai += " 		FROM " + RetSqlName('SC7') + " SC7 "																	+ CRLF
@@ -373,7 +379,7 @@ Begin Sequence
     cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' "																			+ CRLF
 	cQrySai += "			AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "													+ CRLF
     cQrySai += "			AND SB2.B2_COD = SD2.D2_COD), 0) AS PEDVEN, "														+ CRLF
-	// Sub select para a sugestão de compras
+	// Sub select para a sugestão de compras (Maritmo)
 	cQrySai += "	(ROUND((NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"')) * TO_NUMBER('"+cCobertura+"'), 3)) "			+ CRLF // cCobertura refere-se aos DD Cobertura + T.Time
     cQrySai += "	- (SELECT SUM(B2_QATU) "																					+ CRLF
     cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "																	+ CRLF
@@ -395,7 +401,9 @@ Begin Sequence
 	cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' "																			+ CRLF
 	cQrySai += "			AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "													+ CRLF
 	cQrySai += "			AND SB2.B2_COD = SD2.D2_COD), 0) AS SUGESTAO "														+ CRLF
-    
+    // Sub select para a sugestão de compras (Aereo)
+
+
 	cQrySai += "FROM " + RetSqlName('SD2') + " SD2 "																			+ CRLF
 	cQrySai += "	JOIN " + RetSqlName('SB1') + " SB1 "																		+ CRLF
 	cQrySai += "		ON SB1.D_E_L_E_T_ = ' ' "																				+ CRLF
