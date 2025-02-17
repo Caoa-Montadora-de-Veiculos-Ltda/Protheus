@@ -487,8 +487,8 @@ Static Function getXmlS(cIdEnt, cDocumento, cSerie )
         oWebServ:CCHVFINAL			:= SF2->F2_CHVNFE  
         oWebServ:nDiasparaExclusao	:= 0
 
-        //cXmlRet	:= '<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="' + cVersao + '">'
-        cXmlRet := ""
+        cXmlRet	:= '<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="' + cVersao + '">'
+        //cXmlRet := ""
     
         If(oWebServ:RETORNAFX())
             
@@ -507,7 +507,7 @@ Static Function getXmlS(cIdEnt, cDocumento, cSerie )
 
         EndIf
 
-        //cXmlRet	+= '</nfeProc>'
+        cXmlRet	+= '</nfeProc>'
         
             cXmlRet64 := cXmlRet
         //  cXmlRet64 := Encode64(cXmlRet)
@@ -670,8 +670,8 @@ Static Function getXmlE(cIdEnt, cDocumento, cSerie )
         oWebServ:CCHVFINAL			:= SF1->F1_CHVNFE  
         oWebServ:nDiasparaExclusao	:= 0
 
-        //cXmlRet	:= '<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="' + cVersao + '">'
-        cXmlRet := ""
+        cXmlRet	:= '<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="' + cVersao + '">'
+        //cXmlRet := ""
     
         If(oWebServ:RETORNAFX())
             
@@ -690,7 +690,7 @@ Static Function getXmlE(cIdEnt, cDocumento, cSerie )
 
         EndIf
 
-        //cXmlRet	+= '</nfeProc>'
+        cXmlRet	+= '</nfeProc>'
         
             cXmlRet64 := cXmlRet
         //  cXmlRet64 := Encode64(cXmlRet)

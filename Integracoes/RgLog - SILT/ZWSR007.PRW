@@ -209,7 +209,7 @@ Static Function ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv, _oSay, _lJob)
 		_oJson['senha']		:= _cSenha
     	_oJson['pedido'] 	:= JSonObject():New()
 		_oJson['pedido'] ['nu_pedido']			:= _cPicking
-		_oJson['pedido'] ['cd_cliente']			:= Val(SA1->A1_CGC) //Conversão para inteiro - Alteração solicitada por Sidney em 31/01/2022
+		_oJson['pedido'] ['cd_cliente']			:= SA1->A1_CGC // Alteracao solicitada pela RG 14/02/25
 		_oJson['pedido'] ['cd_empresa']			:= _cEmpWis
 		_oJson['pedido'] ['cd_situacao']		:= _nSituacao
 		_oJson['pedido'] ['dt_addrow']			:= ""  	//DtoC(Date())+" "+SubsTr(time(),1,8)
@@ -249,12 +249,14 @@ Static Function ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv, _oSay, _lJob)
 		_oJson['pedido'] ['cd_freteiro']		:= ""
 		_oJson['pedido'] ['nm_municipio']		:= ""
 		_oJson['pedido'] ['dt_liberacao_pedido']:= ""
-		_oJson['pedido'] ['cd_cgc_cliente']		:= Val(SA1->A1_CGC) //Conversão para inteiro - Alteração solicitada por Sidney em 31/01/2022
+		_oJson['pedido'] ['cd_cgc_cliente']		:= SA1->A1_CGC // Alteracao solicitada pela RG 14/02/25
 		_oJson['pedido'] ['nm_representante']	:= ""
 		_oJson['pedido'] ['cd_representante']	:= ""
 		_oJson['pedido'] ['ds_bairro']			:= AllTrim(SA1->A1_BAIRRO)
 		_oJson['pedido'] ['ds_cidade']			:= AllTrim(SA1->A1_MUN)
 		_oJson['pedido'] ['ds_endereco']		:= AllTrim(SA1->A1_END)
+		_oJson['pedido'] ['ds_estado']			:= AllTrim(SA1->A1_EST) // GAP331 - Solicitada inclusao pela RGLog
+		_oJson['pedido'] ['cd_cep']				:= AllTrim(SA1->A1_CEP)	// GAP331 - Solicitada inclusao pela RGLog
 		_oJson['pedido'] ['nm_solicitante']		:= ""
 		_oJson['pedido'] ['nm_destinatario']	:= ""
 		_oJson['pedido'] ['nu_picking']			:= _cPicking
@@ -371,7 +373,7 @@ Begin Sequence
     	_nPos := Len(_aItens)
     	_nSeq := _nPos //Val((_cAliasPesq)->VS3_SEQUEN) //Len(_aItens)
     	_aItens[_nPos] ['nu_pedido'] 			:= _cPicking
-    	_aItens[_nPos] ['cd_cliente'] 			:= Val(SA1->A1_CGC) //Conversão para inteiro - Alteração solicitada por Sidney em 31/01/2022
+    	_aItens[_nPos] ['cd_cliente'] 			:= SA1->A1_CGC // Alteracao solicitada pela RG 14/02/25
     	_aItens[_nPos] ['cd_empresa'] 			:= _cEmpWis //"1"
 		_aItens[_nPos] ['cd_produto'] 			:= AllTrim((_cAliasPesq)->VS3_CODITE)
 		_aItens[_nPos] ['cd_faixa'] 			:= ""

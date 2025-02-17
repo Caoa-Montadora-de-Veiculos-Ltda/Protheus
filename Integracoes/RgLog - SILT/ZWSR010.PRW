@@ -163,6 +163,9 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 				cForn := SA2->A2_COD
 				cLoja := SA2->A2_LOJA
 				cCnpj := SA2->A2_CGC
+				// GAP331 - Solicitada inclusao pela RGLog de Estado e CEP
+				cEst := SA2->A2_EST
+				cCep := SA2->A2_CEP
 			Else
 				_lRet := .F.
 			EndIf
@@ -206,6 +209,8 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 				oJsEnt["senha"]      := _cSenha   // Senha encodada no Postman com o tipo Basic
 				oJsEnt['recebimento']:=JsonObject():New()
 				oJsEnt['recebimento']['cd_fornecedor']        := "9"+cForn+cLoja
+				oJsEnt['recebimento']['ds_estado']			  := cEst // GAP331 - Solicitada inclusao pela RGLog
+				oJsEnt['recebimento']['cd_cep'] 			  := cCep // GAP331 - Solicitada inclusao pela RGLog
 				oJsEnt['recebimento']['nu_nota_fiscal']       := Alltrim((_cAlias)->D1_DOC)
 				oJsEnt['recebimento']['nu_serie_nf']          := ALLTRIM((_cAlias)->D1_SERIE)
 				oJsEnt['recebimento']['nu_agenda'] 	          := ""   
