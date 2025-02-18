@@ -183,10 +183,10 @@ RETURN aResRg[1]
 //******************************************
 Static Function zPostRg(oJsEnt,_xTipo)
 //******************************************
-Local cUrl      := Alltrim(Getmv("CMV_WSR011"))  
+Local cUrl      := "wms.rglog.com.br/" //Alltrim(Getmv("CMV_WSR011"))  //wms.rglog.com.br/
 Local cUsua     := Alltrim(Getmv("CMV_WSR009")) // Usuário
 Local cSenha    := Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
-Local cPathUrC  := Alltrim(Getmv("CMV_WSR012")) 
+Local cPathUrC  := "cliente" //Alltrim(Getmv("CMV_WSR012")) //cliente
 Local aHeader   := {"Content-Type: application/json; charset=utf-8"} //"Content-Type: application/json" 
 Local cRes      := Nil
 Local cHeaderGet:= ""  

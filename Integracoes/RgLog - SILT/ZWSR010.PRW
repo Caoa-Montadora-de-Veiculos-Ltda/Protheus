@@ -500,14 +500,14 @@ Return(_cRet)
 //******************************************
 Static Function zPostRg(oJsEnt)
 //******************************************
-	Local cUrl      := "wms.rglog.com.br"//Alltrim(Getmv("CMV_WSR011"))   //http://wmsapi.rgtracking.com.br:8080/interfacewis/entrada/recebimento
+	Local cUrl      := ""//Alltrim(Getmv("CMV_WSR011"))   //http://wmsapi.rgtracking.com.br:8080/interfacewis/entrada/recebimento
 //	Local cPathUrR  := //Alltrim(Getmv("CMV_WSR018"))   // Recebimento NF entrada
 	Local aHeader   := {"Content-Type: application/json; charset=utf-8"} //"Content-Type: application/json" 
 	Local cRes      := Nil
 	Local cHeaderGet:= ""  
 	Local nCont		:= 0
 
-	cUrl := cUrl+cPathUrR
+	cUrl := "wms.rglog.com.br/recebimento_entrada" //cUrl+cPathUrR
 
 	While Valtype(cRes) = "U"
 		nCont++
