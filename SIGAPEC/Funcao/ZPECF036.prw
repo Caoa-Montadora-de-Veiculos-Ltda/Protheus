@@ -931,7 +931,7 @@ Static Function ZPECF036FT(_cPedido, _cPicking, _cNota, _cSerie, _cTitulo, _aReg
 			Endif
 		Endif
 		*/
-		If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+		If  U_ZGENUSER( /*RetCodUsr()*/ ,"ZPECF036_20" ,/*.T.*/, .T. )	// GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
 			If VS1->VS1_XMARCA $ "HYU"
 				_cSerie := AllTrim(_cSerieHYU)
 			ElseIf VS1->VS1_XMARCA $ "CHE"
@@ -939,7 +939,7 @@ Static Function ZPECF036FT(_cPedido, _cPicking, _cNota, _cSerie, _cTitulo, _aReg
 			ElseIf VS1->VS1_XMARCA $ "SBR"
 				_cSerie := AllTrim(_cSerieSBR)
 			Endif
-		ElseIF ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | HMB Hyundai
+		ElseIF U_ZGENUSER( /*RetCodUsr()*/ ,"ZPECF036_90" ,/*.T.*/, .T. )	// GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | HMB Hyundai
 			_cSerie := AllTrim(_cSerieHYU) //Apenas HYU
 		Endif	
 		//Fim - OneGate001 - nova empresa 90 | HMB

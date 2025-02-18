@@ -263,7 +263,7 @@ Method RetSaldoWIS() class SaldoCAOAPEC
 		cQryWis += " WHERE RTRIM(LTRIM(ESTWIS.CD_PRODUTO)) = '" + AllTrim(cCodProd) + "' "
 
 		//Início - OneGate001 - nova empresa 90 | HMB
-		If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+		If U_ZGENUSER( /*RetCodUsr()*/ ,"RetSaldoWIS_20" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
 			If AllTrim(cMarca) =="CHE"
 				cQryWis += " AND ESTWIS.CD_EMPRESA = 1002 "
 			ElseIf AllTrim(cMarca) == "SBR"
@@ -271,7 +271,7 @@ Method RetSaldoWIS() class SaldoCAOAPEC
 			ElseIf AllTrim(cMarca) =="HYU"
 				cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
 			EndIf
-		ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+		ElseIf U_ZGENUSER( /*RetCodUsr()*/ ,"RetSaldoWIS_90" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
 			If AllTrim(cMarca) =="HYU"
 				cQryWis += " AND ESTWIS.CD_EMPRESA = 1008 "
 			EndIf

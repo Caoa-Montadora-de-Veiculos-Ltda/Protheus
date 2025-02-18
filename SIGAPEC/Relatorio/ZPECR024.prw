@@ -33,7 +33,7 @@ User Function ZPECR024()
 	Private cTabela 	:= GetNextAlias()
 
 	//Relatório disponível apenas para Franco da Rocha
-	IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	IF !U_ZGENUSER( /*RetCodUsr()*/ ,"ZPECR024" ,/*.T.*/, .T. )	// GAP351 - Fontes com código da Empresa fixos - !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
 		Help( , ,OemToAnsi("Atenção"),,OemToAnsi("Este relatório não é valido para esta empresa."),4,1)   
 	    Break
 	EndIf

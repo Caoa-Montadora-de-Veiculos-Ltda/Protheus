@@ -35,7 +35,7 @@ User Function ZPECF027(_cProduto)
     Private cTitulo	   := "Gerenciamento de Invoices"
     Private aRotina    := MenuDef() 
 
-    IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+    IF !U_ZGENUSER( /*RetCodUsr()*/ ,"ZPECF027" ,/*.T.*/, .T. )	// GAP351 - Fontes com código da Empresa fixos - !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
 	    RETURN Nil
 	ENDIF
 
