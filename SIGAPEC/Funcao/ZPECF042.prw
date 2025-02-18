@@ -97,6 +97,9 @@ Local _cCodProdDe	:= Space(TamSx3("B1_COD")[1])
 Local _cCodProdAte	:= Space(TamSx3("B1_COD")[1]) 
 Local _cMarca	    := Space(TamSx3("BM_CODMAR")[1])
 Local _cGrupo		:= Space(TamSx3("BM_GRUPO")[1])
+Local nDDCober		:= 000
+Local nTTimeM		:= 000
+Local nTTimeA		:= 000
 Local _cMeses		:= ""
 Local _cChave		:= ""
 
@@ -148,7 +151,9 @@ Begin Sequence
 	aAdd(_aParam,{1,OemToAnsi("Produto ate")			,_cCodProdAte	,"@!"	,".T."	,"SB1"	,".T."	,100	,.F.	}) 
 	aAdd(_aParam,{1,OemToAnsi("Marca")					,_cMarca		,"@!"	,".T."	,"VE1"	,".T."	,100	,.F.	}) 
 	aAdd(_aParam,{1,OemToAnsi("Grupo")					,_cGrupo		,"@!"	,".T."	,"SBM"	,".T."	,100	,.F.	})
-	aAdd(_aParam,{1,OemToAnsi("Dias de Cobertura")})
+	aAdd(_aParam,{1,OemToAnsi("Dias de Cobertura")		,nDDCober		,"@E 999"	,".T."	,	    ,".T."	,020	,.T.	})
+	aAdd(_aParam,{1,OemToAnsi("Transit Time (Maritmo)")	,nTTimeM		,"@E 999"	,".T."	,	    ,".T."	,020	,.T.	})
+	aAdd(_aParam,{1,OemToAnsi("Transit Time (Aereo)")	,nTTimeA		,"@E 999"	,".T."	,	    ,".T."	,020	,.T.	})
 	aAdd(_aParam,{1,OemToAnsi("Retroagir até o dia")	,_dDia			,"@D"	,".T."	,	    ,".T."	,100	,.T.	})
 
 	// Monta Tela principal
