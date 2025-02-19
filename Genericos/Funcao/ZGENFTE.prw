@@ -72,8 +72,10 @@ Begin Sequence
 		Break 
 	Endif
 
-	If !( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | HMB Hyundai
-		Help( , ,OemToAnsi("Atenção"),,OemToAnsi("Permitido Executar somente na empresa 90 | HMB"),4,1)   
+	//GAP351 - Fontes com código da Empresa fixos  - Filial será testada de acordo com o 4. parametro de U_ZGENUSER
+	//If !( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | HMB Hyundai
+		If !U_ZGENUSER(/*USER*/ ,"ZGENFTE" ,/*_LMSG*/ , .T.)	 //INDICANDO 
+		//Help( , ,OemToAnsi("Atenção"),,OemToAnsi("Permitido Executar somente na empresa 90 | HMB"),4,1)   
 		Break 
 	Endif
 

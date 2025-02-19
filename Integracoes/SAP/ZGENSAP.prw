@@ -606,12 +606,15 @@ Local lContinua := .T.
 Local cQ        := ""
 Local cAliasTrb := GetNextAlias()
 Local cPref     := ""
-
+/*
 IF AllTrim(FWCodEmp()) = '2010' 
 	_cFilial := '2010022001'
 ELSEIF AllTrim(FWCodEmp()) = '2020' 
 	_cFilial := '2020012001'
 ENDIF
+*/
+//GAP351 - Fontes com código da Empresa fixos	
+_cFilial := FwxFilial("SZ7")
 
 If Empty(cChave) // protecao para o caso do registro vir em eof() ou bof()
 	lContinua := .F.
@@ -758,9 +761,14 @@ User Function ZF11GENSAP(cxFil,cTab,cIndice,cChave,nOperPro,nOperSAP,cXMLSZ7,cSt
         SZ7->Z7_XOPESAP	:= nOperSAP //1=Inclusao/2=Cancelamento
         SZ7->Z7_XDTINC	:= dDataBase
         SZ7->Z7_XHRINC	:= Time()
-		If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+        
+		//GAP351 - Fontes com código da Empresa fixos	
+		//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+		If U_ZGENUSER( /*RetCodUsr()*/ ,"ZF01GENSAP_X1" ,/*.T.*/, .t. )	
      		SZ7->Z7_ORIGEM  := IIf(IsInCallStack("MATA020") .or. IsInCallStack("MATA030"),FunName(),IIf(Len(aDadosOri) > 1 .and. !Empty(aDadosOri[1]),aDadosOri[1],IIf(FWIsInCallStack("xBaixTit"),"CMVSAP06",IIf(FWIsInCallStack("FINA040"),"FINA040",IIf(FWIsInCallStack("FINA050"),"FINA050",CT2->CT2_ROTINA)))))
-   		ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+		//GAP351 - Fontes com código da Empresa fixos	
+   		//ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+		ElseIf U_ZGENUSER( /*RetCodUsr()*/ ,"ZF01GENSAP_X2" ,/*.T.*/, .t. )	
      		SZ7->Z7_ORIGEM  := IIf(IsInCallStack("MATA020") .or. IsInCallStack("MATA030"),FunName(),IIf(Len(aDadosOri) > 1 .and. !Empty(aDadosOri[1]),aDadosOri[1],IIf(FWIsInCallStack("xBaixTit"),"ZSAPF006",IIf(FWIsInCallStack("FINA040"),"FINA040",IIf(FWIsInCallStack("FINA050"),"FINA050",CT2->CT2_ROTINA)))))
    		EndIf
         SZ7->Z7_LOTEINC := IIf(!Empty(aDadosOri) .and. Len(aDadosOri) > 7,aDadosOri[8],"")

@@ -16,7 +16,9 @@ User Function CUSTOMERVENDOR()
 	Local _lRet	  := .T.
 	Local aArea	  := GetArea()
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//GAP351 - Fontes com código da Empresa fixos	
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"MATA020_PE_X1" ,/*.T.*/, .t. )	
+	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 		_lRet := zMontadora()
 	Else
 		_lRet := zCaoaSp() //Executa o p.e. CaoaSp
@@ -83,8 +85,9 @@ Static Function zCaoaSp()
 
     If cIdPonto == 'FORMCOMMITTTSPOS'
 		If nOpcx == 3  .or. nOpcx == 4 .or. nOpcx == 5   //Inclusão ou Alteração Exclusão
-           	
-        	IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+			//GAP351 - Fontes com código da Empresa fixos	
+		    If U_ZGENUSER( /*RetCodUsr()*/ ,"MATA020_PE" ,/*.T.*/, .t. )	
+        	//IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
 			    U_ZF10GENSAP("SA2",M->A2_COD+M->A2_LOJA,"A2_XCDSAP",nOpcx)
 		        U_ZWSR014( M->A2_COD, M->A2_LOJA )
 			EndIf

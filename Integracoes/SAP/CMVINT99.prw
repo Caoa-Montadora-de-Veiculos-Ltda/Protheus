@@ -881,8 +881,9 @@ User Function xCMVREP()
                 RecLock( cAlias , .F. )
                 (cAlias)->(Z7_OK)	:= iIf( Empty((cAlias)->Z7_OK ) , oBrowse:Mark() , " ")
                 (cAlias)->(MsUnlock())
-
-                If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+		        //GAP351 - Fontes com código da Empresa fixos	
+		        If U_ZGENUSER( /*RetCodUsr()*/ ,"CMVINT99_X1" ,/*.T.*/, .t. )	
+                //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
                     If (cAlias)->Z7_XTABELA == "SA1"
                         //U_CMVSAP02( nil , nil , nRec )
                         U_CMVSAP02( { { cEmpAnt , cFilAnt , nRec } } )
@@ -914,7 +915,9 @@ User Function xCMVREP()
                         Help("",1,"Reprocessamento",,"Tipo não contemplado no reprocessamento",1,0)
                         return nil
                     EndIf
-                ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+		        //GAP351 - Fontes com código da Empresa fixos	
+		        ElseIf U_ZGENUSER( /*RetCodUsr()*/ ,"CMVINT99_X2" ,/*.T.*/, .t. )	
+                //ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
                     If (cAlias)->Z7_XTABELA == "SA1"
                         //U_ZSAPF002( nil , nil , nRec )
                         U_ZSAPF002( { { cEmpAnt , cFilAnt , nRec } } )

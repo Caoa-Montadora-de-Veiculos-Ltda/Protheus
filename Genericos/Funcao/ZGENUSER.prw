@@ -11,18 +11,34 @@ Doc. Origem:
 Solicitante:            
 Uso......:              CAOA Montadora de Veiculos.
 Obs......:
+Historico:              GAP351 - Fontes com código da Empresa fixos 
 =====================================================================================
 */
-User Function ZGENUSER(cParam01,cParam02,cParam03)
-
+User Function ZGENUSER(cParam01, cParam02, cParam03, _lParam01)
 Local cUser     := cParam01
 Local cRotina   := cParam02
 Local lMsg      := cParam03
 Local lRet      := .T.
 Local cMaster   := "**********" 
 Local lMaster   := .F.
+Local _lJob		:= IsBlind()
 
-Default lMsg := .F.
+Default lMsg        := .F.
+Default _lParam01   := .F.
+Default cParam01    := ""
+//Se a chamada foi Job não pode rtornar msg
+If _lJob .And. lMsg
+    lMsg := .F.
+Endif
+//Redirecionando para aprovação somente da rotina
+If _lParam01
+    lRet := ZGENUSERRT(cParam02, _lJob)
+    //Caso não esteja informado Usuario devo sair , no caso de retornar falso também sair
+    If Empty(cParam01) .Or. !lRet
+        Return lRet
+    Endif
+Endif 
+
 
 DbSelectArea("SZX")
 SZX->(DbSetOrder(1)) //ZX_FILIAL + ZX_ID + ZX_ROTINA
@@ -89,3 +105,59 @@ If !(lMaster)
 EndIf
 
 Return(lRet)
+
+
+ 
+/*/{Protheus.doc} ZFAT026Total
+Validar se a rotina Esta cadastrada no SX5
+@author         DAC Denilso
+@since          17/02/2025
+@version 
+@parametro 		_cFonte - Fonte a ser validado se esta cadastrado no SX5 de acordo com empresa e filial
+@return         _lRet ===> Logico
+@Project        GAP351 - Fontes com código da Empresa fixos 
+@type Static function
+/*/
+Static Function ZGENUSERRT(_cFonte, _lJob)
+Local _cTabela      := "XC"                                 As Character
+Local _cAliasPesq 	:= GetNextAlias()                       As Character
+Local _lRet         := .F.                                 As Logical
+Local _lEmpresa     := .F.                                  As Logical
+Local _cFilDe       := Space(Len(SA1->A1_FILIAL))           As Character
+Local _cFilAte      := Replicate("Z",Len(SA1->A1_FILIAL))   As Character
+Local _cFilial      := FWxFilial("SD2")                     As Character  //A SD2 sempre será exclusiva
+Begin Sequence
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
+		SELECT ISNULL(SX5.R_E_C_N_O_,0) NREGSX5
+		FROM  %Table:SX5% SX5
+		WHERE SX5.%notDel% 
+            AND SX5.X5_FILIAL 	BETWEEN %Exp:_cFilDe% AND %Exp:_cFilAte%
+			AND SX5.X5_TABELA  	= %Exp:_cTabela%
+            AND RTRIM(LTRIM(SX5.X5_DESCRI))   = %Exp:AllTrim(_cFonte)%
+	EndSQL
+	If (_cAliasPesq)->(Eof()) 
+        If !_lJob 
+            FWAlertInfo(OemToAnsi("Esta rotina não é autorizada para esta Empresa/Filial!"),"INFO")
+        Endif
+        Break
+    Endif
+    While (_cAliasPesq)->(!Eof())
+        SX5->(DbGoto((_cAliasPesq)->NREGSX5))
+        If AllTrim(SX5->X5_FILIAL) == AllTrim(FWCodEmp())  
+            _lEmpresa := .T. 
+        ElseIf AllTrim(SX5->X5_FILIAL) == AllTrim(_cFilial) 
+            _lRet := .T.
+            Break
+        Endif     
+        (_cAliasPesq)->(DbSkip())
+    EndDo 
+    If _lEmpresa
+        _lRet := .T.
+    Endif 
+End Sequence 
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+Return _lRet
+

@@ -39,7 +39,11 @@ If Empty(_cCodProd)
     Break
 EndIF
 
-If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+//GAP351 - Fontes com código da Empresa fixos  - Filial será testada de acordo com o 4. parametro de U_ZGENUSER
+//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+//GAP351 - Fontes com código da Empresa fixos
+_lRet := U_ZGENUSER(/*USER*/ ,"ZGENCST" ,/*_LMSG*/ , .T.)	 //INDICANDO 
+iF _lRet
     If !Empty(_cAnoMod)
         _nCusto := ZCSTVEI(_cCodProd, _cLocal, _cAnoMod, @_aMsgErro)
     Else

@@ -66,9 +66,15 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 	DbSelectArea("SA2")
 
 	//--Filtra apenas por Barueri e hyundai
-	IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-		Return
-	EndIf
+	//GAP351 - Fontes com código da Empresa fixos
+	//IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	//	Return
+	//EndIf
+	_lRet := U_ZGENUSER( /*RetCodUsr()*/ ,"ZWSR010" ,/*.T.*/, .t. )	
+	If !_lRet
+		Return Nil
+	Endif
+	
 
 	cQry := " SELECT"													+ CRLF
 	cQry += " 	 D1_DOC		"											+ CRLF
@@ -84,13 +90,17 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 	cQry += " 	,F1_EST  "												+ CRLF
 	cQry += " 	,F1.R_E_C_N_O_   NREGSF1 "								+ CRLF 
 	cQry += " 	,D1_LOCAL " 											+ CRLF
-	If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+//	//GAP351 - Fontes com código da Empresa fixos	
+//	If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"ZWSR010_X1" ,/*.T.*/, .t. )	
 		cQry += " 	,CASE "												+ CRLF	
 		cQry += " 		WHEN TRIM(SBM.BM_CODMAR) = 'CHE' "				+ CRLF	
 		cQry += " 		THEN 'PREP' "									+ CRLF
 		cQry += " 		ELSE 'RGLOG' "									+ CRLF
 		cQry += " 	END	 AS DEPWIS " 					 				+ CRLF  //PEC069
-	ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+//	//GAP351 - Fontes com código da Empresa fixos		
+//	ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+	ElseIf U_ZGENUSER( /*RetCodUsr()*/ ,"ZWSR010_X2" ,/*.T.*/, .t. )	
 		cQry += " 	,CASE "												+ CRLF	
 		cQry += " 		WHEN TRIM(SBM.BM_CODMAR) = 'HYU' "				+ CRLF	
 		cQry += " 		THEN 'RGLOG' "									+ CRLF
@@ -183,7 +193,9 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 				_cDeposito  := alltrim((_cAlias)->DEPWIS)
 
 				 _cEmpWis := ""
-				If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+				 //GAP351 - Fontes com código da Empresa fixos
+				//If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+				If U_ZGENUSER( /*RetCodUsr()*/ ,"ZWSR010_X1" ,/*.T.*/, .t. )	
 					If AllTrim((_cAlias)->BM_CODMAR) =="CHE"
 						_cEmpWis := "1002"
 					ElseIf AllTrim((_cAlias)->BM_CODMAR) =="SBR"
@@ -191,7 +203,9 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 					ElseIf AllTrim((_cAlias)->BM_CODMAR) =="HYU"
 						_cEmpWis := "1006"
 					EndIf
-				ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+				//GAP351 - Fontes com código da Empresa fixos	
+				//ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+				ElseIf U_ZGENUSER( /*RetCodUsr()*/ ,"ZWSR010_X2" ,/*.T.*/, .t. )	
 					If AllTrim((_cAlias)->BM_CODMAR) =="HYU"
 						_cEmpWis := "1008"
 					EndIf

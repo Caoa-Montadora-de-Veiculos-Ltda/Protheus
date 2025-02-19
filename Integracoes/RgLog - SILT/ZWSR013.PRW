@@ -34,8 +34,10 @@ User Function ZWSR013()
 	Private __cArqTxt   := "\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
 
 	//--Filtra apenas por Barueri e hyundai
-	IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-		Return
+	//GAP351 - Fontes com código da Empresa fixos  - Filial será testada de acordo com o 4. parametro de U_ZGENUSER
+	//IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+ 	If U_ZGENUSER(/*USER*/ ,"ZWSR013" ,/*_LMSG*/ , .T.)	 //INDICANDO 
+		Return Nil
 	EndIf
 
     Conout("ZWSR013 - Integraçao de confirmacao de faturamento para RGLOG - Inicio "+DtoC(date())+" "+Time())
@@ -106,7 +108,9 @@ User Function ZWSR013()
 
 			_cEmpWis := ""
 			_cDepWis := ""
-			If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+			//GAP351 - Fontes com código da Empresa fixos  - Filial será testada de acordo com o 4. parametro de U_ZGENUSER
+ 			If U_ZGENUSER(/*USER*/ ,"ZWSR013_X1" ,/*_LMSG*/ , .T.)	 //INDICANDO 
+			//If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
 				If AllTrim((_cAlias)->VS1_XMARCA) =="CHE"
 					_cEmpWis := "1002"
 					_cDepWis := "002"
@@ -117,7 +121,9 @@ User Function ZWSR013()
 					_cEmpWis := "1006"
 					_cDepWis := "006"
 				EndIf
-			ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+			//GAP351 - Fontes com código da Empresa fixos  - Filial será testada de acordo com o 4. parametro de U_ZGENUSER
+ 			ElseIf U_ZGENUSER(/*USER*/ ,"ZWSR013_X2" ,/*_LMSG*/ , .T.)	 //INDICANDO 
+			//ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
 				If AllTrim((_cAlias)->VS1_XMARCA) =="HYU"
 					_cEmpWis := "1008"
 					_cDepWis := "006"

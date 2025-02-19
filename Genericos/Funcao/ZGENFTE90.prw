@@ -44,9 +44,17 @@ Private lMsErroAuto := .F.
 //Private cFilGNF     := '          '        //SuperGetMV( "CMV_PEC047" ,,'901001HAD1')  //Filial onde será gerada a Nota de Entrada
 
 Begin Sequence
-	If cEmpAnt <> "90"
-		Break
+	//GAP351 - Fontes com código da Empresa fixos  - Filial será testada de acordo com o 4. parametro de U_ZGENUSER
+	//If cEmpAnt <> "90"
+	//	Break
+	//Endif
+	//GAP351 - Fontes com código da Empresa fixos
+	If !U_ZGENUSER(/*USER*/ ,"ZGENFTE90" ,/*_LMSG*/ , .T.)	 //INDICANDO 
+		//Help( , ,OemToAnsi("Atenção"),,OemToAnsi("Permitido Executar somente na empresa 90 | HMB"),4,1)   
+		Break 
 	Endif
+
+
 	aAdd(_aPar,{1,OemToAnsi("Cliente Origem  : ") 	,_cCodCli	, "@!"	,".T."	,""   , ".T.", 100,.T.}) 
 	aAdd(_aPar,{1,OemToAnsi("Loja Origem     : ")	,_cLoja 	, "@!"	,".T."	,""	  , ".T.", 100,.T.}) 
 	aAdd(_aPar,{1,OemToAnsi("Nota Origem de  : ") 	,_cDocumDe	, "@!"	,".T."	,""   , ".T.", 100,.F.}) 
@@ -79,10 +87,11 @@ Begin Sequence
 		Break 
 	Endif
 
-	If !( AllTrim(FwCodEmp()) == "9010" /*.And. AllTrim(FwFilial()) == "HAD1"*/ ) //Empresa Franco da Rocha | HMB Hyundai
-		Help( , ,OemToAnsi("Atenção"),,OemToAnsi("Permitido Executar somente na empresa 90 | HMB"),4,1)   
-		Break 
-	Endif
+	//GAP351 - Fontes com código da Empresa fixos  - Filial será testada de acordo com o 4. parametro de U_ZGENUSER
+	//If !( AllTrim(FwCodEmp()) == "9010" /*.And. AllTrim(FwFilial()) == "HAD1"*/ ) //Empresa Franco da Rocha | HMB Hyundai
+	//	Help( , ,OemToAnsi("Atenção"),,OemToAnsi("Permitido Executar somente na empresa 90 | HMB"),4,1)   
+	//	Break 
+	//Endif
 
 	FwMsgRun(,{ |_oSay| ZGENF90PR(_aRet, @_oSay ) }, "Gerando Notas Fiscais de Entada", "Aguarde...")  //Integração / Aguarde
 	

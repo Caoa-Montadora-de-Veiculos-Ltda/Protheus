@@ -33,14 +33,16 @@ Local _oSay
 Local _nPos
 
 Begin Sequence
-	_lRet := U_ZGENUSER( RetCodUsr() ,"ZPECAJ01" ,.T.)	
+	//GAP351 - Fontes com código da Empresa fixos 
+	_lRet := U_ZGENUSER( RetCodUsr() ,"ZPECAJ01" ,.T., .T.)	
 	If !_lRet
 		Break
 	EndIf
-	IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-		Help( , ,OemToAnsi("Atenção"),,OemToAnsi("Esta rotina não é valida para esta empresa"),4,1)   
-	    Break
-	ENDIF
+	//GAP351 - Fontes com código da Empresa fixos  - Filial será testada de acordo com o 4. parametro de U_ZGENUSER
+	//If !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	//	Help( , ,OemToAnsi("Atenção"),,OemToAnsi("Esta rotina não é valida para esta empresa"),4,1)   
+	//    Break
+	//ENDIF
 	//Garantir que o processamento seja unico
 	If !LockByName(_cChave,.T.,.T.)  
 		//tentar locar por 10 segundos caso não consiga não prosseguir

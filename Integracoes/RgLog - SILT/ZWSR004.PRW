@@ -131,13 +131,12 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
     cQrySB1 += " 	AND	SB1.B1_XINTEG = 'S'"	       				                                                                    + CRLF
 
     If !Empty(cCodProd) 
-   
-        cQrySB1 += " 	AND	SB1.B1_COD   = '" + alltrim(cCodProd) + "'"		        + CRLF
-    
-    Elseif AllTrim(FwCodEmp()) <> "9010"
+          cQrySB1 += " 	AND	SB1.B1_COD   = '" + alltrim(cCodProd) + "'"		        + CRLF
+    //GAP351 - Fontes com código da Empresa fixos
+    //Elseif AllTrim(FwCodEmp()) <> "9010"
+	Elseif U_ZGENUSER(/*USER*/ ,"ZWSR004_X2" ,/*_LMSG*/ , .T.)	 //INDICANDO 
         //--Chamada via schedule
         cQrySB1 += "    AND SB1.B1_COD LIKE 'R%' "  + CRLF 
-    
     EndIf
 
 	DbUseArea(.T.,"TOPCONN",TcGenQry(,,cQrySB1),_cAlsSB1,.T.,.F.)
@@ -145,11 +144,12 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
 	(_cAlsSB1)->(dbGoTop())
 
 	While ((_cAlsSB1)->( !Eof() ))
-
         _cEmpWis := ""
 		_cDepWis := ""
-        If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
-            If AllTrim((_cAlsSB1)->BM_CODMAR) =="CHE"
+        //GAP351 - Fontes com código da Empresa fixos
+        //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+	    if U_ZGENUSER(/*USER*/ ,"ZWSR004_X1" ,/*_LMSG*/ , .T.)	 //INDICANDO 
+             If AllTrim((_cAlsSB1)->BM_CODMAR) =="CHE"
                 _cEmpWis := "1002"
 			    _cDepWis := "PREP"
             ElseIf AllTrim((_cAlsSB1)->BM_CODMAR) =="SBR"
@@ -159,8 +159,10 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
                 _cEmpWis := "1006"
 			    _cDepWis := "RGLOG"
             EndIf
-        ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-            If AllTrim((_cAlsSB1)->BM_CODMAR) =="HYU"
+        //GAP351 - Fontes com código da Empresa fixos    
+        //ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+	    Elseif U_ZGENUSER(/*USER*/ ,"ZWSR004_X2" ,/*_LMSG*/ , .T.)	 //INDICANDO 
+             If AllTrim((_cAlsSB1)->BM_CODMAR) =="HYU"
                 _cEmpWis := "1008"
 			    _cDepWis := "RGLOG"
             EndIf

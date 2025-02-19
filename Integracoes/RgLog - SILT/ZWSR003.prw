@@ -326,8 +326,9 @@ Static Function zProcessa(lJob)
                 //Ficou definido em reunião Juarez/Sidney, que se caso o campo GW1_NRROM,
                 //Estiver preenchido, não deve gerar o romaneio, pois a Ana coloca manualmente
                 //Para ela ter o controle.
-
-                If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+                //GAP351 - Fontes com código da Empresa fixos
+                //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+	            If U_ZGENUSER( /*RetCodUsr()*/ ,"ZWSR003_X1" ,/*.T.*/, .t. )	
                     If _CnpjPag == "03471344000509" .And. _CnpjRem <> "03471344000509" .And. _CnpjDest <> "03471344000509"
                         _ctpoper := "TRIANGULA"
                     ElseIf _tp_oper $ cFracion
@@ -339,7 +340,9 @@ Static Function zProcessa(lJob)
                     Else
                         _ctpoper := _tp_oper
                     EndIf
-                ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+                //GAP351 - Fontes com código da Empresa fixos    
+                //ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+	            ElseIf U_ZGENUSER( /*RetCodUsr()*/ ,"ZWSR003_X2" ,/*.T.*/, .t. )	
                         If _CnpjPag == "10394422000657" .And. _CnpjRem <> "10394422000657" .And. _CnpjDest <> "10394422000657"
                         _ctpoper := "TRIANGULA"
                     ElseIf _tp_oper $ cFracion

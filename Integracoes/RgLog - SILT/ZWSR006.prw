@@ -44,11 +44,14 @@ Default cCGCClifor   := ""
 Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Inicio "+DtoC(date())+" "+Time())
 
 If _xTipo = 'C'
-   
-   If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   //GAP351 - Fontes com código da Empresa fixos
+   //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   If U_ZGENUSER(/*USER*/ ,"ZWSR006_X1" ,/*_LMSG*/ , .T.)	
       AADD(_aEmpWis, "1002" )
       AADD(_aEmpWis, "1006" )
-   ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+   //GAP351 - Fontes com código da Empresa fixos   
+   //ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+   ElseIf U_ZGENUSER(/*USER*/ ,"ZWSR006_X2" ,/*_LMSG*/ , .T.)	
       AADD(_aEmpWis, "1008" )
    EndIf
 
@@ -128,10 +131,13 @@ If _xTipo = 'C'
             oJsEnt['dt_procesado']  	:= ""               //dToC(date()) + Time()
             oJsEnt['cd_registro'] 	  	:= ""
             oJsEnt['id_procesado'] 	   := ""
-            
-            If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+            //GAP351 - Fontes com código da Empresa fixos
+            //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+            If !U_ZGENUSER(/*USER*/ ,"ZWSR006_X1" ,/*_LMSG*/ , .T.)	
 		         oJsEnt['cd_deposito'         ] := IiF( _aEmpWis[_nX] == "1002" ,"PREP" ,"RGLOG" )
-            ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+            //GAP351 - Fontes com código da Empresa fixos
+            //ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+            ElseIf !U_ZGENUSER(/*USER*/ ,"ZWSR006_X2" ,/*_LMSG*/ , .T.)	
                oJsEnt['cd_deposito'         ] := "RGLOG"
             EndIf
 

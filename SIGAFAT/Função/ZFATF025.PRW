@@ -263,6 +263,8 @@ Begin Sequence
 	Self:_oBrowseZZN:AddButton("Faturar"	, { || Self:MenuPrev(1)	})
 	Self:_oBrowseZZN:AddButton("Cancelar"	, { || Self:MenuPrev(5)	})
 	Self:_oBrowseZZN:AddButton("Visualizar",  { || Self:MenuPrev(2)	})
+	Self:_oBrowseZZN:AddButton("Teste",  { || U_ZWSR006()	})
+
 	//mudanca de linha
 	Self:_oBrowseZZN:setChange({||  Self:ZFT25Change(), Self:RefreshPrev()})
 	//Self:SetDadosTitle('Consulta Previsao')

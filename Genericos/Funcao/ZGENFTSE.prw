@@ -43,22 +43,23 @@ Local _cCodTab		:= Space(TamSx3("DA0_CODTAB")[1])
 
 Local _cChave		:= AllTrim(FWCodEmp())+"ZGENFTSE"
 Local _lRet			:= .T.
-Local _lSerieObr	:= If(FWCodEmp() == '2020', .F., .T.)  //indicar para obrigatório quando embpresa for diferente de 020 na serie  
+Local _lSerieObr	:= .F.			//If(FWCodEmp() == '2020', .F., .T.)  //indicar para obrigatório quando embpresa for diferente de 020 na serie  
 
 Local _oSay
 Local _nPos
 
 Begin Sequence
-	//_lRet := U_ZGENUSER( RetCodUsr() ,"ZGENFTSE" ,.T.)	
-	If !_lRet
-		Break
-	EndIf
+	//GAP351 - Fontes com código da Empresa fixos
 	/*
 	IF FWCodEmp() <> '2020' //Verificar Empresa Peças, somente rodar em Peças
 		Help( , ,OemToAnsi("Atenção"),,OemToAnsi("Esta rotina não é valida para esta empresa"),4,1)   
 	    Break
 	ENDIF
 	*/
+	_lRet := U_ZGENUSER( /*RetCodUsr()*/ ,"ZGENFTSE" ,/*.T.*/, .t. )	
+	If !_lRet
+		Break
+	EndIf
 
 	aAdd(_aPar,{1,OemToAnsi("Cliente Faturamento  : ") 	,_cCodCli		,"@!"		,".T."	,"SA1" 	,".T."	,100,.T.}) 
 	aAdd(_aPar,{1,OemToAnsi("Loja Faturamento 	  : ")	,_cLoja 		,"@!"		,".T."	,""		,".T."	,100,.T.}) 
@@ -692,8 +693,10 @@ Local _cSerie03 := Alltrim(SuperGetmv("ZCD_FAT003",.F.,"")) //Serie SBR (Barueri
 //Local _cSerie08 := Alltrim(SuperGetmv("ZCD_FAT008",.F.,"")) //Serie Nota Normal (SCS)
 Local _cEmp     := FWCodEmp()
 Local _cSerie 	:= ""
-
-	If _cEmp == "2020" //Executa o p.e. somente para Anapolis.
+	//GAP351 - Fontes com código da Empresa fixos
+	//If _cEmp == "2020" //Executa o p.e. somente para Anapolis.
+	//Naõ é necessário validar condição de empresa somente processara empresa posicionada, neste caso se a empresa não tiver liberada nem passara aqui DAC 19/02/2025
+	//If U_ZGENUSER( /*RetCodUsr()*/ ,"ZGENFTE90" ,/*.T.*/, .t. )
 		If  AllTrim(_cMarca) == "HYU"
     		_cSerie := AllTrim(_cSerie01)
 		ElseIf  AllTrim(_cMarca) == "CHE"
@@ -701,7 +704,7 @@ Local _cSerie 	:= ""
 		ElseIf  AllTrim(_cMarca) == "SBR"
     		_cSerie := AllTrim(_cSerie03)
 		Endif
-	Endif
+	//Endif
 	//Caso esteja menor no tamanho ajustar pois será utilizado na pesquisa
 	If Len(SC5->C5_SERIE) > Len(_cSerie)
 		_cSerie := _cSerie+Space(Len(SC5->C5_SERIE)- Len(_cSerie)) 

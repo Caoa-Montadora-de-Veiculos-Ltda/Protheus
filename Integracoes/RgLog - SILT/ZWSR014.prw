@@ -30,12 +30,14 @@ Default _cLoja      := ""
     If _lJob
         Conout("ZWSR014 - Integraçao de envio do fornecedor para RGLOG - Inicio: "+DtoC(date())+" "+Time())
     EndIf
-
-
-    If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+    //GAP351 - Fontes com código da Empresa fixos 
+    If U_ZGENUSER(/*USER*/ ,"ZWSR014_X1" ,/*_LMSG*/ , .T.)
+    //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
         AADD(_aEmpWis, "1002" )
         AADD(_aEmpWis, "1006" )
-    ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+    //GAP351 - Fontes com código da Empresa fixos 
+    ElseIf U_ZGENUSER(/*USER*/ ,"ZWSR014_X2" ,/*_LMSG*/ , .T.)
+    //ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
         AADD(_aEmpWis, "1008" )
     EndIf
     
@@ -101,10 +103,13 @@ Default _cLoja      := ""
                     oJson['dt_procesado'        ] := ""
                     oJson['cd_registro'         ] := ""
                     oJson['id_procesado'        ] := "N"
-                    
-	                If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+                    //GAP351 - Fontes com código da Empresa fixos 
+                    If U_ZGENUSER(/*USER*/ ,"ZWSR014_X1" ,/*_LMSG*/ , .T.)
+	                //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
 		                oJson['cd_deposito'         ] := IiF( _aEmpWis[_nX] == "1002" ,"PREP" ,"RGLOG" )
-                    ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+                    //GAP351 - Fontes com código da Empresa fixos 
+                    ElseIf U_ZGENUSER(/*USER*/ ,"ZWSR014_X2" ,/*_LMSG*/ , .T.)
+                    //ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
                         oJson['cd_deposito'         ] := "RGLOG"
                     EndIf
                     
