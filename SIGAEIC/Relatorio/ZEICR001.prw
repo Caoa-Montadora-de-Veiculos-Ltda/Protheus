@@ -16,7 +16,7 @@ Obs......:
 
 User Function ZEICR001()
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"ZEICR001" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 		Processa({|| zMontadora()}	,"Gerando Relatório..."	)
 	Else
 		Processa({|| zCaoaSp()}	,"Gerando Relatório..."	)

@@ -16,7 +16,7 @@ User Function ZEICF015(_lParam)
 
      Default _lParam     := .F.
      
-     If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+     If U_ZGENUSER( /*RetCodUsr()*/ ,"ZEICF015" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
           zMontadora()
      Else
           zCaoaSp(_lParam) //Executa o p.e. Barueri

@@ -27,9 +27,9 @@ Local _cTipo         := Space(2)
 Local _nLaco         := 0
 Local aPergs         := {}
 Local lEnder         := .T.
-Local _lWLocaliz     := IIf(AllTrim(FWCodEmp())=='2010','.T.','.F.')
-Local _lOLocaliz     := IIf(AllTrim(FWCodEmp())=='2010',.T.,.F.)
-Local _lOTpOper      := IIf(AllTrim(FWCodEmp())=='2010',.F.,.T.)
+Local _lWLocaliz     := IIf(U_ZGENUSER( /*RetCodUsr()*/ ,"ZFATF005" ,/*.T.*/, .T. ),'.T.','.F.') // GAP351 - Fontes com código da Empresa fixos - IIf(AllTrim(FWCodEmp())=='2010','.T.','.F.')
+Local _lOLocaliz     := IIf(U_ZGENUSER( /*RetCodUsr()*/ ,"ZFATF005" ,/*.T.*/, .T. ),.T.,.F.) // GAP351 - Fontes com código da Empresa fixos - IIf(AllTrim(FWCodEmp())=='2010',.T.,.F.)
+Local _lOTpOper      := IIf(U_ZGENUSER( /*RetCodUsr()*/ ,"ZFATF005" ,/*.T.*/, .T. ),.F.,.T.) // GAP351 - Fontes com código da Empresa fixos - IIf(AllTrim(FWCodEmp())=='2010',.F.,.T.)
 
 Private _cCLVL    := space(11)
 Private _cCusto   := space(11)
@@ -74,7 +74,7 @@ IF _cTipo <> 'SV' .AND. _cGrupo <> 'VEIA'
       ACTIVATE MSDIALOG oDlg CENTER
 
       //Validar o armazém com o endereço p/ dar continuidade
-      If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+      If U_ZGENUSER( /*RetCodUsr()*/ ,"ZFATF005_10" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
          lEnder   := VerArm()
       EndIf
 

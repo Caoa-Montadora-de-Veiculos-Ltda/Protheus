@@ -14,7 +14,7 @@ Uso......:              EICDI154, ZEICF015
 
 User Function ZEICF018()
    
-   If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+   If U_ZGENUSER( /*RetCodUsr()*/ ,"ZEICF018" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
      zMontadora()
    Else
      zCaoaSp() //Executa o p.e. Barueri

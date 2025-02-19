@@ -14,7 +14,7 @@ User function ZFATF011()
 
 	Local _lRet 	:= .T.
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"ZFATF011" ,/*.T.*/, .T. )	// GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 		_lRet := zFMontadora()
     EndIf
 

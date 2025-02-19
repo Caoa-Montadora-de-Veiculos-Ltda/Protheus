@@ -137,7 +137,7 @@ Public _nLinAc      	:= 0
 				_cItemConta		:= SB1->B1_ITEMCC
 				_nQtde 			:= NoRound(Val(_aDados[_nX][02]), TamSx3("C6_QTDVEN")[02])
 				
-				If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+				If U_ZGENUSER( /*RetCodUsr()*/ ,"ZFATF002" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
 				
 					If At(".", AllTrim(_aDados[_nX][02])) > 0 .Or. At(",", AllTrim(_aDados[_nX][02])) > 0
 						MsgInfo("Não é permitido quantidade com ponto ou virgula no arquivo de importação."+ CRLF + " Produto: " + _cProduto , " [ZFATF002]")
