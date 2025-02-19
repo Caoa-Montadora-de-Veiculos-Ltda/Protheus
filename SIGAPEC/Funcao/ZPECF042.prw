@@ -102,6 +102,7 @@ Local nTTimeM		:= 000
 Local nTTimeA		:= 000
 Local _cMeses		:= ""
 Local _cChave		:= ""
+Local aCombo		:= {"Dias","Meses"}
 
 Local _nRet	:= 0
 Local _nPos
@@ -155,6 +156,7 @@ Begin Sequence
 	aAdd(_aParam,{1,OemToAnsi("Transit Time (Maritmo)")	,nTTimeM		,"@E 999"	,".T."	,	    ,".T."	,020	,.T.	})
 	aAdd(_aParam,{1,OemToAnsi("Transit Time (Aereo)")	,nTTimeA		,"@E 999"	,".T."	,	    ,".T."	,020	,.T.	})
 	aAdd(_aParam,{1,OemToAnsi("Retroagir até o dia")	,_dDia			,"@D"		,".T."	,	    ,".T."	,100	,.T.	})
+	aAdd(_aParam,{2,OemToAnsi("Media por Dias ou Meses"),				,""			,".T."	,""		,".T."	,100	,.F.	})
 
 	// Monta Tela principal
 	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo o Processamento da Sugestão de Compras,")) 
