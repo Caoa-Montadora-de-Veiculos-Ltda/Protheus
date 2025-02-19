@@ -147,14 +147,14 @@ Begin Sequence
 
 	_aParam	 := {}
 
-	aAdd(_aParam,{1,OemToAnsi("Produto de")				,_cCodProdDe	,"@!"	,".T."	,"SB1"	,".T."	,100	,.F.	}) 
-	aAdd(_aParam,{1,OemToAnsi("Produto ate")			,_cCodProdAte	,"@!"	,".T."	,"SB1"	,".T."	,100	,.F.	}) 
-	aAdd(_aParam,{1,OemToAnsi("Marca")					,_cMarca		,"@!"	,".T."	,"VE1"	,".T."	,100	,.F.	}) 
-	aAdd(_aParam,{1,OemToAnsi("Grupo")					,_cGrupo		,"@!"	,".T."	,"SBM"	,".T."	,100	,.F.	})
+	aAdd(_aParam,{1,OemToAnsi("Produto de")				,_cCodProdDe	,"@!"		,".T."	,"SB1"	,".T."	,100	,.F.	}) 
+	aAdd(_aParam,{1,OemToAnsi("Produto ate")			,_cCodProdAte	,"@!"		,".T."	,"SB1"	,".T."	,100	,.F.	}) 
+	aAdd(_aParam,{1,OemToAnsi("Marca")					,_cMarca		,"@!"		,".T."	,"VE1"	,".T."	,100	,.F.	}) 
+	aAdd(_aParam,{1,OemToAnsi("Grupo")					,_cGrupo		,"@!"		,".T."	,"SBM"	,".T."	,100	,.F.	})
 	aAdd(_aParam,{1,OemToAnsi("Dias de Cobertura")		,nDDCober		,"@E 999"	,".T."	,	    ,".T."	,020	,.T.	})
 	aAdd(_aParam,{1,OemToAnsi("Transit Time (Maritmo)")	,nTTimeM		,"@E 999"	,".T."	,	    ,".T."	,020	,.T.	})
 	aAdd(_aParam,{1,OemToAnsi("Transit Time (Aereo)")	,nTTimeA		,"@E 999"	,".T."	,	    ,".T."	,020	,.T.	})
-	aAdd(_aParam,{1,OemToAnsi("Retroagir até o dia")	,_dDia			,"@D"	,".T."	,	    ,".T."	,100	,.T.	})
+	aAdd(_aParam,{1,OemToAnsi("Retroagir até o dia")	,_dDia			,"@D"		,".T."	,	    ,".T."	,100	,.T.	})
 
 	// Monta Tela principal
 	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo o Processamento da Sugestão de Compras,")) 
@@ -185,7 +185,7 @@ Begin Sequence
 	_cCodProdAte	:= _aRet[2]
 	_cMarca			:= _aRet[3]
 	_cGrupo			:= _aRet[4]
-	_cMeses			:= DtoS(_aRet[5])
+	_cMeses			:= DtoS(_aRet[8])
 
 	SB1->(DbSetOrder(1))
 	If !Empty(_cCodProdDe) .And. !SB1->(DbSeek(FwXFilial("SB1")+_cCodProdDe))
@@ -265,9 +265,10 @@ Local _cCodProdAte	:= ""
 Local _cMarca		:= ""
 Local _cGrupo		:= ""
 Local _cData
-Local nDDCober		:= SuperGetMV("CAOA_DDCOB") // Dias de cobertura
-Local nTTime		:= SuperGetMV("CAOA_TTIME") // Transit Time
-Local cCobertura	:= "" // Dias de Cobertura + Transit Time
+//Local nDDCober		:= SuperGetMV("CAOA_DDCOB") // Dias de cobertura
+//Local nTTime		:= SuperGetMV("CAOA_TTIME") // Transit Time
+Local cCobM			:= "" // Dias de Cobertura + Transit Time (Maritmo)
+Local cCobA			:= "" // Dias de Cobertura + Transit Time (Aereo)
  
 Local _nDias		:= 0
 
@@ -277,10 +278,14 @@ Begin Sequence
 	_cCodProdAte	:= _aRet[2]
 	_cMarca			:= _aRet[3]
 	_cGrupo			:= _aRet[4]
-	_cData			:= DtoS(_aRet[5])
+	nDDCober		:= _aRet[5]
+	nTTimeM			:= _aRet[6]
+	nTTimeA			:= _aRet[7]
+	_cData			:= DtoS(_aRet[8])
 
-	cCobertura	:= cValToChar(nDDCober + nTTime) // Dias de Cobertura + Transit Time
-	_nDias		:= cValToChar(DiaUtil(_aRet[5])) // Calculo dos dias uteis
+	cCobM		:= cValToChar(nDDCober + nTTimeM) // Dias de Cobertura + Transit Time (Maritmo)
+	cCobA		:= cValToChar(nDDCober + nTTimeA) // Dias de Cobertura + Transit Time (Aereo)
+	_nDias		:= cValToChar(DiaUtil(_aRet[8])) // Calculo dos dias uteis
 
 	If !Empty(cAliasSai) .And. Select((cAliasSai)) <> 0
 
@@ -361,6 +366,9 @@ Begin Sequence
     cQrySai += "		AND SB2.B2_COD = SD2.D2_COD) AS QTD_ATUAL, "															+ CRLF
 	// Sub select para a Media Diaria
 	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"'), 3) AS MEDIA_DIA, "								+ CRLF
+
+	// Sub select para a Media Mensal
+
 	// Sub select para a Demanda (Maritmo)
 	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"') * TO_NUMBER('"+cCobertura+"'), 3) AS DEMANDA, "	+ CRLF // o valor 90 refere-se aos 90 DD Cobertura
 	
