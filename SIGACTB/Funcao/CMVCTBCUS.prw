@@ -76,7 +76,7 @@ Private	a330ParamZX	:=Array(21)
 Default lOnbOrd		:= .F.
 Default lJourney	:= .F.
 	
-If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+If U_ZGENUSER( /*RetCodUsr()*/ ,"CMVCTBCUS" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 	OJouRNeyLog		:= acJourneyLog():New()
 	a330ParamZX[01] := dInicio
 	//Variáveis utilizadas pelo MATA330. Não apagar.
