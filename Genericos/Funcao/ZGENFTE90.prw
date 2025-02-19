@@ -42,7 +42,6 @@ Local _oSay
 
 Private lMsErroAuto := .F.
 //Private cFilGNF     := '          '        //SuperGetMV( "CMV_PEC047" ,,'901001HAD1')  //Filial onde será gerada a Nota de Entrada
-
 Begin Sequence
 	//GAP351 - Fontes com código da Empresa fixos  - Filial será testada de acordo com o 4. parametro de U_ZGENUSER
 	//If cEmpAnt <> "90"
