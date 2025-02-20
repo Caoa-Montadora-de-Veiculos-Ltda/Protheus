@@ -99,7 +99,7 @@ Static Function zCaoaSp()
 	Local nConfirma		:= ParamIxb[2]
 	Local aArea			:= GetArea()
 	Local ctpImp        := ""
-	Local _cEnvRgLog    := Alltrim(Getmv("CMV_WSR034")) // Envia para RgLog - S/N (SIM/NAO)
+	//Local _cEnvRgLog    := Alltrim(Getmv("CMV_WSR034")) // Envia para RgLog - S/N (SIM/NAO)
 
 	ConOut("MT103FIM - INICIO")
 
@@ -158,7 +158,7 @@ Static Function zCaoaSp()
 
 	//If ( ( FwCodEmp() == "2020" .And. FwFilial() == "2001" ) .Or. ( FwCodEmp() == "9010" .And. FwFilial() == "HAD1" ) ) .And. nConfirma == 1 .And. _cEnvRgLog == "S" //Executa o p.e. somente para Barueri.
 	//GAP351 - Fontes com código da Empresa fixos	
-	If U_ZGENUSER( /*RetCodUsr()*/ ,"MT103FIM_X2" ,/*.T.*/, .t. )	
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"MT103FIM_X2" ,/*.T.*/, .t. )	.And. nConfirma == 1 .And. _cEnvRgLog == "S" //Executa o p.e. somente para Barueri.
     	If findfunction("U_ZWSR010")
 			Processa({|| U_ZWSR010(SF1->F1_DOC, SF1->F1_SERIE, SF1->F1_FORNECE, SF1->F1_LOJA, .F., SF1->F1_TIPO) }, 'Doc Entrada', 'Envia Integração RgLog')		
 		Endif

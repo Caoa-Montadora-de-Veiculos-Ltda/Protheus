@@ -20,7 +20,9 @@ User Function MaCOFVeic()
     //ParamIxb[3] - Alíquota do imposto
     //ParamIxb[4] - Valor do Imposto
 
-    If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+    //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+    //GAP351 - Fontes com código da Empresa fixos	
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"MACOFVEIC_X1" ,/*.T.*/, .t. )	
         _aRet       := U_CMVVEI02(ProcName())
     Else
         //Retorna os valores padrões quando Barueri
