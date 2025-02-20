@@ -10,10 +10,10 @@
 @history  Função p/verificar a integração da NF c/ a Autoware
 /*/
 user function ZCOMF047(cNF,cSerie,cTipo,cFornec,cLoja,lLiga)
-Local _oCourierNw	:= TFont():New("Courier New",,,,.F.,,,,.F.,.F.)
-Local oOk           := LoadBitmap(GetResources(), "LBOK")
-Local oNo           := LoadBitmap(GetResources(), "LBNO")
-Local _nLin         := 13
+//Local _oCourierNw	:= TFont():New("Courier New",,,,.F.,,,,.F.,.F.)
+//Local oOk           := LoadBitmap(GetResources(), "LBOK")
+//Local oNo           := LoadBitmap(GetResources(), "LBNO")
+//Local _nLin         := 13
 Local cCGC          := ""
 Local cQtde         := "" 
 Local cItem         := ""
@@ -43,8 +43,9 @@ bCANCEL1  := {|| nBTOP  := 0,_oDlg1:END()}
 
 aBUTTONS1:= {{"LBTIK",{},""}}
 
-IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-
+//IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+//GAP351 - Fontes com código da Empresa fixos	
+If U_ZGENUSER( /*RetCodUsr()*/ ,"ZCOMF047" ,/*.T.*/, .t. )	
     // Montagem das Celulas 
     AADD(_aStruT1,{"NOTA"      ,"C",09,0})
     AADD(_aStruT1,{"SERIE"     ,"C",03,0}) 

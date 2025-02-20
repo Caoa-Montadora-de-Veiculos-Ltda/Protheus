@@ -12,7 +12,9 @@ User Function GFEA065()
 	Local aAreaGU3   := {}
 	Local cTes       := ""	
 
-	If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	//If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	//GAP351 - Fontes com código da Empresa fixos	
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"GFEA065_X2" ,/*.T.*/, .t. )	
 		If aParam <> NIL
 			oObj     := aParam[1]
 			cIdPonto := aParam[2]

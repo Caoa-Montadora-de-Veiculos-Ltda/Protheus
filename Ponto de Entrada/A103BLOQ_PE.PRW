@@ -22,7 +22,7 @@ User Function  A103BLOQ()
       _lRet	   := zMontadora()
    //ElseIf ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
 	//GAP351 - Fontes com código da Empresa fixos	
-	If U_ZGENUSER( /*RetCodUsr()*/ ,"A103BLOQ_X2" ,/*.T.*/, .t. )	
+	ElseIf U_ZGENUSER( /*RetCodUsr()*/ ,"A103BLOQ_X2" ,/*.T.*/, .t. )	
       _lRet  := zCaoaSp() //Executa o p.e. Barueri
    EndIf
 

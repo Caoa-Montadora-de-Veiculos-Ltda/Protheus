@@ -25,8 +25,9 @@ User Function M460FIM()
     Local aAreaSE1      := SE1->(GetArea())
     Local aAreaSA1      := SA1->(GetArea())
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-
+	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+    //GAP351 - Fontes com código da Empresa fixos	
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"M460FIM" ,/*.T.*/, .t. )	
         _cQuery := ""
         _cQuery += " SELECT * "
         _cQuery += " FROM "+RetSqlName("VV0")+" VV0"

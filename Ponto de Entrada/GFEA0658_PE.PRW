@@ -13,7 +13,9 @@ quando a chamada for realizada pela rotina GFEA067 - Integrar Doc Frete
 User Function GFEA0658()
 	Local cRet      := ""
 
-	If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	//If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	//GAP351 - Fontes com código da Empresa fixos	
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"GFEA0658_X2" ,/*.T.*/, .t. )	
         /* A utilização deste PE foi necessaria porque a rotina GFEA067 não aciona o 
         modelo GFEA065 inviabilizando a utilização do PE MVC GFEA065_PE */
         If FWIsInCallStack("GFEA067") 	

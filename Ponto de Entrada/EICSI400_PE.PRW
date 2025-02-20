@@ -18,7 +18,9 @@ User Function EICSI400()
 	Local _lRet	   := .T.
 	Local aArea	   := GetArea()
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//GAP351 - Fontes com código da Empresa fixos	
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"EICSI400_X1" ,/*.T.*/, .t. )	
 		_lRet := .T.
 	Else
 		_lRet := zCaoaSp() //Executa o p.e. CaoaSp
@@ -42,14 +44,13 @@ Static Function zCaoaSp()
 //Local _cPosicao := Space(04)
 
 	If (cParamIXB = "INCLUI_BOTAO" .AND. ALTERA = .T.) .OR. (cParamIXB = "INCLUI_BOTAO".AND. nOpcSI = 2)
-		IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+		//IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+		//GAP351 - Fontes com código da Empresa fixos	
+		If U_ZGENUSER( /*RetCodUsr()*/ ,"EICSI400_X2" ,/*.T.*/, .t. )	
 			RETURN Nil
 		ENDIF
-
 		SetKey (VK_F4,{||RetPosicao()})
-
 		//_cPosicao := RetPosicao()
-
 	EndIf
 
 Return(.T.)
