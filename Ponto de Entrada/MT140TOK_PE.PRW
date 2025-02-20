@@ -17,7 +17,7 @@
 User Function MT140TOK()
 	Local lRet     := .T.
 
-	IF ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) .And. cSerie == "CKD" //.AND. FWIsInCallStack("U_ZCOMF051")
+	IF U_ZGENUSER( /*RetCodUsr()*/ ,"MT140TOK_X1" ,/*.T.*/, .T. ) .And. cSerie == "CKD" // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) .And. cSerie == "CKD" //.AND. FWIsInCallStack("U_ZCOMF051")
 
 		_lRet := U_INC_SZM()
 

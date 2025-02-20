@@ -4,7 +4,7 @@ User Function MT120ISC()
 
 	Local aArea		:= GetArea()
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"MT120ISC" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 		zMontadora()
 	Else
 		zCaoaSp()

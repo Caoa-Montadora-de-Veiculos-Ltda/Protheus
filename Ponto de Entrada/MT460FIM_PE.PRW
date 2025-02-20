@@ -20,11 +20,11 @@ User Function MT460FIM()
 		U_XMT460UPD()
 	Endif
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"MT460FIM_X1" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 		If findfunction("U_CMVSAP24")
 			U_CMVSAP24()
 		Endif
-	ElseIf ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	ElseIf U_ZGENUSER( /*RetCodUsr()*/ ,"MT460FIM_X2" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
 		If findfunction("U_ZSAPF024")
 			U_ZSAPF024()
 		Endif

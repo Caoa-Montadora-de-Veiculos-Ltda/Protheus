@@ -20,7 +20,7 @@ User Function MT120OK()
    Local _lRet	   := .T.
    Local aArea	   := GetArea()
 
-   If _cEmp == "2010" //Executa o p.e. Anapolis.
+   If U_ZGENUSER( /*RetCodUsr()*/ ,"MT120OK" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - _cEmp == "2010" //Executa o p.e. Anapolis.
       _lRet := zMontadora()
    Else
       _lRet := zCaoaSp() //Executa o p.e. CaoaSp

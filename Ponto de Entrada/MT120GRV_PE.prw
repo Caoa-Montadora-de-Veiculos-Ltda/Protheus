@@ -51,7 +51,7 @@ USER Function MT120GRV()
 		Return lOk  //Ignora na inclusao
 	Endif
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"MT120GRV" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 	
 		Begin Sequence
 

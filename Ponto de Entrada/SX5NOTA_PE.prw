@@ -18,7 +18,7 @@ Local _cSerie06 := Alltrim(SuperGetmv("ZCD_FAT006",.F.,"")) //Serie Nota Normal 
 Local _cSerie08 := Alltrim(SuperGetmv("ZCD_FAT008",.F.,"")) //Serie Nota Normal (SCS)
 
 
-If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+If U_ZGENUSER( /*RetCodUsr()*/ ,"SX5NOTA" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
     If AllTrim(FWFilial()) == "2001" //Barueri CD
         If FunName() $ "ZPECF013" //Filtrar somente quando for o MeuFatura
             If VS1->VS1_XMARCA $ "HYU"
