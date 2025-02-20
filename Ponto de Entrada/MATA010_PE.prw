@@ -19,7 +19,9 @@ User Function ITEM()
    Local _lRet	  := .T.
    Local aArea	  := GetArea()
 
-   If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+   	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//GAP351 - Fontes com código da Empresa fixos	
+    If U_ZGENUSER( /*RetCodUsr()*/ ,"MATA010_PE_X1" ,/*.T.*/, .t. )	
       _lRet := zMontadora()
    Else
       _lRet := zCaoaSp() //Executa o p.e. CaoaSp
@@ -56,17 +58,15 @@ If aParam <> NIL
 
 	If cIdPonto == 'FORMCOMMITTTSPOS'
 	
-		IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) .AND. Substr(M->B1_COD,1,1) = "R" //somente Peças Barueri
-	
+		//IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) .AND. Substr(M->B1_COD,1,1) = "R" //somente Peças Barueri
+		//GAP351 - Fontes com código da Empresa fixos	
+    	If U_ZGENUSER( /*RetCodUsr()*/ ,"MATA010_PE_X2" ,/*.T.*/, .t. )	
 			If nOpcx == 3  .or.  nOpcx == 4  .or.  nOpcx == 5  //Inclusão ou Alteração ou Excluir
         		cCodProd := M->B1_COD
 		        U_WSR004(cCodProd)
 			EndIf
-	
 		Else
-	
 			If nOpcx == 3 .OR. nOpcx == 4
-	
 	        	If Alltrim(SB1->B1_FILIAL) == SubStr(cFilSilt,1,Len(Alltrim(SB1->B1_FILIAL)))
 					RecLock("SB1", .F.)
 					//SB1->B1_XSILST  := 'N'
@@ -83,9 +83,9 @@ If aParam <> NIL
 	   CAOA GAP FIS106
 	*/
 	If cIdPonto == 'FORMCOMMITTTSPRE'
-
-		IF ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-		
+		//IF ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+		//GAP351 - Fontes com código da Empresa fixos	
+    	If U_ZGENUSER( /*RetCodUsr()*/ ,"MATA010_PE_X1" ,/*.T.*/, .t. )	
 			If FindFunction("U_ZCOMF021") .And. FunName() <> "EICA130"
     			U_ZCOMF021(oObj) // ataliza campos na SB1
         	Endif
@@ -149,8 +149,9 @@ If aParam <> NIL
 		If nOpcx == 4  //Inclusão ou Alteração ou Excluir
         	UpdVS3VE6()
 		Endif
-		IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) .AND. Substr(M->B1_COD,1,1) = "R" .AND. !FWIsInCallStack("U_ZPECF023")//somente Peças Barueri
-	
+		//IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) .AND. Substr(M->B1_COD,1,1) = "R" .AND. !FWIsInCallStack("U_ZPECF023")//somente Peças Barueri
+		//GAP351 - Fontes com código da Empresa fixos	
+    	If U_ZGENUSER( /*RetCodUsr()*/ ,"MATA010_PE_X2" ,/*.T.*/, .t. )	
 			If nOpcx == 3  .or.  nOpcx == 4  .or.  nOpcx == 5  //Inclusão ou Alteração ou Excluir
         		cCodProd := M->B1_COD
 				RecLock("SB1", .F.)
@@ -163,8 +164,9 @@ If aParam <> NIL
 
 	ElseIf cIdPonto == 'FORMCOMMITTTSPRE'
 
-		IF ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-		
+		//IF ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+		//GAP351 - Fontes com código da Empresa fixos	
+    	If U_ZGENUSER( /*RetCodUsr()*/ ,"MATA010_PE_X1" ,/*.T.*/, .t. )	
 			If FindFunction("U_ZCOMF021") .And. FunName() <> "EICA130"
     			U_ZCOMF021(oObj) // ataliza campos na SB1
         	Endif

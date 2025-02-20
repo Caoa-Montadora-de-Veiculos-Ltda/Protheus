@@ -50,12 +50,18 @@ User Function ZCOMF006()
     Public _cSerie    := GetMv("CMV_SERCTE",.F.,"1  "  )
 
 <<<<<<< HEAD
+<<<<<<< HEAD
     If U_ZGENUSER( /*RetCodUsr()*/ ,"ZCOMF006" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 =======
     //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 	//GAP351 - Fontes com código da Empresa fixos	
 	If U_ZGENUSER( /*RetCodUsr()*/ ,"ZCOMF006" ,/*.T.*/, .t. )	
 >>>>>>> 0c119a002beb579ec9ad1e1a4315dd00824f929b
+=======
+    //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//GAP351 - Fontes com código da Empresa fixos	
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"ZCOMF006" ,/*.T.*/, .t. )	
+>>>>>>> 272665ddec656f48a1138899d11cc71e0ab44b14
         _cLocal := "PRD"
     Else
         _cLocal := "55"

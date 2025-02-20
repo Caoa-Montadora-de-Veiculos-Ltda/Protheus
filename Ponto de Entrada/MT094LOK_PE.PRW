@@ -27,11 +27,12 @@ Local LIMPEZA     := GetNextAlias()
 Local cChave      := ""
 Local aArea	      := GetArea()
 
-   If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 
+   //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//GAP351 - Fontes com código da Empresa fixos	
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"MT094LOK_X1" ,/*.T.*/, .t. )	
       cFILIAL          := SCR->CR_FILIAL
       cNum             := SCR->CR_NUM
-      
       //Rotina executada somente para contratos de parcerias
       If SCR->CR_TIPO = 'CP' 
          //Limpa o campo SCR->CR_XVLLIB para reprocessar os valores dos contratos de parcerias

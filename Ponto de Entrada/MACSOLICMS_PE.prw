@@ -20,12 +20,15 @@ Local nAliqSol  	:= ParamIxb[4] //Alíquota Solidário
 Local nValsol   	:= ParamIxb[5]  //Valor do ICMS Solidario
 
 _aRet := {nBaseSol,nAliqSol,nValsol}
-If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+//GAP351 - Fontes com código da Empresa fixos	
+If U_ZGENUSER( /*RetCodUsr()*/ ,"MACSOLICMS_X1" ,/*.T.*/, .t. )	
 	_aRet := zFMontadora()
-ElseIf ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+//ElseIf ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+//GAP351 - Fontes com código da Empresa fixos	
+ElseIf U_ZGENUSER( /*RetCodUsr()*/ ,"MACSOLICMS_X2" ,/*.T.*/, .t. )	
 	_aRet := zFBarueri()
 EndIf
-
 Return(_aRet)
 
 /*
