@@ -1968,9 +1968,13 @@ Local _cEmpSap 	:= ""
 local _cFilSap	:= "" 
 local _cDivSap	:= "" 
 
-IF ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+//IF ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+//GAP351 - Fontes com código da Empresa fixos	
+If U_ZGENUSER( /*RetCodUsr()*/ ,"ZF01GENSAP_X1" ,/*.T.*/, .t. )	
 	U_CMVSAP12({"01","2010022001",20167})   
-ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+//ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+//GAP351 - Fontes com código da Empresa fixos	
+ElseIf U_ZGENUSER( /*RetCodUsr()*/ ,"ZF01GENSAP_X2" ,/*.T.*/, .t. )	
 	_cEmpSap 	:= GetMv("CMV_SAP001") 
 	_cFilSap	:= GetMv("CMV_SAP002")
 	_cDivSap	:= GetMv("CMV_SAP002")

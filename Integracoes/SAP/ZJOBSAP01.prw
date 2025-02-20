@@ -204,7 +204,9 @@ Default _nRecNo   := 0
 
 //U_CMVSAP08({{_cEmpresa,_cFilial,_nRecNo}})
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//GAP351 - Fontes com código da Empresa fixos	
+	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"ZJOBSAP01_X1" ,/*.T.*/, .t. )	
 		Do Case
 			Case _cTabela  == "SA2"
 				U_CMVSAP01( { { _cEmpresa ,_cFilial, _nRecNo } } )
@@ -223,8 +225,9 @@ Default _nRecNo   := 0
 				U_CMVSAP17( { { _cEmpresa ,_cFilial, _nRecNo } } )
 		EndCase
 	
-	ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
-		
+	//ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+	//GAP351 - Fontes com código da Empresa fixos	
+	ElseIf U_ZGENUSER( /*RetCodUsr()*/ ,"ZJOBSAP01_X2" ,/*.T.*/, .t. )	
 		Do Case
 			Case _cTabela     == "SA2"
 				U_ZSAPF001( { { _cEmpresa ,_cFilial, _nRecNo } } )

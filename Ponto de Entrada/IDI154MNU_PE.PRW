@@ -14,7 +14,9 @@ User Function IDI154MNU()
 	Local aArea    := GetArea()
 	Local _aRes    := {}
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+     //GAP351 - Fontes com código da Empresa fixos	
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"IDI154MNU_X1" ,/*.T.*/, .t. )	
 		_aRes := { {"Gerar NF filhas Container (CAOA)", "U_ZEICF015()", 0 , 3} }
 	Else
 		_aRes := zCaoaSp() //Executa o p.e. CaoaSp
@@ -38,7 +40,9 @@ Static Function zCaoaSp()
      Local aRes  := {}
      Local aSubMenu := {}
 
-     If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+     //If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+     //GAP351 - Fontes com código da Empresa fixos	
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"IDI154MNU_X2" ,/*.T.*/, .t. )	
           cMsg := "Caixas"
           aadd(aSubMenu , {"Por Container", "U_ZEICF015(.F.)", 0 , 3})
           aadd(aSubMenu , {"Por Caixas"   , "U_ZEICF015(.T.)", 0 , 3})

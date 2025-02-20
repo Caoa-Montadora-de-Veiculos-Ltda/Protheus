@@ -691,7 +691,7 @@ Local _cSerie03 := Alltrim(SuperGetmv("ZCD_FAT003",.F.,"")) //Serie SBR (Barueri
 //Local _cSerie04 := Alltrim(SuperGetmv("ZCD_FAT004",.F.,"")) //Serie Nota Normal (Anhanguera)
 //Local _cSerie06 := Alltrim(SuperGetmv("ZCD_FAT006",.F.,"")) //Serie Nota Normal (Raposo)
 //Local _cSerie08 := Alltrim(SuperGetmv("ZCD_FAT008",.F.,"")) //Serie Nota Normal (SCS)
-Local _cEmp     := FWCodEmp()
+//Local _cEmp     := FWCodEmp()
 Local _cSerie 	:= ""
 	//GAP351 - Fontes com código da Empresa fixos
 	//If _cEmp == "2020" //Executa o p.e. somente para Anapolis.
