@@ -34,7 +34,9 @@ User Function MT089CD()//As variaveis foram carregada com paramixb somente para 
 //PARAMIXB[4] //Conteudo a ser acrescentado no array
 //PARAMIXB[6]  //Tipo de Operação
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//GAP351 - Fontes com código da Empresa fixos	
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"MT089CD_X1" ,/*.T.*/, .t. )	
 		_aRet := zFMontadora()
     Else
         //Retorna os valores padrões quando Barueri

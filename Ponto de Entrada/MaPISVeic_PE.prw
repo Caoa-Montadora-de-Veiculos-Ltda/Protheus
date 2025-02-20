@@ -12,7 +12,7 @@ Uso......:              CAOA Montadora de Veiculos
 Obs......:              
 =====================================================================================
 */
-User Function MaPISVeic()
+User Function MAPISVEIC()
 
     Local _aRet  := {}
    
@@ -20,7 +20,9 @@ User Function MaPISVeic()
 //ParamIxb[3] - Alíquota do imposto
 //ParamIxb[4] - Valor do Imposto
 
-    If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+    //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+    //GAP351 - Fontes com código da Empresa fixos	
+    If U_ZGENUSER( /*RetCodUsr()*/ ,"MAPISVEIC_X1" ,/*.T.*/, .t. )	
         _aRet := U_CMVVEI02(ProcName())
     Else
         //Retorna os valores padrões quando Barueri

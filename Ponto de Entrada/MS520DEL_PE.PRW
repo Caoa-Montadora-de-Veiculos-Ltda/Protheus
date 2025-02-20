@@ -10,12 +10,13 @@
 /*/
 
 User Function MS520DEL()
-
 	Local aArea		:= GetArea()
 	Local cQuery	:= ""
 	Local nStatus 	:= 0
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//GAP351 - Fontes com código da Empresa fixos	
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"MS520DEL_X1" ,/*.T.*/, .t. )	
 		If Findfunction("U_CMVSAP14")
 			U_CMVSAP14("0")
 		EndIf
@@ -62,12 +63,12 @@ User Function MS520DEL()
 				EndIf
             EndIf
         EndIf
-	ElseIf ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	//ElseIf ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	//GAP351 - Fontes com código da Empresa fixos	
+	ElseIf U_ZGENUSER( /*RetCodUsr()*/ ,"MS520DEL_X2" ,/*.T.*/, .t. )	
 		If Findfunction("U_ZSAPF014")
 			U_ZSAPF014("0")
 		EndIf
 	EndIf
-
 	RestArea(aArea)
-
 Return()
