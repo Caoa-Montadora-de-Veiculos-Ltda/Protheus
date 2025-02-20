@@ -674,7 +674,7 @@ Static Function ImpCsv02(oSay)
 					aCPLN := Separa(aLinhas[nB], cSep)
 
 					lValid := .T.
-					If LEN(aCPLN) == 4 .AND. U_ZGENUSER( /*RetCodUsr()*/ ,"IMPCSV" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - AllTrim(FWCodEmp()) == '2001' // Kits
+					If LEN(aCPLN) == 4 .AND. U_ZGENUSER( /*RetCodUsr()*/ ,"IMPCSV" ,/*.T.*/, .T. ) //  GAP351 - Fontes com código da Empresa fixos - AllTrim(FWCodEmp()) == '2001' // Kits
 						lKit      := .T.
 						cProduto  := aCPLN[1]
 						cAnoFab   := cAnoMod := cOpcion := cCorInt := cCorExt  := ""
