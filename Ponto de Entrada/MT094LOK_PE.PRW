@@ -33,7 +33,6 @@ Local aArea	      := GetArea()
 	If U_ZGENUSER( /*RetCodUsr()*/ ,"MT094LOK_X1" ,/*.T.*/, .t. )	
       cFILIAL          := SCR->CR_FILIAL
       cNum             := SCR->CR_NUM
-      
       //Rotina executada somente para contratos de parcerias
       If SCR->CR_TIPO = 'CP' 
          //Limpa o campo SCR->CR_XVLLIB para reprocessar os valores dos contratos de parcerias
