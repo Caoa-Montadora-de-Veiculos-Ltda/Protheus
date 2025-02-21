@@ -763,8 +763,11 @@ Static Function Ret_cBarra(cBanco,cAgencia,cConta,cDacCC,cCarteira,cNroDoc,nValo
 	Endif
 
 	_cParcela := NumParcela(_cParcela)
-	cFatVenc  := STRZERO(dvencimento - CtoD("07/10/1997"),4)		//Fator Vencimento - POSICAO DE 06 A 09
-
+	if dvencimento >= CtoD('22/02/2025')
+		cFatVenc  := STRZERO(1000 + (dvencimento - CtoD("22/02/2025")),4)		//Fator Vencimento - POSICAO DE 06 A 09
+	Else
+		cFatVenc  := STRZERO(dvencimento - CtoD("07/10/1997"),4)		//Fator Vencimento - POSICAO DE 06 A 09
+	EndIf
 	//-------- Definicao da LINHA DIGITAVEL (Representacao Numerica)
 	//	Campo 1			Campo 2			Campo 3			Campo 4		Campo 5
 	//	AAABC.CCDDX		DDDDD.DDFFFY	FGGGG.GGHHHZ	K			UUUUVVVVVVVVVV
