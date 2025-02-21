@@ -9,6 +9,7 @@
     @author Cintia Araujo
     @since  06/12/2024
     @version 12
+    @Obs Validador XML https://jsonformatter.org/xml-validator
 /*/
 User Function ZCONSXML(cDocumento, cSerie)
 
@@ -112,20 +113,19 @@ Static Function getXmlNfe(cIdEnt, cDocumento, cSerie )
             //GAP228 -Integração Faturamento Autoware - DAC 07/02/2024
             //Retornar em branco caso não tenha dados do XML, não colocar Tag, alterado  nfeProc para NFe
             If Len(oWsRet:OWSNOTAS:OWSNFES3) > 0 
-                //cXmlRet	:= '<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="' + cVersao + '">'
-                cXmlRet	:= '<NFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="' + cVersao + '">'
+                cXmlRet	:= '<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="' + cVersao + '">'
+                //Endif
+                For nI := 1 To Len(oWsRet:OWSNOTAS:OWSNFES3)
+                    oXmlNfe := oWsRet:OWSNOTAS:OWSNFES3[nI] 
+                    cXmlRet	+= AllTrim(oXmlNfe:oWSNFe:cXML) + AllTrim(oXmlNfe:oWSNFe:cXMLPROT)
+                    FreeObj(oXmlNfe)
+                Next nI
             Endif
-            For nI := 1 To Len(oWsRet:OWSNOTAS:OWSNFES3)
-                oXmlNfe := oWsRet:OWSNOTAS:OWSNFES3[nI] 
-                cXmlRet	+= AllTrim(oXmlNfe:oWSNFe:cXML) + AllTrim(oXmlNfe:oWSNFe:cXMLPROT)
-                FreeObj(oXmlNfe)
-            Next nI
             FreeObj(oWsRet)
             //GAP228 -Integração Faturamento Autoware - DAC 07/02/2024
             //Retornar em branco caso não tenha dados do XML, não colocar Tag, alterado  nfeProc para NFe
-            If !Empty(cXmlRet)
-                //cXmlRet	+= '</nfeProc>'
-                cXmlRet	+= '</NFe>'
+            If !Empty(cXmlRet) 
+                cXmlRet	+= '</nfeProc>'
             Endif    
         EndIf
         cXmlRet64 := cXmlRet

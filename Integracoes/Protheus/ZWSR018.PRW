@@ -13,6 +13,8 @@ Serviço de integração  Faturamento Autoware
 @project 	   https://tdn.totvs.com/display/tec/DecodeUTF8
 			   https://jsonformatter.curiousconcept.com/  VERIFICAR SE JSON ESTA CORRETO
 			   https://jsonlint.com/?code=   //VALIDAR JSON
+			   Validador XML https://jsonformatter.org/xml-validator
+
             https://jsoneditoronline.org/#left=local.sowavu  //estrutura do json
             http://172.28.35.154:45487/rest_des02/ZWSR009
             http://172.28.35.154:45486/rest_des01/ZWSR009
