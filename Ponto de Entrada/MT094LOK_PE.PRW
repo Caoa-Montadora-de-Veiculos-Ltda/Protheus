@@ -22,8 +22,8 @@ Local cNum        := ""
 Local cQry        := ""
 Local cQry1       := ""
 Local cVLIBER    
-Local CONTRATO    := GetNextAlias()
-Local LIMPEZA     := GetNextAlias()
+//Local CONTRATO    := GetNextAlias()
+//Local LIMPEZA     := GetNextAlias()
 Local cChave      := ""
 Local aArea	      := GetArea()
 

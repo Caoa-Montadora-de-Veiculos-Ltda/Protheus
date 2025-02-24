@@ -309,13 +309,13 @@ Static Function AtuList()
 Return nil
 	*--------------------------------------------------------------------
 Static Function ImpCsv01(oSay)
-	LOCAL nX,nA,nB,aCPLN,cSEP,oFile,cARQ,aLINHAS,nCP,aERROS,nCONT,aCAB,aITEM,cNumSc,lVALID,lKIT,cPRODUTO,cAnoFab,cAnoMod,cOpcion,cCorInt,cCorExt,nQuant,nVlUnit
-	LOCAL cProforma,cLErro,cQRYA,nTOTAL,nI,nQtdMsg,nTotMsg,cNumIt,aCpImp,cNewSc,cSimb,cTextoE
-	Local aRec := {}
-	Local nRec := 0
-	Local lLock := .F.
-	Local cA5Bloq := ""
-	local aA5     := aClone(FWSX3Util():GetFieldStruct( "A5_MSBLQL" ) )
+LOCAL nX,nA,nB,aCPLN,cSEP,oFile,cARQ,aLINHAS,nCP,aERROS,nCONT,aCAB,aITEM,cNumSc,lVALID,lKIT,cPRODUTO,cAnoFab,cAnoMod,cOpcion,cCorInt,cCorExt,nQuant,nVlUnit
+LOCAL cProforma,cLErro,cQRYA,nTOTAL,nI,nQtdMsg,nTotMsg,cNumIt,aCpImp,cNewSc,cSimb,cTextoE
+Local aRec := {}
+//	Local nRec := 0
+//	Local lLock := .F.
+Local cA5Bloq := ""
+local aA5     := aClone(FWSX3Util():GetFieldStruct( "A5_MSBLQL" ) )
 	
 	IF len(aA5) <> 0
 		cA5Bloq	:= "AND SA5.A5_MSBLQL <> '1'"

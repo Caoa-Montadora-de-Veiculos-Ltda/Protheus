@@ -1,6 +1,5 @@
 #include "Protheus.ch"
 #include "TOTVS.ch"
-
 /*/{Protheus.doc} OX001GRA
 @param  	
 @author 	DAC
@@ -12,13 +11,11 @@
 @history    
 */
 User Function OX001GRA()
-Local _cEmp    := FWCodEmp()
-
+//Local _cEmp    := FWCodEmp()
     If U_ZGENUSER( /*RetCodUsr()*/ ,"OX001GRA" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - _cEmp == "2010" //Anapolis.
         Return .T.
     ElseIf M->VS1_STATUS == "0" .And. ALTERA
         OX001GRAObs()  //Verificar se existem alterações e preparar para gravação na OBS
-
     Endif
 Return .t.
 

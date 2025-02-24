@@ -50,7 +50,7 @@ Função para executar os MsExecAutos de Pré-Nota e Pedido de Venda.
 @type function
 /*/ 
 Static Function ProcDocs(aMv_Par)
-Local cCampoCM  := AllTrim(GetMv('CMV_ACD001'))
+//Local cCampoCM  := AllTrim(GetMv('CMV_ACD001'))
 Local nCustoM   := 0 
 Local cAliDoc	:= ""
 Local cNumPed	:= ""
