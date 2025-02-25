@@ -119,21 +119,24 @@ Validar se a rotina Esta cadastrada no SX5
 @type Static function
 /*/
 Static Function ZGENUSERRT(_cFonte, _lJob)
-Local _cTabela      := "XC"                                 As Character
-Local _cAliasPesq 	:= GetNextAlias()                       As Character
-Local _lRet         := .F.                                 As Logical
-Local _lEmpresa     := .F.                                  As Logical
-Local _cFilDe       := Space(Len(SA1->A1_FILIAL))           As Character
-Local _cFilAte      := Replicate("Z",Len(SA1->A1_FILIAL))   As Character
-Local _cFilial      := FWxFilial("SD2")                     As Character  //A SD2 sempre será exclusiva
+Local _lRet             := .F.                                      As Logical
+Local _lEmpresa         := .F.                                      As Logical
+Local _lCompartilhada   := .F.                                      As Logical
+Local _cTabela          := "XC"                                     As Character
+Local _cAliasPesq 	    := GetNextAlias()                           As Character
+Local _cFilDe           := Space(TamSx3("B1_FILIAL")[1])            As Character
+Local _cFilAte          := Replicate("Z",TamSx3("B1_FILIAL")[1])    As Character
+Local _cFilial          := cFilAnt                                  As Character  //A SD2 sempre será exclusiva
 Begin Sequence
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
 		SELECT ISNULL(SX5.R_E_C_N_O_,0) NREGSX5
+               ,SX5.X5_FILIAL 
 		FROM  %Table:SX5% SX5
 		WHERE SX5.%notDel% 
             AND SX5.X5_FILIAL 	BETWEEN %Exp:_cFilDe% AND %Exp:_cFilAte%
 			AND SX5.X5_TABELA  	= %Exp:_cTabela%
             AND RTRIM(LTRIM(SX5.X5_DESCRI))   = %Exp:AllTrim(_cFonte)%
+        ORDER BY SX5.X5_FILIAL DESC    
 	EndSQL
 	If (_cAliasPesq)->(Eof()) 
         If !_lJob 
@@ -141,17 +144,20 @@ Begin Sequence
         Endif
         Break
     Endif
+    
     While (_cAliasPesq)->(!Eof())
-        SX5->(DbGoto((_cAliasPesq)->NREGSX5))
-        If AllTrim(SX5->X5_FILIAL) == AllTrim(FWCodEmp())  
+        //SX5->(DbGoto((_cAliasPesq)->NREGSX5))
+        If AllTrim((_cAliasPesq)->X5_FILIAL) == AllTrim(FWCodEmp())  
             _lEmpresa := .T. 
-        ElseIf AllTrim(SX5->X5_FILIAL) == AllTrim(_cFilial) 
+        ElseIf AllTrim((_cAliasPesq)->X5_FILIAL) == AllTrim(_cFilial) 
             _lRet := .T.
             Break
+        ElseIf Empty((_cAliasPesq)->X5_FILIAL)
+            _lCompartilhada := .T.
         Endif     
         (_cAliasPesq)->(DbSkip())
     EndDo 
-    If _lEmpresa
+    If _lEmpresa .Or. _lCompartilhada 
         _lRet := .T.
     Endif 
 End Sequence 
