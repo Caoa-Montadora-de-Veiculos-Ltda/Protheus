@@ -102,7 +102,8 @@ Local nTTimeM		:= 000
 Local nTTimeA		:= 000
 Local _cMeses		:= ""
 Local _cChave		:= ""
-Local aCombo		:= {"Dias","Meses"}
+Local cCombo		:= ""//{"Dias","Meses"}
+Local nVinc 	    := 1
 
 Local _nRet	:= 0
 Local _nPos
@@ -148,15 +149,18 @@ Begin Sequence
 
 	_aParam	 := {}
 
-	aAdd(_aParam,{1,OemToAnsi("Produto de")				,_cCodProdDe	,"@!"		,".T."	,"SB1"	,".T."	,100	,.F.	}) 
-	aAdd(_aParam,{1,OemToAnsi("Produto ate")			,_cCodProdAte	,"@!"		,".T."	,"SB1"	,".T."	,100	,.F.	}) 
-	aAdd(_aParam,{1,OemToAnsi("Marca")					,_cMarca		,"@!"		,".T."	,"VE1"	,".T."	,100	,.F.	}) 
-	aAdd(_aParam,{1,OemToAnsi("Grupo")					,_cGrupo		,"@!"		,".T."	,"SBM"	,".T."	,100	,.F.	})
-	aAdd(_aParam,{1,OemToAnsi("Dias de Cobertura")		,nDDCober		,"@E 999"	,".T."	,	    ,".T."	,020	,.T.	})
-	aAdd(_aParam,{1,OemToAnsi("Transit Time (Maritmo)")	,nTTimeM		,"@E 999"	,".T."	,	    ,".T."	,020	,.T.	})
-	aAdd(_aParam,{1,OemToAnsi("Transit Time (Aereo)")	,nTTimeA		,"@E 999"	,".T."	,	    ,".T."	,020	,.T.	})
-	aAdd(_aParam,{1,OemToAnsi("Retroagir até o dia")	,_dDia			,"@D"		,".T."	,	    ,".T."	,100	,.T.	})
-	aAdd(_aParam,{2,OemToAnsi("Media por Dias ou Meses"),				,""			,".T."	,""		,".T."	,100	,.F.	})
+	//
+	aAdd(_aParam,{1,OemToAnsi("Produto de")				,_cCodProdDe	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}) 
+	aAdd(_aParam,{1,OemToAnsi("Produto ate")			,_cCodProdAte	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}) 
+	aAdd(_aParam,{1,OemToAnsi("Marca")					,_cMarca		,"@!"				,".T."	,"VE1"	,".T."	,100	,.F.	}) 
+	aAdd(_aParam,{1,OemToAnsi("Grupo")					,_cGrupo		,"@!"				,".T."	,"SBM"	,".T."	,100	,.F.	})
+	aAdd(_aParam,{1,OemToAnsi("Dias de Cobertura")		,nDDCober		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	})
+	aAdd(_aParam,{1,OemToAnsi("Transit Time (Maritmo)")	,nTTimeM		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	})
+	aAdd(_aParam,{1,OemToAnsi("Transit Time (Aereo)")	,nTTimeA		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	})
+	aAdd(_aParam,{1,OemToAnsi("Retroagir até o dia")	,_dDia			,"@D"				,".T."	,	    ,".T."	,100	,.T.	})
+	//aAdd(_aParam,{1,OemToAnsi("Media por Dias ou Meses"),				,""					,".T."	,""		,".T."	,100	,.F.	})
+	//
+	aAdd(_aParam, {2,OemToAnsi("Media por DIAS ou MESES"),cCombo		,{"DIAS","MESES"}	, 090, ".T.", .T.})
 
 	// Monta Tela principal
 	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo o Processamento da Sugestão de Compras,")) 
