@@ -165,7 +165,7 @@ Begin Sequence
 		cQuery += " FROM "+ RetSQLname("SF2") + " SF2 "                                                     + CRLF
 		cQuery += " WHERE SF2.D_E_L_E_T_ = ' ' "                                                            + CRLF
 		cQuery += "   AND SF2.F2_CHVNFE = '" + cChave + "' "												+ CRLF  // Buscar pela chave da NFs transmitida
-		//cQuery += "   AND SF2.F2_TRANSP IN ('000002', '000003', '000004', '000007', '000009', '000010') "	+ CRLF  // Transportadoras que são da RG Log         
+		//cQuery += "   AND SF2.F2_TRANSP IN ('000002', '000003', '000004', '000007', '000009', '000010') "	+ CRLF  // Transportadoras que são da RG Log - Foi solicitado pelo Vinicius da RG, que tirasse, pois possuem NFs que sao transportadas por terceiros
 		cQuery += " ORDER BY SF2.F2_EMISSAO DESC " 															+ CRLF
 		
 		cQuery := ChangeQuery(cQuery) 
@@ -195,7 +195,7 @@ Begin Sequence
 		cQuery += " FROM "+ RetSQLname("SF1") + " SF1 "                                                     + CRLF
 		cQuery += " WHERE SF1.D_E_L_E_T_ = ' ' "                                                            + CRLF
 		cQuery += "   AND SF1.F1_CHVNFE = '" + cChave + "' "												+ CRLF  // Buscar pela chave da NFs transmitida
-		//cQuery += "   AND SF1.F1_TRANSP IN ('000002', '000003', '000004', '000007', '000009', '000010') "	+ CRLF  // Transportadoras que são da RG Log         
+		//cQuery += "   AND SF1.F1_TRANSP IN ('000002', '000003', '000004', '000007', '000009', '000010') "	+ CRLF  // Transportadoras que são da RG Log - Foi solicitado pelo Vinicius da RG, que tirasse, pois possuem NFs que sao transportadas por terceiros      
 		cQuery += " ORDER BY SF1.F1_EMISSAO DESC " 															+ CRLF
 		
 		cQuery := ChangeQuery(cQuery) 
