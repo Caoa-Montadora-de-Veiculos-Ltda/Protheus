@@ -99,7 +99,7 @@ Static Function zCaoaSp()
 	Local nConfirma		:= ParamIxb[2]
 	Local aArea			:= GetArea()
 	Local ctpImp        := ""
-	//Local _cEnvRgLog    := Alltrim(Getmv("CMV_WSR034")) // Envia para RgLog - S/N (SIM/NAO)
+	Local _cEnvRgLog    := Alltrim(Getmv("CMV_WSR034")) // Envia para RgLog - S/N (SIM/NAO)
 
 	ConOut("MT103FIM - INICIO")
 
