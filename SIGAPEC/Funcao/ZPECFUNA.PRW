@@ -1602,7 +1602,7 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 	Local _nFatorRed    := SuperGetMV( "CMV_PEC035" ,, 0 )					//Fator de reducão para calculo do Limite de CrÃ©dito	
 	Local _cForplan		:= AllTrim( SuperGetMV( 'CMV_PEC018' ,, "" ) ) 	//condicão de pagamento Forplan = 005
 	Local _cTpPgtoEsp	:= AllTrim( SuperGetMV( "CMV_PEC039" ,, "" ) ) 	//Condicão de Pagamento a qual liberara sem avaliacão do Limite de CrÃ©dito
-
+	Local _nSalDiposnivel := 0
 	Begin Sequence
 		//não deixar ultrapassar 100 %
 		If _nFatorRed > 100
@@ -1645,6 +1645,9 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 		Aadd(_aMsg,"Avaliando Limite de Credito para o cliente "+_cCliente+" loja "+_cLoja+" - Matriz")
 		_nLimAvalia := 0   //Zero a avaliacão de crÃ©dito onde constara o limite a ser utilizado
 		_aRetLc := U_ZFATF014(_cCliente, SA1->A1_XTPCRED, _cLoja)
+		
+		_nSalDiposnivel := SA1->A1_XFPSAL - (_nValTotPed +( _nValTotPed * (If(_nFatorRed > 0 ,_nFatorRed/100, 1)) ) )
+
 		//GAP096  Nic CAOA 21/11/2023
 		//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado                                         
 		If ValType(_aRetLc) <> "A" .Or. Len(_aRetLc) == 0 
@@ -1705,7 +1708,7 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 		//DAC 20/03/2023
 		//neste caso tenho que somar o titulo para que tenha o valor do limite de crÃ©dito correto se passou pela linha acima existe valores ainda no limite que podem ou não ser utilizados
 		//tenho que somar todo o processo pois tem que retornar como bloqueado fase 3 para verificar se pode utilizar parcial
-		ElseIf (_nLcUsado + _nValTotPed) > SA1->A1_XLC   
+		ElseIf _nSalDiposnivel <= 0//(_nLcUsado + _nValTotPed) > SA1->A1_XLC   
 			_cFaseRet 	:= "3"
 			Break
 		EndIf
