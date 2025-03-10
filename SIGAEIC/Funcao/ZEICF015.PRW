@@ -16,7 +16,7 @@ User Function ZEICF015(_lParam)
 
      Default _lParam     := .F.
      
-     If U_ZGENUSER( /*RetCodUsr()*/ ,"ZEICF015" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+     If U_ZGENUSER( /*RetCodUsr()*/ ,"ZEICF015_X1" ,/*.T.*/, .F. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
           zMontadora()
      Else
           zCaoaSp(_lParam) //Executa o p.e. Barueri
@@ -76,18 +76,26 @@ Static Function zCaoaSp(lCaixa)
           lOk := .F.
      EndIf
 
-	If FWCodFil() $ "2010022001" //2020012001"
-          If ZCSPFS02() = .F.
+     //DAC 07/03/2025 - Alterado conforme TAKAHASHI TOTVS tem que funcionar para filiais  como Franco da Rocha
+     If !U_ZGENUSER( /*RetCodUsr()*/ ,"ZEICF015_X2" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos -  FWCodFil() $ "2010022001" //2020012001"
+          Return .F. 
+     Endif 
+	
+     /*  //naõ executa conforme Taka não roda para peças DAC 07/03/2025
+          If lOk
+          If ZCSPFS02() == .F.
                lOk := .F.
           EndIf
      EndIf
-
-     If ZCSPFS01() = .F.
+     */
+     //DAC 07/03/2025 - Alterado conforme TAKAHASHI TOTVS tem que funcionar para filiais  como Franco da Rocha
+     If lOk .And. ZCSPFS01() == .F.
           FWAlertError("Os itens/quantidades registrados na tabela do container estão divergente com os itens/quantidade das notas mãe." , "ZEICF018")
-          Return
+          lOk := .F.
+          //Return
      EndIf
 
-     If lOk = .F.
+     If lOk == .F.
           Return
      EndIf
 
@@ -1008,18 +1016,19 @@ Static Function zMontadora()
           lOk := .F.
      EndIf
 
-	If FWCodFil() = "2010022001" 
-          If ZCMVFS02() = .F.
+     //DAC 07/03/2025 - Alterado conforme TAKAHASHI TOTVS tem que funcionar para filiais  como Franco da Rocha
+	//If FWCodFil() = "2010022001" 
+          If ZCMVFS02() == .F.
                lOk := .F.
           EndIf
-     EndIf
+     //EndIf
 
-     If ZCMVFS01() = .F.
+     If ZCMVFS01() == .F.
           FWAlertError("Os itens/quantidades registrados na tabela do container estão divergente com os itens/quantidade das notas mãe." , "ZEICF018")
           Return
      EndIf
 
-     If lOk = .F.
+     If lOk == .F.
           Return
      EndIf
 
@@ -1128,7 +1137,7 @@ Static Function ZCMVFS02()
 
      If Empty(cErr) = .F.
           cErr := "Os seguintes produtos estão com os dados cadastrais do WMS faltantes: " + CRLF + cErr
-          EecView(cErr, "Dados cadastrais faltando")
+          EecView(cErr, "Dados cadastrais faltando Montadora")
           lOk := .F.
      EndIf
 
