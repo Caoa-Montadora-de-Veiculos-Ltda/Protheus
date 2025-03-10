@@ -53,7 +53,8 @@ Default _cLoja      := ""
     If !Empty(_cCodigo)                                             
         _cQrySA2 += " 	AND	SA2.A2_COD = '"  + AllTrim(_cCodigo ) + "' "                                                                + CRLF
         _cQrySA2 += " 	AND	SA2.A2_LOJA = '"  + AllTrim(_cLoja ) + "' "                                                                 + CRLF
-    EndIf                                               
+    EndIf       
+    _cQrySA2 += " AND SA2.A2_XINTEG NOT IN ('N', ' ', 'X') "  + CRLF // TESTE                                       
     _cQrySA2 += " AND SA2.D_E_L_E_T_ = ' ' "                                                                                            + CRLF
     _cQrySA2 += " ORDER BY SA2.A2_COD, A2_LOJA "                                                                                        + CRLF
 
@@ -78,7 +79,7 @@ Default _cLoja      := ""
                     oJson['cd_municipio'        ] := AllTrim( U_zGENIBGEUF( AllTrim((_cAlsSA2)->A2_EST) ) + (_cAlsSA2)->A2_COD_MUN )
                     oJson['ds_municipio'        ] := AllTrim( (_cAlsSA2)->A2_MUN )
                     oJson['nm_municipio'        ] := AllTrim( (_cAlsSA2)->A2_MUN )
-                    oJson['cd_cgc_fornecedor'   ] := IiF( AllTrim( (_cAlsSA2)->A2_TIPO ) == 'X', "9" + AllTrim( (_cAlsSA2)->A2_COD ) + AllTrim( (_cAlsSA2)->A2_LOJA ), (_cAlsSA2)->A2_CGC )
+                    oJson['cd_cgc_fornecedor'   ] := IiF( AllTrim( (_cAlsSA2)->A2_TIPO ) == 'X', "9" + AllTrim( (_cAlsSA2)->A2_COD ) + AllTrim( (_cAlsSA2)->A2_LOJA ), AllTrim((_cAlsSA2)->A2_CGC) )
                     oJson['ds_razao_social'     ] := AllTrim( (_cAlsSA2)->A2_NOME )
                     oJson['ds_endereco'         ] := AllTrim( (_cAlsSA2)->A2_END )
                     oJson['ds_bairro'           ] := AllTrim( (_cAlsSA2)->A2_BAIRRO )
@@ -129,11 +130,11 @@ Default _cLoja      := ""
 
                     Else
                         
-                        If _lJob
+                        //If _lJob
                             Conout("ZWSR014 - Erro no envio do fornecedor retorno do Json: " + Alltrim(_aRetJson[2]) +" - "+DtoC(date())+" "+Time())
-                        Else
-                            MsgInfo("Erro no envio do fornecedor retorno do Json: " + Alltrim(_aRetJson[2]), "ZWSR014")
-                        EndIf
+                        //Else
+                        //    MsgInfo("Erro no envio do fornecedor retorno do Json: " + Alltrim(_aRetJson[2]), "ZWSR014")
+                        //EndIf
 
                     EndIf
                     

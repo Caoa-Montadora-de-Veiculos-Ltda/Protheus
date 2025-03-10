@@ -256,15 +256,15 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
 				EndIf
 
             ENDDO
-
+/* TESTE
             If !IsBlind()  .AND.  Funname() <> "ZPECF023"
                 ApMsgInfo("Produto integrado a RgLog com Sucesso")
             EndIf
-
+*/
 		Else
 
 			Aadd(aErrRg, aResRg[2]) 
-			NotificaFalha(aResRg[2])
+			//NotificaFalha(aResRg[2]) TESTE
             		
 		EndIf
 
@@ -295,7 +295,7 @@ oJsonEnv["usuario"] := Alltrim(Getmv("CMV_WSR009")) // Usuário
 oJsonEnv["senha"]   := Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
 oJsonEnv["produto"] := oJsProd
 
-While Valtype(cRes) = "U"
+While Valtype(cRes) = "U" 
     nCont++
     cRes := HttpPost( cUrl, "", oJsonEnv:toJson(), 60, aheader, @cHeaderGet)
 
@@ -303,7 +303,7 @@ While Valtype(cRes) = "U"
         Exit
     EndIf 
 EndDo
-
+ 
 if Valtype(cRes) = "U"
     Return {.f., "Não existe retorno do Host, excedido o numero de tentativas de conexão"}
 EndIf

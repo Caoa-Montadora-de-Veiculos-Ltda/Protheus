@@ -43,7 +43,7 @@ Default cCGCClifor   := ""
 
 Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Inicio "+DtoC(date())+" "+Time())
 
-If _xTipo = 'C'
+//If _xTipo = 'C'
    
    If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
       AADD(_aEmpWis, "1002" )
@@ -72,7 +72,7 @@ If _xTipo = 'C'
    cQuery += " A1_MSBLQL      AS MSBLQL "                               + CRLF
    cQuery += " FROM "	+ retSQLName("SA1") + " SA1"					      + CRLF
    cQuery += " WHERE SA1.A1_FILIAL = '" + xFilial("SA1") + "'" 	      + CRLF
-   cQuery += " 	AND	SA1.A1_XINTEG <> 'N'"	       				      + CRLF
+   cQuery += " 	AND	SA1.A1_XINTEG NOT IN ('N', ' ', 'X')"	       			+ CRLF // TESTE
    cQuery += " 	AND	SA1.D_E_L_E_T_ = ' '"						      	+ CRLF
 
    If !Empty(cCodigo)
@@ -99,7 +99,7 @@ If _xTipo = 'C'
             oJsEnt := JsonObject():New()
             
             oJsEnt['cd_empresa'] 	   := _aEmpWis[_nX]
-            oJsEnt['cd_cliente']       := "92"       //Fixo pelo exemplo RgLog
+            oJsEnt['cd_cliente']       := Alltrim( (cAlsQry)->cCod) + Alltrim( (cAlsQry)->cLoja)  // "92"       //Fixo pelo exemplo RgLog
             oJsEnt['ds_cliente']       := Alltrim( (cAlsQry)->cNome)
             oJsEnt['id_filial_cliente']:= "S"       //(cAlsQry)->cLoja   Fixo pelo exemplo RgLog
             oJsEnt['cd_rota']      	   := "2"       //Fixo pelo exemplo RgLog
@@ -116,7 +116,7 @@ If _xTipo = 'C'
             oJsEnt['ds_ddd'] 	  	      := "11"             //tem que existir
             oJsEnt['ds_telefono'] 	  	:= "35097700"       //tem que existir
             oJsEnt['ds_fax'] 	  	      := ""
-            oJsEnt['cd_cgc_cliente'] 	:= (cAlsQry)->cCGC
+            oJsEnt['cd_cgc_cliente'] 	:= Alltrim((cAlsQry)->cCGC) // tirar espacos em branco para PF
             oJsEnt['nu_inscricao'] 	  	:= Alltrim((cAlsQry)->cInsc)
             oJsEnt['cd_situacao'] 	  	:= IiF( (cAlsQry)->MSBLQL == "1", "16" , "15" )
             oJsEnt['dt_situacao'] 	  	:= ""
@@ -135,7 +135,7 @@ If _xTipo = 'C'
                oJsEnt['cd_deposito'         ] := "RGLOG"
             EndIf
 
-            oJsEnt['cd_cliente_erp'] 	:= (cAlsQry)->cCGC// Alterado: ZWSR007 busca CNPJ nesta TAG -> Alltrim((cAlsQry)->cCod)+Alltrim((cAlsQry)->cLoja)
+            oJsEnt['cd_cliente_erp'] 	:= Alltrim((cAlsQry)->cCGC) // tirar espacos em branco para PF // Alterado: ZWSR007 busca CNPJ nesta TAG -> Alltrim((cAlsQry)->cCod)+Alltrim((cAlsQry)->cLoja)
             oJsEnt['nm_municipio'] 	  	:= Alltrim((cAlsQry)->cMun)
          
             If IsBlind()
@@ -175,7 +175,7 @@ If _xTipo = 'C'
 
 Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Final "+DtoC(date())+" "+Time())
 
-ENDIF
+//ENDIF
 
 RETURN aResRg[1]
 
@@ -196,10 +196,10 @@ Local nCont		 := 0
 
 Private _cErrPost:=""
 
-IF _xTipo = 'C'
+//IF _xTipo = 'C'
    cUrl := cUrl+cPathUrC
    cEntidade := "cliente"
-ENDIF
+//ENDIF
 
 oJsonEnv:=JsonObject():New()
 
