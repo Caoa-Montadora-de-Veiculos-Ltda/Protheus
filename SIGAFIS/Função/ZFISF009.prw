@@ -309,7 +309,7 @@ Static Function ZFISF09Processa( _oSay)
 Local _cMarca   := _oMark:Mark()
 Local _cPasta   := ""
 Local _cAlias 	:= GetNextAlias()
-Local _lRet 	:= .T.
+Local _lRet 	:= .F.
 Local _cType 	:= OemToAnsi("Todos") + "(*.*) |*.*|"
 Local _nSelLimite 	:= SuperGetMV('CMV_ZFI9RS',,30)  //Controle de registros selecionados permite seleção até a quantidade informada neste parâmetro
 Local _nPos
@@ -319,7 +319,6 @@ Begin Sequence
 	//verificar se foram selecionados os registros para envio
 	If !_lCheckPDF .And. !_lCheckXML 
 		MSGInfo("Informar se envia DANFE e XML  !","ATENCAO")
-		_lRet := .F.
 		Break
 	Endif
  
@@ -334,7 +333,6 @@ Begin Sequence
 		GROUP BY(SF2.R_E_C_N_O_)	
     EndSQL
     If  (_cAlias)->(Eof()) .Or. (_cAlias)->NREGSF2 == 0
-		_lRet := .F.
 		Break
     Endif
 
@@ -344,7 +342,6 @@ Begin Sequence
 	//Não permitir selecionar muitos registros
 	If _nRegSelect > _nSelLimite  
 		MSGInfo("Limite "+AllTrim(Str(_nSelLimite))+" de Seleção Registros atingido conforme parâmetro, não será gerado processo de envio  !","ATENCAO")
-		_lRet := .F.
 		Break
 	Endif
 
@@ -354,10 +351,9 @@ Begin Sequence
 	//³            GETF_LOCALHARD - Inclui o Harddisk local.         ³
 	If Empty(_cPasta)
 		MSGInfo("Necessário informar uma pasta para a geração do arquivo  !","ATENCAO")
-		_lRet := .F.
 		Break
 	Endif
-
+	_lRet := .T.
 	_aMsgPrcEmail := {}  //Serão gravados todas as atividades e erros nesta matriz
     While (_cAlias)->(!Eof())
 		SF2->(DbGoto((_cAlias)->NREGSF2))
@@ -365,7 +361,7 @@ Begin Sequence
 			_oSay:SetText("Processando nota fisca: "+SF2->F2_DOC)
 			ProcessMessage()
             //MProcDanfe(_cPasta, @_cArquivo)
-            SF2->(MProcDanfe(_cPasta, @_oSay))
+            _lRet := SF2->(MProcDanfe(_cPasta, @_oSay))
 			RecLock( "SF2", .F. )
 			SF2->F2_OK := '  ' 
 			SF2->(MsUnLock())
@@ -373,13 +369,16 @@ Begin Sequence
 		(_cAlias)->(DbSkip()) 
     EndDo
 	If Len(_aMsgPrcEmail) > 0
-		_cMens := "Inconsistências no envio dos e-mails"+ CRLF
+		_cMens 	:= "Inconsistências no envio dos e-mails"+ CRLF
 		For _nPos := 1 To Len(_aMsgPrcEmail)
 			_cMens += _aMsgPrcEmail[_nPos]
 		Next
+		_lRet 	:= .F.
 		MsgInfo(_cMens, "Atenção")    
 	Endif
-	MsgInfo("Gerado arquivos conforme pasta "+_cPasta+" informada", "Atenção")    
+	If _lRet 
+		MsgInfo("Gerado arquivos conforme pasta "+_cPasta+" informada", "Atenção")    
+	Endif 	
     _oMark:Refresh(.T.)
 	_cArqCSV := Space(_nTamArqCSV)  //retirar informações do arquivo CSV caso existam 
 End Sequence 
@@ -400,11 +399,11 @@ Processar a Danfe e enviar e-mail
 /*/
 STATIC Function MProcDanfe( _cPasta, _oSay )
 Local nA         	:= 0
-Local cMensagem  	:= ""
+//Local cMensagem  	:= ""
 Local cDir       	:= SuperGetMV('MV_RELT',,"\SPOOL\")
 Local cNomeArquivo  := ""
 Local _aEnvia		:= {}
-Local _lRet 
+Local _lRet 		:= .F. 
 
 Private cPegaXml   := ""  //Obtido dentro da rotina da Danfe (danfeii.prw - PrtNfeSef). tem que existir uma variavel Private nestga função
 Private cXMensagem := ""
@@ -425,7 +424,6 @@ Begin Sequence
 	Endif
     If  !( File(cDir + cNomeArquivo + ".pdf") )
 		MsgInfo(If(!Empty(cXMensagem), cXMensagem, "Problemas para gerar o arquivo pdf "+cNomeArquivo+" na pasta "+cDir+" ref. a NF/SERIE  "+SF2->F2_DOC+"/"+SF2->F2_SERIE+ " ! "), "Atenção")
-		_lRet := .F.
         Break
     EndIf
 	//Grava arquivo PDF
@@ -445,6 +443,7 @@ Begin Sequence
 			Break 
 		Endif
 	Endif	
+	_lRet := .T.
 	//Para enviar e-mai tem que estar informado um destes processos
 	If 	!Empty(_cEmailEsp) .Or. _lCheckCli 	.Or. _lCheckTra .Or. _lCheckAll  
 		_oSay:SetText("Enviando e-mail nota fisca: "+SF2->F2_DOC)
@@ -459,7 +458,7 @@ Begin Sequence
 	Endif 
     //MEnviarEMail(cDir + cNomeArquivo + ".pdf", cDir + cNomeArquivo + ".xml", @cMensagem)
 End Sequence
-Return cMensagem
+Return _lRet
 
 
 /*/{Protheus.doc} XSpedDanfe
