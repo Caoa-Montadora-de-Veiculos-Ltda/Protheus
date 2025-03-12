@@ -113,7 +113,7 @@ cQ += " 	AND SZ7.D_E_L_E_T_ <> '*' "
 If nRecRep == 0
 	cQ += " AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"')) "
 Else
-	cQ += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
+	cQ += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
 EndIf
 
 cQ += " ORDER BY SZ7.R_E_C_N_O_ "
@@ -125,17 +125,17 @@ dbUseArea(.T., "TOPCONN", TCGenQry(,,cQ), cAliasNF, .F., .T.)
 cFilAntSav := cFilAnt
 
 while !(cAliasNF)->(Eof())
-	cFilAnt := (cAliasNF)->Z7_FILIAL
-	nNum :=0
-	nNumAux := 0
-	lContinua := .T.
-	nRegSE1 := 0
-	oWsdl := Nil
-	lInvSinal := .F.
-	nTit := 0
+	cFilAnt   := (cAliasNF)->Z7_FILIAL
+	oWsdl     := Nil
+	cDoc      := ""
 	cChaveTit := ""
-	cDoc := ""
+	nNum      := 0
+	nNumAux   := 0
+	nRegSE1   := 0
+	nTit      := 0
 	nRecEnvio := 0
+	lContinua := .T.
+	lInvSinal := .F.
 	
 	/*
 	//Exclusão SAP

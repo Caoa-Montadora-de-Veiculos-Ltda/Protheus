@@ -528,7 +528,7 @@ Static Function xCMVVLcto()
     //If !Empty((cAlias)->Z7_RECORI)
     //	CT2->(dbGoTo((cAlias)->Z7_RECORI))
     //Else
-    CT2->(dbSeek((cAlias)->Z7_FILIAL + Alltrim((cAlias)->Z7_XCHAVE) ))
+    CT2->(dbSeek(xFilial("CT2") + Alltrim((cAlias)->Z7_XCHAVE) ))
     //EndIf
 
     dDataLanc	:= CT2->CT2_DATA
@@ -775,7 +775,7 @@ Static Function xCMVVSE1()
 
     Local aArea 		:= GetArea()
     Local aAreaSE1 		:= SE1->(GetArea())
-    //Local cAlias 		:= oBrowse:Alias()
+    Local cAlias 		:= oBrowse:Alias()
     Local cFilBkp 		:= cFilAnt
     Local nReg	  		:= 0
 
@@ -788,7 +788,7 @@ Static Function xCMVVSE1()
     //Else
     SE1->(DbSetOrder(2))//E1_FILIAL+E1_CLIENTE+E1_LOJA+E1_PREFIXO+E1_NUM+E1_PARCELA+E1_TIPO
     //SE1->(dbSeek((cAlias)->(Z7_FILIAL + Z7_XCHAVE)))
-    SE1->(dbSeek(xFilial("SE1") + Z7_XCHAVE))
+    SE1->(dbSeek(xFilial("SE1") + (cAlias)->Z7_XCHAVE))
     //Endif
 
     If SE1->(Found()) .or. !Empty(nReg)
