@@ -72,8 +72,8 @@ WsMethod RetornoSAP WsReceive WSDADOS WsSend WSRETORNO WsService CMVSAP06
 
 		FOR _nMat := 1 to Len(_aMatriz)
 
-          	_cEmpresa := _aMatriz[_nMat][1]
-		    _cFilial  := _aMatriz[_nMat][2]
+          	_cEmpresa := ::WSDADOS:EMPRESA  //_aMatriz[_nMat][1]
+		    _cFilial  := ::WSDADOS:FILIAL   //_aMatriz[_nMat][2]
 
             xAbrEmp(_cEmpresa,_cFilial) //Abertura de Empresa
 
@@ -210,10 +210,10 @@ Static Function xBaixTit(cxFil,cChave,cInterface)
 			If SZ7->Z7_XTABELA $ "SE1/SE2"
 				nRecTit := SZ7->Z7_RECORI
 			Else
-				cTit := Subs(SZ7->Z7_XCHAVE,1,TamSX3("E1_NUM")[1])
-				cPref := Subs(SZ7->Z7_XCHAVE,TamSX3("E1_NUM")[1]+1,TamSX3("E1_PREFIXO")[1])
+				cTit    := Subs(SZ7->Z7_XCHAVE,1,TamSX3("E1_NUM")[1])
+				cPref   := Subs(SZ7->Z7_XCHAVE,TamSX3("E1_NUM")[1]+1,TamSX3("E1_PREFIXO")[1])
 				cCliFor := Subs(SZ7->Z7_XCHAVE,TamSX3("E1_NUM")[1]+TamSX3("E1_PREFIXO")[1]+1,TamSX3("E1_CLIENTE")[1])
-				cLoja := Subs(SZ7->Z7_XCHAVE,TamSX3("E1_NUM")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_CLIENTE")[1]+1,TamSX3("E1_LOJA")[1])
+				cLoja   := Subs(SZ7->Z7_XCHAVE,TamSX3("E1_NUM")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_CLIENTE")[1]+1,TamSX3("E1_LOJA")[1])
 			Endif
 
 			If cInterface == "7"
@@ -223,10 +223,10 @@ Static Function xBaixTit(cxFil,cChave,cInterface)
 				Endif
 				If IIf(!Empty(nRecTit),SE1->(Recno()) == nRecTit,.T.)
 					If !Empty(nRecTit)
-						cTit := SE1->E1_NUM
-						cPref := SE1->E1_PREFIXO
+						cTit    := SE1->E1_NUM
+						cPref   := SE1->E1_PREFIXO
 						cCliFor := SE1->E1_CLIENTE
-						cLoja := SE1->E1_LOJA
+						cLoja   := SE1->E1_LOJA
 					Endif
 					If SE1->(dbSeek(xFilial("SE1")+cCliFor+cLoja+cPref+cTit))
 						While SE1->(!Eof()) .and. SZ7->Z7_FILIAL+cCliFor+cLoja+cPref+cTit == ;
@@ -242,10 +242,10 @@ Static Function xBaixTit(cxFil,cChave,cInterface)
 									Endif
 
 									If RecLock("SE1", .F.)
-										SE1->E1_BAIXA := dDataBase
-										SE1->E1_SALDO := 0
+										SE1->E1_BAIXA   := dDataBase
+										SE1->E1_SALDO   := 0
 										SE1->E1_MOVIMEN := dDataBase
-										SE1->E1_STATUS := "B"
+										SE1->E1_STATUS  := "B"
 										SE1->(msUnLock())
 									EndIf
 
@@ -270,8 +270,8 @@ Static Function xBaixTit(cxFil,cChave,cInterface)
 
 									If !Empty(SE1->E1_MOVIMEN)
 										If RecLock("SE1", .F.)
-											SE1->E1_BAIXA := dDataBase
-											SE1->E1_SALDO := 0
+											SE1->E1_BAIXA  := dDataBase
+											SE1->E1_SALDO  := 0
 											SE1->E1_STATUS := "B"
 											SE1->(msUnLock())
 										EndIf

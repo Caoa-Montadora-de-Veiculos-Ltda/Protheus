@@ -152,7 +152,7 @@ cQ += "			OR (SZ7.Z7_XTABELA = 'SF1' AND SZ7.Z7_TIPONF = 'D')) "
 If nRecRep == 0
 	cQ += " AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + dTos(dDataBase - nDiasErro) + "')) "
 Else
-	cQ += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
+	cQ += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
 EndIf
 
 cQ += " ORDER BY SZ7.R_E_C_N_O_ "
@@ -164,28 +164,28 @@ dbUseArea(.T., "TOPCONN", TCGenQry(,,cQ), cAliasNF, .F., .T.)
 cFilAntSav := cFilAnt
 
 while !(cAliasNF)->(Eof())
-	cFilAnt := (cAliasNF)->Z7_FILIAL
-	nNum :=0
-	nNumEst := 0
-	nNumAux := 0
-	lContinua := .T.
-	lDev := .F.
-	nRegSE1 := 0
-	nAtiv := 0
-	//nVlrTit := 0
+	oWsdl 		:= Nil
+	cFilAnt 	:= (cAliasNF)->Z7_FILIAL
+	cSeq 		:= ""
+	cSD1 		:= ""
+	cSD2 		:= ""
+	cDoc 		:= ""
+	cNumAtrib 	:= ""
+	cCondPag 	:= ""
+	nNum 		:= 0
+	nNumEst 	:= 0
+	nNumAux 	:= 0
+	nRegSE1 	:= 0
+	nAtiv 		:= 0
+	//nVlrTit 	:= 0
 	//nVlrTitTot := 0
-	oWsdl := Nil
-	cSeq := ""
-	cSD1 := ""
-	cSD2 := ""
-	nTit := 0
-	nTitWT := 0
-	nCountWT := 0
-	lInvSinal := .F.
-	nValRet := 0
-	cDoc := ""
-	cNumAtrib := ""
-	cCondPag := ""
+	nTit 		:= 0
+	nTitWT 		:= 0
+	nCountWT 	:= 0
+	nValRet 	:= 0
+	lContinua 	:= .T.
+	lDev 		:= .F.
+	lInvSinal 	:= .F.
 	
 	// verifica se trata-se de nota de devolucao de vendas
 	If (cAliasNF)->Z7_XTABELA == "SF1" .and. (cAliasNF)->Z7_TIPONF == "D"
