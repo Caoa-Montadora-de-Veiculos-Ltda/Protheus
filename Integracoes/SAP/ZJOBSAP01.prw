@@ -75,7 +75,38 @@ Return
 //**************************************************************************************************//
 
 Static Function fQuery(cTabela)
- Default cTabela := " "
+Local cQry       := ""
+Local nDiasErro	 := GetMv( "CAOASAP01C"	, , 3 )  // qtde de dias para reprocessar registros com status de erro
+Local nDiasAguar := GetMv( "CAOASAP01D"	, , 3 )  // qtde de dias para reprocessar registros com status de aguardando
+
+Default cTabela := " "
+
+	//para Previnir que tenha registros Agaurdando Retorno do SAP com o IDSAP Preenchido, pois se tem IDSAP j? esta OK
+	cQry := " Select COUNT(Z7_XIDSAP) as Z7TOTAL  "
+	cQry += " from " + RetSqlName("SZ7") + " "
+	cQry += " where Z7_XSTATUS = 'A' "
+	cQry += "     AND Z7_XIDSAP  not in (' ','0') "
+	cQry += "     AND D_E_L_E_T_ = ' ' "
+
+	dbUseArea(.T., "TOPCONN", TCGenQry(,,cQry), cAliasQry, .F., .T.)
+	
+	If (cAliasQry)->(!EOF()) .AND. (cAliasQry)->Z7TOTAL > 0
+		
+		cQry := " UPDATE " + RetSqlName("SZ7") + " set Z7_XSTATUS = 'O' "
+		cQry += " WHERE   Z7_XSTATUS = 'A' "
+		cQry += "     AND D_E_L_E_T_ = ' ' "
+		cQry += "     AND Z7_XIDSAP  NOT IN (' ','0') "
+				
+		nRetUpd:= TcSqlExec(cQry)
+		if nRetUpd < 0
+			Conout("Error: " + cQry)
+		endif
+	EndiF
+
+	If Select(cAliasQry) <> 0
+		(cAliasQry)->(DbCloseArea())
+		Ferase(cAliasQry + GetDBExtension())
+	Endif
 
     cQry := 	   " SELECT "
 	cQry += CRLF + " 	* FROM ( "
@@ -104,7 +135,7 @@ Static Function fQuery(cTabela)
 	cQry += CRLF + " 		from " + RetSqlName("SZ7") + " SZ7  "
 	cQry += CRLF + " 			WHERE   SZ7.Z7_XSTATUS in ('P','E') "
 	cQry += CRLF + " 				AND SZ7.Z7_FILIAL  = '" + xFILIAL("SZ7") + "' "
-	cQry += CRLF + " 				AND SZ7.Z7_XDTINC >= '" + dTos(dDataBase - 60) + "'  "
+	cQry += CRLF + " 				AND SZ7.Z7_XDTINC >= '" + dTos(dDataBase - nDiasAguar) + "'  "
 	
 	if !Empty(cTabela)
 		cQry += CRLF + " 				AND SZ7.Z7_XTABELA = '" + cTabela + "' "
@@ -112,7 +143,7 @@ Static Function fQuery(cTabela)
 	
 	cQry += CRLF + " 				AND SZ7.D_E_L_E_T_ = ' ' "
 	cQry += CRLF + " ) TDD "
-	cQry += CRLF + " 	WHERE STATUS = ' ' OR (STATUS = 'E' AND  Z7_XDTINC >= '" + dTos(dDataBase - 60) + "' ) "
+	cQry += CRLF + " 	WHERE STATUS = ' ' OR (STATUS = 'E' AND  Z7_XDTINC >= '" + dTos(dDataBase - nDiasErro) + "' ) "
 	cQry += CRLF + " ORDER BY SZ7_RECNO "
 	
 	dbUseArea(.T., "TOPCONN", TCGenQry(,,cQry), cAliasQry, .F., .T.)

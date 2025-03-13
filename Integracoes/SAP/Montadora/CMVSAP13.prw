@@ -125,7 +125,7 @@ cQ += "		AND SZ7.D_E_L_E_T_ <> '*' "
 If nRecRep == 0
 	cQ += " AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"')) "
 Else
-	cQ += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
+	cQ += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
 EndIf
 
 cQ += " ORDER BY SZ7.R_E_C_N_O_ "
