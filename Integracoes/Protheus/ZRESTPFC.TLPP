@@ -23,8 +23,8 @@ Function U_ZRESTPFC(_oJson, _cEmpFil, _cResp)
 Local _aMsg			As Array
 Local _oJsonRet		As Object
 
-Private _aRetMsg := ZRESTPFCMsg()   //Carregar tabela com erros
-Private _aMsgRet := {}				//carregar msg de errp
+Private _aRetMsg := ZRESTPFCMsg()   	As Array 	//Carregar tabela com erros
+Private _aMsgRet := {}					As Array 	//carregar msg de errp
 
 Default _cEmpFil	:= ""
 Default _cResp		:= ""
@@ -403,6 +403,7 @@ Begin Sequence
 	Aadd(_aRet, {465,	"lccredito"			, .T.	, .F., 	"Limite de Credito não liberado"})
 	Aadd(_aRet, {466,	"chassi"			, .T.	, .F., 	"Nao existem Chassis disponivel para veiculo"})
 	Aadd(_aRet, {467,	"faturamento"		, .T.	, .F., 	"Problemas com o faturamento"})
+	Aadd(_aRet, {468,	"cdcodvend"			, .T.	, .T., 	"Problemas com o codigo vendedor"})
 
 	Aadd(_aRet, {500,	"conexao"			, .F.	, .T., 	"Problemas relativo a conexão"})
 

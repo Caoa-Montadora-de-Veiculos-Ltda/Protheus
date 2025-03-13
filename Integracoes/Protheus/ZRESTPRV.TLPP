@@ -235,6 +235,8 @@ Begin Sequence
 	Aadd( _aCabSC5, { "C5_TPFRETE"	, _oJson:GetJsonText("tpfrete")   			, Nil } )         
 	Aadd( _aCabSC5, { "C5_TRANSP" 	, _cCodTransp   							, Nil } )        
 	Aadd( _aCabSC5, { "C5_XTIPVEN" 	, _oJson:GetJsonText("tpvenda")   			, Nil } )        
+	Aadd( _aCabSC5, { "C5_XCDVVEN" 	, _oJson:GetJsonText("codven")   			, Nil } )        
+
 	/* VERIFICAR SE SERA UTILIZADO NUMERO EXTERNO DO PEDIDO
 		C5_NUMEXT	c	 36
 	*/	 
@@ -386,20 +388,21 @@ Valida campos enviados no REST
 @type function
 /*/
 Static Function ZRESTPRVValida(_oJson, _cCodTransp)
-Local _lRet 		AS Logical
-Local _cAliasPesq   AS Character
-Local _cPedCli		AS Character
-Local _cTipoOper	AS Character
-Local _cCnPjCpf		AS Character
-Local _dTEmissao	AS Date
-Local _dDataRef		AS Date
-Local _cCondpgto	AS Character
-Local _cNatureza 	AS Character
-Local _cTipoVenda 	AS Character
-Local _cTipoFrete 	AS Character
-Local _cnpjtransp	AS Character
-Local _cSelect		AS Character
-Local _cTpFrestes	AS Character
+Local _lRet 			As Logical
+Local _cAliasPesq   	As Character
+Local _cPedCli			As Character
+Local _cTipoOper		As Character
+Local _cCnPjCpf			As Character
+Local _dTEmissao		As Date
+Local _dDataRef			As Date
+Local _cCondpgto		As Character
+Local _cNatureza 		As Character
+Local _cTipoVenda 		As Character
+Local _cTipoFrete 		As Character
+Local _cnpjtransp		As Character
+Local _cSelect			As Character
+Local _cTpFrestes		As Character
+Local _cCondVendedor	As Character
 
 Default _cMunicipio	:= ""
 Default _cCodBancen	:= ""
@@ -419,6 +422,7 @@ Begin Sequence
 	_cTipoVenda 	:= AllTrim(_oJson:GetJsonText("tpvenda"))
 	_cTipoFrete 	:= AllTrim(_oJson:GetJsonText("tpfrete"))
 	_cnpjtransp		:= AllTrim(_oJson:GetJsonText("cnpjtransp"))
+	_cCondVendedor	:= AllTrim(_oJson:GetJsonText("cdcodven"))
 
 	//Verificar Tipo de Operação 
 	_cTipoOper	:= AllTrim(_oJson:GetJsonText("tpoperacao"))
@@ -438,6 +442,11 @@ Begin Sequence
 
 	If !Empty(_cTipoFrete) .And. !_cTipoFrete $ _cTpFrestes		
 		U_ZRETMsgJson("tpfrete","Tipo de Frete Invalido !")
+		Break
+	Endif 
+
+	If Empty(_cCondVendedor) .Or. _cCondVendedor == "null"
+		U_ZRETMsgJson("cdcodven","Codigo  do Vendedor nao informado !")
 		Break
 	Endif 
 
@@ -540,6 +549,25 @@ Begin Sequence
 			SE4->(DbGoto((_cAliasPesq)->NREGSE4))
 		Endif 
 	Endif 
+
+	//localizar codigo de vendedor
+	If Select((_cAliasPesq)) <> 0
+		(_cAliasPesq)->(DbCloseArea())
+	Endif 
+	BeginSql Alias _cAliasPesq
+		SELECT 	COALESCE(SA3.R_E_C_N_O_,0) NREGSA3 
+				FROM 	%Table:SA3% SA3
+				WHERE  	SA3.%notDel%
+					AND SA3.A3_FILIAL 	= %XFilial:SA3%
+					AND SA3.A3_COD		= %Exp:_cCondVendedor%
+	EndSql 
+	If (_cAliasPesq)->(Eof())
+		U_ZRETMsgJson("cdcodvend","Codigo vendedor "+_cCondVendedor+" nao localizada!")
+		Break
+	Else 
+		SA3->(DbGoto((_cAliasPesq)->NREGSA3))
+	Endif 
+
 	//Tipo de Venda
 	If !Empty(_cnpjtransp) 
 		If Select((_cAliasPesq)) <> 0
@@ -750,7 +778,7 @@ Local _cOper1  		AS Character
 Local _cOper2 		AS Character
 Local _cOperIni 	AS Character
 
-Private aHeader         := {}
+Private aHeader  	:= {}				As Array
 
 	_lRet			:= .T.
 	_cOper1  		:= AllTrim(SuperGetMV("CAOA_AUT1D", ,'92'))
@@ -857,6 +885,12 @@ Begin Sequence
 	Aadd(_aRet, {461,	"qtdeitem"			, .T.	, .T., 	"Problemas com quantidade de item"})
 	Aadd(_aRet, {462,	"valorunitario"		, .T.	, .F., 	"Problemas com valor unitario"})
 	Aadd(_aRet, {463,	"cdoperacao"		, .T.	, .F., 	"Problemas com codigo operacao no item"})
+	Aadd(_aRet, {464,	"iditem"			, .T.	, .T., 	"ID item"})
+	Aadd(_aRet, {465,	"lccredito"			, .T.	, .F., 	"Limite de Credito não liberado"})
+	Aadd(_aRet, {466,	"chassi"			, .T.	, .F., 	"Nao existem Chassis disponivel para veiculo"})
+	Aadd(_aRet, {467,	"faturamento"		, .T.	, .F., 	"Problemas com o faturamento"})
+	Aadd(_aRet, {468,	"cdcodven"			, .T.	, .T., 	"Problemas com o codigo vendedor"})
+
 	Aadd(_aRet, {464,	"iditem"			, .T.	, .T., 	"ID item"})
 
 	Aadd(_aRet, {500,	"conexao"			, .F.	, .T., 	"Problemas relativo a conexão"})

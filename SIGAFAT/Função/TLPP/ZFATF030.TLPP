@@ -160,9 +160,9 @@ Begin Sequence
 		Break 
 	Endif	
 	
-	//Private lMsHelpAuto 	:= .T.  // força a gravação das informações de erro em array para manipulação da gravação ao invés de gravar direto no arquivo temporário 
-	Private lMsErroAuto 	:= .F.	// variável que define que o help deve ser gravado no arquivo de log e que as informações estão vindo à partir da rotina automática.
-	Private lAutoErrNoFile 	:= .T.  //Variavel de Controle do GetAutoGRLog
+	//Private lMsHelpAuto 	:= .T.  	As Logical // força a gravação das informações de erro em array para manipulação da gravação ao invés de gravar direto no arquivo temporário 
+	Private lMsErroAuto 	:= .F.	 	As Logical // variável que define que o help deve ser gravado no arquivo de log e que as informações estão vindo à partir da rotina automática.
+	Private lAutoErrNoFile 	:= .T.  	As Logical //Variavel de Controle do GetAutoGRLog
 
 	//Será processado produto a produto Fazer Ajustes
 	DbSelectArea("SC6")
@@ -495,6 +495,8 @@ Begin Sequence
 			Aadd(_aCab, {"VRJ_DATDIG" 	, _aCabPed[_nPos,2]	,Nil})
 		ElseIf _aCabPed[_nPos,1] == "C5_NATUREZ"
 			Aadd(_aCab, {"VRJ_NATURE" 	, _aCabPed[_nPos,2]	,Nil})
+		ElseIf _aCabPed[_nPos,1] == "C5_XCDVVEN"
+			Aadd(_aCab, {"VRJ_CODVEN" 	, _aCabPed[_nPos,2]	,Nil})
 		Endif
 	Next _nPos
 
