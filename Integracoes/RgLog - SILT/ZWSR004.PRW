@@ -208,8 +208,8 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
         oJsProd["dt_procesado"]         := "" 
         oJsProd["qt_min_dias_validade"] := "" 
         oJsProd["id_validade"]          := "" 
-        oJsProd["id_numero_serie"]      := ""                               // Verificar com o Vinicius da RGLog se estava enviando anteriormente
-        oJsProd["cd_registro"]          := AllTrim((_cAlsSB1)->B1_XNUMINM)  // Codigo do INMETRO
+        oJsProd["id_numero_serie"]      := ""                               // Verificar com o Vinicius da RGLog se estava enviando anteriormente 
+        oJsProd["cd_registro"]          := AllTrim((_cAlsSB1)->B1_XNUMINM)  // Codigo do INMETRO 
         oJsProd["cd_fornecedor"]        := "" 
         oJsProd["cd_departamento"]      := "" 
         oJsProd["cd_grupo"]             := "20"                //Fixo pelo exemplo da RgLog
@@ -229,7 +229,7 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
         oJsProd["qt_lastro"]            := ""    
         oJsProd["cd_cgc_fornecedor"]    := ""    
         oJsProd["qt_altura_palete"]     := ""    
-        oJsProd["id_controle_sequencia"]:= ""               // Conforme o Vinicius da RGLog, caso tenha serial preenche com "C", caso não tenha preenche com "N"
+        oJsProd["id_controle_sequencia"]:= ""               // Conforme o Vinicius da RGLog, caso tenha serial (id_numero_serie) preenche com "C", caso não tenha preenche com "N" 
         oJsProd["ds_complemento"]       := "" 
 
         If IsBlind()
@@ -256,7 +256,7 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
 				EndIf
 
             ENDDO
-/* TESTE
+/* TESTE - Envio de carga para RGLOG - Após o envio de carga, descomentar
             If !IsBlind()  .AND.  Funname() <> "ZPECF023"
                 ApMsgInfo("Produto integrado a RgLog com Sucesso")
             EndIf
@@ -264,7 +264,7 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
 		Else
 
 			Aadd(aErrRg, aResRg[2]) 
-			//NotificaFalha(aResRg[2]) TESTE
+			//NotificaFalha(aResRg[2]) TESTE - Envio de carga para RGLOG - Após o envio de carga, descomentar
             		
 		EndIf
 

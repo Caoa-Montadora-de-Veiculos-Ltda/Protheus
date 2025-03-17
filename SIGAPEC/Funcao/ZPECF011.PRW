@@ -297,7 +297,7 @@ Static Function ZPEC11GPIK(_oJson, _cTipo, _aRegVS1, _lDivergencia )
 				Break
 			EndIf
 		Next
-
+//  Retirado para testes da RGLOG com o eShip - o Antonio (RGLog irá avaliar qual será o processo de corte que existia no WIS)
 //		//Controlar a gravação dos dados do orçamento caso tenha 
 //		Begin Transaction 
 //			_lRet := ZPEC11VWIS(_cPicking, @_lDivergencia)//, @_lBloqInv)
