@@ -298,56 +298,56 @@ Static Function ZPEC11GPIK(_oJson, _cTipo, _aRegVS1, _lDivergencia )
 			EndIf
 		Next
 
-		//Controlar a gravação dos dados do orçamento caso tenha 
-		Begin Transaction 
-			_lRet := ZPEC11VWIS(_cPicking, @_lDivergencia)//, @_lBloqInv)
-			//DAC Selecionar processo VS5 e VS6 de carregamento e efetuar baixa
-			//SE NÃƒO TIVER PASSAR PARA PROXIMO REGISTRO
-			If _lRet 
-				For _nPos := 1 To Len(_aRegVS1)
-					VS1->(DbGoto(_aRegVS1[_nPos]))
-					_lRet := ZPEC11Separa(VS1->VS1_NUMORC, _cPicking)
-			
-					If ! _lRet
-						Exit  //sair do for
-					Endif
-					_cObs 	:= "Gravado a conferencia (VM5) para os itens de separação  corretamente no recebimento do REST, para o orçamento "+VS1->VS1_NUMORC 
-					Aadd(_aMsgCAOA, Upper(_cObs) )
-
-					//efetua a gravação da tabela para controle de picking obtenção de pesos e medidas para a nota
-					_lRet := U_ZPEC11GSZK(_oJson, /*_lGravaIni*/, _cPicking, /*_cObsMenNF*/, /*_cMarca*/, _lRet)
-					If ! _lRet
-						_cObs	:= "OCORREU PROBLEMAS NO RETORNO DE SEPARAÇÃO REFERENTE PEDIDO "+_cPicking+", PARA O ORÇAMENTO "+VS1->VS1_NUMORC+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)+" NÃƒO FOI GRAVADO" 
-						ZPEC11RMsg("divergencia",_cObs)  
-						ZPEC11EMAI({_cObs}, _cPicking ) //ENVIA EMAIL COM PROBLEMA
-						Exit  //sair do for
-					Endif
-					_cObs	:= "RETORNO DE SEPARAÇÃO REFERENTE PICKING "+_cPicking+", PARA O ORÇAMENTO "+VS1->VS1_NUMORC+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5) 
-					Aadd(_aMsgCAOA, Upper(_cObs) )
-
-					//Gravar como liberado para faturar
-					VS1->(RecLock("VS1",.F.))
-					VS1->VS1_STATUS := _cFaseFat
-					VS1->VS1_DATALT := Date()
-					VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
-					//VS1->VS1_OBSAGL	:= Upper(_cObs) +CRLF+ VS1->VS1_OBSAGL  //GAP002 sera gravado posteriormente _aMsgCAOA
-					VS1->(MsUnLock())
-
-					//Gravo dados necessario para o VS1 orçamento
-					//Atualiza TES Inteligente
-					If !U_ZPECREGFI(_cPicking, VS1->VS1_NUMORC) //cZK_XPICKI _cPicking
-						_cObs		:= 	"ERRO NA ATUALIZAÇÃO TES INTELIGENTE NO PICKING "+_cPicking+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)
-						ZPEC11EMAI({_cObs}, _cPicking )  //ENVIA E-MAIL
-						Aadd(_aMsgCAOA, Upper(_cObs) )  //GUARDA MENSAGEM  PARA GRAVAR NO ORÇAMENTO
-					EndIf
-				Next	 	 
-			Endif 
-			//Caso tenha dado problema abortar
-			If !_lRet	
-				Disarmtransaction()
-			Endif
-		End Transaction 
-		
+//		//Controlar a gravação dos dados do orçamento caso tenha 
+//		Begin Transaction 
+//			_lRet := ZPEC11VWIS(_cPicking, @_lDivergencia)//, @_lBloqInv)
+//			//DAC Selecionar processo VS5 e VS6 de carregamento e efetuar baixa
+//			//SE NÃƒO TIVER PASSAR PARA PROXIMO REGISTRO
+//			If _lRet 
+//				For _nPos := 1 To Len(_aRegVS1)
+//					VS1->(DbGoto(_aRegVS1[_nPos]))
+//					_lRet := ZPEC11Separa(VS1->VS1_NUMORC, _cPicking)
+//			
+//					If ! _lRet
+//						Exit  //sair do for
+//					Endif
+//					_cObs 	:= "Gravado a conferencia (VM5) para os itens de separação  corretamente no recebimento do REST, para o orçamento "+VS1->VS1_NUMORC 
+//					Aadd(_aMsgCAOA, Upper(_cObs) )
+//
+//					//efetua a gravação da tabela para controle de picking obtenção de pesos e medidas para a nota
+//					_lRet := U_ZPEC11GSZK(_oJson, /*_lGravaIni*/, _cPicking, /*_cObsMenNF*/, /*_cMarca*/, _lRet)
+//					If ! _lRet
+//						_cObs	:= "OCORREU PROBLEMAS NO RETORNO DE SEPARAÇÃO REFERENTE PEDIDO "+_cPicking+", PARA O ORÇAMENTO "+VS1->VS1_NUMORC+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)+" NÃƒO FOI GRAVADO" 
+//						ZPEC11RMsg("divergencia",_cObs)  
+//						ZPEC11EMAI({_cObs}, _cPicking ) //ENVIA EMAIL COM PROBLEMA
+//						Exit  //sair do for
+//					Endif
+//					_cObs	:= "RETORNO DE SEPARAÇÃO REFERENTE PICKING "+_cPicking+", PARA O ORÇAMENTO "+VS1->VS1_NUMORC+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5) 
+//					Aadd(_aMsgCAOA, Upper(_cObs) )
+//
+//					//Gravar como liberado para faturar
+//					VS1->(RecLock("VS1",.F.))
+//					VS1->VS1_STATUS := _cFaseFat
+//					VS1->VS1_DATALT := Date()
+//					VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
+//					//VS1->VS1_OBSAGL	:= Upper(_cObs) +CRLF+ VS1->VS1_OBSAGL  //GAP002 sera gravado posteriormente _aMsgCAOA
+//					VS1->(MsUnLock())
+//
+//					//Gravo dados necessario para o VS1 orçamento
+//					//Atualiza TES Inteligente
+//					If !U_ZPECREGFI(_cPicking, VS1->VS1_NUMORC) //cZK_XPICKI _cPicking
+//						_cObs		:= 	"ERRO NA ATUALIZAÇÃO TES INTELIGENTE NO PICKING "+_cPicking+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)
+//						ZPEC11EMAI({_cObs}, _cPicking )  //ENVIA E-MAIL
+//						Aadd(_aMsgCAOA, Upper(_cObs) )  //GUARDA MENSAGEM  PARA GRAVAR NO ORÇAMENTO
+//					EndIf
+//				Next	 	 
+//			Endif 
+//			//Caso tenha dado problema abortar
+//			If !_lRet	
+//				Disarmtransaction()
+//			Endif
+//		End Transaction 
+		_lRet := .T.
 		While !_lProcessa
             
 			If ! LockByName(_cChave ,.T.,.T.)
