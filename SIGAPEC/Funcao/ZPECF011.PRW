@@ -60,6 +60,10 @@ Recebe 		Json RG LOG PUT
 @ Obs		Os paremetros de token, empresa e filial serão enviados no cabeçalho reader Json
 /*/
 Static Function ZPECF011PR( _oJson )
+
+Local _cAntEmp      := cEmpAnt
+Local _cAntFil      := cFilAnt
+
 //OneGate001 - nova empresa 90 | HMB
 Local _cEmpresa     := Space(02)
 Local _cFilAtu      := Space(04)
@@ -217,6 +221,15 @@ If Len(_aRegVS1) > 0
 		VS1->(MsUnLock())
 	Next
 EndIf
+
+//Retorna empresa e filial original da abertura  - Cintia Araujo 17/03/2025
+cEmpAnt := _cAntEmp
+cFilAnt := _cAntFil
+
+RpcClearEnv() 
+RPCSetType(3) 
+RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
+
 Return _lRet
 
 
