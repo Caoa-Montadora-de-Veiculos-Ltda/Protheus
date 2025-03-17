@@ -104,7 +104,7 @@ user function ZSAPF008( aParam )
 	If nRecRep == 0
 		cQry += "	AND (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"')) "
 	Else
-		cQry += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
+		cQry += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))  + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
 	EndIf
 
 	cQry += " ORDER BY SZ7.R_E_C_N_O_ "

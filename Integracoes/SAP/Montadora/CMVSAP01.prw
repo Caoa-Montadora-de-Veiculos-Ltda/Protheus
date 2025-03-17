@@ -88,7 +88,7 @@ user function CMVSAP01( aParam )
 	If nRecRep == 0
 		cQry += " 	AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + dTos(dDataBase-nDiasErro) + "')) "
 	else
-		cQry += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
+		cQry += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E' ) "
 	EndIf
 	
 	cAliasQry := GetNextAlias()

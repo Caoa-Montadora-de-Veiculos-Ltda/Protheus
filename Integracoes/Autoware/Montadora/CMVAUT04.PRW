@@ -52,6 +52,8 @@ ElseIf lIsBlind
 		cPedVRJ := ""
 EndIf
 
+dDataIni := DtoS(SuperGetMv("MV_XDTAUTO",,Ctod('01/01/2025') )) // 12/02/25 - Cintia Araujo adicionada parametro - GAP352
+
 dbSelectArea('VRK') 
 VRK->(dbSetorder(1))
 
@@ -64,8 +66,9 @@ Else
 	cQryVRJ  += " AND VRJ.VRJ_STATUS NOT IN ('P','O','L') "							+ CRLF //P=Pend.Aprovacao; O=Pre-Aprovado; L=Aprovado
 	cQryVRJ  += " AND VRJ.VRJ_XINTEG NOT IN ('E','X') "								+ CRLF //E=Envio com Erro; X=ProcessamentoAutomatico
 	cQryVRJ  += " AND VRJ.VRJ_XINTEG <> VRJ.VRJ_STATUS "							+ CRLF
-	cQryVRJ  += " AND VRJ.VRJ_TIPVEN  = '01' "										+ CRLF
+	cQryVRJ  += " AND VRJ.VRJ_TIPVEN  IN ('01','02','03','04','05') "				+ CRLF // 12/02/25 - Cintia Araujo adicionados Tipos '02','03','04','05' - GAP352
 	cQryVRJ  += " AND VRJ.VRJ_PEDCOM  <> ' ' "										+ CRLF
+	cQryVRJ  += " AND VRJ.VRJ_DATDIG >= '"+ dDataIni +"' "							+ CRLF // 12/02/25 - Cintia Araujo adicionada data - GAP352
 EndIf
 cQryVRJ  += " AND VRJ.D_E_L_E_T_ = ' ' "											+ CRLF
 cQryVRJ  += " ORDER BY VRJ.VRJ_PEDIDO "												+ CRLF						
@@ -87,11 +90,11 @@ If (cAlsVRJ)->(!EOF())
 	If !oWsdl:ParseURL( cWsURL )
 
 		If lMsg
-			MsgInfo( "Erro de conexão com Autoware" + CRLF + CRLF +  "Não foi possivel realizar a conexão com o WS Autoware - Entre em contato com o adm do sistema IMEDIATAMENTE."+ CRLF + CRLF + "URL: "+ALLTRIM(cWsURL)+ CRLF + CRLF + "ERRO: "+ AllTrim(oWsdl:cError) , "CMVAUT04" )
+			MsgInfo( "Erro de conexao com Autoware" + CRLF + CRLF +  "Não foi possivel realizar a conexao com o WS Autoware - Entre em contato com o adm do sistema IMEDIATAMENTE."+ CRLF + CRLF + "URL: "+ALLTRIM(cWsURL)+ CRLF + CRLF + "ERRO: "+ AllTrim(oWsdl:cError) , "CMVAUT04" )
 		EndIf
 
 		cRet  := '2'
-		cErro := 'NÃ£o foi possivel Acessar o WSDL '+oWsdl:cError
+		cErro := 'Nao foi possivel Acessar o WSDL '+oWsdl:cError
 
 		U_CAOA_MONITOR( cFilant,cRet,'001','003',cErro,'','0',cSoap ,0)
 		
@@ -106,7 +109,7 @@ If (cAlsVRJ)->(!EOF())
 	If !oWsdl:SetOperation('Status')
 
 		cRet  := '2'
-		cErro := 'NÃ£o foi possivel setar a OperaÃ§Ã£o Status '+oWsdl:cError
+		cErro := 'Nao foi possivel setar a Operacao Status '+oWsdl:cError
 		U_CAOA_MONITOR( cFilant  ,cRet,'001','003',cErro,'','0',cSoap ,0)
 
 		freeObj(oWsdl)
@@ -223,7 +226,7 @@ If (cAlsVRJ)->(!EOF())
 			IF !lRet
 
 				cRet  := '2'
-				cErro := 'Nãoo foi possivel enviar o XML '+oWsdl:cError
+				cErro := 'Nao foi possivel enviar o XML '+oWsdl:cError
 
 			Else
 
@@ -236,7 +239,7 @@ If (cAlsVRJ)->(!EOF())
 				If Empty(cRetMsg)
 
 					cRet  := '2'
-					cErro := 'NÃ£o encontrado mensagem de retorno'
+					cErro := 'Nao encontrado mensagem de retorno'
 
 				Else
 
@@ -271,9 +274,9 @@ If (cAlsVRJ)->(!EOF())
 		
 			If ( FWIsInCallStack("U_ZVEIF003") .Or. FWIsInCallStack("U_VX002FIN") ) .And. !Empty(cPedVRJ)
 				If cRet == "1"
-					MsgInfo("Integração enviada com Sucesso ao Autoware !","CMVAUT04")
+					MsgInfo("Integracao enviada com Sucesso ao Autoware !","CMVAUT04")
 				Else
-					MsgInfo( "Integração com erro! Pedido não Integrado" + CRLF + CRLF +  "Por favor verificar o Monitor de Integração AutoWare", "CMVAUT04" )
+					MsgInfo( "Integracao com erro! Pedido não Integrado" + CRLF + CRLF +  "Por favor verificar o Monitor de Integracao AutoWare", "CMVAUT04" )
 				Endif
 			EndIf
 
