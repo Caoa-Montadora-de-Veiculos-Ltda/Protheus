@@ -547,11 +547,14 @@ User Function ZCMV_NFESEFAZ()
 					//cMensCli += " DT. DI.: " + DTOC(SW6->W6_DTREG_D)
 					// EIH - Tipo de Embalagem
 					//ConOut("EIH - Tipo de Embalagem")
+					//GAP146.Ajuste.no.complemento.da.nota.fiscal.de.importacao
 					If EIH->(DbSeek(xFilial("EIH")+SF1->F1_HAWB))
-						If SJF->( dbSeek(xFilial("SJF")+EIH->EIH_CODIGO) )
-							cMensCli += " EMBALAGEM: " + ALLTRIM(SJF->JF_DESC)
-							cMensCli += " QUANTIDADE: " + ALLTRIM(TRANS(EIH->EIH_QTDADE,AVSX3("EIH_QTDADE",6)))
-						EndIf
+						While EIH->(!Eof()) .And. EIH->EIH_HAWB == SF1->F1_HAWB 
+							If SJF->( dbSeek(xFilial("SJF")+EIH->EIH_CODIGO) )
+								cMensCli += " EMBALAGEM: " + ALLTRIM(SJF->JF_DESC)
+								cMensCli += " QUANTIDADE: " + ALLTRIM(TRANS(EIH->EIH_QTDADE,AVSX3("EIH_QTDADE",6)))
+							EndIf
+						EndDo
 					EndIf
 					cMensCli += " PESO BRUTO: " + ALLTRIM(TRANS(SW6->W6_PESO_BR,AVSX3("W6_PESO_BR",6)))
 					cMensCli += " PESO LIQUIDO: " + ALLTRIM(TRANS(SW6->W6_PESOL,AVSX3("W6_PESOL",6)))

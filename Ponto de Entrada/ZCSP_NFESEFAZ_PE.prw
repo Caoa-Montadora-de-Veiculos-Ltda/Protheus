@@ -3,7 +3,6 @@
 #include "Topconn.ch"
 
 User Function ZCSP_NFESEFAZ()
-
 	Local aProd   		:= PARAMIXB[1]
 	Local cMensCli		:= PARAMIXB[2]
 	Local cMensFis		:= PARAMIXB[3]
