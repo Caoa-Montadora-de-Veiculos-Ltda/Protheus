@@ -9,6 +9,7 @@ Data.....:              15/01/2021
 Descricao / Objetivo:   Recebimento automatico no Wms de itens de importação           
 ================================================================================
 */
+
 User Function ZWMSF016()
 	Local lJobAtivo	:= GetNewPar( "CMV_WMS012", .F. )
 	
@@ -363,75 +364,47 @@ Static Function ProcUnit(lJob)
 		(cTmpMnt)->(DbGoTop())
 		While (cTmpMnt)->(!Eof())
 
-			//-- Verifica se NF Foi Autorizada SEFAZ
-			If !RetSEFAZ( lJob, (cTmpMnt)->DOCTO, (cTmpMnt)->SERIE, (cTmpMnt)->CLIFOR, (cTmpMnt)->LOJA )
-				FWAlertError("Nota Fiscal não Autorizada SEFAZ", "Atenção Verificar Status da NF")
-			Else
+			//-- Verifica se o unitizador ja foi processado
+			If !RetD0R( (cTmpMnt)->Unitizador )
 
-				//-- Verifica se o unitizador ja foi processado
-				If !RetD0R( (cTmpMnt)->Unitizador )
+				//--Incrementa se houver unitizador para montagem
+				nCount++
 
-					//--Incrementa se houver unitizador para montagem
-					nCount++
+				CargaUnit( (cTmpMnt)->Invoice, (cTmpMnt)->Container, (cTmpMnt)->Unitizador )
 
-					CargaUnit( (cTmpMnt)->Invoice, (cTmpMnt)->Container, (cTmpMnt)->Unitizador )
+				//--Faço a limpeza do erro para novo processamento
+				cUpdate :=  " UPDATE " + RetSqlName("SZM")              	+ CRLF
+				cUpdate	+=  " SET ZM_LOGERR = ''"         					+ CRLF
+				cUpdate +=  " WHERE ZM_FILIAL = '" + FWxFilial("SZM") + "'"	+ CRLF    
+				cUpdate +=  " AND ZM_UNIT = '" + (cTmpMnt)->Unitizador + "'"     + CRLF
+				cUpdate +=  " AND D_E_L_E_T_ = ' ' "                        + CRLF
 
-					//--Faço a limpeza do erro para novo processamento
-					cUpdate :=  " UPDATE " + RetSqlName("SZM")              	+ CRLF
-					cUpdate	+=  " SET ZM_LOGERR = ''"         					+ CRLF
-					cUpdate +=  " WHERE ZM_FILIAL = '" + FWxFilial("SZM") + "'"	+ CRLF    
-					cUpdate +=  " AND ZM_UNIT = '" + (cTmpMnt)->Unitizador + "'"     + CRLF
-					cUpdate +=  " AND D_E_L_E_T_ = ' ' "                        + CRLF
+				If TcSqlExec(cUpdate) < 0
+					Help( ,, "Caoa",, TcSqlError() , 1, 0)
+				EndIf
 
-					If TcSqlExec(cUpdate) < 0
-						Help( ,, "Caoa",, TcSqlError() , 1, 0)
-					EndIf
+				nLocks := 0
+				//--Verifica Lock na SB2 antes de acionar a geração do unitizador
+				While U_ZGENLOCK( ,"SB2" ,__aRecSB2 )
+					nLocks++
+					IncProc("Aguardando liberação de registro para seguir com o processamento , tentativa " + cValToChar(nLocks) )
+					Sleep(60000) //--Para o processamento por 1 minuto
+				EndDo
 
-					nLocks := 0
-					//--Verifica Lock na SB2 antes de acionar a geração do unitizador
-					While U_ZGENLOCK( ,"SB2" ,__aRecSB2 )
-						nLocks++
-						IncProc("Aguardando liberação de registro para seguir com o processamento , tentativa " + cValToChar(nLocks) )
-						Sleep(60000) //--Para o processamento por 1 minuto
-					EndDo
+				__aRecSB2 := {} //--Limpa recnos para o proximo unitizador
 
-					__aRecSB2 := {} //--Limpa recnos para o proximo unitizador
-
-					bError := ErrorBlock( { |oError| GrvErro( oError ) } )
-					Begin Sequence
+				bError := ErrorBlock( { |oError| GrvErro( oError ) } )
+				Begin Sequence
+					
+					(cTmpUnit)->( DbGoTop() )
+					If (cTmpUnit)->( !Eof() )
 						
-						(cTmpUnit)->( DbGoTop() )
-						If (cTmpUnit)->( !Eof() )
-							
-							If !lJob
-								//-- Incrementa a mensagem na régua.
-								IncProc("Processando a montagem do unitizador: " + AllTrim((cTmpMnt)->Unitizador) )
-							EndIf
-
-							If !( MontaUnit((cTmpUnit)->armazem, (cTmpUnit)->localiz) )
-								
-								//--Tratamento pra evitar erro na função utl_raw.cast_to_raw que suporta no maximo 2000 caracteres
-								If Len( __cErro ) > 2000
-									__cErro := SubStr(__cErro, 1, 2000)
-								EndIf
-
-								//--Grava log de erro
-								cUpdate :=  " UPDATE " + RetSqlName("SZM")              				+ CRLF
-								cUpdate	+=  " SET ZM_LOGERR = utl_raw.cast_to_raw('" + __cErro + "') "	+ CRLF
-								cUpdate +=  " WHERE ZM_FILIAL = '" + FWxFilial("SZM") + "'"				+ CRLF    
-								cUpdate +=  " AND ZM_UNIT = '" + (cTmpMnt)->Unitizador + "'"     		+ CRLF
-								cUpdate +=  " AND D_E_L_E_T_ = ' ' "                        			+ CRLF
-
-								If TcSqlExec(cUpdate) < 0
-									Help( ,, "Caoa",, TcSqlError() , 1, 0)
-								EndIf
-							EndIf
-
+						If !lJob
+							//-- Incrementa a mensagem na régua.
+							IncProc("Processando a montagem do unitizador: " + AllTrim((cTmpMnt)->Unitizador) )
 						EndIf
 
-					Recover
-
-						If !Empty(__cErro)
+						If !( MontaUnit((cTmpUnit)->armazem, (cTmpUnit)->localiz) )
 							
 							//--Tratamento pra evitar erro na função utl_raw.cast_to_raw que suporta no maximo 2000 caracteres
 							If Len( __cErro ) > 2000
@@ -440,7 +413,7 @@ Static Function ProcUnit(lJob)
 
 							//--Grava log de erro
 							cUpdate :=  " UPDATE " + RetSqlName("SZM")              				+ CRLF
-							cUpdate	+=  " SET ZM_LOGERR = utl_raw.cast_to_raw( '" + __cErro + "') "	+ CRLF
+							cUpdate	+=  " SET ZM_LOGERR = utl_raw.cast_to_raw('" + __cErro + "') "	+ CRLF
 							cUpdate +=  " WHERE ZM_FILIAL = '" + FWxFilial("SZM") + "'"				+ CRLF    
 							cUpdate +=  " AND ZM_UNIT = '" + (cTmpMnt)->Unitizador + "'"     		+ CRLF
 							cUpdate +=  " AND D_E_L_E_T_ = ' ' "                        			+ CRLF
@@ -450,17 +423,39 @@ Static Function ProcUnit(lJob)
 							EndIf
 						EndIf
 
-					End Sequence
+					EndIf
 
-					//Restaurando bloco de erro do sistema
-					ErrorBlock(bError)
+				Recover
 
-				EndIf
+					If !Empty(__cErro)
+						
+						//--Tratamento pra evitar erro na função utl_raw.cast_to_raw que suporta no maximo 2000 caracteres
+						If Len( __cErro ) > 2000
+							__cErro := SubStr(__cErro, 1, 2000)
+						EndIf
 
-				//--Faço a limpeza dos dados do unitizador para o novo processamento
-				If TcSqlExec(" DELETE FROM " + oTempUnit:GetRealName()) < 0
-					Help( ,, "Caoa",, TcSqlError() , 1, 0)
-				EndIf
+						//--Grava log de erro
+						cUpdate :=  " UPDATE " + RetSqlName("SZM")              				+ CRLF
+						cUpdate	+=  " SET ZM_LOGERR = utl_raw.cast_to_raw( '" + __cErro + "') "	+ CRLF
+						cUpdate +=  " WHERE ZM_FILIAL = '" + FWxFilial("SZM") + "'"				+ CRLF    
+						cUpdate +=  " AND ZM_UNIT = '" + (cTmpMnt)->Unitizador + "'"     		+ CRLF
+						cUpdate +=  " AND D_E_L_E_T_ = ' ' "                        			+ CRLF
+
+						If TcSqlExec(cUpdate) < 0
+							Help( ,, "Caoa",, TcSqlError() , 1, 0)
+						EndIf
+					EndIf
+
+				End Sequence
+
+				//Restaurando bloco de erro do sistema
+				ErrorBlock(bError)
+
+			EndIf
+
+			//--Faço a limpeza dos dados do unitizador para o novo processamento
+			If TcSqlExec(" DELETE FROM " + oTempUnit:GetRealName()) < 0
+				Help( ,, "Caoa",, TcSqlError() , 1, 0)
 			EndIf
 
 			(cTmpMnt)->( DbSkip() )
@@ -484,20 +479,6 @@ Static Function ProcUnit(lJob)
 
 Return
 
-Static Function RetSEFAZ( lJob, cNota, cSerie, cCliFor, cLoja )
-
-	Local lRetSefaz := .T.
-
-	DBSelectArea("SF1")
-	SF1->(DbSetOrder(1))
-
-	If SF1->(!DbSeek( xFilial("SF1") + cSerie + cNota + cCliFor + cLoja))
-		lRetSefaz := .F.
-	Else
-		lRetSefaz := IIF( Empty(SF1->F1_CHVNFE),  .F., .T.)
-	EndIf
-
-Return(lRetSefaz)
 /*
 =====================================================================================
 Programa.:              MontaUnit
@@ -798,9 +779,9 @@ Static Function RetCompl( cBL, cInvoice, cForn, cLoja, nQtd, nQtdUni, cPerc )
 	cQry  +=  "		AND SZM.ZM_LOJA    = '" + cLoja + "' " + CRLF 
  	cQry  +=  "		AND SZM.D_E_L_E_T_ = ' ' " + CRLF
 	cQry  +=  " GROUP BY SZM.ZM_FORNEC, SZM.ZM_LOJA " + CRLF
- 
+
 	cQry	:= ChangeQuery( cQry )
- 
+
 	DbUseArea( .T., "TOPCONN", TcGenQry(,,cQry), cTMP, .T., .T. )
 
 	DbSelectArea(cTMP)
@@ -810,8 +791,7 @@ Static Function RetCompl( cBL, cInvoice, cForn, cLoja, nQtd, nQtdUni, cPerc )
 		
 		RetD0Q( @nQtdUni, @nQtdClas)
 
-//		cPerc := cValToChar( Round( nQtdClas / nQtd)* 100, 2 ) ) + "%"
-		cPerc := cValToChar( Round((nQtd*100)/nQtdClas,2) ) + "%"
+		cPerc := cValToChar( Round( nQtdClas / nQtd * 100, 2 ) ) + "%"
 	EndIf
 
 	(cTMP)->( DbCloseArea() )
@@ -1476,8 +1456,7 @@ Static Function zTmpInv(lJob)
 		cQuery  += 	" 	AND SW9.W9_FORLOJ BETWEEN '" + MV_PAR07 + "' AND '" + MV_PAR08 + "' " + CRLF  
 		cQuery  +=  "  	AND SW9.D_E_L_E_T_ = ' ' " + CRLF
 		cQuery  +=  "  GROUP BY ZM_FILIAL, ZM_INVOICE, ZM_BL, ZM_FORNEC, ZM_LOJA, W9_HAWB " + CRLF
-		cQuery  +=  "  ORDER BY ZM_FILIAL, ZM_BL, ZM_FORNEC, ZM_LOJA, W9_HAWB, ZM_INVOICE " + CRLF
-//		cQuery  +=  "  ORDER BY ZM_BL, ZM_INVOICE " + CRLF
+		cQuery  +=  "  ORDER BY ZM_BL, ZM_INVOICE " + CRLF
 		
 	ELSE
 
@@ -1496,21 +1475,13 @@ Static Function zTmpInv(lJob)
 		cQuery  +=  "  	AND SZM.ZM_SERIE >= '" + iif( MV_PAR09 == "CKD" , MV_PAR09 , space(3) ) + "' " + CRLF
 		cQuery  +=  "   AND SZM.ZM_SERIE <= '" + iif( MV_PAR10 == "CKD" , MV_PAR10 , space(3) ) + "' " + CRLF
 		cQuery  +=  "	AND SZM.D_E_L_E_T_ = ' ' " + CRLF
-		cQuery  +=  "  GROUP BY ZM_FILIAL, ZM_BL, ZM_FORNEC, ZM_LOJA, ZM_XPROC, ZM_INVOICE " + CRLF
-		cQuery  +=  "  ORDER BY ZM_FILIAL, ZM_BL, ZM_FORNEC, ZM_LOJA, ZM_XPROC, ZM_INVOICE " + CRLF
+		cQuery  +=  "  GROUP BY ZM_FILIAL, ZM_INVOICE, ZM_BL, ZM_FORNEC, ZM_LOJA, ZM_XPROC " + CRLF
 
 	ENDIF
 
 	cQuery	:= ChangeQuery( cQuery )
+
 	DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasTmp, .T., .T. )
-
-	/*
-	oTempInv:AddIndex( "03", { "Filial","BL","Fornecedor","Loja","Processo","Invoice" } )
-
-	IndRegua(cAliasTmp, cIndice1, "TRE_PROD+TRE_ARM+TRE_LOTE" ,,, "Indice Produto...")
-	dbClearIndex()
-	dbSetIndex(cIndice1+OrdBagExt())
-        */
 
 	DbSelectArea(cAliasTmp)
 	(cAliasTmp)->(dbGoTop())
@@ -1541,8 +1512,6 @@ Static Function zTmpInv(lJob)
 		oTempInv:AddIndex( "02", { "Invoice" } )
 		oTempInv:Create()
 
-		cChaveP := ''
-
 		(cAliasTmp)->(dbGoTop())
 		While (cAliasTmp)->(!Eof())
 			__cProcess	:= (cAliasTmp)->W9_HAWB
@@ -1554,59 +1523,35 @@ Static Function zTmpInv(lJob)
 			RetCompl( (cAliasTmp)->ZM_BL, (cAliasTmp)->ZM_INVOICE, (cAliasTmp)->ZM_FORNEC, (cAliasTmp)->ZM_LOJA, @nQtd, @nQtdUni, @cPerc )
 
 			cMsgErro := RetErro( (cAliasTmp)->ZM_INVOICE )
-			lRecno   := .F.
 
-	//		(cAliasTmp)->(DbSeek( AllTrim( (cAliasTmp)->ZM_FILIAL ) + "-" + FWFilialName() + (cAliasTmp)->ZM_BL + (cAliasTmp)->ZM_FORNEC + (cAliasTmp)->ZM_LOJA + (cAliasTmp)->W9_HAWB + (cAliasTmp)->ZM_INVOICE))
-
-			If cChaveP <> AllTrim( (cAliasTmp)->ZM_FILIAL ) + "-" + FWFilialName() + (cAliasTmp)->ZM_BL + (cAliasTmp)->ZM_FORNEC + (cAliasTmp)->ZM_LOJA + (cAliasTmp)->W9_HAWB
-				lRecno  := .T.
-				cChaveP := AllTrim( (cAliasTmp)->ZM_FILIAL ) + "-" + FWFilialName() + (cAliasTmp)->ZM_BL + (cAliasTmp)->ZM_FORNEC + (cAliasTmp)->ZM_LOJA + (cAliasTmp)->W9_HAWB
-			Else
-				(cTmpInv)->(DBGoBottom())
-			EndIf
- 
 			If lJob
 				If cPerc == "100%" .And. ( (nQtd - nQtdUni) > 0 )
-					If RecLock(cTmpInv,lRecno)
+					If RecLock(cTmpInv,.T.)
 						(cTmpInv)->Filial		:= AllTrim( (cAliasTmp)->ZM_FILIAL ) + "-" + FWFilialName()
+						(cTmpInv)->Percentual	:= cPerc
+						(cTmpInv)->Invoice		:= (cAliasTmp)->ZM_INVOICE
 						(cTmpInv)->BL			:= (cAliasTmp)->ZM_BL
 						(cTmpInv)->Fornecedor	:= (cAliasTmp)->ZM_FORNEC
 						(cTmpInv)->Loja			:= (cAliasTmp)->ZM_LOJA 
+						(cTmpInv)->Qtd			:= nQtd
+						(cTmpInv)->QtdUni		:= nQtdUni
 						(cTmpInv)->Processo		:= (cAliasTmp)->W9_HAWB
-						If lRecno
-							(cTmpInv)->Invoice		:= (cAliasTmp)->ZM_INVOICE
-							(cTmpInv)->Percentual	:= cPerc
-							(cTmpInv)->Qtd			:= nQtd
-							(cTmpInv)->QtdUni		:= nQtdUni
-							(cTmpInv)->MsgErro		:= cMsgErro
-						Else
-							(cTmpInv)->Percentual	+= cPerc
-							(cTmpInv)->Qtd			+= nQtd
-							(cTmpInv)->QtdUni		+= nQtdUni
-							(cTmpInv)->MsgErro		+= cMsgErro
-						EndIf
+						(cTmpInv)->MsgErro		:= cMsgErro
 						(cTmpInv)->(MsUnLock())
 					EndIf
 				EndIf
 			Else 
-				If RecLock(cTmpInv,lRecno)
+				If RecLock(cTmpInv,.T.)
 					(cTmpInv)->Filial		:= AllTrim( (cAliasTmp)->ZM_FILIAL ) + "-" + FWFilialName()
+					(cTmpInv)->Percentual	:= cPerc
+					(cTmpInv)->Invoice		:= (cAliasTmp)->ZM_INVOICE
 					(cTmpInv)->BL			:= (cAliasTmp)->ZM_BL
 					(cTmpInv)->Fornecedor	:= (cAliasTmp)->ZM_FORNEC
 					(cTmpInv)->Loja			:= (cAliasTmp)->ZM_LOJA
+					(cTmpInv)->Qtd			:= nQtd
+					(cTmpInv)->QtdUni		:= nQtdUni
 					(cTmpInv)->Processo		:= (cAliasTmp)->W9_HAWB
-					If lRecno
-						(cTmpInv)->Invoice		:= (cAliasTmp)->ZM_INVOICE
-						(cTmpInv)->Percentual	:= cPerc
-						(cTmpInv)->Qtd			:= nQtd
-						(cTmpInv)->QtdUni		:= nQtdUni
-						(cTmpInv)->MsgErro		:= cMsgErro
-					Else
-						(cTmpInv)->Percentual	:= cValToChar( Val((cTmpInv)->Percentual) +  Val(cPerc)) +'%'
-						(cTmpInv)->Qtd			+= nQtd
-						(cTmpInv)->QtdUni		+= nQtdUni
-						(cTmpInv)->MsgErro		+= cMsgErro
-					EndIf
+					(cTmpInv)->MsgErro		:= cMsgErro
 					(cTmpInv)->(MsUnLock())
 				EndIf
 			EndIf
@@ -2015,35 +1960,23 @@ Static Function zGeraD0Q()
 
 		If ParamBox( aPergs ,"Parametros de execução" ,@aRet )
 
-			cQuery :=        " SELECT SD1.D1_NUMSEQ"
-			cQuery += CRLF + "   FROM "+RetSqlName('SD1')+" SD1"
-			cQuery += CRLF + "  INNER JOIN "+RetSqlName('NNR')+ " NNR"
-			cQuery += CRLF + "     ON NNR.NNR_FILIAL = '"+xFilial('NNR')+"'"
-			cQuery += CRLF + "    AND NNR.NNR_CODIGO = SD1.D1_LOCAL"
-			cQuery += CRLF + "    AND NNR.NNR_AMZUNI = '1'"
-			cQuery += CRLF + "    AND NNR.D_E_L_E_T_ = ' '"
-			
-			//**************** Inicio -  GAP345 -> 28/01/2025 - CINTIA ARAUJO - Filtro para fazer somenete NFs Autorizadas pela SEFAZ
-			cQuery += CRLF + "  INNER JOIN "+RetSqlName('SF1')+ " SF1"
-			cQuery += CRLF + "     ON SF1.F1_FILIAL  = '"+xFilial('SF1')+"'"
-			cQuery += CRLF + "    AND SF1.F1_DOC     = SD1.D1_DOC    
-			cQuery += CRLF + "    AND SF1.F1_SERIE   = SD1.D1_SERIE  
-			cQuery += CRLF + "    AND SF1.F1_FORNECE = SD1.D1_FORNECE
-			cQuery += CRLF + "    AND SF1.F1_LOJA    = SD1.D1_LOJA   			
-			cQuery += CRLF + "    AND SF1.F1_CHVNFE  <> ' '"
-			cQuery += CRLF + "    AND SF1.D_E_L_E_T_ = ' '"
-			//**************** FIm    -  GAP345 -> 28/01/2025 - CINTIA ARAUJO - Filtro para fazer somenete NFs Autorizadas pela SEFAZ
-
-			cQuery += CRLF + "  WHERE SD1.D1_FILIAL = '"+xFilial('SD1')+"'"
-			cQuery += CRLF + "    AND SD1.D1_DOC    = '"+ AllTrim( aRet[1] ) +"'"
-			cQuery += CRLF + "    AND SD1.D1_SERIE  = '"+ AllTrim( aRet[2] ) +"'"
-			cQuery += CRLF + "    AND SD1.D1_FORNECE = '"+ AllTrim( aRet[3] ) +"'"
-			cQuery += CRLF + "    AND SD1.D1_LOJA   = '"+ AllTrim( aRet[4] ) +"'"
-			cQuery += CRLF + "    AND SD1.D1_TES = ' '"
-			cQuery += CRLF + "    AND SD1.D1_IDDCF = ' '"
-			cQuery += CRLF + "    AND SD1.D1_QUANT  > 0"
-			cQuery += CRLF + "    AND SD1.D1_OP     = ' '"
-			cQuery += CRLF + "    AND SD1.D_E_L_E_T_= ' '"
+			cQuery := " SELECT SD1.D1_NUMSEQ"
+			cQuery +=   " FROM "+RetSqlName('SD1')+" SD1"
+			cQuery +=  " INNER JOIN "+RetSqlName('NNR')+ " NNR"
+			cQuery +=     " ON NNR.NNR_FILIAL = '"+xFilial('NNR')+"'"
+			cQuery +=    " AND NNR.NNR_CODIGO = SD1.D1_LOCAL"
+			cQuery +=    " AND NNR.NNR_AMZUNI = '1'"
+			cQuery +=    " AND NNR.D_E_L_E_T_ = ' '"
+			cQuery +=  " WHERE SD1.D1_FILIAL = '"+xFilial('SD1')+"'"
+			cQuery +=    " AND SD1.D1_DOC    = '"+ AllTrim( aRet[1] ) +"'"
+			cQuery +=    " AND SD1.D1_SERIE  = '"+ AllTrim( aRet[2] ) +"'"
+			cQuery +=    " AND SD1.D1_FORNECE = '"+ AllTrim( aRet[3] ) +"'"
+			cQuery +=    " AND SD1.D1_LOJA   = '"+ AllTrim( aRet[4] ) +"'"
+			cQuery +=    " AND SD1.D1_TES = ' '"
+			cQuery +=    " AND SD1.D1_IDDCF = ' '"
+			cQuery +=    " AND SD1.D1_QUANT  > 0"
+			cQuery +=    " AND SD1.D1_OP     = ' '"
+			cQuery +=    " AND SD1.D_E_L_E_T_= ' '"
 			cQuery := ChangeQuery(cQuery)
 			
 			cAliasSD1 := GetNextAlias()
@@ -2062,6 +1995,9 @@ Static Function zGeraD0Q()
 					EndIF
 					(cAliasSD1)->(dbSkip())
 				EndDo
+			EndIf
+			
+			(cAliasSD1)->(dbCloseArea())
 
 			//--Preenchimento da TES para os casos em que ocorre falha na classificação
 			cUpdate :=  " UPDATE " + RetSqlName("SD1")              	+ CRLF
@@ -2074,14 +2010,10 @@ Static Function zGeraD0Q()
 			cUpdate +=  " AND D1_TES = ' ' "                       		+ CRLF
 			cUpdate +=  " AND D_E_L_E_T_ = ' ' "                      	+ CRLF
 
-				If TcSqlExec(cUpdate) < 0
-					Help( ,, "Caoa",, TcSqlError() , 1, 0)
-				EndIf
-			Else
-				FWAlertError("Nota Fiscal não Autorizada SEFAZ", "Atenção Verificar Status da NF")
+			If TcSqlExec(cUpdate) < 0
+				Help( ,, "Caoa",, TcSqlError() , 1, 0)
 			EndIf
-			
-			(cAliasSD1)->(dbCloseArea())
+
 		EndIf
 
 		RestInter() //-- Restaura estado dos parâmetros
