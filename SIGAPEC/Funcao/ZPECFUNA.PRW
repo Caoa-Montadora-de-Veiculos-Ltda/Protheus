@@ -15,7 +15,7 @@ Responsavel pelas funcoes customizadas com utilizades em outros programas
 #include "tbiconn.ch"
 #define CRLF chr(13) + chr(10)
  
-Static oZPEC08Peca  := DMS_Peca():New()
+Static oZPEC08Peca  := DMS_Peca():New() 
 
 /*/{Protheus.doc} XOFUNLIB
 Liberar orcamento verifica se esta dispon√≠vel para separac„o e grava separac„o

@@ -5,7 +5,7 @@
 //#include "PROTHEUS.CH" 
 #include "ZPECF008.CH"
 
-#define CRLF chr(13) + chr(10)
+#define CRLF chr(13) + chr(10) 
 
 Static oZPEC08Peca  := DMS_Peca():New()
 Static _oSaldoPec	:= SaldoCAOAPEC():New()  //GAP098 | Desmembrar itens bloqueados por inventário - Alteração funcionalidade de verificação saldo WIS e Protheus DAC 08/11/2023

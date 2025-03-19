@@ -12,7 +12,7 @@
 #INCLUDE "FWFILTER.CH"
 #Include "FWMVCDef.ch"
 
-#define CRLF chr(13) + chr(10)
+#define CRLF chr(13) + chr(10) 
 
 /*/{Protheus.doc} ZPECF042
 @param  	
