@@ -11,6 +11,8 @@ Doc. Origem:            Projeto
 Solicitante:            Projeto
 Uso......:              CAOA Montadora de Veiculos
 Obs......:              
+@changed    GAP351 - Fontes com código da Empresa fixos ==> DAC 20/03/2025
+            Parametrizar empresa e filial estava fixo
 =====================================================================================
 */
 
@@ -18,6 +20,8 @@ User Function CMVETQ01()
 
 Local oDLg
 Local bGetDir := {|| cDiretorio := cGetFile ( , "Selecione o arquivo:", 1,, .F., GETF_LOCALHARD )}
+// GAP351 - Fontes com código da Empresa fixos
+Local _cFilial  := AllTrim(SuperGetMv("CMV_CMVET1",.F.,""))   //2010022001
 
 
 Private cDir	    := 'C:\TEMP\'
@@ -30,21 +34,26 @@ Private nTam       := 15
 Private nDec       := 5
 Private cPict      := '@E 999,999,999.99999'
 
-cDiretorio := cDiretorio + Space(100-Len(cDiretorio))
 
-Define MSDialog oDlg Title cTitulo From 0,0 TO 10,80 Of oMainWnd
-	@ 0.2,1	 Say "Arquivo:"
-	@ 0.2,7	 MSGet cDiretorio SIZE 200,8 Picture "@!"  Valid (Vazio() .OR. IIF(!File(AllTrim(cDiretorio)),(MsgStop("Arquivo Inválido!"),.F.),.T.)) When .F. Of oDlg
-	@ 2,250   BUTTON "..."              SIZE 12,12 ACTION (Eval(bGetDir))                  Pixel OF oDlg
-	@ 50,155  BUTTON "Etiqueta"         SIZE 60,12 ACTION (Atu_dados())                      Pixel OF oDlg
-    @ 50,055  BUTTON "Atualiza SB5"     SIZE 60,12 ACTION (Atu_SB5())                      Pixel OF oDlg
-	@ 50,230 BUTTON "Sair"             SIZE 60,12 ACTION (oDlg:End())    				  Pixel OF oDlg
+	If Empty(_cFilial)
+		FWAlertWarning("Não informado parametro CMV_CMVET1, este parametro indica a filial a ser processada.","ATENÇÃO")
+		Return Nil	
+	Endif 
+	cDiretorio := cDiretorio + Space(100-Len(cDiretorio))
 
-Activate MSDialog oDlg Centered
+	Define MSDialog oDlg Title cTitulo From 0,0 TO 10,80 Of oMainWnd
+		@ 0.2,1	 Say "Arquivo:"
+		@ 0.2,7	 MSGet cDiretorio SIZE 200,8 Picture "@!"  Valid (Vazio() .OR. IIF(!File(AllTrim(cDiretorio)),(MsgStop("Arquivo Inválido!"),.F.),.T.)) When .F. Of oDlg
+		@ 2,250   BUTTON "..."              SIZE 12,12 ACTION (Eval(bGetDir))                  	Pixel OF oDlg
+		@ 50,155  BUTTON "Etiqueta"         SIZE 60,12 ACTION (Atu_dados(_cFilial))        		Pixel OF oDlg
+	    @ 50,055  BUTTON "Atualiza SB5"     SIZE 60,12 ACTION (Atu_SB5(_cFilial))         		Pixel OF oDlg
+		@ 50,230  BUTTON "Sair"             SIZE 60,12 ACTION (oDlg:End())    				  	Pixel OF oDlg
+
+	Activate MSDialog oDlg Centered
 	
-Return
+Return Nil
 ************************************************************************************************************
-Static Function Atu_dados
+Static Function Atu_dados(_cFilial)
 Local cLinha       := ''
 Local cArqRet      := ''
 Local aDados	   := {} 
@@ -66,7 +75,8 @@ While !FT_FEof()
 	If !D0Y->( dbSeek( '2010022001'+PADR(Alltrim(aDados[01]),40,' ')) ) 
 		nCont2++
 		RecLock("D0Y",.T.)
-		D0Y->D0Y_FILIAL	:= '2010022001'
+		//D0Y->D0Y_FILIAL	:= '2010022001'
+		D0Y->D0Y_FILIAL	:= _cFilial
 		D0Y->D0Y_IDUNIT	:= Alltrim(aDados[01])
 		D0Y->D0Y_DATGER	:= Date()		// Data Geração  *
 		D0Y->D0Y_HORGER	:= Time()		// Hora Geração *
@@ -83,7 +93,7 @@ msgAlert('alteração finalizada, Incluídos :'+Alltrim(STR(nCont2))+' de '+Alltrim
 
 Return
 ************************************************************************************************************
-Static Function Atu_SB5
+Static Function Atu_SB5(_cFilial)
 Local cLinha       := ''
 Local cArqRet      := ''
 Local aDados	   := {} 

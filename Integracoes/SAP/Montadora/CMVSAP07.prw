@@ -18,6 +18,8 @@ Doc. Origem:            MIT044 - R03PT - Especificação de Personalização - SAP -
 Solicitante:            CAOA
 Uso......:              Integrações SAP vs Protheus
 Obs......:				WS ja deve estar com alguma filial Aberta
+@changed    GAP351 - Fontes com código da Empresa fixos ==> DAC 20/03/2025
+            Parametrizar empresa e filial estava fixo
 =====================================================================================
 */
  
@@ -40,31 +42,35 @@ Descricao / Objetivo:   Metodo para Inclusão do Lancto contabil vindos do SAP
 */
 WSMETHOD IncLancto WSRECEIVE WSDADOS WSSEND WSRETORNO WSSERVICE CMVSAP07
 	
-	Local bError 	:= ErrorBlock( { |oError| MyError( oError ) } )
-	Local aRetorno	:= {}
-	Local _cEmpresa := "01"
-	Local _cFilAtu	:= ::WSDADOS:cabecalho:FilialProtheus
-	Local cxFilial	:= "2010022001"
+Local bError 	:= ErrorBlock( { |oError| MyError( oError ) } )
+Local aRetorno	:= {}
+Local _cFilAtu	:= ::WSDADOS:cabecalho:FilialProtheus
+// GAP351 - Fontes com código da Empresa fixos
+//Local _cEmpresa := "01"
+//Local cxFilial := "2010022001"
+Local _cEmpresa := ""
+Local cxFilial	:= ""
+Local _cMatriz  := AllTrim(SuperGetMv("CMV_MATE01",.F.,"01;2010022001"))
+Local _aMatriz  := StrTokArr2(_cMatriz,";")
 
 	BEGIN SEQUENCE
-		
+		_cEmpresa 	:= _aMatriz[1]
+		cxFilial	:= _aMatriz[2]
+
 		cFilAnt := cxFilial
 		if _cFilAtu == cxFilial
-
 			RpcClearEnv()
 			RPCSetType(3)
 			RpcSetEnv(_cEmpresa, _cFilAtu,,,,GetEnvServer(),{ })
 			
 			Conout("[CMVSAP07] Conectando " + DTOC(dDATABASE) + " - " + TIME() )
 			
-			aRetorno := xIncCT2(::WSDADOS)
+			aRetorno := xIncCT2(::WSDADOS, _aMatriz)
 
 			Conout("[CMVSAP07] Disconetando  " + DTOC(dDATABASE) + " - " + TIME() )		
 		else
-		
 			AADD(aRetorno, "3"	 )//Status
 			AADD(aRetorno, "Empresa Protheus não encontrada" )//Msg
-		
 		ENDIF
 	RECOVER
 		Conout('Problema Ocorreu as Horas: ' + TIME() )
@@ -88,46 +94,43 @@ Return .T.
 Função:              	xIncCT2 //CMVIDSAP
 Data.....:           	20/02/2019
 Descricao / Objetivo:   Função que recebe/Trata as informações para chamada do Execauto CTBA102 (Inclusão de lancto contabil) 
+@changed    GAP351 - Fontes com código da Empresa fixos ==> DAC 20/03/2025
+            Parametrizar empresa e filial estava fixo
 ============================================================================================================================================
 */
-Static Function xIncCT2(oDados)
+Static Function xIncCT2(oDados, _aMatriz)
+Local aRet		:= {}
+Local cLote 	:= SUPERGETMV("CMV_LCTSAP", Nil, "009900")
+Local cSubLote	:= "001"
+Local cDoc		:= ""
+Local cDocCTF	:= ""
+Local cDocCTFX  := "000001"
+Local cDocCT2	:= "000001"
+Local cErro 	:= ""
+//Local CTF_LOCK	:= 0
+Local nTamHis 	:= TamSX3("CT2_HIST")[1] 
 
-	Local aRet		:= {}
-	
-	Local cLote 	:= SUPERGETMV("CMV_LCTSAP", Nil, "009900")
-	Local cSubLote	:= "001"
-	Local cDoc		:= ""
-	Local cDocCTF	:= ""
-	Local cDocCTFX  := "000001"
-	Local cDocCT2	:= "000001"
-	Local cErro 	:= ""
-	//Local CTF_LOCK	:= 0
-	
-	Local nTamHis 	:= TamSX3("CT2_HIST")[1] 
-	
-	Local nI 		:= 0
+Local nI 		:= 0
+Local aErro 	:= {}
+Local aItem		:= {}
+Local aItens 	:= {}
+Local aCab 		:= {}
+//Local oSubLote
+//Local oDoc
+//Local oLote
+Local dDataLanc := StoD(oDados:cabecalho:DataLancto) 
+Local aCont		:= nil
 
-	Local aErro 	:= {}
-	Local aItem		:= {}
-	Local aItens 	:= {}
-	Local aCab 		:= {}
-	
-	//Local oSubLote
-	//Local oDoc
-	//Local oLote
-
-	Local dDataLanc := StoD(oDados:cabecalho:DataLancto) 
-	Local aCont		:= nil
-	
-	Private cFilCT1	:= "          " // xFilial("CT1")
-	Private cFilCTT	:= "          " // xFilial("CTT")
-	Private cFilCTH	:= "          " // xFilial("CTH")
-	Private cFilCTF	:= "2010022001" // xFilial("CTF")
-	Private cFilCTD := "          " // xFilial("CTD")
-	private lMsHelpAuto     := .T. // Se .T. direciona as mensagens de help para o arq. de log
-	private lMsErroAuto     := .F.
-	private lAutoErrNoFile  := .T. // Precisa estar como .T. para GetAutoGRLog() retornar o array com erros
-	Private lSubLote 		:= Empty(cSubLote)
+Private cFilCT1	:= "          " // xFilial("CT1")
+Private cFilCTT	:= "          " // xFilial("CTT")
+Private cFilCTH	:= "          " // xFilial("CTH")
+//Private cFilCTF	:= "2010022001" // xFilial("CTF")
+Private cFilCTF	:= _aMatriz[2] // xFilial("CTF")
+Private cFilCTD := "          " // xFilial("CTD")
+private lMsHelpAuto     := .T. // Se .T. direciona as mensagens de help para o arq. de log
+private lMsErroAuto     := .F.
+private lAutoErrNoFile  := .T. // Precisa estar como .T. para GetAutoGRLog() retornar o array com erros
+Private lSubLote 		:= Empty(cSubLote)
 
 	aCont := xValGer(oDados)//Validações para processeguir com o lançamento
 	
@@ -220,7 +223,9 @@ Static Function xIncCT2(oDados)
 			aItem := {}
 			
 			//AADD(aItem,{'CT2_FILIAL' 	 , oDados:cabecalho:FilialProtheus 						, NIL})
-			AADD(aItem,{'CT2_FILIAL' 	 , '2010      ' 										, NIL})
+			//GAP351 - Fontes com código da Empresa fixos ==> DAC 20/03/2025
+			//AADD(aItem,{'CT2_FILIAL' 	 , '2010      ' 										, NIL})
+			AADD(aItem,{'CT2_FILIAL' 	 , FwxFilial("CT2") 										, NIL})
 			AADD(aItem,{'CT2_LINHA'  	 , oDados:itens[nI]:Item 		   						, NIL})
 			AADD(aItem,{'CT2_DC'  	 	 , oDados:itens[nI]:TipoLancto	   						, NIL})
 			AADD(aItem,{'CT2_MOEDLC'	 ,'01' 							   						, NIL})

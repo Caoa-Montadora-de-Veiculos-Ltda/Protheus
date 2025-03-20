@@ -16,6 +16,8 @@ Doc. Origem:            MIT044 - R03PT - Especificação de Personalização - SAP -
 Solicitante:            CAOA
 Uso......:              
 Obs......:				11/04/22 - A.Carlos - _cFilial Filial p/ acesso a Base da Empresa
+@changed    GAP351 - Fontes com código da Empresa fixos ==> DAC 20/03/2025
+            Parametrizar empresa e filial estava fixo
 ==============================================================================================================
 */                     
 
@@ -58,15 +60,23 @@ WSService CMVSAP06 Description "Retorno de Integração SAP" namespace "http://www
 EndWsService
 
 WsMethod RetornoSAP WsReceive WSDADOS WsSend WSRETORNO WsService CMVSAP06
-	Local _cEmpresa  := ""   // Código da Empresa que deseja manipular
-	Local _cFilial   := ""   // Código da Filial que deseja manipular
-	Local _nMat      := 0    //Controlar qtde de Empresas a varrer p/ Clientes/Fornecedores
-    Local _aMatriz   := {}  
-    Local bError     := ErrorBlock( { |oError| MyError( oError ) } )
-    Private aRetorno := {}
+Local _cEmpresa := ""   // Código da Empresa que deseja manipular
+Local _cFilial 	:= ""   // Código da Filial que deseja manipular
+Local _nMat    	:= 0    //Controlar qtde de Empresas a varrer p/ Clientes/Fornecedores
+Local _aMatriz 	:= {}  
+Local bError   	:= ErrorBlock( { |oError| MyError( oError ) } )
+// GAP351 - Fontes com código da Empresa fixos
+Local _cFili01  := AllTrim(SuperGetMv("CMV_MATE01",.F.,"01;2010022001"))
+Local _cFili02  := AllTrim(SuperGetMv("CMV_MATE02",.F.,"02;2020012001"))
 
-    AADD(_aMatriz,{"01","2010022001"}) //--Montadora
-	AADD(_aMatriz,{"02","2020012001"}) //--Barueri
+
+Private aRetorno := {}
+
+	// GAP351 - Fontes com código da Empresa fixos
+    //AADD(_aMatriz,{"01","2010022001"}) //--Montadora
+	//AADD(_aMatriz,{"02","2020012001"}) //--Barueri
+    AADD(_aMatriz,StrTokArr2(_cFili01,";")) //--Montadora
+	AADD(_aMatriz,StrTokArr2(_cFili02,";")) //--Barueri
 
 	IF ::WSDADOS:Interface $ "1|2|"
 
@@ -106,11 +116,18 @@ WsMethod RetornoSAP WsReceive WSDADOS WsSend WSRETORNO WsService CMVSAP06
     ELSE
 
 		If ::WSDADOS:Divisao = '0177'       //Montadora Anápolis
-			_cEmpresa := "01"
-			_cFilial  := "2010022001"
+			// GAP351 - Fontes com código da Empresa fixos
+			//_cEmpresa := "01"
+			//_cFilial  := "2010022001"
+			_cEmpresa := _aMatriz[1,1]
+			_cFilial  := _aMatriz[1,2]
+
 		ELSEIf ::WSDADOS:Divisao = '0509'   //Distribuidora Barueri
-			_cEmpresa := "02"
-			_cFilial  := "2020012001"
+			// GAP351 - Fontes com código da Empresa fixos
+			//_cEmpresa := "02"
+			//_cFilial  := "2020012001"
+			_cEmpresa := _aMatriz[2,1]
+			_cFilial  := _aMatriz[2,2]
 		Endif
 
 		xAbrEmp(_cEmpresa,_cFilial) //Abertura de Empresa

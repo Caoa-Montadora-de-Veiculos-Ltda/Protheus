@@ -7,6 +7,8 @@
 @author marcos cavalaro
 @since 22/10/2018
 @version 1.0
+@changed    GAP351 - Fontes com código da Empresa fixos ==> DAC 20/03/2025
+            Parametrizar empresa e filial estava fixo
 @type function
 /*/
 
@@ -26,10 +28,14 @@ Local cRetMsg := ''
 Local oXml    := '' 
 Local cError   := ''
 Local cWarning := ''
+// GAP351 - Fontes com código da Empresa fixos
+Local _cMatriz  := AllTrim(SuperGetMv("CMV_MATE01",.F.,"01;2010022001"))
 
 
 
-Private _aMatriz := {"01","2010022001"}
+//Private _aMatriz := {"01","2010022001"}
+Private _aMatriz  := StrTokArr2(_cMatriz,";")   
+
 Private lIsBlind := IsBlind() .OR. Type("__LocalDriver") == "U"
 Private oWsdl
 

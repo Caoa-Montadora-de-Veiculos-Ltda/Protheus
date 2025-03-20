@@ -4,9 +4,11 @@
 
 /*/{Protheus.doc} CMVAUT02
 //TODO WS de envio dos dados do carro para autware (Xml Nota Fiscal).
-@author marcos cavalaro
-@since 25/10/2018
-@version 1.0
+@author     marcos cavalaro
+@since      25/10/2018
+@version    1.0
+@changed    GAP351 - Fontes com código da Empresa fixos ==> DAC 20/03/2025
+            Parametrizar empresa e filial estava fixo
 @type function
 /*/
 
@@ -19,11 +21,16 @@ User Function CMVAUT02()
     Local lRet        := .F.
     Local cRetMsg     := ''
     Local cXmlNf      := ''
+    // GAP351 - Fontes com código da Empresa fixos
+	Local _cMatriz  := AllTrim(SuperGetMv("CMV_MATE01",.F.,"01;2010022001"))
 
     Default oSay      := Nil
     Default lJob      := .T.
-		
-	Private _aMatriz  := {"01","2010022001"}
+
+
+    //Private _aMatriz  := {"01","2010022001"}
+    Private _aMatriz  := StrTokArr2(_cMatriz,";")   //01;2010022001
+    
 	Private lIsBlind  := IsBlind() .OR. Type("__LocalDriver") == "U"
 	Private oWsdl
 
