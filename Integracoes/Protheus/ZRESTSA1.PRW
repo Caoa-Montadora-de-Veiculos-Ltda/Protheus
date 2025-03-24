@@ -3,15 +3,15 @@
 #INCLUDE "RESTFUL.CH"
 
 /*/{Protheus.doc} ZPECF011
-Serviço de integração Cadastro de Clientes 
-Atualização da separação dos orçamentos baixando conforme informaçção recebida
+Servi?o de integra??o Cadastro de Clientes 
+Atualiza??o da separa??o dos or?amentos baixando conforme informa???o recebida
 @author 	DAC 
 @since 		20/03/2024
 @version 	undefined
 @param		nao utilizado
 @type 		User Function
 @client   	CAOA BARUERI
-@return   	_aMsg - Array com retorno Json código e ocorrencia
+@return   	_aMsg - Array com retorno Json c?digo e ocorrencia
 @project 	GAP136  API Cadastro de Cliente
 			https://tdn.totvs.com/display/tec/DecodeUTF8
 			https://jsonformatter.curiousconcept.com/  VERIFICAR SE JSON ESTA CORRETO
@@ -25,8 +25,8 @@ Local _aMsg		:= {}
 Private _aRetMsg := ZRESTSA1Msg()   //Carregar tabela com erros
 Private _aMsgRet := {}				//carregar msg de errp
 
-Default _cEmpFil	:= ""
-Default _cResp		:= ""
+Default _cEmpFil := ""
+Default _cResp	 := ""
 
 Begin Sequence
 	Conout("INICIANDO FUNCIONALIDADE ZRESTSA1 em "+DtoC(Date())+" as "+Time())
@@ -41,7 +41,7 @@ Begin Sequence
 
 End Sequence
 
-IF Len(_aMsg) == 0 		//Prevensão forçar o envia da mensagem para o REST
+IF Len(_aMsg) == 0 		//Prevens?o for?ar o envia da mensagem para o REST
 	_aMsg := U_ZSetMsgJson()
 EndIf
 
@@ -56,21 +56,23 @@ Recebe 		Json CLIENTE PUT
 @version 	undefined
 @param 		oJson
 @type 		function
-@ Obs		Os paremetros de token, empresa e filial serão enviados no cabeçalho reader Json
+@ Obs		Os paremetros de token, empresa e filial ser?o enviados no cabe?alho reader Json
 /*/
 Static Function ZRESTSA1PR( _oJson, _cEmpFil, _cResp )
 Local _cEmpresa     := ""
 Local _cFilAtu      := ""
 Local _lRet			:= .F.
+Local _nPos
 //Local _cRespLib		:= AllTrim( superGetMv( "CAOA_RES03"	, , "00000000"		) )	
 
-Local _nPos
 Begin Sequence
 	_nPos := At(",", _cEmpFil)
+	
 	If _nPos <= 0 
 		U_ZRETMsgJson("empresa","nao informada tag empresa")
         Break
     EndIf
+	
 	_cEmpresa := SubsTr(_cEmpFil,1,_nPos-1)
 	_cFilAtu  := SubsTr(_cEmpFil,_nPos+1)
 
@@ -78,11 +80,13 @@ Begin Sequence
 		U_ZRETMsgJson("empresa","nao informada tag empresa")
         Break
 	Endif
+	
 	If Empty(_cFilAtu)
 		U_ZRETMsgJson("filial","nao informada a filial na tag empresa")
         Break
 	Endif
-	//Verifica a existencia empresa, para não ficar retornando erro 5, valida se a tabela esta abertar
+	
+	//Verifica a existencia empresa, para n?o ficar retornando erro 5, valida se a tabela esta abertar
 	If Select("SM0") > 0
 		SM0->(DbSetOrder(1))  //M0_CODIGO+M0_CODFIL
 		If !SM0->(DbSeek(_cEmpresa+_cFilAtu))
@@ -90,7 +94,8 @@ Begin Sequence
         	Break
 		Endif
 	Endif
-    //Tratar abertura da empresa conforme enviado no parametro
+    
+	//Tratar abertura da empresa conforme enviado no parametro
 	If cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilAtu
     	RpcClearEnv() 
     	RPCSetType(3) 
@@ -99,6 +104,7 @@ Begin Sequence
         	Break
 		Endif
 	EndIf
+	
 	//Valida se esta cadastrado 
 	/*
 	If !_cResp	$ _cRespLib //.Or. ("_PRD" $ AllTrim(GetEnvServer()) .And. _cResp == STRZero(0,8))
@@ -106,13 +112,16 @@ Begin Sequence
         Break
 	Endif
 	*/
-	//Verificar se existe cadastro fornecedor , o Genérico não sendo 
+	
+	//Verificar se existe cadastro fornecedor , o Gen?rico n?o sendo 
 	SA2->(DbSetOrder(3))  //FILIAL + CGC
+	
 	// Valida os dados do oJson
-	If !SA2->(DbSeek(FWxFilial("SA2")+_cResp))  //.And. _cResp <> STRZero(0,8)  //Deixar passar com tudo zero para validaçoes
+	If !SA2->(DbSeek(FWxFilial("SA2")+_cResp))  //.And. _cResp <> STRZero(0,8)  //Deixar passar com tudo zero para valida?oes
 		U_ZRETMsgJson("responsavel","Nao Autorizado, Falta Cadastro")
         Break
 	Endif 	
+	
 	If !ValidOJson(@_oJson,)
 		Break
 	EndIf
@@ -120,8 +129,8 @@ Begin Sequence
 	_lRet := ZRESTSA1GR(_oJson, _cEmpresa, _cFilAtu, _cResp)
 
 End Sequence
-Return _lRet
 
+Return _lRet
 
 /*/{Protheus.doc} ZRESTSA1GR
 Gravar dados do oJson no Cliente
@@ -135,11 +144,11 @@ Static Function ZRESTSA1GR(_oJson, _cEmpresa, _cFilAtu, _cResp)
 Local _cAliasPesq	:= GetNextAlias()
 Local _lRet 		:= .F.
 Local _lNovo    	:= .T.
-Local _cCodSegmento := AllTrim(SuperGetMV("CMV_JSA101",.F.,"06"))  			//"06 - PADRÃO"  //Código do Segmento Cliente
-Local _cConta 		:= AllTrim(SuperGetMV("CMV_JSA102",.F.,"1120101001"))  	//Conta Contabil Padrão
-//Local _cGrpTrib     := AllTrim(SuperGetMV("CMV_JSA103",.F.,"FID"))  		//Grupo de Tributação Padrão
-Local _cGrpTrib     := AllTrim(SuperGetMV("CMV_JSA103",.F.,""))  			//Grupo de Tributação Padrão - Solicitado Montilha deixar em branco DAC 17/07/2024
+Local _cCodSegmento := AllTrim(SuperGetMV("CMV_JSA101",.F.,"06"))  			//"06 - PADR?O"  //C?digo do Segmento Cliente
+Local _cConta 		:= AllTrim(SuperGetMV("CMV_JSA102",.F.,"1120101001"))  	//Conta Contabil Padr?o
+Local _cGrpTrib     := AllTrim(SuperGetMV("CMV_JSA103",.F.,""))  			//Grupo de Tributa??o Padr?o - Solicitado Montilha deixar em branco DAC 17/07/2024
 Local _cWhere		:= ""
+//Local _cGrpTrib     := AllTrim(SuperGetMV("CMV_JSA103",.F.,"FID"))  		//Grupo de Tributa??o Padr?o
 
 Local _cLoja
 Local _cCnPjCpf
@@ -155,7 +164,6 @@ Local _cContrib
 Local _cReduzido
 Local _cTipoCli
 
-Local _oModel
 Local _oSA1Mod
 Local _aErro
 Local _cStatus
@@ -163,14 +171,16 @@ Local _nPos
 Local _aMsg
 Local _aAlterado
 Local _cComplemento
+Private _oModel
 
 DbSelectArea("SA1")
 
 Begin Sequence 
+
 	//Verifica se existe cliente cadastrado
 	_cCnPjCpf	:= AllTrim(_oJson:GetJsonText("cnpjcpf"))  
 
-	//Função para retorno de códigos, verificar se existem pais estado e municipio, indiferente do cliente ser ou nao cadastrdos estas informações tem que estar fornecidas corretamente
+	//Fun??o para retorno de c?digos, verificar se existem pais estado e municipio, indiferente do cliente ser ou nao cadastrdos estas informa??es tem que estar fornecidas corretamente
 	If !ZRESTSA1Valida(_oJson, @_cCodMun, @_cMunicipio, @_cCodPais, @_cCodBancen)
 		Break
 	Endif
@@ -183,7 +193,8 @@ Begin Sequence
 	_cTamCnPj := Len(_cCnPjCpf)
 
 	SA1->(dbSetOrder(3))
-    If SA1->( dbSeek( xFilial("SA1")+Padr( AllTrim(_cCnPjCpf), TamSX3("A1_CGC")[1] ) ) ) //Já existe o CNPJ cadastrado, somente altera
+
+    If SA1->( dbSeek( xFilial("SA1")+Padr( AllTrim(_cCnPjCpf), TamSX3("A1_CGC")[1] ) ) ) //J? existe o CNPJ cadastrado, somente altera
 		_cCodCli	:= SA1->A1_COD
 		_cLoja		:= SA1->A1_LOJA
 		_cBloqueio  := SA1->A1_MSBLQL
@@ -225,7 +236,7 @@ Begin Sequence
 			_cWhere := "AND SUBSTR(SA1.A1_CGC,1,8) = '"+SubsTr(_cCnPjCpf,1,8)+"' "
 		Endif 
 		_cWhere := "%"+_cWhere+"%"
-		BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		BeginSql Alias _cAliasPesq //Define o nome do alias tempor?rio 
 			SELECT 	SA1.A1_COD 
 					,MAX(SA1.A1_LOJA) AS LOJA
 			FROM %Table:SA1% SA1		
@@ -239,13 +250,13 @@ Begin Sequence
 		If (_cAliasPesq)->(Eof()) .Or. 	(_cAliasPesq)->LOJA = ' '
 			_cCodCli    := GetSxeNum("SA1","A1_COD")
 			_cLoja   	:= StrZero(1,Len(SA1->A1_LOJA))
-			//Caso ocorra fato de localizar numeração pois pode estar com problema no SXE 
+			//Caso ocorra fato de localizar numera??o pois pode estar com problema no SXE 
 			SA1->(dbSetOrder(1))
-    		If SA1->( DbSeek( FWxFilial("SA1")+_cCodCli+_cLoja )) //Já existe o CNPJ cadastrado, somente altera
+    		If SA1->( DbSeek( FWxFilial("SA1")+_cCodCli+_cLoja )) //J? existe o CNPJ cadastrado, somente altera
 				If Select( (_cAliasPesq) ) > 0
 					(_cAliasPesq)->(DbCloseArea())
 				EndIf
-				BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+				BeginSql Alias _cAliasPesq //Define o nome do alias tempor?rio 
 					SELECT 	MAX(SA1.A1_COD) CODIGO  
 					FROM %Table:SA1% SA1		
 					WHERE 	SA1.%notDel% 
@@ -264,7 +275,7 @@ Begin Sequence
 
 		_cBloqueio  := "1"
 		_lNovo      := .T.
-		_cContrib   := "1"   //Verificar se é exportação testar quem é contribuinte 
+		_cContrib   := "1"   //Verificar se ? exporta??o testar quem ? contribuinte 
 		//(_cAliasPesq)->(DbCloseArea())
 	EndIf
 
@@ -278,9 +289,10 @@ Begin Sequence
 		_cReduzido 	:= FwNoAccent(Substr(Upper(AllTrim(_oJson:GetJsonText("nome"))),1,20))
 	Endif
   
-	_aAlterado := {}  //indicação de alteração do campo
+	_aAlterado := {}  //indica??o de altera??o do campo
 	_oModel := FWLoadModel("CRMA980") //"MATA030" na antiga MATA030
 	_oModel:SetOperation(If(_lNovo,MODEL_OPERATION_INSERT, MODEL_OPERATION_UPDATE))
+	
 	_oModel:Activate()
   
 	//Pegando o model dos campos da SA1
@@ -288,7 +300,7 @@ Begin Sequence
 	//_oSA1Mod:setValue("A1_COD"		, _cCodCli        									) // Codigo 
 	//_oSA1Mod:setValue("A1_LOJA"		, _cLoja     
 	If _lNovo
-		ZRESTSA1Alterados(	"A1_FILIAL"		, FWxFilial('SA1')									, @_oSA1Mod, @_aAlterado, _lNovo )   // Nome
+		//ZRESTSA1Alterados(	"A1_FILIAL"		, FWxFilial('SA1')									, @_oSA1Mod, @_aAlterado, _lNovo )   // Nome
 		ZRESTSA1Alterados(	"A1_COD"		, _cCodCli											, @_oSA1Mod, @_aAlterado, _lNovo )   // Nome
 		ZRESTSA1Alterados(	"A1_LOJA"		, _cLoja											, @_oSA1Mod, @_aAlterado, _lNovo )   // Nome
 	Endif
@@ -306,9 +318,9 @@ Begin Sequence
 	ZRESTSA1Alterados(  "A1_COD_MUN"	, _cCodMun     										, @_oSA1Mod, @_aAlterado, _lNovo )   // Codigo Municipio
 	ZRESTSA1Alterados(  "A1_MUN"		, _cMunicipio    									, @_oSA1Mod, @_aAlterado, _lNovo )   // Municipio
 	ZRESTSA1Alterados(  "A1_PAIS"		, _cCodPais    										, @_oSA1Mod, @_aAlterado, _lNovo )   // Pais         
-	ZRESTSA1Alterados(  "A1_CODPAIS"	, _cCodBancen        								, @_oSA1Mod, @_aAlterado, _lNovo )   // Código Bacen 
+	ZRESTSA1Alterados(  "A1_CODPAIS"	, _cCodBancen        								, @_oSA1Mod, @_aAlterado, _lNovo )   // C?digo Bacen 
 	ZRESTSA1Alterados(  "A1_CGC"		, _cCnPjCpf 										, @_oSA1Mod, @_aAlterado, _lNovo )   // CNPJ/CPF            
-	ZRESTSA1Alterados(  "A1_MSBLQL"	 	, _cBloqueio 										, @_oSA1Mod, @_aAlterado, _lNovo )   // Bloqueio Sim / Não   
+	ZRESTSA1Alterados(  "A1_MSBLQL"	 	, _cBloqueio 										, @_oSA1Mod, @_aAlterado, _lNovo )   // Bloqueio Sim / N?o   
 	ZRESTSA1Alterados(  "A1_CODSEG"	 	, _cCodSegmento 									, @_oSA1Mod, @_aAlterado, _lNovo )   // Segmento            
 	If Len(_cCnPjCpf) >= 14 .And. !Empty(_cIERG)
 		ZRESTSA1Alterados(  "A1_INSCR"	, _cIERG 											, @_oSA1Mod, @_aAlterado, _lNovo )   // Inscricao Estadual            
@@ -328,13 +340,13 @@ Begin Sequence
 	ZRESTSA1Alterados(  "A1_TEL"		, AllTrim(_oJson:GetJsonText("fone"))   			, @_oSA1Mod, @_aAlterado, _lNovo )   // Fone              
 	ZRESTSA1Alterados(  "A1_CONTATO"	, FwNoAccent(Upper(AllTrim(_oJson:GetJsonText("contato"))))		, @_oSA1Mod, @_aAlterado, _lNovo )   // Contato           
 	ZRESTSA1Alterados(  "A1_CONTA"		,_cConta   											, @_oSA1Mod, @_aAlterado, _lNovo )   // Conta contabil               
-	ZRESTSA1Alterados(  "A1_GRPTRIB"	,_cGrpTrib    										, @_oSA1Mod, @_aAlterado, _lNovo )   // Grupo de tributação          
-	ZRESTSA1Alterados(  "A1_CONTRIB"	,_cContrib    										, @_oSA1Mod, @_aAlterado, _lNovo )   // Contribuinte Sim Não         
+	ZRESTSA1Alterados(  "A1_GRPTRIB"	,_cGrpTrib    										, @_oSA1Mod, @_aAlterado, _lNovo )   // Grupo de tributa??o          
+	ZRESTSA1Alterados(  "A1_CONTRIB"	,_cContrib    										, @_oSA1Mod, @_aAlterado, _lNovo )   // Contribuinte Sim N?o         
 	If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
 		ZRESTSA1Alterados(  "A1_XINTEG"		,"X"	        									, @_oSA1Mod, @_aAlterado, _lNovo )   // Registro Integrado S=Integra RgLog;N=Nao Integra RgLog;X=Integrado RgLog                                                                                    
 	EndIf
   
-	//Se conseguir validar as informações
+	//Se conseguir validar as informa??es
 	_lRet := _oModel:VldData()
 	If _lRet 
     	//Tenta realizar o Commit
@@ -347,15 +359,15 @@ Begin Sequence
 		//Busca o Erro do Modelo de Dados
     	_aErro := _oModel:GetErrorMessage()
 		/*
-    	//Monta o Texto que será mostrado na tela
-    	AutoGrLog("Id do formulário de origem:"  + ' [' + AllToChar(_aErro[01]) + ']')
+    	//Monta o Texto que ser? mostrado na tela
+    	AutoGrLog("Id do formul?rio de origem:"  + ' [' + AllToChar(_aErro[01]) + ']')
     	AutoGrLog("Id do campo de origem: "      + ' [' + AllToChar(_aErro[02]) + ']')
-    	AutoGrLog("Id do formulário de erro: "   + ' [' + AllToChar(_aErro[03]) + ']')
+    	AutoGrLog("Id do formul?rio de erro: "   + ' [' + AllToChar(_aErro[03]) + ']')
     	AutoGrLog("Id do campo de erro: "        + ' [' + AllToChar(_aErro[04]) + ']')
     	AutoGrLog("Id do erro: "                 + ' [' + AllToChar(_aErro[05]) + ']')
     	AutoGrLog("Mensagem do erro: "           + ' [' + AllToChar(_aErro[06]) + ']')
-   		AutoGrLog("Mensagem da solução: "        + ' [' + AllToChar(_aErro[07]) + ']')
-    	AutoGrLog("Valor atribuído: "            + ' [' + AllToChar(_aErro[08]) + ']')
+   		AutoGrLog("Mensagem da solu??o: "        + ' [' + AllToChar(_aErro[07]) + ']')
+    	AutoGrLog("Valor atribu?do: "            + ' [' + AllToChar(_aErro[08]) + ']')
     	AutoGrLog("Valor anterior: "             + ' [' + AllToChar(_aErro[09]) + ']')
     	//Mostra a mensagem de Erro
     	//MostraErro()
@@ -380,10 +392,10 @@ If _lRet
 		For _nPos := 1 To Len(_aAlterado)
 			_cMsg += _aAlterado[_nPos] +CRLF
 		Next 
-		//Adiciono para gravar msgem de alteração
+		//Adiciono para gravar msgem de altera??o
 		AAdd(_aCampos,{"Z1_MSGLOG"	, Upper(_cMsg)	})
 	Endif 
-	//Devido estar retornando como X que é o identificador para RGLOG SIGAPEC
+	//Devido estar retornando como X que ? o identificador para RGLOG SIGAPEC
 	//Tem que integrar RGLOG
 	If RecLock("SA1",.F.)
 		If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
@@ -395,7 +407,7 @@ If _lRet
 			SA1->A1_CONTA	:= ""
 			SA1->A1_GRPTRIB	:= ""
 			SA1->A1_CONTRIB	:= ""
-			SA1->A1_MSBLQL	:= "1"	//deixar bloqueado após o recebimento
+			SA1->A1_MSBLQL	:= "1"	//deixar bloqueado ap?s o recebimento
 		Endif
 		SA1->(MsUnlock())
 	Endif 
@@ -418,7 +430,7 @@ Local _cAliasPesq   := GetNextAlias()
 Local _lRet := .T.
 Local _cUf			:= Upper(AllTrim(_oJson:GetJsonText("estado")))
 Local _cTipoCli 	:= Upper(AllTrim(_oJson:GetJsonText("tipocli")))
-Local _aRetX3 		:= RetSX3Box(GetSX3Cache("A1_TIPO", "X3_CBOX"),,,1)  //trazer opções de tipo de clientes
+Local _aRetX3 		:= RetSX3Box(GetSX3Cache("A1_TIPO", "X3_CBOX"),,,1)  //trazer op??es de tipo de clientes
 Local _cEmail 		:= FwNoAccent(Lower(AllTrim(_oJson:GetJsonText("email"))))
 
 Default _cMunicipio	:= ""
@@ -493,18 +505,19 @@ Endif
 Return _lRet
 
 
-//Verifica campos alterados no REST caso seja alteração
+//Verifica campos alterados no REST caso seja altera??o
 Static Function ZRESTSA1Alterados( _cCampo, _xConteudo, _oSA1Mod, _aAlterado, _lNovo )
 Local _lRet 		:= .T.
 Local _cConteudo	:= ""
 //Local _nTam 	:= _oSA1Mod:adatamodel[1]  //_oSA1Mod:GetFields()
 Begin Sequence 
-	_oSA1Mod:setValue(_cCampo	, _xConteudo )              
-    //Registro novo não guardar alterações
+	//_oSA1Mod:setValue(_cCampo	, _xConteudo )              
+	_oModel:setValue('SA1MASTER',_cCampo	, _xConteudo )
+    //Registro novo n?o guardar altera??es
 	If _lNovo
 		Break 
 	Endif
-	//Retiro os espaços quando caracter para não ocorrerem diferenças em relação ao tamanho
+	//Retiro os espa?os quando caracter para n?o ocorrerem diferen?as em rela??o ao tamanho
 	//_oSA1Mod:GetValue(_aField[_nPos,3])
 	If ValType(_xConteudo) == "N"
 		_xConteudo := AllTrim(Str(_xConteudo))
@@ -549,7 +562,7 @@ Valida os dados do oJson
 Static Function ValidOJson(_oJson, _cTipo)
 Local _lRet		:= .T.
 Local _aMens 	:= {}
- 	//Tem a função de validar os itens obrigatórios neste caso o vabeçalho ZWSRFUN.PRW
+ 	//Tem a fun??o de validar os itens obrigat?rios neste caso o vabe?alho ZWSRFUN.PRW
 	_aMens := U_ZVLDOBRJ(_oJson, _aRetMsg, /*_lItem*/, /*_lTodos*/)
 	If Len(_aMens) > 0
 	  	_aMsgRet 	:= _aMens
@@ -564,13 +577,13 @@ Return _lRet
 @author DAC
 @since 12/11/2021
 @version undefined
-@param _aMsg, array, descrição
+@param _aMsg, array, descri??o
 @type function
 /*/
 Static Function ZRESTSA1Msg()
 Local _aRet := {}
 Begin Sequence
-	//			Nr Ret	Tags Json			Item	Obrig	Descrição	
+	//			Nr Ret	Tags Json			Item	Obrig	Descri??o	
 	Aadd(_aRet, {100,	"ok"				, .F.	, .F., 	"Processo realizado com sucesso"})
 
 	Aadd(_aRet, {300,	"empresa"			, .F.	, .F., 	"Empresa nao informada"})
@@ -625,25 +638,25 @@ Return _aRet
 /*
 =====================================================================================
 Programa.:              ZPECAJ01Monitor
-@param 					_cStatus   	= Status que será gerado no SZ1 1-OK 2-Divergência 
-						_cTab		= Tabela principal que esta sendo gravada na integração
-						_cDoc   	= Numero do Documento a ser gravado, ja contém a série 
+@param 					_cStatus   	= Status que ser? gerado no SZ1 1-OK 2-Diverg?ncia 
+						_cTab		= Tabela principal que esta sendo gravada na integra??o
+						_cDoc   	= Numero do Documento a ser gravado, ja cont?m a s?rie 
 						_cErro    	= mensagem a ser gravada podendo ser de erro e ou exito 
-						_dDataIni	= data inicial da importação 
-						_cHsIni 	= hora inicial da importação 
-						_cJson    	= Json para importação
+						_dDataIni	= data inicial da importa??o 
+						_cHsIni 	= hora inicial da importa??o 
+						_cJson    	= Json para importa??o
 						_nErro		= numero de retorno que ocasionou erro e ou exito
 Autor....:              CAOA - DAC Denilso 
 Data		            14/11/2022
-Descricao / Objetivo	Funcionalidade que efetuara a gravação de dados no monitor 
-Doc. Origem            	PEC020 - Monitor de Integrações WIS
+Descricao / Objetivo	Funcionalidade que efetuara a grava??o de dados no monitor 
+Doc. Origem            	PEC020 - Monitor de Integra??es WIS
 Solicitante            	CAOA
 Uso              		ZWSR012
 Obs
 @menu       			Nao Informado
 @return					_lRet 		- Verdadeiro ou falso
 @history 				DAC - 	15/02/2023 
-								Implementação de envio de campos a serem gravados para SZ1	
+								Implementa??o de envio de campos a serem gravados para SZ1	
 =====================================================================================
 */
 Static Function	ZRESTSA1Monitor(_cStatus, _cTab, _cDoc, _cMens, _cErro, _dDataIni, _cHsIni, _nErro, _nReg )	
@@ -657,16 +670,45 @@ Default _cHsIni		:= Time()
 	//AAdd(_aCampos,{"Z1_NTPINTG"	, "ZRESTSA1" 	})
 	U_CAOAGRVM(XFilial(_cTab),;		//Filail
 				_cStatus,;				//Status
-				"100",;					//Código do Processo  REST IMPORTACAO CLIENTES                          
-				/*cCodtpint*/,;			//Código do tipo
+				"100",;					//C?digo do Processo  REST IMPORTACAO CLIENTES                          
+				/*cCodtpint*/,;			//C?digo do tipo
 				Upper(_cErro),;			//Mensagem de retorno
 				_cDoc,;					//Documento
 				_dDataIni,;				//Data Inicio
 				_cHsIni,;				//Hora Final
 				Upper(_cMens),;			//Json
 				If(_cStatus=="1", (_cTab)->(Recno()),0),; //Numero do Registro
-				_cUserName,;			//Nome do Usuário na inclusão
-				_nErro,;				//Retorno código
-				_aCampos)				//Campos pré definidos para gravar no SZ1 
+				_cUserName,;			//Nome do Usu?rio na inclus?o
+				_nErro,;				//Retorno c?digo
+				_aCampos)				//Campos pr? definidos para gravar no SZ1 
 Return Nil
 
+
+User Function ValZRESTSA1()
+Local _oJson := JsonObject():new()
+Local _cEmpFil := "01,2010022001"
+Local _cResp := "07147427000166"
+Local _cJson := '{'+;
+				'   "cnpjcpf":"33038275832",'+;
+				'   "nome":"DIOGO DA SILVA SOBREIRA",' +;
+				'   "cep":"06333230",' +;
+				'   "endereco":"FORTUNATO GRILENZONE 350",' +;
+				'   "complemento":"",' +;
+				'   "bairro":"PARQUE JANDAIA",' +;
+				'   "codmunicipio":"3510609",' +;
+				'   "estado":"SP",' +;
+				'   "codpais":"105",' +;
+				'   "ddd":"",' +;
+				'   "fone":"",' +;
+				'   "email":"ASSIS_SOBREIRA@HOTMAIL.COM",' +;
+				'   "tipocli":"F",' +;
+				'   "contato":"",' +;
+				'   "ierg":"",' +;
+				'   "reduzido":"D21 M RICARDO JAFET"' +;
+				'}'
+Private cEmpAnt := ""
+Private cFilAnt := ""
+	_oJson:fromJson(DecodeUTF8( _cJson ))  //Correto
+	_aRet := U_ZRESTSA1(@_oJson, _cEmpFil, _cResp)
+
+Return 
