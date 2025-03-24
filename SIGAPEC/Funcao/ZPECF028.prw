@@ -35,7 +35,9 @@ User Function ZPECF028(_cProduto)
     Private cTitulo	   := "Gerenciamento de BOs"
     Private aRotina    := MenuDef() 
 
-    IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+    //IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	//GAP351 - Fontes com código da Empresa fixos	
+	If !U_ZGENUSER( /*RetCodUsr()*/ ,"ZPECF028_X2" ,/*.T.*/, .t. )
 	    RETURN Nil
 	ENDIF
 

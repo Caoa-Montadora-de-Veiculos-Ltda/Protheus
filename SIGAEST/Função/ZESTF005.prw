@@ -400,7 +400,7 @@ Static Function GrvProd()
     If (cAliasQry)->( Eof() )
 
         RecLock("SZM",.T.)
-        SZM->ZM_FILIAL := '2010022001'      //'2010022001'  
+        SZM->ZM_FILIAL := FWxFilial("SZM") //'2010022001'  //GAP351 - Fontes com código da Empresa fixos	 DAC 24/03/2025  
         SZM->ZM_INVOICE := cINVOICE
         SZM->ZM_NAVIO   := cNAVIO
         SZM->ZM_BL      := cBL        

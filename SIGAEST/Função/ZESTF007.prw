@@ -21,6 +21,9 @@ Local _lRet
 Local _nPos   
 Local _cEmpresa	
 Local _cFilial 
+Local _cMatriz  := AllTrim(SuperGetMv("CMV_MATE01",.F.,"01;2010022001"))
+Local _aMatriz  := StrTokArr2(_cMatriz,";")
+
 Local aPergs    := {}
 Private aRetP   := {}
 Private	lGeraExcel := .F.
@@ -58,8 +61,8 @@ Private	lGeraExcel := .F.
 			Prepare Environment Empresa _cEmpresa Filial _cFilial Modulo "EST"
 			_lAbre		:= .T.
 		ElseIf Type("cFilAnt") <> "C"
-			_cEmpresa	:=	"01"
-			_cFilial	:=  "2010022001"
+			_cEmpresa	:=	_aMatriz[1]	//"01" //GAP351 - Fontes com código da Empresa fixos	 DAC 24/03/2025
+			_cFilial	:=  _aMatriz[2]	//"2010022001"  //GAP351 - Fontes com código da Empresa fixos	 DAC 24/03/2025
 			CONOUT("INICIANDO EMPRESA "+_cEmpresa)
 			CONOUT("INICIANDO FILIAL "+_cFilial)
 			RpcClearEnv()
@@ -307,7 +310,9 @@ Static Function CarregaDados()
     cQuery += "                 ON VV9.VV9_FILIAL = VVA.VVA_FILIAL   " 
     cQuery += "                  AND VV9.VV9_NUMATE = VVA.VVA_NUMTRA  "
     cQuery += "                  AND VV9.D_E_L_E_T_ = ' '   "
-    cQuery += "          WHERE VVA.VVA_FILIAL = '2010022001' "  
+    //cQuery += "          WHERE VVA.VVA_FILIAL = '2010022001' "    DAC - 24/03/2025
+    cQuery += "          WHERE VVA.VVA_FILIAL = '"+FwxFilial("VVA")+"' "  
+
     cQuery += "          AND VVA.VVA_CHAINT = VV1.VV1_CHAINT  "
     cQuery += "          AND VVA.D_E_L_E_T_ = ' ' "
     cQuery += "          AND VV9.VV9_STATUS NOT IN ('C','F','T','R','D')  ), '          ') COLATEND , "
@@ -327,7 +332,8 @@ Static Function CarregaDados()
 	cQuery += "         ),'') DESBLOQUEIO,							                            "
  	cQuery += "          NVL( (  SELECT * FROM  ( SELECT VV2.VV2_CORINT FROM VV2010 VV2 "
 	cQuery += "                                     WHERE VV2.D_E_L_E_T_ = ' '				        "
-    cQuery += "                                     AND VV2.VV2_FILIAL = '2010022001' "
+    //cQuery += "                                     AND VV2.VV2_FILIAL = '2010022001' "
+    cQuery += "                                     AND VV2.VV2_FILIAL = '"+FWxFilial("VV2")+"' "  //DAC 24/03/3035
 	cQuery += "                                     AND VV2.VV2_CODMAR = VV1.VV1_CODMAR	    	    "
 	cQuery += "                                     AND VV2.VV2_MODVEI = VV1.VV1_MODVEI	    	    "
 	cQuery += "                                     AND VV2.VV2_SEGMOD = VV1.VV1_SEGMOD	    	    "
@@ -336,7 +342,8 @@ Static Function CarregaDados()
 	cQuery += "         ),'---') CORINT,	                    		                            "
 	cQuery += "          NVL( (  SELECT * FROM  ( SELECT VV2.VV2_COREXT FROM VV2010 VV2 "
 	cQuery += "                                     WHERE VV2.D_E_L_E_T_ = ' '				        "
-    cQuery += "                                     AND VV2.VV2_FILIAL = '2010022001' "
+    //cQuery += "                                     AND VV2.VV2_FILIAL = '2010022001' "
+    cQuery += "                                     AND VV2.VV2_FILIAL = '"+FwxFilial("VV2")+"' "	//DAC 24/03/3035
 	cQuery += "                                     AND VV2.VV2_CODMAR = VV1.VV1_CODMAR	    	    "
 	cQuery += "                                     AND VV2.VV2_MODVEI = VV1.VV1_MODVEI	    	    "
 	cQuery += "                                     AND VV2.VV2_SEGMOD = VV1.VV1_SEGMOD	    	    "
@@ -346,30 +353,38 @@ Static Function CarregaDados()
 	cQuery += " FROM " + RetSQLName('VV1') + " VV1 " 
 	cQuery += " INNER JOIN " + RetSQLName('SB1') + " SB1 "
 	cQuery += "         ON RTRIM(VV1_MODVEI) || RTRIM(VV1_SEGMOD) = RTRIM(SB1.B1_COD)			    "
-	cQuery += "         AND SB1.D_E_L_E_T_ = ' ' AND SB1.B1_FILIAL = '201002    ' "		
+	//cQuery += "         AND SB1.D_E_L_E_T_ = ' ' AND SB1.B1_FILIAL = '201002    ' "		
+	cQuery += "         AND SB1.D_E_L_E_T_ = ' ' AND SB1.B1_FILIAL = '"+FwXFilial("SB1")+"' "	//DAC 24/03/3035	
+
     cQuery += " LEFT JOIN " + RetSQLName('VV2') + " VV2 "              
-    cQuery += "     ON VV2.VV2_FILIAL =   '2010022001' "	
+    //cQuery += "     ON VV2.VV2_FILIAL =   '2010022001' "	
+    cQuery += "     ON VV2.VV2_FILIAL =   '"+FwxFilial("VV2")+"' "	
     cQuery += "     AND VV2.VV2_CODMAR = VV1.VV1_CODMAR                    "
     cQuery += "     AND VV2.VV2_MODVEI = VV1.VV1_MODVEI                    "
     cQuery += "     AND VV2.VV2_SEGMOD = VV1.VV1_SEGMOD                    "
     cQuery += "     AND VV2.D_E_L_E_T_ = ' '                               "
     cQuery += " LEFT JOIN " + RetSQLName('VX5') + " VX5DOPC "
-    cQuery += "    ON VX5DOPC.VX5_FILIAL =  '          ' "	
+    //cQuery += "    ON VX5DOPC.VX5_FILIAL =  '          ' "	
+    cQuery += "    ON VX5DOPC.VX5_FILIAL =  '"+FWxFilial("VX5")+"' "	
     cQuery += "    AND VX5DOPC.VX5_CHAVE = '068'                              "
     cQuery += "    AND VX5DOPC.VX5_CODIGO = VV2.VV2_OPCION                        "
 	cQuery += "    AND VX5DOPC.D_E_L_E_T_ = ' '                                   "
     cQuery += " LEFT JOIN " + RetSQLName('VX5') + " VX5EXT "
-    cQuery += "   ON VX5EXT.VX5_FILIAL =  '          ' "	
+    //cQuery += "   ON VX5EXT.VX5_FILIAL =  '          ' "	
+    cQuery += "   ON VX5EXT.VX5_FILIAL =  '"+FWxFilial("VX5")+"' "	
     cQuery += "   AND VX5EXT.VX5_CHAVE = '067'                                   "
     cQuery += "   AND VX5EXT.VX5_CODIGO = VV2.VV2_COREXT                         "
     cQuery += "   AND VX5EXT.D_E_L_E_T_ = ' '                                    "
     cQuery += " LEFT JOIN " + RetSQLName('VX5') + " VX5INT "
-    cQuery += "   ON VX5EXT.VX5_FILIAL =  '          ' "		
+    //cQuery += "   ON VX5EXT.VX5_FILIAL =  '          ' "		
+    cQuery += "   ON VX5EXT.VX5_FILIAL =  '"+FWxFilial("VX5")+"' "		
     cQuery += "    AND VX5INT.VX5_CHAVE = '066'                              "
     cQuery += "    AND VX5INT.VX5_CODIGO = VV2.VV2_CORINT                        "
 	cQuery += "    AND VX5INT.D_E_L_E_T_ = ' '                                   "
 	cQuery += " WHERE VV1.D_E_L_E_T_ = ' '									                        "
-	cQuery += " AND VV1_FILIAL     =	'201002    ' "	
+	//cQuery += " AND VV1_FILIAL     =	'201002    ' "	
+	cQuery += " AND VV1_FILIAL     =	'"+FwXFilial("VV1")+"' "	
+
 	cQuery += " AND (( VV1.VV1_SITVEI = '0' AND VV1.VV1_TRACPA <> ' ' ) OR VV1.VV1_SITVEI IN ('2','8') )		" 
 	cQuery += " ORDER BY DIAESTQ	DESC	" 
 

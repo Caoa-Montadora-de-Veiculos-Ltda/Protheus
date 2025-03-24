@@ -285,7 +285,7 @@ Ordena campos do Monitor
 
 Static Function OrdenaCabMon(nCol,bMudaOrder)
 	Local aOrdena := {}
-	Local aTotal  := {}
+	//Local aTotal  := {}
 	Local nTipoOrder
 
 	aOrdena := AClone(aBrowse)

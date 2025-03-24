@@ -349,7 +349,7 @@ Static Function GrvProd()
 
     DBSELECTAREA("ZA0")
     RecLock("ZA0",.T.)
-    ZA0->ZA0_FILIAL := '2010022001'  
+    ZA0->ZA0_FILIAL := FwxFilial("ZA0")  //'2010022001'  //GAP351 - Fontes com código da Empresa fixos	 DAC 24/03/2025  
     ZA0->ZA0_TM     := cTM
     ZA0->ZA0_COD    := AllTrim(cCOD)
     ZA0->ZA0_UM     := cUM

@@ -222,7 +222,6 @@ Return aParam
 ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
 */
 Static Function UPSACAOA()
-
 Local _cQuery  := ""  
 
 //CORRIGE O B2_QEMPSA
@@ -253,7 +252,8 @@ _cQuery  += "                                             AND CP_STATUS <> 'E'
 _cQuery  += "                                             AND SCP.D_E_L_E_T_ <> '*') AS CP_QEMPSA
 _cQuery  += "   FROM ABDHDU_PROT.SB2010 SB2
 _cQuery  += "   WHERE 
-_cQuery  += "   B2_FILIAL='2010022001'
+//_cQuery  += "   B2_FILIAL='2010022001'
+_cQuery  += "   B2_FILIAL= '" + FWxFilial("SB2") + "' "
 _cQuery  += "   AND SB2.D_E_L_E_T_ <> '*'
 _cQuery  += "   GROUP BY SB2.R_E_C_N_O_,B2_FILIAL,B2_COD,B2_LOCAL,B2_QATU,B2_QACLASS,B2_RESERVA,B2_QEMPSA
 _cQuery  += "   ORDER BY B2_FILIAL,B2_COD,B2_LOCAL,B2_QEMPSA

@@ -1638,6 +1638,9 @@ Local _cTipoVei := "VEI"
 Local _lAbre	:= .F.
 Local _cEmpresa 		
 Local _cFilial 	
+Local _cMatriz  := AllTrim(SuperGetMv("CMV_MATE01",.F.,"01;2010022001"))
+Local _aMatriz  := StrTokArr2(_cMatriz,";")
+
 Begin Sequence
 	CONOUT("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZPCPJV01] Iniciado processamento Backflush 3.0 ")
 	If ValType(_aParam) == "A"
@@ -1651,8 +1654,10 @@ Begin Sequence
 		Prepare Environment Empresa _cEmpresa Filial _cFilial Modulo "PCP"
 		_lAbre		:= .T.
 	ElseIf Type("cFilAnt") <> "C"
-		_cEmpresa	:=	"01"
-		_cFilial	:=  "2010022001"
+		//_cEmpresa	:=	"01"
+		//_cFilial	:=  "2010022001"
+		_cEmpresa	:=	_aMatriz[1]	//"01" //GAP351 - Fontes com código da Empresa fixos	 DAC 24/03/2025
+		_cFilial	:=  _aMatriz[2]	//"2010022001"  //GAP351 - Fontes com código da Empresa fixos	 DAC 24/03/2025
 		CONOUT("INICIANDO EMPRESA "+_cEmpresa)
 		CONOUT("INICIANDO FILIAL "+_cFilial)
 		RpcClearEnv()

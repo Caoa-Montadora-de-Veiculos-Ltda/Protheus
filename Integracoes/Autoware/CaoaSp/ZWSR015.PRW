@@ -19,7 +19,48 @@ Z  -Customizado
 WS - Modulo
 R  - resT OU W WebServer
 010- Sequencial
-/*/
+
+    Função fInfo
+    Parâmetros
+        + Array que terá as informações (as posições estão descritas mais abaixo)
+        + Código da filial (se não passar nada pega da filial logada)
+        + Código da empresa (se não passar nada pega da empresa logada)
+    Retorno
+        + .T. se encontrou a empresa e filial ou .F. se não encontrou
+ 
+    Posições do Array:
+    [01] = Filial
+    [02] = Nome Reduzido
+    [03] = Nome Completo
+    [04] = Endereco Cobranca
+    [05] = Cidade Cobranca
+    [06] = Estado Cobranca
+    [07] = Cep Cobranca
+    [08] = Cgc Cobranca
+    [09] = Insc Cobranca
+    [10] = Telefone
+    [11] = Fax 
+    [12] = Producao Rural
+    [13] = Bairro Cobranca 
+    [14] = Compl. End. Cobranca
+    [15] = Tipo de Inscricao
+    [16] = CNAE
+    [17] = FPAS
+    [18] = Acid. de Trabalho
+    [19] = Codigo Municipio
+    [20] = Natureza Juridica
+    [21] = Data Base Pgto. RAIS
+    [22] = Numero de Proprietarios
+    [23] = Se Modificou Endereco
+    [24] = Se Modificou INSC/CGC
+    [25] = Causa da Mudanca
+    [26] = INC./CGC Anterior
+    [27] = CEI
+    [28] = Tipo da Inscricao
+ 
+    *** Os dados (como endereço) serão de cobrança ou entrega dependendo do parâmetro MV_PAREND
+    *** Existe um ponto de entrada que é possível manipular o array, antes de retornar a função que é o GPEXINSCR
+ /*/
 WSRESTFUL ZWSR015 DESCRIPTION "IntegraÃ§Ã£o Autoware XML - NF" FORMAT APPLICATION_JSON 
    WSDATA empresa 		As String
 	WSDATA filial 		As String
@@ -36,11 +77,13 @@ END WSRESTFUL
 WSMETHOD POST;
 
 WSRECEIVE empresa, filial, token, cnpj, doc, serie WSSERVICE ZWSR015
-    Local oJsonRet 	  := JsonObject():New()
-    Local cJSON 	  := Self:GetContent()     // â€“> Pega a string do JSON
-    Local oParseJSON  := Nil
-    Local _cUsuario   := ""
-    Local _cSenha     := ""
+    Local oJsonRet 	    := JsonObject():New()
+    Local cJSON 	    := Self:GetContent()     // â€“> Pega a string do JSON
+    Local oParseJSON    := Nil
+    Local _cUsuario     := ""
+    Local _cSenha       := ""
+    Local _aDadosFil    := {}
+    Local _cCnPjFil
 
     Private aAuto	  := {}
     Private _aRet	  := {}
@@ -106,18 +149,27 @@ WSRECEIVE empresa, filial, token, cnpj, doc, serie WSSERVICE ZWSR015
 
     If Empty(_cCNPJ) 
         oJsonRet['errorCode']	:= 400
-        oJsonRet['errors']		:= 'CNPJ Nï¿½o preenchido !'
+        oJsonRet['errors']		:= 'CNPJ Nao preenchido !'
         ::SetResponse( oJsonRet:ToJson() )
         Break
  	EndIf
 
-    If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
-        If _cCNPJ <> '03471344000509' //CNPJ Caoa | Franco da Rocha
+    //Carrega os dados da empresa e filial logada
+    If !fInfo( @_aDadosFil )
+        Break
+    EndIf 
+    _cCnPjFil := AllTrim(_aDadosFil[08])
+    //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+    //    If _cCNPJ <> '03471344000509' //CNPJ Caoa | Franco da Rocha
+	//GAP351 - Fontes com código da Empresa fixos	
+	If !U_ZGENUSER( /*RetCodUsr()*/ ,"ZWSR015_X2" ,/*.T.*/, .t. )
+        If AllTrim(_cCNPJ) <> _cCnPjFil //CNPJ Caoa | Franco da Rocha
             oJsonRet['errorCode']	:= 400
-            oJsonRet['errors']		:= 'CNPJ Nï¿½o pertencente a Caoa | Franco da Rocha !'
+            oJsonRet['errors']		:= 'CNPJ Naoo pertencente a Caoa | Franco da Rocha !'
             ::SetResponse( oJsonRet:ToJson() )
             Break
  	    EndIf
+    /*    
     ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | HMB Hyundai
         If _cCNPJ <> '10394422000657' //CNPJ HMB | Franco da Rocha
             oJsonRet['errorCode']	:= 400
@@ -125,6 +177,7 @@ WSRECEIVE empresa, filial, token, cnpj, doc, serie WSSERVICE ZWSR015
             ::SetResponse( oJsonRet:ToJson() )
             Break
  	    EndIf
+    */
     EndIf
 
     _aRet := ValidOJson(cJson, _cDoc, _cSerie)     

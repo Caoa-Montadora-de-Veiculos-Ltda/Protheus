@@ -28,6 +28,9 @@ User Function ZEICF022(_aParam)
 Local _lJob := IsBlind()
 Local _lRet	:= .T.
 Local _nPos
+Local _cMatriz  := AllTrim(SuperGetMv("CMV_MATE01",.F.,"01;2010022001"))
+Local _aMatriz  := StrTokArr2(_cMatriz,";")
+
 
 	If _lJob
 		ConOut("*************************************************************************************************************************"	+ CRLF)
@@ -45,8 +48,8 @@ Local _nPos
 			Prepare Environment Empresa _cEmpresa Filial _cFilial Modulo "EIC"
 			_lAbre		:= .T.
 		ElseIf Type("cFilAnt") <> "C"
-			_cEmpresa	:=	"01"
-			_cFilial	:=  "2010022001"
+			_cEmpresa	:=	_aMatriz[01]   //"01"     		//GAP351 - Fontes com código da Empresa fixos	 DAC 24/03/2025
+			_cFilial	:=  _aMatriz[02]   //"2010022001"	//GAP351 - Fontes com código da Empresa fixos	 DAC 24/03/2025
 			CONOUT("INICIANDO EMPRESA "+_cEmpresa)
 			CONOUT("INICIANDO FILIAL  "+_cFilial)
 			RpcClearEnv()

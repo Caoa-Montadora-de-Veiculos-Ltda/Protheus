@@ -1781,7 +1781,7 @@ Static Function SQL2ADVPL(cQuery)
 	Local cTrb:=''
 	Local cRet:=''
 	Local aFiliais := {{"010"}, {"020"}, {"030"}, {"040"}, {"050"}, {"060"}, {"070"}, {"080"}, {"090"}, {"099"}}
-
+    //FWLoadSM0( lForce , lChkUser ) ? aEmpresas
 	cRet:= 'cQuery := " "'+CRLF
 
 	for nX:= 1 to Len(aQry)

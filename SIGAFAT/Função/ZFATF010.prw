@@ -21,6 +21,8 @@ Local _lRet
 Local _nPos   
 Local _cEmpresa	
 Local _cFilial 
+Local _cMatriz  := AllTrim(SuperGetMv("CMV_MATE01",.F.,"01;2010022001"))
+Local _aMatriz  := StrTokArr2(_cMatriz,";")
 
 Begin Sequence
     If _lJob
@@ -42,8 +44,8 @@ Begin Sequence
 			Prepare Environment Empresa _cEmpresa Filial _cFilial Modulo "FAT"
 			_lAbre		:= .T.
 		ElseIf Type("cFilAnt") <> "C"
-			_cEmpresa	:=	"01"
-			_cFilial	:=  "2010022001"
+			_cEmpresa	:=	_aMatriz[1]	//"01" //GAP351 - Fontes com código da Empresa fixos	 DAC 24/03/2025
+			_cFilial	:=  _aMatriz[2]	//"2010022001"  //GAP351 - Fontes com código da Empresa fixos	 DAC 24/03/2025
 			CONOUT("INICIANDO EMPRESA "+_cEmpresa)
 			CONOUT("INICIANDO FILIAL "+_cFilial)
 			RpcClearEnv()

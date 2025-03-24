@@ -320,8 +320,8 @@ Local cNtEr     := 0
 
 		aVetor := {}
         cDoc := NextNumero("SD3",2,"D3_DOC",.T.)  //BUSCA NUMERACAO DO SD3
-
-        aadd( aVetor, { "D3_FILIAL" , '2010022001'  , Nil } )
+        //aadd( aVetor, { "D3_FILIAL" , '2010022001'  , Nil } )
+        aadd( aVetor, { "D3_FILIAL" , FwxFilial("SD3")  , Nil } )   //GAP351 - Fontes com código da Empresa fixos	 DAC 24/03/2025
 		aadd( aVetor, { "D3_DOC"    , cDoc          , Nil } )
 		aadd( aVetor, { "D3_COD"    , cProduto      , Nil } )   //cProduto
 		aadd( aVetor, { "D3_UM"     , cUM           , Nil } )   //cUM
