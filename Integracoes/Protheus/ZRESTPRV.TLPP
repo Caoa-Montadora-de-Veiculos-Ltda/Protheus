@@ -235,7 +235,7 @@ Begin Sequence
 	Aadd( _aCabSC5, { "C5_TPFRETE"	, _oJson:GetJsonText("tpfrete")   			, Nil } )         
 	Aadd( _aCabSC5, { "C5_TRANSP" 	, _cCodTransp   							, Nil } )        
 	Aadd( _aCabSC5, { "C5_XTIPVEN" 	, _oJson:GetJsonText("tpvenda")   			, Nil } )        
-	Aadd( _aCabSC5, { "C5_XCDVVEN" 	, _oJson:GetJsonText("codven")   			, Nil } )        
+	Aadd( _aCabSC5, { "C5_XCDVVEN" 	, _oJson:GetJsonText("cdcodven")   			, Nil } )        
 
 	/* VERIFICAR SE SERA UTILIZADO NUMERO EXTERNO DO PEDIDO
 		C5_NUMEXT	c	 36
@@ -779,7 +779,6 @@ Local _cOper2 		AS Character
 Local _cOperIni 	AS Character
 
 Private aHeader  	:= {}				As Array
-
 	_lRet			:= .T.
 	_cOper1  		:= AllTrim(SuperGetMV("CAOA_AUT1D", ,'92'))
 	_cOper2 		:= AllTrim(SuperGetMV("CAOA_AUT1E", ,'93'))
