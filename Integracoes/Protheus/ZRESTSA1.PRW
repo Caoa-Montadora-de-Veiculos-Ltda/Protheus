@@ -449,7 +449,7 @@ Begin Sequence
 
 	//Valida E-mail
 	If !Empty(_cEmail)
-		If At("@",_cEmail) == 0 .Or. (At(".com",_cEmail) == 0 .And. At(".gov",_cEmail) == 0 ) 
+		If At("@",_cEmail) == 0 .Or. At('.',_cEmail) == 0 //(At(".com",_cEmail) == 0 .And. At(".gov",_cEmail) == 0 ) 
 			U_ZRETMsgJson("email","E-mail do cliente  "+_cEmail+" informado esta invalido")
 			_lRet := .F.
 			Break
