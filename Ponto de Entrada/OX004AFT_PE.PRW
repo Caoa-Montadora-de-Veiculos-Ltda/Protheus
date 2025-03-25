@@ -12,6 +12,9 @@ Ponto de entrada referente a gravação SC6, recebe matriz para execauto
 User Function OX004AFT
 Begin Sequence
     //Para os pedidos de garantia, zero o desconto, pois não deve ser considerado e depois que gera a nf eu retorno  
+
+	_Tipo := U_zTpPed( VS1->VS1_XTPPED )  // Cintia Aruajo -  GAP369 24/03/2025
+
 	If SA1->A1_DESC > 0 .AND.  VS1->VS1_XTPPED = _Tipo
 	   nDesconto := SA1->A1_DESC
 	   nRegistro := SA1->(RECNO())
