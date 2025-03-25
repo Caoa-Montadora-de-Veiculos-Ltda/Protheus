@@ -469,7 +469,7 @@ Begin Sequence
 				//U_XRETSTVS1(VS1->VS1_NUMORC, .F. /*_lTela*/)  //reverter orçamento caso não conseguiu enviar	
 				//Não ira voltar para o status inicial será implementado nova sigla de pendente no picking para aproveitar o ja processado, alinhado com Zé e Rosangela DAC 06/06/2022
 				//VS1->VS1_XBO	:= "E"  //se for voltar a fase a 0 colocar xbo como erro
-				_cObs := "NÃO FOI POSSIVEL INTEGRAR PICKING COM RGLOG"+ CRLF  +_cObs
+				_cObs := "N�O FOI POSSIVEL INTEGRAR PICKING COM RGLOG"+ CRLF  +_cObs
 				VS1->VS1_OBSAGL	:=  Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL) 
 				VS1->VS1_XDTEPI := CtoD(Space(08))
 				VS1->VS1_XHSPIC := Time()
@@ -531,7 +531,7 @@ Static Function ZWSRENVPOS( _oJson, _oSay, _lJob) //zPostRg(_oJson)
 		if Valtype(cRes) = "U"
 			_lRet := .F.
 			//Return {.f., "Sen retorno do Host"}
-			Aadd(_aMsgRet,{999,"Não existe retorno do Host, excedido o numero de tentativas de conexão"})
+			Aadd(_aMsgRet,{999,"N�o existe retorno do Host, excedido o numero de tentativas de conex�o"})
 			Break
 		EndIf
 
@@ -539,7 +539,7 @@ Static Function ZWSRENVPOS( _oJson, _oSay, _lJob) //zPostRg(_oJson)
 		if oJsRet:hasProperty("status") = .F.
 			_lRet := .F.
 			//Return { .F., "Não retornou Status de Processamento:" + cRes}
-			Aadd(_aMsgRet,{999,"Não retornou Status de Processamento:" + cRes})
+			Aadd(_aMsgRet,{999,"N�o retornou Status de Processamento:" + cRes})
 			Break
 		Endif
 

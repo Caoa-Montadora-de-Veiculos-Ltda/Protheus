@@ -146,7 +146,7 @@ User Function ZWSR013()
             oJsConFat['faturamento']['vl_nf']               := ""
             oJsConFat['faturamento']['nu_danfe']            := (_cAlias)->F2_CHVNFE   
 			oJsConFat['faturamento']['cd_modelo_nf'] 	    := ""
-            oJsConFat['faturamento']['nu_nota_fiscal']      := Val(AllTrim( (_cAlias)->F2_DOC ))
+            oJsConFat['faturamento']['nu_nota_fiscal']      := AllTrim( (_cAlias)->F2_DOC )  // Val(AllTrim( (_cAlias)->F2_DOC )) // O vinicius pediu pra alterar para string
             oJsConFat['faturamento']['cd_transportadora']   := ""
 			oJsConFat['faturamento']['cd_cgc_cliente']      := (_cAlias)->A1_CGC 
             oJsConFat['faturamento']['nu_separacao'] 	    := "" //--Verificar
@@ -238,14 +238,14 @@ Local _cAlsVX5 	:= GetNextAlias()
 Return(_cRet)
 
 Static Function zPostRg(oJsConFat, __oJson)
-	//Local cUrl          := Alltrim(Getmv("CMV_WSR011"))   //-- http://wmsapi.rgtracking.com.br:8080/ - TESTE ESHIP
-	//Local cPathUrR      := "interfacewis/entrada/conffaturamento" //-- Criar parametro semelhante a Alltrim(Getmv("CMV_WSR018")) - TESTE ESHIP
-	Local aHeader       := {"Content-Type: application/json; charset=utf-8"} //"Content-Type: application/json" 
+	//Local cUrl          := Alltrim(Getmv("CMV_WSR011"))						//-- http://wmsapi.rgtracking.com.br:8080/ - TESTE ESHIP
+	//Local cPathUrR      := "interfacewis/entrada/conffaturamento"				//-- Criar parametro semelhante a Alltrim(Getmv("CMV_WSR018")) - TESTE ESHIP
+	Local aHeader       := {"Content-Type: application/json; charset=utf-8"}	//"Content-Type: application/json" 
 	Local cRes          := Nil
 	Local cHeaderGet    := ""  
 	Local nCont		    := 0
 
-	cUrl := "http://wms.rglog.com.br/confirma_faturamento"// cUrl+cPathUrR
+	cUrl := "http://wms.rglog.com.br/confirmar_faturamento"// cUrl+cPathUrR
 	__oJson := oJsConFat:toJson() //--Guarda json de envio para anexar ao e-mail de notificação de falha
 
 	While Valtype(cRes) = "U"

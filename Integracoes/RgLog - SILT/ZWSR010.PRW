@@ -51,6 +51,7 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 	Local _lError
 	Local _nError
 	Local _cStatus
+//	Local lJob      	:= IsBlind()
 
 	Default cNota	 	:= ""
 	Default cSerie	 	:= ""
@@ -125,13 +126,17 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 	cQry += " 		AND SBM.D_E_L_E_T_ = ' ' "
 
 	cQry += " WHERE F1.F1_FILIAL = '" + FWxFilial("SF1") + "'" 	    	+ CRLF
- 	cQry += " AND	F1.F1_DOC =  '"  + alltrim(cNota)  + "'"   	        + CRLF
-	cQry += " AND F1.F1_SERIE =  '"  + alltrim(cSerie)  + "'"   	    + CRLF
-	cQry += " AND F1.F1_FORNECE =  '"  + alltrim(cForn)  + "'"   	   	+ CRLF
-	cQry += " AND F1.F1_LOJA =  '"  + alltrim(cLoja)  + "'"   	    	+ CRLF
+	If lBotao //lJob
+		cQry += " AND F1.F1_DOC =  '"  + alltrim(cNota)  + "'"   	        + CRLF
+		cQry += " AND F1.F1_SERIE =  '"  + alltrim(cSerie)  + "'"   	    + CRLF
+		cQry += " AND F1.F1_FORNECE =  '"  + alltrim(cForn)  + "'"   	   	+ CRLF
+		cQry += " AND F1.F1_LOJA =  '"  + alltrim(cLoja)  + "'"   	    	+ CRLF
+	Else
+		cQry += " AND F1.F1_CHVNFE <> ' ' "									+ CRLF
+	EndIf
 	cQry += " AND F1.F1_XINTEG <> 'X'"       				        	+ CRLF
 	cQry += " AND F1.F1_ESPECIE NOT IN('CTE','NFST') "					+ CRLF
-    cQry += " AND F1.D_E_L_E_T_ =	' '"                                + CRLF
+    cQry += " AND F1.D_E_L_E_T_ = ' '"                                	+ CRLF
 	cQry += " GROUP BY D1_DOC, D1_SERIE, D1_COD, D1_CONHEC, D1_XCASE, F1_FORNECE, F1_LOJA, F1_EMISSAO, F1_CHVNFE, SUBSTR(F1_HORA,1,4), F1_TIPO,F1_EST, D1_LOCAL, BM_CODMAR, F1.R_E_C_N_O_ "+ CRLF //, D1_PEDIDO"		+ CRLF
 	cQry += " ORDER BY DEPWIS, D1_DOC, D1_SERIE, D1_COD "+ CRLF 
     If Select(_cAlias) > 0
@@ -281,7 +286,7 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 				Endif	
 				ZWSR010Monitor(_cStatus,"SF1", _cDocOri, "[ ZWSR010 ]"+_cErro, _dDataIni, _cHsIni, oJsEnt, _nError /*_nErro*/ , _cDeposito, _nRegSF1)	//PEC025
 			ENDDO
-			/*
+
 			If lBotao
 				If aResRg[1]
 					Help( ,, "[ ZWSR010 ]" ,,"Integração da Nota Fiscal de Entrada enviada com sucesso para RgLog." ,1 ,0)
@@ -289,7 +294,7 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 					Help( ,, "[ ZWSR010 ]" ,,"Não foi possivel integrar a Nota Fiscal de Entrada com a RGLog. Erro: " + aResRg[2] ,1 ,0)
 				EndIf
 			EndIf
-			*/
+
 		Else
 			_cErro	:= "Necessário a inclusão desse Cliente como Fornecedor para enviar a Integração para RgLog." //PEC025
 			If lBotao
