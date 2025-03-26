@@ -267,9 +267,12 @@ Private cFiltroVX5 := "068"
 
     // GAP167  Previsao de Faturamento 
     If Empty(_cWhere) .And. !_lPrevFat
-    	_cWhere += CrLf + "     AND SC6.C6_XFILPVR  = ' ' " + CrLf 
-    	_cWhere += CrLf + "     AND SC6.C6_XCODPVR  = ' ' " + CrLf
+    	_cWhere += CrLf + "     AND SC6.C6_XFILPVR  = ' ' "  
+    	_cWhere += CrLf + "     AND SC6.C6_XCODPVR  = ' ' " 
         _cWhere += CrLf + "     AND SC6.C6_CHASSI   = ' ' "
+        If SC6->(FieldPos("C6_XIDITEM"))
+            _cWhere += CrLf + " AND SC6.C6_XIDITEM  = ' ' "
+        Endif 
     Endif
 
     // GAP167  Previsao de Faturamento 

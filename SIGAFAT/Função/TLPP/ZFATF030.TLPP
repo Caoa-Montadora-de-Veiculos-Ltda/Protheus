@@ -35,12 +35,13 @@ Modelo de Dados
 @history    
 /*/
 FUNCTION U_ZFT030GP( _cPedCli, _cCgc, _aCabPed, _aItens,  _nOpc, _cEmpresa, _cFilial )
-Local _cMsgError 		As Character
+Local _cMsgError 	As Character
 Local _cNumPed		As Character
 Local _cItem		As Character
 Local _cIdItem		As Character
 Local _cStatus		As Character
 Local _cCodProd		As Character
+Local _cPedido		As Character
 
 Local _aError 		As Array	
 Local _aGrvItens	As Array	
@@ -201,6 +202,7 @@ Begin Sequence
 			U_ZRETMsgJson("erropad",_cMsgError)
 			_lRet := .F.
 		Else //Caso não continuo a validação
+			_cPedido := SC5->C5_NUM
 			//Incluir VRJ VRK será mantido o orçamento veículos para não prejudicar alterações realizadas anteriormente
 			_lRet  := ZTF30VRK(_cPedCli, _aCabPed, _aGrvItens)
 			//Deixar o processo continuar independente de dar erro somente será parado se o erro for no execauto
@@ -217,9 +219,9 @@ Begin Sequence
 		Break 
 	Endif 
 	_cStatus 	:= "oklib"
-	_cMsgError	:= "Item Processamento executado com Sucesso, Inclusão do Pedido "+SC5->C5_FILIAL
+	_cMsgError	:= "Item Processamento executado com Sucesso, Inclusão do Pedido "+_cPedido
 	_nQtdeEmp 	:= 0  //Qtde empenhada
-	_lRet 		:= U_ZTF30EMP(SC5->C5_FILIAL, SC5->C5_NUM, /*_cItem*/, /*_cCodProd*/, /*_cFabMod*/, @_nQtdeEmp, _lJob,  /*_oSay*/ )
+	_lRet 		:= U_ZTF30EMP(FWxFilial("SC5"), _cPedido, /*_cItem*/, /*_cCodProd*/, /*_cFabMod*/, @_nQtdeEmp, _lJob,  /*_oSay*/ )
 
 End Sequence
 //Carregar Cabeçalho de Retorno
@@ -536,7 +538,7 @@ Begin Sequence
 				Aadd(_aLinha, {"VRK_OPER"   		, _aGrvItens[_nPos, _nCount, 2] ,Nil})
 			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_TES"
 				Aadd(_aLinha, {"VRK_CODTES"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
-			//DAC - 09/01/2025
+			//DAC - 09/01/2025  consta no programa CMVAUT04
 			//Não esta sendo utilizado, existe um erro no SC6 é recebido como caracter porém no VRK esta como numerico alterar VRK
 			//ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XIDITEM"
 			//	Aadd(_aLinha, {"VRK_XID"   		, _aGrvItens[_nPos, _nCount, 2] ,Nil})

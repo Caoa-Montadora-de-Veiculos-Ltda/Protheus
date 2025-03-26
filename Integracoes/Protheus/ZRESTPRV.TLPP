@@ -154,6 +154,8 @@ Local _nValTab		As Numeric
 Local _nValUnit		As Numeric
 Local _nPos			As Numeric
 Local _nMoeda 		As Numeric 
+Local _nValBonif	As Numeric
+Local _nValAdto   As Numeric
 
 Local _cNumPed		As Character
 Local _cOper 		As Character 
@@ -179,7 +181,8 @@ Local _cCodTransp 	As Character
 Local _cTipoLib 	As Character
 Local _cHsIni		As Character
 Local _cStatusSC6	As Character
-Local _cIdItem		//As Character	
+Local _cCodVend		As Character
+Local _cIdItem		As Character	
 
 Local _dDataIni 	As Date
 
@@ -235,7 +238,12 @@ Begin Sequence
 	Aadd( _aCabSC5, { "C5_TPFRETE"	, _oJson:GetJsonText("tpfrete")   			, Nil } )         
 	Aadd( _aCabSC5, { "C5_TRANSP" 	, _cCodTransp   							, Nil } )        
 	Aadd( _aCabSC5, { "C5_XTIPVEN" 	, _oJson:GetJsonText("tpvenda")   			, Nil } )        
-	Aadd( _aCabSC5, { "C5_XCDVVEN" 	, _oJson:GetJsonText("cdcodven")   			, Nil } )        
+	If SC5->(FieldPos("C5_XCDVVEN")) > 0  
+		_cCodVend := AllTrim(_oJson:GetJsonText("cdcodvend"))
+		If	Valtype(_cCodVend) == "C" .And. Upper(_cCodVend) <> "NULL"
+			Aadd( _aCabSC5, { "C5_XCDVVEN" 	,  _cCodVend			, Nil } )        
+		Endif 
+	Endif
 
 	/* VERIFICAR SE SERA UTILIZADO NUMERO EXTERNO DO PEDIDO
 		C5_NUMEXT	c	 36
@@ -258,6 +266,13 @@ Begin Sequence
 		If SC6->(FieldPos("C6_XIDITEM"))
 			_cIdItem := _oJson["Itens"][_nPos]:GetJsonText("iditem")    
 		Endif
+		If Upper(AllTrim(_oJson["Itens"][_nPos]:GetJsonText("vlbonificacao"))) <> "NULL"
+			_nValBonif 	:= Val(_oJson["Itens"][_nPos]:GetJsonText("vlbonificacao"))
+		Endif
+		If Upper(AllTrim(_oJson["Itens"][_nPos]:GetJsonText("vladiantamento"))) <> "NULL"
+			_nValAdto := Val(_oJson["Itens"][_nPos]:GetJsonText("vladiantamento"))
+		Endif
+
 	    _cCodProd 	:= _cModVei + _cSegMod	//montagem do codigo produto
 		_nValTab 	:= ZRESTPRVPTabela( _cCodMar, _cModVei, _cSegMod, _cFabMod)  //tabela de veiculo
 		_lGrava		:= .T.
@@ -329,6 +344,13 @@ Begin Sequence
 		If SC6->(FieldPos("C6_XRESSTA")) > 0
 			Aadd( _aLinha, {  "C6_XRESSTA"	, _cStatusSC6			, 	Nil })   
 		Endif
+		If SC6->(FieldPos("C6_XVLBONI")) 
+			Aadd( _aLinha, {  "C6_XVLBONI"	, _nValBonif			, 	Nil })   
+		Endif
+		If SC6->(FieldPos("C6_XVLADTO")) 
+			Aadd( _aLinha, {  "C6_XVLADTO"	, _nValAdto			, 	Nil })   
+		Endif
+
     	Aadd( _aItens , _aLinha )
 	Next _nPos 
 	If ! _lGrava 
@@ -422,7 +444,7 @@ Begin Sequence
 	_cTipoVenda 	:= AllTrim(_oJson:GetJsonText("tpvenda"))
 	_cTipoFrete 	:= AllTrim(_oJson:GetJsonText("tpfrete"))
 	_cnpjtransp		:= AllTrim(_oJson:GetJsonText("cnpjtransp"))
-	_cCondVendedor	:= AllTrim(_oJson:GetJsonText("cdcodven"))
+	_cCondVendedor	:= AllTrim(_oJson:GetJsonText("cdcodvend"))
 
 	//Verificar Tipo de Operação 
 	_cTipoOper	:= AllTrim(_oJson:GetJsonText("tpoperacao"))
@@ -442,11 +464,6 @@ Begin Sequence
 
 	If !Empty(_cTipoFrete) .And. !_cTipoFrete $ _cTpFrestes		
 		U_ZRETMsgJson("tpfrete","Tipo de Frete Invalido !")
-		Break
-	Endif 
-
-	If Empty(_cCondVendedor) .Or. _cCondVendedor == "null"
-		U_ZRETMsgJson("cdcodven","Codigo  do Vendedor nao informado !")
 		Break
 	Endif 
 
@@ -551,23 +568,24 @@ Begin Sequence
 	Endif 
 
 	//localizar codigo de vendedor
-	If Select((_cAliasPesq)) <> 0
-		(_cAliasPesq)->(DbCloseArea())
-	Endif 
-	BeginSql Alias _cAliasPesq
-		SELECT 	COALESCE(SA3.R_E_C_N_O_,0) NREGSA3 
-				FROM 	%Table:SA3% SA3
-				WHERE  	SA3.%notDel%
-					AND SA3.A3_FILIAL 	= %XFilial:SA3%
-					AND SA3.A3_COD		= %Exp:_cCondVendedor%
-	EndSql 
-	If (_cAliasPesq)->(Eof())
-		U_ZRETMsgJson("cdcodvend","Codigo vendedor "+_cCondVendedor+" nao localizada!")
-		Break
-	Else 
-		SA3->(DbGoto((_cAliasPesq)->NREGSA3))
-	Endif 
-
+	If Upper(_cCondVendedor) <> "NULL" .And. !Empty(_cCondVendedor)
+		If Select((_cAliasPesq)) <> 0
+			(_cAliasPesq)->(DbCloseArea())
+		Endif 
+		BeginSql Alias _cAliasPesq
+			SELECT 	COALESCE(SA3.R_E_C_N_O_,0) NREGSA3 
+					FROM 	%Table:SA3% SA3
+					WHERE  	SA3.%notDel%
+						AND SA3.A3_FILIAL 	= %XFilial:SA3%
+						AND SA3.A3_COD		= %Exp:_cCondVendedor%
+		EndSql 
+		If (_cAliasPesq)->(Eof())
+			U_ZRETMsgJson("cdcodvend","Codigo vendedor "+_cCondVendedor+" nao localizada!")
+			Break
+		Else 
+			SA3->(DbGoto((_cAliasPesq)->NREGSA3))
+		Endif 
+	Endif
 	//Tipo de Venda
 	If !Empty(_cnpjtransp) 
 		If Select((_cAliasPesq)) <> 0
@@ -667,9 +685,9 @@ Begin Sequence
  	_cAliasPesq	:= GetNextAlias()
  	_lRet		:= .F.		
 
-	If ValType(_cIdItem) == "N"  //Garantir que seja caracter
-		_cIdItem := AllTrim(Str(_cIdItem))
-	Endif
+	//If ValType(_cIdItem) == "N"  //Garantir que seja caracter
+	//	_cIdItem := AllTrim(Str(_cIdItem))
+	//Endif
 
 	If Empty(_cIdItem)
 		U_ZRETMsgJson("iditem","Produto "+_cCodProd+" com o iditem  não informado !")
@@ -888,7 +906,7 @@ Begin Sequence
 	Aadd(_aRet, {465,	"lccredito"			, .T.	, .F., 	"Limite de Credito não liberado"})
 	Aadd(_aRet, {466,	"chassi"			, .T.	, .F., 	"Nao existem Chassis disponivel para veiculo"})
 	Aadd(_aRet, {467,	"faturamento"		, .T.	, .F., 	"Problemas com o faturamento"})
-	Aadd(_aRet, {468,	"cdcodven"			, .T.	, .T., 	"Problemas com o codigo vendedor"})
+	Aadd(_aRet, {468,	"cdcodvend"			, .T.	, .F., 	"Problemas com o codigo vendedor"})
 
 	Aadd(_aRet, {464,	"iditem"			, .T.	, .T., 	"ID item"})
 
