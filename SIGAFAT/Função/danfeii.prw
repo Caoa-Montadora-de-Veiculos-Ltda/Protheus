@@ -746,6 +746,30 @@ If !lImpDir .or. MV_PAR04 == 0 /* Caso impressão de DANFE seja realizada via Aut
 										SF1->(MsUnlock())
 									endif									
 								EndIf
+								a:= "vai entar no if da GFECHVNFE" +  char(13) + char(10)
+								if FindFunction("GFECHVNFE") .and. lMVGfe  // Integração com o GFE
+									a += "Entrou  no if da GFECHVNFE" +  char(13) + char(10)
+									if  SF1->F1_TIPO $ "D|B"    // Documento com tipo de devolução ou "Utilizar Fornecedor"
+										a:= "Cliente" +  char(13) + char(10)
+										dbSelectArea("SA1")
+										dbSetOrder(1)
+										If SA1->(DbSeek(xFilial("SA1")+ SF1->F1_FORNECE + SF1->F1_LOJA))
+											a+= "vai Chamar  GFECHVNFE cliente" +  char(13) + char(10)
+											GFECHVNFE(xFilial("SF1"),SF1->F1_SERIE,SF1->F1_DOC,SF1->F1_TIPO,SA1->A1_CGC,SA1->A1_COD,SA1->A1_LOJA,SF1->F1_CHVNFE,SF1->F1_FIMP, "E")
+											a+= "Saiu da da GFECHVNFE cliente" +  char(13) + char(10)
+										Endif
+									else
+										a+= "Fornecedor" +  char(13) + char(10)
+										dbSelectArea("SA2")
+										dbSetOrder(1)
+										If SA2->(MsSeek(xFilial("SA2")+ SF1->F1_FORNECE + SF1->F1_LOJA,.T.))
+											a+= "vai chamar da GFECHVNFE Fornecedor" +  char(13) + char(10)
+											GFECHVNFE(xFilial("SF1"),SF1->F1_SERIE,SF1->F1_DOC,SF1->F1_TIPO,SA2->A2_CGC,SA2->A2_COD,SA2->A2_LOJA,SF1->F1_CHVNFE,SF1->F1_FIMP, "E")
+											a+= "saiu da GFECHVNFE fornecedor" +  char(13) + char(10)
+										endif
+									endif
+								endif
+								Memowrite("\data\log.log",A)
 								SF1->(DbSkip())
 							EndDo
 						EndIf
