@@ -18,8 +18,9 @@ User Function ZFISF004()
 
 Return     
 
+
 Static Function zOpc(nRadio)
-   
+  
    Do Case
         Case nRadio == 1 //--Nfs de entrada
             If U_ZGENUSER( /*RetCodUsr()*/ ,"ZFISF004_10" ,/*.T.*/, .T. )	// GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis

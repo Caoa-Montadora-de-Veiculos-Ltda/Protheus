@@ -6,7 +6,6 @@
 ////////////////     Função de geração de contratos de parceria para Solicitações em Aberto     /////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 User Function GERCPAR()
-
 	If  U_ZGENUSER( /*RetCodUsr()*/ ,"GERCPAR" ,/*.T.*/, .T. ) // GAP351 - Fontes com c�digo da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 		zFMontadora()
     Else

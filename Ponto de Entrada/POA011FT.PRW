@@ -15,7 +15,6 @@ Local aOrcBO    := {}
 Local nI        := 0
 Local _cQuery   := ""
 Local _cFiltro  := ""
-
     IF IsInCallStack("U_ZPECF024")
         IF !U_ZGENUSER( /*RetCodUsr()*/ ,"POA011FT" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
             RETURN Nil

@@ -256,6 +256,7 @@ For nLoop := 1 to Len(aDadosLi)
     nAtual++
 
     IncProc("Registro " + cValToChar(nAtual) + " de " + cValToChar(nTotal) + "...")
+    
     cFilial := Alltrim(aDadosLi[nLoop][01])
     cTM    := Alltrim(aDadosLi[nLoop][02])  
     cCOD   := Alltrim(aDadosLi[nLoop][03])   

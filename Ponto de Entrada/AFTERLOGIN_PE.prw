@@ -15,7 +15,6 @@ Obs......:
 */
  
 User Function AfterLogin()
-
 //Local cId	        := ParamIXB[1]
 //Local cNome         := ParamIXB[2]
 

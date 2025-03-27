@@ -11,7 +11,6 @@ P.E. - Incluir Botão Pesquisa Item F3
 User Function ZCOMF048()
 Private _cPC_NUM := SC7->C7_NUM
 Private _CPC_COD :='C7_PRODUTO'
-
     IF !U_ZGENUSER( /*RetCodUsr()*/ ,"ZEICF015" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
         RETURN Nil
     ENDIF

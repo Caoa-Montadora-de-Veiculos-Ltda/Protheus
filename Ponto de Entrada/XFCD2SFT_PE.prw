@@ -13,7 +13,6 @@ Obs......:
 =====================================================================================
 */
 User Function XFCD2SFT()
-
 	If U_ZGENUSER( /*RetCodUsr()*/ ,"XFCD2SFT" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 		zFMontadora()
 	EndIf

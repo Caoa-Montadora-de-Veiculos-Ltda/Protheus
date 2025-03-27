@@ -13,17 +13,14 @@
 @history    Alterar a query da analise de crédito.   
 /*/	
 User Function PEQRYACR()
-    
-	Local aArea		        := GetArea()
+Local aArea		        := GetArea()
     Private cAliasFiltro    := ""
     Private cQuery          := ""
     Private cCliente        := ""
     Private cLoja           := ""
 
     If U_ZGENUSER( /*RetCodUsr()*/ ,"PEQRYACR" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-
-        cQuery := U_ZPECF018()
-    
+       cQuery := U_ZPECF018()
     EndIf
 
     RestArea(aArea)

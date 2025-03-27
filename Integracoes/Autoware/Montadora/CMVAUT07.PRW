@@ -21,13 +21,13 @@ Local cRet    := ''
 Local cErro   := ''
 Local cWsURL  := ''
 Local cSoap   := ''
-Local aCBox   := {}            
-Local nPos    := 0 
+//Local aCBox   := {}            
+//Local nPos    := 0 
 Local lRet    := .F.
 Local cRetMsg := ''
-Local oXml    := '' 
-Local cError   := ''
-Local cWarning := ''
+//Local oXml    := '' 
+//Local cError   := ''
+//Local cWarning := ''
 // GAP351 - Fontes com código da Empresa fixos
 Local _cMatriz  := AllTrim(SuperGetMv("CMV_MATE01",.F.,"01;2010022001"))
 

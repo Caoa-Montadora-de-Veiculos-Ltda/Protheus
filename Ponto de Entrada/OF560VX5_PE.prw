@@ -1,8 +1,7 @@
 #include "totvs.ch"
 
 User Function OF560VX5()
-
-	Local _xRet 	
+Local _xRet 	
 
 	If U_ZGENUSER( /*RetCodUsr()*/ ,"OF560VX5" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 		_xRet := zFMontadora()

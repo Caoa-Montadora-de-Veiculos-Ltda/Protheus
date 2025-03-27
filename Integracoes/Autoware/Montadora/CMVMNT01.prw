@@ -314,8 +314,8 @@ Função para gravar registros no monitor de integração
 
 User Function CAOA_MONITOR(cFil,cStatus,cCodint,cCodtpint,cErro,cDocori,cTempo,cJSON,nRecnoDoc,cHTTP)
 	Local aArea     := GetArea()
-	Local nId       := 0
-	Local cQuery    := ""
+	//Local nId       := 0
+	//Local cQuery    := ""
 	Local cUser
 	Local cEmail
 	Local cNomeInt

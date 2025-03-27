@@ -11,7 +11,6 @@
 */ 
  
 User Function MT240EST()
-
     Local _lRet     := .F.
     Local _aArea    := GetArea()
     Local lUserAut  := .F.

@@ -16,14 +16,14 @@
 /*/
 
 User Function MT100TOK()
+Local _lRet	  	:= .T.
+Local aArea	  	:= GetArea()
 
-	Local _lRet	  := .T.
-	Local aArea	  := GetArea()
-
-	If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-
+	//If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	//GAP351 - Fontes com código da Empresa fixos	
+	// GAP351 - Fontes com código da Empresa fixos
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"MT100TOK_X2" ,/*.T.*/, .t. )	
 		Begin Sequence
-
 			//Verificar validade Inmetro
 			If FunName() = "MATA103"
 				_lRet := U_ZPECF005()

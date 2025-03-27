@@ -11,10 +11,9 @@
 */ 
  
 User Function OA180VLD()
-
-    Local _lRet     := .F.
-    Local _aArea    := GetArea()
-    Local lUserAut  := .F.
+Local _lRet     := .F.
+Local _aArea    := GetArea()
+Local lUserAut  := .F.
      
     If U_ZGENUSER( /*RetCodUsr()*/ ,"OA180VLD_X1" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
         _lRet := .T.

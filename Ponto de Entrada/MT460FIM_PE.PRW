@@ -13,8 +13,7 @@
 */
 
 User Function MT460FIM()
-
-	Local aArea		:= GetArea()
+Local aArea		:= GetArea()
 
 	If findfunction("U_XMT460UPD")
 		U_XMT460UPD()

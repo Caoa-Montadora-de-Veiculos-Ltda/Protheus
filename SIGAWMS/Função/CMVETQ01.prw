@@ -95,7 +95,7 @@ Return
 ************************************************************************************************************
 Static Function Atu_SB5(_cFilial)
 Local cLinha       := ''
-Local cArqRet      := ''
+//Local cArqRet      := ''
 Local aDados	   := {} 
 Local nCont        := 0 
 

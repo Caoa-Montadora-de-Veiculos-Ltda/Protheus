@@ -33,7 +33,6 @@ Obs......:
 =====================================================================================
 */
 Static Function zRel0001()
-
 	Local lUserAut      := .F.
 	Local cQuery	  	:= ""
 	Local cAliasTRB		:= GetNextAlias()
@@ -47,10 +46,10 @@ Static Function zRel0001()
 	Private aArea     := GetArea()
 	Private aRetP     := {}
 
-	If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-
+	//GAP351 - Fontes com código da Empresa fixos	
+	//If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"ZREL0001_X2" ,/*.T.*/, .t. )	
 		lUserAut 	:= U_ZGENUSER( RetCodUsr() ,FunName(),.T.)
-
     	If lUserAut
 
 			aAdd(aParamBox,{1 ,"Tabela de Preço :" 	,Space(TamSX3("DA0_CODTAB")[1])	,"@!","","DA0","",40	,.T.}) // Tipo caractere

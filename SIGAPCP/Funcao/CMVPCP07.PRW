@@ -67,16 +67,16 @@ Return
 User Function CMVPCP07( aParam )
 
 	Local cAlias		:= ""
-	Local nOper			:= 0
+	//Local nOper			:= 0
 	Local aCpoMaster	:=	{}
 	Local aCpoDetail	:=	{}
 	Local cCodPro		:= ""
 
 	Local bError	:= ErrorBlock( { |oError| MyError( oError ) } )
 
-	Local lRet		:= .T.
-	Local nQtdThread:= 0
-	Local cFunTAP	:= ""
+	//Local lRet		:= .T.
+	//Local nQtdThread:= 0
+	//Local cFunTAP	:= ""
 	Local nI
 
 	Private lMsErroAuto    := .F.
@@ -602,8 +602,8 @@ Static Function Import(  cModel, nOper, cMaster, cDetail, aCpoMaster, aCpoDetail
 	Local	lRet	:= .T.
 	Local	cRet	:= ""
 	Local	aAux	:= {}
-	Local	aC		:= {}
-	Local	aH		:= {}
+	//Local	aC		:= {}
+	//Local	aH		:= {}
 	Local	nItErro	:= 0
 	Local	lAux	:= .T.
 	Local cErro		:= ""

@@ -13,9 +13,8 @@ Obs......:              Regras para o faturamento minímo dos orçamentos por fa
 ===============================================================================================
 */
 User Function OX001TOK(nOpcx)
-
-   Local _lRet	   := .F.
-   Local aArea	   := GetArea()
+Local _lRet	   := .F.
+Local aArea	   := GetArea()
 
    If U_ZGENUSER( /*RetCodUsr()*/ ,"OX001TOK" ,/*.T.*/, .T. ) // GAP351 - Fontes com c�digo da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
         _lRet	   := .F. 

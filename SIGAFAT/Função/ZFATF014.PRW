@@ -18,7 +18,6 @@ Obs......:
 */
 
 User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
-
 	Local _aArea      	:= GetArea()
 	Local _nValAtr 		:= 0
 	Local _nValAbe 		:= 0

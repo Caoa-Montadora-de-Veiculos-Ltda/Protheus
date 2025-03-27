@@ -197,9 +197,16 @@ Return .T.
 
 
 User Function fProcTab(_cTabela, _cEmpresa, _cFilial, _nRecNo )
+// GAP351 - Fontes com código da Empresa fixos
+Local _cFili01  := AllTrim(SuperGetMv("CMV_MATE01",.F.,"01;2010022001"))
+Local _aMatriz	:= StrTokArr2(_cFili01,";")
+
 Default _cTabela   := ""
-Default _cEmpresa := '01'
-Default _cFilial  := '2010022001'
+//Default _cEmpresa := '01'
+//Default _cFilial  := '2010022001'
+Default _cEmpresa := _aMatriz[01]
+Default _cFilial  := _aMatriz[02]
+
 Default _nRecNo   := 0
 
 //U_CMVSAP08({{_cEmpresa,_cFilial,_nRecNo}})
