@@ -14,7 +14,7 @@ Data.....:              25/09/18
 Descricao / Objetivo:   WS Server de Retorno das Integrações
 Doc. Origem:            MIT044 - R03PT - Especificação de Personalização - SAP - 06 - Retorno das Integrações
 Solicitante:            CAOA
-Uso......:              
+Uso......:              incluido campos Empresa, Exercicio, Filial
 Obs......:				11/04/22 - A.Carlos - _cFilial Filial p/ acesso a Base da Empresa
 ==============================================================================================================
 */                     
@@ -30,9 +30,9 @@ WSStruct SAP06_DADOS
 	*************************************************************************************************************************************
 	WsData Usuario					As String OPTIONAL
 	WsData Senha					As String OPTIONAL
-	WsData Empresa					As String
-	WsData Exercicio 				As String
-	WsData Filial					As String
+	WsData Empresa					As String OPTIONAL
+	WsData Exercicio 				As String OPTIONAL
+	WsData Filial					As String OPTIONAL
 	WsData Divisao					As String
 	WsData DocumentoIdentificador	As String
 	WsData Interface			    As String			//1=Cliente 2=Fornecedor 3=Contas Receber 4=Contas Pagar
@@ -72,8 +72,8 @@ WsMethod RetornoSAP WsReceive WSDADOS WsSend WSRETORNO WsService CMVSAP06
 
 		FOR _nMat := 1 to Len(_aMatriz)
 
-          	_cEmpresa := ::WSDADOS:EMPRESA  //_aMatriz[_nMat][1]
-		    _cFilial  := ::WSDADOS:FILIAL   //_aMatriz[_nMat][2]
+          	_cEmpresa := _aMatriz[_nMat][1] //::WSDADOS:EMPRESA 
+		    _cFilial  := _aMatriz[_nMat][2] //::WSDADOS:FILIAL  
 
             xAbrEmp(_cEmpresa,_cFilial) //Abertura de Empresa
 
