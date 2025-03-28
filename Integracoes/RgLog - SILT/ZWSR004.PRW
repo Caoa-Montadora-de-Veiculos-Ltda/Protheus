@@ -256,11 +256,11 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
 				EndIf
 
             ENDDO
-/* TESTE - Envio de carga para RGLOG - Após o envio de carga, descomentar */
+/* TESTE - Envio de carga para RGLOG - Após o envio de carga, descomentar
             If !IsBlind()  .AND.  Funname() <> "ZPECF023"
                 ApMsgInfo("Produto integrado a RgLog com Sucesso")
             EndIf
-
+*/
 		Else
 
 			Aadd(aErrRg, aResRg[2]) 
