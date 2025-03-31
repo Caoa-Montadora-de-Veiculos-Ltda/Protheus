@@ -91,7 +91,7 @@ Local lMata410 		:= .F.
 Local lDev 			:= .F.
 Local aDev 			:= {}
 Local _F4MKPSOL		:= ""
-Local lPortalFat    :=  Upper(Alltrim(FunName())) == "ZFATF019" 
+Local lPortalFat    :=  Upper(Alltrim(FunName())) $ "ZFATF019|ZFATF020" 
 Do Case
 Case FWIsInCallStack("MAPVLNFS") // rotina de documento de saida
 	//Conout(" MACSOLICMS - MAPVLNFS - C6_XBASST - " + SC6->C6_NUM + "-" + SC6->C6_ITEM + "-" + SC6->C6_PRODUTO + " - " +  cValToChar(SC6->C6_VALOR) + "-" + cValToChar(SC6->C6_XBASST))
