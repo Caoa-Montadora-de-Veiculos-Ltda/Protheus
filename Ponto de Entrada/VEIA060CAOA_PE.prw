@@ -181,7 +181,9 @@ User Function VEIA060()
 					ENDIF
 				//EndIf
 			EndIf
-
+			IF VRJ->VRJ_STATUS == 'F'
+				fFinVei() 
+			EndIf
 		EndCase
 
 	EndIf  
@@ -767,8 +769,8 @@ Local aAreaVS9   := VS9->(GetArea())
 Local cQuery     := ""
 Local _cTmpAlias := GetNextAlias()
 local aKeySe1	 := {}
-Local _cParcela  := "Z0"
-Local x 		 := 0
+//Local _cParcela  := "Z0"
+//Local x 		 := 0
 
 cQuery += CRLF + " select "
 cQuery += CRLF + "     SE1.E1_XFORMA, "
@@ -796,7 +798,7 @@ cQuery += CRLF + " from " + RetSqlName("VRL") + " VRL "
 
 cQuery += CRLF + " INNER  JOIN " + RetSqlName("VRK") + " VRK "
 cQuery += CRLF + "     ON  VRK.VRK_PEDIDO = VRL.VRL_PEDIDO "
-cQuery += CRLF + "     AND VRK.VRK_FILIAL = VRL.VRL_FILIAL "
+cQuery += CRLF + "     AND VRK.VRK_FILIAL = '" + xFilial("VRK") + "' " //VRL.VRL_FILIAL 
 cQuery += CRLF + "     AND VRK.VRK_ITEPED = VRL.VRL_ITEPED "
 cQuery += CRLF + "     AND VRK.D_E_L_E_T_ = ' ' "
 

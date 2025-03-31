@@ -169,7 +169,7 @@ User Function ZCMV_NFESEFAZ()
 	aAreaVV2 := GetArea()
 	VV2->(DbSetOrder(1)) 
 
-// NFE Importação
+// NFE ImportaÃ§Ã£o
 	dbSelectArea("SF1")
 	aAreaSF1 := GetArea()
 	SF1->(DbSetOrder(1)) // F1_FILIAL+F1_DOC+F1_SERIE+F1_FORNECE+F1_LOJA+F1_TIPO
@@ -214,7 +214,7 @@ User Function ZCMV_NFESEFAZ()
 		cLoja         := Posicione("SA2",3,xFilial("SA2")+aDest[1],"A2_LOJA")
 	Endif
 
-//Verifica se é Nota de Veiculo SIGAVEI
+//Verifica se Ã© Nota de Veiculo SIGAVEI
 	VV0->(Dbgotop())
 	If VV0->(DbSeek(xFilial("VV0")+aNota[2]+aNota[1]))
 		lVeic := .T.
@@ -243,9 +243,9 @@ User Function ZCMV_NFESEFAZ()
 			nPass   := Posicione("VV2",7,xFilial("VV2")+aProd[I][2],"VV2_QTDPAS")
 
 
-//		Tratativa para colocar os dados abaixo em Informações adicionais do Produto
-//      e ser Impresso na DANFE, incluindo espaços na descrição para impressão da Danfe ficar colunado
-// 		Deixamos com 35 pois a Variavél na Impressão da DANFE MAXITEMC está com 35
+//		Tratativa para colocar os dados abaixo em InformaÃ§Ãµes adicionais do Produto
+//      e ser Impresso na DANFE, incluindo espaÃ§os na descriÃ§Ã£o para impressÃ£o da Danfe ficar colunado
+// 		Deixamos com 35 pois a VariavÃ©l na ImpressÃ£o da DANFE MAXITEMC estÃ¡ com 35
 
 			If cGrpPrd $ cGrupo
 				CD9->(Dbgotop())
@@ -256,7 +256,7 @@ User Function ZCMV_NFESEFAZ()
 					cAux4 := " Comb: " + Alltrim(aComb[aScan(aComb,{|x| Alltrim(x[1]) == Alltrim(CD9->CD9_TPCOMB)})][02])
 					cAux5 := " Motor: "+Alltrim(CD9->CD9_NMOTOR)
 					cAux6 := " Especie: "+Alltrim(aEspVei[aScan(aEspVei,{|x| x[1] == CD9->CD9_ESPVEI})][02])
-					cAux6 += " Potência: "+Alltrim(CD9->CD9_POTENC)
+					cAux6 += " PotÃªncia: "+Alltrim(CD9->CD9_POTENC)
 					cAux7 := " Cor: "+Alltrim(CD9->CD9_DSCCOR)
 					cAux8 := " Renavam: "+Alltrim(CD9->CD9_CODMOD)
 					cAux9:= ""  //Ano Modelo
@@ -333,7 +333,7 @@ User Function ZCMV_NFESEFAZ()
 	Endif
 
 
-//Busca Mensagem no Pedido notas de saída
+//Busca Mensagem no Pedido notas de saÃ­da
 	If aNota[5] $"N/B" .And. Alltrim(aNota[4]) == "1"
 		SD2->(Dbgotop())
 		If SD2->(dbSeek(xFilial("SD2")+aNota[2]+aNota[1]+cCodCli+cLoja))
@@ -360,7 +360,7 @@ User Function ZCMV_NFESEFAZ()
 				SD2->(dbSkip())
 			Enddo
 		Endif
-/* 17/01/2020 - Gravação feita em NFESEFAZ.PRW	
+/* 17/01/2020 - GravaÃ§Ã£o feita em NFESEFAZ.PRW	
 	If Len(aPedidos) > 0
 		For G:= 1 to Len(aPedidos)
 			SC5->(Dbgotop())
@@ -402,7 +402,7 @@ User Function ZCMV_NFESEFAZ()
 						cAux4 := " Comb: "+Alltrim(aComb[aScan(aComb,{|x| x[1] == DeParaComb( VV1->VV1_COMVEI )})][02])
 						cAux5 := " Motor: "+Alltrim(VV1->VV1_NUMMOT)
 						cAux6 := " Especie: "+Alltrim(aEspVei[aScan(aEspVei,{|x| x[1] == AllTrim( POSICIONE( "VVE", 1, xFilial( "VVE" ) + VV2->VV2_ESPVEI, "VVE_ESPREN") ) })][02])
-						cAux7 := " Potência: "+Alltrim(cValToChar( VV2->VV2_POTMOT ))
+						cAux7 := " PotÃªncia: "+Alltrim(cValToChar( VV2->VV2_POTMOT ))
 						cAux8 := " Cor: "+AllTrim( POSICIONE( "VVC", 1, xFilial( "VVC" ) + VV1->VV1_CODMAR + VV1->VV1_CORVEI, "VVC_DESCRI" ) )
 						cAux9 := " Renavam: "+Alltrim(VV2->VV2_MODFAB)
 						cAux10:= ""  //Ano Modelo
@@ -435,11 +435,11 @@ User Function ZCMV_NFESEFAZ()
 
 	If Len(aEntrega) > 0
 		cMensCli := cMensCli +" Nome: "+Alltrim(aEntrega[09])+ " Local Entrega: "+Alltrim(aEntrega[02])+" "+Alltrim(aEntrega[03])+;
-			" Bairro: "+Alltrim(aEntrega[05])+" Município: "+Alltrim(aEntrega[07])+" Estado: "+Alltrim(aEntrega[08])
+			" Bairro: "+Alltrim(aEntrega[05])+" MunicÃ­pio: "+Alltrim(aEntrega[07])+" Estado: "+Alltrim(aEntrega[08])
 	Endif
 
 
-// Busca os dados do chassi na Nota de Saída para fazer a entrada com Formulario Próprio SOMENTE NOTAS DE VEICULO
+// Busca os dados do chassi na Nota de SaÃ­da para fazer a entrada com Formulario PrÃ³prio SOMENTE NOTAS DE VEICULO
 	If aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0" //--.And. lVeic
 
 		SD1->(Dbgotop())
@@ -459,7 +459,7 @@ User Function ZCMV_NFESEFAZ()
 						cAux4 := " Comb: "+Alltrim(aComb[aScan(aComb,{|x| x[1] == CD9->CD9_TPCOMB})][02])
 						cAux5 := " Motor: "+Alltrim(CD9->CD9_NMOTOR)
 						cAux6 := " Especie: "+Alltrim(aEspVei[aScan(aEspVei,{|x| x[1] == CD9->CD9_ESPVEI})][02])
-						cAux7 := " Potência: "+Alltrim(CD9->CD9_POTENC)
+						cAux7 := " PotÃªncia: "+Alltrim(CD9->CD9_POTENC)
 						cAux8 := " Cor: "+Alltrim(CD9->CD9_DSCCOR)
 						cAux9 := " Renavam: "+Alltrim(CD9->CD9_CODMOD)
 						cAux10:= ""  //Ano Modelo
@@ -500,7 +500,7 @@ User Function ZCMV_NFESEFAZ()
 							SA1->(Dbgotop())
 							If SA1->(dbSeek(xFilial("SA1")+SF2->F2_CLIENT+SF2->F2_LOJENT))
 								cMensCli := cMensCli + Alltrim(SA1->A1_NOME) + " Local Retirada "+Alltrim(SA1->A1_END) + ;
-									" Bairro "+Alltrim(SA1->A1_BAIRRO)+ " Município "+Alltrim(SA1->A1_MUN) + ;
+									" Bairro "+Alltrim(SA1->A1_BAIRRO)+ " MunicÃ­pio "+Alltrim(SA1->A1_MUN) + ;
 									" Estado "+Alltrim(SA1->A1_EST)
 							Endif
 						Endif
@@ -512,7 +512,7 @@ User Function ZCMV_NFESEFAZ()
 
 	Endif
 
-// Monta mensagem específica para importação
+// Monta mensagem especÃ­fica para importaÃ§Ã£o
 //ConOut('aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999"')
 	If aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999" .And. !(cEicMsg2 $ cMensCli)
 		ConOut( ' entrou em: aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999" .And. !(cEicMsg2 $ cMensCli)')
@@ -534,8 +534,8 @@ User Function ZCMV_NFESEFAZ()
 			AND SF1.F1_HAWB <> '      '
 		EndSql
 
-		// SF1 - Notas de Importação
-		ConOut("SF1 - Notas de Importação "  + SF1->F1_DOC + " SERIE: " + SF1->F1_SERIE )
+		// SF1 - Notas de ImportaÃ§Ã£o
+		ConOut("SF1 - Notas de ImportaÃ§Ã£o "  + SF1->F1_DOC + " SERIE: " + SF1->F1_SERIE )
 		If !Empty( (cAlias)->F1_RECNO )
 			SF1->( dbGoTo( (cAlias)->F1_RECNO ) )
 			// SW6 - Capa DI
@@ -547,13 +547,15 @@ User Function ZCMV_NFESEFAZ()
 					//cMensCli += " DT. DI.: " + DTOC(SW6->W6_DTREG_D)
 					// EIH - Tipo de Embalagem
 					//ConOut("EIH - Tipo de Embalagem")
+
 					If EIH->(DbSeek(xFilial("EIH")+cHawb))
 						If SJF->( dbSeek(xFilial("SJF")+EIH->EIH_CODIGO) )
 							cMensCli += " EMBALAGEM: " + ALLTRIM(SJF->JF_DESC)
 							cMensCli += " QUANTIDADE: " + ALLTRIM(TRANS(EIH->EIH_QTDADE,AVSX3("EIH_QTDADE",6)))
 						EndIf
+
 					EndIf
-					/* Suspense conforme solicitação Toninho comentar DAC - 31/03/2025
+					/* Suspense conforme solicitaÃ§Ã£o Toninho comentar DAC - 31/03/2025
 					//GAP146.Ajuste.no.complemento.da.nota.fiscal.de.importacao
 					If EIH->(DbSeek(xFilial("EIH")+SF1->F1_HAWB))
 						While EIH->(!Eof()) .And. EIH->EIH_HAWB == SF1->F1_HAWB 
@@ -579,7 +581,7 @@ User Function ZCMV_NFESEFAZ()
 					EndIf
 
 					// Valter Carvalho 19/10/2021
-					// Alteração para mostrar somente o container da nota nas inofrmacoes complementares.
+					// AlteraÃ§Ã£o para mostrar somente o container da nota nas inofrmacoes complementares.
 					// inicio
 					cCmd := CHAR(13) + CHAR(10) + " SELECT DISTINCT D1_XCONT FROM " + RetSqlName("SD1")
 					cCmd += CHAR(13) + CHAR(10) + " WHERE "
@@ -608,11 +610,11 @@ User Function ZCMV_NFESEFAZ()
 						cCmd := ""
 					EndIf
 					// Valter Carvalho 19/10/2021
-					// Alteração para mostrar somente o container da nota nas inofrmacoes complementares.
+					// AlteraÃ§Ã£o para mostrar somente o container da nota nas inofrmacoes complementares.
 					// fim
 
-					// SWD - Despesas Declaração Importação
-					//ConOut("SWD - Despesas Declaração Importação")
+					// SWD - Despesas DeclaraÃ§Ã£o ImportaÃ§Ã£o
+					//ConOut("SWD - Despesas DeclaraÃ§Ã£o ImportaÃ§Ã£o")
 					If SWD->(DbSeek(xFilial("SWD")+SF1->F1_HAWB))
 						While !SWD->(eof()) .And. SWD->(WD_FILIAL+WD_HAWB) == xFilial("SWD")+SF1->F1_HAWB
 							If !SWD->WD_DESPESA $ cEicMsg1
@@ -633,7 +635,7 @@ User Function ZCMV_NFESEFAZ()
 		(cAlias)->( dbCloseArea() )
 
 		// Valter Carvalho 14/06/2021 eic 108
-		// Se nota gerada por processo de importação do EIC, inserir as informações de PIS e COFINS
+		// Se nota gerada por processo de importaÃ§Ã£o do EIC, inserir as informaÃ§Ãµes de PIS e COFINS
 		// inserir mensagen de formulas nas tes
 		if !Vazio(SF1->F1_HAWB)
 			cCmd := CHAR(13) + CHAR(10) + " SELECT DISTINCT CASE WHEN D1_TES = ' ' THEN D1_TESACLA ELSE D1_TES END AS D1_TES"
@@ -663,13 +665,13 @@ User Function ZCMV_NFESEFAZ()
 			cMensFis += '; PIS: '    + Alltrim(Transform(SF1->F1_VALIMP6, X3Picture("F1_VALIMP6")))
 			cMensFis += '  COFINS: ' + Alltrim(Transform(SF1->F1_VALIMP5, X3Picture("F1_VALIMP5")))
 
-			//Se é importação de CBU, tem que preencher os dados da prod / infAdProd
+			//Se Ã© importaÃ§Ã£o de CBU, tem que preencher os dados da prod / infAdProd
 
 			cCmd := Posicione("SW6", 1, SF1->F1_FILIAL + SF1->F1_HAWB, "W6_XTIPIMP")
 
 			If Posicione("ZZ8", 1, FwxFilial("ZZ8") + cCmd, "ZZ8_TIPO") = "000005"
 
-				ConOut("SF1 - Notas de Importação "  + SF1->F1_DOC + " SERIE: " + SF1->F1_SERIE + " OBTER DADOS DA TAG INFADICIONAL VEICULO" )
+				ConOut("SF1 - Notas de ImportaÃ§Ã£o "  + SF1->F1_DOC + " SERIE: " + SF1->F1_SERIE + " OBTER DADOS DA TAG INFADICIONAL VEICULO" )
 
 				cCmd :=        " SELECT "
 				cCmd += CRLF + "   VE1.VE1_DESMAR,"
@@ -722,7 +724,7 @@ User Function ZCMV_NFESEFAZ()
 				cQry := GetNextAlias()
 				TcQuery cCmd new alias (cQry)
 				While (cQry)->(Eof()) = .F.
-					ConOut("SF1 - Notas de Importação "  + SF1->F1_DOC + " SERIE: " + SF1->F1_SERIE + " MONTAGEM DA TAG INFADICIONAL VEICULO" )
+					ConOut("SF1 - Notas de ImportaÃ§Ã£o "  + SF1->F1_DOC + " SERIE: " + SF1->F1_SERIE + " MONTAGEM DA TAG INFADICIONAL VEICULO" )
 
 					aProd[I, 25] := " Renavan: 0000000000"
 					aProd[I, 25] += " Marca:" + Alltrim( (cQry)->VE1_DESMAR )
@@ -825,7 +827,7 @@ User Function ZCMV_NFESEFAZ()
 	RestArea(aAreaSA2)
 	RestArea(aAreaVV1)
 	RestArea(aAreaVV2)
-// Importação
+// ImportaÃ§Ã£o
 	RestArea(aAreaSF1)
 	RestArea(aAreaSW6)
 	RestArea(aAreaEIH)

@@ -566,10 +566,14 @@ User Function ZCSP_NFESEFAZ()
 					//ConOut("EIH - Tipo de Embalagem")
 					//If EIH->(DbSeek(xFilial("EIH")+SF1->F1_HAWB))
 					If EIH->(DbSeek(xFilial("EIH")+cHawb))
-						If SJF->( dbSeek(xFilial("SJF")+EIH->EIH_CODIGO) )
-							cMensCli += " EMBALAGEM: " + ALLTRIM(SJF->JF_DESC)
-							cMensCli += " QUANTIDADE: " + ALLTRIM(TRANS(EIH->EIH_QTDADE,AVSX3("EIH_QTDADE",6)))
-						EndIf
+						//GAP146.Ajuste.no.complemento.da.nota.fiscal.de.importacao  implementado while caso tenha mais de um DAV 11/03/2024
+						While EIH->EIH_FILIAL == FWxFilial("EIH") .And. EIH->EIH_HAWB == cHawb
+							If SJF->( dbSeek(xFilial("SJF")+EIH->EIH_CODIGO) )
+								cMensCli += " EMBALAGEM: "  + ALLTRIM(SJF->JF_DESC)
+								cMensCli += " QUANTIDADE: " + ALLTRIM(TRANS(EIH->EIH_QTDADE,AVSX3("EIH_QTDADE",6)))
+							EndIf
+							EIH->(DbSkip())
+						EndDo	
 					EndIf
 					/* Suspense conforme solicitação Toninho comentar DAC - 31/03/2025
 					If EIH->(DbSeek(xFilial("EIH")+cHawb))

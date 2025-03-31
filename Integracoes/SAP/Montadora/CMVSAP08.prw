@@ -124,7 +124,7 @@ user function CMVSAP08( aParam )
 	If nRecRep == 0
 		cQry += " 				AND SZ7.Z7_XDTINC >= '" + dTos(dDataBase - nDiasProcess) + "'  " + CRLF
 	Else
-		cQry += "				AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
+		cQry += "				AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
 	EndIf
 
 	cQry += " ) TDD " + CRLF

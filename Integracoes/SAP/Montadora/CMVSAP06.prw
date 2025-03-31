@@ -14,7 +14,7 @@ Data.....:              25/09/18
 Descricao / Objetivo:   WS Server de Retorno das Integrações
 Doc. Origem:            MIT044 - R03PT - Especificação de Personalização - SAP - 06 - Retorno das Integrações
 Solicitante:            CAOA
-Uso......:              
+Uso......:              incluido campos Empresa, Exercicio, Filial
 Obs......:				11/04/22 - A.Carlos - _cFilial Filial p/ acesso a Base da Empresa
 ==============================================================================================================
 */                     
@@ -30,9 +30,9 @@ WSStruct SAP06_DADOS
 	*************************************************************************************************************************************
 	WsData Usuario					As String OPTIONAL
 	WsData Senha					As String OPTIONAL
-	WsData Empresa					As String
-	WsData Exercicio 				As String
-	WsData Filial					As String
+	WsData Empresa					As String OPTIONAL
+	WsData Exercicio 				As String OPTIONAL
+	WsData Filial					As String OPTIONAL
 	WsData Divisao					As String
 	WsData DocumentoIdentificador	As String
 	WsData Interface			    As String			//1=Cliente 2=Fornecedor 3=Contas Receber 4=Contas Pagar
@@ -72,8 +72,8 @@ WsMethod RetornoSAP WsReceive WSDADOS WsSend WSRETORNO WsService CMVSAP06
 
 		FOR _nMat := 1 to Len(_aMatriz)
 
-          	_cEmpresa := _aMatriz[_nMat][1]
-		    _cFilial  := _aMatriz[_nMat][2]
+          	_cEmpresa := _aMatriz[_nMat][1] //::WSDADOS:EMPRESA 
+		    _cFilial  := _aMatriz[_nMat][2] //::WSDADOS:FILIAL  
 
             xAbrEmp(_cEmpresa,_cFilial) //Abertura de Empresa
 
@@ -210,10 +210,10 @@ Static Function xBaixTit(cxFil,cChave,cInterface)
 			If SZ7->Z7_XTABELA $ "SE1/SE2"
 				nRecTit := SZ7->Z7_RECORI
 			Else
-				cTit := Subs(SZ7->Z7_XCHAVE,1,TamSX3("E1_NUM")[1])
-				cPref := Subs(SZ7->Z7_XCHAVE,TamSX3("E1_NUM")[1]+1,TamSX3("E1_PREFIXO")[1])
+				cTit    := Subs(SZ7->Z7_XCHAVE,1,TamSX3("E1_NUM")[1])
+				cPref   := Subs(SZ7->Z7_XCHAVE,TamSX3("E1_NUM")[1]+1,TamSX3("E1_PREFIXO")[1])
 				cCliFor := Subs(SZ7->Z7_XCHAVE,TamSX3("E1_NUM")[1]+TamSX3("E1_PREFIXO")[1]+1,TamSX3("E1_CLIENTE")[1])
-				cLoja := Subs(SZ7->Z7_XCHAVE,TamSX3("E1_NUM")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_CLIENTE")[1]+1,TamSX3("E1_LOJA")[1])
+				cLoja   := Subs(SZ7->Z7_XCHAVE,TamSX3("E1_NUM")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_CLIENTE")[1]+1,TamSX3("E1_LOJA")[1])
 			Endif
 
 			If cInterface == "7"
@@ -223,10 +223,10 @@ Static Function xBaixTit(cxFil,cChave,cInterface)
 				Endif
 				If IIf(!Empty(nRecTit),SE1->(Recno()) == nRecTit,.T.)
 					If !Empty(nRecTit)
-						cTit := SE1->E1_NUM
-						cPref := SE1->E1_PREFIXO
+						cTit    := SE1->E1_NUM
+						cPref   := SE1->E1_PREFIXO
 						cCliFor := SE1->E1_CLIENTE
-						cLoja := SE1->E1_LOJA
+						cLoja   := SE1->E1_LOJA
 					Endif
 					If SE1->(dbSeek(xFilial("SE1")+cCliFor+cLoja+cPref+cTit))
 						While SE1->(!Eof()) .and. SZ7->Z7_FILIAL+cCliFor+cLoja+cPref+cTit == ;
@@ -242,10 +242,10 @@ Static Function xBaixTit(cxFil,cChave,cInterface)
 									Endif
 
 									If RecLock("SE1", .F.)
-										SE1->E1_BAIXA := dDataBase
-										SE1->E1_SALDO := 0
+										SE1->E1_BAIXA   := dDataBase
+										SE1->E1_SALDO   := 0
 										SE1->E1_MOVIMEN := dDataBase
-										SE1->E1_STATUS := "B"
+										SE1->E1_STATUS  := "B"
 										SE1->(msUnLock())
 									EndIf
 
@@ -270,8 +270,8 @@ Static Function xBaixTit(cxFil,cChave,cInterface)
 
 									If !Empty(SE1->E1_MOVIMEN)
 										If RecLock("SE1", .F.)
-											SE1->E1_BAIXA := dDataBase
-											SE1->E1_SALDO := 0
+											SE1->E1_BAIXA  := dDataBase
+											SE1->E1_SALDO  := 0
 											SE1->E1_STATUS := "B"
 											SE1->(msUnLock())
 										EndIf

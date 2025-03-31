@@ -6,7 +6,7 @@
 #define CRLF chr(13) + chr(10)
 	
 /*/{Protheus.doc} ZWSR006
-Serviço de integração  para integração clientes, fornecedores e transportadoras com execauto
+Servi?o de integra??o  para integra??o clientes, fornecedores e transportadoras com execauto
 @author 	   A.Carlos
 @since 		08/12/2021
 @version 	P12
@@ -16,7 +16,7 @@ Serviço de integração  para integração clientes, fornecedores e transportadoras 
 @project 	
 /*/
 
-/*WSRESTFUL ZWSR006 DESCRIPTION "Serviço para integração das Entidades (clientes/Fornecedores/Transportadoras)." FORMAT "application/json"
+/*WSRESTFUL ZWSR006 DESCRIPTION "Servi?o para integra??o das Entidades (clientes/Fornecedores/Transportadoras)." FORMAT "application/json"
    WSDATA ccNpJcpf      As String
    WSDATA xTipo         AS String
   	WSDATA SearchKey    	AS STRING	OPTIONAL
@@ -29,7 +29,7 @@ ENDWSRESTFUL
  
 WSMETHOD GET WSRECEIVE ccNpJcpf, xTipo, cSearchKey, page, pageSize WSSERVICE ZWSR006
 */
-USER FUNCTION ZWSR006(_xTipo  ,cCodigo ,cLoja   ,cCGCClifor)        //_xTipo C/F o código pode ser Cliente/Fornecedor
+USER FUNCTION ZWSR006(_xTipo  ,cCodigo ,cLoja   ,cCGCClifor)        //_xTipo C/F o c?digo pode ser Cliente/Fornecedor
 Local cQuery     := ""
 Local cAlsQry    := GetNextAlias()
 Local _aEmpWis   := {}
@@ -41,7 +41,7 @@ Default cCodigo      := ""
 Default cLoja      := ""
 Default cCGCClifor   := ""
 
-Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Inicio "+DtoC(date())+" "+Time())
+Conout("ZWSR006 - Integra?ao de envio de entidades para RGLOG - Inicio "+DtoC(date())+" "+Time())
 
 If _xTipo = 'C'
    
@@ -98,36 +98,36 @@ If _xTipo = 'C'
 
             oJsEnt := JsonObject():New()
             
-            oJsEnt['cd_empresa'] 	   := _aEmpWis[_nX]
-            oJsEnt['cd_cliente']       := "92"       //Fixo pelo exemplo RgLog
-            oJsEnt['ds_cliente']       := Alltrim( (cAlsQry)->cNome)
-            oJsEnt['id_filial_cliente']:= "S"       //(cAlsQry)->cLoja   Fixo pelo exemplo RgLog
-            oJsEnt['cd_rota']      	   := "2"       //Fixo pelo exemplo RgLog
-            oJsEnt['ds_trato'] 	      := ""
-            oJsEnt['ds_nombre'] 	      := ""
-            oJsEnt['ds_apelido'] 		:= Alltrim((cAlsQry)->cFantas)
-            oJsEnt['ds_rubro'] 		   := ""
-            oJsEnt['cd_cargo'] 	   	:= ""
-            oJsEnt['ds_cargo'] 	      := ""
-            oJsEnt['ds_direccion']     := ""
-            oJsEnt['cd_postal'] 	  	   := ""       //Fixo pelo exemplo RgLog
-            oJsEnt['ds_bairro'] 	  	   := Alltrim((cAlsQry)->cBai)
-            oJsEnt['ds_localidad'] 	  	:= Alltrim((cAlsQry)->cEst)
-            oJsEnt['ds_ddd'] 	  	      := "11"             //tem que existir
-            oJsEnt['ds_telefono'] 	  	:= "35097700"       //tem que existir
-            oJsEnt['ds_fax'] 	  	      := ""
-            oJsEnt['cd_cgc_cliente'] 	:= (cAlsQry)->cCGC
-            oJsEnt['nu_inscricao'] 	  	:= Alltrim((cAlsQry)->cInsc)
-            oJsEnt['cd_situacao'] 	  	:= IiF( (cAlsQry)->MSBLQL == "1", "16" , "15" )
-            oJsEnt['dt_situacao'] 	  	:= ""
-            oJsEnt['cd_uf'] 	  	      := (cAlsQry)->cEst
-            oJsEnt['cd_municipio'] 	  	:= AllTrim(U_zGENIBGEUF(AllTrim((cAlsQry)->cEst))+(cAlsQry)->cCodMun)       //08 CARACTERES buscar tabela de municipios IBGE   35001 SP
-            oJsEnt['nu_prior_carga'] 	:= ""
-            oJsEnt['dt_addrow'] 	  	   := ""               //dToC(date()) + Time()
-            oJsEnt['nu_interface'] 	  	:= ""
-            oJsEnt['dt_procesado']  	:= ""               //dToC(date()) + Time()
-            oJsEnt['cd_registro'] 	  	:= ""
-            oJsEnt['id_procesado'] 	   := ""
+            oJsEnt['cd_empresa'       ] := _aEmpWis[_nX]
+            oJsEnt['cd_cliente'       ] := "92"       //Fixo pelo exemplo RgLog
+            oJsEnt['ds_cliente'       ] := Alltrim( (cAlsQry)->cNome)
+            oJsEnt['id_filial_cliente'] := "S"       //(cAlsQry)->cLoja   Fixo pelo exemplo RgLog
+            oJsEnt['cd_rota'          ] := "2"       //Fixo pelo exemplo RgLog
+            oJsEnt['ds_trato'         ] := ""
+            oJsEnt['ds_nombre'        ] := ""
+            oJsEnt['ds_apelido'       ] := Alltrim((cAlsQry)->cFantas)
+            oJsEnt['ds_rubro'         ] := ""
+            oJsEnt['cd_cargo'         ] := ""
+            oJsEnt['ds_cargo'         ] := ""
+            oJsEnt['ds_direccion'     ] := ""
+            oJsEnt['cd_postal'        ] := ""       //Fixo pelo exemplo RgLog
+            oJsEnt['ds_bairro'        ] := Alltrim((cAlsQry)->cBai)
+            oJsEnt['ds_localidad'     ] := Alltrim((cAlsQry)->cEst)
+            oJsEnt['ds_ddd'           ] := "11"             //tem que existir
+            oJsEnt['ds_telefono'      ] := "35097700"       //tem que existir
+            oJsEnt['ds_fax'           ] := ""
+            oJsEnt['cd_cgc_cliente'   ] := (cAlsQry)->cCGC
+            oJsEnt['nu_inscricao'     ] := Alltrim((cAlsQry)->cInsc)
+            oJsEnt['cd_situacao'      ] := IiF( (cAlsQry)->MSBLQL == "1", "16" , "15" )
+            oJsEnt['dt_situacao'      ] := ""
+            oJsEnt['cd_uf'            ] := (cAlsQry)->cEst
+            oJsEnt['cd_municipio'     ] := AllTrim(U_zGENIBGEUF(AllTrim((cAlsQry)->cEst))+(cAlsQry)->cCodMun)       //08 CARACTERES buscar tabela de municipios IBGE   35001 SP
+            oJsEnt['nu_prior_carga'   ] := ""
+            oJsEnt['dt_addrow'        ] := ""               //dToC(date()) + Time()
+            oJsEnt['nu_interface'     ] := ""
+            oJsEnt['dt_procesado'     ] := ""               //dToC(date()) + Time()
+            oJsEnt['cd_registro'      ] := ""
+            oJsEnt['id_procesado'     ] := ""
             
             If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
 		         oJsEnt['cd_deposito'         ] := IiF( _aEmpWis[_nX] == "1002" ,"PREP" ,"RGLOG" )
@@ -136,7 +136,7 @@ If _xTipo = 'C'
             EndIf
 
             oJsEnt['cd_cliente_erp'] 	:= (cAlsQry)->cCGC// Alterado: ZWSR007 busca CNPJ nesta TAG -> Alltrim((cAlsQry)->cCod)+Alltrim((cAlsQry)->cLoja)
-            oJsEnt['nm_municipio'] 	  	:= Alltrim((cAlsQry)->cMun)
+            oJsEnt['nm_municipio'  ]  	:= Alltrim((cAlsQry)->cMun)
          
             If IsBlind()
                aResRg := zPostRg(oJsEnt,_xTipo)
@@ -162,7 +162,8 @@ If _xTipo = 'C'
                   EndIf
 
                EndDo
-
+            Else
+               FWAlertWarning(aResRg[2], "Erro de Integraaao RGLog")
             EndIf
 
          Next _nX
@@ -173,7 +174,7 @@ If _xTipo = 'C'
 
    ENDIF
 
-Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Final "+DtoC(date())+" "+Time())
+Conout("ZWSR006 - Integra?ao de envio de entidades para RGLOG - Final "+DtoC(date())+" "+Time())
 
 ENDIF
 
@@ -184,7 +185,7 @@ RETURN aResRg[1]
 Static Function zPostRg(oJsEnt,_xTipo)
 //******************************************
 Local cUrl      := Alltrim(Getmv("CMV_WSR011"))  
-Local cUsua     := Alltrim(Getmv("CMV_WSR009")) // Usuário
+Local cUsua     := Alltrim(Getmv("CMV_WSR009")) // Usu?rio
 Local cSenha    := Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
 Local cPathUrC  := Alltrim(Getmv("CMV_WSR012")) 
 Local aHeader   := {"Content-Type: application/json; charset=utf-8"} //"Content-Type: application/json" 
@@ -203,7 +204,7 @@ ENDIF
 
 oJsonEnv:=JsonObject():New()
 
-oJsonEnv["usuario"] := cUsua    // Usuário
+oJsonEnv["usuario"] := cUsua    // Usu?rio
 oJsonEnv["senha"]   := cSenha   // Senha encodada no Postman com o tipo Basic
 oJsonEnv[cEntidade] := oJsEnt
 
@@ -246,7 +247,7 @@ Return
 
 
 //******************************************
-Static Function NotificaFalha(cMsgErr)  	// (cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,Rotina,	Observação	, cReplyTo	)Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WMS024")),  ";" )
+Static Function NotificaFalha(cMsgErr)  	// (cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,Rotina,	Observa??o	, cReplyTo	)Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WMS024")),  ";" )
 //******************************************
 Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WSR013")),  ";" )
 Local cMailDestino  := aMailDest[1]
