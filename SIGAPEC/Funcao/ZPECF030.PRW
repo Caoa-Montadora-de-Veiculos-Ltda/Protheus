@@ -91,7 +91,7 @@ User Function ZPECF030
 		Private _oBrEstVenda   
 		Private	_aPrdEstVenda
 		Private _oBrDetalhe   
-		Private	_aDetalhe
+		Private	_aDetalhe := {}
 
 		//lPanel := .T.
 		
