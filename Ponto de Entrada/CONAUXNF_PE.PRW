@@ -61,7 +61,7 @@ Private oSay     As Object
 aArea    := GetArea()        ; aSC5Area := SC5->(GetArea()) ; aSC6Area := SC6->(GetArea()) ; aSF1Area := SF1->(GetArea()) ; aSB1Area := SB1->(GetArea())
 aSD1Area := SD1->(GetArea()) ; aSF2Area := SF2->(GetArea()) ; aSD2Area := SD2->(GetArea()) ; aSDAArea := SDA->(GetArea()) ; aSDCArea := SDC->(GetArea())
 
-If Upper(Alltrim(FunName())) == "ZFATF019"
+If Upper(Alltrim(FunName())) $ "ZFATF019|ZFATF020"
     aConteudo := {}
     aCampos   := {"C6_LOCALIZ","C6_CHASSI" ,"C6_NUMSERI","C6_XCODMAR","C6_XDESMAR","C6_XGRPMOD","C6_XDGRMOD","C6_XMODVEI","C6_XDESMOD",;
                   "C6_XSEGMOD","C6_XDESSEG","C6_XFABMOD","C6_XCORINT","C6_XCOREXT","C6_XPRCTAB","C6_XVLRPRD","C6_XVLRMVT","C6_XVLRVDA"}

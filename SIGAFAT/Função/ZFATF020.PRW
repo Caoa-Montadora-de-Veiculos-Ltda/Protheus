@@ -33,11 +33,20 @@ Local lFilCliFor:= .T.
 Local lAllCliFor:= .T.
 Local lDocVincul:= .F.
 Local lFlagDev	:= SuperGetMv("MV_FLAGDEV",.F.,.F.)
-Public lGerPVDev := .F.
-Public lBlqNSer  := .F.
 
 Private lLoop	:= .T.
 Private lFirst  := .T.
+
+Public lGerPVDev := .F.
+Public lBlqNSer  := .F.
+
+Default cAlias := 'SA1'
+Default nReg   := 1
+Default nOpcx  := 3
+
+if Type('INCLUI') <> 'L'
+	Private INCLUI := .T.
+EndIf
 
 If INCLUI
 
