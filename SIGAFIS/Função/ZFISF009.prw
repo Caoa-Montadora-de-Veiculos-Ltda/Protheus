@@ -686,7 +686,6 @@ Local _cWhere
 Return _cFiltro
 
 
-
 /*/{Protheus.doc} ZFIS09Email
 Função para preparar envio de e-mail
 @since 

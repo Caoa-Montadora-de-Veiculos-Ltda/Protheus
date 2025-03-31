@@ -450,7 +450,6 @@ Local lSomaPISST	:= .F. // Define se o valor de PISST deverá compor o valor tota
 Local lSomaCOFINSST := .F. // Define se o valor de COFINSST deverá compor o valor total da nota
 
 Local aTotICMSST	:= {}
-
 Local aOrdSED		:= {}
 Local cNatFin		:= ""
 Local cED_DEDINSS	:= ""
