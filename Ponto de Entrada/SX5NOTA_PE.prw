@@ -17,6 +17,11 @@ Local _cSerie04 := Alltrim(SuperGetmv("ZCD_FAT004",.F.,"")) //Serie Nota Normal 
 Local _cSerie06 := Alltrim(SuperGetmv("ZCD_FAT006",.F.,"")) //Serie Nota Normal (Raposo)
 Local _cSerie08 := Alltrim(SuperGetmv("ZCD_FAT008",.F.,"")) //Serie Nota Normal (SCS)
 
+/*Cria??o do Parametro na filial MONTADORA com o conteudo 5 */
+Local _cSerie10 := Alltrim(SuperGetmv("ZCD_FAT010",.F.,"")) //MATRIZ MONTADORA
+
+/* Filtro da rotina onde o ponto de entra ira selecionar as series das notas */
+Local _xcRotina := SuperGetmv("ZCD_FILSER",,"MATA410|MATA460|VEIA060|VEIXA011|ZFATF019|MATA461")
 
 If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
     If AllTrim(FWFilial()) == "2001" //Barueri CD
@@ -45,13 +50,18 @@ If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empre
         If Alltrim(_cChave) == AllTrim(_cSerie06)
             _lRet := .T.
         EndIf
-    ElseIf AllTrim(FWFilial()) == "2030" //São Caetano do Sul
+    ElseIf AllTrim(FWFilial()) == "2030" //S?o Caetano do Sul
         If Alltrim(_cChave) == AllTrim(_cSerie08)
             _lRet := .T.
         EndIf
     Else
         _lRet := .T.
     EndIf
+/* Luiz Ferreira - Consist em analisar filial,empresa e rotinas para apresentar apenas  serie 5 de faturamento */
+Elseif ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FWFilial()) == "2001" .And. AllTrim( FunName() ) $ _xcRotina ) //MATRIZ MONTADORA
+    If Alltrim(_cChave) == AllTrim(_cSerie10)
+        _lRet := .T.
+     EndIf
 Else
     _lRet := .T.
 EndIf
