@@ -19,7 +19,10 @@ Local _lProcessa    := .F.
 Local _nDias        := 0
 Local _nPos         := 0
 Local _lJob         := IsBlind()
-Private _aMatriz    := {"01","2010022001" }
+Local _cFili01  := AllTrim(SuperGetMv("CMV_MATE01",.F.,"01;2010022001"))
+Local _aMatriz  := StrTokArr2(_cFili01,";")
+
+Private _aMatriz    := trTokArr2(_cFili01,";") //{"01","2010022001" }
 
     ConOut("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZMSBLQUSR] Inicio do processamento. ")
 
