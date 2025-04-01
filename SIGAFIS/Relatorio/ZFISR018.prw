@@ -84,8 +84,11 @@ Static Function fGeraExcel()
 	EndIf
      
     //Montando consulta de dados
+//    cQryDad += "        , SF3.F3_VALIMP6 AS VALOR_PIS "                         + CRLF
+//    cQryDad += "        , SF3.F3_VALIMP5 AS VALOR_COF "                         + CRLF
 //    cQryDad += "        , SUM(FT_VALPIS)  AS VALOR_PIS "                        + CRLF
-//    cQryDad += "        , SUM(FT_VALCOF)  AS VALOR_COF "                        + CRLF
+//    cQryDad += "        , SUM(FT_VALCOF)  AS VALOR_COF "                        + CRLF    
+ 
     cQryDad := " "                                                              + CRLF
     cQryDad += " SELECT "                                                       + CRLF
     cQryDad += "        SF1.F1_FILIAL     AS FILIAL "                           + CRLF
@@ -103,9 +106,9 @@ Static Function fGeraExcel()
     cQryDad += "        , SF1.F1_CHVNFE   AS CHAVE "                            + CRLF
     cQryDad += "        , SF1.F1_USERLGI  AS UINCLUI " 		                    + CRLF
     cQryDad += "        , SF1.F1_USERLGA  AS UALTERA " 		                    + CRLF
-    cQryDad += "        , SF3.F3_VALIMP6 AS VALOR_PIS "                         + CRLF
-    cQryDad += "        , SF3.F3_VALIMP5 AS VALOR_COF "                         + CRLF
-	cQryDad += "	    , SF1.F1_ESPECIE  AS ESPECIE "                          + CRLF 
+    cQryDad += "        , SF1.F1_VALPIS AS VALOR_PIS "                          + CRLF 
+    cQryDad += "        , SF1.F1_VALCOF AS VALOR_COF "                          + CRLF    
+ 	cQryDad += "	    , SF1.F1_ESPECIE  AS ESPECIE "                          + CRLF 
 	cQryDad += "		, SF3.F3_CFO      AS CFOP "                             + CRLF 
 	cQryDad += "		, TO_DATE(SF3.F3_ENTRADA, 'YYYYMMDD')  AS DT_LANC "     + CRLF
     cQryDad += "        , SF1.F1_VALMERC  AS VALOR_ITENS "                      + CRLF
@@ -137,15 +140,13 @@ Static Function fGeraExcel()
     cQryDad += "    AND SA2.A2_COD     = SF1.F1_FORNECE"                        + CRLF 
     cQryDad += "    AND SA2.A2_LOJA    = SF1.F1_LOJA "                          + CRLF 
     cQryDad += "    AND SA2.D_E_L_E_T_ = ' ' "	                                + CRLF
-
-//    cQryDad += "LEFT JOIN "  + RetSQLName( 'SFT' ) + " SFT "                    + CRLF //-- ITENS LIVROS FISCAIS
-//	cQryDad += "    ON SFT.FT_FILIAL  = '" + FWxFilial('SFT') + "' "            + CRLF 
-//    cQryDad += "    AND SFT.FT_NFISCAL = SF1.F1_DOC"                            + CRLF
-//    cQryDad += "    AND SFT.FT_SERIE   = SF1.F1_SERIE"                          + CRLF
-//    cQryDad += "    AND SFT.FT_CLIEFOR = SF1.F1_FORNECE"                        + CRLF
-//    cQryDad += "    AND SFT.FT_LOJA	  = SF1.F1_LOJA"                            + CRLF
-//  cQryDad += "    AND SFT.D_E_L_E_T_ = ' ' "	                                + CRLF
-
+    //cQryDad += "LEFT JOIN "  + RetSQLName( 'SFT' ) + " SFT "                    + CRLF //-- ITENS LIVROS FISCAIS
+	//cQryDad += "    ON SFT.FT_FILIAL  = '" + FWxFilial('SFT') + "' "            + CRLF 
+    //cQryDad += "    AND SFT.FT_NFISCAL = SF1.F1_DOC"                            + CRLF
+    //cQryDad += "    AND SFT.FT_SERIE   = SF1.F1_SERIE"                          + CRLF
+    //cQryDad += "    AND SFT.FT_CLIEFOR = SF1.F1_FORNECE"                        + CRLF
+    //cQryDad += "    AND SFT.FT_LOJA	  = SF1.F1_LOJA"                            + CRLF
+    //cQryDad += "    AND SFT.D_E_L_E_T_ = ' ' "	                                + CRLF
     cQryDad += "LEFT JOIN "  + RetSQLName( 'SF3' ) + " SF3 "                    + CRLF //-- LIVROS FISCAIS CABEÇALHO
     cQryDad += "    ON SF3.F3_FILIAL   = '" + FWxFilial('SF3') + "' "           + CRLF 
     cQryDad += "    AND SF3.F3_NFISCAL = SF1.F1_DOC"                            + CRLF
