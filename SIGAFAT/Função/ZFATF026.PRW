@@ -20,6 +20,22 @@
 #define DATA_QTDEPREV	4
 #define DATA_SALDOPRD	5
 #define DATA_FABMOD 	6
+
+#define DATA_PNUM		1
+#define DATA_PITEM		2
+#define DATA_PPRODUT		3
+#define DATA_PQTDVEN		4
+#define DATA_PPRCVEM		5
+#define DATA_PVALOR		6
+#define DATA_PQTLIB		7
+#define DATA_PTES		8
+#define DATA_PLOCAL		9
+#define DATA_PNOTA		10
+#define DATA_PSERIE		11
+#define DATA_PCHASSI	12
+#define DATA_PPEDCLI	13
+
+
 Static _cAliasZF026
 Static _aPrevisao    := {}
 
@@ -51,9 +67,12 @@ Private _oBrw
 Private _oBrWCli
 Private _oBrWPrd
 Private _oBrWRes
+Private _oBrWPed
+
 Private _AREFCLI
 Private _AREFPRD
 Private _AREFRES
+Private _AREFPED
 
 Default _cFilPrev 		:= FwXFilial("ZZP") 
 Default _cCodPrev  		:= ""
@@ -195,6 +214,22 @@ Begin Sequence
 	_oBrWPrd:GoTop(.T.)
 	_oBrWPrd:Refresh(.T.)
 
+	// Define o Browse Relacionados
+	_oBrWPed := FWBrowse():New(_oPanelDow)
+	_oBrWPed:SetDataArray(.T.)
+	_oBrWPed:SetArray(_aRefCli)
+	_oBrWPed:DisableConfig(.T.)
+	_oBrWPed:DisableReport(.T.)
+	_oBrWPed:DisableLocate(.T.)
+	_oBrWPed:DisableFilter(.T.)
+    _oBrWPed:SetOwner(_oFolder:aDialogs[2])
+	ZFAT026MPed()
+	_oBrWPed:Activate()
+	_oBrWPed:GoTop(.T.)
+	_oBrWPed:Refresh(.T.)
+
+
+
     //_oDlgPrev:Activate()
 	_aButtons := {}
 	Activate MsDialog _oDlgPrev On Init EnchoiceBar(_oDlgPrev,{	|| ZFATF026End(_nOpc, _cFilPrev, _cCodPrev), _oDlgPrev:End() },;
@@ -216,37 +251,57 @@ Return Nil
 // Adiciona as colunas do Browse
 Static Function ZFAT026MCli()
 //Local _oColumn
-	_oBrWCli:SetColumns({ ZFT26StruCpo("ZZP_CODCLI"	, {||_aRefCli[_oBrWCli:nAt,DATA_CLIENTE]},	"Cliente") })
-	_oBrWCli:SetColumns({ ZFT26StruCpo("ZZP_LOJCLI"	, {||_aRefCli[_oBrWCli:nAt,DATA_LOJA]},		"Loja") })
-	_oBrWCli:SetColumns({ ZFT26StruCpo("ZZP_CNPJCP"	, {||_aRefCli[_oBrWCli:nAt,DATA_CNPJCPF]}, 	"CNPJ/CPF") })
-	_oBrWCli:SetColumns({ ZFT26StruCpo("A1_NOME"	, {||_aRefCli[_oBrWCli:nAt,DATA_NOMCLI]}, 	"Razao Social") })
-	_oBrWCli:SetColumns({ ZFT26StruCpo("ZZP_TOTLIB"	, {||_aRefCli[_oBrWCli:nAt,DATA_LC]}, 		"Limite Credito R$") })
-	_oBrWCli:SetColumns({ ZFT26StruCpo("ZZP_QTELIB"	, {||_aRefCli[_oBrWCli:nAt,DATA_TOTCLI]},	"Total Cliente") })
-	_oBrWCli:SetColumns({ ZFT26StruCpo("ZZP_TOTLIB"	, {||_aRefCli[_oBrWCli:nAt,DATA_SALDOLC]},	"Saldo Credito R$") })
+	_oBrWCli:SetColumns({ ZFT26StruCpo("ZZP_CODCLI"	, {||_aRefCli[_oBrWCli:nAt,DATA_CLIENTE]},	RetTitle("ZZP_CODCLI")	) })
+	_oBrWCli:SetColumns({ ZFT26StruCpo("ZZP_LOJCLI"	, {||_aRefCli[_oBrWCli:nAt,DATA_LOJA]},		RetTitle("ZZP_LOJCLI")	) })
+	_oBrWCli:SetColumns({ ZFT26StruCpo("ZZP_CNPJCP"	, {||_aRefCli[_oBrWCli:nAt,DATA_CNPJCPF]}, 	RetTitle("ZZP_CNPJCP")	) })
+	_oBrWCli:SetColumns({ ZFT26StruCpo("A1_NOME"	, {||_aRefCli[_oBrWCli:nAt,DATA_NOMCLI]}, 	RetTitle("A1_NOME")		) })
+	_oBrWCli:SetColumns({ ZFT26StruCpo("ZZP_TOTLIB"	, {||_aRefCli[_oBrWCli:nAt,DATA_LC]}, 		RetTitle("ZZP_TOTLIB")	) })
+	_oBrWCli:SetColumns({ ZFT26StruCpo("ZZP_QTELIB"	, {||_aRefCli[_oBrWCli:nAt,DATA_TOTCLI]},	RetTitle("ZZP_QTELIB")	) })
+	_oBrWCli:SetColumns({ ZFT26StruCpo("ZZP_TOTLIB"	, {||_aRefCli[_oBrWCli:nAt,DATA_SALDOLC]},	"Saldo Credito R$"		) })
 Return Nil
 
 //Cria cabeçalho e coluna totalização por produto
 Static Function ZFAT026MPrd()
-	_oBrWPrd:SetColumns({ ZFT26StruCpo("ZZP_CODPRD"	, {||_aRefPrd[_oBrWPrd:nAt,DATA_PRODUTO]},	"Produto") })
-	_oBrWPrd:SetColumns({ ZFT26StruCpo("B1_DESC"	, {||_aRefPrd[_oBrWPrd:nAt,DATA_DESCPRD]}, 	"Desc Prd") })
-	_oBrWPrd:SetColumns({ ZFT26StruCpo("ZZP_QTELIB"	, {||_aRefPrd[_oBrWPrd:nAt,DATA_QTDEPRD]},	"Estoque") })
-	_oBrWPrd:SetColumns({ ZFT26StruCpo("ZZP_QTELIB"	, {||_aRefPrd[_oBrWPrd:nAt,DATA_QTDEPREV]}, "Em Previsao") })
-	_oBrWPrd:SetColumns({ ZFT26StruCpo("ZZP_QTELIB"	, {||_aRefPrd[_oBrWPrd:nAt,DATA_SALDOPRD]},	"Saldo") })
-	_oBrWPrd:SetColumns({ ZFT26StruCpo("ZZP_FABMOD"	, {||_aRefPrd[_oBrWPrd:nAt,DATA_FABMOD]},	"Fabr/Mod") })
+	_oBrWPrd:SetColumns({ ZFT26StruCpo("ZZP_CODPRD"	, {||_aRefPrd[_oBrWPrd:nAt,DATA_PRODUTO]},	RetTitle("ZZP_CODPRD") 	) })
+	_oBrWPrd:SetColumns({ ZFT26StruCpo("B1_DESC"	, {||_aRefPrd[_oBrWPrd:nAt,DATA_DESCPRD]}, 	RetTitle("B1_DESC") 	) })
+	_oBrWPrd:SetColumns({ ZFT26StruCpo("ZZP_QTELIB"	, {||_aRefPrd[_oBrWPrd:nAt,DATA_QTDEPRD]},	RetTitle("ZZP_QTELIB") 	) })
+	_oBrWPrd:SetColumns({ ZFT26StruCpo("ZZP_QTELIB"	, {||_aRefPrd[_oBrWPrd:nAt,DATA_QTDEPREV]}, RetTitle("ZZP_QTELIB") 	) })
+	_oBrWPrd:SetColumns({ ZFT26StruCpo("ZZP_QTELIB"	, {||_aRefPrd[_oBrWPrd:nAt,DATA_SALDOPRD]},	RetTitle("ZZP_QTELIB") 	) })
+	_oBrWPrd:SetColumns({ ZFT26StruCpo("ZZP_FABMOD"	, {||_aRefPrd[_oBrWPrd:nAt,DATA_FABMOD]},	RetTitle("ZZP_FABMOD") 	) })
 Return Nil
 
 
 //Cria cabeçalho e coluna totalização por produto
 //ZFT26StruCpo(_xCampo, _bCampo, _cTitulo, _nSize, _nDecimal, _cPicture )
 Static Function ZFAT026MRes()
-	_oBrWRes:SetColumns({ ZFT26StruCpo("ZZP_CODPRD"	, {||_aRefRes[_oBrWRes:nAt,DATA_PRODUTO]}	,"Referencia") })
-	_oBrWRes:SetColumns({ ZFT26StruCpo("B1_DESC"	, {||_aRefRes[_oBrWRes:nAt,DATA_DESCPRD]}	,"Desc Prd") })
-	_oBrWRes:SetColumns({ ZFT26StruCpo("ZZP_QTELIB"	, {||_aRefRes[_oBrWRes:nAt,DATA_QTDEPRD]}	,"Estoque") })
-	_oBrWRes:SetColumns({ ZFT26StruCpo("ZZP_QTELIB"	, {||_aRefRes[_oBrWRes:nAt,DATA_QTDEPREV]}	,"Em Previsao") })
-	_oBrWRes:SetColumns({ ZFT26StruCpo("ZZP_QTELIB"	, {||_aRefRes[_oBrWRes:nAt,DATA_SALDOPRD]}	,"Saldo") })
-	_oBrWRes:SetColumns({ ZFT26StruCpo("ZZP_FABMOD"	, {||_aRefRes[_oBrWRes:nAt,DATA_FABMOD]},	"Fabr/Mod") })
+	_oBrWRes:SetColumns({ ZFT26StruCpo("ZZP_CODPRD"	, {||_aRefRes[_oBrWRes:nAt,DATA_PRODUTO]}	,RetTitle("ZZP_CODPRD") )})
+	_oBrWRes:SetColumns({ ZFT26StruCpo("B1_DESC"	, {||_aRefRes[_oBrWRes:nAt,DATA_DESCPRD]}	,RetTitle("B1_DESC"	)	) })
+	_oBrWRes:SetColumns({ ZFT26StruCpo("ZZP_QTELIB"	, {||_aRefRes[_oBrWRes:nAt,DATA_QTDEPRD]}	,RetTitle("ZZP_QTELIB")	) })
+	_oBrWRes:SetColumns({ ZFT26StruCpo("ZZP_QTELIB"	, {||_aRefRes[_oBrWRes:nAt,DATA_QTDEPREV]}	,RetTitle("ZZP_QTELIB")	) })
+	_oBrWRes:SetColumns({ ZFT26StruCpo("ZZP_QTELIB"	, {||_aRefRes[_oBrWRes:nAt,DATA_SALDOPRD]}	,RetTitle("ZZP_QTELIB")	) })
+	_oBrWRes:SetColumns({ ZFT26StruCpo("ZZP_FABMOD"	, {||_aRefRes[_oBrWRes:nAt,DATA_FABMOD]}	,RetTitle("ZZP_FABMOD")	) })
 Return Nil
 
+// Cria uma coluna Pedidos
+// Adiciona as colunas do Browse
+Static Function ZFAT026MPed()
+//Local _oColumn
+	ZFT26ChSC6((_cAliasZF026)->ZZP_FILIAL, (_cAliasZF026)->ZZP_CODPRV, (_cAliasZF026)->ZZP_CODPRD)
+	_oBrWPed:SetColumns({ ZFT26StruCpo("C6_NUM"		, {||_aRefPed[_oBrWPed:nAt,DATA_PNUM		]},	RetTitle("C6_NUM")		) })
+	_oBrWPed:SetColumns({ ZFT26StruCpo("C6_ITEM"	, {||_aRefPed[_oBrWPed:nAt,DATA_PITEM	]},	RetTitle("C6_ITEM") 	) })
+	_oBrWPed:SetColumns({ ZFT26StruCpo("C6_PRODUTO"	, {||_aRefPed[_oBrWPed:nAt,DATA_PPRODUTO	]}, RetTitle("C6_PRODUTO") 	) })
+	_oBrWPed:SetColumns({ ZFT26StruCpo("C6_QTDVEN"	, {||_aRefPed[_oBrWPed:nAt,DATA_PQTDVEN	]}, RetTitle("C6_QTDVEN") 	) })
+	_oBrWPed:SetColumns({ ZFT26StruCpo("C6_PRCVEN"	, {||_aRefPed[_oBrWPed:nAt,DATA_PPRCVEM	]}, RetTitle("C6_PRCVEN") 	) })
+	_oBrWPed:SetColumns({ ZFT26StruCpo("C6_VALOR"	, {||_aRefPed[_oBrWPed:nAt,DATA_PVALOR	]},	RetTitle("C6_VALOR") 	) })
+	_oBrWPed:SetColumns({ ZFT26StruCpo("C6_QTLIB"	, {||_aRefPed[_oBrWPed:nAt,DATA_PQTLIB	]},	RetTitle("C6_QTLIB") 	) })
+	_oBrWPed:SetColumns({ ZFT26StruCpo("C6_TES"		, {||_aRefPed[_oBrWPed:nAt,DATA_PTES		]},	RetTitle("C6_TES") 		) })
+	_oBrWPed:SetColumns({ ZFT26StruCpo("C6_LOCAL"	, {||_aRefPed[_oBrWPed:nAt,DATA_PLOCAL	]},	RetTitle("C6_LOCAL") 	) })
+	_oBrWPed:SetColumns({ ZFT26StruCpo("C6_NOTA"	, {||_aRefPed[_oBrWPed:nAt,DATA_PNOTA	]},	RetTitle("C6_NOTA") 	) })
+	_oBrWPed:SetColumns({ ZFT26StruCpo("C6_SERIE"	, {||_aRefPed[_oBrWPed:nAt,DATA_PSERIE	]},	RetTitle("C6_SERIE") 	) })
+	_oBrWPed:SetColumns({ ZFT26StruCpo("C6_CHASSI"	, {||_aRefPed[_oBrWPed:nAt,DATA_PCHASSI	]},	RetTitle("C6_CHASSI") 	) })
+	_oBrWPed:SetColumns({ ZFT26StruCpo("C6_PEDCLI"	, {||_aRefPed[_oBrWPed:nAt,DATA_PPEDCLI	]},	RetTitle("C6_PEDCLI") 	) })
+
+Return Nil
 
 /*/{Protheus.doc} ZFATF026PR
 Processar Pedido 
@@ -699,6 +754,12 @@ Endif
 		_oBrWRes:GoTop(.T.)
 		_oBrWRes:Refresh(.T.)
 	Endif	
+	If ValType(_oBrWPed) == "O"
+		_oBrWPed:SetArray(_aRefPed)
+		_oBrWPed:GoTop(.T.)
+		_oBrWPed:Refresh(.T.)
+	Endif 	
+
 Return Nil //{_ARETCLI, _ARETPRD, _ARETRES}
 
 
@@ -1173,15 +1234,21 @@ Local _lAtualiza := .F.
 			Aadd(_aRet,_AREFCLI[_nPos, 7])  //Total liberado  
 			Aadd(_aRet,"")  //Total liberado  
 			Aadd(_AREFRES, _aRet)
-
 			_lAtualiza := .T.
 		Endif
+	Endif 
+	If ValType(_AREFPED) == "A" .And. ValType(_cAliasZF026) == "C"  
+		_AREFPED := ZFT26ChSC6((_cAliasZF026)->ZZP_FILIAL, (_cAliasZF026)->ZZP_CODPRV, (_cAliasZF026)->ZZP_CODPRD)
+		_lAtualiza := .T.
 	Endif 
 	If ValType(_oBrWRes)=="O" .And. _lAtualiza
 		_oBrWRes:SetArray(_aRefRes)
 		_oBrWRes:Refresh(.T.)
 	Endif
-
+	If ValType(_oBrWPed)=="O" .And. _lAtualiza
+		_oBrWPed:SetArray(_aRefPed)
+		_oBrWPed:Refresh(.T.)
+	Endif
 Return .T.
 
 
@@ -1226,3 +1293,67 @@ End Sequence
 Return _oColumn
 
 
+
+//Carregar Pedidos referente ao produto
+Static Function ZFT26ChSC6(_cFilPrev, _cNumPrev, _cCodPrd)
+Local _aRet 		:= {}					As Array 
+Local _cAliasPesq	:= GetNextAlias()   	As Character
+
+Begin Sequence 
+
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+        %NoParser%
+		SELECT 	SC6.R_E_C_N_O_ AS NREGSC6,
+				SC5.R_E_C_N_O_ AS NREGSC5
+		FROM  	%Table:SC6% SC6 
+   		JOIN 	%Table:SC5% SC5
+			ON  SC5.%notDel% 
+			AND SC5.C5_FILIAL 	= %xFilial:SC5%  
+			AND SC5.C5_NUM 		= SC6.C6_NUM 	  
+		WHERE  	SC6.%notDel% 
+			AND SC6.C6_XFILPVR 	= %Exp:_cFilPrev%  
+			AND SC6.C6_XCODPVR 	= %Exp:_cNumPrev% 
+     		AND SC6.C6_PRODUTO  = %Exp:_cCodPrd%  
+		ORDER BY SC6.C6_ITEM
+				,SC6.C6_PRODUTO
+	EndSql
+	(_cAliasPesq)->(DbGotop())
+	If (_cAliasPesq)->(Eof())
+		SC6->(DbGotop())
+		SC6->(DbSkip(-1))  //ir para Bof()
+		Aadd(_aRet, ZCarItem())
+		Break
+	Endif 
+
+	While (_cAliasPesq)->(!Eof())
+		SC6->(DbGoto((_cAliasPesq)->NREGSC6))
+		Aadd(_aRet, ZCarItem())
+		(_cAliasPesq)->(DbSkip())
+	EndDo 	
+End Sequence 
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+Return _aRet
+
+//Carregar itens SC6 para Matriz
+Static Function ZCarItem()
+Local _aItem	:= {}			As Array 
+		Aadd(_aItem, SC6->(FieldGet(FieldPos("C6_NUM"		))))
+		Aadd(_aItem, SC6->(FieldGet(FieldPos("C6_ITEM"		))))
+		Aadd(_aItem, SC6->(FieldGet(FieldPos("C6_PRODUTO"	))))
+		Aadd(_aItem, SC6->(FieldGet(FieldPos("C6_QTDVEN"	))))
+		Aadd(_aItem, SC6->(FieldGet(FieldPos("C6_PRCVEN"	))))
+		Aadd(_aItem, SC6->(FieldGet(FieldPos("C6_VALOR"		))))
+		Aadd(_aItem, SC6->(FieldGet(FieldPos("C6_QTLIB"		))))
+		Aadd(_aItem, SC6->(FieldGet(FieldPos("C6_TES"		))))
+		Aadd(_aItem, SC6->(FieldGet(FieldPos("C6_LOCAL"		))))
+		Aadd(_aItem, SC6->(FieldGet(FieldPos("C6_NOTA"		))))
+		Aadd(_aItem, SC6->(FieldGet(FieldPos("C6_SERIE"		))))
+		Aadd(_aItem, SC6->(FieldGet(FieldPos("C6_CHASSI"	))))
+		Aadd(_aItem, SC6->(FieldGet(FieldPos("C6_PEDCLI"	))))
+Return _aItem
+
+
+Return _aRet

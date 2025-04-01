@@ -297,7 +297,7 @@ Private cFiltroVX5 := "068"
 
     (cCabAlias)->(DbGoTop())
     If (cCabAlias)->(Eof())
-        MsgStop(OemToAnsi("Nao foram encontrados registros para endere√ßar!"),OemToAnsi("Aten√ßao"))   
+        MsgStop(OemToAnsi("Nao foram encontrados registros para enderecar!"),OemToAnsi("Atencao"))   
         Return(Nil)
     EndIf
 
@@ -307,6 +307,14 @@ Private cFiltroVX5 := "068"
     If !_lPrevFat
         fAtuPeds(cCabAlias, oSay, cCabTable, oCabTable,"")
         _lAvalia := .F.
+    Else   //GAP228 atualizar valires garantir processo DAC-01/04/2025
+        n := 1
+        While (cCabAlias)->(!Eof())
+            lRetorno := U_ZFT19OTV( cCabAlias, "C6_OPER", (cCabAlias)->C6_OPER, (cCabAlias)->C6_TES, ;
+                                    (cCabAlias)->C6_XPRCTAB, (cCabAlias)->C6_XVLRMVT )
+            (cCabAlias)->(DbSkip())
+            n ++
+        EndDo     
     Endif 
 
     fTabBackup(aCabStru)
@@ -741,23 +749,23 @@ Local bCond
 
 Local lRetorno  As Logical
 
-Local cAliPed   As Character
+//Local cAliPed   As Character
 Local cArqQry   As Character
 Local cCampo    As Character
-Local cCodMar   As Character
+//Local cCodMar   As Character
 Local cConteudo As Character
-Local cModVei   As Character
+//Local cModVei   As Character
 Local cQuery    As Character
-Local cRetTES   As Character
+//Local cRetTES   As Character
 Local cSeek     As Character
-Local cSegMod   As Character
-Local cVar      As Character
+//Local cSegMod   As Character
+//Local cVar      As Character
 
-Local nValPre   As Numeric
-Local nValTab   As Numeric
-Local nValMov   As Numeric
+//Local nValPre   As Numeric
+//Local nValTab   As Numeric
+//Local nValMov   As Numeric
 Local nX        As Numeric
-
+Local _nPos     As Numeric
 Local aArea     As Array
 Local aSC5Area  As Array
 Local aSC6Area  As Array
@@ -796,6 +804,12 @@ Private Inclui    As Logical
         Next nX
         aadd(aCols[1],.T. )
         N := 1
+        _lVersao := .F. 
+        If _lVersao
+            //GAP228 - ImportaÁ„o Autoware DAC 31/03/2025
+            lRetorno := U_ZFT19OTV( cCabAlias, cCampo, (cCabAlias)->C6_OPER, (cCabAlias)->C6_TES, ;
+                                    (cCabAlias)->C6_XPRCTAB, (cCabAlias)->C6_XVLRMVT )
+        Else
         If Upper(Alltrim(cCampo)) == "C6_OPER"
             lRetorno := ExistCpo("SX5","DJ"+cConteudo)
             If lRetorno
@@ -853,10 +867,9 @@ Private Inclui    As Logical
             Else
                 AtuMOv(nValMov)
             endif
-
             lRetorno := .T.
-
-        endif 
+        endif
+        Endif 
     ElseIf Upper(Alltrim(cCampo)) == "C6_LOCALIZ"
         SC5->(DbSetOrder(1)) ; SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM                     ))
         SC6->(DbSetOrder(1)) ; SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
@@ -920,7 +933,10 @@ Private Inclui    As Logical
             SC5->(DbSetOrder(1))
             SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
             (cCabAlias)->(RecLock(cCabAlias),.F.)
-            &("(cCabAlias)->"+cCampo) := cConteudo 
+            //GAP228 IMPORTA«√O AUTOWARE  - DAC - 01/04/2025
+            //&("(cCabAlias)->"+cCampo) := cConteudo
+            _nPos := (cCabAlias)->(FieldPos(cCampo)) 
+            (cCabAlias)->(FieldPut(_nPos, cConteudo ))
             (cCabAlias)->(MsUnLock())
             If !Empty(Alltrim((cCabAlias)->C6_NUMSERI))
                 fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,SC5->C5_NUM,(cCabAlias)->C6_NUMSERI)
@@ -932,12 +948,16 @@ Private Inclui    As Logical
         EndIf
         SC5->(DbSetOrder(1)) ; SC5->(DbSeek(xFilial("SC6")+(cCabALias)->C6_NUM+(cCabAlias)->C6_ITEM))
         SC5->(DbSetOrder(1)) ; SC6->(DbSeek(xFilial("SC6")+(cCabALias)->C6_NUM                     ))
+        /*
         cVar    := ReadVar()
         cAliPed := "S"+Left(cVar,2)
         cVar    := cVar+" := "+cAliPed+"->"+cCampo
         &(cVar)
         cVar    := ("(cCabAlias)->"+cCampo+":= "+cAliPed+"->"+cCampo)
         &(cVar)
+        */
+        _nPos := (cCabAlias)->(FieldPos(cCampo)) 
+        (cCabAlias)->(FieldPut(_nPos, SC6->(FieldGet(FieldPos(cCampo))) ))
     EndIf
 
     if lRetorno 
@@ -1336,7 +1356,7 @@ Public  nLinPos                 As Numeric
                     Aadd( aLinha , { "C6_NUMSERI" , (cCabAlias)->C6_NUMSERI , Nil          } )
                     Aadd( aLinha , { "C6_XVLRMVT" , (cCabAlias)->C6_XVLRMVT , Nil          } )
                     Aadd( aLinha , { "C6_XVLRVDA" , (cCabAlias)->C6_XVLRVDA , Nil          } )
-                    Aadd( aLinha , { "C6_XVLRPRD" , (cCabAlias)->C6_XVLRVDA , Nil          } )
+                    Aadd( aLinha , { "C6_XVLRPRD" , (cCabAlias)->C6_XVLRPRD , Nil          } )
                     Aadd( aLinha , { "C6_XFABMOD" , (cCabAlias)->VRK_FABMOD , Nil          } )  
                     Aadd(aItePed, aLinha)
 
@@ -1522,19 +1542,19 @@ Public  nLinPos                 As Numeric
                 SC6->C6_XFABMOD	:= (cCabAlias)->VRK_FABMOD
             Endif     
             If (cCabAlias)->(FieldPos("VRK_VALTAB")) > 0
-			    SC6->C6_XPRCTAB := (cCabAlias)->VRK_VALTAB	    //Valor de Tabela  
+			    SC6->C6_XPRCTAB := (cCabAlias)->C6_XPRCTAB       //(cCabAlias)->VRK_VALTAB	    //Valor de Tabela  
             EndIf            
             If (cCabAlias)->(FieldPos("VRK_VALPRE")) > 0
-			    SC6->C6_XVLRPRD := (cCabAlias)->VRK_VALPRE  	//Valor Pretendido   
+			    SC6->C6_XVLRPRD := (cCabAlias)->C6_XVLRPRD      //(cCabAlias)->VRK_VALPRE  	//Valor Pretendido   
             Endif           
             If (cCabAlias)->(FieldPos("VRK_VALMOV")) > 0
-			    SC6->C6_XVLRMVT := (cCabAlias)->VRK_VALMOV  	//VALOR DO MOVIMENTO
+			    SC6->C6_XVLRMVT := (cCabAlias)->C6_XVLRMVT   //(cCabAlias)->VRK_VALMOV  	//VALOR DO MOVIMENTO
             Endif     
             If (cCabAlias)->(FieldPos("VRK_XBASST")) > 0
-			    SC6->C6_XBASST 	:= (cCabAlias)->VRK_XBASST	    //Valor Base ICMS ST	
+			    SC6->C6_XBASST 	:= (cCabAlias)->C6_XBASST  //(cCabAlias)->VRK_XBASST	    //Valor Base ICMS ST	
             Endif 
             If (cCabAlias)->(FieldPos("VRK_VALVDA")) > 0
-        	    SC6->C6_XVLRVDA  = (cCabAlias)->VRK_VALVDA  	//vALOR DA vENDA          
+        	    SC6->C6_XVLRVDA  = (cCabAlias)->C6_XVLRVDA  //(cCabAlias)->VRK_VALVDA  	//vALOR DA vENDA          
             Endif 
             SC6->(MsUnLock())
         Endif
@@ -2815,10 +2835,11 @@ Data.....:
 Descricao / Objetivo: Calcula o Valor Pretendido
 =======================================================================================
 */
-Static Function VlrPret(cCodMar, cModVei, cSegMod, nValTab, nValPre,nValMov,cCabAlias,lCalMov)
+Static Function VlrPret(cCodMar, cModVei, cSegMod, nValTab, nValPre, nValMov, cCabAlias, lCalMov, _cCampo)
 Local cForm121 As Character
 
-Default lCalMNov := .F.
+Default lCalMNov    := .F.
+Default _cCampo     := ""
 
     cForm121 := GetNewPar("MV_MIL0121","") //U_CMVVEI01()
     // Se o usuario zerar o valore pretendido, volta o valor de tabela...
@@ -2826,12 +2847,11 @@ Default lCalMNov := .F.
     	nValMovimento := iif( lCalMov,nValMov,nValTab)
     Else
     	If Empty(cForm121)
-    		nValMovimento := iif( lCalMov,nValMov,nValPre)//nValPre
+    		nValMovimento   := iif( lCalMov,nValMov,nValPre)//nValPre
     	Else
-    		nValMovimento := iif( lCalMov,nValMov,nValPre)//nValPre
-
-    		nValorPre := iif( lCalMov,nValMov,nValPre)//nValPre // Valor utilizada na formula...
-    		nValorMov := CalcRev(nValorPre,cCabAlias)
+    		nValMovimento   := iif( lCalMov,nValMov,nValPre)//nValPre
+    		nValorPre       := iif( lCalMov,nValMov,nValPre)//nValPre // Valor utilizada na formula...
+    		nValorMov       := CalcRev(nValorPre, cCabAlias, _cCampo)
 
     		If nValorMov <> nValPre
     			nValMovimento := nValorMov
@@ -2849,7 +2869,7 @@ Data.....:
 Descricao / Objetivo: Calculo Reverso  
 =======================================================================================
 */
-Static Function CalcRev(nValorPre,cCabAlias)
+Static Function CalcRev(nValorPre, cCabAlias, _cCampo)
 Local nVlrRet	:= nValorPre      //Valor Total vindo da tabela de preco
 Local nAlqIPI	:= 0
 Local nAlqIcmSt	:= 0
@@ -3055,7 +3075,9 @@ Local nPrecoZF		:= 0	//preco de venda Zona Franca
         (cCabAlias)->(RecLock(cCabAlias),.F.)
             (cCabAlias)->C6_XVLRVDA := (cCabAlias)->C6_XVLRPRD//nValorPre
             (cCabAlias)->C6_PRCVEN  := Round(nVlrRet,2) 
-            (cCabAlias)->C6_XVLRPRD := iif(Readvar()$ "C6_TES|C6_OPER",(cCabAlias)->C6_XVLRPRD , Round(nVlrRet,2))//Round(nVlrRet,2)
+            //GAP228 IntegraÁ„o Autoware DAC-01/04/2025 
+            //(cCabAlias)->C6_XVLRPRD := iif(Readvar()$ "C6_TES|C6_OPER",(cCabAlias)->C6_XVLRPRD , Round(nVlrRet,2))//Round(nVlrRet,2)
+            (cCabAlias)->C6_XVLRPRD := If(_cCampo $ "C6_TES|C6_OPER",(cCabAlias)->C6_XVLRPRD , Round(nVlrRet,2)) //Round(nVlrRet,2)
             (cCabAlias)->C6_XVLRMVT := Round(nVlrRet,2)
             (cCabAlias)->C6_VALOR   := Round(nVlrRet,2)
             //(cCabAlias)->B6_XBASST 
@@ -3526,9 +3548,10 @@ Programa.:             fLimpaChassi
 Autor....:             Reinaldo Rabelo 
 Data.....:              
 Descricao / Objetivo:  Limpa o campo de Chassi da SC6  
+Obs     :   Atualizado devido GAP226 ir· ser chamada pela funcionalidade de importaÁ„o Autoware  DAC 31/03/2025
 =======================================================================================
 */
-Static Function AtuMOv(nValorPre)
+Static Function AtuMOv(nValorPre, cCoadMr, cModVei, cSegMod, nValTab, nValPre, nValMov, _cAliasPrc)
 Local nVlrRet	:= nValorPre      //Valor Total vindo da tabela de preco
 Local aArea		:= {SA1->(GetArea()),GetArea()}	
 Local aExcecao	:= {}
@@ -3538,34 +3561,39 @@ Local cMarca2	:= GetMv("MV_XVEI015",,"HYU"	) // venda de caminhao HD80, base icm
 Local lPassa	:= .T.
 //Local oModel	:= FWModelActive()
 Local nY		:= 1
+Local _cAlias
 
-Default cCoadMr := (cCabAlias)->C6_XCODMAR
-Default cModVei := (cCabAlias)->C6_XMODVEI
-Default cSegMod := (cCabAlias)->C6_XSEGMOD
-Default nValTab := (cCabAlias)->C6_XPRCTAB
-Default nValPre := (cCabAlias)->C6_XVLRPRD
-Default nValMov := (cCabAlias)->C6_XVLRMVT
+Default _cAlias := If(ValType(_cAliasPrc) == "C" .And. !Empty(_cAliasPrc), _cAliasPrc, cCabAlias )
+Default cCoadMr := (_cAlias)->C6_XCODMAR
+Default cModVei := (_cAlias)->C6_XMODVEI
+Default cSegMod := (_cAlias)->C6_XSEGMOD
+Default nValTab := (_cAlias)->C6_XPRCTAB
+Default nValPre := (_cAlias)->C6_XVLRPRD
+Default nValMov := (_cAlias)->C6_XVLRMVT
 
+    If SC5->C5_NUM <> (_cAlias)->C6_NUM
+        SC5->(DbSetOrder(1))
+        SC5->(DbSeek(FwxFilial("SC5")+(_cAlias)->C6_NUM))
+    Endif 
     // venda para consumidor final dentro do mesmo estado, nao tem ST
-    If (cCabAlias)->C5_XTIPVEN $ "04"
+    If SC5->C5_XTIPVEN $ "04"
     	SA1->(dbSetOrder(1))
-    	If SA1->(dbSeek(xFilial("SA1")+(cCabAlias)->C5_CLIENTE+(cCabAlias)->C5_LOJACLI))
+    	//If SA1->(dbSeek(xFilial("SA1")+(_cAliasPrc)->C5_CLIENTE+(_cAliasPrc)->C5_LOJACLI))
+    	If SA1->(dbSeek(xFilial("SA1")+SC5->C5_CLIENTE+SC5->C5_LOJACLI))
     		If Alltrim(GetMv("MV_ESTADO"))  == Alltrim(SA1->A1_EST) .And. Alltrim(GetMv("MV_ESTADO"))  == "GO" .And. ;
                SA1->A1_TIPO                 == "F"                  .And. Alltrim(SA1->A1_GRPTRIB)     == "VDD"
-    
         		lPassa := .F.
-    
         	Endif
     	Endif		
     Endif
 
     // Tratativa Venda Direta
-    If (cCabAlias)->C5_XTIPVEN  $ "02/03/04/06"
-    	If !(Alltrim((cCabAlias)->C6_XCODMAR) $ Alltrim(cMarca2) .And. Alltrim((cCabAlias)->C6_XGRPMOD) $ Alltrim(cGrupo2))
+    If SC5->C5_XTIPVEN  $ "02/03/04/06"
+    	If !(Alltrim((_cAlias)->C6_XCODMAR) $ Alltrim(cMarca2) .And. Alltrim((_cAlias)->C6_XGRPMOD) $ Alltrim(cGrupo2))
     		If lPassa
-                RecLock(cCabAlias,.f.) //FWFldPut("VRK_XBASST", FWFldGet("VRK_VALPRE"))
-                (cCabAlias)->C6_XBASST := (cCabAlias)->C6_XVLRVDA
-                (cCabAlias)->(MsUnlock())
+                RecLock(_cAlias,.f.) //FWFldPut("VRK_XBASST", FWFldGet("VRK_VALPRE"))
+                (_cAlias)->C6_XBASST := (_cAlias)->C6_XVLRVDA
+                (_cAlias)->(MsUnlock())
                 //ConOut("            Recalculando item fiscal - " + cValToChar(FWFldGet("ITEMFISCAL") ) )
     			//("",n)//FWFldGet("ITEMFISCAL"))
     		Endif	
@@ -3573,17 +3601,19 @@ Default nValMov := (cCabAlias)->C6_XVLRMVT
     EndIf
 
     //Venda PCD/Taxi nao tem reverso.
-    If (cCabAlias)->C5_XTIPVEN  $ "02/03/05"
+    If SC5->C5_XTIPVEN  $ "02/03/05"
     	aEval(aArea,{|x| RestArea(x)})
     	Return nVlrRet
     Endif
 
-    SA1->(DbSetOrder(1)) ; SA1->(DbSeek(xFilial("SA1")+(cCabAlias)->C5_CLIENTE+(cCabAlias)->C5_LOJACLI))
-    SB1->(DbSetOrder(1)) ; SB1->(DbSeek(xFilial("SB1")+(cCabAlias)->C6_PRODUTO                        ))
-    SF4->(DbSetOrder(1)) ; SF4->(DbSeek(xFilial("SF4")+(cCabAlias)->C6_TES                            ))
+    SA1->(DbSetOrder(1)) ; SA1->(DbSeek(xFilial("SA1")+SC5->C5_CLIENTE+SC5->C5_LOJACLI))
+    SB1->(DbSetOrder(1)) ; SB1->(DbSeek(xFilial("SB1")+(_cAlias)->C6_PRODUTO                        ))
+    SF4->(DbSetOrder(1)) ; SF4->(DbSeek(xFilial("SF4")+(_cAlias)->C6_TES                            ))
     //MaFisIni((cCabAlias)->C5_CLIENTE, (cCabAlias)->C5_LOJACLI, 'C', 'N', SA1->A1_TIPO, MaFisRelImp("MATA460", {"SF2","SD2"})) //MaFisRelImp("VA060", {"VRJ","VRK"}) )
-    MaFisIni((cCabAlias)->C5_CLIENTE,;							// 01- Codigo Cliente/Fornecedor
-    		 (cCabAlias)->C5_LOJACLI,;							// 02- Loja do Cliente/Fornecedor
+    //MaFisIni((cCabAlias)->C5_CLIENTE,;							// 01- Codigo Cliente/Fornecedor
+    //		 (cCabAlias)->C5_LOJACLI,;							// 02- Loja do Cliente/Fornecedor
+    MaFisIni(SC5->C5_CLIENTE,;							// 01- Codigo Cliente/Fornecedor
+    		 SC5->C5_LOJACLI,;							// 02- Loja do Cliente/Fornecedor
     			 "C",;											// 03- C: Cliente / F: Fornecedor
     			 "N",;											// 04- Tipo da NF
     			 SA1->A1_TIPO,;									// 05- Tipo do Cliente/Fornecedor
@@ -3594,7 +3624,7 @@ Default nValMov := (cCabAlias)->C6_XVLRMVT
     			 "MTR700")	
     MaFisClear()
     MaFisAdd(SB1->B1_COD,;
-            (cCabAlias)->C6_TES,;
+            (_cAlias)->C6_TES,;
             1,;
             nValorPre,;
             0,;
@@ -3616,13 +3646,13 @@ Default nValMov := (cCabAlias)->C6_XVLRMVT
     EndIf
     MaFisRecal("",nY)  //Recalcula tudo com a tela atualizada
     u_RelImp()	
-    (cCabAlias)->(RecLock(cCabAlias),.F.)
+    (_cAlias)->(RecLock(cCabAlias),.F.)
         //(cCabAlias)->C6_XVLRPRD := MaFisRet(nY,"IT_VALMERC")
-        (cCabAlias)->C6_XVLRMVT := MaFisRet(nY,"IT_VALMERC")
-        (cCabAlias)->C6_XVLRVDA := MaFisRet(nY,"IT_TOTAL"  ) //nVlrUnit //
-        (cCabAlias)->C6_PRCVEN  := MaFisRet(nY,"IT_VALMERC")
-        (cCabAlias)->C6_VALOR   := MaFisRet(nY,"IT_VALMERC") //MaFisRet(nY,"IT_TOTAL")
-    (cCabAlias)->(MsUnLock())
+        (_cAlias)->C6_XVLRMVT := MaFisRet(nY,"IT_VALMERC")
+        (_cAlias)->C6_XVLRVDA := MaFisRet(nY,"IT_TOTAL"  ) //nVlrUnit //
+        (_cAlias)->C6_PRCVEN  := MaFisRet(nY,"IT_VALMERC")
+        (_cAlias)->C6_VALOR   := MaFisRet(nY,"IT_VALMERC") //MaFisRet(nY,"IT_TOTAL")
+    (_cAlias)->(MsUnLock())
     aEval(aArea,{|x| RestArea(x)})
 Return Nil 
 
@@ -4794,6 +4824,95 @@ RestArea(_aArea)
 aRotina 	:= _aRotAnt
 //_lRet 		:= !lMsErroAuto
 Return _lRet
+
+
+//Recalcular valores DAC***
+Function U_ZFT19OTV( _cAlias, _cCampo, _xConteudo, _cOper, _cTes, _nPrcTab, _nValMov )
+Local _cCodCli      := ""       As Character
+Local _cLoja        := ""       As Character
+Local _cCodMar      := ""       As Character
+Local _cModVei      := ""       As Character
+Local _cSegMod      := ""       As Character
+Local _lRet         := .F.      As Logical
+Local _lCalMov      := .F.      As Logical
+Local _nValTab      := 0        As Numeric       
+
+
+Default _lFatura    := .F.      //As Logical 
+Default _cOper      := ""       //As Character
+Default _cTes       := ""       //As Character
+Default _nPrcTab    := 0        //As Numeric
+Default _nValMov    := 0        //As Numeric
+
+Begin Sequence 
+    //caso necessite reposicionar SC5
+    SC5->(DbSetOrder(1))
+    If SC5->C5_NUM <> (_calias)->C6_NUM
+        If !SC5->(DbSeek(FwxFilial("SC5")+(_calias)->C6_NUM))
+            FWAlertError("Existe um problema, verificar com ADM Sistemas","ZFT19OTV")
+            Break
+        Endif 
+    Endif 
+    _cCodCli    := SC5->C5_CLIENTE 
+    _cLoja      := SC5->C5_LOJACLI
+    _cTes       := If(Upper(Alltrim(_cCampo)) $ "C6_TES" , _xConteudo, (_cAlias)->C6_TES )
+
+    If Upper(Alltrim(_cCampo)) == "C6_OPER"
+        _cOper   := _xConteudo 
+        If !ExistCpo("SX5","DJ"+_cOper)
+            Break 
+        Endif     
+        _cTes := MaTesInt(2,_cOper, (_cAlias)->C5_CLIENTE, (cCabAlias)->C5_LOJACLI,"C", (cCabAlias)->C6_PRODUTO)
+        If Empty(_cTes)
+            FWAlertWarning("Nao foi encontrado TES para o tipo de operacao "+_cOper+" informado. Pedido nao sera alterado.","ATEN«√O")
+            Break
+        Endif 
+        (_cAlias)->(RecLock(_cAlias),.F.)
+        (_cAlias)->C6_OPER := _cOper
+        (_cAlias)->C6_TES  := _cTes
+        (_cAlias)->(MsUnLock())
+    Endif 
+    
+    //Neste ponto TES tem que estar preenchida
+    If Empty(_cTes)
+        FWAlertWarning("Nao foi encontrado TES para o tipo de operacao "+_cOper+" informado. Pedido nao sera alterado.","ATEN«√O")
+        Break
+    Endif 
+    If !SF4->(DbSeek(xFilial("SF4") + _cTes ))
+        FWAlertWarning("Nao foi encontrado TES para o tipo de operacao "+_cOper+" no cadastro de TES. Pedido nao sera alterado.","ATEN«√O")
+        Break
+    Endif
+
+    _nPrcTab := If(Upper(Alltrim(_cCampo)) $ "C6_XVLRPRD" , _xConteudo, _nPrcTab )
+    (_cAlias)->(RecLock(_cAlias),.F.)
+    (_cAlias)->C6_XVLRPRD := _nPrcTab
+    (_cAlias)->(MsUnLock())
+    _nValPre := If(Upper(Alltrim(_cCampo)) $ "C6_XVLRPRD" , _xConteudo, (_cAlias)->C6_XVLRPRD )
+
+    If Upper(Alltrim(_cCampo)) $ "C6_TES|C6_OPER"
+        _cCodMar    := (_cAlias)->C6_XCODMAR
+        _cModVei    := (_cAlias)->C6_XMODVEI
+        _cSegMod    := (_cAlias)->C6_XSEGMOD
+        _nValTab    := (_cAlias)->C6_XPRCTAB
+        _nValMov    := _nPrcTab
+        _lCalMov    := Upper(Alltrim(_cCampo)) == "C6_XVLRMVT"         //ReadVar() == "C6_XVLRMVT"
+        if !_lCalMov 
+            VlrPret(_cCodMar, _cModVei, _cSegMod, @_nValTab, @_nValPre, @_nValMov, _cAlias, _lCalMov, Upper(Alltrim(_cCampo)) )
+        Else
+            AtuMOv(@_nValMov)
+        Endif
+        /*
+        //nValPre :=  (_cAlias)->C6_XPRCTAB
+        (_cAlias)->(reclock(_cAlias,.f.))
+        (_cAlias)->C6_XPRCTAB   := _nValTab
+        (_cAlias)->C6_XVLRPRD   := _nValPre
+        (_cAlias)->C6_XVLRMVT   := _nValMov
+        (_cAlias)->(MsUnlock())
+        */
+    EndIf
+    _lRet := .T. 
+End Sequence
+Return _lRet    
 
 
 //Cabe√ßalho
