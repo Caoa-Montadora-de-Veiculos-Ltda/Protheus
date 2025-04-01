@@ -124,10 +124,14 @@ Local _lEmpresa         := .F.                                      As Logical
 Local _lCompartilhada   := .F.                                      As Logical
 Local _cTabela          := "XC"                                     As Character
 Local _cAliasPesq 	    := GetNextAlias()                           As Character
-Local _cFilDe           := Space(TamSx3("B1_FILIAL")[1])            As Character
-Local _cFilAte          := Replicate("Z",TamSx3("B1_FILIAL")[1])    As Character
+Local _cFilDe           /*:= Space(TamSx3("B1_FILIAL")[1])   */     As Character
+Local _cFilAte          /*:= Replicate("Z",TamSx3("B1_FILIAL")[1])*/As Character
 Local _cFilial          := cFilAnt                                  As Character  //A SD2 sempre será exclusiva
 Begin Sequence
+    SB1->(DbSetOrder(1)) //B1_FILIAL + B1_TABELA + B1_DESCRI
+    _cFilDe           := Space(TamSx3("B1_FILIAL")[1])
+    _cFilAte          := Replicate("Z",TamSx3("B1_FILIAL")[1])
+    _cFilial          := cFilAnt                                    //A SD2 sempre será exclusiva
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
 		SELECT ISNULL(SX5.R_E_C_N_O_,0) NREGSX5
                ,SX5.X5_FILIAL 
