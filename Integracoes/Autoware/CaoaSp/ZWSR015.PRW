@@ -1,16 +1,22 @@
+/*
 #INCLUDE "TOTVS.CH"
 #INCLUDE "RESTFUL.CH"
 #INCLUDE "TOPCONN.CH"
 #INCLUDE "TBICONN.CH"
-#Define CRLF  CHAR(13) + CHAR(10)
+*/
 
+#INCLUDE "TOTVS.CH"
+#INCLUDE "RESTFUL.CH"
+
+//#Define CRLF  CHAR(13) + CHAR(10)
+ 
 /*/{Protheus.doc} ZWSR015
-ServiÃ§o de integraÃ§Ã£o  Autoware 
+Serviço de integração  Autoware 
 Envio do XML da NF para Autoware
 @author 	   DAC 
 @since 		13/05/2022
 @version 	undefined
-@param		NÃ£o utilizado
+@param		Não utilizado
 @return     lRet			, caracter, JSON com tabelas.
 @type       class
 @client   	CAOA BARUERI
@@ -20,8 +26,9 @@ WS - Modulo
 R  - resT OU W WebServer
 010- Sequencial
 /*/
-WSRESTFUL ZWSR015 DESCRIPTION "IntegraÃ§Ã£o Autoware XML - NF" FORMAT APPLICATION_JSON 
-   WSDATA empresa 		As String
+
+WSRESTFUL ZWSR015 DESCRIPTION "Integração Autoware XML - NF" FORMAT APPLICATION_JSON 
+    WSDATA empresa 		As String
 	WSDATA filial 		As String
 	WSDATA token    	As String
 	WSDATA cnpj 		As String
@@ -31,16 +38,18 @@ WSRESTFUL ZWSR015 DESCRIPTION "IntegraÃ§Ã£o Autoware XML - NF" FORMAT APPLICATIO
 	WSMETHOD POST ; 
 	        DESCRIPTION "XML de NF enviada por Autoware";
 	        WSSYNTAX "/ZWSR015"
-END WSRESTFUL
+END WSRESTFUL 
 
-WSMETHOD POST;
+   WSMETHOD POST                                                    WSSERVICE ZWSR015
+// WSMETHOD POST WSRECEIVE empresa, filial, token, cnpj, doc, serie WSSERVICE ZWSR015  // Retirado por erro de compilação - Cintia Araujo 02/04/2025 - INC0133368
 
-WSRECEIVE empresa, filial, token, cnpj, doc, serie WSSERVICE ZWSR015
-    Local oJsonRet 	  := JsonObject():New()
-    Local cJSON 	  := Self:GetContent()     // â€“> Pega a string do JSON
+	Local oJsonRet    := JsonObject():New()
+    Local cJSON 	  := Self:GetContent()     // –> Pega a string do JSON
     Local oParseJSON  := Nil
     Local _cUsuario   := ""
     Local _cSenha     := ""
+    Local _cAntEmp    := cEmpAnt
+    Local _cAntFil    := cFilAnt
 
     Private aAuto	  := {}
     Private _aRet	  := {}
@@ -49,11 +58,11 @@ WSRECEIVE empresa, filial, token, cnpj, doc, serie WSSERVICE ZWSR015
     Private _cCNPJ    := ""
     Private _cToken   := ""
     Private cXmlNf    := ""
-
-    Conout("ZWSR015 - integraï¿½ï¿½o XML de NF Autoware POST - Inicio "+DtoC(date())+" "+Time())
+    
+    Conout("ZWSR015 - integracao XML de NF Autoware POST - Inicio "+DtoC(date())+" "+Time())
     ::SetContentType('application/json')
-
-    // â€“> Deserializa a string JSON
+   
+    // –> Deserializa a string JSON
 	FWJsonDeserialize(cJson, @oParseJSON)
     If Empty(oParseJSON:cdEmpresa) .Or. Empty(oParseJSON:cdFilial)
  		cErro := "Necessario informar os parametros empresa e filial, por favor, verifique!"
@@ -78,7 +87,7 @@ WSRECEIVE empresa, filial, token, cnpj, doc, serie WSSERVICE ZWSR015
 
 	If Empty(_cUsuario) .or. AllTrim(_cUsuario) <> "caoa.totvs"
         oJsonRet['errorCode']	:= 400
-        oJsonRet['errors']		:= 'Usuario Nï¿½o estï¿½ autorizado a acessar os serviï¿½os Protheus!'
+        oJsonRet['errors']		:= 'Usuario Nao esta autorizado a acessar os servicos Protheus!'
         ::SetResponse( oJsonRet:ToJson() )
         Break
 	EndIf
@@ -92,21 +101,21 @@ WSRECEIVE empresa, filial, token, cnpj, doc, serie WSSERVICE ZWSR015
 
     If Empty(_cToken) .or. AllTrim(_cToken) <> "AUTOWAREXTOTVS"
         oJsonRet['errorCode']	:= 400
-        oJsonRet['errors']		:= 'Aplicaï¿½ï¿½o Web Nï¿½o estï¿½ autorizada a acessar os serviï¿½os Protheus (Token Failed) !'
+        oJsonRet['errors']		:= 'Aplicacao Web Nao esta autorizada a acessar os servicos Protheus (Token Failed) !'
         ::SetResponse( oJsonRet:ToJson() )
         Break
  	EndIf
 
     If Empty(_cDoc) .or. Empty(_cSerie) 
         oJsonRet['errorCode']	:= 400
-        oJsonRet['errors']		:= 'Documento ou Sï¿½rie Nï¿½o preenchidos !'
+        oJsonRet['errors']		:= 'Documento ou Serie Nao preenchidos !'
         ::SetResponse( oJsonRet:ToJson() )
         Break
  	EndIf
 
     If Empty(_cCNPJ) 
         oJsonRet['errorCode']	:= 400
-        oJsonRet['errors']		:= 'CNPJ Nï¿½o preenchido !'
+        oJsonRet['errors']		:= 'CNPJ Nao preenchido !'
         ::SetResponse( oJsonRet:ToJson() )
         Break
  	EndIf
@@ -114,14 +123,14 @@ WSRECEIVE empresa, filial, token, cnpj, doc, serie WSSERVICE ZWSR015
     If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
         If _cCNPJ <> '03471344000509' //CNPJ Caoa | Franco da Rocha
             oJsonRet['errorCode']	:= 400
-            oJsonRet['errors']		:= 'CNPJ Nï¿½o pertencente a Caoa | Franco da Rocha !'
+            oJsonRet['errors']		:= 'CNPJ Nao pertencente a Caoa | Franco da Rocha !'
             ::SetResponse( oJsonRet:ToJson() )
             Break
  	    EndIf
     ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | HMB Hyundai
         If _cCNPJ <> '10394422000657' //CNPJ HMB | Franco da Rocha
             oJsonRet['errorCode']	:= 400
-            oJsonRet['errors']		:= 'CNPJ Nï¿½o pertencente a HMB | Franco da Rocha !'
+            oJsonRet['errors']		:= 'CNPJ Nao pertencente a HMB | Franco da Rocha !'
             ::SetResponse( oJsonRet:ToJson() )
             Break
  	    EndIf
@@ -138,24 +147,32 @@ WSRECEIVE empresa, filial, token, cnpj, doc, serie WSSERVICE ZWSR015
         ::SetResponse( oJsonRet:ToJson() )
     Else
         oJsonRet['errorCode']	:= 400
-        oJsonRet['errors']		:= 'NÃ£o foi possivel gerar o  XML !'
+        oJsonRet['errors']		:= 'Não foi possivel gerar o  XML !'
         ::SetResponse( oJsonRet:ToJson() )
     EndIF
 
 	//Erro no programa
   	/*If Len(_aRet) == 0 
-		//SetRestFault(999,"Problemas em relaÃ§Ã£o ao retorno Rest, verificar com administrador !")
+		//SetRestFault(999,"Problemas em relação ao retorno Rest, verificar com administrador !")
       
         oJsonRet := JsonObject():new()
         oJsonRet['errorCode']      := 999
-        oJsonRet['errorMessage']   := "Problemas em relaÃ§Ã£o ao retorno Rest, verificar com administrador !"
+        oJsonRet['errorMessage']   := "Problemas em relação ao retorno Rest, verificar com administrador !"
 
         ::SetResponse( oJsonRet:ToJson() )
             
         Break
 	EndIf*/
 
-    Conout("ZWSR015 - Integraï¿½ï¿½o XML de NF Autoware POST - Final "+DtoC(date())+" "+Time())
+    Conout("ZWSR015 - Integracao XML de NF Autoware POST - Final "+DtoC(date())+" "+Time())
+
+	//Retorna empresa e filial original da abertura  - Cintia Araujo 02/04/2025 - INC0133368
+	cEmpAnt := _cAntEmp
+	cFilAnt := _cAntFil
+
+	RpcClearEnv() 
+	RPCSetType(3) 
+	RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
 
 Return .T.
 
