@@ -87,10 +87,11 @@ Uso......:
 Obs......:
 =====================================================================================
 */
-User Function CMVAUT01()
-
-Local aITEM := {{'000002','GFSCNNBWW2','S1W7J461KG','2020','2020',1,'WW2','NNB',2019}}
+User Function CMVAUT01(aCabPed,aITEM)
 Local aRet  := {} 
+
+Default aCabPed := {}
+Default aITEM   := {}
 
 Private _aMatriz := {"01","2010022001" }
 Private lIsBlind := IsBlind() .OR. Type("__LocalDriver") == "U"
@@ -106,19 +107,10 @@ IF lIsBlind
     Conout("[ CMVAUT01 ] - Empresa: " + AllTrim(_aMatriz[1]) + " - Filial: " + AllTrim(_aMatriz[2])  +" - " + DTOC(dDATABASE) + " - " + TIME() )
 EndIf
 
+if Len(aCabPed) > 0 .and. len(aITEM) > 0
 //MsgAlert('Entrou')
-aRet := zProcWS ({'2010022001'    ,;
-                    '008'           ,;
-                    'HYU'           ,;
-                    '3902'          ,;
-                    '02'            ,;
-                    '18705716000150',;
-                    '00000000000001',; // CNPJ Banco
-                    'A VISTA'       ,;
-                    '14/01/2020'    ,;
-                    '1105'          },;
-                    aITEM  )
-
+    aRet := zProcWS (aCabPed,  aITEM  )
+EndIf
 
 U_CAOA_MONITOR( FWFilial()  ,aRet[02],'001','002',aRet[03], '2010022001-'+aRet[01]+'-'+aRet[04] ,'0','' ,0)
 
@@ -643,11 +635,11 @@ If Select( (cAliasTRB) ) > 0
 EndIf
 
 cQuery := " "
-cQuery += " SELECT * FROM "+RetSQLName("VRJ") +"  VRJ "
+cQuery += " SELECT * FROM " + RetSQLName("VRJ") + " VRJ "
 cQuery += " WHERE VRJ.D_E_L_E_T_ = ' ' "
 cQuery += "   AND VRJ.VRJ_FILIAL = '" + FWxFilial('VRJ') + "' "
-cQuery += "   AND VRJ.VRJ_PEDCOM ='"+_cPedido+"' " 
-
+cQuery += "   AND VRJ.VRJ_PEDCOM = '" + _cPedido + "' " 
+cQuery += "   AND VRJ.VRJ_STATUS <> 'C' "
 // Executa a consulta.
 DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasTRB, .T., .T. )
 
