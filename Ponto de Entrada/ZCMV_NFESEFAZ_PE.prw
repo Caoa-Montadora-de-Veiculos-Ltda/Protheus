@@ -548,7 +548,7 @@ User Function ZCMV_NFESEFAZ()
 					// EIH - Tipo de Embalagem
 					//ConOut("EIH - Tipo de Embalagem")
 
-					If EIH->(DbSeek(xFilial("EIH")+cHawb))
+					If EIH->(DbSeek(xFilial("EIH")+SW6->W6_HAWB))
 						If SJF->( dbSeek(xFilial("SJF")+EIH->EIH_CODIGO) )
 							cMensCli += " EMBALAGEM: " + ALLTRIM(SJF->JF_DESC)
 							cMensCli += " QUANTIDADE: " + ALLTRIM(TRANS(EIH->EIH_QTDADE,AVSX3("EIH_QTDADE",6)))
