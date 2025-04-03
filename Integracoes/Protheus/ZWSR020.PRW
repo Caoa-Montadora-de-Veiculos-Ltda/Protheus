@@ -39,6 +39,7 @@ Local _cEmpFil
 Local _cResp	
 Local _cUser 	
 Local _cPass 	
+Local _cMsg
 
 Begin Sequence
     Conout("ZWSR020 - Consulta Pedido Faturamento Autoware REST GET- Inicio "+DtoC(date())+" "+Time())
@@ -109,7 +110,8 @@ Begin Sequence
 End Sequence
 FreeObj(_oJson)
 FreeObj(_oJsonRet)
-Conout("ZWSR020 - Consulta Pedido Faturamento Autoware REST GET - Final "+DtoC(date())+" "+Time())
+_cMsg := "ZWSR020 - Consulta Pedido Faturamento Autoware REST GET - Final "+DtoC(date())+" "+Time()
+U_ZGenConOut( _cMsg, "ZWSR020")
 Return .T.
 
 

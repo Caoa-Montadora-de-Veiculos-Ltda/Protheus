@@ -4,6 +4,7 @@
 #INCLUDE "TopConn.ch"
 #INCLUDE "MSGRAPHI.CH"
 #Include "FWMVCDEF.CH"
+#Include "fw-tlpp-object.th"
 
 #define CRLF chr(13) + chr(10)
 
@@ -523,6 +524,8 @@ Begin Sequence
 			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XMODVEI"
 				Aadd(_aLinha, {"VRK_MODVEI"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
 				_cModVei 	:= _aGrvItens[_nPos, _nCount, 2]
+			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XDESMOD"
+				Aadd(_aLinha, {"VRK_DESMOD"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
 			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XSEGMOD"
 				Aadd(_aLinha, {"VRK_SEGMOD"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
 				_cSegMod	:= _aGrvItens[_nPos, _nCount, 2]
@@ -585,7 +588,8 @@ Local _cCampos  					As Character
 Local _cJoin						As Character
 Local _nPos 						As Numeric
 Local _aCampos						As Array  
-Local _aPrevisao					As Array	
+Local _aPrevisao					As Array
+Local _aMsg							As Array	
 Local _lRet							As Logical
 
 Default _cFilPed    := FwxFilial("SC6")
@@ -691,10 +695,23 @@ Begin Sequence
 		Break
 	Endif  
 	//Retornando pelo menos uma previsao ajustar retorna baseado na quantidade liberada
+	//GAP228 Atualização da  TES e valores  DAC 02/04/2025
 
 	_lRet := .T. 
 
 End Sequence 
+//ATUALIZAR TES E vALORES
+(_cAliasEmp)->(DbGotop()) 
+n := 0
+While (_cAliasEmp)->(!Eof())
+	n ++
+	SC5->(DbGoto((_cAliasEmp)->NREGSC5)) 
+	SC6->(DbGoto((_cAliasEmp)->NREGSC6)) 
+    U_ZFT19OTV( "SC6", "C6_OPER", SC6->C6_OPER, SC6->C6_OPER, SC6->C6_TES, ;
+                SC6->C6_XPRCTAB, SC6->C6_XVLRMVT, .T., @_aMsg )
+	(_cAliasEmp)->(DbSkip())
+EndDo
+
 Return _lRet
 
 

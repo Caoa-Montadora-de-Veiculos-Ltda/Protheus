@@ -307,14 +307,16 @@ Private cFiltroVX5 := "068"
     If !_lPrevFat
         fAtuPeds(cCabAlias, oSay, cCabTable, oCabTable,"")
         _lAvalia := .F.
+    /*  Não executar este processo novamente ja esta ajustado para calcular com esta funcionadade DAC*** 03/04/2025
     Else   //GAP228 atualizar valires garantir processo DAC-01/04/2025
         n := 1
         While (cCabAlias)->(!Eof())
-            lRetorno := U_ZFT19OTV( cCabAlias, "C6_OPER", (cCabAlias)->C6_OPER, (cCabAlias)->C6_TES, ;
+            lRetorno := U_ZFT19OTV( cCabAlias, "C6_OPER", (cCabAlias)->C6_OPER, (cCabAlias)->C6_OPER, (cCabAlias)->C6_TES, ;
                                     (cCabAlias)->C6_XPRCTAB, (cCabAlias)->C6_XVLRMVT )
             (cCabAlias)->(DbSkip())
             n ++
-        EndDo     
+        EndDo
+    */         
     Endif 
 
     fTabBackup(aCabStru)
@@ -396,8 +398,10 @@ Private cFiltroVX5 := "068"
 
         oBrwCab:aColumns[07]:XF3 := 'SE4' //ok
         oBrwCab:aColumns[08]:XF3 := 'SED' //ok
-        oBrwCab:aColumns[25]:XF3 := 'DJ'  //ok
-        oBrwCab:aColumns[26]:XF3 := 'SF4' //ok
+        oBrwCab:aColumns[27]:XF3 := 'DJ'  //cod oper
+        oBrwCab:aColumns[28]:XF3 := 'SF4' //TES
+        //oBrwCab:aColumns[26]:XF3 := 'SF4' //
+
         If _lPrevFat
             FMark( oBrwCab )
         Endif
@@ -804,12 +808,11 @@ Private Inclui    As Logical
         Next nX
         aadd(aCols[1],.T. )
         N := 1
-        _lVersao := .F. 
-        If _lVersao
-            //GAP228 - Importação Autoware DAC 31/03/2025
-            lRetorno := U_ZFT19OTV( cCabAlias, cCampo, (cCabAlias)->C6_OPER, (cCabAlias)->C6_TES, ;
-                                    (cCabAlias)->C6_XPRCTAB, (cCabAlias)->C6_XVLRMVT )
-        Else
+ 
+        //GAP228 - Importação Autoware DAC 31/03/2025
+        lRetorno := U_ZFT19OTV( cCabAlias, cCampo, cConteudo, (cCabAlias)->C6_OPER, (cCabAlias)->C6_TES, ;
+                                (cCabAlias)->C6_XPRCTAB, (cCabAlias)->C6_XVLRMVT )
+        /*
         If Upper(Alltrim(cCampo)) == "C6_OPER"
             lRetorno := ExistCpo("SX5","DJ"+cConteudo)
             If lRetorno
@@ -869,7 +872,7 @@ Private Inclui    As Logical
             endif
             lRetorno := .T.
         endif
-        Endif 
+        */
     ElseIf Upper(Alltrim(cCampo)) == "C6_LOCALIZ"
         SC5->(DbSetOrder(1)) ; SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM                     ))
         SC6->(DbSetOrder(1)) ; SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
@@ -2855,6 +2858,7 @@ Default _cCampo     := ""
 
     		If nValorMov <> nValPre
     			nValMovimento := nValorMov
+                nValMov       := nValorMov  
     		EndIf
     	EndIf
     EndIf
@@ -2924,10 +2928,19 @@ Local nVlrAbtTrb	:= 0	//Abatimentos tributos ZF
 Local nVlrPCCST		:= 0	//PIS/COFINS ST
 Local nPrecoZF		:= 0	//preco de venda Zona Franca
 
+    //caso necessite reposicionar SC5
+    If SC5->C5_NUM <> (cCabAlias)->C6_NUM
+        SC5->(DbSetOrder(1))
+        If !SC5->(DbSeek(FwxFilial("SC5")+(cCabAlias)->C6_NUM))
+            FWAlertError("Existe um problema, verificar com ADM Sistemas","ZFT19OTV")
+            Break
+        Endif 
+    Endif 
+
     // venda para consumidor final dentro do mesmo estado, nao tem ST
-    If (cCabAlias)->C5_XTIPVEN $ "04"
+    If SC5->C5_XTIPVEN $ "04"
     	SA1->(dbSetOrder(1))
-    	If SA1->(dbSeek(xFilial("SA1")+(cCabAlias)->C5_CLIENTE+(cCabAlias)->C5_LOJACLI))
+    	If SA1->(dbSeek(xFilial("SA1")+SC5->C5_CLIENTE+SC5->C5_LOJACLI))
     		If Alltrim(GetMv("MV_ESTADO"))  == Alltrim(SA1->A1_EST) .And. Alltrim(GetMv("MV_ESTADO"))  == "GO" ;
               .And. SA1->A1_TIPO            == "F"                  .And. Alltrim(SA1->A1_GRPTRIB)     == "VDD"
     			lPassa := .F.
@@ -2936,7 +2949,7 @@ Local nPrecoZF		:= 0	//preco de venda Zona Franca
     Endif
 
     // Tratativa Venda Direta
-    If (cCabAlias)->C5_XTIPVEN  $ "02/03/04/06"
+    If SC5->C5_XTIPVEN  $ "02/03/04/06"
     	If !(Alltrim((cCabAlias)->C6_XCODMAR) $ Alltrim(cMarca2) .And. Alltrim((cCabAlias)->C6_XGRPMOD) $ Alltrim(cGrupo2))
     		If lPassa
     			RecLock(cCabAlias,.f.) //FWFldPut("VRK_XBASST", FWFldGet("VRK_VALPRE"))
@@ -2949,16 +2962,16 @@ Local nPrecoZF		:= 0	//preco de venda Zona Franca
     EndIf
 
     //Venda PCD/Taxi nao tem reverso.
-    If (cCabAlias)->C5_XTIPVEN  $ "02/03/05"
+    If SC5->C5_XTIPVEN  $ "02/03/05"
     	aEval(aArea,{|x| RestArea(x)})
     	Return nVlrRet
     Endif
 
-    SA1->(DbSetOrder(1)) ; SA1->(DbSeek(xFilial("SA1")+(cCabAlias)->C5_CLIENTE+(cCabAlias)->C5_LOJACLI))
+    SA1->(DbSetOrder(1)) ; SA1->(DbSeek(xFilial("SA1")+SC5->C5_CLIENTE+SC5->C5_LOJACLI))
     SB1->(DbSetOrder(1)) ; SB1->(DbSeek(xFilial("SB1")+(cCabAlias)->C6_PRODUTO                        ))
     SF4->(DbSetOrder(1)) ; SF4->(DbSeek(xFilial("SF4")+(cCabAlias)->C6_TES                            ))
 
-    MaFisIni((cCabAlias)->C5_CLIENTE, (cCabAlias)->C5_LOJACLI, 'C', 'N', SA1->A1_TIPO,  MaFisRelImp("MATA460", {"SF2","SD2"}))//MaFisRelImp("VA060", {"VRJ","VRK"}) )
+    MaFisIni(SC5->C5_CLIENTE, SC5->C5_LOJACLI, 'C', 'N', SA1->A1_TIPO,  MaFisRelImp("MATA460", {"SF2","SD2"}))//MaFisRelImp("VA060", {"VRJ","VRK"}) )
     MaFisClear()
 
     MaFisIniLoad(nY								,;
@@ -2974,7 +2987,7 @@ Local nPrecoZF		:= 0	//preco de venda Zona Franca
     MaFisTes((cCabAlias)->C6_TES,SF4->(RecNo()),nY)
 
     //Venda Direta convÃªnio 51/00
-    If (cCabAlias)->C5_XTIPVEN  $ "04"
+    If SC5->C5_XTIPVEN  $ "04"
 	    Default cCoadMr := (cCabAlias)->C6_XCODMAR
 	    Default cModVei := (cCabAlias)->C6_XMODVEI
 	    Default cSegMod := (cCabAlias)->C6_XSEGMOD
@@ -3916,19 +3929,28 @@ Local cGrupo     := GetMV("MV_XVEI014",,"000003") 	// Venda de caminhao HD80, ba
 Local cMarca     := GetMV("MV_XVEI015",,"HYU") 		// Venda de caminhao HD80, base icms st deve estar zerada
 Local cQuery     := ""
 
+    //caso necessite reposicionar SC5
+    SC5->(DbSetOrder(1))
+    If SC5->C5_NUM <> (cCabAlias)->C6_NUM
+        If !SC5->(DbSeek(FwxFilial("SC5")+(cCabAlias)->C6_NUM))
+            FWAlertError("Existe um problema, verificar com ADM Sistemas","ZFT19OTV")
+            Break
+        Endif 
+    Endif 
+
     If (Alltrim(cVRKCODMAR) $ Alltrim(cMarca) .And. Alltrim(cVRKGRUMOD) $ Alltrim(cGrupo))
     	Return nBaseST
     EndIf 
 
-    If (cCabAlias)->C5_XTIPVEN $ "02/03/04/06"
+    If SC5->C5_XTIPVEN $ "02/03/04/06"
     	nBaseST := (cCabAlias)->C6_XVLRPRD //FWFldGet("VRK_VALPRE")
     	If nBaseST == 0
     		nBaseST := (cCabAlias)->C6_XPRCTAB// FWFldGet("VRK_VALTAB")
     	EndIf
-    	If (cCabAlias)->C5_XTIPVEN $ "05/06" 			/// ALTERADO
+    	If SC5->C5_XTIPVEN $ "05/06" 			/// ALTERADO
     		nBaseST := 0
     	EndIf
-    ElseIf (cCabAlias)->C5_XTIPVEN $ "01"
+    ElseIf SC5->C5_XTIPVEN $ "01"
     	cQuery := ;
     	          " SELECT   VVP.VVP_BASEST "                              + ; 
     	          " FROM     " + RetSqlName("VVP") + " VVP "               + ; 
@@ -4827,29 +4849,32 @@ Return _lRet
 
 
 //Recalcular valores DAC***
-Function U_ZFT19OTV( _cAlias, _cCampo, _xConteudo, _cOper, _cTes, _nPrcTab, _nValMov )
-Local _cCodCli      := ""       As Character
-Local _cLoja        := ""       As Character
-Local _cCodMar      := ""       As Character
-Local _cModVei      := ""       As Character
-Local _cSegMod      := ""       As Character
-Local _lRet         := .F.      As Logical
-Local _lCalMov      := .F.      As Logical
-Local _nValTab      := 0        As Numeric       
-
+Function U_ZFT19OTV( _cAlias, _cCampo, _xConteudo, _cOper, _cTes, _nPrcTab, _nValMov, _lAtualiza, _aMsg )
+Local _cCodCli      := ""           As Character
+Local _cLoja        := ""           As Character
+Local _cCodMar      := ""           As Character
+Local _cModVei      := ""           As Character
+Local _cSegMod      := ""           As Character
+Local _lRet         := .F.          As Logical
+Local _lCalMov      := .F.          As Logical
+Local _lJob         := IsBlind()    As Logical
+Local _nValTab      := 0            As Numeric     
+Local _nPos                         As Numeric  
 
 Default _lFatura    := .F.      //As Logical 
 Default _cOper      := ""       //As Character
 Default _cTes       := ""       //As Character
 Default _nPrcTab    := 0        //As Numeric
 Default _nValMov    := 0        //As Numeric
+Default _lAtualiza  := .F. 
+Default _aMsg       := {}       //    As Array
 
 Begin Sequence 
     //caso necessite reposicionar SC5
     SC5->(DbSetOrder(1))
     If SC5->C5_NUM <> (_calias)->C6_NUM
         If !SC5->(DbSeek(FwxFilial("SC5")+(_calias)->C6_NUM))
-            FWAlertError("Existe um problema, verificar com ADM Sistemas","ZFT19OTV")
+            AAdd(_aMsg, "Existe um problema, verificar com ADM Sistemas SC5")
             Break
         Endif 
     Endif 
@@ -4860,13 +4885,14 @@ Begin Sequence
     If Upper(Alltrim(_cCampo)) == "C6_OPER"
         _cOper   := _xConteudo 
         If !ExistCpo("SX5","DJ"+_cOper)
-            Break 
-        Endif     
-        _cTes := MaTesInt(2,_cOper, (_cAlias)->C5_CLIENTE, (cCabAlias)->C5_LOJACLI,"C", (cCabAlias)->C6_PRODUTO)
-        If Empty(_cTes)
-            FWAlertWarning("Nao foi encontrado TES para o tipo de operacao "+_cOper+" informado. Pedido nao sera alterado.","ATENÇÃO")
+            AAdd(_aMsg, "Não localizado operação "+_cOper+" na tabela DJ(SX5)")
             Break
-        Endif 
+        Endif     
+        _cTes := MaTesInt(2,_cOper, SC5->C5_CLIENTE, SC5->C5_LOJACLI,"C", (_calias)->C6_PRODUTO)
+        If Empty(_cTes)
+            AAdd(_aMsg, "Nao foi encontrado TES para o tipo de operacao "+_cOper+" informado. Pedido nao sera alterado.")
+            Break
+       Endif 
         (_cAlias)->(RecLock(_cAlias),.F.)
         (_cAlias)->C6_OPER := _cOper
         (_cAlias)->C6_TES  := _cTes
@@ -4875,11 +4901,12 @@ Begin Sequence
     
     //Neste ponto TES tem que estar preenchida
     If Empty(_cTes)
-        FWAlertWarning("Nao foi encontrado TES para o tipo de operacao "+_cOper+" informado. Pedido nao sera alterado.","ATENÇÃO")
+        FWAlertWarning(,"ATENÇÃO")
+        AAdd(_aMsg, "Nao foi encontrado TES "+_cTes+" para o tipo de operacao "+_cOper+" informado. Pedido nao sera alterado.")
         Break
     Endif 
     If !SF4->(DbSeek(xFilial("SF4") + _cTes ))
-        FWAlertWarning("Nao foi encontrado TES para o tipo de operacao "+_cOper+" no cadastro de TES. Pedido nao sera alterado.","ATENÇÃO")
+        AAdd(_aMsg, "Nao foi encontrado TES "+_cTes+" para o tipo de operacao "+_cOper+" no cadastro de TES. Pedido nao sera alterado.")
         Break
     Endif
 
@@ -4901,17 +4928,26 @@ Begin Sequence
         Else
             AtuMOv(@_nValMov)
         Endif
-        /*
-        //nValPre :=  (_cAlias)->C6_XPRCTAB
-        (_cAlias)->(reclock(_cAlias,.f.))
-        (_cAlias)->C6_XPRCTAB   := _nValTab
-        (_cAlias)->C6_XVLRPRD   := _nValPre
-        (_cAlias)->C6_XVLRMVT   := _nValMov
-        (_cAlias)->(MsUnlock())
-        */
+        If _lAtualiza
+            //nValPre :=  (_cAlias)->C6_XPRCTAB
+            (_cAlias)->(reclock(_cAlias,.f.))
+            (_cAlias)->C6_XPRCTAB   := _nValTab
+            (_cAlias)->C6_XVLRPRD   := _nValPre
+            (_cAlias)->C6_XVLRMVT   := _nValMov
+            (_cAlias)->(MsUnlock())
+        Endif 
     EndIf
     _lRet := .T. 
 End Sequence
+
+If Len(_aMsg) > 0
+    For _nPos := 1 To Len(_aMsg)
+        If !_lJob 
+            FWAlertError(_aMsg[_nPos],"ZFT19OTV")
+        Endif 
+        U_ZGenConOut( _aMsg[_nPos], "ZFT19OTV")
+    Next 
+Endif
 Return _lRet    
 
 

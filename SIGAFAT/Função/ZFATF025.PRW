@@ -718,7 +718,7 @@ Local _cCodPrev
         MsgStop("Previsao cancelada", "PREVISAO")
 		Return Nil
 	Endif 
-	
+
 	If _nOpc ==  1  	//Faturamento
 		FwMsgRun(,{ |_oSay| U_XZFT19FT(_cFilPrev, _cCodPrev, @_oSay) }, "Selecionando dados", "Aguarde...")  
 	ElseIf _nOpc ==  3  //inclusão
@@ -1494,4 +1494,47 @@ Static Function ViewDef()
 */
 Return _oView
 
+
+
+Static Function ZALTERATES(_cFilPrev, _cNumPrev)
+Local _aRet 		:= {}					As Array 
+Local _cAliasPesq	:= GetNextAlias()   	As Character
+
+Begin Sequence 
+
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+        %NoParser%
+		SELECT 	SC6.R_E_C_N_O_ AS NREGSC6,
+				SC5.R_E_C_N_O_ AS NREGSC5
+		FROM  	%Table:SC6% SC6 
+   		JOIN 	%Table:SC5% SC5
+			ON  SC5.%notDel% 
+			AND SC5.C5_FILIAL 	= %xFilial:SC5%  
+			AND SC5.C5_NUM 		= SC6.C6_NUM 	  
+		WHERE  	SC6.%notDel% 
+			AND	SC6.C6_FILIAL	= %xFilial:SC6% 
+			AND SC6.C6_XFILPVR 	= %Exp:_cFilPrev%  
+			AND SC6.C6_XCODPVR 	= %Exp:_cNumPrev% 
+		ORDER BY SC6.C6_ITEM
+				,SC6.C6_PRODUTO
+	EndSql
+	(_cAliasPesq)->(DbGotop())
+	If (_cAliasPesq)->(Eof())
+		Break
+	Endif 
+	n := 0
+	While (_cAliasPesq)->(!Eof())
+		n ++
+		SC5->(DbGoto((_cAliasPesq)->NREGSC5)) 
+		SC6->(DbGoto((_cAliasPesq)->NREGSC6)) 
+    	U_ZFT19OTV( "SC6", "C6_OPER", SC6->C6_OPER, SC6->C6_OPER, SC6->C6_TES, ;
+                	SC6->C6_XPRCTAB, SC6->C6_XVLRMVT, .T. )
+		(_cAliasPesq)->(DbSkip())
+	EndDo 	
+End Sequence 
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+Return _aRet
 

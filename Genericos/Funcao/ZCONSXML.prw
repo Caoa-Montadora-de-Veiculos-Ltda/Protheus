@@ -4,197 +4,186 @@
 #INCLUDE "TOTVS.CH"
   
 /*/{Protheus.doc} ZCONSXML
-    Funcao generica de consulta XML no TSS e TOTVSColoboracao
-    @type   User Function
-    @author Cintia Araujo
-    @since  06/12/2024
-    @version 12
-    @Obs Validador XML https://jsonformatter.org/xml-validator
+Funcao generica de consulta XML no TSS e TOTVSColoboracao
+@type   User Function
+@author Cintia Araujo
+@since  06/12/2024
+@version 12
+@Obs Validador XML https://jsonformatter.org/xml-validator
 /*/
-User Function ZCONSXML(cDocumento, cSerie)
-
-	Local cIdEnt := ''
-	Local XmlNf  := ''
-    cError       := '' 
+User Function ZCONSXML(cDocumento, cSerie, lNfSaida)
+Local cIdEnt    := ''                   As Character
+Local XmlNf     := ''                   As Character
+Local cError    := ''                   As Character
+Local _lJob		:= IsBlind()            As Logical 
     
-    Default cDocumento := '' 
-    Default cSerie     := '' 
+Default lNfSaida   := .T.       // .T. = Saida - .F. = Entrada
+Default cDocumento := ''    
+Default cSerie     := ''    
 
-	If isConnTSS(@cError)
-		cIdEnt := getCfgEntidade(@cError)
-	EndIf
-
-	If Empty(cError)
-		XmlNf := getXmlNfe(cIdEnt, cDocumento, cSerie )
-	Else
-		FWAlertError('ConexÃ£o com TSS falhou, verificar...')
-	EndIf
-
+Begin Sequence 
+    isConnTSS(@cError)
+    If !Empty(cError)
+        cError := "Conexão com TSS falhou "+cError
+        Break 
+    Endif     
+	cIdEnt := getCfgEntidade(@cError)
+    If !Empty(cError)
+        cError := "ID Entrada falhou "+cError
+        Break 
+    Endif
+    If lNfSaida
+    	XmlNf := ZCONSXMLNS(cIdEnt, cDocumento, cSerie)
+    Else
+        XmlNf := ZCONSXMLNE(cIdEnt, cDocumento, cSerie)
+    EndIf
+End Sequence 
+    If _lJob .And. !Empty(cError)
+    	FWAlertError(cError, "ERROR")
+    Endif 
+    
 Return(XmlNf)
 
-/*/{Protheus.doc} getXmlNfe
-    Funcao para gerar XML 
-    @type   User Function
-    @author Cintia Araujo
-    @since  06/12/2024
-    @version 12
+/*/{Protheus.doc} ZCONSXMLNS
+Funcao para preparar a consulta para Notas de SAIDA
+@type   User Function
+@author Victor G. Matos
+@since  01/04/2025
+@version
 /*/
-Static Function getXmlNfe(cIdEnt, cDocumento, cSerie )
+Static Function ZCONSXMLNS(cIdEnt, cDocumento, cSerie )
+Local oWebServ	        As Object
+Local cURL		        As Character
+Local cXmlRet	        As Character
 
-    Local oWsRet	as Object
-    Local oDocColab	as Object
-    Local oXmlNfe	as Object
-    Local oWebServ	as Object
-    Local nI		as Numeric
-    Local cURL		as Character
-    Local cVersao	as Character
-    Local cXmlRet	as Character
-    Local cXmlRet64	as Character
-    Local lUsaColab as Logical
-
-    Local cAviso		:= ""
-    Local cCodRetNFE	:= ""
-    Local cDtHrRec		:= ""
-    Local cDtHrRec1		:= ""
-    Local cErro			:= ""
-    Local cModTrans		:= ""
-    Local cProtDPEC		:= ""
-    Local cProtocolo	:= ""
-    Local cMsgNFE		:= ""
-    //local cMsgRet		:= ""
-    Local cRetDPEC		:= ""
-    Local cRetorno		:= ""
-    Local dDtRecib		:= CToD("")
-    Local nDtHrRec1		:= 0
-    Local aRetorno      := {}
+Private cVersao	        As Character
 
     DbSelectArea("SF2")
     SF2->(DbSeek( xFilial("SF2") + cDocumento + cSerie ))
 
-    cXmlRet64 := ''
-    lUsaColab := .F.
+    cURL := PadR(GetMv('MV_SPEDURL'), 250)
 
-    lUsaColab := UsaColaboracao('1') 
+    oWebServ := WsSpedCfgNFe():New()
+    oWebServ:cUSERTOKEN := 'TOTVS'
+    oWebServ:cID_ENT    := GetCfgEntidade() 
+    oWebServ:cVersao    := '0.00'
+    oWebServ:_URL       := AllTrim(cURL) + '/SPEDCFGNFe.apw'
 
-    if !lUsacolab
+    If(ExecWsRet(oWebServ, 'CFGVersao'))
+        cVersao := oWebServ:cCfgVersaoResult
+    EndIf
 
-        cURL := PadR(GetMv('MV_SPEDURL'), 250)
+    FreeObj(oWebServ)
 
-        oWebServ := WsSpedCfgNFe():New()
-        oWebServ:cUSERTOKEN := 'TOTVS'
-        oWebServ:cID_ENT    := GetCfgEntidade() 
-        oWebServ:cVersao    := '0.00'
-        oWebServ:_URL       := AllTrim(cURL) + '/SPEDCFGNFe.apw'
+    oWebServ := WSNFeSBRA():New()
+    oWebServ:cUSERTOKEN			:= 'TOTVS'
+    oWebServ:cID_ENT			:= GetCfgEntidade() 
+    oWebServ:_URL				:= AllTrim(cURL) + '/NFeSBRA.apw'
+    oWebServ:cIdInicial			:= SF2->F2_SERIE + SF2->F2_DOC
+    oWebServ:cIdFinal			:= SF2->F2_SERIE + SF2->F2_DOC
+    oWebServ:dDataDe			:= SF2->F2_EMISSAO
+    oWebServ:dDataAte			:= SF2->F2_EMISSAO
+    oWebServ:cCNPJDESTInicial	:= Posicione('SA1', 1, xFilial('SA1') + SF2->F2_CLIENTE + SF2->F2_LOJA, 'A1_CGC')
+    oWebServ:cCNPJDESTFinal		:= Posicione('SA1', 1, xFilial('SA1') + SF2->F2_CLIENTE + SF2->F2_LOJA, 'A1_CGC')
+    oWebServ:CCHVINICIAL		:= SF2->F2_CHVNFE
+    oWebServ:CCHVFINAL			:= SF2->F2_CHVNFE  
+    oWebServ:nDiasparaExclusao	:= 0
 
-        If(ExecWsRet(oWebServ, 'CFGVersao'))
-            cVersao := oWebServ:cCfgVersaoResult
-        EndIf
+    cXmlRet	:= ZCONSXMLPR(oWebServ)
 
-        FreeObj(oWebServ)
+Return(cXmlRet)
 
-        oWebServ := WSNFeSBRA():New()
-        oWebServ:cUSERTOKEN			:= 'TOTVS'
-        oWebServ:cID_ENT			:= GetCfgEntidade() 
-        oWebServ:_URL				:= AllTrim(cURL) + '/NFeSBRA.apw'
-        oWebServ:cIdInicial			:= SF2->F2_SERIE + SF2->F2_DOC
-        oWebServ:cIdFinal			:= SF2->F2_SERIE + SF2->F2_DOC
-        oWebServ:dDataDe			:= SF2->F2_EMISSAO
-        oWebServ:dDataAte			:= SF2->F2_EMISSAO
-        oWebServ:cCNPJDESTInicial	:= Posicione('SA1', 1, xFilial('SA1') + SF2->F2_CLIENTE + SF2->F2_LOJA, 'A1_CGC')
-        oWebServ:cCNPJDESTFinal		:= Posicione('SA1', 1, xFilial('SA1') + SF2->F2_CLIENTE + SF2->F2_LOJA, 'A1_CGC')
-        oWebServ:CCHVINICIAL		:= SF2->F2_CHVNFE
-        oWebServ:CCHVFINAL			:= SF2->F2_CHVNFE  
-        oWebServ:nDiasparaExclusao	:= 0
+/*/{Protheus.doc} ZCONSXMLNE
+Funcao para preparar a consulta para Notas de ENTRADA
+@type   User Function
+@author Victor G. Matos
+@since  01/04/2025
+@version
+/*/
+Static Function ZCONSXMLNE(cIdEnt, cDocumento, cSerie )
+Local oWebServ	            As Object
+Local cURL		            As Character
+Local cXmlRet	            As Character
 
+Private cVersao	            As Character
 
-        cXmlRet	:= ""
-        If(oWebServ:RETORNAFX())
-            oWsRet := oWebServ:oWsRetornaFxResult
-            //GAP228 -Integração Faturamento Autoware - DAC 07/02/2024
-            //Retornar em branco caso não tenha dados do XML, não colocar Tag, alterado  nfeProc para NFe
-            If Len(oWsRet:OWSNOTAS:OWSNFES3) > 0 
-                cXmlRet	:= '<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="' + cVersao + '">'
-                //Endif
-                For nI := 1 To Len(oWsRet:OWSNOTAS:OWSNFES3)
-                    oXmlNfe := oWsRet:OWSNOTAS:OWSNFES3[nI] 
-                    cXmlRet	+= AllTrim(oXmlNfe:oWSNFe:cXML) + AllTrim(oXmlNfe:oWSNFe:cXMLPROT)
-                    FreeObj(oXmlNfe)
-                Next nI
-            Endif
-            FreeObj(oWsRet)
-            //GAP228 -Integração Faturamento Autoware - DAC 07/02/2024
-            //Retornar em branco caso não tenha dados do XML, não colocar Tag, alterado  nfeProc para NFe
-            If !Empty(cXmlRet) 
-                cXmlRet	+= '</nfeProc>'
-            Endif    
-        EndIf
-        cXmlRet64 := cXmlRet
-        //  cXmlRet64 := Encode64(cXmlRet)
-        FreeObj(oWebServ)
-    Else
-        oDocColab 			:= ColaboracaoDocumentos():new()
-        oDocColab:cModelo	:= "NFE"
-        oDocColab:cTipoMov	:= "1"
-        oDocColab:cIDERP := SF2->F2_SERIE+SF2->F2_DOC+FwGrpCompany()+FwCodFil()
-        aadd(aRetorno,{"","",SF2->F2_SERIE+SF2->F2_DOC,"","","",CToD(""),"","","",""})
-        if oDocColab:consultar()
-            aDados := ColDadosNf(1,"55") // NF-e
-            if !Empty(oDocColab:cXMLRet) // Xml de Retorno da Sefaz
-                cRetorno	:= oDocColab:cXMLRet
-            else
-                cRetorno	:= nil    //oDocColab:cXml// Se nÃƒÂ£o foi autorizada nÃƒÂ£o usar! 
-            endif
-            aDadosXml := ColDadosXMl(cRetorno, aDados, @cErro, @cAviso)
-            if '<obsCont xCampo="nRegDPEC">' $ cRetorno
-                aDadosXml[9] := SubStr(cRetorno,At('<obsCont xCampo="nRegDPEC"><xTexto>',cRetorno)+35,15)
-            endif
-            cProtocolo		:= aDadosXml[3]
-            cModTrans		:= IIF(Empty(aDadosXml[5]),aDadosXml[7],aDadosXml[5])
-            cCodRetNFE 		:= aDadosXml[1]
-            cMsgNFE 		:= iif (aDadosXml[2]<> nil ,aDadosXml[2],"")
-            //cMsgRet			:= aDadosXml[11] 
-            //Dados do DEPEC
-            If !Empty( aDadosXml[9] )
-                cRetDPEC        := cRetorno
-                cProtDPEC       := aDadosXml[9]
-            EndIf
+    DbSelectArea("SF1")
+    SF1->(DbSeek( xFilial("SF1") + cDocumento + cSerie ))
 
-            If !Empty(cProtocolo)
+    cURL := PadR(GetMv('MV_SPEDURL'), 250)
 
-                cDtHrRec		:= aDadosXml[4]
-                nDtHrRec1		:= RAT("T",cDtHrRec)
+    oWebServ := WsSpedCfgNFe():New()
+    oWebServ:cUSERTOKEN := 'TOTVS'
+    oWebServ:cID_ENT    := GetCfgEntidade() 
+    oWebServ:cVersao    := '0.00'
+    oWebServ:_URL       := AllTrim(cURL) + '/SPEDCFGNFe.apw'
 
-                If nDtHrRec1 <> 0
-                    cDtHrRec1   :=	SubStr(cDtHrRec,nDtHrRec1+1)
-                    dDtRecib	:=	SToD(StrTran(SubStr(cDtHrRec,1,AT("T",cDtHrRec)-1),"-",""))
-                EndIf
+    If(ExecWsRet(oWebServ, 'CFGVersao'))
+        cVersao := oWebServ:cCfgVersaoResult
+    EndIf
 
-            EndIf
+    FreeObj(oWebServ)
 
-            aRetorno[1][1] := cProtocolo
-            aRetorno[1][2] := cRetorno
-            aRetorno[1][4] := cRetDPEC
-            aRetorno[1][5] := cProtDPEC
-            aRetorno[1][6] := cDtHrRec1
-            aRetorno[1][7] := dDtRecib
-            aRetorno[1][8] := cModTrans
-            aRetorno[1][9] := cCodRetNFE
-            aRetorno[1][10]:= cMsgNFE
-            //aRetorno[1][11]:= cMsgRet 
-        endif
-        /* Se o Codigo de Retorno da SEFAZ esta preenchido e for maior que 200, entao houve rejeicao por parte da SEFAZ	 - NÃƒÂ£o faz parte adicionei teste Caique*/
-        /*
-        If !Empty(aXML[nX][9]) .AND. Val(aXML[nX][9]) > 200
-            
-            cNaoAut := "A impressÃƒÂ£o do DANFE referente ao Doc/SÃƒÂ©rie " + SF2->F2_DOC + "/" + SF2->F2_SERIE + " NÃƒÆ’O FOI REALIZADA pelo motivo abaixo:"
-            cNaoAut += CRLF + "[" + aXML[nX][9] + ' - ' + aXML[nX][10] + "]"
-            cNaoAut += CRLF + "Se possÃƒÂ­vel, faÃƒÂ§a o ajuste e retransmita a NF-e."
+    oWebServ := WSNFeSBRA():New()
+    oWebServ:cUSERTOKEN			:= 'TOTVS'
+    oWebServ:cID_ENT			:= GetCfgEntidade() 
+    oWebServ:_URL				:= AllTrim(cURL) + '/NFeSBRA.apw'
+    oWebServ:cIdInicial			:= SF1->F1_SERIE + SF1->F1_DOC
+    oWebServ:cIdFinal			:= SF1->F1_SERIE + SF1->F1_DOC
+    oWebServ:dDataDe			:= SF1->F1_EMISSAO
+    oWebServ:dDataAte			:= SF1->F1_EMISSAO
+    oWebServ:cCNPJDESTInicial	:= Posicione('SA1', 1, xFilial('SA1') + SF1->F1_FORNECE + SF1->F1_LOJA, 'A1_CGC')
+    oWebServ:cCNPJDESTFinal		:= Posicione('SA1', 1, xFilial('SA1') + SF1->F1_FORNECE + SF1->F1_LOJA, 'A1_CGC')
+    oWebServ:CCHVINICIAL		:= SF1->F1_CHVNFE
+    oWebServ:CCHVFINAL			:= SF1->F1_CHVNFE  
+    oWebServ:nDiasparaExclusao	:= 0
 
-        endif
-        */
-        cXmlRet64 := cRetorno
-        //cXmlRet64 := iif(!Empty(cRetorno), Encode64(cRetorno), cRetorno)   
-        FreeObj(oDocColab)
-    endif
+    cXmlRet	:= ZCONSXMLPR(oWebServ)
 
-Return(cXmlRet64)
+Return(cXmlRet)
+
+/*/{Protheus.doc} ZCONSXMLPR
+Busca o XML no WebService de NFe
+@type  Static Function
+@author Victor G. Matos
+@since 01/04/2025
+@version version
+@param param_name, param_type, param_descr
+@return return_var, return_type, return_description
+@example
+(examples)
+@see (links_or_references)
+/*/
+Static Function ZCONSXMLPR(oWebServ)
+Local oWsRet	as Object
+Local oXmlNfe	as Object
+Local cXmlRet	as Character
+Local cXmlRet64 as Character
+Local nI		as Numeric
+
+    cXmlRet	:= ""
+    If(oWebServ:RETORNAFX())
+        oWsRet := oWebServ:oWsRetornaFxResult
+        //GAP228 -Integração Faturamento Autoware - DAC 07/02/2024
+        //Retornar em branco caso não tenha dados do XML, não colocar Tag, alterado  nfeProc para NFe
+        If Len(oWsRet:OWSNOTAS:OWSNFES3) > 0 
+            cXmlRet	:= '<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="' + cVersao + '">'
+            //Endif
+            For nI := 1 To Len(oWsRet:OWSNOTAS:OWSNFES3)
+                oXmlNfe := oWsRet:OWSNOTAS:OWSNFES3[nI] 
+                cXmlRet	+= AllTrim(oXmlNfe:oWSNFe:cXML) + AllTrim(oXmlNfe:oWSNFe:cXMLPROT)
+                FreeObj(oXmlNfe)
+            Next nI
+        Endif
+        FreeObj(oWsRet)
+        //GAP228 -Integração Faturamento Autoware - DAC 07/02/2024
+        //Retornar em branco caso não tenha dados do XML, não colocar Tag, alterado  nfeProc para NFe
+        If !Empty(cXmlRet) 
+            cXmlRet	+= '</nfeProc>'
+        Endif    
+    EndIf
+    cXmlRet64 := cXmlRet
+    //  cXmlRet64 := Encode64(cXmlRet)
+    FreeObj(oWebServ)
+
+Return cXmlRet64

@@ -64,9 +64,9 @@ Recebe 		Json Pedido POST
 @ Obs		Os paremetros de token, empresa e filial serão enviados no cabeçalho reader Json
 /*/ 
 Static Function ZRESTPRVPR( _oJson, _cEmpFil, _cResp )
-Local _cEmpresa     := ""
-Local _cFilAtu      := ""
-Local _lRet			:= .F.
+Local _cEmpresa     := ""				As Character
+Local _cFilAtu      := ""				As Character
+Local _lRet			:= .F.				As Logical 	
 //Local _cRespLib		:= AllTrim( superGetMv( "CAOA_AUT1C"	, , ""		) )	
 
 Local _nPos
@@ -136,55 +136,51 @@ Pre Validaçãp dos dados do oJson Pedido
 @type function
 /*/
 Static Function ZRESTPRVGR(_oJson, _cEmpresa, _cFilAtu, _cResp)
-Local _lRet 		As Logical
-Local _lNovo    	As Logical
-Local _cTipoOper	As Character
-
-Local _aCabSC5 		As Array	
-Local _aItens  		As Array	
-Local _aLinha 		As Array
-//Local _aError		As Array
-//Local _aCampos		As Array
-
-Local _nOper 		As Numeric
-Local _nTam			As Numeric
-Local _nValTab		As Numeric
-//Local _nReg			AS Numeric
-//Local _nError		As Numeric
-Local _nValUnit		As Numeric
-Local _nPos			As Numeric
-Local _nMoeda 		As Numeric 
-Local _nValBonif	As Numeric
-Local _nValAdto   As Numeric
-
-Local _cNumPed		As Character
-Local _cOper 		As Character 
-Local _cCodTes		As Character
-Local _cCodProd		As Character
-Local _cItem 		As Character
-Local _cPedCli 		As Character	
-Local _cFabMod		As Character
-Local _cCodMar 		As Character 
-Local _cModVei 		As Character
-Local _cSegMod 		As Character
-Local _cGrupoMod 	As Character
-Local _cCorInterna	As Character
-Local _cCorExterna	As Character
-//Local _cError 		AS Character
-//Local _cMsg			As Character
-Local _cItemcta 	As Character
-Local _cConta  		As Character
-Local _cCLVL  		As Character  	
-Local _cGrupoSB1	As Character
-Local _cUnidade 	As Character
-Local _cCodTransp 	As Character
-Local _cTipoLib 	As Character
-Local _cHsIni		As Character
-Local _cStatusSC6	As Character
-Local _cCodVend		As Character
-Local _cIdItem		As Character	
-
-Local _dDataIni 	As Date
+Local _lRet 						As Logical
+Local _lNovo    					As Logical
+Local _cTipoOper					As Character
+Local _aCabSC5 						As Array	
+Local _aItens  						As Array	
+Local _aLinha 						As Array
+//Local _aError						As Array
+//Local _aCampos					As Array
+Local _nOper 						As Numeric
+Local _nTam							As Numeric
+Local _nValTab						As Numeric
+//Local _nReg							AS Numeric
+//Local _nError						As Numeric
+Local _nValUnit						As Numeric
+Local _nPos							As Numeric
+Local _nMoeda 						As Numeric 
+Local _nValBonif					As Numeric
+Local _nValAdto   					As Numeric
+Local _cNumPed						As Character
+Local _cOper 						As Character 
+Local _cCodTes						As Character
+Local _cCodProd						As Character
+Local _cItem 						As Character
+Local _cPedCli 						As Character	
+Local _cFabMod						As Character
+Local _cCodMar 						As Character 
+Local _cModVei 						As Character
+Local _cSegMod 						As Character
+Local _cGrupoMod 					As Character
+Local _cCorInterna					As Character
+Local _cCorExterna					As Character
+//Local _cError 					AS Character
+//Local _cMsg						As Character
+Local _cItemcta 					As Character
+Local _cConta  						As Character
+Local _cCLVL  						As Character  	
+Local _cGrupoSB1					As Character
+Local _cUnidade 					As Character
+Local _cCodTransp 					As Character
+Local _cTipoLib 					As Character
+Local _cHsIni						As Character
+Local _cStatusSC6					As Character
+Local _cCodVend						As Character
+Local _cIdItem						As Character	
+Local _dDataIni 					As Date
 
 Begin Sequence 
 	_lRet 		:= .f. 
@@ -308,8 +304,9 @@ Begin Sequence
 		Aadd( _aLinha, { "C6_TES"		, _cCodTes					, Nil } )   
 		Aadd( _aLinha, { "C6_PEDCLI"	, _cPedCli					, Nil } )   
 		Aadd( _aLinha, { "C6_XCODMAR"	, _cCodMar					, Nil } )   
-		Aadd( _aLinha, { "C6_XMODVEI"	, _cModVei					, Nil } )   
 		Aadd( _aLinha, { "C6_XDESMAR"	, VE1->VE1_DESMAR			, Nil } )   
+		Aadd( _aLinha, { "C6_XMODVEI"	, _cModVei					, Nil } )   
+		Aadd( _aLinha, { "C6_XDESMOD"	, VV2->VV2_DESMOD			, Nil } )   
 		Aadd( _aLinha, { "C6_XCORINT"	, _cCorInterna				, Nil } )   
 		Aadd( _aLinha, { "C6_XCOREXT"	, _cCorExterna				, Nil } )   
 		Aadd( _aLinha, { "C6_XSEGMOD"	, _cSegMod					, Nil } )   
@@ -380,10 +377,10 @@ Monta msg de Erro a ser gravada
 @type function
 /*/
 Static Function ZRESTPRVMErros(_oJson,  _cPedCli, _lNovo, _lRet)
-Local _cMsg		AS Character
-Local _nError	AS Numeric
-Local _nPos		AS Numeric
-Local _cStatus  AS Character
+Local _cMsg							AS Character
+Local _nError						AS Numeric
+Local _nPos							AS Numeric
+Local _cStatus  					AS Character
 
 	_cMsg			:= ""
 	_nError			:= 0
@@ -410,21 +407,21 @@ Valida campos enviados no REST
 @type function
 /*/
 Static Function ZRESTPRVValida(_oJson, _cCodTransp)
-Local _lRet 			As Logical
-Local _cAliasPesq   	As Character
-Local _cPedCli			As Character
-Local _cTipoOper		As Character
-Local _cCnPjCpf			As Character
-Local _dTEmissao		As Date
-Local _dDataRef			As Date
-Local _cCondpgto		As Character
-Local _cNatureza 		As Character
-Local _cTipoVenda 		As Character
-Local _cTipoFrete 		As Character
-Local _cnpjtransp		As Character
-Local _cSelect			As Character
-Local _cTpFrestes		As Character
-Local _cCondVendedor	As Character
+Local _lRet 								As Logical
+Local _cAliasPesq   						As Character
+Local _cPedCli								As Character
+Local _cTipoOper							As Character
+Local _cCnPjCpf								As Character
+Local _dTEmissao							As Date
+Local _dDataRef								As Date
+Local _cCondpgto							As Character
+Local _cNatureza 							As Character
+Local _cTipoVenda 							As Character
+Local _cTipoFrete 							As Character
+Local _cnpjtransp							As Character
+Local _cSelect								As Character
+Local _cTpFrestes							As Character
+Local _cCondVendedor						As Character
 
 Default _cMunicipio	:= ""
 Default _cCodBancen	:= ""
@@ -638,8 +635,8 @@ Return _lRet
 
 //localizar tabela de Veiculo
 Static Function ZRESTPRVPTabela( _cCodMar, _cModVei, _cSegMod, _cFabMod)
-Local _cAliasTab   := GetNextAlias()
-Local _nValTab := 0
+Local _cAliasTab   	:= GetNextAlias()				As Character
+Local _nValTab 		:= 0							As Numeric
   	BeginSql Alias _cAliasTab
    		SELECT 	VVP.R_E_C_N_O_ NREGVVP
    		FROM %Table:VVP% VVP
@@ -659,7 +656,7 @@ Local _nValTab := 0
                               			AND VVPB.%NotDel% ) 
    	EndSql
 	If (_cAliasTab)->(!Eof())
-		VVP->((_cAliasTab)->NREGVVP)
+		VVP->(DbGoto((_cAliasTab)->NREGVVP))
 		_nValTab := VVP->VVP_VALTAB
 	Endif 
 If !Empty(_cAliasTab) .And. Select((_cAliasTab)) <> 0
@@ -678,8 +675,8 @@ localizar relacionamento veiculo
 @type function
 /*/
 Static Function ZRESTPRVRVeiculo(_cCodProd, _cCodMar, _cModVei, _cSegMod, _cPedCli, _cIdItem, _lNovo)
-Local _cAliasPesq   AS Character
-Local _lRet			AS Logical		
+Local _cAliasPesq   						AS Character
+Local _lRet									AS Logical		
 
 Begin Sequence 
  	_cAliasPesq	:= GetNextAlias()
@@ -756,6 +753,7 @@ Begin Sequence
 		U_ZRETMsgJson("cdmodvei","Veiculo não encontrado na tabela de Veiculo para o item"+_cIdItem+" !")
 		Break
 	Endif
+	VE1->(DbGoto((_cAliasPesq)->NREGVE1))
 	(_cAliasPesq)->(DbCloseArea())
 	//Localizar Descrição
 	BeginSql Alias _cAliasPesq
@@ -770,6 +768,7 @@ Begin Sequence
 		U_ZRETMsgJson("cdmodvei","Tabela de descrição modelo não localizada não encontrado na tabela de vEÍCULOS para o item"+_cIdItem+" !")
 		Break
 	Endif
+	VVX->(DbGoto((_cAliasPesq)->NREGVVX))
 	_lRet := .T.
 End Sequence
 If !Empty(_cAliasPesq) .And. Select((_cAliasPesq)) <> 0
@@ -788,15 +787,16 @@ localizar o tipo de operação
 @type function
 /*/
 Static Function ZRESTPRVOper(_cOper, _cCodTes, _cItem, _cCodProd )
-//Local _cAliasPesq  AS Character
-//Local _cTab 		AS Character
-Local _lRet			AS Logical 
-Local _cTesPar 		AS Character
-Local _cOper1  		AS Character
-Local _cOper2 		AS Character
-Local _cOperIni 	AS Character
+//Local _cAliasPesq 						AS Character
+//Local _cTab 								AS Character
+Local _lRet									AS Logical 
+Local _cTesPar 								AS Character
+Local _cOper1  								AS Character
+Local _cOper2 								AS Character
+Local _cOperIni 							AS Character
 
-Private aHeader  	:= {}				As Array
+Private aHeader  	:= {}					As Array
+
 	_lRet			:= .T.
 	_cOper1  		:= AllTrim(SuperGetMV("CAOA_AUT1D", ,'92'))
 	_cOper2 		:= AllTrim(SuperGetMV("CAOA_AUT1E", ,'93'))
@@ -839,8 +839,8 @@ Valida os dados do oJson
 @type function
 /*/
 Static Function ValidOJson(_oJson, _cTipo)
-Local _lRet		AS Logical
-Local _aMens 	As Character
+Local _lRet									AS Logical
+Local _aMens 								As Character
 
 	_lRet		:= .T.
 	_aMens 		:= {}
@@ -863,7 +863,8 @@ Carrega Numero do Erro para retorno
 @type 		function
 /*/
 Static Function ZRESTPRVMsg()
-Local _aRet AS Array
+Local _aRet 							AS Array
+
 Begin Sequence
 	_aRet := {}
 	//			Nr Ret	Tags Json			Item	Obrig	Descrição	
