@@ -126,12 +126,16 @@ Local _cTabela          := "XC"                                     As Character
 Local _cAliasPesq 	    := GetNextAlias()                           As Character
 Local _cFilDe           /*:= Space(TamSx3("B1_FILIAL")[1])   */     As Character
 Local _cFilAte          /*:= Replicate("Z",TamSx3("B1_FILIAL")[1])*/As Character
-Local _cFilial          := cFilAnt                                  As Character  //A SD2 sempre será exclusiva
+//Local _cFilial          /*:= cFilAnt */                             As Character  //A SD2 sempre será exclusiva
+
+Local _cAntEmp      := cEmpAnt //teste conforme ajuste da Cintia
+Local _cFilial      := cFilAnt //teste conforme ajuste da Cintia
+
 Begin Sequence
     SB1->(DbSetOrder(1)) //B1_FILIAL + B1_TABELA + B1_DESCRI
     _cFilDe           := Space(TamSx3("B1_FILIAL")[1])
     _cFilAte          := Replicate("Z",TamSx3("B1_FILIAL")[1])
-    _cFilial          := cFilAnt                                    //A SD2 sempre será exclusiva
+    //_cFilial          := cFilAnt                                    //A SD2 sempre será exclusiva
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
 		SELECT ISNULL(SX5.R_E_C_N_O_,0) NREGSX5
                ,SX5.X5_FILIAL 
@@ -169,5 +173,14 @@ If Select((_cAliasPesq)) <> 0
 	(_cAliasPesq)->(DbCloseArea())
 	Ferase(_cAliasPesq+GetDBExtension())
 Endif 
+
+//Retorna empresa e filial original da abertura  - Cintia Araujo 17/03/2025
+	cEmpAnt := _cAntEmp
+	cFilAnt := _cFilial
+
+	RpcClearEnv() 
+	RPCSetType(3) 
+	RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
+
 Return _lRet
 
