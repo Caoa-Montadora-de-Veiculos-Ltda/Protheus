@@ -22,17 +22,27 @@ Default cDocumento := ''
 Default cSerie     := '' 
 
 If isConnTSS(@cError)
+
 	cIdEnt := getCfgEntidade(@cError)
+
 EndIf
 
 If Empty(cError)
+
     If lNfSaida
+
 	    XmlNf := ZCONSXMLNS(cIdEnt, cDocumento, cSerie)
+
     Else
+
         XmlNf := ZCONSXMLNE(cIdEnt, cDocumento, cSerie)
+
     EndIf
+
 Else
+
 	FWAlertError('Conexão com TSS falhou, verificar...')
+
 EndIf
 
 Return(XmlNf)
@@ -64,7 +74,9 @@ oWebServ:cVersao    := '0.00'
 oWebServ:_URL       := AllTrim(cURL) + '/SPEDCFGNFe.apw'
 
 If(ExecWsRet(oWebServ, 'CFGVersao'))
+
     cVersao := oWebServ:cCfgVersaoResult
+
 EndIf
 
 FreeObj(oWebServ)
@@ -95,6 +107,7 @@ Return(cXmlRet)
     @version
 /*/
 Static Function ZCONSXMLNE(cIdEnt, cDocumento, cSerie )
+
 Local oWebServ	as Object
 Local cURL		as Character
 Local cXmlRet	as Character
@@ -113,7 +126,9 @@ oWebServ:cVersao    := '0.00'
 oWebServ:_URL       := AllTrim(cURL) + '/SPEDCFGNFe.apw'
 
 If(ExecWsRet(oWebServ, 'CFGVersao'))
+
     cVersao := oWebServ:cCfgVersaoResult
+
 EndIf
 
 FreeObj(oWebServ)
@@ -149,6 +164,7 @@ Return(cXmlRet)
     @see (links_or_references)
 /*/
 Static Function ZCONSXMLPR(oWebServ)
+
 Local oWsRet	as Object
 Local oXmlNfe	as Object
 Local cXmlRet	as Character
@@ -156,26 +172,39 @@ Local cXmlRet64 as Character
 Local nI		as Numeric
 
 cXmlRet	:= ""
+
 If(oWebServ:RETORNAFX())
+
     oWsRet := oWebServ:oWsRetornaFxResult
     //GAP228 -Integração Faturamento Autoware - DAC 07/02/2024
     //Retornar em branco caso não tenha dados do XML, não colocar Tag, alterado  nfeProc para NFe
     If Len(oWsRet:OWSNOTAS:OWSNFES3) > 0 
+
         cXmlRet	:= '<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="' + cVersao + '">'
         //Endif
+
         For nI := 1 To Len(oWsRet:OWSNOTAS:OWSNFES3)
+
             oXmlNfe := oWsRet:OWSNOTAS:OWSNFES3[nI] 
             cXmlRet	+= AllTrim(oXmlNfe:oWSNFe:cXML) + AllTrim(oXmlNfe:oWSNFe:cXMLPROT)
             FreeObj(oXmlNfe)
-            Next nI
+
+        Next nI
+
     Endif
-        FreeObj(oWsRet)
-        //GAP228 -Integração Faturamento Autoware - DAC 07/02/2024
-        //Retornar em branco caso não tenha dados do XML, não colocar Tag, alterado  nfeProc para NFe
-        If !Empty(cXmlRet) 
-            cXmlRet	+= '</nfeProc>'
-        Endif    
+
+    FreeObj(oWsRet)
+
+    //GAP228 -Integração Faturamento Autoware - DAC 07/02/2024
+    //Retornar em branco caso não tenha dados do XML, não colocar Tag, alterado  nfeProc para NFe
+    If !Empty(cXmlRet) 
+
+        cXmlRet	+= '</nfeProc>'
+
+    Endif    
+    
 EndIf
+
 cXmlRet64 := cXmlRet
 //  cXmlRet64 := Encode64(cXmlRet)
 FreeObj(oWebServ)

@@ -25,7 +25,6 @@ WS - Modulo
 R  - resT OU W WebServer
 023- Sequencial
 /*/
-
 WSRESTFUL ZWSR023 DESCRIPTION "Integração RG Log - Consulta XML Notas Fiscais!" FORMAT APPLICATION_JSON 
 	WSMETHOD GET ; 
 	        DESCRIPTION "Consulta XML Notas Fiscais";
@@ -33,8 +32,8 @@ WSRESTFUL ZWSR023 DESCRIPTION "Integração RG Log - Consulta XML Notas Fiscais!" 
 END WSRESTFUL
 
 WSMETHOD GET WSSERVICE ZWSR023
-Local _aRet				:= {}
 
+Local _aRet				:= {}
 Local _oJson
 Local _cAuthorization 
 Local _cEmpFil 		
@@ -55,21 +54,33 @@ Begin Sequence
 	_cPass 			:= AllTrim( superGetMv( "CAOA_RES02"	, , "@IntcaoaSA1!2024!"	) )	// Senha para autenticao no WS 
 	
 	If Valtype(_cUser) <> "C"  .Or.  ValType(_cPass) <> "C"  .Or. Valtype(_cAuthorization) <> "C"
+
 		_aRet := {302,"Nao Autorizado [Parametros]"}
+
 	ElseIf Empty(_cUser) .Or. Empty(_cPass) 
+
 		_aRet := {302,"Nao Autorizado [Parametros]"}
+
 	Else
+
 		_cChave := _cUser+":"+_cPass
+
 		If _cChave == Decode64(_cAuthorization)
+
 			_oJson := JsonObject():new()
    	 		_oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))
 			_aRet := U_ZREST023(@_oJson, _cEmpFil, _cResp, @_oJsonRet) // chama o processamento do Json
+
   		Else 
+
 			_aRet := {302,"Nao Autorizado"}
+
 		Endif
+
 	Endif
 	
 	If ValType(_aRet) <> "A" .Or. Len(_aRet) == 0 // caso nao retorne nenhum dos erros esperados
+
 		_oJsonRet := JsonObject():new()
 		_oJsonRet['Code'] 		:= 999
 		_oJsonRet['Message']	:= "Problemas em relacao ao retorno Rest, verificar com administrador !"
@@ -79,16 +90,20 @@ Begin Sequence
 	EndIf
 
     If _aRet[1] == 100 // caso retorne a consulta com sucesso
+
 		_oJsonRet := JsonObject():new()
 		_oJsonRet['Code'] 		:= _aRet[1]
 		_oJsonRet['Message']	:= _aRet[2]
 		_oJsonRet['Response']	:= _aRet[3]
 		::SetResponse( _oJsonRet )
+
 	Else	// caso retorne erro na consulta
+
 		_oJsonRet := JsonObject():new()
 		_oJsonRet['Code'] 		:= _aRet[1]
 		_oJsonRet['Message']	:= _aRet[2]
 		::SetResponse( _oJsonRet:ToJson() )
+		
 	Endif
 
 End Sequence

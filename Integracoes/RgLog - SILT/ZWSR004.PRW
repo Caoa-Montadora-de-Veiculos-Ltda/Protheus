@@ -98,13 +98,14 @@ http://abdhdu-des-protheus.totvscloud.com.br:45486/rest_des01/ZWSR004?cCodProd=8
 @since		07/12/2021
 @version	12.1.27
 */
-
 User Function ZWSR004(cCodProd,_lVisual)     //cEndPoint, oJson
+
 Local cQrySB1    := ""
 Local _cAlsSB1 	 := GetNextAlias()   
 Local FlagLoc    := .F.
 Local aErrRg     := {}
 Local aResRg     := { .F. } 
+
 Private _cEmpWis := ""
 Private _cDepWis := "RGLOG"
 
@@ -116,7 +117,9 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
     SB1->( DbSetOrder(1) )
 
     If Select(_cAlsSB1) > 0
+
 		(_cAlsSB1)->(dbCloseArea())
+
 	EndIf
 
 	cQrySB1 := "SELECT SB1.B1_FILIAL, SB1.B1_COD, SB1.B1_DESC, SB1.B1_TIPO, SB1.B1_UM, SB1.B1_PESO, SB1.B1_PESBRU, SB1.B1_FAMILIA"      + CRLF
@@ -135,6 +138,7 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
         cQrySB1 += " 	AND	SB1.B1_COD   = '" + alltrim(cCodProd) + "'"		        + CRLF
     
     Elseif AllTrim(FwCodEmp()) <> "9010"
+
         //--Chamada via schedule
         cQrySB1 += "    AND SB1.B1_COD LIKE 'R%' "  + CRLF 
     
@@ -148,22 +152,35 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
 
         _cEmpWis := ""
 		_cDepWis := ""
+
         If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+
             If AllTrim((_cAlsSB1)->BM_CODMAR) =="CHE"
+
                 _cEmpWis := "1002"
 			    _cDepWis := "PREP"
+
             ElseIf AllTrim((_cAlsSB1)->BM_CODMAR) =="SBR"
+
                 _cEmpWis := "1006"
 			    _cDepWis := "RGLOG"
+
             ElseIf AllTrim((_cAlsSB1)->BM_CODMAR) =="HYU"
+
                 _cEmpWis := "1006"
 			    _cDepWis := "RGLOG"
+
             EndIf
+
         ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+
             If AllTrim((_cAlsSB1)->BM_CODMAR) =="HYU"
+
                 _cEmpWis := "1008"
 			    _cDepWis := "RGLOG"
+
             EndIf
+
 		EndIf
 
         oJsProd:=JsonObject():New()
@@ -233,9 +250,13 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
         oJsProd["ds_complemento"]       := "" 
 
         If IsBlind()
+
             aResRg := zPostRg(oJsProd)
+
         Else
+
             FWMsgRun(, {|| aResRg := zPostRg(oJsProd) }, "Envio de produto", "Por favor aguarde...")
+
         EndIf
 
         FlagLoc := .F.  //--Reinicializa variavel
@@ -249,22 +270,27 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
 				FlagLoc := RecLock("SB1",.F.)
 
 				If FlagLoc
+
 					SB1->B1_XINTEG := "X"   //-- X = Integrado RgLog
 					SB1->( MsUnLock() )
+
 				ELSE
+
 				    SLEEP(10000)
+
 				EndIf
 
             ENDDO
-/* TESTE - Envio de carga para RGLOG - Após o envio de carga, descomentar
+/* GAP331 - Envio de carga para RGLOG - Após o envio de carga, descomentar */
             If !IsBlind()  .AND.  Funname() <> "ZPECF023"
                 ApMsgInfo("Produto integrado a RgLog com Sucesso")
             EndIf
-*/
+
 		Else
 
 			Aadd(aErrRg, aResRg[2]) 
-			NotificaFalha(aResRg[2]) // TESTE - Envio de carga para RGLOG - Após o envio de carga, descomentar
+            ApMsgInfo(aResRg[2])        // GAP331 - para apresentar erro de integração também na tela
+			NotificaFalha(aResRg[2])    // GAP331 - Envio de carga para RGLOG - Após o envio de carga, descomentar
             		
 		EndIf
 
@@ -282,6 +308,7 @@ RETURN aResRg[1]
 //******************************************
 Static Function zPostRg(oJsProd)  //oJsProd
 //******************************************
+
 Local cUrl      := "wms.rglog.com.br/produto" //Alltrim(Getmv("CMV_WSR007")) //wms.rglog.com.br/produto
 //Local cPathUrl  := Alltrim(Getmv("CMV_WMS023")) //Fora de uso, está tudo na URL
 Local oJsRet    := JsonObject():New()
@@ -296,34 +323,48 @@ oJsonEnv["senha"]   := Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman
 oJsonEnv["produto"] := oJsProd
 
 While Valtype(cRes) = "U" 
+
     nCont++
     cRes := HttpPost( cUrl, "", oJsonEnv:toJson(), 60, aheader, @cHeaderGet)
 
-    If nCont == 10
+    If nCont == 10 //10 tentativas de conexão
+
         Exit
+
     EndIf 
+
 EndDo
  
 if Valtype(cRes) = "U"
+
     Return {.f., "Não existe retorno do Host, excedido o numero de tentativas de conexão"}
+
 EndIf
 
 oJsRet:FromJSON(cRes)
 
 if oJsRet:hasProperty("status") = .F.
+
     Return { .F., "Não retornou Status de Processamento:" + cRes}
+
 Endif
 
 if  oJsRet["status"] = 201 
+
     Return { .T., "Ok, processado" + cRes}
+
 EndIF
 
 if  oJsRet["status"] >= 400 .AND. oJsRet["status"] < 500 
+
     Return { .F., "Erro no corpo" + cRes}
+
 EndIF
 
 if  oJsRet["status"] >= 500 .AND. oJsRet["status"] < 600 
+
     Return { .F., "Erro interno do servidor RgLog" + cRes}
+
 EndIF
 
 Return
@@ -331,6 +372,7 @@ Return
 //******************************************
 Static Function NotificaFalha(cMsgErr)  	// (cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,Rotina,	Observação	, cReplyTo	)Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WMS024")),  ";" )
 //******************************************
+
 Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WSR013")),  ";" )
 Local cMailDestino  := aMailDest[1]
 Local cMailCopia    := ""
@@ -356,4 +398,5 @@ Local cRotina       := "I/A Prod"
     cHtml +=    " <h5>Esse email foi gerado pela rotina " + FunName() + " </h5>"       
 
     lRes := u_ZGENMAIL(cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,cRotina,	cObservacao	, cReplyTo	)
+
 return

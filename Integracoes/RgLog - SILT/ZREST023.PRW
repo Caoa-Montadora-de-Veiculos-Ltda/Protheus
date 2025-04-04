@@ -15,34 +15,42 @@
 /*/
 User Function ZREST023(_oJson, _cEmpFil, _cResp, _oJsonRet)
 
-Local _aMsg :=	{}	As Array
+Local _aMsg	:=	{}	As Array
 
-Private _aRetMsg 	As Array
-Private _aMsgRet 	As Array
+Private _aRetMsg	As Array
+Private _aMsgRet	As Array
 
-Default _cEmpFil := ""
-Default _cResp   := ""
+Default _cEmpFil	:= ""
+Default _cResp		:= ""
 
 Begin Sequence
 
 	Conout( "INICIADO FUNCIONALIDADE ZREST023 em " + DtoC(Date()) + " as " + Time() )
 	_aRetMsg := ZREST023Msg()   //Carregar tabela com erros
-	_aMsgRet := {}				//carregar msg de errp
+	_aMsgRet := {}				//carregar msg de erro
 
 	// Processa o arquivo Json 
 	If ZREST023PR( @_oJson , _cEmpFil , _cResp )
+
 		//Realiza a consulta com as informacoes do Json
 		If 	ZREST023CO( _oJson , @_oJsonRet )
+
 			U_ZRETMsgJson( "ok" ,"" , _oJsonRet)
+
 		Else
+
 			_aMsg := U_ZSetMsgJson()
+
 		Endif 
+
 	EndIf
 
 End Sequence
 
 IF Len( _aMsg ) == 0	//Prevensão forçar o envia da mensagem para o REST
+
 	_aMsg := U_ZSetMsgJson()
+
 EndIf
 
 Conout( "FINALIZADO FUNCIONALIDADE ZREST023 em " + DtoC( Date() ) + " as " + Time() )
@@ -73,21 +81,27 @@ Begin Sequence
 	_nPos 		:= At( "," , _cEmpFil )
 
 	If _nPos <= 0 
+
 		U_ZRETMsgJson( "empresa" , "nao informada tag empresa" )
         Break
+
     EndIf
 	
 	_cEmpresa := SubsTr( _cEmpFil , 1 , _nPos - 1 )
 	_cFilAtu  := SubsTr( _cEmpFil , _nPos + 1 )
 
 	If Empty( _cEmpresa )
+
 		U_ZRETMsgJson( "empresa" , "nao informada tag empresa" )
         Break
+
 	Endif
 	
 	If Empty( _cFilAtu )
+
 		U_ZRETMsgJson( "filial" , "nao informada a filial na tag empresa" )
         Break
+
 	Endif
 	
 	//Verifica a existencia empresa, para não ficar retornando erro 5, valida se a tabela esta abertar
@@ -96,8 +110,10 @@ Begin Sequence
 		SM0->(DbSetOrder(1))  // M0_CODIGO + M0_CODFIL
 
 		If !SM0->(DbSeek(_cEmpresa+_cFilAtu))
+
 			U_ZRETMsgJson( "empresa" , "Dados da empresa inconsistentes" )
         	Break
+
 		Endif
 
 	Endif
@@ -109,8 +125,10 @@ Begin Sequence
     	RPCSetType(3) 
 
     	If !RpcSetEnv( _cEmpresa , _cFilAtu , , , , GetEnvServer() , { } )
+
 			U_ZRETMsgJson( "ambiente" , "Nao foi possivel acessar ambiente" )
         	Break
+
 		Endif
 
 	EndIf
@@ -119,8 +137,10 @@ Begin Sequence
 	SA2->(DbSetOrder(3))  //FILIAL + CGC
 	
 	If !SA2->(DbSeek(FWxFilial("SA2")+_cResp))  //.And. _cResp <> STRZero(0,8)  //Deixar passar com tudo zero para validaçoes
+
 		U_ZRETMsgJson( "responsavel" , "Nao Autorizado, Falta Cadastro" )
         Break
+
 	Endif 	
 	
 	_lRet := ValidOJson( @_oJson , ) // Valida se os itens obrigatórios do Json estão preenchidos
@@ -151,11 +171,15 @@ Begin Sequence
 
 	//Função para verificar se as informações do Json são válidas
 	If !ZRESTValida( _oJson , cTpNf , cChave )
+
 		Break
+
 	Endif
 
 	If Select( (_cAliasPesq) ) > 0
+
 		(_cAliasPesq)->(DbCloseArea())
+
 	EndIf
 
     iF cTpNf == "S" //Se for NF de Saida
@@ -172,8 +196,10 @@ Begin Sequence
 		dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),_cAliasPesq,.T.,.T.)
 
 		If (_cAliasPesq)->(Eof())
+
 			U_ZRETMsgJson("erronf","Documento nao encontrado! Chave: " + cChave )
 			Break
+
 		EndIf
 
 		SF2->(DbGoto((_cAliasPesq)->NREGSF2))
@@ -181,7 +207,7 @@ Begin Sequence
 		_cDocNf		:= SF2->F2_DOC
 		_cSerieNf	:= SF2->F2_SERIE
 
-		cXml := U_ZCONSXML( _cDocNf, _cSerieNf, .T.) // Funcao que consulta o XML CONSUXML( _cDocNf, _cSerieNf, cTpNf) 
+		cXml := U_ZCONSXML( _cDocNf, _cSerieNf, .T.) // Funcao que consulta o XML - parametros (documento, serie, .T.=NF Saida ou .N.= NF Entrada) 
 
 		_oJsonRet			:= JsonObject():new()
 		_oJsonRet["XML"]	:= cXml
@@ -202,8 +228,10 @@ Begin Sequence
 		dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),_cAliasPesq,.T.,.T.)
 
 		If (_cAliasPesq)->(Eof())
+
 			U_ZRETMsgJson("erronf","Documento nao encontrado! Chave: " + cChave )
 			Break
+
 		EndIf
 
 		SF1->(DbGoto((_cAliasPesq)->NREGSF1))
@@ -211,7 +239,7 @@ Begin Sequence
 		_cDocNf		:= SF1->F1_DOC
 		_cSerieNf	:= SF1->F1_SERIE
 
-		cXml := U_ZCONSXML( _cDocNf, _cSerieNf, .F.) // Funcao que consulta o XML
+		cXml := U_ZCONSXML( _cDocNf, _cSerieNf, .F.) // Funcao que consulta o XML - parametros (documento, serie, .T.=NF Saida ou .N.= NF Entrada)
 
 		_oJsonRet			:= JsonObject():new()
 		_oJsonRet["XML"]	:= cXml
@@ -223,8 +251,10 @@ Begin Sequence
 End Sequence 
 
 If !Empty(_cAliasPesq) .And. Select((_cAliasPesq)) <> 0
+
 	(_cAliasPesq)->(DbCloseArea())
 	Ferase(_cAliasPesq+GetDBExtension())
+
 Endif
 
 return _lRet
@@ -248,14 +278,18 @@ Begin Sequence
 
 	//Valida o Tipo da NF
 	If !(cTpNf == "S" .OR. cTpNf == "E")
+
 		U_ZRETMsgJson("tipo_nf","O tipo de NF deve ser preenchido com 'S' (Saida), ou 'E' (Entrada) maiúsculo!")
 		Break
+
  	Endif
 
 	//Valida Chave da NF
 	If len(cChave) <> 44
+
 		U_ZRETMsgJson("chave_nf","Chave da Nota Fiscal inválida!")
 		Break
+
  	Endif
 
 	_lRet := .T.
@@ -283,8 +317,10 @@ _aMens	:= U_ZVLDOBRJ( _oJson , _aRetMsg , /*_lItem*/ , /*_lTodos*/ )
 _lRet	:= .T.
 
 If Len(_aMens) > 0
+
   	_aMsgRet 	:= _aMens
 	_lRet		:= .F.	
+
 Endif
 
 Return _lRet
@@ -303,7 +339,7 @@ Layout que será recebido da RgLog:
 	"chave_nf":"52241203471344000177550050005629811437564218"
 }
 /*/
-Static Function ZREST023Msg() // PRECISA DEFINIR O QUE SERÁ RECEBIDO NO JSON
+Static Function ZREST023Msg()
 
 Local _aRet As Array
 
@@ -311,7 +347,7 @@ Begin Sequence
 
 	_aRet := {}
 
-	//			{ Nr Ret , Tags Json		, Item , Obrig	, Descrição	
+	//			{ Nr Ret , Tags Json		, Item , Obrig	, Descrição								}
 	Aadd(_aRet, { 100    , "ok"				, .F.  , .F.	, "Consulta realizada com sucesso"		} )
 
 	Aadd(_aRet, { 300	 , "empresa"		, .F.  , .F.	, "Empresa nao informada"				} )
