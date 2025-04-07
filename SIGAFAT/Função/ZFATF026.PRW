@@ -21,22 +21,25 @@
 #define DATA_SALDOPRD	5
 #define DATA_FABMOD 	6
 
-#define DATA_PNUM		1
-#define DATA_PITEM		2
-#define DATA_PPRODUT	3
-#define DATA_PQTDVEN	4
-#define DATA_PPRCVEM	5
-#define DATA_PVALOR		6
-#define DATA_PQTLIB		7
-#define DATA_PTES		8
-#define DATA_PLOCAL		9
-#define DATA_PNOTA		10
-#define DATA_PSERIE		11
-#define DATA_PCHASSI	12
-#define DATA_PPEDCLI	13
-#define DATA_PXIDITE	14
-#define DATA_PXRESTA	15
-
+#define DATA_PNUM			1
+#define DATA_PITEM			2
+#define DATA_PPRODUT		3
+#define DATA_PQTDVEN		4
+#define DATA_PPRCVEM		5
+#define DATA_PVALOR			6
+#define DATA_PQTLIB			7
+#define DATA_PTES			8
+#define DATA_PLOCAL			9
+#define DATA_PNOTA			10
+#define DATA_PSERIE			11
+#define DATA_PCHASSI		12
+#define DATA_PPEDCLI		13
+#define DATA_PXIDITE		14
+#define DATA_PXRESTA		15
+#define DATA_PPEDVEI		16
+#define DATA_PSTAVEI		17	
+#define DATA_PVENDED		18
+#define DATA_PDTPOPE		19
 
 Static _cAliasZF026
 Static _aPrevisao    := {}
@@ -307,6 +310,12 @@ Static Function ZFAT026MPed()
 	_oBrWPed:SetColumns({ ZFT26Stru2Cpo("C6_PEDCLI"	, {||_aRefPed[_oBrWPed:nAt,DATA_PPEDCLI	]},	RetTitle("C6_PEDCLI") 	,TamSX3("C6_PEDCLI")[01]	,TamSX3("C6_PEDCLI")[02]	, PesqPict( 'SC6' , "C6_PEDCLI"	)	) })
 	_oBrWPed:SetColumns({ ZFT26Stru2Cpo("C6_XIDITEM", {||_aRefPed[_oBrWPed:nAt,DATA_PXIDITE	]},	RetTitle("C6_XIDITEM") 	,TamSX3("C6_XIDITEM")[01]	,TamSX3("C6_XIDITEM")[02]	, PesqPict( 'SC6' , "C6_XIDITEM")	) })
 	_oBrWPed:SetColumns({ ZFT26Stru2Cpo("C6_XRESSTA", {||_aRefPed[_oBrWPed:nAt,DATA_PXRESTA	]},	RetTitle("C6_XRESSTA") 	,TamSX3("C6_XRESSTA")[01]	,TamSX3("C6_XRESSTA")[02]	, PesqPict( 'SC6' , "C6_XRESSTA")	) })
+
+	_oBrWPed:SetColumns({ ZFT26Stru2Cpo("VRJ_PEDIDO", {||_aRefPed[_oBrWPed:nAt,DATA_PPEDVEI	]},	"Pedido Veicu" 			,TamSX3("VRJ_PEDIDO")[01]	,TamSX3("VRJ_PEDIDO")[02]	, PesqPict( 'VRJ' , "VRJ_PEDIDO")	) })
+	_oBrWPed:SetColumns({ ZFT26Stru2Cpo("VRJ_STATUS", {||_aRefPed[_oBrWPed:nAt,DATA_PSTAVEI	]},	"Status Veicu" 			,TamSX3("VRJ_STATUS")[01]	,TamSX3("VRJ_STATUS")[02]	, PesqPict( 'VRJ' , "VRJ_STATUS")	) })
+	_oBrWPed:SetColumns({ ZFT26Stru2Cpo("VRJ_CODVEN", {||_aRefPed[_oBrWPed:nAt,DATA_PVENDED	]},	"Vend Veicu" 			,TamSX3("VRJ_CODVEN")[01]	,TamSX3("VRJ_CODVEN")[02]	, PesqPict( 'VRJ' , "VRJ_CODVEN")	) })
+	_oBrWPed:SetColumns({ ZFT26Stru2Cpo("VV3_DESCRI", {||_aRefPed[_oBrWPed:nAt,DATA_PDTPOPE	]},	"Tipo Operação" 		,TamSX3("VV3_DESCRI")[01]	,TamSX3("VV3_DESCRI")[02]	, PesqPict( 'VV3' , "VV3_DESCRI")	) })
+
 
 Return Nil
 
@@ -1326,16 +1335,25 @@ Local _aRet 		:= {}					As Array
 Local _cAliasPesq	:= GetNextAlias()   	As Character
 
 Begin Sequence 
-
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
         %NoParser%
 		SELECT 	SC6.R_E_C_N_O_ AS NREGSC6,
-				SC5.R_E_C_N_O_ AS NREGSC5
+				SC5.R_E_C_N_O_ AS NREGSC5,
+				VRJ.R_E_C_N_O_ AS NREGVRJ,
+				VV3.R_E_C_N_O_ AS NREGVV3
 		FROM  	%Table:SC6% SC6 
    		JOIN 	%Table:SC5% SC5
 			ON  SC5.%notDel% 
 			AND SC5.C5_FILIAL 	= %xFilial:SC5%  
 			AND SC5.C5_NUM 		= SC6.C6_NUM 	  
+   		LEFT JOIN 	%Table:VRJ% VRJ
+			ON  VRJ.%notDel% 
+			AND VRJ.VRJ_FILIAL 	= %xFilial:VRJ%  
+			AND VRJ.VRJ_PEDCOM 	= SC6.C6_PEDCLI 	  
+   		LEFT JOIN 	%Table:VV3% VV3
+			ON  VV3.%notDel% 
+			AND VV3.VV3_FILIAL 	= %xFilial:VV3%  
+			AND VV3.VV3_TIPVEN 	= SC5.C5_XTIPVEN
 		WHERE  	SC6.%notDel% 
 			AND	SC6.C6_FILIAL	= %xFilial:SC6% 
 			AND SC6.C6_XFILPVR 	= %Exp:_cFilPrev%  
@@ -1356,6 +1374,9 @@ Begin Sequence
 
 	While (_cAliasPesq)->(!Eof())
 		SC6->(DbGoto((_cAliasPesq)->NREGSC6))
+		SC5->(DbGoto((_cAliasPesq)->NREGSC5))
+		VRJ->(DbGoto((_cAliasPesq)->NREGVRJ))
+		VV3->(DbGoto((_cAliasPesq)->NREGVV3))
 		Aadd(_aRet, ZCarItem())
 		(_cAliasPesq)->(DbSkip())
 	EndDo 	
@@ -1384,6 +1405,14 @@ Local _aItem	:= {}			As Array
 		Aadd(_aItem, SC6->(FieldGet(FieldPos("C6_PEDCLI"	))))
 		Aadd(_aItem, SC6->(FieldGet(FieldPos("C6_XIDITEM"	))))
 		Aadd(_aItem, SC6->(FieldGet(FieldPos("C6_XRESSTA"	))))
+		Aadd(_aItem, VRJ->(FieldGet(FieldPos("VRJ_PEDIDO"	))))
+		Aadd(_aItem, VRJ->(FieldGet(FieldPos("VRJ_STATUS"	))))
+		If SC5->(FieldPos("C5_XCDVVEN")) > 0
+			Aadd(_aItem, SC5->(FieldGet(FieldPos("C5_XCDVVEN"	))))
+		Else 
+			Aadd(_aItem, VRJ->(FieldGet(FieldPos("VRJ_CODVEN"	))))
+		Endif
+		Aadd(_aItem, SC6->(FieldGet(FieldPos("VV3_DESCRI"	))))
 Return _aItem
 
 

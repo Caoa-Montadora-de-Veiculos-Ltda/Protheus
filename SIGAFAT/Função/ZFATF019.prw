@@ -1899,6 +1899,20 @@ Private cNotaSer            As Character
             If SDC->(DbSeek(xFilial("SDC")+SC6->C6_PRODUTO+SC6->C6_LOCAL+SC6->C6_LOTECTL+SC6->C6_NUMLOTE+SC6->C6_LOCALIZ+SC6->C6_NUMSERI+"SC6"))
                 _cSeq  := SDC->DC_SEQ
             EndIf
+            //GAPGAP228-Integração Faturamento Autoware - Garantir que os valores estão de acordo com os inofmados na tela de faturamento DAC 04/04/2025
+            If SC6->(reclock("SC6",.f.))
+                SC6->C6_XPRCTAB     := (cCabAlias)->C6_XPRCTAB
+                SC6->C6_XVLRPRD     := (cCabAlias)->C6_XVLRPRD
+                SC6->C6_XVLRMVT     := (cCabAlias)->C6_XVLRMVT
+                SC6->C6_OPER        := (cCabAlias)->C6_OPER 
+                SC6->C6_TES         := (cCabAlias)->C6_TES  
+                SC6->(MsUnlock())
+            Endif
+            If SC5->(reclock("SC5",.f.))
+                SC5->C5_CONDPAG     := (cCabAlias)->C5_CONDPAG     
+                SC5->C5_NATUREZ     := (cCabAlias)->C5_NATUREZ
+                SC5->(MsUnlock())
+            Endif                 
         Else 
             _cSeq :=  (cCabAlias)->C9_SEQUEN
         Endif    

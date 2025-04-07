@@ -213,6 +213,10 @@ Begin Sequence
 	_aItens 	:= {}
 	_cPedCli 	:= AllTrim(_oJson:GetJsonText("pedidovei"))
 	_cCgc		:= SA1->A1_CGC
+	_cCodVend := AllTrim(_oJson:GetJsonText("cdcodvend"))
+	If	Valtype(_cCodVend) <> "C" .Or. Upper(_cCodVend) == "NULL"
+		_cCodVend := ""	//AllTrim(SuperGetMV("CAOA_VVEND", ,'01')
+	Endif
 
 	If _lNovo
 		_cNumPed := "" //GetSxeNum("SC5","C5_NUM")
@@ -235,10 +239,7 @@ Begin Sequence
 	Aadd( _aCabSC5, { "C5_TRANSP" 	, _cCodTransp   							, Nil } )        
 	Aadd( _aCabSC5, { "C5_XTIPVEN" 	, _oJson:GetJsonText("tpvenda")   			, Nil } )        
 	If SC5->(FieldPos("C5_XCDVVEN")) > 0  
-		_cCodVend := AllTrim(_oJson:GetJsonText("cdcodvend"))
-		If	Valtype(_cCodVend) == "C" .And. Upper(_cCodVend) <> "NULL"
-			Aadd( _aCabSC5, { "C5_XCDVVEN" 	,  _cCodVend			, Nil } )        
-		Endif 
+		Aadd( _aCabSC5, { "C5_XCDVVEN" 	,  _cCodVend			, Nil } )        
 	Endif
 
 	/* VERIFICAR SE SERA UTILIZADO NUMERO EXTERNO DO PEDIDO
