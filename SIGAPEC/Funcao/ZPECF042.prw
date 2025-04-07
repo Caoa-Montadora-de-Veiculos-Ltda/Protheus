@@ -22,7 +22,6 @@ User Function ZPECF042()
 Local nPos
 Local cTitulo	:= "Sugestao de Compras"
 Local oColumn
-
 Local _oSay
 
 Static aBrow 	 := {}
@@ -45,6 +44,7 @@ Begin Sequence
 		oBrowse:SetDescription(cTitulo)
 
 		For nPos := 1 To Len(aBrow)
+
 			_xValor := aBrow[nPos,2]
 			oColumn := FWBrwColumn():New()
 			//oColumn:SetData({||_aFil[Self:_OBrPlan:nAt,_aColuna[nPos,2]]})
@@ -55,6 +55,7 @@ Begin Sequence
 			oColumn:SetPicture(aBrow[nPos,6])
 			oColumn:SetEdit(.T.)
 			oBrowse:SetColumns({oColumn})
+
 		Next
 
 		oBrowse:DisableDetails()
@@ -62,7 +63,7 @@ Begin Sequence
 		oBrowse:SetWalkThru(.F.)
 		oBrowse:ForceQuitButton()    
 
-		oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Processando Sugestão de Compras", "Aguarde...")  },,,, .F., 2 )  
+		oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestão de Compras", "Aguarde...")  },,,, .F., 2 )  
 
 		oBrowse:Refresh(.T.) // Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 		oBrowse:Activate() 
@@ -87,10 +88,9 @@ Return
 /*/
 Static Function ProcSuge( _oSay )
 
-Local _aSays	:= {}
-Local _aButtons	:= {}
-Local _aRet		:= {}
-
+Local _aSays		:= {}
+Local _aButtons		:= {}
+Local _aRet			:= {}
 Local _cCadastro    := OemToAnsi("Sugestão de Compras")
 Local _cTitle  	    := OemToAnsi("Sugestão de Compras")   
 Local _cCodProdDe	:= Space(TamSx3("B1_COD")[1]) 
@@ -103,19 +103,18 @@ Local nTTimeA		:= 000
 Local _cMeses		:= ""
 Local _cChave		:= ""
 Local cCombo		:= ""//{"Dias","Meses"}
-Local nVinc 	    := 1
-
-Local _nRet	:= 0
+//Local nVinc 	    := 1
+Local _nRet			:= 0
 Local _nPos
-
-Local _dDia	:= ctod(Space(8))
-
-Local _lRet	:= .T.
+Local _dDia			:= ctod(Space(8))
+Local _lRet			:= .T.
 
 Begin Sequence
 	
 	If !_lRet
+
 		Break
+	
 	EndIf
 
 	//Garantir que o processamento seja unico
@@ -150,25 +149,25 @@ Begin Sequence
 	_aParam	 := {}
 
 	//
-	aAdd(_aParam,{1,OemToAnsi("Produto de")				,_cCodProdDe	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}) 
-	aAdd(_aParam,{1,OemToAnsi("Produto ate")			,_cCodProdAte	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}) 
-	aAdd(_aParam,{1,OemToAnsi("Marca")					,_cMarca		,"@!"				,".T."	,"VE1"	,".T."	,100	,.F.	}) 
-	aAdd(_aParam,{1,OemToAnsi("Grupo")					,_cGrupo		,"@!"				,".T."	,"SBM"	,".T."	,100	,.F.	})
-	aAdd(_aParam,{1,OemToAnsi("Dias de Cobertura")		,nDDCober		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	})
-	aAdd(_aParam,{1,OemToAnsi("Transit Time (Maritmo)")	,nTTimeM		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	})
-	aAdd(_aParam,{1,OemToAnsi("Transit Time (Aereo)")	,nTTimeA		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	})
-	aAdd(_aParam,{1,OemToAnsi("Retroagir até o dia")	,_dDia			,"@D"				,".T."	,	    ,".T."	,100	,.T.	})
-	//aAdd(_aParam,{1,OemToAnsi("Media por Dias ou Meses"),				,""					,".T."	,""		,".T."	,100	,.F.	})
+	aAdd( _aParam,	{1	,OemToAnsi("Produto de")				,_cCodProdDe	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) 
+	aAdd( _aParam,	{1	,OemToAnsi("Produto ate")				,_cCodProdAte	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) 
+	aAdd( _aParam,	{1	,OemToAnsi("Marca")						,_cMarca		,"@!"				,".T."	,"VE1"	,".T."	,100	,.F.	}	) 
+	aAdd( _aParam,	{1	,OemToAnsi("Grupo")						,_cGrupo		,"@!"				,".T."	,"SBM"	,".T."	,100	,.F.	}	)
+	aAdd( _aParam,	{1	,OemToAnsi("Dias de Cobertura")			,nDDCober		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	)
+	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Maritmo")		,nTTimeM		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	)
+	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Aereo")		,nTTimeA		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	)
+	aAdd( _aParam,	{1	,OemToAnsi("Retroagir até o dia")		,_dDia			,"@D"				,".T."	,	    ,".T."	,100	,.T.	}	)
+	//aAdd( _aParam,{1,OemToAnsi("Media por Dias ou Meses") 	,				,""					,".T."	,""		,".T."	,100	,.F.	}	)
 	//
-	aAdd(_aParam, {2,OemToAnsi("Media por DIAS ou MESES"),cCombo		,{"DIAS","MESES"}	, 090, ".T.", .T.})
+	aAdd( _aParam,	{2	,OemToAnsi("Media por DIAS ou MESES")	,cCombo			,{"DIAS","MESES"}	, 090	, ".T."	, .T.	}	)
 
 	// Monta Tela principal
-	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo o Processamento da Sugestão de Compras,")) 
-	aAdd(_aSays,OemToAnsi("conforme definição dos Parametros.")) 
+	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo o Cacular a Sugestão de Compras,"	)	) 
+	aAdd(_aSays,OemToAnsi("conforme definição dos Parametros."									)	) 
 
-	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1										}})
-	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()												}})
-	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aParam,_cTitle,@_aRet,,,.T.,,,,"ZPECF042",.T.,.T.)	}})
+	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}	}	)
+	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}	}	)
+	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aParam,_cTitle,@_aRet,,,.T.,,,,"ZPECF042",.T.,.T.)	}	}	)
 
 	FormBatch( _cCadastro, _aSays, _aButtons )
 
@@ -194,6 +193,7 @@ Begin Sequence
 	_cMeses			:= DtoS(_aRet[8])
 
 	SB1->(DbSetOrder(1))
+	
 	If !Empty(_cCodProdDe) .And. !SB1->(DbSeek(FwXFilial("SB1")+_cCodProdDe))
 
 		Help( , ,OemToAnsi("Atenção"),,OemToAnsi("Código Produto "+AllTrim(_cCodProdDe)+" não cadastrado"),4,1) 
@@ -215,6 +215,7 @@ Begin Sequence
 	Endif
 
 	VE1->(DbSetOrder(1))
+	
 	If !Empty(_cMarca) .And. !VE1->(DbSeek(FwXFilial("VE1")+_cMarca))
 
 		Help( , ,OemToAnsi("Atenção"),,OemToAnsi("Código Marca "+AllTrim(_cMarca)+" não cadastrada"),4,1)
@@ -258,12 +259,9 @@ Return _lRet
 Static Function BusDad( _cFil , _aRet , _oSay )
 
 Local oTable
-
 Local nPos			:= 0
-
 Local aStru			:= {}
 Local aCampos		:= {}
-
 Local cQrySai		:= ""
 Local cTable		:= ""
 Local _cCodProdDe	:= ""
@@ -271,11 +269,10 @@ Local _cCodProdAte	:= ""
 Local _cMarca		:= ""
 Local _cGrupo		:= ""
 Local _cData
-//Local nDDCober		:= SuperGetMV("CAOA_DDCOB") // Dias de cobertura
+//Local nDDCober	:= SuperGetMV("CAOA_DDCOB") // Dias de cobertura
 //Local nTTime		:= SuperGetMV("CAOA_TTIME") // Transit Time
 Local cCobM			:= "" // Dias de Cobertura + Transit Time (Maritmo)
 Local cCobA			:= "" // Dias de Cobertura + Transit Time (Aereo)
- 
 Local _nDias		:= 0
 
 Begin Sequence
@@ -289,9 +286,9 @@ Begin Sequence
 	nTTimeA			:= _aRet[7]
 	_cData			:= DtoS(_aRet[8])
 
-	cCobM		:= cValToChar(nDDCober + nTTimeM) // Dias de Cobertura + Transit Time (Maritmo)
-	cCobA		:= cValToChar(nDDCober + nTTimeA) // Dias de Cobertura + Transit Time (Aereo)
-	_nDias		:= cValToChar(DiaUtil(_aRet[8])) // Calculo dos dias uteis
+	cCobM			:= cValToChar(nDDCober + nTTimeM)	// Dias de Cobertura + Transit Time (Maritmo)
+	cCobA			:= cValToChar(nDDCober + nTTimeA)	// Dias de Cobertura + Transit Time (Aereo)
+	_nDias			:= cValToChar(DiaUtil(_aRet[8]))	// Calculo dos dias uteis
 
 	If !Empty(cAliasSai) .And. Select((cAliasSai)) <> 0
 
@@ -352,14 +349,18 @@ Begin Sequence
     cQrySai := "INSERT INTO "+cTable+"	"															+ (Chr(13)+Chr(10))
     cQrySai += "("
     For nPos := 01 To Len(aStru)
+
         cQrySai += aStru[nPos,1]
+
 		If nPos < Len(aStru)
+
 			cQrySai += ", "
+
 		EndIf
+
     NEXT nPos
 	//    cQrySai += "D_E_L_E_T_, R_E_C_N_O_ "  
     cQrySai += ") "																												+ CRLF
-
     // Consulta única para buscar a sugestão de compras
     cQrySai += "SELECT "																										+ CRLF
     cQrySai += "	SD2.D2_COD, SB1.B1_DESC, SB1.B1_TIPO, SB1.B1_GRUPO, SZO.ZO_MARCA, "											+ CRLF
