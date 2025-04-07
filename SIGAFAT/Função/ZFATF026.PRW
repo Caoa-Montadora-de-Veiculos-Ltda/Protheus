@@ -39,7 +39,7 @@
 #define DATA_PPEDVEI		16
 #define DATA_PSTAVEI		17	
 #define DATA_PVENDED		18
-#define DATA_PDTPOPE		19
+#define DATA_PDTPVEN		19
 
 Static _cAliasZF026
 Static _aPrevisao    := {}
@@ -314,7 +314,7 @@ Static Function ZFAT026MPed()
 	_oBrWPed:SetColumns({ ZFT26Stru2Cpo("VRJ_PEDIDO", {||_aRefPed[_oBrWPed:nAt,DATA_PPEDVEI	]},	"Pedido Veicu" 			,TamSX3("VRJ_PEDIDO")[01]	,TamSX3("VRJ_PEDIDO")[02]	, PesqPict( 'VRJ' , "VRJ_PEDIDO")	) })
 	_oBrWPed:SetColumns({ ZFT26Stru2Cpo("VRJ_STATUS", {||_aRefPed[_oBrWPed:nAt,DATA_PSTAVEI	]},	"Status Veicu" 			,TamSX3("VRJ_STATUS")[01]	,TamSX3("VRJ_STATUS")[02]	, PesqPict( 'VRJ' , "VRJ_STATUS")	) })
 	_oBrWPed:SetColumns({ ZFT26Stru2Cpo("VRJ_CODVEN", {||_aRefPed[_oBrWPed:nAt,DATA_PVENDED	]},	"Vend Veicu" 			,TamSX3("VRJ_CODVEN")[01]	,TamSX3("VRJ_CODVEN")[02]	, PesqPict( 'VRJ' , "VRJ_CODVEN")	) })
-	_oBrWPed:SetColumns({ ZFT26Stru2Cpo("VV3_DESCRI", {||_aRefPed[_oBrWPed:nAt,DATA_PDTPOPE	]},	"Tipo Operação" 		,TamSX3("VV3_DESCRI")[01]	,TamSX3("VV3_DESCRI")[02]	, PesqPict( 'VV3' , "VV3_DESCRI")	) })
+	_oBrWPed:SetColumns({ ZFT26Stru2Cpo("VV3_DESCRI", {||_aRefPed[_oBrWPed:nAt,DATA_PDTPVEN	]},	"Tipo Venda" 			,TamSX3("VV3_DESCRI")[01]	,TamSX3("VV3_DESCRI")[02]	, PesqPict( 'VV3' , "VV3_DESCRI")	) })
 
 
 Return Nil

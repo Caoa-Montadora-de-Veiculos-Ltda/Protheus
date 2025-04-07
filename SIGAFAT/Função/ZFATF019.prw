@@ -307,16 +307,15 @@ Private cFiltroVX5 := "068"
     If !_lPrevFat
         fAtuPeds(cCabAlias, oSay, cCabTable, oCabTable,"")
         _lAvalia := .F.
-    /*  Não executar este processo novamente ja esta ajustado para calcular com esta funcionadade DAC*** 03/04/2025
+      //Não executar este processo novamente ja esta ajustado para calcular com esta funcionadade DAC*** 03/04/2025
     Else   //GAP228 atualizar valires garantir processo DAC-01/04/2025
         n := 1
         While (cCabAlias)->(!Eof())
             lRetorno := U_ZFT19OTV( cCabAlias, "C6_OPER", (cCabAlias)->C6_OPER, (cCabAlias)->C6_OPER, (cCabAlias)->C6_TES, ;
-                                    (cCabAlias)->C6_XPRCTAB, (cCabAlias)->C6_XVLRMVT )
+                                    (cCabAlias)->C6_XPRCTAB, (cCabAlias)->C6_XVLRMVT, .T. )
             (cCabAlias)->(DbSkip())
             n ++
         EndDo
-    */         
     Endif 
 
     fTabBackup(aCabStru)
@@ -808,10 +807,9 @@ Private Inclui    As Logical
         Next nX
         aadd(aCols[1],.T. )
         N := 1
- 
-        //GAP228 - Importação Autoware DAC 31/03/2025
+         //GAP228 - Importação Autoware DAC 31/03/2025
         lRetorno := U_ZFT19OTV( cCabAlias, cCampo, cConteudo, (cCabAlias)->C6_OPER, (cCabAlias)->C6_TES, ;
-                                (cCabAlias)->C6_XPRCTAB, (cCabAlias)->C6_XVLRMVT )
+                                (cCabAlias)->C6_XPRCTAB, (cCabAlias)->C6_XVLRMVT, .T. )
         /*
         If Upper(Alltrim(cCampo)) == "C6_OPER"
             lRetorno := ExistCpo("SX5","DJ"+cConteudo)
@@ -1904,6 +1902,7 @@ Private cNotaSer            As Character
                 SC6->C6_XPRCTAB     := (cCabAlias)->C6_XPRCTAB
                 SC6->C6_XVLRPRD     := (cCabAlias)->C6_XVLRPRD
                 SC6->C6_XVLRMVT     := (cCabAlias)->C6_XVLRMVT
+                SC6->C6_XVLRVDA     := (cCabAlias)->C6_XVLRVDA
                 SC6->C6_OPER        := (cCabAlias)->C6_OPER 
                 SC6->C6_TES         := (cCabAlias)->C6_TES  
                 SC6->(MsUnlock())
@@ -1930,6 +1929,21 @@ Private cNotaSer            As Character
             (cCabAlias)->(DbSkip())
             Loop
         Endif     
+
+        //GAPGAP228-Integração Faturamento Autoware - Garantir que os valores estão de acordo com os inofmados na tela de faturamento DAC 04/04/2025
+        If SC9->C9_PRCVEN <> SC6->C6_XVLRVDA 
+            If !SC9->(reclock("SC9",.F.))
+                _cMsg := "Pedido "+(cCabAlias)->C6_NUM+" Item "+(cCabAlias)->C6_ITEM+" não foi possivel alterar ... o preço de venda esta em desacordo SC9/SC6"
+                Conout("ZFATF019 ERRO : "+_cMsg)
+                If _lJob
+                    FWAlertWarning(_cMsg,"ATENCAO")
+                Endif 
+                (cCabAlias)->(DbSkip())
+                Loop
+            Endif 
+            SC9->C9_PRCVEN := SC6->C6_XVLRVDA
+            SC9->(MsUnlock())
+        Endif    
 
         SB1->(DbSetOrder(1)) ; SB1->(DbSeek(xFilial("SB1")+SC9->C9_PRODUTO              ))
         SB2->(DbSetOrder(2)) ; SB2->(DbSeek(xFilial("SB2")+SC9->C9_PRODUTO+SC9->C9_LOCAL))
@@ -4363,7 +4377,7 @@ Return Nil
 
 //GAP167  Previsao de Faturamento
 //Chamada do FaturamentoEstorno podendo ser chamado de outras funcoes
-User Function XZFT19FT(_cFilPrev, _cCodPrev, _oSay)
+Function U_XZFT19FT(_cFilPrev, _cCodPrev, _oSay)
 Local _aRet         := {}
 Local _aParam       := {}
 Local _cWhere       := ""
@@ -4886,8 +4900,8 @@ Default _aMsg       := {}       //    As Array
 Begin Sequence 
     //caso necessite reposicionar SC5
     SC5->(DbSetOrder(1))
-    If SC5->C5_NUM <> (_calias)->C6_NUM
-        If !SC5->(DbSeek(FwxFilial("SC5")+(_calias)->C6_NUM))
+    If SC5->C5_NUM <> (_cAlias)->C6_NUM
+        If !SC5->(DbSeek(FwxFilial("SC5")+(_cAlias)->C6_NUM))
             AAdd(_aMsg, "Existe um problema, verificar com ADM Sistemas SC5")
             Break
         Endif 
@@ -4896,13 +4910,14 @@ Begin Sequence
     _cLoja      := SC5->C5_LOJACLI
     _cTes       := If(Upper(Alltrim(_cCampo)) $ "C6_TES" , _xConteudo, (_cAlias)->C6_TES )
 
+    SC6->(DbSetOrder(1)) ; SC6->(DbSeek(FwxFilial("SC6")+(_cAlias)->C6_NUM+(_cAlias)->C6_ITEM))
     If Upper(Alltrim(_cCampo)) == "C6_OPER"
         _cOper   := _xConteudo 
         If !ExistCpo("SX5","DJ"+_cOper)
             AAdd(_aMsg, "Não localizado operação "+_cOper+" na tabela DJ(SX5)")
             Break
         Endif     
-        _cTes := MaTesInt(2,_cOper, SC5->C5_CLIENTE, SC5->C5_LOJACLI,"C", (_calias)->C6_PRODUTO)
+        _cTes := SC5->(MaTesInt(2,_cOper, SC5->C5_CLIENTE, SC5->C5_LOJACLI,"C", (_calias)->C6_PRODUTO))
         If Empty(_cTes)
             AAdd(_aMsg, "Nao foi encontrado TES para o tipo de operacao "+_cOper+" informado. Pedido nao sera alterado.")
             Break
