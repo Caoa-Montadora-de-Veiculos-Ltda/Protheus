@@ -1903,6 +1903,7 @@ Private cNotaSer            As Character
                 SC6->C6_XVLRPRD     := (cCabAlias)->C6_XVLRPRD
                 SC6->C6_XVLRMVT     := (cCabAlias)->C6_XVLRMVT
                 SC6->C6_XVLRVDA     := (cCabAlias)->C6_XVLRVDA
+                SC6->C6_PRUNIT      := (cCabAlias)->C6_XVLRMVT
                 SC6->C6_OPER        := (cCabAlias)->C6_OPER 
                 SC6->C6_TES         := (cCabAlias)->C6_TES  
                 SC6->(MsUnlock())
@@ -1941,7 +1942,7 @@ Private cNotaSer            As Character
                 (cCabAlias)->(DbSkip())
                 Loop
             Endif 
-            SC9->C9_PRCVEN := SC6->C6_XVLRVDA
+            SC9->C9_PRCVEN := SC6->C6_PRUNIT   //SC6->C6_XVLRVDA
             SC9->(MsUnlock())
         Endif    
 
