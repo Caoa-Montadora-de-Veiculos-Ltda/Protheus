@@ -161,7 +161,6 @@ Static Function fGeraExcel()
     If !Empty(DtoS(MV_PAR02)) //DATA EMISSAO ATE
 		cQryDad += " AND (SF1.F1_EMISSAO BETWEEN '" + DtoS(MV_PAR01) + "' AND '" + DtoS(MV_PAR02) + "')"    + CRLF //--DATA DE EMISSAO
 		cQryDad += " OR (SF3.F3_DTCANC  BETWEEN '" + DtoS(MV_PAR01) + "' AND '" + DtoS(MV_PAR02) + "')"      + CRLF //--DATA DE EMISSAO
-
 	EndIf
 
     If !Empty(DtoS(MV_PAR04)) //DATA DIGITACAO ATE
@@ -182,6 +181,7 @@ Static Function fGeraExcel()
 		cQryDad += " AND SF1.F1_FORNECE BETWEEN '" + MV_PAR08 + "' AND '" + MV_PAR09 + "'"  + CRLF //--FORNECEDOR
 	EndIf
 
+    cQryDad += "    AND SF1.F1_STATUS = 'A'   AND   SF1.F1_IDNF = ' ' " + CRLF
     cQryDad += "    AND SF1.D_E_L_E_T_ 	= ' ' " + CRLF
     cQryDad += "Order BY "                      + CRLF
     cQryDad += "     SF1.F1_DOC "               + CRLF 
