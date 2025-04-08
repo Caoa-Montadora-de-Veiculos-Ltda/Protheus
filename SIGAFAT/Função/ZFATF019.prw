@@ -4918,6 +4918,7 @@ Begin Sequence
             AAdd(_aMsg, "Não localizado operação "+_cOper+" na tabela DJ(SX5)")
             Break
         Endif     
+        _cTes := ""
         _cTes := SC5->(MaTesInt(2,_cOper, SC5->C5_CLIENTE, SC5->C5_LOJACLI,"C", (_calias)->C6_PRODUTO))
         If Empty(_cTes)
             AAdd(_aMsg, "Nao foi encontrado TES para o tipo de operacao "+_cOper+" informado. Pedido nao sera alterado.")
