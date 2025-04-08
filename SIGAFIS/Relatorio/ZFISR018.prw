@@ -106,8 +106,8 @@ Static Function fGeraExcel()
     cQryDad += "        , SF1.F1_CHVNFE   AS CHAVE "                            + CRLF
     cQryDad += "        , SF1.F1_USERLGI  AS UINCLUI " 		                    + CRLF
     cQryDad += "        , SF1.F1_USERLGA  AS UALTERA " 		                    + CRLF
-    cQryDad += "        , SF1.F1_VALPIS AS VALOR_PIS "                          + CRLF 
-    cQryDad += "        , SF1.F1_VALCOF AS VALOR_COF "                          + CRLF    
+    cQryDad += "        , SF1.F1_VALIMP6 AS VALOR_PIS "                         + CRLF 
+    cQryDad += "        , SF1.F1_VALIMP5 AS VALOR_COF "                         + CRLF    
  	cQryDad += "	    , SF1.F1_ESPECIE  AS ESPECIE "                          + CRLF 
 	cQryDad += "		, SF3.F3_CFO      AS CFOP "                             + CRLF 
 	cQryDad += "		, TO_DATE(SF3.F3_ENTRADA, 'YYYYMMDD')  AS DT_LANC "     + CRLF
@@ -139,7 +139,14 @@ Static Function fGeraExcel()
     cQryDad += "    ON SA2.A2_FILIAL  = '" + FWxFilial('SA2') + "' "            + CRLF 
     cQryDad += "    AND SA2.A2_COD     = SF1.F1_FORNECE"                        + CRLF 
     cQryDad += "    AND SA2.A2_LOJA    = SF1.F1_LOJA "                          + CRLF 
-    cQryDad += "    AND SA2.D_E_L_E_T_ = ' ' "	                                + CRLF
+    cQryDad += "    AND SA2.D_E_L_E_T_ = ' ' "
+    cQryDad += "LEFT JOIN "  + RetSQLName( 'SD1' ) + " SD1 "                    + CRLF //-- ITENS LIVROS FISCAIS
+	cQryDad += "    ON SF1.F1_FILIAL   = '" + FWxFilial('SD1') + "' "            + CRLF 
+    cQryDad += "    AND SF1.F1_DOC     = SD1.D1_DOC"                            + CRLF
+    cQryDad += "    AND SF1.F1_SERIE   = SD1.D1_SERIE"                          + CRLF
+    cQryDad += "    AND SF1.F1_FORNECE = SD1.D1_FORNECE"                        + CRLF
+    cQryDad += "    AND SF1.F1_LOJA	   = SD1.D1_LOJA"                           + CRLF
+    cQryDad += "    AND SF1.D_E_L_E_T_ = ' ' "	                                + CRLF
     //cQryDad += "LEFT JOIN "  + RetSQLName( 'SFT' ) + " SFT "                    + CRLF //-- ITENS LIVROS FISCAIS
 	//cQryDad += "    ON SFT.FT_FILIAL  = '" + FWxFilial('SFT') + "' "            + CRLF 
     //cQryDad += "    AND SFT.FT_NFISCAL = SF1.F1_DOC"                            + CRLF
