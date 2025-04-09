@@ -592,7 +592,11 @@ Default _nQtdeEmp   := 0
             Aadd( aLinha , { "C6_PRCVEN"  , (cCabAlias)->C6_PRCVEN  , Nil          } )
             Aadd( aLinha , { "C6_VALOR"   , (cCabAlias)->C6_VALOR   , Nil          } )
             Aadd( aLinha , { "C6_PRUNIT"  , SC6->C6_PRUNIT          , Nil          } )
-            Aadd( aLinha , { "C6_OPER"    , (cCabAlias)->C6_OPER    , Nil          } )
+            If (cCabAlias)->(FieldPos("C6_OPER")) > 0
+                Aadd( aLinha , { "C6_OPER"    , (cCabAlias)->C6_OPER    , Nil          } )
+            Else 
+                Aadd( aLinha , { "C6_OPER"    ,  SC6->C6_OPER    , Nil          } )
+            Endif     
             Aadd( aLinha , { "C6_TES"     , (cCabAlias)->C6_TES     , Nil          } )
             Aadd( aLinha , { "C6_QTDLIB"  , 0                       , Nil          } )
             Aadd( aLinha , { "C6_CHASSI"  , CriaVar("C6_CHASSI" )   , Nil          } )
@@ -807,13 +811,15 @@ Private Inclui    As Logical
         Next nX
         aadd(aCols[1],.T. )
         N := 1
-         //GAP228 - Importação Autoware DAC 31/03/2025
+        //GAP228 - Importação Autoware DAC 31/03/2025
         lRetorno := U_ZFT19OTV( cCabAlias, cCampo, cConteudo, (cCabAlias)->C6_OPER, (cCabAlias)->C6_TES, ;
                                 (cCabAlias)->C6_XPRCTAB, (cCabAlias)->C6_XVLRMVT, .T. )
         /*
         If Upper(Alltrim(cCampo)) == "C6_OPER"
             lRetorno := ExistCpo("SX5","DJ"+cConteudo)
             If lRetorno
+                SB1->(DbSetOrder(1)) 
+                SB1->(DbSeek(FwxFilial("SB1")+(cCabAlias)->C6_PRODUTO))
                 cRetTES := ""
                 cRetTES := MaTesInt(2,cConteudo, (cCabAlias)->C5_CLIENTE, (cCabAlias)->C5_LOJACLI,"C", (cCabAlias)->C6_PRODUTO)
 
@@ -945,7 +951,7 @@ Private Inclui    As Logical
         //End Transaction 
     ElseIf Upper(Alltrim(cCampo)) != "C6_LOCALIZ"
         If Upper(Alltrim(cCampo)) != "C6_OPER"
-            Help("",1,"RECNOIS")
+            //Help("",1,"RECNOIS")
         EndIf
         SC5->(DbSetOrder(1)) ; SC5->(DbSeek(xFilial("SC6")+(cCabALias)->C6_NUM+(cCabAlias)->C6_ITEM))
         SC5->(DbSetOrder(1)) ; SC6->(DbSeek(xFilial("SC6")+(cCabALias)->C6_NUM                     ))
@@ -1349,7 +1355,12 @@ Public  nLinPos                 As Numeric
                     Aadd( aLinha , { "C6_PRCVEN"  , (cCabAlias)->C6_PRCVEN  , Nil          } )
                     Aadd( aLinha , { "C6_VALOR"   , (cCabAlias)->C6_VALOR   , Nil          } )
                     Aadd( aLinha , { "C6_PRUNIT"  , SC6->C6_PRUNIT          , Nil          } )
-                    Aadd( aLinha , { "C6_OPER"    , (cCabAlias)->C6_OPER    , Nil          } )
+                    //Aadd( aLinha , { "C6_OPER"    , (cCabAlias)->C6_OPER    , Nil          } )
+                    If (cCabAlias)->(FieldPos("C6_OPER")) > 0
+                        Aadd( aLinha , { "C6_OPER"    , (cCabAlias)->C6_OPER    , Nil          } )
+                    Else
+                        Aadd( aLinha , { "C6_OPER"    , SC6->C6_OPER        , Nil          } )
+                    Endif 
                     Aadd( aLinha , { "C6_TES"     , (cCabAlias)->C6_TES     , Nil          } )
                     Aadd( aLinha , { "C6_QTDLIB"  , SC6->C6_QTDVEN          , Nil          } )
                     Aadd( aLinha , { "C6_CHASSI"  , (cCabAlias)->C6_CHASSI  , Nil          } )
@@ -1904,7 +1915,9 @@ Private cNotaSer            As Character
                 SC6->C6_XVLRMVT     := (cCabAlias)->C6_XVLRMVT
                 SC6->C6_XVLRVDA     := (cCabAlias)->C6_XVLRVDA
                 SC6->C6_PRUNIT      := (cCabAlias)->C6_XVLRMVT
-                SC6->C6_OPER        := (cCabAlias)->C6_OPER 
+                If (cCabAlias)->(FieldPos("C6_OPER")) > 0
+                    SC6->C6_OPER        := (cCabAlias)->C6_OPER
+                Endif      
                 SC6->C6_TES         := (cCabAlias)->C6_TES  
                 SC6->(MsUnlock())
             Endif
@@ -4918,10 +4931,11 @@ Begin Sequence
             AAdd(_aMsg, "Não localizado operação "+_cOper+" na tabela DJ(SX5)")
             Break
         Endif     
+        //Dbselectarea("SC5")
         _cTes := ""
-        _cTes := SC5->(MaTesInt(2,_cOper, SC5->C5_CLIENTE, SC5->C5_LOJACLI,"C", (_calias)->C6_PRODUTO))
+        _cTes := SC5->(MaTesInt(2,_cOper, SC5->C5_CLIENTE, SC5->C5_LOJACLI,"C", SC6->C6_PRODUTO))
         If Empty(_cTes)
-            AAdd(_aMsg, "Nao foi encontrado TES para o tipo de operacao "+_cOper+" informado. Pedido nao sera alterado.")
+            AAdd(_aMsg, "Nao foi encontrado TES para o tipo de operacao "+_cOper+" informado. Pedido "+SC5->C5_NUM+" nao sera alterado.")
             Break
        Endif 
         (_cAlias)->(RecLock(_cAlias),.F.)

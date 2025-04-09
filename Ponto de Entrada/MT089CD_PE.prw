@@ -79,9 +79,11 @@ Static Function zFMontadora()
 		endif
 		bIRWhile:= {||.T.}
 		bAddTes := {||aAdd(aTes[Len(aTes)],(cAliasSFM)->FM_XORIGEM)}//Acrescento campo a ser considerado na TES Inteligente. 
-	ElseIf cTabela == "" .And. (FunName() == "VEIA060" .or. FunName() == 'RPC' .or. HttpHeadIn->Main <> nil )
-		
-		if FunName() == "RPC" .or. HttpHeadIn->Main <> nil
+    //GAP228 IMPORTAÇÃO AUTOWARE  - DAC - 09/04/2025
+	//ElseIf cTabela == "" .And. (FunName() == "VEIA060" .or. FunName() == 'RPC' .or. HttpHeadIn->Main <> nil )
+	ElseIf cTabela == "" .And. (FunName() == "VEIA060" .or. FunName() == 'RPC' .or. FunName() ==  "ZFATF019" .or. HttpHeadIn->Main <> nil ) 
+		//if FunName() == "RPC" .or. HttpHeadIn->Main <> nil
+		if FunName() == "RPC" .or. FunName() ==  "ZFATF019" .or. HttpHeadIn->Main <> nil
 			_nProd    := SB1->B1_COD
 		else
 			_nProd    := FwFldGet("B1COD") 
