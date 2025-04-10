@@ -149,17 +149,15 @@ Begin Sequence
 	_aParam	 := {}
 
 	//
-	aAdd( _aParam,	{1	,OemToAnsi("Produto de")				,_cCodProdDe	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) 
-	aAdd( _aParam,	{1	,OemToAnsi("Produto ate")				,_cCodProdAte	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) 
-	aAdd( _aParam,	{1	,OemToAnsi("Marca")						,_cMarca		,"@!"				,".T."	,"VE1"	,".T."	,100	,.F.	}	) 
-	aAdd( _aParam,	{1	,OemToAnsi("Grupo")						,_cGrupo		,"@!"				,".T."	,"SBM"	,".T."	,100	,.F.	}	)
-	aAdd( _aParam,	{1	,OemToAnsi("Dias de Cobertura")			,nDDCober		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	)
-	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Maritimo")		,nTTimeM		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	)
-	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Aereo")		,nTTimeA		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	)
-	aAdd( _aParam,	{1	,OemToAnsi("Retroagir até o dia")		,_dDia			,"@D"				,".T."	,	    ,".T."	,100	,.T.	}	)
-	//aAdd( _aParam,{1,OemToAnsi("Media por Dias ou Meses") 	,				,""					,".T."	,""		,".T."	,100	,.F.	}	)
-	//
-	aAdd( _aParam,	{2	,OemToAnsi("Media por DIAS ou MESES")	,cCombo			,{"DIAS","MESES"}	, 090	, ".T."	, .T.	}	)
+	aAdd( _aParam,	{1	,OemToAnsi("Produto de")				,_cCodProdDe	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) // [1]
+	aAdd( _aParam,	{1	,OemToAnsi("Produto ate")				,_cCodProdAte	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) // [2]
+	aAdd( _aParam,	{1	,OemToAnsi("Marca")						,_cMarca		,"@!"				,".T."	,"VE1"	,".T."	,100	,.F.	}	) // [3]
+	aAdd( _aParam,	{1	,OemToAnsi("Grupo")						,_cGrupo		,"@!"				,".T."	,"SBM"	,".T."	,100	,.F.	}	) // [4]
+	aAdd( _aParam,	{1	,OemToAnsi("Dias de Cobertura")			,nDDCober		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [5]
+	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Maritimo")		,nTTimeM		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [6]
+	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Aereo")		,nTTimeA		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [7]
+	aAdd( _aParam,	{1	,OemToAnsi("Retroagir até o dia")		,_dDia			,"@D"				,".T."	,	    ,".T."	,100	,.T.	}	) // [8]
+	aAdd( _aParam,	{2	,OemToAnsi("Media por DIAS ou MESES")	,cCombo			,{"DIAS","MESES"}	, 090	, ".T."	, .T.					}	) // [9]
 
 	// Monta Tela principal
 	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo o Cacular a Sugestão de Compras,"	)	) 
@@ -268,15 +266,15 @@ Local _cCodProdDe	:= ""
 Local _cCodProdAte	:= ""
 Local _cMarca		:= ""
 Local _cGrupo		:= ""
-Local _cData
-//Local nDDCober	:= SuperGetMV("CAOA_DDCOB") // Dias de cobertura
-//Local nTTime		:= SuperGetMV("CAOA_TTIME") // Transit Time
+Local _cData		:= ""
 Local cCobM			:= "" // Dias de Cobertura + Transit Time (Maritimo)
 Local cCobA			:= "" // Dias de Cobertura + Transit Time (Aereo)
-Local _nDias		:= 0
+Local _nPeriodo		:= 0
+Local _cMedidaTempo	:= "" // {"DIAS","MESES"}
 
 Begin Sequence
 
+	// Atribui os parametros nas respectivas variaveis
 	_cCodProdDe		:= _aRet[1]
 	_cCodProdAte	:= _aRet[2]
 	_cMarca			:= _aRet[3]
@@ -285,10 +283,21 @@ Begin Sequence
 	nTTimeM			:= _aRet[6]
 	nTTimeA			:= _aRet[7]
 	_cData			:= DtoS(_aRet[8])
+	_cMedidaTempo	:= _aRet[9]
 
+	// Atribui os valores calculados nas respectivas variaveis
 	cCobM			:= cValToChar(nDDCober + nTTimeM)	// Dias de Cobertura + Transit Time (Maritimo)
 	cCobA			:= cValToChar(nDDCober + nTTimeA)	// Dias de Cobertura + Transit Time (Aereo)
-	_nDias			:= cValToChar(DiaUtil(_aRet[8]))	// Calculo dos dias uteis
+
+	If _cMedidaTempo == "DIAS"
+
+		_nPeriodo	:= cValToChar(CalcDias(_aRet[8]))	// Calculo dos dias uteis
+
+	Else
+
+		_nPeriodo	:= cValToChar(CalcMeses(_aRet[8]))	// Calculo dos meses
+
+	EndIf
 
 	If !Empty(cAliasSai) .And. Select((cAliasSai)) <> 0
 
@@ -299,23 +308,22 @@ Begin Sequence
 
     aCampos := {}
 	// Campos utilizados na consulta e no Browse
-	//			   {Alias, Campo		, Tipo , Titulo		 					, Tamanho , Decimal , Pict 				   , Browse}
-    Aadd( aCampos, {"SD2", "D2_COD"  	, "C"  , "Produto"	 					, 23	  , 0		, "@!" 				   , .T.	})	// Cod Produto
-    Aadd( aCampos, {"SB1", "B1_DESC"  	, "C"  , "Descricao" 					, 60	  , 0		, "@!" 				   , .T.	})	// Descri Produto
-    Aadd( aCampos, {"SB1", "B1_TIPO"  	, "C"  , "Tipo"		 					, 2	   	  , 0		, "@!" 				   , .T.	})	// Tipo Produto
-	Aadd( aCampos, {"SB1", "B1_GRUPO"	, "C"  , "Grupo"	 					, 4	   	  , 0		, "@!" 				   , .T.	})	// Grupo
-	Aadd( aCampos, {"SZO", "ZO_MARCA"	, "C"  , "Marca"	 					, 3	   	  , 0		,					   , .T. 	})	// Marca
-	Aadd( aCampos, {"SZO", "ZO_CURVQTD"	, "C"  , "Curva"	 					, 1	   	  , 0		,					   , .T.	})	// Curva
-    Aadd( aCampos, {"SB1", "B1_UM"   	, "C"  , "Unidade"	 					, 2	   	  , 0		,					   , .T. 	})	// Unidade de Medida
-    Aadd( aCampos, { ""	 , "QTD_ATUAL"  , "N"  , "Qtd. Atual"					, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Quantidade Atual
-	Aadd( aCampos, { ""	 , "MEDIA_DIA"  , "N"  , "Media Venda Diaria"			, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Media Diaria
-	Aadd( aCampos, { ""	 , "DEMANDAM"	, "N"  , "Demanda Maritima no Periodo"	, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Demanda Maritimo
-	Aadd( aCampos, { ""	 , "DEMANDAA"	, "N"  , "Demanda Aereo no Periodo"		, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Demanda Aereo
-	Aadd( aCampos, { ""	 , "PEDCOM"		, "N"  , "Em Pedido de Compras"			, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Pedido de Compras
-	Aadd( aCampos, { ""	 , "PEDVEN"		, "N"  , "Qtd. B.O. de Venda"			, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Pedido de Vendas
-	Aadd( aCampos, { ""  , "SUGESMAR"	, "N"  , "Sugestao de Compra Maritimo"	, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Sugestao Maritimo
-	Aadd( aCampos, { ""  , "SUGESAER"	, "N"  , "Sugestao de Compra Aereo"		, 13	  , 3		, "@E 999,999,999.999" , .T. 	})	// Sugestao Aereo
-	//aAdd( aCampos, {"SB1", "RECNO"     	, "N"  , "Recno"     	, 10	  , 0		, "@!"				   , .F. 	})	// Recno
+	//			   { Alias	, Campo			, Tipo	, Titulo		 				, Tamanho	, Decimal	, Pict 				   	, Browse	}
+    Aadd( aCampos, { "SD2"	, "D2_COD"  	, "C"  	, "Produto"	 					, 23	  	, 0			, "@!" 				   	, .T.		})	// [1] Cod Produto
+    Aadd( aCampos, { "SB1"	, "B1_DESC"  	, "C"  	, "Descricao" 					, 60	  	, 0			, "@!" 				   	, .T.		})	// [2] Descri Produto
+    Aadd( aCampos, { "SB1"	, "B1_TIPO"  	, "C"  	, "Tipo"		 				, 2	   	  	, 0			, "@!" 				   	, .T.		})	// [3] Tipo Produto
+	Aadd( aCampos, { "SB1"	, "B1_GRUPO"	, "C"  	, "Grupo"	 					, 4	   	  	, 0			, "@!" 				   	, .T.		})	// [4] Grupo
+	Aadd( aCampos, { "SZO"	, "ZO_MARCA"	, "C"  	, "Marca"	 					, 3	   	  	, 0			,					   	, .T. 		})	// [5] Marca
+	Aadd( aCampos, { "SZO"	, "ZO_CURVQTD"	, "C"  	, "Curva"	 					, 1	   	  	, 0			,					   	, .T.		})	// [6] Curva
+    Aadd( aCampos, { "SB1"	, "B1_UM"   	, "C"  	, "Unidade"	 					, 2	   	  	, 0			,					   	, .T. 		})	// [7] Unidade de Medida
+    Aadd( aCampos, { ""	 	, "QTD_ATUAL"  	, "N"  	, "Saldo Atual"					, 13	  	, 3			, "@E 999,999,999.999"	, .T. 		})	// [8] Quantidade Atual
+	Aadd( aCampos, { ""	 	, "MEDIA"  		, "N"  	, "Media Venda"					, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [9] Media Diaria
+	Aadd( aCampos, { ""	 	, "DMD_MAR"		, "N"  	, "Demanda Maritima no Periodo"	, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [10] Demanda Maritimo
+	Aadd( aCampos, { ""	 	, "DMD_AERO"	, "N"  	, "Demanda Aerea no Periodo"	, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [11] Demanda Aereo
+	Aadd( aCampos, { ""	 	, "PEDCOM"		, "N"  	, "Em Pedido de Compras"		, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [12] Pedido de Compras
+	Aadd( aCampos, { ""	 	, "PEDVEN"		, "N"  	, "Qtd. B.O. de Venda"			, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [13] Pedido de Vendas
+	Aadd( aCampos, { ""  	, "SUGESMAR"	, "N"  	, "Sugestao de Compra Maritimo"	, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [14] Sugestao Maritimo
+	Aadd( aCampos, { ""		, "SUGESAER"	, "N"  	, "Sugestao de Compra Aereo"	, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [15] Sugestao Aereo
 
 	aBrow	:= {}	// Apresenta no Browse
     aStru	:= {}	// Estrutura do Banco
@@ -347,47 +355,41 @@ Begin Sequence
     cTable := oTable:GetRealName()
 
 	// Carrega campos da tabela temporaria
-    cQrySai := "INSERT INTO "+cTable+"	"															+ (Chr(13)+Chr(10))
+    cQrySai := "INSERT INTO "+cTable+"	"																						+ (Chr(13)+Chr(10))
     cQrySai += "("
     For nPos := 01 To Len(aStru)
-
         cQrySai += aStru[nPos,1]
-
 		If nPos < Len(aStru)
-
 			cQrySai += ", "
-
 		EndIf
-
     NEXT nPos
-	//    cQrySai += "D_E_L_E_T_, R_E_C_N_O_ "  
     cQrySai += ") "																												+ CRLF
     // Consulta única para buscar a sugestão de compras
     cQrySai += "SELECT "																										+ CRLF
     cQrySai += "	SD2.D2_COD, SB1.B1_DESC, SB1.B1_TIPO, SB1.B1_GRUPO, SZO.ZO_MARCA, "											+ CRLF
 	cQrySai += "	SZO.ZO_CURVQTD, SB1.B1_UM, "																				+ CRLF
-	// Sub select para a quantidade atual
+
+	// Sub select para a quantidade atual - QTD_ATUAL
 	cQrySai += "	(SELECT SUM(B2_QATU) "																						+ CRLF
     cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "																	+ CRLF
     cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' " 																			+ CRLF
 	cQrySai += "		AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "														+ CRLF
     cQrySai += "		AND SB2.B2_COD = SD2.D2_COD) "																			+ CRLF
 	cQrySai += " 		AS QTD_ATUAL, "																							+ CRLF
-	// Sub select para a Media Diaria
-	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"'), 3) "												+ CRLF
-	cQrySai += "		AS MEDIA_DIA, "																							+ CRLF
 
-	// Sub select para a Media Mensal
-
-	// Sub select para a Demanda (Maritimo)
-	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"') * TO_NUMBER('"+cCobM+"'), 3) "					+ CRLF
-	cQrySai += " 		AS DEMANDAM, "																							+ CRLF // o valor 90 refere-se aos 90 DD Cobertura
+	// Sub select para a Media Diaria - MEDIA
+	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nPeriodo+"'), 3) "											+ CRLF 
+	cQrySai += "		AS MEDIA, "																								+ CRLF // Saidas / Periodo
 	
-	// Sub select para a Demanda (Aereo)
-	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"') * TO_NUMBER('"+cCobA+"'), 3) "					+ CRLF
-	cQrySai += "		AS DEMANDAA, "																							+ CRLF // o valor 90 refere-se aos 90 DD Cobertura
+	// Sub select para a Demanda (Maritimo) - DMD_MAR
+	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nPeriodo+"') * TO_NUMBER('"+cCobM+"'), 3) "					+ CRLF
+	cQrySai += " 		AS DMD_MAR, "																							+ CRLF // (Saidas / Periodo) * (Dias de Cobertura + Transit Time (Maritimo))
 	
-	// Sub select para a quantidade em Pedido de Compras
+	// Sub select para a Demanda (Aereo) - DMD_AERO
+	cQrySai += "	ROUND(NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nPeriodo+"') * TO_NUMBER('"+cCobA+"'), 3) "					+ CRLF
+	cQrySai += "		AS DMD_AERO, "																							+ CRLF // (Saidas / Periodo) * (Dias de Cobertura + Transit Time (Aereo))
+	
+	// Sub select para a quantidade em Pedido de Compras (BO de Compras) - PEDCOM
 	cQrySai += "    NVL((SELECT SUM(C7_QUANT) "																					+ CRLF
     cQrySai += " 		FROM " + RetSqlName('SC7') + " SC7 "																	+ CRLF
     cQrySai += " 		WHERE SC7.D_E_L_E_T_ = ' ' "																			+ CRLF
@@ -398,39 +400,63 @@ Begin Sequence
     cQrySai += "    		AND SC7.C7_TIPO = 1 "																				+ CRLF
     cQrySai += "    		AND SC7.C7_RESIDUO = ' ' "																			+ CRLF
     cQrySai += "    		AND SC7.C7_PRODUTO = SD2.D2_COD),0) "																+ CRLF
-	cQrySai += " 			AS PEDCOM, "																						+ CRLF
-	// Sub select para a quantidade de B.O. -> Link com os parametros de consulta de pedidos pendentes: https://centraldeatendimento.totvs.com/hc/pt-br/articles/360025984513-Cross-Segmentos-Totvs-Backoffice-Protheus-SIGACOM-Como-filtrar-o-pedido-de-compras-para-mostrar-por-legenda-no-browser
+	cQrySai += " 		AS PEDCOM, "																							+ CRLF
+
+	// Sub select para a quantidade de B.O. (BO de Vendas) - PEDVEN -> Link com os parametros de consulta de pedidos pendentes: https://centraldeatendimento.totvs.com/hc/pt-br/articles/360025984513-Cross-Segmentos-Totvs-Backoffice-Protheus-SIGACOM-Como-filtrar-o-pedido-de-compras-para-mostrar-por-legenda-no-browser
 	cQrySai += "	NVL((SELECT SUM(GREATEST(SB2.B2_QPEDVEN - SB2.B2_QATU, 0)) "												+ CRLF
     cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "																	+ CRLF
     cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' "																			+ CRLF
 	cQrySai += "			AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "													+ CRLF
     cQrySai += "			AND SB2.B2_COD = SD2.D2_COD), 0) "																	+ CRLF
 	cQrySai += " 			AS PEDVEN, "																						+ CRLF
-	// Sub select para a sugestão de compras (Maritimo)
-	cQrySai += "	(ROUND((NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nDias+"')) * TO_NUMBER('"+cCobM+"'), 3)) "				+ CRLF // cCobM refere-se aos DD Cobertura + T.Time
-    cQrySai += "	- (SELECT SUM(B2_QATU) "																					+ CRLF
-    cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "																	+ CRLF
-    cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' "																			+ CRLF
+
+	// Sub select para a sugestão de compras (Maritimo) - SUGESMAR
+	cQrySai += "	(ROUND((NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nPeriodo+"')) * TO_NUMBER('"+cCobM+"'), 3)) "				+ CRLF // cCobM refere-se aos DD Cobertura + T.Time
+	cQrySai += "	- (SELECT SUM(B2_QATU) "																					+ CRLF
+	cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "																	+ CRLF
+	cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' "																			+ CRLF
 	cQrySai += "			AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "													+ CRLF
-    cQrySai += "			AND SB2.B2_COD = SD2.D2_COD) "																		+ CRLF
-    cQrySai += "	- (NVL((SELECT SUM(C7_QUANT)  "																				+ CRLF
-    cQrySai += "		FROM " + RetSqlName('SC7') + " SC7  "																	+ CRLF
-    cQrySai += "		WHERE SC7.D_E_L_E_T_ = ' '  "																			+ CRLF
+	cQrySai += "			AND SB2.B2_COD = SD2.D2_COD) "																		+ CRLF
+	cQrySai += "	- (NVL((SELECT SUM(C7_QUANT)  "																				+ CRLF
+	cQrySai += "		FROM " + RetSqlName('SC7') + " SC7  "																	+ CRLF
+	cQrySai += "		WHERE SC7.D_E_L_E_T_ = ' '  "																			+ CRLF
 	cQrySai += "			AND SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "													+ CRLF
-    cQrySai += "			AND SC7.C7_QUJE = 0  "																				+ CRLF
-    cQrySai += "			AND SC7.C7_QTDACLA = 0  "																			+ CRLF
-    cQrySai += "		   	AND SC7.C7_CONAPRO <> 'B'  "																		+ CRLF
-    cQrySai += "		   	AND SC7.C7_TIPO = 1  "																				+ CRLF
-    cQrySai += "		   	AND SC7.C7_RESIDUO = ' '  "																			+ CRLF
-    cQrySai += "		   	AND SC7.C7_PRODUTO = SD2.D2_COD),0)) "																+ CRLF
+	cQrySai += "			AND SC7.C7_QUJE = 0  "																				+ CRLF
+	cQrySai += "			AND SC7.C7_QTDACLA = 0  "																			+ CRLF
+	cQrySai += "		   	AND SC7.C7_CONAPRO <> 'B'  "																		+ CRLF
+	cQrySai += "		   	AND SC7.C7_TIPO = 1  "																				+ CRLF
+	cQrySai += "		   	AND SC7.C7_RESIDUO = ' '  "																			+ CRLF
+	cQrySai += "		   	AND SC7.C7_PRODUTO = SD2.D2_COD),0)) "																+ CRLF
 	cQrySai += "    + NVL((SELECT SUM(GREATEST(SB2.B2_QPEDVEN - SB2.B2_QATU, 0)) "												+ CRLF
 	cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "																	+ CRLF
 	cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' "																			+ CRLF
 	cQrySai += "			AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "													+ CRLF
 	cQrySai += "			AND SB2.B2_COD = SD2.D2_COD), 0) "																	+ CRLF
-	cQrySai += " 			AS SUGESMAR "																						+ CRLF
-    // Sub select para a sugestão de compras (Aereo)
+	cQrySai += " 			AS SUGESMAR, "																						+ CRLF
 
+	// Sub select para a sugestão de compras (Aereo) - SUGESAER
+	cQrySai += "	(ROUND((NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('"+_nPeriodo+"')) * TO_NUMBER('"+cCobA+"'), 3)) "				+ CRLF // cCobA refere-se aos DD Cobertura + T.Time
+	cQrySai += "	- (SELECT SUM(B2_QATU) "																					+ CRLF
+	cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "																	+ CRLF
+	cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' "																			+ CRLF
+	cQrySai += "			AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "													+ CRLF
+	cQrySai += "			AND SB2.B2_COD = SD2.D2_COD) "																		+ CRLF
+	cQrySai += "	- (NVL((SELECT SUM(C7_QUANT)  "																				+ CRLF
+	cQrySai += "		FROM " + RetSqlName('SC7') + " SC7  "																	+ CRLF
+	cQrySai += "		WHERE SC7.D_E_L_E_T_ = ' '  "																			+ CRLF
+	cQrySai += "			AND SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "													+ CRLF
+	cQrySai += "			AND SC7.C7_QUJE = 0  "																				+ CRLF
+	cQrySai += "			AND SC7.C7_QTDACLA = 0  "																			+ CRLF
+	cQrySai += "		   	AND SC7.C7_CONAPRO <> 'B'  "																		+ CRLF
+	cQrySai += "		   	AND SC7.C7_TIPO = 1  "																				+ CRLF
+	cQrySai += "		   	AND SC7.C7_RESIDUO = ' '  "																			+ CRLF
+	cQrySai += "		   	AND SC7.C7_PRODUTO = SD2.D2_COD),0)) "																+ CRLF
+	cQrySai += "    + NVL((SELECT SUM(GREATEST(SB2.B2_QPEDVEN - SB2.B2_QATU, 0)) "												+ CRLF
+	cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "																	+ CRLF
+	cQrySai += "		WHERE SB2.D_E_L_E_T_ = ' ' "																			+ CRLF
+	cQrySai += "			AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "													+ CRLF
+	cQrySai += "			AND SB2.B2_COD = SD2.D2_COD), 0) "																	+ CRLF
+	cQrySai += " 			AS SUGESAER "																						+ CRLF
 
 	cQrySai += "FROM " + RetSqlName('SD2') + " SD2 "																			+ CRLF
 	cQrySai += "	JOIN " + RetSqlName('SB1') + " SB1 "																		+ CRLF
@@ -458,36 +484,36 @@ Begin Sequence
 	ElseIf (!Empty(_cCodProdDe) .AND. !Empty(_cCodProdAte)) .AND. (_cCodProdDe == _cCodProdAte)
 		cQrySai += "	AND SD2.D2_COD = '" + _cCodProdDe + "' "																+ CRLF
 	EndIf
+
 	cQrySai += "GROUP BY SD2.D2_COD, SB1.B1_DESC, SB1.B1_TIPO, SB1.B1_GRUPO, "													+ CRLF
 	cQrySai += "         SZO.ZO_MARCA, SZO.ZO_CURVQTD, SB1.B1_UM "																+ CRLF
+
 	// Condicao HAVING para sugerir somente produtos que tenham a sugestao maior ou igual a 1
-	cQrySai += "HAVING ((ROUND((NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('" + _nDias + "')) * TO_NUMBER('"+cCobM+"'), 3)) "		+ CRLF // cCobertura refere-se aos DD Cobertura + T.Time
-	cQrySai += "        - (SELECT SUM(B2_QATU) "																				+ CRLF
+	cQrySai += "HAVING ((ROUND((NVL(SUM(SD2.D2_QUANT), 0) / TO_NUMBER('" + _nPeriodo + "')) * TO_NUMBER('"+cCobM+"'), 3)) "		+ CRLF // cCobertura refere-se aos DD Cobertura + T.Time
+	cQrySai += "		- (SELECT SUM(B2_QATU) "																				+ CRLF
 	cQrySai += "           FROM " + RetSqlName('SB2') + " SB2 "																	+ CRLF
 	cQrySai += "           WHERE SB2.D_E_L_E_T_ = ' ' "																			+ CRLF
 	cQrySai += "			 AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "													+ CRLF
 	cQrySai += "             AND SB2.B2_COD = SD2.D2_COD) "																		+ CRLF
 	cQrySai += "        - (NVL((SELECT SUM(C7_QUANT) "																			+ CRLF
-    cQrySai += "            FROM " + RetSqlName('SC7') + " SC7 "																+ CRLF
-    cQrySai += "            WHERE SC7.D_E_L_E_T_ = ' ' "																		+ CRLF
+	cQrySai += "            FROM " + RetSqlName('SC7') + " SC7 "																+ CRLF
+	cQrySai += "            WHERE SC7.D_E_L_E_T_ = ' ' "																		+ CRLF
 	cQrySai += "			  AND SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "													+ CRLF
-    cQrySai += "              AND SC7.C7_QUJE = 0 "																				+ CRLF
-    cQrySai += "              AND SC7.C7_QTDACLA = 0 "																			+ CRLF
-    cQrySai += "              AND SC7.C7_CONAPRO <> 'B' "																		+ CRLF
-    cQrySai += "              AND SC7.C7_TIPO = 1 "																				+ CRLF
-    cQrySai += "              AND SC7.C7_RESIDUO = ' ' "																		+ CRLF
-    cQrySai += "              AND SC7.C7_PRODUTO = SD2.D2_COD), 0)) "															+ CRLF
+	cQrySai += "              AND SC7.C7_QUJE = 0 "																				+ CRLF
+	cQrySai += "              AND SC7.C7_QTDACLA = 0 "																			+ CRLF
+	cQrySai += "              AND SC7.C7_CONAPRO <> 'B' "																		+ CRLF
+	cQrySai += "              AND SC7.C7_TIPO = 1 "																				+ CRLF
+	cQrySai += "              AND SC7.C7_RESIDUO = ' ' "																		+ CRLF
+	cQrySai += "              AND SC7.C7_PRODUTO = SD2.D2_COD), 0)) "															+ CRLF
 	cQrySai += "        + NVL((SELECT SUM(GREATEST(SB2.B2_QPEDVEN - SB2.B2_QATU, 0)) "											+ CRLF
 	cQrySai += "			FROM " + RetSqlName('SB2') + " SB2 "																+ CRLF
 	cQrySai += "			WHERE SB2.D_E_L_E_T_ = ' ' "																		+ CRLF
 	cQrySai += "				AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "												+ CRLF
 	cQrySai += "				AND SB2.B2_COD = SD2.D2_COD), 0) "																+ CRLF
-	cQrySai += "    ) >= 1 "																									+ CRLF
+	cQrySai += "		) >= 1 "																								+ CRLF
 
+	cQrySai += "ORDER BY SUGESMAR, SUGESAER DESC "																				+ CRLF
 
-	cQrySai += "ORDER BY SUGESTAO DESC "																						+ CRLF
-
-    //cQrySai := ChangeQuery(cQrySai)
 	nStatus := TCSqlExec(cQrySai)
 
     If (nStatus < 0)
@@ -510,7 +536,7 @@ End Sequence
 
 Return
 
-/*{Protheus.doc} Function DiaUtil
+/*{Protheus.doc} CalcDias
 Retorna a quantidade de dias úteis entre duas datas
 @type Function
 @author Victor Gisoldi Matos
@@ -526,7 +552,7 @@ Retorna a quantidade de dias úteis entre duas datas
         + Retorna a quantidade de dias úteis
 */ 
 
-Static Function DiaUtil(dDataIni)
+Static Function CalcDias(dDataIni)
 
 Local aAreaDias		:= FWGetArea()
 Local dDataAtual	:= Date()
@@ -538,6 +564,38 @@ nDiasUteis	:= DateWorkDay(dDataIni, dDataAtual)
 FWRestArea(aAreaDias)
 
 Return nDiasUteis
+
+/*/{Protheus.doc} CalcMeses
+    Calcula a quantidade de meses entre uma data passada e a data atual
+    @type  Static Function
+    @author Victor G. Matos
+    @since 08/04/2025
+    @version 1.0
+    @param dDataIni, Date, Data inicial no passado
+    @return nMeses, Numeric, Quantidade de meses entre dDataIni e a data atual
+    @example nMeses := CalcMeses(CTOD("01/04/2024"))
+/*/
+Static Function CalcMeses(dDataIni)
+
+Local aAreaMeses  := FWGetArea()         // Salva área de trabalho atual
+Local dDataAtual  := Date()              // Data atual do sistema
+Local nAnoIni     := Year(dDataIni)      // Ano da data inicial
+Local nMesIni     := Month(dDataIni)     // Mês da data inicial
+Local nAnoAtual   := Year(dDataAtual)    // Ano atual
+Local nMesAtual   := Month(dDataAtual)   // Mês atual
+Local nMeses      := 0                   // Resultado da quantidade de meses
+
+// Verifica se a data inicial é válida e anterior ou igual à data atual
+If dDataIni > dDataAtual
+    Return 0
+EndIf
+
+// Calcula a diferença total de meses (incluindo o mês atual)
+nMeses := (nAnoAtual - nAnoIni) * 12 + (nMesAtual - nMesIni) + 1
+
+FWRestArea(aAreaMeses)
+
+Return Max(nMeses, 0) // Garante que o retorno seja sempre 0 ou maior
 
 
 // INCLUIR VENDAS MES A MES
