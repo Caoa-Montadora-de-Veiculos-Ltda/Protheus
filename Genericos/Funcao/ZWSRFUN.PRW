@@ -252,13 +252,15 @@ Begin Sequence
 	_cHtml += "									</tr>"+ CRLF
 
 
-	ConOut(_cAssunto)
+	//ConOut(_cAssunto)
+	U_ZGenConOut(_cAssunto)
 	For _nPos := 1 To Len(_aMens)
 		_cHtml += "									<tr> <!--while advpl-->"+ CRLF
 		_cMsgErro := _aMens[_nPos,1]+" - "+_aMens[_nPos,2]
 		_cHtml += "										<td width='10%' height='16' align='left'	valign='middle' bgcolor='#"+_cCorItem+"' scope='col'><font size='1' face='Arial'>"+_cMsgErro+"</font></td>"+ CRLF
 		_cHtml += "									</tr>"+ CRLF
-		ConOut(_aMens[_nPos,1]+" - "+_aMens[_nPos,2])
+		//ConOut(_aMens[_nPos,1]+" - "+_aMens[_nPos,2])
+		U_ZGenConOut(_aMens[_nPos,1]+" - "+_aMens[_nPos,2])
 	Next
 	/*
 	cMailDestino	- E-mail de Destino
@@ -278,7 +280,8 @@ Begin Sequence
 	EndIf
 	If !_lEnvia
 		If lSchedule
-			ConOut("**** [ ZWSRFEMA ] - E-mail não cadastrado para envio - Solicitar apoio do administrador! (Totvs Integração MES) ****"+ CRLF)
+			//ConOut("**** [ ZWSRFEMA ] - E-mail não cadastrado para envio - Solicitar apoio do administrador! (Totvs Integração MES) ****"+ CRLF)
+			U_ZGenConOut("**** [ ZWSRFEMA ] - E-mail não cadastrado para envio - Solicitar apoio do administrador! (Totvs Integração MES) ****"+ CRLF)
 		Else
 			ApMsgInfo("E-mail não cadastrado para envio - Solicitar apoio do administrador!! (Totvs Integração MES)","Cadastro")
 		EndIf
@@ -350,7 +353,8 @@ Default _aCampos	:= {}
 
 Begin Sequence
 
-	Conout("[CAOA_GRVMONITOR] Inicio "+DtoC(Date())+" "+Time())
+	//Conout("[CAOA_GRVMONITOR] Inicio "+DtoC(Date())+" "+Time())
+	U_ZGenConOut("[CAOA_GRVMONITOR] Inicio "+DtoC(Date())+" "+Time())
 	//Pode vir numerico codigo erro json
 	If ValType(_xHTTP) == "N"
 		_xHTTP := Str(_xHTTP)
@@ -442,7 +446,8 @@ Begin Sequence
 	*/
 End Sequence	
 RestArea(_aArea)
-Conout("[CAOA_GRVMONITOR] Final "+DtoC(Date())+" "+Time())
+//Conout("[CAOA_GRVMONITOR] Final "+DtoC(Date())+" "+Time())
+U_ZGenConOut("[CAOA_GRVMONITOR] Final "+DtoC(Date())+" "+Time())
 
 Return SZ1->( Recno() )
 

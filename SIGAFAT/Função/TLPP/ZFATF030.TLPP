@@ -35,39 +35,41 @@ Modelo de Dados
 @ Obs		GAP228 -Integração Faturamento Autoware
 @history    
 /*/
-FUNCTION U_ZFT030GP( _cPedCli, _cCgc, _aCabPed, _aItens,  _nOpc, _cEmpresa, _cFilial )
-Local _cMsgError 	As Character
-Local _cNumPed		As Character
-Local _cItem		As Character
-Local _cIdItem		As Character
-Local _cStatus		As Character
-Local _cCodProd		As Character
-Local _cPedido		As Character
+FUNCTION U_ZFT030GP( _cPedCli, _cCgc, _aCabPed, _aItens,  _nOpc, _cEmpresa, _cFilial, _oJsonRec )
+Local _cMsgError 				As Character
+Local _cNumPed					As Character
+Local _cItem					As Character
+Local _cIdItem					As Character
+Local _cStatus					As Character
+Local _cCodProd					As Character
+Local _cPedido					As Character
 
-Local _aError 		As Array	
-Local _aGrvItens	As Array	
-Local _aItemRet		As Array
-Local _aCab 		As Array
+Local _aError 					As Array	
+Local _aGrvItens				As Array	
+Local _aItemRet					As Array
+Local _aCab 					As Array
 
-Local _lRet 		As Logical
-Local _lJob 		As Logical	
-Local _lNovo		As Logical	
-Local _lBloqueado	As Logical
+Local _lRet 					As Logical
+Local _lJob 					As Logical	
+Local _lNovo					As Logical	
+Local _lBloqueado				As Logical
 
-//Local _nStatus 		AS Numeric 
-Local _nQtdeItem	As Numeric
-Local _nPosItem		As Numeric
-Local _nPosQtdItem	As Numeric
-Local _nPosProd		As Numeric
-Local _nPosCpo		As Numeric
-Local _nPos     	As Numeric 
-Local _nCount     	As Numeric 
-Local _nQtdeEmp		As Numeric	
-Local _nPosIdItem	As Numeric
-Local _nStatus		As Numeric
+//Local _nStatus 					AS Numeric 
+Local _nQtdeItem				As Numeric
+Local _nPosItem					As Numeric
+Local _nPosQtdItem				As Numeric
+Local _nPosProd					As Numeric
+Local _nPosCpo					As Numeric
+Local _nPos     				As Numeric 
+Local _nCount     				As Numeric 
+Local _nQtdeEmp					As Numeric	
+Local _nPosIdItem				As Numeric
+Local _nStatus					As Numeric
 
-Local _oJsonRet		As Object 
+Local _oJsonRet					As Object 
 
+Local _dDataIni	:= Date() 		As Date 
+Local _cHsIni	:= Time()		As Character
 
 Default _cPedCli 	:= "" 
 Default _cCgc		:= ""
@@ -151,6 +153,8 @@ Begin Sequence
 		If _aItens[1, _nPos, 1] == "C6_PRODUTO"
 			_nPosProd := _nPos 
 		Endif	
+
+		
 		If _nPosItem > 0 .And. _nPosQtdItem > 0 .And. _nPosIdItem > 0 .And. _nPosProd > 0 
 			Exit
 		Endif
@@ -225,6 +229,8 @@ Begin Sequence
 	_lRet 		:= U_ZTF30EMP(FWxFilial("SC5"), _cPedido, /*_cItem*/, /*_cCodProd*/, /*_cFabMod*/, @_nQtdeEmp, _lJob,  /*_oSay*/ )
 
 End Sequence
+
+ZRESTPRVMonitor(If(_lRet,"1","0"), /*_cTab*/, _cPedCli, _cMsgError, _dDataIni, _cHsIni, _oJsonRec, _nStatus, _cStatus )
 //Carregar Cabeçalho de Retorno
 _aCab := {}
 Aadd( _aCab, {"pedidovei"	, _cPedCli})
@@ -798,30 +804,57 @@ Obs
 								Implementação de envio de campos a serem gravados para SZ1	
 =====================================================================================
 */
-Static Function	ZRESTPRVMonitor(_cStatus, _cTab, _cDoc, _cMens, _cErro, _dDataIni, _cHsIni, _nErro, _nReg )	
-Local _cUserName AS Character   
-Local _aCampos	 AS Array
+Static Function	ZRESTPRVMonitor(_cSt, _cTab, _cDoc, _cMens, _dDataIni, _cHsIni, _xJson, _nErro, _cStatus )	
+Local _cProcesso	:= "M01"			As Character
+Local _cUserName 	:= RetCodUsr()		AS Character   
+Local _cIdJson		:= ""				As Character
+Local _aCampos	 	:= {}				AS Array
+Local _lJob			:= IsBlind()		As Logical
+Local _nPosCpo							As Numeric
 
+Default _cStatus 	:= "0"
 Default _cTab 		:= "SC5"
+Default _cDoc 		:= ""
+Default _cMens 		:= ""
 Default _dDataIni	:= Date()
 Default _cHsIni		:= Time()
+Default _nErro		:= 0
+Default _cSt		:= ""
 
-	_cUserName := "REST PEDIDO"   
-	_aCampos	 := {}  //Adicionar campos a serem gravador na tabela DAC  15/02/2023 
-	//AAdd(_aCampos,{"Z1_NTPINTG"	, "ZRESTSA1" 	})
-	U_CAOAGRVM(XFilial(_cTab),;		//Filail
-				_cStatus,;				//Status
-				"200",;					//Código do Processo  REST IMPORTACAO CLIENTES                          
-				/*cCodtpint*/,;			//Código do tipo
-				Upper(_cErro),;			//Mensagem de retorno
-				_cDoc,;					//Documento
-				_dDataIni,;				//Data Inicio
-				_cHsIni,;				//Hora Final
-				Upper(_cMens),;			//Json
-				If(_cStatus=="1", (_cTab)->(Recno()),0),; //Numero do Registro
-				_cUserName,;			//Nome do Usuário na inclusão
-				_nErro,;				//Retorno código
-				_aCampos)				//Campos pré definidos para gravar no SZ1 
+	If _nErro == 0
+		//Gravar informações recebidas 
+		If Len(_aMsgRet) > 0
+			_nErro		:= _aMsgRet[Len(_aMsgRet),1]
+			_cMens 		+= CRLF + _aMsgRet[Len(_aMsgRet),2]	
+		Else 
+			If !Empty(_cStatus)
+				_nPosCpo 	:= Ascan(_aRetMsg,{|x| x[2] == _cStatus})
+				_nErro	:= _aRetMsg[_nPosCpo,1]
+			Else	
+				_nErro	:= 600
+			Endif 
+		Endif 
+	Endif 
+
+	//Se vir por job 
+	If _lJob
+		_cUserName := "PED_AUTOWARE"
+	Endif 
+	_cIdJson	:= "AUTOWARE "+_cDoc + " "+AllTrim(Str(_nStatus))+ " "+ DtoS(Date())+SubsTr(Time(),1,2)+SubsTr(Time(),4,2) 
+	AAdd(_aCampos,{"Z1_IDJSON"	, _cIdJson 	, "id"   		})
+	U_CAOA_GRVMONITOR(XFilial(_cTab),;		//Filail
+				_cSt,;						//Status
+				_cProcesso,;				//Código do Processo
+				/*cCodtpint*/,;				//Código do tipo
+				Upper(_cMens),;				//Mensagem de retorno
+				_cDoc,;						//Documento
+				_dDataIni,;					//Data Inicio
+				_cHsIni,;					//Hora Final
+				_xJson,;					//Json
+				/*_nRecno*/,; 				//Numero do Registro
+				_cUserName,;				//Nome do Usuário na inclusão
+				_nErro,;					//Retorno código
+				_aCampos)					//Campos pré definidos para gravar no SZ1 
 Return Nil
 
 

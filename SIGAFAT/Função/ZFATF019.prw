@@ -812,9 +812,9 @@ Private Inclui    As Logical
         aadd(aCols[1],.T. )
         N := 1
         //GAP228 - ImportaÁ„o Autoware DAC 31/03/2025
-        lRetorno := U_ZFT19OTV( cCabAlias, cCampo, cConteudo, (cCabAlias)->C6_OPER, (cCabAlias)->C6_TES, ;
-                                (cCabAlias)->C6_XPRCTAB, (cCabAlias)->C6_XVLRMVT, .T. )
-        /*
+        //lRetorno := U_ZFT19OTV( cCabAlias, cCampo, cConteudo, (cCabAlias)->C6_OPER, (cCabAlias)->C6_TES, ;
+        //                        (cCabAlias)->C6_XPRCTAB, (cCabAlias)->C6_XVLRMVT, .T. )
+        
         If Upper(Alltrim(cCampo)) == "C6_OPER"
             lRetorno := ExistCpo("SX5","DJ"+cConteudo)
             If lRetorno
@@ -876,7 +876,7 @@ Private Inclui    As Logical
             endif
             lRetorno := .T.
         endif
-        */
+        
     ElseIf Upper(Alltrim(cCampo)) == "C6_LOCALIZ"
         SC5->(DbSetOrder(1)) ; SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM                     ))
         SC6->(DbSetOrder(1)) ; SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
@@ -3259,17 +3259,43 @@ Descricao / Objetivo: Calcula a Comissao para o Calculo Reverso
 */
 Static Function FatComis(cProd)
 Local aArea := {VV2->(GetArea()),GetArea()}	
-Local nRet := 0
+Local nRet  := 0
 
     VV2->(dbSetOrder(7))
-    If VV2->(dbSeek(xFilial("VV2")+cProd))
-    	nRet := VV2->&('VV2_XCOM'+StrZero(Val(FWFldGet("VRJ_TIPVEN")),1))
-    	If nRet <= 0
-    		nRet := VV2->VV2_XCOMIS
-    	EndIf
+    If !VV2->(dbSeek(xFilial("VV2")+cProd))
+        Return nRet
     Endif
+    //GAP228 -IntegraÁ„o Faturamento Autoware DAC 10/04/2025
+    //Estava apresentando errolog ariable is not an object  on FWFLDGET(PROTHEUSFUNCTIONMVC.PRX) 20/02/2025 09:43:59 line : 4606
+    /*nRet := VV2->&('VV2_XCOM'+StrZero(Val(FWFldGet("VRJ_TIPVEN")),1))
+    If nRet <= 0
+    	nRet := VV2->VV2_XCOMIS
+    EndIf
+    */
+    _nPos := FieldPos('VRJ_TIPVEN')
+    If _nPos > 0 
+        _cVar := "V2_XCOM"+StrZero(Val(FieldPos(_nPos)),1)
+        _nPos := FieldPos(_cVar)
+        If _nPos > 0 
+            nRet := FieldGet(_nPos)
+        Endif 
+    Endif 
+    //Caso n„o conseguiu localizar campo verifica no SC5    
+    If _nPos > 0
+        _nPos := FieldPos('C5_XTIPVEN')
+        If _nPos > 0 
+            _cVar := "V2_XCOM"+SC5->(StrZero(Val(FieldPos(_nPos)),1))
+            _nPos := FieldPos(_cVar)
+            If _nPos > 0 
+                nRet := FieldGet(_nPos)
+            Endif 
+         Endif 
+    Endif 
+   	If nRet <= 0
+    	nRet := VV2->VV2_XCOMIS
+    EndIf
     aEval(aArea,{|x| RestArea(x)})
-Return(nRet)
+Return nRet
 
 
 /*
@@ -3425,7 +3451,6 @@ Static Function Estor( oSay, _cWhere )
 Local cQuery  :=  ""
 Local cTabela := GetNextAlias()
 Local lRet    := .F. 
-
 //GAP167  Previsao de Faturamento
 Default _cWhere := ""
     //Quando for chamado pela fun√ßao ZFAT025 e nao estiver preenchido o Where nao permitir que apague registros com previsao

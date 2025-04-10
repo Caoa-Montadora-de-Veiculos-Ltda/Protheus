@@ -826,7 +826,8 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 		If _lMsg 
 			MSGINFO( _cObs, "[ZEPECFPP8 - XAVLITVS3Clonar] - Atenção" )
 		Endif
-		ConOut(_cObs+" [XAVLITVS3Clonar]" )
+		//ConOut(_cObs+" [XAVLITVS3Clonar]" )
+		U_ZGenConOut(_cObs+" [XAVLITVS3Clonar]" )
 		Return .F.
 	Endif
 
@@ -846,7 +847,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 			VS3->(DbGoto(_aRegVS3Del[_nPos]))
 			VS3->(RecLock("VS3",.F.))
 			_cObs 	:= "REFERENTE AO PROCESSO AGLUTINAÇÃO NR. "+_cAglutina + CRLF
-			_cObs	+= "REGISTRO EXCLUÍDO NO PROCESSO DE CLONAGEM DO ITEM "+AllTrim(VS3->VS3_CODITE)+" EM "+DtoC(Date())+" "+Time()	
+			_cObs	+= "REGISTRO EXCLUÝDO NO PROCESSO DE CLONAGEM DO ITEM "+AllTrim(VS3->VS3_CODITE)+" EM "+DtoC(Date())+" "+Time()	
 			VS3->VS3_OBSAGL	:= Upper(_cObs) +CRLF+ VS3->VS3_OBSAGL
 			//Não zerar causara erros somente apagar
 			VS3->(DbDelete())
@@ -2377,7 +2378,8 @@ User Function ORCCALFIS(_cNumOrc,_lAtuaPreco)
 			Private _aMensAglu := {}
 		EndIf
 
-		ConOut("ORCCALFIS - ZPECFUNA "+DtOS(Date())+" "+Time())
+		//ConOut("ORCCALFIS - ZPECFUNA "+DtOS(Date())+" "+Time())
+		U_ZGenConOut("ORCCALFIS - ZPECFUNA "+DtOS(Date())+" "+Time())
 		DBSELECTAREA("VS1")
 		//Caso seja enviado o orçamento posicionar
 		If !Empty(_cNumOrc)
@@ -2908,7 +2910,8 @@ User Function XRETSTVS1(_cNumOrc, _lTela)
 		If _lTela
 			MSGINFO( _cMens, "[XRETSTVS1] - Atenção" )
 		Else
-			Conout(_cMens)
+			//Conout(_cMens)
+			U_ZGenConOut(_cMens)
 		EndIf
 	EndIf
 Return _lRet
@@ -3094,7 +3097,8 @@ User Function XAPAGAPicking(_cPicking, _cFase, _lMsg)
 	If _lMsg 
 		MSGINFO( _cMsg, "[XAPAGAPicking] - Atenção" )
 	Else
-		ConOut(_cMsg+" [XAPAGAPicking]" )
+		//ConOut(_cMsg+" [XAPAGAPicking]" )
+		U_ZGenConOut(_cMsg+" [XAPAGAPicking]" )
 	Endif
 	If Len(_aColsAnt) > 0
 		aCols := _aColsAnt
@@ -3824,7 +3828,8 @@ User Function XVALIDPasta(_aDir,_lJob)
 	Begin Sequence
 		If Len(_aDir) == 0               
 			If _lJob
-				Conout("[XVALIDPasta] Não existe pasta informadas nos parâmetros verificar")
+				//Conout("[XVALIDPasta] Não existe pasta informadas nos parâmetros verificar")
+				U_ZGenConOut("[XVALIDPasta] Não existe pasta informadas nos parâmetros verificar")
 			Else
 				Aviso("ATENCAO","Não existe pasta informadas nos parâmetros verificar [XVALIDPasta] !",{"Sair"})
 			Endif
@@ -3846,7 +3851,8 @@ User Function XVALIDPasta(_aDir,_lJob)
 			Aadd(_aPasta,_cVar) 
 			If Len(_aPasta) == 0                                                     
 				If _lJob
-					Conout("[XVALIDPasta] Não existe pasta informadas nos parâmetros verificar !")
+					//Conout("[XVALIDPasta] Não existe pasta informadas nos parâmetros verificar !")
+					U_ZGenConOut("[XVALIDPasta] Não existe pasta informadas nos parâmetros verificar !")
 				Else
 					Aviso("XVALIDPasta","Não existe pasta informadas nos parâmetros verificar [XVERPasta] !",{"Sair"})
 				Endif
@@ -3865,7 +3871,8 @@ User Function XVALIDPasta(_aDir,_lJob)
 				If !ExistDir( _cVar )
 					If MakeDir( _cVar ) != 0                                       
 						If _lJob                                                     
-							Conout("[XVALIDPasta] Não foi possivel cria a pasta "+_cVar)
+							//Conout("[XVALIDPasta] Não foi possivel cria a pasta "+_cVar)
+							U_ZGenConOut("[XVALIDPasta] Não foi possivel cria a pasta "+_cVar)
 						Else						
 							Aviso("ATENCAO","Não foi possivel cria a pasta "+_cVar +" [XVALIDPasta] !",{"Sair"})
 						Endif
@@ -4276,10 +4283,9 @@ User Function XRESCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes, _l
 	//caso possa mostrar na tela
 	If _lTela
 		MSGINFO( _cMens, "[ XRESCAOAPEC ] - Atenção" )
-		Conout("XRESCAOAPEC - "+ _cMens)
-	Else
-		Conout("XRESCAOAPEC - "+ _cMens)
+		//Conout("XRESCAOAPEC - "+ _cMens)
 	EndIf
+    U_ZGenConOut( "XRESCAOAPEC - "+ _cMens )
 Return _cDocumento
 
 
@@ -4603,9 +4609,12 @@ User Function XFUNPRRGlog(_cAglutina, _cEmpresa, _cFilial, _nReprocessado, _oSay
 		//se não For pro JOB	
 		If _lJob 
 			//Tratar abertura da empresa conforme enviado no parametro
-			Conout("XFUNPRRGlog - Iniciando JOB")
+			//Conout("XFUNPRRGlog - Iniciando JOB")
+        	U_ZGenConOut( "XFUNPRRGlog - Iniciando JOB" )
+
 			If Type("cEmpAnt") <> "C" .or. cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilial
-				Conout("XFUNPRRGlog - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
+				//Conout("XFUNPRRGlog - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
+				U_ZGenConOut( "XFUNPRRGlog - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial )
 				RpcClearEnv() 
 				RPCSetType(3) 
 				RpcSetEnv(_cEmpresa,_cFilial,,,,GetEnvServer(),{ })
@@ -4615,7 +4624,8 @@ User Function XFUNPRRGlog(_cAglutina, _cEmpresa, _cFilial, _nReprocessado, _oSay
 			FwMsgRun(, {|oSay| _lRet := XENCPICKRGlog(_cAglutina, @_nReprocessado, _oSay, _lJob )}, "Envio de separação", "Por favor aguarde...")
 		EndIf
 	End Sequence
-	Conout("XFUNPRRGlog - Término JOB")
+	//Conout("XFUNPRRGlog - Término JOB")
+	U_ZGenConOut( "XFUNPRRGlog - Término JOB" )
 Return _lRet
 
 
@@ -4714,7 +4724,8 @@ Static Function XENCPICKRGlog(_cAglutina, _nReprocessado, _oSay, _lJob)
 			_cObs += " * "+_aMens[_nPos]+CRLF
 		Next
 		If _lJob
-			Conout("XFUNPRRGlog - "+ _cObs)
+			//Conout("XFUNPRRGlog - "+ _cObs)
+			U_ZGenConOut( "XFUNPRRGlog - "+ _cObs )
 		Else
 			MSGINFO( Upper(_cObs), "[ZPECF008] - Atenção" )
 		Endif
@@ -4756,9 +4767,11 @@ User Function XFUNIPOSTO(_cNumOrc, _cEmpresa, _cFilial, _lJob )
 		//se não For pro JOB	
 		If _lJob 
 			//Tratar abertura da empresa conforme enviado no parametro
-			Conout("XFUNIPOSTO - Iniciando JOB Orçamento "+_cNumOrc)
+			//Conout("XFUNIPOSTO - Iniciando JOB Orçamento "+_cNumOrc)
+			U_ZGenConOut( "XFUNIPOSTO - Iniciando JOB Orçamento "+_cNumOrc )
 			If Type("cEmpAnt") <> "C" .or. cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilial
-				Conout("XFUNIPOSTO - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
+				//Conout("XFUNIPOSTO - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
+				U_ZGenConOut( "XFUNIPOSTO - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial )
 				RpcClearEnv() 
 				RPCSetType(3) 
 				RpcSetEnv(_cEmpresa,_cFilial,,,,GetEnvServer(),{ })
@@ -4768,7 +4781,8 @@ User Function XFUNIPOSTO(_cNumOrc, _cEmpresa, _cFilial, _lJob )
 			_lRet :=  U_ORCCALFIS( _cNumOrc /*_cNumOrc*/,/*_lAtuaPreco*/)  
 		EndIf
 	End Sequence
-	Conout("XFUNIPOSTO - Término JOB Orçamento "+_cNumOrc)
+	//Conout("XFUNIPOSTO - Término JOB Orçamento "+_cNumOrc)
+	U_ZGenConOut("XFUNIPOSTO - Término JOB Orçamento "+_cNumOrc)
 Return _lRet
 
 /*/{Protheus.doc} XVERTABPreco
@@ -4952,10 +4966,12 @@ User Function CAOA_TRFO( _cAglutina, _cEmpresa, _cFilial )
 	Aadd(_aMens,"Termino "+DtoS(Date())+" "+Time() )
 
 	_cObs := "[CAOA_TRFO]" + CRLF
-	Conout("[CAOA_TRFO]") 
+	//Conout("[CAOA_TRFO]") 
+	U_ZGenConOut("[CAOA_TRFO]")
 	For _nPos := 1 To Len(_aMens)
 		_cObs += _aMens[_nPos] + CRLF
-		Conout(_aMens[_nPos])
+		//Conout(_aMens[_nPos])
+		U_ZGenConOut(_aMens[_nPos])
 	Next _nPos
 	If !_lJob
 		Help( , ,"Atenção",,_cObs,4,1) //Atenção / Necessário informar os parâmetros 
@@ -5003,7 +5019,8 @@ User Function CAOA_OCTrannsfer(_cNumOrc, _cFilAtu, _cFilTransfer)
 		//bloquear o orçamento
 		If !VS1->(RecLock("VS1",.F.))
 			_lRet := .F.
-			Conout("[CAOA_OCTrannsfer] NAO FOI POSSIVEL UTILIZAR EXCLUSIVO TABELA VS2")
+			//Conout("[CAOA_OCTrannsfer] NAO FOI POSSIVEL UTILIZAR EXCLUSIVO TABELA VS2")
+			U_ZGenConOut("[CAOA_OCTrannsfer] NAO FOI POSSIVEL UTILIZAR EXCLUSIVO TABELA VS2")
 			Break
 		Endif	
 		//Garanto que a filial será a de trans
@@ -5033,7 +5050,8 @@ User Function CAOA_OCTrannsfer(_cNumOrc, _cFilAtu, _cFilTransfer)
 			_nStatus := TcSqlExec(_cQuery)
 			if (_nStatus < 0)
 				//MSGINFO("Erro ao gravar Status na tabela VS1 "+ TCSQLError() , "[ZPECF0008] - Atenção" )
-				Conout("[CAOA_OCTrannsfer] PROBLEMAS NO SELECT "+ CRLF + TCSQLError())
+				//Conout("[CAOA_OCTrannsfer] PROBLEMAS NO SELECT "+ CRLF + TCSQLError())
+				U_ZGenConOut("[CAOA_OCTrannsfer] PROBLEMAS NO SELECT "+ CRLF + TCSQLError())
 				_lRet := .F.
 			Else
 				If !Empty(_cObsVS1)
@@ -5138,7 +5156,8 @@ Begin sequence  //Ajuste Select não estava dentro do Begin GAP002  DAC 09/08/20
 		If !_lJob
 			MsgInfo(_cMens,"Atenção") 
 		Endif 
-		Conout(_cMens) 
+		//Conout(_cMens) 
+		U_ZGenConOut(_cMens)
 		_lRet := .F. 
 		Break
 	Endif 
@@ -5177,7 +5196,8 @@ Begin sequence  //Ajuste Select não estava dentro do Begin GAP002  DAC 09/08/20
 		//If !_lJob
 		//	MsgInfo(_cMens,"Atenção") 
 		//Endif 
-		Conout(_cMens) 
+		//Conout(_cMens) 
+		U_ZGenConOut(_cMens)
 		Break //Por erro na chamada pelo ZWSR009
 	EndIf	
 
@@ -5213,7 +5233,8 @@ Begin sequence  //Ajuste Select não estava dentro do Begin GAP002  DAC 09/08/20
 			If !_lJob
 				MsgInfo(_cMens,"Atenção") 
 			Endif 
-			Conout(_cMens) 
+			//Conout(_cMens) 
+			U_ZGenConOut(_cMens)
 		Endif 
 		U_ORCCALFIS(VS1->VS1_NUMORC,.F./*atualiza o preço*/)
 	EndDo
