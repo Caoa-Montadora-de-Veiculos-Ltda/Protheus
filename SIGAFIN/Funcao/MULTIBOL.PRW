@@ -221,8 +221,11 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 	While !EOF()
 
 		If IsInCallStack("U_xGBolVei")
-			If !(SE1->(E1_FILIAL + E1_PREFIXO + E1_NUM) == cChvTit)
+			If !(SE1->(E1_FILIAL + E1_PREFIXO + E1_NUM) == cChvTit) 
 				Exit
+			ELSEIF  SE1->E1_SALDO == 0
+				SE1->(dbSkip())
+				Loop
 			EndIf
 		else
 			If !Marked("E1_OK") //Caio de Castro - 30/07/12 - Somente registro marcados
