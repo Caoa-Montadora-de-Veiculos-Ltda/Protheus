@@ -20,4 +20,5 @@ Local aArea := GetArea()
     SB1->(MsUnlock())
      
     RestArea(aArea)
+
 Return
