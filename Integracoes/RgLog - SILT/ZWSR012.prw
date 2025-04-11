@@ -55,6 +55,8 @@ Local _cChave		:= "ZPECF008_ONDA"
 Local _lSemaforo	:= SuperGetMV( "CMV_PEC052" ,, .F. )
 Local _nPos
 Local _lRet
+Local _cAntEmp      := cEmpAnt
+Local _cAntFil      := cFilAnt
 
 Private _aItens		:= {}
 Private _cErro		:= ""
@@ -297,6 +299,15 @@ Private _aJson		:= {}
 	If _lSemaforo
 		UnLockByName(_cChave,.T.,.T.)
 	Endif 
+
+	//Retorna empresa e filial original da abertura  - Cintia Araujo 17/03/2025
+	cEmpAnt := _cAntEmp
+	cFilAnt := _cAntFil
+
+	RpcClearEnv() 
+	RPCSetType(3) 
+	RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
+
 Return .T.
 
 /*
