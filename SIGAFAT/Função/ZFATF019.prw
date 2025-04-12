@@ -3350,58 +3350,63 @@ Data.....:
 Descricao / Objetivo: Pega a BaseST  
 =======================================================================================
 */
-static function VVPLastSeq(cCodMar,cModVei,cSegMod,cFabMod)
-local cQuery as char
-local cSeq   as char
-local cAlias as char
-
+static function VVPLastSeq( cCodMar, cModVei, cSegMod, cFabMod )
+//Local cQuery    := ""                   as char
+//Local cSeq      := ""                   as char
+Local cQuery    := GetNextAlias()       as character
     //Guarda a workarea corrente
-    cAlias := Alias()
+    //cAlias := Alias()
     //Gera um alias aleat√≥rio somente para abrir a query
-    cQuery := GetNextAlias()
+    //cQuery := GetNextAlias()
     //Cria a query
+    //GAP228 -IntegraÁ„o Faturamento Autoware DAC 11/10/2024
+    //N„o estava posicionando no registro para pegar os valores da tabela  
+    //        SELECT VVP_BASEST,VVP_DATPRC
     BeginSql Alias cQuery
-        SELECT VVP_BASEST,VVP_DATPRC
+        SELECT VVP.R_E_C_N_O_ NREGVVP 
         FROM %Table:VVP% VVP
-        WHERE
-        VVP.%NotDel%
-        AND VVP_FILIAL = %Exp:xFilial("VVP")%
-    	AND VVP.VVP_CODMAR = %exp:cCodMar%
-    	AND VVP.VVP_MODVEI = %exp:cModVei%
-    	AND VVP.VVP_SEGMOD =  %exp:cSegMod%
-    	AND VVP_DATPRC = 
-    	(
-    		SELECT MAX(VVP_DATPRC) VVP_DATPRC
-    		FROM %Table:VVP% VVP1
-    		WHERE
-    		VVP1.%NotDel%
-    		AND VVP1.VVP_FILIAL = VVP.VVP_FILIAL
-    		AND VVP1.VVP_CODMAR = VVP.VVP_CODMAR
-    		AND VVP1.VVP_MODVEI = VVP.VVP_MODVEI
-    		AND VVP1.VVP_SEGMOD = VVP.VVP_SEGMOD
-    		AND VVP1.VVP_FABMOD = %exp:cFabMod%
+        WHERE VVP.%NotDel%
+            AND VVP_FILIAL      =   %Exp:xFilial("VVP")%
+    	    AND VVP.VVP_CODMAR  =   %Exp:cCodMar%
+    	    AND VVP.VVP_MODVEI  =   %Exp:cModVei%
+    	    AND VVP.VVP_SEGMOD  =   %Exp:cSegMod%
+    	    AND VVP_DATPRC      =   (   SELECT MAX(VVP_DATPRC) VVP_DATPRC
+    		                            FROM %Table:VVP% VVP1
+    		                            WHERE   VVP1.%NotDel%
+    		                                AND VVP1.VVP_FILIAL = VVP.VVP_FILIAL
+    		                                AND VVP1.VVP_CODMAR = VVP.VVP_CODMAR
+    		                                AND VVP1.VVP_MODVEI = VVP.VVP_MODVEI
+    		                                AND VVP1.VVP_SEGMOD = VVP.VVP_SEGMOD
+    		                                AND VVP1.VVP_FABMOD = %exp:cFabMod%
     
-    	)
-        GROUP BY VVP_BASEST,VVP_DATPRC
-    	ORDER BY VVP_BASEST,VVP_DATPRC
+    	                            )
     EndSql
+    //    GROUP BY VVP_BASEST,VVP_DATPRC
+    //	ORDER BY VVP_BASEST,VVP_DATPRC
 
     //Se existir registro, retorna o mesmo
-    if !(cQuery)->(Eof())
-        cSeq := (cQuery)->VVP_BASEST
-    else
-        cSeq := ""
-    endif
-    dbSelectArea("VVP")
-    VVP->(dbSetOrder(1))
-    VVP->(dbSeek(xFilial("VVP")+VV2->VV2_CODMAR+VV2->VV2_MODVEI+VV2->VV2_SEGMOD+(cQuery)->VVP_DATPRC))
+    If (cQuery)->(!Eof())
+        VVP->(DbGoto((cQuery)->NREGVVP)) 
+        //cSeq := (cQuery)->VVP_BASEST
+    Else 
+        VVP->(DbGoBottom())
+        VVP->(DbSkip())  //Volto para inicio do arquivo para n„o utilizar dados n„o encontrou
+    Endif
+    //dbSelectArea("VVP")
+    //VVP->(dbSetOrder(1))
+    //VVP->(dbSeek(xFilial("VVP")+VV2->VV2_CODMAR+VV2->VV2_MODVEI+VV2->VV2_SEGMOD+(cQuery)->VVP_DATPRC))
     //Fecha a query, boa pr√°tica, tudo que voc√™ abriu, voc√™ fecha... E tamb√©m existem limites de workareas abertas no Protheus
-    (cQuery)->(DBCloseArea())
+    //(cQuery)->(DBCloseArea())
     //Retorna a workarea corrente, protegido, pois um dbselectarea com valor vazio gera exce√ßao
-    if !Empty(cAlias)
-        DBSelectArea(cAlias)
-    endif
-Return cSeq
+    //if !Empty(cAlias)
+    //    DBSelectArea(cAlias)
+    //endif
+If Select(cQuery) <> 0
+	(cQuery)->(DbCloseArea())
+	Ferase(cQuery+GetDBExtension())
+Endif
+Return Nil
+
 
 /*
 =======================================================================================
