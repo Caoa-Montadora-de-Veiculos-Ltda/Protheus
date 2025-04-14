@@ -3354,13 +3354,13 @@ static function VVPLastSeq( cCodMar, cModVei, cSegMod, cFabMod )
 //Local cQuery    := ""                   as char
 //Local cSeq      := ""                   as char
 Local cQuery    := GetNextAlias()       as character
+    //GAP228 -Integração Faturamento Autoware DAC 11/04/2025
+    //Não estava posicionando no registro para pegar os valores da tabela quando do retorno  
     //Guarda a workarea corrente
     //cAlias := Alias()
     //Gera um alias aleatÃ³rio somente para abrir a query
     //cQuery := GetNextAlias()
     //Cria a query
-    //GAP228 -Integração Faturamento Autoware DAC 11/10/2024
-    //Não estava posicionando no registro para pegar os valores da tabela  
     //        SELECT VVP_BASEST,VVP_DATPRC
     BeginSql Alias cQuery
         SELECT VVP.R_E_C_N_O_ NREGVVP 
@@ -3378,8 +3378,7 @@ Local cQuery    := GetNextAlias()       as character
     		                                AND VVP1.VVP_MODVEI = VVP.VVP_MODVEI
     		                                AND VVP1.VVP_SEGMOD = VVP.VVP_SEGMOD
     		                                AND VVP1.VVP_FABMOD = %exp:cFabMod%
-    
-    	                            )
+        	                            )
     EndSql
     //    GROUP BY VVP_BASEST,VVP_DATPRC
     //	ORDER BY VVP_BASEST,VVP_DATPRC
@@ -3390,7 +3389,7 @@ Local cQuery    := GetNextAlias()       as character
         //cSeq := (cQuery)->VVP_BASEST
     Else 
         VVP->(DbGoBottom())
-        VVP->(DbSkip())  //Volto para inicio do arquivo para não utilizar dados não encontrou
+        VVP->(DbSkip())  //fim do arquivo para não utilizar dados não encontrou
     Endif
     //dbSelectArea("VVP")
     //VVP->(dbSetOrder(1))
