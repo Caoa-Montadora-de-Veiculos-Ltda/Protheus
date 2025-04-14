@@ -5006,7 +5006,7 @@ Begin Sequence
             //nValPre :=  (_cAlias)->C6_XPRCTAB
             (_cAlias)->(reclock(_cAlias,.f.))
             (_cAlias)->C6_XPRCTAB   := _nValTab
-            (_cAlias)->C6_XVLRPRD   := _nValPre
+            (_cAlias)->C6_XVLRPRD   := _nValMov //_nValPre
             (_cAlias)->C6_XVLRMVT   := _nValMov
             (_cAlias)->(MsUnlock())
         Endif 
