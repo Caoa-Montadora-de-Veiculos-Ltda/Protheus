@@ -15,7 +15,7 @@
 /*
 =====================================================================================
 Programa.:              CMVAUT01
-Autor....:              CAOA - Projeto ImplementaÁ„o Montadora
+Autor....:              CAOA - Projeto Implementa√ß√£o Montadora
 Data.....:              
 Descricao / Objetivo:   Processa pedidos do Portal Autoware Veiculos
 Doc. Origem:            
@@ -69,7 +69,7 @@ WSSTRUCT PedidoVenda
 	WSDATA PedItem  	AS ARRAY OF	ItemPedido
 END WSSTRUCT
 
-WSSERVICE CMVAUT01 DESCRIPTION "WebServices de IntegraÁ„o Pedido Atacado Autoware"
+WSSERVICE CMVAUT01 DESCRIPTION "WebServices de Integra√ß√£o Pedido Atacado Autoware"
 	WSDATA aDadosPed	As PedidoVenda
 	WSDATA aRetorno		As RetPedido
 	WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO	DESCRIPTION "Inclui um Pedido de Atacado"
@@ -78,9 +78,9 @@ ENDWSSERVICE
 /*
 =====================================================================================
 Programa.:              CMVAUT01
-Autor....:              CAOA - Projeto ImplementaÁ„o Montadora
+Autor....:              CAOA - Projeto Implementa√ß√£o Montadora
 Data.....:              
-Descricao / Objetivo:   FunÁ„o para executar manualmente
+Descricao / Objetivo:   Fun√ß√£o para executar manualmente
 Doc. Origem:            
 Solicitante:            
 Uso......:              
@@ -100,7 +100,9 @@ User Function CMVAUT01(aCabPed,aITEM)
 		RpcSetType(3)
 		RpcSetEnv(_aMatriz[1],_aMatriz[2])
 		If !LockByName("CMVAUT01")
-			Conout("JOB j· em ExecuÁ„o : CMVAUT01 " + DTOC(dDATABASE) + " - " + TIME() )
+
+			Conout("JOB j√° em Execu√ß√£o : CMVAUT01 " + DTOC(dDATABASE) + " - " + TIME() )
+
 			RpcClearEnv()
 			Return
 		EndIf
@@ -118,9 +120,9 @@ Return
 /*
 =====================================================================================
 Programa.:              CMVAUT01
-Autor....:              CAOA - Projeto ImplementaÁ„o Montadora
+Autor....:              CAOA - Projeto Implementa√ß√£o Montadora
 Data.....:              
-Descricao / Objetivo:   MÈtodo principal do WebService
+Descricao / Objetivo:   M?todo principal do WebService
 Doc. Origem:            
 Solicitante:            
 Uso......:              
@@ -134,9 +136,11 @@ WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO WSRECEIVE aDadosPed WSSEND aRetorno WSSE
 	Local aRec  := {}
 	Local nI    := 0
 	
-	/*Luiz Ferreira AlteraÁ„o para entrar na funÁ„o
-    Caso a FunÁ„o de consistencia retorno .T. quer dizer que ja houve integraÁ„o do pedido autoware 
-    neste cen·ria ir· retornar mensagem para o usu·rio informando que o pedido ja foi incluido
+	/*Luiz Ferreira Altera√ß√£o para entrar na fun√ß√£o
+    Caso a Fun√ß√£o de consistencia retorno .T. quer dizer que ja houve integra√ß√£o do pedido autoware 
+
+    neste cen√°ria ir√° retornar mensagem para o usu√°rio informando que o pedido ja foi incluido
+
     */
 	//Sleep( 1000 )
 	aRet := U_zVerifPed( ::aDadosPed:PedCab ,  ::aDadosPed:PedItem)
@@ -192,7 +196,7 @@ Return .T.
 /*
 =====================================================================================
 Programa.:              zProcWS
-Autor....:              CAOA - Projeto ImplementaÁ„o Montadora
+Autor....:              CAOA - Projeto Implementa√ß√£o Montadora
 Data.....:              
 Descricao / Objetivo:   Processa o Recebimento do WS
 Doc. Origem:            
@@ -237,8 +241,9 @@ Static Function zProcWS(aParam1,aParam2)
 	Local bTem          := .F.
 	Local _cProduto     := " "
 	Local _lRetPed      := .F.
-	Local _cEmpresa     := "01"   // CÛdigo da Empresa que deseja manipular
-	Local _cFilial      := "2010022001"   // CÛdigo da Filial que deseja manipular
+	Local _cEmpresa     := "01"   // C√≥digo da Empresa que deseja manipular
+	Local _cFilial      := "2010022001"   // C√≥digo da Filial que deseja manipular
+
 
 	Private cErro       := ""
 	Private aRet        := {}
@@ -381,8 +386,7 @@ For nX:=1 To Len(aDadosIt)
     Next nI
 Next nX
 
-// Montando a Data de Emiss?o
-dEmis := Ctod(cWSDtPed)       
+dEmis := Ctod(cWSDtPed)     //Monta data de emiss√£o  
 
 Aadd(aCabec,{"VRJ_FILIAL"   ,cWsFILIAL  ,Nil})
 Aadd(aCabec,{"VRJ_PEDCOM"   ,cWSPedido  ,Nil})
@@ -409,7 +413,7 @@ Return {cWSPedido,"1","Pedido Cadastrado com Sucesso",VRJ->VRJ_PEDIDO}
 /*
 =====================================================================================
 Programa.:              zGravaPed
-Autor....:              CAOA - Projeto ImplementaÁ„o Montadora
+Autor....:              CAOA - Projeto Implementa√ß√£o Montadora
 Data.....:              
 Descricao / Objetivo:   Grava o pedido
 Doc. Origem:            
@@ -524,7 +528,7 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 
 					cNumPed := GetSxeNum("SC5","C5_NUM")
 
-					WHILE ExistCpo("SC5", cNumPed , 1)   //Valido se a numeraÁ„o j· existe para evitar que use uma chave que j· existe
+					WHILE ExistCpo("SC5", cNumPed , 1)   //Valido se a numera√ß√£o j√° existe para evitar que use uma chave que j√° existe
 						ConfirmSX8()
 						cNumPed := GetSxeNum("SC5","C5_NUM")
 					ENDDO
@@ -770,6 +774,7 @@ User Function zVerifPed(aParam1,aParam2)
 	EndIf
 
 	cQuery := " "
+
 	cQuery += " SELECT count(SZ1.Z1_PEDAUT) as NUMPED FROM " + RetSQLName("SZ1") + "  SZ1 "
 	cQuery += " WHERE SZ1.D_E_L_E_T_ <> '*' "
 	cQuery += "   AND SZ1.Z1_FILIAL = '" + FWxFilial('SZ1') + "' "
@@ -798,7 +803,7 @@ User Function zVerifPed(aParam1,aParam2)
 		ConfirmSX8()
 
 		dData   := Date() //dDatabase
-		cUser   := RetCodUsr()//PswRet()[1][2] Troca para Codigo do Usuario, quando nÛo tem login aparesenta erro
+		cUser   := RetCodUsr()//PswRet()[1][2] Troca para Codigo do Usuario, quando n√≥o tem login aparesenta erro
 
 		//Abrindo a tabela de produtos e setando o para insert
 		DbSelectArea("SZ1")
@@ -817,7 +822,7 @@ User Function zVerifPed(aParam1,aParam2)
 		SZ1->Z1_USUARIO  := cUser
 		SZ1->Z1_CNPJ     := cWSCNPJ
 		SZ1->Z1_PEDAUT  := cWSPedido
-        SZ1->Z1_JSON     := HttpOtherContent()
+    SZ1->Z1_JSON     := HttpOtherContent()
 		SZ1->(MsUnlock())
 
 		RestArea(aArea)
@@ -879,7 +884,7 @@ User Function zSZ1STS(cWSPedido , cWSCNPJ )
 			SZ1->(dbGoTo(	(cAliasTRB)->RECNO ))
 			If !SZ1->(Eof())
 				RECLOCK("SZ1",.F.)
-				SZ1->Z1_ERRO     := 'ALTERADO PARA 0 POIS HOUVE ERRO NAS VALIDA«’ES DO PEDIDO'
+				SZ1->Z1_ERRO     := 'ALTERADO PARA 0 POIS HOUVE ERRO NAS VALIDA√á√ïES DO PEDIDO'
 				SZ1->Z1_STATUS   := '0'
 				SZ1->(MsUnlock())
 			EndIf
