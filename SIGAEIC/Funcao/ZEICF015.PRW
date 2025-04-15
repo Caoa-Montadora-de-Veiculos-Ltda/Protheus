@@ -435,6 +435,11 @@ Static Function ZCSPFS04(cInvoice, cCont,lCaixa)
           Aadd(aIt, {"D1_PICM"   , aNfMae[nLin, Ascan(aNfMae[nLin], {|x| x[1] == "D1_PICM"}), 2]        ,})
           Aadd(aIt, {"D1_VALICM" , nVicm                   ,})
           Aadd(aIt, {"D1_XCONHEC",SW6->W6_HAWB    ,"" })
+
+          Aadd(aIt,{"D1_NFORI  " , aNfMae[nLin, Ascan(aNfMae[nLin], {|x| x[1] == "D1_DOC"  }), 2], NIL })
+          Aadd(aIt,{"D1_SERIORI" , aNfMae[nLin, Ascan(aNfMae[nLin], {|x| x[1] == "D1_SERIE"}), 2], NIL })
+          Aadd(aIt,{"D1_ITEMORI" , aNfMae[nLin, Ascan(aNfMae[nLin], {|x| x[1] == "D1_ITEM" }), 2], NIL })
+
           Aadd(aItens, aclone(aIt))
 
           If Len(aItens) >= nMaxQtIt .OR. nRegAtu = nRegTot

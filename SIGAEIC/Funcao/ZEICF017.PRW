@@ -9,7 +9,7 @@ Descricao / Objetivo:   Insere a inf da cd5 para as notas filhas de container, e
                         para poder ser transmitido
 Doc. Origem:            
 Solicitante:            CAOA - Montadora - Anápolis
-Uso......:              mt103fimn
+Uso......:              mt103fimn   202001200100000000000107               
 ===================================================================================== */
 
 USER FUNCTION ZEICF017()
@@ -80,12 +80,12 @@ USER FUNCTION ZEICF017()
           CD5->(MsUnLock())
           SD1->(DbSkip())
      EndDo          
-
+ 
      (cQr)->(DbCloseArea())
      SD1->(RestArea(areaD1))
 
      // efetua o ajuste do tipo do doc
-     cmd := CRLF + " UPDATE " + RetSqlName("SF1") + " SET F1_TIPO = 'C' 
+     cmd :=      " UPDATE " + RetSqlName("SF1") + " SET F1_TIPO = 'C' , F1_TPCOMPL = '2'
      cmd += CRLF + " WHERE D_E_L_E_T_ = ' ' "
      cmd += CRLF + " AND F1_FILIAL  = '" + SF1->F1_FILIAL + "' "
      cmd += CRLF + " AND F1_DOC     = '" + SF1->F1_DOC    + "' "

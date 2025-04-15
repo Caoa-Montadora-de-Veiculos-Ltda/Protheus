@@ -917,6 +917,10 @@ Static Function zSpFun05(aDocPend)
         Aadd(aLn,{"D1_XCASE"  , (cQr)->D1_XCASE         , NIL })
         Aadd(aLn,{"D1_XCONHEC", (cQr)->D1_XCONHEC       , NIL })
 
+        Aadd(aLn,{"D1_NFORI  ", (cQr)->D1_NFORI         , NIL })
+        Aadd(aLn,{"D1_SERIORI", (cQr)->D1_SERIORI       , NIL })
+        Aadd(aLn,{"D1_ITEMORI", (cQr)->D1_ITEMORI       , NIL })
+        
         Aadd(aItens, aLn)
         (cQr)->(DbSkip())
     EndDo
