@@ -205,10 +205,10 @@ If !lSuframa
 	" nAux2: "+ cValToChar(nAux2)+" nAux3: "+ cValToChar(nAux3)+" nVlrUnit: "+ cValToChar(nVlrUnit))	
 	
 Else
-	******************************************************************
+	/******************************************************************
 	** Programa de Calculo Reverso Baseado na Planilha de Calculo    *
 	** Preços de Venda CAOA x Revenda  - Zona Franca  de Manaus      *
-	******************************************************************
+	******************************************************************/
 
     If Upper(Alltrim(FunName())) == "RPC" .And. Alltrim(ProcName(0)) == "U_CMVVEI01"  .And. Len(aItens) <> 0
 		cTes := MaFisRet(N,"IT_TES") 

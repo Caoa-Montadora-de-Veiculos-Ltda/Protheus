@@ -6,6 +6,7 @@
 #Include "TopConn.Ch"
 #Include "TbiConn.CH"
 #Include "FWMVCDEF.CH"
+#Include "parmtype.ch"
 
 
 Static cMarca 	 := GetMark()
@@ -310,11 +311,10 @@ Private cFiltroVX5 := "068"
       //N�o executar este processo novamente ja esta ajustado para calcular com esta funcionadade DAC*** 03/04/2025
     Else   //GAP228 atualizar valires garantir processo DAC-01/04/2025
         n := 1
-        While (cCabAlias)->(!Eof())
+       While (cCabAlias)->(!Eof())
             lRetorno := U_ZFT19OTV( cCabAlias, "C6_OPER", (cCabAlias)->C6_OPER, (cCabAlias)->C6_OPER, (cCabAlias)->C6_TES, ;
                                     (cCabAlias)->C6_XPRCTAB, (cCabAlias)->C6_XVLRMVT, .T. )
             (cCabAlias)->(DbSkip())
-            n ++
         EndDo
     Endif 
 
@@ -870,7 +870,7 @@ Private Inclui    As Logical
             nValMov := iif(ReadVar() == "C6_XVLRMVT" , &( ReadVar()), (cCabAlias)->C6_XVLRMVT )
             lCalMov := ReadVar() == "C6_XVLRMVT"
             if !lCalMov 
-                VlrPret(cCodMar, cModVei, cSegMod, nValTab, nValPre,nValMov,cCabAlias,lCalMov)
+                VlrPret(cCodMar, cModVei, cSegMod, nValTab, nValPre,nValMov,cCabAlias,lCalMov, /*_cCampo*/, (cCabAlias)->C6_OPER)
             Else
                 AtuMOv(nValMov)
             endif
@@ -2880,7 +2880,7 @@ Data.....:
 Descricao / Objetivo: Calcula o Valor Pretendido
 =======================================================================================
 */
-Static Function VlrPret(cCodMar, cModVei, cSegMod, nValTab, nValPre, nValMov, cCabAlias, lCalMov, _cCampo)
+Static Function VlrPret(cCodMar, cModVei, cSegMod, nValTab, nValPre, nValMov, cCabAlias, lCalMov, _cCampo, _cOper, _cPedido)
 Local cForm121 As Character
 
 Default lCalMNov    := .F.
@@ -2896,8 +2896,7 @@ Default _cCampo     := ""
     	Else
     		nValMovimento   := iif( lCalMov,nValMov,nValPre)//nValPre
     		nValorPre       := iif( lCalMov,nValMov,nValPre)//nValPre // Valor utilizada na formula...
-    		nValorMov       := CalcRev(nValorPre, cCabAlias, _cCampo)
-
+    		nValorMov       := CalcRev(nValorPre, cCabAlias, _cCampo, _cPedido)
     		If nValorMov <> nValPre
     			nValMovimento := nValorMov
                 nValMov       := nValorMov  
@@ -2915,7 +2914,7 @@ Data.....:
 Descricao / Objetivo: Calculo Reverso  
 =======================================================================================
 */
-Static Function CalcRev(nValorPre, cCabAlias, _cCampo)
+Static Function CalcRev(nValorPre, cCabAlias, _cCampo, _cPedido)
 Local nVlrRet	:= nValorPre      //Valor Total vindo da tabela de preco
 Local nAlqIPI	:= 0
 Local nAlqIcmSt	:= 0
@@ -2969,11 +2968,13 @@ Local nDPccZF		:= 0	//Desconto do PIS / COFINS Zona Franca
 Local nVlrAbtTrb	:= 0	//Abatimentos tributos ZF
 Local nVlrPCCST		:= 0	//PIS/COFINS ST
 Local nPrecoZF		:= 0	//preco de venda Zona Franca
+Local _nValorVda    := 0    //Valor de venda
 
+Default _cPedido    := (cCabAlias)->C6_NUM
     //caso necessite reposicionar SC5
-    If SC5->C5_NUM <> (cCabAlias)->C6_NUM
+    If SC5->C5_NUM <> _cPedido //(cCabAlias)->C6_NUM
         SC5->(DbSetOrder(1))
-        If !SC5->(DbSeek(FwxFilial("SC5")+(cCabAlias)->C6_NUM))
+        If !SC5->(DbSeek(FwxFilial("SC5")+_cPedido ))
             FWAlertError("Existe um problema, verificar com ADM Sistemas","ZFT19OTV")
             Break
         Endif 
@@ -3124,9 +3125,10 @@ Local nPrecoZF		:= 0	//preco de venda Zona Franca
     		nAux3 := 0
     	Endif	
     
-    	nVlrUnit  := nAux1/(nAux2-nAux3)
-    	nVlrRet   := nVlrUnit
-    
+    	nVlrUnit    := nAux1/(nAux2-nAux3)
+    	nVlrRet     := nVlrUnit
+        _nValorVda  := nValorPre
+        /*
         (cCabAlias)->(RecLock(cCabAlias),.F.)
             (cCabAlias)->C6_XVLRVDA := (cCabAlias)->C6_XVLRPRD//nValorPre
             (cCabAlias)->C6_PRCVEN  := Round(nVlrRet,2) 
@@ -3137,11 +3139,12 @@ Local nPrecoZF		:= 0	//preco de venda Zona Franca
             (cCabAlias)->C6_VALOR   := Round(nVlrRet,2)
             //(cCabAlias)->B6_XBASST 
         (cCabAlias)->(MsUnLock())
+        */
     Else
-    	******************************************************************
+    	/******************************************************************
     	** Programa de Calculo Reverso Baseado na Planilha de Calculo    *
     	** precos de Venda CAOA x Revenda  - Zona Franca  de Manaus      *
-    	******************************************************************
+    	******************************************************************/
     	cTes := MaFisRet(nY,"IT_TES") 
     	SF4->(DbSetOrder(1))
         SF4->(DbSeek(xFilial("SF4")+cTes))
@@ -3200,7 +3203,9 @@ Local nPrecoZF		:= 0	//preco de venda Zona Franca
 
     	VVPLastSeq((cCabAlias)->C6_XCODMAR,(cCabAlias)->C6_XMODVEI,(cCabAlias)->C6_XSEGMOD,(cCabAlias)->C6_XFABMOD)
     	nVlrNormal	:= VVP->VVP_VALTAB
-    	nBSICMSST	:= VVP->VVP_BASEST
+    	nBSICMSST   := VVP->VVP_BASEST
+        _nValorVda  := VVP->VVP_CUSTAB  //MaFisRet(nY,"IT_TOTAL"  )
+
     	nAlqIcms	:= MaFisRet(N,"IT_ALIQICM")											//Aliquota de ICMS OP
     	nAlqIcmsST	:= MaFisRet(N,"IT_ALIQSOL")											//Aliquota de ICMS ST
     	nVlrIcms	:= (VVP->VVP_BASEST * (nAlqIcmsST/100))								//Valor ICMS
@@ -3214,6 +3219,7 @@ Local nPrecoZF		:= 0	//preco de venda Zona Franca
         nRedPCC		:= 0																//ReduçaoPis / Cofins
     	nRedIcms	:= MaFisRet(nY,"IT_PREDIC")											//Reduçaobase ICMS
     	nAlqIpi		:= MaFisRet(nY,"IT_ALIQIPI")											//Aliquota de IPI
+
     	nAlqIpiZF	:= 0																//Aliquota de IPI Zona Franca
     	nVlrDescFr	:= Round((nVlrNormal * nPercZFre),0)								//Desconto frete 1% ZF 
     
@@ -3236,16 +3242,22 @@ Local nPrecoZF		:= 0	//preco de venda Zona Franca
     	nVlrRet		:= Round((nPrecoZF- (nBSICMSST*(nAlqIcmsST/100))) / ;
     	                     (((100+nAlqIpi)-((nRedIcms/100)*nAlqIcms))/100),2)			//Valor Unitáriofinal Zona Franca
 
-        (cCabAlias)->(RecLock(cCabAlias),.F.)
-            (cCabAlias)->C6_XVLRPRD := Round(nVlrRet,2)
-            (cCabAlias)->C6_XVLRMVT := Round(nVlrRet,2)
-            (cCabAlias)->C6_XVLRVDA := nValorPre
-            (cCabAlias)->C6_PRCVEN  := Round(nVlrRet,2) 
-            (cCabAlias)->C6_VALOR   := Round(nVlrRet,2) 
-        (cCabAlias)->(MsUnLock())
-
     Endif
+    //Finaliza
+	MaFisEnd()
+
+    (cCabAlias)->(RecLock(cCabAlias),.F.)
+        //(cCabAlias)->C6_XVLRPRD := Round(nVlrRet,2)
+        (cCabAlias)->C6_XVLRMVT := Round(nVlrRet,2)
+        (cCabAlias)->C6_PRCVEN  := Round(nVlrRet,2) 
+        (cCabAlias)->C6_VALOR   := Round(nVlrRet,2) 
+    	(cCabAlias)->C6_XVLRVDA := Round(_nValorVda,2)
+    (cCabAlias)->(MsUnLock())
+
     aEval(aArea,{|x| RestArea(x)})
+
+
+
 Return Round(nVlrRet,2)
 
 
@@ -4940,6 +4952,9 @@ Default _nValMov    := 0        //As Numeric
 Default _lAtualiza  := .F. 
 Default _aMsg       := {}       //    As Array
 
+Private aHeader     := {}       As Array
+Private aCols       := {}       As Array
+
 Begin Sequence 
     //caso necessite reposicionar SC5
     SC5->(DbSetOrder(1))
@@ -4952,8 +4967,18 @@ Begin Sequence
     _cCodCli    := SC5->C5_CLIENTE 
     _cLoja      := SC5->C5_LOJACLI
     _cTes       := If(Upper(Alltrim(_cCampo)) $ "C6_TES" , _xConteudo, (_cAlias)->C6_TES )
-
     SC6->(DbSetOrder(1)) ; SC6->(DbSeek(FwxFilial("SC6")+(_cAlias)->C6_NUM+(_cAlias)->C6_ITEM))
+
+    aHeader := {}
+    aHeader := aClone(aHeaderAux)
+    aCols   := {{}}
+    For _nPos := 1 to Len(aHeader)
+        //aadd(aCols[1],(cCabAlias)->&(aHeader[nX,1]) )
+        aadd(aCols[1],(cCabAlias)->(FieldGet(FieldPos(aHeader[_nPos,1]))) )
+    Next _nPos
+    Aadd(aCols[1],.T. )
+    N := 1
+
     If Upper(Alltrim(_cCampo)) == "C6_OPER"
         _cOper   := _xConteudo 
         If !ExistCpo("SX5","DJ"+_cOper)
@@ -4998,10 +5023,12 @@ Begin Sequence
         _nValMov    := _nPrcTab
         _lCalMov    := Upper(Alltrim(_cCampo)) == "C6_XVLRMVT"         //ReadVar() == "C6_XVLRMVT"
         if !_lCalMov 
-            VlrPret(_cCodMar, _cModVei, _cSegMod, @_nValTab, @_nValPre, @_nValMov, _cAlias, _lCalMov, Upper(Alltrim(_cCampo)) )
+            VlrPret(_cCodMar, _cModVei, _cSegMod, @_nValTab, @_nValPre, @_nValMov, _cAlias,;
+            _lCalMov, Upper(Alltrim(_cCampo)), (_cAlias)->C6_OPER, (_cAlias)->C6_NUM )
         Else
             AtuMOv(@_nValMov)
         Endif
+        /*
         If _lAtualiza
             //nValPre :=  (_cAlias)->C6_XPRCTAB
             (_cAlias)->(reclock(_cAlias,.f.))
@@ -5009,7 +5036,8 @@ Begin Sequence
             (_cAlias)->C6_XVLRPRD   := _nValMov //_nValPre
             (_cAlias)->C6_XVLRMVT   := _nValMov
             (_cAlias)->(MsUnlock())
-        Endif 
+        Endif
+        */ 
     EndIf
     _lRet := .T. 
 End Sequence

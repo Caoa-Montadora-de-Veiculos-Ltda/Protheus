@@ -316,7 +316,7 @@ Obs......:				Esta funcionalidade Substitui a funcionalidade CAOA_MONITOR
 =====================================================================================
 
 */
-User Function CAOA_GRVMONITOR(_cFil, _cStatus, _cCodint, _cCodtpint, _cErro, _cDocori, _dDataIni, _cHoraIni, _cJSON, _nRecnoDoc, _cUserName, _xHTTP, _aCampos)
+User Function CAOA_GRVMONITOR(_cFil, _cStatus, _cCodint, _cCodtpint, _cErro, _cDocori, _dDataIni, _cHoraIni, _cJSON, _nRecnoDoc, _cUserName, _xHTTP, _aCampos, _cMens)
 Local _aArea    := GetArea()
 Local _cTempo		:= ""
 Local _cEmail		:= ""
@@ -350,6 +350,7 @@ Default _cHoraIni	:= ""
 Default _cUserName	:= UsrRetName(RetCodUsr())
 Default _xHTTP     	:= ""
 Default _aCampos	:= {}
+Default _cMens		:= ""
 
 Begin Sequence
 
@@ -423,6 +424,10 @@ Begin Sequence
 	SZ1->Z1_DOCRECN  := _nRecnoDoc
 	SZ1->Z1_HTTP     := AllTrim(_xHTTP)
 	SZ1->Z1_CHAVPES  := _cChave
+	//GAP228 Integração Autoware DAC-15/04/2025 
+	If !Empty(_cMens) .And. SZ1->(FieldPos("Z1_MSGLOG")) > 0
+		SZ1->Z1_MSGLOG	:= _cMens
+	Endif 
 	//Adição de campos pré definidos para gravação SZ1 DAC 15/02/2023
 	If Len(_aCampos) > 0
 		For _nPos := 1 To Len(_aCampos)

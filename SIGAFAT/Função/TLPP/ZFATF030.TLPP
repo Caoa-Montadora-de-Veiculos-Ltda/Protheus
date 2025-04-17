@@ -43,6 +43,7 @@ Local _cIdItem					As Character
 Local _cStatus					As Character
 Local _cCodProd					As Character
 Local _cPedido					As Character
+Local _cMens					As Character
 
 Local _aError 					As Array	
 Local _aGrvItens				As Array	
@@ -91,6 +92,7 @@ Begin Sequence
 	_aItemRet	:= {}
 	_lJob		:= IsBlind()
 	_cStatus	:= ""
+	_cMens		:= ""
 	If _lJob 
 		//Tratar abertura da empresa conforme enviado no parametro
 		Conout("U_ZFT030GP - Iniciando JOB")
@@ -226,11 +228,10 @@ Begin Sequence
 	_cStatus 	:= "oklib"
 	_cMsgError	:= "Item Processamento executado com Sucesso, Inclusão do Pedido "+_cPedido
 	_nQtdeEmp 	:= 0  //Qtde empenhada
-	_lRet 		:= U_ZTF30EMP(FWxFilial("SC5"), _cPedido, /*_cItem*/, /*_cCodProd*/, /*_cFabMod*/, @_nQtdeEmp, _lJob,  /*_oSay*/ )
-
+	_lRet 		:= U_ZTF30EMP(FWxFilial("SC5"), _cPedido, /*_cItem*/, /*_cCodProd*/, /*_cFabMod*/, @_nQtdeEmp, @_cMens, _lJob,  /*_oSay*/ )
 End Sequence
 
-ZRESTPRVMonitor(If(_lRet,"1","0"), /*_cTab*/, _cPedCli, _cMsgError, _dDataIni, _cHsIni, _oJsonRec, _nStatus, _cStatus )
+ZRESTPRVMonitor(If(_lRet,"1","0"), /*_cTab*/, _cPedCli, _cMsgError, _dDataIni, _cHsIni, _oJsonRec, _nStatus, _cStatus, _cMens )
 //Carregar Cabeçalho de Retorno
 _aCab := {}
 Aadd( _aCab, {"pedidovei"	, _cPedCli})
@@ -586,16 +587,16 @@ Realiza o Empenho  de acordo com a seleção recebida
 @ Obs		
 @history    
 /*/
-Function U_ZTF30EMP(_cFilPed, _cPedido, _cItem, _cCodProd, _cFabMod, _nQtdeEmp, _lJob, _oSay )
+Function U_ZTF30EMP(_cFilPed, _cPedido, _cItem, _cCodProd, _cFabMod, _nQtdeEmp, _cMens, _lJob, _oSay )
 Local _cAliasEmp                    As Character
-Local _cMens                        As Character
 Local _cWhere                       As Character   
 Local _cCampos  					As Character
 Local _cJoin						As Character
 Local _nPos 						As Numeric
 Local _aCampos						As Array  
 Local _aPrevisao					As Array
-Local _aMsg							As Array	
+//Local _aMsg							As Array	
+//Local _aPedItem						As Array	
 Local _lRet							As Logical
 
 Default _cFilPed    := FwxFilial("SC6")
@@ -604,6 +605,7 @@ Default _cItem      := ""
 Default	_cCodProd	:= ""
 Default _cFabMod	:= ""
 Default _nQtdeEmp	:= 0  
+Default _cMens		:= ""
 Default _lJob       := IsBlind()    
 //DeFault _oSay  		:= Object
 
@@ -693,8 +695,17 @@ Begin Sequence
 		//U_ZRETMsgJson("erropad",_cMens)
 		Break 
 	Endif  
+	/*
+	_aPedItem := {}   //Guardar os pdidos a serem ajustados os preços 
+	(_cAliasEmp)->(DbGotop()) 
+	While (_cAliasEmp)->(!Eof())
+		Aadd(_aPedItem,{(_cAliasEmp)->NREGSC5, (_cAliasEmp)->NREGSC6})
+		(_cAliasEmp)->(DbSkip())
+	EndDo
+	*/
+	(_cAliasEmp)->(DbGotop()) 
 	//Não retornando nenhuma Previsão é erro de empenho
-	_aPrevisao := U_XZFT19EP(_cAliasEmp, _nQtdeEmp)   //localizado em ZFATF019 retorna o numero(s) de registros (recno) SC6 que foram processados
+	_aPrevisao := U_XZFT19EP(_cAliasEmp, @_nQtdeEmp)   //localizado em ZFATF019 retorna o numero(s) de registros (recno) SC6 que foram processados
 	If Len(_aPrevisao) == 0 
        _cMens := "Não foi possivel realizar empenho U_ZTF30EMP, verificar com ADM Sistemas"
 		//U_ZRETMsgJson("erropad",_cMens)
@@ -702,22 +713,20 @@ Begin Sequence
 	Endif  
 	//Retornando pelo menos uma previsao ajustar retorna baseado na quantidade liberada
 	//GAP228 Atualização da  TES e valores  DAC 02/04/2025
-
 	_lRet := .T. 
 
 End Sequence 
-//ATUALIZAR TES E vALORES
-(_cAliasEmp)->(DbGotop()) 
-n := 0
-While (_cAliasEmp)->(!Eof())
-	n ++
-	SC5->(DbGoto((_cAliasEmp)->NREGSC5)) 
-	SC6->(DbGoto((_cAliasEmp)->NREGSC6)) 
-    U_ZFT19OTV( "SC6", "C6_OPER", SC6->C6_OPER, SC6->C6_OPER, SC6->C6_TES, ;
-                SC6->C6_XPRCTAB, SC6->C6_XVLRMVT, .T., @_aMsg )
-	(_cAliasEmp)->(DbSkip())
-EndDo
-
+/*
+If _lRet
+	//ATUALIZAR TES E vALORES
+	For _nPos := 1 To Len(_aPedItem)
+		SC5->(DbGoto(_aPedItem[_nPos,1])) 
+		SC6->(DbGoto(_aPedItem[_nPos,2])) 
+	    U_ZFT19OTV( "SC6", "C6_OPER", SC6->C6_OPER, SC6->C6_OPER, SC6->C6_TES, ;
+	                SC6->C6_XPRCTAB, SC6->C6_XVLRMVT, .T., @_aMsg )
+	Next				
+Endif
+*/
 Return _lRet
 
 
@@ -804,7 +813,8 @@ Obs
 								Implementação de envio de campos a serem gravados para SZ1	
 =====================================================================================
 */
-Static Function	ZRESTPRVMonitor(_cSt, _cTab, _cDoc, _cMens, _dDataIni, _cHsIni, _xJson, _nErro, _cStatus )	
+
+Static Function	ZRESTPRVMonitor(_cSt, _cTab, _cDoc, _cErro, _dDataIni, _cHsIni, _xJson, _nStatus, _cStatus, _cMens )	
 Local _cProcesso	:= "M01"			As Character
 Local _cUserName 	:= RetCodUsr()		AS Character   
 Local _cIdJson		:= ""				As Character
@@ -815,11 +825,12 @@ Local _nPosCpo							As Numeric
 Default _cStatus 	:= "0"
 Default _cTab 		:= "SC5"
 Default _cDoc 		:= ""
-Default _cMens 		:= ""
+Default _cErro 		:= ""
 Default _dDataIni	:= Date()
 Default _cHsIni		:= Time()
 Default _nErro		:= 0
 Default _cSt		:= ""
+Default _cMens 		:= ""
 
 	If _nErro == 0
 		//Gravar informações recebidas 
@@ -841,12 +852,17 @@ Default _cSt		:= ""
 		_cUserName := "PED_AUTOWARE"
 	Endif 
 	_cIdJson	:= "AUTOWARE "+_cDoc + " "+AllTrim(Str(_nStatus))+ " "+ DtoS(Date())+SubsTr(Time(),1,2)+SubsTr(Time(),4,2) 
+	If !Empty(_cMens)
+		_cMens := CRLF+_cMens
+	Endif	
 	AAdd(_aCampos,{"Z1_IDJSON"	, _cIdJson 	, "id"   		})
+	//AAdd(_aCampos,{"Z1_PEDAUT"	, _cDoc 	, "ped autoware"   		})
+
 	U_CAOA_GRVMONITOR(XFilial(_cTab),;		//Filail
 				_cSt,;						//Status
 				_cProcesso,;				//Código do Processo
 				/*cCodtpint*/,;				//Código do tipo
-				Upper(_cMens),;				//Mensagem de retorno
+				Upper(_cErro),;				//Mensagem de retorno
 				_cDoc,;						//Documento
 				_dDataIni,;					//Data Inicio
 				_cHsIni,;					//Hora Final
@@ -854,7 +870,8 @@ Default _cSt		:= ""
 				/*_nRecno*/,; 				//Numero do Registro
 				_cUserName,;				//Nome do Usuário na inclusão
 				_nErro,;					//Retorno código
-				_aCampos)					//Campos pré definidos para gravar no SZ1 
+				_aCampos,;					//Campos pré definidos para gravar no SZ1 
+				Upper(_cMens))				//Mensagens referente processo 
 Return Nil
 
 
