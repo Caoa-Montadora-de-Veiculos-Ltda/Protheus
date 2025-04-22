@@ -285,7 +285,7 @@ Ordena campos do Monitor
 
 Static Function OrdenaCabMon(nCol,bMudaOrder)
 	Local aOrdena := {}
-	Local aTotal  := {}
+	//Local aTotal  := {}
 	Local nTipoOrder
 
 	aOrdena := AClone(aBrowse)
@@ -315,20 +315,20 @@ Função para gravar registros no monitor de integração
 User Function CAOA_MONITOR(cFil,cStatus,cCodint,cCodtpint,cErro,cDocori,cTempo,cJSON,nRecnoDoc,cHTTP)
 	Local aArea     := GetArea()
 	Local nId       := 0
-	Local cQuery    := ""
+	//Local cQuery    := ""
 	Local cUser
 	Local cEmail
 	Local cNomeInt
 	Local cTipoInt
-	
-	Default nRecnoDoc := 0                                                                   
-	Default cHTTP     := ''
 
 	Private cPara
 	Private cHtml                
 	
-	default cJSON := ''
 	
+	Default nRecnoDoc := 0
+	Default cHTTP     := ''
+	default cJSON := ''
+	Default cFil := xFilial('SZ1')
 	If ValType(nRecnoDoc) != "N"
 		nRecnoDoc := 0
 	Endif	
@@ -426,7 +426,7 @@ User Function CAOA_MONITOR(cFil,cStatus,cCodint,cCodtpint,cErro,cDocori,cTempo,c
 		cHtml += CRLF+"<P><font face = 'verdana' size='3'>INTEGRAÇÃO:</font></p>"
 		cHtml += "<P><font face = 'verdana' size='3' color='blue'><strong>"+alltrim(cNomeInt)+" / "+alltrim(cTipoInt)+" / DOC.ORIGEM: "+alltrim(cDocori)+"</strong></font></p>"
 		cHtml += "<P><font face = 'verdana' size='3'> ID:</font></p>"
-		cHtml += "<P><font face = 'verdana' size='3' color='blue'><strong>"+alltrim(str(nIdm))+"</strong></font></p>" +CRLF
+		cHtml += "<P><font face = 'verdana' size='3' color='blue'><strong>"+alltrim(str(nId))+"</strong></font></p>" +CRLF
 		cHtml += CRLF+"<P><font face = 'verdana' size='3' color='red'><strong>"+alltrim(cERRO)+"</strong></font></p>" +CRLF
 		cHtml += CRLF+"<P><font face = 'verdana' size='3'>FAVOR CORRIGIR O ERRO E EM SEGUIDA ACESSAR O MONITOR DE INTEGRAÇÕES PARA REPROCESSAR O ID MENCIONADO ACIMA.</font></p>"
 		cHtml += "</BODY>"
@@ -449,7 +449,7 @@ Static Function EnvMail()
 	Local cSmtpSrv  := GETMV("MGF_SMTPSV")
 	Local cCtMail   := GETMV("MGF_CTMAIL")
 	Local cPwdMail  := GETMV("MGF_PWMAIL")
-	Local nMailPort := GETMV("MGF_PTMAIL")
+	//Local nMailPort := GETMV("MGF_PTMAIL")
 	Local nParSmtpP := GETMV("MGF_PTSMTP")
 	Local nSmtpPort
 	Local nTimeOut  := GETMV("MGF_TMOUT")
@@ -467,7 +467,7 @@ Static Function EnvMail()
 		oMail:SetUseSSL( .T. )
 		oMail:Init("", cSmtpSrv, cCtMail, cPwdMail,, nSmtpPort)
 	else
-		nParSmtpP == 587
+		nParSmtpP := 587
 		nSmtpPort := nParSmtpP
 		oMail:SetUseTLS( .T. )
 		oMail:Init("", cSmtpSrv, cCtMail, cPwdMail,, nSmtpPort)

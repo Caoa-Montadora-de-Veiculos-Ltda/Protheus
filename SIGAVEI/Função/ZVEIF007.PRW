@@ -15,7 +15,6 @@
 @see (links_or_references)
     /*/
 User Function ZVEIF007(cPedCom)
-
 	Local _aCabec	:= {}
 	Local cAliasTRB	:= GetNextAlias()
 	Local cLog      := ""
@@ -42,19 +41,21 @@ User Function ZVEIF007(cPedCom)
 	cQuery += CRLF + " WHERE SC5.C5_FILIAL = '" + FWxFilial('SC5') + "' "
 	cQuery += CRLF + "   AND VRJ.VRJ_PEDCOM  = '"+cPedCom+"' "
 
+
 	cQuery := ChangeQuery(cQuery)
 
 	// Executa a consulta.
 	DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasTRB, .T., .T. )
 
 	DbSelectArea((cAliasTRB))
+
 	If (cAliasTRB)->(!Eof())
 
 		(cAliasTRB)->(dbGoTop())
 		DbSelectArea("SC5")
 		SC5->(DbSetOrder(1))
 		If SC5->(DbSeek(xFilial("SC5") + (cAliasTRB)->C5_NUM ))
-			aAdd(_aCabec,{"C5_NUM"   	,SC5->C5_NUM  	    ,Nil})
+   		aAdd(_aCabec,{"C5_NUM"   	,SC5->C5_NUM  	    ,Nil})
 			aAdd(_aCabec,{"C5_TIPO"   	,SC5->C5_TIPO    	,Nil})
 			aAdd(_aCabec,{"C5_CLIENTE"	,SC5->C5_CLIENTE	,Nil})
 			aAdd(_aCabec,{"C5_LOJACLI"	,SC5->C5_LOJACLI    ,Nil})
@@ -64,7 +65,7 @@ User Function ZVEIF007(cPedCom)
 			aAdd(_aCabec,{"C5_TRANSP"	,SC5->C5_TRANSP    	,Nil})
 			aAdd(_aCabec,{"C5_TPFRETE"	,SC5->C5_TPFRETE    ,Nil})
 			aAdd(_aCabec,{"C5_TABELA"	,SC5->C5_TABELA   	,Nil})
-		EndIf
+  	EndIf
 
 		lMsHelpAuto := .T.
 		lMsErroAuto := .F.
@@ -74,12 +75,12 @@ User Function ZVEIF007(cPedCom)
 		_aCabec		:= {}
 
 		If lMsErroAuto
-			cErro := "Exclusão de Pedidos" + CRLF
+			cErro := "Exclusï¿½o de Pedidos" + CRLF
 			cLog  += mostraerro(cStartPath+'ZVEIF007.log')
 			cErro += Substr(cLog,1,10000)
 			CONOUT(cErro)
 		Else
-			//MsgAlert("Pedido de Venda não encontrado", "Processo Finalizado")
+			//MsgAlert("Pedido de Venda nï¿½o encontrado", "Processo Finalizado")
 			//Return()
 		EndIf
 	
