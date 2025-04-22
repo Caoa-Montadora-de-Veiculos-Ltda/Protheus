@@ -16,32 +16,31 @@
     /*/
 User Function ZVEIF007(cPedCom)
 
-	Local aAreaSC5	:= SC5->(GetArea())
-	Local aAreaSC6	:= SC6->(GetArea())
 	Local _aCabec	:= {}
-    Local cAliasTRB	:= GetNextAlias()
-	Local nErros
-    
-    cQuery := CRLF + " SELECT SC5.C5_NUM FROM " + RetSQLName('SC5') + " SC5  "
-	
-    cQuery += CRLF + " 	JOIN " + RetSQLName('SC6') + " SC6  "
+	Local cAliasTRB	:= GetNextAlias()
+	Local cLog      := ""
+    Local cStartPath:= GetSrvProfString("Startpath","\")
+
+	cQuery := CRLF + " SELECT DISTINCT SC5.C5_NUM FROM " + RetSQLName('SC5') + " SC5  "
+
+	cQuery += CRLF + " 	JOIN " + RetSQLName('SC6') + " SC6  "
 	cQuery += CRLF + "         ON  SC5.C5_FILIAL  = SC6.C6_FILIAL  "
 	cQuery += CRLF + "         AND SC5.C5_NUM     = SC6.C6_NUM "
 	cQuery += CRLF + "         AND SC5.D_E_L_E_T_ = ' ' "
-	
-    cQuery += CRLF + " 	JOIN  " + RetSQLName('VRJ') + " VRJ  "
+
+	cQuery += CRLF + " 	JOIN  " + RetSQLName('VRJ') + " VRJ  "
 	cQuery += CRLF + "    	   ON  VRJ.VRJ_FILIAL  = '" + FWxFilial('VRJ') + "' "
 	cQuery += CRLF + "     	   AND VRJ.VRJ_PEDCOM = SC6.C6_PEDCLI "
 	cQuery += CRLF + "         AND VRJ.D_E_L_E_T_  <> '*' "
-    
-    cQuery += CRLF + " 	JOIN " + RetSQLName('VRK') + " VRK    "
-    cQuery += CRLF + "         ON  VRK.VRK_FILIAL  = VRJ.VRJ_FILIAL   "
-    cQuery += CRLF + "         AND VRK.VRK_PEDIDO  = VRJ.VRJ_PEDIDO "
-    cQuery += CRLF + " 	       AND VRK.D_E_L_E_T_  <> '*' "
-    
 
-    cQuery += CRLF + " WHERE SC5.C5_FILIAL = '" + FWxFilial('SC5') + "' "
-    cQuery += CRLF + "   AND VRJ.VRJ_PEDCOM  = '"+cPedCom+"' "
+	cQuery += CRLF + " 	JOIN " + RetSQLName('VRK') + " VRK    "
+	cQuery += CRLF + "         ON  VRK.VRK_FILIAL  = VRJ.VRJ_FILIAL   "
+	cQuery += CRLF + "         AND VRK.VRK_PEDIDO  = VRJ.VRJ_PEDIDO "
+	cQuery += CRLF + " 	       AND VRK.D_E_L_E_T_  <> '*' "
+
+
+	cQuery += CRLF + " WHERE SC5.C5_FILIAL = '" + FWxFilial('SC5') + "' "
+	cQuery += CRLF + "   AND VRJ.VRJ_PEDCOM  = '"+cPedCom+"' "
 
 	cQuery := ChangeQuery(cQuery)
 
@@ -49,14 +48,12 @@ User Function ZVEIF007(cPedCom)
 	DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasTRB, .T., .T. )
 
 	DbSelectArea((cAliasTRB))
-	nTotReg := Contar(cAliasTRB,"!Eof()")
-	(cAliasTRB)->(dbGoTop())
-	While (cAliasTRB)->(!Eof())
+	If (cAliasTRB)->(!Eof())
 
+		(cAliasTRB)->(dbGoTop())
 		DbSelectArea("SC5")
 		SC5->(DbSetOrder(1))
 		If SC5->(DbSeek(xFilial("SC5") + (cAliasTRB)->C5_NUM ))
-
 			aAdd(_aCabec,{"C5_NUM"   	,SC5->C5_NUM  	    ,Nil})
 			aAdd(_aCabec,{"C5_TIPO"   	,SC5->C5_TIPO    	,Nil})
 			aAdd(_aCabec,{"C5_CLIENTE"	,SC5->C5_CLIENTE	,Nil})
@@ -67,7 +64,6 @@ User Function ZVEIF007(cPedCom)
 			aAdd(_aCabec,{"C5_TRANSP"	,SC5->C5_TRANSP    	,Nil})
 			aAdd(_aCabec,{"C5_TPFRETE"	,SC5->C5_TPFRETE    ,Nil})
 			aAdd(_aCabec,{"C5_TABELA"	,SC5->C5_TABELA   	,Nil})
-
 		EndIf
 
 		lMsHelpAuto := .T.
@@ -78,23 +74,15 @@ User Function ZVEIF007(cPedCom)
 		_aCabec		:= {}
 
 		If lMsErroAuto
-
-			Conout("Erro no log!")
-			Conout("Erro no log!")
-				//MOSTRAERRO()
-			aErros 	:= GetAutoGRLog() //retorna o erro encontrado no execauto.
-			For nErros := 1 To Len( aErros )
-				cStrErro += ( aErros[ nErros ] + chr(10)+chr(13) )
-			Next nErros
-
-			Conout(cStrErro)
-
+			cErro := "Exclusão de Pedidos" + CRLF
+			cLog  += mostraerro(cStartPath+'ZVEIF007.log')
+			cErro += Substr(cLog,1,10000)
+			CONOUT(cErro)
+		Else
+			//MsgAlert("Pedido de Venda não encontrado", "Processo Finalizado")
+			//Return()
 		EndIf
-
-		(cAliasTRB)->(dbSkip())
-	End
-
-	RestArea(aAreaSC5)
-	RestArea(aAreaSC6)
+	
+	EndIf
 
 Return()
