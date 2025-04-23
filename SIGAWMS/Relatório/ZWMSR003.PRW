@@ -7,7 +7,7 @@
 
 #Define CRLF Chr(13) + Chr(10)
 
-/*/{Protheus.doc} ZWMSF020.PRW
+/*/{Protheus.doc} ZWMSR020.PRW
 Relatório de SLA - CAOA
 @author Ademar Junior
 @since 17/01/2025
@@ -15,7 +15,7 @@ Relatório de SLA - CAOA
 @type function
 /*/
 
-User Function ZWMSF020()
+User Function ZWMSR020()
 		
 	Local	aArea 	:= FwGetArea()
 	Local	dDtInMov := Ctod(Space(8))
@@ -32,7 +32,7 @@ User Function ZWMSF020()
 	Local	cLTraPro := Space(8)
 	Local	aPergs	 := {}
 	Private	oReport
-    Private cPerg   := PadR ("ZWMSF20X", Len (SX1->X1_GRUPO))
+    Private cPerg   := PadR ("ZWMSR20X", Len (SX1->X1_GRUPO))
 
   
 	
@@ -47,7 +47,7 @@ User Function ZWMSF020()
 	
 
 	If ParamBox(aPergs, "Informe os parâmetros", , , , , , , , , .F., .F.)
-		oReport := ZWMSF20A()
+		oReport := ZWMSR20A()
 	
 	EndIf
 
@@ -57,7 +57,7 @@ User Function ZWMSF020()
 	
 
 Return
-Static Function ZWMSF20A(cArquivo)
+Static Function ZWMSR20A(cArquivo)
     Local cQry		 := ""
 	//Local nTotal	 := 0
 	Local cAliasTRB	 := GetNextAlias()
@@ -334,7 +334,7 @@ cQry += " ORDER BY DESCRICAO" 		 											+ CRLF
 		// Criando a Tabela.
 		oFWMsExcel:AddTable( cAba	,cTabela	)
 
-        // Criando Colunas.
+      // Criando Colunas.
 		oFWMsExcel:AddColumn( cAba	,cTabela	,"CODIGO"	,2	,1	,.F.	) // Center - Texto
         oFWMsExcel:AddColumn( cAba	,cTabela	,"TIPO"	    ,2	,1	,.F.	) // Center - Texto
         oFWMsExcel:AddColumn( cAba	,cTabela	,"DESCRICAO",2	,1	,.F.	) // Center - Texto
