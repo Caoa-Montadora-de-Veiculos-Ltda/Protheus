@@ -21,7 +21,7 @@ User Function CMVETQ01()
 Local oDLg
 Local bGetDir := {|| cDiretorio := cGetFile ( , "Selecione o arquivo:", 1,, .F., GETF_LOCALHARD )}
 // GAP351 - Fontes com código da Empresa fixos
-Local _cFilial  := AllTrim(SuperGetMv("CMV_CMVET1",.F.,""))   //2010022001
+Local _cFilial  := AllTrim(SuperGetMv("CMV_E01F01",.F.,""))   //2010022001
 
 
 Private cDir	    := 'C:\TEMP\'
@@ -55,7 +55,7 @@ Return Nil
 ************************************************************************************************************
 Static Function Atu_dados(_cFilial)
 Local cLinha       := ''
-Local cArqRet      := ''
+//Local cArqRet      := ''
 Local aDados	   := {} 
 Local nCont1       := 0 
 Local nCont2       := 0 

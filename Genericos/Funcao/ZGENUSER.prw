@@ -175,12 +175,11 @@ If Select((_cAliasPesq)) <> 0
 Endif 
 
 //Retorna empresa e filial original da abertura  - Cintia Araujo 17/03/2025
-	cEmpAnt := _cAntEmp
-	cFilAnt := _cFilial
-
-	RpcClearEnv() 
-	RPCSetType(3) 
-	RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
+cEmpAnt := _cAntEmp
+cFilAnt := _cFilial
+RpcClearEnv() 
+RPCSetType(3) 
+RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
 
 Return _lRet
 
