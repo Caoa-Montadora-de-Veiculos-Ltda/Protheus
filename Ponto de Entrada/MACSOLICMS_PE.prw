@@ -13,16 +13,20 @@ Obs......:
 =====================================================================================
 */
 User Function MACSOLICMS()
-
 Local _aRet 	:= {}
 Local nBaseSol  	:= ParamIxb[3] //Base de retencao ICMS Solidario
 Local nAliqSol  	:= ParamIxb[4] //Alíquota Solidário
 Local nValsol   	:= ParamIxb[5]  //Valor do ICMS Solidario
+Local _EmpFil01		:= SuperGetMV( "CMV_E01F01"  ,,"2010022001" )  //Alltrim(Getmv("CMV_WSR009"))  
+Local _EmpFil02		:= SuperGetMV( "CMV_E02F01"  ,,"2020012001" )  //Alltrim(Getmv("CMV_WSR009"))  
+Local _EmpFil90		:= SuperGetMV( "CMV_E90F01"  ,,"901001HAD1" )  //Alltrim(Getmv("CMV_WSR009"))  
 
 _aRet := {nBaseSol,nAliqSol,nValsol}
-If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+If AllTrin(cFilAnt) == AllTrim(_EmpFil01)
 	_aRet := zFMontadora()
-ElseIf ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+//ElseIf ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+ElseIf AllTrin(cFilAnt) == AllTrim(_EmpFil02) .Or.AllTrin(cFilAnt) == AllTrim(_EmpFil90)
 	_aRet := zFBarueri()
 EndIf
 

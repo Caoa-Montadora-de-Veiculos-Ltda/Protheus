@@ -3,8 +3,7 @@
 #INCLUDE "RESTFUL.CH"
 
 /*/{Protheus.doc} ZPECF011
-Serviço de integração Cadastro de Clientes 
-Atualização da separação dos orçamentos baixando conforme informaçção recebida
+Serviço de integração Cadastro de Clientes POST Inclusão/Alteração Protheus (Chamado ZWSR016)
 @author 	DAC 
 @since 		20/03/2024
 @version 	undefined

@@ -2,7 +2,7 @@
 #INCLUDE "RESTFUL.CH"
 
 /*/{Protheus.doc} ZWSR016
-Serviço de integração  Cadastro de Clientes
+Serviço de integração  Cadastro de Clientes Inclusão/Alteração POST
 @author 	DAC - Denilso 
 @since 		20/03/2024
 @version 	undefined
@@ -43,7 +43,7 @@ Local _cUser
 Local _cPass 	
 
 Begin Sequence
-    Conout("ZWSR016 - Integraçao Recebimento Cadastro de Clientes GET REST - Inicio "+DtoC(date())+" "+Time())
+    Conout("ZWSR016 - Integraçao Recebimento Cadastro de Clientes POST REST - Inicio "+DtoC(date())+" "+Time())
     ::SetContentType('application/json')
 	_cAuthorization := Self:GetHeader('Authorization')
 	_cEmpFil 		:= Self:GetHeader("tenantid", .F.)
@@ -81,7 +81,6 @@ Begin Sequence
 		//SetRestFault(_aRet[1],_aRet[2])
 		//_cJSONRet := '{"Orçamento":"' + VS1->VS1_NUMORC + '"'+'}'
 		//::SetResponse( cJSONRet )
-
 		_oJsonRet := JsonObject():new()
 		_oJsonRet['Code'] 		:= _aRet[1]
 		_oJsonRet['Message']	:= _aRet[2]

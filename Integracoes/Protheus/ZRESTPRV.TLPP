@@ -34,7 +34,7 @@ Default _cEmpFil	:= ""
 Default _cResp		:= ""
 
 Begin Sequence
-	Conout("INICIANDO FUNCIONALIDADE ZRESTSA1 em "+DtoC(Date())+" as "+Time())
+	Conout("INICIANDO FUNCIONALIDADE ZRESTPRVPR em "+DtoC(Date())+" as "+Time())
 	_aMsgRet 	:= {}
 
     If ZRESTPRVPR( @_oJson, _cEmpFil, _cResp )
@@ -50,7 +50,7 @@ IF Len(_aMsg) == 0 		//Prevensão forçar o envia da mensagem para o REST
 	_aMsg := U_ZSetMsgJson()
 EndIf
 
-Conout("TERMINO FUNCIONALIDADE ZRESTSA1 em "+DtoC(Date())+" as "+Time())
+Conout("TERMINO FUNCIONALIDADE ZRESTPRVPR em "+DtoC(Date())+" as "+Time())
 Return _aMsg
 
 

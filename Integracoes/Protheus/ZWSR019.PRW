@@ -65,7 +65,7 @@ Begin Sequence
 			_oJson := JsonObject():new()
    	 		_oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto
 			//    _cJson       := Self:GetContent(,.T.)
-			_aRet := U_ZRESTESL(@_oJson, _cEmpFil, _cResp, @_oJsonRet) // _aRet := U_ZRESTSA1(@_oJson, _cEmpFil, _cResp)
+			_aRet := U_ZRESTESL(@_oJson, _cEmpFil, _cResp, @_oJsonRet) 
 			//Erro no programa
   		Else 
 			_aRet := {302,"Nao Autorizado"}
