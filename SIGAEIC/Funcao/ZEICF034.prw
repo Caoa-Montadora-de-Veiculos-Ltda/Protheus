@@ -60,20 +60,20 @@ cQry +=" 'UPDATE  ABDHDU_PROT."+ RetSQLName( 'SW7' ) + "  SET W7_NCM ='' '||TRIM
 cQry +=" 'UPDATE  ABDHDU_PROT."+ RetSQLName( 'SW8' ) + "  SET W8_TEC ='' '||TRIM(B1_POSIPI)||' '',W8_EX_NCM  ='' '||TRIM(B1_EX_NCM)||' '' where r_e_c_n_o_ =' || W8.R_E_C_N_O_ ||';' UPD_W8 "  + CRLF
 cQry +=" FROM ABDHDU_PROT."+ RetSQLName( 'SW7' ) + "  W7 " 		+ CRLF
 cQry +=" INNER JOIN ABDHDU_PROT."+ RetSQLName( 'SW8' ) +"  W8 " + CRLF
-cQry +=" ON W8_COD_I = W7_COD_I "                                 + CRLF
-cQry +=" AND W7_HAWB BETWEEN '" + DtoS(MV_PAR01) + "' AND '" + DtoS(MV_PAR02) + "'" +CRLF
-cQry +=" AND W7_HAWB = W8_HAWB"                                   + CRLF
-cQry +=" AND W7_EX_NCM = W8_EX_NCM"                               + CRLF
-cQry +=" INNER JOIN ABDHDU_PROT."+ RetSQLName( 'SB1' ) +" B1 " + CRLF
+cQry +=" ON W8_COD_I = W7_COD_I "                                 	+ CRLF
+cQry +=" AND W7_HAWB BETWEEN " + MV_PAR01 + " AND " + MV_PAR02 + "" + CRLF
+cQry +=" AND W7_HAWB = W8_HAWB"                                   	+ CRLF
+cQry +=" AND W7_EX_NCM = W8_EX_NCM"                               	+ CRLF
+cQry +=" INNER JOIN ABDHDU_PROT."+ RetSQLName( 'SB1' ) +" B1 " 		+ CRLF
 cQry +=" ON W7_COD_I = B1_COD"           + CRLF
 cQry +=" WHERE  W7.D_E_L_E_T_ = ' '"     + CRLF
 cQry +=" AND B1.D_E_L_E_T_ = ' ' "       + CRLF
 cQry +=" AND W8.D_E_L_E_T_ = ' ' "       + CRLF
 cQry +=" AND B1.B1_POSIPI <>  W7.W7_NCM" + CRLF
 cQry +=" AND B1.B1_POSIPI <>  W8.W8_TEC" + CRLF
-cQry +=" AND W7_HAWB IN (SELECT W6_HAWB FROM   ABDHDU_PROT."+ RetSQLName( 'SW6' ) +" SW6  WHERE  D_E_L_E_T_ = ' ' AND W6_NF_ENT = ' ' AND W6_SE_NF = ' ' AND W6_DT_NF = ' ') "+ CRLF
+cQry +=" AND W7_HAWB IN (SELECT W6_HAWB FROM   ABDHDU_PROT."+ RetSQLName( 'SW6' ) +" SW6  WHERE  D_E_L_E_T_ = ' ' AND W6_NF_ENT = ' ' AND W6_SE_NF = ' ' AND W6_DT_NF = ' ') " + CRLF
 cQry +=" AND W8_HAWB IN (SELECT W6_HAWB FROM   ABDHDU_PROT."+ RetSQLName( 'SW6' ) +" SW6  WHERE  D_E_L_E_T_ = ' ' AND W6_NF_ENT = ' ' AND W6_SE_NF = ' ' AND W6_DT_NF = ' ') " + CRLF
-cQry +=" AND B1_COD IN (SELECT W7_COD_I FROM ABDHDU_PROT."+ RetSQLName( 'SW7' ) +" SW7 "                                                                                   + CRLF
+cQry +=" AND B1_COD IN (SELECT W7_COD_I FROM   ABDHDU_PROT."+ RetSQLName( 'SW7' ) +" SW7 "                                                                                 + CRLF
 cQry +=" WHERE  D_E_L_E_T_ = ' ' "                                                                                                                                         + CRLF
 cQry +=" AND W7_HAWB IN (SELECT W6_HAWB FROM ABDHDU_PROT."+ RetSQLName( 'SW6' ) +" SW6 WHERE  D_E_L_E_T_ = ' ' AND W6_NF_ENT = ' ' AND W6_SE_NF = ' ' AND W6_DT_NF = ' '))"+ CRLF
 
@@ -110,10 +110,9 @@ cQry +=" AND W7_HAWB IN (SELECT W6_HAWB FROM ABDHDU_PROT."+ RetSQLName( 'SW6' ) 
 		
 		
 		DbSelectArea((cAliasTRB))
-		(cAliasTRB)->(dbGoTop())
 		Count To nTotal
     	ProcRegua(nTotal)
-    	(QRY_DAD)->(DbGoTop())	
+    	(cAliasTRB)->(DbGoTop())	
 		While (cAliasTRB)->(!EoF())
 			
 			// Incrementa a mensagem na régua.
