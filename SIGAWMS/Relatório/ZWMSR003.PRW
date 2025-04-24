@@ -7,7 +7,7 @@
 
 #Define CRLF Chr(13) + Chr(10)
 
-/*/{Protheus.doc} ZWMSR020.PRW
+/*/{Protheus.doc} ZWMSR003.PRW
 Relatório de SLA - CAOA
 @author Ademar Junior
 @since 17/01/2025
@@ -15,7 +15,7 @@ Relatório de SLA - CAOA
 @type function
 /*/
 
-User Function ZWMSR020()
+User Function ZWMSR003()
 		
 	Local	aArea 	:= FwGetArea()
 	Local	dDtInMov := Ctod(Space(8))
@@ -32,7 +32,7 @@ User Function ZWMSR020()
 	Local	cLTraPro := Space(8)
 	Local	aPergs	 := {}
 	Private	oReport
-    Private cPerg   := PadR ("ZWMSR20X", Len (SX1->X1_GRUPO))
+    Private cPerg   := PadR ("ZWMSR03X", Len (SX1->X1_GRUPO))
 
   
 	
@@ -47,7 +47,7 @@ User Function ZWMSR020()
 	
 
 	If ParamBox(aPergs, "Informe os parâmetros", , , , , , , , , .F., .F.)
-		oReport := ZWMSR20A()
+		oReport := ZWMSR03A()
 	
 	EndIf
 
@@ -57,7 +57,7 @@ User Function ZWMSR020()
 	
 
 Return
-Static Function ZWMSR20A(cArquivo)
+Static Function ZWMSR03A(cArquivo)
     Local cQry		 := ""
 	//Local nTotal	 := 0
 	Local cAliasTRB	 := GetNextAlias()
