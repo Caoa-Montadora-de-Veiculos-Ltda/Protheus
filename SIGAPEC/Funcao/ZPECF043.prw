@@ -27,7 +27,7 @@ Local _oSay
 Static aBrow 	 := {}
 Static _aParam	 := {}
 Static cAliasSai := GetNextAlias()
-Static _cFil 	 := FwXFilial("SB1") 
+
 
 Begin Sequence
 
@@ -235,7 +235,7 @@ Begin Sequence
 
 	Endif
 
-	FwMsgRun(,{ |_oSay| BusDad(_cFil,_aRet, @_oSay ) }, "Processando a Sugestão de Compras", "Aguarde...")  
+	FwMsgRun(,{ |_oSay| BusDad(_aRet, @_oSay ) }, "Processando a Sugestão de Compras", "Aguarde...")  
 
 End Sequence
 
@@ -259,7 +259,7 @@ Return _lRet
 	(examples)
 	@see (links_or_references)
 /*/
-Static Function BusDad( _cFil , _aRet , _oSay )
+Static Function BusDad( _aRet , _oSay )
 
 Local oTable
 Local nPos			:= 0
@@ -609,3 +609,92 @@ Return Max(nMeses, 0) // Garante que o retorno seja sempre 0 ou maior
 
 // INCLUIR CÓDIGO SIMILIAR (ATUALIZAÇÃO DO CÓDIGO DE PRODUTO) -- ITENS RELACIONADOS - CADASTRO DE PRODUTO
 // CALCULAR A DEMANDA UNIFICANDO OS CÓDIGOS SIMILARES
+
+
+/*/{Protheus.doc} ProcHist
+    (long_description)
+    @type  Static Function
+    @author Victor Gisoldi Matos
+    @since 18/12/2024
+    @version version
+    @param param_name, param_type, param_descr
+    @return return_var, return_type, return_description
+    @example
+    (examples)
+    @see (links_or_references)
+/*/
+Static Function ProcHist(_oSay)
+
+    Local cProduto := (cAliasSai)->D2_COD // Obtém o código do produto posicionado
+    Local oBrowseHist
+    Local cTitulo  := "Histórico de Vendas - Produto: " + cProduto
+    Local cQuery   := ""
+    Local oColumn
+    Local nPos
+    Local aCampos  := {}
+    Local oTable   := Nil
+
+    Static cAliasHist := GetNextAlias()
+
+    // Verifica se há um produto posicionado
+    If Empty(cProduto)
+        MsgStop("Nenhum produto está selecionado no momento.", "Atenção")
+        Return
+    EndIf
+
+    // Monta a consulta SQL para buscar o histórico de vendas
+    cQuery := "SELECT SD2.D2_EMISSAO, SD2.D2_DOC, SD2.D2_QUANT, SD2.D2_VALOR " + CRLF
+    cQuery += "FROM " + RetSqlName("SD2") + " SD2 " + CRLF
+    cQuery += "WHERE SD2.D_E_L_E_T_ = ' ' " + CRLF
+    cQuery += "  AND SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' " + CRLF
+    cQuery += "  AND SD2.D2_COD = '" + cProduto + "' " + CRLF
+    cQuery += "ORDER BY SD2.D2_EMISSAO DESC"
+
+    // Define os campos para o browse
+    AAdd(aCampos, {"D2_EMISSAO", "Data", "D", 10, 0, "@D"})
+    AAdd(aCampos, {"D2_DOC", "Documento", "C", 15, 0, "@!"})
+    AAdd(aCampos, {"D2_QUANT", "Quantidade", "N", 13, 3, "@E 999,999,999.999"})
+    AAdd(aCampos, {"D2_VALOR", "Valor", "N", 13, 2, "@E 999,999,999.99"})
+
+    // Cria uma tabela temporária para o alias
+    oTable := FWTemporaryTable():New()
+    oTable:SetFields({{"D2_EMISSAO", "D", 8, 0}, {"D2_DOC", "C", 15, 0}, {"D2_QUANT", "N", 13, 3}, {"D2_VALOR", "N", 13, 2}})
+    oTable:Create()
+    cAliasHist := oTable:GetAlias()
+/*
+    // Executa a consulta SQL e insere os dados na tabela temporária
+    If TCSqlExec(cQuery, cAliasHist) < 0
+        MsgStop("Erro ao executar a consulta SQL: " + TCSQLError(), "Erro")
+        Return
+    EndIf
+*/
+    // Seleciona o alias criado
+    DbSelectArea(cAliasHist)
+
+    // Cria o browse para exibir o histórico de vendas
+    oBrowseHist := FWMBrowse():New()
+    oBrowseHist:SetAlias(cAliasHist)
+    oBrowseHist:SetDescription(cTitulo)
+
+    // Adiciona as colunas ao browse
+    For nPos := 1 To Len(aCampos)
+        oColumn := FWBrwColumn():New()
+        oColumn:SetData(aCampos[nPos, 1]) // Nome do campo
+        oColumn:SetTitle(aCampos[nPos, 2]) // Título da coluna
+        oColumn:SetType(aCampos[nPos, 3]) // Tipo do campo
+        oColumn:SetSize(aCampos[nPos, 4]) // Tamanho da coluna
+        oColumn:SetDecimal(aCampos[nPos, 5]) // Casas decimais
+        oColumn:SetPicture(aCampos[nPos, 6]) // Máscara
+        oBrowseHist:SetColumns({oColumn})
+    Next
+
+    // Configurações adicionais do browse
+    oBrowseHist:DisableDetails()
+    oBrowseHist:SetAmbiente(.F.)
+    oBrowseHist:SetWalkThru(.F.)
+    oBrowseHist:ForceQuitButton()
+
+    // Ativa o browse
+    oBrowseHist:Activate()
+
+Return
