@@ -75,8 +75,18 @@
 //Static cSayUltCMP	:= ""
 //Static cSayUltVND   := ""
 
-//====================================
-
+/*/{Protheus.doc} ZFATF025
+Função para inclusão Previsao
+@author 	DAC
+@since 		10/04/2024
+@version 	undefined
+@param 		
+@type 		Static function
+@project    GAP167  Previsao de Faturamento
+@ Obs		
+@history    GAP228 -Integração Faturamento Autoware DAC 24/04/2025
+					Atualização para nova importação Autoware
+/*/
 User Function ZFATF025(_oSay)
 Private TelWindow 	:= TelAcWindow():New("SB1")	
 Private oArea    
@@ -164,16 +174,18 @@ Class TelAcWindow
 	Method ZFT25Change()
 EndClass
 
-/* ----------------------------------------------------------------------------
-
-TelAcWindow:New()
-
+/*/{Protheus.doc} TelAcWindow:New()
 Cria uma nova instÃ¢ncia da classe TelAcWindow. 
-
-RestriÃ§Ã£o: New() apenas inicializa os atributos. Para a construÃ§Ã£o de
-interfaces Ã© necessÃ¡rio a chamada do mÃ©todo Init().
-
----------------------------------------------------------------------------- */
+@author 	DAC
+@since 		10/04/2024
+@version 	undefined
+@param 		
+@type 		Classe
+@project    GAP167  Previsao de Faturamento
+@ Obs		Restrião: New() apenas inicializa os atributos. Para a construção de
+			interfaces e necesario a chamada do metodo Init().
+@history    
+/*/
 Method New(cAliasFile) Class TelAcWindow
 Begin Sequence
 	Self:oDlg 			:= Nil
@@ -209,24 +221,36 @@ Begin Sequence
 	//Self:oSayDescPrd 	:= Nil
 	Self:oSayUltCMP 	:= Nil
 	Self:oSayUltVND 	:= Nil
-
-
 End Begin
 Return Self
 
-/* ----------------------------------------------------------------------------
-TelAcWindow:Show()
+/*/{Protheus.doc} TelAcWindow:Show()
 Exibe a tela do gestor.
----------------------------------------------------------------------------- */
+@author 	DAC
+@since 		10/04/2024
+@version 	undefined
+@param 		
+@type 		Classe
+@project    GAP167  Previsao de Faturamento
+@ Obs		
+@history    
+/*/
+
 Method Show() Class TelAcWindow
 	Self:oDlg:Activate()
-Return
+Return Nil 
 
-/* ----------------------------------------------------------------------------
-TelAcWindow:CreateLeftColumn()
+/*/{Protheus.doc} TelAcWindow:CreateLeftColumn()
 Cria os painÃ©is do lado esquerdo, de acordo com o gestor utilizado:
-Contas a Receber, Contas a Pagar ou Tesouraria:
----------------------------------------------------------------------------- */
+@author 	DAC
+@since 		10/04/2024
+@version 	undefined
+@param 		
+@type 		Classe
+@project    GAP167  Previsao de Faturamento
+@ Obs		
+@history    
+/*/
 Method CreateLeftColumn() Class TelAcWindow
 
 Begin Sequence
@@ -283,11 +307,17 @@ End Sequence
 Return
 
 
-/* ----------------------------------------------------------------------------
-TelAcWindow:CreateCenterColumn()
-Cria os painÃ©is centrais, de acordo com o gestor utilizado: Contas a Receber,
-Contas a Pagar ou Tesouraria:
----------------------------------------------------------------------------- */
+/*/{Protheus.doc} TelAcWindow:CreateCenterColumn()
+Cria os paineis centrais, de acordo com o gestor utilizado
+@author 	DAC
+@since 		10/04/2024
+@version 	undefined
+@param 		
+@type 		Classe
+@project    GAP167  Previsao de Faturamento
+@ Obs		
+@history    
+/*/
 Method CreateCenterColumn() Class TelAcWindow
 Local _oRelac
 
@@ -390,11 +420,17 @@ End Begin
 Return Nil
 
 
-/* ----------------------------------------------------------------------------
-TelAcWindow:CreateRightColumn()
-Cria os painÃ©is do lado direito, de acordo com o gestor utilizado:
-Contas a Receber, Contas a Pagar ou Tesouraria:
----------------------------------------------------------------------------- */
+/*/{Protheus.doc} TelAcWindow:CreateRightColumn()
+Cria os paineis do lado direito, de acordo com o gestor utilizado
+@author 	DAC
+@since 		10/04/2024
+@version 	undefined
+@param 		
+@type 		Classe
+@project    GAP167  Previsao de Faturamento
+@ Obs		
+@history    
+/*/
 Method CreateRightColumn() Class TelAcWindow
 //Local oTelWindow := Self
 
@@ -723,7 +759,7 @@ Local _cCodPrev
 		FwMsgRun(,{ |_oSay| U_XZFT19FT(_cFilPrev, _cCodPrev, @_oSay) }, "Selecionando dados", "Aguarde...")  
 	ElseIf _nOpc ==  3  //inclusão
 		_nRegZZN := 0
-		ZFATF025Inclui(.F.)
+		ZFATF025Inclui()
 		Self:_oBrowseZZN:GoTop(.T.)
 		Self:_oBrowseZZN:Refresh(.T.)
 		ZFAT025Total( ZZN->ZZN_FILIAL, ZZN->ZZN_CODPRV,  /*_lCarrega*/)
@@ -754,26 +790,28 @@ Função para inclusão de nova previsao
 @type 		Static function
 @project    GAP167  Previsao de Faturamento
 @ Obs		
-@history    
+@history    GAP228 -Integração Faturamento Autoware DAC 24/04/2025
+					Atualização para nova importação Autoware
 /*/
-Static Function ZFATF025Inclui(  _lFatPrevAnt)
-Local _cChave		:= ""
-Local _lRet			:= .T.
-Local _lFatAuto		:= .F.
-Local _aPrev		:= {}
-Local _cPrev
-Local _nPos
-Local _oSay
-
-Default _lFatPrevAnt 	:= SuperGetMV('CMV_PEC060', .F., .T.)  //indica se trara dados da previsão antiga na integração Autoware
+Static Function ZFATF025Inclui( )
+Local _lRet			:= .F.			As Logical
+Local _aPrev		:= {}			As Array 
+Local _aParamPrev	:= {}			As Array
+Local _cChave		:= "" 			As Character
+Local _cPrev						As Character
+Local _nPos							As Numeric
+Local _oSay							As Object
 
 Begin Sequence
-	
+	//GAP228 -Integração Faturamento Autoware DAC 24/04/2025
+	//Abre parametros para separação dos pedidos
+	If !ZFAT025PAR(@_aParamPrev)
+		Break 
+	Endif 
 	//Garantir que o processamento seja unico
 	_cChave		:= AllTrim(FWCodEmp())+"ZFATF025"
 	If !LockByName(_cChave,.T.,.T.)  
 		//tentar locar por 10 segundos caso não consiga não prosseguir
-		_lRet := .F.
 		For _nPos := 1 To 10
 			Sleep( 3000 ) // Para o processamento por 3 segundos
 			If LockByName("_cChave",.T.,.T.)
@@ -789,19 +827,11 @@ Begin Sequence
 	If !MsgYesNo("Deseja criar nova Previsão dos Pedidos Autoware ?") 
 		Break
 	Endif 
-
 	//MONTA qUERY
-	For _nPos := 1 To 2  
-		//GAP228-Integração Faturamento Autoware 08/01/2025 
-		//Caso não controla Faturamento Anterior somente pegara itens no SC6 que possuam indicação PREVISÃO no campo XCODPREV	
-		If ! _lFatPrevAnt .and. _nPos == 1  
-			Loop
-		EndIf
-		_lFatAuto := If(_nPos == 1,.F.,.T. ) 
-		If FwMsgRun(,{ |_oSay| ZFATF025Qry(_lFatAuto, /*_nRegZZN*/, /*_aMsgErro*/, @_oSay ) }, "Processando ", "Aguarde...")  
-			AAdd(_aPrev,ZZN->ZZN_CODPRV) 
-		Endif 	
-	Next
+	If FwMsgRun(,{ |_oSay| ZFATF025Qry( _aParamPrev, /*_nRegZZN*/, /*_aMsgErro*/, @_oSay ) }, "Processando ", "Aguarde...")  
+		AAdd(_aPrev,ZZN->ZZN_CODPRV) 
+	Endif 	
+
 	If Len(_aPrev) > 0 
 		_cPrev := ""
 		For _nPos := 1 to Len(_aPrev)
@@ -819,9 +849,74 @@ Endif
 Return _lRet
 
 
+/*/{Protheus.doc} ZFAT025PAR
+Solicitado inclusão de parametros para seleção de itens para previsão
+@author 	DAC
+@since 		24/04/2025
+@version 	undefined
+@param 		
+@type 		Static function
+@ Obs		
+@history    GAP228 -Integração Faturamento Autoware DAC 24/04/2025
+					Atualização para nova importação Autoware
+/*/
+Static Function ZFAT025PAR(_aRet, _lCarrega)
+Local _aParamBox    := {}										As Array
+Local _cCliDe 		:= Space(TamSx3("C5_CLIENTE")[01])			As Character
+Local _cLojaDe		:= Space(TamSx3("C5_LOJACLI")[01])			As Character
+Local _cCliAte		:= Replicate("Z",TamSx3("C5_CLIENTE")[01])	As Character
+Local _cLojaAte		:= Replicate("Z",TamSx3("C5_LOJACLI")[01])	As Character	
+Local _cCodPrdDe 	:= Space(TamSx3("C6_PRODUTO")[01])			As Character
+Local _cCodPrdAte 	:= Replicate("Z",TamSx3("C6_PRODUTO")[01])	As Character
+Local _cPedAutoDe 	:= Space(TamSx3("C6_PEDCLI")[01])			As Character
+Local _cPedAutoAte 	:= Replicate("Z",TamSx3("C6_PEDCLI")[01])	As Character	
+Local _dDatIni      := Date() - 360								As Date 
+Local _dDatfin      := Date()									As Date 
+Local _bRet         := {||.T.}									As Block
+
+Default _lCarrega   := .T.
+Default _aRet       := {}
+	//ja deixa campos previamente preenchidos
+    Aadd(_aParamBox, {1, "Cliente De"          ,_cCliDe 		, "@!",,"SA1"    ,, 050	, .F.	})      //01
+    Aadd(_aParamBox, {1, "Loja De"             ,_cLojaDe 		, "@!",,         ,, 020	, .F.	})      //02
+    Aadd(_aParamBox, {1, "Cliente Ate"         ,_cCliAte 		, "@!",,"SA1"    ,, 050	, .F.	})      //03
+    Aadd(_aParamBox, {1, "Loja Ate"            ,_cLojaAte 		, "@!",,         ,, 020	, .F.	})      //04
+    Aadd(_aParamBox, {1, "Produto De"          ,_cCodPrdDe 		, "@!",,"SB1"    ,, 090	, .F.	})      //05
+    Aadd(_aParamBox, {1, "Produto Ate"         ,_cCodPrdAte 	, "@!",,"SB1"    ,, 090	, .F.	})      //06
+    Aadd(_aParamBox, {1, "Pedido Autoware De"  ,_cPedAutoDe 	, "@!",,         ,, 050	, .F.	})      //06
+    Aadd(_aParamBox, {1, "Pedido Autoware Ate" ,_cPedAutoAte 	, "@!",,         ,, 050	, .F.	})      //09
+    Aadd(_aParamBox, {1, "Data Emissao De"     ,_dDatIni        , "@D",,         ,, 060	, .F.	})      //24
+    Aadd(_aParamBox, {1, "Data Emissao Ate"    ,_dDatfin        , "@D",,         ,, 060	, .F.	})      //25
+
+    //Carregar e abrir perguntas
+    If _lCarrega
+        _bRet := ParamBox(_aParamBox, "Parametros para selecao dos dados"	, @_aRet, , , .T. /*lCentered*/, 0, 0, , , .T. /*lCanSave*/, .T. /*lUserSave*/)
+        If !_bRet
+            ApMsgStop("Rotina cancelada!", "Atencao")
+            Return(.F.)
+        EndIf
+    Else 
+    	//somente retorna o resultado do paramentro zerado
+        _aRet := _aParamBox
+        _bRet := .T.
+    Endif   
+Return _bRet
 
 
-//Localizar quantos chassis disponíveis possuem para o Produto
+
+
+/*/{Protheus.doc} ZFATF025QChassi
+Localizar quantos chassis disponíveis possuem para o Produto
+@author 	DAC
+@since 		10/04/2024
+@version 	undefined
+@param 		
+@type 		Static function
+@project    GAP167  Previsao de Faturamento
+@ Obs		
+@history    
+/*/
+
 Static Function ZFATF025QChassi(_cCodProd, _cFabMod)
 Local _cAlias 		:= GetNextAlias()
 Local _cQuery 		:= ""
@@ -1051,32 +1146,41 @@ Return Nil
 
 
 //Inclusão de Nova Previsão
-Static Function ZFATF025Qry( _lFatPrevNova, _nRegZZN, _aMsgErro, _oSay )
-Local _cAliasPesq 	AS Character
-Local _cAliasPrev 	AS Character
-Local _cNumPrev		AS Character
-Local _cMens		AS Character
-Local _cQuery		AS Character
-Local _cStatusPrev	AS Character
-Local _lRet 		AS Logical
-Local _lJob			AS Logical	
-Local _lGrava		AS Logical
-Local _aMsg 		AS Array
-Local _aCab			AS Array
-Local _aItens		AS Array
-Local _aAux			AS Array
-Local _nStatus		AS Numeric
-Local _nOper		AS Numeric
-Local _nQtdeLib		AS Numeric
-Local _nPos			AS Numeric
-Local _nQtdeChassi	AS Numeric
-Local _nQtdeReg		As Numeric
-Local _dEmissao		As Date
-Local _cStatusPrevisao  := "120"    As Character  	//item em previsao sem Empenho 
-Local _cStatusNPrevisao := "121"    As Character  	//item em previsao sem Empenho
+Static Function ZFATF025Qry( _aParamPrev, _nRegZZN, _aMsgErro, _oSay )
+Local _cAliasPesq 												AS Character
+Local _cAliasPrev 												AS Character
+Local _cNumPrev													AS Character
+Local _cMens													AS Character
+Local _cQuery													AS Character
+Local _cStatusPrev												AS Character
+Local _lRet 													AS Logical
+Local _lJob														AS Logical	
+Local _lGrava													AS Logical
+Local _aMsg 													AS Array
+Local _aCab														AS Array
+Local _aItens													AS Array
+Local _aAux														AS Array
+Local _nStatus													AS Numeric
+Local _nOper													AS Numeric
+Local _nQtdeLib													AS Numeric
+Local _nPos														AS Numeric
+Local _nQtdeChassi												AS Numeric
+Local _nQtdeReg													As Numeric
+Local _dEmissao													As Date
+Local _cStatusPrevisao  := "120"    							As Character  	//item em previsao sem Empenho 
+Local _cStatusNPrevisao := "121"    							As Character  	//item em previsao sem Empenho
 
+Local _cCliDe 		:= _aParamPrev[01]							As Character
+Local _cLojaDe		:= _aParamPrev[02]							As Character
+Local _cCliAte		:= _aParamPrev[03]							As Character
+Local _cLojaAte		:= _aParamPrev[04]							As Character	
+Local _cCodPrdDe 	:= _aParamPrev[05]							As Character
+Local _cCodPrdAte 	:= _aParamPrev[06]							As Character
+Local _cPedAutoDe 	:= _aParamPrev[07]							As Character
+Local _cPedAutoAte 	:= _aParamPrev[08]							As Character	
+Local _dDatIni      := _aParamPrev[09]							As Date 
+Local _dDatfin      := _aParamPrev[10]							As Date 
 
-Default _lFatPrevNova	:= .F.
 Default _nRegZZN		:= 0  
 Default _aMsgErro  		:= {}
 //Default _oSay 		:= Nil
@@ -1097,7 +1201,7 @@ Begin Sequence
 	ZZN->(DbSetOrder(1))
 	ZZP->(DbSetOrder(1))
 	If !Softlock("ZZN") // Travar  ZZN
-		_cMens := "Não foi possivel passar ZZN para exclusivo"
+		_cMens := "Nao foi possivel passar ZZN para exclusivo"
 		Aadd(_aMsg, _cMens)
 		Break	
 	EndIf
@@ -1120,11 +1224,11 @@ Begin Sequence
 	Endif	
 
 	If ! _lJob
-		_oSay:SetText("Aguarde Atualizando itens Pedido de Venda "+If(_lFatPrevNova,"Nova Importação ","")+"... Hora: "+Time() )
+		_oSay:SetText("Aguarde Atualizando itens Pedido de Venda... Hora: "+Time() )
 		ProcessMessage()
 	Endif 
 
-	If _lFatPrevNova .And. SC6->(FieldPos("C6_XIDITEM")) == 0  //Indica que a importação é nova  
+	If SC6->(FieldPos("C6_XIDITEM")) == 0  //Indica que a importação é nova  
 		_cMens := "Campo C6_XIDITEM não criado "+CrLf 
 		Aadd(_aMsg, _cMens)
 		Break 
@@ -1149,7 +1253,10 @@ Begin Sequence
 		_cQuery += " 						ELSE 	0 " 										+CrLf
 		_cQuery += " 						END  "												+CrLf
       	_cQuery += " WHERE SC6.D_E_L_E_T_  	= ' ' "												+CrLf
-		_cQuery += " 	AND SC6.C6_XFILPVR 	= '" + FwXFilial("ZZN") + "' "						+CrLf
+        //GAP228 -Integração Faturamento Autoware DAC 25/04/2025
+		//Somente gerar Previsão dos itens na filial posicionada
+		_cQuery += " 	AND SC6.C6_FILIAL 	= '" + FwXFilial("SC6") + "' "						+CrLf
+		//_cQuery += " 	AND SC6.C6_XFILPVR 	= '" + FwXFilial("ZZN") + "' "						+CrLf
 		//GAP228-Integração Faturamento Autoware 01/10/2024 = Somente permitir seleção de registros não importados pela Autoware
 		//Fazer a separação da nova importação e da antiga o campo C6_XIDITEM nova importação
     	_cQuery += "    AND SC6.C6_XCODPVR	= '" + Space(TamSX3("C6_XCODPVR")[1]) + "' "		+CrLf
@@ -1158,16 +1265,23 @@ Begin Sequence
     	_cQuery += "    AND SC6.C6_QTDVEN  	> SC6.C6_QTDENT "									+CrLf
     	_cQuery += "    AND SC6.C6_NOTA     =  ' ' "											+CrLf
     	_cQuery += "    AND SC6.C6_BLQ      =  ' ' "											+CrLf
+
 		//GAP228-Integração Faturamento Autoware 08/01/2025 
+   		_cQuery += "    AND SC6.C6_CLI      BETWEEN '" + _cCliDe + "' 			AND '" + _cCliAte 		+ "'"	+CrLf
+   		_cQuery += "    AND SC6.C6_LOJA     BETWEEN '" + _cLojaDe + "' 			AND '" + _cLojaAte 		+ "'"	+CrLf
+   		_cQuery += "    AND SC6.C6_PRODUTO  BETWEEN '" + _cCodPrddE + "' 		AND '" + _cCodPrdAte 	+ "'"	+CrLf
+   		_cQuery += "    AND SC6.C6_PEDCLI 	BETWEEN '" + _cPedAutoDe + "' 		AND '" + _cPedAutoAte 	+ "'"	+CrLf
+   		//_cQuery += "    AND SC5.C5_EMISSAO	BETWEEN '" + DtoS(_dDatIni) + "'	AND '" + DtoS(_dDatfin) + "'"	+CrLf
 		//Validar uma data limite
-		/*
   		_cQuery += " 	AND EXISTS ( "														+CrLf
-  		_cQuery += " 				SELECT SC5.C5_EMISSAO"									+CrLf
+  		_cQuery += " 				SELECT SC5.C5_NUM"										+CrLf
   		_cQuery += " 				FROM "+ RetSqlName("SC5")+ " SC5 " 						+CrLf
-    	_cQuery += " 				WHERE 	SC5.D_E_L_E_T_   	= ' ' "						+CrLf
-		_cQuery += " 					AND SC5.C5_FILIAL 	= '" + FwXFilial("SC5") + "' "	+CrLf
+    	_cQuery += " 				WHERE 	SC5.D_E_L_E_T_  = ' ' "							+CrLf
+		_cQuery += " 					AND SC5.C5_FILIAL 	= SC6.C6_FILIAL   "				+CrLf
 		_cQuery += " 					AND SC5.C5_NUM		= SC6.C6_NUM "					+CrLf
-		_cQuery += " 					AND SC5.C5_EMISSAO 	>= '" + DtoS(_dEmissao) + "' "	+CrLf
+    	_cQuery += "      				AND SC5.C5_CLIENTE 	= SC6.C6_CLI  "					+CrLf
+    	_cQuery += "      				AND SC5.C5_LOJACLI 	= SC6.C6_LOJA  "				+CrLf
+   		_cQuery += "    				AND SC5.C5_EMISSAO	BETWEEN '" + DtoS(_dDatIni) + "'	AND '" + DtoS(_dDatfin) + "'"	+CrLf
   		_cQuery += "  			) "															+CrLf
 		*/
 		_nStatus := TCSqlExec(_cQuery)
@@ -1179,7 +1293,7 @@ Begin Sequence
 
 		If _lGrava
 			If ! _lJob
-				_oSay:SetText("Aguarde Selecionando itens Previsao "+If(_lFatPrevNova,"Nova Importação ","")+"... Hora: "+Time() )
+				_oSay:SetText("Aguarde Selecionando itens Previsao... Hora: "+Time() )
 				ProcessMessage()
 			Endif
 			_nQtdeReg		:= 0
@@ -1213,7 +1327,7 @@ Begin Sequence
     			    AND SB1.B1_COD     	= SC6.C6_PRODUTO 
     			    AND SB1.B1_GRUPO   	= 'VEIA' 
 				WHERE  	SC6.%notDel% 
-					AND SC6.C6_XFILPVR 	= %xFilial:ZZP%  
+					AND SC6.C6_XFILPVR 	= %xFilial:ZZN%  
 					AND SC6.C6_XCODPVR 	= %Exp:_cNumPrev% 
     		 		AND SC6.C6_QTDVEN  	> SC6.C6_QTDENT 
     		 		AND SC6.C6_NOTA     = ' ' 
@@ -1246,7 +1360,7 @@ Begin Sequence
 		Endif 
 		If _lGrava	.And. _nQtdeReg > 0
 			If ! _lJob
-				_oSay:SetText("Aguarde Gravando itens Previsao "+If(_lFatPrevNova,"Nova Importação ","")+"... Hora: "+Time() )
+				_oSay:SetText("Aguarde Gravando itens Previsao... Hora: "+Time() )
 				ProcessMessage()
 			Endif
 			//Efetua a gravação ZZN e ZZP
