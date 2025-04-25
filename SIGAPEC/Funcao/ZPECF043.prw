@@ -63,7 +63,12 @@ Begin Sequence
 		oBrowse:SetWalkThru(.F.)
 		oBrowse:ForceQuitButton()    
 
-		oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestão de Compras", "Aguarde...")  },,,, .F., 2 )  
+		// Botão para processar o calculo da sugestão de compras
+		oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestão de Compras", "Aguarde...")  },,,, .F., 2 )
+		// Botão para histórico de vendas
+		oBrowse:AddButton("Histórico"  	, { || FwMsgRun(,{ | _oSay | ProcHist( @_oSay) } , "Calculando Histórico de Vendas", "Aguarde...")  },,,, .F., 2 )
+		// Botão para produtos similares
+		oBrowse:AddButton("Similares"  	, { || FwMsgRun(,{ | _oSay | ProcSimi( @_oSay) } , "Calculando Produtos Similares", "Aguarde...")  },,,, .F., 2 )
 
 		oBrowse:Refresh(.T.) // Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 		oBrowse:Activate() 
