@@ -207,6 +207,7 @@ Static Function ReportPrint(oReport)
 	Local nVlIPIPres	:= 0
 	Local nDesconto     := 0
     Local nDesVrIcms    := 0
+    Local nRecno        := 0
     //Monta Tmp
     zTmpRadio3()
 
@@ -563,6 +564,7 @@ Static Function ReportPrint(oReport)
         oSection:Cell( "MensNFS"     ):SetValue( cMensNFS                ) //--Mensagem NFS	
         oSection:Cell( "VlrTrib"     ):SetValue( (cAliasTMP)->( F2_TOTFED + F2_TOTEST ) ) //--Vlr. Aprox. dos Tributos	
         oSection:Cell( "F4_DUPLIC"   ):SetValue( Alltrim( (cAliasTMP)->F4_DUPLIC ) ) //--Gera Duplicata   
+        oSection:Cell( "FT_R_E_C__O_"    ):SetValue( Alltrim( STR((cAliasTMP)->SFT_RECNO) ) ) //--Recno do SFT
         //oSection:Cell( "WRK_CHASSI"  ):SetValue( Alltrim( (cAliasTMP)->VRK_CHASSI ) ) //--Gera Duplicata   
 
         oSection:PrintLine()
@@ -595,6 +597,7 @@ Static Function zTmpRadio3()
 	cQuery += CRLF + "        FT_BASEICM, FT_ALIQICM, FT_VALICM , C6_CHASSI , "
 	cQuery += CRLF + "        FT_BASEIPI, FT_ALIQIPI, FT_VALIPI , FT_BRETPIS, FT_ARETPIS, FT_VRETPIS, FT_BRETCOF, FT_ARETCOF, FT_VRETCOF, "
 	cQuery += CRLF + "        FT_BASERET, FT_ICMSRET, FT_DIFAL  , "
+    cQuery += CRLF + "        SFT.R_E_C_N_O_ SFT_RECNO, "
 	cQuery += CRLF + "        D2_BASIMP6, D2_ALQIMP6, D2_VALIMP6, "
 	cQuery += CRLF + "        D2_BASIMP5, D2_ALQIMP5, D2_VALIMP5, "
 	cQuery += CRLF + "        FT_BASEPIS, FT_ALIQPIS, FT_VALPIS , F2_TOTFED , F2_TOTEST, "
@@ -723,7 +726,7 @@ Static Function zTmpRadio3()
 	cQuery += CRLF + "          D2_DESC   , D2_DESCON , FT_CLASFIS, D2_DESCZFP, D2_DESCZFC, D2_TIPO   ,"
 	cQuery += CRLF + "          FT_BASEICM, FT_ALIQICM, FT_VALICM , C6_CHASSI ,"
 	cQuery += CRLF + "          FT_BASEIPI, FT_ALIQIPI, FT_VALIPI , FT_BRETPIS, FT_ARETPIS, FT_VRETPIS, FT_BRETCOF, FT_ARETCOF, FT_VRETCOF, "
-	cQuery += CRLF + "          FT_BASERET, FT_ICMSRET, FT_DIFAL  , "
+	cQuery += CRLF + "          FT_BASERET, FT_ICMSRET, FT_DIFAL  , SFT.R_E_C_N_O_, "
  	cQuery += CRLF + "          D2_BASIMP6, D2_ALQIMP6, D2_VALIMP6, " 
  	cQuery += CRLF + "          D2_BASIMP5, D2_ALQIMP5, D2_VALIMP5, "
  	cQuery += CRLF + "          FT_BASEPIS, FT_ALIQPIS, FT_VALPIS , F2_TOTFED , F2_TOTEST , "
