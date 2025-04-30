@@ -18,7 +18,6 @@ Rotina para o calculo da Sugestão de Compras
 /*/
 User Function ZPECF043()
 
-//Local aArea		:= FWGetArea()
 Local nPos
 Local cTitulo	:= "Sugestao de Compras"
 Local oColumn
@@ -28,6 +27,7 @@ Static aBrow 	 := {}
 Static _aParam	 := {}
 Static cAliasSai := GetNextAlias()
 
+Static _cData := ""
 
 Begin Sequence
 
@@ -64,11 +64,11 @@ Begin Sequence
 		oBrowse:ForceQuitButton()    
 
 		// Botão para processar o calculo da sugestão de compras
-		oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestão de Compras", "Aguarde...")  },,,, .F., 2 )
+		oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestão de Compras", "Aguarde..."	)  },,,, .F., 2 )
 		// Botão para histórico de vendas
-		oBrowse:AddButton("Histórico"  	, { || FwMsgRun(,{ | _oSay | ProcHist( @_oSay) } , "Calculando Histórico de Vendas", "Aguarde...")  },,,, .F., 2 )
+		oBrowse:AddButton("Histórico"  	, { || FwMsgRun(,{ | _oSay | ProcHist( @_oSay) } , "Calculando Histórico de Vendas", "Aguarde..."	)  },,,, .F., 2 )
 		// Botão para produtos similares
-		oBrowse:AddButton("Similares"  	, { || FwMsgRun(,{ | _oSay | ProcSimi( @_oSay) } , "Calculando Produtos Similares", "Aguarde...")  },,,, .F., 2 )
+		oBrowse:AddButton("Similares"  	, { || FWMsgRun(,{ | _oSay | ZPECF30ITS() 		}, "Itens Relacionados"	, "Localizando"				) },,,, .F., 2 )
 
 		oBrowse:Refresh(.T.) // Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 		oBrowse:Activate() 
@@ -261,7 +261,7 @@ Return _lRet
 /*/
 Static Function BusDad( _aRet , _oSay )
 
-Local oTable
+Local _oTable
 Local nPos			:= 0
 Local aStru			:= {}
 Local aCampos		:= {}
@@ -271,7 +271,7 @@ Local _cCodProdDe	:= ""
 Local _cCodProdAte	:= ""
 Local _cMarca		:= ""
 Local _cGrupo		:= ""
-Local _cData		:= ""
+//Local _cData		:= ""
 Local cCobM			:= "" // Dias de Cobertura + Transit Time (Maritimo)
 Local cCobA			:= "" // Dias de Cobertura + Transit Time (Aereo)
 Local _nPeriodo		:= 0
@@ -352,12 +352,12 @@ Begin Sequence
 
     Next
 
-    oTable := FWTemporaryTable():New()
-    oTable:SetFields(aStru)
-    oTable:Create()
-    cAliasSai := oTable:GetAlias()
+    _oTable := FWTemporaryTable():New()
+    _oTable:SetFields(aStru)
+    _oTable:Create()
+    cAliasSai := _oTable:GetAlias()
 
-    cTable := oTable:GetRealName()
+    cTable := _oTable:GetRealName()
 
 	// Carrega campos da tabela temporaria
     cQrySai := "INSERT INTO "+cTable+"	"																						+ (Chr(13)+Chr(10))
@@ -625,16 +625,22 @@ Return Max(nMeses, 0) // Garante que o retorno seja sempre 0 ou maior
 /*/
 Static Function ProcHist(_oSay)
 
-    Local cProduto := (cAliasSai)->D2_COD // Obtém o código do produto posicionado
-    Local oBrowseHist
-    Local cTitulo  := "Histórico de Vendas - Produto: " + cProduto
-    Local cQuery   := ""
-    Local oColumn
-    Local nPos
-    Local aCampos  := {}
-    Local oTable   := Nil
+Local cProduto	:= (cAliasSai)->D2_COD // Obtém o código do produto posicionado
+Local cTitulo	:= "Histórico de Vendas - Produto: " + cProduto
+Local oColumn
 
-    Static cAliasHist := GetNextAlias()
+Local aBrow		:= {}
+Local oBrowseHist
+Local cAliasHist := GetNextAlias()
+    
+Local cQuery	:= ""
+Local cTable	:= ""
+Local nPos		:= 0
+Local aCampos	:= {}
+Local aStru		:= {}
+Local oTable	:= Nil
+
+Begin Sequence
 
     // Verifica se há um produto posicionado
     If Empty(cProduto)
@@ -642,59 +648,211 @@ Static Function ProcHist(_oSay)
         Return
     EndIf
 
-    // Monta a consulta SQL para buscar o histórico de vendas
-    cQuery := "SELECT SD2.D2_EMISSAO, SD2.D2_DOC, SD2.D2_QUANT, SD2.D2_VALOR " + CRLF
-    cQuery += "FROM " + RetSqlName("SD2") + " SD2 " + CRLF
-    cQuery += "WHERE SD2.D_E_L_E_T_ = ' ' " + CRLF
-    cQuery += "  AND SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' " + CRLF
-    cQuery += "  AND SD2.D2_COD = '" + cProduto + "' " + CRLF
-    cQuery += "ORDER BY SD2.D2_EMISSAO DESC"
+	If !Empty(cAliasHist) .And. Select((cAliasHist)) <> 0
 
+		(cAliasHist)->(DbCloseArea())
+		Ferase(cAliasHist+GetDBExtension())
+
+	Endif
+
+	aCampos := {}
     // Define os campos para o browse
-    AAdd(aCampos, {"D2_EMISSAO", "Data", "D", 10, 0, "@D"})
-    AAdd(aCampos, {"D2_DOC", "Documento", "C", 15, 0, "@!"})
-    AAdd(aCampos, {"D2_QUANT", "Quantidade", "N", 13, 3, "@E 999,999,999.999"})
-    AAdd(aCampos, {"D2_VALOR", "Valor", "N", 13, 2, "@E 999,999,999.99"})
+	//			  { Alias	, Campo			, Tipo	, Titulo				, Tamanho	, Decimal	, Pict 				   	, Browse	}
+    AAdd(aCampos, {""		, "MES"			, "C"	, "Mes"					, 10		, 0			, 						, .T.		})	// [1] Data
+    AAdd(aCampos, {"SD2"	, "QTD_VEND"	, "N"	, "Quantidade Vendida"	, 11		, 2			, "@E 99999999.99"		, .T.		})	// [2] Quantidade
+
+	aBrow	:= {}	// Apresenta no Browse
+	aStru	:= {}	// Estrutura do Banco
+
+    For nPos := 1 To Len(aCampos)
+
+		If aCampos[nPos,Len(aCampos[nPos])]		//Valida se a coluna irá para o Browse
+
+            Aadd(aBrow,{ aCampos[nPos,4],;		//titulo
+                            aCampos[nPos,2],;	//campo
+                            aCampos[nPos,3],;	//tipo
+                            aCampos[nPos,5],;	//tamanho    
+                            aCampos[nPos,6],;	//decimal
+                            aCampos[nPos,7],;	//pict
+                            "";					//Combo
+                        })
+
+        Endif
+
+        Aadd(aStru, { aCampos[nPos,02], aCampos[nPos,03], aCampos[nPos,05], aCampos[nPos,06] })
+
+    Next
 
     // Cria uma tabela temporária para o alias
     oTable := FWTemporaryTable():New()
-    oTable:SetFields({{"D2_EMISSAO", "D", 8, 0}, {"D2_DOC", "C", 15, 0}, {"D2_QUANT", "N", 13, 3}, {"D2_VALOR", "N", 13, 2}})
+    oTable:SetFields(aStru)
     oTable:Create()
     cAliasHist := oTable:GetAlias()
-/*
-    // Executa a consulta SQL e insere os dados na tabela temporária
-    If TCSqlExec(cQuery, cAliasHist) < 0
-        MsgStop("Erro ao executar a consulta SQL: " + TCSQLError(), "Erro")
-        Return
-    EndIf
-*/
-    // Seleciona o alias criado
-    DbSelectArea(cAliasHist)
+
+	cTable := oTable:GetRealName()
+
+	// Carrega campos da tabela temporaria
+    cQuery := " INSERT INTO "+cTable+"	"								+ (Chr(13)+Chr(10))
+    cQuery += "("
+    For nPos := 01 To Len(aStru)
+        cQuery += aStru[nPos,1]
+		If nPos < Len(aStru)
+			cQuery += ", "
+		EndIf
+    NEXT nPos
+    cQuery += ") "																						+ CRLF	
+    // Monta a consulta SQL para buscar o histórico de vendas
+	cQuery += "WITH MESES AS ( " 																		+ CRLF
+	cQuery += "  SELECT TO_CHAR(ADD_MONTHS(TRUNC(SYSDATE, 'MM'), -LEVEL + 1), 'YYYY/MM') AS MES " 		+ CRLF
+	cQuery += "  FROM DUAL " 																			+ CRLF
+	cQuery += "  CONNECT BY LEVEL <= 12 " 																+ CRLF
+	cQuery += "), " 																					+ CRLF
+	cQuery += "VENDAS AS ( " 																			+ CRLF
+	cQuery += "  SELECT " 																				+ CRLF
+	cQuery += "    TO_CHAR(TO_DATE(SD2.D2_EMISSAO, 'YYYYMMDD'), 'YYYY/MM') AS MES, " 					+ CRLF
+	cQuery += "    SUM(SD2.D2_QUANT) AS QTD_VEND " 														+ CRLF
+	cQuery += "  FROM " + RetSqlName("SD2") + " SD2 " 													+ CRLF
+	cQuery += "  WHERE SD2.D_E_L_E_T_ = ' ' " 															+ CRLF
+	cQuery += "    AND SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' " 									+ CRLF
+	cQuery += "    AND SD2.D2_COD = '" + cProduto + "' " 												+ CRLF
+	cQuery += "    AND TO_DATE(SD2.D2_EMISSAO, 'YYYYMMDD') >= ADD_MONTHS(TRUNC(SYSDATE, 'MM'), -12) "	+ CRLF
+	cQuery += "  GROUP BY TO_CHAR(TO_DATE(SD2.D2_EMISSAO, 'YYYYMMDD'), 'YYYY/MM') " 					+ CRLF
+	cQuery += ") " 																						+ CRLF
+	cQuery += "SELECT " 																				+ CRLF
+	cQuery += "  M.MES, " 																				+ CRLF
+	cQuery += "  NVL(V.QTD_VEND, 0) AS QTD_VEND " 														+ CRLF
+	cQuery += "FROM MESES M " 																			+ CRLF
+	cQuery += "LEFT JOIN VENDAS V ON V.MES = M.MES " 													+ CRLF
+	cQuery += "ORDER BY M.MES DESC " 																	+ CRLF
+
+	nStatus := TCSqlExec(cQuery)
+
+	If (nStatus < 0)
+
+        MsgStop("TCSQLError() " + TCSQLError(), "Registros Cabeçalho")
+        Break    
+
+    Endif
+
+	(cAliasHist)->(DbGoTop())
+
+	If (cAliasHist)->(Eof())
+
+		MSGINFO("Não existem dados de historico, para o produto informado", "Atenção")
+		Break
+
+	EndIf
 
     // Cria o browse para exibir o histórico de vendas
     oBrowseHist := FWMBrowse():New()
     oBrowseHist:SetAlias(cAliasHist)
     oBrowseHist:SetDescription(cTitulo)
 
-    // Adiciona as colunas ao browse
-    For nPos := 1 To Len(aCampos)
-        oColumn := FWBrwColumn():New()
-        oColumn:SetData(aCampos[nPos, 1]) // Nome do campo
-        oColumn:SetTitle(aCampos[nPos, 2]) // Título da coluna
-        oColumn:SetType(aCampos[nPos, 3]) // Tipo do campo
-        oColumn:SetSize(aCampos[nPos, 4]) // Tamanho da coluna
-        oColumn:SetDecimal(aCampos[nPos, 5]) // Casas decimais
-        oColumn:SetPicture(aCampos[nPos, 6]) // Máscara
-        oBrowseHist:SetColumns({oColumn})
-    Next
+	// Adiciona as colunas ao browse
+	For nPos := 1 To Len(aBrow)
+
+		_xValor := aBrow[nPos,2]
+		oColumn := FWBrwColumn():New()
+		//oColumn:SetData({||_aFil[Self:_OBrPlan:nAt,_aColuna[nPos,2]]})
+		oColumn:SetData(&("{ ||" + _xValor + " }"))
+		oColumn:SetTitle(aBrow[nPos,1])
+		oColumn:SetSize(aBrow[nPos,4])
+		oColumn:SetDecimal(aBrow[nPos,5])
+		oColumn:SetPicture(aBrow[nPos,6])
+		oColumn:SetEdit(.T.)
+		oBrowseHist:SetColumns({oColumn})
+
+	Next
 
     // Configurações adicionais do browse
     oBrowseHist:DisableDetails()
     oBrowseHist:SetAmbiente(.F.)
     oBrowseHist:SetWalkThru(.F.)
-    oBrowseHist:ForceQuitButton()
+    oBrowseHist:ForceQuitButton(.T.)
+
+	// Adiciona o botão "Fechar" que simula a tecla ESC (ou Enter sobre o botão Sair)
+	//oBrowseHist:AddButton("Fechar"	, { || oBrowseHist:Deactivate() },			,,		, .F., 2)
+	oBrowseHist:AddButton("Fechar" , { || oBrowseHist:End() })
 
     // Ativa o browse
     oBrowseHist:Activate()
 
+End Sequence
+
 Return
+
+/*/{Protheus.doc} ZPECF30ITS
+//itens Similar 
+@author DAC denilso
+@since 07/07/2023
+@project    GAP005 | Ajuste itens similar
+@version 1.0
+@parametro 				_lCarrega - indica se esta realizando o carregamento de variaveis neste momento não mostra kits utilizado para fazer atualização no browse
+@return _lRet, Logico
+@history    
+@type Static function
+/*/
+Static Function ZPECF30ITS(_lCarrega)
+Local _lRet			:= .T.
+Local _cCodItem		:= MV_PAR01
+Local _cDescPRd		:= ""
+Local _aItemSim	
+Local _cCodSubst
+Local _cGrupoSubst 
+Local _nPos
+
+Default _lCarrega	:= .T.
+
+Begin Sequence
+ 	If !_lCarrega .Or. ValType(_cCodItem) <> "C" 
+		_aPrdREL := {}
+		_lRet := .F.
+		Break
+	Endif		
+	SB1->(DbSetOrder(1))
+	SB1->(DbSeek(XFilial("SB1")+AllTrim(_cCodItem)))
+
+	oZPEC08Peca:SetGrupo(SB1->B1_GRUPO)
+	oZPEC08Peca:SetCodigo(_cCodItem)
+	_aItemSim := oZPEC08Peca:ItensRelacionados()
+	//aAuxAtu := oZPEC08Peca:EstqSaldo(,.t.,.t.)
+
+	If Len(_aItemSim) == 0 .or. Empty(AllTrim(_aItemSim[1,2]))
+		//	"Não existe item Substitutos para o produto " +AllTrim(_cCodItem)
+		_lRet := .F.
+		Break	
+	Endif
+	_aPrdREL 	:= {}
+	_cDescPRd 	:= SB1->B1_DESC
+	For _nPos := 1 To Len(_aItemSim)
+		_cGrupoSubst	:= _aItemSim[_nPos,1]
+		_cCodSubst 		:= AllTrim(_aItemSim[_nPos,2])
+		_nSaldoSB2 		:= _aItemSim[_nPos,4]
+		Aadd(_aPrdREL,{	;
+						FwXFilial("VPD"),;
+						_cCodSubst,;
+						SB1->B1_DESC,;
+						_cGrupoSubst;
+						})
+	Next
+End Sequence
+If !_lRet .Or. Len(_aPrdREL) == 0
+	_aPrdREL	:= {{	Space(Len(FwXFilial("VE9"))),;
+						Space(Len(SB1->B1_COD)),;
+						Space(Len(SB1->B1_DESC)),;
+						Space(Len(SB1->B1_GRUPO));
+					}}
+EndIf
+If Type("_oBrRelac") == "O"
+	_oBrRelac:SetDescription( "Itens Relacionados Produto "+_cCodItem+" "+_cDescPRd )
+	_oBrRelac:setArray(_aPrdREL)	
+	_oBrRelac:GoTop(.T.)
+	_oBrRelac:refresh()
+	If _lCarrega
+		oArea:SetWinTitle(COL_CENTER, WND_BROWSE, "Relacionamento Similar")
+	Else 
+		oArea:SetWinTitle(COL_CENTER, WND_BROWSE, "Relacionamento")
+	Endif 
+	oArea:Refresh()	
+Endif	
+Return _lRet
