@@ -63,82 +63,86 @@ If INCLUI
 		// abre uma query com os filtros selecionados
 		//
 
-	While lLoop
-		lLoop := .F.
-		cDocSF2 := ""
-		cAliasQRY := A103QryNF(lDocVincul, cCliente, cLoja, dDataDe, dDataAte, lFilCliFor, lAllCliFor, lFlagDev,@cQuery)
-		If Empty((cAliasQRY)->F2_DOC) 
-			If  lFirst
-				Help("",1,"A103NDOCDEV",,STR0513,1,0) //"Não foi encontrado documentos de acordo com filtro informado"
-			EndIf	
-		Else
-			// definir a estrutura da tabela temporia baseada no SX3
-			aStrTMP := A103DFldQ(cAliasQRY)
-
-			// definir os indices baseado na tabela principal a query
-			aIdxTMP := A103DIdxQ(lCliente, lDocVincul)
-			
-			// cria a tabela temporaria
-			cAliasTRB := A103NewTMP(@oTmpTable,aStrTMP,aIdxTMP)
-			If Empty(cAliasTRB)
-				Help("",1,"A103NDOCDEV",,STR0513,1,0) //"Não foi encontrado documentos de acordo com filtro informado"
+		While lLoop
+			lLoop := .F.
+			cDocSF2 := ""
+			cAliasQRY := A103QryNF(lDocVincul, cCliente, cLoja, dDataDe, dDataAte, lFilCliFor, lAllCliFor, lFlagDev,@cQuery)
+			If Empty((cAliasQRY)->F2_DOC) 
+				If  lFirst
+					Help("",1,"A103NDOCDEV",,STR0513,1,0) //"Não foi encontrado documentos de acordo com filtro informado"
+				EndIf	
 			Else
-				// insiro os registros da Query na tabela temporaria
+				// definir a estrutura da tabela temporia baseada no SX3
+				aStrTMP := A103DFldQ(cAliasQRY)
 
-				Processa({|| SqlToTrb(cQuery, aStrTMP, cAliasTRB)})
-
-				// definicao das colunas da markbrowse
-				aColsMB := MontColMb(aFieldView,aStrTMP)
-			
-				// definicao dos indices markbrowse
-				aIdxMB := MontIdxMb(aIdxTMP ,aStrTMP)
-			
-				// por cliente/fornecedor - TBrowse	
-				If lCliente
-					nOpcao := ZWndBrwMrk( STR0099+" - "+AllTrim(RetTitle("F2_CLIENTE"))+" / "+AllTrim(RetTitle("F1_FORNECE")) ,cAliasTRB ,lCliente ,aIdxMB ,aColsMB ,,lCliente,lDocVincul )
+				// definir os indices baseado na tabela principal a query
+				aIdxTMP := A103DIdxQ(lCliente, lDocVincul)
 				
-				// por documento - MaWndBrowse
+				// cria a tabela temporaria
+				cAliasTRB := A103NewTMP(@oTmpTable,aStrTMP,aIdxTMP)
+				If Empty(cAliasTRB)
+					Help("",1,"A103NDOCDEV",,STR0513,1,0) //"Não foi encontrado documentos de acordo com filtro informado"
 				Else
-					nOpcao := ZWndBrwMrk( STR0099+" - "+STR0184 ,cAliasTRB ,.T.,aIdxMB ,aColsMB ,,lCliente )
-				EndIf
+					// insiro os registros da Query na tabela temporaria
 
-				// executa loop da temporaria e executa as marcadas
-				If nOpcao == 1
-					(cAliasTRB)->(dbGoTop())
-					While (cAliasTRB)->(!Eof())
-						If !Empty((cAliasTRB)->TRB_OK)
-							dbSelectArea("SF2")
-							dbSetOrder(1)
-							If dbSeek(xFilial("SF2")+(cAliasTRB)->(F2_DOC+F2_SERIE))
-								A103ProcDv("SF2",SF2->(Recno()),nOpcx,lCliente,SF2->F2_CLIENTE,SF2->F2_LOJA,cDocSF2,lFlagDev)
-							EndIf
-						EndIf
-						(cAliasTRB)->(dbSkip())
-					End
-				ElseIf nOpcao == 2
-					(cAliasTRB)->(dbGoTop())
-					While (cAliasTRB)->(!Eof())
-						If !Empty((cAliasTRB)->TRB_OK)
-							cDocSF2 += IIF(Len(cDocSF2)>0,",","")+"'"+(cAliasTRB)->F2_DOC+(cAliasTRB)->F2_SERIE+"'"
-						EndIF
-						
-						(cAliasTRB)->(dbSkip())
-					EndDo
-					If !Empty(cDocSF2)
-						cDocSF2 := "("+SubStr(cDocSF2,1,Len(cDocSF2))+")"
-						A103ProcDv(cAlias,,nOpcx,lCliente,cCliente,cLoja,cDocSF2,lFlagDev)
+					Processa({|| SqlToTrb(cQuery, aStrTMP, cAliasTRB)})
+
+					// definicao das colunas da markbrowse
+					aColsMB := MontColMb(aFieldView,aStrTMP)
+				
+					// definicao dos indices markbrowse
+					aIdxMB := MontIdxMb(aIdxTMP ,aStrTMP)
+				
+					// por cliente/fornecedor - TBrowse	
+					If lCliente
+						nOpcao := ZWndBrwMrk( STR0099+" - "+AllTrim(RetTitle("F2_CLIENTE"))+" / "+AllTrim(RetTitle("F1_FORNECE")) ,cAliasTRB ,lCliente ,aIdxMB ,aColsMB ,,lCliente,lDocVincul )
+					
+					// por documento - MaWndBrowse
+					Else
+						nOpcao := ZWndBrwMrk( STR0099+" - "+STR0184 ,cAliasTRB ,.T.,aIdxMB ,aColsMB ,,lCliente )
 					EndIf
 
-				EndIf
-				
-				(cAliasQRY)->(dbCloseArea())
-				oTmpTable:Delete()
-				oTmpTable := NIL
-				
-			EndIf
+					// executa loop da temporaria e executa as marcadas
+					If nOpcao == 1
+						(cAliasTRB)->(dbGoTop())
+						While (cAliasTRB)->(!Eof())
+							If !Empty((cAliasTRB)->TRB_OK)
+								dbSelectArea("SF2")
+								dbSetOrder(1)
+								If dbSeek(xFilial("SF2")+(cAliasTRB)->(F2_DOC+F2_SERIE))
+									Begin Transaction
+									A103ProcDv("SF2",SF2->(Recno()),nOpcx,lCliente,SF2->F2_CLIENTE,SF2->F2_LOJA,cDocSF2,lFlagDev)
+									End Transaction
+								EndIf
+							EndIf
+							(cAliasTRB)->(dbSkip())
+						End
+					ElseIf nOpcao == 2
+						(cAliasTRB)->(dbGoTop())
+						While (cAliasTRB)->(!Eof())
+							If !Empty((cAliasTRB)->TRB_OK)
+								cDocSF2 += IIF(Len(cDocSF2)>0,",","")+"'"+(cAliasTRB)->F2_DOC+(cAliasTRB)->F2_SERIE+"'"
+							EndIF
+							
+							(cAliasTRB)->(dbSkip())
+						EndDo
+						If !Empty(cDocSF2)
+							cDocSF2 := "("+SubStr(cDocSF2,1,Len(cDocSF2))+")"
+							Begin Transaction
+							A103ProcDv(cAlias,,nOpcx,lCliente,cCliente,cLoja,cDocSF2,lFlagDev)
+							End Transaction
+						EndIf
 
-		EndIf // Empty(cAliasTRB)
-	enddo
+					EndIf
+					
+					(cAliasQRY)->(dbCloseArea())
+					oTmpTable:Delete()
+					oTmpTable := NIL
+					
+				EndIf
+
+			EndIf // Empty(cAliasTRB)
+		enddo
 	EndIf // A103FRet(...
 EndIf // INCLUI
 Inclui := !Inclui
