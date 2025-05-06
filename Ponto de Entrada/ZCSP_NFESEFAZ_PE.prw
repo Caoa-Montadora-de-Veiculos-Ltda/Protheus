@@ -69,9 +69,9 @@ Local cHawb			:= ""
 	if !Empty(SF1->F1_HAWB)
 		cHawb := SF1->F1_HAWB
 	Else
-		cHawb := SF1->F1_XHAWB
+		cHawb := AllTrim(SF1->F1_XHAWB)
 	endif
-	If SW6->(DbSeek(xFilial("SW6") + cHawb ))
+	If !Empty(cHawb) .And. SW6->(DbSeek(xFilial("SW6") + cHawb ))
 		If SYT->(DbSeek(xFilial("SYT") + SW6->W6_IMPORT))
 			cEntrega := " LOCAL DA ENTREGA: " + Alltrim(SYT->YT_NOME)+ "- ENDERECO: "+Alltrim(SYT->YT_ENDE)+" "+ALLTRIM(STR(SYT->YT_NR_END))+;
 						", "+Alltrim(SYT->YT_BAIRRO)+","+Alltrim(SYT->YT_CIDADE)+"-"+Alltrim(SYT->YT_ESTADO) +" CEP: " +TRANSFORM(SYT->YT_CEP,"@R 99999-999") +;
@@ -119,16 +119,14 @@ Return aRetorno
 //      e ser Impresso na DANFE, incluindo espaços na descrição para impressão da Danfe ficar colunado
 // 		Deixamos com 35 pois a Variavél na Impressão da DANFE MAXITEMC está com 35
 Static Function ZINFOADPRD(aProd, aObsCont, cMensFis, cMensCli, aNota, _aComb, _aEspVei, _lVeic, _lAlpha, _cCodCli, _cLoja, _cCondAlp)
-Local _cGrupoVeic	:= AllTrim(SuperGetMv("MV_GRUVEI","VEIA"))			As Character
-Local _cGrupoMotor	:= AllTrim(SuperGetMv("CAOA_GPMOT",""))				As Character
-Local _cGrupoBateria:= AllTrim(SuperGetMv("CAOA_GPBAT",""))				As Character
-Local _cVeiTes		:= AllTrim(SuperGetMv('CMV_VEITS1',.F.,"703/"))		As Character 
+Local _cGrupoVeic	:= AllTrim(SuperGetMv("MV_GRUVEI",,"VEIA"))			As Character
+Local _cGrupoMotor	:= AllTrim(SuperGetMv("CAOA_GPMOT",,""))			As Character
+Local _cGrupoBateria:= AllTrim(SuperGetMv("CAOA_GPBAT",,""))			As Character
+Local _cVeiTes		:= AllTrim(SuperGetMv('CMV_VEITS1',,.F.,"703/"))	As Character 
 Local _cGrpPrd															As Character
 Local _cItem   															As Character 
 Local _cCorInt															As Character
 Local _cVarPrd															As Character
-Local _cRet																As Character
-Local _cSerieMotor														As Character
 
 Local _nTam			:= 35												As Numeric
 Local _nTamIt		:= TamSX3("CD9_ITEM")[1]							As Numeric
@@ -148,7 +146,7 @@ Begin Sequence
 		_cGrpPrd 		:= Posicione("SB1",1,xFilial("SB1")+aProd[_nPos][2],"B1_GRUPO")
 		_cItem   		:= Strzero(aProd[_nPos][1],_nTamIt)
 
-		If !Empty(_cGrupoVeic) .And. cGrpPrd $ _cGrupoVeic //.And. !Empty(_cChassis)
+		If !Empty(_cGrupoVeic) .And. _cGrpPrd $ _cGrupoVeic //.And. !Empty(_cChassis)
 			//Notas de devolução e Importação Entradas	 
 			//If _lVeic .Or. (aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0") .Or. ;
 			//   (aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999")  
@@ -161,15 +159,13 @@ Begin Sequence
 			Endif 
 			_cCorInt := Posicione("VV2",7,xFilial("VV2")+aProd[_nPos][2],"VV2_CORINT")
 			aadd(aObsCont,{"corInterna",Alltrim(Posicione("VX5",1,xFilial("VX5")+"066"+cCorInt,"VX5_DESCRI"))})
-			aadd(aObsCont,{"UserEnvio", Iif( Empty(cUsername), UsrRetName("000000"), cUsername) }) 
+			aadd(aObsCont,{"UserEnvio", Alltrim(Iif( Empty(cUsername), UsrRetName("000000"), cUsername)) }) 
 			aadd(aObsCont,{"Programa" ,"PROTHEUS"})
 		//Tratamento quando Motor	
-		ElseIf !Empty(_cGrupoMotor) .And. cGrpPrd $ _cGrupoMotor 
-			_cRet 			:= E_MSMM(SB1->B1_DESC_P,36)
-			_cSerieMotor 	:= ZCARREGSZK(aNota[2], aNota[1], aProd[_nPos, 2])   //Trazer a Serie da Nota
-			Aadd(_aAuxPrd, _cRet )  //Ajustar tamanho deve estar trazendo tudo
-			Aadd(_aAuxPrd, AllTrim(_cSerieMotor) )
-		ElseIf !Empty(_cGrupoBateria) .And. cGrpPrd $ _cGrupoBateria 
+		ElseIf !Empty(_cGrupoMotor) .And. _cGrpPrd $ _cGrupoMotor 
+			_aAuxPrd := ZINFCHASSI(aNota, aProd[_nPos], @_aTes, _cItem, _cCodCli, _cLoja, _cVeiTes)
+
+		ElseIf !Empty(_cGrupoBateria) .And. _cGrpPrd $ _cGrupoBateria 
 	
 		Endif
 		//Agrupar para grardar informações preparadas de acordo com impressão Danfe Produto
@@ -177,7 +173,9 @@ Begin Sequence
 		For _nCount := 1 To Len(_aAuxPrd)
 			_cVarPrd += Padr(_aAuxPrd[_nCount],_nTam)
 		Next 
-		aProd[_nPos][25] := _cVarPrd
+		If !Empty(_cVarPrd)
+			aProd[_nPos][25] := _cVarPrd
+		Endif	
 	Next
 	//Verifica se separou TES para mensagem fiscal
 	If Len(_aTes) > 0
@@ -197,11 +195,11 @@ Local _cAliasPesq	:= GetNextAlias()				As Character
 Local _cLeft		:= ""							As Character
 Local _cCampos		:= ""							As Character
 
+Local _nRegSF1										As Numeric
+
 Local _aRet 		:= {}							As Array
 
 Local _lImport		:= .F. 							As Logical
-
-Local _nRegSF1										As Numeric
 
 Begin Sequence 
 	//Valida se a nota é de importação
@@ -353,24 +351,40 @@ Return _aRet
 //localizar o Motor e veiculo  Nota de Entrada e Importação 
 Static Function ZINFCHASSI(aNota, aProd, _aTes, _cItem, _cCodCli, _cLoja, _cVeiTes)
 Local _cAliasPesq	:= GetNextAlias()				As Character
-Local _cSerieMotor 	:= ""							As Character
-Local _cChassi		:= ""							As Character
+Local _cRet			:= ""							As Character
+Local _cDescriPrd	:= ""							As Character
+Local _cItemPesq 	:= ""							As Character
+
+Local _nTamIt		:= TamSX3("D2_ITEM")[1]			As Numeric
+Local _nPos											As Numeric
+
+Local _aAuxPrd		:= {}							As Array
+Local _aAxuSZK		:= {}							As Array 
+
+Local _lAltera 		:= ALTERA 						As Logical
+Local _lInclui 		:= INCLUI  						As Logical
+
 
 Begin Sequence
-	SD2->(DbSetOrder(3))  //D2_FILIAL+D2_DOC+D2_SERIE+D2_CLIENTE+D2_LOJA+D2_COD+D2_ITEM                                                                                                     
+	SD2->(DbSetOrder(3))  //D2_FILIAL+D2_DOC+D2_SERIE+D2_CLIENTE+D2_LOJA+D2_COD+D2_ITEM         
+	_cItemPesq 	:= StrZero(val(_cItem),_nTamIt)   //para pesquisa                                                                                           
 	BeginSql Alias _cAliasPesq //Define o nome do alias tempor?rio 
 		SELECT 	ISNULL(SD2.R_E_C_N_O_,0) 	NREGSD2
 				, ISNULL(SC6.R_E_C_N_O_,0) 	NREGSC6
+				, ISNULL(SB1.R_E_C_N_O_,0) 	NREGSB1
 				, ISNULL(SF4.R_E_C_N_O_,0) 	NREGSF4
 				, ISNULL(SM4.R_E_C_N_O_,0) 	NREGSM4
 		FROM %table:SD2% SD2
 		JOIN %Table:SC6% SC6
 			ON  SC6.%notDel%
 			AND SC6.C6_FILIAL 	= %xFilial:SC6%
-			AND SC6.C6_COD 		= VS3.VS3_CODITE
 			AND SC6.C6_NUM		= SD2.D2_PEDIDO
 			AND SC6.C6_ITEM		= SD2.D2_ITEMPV
 			AND SC6.C6_PRODUTO	= SD2.D2_COD
+		JOIN %Table:SB1% SB1
+			ON  SB1.%notDel%
+			AND SB1.B1_FILIAL 	= %xFilial:SB1%
+			AND SB1.B1_COD 	= SC6.C6_PRODUTO
 		LEFT JOIN %table:SF4% SF4 
 			ON 	SF4.%NotDel% 
 			AND SF4.F4_FILIAL 	= %XFilial:SF4%
@@ -386,21 +400,47 @@ Begin Sequence
 			AND SD2.D2_CLIENTE 	= %Exp:_cCodCli%
 			AND SD2.D2_LOJA 	= %Exp:_cLoja%
 			AND SD2.D2_COD 		= %Exp:aProd[2]%
-			AND SD2.D2_ITEM 	= %Exp:_cItem%
+			AND SD2.D2_ITEM 	= %Exp:_cItemPesq%
 	EndSql
 	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGSD2 == 0
 		Break 
 	Endif  
 	SD2->(DbGoto((_cAliasPesq)->NREGSD2))
 	SC6->(DbGoto((_cAliasPesq)->NREGSC6))
-	If SD2->D2_TES $ cVeiTes 
-		_cChassi := SC6->C6_CHASSI
+	SB1->(DbGoto((_cAliasPesq)->NREGSB1))
+
+	//Necessario pois neste momento ira pegar um dado existente no SB1 e exige informação
+	ALTERA := .t.
+	INCLUI := .F. 
+	_cRet 		:= AllTrim(E_MSMM(SB1->B1_DESC_P,36))  //MSMM(SB1->B1_DESC_P, nTamObserv)
+	_cDescriPrd := _cRet 
+	ALTERA := _lAltera
+	INCLUI := _lInclui
+
+	While .T. 
+		_nPos := At(CRLF, _cDescriPrd)
+		If _nPos > 0
+			Aadd(_aAuxPrd, AllTrim(Substr(_cDescriPrd,1,_nPos-1 )))
+			_cDescriPrd := SubsTr(_cDescriPrd, _nPos+2)
+		Else  
+		if !Empty(_cDescriPrd)
+			Aadd(_aAuxPrd, AllTrim(_cDescriPrd))
+		Endif 
+			Exit
+		Endif
+	EndDo
+	_aAxuSZK := ZCARREGSZK( aNota[2], aNota[1], aProd[2])   //Trazer a Serie da Motor
+	If Len(_aAxuSZK) > 0
+		For _nPos := 1 To Len(_aAxuSZK)
+			Aadd(_aAuxPrd, _aAxuSZK[_nPos] )
+		Next 	
+	Endif	
+	//Se a TES for de veiculo e existir chassis 
+	If SD2->D2_TES $ _cVeiTes .And. !Empty(SC6->C6_CHASSI) 
+		Aadd(_aAuxPrd, "Chassi: "+SC6->C6_CHASSI)
 	Endif 	
 
-	//Locallizar Numero de Serie Motor
-	_cSerieMotor 	:= ZCARREGSZK(aNota[2], aNota[1], aProd[_nPos, 2])   //Trazer a Serie da Nota
-	Aadd(_aAuxPrd, AllTrim(_cSerieMotor) )  //Não preencher titulo ja esta preenchido no SZK
-	//Verificar se existe informações na TES
+	//Verificar se existe informações na TES caso exista adcionar na matriz aTes que será validade posteriormente
 	If (_cAliasPesq)->NREGSM4 > 0  
 		SM4->(DbGoto((_cAliasPesq)->NREGSM4))
 		If !Empty(SM4->M4_XMSG) .And. Ascan(_aTes,(_cAliasPesq)->NREGSM4) == 0  //Ascan(aTes,{|x| x[1] == SD2->D2_TES})
@@ -413,7 +453,7 @@ If Select(_cAliasPesq) <> 0
 	(_cAliasPesq)->(DbCloseArea())
 	Ferase(_cAliasPesq+GetDBExtension())
 Endif  
-Return _cChassi
+Return _aAuxPrd
 
 
 
@@ -421,7 +461,9 @@ Return _cChassi
 Static Function ZCARREGSZK(_cNota, _cSerie, _cCodProd)
 Local _cAliasPesq	:= GetNextAlias()				As Character
 Local _cStatus 		:= "F"							As Character//A=Aberto;E=Enviado;F=Faturado;C=Cancelado;B=Bloqueado;R=Reprocessado                                                            
-Local _cRet			:= ""							As Character
+
+Local _aAxuSZK 		:= {}							As Array
+
 Begin Sequence		
  	BeginSql Alias _cAliasPesq				
  	 	SELECT	ISNULL(VS3.R_E_C_N_O_,0)   NREGVS3				
@@ -476,15 +518,21 @@ Begin Sequence
 	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGSZK == 0
 		Break 
 	Endif 
-	SZK->(DbGoto(((_cAliasPesq)->NREGSZK)))
-	//NSERIE: SQRE4T15BBBPC00001
-	_cRet := AllTrim(SZK->ZK_MENNOTA)                  
+	//Caso tenha mais de uma informação 
+	While (_cAliasPesq)->(!Eof())
+		SZK->(DbGoto(((_cAliasPesq)->NREGSZK)))
+		//NSERIE: SQRE4T15BBBPC00001
+		If !Empty(SZK->ZK_MENNOT)
+			Aadd(_aAxuSZK, AllTrim(SZK->ZK_MENNOT) )
+		Endif 	   
+		(_cAliasPesq)->(DbSkip())
+	EndDo	                
 End Sequence
 If Select(_cAliasPesq) <> 0
 	(_cAliasPesq)->(DbCloseArea())
 	Ferase(_cAliasPesq+GetDBExtension())
 Endif  
-Return _cRet
+Return _aAxuSZK
  				
 
 
