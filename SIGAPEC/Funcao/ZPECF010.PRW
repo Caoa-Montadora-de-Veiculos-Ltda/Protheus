@@ -56,6 +56,10 @@ Recebe 		Json Autoware POST
 @ Obs		Os paremetros de token, empresa e filial serão enviados no cabeçalho reader Json
 /*/
 Static Function ZPECF010PR( _oJson )
+
+Local _cAntEmp      := cEmpAnt
+Local _cAntFil      := cFilAnt
+
 Local _cEmpresa     := Space(02)
 Local _cFilAtu      := Space(04)
 Local _cToken       := Space(08)
@@ -131,6 +135,14 @@ Begin Sequence
   		XGRJSONVS1( _cPedido, _oJson ) 
 	EndIf
 End Sequence
+
+cEmpAnt := _cAntEmp
+cFilAnt := _cAntFil
+
+RpcClearEnv() 
+RPCSetType(3) 
+RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
+
 Return _lRet
 
 
@@ -363,23 +375,45 @@ Local _nValTotIt
 Local _cSitTrib
 Local _nValorUnit
 //Local _nPRC_TAB := 0
+Local lInativo  := .F.
 
 Begin Sequence
+
 	If Empty(_cUsuario)
 		U_ZRETMsgJson("usuario","Não informado Usuário Autoware, verificar com Administrador do Sistema !")
 		Break
 	EndIf
-
 	//posicionar o cliente
     //grava Pedido
 	SA1->(DbSetOrder(3))
 	_cCnpjCpf := AllTrim(_oJson:GetJsonText("cnpj"))
 	If !SA1->(DbSeek(XFilial("SA1")+_cCnpjCpf))
-		U_ZRETMsgJson("noksa1","Não localizado CNPJ/CPF Cliente "+_cCnpjCpf+", verificar !")
-		Break
+			U_ZRETMsgJson("noksa1","Não localizado CNPJ/CPF Cliente "+_cCnpjCpf+", verificar !")
+			Break
 	Else
 		_cTpCliente := SA1->A1_XTIPO
 	EndIf
+
+	//Valida Clientes Bloqueados
+	SA1->(DbSetOrder(3))
+	_cCnpjCpf := AllTrim(_oJson:GetJsonText("cnpj"))
+	If SA1->(DbSeek( XFilial("SA1") + PADR( _cCnpjCpf , TAMSX3('A1_CGC')[1])   ))
+		While SA1->(!Eof()) .and. PADR( SA1->A1_CGC , TAMSX3('A1_CGC')[1] )  == PADR( _cCnpjCpf , TAMSX3('A1_CGC')[1] )
+			If SA1->A1_MSBLQL == "1"
+				lInativo := .T.
+			Else
+				lInativo := .F.
+				exit
+			EndIf
+			SA1->(dbSkip())
+		End
+	EndIf
+
+	If lInativo
+		U_ZRETMsgJson("noksa1","Clientes Bloqueados no sistema "+_cCnpjCpf+", verificar !")
+		Break
+	EndIf
+	
 	//Conforme e-mail victor a transportadora é por CNPJ DAC 08/02/2022
 	_cTransp := AllTrim(_oJson:GetJsonText("cdTransportadora"))
 	If !Empty(_cTransp)
