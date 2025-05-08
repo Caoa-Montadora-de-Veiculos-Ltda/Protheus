@@ -771,11 +771,11 @@ Begin Sequence
     oBrowseHist:ForceQuitButton(.T.)
 
 	// Adiciona o botão "Fechar" que simula a tecla ESC (ou Enter sobre o botão Sair)
-	//oBrowseHist:AddButton("Fechar"	, { || oBrowseHist:Deactivate() },			,,		, .F., 2)
-	oBrowseHist:AddButton("Fechar" , { || oBrowseHist:End() })
+	oBrowseHist:AddButton("Fechar"	, { || oBrowseHist:Deactivate() },			,,		, .F., 2)
+	//oBrowseHist:AddButton("Fechar" , { || oBrowseHist:End() })
 
-    // Ativa o browse
-    oBrowseHist:Activate()
+	// Ativa o browse
+	oBrowseHist:Activate()
 
 End Sequence
 
