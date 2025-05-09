@@ -1431,8 +1431,8 @@ Public  nLinPos                 As Numeric
                 cQuery += CrLf + "                                 AND VRJ.VRJ_LOJA    = '" + SC5->C5_LOJACLI + "' "
                 cQuery += CrLf + "                                 AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI  + "' "
                 cQuery += CrLf + "                                 AND VRJ.D_E_L_E_T_  = ' ') "
-                nStatus := TCSqlExec(cQuery)
             Endif
+            nStatus := TCSqlExec(cQuery)
             If (nStatus < 0)
                 MsgStop("TCSQLError() " + TCSQLError(), "Atualizacao Chasi VRK")
             EndIf

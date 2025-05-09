@@ -228,7 +228,13 @@ Begin Sequence
 	_cStatus 	:= "oklib"
 	_cMsgError	:= "Item Processamento executado com Sucesso, Inclusão do Pedido "+_cPedido
 	_nQtdeEmp 	:= 0  //Qtde empenhada
-	_lRet 		:= U_ZTF30EMP(FWxFilial("SC5"), _cPedido, /*_cItem*/, /*_cCodProd*/, /*_cFabMod*/, @_nQtdeEmp, @_cMens, _lJob,  /*_oSay*/ )
+	//Se mandado todo o pedido para verificar estava duplicando chassi
+	//_lRet 		:= U_ZTF30EMP(FWxFilial("SC5"), _cPedido, /*_cItem*/, /*_cCodProd*/, /*_cFabMod*/, @_nQtdeEmp, @_cMens, _lJob,  /*_oSay*/ )
+	_cMens		:= ""
+ 	_lRet		:= ZF30EMPMNT(FWxFilial("SC6"), _cPedido, @_nQtdeEmp, @_cMens, _lJob, /*_oSay */)
+	If !Empty(_cMens)
+		_cMsgError += CRLF+_cMens
+	Endif 
 End Sequence
 
 ZRESTPRVMonitor(If(_lRet,"1","0"), /*_cTab*/, _cPedCli, _cMsgError, _dDataIni, _cHsIni, _oJsonRec, _nStatus, _cStatus, _cMens )
@@ -264,6 +270,7 @@ For _nPos := 1 To  Len(_aGrvItens)
 	Else 
 		_nQtdeOcor 	:= If(_nStatus >= 100 .And. _nStatus <= 101, 0, _nQtdeItem)
 	Endif 
+	//Monta retorno Status
 	Aadd(_aItemRet ,U_ZFT030ST( _cIdItem, _cStatus, _cMsg, _nQtdeItem, _nQtdeOcor, /*_nqtdefat*/, /*chassi*/,/*_cNota*/, /*_cSerMF*/, /*_dDtNf*/, /*_cXml*/))	
 Next _nPos 
 //Prepara o retorno do Json
@@ -568,6 +575,38 @@ End Sequence
 Return _lRet  
 
 
+//Funcionalidade criada para fazer empenho e garantir que seja empenhado, foi necessário separar os itens um a um para que não tenham problemas com informações de chassis
+Static Function ZF30EMPMNT(_cFilPed, _cPedido, _cItem, _cCodProd, _cFabMod, _nQtdeEmp, _cMens, _lJob, _oSay )
+Local _cAliasPesq	:= GetNextAlias()                   As Character
+Local _lRet			:= .F. 								As Logical
+Local _aMsg			:= {}								As Array
+Local _nPos												As Numeric
+
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+        %NoParser%
+		SELECT 	SC6.R_E_C_N_O_ NREGSC6
+   		FROM  	%Table:SC6% SC6
+		WHERE  	SC6.%notDel% 
+			AND SC6.C6_FILIAL 	= %xFilial:SC6%  
+			AND SC6.C6_NUM  	= %Exp:_cPedido% 
+		ORDER BY SC6.C6_NUM, SC6.C6_ITEM	
+	EndSql
+	If (_cAliasPesq)->(Eof()) 
+		Return _lRet 
+	Endif 
+
+	While (_cAliasPesq)->(!Eof())
+		SC6->(DbGoto((_cAliasPesq)->NREGSC6))
+		U_ZTF30EMP(SC6->C6_FILIAL, _cPedido, SC6->C6_ITEM, SC6->C6_PRODUTO, SC6->C6_XFABMOD, /*_nQtdeEmp*/, @_aMsg, _lJob, _oSay )
+		(_cAliasPesq)->(DbSkip())
+	EndDo 
+	If Len(_aMsg) > 0
+		For _nPos := 1 To Len(_aMsg)
+			_cMens += CRLF+_aMsg[_nPos]
+		Next
+	Endif 
+
+Return _lRet 
 
 
 //===========================================================================
@@ -587,15 +626,15 @@ Realiza o Empenho  de acordo com a seleção recebida
 @ Obs		
 @history    
 /*/
-Function U_ZTF30EMP(_cFilPed, _cPedido, _cItem, _cCodProd, _cFabMod, _nQtdeEmp, _cMens, _lJob, _oSay )
+Function U_ZTF30EMP(_cFilPed, _cPedido, _cItem, _cCodProd, _cFabMod, _nQtdeEmp, _aMens, _lJob, _oSay )
 Local _cAliasEmp                    As Character
 Local _cWhere                       As Character   
 Local _cCampos  					As Character
 Local _cJoin						As Character
+Local _cMens						As Character	
 Local _nPos 						As Numeric
 Local _aCampos						As Array  
 Local _aPrevisao					As Array
-//Local _aMsg							As Array	
 //Local _aPedItem						As Array	
 Local _lRet							As Logical
 
@@ -605,7 +644,7 @@ Default _cItem      := ""
 Default	_cCodProd	:= ""
 Default _cFabMod	:= ""
 Default _nQtdeEmp	:= 0  
-Default _cMens		:= ""
+Default _aMens		:= {}
 Default _lJob       := IsBlind()    
 //DeFault _oSay  		:= Object
 
@@ -716,17 +755,9 @@ Begin Sequence
 	_lRet := .T. 
 
 End Sequence 
-/*
-If _lRet
-	//ATUALIZAR TES E vALORES
-	For _nPos := 1 To Len(_aPedItem)
-		SC5->(DbGoto(_aPedItem[_nPos,1])) 
-		SC6->(DbGoto(_aPedItem[_nPos,2])) 
-	    U_ZFT19OTV( "SC6", "C6_OPER", SC6->C6_OPER, SC6->C6_OPER, SC6->C6_TES, ;
-	                SC6->C6_XPRCTAB, SC6->C6_XVLRMVT, .T., @_aMsg )
-	Next				
-Endif
-*/
+If !Empty(_cMens)
+	Aadd(_aMens, _cMens)
+Endif 
 Return _lRet
 
 

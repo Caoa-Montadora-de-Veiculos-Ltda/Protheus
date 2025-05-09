@@ -477,15 +477,15 @@ Return Nil
 @type function
 /*/
 Static Function ValidCampo(_cCol, _oBrW)
-Local _lRet := .T. 
-Local _nPos := (_cAliasZF026)->(Recno())
+Local _lRet := .T. 								
+Local _nPos := (_cAliasZF026)->(Recno())		
  //Guarda o posicionamento do temporÃ¡rio
 //Local _aOrd 	:= SaveOrd(_cAliasPlan)
 //Local _nPosLin 	:= Self:_oBrPlan:nAt
 //Local _nCol     	:= Val(_cCol)
-Local _xRead    	:= TRIM(READVAR())
+Local _xRead    	:= TRIM(READVAR())		
 Local _xConteudo	:= &_xRead
-Local _nQtdEmpenho	:= 0
+Local _nQtdEmpenho	:= 0						
 Local _nQtde		:= 0
 
 Local _nQtdeLib    
@@ -493,6 +493,8 @@ Local _nQtdePed
 Local _nRegZZP
 Local _nQtdeLZZP
 Local _nQtdeFat
+Local _nQtdeCalc
+Local _nQtdeChassi
 
 Begin Sequence
 	_nQtdeLib	:= _xConteudo
@@ -553,11 +555,15 @@ End Sequence
 //_oBrW:FWBrowse(): ColPos 
 //Atualizar para que possa ser dado o refresh 
 //Sempre deixar atualiza com a quantidade
+_nQtde := ZFATF026AV(ZZP->ZZP_CODPRD, ZZP->ZZP_FABMOD, ZZP->ZZP_CODPRV, _nQtdeLZZP, /*_nQtdeLib*/, @_nQtdEmpenho, .T.) 
+
+/*
 If !_lRet  //Caso de problemas na atualização voltar a qtde anterior 
 	_nQtde 	:= _nQtdeLZZP
 ElseIf ValType(_nQtde) <> "N"  //pode não passar pelas definições acima
 	_nQtde := _nQtdeLib
 Endif 
+*/ 
 If RecLock(_cAliasZF026,.F.)
 	(_cAliasZF026)->(FieldPut(FieldPos("ZZP_QTELIB"),_nQtde))
 	(_cAliasZF026)->(MsUnLock())
@@ -781,21 +787,25 @@ Return Nil //{_ARETCLI, _ARETPRD, _ARETRES}
 
 
 //VERIFICA OS EMPENHOS NO PEDIDO E DISPONIVEIS AINDA NÃO PENHORADOS
-Static Function ZFATF026AV( _cCodProd, _cFabMod, _cCodPrev, _nQtdeLZZP, _nQtdeLib, _nQtdEmpenho)
-Local _cAlias 		:= GetNextAlias()
-Local _nQtdePedEmp  := 0
-Local _nQtdeChassi  := 0
+Static Function ZFATF026AV( _cCodProd, _cFabMod, _cCodPrev, _nQtdeLZZP, _nQtdeLib, _nQtdEmpenho, _lQtdAtual)
+Local _cAlias 		:= GetNextAlias() 			As Character
+Local _nQtdePedEmp  := 0						As Numeric
+Local _nQtdeRet  	:= 0						As Numeric
 
 Default _cCodProd 	:= "" 
 Default _cCodPrev 	:= ""
 Default _nQtdeLZZP	:= 0
 Default _nQtdeLZZP	:= 0
+Default _nQtdeLib	:= 0
+Default _nQtdEmpenho:= 0
+Default _lQtdAtual	:= .F. 
 
 	BeginSql Alias _cAlias //Define o nome do alias temporário 
 		SELECT 	  SC6.C6_PRODUTO
 				, SC6.C6_XFABMOD
 				, SUM(SC6.C6_QTDVEN)  	AS NQTDEVEN
 				, SUM(SC6.C6_QTDEMP) 	AS NQTDEEMP
+				, SUM(SC6.C6_QTDLIB) 	AS NQTDELIB
 		FROM  	%Table:SC6% SC6 
 		WHERE SC6.%notDel%	
 			AND SC6.C6_FILIAL 	= %xFilial:SC6%
@@ -805,22 +815,27 @@ Default _nQtdeLZZP	:= 0
 			AND SC6.C6_XFABMOD = %Exp:_cFabMod%
 		GROUP BY SC6.C6_PRODUTO, SC6.C6_XFABMOD 	
 	EndSql
-	iF (_cAlias)->(!Eof()) .and. (_cAlias)->NQTDEVEN > 0  
+	iF (_cAlias)->(!Eof()) //.and. (_cAlias)->NQTDEVEN > 0  
 		_nQtdePedEmp := (_cAlias)->NQTDEVEN
 	Endif
 	_nQtdEmpenho 	:= _nQtdePedEmp
-	If Select(_cAlias) <> 0
-		(_cAlias)->(DbCloseArea())
-	Endif
-	If _nQtdeLib > 0 
-		_nQtdeChassi 	:= ZFATF026QChassi(_cCodProd, _cFabMod)  //Verifica quantos chassis tem disponiveis
-	Endif
-	//_nQtdeCalc 		:= _nQtdeChassi + _nQtdePedEmp  //somatoria do que possui no SC6 e chassi disponivel
+	//Atualizar Qtdlib e 
+	If _lQtdAtual
+		_nQtdeRet	:= (_cAlias)->NQTDELIB
+	Else 
+		//Caso seja para verificar saldo de chassi disponivel
+		If Select(_cAlias) <> 0
+			(_cAlias)->(DbCloseArea())
+		Endif
+		If _nQtdeLib > 0 
+			_nQtdeRet 	:= ZFATF026QChassi(_cCodProd, _cFabMod)  //Verifica quantos chassis tem disponiveis
+		Endif
+	Endif 
 If Select(_cAlias) <> 0
 	(_cAlias)->(DbCloseArea())
 	Ferase(_cAlias+GetDBExtension())
 Endif
-Return _nQtdeChassi  //Qtde de chacssi disponivel para gerar empenho
+Return _nQtdeRet  //Qtde de chacssi disponivel para gerar empenho
 
 
 //Realiza o Empenho 
@@ -964,10 +979,10 @@ Begin Sequence
 			AND SC5.C5_LOJACLI 	= SC6.C6_LOJA
 		%Exp:_cJoin%
 		WHERE SC6.%notDel%	
-			AND SC6.C6_FILIAL 	= %xFilial:SC6%
 			AND SC6.C6_XFILPVR	= %Exp:_cFilPrev%
 			AND SC6.C6_XCODPVR 	= %Exp:_cCodPrev%
 			AND SC6.C6_NOTA    	= ' '
+			AND SC6.C6_FILIAL 	= %xFilial:SC6%
 			%Exp:_cWhere%
 			ORDER BY SC6.C6_NUM 
 	EndSql
@@ -1417,3 +1432,6 @@ Return _aItem
 
 
 Return _aRet
+
+
+
