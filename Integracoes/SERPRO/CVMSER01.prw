@@ -608,6 +608,8 @@ Local _cTipoMontgem		:= ""
         cQuery +=  " WHERE D_E_L_E_T_ = ' '
         cQuery +=  "   AND D2_FILIAL = '" 	+ xFilial("SD2") + "' "
         cQuery +=  "   AND D2_NUMSERI = '" 	+ aRegs[nXi][02] + "' "
+        cQuery +=  " ORDER BY D2_DOC DESC"
+		
 		If Select( cTmpAlias ) <> 0 ; ( cTmpAlias )->( DbCloseArea() ) ; EndIf
 		DbUseArea(.T. , "TOPCONN" , TcGenQry( ,,cQuery ) , cTmpAlias , .F. , .T. )
 		//Atualizar status mesno que não achou para não retornar na proxima seleção DAC 23/02/2024
