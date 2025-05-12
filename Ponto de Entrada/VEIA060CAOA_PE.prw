@@ -285,6 +285,11 @@ User Function VA060CR()
 
 		If SEE->(dbSeek(xFilial("SEE")+cBanco+cAgencia+cConta+cSubCt))  
 			cNNumSDig := SubStr(EE_CODCART,2,2)+StrZero(Val(SEE->EE_FAXATU),11) 
+			
+			RecLock("SEE",.F.)		    				
+				SEE->EE_FAXATU := StrZero(Val(SEE->EE_FAXATU) + 1,10)  //INCREMENTA P/ TODOS OS BANCOS
+			SEE->(MsUnLock())	
+			
 			L := Len(cNNumSDig) 						// REGRA DIGITO DO NOSSO NUMERO PARA 237 BRADESCO (MODULO11)
 			D := 0
 			P := 2
@@ -310,10 +315,7 @@ User Function VA060CR()
 			aAdd( aSE1 , {"E1_AGEDEP"  , cAgencia , NIL} )  						
 			aAdd( aSE1 , {"E1_CONTA"   , cConta   , NIL} )
 			aAdd( aSE1 , {"E1_NUMBCO"  , Substr(cNNumSDig,3,11) + D , NIL})	
-
-			RecLock("SEE",.F.)		    				
-				SEE->EE_FAXATU := StrZero(Val(SEE->EE_FAXATU) + 1,10)  //INCREMENTA P/ TODOS OS BANCOS
-			SEE->(MsUnLock())		
+	
 		EndIf
 		
 	EndIf

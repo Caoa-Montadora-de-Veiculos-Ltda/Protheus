@@ -412,6 +412,10 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 			ElseIf aDadosBanco[1] == "033"
 				cNroDoc := StrZero(Val(SEE->EE_FAXATU),12)
 			EndIf
+			DbSelectArea("SEE")
+			RecLock("SEE",.f.)
+				SEE->EE_FAXATU := StrZero(Val(SEE->EE_FAXATU) + 1,10)  //INCREMENTA P/ TODOS OS BANCOS
+			SEE->(DbUnlock())
 
 		Else
 			cNroDoc	:= StrZero(1,8)//STRZERO(VAL(SE1->E1_NUM),10)	// primeira vez
@@ -1585,15 +1589,7 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	oPrint:FWMSBAR("INT25" /*cTypeBar*/,61/*nRow*/ ,2/*nCol*/, aCB_RN_NN[1]/*cCode*/,oPrint/*oPrint*/,.T./*lCheck*/,/*Color*/,.T./*lHorz*/,0.0174/*74/*nWidth*/, 1/*nHeigth*/,.F./*lBanner*/,"Arial"/*cFont*/,NIL/*cMode*/,.F./*lPrint*/,1/*nPFWidth*/, 1/*nPFHeigth*/,.F./*lCmtr2Pix*/)
 	//oPrint:FWMsBar("INT25",nRow3 + 2690 ,5 ,aCB_RN_NN[1] , oPrint, .F.,,.T.,0.025, 1.1,.T.,"Arial",nil,.F.,1,1,.F.)
 
- 
-	If Empty(Alltrim(SE1->E1_NUMBCO)) //Caio de Castro - 10/08 - Somente atualiza faixa se não for reimpressão de boleto
-		DbSelectArea("SEE")
-		RecLock("SEE",.f.)
-		SEE->EE_FAXATU := StrZero(Val(SEE->EE_FAXATU) + 1,10)  //INCREMENTA P/ TODOS OS BANCOS
-		DbUnlock()
-	EndIf
-
-	DbSelectArea("SE1")
+ 	DbSelectArea("SE1")
 
 	If aDadosBanco[1] == "001"
 		cNumBco := SubStr(Alltrim(aCB_RN_NN[3]),1,11)+SubStr(Alltrim(aCB_RN_NN[3]),13,1)
