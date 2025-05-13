@@ -1,4 +1,4 @@
-/*/{Protheus.doc} ZFISF012
+/*/{Protheus.doc} ZFISF011
 Liberar os campos para alteração
 @param  	
 @author 	A. Junior
