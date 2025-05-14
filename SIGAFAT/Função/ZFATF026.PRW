@@ -841,16 +841,10 @@ Return _nQtdeRet  //Qtde de chacssi disponivel para gerar empenho
 //Realiza o Empenho 
 //_nOpc == 1 Criar Empenho
 //_nOpc == 2 Retirar Empenho
-Static Function ZFATF26EMP( _nOpcEmp, _cFilPrev, _cCodPrev, _cCodCli, _cLojaCli, _cCodProd, _cFabMod, _nQtde, _lMens )
-Local _cAliasEmp	:= GetNextAlias()
-Local _lRet 		:= .T.
-Local _cCampos		:= ""
-Local _cWhere		:= ""
-Local _cJoin 		:= ""
-Local _nRow			:= 0 
-Local _aCampos 		:= {}
-Local _aPrevisao 	:= {}
-Local _nPos
+Static Function ZFATF26EMP( _nOpcEmp, _cFilPrev, _cCodPrev, _cCodCli, _cLojaCli, _cCodProd, _cFabMod, _nQtde, _lMens, _nRegSC6 )
+Local _lRet 		:= .F.									As Logical
+
+Local _oSay													As aObjects
 
 Default _nOpcEmp	:= 0
 Default	_cFilPrev   := FwxFilial("ZZP")
@@ -861,184 +855,16 @@ Default _cCodProd   := ""
 Default _nQtde		:= 0
 Default _lMens 		:= .T. 
 Default	_cFabMod	:= ""
+Default _nRegSC6 	:= 0
 
-Begin Sequence
-	//nao pode vir em branco
-	iF Empty(_cCodPrev)
-		If _lMens
-	    	ApMsgStop("Codigo previsao em branco, verificar com ADM Sistemas", "Previsão Faturamento")
-		Endif	
-		_lRet	:=  .F.
-		Break 
-	Endif
 
-	_aCampos 	:=   U_XZFT19CP()
-	_cCampos 	:= CRLF +" 'F' AS LUPD "
-	For _nPos := 1 To Len( _aCampos )	
-		If SubsTr(_aCampos[_nPos],1,3) == "C6_"
-			_cCampos += CRLF + ", "+_aCampos[_nPos]
-		ElseIf SubsTr(_aCampos[_nPos],1,3) == "C5_"
-			_cCampos += CRLF + ", "+_aCampos[_nPos]
-		ElseIf SubsTr(_aCampos[_nPos],1,4) == "VRJ_"
-			_cCampos += CRLF + ", "+_aCampos[_nPos]
-		ElseIf SubsTr(_aCampos[_nPos],1,4) == "VRK_"
-			_cCampos += CRLF + ", "+_aCampos[_nPos]
-		Endif
-	Next _nPos
-    _cCampos += CRLF + ", SC6.R_E_C_N_O_ NREGSC6 "
-	_cCampos += CRLF + ", SC5.R_E_C_N_O_ NREGSC5 "
-	_cCampos += CRLF + ", VRK.R_E_C_N_O_ NREGVRK "
-	_cCampos += CRLF
-	_cCampos := "%"+_cCampos+"%"
+ 	FwMsgRun(,{ |_oSay| _lRet := ZPRCF26EMP( _nOpcEmp, _cFilPrev, _cCodPrev, _cCodCli, _cLojaCli, _cCodProd, _cFabMod, _nQtde, _lMens, _nRegSC6, @_oSay ) }, "Selecionando dados para Empenhos", "Aguarde...")  
 
-	//If  _nOpcEmp == 2
-	/*
-		_cJoin 	+= " JOIN "+RetSqlName("SC5")+" SC5 "
-		_cJoin 	+= " ON  SC5.D_E_L_E_T_  	= ' ' 	"
-		_cJoin 	+= " AND SC5.C5_FILIAL		= '" + FWxFilial("SC5") + "' "
-		_cJoin 	+= " AND SC5.C5_NUM 		= SC6.C6_NUM "
-		_cJoin 	:= "%"+_cJoin+"%"
-	*/
+Return _lRet
 
-	_cJoin 	+=  CRLF +" JOIN " + RetSqlName("VRJ") + " VRJ "
-	_cJoin 	+=  CRLF +"		ON  VRJ.VRJ_FILIAL = '" + xFilial("VRJ") + "' "
-	_cJoin 	+=  CRLF +" 	AND VRJ.VRJ_PEDCOM = SC6.C6_PEDCLI "
-	_cJoin 	+= 	CRLF +"		AND VRJ.VRJ_STATUS in ('A','F') "
-	_cJoin 	+= 	CRLF +"		AND VRJ.D_E_L_E_T_ = ' ' "
 
-    _cJoin 	+= CRLF + " LEFT JOIN " + RetSqlName("VRK") + " VRK "
-    _cJoin 	+= CRLF + "     ON  VRK.VRK_FILIAL = '" + FWxFilial("VRK") + "' "
-    _cJoin 	+= CRLF + "     AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO "
-    _cJoin 	+= CRLF + "     AND VRK.VRK_ITEPED = LPad(SC6.C6_ITEM,"+StrZero(TamSX3("VRK_ITEPED")[1],2)+",'0') "
-	If !Empty(_cFabMod)
-    	_cJoin 	+= CRLF + "     AND VRK.VRK_FABMOD = '"+_cFabMod+"' "
-	Endif
-	_cJoin 	+= 	CRLF +"		AND VRK.D_E_L_E_T_ = ' ' "
 
-    _cJoin 	+= CRLF + " JOIN " + RetSqlName("ZZP") + " ZZP "
-    _cJoin 	+= CRLF + "     ON  ZZP.ZZP_FILIAL = SC6.C6_XFILPVR "
-    _cJoin 	+= CRLF + "     AND ZZP.ZZP_CODPRV = SC6.C6_XCODPVR " 
-    _cJoin 	+= CRLF + "     AND ZZP.ZZP_CODCLI = SC6.C6_CLI " 
-    _cJoin 	+= CRLF + "     AND ZZP.ZZP_LOJCLI = SC6.C6_LOJA " 
-    _cJoin 	+= CRLF + "     AND ZZP.ZZP_CODPRD = SC6.C6_PRODUTO " 
-	If !Empty(_cFabMod)
-    	_cJoin 	+= CRLF + "     AND ZZP.ZZP_FABMOD = '"+_cFabMod+"' "  
-	Endif
-	_cJoin 	+= 	CRLF +"		AND ZZP.D_E_L_E_T_ = ' ' "
 
-	_cJoin 	+= CRLF 
-	//Endif 
-	_cJoin 	:= "%"+_cJoin+"%"
-
-	//Cliente ou todos
-	If !Empty(_cCodCli)
-		_cWhere	+= CRLF + " AND SC6.C6_CLI  = '"+_cCodCli+"' "
-	Endif 
-	//loja ou todos
-	If !Empty(_cLojaCli)
-		_cWhere	+= CRLF + " AND SC6.C6_LOJA  = '"+_cLojaCli+"' "
-	Endif 
-	//Produto ou todos
-	If !Empty(_cCodProd)
-		_cWhere	+= CRLF + " AND SC6.C6_PRODUTO  = '"+_cCodProd+"' "
-	Endif 
-	//incluir empenho 
-	If _nOpcEmp == 1  
-		//_cWhere	+= " AND SC6.C6_CHASSI  = ' ' "
-		_cWhere	+= CRLF + " AND (SC6.C6_CHASSI  = ' ' OR VRK.VRK_CHASSI  = ' ') "
-	//Retirar empenho 
-	ElseIf  _nOpcEmp == 2
-		//_cWhere	+= CRLF + " AND SC6.C6_CHASSI  <> ' ' "
-		_cWhere	+= CRLF + " AND SC6.C6_CHASSI  <> ' '  "
-	Endif 
-	//Qtde de colunas, quando informado este campo será validado até a quantidade enviada
-	//Acrescentar  + 1 no select não valida = somente > ou <
-	
-	//GAP228 -Integração Faturamento Autoware  DAC 02/10/2024
-	//Acrescentado quantidade somente para exclusão com atualização tem que ler todos que possa liberar de acordo com a qtde passada na função empenho
-	//If _nQtde > 0
-	If _nQtde > 0 .And. _nOpcEmp == 2
-		_nRow		:= AllTrim(Str(_nQtde + 1))
-		//_nRow 		:= "%"+_nRow+"%"
-		_cWhere	+= CRLF + " AND ROWNUM 	<  "+_nRow
-	Endif
-	 
-	If !Empty(_cWhere)
-		_cWhere	+= CRLF
-	Endif
-	_cWhere := "%"+_cWhere+"%"
-
-	BeginSql Alias _cAliasEmp //Define o nome do alias temporário 
-		SELECT 	%Exp:_cCampos% 
-		FROM  	%Table:SC6% SC6 
- 		JOIN 	%Table:SC5% SC5 
-	 		ON  SC5.%notDel% 	
-	 		AND SC5.C5_FILIAL	= %xFilial:SC5%
-	 		AND SC5.C5_NUM 		= SC6.C6_NUM
-			AND SC5.C5_CLIENTE 	= SC6.C6_CLI
-			AND SC5.C5_LOJACLI 	= SC6.C6_LOJA
-		%Exp:_cJoin%
-		WHERE SC6.%notDel%	
-			AND SC6.C6_XFILPVR	= %Exp:_cFilPrev%
-			AND SC6.C6_XCODPVR 	= %Exp:_cCodPrev%
-			AND SC6.C6_NOTA    	= ' '
-			AND SC6.C6_FILIAL 	= %xFilial:SC6%
-			%Exp:_cWhere%
-			ORDER BY SC6.C6_NUM 
-	EndSql
-	iF (_cAliasEmp)->(Eof()) 
-		If _lMens
-	    	ApMsgStop("Não localizado registros para "+If(_nOpcEmp==1,"serem empenhados","retirar empenho")+" nos pedidos", "Previsão Faturamento")
-		Endif	
-		_lRet	:=  .F.
-		Break 
-	Endif  
-	//Esta com problemas nas tabelas descompasado o chassi tem que estar igual nas duas
-	/*
-	If (_cAliasEmp)->C6_CHASSI <> (_cAliasEmp)->VRK_CHASSI
-		ApMsgStop("Não foi possivel realizar empenho XZFT19EP, Chassi esta divergente entre Ped. Venda "+AllTrim((_cAliasEmp)->C6_NUM)+" e Ped.Veiculo "+AllTrim((_cAliasEmp)->C6_PEDCLI) , "Previsao Faturamento")
-		_lRet := .F. 
-		Break
-	Endif
-	*/
-	If _nOpcEmp == 1
-		_aPrevisao := U_XZFT19EP(_cAliasEmp, _nQtde)   //localizado em ZFATF019
-		If Len(_aPrevisao) == 0 
-	    	ApMsgStop("Não foi possivel realizar empenho XZFT19EP, verificar com ADM Sistemas", "Previsao Faturamento")
-			_lRet := .F. 
-			Break
-		Endif  
-	ElseIf _nOpcEmp == 2
-		U_XZFT19ET(_cAliasEmp, _nQtde)   //localizado em ZFATF019
-	Endif
-End Sequence
-If Select(_cAliasEmp) <> 0
-	(_cAliasEmp)->(DbCloseArea())
-	Ferase(_cAliasEmp+GetDBExtension())
-Endif
-
-Return _lRet 
-
-//Localizar quantos chassis disponíveis possuem para o Produto
-Static Function ZFATF026QChassi(_cCodProd, _cFabMod)
-Local _cAlias 		:= GetNextAlias()
-Local _cQuery 		:= ""
-Local _nQtdeChassi  := 0
-
-	//_cQuery  := U_XZFT25CH(_cCodProd)
-	_cQuery  := U_XZFT19CH(_cCodProd, /*_cLocal*/, /*_cNumSerie*/, /*cChassi*/, _cFabMod, /*_aCampos*/)
-	TcQuery _cQuery new alias (_cAlias)
-	DbSelectArea(_cAlias)
-	If (_cAlias)->(!Eof())
-		(_cAlias)->(DbGotop())
-		Count To _nQtdeChassi	  //Conta quantos chassis estão disponiveis
-		(_cAlias)->(DbGotop())
-	Endif
-If Select(_cAlias) <> 0
-	(_cAlias)->(DbCloseArea())
-	Ferase(_cAlias+GetDBExtension())
-Endif
-Return _nQtdeChassi
 
 
 //Verifica dados alterados para ajustar posicionamento e retirar os não preenchidos
@@ -1153,13 +979,14 @@ Return _lRet
 //funcionalidade responsavel por apagar os dados que não foram indicados para liberação
 Static Function AjustaZZP(_aReg, _cFilPrev, _cCodPrev, _nOpc, _aLiberado)
 Local _cStatus 			:= " "
-Local _cWhere			:= ""
-//Local _cStatusPrevN		:= "101"   	//Pedido Gravado com Sucesso
+//Local _cWhere			:= ""
 Local _cStatusDescarte  := "130" 		//Descarte CAOA
 Local _CodResiduo		:= "R"
-//Local _nQtde	:= 0
-
+Local _cTamItVRK 		:= AllTrim((Str(TamSX3("VRK_ITEPED")[1])))
 Local _nPos 
+Local _cMens
+//Local _cStatusPrevN		:= "101"   	//Pedido Gravado com Sucesso
+
 Begin Sequence
 	//Se for Cancelar retirar empenho caso exista
 	If _nOpc == 5   
@@ -1180,10 +1007,76 @@ Begin Sequence
 		Endif	
 		ZZP->(MsUnlock())
 	Next
+	//Atualizar SC6 e VRK
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+        %NoParser%
+		SELECT 	SC6.R_E_C_N_O_ AS NREGSC6,
+				SC5.R_E_C_N_O_ AS NREGSC5,
+				VRJ.R_E_C_N_O_ AS NREGVRJ,
+				VRK.R_E_C_N_O_ AS NREGVRK
+		FROM  	%Table:SC6% SC6 
+   		JOIN 	%Table:SC5% SC5
+			ON  SC5.%notDel% 
+			AND SC5.C5_FILIAL 	= %xFilial:SC5%  
+			AND SC5.C5_NUM 		= SC6.C6_NUM 	  
+   		LEFT JOIN 	%Table:VRJ% VRJ
+			ON  VRJ.%notDel% 
+			AND VRJ.VRJ_FILIAL 	= %xFilial:VRJ%  
+			AND VRJ.VRJ_PEDCOM 	= SC6.C6_PEDCLI 
+			AND VRJ.VRJ_STATUS iN ('A','F')
+   		LEFT JOIN 	%Table:VRK% VRK
+			ON  VRK.%notDel% 
+			AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO
+			AND VRK.VRK_ITEPED = LPAD(SC6.C6_ITEM,%Exp:_cTamItVRK%,0) 
+			AND VRK.VRK_FABMOD = SC6.C6_XFABMOD
+		WHERE  	SC6.%notDel% 
+			AND	SC6.C6_FILIAL	= %xFilial:SC6% 
+			AND SC6.C6_XFILPVR 	= %Exp:_cFilPrev%  
+			AND SC6.C6_XCODPVR 	= %Exp:_cCodPrev% 
+			AND SC6.C6_CHASSI	= ' '
+		ORDER BY SC6.C6_ITEM
+				,SC6.C6_PRODUTO
+	EndSql
+
+	(_cAliasPesq)->(DbGotop())
+	If (_cAliasPesq)->(!Eof())
+		While (_cAliasPesq)->(!Eof())
+			SC6->(DbGoto((_cAliasPesq)->NREGSC6))
+			If !Empty(SC6->C6_CHASSI)  
+				ZFATF26EMP( 2, SC6->C6_XFILPVR, SC6->C6_XCODPVR, /*_cCodCli*/, /*_cLojaCli*/, /*_cCodProd*/, /*_cFabMod*/, /*_nQtde*/, /*_lMens*/, (_cAliasPesq)->NREGSC6 )
+			Endif 
+			If SC6->(RecLock("SC6",.F.))
+				_cMens	:="ITEM RETIRADO DA PREVISAO "	+AllTrim(SC6->C6_XFILPVR)+"-"+ SC6->C6_XCODPVR
+				_cMens  += " REF. PEDIIDO DE VEICULO "	+AllTrim(SC6->C6_PEDCLI)
+				_cMens  += " ITEM CANCELADO SC6/VRK DESCARTADO RESIDUO "	
+				_cMens  += " EM "+DtoC(Date())+" "+SubsTr(Time(),1,6)+" USUARIO: "+RetCodUsr()
+    			SC6->C6_XFILPVR 	:= ""
+    			SC6->C6_XCODPVR  	:= ""
+				SC6->C6_QTDLIB    	:=  0  
+    			SC6->C6_XRESSTA  	:= _cStatusDescarte    	//INCLUÍDO STATUS DE rESIDUO NO SC6
+    			SC6->C6_BLQ  		:= _CodResiduo 			//Alterando para status de Residuo "R
+				SC6->C6_MOPC    	:= AllTrim(SC6->C6_MOPC) + CRLF + Upper(_cMens) + CRLF 
+				SC6->(MsUnlock())
+			Endif 
+
+			//Atualiza VRK
+			If (_cAliasPesq)->NREGVRK > 0
+				VRK->(DbGoto((_cAliasPesq)->NREGVRK))
+				If VRK->(RecLock("VRK",.F.))
+					VRK->VRK_NUMTRA	:= ""
+					VRK->VRK_ITETRA	:= ""
+					VRK->VRK_CHASSI := ""
+					VRK->VRK_CANCEL	:= "1"   //Cancelado
+				Endif 
+			Endif 		
+			(_cAliasPesq)->(DbSkip())
+		EndDo 
+	eNDIF 
 	//Colocar depois para aplicar update em observação no SC6  ==> retirado
 	//SC6->C6_MOPC    := AllTrim(SC6->C6_MOPC) + CRLF + Upper(_cMens) + CRLF 
 	//Exemplo SET VS1.VS1_OBSAGL = RAWTOHEX('ALTERADO FORMAG ANTERIOR' || VS1.VS1_FORPAG || ' GMUD NR. ' ||  NVL(UTL_RAW.CAST_TO_VARCHAR2(dbms_lob.substr(VS1.VS1_OBSAGL , 2000, 1)),' ') ) ,
 
+	/*
     //Limpa os Campos  do Pedido todos que estiverem sem chassi serão apagados
     _cQuery := " UPDATE " + RetSqlName("SC6")+ " SC6 "
     _cQuery += " SET SC6.C6_XFILPVR 	= '" + Criavar("C6_XFILPVR") + "' "
@@ -1198,13 +1091,13 @@ Begin Sequence
     _cQuery += "    AND SC6.C6_XCODPVR	= '" +_cCodPrev+ "' "
     _cQuery += "    AND SC6.C6_CHASSI	= ' ' "
 
-	
-    //_cQuery += "    AND SC6.C6_NOTA	   <> ' ' "
+   //_cQuery += "    AND SC6.C6_NOTA	   <> ' ' "
 	_cQuery += _cWhere
 	_nStatus := TCSqlExec(_cQuery)
 	If (_nStatus < 0)
     	MsgStop("TCSQLError() " + TCSQLError(), "Atualizacao Empenho SC6")
 	EndIf
+	*/
 	//Caso seja delecao posso sair
 	If _nOpc == 5	
 		_cStatus := "C"

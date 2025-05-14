@@ -1,0 +1,281 @@
+#INCLUDE "TOTVS.CH"
+#INCLUDE "RESTFUL.CH"
+#Include "PROTHEUS.CH"
+#INCLUDE "TopConn.ch"
+#INCLUDE "MSGRAPHI.CH"
+#Include "FWMVCDEF.CH"
+#Include "fw-tlpp-object.th"
+
+#define CRLF chr(13) + chr(10)
+
+
+/*/{Protheus.doc} ZFATF030
+Contem funcionalidades que trabalham junto com SIGAVEI
+Serviço de integração faturamento para Previsãove Pedido 
+Atualização da separação dos orçamentos baixando conforme informaçção recebida, Empenhos
+@author 	CAOA - DAC-Denilso 
+@since 		30/07/2024
+@version 	undefined
+@param		nao utilizado
+@type 		User Function
+@client   	CAOA 
+@return   	
+@project 	GAP228 -Integração Faturamento Autoware
+/*/
+
+
+
+/*/{Protheus.doc} U_ZFTGPEMP 
+Função responsavel por faze ou retirar emprenho utilizado por chamada de outros programas
+@author 	CAOA - DAC-Denilso 
+@since 		
+@version 	undefined
+@param 		
+@type 		Static function
+@ Obs		GAP228 -Integração Faturamento Autoware
+@history    
+/*/
+Function U_ZFTGPEMP( _nOpcEmp, _cFilPrev, _cCodPrev, _cCodCli, _cLojaCli, _cCodProd, _cFabMod, _nQtde, _lMens, _nRegSC6, _oSay )
+Local _lRet 	:= .F. 									As Logical
+Local _lJob 	:= IsBlind()							As Logical 
+
+Local _oSayPrc 											As Object 
+
+Default _nOpcEmp	:= 0 
+Default _cFilPrev   := FWXFILIAL("ZZP")
+Default _cCodPrev   := ""
+Default _cCodCli 	:= ""
+Default _cLojaCli	:= "" 
+Default _cCodProd   := ""
+Default _nQtde		:= 0
+Default _lMens 		:= .T. 
+Default	_cFabMod	:= ""
+Default _nRegSC6 	:= 0
+Default _oSay	:= _oSayPrc
+
+	If _lJob
+		_lRet := ZPRCF26EMP( _nOpcEmp, _cFilPrev, _cCodPrev, _cCodCli, _cLojaCli, _cCodProd, _cFabMod, _nQtde, _lMens, _nRegSC6, @_oSay )
+	Else 
+ 		FwMsgRun(,{ |_oSay| _lRet := ZPRCF26EMP( _nOpcEmp, _cFilPrev, _cCodPrev, _cCodCli, _cLojaCli, _cCodProd, _cFabMod, _nQtde, _lMens, _nRegSC6, @_oSay ) }, "Selecionando dados para Empenhos", "Aguarde...")  
+	Endif
+Return _lRet
+
+
+/*/{Protheus.doc} ZFTGENPEMP 
+Função responsavel por montar processamento de empenho e criar ou retirar empenho
+@author 	DAC - Denilso 08/05/2025
+@since 		
+@version 	undefined
+@param 		
+@type 		Static function
+@ Obs		GAP228 -Integração Faturamento Autoware
+@history    
+/*/
+Static Function ZFTGENPEMP( _nOpcEmp, _cFilPrev, _cCodPrev, _cCodCli, _cLojaCli, _cCodProd, _cFabMod, _nQtde, _lMens, _nRegSC6, _oSay )
+Local _cAliasEmp	:= GetNextAlias()						As Character
+Local _cCampos		:= ""									As Character
+Local _cWhere		:= ""									As Character
+Local _cJoin 		:= ""									As Character
+
+Local _nRow			:= 0 									As Numeric
+
+Local _lRet 		:= .F.									As Logical
+Local _lJob 		:= IsBlind()							As Logical 
+
+Local _nPos													As Numeric	
+
+Local _aCampos 		:= {}									As Array
+Local _aPrevisao 	:= {}									As Array
+
+Begin Sequence
+	If _nOpcEmp == 0 
+		If _lMens
+	    	ApMsgStop("Tipo de operação para emprenho nao informado, verificar com ADM Sistemas", "Previsão Faturamento")
+		Endif	
+		Break 
+	Endif 
+	If !_lJob
+		_oSay:SetText("Aguarde Preparando/Selecionando Registros Empenho ... " )
+	EndIf
+
+	_aCampos 	:=   U_XZFT19CP()
+	_cCampos 	:= CRLF +" 'F' AS LUPD "
+	For _nPos := 1 To Len( _aCampos )	
+		If SubsTr(_aCampos[_nPos],1,3) == "C6_"
+			_cCampos += CRLF + ", "+_aCampos[_nPos]
+		ElseIf SubsTr(_aCampos[_nPos],1,3) == "C5_"
+			_cCampos += CRLF + ", "+_aCampos[_nPos]
+		ElseIf SubsTr(_aCampos[_nPos],1,4) == "VRJ_"
+			_cCampos += CRLF + ", "+_aCampos[_nPos]
+		ElseIf SubsTr(_aCampos[_nPos],1,4) == "VRK_"
+			_cCampos += CRLF + ", "+_aCampos[_nPos]
+		Endif
+	Next _nPos
+    _cCampos += CRLF + ", SC6.R_E_C_N_O_ NREGSC6 "
+	_cCampos += CRLF + ", SC5.R_E_C_N_O_ NREGSC5 "
+	_cCampos += CRLF + ", VRK.R_E_C_N_O_ NREGVRK "
+	_cCampos += CRLF
+	_cCampos := "%"+_cCampos+"%"
+	//A OPÇÃO QUANDO MAIOR QUE 3 SIGNIFICA QUE O DOCUMENTO É CONHECIMENTO CASO CONTRARIO PREVISAO 
+	If _nOpcEmp < 3
+		_cJoin := ""	
+    	_cJoin 	+= CRLF + " JOIN " + RetSqlName("ZZP") + " ZZP "
+		_cJoin 	+= CRLF + "		ON  ZZP.D_E_L_E_T_ 	= ' ' "
+    	_cJoin 	+= CRLF + "     AND ZZP.ZZP_FILIAL 	= SC6.C6_XFILPVR "
+    	_cJoin 	+= CRLF + "     AND ZZP.ZZP_CODPRV 	= SC6.C6_XCODPVR " 
+    	_cJoin 	+= CRLF + "     AND ZZP.ZZP_CODCLI 	= SC6.C6_CLI " 
+    	_cJoin 	+= CRLF + "     AND ZZP.ZZP_LOJCLI 	= SC6.C6_LOJA " 
+    	_cJoin 	+= CRLF + "     AND ZZP.ZZP_CODPRD 	= SC6.C6_PRODUTO " 
+   		_cJoin 	+= CRLF + "     AND ZZP.ZZP_FABMOD 	= SC6.C6_XFABMOD "  
+		_cJoin 	+= CRLF 
+	Endif
+	_cJoin 	+=  CRLF +" JOIN " + RetSqlName("VRJ") + " VRJ "
+	_cJoin 	+= 	CRLF +"		ON VRJ.D_E_L_E_T_ 	= ' ' "
+	_cJoin 	+=  CRLF +"		AND VRJ.VRJ_FILIAL 	= '" + xFilial("VRJ") + "' "
+	_cJoin 	+=  CRLF +" 	AND VRJ.VRJ_PEDCOM 	= SC6.C6_PEDCLI "
+	_cJoin 	+= 	CRLF +"		AND VRJ.VRJ_STATUS 	=	'A' "		//IN ('A','F') "
+	_cJoin 	+= CRLF 
+
+    _cJoin 	+= CRLF + " LEFT JOIN " + RetSqlName("VRK") + " VRK "
+	_cJoin 	+= CRLF +"		ON 	VRK.D_E_L_E_T_ = ' ' "
+    _cJoin 	+= CRLF + "     AND VRK.VRK_FILIAL 	= '" + FWxFilial("VRK") + "' "
+    _cJoin 	+= CRLF + "     AND VRK.VRK_PEDIDO 	= VRJ.VRJ_PEDIDO "
+    _cJoin 	+= CRLF + "     AND VRK.VRK_ITEPED 	= LPad(SC6.C6_ITEM,"+StrZero(TamSX3("VRK_ITEPED")[1],2)+",'0') "
+   	_cJoin 	+= CRLF + "     AND VRK.VRK_FABMOD = SC6.C6_XFABMOD "
+	_cJoin 	+= CRLF 
+
+	//Endif 
+	_cJoin 	:= "%"+_cJoin+"%"
+	//CASO TENHA SIDO DEFINIDO RENO NÃO SERA NECESSARIO AS OUTRAS INFORMAÇÕES DO SC6
+	If _nRegSC6 > 0 
+		_cWhere	+= CRLF + " AND SC6.R_E_C_N_O_  = "+cValToChar(_nRegSC6)
+	Else 
+		//Filial 
+		_cWhere	+= CRLF + " AND SC6.C6_FILIAL  = '"+FwxFilial("SC6")+"' "
+		If _nOpcEmp < 3
+			//Filial de Previsao
+			_cWhere	+= CRLF + " AND SC6.C6_XFILPVR  = '"+_cFilPrev+"' "
+			_cWhere	+= CRLF + " AND SC6.C6_XCODPVR  = '"+_cCodPrev+"' "
+		Else 
+			_cWhere	+= CRLF + " AND SC6.C6_NUM  	= '"+_cCodPrev+"' "
+		Endif 
+
+		//Produto ou todos
+		If !Empty(_cCodProd)
+			_cWhere	+= CRLF + " AND SC6.C6_PRODUTO  = '"+_cCodProd+"' "
+		Endif 
+		//Cliente ou todos
+		If !Empty(_cCodCli)
+			_cWhere	+= CRLF + " AND SC6.C6_CLI  = '"+_cCodCli+"' "
+		Endif 
+
+		//loja ou todos
+		If !Empty(_cLojaCli)
+			_cWhere	+= CRLF + " AND SC6.C6_LOJA  = '"+_cLojaCli+"' "
+		Endif 
+		//incluir empenho 
+		If _nOpcEmp == 1  
+			_cWhere	+= CRLF + " SC6.C6_NOTA   = ' ' "
+			//_cWhere	+= " AND SC6.C6_CHASSI  = ' ' "
+			_cWhere	+= CRLF + " AND (SC6.C6_CHASSI  = ' ' OR VRK.VRK_CHASSI  = ' ') "
+		//Retirar empenho 
+		ElseIf  _nOpcEmp == 2
+			//_cWhere	+= CRLF + " AND SC6.C6_CHASSI  <> ' ' "
+			_cWhere	+= CRLF + " AND SC6.C6_CHASSI  <> ' '  "
+		Endif 
+		If !Empty(_cFabMod)
+    		_cWhere 	+= CRLF + "     AND SC6.C6_XFABMOD =  '"+ _cFabMod+"' "  
+		Endif
+	Endif 	
+	//Qtde de colunas, quando informado este campo será validado até a quantidade enviada
+	//Acrescentar  + 1 no select não valida = somente > ou <
+	
+	//GAP228 -Integração Faturamento Autoware  DAC 02/10/2024
+	//Acrescentado quantidade somente para exclusão com atualização tem que ler todos que possa liberar de acordo com a qtde passada na função empenho
+	//If _nQtde > 0
+	If _nQtde > 0 .And. _nOpcEmp == 2
+		_nRow		:= AllTrim(Str(_nQtde + 1))
+		//_nRow 		:= "%"+_nRow+"%"
+		_cWhere		+= CRLF + " AND ROWNUM 	<  "+ Str(_nRow)
+	Endif
+	 
+	If !Empty(_cWhere)
+		_cWhere	+= CRLF
+	Endif
+	_cWhere := "%"+_cWhere+"%"
+
+	BeginSql Alias _cAliasEmp //Define o nome do alias temporário 
+		SELECT 	%Exp:_cCampos% 
+		FROM  	%Table:SC6% SC6 
+ 		JOIN 	%Table:SC5% SC5 
+	 		ON  SC5.%notDel% 	
+	 		AND SC5.C5_FILIAL	= %xFilial:SC5%
+	 		AND SC5.C5_NUM 		= SC6.C6_NUM
+			AND SC5.C5_CLIENTE 	= SC6.C6_CLI
+			AND SC5.C5_LOJACLI 	= SC6.C6_LOJA
+		%Exp:_cJoin%
+		WHERE SC6.%notDel%	
+			%Exp:_cWhere%
+			ORDER BY SC6.C6_NUM
+					,SC6.C6_ITEM  
+	EndSql
+	//			AND SC6.C6_FILIAL 	= %xFilial:SC6%
+	//			AND SC6.C6_XCODPVR 	= %Exp:_cCodPrev%
+
+	iF (_cAliasEmp)->(Eof()) 
+		If _lMens
+	    	ApMsgStop("Não localizado registros para "+If(_nOpcEmp==1,"serem empenhados","retirar empenho")+" nos pedidos", "Previsão Faturamento")
+		Endif	
+		Break 
+	Endif  
+	//Esta com problemas nas tabelas descompasado o chassi tem que estar igual nas duas
+	/*
+	If (_cAliasEmp)->C6_CHASSI <> (_cAliasEmp)->VRK_CHASSI
+		ApMsgStop("Não foi possivel realizar empenho XZFT19EP, Chassi esta divergente entre Ped. Venda "+AllTrim((_cAliasEmp)->C6_NUM)+" e Ped.Veiculo "+AllTrim((_cAliasEmp)->C6_PEDCLI) , "Previsao Faturamento")
+		Break
+	Endif
+	*/
+	If !_lJob
+		_oSay:SetText("Aguarde Montando Previsão para Registros Empenho ... " )
+	EndIf
+
+	If _nOpcEmp == 1
+		_aPrevisao := U_XZFT19EP(_cAliasEmp, _nQtde)   //localizado em ZFATF019
+		If Len(_aPrevisao) == 0 
+	    	ApMsgStop("Não foi possivel realizar empenho XZFT19EP, verificar com ADM Sistemas", "Previsao Faturamento")
+			Break
+		Endif  
+	ElseIf _nOpcEmp == 2
+		U_XZFT19ET(_cAliasEmp, _nQtde)   //localizado em ZFATF019
+	Endif
+	_lRet := .T. 
+
+End Sequence
+If Select(_cAliasEmp) <> 0
+	(_cAliasEmp)->(DbCloseArea())
+	Ferase(_cAliasEmp+GetDBExtension())
+Endif
+
+Return _lRet 
+
+//Localizar quantos chassis disponíveis possuem para o Produto
+Static Function ZFATF026QChassi(_cCodProd, _cFabMod)
+Local _cAlias 		:= GetNextAlias()
+Local _cQuery 		:= ""
+Local _nQtdeChassi  := 0
+
+	//_cQuery  := U_XZFT25CH(_cCodProd)
+	_cQuery  := U_XZFT19CH(_cCodProd, /*_cLocal*/, /*_cNumSerie*/, /*cChassi*/, _cFabMod, /*_aCampos*/)
+	TcQuery _cQuery new alias (_cAlias)
+	DbSelectArea(_cAlias)
+	If (_cAlias)->(!Eof())
+		(_cAlias)->(DbGotop())
+		Count To _nQtdeChassi	  //Conta quantos chassis estão disponiveis
+		(_cAlias)->(DbGotop())
+	Endif
+If Select(_cAlias) <> 0
+	(_cAlias)->(DbCloseArea())
+	Ferase(_cAlias+GetDBExtension())
+Endif
+Return _nQtdeChassi
+

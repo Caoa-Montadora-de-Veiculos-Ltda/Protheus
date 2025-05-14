@@ -528,6 +528,14 @@ Local _nPos
 Local _cHoras
 
 Begin Sequence
+	If Len(_cHoraIni) < 5   //não deixar passar menor que 5 ou maior que 8 pois a função elaptyme esta dando erro com 5 posições
+		_cHoraIni := 	Time()   
+	ElseIf 	Len(_cHoraIni) < Len(_cHoraAtu)  
+		_cHoraIni := 	SubsTr(_cHoraIni,1,5)+":00"   
+	ElseIf 	Len(_cHoraIni) > Len(_cHoraAtu)  
+		_cHoraIni := 	SubsTr(_cHoraIni,1,Len(_cHoraAtu))   
+	Endif 	
+
 	//Se a data é a mesma calcular a hora
 	If _dDataIni == _dData
 		_cTempo := 	ElapTime(_cHoraIni,_cHoraAtu)   
