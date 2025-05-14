@@ -34,7 +34,6 @@ Default _cEmpFil	:= ""
 Default _cResp		:= ""
 
 Begin Sequence
-	Conout("INICIANDO FUNCIONALIDADE ZRESTPRVPR em "+DtoC(Date())+" as "+Time())
 	_aMsgRet 	:= {}
 
     If ZRESTPRVPR( @_oJson, _cEmpFil, _cResp )
@@ -50,7 +49,6 @@ IF Len(_aMsg) == 0 		//Prevensão forçar o envia da mensagem para o REST
 	_aMsg := U_ZSetMsgJson()
 EndIf
 
-Conout("TERMINO FUNCIONALIDADE ZRESTPRVPR em "+DtoC(Date())+" as "+Time())
 Return _aMsg
 
 
@@ -466,9 +464,10 @@ Begin Sequence
 	Endif 
 
 	BeginSql Alias _cAliasPesq
-		SELECT 	 SC5.R_E_C_N_O_ AS NREGSC5
-				,SC6.R_E_C_N_O_ AS NREGSC6
-				,COALESCE(SA1.R_E_C_N_O_,0) NREGSA1 
+		SELECT 	 COALESCE(SC5.R_E_C_N_O_,0) AS NREGSC5
+				,COALESCE(SC6.R_E_C_N_O_,0) AS NREGSC6
+				,COALESCE(SA1.R_E_C_N_O_,0) AS NREGSA1 
+				,COALESCE(VRJ.R_E_C_N_O_,0) AS NREGVRJ 
 		FROM %Table:SC6% SC6
 		JOIN %Table:SC5% SC5
 			ON  SC5.%notDel% 
@@ -478,6 +477,10 @@ Begin Sequence
 			ON	SA1.%notDel%
 			AND SA1.A1_FILIAL 	= %XFilial:SA1%
 			AND SA1.A1_CGC		= %Exp:_cCnPjCpf%
+   		LEFT JOIN 	%Table:VRJ% VRJ
+			ON  VRJ.%notDel% 
+			AND VRJ.VRJ_FILIAL 	= %xFilial:VRJ%  
+			AND VRJ.VRJ_PEDCOM 	= %Exp:_cPedCli% 	  
        	WHERE SC6.%notDel% 
 			AND SC6.C6_FILIAL  	= %XFilial:SC6%
 			AND SC6.C6_CLI		= SA1.A1_COD
@@ -501,6 +504,20 @@ Begin Sequence
 		U_ZRETMsgJson("pedidovei","Pedido "+_cPedCli+"  nao localizado !")
 		Break
 	Endif
+
+	//Validar se no SIGAVEI existe Pedido e se o mesmo ja possui status devera ser permitido somente em aberto
+	If (_cAliasPesq)->NREGVRJ > 0 .And. _cTipoOper == "1"
+		VRJ->(DbGoto((_cAliasPesq)->NREGVRJ))
+		//A=Em Aberto;P=Pend.Aprovacao;O=Pre-Aprovado;L=Aprovado;R=Reprovado;F=Finalizado;C=Cancelado                                     
+		If VRJ->VRJ_STATUS <> "A"
+			U_ZRETMsgJson("pedcli","Pedido "+_cPedCli+" nao possui STATUS para inclusao, o mesmo consta no SIGAVEI !")
+			Break
+		Endif 
+		//inicialmente não permitir inclusão de pedidos no sigavei
+		U_ZRETMsgJson("pedcli","Pedido "+_cPedCli+" consta no SIGAVEI, nao permitida inclusao !")
+		Break
+	Endif 
+
 	//Reposicionar SC5
 	If (_cAliasPesq)->(!Eof()) .And. (_cAliasPesq)->NREGSC5 > 0 
 		SC5->(DbGoto((_cAliasPesq)->NREGSC5))
@@ -524,7 +541,8 @@ Begin Sequence
 		Break
 	Else 
 		SA1->(DbGoto((_cAliasPesq)->NREGSA1))
-	Endif 
+	Endif
+
 	//Natureza da operação
 	If  !Empty(_cNatureza)	
 		If Select((_cAliasPesq)) <> 0

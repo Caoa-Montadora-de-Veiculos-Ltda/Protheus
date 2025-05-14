@@ -9,12 +9,12 @@
 #define CRLF chr(13) + chr(10)
 
 
-/*/{Protheus.doc} ZFATF030
+/*/{Protheus.doc} ZFATFUN
 Contem funcionalidades que trabalham junto com SIGAVEI
 Serviço de integração faturamento para Previsãove Pedido 
 Atualização da separação dos orçamentos baixando conforme informaçção recebida, Empenhos
 @author 	CAOA - DAC-Denilso 
-@since 		30/07/2024
+@since 		08/05/2025
 @version 	undefined
 @param		nao utilizado
 @type 		User Function
@@ -22,8 +22,6 @@ Atualização da separação dos orçamentos baixando conforme informaçção recebida, 
 @return   	
 @project 	GAP228 -Integração Faturamento Autoware
 /*/
-
-
 
 /*/{Protheus.doc} U_ZFTGPEMP 
 Função responsavel por faze ou retirar emprenho utilizado por chamada de outros programas
@@ -54,14 +52,14 @@ Default _nRegSC6 	:= 0
 Default _oSay	:= _oSayPrc
 
 	If _lJob
-		_lRet := ZPRCF26EMP( _nOpcEmp, _cFilPrev, _cCodPrev, _cCodCli, _cLojaCli, _cCodProd, _cFabMod, _nQtde, _lMens, _nRegSC6, @_oSay )
+		_lRet := ZFTGPRCEMP( _nOpcEmp, _cFilPrev, _cCodPrev, _cCodCli, _cLojaCli, _cCodProd, _cFabMod, _nQtde, _lMens, _nRegSC6, @_oSay )
 	Else 
- 		FwMsgRun(,{ |_oSay| _lRet := ZPRCF26EMP( _nOpcEmp, _cFilPrev, _cCodPrev, _cCodCli, _cLojaCli, _cCodProd, _cFabMod, _nQtde, _lMens, _nRegSC6, @_oSay ) }, "Selecionando dados para Empenhos", "Aguarde...")  
+ 		FwMsgRun(,{ |_oSay| _lRet := ZFTGPRCEMP( _nOpcEmp, _cFilPrev, _cCodPrev, _cCodCli, _cLojaCli, _cCodProd, _cFabMod, _nQtde, _lMens, _nRegSC6, @_oSay ) }, "Selecionando dados para Empenhos", "Aguarde...")  
 	Endif
 Return _lRet
 
 
-/*/{Protheus.doc} ZFTGENPEMP 
+/*/{Protheus.doc} ZFTGPRCEMP 
 Função responsavel por montar processamento de empenho e criar ou retirar empenho
 @author 	DAC - Denilso 08/05/2025
 @since 		
@@ -71,13 +69,12 @@ Função responsavel por montar processamento de empenho e criar ou retirar empenh
 @ Obs		GAP228 -Integração Faturamento Autoware
 @history    
 /*/
-Static Function ZFTGENPEMP( _nOpcEmp, _cFilPrev, _cCodPrev, _cCodCli, _cLojaCli, _cCodProd, _cFabMod, _nQtde, _lMens, _nRegSC6, _oSay )
+Static Function ZFTGPRCEMP( _nOpcEmp, _cFilPrev, _cCodPrev, _cCodCli, _cLojaCli, _cCodProd, _cFabMod, _nQtde, _lMens, _nRegSC6, _oSay )
 Local _cAliasEmp	:= GetNextAlias()						As Character
 Local _cCampos		:= ""									As Character
 Local _cWhere		:= ""									As Character
 Local _cJoin 		:= ""									As Character
-
-Local _nRow			:= 0 									As Numeric
+Local _cRow			:= "" 									As Character
 
 Local _lRet 		:= .F.									As Logical
 Local _lJob 		:= IsBlind()							As Logical 
@@ -90,7 +87,7 @@ Local _aPrevisao 	:= {}									As Array
 Begin Sequence
 	If _nOpcEmp == 0 
 		If _lMens
-	    	ApMsgStop("Tipo de operação para emprenho nao informado, verificar com ADM Sistemas", "Previsão Faturamento")
+			FWAlertError("Tipo de operação para emprenho nao informado, verificar com ADM Sistemas","ERROR")
 		Endif	
 		Break 
 	Endif 
@@ -148,6 +145,8 @@ Begin Sequence
 	_cJoin 	:= "%"+_cJoin+"%"
 	//CASO TENHA SIDO DEFINIDO RENO NÃO SERA NECESSARIO AS OUTRAS INFORMAÇÕES DO SC6
 	If _nRegSC6 > 0 
+		//Filial 
+		_cWhere	+= CRLF + " AND SC6.C6_FILIAL  = '"+FwxFilial("SC6")+"' "
 		_cWhere	+= CRLF + " AND SC6.R_E_C_N_O_  = "+cValToChar(_nRegSC6)
 	Else 
 		//Filial 
@@ -174,8 +173,9 @@ Begin Sequence
 			_cWhere	+= CRLF + " AND SC6.C6_LOJA  = '"+_cLojaCli+"' "
 		Endif 
 		//incluir empenho 
-		If _nOpcEmp == 1  
-			_cWhere	+= CRLF + " SC6.C6_NOTA   = ' ' "
+		//1- inclusão a partir da Previsão, 3-Inclusão a partir do pedido
+		If _nOpcEmp == 1 .Or. _nOpcEmp == 3  
+			_cWhere	+= CRLF + " AND SC6.C6_NOTA   = ' ' "
 			//_cWhere	+= " AND SC6.C6_CHASSI  = ' ' "
 			_cWhere	+= CRLF + " AND (SC6.C6_CHASSI  = ' ' OR VRK.VRK_CHASSI  = ' ') "
 		//Retirar empenho 
@@ -194,9 +194,8 @@ Begin Sequence
 	//Acrescentado quantidade somente para exclusão com atualização tem que ler todos que possa liberar de acordo com a qtde passada na função empenho
 	//If _nQtde > 0
 	If _nQtde > 0 .And. _nOpcEmp == 2
-		_nRow		:= AllTrim(Str(_nQtde + 1))
-		//_nRow 		:= "%"+_nRow+"%"
-		_cWhere		+= CRLF + " AND ROWNUM 	<  "+ Str(_nRow)
+		_cRow		:= AllTrim(Str(_nQtde + 1))
+		_cWhere		+= CRLF + " AND ROWNUM 	<  "+ _cRow
 	Endif
 	 
 	If !Empty(_cWhere)
@@ -206,25 +205,25 @@ Begin Sequence
 
 	BeginSql Alias _cAliasEmp //Define o nome do alias temporário 
 		SELECT 	%Exp:_cCampos% 
-		FROM  	%Table:SC6% SC6 
- 		JOIN 	%Table:SC5% SC5 
-	 		ON  SC5.%notDel% 	
-	 		AND SC5.C5_FILIAL	= %xFilial:SC5%
-	 		AND SC5.C5_NUM 		= SC6.C6_NUM
-			AND SC5.C5_CLIENTE 	= SC6.C6_CLI
-			AND SC5.C5_LOJACLI 	= SC6.C6_LOJA
+		FROM  	%Table:SC6% SC6 						
+ 		JOIN 	%Table:SC5% SC5 						
+	 		ON  SC5.%notDel% 							
+	 		AND SC5.C5_FILIAL	= %xFilial:SC5%				
+	 		AND SC5.C5_NUM 		= SC6.C6_NUM				
+			AND SC5.C5_CLIENTE 	= SC6.C6_CLI				
+			AND SC5.C5_LOJACLI 	= SC6.C6_LOJA			
 		%Exp:_cJoin%
-		WHERE SC6.%notDel%	
+		WHERE SC6.%notDel%								
 			%Exp:_cWhere%
-			ORDER BY SC6.C6_NUM
-					,SC6.C6_ITEM  
+			ORDER BY SC6.C6_NUM							
+					,SC6.C6_ITEM  						
 	EndSql
 	//			AND SC6.C6_FILIAL 	= %xFilial:SC6%
 	//			AND SC6.C6_XCODPVR 	= %Exp:_cCodPrev%
 
 	iF (_cAliasEmp)->(Eof()) 
 		If _lMens
-	    	ApMsgStop("Não localizado registros para "+If(_nOpcEmp==1,"serem empenhados","retirar empenho")+" nos pedidos", "Previsão Faturamento")
+			FWAlertInfo("Não localizado registros para "+If(_nOpcEmp<>2,"serem empenhados","retirar empenho")+" nos pedidos","INFO")
 		Endif	
 		Break 
 	Endif  
@@ -239,10 +238,12 @@ Begin Sequence
 		_oSay:SetText("Aguarde Montando Previsão para Registros Empenho ... " )
 	EndIf
 
-	If _nOpcEmp == 1
+	If _nOpcEmp == 1 .Or. _nOpcEmp == 3  //1- inclusão a partir da Previsão, 3-Inclusão a partir do pedido
 		_aPrevisao := U_XZFT19EP(_cAliasEmp, _nQtde)   //localizado em ZFATF019
 		If Len(_aPrevisao) == 0 
-	    	ApMsgStop("Não foi possivel realizar empenho XZFT19EP, verificar com ADM Sistemas", "Previsao Faturamento")
+			If _lMens
+				FWAlertWarning("Não foi possivel realizar empenho XZFT19EP, verificar com ADM Sistemas","ATENÇÃO")
+			Endif 
 			Break
 		Endif  
 	ElseIf _nOpcEmp == 2
@@ -258,24 +259,4 @@ Endif
 
 Return _lRet 
 
-//Localizar quantos chassis disponíveis possuem para o Produto
-Static Function ZFATF026QChassi(_cCodProd, _cFabMod)
-Local _cAlias 		:= GetNextAlias()
-Local _cQuery 		:= ""
-Local _nQtdeChassi  := 0
-
-	//_cQuery  := U_XZFT25CH(_cCodProd)
-	_cQuery  := U_XZFT19CH(_cCodProd, /*_cLocal*/, /*_cNumSerie*/, /*cChassi*/, _cFabMod, /*_aCampos*/)
-	TcQuery _cQuery new alias (_cAlias)
-	DbSelectArea(_cAlias)
-	If (_cAlias)->(!Eof())
-		(_cAlias)->(DbGotop())
-		Count To _nQtdeChassi	  //Conta quantos chassis estão disponiveis
-		(_cAlias)->(DbGotop())
-	Endif
-If Select(_cAlias) <> 0
-	(_cAlias)->(DbCloseArea())
-	Ferase(_cAlias+GetDBExtension())
-Endif
-Return _nQtdeChassi
 

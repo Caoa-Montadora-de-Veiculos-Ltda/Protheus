@@ -1348,7 +1348,7 @@ Begin Sequence
 						,SC6.C6_XFABMOD				
 			EndSql
 			If (_cAliasPrev)->(Eof())
-				_cMens := "Nao localizado item do Pedido de Venda para a Previsao gerar Previsao" 
+				_cMens := "Nao localizado item do Pedido de Venda para gerar Previsao, na FILIAL "+FwxFilial("SC6") 
 				Aadd(_aMsg, _cMens)
     		    _lGrava 	:= .F. 
 				_nQtdeReg	:= 0
@@ -1429,7 +1429,7 @@ If Len(_aMsg) > 0
  	Endif 
 Endif 
 If _lRet .And. !_lJob
-	FWAlertInfo("PPrevisao "+_cNumPrev+" criada com sucesso!","INFO")
+	FWAlertInfo("Previsao "+_cNumPrev+" criada com sucesso!","INFO")
 Endif
 If !Empty(_cAliasPesq) .And. Select(_cAliasPesq) <> 0
 	(_cAliasPesq)->(DbCloseArea())

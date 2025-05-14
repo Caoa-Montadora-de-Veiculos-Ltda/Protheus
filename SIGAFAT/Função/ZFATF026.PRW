@@ -857,13 +857,31 @@ Default _lMens 		:= .T.
 Default	_cFabMod	:= ""
 Default _nRegSC6 	:= 0
 
-
- 	FwMsgRun(,{ |_oSay| _lRet := ZPRCF26EMP( _nOpcEmp, _cFilPrev, _cCodPrev, _cCodCli, _cLojaCli, _cCodProd, _cFabMod, _nQtde, _lMens, _nRegSC6, @_oSay ) }, "Selecionando dados para Empenhos", "Aguarde...")  
+ 	FwMsgRun(,{ |_oSay| _lRet := U_ZFTGPEMP( _nOpcEmp, _cFilPrev, _cCodPrev, _cCodCli, _cLojaCli, _cCodProd, _cFabMod, _nQtde, _lMens, _nRegSC6, @_oSay ) }, "Selecionando dados para Empenhos", "Aguarde...")  
 
 Return _lRet
 
 
+//Localizar quantos chassis disponíveis possuem para o Produto
+Static Function ZFATF026QChassi(_cCodProd, _cFabMod)
+Local _cAlias 		:= GetNextAlias()
+Local _cQuery 		:= ""
+Local _nQtdeChassi  := 0
 
+	//_cQuery  := U_XZFT25CH(_cCodProd)
+	_cQuery  := U_XZFT19CH(_cCodProd, /*_cLocal*/, /*_cNumSerie*/, /*cChassi*/, _cFabMod, /*_aCampos*/)
+	TcQuery _cQuery new alias (_cAlias)
+	DbSelectArea(_cAlias)
+	If (_cAlias)->(!Eof())
+		(_cAlias)->(DbGotop())
+		Count To _nQtdeChassi	  //Conta quantos chassis estão disponiveis
+		(_cAlias)->(DbGotop())
+	Endif
+If Select(_cAlias) <> 0
+	(_cAlias)->(DbCloseArea())
+	Ferase(_cAlias+GetDBExtension())
+Endif
+Return _nQtdeChassi
 
 
 
@@ -978,13 +996,14 @@ Return _lRet
 
 //funcionalidade responsavel por apagar os dados que não foram indicados para liberação
 Static Function AjustaZZP(_aReg, _cFilPrev, _cCodPrev, _nOpc, _aLiberado)
-Local _cStatus 			:= " "
-//Local _cWhere			:= ""
-Local _cStatusDescarte  := "130" 		//Descarte CAOA
-Local _CodResiduo		:= "R"
-Local _cTamItVRK 		:= AllTrim((Str(TamSX3("VRK_ITEPED")[1])))
-Local _nPos 
-Local _cMens
+Local _cAliasPesq		:= GetNextAlias()   								As Character
+Local _cStatus 			:= " "												As Character
+Local _cStatusDescarte  := "130" 											As Character	//Descarte CAOA
+Local _CodResiduo		:= "R"												As Character
+Local _cMens																As Character
+
+Local _cTamItVRK 		:= AllTrim((Str(TamSX3("VRK_ITEPED")[1])))			As Numeric
+Local _nPos 																As Numeric
 //Local _cStatusPrevN		:= "101"   	//Pedido Gravado com Sucesso
 
 Begin Sequence
@@ -1034,6 +1053,7 @@ Begin Sequence
 			AND SC6.C6_XFILPVR 	= %Exp:_cFilPrev%  
 			AND SC6.C6_XCODPVR 	= %Exp:_cCodPrev% 
 			AND SC6.C6_CHASSI	= ' '
+			AND SC6.C6_NOTA		= ' '
 		ORDER BY SC6.C6_ITEM
 				,SC6.C6_PRODUTO
 	EndSql
