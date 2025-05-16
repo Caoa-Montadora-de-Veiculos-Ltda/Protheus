@@ -514,8 +514,8 @@ Begin Sequence
 			Break
 		Endif 
 		//inicialmente não permitir inclusão de pedidos no sigavei
-		U_ZRETMsgJson("pedcli","Pedido "+_cPedCli+" consta no SIGAVEI, nao permitida inclusao !")
-		Break
+		//U_ZRETMsgJson("pedcli","Pedido "+_cPedCli+" consta no SIGAVEI, nao permitida inclusao !")
+		//Break
 	Endif 
 
 	//Reposicionar SC5
@@ -694,8 +694,14 @@ localizar relacionamento veiculo
 @type function
 /*/
 Static Function ZRESTPRVRVeiculo(_cCodProd, _cCodMar, _cModVei, _cSegMod, _cPedCli, _cIdItem, _lNovo)
-Local _cAliasPesq   						AS Character
-Local _lRet									AS Logical		
+Local _cTpIDVRK		:= TamSX3("VRK_XID")[3]				As Character
+Local _cNumerico	:= "0123456789"						As Character	
+Local _cAliasPesq   									As Character
+Local _cJoin											As Character
+Local _xIdItem											As Character
+
+Local _lRet												As Logical
+Local _nPosCpo											As Numeric
 
 Begin Sequence 
  	_cAliasPesq	:= GetNextAlias()
@@ -729,6 +735,37 @@ Begin Sequence
 		Break
 	Endif
 
+	//Validar ID VRK
+	If _cTpIDVRK == "N"  //Garantir que seja caracter
+		//Verificar se existe caracter e substituir por 0
+		_xIdItem 		:= AllTrim(_cIdItem)
+		For _nPosCpo := 1 To Len(_xIdItem)
+			If !SubsTr(_xIdItem, _nPosCpo, 1) $ _cNumerico 
+       			_cMens := "Problemas na Ped Veiculo itens, numero do ID "+_xIdItem+" tem que ser Numerico "
+				U_ZRETMsgJson("pedcli",_cMens)
+				Break
+			Endif
+		Next 	
+		_cJoin 		:= " AND VRK_XID  = "	+_xIdItem
+	Else 
+		_cJoin 		:= " AND VRK_XID  = '"	+_xIdItem+	"' "
+	Endif 
+	_cJoin := "%"+_cJoin+"%"
+
+	(_cAliasPesq)->(DbCloseArea())
+	BeginSql Alias _cAliasPesq
+		SELECT 	VRK.R_E_C_N_O_ AS NREGVRK 
+		FROM 	%Table:VRK% VRK
+		WHERE 	VRK.%notDel%
+			AND VRK.VRK_FILIAL 	= %xFilial:VRK%  
+			%Exp:_cJoin%
+	EndSql      
+	If (_cAliasPesq)->(!Eof()) .Or. (_cAliasPesq)->NREGVRK > 0
+		U_ZRETMsgJson("pedcli","Pedido "+_cPedCli+" para o item "+_cIdItem+" ja cadastrado !")
+		Break 
+	Endif 
+
+	//Verifica Produto
 	(_cAliasPesq)->(DbCloseArea())
 	BeginSql Alias _cAliasPesq
 		SELECT 	 SB1.R_E_C_N_O_ AS NREGSB1 
@@ -737,6 +774,7 @@ Begin Sequence
 			AND SB1.B1_FILIAL  	= %XFilial:SB1%
 			AND SB1.B1_COD 		= %Exp:_cCodProd%
 	EndSql      
+
 	//operação incluir
 	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGSB1 == 0
 		U_ZRETMsgJson("produto","Produto "+_cCodProd+" para o item "+_cIdItem+" nao localizado !")
@@ -760,6 +798,7 @@ Begin Sequence
 	Endif
 	VV2->(DbGoto((_cAliasPesq)->NREGVV2))
 	(_cAliasPesq)->(DbCloseArea())
+	
 	//Localizar Veiculo
 	BeginSql Alias _cAliasPesq
 		SELECT 	VE1.R_E_C_N_O_ AS NREGVE1
@@ -774,6 +813,7 @@ Begin Sequence
 	Endif
 	VE1->(DbGoto((_cAliasPesq)->NREGVE1))
 	(_cAliasPesq)->(DbCloseArea())
+	
 	//Localizar Descrição
 	BeginSql Alias _cAliasPesq
 		SELECT 	VVX.R_E_C_N_O_ AS NREGVVX

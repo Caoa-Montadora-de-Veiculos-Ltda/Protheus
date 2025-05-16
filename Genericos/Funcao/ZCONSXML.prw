@@ -178,8 +178,10 @@ Local nI		as Numeric
         FreeObj(oWsRet)
         //GAP228 -Integração Faturamento Autoware - DAC 07/02/2024
         //Retornar em branco caso não tenha dados do XML, não colocar Tag, alterado  nfeProc para NFe
-        If !Empty(cXmlRet) 
-            cXmlRet	+= '</nfeProc>'
+        If !Empty(cXmlRet)
+            If At('nfeProc',cXmlRet) > 0 .And. At('</nfeProc>',cXmlRet) == 0 
+                cXmlRet	+= '</nfeProc>'
+            Endif    
         Endif    
     EndIf
     cXmlRet64 := cXmlRet

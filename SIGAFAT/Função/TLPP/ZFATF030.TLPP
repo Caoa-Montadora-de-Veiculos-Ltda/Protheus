@@ -471,19 +471,23 @@ Return _lRet
 
 //Gravar VRJ/VRK manter processo anterior
 Static Function ZTF30VRK(_cPedCli, _aCabPed, _aGrvItens)
-Local _aCab 	:= {}		As Array 
-Local _aItem 	:= {}		As Array
-Local _aLinha	:= {}		As Array
+Local _cTpIDVRK		:= TamSX3("VRK_XID")[3]			As Character
+Local _cNumerico	:= "0123456789"					AS Character	
+Local _cMens										As Character
+Local _cModVei 										As Character
+Local _cSegMod 										As Character
 
-Local _lRet 	:= .F.		As Logical 
+Local _aCab 		:= {}							As Array 
+Local _aItem 		:= {}							As Array
+Local _aLinha		:= {}							As Array
 
-Local _nPos 				As Numeric 
-Local _nPosCpo 				As Numeric 
-Local _nCount				As Numeric
+Local _lRet 		:= .F.							As Logical 
 
-Local _cMens				As Character
-Local _cModVei 				As Character
-Local _cSegMod 				As Character
+Local _nPos 										As Numeric 
+Local _nPosCpo 										As Numeric 
+Local _nCount										As Numeric
+
+Local _xIdItem
 
 Default _cPedCli			:= ""
 Default _aCabPed			:= {}
@@ -555,10 +559,23 @@ Begin Sequence
 				Aadd(_aLinha, {"VRK_OPER"   		, _aGrvItens[_nPos, _nCount, 2] ,Nil})
 			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_TES"
 				Aadd(_aLinha, {"VRK_CODTES"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
-			//DAC - 09/01/2025  consta no programa CMVAUT04
-			//Não esta sendo utilizado, existe um erro no SC6 é recebido como caracter porém no VRK esta como numerico alterar VRK
-			//ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XIDITEM"
-			//	Aadd(_aLinha, {"VRK_XID"   		, _aGrvItens[_nPos, _nCount, 2] ,Nil})
+			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XIDITEM"
+				_xIdItem 	:= _aGrvItens[_nPos, _nCount, 2]
+				If _cTpIDVRK == "N"  //Garantir que seja caracter
+					//Verificar se existe caracter e substituir por 0
+					If ValType(_xIdItem) == "C"
+						_xIdItem := AllTrim(_xIdItem)
+					Endif 
+					For _nPosCpo := 1 To Len(_xIdItem)
+						If !SubsTr(_xIdItem, _nPosCpo, 1) $ _cNumerico 
+       						_cMens := "Problemas na gravaçao Ped Veiculo itens , numero do ID tem "+_xIdItem+" que ser Numerico "
+							U_ZRETMsgJson("pedcli",_cMens)
+							Break
+						Endif
+					Next 	 
+					_xIdItem := Val(_xIdItem)	
+				Endif
+				Aadd(_aLinha, {"VRK_XID"   		, _xIdItem ,Nil})
 			Endif
 		Next _nCount
         Aadd(_aLinha,{"B1COD"        ,Alltrim(_cModVei)+Alltrim(_cSegMod)                      ,Nil})

@@ -23,7 +23,6 @@ Historico:
 
 ===============================================================================================
 */
-
 User Function MT089CD()//As variaveis foram carregada com paramixb somente para verificar o conteudo original.
 
 	Local _aRet 	:= {}
@@ -34,7 +33,9 @@ User Function MT089CD()//As variaveis foram carregada com paramixb somente para 
 //PARAMIXB[4] //Conteudo a ser acrescentado no array
 //PARAMIXB[6]  //Tipo de Operação
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//GAP351 - Fontes com código da Empresa fixos	
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"MT089CD_X1" ,/*.T.*/, .t. )	
 		_aRet := zFMontadora()
     Else
         //Retorna os valores padrões quando Barueri
@@ -79,11 +80,9 @@ Static Function zFMontadora()
 		endif
 		bIRWhile:= {||.T.}
 		bAddTes := {||aAdd(aTes[Len(aTes)],(cAliasSFM)->FM_XORIGEM)}//Acrescento campo a ser considerado na TES Inteligente. 
-    //GAP228 IMPORTAÇÃO AUTOWARE  - DAC - 09/04/2025
-	//ElseIf cTabela == "" .And. (FunName() == "VEIA060" .or. FunName() == 'RPC' .or. HttpHeadIn->Main <> nil )
-	ElseIf cTabela == "" .And. (FunName() == "VEIA060" .or. FunName() == 'RPC' .or. FunName() ==  "ZFATF019" .or. HttpHeadIn->Main <> nil ) 
-		//if FunName() == "RPC" .or. HttpHeadIn->Main <> nil
-		if FunName() == "RPC" .or. FunName() ==  "ZFATF019" .or. HttpHeadIn->Main <> nil
+	ElseIf cTabela == "" .And. (FunName() == "VEIA060" .or. FunName() == 'RPC' .or. HttpHeadIn->Main <> nil )
+		
+		if FunName() == "RPC" .or. HttpHeadIn->Main <> nil
 			_nProd    := SB1->B1_COD
 		else
 			_nProd    := FwFldGet("B1COD") 
@@ -231,11 +230,37 @@ Static Function zFBarueri()
 			bAddTes := {||aAdd(aTes[Len(aTes)],AllTrim((cAliasSFM)->FM_DESREF))}//Acrescento campo a ser considerado na TES Inteligente. 
 			
 		EndIf
-	Else
-		bCond   := {||.T.}
-		bSort   := bSort
-		bIRWhile:= {||.T.}
-		bAddTes := {||.T.}
+	ElseIf cTabela == 'SC6' .or. FWIsInCallStack("U_ZGENFTSE")
+		If !Empty(cTabela) .and. (Posicione('SA1' ,1 ,xFilial('SA1') + M->C5_CLIENTE + M->C5_LOJACLI ,'A1_EST' ) $ "CE|SP" .and. lInseProtocolo) /*.And. !(M->VS1_XTPPED) $ '011' */
+				
+			bCond := {|| 	(AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' ) ) == AllTrim((cAliasSFM)->FM_DESREF)  ) .and.;
+							(!Empty((cAliasSFM)->FM_XORIGEM) .and. AllTrim(SB1->B1_ORIGEM ) == AllTrim((cAliasSFM)->FM_XORIGEM)) .or. Empty((cAliasSFM)->FM_XORIGEM) ; 
+					 } 
+			
+			bAddTes := {||aAdd(aTes[Len(aTes)],AllTrim((cAliasSFM)->FM_DESREF))}//Acrescento campo a ser considerado na TES Inteligente. 
+			
+			if cTpOper $ _cTesInt
+				bSort     := {|x,y| x[14] > y[14]} 
+			else
+				bSort     := {|x,y| x[11] > y[11]} 
+			endif 
+			bIRWhile:= {||.T.}
+		Else
+			bCond := {|| (!Empty((cAliasSFM)->FM_XORIGEM) .and. AllTrim(SB1->B1_ORIGEM ) == AllTrim((cAliasSFM)->FM_XORIGEM)) .or. Empty((cAliasSFM)->FM_XORIGEM)  } 
+			
+			bAddTes := {||AADD(aTes[Len(aTes)],(cAliasSFM)->FM_XORIGEM)}//Acrescento campo a ser considerado na TES Inteligente. 
+			
+			if cTpOper $ _cTesInt
+				bSort     := {|x,y| x[14] > y[14]} 
+			else
+				bSort     := {|x,y| x[11] > y[11]} 
+			endif 
+			bIRWhile:= {||.T.}
+		EndIf
+	//	bCond   := {||.T.}
+	//	bSort   := bSort
+	//	bIRWhile:= {||.T.}
+	//	bAddTes := {||.T.}
 	EndIf
 		
 	RestArea(_aArea)

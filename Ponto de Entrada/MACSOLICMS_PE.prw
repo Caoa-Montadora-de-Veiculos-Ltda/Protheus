@@ -13,26 +13,25 @@ Obs......:
 =====================================================================================
 */
 User Function MACSOLICMS()
+
 Local _aRet 	:= {}
 Local nBaseSol  	:= ParamIxb[3] //Base de retencao ICMS Solidario
 Local nAliqSol  	:= ParamIxb[4] //Alíquota Solidário
 Local nValsol   	:= ParamIxb[5]  //Valor do ICMS Solidario
-Local _EmpFil01		:= SuperGetMV( "CMV_E01F01"  ,,"2010022001" )  //Alltrim(Getmv("CMV_WSR009"))  
-Local _EmpFil02		:= SuperGetMV( "CMV_E02F01"  ,,"2020012001" )  //Alltrim(Getmv("CMV_WSR009"))  
-Local _EmpFil90		:= SuperGetMV( "CMV_E90F01"  ,,"901001HAD1" )  //Alltrim(Getmv("CMV_WSR009"))  
 
 _aRet := {nBaseSol,nAliqSol,nValsol}
 //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-If AllTrin(cFilAnt) == AllTrim(_EmpFil01)
+//GAP351 - Fontes com código da Empresa fixos	
+If U_ZGENUSER( /*RetCodUsr()*/ ,"MACSOLICMS_X1" ,/*.T.*/, .t. )	
 	_aRet := zFMontadora()
 //ElseIf ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-ElseIf AllTrin(cFilAnt) == AllTrim(_EmpFil02) .Or.AllTrin(cFilAnt) == AllTrim(_EmpFil90)
+//GAP351 - Fontes com código da Empresa fixos	
+ElseIf U_ZGENUSER( /*RetCodUsr()*/ ,"MACSOLICMS_X2" ,/*.T.*/, .t. )	
 	_aRet := zFBarueri()
 EndIf
-
 Return(_aRet)
 
-/*
+/* 
 =====================================================================================
 Programa.:              ZExeczFBarueriMont
 Autor....:              TOTVS
@@ -96,10 +95,6 @@ Local lDev 			:= .F.
 Local aDev 			:= {}
 Local _F4MKPSOL		:= ""
 Local lPortalFat    :=  Upper(Alltrim(FunName())) == "ZFATF019" 
-
-If Type("cCabAlias") <> "C"
-	cCabAlias := "SC6"
-Endif 
 Do Case
 Case FWIsInCallStack("MAPVLNFS") // rotina de documento de saida
 	//Conout(" MACSOLICMS - MAPVLNFS - C6_XBASST - " + SC6->C6_NUM + "-" + SC6->C6_ITEM + "-" + SC6->C6_PRODUTO + " - " +  cValToChar(SC6->C6_VALOR) + "-" + cValToChar(SC6->C6_XBASST))
