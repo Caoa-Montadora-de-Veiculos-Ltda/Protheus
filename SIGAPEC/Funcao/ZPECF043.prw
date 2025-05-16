@@ -322,7 +322,7 @@ Begin Sequence
 	Aadd( aCampos, { "SZO"	, "ZO_CURVQTD"	, "C"  	, "Curva"	 					, 1	   	  	, 0			,					   	, .T.		})	// [6] Curva
     Aadd( aCampos, { "SB1"	, "B1_UM"   	, "C"  	, "Unidade"	 					, 2	   	  	, 0			,					   	, .T. 		})	// [7] Unidade de Medida
     Aadd( aCampos, { ""	 	, "QTD_ATUAL"  	, "N"  	, "Saldo Atual"					, 13	  	, 3			, "@E 999,999,999.999"	, .T. 		})	// [8] Quantidade Atual
-	Aadd( aCampos, { ""	 	, "MEDIA"  		, "N"  	, "Media Venda"					, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [9] Media Diaria
+	Aadd( aCampos, { ""	 	, "MEDIA"  		, "N"  	, "Media Venda no Periodo"		, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [9] Media Diaria
 	Aadd( aCampos, { ""	 	, "DMD_MAR"		, "N"  	, "Demanda Maritima no Periodo"	, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [10] Demanda Maritimo
 	Aadd( aCampos, { ""	 	, "DMD_AERO"	, "N"  	, "Demanda Aerea no Periodo"	, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [11] Demanda Aereo
 	Aadd( aCampos, { ""	 	, "PEDCOM"		, "N"  	, "Em Pedido de Compras"		, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [12] Pedido de Compras
@@ -738,7 +738,7 @@ Begin Sequence
 
 	If (cAliasHist)->(Eof())
 
-		MSGINFO("Não existem dados de historico, para o produto informado", "Atenção")
+		MSGINFO("Não existem dados de historico para o produto informado", "Atenção")
 		Break
 
 	EndIf
@@ -771,7 +771,8 @@ Begin Sequence
     oBrowseHist:ForceQuitButton(.T.)
 
 	// Adiciona o botão "Fechar" que simula a tecla ESC (ou Enter sobre o botão Sair)
-	oBrowseHist:AddButton("Fechar"	, { || oBrowseHist:Deactivate() },			,,		, .F., 2)
+	oBrowseHist:AddButton("Fechar")
+	//oBrowseHist:AddButton("Fechar"	, { || oBrowseHist:Deactivate() },			,,		, .F., 2)
 	//oBrowseHist:AddButton("Fechar" , { || oBrowseHist:End() })
 
 	// Ativa o browse
