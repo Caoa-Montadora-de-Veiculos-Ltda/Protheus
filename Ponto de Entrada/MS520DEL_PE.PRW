@@ -17,7 +17,7 @@ User Function MS520DEL()
 Local _aArea		:= GetArea()							As Array
 Local _lRet 		:= .F.									As Logical
 
-	_lRet := RestArea(_aArea)
+	_lRet := MS520DEL01()
 
 RestArea(_aArea)
 Return _lRet 
@@ -36,7 +36,7 @@ Local _lRet 		:= .F.									As Logical
 
 	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 	//GAP351 - Fontes com código da Empresa fixos	
-	If !U_ZGENUSER( /*RetCodUsr()*/ ,"MS520DEL_X1" ,/*.T.*/, .t. )
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"MS520DEL_X1" ,/*.T.*/, .t. )
 		//Atualizar SAP
 		If Findfunction("U_CMVSAP14")
 			U_CMVSAP14("0")
@@ -63,6 +63,7 @@ Local _lRet 		:= .F.									As Logical
 			SC6->C6_XRESSTA :=  _cStCancela
 		Endif 
 
+
 		_cQuery := " UPDATE " + RetSqlName("VRK") + " VRK "
 		_cQuery += " SET 	VRK.VRK_ITETRA 		= ' ' "
 		_cQuery += "		, VRK.VRK_NUMTRA 	= ' ' "
@@ -81,15 +82,14 @@ Local _lRet 		:= .F.									As Logical
 				_cQuery += " AND VRK.VRK_XID  = '" + SC6->C6_XIDITEM +"' "
 			Endif
 		Endif 
-    	//_cQuery += "     AND VRK.VRK_PEDIDO = (	SELECT VRJ.VRJ_PEDIDO "
-    	//_cQuery += "                             FROM " + RetSqlName("VRJ") + " VRJ "
-    	//_cQuery += "                             WHERE  VRJ.VRJ_PEDCOM = '" + SC6->C6_PEDCLI + "')"
+    
+		/* PODE RETORNAR MAIS DE UM
     	_cQuery += " 	AND VRK.VRK_PEDIDO = (  SELECT VRJ.VRJ_PEDIDO "
     	_cQuery += "                      		FROM " + RetSqlName("VRJ") + " VRJ "
     	_cQuery += "                    		WHERE   VRJ.D_E_L_E_T_  = ' '  " 
     	_cQuery += "  	               				AND VRJ_FILIAL 		= '" + xFilial("VRJ") + "'" 
     	_cQuery += "              					AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI + "') "
-
+		*/
      	_nStatus := TCSqlExec(_cQuery)
  		If (_nStatus < 0)
     	    MsgStop("TCSQLError() " + TCSQLError(), "Erro atualizacao VRK")                                    
@@ -136,3 +136,17 @@ Local _lRet 		:= .F.									As Logical
 	_lRet := .T.
 
 Return _lRet
+
+/*
+User Function M521DNFS
+
+Return .T.
+
+User Function MSD2520
+D2_DOC
+Return .T.
+
+User Function SF2520E
+SF2->F2_DOC
+Return .T.
+*/

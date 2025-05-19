@@ -3533,14 +3533,18 @@ Descricao / Objetivo:  Realiza o estorno do chassi apos a exclusao da NF
 */
 
 Static Function Estor( oSay, _cWhere, _lCancelaNota )
-Local cQuery  :=  ""                                        As Character
-Local cTabela := GetNextAlias()                             As Character
-Local _cStCancela 	:= SuperGetMV("CMV_TESTSG",.F.,"151")	As Character
-Local _cMens                                                As Character
-Local _cChassi                                              As Character    
-Local _cNumNota                                             As Character
-
-Local lRet    := .F.                                        As Logical     
+Local cQuery            :=  ""                                          As Character
+Local cTabela           := GetNextAlias()                               As Character
+/*
+Local _cStCancela 	    := SuperGetMV("CMV_TESTSG",.F.,"151")	        As Character
+Local _cStatusDescarte  := SuperGetMV("CMV_TESTSG",.F.,"151")	        As Character
+Local _cMens                                                            As Character
+Local _cChassi                                                          As Character    
+Local _cNumNota                                                         As Character
+Local _cFilPrv                                                          As Character
+Local _cCodPrv                                                          As Character
+*/
+Local lRet    := .F.                                                    As Logical     
 
 //GAP167  Previsao de Faturamento
 Default _cWhere         := ""
@@ -3679,16 +3683,22 @@ Default _lCancelaNota   := .F.
     While (cTabela)->(!EOF())
         //Caso esteja cancelando e esteja em Previsao tem que verificar se a Previsao esta faturada 
         //Previsao quando nao faturada e ou cancelada nao pode estornar
+        SC6->(DbGoto((cTabela)->NREGSC6))
         If SC6->(FieldPos("C6_XCODPVR")) > 0 .And. !Empty((cTabela)->C6_XCODPVR) .And. !(cTabela)->ZZN_STATUS $ "F_C_B_X"
             (cTabela)->(DbSkip())
             Loop   
         Endif 
-        _cChassi    := (cTabela)->VRK_CHASSI
-        _cNumNota   := ""
-        if Empty((cTabela)->VRK_CHASSI)
+        If SC6->(FieldPos("C6_XIDITEM")) > 0 .And. !Empty(SC6->C6_XIDITEM)
+            (cTabela)->(DbSkip())
+            Loop   
+        Endif 
+        //_cChassi    := (cTabela)->VRK_CHASSI
+        //_cNumNota   := ""
+        if Empty((cTabela)->VRK_CHASSI) .And. Empty(SC6->C6_NOTA)
             fLimpaChassi(cTabela) // Limpa campo de Chassi da Tabela SC6, pois a casos do chassi ser estornado e ficar nao apagar o campo C6_CHASSI
             lRet := .T.
         EndIf
+        /*
         //Caso seja cancelamento de notas 
         If _lCancelaNota .And. Empty(SC6->C6_NOTA)
             If (cTabela)->NREGVRK > 0 
@@ -3720,7 +3730,18 @@ Default _lCancelaNota   := .F.
 			        SC6->C6_XRESSTA := _cStCancela    //indica status de Cancelado a nota fiscal
 			        SC6->C6_XFILPVR	:= "" 
 			        SC6->C6_XCODPVR := ""
+                    //Caso o item tenha perdido o chassi descartar
+    			    If Empty(SC6->C6_CHASSI)
+                        SC6->C6_XRESSTA  	:= _cStatusDescarte    	//INCLUÍDO STATUS DE rESIDUO NO SC6
+    		    	    SC6->C6_BLQ  		:= _CodResiduo 			//Alterando para status de Residuo "R
+                        _cMens += "Item Descartado Previsao : "
+                        If !Empty(_cCodPrv)
+                            _cMens += AllTrim(_cFilPrv)+"-"+_cCodPrv
+                        Endif     
+                    Endif 
+
 			        SC6->C6_MOPC    	:= AllTrim(SC6->C6_MOPC) + CRLF + Upper(_cMens) + CRLF
+
 			        SC6->(MsUnlock())
                 Endif
 		    Endif 
@@ -3734,6 +3755,7 @@ Default _lCancelaNota   := .F.
 		        Endif 
             Endif 
         Endif 
+        */
         (cTabela)->(DbSkip())
     EndDo
 
@@ -4346,9 +4368,9 @@ Default _cGroup     := ""
     _cQuery += CrLf + " JOIN " + RetSqlName("VV2") + "  VV2 "
     _cQuery += CrLf + "     ON  VV2.VV2_FILIAL  = '" + xFilial("VV2") + "' "
     _cQuery += CrLf + "     AND VV2.VV2_PRODUT  = SC6.C6_PRODUTO "
-    _cQuery += CrLf + "     AND VV2.VV2_OPCION  = VRK.VRK_OPCION "
-    _cQuery += CrLf + "     AND VV2.VV2_CORINT  = VRK.VRK_CORINT "
-    _cQuery += CrLf + "     AND VV2.VV2_COREXT  = VRK.VRK_COREXT " 
+    //_cQuery += CrLf + "     AND VV2.VV2_OPCION  = VRK.VRK_OPCION "
+    //_cQuery += CrLf + "     AND VV2.VV2_CORINT  = VRK.VRK_CORINT "
+    //_cQuery += CrLf + "     AND VV2.VV2_COREXT  = VRK.VRK_COREXT " 
     _cQuery += CrLf + "     AND VV2.D_E_L_E_T_  = ' '
 
     _cQuery += CrLf + " LEFT JOIN " + RetSqlName("VE1") + " VE1  "

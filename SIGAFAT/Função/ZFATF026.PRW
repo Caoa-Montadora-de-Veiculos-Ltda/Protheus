@@ -555,15 +555,14 @@ End Sequence
 //_oBrW:FWBrowse(): ColPos 
 //Atualizar para que possa ser dado o refresh 
 //Sempre deixar atualiza com a quantidade
-_nQtde := ZFATF026AV(ZZP->ZZP_CODPRD, ZZP->ZZP_FABMOD, ZZP->ZZP_CODPRV, _nQtdeLZZP, /*_nQtdeLib*/, @_nQtdEmpenho, .T.) 
+//_nQtde := ZFATF026AV(ZZP->ZZP_CODPRD, ZZP->ZZP_FABMOD, ZZP->ZZP_CODPRV, _nQtdeLZZP, /*_nQtdeLib*/, @_nQtdEmpenho, .T.) 
 
-/*
 If !_lRet  //Caso de problemas na atualização voltar a qtde anterior 
 	_nQtde 	:= _nQtdeLZZP
 ElseIf ValType(_nQtde) <> "N"  //pode não passar pelas definições acima
 	_nQtde := _nQtdeLib
 Endif 
-*/ 
+ 
 If RecLock(_cAliasZF026,.F.)
 	(_cAliasZF026)->(FieldPut(FieldPos("ZZP_QTELIB"),_nQtde))
 	(_cAliasZF026)->(MsUnLock())
@@ -998,7 +997,7 @@ Return _lRet
 Static Function AjustaZZP(_aReg, _cFilPrev, _cCodPrev, _nOpc, _aLiberado)
 Local _cAliasPesq		:= GetNextAlias()   								As Character
 Local _cStatus 			:= " "												As Character
-Local _cStatusDescarte  := "130" 											As Character	//Descarte CAOA
+Local _cStatusDescarte  := SuperGetMV("CMV_TESTSG",.F.,"151")	        As Character
 Local _CodResiduo		:= "R"												As Character
 Local _cJoinVRK			:= " "												As Character
 Local _cTpIDVRK			:= TamSX3("VRK_XID")[3]								As Character
