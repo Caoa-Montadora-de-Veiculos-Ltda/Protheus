@@ -468,7 +468,7 @@ Local _cCodPrv          := ""                               As Character
 Local _nRegSC6          := 0                                As Numeric   
 Local _nQtdeEstorno     := 0                                As Numeric
 Local _lContinua        := .T.                              As Logical
-Local _nTamItVRK 		:= TamSX3("VRK_ITEPED")[1]							As Numeric
+//Local _nTamItVRK 		:= TamSX3("VRK_ITEPED")[1]							As Numeric
 
 Default lOk         := .T.
 Default _nQtdeEmp   := 0
@@ -674,42 +674,28 @@ Default _nQtdeEmp   := 0
                 cQuery +=  CrLf +  " SET VRK.VRK_CHASSI = '" + CriaVar("C6_CHASSI" ) + "'  "
                 cQuery +=  CrLf +  " WHERE VRK.R_E_C_N_O_ = "+Str((cCabAlias)->NREGVRK)+" "
             Else 
-                /*
-                cQuery := ""
-                cQuery += CrLf + " UPDATE " + RetSqlName("VRK") + " VRK "                                                                           
-                cQuery += CrLf + " SET VRK.VRK_CHASSI = '" + CriaVar("C6_CHASSI" ) + "'  "
-                cQuery += CrLf + "      WHERE   VRK.VRK_FILIAL = '" + xFilial("VRK") + "' "
-                cQuery += CrLf + "          AND VRK.VRK_NUMTRA = '  ' 
-                cQuery += CrLf + "          AND VRK.VRK_ITETRA = ' ' "
-                cQuery += CrLf + "          AND VRK.VRK_PEDIDO||VRK.VRK_ITEPED = (SELECT VRK1.VRK_PEDIDO||VRK1.VRK_ITEPED "
-                cQuery += CrLf + "                               FROM " + RetSqlName("VRJ") + " VRJ "
-                cQuery += CrLf + "                               INNER JOIN "+RetSqlName("VRK")+" VRK1 "
-                cQuery += CrLf + "                                  ON  VRK1.VRK_FILIAL = '" + xFilial("VRK") + "' "
-                cQuery += CrLf + "                                  AND VRK1.VRK_PEDIDO = VRJ.VRJ_PEDIDO   "
-                cQuery += CrLf + "                                  AND VRK1.D_E_L_E_T_ = ' ' "
-                cQuery += CrLf + "                               WHERE VRJ.VRJ_FILIAL  = '" + xFilial("VRJ")                        + "' "
-                cQuery += CrLf + "                                 AND VRJ.VRJ_CODCLI  = '" + SC5->C5_CLIENTE                       + "' "
-                cQuery += CrLf + "                                 AND VRJ.VRJ_LOJA    = '" + SC5->C5_LOJACLI                       + "' "
-                cQuery += CrLf + "                                 AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI                        + "' "
-                cQuery += CrLf + "                                 AND VRK1.VRK_ITEPED = '" + StrZero(Val(Alltrim(SC6->C6_ITEM)),3) + "' "
-                cQuery += CrLf + "                                 AND VRJ.D_E_L_E_T_  = ' ')                                          "
-                */
-                cQuery := CrLf + " UPDATE " + RetSqlName("VRK") + " VRK "
-                //cQuery += CrLf + " SET VRK.VRK_CHASSI = '" + CriaVar("C6_CHASSI" ) + "'  "
-                cQuery += CrLf + " SET VRK.VRK_CHASSI       = ' '  "
-                cQuery += CrLf + " WHERE VRK.D_E_L_E_T_     = ' ' "
-                cQuery += CrLf + "     AND VRK.VRK_FILIAL   = '"  + FwxFilial("VRK") + "' "
-                cQuery += CrLf + "     VRK.VRK_NUMTRA       = ' ' "
-                cQuery += CrLf + "     AND VRK.VRK_ITETRA   = ' ' "
-			    cQuery += CrLf + "     AND VRK.VRK_CANCEL   <> '1' "  
-                cQuery += CrLf + "     AND VRK.VRK_PEDIDO   = ( SELECT VRJ.VRJ_PEDIDO "
-                cQuery += CrLf + "                              FROM " + RetSqlName("VRJ") + " VRJ "
-                cQuery += CrLf + "                              WHERE   VRJ.VRJ_FILIAL  = '" + FwxFilial("VRJ")         + "' " 
-                cQuery += CrLf + "                                  AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI + "' "
-                cQuery += CrLf + "                                  AND VRJ.VRJ_CODCLI  = '" + SC5->C5_CLIENTE                       + "' "
-                cQuery += CrLf + "                                  AND VRJ.VRJ_LOJA    = '" + SC5->C5_LOJACLI                       + "' "
-                cQuery += CrLf + "                                  AND VRJ.D_E_L_E_T_  = ' ') "
-			    cQuery += CrLf + "     AND VRK.VRK_ITEPED   = '"+StrZero(Val(Alltrim(SC6->C6_ITEM)),_nTamItVRK)+"' "  
+                    cQuery := ""
+                    cQuery += CrLf + " UPDATE " + RetSqlName("VRK") + " VRK "                                                                           
+                    cQuery += CrLf + " SET VRK.VRK_CHASSI = '" + CriaVar("C6_CHASSI" ) + "'  "
+                    cQuery += CrLf + "      WHERE   VRK.VRK_FILIAL = '" + xFilial("VRK") + "' "
+                    cQuery += CrLf + "          AND VRK.VRK_NUMTRA = '  ' 
+                    cQuery += CrLf + "          AND VRK.VRK_ITETRA = ' ' "
+                    cQuery += CrLf + "          AND VRK.VRK_PEDIDO||VRK.VRK_ITEPED = (SELECT VRK1.VRK_PEDIDO||VRK1.VRK_ITEPED "
+                    cQuery += CrLf + "                               FROM " + RetSqlName("VRJ") + " VRJ "
+                    cQuery += CrLf + "                               INNER JOIN "
+                    cQuery += CrLf + "                               "+RetSqlName("VRK")+" VRK1 ON VRK1.VRK_FILIAL = '" + xFilial("VRK") + "' "
+                    cQuery += CrLf + "                                                         AND VRK1.VRK_PEDIDO = VRJ.VRJ_PEDIDO   "
+                    cQuery += CrLf + "                                                         AND VRK1.D_E_L_E_T_ = ' ' "
+                    //GAP228 - ImportaÁ„o Autoware DAC 31/03/2025
+                    If !Empty(SC6->C6_XIDITEM)
+                        cQuery += CrLf + "			                                            AND VRK1.VRK_XID  "+AllTrim(SC6->C6_XIDITEM) 
+                    Endif
+                    cQuery += CrLf + "                               WHERE VRJ.VRJ_FILIAL  = '" + xFilial("VRJ")                        + "' "
+                    cQuery += CrLf + "                                 AND VRJ.VRJ_CODCLI  = '" + SC5->C5_CLIENTE                       + "' "
+                    cQuery += CrLf + "                                 AND VRJ.VRJ_LOJA    = '" + SC5->C5_LOJACLI                       + "' "
+                    cQuery += CrLf + "                                 AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI                        + "' "
+                    cQuery += CrLf + "                                 AND VRK1.VRK_ITEPED = '" + StrZero(Val(Alltrim(SC6->C6_ITEM)),3) + "' "
+                    cQuery += CrLf + "                                 AND VRJ.D_E_L_E_T_  = ' ')                                          "
             Endif
             nStatus := TCSqlExec(cQuery)
             If (nStatus < 0)
@@ -1235,7 +1221,7 @@ Local _cStatusEmp       := "110"    As Character   //indica empenho
 Local _cStatusPrevisao  := "120"    As Character    //item em previsao sem Empenho
 Local _cStatusNPrevisao := "121"    As Character    //item em previsao sem Empenho
 Local _lJob 		    := IsBlind() As Logical
-Local _nTamItVRK 		:= TamSX3("VRK_ITEPED")[1]							As Numeric
+//Local _nTamItVRK 		:= TamSX3("VRK_ITEPED")[1]							As Numeric
 
 Default _aPrevisao  := {}   //  ter um retorno da fun√ßao GAP167  Previsao de Faturamento
 Default _nQtdeItem  := 0 
@@ -1433,37 +1419,27 @@ Public  nLinPos                 As Numeric
                 cQuery += CrLf + " SET VRK_CHASSI = '"+SC6->C6_NUMSERI+"' "
                 cQuery += CrLf +  " WHERE R_E_C_N_O_ = "+AllTrim(Str((cCabAlias)->NREGVRK))+" "
             Else 
-                /*
                 cQuery := ""
-                cQuery += CrLf + " UPDATE "+RetSqlName("VRK") +" VRK "                                                                          
+                cQuery += CrLf + " UPDATE "+RetSqlName("VRK")                                                                           
                 cQuery += CrLf + " SET VRK_CHASSI = '"+SC6->C6_NUMSERI+"' "
                 cQuery += CrLf + " WHERE VRK_FILIAL = '"+xFilial("VRK")+"' "
                 cQuery += CrLf + " AND VRK_PEDIDO||VRK_ITEPED = (SELECT VRK.VRK_PEDIDO||VRK.VRK_ITEPED "
                 cQuery += CrLf + "                               FROM "+RetSqlName("VRJ")+" VRJ "
-                cQuery += CrLf + "                               INNER JOIN  " + RetSqlName("VRK") + " VRK " 
-                cQuery += CrLf + "                                      ON  VRK.VRK_FILIAL = '"+xFilial("VRK")+"' "
-                cQuery += CrLf + "                                      AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO "
-                cQuery += CrLf + "                                      AND VRK.D_E_L_E_T_ = VRJ.D_E_L_E_T_ "
-                cQuery += CrLf + "                                      AND VRK.VRK_ITEPED  = '" + StrZero(Val(Alltrim(SC6->C6_ITEM)),3)  +"' "
+                cQuery += CrLf + "                               INNER JOIN  " + RetSqlName("VRK") + " VRK1 " 
+                cQuery += CrLf + "                                      ON  VRK1.VRK_FILIAL     = '"+xFilial("VRK")+"' "
+                cQuery += CrLf + "                                      AND VRK1.VRK_PEDIDO     = VRJ.VRJ_PEDIDO "
+                cQuery += CrLf + "                                      AND VRK1.D_E_L_E_T_     = VRJ.D_E_L_E_T_ "
+                cQuery += CrLf + "                                      AND VRK1.VRK_ITEPED     = '" + StrZero(Val(Alltrim(SC6->C6_ITEM)),3)  +"' "
+                //GAP228 - ImportaÁ„o Autoware DAC 31/03/2025
+                If !Empty(SC6->C6_XIDITEM)
+                    cQuery += CrLf + "			                        AND VRK1.VRK_XID  "+AllTrim(SC6->C6_XIDITEM) 
+                Endif
                 cQuery += CrLf + "                               WHERE VRJ.VRJ_FILIAL  = '" + xFilial("VRJ") + "' "
                 cQuery += CrLf + "                                 AND VRJ.VRJ_CODCLI  = '" + SC5->C5_CLIENTE + "' "
                 cQuery += CrLf + "                                 AND VRJ.VRJ_LOJA    = '" + SC5->C5_LOJACLI + "' "
                 cQuery += CrLf + "                                 AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI  + "' "
                 cQuery += CrLf + "                                 AND VRJ.D_E_L_E_T_  = ' ') "
-                */
-                cQuery := CrLf + " UPDATE " + RetSqlName("VRK") + " VRK "
-                cQuery += CrLf + " SET VRK_CHASSI = '"+SC6->C6_NUMSERI+"' "
-                cQuery += CrLf + " WHERE VRK.D_E_L_E_T_     = ' ' "
-                cQuery += CrLf + "     AND VRK.VRK_FILIAL   = '"  + FwxFilial("VRK") + "' "
-                cQuery += CrLf + "     AND VRK.VRK_PEDIDO   = ( SELECT VRJ.VRJ_PEDIDO "
-                cQuery += CrLf + "                              FROM " + RetSqlName("VRJ") + " VRJ "
-                cQuery += CrLf + "                              WHERE   VRJ.VRJ_FILIAL  = '" + FwxFilial("VRJ")         + "' " 
-                cQuery += CrLf + "                                  AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI + "' "
-                cQuery += CrLf + "                                  AND VRJ.VRJ_CODCLI  = '" + SC5->C5_CLIENTE                       + "' "
-                cQuery += CrLf + "                                  AND VRJ.VRJ_LOJA    = '" + SC5->C5_LOJACLI                       + "' "
-                cQuery += CrLf + "                                  AND VRJ.D_E_L_E_T_  = ' ') "
-			    cQuery += CrLf + "     AND VRK.VRK_ITEPED   = '"+StrZero(Val(Alltrim(SC6->C6_ITEM)),_nTamItVRK)+"' "  
-			    cQuery += CrLf + "     AND VRK.VRK_CANCEL   <> '1' "  
+
             Endif
             nStatus := TCSqlExec(cQuery)
             If (nStatus < 0)
@@ -1706,37 +1682,27 @@ Public  nLinPos                 As Numeric
             cQuery += CrLf + " SET VRK_CHASSI = '"+SC6->C6_NUMSERI+"' "
             cQuery += CrLf +  " WHERE R_E_C_N_O_ = "+Str(_nRegVRK)+" "
         Else 
-            /*
+
             cQuery := "" 
-            cQuery +=  CrLf +  " UPDATE " + RetSqlName("VRK")+" VRK "
+            cQuery +=  CrLf +  " UPDATE " + RetSqlName("VRK")
             cQuery +=  CrLf +  " SET VRK_CHASSI = '"+(cTmpAlias)->VV1_CHASSI+"' "
             cQuery +=  CrLf +  " WHERE VRK_FILIAL = '"+xFilial("VRK")+"' "
             cQuery +=  CrLf +  " AND VRK_PEDIDO||VRK_ITEPED = (SELECT VRK.VRK_PEDIDO||VRK.VRK_ITEPED "
             cQuery +=  CrLf +  "                               FROM "+RetSqlName("VRJ")+" VRJ "
-            cQuery +=  CrLf +  "                               INNER JOIN " + RetSqlName("VRK") + " VRK"
-            cQuery +=  CrLf +  "                                    ON  VRK.VRK_FILIAL = '" + xFilial("VRK") + "' "
-            cQuery +=  CrLf +  "                                    AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO "
-            cQuery +=  CrLf +  "                                    AND VRK.D_E_L_E_T_ = VRJ.D_E_L_E_T_ "
+            cQuery +=  CrLf +  "                               INNER JOIN " + RetSqlName("VRK") + " VRK1"
+            cQuery +=  CrLf +  "                                    ON  VRK1.VRK_FILIAL = '" + xFilial("VRK") + "' "
+            cQuery +=  CrLf +  "                                    AND VRK1.VRK_PEDIDO = VRJ.VRJ_PEDIDO "
+            cQuery +=  CrLf +  "                                    AND VRK1.D_E_L_E_T_ = VRJ.D_E_L_E_T_ "
+            //GAP228 - ImportaÁ„o Autoware DAC 31/03/2025
+            If !Empty(SC6->C6_XIDITEM)
+                cQuery += CrLf + "			                        AND VRK1.VRK_XID  "+AllTrim(SC6->C6_XIDITEM) 
+            Endif
             cQuery +=  CrLf +  "                               WHERE VRJ.VRJ_FILIAL  = '" + xFilial("VRJ")  + "' "
             cQuery +=  CrLf +  "                                 AND VRJ.VRJ_CODCLI  = '" + SC5->C5_CLIENTE + "' "
             cQuery +=  CrLf +  "                                 AND VRJ.VRJ_LOJA    = '" + SC5->C5_LOJACLI + "' "
             cQuery +=  CrLf +  "                                 AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI  + "' "
             cQuery +=  CrLf +  "                                 AND VRK.VRK_ITEPED  = '" + StrZero(Val(Alltrim(SC6->C6_ITEM)),3) + "' "
             cQuery +=  CrLf +  "                                 AND VRJ.D_E_L_E_T_  = ' ') "
-            */
-            cQuery := CrLf + " UPDATE " + RetSqlName("VRK") + " VRK "
-            cQuery += CrLf + " SET VRK_CHASSI           = '"+(cTmpAlias)->VV1_CHASSI+"' "
-            cQuery += CrLf + " WHERE VRK.D_E_L_E_T_     = ' ' "
-            cQuery += CrLf + "     AND VRK.VRK_FILIAL   = '"  + FwxFilial("VRK") + "' "
-            cQuery += CrLf + "     AND VRK.VRK_PEDIDO   = ( SELECT VRJ.VRJ_PEDIDO "
-            cQuery += CrLf + "                              FROM " + RetSqlName("VRJ") + " VRJ "
-            cQuery += CrLf + "                              WHERE   VRJ.VRJ_FILIAL  = '" + FwxFilial("VRJ")         + "' " 
-            cQuery += CrLf + "                                  AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI + "' "
-            cQuery += CrLf + "                                  AND VRJ.VRJ_CODCLI  = '" + SC5->C5_CLIENTE                       + "' "
-            cQuery += CrLf + "                                  AND VRJ.VRJ_LOJA    = '" + SC5->C5_LOJACLI                       + "' "
-            cQuery += CrLf + "                                  AND VRJ.D_E_L_E_T_  = ' ') "
-			cQuery += CrLf + "     AND VRK.VRK_ITEPED   = '"+StrZero(Val(Alltrim(SC6->C6_ITEM)),_nTamItVRK)+"' "  
-			cQuery += CrLf + "     AND VRK.VRK_CANCEL   <> '1' "  
         Endif     
         nStatus := TCSqlExec(cQuery)
 
@@ -2122,6 +2088,19 @@ Private cNotaSer            As Character
 			        cQuery += "     AND VRK.VRK_CANCEL   <> '1' "  
                     cQuery += "     AND VRK.VRK_PEDIDO = (  SELECT VRJ.VRJ_PEDIDO "
                     cQuery += "                             FROM " + RetSqlName("VRJ") + " VRJ "
+                    //GAP228 - ImportaÁ„o Autoware DAC 31/03/2025
+                    cQuery += CrLf + "                      INNER JOIN " + RetSqlName("SC6") + " SC6 "
+                    cQuery += CrLf +  "                     ON  SC6.D_E_L_E_T_   = ' ' "
+                    cQuery += CrLf + "                          AND SC6.C6_FILIAL       = '" + FwxFilial("SC6") + "' "
+                    cQuery += CrLf + "                          AND SC6.C6_PEDCLI       = '" + (cCabAlias)->C6_PEDCLI + "' "
+                    cQuery += CrLf + "                          AND SC6.C6_CHASSI       = '" + SDB->DB_NUMSERI + "' "
+                    cQuery += CrLf +  "                     INNER JOIN " + RetSqlName("VRK") + " VRK1"
+                    cQuery += CrLf +  "                     ON  VRK1.VRK_FILIAL = '" + xFilial("VRK") + "' "
+                    cQuery += CrLf +  "                         AND VRK1.VRK_PEDIDO = VRJ.VRJ_PEDIDO "
+                    cQuery += CrLf +  "                         AND VRK1.D_E_L_E_T_ = VRJ.D_E_L_E_T_ "
+                    If !Empty(SC6->C6_XIDITEM)
+                        cQuery += CrLf + "			            AND VRK1.VRK_XID  = TO_NUMBER(TRIM(SC6.C6_XIDITEM)) " 
+                    Endif
                     cQuery += "                             WHERE   VRJ_FILIAL = '" + FwxFilial("VRJ")         + "' " 
                     cQuery += "                                 AND VRJ_PEDCOM = '" + (cCabAlias)->C6_PEDCLI + "' "
                     cQuery += "                                 AND D_E_L_E_T_ = ' '  )"
@@ -5209,6 +5188,21 @@ If Len(_aMsg) > 0
 Endif
 Return _lRet    
 
+
+//Funcionalidade reponsavel por validar id e retornar o mesmo para montagem SQL
+Static Function ZRSQLIDVRK(_xIdItem, _cAlias)
+Local _cRet := ""
+
+Default _xIdItem := ""
+Default _cAlias  := "VRK"
+    If !Empty(_xIdItem)
+		If ValType(VRK->VRK_XID) == "N" 
+			cQuery += "     AND "+AllTrim(_cAlias)+".VRK_XID  = " + _xIdItem
+		Else 
+			cQuery += "     AND "+AllTrim(_cAlias)+".VRK_XID  = '" + _xIdItem +"' "
+		Endif
+    Endif     
+Return _cRet     
 
 //Cabe√ßalho
 /*
