@@ -559,7 +559,7 @@ Begin Sequence
 				Aadd(_aLinha, {"VRK_OPER"   		, _aGrvItens[_nPos, _nCount, 2] ,Nil})
 			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_TES"
 				Aadd(_aLinha, {"VRK_CODTES"   	, _aGrvItens[_nPos, _nCount, 2] ,Nil})
-			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XIDITEM"
+			ElseIf _aGrvItens[_nPos, _nCount, 1] == "C6_XIDITEM" .And. VRK->(FieldPos("VRK_XID")) > 0
 				_xIdItem 	:= _aGrvItens[_nPos, _nCount, 2]
 				If _cTpIDVRK == "N"  //Garantir que seja caracter
 					//Verificar se existe caracter e substituir por 0

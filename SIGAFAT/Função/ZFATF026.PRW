@@ -1000,9 +1000,12 @@ Local _cAliasPesq		:= GetNextAlias()   								As Character
 Local _cStatus 			:= " "												As Character
 Local _cStatusDescarte  := "130" 											As Character	//Descarte CAOA
 Local _CodResiduo		:= "R"												As Character
+Local _cJoinVRK			:= " "												As Character
+Local _cTpIDVRK			:= TamSX3("VRK_XID")[3]								As Character
 Local _cMens																As Character
+//Local _cTamItVRK 		:= AllTrim((Str(TamSX3("VRK_ITEPED")[1])))			As Numeric
+Local _nTamItVRK 		:= TamSX3("VRK_ITEPED")[1]							As Numeric
 
-Local _cTamItVRK 		:= AllTrim((Str(TamSX3("VRK_ITEPED")[1])))			As Numeric
 Local _nPos 																As Numeric
 //Local _cStatusPrevN		:= "101"   	//Pedido Gravado com Sucesso
 
@@ -1026,7 +1029,17 @@ Begin Sequence
 		Endif	
 		ZZP->(MsUnlock())
 	Next
-	//Atualizar SC6 e VRK
+	//Caso tenha informação de ID validar o mesmo
+	If !Empty(SC6->C6_XIDITEM)
+		//Atualizar SC6 e VRK
+		If _cTpIDVRK == "N"  //Garantir que seja caracter
+			_cJoinVRK 		:= " AND VRK_XID  = "	+ SC6->C6_XIDITEM
+		Else 
+			_cJoinVRK 		:= " AND VRK_XID  = '"	+ SC6->C6_XIDITEM +	"' "
+		Endif 
+	Endif	
+	_cJoinVRK := "%"+_cJoinVRK+"%"
+
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
         %NoParser%
 		SELECT 	SC6.R_E_C_N_O_ AS NREGSC6,
@@ -1042,12 +1055,13 @@ Begin Sequence
 			ON  VRJ.%notDel% 
 			AND VRJ.VRJ_FILIAL 	= %xFilial:VRJ%  
 			AND VRJ.VRJ_PEDCOM 	= SC6.C6_PEDCLI 
-			AND VRJ.VRJ_STATUS iN ('A','F')
+			AND VRJ.VRJ_STATUS  = 'A'
    		LEFT JOIN 	%Table:VRK% VRK
 			ON  VRK.%notDel% 
 			AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO
-			AND VRK.VRK_ITEPED = LPAD(SC6.C6_ITEM,%Exp:_cTamItVRK%,0) 
+			AND VRK.VRK_ITEPED = LPAD(SC6.C6_ITEM,%Exp:_nTamItVRK%,0) 
 			AND VRK.VRK_FABMOD = SC6.C6_XFABMOD
+			%Exp:_cJoinVRK%
 		WHERE  	SC6.%notDel% 
 			AND	SC6.C6_FILIAL	= %xFilial:SC6% 
 			AND SC6.C6_XFILPVR 	= %Exp:_cFilPrev%  
@@ -1057,6 +1071,8 @@ Begin Sequence
 		ORDER BY SC6.C6_ITEM
 				,SC6.C6_PRODUTO
 	EndSql
+	//Somente em aberto não verificar faturado o mesmo deve ser cancelado fatura
+	//		AND VRJ.VRJ_STATUS iN ('A','F')
 
 	(_cAliasPesq)->(DbGotop())
 	If (_cAliasPesq)->(!Eof())
@@ -1089,9 +1105,25 @@ Begin Sequence
 					VRK->VRK_CANCEL	:= "1"   //Cancelado
 				Endif 
 			Endif 		
+			//Verifica se possui status abertos e ou faturados ZFAT019
+			if U_fPedZero(SC6->C6_PEDCLI, SC6->C6_XIDITEM)
+				_cQuery := ""
+				_cQuery += " UPDATE "+RetSqlName("VRJ")
+				_cQuery += " SET VRJ_STATUS = 'A' ,"
+				_cQuery += "     VRJ_XINTEG = ' ' "
+				_cQuery += " WHERE  VRJ_FILIAL = '" + xFilial("VRJ") + "'" 
+				_cQuery += "    AND VRJ_PEDCOM = '" + SC6->C6_PEDCLI + "'"
+				_cQuery += "    AND D_E_L_E_T_ = ' '"
+				_nStatus := TCSqlExec(_cQuery)
+
+				If (_nStatus < 0)
+					MsgStop("TCSQLError() " + TCSQLError(), "Erro atualizacao VRJ")                                    
+				EndIf
+			Endif 	
+
 			(_cAliasPesq)->(DbSkip())
 		EndDo 
-	eNDIF 
+	Endif 
 	//Colocar depois para aplicar update em observação no SC6  ==> retirado
 	//SC6->C6_MOPC    := AllTrim(SC6->C6_MOPC) + CRLF + Upper(_cMens) + CRLF 
 	//Exemplo SET VS1.VS1_OBSAGL = RAWTOHEX('ALTERADO FORMAG ANTERIOR' || VS1.VS1_FORPAG || ' GMUD NR. ' ||  NVL(UTL_RAW.CAST_TO_VARCHAR2(dbms_lob.substr(VS1.VS1_OBSAGL , 2000, 1)),' ') ) ,

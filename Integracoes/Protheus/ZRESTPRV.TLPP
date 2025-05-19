@@ -331,19 +331,19 @@ Begin Sequence
 		Aadd( _aLinha, {  "C6_XFILPVR"	, FWxFilial("ZZP")			,	Nil })   
 		//Aadd( _aLinha, {  "C6_XCODPVR"	, "PREVISAO"				,	Nil })   //Controlar por C6_XIDIEM
 
-		If SC6->(FieldPos("C6_XOPCION"))
+		If SC6->(FieldPos("C6_XOPCION")) > 0
 			Aadd( _aLinha, {  "C6_XOPCION"	, AllTrim(_oJson["Itens"][_nPos]:GetJsonText("cdopcional")) 	, Nil })   
 		Endif
-		If SC6->(FieldPos("C6_XIDITEM"))
+		If SC6->(FieldPos("C6_XIDITEM")) > 0
 			Aadd( _aLinha, {  "C6_XIDITEM"	, _cIdItem 				, 	Nil })   
 		Endif
 		If SC6->(FieldPos("C6_XRESSTA")) > 0
 			Aadd( _aLinha, {  "C6_XRESSTA"	, _cStatusSC6			, 	Nil })   
 		Endif
-		If SC6->(FieldPos("C6_XVLBONI")) 
+		If SC6->(FieldPos("C6_XVLBONI")) > 0
 			Aadd( _aLinha, {  "C6_XVLBONI"	, _nValBonif			, 	Nil })   
 		Endif
-		If SC6->(FieldPos("C6_XVLADTO")) 
+		If SC6->(FieldPos("C6_XVLADTO")) > 0
 			Aadd( _aLinha, {  "C6_XVLADTO"	, _nValAdto			, 	Nil })   
 		Endif
 

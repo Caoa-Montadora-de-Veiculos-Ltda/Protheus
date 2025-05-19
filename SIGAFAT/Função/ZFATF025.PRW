@@ -284,11 +284,11 @@ Begin Sequence
     Self:_oBrowseZZN:SetFixedBrowse(.T.)
 	Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'A'  "  ,"WHITE"     ,"Em Aberto")
 	Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'L'  "  ,"GREEN"     ,"Liberado Faturamento")
-	//Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'P'  "  ,"YELLOW"    ,"Liberado Parcial")
     Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'F'  "  ,"BLUE" 	   ,"Faturado")
 	Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'C'  "  ,"RED"       ,"Cancelado")
 	Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) <> ' '  " ,"GRAY"      ,"Pendente")
 	Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'B'  "  ,"BLACK"     ,"Bloqueado")
+	Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'X'  "  ,"YELLOW"    ,"Nota Cancelada")
 
 	Self:_oBrowseZZN:AddButton("Incluir"		, { || Self:MenuPrev(3)	})
 	Self:_oBrowseZZN:AddButton("Alterar"		, { || Self:MenuPrev(4)	})
@@ -737,21 +737,30 @@ Local _cCodPrev
 	_cFilPrev := ZZN->ZZN_FILIAL
 	_cCodPrev := ZZN->ZZN_CODPRV
 
+	If _nOpc == 1 .And. !ZZN->ZZN_STATUS $ "L"
+        ApMsgStop("Previsao tem que possuir status liberada para faturamento", "PREVISAO")
+		Return Nil
+	Endif 
+
 	//somente liberado para visualizar e ou incluir 
-	//If (_nOpc < 2 .Or. _nOpc > 3) .And. ZZN->ZZN_STATUS $ "F"
 	If  (_nOpc < 2 .Or. _nOpc > 3) .And. _nOpc <> 6 .And. ZZN->ZZN_STATUS $ "F"  
-        MsgStop("Previsao ja faturada", "PREVISAO")
+        ApMsgStop("Previsao ja faturada", "PREVISAO")
 		Return Nil
 	Endif
 	 
-	If _nOpc == 1 .And. !ZZN->ZZN_STATUS $ "L"
-        MsgStop("Previsao tem que possuir status liberada para faturamento", "PREVISAO")
+	//somente liberado para visualizar e ou incluir  ) .And. ZZN->ZZN_STATUS == "C"   //(_nOpc < 2 .Or. _nOpc > 3) .And. ZZN->ZZN_STATUS == "C"  	
+	If (_nOpc == 1 .Or. _nOpc == 4 .Or. _nOpc == 5 ) .And. ZZN->ZZN_STATUS == "C"     	
+        ApMsgStop("Previsao cancelada", "PREVISAO")
 		Return Nil
 	Endif 
-	
-	//somente liberado para visualizar e ou incluir 
-	If (_nOpc == 1 .Or. _nOpc == 4 .Or. _nOpc == 5 ) .And. ZZN->ZZN_STATUS == "C"   //(_nOpc < 2 .Or. _nOpc > 3) .And. ZZN->ZZN_STATUS == "C"  	
-        MsgStop("Previsao cancelada", "PREVISAO")
+
+	If (_nOpc == 1 .Or. _nOpc == 4 .Or. _nOpc == 5 ) .And. ZZN->ZZN_STATUS == "B"     	
+        ApMsgStop("Previsao bloqueada", "PREVISAO")
+		Return Nil
+	Endif 
+
+	If (_nOpc == 1 .Or. _nOpc == 4 .Or. _nOpc == 5 ) .And. ZZN->ZZN_STATUS == "X"     	
+        ApMsgStop("Previsao Finalizada, com nota fiscal cancelada", "PREVISAO")
 		Return Nil
 	Endif 
 

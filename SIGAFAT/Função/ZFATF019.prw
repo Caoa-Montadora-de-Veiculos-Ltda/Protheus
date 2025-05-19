@@ -468,7 +468,7 @@ Local _cCodPrv          := ""                               As Character
 Local _nRegSC6          := 0                                As Numeric   
 Local _nQtdeEstorno     := 0                                As Numeric
 Local _lContinua        := .T.                              As Logical
-
+Local _nTamItVRK 		:= TamSX3("VRK_ITEPED")[1]							As Numeric
 
 Default lOk         := .T.
 Default _nQtdeEmp   := 0
@@ -557,7 +557,7 @@ Default _nQtdeEmp   := 0
                 If !ZZN->(DbSeek(FwxFilial("ZZN")+AllTrim(SC6->C6_XCODPVR)))
                     _lContinua := .F. 
                 Endif 
-                If _lContinua .And. ZZN->ZZN_STATUS $ "F_C" 
+                If _lContinua .And. ZZN->ZZN_STATUS $ "F_C_B_X" 
                     _lContinua := .F. 
                 Endif 
             Endif 
@@ -573,7 +573,7 @@ Default _nQtdeEmp   := 0
         Endif
         //Caso esteja cancelando e esteja em Previsão tem que verificar se a Previsão esta faturada 
         //Previsão quando não faturada e ou cancelada não pode estornar
-        If _lCancela .And. (cCabAlias)->(FieldPos("ZZN_STATUS")) > 0  .And. !Empty(SC6->C6_XCODPVR) .And. !(cCabAlias)->ZZN_STATUS $ "F_C"
+        If _lCancela .And. (cCabAlias)->(FieldPos("ZZN_STATUS")) > 0  .And. !Empty(SC6->C6_XCODPVR) .And. !(cCabAlias)->ZZN_STATUS $ "F_C_B_X"
             (cCabAlias)->(DbSkip())
             Loop   
         Endif
@@ -674,6 +674,7 @@ Default _nQtdeEmp   := 0
                 cQuery +=  CrLf +  " SET VRK.VRK_CHASSI = '" + CriaVar("C6_CHASSI" ) + "'  "
                 cQuery +=  CrLf +  " WHERE VRK.R_E_C_N_O_ = "+Str((cCabAlias)->NREGVRK)+" "
             Else 
+                /*
                 cQuery := ""
                 cQuery += CrLf + " UPDATE " + RetSqlName("VRK") + " VRK "                                                                           
                 cQuery += CrLf + " SET VRK.VRK_CHASSI = '" + CriaVar("C6_CHASSI" ) + "'  "
@@ -692,6 +693,23 @@ Default _nQtdeEmp   := 0
                 cQuery += CrLf + "                                 AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI                        + "' "
                 cQuery += CrLf + "                                 AND VRK1.VRK_ITEPED = '" + StrZero(Val(Alltrim(SC6->C6_ITEM)),3) + "' "
                 cQuery += CrLf + "                                 AND VRJ.D_E_L_E_T_  = ' ')                                          "
+                */
+                cQuery := CrLf + " UPDATE " + RetSqlName("VRK") + " VRK "
+                //cQuery += CrLf + " SET VRK.VRK_CHASSI = '" + CriaVar("C6_CHASSI" ) + "'  "
+                cQuery += CrLf + " SET VRK.VRK_CHASSI       = ' '  "
+                cQuery += CrLf + " WHERE VRK.D_E_L_E_T_     = ' ' "
+                cQuery += CrLf + "     AND VRK.VRK_FILIAL   = '"  + FwxFilial("VRK") + "' "
+                cQuery += CrLf + "     VRK.VRK_NUMTRA       = ' ' "
+                cQuery += CrLf + "     AND VRK.VRK_ITETRA   = ' ' "
+			    cQuery += CrLf + "     AND VRK.VRK_CANCEL   <> '1' "  
+                cQuery += CrLf + "     AND VRK.VRK_PEDIDO   = ( SELECT VRJ.VRJ_PEDIDO "
+                cQuery += CrLf + "                              FROM " + RetSqlName("VRJ") + " VRJ "
+                cQuery += CrLf + "                              WHERE   VRJ.VRJ_FILIAL  = '" + FwxFilial("VRJ")         + "' " 
+                cQuery += CrLf + "                                  AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI + "' "
+                cQuery += CrLf + "                                  AND VRJ.VRJ_CODCLI  = '" + SC5->C5_CLIENTE                       + "' "
+                cQuery += CrLf + "                                  AND VRJ.VRJ_LOJA    = '" + SC5->C5_LOJACLI                       + "' "
+                cQuery += CrLf + "                                  AND VRJ.D_E_L_E_T_  = ' ') "
+			    cQuery += CrLf + "     AND VRK.VRK_ITEPED   = '"+StrZero(Val(Alltrim(SC6->C6_ITEM)),_nTamItVRK)+"' "  
             Endif
             nStatus := TCSqlExec(cQuery)
             If (nStatus < 0)
@@ -1217,7 +1235,7 @@ Local _cStatusEmp       := "110"    As Character   //indica empenho
 Local _cStatusPrevisao  := "120"    As Character    //item em previsao sem Empenho
 Local _cStatusNPrevisao := "121"    As Character    //item em previsao sem Empenho
 Local _lJob 		    := IsBlind() As Logical
-
+Local _nTamItVRK 		:= TamSX3("VRK_ITEPED")[1]							As Numeric
 
 Default _aPrevisao  := {}   //  ter um retorno da funÃ§ao GAP167  Previsao de Faturamento
 Default _nQtdeItem  := 0 
@@ -1415,6 +1433,7 @@ Public  nLinPos                 As Numeric
                 cQuery += CrLf + " SET VRK_CHASSI = '"+SC6->C6_NUMSERI+"' "
                 cQuery += CrLf +  " WHERE R_E_C_N_O_ = "+AllTrim(Str((cCabAlias)->NREGVRK))+" "
             Else 
+                /*
                 cQuery := ""
                 cQuery += CrLf + " UPDATE "+RetSqlName("VRK") +" VRK "                                                                          
                 cQuery += CrLf + " SET VRK_CHASSI = '"+SC6->C6_NUMSERI+"' "
@@ -1431,6 +1450,20 @@ Public  nLinPos                 As Numeric
                 cQuery += CrLf + "                                 AND VRJ.VRJ_LOJA    = '" + SC5->C5_LOJACLI + "' "
                 cQuery += CrLf + "                                 AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI  + "' "
                 cQuery += CrLf + "                                 AND VRJ.D_E_L_E_T_  = ' ') "
+                */
+                cQuery := CrLf + " UPDATE " + RetSqlName("VRK") + " VRK "
+                cQuery += CrLf + " SET VRK_CHASSI = '"+SC6->C6_NUMSERI+"' "
+                cQuery += CrLf + " WHERE VRK.D_E_L_E_T_     = ' ' "
+                cQuery += CrLf + "     AND VRK.VRK_FILIAL   = '"  + FwxFilial("VRK") + "' "
+                cQuery += CrLf + "     AND VRK.VRK_PEDIDO   = ( SELECT VRJ.VRJ_PEDIDO "
+                cQuery += CrLf + "                              FROM " + RetSqlName("VRJ") + " VRJ "
+                cQuery += CrLf + "                              WHERE   VRJ.VRJ_FILIAL  = '" + FwxFilial("VRJ")         + "' " 
+                cQuery += CrLf + "                                  AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI + "' "
+                cQuery += CrLf + "                                  AND VRJ.VRJ_CODCLI  = '" + SC5->C5_CLIENTE                       + "' "
+                cQuery += CrLf + "                                  AND VRJ.VRJ_LOJA    = '" + SC5->C5_LOJACLI                       + "' "
+                cQuery += CrLf + "                                  AND VRJ.D_E_L_E_T_  = ' ') "
+			    cQuery += CrLf + "     AND VRK.VRK_ITEPED   = '"+StrZero(Val(Alltrim(SC6->C6_ITEM)),_nTamItVRK)+"' "  
+			    cQuery += CrLf + "     AND VRK.VRK_CANCEL   <> '1' "  
             Endif
             nStatus := TCSqlExec(cQuery)
             If (nStatus < 0)
@@ -1673,6 +1706,7 @@ Public  nLinPos                 As Numeric
             cQuery += CrLf + " SET VRK_CHASSI = '"+SC6->C6_NUMSERI+"' "
             cQuery += CrLf +  " WHERE R_E_C_N_O_ = "+Str(_nRegVRK)+" "
         Else 
+            /*
             cQuery := "" 
             cQuery +=  CrLf +  " UPDATE " + RetSqlName("VRK")+" VRK "
             cQuery +=  CrLf +  " SET VRK_CHASSI = '"+(cTmpAlias)->VV1_CHASSI+"' "
@@ -1689,6 +1723,20 @@ Public  nLinPos                 As Numeric
             cQuery +=  CrLf +  "                                 AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI  + "' "
             cQuery +=  CrLf +  "                                 AND VRK.VRK_ITEPED  = '" + StrZero(Val(Alltrim(SC6->C6_ITEM)),3) + "' "
             cQuery +=  CrLf +  "                                 AND VRJ.D_E_L_E_T_  = ' ') "
+            */
+            cQuery := CrLf + " UPDATE " + RetSqlName("VRK") + " VRK "
+            cQuery += CrLf + " SET VRK_CHASSI           = '"+(cTmpAlias)->VV1_CHASSI+"' "
+            cQuery += CrLf + " WHERE VRK.D_E_L_E_T_     = ' ' "
+            cQuery += CrLf + "     AND VRK.VRK_FILIAL   = '"  + FwxFilial("VRK") + "' "
+            cQuery += CrLf + "     AND VRK.VRK_PEDIDO   = ( SELECT VRJ.VRJ_PEDIDO "
+            cQuery += CrLf + "                              FROM " + RetSqlName("VRJ") + " VRJ "
+            cQuery += CrLf + "                              WHERE   VRJ.VRJ_FILIAL  = '" + FwxFilial("VRJ")         + "' " 
+            cQuery += CrLf + "                                  AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI + "' "
+            cQuery += CrLf + "                                  AND VRJ.VRJ_CODCLI  = '" + SC5->C5_CLIENTE                       + "' "
+            cQuery += CrLf + "                                  AND VRJ.VRJ_LOJA    = '" + SC5->C5_LOJACLI                       + "' "
+            cQuery += CrLf + "                                  AND VRJ.D_E_L_E_T_  = ' ') "
+			cQuery += CrLf + "     AND VRK.VRK_ITEPED   = '"+StrZero(Val(Alltrim(SC6->C6_ITEM)),_nTamItVRK)+"' "  
+			cQuery += CrLf + "     AND VRK.VRK_CANCEL   <> '1' "  
         Endif     
         nStatus := TCSqlExec(cQuery)
 
@@ -2071,6 +2119,7 @@ Private cNotaSer            As Character
                     cQuery += "     AND VRK.VRK_FILIAL = '"  + FwxFilial("VRK") + "' "
                     cQuery += "     AND VRK.VRK_CHASSI = '"  + SDB->DB_NUMSERI + "' "
                     cQuery += "     AND VRK.VRK_ITETRA = ' ' "
+			        cQuery += "     AND VRK.VRK_CANCEL   <> '1' "  
                     cQuery += "     AND VRK.VRK_PEDIDO = (  SELECT VRJ.VRJ_PEDIDO "
                     cQuery += "                             FROM " + RetSqlName("VRJ") + " VRJ "
                     cQuery += "                             WHERE   VRJ_FILIAL = '" + FwxFilial("VRJ")         + "' " 
@@ -2213,7 +2262,7 @@ Descricao / Objetivo:  Chama a FunÃ§ao de Exclusao de Documento de Saida e reali
 */
 Static Function fCanNotas(oSay)
     Mata521A()
-    If Estor(oSay)
+    If Estor(oSay,,.T.)
         StartJob("U_CMVAUT04", GetEnvServer(), .F.)//, cEmpAnt, cFilAnt)
     Endif
 Return(Nil)
@@ -3425,23 +3474,43 @@ Programa.:             fPedZero
 Autor....:             Reinaldo Rabelo 
 Data.....:              
 Descricao / Objetivo:  Verifico se tem itens pendentes no pedido 
+16/05/2025 -  GAP228 -  Integração Faturamento Autoware 	- DAC Denilso
+                        Ajuste para verificar IDItem
 =======================================================================================
 */
-User Function fPedZero(cPed)
-Local cQuery    := ""
-Local lRet      := .F.
-Local cTabela   := GetNextAlias()
+User Function fPedZero(cPed, _xIdItem)
+Local cQuery        := ""                       As Character
+Local cTabela       := GetNextAlias()           As Character
+Local lRet          := .F.                      As Logical
+
+Default _xIdItem    := ""
 
     cQuery += "  Select    SUM(TOTAL) as TOTAL, "
     cQuery += "            SUM(TFAT)  as TFAT, "
     cQuery += "            SUM(TPED)  as TPED "
     cQuery += "  From ( "
-    cQuery += "          SELECT 1 as TOTAL , "
+    cQuery += "         SELECT 1 as TOTAL , "
     cQuery += "             CASE WHEN VRK.VRK_ITETRA <> ' ' THEN 1 ELSE 0 END as TFAT, "
     cQuery += "             CASE WHEN VRK.VRK_ITETRA =  ' ' THEN 1 ELSE 0 END as TPED "
-    cQuery += "           FROM " + RetSqlName("VRK") + " VRK  "
-    cQuery += "           WHERE  "
-    cQuery += "               VRK.VRK_PEDIDO = (SELECT VRJ.VRJ_PEDIDO FROM " + RetSqlName("VRJ") + " VRJ WHERE  VRJ.VRJ_PEDCOM = '" + cPed + "') "
+    cQuery += "         FROM " + RetSqlName("VRK") + " VRK  "
+//  GAP228 -  Integração Faturamento Autoware 
+    //cQuery += "           WHERE  "
+    //cQuery += "                 VRK.VRK_PEDIDO = (SELECT VRJ.VRJ_PEDIDO FROM " + RetSqlName("VRJ") + " VRJ WHERE  VRJ.VRJ_PEDCOM = '" + cPed + "') "
+    //cQuery += "             AND VRK.VRK_PEDIDO = (SELECT VRJ.VRJ_PEDIDO FROM " + RetSqlName("VRJ") + " VRJ WHERE  VRJ.VRJ_PEDCOM = '" + cPed + "') "
+    cQuery += "         WHERE VRK.D_E_L_E_T_ = ' '  "
+    cQuery += "  	        AND VRK_FILIAL 		= '" + xFilial("VRK") + "'" 
+    cQuery += "             AND VRK.VRK_PEDIDO = (  SELECT VRJ.VRJ_PEDIDO "
+    cQuery += "                                     FROM " + RetSqlName("VRJ") + " VRJ "
+    cQuery += "                                     WHERE   VRJ.D_E_L_E_T_  = ' '  " 
+    cQuery += "  	                                    AND VRJ_FILIAL 		= '" + xFilial("VRJ") + "'" 
+    cQuery += "                                         AND VRJ.VRJ_PEDCOM  = '" + cPed + "') "
+    If !Empty(_xIdItem)
+		If ValType(VRK->VRK_XID) == "N" 
+			cQuery += "     AND VRK.VRK_XID  = " + _xIdItem
+		Else 
+			cQuery += "     AND VRK.VRK_XID  = '" + _xIdItem +"' "
+		Endif
+    Endif     
     cQuery += " ) "
     cQuery := ChangeQuery(cQuery)
     DbUseArea(.T.,"TOPCONN",TCGENQRY(,,cQuery),cTabela,.T.,.T.)
@@ -3463,16 +3532,19 @@ Descricao / Objetivo:  Realiza o estorno do chassi apos a exclusao da NF
 =======================================================================================
 */
 
-Static Function Estor( oSay, _cWhere )
-Local cQuery  :=  ""
-Local cTabela := GetNextAlias()
-Local lRet    := .F. 
+Static Function Estor( oSay, _cWhere, _lCancelaNota )
+Local cQuery  :=  ""                                        As Character
+Local cTabela := GetNextAlias()                             As Character
+Local _cStCancela 	:= SuperGetMV("CMV_TESTSG",.F.,"151")	As Character
+Local _cMens                                                As Character
+Local _cChassi                                              As Character    
+Local _cNumNota                                             As Character
+
+Local lRet    := .F.                                        As Logical     
+
 //GAP167  Previsao de Faturamento
-Default _cWhere := ""
-    //Quando for chamado pela funÃ§ao ZFAT025 e nao estiver preenchido o Where nao permitir que apague registros com previsao
-    //If !FWIsInCallStack("ZFAT025") .And. Empty(_cWhere)
-    //    _cWhere := " AND SC6.C6_XCODPVR = ' ' "   //somente tratar registros que nao sao previsao
-    //Endif
+Default _cWhere         := ""
+Default _lCancelaNota   := .F.
 
     cQuery += CrLf + " SELECT  '  ' C6_OK    , "
     cQuery += CrLf + "        ' '   C6_STATUS,  "
@@ -3515,12 +3587,19 @@ Default _cWhere := ""
     cQuery += CrLf + "        SC6.C6_XVLRPRD,  "
     cQuery += CrLf + "        SC6.C6_XVLRMVT,  "
     cQuery += CrLf + "        SC6.C6_XBASST,  "
+
+    cQuery += CrLf + "        SC6.R_E_C_N_O_ AS NREGSC6,  "
+    cQuery += CrLf + "        VRK.R_E_C_N_O_ AS NREGVRK,  "
+    cQuery += CrLf + "        VRJ.R_E_C_N_O_ AS NREGVRJ,  "
+
+    
     If SC6->(FieldPos("C6_XCODPVR")) > 0
         cQuery += CrLf + "        SC6.C6_XFILPVR,  " 
         cQuery += CrLf + "        SC6.C6_XCODPVR,  "
         cQuery += CrLf + "        SC6.C6_XFABMOD,  "  
         cQuery += CrLf + "        VRK.VRK_FABMOD,  "
         cQuery += CrLf + "        ZZN.ZZN_STATUS,  "
+        cQuery += CrLf + "        ZZN.R_E_C_N_O_ AS NREGZZN,  "
     Endif
     cQuery += CrLf + "        SC5.C5_XTIPVEN,
     cQuery += CrLf +"         VRJ.VRJ_PEDIDO, "
@@ -3549,7 +3628,17 @@ Default _cWhere := ""
     cQuery += CrLf + "      AND VRK.VRK_ITEPED = LPad(SC6.C6_ITEM,3,'0') "
     cQuery += CrLf + "      AND VRK.VRK_NUMTRA = ' ' "
     cQuery += CrLf + "      AND VRK.D_E_L_E_T_ = ' '  "
-
+	//GAP228 -Integração Faturamento Autoware
+    /* Analisar como utilizar
+	If VRK->(FieldPos("VRK_XID")) > 0 
+		cQuery += "    AND C6_XIDITEM  <> ' ' "
+		If ValType(VRK->VRK_XID) == "N" 
+			cQuery += " AND VRK.VRK_XID  =  SC6.C6_XIDITEM "
+		Else 
+			cQuery += " AND VRK.VRK_XID  =   SC6.C6_XIDITEM  "
+		Endif
+	Endif
+    */ 
     cQuery += CrLf + "  JOIN " + RetSqlName("SA1") + " SA1  "
     cQuery += CrLf + "      ON  SA1.A1_FILIAL  = '" + xFilial("SA1") + "'  "
     cQuery += CrLf + "      AND SA1.A1_COD     = SC6.C6_CLI  "
@@ -3590,15 +3679,61 @@ Default _cWhere := ""
     While (cTabela)->(!EOF())
         //Caso esteja cancelando e esteja em Previsao tem que verificar se a Previsao esta faturada 
         //Previsao quando nao faturada e ou cancelada nao pode estornar
-        If SC6->(FieldPos("C6_XCODPVR")) > 0 .And. !Empty((cTabela)->C6_XCODPVR).And. !(cTabela)->ZZN_STATUS $ "F_C"
+        If SC6->(FieldPos("C6_XCODPVR")) > 0 .And. !Empty((cTabela)->C6_XCODPVR) .And. !(cTabela)->ZZN_STATUS $ "F_C_B_X"
             (cTabela)->(DbSkip())
             Loop   
         Endif 
-
+        _cChassi    := (cTabela)->VRK_CHASSI
+        _cNumNota   := ""
         if Empty((cTabela)->VRK_CHASSI)
             fLimpaChassi(cTabela) // Limpa campo de Chassi da Tabela SC6, pois a casos do chassi ser estornado e ficar nao apagar o campo C6_CHASSI
             lRet := .T.
         EndIf
+        //Caso seja cancelamento de notas 
+        If _lCancelaNota .And. Empty(SC6->C6_NOTA)
+            If (cTabela)->NREGVRK > 0 
+                VRK->(DbGoto((cTabela)->NREGVRK))
+	    	    If !Empty(VRK->VRK_NUMTRA)
+                    _cNumNota := VRK->VRK_NUMTRA+"-"+VRK->VRK_ITETRA
+	    	        If RecLock("VRK",.F.)
+                        VRK->VRK_ITETRA  := ' '
+                        VRK->VRK_NUMTRA  := ' '
+                        VRK->(MsUnlock())
+                    Endif    
+		        Endif 
+            Endif     
+            If (cTabela)->NREGVRJ > 0
+                VRJ->(DbGoto((cTabela)->NREGVRJ))
+		        If RecLock("VRK",.F.)
+		    	    VRJ.VRJ_STATUS  := 'A' 		
+                    VRJ.VRJ_XINTEG  := ' ' 
+                    VRJ->(MsUnlock())
+		        Endif 
+            Endif 
+
+            If SC6->(FieldPos("C6_XCODPVR")) > 0 .And. (cTabela)->NREGSC6 > 0
+                SC6->(DbGoto((cTabela)->NREGSC6))
+                If RecLock("SC6",.F.)
+			        _cFilPrv	    := SC6->C6_XFILPVR
+			        _cCodPrv 	    := SC6->C6_XCODPVR
+			        _cMens 		    := "Cancelamento da nota Fiscal "+_cNumNota+", Previsao: "+AllTrim(SC6->C6_XFILPVR)+" "+SC6->C6_XCODPVR+", chassi rtirado "+_cChassi
+			        SC6->C6_XRESSTA := _cStCancela    //indica status de Cancelado a nota fiscal
+			        SC6->C6_XFILPVR	:= "" 
+			        SC6->C6_XCODPVR := ""
+			        SC6->C6_MOPC    	:= AllTrim(SC6->C6_MOPC) + CRLF + Upper(_cMens) + CRLF
+			        SC6->(MsUnlock())
+                Endif
+		    Endif 
+		    //Atualizar observação ZZN
+            If SC6->(FieldPos("C6_XCODPVR")) > 0 .And. (cTabela)->NREGZZN > 0
+                ZZN->(DbGot((cTabela)->NREGZZN))
+		        If RecLock("ZZN",.F.)
+        	        ZZN->ZZN_OBS    := AllTrim(ZZN->ZZN_OBS) +CrLf+  Upper(_cMens)
+			        ZZN->ZZN_STATUS	:= "X"
+			        ZZN->(MsUnlock())
+		        Endif 
+            Endif 
+        Endif 
         (cTabela)->(DbSkip())
     EndDo
 
@@ -4772,7 +4907,7 @@ Default _cStatusNew := ""
 
 Begin Sequence
     If Empty(_cStatus) .Or. Empty(_cStatusNew) .Or. _nOper == 0
-        _cMens := "Problemas encontrados nos parametors para atualizar Previsao "+_cFilPrev+"-"+_cCodPrev+", verificar com ADM Sistemas "
+        _cMens := "Problemas encontrados nos parametros para atualizar Previsao "+_cFilPrev+"-"+_cCodPrev+", verificar com ADM Sistemas "
         Conout("*** ZFATF019 - XZFAT9ZZNC "+_cMens)
         If _lMens
             ApMsgStop(_cMens, "ZFATF019 - XZFAT9ZZNC")
@@ -4827,7 +4962,7 @@ Begin Sequence
     ElseIf _nOper == 2
         _cOper := "Cancelamento"
     ElseIf _nOper == 3
-        _cOper := "Devolucao"
+        _cOper := "Devolucao/Cancelamento"
     Endif
     If !Empty( _cOper )
         _cOper += " realizado em "+DtoC(Date())+" as "+Substr(time(),1,5)+" Usuario "+RetCodUsr()   
