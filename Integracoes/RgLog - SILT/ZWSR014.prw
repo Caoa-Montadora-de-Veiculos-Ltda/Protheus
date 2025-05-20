@@ -175,7 +175,7 @@ Historico:
 */
 Static Function zEnviaJson(oJson)
 
-Local _cUrl         := "wms.rglog.com.br/fornecedor" //Alltrim(Getmv("CMV_WSR011")) + Alltrim(Getmv("CMV_WSR008")) //wms.rglog.com.br/fornecedor
+Local _cUrl         := "wmshomolog.rglog.com.br/fornecedor" //Alltrim(Getmv("CMV_WSR011")) + Alltrim(Getmv("CMV_WSR008")) //wms.rglog.com.br/fornecedor
 Local _cUsuario     := Alltrim(Getmv("CMV_WSR009")) // Usuário
 Local _cSenha       := Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
 Local _cEntidade    := "fornecedor"

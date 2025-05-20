@@ -611,7 +611,7 @@ Local cRes      := Nil
 Local cHeaderGet:= ""  
 Local nCont		:= 0
 
-cUrl := "wms.rglog.com.br/recebimento_entrada" //cUrl+cPathUrR
+cUrl := "wmshomolog.rglog.com.br/recebimento_entrada" //cUrl+cPathUrR
 
 While Valtype(cRes) = "U"
 

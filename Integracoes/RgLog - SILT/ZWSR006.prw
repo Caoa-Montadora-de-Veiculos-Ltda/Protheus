@@ -94,12 +94,12 @@ Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Inicio "+DtoC(da
 	EndIf
 
    // Executa a consulta.
-    DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAlsQry, .T., .T. )
+   DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAlsQry, .T., .T. )
 
 	dbSelectArea(cAlsQry)
 	(cAlsQry)->(dbGoTop())
 
-   If (cAlsQry)->(!EOF())
+//   If (cAlsQry)->(!EOF())
 
       While (cAlsQry)->( !Eof() )
 
@@ -191,7 +191,7 @@ Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Inicio "+DtoC(da
 
 		ENDDO
 
-   ENDIF
+   //ENDIF
 
 Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Final "+DtoC(date())+" "+Time())
 
@@ -204,7 +204,7 @@ RETURN aResRg[1]
 Static Function zPostRg(oJsEnt,_xTipo)
 //******************************************
 
-Local cUrl      := "wms.rglog.com.br/" //Alltrim(Getmv("CMV_WSR011"))  //wms.rglog.com.br/
+Local cUrl      := "wmshomolog.rglog.com.br/" //Alltrim(Getmv("CMV_WSR011"))  //wms.rglog.com.br/
 Local cUsua     := Alltrim(Getmv("CMV_WSR009")) // Usuário
 Local cSenha    := Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
 Local cPathUrC  := "cliente" //Alltrim(Getmv("CMV_WSR012")) //cliente

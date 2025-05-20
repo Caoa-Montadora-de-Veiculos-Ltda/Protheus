@@ -628,7 +628,7 @@ Return _lRet
 Static Function ZWSRENVPOS( _oJson, _oSay, _lJob) //zPostRg(_oJson)  
 //******************************************
 
-local cUrl 		   	:= "wms.rglog.com.br/pedido_saida" //Alltrim(Getmv("CMV_WSR001"))  //"wmsapi.rgtracking.com.br:8080/interfacewis/entrada/pedido/"
+local cUrl 		   	:= "wmshomolog.rglog.com.br/pedido_saida" //Alltrim(Getmv("CMV_WSR001"))  //"wmsapi.rgtracking.com.br:8080/interfacewis/entrada/pedido/"
 //Local cPathUrl    	:= Alltrim(Getmv("CMV_WSR002"))  //interfacewis/entrada/pedido
 Local aHeader     	:= {"Content-Type: application/json; charset=utf-8"}  //"Content-Type: application/json"
 Local cRes        	:= Nil
