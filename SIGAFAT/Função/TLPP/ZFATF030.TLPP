@@ -625,6 +625,7 @@ Local _nPos												As Numeric
 			SC6->(DbGoto((_cAliasPesq)->NREGSC6))
 			Aadd(_aMsg, "Não foi possivel criar empenho para o pedido "+SC6->C6_NUM+" Item "+SC6->C6_ITEM)
 		Endif 
+		ZF030AtVRK(@_aMsg)
 		(_cAliasPesq)->(DbSkip())
 	EndDo 
 	If Len(_aMsg) > 0
@@ -637,6 +638,51 @@ Local _nPos												As Numeric
 
 Return _lRet 
 
+
+//Atualização da VRK baseado no SC6
+Static Function ZF030AtVRK(_aMsg)
+Local _cAliasPesq	:= GetNextAlias()                   As Character
+Local _cPedVeic		:= SC6->C6_PEDCLI					As Character
+Local _cXIDItem		:= AllTrim((SC6->C6_XIDITEM))		As Character
+
+Local _lRet			:= .F. 								As Logical
+
+Begin Sequence 
+	_aMsg			:= {}
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+        %NoParser%
+		SELECT 	 VRK.R_E_C_N_O_ 	NREGVRK
+				, VRJ.R_E_C_N_O_ 	NREGVRJ
+   		FROM  	%Table:VRK% VRK
+        JOIN    %Table:VRJ% VRJ
+			ON  VRJ.%notDel%
+			AND VRJ.VRJ_FILIAL 	= %xFilial:VRJ%
+			AND VRJ.VRJ_PEDCOM 	= %Exp:_cPedVeic%  
+        WHERE 	VRK.%notDel% 
+			AND VRK.VRK_FILIAL 	= %xFilial:VRK%
+           	AND VRK.VRK_PEDIDO 	= VRJ.VRJ_PEDIDO 
+            AND VRK.VRK_XID  	= TO_NUMBER(%Exp:_cXIDItem%)  
+			AND VRK.VRK_CANCEL  <> '1'   
+	EndSql
+	If (_cAliasPesq)->(Eof()) 
+		AAdd(_aMsg, "Não localizado relacionamento com Veiculo")
+		Break  
+	Endif 
+	//Comparar 
+	While (_cAliasPesq)->(!Eof())
+		VRK->(DbGoto((_cAliasPesq)->NREGVRK))
+		If AllTrim(SC6->C6_CHASSI) <> AllTrim(VRK->VRK_CHASSI)
+        	If RecLock("VRK", .F. )
+				VRK->VRK_CHASSI := SC6->C6_CHASSI
+				VRK->(MsUnlock())
+			Endif 
+		Endif 
+		(_cAliasPesq)->(DbSkip())
+	EndDo 
+	_lRet := .T.
+End Sequence 
+
+Return _lRet 
 
 
 /*/{Protheus.doc} ZRESTPRVMsg

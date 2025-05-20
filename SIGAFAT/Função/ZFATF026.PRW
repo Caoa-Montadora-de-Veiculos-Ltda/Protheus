@@ -504,12 +504,12 @@ Begin Sequence
 	
 	//Verificar quantidades para avaliar se possui chassis
 	ZZP->( DbGoto(_nRegZZP) )
+	_nQtdeLZZP 	:= ZZP->ZZP_QTELIB
+	_nQtde 		:= ZZP->ZZP_QTELIB   //sempre deixar quantidade anterior caso não execute o calculo volta para anterior
 	//neste caso não foi alterado
 	If ZZP->ZZP_QTELIB  == _nQtdeLib .Or. ZZP->ZZP_STATUS == "f" 
 		Break
 	Endif 
-	_nQtdeLZZP 	:= ZZP->ZZP_QTELIB
-	_nQtde 		:= ZZP->ZZP_QTELIB   //sempre deixar quantidade anterior caso não execute o calculo volta para anterior
 	//Não deixar liberar mas que existe em pedido
 	If _nQtdeLib > _nQtdePed
 		MSGINFO( "Quantidade liberada não pode ser maior que quantidade do Pedido", "Atencao" )
