@@ -1011,7 +1011,7 @@ Return _lRet
 Static Function AjustaZZP(_aReg, _cFilPrev, _cCodPrev, _nOpc, _aLiberado)
 Local _cAliasPesq		:= GetNextAlias()   								As Character
 Local _cStatus 			:= " "												As Character
-Local _cStatusDescarte  := SuperGetMV("CMV_TESTSG",.F.,"151")	        As Character
+Local _cStatusDescarte  := SuperGetMV("CMV_TESTSG",.F.,"130")	        As Character
 Local _CodResiduo		:= "R"												As Character
 Local _cJoinVRK			:= " "												As Character
 Local _cTpIDVRK			:= TamSX3("VRK_XID")[3]								As Character
@@ -1116,6 +1116,7 @@ Begin Sequence
 					VRK->VRK_ITETRA	:= ""
 					VRK->VRK_CHASSI := ""
 					VRK->VRK_CANCEL	:= "1"   //Cancelado
+					VRK->(MsUnlock())
 				Endif 
 			Endif 		
 			//Verifica se possui status abertos e ou faturados ZFAT019

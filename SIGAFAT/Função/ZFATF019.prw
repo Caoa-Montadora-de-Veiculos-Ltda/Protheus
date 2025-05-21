@@ -2502,14 +2502,14 @@ Local i,j
     Aadd(aRegs,{cPerg,"04","Conta          ?","","","mv_ch4","C",10,0,1,"G","","MV_PAR04","","","","","","","","","","","","","","","","","","","","","","","","","","","","",""})
 
     For i:=1 To Len(aRegs)
-    	If !DbSeek(cPerg+aRegs[i,2])
+    	If SX1->(!DbSeek(cPerg+aRegs[i,2]))
     		RecLock("SX1",.T.)
-    		For j:=1 To FCount()
+    		For j:=1 To SX1->(FCount())
     			If j <= Len(aRegs[i])
-    				FieldPut(j,aRegs[i,j])
+    				SX1->(FieldPut(j,aRegs[i,j]))
     			EndIf
     		Next
-    		MsUnlock()
+    		SX1->(MsUnlock())
     	Endif
     Next
     DbSelectArea(_sAlias)
@@ -2886,12 +2886,12 @@ Local aReg 		:= {}
 	DbSelectArea("SX1")
 	DbSetOrder(1)
 	For ny := 1 To Len(aReg) - 1
-		If !DbSeek( PadR( aReg[ny,1], 10) + aReg[ny,2])
+		If SX1->(!DbSeek( PadR( aReg[ny,1], 10) + aReg[ny,2]))
 			RecLock("SX1", .T.)
 			For nJ := 1 To Len(aReg[ny])
-				FieldPut( FieldPos( aReg[Len( aReg)][nJ] ), aReg[ny,nJ] )
+				SX1->(FieldPut( FieldPos( aReg[Len( aReg)][nJ] ), aReg[ny,nJ] ))
 			Next nJ
-			MsUnlock()
+			SX1->(MsUnlock())
 		EndIf
 	Next ny	
 	
