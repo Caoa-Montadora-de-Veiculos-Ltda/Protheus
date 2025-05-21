@@ -2,6 +2,9 @@
 #include "protheus.ch"
 #include "Topconn.ch"
 
+//Visualizar XML
+//https://jsonformatter.org/xml-viewer
+
 User Function ZCSP_NFESEFAZ()
 Local aProd   		:= PARAMIXB[1]
 Local cMensCli		:= PARAMIXB[2]
