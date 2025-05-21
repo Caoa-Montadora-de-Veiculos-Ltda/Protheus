@@ -33,7 +33,6 @@ Local lVeic         := .F.
 Local lAlpha        := .F.
 Local cCondAlp      := SuperGetMv('CMV_CODALF',.F.," ")
 Local cEntrega		:= ""
-Local cHawb			:= ""
 
 	//Avalia cliente nota de entrada e saida
 	If Alltrim(aNota[4]) == "1" .Or. (aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0")
@@ -45,6 +44,7 @@ Local cHawb			:= ""
 	Endif
 
 	//Verifica se é Nota de Veiculo SIGAVEI
+	VV0->(DbSetOrder(4)) // VV0_FILIAL+VV0_NUMNFI+VV0_SERNFI
 	VV0->(Dbgotop())
 	If VV0->(DbSeek(xFilial("VV0")+aNota[2]+aNota[1]))
 		lVeic := .T.
@@ -69,19 +69,6 @@ Local cHawb			:= ""
 		cEntrega :=  " Nome: "+Alltrim(aEntrega[09])+ " Local Entrega: "+Alltrim(aEntrega[02])+" "+Alltrim(aEntrega[03])+;
 					 " Bairro: "+Alltrim(aEntrega[05])+" Município: "+Alltrim(aEntrega[07])+" Estado: "+Alltrim(aEntrega[08])
 	Endif
-	if !Empty(SF1->F1_HAWB)
-		cHawb := SF1->F1_HAWB
-	Else
-		cHawb := AllTrim(SF1->F1_XHAWB)
-	endif
-	If !Empty(cHawb) .And. SW6->(DbSeek(xFilial("SW6") + cHawb ))
-		If SYT->(DbSeek(xFilial("SYT") + SW6->W6_IMPORT))
-			cEntrega := " LOCAL DA ENTREGA: " + Alltrim(SYT->YT_NOME)+ "- ENDERECO: "+Alltrim(SYT->YT_ENDE)+" "+ALLTRIM(STR(SYT->YT_NR_END))+;
-						", "+Alltrim(SYT->YT_BAIRRO)+","+Alltrim(SYT->YT_CIDADE)+"-"+Alltrim(SYT->YT_ESTADO) +" CEP: " +TRANSFORM(SYT->YT_CEP,"@R 99999-999") +;
-						" CNPJ: "+ TRANSFORM(SYT->YT_CGC, "@R 99.999.999/9999-99") + " INSC. ESTADUAL: "+ TRANSFORM(SYT->YT_INSCR_E, "@R 999.999.999.999")
-		EndIf
-	Endif
-	cMensCli := cMensCli + Upper(cEntrega) 
 	If aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0" //--.And. lVeic
 		//Quando existir nota de origem (devolução) imprimir endereço
 		cMensCli += ZCARREGSD1(aNota[2], aNota[1], cCodCli, cLoja)
@@ -212,7 +199,7 @@ Begin Sequence
 	//If _lVeic .Or. (aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0") 
 	//CD9->(DbSetOrder(1)) //CD9_FILIAL+CD9_TPMOV+CD9_SERIE+CD9_DOC+CD9_CLIFOR+CD9_LOJA+CD9_ITEM+CD9_COD                                                                                     
 	If _lImport
-		Break  //No momento não tratar importação deixar como estava sendo realizado, poderá ser tratado aqui para produto mas existem mais informações a serem traadas que não aqui
+		//Break  //No momento não tratar importação deixar como estava sendo realizado, poderá ser tratado aqui para produto mas existem mais informações a serem traadas que não aqui
 		//Tem que possuir a nota de Entrada
 		BeginSql Alias _cAliasPesq //Define o nome do alias tempor?rio 
 			SELECT ISNULL(SF1.R_E_C_N_O_,0) NREGSF1
@@ -283,7 +270,6 @@ Begin Sequence
 			AND CD9.CD9_COD 	= %Exp:aProd[2]%
 	EndSql
 	//			AND CD9.CD9_TPMOV 	= %Exp:_cTipoNF%
-
 	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGCD9 == 0
 		Break 
 	Endif  
@@ -331,10 +317,12 @@ Begin Sequence
 		Aadd(_aRet,	" Mod: "   + Substr( SWN->WN_ANOMOD, 1, 4 ) )
 		Aadd(_aRet,	" Serie:" + Right( Alltrim( CD9->CD9_CHASSI ), 8) )
 		//Caso nao localize SW6
-		//If (_cAliasPesq)->NREGSW6 == 0
-		Aadd(_aRet, " Di:"    + Alltrim( SW6->W6_DI_NUM ) )
-		Aadd(_aRet, " DtDi:"  + Dtoc( StoD( SW6->W6_DTREG_D ) ) )
+		If (_cAliasPesq)->NREGSW6 > 0
+			Aadd(_aRet, " Di:"    + Alltrim( SW6->W6_DI_NUM ) )
+			Aadd(_aRet, " DtDi:"  + Dtoc( StoD( SW6->W6_DTREG_D ) ) )
+		Endif 	
 		/*
+			//If (_cAliasPesq)->NREGSW6 == 0
 			cCmd    := Posicione("SW6", 1, SF1->F1_FILIAL + cHawb, "W6_DI_NUM")
 			if !Empty(cCmd)
 				dDtDi   := Posicione("SW6", 1, SF1->F1_FILIAL + cHawb, "W6_DTREG_D")
@@ -660,6 +648,17 @@ Begin Sequence
 	Else
 		_cHawb := SF1->F1_XHAWB
 	Endif
+	SW6->(DbSetOrder(1)) // W6_FILIAL+W6_HAWB
+	SYT->(DbSetOrder(1)) // YT_FILIAL+YP_COD_IMP
+	If !Empty(cHawb) .And. SW6->(DbSeek(xFilial("SW6") + cHawb ))
+		If SYT->(DbSeek(xFilial("SYT") + SW6->W6_IMPORT))
+			cEntrega := " LOCAL DA ENTREGA: " + Alltrim(SYT->YT_NOME)+ "- ENDERECO: "+Alltrim(SYT->YT_ENDE)+" "+ALLTRIM(STR(SYT->YT_NR_END))+;
+						", "+Alltrim(SYT->YT_BAIRRO)+","+Alltrim(SYT->YT_CIDADE)+"-"+Alltrim(SYT->YT_ESTADO) +" CEP: " +TRANSFORM(SYT->YT_CEP,"@R 99999-999") +;
+						" CNPJ: "+ TRANSFORM(SYT->YT_CGC, "@R 99.999.999/9999-99") + " INSC. ESTADUAL: "+ TRANSFORM(SYT->YT_INSCR_E, "@R 999.999.999.999")
+		EndIf
+	Endif
+	cMensCli := cMensCli + Upper(cEntrega) 
+
 	//If SW6->(DbSeek(xFilial("SW6")+SF1->F1_HAWB))
 	If SW6->(DbSeek(xFilial("SW6")+_cHawb))
 				//While !SW6->(eof()) .And. SW6->(W6_FILIAL+W6_HAWB) == xFilial("SW6")+SF1->F1_HAWB
@@ -670,6 +669,8 @@ Begin Sequence
 			// EIH - Tipo de Embalagem
 			//ConOut("EIH - Tipo de Embalagem")
 			//If EIH->(DbSeek(xFilial("EIH")+SF1->F1_HAWB))
+			EIH->(DbSetOrder(1)) // EIH_FILIAL+EIH_HAWB+EIH_CODIGO
+			SJF->(DbSetOrder(1)) // JF_FILIAL+JF_CODIGO
 			If EIH->(DbSeek(xFilial("EIH")+_cHawb))
 				//GAP146.Ajuste.no.complemento.da.nota.fiscal.de.importacao  implementado while caso tenha mais de um DAV 11/03/2024
 				While EIH->EIH_FILIAL == FWxFilial("EIH") .And. EIH->EIH_HAWB == _cHawb
@@ -706,6 +707,7 @@ Begin Sequence
 			EndIf
 			// SW9 - Capa de Invoices
 			//ConOut("SW9 - Capa de Invoices")
+			SW9->(DbSetOrder(3)) // W9_FILIAL+W9_HAWB
 			If SW9->(DbSeek(xFilial("SW9")+SF1->F1_HAWB))
 				cMensCli += " INVOICE: " + ALLTRIM(SW9->W9_INVOICE)
 			EndIf
@@ -752,6 +754,7 @@ Begin Sequence
 			endif
 			*/
 			//If SWD->(DbSeek(xFilial("SWD")+SF1->F1_HAWB))
+			SWD->(DbSetOrder(1)) // WD_FILIAL+WD_HAWB+WD_DESPESA+DTOS(WD_DES_ADI)
 			If SWD->(DbSeek(xFilial("SWD")+_cHawb))
 				//While !SWD->(eof()) .And. SWD->(WD_FILIAL+WD_HAWB) == xFilial("SWD")+SF1->F1_HAWB
 				While !SWD->(eof()) .And. SWD->(WD_FILIAL+WD_HAWB) == xFilial("SWD")+_cHawb
