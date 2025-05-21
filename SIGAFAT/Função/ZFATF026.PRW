@@ -54,30 +54,35 @@ Previsão de Faturamento
 /*/
 
 User Function ZFATF026(_nOpc, _cFilPrev, _cCodPrev)
-Local _aArea        := GetArea()
-Local _cTitulo      := "Previsão Faturamento "
-Local _aCoors 		:= FWGetDialogSize( oMainWnd )
-Local _aEdit  		:= {}
-Local _oDlgPrev
-Local _oFWLayer
-Local _oPanelUp
-Local _oPanelDow
-Local _oFolder
-Local _oColumn
-Local _nPos
-Local _aFolders
-Local _aButtons
+Local _cTitulo      := "Previsão Faturamento "				As Character
 
-Private _oBrw
-Private _oBrWCli
-Private _oBrWPrd
-Private _oBrWRes
-Private _oBrWPed
+Local _aArea        := GetArea()							As Array
+Local _aCoors 		:= FWGetDialogSize( oMainWnd )			As Array
+Local _aEdit  		:= {}									As Array
+Local _aFolders												As Array
+Local _aButtons												As Array							
 
-Private _AREFCLI
-Private _AREFPRD
-Private _AREFRES
-Private _AREFPED
+Local _oDlgPrev												As Object
+Local _oFWLayer												As Object	
+Local _oPanelUp												As Object
+Local _oPanelDow											As Object
+Local _oFolder												As Object	
+Local _oColumn												As Object
+
+Local _nPos													As Numeric
+
+Local _lRet 												As Logical
+
+Private _oBrw												As Object	
+Private _oBrWCli											As Object
+Private _oBrWPrd											As Object
+Private _oBrWRes											As Object
+Private _oBrWPed											As Object			
+
+Private _AREFCLI											As Array
+Private _AREFPRD											As Array
+Private _AREFRES											As Array	
+Private _AREFPED											As Array
 
 Default _cFilPrev 		:= FwXFilial("ZZP") 
 Default _cCodPrev  		:= ""
@@ -89,7 +94,10 @@ Begin Sequence
 	If _nOpc == 0 .Or. Empty(_cCodPrev)
 		Break
 	Endif
- 	FwMsgRun(,{ |_oSay| ZFATF026PR(_cFilPrev, _cCodPrev, @_oSay ) }, "Selecionando dados para a Montagem Previsao", "Aguarde...")  
+ 	FwMsgRun(,{ |_oSay| _lRet := ZFATF026PR(_cFilPrev, _cCodPrev, @_oSay ) }, "Selecionando dados para a Montagem Previsao", "Aguarde...")  
+	If !_lRet
+		Break 
+	Endif
 	//acrescentar campos editaveis
 	Aadd( _aEdit,"ZZP_QTELIB")
     //Abre arquivo selecionado
@@ -328,13 +336,17 @@ Processar Pedido
 /*/
 
 Static Function ZFATF026PR(_cFilPrev, _cCodPrev, _oSay)
-Local _cWhere       := ""
-Local _cStatus 		:= ""
-Local _nPos
-Local _aStru
-Local _oTable
-Local _cQuery
-Local _aCpoCab
+Local _cWhere       := ""							As Character
+Local _cStatus 		:= ""							As Character
+Local _lRet 		:= .F. 							As Logical
+Local _cQuery										As Character
+
+Local _nPos											As Numeric
+
+Local _aStru										As Array
+Local _aCpoCab										As Array
+
+Local _oTable										As Object
    
 Begin Sequence
     _aCpoCab := {}
@@ -445,6 +457,8 @@ Begin Sequence
 		MSGINFO( "Não existem dados para visualizar", "Atencao" )
 		Break
 	Endif
+	//Liberar para visualização
+	_lRet := .T.
 	//GAP228-Integração Faturamento Autoware 08/01/2025	
 	_cStatus := (_cAliasZF026)->ZZP_STATUS	
 	While (_cAliasZF026)->(!Eof())
@@ -464,7 +478,7 @@ Begin Sequence
 	Endif  
 	//RegToMemory (_cAliasZF026, .T. /*lInclui*/, .F. /*lDic*/)
 End Sequence
-Return Nil
+Return _lRet
 
 
 /*/{Protheus.doc} ValidCampo
