@@ -14,95 +14,110 @@ Obs......:
 Historico:              GAP351 - Fontes com código da Empresa fixos 
 =====================================================================================
 */
-User Function ZGENUSER(cParam01, cParam02, cParam03, _lParam01)
-Local cUser     := cParam01
-Local cRotina   := cParam02
-Local lMsg      := cParam03
-Local lRet      := .T.
-Local cMaster   := "**********" 
-Local lMaster   := .F.
-Local _lJob		:= IsBlind()
+User Function ZGENUSER(cParam01, cParam02, lParam01, lParam02)
+Local cMaster   := "**********"                     As Character
+Local cUser                                         As Character     
+Local cRotina                                       As Character
+Local _cMsg                                         As Character
 
-Default lMsg        := .F.
-Default _lParam01   := .F.
+Local lMaster   := .F.                              As Logical
+Local lRet      := .T.                              As Logical
+Local lMsg      := .F.                              As Logical
+Local lJob		:= IsBlind()                        As Logical
+
 Default cParam01    := ""
-//Se a chamada foi Job não pode rtornar msg
-If _lJob .And. lMsg
-    lMsg := .F.
-Endif
-//Redirecionando para aprovação somente da rotina
-If _lParam01
-    lRet := ZGENUSERRT(cParam02, _lJob)
-    //Caso não esteja informado Usuario devo sair , no caso de retornar falso também sair
-    If Empty(cParam01) .Or. !lRet
-        Return lRet
+Default cParam02    := ""
+Default lParam01    := .F.
+Default lParam02    := .F.
+
+    cUser     := cParam01
+    cRotina   := cParam02
+    lMsg      := lParam01
+    lRet      := .T.
+
+    //Se a chamada foi Job não pode rtornar msg
+    If lJob .And. lMsg
+        lMsg := .F.
     Endif
-Endif 
 
+    //Caso não informado parametro retornar Falso
+    If Empty(cParam02)
+        _cMsg := OemToAnsi("Não informada rotina para validar Empresa/Filial! "+Procname(1))
+        If lMsg
+            FWAlertError(_cMsg,"ERROR")
+        Endif 
+        U_ZGenConOut( _cMsg, "ZGENUSER")        
+        Return .F.
+    Endif
+    //Redirecionando para aprovação somente da rotina
+    If lParam02
+        lRet := ZGENUSERRT(cParam02, lJob)
+        //Caso não esteja informado Usuario devo sair , no caso de retornar falso também sair
+        If Empty(cParam01) .Or. !lRet
+            Return lRet
+        Endif
+    Endif 
 
-DbSelectArea("SZX")
-SZX->(DbSetOrder(1)) //ZX_FILIAL + ZX_ID + ZX_ROTINA
+    DbSelectArea("SZX")
+    SZX->(DbSetOrder(1)) //ZX_FILIAL + ZX_ID + ZX_ROTINA
 
-//Verifica se usuário tem acesso master
-// Então ele estará sempre liberado.
-If SZX->( dbSeek( xFilial("SZX") + cUser + cMaster ))
-	If SZX->ZX_ACESSO == "B"
-		If lMsg
-            ApMsgStop("Usuário Master Bloqueado."+ CRLF + CRLF + "Verifique o motivo do bloqueio, entre em contato com seu superior.","ZGENUSER")
-            lRet := .F.
+    //Verifica se usuário tem acesso master
+    // Então ele estará sempre liberado.
+    If SZX->( dbSeek( xFilial("SZX") + cUser + cMaster ))
+    	If SZX->ZX_ACESSO == "B"
+    		If lMsg
+                ApMsgStop("Usuário Master Bloqueado."+ CRLF + CRLF + "Verifique o motivo do bloqueio, entre em contato com seu superior.","ZGENUSER")
+                lRet := .F.
+            EndIf
         EndIf
-    EndIf
-    If SZX->ZX_ACESSO == "N"
-        If lMsg    
-            ApMsgStop("Usuário Master Sem Acesso as Rotinas."+ CRLF + CRLF + "Verifique o motivo da falta de acesso e entre em contato com seu superior.","ZGENUSER")
-            lRet := .F.
-        EndIf
-    EndIf
-    lMaster := .T.
-EndIf
-
-//Se usuário é Master|FULL valida completo.
-If !(lMaster)
-    If SZX->( DbSeek( xFilial("SZX") + cUser + UPPER(Alltrim(cRotina)) ))
-        
-        //Verifica usuário com acesso Bloqueado
-		If SZX->ZX_ACESSO == "B"
-			If lMsg
-                ApMsgStop("Usuário Bloqueado para utilizar essa rotina.( " + cRotina + " )"+ CRLF + CRLF + "Verifique o motivo do bloqueio e entre em contato com seu superior.","ZGENUSER")
-			EndIf
-			lRet := .F.
-        EndIf
-        
-        //Verifica usuário sem acesso.
         If SZX->ZX_ACESSO == "N"
-			If lMsg
-                ApMsgStop("Usuário Sem Acesso para utilizar essa rotina.( " + cRotina + " )"+ CRLF + CRLF + "Verifique o motivo da falta de acesso e entre em contato com seu superior.","ZGENUSER")
-			EndIf
-			lRet := .F.
-        EndIf
-        
-        //Verifica usuário com acesso temporario.
-        If SZX->ZX_ACESSO == "T"
-            If !( Date() >= SZX->ZX_DTAUTDE )
-                If lMsg
-                    ApMsgStop(" **** Acesso temporário ****" + CRLF + "De:  " + DToC(SZX->ZX_DTAUTDE) + CRLF + "Até: " + DToC(SZX->ZX_DTAUTAT) + CRLF + CRLF + "Acesso Temporário não habilitado para a data atual, verifique o acesso para utilizar essa rotina.( " + cRotina + " )" + CRLF + CRLF + "Data Atual: " + DToC( Date() ),"ZGENUSER" )
-                EndIf                                                 
+            If lMsg    
+                ApMsgStop("Usuário Master Sem Acesso as Rotinas."+ CRLF + CRLF + "Verifique o motivo da falta de acesso e entre em contato com seu superior.","ZGENUSER")
                 lRet := .F.
             EndIf
-            If !( Date() <= SZX->ZX_DTAUTAT )
-                If lMsg
-                    ApMsgStop(" **** Acesso temporário ****" + CRLF + "De:  " + DToC(SZX->ZX_DTAUTDE) + CRLF + "Até: " + DToC(SZX->ZX_DTAUTAT) + CRLF + CRLF + "Acesso Temporário não habilitado para a data atual, verifique o acesso para utilizar essa rotina.( " + cRotina + " )" + CRLF + CRLF + "Data Atual: " + DToC( Date() ),"ZGENUSER" )
+        EndIf
+        lMaster := .T.
+    EndIf
+
+    //Se usuário é Master|FULL valida completo.
+    If !(lMaster)
+        If SZX->( DbSeek( xFilial("SZX") + cUser + UPPER(Alltrim(cRotina)) ))
+            //Verifica usuário com acesso Bloqueado
+    		If SZX->ZX_ACESSO == "B"
+    			If lMsg
+                    ApMsgStop("Usuário Bloqueado para utilizar essa rotina.( " + cRotina + " )"+ CRLF + CRLF + "Verifique o motivo do bloqueio e entre em contato com seu superior.","ZGENUSER")
+    			EndIf
+    			lRet := .F.
+            EndIf
+            //Verifica usuário sem acesso.
+            If SZX->ZX_ACESSO == "N"
+    			If lMsg
+                    ApMsgStop("Usuário Sem Acesso para utilizar essa rotina.( " + cRotina + " )"+ CRLF + CRLF + "Verifique o motivo da falta de acesso e entre em contato com seu superior.","ZGENUSER")
+    			EndIf
+    			lRet := .F.
+            EndIf
+            //Verifica usuário com acesso temporario.
+            If SZX->ZX_ACESSO == "T"
+                If !( Date() >= SZX->ZX_DTAUTDE )
+                    If lMsg
+                        ApMsgStop(" **** Acesso temporário ****" + CRLF + "De:  " + DToC(SZX->ZX_DTAUTDE) + CRLF + "Até: " + DToC(SZX->ZX_DTAUTAT) + CRLF + CRLF + "Acesso Temporário não habilitado para a data atual, verifique o acesso para utilizar essa rotina.( " + cRotina + " )" + CRLF + CRLF + "Data Atual: " + DToC( Date() ),"ZGENUSER" )
+                    EndIf                                                 
+                    lRet := .F.
                 EndIf
-                lRet := .F.
+                If !( Date() <= SZX->ZX_DTAUTAT )
+                    If lMsg
+                        ApMsgStop(" **** Acesso temporário ****" + CRLF + "De:  " + DToC(SZX->ZX_DTAUTDE) + CRLF + "Até: " + DToC(SZX->ZX_DTAUTAT) + CRLF + CRLF + "Acesso Temporário não habilitado para a data atual, verifique o acesso para utilizar essa rotina.( " + cRotina + " )" + CRLF + CRLF + "Data Atual: " + DToC( Date() ),"ZGENUSER" )
+                    EndIf
+                    lRet := .F.
+                EndIf
             EndIf
-        EndIf
-	Else
-		If lMsg
-			ApMsgStop("Usuário não possui acesso para utilizar essa rotina.( " + cRotina + " )"+ CRLF + CRLF + "Verifique o motivo da falta de acesso e entre em contato com seu superior.","ZGENUSER")
-		EndIf
-		lRet := .F.
-	EndIf
-EndIf
+    	Else
+    		If lMsg
+    			ApMsgStop("Usuário não possui acesso para utilizar essa rotina.( " + cRotina + " )"+ CRLF + CRLF + "Verifique o motivo da falta de acesso e entre em contato com seu superior.","ZGENUSER")
+    		EndIf
+    		lRet := .F.
+    	EndIf
+    EndIf
 
 Return(lRet)
 
@@ -118,7 +133,7 @@ Validar se a rotina Esta cadastrada no SX5
 @Project        GAP351 - Fontes com código da Empresa fixos 
 @type Static function
 /*/
-Static Function ZGENUSERRT(_cFonte, _lJob)
+Static Function ZGENUSERRT(_cFonte, lJob)
 Local _lRet             := .F.                                      As Logical
 Local _lEmpresa         := .F.                                      As Logical
 Local _lCompartilhada   := .F.                                      As Logical
@@ -128,7 +143,7 @@ Local _cFilDe           /*:= Space(TamSx3("B1_FILIAL")[1])   */     As Character
 Local _cFilAte          /*:= Replicate("Z",TamSx3("B1_FILIAL")[1])*/As Character
 //Local _cFilial          /*:= cFilAnt */                             As Character  //A SD2 sempre será exclusiva
 
-Local _cAntEmp      := cEmpAnt //teste conforme ajuste da Cintia
+//Local _cAntEmp      := cEmpAnt //teste conforme ajuste da Cintia
 Local _cFilial      := cFilAnt //teste conforme ajuste da Cintia
 
 Begin Sequence
@@ -147,9 +162,10 @@ Begin Sequence
         ORDER BY SX5.X5_FILIAL DESC    
 	EndSQL
 	If (_cAliasPesq)->(Eof()) 
-        If !_lJob 
+        If !lJob 
             FWAlertInfo(OemToAnsi("Esta rotina não é autorizada para esta Empresa/Filial!"),"INFO")
         Endif
+            U_ZGenConOut( _cMsg, "ZGENUSERRT")        
         Break
     Endif
     
@@ -174,12 +190,13 @@ If Select((_cAliasPesq)) <> 0
 	Ferase(_cAliasPesq+GetDBExtension())
 Endif 
 
+/*   Não é trocada a empresa somente é realizado Select 
 //Retorna empresa e filial original da abertura  - Cintia Araujo 17/03/2025
 cEmpAnt := _cAntEmp
 cFilAnt := _cFilial
 RpcClearEnv() 
 RPCSetType(3) 
 RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
-
+*/
 Return _lRet
 
