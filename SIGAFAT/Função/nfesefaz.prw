@@ -4,7 +4,6 @@
 static lSpedCodOnu	:= nil
 static lNT23004		:= nil 
 static lCDVLanc		:= nil
-
 /*/
 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
 ±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
@@ -450,6 +449,7 @@ Local lSomaPISST	:= .F. // Define se o valor de PISST deverá compor o valor tota
 Local lSomaCOFINSST := .F. // Define se o valor de COFINSST deverá compor o valor total da nota
 
 Local aTotICMSST	:= {}
+
 Local aOrdSED		:= {}
 Local cNatFin		:= ""
 Local cED_DEDINSS	:= ""
@@ -542,7 +542,7 @@ Private lTagProduc	:= .F.
 Private lServDf		:= .F.
 
 //************ Especifico Caoa ******************
-If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+If U_ZGENUSER( /*RetCodUsr()*/ ,"XmlNfeSef" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos - ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 	lPe01Nfe := ExistBlock("ZCMV_NFESEFAZ")
 Else
 	lPe01Nfe := ExistBlock("ZCSP_NFESEFAZ")
@@ -3990,7 +3990,7 @@ If cTipo == "1"
                         //lSomaCOFINSST := .F.
 						
 						//************ Especifico Caoa ******************
-						If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+						If U_ZGENUSER( /*RetCodUsr()*/ ,"XmlNfeSef" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos -( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 							lSomaPISST	  := Len(aPISST[1]) >= 7 .And. aPISST[1,7] == "1" .And. !retNT2005()
 							lSomaCOFINSST := Len(aCOFINSST[1]) >= 7 .And. aCOFINSST[1,7] == "1" .And. !retNT2005()
 						Else
@@ -6710,7 +6710,7 @@ Else
 				aTotal[01] += (cAliasSD1)->D1_DESPESA + nIcmsST + nCrdPres + If(retNT2005(), 0, (cAliasSD1)->D1_VALPS3 + (cAliasSD1)->D1_VALCF3)
 				//aTotal[01] += (cAliasSD1)->D1_DESPESA + nIcmsST + nCrdPres
 												
-				If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+				If U_ZGENUSER( /*RetCodUsr()*/ ,"XmlNfeSef" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos -( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 					lSomaPISST	  := Len(aPISST[1]) >= 7 .And. aPISST[1,7] == "1" .And. !retNT2005()	//retNT2005()
 					lSomaCOFINSST := Len(aCOFINSST[1]) >= 7 .And. aCOFINSST[1,7] == "1" .And. !retNT2005()	//retNT2005()
 				Else
@@ -6885,7 +6885,7 @@ IF lPe01Nfe
 	//aParam := ExecBlock("PE01NFESEFAZ",.F.,.F.,aParam)
 
 	//************ Especifico Caoa ******************	
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If U_ZGENUSER( /*RetCodUsr()*/ ,"XmlNfeSef" ,/*.T.*/, .T. ) // GAP351 - Fontes com código da Empresa fixos -( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 		aParam := ExecBlock("ZCMV_NFESEFAZ",.F.,.F.,aParam)
 	Else
 		aParam := ExecBlock("ZCSP_NFESEFAZ",.F.,.F.,aParam)

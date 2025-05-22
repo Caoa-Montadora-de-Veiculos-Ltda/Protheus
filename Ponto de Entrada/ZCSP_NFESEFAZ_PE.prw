@@ -53,31 +53,31 @@ Local cEntrega		:= ""
 		Endif
 	Endif
 
-	//Dados referente a produto e aObsCont serão tratado função ZINFOADPR1
-	ZINFOADPRD(@aProd, @aObsCont, @cMensFis, @cMensCli, aNota, aComb, aEspVei, lVeic, lAlpha, cCodCli, cLoja, cCondAlp)
-	If aNota[5] $"N/B"
-		//mensagem da nota fiscal cMensCli
-		If aNota[5] == "N" .And. lVeic
-			cMsgVV0 	:= ZCARREGVV0(VV0->VV0_OBSMNF)
-			cMensCli 	+= IIF(!Empty(cMensCli)," ","") + cMsgVV0
-		Endif
-		//Busca Mensagem no Pedido notas de saída
-		//If Alltrim(aNota[4]) == "1"
-	Endif 
-
-	If Len(aEntrega) > 0
-		cEntrega :=  " Nome: "+Alltrim(aEntrega[09])+ " Local Entrega: "+Alltrim(aEntrega[02])+" "+Alltrim(aEntrega[03])+;
-					 " Bairro: "+Alltrim(aEntrega[05])+" Município: "+Alltrim(aEntrega[07])+" Estado: "+Alltrim(aEntrega[08])
-	Endif
-	If aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0" //--.And. lVeic
-		//Quando existir nota de origem (devolução) imprimir endereço
-		cMensCli += ZCARREGSD1(aNota[2], aNota[1], cCodCli, cLoja)
-	Endif
-
 	// Monta mensagem específica para importação
 	//ConOut('aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999"')
 	If aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999" //.And. !(cEicMsg2 $ cMensCli)
 		ZCARMSGIMP(aNota, aComb, @aEspVol, @aDetPag, @cMensCli, cCodCli, cLoja)
+	Else 
+		//Dados referente a produto e aObsCont serão tratado função ZINFOADPR1
+		ZINFOADPRD(@aProd, @aObsCont, @cMensFis, @cMensCli, aNota, aComb, aEspVei, lVeic, lAlpha, cCodCli, cLoja, cCondAlp)
+		If aNota[5] $"N/B"
+			//mensagem da nota fiscal cMensCli
+			If aNota[5] == "N" .And. lVeic
+				cMsgVV0 	:= ZCARREGVV0(VV0->VV0_OBSMNF)
+				cMensCli 	+= IIF(!Empty(cMensCli)," ","") + cMsgVV0
+			Endif
+			//Busca Mensagem no Pedido notas de saída
+			//If Alltrim(aNota[4]) == "1"
+		Endif 
+
+		If Len(aEntrega) > 0
+			cEntrega :=  " Nome: "+Alltrim(aEntrega[09])+ " Local Entrega: "+Alltrim(aEntrega[02])+" "+Alltrim(aEntrega[03])+;
+						 " Bairro: "+Alltrim(aEntrega[05])+" Município: "+Alltrim(aEntrega[07])+" Estado: "+Alltrim(aEntrega[08])
+		Endif
+		If aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0" //--.And. lVeic
+			//Quando existir nota de origem (devolução) imprimir endereço
+			cMensCli += ZCARREGSD1(aNota[2], aNota[1], cCodCli, cLoja)
+		Endif
 	Endif
 	
 	//cMensCli += CMsgRetirada
@@ -110,7 +110,7 @@ Return aRetorno
 // 		Deixamos com 35 pois a Variavél na Impressão da DANFE MAXITEMC está com 35
 Static Function ZINFOADPRD(aProd, aObsCont, cMensFis, cMensCli, aNota, _aComb, _aEspVei, _lVeic, _lAlpha, _cCodCli, _cLoja, _cCondAlp)
 Local _cGrupoVeic	:= AllTrim(SuperGetMv("MV_GRUVEI",,"VEIA"))			As Character
-Local _cGrupoMotor	:= AllTrim(SuperGetMv("CAOA_GPMOT",,""))			As Character
+Local _cGrupoMotor	:= AllTrim(SuperGetMv("CAOA_GPMOT",,"020C_"))		As Character
 Local _cGrupoBateria:= AllTrim(SuperGetMv("CAOA_GPBAT",,""))			As Character
 Local _cVeiTes		:= AllTrim(SuperGetMv('CMV_VEITS1',,.F.,"703/"))	As Character 
 Local _cGrpPrd															As Character
@@ -132,10 +132,11 @@ Begin Sequence
 	VV1->(DbSetOrder(2))  //Cadastro de Veículos          Por Chassi
 	VV2->(DbSetOrder(1))  //Modelos de Veículos           
 	For _nPos := 1 to Len(aProd)
+		SB1->(DbSetOrder(1))
+		SB1->(DbSeek(FwxFilial("SB1")+aProd[_nPos][2]))
 		_aAuxPrd		:= {}
-		_cGrpPrd 		:= Posicione("SB1",1,xFilial("SB1")+aProd[_nPos][2],"B1_GRUPO")
+		_cGrpPrd 		:= SB1->B1_GRUPO				//Posicione("SB1",1,xFilial("SB1")+aProd[_nPos][2],"B1_GRUPO")
 		_cItem   		:= Strzero(aProd[_nPos][1],_nTamIt)
-
 		If !Empty(_cGrupoVeic) .And. _cGrpPrd $ _cGrupoVeic //.And. !Empty(_cChassis)
 			//Notas de devolução e Importação Entradas	 
 			//If _lVeic .Or. (aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0") .Or. ;
@@ -152,19 +153,21 @@ Begin Sequence
 			aadd(aObsCont,{"UserEnvio", Alltrim(Iif( Empty(cUsername), UsrRetName("000000"), cUsername)) }) 
 			aadd(aObsCont,{"Programa" ,"PROTHEUS"})
 		//Tratamento quando Motor	
-		ElseIf !Empty(_cGrupoMotor) .And. _cGrpPrd $ _cGrupoMotor 
+		ElseIf !Empty(_cGrupoMotor) .And. _cGrpPrd $ _cGrupoMotor .And. At('MOTOR',Upper(AllTrim(SB1->B1_DESC))) > 0
 			_aAuxPrd := ZINFCHASSI(aNota, aProd[_nPos], @_aTes, _cItem, _cCodCli, _cLoja, _cVeiTes)
 
 		ElseIf !Empty(_cGrupoBateria) .And. _cGrpPrd $ _cGrupoBateria 
 	
 		Endif
-		//Agrupar para grardar informações preparadas de acordo com impressão Danfe Produto
-		_cVarPrd := ""
-		For _nCount := 1 To Len(_aAuxPrd)
-			_cVarPrd += Padr(_aAuxPrd[_nCount],_nTam)
-		Next 
-		If !Empty(_cVarPrd)
-			aProd[_nPos][25] := _cVarPrd
+		If Len(_aAuxPrd) > 0
+			//Agrupar para grardar informações preparadas de acordo com impressão Danfe Produto
+			_cVarPrd := ""
+			For _nCount := 1 To Len(_aAuxPrd)
+				_cVarPrd += Padr(_aAuxPrd[_nCount],_nTam)
+			Next 
+			If !Empty(_cVarPrd)
+				aProd[_nPos][25] := _cVarPrd
+			Endif	
 		Endif	
 	Next
 	//Verifica se separou TES para mensagem fiscal
@@ -401,13 +404,16 @@ Begin Sequence
 	SB1->(DbGoto((_cAliasPesq)->NREGSB1))
 
 	//Necessario pois neste momento ira pegar um dado existente no SB1 e exige informação
-	ALTERA := .t.
-	INCLUI := .F. 
+	ALTERA 		:= .t.
+	INCLUI 		:= .F. 
 	_cRet 		:= AllTrim(E_MSMM(SB1->B1_DESC_P,36))  //MSMM(SB1->B1_DESC_P, nTamObserv)
 	_cDescriPrd := _cRet 
-	ALTERA := _lAltera
-	INCLUI := _lInclui
+	ALTERA 		:= _lAltera
+	INCLUI 		:= _lInclui
 
+	If Empty(_cDescriPrd)
+		Break 
+	Endif 
 	While .T. 
 		_nPos := At(CRLF, _cDescriPrd)
 		If _nPos > 0
