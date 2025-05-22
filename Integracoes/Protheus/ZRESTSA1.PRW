@@ -195,6 +195,10 @@ Begin Sequence
 	SA1->(dbSetOrder(3))
 
     If SA1->( dbSeek( xFilial("SA1")+Padr( AllTrim(_cCnPjCpf), TamSX3("A1_CGC")[1] ) ) ) //J? existe o CNPJ cadastrado, somente altera
+		//Alterção Luiz Ferreira - INC0133773 - Não permite alteração dos dados do cliente
+		U_ZRETMsgJson("ok","Não é permitido alteração de cadastro de cliente")
+		Break
+		/*
 		_cCodCli	:= SA1->A1_COD
 		_cLoja		:= SA1->A1_LOJA
 		_cBloqueio  := SA1->A1_MSBLQL
@@ -203,6 +207,7 @@ Begin Sequence
 		_cContrib   := IIf(Empty(SA1->A1_CONTRIB),"1", SA1->A1_CONTRIB)
 		//_cGrpTrib   := IIf(Empty(SA1->A1_GRPTRIB),AllTrim(SuperGetMV("CMV_JSA103",.F.,"FID")), SA1->A1_GRPTRIB) 
 		_cGrpTrib   := SA1->A1_GRPTRIB 
+		*/
 	Else
 		If Select( (_cAliasPesq) ) > 0
 			(_cAliasPesq)->(DbCloseArea())
@@ -303,6 +308,7 @@ Begin Sequence
 		//ZRESTSA1Alterados(	"A1_FILIAL"		, FWxFilial('SA1')									, @_oSA1Mod, @_aAlterado, _lNovo )   // Nome
 		ZRESTSA1Alterados(	"A1_COD"		, _cCodCli											, @_oSA1Mod, @_aAlterado, _lNovo )   // Nome
 		ZRESTSA1Alterados(	"A1_LOJA"		, _cLoja											, @_oSA1Mod, @_aAlterado, _lNovo )   // Nome
+		ZRESTSA1Alterados(  "A1_MSBLQL"	 	, _cBloqueio 										, @_oSA1Mod, @_aAlterado, _lNovo )   // Bloqueio Sim / N?o   
 	Endif
 	ZRESTSA1Alterados(	"A1_NOME"		, FwNoAccent(Upper(AllTrim(_oJson:GetJsonText("nome"))))	, @_oSA1Mod, @_aAlterado, _lNovo )   // Nome
 	ZRESTSA1Alterados(	"A1_NREDUZ" 	, _cReduzido   												, @_oSA1Mod, @_aAlterado, _lNovo )   //  Nome reduz.
@@ -320,7 +326,7 @@ Begin Sequence
 	ZRESTSA1Alterados(  "A1_PAIS"		, _cCodPais    										, @_oSA1Mod, @_aAlterado, _lNovo )   // Pais         
 	ZRESTSA1Alterados(  "A1_CODPAIS"	, _cCodBancen        								, @_oSA1Mod, @_aAlterado, _lNovo )   // C?digo Bacen 
 	ZRESTSA1Alterados(  "A1_CGC"		, _cCnPjCpf 										, @_oSA1Mod, @_aAlterado, _lNovo )   // CNPJ/CPF            
-	ZRESTSA1Alterados(  "A1_MSBLQL"	 	, _cBloqueio 										, @_oSA1Mod, @_aAlterado, _lNovo )   // Bloqueio Sim / N?o   
+	
 	ZRESTSA1Alterados(  "A1_CODSEG"	 	, _cCodSegmento 									, @_oSA1Mod, @_aAlterado, _lNovo )   // Segmento            
 	If Len(_cCnPjCpf) >= 14 .And. !Empty(_cIERG)
 		ZRESTSA1Alterados(  "A1_INSCR"	, _cIERG 											, @_oSA1Mod, @_aAlterado, _lNovo )   // Inscricao Estadual            
@@ -546,10 +552,6 @@ Begin Sequence
 End Sequence
 
 Return _lRet
-
-
-
-
 /*/{Protheus.doc} ValidOJson
 Valida os dados do oJson
 @author DAC - Denilso
