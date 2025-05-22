@@ -622,7 +622,7 @@ while !(cAliasNF)->(Eof())
 			// se nao achar contabilizacao, nao prossegue
 			If (cAliasCtb)->(Eof())
 				(cAliasCtb)->(dbCloseArea())
-				//U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Não encontrado contabilização com saldo tipo 1 ( Real ), para este documento."+CRLF)
+				U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Movimento contabilizado com inconsistência."+CRLF)
 				(cAliasNF)->(dbSkip())
 				Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência.",1,0)
 				LOOP
