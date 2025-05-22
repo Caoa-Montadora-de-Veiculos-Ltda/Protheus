@@ -777,13 +777,13 @@ While !(cAliasQry)->(EOF())
 				// se nao achar contabilizacao, nao prossegue
 				If (cAliasQry1)->(Eof())
 					(cAliasQry1)->(dbCloseArea())
-					//U_ZF12GENSAP(	cZ7Filial		,;	// Filial
-					//			cZ7Tabela		,;	// Tabela
-					//			cZ7Chave		,;	// Chave
-					//			cZ7Sequen		,;	// Sequencia
-					//			"E"				,;	// Status
-					//			"Não encontrado contabilização com saldo tipo 1 ( Real ), para este documento."+CRLF	,;	// Retorno
-					//			""		)	// XML Envio
+					U_ZF12GENSAP(	cZ7Filial		,;	// Filial
+								cZ7Tabela		,;	// Tabela
+								cZ7Chave		,;	// Chave
+								cZ7Sequen		,;	// Sequencia
+								"E"				,;	// Status
+								"Movimento contabilizado com inconsistência."+CRLF	,;	// Retorno
+								""		)	// XML Envio
 					(cAliasQry)->(dbSkip())
 					Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência.",1,0)
 					LOOP
