@@ -1842,7 +1842,7 @@ Local lUsaNewKey            As Logical
 Local lContinua             As Logical
 Local cSerieId              As Character
 Local aDadosDoc             As Array
-Local nStatus               As Numeric 
+//Local nStatus               As Numeric 
 // GAP167  Previsao de Faturamento 
 Local _aPrev                As Array
 Local _lPrevFat             As Logical
@@ -1850,6 +1850,7 @@ Local _nRegSC6              As Numeric
 Local _cSeq                 As Character
 Local _cTransp              As Character    
 Local _cTpFre               AS Character
+Local _cMsg                 As Character
 Local _aTransp              AS Array 
 Local _lJob := IsBlind()    As Logical
 
@@ -1891,14 +1892,20 @@ Private cNotaSer            As Character
     (cCabAlias)->(DbGotop())
     While (cCabAlias)->(!Eof()) .And. lContinua
         oSay:SetText("Faturando pedido: " + (cCabAlias)->C6_NUM+" ...")
+        _nRegSC6 := 0
         //If !Empty(Alltrim((cCabAlias)->C6_OK))
         //SC5->( DbSetOrder( RetOrder( "SC5","C5_FILIAL+C5_NUM" ) ) )
         If Empty(Alltrim((cCabAlias)->C6_OK)) .Or. !SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM)) 
-            _cMsg := "Pedido "+(cCabAlias)->C6_NUM+" não localizado !"
-            Conout("ZFATF019 ERRO : "+_cMsg)
-            If _lJob
+            _cMsg := "Pedido "+(cCabAlias)->C6_NUM+" não localizado ! "+If(Empty(Alltrim((cCabAlias)->C6_OK))," Não selecionado ","")
+            //Conout("ZFATF019 ERRO : "+_cMsg)
+            U_ZGenConOut( _cMsg, "ZFATF019")
+            If !_lJob
                 FWAlertWarning(_cMsg,"ATENCAO")
             Endif 
+            Aadd(_aPrev,{   _nRegSC6,;           //01/
+                            .F. ,;               //02 Indica que foi faturado //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
+                            _cMsg ;
+                        })
             (cCabAlias)->(DbSkip())
             Loop
         Endif     
@@ -1907,13 +1914,20 @@ Private cNotaSer            As Character
         //If SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
         If !SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
             _cMsg := "Pedido "+(cCabAlias)->C6_NUM+" Item "+(cCabAlias)->C6_ITEM+" não localizado !"
-            Conout("ZFATF019 ERRO : "+_cMsg)
-            If _lJob
+            //Conout("ZFATF019 ERRO : "+_cMsg)
+             U_ZGenConOut( _cMsg, "ZFATF019")
+            If !_lJob
                 FWAlertWarning(_cMsg,"ATENCAO")
             Endif 
+            Aadd(_aPrev,{   _nRegSC6,;           //01/
+                            .F. ,;               //02 Indica que foi faturado //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
+                            _cMsg ;
+                        })
             (cCabAlias)->(DbSkip())
             Loop
         Endif     
+        _nRegSC6 := SC6->(Recno())
+
         SC9->(DbSetOrder(1))
         //NecessÃ¡rio montar consistencia para localizar C9_SEQUEN o mesmo tambÃ©m Ã© compartilhado com a tabela SDC 
         If _lPrevFat
@@ -1950,10 +1964,15 @@ Private cNotaSer            As Character
         If !SC9->( DbSeek( xFilial("SC6") + (cCabAlias)->C6_NUM + (cCabAlias)->C6_ITEM + _cSeq ) ) .Or. ;
                 !Empty(Alltrim(SC9->C9_BLEST  )) .Or. !Empty(Alltrim(SC9->C9_BLCRED )) .Or. !Empty(Alltrim(SC9->C9_NFISCAL))
             _cMsg := "Pedido "+(cCabAlias)->C6_NUM+" Item "+(cCabAlias)->C6_ITEM+" não liberado ... tentar liberar novamente o pedido"
-            Conout("ZFATF019 ERRO : "+_cMsg)
-            If _lJob
+            //Conout("ZFATF019 ERRO : "+_cMsg)
+            U_ZGenConOut( _cMsg, "ZFATF019")
+            If !_lJob
                 FWAlertWarning(_cMsg,"ATENCAO")
             Endif 
+            Aadd(_aPrev,{  _nRegSC6,;           //01/
+                            .F. ,;               //02 Indica que foi faturado //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
+                            _cMsg ;
+                        })
             (cCabAlias)->(DbSkip())
             Loop
         Endif     
@@ -1962,11 +1981,16 @@ Private cNotaSer            As Character
         If SC9->C9_PRCVEN <> SC6->C6_XVLRVDA 
             If !SC9->(reclock("SC9",.F.))
                 _cMsg := "Pedido "+(cCabAlias)->C6_NUM+" Item "+(cCabAlias)->C6_ITEM+" não foi possivel alterar ... o preço de venda esta em desacordo SC9/SC6"
-                Conout("ZFATF019 ERRO : "+_cMsg)
+                //Conout("ZFATF019 ERRO : "+_cMsg)
+                U_ZGenConOut( _cMsg, "ZFATF019")
                 If _lJob
                     FWAlertWarning(_cMsg,"ATENCAO")
                 Endif 
                 (cCabAlias)->(DbSkip())
+                Aadd(_aPrev,{  _nRegSC6,;           //01/
+                               .F. ,;               //02 Indica que foi faturado //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
+                                _cMsg ;
+                            })
                 Loop
             Endif 
             SC9->C9_PRCVEN := SC6->C6_PRUNIT   //SC6->C6_XVLRVDA
@@ -2026,15 +2050,20 @@ Private cNotaSer            As Character
 	    *****************************
         */
 	    cNotaSer  := MAPVLNFS(aPVlNFs,cSerie,.F.,.F.,.T.,.F.,.F.,1,0,.T.,.F.,,,)
-                    
+        oSay:SetText("Atualizando Faturanento pedido: " + (cCabAlias)->C6_NUM+" ...")
         SF2->(DbSetOrder(1))
 		If !SF2->(DbSeek(xFilial("SF2")+cNotaSer+cSerie))
             _cMsg := "Não foi possivel faturar Pedido "+(cCabAlias)->C6_NUM+" item "+(cCabAlias)->C6_ITEM+" !"
-            Conout("ZFATF019 ERRO : "+_cMsg)
+            //Conout("ZFATF019 ERRO : "+_cMsg)
+            U_ZGenConOut( _cMsg, "ZFATF019")
             If _lJob
                 FWAlertWarning(_cMsg,"ATENCAO")
             Endif 
             (cCabAlias)->(DbSkip())
+            Aadd(_aPrev,{   _nRegSC6,;           //01/
+                            .F. ,;               //02 Indica que foi faturado //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
+                            _cMsg ;
+                        })
             Loop 
         Endif     
 
@@ -2045,12 +2074,16 @@ Private cNotaSer            As Character
         SD2->(DbSeek(xFilial("SD2")+SF2->F2_DOC+SF2->F2_SERIE+SF2->F2_CLIENTE+SF2->F2_LOJA))
         While SD2->(!Eof()) .And. SD2->D2_DOC     == SF2->F2_DOC     .And. SD2->D2_SERIE == SF2->F2_SERIE   ;
                             .And. SD2->D2_CLIENTE == SF2->F2_CLIENTE .And. SD2->D2_LOJA  == SF2->F2_LOJA
+            _cMsg := ""
+            //montar dbseek para reposicionar SC6 DAC*** 23/05/2025
+            //_nRegSC6 := SC6->(Recno())
 
             // GAP167  Previsao de Faturamento 
             //Guardo informaÃ§Ãµes para atualizar  Previsao DAC 09/05/2024
             If _lPrevFat
                 Aadd(_aPrev,{  _nRegSC6,;           //01/
-                                .T. ;               //02 Indica que foi faturado //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
+                                .T. ,;               //02 Indica que foi faturado //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
+                                "" ;
                             })
             Endif                    
             SDB->(DbSetOrder(1))
@@ -2065,50 +2098,70 @@ Private cNotaSer            As Character
                 VV1->(MsUnLock())
                 U_VM011DNF() //Gera a Tabela CD9
                 If !Empty(Alltrim((cCabAlias)->C6_PEDCLI))
+                    //Atualizar VRK VRJ GAP228  DAC 23/05/2025    
+                    If !ZF019AtVRK(SD2->D2_PEDIDO, SD2->D2_ITEMPV, SD2->D2_COD, (cCabAlias)->C6_PEDCLI, SD2->D2_DOC, @_cMsg  )
+                        U_ZGenConOut( _cMsg, "ZFATF019")
+                        Aadd(_aPrev,{   _nRegSC6,;           //01/
+                                        .F. ,;               //02 Indica que foi faturado //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
+                                        _cMsg ;
+                                    })
+                        If !_lJob
+                            FWAlertWarning(_cMsg,"ATENCAO")
+                        Endif 
+                    Endif 
+
+                    /*
+                    cQuery := " UPDATE " + RetSqlName("VRK") + " VRK "
+                    cQuery += "     SET VRK.VRK_ITETRA = '01', "   //Item do Atendimento      
+                    cQuery += "         VRK.VRK_NUMTRA = 'F'" + SD2->D2_DOC + "' "
+                    cQuery += " WHERE D_E_L_E_T_ = ' ' "
+                    cQuery += "     AND VRK.VRK_FILIAL = '"  + FwxFilial("VRK") + "' "
+                    cQuery += "     AND VRK.VRK_CHASSI = '"  + SDB->DB_NUMSERI + "' "
+                    cQuery += "     AND VRK.VRK_ITETRA = ' ' "
+			        cQuery += "     AND VRK.VRK_CANCEL   <> '1' "  
+
+
                     cQuery := ""
                     cQuery += " UPDATE "+RetSqlName("VRJ")
                     cQuery += " SET VRJ_STATUS = 'F' , "
                     cQuery += "     VRJ_XINTEG = ' ' "
                     cQuery += " WHERE  VRJ_FILIAL = '" + xFilial("VRJ")         + "'" 
                     cQuery += "    AND VRJ_PEDCOM = '" + (cCabAlias)->C6_PEDCLI + "'"
+                    cQuery += "    AND VRJ_STATUS <> 'F' , "
                     cQuery += "    AND D_E_L_E_T_ = ' '"
+
+
                     nStatus := TCSqlExec(cQuery)
                     If (nStatus < 0)
-                        If _lJob
-                            MsgStop("TCSQLError() " + TCSQLError(), "Erro atualizacao VRJ")                                    
-                        Endif
+                        _cMsg   := "Erro atualizacao VRJ "+CrLf+TCSQLError()
+                        U_ZGenConOut( _cMsg, "ZFATF019")
+                        Aadd(_aPrev,{   _nRegSC6,;           //01/
+                                        .F. ,;               //02 Indica que foi faturado //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
+                                        _cMsg ;
+                                    })
+                        If !_lJob
+                            FWAlertWarning(_cMsg,"ATENCAO")
+                        Endif 
                     EndIf
                     cQuery := " UPDATE " + RetSqlName("VRK") + " VRK "
                     cQuery += "     SET VRK.VRK_ITETRA = '01', "   //Item do Atendimento      
-                    cQuery += "         VRK.VRK_NUMTRA = 'F" + SD2->D2_DOC + "' "
+                    cQuery += "         VRK.VRK_NUMTRA = 'F'" + SD2->D2_DOC + "' "
                     cQuery += " WHERE D_E_L_E_T_ = ' ' "
                     cQuery += "     AND VRK.VRK_FILIAL = '"  + FwxFilial("VRK") + "' "
                     cQuery += "     AND VRK.VRK_CHASSI = '"  + SDB->DB_NUMSERI + "' "
                     cQuery += "     AND VRK.VRK_ITETRA = ' ' "
 			        cQuery += "     AND VRK.VRK_CANCEL   <> '1' "  
-                    cQuery += "     AND VRK.VRK_PEDIDO = (  SELECT VRJ.VRJ_PEDIDO "
-                    cQuery += "                             FROM " + RetSqlName("VRJ") + " VRJ "
-                    //GAP228 - Importação Autoware DAC 31/03/2025
-                    cQuery += CrLf + "                      INNER JOIN " + RetSqlName("SC6") + " SC6 "
-                    cQuery += CrLf +  "                     ON  SC6.D_E_L_E_T_   = ' ' "
-                    cQuery += CrLf + "                          AND SC6.C6_FILIAL       = '" + FwxFilial("SC6") + "' "
-                    cQuery += CrLf + "                          AND SC6.C6_PEDCLI       = '" + (cCabAlias)->C6_PEDCLI + "' "
-                    cQuery += CrLf + "                          AND SC6.C6_CHASSI       = '" + SDB->DB_NUMSERI + "' "
-                    cQuery += CrLf +  "                     INNER JOIN " + RetSqlName("VRK") + " VRK1"
-                    cQuery += CrLf +  "                     ON  VRK1.VRK_FILIAL = '" + xFilial("VRK") + "' "
-                    cQuery += CrLf +  "                         AND VRK1.VRK_PEDIDO = VRJ.VRJ_PEDIDO "
-                    cQuery += CrLf +  "                         AND VRK1.D_E_L_E_T_ = VRJ.D_E_L_E_T_ "
-                    If !Empty(SC6->C6_XIDITEM)
-                        cQuery += CrLf + "			            AND VRK1.VRK_XID  = TO_NUMBER(TRIM(SC6.C6_XIDITEM)) " 
-                    Endif
-                    cQuery += "                             WHERE   VRJ_FILIAL = '" + FwxFilial("VRJ")         + "' " 
-                    cQuery += "                                 AND VRJ_PEDCOM = '" + (cCabAlias)->C6_PEDCLI + "' "
-                    cQuery += "                                 AND D_E_L_E_T_ = ' '  )"
                     nStatus := TCSqlExec(cQuery)
                     If (nStatus < 0)
-                        If _lJob
-                            MsgStop("TCSQLError() " + TCSQLError(), "Erro atualizacao VRK")                                    
-                        Endif
+                        _cMsg   := "Erro atualizacao VRK "+CrLf+TCSQLError()
+                        U_ZGenConOut( _cMsg, "ZFATF019")
+                        Aadd(_aPrev,{   _nRegSC6,;           //01/
+                                        .F. ,;               //02 Indica que foi faturado //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
+                                        _cMsg ;
+                                    })
+                        If !_lJob
+                            FWAlertWarning(_cMsg,"ATENCAO")
+                        Endif 
                     EndIf
                     //U_CMVAUT04((cCabAlias)->VRJ_PEDIDO)
                     //GAP228 -Integração Faturamento Autoware DAC 02/10/2024
@@ -2120,10 +2173,17 @@ Private cNotaSer            As Character
                     cQuery += "     AND  SC6.C6_CHASSI  = '"  + SDB->DB_NUMSERI + "' "
                     nStatus := TCSqlExec(cQuery)
                     If (nStatus < 0)
-                        If _lJob
-                            MsgStop("TCSQLError() " + TCSQLError(), "Erro atualizacao C6_XNUMTRA")                                    
-                        Endif
+                        _cMsg   := "Erro atualizacao C6_XNUMTRA "+CrLf+TCSQLError()
+                        U_ZGenConOut( _cMsg, "ZFATF019")
+                        Aadd(_aPrev,{   _nRegSC6,;           //01/
+                                        .F. ,;               //02 Indica que foi faturado //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
+                                        _cMsg ;
+                                    })
+                        If !_lJob
+                            FWAlertWarning(_cMsg,"ATENCAO")
+                        Endif 
                     EndIf
+                    */
                 EndIf
             EndIf
             SD2->(DbSkip())
@@ -2145,6 +2205,70 @@ Private cNotaSer            As Character
     Endif
 Return Nil
 
+
+
+
+
+//Atualização da VRK baseado no SC6
+Static Function ZF019AtVRK(_cNumPed, _cItemPed, _cCodPro, _cPedVeic, _cNumDoc, _cMsg)
+Local _cAliasPesq	:= GetNextAlias()                   As Character
+Local _lRet			:= .F. 								As Logical
+
+Begin Sequence 
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+        %NoParser%
+		SELECT 	 VRK.R_E_C_N_O_ 	NREGVRK
+				, VRJ.R_E_C_N_O_ 	NREGVRJ
+                , SC6.R_E_C_N_O_ 	NREGSC6
+   		FROM  	%Table:VRK% VRK
+		JOIN  	%Table:SC6% SC6
+            ON  SC6.%notDel% 
+			AND	SC6.C6_FILIAL	= %xFilial:SC6% 
+			AND SC6.C6_NUM 	    = %Exp:_cNumPed%  
+			AND SC6.C6_ITEM 	= %Exp:_cItemPed% 
+			AND SC6.C6_PRODUTO	= %Exp:_cCodPro%
+            AND SC6.C6_PEDCLI   = %Exp:_cPedVeic%
+        JOIN    %Table:VRJ% VRJ
+			ON  VRJ.%notDel%
+			AND VRJ.VRJ_FILIAL 	= %xFilial:VRJ%
+			AND VRJ.VRJ_PEDCOM 	= SC6.C6_PEDCLI  
+        WHERE 	VRK.%notDel% 
+			AND VRK.VRK_FILIAL 	= %xFilial:VRK%
+           	AND VRK.VRK_PEDIDO 	= VRJ.VRJ_PEDIDO 
+            AND VRK.VRK_XID  	= TO_NUMBER(SC6.C6_XIDITEM)  
+            AND VRK.VRK_CHASSI  = SC6.C6_CHASSI
+			AND VRK.VRK_CANCEL  <> '1'   
+	EndSql
+	If (_cAliasPesq)->(Eof()) 
+		_cMsg   :=  "Não localizado relacionamento pedido "+_cNumPed+ " item "+_cItemPed+" produto "+_cCodPro+" para a nota "+_cNumDoc
+        _cMsg   += " para ataualização dos relacionamento VRK e VRJ"    
+		Break  
+	Endif 
+	//Comparar 
+	While (_cAliasPesq)->(!Eof())
+		VRK->(DbGoto((_cAliasPesq)->NREGVRK))
+        If RecLock("VRK", .F. )
+            VRK->VRK_ITETRA = '01'
+            VRK->VRK_NUMTRA = 'F'
+			VRK->(MsUnlock())
+		Endif 
+		VRJ->(DbGoto((_cAliasPesq)->NREGVRJ))
+        If RecLock("VRJ", .F. )
+            VRJ->VRJ_STATUS = 'F'
+            VRJ->VRJ_XINTEG = ' '
+			VRJ->(MsUnlock())
+		Endif 
+		SC6->(DbGoto((_cAliasPesq)->NREGSC6))
+        If RecLock("SC6", .F. )
+            SC6->C6_XNUMTRA = "F" + _cNumDoc
+			SC6->(MsUnlock())
+		Endif 
+		(_cAliasPesq)->(DbSkip())
+	EndDo 
+	_lRet := .T.
+End Sequence 
+
+Return _lRet 
 
 /*
 =======================================================================================
@@ -4686,18 +4810,33 @@ Begin Sequence
     Endif 
 
     For _nPos := 1 To Len(_aPrev) 
+        _lGravou := _aPrev[_nPos,2]
+        
         //posicionar  registro inicial
         SC6->(DbGoto(_aPrev[_nPos,01]))
         If Empty(_cCodPrev)
             _cFilPrev   := SC6->C6_XFILPVR
             _cCodPrev   := SC6->C6_XCODPVR 
         Endif
-        If Empty(SC6->C6_XCODPVR) 
+
+        If !_lGravou 
+            _cMens := Upper("Não Faturou")  
+
+            _cMens := _aPrev[_nPos,3] 
+            AAdd(_aMsg, _cMens)
+            Loop
+        ElseIf Empty(SC6->C6_XCODPVR) 
             _cMens := "Produto "+SC6->C6_PRODUTO+" referente ao Pedido "+SC6->C6_NUM+" nao possui previsao " 
+            If Len(_aPrev[_nPos]) > 2 .aND. !Empty(_aPrev[_nPos,3])
+                _cMens += CrLf+ _aPrev[_nPos,3]
+            Endif     
             AAdd(_aMsg, _cMens)
             Loop
         ElseIf Empty(SC6->C6_NOTA)
             _cMens      := "Produto "+AllTrim(SC6->C6_PRODUTO)+" referente ao Pedido "+SC6->C6_NUM+" nao foi faturado,  Previsao "+SC6->C6_XCODPVR+" Previsao sera¡ retirada deste Pedido" 
+            If Len(_aPrev[_nPos]) > 2 .aND. !Empty(_aPrev[_nPos,3])
+                _cMens += CrLf+ _aPrev[_nPos,3]
+            Endif     
             If RecLock("SC6",.F.)
                 SC6->C6_XFILPVR := " "
                 SC6->C6_XCODPVR := " "
