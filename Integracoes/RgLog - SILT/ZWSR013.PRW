@@ -238,14 +238,14 @@ Local _cAlsVX5 	:= GetNextAlias()
 Return(_cRet)
 
 Static Function zPostRg(oJsConFat, __oJson)
-	//Local cUrl          := Alltrim(Getmv("CMV_WSR011"))						//-- http://wmsapi.rgtracking.com.br:8080/ - TESTE ESHIP
+	Local cUrl          := Alltrim(Getmv("CMV_WSR011"))						//-- http://wmsapi.rgtracking.com.br:8080/ - TESTE ESHIP
 	//Local cPathUrR      := "interfacewis/entrada/conffaturamento"				//-- Criar parametro semelhante a Alltrim(Getmv("CMV_WSR018")) - TESTE ESHIP
 	Local aHeader       := {"Content-Type: application/json; charset=utf-8"}	//"Content-Type: application/json" 
 	Local cRes          := Nil
 	Local cHeaderGet    := ""  
 	Local nCont		    := 0
 
-	cUrl := "http://wmshomolog.rglog.com.br/confirmar_faturamento"// cUrl+cPathUrR
+	cUrl := cUrl + "confirmar_faturamento"// cUrl+cPathUrR
 	__oJson := oJsConFat:toJson() //--Guarda json de envio para anexar ao e-mail de notificação de falha
 
 	While Valtype(cRes) = "U"

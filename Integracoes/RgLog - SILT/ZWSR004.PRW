@@ -309,7 +309,7 @@ RETURN aResRg[1]
 Static Function zPostRg(oJsProd)  //oJsProd
 //******************************************
 
-Local cUrl      := "wmshomolog.rglog.com.br/produto" //Alltrim(Getmv("CMV_WSR007")) //wms.rglog.com.br/produto
+Local cUrl      := Alltrim(Getmv("CMV_WSR007")) //"wmshomolog.rglog.com.br/produto" //
 //Local cPathUrl  := Alltrim(Getmv("CMV_WMS023")) //Fora de uso, está tudo na URL
 Local oJsRet    := JsonObject():New()
 Local oJsonEnv  := JsonObject():New()  

@@ -35,11 +35,11 @@ WSMETHOD GET WSSERVICE ZWSR023
 
 Local _aRet				:= {}
 Local _oJson
-Local _cAuthorization 
+//Local _cAuthorization 
 Local _cEmpFil 		
 Local _cResp	
-Local _cUser 	
-Local _cPass 	
+//Local _cUser 	
+//Local _cPass 	
 
 Private _oJsonRet 		:= Nil
 
@@ -47,10 +47,10 @@ Begin Sequence
 
     Conout("ZWSR023 - Integração RG Log - Consulta XML Notas Fiscais - Inicio "+DtoC(date())+" "+Time())
     ::SetContentType('application/json')
-	_cAuthorization := Self:GetHeader('Authorization')
+//	_cAuthorization := Self:GetHeader('Authorization')
 	_cEmpFil 		:= Self:GetHeader("tenantid", .F.)
 	_cResp			:= Self:GetHeader("Responsavel", .F.)
-	_cUser 			:= AllTrim( superGetMv( "CAOA_RES01"	, , "USER_TOTVS"	) )		// Usuario para autenticacao no WS 
+/*	_cUser 			:= AllTrim( superGetMv( "CAOA_RES01"	, , "USER_TOTVS"	) )		// Usuario para autenticacao no WS 
 	_cPass 			:= AllTrim( superGetMv( "CAOA_RES02"	, , "@IntcaoaSA1!2024!"	) )	// Senha para autenticao no WS 
 	
 	If Valtype(_cUser) <> "C"  .Or.  ValType(_cPass) <> "C"  .Or. Valtype(_cAuthorization) <> "C"
@@ -66,11 +66,11 @@ Begin Sequence
 		_cChave := _cUser+":"+_cPass
 
 		If _cChave == Decode64(_cAuthorization)
-
+*/
 			_oJson := JsonObject():new()
    	 		_oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))
 			_aRet := U_ZREST023(@_oJson, _cEmpFil, _cResp, @_oJsonRet) // chama o processamento do Json
-
+/*
   		Else 
 
 			_aRet := {302,"Nao Autorizado"}
@@ -78,7 +78,8 @@ Begin Sequence
 		Endif
 
 	Endif
-	
+*/
+
 	If ValType(_aRet) <> "A" .Or. Len(_aRet) == 0 // caso nao retorne nenhum dos erros esperados
 
 		_oJsonRet := JsonObject():new()
