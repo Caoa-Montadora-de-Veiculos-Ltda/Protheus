@@ -628,8 +628,8 @@ Return _lRet
 Static Function ZWSRENVPOS( _oJson, _oSay, _lJob) //zPostRg(_oJson)  
 //******************************************
 
-local cUrl 		   	:= Alltrim(Getmv("CMV_WSR001"))  //"wmshomolog.rglog.com.br/pedido_saida" //
-Local cPathUrl    	:= Alltrim(Getmv("CMV_WSR002"))  //interfacewis/entrada/pedido
+local cUrl 		   	:= Alltrim(Getmv("CMV_WSR001"))  //"wmshomolog.rglog.com.br/"
+Local cPathUrl    	:= Alltrim(Getmv("CMV_WSR002"))  //pedido_saida
 Local aHeader     	:= {"Content-Type: application/json; charset=utf-8"}  //"Content-Type: application/json"
 Local cRes        	:= Nil
 Local cHeaderGet  	:= ""  
@@ -641,7 +641,7 @@ Local _cJson
 
 oJsRet	:= JsonObject():New()
 
-cUrl := cUrl+cPathUrl //"wmshomolog.rglog.com.br/recebimento_entrada"
+cUrl := cUrl+cPathUrl //"wmshomolog.rglog.com.br/pedido_saida"
 
 Begin Sequence
 
