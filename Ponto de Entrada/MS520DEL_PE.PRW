@@ -1,5 +1,7 @@
 #Include "Protheus.ch"
 
+Static CrLf      := (Chr(13)+Chr(10))
+
 /*/{Protheus.doc} MS520DEL
 //Executado antes da exclusão do registro da tabela SF2: 
 //Esse ponto de entrada está localizado na função MaDelNfs e é executado antes da exclusão do registro da tabela SF2.
@@ -116,7 +118,11 @@ Local _lRet 		:= .F.									As Logical
 			SC6->C6_XRESSTA := _cStCancela    //indica status de Cancelado a nota fiscal
 			SC6->C6_XFILPVR	:= "" 
 			SC6->C6_XCODPVR := ""
-			SC6->C6_MOPC    := AllTrim(SC6->C6_MOPC) + CRLF + Upper(_cMens) + CRLF
+			SC6->C6_XNUMTRA := ""
+			//If !Empty(SC6->C6_CHASSI) .And. SC6->C6_QTDLIB == 0
+			//	SC6->C6_QTDLIB := SC6->C6_QTDVEN
+			//Endif  
+			SC6->C6_MOPC    := AllTrim(SC6->C6_MOPC) + CrLf + Upper(_cMens) + CrLf
 			SC6->(MsUnlock())
 		Endif 
 		//Atualizar observação ZZN

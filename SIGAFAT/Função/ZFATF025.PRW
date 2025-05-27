@@ -286,9 +286,9 @@ Begin Sequence
 	Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'L'  "  ,"GREEN"     ,"Liberado Faturamento")
     Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'F'  "  ,"BLUE" 	   ,"Faturado")
 	Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'C'  "  ,"RED"       ,"Cancelado")
-	Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) <> ' '  " ,"GRAY"      ,"Pendente")
 	Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'B'  "  ,"BLACK"     ,"Bloqueado")
 	Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) = 'X'  "  ,"YELLOW"    ,"Nota Cancelada")
+	Self:_oBrowseZZN:AddLegend("AllTrim(ZZN_STATUS) <> ' '  " ,"GRAY"      ,"Pendente")
 
 	Self:_oBrowseZZN:AddButton("Incluir"		, { || Self:MenuPrev(3)	})
 	Self:_oBrowseZZN:AddButton("Alterar"		, { || Self:MenuPrev(4)	})
@@ -897,6 +897,8 @@ Default _aRet       := {}
     Aadd(_aParamBox, {1, "Data Emissao De"     ,_dDatIni        , "@D",,         ,, 060	, .F.	})      //24
     Aadd(_aParamBox, {1, "Data Emissao Ate"    ,_dDatfin        , "@D",,         ,, 060	, .F.	})      //25
 
+	aAdd(_aParamBox, {3,"Pedido Status Nota Cancelada Anteriormente" ,2 ,{"Sim","Não"}	,60,"",.F.})  //Pedido Status Nota / 1=Sim 2=Não
+
     //Carregar e abrir perguntas
     If _lCarrega
         _bRet := ParamBox(_aParamBox, "Parametros para selecao dos dados"	, @_aRet, , , .T. /*lCentered*/, 0, 0, , , .T. /*lCanSave*/, .T. /*lUserSave*/)
@@ -1178,6 +1180,7 @@ Local _nQtdeReg													As Numeric
 Local _dEmissao													As Date
 Local _cStatusPrevisao  := "120"    							As Character  	//item em previsao sem Empenho 
 Local _cStatusNPrevisao := "121"    							As Character  	//item em previsao sem Empenho
+Local _cStNotaCanc 		:= "151"    							As Character  	//Pedido com status de nota Cancelada
 
 Local _cCliDe 		:= _aParamPrev[01]							As Character
 Local _cLojaDe		:= _aParamPrev[02]							As Character
@@ -1189,6 +1192,7 @@ Local _cPedAutoDe 	:= _aParamPrev[07]							As Character
 Local _cPedAutoAte 	:= _aParamPrev[08]							As Character	
 Local _dDatIni      := _aParamPrev[09]							As Date 
 Local _dDatfin      := _aParamPrev[10]							As Date 
+Local _ltNotaCanc	:= If(_aParamPrev[11] == 2,.F.,.T.)			As Logical
 
 Default _nRegZZN		:= 0  
 Default _aMsgErro  		:= {}
@@ -1274,7 +1278,12 @@ Begin Sequence
     	_cQuery += "    AND SC6.C6_QTDVEN  	> SC6.C6_QTDENT "									+CrLf
     	_cQuery += "    AND SC6.C6_NOTA     =  ' ' "											+CrLf
     	_cQuery += "    AND SC6.C6_BLQ      =  ' ' "											+CrLf
-
+		//CASO ESTEJA PROCURANDO NOTAS CANCELADAS ANTERIORMENTE DAC 27/05/2025
+		If _ltNotaCanc
+			_cQuery += "    AND SC6.C6_XRESSTA = '"+_cStNotaCanc+"' "							+CrLf
+		Else 
+			_cQuery += "    AND SC6.C6_XRESSTA <> '"+_cStNotaCanc+"' "							+CrLf
+		Endif 
 		//GAP228-Integração Faturamento Autoware 08/01/2025 
    		_cQuery += "    AND SC6.C6_CLI      BETWEEN '" + _cCliDe + "' 			AND '" + _cCliAte 		+ "'"	+CrLf
    		_cQuery += "    AND SC6.C6_LOJA     BETWEEN '" + _cLojaDe + "' 			AND '" + _cLojaAte 		+ "'"	+CrLf
@@ -1292,7 +1301,7 @@ Begin Sequence
     	_cQuery += "      				AND SC5.C5_LOJACLI 	= SC6.C6_LOJA  "				+CrLf
    		_cQuery += "    				AND SC5.C5_EMISSAO	BETWEEN '" + DtoS(_dDatIni) + "'	AND '" + DtoS(_dDatfin) + "'"	+CrLf
   		_cQuery += "  			) "															+CrLf
-		*/
+
 		_nStatus := TCSqlExec(_cQuery)
 		If (_nStatus < 0)
 			_cMens := "Problemas na Atualização dos itens (SC6) "+CrLf+TCSQLError() 
