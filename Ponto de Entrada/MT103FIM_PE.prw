@@ -99,7 +99,7 @@ Static Function zCaoaSp()
 	Local nConfirma		:= ParamIxb[2]
 	Local aArea			:= GetArea()
 	Local ctpImp        := ""
-	Local _cEnvRgLog    := Alltrim(Getmv("CMV_WSR034")) // Envia para RgLog - S/N (SIM/NAO)
+//	Local _cEnvRgLog    := Alltrim(Getmv("CMV_WSR034")) // Envia para RgLog - S/N (SIM/NAO) // GAP331 - Devido ao novo sistema da RG Log, so sera enviado para eles as NF que possuirem Chave, e o envio sera via Job
 
 	ConOut("MT103FIM - INICIO")
 
@@ -151,13 +151,13 @@ Static Function zCaoaSp()
 			Processa({|| U_ZEICF017() }, 'EIC', 'Dados adicionais Doc Entrada (CD5)')		
 		Endif
 	Endif
-
+/* GAP331 - Devido ao novo sistema da RG Log, so sera enviado para eles as NF que possuirem Chave, e o envio sera via Job
 	If ( ( FwCodEmp() == "2020" .And. FwFilial() == "2001" ) .Or. ( FwCodEmp() == "9010" .And. FwFilial() == "HAD1" ) ) .And. nConfirma == 1 .And. _cEnvRgLog == "S" //Executa o p.e. somente para Barueri.
     	If findfunction("U_ZWSR010")
 			Processa({|| U_ZWSR010(SF1->F1_DOC, SF1->F1_SERIE, SF1->F1_FORNECE, SF1->F1_LOJA, .F., SF1->F1_TIPO) }, 'Doc Entrada', 'Envia Integração RgLog')		
 		Endif
 	EndIf
-
+*/
 	ConOut("MT103FIM - FIM")
 	RestArea(aArea)
 Return

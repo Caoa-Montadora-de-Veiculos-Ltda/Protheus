@@ -135,10 +135,9 @@ If lBotao //lJob
 	cQry += " AND F1.F1_SERIE =  '"  + alltrim(cSerie)  + "'"   	    + CRLF
 	cQry += " AND F1.F1_FORNECE =  '"  + alltrim(cForn)  + "'"   	   	+ CRLF
 	cQry += " AND F1.F1_LOJA =  '"  + alltrim(cLoja)  + "'"   	    	+ CRLF
-Else
-	cQry += " AND F1.F1_CHVNFE <> ' ' "									+ CRLF
 EndIf
-cQry += " AND F1.F1_XINTEG <> 'X'"       				        	+ CRLF
+cQry += " AND F1.F1_CHVNFE <> ' ' "									+ CRLF // GAP331 - So envia para a RG Log se possuir chave de nota fiscal, para a consulta do XML
+cQry += " AND F1.F1_XINTEG NOT IN ('X', 'N')"       				+ CRLF // GAP331 - 'N' Sao as NF legadas que não foram integradas para RG Log
 cQry += " AND F1.F1_ESPECIE NOT IN('CTE','NFST') "					+ CRLF
 cQry += " AND F1.D_E_L_E_T_ = ' '"                                	+ CRLF
 cQry += " GROUP BY D1_DOC, D1_SERIE, D1_COD, D1_CONHEC, D1_XCASE, F1_FORNECE, F1_LOJA, F1_EMISSAO, F1_CHVNFE, SUBSTR(F1_HORA,1,4), F1_TIPO,F1_EST, D1_LOCAL, BM_CODMAR, F1.R_E_C_N_O_ "+ CRLF //, D1_PEDIDO"		+ CRLF
@@ -388,6 +387,7 @@ Else
 																			"Por favor, verifique os pontos abaixo: " + CRLF + CRLF,;
 																			"** Nota fiscal ja enviada para a RGLOG, verifique o campo F1_XINTEG." + CRLF,;
 																			"** Nota fiscal pendente de classificação." + CRLF,;
+																			"** Nota fiscal possui Chave informada F1_CHVNFE." + CRLF,;
 																			"** TES utilizada na classificação deve estar marcada para atualizar estoque."})
 
 	EndIf
@@ -416,6 +416,7 @@ Local cCodFor	:= ""
 Local cLojaFor	:= ""
 Local cCodProd	:= ""
 //Local _nItem	:= 1  //pec069
+Local cCodPrdFor := ""
 
 Private _aItens := {}
 
@@ -436,11 +437,12 @@ Begin Sequence
 	//no caso de exitir mais de uma marca devrá processar marca separada PEC069 DAC 10/07/2023
 	While (_cAlias)->(!Eof()) .And.  alltrim(_cDeposito) ==  alltrim((_cAlias)->DEPWIS)
 
-		cNota    := PadR( Alltrim((_cAlias)->D1_DOC), TamSX3("ZD1_DOC")[1] )
-		cSerie 	 := PadR( Alltrim((_cAlias)->D1_SERIE), TamSX3("ZD1_SERIE")[1] )
-		cCodFor  := PadR( cForn, TamSX3("ZD1_FORNEC")[1] )
-		cLojaFor := PadR( cLoja, TamSX3("ZD1_LOJA")[1] )
-		cCodProd :=	PadR( (_cAlias)->D1_COD, TamSX3("ZD1_COD")[1] )
+		cNota    	:= PadR( Alltrim((_cAlias)->D1_DOC), TamSX3("ZD1_DOC")[1] )
+		cSerie 	 	:= PadR( Alltrim((_cAlias)->D1_SERIE), TamSX3("ZD1_SERIE")[1] )
+		cCodFor  	:= PadR( cForn, TamSX3("ZD1_FORNEC")[1] )
+		cLojaFor 	:= PadR( cLoja, TamSX3("ZD1_LOJA")[1] )
+		cCodProd	:= PadR( (_cAlias)->D1_COD, TamSX3("ZD1_COD")[1] )
+		//cCodPrdFor	:= ConsPrdFor( cCodFor, cLojaFor, cCodProd ) //GAP331 - Consome a função para buscar o código do produto no fornecedor
 
 		Aadd(_aItens,JsonObject():new())
 
@@ -454,7 +456,7 @@ Begin Sequence
 		_aItens[_nPos]['nu_item'] 	        := _nItem
 		_aItens[_nPos]['cd_situacao'] 	    := "3"	//Fixo pelo exemplo RgLog
 		_aItens[_nPos]['cd_produto'] 	    := Alltrim((_cAlias)->D1_COD)
-		_aItens[_nPos]['cd_faixa'] 	        := ""
+		_aItens[_nPos]['cd_faixa'] 	        := cCodPrdFor	// GAP331 - Solicitada inclusao pela RGLog com o código do porduto no fornecedor
 		_aItens[_nPos]['qt_produto']        := Alltrim(STR((_cAlias)->D1_QUANT))
 		_aItens[_nPos]['dt_fabricacao']     := ""
 		_aItens[_nPos]['id_sofre_inspecao'] := ""
@@ -787,6 +789,41 @@ U_CAOA_GRVMONITOR(XFilial(_cTab),;		//Filail
 				_aCampos)				//Campos pré definidos para gravar no SZ1 
 //Endif
 Return Nil
+
+/*/{Protheus.doc} ConsPrdFor
+	(long_description)
+	@type  Function
+	@author user
+	@since 30/05/2025
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+	/*/
+Static Function ConsPrdFor( cCodFor, cLojaFor, cCodProd )
+
+Local cRet := ""
+
+If Select("SA5") <> 0
+
+	SA5->(DbCloseArea())
+
+EndIf
+
+DbSelectArea("SA5")
+SA5->(DbSetOrder(2)) // A5_FILIAL + A5_PRODUTO + A5_FORNECE + A5_LOJA
+
+If SA5->(DbSeek( xFilial("SA5") + cCodProd + cCodFor + cLojaFor ))
+
+	cRet := AllTrim(SA5->A5_CODPRF)
+
+EndIf
+
+SA5->(DbCloseArea())
+
+Return cRet
 
 /*Exemplo Json: Interface de Recebimento de Entrada
 { 
