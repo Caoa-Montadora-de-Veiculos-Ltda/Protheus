@@ -350,7 +350,7 @@ Local _cCodVend    	:= AllTrim(SuperGetMV( "CMV_WSR003"  ,,"000569"))  	//parame
 Local _cTipoVenda  	:= AllTrim(SuperGetMV( "CMV_WSR004"  ,,"1"))  		//parametro Tipo de Venda
 //Local _nTpCliente 	:= Val(AllTrim(_oJson:GetJsonText("cdTpCliente")))
 Local _cTipoPed     := AllTrim(_oJson:GetJsonText("cdTipoPedido"))
-Local _cTipoOrc		:= AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z02" + PadR( AllTrim(_cTipoPed), TamSX3("VX5_CODIGO")[1] ), "VX5_DESCRI")) //Tipo do Orçamento (Venda/Transferencia/Remessa)
+//Local _cTipoOrc		:= AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z02" + PadR( AllTrim(_cTipoPed), TamSX3("VX5_CODIGO")[1] ), "VX5_DESCRI")) //Tipo do Orçamento (Venda/Transferencia/Remessa)
 Local _cTpCliente   := ""
 Local _cCenCus		:= ""
 Local _cNatureza  	:= ""
@@ -464,11 +464,12 @@ Begin Sequence
 	If Substring(SA1->A1_CGC,1,8) == _cCnpjTransf //'03471344'
 		_cFormula := AllTrim(GetNewPar("MV_FMLTRAN","000005"))   		//indica formula de Transferencia
 	Else
-		If _cTipoOrc == "REMESSA"
-			_cFormula := AllTrim(GetNewPar("MV_FMLTRAN","000005"))   		//indica formula de Transferencia
-		Else
-			_cFormula := AllTrim(GetNewPar("MV_FMLPECA","000001"))   		//indica formula padrão
-		EndIf
+		_cFormula := AllTrim(GetNewPar("MV_FMLPECA","000001"))   		//indica formula padrão
+		//If _cTipoOrc == "REMESSA"
+		//	_cFormula := AllTrim(GetNewPar("MV_FMLTRAN","000005"))   		//indica formula de Transferencia
+		//Else
+		//	_cFormula := AllTrim(GetNewPar("MV_FMLPECA","000001"))   		//indica formula padrão
+		//	EndIf
 	EndIf
 
 	//DAC - colocada esta validação pois estão cadastrando formula com aspas no parametro

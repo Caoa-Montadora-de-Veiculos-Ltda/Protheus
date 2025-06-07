@@ -647,7 +647,8 @@ Begin Sequence
 					//Recalcular valores
 					If !VS1->(U_ORCCALFIS(VS1->VS1_NUMORC /*_cNumOrc*/,/*_lAtuaPreco*/))
 						VS1->(RecLock("VS1",.F.))
-						_cObs			:="Não foi possivel recalcular valores deste orçamento referente a Onda "+_cAglutina+" !
+						_cObs			:="Não foi possivel recalcular valores deste orçamento referente a Onda "+_cAglutina+" ! "
+						_cObs			+= CRLF + "Favor Verificar os valores dos itens  ! "
 						VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
 						VS1->(MsUnlock())
 						(_cAliasTRB)->(DbSkip())
