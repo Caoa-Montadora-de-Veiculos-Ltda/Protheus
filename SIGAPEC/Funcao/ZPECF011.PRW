@@ -1144,7 +1144,7 @@ Begin Sequence
 			_cMsg := "Criado Backorder para orçamento(s) "+ _cNumOrc +" diferença de qtde Protheus  em relação ao retorno Picking WIS"
 			Aadd(_aMsgCAOA, _cMsg)
 			//Ajustar as quantidades apÃ³s a Clonagem
-			ZPEC11BKAJ(_aBackOrder)
+			ZPEC11BKAJ(_aBackOrder)//avaliar Reinaldo
 			//Faz a reserva novamente, apenas dos itens com saldo (itens do BO não são reservados).
 			_lRet := ZPEC11BKRE( _cNumOrc, _cPicking, .T., /*_aRegVS3*/)  
 			If ! _lRet
