@@ -44,16 +44,20 @@ User Function CMVAUT04(aParam01)
 		//Inicia Ambiente via schedule
 		RpcSetType(3)
 		RpcSetEnv(_aMatriz[1],_aMatriz[2])
-		If !LockByName("CMVAUT04")
-			Conout("JOB em Execucao : CMVAUT04 " + DTOC(dDATABASE) + " - " + TIME() )
-			RpcClearEnv()
-			Return()
+		if empty(aParam01)
+			cPedVRJ := ""
+			If !LockByName("CMVAUT04")
+				Conout("JOB em Execucao : CMVAUT04 " + DTOC(dDATABASE) + " - " + TIME() )
+				RpcClearEnv()
+				Return()
+			EndIf
+		else
+			cPedVRJ := aParam01
 		EndIf
-		cPedVRJ := ""
 	EndIf
 
 	//dDataIni := DtoS(SuperGetMv("MV_XDTAUTO",,Ctod('01/01/2025') )) // 12/02/25 - Cintia Araujo adicionada parametro - GAP352
-	cDias := Str(GetMv("MV_XDTAUTO",,30))
+	cDias := ALLTRIM(Str(GetMv("MV_XDTAUTO",,30)))
 	dbSelectArea('VRK')
 	VRK->(dbSetorder(1))
 
@@ -64,7 +68,7 @@ User Function CMVAUT04(aParam01)
 		cQryVRJ  += " AND VRJ.VRJ_PEDIDO  =  '" + cPedVRJ + "' "						+ CRLF
 	Else
 		cQryVRJ  += " AND VRJ.VRJ_STATUS NOT IN ('P','O','L') "							+ CRLF //P=Pend.Aprovacao; O=Pre-Aprovado; L=Aprovado
-		cQryVRJ  += " AND VRJ.VRJ_XINTEG NOT IN ('E','X') "								+ CRLF //E=Envio com Erro; X=ProcessamentoAutomatico
+		cQryVRJ  += " AND VRJ.VRJ_XINTEG NOT IN ('X') "								+ CRLF //E=Envio com Erro; X=ProcessamentoAutomatico
 		//cQryVRJ  += " AND VRJ.VRJ_XINTEG <> VRJ.VRJ_STATUS "							+ CRLF
 		cQryVRJ  += " AND VRJ.VRJ_TIPVEN  IN ('01','02','03','04','05') "				+ CRLF // 12/02/25 - Cintia Araujo adicionados Tipos '02','03','04','05' - GAP352
 		cQryVRJ  += " AND VRJ.VRJ_PEDCOM  <> ' ' "										+ CRLF
@@ -254,6 +258,9 @@ User Function CMVAUT04(aParam01)
 							DbSelectArea("VRJ")
 							DbGoto((cAlsVRJ)->R_E_C_N_O_)
 							RecLock("VRJ",.F.)
+							If VRJ->VRJ_STATUS == "C"
+								VRJ->VRJ_PEDCOM := ""	
+							Endif
 							VRJ->VRJ_XINTEG := Alltrim((cAlsVRJ)->VRJ_STATUS)
 							VRJ->(MsUnlock())
 						Else
