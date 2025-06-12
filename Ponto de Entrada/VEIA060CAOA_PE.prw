@@ -129,7 +129,7 @@ User Function VEIA060()
 		//	ConOut(cIdModel + " - " + cIdPonto)
 			If cIdModel == "MODEL_VRL"
 				If oObj:GetValue("VRL_XFORMA") == "PUT" .And. Empty(oObj:GetValue("VRL_XPLACA"))
-					Help( Nil , Nil ,"PLACAOBRIGAT" , , "Necess√°rio informar campo PLACA quando forma de pagamento for igual a PUT.",1,0,Nil, Nil, Nil, Nil,Nil , {"Informar campo de placa de ve√≠culo."} ) 
+					Help( Nil , Nil ,"PLACAOBRIGAT" , , "Necess·rio informar campo PLACA quando forma de pagamento for igual a PUT.",1,0,Nil, Nil, Nil, Nil,Nil , {"Informar campo de placa de ve√≠culo."} ) 
 					Return .F. 
 				EndIf 
 			EndIf 
@@ -159,8 +159,8 @@ User Function VEIA060()
 					If FWFldGet("VRL_CANCEL") <> "1" 							// --> 1 = Titulo Cancelado 
 						If Empty(FWFldGet("VRK_CHASSI"))
 							If FWFldGet("VRL_E1VALO")
-								MsgAlert("O 'Tipo Venda' (VRJ_TIPVEN) est√° cadastrado com um dos tipos ["+cTpVdNaoPe+"]  .e.  o campo 'Chassi' (VRK_CHASSI) n√£o est√° preenchido !!!" + Chr(13)+Chr(10) + Chr(13)+Chr(10) + ;
-										"Preencha o campo 'Chassi' para grava√ß√£o do Pedido de Venda.", "VEIA060CAOA_PE.prw")
+								MsgAlert("O 'Tipo Venda' (VRJ_TIPVEN) est· cadastrado com um dos tipos ["+cTpVdNaoPe+"]  .e.  o campo 'Chassi' (VRK_CHASSI) n„o est· preenchido !!!" + Chr(13)+Chr(10) + Chr(13)+Chr(10) + ;
+										"Preencha o campo 'Chassi' para gravaÁ„o do Pedido de Venda.", "VEIA060CAOA_PE.prw")
 								xRet := .F.
 							EndIf
 						EndIf
@@ -192,7 +192,12 @@ User Function VEIA060()
 					Processa( {|| U_ZVEIF007(VRJ->VRJ_PEDCOM) }, 'Processando...', "Aguarde enquanto o pedido de venda È excluido")
 				EndIf
 				//EndIf
-				VRJ->VRJ_PEDCOM := " "
+				//U_CMVAUT04(VRJ->VRJ_PEDIDO)
+				StartJob("U_CMVAUT04", GetEnvServer(), .F.,VRJ->VRJ_PEDIDO)
+				//If VRJ->VRJ_XINTEG <> 'E'
+				//	VRJ->VRJ_PEDCOM := " "
+				//Endif
+
 				MsgAlert("Pedido Cancelado","AtenÁ„o")
 			endif
 		EndCase
