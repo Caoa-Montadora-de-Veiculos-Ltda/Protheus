@@ -77,7 +77,7 @@ Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Inicio "+DtoC(da
    cQuery += " A1_MSBLQL      AS MSBLQL "                               + CRLF
    cQuery += " FROM "	+ retSQLName("SA1") + " SA1"					      + CRLF
    cQuery += " WHERE SA1.A1_FILIAL = '" + xFilial("SA1") + "'" 	      + CRLF
-   cQuery += " 	AND	SA1.A1_XINTEG NOT IN ('N', ' ', 'X')"	       			+ CRLF // TESTE
+   cQuery += " 	AND	SA1.A1_XINTEG NOT IN ('N', ' ', 'X')"	       	+ CRLF // GAP331 - So enviara clientes com o campo A1_XINTEG preenchidos com 'S'
    cQuery += " 	AND	SA1.D_E_L_E_T_ = ' '"						      	+ CRLF
 
    If !Empty(cCodigo)

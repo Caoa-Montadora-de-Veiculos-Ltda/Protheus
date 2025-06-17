@@ -281,16 +281,17 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
 				EndIf
 
             ENDDO
-/* GAP331 - Envio de carga para RGLOG - Após o envio de carga, descomentar */
+
+            /* Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar - COMENTAR DAQUI */
             If !IsBlind()  .AND.  Funname() <> "ZPECF023"
                 ApMsgInfo("Produto integrado a RgLog com Sucesso")
             EndIf
-
+            // Comentar até aqui
 		Else
 
 			Aadd(aErrRg, aResRg[2]) 
-            ApMsgInfo(aResRg[2])        // GAP331 - para apresentar erro de integração também na tela
-			NotificaFalha(aResRg[2])    // GAP331 - Envio de carga para RGLOG - Após o envio de carga, descomentar
+            ApMsgInfo(aResRg[2])        // Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
+			NotificaFalha(aResRg[2])    // Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
             		
 		EndIf
 
