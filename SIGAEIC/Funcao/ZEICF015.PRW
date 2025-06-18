@@ -466,29 +466,42 @@ Return
 
 
 /*retorna o cabecado da nota */
-static function ZCSPFS05(aNfMae, aPesoT, nValMerc)
+static function ZCSPFS05(aNfMae, aPesoT, nValMerc  )
      Local aCab := {}
      Local cSer := aNfMae[1, Ascan(aNfMae[1], {|x| x[1] == "F1_SERIE"}), 2] //AllTrim(EasyGParam("MV_SER_NFE"))
-     Local cDoc := NxTSx5Nota(cSer, .T., "1")
+     Local cDoc := ""//NxTSx5Nota(cSer, .T., GetNewPar("MV_TPNRNFS","1"))
+     //Local cTipoNf  := SuperGetMv("MV_TPNRNFS")
+     
+     Private cNFiscal  := ""
+     Private cSerie    := cSer
+     Private cFormul   := "S"
+     Private dDEmissao := dDataBase
+     Private l103Auto  := .T.
+     Private cNumero:= ""
+	Private cEspecie := aNfMae[1, Ascan(aNfMae[1], {|x| x[1] == "F1_ESPECIE"}), 2]
+	
+     cNumero := U_EICNumNf(.T.,cSerie,cNFiscal,,SerieNfId("SF1",4,"F1_SERIE",dDEmissao,cEspecie,cSerie) )
+		     
+     cDoc := cNumero //cNFiscal
 
-     aAdd(aCab,{"F1_FILIAL"	,xFilial("SF1")          ,Nil})
-     aAdd(aCab,{"F1_TIPO"	,"N"	                    ,Nil})
-     aAdd(aCab,{"F1_FORMUL"	,"S"                     ,Nil})
-     aAdd(aCab,{"F1_DOC"		,cDoc                    ,Nil})//_cNota
-     aAdd(aCab,{"F1_SERIE"	,cSer                    ,Nil})// coloca no layout
-     aAdd(aCab,{"F1_EMISSAO"	,dDataBase               ,Nil})
-     aAdd(aCab,{"F1_DTDIGIT"	,dDataBase		   	,Nil})
-     aAdd(aCab,{"F1_FORNECE"	,aNfMae[1, Ascan(aNfMae[1], {|x| x[1] == "F1_FORNECE"}), 2]         ,Nil})//cFor
-     aAdd(aCab,{"F1_LOJA"	,aNfMae[1, Ascan(aNfMae[1], {|x| x[1] == "F1_LOJA"   }), 2]         ,Nil})//cLoja
-     aAdd(aCab,{"F1_ESPECIE"	,aNfMae[1, Ascan(aNfMae[1], {|x| x[1] == "F1_ESPECIE"}), 2]         ,NIL})
+     aAdd(aCab,{"F1_FILIAL"	,xFilial("SF1")                                             ,Nil})
+     aAdd(aCab,{"F1_TIPO"	,"N"	                                                       ,Nil})
+     aAdd(aCab,{"F1_FORMUL"	,cFormul                                                    ,Nil})
+     aAdd(aCab,{"F1_DOC"		,cDoc                                                       ,Nil})//_cNota
+     aAdd(aCab,{"F1_SERIE"	,cSer                                                       ,Nil})// coloca no layout
+     aAdd(aCab,{"F1_EMISSAO"	,dDEmissao                                                  ,Nil})
+     aAdd(aCab,{"F1_DTDIGIT"	,dDEmissao		   	                                   ,Nil})
+     aAdd(aCab,{"F1_FORNECE"	,aNfMae[1, Ascan(aNfMae[1], {|x| x[1] == "F1_FORNECE"}), 2] ,Nil})//cFor
+     aAdd(aCab,{"F1_LOJA"	,aNfMae[1, Ascan(aNfMae[1], {|x| x[1] == "F1_LOJA"   }), 2] ,Nil})//cLoja
+     aAdd(aCab,{"F1_ESPECIE"	,aNfMae[1, Ascan(aNfMae[1], {|x| x[1] == "F1_ESPECIE"}), 2] ,NIL})
 
      //segunda parte
      Aadd(aCab, {"F1_TRANSP" , SW6->W6_TRANS                                                , })
      Aadd(aCab, {"F1_PLIQUI" , aPesoT[1]                                                    , })
      Aadd(aCab, {"F1_PBRUTO" , aPesoT[2]                                                    , })
      Aadd(aCab, {"F1_VALMERC", nValMerc                                                     , })
-     aAdd(aCab, {"F1_TPFRETE"	,aNfMae[1, Ascan(aNfMae[1], {|x| x[1] == "F1_TPFRETE"}), 2]  ,NIL})
-     aAdd(aCab, {"F1_XHAWB " ,SW6->W6_HAWB    ,"" })
+     aAdd(aCab, {"F1_TPFRETE", aNfMae[1, Ascan(aNfMae[1], {|x| x[1] == "F1_TPFRETE"}), 2]  ,NIL})
+     aAdd(aCab, {"F1_XHAWB " , SW6->W6_HAWB    ,"" })
 Return aCab
 
 
@@ -1336,7 +1349,7 @@ Static Function ZCMVFS04(cInvoice, cCont)
           Aadd(aIt, {"D1_VALIMP5", nVCof                                                                ,})
 
           //icm
-          Aadd(aIt, {"D1_BASEICM", ZCMVFS10(aNfMae[nLin], "D1_BASEICM") * (cQr)->ZM_QTDE                  ,})
+          Aadd(aIt, {"D1_BASEICM", ZCMVFS10(aNfMae[nLin], "D1_BASEICM") * (cQr)->ZM_QTDE                 ,})
           Aadd(aIt, {"D1_PICM"   , aNfMae[nLin, Ascan(aNfMae[nLin], {|x| x[1] == "D1_PICM"}), 2]        ,})
           Aadd(aIt, {"D1_VALICM" , nVicm                   ,})
 
@@ -1369,18 +1382,29 @@ Return
 static function ZCMVFS05(aNfMae, aPesoT, nValMerc)
      Local aCab := {}
      Local cSer := AllTrim(EasyGParam("MV_SER_NFE"))
-     Local cDoc := NxTSx5Nota(cSer, .T., "1")
-
-     aAdd(aCab,{"F1_FILIAL"	,xFilial("SF1")          ,Nil})
-     aAdd(aCab,{"F1_TIPO"	,"N"	                    ,Nil})
-     aAdd(aCab,{"F1_FORMUL"	,"S"                     ,Nil})
-     aAdd(aCab,{"F1_DOC"		,cDoc                    ,Nil})//_cNota
-     aAdd(aCab,{"F1_SERIE"	,cSer                    ,Nil})// coloca no layout
-     aAdd(aCab,{"F1_EMISSAO"	,dDataBase               ,Nil})
-     aAdd(aCab,{"F1_DTDIGIT"	,dDataBase		   	,Nil})
-     aAdd(aCab,{"F1_FORNECE"	,aNfMae[1, Ascan(aNfMae[1], {|x| x[1] == "F1_FORNECE"}), 2]                    ,Nil})//cFor
-     aAdd(aCab,{"F1_LOJA"	,aNfMae[1, Ascan(aNfMae[1], {|x| x[1] == "F1_LOJA"}), 2]   	             ,Nil})//cLoja
-     aAdd(aCab,{"F1_ESPECIE"	,aNfMae[1, Ascan(aNfMae[1], {|x| x[1] == "F1_ESPECIE"}), 2]         ,NIL})
+     Local cDoc := "" //NxTSx5Nota(cSer, .T., GetNewPar("MV_TPNRNFS","1"))
+   
+     Private cNFiscal  := ""
+     Private cSerie    := cSer
+     Private cFormul   := "S"
+     Private dDEmissao := dDataBase
+     Private l103Auto  := .T.
+     Private cNumero   := ""
+	Private cEspecie  := aNfMae[1, Ascan(aNfMae[1], {|x| x[1] == "F1_ESPECIE"}), 2]
+	
+     cNumero := U_EICNumNf(.T.,cSerie,cNFiscal,,SerieNfId("SF1",4,"F1_SERIE",dDEmissao,cEspecie,cSerie) )
+		     
+     cDoc := cNumero //cNFiscal
+     aAdd(aCab,{"F1_FILIAL"	,xFilial("SF1")                                             ,Nil})
+     aAdd(aCab,{"F1_TIPO"	,"N"	                                                       ,Nil})
+     aAdd(aCab,{"F1_FORMUL"	,cFormul                                                    ,Nil})
+     aAdd(aCab,{"F1_DOC"		,cDoc                                                       ,Nil})//_cNota
+     aAdd(aCab,{"F1_SERIE"	,cSer                                                       ,Nil})// coloca no layout
+     aAdd(aCab,{"F1_EMISSAO"	,dDEmissao                                                  ,Nil})
+     aAdd(aCab,{"F1_DTDIGIT"	,dDEmissao 		   	                                   ,Nil})
+     aAdd(aCab,{"F1_FORNECE"	,aNfMae[1, Ascan(aNfMae[1], {|x| x[1] == "F1_FORNECE"}), 2] ,Nil})//cFor
+     aAdd(aCab,{"F1_LOJA"	,aNfMae[1, Ascan(aNfMae[1], {|x| x[1] == "F1_LOJA"   }), 2] ,Nil})//cLoja
+     aAdd(aCab,{"F1_ESPECIE"	,aNfMae[1, Ascan(aNfMae[1], {|x| x[1] == "F1_ESPECIE"}), 2] ,NIL})
 
      //segunda parte
      Aadd(aCab, {"F1_TRANSP" , SW6->W6_TRANS                                                , })
@@ -1819,3 +1843,386 @@ Static function ZCMVFS13()
 Return
 
 
+
+
+User Function EICNumNf(lFirst,cSerie,cNumNFs,lECF,cSerieId)
+
+Local lUsaNewKey	:= GetSx3Cache("F2_SERIE","X3_TAMANHO") == 14 // Verifica se o novo formato de gravacao do Id nos campos _SERIE esta em uso
+Local aArea     	:=GetArea()
+Local cDocRet   	:=Space(Len(SD9->D9_DOC))
+Local lTravou   	:= .F.
+Local lLockOK   	:= .T.                    // Controla se o lock no SD9 foi feito com sucesso
+Local cAliasNew 	:= ""
+Local cQuery    	:= ""
+Local nTentativas	:= 0
+Local nX         	:= 0
+Local nPosSerie  	:= 0                    // Posicao da serie no array aSerieSD9
+Local dDtVazia   	:= CToD("")
+Local cNumNSU    	:= Space(10)
+Local lLockX5    	:= .F.
+Local cFilSx5	 	:= xFilial("SX5")
+Local aServico   	:= {"NFSC","NTSC","NTST","RMD","CF","RPS","SPED","NFCEE"}  //De acordo NSU - RICMS SC
+Local lServico   	:= .F.
+Local lEstado    	:= SuperGetMV("MV_ESTADO") == "SC"
+Local lChgX5FIL  	:= ExistBlock("CHGX5FIL")
+Local lGrpCNPJ  	:= MaIsNumCgc()// Verifica a utilizacao da numeracao por Agrupamento por CNPJ
+Local nLenSerie  	:= IIf(lUsaNewKey , Len(SD9->D9_SDOC) , Len(SD9->D9_SERIE) )
+Local cCondWhere 	:= ""
+Local lVldSX5Num 	:= .T.
+Local lLockByFil	:= !Empty(xFilial("SD9"))
+Local cLockByName	:= "A461NUMNF"
+Local lMA461NNF		:= ExistBlock("MA461NNF")
+Local lD9DocExcl	:= SD9->(ColumnPos("D9_DOCEXCL")) > 0
+Local lNotaManOk	:= .F.
+If Type("lMudouNum") == "U"
+	Private lMudouNum := .F.
+EndIf
+
+Private ASERIESD9 := {{cSerie,Replicate("0",Len(SD9->D9_DOC))}}
+
+Default lFirst   := .T.
+Default cMin460D := Replicate("0",Len(SD9->D9_DOC))
+Default cNumNFs  := ""
+Default lECF     := .F.
+Default cSerieId := cSerie
+
+If Len(cSerie) < nLenSerie
+	cSerie := PadR(cSerie, nLenSerie)
+EndIf
+
+If Len(cSerieId) < nLenSerie
+	cSerieId := PadR(cSerieId, nLenSerie)
+EndIf
+
+If lUsaNewKey
+	cCondWhere := If(lGrpCNPJ,'D9_CNPJ == "'+SM0->M0_CGC +'" .And. D9_SDOC == "' + cSerie + '" ';
+	,'D9_FILIAL == "'+xFilial("SD9")+'" .And. D9_SDOC == "' + cSerie + '" ' )
+Else
+	cCondWhere := If(lGrpCNPJ,'D9_CNPJ == "'+SM0->M0_CGC +'" .And. D9_SERIE == "' + cSerie + '" ';
+	,'D9_FILIAL == "'+xFilial("SD9")+'" .And. D9_SERIE == "' + cSerie + '" ' )
+EndIf
+
+//??????????????????????????????????????????????????????????????????????????????????????????
+//?Busca o maior numero do documento da serie informada caso ja tenha sido utilizada no dia?
+//??????????????????????????????????????????????????????????????????????????????????????????
+nPosSerie := aScan(aSerieSD9, { |x| x[01] == Trim(Upper(cSerie)) })
+
+If nPosSerie == 0
+   AADD(aSerieSD9,{Trim(Upper(cSerie)),cDocRet})
+Else
+   cMin460D  := aSerieSD9[nPosSerie][02]
+Endif
+
+//??????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????
+//? Caso atenda a consistencia abaixo, numeracao da nota deve ser buscada do SD9 e nao a que consta na tabela "01"		   ?
+//? Utilizado para estado de SC: caso seja alterdo o numero da nota e na incllusao da segunda, em sequencia,			   ?
+//? o numero nao for alterado, buscar novo numero da tabela SD9 e nao a proxima da digitacao do usuario.				   ?
+//? Ex. Ultima nota gerada foi 000030. A proxima nota o usuario altera o numero para 000035. Na sequencia, caso o usuario  ?
+//? nao altere o numero, devera ser gerada a 000031 e nao 000036.														   ?
+//??????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????
+If !lMudouNum .And. SuperGetMv("MV_TPNRNFS") == "3" .And. cMin460D <> Replicate("0",Len(SD9->D9_DOC)) .And. SuperGetMv("MV_MUDANUM",,.F.)
+	cMin460D := Replicate("0",Len(SD9->D9_DOC))
+EndIf
+
+dDatabOri:=dDataBase
+cFilOri  := xFilial("SD9")
+// Se cNumNFS estiver preenchido significa que o usuario alterou o numero da nota em MV_TPNRNFS == "3"
+// e o sistema deve respeitar o novo numero
+If !Empty(cNumNFs)
+
+	cAliasNew := GetNextAlias()
+	cQuery := "SELECT D9_DOC FROM " + RetSqlName( "SD9" )
+
+	If lGrpCNPJ // Utilizando o conceito de Agrupamento por CNPJ
+
+		cQuery += " WHERE D9_CNPJ   = '" + SM0->M0_CGC + "' AND "
+
+	Else
+
+		cQuery += " WHERE D9_FILIAL = '" + xFilial( "SD9" ) + "' AND "
+
+	Endif
+
+	If lUsaNewKey
+		cQuery += " D9_SDOC        = '" + cSerie + "'" + CRLF
+	Else
+		cQuery += " D9_SERIE       = '" + cSerie + "'" + CRLF
+	EndIf
+
+	cQuery += " AND D9_DTUSO   = '" + Space(8) + "'" + CRLF
+	cQuery += " AND D9_DOC    <> '" + cDocRet + "'" + CRLF
+	cQuery += " AND D9_DOC     = '" + cNumNFS + "'" + CRLF
+	cQuery += " AND D_E_L_E_T_ = ' '"
+
+	cQuery := ChangeQuery(cQuery)
+
+	dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),cAliasNew,.F.,.T.)
+	dbSelectArea(cAliasNew)
+	If !(Eof()) .And. !Empty((cAliasNew)->D9_DOC)
+		lNotaManOk := .T. //Indica que a numera??o informada manualmente foi localizada
+		// Guarda ultimo documento do dia anterior
+		cMin460D:=(cAliasNew)->D9_DOC
+		//????????????????????????????????????????????????????????????????????????????????????????
+		//?Armazena o maior numero do documento da serie para ser recuperado nas proximas vendas ?
+		//?desta serie                                                                           ?
+		//????????????????????????????????????????????????????????????????????????????????????????
+		nPosSerie := aScan(aSerieSD9, { |x| x[01] == Trim(Upper(cSerie)) })
+		If nPosSerie > 0
+		   aSerieSD9[nPosSerie][02] := cMin460D
+		Endif
+	EndIf
+
+	(cAliasNew)->( DBCloseArea() )
+	cQuery  := ""
+EndIf
+
+If !lNotaManOk //Caso n?o tenha sido informada a numera??o ou a informada n?o foi localizada, segue o controle padr?o.
+	// Obtem o ultimo documento do dia anterior para garantir que ira gerar documento maior
+
+	cAliasNew := GetNextAlias()
+	cQuery := "SELECT MAX(D9_DOC) D9_DOC FROM " + RetSqlName( "SD9" )
+	If lGrpCNPJ // Utilizando o conceito de Agrupamento por CNPJ
+
+		cQuery += " WHERE D9_CNPJ = '" + SM0->M0_CGC + "' AND "
+
+	Else
+		cQuery += " WHERE D9_FILIAL = '" + xFilial( "SD9" ) + "' AND "
+	Endif
+
+	If lUsaNewKey
+		cQuery += " D9_SDOC = '"+cSerie+"' AND "
+	Else
+		cQuery += " D9_SERIE = '"+cSerie+"' AND "
+	EndIf
+
+	If lD9DocExcl
+		cQuery += " ((D9_DTUSO <> '"+Space(8)+"' AND D9_DTUSO < '"+DTOS(dDataBase)+"') OR D9_DOCEXCL = 'S') AND "
+	Else
+		cQuery += " D9_DTUSO <> '"+Space(8)+"' AND D9_DTUSO < '"+DTOS(dDataBase)+"' AND "
+	EndIf
+
+	cQuery += " D9_DOC <> '"+cDocRet+  "' AND D_E_L_E_T_ = ' '"
+	cQuery := ChangeQuery(cQuery)
+
+	dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),cAliasNew,.F.,.T.)
+	dbSelectArea(cAliasNew)
+	If !(Eof()) .And. !Empty((cAliasNew)->D9_DOC)
+		// Guarda ultimo documento do dia anterior
+		cMin460D:=(cAliasNew)->D9_DOC
+		//????????????????????????????????????????????????????????????????????????????????????????
+		//?Armazena o maior numero do documento da serie para ser recuperado nas proximas vendas ?
+		//?desta serie                                                                           ?
+		//????????????????????????????????????????????????????????????????????????????????????????
+		nPosSerie := aScan(aSerieSD9, { |x| x[01] == Trim(Upper(cSerie)) })
+		If nPosSerie > 0
+		   aSerieSD9[nPosSerie][02] := cMin460D
+		Endif
+	EndIf
+	(cAliasNew)->( DBCloseArea() )
+	cQuery  := ""
+EndIf
+
+
+If lGrpCNPJ
+	cLockByName := "A461NUMNF_" + SM0->M0_CGC
+	//N?o considera o modo de compartilhamento da SD9 pois podem existir casos que uma ou mais filiais possuem o mesmo CNPJ.
+	//Possibilitando gera??o duplicada para filiais diferentes para o mesmo CNPJ.
+	lLockByFil	:= .F.
+EndIf
+
+
+// Efetua laco na numeracao garantindo utilizar um numero nao travado por nenhum usuario
+While .T.
+	// Trava chave para obter numero
+	If lFirst
+		While !LockByName(cLockByName,.T.,lLockByFil,.T.) .And. nTentativas <= 100
+			nTentativas++
+			Sleep(1000)
+		End
+		// Se apos 50 tentativas nao conseguir travar chave aborta sistema
+		If nTentativas >= 100
+			Final("A461NUMNF - Falha na tentativa na gera??o de novas numera??es na tabela SD9.")
+		EndIf
+	EndIf
+
+	If !lServico .And. lEstado .And. !lECF
+		//??????????????????????????????????????????????????????????????????????????????????????????
+		//?Busca o maior numero do NSU                                                             ?
+		//??????????????????????????????????????????????????????????????????????????????????????????
+
+		cAliasNew := GetNextAlias()
+		cQuery := " SELECT MAX(D9_NSU) D9_NSU FROM " + RetSqlName( "SD9" )
+		cQuery += " WHERE D9_FILIAL = '" + xFilial( "SD9" ) + "' AND "
+		cQuery += " D9_NSU <> '" + Space(Len(SD9->D9_NSU)) + "' AND D_E_L_E_T_ = ' '"
+		cQuery := ChangeQuery(cQuery)
+
+		dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),cAliasNew,.F.,.T.)
+		dbSelectArea(cAliasNew)
+		cNumNSU := IIf((!Eof() .And. !Empty((cAliasNew)->D9_NSU)),Soma1( D9_NSU, TamSX3("D9_NSU")[1]),"0000000001")
+		(cAliasNew)->( DBCloseArea() )
+		cQuery := ""
+	EndIf
+
+	// Numero das tentativas para obtencao de numero
+	nTentativas:=0
+	// Trava documentos
+	dbSelectArea("SD9")
+	If lGrpCNPJ
+
+		If lUsaNewKey
+			SD9->(dbSetOrder(9)) // D9_FILIAL+D9_SDOC+DTOS(D9_DTUSO)+D9_DOC
+		Else
+			SD9->(dbSetOrder(4)) // D9_FILIAL+D9_SERIE+DTOS(D9_DTUSO)+D9_DOC
+		EndIf
+
+		SD9->(dbSeek(SM0->M0_CGC+cSerie+DToS(dDtVazia)+cMin460d,.T.))
+
+	Else
+
+		If lUsaNewKey
+			SD9->(dbSetOrder(6)) // D9_FILIAL+D9_SDOC+DTOS(D9_DTUSO)+D9_DOC
+		Else
+			SD9->(dbSetOrder(1)) // D9_FILIAL+D9_SERIE+DTOS(D9_DTUSO)+D9_DOC
+		EndIf
+
+		SD9->(dbSeek(xFilial("SD9")+cSerie+DToS(dDtVazia)+cMin460d,.T.))
+
+	Endif
+
+	// Executa a Condicao conforme verificando se utiliza
+	While SD9->(! Eof()) .And. &cCondWhere
+	    lLockOK := .T.
+		lTravou := MsRLock() .AND. RecLock("SD9")
+		If lTravou
+		   lTravou  := Empty(D9_DTUSO)
+		Else
+		   lLockOK  := .F.
+		EndIf
+		If !lTravou
+			// Tenta os 50 primeiros registros, se todos estiverem com data de uso gravada
+			// forca chamada da funcao para criar novos registros
+			IF !Empty(D9_DTUSO)
+				nX++
+				IF nX > 50
+					Exit
+				Endif
+			Endif
+			If !InTransaction() .AND. lLockOK
+			   MsRUnLock()
+			EndIf
+			If !lMudouNum
+				SD9->( DBSkip() )
+			EndIf
+		Else
+			If D9_DOC > cMin460d .Or. lMudouNum
+				Exit
+			Else
+				lTravou:=.F.
+				If !InTransaction() .AND.  lLockOK
+				   MsRUnLock()
+				EndIf
+				SD9->( DBSkip() )
+			EndIf
+		EndIf
+	End
+	// Nao conseguiu achar nenhum numero. Deve criar numeros
+	If !lTravou
+		// Se nao conseguir numeracao pela segunda vez chama a Final
+		IF !lFirst
+			Final("A461NUMNF - Falha na reverva do pr?ximo n?mero dispon?vel da SD9.")
+		Endif
+		// Chama Processamento para criar numero
+		Processa({|lEnd| MA461MkNum(cSerie,cSerieId)},"Numeracao de Documentos","Gerando Numeracao no arquivo SD9",.F.)
+		// Apos criar numeros chama a funcao para obter numero
+		cDocRet := MA461NumNf(.F.,cSerie,cNumNFs,lECF,cSerieId)
+
+		// Retira trava
+		If lFirst
+			UnLockByName(cLockByName,.T.,lLockByFil,.T.)
+		EndIf
+		// Abandona laco
+		Exit
+	// Obtem numero e grava data
+	Else
+		cDocRet:=D9_DOC
+		If !lServico  .And. lEstado .And. !lECF
+			Replace D9_NSU     With cNumNSU
+		EndIf
+		If lGrpCNPJ
+			Replace D9_FILIAL With FWxFilial()
+			Replace D9_FILORI With SM0->M0_CODFIL
+		Endif
+		Replace D9_DTUSO   With dDataBase
+		Replace D9_USUARIO With "Num.Ocupado"
+		Replace D9_HORA    With StrTran(Left(Time(),5),':','')
+	Endif
+	If lMA461NNF
+		ExecBlock("MA461NNF",.F.,.F.,{cDocRet,"1"})
+	EndIf
+	If lFirst
+		UnLockByName(cLockByName,.T.,lLockByFil,.T.)
+	EndIf
+
+	If lUsaNewKey
+		lVldSX5Num := VldSX5Num(SD9->D9_DOC,SD9->D9_SDOC,.F.,SD9->D9_SERIE)
+	Else
+		lVldSX5Num := VldSX5Num(SD9->D9_DOC,SD9->D9_SERIE,.F.,SD9->D9_SERIE)
+    EndIf
+	// Valida a numeracao e termina a gravacao se o numero estiver OK
+	If lTravou .And. lVldSX5Num
+
+		SerieNfId("SD9",1,"D9_SERIE",,,, cSerieId )
+
+		Replace D9_USUARIO With cUserName
+		SD9->(dbCommit())
+		Exit
+	EndIf
+	nTentativas++
+	// Se apos 20 tentativas nao conseguir obter numero aborta sistema
+	IF nTentativas > 20
+		Final("A461NUMNF - Falha na reverva do pr?ximo n?mero dispon?vel da SD9.")
+	Endif
+End
+If ExistBlock("MA461NNF")
+	ExecBlock("MA461NNF",.F.,.F.,{cDocRet,"2"})
+EndIf
+
+//??????????????????????????????????????????????????????????????????????????
+//?Verifica o ponto de entrada para tratamento de filial do SX5            ?
+//??????????????????????????????????????????????????????????????????????????
+If lChgX5FIL
+	cFilSx5 := ExecBlock("CHGX5FIL",.f.,.f.)
+Endif
+
+//??????????????????????????????????????????????????????????????????????????
+//? Pesquisa a serie da nota selecionada                                   ?
+//??????????????????????????????????????????????????????????????????????????
+DbSelectArea( "SX5" )
+dbSetOrder(1)
+If lUsaNewKey
+	If MsSeek( cFilSx5 +"01"+SD9->D9_SDOC,.F. ) .And. SimpleLock("SX5") .And. lTravou
+		lLockX5 := RecLock("SX5")
+	EndIf
+Else
+	If MsSeek( cFilSx5 +"01"+SD9->D9_SERIE,.F. ) .And. SimpleLock("SX5") .And. lTravou
+		lLockX5 := RecLock("SX5")
+	EndIf
+EndIf
+//??????????????????????????????????????????????????????????????????????????
+//? Pega o proximo numero de nota fiscal disponivel                        ?
+//??????????????????????????????????????????????????????????????????????????
+If lLockX5
+	If lGrpCNPJ .OR. (Val(SD9->D9_DOC) >= Val(X5Descri()))
+		SX5->X5_DESCRI  := Somait(AllTrim(cDocRet))
+		SX5->X5_DESCSPA := Somait(AllTrim(cDocRet))
+		SX5->X5_DESCENG := Somait(AllTrim(cDocRet))
+	EndIf
+	//??????????????????????????????????????????????????????????????????????????
+	//? Libera o SX5                                                           ?
+	//??????????????????????????????????????????????????????????????????????????
+	SX5->(MsUnLock())
+EndIf
+
+RestArea(aArea)
+
+Return( cDocRet )
