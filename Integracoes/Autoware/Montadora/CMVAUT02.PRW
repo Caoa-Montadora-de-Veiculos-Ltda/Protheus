@@ -32,7 +32,7 @@ User Function CMVAUT02()
 		RpcSetEnv(_aMatriz[1],_aMatriz[2])
 			
 		If !LockByName("CMVAUT02")
-			Conout("JOB j� em Execu��o : CMVAUT02 " + DTOC(dDATABASE) + " - " + TIME() )
+			Conout("JOB ja em Execucao : CMVAUT02 " + DTOC(dDATABASE) + " - " + TIME() )
 			RpcClearEnv()
 			Return
 		EndIf	
@@ -95,7 +95,7 @@ User Function CMVAUT02()
 
         If !oWsdl:ParseURL( cWsURL )
             cRet  := '2'
-            cErro := 'N�o foi possivel acessar o WSDL '+oWsdl:cError
+            cErro := 'Nao foi possivel acessar o WSDL '+oWsdl:cError
 
             U_CAOA_MONITOR( cFilant,cRet,'001','004',cErro,'','0',cSoap ,0)
 
@@ -112,7 +112,7 @@ User Function CMVAUT02()
         aOps := oWsdl:ListOperations()
         If !oWsdl:SetOperation('Enviar')
             cRet  := '2'
-            cErro := 'N�o foi possivel setar a Opera��o Enviar '+oWsdl:cError
+            cErro := 'Nao foi possivel setar a Operacao Enviar '+oWsdl:cError
 
             U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro,'','0',cSoap ,0)
 
@@ -135,9 +135,9 @@ User Function CMVAUT02()
             
             cXmlNf:= "" 
             
-            IF qryNF->F2_EMISSAO <= '20241129'  // UsaColaboracao("1" )
-                cXmlNf:= XML_COL( qryNF->RECF2 )
-            EndIf
+            //IF qryNF->F2_EMISSAO <= '20241129'  // UsaColaboracao("1" )
+                //cXmlNf:= XML_COL( qryNF->RECF2 )
+            //EndIf
 
             If Empty(cXmlNf)
                 cXmlNf:= U_ZCONSXML( qryNF->F2_DOC, qryNF->F2_SERIE)
@@ -170,7 +170,7 @@ User Function CMVAUT02()
                 lRet := oWsdl:SendSoapMsg(cSoap)
                 IF !lRet
                     cRet  := '2'
-                    cErro := 'N�o foi possivel enviar o XML '+oWsdl:cError
+                    cErro := 'Nao foi possivel enviar o XML '+oWsdl:cError
                     nEnvErro++
                 Else
                     cRetMsg := Upper( oWsdl:GetSoapResponse() )
@@ -180,7 +180,7 @@ User Function CMVAUT02()
 
                     IF Empty(cRetMsg)
                         cRet  := '2'
-                        cErro := 'N�o encontrado mensagem de retorno'
+                        cErro := 'Nao encontrado mensagem de retorno'
                         nEnvErro++
                     Else
                         If Alltrim(cCdRet) == "1" .OR. Alltrim(cCdRet) == "0"
@@ -202,7 +202,7 @@ User Function CMVAUT02()
                 Endif
             Else 
                 cRet  := '2'
-                cErro := 'N�o foi possivel gerar o  XML !'
+                cErro := 'Nao foi possivel gerar o  XML !'
                 nEnvErro++
             EndIF
             
@@ -223,7 +223,7 @@ User Function CMVAUT02()
                             StrZero(nEnvSuce,6) +" - Registros com sucesso"  +CRLF+;
                             StrZero(nEnvErro,6) +" - Registros com erro"     +CRLF, "Processo finalizado! [ZFATF027] ")
         Else
-            FWAlertInfo("N�o h� dados para envio", "Verifique par�metros")
+            FWAlertInfo("Nao ha dados para envio", "Verifique parametros")
         EndIf
     EndIf
 Return

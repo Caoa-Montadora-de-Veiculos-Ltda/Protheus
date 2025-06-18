@@ -64,7 +64,7 @@ User Function CMVAUT04(aParam01)
 	cQryVRJ  := " "
 	cQryVRJ  += " SELECT * FROM "+RetSQLname("VRJ") +" VRJ "							+ CRLF
 	cQryVRJ  += " WHERE VRJ.VRJ_FILIAL =  '"+xFilial('VRJ')+"' "						+ CRLF
-	If !Empty(cPedVRJ)
+	If !Empty(cPedVRJ) .and. ValType(cPedVRJ) == 'C'
 		cQryVRJ  += " AND VRJ.VRJ_PEDIDO  =  '" + cPedVRJ + "' "						+ CRLF
 	Else
 		cQryVRJ  += " AND VRJ.VRJ_STATUS NOT IN ('P','O','L') "							+ CRLF //P=Pend.Aprovacao; O=Pre-Aprovado; L=Aprovado
