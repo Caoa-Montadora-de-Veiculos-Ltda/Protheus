@@ -327,7 +327,7 @@ FWMVCRotAuto(oModel					,; //Model
 
 If lMsErroAuto            
 	_aError   := oModel:GetErrorMessage()
-	cErro +=  "Id do formulário de origem:" + ' [' + AllToChar( _aError[1]  ) + ']'+CRLF 
+	cErro :=  "Id do formulário de origem:" + ' [' + AllToChar( _aError[1]  ) + ']'+CRLF 
 	cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( _aError[2]  ) + ']'+CRLF
 	cErro +=  "Id do formulário de erro:  " + ' [' + AllToChar( _aError[3]  ) + ']'+CRLF
 	cErro +=  "Id do campo de erro:       " + ' [' + AllToChar( _aError[4]  ) + ']'+CRLF
