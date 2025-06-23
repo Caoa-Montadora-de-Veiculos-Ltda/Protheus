@@ -2,8 +2,25 @@
 #include "protheus.ch"
 #include "Topconn.ch"
 
-//Visualizar XML
-//https://jsonformatter.org/xml-viewer
+/*/{Protheus.doc} ZCMV_NFESEFAZ
+Geração XML Nota Fiscal Peças 
+@author 	
+@since 		
+@version 	 
+@param 		 
+@project    
+@type 		user function
+@obs 
+@menu       Nao Informado
+@return		Nulo
+@history    DAC Denilso - 	20/05/2025 GAP383 - Incluir descricao do motor na DANFE de veículos
+							Alteração na forma de erar os itens, incluído informações em Motor e deixado aberto para incluir informações em Bateria
+
+@Obs		Visualizar XML
+			https://jsonformatter.org/xml-viewer
+
+/*/
+
 
 User Function ZCSP_NFESEFAZ()
 Local aProd   		:= PARAMIXB[1]
@@ -57,7 +74,8 @@ Local cEntrega		:= ""
 	//ConOut('aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999"')
 	If aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999" //.And. !(cEicMsg2 $ cMensCli)
 		ZCARMSGIMP(aNota, aComb, @aEspVol, @aDetPag, @cMensCli, cCodCli, cLoja)
-	Else 
+	Else  
+		//GAP383 - Incluir descricao do motor na DANFE de veículos
 		//Dados referente a produto e aObsCont serão tratado função ZINFOADPR1
 		ZINFOADPRD(@aProd, @aObsCont, @cMensFis, @cMensCli, aNota, aComb, aEspVei, lVeic, lAlpha, cCodCli, cLoja, cCondAlp)
 		If aNota[5] $"N/B"
@@ -104,10 +122,22 @@ Local cEntrega		:= ""
 
 Return aRetorno
 
-
-//		Tratativa para colocar os dados abaixo em Informações adicionais do Produto
-//      e ser Impresso na DANFE, incluindo espaços na descrição para impressão da Danfe ficar colunado
-// 		Deixamos com 35 pois a Variavél na Impressão da DANFE MAXITEMC está com 35
+/*/{Protheus.doc} ZINFOADPRD
+Geração XML Nota Fiscal Peças 
+@author 	
+@since 		
+@version 	 
+@param 		 
+@project    
+@type 		Static function
+@obs 
+@return		Nulo
+@history    DAC Denilso - 	20/05/2025 GAP383 - Incluir descricao do motor na DANFE de veículos
+							Alteração na forma de erar os itens, incluído informações em Motor e deixado aberto para incluir informações em Bateria
+@Obs		Tratativa para colocar os dados abaixo em Informações adicionais do Produto
+			e ser Impresso na DANFE, incluindo espaços na descrição para impressão da Danfe ficar colunado
+			Deixamos com 35 pois a Variavél na Impressão da DANFE MAXITEMC está com 35
+/*/
 Static Function ZINFOADPRD(aProd, aObsCont, cMensFis, cMensCli, aNota, _aComb, _aEspVei, _lVeic, _lAlpha, _cCodCli, _cLoja, _cCondAlp)
 Local _cGrupoVeic	:= AllTrim(SuperGetMv("MV_GRUVEI",,"VEIA"))			As Character
 Local _cGrupoMotor	:= AllTrim(SuperGetMv("CAOA_GPMOT",,"020C_"))		As Character
@@ -182,7 +212,20 @@ End Sequence
 Return _lRet 
 
 
-//localizar o Motor e veiculo  Nota de Entrada e Importação 
+/*/{Protheus.doc} ZINFVEIC01
+Localizar o Motor e veiculo  Nota de Entrada e Importação  
+@author 	
+@since 		
+@version 	 
+@param 		 
+@project    
+@type 		Static function
+@obs 
+@return		Nulo
+@history    DAC Denilso - 	20/05/2025 GAP383 - Incluir descricao do motor na DANFE de veículos
+							Alteração na forma de erar os itens, incluído informações em Motor e deixado aberto para incluir informações em Bateria
+@Obs		
+/*/
 Static Function ZINFVEIC01(aNota, aProd, _aTes, _cItem, _cCodCli, _cLoja, _cVeiTes)
 Local _cAliasPesq	:= GetNextAlias()				As Character
 Local _cLeft		:= ""							As Character
@@ -342,7 +385,21 @@ If Select(_cAliasPesq) <> 0
 Endif  
 Return _aRet
 
-//localizar o Motor e veiculo  Nota de Entrada e Importação 
+
+/*/{Protheus.doc} ZINFCHASSI
+Localizar o Motor e veiculo  Nota de Entrada e Importação 
+@author 	
+@since 		
+@version 	 
+@param 		 
+@project    
+@type 		Static function
+@obs 
+@return		Nulo
+@history    DAC Denilso - 	20/05/2025 GAP383 - Incluir descricao do motor na DANFE de veículos
+							Alteração na forma de erar os itens, incluído informações em Motor e deixado aberto para incluir informações em Bateria
+@Obs		
+/*/
 Static Function ZINFCHASSI(aNota, aProd, _aTes, _cItem, _cCodCli, _cLoja, _cVeiTes)
 Local _cAliasPesq	:= GetNextAlias()				As Character
 Local _cRet			:= ""							As Character
@@ -453,8 +510,20 @@ Endif
 Return _aAuxPrd
 
 
-
-//retornar a serie caso motor
+/*/{Protheus.doc} ZCARREGSZK
+Retornar a serie caso motor
+@author 	
+@since 		
+@version 	 
+@param 		 
+@project    
+@type 		Static function
+@obs 
+@return		Nulo
+@history    DAC Denilso - 	20/05/2025 GAP383 - Incluir descricao do motor na DANFE de veículos
+							Alteração na forma de erar os itens, incluído informações em Motor e deixado aberto para incluir informações em Bateria
+@Obs		
+/*/
 Static Function ZCARREGSZK(_cNota, _cSerie, _cCodProd)
 Local _cAliasPesq	:= GetNextAlias()				As Character
 Local _cStatus 		:= "F"							As Character//A=Aberto;E=Enviado;F=Faturado;C=Cancelado;B=Bloqueado;R=Reprocessado                                                            
@@ -533,7 +602,20 @@ Return _aAxuSZK
  				
 
 
-//retornar a serie caso motor
+
+/*/{Protheus.doc} ZCARREGVV0
+Retornar a serie caso motor
+@author 	
+@since 		
+@version 	 
+@param 		 
+@project    
+@type 		Static function
+@obs 
+@return		Nulo
+@history    DAC Denilso - 	20/05/2025 GAP383 - Incluir descricao do motor na DANFE de veículos
+							Alteração na forma de erar os itens, incluído informações em Motor e deixado aberto para incluir informações em Bateria
+@Obs		/*/
 Static Function ZCARREGVV0(_cObsNF)
 Local _cAliasPesq	:= GetNextAlias()				As Character
 Local _cRet			:= ""							As Character
@@ -567,8 +649,20 @@ Endif
 Return _cRet
 
 
-
-//Localizar nota fiscal origem quando for devolução
+/*/{Protheus.doc} ZCARREGSD1
+Retornar a serie caso motor
+@author 	
+@since 		
+@version 	 
+@param 		 
+@project    
+@type 		Static function
+@obs 
+@return		Nulo
+@history    DAC Denilso - 	20/05/2025 GAP383 - Incluir descricao do motor na DANFE de veículos
+							Alteração na forma de erar os itens, incluído informações em Motor e deixado aberto para incluir informações em Bateria
+@Obs		
+/*/
 Static Function ZCARREGSD1(_cNota, _cSerie, cCodCli, cLoja)
 Local _cAliasPesq	:= GetNextAlias()				As Character
 Local _cRet			:= ""							As Character
@@ -616,7 +710,20 @@ Return _cRet
 
 
 
-// Monta mensagem específica para importação
+/*/{Protheus.doc} ZCARMSGIMP
+Monta mensagem específica para importação
+@author 	
+@since 		
+@version 	 
+@param 		 
+@project    
+@type 		Static function
+@obs 
+@return		Nulo
+@history    DAC Denilso - 	20/05/2025 GAP383 - Incluir descricao do motor na DANFE de veículos
+							Alteração na forma de erar os itens, incluído informações em Motor e deixado aberto para incluir informações em Bateria
+@Obs		Foi separado a geração de importação para posterior adequação as funcionalidade incluídas no GAP183
+/*/
 Static Function ZCARMSGIMP(aNota, aComb, aEspVol, aDetPag,cCodCli, cLoja, cMensCli)
 Local _cEicMsg1     := SuperGetMv('CMV_EICMS1',.F.,"101/102/201/202/203/204/205") 	As Character
 Local _cAliasPesq	:= GetNextAlias()				As Character
