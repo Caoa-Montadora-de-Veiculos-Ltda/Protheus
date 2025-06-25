@@ -21,7 +21,6 @@ Geração XML Nota Fiscal Peças
 
 /*/
 
-
 User Function ZCSP_NFESEFAZ()
 Local aProd   		:= PARAMIXB[1]
 Local cMensCli		:= PARAMIXB[2]
@@ -140,7 +139,7 @@ Geração XML Nota Fiscal Peças
 /*/
 Static Function ZINFOADPRD(aProd, aObsCont, cMensFis, cMensCli, aNota, _aComb, _aEspVei, _lVeic, _lAlpha, _cCodCli, _cLoja, _cCondAlp)
 Local _cGrupoVeic	:= AllTrim(SuperGetMv("MV_GRUVEI",,"VEIA"))			As Character
-Local _cGrupoMotor	:= AllTrim(SuperGetMv("CAOA_GPMOT",,"020C_"))		As Character
+Local _cGrupoMotor	:= AllTrim(SuperGetMv("CAOA_GPMOT",,"020C;"))		As Character
 Local _cGrupoBateria:= AllTrim(SuperGetMv("CAOA_GPBAT",,""))			As Character
 Local _cVeiTes		:= AllTrim(SuperGetMv('CMV_VEITS1',,.F.,"703/"))	As Character 
 Local _cGrpPrd															As Character
