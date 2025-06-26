@@ -368,10 +368,10 @@ Begin Sequence
 		Endif 	
 		/*
 			//If (_cAliasPesq)->NREGSW6 == 0
-			cCmd    := Posicione("SW6", 1, SF1->F1_FILIAL + cHawb, "W6_DI_NUM")
+			cCmd    := Posicione("SW6", 1, SF1->F1_FILIAL + _cHawb, "W6_DI_NUM")
 			if !Empty(cCmd)
-				dDtDi   := Posicione("SW6", 1, SF1->F1_FILIAL + cHawb, "W6_DTREG_D")
-				cDesemb := Posicione("SW6", 1, SF1->F1_FILIAL + cHawb, "W6_LOCALN")
+				dDtDi   := Posicione("SW6", 1, SF1->F1_FILIAL + _cHawb, "W6_DTREG_D")
+				cDesemb := Posicione("SW6", 1, SF1->F1_FILIAL + _cHawb, "W6_LOCALN")
 				//cMensFis += "Declaração de Importação: " + Alltrim(cCmd) + "-" + Dtoc(dDtDi) + '-' + alltrim(cDesemb) + '-'
 			EndIf
 		*/
@@ -764,7 +764,7 @@ Begin Sequence
 	Endif
 	SW6->(DbSetOrder(1)) // W6_FILIAL+W6_HAWB
 	SYT->(DbSetOrder(1)) // YT_FILIAL+YP_COD_IMP
-	If !Empty(cHawb) .And. SW6->(DbSeek(xFilial("SW6") + cHawb ))
+	If !Empty(_cHawb) .And. SW6->(DbSeek(xFilial("SW6") + _cHawb ))
 		If SYT->(DbSeek(xFilial("SYT") + SW6->W6_IMPORT))
 			cEntrega := " LOCAL DA ENTREGA: " + Alltrim(SYT->YT_NOME)+ "- ENDERECO: "+Alltrim(SYT->YT_ENDE)+" "+ALLTRIM(STR(SYT->YT_NR_END))+;
 						", "+Alltrim(SYT->YT_BAIRRO)+","+Alltrim(SYT->YT_CIDADE)+"-"+Alltrim(SYT->YT_ESTADO) +" CEP: " +TRANSFORM(SYT->YT_CEP,"@R 99999-999") +;
