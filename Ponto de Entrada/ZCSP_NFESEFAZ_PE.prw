@@ -668,7 +668,8 @@ Local _cRet			:= ""							As Character
 
 Begin Sequence
  	BeginSql Alias _cAliasPesq				
- 	 	SELECT	ISNULL(SD1.R_E_C_N_O_,0) 	NREGSD1  			
+ 	 	SELECT	ISNULL(SD1.R_E_C_N_O_,0) 	NREGSD1
+				,ISNULL(SA1.R_E_C_N_O_,0) 	NREGSA1  			
  	 	FROM %table:SD1% SD1		
 		JOIN %Table:SF2% SF2 
 			ON  SF2.%notDel%
@@ -694,6 +695,7 @@ Begin Sequence
 		Break 
 	Endif 	
 	While (_cAliasPesq)->( !Eof() )
+		SA1->( dbGoTo( (_cAliasPesq)->NREGSA1 ) )
 		_cRet += Alltrim(SA1->A1_NOME) + " Local Retirada " + Alltrim(SA1->A1_END) + ;
 				" Bairro "+Alltrim(SA1->A1_BAIRRO)+ " Município " + Alltrim(SA1->A1_MUN) + ;
 				" Estado "+Alltrim(SA1->A1_EST) + " "
@@ -739,7 +741,7 @@ Local _dDtDi 										As Date
 
 Begin Sequence
 	BeginSql Alias _cAliasPesq
-		SELECT ISNULL(SD1.R_E_C_N_O_,0) 	NREGSF1  
+		SELECT ISNULL(SF1.R_E_C_N_O_,0) 	NREGSF1  
 		FROM %table:SF1% SF1
 		WHERE 	SF1.%NotDel%
 			AND SF1.F1_FILIAL 	= %xFilial:SF1%
