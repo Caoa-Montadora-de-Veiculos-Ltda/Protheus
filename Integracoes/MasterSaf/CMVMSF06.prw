@@ -4430,7 +4430,7 @@ Static Function fSAFX108(oSay)
 	cQ += CRLF + "            AND ((SD3.D3_CF     IN ('PR0','PR1' )      AND SD3.D3_TIPO IN  ('PA')) 
 	cQ += CRLF + "             OR  (SD3.D3_CF     IN ('PR0','PR1','RE1') AND SD3.D3_TIPO IN  ('PI')) )
 	cQ += CRLF + "            AND SD3.D_E_L_E_T_  = ' '           
-//	cQ += CRLF + "            AND SD3.D3_OP       LIKE '3649500%'" //'36481701%'   
+//	cQ += CRLF + "            AND SD3.D3_OP       IN ('55495301015') "//,'593033010001')
 	cQ += CRLF + "            AND SC2.C2_FILIAL   = SD3.D3_FILIAL      
 	cQ += CRLF + "            AND SC2.C2_NUM||SC2.C2_ITEM||SC2.C2_SEQUEN = SD3.D3_OP                            
 	cQ += CRLF + "            AND SC2.D_E_L_E_T_  = ' '          
@@ -4586,14 +4586,14 @@ Static Function fSAFX109(oSay)
 	Local _n1 := 1   
 
 	cQ :=        "SELECT SD3.D3_FILIAL, SD3.D3_COD, SD3.D3_TIPO, SD3.D3_UM, SD3.D3_CF, SD3.D3_OP, SD3.D3_EMISSAO, SC2.C2_PRODUTO,
-	cQ += CRLF + "       SUM(SD3.D3_QUANT ) D3_QUANT, SUM(SD3.D3_CUSTO1) D3_CUSTO1
+	cQ += CRLF + "       SUM(SD3.D3_QUANT ) D3_QUANT, SUM(SD3.D3_CUSTO1) D3_CUSTO, (SUM(SD3.D3_CUSTO1)/SUM(SD3.D3_QUANT)) D3_CUSTO1
 	cQ += CRLF + "  FROM " + RetSqlName("SD3") + " SD3, " + RetSqlName( "SC2" ) + " SC2"
 	cQ += CRLF + " WHERE SD3.D3_FILIAL   BETWEEN '" + cFilDe + "' AND '" + cFilAte + "' "      
 	cQ += CRLF + "   AND SD3.D3_ESTORNO  <> 'S'                           
 	cQ += CRLF + "   AND SD3.D3_EMISSAO  BETWEEN '" + dTos( dDataIni ) + "' AND '" + dTos( dDataFim ) + "' " 
 	cQ += CRLF + "   AND (SD3.D3_TIPO NOT  IN  ('PA','PI')  AND SD3.D3_CF IN ('PR0','PR1','RE1') )  
 	cQ += CRLF + "   AND SD3.D_E_L_E_T_  = ' '           
-//	cQ += CRLF + "   AND SD3.D3_OP       LIKE '3649500%'"  //3649500%'" //'36481701%'                          
+//	cQ += CRLF + "   AND SD3.D3_OP       IN ('55495301015') "//,'593033010001')
 	cQ += CRLF + "   AND SC2.C2_FILIAL   = SD3.D3_FILIAL      
 	cQ += CRLF + "   AND SC2.C2_NUM||SC2.C2_ITEM||SC2.C2_SEQUEN = SD3.D3_OP                            
 	cQ += CRLF + "   AND SC2.D_E_L_E_T_  = ' '          
@@ -4683,7 +4683,7 @@ Static Function fSAFX109(oSay)
 				nPosCmpCab:=PosCabArray(aItens,"QTD_PRODUZIDO")
 				aItens[Len(aItens)][nPosCmpCab][2] := Eval(bCmpZerado,"(cAliasTrb)->D3_QUANT")
 				nPosCmpCab:=PosCabArray(aItens,"VLR_UNIT")
-				aItens[Len(aItens)][nPosCmpCab][2] := Eval(bCalZerado,(cAliasTrb)->D3_CUSTO1/(cAliasTrb)->D3_QUANT )
+				aItens[Len(aItens)][nPosCmpCab][2] := (cAliasTrb)->D3_CUSTO1 ///(cAliasTrb)->D3_QUANT  //Eval(bCalZerado,(cAliasTrb)->D3_CUSTO1/(cAliasTrb)->D3_QUANT )
 				nPosCmpCab:=PosCabArray(aItens,"IND_PRODUTO_OP")
 				aItens[Len(aItens)][nPosCmpCab][2] := IND_PRODUTO("SB1")
 				nPosCmpCab:=PosCabArray(aItens,"COD_PRODUTO_OP")
@@ -4696,10 +4696,22 @@ Static Function fSAFX109(oSay)
 
 			cItem   := ""
 			aLinha  := aItens[Len(aItens)]
+
 			For _n1 := 1 to Len(aLinha)
-				cItem += Iif( Valtype(aLinha[_n1][2]) == "N", cValToChar(aLinha[_n1][2]), aLinha[_n1][2]) + Chr(9)
+ 				If Valtype(aLinha[_n1][2]) == "N"
+					If _n1 == 11
+						nTam := Len(cValToChar(aLinha[_n1][2])) 
+						cVal := StrTran( AllTrim( Str(aLinha[_n1][2],30,6) ),'.','')
+					Else
+						cVal := cValToChar(aLinha[_n1][2])
+					EndIf
+				EndIf
+
+				cItem += Iif( Valtype(aLinha[_n1][2]) == "N", cVal , aLinha[_n1][2]) + Chr(9)
 			Next _n1
 			FWrite(n2Handle, cItem + CRLF)
+
+			(cAliasTrb)->(dbSkip())
 		Enddo
 
 		cFimWhile := Time()
