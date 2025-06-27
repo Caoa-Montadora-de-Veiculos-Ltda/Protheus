@@ -93,7 +93,7 @@ User Function CMVAUT04(aParam01)
 
 		oWsdl := TWsdlManager():New()
 		oWsdl:lSSLInsecure := .T.
-
+		oWsdl:nTimeout := 5
 		If !oWsdl:ParseURL( cWsURL )
 
 			If lMsg
