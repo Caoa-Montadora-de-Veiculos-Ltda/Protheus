@@ -442,7 +442,7 @@ Begin Sequence
 		cCodFor  	:= PadR( cForn, TamSX3("ZD1_FORNEC")[1] )
 		cLojaFor 	:= PadR( cLoja, TamSX3("ZD1_LOJA")[1] )
 		cCodProd	:= PadR( (_cAlias)->D1_COD, TamSX3("ZD1_COD")[1] )
-		//cCodPrdFor	:= ConsPrdFor( cCodFor, cLojaFor, cCodProd ) //GAP331 - Consome a função para buscar o código do produto no fornecedor
+		cCodPrdFor	:= ConsPrdFor( cCodFor, cLojaFor, cCodProd ) //GAP331 - Consome a função para buscar o código do produto no fornecedor
 
 		Aadd(_aItens,JsonObject():new())
 
@@ -456,7 +456,7 @@ Begin Sequence
 		_aItens[_nPos]['nu_item'] 	        := _nItem
 		_aItens[_nPos]['cd_situacao'] 	    := "3"	//Fixo pelo exemplo RgLog
 		_aItens[_nPos]['cd_produto'] 	    := Alltrim((_cAlias)->D1_COD)
-		_aItens[_nPos]['cd_faixa'] 	        := cCodPrdFor	// GAP331 - Solicitada inclusao pela RGLog com o código do porduto no fornecedor
+		_aItens[_nPos]['cd_faixa'] 	        := Alltrim(cCodPrdFor)	// GAP331 - Solicitada inclusao pela RGLog com o código do porduto no fornecedor
 		_aItens[_nPos]['qt_produto']        := Alltrim(STR((_cAlias)->D1_QUANT))
 		_aItens[_nPos]['dt_fabricacao']     := ""
 		_aItens[_nPos]['id_sofre_inspecao'] := ""
@@ -805,23 +805,34 @@ Return Nil
 Static Function ConsPrdFor( cCodFor, cLojaFor, cCodProd )
 
 Local cRet := ""
+Local cAlias := GetNextAlias()
 
-If Select("SA5") <> 0
+If Select(cAlias) > 0
 
-	SA5->(DbCloseArea())
-
-EndIf
-
-DbSelectArea("SA5")
-SA5->(DbSetOrder(2)) // A5_FILIAL + A5_PRODUTO + A5_FORNECE + A5_LOJA
-
-If SA5->(DbSeek( xFilial("SA5") + cCodProd + cCodFor + cLojaFor ))
-
-	cRet := AllTrim(SA5->A5_CODPRF)
+	(cAlias)->(dbCloseArea())
 
 EndIf
 
-SA5->(DbCloseArea())
+cQry := "SELECT A5_CODPRF FROM " +RetSqlName("SA5")+" SA5 			" + CRLF
+cQry += "	WHERE SA5.A5_FILIAL = '" + FWxFilial("SA5") +"'			" + CRLF
+cQry += "	AND SA5.A5_PRODUTO	= '"  + alltrim(cCodProd)  + "'		" + CRLF
+cQry += "	AND SA5.A5_FORNECE = '"  + alltrim(cCodFor)  + "'		" + CRLF
+cQry += "	AND SA5.A5_LOJA = '"  + alltrim(cLojaFor)  + "'			" + CRLF
+cQry += "	AND SA5.D_E_L_E_T_ = ' '								" + CRLF
+cQry += "	ORDER BY R_E_C_N_O_ DESC								" + CRLF // Ordenação para pegar o último registro
+
+dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQry),cAlias,.T.,.F.)
+	
+dbSelectArea(cAlias)
+(cAlias)->(dbGoTop())
+
+If !(cAlias)->(!EOF())
+
+	cRet := (cAlias)->A5_CODPRF
+
+EndIf
+
+(cAlias)->(dbCloseArea())
 
 Return cRet
 
