@@ -72,7 +72,7 @@ Local cEntrega		:= ""
 	// Monta mensagem específica para importação
 	//ConOut('aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999"')
 	If aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999" //.And. !(cEicMsg2 $ cMensCli)
-		ZCARMSGIMP(aNota, aComb, @aEspVol, @aDetPag, @cMensCli, cCodCli, cLoja)
+		ZCARMSGIMP(@aProd, aNota, aComb, @aEspVol, @aDetPag, @cMensCli, @cMensFis, cCodCli, cLoja)
 	Else  
 		//GAP383 - Incluir descricao do motor na DANFE de veículos
 		//Dados referente a produto e aObsCont serão tratado função ZINFOADPR1
@@ -725,7 +725,7 @@ Monta mensagem específica para importação
 							Alteração na forma de erar os itens, incluído informações em Motor e deixado aberto para incluir informações em Bateria
 @Obs		Foi separado a geração de importação para posterior adequação as funcionalidade incluídas no GAP183
 /*/
-Static Function ZCARMSGIMP(aNota, aComb, aEspVol, aDetPag,cCodCli, cLoja, cMensCli)
+Static Function ZCARMSGIMP(aProd, aNota, aComb, aEspVol, aDetPag,cCodCli, cMensFis, cLoja, cMensCli)
 Local _cEicMsg1     := SuperGetMv('CMV_EICMS1',.F.,"101/102/201/202/203/204/205") 	As Character
 Local _cAliasPesq	:= GetNextAlias()				As Character
 Local _cHawb		:= ""							As Character
@@ -1064,9 +1064,9 @@ Begin Sequence
 			}}
 	Endif		
 End Sequence
-If Select(cAlias) <> 0
-	(cAlias)->(DbCloseArea())
-	Ferase(cAlias+GetDBExtension())
+If Select(_cAliasPesq) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
 Endif  
 Return Nil
 
