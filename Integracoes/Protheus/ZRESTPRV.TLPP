@@ -65,7 +65,7 @@ Static Function ZRESTPRVPR( _oJson, _cEmpFil, _cResp )
 Local _cEmpresa     := ""				As Character
 Local _cFilAtu      := ""				As Character
 Local _lRet			:= .F.				As Logical 	
-//Local _cRespLib		:= AllTrim( superGetMv( "CAOA_AUT1C"	, , ""		) )	
+Local _cRespLib		:= AllTrim( superGetMv( "CAOA_AUT1C"	, , ""		) )	
 
 Local _nPos
 Begin Sequence
@@ -103,12 +103,12 @@ Begin Sequence
 		Endif
 	EndIf
 	//Valida se esta cadastrado 
-	/*
-	If !_cResp	$ _cRespLib //.Or. ("_PRD" $ AllTrim(GetEnvServer()) .And. _cResp == STRZero(0,8))
+	
+	If !AllTrim(_cResp)	$ AllTrim(_cRespLib) //.Or. ("_PRD" $ AllTrim(GetEnvServer()) .And. _cResp == STRZero(0,8))
 		U_ZRETMsgJson("responsavel","Rensponsavel nao Autorizado")
         Break
 	Endif
-	*/
+	
 	//Verificar se existe cadastro fornecedor , o Genérico não sendo 
 	SA2->(DbSetOrder(3))  //FILIAL + CGC
 	// Valida os dados do oJson
