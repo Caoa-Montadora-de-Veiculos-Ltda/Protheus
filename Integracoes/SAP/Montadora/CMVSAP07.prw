@@ -17,7 +17,7 @@ Descricao / Objetivo:   WS Server de Inclusão de Lancto Contabil
 Doc. Origem:            MIT044 - R03PT - Especificação de Personalização - SAP - 07 - Contábil SAP x Protheus V3
 Solicitante:            CAOA
 Uso......:              Integrações SAP vs Protheus
-Obs......:				WS ja deve estar com alguma filial Aberta
+Obs......:				WS ja deve estar com alguma filial Aberta adicionada a Empresa na mensagem
 =====================================================================================
 */
  
@@ -63,7 +63,7 @@ WSMETHOD IncLancto WSRECEIVE WSDADOS WSSEND WSRETORNO WSSERVICE CMVSAP07
 		else
 		
 			AADD(aRetorno, "3"	 )//Status
-			AADD(aRetorno, "Empresa Protheus não encontrada" )//Msg
+			AADD(aRetorno, "Empresa Protheus não encontrada: " + _cFilAtu )//Msg
 		
 		ENDIF
 	RECOVER
