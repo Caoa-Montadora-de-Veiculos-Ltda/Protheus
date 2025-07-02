@@ -1447,6 +1447,9 @@ while !(cAliasNF)->(Eof())
 				cMsgSoap	:= encodeUtf8( cMsgSoap )
 			Endif
 		EndIf
+	Else
+		lContinua := .F.
+		FWAlertError("Erro de Integracao SAP" + CRLF + AllTrim(cHttpError), "Atencao" )
 	endif
 	
 	If lContinua
