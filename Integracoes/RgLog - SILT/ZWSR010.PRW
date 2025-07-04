@@ -268,7 +268,7 @@ If (_cAlias)->(!EOF())
 			oJsEnt['recebimento']['nu_nota_fiscal']       := Alltrim((_cAlias)->D1_DOC)
 			oJsEnt['recebimento']['nu_serie_nf']          := ALLTRIM((_cAlias)->D1_SERIE)
 			oJsEnt['recebimento']['nu_agenda'] 	          := ""   
-			oJsEnt['recebimento']['dt_emissao']           := Substr((_cAlias)->F1_EMISSAO,7,2)+"/"+Substr((_cAlias)->F1_EMISSAO,5,2)+"/"+Substr((_cAlias)->F1_EMISSAO,1,4)+" "+(_cAlias)->F1_HORA
+			oJsEnt['recebimento']['dt_emissao']           := AllTrim(Substr((_cAlias)->F1_EMISSAO,7,2)+"/"+Substr((_cAlias)->F1_EMISSAO,5,2)+"/"+Substr((_cAlias)->F1_EMISSAO,1,4)+" "+(_cAlias)->F1_HORA) // GAP331 - Adicionado o AllTrim
 			oJsEnt['recebimento']['cd_situacao'] 	      := "3"       //Fixo pelo exemplo RgLog
 			oJsEnt['recebimento']['cd_empresa'] 	      := _cEmpWis
 			oJsEnt['recebimento']['importe_nf']           := ""

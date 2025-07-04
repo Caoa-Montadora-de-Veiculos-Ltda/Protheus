@@ -313,8 +313,8 @@ Static Function ZPEC11GPIK(_oJson, _cTipo, _aRegVS1, _lDivergencia )
 
 		//Controlar a gravação dos dados do orçamento caso tenha 
 		Begin Transaction 
-//			_lRet := ZPEC11VWIS(_cPicking, @_lDivergencia)//, @_lBloqInv)	//	Retirado para testes da RGLOG com o eShip - o Antonio (RGLog irá avaliar qual será o processo de corte que existia no WIS)
-			_lRet := .T. 													//	Adicionado o .T. para substituir a funcao da linha acima, até que seja definido o novo processo pela RGLog
+//			_lRet := ZPEC11VWIS(_cPicking, @_lDivergencia)//, @_lBloqInv)	//	GAP331 - Retirado para testes da RGLOG com o eShip - o Antonio (RGLog irá avaliar qual será o processo de corte que existia no WIS)
+			_lRet := .T. 													//	GAP331 - Adicionado o .T. para substituir a funcao da linha acima, até que seja definido o novo processo pela RGLog
 			//DAC Selecionar processo VS5 e VS6 de carregamento e efetuar baixa
 			//SE NÃƒO TIVER PASSAR PARA PROXIMO REGISTRO
 			If _lRet 

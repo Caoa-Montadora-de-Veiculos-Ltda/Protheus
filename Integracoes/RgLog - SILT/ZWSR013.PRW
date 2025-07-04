@@ -245,7 +245,7 @@ Static Function zPostRg(oJsConFat, __oJson)
 	Local cHeaderGet    := ""  
 	Local nCont		    := 0
 
-	cUrl := cUrl + "/confirmar_faturamento"// cUrl+cPathUrR
+	cUrl := cUrl + "confirmar_faturamento"// cUrl+cPathUrR
 	__oJson := oJsConFat:toJson() //--Guarda json de envio para anexar ao e-mail de notificação de falha
 
 	While Valtype(cRes) = "U"

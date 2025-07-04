@@ -209,6 +209,7 @@ Begin Sequence
 		_cSerieNf	:= SF2->F2_SERIE
 
 		cXml := U_ZCONSXML( _cDocNf, _cSerieNf, .T.) // Funcao que consulta o XML - parametros (documento, serie, .T.=NF Saida ou .N.= NF Entrada) 
+		//cXML := ConsXML( cChave )
 
 		_oJsonRet			:= JsonObject():new()
 		_oJsonRet["XML"]	:= cXml
@@ -240,7 +241,8 @@ Begin Sequence
 		_cDocNf		:= SF1->F1_DOC
 		_cSerieNf	:= SF1->F1_SERIE
 
-		cXml := U_ZCONSXML( _cDocNf, _cSerieNf, .F.) // Funcao que consulta o XML - parametros (documento, serie, .T.=NF Saida ou .N.= NF Entrada)
+		//cXml := U_ZCONSXML( _cDocNf, _cSerieNf, .F.) // Funcao que consulta o XML - parametros (documento, serie, .T.=NF Saida ou .N.= NF Entrada)
+		cXML := ConsXML( cChave, _cDocNf, _cSerieNf ) // Funcao que consulta o XML - parametros (chave, documento, serie)
 
 		_oJsonRet			:= JsonObject():new()
 		_oJsonRet["XML"]	:= cXml
@@ -414,3 +416,83 @@ Begin Sequence
 End Sequence
 
 Return _nRet
+
+/*/{Protheus.doc} ConsXML
+	(long_description)
+	@type  Static Function
+	@author user
+	@since 02/07/2025
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
+Static Function ConsXML(cChave, _cDocNf, _cSerieNf)
+	
+Local cRetXML	:= ""
+Local cAls		:= GetNextAlias()
+Local cQuery	:= ""
+
+
+If Select(cAls) > 0
+
+	(cAls)->(dbCloseArea())
+
+EndIf
+
+	// Query de busca das NFs que possuem a RG Log como transportadora
+	cQuery := " SELECT CKO.R_E_C_N_O_ AS NREGCKO "					+ CRLF
+	cQuery += "       , CKO.CKO_XMLRET AS XML "						+ CRLF
+	cQuery += "       , CKO.CKO_DESSTA "							+ CRLF
+	cQuery += " FROM "+ RetSQLname("CKOCOL") + " CKO "				+ CRLF
+	cQuery += " WHERE CKO.CKO_FILIAL = '"+FwXFilial("CKOCOL")+"' "	+ CRLF
+	cQuery += "   AND CKO.CKO_CHVDOC = '" + cChave + "' "			+ CRLF  // Buscar pela chave da NFs transmitida
+	cQuery += "	  AND CKO.D_E_L_E_T_ = ' ' "						+ CRLF
+
+	cQuery := ChangeQuery(cQuery) 
+	dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),cAls,.T.,.T.)
+
+	IF (cAls)->(!Eof())
+
+		dbSelectArea("CKO")
+
+			CKOCOL->(dbGoto((cAls)->NREGCKO))
+			
+			If CKOCOL->(Recno()) == (cAls)->NREGCKO
+
+				cTeste := (CKOCOL)->CKO_DESSTA
+				cRetXML :=(CKOCOL)->CKO_XMLRET
+
+			EndIF
+
+	//	cAls->(DbGoto((cAls)->NREGCKO))
+	//	cRetXML := CKOCOL->CKO_XMLRET
+
+	//  cRetXML := Encode64(cRetXML)
+
+	EndIf
+
+/*
+	BeginSql Alias cAls
+		SELECT CKOCOL.R_E_C_N_O_ AS RECCKOCOL
+		FROM %Table:CKOCOL% CKOCOL
+       	WHERE CKOCOL.CKO_FILIAL	= %XFilial:CKOCOL%
+			AND CKOCOL.CKO_CHVDOC	= %Exp:cChave%
+		  	AND CKOCOL.%notDel%		  
+	EndSql     
+
+if (cAls)->(!Eof())
+
+	CKOCOL->( DbGoto((cAls)->RECCKOCOL ))
+
+	cRetXML := CKOCOL->CKO_XMLRET
+
+//  cRetXML := Encode64(cRetXML)
+
+EndIf
+*/
+("CKO")->(dbCloseArea())
+
+Return cRetXML
