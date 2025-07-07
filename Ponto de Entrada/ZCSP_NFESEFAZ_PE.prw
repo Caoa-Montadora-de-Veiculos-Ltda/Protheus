@@ -239,7 +239,7 @@ User Function ZCSP_NFESEFAZ()
 				
 				If SA2->A2_MSBLQL <> "1"
 					cCodCli       := SA2->A2_COD
-					cLoja         := SA1->A2_LOJA
+					cLoja         := SA2->A2_LOJA
 					exit
 				EndIf
 				SA2->(dbSkip())
