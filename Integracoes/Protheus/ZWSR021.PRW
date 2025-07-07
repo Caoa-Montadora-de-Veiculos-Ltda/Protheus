@@ -35,37 +35,37 @@ WSMETHOD GET WSSERVICE ZWSR021
 Local _aRet				:= {}
 Local _oJsonRet 		:= Nil
 Local _oJson
-Local _cAuthorization 
+//Local _cAuthorization 
 Local _cEmpFil 		
 Local _cResp	
-Local _cUser 	
-Local _cPass 	
+//Local _cUser 	
+//Local _cPass 	
 
 Begin Sequence
     Conout("ZWSR021 - Integração Autoware - Consulta Valor do Modelo - Inicio "+DtoC(date())+" "+Time())
     ::SetContentType('application/json')
-	_cAuthorization := Self:GetHeader('Authorization')
+	//_cAuthorization := Self:GetHeader('Authorization')
 	_cEmpFil 		:= Self:GetHeader("tenantid", .F.)
 	_cResp			:= Self:GetHeader("Responsavel", .F.)
-	_cUser 			:= AllTrim( superGetMv( "CAOA_RES01"	, , "USER_TOTVS"	) )		// Usuario para autenticacao no WS 
-	_cPass 			:= AllTrim( superGetMv( "CAOA_RES02"	, , "@IntcaoaSA1!2024!"	) )	// Senha para autenticao no WS 
-	
+	//_cUser 			:= AllTrim( superGetMv( "CAOA_RES01"	, , "USER_TOTVS"	) )		// Usuario para autenticacao no WS 
+	//_cPass 			:= AllTrim( superGetMv( "CAOA_RES02"	, , "@IntcaoaSA1!2024!"	) )	// Senha para autenticao no WS 
+	/*
 	If Valtype(_cUser) <> "C"  .Or.  ValType(_cPass) <> "C"  .Or. Valtype(_cAuthorization) <> "C"
 		_aRet := {302,"Nao Autorizado [Parametros]"}
 	ElseIf Empty(_cUser) .Or. Empty(_cPass) 
 		_aRet := {302,"Nao Autorizado [Parametros]"}
 	Else
 		_cChave := _cUser+":"+_cPass
-		If  _cChave == Decode64(_cAuthorization)
+		If  _cChave == Decode64(_cAuthorization)*/
 			_oJson := JsonObject():new()
    	 		_oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto
 			//    _cJson       := Self:GetContent(,.T.)
 			_aRet := U_ZRESTVLR(@_oJson, _cEmpFil, _cResp, @_oJsonRet)
 			//Erro no programa
-  		Else 
+  	/*	Else 
 			_aRet := {302,"Nao Autorizado"}
 		Endif
-	Endif
+	Endif*/
 
 	If ValType(_aRet) <> "A" .Or. Len(_aRet) == 0 
 		_oJsonRet := JsonObject():new()

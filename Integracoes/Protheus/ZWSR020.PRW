@@ -34,22 +34,22 @@ WSMETHOD GET WSSERVICE ZWSR020
 Local _aRet				:= {}
 Local _oJsonRet 		:= Nil
 Local _oJson
-Local _cAuthorization 
+//Local _cAuthorization 
 Local _cEmpFil 		
 Local _cResp	
-Local _cUser 	
-Local _cPass 	
+//Local _cUser 	
+//Local _cPass 	
 Local _cMsg
 
 Begin Sequence
     Conout("ZWSR020 - Consulta Pedido Faturamento Autoware REST GET- Inicio "+DtoC(date())+" "+Time())
     ::SetContentType('application/json')
-	_cAuthorization := Self:GetHeader('Authorization')
+	//_cAuthorization := Self:GetHeader('Authorization')
 	_cEmpFil 		:= Self:GetHeader("tenantid", .F.)
 	_cResp			:= Self:GetHeader("Responsavel", .F.)
 
 	//_cChave := encode64( allTrim( _cUser ) + ":" + allTrim( _cPass ) )    
-	_cUser 	:= AllTrim( superGetMv( "CAOA_AUT1A"	, , "USER_TOTVS"	) )	// Usuario para autenticacao no WS 
+	/*_cUser 	:= AllTrim( superGetMv( "CAOA_AUT1A"	, , "USER_TOTVS"	) )	// Usuario para autenticacao no WS 
 	_cPass 	:= AllTrim( superGetMv( "CAOA_AUT1B"	, , "@IntcaoaSA1!2024!"	) )	// Senha para autenticao no WS 
 
 	If Valtype(_cUser) <> "C"  .Or.  ValType(_cPass) <> "C"  .Or. Valtype(_cAuthorization) <> "C"
@@ -58,16 +58,16 @@ Begin Sequence
 		_aRet := {302,"Nao Autorizado [Parametros]"}
 	Else
 		_cChave := _cUser+":"+_cPass
-		If  _cChave == Decode64(_cAuthorization)
+		If  _cChave == Decode64(_cAuthorization)*/
 			_oJson := JsonObject():new()
    	 		_oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto
 			//    _cJson       := Self:GetContent(,.T.)
 			_aRet := U_ZRESTPFC(@_oJson, _cEmpFil, _cResp)
 			//Erro no programa
-  		Else 
+  	/*	Else 
 			_aRet := {302,"Nao Autorizado"}
 		Endif
-	Endif
+	Endif*/
 	
 	If ValType(_aRet) <> "A" .Or. Len(_aRet) == 0 
 		//SetRestFault(999,"Problemas em relação ao retorno Rest, verificar com administrador !")
