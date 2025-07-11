@@ -250,12 +250,12 @@ Begin Sequence
 			SELECT ISNULL(SF1.R_E_C_N_O_,0) NREGSF1
 			FROM %table:SF1% SF1
 			WHERE SF1.%NotDel%
-				AND SF1.F1_FILIAL 	= %XFilial:VV2%
+				AND SF1.F1_FILIAL 	= %XFilial:SF1%
 				AND SF1.F1_DOC 		= %Exp:aNota[2]%
-				AND SF1.F1_SERIE 		= %Exp:aNota[1]%
-				AND SF1.F1_TIPO = 'N'
-				AND SF1.F1_FORMUL = 'S'
-				AND (SF1.F1_HAWB <> '      ' OR SF1.F1_XHAWB <> '      ')
+				AND SF1.F1_SERIE 	= %Exp:aNota[1]%
+				AND SF1.F1_TIPO 	= 'N'
+				AND SF1.F1_FORMUL 	= 'S'
+				AND (SF1.F1_HAWB 	<> '      ' OR SF1.F1_XHAWB <> '      ')
 		EndSql
 		//Caso não localize 
 		If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGSF1 == 0
