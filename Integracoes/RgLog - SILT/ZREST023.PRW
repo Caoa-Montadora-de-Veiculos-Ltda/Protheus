@@ -238,11 +238,15 @@ Begin Sequence
 
 		SF1->(DbGoto((_cAliasPesq)->NREGSF1))
 
-		_cDocNf		:= SF1->F1_DOC
-		_cSerieNf	:= SF1->F1_SERIE
+		_cDocNf		:= AllTrim(SF1->F1_DOC)
+		_cSerieNf	:= AllTrim(SF1->F1_SERIE)
+		_cExtNf		:= AllTrim(SF1->F1_EST)
 
-		//cXml := U_ZCONSXML( _cDocNf, _cSerieNf, .F.) // Funcao que consulta o XML - parametros (documento, serie, .T.=NF Saida ou .N.= NF Entrada)
-		cXML := ConsXML( cChave, _cDocNf, _cSerieNf ) // Funcao que consulta o XML - parametros (chave, documento, serie)
+		If _cExtNf == "EX"
+			cXml := U_ZCONSXML( _cDocNf, _cSerieNf, .F.) // Funcao que consulta o XML - parametros (documento, serie, .T.=NF Saida ou .N.= NF Entrada)
+		Else
+			cXML := ConsXML( cChave, _cDocNf, _cSerieNf ) // Funcao que consulta o XML - parametros (chave, documento, serie)
+		EndIf
 
 		_oJsonRet			:= JsonObject():new()
 		_oJsonRet["XML"]	:= cXml
@@ -445,7 +449,6 @@ EndIf
 	// Query de busca das NFs que possuem a RG Log como transportadora
 	cQuery := " SELECT CKO.R_E_C_N_O_ AS NREGCKO "					+ CRLF
 	cQuery += "       , CKO.CKO_XMLRET AS XML "						+ CRLF
-	cQuery += "       , CKO.CKO_DESSTA "							+ CRLF
 	cQuery += " FROM "+ RetSQLname("CKOCOL") + " CKO "				+ CRLF
 	cQuery += " WHERE CKO.CKO_FILIAL = '"+FwXFilial("CKOCOL")+"' "	+ CRLF
 	cQuery += "   AND CKO.CKO_CHVDOC = '" + cChave + "' "			+ CRLF  // Buscar pela chave da NFs transmitida
@@ -458,41 +461,16 @@ EndIf
 
 		dbSelectArea("CKO")
 
-			CKOCOL->(dbGoto((cAls)->NREGCKO))
+		CKO->(dbGoto((cAls)->NREGCKO))
 			
-			If CKOCOL->(Recno()) == (cAls)->NREGCKO
+		If CKO->(Recno()) == (cAls)->NREGCKO
 
-				cTeste := (CKOCOL)->CKO_DESSTA
-				cRetXML :=(CKOCOL)->CKO_XMLRET
+			cRetXML := CKO->CKO_XMLRET
 
-			EndIF
-
-	//	cAls->(DbGoto((cAls)->NREGCKO))
-	//	cRetXML := CKOCOL->CKO_XMLRET
-
-	//  cRetXML := Encode64(cRetXML)
+		EndIF
 
 	EndIf
 
-/*
-	BeginSql Alias cAls
-		SELECT CKOCOL.R_E_C_N_O_ AS RECCKOCOL
-		FROM %Table:CKOCOL% CKOCOL
-       	WHERE CKOCOL.CKO_FILIAL	= %XFilial:CKOCOL%
-			AND CKOCOL.CKO_CHVDOC	= %Exp:cChave%
-		  	AND CKOCOL.%notDel%		  
-	EndSql     
-
-if (cAls)->(!Eof())
-
-	CKOCOL->( DbGoto((cAls)->RECCKOCOL ))
-
-	cRetXML := CKOCOL->CKO_XMLRET
-
-//  cRetXML := Encode64(cRetXML)
-
-EndIf
-*/
 ("CKO")->(dbCloseArea())
 
 Return cRetXML
