@@ -208,7 +208,7 @@ Begin Sequence
 		_cDocNf		:= SF2->F2_DOC
 		_cSerieNf	:= SF2->F2_SERIE
 
-		cXml := U_ZCONSXML( _cDocNf, _cSerieNf, .T.) // Funcao que consulta o XML - parametros (documento, serie, .T.=NF Saida ou .N.= NF Entrada) 
+		cXml := U_ZCONSXML( _cDocNf, _cSerieNf, .T.) // Funcao que consulta o XML - parametros (documento, serie, .T.=NF Saida ou .F.= NF Entrada) 
 		//cXML := ConsXML( cChave )
 
 		_oJsonRet			:= JsonObject():new()
@@ -243,7 +243,7 @@ Begin Sequence
 		_cExtNf		:= AllTrim(SF1->F1_EST)
 
 		If _cExtNf == "EX"
-			cXml := U_ZCONSXML( _cDocNf, _cSerieNf, .F.) // Funcao que consulta o XML - parametros (documento, serie, .T.=NF Saida ou .N.= NF Entrada)
+			cXml := U_ZCONSXML( _cDocNf, _cSerieNf, .F.) // Funcao que consulta o XML - parametros (documento, serie, .T.=NF Saida ou .F.= NF Entrada)
 		Else
 			cXML := ConsXML( cChave, _cDocNf, _cSerieNf ) // Funcao que consulta o XML - parametros (chave, documento, serie)
 		EndIf
