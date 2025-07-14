@@ -95,7 +95,6 @@ Static Function ProcSuge( _oSay )
 
 Local _aSays		:= {}
 Local _aButtons		:= {}
-Local _aRet			:= {}
 Local _cCadastro    := OemToAnsi("Sugestão de Compras")
 Local _cTitle  	    := OemToAnsi("Sugestão de Compras")   
 Local _cCodProdDe	:= Space(TamSx3("B1_COD")[1]) 
@@ -113,6 +112,8 @@ Local _nRet			:= 0
 Local _nPos
 Local _dDia			:= ctod(Space(8))
 Local _lRet			:= .T.
+
+Static _aRet		:= {}
 
 Begin Sequence
 	
@@ -274,8 +275,9 @@ Local _cGrupo		:= ""
 //Local _cData		:= ""
 Local cCobM			:= "" // Dias de Cobertura + Transit Time (Maritimo)
 Local cCobA			:= "" // Dias de Cobertura + Transit Time (Aereo)
-Local _nPeriodo		:= 0
-Local _cMedidaTempo	:= "" // {"DIAS","MESES"}
+
+Static _nPeriodo		:= 0
+Static _cMedidaTempo	:= "" // {"DIAS","MESES"}
 
 Begin Sequence
 
@@ -290,17 +292,21 @@ Begin Sequence
 	_cData			:= DtoS(_aRet[8])
 	_cMedidaTempo	:= _aRet[9]
 
-	// Atribui os valores calculados nas respectivas variaveis
-	cCobM			:= cValToChar(nDDCober + nTTimeM)	// Dias de Cobertura + Transit Time (Maritimo)
-	cCobA			:= cValToChar(nDDCober + nTTimeA)	// Dias de Cobertura + Transit Time (Aereo)
-
 	If _cMedidaTempo == "DIAS"
 
 		_nPeriodo	:= cValToChar(CalcDias(_aRet[8]))	// Calculo dos dias uteis
 
+		// Mantém cálculo em dias
+    	cCobM := cValToChar(nDDCober + nTTimeM)	// Dias de Cobertura + Transit Time (Maritimo)
+    	cCobA := cValToChar(nDDCober + nTTimeA)	// Dias de Cobertura + Transit Time (Aereo)
+
 	Else
 
 		_nPeriodo	:= cValToChar(CalcMeses(_aRet[8]))	// Calculo dos meses
+		
+		// Converte dias para meses (aproximação: 1 mês = 30 dias)
+    	cCobM := cValToChar((nDDCober + nTTimeM) / 30)	// Dias de Cobertura + Transit Time (Maritimo)
+    	cCobA := cValToChar((nDDCober + nTTimeA) / 30)	// Dias de Cobertura + Transit Time (Aereo)
 
 	EndIf
 
@@ -648,6 +654,12 @@ Begin Sequence
         Return
     EndIf
 
+	If _cMedidaTempo == "DIAS"
+
+		_nPeriodo	:= cValToChar(CalcMeses(_aRet[8]))	// Calculo dos meses
+		
+	EndIf
+
 	If !Empty(cAliasHist) .And. Select((cAliasHist)) <> 0
 
 		(cAliasHist)->(DbCloseArea())
@@ -703,27 +715,36 @@ Begin Sequence
     cQuery += ") "																						+ CRLF	
     // Monta a consulta SQL para buscar o histórico de vendas
 	cQuery += "WITH MESES AS ( " 																		+ CRLF
-	cQuery += "  SELECT TO_CHAR(ADD_MONTHS(TRUNC(SYSDATE, 'MM'), -LEVEL + 1), 'YYYY/MM') AS MES " 		+ CRLF
+	cQuery += "  SELECT "																				+ CRLF
+	cQuery += "		ADD_MONTHS(TRUNC(SYSDATE, 'MM'), -LEVEL + 1) AS DATA_MES " 							+ CRLF
 	cQuery += "  FROM DUAL " 																			+ CRLF
-	cQuery += "  CONNECT BY LEVEL <= 12 " 																+ CRLF
+	cQuery += "  CONNECT BY LEVEL <= '" + _nPeriodo + "' " 												+ CRLF
 	cQuery += "), " 																					+ CRLF
 	cQuery += "VENDAS AS ( " 																			+ CRLF
 	cQuery += "  SELECT " 																				+ CRLF
-	cQuery += "    TO_CHAR(TO_DATE(SD2.D2_EMISSAO, 'YYYYMMDD'), 'YYYY/MM') AS MES, " 					+ CRLF
+	cQuery += "    TO_DATE(SD2.D2_EMISSAO, 'YYYYMMDD') AS DATA_MES, " 									+ CRLF
 	cQuery += "    SUM(SD2.D2_QUANT) AS QTD_VEND " 														+ CRLF
 	cQuery += "  FROM " + RetSqlName("SD2") + " SD2 " 													+ CRLF
 	cQuery += "  WHERE SD2.D_E_L_E_T_ = ' ' " 															+ CRLF
 	cQuery += "    AND SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' " 									+ CRLF
 	cQuery += "    AND SD2.D2_COD = '" + cProduto + "' " 												+ CRLF
 	cQuery += "    AND TO_DATE(SD2.D2_EMISSAO, 'YYYYMMDD') >= ADD_MONTHS(TRUNC(SYSDATE, 'MM'), -12) "	+ CRLF
-	cQuery += "  GROUP BY TO_CHAR(TO_DATE(SD2.D2_EMISSAO, 'YYYYMMDD'), 'YYYY/MM') " 					+ CRLF
+	cQuery += "  GROUP BY TO_DATE(SD2.D2_EMISSAO, 'YYYYMMDD') " 										+ CRLF
+	cQuery += "), " 																					+ CRLF
+	cQuery += "VENDAS_AGRUPADAS AS ( " 																	+ CRLF
+	cQuery += "  SELECT " 																				+ CRLF
+	cQuery += "    TO_CHAR(TRUNC(DATA_MES, 'MM'), 'YYYYMM') AS MES_CHAVE, " 							+ CRLF
+	cQuery += "    SUM(QTD_VEND) AS QTD_VEND " 															+ CRLF
+	cQuery += "  FROM VENDAS " 																			+ CRLF
+	cQuery += "  GROUP BY TO_CHAR(TRUNC(DATA_MES, 'MM'), 'YYYYMM') " 									+ CRLF
 	cQuery += ") " 																						+ CRLF
 	cQuery += "SELECT " 																				+ CRLF
-	cQuery += "  M.MES, " 																				+ CRLF
+	cQuery += "  TO_CHAR(M.DATA_MES, 'MM/YYYY') AS MES, " 												+ CRLF
 	cQuery += "  NVL(V.QTD_VEND, 0) AS QTD_VEND " 														+ CRLF
 	cQuery += "FROM MESES M " 																			+ CRLF
-	cQuery += "LEFT JOIN VENDAS V ON V.MES = M.MES " 													+ CRLF
-	cQuery += "ORDER BY M.MES DESC " 																	+ CRLF
+	cQuery += "LEFT JOIN VENDAS_AGRUPADAS V " 															+ CRLF
+	cQuery += "  ON TO_CHAR(M.DATA_MES, 'YYYYMM') = V.MES_CHAVE " 										+ CRLF
+	cQuery += "ORDER BY M.DATA_MES DESC " 																+ CRLF
 
 	nStatus := TCSqlExec(cQuery)
 
