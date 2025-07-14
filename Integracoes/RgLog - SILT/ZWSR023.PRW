@@ -130,3 +130,12 @@ EndIf
 Conout("ZWSR023 - Integração RG Log - Consulta XML Notas Fiscais - Final " + DtoC(date()) + " " + Time())
 
 Return .T.
+
+/*
+Exemplo de JSON de consulta:
+{
+	"tipo_nf": "E",
+	"chave_nf": "31250618202870000109550010001176081654749004"
+}
+
+*/

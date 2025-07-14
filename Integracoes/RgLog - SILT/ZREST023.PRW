@@ -245,7 +245,7 @@ Begin Sequence
 		If _cExtNf == "EX"
 			cXml := U_ZCONSXML( _cDocNf, _cSerieNf, .F.) // Funcao que consulta o XML - parametros (documento, serie, .T.=NF Saida ou .F.= NF Entrada)
 		Else
-			cXML := ConsXML( cChave, _cDocNf, _cSerieNf ) // Funcao que consulta o XML - parametros (chave, documento, serie)
+			cXML := ConsXML( cChave ) // Funcao que consulta o XML - parametros (chave, documento, serie)
 		EndIf
 
 		_oJsonRet			:= JsonObject():new()
@@ -422,9 +422,9 @@ End Sequence
 Return _nRet
 
 /*/{Protheus.doc} ConsXML
-	(long_description)
+	Consulta XML de NFs Nacionais, buscando na tabela CKOCOL
 	@type  Static Function
-	@author user
+	@author Victor Gisoldi Matos
 	@since 02/07/2025
 	@version version
 	@param param_name, param_type, param_descr
@@ -433,7 +433,7 @@ Return _nRet
 	(examples)
 	@see (links_or_references)
 /*/
-Static Function ConsXML(cChave, _cDocNf, _cSerieNf)
+Static Function ConsXML(cChave)
 	
 Local cRetXML	:= ""
 Local cAls		:= GetNextAlias()
