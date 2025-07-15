@@ -442,7 +442,7 @@ Begin Sequence
 		cCodFor  	:= PadR( cForn, TamSX3("ZD1_FORNEC")[1] )
 		cLojaFor 	:= PadR( cLoja, TamSX3("ZD1_LOJA")[1] )
 		cCodProd	:= PadR( (_cAlias)->D1_COD, TamSX3("ZD1_COD")[1] )
-		cCodPrdFor	:= ConsPrdFor( cCodFor, cLojaFor, cCodProd ) //GAP331 - Consome a função para buscar o código do produto no fornecedor
+		cCodPrdFor	:= ConsPrdFor( cCodFor, cLojaFor, cCodProd, cXTipo ) //GAP331 - Consome a função para buscar o código do produto no fornecedor
 
 		Aadd(_aItens,JsonObject():new())
 
@@ -791,9 +791,9 @@ U_CAOA_GRVMONITOR(XFilial(_cTab),;		//Filail
 Return Nil
 
 /*/{Protheus.doc} ConsPrdFor
-	(long_description)
+	Busca o De Para de códigos de produtos do fornecedor - Tabela SA5
 	@type  Function
-	@author user
+	@author Victor Gisoldi Matos
 	@since 30/05/2025
 	@version version
 	@param param_name, param_type, param_descr
@@ -802,7 +802,7 @@ Return Nil
 	(examples)
 	@see (links_or_references)
 	/*/
-Static Function ConsPrdFor( cCodFor, cLojaFor, cCodProd )
+Static Function ConsPrdFor( cCodFor, cLojaFor, cCodProd, cXTipo )
 
 Local cRet := ""
 Local cAlias := GetNextAlias()
@@ -813,22 +813,47 @@ If Select(cAlias) > 0
 
 EndIf
 
-cQry := "SELECT A5_CODPRF FROM " +RetSqlName("SA5")+" SA5 			" + CRLF
-cQry += "	WHERE SA5.A5_FILIAL = '" + FWxFilial("SA5") +"'			" + CRLF
-cQry += "	AND SA5.A5_PRODUTO	= '"  + alltrim(cCodProd)  + "'		" + CRLF
-cQry += "	AND SA5.A5_FORNECE = '"  + alltrim(cCodFor)  + "'		" + CRLF
-cQry += "	AND SA5.A5_LOJA = '"  + alltrim(cLojaFor)  + "'			" + CRLF
-cQry += "	AND SA5.D_E_L_E_T_ = ' '								" + CRLF
-cQry += "	ORDER BY R_E_C_N_O_ DESC								" + CRLF // Ordenação para pegar o último registro
+If cXTipo == "DEV"
+	// Se for devolução, busca o código do produto no Produto X Cliente na tabela SA7
+	cQry := "SELECT A7_CODCLI FROM " +RetSqlName("SA7")+" SA7 			" + CRLF
+	cQry += "	WHERE SA7.A7_FILIAL = '" + FWxFilial("SA7") +"'			" + CRLF
+	cQry += "	AND SA7.A7_PRODUTO	= '"  + alltrim(cCodProd)  + "'		" + CRLF
+	cQry += "	AND SA7.A7_CLIENTE = '"  + alltrim(cCodFor)  + "'		" + CRLF
+	cQry += "	AND SA7.A7_LOJA = '"  + alltrim(cLojaFor)  + "'			" + CRLF
+	cQry += "	AND SA7.D_E_L_E_T_ = ' '								" + CRLF								
+	cQry += "	ORDER BY R_E_C_N_O_ DESC								" + CRLF // Ordenação para pegar o último registro
 
-dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQry),cAlias,.T.,.F.)
-	
-dbSelectArea(cAlias)
-(cAlias)->(dbGoTop())
+	dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQry),cAlias,.T.,.F.)
+		
+	dbSelectArea(cAlias)
+	(cAlias)->(dbGoTop())
 
-If !(cAlias)->(!EOF())
+	If (cAlias)->(!EOF())
 
-	cRet := (cAlias)->A5_CODPRF
+		cRet := (cAlias)->A7_CODCLI
+
+	EndIf
+
+Else
+	// Se não for devolução, busca o código do produto no Produto X Fornecedor na tabela SA5
+	cQry := "SELECT A5_CODPRF FROM " +RetSqlName("SA5")+" SA5 			" + CRLF
+	cQry += "	WHERE SA5.A5_FILIAL = '" + FWxFilial("SA5") +"'			" + CRLF
+	cQry += "	AND SA5.A5_PRODUTO	= '"  + alltrim(cCodProd)  + "'		" + CRLF
+	cQry += "	AND SA5.A5_FORNECE = '"  + alltrim(cCodFor)  + "'		" + CRLF
+	cQry += "	AND SA5.A5_LOJA = '"  + alltrim(cLojaFor)  + "'			" + CRLF
+	cQry += "	AND SA5.D_E_L_E_T_ = ' '								" + CRLF
+	cQry += "	ORDER BY R_E_C_N_O_ DESC								" + CRLF // Ordenação para pegar o último registro
+
+	dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQry),cAlias,.T.,.F.)
+		
+	dbSelectArea(cAlias)
+	(cAlias)->(dbGoTop())
+
+	If (cAlias)->(!EOF())
+
+		cRet := (cAlias)->A5_CODPRF
+
+	EndIf
 
 EndIf
 

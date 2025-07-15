@@ -476,7 +476,7 @@ Begin Sequence
     	_nSeq := _nPos //Val((_cAliasPesq)->VS3_SEQUEN) //Len(_aItens)
 
     	_aItens[_nPos] ['nu_pedido'] 			:= _cPicking
-    	_aItens[_nPos] ['cd_cliente'] 			:= SA1->A1_CGC // Alteracao solicitada pela RG 14/02/25
+    	_aItens[_nPos] ['cd_cliente'] 			:= SA1->A1_CGC // GAP331 - Alteracao solicitada pela RG 14/02/25
     	_aItens[_nPos] ['cd_empresa'] 			:= _cEmpWis //"1"
 		_aItens[_nPos] ['cd_produto'] 			:= AllTrim((_cAliasPesq)->VS3_CODITE)
 		_aItens[_nPos] ['cd_faixa'] 			:= ""
