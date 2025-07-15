@@ -1527,8 +1527,8 @@ Static Function zFinOSWms( _cDocSD3, _cServWMS )
 		WMSDTPENDU() // Destroy as temporárias - FORA DA TRANSAÇÃO
 	EndIf
 
-	If _lRet 
-	//	zUpdD14(_cDocSD3) //--Verificar se devo incluir tratamento em caso de erro
+	If _lRet .And. _cServWMS == "205"
+		zUpdD14(_cDocSD3) //--Verificar se devo incluir tratamento em caso de erro
 	EndIf
 
 Return nErro
