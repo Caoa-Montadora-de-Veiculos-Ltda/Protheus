@@ -83,6 +83,7 @@ cQry += " 	,D1_CONHEC 	"											+ CRLF
 cQry += " 	,D1_XCASE	"											+ CRLF
 cQry += " 	,F1_FORNECE	"											+ CRLF
 cQry += " 	,F1_LOJA	"											+ CRLF
+cQry += " 	,F1_FORMUL	"											+ CRLF // GAP331 - Para caso de formulario proprio, pegar o cd_faixa do cliente
 cQry += " 	,F1_EMISSAO "											+ CRLF
 cQry += "	,F1_CHVNFE	"											+ CRLF // A pedido da RGLog, trocado o envio do documento para o envio da chave da nota fiscal Alltrim((_cAlias)->D1_DOC)
 cQry += " 	,SUBSTR(F1_HORA,1,4)||'0:00' F1_HORA "					+ CRLF
@@ -140,7 +141,7 @@ cQry += " AND F1.F1_CHVNFE <> ' ' "									+ CRLF // GAP331 - So envia para a R
 cQry += " AND F1.F1_XINTEG NOT IN ('X', 'N')"       				+ CRLF // GAP331 - 'N' Sao as NF legadas que não foram integradas para RG Log
 cQry += " AND F1.F1_ESPECIE NOT IN('CTE','NFST') "					+ CRLF
 cQry += " AND F1.D_E_L_E_T_ = ' '"                                	+ CRLF
-cQry += " GROUP BY D1_DOC, D1_SERIE, D1_COD, D1_CONHEC, D1_XCASE, F1_FORNECE, F1_LOJA, F1_EMISSAO, F1_CHVNFE, SUBSTR(F1_HORA,1,4), F1_TIPO,F1_EST, D1_LOCAL, BM_CODMAR, F1.R_E_C_N_O_ "+ CRLF //, D1_PEDIDO"		+ CRLF
+cQry += " GROUP BY D1_DOC, D1_SERIE, D1_COD, D1_CONHEC, D1_XCASE, F1_FORNECE, F1_LOJA, F1_FORMUL, F1_EMISSAO, F1_CHVNFE, SUBSTR(F1_HORA,1,4), F1_TIPO,F1_EST, D1_LOCAL, BM_CODMAR, F1.R_E_C_N_O_ "+ CRLF //, D1_PEDIDO"		+ CRLF
 cQry += " ORDER BY DEPWIS, D1_DOC, D1_SERIE, D1_COD "+ CRLF 
 
 If Select(_cAlias) > 0
@@ -442,7 +443,11 @@ Begin Sequence
 		cCodFor  	:= PadR( cForn, TamSX3("ZD1_FORNEC")[1] )
 		cLojaFor 	:= PadR( cLoja, TamSX3("ZD1_LOJA")[1] )
 		cCodProd	:= PadR( (_cAlias)->D1_COD, TamSX3("ZD1_COD")[1] )
-		cCodPrdFor	:= ConsPrdFor( cCodFor, cLojaFor, cCodProd, cXTipo ) //GAP331 - Consome a função para buscar o código do produto no fornecedor
+		If (_cAlias)->F1_FORMUL == "S" //GAP331 - Conforme alinhado com a RG Log, quando o campo F1_FORMUL for S, não deve buscar o De -> Para, pois o código já é o mesmo
+			cCodPrdFor	:= ""
+		Else
+			cCodPrdFor	:= ConsPrdFor( cCodFor, cLojaFor, cCnpj, cCodProd, cXTipo ) //GAP331 - Consome a função para buscar o código do produto no fornecedor
+		EndIf
 
 		Aadd(_aItens,JsonObject():new())
 
@@ -456,7 +461,7 @@ Begin Sequence
 		_aItens[_nPos]['nu_item'] 	        := _nItem
 		_aItens[_nPos]['cd_situacao'] 	    := "3"	//Fixo pelo exemplo RgLog
 		_aItens[_nPos]['cd_produto'] 	    := Alltrim((_cAlias)->D1_COD)
-		_aItens[_nPos]['cd_faixa'] 	        := Alltrim(cCodPrdFor)	// GAP331 - Solicitada inclusao pela RGLog com o código do porduto no fornecedor
+		_aItens[_nPos]['cd_faixa'] 	        := Alltrim(cCodPrdFor)	// GAP331 - Solicitada inclusao pela RGLog com o código De -> Para do produto
 		_aItens[_nPos]['qt_produto']        := Alltrim(STR((_cAlias)->D1_QUANT))
 		_aItens[_nPos]['dt_fabricacao']     := ""
 		_aItens[_nPos]['id_sofre_inspecao'] := ""
@@ -650,15 +655,21 @@ if  oJsRet["status"] = 201
 
 EndIF
 
-if  oJsRet["status"] >= 500 .AND. oJsRet["status"] < 600 
+if  oJsRet["status"] = 206 // Entrada Parcial = provável falta de XML
 
-	Return { .F., "Erro interno do servidor RgLog" + cRes}
+	Return { .F., "NF integrada parcialmente" + cRes}
 
 EndIF
 
 if  oJsRet["status"] >= 400 .AND. oJsRet["status"] < 500 
 
 	Return { .F., "Erro no corpo" + cRes}
+
+EndIF
+
+if  oJsRet["status"] >= 500 .AND. oJsRet["status"] < 600 
+
+	Return { .F., "Erro interno do servidor RgLog" + cRes}
 
 EndIF
 
@@ -802,7 +813,7 @@ Return Nil
 	(examples)
 	@see (links_or_references)
 	/*/
-Static Function ConsPrdFor( cCodFor, cLojaFor, cCodProd, cXTipo )
+Static Function ConsPrdFor( cCodFor, cLojaFor, cCnpj, cCodProd, cXTipo )
 
 Local cRet := ""
 Local cAlias := GetNextAlias()
@@ -815,13 +826,18 @@ EndIf
 
 If cXTipo == "DEV"
 	// Se for devolução, busca o código do produto no Produto X Cliente na tabela SA7
-	cQry := "SELECT A7_CODCLI FROM " +RetSqlName("SA7")+" SA7 			" + CRLF
-	cQry += "	WHERE SA7.A7_FILIAL = '" + FWxFilial("SA7") +"'			" + CRLF
-	cQry += "	AND SA7.A7_PRODUTO	= '"  + alltrim(cCodProd)  + "'		" + CRLF
-	cQry += "	AND SA7.A7_CLIENTE = '"  + alltrim(cCodFor)  + "'		" + CRLF
-	cQry += "	AND SA7.A7_LOJA = '"  + alltrim(cLojaFor)  + "'			" + CRLF
-	cQry += "	AND SA7.D_E_L_E_T_ = ' '								" + CRLF								
-	cQry += "	ORDER BY R_E_C_N_O_ DESC								" + CRLF // Ordenação para pegar o último registro
+	cQry := "SELECT A7_CODCLI 												" + CRLF
+	cQry += "FROM " +RetSqlName("SA1")+" SA1 								" + CRLF
+	cQry += "	INNER JOIN " +RetSqlName("SA7")+" SA7 						" + CRLF
+	cQry += "	    ON SA7.A7_FILIAL = '" + FWxFilial("SA7") + "'			" + CRLF
+	cQry += "		AND SA7.A7_PRODUTO = '" + alltrim(cCodProd) + "'		" + CRLF
+	cQry += "		AND SA7.A7_CLIENTE = SA1.A1_COD 						" + CRLF
+	cQry += "		AND SA7.A7_LOJA = SA1.A1_LOJA 							" + CRLF
+	cQry += "		AND SA7.D_E_L_E_T_ = ' ' 								" + CRLF
+	cQry += "WHERE SA1.D_E_L_E_T_ = ' ' 									" + CRLF
+	cQry += "	AND SA1.A1_FILIAL = '" + FWxFilial("SA1") + "'				" + CRLF
+	cQry += "	AND SA1.A1_CGC = '" + alltrim(cCnpj) + "'					" + CRLF
+	cQry += "ORDER BY SA7.R_E_C_N_O_ DESC 									" + CRLF
 
 	dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQry),cAlias,.T.,.F.)
 		
@@ -830,19 +846,20 @@ If cXTipo == "DEV"
 
 	If (cAlias)->(!EOF())
 
-		cRet := (cAlias)->A7_CODCLI
+		cRet := AllTrim((cAlias)->A7_CODCLI)
 
 	EndIf
 
 Else
 	// Se não for devolução, busca o código do produto no Produto X Fornecedor na tabela SA5
-	cQry := "SELECT A5_CODPRF FROM " +RetSqlName("SA5")+" SA5 			" + CRLF
-	cQry += "	WHERE SA5.A5_FILIAL = '" + FWxFilial("SA5") +"'			" + CRLF
-	cQry += "	AND SA5.A5_PRODUTO	= '"  + alltrim(cCodProd)  + "'		" + CRLF
-	cQry += "	AND SA5.A5_FORNECE = '"  + alltrim(cCodFor)  + "'		" + CRLF
-	cQry += "	AND SA5.A5_LOJA = '"  + alltrim(cLojaFor)  + "'			" + CRLF
+	cQry := "SELECT A5_CODPRF  											" + CRLF
+	cQry += "FROM " +RetSqlName("SA5")+" SA5 							" + CRLF
+	cQry += "WHERE SA5.A5_FILIAL = '" + FWxFilial("SA5") + "'			" + CRLF
+	cQry += "	AND SA5.A5_PRODUTO	= '" + alltrim(cCodProd) + "'		" + CRLF
+	cQry += "	AND SA5.A5_FORNECE = '" + alltrim(cCodFor) + "'			" + CRLF
+	cQry += "	AND SA5.A5_LOJA = '" + alltrim(cLojaFor) + "'			" + CRLF
 	cQry += "	AND SA5.D_E_L_E_T_ = ' '								" + CRLF
-	cQry += "	ORDER BY R_E_C_N_O_ DESC								" + CRLF // Ordenação para pegar o último registro
+	cQry += "ORDER BY R_E_C_N_O_ DESC									" + CRLF // Ordenação para pegar o último registro
 
 	dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQry),cAlias,.T.,.F.)
 		
@@ -851,7 +868,7 @@ Else
 
 	If (cAlias)->(!EOF())
 
-		cRet := (cAlias)->A5_CODPRF
+		cRet := AllTrim((cAlias)->A5_CODPRF)
 
 	EndIf
 
