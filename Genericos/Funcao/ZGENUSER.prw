@@ -183,7 +183,6 @@ Begin Sequence
         U_ZGenConOut( _cMsg, "ZGENUSERRT")        
         Break
     Endif
-    
     While (_cAliasPesq)->(!Eof())
         //SX5->(DbGoto((_cAliasPesq)->NREGSX5))
         //lembrar  que valida caixa alta e ou caixa baixa

@@ -21,7 +21,7 @@ Function U_ZGenConOut( _cTexto, _cId, _cStatus, _aMsg)
 Default _cTexto     := ""
 Default _cID        := "ZGENCONOUT"
 Default _cStatus    := "INFO"
-Default _aMsg       := {}
+Default _aMsg       := {} 
      
     FWLogMsg(;
         _cStatus,;  //cSeverity      - Informe a severidade da mensagem de log. As opções possíveis são: INFO, WARN, ERROR, FATAL, DEBUG

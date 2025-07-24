@@ -20,7 +20,6 @@ Geração XML Nota Fiscal Peças
 			https://jsonformatter.org/xml-viewer
 
 /*/
-
 User Function ZCSP_NFESEFAZ()
 Local aProd   		:= PARAMIXB[1]
 Local cMensCli		:= PARAMIXB[2]
@@ -441,10 +440,10 @@ Begin Sequence
 			AND SF4.F4_CODIGO	= SD2.D2_TES
 		LEFT JOIN %table:SM4% SM4 
 			ON 	SM4.%NotDel% 
-			AND SM4.M4_FILIAL 	= %XFilial:SF4%
+			AND SM4.M4_FILIAL 	= %XFilial:SM4%
 			AND SM4.M4_CODIGO	= SF4.F4_FORMULA
 		WHERE 	SD2.%NotDel%
-			AND SD2.D2_FILIAL 	= %XFilial:SZK%
+			AND SD2.D2_FILIAL 	= %XFilial:SD2%
 			AND SD2.D2_DOC 		= %Exp:aNota[2]%
 			AND SD2.D2_SERIE 	= %Exp:aNota[1]%
 			AND SD2.D2_CLIENTE 	= %Exp:_cCodCli%

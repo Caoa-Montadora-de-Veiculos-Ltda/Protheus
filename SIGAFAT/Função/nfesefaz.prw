@@ -6891,7 +6891,6 @@ IF lPe01Nfe
 		aParam := ExecBlock("ZCSP_NFESEFAZ",.F.,.F.,aParam)
 	EndIf	
 	//***********************************************
-
 	If ( Len(aParam) >= 5 )
 		aProd		:= aParam[1]
 		cMensCli	:= aParam[2]
