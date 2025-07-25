@@ -1,6 +1,6 @@
 #INCLUDE "TOTVS.CH"
 #INCLUDE "RESTFUL.CH"
-
+  
 #define CRLF chr(13) + chr(10)
 
 /*/{Protheus.doc} ZPECF010
@@ -376,6 +376,11 @@ Local _cSitTrib
 Local _nValorUnit
 //Local _nPRC_TAB := 0
 Local lInativo  := .F.
+Local _cTabGaran    := SuperGetMV("CMV_PECTGA",.F.,"")
+Local _cTabNorma    := SuperGetMV("CMV_PECTPR",.F.,"")
+Local cdTipoPedido  := ""
+Local cTabela		:= ""
+Local cTipoPedido   := ""
 
 Begin Sequence
 
@@ -454,7 +459,12 @@ Begin Sequence
 			_cNatureza := AllTrim(SuperGetMV( "CMV_WSR035"  ,,"1202"))
 		EndIf
 	EndIf
-
+	
+	//Busca o Tipo de Operação de acordo com as regras de prioridade.
+	// 11/11/22 - mudou mais pra baixo pq tem que pegar o grupo trib do produto--
+	cdTipoPedido := AllTrim(_oJson:GetJsonText("cdTipoPedido"))
+	_cTipoOper := U_zTpOper( SA1->A1_COD, SA1->A1_LOJA, cdTipoPedido)	
+	
 	//********************************************************************************************
 	//	Devido a Necessidade de gravar a Formula na VS1, e segue a mesma regra da VS3
 	//	
@@ -465,6 +475,14 @@ Begin Sequence
 		_cFormula := AllTrim(GetNewPar("MV_FMLTRAN","000005"))   		//indica formula de Transferencia
 	Else
 		_cFormula := AllTrim(GetNewPar("MV_FMLPECA","000001"))   		//indica formula padrão
+		cTipoPedido := U_zTpPed( cdTipoPedido )
+		
+		if cTipoPedido == cdTipoPedido
+			cTabela := _cTabGaran
+		Else
+			cTabela := _cTabNorma
+		EndIf
+		
 		//If _cTipoOrc == "REMESSA"
 		//	_cFormula := AllTrim(GetNewPar("MV_FMLTRAN","000005"))   		//indica formula de Transferencia
 		//Else
@@ -487,7 +505,7 @@ Begin Sequence
 		U_ZRETMsgJson("cdPedidoCAOA","Problemas com numeração de docto CAOA, comunicar o ADM Sistemas CAOA !")
 		Break  //alinhado com Zé é um erro de comunicação conforme visto com Victor o mesmo solicitou somente para mudar o numero de retorno de 202 para 610 05/09/2022
 	Endif
-
+			
 	Begin Transaction
 		RecLock("VS1",.T.)
 		VS1->VS1_FILIAL := xFilial("VS1")
@@ -497,6 +515,7 @@ Begin Sequence
 		VS1->VS1_LOJA   := SA1->A1_LOJA
 		VS1->VS1_NCLIFT := SA1->A1_NOME
 		VS1->VS1_TIPCLI := SA1->A1_TIPO
+		vs1->VS1_XTABPR := cTabela
 		VS1->VS1_TPATEN := "1" // Externo
 		VS1->VS1_PEDSTA := "0" // Aberto
 		VS1->VS1_FORMUL := _cFormula
@@ -608,10 +627,6 @@ Begin Sequence
 		VS1->VS1_CENCUS := _cCenCus
 		VS1->(MsUnLock())
 		VS1->(ConfirmSx8())
-
-		//Busca o Tipo de Operação de acordo com as regras de prioridade.
-// 11/11/22 - mudou mais pra baixo pq tem que pegar o grupo trib do produto--
-		_cTipoOper := U_zTpOper( SA1->A1_COD, SA1->A1_LOJA, AllTrim(_oJson:GetJsonText("cdTipoPedido"))	)	
 
 		/*
 		********************************************************************************************

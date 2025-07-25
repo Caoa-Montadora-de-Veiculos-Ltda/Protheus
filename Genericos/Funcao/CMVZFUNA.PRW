@@ -112,7 +112,7 @@ cPatLoc -> Pasta local para copiar planilha
 cTitulo -> Titulo da planilha
 @author 	Atilio Amarilla
 @version  	P11.8
-@since  	02/03/2015
+@since  	02/03/2015 
 @return  	NIL
 @obs
 @project
@@ -125,21 +125,21 @@ User Function zGeraExcel(aColunas,aItens,cArqExc,cPatSrv,cPatLoc,cTitulo)
 	Local aLinha         := {}
 	Local cWorkSheet     := cTitulo
 	Local cTable         := cTitulo
+ 	Local nX, nY
 
-	Local cLinhaXML      :=""
-	Local nHXML
-	Local cColXML        :=""
+	//Local cLinhaXML      :=""
+	//Local nHXML
+	//Local cColXML        :=""
 
-	Local oSay1
-	Local oButtonOK
-	Local oButtonCancela
-	Local cTpSald
+	//Local oSay1
+	//Local oButtonOK
+	//Local oButtonCancela
+	//Local cTpSald
 
-	local 	_lAll1       := .F.
-	local 	_oOk         := LoadBitmap( GetResources(), "LBOK")
-	local 	_oNo 	     := LoadBitmap( GetResources(), "LBNO")
+	//local 	_lAll1       := .F.
+	//local 	_oOk         := LoadBitmap( GetResources(), "LBOK")
+	//local 	_oNo 	     := LoadBitmap( GetResources(), "LBNO")
 	//Local bValid         := {|| Iif(ApOleClient("MsExcel"),.T.,(MsgAlert("MsExcel não instalado"),)) }
-	Local nX, nY
 
 	cPatSrv	:= IIF(cPatSrv==NIL,"",cPatSrv)
 	cPatLoc	:= IIF(cPatLoc==NIL,"",cPatLoc) // GetTempPath()
@@ -184,8 +184,8 @@ User Function zGeraExcel(aColunas,aItens,cArqExc,cPatSrv,cPatLoc,cTitulo)
 	oExcel:GetXMLFile(cPatSrv+cArqExc)
 
 	If CpyS2T(cPatSrv+cArqExc,cPatLoc)
-		//		 MsgInfo( "Arquivo " + cArq + " gerado com sucesso no diretório " + cPath )
-		If ApOleClient("MsExcel")
+		//MsgInfo( "Arquivo " + cArq + " gerado com sucesso no diretório " + cPath )
+		//If ApOleClient("MsExcel")
 
 			If !"X:" $ AllTrim(cPatLoc)
 				oExcelApp := MsExcel():New()
@@ -193,9 +193,9 @@ User Function zGeraExcel(aColunas,aItens,cArqExc,cPatSrv,cPatLoc,cTitulo)
 				oExcelApp:SetVisible(.T.)              // Abre excel automaticamente .T. // Não .F.
 			//		  oExcel:Destroy()                       // exclui Excel.exe do processo no gerenciador de tarefas
 			EndIf
-		Else
-			Aviso("zGeraExcel","MsExcel não instalado"+CRLF+"Planilha "+cArqExc+" copiado para pasta "+cPatLoc+".",{'Ok'})
-		EndIf
+		//Else
+		//	Aviso("zGeraExcel","MsExcel não instalado"+CRLF+"Planilha "+cArqExc+" copiado para pasta "+cPatLoc+".",{'Ok'})
+		//EndIf
 	else
 		Aviso("zGeraExcel","Planilha "+cArqExc+" não copiado para pasta "+cPatLoc+"."+CRLF+"Verifique suas permissões.",{'Ok'})
 	endif
@@ -253,7 +253,7 @@ cAlaisTRB -> Alias do arquivo de trabalho
 User Function zMontaView( cSql, cAliasTRB )
 
 	Local nCnt := 0
-	Local cSql := ChangeQuery( cSql )
+	cSql := ChangeQuery( cSql )
 
 	If Select(cAliasTRB) > 0           // Verificar se o Alias ja esta aberto.
 		DbSelectArea(cAliasTRB)        // Se estiver, devera ser fechado.

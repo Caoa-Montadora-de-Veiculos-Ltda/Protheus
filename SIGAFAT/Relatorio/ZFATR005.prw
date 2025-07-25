@@ -1,5 +1,5 @@
 #Include 'Protheus.ch'
-#Include 'Topconn.ch'
+#Include 'Topconn.ch'  
 #Include "TOTVS.CH"
 
 /*
@@ -15,8 +15,8 @@ Obs......:
 =====================================================================================
 */
 User Function ZFATR005() // u_ZFATR005()
-	Local aPergs   		:= {}
-    Local lRet          := .F.
+	//Local aPergs   		:= {}
+    //Local lRet          := .F.
     Local cExtens       := "Arquivo XML | *.XML"
 	Local cTitulo	    := "Escolha o caminho para salvar o arquivo!"
 	Local cMainPath     := "\"
@@ -108,12 +108,12 @@ Static Function zRel0005(cArquivo)
     aRet[7] := MV_PAR07
     aRet[8] := MV_PAR08
     aRet[9] := MV_PAR09
-
+/*
 	If !ApOleClient( "MSExcel" )
 		MsgAlert( "Microsoft Excel não instalado!!" )
 		Return
 	EndIf
-
+*/
 	If Select( (cAliasTRB) ) > 0
 		(cAliasTRB)->(DbCloseArea())
 	EndIf

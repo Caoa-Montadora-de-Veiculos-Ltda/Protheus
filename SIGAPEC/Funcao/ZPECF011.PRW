@@ -1,6 +1,6 @@
 #INCLUDE "TOTVS.CH"
 #INCLUDE "RESTFUL.CH"
-
+  
 #define CRLF chr(13) + chr(10)
 
 Static _aRetMsg 	:= ZPEC11AMsg()   	//Carregar tabela com erros

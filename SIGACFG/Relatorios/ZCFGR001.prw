@@ -1,6 +1,6 @@
 #Include 'Protheus.ch'
 #Include 'Topconn.ch'
-#Include "TOTVS.CH"
+#Include "TOTVS.CH"  
 /*
 =====================================================================================
 Programa.:              ZCFGR001

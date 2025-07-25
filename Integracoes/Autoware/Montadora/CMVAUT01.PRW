@@ -1,9 +1,9 @@
 #Include "Protheus.Ch"
 #Include "APWebEx.Ch"
 #Include "APWebSrv.Ch"
-#Include "TopConn.Ch"
+#Include "TopConn.Ch" 
 #Include "AP5Mail.Ch"
-#Include "Prtopdef.ch"
+#Include "Prtopdef.ch"  
 #Include "TbiConn.ch"
 #Include "TbiCode.ch"
 #Include "FileIO.Ch"
@@ -101,7 +101,7 @@ User Function CMVAUT01(aCabPed,aITEM)
 		RpcSetEnv(_aMatriz[1],_aMatriz[2])
 		If !LockByName("CMVAUT01")
 
-			Conout("JOB jÃ¡ em ExecuÃ§Ã£o : CMVAUT01 " + DTOC(dDATABASE) + " - " + TIME() )
+			Conout("JOB ja em Execucao : CMVAUT01 " + DTOC(dDATABASE) + " - " + TIME() )
 
 			RpcClearEnv()
 			Return
@@ -278,9 +278,9 @@ Static Function zProcWS(aParam1,aParam2)
 
 	Conout("[ CMVAUT01 ] - ABRINDO A EMPRESA: " + DTOC(dDATABASE) + " - " + TIME() )
 	
-	cOper1  := GetMV("CAOA_AUT1A",.F.,'92')
-	cOper2  := GetMV("CAOA_AUT1B",.F.,'93')
-	cTes    := GetMV("CAOA_AUT1C",.F.,'501')
+	cOper1  := GetMV("CAOA_OPER1",.F.,'92' ) //tipo de operação Pedidos em geral
+	cOper2  := GetMV("CAOA_OPER2",.F.,'93' ) //tipo de operação Pedidos esécificos
+	cTes    := GetMV("CAOA_TESPD",.F.,'501') // TES padrão para caso não tenha o Tipo de Operação.
 	
 	/*DbSelectArea('SA1')
 	DbSelectArea('VV2')
@@ -382,7 +382,7 @@ Static Function zProcWS(aParam1,aParam2)
 
 			IF !Empty(cOper1)
 				cTesFinal := MaTesInt(2,cOper1,cCodCli,cLjCli,"C",_cProduto,"C6_TES") 
-				Conout("[ CMVAUT01 ] - Processando Pedido: " + AllTrim(cWSPedido) +" - Primeira TES Inteligente - Operacao 01 -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
+				Conout("[ CMVAUT01 ] - Processando Pedido: " + AllTrim(cWSPedido) +" - Primeira TES Inteligente - Operacao 01: " + cOper1 + "- TES: " + cTesFinal + " Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
 				IF !Empty(cTesFinal)
 					AAdd(aLinha,{"VRK_OPER" ,cOper1 ,Nil})
 					bTem       := .T.
@@ -391,7 +391,7 @@ Static Function zProcWS(aParam1,aParam2)
 
 			IF !Empty(cOper2) .And.  !bTem
 				cTesFinal := MaTesInt(2,cOper2,cCodCli,cLjCli,"C",_cProduto,"C6_TES")
-				Conout("[ CMVAUT01 ] - Processando Pedido: " + AllTrim(cWSPedido) +" - Segunda TES Inteligente - Operacao 02 -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
+				Conout("[ CMVAUT01 ] - Processando Pedido: " + AllTrim(cWSPedido) +" - Segunda TES Inteligente - Operacao 02: " + cOper2+ "- TES: " + cTesFinal + "  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
 				IF !Empty(cTesFinal)
 					AAdd(aLinha,{"VRK_OPER"    ,cOper2 ,Nil})
 					bTem       := .T.
@@ -459,7 +459,8 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 	Local cStartPath        := GetSrvProfString("Startpath","\")
 	Local cLog              := ""
 	Local cPedAuto          := ""
-
+	Local _nLock            := 0
+	
 	Private oModel
 	Private oModelVRK
 	Private aRotina         := {}
@@ -476,10 +477,26 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 	aRotina := FWLoadMenuDef('VEIA060')
 
 	Conout("[ CMVAUT01 ] INICIO - Transaction -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+	For _nLock := 1 To 10
 
+		If (U_ZGENLOCK("","SA1" ,{SA1->(Recno())} )) // Se encontrar lock na SA1
+			lRet := .F.
+			Conout("[ CMVAUT01 ] Tentando lockar SA1  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+		Else
+			lRet :=.T.
+			Exit
+		EndIf
+		Sleep( 4000 ) // Para o processamento por 1 segundo
+		_nLock++
+	Next
+	If !lRet
+		cErro += "Cliente " + SA1->A1_CGC + " em Atualizacao no ERP, reenviar a integracao" 
+		Conout("[ CMVAUT01 ] " + cErro + " Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME()  )
+		cTipErro := "0"
+	EndIf
 	//Verificar se existe pedido na VRJ
 	_lRetPed := zBuscaPed(aCpoVRJ[2][2])
-	If !_lRetPed
+	If lRet .and. !_lRetPed
 		Begin Transaction
 
 			Conout("[ CMVAUT01 ] INICIO - Gravacao Pedido SigaVEI - FWMVCRotAuto -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
@@ -502,6 +519,7 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 				cErro +=  "Valor atribuido:           " + ' [' + AllToChar( aErro[8]  ) + ']'+CRLF
 				cErro +=  "Valor anterior:            " + ' [' + AllToChar( aErro[9]  ) + ']'+CRLF
 				lRet := .F.
+				conout(cErro)
 				//DisarmTransaction()
 			EndIf
 
@@ -519,7 +537,7 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 				cErro +=  "Mensagem da solucao:       " + ' [' + AllToChar( aErro[7]  ) + ']'+CRLF
 				cErro +=  "Valor atribuido:           " + ' [' + AllToChar( aErro[8]  ) + ']'+CRLF
 				cErro +=  "Valor anterior:            " + ' [' + AllToChar( aErro[9]  ) + ']'+CRLF
-
+				conout(cErro)
 				lRet := .F.
 				cTipErro := "0"
 				DisarmTransaction()

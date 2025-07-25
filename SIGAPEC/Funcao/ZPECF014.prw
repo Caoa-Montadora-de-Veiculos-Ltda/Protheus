@@ -1,4 +1,4 @@
-#Include 'parmtype.ch'
+#Include 'parmtype.ch'  
 #Include "PROTHEUS.CH"
 #Include "FWMBROWSE.CH"
 #Include "FWMVCDEF.CH"
@@ -138,7 +138,7 @@ Return oModel
 Static Function ZPECF014T( oModel )
 
 Local lRet      := .T.
-Local oModelSX5 := oModel:GetModel( 'CamposSX5' )
+//Local oModelSX5 := oModel:GetModel( 'CamposSX5' )
 	
 cChaveAux := SX5->X5_CHAVE
  

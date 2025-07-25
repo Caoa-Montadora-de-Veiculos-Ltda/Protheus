@@ -1,8 +1,8 @@
 #Include "Protheus.Ch"
 #Include "Totvs.Ch"
 #include 'parmtype.ch'
-#include "TBICONN.CH"
-#include 'TOPCONN.CH'
+#include "TBICONN.CH" 
+#include 'TOPCONN.CH' 
 
 
 #Define CRLF Chr(13) + Chr(10)
@@ -67,10 +67,10 @@ Static Function ZWMSF20A(cArquivo)
 
 
 
-	If !ApOleClient( "MSExcel" )
-		MsgAlert( "Microsoft Excel não instalado!!" )
-		Return
-	EndIf
+	//If !ApOleClient( "MSExcel" )
+//		MsgAlert( "Microsoft Excel não instalado!!" )
+//		Return
+//	EndIf
 
 
 	If Select( (cAliasTRB) ) > 0

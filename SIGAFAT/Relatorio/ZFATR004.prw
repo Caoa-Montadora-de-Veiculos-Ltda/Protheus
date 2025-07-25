@@ -1,5 +1,5 @@
 #Include 'Protheus.ch'
-#Include 'Topconn.ch'
+#Include 'Topconn.ch'  
 #Include "TOTVS.CH"
 
 /*
@@ -85,10 +85,10 @@ Static Function zRel0004(cArquivo)
 	Local nTotReg		:= 0
 
     /*
-	If !ApOleClient( "MSExcel" )
-		MsgAlert( "Microsoft Excel n„o instalado!!" )
-		Return
-	EndIf
+	//If !ApOleClient( "MSExcel" )
+	//	MsgAlert( "Microsoft Excel n„o instalado!!" )
+	//	Return
+	//EndIf
     */
 	If Select( (cAliasTRB) ) > 0
 		(cAliasTRB)->(DbCloseArea())

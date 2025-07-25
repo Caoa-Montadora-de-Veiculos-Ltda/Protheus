@@ -1,5 +1,7 @@
 #Include "PROTHEUS.CH"
 #Include "TOTVS.ch"
+#INCLUDE "FWMVCDEF.CH"
+#include "Topconn.ch"
 
 /*
 ===========================================================================================
@@ -9,6 +11,7 @@ Data.....:              07/03/2022
 Descricao / Objetivo:      
 ===========================================================================================
 */
+#Define eol chr(13)+chr(10)
 User Function OM010MNU()
     
     aAdd(aRotina,{ "Caoa - Importar Tabela de Preços"  ,"U_ZPECF001()"  ,0 ,3 ,0 ,NIL })
@@ -32,14 +35,20 @@ User Function OMNORMAL()
 Local aArea      := GetArea()
 Local cParametro := "CMV_PECTPR"
 Local lTabNorma  := FWSX6Util():ExistsParam( cParametro)
+Local _oSay		 := Nil
+Private cTabPr   := "TN"    
     
     if !lTabNorma
         U_fcriaPar(cParametro) 
     EndIf
-    
-    fAtuDA0(cParametro)
-   
+    if !("GARANTIA" $ UPPER(DA0->DA0_DESCRI))
+        //fAtuDA0(cParametro)
+        FwMsgRun(,{ |_oSay| fAtuDA0( cParametro, @_oSay ) }, "Preparando Atualizazao da Tabela de Preco ", "Aguarde...")
+    Else
+          MsgInfo("Tabela de Garantia não pode ser utlizada para os Orcamentos Normal," + eol + " Operção será cancelada","Atencao")
+    endif
     RestArea(aArea)
+
 Return
 
 /*
@@ -53,16 +62,24 @@ Descricao / Objetivo:
 
 User Function OMGARANTIA()
 
-Local aArea     := GetArea()
+Local aArea      := GetArea()
 Local cParametro := "CMV_PECTGA"
-Local lTabGaran := FWSX6Util():ExistsParam( cParametro )
+Local lTabGaran  := FWSX6Util():ExistsParam( cParametro )
+Local _oSay		 := Nil
 
+Private cTabPr := "TG" 
+    
     if !lTabGaran
         u_fcriaPar(cParametro) 
     EndIf
     
-    fAtuDA0(cParametro)
-
+    if ("GARANTIA" $ UPPER(DA0->DA0_DESCRI))
+        //fAtuDA0(cParametro)
+        FwMsgRun(,{ |_oSay| fAtuDA0( cParametro, @_oSay ) }, "Preparando Atualizaca da Tabela de Preco de Garantia ", "Aguarde...")
+    Else
+        MsgInfo("Tabela de Venda não pode ser utlizada para os Orcamentos Garantia," + eol + " Operção será cancelada","Atencao")
+    Endif
+    
     RestArea(aArea)
 
 Return
@@ -74,12 +91,13 @@ Data.....:              07/03/2022
 Descricao / Objetivo:      
 ===========================================================================================
 */
-Static Function fAtuDA0(_cPar)
+Static Function fAtuDA0(_cPar,_oSay)
 Local cTabela := DA0->DA0_CODTAB
 Local cTabPar := GetMv(_cPar , .F. , "")
 Local lRet    := .F.
 
-Private qTab  := GetNextAlias()
+Private nTotal := 0
+Private qTab   := GetNextAlias()
 
     If DA0->DA0_ATIVO == '1' .and. DA0->DA0_DATDE <= Date() .and. DA0->DA0_DATATE >= Date() //, DA0_HORATE
         
@@ -90,11 +108,15 @@ Private qTab  := GetNextAlias()
                 lRet := .F.
             EndIf
         EndIf
-
+        
         PUTMV( _cPar , cTabela )
         
+        if UpdVS1( cTabPar,cTabela )
+            UpdVS3(@_oSay)
+            UpdVS1( cTabela," " )
+        EndIf
+        
         //if lRet    //tratamento futuro
-        //    UpdDA0( _cPar,cTabPar )
         //EndIf
 
     Endif
@@ -134,33 +156,85 @@ Local lRet := .F.
 
 Return lRet
 
-static Function UpdDA0(_cPar , _cTab)
+static Function UpdVS1(cTabPar,cTabela)
 Local cUpdate := ""
-Local cTabNor := alltrim(GetMv("CMV_PECTPR", .F. , ""))
-Local cTabGar := alltrim(GetMv("CMV_PECTGA" , .F. ,""))
-
-    if (_cPar == "CMV_PECTPR" .and. cTabGar == _cTab) .or. (_cPar == "CMV_PECTGA" .and. cTabNor == _cTab)
-        Return
-    endif
-
-    cUpdate := " Update " + RetSqlName("DA0") + "  "
-    cUpdate += "    Set DA0.DA0_ATIVO = '2' "
-    cUpdate += " WHERE   DA0.DA0_FILIAL = '" + xFilial("DA0") + "' "
-    cUpdate += "     AND DA0.DA0_CODTAB = '" + Alltrim(_cTab) + "' "
-    cUpdate += "     AND DA0.D_E_L_E_T_ = ' ' "
+Local lRet    := .F.
+    
+    cUpdate := " Update " + RetSqlName("VS1") + "  VS1 "
+    if !Empty(cTabela)
+        cUpdate += "    Set VS1.VS1_OK      = '" + cTabPr + "' "
+        cUpdate += "      , VS1.VS1_XTABPR  = '" + Alltrim(cTabela) + "' "
+    Else
+        cUpdate += "    Set VS1.VS1_OK      = '  ' "
+    endIf
+    cUpdate += " WHERE  VS1.VS1_FILIAL  = '" + xFilial("VS1")+ "' "
+    cUpdate += "     AND VS1.VS1_XPICKI = ' ' "
+    if Empty(cTabela)
+        cUpdate += "     AND VS1.VS1_OK      = '" + cTabPr + "' "
+    EndIf
+    cUpdate += "     AND VS1.VS1_XTABPR = '" + cTabPar + "'"
+    cUpdate += "     AND VS1.D_E_L_E_T_ = ' ' "
 
     If TcSqlExec(cUpdate) < 0
         Help( ,, "CaoaTec",, TcSqlError() , 1, 0)
+        lRet    := .F.
     Else
         //MsgInfo("Exclus?o realizada com sucesso!", "CaoaTec")
+        lRet    := .T.
     EndIf
 
-Return
+Return lRet
+
+
+
+static Function UpdVS3(_oSay)
+Local cQuery  := ""
+Local lRet    := .F.
+Local qTabVs1 := GetNextAlias()    
+Local nOrcAtu := 0
+    
+    cQuery := " SELECT VS1_NUMORC, R_E_C_N_O_ as NUMREC"
+    cQuery += " FROM " + RetSqlName("VS1") + " VS1 "
+    cQuery += " WHERE "
+    cQuery += "         VS1.VS1_FILIAL = '" + xFilial("VS1")+ "' "
+    cQuery += "     AND VS1.VS1_OK     = '" + cTabPr + "'"
+    cQuery += "     AND VS1.VS1_XPICKI = ' ' "
+    cQuery += "     AND VS1.D_E_L_E_T_ = ' ' "
+    
+    dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),qTabVs1,.T.,.T.)
+    dbSelectArea(qTabVs1)    
+    
+    Count To nTotal
+    
+    (qTabVs1)->(dbGoTop())
+       
+    DbSelectArea("VS1")
+    While (qTabVs1)->(!Eof())
+        nOrcAtu++
+        VS1->(DbGoTo((qTabVs1)->NUMREC))
+        _cNumOrc := VS1->VS1_NUMORC 
+        
+        Begin Transaction  
+            U_XFUNIPOSTO( _cNumOrc )
+        End Transaction
+        
+        _oSay:SetText( StrZero(nTotal,7) + " Orcamentos - Encontrados ..." + StrZero(nOrcAtu,7)+ " Orcamentos Atualzados "  )    
+            
+        (qTabVs1)->(DbSkip())
+
+    EndDo
+
+        
+    MsgInfo("Foram Atualizados "  + StrZero(nOrcAtu,7)+ " orcamentos com a Tabela " + DA0->DA0_CODTAB ,	"Atencao")
+Return lRet
+/*
+
+
 /*
 ===========================================================================================
 Programa.:              
-Autor....:              CAOA - Fagner Barreto
-Data.....:              07/03/2022
+Autor....:              CAOA - 
+Data.....:              27/06/2025
 Descricao / Objetivo:      
 ===========================================================================================
 */
@@ -242,3 +316,6 @@ User Function zCriaPar(aPars)
     RestArea(aAreaX6)
     RestArea(aArea)
 Return
+
+
+ 
