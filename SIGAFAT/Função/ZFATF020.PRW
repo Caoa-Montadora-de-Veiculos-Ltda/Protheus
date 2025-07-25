@@ -69,7 +69,7 @@ If INCLUI
 			cAliasQRY := A103QryNF(lDocVincul, cCliente, cLoja, dDataDe, dDataAte, lFilCliFor, lAllCliFor, lFlagDev,@cQuery)
 			If Empty((cAliasQRY)->F2_DOC) 
 				If  lFirst
-					Help("",1,"A103NDOCDEV",,STR0513,1,0) //"Não foi encontrado documentos de acordo com filtro informado"
+					Help("",1,"A103NDOCDEV",,"Não foi encontrado documentos de acordo com filtro informado",1,0) //"Não foi encontrado documentos de acordo com filtro informado"
 				EndIf	
 			Else
 				// definir a estrutura da tabela temporia baseada no SX3
@@ -81,7 +81,7 @@ If INCLUI
 				// cria a tabela temporaria
 				cAliasTRB := A103NewTMP(@oTmpTable,aStrTMP,aIdxTMP)
 				If Empty(cAliasTRB)
-					Help("",1,"A103NDOCDEV",,STR0513,1,0) //"Não foi encontrado documentos de acordo com filtro informado"
+					Help("",1,"A103NDOCDEV",,"Não foi encontrado documentos de acordo com filtro informado",1,0) //"Não foi encontrado documentos de acordo com filtro informado"
 				Else
 					// insiro os registros da Query na tabela temporaria
 
@@ -458,7 +458,7 @@ Else
 					EndIf
 				Next nCnt 
 						
-			    Aadd(aIdxTMP ,{IIF("F2_FILIAL" $ aFwIdx[ni][3],iif(UPPER(STR0520)+"+" $ Upper(StrTran(aFwIdx[ni][4]," ", "")) ,aFwIdx[ni][4],STR0520+" + "+aFwIdx[ni][4]),aFwIdx[ni][4]) ,aTMP})
+			    Aadd(aIdxTMP ,{IIF("F2_FILIAL" $ aFwIdx[ni][3],iif(UPPER("")+"+" $ Upper(StrTran(aFwIdx[ni][4]," ", "")) ,aFwIdx[ni][4],""+" + "+aFwIdx[ni][4]),aFwIdx[ni][4]) ,aTMP})
 				
 			EndIf
 		Next
@@ -705,7 +705,7 @@ If lRetornar
 Else
    	oBrowse:AddButton(STR0387 ,{|| GrvOK(cAliasTRB),lLoop := .T.,lFirst := .F., nOpcao := 1 ,oDlgSelect:End()} ,NIL ,NIL ,2) // "Confirmar"
 EndIF
-oBrowse:AddButton(STR0515 ,{||  oDlgSelect:End()}  ,NIL ,NIL ,2) // "Sair"
+oBrowse:AddButton("Sair" ,{||  oDlgSelect:End()}  ,NIL ,NIL ,2) // "Sair"
     
 //Método de ativação da classe
 oBrowse:Activate()
@@ -847,7 +847,7 @@ If cPaisLoc == "BRA" .And. lIntermed .And. !lDocVincul
 				If Len(aIndA1U) > 0
 					If (!Empty(cIndPres) .And. !Empty(aIndA1U[1])) .Or. (!Empty(cCodA1U) .And. !Empty(aIndA1U[2]))
 						If cIndPres <> aIndA1U[1] .Or. cCodA1U <> aIndA1U[2]
-							Help(" ",1,"A103RPRESA1U",,STR0537 + cTitleInd + STR0538 + cTitleA1U + STR0539,1,0) //"Documento possui " //" e/ou " //" diferente, não sendo possivel vincular no mesmo documento"
+							Help(" ",1,"A103RPRESA1U",,"Documento possui " + cTitleInd + " e/ou " + cTitleA1U + " diferente, não sendo possivel vincular no mesmo documento",1,0) //"Documento possui " //" e/ou " //" diferente, não sendo possivel vincular no mesmo documento"
 							lRet := .F.
 						Endif
 					Endif 

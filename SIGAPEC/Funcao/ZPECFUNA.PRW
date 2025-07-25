@@ -1493,7 +1493,7 @@ Begin Sequence
 	If Empty(_cAlias) .Or. Empty(_cNumPed)
 		Break
 	EndIf
-	_nReg := (_cAlias)->(RECNO())cao
+	_nReg := (_cAlias)->(RECNO())
 	(_cAlias)->(DbSetOrder(1))
 	(_cAlias)->(DbGotop())
 	If (_cAlias)->(DbSeek(XFilial(_cAlias)+_cNumPed))

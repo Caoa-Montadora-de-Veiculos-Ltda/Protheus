@@ -2753,7 +2753,7 @@ Static Function GeraRelatorio()
 		MsgAlert("O Relatório se encontra na pasta:"+Chr(13)+Chr(10)+cPath+cNome)
 		TMP1->(dbCloseArea())
 		Return
-	EndIf/
+	EndIf*/
 
 	//Abre o Excel
 	oExcel2:= MsExcel():New()
