@@ -1010,10 +1010,10 @@ Static Function zRel0002(cArquivo)
 	Local nDesVrIcms	:= 0
 	Local nTotal		:= 0
 
-	If !ApOleClient("MSExcel")
+	/*If !ApOleClient("MSExcel")
 		MsgAlert("Microsoft Excel não instalado!")
 		Return
-	EndIf
+	EndIf*/
 
 	If Select( (cAliasTRB) ) > 0
 		(cAliasTRB)->(DbCloseArea())

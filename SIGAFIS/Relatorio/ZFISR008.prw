@@ -1136,10 +1136,10 @@ Static Function zRel002B(cArquivo)
 	Local aCAMPO81 := aCAMPO82 := aCAMPO83 := aCAMPO84 := aCAMPO85 := aCAMPO86 := aCAMPO87 := aCAMPO88 := aCAMPO89 := aCAMPO90  := " "
 	Local aCAMPO91 := aCAMPO92 := aCAMPO93 := aCAMPO94 := aCAMPO95 := aCAMPO96 := aCAMPO97 := aCAMPO98 := aCAMPO99 := aCAMPO100 := " "  
 
-	If !ApOleClient("MSExcel")
+	/*If !ApOleClient("MSExcel")
 		MsgAlert("Microsoft Excel não instalado!")
 		Return
-	EndIf
+	EndIf*/
 
 	If Select( (cAliasTRB) ) > 0
 		(cAliasTRB)->(DbCloseArea())
