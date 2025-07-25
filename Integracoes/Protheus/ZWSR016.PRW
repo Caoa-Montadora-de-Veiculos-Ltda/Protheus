@@ -36,38 +36,38 @@ WSMETHOD POST WSSERVICE ZWSR016
 Local _aRet				:= {}
 Local _oJsonRet 		:= Nil
 Local _oJson
-Local _cAuthorization 
+//Local _cAuthorization //GAP424 - Retirada a autenticacao via Authorization. A partir da versao 2410 do Protheus, a autenticacao sera feita via auth Basic com usuario e senha
 Local _cEmpFil 		
 Local _cResp	
-Local _cUser 	
-Local _cPass 	
+//Local _cUser 	//GAP424 - Retirada a autenticacao via Authorization. A partir da versao 2410 do Protheus, a autenticacao sera feita via auth Basic com usuario e senha
+//Local _cPass 	//GAP424 - Retirada a autenticacao via Authorization. A partir da versao 2410 do Protheus, a autenticacao sera feita via auth Basic com usuario e senha
 
 Begin Sequence
     Conout("ZWSR016 - Integraçao Recebimento Cadastro de Clientes GET REST - Inicio "+DtoC(date())+" "+Time())
     ::SetContentType('application/json')
-	_cAuthorization := Self:GetHeader('Authorization')
+	//_cAuthorization := Self:GetHeader('Authorization')
 	_cEmpFil 		:= Self:GetHeader("tenantid", .F.)
 	_cResp			:= Self:GetHeader("Responsavel", .F.)
 
 	//_cUser 	:= AllTrim( superGetMv( "CAOA_RES01"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS 
 	//_cPass 	:= AllTrim( superGetMv( "CAOA_RES02"	, , "@IntcaoaSA1!2024!"	) )	// Senha para autenticao no WS 
 	//_cChave := encode64( allTrim( _cUser ) + ":" + allTrim( _cPass ) )    
-	_cUser 	:= AllTrim( superGetMv( "CAOA_RES01"	, , ""	) )	// Usuario para autenticacao no WS 
+	/*_cUser 	:= AllTrim( superGetMv( "CAOA_RES01"	, , ""	) )	// Usuario para autenticacao no WS 
 	_cPass 	:= AllTrim( superGetMv( "CAOA_RES02"	, , ""	) )	// Senha para autenticao no WS 
 	If Empty(_cUser) .Or. Empty(_cPass)
 		_aRet := {302,"Nao Autorizado [Parametros]"}
 	Else
 		 _cChave := _cUser+":"+_cPass
-		If _cChave == Decode64(_cAuthorization)
+		If _cChave == Decode64(_cAuthorization)*/
 			_oJson := JsonObject():new()
    	 		_oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto
 			//    _cJson       := Self:GetContent(,.T.)
 			_aRet := U_ZRESTSA1(@_oJson, _cEmpFil, _cResp)
 			//Erro no programa
-  		Else 
+  	/*	Else 
 			_aRet := {302,"Nao Autorizado"}
 		Endif
-	Endif
+	Endif*/
 	
 	If ValType(_aRet) <> "A" .Or. Len(_aRet) == 0 
 		//SetRestFault(999,"Problemas em relação ao retorno Rest, verificar com administrador !")
