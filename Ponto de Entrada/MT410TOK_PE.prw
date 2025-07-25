@@ -15,7 +15,9 @@ Validacao dos campos customizados no TudoOk do PEDIDO DE VENDA
 */
 
 User Function MT410TOK()
-    local lRet    := .T.
+Local nOpc         	:= PARAMIXB[1]	// Opcao de manutencao
+//Local aRecTiAdt 	:= PARAMIXB[2]	// Array com registros de adiantamentoc
+local lRet    		:= .T.
     /*
 		Verifica se CENTO DE CUSTO, ITEM CONTÁBIL CLASSE DE VALOR estão preenchidos, ou há rateio do item
         dentro da tela PEDIDO DE VENDA MATA410
@@ -25,7 +27,7 @@ User Function MT410TOK()
 		//	lRet := U_ZCOMF012()
 		//Endif
         If FindFunction("U_ZFATF003")
-			lRet := U_ZFATF003()
+			lRet := U_ZFATF003( nOpc )  //inclusão 
 		Endif	
 	Endif	
 
