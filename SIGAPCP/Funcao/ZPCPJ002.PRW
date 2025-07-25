@@ -1,5 +1,5 @@
 #INCLUDE "PROTHEUS.CH"
-#INCLUDE 'XMLXFUN.CH'
+#INCLUDE 'XMLXFUN.CH'  
 #INCLUDE "FWADAPTEREAI.CH"
 #INCLUDE "TBICONN.CH"
 #DEFINE _CEOL CHR(13)+CHR(10)  //final de linha
@@ -36,7 +36,7 @@ User Function ZPCPJ002(_cFase) //u_ZPCPJ002()
 	Local _nPos
 	Private _aMensErro  := {}
 	Private _aErroPagto := {}
-	Default _cFase := ""
+	Default _cFase      := ""
 
 	If !_lZPCPJ002
 		If !IsBlind()  //interface com o usu?rio
@@ -575,7 +575,7 @@ Static Function zProcEmpr(_cOp, _nQtdApont, _cProdPai,_cFase)
 			
 			cMsgLock := "Validando Locks na SB2"
 			
-			if  .T.//!ZGENLOCK(cMsgLock ,"SB2" ,aRecSB2)
+			if !ZGENLOCK(cMsgLock ,"SB2" ,aRecSB2)
 				//Realiza a requisicao do material perdido ou utilizado a mais que a estrutura para a Ordem de Producao
 				If _lJob
 					MSExecAuto({|x,y,z| MATA241(x,y,z)},_aCab,_atotitem,3)
@@ -682,7 +682,7 @@ Static Function zProcApont(_cOP, _cProduto, _cRecurso, _nQtdeOP, cIDMes, cChassi
 		aadd(aRecSB2,SB2->(recno()) )
 		cMsgLock := "Validando Locks na SB2"
 		Begin Transaction
-			if .T. //!ZGENLOCK(cMsgLock ,"SB2" ,aRecSB2)
+			if !ZGENLOCK(cMsgLock ,"SB2" ,aRecSB2)
 	
 				_cTipoPRD := SB1->B1_TIPO
 

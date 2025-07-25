@@ -1,6 +1,6 @@
 #Include 'Protheus.ch'
 #Include 'Topconn.ch'
-#Include "TOTVS.CH"
+#Include "TOTVS.CH"  
 /*
 =====================================================================================
 Programa.:              ZFISR001
@@ -119,10 +119,10 @@ Static Function zRel0001(cArquivo)
 	Local nVlCom		:= 0
 	Local nTotal 		:= 0
 
-	If !ApOleClient( "MSExcel" )
-		MsgAlert( "Microsoft Excel não instalado!!" )
-		Return
-	EndIf
+	//If !ApOleClient( "MSExcel" )
+//		MsgAlert( "Microsoft Excel não instalado!!" )
+//		Return
+//	EndIf
 
 	If MV_PAR25 == 1
 	  zSelNfs1()
@@ -1044,10 +1044,10 @@ Static Function zRel0002(cArquivo)
 	Local nDesVrIcms	:= 0
 	Local nTotal		:= 0
 
-	If !ApOleClient("MSExcel")
-		MsgAlert("Microsoft Excel não instalado!")
-		Return
-	EndIf
+	//If !ApOleClient("MSExcel")
+	//	MsgAlert("Microsoft Excel não instalado!")
+	//	Return
+	//EndIf
 
 	If MV_PAR22 == 1
 	  zSelNfs1()

@@ -1,6 +1,6 @@
 #INCLUDE "PROTHEUS.CH"
-#INCLUDE "TOPCONN.CH"
-#INCLUDE "TBICONN.CH"
+#INCLUDE "TOPCONN.CH"  
+#INCLUDE "TBICONN.CH" 
 
 User Function FBTSTX()
 	U_CMVAUT04({"01","2010022001"})
@@ -258,9 +258,9 @@ User Function CMVAUT04(aParam01)
 							DbSelectArea("VRJ")
 							DbGoto((cAlsVRJ)->R_E_C_N_O_)
 							RecLock("VRJ",.F.)
-							If VRJ->VRJ_STATUS == "C"
-								VRJ->VRJ_PEDCOM := ""	
-							Endif
+							//If VRJ->VRJ_STATUS == "C"
+							//	VRJ->VRJ_PEDCOM := ""	
+							//Endif
 							VRJ->VRJ_XINTEG := Alltrim((cAlsVRJ)->VRJ_STATUS)
 							VRJ->(MsUnlock())
 						Else

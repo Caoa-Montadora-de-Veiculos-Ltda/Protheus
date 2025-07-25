@@ -47,12 +47,12 @@ Programa.:              zProcessa
 Autor....:              CAOA - Evandro A Mariano dos Santos 
 Data.....:              21/07/2022
 Descricao / Objetivo:   Processa o bloqueio dos usuários do Protheus
-Doc. Origem:            
+Doc. Origem:              
 Solicitante:            
 Uso......:              Configurador
 Obs......:
 =====================================================================================
-*/
+*/   
 Static Function zProcessa(_lJob, _nDias)
 
     Local cQuery		:= ""
@@ -62,6 +62,7 @@ Static Function zProcessa(_lJob, _nDias)
     Local _aBloq		:= {}
     Local cStatus       := ""
     Local lRet          := .F.
+    Local _cBancoD  := AllTrim(SuperGetMV( "CMV_CFG001" ,,"U_CXZLUY_PR"))        // Cintia - Banco de Dados era abdhdu_prot
 
     Default _lJob       := .F.
     Default _nDias      := 60
@@ -74,7 +75,7 @@ Static Function zProcessa(_lJob, _nDias)
 
     //Administrador/Fabio/Evandro - Não bloqueia
     cQuery := " "
-    cQuery += " SELECT USR_ID,USR_CODIGO,USR_MSBLQL,USR_DTINC, USR_DTLOGON FROM ABDHDU_PROT.SYS_USR "                                                       + CRLF
+    cQuery += " SELECT USR_ID,USR_CODIGO,USR_MSBLQL,USR_DTINC, USR_DTLOGON FROM "+_cBancoD+".SYS_USR "                                                       + CRLF
     cQuery += " WHERE  D_E_L_E_T_ = ' ' "                                                                                                                   + CRLF 
     cQuery += " AND USR_ID <> '000000' "                                                                                                                    + CRLF
     cQuery += " AND ( ( USR_DTINC < '"+DToS(_dDataProc)+"'  AND USR_DTLOGON = ' ' ) OR ( USR_DTLOGON < '"+DToS(_dDataProc)+"'  AND USR_DTLOGON <> ' ') ) "  + CRLF

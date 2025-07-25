@@ -19,6 +19,7 @@ User Function ZGENF005()
     Local lRefSaldo := GetNewPar("CMV_GEN001", .F.)
     Local cDtValid  := GetNewPar("CMV_GEN002", '20210930')
     Local cUpdate   := ""     
+    Local _cBancoD  := AllTrim(SuperGetMV( "CMV_CFG001" ,,"U_CXZLUY_PR"))        // Cintia - Banco de Dados era abdhdu_prot
 
     Conout( "INICIO | ZGENF005" )
 
@@ -140,7 +141,7 @@ User Function ZGENF005()
     cUpdate +=  "               and d14.d14_qtdest > 0  " + CRLF
     cUpdate +=  "               GROUP BY d14_idunit, d14_ender, d14_local ) " + CRLF
     cUpdate +=  "       having count(*) > 1 " + CRLF
-    cUpdate +=  "       group by uniti ) x, ABDHDU_PROT.D14010 d14 " + CRLF
+    cUpdate +=  "       group by uniti ) x, "+_cBancoD+".D14010 d14 " + CRLF
     cUpdate +=  "   WHERE x.unitizador = d14.d14_idunit and D_E_L_E_T_ = ' ' " + CRLF
     cUpdate +=  "   and d14_ender = 'DCE01' )" + CRLF
 
@@ -205,7 +206,7 @@ Static Function Scheddef()
                 aOrd,;
               }
 
-Return aParam
+Return aParam  
 
 /*
 ‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹
@@ -224,18 +225,19 @@ Return aParam
 Static Function UPSACAOA()
 
 Local _cQuery  := ""  
+Local _cBancoD  := AllTrim(SuperGetMV( "CMV_CFG001" ,,"U_CXZLUY_PR"))        // Cintia - Banco de Dados era abdhdu_prot
 
 //CORRIGE O B2_QEMPSA
 
 _cQuery  := " SELECT TRB.B2_QEMPSA,TRB.CP_QEMPSA,TRB.B2RECNO, 
-_cQuery  += " 'UPDATE ABDHDU_PROT.SB2010 SET B2_QEMPSA='||TRB.CP_QEMPSA||' WHERE R_E_C_N_O_ = '||TRB.B2RECNO||'' AS LINHA
+_cQuery  += " 'UPDATE "+_cBancoD+".SB2010 SET B2_QEMPSA='||TRB.CP_QEMPSA||' WHERE R_E_C_N_O_ = '||TRB.B2RECNO||'' AS LINHA
 _cQuery  += " FROM (  
 _cQuery  += "   SELECT 
 _cQuery  += "   SB2.R_E_C_N_O_ B2RECNO, B2_FILIAL,B2_COD,B2_LOCAL,B2_QATU,B2_QACLASS,B2_RESERVA,B2_QEMPSA
 _cQuery  += "   ,(B2_QATU-B2_QACLASS-B2_RESERVA-B2_QEMPSA) B2QDISP
 _cQuery  += "   ,(SELECT CASE WHEN SUM(CP_QUANT-CP_QUJE) IS NULL THEN 0 ELSE SUM(CP_QUANT-CP_QUJE) END CP_QEMPSA 
-_cQuery  += "                                             FROM ABDHDU_PROT.SCP010 SCP 
-_cQuery  += "                                             INNER JOIN ABDHDU_PROT.SCQ010 CQ ON
+_cQuery  += "                                             FROM "+_cBancoD+".SCP010 SCP 
+_cQuery  += "                                             INNER JOIN "+_cBancoD+".SCQ010 CQ ON
 _cQuery  += "                                             CQ_FILIAL = CP_FILIAL
 _cQuery  += "                                             AND CQ_NUM = CP_NUM
 _cQuery  += "                                             AND CQ_PRODUTO = CP_PRODUTO
@@ -251,7 +253,7 @@ _cQuery  += "                                             AND CP_QUJE < CP_QUANT
 _cQuery  += "                                             AND CP_PREREQU='S'
 _cQuery  += "                                             AND CP_STATUS <> 'E' 
 _cQuery  += "                                             AND SCP.D_E_L_E_T_ <> '*') AS CP_QEMPSA
-_cQuery  += "   FROM ABDHDU_PROT.SB2010 SB2
+_cQuery  += "   FROM "+_cBancoD+".SB2010 SB2
 _cQuery  += "   WHERE 
 _cQuery  += "   B2_FILIAL='2010022001'
 _cQuery  += "   AND SB2.D_E_L_E_T_ <> '*'

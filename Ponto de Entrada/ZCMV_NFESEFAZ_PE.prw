@@ -1,4 +1,4 @@
-#include "totvs.ch"
+#include "totvs.ch"  
 #include "protheus.ch"
 #include "Topconn.ch"
 
@@ -206,7 +206,7 @@ User Function ZCMV_NFESEFAZ()
 	aAreaVV0 := GetArea()
 	VV0->(DbSetOrder(4)) // VV0_FILIAL+VV0_NUMNFI+VV0_SERNFI
 
-	If Alltrim(aNota[4]) == "1" .Or. (aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0")
+		If Alltrim(aNota[4]) == "1" .Or. (aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0")
 		cCodCli       := SF2->F2_CLIENT //Posicione("SA1",3,xFilial("SA1")+aDest[1],"A1_COD")
 		cLoja         := SF2->F2_LOJENT //Posicione("SA1",3,xFilial("SA1")+aDest[1],"A1_LOJA")
 		SA1->(DbSetOrder(3))

@@ -1,5 +1,5 @@
 #Include 'Protheus.ch'
-#Include 'TopConn.ch'
+#Include 'TopConn.ch'  
 #INCLUDE "TBICONN.CH"
 #include "rwmake.ch"
 #include "TOTVS.ch"
@@ -2137,8 +2137,9 @@ Local _cObs
 Local _nStatus
 Local _lRet		
 
+
 Begin Sequence
-	_lRet := !U_ZGENUSER( RetCodUsr() ,"ZPECF13H" ,.T.)
+	_lRet := U_ZGENUSER( RetCodUsr() ,"ZPECF13H" ,.T.)
 	If !_lRet
 		Break	
 	EndIf
@@ -2169,7 +2170,6 @@ Begin Sequence
     If !MsgYesNo("Este Picking será bloqueado , confirma o bloqueio do Picking ? ")
 		Break
 	EndIf
-
 	_cQuery := 	" UPDATE " + RetSqlName("SZK") + " SZK " + ;
 				" SET 	SZK.ZK_STATUS = '"+_cStatus+"' "
 	_cQuery +=  " WHERE SZK.ZK_FILIAL = '" +XFilial("SZK")+ "' AND  SZK.ZK_XPICKI = '"+_cPicking + "'"

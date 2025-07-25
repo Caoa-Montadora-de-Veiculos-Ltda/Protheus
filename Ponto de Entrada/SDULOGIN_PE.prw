@@ -11,7 +11,7 @@ Solicitante:            CAOA - Montadora - Anápolis
 Uso......:              APSDU
 Obs......:
 =====================================================================================
-*/
+*/  
 
 User Function SduLogin()
 
@@ -21,6 +21,7 @@ Local lUserAut  := .F.
 Local lAdmin    := .F.
 Local cQry01	:= ""
 Local cTabSql   := ""
+Local _cBancoD  := AllTrim(SuperGetMV( "CMV_CFG001" ,,"U_CXZLUY_PR"))        // Cintia - Banco de Dados era abdhdu_prot
 
 cUsrLogin   := RetCodUsr()
 cAutoriz    := "000000*000095*000009*000356*000390" //"evandro.mariano; fabio.giacomozzi; antonio.poliveira"
@@ -41,7 +42,7 @@ If lAdmin
         //==============================================================================================================    
         cQry01 := ""
         cQry01 += " SELECT * FROM (
-        cQry01 += "                 SELECT USR_ACESSO ACESSO FROM ABDHDU_PROT.SYS_USR_ACCESS "  + CRLF
+        cQry01 += "                 SELECT USR_ACESSO ACESSO FROM "+_cBancoD+".SYS_USR_ACCESS "  + CRLF
         cQry01 += "                 WHERE  D_E_L_E_T_ = ' ' "                                   + CRLF
         cQry01 += "                 AND USR_ID = '" + cUsrLogin + "' "                          + CRLF
         cQry01 += "                 AND USR_ACESSO = 'T' "                                      + CRLF
@@ -49,11 +50,11 @@ If lAdmin
     
         cQry01 += " UNION ALL "                                                                 + CRLF
     
-        cQry01 += " SELECT GR__ACESSO ACESSO FROM ABDHDU_PROT.SYS_GRP_ACCESS "                  + CRLF
+        cQry01 += " SELECT GR__ACESSO ACESSO FROM "+_cBancoD+".SYS_GRP_ACCESS "                  + CRLF
         cQry01 += " WHERE D_E_L_E_T_ = ' ' "                                                    + CRLF
         cQry01 += " AND GR__CODACESSO = '173' "                                                 + CRLF
         cQry01 += " AND GR__ACESSO = 'T' "                                                      + CRLF
-        cQry01 += " AND GR__ID IN ( SELECT USR_GRUPO FROM ABDHDU_PROT.SYS_USR_GROUPS "          + CRLF
+        cQry01 += " AND GR__ID IN ( SELECT USR_GRUPO FROM "+_cBancoD+".SYS_USR_GROUPS "          + CRLF
         cQry01 += "                 WHERE  D_E_L_E_T_ = ' ' "                                   + CRLF
         cQry01 += "                 AND USR_ID = '" + cUsrLogin + "' "                          + CRLF
         cQry01 += "                 AND USR_GRUPO <> ' ') "                                     + CRLF

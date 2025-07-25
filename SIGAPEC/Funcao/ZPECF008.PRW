@@ -1,6 +1,6 @@
 #INCLUDE "FWMBROWSE.CH"
 #INCLUDE "FWMVCDEF.CH"
-#include "Totvs.ch"
+#include "Totvs.ch"   
 #include "Topconn.ch"
 //#include "PROTHEUS.CH" 
 #include "ZPECF008.CH"
@@ -558,7 +558,7 @@ Begin Sequence
 			(_cAliasTRB)->(DbSkip())
 			Loop
 		EndIf
-	    If _cLocal = '02'
+	    If _cLocal == '02'
 			
 				If Select(_cAliasTP) <> 0
 					(_cAliasTP)->(DbCloseArea())
@@ -734,17 +734,18 @@ Begin Sequence
 									_lValCred := .F.
 								Else	
 									_Tipo := U_zTpPed( VS1->VS1_XTPPED )
-									If  (SA1->A1_XSTAFP $ "1|2" .OR. (SA1->A1_XSTAFP == "3" .AND. SA1->A1_XBLQVEN == "2") ) //.AND. _nLimAvalia > 0 
-									 	If  VS1->VS1_XTPPED == _Tipo  //  Cintia Araujo 17/03/2025
-											lRet := .T.
-											Disarmtransaction()
-										Else
-											//Caso ainda esteja bloqueado dever? tentar liberar o limite de cr?dito que possui
+									//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado
+									If  VS1->VS1_XTPPED == _Tipo  //  Cintia Araujo 17/03/2025
+										lRet := .T.
+										//Disarmtransaction()
+									ElseIf  (SA1->A1_XSTAFP $ "1" .OR. (SA1->A1_XSTAFP == "3" .AND. SA1->A1_XBLQVEN == "2") ) //.AND. _nLimAvalia > 0 
+										//Caso ainda esteja bloqueado dever? tentar liberar o limite de cr?dito que possui
 										VS1->(DbGoto((_cAliasTRB)->NREGVS1))
-										If !ZPECF08LCC(VS1->VS1_NUMORC,_nLimAvalia, _aBackOrder)
+										If !ZPECF08LCC(VS1->VS1_NUMORC,_nLimAvalia, _aBackOrder) // rabelo
 											_lRet     := .F.
-											EndIf
+											_lValCred := .F.
 										EndIf
+										//EndIf
 									Else
 										_lRet     := .F.
 									EndIf

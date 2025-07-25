@@ -1,9 +1,9 @@
 #INCLUDE "TOTVS.CH"
-
+ 
 // Classe Filha, herda a classe pai 
 CLASS ZWMSF008 FROM WMSDTCMontagemUnitizadorItens
     DATA NumSeq
-
+ 
     METHOD NEW() CONSTRUCTOR
     METHOD zMntUnit()
     METHOD zAssignD0S()
@@ -138,57 +138,64 @@ METHOD zGrvD0R() CLASS ZWMSF008
 Local lRet      := .T.
 Local lAchou    := .F.
 Local cAliasQry := GetNextAlias()
-	If Self:oUnitiz:oEtiqUnit:LoadData() .And. Self:oUnitiz:oEtiqUnit:LockD0Y()
-		// Atualiza status da etiqueta de unitizador
-		If !Self:oUnitiz:oEtiqUnit:GetIsUsed()
-			Self:oUnitiz:oEtiqUnit:SetTipUni(Self:oUnitiz:GetTipUni())
-			Self:oUnitiz:oEtiqUnit:SetUsado("1")
-			Self:oUnitiz:oEtiqUnit:UpdateD0Y(.F.)
-		EndIf
 
-        // Busca as informações da Ordem de Serviço do primeiro documento da demanda
-        BeginSql Alias cAliasQry
-            SELECT 1
-            FROM %Table:D0R% D0R
-            WHERE D0R.D0R_FILIAL = %xFilial:D0R%
-            AND D0R.D0R_LOCAL = %Exp:Self:oUnitiz:GetArmazem()%
-            AND D0R.D0R_ENDER = %Exp:Self:oUnitiz:GetEnder()%
-            AND D0R.D0R_IDUNIT = %Exp:Self:oUnitiz:GetIdUnit()%
-            AND D0R.%NotDel%
-        EndSql
+	If Self:oUnitiz:oEtiqUnit:LoadData() //.And. Self:oUnitiz:oEtiqUnit:LockD0Y()
 
-	    lAchou := (cAliasQry)->(!Eof())
-		// Grava D0R
-		D0R->(dbSetOrder(1)) // D0R_FILIAL+D0R_LOCAL+D0R_ENDER+D0R_IDUNIT+D0R_IDDCF
-		//lAchou := D0R->(dbSeek(xFilial("D0R")+Self:oUnitiz:GetArmazem()+Self:oUnitiz:GetEnder()+Self:oUnitiz:GetIdUnit()+Self:oUnitiz:cIdDCF))
-		Reclock("D0R",!lAchou)
-		If !lAchou
-			D0R->D0R_FILIAL := xFilial("D0R")
-			D0R->D0R_LOCAL  := Self:oUnitiz:GetArmazem()
-			D0R->D0R_ENDER  := Self:oUnitiz:GetEnder()
-			D0R->D0R_IDUNIT := Self:oUnitiz:GetIdUnit()
-			D0R->D0R_CODUNI := Self:oUnitiz:oTipUnit:GetTipUni()
-			D0R->D0R_STATUS := Self:oUnitiz:cStatus
-			D0R->D0R_SERVIC := Self:oUnitiz:cServico
-			D0R->D0R_DATINI := Self:oUnitiz:dDatIni
-			D0R->D0R_HORINI := Self:oUnitiz:cHorIni
-			D0R->D0R_DATFIM := Iif(Empty(Self:oUnitiz:dDatFim),dDataBase,Self:oUnitiz:dDatFim)
-			D0R->D0R_HORFIM := Iif(Empty(Self:oUnitiz:cHorFim),Time(),Self:oUnitiz:cHorFim)
-			D0R->D0R_IDDCF  := Self:oUnitiz:cIdDCF
-		Else
-			D0R->D0R_DATFIM := Iif(Empty(Self:oUnitiz:dDatFim),dDataBase,Self:oUnitiz:dDatFim)
-			D0R->D0R_HORFIM := Iif(Empty(Self:oUnitiz:cHorFim),Time(),Self:oUnitiz:cHorFim)
-		EndIf
-		D0R->(MsUnLock())
-		D0R->(DbCommit())
-		// Grava recno
-		Self:oUnitiz:nRecno := D0R->(Recno())
-		// Libera lock
-		Self:oUnitiz:oEtiqUnit:UnLockD0Y()
-	Else
-		lRet := .F.
-	EndIf
+        D0Y->(dbGoTo(Self:oUnitiz:oEtiqUnit:nRecno))
 
+        If Self:oUnitiz:oEtiqUnit:LockD0Y()
+            // Atualiza status da etiqueta de unitizador
+            If !Self:oUnitiz:oEtiqUnit:GetIsUsed()
+                Self:oUnitiz:oEtiqUnit:SetTipUni(Self:oUnitiz:GetTipUni())
+                Self:oUnitiz:oEtiqUnit:SetUsado("1")
+                Self:oUnitiz:oEtiqUnit:UpdateD0Y(.F.)
+            EndIf
+
+            // Busca as informações da Ordem de Serviço do primeiro documento da demanda
+            BeginSql Alias cAliasQry
+                SELECT 1
+                FROM %Table:D0R% D0R
+                WHERE D0R.D0R_FILIAL = %xFilial:D0R%
+                AND D0R.D0R_LOCAL = %Exp:Self:oUnitiz:GetArmazem()%
+                AND D0R.D0R_ENDER = %Exp:Self:oUnitiz:GetEnder()%
+                AND D0R.D0R_IDUNIT = %Exp:Self:oUnitiz:GetIdUnit()%
+                AND D0R.%NotDel%
+            EndSql
+
+            lAchou := (cAliasQry)->(!Eof())
+            // Grava D0R
+            D0R->(dbSetOrder(1)) // D0R_FILIAL+D0R_LOCAL+D0R_ENDER+D0R_IDUNIT+D0R_IDDCF
+            //lAchou := D0R->(dbSeek(xFilial("D0R")+Self:oUnitiz:GetArmazem()+Self:oUnitiz:GetEnder()+Self:oUnitiz:GetIdUnit()+Self:oUnitiz:cIdDCF))
+            Reclock("D0R",!lAchou)
+            If !lAchou
+                D0R->D0R_FILIAL := xFilial("D0R")
+                D0R->D0R_LOCAL  := Self:oUnitiz:GetArmazem()
+                D0R->D0R_ENDER  := Self:oUnitiz:GetEnder()
+                D0R->D0R_IDUNIT := Self:oUnitiz:GetIdUnit()
+                D0R->D0R_CODUNI := Self:oUnitiz:oTipUnit:GetTipUni()
+                D0R->D0R_STATUS := Self:oUnitiz:cStatus
+                D0R->D0R_SERVIC := Self:oUnitiz:cServico
+                D0R->D0R_DATINI := Self:oUnitiz:dDatIni
+                D0R->D0R_HORINI := Self:oUnitiz:cHorIni
+                D0R->D0R_DATFIM := Iif(Empty(Self:oUnitiz:dDatFim),dDataBase,Self:oUnitiz:dDatFim)
+                D0R->D0R_HORFIM := Iif(Empty(Self:oUnitiz:cHorFim),Time(),Self:oUnitiz:cHorFim)
+                D0R->D0R_IDDCF  := Self:oUnitiz:cIdDCF
+            Else
+                D0R->D0R_DATFIM := Iif(Empty(Self:oUnitiz:dDatFim),dDataBase,Self:oUnitiz:dDatFim)
+                D0R->D0R_HORFIM := Iif(Empty(Self:oUnitiz:cHorFim),Time(),Self:oUnitiz:cHorFim)
+            EndIf
+            D0R->(MsUnLock())
+            D0R->(DbCommit())
+            // Grava recno
+            Self:oUnitiz:nRecno := D0R->(Recno())
+            // Libera lock
+            Self:oUnitiz:oEtiqUnit:UnLockD0Y()
+        Else
+            lRet := .F.
+        EndIf
+    Else
+        lRet := .F.
+    EndIf
     If Select(cAliasQry) > 0
         (cAliasQry)->(DbCloseArea())
     EndIf

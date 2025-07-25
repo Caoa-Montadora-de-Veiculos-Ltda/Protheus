@@ -1,9 +1,9 @@
 #Include 'FWMVCDef.ch'
-#Include "rwmake.Ch"
+#Include "rwmake.Ch" 
 #Include "TBICONN.CH"
 #Include "FWBROWSE.CH"   
 #Include "PROTHEUS.CH"
-#Include "totvs.ch"
+#Include "totvs.ch" 
  
 /*/{Protheus.doc} zTmpCadBO
 Exemplo de Modelo 1 com tabela temporária
@@ -725,14 +725,16 @@ User Function ZXMLF028()
 	FreeObj(oFWMsExcel)
 
 	// ABRIR ARQUIVO GERADO
-	If ApOleClient("MsExcel")
+	//If ApOleClient("MsExcel")
 		// Abre o Arquivo direto no Excel
-		oExcelApp := MsExcel():New()
-		oExcelApp:WorkBooks:Open( cDestino + cFile )
-		oExcelApp:SetVisible(.T.)
-		oExcelApp:Destroy()
-	Else
-		MsgInfo("Não foi possivel abrir o relatório automaticamente. Abra diretamente o arquivo salvo no diretório indicado.","CAOA")
-	EndIf
+
+        
+	oExcelApp := MsExcel():New()
+	oExcelApp:WorkBooks:Open( cDestino + cFile )
+	oExcelApp:SetVisible(.T.)
+	oExcelApp:Destroy()
+	//Else
+	//MsgInfo("Não foi possivel abrir o relatório automaticamente. Abra diretamente o arquivo salvo no diretório indicado.","CAOA")
+	//EndIf
 
 Return

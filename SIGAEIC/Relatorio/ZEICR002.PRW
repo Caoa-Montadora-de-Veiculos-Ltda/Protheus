@@ -1,6 +1,6 @@
 #Include 'Protheus.ch'
 #Include 'Topconn.ch'
-#Include "TOTVS.CH"
+#Include "TOTVS.CH"  
 
 /*
 ===========================================================================================
@@ -39,10 +39,10 @@ Static Function ImpEICR002()
 
 	SB1->( DbSetOrder(1) )
 
-	If !ApOleClient( "MSExcel" )
-		MsgAlert( "Microsoft Excel não instalado!!" )
-		Return
-	EndIf
+	//If !ApOleClient( "MSExcel" )
+//		MsgAlert( "Microsoft Excel n?o instalado!!" )
+//		Return
+//	EndIf
 
 	If Select( (cAliasTRB) ) > 0
 		(cAliasTRB)->(DbCloseArea())

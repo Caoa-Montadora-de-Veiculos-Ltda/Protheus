@@ -1,5 +1,5 @@
 #include "totvs.ch"
-#include "protheus.ch"
+#include "protheus.ch"  
 #include "topconn.ch"
 #include "fwbrowse.ch"
 #include 'fwmvcdef.ch'
@@ -9,7 +9,7 @@
 Programa.:              CMVPCP02
 Autor....:              Atilio Amarilla
 Data.....:              01/11/2018
-Descricao / Objetivo:   Cadastro de Amarração Barcode x OP
+Descricao / Objetivo:   Cadastro de Amarraï¿½ï¿½o Barcode x OP
 Doc. Origem:            GAP
 Solicitante:            Cliente
 Uso......:              CAOA Montadora de Veiculos - GAP PCP003
@@ -45,8 +45,8 @@ User function CMVPCP02()
 	oBrowse := FWMBrowse():New()
 	//Define um alias para o Browse
 	oBrowse:SetAlias('ZZ3')
-	//Adiciona uma descrição para o Browse
-	oBrowse:SetDescription('Cadastro de Amarração Barcode x OP')
+	//Adiciona uma descriï¿½ï¿½o para o Browse
+	oBrowse:SetDescription('Cadastro de Amarraï¿½ï¿½o Barcode x OP')
 
 	//oBrowse:disableReport()
 
@@ -77,14 +77,14 @@ Static Function ModelDef()
 	// Cria o objeto do Modelo de Dados
 	oModel := MPFormModel():New('PCP02MDL', /*bPreValidacao*/, { |oMdl| PCP02POS( oMdl ) }/*bPosValidacao*/, /*bCommit*/, /*bCancel*/ )
 
-	// Adiciona ao modelo uma estrutura de formulário de edição por campo
+	// Adiciona ao modelo uma estrutura de formulï¿½rio de ediï¿½ï¿½o por campo
 	oModel:AddFields( 'ZZ3MASTER', /*cOwner*/, oStruZZ3, /*bPreValidacao*/, /*bPosValidacao*/, /*bCarga*/ )
 
 	// Adiciona a descricao do Modelo de Dados
-	oModel:SetDescription( 'Cadastro de Amarração Barcode x OP' )
+	oModel:SetDescription( 'Cadastro de Amarraï¿½ï¿½o Barcode x OP' )
 
 	// Adiciona a descricao do Componente do Modelo de Dados
-	oModel:GetModel( 'ZZ3MASTER' ):SetDescription( 'Cadastro de Amarração Barcode x OP' )
+	oModel:GetModel( 'ZZ3MASTER' ):SetDescription( 'Cadastro de Amarraï¿½ï¿½o Barcode x OP' )
 
 	oModel:SetPrimaryKey({})
 
@@ -123,7 +123,7 @@ Gera planilha excel
 @param  	aColunas -> Colunas da planilha
 aItens -> Itens/Dados da planilha
 cArqExc -> Nome arquivo a ser criado
-cPatSrv -> Pasta do server para criação da planilha
+cPatSrv -> Pasta do server para criaï¿½ï¿½o da planilha
 cPatLoc -> Pasta local para copiar planilha
 cTitulo -> Titulo da planilha
 @author 	Atilio Amarilla
@@ -142,19 +142,19 @@ Static Function zGeraExc(aColunas,aItens,cArqExc,cPatSrv,cPatLoc,cTitulo)
 	Local cWorkSheet     := cTitulo
 	Local cTable         := cTitulo
 
-	Local cLinhaXML      :=""
-	Local nHXML
-	Local cColXML        :=""
+	//Local cLinhaXML      :=""
+	//Local nHXML
+	//Local cColXML        :=""
 
-	Local oSay1
-	Local oButtonOK
-	Local oButtonCancela
-	Local cTpSald
+	//Local oSay1
+	//Local oButtonOK
+	//Local oButtonCancela
+	//Local cTpSald
 
-	local 	_lAll1       := .F.
-	local 	_oOk         := LoadBitmap( GetResources(), "LBOK")
-	local 	_oNo 	     := LoadBitmap( GetResources(), "LBNO")
-	//Local bValid         := {|| Iif(ApOleClient("MsExcel"),.T.,(MsgAlert("MsExcel não instalado"),)) }
+	//local 	_lAll1       := .F.
+	//local 	_oOk         := LoadBitmap( GetResources(), "LBOK")
+	//local 	_oNo 	     := LoadBitmap( GetResources(), "LBNO")
+	//Local bValid         := {|| Iif(ApOleClient("MsExcel"),.T.,(MsgAlert("MsExcel nï¿½o instalado"),)) }
 	Local nX, nY
 
 	cPatSrv	:= IIF(cPatSrv==NIL,"",cPatSrv)
@@ -200,20 +200,20 @@ Static Function zGeraExc(aColunas,aItens,cArqExc,cPatSrv,cPatLoc,cTitulo)
 	oExcel:GetXMLFile(cPatSrv+cArqExc)
 
 	If CpyS2T(cPatSrv+cArqExc,cPatLoc)
-		//		 MsgInfo( "Arquivo " + cArq + " gerado com sucesso no diretório " + cPath )
-		If ApOleClient("MsExcel")
+		//		 MsgInfo( "Arquivo " + cArq + " gerado com sucesso no diretï¿½rio " + cPath )
+		//If ApOleClient("MsExcel")
 
 			If !"X:" $ AllTrim(cPatLoc)
 				oExcelApp := MsExcel():New()
 				oExcelApp:WorkBooks:Open( cPatLoc + cArqExc )
-				oExcelApp:SetVisible(.T.)              // Abre excel automaticamente .T. // Não .F.
+				oExcelApp:SetVisible(.T.)              // Abre excel automaticamente .T. // Nï¿½o .F.
 				//		  oExcel:Destroy()                       // exclui Excel.exe do processo no gerenciador de tarefas
 			EndIf
-		Else
-			Aviso("zGeraExc","MsExcel não instalado"+CRLF+"Planilha "+cArqExc+" copiado para pasta "+cPatLoc+".",{'Ok'})
-		EndIf
+		//Else
+		//	Aviso("zGeraExc","MsExcel nï¿½o instalado"+CRLF+"Planilha "+cArqExc+" copiado para pasta "+cPatLoc+".",{'Ok'})
+		//EndIf
 	else
-		Aviso("zGeraExc","Planilha "+cArqExc+" não copiado para pasta "+cPatLoc+"."+CRLF+"Verifique suas permissões.",{'Ok'})
+		Aviso("zGeraExc","Planilha "+cArqExc+" nï¿½o copiado para pasta "+cPatLoc+"."+CRLF+"Verifique suas permissï¿½es.",{'Ok'})
 	endif
 	//   Endif
 
@@ -223,10 +223,10 @@ Static Function PCP02POS( oModel )
 	Local nOperation	:= oModel:GetOperation()
 	Local lRet			:= .T.
 	Local aArea			:= { GetArea() }
-	Local aAreaZZ3		:= GetArea()
+	//Local aAreaZZ3		:= GetArea()
 	Local cBarCod, cNumOrd
 	Local aOP			:= {}
-	
+	Local i 			:= 1
 	Local lInclui		:= INCLUI
 	Local lAltera		:= ALTERA
 	//Local lEclui		:= EXCLUI
@@ -277,7 +277,7 @@ Static Function PCP02POS( oModel )
 			ZZ3->ZZ3_DESC	:= cDesOri  
 			ZZ3->( msUnlock() ) 
 		Else
-			Help( ,, 'HELP',, 'Não foi localizado BarCode associado à OP '+cNumOrd , 1 , 0 )
+			Help( ,, 'HELP',, 'Nï¿½o foi localizado BarCode associado ï¿½ OP '+cNumOrd , 1 , 0 )
 			lRet		:= .F.
 		EndIf 
 
@@ -338,7 +338,7 @@ Static Function PCP02PRE( oModel )
 
 				If Empty(SD3->D3_ESTORNO)
 
-					Help( ,, 'HELP',, 'OP não pode ser excluída!'+CRLF+'Existe movimentação associada à OP.' , 1 , 0 )
+					Help( ,, 'HELP',, 'OP nï¿½o pode ser excluï¿½da!'+CRLF+'Existe movimentaï¿½ï¿½o associada ï¿½ OP.' , 1 , 0 )
 					lRet := .F.
 
 				EndIf
@@ -366,12 +366,12 @@ Static Function PCP02PRE( oModel )
 
 		If Empty( (cAlias)->C2_SEQUEN )
 
-			Help( ,, 'HELP',, 'OP '+ZZ3->ZZ3_OP+' não foi localizada sequencia referente ao Paint!' , 1 , 0 )
+			Help( ,, 'HELP',, 'OP '+ZZ3->ZZ3_OP+' nï¿½o foi localizada sequencia referente ao Paint!' , 1 , 0 )
 			lRet := .F.
 
 		ElseIf ZZD->( dbSeek( xFilial("ZZD") + ZZ3->ZZ3_BARCOD + ZZ3->ZZ3_OP + "01" + (cAlias)->C2_SEQUEN ) )
 
-			Help( ,, 'HELP',, 'OP '+ZZ3->ZZ3_OP+' não pode ser selecionada!'+CRLF+'Existe apontamento posterior ao Body.' , 1 , 0 )
+			Help( ,, 'HELP',, 'OP '+ZZ3->ZZ3_OP+' nï¿½o pode ser selecionada!'+CRLF+'Existe apontamento posterior ao Body.' , 1 , 0 )
 			lRet := .F.
 
 		Else
@@ -396,14 +396,14 @@ Static Function PCP02PRE( oModel )
 
 			If Empty( (cAlias)->C2_SEQUEN )
 	
-				Help( ,, 'HELP',, 'OP '+ZZ3->ZZ3_OP+' não pode ser selecionada!'+CRLF+'Não foi localizada sequencia referente ao Body!' , 1 , 0 )
+				Help( ,, 'HELP',, 'OP '+ZZ3->ZZ3_OP+' nï¿½o pode ser selecionada!'+CRLF+'Nï¿½o foi localizada sequencia referente ao Body!' , 1 , 0 )
 				lRet := .F.
 	
 			ElseIf SC2->( dbSeek( xFilial("SC2") + ZZ3->ZZ3_OP + "01" + (cAlias)->C2_SEQUEN ) )
 
 				If SC2->C2_QUJE == 0
 	
-					Help( ,, 'HELP',, 'OP '+ZZ3->ZZ3_OP+' não pode ser selecionada!'+CRLF+'Não existe backflush do Body.' , 1 , 0 )
+					Help( ,, 'HELP',, 'OP '+ZZ3->ZZ3_OP+' nï¿½o pode ser selecionada!'+CRLF+'Nï¿½o existe backflush do Body.' , 1 , 0 )
 					lRet := .F.
 	
 				EndIf
@@ -438,7 +438,7 @@ User Function CMVPP02A(cOP,cItem,cSequen,cBarCod,cQtde,cRoteiro)
 
 
 /*
-			// 27/05/2019 - Atilio - Altersção de critério para seleção de sequencia de OP da linha Body. Busca pelo roteiro
+			// 27/05/2019 - Atilio - Altersï¿½ï¿½o de critï¿½rio para seleï¿½ï¿½o de sequencia de OP da linha Body. Busca pelo roteiro
 			BeginSql Alias cAlias
 
 				SELECT SC2B.C2_NUM, SC2B.C2_QUJE
@@ -502,7 +502,7 @@ User Function CMVPP02A(cOP,cItem,cSequen,cBarCod,cQtde,cRoteiro)
 		ElseIf ALTERA .And. !Empty(cBarCod) // Troca de OP (Pintura - Roteiro PS)
 
 /*
-			// 27/05/2019 - Atilio - Altersção de critério para seleção de sequencia de OP da linha Body. Busca pelo roteiro
+			// 27/05/2019 - Atilio - Altersï¿½ï¿½o de critï¿½rio para seleï¿½ï¿½o de sequencia de OP da linha Body. Busca pelo roteiro
 			BeginSql Alias cAlias
 
 				SELECT ZZD_OP, SC2B.C2_NUM, SC2B.C2_QUJE
@@ -589,9 +589,9 @@ Return lRet
 //-------------------------------------------------------------------
 User Function CMVPP02B(cOP)
 
-	Local lRet	:= .T.
+	Local lRet		:= .T.
 	Local aArea		:= {GetArea()}
-
+	Local i 		:= 1
 	//Local cSeqBody	:= SuperGetMV("CMV_PCP05A",,"005") // C2_SEQUEN para
 	//Local cSeqPaint	:= Tira1(cSeqBody)
 
@@ -609,16 +609,16 @@ User Function CMVPP02B(cOP)
 				Help( ,, 'HELP',, 'Tipo da OP diferente de Manufatura!' , 1 , 0 )
 				lRet := .F.
 			ElseIf !Empty( SC2->C2_XBARCOD )
-				Help( ,, 'HELP',, 'OP já está associada ao BarCode '+SC2->C2_XBARCOD , 1 , 0 )
+				Help( ,, 'HELP',, 'OP jï¿½ estï¿½ associada ao BarCode '+SC2->C2_XBARCOD , 1 , 0 )
 				lRet := .F.
 			ElseIf !Empty( SC2->C2_QUJE )
-				Help( ,, 'HELP',, 'OP já possui apontamento!' , 1 , 0 )
+				Help( ,, 'HELP',, 'OP jï¿½ possui apontamento!' , 1 , 0 )
 				lRet := .F.
 			ElseIf !Empty( SC2->C2_DATRF )
 				Help( ,, 'HELP',, 'OP encerrada!' , 1 , 0 )
 				lRet := .F.
 			ElseIf Empty( SC2->C2_ROTEIRO )
-				Help( ,, 'HELP',, 'OP não possui roteiro cadastrado!' , 1 , 0 )
+				Help( ,, 'HELP',, 'OP nï¿½o possui roteiro cadastrado!' , 1 , 0 )
 				lRet := .F.
 			Else
 
@@ -648,10 +648,10 @@ User Function CMVPP02B(cOP)
 				EndSql
 	
 				If Empty((cAlias)->C2_NUM)
-					Help( ,, 'HELP',, 'OP não pode ser selecionada!'+CRLF+CRLF+'Sequencia da OP referente a Body não localizada!' , 1 , 0 )
+					Help( ,, 'HELP',, 'OP nï¿½o pode ser selecionada!'+CRLF+CRLF+'Sequencia da OP referente a Body nï¿½o localizada!' , 1 , 0 )
 					lRet		:= .F.
 				ElseIf(cAlias)->C2_QUJE > 0
-					Help( ,, 'HELP',, 'OP já possui apontamento para Body!' , 1 , 0 )
+					Help( ,, 'HELP',, 'OP jï¿½ possui apontamento para Body!' , 1 , 0 )
 					lRet		:= .F.
 				EndIf
 	
@@ -673,7 +673,7 @@ User Function CMVPP02B(cOP)
 					EndSql
 	
 					If (cAlias)->C2_QUJE > 0
-						Help( ,, 'HELP',, 'OP já possui apontamento!' , 1 , 0 )
+						Help( ,, 'HELP',, 'OP jï¿½ possui apontamento!' , 1 , 0 )
 						lRet		:= .F.
 					EndIf
 	
@@ -692,16 +692,16 @@ User Function CMVPP02B(cOP)
 				Help( ,, 'HELP',, 'Tipo da OP diferente de Manufatura!' , 1 , 0 )
 				lRet := .F.
 			ElseIf Empty( SC2->C2_XBARCOD )
-				Help( ,, 'HELP',, 'OP não está associada a BarCode!' , 1 , 0 )
+				Help( ,, 'HELP',, 'OP nï¿½o estï¿½ associada a BarCode!' , 1 , 0 )
 				lRet := .F.
 			ElseIf !Empty( SC2->C2_QUJE )
-				Help( ,, 'HELP',, 'OP já possui apontamento!' , 1 , 0 )
+				Help( ,, 'HELP',, 'OP jï¿½ possui apontamento!' , 1 , 0 )
 				lRet := .F.
 			ElseIf !Empty( SC2->C2_DATRF )
 				Help( ,, 'HELP',, 'OP encerrada!' , 1 , 0 )
 				lRet := .F.
 			ElseIf Empty( SC2->C2_ROTEIRO )
-				Help( ,, 'HELP',, 'OP não possui roteiro cadastrado!' , 1 , 0 )
+				Help( ,, 'HELP',, 'OP nï¿½o possui roteiro cadastrado!' , 1 , 0 )
 				lRet := .F.
 			Else
 /*
@@ -765,7 +765,7 @@ User Function CMVPP02B(cOP)
 				MemoWrite( "C:\TEMP\" + FunName() + "-" + DTOS(DATE()) + "-" + StrTran(Time(),":") +".TXT",cQueryEmb1)
 
 				If !Empty((cAlias)->ZZD_OP) .Or. Empty((cAlias)->C2_NUM) .Or. (cAlias)->C2_QUJE <> 0
-					Help( ,, 'HELP',, 'OP não pode ser selacionada!'+CRLF+CRLF+'Verifique se existe backflush do Body ou apontamento de operação posterior' , 1 , 0 )
+					Help( ,, 'HELP',, 'OP nï¿½o pode ser selacionada!'+CRLF+CRLF+'Verifique se existe backflush do Body ou apontamento de operaï¿½ï¿½o posterior' , 1 , 0 )
 					lRet		:= .F.
 				EndIf
 
@@ -789,7 +789,7 @@ Static Function CMVPCP0201( aOP )
 	Local lIntgMES	:= PCPIntgPPI()
 	Local aArea		:= { GetArea() }
 	Local i			:= 0
-	Local aRotAuto	:= {}
+	//Local aRotAuto	:= {}
 
 	private lMsHelpAuto     := .T.
 	private lMsErroAuto     := .F.
@@ -867,10 +867,10 @@ Static Function CMVPCP0201( aOP )
 	Next i
 
 	If Len(aIntegPPI) > 0
-		cMsg := "Atenção! Ocorreram erros na integração com o PCFactory. Erro: " + CHR(10)
-		For ni := 1 To Len(aIntegPPI)
-			cMsg += "OP: " + AllTrim(aIntegPPI[ni,1]) + " - " + AllTrim(aIntegPPI[ni,2]) + CHR(10) //
-		Next ni
+		cMsg := "Atenï¿½ï¿½o! Ocorreram erros na integraï¿½ï¿½o com o PCFactory. Erro: " + CHR(10)
+		For i := 1 To Len(aIntegPPI)
+			cMsg += "OP: " + AllTrim(aIntegPPI[i,1]) + " - " + AllTrim(aIntegPPI[i,2]) + CHR(10) //
+		Next i
 		Aviso("Erro",cMsg,{"Ok"},3)
 	EndIf
 

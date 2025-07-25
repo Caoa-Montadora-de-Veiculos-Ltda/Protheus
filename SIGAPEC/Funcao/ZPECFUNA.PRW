@@ -1,11 +1,11 @@
-/*/{Protheus.doc} ZPECFUNA
+/*/{Protheus.doc} ZPECFUNA 
 Responsavel pelas funcoes customizadas com utilizades em outros programas
 @author DAC - Denilso
 @since 20/11/2021
 @version V.03
 @return ${return}, ${return_description}
 @type user function
-@history    
+@history     
 /*/
 #INCLUDE "FWMBROWSE.CH"
 #INCLUDE "FWMVCDEF.CH"
@@ -989,10 +989,19 @@ User Function XOFUNVTB(_cCLi, _cLoja, _cCodItem, _lProcUF)
 			_cTipoPed := VS1->VS1_XTPPED
 		endIf
 		
+		if Type("M->VS1_XTABPR") == "C" 
+			_cTabPreco := M->VS1_XTABPR
+		else
+			_cTabPreco := VS1->VS1_XTABPR
+		EndIf
+
 		_Tipo := U_zTpPed( _cTipoPed )
 
     	IF _cTipoPed <> _Tipo
-			_cTabPreco := _cTabNorma
+			
+			If Empty(_cTabPreco)
+				_cTabPreco := _cTabNorma
+			endIf
 			//Acresentado validacão de MemÃ³ria JC informou que algumas funcionalidades chamam variavel DAC 06/10/2022 
 			If Type("M->VS3_FORMUL") == "C" .And.  FWIsInCallStack("OFIXA011") .And. !(FWIsInCallStack("U_ZPECF008"))
 				_cFormula  	:= M->VS3_FORMUL 
@@ -1039,7 +1048,9 @@ User Function XOFUNVTB(_cCLi, _cLoja, _cCodItem, _lProcUF)
 				Break
 			EndIf
 		Else
-			_cTabPreco := _cTabGaran
+			if Empty(_cTabPreco)
+				_cTabPreco := _cTabGaran
+			EndIf
 		EndIF
 			
 		IF !EMPTY(_cTabPreco )
@@ -1099,7 +1110,7 @@ User Function XOFUNVTB(_cCLi, _cLoja, _cCodItem, _lProcUF)
 				_nValTab 	:= DA1->DA1_PRCVEN	
 			EndIf	
 		Else
-			_nValTab 	:= iif( SB1->B1_CUSTD > 0 , SB1->B1_CUSTD , 1 )	
+			_nValTab 	:= iif( SB1->B1_CUSTD > 0 , SB1->B1_CUSTD , 0 )	
 		EndIf
 
 		//ELSE
@@ -1482,7 +1493,7 @@ Begin Sequence
 	If Empty(_cAlias) .Or. Empty(_cNumPed)
 		Break
 	EndIf
-	_nReg := (_cAlias)->(RECNO())
+	_nReg := (_cAlias)->(RECNO())cao
 	(_cAlias)->(DbSetOrder(1))
 	(_cAlias)->(DbGotop())
 	If (_cAlias)->(DbSeek(XFilial(_cAlias)+_cNumPed))
@@ -1699,7 +1710,7 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 			Aadd(_aMsg, "Cliente não possui limite de crÃ©dito disponÃ­vel Status [2]")
 			_cFaseRet 	:= "3" 
 			Break
-		ElseIf _aRetLc[01] == "3"
+		ElseIf _aRetLc[01] == "3" //.or. _aRetLc[02] > 0
 			Aadd(_aMsg, "Cliente possui algum titulo com mais de 3 dias em atraso Status[3]")
 			_cFaseRet 	:= ""
 			Break
@@ -2039,7 +2050,7 @@ Static Function XOEMERGACR()
 				AND VS3.%notDel%
 		EndSQL	
 		If (_cAliasPesq)->(Eof())
-			Aadd(_aMensAglu,"não encontrado itens para efetuar acrÃ©scimo Emergencial, não foi aplicado acrÃ©scimo !")
+			Aadd(_aMensAglu,"não encontrado itens para efetuar acrescimo Emergencial, não foi aplicado acrescimo !")
 			_lRet := .F.
 			Break
 		EndIf
@@ -2049,7 +2060,7 @@ Static Function XOEMERGACR()
 			_nValorUnit := 0
 			_nValorUnit	:= U_XOFUNVTB(VS1->VS1_CLIFAT, VS1->VS1_LOJA, VS3->VS3_CODITE)
 			If _nValorUnit <= 0
-				Aadd(_aMensAglu,"não encontrado tabela de preco para o item " +VS3->VS3_CODITE+ " para efetuar acrÃ©scimo Emergencial, não foi aplicado acrÃ©scimo !")
+				Aadd(_aMensAglu,"não encontrado tabela de preco para o item " +VS3->VS3_CODITE+ " para efetuar acrescimo Emergencial, não foi aplicado acrÃ©scimo !")
 				_lRet := .F.
 				Break
 			EndIf
@@ -2066,7 +2077,7 @@ Static Function XOEMERGACR()
 				VS3->VS3_VALTOT := _nTotal 
 			EndIf
 			VS3->(MsUnlock())
-			Aadd(_aMensAglu,"Aplicado acrÃ©scimo "+StrZero(_nPerc,3)+" no produto "+AllTrim(VS3->VS3_CODITE)+" referente Emergencial !")
+			Aadd(_aMensAglu,"Aplicado acrescimo "+StrZero(_nPerc,3)+" no produto "+AllTrim(VS3->VS3_CODITE)+" referente Emergencial !")
 			(_cAliasPesq)->(DbSkip())
 		EndDo	
 	End Sequence		
@@ -2622,9 +2633,9 @@ Static Function XCALCORCImposto(_nRegVS1, _lAtuaPreco)
 					  		if _nValorUnit <= 0
 								_nValorUnit	:= posicione("SB1",1,xFilial("SB1")+PadR(VS3->VS3_CODITE, tamsx3('B2_COD') [1]) ,"B1_CUSTD")
 					  		endif  
-					  		if _nValorUnit <= 0
-					  			_nValorUnit := 1
-					  		endif
+					  		//if _nValorUnit <= 0
+					  		//	_nValorUnit := 1
+					  		//endif
 				   		EndIf
 				   ENDIF
 				Endif
