@@ -31,4 +31,4 @@ local lRet    		:= .T.
 		Endif	
 	Endif	
 
-	Return lRet   // agg_perc  abkpagg
+Return lRet   // agg_perc  abkpagg
