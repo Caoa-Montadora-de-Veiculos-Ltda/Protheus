@@ -207,7 +207,7 @@ Static Function ReportPrint(oReport)
 	Local nVlIPIPres	:= 0
 	Local nDesconto     := 0
     Local nDesVrIcms    := 0
-    Local nRecno        := 0
+    //Local nRecno        := 0
     //Monta Tmp
     zTmpRadio3()
 
@@ -564,7 +564,7 @@ Static Function ReportPrint(oReport)
         oSection:Cell( "MensNFS"     ):SetValue( cMensNFS                ) //--Mensagem NFS	
         oSection:Cell( "VlrTrib"     ):SetValue( (cAliasTMP)->( F2_TOTFED + F2_TOTEST ) ) //--Vlr. Aprox. dos Tributos	
         oSection:Cell( "F4_DUPLIC"   ):SetValue( Alltrim( (cAliasTMP)->F4_DUPLIC ) ) //--Gera Duplicata   
-        oSection:Cell( "FT_R_E_C__O_"    ):SetValue( Alltrim( STR((cAliasTMP)->SFT_RECNO) ) ) //--Recno do SFT
+        //oSection:Cell( "FT_R_E_C__O_"):SetValue( Alltrim( STR((cAliasTMP)->SFT_RECNO) ) ) //--Recno do SFT
         //oSection:Cell( "WRK_CHASSI"  ):SetValue( Alltrim( (cAliasTMP)->VRK_CHASSI ) ) //--Gera Duplicata   
 
         oSection:PrintLine()

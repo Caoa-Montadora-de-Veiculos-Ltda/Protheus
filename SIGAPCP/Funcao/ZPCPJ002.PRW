@@ -1015,9 +1015,9 @@ Local _cFilial
 Local _cFase := "" 	
 Default aParam := {"","01","2010022001",""}
 
-_cFase    := aParam[1]
-_cEmpresa := aParam[2]
-_cFilial  := aParam[3]
+_cFase    := aParam//[1]
+//_cEmpresa := aParam[2]
+//_cFilial  := aParam[3]
 
 Begin Sequence
 	CONOUT("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZPCPJ002 - " + _cFase + "] Iniciado processamento Backflush 3.0 ")

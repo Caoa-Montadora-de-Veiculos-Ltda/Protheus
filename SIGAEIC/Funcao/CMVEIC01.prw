@@ -2747,14 +2747,24 @@ Static Function GeraRelatorio()
 	oExcel:Activate()
 	oExcel:GetXMLFile(cPath+cNome)
 	MsgInfo("Arquivo Gerado Com Sucesso, para ver os detalhes clique no botao de Log !")
+<<<<<<< Updated upstream
 
 	/*If !ApOleClient("MSExcel")
+=======
+/*
+	If !ApOleClient("MSExcel")
+>>>>>>> Stashed changes
 		MsgAlert("Microsoft Excel nao instalado!")
 		MsgAlert("O Relatório se encontra na pasta:"+Chr(13)+Chr(10)+cPath+cNome)
 		TMP1->(dbCloseArea())
 		Return
+<<<<<<< Updated upstream
 	EndIf*/
 
+=======
+	EndIf
+*/
+>>>>>>> Stashed changes
 	//Abre o Excel
 	oExcel2:= MsExcel():New()
 	oExcel2:WorkBooks:Open(cPath+cNome)

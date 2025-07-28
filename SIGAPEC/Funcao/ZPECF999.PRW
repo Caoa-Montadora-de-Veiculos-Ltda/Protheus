@@ -27,11 +27,11 @@ ApMsgInfo("Para usar essa rotina, as variaveis z01PECF999 e z02PECF999 precisam 
 /* *** IMPORTANTE ****
 PARA ESSA ROTINA FUNCIONAR, PRECISA QUE NO FONTE MT089CD_PE AS VARIAVEIS PUBLICAS ESTEJAM SENDO CONSIDERADAS.
 */
-
+/*
 If !U_ZGENUSER( RetCodUsr() ,"ZPECF999" ,.T.)
     Return Nil
 EndIf
-
+*/
 DbSelectArea('VS3')
 VS3->(DbSetOrder(4))   //Filial + Codite
 VS3->(DbGoTop())

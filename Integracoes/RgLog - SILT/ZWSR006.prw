@@ -211,7 +211,7 @@ oJsonEnv[cEntidade] := oJsEnt
 //oRest:SetPostParams( FWJsonSerialize(oJson) )
 //oRest:nTimeOut := 10
 _cErrPost:=oJsonEnv:toJson()
-
+memowrite('\data\cliente.json',_cErrPost)
 While Valtype(cRes) = "U"
    nCont++
    cRes := HttpPost( cUrl, "", oJsonEnv:toJson(), 60, aheader, @cHeaderGet)

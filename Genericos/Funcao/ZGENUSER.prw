@@ -13,20 +13,19 @@ Uso......:              CAOA Montadora de Veiculos.
 Obs......:
 =====================================================================================
 */
-User Function ZGENUSER(cParam01,cParam02,cParam03)
+User Function ZGENUSER(cUser,cRotina,lMsg)
 
-Local cUser     := cParam01
-Local cRotina   := cParam02
-Local lMsg      := cParam03
 Local lRet      := .T.
 Local cMaster   := "**********" 
 Local lMaster   := .F.
-
-Default lMsg := .F.
-
+//Local cTime     := substr(time(),1,2) + substr(time(),4,2)+ substr(time(),7,2) //00:00:00
+Default cUser   := ""
+Default cRotina := Funname()
+Default lMsg    := .F.
+//sleep(1000)
 DbSelectArea("SZX")
 SZX->(DbSetOrder(1)) //ZX_FILIAL + ZX_ID + ZX_ROTINA
-
+//memowrite( 'c:\temp\' + FunName() + cTime +'.txt' , cRotina + " -- " + time() )
 //Verifica se usuário tem acesso master
 // Então ele estará sempre liberado.
 If SZX->( dbSeek( xFilial("SZX") + cUser + cMaster ))

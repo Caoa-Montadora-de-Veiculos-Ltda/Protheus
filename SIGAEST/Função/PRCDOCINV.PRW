@@ -50,7 +50,7 @@ Função para executar os MsExecAutos de Pré-Nota e Pedido de Venda.
 @type function
 /*/ 
 Static Function ProcDocs(aMv_Par)
-Local cCampoCM  := AllTrim(GetMv('CMV_ACD001'))
+//Local cCampoCM  := AllTrim(GetMv('CMV_ACD001'))
 Local nCustoM   := 0 
 Local cAliDoc	:= ""
 Local cNumPed	:= ""
@@ -96,7 +96,7 @@ Private lMsErroAuto	:= .F.
 		//EndDo
 
 
-		cNumNF	 := Strzero( VAL( NxtSX5Nota(cSerNF,.T.,'1') ), TamSX3('F1_DOC')[1] )
+		cNumNF	 := Strzero( VAL( NxtSX5Nota(cSerNF,.T.,GetNewPar("MV_TPNRNFS","1")) ), TamSX3('F1_DOC')[1] )
 		cMenNota := "Doc. de Inventário: " 
 
 		Aadd( aCabec,{'F1_TIPO'	  ,'N'		  ,Nil} )

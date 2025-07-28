@@ -175,6 +175,14 @@ User Function ZVEIR2CB_ConfigBrowse(oDMSBrwStru)
 															{ 'cPicture' , { || IIF(Len(Alltrim((oBrwZVEI2:GetAlias())->A1_CGC)) == 11 , "@R 999.999.999-99","@R 99.999.999/9999-99") } } ;
 														} ) )
 	oDMSBrwStru:AddField( "A1_NOME"    )
+	oDMSBrwStru:AddFieldManual( DMS_DataContainer():New({;
+															{ 'cIdField' , 'A1_XCNPJV'         },;
+															{ 'cTitulo'  , 'Cnpj Rede Nomeada' },;
+															{ 'cTipo'    , 'C'                 },;
+															{ 'nTamanho' , 14                  },;
+															{ 'nDecimal' , 0                   },;
+															{ 'cPicture' , { || IIF(Len(Alltrim((oBrwZVEI2:GetAlias())->A1_CGC)) == 11 , "@R 999.999.999-99","@R 99.999.999/9999-99") } } ;
+														} ) )
 	oDMSBrwStru:AddField( "A1_NREDUZ"  )
 	oDMSBrwStru:AddField( "CC2_MUN"    )
 	oDMSBrwStru:AddField( "A1_EST"     )
@@ -263,6 +271,7 @@ Static Function ZVEIR2QR_Query()
 	"         , SD2.D2_LOJA " + CLRF + ;
 	"         , SA1.A1_CGC " + CLRF + ;
 	"         , SA1.A1_NOME " + CLRF + ;
+	"         , SA1.A1_XCNPJV " + CLRF + ;
 	"         , SA1.A1_NREDUZ " + CLRF + ;
 	"         , CC2.CC2_MUN " + CLRF + ;
 	"         , SA1.A1_EST " + CLRF + ;
