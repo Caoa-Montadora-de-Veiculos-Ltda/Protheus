@@ -1,5 +1,5 @@
 #INCLUDE "PROTHEUS.CH"
-#INCLUDE 'XMLXFUN.CH'  
+#INCLUDE 'XMLXFUN.CH'
 #INCLUDE "FWADAPTEREAI.CH"
 #INCLUDE "TBICONN.CH"
 #DEFINE _CEOL CHR(13)+CHR(10)  //final de linha
@@ -29,48 +29,23 @@ Rdmake 	JOB Processar Importa??o recebida do MES BackFlushu
 
 Static _lJob 	:= .T.
 
-User Function ZPCPJ002(_cFase) //u_ZPCPJ002()
+User Function ZPCPJ002(_cFase) //u_ZPCPJ002()ZPCPJ002
 
 	Local _lRet 		:= .T.
 	Local _lZPCPJ002    := SuperGetMV( "CMV_PCP100"  ,,.T.)  //parametro para habilitar/desabilitar funcionalidade ZPCPF010
-	Local _nPos
 	Private _aMensErro  := {}
 	Private _aErroPagto := {}
-	Default _cFase      := ""
+	Default _cFase := ""
 
 	If !_lZPCPJ002
 		If !IsBlind()  //interface com o usu?rio
-			MSGInfo( "N?o ? possivel executar BackFlush, motivo PAUSADO -)","ATENCAO")
+			MSGInfo( "Nao e possivel executar BackFlush, motivo PAUSADO -)","ATENCAO")
 		EndIf
 	Endif
 
 	If ! IsBlind()  //interface com o usu?rio
 		_lJob := .F.
 	Endif
-
-	//Garantir que o processamento seja unico
-	If !LockByName("ZPCPJ002"+_cFase,.T.,.T.)  
-		//tentar locar por 10 segundos caso n?o consiga n?o prosseguir
-		_lRet := .F.
-		For _nPos := 1 To 10
-			Sleep( 1000 ) // Para o processamento por 1 segundo
-			If LockByName("ZPCPJ002"+_cFase,.T.,.T.)
-				_lRet := .T.
-			EndIf
-		Next	
-
-		If !_lRet
-			If !_lJob
-				MsgInfo("J? existe um processamento em execu??o rotina ZPCPJ002 " + _cFase + ", aguarde!")
-			Else
-				ConOut("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZPCPJ002 - " + _cFase + "+] J? existe um processamento em execu??o, aguarde!")
-				ConOut("*************************************************************************************************************************"	+ CRLF)
-				ConOut("------------- [ ZPCPJ002 " + _cFase + "] - J? existe um processamento em execu??o rotina ZPCPJ002 ---------------------"  + CRLF)
-				ConOut("*************************************************************************************************************************"	+ CRLF)
-			EndIf
-			Break
-		EndIf
-	EndIf
 
 	ConOut("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZPCPJ002 - " + _cFase + "] Iniciado processamento Backflush")
 
@@ -80,7 +55,6 @@ User Function ZPCPJ002(_cFase) //u_ZPCPJ002()
 		Processa({|| _lRet := zProc001(_cFase)}	,"Processando Backflush, aguarde...")
 	Endif
 	
-	UnLockByName("ZPCPJ002"+_cFase,.T.,.T.)
 	CONOUT("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZPCPJ002 - " + _cFase + "] Finalizado processamento Backflush")
 
 Return
@@ -575,7 +549,7 @@ Static Function zProcEmpr(_cOp, _nQtdApont, _cProdPai,_cFase)
 			
 			cMsgLock := "Validando Locks na SB2"
 			
-			if !ZGENLOCK(cMsgLock ,"SB2" ,aRecSB2)
+			if  .T.//!ZGENLOCK(cMsgLock ,"SB2" ,aRecSB2)
 				//Realiza a requisicao do material perdido ou utilizado a mais que a estrutura para a Ordem de Producao
 				If _lJob
 					MSExecAuto({|x,y,z| MATA241(x,y,z)},_aCab,_atotitem,3)
@@ -682,7 +656,7 @@ Static Function zProcApont(_cOP, _cProduto, _cRecurso, _nQtdeOP, cIDMes, cChassi
 		aadd(aRecSB2,SB2->(recno()) )
 		cMsgLock := "Validando Locks na SB2"
 		Begin Transaction
-			if !ZGENLOCK(cMsgLock ,"SB2" ,aRecSB2)
+			if .T. //!ZGENLOCK(cMsgLock ,"SB2" ,aRecSB2)
 	
 				_cTipoPRD := SB1->B1_TIPO
 
@@ -1213,7 +1187,9 @@ Static Function zPagEmpres()
 
 		//		FWAlertError('Ocorreram erros na execu??o' + CRLF + AllTrim(_aMensErro[1,2]),'Erro no processamento BackFlush')
 
-				MsgAlert( AllTrim(_aErroPagto[1,2]), 'Erro no processamento BackFlush')
+				If !_lJob
+					MsgAlert( AllTrim(_aErroPagto[1,2]), 'Erro no processamento BackFlush')
+				EndIf
 			EndIf
 						
 			(_cAlias)->(DbSkip())
