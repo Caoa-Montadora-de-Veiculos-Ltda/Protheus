@@ -30,5 +30,4 @@ local lRet    		:= .T.
 			lRet := U_ZFATF003( nOpc )  //inclusão 
 		Endif	
 	Endif	
-
 Return lRet   // agg_perc  abkpagg

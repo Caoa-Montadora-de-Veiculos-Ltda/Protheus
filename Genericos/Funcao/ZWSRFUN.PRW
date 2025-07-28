@@ -252,15 +252,16 @@ Begin Sequence
 	_cHtml += "									</tr>"+ CRLF
 
 
-	ConOut(_cAssunto)
+	//ConOut(_cAssunto)
+	U_ZGenConOut(_cAssunto)
 	For _nPos := 1 To Len(_aMens)
 		_cHtml += "									<tr> <!--while advpl-->"+ CRLF
 		_cMsgErro := _aMens[_nPos,1]+" - "+_aMens[_nPos,2]
 		_cHtml += "										<td width='10%' height='16' align='left'	valign='middle' bgcolor='#"+_cCorItem+"' scope='col'><font size='1' face='Arial'>"+_cMsgErro+"</font></td>"+ CRLF
 		_cHtml += "									</tr>"+ CRLF
-		ConOut(_aMens[_nPos,1]+" - "+_aMens[_nPos,2])
+		//ConOut(_aMens[_nPos,1]+" - "+_aMens[_nPos,2])
+		U_ZGenConOut(_aMens[_nPos,1]+" - "+_aMens[_nPos,2])
 	Next
-	
 	/*
 	cMailDestino	- E-mail de Destino
 	cMailCopia		- E-mail de cópia
@@ -279,7 +280,8 @@ Begin Sequence
 	EndIf
 	If !_lEnvia
 		If lSchedule
-			ConOut("**** [ ZWSRFEMA ] - E-mail não cadastrado para envio - Solicitar apoio do administrador! (Totvs Integração MES) ****"+ CRLF)
+			//ConOut("**** [ ZWSRFEMA ] - E-mail não cadastrado para envio - Solicitar apoio do administrador! (Totvs Integração MES) ****"+ CRLF)
+			U_ZGenConOut("**** [ ZWSRFEMA ] - E-mail não cadastrado para envio - Solicitar apoio do administrador! (Totvs Integração MES) ****"+ CRLF)
 		Else
 			ApMsgInfo("E-mail não cadastrado para envio - Solicitar apoio do administrador!! (Totvs Integração MES)","Cadastro")
 		EndIf
@@ -314,7 +316,7 @@ Obs......:				Esta funcionalidade Substitui a funcionalidade CAOA_MONITOR
 =====================================================================================
 
 */
-User Function CAOA_GRVMONITOR(_cFil, _cStatus, _cCodint, _cCodtpint, _cErro, _cDocori, _dDataIni, _cHoraIni, _cJSON, _nRecnoDoc, _cUserName, _xHTTP, _aCampos)
+User Function CAOA_GRVMONITOR(_cFil, _cStatus, _cCodint, _cCodtpint, _cErro, _cDocori, _dDataIni, _cHoraIni, _cJSON, _nRecnoDoc, _cUserName, _xHTTP, _aCampos, _cMens)
 Local _aArea    := GetArea()
 Local _cTempo		:= ""
 Local _cEmail		:= ""
@@ -348,10 +350,12 @@ Default _cHoraIni	:= ""
 Default _cUserName	:= UsrRetName(RetCodUsr())
 Default _xHTTP     	:= ""
 Default _aCampos	:= {}
+Default _cMens		:= ""
 
 Begin Sequence
 
-	Conout("[CAOA_GRVMONITOR] Inicio "+DtoC(Date())+" "+Time())
+	//Conout("[CAOA_GRVMONITOR] Inicio "+DtoC(Date())+" "+Time())
+	U_ZGenConOut("[CAOA_GRVMONITOR] Inicio "+DtoC(Date())+" "+Time())
 	//Pode vir numerico codigo erro json
 	If ValType(_xHTTP) == "N"
 		_xHTTP := Str(_xHTTP)
@@ -420,6 +424,10 @@ Begin Sequence
 	SZ1->Z1_DOCRECN  := _nRecnoDoc
 	SZ1->Z1_HTTP     := AllTrim(_xHTTP)
 	SZ1->Z1_CHAVPES  := _cChave
+	//GAP228 Integração Autoware DAC-15/04/2025 
+	If !Empty(_cMens) .And. SZ1->(FieldPos("Z1_MSGLOG")) > 0
+		SZ1->Z1_MSGLOG	:= _cMens
+	Endif 
 	//Adição de campos pré definidos para gravação SZ1 DAC 15/02/2023
 	If Len(_aCampos) > 0
 		For _nPos := 1 To Len(_aCampos)
@@ -443,7 +451,8 @@ Begin Sequence
 	*/
 End Sequence	
 RestArea(_aArea)
-Conout("[CAOA_GRVMONITOR] Final "+DtoC(Date())+" "+Time())
+//Conout("[CAOA_GRVMONITOR] Final "+DtoC(Date())+" "+Time())
+U_ZGenConOut("[CAOA_GRVMONITOR] Final "+DtoC(Date())+" "+Time())
 
 Return SZ1->( Recno() )
 
@@ -519,6 +528,14 @@ Local _nPos
 Local _cHoras
 
 Begin Sequence
+	If Len(_cHoraIni) < 5   //não deixar passar menor que 5 ou maior que 8 pois a função elaptyme esta dando erro com 5 posições
+		_cHoraIni := 	Time()   
+	ElseIf 	Len(_cHoraIni) < Len(_cHoraAtu)  
+		_cHoraIni := 	SubsTr(_cHoraIni,1,5)+":00"   
+	ElseIf 	Len(_cHoraIni) > Len(_cHoraAtu)  
+		_cHoraIni := 	SubsTr(_cHoraIni,1,Len(_cHoraAtu))   
+	Endif 	
+
 	//Se a data é a mesma calcular a hora
 	If _dDataIni == _dData
 		_cTempo := 	ElapTime(_cHoraIni,_cHoraAtu)   

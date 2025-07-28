@@ -1,0 +1,210 @@
+#INCLUDE 'TOTVS.CH'
+#INCLUDE 'PROTHEUS.CH'
+
+/*---------------------------------------------------------------------------------------
+{Protheus.doc} MTALCFIM
+Ponto de Entrada MTALCFIM no final da função MaAlcDoc - Controla a alçada dos documentos.
+@class    	Nao Informado
+@from       Nao Informado
+@param      Nao Informado
+@attrib    	Nao Informado
+@protected  Nao Informado
+@author     DAC Denilso  
+@single		02/07/2025
+@version    Nao Informado
+@since      Nao Informado  
+@return    	Logico
+@sample     Nao Informado
+@obs        
+@project    CAOA - GAP420  Alçada de emissao de nf no Protheus
+@menu       Nao Informado
+@history    
+@See        https://tdn.totvs.com/display/public/PROT/MTALCFIM
+--------------------------------------------------------------------------------------*/
+
+User function MTALCFIM()
+Local _aDocto       := ParamIXB[1]                                          As ARRAY
+Local _dDataRef     := ParamIXB[2]                                          As Date
+Local _nOper        := ParamIXB[3]                                          As NUMERIC
+Local _cDocSF1      := ParamIXB[4]                                          As CHARACTER
+Local _lResiduo     := ParamIXB[5]                                          As LOGICAL
+Local _lRet         := .T.                                                  As LOGICAL
+
+Local _cTipoDoc     := ""                                                   As CHARACTER          
+Local _cDoc         := ""                                                   As CHARACTER
+Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
+Local _cGrupoApv   	:= AllTrim(SuperGetMv("CAOA_NFR10", .F., "000010"))		As CHARACTER
+
+    _cDoc := AllTrim(_aDocto[1])
+    //Garantir que esteja pegando o dado corretamente
+    If ValType(_aDocto) == "A" .And. Len(_aDocto) > 1   
+        _cTipoDoc := _aDocto[2]
+    Endif         
+    If !Empty(_cTipoDoc) .And. _cTipoDoc $ _cTpdocPar 
+        _lRet := ZMTALCFIM1(_nOper, _cTipoDoc, _aDocto, _cDocSF1, _dDataRef, _lResiduo)
+    Endif 
+    If _nOper == 5   //Caso seja estorno criar novo processo
+        ZZR->(dbSetOrder(1))
+        If ZZR->(DbSeek(FwXFilial("ZZR")+_cDoc))
+	        If !U_ZGENSCR(ZZR->ZZR_NUM, _cTpdocPar, _cGrupoApv, ZZR->ZZR_OBS)
+		        Help( ,,"ATENCAO", , "Não gerou processo de Aprovacao !",1,0)
+	        Endif 
+        Endif
+    Endif 
+Return  _lRet
+
+
+/*/{Protheus.doc} ZMTALCFIM1
+Função responsavel atualizar status do SCR e ZZR
+@type function
+@author 	DAC- Denilso
+@since 		14/07/2025
+@version 	1.0
+
+			// Definição da legenda
+			aAdd(aLegenda, { "CR_STATUS=='01'", "BR_AZUL" , STR0001 }) //"Blqueado (aguardando outros niveis)"
+			aAdd(aLegenda, { "CR_STATUS=='02'", "DISABLE" , STR0002 }) //"Aguardando Liberacao do usuario"
+			aAdd(aLegenda, { "CR_STATUS=='03'", "ENABLE"  , STR0003 }) //"Documento Liberado pelo usuario"
+			aAdd(aLegenda, { "CR_STATUS=='04'", "BR_PRETO", STR0004 }) //"Documento Bloqueado pelo usuario"
+			aAdd(aLegenda, { "CR_STATUS=='05'", "BR_CINZA", STR0005 }) //"Documento Liberado por outro usuario"
+			aAdd(aLegenda, { "CR_STATUS=='06'", "BR_CANCEL",STR0025 }) //"Documento Rejeitado pelo usuário"
+			aAdd(aLegenda, { "CR_STATUS=='07'","BR_AMARELO", STR0057 }) //"Documento Rejeitado ou Bloqueado por outro usuário"
+/*/
+Static Function ZMTALCFIM1(_nOper, _cTipoDoc, _aDocto, _cDocSF1, _dDataRef, _lResiduo)
+Local _aAreaSCR     := SCR->(FwGetArea())                               As ARRAY
+Local _aAreaZZR     := ZZR->(FwGetArea())                               As ARRAY
+Local _cDoc         := AllTrim(_aDocto[1])                              As LOGICAL
+Local _lScr         := .F.                                              As LOGICAL
+Local _lRet         := .F.                                              As LOGICAL
+Local _lFirstNiv    := .T.                                              As LOGICAL
+Local _lFirstNiv2   := .T.                                              As LOGICAL
+Local _cAuxNivel    := " "                                              As CHARACTER
+Local _cStatus      := ""                                               As CHARACTER
+
+//1="Aguardando Aprovação";2="Em Aprovação";3="Aguardando NFS";4="Aguardando Devolução";5="Devolvido";6="Em Atraso";7-"Rejeitado";8="Cancelado"
+Begin Sequence 
+    SCR->(dbSetOrder(1))   
+    If !SCR->(MsSeek(FwXFilial("SCR")+_cTipoDoc+_cDoc))
+        If _nOper == 5  //quando for extorno não existira o SCR posso retornar .T.
+            _lRet := .T.
+        Endif 
+        Break 
+    Endif 
+    ZZR->(dbSetOrder(1))
+    If !ZZR->(DbSeek(FwXFilial("ZZR")+_cDoc))
+        Break
+    Endif
+
+    While SCR->(!Eof()) .And. FWxFilial("SCR")+_cTipoDoc+_cDoc == AllTrim(SCR->(CR_FILIAL+CR_TIPO+CR_NUM))
+        If _lFirstNiv
+            _cAuxNivel := SCR->CR_NIVEL
+            _lFirstNiv := .F.
+		EndIf
+        _cStatus        := ""
+        Do Case
+            Case SCR->CR_STATUS == "03"    
+                //Validar quando for estorno pois não estara aprovado
+                _cStatus        := If(_nOper==5,"2","3")
+
+            Case SCR->CR_STATUS == "01" .AND. SCR->CR_NIVEL == _cAuxNivel
+                RecLock('SCR',.F.)
+                SCR->CR_STATUS  := "05"
+                SCR->(MsUnlock())
+                _cStatus        := "2"              //Em Aprovação
+
+            /*
+            Case SCR->CR_NIVEL == _cAuxNivel
+                RecLock('SCR',.F.)
+                SCR->CR_STATUS := "05"
+                SCR->(MsUnlock())
+                _cStatus        := "3"              //Aprovado Aguardando NFS
+            */
+
+            Case SCR->CR_STATUS == "01"
+                If _lFirstNiv2
+                    _cAuxNivel  := SCR->CR_NIVEL
+                    _lFirstNiv2 := .F.
+                EndIf
+                RecLock('SCR',.F.)
+                SCR->CR_STATUS  := IIF(SCR->CR_NIVEL == _cAuxNivel  ,"02","01")
+                SCR->(MsUnlock())
+                _cStatus        := IIF(SCR->CR_NIVEL == _cAuxNivel  ,"2","3")               //Em Aprovação  / Aprovado
+            //Documento Bloqueado pelo usuario 
+            Case SCR->CR_STATUS == "04" 
+                _cStatus        := "2"              //Em Aprovação
+
+            Case SCR->CR_STATUS == "05"
+                If _lFirstNiv2
+                    _cAuxNivel  := SCR->CR_NIVEL
+                    _lFirstNiv2 := .F.
+                EndIf
+                _cStatus := IIF(SCR->CR_NIVEL == _cAuxNivel  ,"2","3") 
+
+            Case SCR->CR_STATUS == "06"
+                _cStatus        := "7"              //Rejeitado
+
+            Case SCR->CR_STATUS == "02"
+                _lScr := ZPesqNivel( _cDoc, _cTipoDoc, SCR->CR_NIVEL)
+                If lScr == .T.
+                    RecLock('SCR',.F.)
+                    SCR->CR_STATUS	:= "05"
+                    SCR->(MsUnlock())
+                    _cStatus        := "3"              //Aprovado Aguardando NFS
+                Else
+                    RecLock('SCR',.F.)
+                    SCR->CR_STATUS	:= "02"
+                    SCR->(MsUnlock())
+                    _cStatus        := "2"              //Em Aprovação
+                Endif
+        EndCase
+        If !Empty(_cStatus)
+            Reclock("ZZR",.F.)
+            ZZR->ZZR_STATUS := _cStatus                 //Em Aprocação / Aprovado Aguardando NFS
+            ZZR->(MsUnlock())
+        Endif
+        SCR->( dbSkip() )
+    EndDo
+    //Verifica se precisa enviar e-mail para solicitante
+    U_ZFAT31ES(_cTipoDoc, ZZR->ZZR_NUM, ZZR->ZZR_PRODUT, /*_cAssunto*/, ZZR->(Recno()))    
+    _lRet := .T.
+End Sequence
+FWRestArea(_aAreaSCR)
+FWRestArea(_aAreaZZR)
+
+Return _lRet
+
+
+/*/{Protheus.doc} ZPesqNivel
+Consulta se existe SCR com o mesmo nível com Status 03 
+@type function
+@author 	DAC- Denilso
+@since 		14/07/2025
+@version 	1.0
+/*/
+Static Function ZPesqNivel( _cNumDoc, _cTipoDoc, _cNivel )
+Local _cAliasPesq  	:= GetNextAlias()										As CHARACTER
+Local _lRet         := .F.                                                  As LOGICAL
+
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		SELECT 	ISNULL( SCR.R_E_C_N_O_, 0)  AS  NREGSCR
+		FROM  	%Table:SCR% SCR
+		WHERE 	SCR.%notDel% 
+			AND SCR.CR_FILIAL 	= %xFilial:SCR%
+			AND SCR.CR_NUM		= %Exp:_cNumDoc%
+			AND SCR.CR_TIPO		= %Exp:_cTipodoc%	
+            AND SCR.CR_STATUS   = '03'
+            AND SCR.CR_NIVEL    = %Exp:_cNivel%  
+	EndSql
+    If (_cAliasPesq)->(!EOF()) .And. (_cAliasPesq)->NREGSCR > 0
+        _lRet := .T.
+    Endif       
+
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+
+Return _lRet
+
+
+

@@ -1,0 +1,2085 @@
+#INCLUDE "PROTHEUS.CH"
+#include "TOTVS.CH"
+#INCLUDE "FWMBROWSE.CH"
+#Include "FWMVCDEF.CH"
+#INCLUDE "TBICONN.CH"
+#Include "fw-tlpp-object.th"
+
+
+#define CRLF chr(13) + chr(10)
+
+/*---------------------------------------------------------------------------------------
+{Protheus.doc} ZFATF031_MVC
+Rdmake 	responsavel pelo cadastro de autorização de Remessas
+@class    	Nao Informado
+@from       Nao Informado
+@param      Nao Informado
+@attrib    	Nao Informado
+@protected  Nao Informado
+@author     DAC Denilso 
+@single		02/07/2025
+@version    Nao Informado
+@since      Nao Informado  
+@return    	Logico
+@sample     Nao Informado
+@obs        
+@project    CAOA
+@menu       Nao Informado
+@history    
+--------------------------------------------------------------------------------------*/
+
+/*Iniciando sua função*/
+USER Function ZFATF031_MVC()
+Local _aArea 		:= GetArea()					As ARRAY
+Local _oBrowse										As OBJECT
+
+Begin Sequence
+	INCLUI := .F.  //inicializar pois dicionario trata variavel
+  	DBSELECTAREA('ZZR')	// Cadastro solitação aprovação Remessa
+ 	_oBrowse := FWMBrowse():New()
+	_oBrowse:SetMenuDef("ZFATF031_MVC")
+	//Definimos o título que será exibido como método SetDescription
+	_oBrowse:SetDescription("Solicitação de Remessa de Veículos")
+    //Definimos a tabela que será exibida na Browse utilizando o método SetAlias
+	_oBrowse:SetAlias("ZZR")
+//	//Legenda da grade, é obrigatório carregar antes de montar as colunas
+	//1=Aguardando Aporv;2=Aguardando NFS;3=Aguardando Dev;4=Devolvido;5=Em Atraso;6=Reprovado;7=Cancelado                                        
+	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='1'","ORANGE" 	   	,"Problemas Montagem Aprovação")
+	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='2'","WHITE"   	,"Em Aprovação")
+	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='3'","BLUE"   		,"Aguardando NFS")
+	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='4'","YELLOW"   	,"Aguardando Devolução")
+	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='5'","GREEN"   	,"Devolucao Realizada")
+	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='6'","RED"   		,"Em Atraso")
+	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='7'","BLACK"   	,"Rejeitado")
+	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='8'","BR_CANCEL"   ,"Cancelado")
+
+	//_oBrowse:SetSeek(.T.,_aSeek)
+  	_oBrowse:SetUseFilter(.T.)
+    //_oBrowse:SetDBFFilter(.T.)
+    //_oBrowse:SetFilterDefault( "" ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == ‘A‘"
+    //_oBrowse:SetFieldFilter(_aFieFilter)
+	_oBrowse:SetLocate()
+	_oBrowse:DisableDetails()
+	_oBrowse:SetAmbiente(.F.)
+	_oBrowse:SetWalkThru(.F.)	
+	//Adiciona um filtro ao browse
+//	_oBrowse:SetFilterDefault( "ZDE_DTCOM = '"+Space(8)+"' " ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == 'A'"
+	//Desliga a exibição dos detalhes
+	_oBrowse:DisableDetails()
+    //Ativamos a classe
+	_oBrowse:Activate()
+End Sequence
+RestArea(_aArea)
+Return Nil
+
+
+//-------------------------------------------------------------------
+// Montar o menu Funcional
+//-------------------------------------------------------------------
+Static Function MenuDef()
+Local _aRotina := {}
+Begin Sequence
+	//ADD OPTION _aRotina TITLE "Pesquisar"  	ACTION 'AxPesqui' 		  		OPERATION 1 ACCESS 0
+	//ADD OPTION _aRotina TITLE "Aprovar" 				ACTION "ZFATF031AP" 				OPERATION 1 ACCESS 0
+	ADD OPTION _aRotina TITLE "Visualizar" 				ACTION "VIEWDEF.ZFATF031_MVC" 		OPERATION 2 ACCESS 0
+	ADD OPTION _aRotina TITLE "Incluir"    				ACTION "U_ZFT031IN()" 				OPERATION 3 ACCESS 0
+	ADD OPTION _aRotina TITLE "Gerar NF Remessa"    	ACTION "VIEWDEF.ZFATF031_MVC" 		OPERATION 4 ACCESS 0
+
+	//ADD OPTION _aRotina TITLE "Excluir"    	ACTION "VIEWDEF.ZFATF031_MVC" 	OPERATION 5 ACCESS 0
+	ADD OPTION _aRotina TITLE "Cancelar" 				ACTION "U_ZFT031NC" 				OPERATION 7 ACCESS 0
+	//ADD OPTION _aRotina TITLE "Gerar NF Remessa"   		ACTION "U_ZFT031NR" 				OPERATION 8 ACCESS 0
+	ADD OPTION _aRotina TITLE "Retornar NF Remessa"   	ACTION "U_ZFT031RNF" 				OPERATION 8 ACCESS 0
+	ADD OPTION _aRotina TITLE "Alcadas"   				ACTION "U_ZFT031VA" 				OPERATION 8 ACCESS 0
+
+	//ADD OPTION _aRotina TITLE "Imprimir" 				ACTION "VIEWDEF.ZFATF031_MVC" 		OPERATION 9 ACCESS 0
+//	//ADD OPTION aRotina TITLE "Copiar" 		ACTION "VIEWDEF.QACEEMB1" OPERATION 9 ACCESS 0
+//	ADD OPTION aRotina TITLE "Legenda" 	    ACTION "U_QCB1LEG" 		  OPERATION 6 ACCESS 0
+End Sequence	
+Return _aRotina
+
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} ModelDef
+Definição do modelo de Dados
+@author DAC- Denilso
+@since 02/07/2025
+@version 1.0
+/*/
+//-------------------------------------------------------------------
+Static Function ModelDef()
+Local _oModel																	As OBJECT															
+Local _oStr1		:= FWFormStruct( 1, 'ZZR', /*bAvalCampo*/,/*lViewUsado*/ ) 	As OBJECT 		// Construção de uma estrutura de dados
+Local _bVldPre 		:= { || .T. } 												As CODEBLOCK	// { || fValidPre() } 	//Antes de abrir a Tela 
+Local _bVldPos 		:= { || fValidOK()  } 										As CODEBLOCK	//Validação ao clicar no Confirmar	
+Local _bVldCommit 	:= { || fValidCommit() } 									As CODEBLOCK
+Local _bVldCan 		:= { || .T. }												As CODEBLOCK 			
+Local _bGatilho																	As CODEBLOCK
+
+Begin Sequence	
+	_bGatilho := {|_oModel| ZFGatilho(_oModel, 'ZZR_LOJCLI')}
+	_oStr1:AddTrigger( 'ZZR_LOJCLI'	, 'ZZR_NOMCLI', { || .T. }	,_bGatilho )
+	_bGatilho := {|_oModel| ZFGatilho(_oModel, 'ZZR_PRODUT')}
+	_oStr1:AddTrigger( 'ZZR_PRODUT'	, 'ZZR_DESPRD', { || .T. }	,_bGatilho )
+	_bGatilho := {|_oModel| ZFGatilho(_oModel, 'ZZR_USUSOL')}
+	_oStr1:AddTrigger( 'ZZR_USUSOL'	, 'ZZR_NOMSOL', { || .T. }	,_bGatilho )
+	_bGatilho := {|_oModel| ZFGatilho(_oModel, 'ZZR_MOTIVO')}
+	_oStr1:AddTrigger( 'ZZR_MOTIVO'	, 'ZZR_DESMOT', { || .T. }	,_bGatilho )
+	_bGatilho := {|_oModel| ZFGatilho(_oModel, 'ZZR_OPER')}
+	_oStr1:AddTrigger( 'ZZR_OPER'  	, 'ZZR_OPER', { || .T. }	,_bGatilho )
+	_bGatilho := {|_oModel| ZFGatilho(_oModel, 'ZZR_CHASSI')}
+	_oStr1:AddTrigger( 'ZZR_CHASSI'	, 'ZZR_CHASSI', { || .T. }	,_bGatilho )
+
+	//Cria o objeto do Modelo de Dados
+	_oModel := MPFormModel():New('Solicitação de Remessa de Veículos', _bVldPre, _bVldPos, _bVldCommit, _bVldCan) 
+
+	_oStr1:SetProperty("ZZR_CODCLI"	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
+	_oStr1:SetProperty("ZZR_LOJCLI"	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
+	_oStr1:SetProperty("ZZR_PRODUT"	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
+	_oStr1:SetProperty("ZZR_USUSOL"	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
+	_oStr1:SetProperty("ZZR_MOTIVO"	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
+	_oStr1:SetProperty("ZZR_CHASSI"	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
+	_oStr1:SetProperty("ZZR_OPER"  	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
+	_oStr1:SetProperty("ZZR_TES" 	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
+	_oStr1:SetProperty("ZZR_CONDPG" , MODEL_FIELD_VALID, {|x| fValidPre(x) } )
+	_oStr1:SetProperty("ZZR_OBS" 	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
+
+    _oStr1:SetProperty('ZZR_NUM' , MODEL_FIELD_INIT,{||ZFNumZZR()} )
+
+	// Adiciona ao modelo uma estrutura de formulário de edição por campo
+	_oModel:addFields('ZZR_MASTER', /*cOwner*/ , _oStr1 ) ///*{|_oModel|zFuncao(_oModel)},,*/
+
+	_oModel:SetDescription('Solicitação de Remessa')
+   	_oModel:SetPrimaryKey({})
+
+	// Adiciona a descricao do Componente do Modelo de Dados
+	_oModel:getModel('ZZR_MASTER'):SetDescription('Solicitação Remessa de Veículos')
+	_oModel:SetVldActivate({ |_oModel| fPreVld(_oModel) })
+End Begin	
+Return _oModel
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} ViewDef
+Definição do interface
+@author DAC- Denilso
+@since 02/07/2025
+@version 1.0
+/*/
+//-------------------------------------------------------------------
+Static Function ViewDef()
+Local _oView														As OBJECT
+Local _oModel 	:= ModelDef()										As OBJECT
+Local _oStr1	:= FWFormStruct(2, 'ZZR')							As OBJECT
+//Local _oStr1	:= FWFormStruct(2, 'ZZR',{|cCampo| AllTrim(cCampo) $ "ZZR_NUM|ZZR_CODCLI|ZZR_LOJCLI|ZZR_NOMCLI|ZZR_CODCLI|ZZR_ESTCLI|ZZR_PRODUT|ZZR_DESPRD"})
+//Local _nOpc 	:= _oModel:GetOperation()							As NUMERIC
+
+Begin Sequence	
+	// Cria o objeto de View
+	_oView := FWFormView():New()
+	// Define qual o Modelo de dados será utilizado
+	_oView:SetModel(_oModel)
+	//Adiciona no nosso View um controle do tipo FormFields(antiga enchoice)
+	_oView:AddField('Formulario' , _oStr1,'ZZR_MASTER' )
+    //Remove os campos que não irão aparecer	quando da inclusão somente no faturamento
+	//	_oStr1:RemoveField( 'ZZR_CHASSI' )
+
+	If FWIsInCallStack("U_ZFT031IN")  //QUANDO FOR INCLUSÃO RETIRAR ESTES CAMPOS
+		_oStr1:RemoveField( 'ZZR_CHASSI' )
+		_oStr1:RemoveField( 'ZZR_VALOR' )
+		_oStr1:RemoveField( 'ZZR_TOTAL' )
+		_oStr1:RemoveField( 'ZZR_OPER' )
+		_oStr1:RemoveField( 'ZZR_TES' )
+		_oStr1:RemoveField( 'ZZR_CONDPG' )
+		_oStr1:RemoveField( 'ZZR_TPFRET' )
+		_oStr1:RemoveField( 'ZZR_PESO' )
+		_oStr1:RemoveField( 'ZZR_CF' )
+		_oStr1:RemoveField( 'ZZR_USUAPR' )
+		_oStr1:RemoveField( 'ZZR_NOMAPR' )
+		_oStr1:RemoveField( 'ZZR_DTAPRV' )
+		_oStr1:RemoveField( 'ZZR_HRAPRV' )
+		_oStr1:RemoveField( 'ZZR_DTLIB' )
+		_oStr1:RemoveField( 'ZZR_HRLIB' )
+		_oStr1:RemoveField( 'ZZR_NFSREM' )
+		_oStr1:RemoveField( 'ZZR_NFSSER' )
+		_oStr1:RemoveField( 'ZZR_NFSEMI' )
+		_oStr1:RemoveField( 'ZZR_NFSEMI' )
+		_oStr1:RemoveField( 'ZZR_NFERET' )
+		_oStr1:RemoveField( 'ZZR_NFESER' )
+		_oStr1:RemoveField( 'ZZR_NFEEMI' )
+		_oStr1:RemoveField( 'ZZR_TRANSP' )
+		_oStr1:RemoveField( 'ZZR_FABMOD' )
+	Else  //CASO NÃO FOR INCLUSÃO DESABILITAR ESTES CAMPOS 
+		_oStr1:SetProperty('ZZR_CODCLI'	,MVC_VIEW_CANCHANGE,.F.)
+		_oStr1:SetProperty('ZZR_LOJCLI'	,MVC_VIEW_CANCHANGE,.F.)
+		_oStr1:SetProperty('ZZR_PRODUT'	,MVC_VIEW_CANCHANGE,.F.)
+		_oStr1:SetProperty('ZZR_USUSOL'	,MVC_VIEW_CANCHANGE,.F.)
+		_oStr1:SetProperty('ZZR_MOTIVO'	,MVC_VIEW_CANCHANGE,.F.)
+		_oStr1:SetProperty('ZZR_TES'	,MVC_VIEW_CANCHANGE,.F.)
+		_oStr1:SetProperty('ZZR_CF'		,MVC_VIEW_CANCHANGE,.F.)
+		_oStr1:SetProperty('ZZR_FABMOD'	,MVC_VIEW_CANCHANGE,.F.)
+	Endif 
+ 
+ 	// Criar um "box" horizontal para receber algum elemento da view
+	_oView:CreateHorizontalBox( 'PAI', 100)
+	// Relaciona o ID da View com o "box" para exibicao
+	_oView:SetOwnerView('Formulario','PAI')
+	_oView:EnableTitleView('Formulario' , 'Solicitação de Remessa de Veículos' )	
+	_oView:SetViewProperty('Formulario' , 'SETCOLUMNSEPARATOR', {10})
+	//oView:SetViewCanActivate( QCP1VLD(oModel))
+	//Força o fechamento da janela na confirmação
+	_oView:SetCloseOnOk({||.T.})
+	_oView:EnableControlBar(.T.)
+	_oView:SetProgressBar(.T.)	
+End Begin	
+Return _oView
+
+
+/*/{Protheus.doc} fPreVld
+Função chamada na criação do Modelo de Dados (pré-validação) antes de abrir a tela
+@type function
+@author 	DAC- Denilso
+@since 		04/07/2025
+@version 	1.0
+/*/
+Static Function FPreVld(_oModel)
+Local _lRet        := .T.												As LOGICAL 
+Local _nOpc        := _oModel:GetOperation()							AS NUMERIC
+
+    If _nOpc == MODEL_OPERATION_INSERT  
+		INCLUI := .T.
+		ALTERA := .F. 
+    ElseIf _nOpc == MODEL_OPERATION_VIEW
+		INCLUI := .F.
+		ALTERA := .F. 
+    ElseIf _nOpc == MODEL_OPERATION_UPDATE
+		If !ZZR->ZZR_STATUS $ "3"  //Somente acessar alteração quando a solicitação estiver liberada
+			FWAlertWarning("Não permitido Alteracoes. Solicitacao tem que estar Liberada para Faturamento !","ATENCAO")
+			_lRet	:= .F.
+		Else 
+			INCLUI := .F.
+			ALTERA := .T.
+		Endif
+	Else 
+		INCLUI := .F.
+		ALTERA := .F. 
+		If ZZR->ZZR_STATUS <> '0'
+        	_lRet := .F.
+			FWAlertWarning("Não é permitida a alteração !","ATENCAO")
+		EndIf	
+    Endif
+Return _lRet
+
+
+/*/{Protheus.doc} fValidPre
+Função chamada na criação do Modelo de Dados (pré-validação) na digitação do campo
+@type function
+@author 	DAC- Denilso
+@since 		04/07/2025
+@version 	1.0
+@see		https://www.google.com/search?q=fun%C3%A7%C3%A3o+para+posicionar+SX5&rlz=1C1GCEJ_enBR1057BR1057&oq=fun%C3%A7%C3%A3o+para+posicionar+SX5&gs_lcrp=EgZjaHJvbWUyBggAEEUYOTIHCAEQIRigATIHCAIQIRifBTIHCAMQIRifBTIHCAQQIRifBTIHCAUQIRifBdIBCTkyMTBqMGoxNagCCLACAfEF-CRFrn0SA14&sourceid=chrome&ie=UTF-8
+/*/
+Static Function FValidPre( _oFields, _xCpoVld, _nOpc )
+Local _oModel  		:= _oFields										As OBJECT  		//FWModelActive()
+//Local _nOpc       	:= _oModel:GetOperation()						As NUMERIC
+//Local _oModelZZR	:= _oModel:getmodel('ZZR_MASTER')
+Local _xCampo 		:= TRIM(READVAR())     							As CHARACTER
+Local _cCodCli		:= ""											As CHARACTER
+Local _cLojCli		:= ""											As CHARACTER
+Local _cChave 		:= ""											As CHARACTER
+Local _cMens		:= ""											As CHARACTER
+Local _cFabMod		:= ""											As CHARACTER
+Local _cRet			:= ""											As CHARACTER
+Local _cMotivo		:= ""											As CHARACTER
+
+Local _aUsuario		:= {}											As ARRAY
+Local _aRet			:= {}											As ARRAY 	
+Local _aMsg 		:= {}											As ARRAY
+Local _lRet       	:= .F.											As LOGICAL
+Local _nPos 														As NUMERIC
+
+Default _xCpoVld 	:= ""											
+Default _lVazio 	:= .T.   	//Indica que quando vazio na~valida	
+
+Begin Sequence
+	//Caso venha informdo o campo
+	If !Empty(_xCpoVld)
+		_xCampo 	:= _xCpoVld
+	Endif
+
+	If Empty(_xCampo)
+		Break 
+	Endif 	
+
+	If "ZZR_LOJCLI" $ _xCampo  .Or. "ZZR_CODCLI" $ _xCampo
+		//_cCcodCli 	:= _oModel:GetValue("ZZR_MASTER","ZZR_CODCLI")
+		_cCodCli 	:= _oModel:GetValue("ZZR_CODCLI")
+		_cLojCli	:= _oModel:GetValue("ZZR_LOJCLI")
+		_cChave 	:= ""
+		_cChave 	+= _cCodCli
+		If !Empty(_cLojCli)
+			_cChave +=_cLojCli
+		Endif 
+		If !Empty(_cChave)
+			SA1->(DbSetOrder(1))
+			If !SA1->(MsSeek(FwxFilial("SA1")+_cChave))
+				Aadd(_aMsg, "Cliente com código "+_cChave+" não localizado !")
+				Break
+			Endif  
+			//Verifica se o Cliente esta Bloqueado
+			If SA1->A1_MSBLQL == "1" 
+				Aadd(_aMsg, "Cliente "+_cChave+" Bloqueado !")
+				Break
+			Endif 			
+		Endif 
+	ElseIf 'ZZR_PRODUT' $ _xCampo   
+		_xCpoVld 	:= _oModel:GetValue("ZZR_PRODUT")
+		_cFabMod 	:= _oModel:GetValue("ZZR_FABMOD")
+		_aMsg 		:= fBuscaPrd(_xCpoVld, _cFabMod,  , .T. /*_lMens*/)  //caso não localize ira imprimir a msg
+		If Len(_aMsg) > 0 
+			Break 
+		Endif 
+	ElseIf 'ZZR_USUSOL' $ _xCampo 
+		_xCpoVld 	:= _oModel:GetValue("ZZR_USUSOL")
+		_aUsuario	:= FWSFALLUSERS({_xCpoVld})
+		If Len(_aUsuario)  == 0
+			Aadd(_aMsg, "Não localizado Usuario com Codigo "+_xCpoVld+" !")
+			Break 
+		Endif 
+	ElseIf 'ZZR_TES' $ _xCampo .And. _nOpc <> 3
+		_xCpoVld 	:= _oModel:GetValue("ZZR_TES")
+		SF4->(DbSetOrder(1))
+		If !SF4->(MsSeek(FWxFilial("SF4")+_xCpoVld)) 
+			Aadd(_aMsg, "Não localizado TES "+_xCpoVld+" para a geração da Nota Fiscal de Remessa !")
+    	Endif
+	ElseIf 'ZZR_MOTIVO' $ _xCampo 
+		_xCpoVld 	:= _oModel:GetValue("ZZR_MOTIVO")
+		If !Empty(_xCpoVld)
+			_aRet := FWGetSX5( "SR", _xCpoVld )  
+			If Len(_aRet[1]) <= 2   //Localizou no _aRet[3] consta os campos a descrição é no aret[3,4]
+				Aadd(_aMsg, "Motivo "+_xCpoVld+" para a geração da Nota Fiscal de Remessa !")
+				Break 
+			Endif
+		Endif	 	
+	ElseIf 'ZZR_OBS' $ _xCampo 
+		_nPos	:= SuperGetMv("CAOA_NFR12", .F., 10)  //Tamanho minimo campo observação
+		_xCpoVld 	:= AllTrim(_oModel:GetValue("ZZR_OBS"))
+		If Len(_xCpoVld) < _nPos
+			Aadd(_aMsg, "Observação não prenchida e ou não completa, deve possuir no minimo "+AllTrim(STR(_nPos))+" caracteres !")
+			Break 
+		Endif 
+	ElseIf 'ZZR_CHASSI' $ _xCampo .And. _nOpc <> 3
+		_xCpoVld 	:= AllTrim(_oModel:GetValue("ZZR_CHASSI"))  
+		//VERIFICAR SE O VEÍCULO PODE SER LIBERADO PARA SAIDAS
+		If !FLiberaChassi(_xCpoVld, _aMsg)  
+			Aadd(_aMsg, "Chassi "+_xCpoVld+" possui nota fiscal "+VV1->VV1_NUMTRA)
+			Break 
+		Endif 
+	ElseIf 'ZZR_OPER' $ _xCampo  .And. _nOpc <> 3 //Atualizar numero da TES
+		_xCpoVld 	:= _oModel:GetValue("ZZR_OPER")
+		If Empty( _xCpoVld ) 
+			Aadd(_aMsg, "Operação é Obrigatorio !")
+			Break 
+		Endif 
+		SX5->(DbSetOrder(1)) // X5_FILIAL + X5_TABELA + X5_CHAVE
+    	If !SX5->(MsSeek(FWxFilial("SX5") + "DJ" + _xCpoVld))		//Tabela DJ é ref operação 
+			Aadd(_aMsg, "Tipo de Operacao "+_xCpoVld+" nao localizado !")
+			Break
+		Endif 
+		_cMotivo 	:= _oModel:GetValue("ZZR_MOTIVO")
+		If Empty(_cMotivo)	
+			Aadd(_aMsg, "Necesario preencher campo Motivo para analise da operacao "+_xCpoVld+" !")
+			Break
+		Endif 
+    	If !SX5->(MsSeek(FWxFilial("SX5") + "OM" + _xCpoVld))		//Tabela DJ é ref operação 
+			Aadd(_aMsg, "Nao localizado relacionamento do Tipo de Operacao "+_xCpoVld+" com Motivo !")
+			Break
+		Endif 
+		If !AllTrim(_cMotivo) $ AllTrim(SX5->X5_DESCRI)
+			Aadd(_aMsg, "Tipo de Operacao "+_xCpoVld+" não relacionada a este cliente Motivo !")
+			Break
+		Endif 
+	ElseIf 'ZZR_FABMOD' $ _xCampo  .And. _nOpc <> 3
+		_xCpoVld 	:= _oModel:GetValue("ZZR_FABMOD")
+		If Empty( _xCpoVld ) 
+			Aadd(_aMsg, "Data Fabricacao/ Modelo Obrigatorio preenchimento !")
+			Break 
+		Endif 
+	ElseIf 'ZZR_VALOR' $ _xCampo  .And. _nOpc <> 3
+		_xCpoVld 	:= _oModel:GetValue("ZZR_VALOR")
+		If _xCpoVld <= 0 
+			Aadd(_aMsg, "Valor Veiculo não esta correto !")
+			Break 
+		Endif 
+	ElseIf 'ZZR_CONDPG' $ _xCampo  .And. _nOpc <> 3
+		_xCpoVld 	:= _oModel:GetValue("ZZR_CONDPG")		
+		If Empty( _xCpoVld ) 
+			Aadd(_aMsg, "Condicao de pagamento obrigatorio o preenchimento !")
+			Break 
+		Endif 
+		//Vaidação entre a Condição de Pagamento e TES 
+		_cRet := FVerCondPg(_oModel)
+		If !Empty(_cRet)
+			Aadd(_aMsg, _cRet)
+			Break
+		Endif 
+	ElseIf 'ZZR_TPFRET' $ _xCampo  .And. _nOpc <> 3
+		_xCpoVld 	:= _oModel:GetValue("ZZR_TPFRET")
+		If Empty( _xCpoVld ) 
+			Aadd(_aMsg, "Tipo de Transporte não informado !")
+			Break 
+		Endif 
+	ElseIf 'ZZR_TRANSP' $ _xCampo  .And. _nOpc <> 3
+		_xCpoVld 	:= _oModel:GetValue("ZZR_TRANSP")
+		If !Empty( _xCpoVld ) 
+			SA4->(DbSetOrder(01))  //A4_FILIAL+A4_COD
+			If !SA4->(MsSeek(FwxFilial("SA4")+_xCpoVld))
+				Aadd(_aMsg, "Transportador com codigo "+_xCpoVld+" não cadastrada !")
+				Break 
+			Endif 
+		Endif	
+	Endif
+	_lRet := .T. 
+
+End  Sequence 
+If Len(_aMsg) > 0
+	For _nPos := 1 To Len(_aMsg)
+		_cMens := AllTrim(_aMsg[_nPos])
+		FWAlertWarning(_cMens, "ATENCAO")  //deixar help padrão
+	//oModel:SetErrorMessage("","","","","HELP",_aMsg[_nPos],/*"Selecione outro codigo"*/)
+	//	Help(NIL ,NIL, 'Help',NIL, 'Para o Vendedor e Tabela de Comissão digitado ja existe tabela de Comissão cadastrada.', 1, 0 , NIL, NIL, NIL, NIL, NIL, {"Efetuae o processo de Alteração."} )
+	Next
+Endif	
+Return _lRet
+
+/*/{Protheus.doc} fValidOK
+Função chamada no clique do botão Ok do Modelo de Dados (pós-validação)
+@type function
+@author 	DAC- Denilso
+@since 		04/07/2025
+@version 	1.0
+@obs 		pode não confirmar o faturamento mas gravara as alterações para no futuro alterar
+/*/
+Static Function FValidOK()
+Local _oModel  		:= FWModelActive()									As OBJECT
+Local _oModelZZR   	:= _oModel:getmodel('ZZR_MASTER')					As OBJECT
+Local _lRet        	:= .F.												As LOGICAL 
+Local _nOpc        	:= _oModel:GetOperation()							As NUMERIC
+Local _aValid 		:= {}												As ARRAY
+Local _nPos 															As NUMERIC
+
+Begin Sequence 
+	Aadd(_aValid, "ZZR_CODCLI")
+	Aadd(_aValid, "ZZR_PRODUT")
+	Aadd(_aValid, "ZZR_USUSOL")
+	Aadd(_aValid, "ZZR_MOTIVO")
+	Aadd(_aValid, "ZZR_OBS")
+	Aadd(_aValid, "ZZR_TES")
+	Aadd(_aValid, "ZZR_OPER")
+	Aadd(_aValid, "ZZR_FABMOD")
+	Aadd(_aValid, "ZZR_CONDPG")
+	Aadd(_aValid, "ZZR_TPFRET")
+	Aadd(_aValid, "ZZR_TRANSP")
+	Aadd(_aValid, "ZZR_VALOR")
+	
+	//Validar se os campos estão preenchido pois devido a uma estratagia de inclusão e alteração nem todos os campos são obrigatorios		
+	For _nPos := 1 To Len(_aValid)
+		If !FValidPre( _oModelZZR, _aValid[_nPos], _nOpc )
+			Break
+		Endif 
+	Next _nPos
+	_lRet       	:= .T.										
+End Sequence 
+Return _lRet
+
+
+/*/{Protheus.doc} fValidCommit
+Função chamada após validar o ok da rotina para os dados serem salvos
+@type function
+@author 	DAC- Denilso
+@since 		04/05/2025
+@version 	1.0
+/*/
+Static Function FValidCommit()
+Local _oModel 		:= FWModelActive() 											As OBJECT
+Local _nOpc        	:= _oModel:GetOperation()									AS NUMERIC
+Local _lRet      	:= .T.														As LOGICAL
+Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))				As CHARACTER
+Local _cGrupoApv   	:= AllTrim(SuperGetMv("CAOA_NFR10", .F., "000010"))			As CHARACTER
+Local _oSay																		As OBJECT
+//Local _lNovo 		:= .F.    													As LOGICAL
+
+Begin Transaction 
+	If FwFormCommit(_oModel)	
+		/* exemplo para gravação de outros dados
+		If _oModel:GetOperation() == MODEL_OPERATION_INSERT
+			_lNovo := .T.  //Caso fosse para gravar tabelas paralelas
+		Endif 
+    	If !RecLock('ZZR', _lNovo)
+			_lRet := .F.		
+		Else  	
+			ZZR->(MsUnlock())	
+		Endif 	
+		*/
+	Else
+		_lRet := .F.		
+	Endif
+	If !_lRet
+		DisarmTransaction()
+		Help( ,,"ATENCAO", , "Problema na gravacao do pedido !",1,0)
+	Endif 
+End Transaction
+
+If _lret .And. _nOpc == MODEL_OPERATION_INSERT
+	If !U_ZGENSCR(ZZR->ZZR_NUM, _cTpdocPar, _cGrupoApv, ZZR->ZZR_OBS)
+		Help( ,,"ATENCAO", , "Não gerou processo de Aprovacao !",1,0)
+	Endif
+//Quando for alteração podera ser gerada a Nota Fiscal ou não
+ElseIf _lret .And.  _nOpc == MODEL_OPERATION_UPDATE
+	//função para gerar faturamento quando da alteração
+	If FWAlertYesNo( "Confirma a geração da Nota Fiscal de Remessa", 'ZFATF031_MVC' )	
+		FwMsgRun(,{ |_oSay| ZFT031NREM( @_oSay) }, "Selecionando dados", "Aguarde...")  
+	Endif
+
+Endif
+
+Return _lRet
+
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} ZFGatilho
+Gatilho para preenchimento descrição Familia
+@type function
+@author 	DAC- Denilso
+@since 		04/07/2025
+@version 	1.0
+/*/
+//-------------------------------------------------------------------
+Static function ZFGatilho(_oModel, _xCampo)
+Local _cCodCli		:= ""														As CHARACTER
+Local _cLojCli  	:= ""														As CHARACTER
+Local _cEstCli		:= ""														As CHARACTER
+Local _cCodProd		:= ""														As CHARACTER
+Local _cRet 		:= ""														As CHARACTER	
+//Local _cTesRemessa	:= AllTrim(SuperGetMv('CAOA_NFR04',.F.,"516"))				As CHARACTER
+//Local _cCondPgto 		:= AllTrim(SuperGetMv('CAOA_NFR05',.F.,"025"))  			As CHARACTER
+//Local _cCFRemessa 	:= AllTrim(SuperGetMv('CAOA_NFR06',.F.,"6401"))  			As CHARACTER
+
+Local _cOper 		:= AllTrim(SuperGetMv('CAOA_NFR07',.F.,"37"))				As CHARACTER
+Local _cUsuSol 																	As CHARACTER
+Local _cTES																		As CHARACTER
+Local _cFabMod																	As CHARACTER
+Local _cChassi																	As CHARACTER	
+//Local _nOpc       	:= _oModel:GetOperation()									As NUMERIC
+Local _nDiasDefault	:= SuperGetMv('CAOA_NFR02',.F.,60)							As NUMERIC
+Local _nDiasEntrega	:= 0														As NUMERIC
+Local _nQuant		:= 0														As NUMERIC
+Local _nPosCpo																	As NUMERIC
+
+Local _aRet 		:= {} 														As ARRAY
+Local _aDiasRet 	:= StrTokArr(SuperGetMv('CAOA_NFR01',.F.,"SP60;GO30;RS120") ,";") As ARRAY
+Local _aUsuario																	As ARRAY
+
+	If Empty(_xCampo)
+		Break 
+	ElseIf 'ZZR_LOJCLI' $ _xCampo
+		_cCodCli 	:= _oModel:GetValue("ZZR_CODCLI")
+		_cLojCli 	:= AllTrim(_oModel:GetValue("ZZR_LOJCLI"))
+		_aRet 		:= GetAdvFVal('SA1',{'A1_NOME','A1_MUN','A1_EST'},FwxFilial("SA1")+_cCodCli+_cLojCli,1)  //,{'','',}
+		_oModel:SetValue("ZZR_NOMCLI"	, AllTrim(_aRet[1]))
+		_oModel:SetValue("ZZR_CODCLI"	, AllTrim(_aRet[2]))
+		_oModel:SetValue("ZZR_ESTCLI"	, AllTrim(_aRet[3]))
+		//Achar a quantidade de dias para devolução
+		_cEstCli 		:= _aRet[3]
+		_nPosCpo 		:= aScan(_aDiasRet, _cEstCli) 
+		If _nPosCpo > 0
+			_nDiasEntrega := Val(Substr(_aDiasRet[_nPosCpo],3))
+		Endif 
+		If _nDiasEntrega <= 0 	
+			_nDiasEntrega	:= _nDiasDefault
+		Endif 
+		_oModel:SetValue("ZZR_LIMRET"	, _nDiasEntrega )
+		_oModel:SetValue("ZZR_USUINC"	, RetCodUsr() )
+		_oModel:SetValue("ZZR_HRINC"	, SubsTr(Time(),1,5) )
+		_oModel:SetValue("ZZR_NOMINC"	, SubsTr(USRRETNAME(RetCodUsr()),1,TamSX3("ZZR_NOMINC")[1]) )
+
+		//no caso de ja estar informado o Usuário
+		_cUsuSol 	:= _oModel:GetValue("ZZR_USUSOL")
+		If !Empty(_cUsuSol)
+			_aUsuario	:= FWSFALLUSERS({_cUsuSol})
+			_oModel:SetValue("ZZR_NOMSOL",SubsTr(_aUsuario[1,4],1,TamSX3("ZZR_NOMSOL")[1]) )  //Nome do Usuario
+		Endif 
+		//Quando for inserir não existira estes campos
+		//If _nOpc <> MODEL_OPERATION_INSERT
+		//Endif
+		_cRet 		:= _oModel:GetValue("ZZR_NOMCLI") 
+	ElseIf 'ZZR_USUSOL' $ _xCampo
+		_cUsuSol 	:= _oModel:GetValue("ZZR_USUSOL")
+		_aUsuario	:= FWSFALLUSERS({_cUsuSol})
+		_oModel:SetValue("ZZR_NOMSOL",SubsTr(_aUsuario[1,4],1,TamSX3("ZZR_NOMSOL")[1]) )  //Nome do Usuario
+		_cRet 	:= _oModel:GetValue("ZZR_NOMSOL")
+	ElseIf 'ZZR_PRODUT' $ _xCampo .Or.  'ZZR_FABMOD' $ _xCampo .Or.  'ZZR_CHASSI' $ _xCampo
+		_cCodProd 	:= _oModel:GetValue("ZZR_PRODUT")
+		_nQuant		:= _oModel:GetValue("ZZR_QUANT")
+		_cFabMod 	:= _oModel:GetValue("ZZR_FABMOD")
+		_cChassi	:= _oModel:GetValue("ZZR_CHASSI") 
+		IF Empty(_cCodProd)  
+			Break
+		Endif 
+		_aRet 		:= fBuscaPrd(_cCodProd, _cFabMod, _cChassi)
+		If Len(_aRet) > 0  			
+			_nQuant		:= If(_nQuant == 0, 1, _nQuant)  //Caso não esteja preenchida quantidade deixar como default 1
+			//_oModel:SetValue("ZZR_PRODUT"	, AllTrim(_aRet[1]))
+			_oModel:SetValue("ZZR_DESPRD"	, SubsTr(_aRet[2],1,TamSX3("ZZR_DESPRD")[1]))
+			_oModel:SetValue("ZZR_VALOR"	, _aRet[3] )
+			_oModel:SetValue("ZZR_QUANT"	, _nQuant )
+			_oModel:SetValue("ZZR_TOTAL"	, Round(_nQuant * _aRet[3],2) )
+			_oModel:SetValue("ZZR_PESO"		, _aRet[5] )
+			_oModel:SetValue("ZZR_LOCAL"	, _aRet[6] )
+			_oModel:SetValue("ZZR_FABMOD"	, _aRet[7] )  
+
+		Endif
+		_cRet 	:= _oModel:GetValue("ZZR_DESPRD")
+	ElseIf 'ZZR_MOTIVO' $ _xCampo 
+		_cMotivo	:= _oModel:GetValue("ZZR_MOTIVO")
+		_aRet := FWGetSX5( "SR", _cMotivo )  
+		If Len(_aRet) > 4   //Localizou no _aRet[3] consta os campos a descrição é no aret[3,4]
+			_oModel:SetValue("ZZR_DESMOT",SubsTr(_aRet[1,4],1,TamSX3("ZZR_DESMOT")[1]) )  //Nome do Usuario
+		Endif
+		_cRet := _oModel:GetValue("ZZR_DESMOT")
+	ElseIf 'ZZR_TES' $ _xCampo  //Atualizar numero da TES
+		_cTES 	:= _oModel:GetValue("ZZR_TES")
+		SF4->(DbSetOrder(1)) 	//F4_FILIAL+F4_CODIGO
+		SF4->(MsSeek(FWxFilial("SF4"+_cTES))) 
+		_cRet := _oModel:SetValue("ZZR_CF"	, SF4->F4_CF )
+	ElseIf 'ZZR_OPER' $ _xCampo  //Atualizar numero da OPERAÇÃO E tes TES
+		_cCodProd 	:= _oModel:GetValue("ZZR_PRODUT")
+		_cCodCli 	:= _oModel:GetValue("ZZR_CODCLI")
+		_cLojCli 	:= AllTrim(_oModel:GetValue("ZZR_LOJCLI"))
+		_cOper 		:= AllTrim(_oModel:GetValue("ZZR_OPER"))
+		If !Empty(_cCodProd) .And. !Empty(_cCodCli) .And. !Empty(_cLojCli) .And. !Empty(_cOper)
+        	_cTES 	:= MaTesInt(2,_cOper,_cCodCli,_cLojCli,"C",_cCodProd,)
+			If !Empty(_cTES)
+				SF4->(DbSetOrder(1))
+				If SF4->(MsSeek(FWxFilial("SF4")+_cTES)) 
+					_oModel:SetValue("ZZR_TES"		, _cTES )
+					_oModel:SetValue("ZZR_CF"		, SF4->F4_CF )  
+    			Endif
+			Else 
+				_oModel:SetValue("ZZR_TES"		, Space(TamSX3("ZZR_TES")[1]) )
+				_oModel:SetValue("ZZR_CF"		, Space(TamSX3("F4_CF")[1]) )  
+			Endif 
+			_cRet := _cTES
+		Endif 
+	Endif 	
+Return _cRet
+
+/*/{Protheus.doc} ZFATF031NFR
+Função responsavel monstrar alçada
+@type function
+@author 	DAC- Denilso
+@since 		08/07/2025
+@version 	1.0
+/*/
+Function U_ZFT031VA()
+
+	DbSelectArea("ZZR")
+	U_ZGENALCA("ZZR", ZZR->(Recno()), 2 /*nOpcx*/, "ZR",  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)
+Return Nil
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+/*/{Protheus.doc} ZFATF031NFR
+Função responsavel por gerar NFS Remessa
+@type function
+@author 	DAC- Denilso
+@since 		08/07/2025
+@version 	1.0
+/*/
+Function U_ZFT031IN()
+Local aButtons as array
+ 	aButtons := {{.F.,Nil},{.F.,Nil},{.F.,Nil},{.T.,Nil},{.T.,Nil},{.T.,Nil},{.T.,"Salvar"},{.T.,"Cancelar"},{.T.,Nil},{.T.,Nil},{.T.,Nil},{.T.,Nil},{.T.,Nil},{.T.,Nil}}
+	FWExecView('Inclusao Solicitacao de Remessa Veiculo','ZFATF031_MVC', MODEL_OPERATION_INSERT, , { || .T. }, , ,aButtons )
+
+Return Nil
+
+/*/{Protheus.doc} ZFT031NREM
+Função responsavel por gerar NFS Remessa
+@type function
+@author 	DAC- Denilso
+@since 		08/07/2025
+@version 	1.0
+/*/
+Static Function ZFT031NREM( _oSay )
+//Local _cTipo 		:= "N"
+Local _cSerieNF 	:= SuperGetMv('CAOA_NFR03',.F.,"5  ")					As CHARACTER
+Local _cCodTransp	:= "" 													As CHARACTER	//criar campo codigo transportador 			
+Local _cNatureza 	:= ""													As CHARACTER						
+Local _cEspecie 	:= "VEICULO"											As CHARACTER
+Local _cItem																As CHARACTER
+Local _cNumPed																As CHARACTER
+Local _cItemcta 															As CHARACTER
+Local _cConta  																As CHARACTER			
+Local _cCLVL    															As CHARACTER
+Local _cMsg 															As CHARACTER
+Local _cPedido																As CHARACTER				
+Local _cFabMod																As CHARACTER
+Local _cNota																As CHARACTER
+
+Local _aError																As ARRAY	
+Local _aRet 		:= {}													As ARRAY
+Local _aCabSC5		:= {}													As ARRAY
+Local _aLinha		:= {}													As ARRAY
+Local _aMsg			:= {}													As ARRAY
+
+Local _nMoeda		:= 1													As NUMERIC
+Local _nOpc			:= 3													As NUMERIC 		//inclusão									
+Local _nTotalPV		:= 0													As NUMERIC
+Local _nTam 																As NUMERIC
+Local _nPos																	As NUMERIC
+
+//Local _dDataIni		:= Date()												As DATE
+//Local _cHsIni		:= SubsTr(Time(),1,5)									As CHARACTER
+Local _lRet 		:= .F. 
+
+Begin Sequence 
+	If ZZR->ZZR_STATUS <> '3'
+		FWAlertWarning("Registro não esta na etapa de APROVADA, para a geração da Nota Fiscal de Remessa","ATENCAO")
+		Break 
+	Endif 
+
+	_oSay:SetText("Aguarde Gerando Pedidos ... Hora: "+Time() )
+	ProcessMessage()
+
+	If !Empty(ZZR->ZZR_TRANSP)
+		_cCodTransp := ZZR->ZZR_TRANSP
+	Endif 
+
+	SA1->(DbSetOrder(1))
+	SA1->(MsSeek(FwXFilial("ZZR")+ZZR->ZZR_CODCLI+ZZR->ZZR_LOJCLI))
+
+	if Empty(_cNatureza)
+		If !Empty(GetNewPar("MV_NATVEIS",""))
+				_cNatureza := Left(GetNewPar("MV_NATVEIS","")+space(20),TamSX3("C5_NATUREZ")[1])
+		Elseif !Empty(SA1->A1_NATUREZ)
+			_cNatureza := SA1->A1_NATUREZ
+		Else 
+			_cNatureza := SC5->(CriaVar("C5_NATUREZ"))
+		Endif
+	Endif
+
+	_cNumPed 	:= "" //GetSxeNum("SC5","C5_NUM")
+	_aCabSC5 	:= {}		
+	Aadd( _aCabSC5, { "C5_FILIAL"	, FWxFilial("SC5")							, Nil } )         
+	Aadd( _aCabSC5, { "C5_TIPO"		, "N"										, Nil } )         
+    
+	Aadd( _aCabSC5, { "C5_CLIENTE"	, SA1->A1_COD								, Nil } )         
+	Aadd( _aCabSC5, { "C5_LOJACLI"	, SA1->A1_LOJA								, Nil } )         
+	Aadd( _aCabSC5, { "C5_CLIENT"	, SA1->A1_COD								, Nil } )         
+	Aadd( _aCabSC5, { "C5_LOJAENT"	, SA1->A1_LOJA								, Nil } )         
+	Aadd( _aCabSC5, { "C5_TIPOCLI"	, SA1->A1_TIPO   							, Nil } )         
+	Aadd( _aCabSC5, { "C5_EMISSAO"	, Date()									, Nil } )          
+	Aadd( _aCabSC5, { "C5_CONDPAG"	, ZZR->ZZR_CONDPG    						, Nil } )          
+	Aadd( _aCabSC5, { "C5_NATUREZ"	, _cNatureza   								, Nil } )         
+	Aadd( _aCabSC5, { "C5_TIPLIB"	, "1"   									, Nil } )         
+	Aadd( _aCabSC5, { "C5_MOEDA"	, _nMoeda									, Nil } )         
+	Aadd( _aCabSC5, { "C5_TPFRETE"	, ZZR->ZZR_TPFRET   						, Nil } )         
+	Aadd( _aCabSC5, { "C5_TRANSP" 	, _cCodTransp   							, Nil } )    
+	Aadd( _aCabSC5, { "C5_VOLUME1" 	, ZZR->ZZR_QUANT   							, Nil } )    
+	Aadd( _aCabSC5, { "C5_ESPECI1" 	, _cEspecie   								, Nil } )    
+	Aadd( _aCabSC5, { "C5_OBS" 		, ZZR->ZZR_OBS   								, Nil } )        
+
+	//processar os itens
+	_cItem		:= CriaVar("C6_ITEM")
+	_nTam 		:= 1
+	_nTotalPV	:= 0
+	_aItens		:= {}
+
+	For _nPos := 1 To _nTam
+		SB1->(MsSeek(FwXFilial("SB1")+ZZR->ZZR_PRODUT))
+		_aLinha		:= {}
+		_cContaCt 	:= SB1->B1_CC     
+		_cItem 		:= Soma1(_cItem)
+		_cItemcta 	:= AllTrim(SB1->B1_ITEMCC)	
+		_cConta  	:= AllTrim(SB1->B1_CONTA)
+		_cCLVL    	:= AllTrim(SB1->B1_CLVL)
+		_cFabMod	:= ZZR->ZZR_FABMOD
+		_nTotalPV	+= ZZR->ZZR_VALOR
+
+		Aadd( _aLinha, { "C6_ITEM"		, _cItem							, Nil } )   
+		Aadd( _aLinha, { "C6_PRODUTO"	, ZZR->ZZR_PRODUT					, Nil } )   
+		Aadd( _aLinha, { "C6_UM"		, SB1->B1_UM						, Nil } )   
+		Aadd( _aLinha, { "C6_QTDVEN"	, ZZR->ZZR_QUANT					, Nil } )   
+		
+		Aadd( _aLinha, { "C6_PRCVEN"	, ZZR->ZZR_VALOR					, Nil } )   
+		Aadd( _aLinha, { "C6_VALOR"		, ZZR->ZZR_VALOR					, Nil } )   
+		Aadd( _aLinha, { "C6_PRUNIT"	, ZZR->ZZR_VALOR					, Nil } )   
+		
+		Aadd( _aLinha, { "C6_OPER"		, ZZR->ZZR_OPER						, Nil } )   
+		Aadd( _aLinha, { "C6_TES"		, ZZR->ZZR_TES						, Nil } )   
+		Aadd( _aLinha, { "C6_CHASSI"	, ZZR->ZZR_CHASSI					, Nil })  
+		Aadd( _aLinha, { "C6_NUMSERI"	, ZZR->ZZR_CHASSI					, Nil })   
+		Aadd( _aLinha, { "C6_LOCAL"		, ZZR->ZZR_LOCAL					, Nil })   
+
+		Aadd( _aLinha, { "C6_CC"		, _cContaCt							, Nil } )   
+		Aadd( _aLinha, { "C6_ITEMCTA"	, _cItemcta							, Nil } )   
+		Aadd( _aLinha, { "C6_CONTA"		, _cConta							, Nil } )   
+		Aadd( _aLinha, { "C6_CLVL"		, _cCLVL							, Nil } )   
+
+		//Aadd( _aLinha, { "C6_LOCALIZ"	, SC6->(CriaVar("C6_LOCALIZ"))		, Nil })   
+		//Aadd( _aLinha, { "C6_LOTECTL"	, SC6->(CriaVar("C6_LOTECTL"))		, Nil })   
+		//Aadd( _aLinha, { "C6_DTVALID"	, SC6->(CriaVar("C6_DTVALID"))		, Nil })   
+		If SC6->(FieldPos("C6_XFABMOD")) > 0	
+			*Aadd( _aLinha, { "C6_XFABMOD"	, ZZR->ZZR_FABMOD				, Nil } )   
+		Endif 
+    	Aadd( _aItens , _aLinha )
+	Next _nPos 
+
+	If Len(_aCabSC5) == 0 .Or. Len(_aItens) == 0 
+		FWAlertWarning("Nao foi possivel carregar parametros dos campos para o Pedido ","ATENCAO")
+		Break 
+	Endif	
+
+	Private lMsErroAuto 	:= .F.	// variável que define que o help deve ser gravado no arquivo de log e que as informações estão vindo à partir da rotina automática.
+	Private lAutoErrNoFile 	:= .T.  //Variavel de Controle do GetAutoGRLog
+	
+	_cMsg	:= ""
+	_cPedido 	:= ""
+	Begin Transaction 	
+		MSExecAuto({|a, b, c, d| MATA410(a, b, c, d)}, _aCabSC5, _aItens, _nOpc , .F.)
+		//Erro no ExecAuto
+		If lMsErroAuto
+			_aError		:= {}
+			_cMsg 	:= "Erro na geração de Pedido para Solicitação  "+ ZZR->ZZR_NUM + CRLF
+			// se estiver em debug, pega o log inteiro do erro para uma analise mais detalhada
+			_aError 	:= GetAutoGRLog()
+			For _nPos := 1 To Len(_aError)
+				If !Empty((AllTrim(_aError[_nPos])))  	
+					_cMsg	+= 	Upper(AllTrim(_aError[_nPos])) + CRLF
+				EndIf		
+			Next _nPos			
+			//RollBackSX8() //TESTE - VICTOR
+		Else //Caso não continuo a validação
+			_cPedido 	:= SC5->C5_NUM
+			_cMsg		:= "Gerado Pedido "+SC5->C5_NUM+ CRLF
+		Endif
+		If lMsErroAuto
+			DisarmTransaction()
+		Endif 
+	End Transaction
+
+	If !Empty(_cMsg)
+		Aadd(_aMsg,_cMsg)  //Guardo informações
+	Endif 
+	If lMsErroAuto
+		Break
+	Endif
+
+	_oSay:SetText("Aguarde Liberando Pedidos "+_cPedido+" ... Hora: "+Time() )
+	ProcessMessage()
+	If !FlibPedSaida(_cPedido, @_aMsg)
+		Break
+	Endif 	
+	_oSay:SetText("Aguarde Gerando Nota Fiscal do Pedidos "+_cPedido+" ... Hora: "+Time() )
+	ProcessMessage()
+	//Gerar nota fiscal
+	_cNota := ZFT031GNFS(_cPedido, _cSerieNF, _nTotalPV, _aMsg)
+	If Empty(_cNota)
+		_cMsg	:= 	"Não foi possivel gerar Nota Fiscal, processo será abortado, não gerando Pedido!" + CRLF 
+		Break
+	Else 
+		_cMsg	:= "Gerado Nota Fiscal  "+_cNota+" Serie "+_cSerieNF+ CRLF
+	Endif 
+	Aadd(_aMsg,_cMsg)  //Guardo informações
+
+	//Atualizar VV1  gravado neste retorno para depois gravar informaçõesdem SZ1 por exemplo
+	If !FAtuNFSVV1(_cNota, _cSerieNF, ZZR->ZZR_CHASSI, @_aMsg)	// Verifica se ja houve entrada do Veículo, Verificando Ativo Imobilizado
+		Break 
+	Endif 
+	_lRet := .T. 
+End Sequence
+_cMsg := ""
+If Len(_aRet) > 0
+	For _nPos := 1 To Len(_aRet)
+		_cMsg += CRLF+_aRet[_nPos]
+	Next 	
+Endif 
+//Atualizar ZZR Solicitação
+If _lRet 
+	_lRet := FAtuNFSZZR(_cNota, _cSerieNF, ZZR->ZZR_CHASSI, _cMsg)
+Endif 
+FWAlertWarning(_cMsg,"ATENCAO")
+//ZRESTPRVMonitor(If(_lRet,"2","1"), /*_cTab*/, ZZR->ZZR_NUM, _cMsg, _dDataIni, _cHsIni, /*_oJson*/, /*_nStatus*/, /*_cStatus,*/ /*_cMens*/ )
+Return _lRet
+
+
+//Liberação do Pedido
+//Fazer a liberação dos Pedidos
+Static Function FlibPedSaida(_cPedido, _aMsg)
+Local _lESTNEG  := GetMV("MV_ESTNEG") == "S"
+Local _lCredito := .T.
+Local _lEstoque := .T.
+Local _lLiber   := .T.
+Local _lTransf  := .T.
+Local _lRet		:= .T. 
+
+Begin Sequence 
+	SC9->(dbSetOrder(1))
+	SC6->(dbSetOrder(1))
+	SC6->(DbGoTop())
+	SC6->(MsSeek(FwXFilial("SC6") + _cPedido))
+	While !SC6->(Eof()) .and. SC6->C6_FILIAL == FwXFilial("SC6") .and. SC6->C6_NUM == SC5->C5_NUM
+		If !SC9->(MsSeek(FWxFilial("SC9")+SC5->C5_NUM+SC6->C6_ITEM))
+			_nQtdLib := SC6->C6_QTDVEN
+			_nQtdLib := MaLibDoFat(SC6->(RecNo()),_nQtdLib,@_lCredito,@_lEstoque,.F.,(!_lESTNEG),_lLiber,_lTransf)
+			If !_lEstoque 
+				Aadd(_aMsg, "Não Libera Pedido "+_cPedido+" Para Faturamento, possui bloqueio de Estoque "+ CRLF)
+				_lRet := .F. 
+				Break 
+			Endif 
+			If !_lCredito 
+				Aadd(_aMsg, "Não Libera Pedido "+_cPedido+" Para Faturamento, possui bloqueio de Credito "+ CRLF)
+				_lRet := .F. 
+				Break 
+			Endif 
+		EndIf
+		SC6->(dbSkip())
+	Enddo
+ 	RecLock("SC5", .F.)
+    SC5->C5_LIBEROK := 'S'           
+    SC5->(MsUnlock())	
+End Sequence 	
+Return _lRet 
+
+//Gerar a Nota Fiscal do Pedido de Saida
+Static Function ZFT031GNFS(_cPedido, _cSerieNF, _nTotalPV, _aMsg)
+Local _nPrcVen 		:= 0													As NUMERIC
+Local _cEmbExp 		:= ""													As CHARACTER
+Local _cNota		:= ""													As CHARACTER
+Local _aArea        := GetArea()											As ARRAY
+Local _aPvlDocS 	:= {}													As ARRAY
+Local _nPos																	As NUMERIC
+
+Begin Sequence
+	DbSelectArea("SC5")
+    SC5->(DbSetOrder(1))
+    If !SC5->(MsSeek(xFilial("SC5")+_cPedido))
+		Aadd(_aMsg, "Não localizado Pedido "+_cPedido+" Para Faturamento "+ CRLF)
+		Break
+	Endif 
+ 	
+	Private lMsErroAuto 	:= .F.	// variável que define que o help deve ser gravado no arquivo de log e que as informações estão vindo à partir da rotina automática.
+	Private lAutoErrNoFile 	:= .T.  //Variavel de Controle do GetAutoGRLog
+
+    SC6->(dbSetOrder(1))
+    SC6->(MsSeek(xFilial("SC6")+SC5->C5_NUM))
+ 
+    //É necessário carregar o grupo de perguntas MT460A, se não será executado com os valores default.
+    Pergunte("MT460A",.F.)
+ 
+    // Obter os dados de cada item do pedido de vendas liberado para gerar o Documento de Saída
+    While SC6->(!Eof() .And. C6_FILIAL == xFilial("SC6")) .And. SC6->C6_NUM == SC5->C5_NUM
+        SC9->(DbSetOrder(1))
+        SC9->(MsSeek(xFilial("SC9")+SC6->(C6_NUM+C6_ITEM))) //FILIAL+NUMERO+ITEM
+ 
+        SE4->(DbSetOrder(1))
+        SE4->(MsSeek(xFilial("SE4")+SC5->C5_CONDPAG) )  //FILIAL+CONDICAO PAGTO
+ 
+        SB1->(DbSetOrder(1))
+        SB1->(MsSeek(xFilial("SB1")+SC6->C6_PRODUTO))    //FILIAL+PRODUTO
+ 
+        SB2->(DbSetOrder(1))
+        SB2->(MsSeek(xFilial("SB2")+SC6->(C6_PRODUTO+C6_LOCAL))) //FILIAL+PRODUTO+LOCAL
+ 
+        SF4->(DbSetOrder(1))
+        SF4->(MsSeek(xFilial("SF4")+SC6->C6_TES))   //FILIAL+TES
+ 
+        _nPrcVen := If(SC9->C9_PRCVEN > 0,SC9->C9_PRCVEN, _nTotalPV)
+        If ( SC5->C5_MOEDA <> 1 )
+            _nPrcVen := xMoeda(_nTotalPV ,SC5->C5_MOEDA,1,dDataBase)
+        EndIf
+ 
+        If AllTrim(SC9->C9_BLEST) == "" .And. AllTrim(SC9->C9_BLCRED) == ""
+            AAdd(_aPvlDocS,	{ 	SC9->C9_PEDIDO,;
+                            	SC9->C9_ITEM,;
+                            	SC9->C9_SEQUEN,;
+                            	SC9->C9_QTDLIB,;
+                            	_nPrcVen,;
+                            	SC9->C9_PRODUTO,;
+                            	.F.,;
+                            	SC9->(RecNo()),;
+                            	SC5->(RecNo()),;
+                            	SC6->(RecNo()),;
+                            	SE4->(RecNo()),;
+                            	SB1->(RecNo()),;
+                            	SB2->(RecNo()),;
+                            	SF4->(RecNo())})
+        EndIf
+         SC6->(DbSkip())
+    EndDo
+	If Len(_aPvlDocS) == 0
+		Aadd(_aMsg, "Não foi possivel liberar Pedido "+_cPedido+" Para Faturamento, o mesmo possui Bloqueio "+ CRLF)
+		Break
+	Endif 
+    //SetFunName("MATA461")
+    _cNota := MaPvlNfs(  /*aPvlNfs*/       _aPvlDocS,; // 01 - Array com os itens a serem gerados
+                       /*cSerieNFS*/       _cSerieNF,;   // 02 - Serie da Nota Fiscal
+                       /*lMostraCtb*/      .F.,;       // 03 - Mostra Lançamento Contábil
+                       /*lAglutCtb*/       .F.,;       // 04 - Aglutina Lançamento Contábil
+                       /*lCtbOnLine*/      .F.,;       // 05 - Contabiliza On-Line
+                       /*lCtbCusto*/       .T.,;       // 06 - Contabiliza Custo On-Line
+                       /*lReajuste*/       .F.,;       // 07 - Reajuste de preço na Nota Fiscal
+                       /*nCalAcrs*/        0,;         // 08 - Tipo de Acréscimo Financeiro
+                       /*nArredPrcLis*/    0,;         // 09 - Tipo de Arredondamento
+                       /*lAtuSA7*/         .T.,;       // 10 - Atualiza Amarração Cliente x Produto
+                       /*lECF*/            .F.,;       // 11 - Cupom Fiscal
+                       /*cEmbExp*/         _cEmbExp,;  // 12 - Número do Embarque de Exportação
+                       /*bAtuFin*/         {||},;      // 13 - Bloco de Código para complemento de atualização dos títulos financeiros
+                       /*bAtuPGerNF*/      {||},;      // 14 - Bloco de Código para complemento de atualização dos dados após a geração da Nota Fiscal
+                       /*bAtuPvl*/         {||},;      // 15 - Bloco de Código de atualização do Pedido de Venda antes da geração da Nota Fiscal
+                       /*bFatSE1*/         {|| .T. },; // 16 - Bloco de Código para indicar se o valor do Titulo a Receber será gravado no campo F2_VALFAT quando o parâmetro MV_TMSMFAT estiver com o valor igual a "2".
+                       /*dDataMoe*/        dDatabase,; // 17 - Data da cotação para conversão dos valores da Moeda do Pedido de Venda para a Moeda Forte
+                       /*lJunta*/          .F.)        // 18 - Aglutina Pedido Iguais
+	If lMsErroauto
+		_cErro := "[ZFT031GNFS] Problemas no execauto MaPvlNfs" + CRLF
+		_aError := GetAutoGRLog()
+		For _nPos := 1 To Len(_aError)
+			If !Empty((AllTrim(_aError[_nPos])))
+				_cErro	+= 	AllTrim(_aError[_nPos]) + CRLF
+			EndIf
+		Next
+		AAdd(_aMsg,_cErro)
+		_cNota := ""
+	EndIf
+End Sequence 
+DbSelectArea("ZZR")
+RestArea( _aArea )
+Return _cNota 
+
+
+//Atualização VV1 na emissão da Nota de Saida
+Static Function	FAtuNFSZZR(_cNota, _cSerieNF, _cChassi, _cMsg)	// Verifica se ja houve entrada do Veículo, Verificando Ativo Imobilizado
+Local _lRet		:= .F.														As LOGICAL
+Local _cObs		:= ""														As CHARACTER
+
+Begin Sequence 
+    If !RecLock('ZZR', .F.)
+		Aadd(_aMsg,  "Não foi possivel Atualizar a Solicitação referente dados da Nota "+_cNota )
+		Break
+	Endif 
+	_cObs 				:= "Emitida nota Fiscal de Saida "+ Alltrim(_cSerieNF)+"-"+Alltrim(_cNota)+" para o Chassi "+AllTrim(_cChassi)+" Usuario "+RetCodUser()+" em "+DtoC(Date())+" "+" as "+SubsTr(Time(),1,5)   
+	If !Empty(_cMsg) 
+		_cObs += CRLF + _cMsg
+	Endif 
+	ZZR->ZZR_NFSREM 	:= _cNota
+	ZZR->ZZR_NFESER		:= _cSerieNF
+	ZZR->ZZR_NFSEMI		:= Date()
+	ZZR->ZZR_STATUS 	:= "4" 			//Aguardando Devolução
+	If ZZR->(FieldPos("ZZR_OBSMOV"))	> 0
+		ZZR->ZZR_OBSMOV 		:= _cObs + CRLF + AllTrim(ZZR->ZZR_OBSMOV)
+	Endif 	
+	_lRet := .T.	
+End Sequence 
+Return _lRet
+
+
+
+//Atualização VV1 na emissão da Nota de Saida
+Static Function	FAtuNFSVV1(_cNota, _cSerieNF, _cChassi, _aMsg)	// Verifica se ja houve entrada do Veículo, Verificando Ativo Imobilizado
+Local _lRet		:= .F. 														As LOGICAL
+
+Begin Sequence 
+	//Atualizar VV1
+	VV1->(DBSetOrder(2))	//VV1_FILIAL+VV1_CHASSI
+ 	If !VV1->(MsSeek(FwxFilial("VV1")+ZZR->ZZR_CHASSI)) 
+		Aadd(_aMsg, "Nao localizado Chassi "+ZZR->ZZR_CHASSI+" ref a Nota, "+_cNota)
+		Break
+	Endif 
+
+	If !VV1->VV1_IMOBI $ " 0"  
+		Aadd(_aMsg, "Nao foi bloqueado Chassi "+ZZR->ZZR_CHASSI+" ref a Nota, "+_cNota)
+		Break
+	Endif 
+	_lRet := .T. 
+End Sequence 
+Return _lRet
+
+
+/*---------------------------------------------------------------------------------------
+{Protheus.doc} U_ZFT031RNF
+Responsavel Gerar nota de Retorno
+@author     DAC - Denilso Almeida Carvalho
+@single		20/07/2025
+@version    P.12
+@obs        
+@project    
+@menu       Nao Informado
+@history    
+---------------------------------------------------------------------------------------*/
+Function U_ZFT031RNF()
+Local _lRet 		:= .F.													As LOGICAL								
+Local _cTes			:= Alltrim(SuperGetMV("CAOA_NFR13",,"125"))     		As CHARACTER  	//TES a ser utilizada  para a geração da  Nota 
+Local _nOpc			:= 3													As NUMERIC
+Local _nRegSF2  	:= 0													As NUMERIC
+Local _oSay																	As OBJECT
+Begin Sequence
+	If ZZR->ZZR_STATUS <> "4" .Or. Empty(ZZR->ZZR_NFSREM) //no futuro validar pedido também 
+		FWAlertWarning(" Status desta Solicitação não permite emissão de retorno da Nota Fiscal","ATENCAO")
+		Break
+	Endif 
+	SF4->(DbSetOrder(1))
+	If !SF4->(MsSeek(FWxFilial("SF4")+ZZR->ZZR_TES)) 
+		FWAlertWarning("Não localizado TES "+ZZR->ZZR_TES+" para a geração da Nota Fiscal de Retorno","ATENCAO")
+		Break 
+    Endif
+	_cTes := SF4->F4_TESDV
+	//?Verifica se a TES digitada pode ser utilizada na operacao ?
+	If ! MaAvalTes("E",_cTes)
+		Break
+	Endif 
+	SF2->(DbSetOrder(1))
+	If !SF2->(MsSeek(FwxFilial("SF2")+ZZR->ZZR_NFSREM+ZZR->ZZR_NFSSER+ZZR->ZZR_CODCLI+ZZR->ZZR_LOJCLI))
+		FWAlertWarning("Não localizado Nota Fiscal de Saida "+ZZR->ZZR_NFSREM+" - "+ZZR->ZZR_NFSSER+" para a geração da Nota Fiscal de Retorno","ATENCAO")
+		Break 
+	eNDIF 
+	_nRegSF2 := SF2->(Recno())
+	
+	FwMsgRun(,{ |_oSay| ZFT031NREt( _nOpc, _nRegSF2, @_oSay) }, "Selecionando dados para geração de Retorno", "Aguarde...")  
+
+	SF2->(DbGoto(_nRegSF2))
+	//Verifica se nao ha mais saldo para devolucao
+	If SF2->F2_FLAGDEV <> "1"
+		FWAlertWarning("Não Foi possivel criar Nota de Devolução referente Nota Fiscal de Saida "+ZZR->ZZR_NFSREM+" - "+ZZR->ZZR_NFSSER+" para a geração da Nota Fiscal de Retorno","ATENCAO")
+		Break 
+	Endif 
+	//Caso queira garantir fazer verificação da SF1
+    If !RecLock('ZZR', .F.)
+		Aadd(_aMsg,  "Não foi possivel Atualizar a Solicitação referente dados da Nota de Devolução "+SF1->F1_DOC )
+		Break
+	Endif 
+	_cObs 				:= "Emitida nota Fiscal de Saida "+Alltrim(SF1->F1_DOC)+"-"+Alltrim(SF1->F1_SERIE)+" para o Chassi "+AllTrim(ZZR->ZZR_CHASSI)+" Usuario "+RetCodUser()+" em "+DtoC(Date())+" "+" as "+SubsTr(Time(),1,5)   
+	If !Empty(_cMsg) 
+		_cObs += CRLF + _cMsg
+	Endif 
+	ZZR->ZZR_NFSREM 	:= _cNota
+	ZZR->ZZR_NFESER		:= _cSerieNF
+	ZZR->ZZR_NFSEMI		:= Date()
+	ZZR->ZZR_STATUS 	:= "5" 			//Devolução Edetuada
+	If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
+		ZZR->ZZR_OBSMOV 		:= _cObs + CRLF + AllTrim(ZZR->ZZR_OBSMOV)
+	Endif 
+	_lRet := .T.	
+End Begin
+Return _lRet
+
+//Geração Retorno pelo Padrão
+Static Function ZFT031NREt( _nOpc, _nRegSF2, _oSay)
+	SF2->(DbGoto(_nRegSF2))
+	_oSay:SetText("Aguarde Preparando Nota Fiscal de Entrada ... Hora: "+Time() )
+	ProcessMessage(.T.)
+	A103ProcDv("SF2",/*NREG*/,_nOpc,.F. /*lCliente*/,SF2->F2_CLIENTE,SF2->F2_LOJA,SF2->F2_DOC+SF2->F2_SERIE, .T./*lFlagDev*/)
+Return Nil 
+
+
+/*/{Protheus.doc} U_ZFT031NC
+Função responsavel por Cancelar Solicitação Digitada
+@type function
+@author 	DAC- Denilso
+@since 		10/07/2025
+@version 	1.0
+/*/
+Function U_ZFT031NC()
+Local _cMens		:= ""													As CHARACTER		
+Local _lRet 			:= .T. 												As LOGICAL
+Local _lAtualizaSCR 	:= .T. 												As LOGICAL
+Local _cQuery																As CHARACTER
+Local _nStatus																As NUMERIC
+
+	If !ZZR->ZZR_STATUS $ " 0123" .Or. !Empty(ZZR->ZZR_NFSREM)  .And. !Empty(ZZR->ZZR_NFERET)
+		FWAlertWarning("Não permitido cancelar processo nesta fase !","ATENCAO")
+		Return Nil  
+	Endif
+
+	If !FWAlertYesNo( "Confirma o cancelamento referente ao Veiculo "+AllTrim(ZZR->ZZR_PRODUT)+" ?", 'ZFATF031_MVC' )	
+		Return Nil 
+	Endif
+
+	SCR->(DbSetOrder(1))
+	_lAtualizaSCR := SCR->(MsSeek(FwxFilial("SCR")+"ZR"+ZZR->ZZR_NUM))
+
+	_cMens := "Solicitação Cancelada pelo Usuario  "+RetCodUser()+" Em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+
+	_lRet := .T.
+	Begin Transaction
+		//Trava Registro
+    	If !RecLock('ZZR', .F.)
+			_lRet := .F. 
+		Endif 
+		//Atualiza SCR
+		If _lRet .And. _lAtualizaSCR
+			_cQuery := ""
+			_cQuery += " UPDATE "+RetSqlName("SCR") +" SCR "
+			_cQuery += " SET SCR.D_E_L_E_T_ 	= '*' "
+			_cQuery += "     ,SCR.R_E_C_D_E_L_ 	= SCR.R_E_C_N_O_ "
+			_cQuery += "     ,SCR.CR_OBS 		=  '" + _cMens + CRLF + AllTrim(SCR->CR_OBS)+"' "
+			_cQuery += " WHERE  SCR.SCR_FILIAL 	= '" + xFilial("SCR") + "'" 
+			_cQuery += "    AND SCR.SCR_TIPO 	= 'ZR' "
+			_cQuery += "    AND SCR.SCR_NUM 	= '"+ ZZR->ZZR_NUM + "'"
+			_cQuery += "    AND SCR.D_E_L_E_T_ = ' '"
+			_nStatus := TCSqlExec(_cQuery)
+			If (_nStatus < 0)
+				_cMens := "Problemas encontrados " + TCSQLError()                                    
+				_lRet := .F. 
+			EndIf
+		Endif 
+		//Atualiza ZZR
+		If _lRet
+			ZZR->ZZR_STATUS := "8"
+			If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
+				ZZR->ZZR_OBSMOV	:= _cMens + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
+			Endif 	
+			//GRAVAR SZ1
+		Endif 
+		//Destrava registro
+		ZZR->(MsUnlock())
+		If !_lRet
+			DisarmTransaction()
+			Help( ,,"ATENCAO", , _cMens,1,0)
+		Endif 
+	End Transaction
+	If !_lRet
+		FWAlertWarning("Não foi possivel cancelar registro, comunicar ADM Sistemas !","ATENCAO")
+	Endif 
+Return Nil 	
+
+
+/*/{Protheus.doc} fBuscaPrd
+Função responsavel por Localizar chassi e retornar dados
+@type function
+@author 	DAC- Denilso
+@since 		10/07/2025
+@version 	1.0
+/*/
+Static Function fBuscaPrd(_cCodProd, _cFabMod, _cChassi, _lMens)
+Local _cAliasPesq  	:= GetNextAlias()								As CHARACTER
+Local _cArmazemPad  := "VN"											As CHARACTER
+Local _cGrupo		:= SuperGetMv('CAOA_NFR08',.F.,"VEIA")			As CHARACTER
+Local _cMens		:= ""											As CHARACTER
+Local _nValUnit 	:= 0											As NUMERIC
+Local _nSaldo 		:= 0											As NUMERIC
+Local _aRet			:= {}											As ARRAY
+
+DeFault _cCodProd	:= ""
+Default _cChassi	:= ""
+Default _cFabMod	:= ""
+Default _lMens 		:= .F.									 	
+
+Begin Sequence
+	//Carregar Retorno 
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+        SELECT  ISNULL( SB1.R_E_C_N_O_, 0)  AS  NREGSB1
+				,ISNULL( SB2.R_E_C_N_O_, 0) AS  NREGSB2
+        FROM %Table:SB1% SB1
+		LEFT JOIN %Table:SB2% SB2
+			ON  SB2.%NotDel% 
+			AND SB2.B2_FILIAL 	= %xFilial:SB2%
+			AND SB2.B2_COD		= SB1.B1_COD 
+			AND SB2.B2_LOCAL 	= %Exp:_cArmazemPad%
+        WHERE SB1.%NotDel% 
+            AND SB1.B1_FILIAL 	= %xFilial:SB1%
+            AND SB1.B1_COD 		= %Exp:_cCodProd% 
+	EndSql
+
+	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGSB1 == 0
+		_cMens := "Não localizado produto com codigo "+_cCodProd
+		Break
+	EndIf	
+	SB1->(DbGoto((_cAliasPesq)->NREGSB1))
+	
+	If !AllTrim(SB1->B1_GRUPO) $ _cGrupo
+		_cMens := "Produto "+_cCodProd+" não permitido emissao Solicitacao de Remessa !"
+		Break
+	Endif 
+	If SB1->B1_MSBLQL == "1"
+		_cMens := "Produto "+_cCodProd+" esta bloqueado !"
+		Break
+	Endif 
+	//Tratar Armazem
+	If (_cAliasPesq)->NREGSB2 == 0
+		_cMens := "Não localizado Armazem "+_cArmazemPad+" do Produto "+_cCodProd+" !"
+		Break
+	Endif 	
+	SB2->(DbGoto((_cAliasPesq)->NREGSB2))
+	If !Empty(SB2->B2_DTINV) 
+		_cMens := "Produto "+_cCodProd+" esta endo inventariado !"
+		Break
+	Endif 
+	If !Empty(_cChassi)
+		VV1->(DBSetOrder(2))	//VV1_FILIAL+VV1_CHASSI
+ 		If !VV1->(MsSeek(FwxFilial("VV1")+_cChassi)) 
+			_cMens :=  "Chassi "+_cChassi+" não localizado !"
+			Break
+		Endif 
+		//Atualiza Ano de Fabricação
+		_cFabMod := VV1->VV1_FABMOD
+	Endif
+	_nValUnit 	:= FBuscaTab(_cCodProd, _cFabMod) 		//SB2->B2_CM1
+	_nSaldo 	:= SB2->(SaldoSB2())
+
+	AADD( _aRet, _cCodProd)		//01- codigo produto 
+	AADD( _aRet, SB1->B1_DESC)	//02- Descrição Produto
+	AADD( _aRet, _nValUnit)	  	//03- valor
+	AADD( _aRet, _nSaldo)	  	//04- qunatidade em estoque
+	AADD( _aRet, SB1->B1_PESO)	//05- peso produto
+	AADD( _aRet, _cArmazemPad)	//06- Armazem Padrão
+	AADD( _aRet, _cFabMod)		//07- Armazem Padrão
+	
+End Sequence
+//no caso de controlar mensagem é que esta somente validando o retorno passa a ser diferente de gatilho
+If _lMens  
+	If !Empty(_cMens)
+		_aRet := {_cMens}   //Quando existe erro retorar o erro
+	Else 
+		_aRet := {}
+	Endif 	
+Endif
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+Return _aRet
+
+
+
+//localizar valor do Veiculo
+Static Function FBuscaTab( _cCodProd, _cFabMod )
+Local _nPrecoTab  	:= 0
+Local _cAliasPesq  	:= GetNextAlias()								As CHARACTER
+
+Default _cFabMod	:= ""
+	//Sem a identificação do ano não tem como localizar valores
+	If Empty(_cFabMod)
+		Return _nPrecoTab
+	Endif 
+	//Carregar Retorno 
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		SELECT VVP_VALTAB VALTAB                      
+       	FROM %Table:VVP% VVP 
+		JOIN %Table:VV2% VV2
+			ON 	VV2.%NotDel%
+			AND	VV2.VV2_FILIAL 	= %xFilial:VV2%
+			AND CONCAT(TRIM(VV2.VV2_MODVEI) , TRIM(VV2.VV2_SEGMOD) ) = %Exp:AllTrim(_cCodProd)%
+	    WHERE 	VVP.%NotDel%	
+			AND	VVP.VVP_FILIAL 	= %xFilial:VVP%
+ 			AND VVP.VVP_CODMAR 	= VV2.VV2_CODMAR 
+		    AND VVP.VVP_MODVEI 	= VV2.VV2_MODVEI 
+	    	AND VVP.VVP_SEGMOD 	= VV2.VV2_SEGMOD 
+        	AND VVP.VVP_FABMOD  = %Exp:_cFabMod% 
+        	AND VVP.VVP_DATPRC = (  SELECT MAX(VVPB.VVP_DATPRC)  
+                              		FROM %Table:VVP% VVPB 
+                                	WHERE  	VVPB.%NotDel%
+										AND VVPB.VVP_FILIAL = VVP.VVP_FILIAL 
+	                               		AND VVPB.VVP_CODMAR	= VVP.VVP_CODMAR 
+	                               		AND VVPB.VVP_MODVEI	= VVP.VVP_MODVEI 
+	                               		AND VVPB.VVP_SEGMOD	= VVP.VVP_SEGMOD 
+                        				AND VVPB.VVP_FABMOD	= VVP.VVP_FABMOD )
+
+	EndSql
+
+	If (_cAliasPesq)->VALTAB > 0
+   		_nPrecoTab := (_cAliasPesq)->VALTAB
+	EndIf	
+
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+
+Return _nPrecoTab
+
+
+/*/{Protheus.doc} ZFNumZZR
+Função responsavel por retornar proximo numero de solicitação
+@type function
+@author 	DAC- Denilso
+@since 		12/07/2025
+@version 	1.0
+@obs		Se não informado _cCamoo Retorna todos os campos da SM0 do grupo e filial logados no sistema
+/*/
+Static Function ZFNumZZR()
+Local _cAliasPesq  	:= GetNextAlias()								As CHARACTER
+Local _cNumRemessa 	:= ""											As CHARACTER
+Local _cNum			:= ZZR->(StrZero(0,TamSX3("ZZR_NUM")[1]))		As CHARACTER
+	ZZR->(DbSetOrder(1))
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		SELECT 	MAX(ZZR.ZZR_NUM) AS CSOLREMESSA
+		FROM  	%Table:ZZR% ZZR
+		WHERE 	ZZR.%notDel% 
+			AND ZZR.ZZR_FILIAL 	= %xFilial:ZZR%
+	EndSql
+	if (_cAliasPesq)->(!Eof())
+		_cNum := (_cAliasPesq)->CSOLREMESSA
+	Endif 
+	_cNumRemessa := Soma1(_cNum) 
+	If Select(_cAliasPesq) <> 0
+		(_cAliasPesq)->(DbCloseArea())
+	Endif
+Return _cNumRemessa
+
+
+
+/////////////////////////////////////////////////////////////////////
+/*/{Protheus.doc} ZFNumZZR
+Atualiza Status dos documentos
+_cStatus 1=Aprovado 	2=Aprovado Alçada  3=Reprovado   5=Estorno
+@author 	DAC- Denilso
+@since 		12/07/2025
+@version 	1.0
+@obs		
+/*/
+Function U_ZFTSTZZR(_cFilSCR, _cNumZZR, _cStatus, _cCodAprv, _cCodLibAprv, _cObs)
+Local _lRet			:= .F.													As LOGICAL
+Local _cAliasPesq  	:= GetNextAlias()										As CHARACTER
+Local _nRegZZR 		:= ZZR->(Recno())										As NUMERIC
+
+DeFault	_cNumZZR	:= ""
+Default _cStatus 	:= ""
+Default _cCodAprv 	:= "" 
+Default _cCodLibAprv:= ""
+Default _cObs		:= ""
+
+Begin Sequence
+	If Empty(_cNumZZR) .Or. Empty(_cCodAprv)
+		Break 
+	Endif 
+	_cNumZZR := AllTrim(_cNumZZR)
+	ZZR->(DbSetOrder(1))
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		SELECT 	ISNULL( ZZR.R_E_C_N_O_, 0)  AS  NREGZZR
+		FROM  	%Table:ZZR% ZZR
+		WHERE 	ZZR.%notDel% 
+			AND ZZR.ZZR_FILIAL 	= %xFilial:ZZR%
+			AND ZZR.ZZR_NUM		= %Exp:_cNumZZR%		
+	EndSql
+	if (_cAliasPesq)->(Eof())
+		Break
+	Endif 
+	ZZR->(DbGoto((_cAliasPesq)->NREGZZR))
+	//Deixa estornar por exemplo atá a faze de aprovada a solicitação, caso contrario não deixa alterar processo de aprovação
+	If !ZZR->ZZR_STATUS $ " 0123"
+		FWAlertWarning("Não permitido Alterar processo nesta fase !","ATENCAO")
+		Break  
+	Endif
+
+	//Retornar verdadeiro nesta situação
+	If Empty(_cStatus) .Or. _cStatus == "5"
+		_lRet := .T.
+		Break		
+	Endif 
+	If !ZZR->(RecLock("ZZR",.F.))
+		Break 
+	Endif 
+	ZZR->ZZR_USUAPR 	:=_cCodAprv
+	ZZR->ZZR_DTAPRV		:= Date()
+	ZZR->ZZR_HRAPRV		:= SubsTr(Time(),1,5)
+	//no caso de ser aprovador final
+	_cObs := AllTrim(_cObs) 
+	If _cStatus == "1"  
+		_cObsAprv 		+= "Liberado Alçada pelo Aprovador "+RetCodUser()+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+		ZZR->ZZR_DTAPRV	:= Date()
+		ZZR->ZZR_HRAPRV	:= SubsTr(Time(),1,5)
+		ZZR->ZZR_DTLIB	:= Date()
+		ZZR->ZZR_HRLIB	:= SubsTr(Time(),1,5)
+		If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
+			ZZR->ZZR_OBSMOV 	:= 	_cObsAprv + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
+		Endif 	  
+		//ZZR->ZZR_STATUS := "3"
+	ElseIf _cStatus == "2"   //Parcial
+		_cObsAprv 		+= "Liberado Alçada pelo Aprovador "+RetCodUser()+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+		ZZR->ZZR_DTAPRV	:= Date()
+		ZZR->ZZR_HRAPRV	:= SubsTr(Time(),1,5)
+		ZZR->ZZR_DTLIB	:= DtoC(Space(08))
+		ZZR->ZZR_HRLIB	:= Space(05)
+		If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
+			ZZR->ZZR_OBSMOV 	:= 	_cObsAprv + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
+		Endif 
+	ElseIf _cStatus == "3"    //Rejeitado
+		_cObsAprv 		+= "Não Aprovado, cod Aprovador "+RetCodUser()+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+		ZZR->ZZR_DTAPRV	:= Date()
+		ZZR->ZZR_HRAPRV	:= SubsTr(Time(),1,5)
+		ZZR->ZZR_DTLIB	:= DtoC(Space(08))
+		ZZR->ZZR_HRLIB	:= Space(05)
+		If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
+			ZZR->ZZR_OBSMOV 	:= 	_cObsAprv + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
+		Endif 
+		ZZR->ZZR_STATUS := "7"
+	Endif
+	ZZR->(MsUnlock()) 
+	_lRet := .T.
+End Sequence  
+ZZR->(DbGoto(_nRegZZR))
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+Return _lRet 
+
+
+
+
+
+/////////////////////////////////////////////////////////////////////
+/*/{Protheus.doc} ZFNumZZR
+Atualiza Status dos documentos
+_cStatus 1=Aprovado 	2=Aprovado Alçada  3=Reprovado   5=Estorno
+@author 	DAC- Denilso
+@since 		12/07/2025
+@version 	1.0
+@obs		
+/*/
+Function U_ZFAT31ES(_cTipodoc, _cNumDoc, _cCodProd, _cAssunto, _nRegDoc)
+Local _cStatus                                                                                  As CHARACTER            
+Local _cNomeAprov                                                                               As CHARACTER            
+Local _cMens																					As CHARACTER
+Local _cAliasPesq  	:= GetNextAlias()															As CHARACTER
+
+Local _lMens        := IsBlind()                                                                As LOGICAL
+Local _lLibera      := .F.                                                                      As LOGICAL
+//Local _lEnviado     := .F.                                                                      As LOGICAL
+
+Local _aStatus      := {"","Bloqueado","Em Aprovação","Aprovado","Reprovado","Aprov. Usuario"}  As ARRAY
+Local _aMsg			:= {}																		As ARRAY
+Local _aArea        := GetArea()
+Local _aAreaSCR     := SCR->(GetArea())
+Local _aAreaZZR     := ZZR->(GetArea())
+Local _aMens        := {}                                                                       As ARRAY     
+
+Local _nRegSCR                                                                                  As NUMERIC
+Local _nPos                                                                                     As NUMERIC            
+
+
+Default _cTipodoc   := ""
+Default _cNumDoc    := ""
+Default _cAssunto   := "APROVACAO ALCADAS SOLICITACAO REMESSA DE VEICULO"
+Default _nRegZZR    := 0
+
+Begin sequence
+    //Informação não pode deixar de Existir
+    If Empty(_cTipodoc) .Or. Empty(_cNumDoc)
+	    Aadd(_aMens, "Problemas com Parametros do envio alçadas para a Solicitação "+_cNumDoc+", comunicar ADM SISTEMAS !")  
+        Break
+    Endif 
+
+  	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		SELECT 	ISNULL( SCR.R_E_C_N_O_, 0)  AS  NREGSCR
+		FROM  	%Table:SCR% SCR
+		WHERE 	SCR.%notDel% 
+			AND SCR.CR_FILIAL 	= %xFilial:SCR%
+			AND SCR.CR_NUM		= %Exp:AllTrim(_cNumDoc)%
+			AND SCR.CR_TIPO		= %Exp:_cTipodoc%	
+            ORDER BY SCR.CR_NIVEL
+	EndSql
+    If (_cAliasPesq)->(Eof())
+	    Aadd(_aMens, "Não localizado alçadas para a Solicitação "+_cNumDoc)  //deixar help padrão
+        Break
+    Endif  
+    //Caso loclizou SCR verificar ZZR
+    If  _nRegDoc == 0
+        If !Empty(ZZR->ZZR_NUM) .And. AllTrim(ZZR->ZZR_NUM) == AllTrim(_cNumDoc)
+            _nRegDoc    := ZZR->(Recno())
+        ElSeif !Empty(ZZR->ZZR_NUM) .And. ZZR->(MsSeek(FwXFilial("ZZR")+AllTrim(_cNumDoc)))
+            _nRegDoc    := ZZR->(Recno())
+        Endif 
+    Endif 
+    ZZR->(DbGoto(_nRegDoc))
+    If Empty(_cCodProd)
+        _cCodProd := ZZR->ZZR_PRODUT
+    Endif     
+
+	VV1->(DbSetOrder(2))
+	SB1->(DbSetOrder(1))
+	SA1->(DbSetorder(1))
+	SX5->(DbSetOrder(1)) // X5_FILIAL + X5_TABELA + X5_CHAVE
+
+    _aMsg := {}
+	//verificar por niveis, caso sejam todos iguais a zero enviará todos os workflows caso não enviará somente o primeiro e no retorno deverá tratar os demais
+    While (_cAliasPesq)->(!Eof())
+        // Configuracao padrao MATA097 Aprovacao de Compras:
+        // Para o tipo de WF == "PC"
+        // CR_STATUS== "01" Bloqueado p/ sistema (aguardando outros niveis)
+        // CR_STATUS== "02" Aguardando Liberacao do usuario
+        // CR_STATUS== "03" Pedido Liberado pelo usuario
+        // CR_STATUS== "04" Pedido Bloqueado pelo usuario
+        // CR_STATUS== "05" Pedido Liberado por outro usuario
+        SCR->(DbGoto((_cAliasPesq)->NREGSCR))
+        _cStatus := _aStatus[ Val(SCR->CR_STATUS)+1 ] //Somo mais um para não dar erro se estiver zerado
+        //Usuarios liberados para envio de workflow
+        If SCR->CR_STATUS == "02"  .And. Empty(SCR->CR_XSOLIC) //Implementado quando enviado o WF Atualizar campo CR_XSOLIC no caso de Envio de Remessa 
+            _nRegSCR    := SCR->(Recno())  //Garantir a atualização da alçada
+            _cNomeAprov := Upper(AllTrim(FwGetUserName(SCR->CR_USER))) //Retorna o nome completo do usuário  __cUserId
+            _cEmails    := AllTrim(UsrRetMail(SCR->CR_USER))
+			VV1->(MsSeek(FwXFilial("VV1")+ZZR->ZZR_CHASSI))
+			SB1->(MsSeek(FWxFilial("SB1")+ZZR->ZZR_PRODUT))
+			SA1->(MsSeek(FWxFilial("SB1")+ZZR->ZZR_CODCLI+ZZR->ZZR_LOJCLI))
+    		SX5->(MsSeek(FWxFilial("SX5") + "SR" +ZZR->ZZR_MOTIVO ))		//Tabela DJ é ref operação 
+
+            Aadd(_aMsg, "SOLICITACAO AGUARDANDO APROCAÇÃO: "+_cNumDoc) 
+            Aadd(_aMsg, "DATA DA SOLICITACAO: "			+ Dtoc(ZZR->ZZR_DTINC)+ " " + ZZR->ZZR_HRINC) 
+			Aadd(_aMsg, "SOLICITANTE: "					+ ZZR->ZZR_USUSOL+"-"+Upper(AllTrim(FwGetUserName(ZZR->ZZR_USUSOL))))  
+			Aadd(_aMsg, "VEICULO: "						+ ZZR->ZZR_CHASSI+"-"+SB1->B1_DESC )
+            Aadd(_aMsg, "DESTINADO AO CLIENTE: "		+ ZZR->ZZR_CODCLI+"-"+ZZR->ZZR_LOJCLI+" "+AllTrim(SA1->A1_NOME)+" "+AllTrim(SA1->A1_END)+" "+AllTrim(SA1->A1_MUN)+"-"+AllTrim(SA1->A1_EST)   )   
+			Aadd(_aMsg, "JUSTIFICATIVA: "				+ AllTrim(Upper(ZZR->ZZR_OBS))) 
+			Aadd(_aMsg, "MOTIVO := "					+ AllTrim(Upper(SX5->X5_DESCRI)))
+            Aadd(_aMsg, "APROVADOR RESPONSAVEL "		+ SCR->CR_USER+"-"+_cNomeAprov )   
+            lEnviado := ZFAT31ENSR( SCR->CR_USER, _aMsg, AllTrim(SCR->CR_NUM), _cCodProd, _cAssunto, _cEmails, /*_cEMailCopia*/, /*_aAnexos*/,  _lMens)
+            //Atualizar SCR e ZZZR 
+            If lEnviado
+                SCR->(DbGoto(_nRegSCR))
+	            If SCR->(RecLock("SCR",.F.))
+                    SCR->CR_XSOLIC := SCR->CR_USER
+                    SCR->(MsUnlock())
+                Endif
+                If _cTipodoc $ "ZR" 
+                    ZZR->(DbGoto(_nRegDoc))
+	                If ZZR->(RecLock("ZZR",.F.))
+		                _cObs 	:= "Enviado e-mail Alçada para o Aprovador "+SCR->CR_USER+" "+_cNomeAprov+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+                        ZZR->ZZR_USUAPR 	:= SCR->CR_USER  //SCR->CR_APROV
+	                    ZZR->ZZR_DTAPRV		:= Date()
+						If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
+		                	ZZR->ZZR_OBSMOV 	    := _cObs + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
+						Endif 
+                    Endif 
+                Endif 
+            Else  //Caso não consiga enviar
+                If _cTipodoc $ "ZR" 
+                    ZZR->(DbGoto(_nRegDoc))
+	                If ZZR->(RecLock("ZZR",.F.))
+		                _cObs 	:= "Não foi possivel enviar e-mail Alçada para o Aprovador "+SCR->CR_USER+" "+_cNomeAprov+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+                        ZZR->ZZR_USUAPR 	:=_cCodAprv
+	                    ZZR->ZZR_DTAPRV		:= Date()
+						If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
+		                	ZZR->ZZR_OBSMOV 	    := _cObs + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
+						Endif 	
+                    Endif 
+                Endif 
+            Endif 
+        //no caso de existir dados para aprovar, bloqueado pelo usuário ou bloqueado não deixar encerrar
+        ElseIf SCR->CR_STATUS == "02" .and. _lLibera
+            _lLibera   := .f. 
+        //Verificar se todos estão bloqueados, se sim não pode liberar 21/12/09
+        //ElseIf SCR->CR_STATUS == "04"  
+        //    _lLibera   := .f. 
+        //Endif 
+        Endif 
+        (_cAliasPesq)->(DbSkip()) 
+    Enddo
+End Sequence 
+
+If Len(_aMens) > 0
+	_cMens := ""
+	For _nPos := 1 To Len(_aMens)
+		_cMens += CRLF+ _aMens
+	Next 
+	If _lMens 
+		FWAlertWarning(_cMens,"ATENCAO")
+	Endif 
+    U_ZGenConOut("ZFATF031 "+_cTexto,"ZFATF031-Email")
+Endif 
+	
+RestArea( _aAreaZZR )
+RestArea( _aAreaSCR )
+RestArea( _aArea )
+If Select((_cAliasPesq)) <> 0
+    (_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+Return Nil
+
+
+
+/*
+=====================================================================================
+Programa.:              ZFAT31ENSR
+@param 					_aMens   	= Mensagens de erro 
+						_cAssunto   = Assunto do e-mail 
+						_cEmails    = Destinatário do e-mail 
+						_cEMailCopia= Destinatarios em cópia 
+						_aAnexos 	= Localização e nome do arquivo anexo 
+						_cRotina    = Rotina que chamou o processo
+						lSchedule	= Esta rodando em job se verdadeiro não emitira msg em tela
+Autor....:              CAOA - DAC Denilso 
+Data.....:              10/07/2020
+Descricao / Objetivo:   Funcao para processar o envio das notificacoes
+Doc. Origem:            GAP COM027
+Solicitante:            Compras
+Uso......:              ZCOLF001
+Obs......:
+
+=====================================================================================
+*/
+Static Function ZFAT31ENSR( _cUserApv, _aMsg, _cDoc, _cCodProd, _cAssunto, _cEmails, _cEMailCopia, _aAnexos,  lSchedule)
+Local _cTexto   		:= ""
+Local _cEmailDest 		:= ""
+Local _lMsgOK			:= .T.
+Local _lMsgErro			:= .F.
+Local _cObsMail			:= ""
+Local _cReplyTo			:= ""
+Local _cCorItem			:= "FFFFFF"
+Local _lEnvia			:= .F.
+Local _cLogo  			:= FisxLogo("1") //'https://tinyurl.com/logocaoa'  //"lg_caoa.png"
+Local _cNomeUsu 		:= ""  	//Upper(FwGetUserName(RetCodUsr())) //Retorna o nome completo do usuário  __cUserId
+Local _cCodUsu			:= ""	//RetCodUsr()
+Local _cDescProd		:= ""
+Local _cRotina			:= "ZFATF031"
+Local _nPos
+
+Default _cUserApv		:= ""
+Default _aMsg			:= {}
+Default _cCodProd		:= ""
+Default _cAssunto		:= Upper("Solicitação Remessa de Veiculo "+AllTrim(_cDoc)+" [ZFATF031]") 
+Default _cEmails 		:= "denilso.carvalho@caoa.com" //"evandro.mariano@caoa.com.br"  //E-mail para envio problemas integração  
+Default _cEMailCopia	:= ""
+Default _aAnexos		:= {}
+Default _lSchedule   	:= IsBlind()
+
+Begin Sequence 
+	_lMsgErro			:= IF( _lSchedule == .F., .T. , .F. )
+	
+	If !Empty(_cUserApv)
+		_cCodUsu	:= _cUserApv
+		_cNomeUsu 	:= Upper(FwGetUserName(_cCodUsu)) //Retorna o nome completo do usuário  __cUserId
+	Else 
+		_cCodUsu	:= " "
+		_cNomeUsu 	:= " "
+	Endif 
+	//Não foi enviado
+	If Empty(_cEmails) 
+		_cTexto := "**** Informações de Remessa de Veículo ZFATF031 não informado e_mails****"
+		_cTexto += "     Os mesmos serão gravados no log do Sistema conforme informações abaixo" 
+        U_ZGenConOut(_cTexto,"ZFATF031")
+		For _nPos := 1 To Len(_aMsg)
+            U_ZGenConOut(_aMsg[_nPos],"ZFATF031")
+		Next 
+		Break
+	EndIf	
+
+	//localizar o produto
+	If !Empty(_cCodProd)
+		SB1->(DbSetOrder(1))  //B1_FILIAL+B1_COD
+		If SB1->(MsSeek(XFilial("SB1") + _cCodProd))
+			_cDescProd := AllTrim(SB1->B1_DESC)
+		EndIf
+	Endif
+
+	_cEmailDest := _cEmails
+	_cHtml := ""
+	_cHtml += "<html>"+ CRLF
+	_cHtml += "	<head>"+ CRLF
+	_cHtml += "		<title>Solicitação de Remessa Veículos [ZFATF031] </title>"+ CRLF
+	_cHtml += "	</head>"+ CRLF
+	_cHtml += "	<body leftmargin='0' topmargin='0' rightmargin='0' bottommargin='0'>"+ CRLF
+	_cHtml += "		<table width='100%' height='100%' border='0' cellpadding='0' cellspacing='0'>"+ CRLF
+	_cHtml += "			<tr>"+ CRLF
+	_cHtml += "				<th width='1200' height='100%' align='center' valign='top' scope='col'>"+ CRLF
+	_cHtml += "					<table width='90%' height='50%' border='0' cellpadding='0' cellspacing='0'>"+ CRLF
+	_cHtml += "						<tr>"+ CRLF
+	_cHtml += "							<th width='100%' height='100' scope='col'>"+ CRLF
+	_cHtml += "								<table width='100%' height='60%' border='3' cellpadding='0' cellspacing='0' >"+ CRLF
+	_cHtml += "									<tr>"+ CRLF
+	_cHtml += "										<th width='12%' height='0' scope='col'><img src='" + _cLogo + "' width='118' height='40'></th>"+ CRLF
+	_cHtml += "										<td width='67%' align='center' valign='middle' scope='col'><font face='Arial' size='+1'><b>Solicitações a serem Aprovadas</b></font></td>"+ CRLF
+	_cHtml += "									</tr>"+ CRLF
+	_cHtml += "								</table>"+ CRLF
+	_cHtml += "							</th>"+ CRLF
+	_cHtml += "						</tr>"+ CRLF
+	_cHtml += "						<tr>"+ CRLF
+	_cHtml += "							<th width='100' height='100' scope='col'>"+ CRLF
+	_cHtml += "								<table width='100%' height='100%' border='2' cellpadding='2' cellspacing='1' >"+ CRLF
+	_cHtml += "									<tr>"+ CRLF
+	_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Empresa:	</b></font></td>"+ CRLF
+	_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+AllTrim(FWFilialName(,SM0->M0_CODFIL))+"</font></td>"+ CRLF
+	_cHtml += "									</tr>"+ CRLF
+	_cHtml += "									<tr>"+ CRLF
+	_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Responsável(is):	</b></font></td>"+ CRLF
+	_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>" + _cCodUsu+"-"+_cNomeUsu + "</font></td>"+ CRLF
+	_cHtml += "									</tr>"+ CRLF
+	_cHtml += "									<tr>"+ CRLF
+	_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Solicitação :	</b></font></td>"+ CRLF
+	_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cDoc +"</font></td>"+ CRLF
+	_cHtml += "									</tr>"+ CRLF
+	_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Produto:	</b></font></td>"+ CRLF
+	_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cCodProd + " - "+_cDescProd+"</font></td>"+ CRLF
+	_cHtml += "									</tr>"+ CRLF
+
+	_cHtml += "								</table>"+ CRLF
+	_cHtml += "							</th>"+ CRLF
+	_cHtml += "						</tr>"+ CRLF
+	_cHtml += "						<tr >"+ CRLF
+	_cHtml += "							<td height='25' style='padding-top:1em;'>"+ CRLF
+	_cHtml += "								<table width='100%' height='100%' border='2' cellpadding='2' cellspacing='0' >"+ CRLF
+	_cHtml += "									<tr bgcolor='#4682B4'>"+ CRLF
+	_cHtml += "										<th width='10%' height='100%' align='center' valign='middle' scope='col'><font face='Arial' size='2'><b>Ações a serem Efetuadas		</b></font></th>"+ CRLF
+	_cHtml += "									</tr>"+ CRLF
+
+	For _nPos := 1 To Len(_aMsg)
+		_cHtml += "									<tr> <!--while advpl-->"+ CRLF
+		_cMsgErro := _aMsg[_nPos]
+		_cHtml += "										<td width='10%' height='16' align='left'	valign='middle' bgcolor='#"+_cCorItem+"' scope='col'><font size='1' face='Arial'>"+_cMsgErro+"</font></td>"+ CRLF
+		_cHtml += "									</tr>"+ CRLF
+	Next
+	
+	_cHtml += "					</table>"+ CRLF
+	_cHtml += "				</th >"+ CRLF
+	_cHtml += "			</tr>"+ CRLF
+	_cHtml += "		</table >"+ CRLF
+	_cHtml += "	</body >"+ CRLF
+
+    _cHtml +=    "<br/> <br/> <br/> <br/>" 
+    _cHtml +=    " <h5>Esse email foi gerado pela rotina " + FunName() + " </h5>"       
+
+
+	/*
+	cMailDestino	- E-mail de Destino
+	cMailCopia		- E-mail de cópia
+	cAssunto		- Assunto do E-mail
+	cHtml			- Corpo do E-mail
+	aAnexos			- Anexos que será enviado
+	lMsgErro		- .T. Exige msgn na tela - .F. Exibe somente por Conout
+	cReplyTo		- Responder para outra pessoa.
+	cRotina			- Rotina que está sendo executada.
+	cObsMail		- Observação para Gravação do Log.
+	*/
+	If _lSchedule
+		_lEnvia := U_ZGENMAIL(_cEmailDest,_cEMailCopia,_cAssunto,_cHtml,_aAnexos,_lMsgErro,_lMsgOK,_cRotina,_cObsMail,_cReplyTo)
+	Else
+		MsgRun("Enviando e-mail de notificação. Aguarde!!!","CAOA",{|| _lEnvia := U_ZGENMAIL(_cEmailDest,_cEMailCopia,_cAssunto,_cHtml,_aAnexos,_lMsgErro,_lMsgOK,_cRotina,_cObsMail,_cReplyTo) })
+	EndIf
+
+	If !_lEnvia
+		If lSchedule
+			_cTexto := "**** [ ZFATF031 ] - E-mail não enviado por problemas no envio função ZGENMAIL - Solicitar apoio do administrador! (Aprovação Remessa Veiculo"+ CRLF
+            U_ZGenConOut(_aMsg[_nPos],"ZFATF031")
+		Else
+			ApMsgInfo("E-mail não enviado - Solicitar apoio do administrador!! (ADM Sistemas)","ERRO EMAIL")
+		EndIf
+	EndIf
+End Sequence
+Return _lEnvia
+
+/*/{Protheus.doc} FLiberaChassi
+Função validar chassi veiculo VV1
+@type function
+@author 	DAC- Denilso
+@since 		04/07/2025
+@version 	1.0
+@obs 		SE A ULTIMA ENTRADA FOR UMA REMESSA/CONSIGNACAO >DE< TERCEIROS NAO REALIZAR
+ 			NENHUMA SAIDA A NAO SER O RETORNO DESSA REMESSA/CONSIGNACAO
+			EXISTEM CASOS EM QUE EH POSSIVEL REALIZAR UMA SAIDA POR REMESSA PARA OUTRA FILIAL ENTÃO
+			É POSSIVEL FAZER SAÍDA POR REMESSA QUANDO A ULTIMA MOVIMENTAÇÃO FOR UMA ENTRADA POR REMESSA
+
+/*/
+Static Function FLiberaChassi(_cChassi, _aMsg)
+Local _lRet 		:= .F.
+Local _cAliasPesq  	:= GetNextAlias()
+Local _oVeiculos  	:= DMS_Veiculo():New()
+
+Begin Sequence 
+	If Empty( _cChassi ) 
+		Aadd(_aMsg, "Chassi Obrigatorio !")
+		Break 
+	Endif 	
+
+	//Ira verifica se o chassi possui nota de remessa e se o mesmo não foi devolvido com a nota de Retorno
+	//Avaliar posteriormente se fazer validações na SF2 e VVF
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+        SELECT  ISNULL( ZZR.R_E_C_N_O_, 0) AS  NREGZZR
+				,ZZR.ZZR_NFSREM
+        FROM %Table:ZZR% ZZR
+        WHERE ZZR.%NotDel% 
+            AND ZZR.ZZR_FILIAL 	= %xFilial:ZZR%
+            AND ZZR.ZZR_CHASSI 	= %Exp:_cChassi%
+			AND ZZR.ZZR_NFSREM	<> ' '
+			AND ZZR.ZZR_NFERET  =  ' '
+	EndSql
+	//			AND SB2.B2_QATU 	> 0
+
+	If (_cAliasPesq)->(!Eof())
+		Aadd(_aMsg, "Chassi "+_cChassi+" possui Nota de Remessa "+(_cAliasPesq)->ZZR_NFSREM+" em aberto !")
+		Break
+	EndIf	
+
+	VV1->(DBSetOrder(2))	//VV1_FILIAL+VV1_CHASSI
+ 	If !VV1->(MsSeek(FwxFilial("VV1")+_cChassi)) 
+		Aadd(_aMsg, "Chassi "+_cChassi+" não localizado !")
+		Break
+	Endif 
+	//Verifica bloqueado
+	If _oVeiculos:Bloqueado("", _cChassi)
+		Aadd(_aMsg, "Chassi "+_cChassi+" Com bloqueio !")
+		Break
+	EndIf
+
+	// Verifica se ja houve entrada do Veículo, Verificando Ativo Imobilizado
+	If !VV1->VV1_IMOBI == "1" .and. Empty(VV1->VV1_SITVEI) // não Ativo OU Ativo e não Saída por Venda
+		Aadd(_aMsg, "Chassi "+_cChassi+" não diponivel para saida de Veículos !")
+		Break
+	Endif 
+
+	// Verifica se a filial é a mesma do Veículo
+	If !Empty(VV1->VV1_FILENT) .and. Alltrim(VV1->VV1_FILENT) <> Alltrim(cFilAnt)
+		Aadd(_aMsg, "Filial do Veículo com Chassi "+_cChassi+" não é a mesma de emissão !")
+		Break 
+	Endif
+
+//Avaliar se vai atualizar VVF caso sim montar Select 
+/*
+VVF->(DBSetOrder(1))
+VVF->(MsSeek(VV1->VV1_FILENT+VV1->VV1_TRACPA))
+VV1->(MsSeek(xFilial("VV1")+_cChassi))
+If VVF->VVF_OPEMOV $ "24"
+	If VVF->VVF_OPEMOV=="2"
+		cOpeTxt := STR0018	//REMESSA
+	Else // VVF->VVF_OPEMOV=="4"
+		cOpeTxt := STR0020	//CONSIGNACAO
+	EndIf
+	// ABAIXO VERIfICAMOS SE TRATA-SE DE UMA MOVIMENTACAO DE
+	// SAIDA/ENTRADA PARA REMESSA OU CONSIGNADO (RESPECTIVAMENTE)
+	If !((VVF->VVF_OPEMOV = "2" .AND. cOpeMov $ "36") .or. (VVF->VVF_OPEMOV = "4" .AND. cOpeMov $ "57") )
+
+		MsgStop(STR0023 + CHR(13) + CHR(10) + CHR(13) + CHR(10) +;
+			STR0029+" " + cOpeTxt + "." +;
+			CHR(13) + CHR(10) + CHR(13) + CHR(10) + STR0025+": " + VV0->VV0_FILIAL +;
+			" "+STR0026+":"+Alltrim(VVF->VVF_NUMNFI)+"-"+Alltrim(VVF->VVF_SERNFI),STR0027)//Impossivel continuar ### A ultima movimentacao do veiculo foi uma ENTRADA por ### Filial ### NF ### Atencao
+		Return .f.
+	EndIf
+EndIf
+*/
+	_lRet := .T.  //Atualiza para saida passou validações
+End Sequence 
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+Return _lRet
+
+
+//Condição de pagamento que não honera faturamento simples remessa sem Faturamento
+Static Function	FVerCondPg(_oModel)
+Local _cTES 		:= _oModel:GetValue("ZZR_TES")
+Local _cCondPgto 	:= _oModel:GetValue("ZZR_CONDPG")
+Local _cRet 		:= ""
+Begin Sequence 
+	If Empty(_cTES) .Or. Empty(_cCondPgto)	
+		Break  //Caso não esteja preenchida
+	Endif 
+
+	SE4->(DbSetOrder(1)) 	//E4_FILIAL+E4_CODIGO
+	If !SE4->(MsSeek(FWxFilial("SE4")+_cCondPgto))
+		_cRet := "Condição de Pagamento "+_cCondPgto+" não cadastrada"
+		Break
+	Endif  
+
+	SF4->(DbSetOrder(1)) 	//F4_FILIAL+F4_CODIGO
+	If !SF4->(MsSeek(FWxFilial("SF4")+_cTES))
+		_cRet := "Tipo de Saida (TES) "+_cTES+" não cadastrada"
+		Break 
+	Endif  
+	If  SE4->E4_TIPO == "1" .And. AllTrim(SE4->E4_COND) == "0" .And. SF4->F4_DUPLIC <> 'N'
+		_cRet := "Condição de Pagamento Invalida, em relação ao Tipo de Saida !"
+		Break 
+	ElseIf  SE4->E4_TIPO <> "1" .And. AllTrim(SE4->E4_COND) <> "0" .And. SF4->F4_DUPLIC <> 'S'
+		_cRet := "Condição de Pagamento Invalida, em relação ao Tipo de Saida !"
+		Break 
+	Endif 
+End Sequence	
+Return _cRet 
+
+
+
+
+/*
+=====================================================================================
+Programa.:              ZRESTPRVMonitor
+@param 					_cStatus   	= Status que será gerado no SZ1 1-OK 2-Divergência 
+						_cTab		= Tabela principal que esta sendo gravada na integração
+						_cDoc   	= Numero do Documento a ser gravado, ja contém a série 
+						_cErro    	= mensagem a ser gravada podendo ser de erro e ou exito 
+						_dDataIni	= data inicial da importação 
+						_cHsIni 	= hora inicial da importação 
+						_cJson    	= Json para importação
+						_nErro		= numero de retorno que ocasionou erro e ou exito
+Autor....:              CAOA - DAC Denilso 
+Data		            14/11/2022
+Descricao / Objetivo	Funcionalidade que efetuara a gravação de dados no monitor 
+Doc. Origem            	PEC020 - Monitor de Integrações WIS
+Solicitante            	CAOA
+Uso              		ZWSR012
+Obs                     Para executar esta função é necessário ter cadastro na tabela SZ2 com dódigo relativo a variavel _cProcesso abaixo
+                        Caso seja necessário também envio de e-mail cadatrar inofrmações na tabela SZ3
+@menu       			Nao Informado
+@menu       			Nao Informado
+@return					_lRet 		- Verdadeiro ou falso
+@history 				DAC - 	15/02/2023 
+								Implementação de envio de campos a serem gravados para SZ1	
+=====================================================================================
+*/
+Static Function	ZRESTPRVMonitor(_cSt, _cTab, _cDoc, _cErro, _dDataIni, _cHsIni, _xJson, _nStatus, _cStatus, _cMens )	
+Local _cProcesso	:= "000"			As Character
+Local _cOperacao	:= "SRV"			As Character
+Local _cUserName 	:= RetCodUsr()		AS Character   
+Local _cIdJson		:= ""				As Character
+
+Local _aCampos	 	:= {}				AS Array
+
+Local _lJob			:= IsBlind()		As Logical
+
+Local _nErro							As Numeric
+
+Default _cSt		:= ""
+Default _cTab 		:= "ZZR"
+Default _cDoc 		:= ""
+Default _cErro 		:= ""
+Default _dDataIni	:= Date()
+Default _cHsIni		:= Time()
+Default _xJson		:= ""
+Default _nStatus	:= 0
+Default _cStatus 	:= "0"
+Default _cMens 		:= ""
+
+	If _nStatus == 0
+		//Gravar informações recebidas 
+		_nErro	:= 0
+	Endif 
+
+	//Se vir por job 
+	If _lJob
+		_cUserName := "ZFATF031"
+	Endif 
+	_cIdJson	:= "SRVEIC|"+_cDoc + "|"+AllTrim(Str(_nStatus))+ "|"+ DtoS(Date())+SubsTr(Time(),1,2)+SubsTr(Time(),4,2) 
+	If !Empty(_cMens)
+		_cMens := CRLF+_cMens
+	Endif	
+	AAdd(_aCampos,{"Z1_IDJSON"	, _cIdJson 	, "id"   		})
+	//AAdd(_aCampos,{"Z1_PEDAUT"	, _cDoc 	, "ped autoware"   		})
+
+	//TEMPORARIAMENTE POIS A ESTRUTURA NOVA NÃO ESTA MAIS NO BANCO AJUSTAR ESTRUTURA PARA O CAMPO DE MSG POR ENQUANTO JOGANDO NO CAMPO JSON
+	_xJson := _cErro 
+
+	U_CAOA_GRVMONITOR(XFilial(_cTab),;		//Filail
+				_cSt,;						//Status
+				_cProcesso,;				//Código do Processo
+				_cOperacao,;					//Código do tipo
+				Upper(_cErro),;				//Mensagem de retorno
+				_cDoc,;						//Documento
+				_dDataIni,;					//Data Inicio
+				_cHsIni,;					//Hora Final
+				_xJson,;					//Json
+				/*_nRecno*/,; 				//Numero do Registro
+				_cUserName,;				//Nome do Usuário na inclusão
+				_nErro,;					//Retorno código
+				_aCampos,;					//Campos pré definidos para gravar no SZ1 
+				/*Upper(_cMens)*/)				//Mensagens referente processo campo memo
+Return Nil
+
+//CAOA_GRVMONITOR(_cFil, _cStatus, _cCodint, _cCodtpint, _cErro, _cDocori, _dDataIni, _cHoraIni, _cJSON, _nRecnoDoc, _cUserName, _xHTTP, _aCampos)
+
+
+
