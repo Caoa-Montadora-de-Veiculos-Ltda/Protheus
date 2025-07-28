@@ -151,13 +151,15 @@ Static Function zCaoaSp()
 			Processa({|| U_ZEICF017() }, 'EIC', 'Dados adicionais Doc Entrada (CD5)')		
 		Endif
 	Endif
-/* GAP331 - Devido ao novo sistema da RG Log, so sera enviado para eles as NF que possuirem Chave, e o envio sera via Job
+
 	If ( ( FwCodEmp() == "2020" .And. FwFilial() == "2001" ) .Or. ( FwCodEmp() == "9010" .And. FwFilial() == "HAD1" ) ) .And. nConfirma == 1 .And. _cEnvRgLog == "S" //Executa o p.e. somente para Barueri.
-    	If findfunction("U_ZWSR010")
-			Processa({|| U_ZWSR010(SF1->F1_DOC, SF1->F1_SERIE, SF1->F1_FORNECE, SF1->F1_LOJA, .F., SF1->F1_TIPO) }, 'Doc Entrada', 'Envia Integração RgLog')		
-		Endif
+    	If !( SF1->F1_FORMUL == "S" .OR. SF1->F1_EST == "EX" ) // GAP331 - Se for Formulario Proprio, ou Importacao, vai enviar via Job, pois precisa do XML gerado via NF-e/SEFAZ
+			If findfunction("U_ZWSR010")
+				Processa({|| U_ZWSR010(SF1->F1_DOC, SF1->F1_SERIE, SF1->F1_FORNECE, SF1->F1_LOJA, .F., SF1->F1_TIPO) }, 'Doc Entrada', 'Envia Integração RgLog')		
+			Endif
+		EndIf
 	EndIf
-*/
+
 	ConOut("MT103FIM - FIM")
 	RestArea(aArea)
 Return

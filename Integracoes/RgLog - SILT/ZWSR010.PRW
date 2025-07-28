@@ -48,12 +48,10 @@ Local _cHsIni		:= Time()  //PEC025
 Local _nRegSF1		:= 0
 Local _cDocOri      := ""
 Local _cDeposito	:= ""
-Local _lError
 Local _nError
 Local _cStatus
 Local cEst			:= ""
 Local cCep			:= ""
-//	Local lJob      	:= IsBlind()
 
 Default cNota	 	:= ""
 Default cSerie	 	:= ""
@@ -138,7 +136,7 @@ If lBotao //lJob
 	cQry += " AND F1.F1_LOJA =  '"  + alltrim(cLoja)  + "'"   	    	+ CRLF
 EndIf
 cQry += " AND F1.F1_CHVNFE <> ' ' "									+ CRLF // GAP331 - So envia para a RG Log se possuir chave de nota fiscal, para a consulta do XML
-cQry += " AND F1.F1_XINTEG NOT IN ('X', 'N')"       				+ CRLF // GAP331 - 'N' Sao as NF legadas que não foram integradas para RG Log
+cQry += " AND F1.F1_XINTEG = ' ' "       							+ CRLF // GAP331 - Status possiveis: 'X' = Integrado, 'N' = Notas antigas que nao vao pro e-ship, 'I' = Integrado com erro nos Itens, ' ' = Pendente de integração
 cQry += " AND F1.F1_ESPECIE NOT IN('CTE','NFST') "					+ CRLF
 cQry += " AND F1.D_E_L_E_T_ = ' '"                                	+ CRLF
 cQry += " GROUP BY D1_DOC, D1_SERIE, D1_COD, D1_CONHEC, D1_XCASE, F1_FORNECE, F1_LOJA, F1_FORMUL, F1_EMISSAO, F1_CHVNFE, SUBSTR(F1_HORA,1,4), F1_TIPO,F1_EST, D1_LOCAL, BM_CODMAR, F1.R_E_C_N_O_ "+ CRLF //, D1_PEDIDO"		+ CRLF
@@ -219,8 +217,6 @@ If (_cAlias)->(!EOF())
 
 	If _lRet
 
-		_lError := .F.  //controle para que não se marque como integrado
-
 		While ((_cAlias)->( !Eof() ))
 
 			SF1->(DbGoto((_cAlias)->NREGSF1))  //PEC023
@@ -299,43 +295,47 @@ If (_cAlias)->(!EOF())
 			//oJsEnt['recebimento']['detalhe']              := ZWSR007ITE(oJsEnt, Alltrim((_cAlias)->D1_DOC), Alltrim((_cAlias)->D1_SERIE), cForn , cLoja ,_cAlias)
 			oJsEnt['recebimento']['detalhe']              := ZWSR007ITE(oJsEnt, Alltrim((_cAlias)->D1_DOC), Alltrim((_cAlias)->D1_SERIE), cForn , cLoja , _cDeposito, @_nItem, _cAlias,cCnpj)  //PEC069
 		
-			FWMsgRun(, {|| aResRg := zPostRg(oJsEnt) }, "Envio de Receb. Nf de Entrada", "Por favor aguarde...")
+			If lBotao
+				FWMsgRun(, {|| aResRg := zPostRg(oJsEnt) }, "Envio de Receb. Nf de Entrada", "Por favor aguarde...")
+			Else
+				aResRg := zPostRg(oJsEnt)
+			EndIf
 
-			If aResRg[1]
+			If aResRg[1] // Caso .T. faz alteracao do registro F1_XINTEG
 
-				If  !_lError .And. RecLock("SF1",.F.)
+				Do Case 
+					Case aResRg[3] == 201
 
-					SF1->F1_XINTEG := "X" //-- X = Integrado RgLog
-					//SF1->F1_XDTINT := DDataBase
-					//SF1->F1_XHRINT := Time()
-					//SF1->F1_XJSON  := AllTrim(oJsEnt:toJson())
-					SF1->( MsUnLock() )
-					_cErro		:= "Integração da Nota Fiscal de Entrada enviada com sucesso para RgLog." //PEC025
-					_nError 	:= 100
-					_cStatus	:= "1"
+						If  RecLock("SF1",.F.)
 
-				EndIf
+							SF1->F1_XINTEG := "X" //-- X = Integrado RgLog
+							SF1->( MsUnLock() )
+							_cErro		:= "Integração da Nota Fiscal de Entrada enviada com sucesso para RgLog." //PEC025
+							_nError 	:= 100
+							_cStatus	:= "1"
+
+						EndIf
+
+					Case aResRg[3] == 209
+
+						If  RecLock("SF1",.F.)
+
+							SF1->F1_XINTEG := "I" //-- I = Integrado com erro nos Itens
+							SF1->( MsUnLock() )
+							_cErro		:= "Integração da Nota Fiscal de Entrada enviada Parcialmente para RgLog. Erro no(s) Item(ns). Detalhes: " + aResRg[2] //PEC025
+							_nError 	:= 209
+							_cStatus	:= "2"
+
+						EndIf
+				EndCase
 
 			Else
 
 				Aadd(aErrRg, aResRg[2]) 
 				NotificaFalha(aResRg[2])
-				_cErro	:= "Não foi possivel integrar a Nota Fiscal de Entrada com a RGLog. Erro: " + aResRg[2] //PEC025
-
-				If  RecLock("SF1",.F.)
-
-					SF1->F1_XINTEG := " " //-- X = Integrado RgLog
-					//SF1->F1_XDTINT := DDataBase
-					//SF1->F1_XHRINT := Time()
-					//SF1->F1_XJSON  := AllTrim(oJsEnt:toJson())
-					SF1->( MsUnLock() )
-					_lError 	:= .T.  //Controla para que não seja marcado como integrado
-					_nError 	:= 400
-					_cStatus	:= "2"
-
-				EndIf
-
-				//Exit  //deixar prosseguer prosseguir
+				_cErro		:= "Não foi possivel integrar a Nota Fiscal de Entrada com a RGLog. Erro: " + aResRg[2] //PEC025
+				_nError 	:= 400
+				_cStatus	:= "2"
 
 			EndIf
 
@@ -344,27 +344,27 @@ If (_cAlias)->(!EOF())
 			//PEC025  para enciar mensagens referente a separação da marca tem que estar dentro do while DAC 11/07/2023
 			If lBotao
 
-				Help( ,, "[ ZWSR010 ]" ,,_cErro ,1 ,0)
+				Do Case
 
-			Endif
+					Case aResRg[3] == 100
+						Help(,, "[ ZWSR010 ]" ,, "Integração da Nota Fiscal de Entrada enviada com sucesso para RgLog." , 1 , 0)
+
+					Case aResRg[3] == 206
+						Help(,, "[ ZWSR010 ]" ,, "Integração da Nota Fiscal de Entrada enviada Parcialmente para RgLog." + CRLF + "Erro no envio do XML." ,1 ,0,,,,,, {"Erro retornado pela RG Log: " + CRLF + aResRg[2]})
+
+					Case aResRg[3] == 209
+						Help(,, "[ ZWSR010 ]" ,, "Integração da Nota Fiscal de Entrada enviada Parcialmente para RgLog." + CRLF + "Erro no(s) Item(ns)." ,1 ,0,,,,,, {"Erro retornado pela RG Log: " + CRLF + aResRg[2]})
+
+					OtherWise
+						Help(,, "[ ZWSR010 ]" ,, "Não foi possivel integrar a Nota Fiscal de Entrada com a RGLog. Erro: " + aResRg[2] ,1 ,0)
+				
+				EndCase
+
+			EndIf
 
 			ZWSR010Monitor(_cStatus,"SF1", _cDocOri, "[ ZWSR010 ]"+_cErro, _dDataIni, _cHsIni, oJsEnt, _nError /*_nErro*/ , _cDeposito, _nRegSF1)	//PEC025
 
 		ENDDO
-
-		If lBotao
-
-			If aResRg[1]
-
-				Help( ,, "[ ZWSR010 ]" ,,"Integração da Nota Fiscal de Entrada enviada com sucesso para RgLog." ,1 ,0)
-
-			Else
-
-				Help( ,, "[ ZWSR010 ]" ,,"Não foi possivel integrar a Nota Fiscal de Entrada com a RGLog. Erro: " + aResRg[2] ,1 ,0)
-
-			EndIf
-
-		EndIf
 
 	Else
 
@@ -388,7 +388,7 @@ Else
 																			"Por favor, verifique os pontos abaixo: " + CRLF + CRLF,;
 																			"** Nota fiscal ja enviada para a RGLOG, verifique o campo F1_XINTEG." + CRLF,;
 																			"** Nota fiscal pendente de classificação." + CRLF,;
-																			"** Nota fiscal possui Chave informada F1_CHVNFE." + CRLF,;
+																			"** Nota fiscal deve possuir Chave informada F1_CHVNFE." + CRLF,;
 																			"** TES utilizada na classificação deve estar marcada para atualizar estoque."})
 
 	EndIf
@@ -412,12 +412,13 @@ Alteração PEC069 incluido Marca
 */
 Static Function ZWSR007ITE( _oJsEnt, cNota, cSerie, cForn, cLoja , _cDeposito, _nItem, _cAlias,cCnpj )
 
-Local _nPos   	:= 0
-Local cCodFor	:= ""
-Local cLojaFor	:= ""
-Local cCodProd	:= ""
-//Local _nItem	:= 1  //pec069
-Local cCodPrdFor := ""
+Local _nPos   		:= 0
+Local cCodFor		:= ""
+Local cLojaFor		:= ""
+Local cCodProd		:= ""
+//Local _nItem		:= 1  //pec069
+Local cCodPrdFor	:= ""
+Local cChvNfe 		:= ""
 
 Private _aItens := {}
 
@@ -434,9 +435,10 @@ Begin Sequence
 	Endif
 
 	ZD1->( DbSetOrder(1) )
+	cChvNfe := Alltrim((_cAlias)->F1_CHVNFE) // GAP331 - Pegar itens somente da mesma NF. Ajuste necessario para rodar em Job
 
 	//no caso de exitir mais de uma marca devrá processar marca separada PEC069 DAC 10/07/2023
-	While (_cAlias)->(!Eof()) .And.  alltrim(_cDeposito) ==  alltrim((_cAlias)->DEPWIS)
+	While (_cAlias)->(!Eof()) .And.  alltrim(_cDeposito) ==  alltrim((_cAlias)->DEPWIS) .AND. cChvNfe == Alltrim((_cAlias)->F1_CHVNFE) // GAP331 - Pegar itens somente da mesma NF
 
 		cNota    	:= PadR( Alltrim((_cAlias)->D1_DOC), TamSX3("ZD1_DOC")[1] )
 		cSerie 	 	:= PadR( Alltrim((_cAlias)->D1_SERIE), TamSX3("ZD1_SERIE")[1] )
@@ -645,31 +647,37 @@ oJsRet:FromJSON(cRes)
 
 if oJsRet:hasProperty("status") = .F.
 
-	Return { .F., "Não retornou Status de Processamento:" + cRes}
+	Return { .F., "Não retornou Status de Processamento: " + cRes}
 
 Endif
 
 if  oJsRet["status"] = 201 
 
-	Return { .T., "Ok, processado" + cRes}
+	Return { .T., "Ok, processado " + cRes , oJsRet["status"] } // GAP331 - Adicionado o codigo de retorno do status
 
 EndIF
 
-if  oJsRet["status"] = 206 // Entrada Parcial = provável falta de XML
+if  oJsRet["status"] = 206 // GAP331 - Entrada Parcial ( Sem XML ) - Permanece na fila para reenviar para RG Log (F1_XINTEG = ' ')
 
-	Return { .F., "NF integrada parcialmente" + cRes}
+	Return { .F., "NF integrada parcialmente: " + cRes , oJsRet["status"]} // GAP331 - Adicionado o codigo de retorno do status
+
+EndIF
+
+if  oJsRet["status"] = 209 // GAP331 - Entrada Parcial ( Erro no(s) Iten(s) ) - Sai da fila, para NÃO ficar reenviando o XML para RG Log (F1_XINTEG = 'I')
+
+	Return { .T., "NF integrada parcialmente: " + cRes , oJsRet["status"]} // GAP331 - Adicionado o codigo de retorno do status
 
 EndIF
 
 if  oJsRet["status"] >= 400 .AND. oJsRet["status"] < 500 
 
-	Return { .F., "Erro no corpo" + cRes}
+	Return { .F., "Erro no corpo " + cRes , oJsRet["status"]} // GAP331 - Adicionado o codigo de retorno do status
 
 EndIF
 
 if  oJsRet["status"] >= 500 .AND. oJsRet["status"] < 600 
 
-	Return { .F., "Erro interno do servidor RgLog" + cRes}
+	Return { .F., "Erro interno do servidor RgLog " + cRes , oJsRet["status"]} // GAP331 - Adicionado o codigo de retorno do status
 
 EndIF
 
