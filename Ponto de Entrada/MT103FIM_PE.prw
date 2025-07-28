@@ -151,7 +151,7 @@ Static Function zCaoaSp()
 			Processa({|| U_ZEICF017() }, 'EIC', 'Dados adicionais Doc Entrada (CD5)')		
 		Endif
 	Endif
-
+/* GAP331 - O envio das NF de entrada será somente via Job, ou via botao 'Outras ações'
 	If ( ( FwCodEmp() == "2020" .And. FwFilial() == "2001" ) .Or. ( FwCodEmp() == "9010" .And. FwFilial() == "HAD1" ) ) .And. nConfirma == 1 .And. _cEnvRgLog == "S" //Executa o p.e. somente para Barueri.
     	If !( SF1->F1_FORMUL == "S" .OR. SF1->F1_EST == "EX" ) // GAP331 - Se for Formulario Proprio, ou Importacao, vai enviar via Job, pois precisa do XML gerado via NF-e/SEFAZ
 			If findfunction("U_ZWSR010")
@@ -159,7 +159,7 @@ Static Function zCaoaSp()
 			Endif
 		EndIf
 	EndIf
-
+*/
 	ConOut("MT103FIM - FIM")
 	RestArea(aArea)
 Return
