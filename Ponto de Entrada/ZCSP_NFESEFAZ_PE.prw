@@ -20,6 +20,7 @@ Geração XML Nota Fiscal Peças
 			https://jsonformatter.org/xml-viewer
 
 /*/
+
 User Function ZCSP_NFESEFAZ()
 Local aProd   		:= PARAMIXB[1]
 Local cMensCli		:= PARAMIXB[2]
