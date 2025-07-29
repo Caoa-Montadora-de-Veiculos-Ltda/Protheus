@@ -80,6 +80,7 @@ Local _lFirstNiv    := .T.                                              As LOGIC
 Local _lFirstNiv2   := .T.                                              As LOGICAL
 Local _cAuxNivel    := " "                                              As CHARACTER
 Local _cStatus      := ""                                               As CHARACTER
+Local _cAprovado    := "3"                                              As CHARACTER
 
 //1="Aguardando Aprovação";2="Em Aprovação";3="Aguardando NFS";4="Aguardando Devolução";5="Devolvido";6="Em Atraso";7-"Rejeitado";8="Cancelado"
 Begin Sequence 
@@ -159,7 +160,16 @@ Begin Sequence
         EndCase
         If !Empty(_cStatus)
             Reclock("ZZR",.F.)
-            ZZR->ZZR_STATUS := _cStatus                 //Em Aprocação / Aprovado Aguardando NFS
+            If _cStatus == "3"                 //Em Aprocação / Aprovado Aguardando NFS
+	            ZZR->ZZR_DTAPRV		:= Date()
+	            ZZR->ZZR_HRAPRV		:= SubsTr(Time(),1,5)
+                If !_lFirstNiv  //Não existe masi nivel
+                    ZZR->ZZR_DTLIB  := Date()   //Atualizar data AProvação ou rejeição 
+                    ZZR->ZZR_HRLIB  := SubsTr(Time(),1,5)    //Atualizar data AProvação ou rejeição 
+                    ZZR->ZZR_STATUS := _cAprovado
+                Endif     
+
+            Endif 
             ZZR->(MsUnlock())
         Endif
         SCR->( dbSkip() )
@@ -183,7 +193,14 @@ Consulta se existe SCR com o mesmo nível com Status 03
 /*/
 Static Function ZPesqNivel( _cNumDoc, _cTipoDoc, _cNivel )
 Local _cAliasPesq  	:= GetNextAlias()										As CHARACTER
+Local _cWhere       := ""                                                   As CHARACTER
 Local _lRet         := .F.                                                  As LOGICAL
+
+Default _cNivel     := ""
+    If !Empty(_cNivel)
+        _cWhere := " AND SCR.CR_NIVEL    ='"+_cNivel+"' "
+    Endif
+	_cWhere := "%"+_cWhere+"%"
 
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
 		SELECT 	ISNULL( SCR.R_E_C_N_O_, 0)  AS  NREGSCR
@@ -193,7 +210,7 @@ Local _lRet         := .F.                                                  As L
 			AND SCR.CR_NUM		= %Exp:_cNumDoc%
 			AND SCR.CR_TIPO		= %Exp:_cTipodoc%	
             AND SCR.CR_STATUS   = '03'
-            AND SCR.CR_NIVEL    = %Exp:_cNivel%  
+			%Exp:_cWhere%
 	EndSql
     If (_cAliasPesq)->(!EOF()) .And. (_cAliasPesq)->NREGSCR > 0
         _lRet := .T.

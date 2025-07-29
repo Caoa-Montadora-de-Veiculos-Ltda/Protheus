@@ -753,7 +753,18 @@ Begin Sequence
 		_cCodTransp := ZZR->ZZR_TRANSP
 	Endif 
 
+	VV1->(DbSetOrder(2))
+	If !VV1->(MsSeek(FwxFilial("ZZR")+ZZR->ZZR_CHASSI))
+		FWAlertWarning("Chassi não "+ZZR->ZZR_CHASSI+" não localizado na tabela de Veiculos","ATENCAO")
+		Break 
+	Endif
+
+	VE1->(DbSetOrder(1))
+	VV2->(DbSetOrder(1))
+	VVX->(DbSetOrder(1))  //VVX_FILIAL+VVX_CODMAR+VVX_SEGMOD
 	SA1->(DbSetOrder(1))
+	SB1->(DbSetOrder(1))
+
 	SA1->(MsSeek(FwXFilial("ZZR")+ZZR->ZZR_CODCLI+ZZR->ZZR_LOJCLI))
 
 	if Empty(_cNatureza)
@@ -765,125 +776,166 @@ Begin Sequence
 			_cNatureza := SC5->(CriaVar("C5_NATUREZ"))
 		Endif
 	Endif
-
-	_cNumPed 	:= "" //GetSxeNum("SC5","C5_NUM")
-	_aCabSC5 	:= {}		
-	Aadd( _aCabSC5, { "C5_FILIAL"	, FWxFilial("SC5")							, Nil } )         
-	Aadd( _aCabSC5, { "C5_TIPO"		, "N"										, Nil } )         
-    
-	Aadd( _aCabSC5, { "C5_CLIENTE"	, SA1->A1_COD								, Nil } )         
-	Aadd( _aCabSC5, { "C5_LOJACLI"	, SA1->A1_LOJA								, Nil } )         
-	Aadd( _aCabSC5, { "C5_CLIENT"	, SA1->A1_COD								, Nil } )         
-	Aadd( _aCabSC5, { "C5_LOJAENT"	, SA1->A1_LOJA								, Nil } )         
-	Aadd( _aCabSC5, { "C5_TIPOCLI"	, SA1->A1_TIPO   							, Nil } )         
-	Aadd( _aCabSC5, { "C5_EMISSAO"	, Date()									, Nil } )          
-	Aadd( _aCabSC5, { "C5_CONDPAG"	, ZZR->ZZR_CONDPG    						, Nil } )          
-	Aadd( _aCabSC5, { "C5_NATUREZ"	, _cNatureza   								, Nil } )         
-	Aadd( _aCabSC5, { "C5_TIPLIB"	, "1"   									, Nil } )         
-	Aadd( _aCabSC5, { "C5_MOEDA"	, _nMoeda									, Nil } )         
-	Aadd( _aCabSC5, { "C5_TPFRETE"	, ZZR->ZZR_TPFRET   						, Nil } )         
-	Aadd( _aCabSC5, { "C5_TRANSP" 	, _cCodTransp   							, Nil } )    
-	Aadd( _aCabSC5, { "C5_VOLUME1" 	, ZZR->ZZR_QUANT   							, Nil } )    
-	Aadd( _aCabSC5, { "C5_ESPECI1" 	, _cEspecie   								, Nil } )    
-	Aadd( _aCabSC5, { "C5_OBS" 		, ZZR->ZZR_OBS   								, Nil } )        
-
-	//processar os itens
-	_cItem		:= CriaVar("C6_ITEM")
-	_nTam 		:= 1
-	_nTotalPV	:= 0
-	_aItens		:= {}
-
-	For _nPos := 1 To _nTam
-		SB1->(MsSeek(FwXFilial("SB1")+ZZR->ZZR_PRODUT))
-		_aLinha		:= {}
-		_cContaCt 	:= SB1->B1_CC     
-		_cItem 		:= Soma1(_cItem)
-		_cItemcta 	:= AllTrim(SB1->B1_ITEMCC)	
-		_cConta  	:= AllTrim(SB1->B1_CONTA)
-		_cCLVL    	:= AllTrim(SB1->B1_CLVL)
-		_cFabMod	:= ZZR->ZZR_FABMOD
-		_nTotalPV	+= ZZR->ZZR_VALOR
-
-		Aadd( _aLinha, { "C6_ITEM"		, _cItem							, Nil } )   
-		Aadd( _aLinha, { "C6_PRODUTO"	, ZZR->ZZR_PRODUT					, Nil } )   
-		Aadd( _aLinha, { "C6_UM"		, SB1->B1_UM						, Nil } )   
-		Aadd( _aLinha, { "C6_QTDVEN"	, ZZR->ZZR_QUANT					, Nil } )   
-		
-		Aadd( _aLinha, { "C6_PRCVEN"	, ZZR->ZZR_VALOR					, Nil } )   
-		Aadd( _aLinha, { "C6_VALOR"		, ZZR->ZZR_VALOR					, Nil } )   
-		Aadd( _aLinha, { "C6_PRUNIT"	, ZZR->ZZR_VALOR					, Nil } )   
-		
-		Aadd( _aLinha, { "C6_OPER"		, ZZR->ZZR_OPER						, Nil } )   
-		Aadd( _aLinha, { "C6_TES"		, ZZR->ZZR_TES						, Nil } )   
-		Aadd( _aLinha, { "C6_CHASSI"	, ZZR->ZZR_CHASSI					, Nil })  
-		Aadd( _aLinha, { "C6_NUMSERI"	, ZZR->ZZR_CHASSI					, Nil })   
-		Aadd( _aLinha, { "C6_LOCAL"		, ZZR->ZZR_LOCAL					, Nil })   
-
-		Aadd( _aLinha, { "C6_CC"		, _cContaCt							, Nil } )   
-		Aadd( _aLinha, { "C6_ITEMCTA"	, _cItemcta							, Nil } )   
-		Aadd( _aLinha, { "C6_CONTA"		, _cConta							, Nil } )   
-		Aadd( _aLinha, { "C6_CLVL"		, _cCLVL							, Nil } )   
-
-		//Aadd( _aLinha, { "C6_LOCALIZ"	, SC6->(CriaVar("C6_LOCALIZ"))		, Nil })   
-		//Aadd( _aLinha, { "C6_LOTECTL"	, SC6->(CriaVar("C6_LOTECTL"))		, Nil })   
-		//Aadd( _aLinha, { "C6_DTVALID"	, SC6->(CriaVar("C6_DTVALID"))		, Nil })   
-		If SC6->(FieldPos("C6_XFABMOD")) > 0	
-			*Aadd( _aLinha, { "C6_XFABMOD"	, ZZR->ZZR_FABMOD				, Nil } )   
-		Endif 
-    	Aadd( _aItens , _aLinha )
-	Next _nPos 
-
-	If Len(_aCabSC5) == 0 .Or. Len(_aItens) == 0 
-		FWAlertWarning("Nao foi possivel carregar parametros dos campos para o Pedido ","ATENCAO")
-		Break 
-	Endif	
-
-	Private lMsErroAuto 	:= .F.	// variável que define que o help deve ser gravado no arquivo de log e que as informações estão vindo à partir da rotina automática.
-	Private lAutoErrNoFile 	:= .T.  //Variavel de Controle do GetAutoGRLog
+	If !Empty(ZZR->ZZR_PEDIDO)
+		_cNumPed 	:= "" //GetSxeNum("SC5","C5_NUM")
+		_aCabSC5 	:= {}		
+		Aadd( _aCabSC5, { "C5_FILIAL"	, FWxFilial("SC5")							, Nil } )         
+		Aadd( _aCabSC5, { "C5_TIPO"		, "N"										, Nil } )         
 	
-	_cMsg	:= ""
-	_cPedido 	:= ""
-	Begin Transaction 	
-		MSExecAuto({|a, b, c, d| MATA410(a, b, c, d)}, _aCabSC5, _aItens, _nOpc , .F.)
-		//Erro no ExecAuto
-		If lMsErroAuto
-			_aError		:= {}
-			_cMsg 	:= "Erro na geração de Pedido para Solicitação  "+ ZZR->ZZR_NUM + CRLF
-			// se estiver em debug, pega o log inteiro do erro para uma analise mais detalhada
-			_aError 	:= GetAutoGRLog()
-			For _nPos := 1 To Len(_aError)
-				If !Empty((AllTrim(_aError[_nPos])))  	
-					_cMsg	+= 	Upper(AllTrim(_aError[_nPos])) + CRLF
-				EndIf		
-			Next _nPos			
-			//RollBackSX8() //TESTE - VICTOR
-		Else //Caso não continuo a validação
-			_cPedido 	:= SC5->C5_NUM
-			_cMsg		:= "Gerado Pedido "+SC5->C5_NUM+ CRLF
-		Endif
-		If lMsErroAuto
-			DisarmTransaction()
-		Endif 
-	End Transaction
+		Aadd( _aCabSC5, { "C5_CLIENTE"	, SA1->A1_COD								, Nil } )         
+		Aadd( _aCabSC5, { "C5_LOJACLI"	, SA1->A1_LOJA								, Nil } )         
+		Aadd( _aCabSC5, { "C5_CLIENT"	, SA1->A1_COD								, Nil } )         
+		Aadd( _aCabSC5, { "C5_LOJAENT"	, SA1->A1_LOJA								, Nil } )         
+		Aadd( _aCabSC5, { "C5_TIPOCLI"	, SA1->A1_TIPO   							, Nil } )         
+		Aadd( _aCabSC5, { "C5_EMISSAO"	, Date()									, Nil } )          
+		Aadd( _aCabSC5, { "C5_CONDPAG"	, ZZR->ZZR_CONDPG    						, Nil } )          
+		Aadd( _aCabSC5, { "C5_NATUREZ"	, _cNatureza   								, Nil } )         
+		Aadd( _aCabSC5, { "C5_TIPLIB"	, "1"   									, Nil } )         
+		Aadd( _aCabSC5, { "C5_MOEDA"	, _nMoeda									, Nil } )         
+		Aadd( _aCabSC5, { "C5_TPFRETE"	, ZZR->ZZR_TPFRET   						, Nil } )         
+		Aadd( _aCabSC5, { "C5_TRANSP" 	, _cCodTransp   							, Nil } )    
+		Aadd( _aCabSC5, { "C5_VOLUME1" 	, ZZR->ZZR_QUANT   							, Nil } )    
+		Aadd( _aCabSC5, { "C5_ESPECI1" 	, _cEspecie   								, Nil } )    
+		Aadd( _aCabSC5, { "C5_OBS" 		, ZZR->ZZR_OBS   								, Nil } )        
 
-	If !Empty(_cMsg)
-		Aadd(_aMsg,_cMsg)  //Guardo informações
-	Endif 
-	If lMsErroAuto
-		Break
+		//processar os itens
+		_cItem		:= CriaVar("C6_ITEM")
+		_nTam 		:= 1
+		_nTotalPV	:= 0
+		_aItens		:= {}
+
+		For _nPos := 1 To _nTam
+			SB1->(MsSeek(FwXFilial("SB1")+ZZR->ZZR_PRODUT))
+			VE1->(MsSeek(FwxFilial("VE1")+VV1->VV1_CODMAR))
+			VV2->(MsSeek(FwxFilial("Vv2")+VV1->VV1_CODMAR+VV1->VV1_MODVEI+VV1->VV1_SEGMOD))
+			VVX->(MsSeek(FwxFilial("VVX")+VV1->VV1_CODMAR+VV1->VV1_SEGMOD))
+
+			_aLinha		:= {}
+			_cContaCt 	:= SB1->B1_CC     
+			_cItem 		:= Soma1(_cItem)
+			_cItemcta 	:= AllTrim(SB1->B1_ITEMCC)	
+			_cConta  	:= AllTrim(SB1->B1_CONTA)
+			_cCLVL    	:= AllTrim(SB1->B1_CLVL)
+			_cFabMod	:= ZZR->ZZR_FABMOD
+			_nTotalPV	+= ZZR->ZZR_VALOR
+
+			Aadd( _aLinha, { "C6_ITEM"		, _cItem							, Nil } )   
+			Aadd( _aLinha, { "C6_PRODUTO"	, ZZR->ZZR_PRODUT					, Nil } )   
+			Aadd( _aLinha, { "C6_UM"		, SB1->B1_UM						, Nil } )   
+			Aadd( _aLinha, { "C6_QTDVEN"	, ZZR->ZZR_QUANT					, Nil } )   
+
+			Aadd( _aLinha, { "C6_PRCVEN"	, ZZR->ZZR_VALOR					, Nil } )   
+			Aadd( _aLinha, { "C6_VALOR"		, ZZR->ZZR_VALOR					, Nil } )   
+			Aadd( _aLinha, { "C6_PRUNIT"	, ZZR->ZZR_VALOR					, Nil } )   
+
+			Aadd( _aLinha, { "C6_OPER"		, ZZR->ZZR_OPER						, Nil } )   
+			Aadd( _aLinha, { "C6_TES"		, ZZR->ZZR_TES						, Nil } )   
+			Aadd( _aLinha, { "C6_CHASSI"	, ZZR->ZZR_CHASSI					, Nil })  
+			Aadd( _aLinha, { "C6_NUMSERI"	, ZZR->ZZR_CHASSI					, Nil })   
+			Aadd( _aLinha, { "C6_LOCAL"		, ZZR->ZZR_LOCAL					, Nil })   
+
+			Aadd( _aLinha, { "C6_CC"		, _cContaCt							, Nil } )   
+			Aadd( _aLinha, { "C6_ITEMCTA"	, _cItemcta							, Nil } )   
+			Aadd( _aLinha, { "C6_CONTA"		, _cConta							, Nil } )   
+			Aadd( _aLinha, { "C6_CLVL"		, _cCLVL							, Nil } )   
+
+			//Aadd( _aLinha, { "C6_LOCALIZ"	, SC6->(CriaVar("C6_LOCALIZ"))		, Nil })   
+			//Aadd( _aLinha, { "C6_LOTECTL"	, SC6->(CriaVar("C6_LOTECTL"))		, Nil })   
+			//Aadd( _aLinha, { "C6_DTVALID"	, SC6->(CriaVar("C6_DTVALID"))		, Nil })   
+			If SC6->(FieldPos("C6_XFABMOD")) > 0	
+				Aadd( _aLinha, { "C6_XFABMOD"	, ZZR->ZZR_FABMOD				, Nil } )   
+			Endif 
+    	    If SC6->(FieldPos("C6_XDESMAR")) > 0
+				Aadd( _aLinha, { "C6_XDESMAR"	, VE1->VE1_DESMAR				, Nil } )   
+			Endif    
+    	    If SC6->(FieldPos("C6_XCORINT")) > 0
+				Aadd( _aLinha, { "C6_XCORINT"	, VV2->VV2_CORINT				, Nil } )   
+    	    Endif    
+    	    If SC6->(FieldPos("C6_XCOREXT")) > 0
+				Aadd( _aLinha, { "C6_XCOREXT"	, VV2->VV2_COREXT				, Nil } )   
+    	    Endif    
+    	    If SC6->(FieldPos("C6_XMODVEI")) > 0
+				Aadd( _aLinha, { "C6_XMODVEI"	, VV1->VV1_MODVEI				, Nil } )   
+    	    Endif    
+    	    If SC6->(FieldPos("VV2_DESMOD")) > 0
+				Aadd( _aLinha, { "C6_XDESMOD"	, VV2->VV2_DESMOD				, Nil } )   
+    	    Endif    
+    	    If SC6->(FieldPos("C6_XSEGMOD")) > 0
+				Aadd( _aLinha, { "C6_XSEGMOD"	, VV2->VV2_SEGMOD				, Nil } )   
+    	    Endif    
+    	    If SC6->(FieldPos("C6_XDESSEG")) > 0
+				Aadd( _aLinha, { "C6_XDESSEG"	, VVX->VVX_DESSEG				, Nil } )   
+    	    Endif    
+    	    If SC6->(FieldPos("C6_XPRCTAB")) > 0
+				Aadd( _aLinha, { "C6_XPRCTAB"	, ZZR->ZZR_VALOR				, Nil } )   
+    	    EndIf            
+    	    If SC6->(FieldPos("C6_XVLRPRD")) > 0
+				Aadd( _aLinha, { "C6_XVLRPRD"	, ZZR->ZZR_VALOR				, Nil } )   
+    	    Endif           
+    	    If SC6->(FieldPos("C6_XVLRPRD")) > 0
+				Aadd( _aLinha, { "C6_XVLRMVT"	, ZZR->ZZR_VALOR				, Nil } )   
+    	    Endif     
+    		Aadd( _aItens , _aLinha )
+		Next _nPos 
+
+		If Len(_aCabSC5) == 0 .Or. Len(_aItens) == 0 
+			FWAlertWarning("Nao foi possivel carregar parametros dos campos para o Pedido ","ATENCAO")
+			Break 
+		Endif	
+
+		Private lMsErroAuto 	:= .F.	// variável que define que o help deve ser gravado no arquivo de log e que as informações estão vindo à partir da rotina automática.
+		Private lAutoErrNoFile 	:= .T.  //Variavel de Controle do GetAutoGRLog
+
+		_cMsg		:= ""
+		_cPedido 	:= ""
+		Begin Transaction 	
+			MSExecAuto({|a, b, c, d| MATA410(a, b, c, d)}, _aCabSC5, _aItens, _nOpc , .F.)
+			//Erro no ExecAuto
+			If lMsErroAuto
+				_aError		:= {}
+				_cMsg 	:= "Erro na geração de Pedido para Solicitação  "+ ZZR->ZZR_NUM + CRLF
+				// se estiver em debug, pega o log inteiro do erro para uma analise mais detalhada
+				_aError 	:= GetAutoGRLog()
+				For _nPos := 1 To Len(_aError)
+					If !Empty((AllTrim(_aError[_nPos])))  	
+						_cMsg	+= 	Upper(AllTrim(_aError[_nPos])) + CRLF
+					EndIf		
+				Next _nPos			
+				_cPedido 	:= ""
+				//RollBackSX8() //TESTE - VICTOR
+			Else //Caso não continuo a validação
+				_cPedido 	:= SC5->C5_NUM
+				_cMsg		:= "Gerado Pedido "+SC5->C5_NUM+ CRLF
+			Endif
+			If lMsErroAuto
+				DisarmTransaction()
+			Endif 
+		End Transaction
+		_oSay:SetText("Aguarde Liberando Pedidos "+_cPedido+" ... Hora: "+Time() )
+		ProcessMessage()
+		If !FlibPedSaida(_cPedido, @_aMsg)
+			Break
+		Endif 	
+		If !Empty(_cMsg)
+			Aadd(_aMsg,_cMsg)  //Guardo informações
+		Endif 
+		If lMsErroAuto
+			Break
+		Endif
+	Else 
+		_cPedido := ZZR->ZZR_PEDIDO	
 	Endif
 
-	_oSay:SetText("Aguarde Liberando Pedidos "+_cPedido+" ... Hora: "+Time() )
-	ProcessMessage()
-	If !FlibPedSaida(_cPedido, @_aMsg)
-		Break
-	Endif 	
+	//_cMsg	:= "Gerado Pedido de Vendas  "+_cPedido+ CRLF
+	Aadd(_aMsg,_cMsg)  //Guardo informações
+
 	_oSay:SetText("Aguarde Gerando Nota Fiscal do Pedidos "+_cPedido+" ... Hora: "+Time() )
 	ProcessMessage()
 	//Gerar nota fiscal
 	_cNota := ZFT031GNFS(_cPedido, _cSerieNF, _nTotalPV, _aMsg)
 	If Empty(_cNota)
 		_cMsg	:= 	"Não foi possivel gerar Nota Fiscal, processo será abortado, não gerando Pedido!" + CRLF 
+		Aadd(_aMsg,_cMsg)  //Guardo informações
 		Break
 	Else 
 		_cMsg	:= "Gerado Nota Fiscal  "+_cNota+" Serie "+_cSerieNF+ CRLF
@@ -897,15 +949,13 @@ Begin Sequence
 	_lRet := .T. 
 End Sequence
 _cMsg := ""
-If Len(_aRet) > 0
-	For _nPos := 1 To Len(_aRet)
-		_cMsg += CRLF+_aRet[_nPos]
+If Len(_aMsg) > 0
+	For _nPos := 1 To Len(_aMsg)
+		_cMsg += CRLF+_aRet[_aMsg]
 	Next 	
 Endif 
 //Atualizar ZZR Solicitação
-If _lRet 
-	_lRet := FAtuNFSZZR(_cNota, _cSerieNF, ZZR->ZZR_CHASSI, _cMsg)
-Endif 
+FAtuNFSZZR(_lRet, _cPedido, _cNota, _cSerieNF, ZZR->ZZR_CHASSI, _cMsg)
 FWAlertWarning(_cMsg,"ATENCAO")
 //ZRESTPRVMonitor(If(_lRet,"2","1"), /*_cTab*/, ZZR->ZZR_NUM, _cMsg, _dDataIni, _cHsIni, /*_oJson*/, /*_nStatus*/, /*_cStatus,*/ /*_cMens*/ )
 Return _lRet
@@ -1056,8 +1106,7 @@ Return _cNota
 
 
 //Atualização VV1 na emissão da Nota de Saida
-Static Function	FAtuNFSZZR(_cNota, _cSerieNF, _cChassi, _cMsg)	// Verifica se ja houve entrada do Veículo, Verificando Ativo Imobilizado
-Local _lRet		:= .F.														As LOGICAL
+Static Function	FAtuNFSZZR(_lRet, _cPedido, _cNota, _cSerieNF, _cChassi, _cMsg)	// Verifica se ja houve entrada do Veículo, Verificando Ativo Imobilizado
 Local _cObs		:= ""														As CHARACTER
 
 Begin Sequence 
@@ -1065,14 +1114,17 @@ Begin Sequence
 		Aadd(_aMsg,  "Não foi possivel Atualizar a Solicitação referente dados da Nota "+_cNota )
 		Break
 	Endif 
-	_cObs 				:= "Emitida nota Fiscal de Saida "+ Alltrim(_cSerieNF)+"-"+Alltrim(_cNota)+" para o Chassi "+AllTrim(_cChassi)+" Usuario "+RetCodUser()+" em "+DtoC(Date())+" "+" as "+SubsTr(Time(),1,5)   
 	If !Empty(_cMsg) 
 		_cObs += CRLF + _cMsg
 	Endif 
-	ZZR->ZZR_NFSREM 	:= _cNota
-	ZZR->ZZR_NFESER		:= _cSerieNF
-	ZZR->ZZR_NFSEMI		:= Date()
-	ZZR->ZZR_STATUS 	:= "4" 			//Aguardando Devolução
+	If _lRet 
+		ZZR->ZZR_PEDIDO		:= _cPedido
+		ZZR->ZZR_NFSREM 	:= _cNota
+		ZZR->ZZR_NFESER		:= _cSerieNF
+		ZZR->ZZR_NFSEMI		:= Date()
+		ZZR->ZZR_STATUS 	:= "4" 			//Aguardando Devolução
+	Endif 
+	//Grava a movimentação 
 	If ZZR->(FieldPos("ZZR_OBSMOV"))	> 0
 		ZZR->ZZR_OBSMOV 		:= _cObs + CRLF + AllTrim(ZZR->ZZR_OBSMOV)
 	Endif 	
@@ -1084,7 +1136,9 @@ Return _lRet
 
 //Atualização VV1 na emissão da Nota de Saida
 Static Function	FAtuNFSVV1(_cNota, _cSerieNF, _cChassi, _aMsg)	// Verifica se ja houve entrada do Veículo, Verificando Ativo Imobilizado
-Local _lRet		:= .F. 														As LOGICAL
+Local _lRet			:= .F. 															As Logical 
+Local _cCodProp		:= ZZR->ZZR_CODCLI												As CHARACTER
+Local _cLojaProd	:= ZZR->ZZR_LOJCLI												As CHARACTER
 
 Begin Sequence 
 	//Atualizar VV1
@@ -1094,11 +1148,64 @@ Begin Sequence
 		Break
 	Endif 
 
-	If !VV1->VV1_IMOBI $ " 0"  
-		Aadd(_aMsg, "Nao foi bloqueado Chassi "+ZZR->ZZR_CHASSI+" ref a Nota, "+_cNota)
-		Break
-	Endif 
+	//0=Estoque;1=Vendido;2=Em Transito;3=Remessa;4=Consignado;5=Transferido;6=Reservado;7=Progresso;8=Pedido                         
+    If !VV1->VV1_SITVEI <> "3" 
+		VV1->(RecLock('ZZR', .F.))
+		VV1->VV1_SITVEI	 := "3"
+		VV1->VV1_PROATU := _cCodProp  // Proprietario Atual
+		VV1->VV1_LJPATU := _cLojaProd  // Loja do Proprietario Atual
+		VV1->(MsUnlock())
+	Endif 	
+
+	//If !VV1->VV1_IMOBI $ " 0"  
+	//	Aadd(_aMsg, "Nao foi bloqueado Chassi "+ZZR->ZZR_CHASSI+" ref a Nota, "+_cNota)
+	//	Break
+	//Endif 
+
+/*
+	//?Se a ultima Movimentacao for de saida e a saida for por faturamento direto, gravar FATDIR no VV1_TRACPA ?
+	If cXUltMov == "S" .and. cSTipMov == "2"
+		cEFilMov := "2"
+		cENumMov := "FATDIR"
+	EndIf
+	Local cEFilMov   := "" // Entrada: Filial
+Local cENumMov   := "" // Entrada: Numero da Transacao de Entrada
+Local cETipMov   := "" // Entrada: Tipo de Faturamento
+Local cSFilMov   := "" // Saida: Filial
+Local cSNumMov   := "" // Saida: Numero do Transacao de Saida
+Local cSTipMov   := "" // Saida: Tipo de Faturamento (TIPFAT)
+Local cXUltMov   := "" // Ultima Movimentacao "E"ntrada/"S"aida
+Local cXUltOpe   := "" // Ultima Operacao Realizada no Veiculo
+	VV1->VV1_FILENT := FwxFilial("VV1") // Filial de Entrada
+	VV1->VV1_TRACPA := cENumMov // Numero da Transacao de Entrada  
+	VV1->VV1_FILSAI := cSFilMov // Filial de Saida  fILIAL DA ULTIMA MOVIMENTAÇÃO
+	VV1->VV1_NUMTRA := cSNumMov // Numero do Transacao de Saida
+	VV1->VV1_ULTMOV := cXUltMov // Ultima Movimentacao "E"ntrada/"S"aida
+	VV1->VV1_SITVEI := cSitVei
+	if VV1->(FieldPos("VV1_TRANSM")) > 0
+		VV1->VV1_TRANSM := "0"
+	endif
+	If cXUltMov == "S" .and. cXUltOpe == "0" // Saida por Venda
+		If ( VV1->VV1_PROATU+VV1->VV1_LJPATU ) <> ( cProAtu+cLjpAtu ) // Mudou o Proprietario Atual ou a Loja do Proprietario Atual
+			If VV1->(FieldPos("VV1_BLQPRO")) > 0
+				VV1->VV1_BLQPRO := "0" // 0 = Veiculo NAO BLOQUEADO para Listas de Prospeccao
+			EndIf
+		EndIf
+	EndIf
+	VV1->VV1_PROATU := cProAtu  // Proprietario Atual
+	VV1->VV1_LJPATU := cLjpAtu  // Loja do Proprietario Atual
+	If VV1->(FieldPos("VV1_DONOVU")) > 0
+		If cXUltMov == "E" .and. cXUltOpe $ "0" .and. VV1->VV1_ESTVEI == "1"
+			VV1->VV1_DONOVU := "1"
+		EndIf
+		If cXUltMov == "S" .and. cXUltOpe $ "1" .and. VV1->VV1_DONOVU == "2"
+			VV1->VV1_DONOVU := "3"
+		EndIf
+	EndIf
+*/
+
 	_lRet := .T. 
+
 End Sequence 
 Return _lRet
 
@@ -1155,7 +1262,7 @@ Begin Sequence
 		Aadd(_aMsg,  "Não foi possivel Atualizar a Solicitação referente dados da Nota de Devolução "+SF1->F1_DOC )
 		Break
 	Endif 
-	_cObs 				:= "Emitida nota Fiscal de Saida "+Alltrim(SF1->F1_DOC)+"-"+Alltrim(SF1->F1_SERIE)+" para o Chassi "+AllTrim(ZZR->ZZR_CHASSI)+" Usuario "+RetCodUser()+" em "+DtoC(Date())+" "+" as "+SubsTr(Time(),1,5)   
+	_cObs 				:= "Emitida nota Fiscal de Saida "+Alltrim(SF1->F1_DOC)+"-"+Alltrim(SF1->F1_SERIE)+" para o Chassi "+AllTrim(ZZR->ZZR_CHASSI)+" Usuario "+RetCodUsr()+" em "+DtoC(Date())+" "+" as "+SubsTr(Time(),1,5)   
 	If !Empty(_cMsg) 
 		_cObs += CRLF + _cMsg
 	Endif 
@@ -1205,7 +1312,7 @@ Local _nStatus																As NUMERIC
 	SCR->(DbSetOrder(1))
 	_lAtualizaSCR := SCR->(MsSeek(FwxFilial("SCR")+"ZR"+ZZR->ZZR_NUM))
 
-	_cMens := "Solicitação Cancelada pelo Usuario  "+RetCodUser()+" Em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+	_cMens := "Solicitação Cancelada pelo Usuario  "+RetCodUsr()+" Em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
 
 	_lRet := .T.
 	Begin Transaction
@@ -1478,35 +1585,35 @@ Begin Sequence
 		Break 
 	Endif 
 	ZZR->ZZR_USUAPR 	:=_cCodAprv
-	ZZR->ZZR_DTAPRV		:= Date()
-	ZZR->ZZR_HRAPRV		:= SubsTr(Time(),1,5)
+	//ZZR->ZZR_DTAPRV		:= Date()
+	//ZZR->ZZR_HRAPRV		:= SubsTr(Time(),1,5)
 	//no caso de ser aprovador final
 	_cObs := AllTrim(_cObs) 
 	If _cStatus == "1"  
-		_cObsAprv 		+= "Liberado Alçada pelo Aprovador "+RetCodUser()+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+		_cObsAprv 		+= "Liberado Alçada pelo Aprovador "+RetCodUsr()+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
 		ZZR->ZZR_DTAPRV	:= Date()
 		ZZR->ZZR_HRAPRV	:= SubsTr(Time(),1,5)
-		ZZR->ZZR_DTLIB	:= Date()
-		ZZR->ZZR_HRLIB	:= SubsTr(Time(),1,5)
+		//ZZR->ZZR_DTLIB	:= Date()
+		//ZZR->ZZR_HRLIB	:= SubsTr(Time(),1,5)
 		If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
 			ZZR->ZZR_OBSMOV 	:= 	_cObsAprv + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
 		Endif 	  
 		//ZZR->ZZR_STATUS := "3"
 	ElseIf _cStatus == "2"   //Parcial
-		_cObsAprv 		+= "Liberado Alçada pelo Aprovador "+RetCodUser()+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+		_cObsAprv 		+= "Liberado Alçada pelo Aprovador "+RetCodUsr()+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
 		ZZR->ZZR_DTAPRV	:= Date()
 		ZZR->ZZR_HRAPRV	:= SubsTr(Time(),1,5)
-		ZZR->ZZR_DTLIB	:= DtoC(Space(08))
-		ZZR->ZZR_HRLIB	:= Space(05)
+		//ZZR->ZZR_DTLIB	:= DtoC(Space(08))
+		//ZZR->ZZR_HRLIB	:= Space(05)
 		If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
 			ZZR->ZZR_OBSMOV 	:= 	_cObsAprv + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
 		Endif 
 	ElseIf _cStatus == "3"    //Rejeitado
-		_cObsAprv 		+= "Não Aprovado, cod Aprovador "+RetCodUser()+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+		_cObsAprv 		+= "Não Aprovado, cod Aprovador "+RetCodUsr()+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
 		ZZR->ZZR_DTAPRV	:= Date()
 		ZZR->ZZR_HRAPRV	:= SubsTr(Time(),1,5)
-		ZZR->ZZR_DTLIB	:= DtoC(Space(08))
-		ZZR->ZZR_HRLIB	:= Space(05)
+		//ZZR->ZZR_DTLIB	:= DtoC(Space(08))
+		//ZZR->ZZR_HRLIB	:= Space(05)
 		If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
 			ZZR->ZZR_OBSMOV 	:= 	_cObsAprv + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
 		Endif 
@@ -1528,7 +1635,7 @@ Return _lRet
 
 /////////////////////////////////////////////////////////////////////
 /*/{Protheus.doc} ZFNumZZR
-Atualiza Status dos documentos
+Envia E-mail para Aprovação 
 _cStatus 1=Aprovado 	2=Aprovado Alçada  3=Reprovado   5=Estorno
 @author 	DAC- Denilso
 @since 		12/07/2025
@@ -1642,7 +1749,6 @@ Begin sequence
 	                If ZZR->(RecLock("ZZR",.F.))
 		                _cObs 	:= "Enviado e-mail Alçada para o Aprovador "+SCR->CR_USER+" "+_cNomeAprov+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
                         ZZR->ZZR_USUAPR 	:= SCR->CR_USER  //SCR->CR_APROV
-	                    ZZR->ZZR_DTAPRV		:= Date()
 						If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
 		                	ZZR->ZZR_OBSMOV 	    := _cObs + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
 						Endif 
@@ -1654,7 +1760,7 @@ Begin sequence
 	                If ZZR->(RecLock("ZZR",.F.))
 		                _cObs 	:= "Não foi possivel enviar e-mail Alçada para o Aprovador "+SCR->CR_USER+" "+_cNomeAprov+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
                         ZZR->ZZR_USUAPR 	:=_cCodAprv
-	                    ZZR->ZZR_DTAPRV		:= Date()
+		                ZZR->ZZR_OBS 	    := _cObs + CRLF + AllTrim(ZZR->ZZR_OBS) 
 						If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
 		                	ZZR->ZZR_OBSMOV 	    := _cObs + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
 						Endif 	
