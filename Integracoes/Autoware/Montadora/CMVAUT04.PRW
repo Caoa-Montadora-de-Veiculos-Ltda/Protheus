@@ -96,8 +96,10 @@ User Function CMVAUT04(aParam01)
 		oWsdl:nTimeout := 5
 		If !oWsdl:ParseURL( cWsURL )
 
-			If lMsg
-				MsgInfo( "Erro de conexao com Autoware" + CRLF + CRLF +  "Não foi possivel realizar a conexao com o WS Autoware - Entre em contato com o adm do sistema IMEDIATAMENTE."+ CRLF + CRLF + "URL: "+ALLTRIM(cWsURL)+ CRLF + CRLF + "ERRO: "+ AllTrim(oWsdl:cError) , "CMVAUT04" )
+			If !lIsBlind
+				If lMsg
+					MsgInfo( "Erro de conexao com Autoware" + CRLF + CRLF +  "Não foi possivel realizar a conexao com o WS Autoware - Entre em contato com o adm do sistema IMEDIATAMENTE."+ CRLF + CRLF + "URL: "+ALLTRIM(cWsURL)+ CRLF + CRLF + "ERRO: "+ AllTrim(oWsdl:cError) , "CMVAUT04" )
+				EndIf
 			EndIf
 
 			cRet  := '2'
@@ -284,9 +286,13 @@ User Function CMVAUT04(aParam01)
 
 				If ( FWIsInCallStack("U_ZVEIF003") .Or. FWIsInCallStack("U_VX002FIN") ) .And. !Empty(cPedVRJ)
 					If cRet == "1"
-						MsgInfo("Integracao enviada com Sucesso ao Autoware !","CMVAUT04")
+						If !lIsBlind
+							MsgInfo("Integracao enviada com Sucesso ao Autoware !","CMVAUT04")
+						EndIf
 					Else
-						MsgInfo( "Integracao com erro! Pedido não Integrado" + CRLF + CRLF +  "Por favor verificar o Monitor de Integracao AutoWare", "CMVAUT04" )
+						If !lIsBlind
+							MsgInfo( "Integracao com erro! Pedido não Integrado" + CRLF + CRLF +  "Por favor verificar o Monitor de Integracao AutoWare", "CMVAUT04" )
+						EndIf
 					Endif
 				EndIf
 

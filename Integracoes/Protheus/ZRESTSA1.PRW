@@ -448,7 +448,7 @@ Begin Sequence
 
 	//Valido o tipo de Cliente 
 	If Ascan(_aRetX3, { |x| x[2] == _cTipoCli }) == 0
-		U_ZRETMsgJson("tipocli","Tipo de Cliente "+tipocli+" nao localizado")
+		U_ZRETMsgJson("tipocli","Tipo de Cliente "+_cTipoCli+" nao localizado")
 		_lRet := .F.
 		Break
  	Endif
