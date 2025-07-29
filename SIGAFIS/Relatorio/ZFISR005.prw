@@ -164,7 +164,8 @@ User Function ZFISR005()
     TRCell():New( oSection  ,"MensNFS"     ,cAliasTMP  ,"Mensagem NFS"					)
     TRCell():New( oSection  ,"VlrTrib"     ,cAliasTMP  ,"Vlr. Aprox. dos Tributos"		)
     TRCell():New( oSection  ,"F4_DUPLIC"   ,cAliasTMP  ,"Gera Duplicata"				)
-    //TRCell():New( oSection  ,"VRK_CHASSI"   ,cAliasTMP  ,"Chassi"				)
+    TRCell():New( oSection  ,"FT_RECNO"    ,cAliasTMP  ,"Recno do SFT"		    		)
+//  TRCell():New( oSection  ,"VRK_CHASSI"  ,cAliasTMP  ,"Chassi"		        		) 
     
     //TRPosition():New( oSection,"SA2",1,{|| xFilial("SA2")+DCX->DCX_FORNEC+DCX->DCX_LOJA})	
     oReport:PrintDialog()
@@ -564,8 +565,8 @@ Static Function ReportPrint(oReport)
         oSection:Cell( "MensNFS"     ):SetValue( cMensNFS                ) //--Mensagem NFS	
         oSection:Cell( "VlrTrib"     ):SetValue( (cAliasTMP)->( F2_TOTFED + F2_TOTEST ) ) //--Vlr. Aprox. dos Tributos	
         oSection:Cell( "F4_DUPLIC"   ):SetValue( Alltrim( (cAliasTMP)->F4_DUPLIC ) ) //--Gera Duplicata   
-        oSection:Cell( "FT_R_E_C__O_"    ):SetValue( Alltrim( STR((cAliasTMP)->SFT_RECNO) ) ) //--Recno do SFT
-        //oSection:Cell( "WRK_CHASSI"  ):SetValue( Alltrim( (cAliasTMP)->VRK_CHASSI ) ) //--Gera Duplicata   
+        oSection:Cell( "FT_RECNO"    ):SetValue( Alltrim( STR((cAliasTMP)->SFT_RECNO) ) ) //--Recno do SFT
+//      oSection:Cell( "WRK_CHASSI"  ):SetValue( Alltrim( (cAliasTMP)->VRK_CHASSI ) ) //--Gera Duplicata   
 
         oSection:PrintLine()
 
