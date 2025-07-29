@@ -286,8 +286,9 @@ Static Function zRel0005(cArquivo)
     cQuery += CRLF + "      SF2.F2_CHVNFE, "
     cQuery += CRLF + "      VRK.VRK_CODMAR,"
     cQuery += CRLF + "      SC6.C6_XCODMAR"
-    cQuery += CRLF + "  ORDER BY F2_EMISSAO, F2_DOC, A1_CGC "
     */
+    cQuery += CRLF + "  ORDER BY F2_EMISSAO, F2_DOC, A1_CGC "
+    
 	cQuery := ChangeQuery(cQuery)
 
 	// Executa a consulta.
