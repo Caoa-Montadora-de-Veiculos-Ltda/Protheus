@@ -81,6 +81,8 @@ Local _lFirstNiv2   := .T.                                              As LOGIC
 Local _cAuxNivel    := " "                                              As CHARACTER
 Local _cStatus      := ""                                               As CHARACTER
 Local _cAprovado    := "3"                                              As CHARACTER
+Local _dDataLib     := CtoD(Space(08))                                  As DATE
+Local _lPendente    := .F.                                              As LOGICAL    
 
 //1="Aguardando Aprovação";2="Em Aprovação";3="Aguardando NFS";4="Aguardando Devolução";5="Devolvido";6="Em Atraso";7-"Rejeitado";8="Cancelado"
 Begin Sequence 
@@ -112,13 +114,13 @@ Begin Sequence
                 SCR->CR_STATUS  := "05"
                 SCR->(MsUnlock())
                 _cStatus        := "2"              //Em Aprovação
-
             /*
             Case SCR->CR_NIVEL == _cAuxNivel
                 RecLock('SCR',.F.)
                 SCR->CR_STATUS := "05"
                 SCR->(MsUnlock())
                 _cStatus        := "3"              //Aprovado Aguardando NFS
+
             */
 
             Case SCR->CR_STATUS == "01"
@@ -158,22 +160,25 @@ Begin Sequence
                     _cStatus        := "2"              //Em Aprovação
                 Endif
         EndCase
-        If !Empty(_cStatus)
-            Reclock("ZZR",.F.)
-            If _cStatus == "3"                 //Em Aprocação / Aprovado Aguardando NFS
-	            ZZR->ZZR_DTAPRV		:= Date()
-	            ZZR->ZZR_HRAPRV		:= SubsTr(Time(),1,5)
-                If !_lFirstNiv  //Não existe masi nivel
-                    ZZR->ZZR_DTLIB  := Date()   //Atualizar data AProvação ou rejeição 
-                    ZZR->ZZR_HRLIB  := SubsTr(Time(),1,5)    //Atualizar data AProvação ou rejeição 
-                    ZZR->ZZR_STATUS := _cAprovado
-                Endif     
-
-            Endif 
-            ZZR->(MsUnlock())
-        Endif
+        If !Empty(SCR->CR_DATALIB)
+            _dDataLib := SCR->CR_DATALIB
+        Else
+            _lPendente := .T.
+        Endif  
         SCR->( dbSkip() )
     EndDo
+
+    If !Empty(_dDataLib)
+       Reclock("ZZR",.F.)
+	    ZZR->ZZR_DTAPRV		:= Date()
+	    ZZR->ZZR_HRAPRV		:= SubsTr(Time(),1,5)
+        If !_lPendente  //Não existe masi nivel
+            ZZR->ZZR_DTLIB  := Date()   //Atualizar data AProvação ou rejeição 
+            ZZR->ZZR_HRLIB  := SubsTr(Time(),1,5)    //Atualizar data AProvação ou rejeição 
+            ZZR->ZZR_STATUS := _cAprovado
+        Endif     
+        ZZR->(MsUnlock())
+    Endif
     //Verifica se precisa enviar e-mail para solicitante
     U_ZFAT31ES(_cTipoDoc, ZZR->ZZR_NUM, ZZR->ZZR_PRODUT, /*_cAssunto*/, ZZR->(Recno()))    
     _lRet := .T.

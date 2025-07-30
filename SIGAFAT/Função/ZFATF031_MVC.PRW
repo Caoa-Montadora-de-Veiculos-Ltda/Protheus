@@ -45,7 +45,7 @@ Begin Sequence
 	//1=Aguardando Aporv;2=Aguardando NFS;3=Aguardando Dev;4=Devolvido;5=Em Atraso;6=Reprovado;7=Cancelado                                        
 	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='1'","ORANGE" 	   	,"Problemas Montagem Aprovação")
 	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='2'","WHITE"   	,"Em Aprovação")
-	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='3'","BLUE"   		,"Aguardando NFS")
+	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='3'","BLUE"   		,"Aguardando Nota Remessa")
 	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='4'","YELLOW"   	,"Aguardando Devolução")
 	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='5'","GREEN"   	,"Devolucao Realizada")
 	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='6'","RED"   		,"Em Atraso")
@@ -85,8 +85,8 @@ Begin Sequence
 	ADD OPTION _aRotina TITLE "Alterar"    				ACTION "VIEWDEF.ZFATF031_MVC" 		OPERATION 4 ACCESS 0
 	//ADD OPTION _aRotina TITLE "Excluir"    	ACTION "VIEWDEF.ZFATF031_MVC" 	OPERATION 5 ACCESS 0
 	ADD OPTION _aRotina TITLE "Cancelar" 				ACTION "U_ZFT031NC" 				OPERATION 7 ACCESS 0
-	//ADD OPTION _aRotina TITLE "Gerar NF Remessa"   		ACTION "U_ZFT031NR" 				OPERATION 8 ACCESS 0
-	ADD OPTION _aRotina TITLE "Retornar NF Remessa"   	ACTION "U_ZFT031RNF" 				OPERATION 9 ACCESS 0
+	//ADD OPTION _aRotina TITLE "Gerar Nota Remessa"   		ACTION "U_ZFT031NR" 				OPERATION 8 ACCESS 0
+	ADD OPTION _aRotina TITLE "Retornar Nota Remessa"   	ACTION "U_ZFT031RNF" 				OPERATION 9 ACCESS 0
 	ADD OPTION _aRotina TITLE "Alcadas"   				ACTION "U_ZFT031VA" 				OPERATION 9 ACCESS 0
 
 	//ADD OPTION _aRotina TITLE "Imprimir" 				ACTION "VIEWDEF.ZFATF031_MVC" 		OPERATION 9 ACCESS 0
@@ -205,6 +205,8 @@ Begin Sequence
 		_oStr1:RemoveField( 'ZZR_NFEEMI' )
 		_oStr1:RemoveField( 'ZZR_TRANSP' )
 		_oStr1:RemoveField( 'ZZR_FABMOD' )
+		_oStr1:RemoveField( 'ZZR_OBSNFS' )
+
 	Else  //CASO NÃO FOR INCLUSÃO DESABILITAR ESTES CAMPOS 
 		_oStr1:SetProperty('ZZR_CODCLI'	,MVC_VIEW_CANCHANGE,.F.)
 		_oStr1:SetProperty('ZZR_LOJCLI'	,MVC_VIEW_CANCHANGE,.F.)
@@ -223,7 +225,7 @@ Begin Sequence
 	_oView:EnableTitleView('Formulario' , 'Solicitação de Remessa de Veículos' )	
 	_oView:SetViewProperty('Formulario' , 'SETCOLUMNSEPARATOR', {10})
 
-    _oView:addUserButton("Gerar NFS Remessa ",   "MAGIC_BMP", {|| U_ZFT031NR()}, /*cToolTip*/, /*nShortCut*/, {MODEL_OPERATION_UPDATE},  /*lShowBar*/) 
+    _oView:addUserButton("Gerar Nota Remessa ",   "MAGIC_BMP", {|_oView| U_ZFT031NR(_oView)}, /*cToolTip*/, /*nShortCut*/, {MODEL_OPERATION_UPDATE},  /*lShowBar*/) 
 
 	//oView:SetViewCanActivate( QCP1VLD(oModel))
 	//Força o fechamento da janela na confirmação
@@ -527,6 +529,8 @@ Begin Transaction
 		DisarmTransaction()
 		Help( ,,"ATENCAO", , "Problema na gravacao do pedido !",1,0)
 	Endif 
+	ZZR->(MsUnlock())	
+
 End Transaction
 
 If _lret .And. _nOpc == MODEL_OPERATION_INSERT
@@ -704,9 +708,9 @@ Função responsavel por criar NFS de Remessa
 @since 		08/07/2025
 @version 	1.0
 /*/
-Function U_ZFT031NR()
+Function U_ZFT031NR(_oView)
 Local _oSay 							As OBJECT
-Local _oModel 							As OBJECT
+//Local _oModel 							As OBJECT
 
 	//Valida campos
 	If !FValidOK()
@@ -720,9 +724,17 @@ Local _oModel 							As OBJECT
 		FWAlertWarning("Registro não esta na etapa de APROVADA, para a geração da Nota Fiscal de Remessa","ATENCAO")
 	Else	 
 		If FWAlertYesNo( "Confirma a geração da Nota Fiscal de Remessa", 'ZFATF031_MVC' )	
-			//FwMsgRun(,{ |_oSay| ZFNFSRem( @_oSay) }, "Selecionando dados", "Aguarde...")  
+			FwMsgRun(,{ |_oSay| ZFNFSRem( @_oSay) }, "Selecionando dados", "Aguarde...")  
 			//Fecho a janela
- 			Break
+			Break
+    		// Se necessário, modifique dados aqui
+    		//If !Empty(oModel)
+        	//	oModel:lModify := .F. // Desativa a modificação, por exemplo
+    		//EndIf
+			//oViewActive  := FWViewActive() 
+			//oViewActive:oOwner:End()
+			//oView:Refresh()
+ 			//Break
 			//_oModel 		:= FWModelActive() 
 			//If (! Empty(_oModel))
 			//	_oModel:lModify := .F.
@@ -1333,8 +1345,9 @@ Begin Sequence
 		ZZR->ZZR_NFESER		:= If(!Empty(_cSerieNF)	, _cSerieNF	, ZZR->ZZR_NFESER)
 		ZZR->ZZR_NFEEMI		:= If(!Empty(_cNota)	, Date()	, ZZR->ZZR_NFEEMI)
 	Endif	
-	ZZR->ZZR_STATUS 	:= If(!Empty(_cStatus),_cStatus, ZZR->ZZR_STATUS) 			//Status da operação atual
+	ZZR->ZZR_STATUS 		:= If(!Empty(_cStatus),_cStatus, ZZR->ZZR_STATUS) 			//Status da operação atual
 	ZZR->ZZR_OBSMOV 		:= _cObs + CRLF + AllTrim(ZZR->ZZR_OBSMOV)
+	ZZR->(MsUnlock())	
 	_lRet := .T.	
 End Sequence 
 Return _lRet
@@ -1635,7 +1648,7 @@ Begin Sequence
 		_lRet := .T.
 		Break		
 	Endif 
-	If !ZZR->(RecLock("ZZR",.F.))
+	If !ZZR->(RecLock('ZZR',.F.))
 		Break 
 	Endif 
 	ZZR->ZZR_USUAPR 	:=_cCodAprv
@@ -1701,7 +1714,6 @@ Local _cMens																					As CHARACTER
 Local _cAliasPesq  	:= GetNextAlias()															As CHARACTER
 
 Local _lMens        := IsBlind()                                                                As LOGICAL
-Local _lLibera      := .F.                                                                      As LOGICAL
 //Local _lEnviado     := .F.                                                                      As LOGICAL
 
 Local _aStatus      := {"","Bloqueado","Em Aprovação","Aprovado","Reprovado","Aprov. Usuario"}  As ARRAY
@@ -1717,7 +1729,7 @@ Local _nPos                                                                     
 
 Default _cTipodoc   := ""
 Default _cNumDoc    := ""
-Default _cAssunto   := "APROVACAO ALCADAS SOLICITACAO REMESSA DE VEICULO"
+Default _cAssunto   := "APROVACAO ALCADAS SOLICITACAO REMESSA DE VEICULO "+_cNumDoc
 Default _nRegZZR    := 0
 
 Begin sequence
@@ -1734,7 +1746,8 @@ Begin sequence
 			AND SCR.CR_FILIAL 	= %xFilial:SCR%
 			AND SCR.CR_NUM		= %Exp:AllTrim(_cNumDoc)%
 			AND SCR.CR_TIPO		= %Exp:_cTipodoc%	
-            ORDER BY SCR.CR_NIVEL
+			AND SCR.CR_DATALIB 	= ' '
+        ORDER BY SCR.CR_NIVEL 
 	EndSql
     If (_cAliasPesq)->(Eof())
 	    Aadd(_aMens, "Não localizado alçadas para a Solicitação "+_cNumDoc)  //deixar help padrão
@@ -1771,75 +1784,75 @@ Begin sequence
         SCR->(DbGoto((_cAliasPesq)->NREGSCR))
         _cStatus := _aStatus[ Val(SCR->CR_STATUS)+1 ] //Somo mais um para não dar erro se estiver zerado
         //Usuarios liberados para envio de workflow
-        If SCR->CR_STATUS == "02"  .And. Empty(SCR->CR_XSOLIC) //Implementado quando enviado o WF Atualizar campo CR_XSOLIC no caso de Envio de Remessa 
-            _nRegSCR    := SCR->(Recno())  //Garantir a atualização da alçada
-            _cNomeAprov := Upper(AllTrim(FwGetUserName(SCR->CR_USER))) //Retorna o nome completo do usuário  __cUserId
-            _cEmails    := AllTrim(UsrRetMail(SCR->CR_USER))
-			VV1->(MsSeek(FwXFilial("VV1")+ZZR->ZZR_CHASSI))
-			SB1->(MsSeek(FWxFilial("SB1")+ZZR->ZZR_PRODUT))
-			SA1->(MsSeek(FWxFilial("SB1")+ZZR->ZZR_CODCLI+ZZR->ZZR_LOJCLI))
-    		SX5->(MsSeek(FWxFilial("SX5") + "SR" +ZZR->ZZR_MOTIVO ))		//Tabela DJ é ref operação 
-
-            Aadd(_aMsg, "SOLICITACAO AGUARDANDO APROCAÇÃO: "+_cNumDoc) 
-            Aadd(_aMsg, "DATA DA SOLICITACAO: "			+ Dtoc(ZZR->ZZR_DTINC)+ " " + ZZR->ZZR_HRINC) 
-			Aadd(_aMsg, "SOLICITANTE: "					+ ZZR->ZZR_USUSOL+"-"+Upper(AllTrim(FwGetUserName(ZZR->ZZR_USUSOL))))  
-			Aadd(_aMsg, "VEICULO: "						+ ZZR->ZZR_CHASSI+"-"+SB1->B1_DESC )
-            Aadd(_aMsg, "DESTINADO AO CLIENTE: "		+ ZZR->ZZR_CODCLI+"-"+ZZR->ZZR_LOJCLI+" "+AllTrim(SA1->A1_NOME)+" "+AllTrim(SA1->A1_END)+" "+AllTrim(SA1->A1_MUN)+"-"+AllTrim(SA1->A1_EST)   )   
-			Aadd(_aMsg, "JUSTIFICATIVA: "				+ AllTrim(Upper(ZZR->ZZR_OBS))) 
-			Aadd(_aMsg, "MOTIVO := "					+ AllTrim(Upper(SX5->X5_DESCRI)))
-            Aadd(_aMsg, "APROVADOR RESPONSAVEL "		+ SCR->CR_USER+"-"+_cNomeAprov )   
-            lEnviado := ZFAT31ENSR( SCR->CR_USER, _aMsg, AllTrim(SCR->CR_NUM), _cCodProd, _cAssunto, _cEmails, /*_cEMailCopia*/, /*_aAnexos*/,  _lMens)
-            //Atualizar SCR e ZZZR 
-            If lEnviado
-                SCR->(DbGoto(_nRegSCR))
-	            If SCR->(RecLock("SCR",.F.))
-                    SCR->CR_XSOLIC := SCR->CR_USER
-                    SCR->(MsUnlock())
-                Endif
-                If _cTipodoc $ "ZR" 
-                    ZZR->(DbGoto(_nRegDoc))
-	                If ZZR->(RecLock("ZZR",.F.))
-		                _cObs 	:= "Enviado e-mail Alçada para o Aprovador "+SCR->CR_USER+" "+_cNomeAprov+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
-                        ZZR->ZZR_USUAPR 	:= SCR->CR_USER  //SCR->CR_APROV
-						If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
-		                	ZZR->ZZR_OBSMOV 	    := _cObs + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
-						Endif 
-                    Endif 
-                Endif 
-            Else  //Caso não consiga enviar
-                If _cTipodoc $ "ZR" 
-                    ZZR->(DbGoto(_nRegDoc))
-	                If ZZR->(RecLock("ZZR",.F.))
-		                _cObs 	:= "Não foi possivel enviar e-mail Alçada para o Aprovador "+SCR->CR_USER+" "+_cNomeAprov+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
-                        ZZR->ZZR_USUAPR 	:=_cCodAprv
-		                ZZR->ZZR_OBS 	    := _cObs + CRLF + AllTrim(ZZR->ZZR_OBS) 
-						If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
-		                	ZZR->ZZR_OBSMOV 	    := _cObs + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
-						Endif 	
-                    Endif 
+        //If SCR->CR_STATUS == "02"  .And. Empty(SCR->CR_XSOLIC) //Implementado quando enviado o WF Atualizar campo CR_XSOLIC no caso de Envio de Remessa 
+        _nRegSCR    := SCR->(Recno())  //Garantir a atualização da alçada
+        _cNomeAprov := Upper(AllTrim(FwGetUserName(SCR->CR_USER))) //Retorna o nome completo do usuário  __cUserId
+        _cEmails    := AllTrim(UsrRetMail(SCR->CR_USER))
+		_cNivel 	:= SCR->CR_NIVEL  //Caso estejam no mesmo nivel
+        //If Empty(SCR->CR_XSOLIC) //Implementado quando enviado o WF Atualizar campo CR_XSOLIC no caso de Envio de Remessa 
+		VV1->(MsSeek(FwXFilial("VV1")+ZZR->ZZR_CHASSI))
+		SB1->(MsSeek(FWxFilial("SB1")+ZZR->ZZR_PRODUT))
+		SA1->(MsSeek(FWxFilial("SB1")+ZZR->ZZR_CODCLI+ZZR->ZZR_LOJCLI))
+    	SX5->(MsSeek(FWxFilial("SX5") + "SR" +ZZR->ZZR_MOTIVO ))		//Tabela DJ é ref operação 
+        Aadd(_aMsg, "SOLICITACAO AGUARDANDO APROCAÇÃO: "+_cNumDoc) 
+        Aadd(_aMsg, "DATA DA SOLICITACAO: "			+ Dtoc(ZZR->ZZR_DTINC)+ " " + ZZR->ZZR_HRINC) 
+		Aadd(_aMsg, "SOLICITANTE: "					+ ZZR->ZZR_USUSOL+"-"+Upper(AllTrim(FwGetUserName(ZZR->ZZR_USUSOL))))  
+		Aadd(_aMsg, "VEICULO: "						+ ZZR->ZZR_CHASSI+"-"+SB1->B1_DESC )
+        Aadd(_aMsg, "DESTINADO AO CLIENTE: "		+ ZZR->ZZR_CODCLI+"-"+ZZR->ZZR_LOJCLI+" "+AllTrim(SA1->A1_NOME)+" "+AllTrim(SA1->A1_END)+" "+AllTrim(SA1->A1_MUN)+"-"+AllTrim(SA1->A1_EST)   )   
+		Aadd(_aMsg, "JUSTIFICATIVA: "				+ AllTrim(Upper(ZZR->ZZR_OBS))) 
+		Aadd(_aMsg, "MOTIVO := "					+ AllTrim(Upper(SX5->X5_DESCRI)))
+        Aadd(_aMsg, "APROVADOR RESPONSAVEL "		+ SCR->CR_USER+"-"+_cNomeAprov )   
+        lEnviado := ZFAT31ENSR( SCR->CR_USER, _aMsg, AllTrim(SCR->CR_NUM), _cCodProd, _cAssunto, _cEmails, /*_cEMailCopia*/, /*_aAnexos*/,  _lMens)
+        //Atualizar SCR e ZZZR 
+        If lEnviado
+            SCR->(DbGoto(_nRegSCR))
+	        If SCR->(RecLock("SCR",.F.))
+                SCR->CR_XSOLIC 	:= SCR->CR_USER
+				SCR->CR_STATUS  := '02'
+                SCR->(MsUnlock())
+            Endif
+            If _cTipodoc $ "ZR" 
+                ZZR->(DbGoto(_nRegDoc))
+	            If ZZR->(RecLock('ZZR',.F.))
+		            _cObs 	:= "Enviado e-mail Alçada para o Aprovador "+SCR->CR_USER+" "+_cNomeAprov+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+                    ZZR->ZZR_USUAPR 	:= SCR->CR_USER  //SCR->CR_APROV
+					If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
+		            	ZZR->ZZR_OBSMOV 	    := _cObs + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
+					Endif 
+					ZZR->(MsUnlock())
                 Endif 
             Endif 
-        //no caso de existir dados para aprovar, bloqueado pelo usuário ou bloqueado não deixar encerrar
-        ElseIf SCR->CR_STATUS == "02" .and. _lLibera
-            _lLibera   := .f. 
-        //Verificar se todos estão bloqueados, se sim não pode liberar 21/12/09
-        //ElseIf SCR->CR_STATUS == "04"  
-        //    _lLibera   := .f. 
-        //Endif 
+        Else  //Caso não consiga enviar
+            If _cTipodoc $ "ZR" 
+                ZZR->(DbGoto(_nRegDoc))
+	            If ZZR->(RecLock('ZZR',.F.))
+		            _cObs 	:= "Não foi possivel enviar e-mail para "+_cEmails+", referente  Alçada Aprovador "+SCR->CR_USER+" "+_cNomeAprov+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+                    ZZR->ZZR_USUAPR 	:= SCR->CR_USER
+		            ZZR->ZZR_OBS 	    := _cObs + CRLF + AllTrim(ZZR->ZZR_OBS) 
+					If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
+		            	ZZR->ZZR_OBSMOV 	    := _cObs + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
+					Endif 	
+					ZZR->(MsUnlock())
+                Endif 
+            Endif 
         Endif 
         (_cAliasPesq)->(DbSkip()) 
+		//Caso estejam no mesmo nivel Sair envia para Cada Aprovador
+		If _cNivel 	<> SCR->CR_NIVEL  
+			Exit
+		Endif	
     Enddo
 End Sequence 
 
 If Len(_aMens) > 0
 	_cMens := ""
 	For _nPos := 1 To Len(_aMens)
-		_cMens += CRLF+ _aMens
+		_cMens += CRLF+ _aMens[_nPos]
 	Next 
 	If _lMens 
 		FWAlertWarning(_cMens,"ATENCAO")
 	Endif 
-    U_ZGenConOut("ZFATF031 "+_cTexto,"ZFATF031-Email")
+    U_ZGenConOut("ZFATF031 "+_cMens,"ZFATF031-Email")
 Endif 
 	
 RestArea( _aAreaZZR )
@@ -2005,6 +2018,7 @@ Begin Sequence
 	cRotina			- Rotina que está sendo executada.
 	cObsMail		- Observação para Gravação do Log.
 	*/
+	_cEMailCopia := "denilso.carvalho@caoa.com.br"
 	If _lSchedule
 		_lEnvia := U_ZGENMAIL(_cEmailDest,_cEMailCopia,_cAssunto,_cHtml,_aAnexos,_lMsgErro,_lMsgOK,_cRotina,_cObsMail,_cReplyTo)
 	Else

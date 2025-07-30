@@ -117,6 +117,7 @@ Begin Sequence
                     (_cAliasPesq)->(DbSkip())
                 EndDo
 			Endif 
+			SCR->(MsUnlock())
 		Endif 	
         If ! _lRet //- Valida Transação
             DisarmTransaction()
