@@ -20,44 +20,47 @@ Rotina para o calculo da Sugestão de Compras
 User Function ZPECF043()
 
 Local nPos
-Local cTitulo	:= "Sugestao de Compras"
+Local cTitulo		:= "Sugestao de Compras"
 Local oColumn
 Local _oSay
 
-Static aBrow 	 := {}
-Static _aParam	 := {}
-Static cAliasSai := ""
-
-Static _cData := ""
+Static aBrow 	 	:= {} // Estrutura das colunas do browse
+Static _aParam	 	:= {} // Parâmetros informados pelo usuário
+Static cAliasSai	:= "" // Alias da tabela temporária de resultados
+Static _cData 		:= "" // Data de referência
 
 Begin Sequence
 
+	// Executa tela de parâmetros e processamento principal
 	If !ProcSuge( )
 
-		Break
+		Break // Sai do processamento caso usuário cancele ou haja erro
 
 	Else
 
+		// Seleciona a área de trabalho da tabela temporária
 		DbSelectArea(cAliasSai)
 
+		// Configurações do browse principal
 		oBrowse:SetAlias(cAliasSai)
 		oBrowse:SetDescription(cTitulo)
 
+		// Cria as colunas do browse conforme estrutura definida em aBrow
 		For nPos := 1 To Len(aBrow)
 
-			_xValor := aBrow[nPos,2]
+			_xValor := aBrow[nPos,2] // Nome do campo
 			oColumn := FWBrwColumn():New()
-			//oColumn:SetData({||_aFil[Self:_OBrPlan:nAt,_aColuna[nPos,2]]})
-			oColumn:SetData(&("{ ||" + _xValor + " }"))
-			oColumn:SetTitle(aBrow[nPos,1])
-			oColumn:SetSize(aBrow[nPos,4])
-			oColumn:SetDecimal(aBrow[nPos,5])
-			oColumn:SetPicture(aBrow[nPos,6])
-			oColumn:SetEdit(.T.)
+			oColumn:SetData(&("{ ||" + _xValor + " }")) // Associa campo ao browse
+			oColumn:SetTitle(aBrow[nPos,1])				// Título da coluna
+			oColumn:SetSize(aBrow[nPos,4])				// Tamanho
+			oColumn:SetDecimal(aBrow[nPos,5])			// Casas decimais
+			oColumn:SetPicture(aBrow[nPos,6])			// Máscara
+			oColumn:SetEdit(.F.)						// Permite edição (se necessário)
 			oBrowse:SetColumns({oColumn})
 
 		Next
 
+		// Configurações adicionais do browse
 		oBrowse:DisableDetails()
 		oBrowse:SetAmbiente(.F.)
 		oBrowse:SetWalkThru(.F.)
@@ -70,8 +73,8 @@ Begin Sequence
 		// Botão para produtos similares
 		//oBrowse:AddButton("Similares"  	, { || FWMsgRun(,{ | _oSay | ZPECF30ITS() 		}, "Itens Relacionados"	, "Localizando"				) },,,, .F., 2 )
 
-		oBrowse:Refresh(.T.) // Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
-		oBrowse:Activate() 
+		oBrowse:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
+		oBrowse:Activate() 		// Exibe o browse
 		
 	EndIf
 
@@ -80,7 +83,7 @@ End Sequence
 Return
 
 /*/{Protheus.doc} ProcSuge
-    (long_description)
+    Realiza os calculos de Sugestao de Compras, conforme parametros informados
     @type  Static Function
     @author Victor Gisoldi Matos
     @since 18/12/2024
@@ -93,8 +96,8 @@ Return
 /*/
 Static Function ProcSuge( _oSay )
 
-Local _aSays		:= {}
-Local _aButtons		:= {}
+Local _aSays		:= {} // Mensagens exibidas na tela de parâmetros
+Local _aButtons		:= {} // Botões da tela de parâmetros
 Local _cCadastro    := OemToAnsi("Sugestão de Compras")
 Local _cTitle  	    := OemToAnsi("Sugestão de Compras")   
 Local _cCodProdDe	:= Space(TamSx3("B1_COD")[1]) 
@@ -106,22 +109,15 @@ Local nTTimeM		:= 000
 Local nTTimeA		:= 000
 Local _cMeses		:= ""
 Local _cChave		:= ""
-Local cCombo		:= ""//{"Dias","Meses"}
-//Local nVinc 	    := 1
+Local cCombo		:= ""
 Local _nRet			:= 0
 Local _nPos
 Local _dDia			:= ctod(Space(8))
 Local _lRet			:= .T.
 
-Static _aRet		:= {}
+Static _aRet		:= {} // Parâmetros retornados pelo FormBatch
 
 Begin Sequence
-	
-	If !_lRet
-
-		Break
-	
-	EndIf
 
 	//Garantir que o processamento seja unico
 	_cChave		:= AllTrim(FWCodEmp())+"ZPECF043"
@@ -152,9 +148,8 @@ Begin Sequence
 
 	EndIf
 
+	// Monta array de parâmetros para tela
 	_aParam	 := {}
-
-	//
 	aAdd( _aParam,	{1	,OemToAnsi("Produto de")				,_cCodProdDe	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) // [1]
 	aAdd( _aParam,	{1	,OemToAnsi("Produto ate")				,_cCodProdAte	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) // [2]
 	aAdd( _aParam,	{1	,OemToAnsi("Marca")						,_cMarca		,"@!"				,".T."	,"VE1"	,".T."	,100	,.F.	}	) // [3]
@@ -169,10 +164,11 @@ Begin Sequence
 	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo o Cacular a Sugestão de Compras,"	)	) 
 	aAdd(_aSays,OemToAnsi("conforme definição dos Parametros."									)	) 
 
-	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}	}	)
-	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}	}	)
-	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aParam,_cTitle,@_aRet,,,.T.,,,,"ZPECF043",.T.,.T.)	}	}	)
+	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}	}	) //1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}	}	) //1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aParam,_cTitle,@_aRet,,,.T.,,,,"ZPECF043",.T.,.T.)	}	}	) //1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
 
+	// Exibe tela de parâmetros
 	FormBatch( _cCadastro, _aSays, _aButtons )
 
 	If _nRet <> 1
@@ -182,7 +178,7 @@ Begin Sequence
 
 	Endif
 
-	If Len(_aRet) == 0
+	If Len(_aRet) == 0 // Caso não tenha sido selecionado nenhum parâmtero (Necessario ao menos abrir a lista dos parametros e confirmar)
 
 		Help( , ,OemToAnsi("Atenção"),,OemToAnsi("Necessário informar os parâmetros"),4,1) 
 		_lRet := .F.  
@@ -236,6 +232,7 @@ Begin Sequence
 
 	Endif
 
+	// Executa processamento principal em tela de aguarde
 	FwMsgRun(,{ |_oSay| BusDad(_aRet, @_oSay ) }, "Processando a Sugestão de Compras", "Aguarde...")  
 
 End Sequence
@@ -272,7 +269,6 @@ Local _cCodProdDe	:= ""
 Local _cCodProdAte	:= ""
 Local _cMarca		:= ""
 Local _cGrupo		:= ""
-//Local _cData		:= ""
 Local cCobM			:= "" // Dias de Cobertura + Transit Time (Maritimo)
 Local cCobA			:= "" // Dias de Cobertura + Transit Time (Aereo)
 
@@ -601,15 +597,6 @@ FWRestArea(aAreaMeses)
 
 Return Max(nMeses, 0) // Garante que o retorno seja sempre 0 ou maior
 
-
-// INCLUIR VENDAS MES A MES
-// SUGESTAO AEREO = 30 DIAS DE ESTOQUE + 45 DIAS DE TRANSITO + BO VENDA + DEMANDA DE VENDA (MEDIA DIARIA * 30)
-// INCLUIR SUGESTÃO AEREO
-
-// INCLUIR CÓDIGO SIMILIAR (ATUALIZAÇÃO DO CÓDIGO DE PRODUTO) -- ITENS RELACIONADOS - CADASTRO DE PRODUTO
-// CALCULAR A DEMANDA UNIFICANDO OS CÓDIGOS SIMILARES
-
-
 /*/{Protheus.doc} ProcHist
     (long_description)
     @type  Static Function
@@ -767,7 +754,6 @@ Begin Sequence
 
 		_xValor := aBrow[nPos,2]
 		oColumn := FWBrwColumn():New()
-		//oColumn:SetData({||_aFil[Self:_OBrPlan:nAt,_aColuna[nPos,2]]})
 		oColumn:SetData(&("{ ||" + _xValor + " }"))
 		oColumn:SetTitle(aBrow[nPos,1])
 		oColumn:SetSize(aBrow[nPos,4])
@@ -785,7 +771,6 @@ Begin Sequence
     oBrowseHist:ForceQuitButton()
 
 	// Adiciona o botão "Fechar" que simula a tecla ESC (ou Enter sobre o botão Sair)
-	//oBrowseHist:AddButton("Fechar" , { || CloseBrowse()},,,, .F., 2 )
 	oBrowseHist:AddButton("Fechar",{|| MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
 
 	// Ativa o browse
