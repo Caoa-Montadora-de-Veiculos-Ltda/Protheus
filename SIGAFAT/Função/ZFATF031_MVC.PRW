@@ -1747,7 +1747,7 @@ Begin sequence
 			AND SCR.CR_NUM		= %Exp:AllTrim(_cNumDoc)%
 			AND SCR.CR_TIPO		= %Exp:_cTipodoc%	
 			AND SCR.CR_DATALIB 	= ' '
-        ORDER BY SCR.CR_NIVEL 
+        ORDER BY SCR.CR_NIVEL DESC
 	EndSql
     If (_cAliasPesq)->(Eof())
 	    Aadd(_aMens, "Não localizado alçadas para a Solicitação "+_cNumDoc)  //deixar help padrão
@@ -1838,6 +1838,7 @@ Begin sequence
         Endif 
         (_cAliasPesq)->(DbSkip()) 
 		//Caso estejam no mesmo nivel Sair envia para Cada Aprovador
+		SCR->(DbGoto((_cAliasPesq)->NREGSCR))
 		If _cNivel 	<> SCR->CR_NIVEL  
 			Exit
 		Endif	
