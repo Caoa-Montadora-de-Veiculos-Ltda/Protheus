@@ -3,7 +3,8 @@
 #INCLUDE "FWMVCDEF.CH"
 #include "totvs.ch"
 
-Static oBrowse	:= Nil
+Static oBrowse 		:= FWMBrowse():New()
+Static oZPEC08Peca  := DMS_Peca():New()
 
 /*/{Protheus.doc} ZPECF043
 Rotina para o calculo da Sugestão de Compras
@@ -25,7 +26,7 @@ Local _oSay
 
 Static aBrow 	 := {}
 Static _aParam	 := {}
-Static cAliasSai := GetNextAlias()
+Static cAliasSai := ""
 
 Static _cData := ""
 
@@ -39,7 +40,6 @@ Begin Sequence
 
 		DbSelectArea(cAliasSai)
 
-		oBrowse := FWMBrowse():New()
 		oBrowse:SetAlias(cAliasSai)
 		oBrowse:SetDescription(cTitulo)
 
@@ -64,11 +64,11 @@ Begin Sequence
 		oBrowse:ForceQuitButton()    
 
 		// Botão para processar o calculo da sugestão de compras
-		oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestão de Compras", "Aguarde..."	)  },,,, .F., 2 )
+		//oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestão de Compras", "Aguarde..."	)  },,,, .F., 2 )
 		// Botão para histórico de vendas
 		oBrowse:AddButton("Histórico"  	, { || FwMsgRun(,{ | _oSay | ProcHist( @_oSay) } , "Calculando Histórico de Vendas", "Aguarde..."	)  },,,, .F., 2 )
 		// Botão para produtos similares
-		oBrowse:AddButton("Similares"  	, { || FWMsgRun(,{ | _oSay | ZPECF30ITS() 		}, "Itens Relacionados"	, "Localizando"				) },,,, .F., 2 )
+		//oBrowse:AddButton("Similares"  	, { || FWMsgRun(,{ | _oSay | ZPECF30ITS() 		}, "Itens Relacionados"	, "Localizando"				) },,,, .F., 2 )
 
 		oBrowse:Refresh(.T.) // Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 		oBrowse:Activate() 
@@ -319,22 +319,23 @@ Begin Sequence
 
     aCampos := {}
 	// Campos utilizados na consulta e no Browse
-	//			   { Alias	, Campo			, Tipo	, Titulo		 											, Tamanho	, Decimal	, Pict 				   	, Browse	}
-    Aadd( aCampos, { "SB1"	, "B1_COD"  	, "C"  	, "Produto"	 												, 23	  	, 0			, "@!" 				   	, .T.		})	// [1] Cod Produto
-    Aadd( aCampos, { "SB1"	, "B1_DESC"  	, "C"  	, "Descricao" 												, 60	  	, 0			, "@!" 				   	, .T.		})	// [2] Descri Produto
-    Aadd( aCampos, { "SB1"	, "B1_TIPO"  	, "C"  	, "Tipo"		 											, 2	   	  	, 0			, "@!" 				   	, .T.		})	// [3] Tipo Produto
-	Aadd( aCampos, { "SB1"	, "B1_GRUPO"	, "C"  	, "Grupo"	 												, 4	   	  	, 0			, "@!" 				   	, .T.		})	// [4] Grupo
-	Aadd( aCampos, { "SZO"	, "ZO_MARCA"	, "C"  	, "Marca"	 												, 3	   	  	, 0			,					   	, .T. 		})	// [5] Marca
-	Aadd( aCampos, { "SZO"	, "ZO_CURVQTD"	, "C"  	, "Curva"	 												, 1	   	  	, 0			,					   	, .T.		})	// [6] Curva
-    Aadd( aCampos, { "SB1"	, "B1_UM"   	, "C"  	, "Unidade"	 												, 2	   	  	, 0			,					   	, .T. 		})	// [7] Unidade de Medida
-    Aadd( aCampos, { ""	 	, "QTD_ATUAL"  	, "N"  	, "Saldo Atual"												, 13	  	, 3			, "@E 999,999,999.999"	, .T. 		})	// [8] Quantidade Atual
-	Aadd( aCampos, { ""	 	, "MEDIA"  		, "N"  	, "Media Venda no Periodo ("+ Capital(_cMedidaTempo) +")"	, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [9] Media Diaria
-	Aadd( aCampos, { ""	 	, "DMD_MAR"		, "N"  	, "Demanda Maritima no Periodo"								, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [10] Demanda Maritimo
-	Aadd( aCampos, { ""	 	, "DMD_AERO"	, "N"  	, "Demanda Aerea no Periodo"								, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [11] Demanda Aereo
-	Aadd( aCampos, { ""	 	, "PEDCOM"		, "N"  	, "Em Pedido de Compras"									, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [12] Pedido de Compras
-	Aadd( aCampos, { ""	 	, "PEDVEN"		, "N"  	, "Em Pedido de Venda"										, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [13] Pedido de Vendas
-	Aadd( aCampos, { ""  	, "SUGESMAR"	, "N"  	, "Sugestao de Compra Maritimo"								, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [14] Sugestao Maritimo
-	Aadd( aCampos, { ""		, "SUGESAER"	, "N"  	, "Sugestao de Compra Aereo"								, 13	  	, 3			, "@E 999,999,999.999" 	, .T. 		})	// [15] Sugestao Aereo
+	//			   { Alias	, Campo			, Tipo	, Titulo		 														, Tamanho	, Decimal	, Pict 				   	, Browse	}
+    Aadd( aCampos, { "SB1"	, "B1_COD"  	, "C"  	, "Produto"	 															, 23	  	, 0			, "@!" 				   	, .T.		})	// [1] Cod Produto
+    Aadd( aCampos, { "SB1"	, "B1_DESC"  	, "C"  	, "Descricao" 															, 60	  	, 0			, "@!" 				   	, .T.		})	// [2] Descri Produto
+    Aadd( aCampos, { "SB1"	, "B1_TIPO"  	, "C"  	, "Tipo"		 														, 2	   	  	, 0			, "@!" 				   	, .T.		})	// [3] Tipo Produto
+	Aadd( aCampos, { "SB1"	, "B1_GRUPO"	, "C"  	, "Grupo"	 															, 4	   	  	, 0			, "@!" 				   	, .T.		})	// [4] Grupo
+	Aadd( aCampos, { "SZO"	, "ZO_MARCA"	, "C"  	, "Marca"	 															, 3	   	  	, 0			,					   	, .T. 		})	// [5] Marca
+	Aadd( aCampos, { "SZO"	, "ZO_CURVQTD"	, "C"  	, "Curva"	 															, 1	   	  	, 0			,					   	, .T.		})	// [6] Curva
+    Aadd( aCampos, { "SB1"	, "B1_UM"   	, "C"  	, "Unidade"	 															, 2	   	  	, 0			,					   	, .T. 		})	// [7] Unidade de Medida
+	Aadd( aCampos, { ""	 	, "QTD_ATUAL"  	, "N"  	, "Saldo Atual"															, 13	  	, 2			, "@E 999,999,999.99"	, .T. 		})	// [8] Quantidade Atual
+	Aadd( aCampos, { ""		, "SAIDAS"  	, "N"  	, "Saidas no Periodo ("+_nPeriodo+" "+Capital(_cMedidaTempo)+")"		, 13	  	, 2			, "@E 999,999,999.99" 	, .T. 		})	// [9] Quantidade Saida
+	Aadd( aCampos, { ""	 	, "MEDIA"  		, "N"  	, "Media Venda no Periodo ("+_nPeriodo+" "+Capital(_cMedidaTempo)+")"	, 13	  	, 2			, "@E 999,999,999.99" 	, .T. 		})	// [10] Media Diaria
+	Aadd( aCampos, { ""	 	, "DMD_MAR"		, "N"  	, "Demanda Maritima no Periodo"											, 13	  	, 2			, "@E 999,999,999.99" 	, .T. 		})	// [11] Demanda Maritimo
+	Aadd( aCampos, { ""	 	, "DMD_AERO"	, "N"  	, "Demanda Aerea no Periodo"											, 13	  	, 2			, "@E 999,999,999.99" 	, .T. 		})	// [12] Demanda Aereo
+	Aadd( aCampos, { ""	 	, "PEDCOM"		, "N"  	, "Em Pedido de Compras"												, 13	  	, 2			, "@E 999,999,999.99" 	, .T. 		})	// [13] Pedido de Compras
+	Aadd( aCampos, { ""	 	, "PEDVEN"		, "N"  	, "Em Pedido de Venda"													, 13	  	, 2			, "@E 999,999,999.99" 	, .T. 		})	// [14] Pedido de Vendas
+	Aadd( aCampos, { ""  	, "SUGESMAR"	, "N"  	, "Sugestao de Compra Maritimo"											, 13	  	, 2			, "@E 999,999,999.99" 	, .T. 		})	// [15] Sugestao Maritimo
+	Aadd( aCampos, { ""		, "SUGESAER"	, "N"  	, "Sugestao de Compra Aereo"											, 13	  	, 2			, "@E 999,999,999.99" 	, .T. 		})	// [16] Sugestao Aereo
 
 	aBrow	:= {}	// Apresenta no Browse
     aStru	:= {}	// Estrutura do Banco
@@ -362,7 +363,7 @@ Begin Sequence
     _oTable:SetFields(aStru)
     _oTable:Create()
     cAliasSai := _oTable:GetAlias()
-
+	oBrowse:SetAlias(cAliasSai)
     cTable := _oTable:GetRealName()
 
 	// Carrega campos da tabela temporaria
@@ -482,7 +483,8 @@ Begin Sequence
     cQrySai += "    MARCA_CURVA.ZO_MARCA                                                                    				AS ZO_MARCA, "							+ CRLF
     cQrySai += "	MARCA_CURVA.ZO_CURVQTD                                                                  				AS ZO_CURVQTD, "						+ CRLF
     cQrySai += "    PRODUTO.B1_UM                                                                           				AS B1_UM, "								+ CRLF
-    cQrySai += "    NVL(QTD_ATUAL.B2_QATU, 0)                                                               				AS QTD_ATUAL, "							+ CRLF
+	cQrySai += "    NVL(QTD_ATUAL.B2_QATU, 0)                                                               				AS QTD_ATUAL, "							+ CRLF
+    cQrySai += "    NVL(SAIDA.D2_QUANT, 0)                                                                                  AS SAIDAS, "							+ CRLF
     cQrySai += "	ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3)                                     		AS MEDIA, "								+ CRLF
     cQrySai += "	ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 3)		AS DMD_MAR, "							+ CRLF
     cQrySai += "	ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 3)		AS DMD_AERO, "							+ CRLF
@@ -622,7 +624,7 @@ Return Max(nMeses, 0) // Garante que o retorno seja sempre 0 ou maior
 /*/
 Static Function ProcHist(_oSay)
 
-Local cProduto	:= (cAliasSai)->D2_COD // Obtém o código do produto posicionado
+Local cProduto	:= (cAliasSai)->B1_COD // Obtém o código do produto posicionado
 Local cTitulo	:= "Histórico de Vendas - Produto: " + cProduto
 Local oColumn
 
@@ -780,12 +782,11 @@ Begin Sequence
     oBrowseHist:DisableDetails()
     oBrowseHist:SetAmbiente(.F.)
     oBrowseHist:SetWalkThru(.F.)
-    oBrowseHist:ForceQuitButton(.T.)
+    oBrowseHist:ForceQuitButton()
 
 	// Adiciona o botão "Fechar" que simula a tecla ESC (ou Enter sobre o botão Sair)
-	oBrowseHist:AddButton("Fechar")
-	//oBrowseHist:AddButton("Fechar"	, { || oBrowseHist:Deactivate() },			,,		, .F., 2)
-	//oBrowseHist:AddButton("Fechar" , { || oBrowseHist:End() })
+	//oBrowseHist:AddButton("Fechar" , { || CloseBrowse()},,,, .F., 2 )
+	oBrowseHist:AddButton("Fechar",{|| MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
 
 	// Ativa o browse
 	oBrowseHist:Activate()
@@ -807,7 +808,7 @@ Return
 /*/
 Static Function ZPECF30ITS(_lCarrega)
 Local _lRet			:= .T.
-Local _cCodItem		:= MV_PAR01
+Local _cCodItem		:= (cAliasSai)->B1_COD // Obtém o código do produto posicionado
 Local _cDescPRd		:= ""
 Local _aItemSim	
 Local _cCodSubst
