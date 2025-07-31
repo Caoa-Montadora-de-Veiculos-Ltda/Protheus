@@ -98,7 +98,6 @@ Static Function ProcSuge( _oSay )
 
 Local _aSays		:= {} // Mensagens exibidas na tela de parâmetros
 Local _aButtons		:= {} // Botões da tela de parâmetros
-Local _cCadastro    := OemToAnsi("Sugestão de Compras")
 Local _cTitle  	    := OemToAnsi("Sugestão de Compras")   
 Local _cCodProdDe	:= Space(TamSx3("B1_COD")[1]) 
 Local _cCodProdAte	:= Space(TamSx3("B1_COD")[1]) 
@@ -110,17 +109,19 @@ Local nTTimeA		:= 000
 Local _cMeses		:= ""
 Local _cChave		:= ""
 Local cCombo		:= ""
+Local cCombo2		:= ""
 Local _nRet			:= 0
-Local _nPos
+Local _nPos			:= 1
 Local _dDia			:= ctod(Space(8))
 Local _lRet			:= .T.
+Local aOrdem		:= {'Em Pedido de Compras','Em Pedido de Venda','Sugestao de Compra Maritimo','Sugestao de Compra Aereo'} // Ordenacao da tabela
 
 Static _aRet		:= {} // Parâmetros retornados pelo FormBatch
 
 Begin Sequence
 
 	//Garantir que o processamento seja unico
-	_cChave		:= AllTrim(FWCodEmp())+"ZPECF043"
+	_cChave	:= AllTrim(FWCodEmp())+"ZPECF043"
 
 	If !LockByName(_cChave,.T.,.T.)  
 
@@ -159,17 +160,18 @@ Begin Sequence
 	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Aereo")		,nTTimeA		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [7]
 	aAdd( _aParam,	{1	,OemToAnsi("Retroagir até o dia")		,_dDia			,"@D"				,".T."	,	    ,".T."	,100	,.T.	}	) // [8]
 	aAdd( _aParam,	{2	,OemToAnsi("Media por DIAS ou MESES")	,cCombo			,{"DIAS","MESES"}	, 090	, ".T."	, .T.					}	) // [9]
+	aAdd( _aParam,	{2	,OemToAnsi("Ordena por: ")				,cCombo2		,aOrdem				, 090	, ".T."	, .T.					}	) // [10]
 
 	// Monta Tela principal
 	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo o Cacular a Sugestão de Compras,"	)	) 
 	aAdd(_aSays,OemToAnsi("conforme definição dos Parametros."									)	) 
 
-	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}	}	) //1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
-	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}	}	) //1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
-	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aParam,_cTitle,@_aRet,,,.T.,,,,"ZPECF043",.T.,.T.)	}	}	) //1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aParam,_cTitle,@_aRet,,,.T.,,,,"ZPECF043",.T.,.T.)	}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
 
 	// Exibe tela de parâmetros
-	FormBatch( _cCadastro, _aSays, _aButtons )
+	FormBatch( _cTitle, _aSays, _aButtons )
 
 	If _nRet <> 1
 
@@ -269,11 +271,12 @@ Local _cCodProdDe	:= ""
 Local _cCodProdAte	:= ""
 Local _cMarca		:= ""
 Local _cGrupo		:= ""
-Local cCobM			:= "" // Dias de Cobertura + Transit Time (Maritimo)
-Local cCobA			:= "" // Dias de Cobertura + Transit Time (Aereo)
+Local cCobM			:= ""	// Dias de Cobertura + Transit Time (Maritimo)
+Local cCobA			:= ""	// Dias de Cobertura + Transit Time (Aereo)
+Local cOrdem		:= ""
 
 Static _nPeriodo		:= 0
-Static _cMedidaTempo	:= "" // {"DIAS","MESES"}
+Static _cMedidaTempo	:= ""	// {"DIAS","MESES"}
 
 Begin Sequence
 
@@ -287,6 +290,18 @@ Begin Sequence
 	nTTimeA			:= _aRet[7]
 	_cData			:= DtoS(_aRet[8])
 	_cMedidaTempo	:= _aRet[9]
+	cOrdem			:= _aRet[10]
+
+	Do Case
+		Case cOrdem == "Em Pedido de Compras"
+			cOrdem := "PEDCOM"
+		Case cOrdem == "Em Pedido de Venda"
+			cOrdem := "PEDVEN"
+		Case cOrdem == "Sugestao de Compra Maritimo"
+			cOrdem := "SUGESMAR"
+		Case cOrdem == "Sugestao de Compra Aereo"
+			cOrdem := "SUGESAER"
+	EndCase
 
 	If _cMedidaTempo == "DIAS"
 
@@ -338,7 +353,7 @@ Begin Sequence
 
     For nPos := 1 To Len(aCampos)
 
-		If aCampos[nPos,Len(aCampos[nPos])]		//Valida se a coluna irá para o Browse
+		If aCampos[nPos,Len(aCampos[nPos])]	//Valida se a coluna irá para o Browse
 
             Aadd(aBrow,{ aCampos[nPos,4],;		//titulo
                             aCampos[nPos,2],;	//campo
@@ -431,9 +446,9 @@ Begin Sequence
     cQrySai += "                AND VS3.D_E_L_E_T_ = ' ' "																											+ CRLF
     cQrySai += "        WHERE   VS1.VS1_FILIAL = '" + FwXFilial("VS1") + "' "																						+ CRLF
     cQrySai += "                AND ( "																																+ CRLF
-    cQrySai += "                        (VS1.VS1_STATUS = '0' AND VS1.VS1_XBO = ' ') OR "																			+ CRLF //EM ANALISE
-    cQrySai += "                        (VS1.VS1_STATUS = '3') OR "																									+ CRLF //BLOQ. CRED
-    cQrySai += "                        (VS1.VS1_STATUS = '0' AND VS1.VS1_XBO = 'S') "																				+ CRLF //BO
+    cQrySai += "                        (VS1.VS1_STATUS = '0' AND VS1.VS1_XBO = ' ') OR "																			+ CRLF	//EM ANALISE
+    cQrySai += "                        (VS1.VS1_STATUS = '3') OR "																									+ CRLF	//BLOQ. CRED
+    cQrySai += "                        (VS1.VS1_STATUS = '0' AND VS1.VS1_XBO = 'S') "																				+ CRLF	//BO
     cQrySai += "                    ) "																																+ CRLF
     cQrySai += "                AND VS1.D_E_L_E_T_ = ' ' "																											+ CRLF
     cQrySai += "        GROUP BY VS3.VS3_CODITE "																													+ CRLF
@@ -512,7 +527,7 @@ Begin Sequence
     cQrySai += "        - NVL(PEDCOM.C7_QUANT,0) "																													+ CRLF
     cQrySai += "        + NVL(PEDVEN.VS3_QTDITE,0) "																												+ CRLF
     cQrySai += "		) >= 1 "																																	+ CRLF
-    cQrySai += "ORDER BY SUGESMAR DESC "																															+ CRLF
+    cQrySai += "ORDER BY "+cOrdem+" DESC "																															+ CRLF
 
 	nStatus := TCSqlExec(cQrySai)
 
@@ -551,7 +566,6 @@ Retorna a quantidade de dias úteis entre duas datas
     Retorno
         + Retorna a quantidade de dias úteis
 */ 
-
 Static Function CalcDias(dDataIni)
 
 Local aAreaDias		:= FWGetArea()
@@ -611,7 +625,7 @@ Return Max(nMeses, 0) // Garante que o retorno seja sempre 0 ou maior
 /*/
 Static Function ProcHist(_oSay)
 
-Local cProduto	:= (cAliasSai)->B1_COD // Obtém o código do produto posicionado
+Local cProduto	:= (cAliasSai)->B1_COD	// Obtém o código do produto posicionado
 Local cTitulo	:= "Histórico de Vendas - Produto: " + cProduto
 Local oColumn
 
@@ -658,7 +672,7 @@ Begin Sequence
 
     For nPos := 1 To Len(aCampos)
 
-		If aCampos[nPos,Len(aCampos[nPos])]		//Valida se a coluna irá para o Browse
+		If aCampos[nPos,Len(aCampos[nPos])]	//Valida se a coluna irá para o Browse
 
             Aadd(aBrow,{ aCampos[nPos,4],;		//titulo
                             aCampos[nPos,2],;	//campo
@@ -792,6 +806,7 @@ Return
 @type Static function
 /*/
 Static Function ZPECF30ITS(_lCarrega)
+
 Local _lRet			:= .T.
 Local _cCodItem		:= (cAliasSai)->B1_COD // Obtém o código do produto posicionado
 Local _cDescPRd		:= ""
