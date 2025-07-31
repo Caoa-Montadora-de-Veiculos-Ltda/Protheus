@@ -120,7 +120,6 @@ Begin Sequence
                 SCR->CR_STATUS := "05"
                 SCR->(MsUnlock())
                 _cStatus        := "3"              //Aprovado Aguardando NFS
-
             */
 
             Case SCR->CR_STATUS == "01"
@@ -148,7 +147,7 @@ Begin Sequence
 
             Case SCR->CR_STATUS == "02"
                 _lScr := ZPesqNivel( _cDoc, _cTipoDoc, SCR->CR_NIVEL)
-                If lScr == .T.
+                If _lScr == .T.
                     RecLock('SCR',.F.)
                     SCR->CR_STATUS	:= "05"
                     SCR->(MsUnlock())
