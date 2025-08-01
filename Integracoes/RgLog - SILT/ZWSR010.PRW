@@ -295,10 +295,10 @@ If (_cAlias)->(!EOF())
 			//oJsEnt['recebimento']['detalhe']              := ZWSR007ITE(oJsEnt, Alltrim((_cAlias)->D1_DOC), Alltrim((_cAlias)->D1_SERIE), cForn , cLoja ,_cAlias)
 			oJsEnt['recebimento']['detalhe']              := ZWSR007ITE(oJsEnt, Alltrim((_cAlias)->D1_DOC), Alltrim((_cAlias)->D1_SERIE), cForn , cLoja , _cDeposito, @_nItem, _cAlias,cCnpj)  //PEC069
 		
-			If lBotao
-				FWMsgRun(, {|| aResRg := zPostRg(oJsEnt) }, "Envio de Receb. Nf de Entrada", "Por favor aguarde...")
-			Else
+			If IsBlind()
 				aResRg := zPostRg(oJsEnt)
+			Else
+				FWMsgRun(, {|| aResRg := zPostRg(oJsEnt) }, "Envio de Receb. Nf de Entrada", "Por favor aguarde...")
 			EndIf
 
 			If aResRg[1] // Caso .T. faz alteracao do registro F1_XINTEG
