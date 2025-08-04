@@ -411,10 +411,6 @@ Local _nPos											As Numeric
 Local _aAuxPrd		:= {}							As Array
 Local _aAxuSZK		:= {}							As Array 
 
-Local _lAltera 		:= ALTERA 						As Logical
-Local _lInclui 		:= INCLUI  						As Logical
-
-
 Begin Sequence
 	SD2->(DbSetOrder(3))  //D2_FILIAL+D2_DOC+D2_SERIE+D2_CLIENTE+D2_LOJA+D2_COD+D2_ITEM         
 	_cItemPesq 	:= StrZero(val(_cItem),_nTamIt)   //para pesquisa                                                                                           
@@ -459,13 +455,8 @@ Begin Sequence
 	SC6->(DbGoto((_cAliasPesq)->NREGSC6))
 	SB1->(DbGoto((_cAliasPesq)->NREGSB1))
 
-	//Necessario pois neste momento ira pegar um dado existente no SB1 e exige informação
-	ALTERA 		:= .t.
-	INCLUI 		:= .F. 
-	_cRet 		:= AllTrim(E_MSMM(SB1->B1_DESC_P,36))  //MSMM(SB1->B1_DESC_P, nTamObserv)
+	_cRet 		:= AllTrim(MSMM(SB1->B1_DESC_P,36))  //MSMM(SB1->B1_DESC_P, nTamObserv)
 	_cDescriPrd := _cRet 
-	ALTERA 		:= _lAltera
-	INCLUI 		:= _lInclui
 
 	If Empty(_cDescriPrd)
 		Break 
