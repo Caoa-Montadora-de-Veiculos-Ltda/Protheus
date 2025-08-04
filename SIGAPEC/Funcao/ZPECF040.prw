@@ -430,7 +430,8 @@ Begin Sequence
     _cQuery += " 		WHERE SD2.D_E_L_E_T_ = ' ' "+ CRLF
     _cQuery += " 			AND SD2.D2_FILIAL BETWEEN '" + _cFilDe     + "' AND '" + _cFilAte     + "' " + CRLF
 	_cQuery += "    		AND SD2.D2_COD    BETWEEN '" + _cProdutoDe + "' AND '" + _cProdutoAte + "' " + CRLF 
-    _cQuery += " 			AND SD2.D2_CF     IN       " + FormatIn(_cCFVenda,";") + " " + CRLF
+    //_cQuery += " 			AND SD2.D2_CF     IN       " + FormatIn(_cCFVenda,";") + " " + CRLF // GAP407 - Conforme solicitado pelo Wandre, adicionadas a TES 789 e 549 (Garantia)
+	_cQuery += "			AND	( SD2.D2_TES IN ('789','549') OR SD2.D2_CF  IN " + FormatIn(_cCFVenda,";") + " ) " + CRLF // GAP407 - Conforme solicitado pelo Wandre, adicionadas a TES 789 e 549 (Garantia)
     _cQuery += " 			AND SD2.D2_EMISSAO <=     '" + DtOs(_dDataCurva)       + "'" + CRLF
     _cQuery += " 		GROUP BY D2_COD , TRUNC(MONTHS_BETWEEN(TO_DATE('" + DtOs(_dDataCurva) + "', 'YYYYMMDD'), TO_DATE(D2_EMISSAO, 'YYYYMMDD'))) " + CRLF
     _cQuery += "     	ORDER BY D2_COD " + CRLF
@@ -686,7 +687,8 @@ Begin Sequence
     _cQuery += "  				WHERE   SD2.D_E_L_E_T_ = ' ' "   + CRLF
     _cQuery += "  					AND SD2.D2_FILIAL BETWEEN  '" + _cFilDe + "' AND '" + _cFilAte + "'  "+ CRLF 
     _cQuery += "  					AND SD2.D2_EMISSAO BETWEEN ' ' AND '" + DtOs(_dDataCurva) +  "' " + CRLF
-    _cQuery += "  					AND SD2.D2_CF IN " + FormatIn(_cCFVenda,";") + " " + CRLF"
+    //_cQuery += "  					AND SD2.D2_CF IN " + FormatIn(_cCFVenda,";") + " " + CRLF" // GAP407 - Conforme solicitado pelo Wandre, adicionadas a TES 789 e 549 (Garantia)
+	_cQuery += "						AND	( SD2.D2_TES IN ('789','549') OR SD2.D2_CF  IN " + FormatIn(_cCFVenda,";") + " ) " + CRLF // GAP407 - Conforme solicitado pelo Wandre, adicionadas a TES 789 e 549 (Garantia)
     _cQuery += "  				GROUP BY SD2.D2_COD " + CRLF
     _cQuery += "  			) SD2SQLPRD " + CRLF
     _cQuery += "  			ON SD2SQLPRD.D2_COD = SB1.B1_COD " + CRLF 
