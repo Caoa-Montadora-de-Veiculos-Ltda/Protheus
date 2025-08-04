@@ -82,11 +82,11 @@ Begin Sequence
 	//ADD OPTION _aRotina TITLE "Aprovar" 				ACTION "ZFATF031AP" 				OPERATION 1 ACCESS 0
 	ADD OPTION _aRotina TITLE "Visualizar" 				ACTION "VIEWDEF.ZFATF031_MVC" 		OPERATION 2 ACCESS 0
 	ADD OPTION _aRotina TITLE "Incluir"    				ACTION "U_ZFT031SR()" 				OPERATION 3 ACCESS 0
-	ADD OPTION _aRotina TITLE "Alterar"    				ACTION "VIEWDEF.ZFATF031_MVC" 		OPERATION 4 ACCESS 0
+	ADD OPTION _aRotina TITLE "Gerar Nota "    			ACTION "VIEWDEF.ZFATF031_MVC" 		OPERATION 4 ACCESS 0
 	//ADD OPTION _aRotina TITLE "Excluir"    	ACTION "VIEWDEF.ZFATF031_MVC" 	OPERATION 5 ACCESS 0
 	ADD OPTION _aRotina TITLE "Cancelar" 				ACTION "U_ZFT031NC" 				OPERATION 7 ACCESS 0
 	//ADD OPTION _aRotina TITLE "Gerar Nota Remessa"   		ACTION "U_ZFT031NR" 				OPERATION 8 ACCESS 0
-	ADD OPTION _aRotina TITLE "Retornar Nota Remessa"   	ACTION "U_ZFT031RNF" 				OPERATION 9 ACCESS 0
+	ADD OPTION _aRotina TITLE "Retornar Nota "   		ACTION "U_ZFT031RNF" 				OPERATION 9 ACCESS 0
 	ADD OPTION _aRotina TITLE "Alcadas"   				ACTION "U_ZFT031VA" 				OPERATION 9 ACCESS 0
 
 	//ADD OPTION _aRotina TITLE "Imprimir" 				ACTION "VIEWDEF.ZFATF031_MVC" 		OPERATION 9 ACCESS 0
@@ -298,6 +298,7 @@ Local _aRet			:= {}											As ARRAY
 Local _aMsg 		:= {}											As ARRAY
 Local _lRet       	:= .F.											As LOGICAL
 Local _nPos 														As NUMERIC
+Local _lAchou														As LOGICAL
 
 Default _xCpoVld 	:= ""											
 Default _lVazio 	:= .T.   	//Indica que quando vazio na~valida	
@@ -378,8 +379,9 @@ Begin Sequence
 		Endif 
 	ElseIf 'ZZR_OPER' $ _xCampo  .And. _nOpc <> 3 //Atualizar numero da TES
 		_xCpoVld 	:= _oModel:GetValue("ZZR_OPER")
+		//Validar Tipo de Operaçãp
 		If Empty( _xCpoVld ) 
-			Aadd(_aMsg, "Operação é Obrigatorio !")
+			Aadd(_aMsg, "Tipo Operação é Obrigatorio !")
 			Break 
 		Endif 
 		SX5->(DbSetOrder(1)) // X5_FILIAL + X5_TABELA + X5_CHAVE
@@ -387,17 +389,32 @@ Begin Sequence
 			Aadd(_aMsg, "Tipo de Operacao "+_xCpoVld+" nao localizado !")
 			Break
 		Endif 
+		//Verificar se existe Motivo
 		_cMotivo 	:= _oModel:GetValue("ZZR_MOTIVO")
 		If Empty(_cMotivo)	
-			Aadd(_aMsg, "Necesario preencher campo Motivo para analise da operacao "+_xCpoVld+" !")
+			Aadd(_aMsg, "Necesario preencher campo Motivo para analise da operacao "+_cMotivo+" !")
 			Break
 		Endif 
-    	If !SX5->(MsSeek(FWxFilial("SX5") + "OM" + _xCpoVld))		//Tabela DJ é ref operação 
-			Aadd(_aMsg, "Nao localizado relacionamento do Tipo de Operacao "+_xCpoVld+" com Motivo !")
+    	If !SX5->(MsSeek(FWxFilial("SX5") + "SR" + _cMotivo))		//Tabela DJ é ref operação 
+			Aadd(_aMsg, "Nao localizado Motivo com codigo "+_cMotivo+" !")
 			Break
 		Endif 
-		If !AllTrim(_cMotivo) $ AllTrim(SX5->X5_DESCRI)
-			Aadd(_aMsg, "Tipo de Operacao "+_xCpoVld+" não relacionada a este cliente Motivo !")
+		//Verificar relacionamento Motixo X Tipo Operação
+    	If !SX5->(MsSeek(FWxFilial("SX5") + "OM" + _cMotivo))		//Tabela DJ é ref operação 
+			Aadd(_aMsg, "Nao localizado relacionamento do Tipo de Operacao para o Motivo"+_cMotivo+" !")
+			Break
+		Endif 
+		//Colocado em While pois pode existir mais de um motivo cadastrado 
+		_lAchou := .F.
+		While SX5->(!Eof()) .And. AllTrim(SX5->X5_TABELA) == "OM" .And. AllTrim(SX5->X5_CHAVE) == _cMotivo
+			If AllTrim(_xCpoVld) $ AllTrim(SX5->X5_DESCRI)
+				_lAchou := .T. 
+				Exit 
+			Endif 	
+			SX5->(dbSkip())
+		EndDo	
+		If !_lAchou 	
+			Aadd(_aMsg, "Tipo de Operacao "+_xCpoVld+" não relacionada a ao Motivo "+_cMotivo+" !")
 			Break
 		Endif 
 	ElseIf 'ZZR_FABMOD' $ _xCampo  .And. _nOpc <> 3
