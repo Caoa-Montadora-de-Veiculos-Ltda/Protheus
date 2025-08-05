@@ -125,8 +125,9 @@ Begin Sequence
     Endif 
     _aCpos  := {}
     If !Empty(_cGetOper)
-        _cWhere += " AND SX5.X5_CHAVE = '"+AllTrim(_cGetOper)+"' "
+        _cWhere += " AND SX5.X5_DESCRI LIKE '%"+AllTrim(_cGetOper)+"%' "
     Endif    
+    _cWhere := "%"+_cWhere+"%"
 
  	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
 		SELECT SX5.X5_CHAVE
@@ -140,6 +141,7 @@ Begin Sequence
             AND SX5.X5_TABELA       = %Exp:_cTabela%
             AND SX5.X5_CHAVE        = %Exp:AllTrim(_cMotivo)% 
             AND SX5.X5_DESCRI       <> ' '
+            %Exp:_cWhere%								
             ORDER BY 2			
 	EndSql
     If (_cAliasPesq)->(!EOF()) 
