@@ -30,14 +30,16 @@ Private aRotina As Array
 aRotina:= {}
 oDlg01 := MSDialog():New( 080,0-4,639,1274,"Portal Comercial",,,.F.,,,,,,.T.,,,.T. )
 oGrp01 := TGroup():New( 008,008,268,628,"",oDlg01,CLR_BLACK,CLR_WHITE,.T.,.F. )
-oBtn01 := TButton():New( 020,016,"Faturamento Atacado"   ,oGrp01,{|| FWMsgRun(, {|oSay| fLibPed( oSay )  }, "Faturamento"  , "Processando pedidos"     )} ,068,032,,,,.T.,,"",,,,.F. )
-oBtn03 := TButton():New( 020,094,"Cancelar Notas Fiscais",oGrp01,{|| FWMsgRun(, {|oSay| fCanNotas( oSay )}, "Cancelando NF", "Processando Cancelamento")} ,068,032,,,,.T.,,"",,,,.F. )
-oBtn04 := TButton():New( 020,171,"Devolver Notas Fiscais",oGrp01,{|| fDevNotas()}                                                                         ,068,032,,,,.T.,,"",,,,.F. )
-oBtn04 := TButton():New( 020,248,"TransmissÃ£o de Notas"  ,oGrp01,{|| SPEDNFe()}                                                                           ,068,032,,,,.T.,,"",,,,.F. )
+oBtn01 := TButton():New( 020,016,"Faturamento Atacado"      ,oGrp01,{|| FWMsgRun(, {|oSay| fLibPed( oSay )  }, "Faturamento"                    , "Processando pedidos"     )} ,068,032,,,,.T.,,"",,,,.F. )
+oBtn03 := TButton():New( 020,094,"Cancelar Notas Fiscais"   ,oGrp01,{|| FWMsgRun(, {|oSay| fCanNotas( oSay )}, "Cancelando NF"                  , "Processando Cancelamento")} ,068,032,,,,.T.,,"",,,,.F. )
+oBtn04 := TButton():New( 020,171,"Devolver Notas Fiscais"   ,oGrp01,{|| fDevNotas()}                                                                         ,068,032,,,,.T.,,"",,,,.F. )
+oBtn04 := TButton():New( 020,248,"TransmissÃ£o de Notas"    ,oGrp01,{|| SPEDNFe()}                                                                           ,068,032,,,,.T.,,"",,,,.F. )
 //oBtn04 := TButton():New( 020,325,"Incluir Pedido Venda"  ,oGrp01,{|| fVisuPed("SC5",aRotina,3,Nil,Nil,Nil)}                                               ,068,032,,,,.T.,,"",,,,.F. )
-oBtn04 := TButton():New( 020,325,"Pedidos Venda"         ,oGrp01,{|| MATA410()}                                                                           ,068,032,,,,.T.,,"",,,,.F. )
+oBtn04 := TButton():New( 020,325,"Pedidos Venda"            ,oGrp01,{|| MATA410()}                                                                           ,068,032,,,,.T.,,"",,,,.F. )
 //GAP167  Previsao de Faturamento
-oBtn06 := TButton():New( 020,405,"Previsao Venda"        ,oGrp01,{|| FWMsgRun(, {|oSay| U_ZFATF025( oSay )  }, "Previsao Faturamento"  , "Selecionando Previsao"     )} ,068,032,,,,.T.,,"",,,,.F. )  
+oBtn06 := TButton():New( 020,405,"Previsao Venda"           ,oGrp01,{|| FWMsgRun(, {|oSay| U_ZFATF025( oSay )  }, "Previsao Faturamento"        , "Selecionando Previsao"     )} ,068,032,,,,.T.,,"",,,,.F. )  
+oBtn07 := TButton():New( 020,485,"Sol. Remessa Veiculo"     ,oGrp01,{|| FWMsgRun(, {|oSay| U_ZFATF031_MVC(  )  }  , "Solicitação Remessa Veiculo" , "Solicitação Remessa Veiculo"     )} ,068,032,,,,.T.,,"",,,,.F. )  
+
 oDlg01:Activate(,,,.T.)
 
 StartJob("U_CMVAUT04", GetEnvServer(), .F.)//, cEmpAnt, cFilAnt)

@@ -206,6 +206,7 @@ Begin Sequence
 		_oStr1:RemoveField( 'ZZR_TRANSP' )
 		_oStr1:RemoveField( 'ZZR_FABMOD' )
 		_oStr1:RemoveField( 'ZZR_OBSNFS' )
+		_oStr1:RemoveField( 'ZZR_LIMRET' )
 
 	Else  //CASO NÃO FOR INCLUSÃO DESABILITAR ESTES CAMPOS 
 		_oStr1:SetProperty('ZZR_CODCLI'	,MVC_VIEW_CANCHANGE,.F.)
@@ -353,8 +354,13 @@ Begin Sequence
 		SF4->(DbSetOrder(1))
 		If !SF4->(MsSeek(FWxFilial("SF4")+_xCpoVld)) 
 			Aadd(_aMsg, "Não localizado TES "+_xCpoVld+" para a geração da Nota Fiscal de Remessa !")
+			Break 
     	Endif
-	ElseIf 'ZZR_MOTIVO' $ _xCampo 
+		If !Empty(SF4->F4_TESDV) .And. 	SF4->F4_XPRZRET <= 0
+			Aadd(_aMsg, "TES "+_xCpoVld+" possui TES de Devolução, mas não informado Prazo de Retorno na TES, Necessário informar !")
+			Break
+		Endif 
+ 	ElseIf 'ZZR_MOTIVO' $ _xCampo 
 		_xCpoVld 	:= _oModel:GetValue("ZZR_MOTIVO")
 		If !Empty(_xCpoVld)
 			_aRet := FWGetSX5( "SR", _xCpoVld )  
@@ -456,6 +462,12 @@ Begin Sequence
 				Break 
 			Endif 
 		Endif	
+	ElseIf 'ZZR_DTRCLI' $ _xCampo  
+		_xCpoVld 	:= _oModel:GetValue("ZZR_DTRCLI")
+		If !Empty( _xCpoVld ) .And. _xCpoVld < Date()
+			Aadd(_aMsg, "Data Retorno do Cliente "+DtoC(_xCpoVld)+" não pode ser menor que a dataAtual !")
+			Break 
+		Endif	
 	Endif
 	_lRet := .T. 
 
@@ -483,8 +495,12 @@ Local _oModel  		:= FWModelActive()									As OBJECT
 Local _oModelZZR   	:= _oModel:getmodel('ZZR_MASTER')					As OBJECT
 Local _lRet        	:= .F.												As LOGICAL 
 Local _nOpc        	:= _oModel:GetOperation()							As NUMERIC
-Local _aValid 		:= {}												As ARRAY
 Local _nPos 															As NUMERIC
+
+Local _aValid 		:= {}												As ARRAY
+
+Local _cObsNf		:= ""												As CHARACTER
+Local _cObs			:= ""												As CHARACTER
 
 Begin Sequence 
 	Aadd(_aValid, "ZZR_CODCLI")
@@ -499,6 +515,7 @@ Begin Sequence
 	Aadd(_aValid, "ZZR_TPFRET")
 	Aadd(_aValid, "ZZR_TRANSP")
 	Aadd(_aValid, "ZZR_VALOR")
+	Aadd(_aValid, "ZZR_DTRCLI")
 	
 	//Validar se os campos estão preenchido pois devido a uma estratagia de inclusão e alteração nem todos os campos são obrigatorios		
 	For _nPos := 1 To Len(_aValid)
@@ -506,6 +523,19 @@ Begin Sequence
 			Break
 		Endif 
 	Next _nPos
+	//Ajustar observação da NF para não conter acentos 
+	_cObsNf := AllTrim(_oModelZZR:GetValue("ZZR_OBSNFS")) 
+	If !Empty(_cObsNf)
+		_cObsNf := Upper(FwNoAccent( _cObsNf ))
+	Endif 
+	_cObs := AllTrim(_oModelZZR:GetValue("ZZR_OBS")) 
+	If !Empty(_cObsNf)
+		_cObs := Upper(FwNoAccent( _cObs ))
+	Endif 
+
+	_oModelZZR:SetValue("ZZR_OBSNFS"	, _cObsNf) 
+	_oModelZZR:SetValue("ZZR_OBS"		, _cObs) 
+
 	_lRet       	:= .T.										
 End Sequence 
 Return _lRet
@@ -614,7 +644,7 @@ Local _aUsuario																	As ARRAY
 		If _nDiasEntrega <= 0 	
 			_nDiasEntrega	:= _nDiasDefault
 		Endif 
-		_oModel:SetValue("ZZR_LIMRET"	, _nDiasEntrega )
+		//_oModel:SetValue("ZZR_LIMRET"	, _nDiasEntrega )
 		_oModel:SetValue("ZZR_USUINC"	, RetCodUsr() )
 		_oModel:SetValue("ZZR_HRINC"	, SubsTr(Time(),1,5) )
 		_oModel:SetValue("ZZR_NOMINC"	, SubsTr(USRRETNAME(RetCodUsr()),1,TamSX3("ZZR_NOMINC")[1]) )
@@ -666,7 +696,12 @@ Local _aUsuario																	As ARRAY
 	ElseIf 'ZZR_TES' $ _xCampo  //Atualizar numero da TES
 		_cTES 	:= _oModel:GetValue("ZZR_TES")
 		SF4->(DbSetOrder(1)) 	//F4_FILIAL+F4_CODIGO
-		SF4->(MsSeek(FWxFilial("SF4"+_cTES))) 
+		If SF4->(MsSeek(FWxFilial("SF4"+_cTES))) 
+			_nDiasEntrega := SF4->F4_XPRZRET
+		Else 
+			_nDiasEntrega := 0 
+		Endif 	
+		_oModel:SetValue("ZZR_LIMRET"	, _nDiasEntrega )
 		_cRet := _oModel:SetValue("ZZR_CF"	, SF4->F4_CF )
 	ElseIf 'ZZR_OPER' $ _xCampo  //Atualizar numero da OPERAÇÃO E tes TES
 		_cCodProd 	:= _oModel:GetValue("ZZR_PRODUT")
@@ -678,12 +713,16 @@ Local _aUsuario																	As ARRAY
 			If !Empty(_cTES)
 				SF4->(DbSetOrder(1))
 				If SF4->(MsSeek(FWxFilial("SF4")+_cTES)) 
+					_nDiasEntrega := SF4->F4_XPRZRET
 					_oModel:SetValue("ZZR_TES"		, _cTES )
-					_oModel:SetValue("ZZR_CF"		, SF4->F4_CF )  
+					_oModel:SetValue("ZZR_CF"		, SF4->F4_CF )
+					_oModel:SetValue("ZZR_LIMRET"	, _nDiasEntrega )
     			Endif
 			Else 
+				_nDiasEntrega	:= 0
 				_oModel:SetValue("ZZR_TES"		, Space(TamSX3("ZZR_TES")[1]) )
 				_oModel:SetValue("ZZR_CF"		, Space(TamSX3("F4_CF")[1]) )  
+				_oModel:SetValue("ZZR_LIMRET"	, _nDiasEntrega )
 			Endif 
 			_cRet := _cTES
 		Endif 
@@ -774,6 +813,8 @@ Local _cNumPed		:= ""													As CHARACTER
 Local _cMsg 		:= ""													As CHARACTER
 Local _cNota		:= ""													As CHARACTER
 Local _cStatus 		:= ""													As CHARACTER
+Local _cObsNf		:= ""													As CHARACTER
+Local _cObs			:= ""													As CHARACTER
 
 Local _aMsg			:= {}													As ARRAY
 
@@ -786,8 +827,26 @@ Local _lRet																	As LOGICAL
 
 Begin Sequence 
 	Begin Transaction 	
-		//Gerar Pedido 
-		_lRet := ZFCriaPV( @_cNumPed, @_nTotalPV, @_aMsg, @_oSay )
+		//Ajustar observação da NF para não conter acentos 
+		_cObsNf := Upper(AllTrim(ZZR->ZZR_OBSNFS)) 
+		If !Empty(_cObsNf)
+			_cObsNf := FwNoAccent( _cObsNf )
+		Endif 
+		_cObs 	:= Upper(AllTrim(ZZR->ZZR_OBS)) 
+		If !Empty(_cObs)
+			_cObs := FwNoAccent( _cObs )
+		Endif 
+	
+    	If RecLock('ZZR', .F.)
+			ZZR->ZZR_OBSNFS	:= _cObsNf
+			ZZR->ZZR_OBS	:= _cObs
+			ZZR->(MsUnLock())
+
+			//Gerar Pedido 
+			_lRet := ZFCriaPV( @_cNumPed, @_nTotalPV, @_aMsg, @_oSay )
+		Else
+			_lRet := .F.  	
+		Endif 		
 		//Gerar nota
 		If _lRet 
 			_lRet := ZFCriaNFS( _cNumPed, _nTotalPV, _cSerieNF, @_cNota, @_aMsg, @_oSay)
@@ -888,7 +947,8 @@ Begin Sequence
 	Aadd( _aCabSC5, { "C5_TRANSP" 	, _cCodTransp   							, Nil } )    
 	Aadd( _aCabSC5, { "C5_VOLUME1" 	, ZZR->ZZR_QUANT   							, Nil } )    
 	Aadd( _aCabSC5, { "C5_ESPECI1" 	, _cEspecie   								, Nil } )    
-	Aadd( _aCabSC5, { "C5_OBS" 		, ZZR->ZZR_OBS   								, Nil } )        
+	Aadd( _aCabSC5, { "C5_OBS" 		, ZZR->ZZR_OBS   							, Nil } )       
+	Aadd( _aCabSC5, { "C5_XMENSER" 	, ZZR->ZZR_OBSNF   							, Nil } )       
 
 	//processar os itens
 	_cItem		:= CriaVar("C6_ITEM")
@@ -1257,6 +1317,7 @@ Static Function	FAtuNFSVV1(_cTipoNota, _cNota, _cSerieNF, _cChassi, _aMsg, _oSay
 Local _lRet			:= .F. 															As Logical 
 Local _cCodProp		:= ZZR->ZZR_CODCLI												As CHARACTER
 Local _cLojaProd	:= ZZR->ZZR_LOJCLI												As CHARACTER
+Local _cAliasPesq  	:= GetNextAlias()												As CHARACTER
 
 Default _cNota 		:= "" 
 Begin Sequence 
@@ -1274,15 +1335,106 @@ Begin Sequence
 	//0=Estoque;1=Vendido;2=Em Transito;3=Remessa;4=Consignado;5=Transferido;6=Reservado;7=Progresso;8=Pedido                         
 	VV1->(RecLock('VV1', .F.))
     If _cTipoNota == "S" .And. VV1->VV1_SITVEI <> "3" 
-		VV1->VV1_SITVEI	 := "3"
-		VV1->VV1_PROATU := _cCodProp  // Proprietario Atual
-		VV1->VV1_LJPATU := _cLojaProd  // Loja do Proprietario Atual
+		VV1->VV1_SITVEI	 	:= "3"
+		VV1->VV1_PROATU 	:= _cCodProp  // Proprietario Atual
+		VV1->VV1_LJPATU 	:= _cLojaProd  // Loja do Proprietario Atual
+		VV1->VV1_ULTMOV 	:= "S"
     ElseIf _cTipoNota == "E" .And. VV1->VV1_SITVEI <> "0" 
-		VV1->VV1_SITVEI	 := "0"
-		VV1->VV1_PROATU := " "  // Proprietario Atual
-		VV1->VV1_LJPATU := " "  // Loja do Proprietario Atual
+		VV1->VV1_SITVEI	 	:= "0"
+		VV1->VV1_PROATU 	:= " "  // Proprietario Atual
+		VV1->VV1_LJPATU 	:= " "  // Loja do Proprietario Atual
+		VV1->VV1_ULTMOV 	:= "E"
 	Endif 	
 	VV1->(MsUnlock())
+	//Atualizar tabela apoio para descrição na nota
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+        SELECT  ISNULL( SD2.R_E_C_N_O_, 0)  AS  NREGSD2
+				,ISNULL( SF2.R_E_C_N_O_, 0) AS  NREGSF2
+				,ISNULL( SC5.R_E_C_N_O_, 0) AS  NREGSC5
+				,ISNULL( VV2.R_E_C_N_O_, 0) AS  NREGVV2
+        FROM %Table:SD2% SD2
+		JOIN %Table:SF2% SF2
+			ON  SF2.%NotDel% 
+			AND SF2.F2_FILIAL 	= %xFilial:SF2%
+			AND SF2.F2_DOC		= SD2.D2_DOC 	
+			AND SF2.F2_SERIE	= SD2.D2_SERIE 
+			AND SF2.F2_CLIENTE 	= SD2.D2_CLIENTE
+			AND SF2.F2_LOJA 	= SD2.D2_LOJA	
+			AND SF2.F2_FORMUL	IN (' ', 'S') 
+			AND SF2.F2_TIPO		IN (' ', 'N')	
+		JOIN %Table:SC5% SC5
+			ON  SC5.%NotDel% 
+			AND SC5.C5_FILIAL 	= %xFilial:SC5%
+			AND SC5.C5_NUM		= %Exp:ZZR->ZZR_PEDIDO% 
+		JOIN %Table:VV2% VV2
+			ON  VV2.%NotDel% 
+			AND VV2.VV2_FILIAL 	= %xFilial:VV2%
+			AND VV2.VV2_CODMAR	= %Exp:VV1->VV1_CODMAR% 
+			AND VV2.VV2_MODVEI	= %Exp:VV1->VV1_MODVEI% 
+			AND VV2.VV2_SEGMOD	= %Exp:VV1->VV1_SEGMOD% 
+        WHERE SD2.%NotDel% 
+            AND SD2.D2_FILIAL 	= %xFilial:SD2%
+            AND SD2.D2_DOC 		= %Exp:ZZR->ZZR_NFSREM% 
+            AND SD2.D2_SERIE 	= %Exp:ZZR->ZZR_NFSSER% 
+            AND SD2.D2_CLIENTE 	= %Exp:ZZR->ZZR_CODCLI% 
+            AND SD2.D2_LOJA 	= %Exp:ZZR->ZZR_LOJCLI% 
+	EndSql
+	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGSD2 == 0
+		Aadd(_aMsg, "Nao localizado relacionamento NF/Pedido para o Chassi Chassi "+ZZR->ZZR_CHASSI+" ref a Nota, "+_cNota)
+		Break
+	Endif 
+
+	SF2->(DbGoto((_cAliasPesq)->NREGSF2))
+	SD2->(DbGoto((_cAliasPesq)->NREGSD2))
+	VV2->(DbGoto((_cAliasPesq)->NREGVV2))
+	SC5->(DbGoto((_cAliasPesq)->NREGSC5))
+	If SC5->C5_XTIPVEN $ "02/03/04"
+		_cEstadoVei := "1"
+	Else
+		_cEstadoVei := "0"		//ceiculo novo
+	Endif
+
+	RecLock( "CD9", .T. )
+		CD9->CD9_FILIAL := SD2->D2_FILIAL
+		CD9->CD9_TPMOV  := "S"
+		CD9->CD9_DOC    := SD2->D2_DOC
+		CD9->CD9_SERIE  := SD2->D2_SERIE
+		CD9->CD9_ESPEC  := SF2->F2_ESPECIE
+		CD9->CD9_CLIFOR := SD2->D2_CLIENTE
+		CD9->CD9_LOJA   := SD2->D2_LOJA
+		CD9->CD9_ITEM   := SD2->D2_ITEM
+		CD9->CD9_COD    := SD2->D2_COD
+		CD9->CD9_TPOPER := _cEstadoVei//Tipo de Operação
+		CD9->CD9_CHASSI := VV1->VV1_CHASSI //Chassi
+		CD9->CD9_CORDE  := AllTrim( POSICIONE( "VVC", 1, xFilial( "VVC" ) + VV1->VV1_CODMAR + VV1->VV1_CORVEI, "VVC_GRUCOR" ) ) //Código da Cor segundo as regras de pré-cadastro do DENATRAN.
+		CD9->CD9_CODCOR := ALLTRIM(VV2->VV2_COREXT) + SUBSTR(VV2->VV2_CORINT,1,1)
+		//CD9->CD9_CODCOR := AllTrim( POSICIONE( "VVC", 1, xFilial( "VVC" ) + VV1->VV1_CODMAR + VV1->VV1_CORVEI, "VVC_GRUCOR" ) ) //Codigo da cor definido pela montadora
+		CD9->CD9_DSCCOR := AllTrim( POSICIONE( "VVC", 1, xFilial( "VVC" ) + VV1->VV1_CODMAR + VV1->VV1_CORVEI, "VVC_DESCRI" ) ) //Descrição da Cor
+		CD9->CD9_POTENC := cValToChar( VV2->VV2_POTMOT ) //Potência máxima do motor do veículo em cavalo vapor (CV - potência veículo).
+		CD9->CD9_CM3POT := VV2->VV2_CM3 //Capacidade voluntária do motor expressa em centímetros cúbicos (CC - cilindradas).
+		CD9->CD9_PESOLI := SF2->F2_PLIQUI //Peso Liquido
+		CD9->CD9_PESOBR := SF2->F2_PBRUTO //Peso Bruto
+		CD9->CD9_SERIAL := VV1->VV1_SERMOT //Serial (série)
+		CD9->CD9_TPCOMB := FDeParaComb( VV1->VV1_COMVEI ) //Tipo Combustível
+		CD9->CD9_NMOTOR := VV1->VV1_NUMMOT //Numero do Motor
+		CD9->CD9_CMKG   := cValToChar( VV2->VV2_CAPTRA ) //CMT - Capacidade máxima de tração - em toneladas.
+		CD9->CD9_DISTEI := cValToChar( VV2->VV2_DISEIX ) //Distancia entre eixos
+		CD9->CD9_RENAVA := Val( VV1->VV1_RENAVA ) //Renavam
+		CD9->CD9_ANOMOD := Val( AllTrim( SubStr( VV1->VV1_FABMOD, 5, 4 ) ) ) //Ano Modelo
+		CD9->CD9_ANOFAB := Val( AllTrim( SubStr( VV1->VV1_FABMOD, 1, 4 ) ) ) //Ano Frabricação
+		CD9->CD9_TPPINT := AllTrim( POSICIONE( "VVC", 1, xFilial( "VVC" ) + VV1->VV1_CODMAR + VV1->VV1_CORVEI, "VVC_TIPCOR" ) ) //Tipo de Pintura 1 = Solida; 2 = Metalica
+		CD9->CD9_TPVEIC := VV2->VV2_TIPVEI //Tipo de Veículo 06 = Automovel; 14 = Caminhao; 07 = Microonibus; 08 = Onibus; 10 = Reboque; 17 = C Trator
+		CD9->CD9_ESPVEI := AllTrim( POSICIONE( "VVE", 1, xFilial( "VVE" ) + VV2->VV2_ESPVEI, "VVE_ESPREN") ) //Espécie de Veículo 02 = Carga; 04 = Corrida; 06 = Especial; 03 = Misto; 01 = Passageiro; 05 = Tracao
+		CD9->CD9_CONVIN := IIF( VV1->VV1_PROVEI $ "01", "N", "R" ) //Informe se o veículo tem VIN (chassi) remarcado. 1 = Importado; 2 = Nacional
+		CD9->CD9_CONVEI := "1" //Condição do Veículo 1 = Acabado; 2 = Inacabado; 3 = Semi-acabado
+		CD9->CD9_CODMOD := VV2->VV2_MODFAB
+		CD9->CD9_CILIND := cValToChar( VV2->VV2_CILMOT ) //Cilindradas
+		CD9->CD9_TRACAO := cValToChar( VV2->VV2_CAPTRA ) //Máxima Tração
+		CD9->CD9_LOTAC  := VV2->VV2_QTDPAS //Quantidade máxima permitida de passageiros sentados, inclusive motorista.
+		CD9->CD9_RESTR  := "0" //Restrição
+		CD9->( MsUnLock() )
+	CD9->( MsUnLock() )
+
 
 	//If !VV1->VV1_IMOBI $ " 0"  
 	//	Aadd(_aMsg, "Nao foi bloqueado Chassi "+ZZR->ZZR_CHASSI+" ref a Nota, "+_cNota)
@@ -1336,6 +1488,36 @@ Local cXUltOpe   := "" // Ultima Operacao Realizada no Veiculo
 End Sequence 
 Return _lRet
 
+
+//Funcionalidade de para combustivel
+Static Function FDeParaComb( _cCombVV1 )
+Local _cRetorno := ""
+
+	Do Case
+	Case _cCombVV1 == "0" ; _cRetorno := "02" // Gasolina
+	Case _cCombVV1 == "1" ; _cRetorno := "01" // Alcool
+	Case _cCombVV1 == "2" ; _cRetorno := "03" // Diesel
+	Case _cCombVV1 == "3" ; _cRetorno := "15" // Gas Natural
+	Case _cCombVV1 == "4" ; _cRetorno := "16" // Alcool/Gasolina
+	Case _cCombVV1 == "5" ; _cRetorno := "17" // Alcool/Gasolina/GNV
+	Case _cCombVV1 == "9" ; _cRetorno := ""// Sem Combustivel
+	Case _cCombVV1 == "A" ; _cRetorno := "04" // Gasogenio
+	Case _cCombVV1 == "B" ; _cRetorno := "05" // Gas Metano
+	Case _cCombVV1 == "C" ; _cRetorno := "06" // Eletrico/Fonte Interna
+	Case _cCombVV1 == "D" ; _cRetorno := "07" // Eletrico/Fonte Externa
+	Case _cCombVV1 == "E" ; _cRetorno := "08" // Gasol/Gas Natural Combustivel
+	Case _cCombVV1 == "F" ; _cRetorno := "09" // Alcool/Gas Natural Combustivel
+	Case _cCombVV1 == "G" ; _cRetorno := "10" // Diesel/Gas Natural Combustivel
+	Case _cCombVV1 == "H" ; _cRetorno := "12" // Alcool/Gas Natural Veicular
+	Case _cCombVV1 == "I" ; _cRetorno := "13" // Gasolina/Gas Natural Veicular
+	Case _cCombVV1 == "J" ; _cRetorno := "14" // Diesel/Gas Natural Veicular    
+	Case _cCombVV1 == "K" ; _cRetorno := "18" // Gasolina/Eletrico
+	Case _cCombVV1 == "L" ; _cRetorno := "19" // Gasolina/Alcool/Eletrico
+	EndCase 
+
+Return _cRetorno
+
+
 //Atualização VV1 na emissão da Nota de Saida
 Static Function	FAtuNFSZZR(_cTipoDoc, _cNumPed, _cNota, _cSerieNF, _cChassi, _cStatus, _cMsg)	// Verifica se ja houve entrada do Veículo, Verificando Ativo Imobilizado
 Local _cObs			:= ""				As CHARACTER
@@ -1385,7 +1567,7 @@ Local _lAtualizaSCR 	:= .T. 												As LOGICAL
 Local _cQuery																As CHARACTER
 Local _nStatus																As NUMERIC
 
-	If !ZZR->ZZR_STATUS $ " 0123" .Or. !Empty(ZZR->ZZR_NFSREM)  .And. !Empty(ZZR->ZZR_NFERET)
+	If !ZZR->ZZR_STATUS $ " 0123" .Or. !Empty(ZZR->ZZR_NFSREM)  .Or. !Empty(ZZR->ZZR_NFERET)
 		FWAlertWarning("Não permitido cancelar processo nesta fase !","ATENCAO")
 		Return Nil  
 	Endif
@@ -2067,9 +2249,9 @@ Função validar chassi veiculo VV1
 
 /*/
 Static Function FLiberaChassi(_cChassi, _aMsg)
-Local _lRet 		:= .F.
-Local _cAliasPesq  	:= GetNextAlias()
-Local _oVeiculos  	:= DMS_Veiculo():New()
+Local _lRet 		:= .F.												As LOGICAL
+Local _cAliasPesq  	:= GetNextAlias()									As CHARACTER
+Local _oVeiculos  	:= DMS_Veiculo():New()								As OBJECT
 
 Begin Sequence 
 	If Empty( _cChassi ) 
