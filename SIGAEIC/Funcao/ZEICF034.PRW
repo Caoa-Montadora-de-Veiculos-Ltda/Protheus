@@ -23,83 +23,104 @@ EIC	- Modulo
 F 	- Função
 034 - Sequencial
 /*/
-User Function ZEICF034(SW2->W2_PO_NUM)
+User Function ZEICF034()
 Local _lRet			:= .F.
 Local _Encer        := ' '
 Local _cAlias 		:= GetNextAlias()
 Local _cB1cod       := " "
+Local _cQuery       := " "
 Local _cQy	        := " "
-Local _cAliasPr     := "PRO"
+Local _cAliasPro    := "PRO"
+//Local _cPO_NUM      := " "
+Local _aPergs       := {}
+Local _aRet		    := {}
 
 Private _cLogWrite  := " "
 Private _cStatus    := " Erro "
+Private _cProcde    := " "
+Private _cProcate   := " "
 
-	BeginSql Alias _cAlias
+    DbSelectArea("SW6")
 
-		SELECT W6_FILIAL,W6_PO_NUM,W7_NCM,W7_COD_I,SW7.R_E_C_N_O_ NREGSW7,W8_TEC,W8_COD_I,SW8.R_E_C_N_O_ NREGSW8 
-		FROM %table:SW6% SW6
-		INNER JOIN %table:SW7% SW7
-		ON W6_FILIAL  = %XFilial:SW7%   
-		AND W6_PO_NUM = %Exp:W7_PO_NUM%
-		AND SW7.%notDel%
-		INNER JOIN %table:SW8% SW8
-		ON W6_FILIAL  = %XFilial:SW7% 
-		AND W6_PO_NUM = %Exp:W8_PO_NUM%
-		AND SW8.%notDel%
-		WHERE SW6.W6_FILIAL    = %XFilial:SW6% 
-		    AND SW6.W6_NF_ENT  = %Exp:_Encer%
-            AND SW6.W6_PO_NUM  = %Exp:SW2->W2_PO_NUM%
-		AND SW6.%notDel%
+    aAdd(_aPergs, {1 ,"Processo De"	 ,Space(TamSX3("W6_PO_NUM")[1]),""	,""    ,"SW6_1" ,""    ,080,.F. })
+    aAdd(_aPergs, {1 ,"Processo Até" ,Space(TamSX3("W6_PO_NUM")[1]),""	,".T." ,"SW6_1" ,".T." ,080,.F. })
 
-	EndSql
+    while ParamBox( _aPergs ,"Informar processo para verificar NCM" ,@_aRet )
 
-    (_cAlias)->(dbGoTop())  
+        _cProcde  := _aRet[1]
+        _cProcate := _aRet[2]
 
-    If !(_cAlias)->(Eof()) 
+        if Empty(_cProcde) .or. Empty(_cProcate)
+            Return()
+        EndIf
+
+        _cQuery := " "
+		_cQuery += "SELECT W6_FILIAL,W6_PO_NUM"//,SW7.W7_PO_NUM,SW7.W7_NCM,SW7.W7_COD_I,SW7.R_E_C_N_O_ NREGSW7,SW8.W8_TEC,SW8.W8_COD_I,SW8.R_E_C_N_O_ NREGSW8" 
+		_cQuery += " FROM " + RetSqlName("SW6") + " SW6"
+		/*_cQuery += " INNER JOIN " + RetSqlName("SW7") + " SW7" 
+		_cQuery += " ON W6_FILIAL  = '" + XFilial("SW7") + "' "  
+		_cQuery += " AND W6_PO_NUM = '" + SW7->W7_PO_NUM  + "' "
+		_cQuery += " AND SW7.D_E_L_E_T_ = ' '"
+		_cQuery += " INNER JOIN " + RetSqlName("SW8") + " SW8" 
+		_cQuery += " ON W6_FILIAL  = '" + XFilial("SW8") + "' "  
+		_cQuery += " AND W6_PO_NUM = '" + SW8->W8_PO_NUM  + "' "
+		_cQuery += " AND SW8.D_E_L_E_T_ = ' '"*/
+		_cQuery += " WHERE SW6.W6_FILIAL= '" + XFilial("SW6") + "' "
+		_cQuery += "     AND SW6.W6_NF_ENT = '" + _Encer + "' "
+        _cQuery += "     AND SW6.W6_PO_NUM BETWEEN '"+ _cProcde +"' AND '"+ _cProcate +"' "
+        _cQuery += " AND SW6.D_E_L_E_T_ = ' '"
+
+        TcQuery _cQuery new alias (_cAlias)
+
+       (_cAlias)->(dbGoTop())   
+
+       If !(_cAlias)->(Eof()) 
  
-        //Posicionar na SW7 ou SW8 para gravar os dados
-        //IPO400MNU - criar opção no menu
-        _cQy := " SELECT B1_COD,B1_POSIPI "   + CRLF 
-        _cQy += "  FROM " + RetSQLName("SB1") + CRLF 
-        _cQy += " WHERE " + CRLF 
-        _cQy += " 	D_E_L_E_T_ = ' ' " + CRLF 
-        _cQy += "   AND B1_FILIAL = '" + xfilial('SB1') + "' " + CRLF 
-        _cQy += "   AND B1_COD    = '" + _cAlias->(W7_COD_I)   + "' "   + CRLF  
+            //Posicionar na SW7 ou SW8 para gravar os dados
+            //IPO400MNU - criar opção no menu
+            _cQy := " SELECT B1_COD,B1_POSIPI "   + CRLF 
+            _cQy += "  FROM " + RetSQLName("SB1") + CRLF 
+            _cQy += " WHERE " + CRLF 
+            _cQy += " 	D_E_L_E_T_ = ' ' " + CRLF 
+            _cQy += "   AND B1_FILIAL = '" + xfilial('SB1') + "' " + CRLF 
+            _cQy += "   AND B1_COD    = '" + _cAlias->(W7_COD_I)   + "' "   + CRLF  
 
-        TcQuery _cQy new Alias (_cAliasPro)
+            TcQuery _cQy new Alias (_cAliasPro)
 
-        cB1cod := (_cAliasPro)->B1_COD
-        
-        SW7->(DbGoto((_cAlias)->NREGSW7))
+            _cB1cod := (_cAliasPro)->B1_COD
+            
+            SW7->(DbGoto((_cAlias)->NREGSW7))
 
-        IF !Empty(cB1cod) .AND. (_cAliasPro)->B1_POSIPI <> SW7->W7_NCM 
+            IF !Empty(_cB1cod) .AND. (_cAliasPro)->B1_POSIPI <> SW7->W7_NCM 
 
-            //SW7->(RecLock("SW6",.F.))
-			//SW7->W7_NCM := SB1->B1_POSIPI
-			//SW7->(MsUnLock())
-            //MsgInfo("Separador do arquivo invalido!!! " + cSeparador)
-            _cLogWrite += ("Erro NCM diferente na SW7 ")
-            GERALOG()
-            Return
+                //SW7->(RecLock("SW6",.F.))
+                //SW7->W7_NCM := SB1->B1_POSIPI
+                //SW7->(MsUnLock())
+                //MsgInfo("Separador do arquivo invalido!!! " + cSeparador)
+                _cLogWrite += ("Erro NCM diferente na SW7 ")
+                GERALOG()
+                Return
 
-        ENDIF
+            ENDIF
 
-        SW8->(DbGoto((_cAlias)->NREGSW8))
+            SW8->(DbGoto((_cAlias)->NREGSW8))
 
-        IF !Empty(cB1cod) .AND. (_cAliasPro)->B1_POSIPI <> SW8->W8_TEC 
+            IF !Empty(_cB1cod) .AND. (_cAliasPro)->B1_POSIPI <> SW8->W8_TEC 
 
-            //SW8->(RecLock("SW6",.F.))
-			//SW8->W8_TEC := SB1->B1_POSIPI
-			//SW8->(MsUnLock())
-            _cLogWrite += ("Erro NCM diferente na SW8 ")
-            GERALOG()
-            Return
+                //SW8->(RecLock("SW6",.F.))
+                //SW8->W8_TEC := SB1->B1_POSIPI
+                //SW8->(MsUnLock())
+                _cLogWrite += ("Erro NCM diferente na SW8 ")
+                GERALOG()
+                Return
 
-        ENDIF
+            ENDIF
 
-        (_cAliasPro)->(DbCloseArea())
+            (_cAliasPro)->(DbCloseArea())
 
-    Endif 
+        Endif
+
+    Enddo 
 
     If Select(_cAlias) <> 0
         (_cAlias)->(DbCloseArea())
