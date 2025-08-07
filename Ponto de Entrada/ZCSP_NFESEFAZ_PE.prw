@@ -659,7 +659,7 @@ Local _cRet			:= ""							As Character
 
 Begin Sequence
  	BeginSql Alias _cAliasPesq				
- 	 	SELECT	ISNULL(SD1.R_E_C_N_O_,0) 	NREGSD1
+ 	 	SELECT	 ISNULL(SD1.R_E_C_N_O_,0) 	NREGSD1
 				,ISNULL(SA1.R_E_C_N_O_,0) 	NREGSA1  			
  	 	FROM %table:SD1% SD1		
 		JOIN %Table:SF2% SF2 
