@@ -48,11 +48,12 @@ Begin Sequence
 		FWAlertWarning("Geupo "+_cGrupo+" do Produto Codigo "+AllTrim(_cProduto)+" não localizado !","ATENCAO")
       Break 
    Endif 
-   _cMovto := VerMov(_cTes)
-   If Empty(_cMovto)
-		FWAlertWarning("Motivo "+_cMovto+" do Produto Codigo "+AllTrim(_cProduto)+" não localizado !","ATENCAO")
+   //Calidando devido a errolog DAC 06/08/2025
+   If Valtype(_cTes) <> "C"
+		FWAlertWarning("Campo TES  não informado do Produto Codigo "+AllTrim(_cProduto)+" !","ATENCAO")
       Break 
    Endif 
+   _cMovto := VerMov(_cTes)
    
    If _cGrupo $ _cVeiculo .And. _cMovto == 'N'
       //Validar se pode executar programa na empresa e se esta liberdo para remessa
@@ -118,6 +119,8 @@ Local _cQy	   := " "                                                   As CHARAC
 Local _cAlias  := GetNextAlias()                                        As CHARACTER
 Local _cGrupo  := ""                                                    As CHARACTER      
 
+Default _cProduto := ""
+
 	_cQy := " SELECT B1_COD,B1_GRUPO " + CRLF 
 	_cQy += "  FROM " + RetSQLName("SB1") + CRLF 
 	_cQy += " WHERE " + CRLF 
@@ -153,6 +156,8 @@ Static Function VerMov(_cTes)
 Local _cQy1	   := " "                                                   As CHARACTER
 Local _cAlias  := GetNextAlias()                                        As CHARACTER
 Local _cMovto  := "N"                                                    As CHARACTER      
+
+Default _cTes  := ""
 
 	_cQy1 := " SELECT F4_CODIGO, F4_DUPLIC " + CRLF 
 	_cQy1 += "  FROM " + RetSQLName("SF4")  + CRLF 

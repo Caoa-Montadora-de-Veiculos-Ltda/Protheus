@@ -179,7 +179,7 @@ Begin Sequence
         ZZR->(MsUnlock())
     Endif
     //Verifica se precisa enviar e-mail para solicitante
-    U_ZFAT31ES(_cTipoDoc, ZZR->ZZR_NUM, ZZR->ZZR_PRODUT, /*_cAssunto*/, ZZR->(Recno()))    
+    U_ZFAT31ES(_cTipoDoc, ZZR->ZZR_NUM, ZZR->ZZR_PRODUT, /*_cAssunto*/, ZZR->(Recno()),!_lPendente)    
     _lRet := .T.
 End Sequence
 FWRestArea(_aAreaSCR)

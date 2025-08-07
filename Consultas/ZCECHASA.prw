@@ -89,7 +89,7 @@ Private _cRet      	:= ''
 
             VV1->(DbGoto(_aRet[3]))
 
-            __CHASSI := VV1->VV1_CHASSI
+            //__CHASSI := VV1->VV1_CHASSI
             _lRet := .T.
         EndIf
     EndIf
@@ -165,26 +165,39 @@ Default cGetFabMod  := ""
         _cWhereVV1 += If(Empty(_cWhereVV1),"AND","") + " VV1.VV1_FABMOD = '"+AllTrim(cGetFabMod)+"' "
     Endif    
     _cWhereVV1 := "%"+_cWhereVV1+"%"
+    _cTime      := left(time(), 2) + substr(time(), 4, 2)
+
 	// VV1->(DBSetOrder(10))  //VV1_FILIAL+VV1_CODMAR+VV1_MODVEI+VV1_SEGMOD                                                                                                                     
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
 		SELECT VV1.VV1_CHASSI
 				, VV1.VV1_FABMOD
 				, ISNULL( VV1.R_E_C_N_O_, 0)  AS  NREGVV1
 		FROM %Table:VV1% VV1
+        JOIN %Table:VB0% VB0
+            ON  VB0.%notDel%
+            AND VB0.VB0_FILIAL 	= %xFilial:VB0%
+            AND VB0.VB0_CHAINT  = VV1.VV1_CHAINT
+            AND VB0.VB0_DATDES  = ' '
+            AND VB0.VB0_DATBLO <> ' ' 
+            AND (   VB0_DATVAL  > %Exp:DtoS(dDataBase)%
+                    OR (VB0_DATVAL  = %Exp:DtoS(dDataBase)% AND VB0_HORVAL < %Exp:_cTime% ))
+        JOIN %Table:SBF% SBF
+            ON  SBF.%notDel%
+            AND SBF.BF_FILIAL 	= %xFilial:SBF%
+            AND SBF.BF_NUMSERI  = VV1.VV1_CHASSI
+            AND (SBF.BF_QUANT - SBF.BF_EMPENHO) > 0 
         WHERE VV1.%notDel%
-            AND VV1.VV1_FILIAL 		= %xFilial:VV1%
-            AND CONCAT(TRIM(VV1_MODVEI), TRIM(VV1_SEGMOD)) = (  SELECT TRIM(B1_COD)  
-										                FROM SB1010 SB1
-										                WHERE SB1.%notDel% 
-                                                            AND SB1.B1_FILIAL 	= %xFilial:SB1% 	
-										                    AND TRIM(B1_COD)	= %Exp:AllTrim(_cCodProd)%   	
-										                    AND B1_GRUPO 		IN %Exp:_cCond% 	
-										                    AND B1_MSBLQL		<> '1' )   
-            AND VV1.VV1_SITVEI = '0' 		
+            AND VV1.VV1_FILIAL 	= %xFilial:VV1%
+            AND VV1.VV1_SITVEI  = '0'
             %Exp:_cWhereVV1%								
             ORDER BY  1			
 	EndSql
             //AND TRIM(VV1_MODVEI) | | TRIM(VV1_SEGMOD) = (  SELECT TRIM(B1_COD)  
+            //VV1->VV1_BLQPRO := "0"  = Veiculo NAO BLOQUEADO para Listas de Prospeccao
+            //AND VB0.VB0_DATDES  = ' '
+            //AND VB0.VB0_DATBLO
+            //AND (   VB0_DATVAL  > %Exp:DtoS(dDataBase)%
+            //    OR (VB0_DATVAL  = %Exp:DtoS(dDataBase)% AND VB0_HORVAL < %Exp:_cTime% ))
 
     If (_cAliasPesq)->(!EOF()) 
    		While (_cAliasPesq)->(!Eof())
@@ -192,7 +205,6 @@ Default cGetFabMod  := ""
 							(_cAliasPesq)->VV1_FABMOD,;
                             (_cAliasPesq)->NREGVV1;
                          })   
-							
       		(_cAliasPesq)->(dbSkip())
    		EnddO 
 	Endif
@@ -210,3 +222,13 @@ Default cGetFabMod  := ""
 Return Nil
 
 
+/*
+            AND CONCAT(TRIM(VV1_MODVEI), TRIM(VV1_SEGMOD)) = (  SELECT TRIM(B1_COD)  
+										                FROM SB1010 SB1
+										                WHERE SB1.%notDel% 
+                                                            AND SB1.B1_FILIAL 	= %xFilial:SB1% 	
+										                    AND TRIM(B1_COD)	= %Exp:AllTrim(_cCodProd)%   	
+										                    AND B1_GRUPO 		IN %Exp:_cCond% 	
+										                    AND B1_MSBLQL		<> '1' )   
+
+*/
