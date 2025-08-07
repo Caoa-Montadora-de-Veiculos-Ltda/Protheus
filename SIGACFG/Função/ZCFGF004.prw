@@ -173,20 +173,19 @@ aAdd(aSX6, { "CMV_WMS007"     , "C"   ,  .T.    , "http://172.16.33.168:56105/we
 
 //PARAMETROS SAP
         // Paramentros      , TIPO  , HML                       ,   TST                     ,    DES
-aAdd(aSX6, { "CAOASAP01A"     , "C"   ,  .T.    , "http://10.120.40.141:53400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139"  } )
-aAdd(aSX6, { "CAOASAP02A"     , "C"   ,  .T.    , "http://10.120.40.141:53400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c"  } )
-aAdd(aSX6, { "CAOASAP03A"     , "C"   ,  .T.    , "http://10.120.40.141:53400/dir/wsdl?p=ic/7e57f79630be3849a4ebcfa108259ed4"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/7e57f79630be3849a4ebcfa108259ed4"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/7e57f79630be3849a4ebcfa108259ed4"  } )
-aAdd(aSX6, { "CAOASAP03D"     , "C"   ,  .T.    , "http://10.120.40.141:53400/dir/wsdl?p=ic/913e3fad55e73c668da03847cc77174a"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/913e3fad55e73c668da03847cc77174a"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/913e3fad55e73c668da03847cc77174a"  } )
-aAdd(aSX6, { "CAOASAP08A"     , "C"   ,  .T.    , "http://10.120.40.141:53400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c"  } )
-aAdd(aSX6, { "CAOASAP12A"     , "C"   ,  .T.    , "http://10.120.40.141:53400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375"  } )
+aAdd(aSX6, { "CAOASAP01A"     , "C"   ,  .T.    , "http://172.22.9.34:53400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139"  } )
+aAdd(aSX6, { "CAOASAP02A"     , "C"   ,  .T.    , "http://172.22.9.34:53400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c"  } )
+aAdd(aSX6, { "CAOASAP03A"     , "C"   ,  .T.    , "http://172.22.9.34:53400/dir/wsdl?p=ic/7e57f79630be3849a4ebcfa108259ed4"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/7e57f79630be3849a4ebcfa108259ed4"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/7e57f79630be3849a4ebcfa108259ed4"  } )
+aAdd(aSX6, { "CAOASAP03D"     , "C"   ,  .T.    , "http://172.22.9.34:53400/dir/wsdl?p=ic/913e3fad55e73c668da03847cc77174a"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/913e3fad55e73c668da03847cc77174a"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/913e3fad55e73c668da03847cc77174a"  } )
+aAdd(aSX6, { "CAOASAP08A"     , "C"   ,  .T.    , "http://172.22.9.34:53400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c"  } )
+aAdd(aSX6, { "CAOASAP12A"     , "C"   ,  .T.    , "http://172.22.9.34:53400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375"  } )
 aAdd(aSX6, { "CAOASAP251"     , "C"   ,  .F.    , " "                                                                                                   ,  .F.      , " "                                                                                                   ,  .F.      , " "                                                                          } )
 
 //PARAMETROS AUTOWARE
         // Paramentros      , TIPO  , HML                       ,   TST                     ,    DES
-aAdd(aSX6, { "CAOA_WS001"     , "C"   ,  .T.    , "http://10.120.41.106/servicos/v2/chassi.asmx?WSDL"                                  ,  .T.      , "http://10.120.41.106/servicos/v2/chassi.asmx?WSDL"                                  ,  .T.      , "http://10.120.41.106/servicos/v2/chassi.asmx?WSDL"          } )
-aAdd(aSX6, { "CAOA_WS003"     , "C"   ,  .T.    , "http://10.120.41.106/Servicos/v2/PedidoVeiculo.asmx?WSDL"                           ,  .T.      , "http://10.120.41.106/Servicos/v2/PedidoVeiculo.asmx?WSDL"                           ,  .T.      , "http://10.120.41.106/Servicos/v2/PedidoVeiculo.asmx?WSDL"   } )
-aAdd(aSX6, { "CAOA_WS004"     , "C"   ,  .T.    , "http://10.120.41.106/Servicos/v2/NotaFiscal.asmx?WSDL"                              ,  .T.      , "http://10.120.41.106/Servicos/v2/NotaFiscal.asmx?WSDL"                              ,  .T.      , "http://10.120.41.106/Servicos/v2/NotaFiscal.asmx?WSDL"      } )
-
+aAdd(aSX6, { "CAOA_WS001"     , "C"   ,  .T.    , "http://10.120.41.106/servicos/v2/chassi.asmx?WSDL"                             ,  .T.      , "http://10.120.41.106/servicos/v2/chassi.asmx?WSDL"                             ,  .T.      , "http://10.120.41.106/servicos/v2/chassi.asmx?WSDL"          } )
+aAdd(aSX6, { "CAOA_WS003"     , "C"   ,  .T.    , "http://172.22.9.37/Servicos/v2/NotaFiscal.asmx?WSDL"                           ,  .T.      , "http://172.22.9.37/Servicos/v2/NotaFiscal.asmx?WSDL"                           ,  .T.      , "http://172.22.9.37/Servicos/v2/NotaFiscal.asmx?WSDL"   } )
+aAdd(aSX6, { "CAOA_WS004"     , "C"   ,  .T.    , "http://172.22.9.37/Servicos/v2/PedidoVeiculo.asmx?WSDL"                        ,  .T.      , "http://172.22.9.37/Servicos/v2/PedidoVeiculo.asmx?WSDL"                        ,  .T.      , "http://172.22.9.37/Servicos/v2/PedidoVeiculo.asmx?WSDL"      } )
 
 //PARAMETROS FLUIG
         // Paramentros        , TIPO  , Alt HML , Conteudo HML                  , Alt TST   , Conteudo TST                          , Alt DES  , Conteudo DES
@@ -229,7 +228,7 @@ ProcRegua(Len(aSX6))
 //Percorre as tabelas
 For nAtual := 1 To Len(aSX6)
 
-     If "_HOM" $ AllTrim(GetEnvServer())
+     If "_HML" $ AllTrim(GetEnvServer())
 
         If aSX6[nAtual][03] == .T.
             //      PARAMETRO           ,   CONTEUDO        
@@ -276,7 +275,7 @@ Local nAtual    := 0
 //PARAMETRO TOTVS MES
         //  CAMPO       , FILIAL        , ATIVO/DESABILITADO    , URL
 aAdd(aSOD, { "SOD"        , "2010022001"  , "1"                   , "http://10.120.41.103:4321/PcfIntegService?wsdl" } )
-
+//https://193779-vpn.protheus.cloudtotvs.com.br:4040/WSPCP.apw
 ProcRegua(Len(aSOD))
 
 dbSelectArea("SOD")
@@ -286,7 +285,7 @@ For nAtual := 1 To Len(aSOD)
 
     SOD->(dbSetOrder(1))
 	If DbSeek( aSOD[nAtual][02] + aSOD[nAtual][03] + aSOD[nAtual][04] )
-		If "_HOM" $ AllTrim(GetEnvServer())
+		If "_HML" $ AllTrim(GetEnvServer())
             
             RecLock("SOD", .F.)
                 SOD->OD_ATIVO   := "2"
