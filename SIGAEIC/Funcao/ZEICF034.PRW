@@ -14,7 +14,7 @@ Integração  Fução p/ verificar se o NCM da importação bate c/ do cadatro de prod
 @version 	undefined
 @param		
 @type 		User Function
-@client   	CAOA 
+@client   	CAOA _NUM
 @return   	
 @project 	
 
@@ -31,14 +31,19 @@ Local _cB1cod       := " "
 Local _cQuery       := " "
 Local _cQy	        := " "
 Local _cAliasPro    := "PRO"
-//Local _cPO_NUM      := " "
 Local _aPergs       := {}
 Local _aRet		    := {}
 
+Private _cPO_NUM    := " "
 Private _cLogWrite  := " "
 Private _cStatus    := " Erro "
 Private _cProcde    := " "
 Private _cProcate   := " "
+
+    If Select(_cAlias) <> 0
+        (_cAlias)->(DbCloseArea())
+        Ferase(_cAlias+GetDBExtension())
+    Endif 
 
     DbSelectArea("SW6")
 
@@ -55,16 +60,16 @@ Private _cProcate   := " "
         EndIf
 
         _cQuery := " "
-		_cQuery += "SELECT W6_FILIAL,W6_PO_NUM"//,SW7.W7_PO_NUM,SW7.W7_NCM,SW7.W7_COD_I,SW7.R_E_C_N_O_ NREGSW7,SW8.W8_TEC,SW8.W8_COD_I,SW8.R_E_C_N_O_ NREGSW8" 
+		_cQuery += "SELECT W6_FILIAL,W6_PO_NUM,SW7.W7_PO_NUM W7PO,SW7.W7_NCM,SW7.W7_COD_I,SW7.R_E_C_N_O_ NREGSW7,SW8.W8_TEC,SW8.W8_COD_I,SW8.R_E_C_N_O_ NREGSW8" 
 		_cQuery += " FROM " + RetSqlName("SW6") + " SW6"
-		/*_cQuery += " INNER JOIN " + RetSqlName("SW7") + " SW7" 
-		_cQuery += " ON W6_FILIAL  = '" + XFilial("SW7") + "' "  
-		_cQuery += " AND W6_PO_NUM = '" + SW7->W7_PO_NUM  + "' "
+		_cQuery += " LEFT JOIN " + RetSqlName("SW7") + " SW7" 
+		_cQuery += " ON W7_FILIAL  = '" + XFilial("SW6") + "' "  
+		_cQuery += " AND W7_PO_NUM = SW6.W6_PO_NUM  "
 		_cQuery += " AND SW7.D_E_L_E_T_ = ' '"
 		_cQuery += " INNER JOIN " + RetSqlName("SW8") + " SW8" 
-		_cQuery += " ON W6_FILIAL  = '" + XFilial("SW8") + "' "  
-		_cQuery += " AND W6_PO_NUM = '" + SW8->W8_PO_NUM  + "' "
-		_cQuery += " AND SW8.D_E_L_E_T_ = ' '"*/
+		_cQuery += " ON W8_FILIAL  = '" + XFilial("SW6") + "' "  
+		_cQuery += " AND W8_PO_NUM = SW6.W6_PO_NUM "
+		_cQuery += " AND SW8.D_E_L_E_T_ = ' '"
 		_cQuery += " WHERE SW6.W6_FILIAL= '" + XFilial("SW6") + "' "
 		_cQuery += "     AND SW6.W6_NF_ENT = '" + _Encer + "' "
         _cQuery += "     AND SW6.W6_PO_NUM BETWEEN '"+ _cProcde +"' AND '"+ _cProcate +"' "
@@ -74,16 +79,16 @@ Private _cProcate   := " "
 
        (_cAlias)->(dbGoTop())   
 
-       If !(_cAlias)->(Eof()) 
+       While !(_cAlias)->(Eof())
+            _cPO_NUM := (_cAlias)->W6_PO_NUM
  
             //Posicionar na SW7 ou SW8 para gravar os dados
-            //IPO400MNU - criar opção no menu
             _cQy := " SELECT B1_COD,B1_POSIPI "   + CRLF 
             _cQy += "  FROM " + RetSQLName("SB1") + CRLF 
             _cQy += " WHERE " + CRLF 
             _cQy += " 	D_E_L_E_T_ = ' ' " + CRLF 
             _cQy += "   AND B1_FILIAL = '" + xfilial('SB1') + "' " + CRLF 
-            _cQy += "   AND B1_COD    = '" + _cAlias->(W7_COD_I)   + "' "   + CRLF  
+            _cQy += "   AND B1_COD    = '" + (_cAlias)->W7_COD_I   + "' "   + CRLF  
 
             TcQuery _cQy new Alias (_cAliasPro)
 
@@ -97,7 +102,7 @@ Private _cProcate   := " "
                 //SW7->W7_NCM := SB1->B1_POSIPI
                 //SW7->(MsUnLock())
                 //MsgInfo("Separador do arquivo invalido!!! " + cSeparador)
-                _cLogWrite += ("Erro NCM diferente na SW7 ")
+                _cLogWrite += ("Erro NCM diferente na SW7 Produto " + SW7->W7_COD_I)
                 GERALOG()
                 Return
 
@@ -110,15 +115,15 @@ Private _cProcate   := " "
                 //SW8->(RecLock("SW6",.F.))
                 //SW8->W8_TEC := SB1->B1_POSIPI
                 //SW8->(MsUnLock())
-                _cLogWrite += ("Erro NCM diferente na SW8 ")
+                _cLogWrite += ("Erro NCM diferente na SW8 " + SW8->W8_COD_I)
                 GERALOG()
                 Return
 
             ENDIF
 
-            (_cAliasPro)->(DbCloseArea())
+        (_cAlias)->(DbSki())
 
-        Endif
+       End
 
     Enddo 
 
@@ -145,7 +150,7 @@ Static Function GERALOG()
     dbSelectArea("TRB1")
     If !dbSeek(_cLogWrite)
         RecLock("TRB1",.T.)
-        TRB1->PO_NUM       := SW2->W2_PO_NUM
+        TRB1->PO_NUM       := _cPO_NUM
         TRB1->LOG          := _cLogWrite
         //TRB1->EMISSAO      := _dData
         TRB1->( msUnlock() )
@@ -244,4 +249,3 @@ Static Function PrintReport(oReport)
     oSection1:Finish()
 
 Return
-

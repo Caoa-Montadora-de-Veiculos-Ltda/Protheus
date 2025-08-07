@@ -20,7 +20,6 @@ Local lRet 		:= .T.
 Local aAreaWORK := ''
 Local cIntFin   := ""
 
-
 MV_PAR60 += TIME() + " " + cParam + " " + Char(13) + Char(10)
 
 If cParam == "AROTINA"
