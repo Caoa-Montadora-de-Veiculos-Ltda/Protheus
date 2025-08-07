@@ -675,7 +675,7 @@ Begin Sequence
 			AND SA1.A1_COD 		= SF2.F2_CLIENT
 			AND SA1.A1_LOJA 	= SF2.F2_LOJENT
 		WHERE SD1.%NotDel%
-			AND SD1.YP_FILIAL 	= %xFilial:SD1%
+			AND SD1.D1_FILIAL 	= %xFilial:SD1%
 			AND SD1.D1_DOC 		= %Exp:_cNota%
 			AND SD1.D1_SERIE 	= %Exp:_cSerie%
 			AND SD1.D1_FORNECE 	= %Exp:cCodCli%
