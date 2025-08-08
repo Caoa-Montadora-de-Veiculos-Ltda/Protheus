@@ -341,8 +341,8 @@ Begin Sequence
 	Aadd( aCampos, { ""	 	, "QTD_ATUAL"  	, "N"  	, "Saldo Atual"															, 13	  	, 2			, "@E 999,999,999.99"	, .T. 		})	// [8] Quantidade Atual
 	Aadd( aCampos, { ""		, "SAIDAS"  	, "N"  	, "Saidas no Periodo ("+_nPeriodo+" "+Capital(_cMedidaTempo)+")"		, 13	  	, 2			, "@E 999,999,999.99" 	, .T. 		})	// [9] Quantidade Saida
 	Aadd( aCampos, { ""	 	, "MEDIA"  		, "N"  	, "Media Venda no Periodo ("+_nPeriodo+" "+Capital(_cMedidaTempo)+")"	, 13	  	, 2			, "@E 999,999,999.99" 	, .T. 		})	// [10] Media Diaria
-	Aadd( aCampos, { ""	 	, "DMD_MAR"		, "N"  	, "Demanda Maritima no Periodo"											, 13	  	, 2			, "@E 999,999,999.99" 	, .T. 		})	// [11] Demanda Maritimo
-	Aadd( aCampos, { ""	 	, "DMD_AERO"	, "N"  	, "Demanda Aerea no Periodo"											, 13	  	, 2			, "@E 999,999,999.99" 	, .T. 		})	// [12] Demanda Aereo
+	Aadd( aCampos, { ""	 	, "DMD_MAR"		, "N"  	, "Projecao Maritima no Periodo"											, 13	  	, 2			, "@E 999,999,999.99" 	, .T. 		})	// [11] Demanda Maritimo
+	Aadd( aCampos, { ""	 	, "DMD_AERO"	, "N"  	, "Projecao Aerea no Periodo"											, 13	  	, 2			, "@E 999,999,999.99" 	, .T. 		})	// [12] Demanda Aereo
 	Aadd( aCampos, { ""	 	, "PEDCOM"		, "N"  	, "Em Pedido de Compras"												, 13	  	, 2			, "@E 999,999,999.99" 	, .T. 		})	// [13] Pedido de Compras
 	Aadd( aCampos, { ""	 	, "PEDVEN"		, "N"  	, "Em Pedido de Venda"													, 13	  	, 2			, "@E 999,999,999.99" 	, .T. 		})	// [14] Pedido de Vendas
 	Aadd( aCampos, { ""  	, "SUGESMAR"	, "N"  	, "Sugestao de Compra Maritimo"											, 13	  	, 2			, "@E 999,999,999.99" 	, .T. 		})	// [15] Sugestao Maritimo
@@ -496,9 +496,9 @@ Begin Sequence
     cQrySai += "    PRODUTO.B1_UM                                                                           				AS B1_UM, "								+ CRLF
 	cQrySai += "    NVL(QTD_ATUAL.B2_QATU, 0)                                                               				AS QTD_ATUAL, "							+ CRLF
     cQrySai += "    NVL(SAIDA.D2_QUANT, 0)                                                                                  AS SAIDAS, "							+ CRLF
-    cQrySai += "	ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3)                                     		AS MEDIA, "								+ CRLF
-    cQrySai += "	ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 3)		AS DMD_MAR, "							+ CRLF
-    cQrySai += "	ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 3)		AS DMD_AERO, "							+ CRLF
+    cQrySai += "	ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3)                                     		AS MEDIA, "								+ CRLF // Saidas / periodo
+    cQrySai += "	ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 3)		AS DMD_MAR, "							+ CRLF // (Saidas / periodo) * Cobertura Maritimo
+    cQrySai += "	ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 3)		AS DMD_AERO, "							+ CRLF // (Saidas / periodo) * Cobertura Aereo
     cQrySai += "    NVL(PEDCOM.C7_QUANT,0)                                                                  				AS PEDCOM, "							+ CRLF
     cQrySai += "    NVL(PEDVEN.VS3_QTDITE,0)                                                                				AS PEDVEN, "							+ CRLF
     cQrySai += "	(ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 3)) "											+ CRLF
@@ -722,7 +722,7 @@ Begin Sequence
 	cQuery += "  WHERE SD2.D_E_L_E_T_ = ' ' " 															+ CRLF
 	cQuery += "    AND SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' " 									+ CRLF
 	cQuery += "    AND SD2.D2_COD = '" + cProduto + "' " 												+ CRLF
-	cQuery += "    AND TO_DATE(SD2.D2_EMISSAO, 'YYYYMMDD') >= ADD_MONTHS(TRUNC(SYSDATE, 'MM'), -12) "	+ CRLF
+	cQuery += "    AND TO_DATE(SD2.D2_EMISSAO, 'YYYYMMDD') >= ADD_MONTHS(TRUNC(SYSDATE, 'MM'), -" + _nPeriodo + ") "	+ CRLF // cQuery += "    AND TO_DATE(SD2.D2_EMISSAO, 'YYYYMMDD') >= ADD_MONTHS(TRUNC(SYSDATE, 'MM'), -12) "	+ CRLF
 	cQuery += "  GROUP BY TO_DATE(SD2.D2_EMISSAO, 'YYYYMMDD') " 										+ CRLF
 	cQuery += "), " 																					+ CRLF
 	cQuery += "VENDAS_AGRUPADAS AS ( " 																	+ CRLF
