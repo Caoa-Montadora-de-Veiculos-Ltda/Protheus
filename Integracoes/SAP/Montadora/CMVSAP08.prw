@@ -9,42 +9,43 @@ Integracao de Lancamento Contabil com SAP
 */
 user function CMVSAP08( aParam )
 
-	local oWsdl
-	local cQry			:= ""
-	local cAliasQry		:= ""
-	local cAliasCT2		:= ""
-	local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
-	local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
-	local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
-	local nPortProxy	:= ""//superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
-	local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
-	local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
-	local cUrl			:= ""//allTrim( superGetMv( "CAOASAP08A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c") )
-	local cHeadRet		:= ""
-	local cAutorizat	:= ""
-	local cTimeIni		:= ""
-	local cTimeFin		:= ""
-	local cTimeProc		:= ""
+	Local oWsdl
+	Local cQry			:= ""
+	Local cAliasQry		:= ""
+	Local cAliasCT2		:= ""
+	Local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
+	Local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
+	Local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
+	Local nPortProxy	:= ""//superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
+	Local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
+	Local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
+	Local cUrl			:= ""//allTrim( superGetMv( "CAOASAP08A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c") )
+	Local cHeadRet		:= ""
+	Local cAutorizat	:= ""
+	Local cTimeIni		:= ""
+	Local cTimeFin		:= ""
+	Local cTimeProc		:= ""
+	Local cNota			:= ""
 	Local cSerie		:= ""
-	Local cNota 		:= ""
 	Local cUsu			:= ""
 	Local cTipoDoc		:= ""
-	local nStatuHttp	:= 0
-	local nTimeOut		:= 120
+	Local cHttpError 	:= ""
+	Local nStatuHttp	:= 0
+	Local nTimeOut		:= 120
 	Local nz			:= 1
 	Local nDiasErro		:= 0
 	Local nDiasProces 	:= 30
-	Local nPos 			:= 0
-	local aOps			:= {}
-	local aHeadOut		:= {}
-	local xPostRet		:= nil
-	Local xRet 			:= Nil
-	
-	Local nRecRep := 0
-	Local cEmpJob := ""
-	Local cFilJob := ""
-	Local cErro   := ""
-	private lIsBlind := (IsBlind() .OR. Type("__LocalDriver") == "U") .and. type('httpheadin->main') == 'U' 
+	Local nPos			:= 0
+	Local nRecRep 		:= 0
+	Local aOps			:= {}
+	Local aHeadOut		:= {}
+	Local xPostRet		:= ""
+	Local cMsgSoap		:= ""
+	Local xRet			:= ""
+	Local cEmpJob 		:= ""
+	Local cFilJob 		:= ""
+	//Local cErro   		:= ""
+	Private lIsBlind	:= (IsBlind() .OR. Type("__LocalDriver") == "U") .and. type('httpheadin->main') == 'U' 
 	//Para previnir erro quando for chamado via webservice valida se a variavel httpheadin->main existe 
 
 	If !Empty(aParam)
@@ -85,7 +86,7 @@ user function CMVSAP08( aParam )
 	cPassProxy	:= allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
 	cUrl		:= allTrim( superGetMv( "CAOASAP08A"	, , "http://10.120.40.141:53400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c") )
 	nDiasErro	:= superGetMv( "CAOASAP01C"	, , 3 )  // qtde de dias para reprocessar registros com status de erro, após tera que verificar manualnente
-	nDiasProces	:= superGetMv( "CAOASAP01D"	, , 3 )  // qtde de dias para processar registros não processados
+	nDiasProces	:= superGetMv( "CAOASAP01D"	, , 3 )  // qtde de dias para reprocessar registros não processados
 		
 	//Montagem da Query para pegar Itens da Fila
 
@@ -233,7 +234,7 @@ user function CMVSAP08( aParam )
 										(cAliasQry)->(dbSkip())
 										Loop
 									Endif
-								EndIf	
+								Endif	
 							Endif	
 						Endif
 					Endif
@@ -245,7 +246,7 @@ user function CMVSAP08( aParam )
 		xPostRet	:= httpQuote( cUrl /*<cUrl>*/, "GET" /*<cMethod>*/, /*[cGETParms]*/, /*[cPOSTParms]*/, nTimeOut /*[nTimeOut]*/, aHeadOut /*[aHeadStr]*/, @cHeadRet /*[@cHeaderRet]*/ )
 
 		nStatuHttp	:= 0
-		nStatuHttp	:= httpGetStatus(@cErro)
+		nStatuHttp	:= httpGetStatus(@cHttpError)
 
 		cTimeFin	:= time()
 		cTimeProc	:= elapTime( cTimeIni, cTimeFin )
@@ -258,6 +259,7 @@ user function CMVSAP08( aParam )
 		Conout(" [SAP] [CMVSAP08] HTTP Method..................: " + "GET" 									)
 		Conout(" [SAP] [CMVSAP08] Status Http (200 a 299 ok)...: " + allTrim( str( nStatuHttp ) ) 			)
 		Conout(" [SAP] [CMVSAP08] Retorno......................: " + allTrim( xPostRet ) 					)
+		Conout(" [SAP] [CMVSAP08] Erro.........................: " + allTrim( cHttpError ) 					)
 		Conout(" [SAP] [CMVSAP08] * * * * * * * * * * * * * * * * * * * * "									)
 
 		if nStatuHttp >= 200 .and. nStatuHttp <= 299
@@ -265,15 +267,15 @@ user function CMVSAP08( aParam )
 
 			// Cria o objeto da classe TWsdlManager
 			oWsdl := TWsdlManager():New()
-			
-			oWsdl:bNoCheckPeerCert := .T.
-
-			oWsdl:lUseNSPrefix := .T. //Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
+			oWsdl:bNoCheckPeerCert 	:= .T.
+			oWsdl:lUseNSPrefix 		:= .T. //Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
+			oWsdl:nTimeout 			:= 180
 
 			oWsdl:SetAuthentication( cUser, cPass )
 			lOk := oWsdl:GetAuthentication( cUser, cPass )
 			if !lOk
 				Conout("SetAuthentication/GetAuthentication ERROR: "  + oWsdl:cError)
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SetAuthentication/GetAuthentication Erro: " + oWsdl:cError,cMsgSoap)
 				return
 			endif
 			
@@ -282,12 +284,14 @@ user function CMVSAP08( aParam )
 			xRet := oWsdl:ParseFile( "\" + funName() + ".wsdl" )
 			If !xRet
 				Conout("ParseFile ERROR: "  + oWsdl:cError)
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","ParseFile Erro: " + oWsdl:cError,cMsgSoap)
 				return
 			EndIf
 
 			aOps := oWsdl:ListOperations()
 			If Len( aOps ) == 0
 				Conout("ListOperations ERROR: "  + oWsdl:cError)
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","ListOperations Erro: " + oWsdl:cError,cMsgSoap)
 				return
 			EndIf
 			//varinfo( "", aOps )
@@ -296,6 +300,7 @@ user function CMVSAP08( aParam )
 			xRet := oWsdl:SetOperation( aOps[1][1] ) // "Contabil_Out"
 			If !xRet 
 				Conout("SetOperation ERROR: "  + oWsdl:cError)
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SetOperation Erro: " + oWsdl:cError,cMsgSoap)
 				return
 			EndIf
 			
@@ -317,6 +322,7 @@ user function CMVSAP08( aParam )
 				xRet := oWsdl:SetComplexOccurs( aComplex[1], nOccurs )
 				If xRet == .F.
 					Conout( "Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
+					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
 					Return
 				EndIf
 
@@ -632,13 +638,17 @@ user function CMVSAP08( aParam )
 						U_ZF17GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,cMsgSoap)
 					Endif	
 				EndIf
+			Else
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","GetSoapMsg Erro: " + oWsdl:cError,cMsgSoap)
 			EndIf
-		else
+		Else
+			U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
 			If lIsBlind
-				Conout("Erro de Conexão CMVSAP08 Error Http: " + Str(nStatuHttp) )
-			else
-				Alert("Erro de Conexão Error Http: " + Str(nStatuHttp) )
-			endif
+				Conout("Erro de Conexão CMVSAP08 Error Http: " +  alltrim(Str(nStatuHttp))  )
+			Else
+				//Alert("Erro de Conexão Error Http: " +  alltrim(Str(nStatuHttp))  )
+			Endif
+
 		EndIf
 		(cAliasQry)->(dbSkip())
 	EndDo
@@ -667,6 +677,7 @@ Static Function xQryCt2(cxFil,cxChav)
 	Local _cLote     := SubStr(Alltrim(cxChav) ,9 ,6 )
 	Local _cSBLote   := SubStr(Alltrim(cxChav) ,15,3 )
 	Local _cDoc      := SubStr(Alltrim(cxChav) ,18,6 )
+
 	//Montagem da Query para Extração dos dados
 	cQry := " SELECT " + CRLF
 	cQry += " CT2.CT2_CCC    , " + CRLF
@@ -698,8 +709,8 @@ Static Function xQryCt2(cxFil,cxChav)
 	cQry += "	AND CT2.CT2_LOTE 	= '" + _cLote   + "' " + CRLF
 	cQry += "	AND CT2.CT2_SBLOTE 	= '" + _cSBLote + "' " + CRLF
 	cQry += "	AND CT2.CT2_DOC 	= '" + _cDoc    + "' " + CRLF
-	cQry += " 	AND CT2.CT2_TPSALD  = '1' " 
-	cQry += " ORDER BY CT2_FILIAL,CT2_FILORI, CT2_DATA, CT2_LOTE, CT2_SBLOTE, CT2_DOC, CT2_LINHA "
+	cQry += " 	AND CT2.CT2_TPSALD  = '1' " + CRLF
+	cQry += " ORDER BY CT2.CT2_FILORI , CT2.CT2_DATA, CT2.CT2_LOTE, CT2.CT2_SBLOTE, CT2.CT2_DOC, CT2.CT2_LINHA "
 
 	cQry := ChangeQuery(cQry)     
 
@@ -734,7 +745,6 @@ Static Function xTotCT2(cQry)
 	
 return nRet
 
-
 /*
 =======================================================================================
 Programa.:              xDtSap
@@ -747,7 +757,6 @@ Descricao / Objetivo:   Tratar data de AAAAMMDD para AAAA-MM-DD
 Static Function xDtSap(cData)
 	cRet := SubStr(cData,1,4) + "-" + SubStr(cData,5,2) + "-" + SubStr(cData,7,2)
 return cRet
-
 
 /*
 =======================================================================================

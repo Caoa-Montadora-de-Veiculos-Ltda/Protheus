@@ -144,7 +144,7 @@ Default cTabela := " "
 	cQry += CRLF + " 				AND SZ7.D_E_L_E_T_ = ' ' "
 	cQry += CRLF + " ) TDD "
 	cQry += CRLF + " 	WHERE STATUS = ' ' OR (STATUS = 'E' AND  Z7_XDTINC >= '" + dTos(dDataBase - nDiasErro) + "' ) "
-	cQry += CRLF + " ORDER BY SZ7_RECNO "
+	cQry += CRLF + " ORDER BY STATUS, SZ7_RECNO "
 	
 	dbUseArea(.T., "TOPCONN", TCGenQry(,,cQry), cAliasQry, .F., .T.)
 	(cAliasQry)->(DbGotop())
@@ -319,7 +319,7 @@ DeFault cStatus = "0"
 					"IPC",;               // Tipo do job. Mantenha como Ipc*/
 					"U_fJobStart",;       // Funcao que ser? chamada quando uma nova thread subir*/
 					"U_fProctab",;        // Funcao que ser? chamada toda vez que vc mandar um ipcgo para ela*/
-					"U_SJobExit",;        // Funcao que ser? invocada quando a thread cair pelo timeout dela*/
+					"U_fJobExit",;        // Funcao que ser? invocada quando a thread cair pelo timeout dela*/
 					cEmpAnt+';'+cFilAnt,; // N?o alterar. ? o SessionKey*/
 					600,;                 // Tempo em segundos que a thread ser? reavaliada e ir? cair.*/
 					10,;	                  // Minimo de threads inicias. Vamos deixar 0 para que quando cair por timeout ele acabe*/
@@ -332,7 +332,7 @@ DeFault cStatus = "0"
 					"IPC",;               // Tipo do job. Mantenha como Ipc*/
 					"U_fJobStart",;       // Funcao que ser? chamada quando uma nova thread subir*/
 					"U_fProctab",;        // Funcao que ser? chamada toda vez que vc mandar um ipcgo para ela*/
-					"U_SJobExit",;        // Funcao que ser? invocada quando a thread cair pelo timeout dela*/
+					"U_fJobExit",;        // Funcao que ser? invocada quando a thread cair pelo timeout dela*/
 					cEmpAnt+';'+cFilAnt,; // N?o alterar. ? o SessionKey*/
 					600,;                 // Tempo em segundos que a thread ser? reavaliada e ir? cair.*/
 					1,;	                  // Minimo de threads inicias. Vamos deixar 0 para que quando cair por timeout ele acabe*/

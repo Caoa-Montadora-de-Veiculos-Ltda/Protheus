@@ -20,52 +20,53 @@ Local cAutorizat	:= ""
 Local cTimeIni		:= ""
 Local cTimeFin		:= ""
 Local cTimeProc		:= ""
-Local cDivisao		:= ""//right( allTrim( xEncCGC( xFilial("SZ7") ) ) , 4 )
 Local cIDLote		:= ""
 Local cFilAtu		:= ""
 Local cCT2Atu		:= ""
 Local cUltimoCT2	:= ""
 Local cGeraPorNF	:= ""//allTrim( superGetMv( "CAOASAP03B"	, , "SPED|RPS") )
 Local cFrete		:= ""//allTrim( superGetMv( "CAOASAP03C"	, , "CTE") )
+Local cDivisao		:= ""//right( allTrim( xEncCGC( xFilial("SZ7") ) ) , 4 )
 Local cZ7Filial		:= ""
 Local cZ7Tabela		:= ""
 Local cZ7Chave		:= ""
 Local cZ7Sequen		:= ""
-Local cEmpJob		:= ""
-Local cFilJob		:= ""
-Local cDocSAP		:= ""
-Local cHttpError	:= ""
-Local cOrigEst		:= "" //GetMv("CAOAORESTR",,"610-019/610-020/610-046/610-047")
-Local cRequest		:= ""
-Local cQ			:= ""
-Local cAliasTrb		:= ""//GetNextAlias()
-Local cSeq			:= ""
-Local cFilAntSav	:= ""
-Local nNum			:= 0
-Local nNumEst		:= 0
-Local nAtiv			:= 0
-Local nDiasErro		:= 0
-Local nDiasAguar	:= 0
-Local nRecRep		:= 0
-Local nPos			:= 0
-Local nCount		:= 0
-Local nCnt		  	:= 0
+Local cOrigEst 		:= "" //GetMv("CAOAORESTR",,"610-019/610-020/610-046/610-047")
+Local cRequest 		:= ""
+Local cQ 			:= ""
+Local cAliasTrb 	:= ""//GetNextAlias()
+Local cSeq 			:= ""
+Local cEmpJob 		:= ""
+Local cFilJob 		:= ""
+Local cDocSAP 		:= ""
+Local cHttpError    := ""
+Local cFilAntSav 	:= ""
 Local nI			:= 0
 Local nJ			:= 0
+Local nNum 			:= 0
+Local nNumEst 		:= 0
+Local nAtiv 		:= 0
+Local nDiasErro 	:= 0
+Local nDiasAguar 	:= 0
 Local nStatuHttp	:= 0
 Local nTimeOut		:= 120
-Local lContinua		:= .F.
-Local lInvSinal		:= .F.
-Local aAccountEstGL	:= {}
+Local nRecRep 		:= 0
+Local nPos 			:= 0
+Local nCnt			:= 1
+Local nCount 	 	:= 0
+Local lContinua 	:= .F.
+Local lInvSinal 	:= .F.
 Local aAux			:= {}
-Local aDocHeader	:= {}
 Local aOps			:= {}
 Local aHeadOut		:= {}
+Local aDocHeader	:= {}
 Local aAccountGL	:= {}
 Local aAccPayabl	:= {}
 Local aAccountWT	:= {}
+Local aAccountEstGL := {}
+Local xRet 			:= Nil
 Local xPostRet		:= nil
-Local xRet			:= Nil
+Local cMsgSoap      := ""
 
 private cAliasQry	:= ""//GetNextAlias()
 private cAliasQry1	:= ""//GetNextAlias()
@@ -297,13 +298,11 @@ While !(cAliasQry)->(EOF())
 		
 		// Cria o objeto da classe TWsdlManager
 		oWsdl := TWsdlManager():New()
-
-		oWsdl:bNoCheckPeerCert := .T.
-		
+		oWsdl:bNoCheckPeerCert  := .T.
 		oWsdl:lEnableOptAttr	:= .T.	// Habilita no comando SOAP de envio os atributos opcionais.
 		oWsdl:lCheckInput		:= .F.	// Define se vai verificar as ocorrências dos parâmetros de entrada da mensagem SOAP que será enviada, quando essa não for uma mensagem personalizada.
 		oWsdl:lUseNSPrefix		:= .T.	// Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
-		
+		oWsdl:nTimeout          := 180	
 		// Utilizar SetProxy / SetCredentials dentro da rede Caoa
 		/*
 		oWsdl:SetProxy( cURLProxy, nPortProxy )
@@ -951,6 +950,8 @@ While !(cAliasQry)->(EOF())
 				U_ZF17GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,cMsgSoap)
 			Endif		
 		endif
+	else
+		U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
 	endif
 	(cAliasQry)->(DBSkip())
 Enddo

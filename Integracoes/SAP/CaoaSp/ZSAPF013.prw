@@ -41,7 +41,7 @@ Local cSeq 			:= ""
 Local cEmpJob 		:= ""
 Local cFilJob 		:= ""
 Local cDocSAP 		:= ""
-Local cHttpError   	:= ""
+Local cHttpError    := ""
 Local cFilAntSav 	:= ""
 Local nI			:= 0
 Local nJ			:= 0
@@ -67,10 +67,11 @@ Local aAccountWT	:= {}
 Local aAccountEstGL := {}
 Local xRet 			:= Nil
 Local xPostRet		:= nil
+Local cMsgSoap      := ""
 
-private cAliasQry  := ""//GetNextAlias()
-private cAliasQry1 := ""//GetNextAlias()
-private lIsBlind   := IsBlind() .OR. Type("__LocalDriver") == "U"
+private cAliasQry	:= ""//GetNextAlias()
+private cAliasQry1	:= ""//GetNextAlias()
+private lIsBlind	:= IsBlind() .OR. Type("__LocalDriver") == "U"
 
 If !Empty(aParam)
 	If ValType(aParam[1][1]) == "C"
@@ -305,7 +306,7 @@ While !(cAliasQry)->(EOF())
 		oWsdl:lEnableOptAttr	:= .T.	// Habilita no comando SOAP de envio os atributos opcionais.
 		oWsdl:lCheckInput		:= .F.	// Define se vai verificar as ocorrências dos parâmetros de entrada da mensagem SOAP que será enviada, quando essa não for uma mensagem personalizada.
 		oWsdl:lUseNSPrefix		:= .T.	// Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
-		
+		oWsdl:nTimeout          := 180
 		// Utilizar SetProxy / SetCredentials dentro da rede Caoa
 		/*
 		oWsdl:SetProxy( cURLProxy, nPortProxy )
@@ -953,6 +954,8 @@ While !(cAliasQry)->(EOF())
 				U_ZF17GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,cMsgSoap)
 			Endif		
 		endif
+	else
+		U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
 	endif
 	(cAliasQry)->(DBSkip())
 Enddo

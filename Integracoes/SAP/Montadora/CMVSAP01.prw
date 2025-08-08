@@ -30,14 +30,14 @@ user function CMVSAP01( aParam )
 	local aOps			:= {}
 	local aHeadOut		:= {}
 	local xPostRet		:= nil
-	
-	Local nRecRep := 0
-	Local cEmpJob := ""
-	Local cFilJob := ""
-	Local cHttpError := ""	
-	
-	private cAliasQry	:= ""
-	private lIsBlind	:= IsBlind() .OR. Type("__LocalDriver") == "U"
+																																																																																									
+	Local nRecRep 	  := 0
+	Local cEmpJob 	  := ""
+	Local cFilJob 	  := ""
+	Local cHttpError  := ""	
+	Local cMsgSoap    := ""
+	private cAliasQry := ""
+	private lIsBlind  := IsBlind() .OR. Type("__LocalDriver") == "U"
 	
 	If !Empty(aParam)
 		If ValType(aParam[1][1]) == "C"
@@ -80,15 +80,15 @@ user function CMVSAP01( aParam )
 
 
 	cQry := "SELECT SZ7.*,SZ7.R_E_C_N_O_ SZ7_RECNO "
-	cQry += "FROM "+RetSqlName("SZ7")+" SZ7 "
+	cQry += "FROM " + RetSqlName("SZ7") + " SZ7 "
 	cQry += "WHERE "
-	cQry += "	    SZ7.Z7_XTABELA = 'SA2' "
+	cQry += "		SZ7.Z7_XTABELA = 'SA2' "
 	cQry += "	AND SZ7.D_E_L_E_T_ <> '*' "
 	
 	If nRecRep == 0
-		cQry += " 	AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + dTos(dDataBase-nDiasErro) + "')) "
-	else
-		cQry += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E' ) "
+		cQry += "	AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + dTos( dDataBase - nDiasErro ) + "')) "
+	Else
+		cQry += " 	AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E' ) "
 	EndIf
 	
 	cAliasQry := GetNextAlias()
@@ -130,13 +130,11 @@ user function CMVSAP01( aParam )
 			// Cria o objeto da classe TWsdlManager
 			oWsdl := TWsdlManager():New()
 
-			oWsdl:bNoCheckPeerCert := .T.
-
-			oWsdl:bNoCheckPeerCert := .T.
+			oWsdl:bNoCheckPeerCert 	:= .T.
 			oWsdl:lEnableOptAttr	:= .T.	// Habilita no comando SOAP de envio os atributos opcionais.
 			oWsdl:lCheckInput		:= .F.	// Define se vai verificar as ocorrências dos parâmetros de entrada da mensagem SOAP que será enviada, quando essa não for uma mensagem personalizada.
 			oWsdl:lUseNSPrefix		:= .T.	// Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
-
+			oWsdl:nTimeout          := 180
 			// Utilizar SetProxy / SetCredentials dentro da rede Caoa
 			/*oWsdl:SetProxy( cURLProxy, nPortProxy )
 			lOk := oWsdl:GetProxy( cURLProxy, nPortProxy )
@@ -715,6 +713,8 @@ user function CMVSAP01( aParam )
 							cResp											)	// Retorno
 				*/			
 			endif
+		Else
+			U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
 		endif
 		(cAliasQry)->(dbSkip())
 	EndDo

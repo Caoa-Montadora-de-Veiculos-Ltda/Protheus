@@ -23,39 +23,40 @@ Local cAutorizat	:= ""
 Local cTimeIni		:= ""
 Local cTimeFin		:= ""
 Local cTimeProc		:= ""
-Local cQ 			:= ""
-Local cFilAntSav 	:= ""
-Local cPrefVei 		:= ""
-Local cFormaBol 	:= ""
-Local cChaveTit 	:= ""
-Local cDoc 			:= ""
-Local nRegSE1 		:= 0
-Local nDiasErro 	:= 0
-Local nTit 			:= 0
-Local nRecEnvio 	:= 0
-Local nDiasAguar 	:= 0
+Local cQ			:= ""
+Local cFilAntSav	:= ""
+Local cPrefVei		:= ""
+Local cFormaBol		:= ""
+Local cChaveTit		:= ""
+Local cDoc			:= ""
+Local nRegSE1		:= 0
+Local nDiasErro		:= 0
+Local nTit			:= 0
+Local nRecEnvio		:= 0
+Local nDiasAguar	:= 0
 Local nStatuHttp	:= 0
 Local nTimeOut		:= 120
 Local nz			:= 0
 Local nNum			:= 0
-Local nNumAux 		:= 0
-Local nPos 			:= 0
-Local lContinua 	:= .T.
-Local lInvSinal 	:= .F.
+Local nNumAux		:= 0
+Local nPos			:= 0
+Local lContinua		:= .T.
+Local lInvSinal		:= .F.
 Local aOps			:= {}
 Local aHeadOut		:= {}
-Local xRet 			:= Nil
+Local xRet			:= Nil
 Local xPostRet		:= nil
 
 Local cEmpJob 		:= ""
 Local cFilJob 		:= ""
 Local nRecRep 		:= 0
 
+Local cHttpError 	:= ""
+Local cMsgSoap      := ""
 Local _cEmpresa		:= ""
 Local _cFilial  	:= ""
 Local cXDiv     	:= ""
-Local cHttpError 	:= ""
-private lIsBlind 	:= IsBlind() .OR. Type("__LocalDriver") == "U"
+Private lIsBlind 	:= IsBlind() .OR. Type("__LocalDriver") == "U"
 
 If !Empty(aParam)
 	If ValType(aParam[1][1]) == "C"
@@ -111,9 +112,9 @@ cQ += "FROM "+RetSqlName("SZ7")+" SZ7 "
 cQ += "WHERE 	SZ7.Z7_XTABELA = 'SE1' "
 cQ += " 	AND SZ7.D_E_L_E_T_ <> '*' " 
 If nRecRep == 0
-	cQ += " AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"')) "
+	cQ += " 	AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + dTos( dDataBase - nDiasErro ) + "')) "
 Else
-	cQ += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
+	cQ += " 	AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
 EndIf
 
 cQ += " ORDER BY SZ7.R_E_C_N_O_ "
@@ -125,17 +126,17 @@ dbUseArea(.T., "TOPCONN", TCGenQry(,,cQ), cAliasNF, .F., .T.)
 cFilAntSav := cFilAnt
 
 while !(cAliasNF)->(Eof())
-	cFilAnt   := (cAliasNF)->Z7_FILIAL
-	oWsdl     := Nil
-	cDoc      := ""
-	cChaveTit := ""
-	nNum      := 0
-	nNumAux   := 0
-	nRegSE1   := 0
-	nTit      := 0
-	nRecEnvio := 0
-	lContinua := .T.
-	lInvSinal := .F.
+	cFilAnt 	:= (cAliasNF)->Z7_FILIAL
+	oWsdl 		:= Nil
+	cChaveTit 	:= ""
+	cDoc 		:= ""
+	nNum    	:= 0
+	nNumAux 	:= 0
+	nRegSE1 	:= 0
+	nTit 		:= 0
+	nRecEnvio 	:= 0
+	lContinua 	:= .T.
+	lInvSinal 	:= .F.
 	
 	/*
 	//Exclusão SAP
@@ -237,11 +238,11 @@ while !(cAliasNF)->(Eof())
 		memoWrite( "\" + funName() + ".wsdl", xPostRet )
 		
 		// Cria o objeto da classe TWsdlManager
-		oWsdl := TWsdlManager():New()
-		
+		oWsdl := TWsdlManager():New()		
 		oWsdl:bNoCheckPeerCert := .T.
-		oWsdl:lUseNSPrefix := .T. //Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
-		
+		oWsdl:lUseNSPrefix     := .T. //Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
+		oWsdl:nTimeout         := 180
+
 		oWsdl:SetAuthentication( cUser, cPass )
 		lOk := oWsdl:GetAuthentication( cUser, cPass )
 		if !lOk
@@ -682,6 +683,10 @@ while !(cAliasNF)->(Eof())
 		EndIf
 	endif
 	
+	If empty(cMsgSoap)
+		lContinua := .F.
+	EndIf
+	
 	If lContinua
 		// Envia a mensagem SOAP ao servidor
 		xRet := oWsdl:SendSoapMsg( cMsgSoap /*cMsg*/)
@@ -701,6 +706,8 @@ while !(cAliasNF)->(Eof())
 				U_ZF17GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,cMsgSoap)
 			Endif			
 		EndIf
+	else
+		U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
 	Endif
 	
 	(cAliasNF)->(dbSkip())
@@ -712,6 +719,7 @@ ENDIF
 cFilAnt := cFilAntSav
 
 IF lIsBlind
+	Conout("Conexão Finalizada com sucesso : ZSAPF017 " + DTOC(dDATABASE) + " - " + TIME() )
 	RpcClearEnv()
 Endif	
 
