@@ -26,7 +26,7 @@ local lRet    		:= .T.
 		//If FindFunction("U_ZCOMF012")
 		//	lRet := U_ZCOMF012()
 		//Endif
-        If FindFunction("U_ZFATF003")
+        If FindFunction("U_ZFATF003") 
 			lRet := U_ZFATF003( nOpc )  //inclusão 
 		Endif	
 	Endif	

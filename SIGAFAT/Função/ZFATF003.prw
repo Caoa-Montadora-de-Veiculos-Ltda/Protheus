@@ -22,48 +22,20 @@ User Function ZFATF003( _nOpc )
 Local _aArea   := GetArea()                                       As ARRAY
 Local _nPos    := If(Type("n") == "N",n,1)                        As NUMERIC     
 Local _nLaco   := 0                                               As NUMERIC
-
-Local _cVeiculo:= AllTrim(SuperGetMv('CAOA_NFR08',.F.,"VEIA"))    As CHARACTER//Grupo de veículos p/ faturamento
-//Local _cCodUsu := RetCodUsr()                                     As CHARACTER
 Local _cPerg   := "ZFATF005  "                                    As CHARACTER
 Local _cLocal  := " "                                             As CHARACTER
 Local _cOperac := " "                                             As CHARACTER
 Local _cCusto  := " "                                             As CHARACTER   
-Local _cGrupo  := " "                                             As CHARACTER   
-Local _cMovto  := " "                                             As CHARACTER
-Local _cProduto:= aCols[_nPos,02]                                 As CHARACTER //aCols[1][2]                      
 Local _cTes    := aCols[_nPos,13]                                 As CHARACTER  //aCols[1][13]                
-Local _lRet    := .F.                                             As LOGICAL   
-
+Local _lRet    := .T.                                             As LOGICAL   
 Default _nOpc  := 0
+
 Begin Sequence 
-   If _nOpc == 2 
-      _lRet    := .T.
-      Break 
-   Endif
-   SX1->(dbSetOrder( 1 ))
-
-   _cGrupo := VerProd(_cProduto)
-   If Empty(_cGrupo)
-		FWAlertWarning("Geupo "+_cGrupo+" do Produto Codigo "+AllTrim(_cProduto)+" não localizado !","ATENCAO")
+ 
+   _lRet := FVldZFT03A(_nOpc, /*@_cTes*/)  //Não mandar a TES o que esta em produção esta em branco
+   If !_lRet
       Break 
    Endif 
-   //Calidando devido a errolog DAC 06/08/2025
-   If Valtype(_cTes) <> "C"
-		FWAlertWarning("Campo TES  não informado do Produto Codigo "+AllTrim(_cProduto)+" !","ATENCAO")
-      Break 
-   Endif 
-   _cMovto := VerMov(_cTes)
-   
-   If _cGrupo $ _cVeiculo .And. _cMovto == 'N'
-      //Validar se pode executar programa na empresa e se esta liberdo para remessa
-      _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF003" ,.T., .T.) 
-      If !_lRet 
-         MsgInfo("Usuário sem permissão p/ emitir Nota Fiscal de Veiculo sem Movimento Financeiro. " , " [ZFATF003]")
-         Break 
-      Endif
-   Endif 
-
 
    If !SX1->( DbSeek( _cPerg + '01') )
       Break
@@ -98,9 +70,64 @@ Begin Sequence
          ENDCASE
       Next
    EndIF
-   _lRet := .T.  //passou pelas validações
 End Sequence 
 RestArea(_aArea)
+Return _lRet 
+
+
+//Validar se pode utilizar TES que não Fatura por grupo de Produtos
+Static Function FVldZFT03A(_nOpc, _cTes)
+Local _nPos    := If(Type("n") == "N",n,1)                        As NUMERIC     
+Local _cVeiculo:= AllTrim(SuperGetMv('CAOA_NFR08',.F.,"VEIA"))    As CHARACTER//Grupo de veículos p/ faturamento
+Local _cMovto  := ""                                              As CHARACTER
+Local _cProduto:= ""                                              As CHARACTER //aCols[1][2]                      
+Local _lRet    := .T.                                             As LOGICAL   
+
+Default _cTes  := ""                                                  
+
+Begin Sequence 
+   //Somente para Anapolis   
+   If ( AllTrim(FwCodEmp()) <> "2010" .And. AllTrim(FwFilial()) <> "2001" ) //Empresa Anapolis
+      Break 
+   Endif 
+   //Caso não tenha não valido    
+   If Type("aHeader") <> "A" .Or. Type("aCols") <> "A" .Or. _nOpc == 2 
+      Break 
+   Endif 
+   _nCol := aScan(aHeader,{|x|Upper(AllTrim(x[2])) == "C6_PRODUTO"})
+   If _nCol > 0
+      _cProduto   := aCols[_nPos,_nCol]
+   Endif 
+   _nCol := aScan(aHeader,{|x|Upper(AllTrim(x[2])) == "C6_TES"})
+   If _nCol > 0
+      _cTes       := aCols[_nPos,_nCol]
+   Endif 
+   //posso sair em algum momento deverá ser validado e preenchido estes campos
+   If Empty( _cProduto ) .Or. Empty( _cTes )
+      Break 
+   Endif 
+      //A partir deste ponto começa a validar 
+   _cGrupo := VerProd(_cProduto)
+   If Empty(_cGrupo)
+		FWAlertWarning("Geupo "+_cGrupo+" do Produto Codigo "+AllTrim(_cProduto)+" não localizado !","ATENCAO")
+      _lRet := .F.
+      Break 
+   Endif
+   //Não esta no Grupo 
+   If !_cGrupo $ _cVeiculo 
+      Break 
+   Endif
+   _cMovto := VerMov(_cTes)
+   If _cGrupo $ _cVeiculo .And. _cMovto == 'N'
+      //Validar se pode executar programa na empresa e se esta liberdo para remessa
+      _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF003" ,.T., .T.) 
+      If !_lRet 
+		   FWAlertWarning("Usuário sem permissão p/ emitir Nota Fiscal de Veiculo sem Movimento Financeiro.!","ZFATF003")
+         _lRet := .F.
+         Break 
+      Endif
+   Endif 
+End  Sequence 
 Return _lRet 
 
 
@@ -127,14 +154,11 @@ Default _cProduto := ""
 	_cQy += " 	D_E_L_E_T_ = ' ' " + CRLF 
 	_cQy += " AND B1_FILIAL = '" + xfilial('SB1') + "' " + CRLF 
 	_cQy += " AND B1_COD = '"    + _cProduto + "' " + CRLF  
-
 	_cQy := ChangeQuery(_cQy)
 	TcQuery _cQy new Alias (_cAlias)
-
    IF !(_cAlias)->(EOF())
       _cGrupo := (_cAlias)->B1_GRUPO
    ENDIF
-
 If Select((_cAlias)) <> 0
 	(_cAlias)->(DbCloseArea())
 	Ferase(_cAlias+GetDBExtension())
@@ -155,7 +179,7 @@ Return _cGrupo
 Static Function VerMov(_cTes)
 Local _cQy1	   := " "                                                   As CHARACTER
 Local _cAlias  := GetNextAlias()                                        As CHARACTER
-Local _cMovto  := "N"                                                    As CHARACTER      
+Local _cMovto  := "N"                                                   As CHARACTER
 
 Default _cTes  := ""
 
@@ -166,10 +190,8 @@ Default _cTes  := ""
 	_cQy1 += " AND F4_FILIAL = '"    +  xfilial('SF4')  + "' " + CRLF 
 	_cQy1 += " AND F4_CODIGO = '"    + _cTes + "' " + CRLF 
 	_cQy1 += " AND F4_DUPLIC = 'N'"  + CRLF     
-
 	_cQy1 := ChangeQuery(_cQy1)
 	TcQuery _cQy1 new Alias (_cAlias)
-
 	IF (_cAlias)->(EOF())
        _cMovto := 'S'
    ENDIF

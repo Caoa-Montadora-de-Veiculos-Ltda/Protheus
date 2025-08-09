@@ -22,6 +22,8 @@ Ponto de Entrada MTALCFIM no final da função MaAlcDoc - Controla a alçada dos do
 @See        https://tdn.totvs.com/display/public/PROT/MTALCFIM
 --------------------------------------------------------------------------------------*/
 
+#define CRLF chr(13) + chr(10)
+
 User function MTALCFIM()
 Local _aDocto       := ParamIXB[1]                                          As ARRAY
 Local _dDataRef     := ParamIXB[2]                                          As Date
@@ -47,7 +49,11 @@ Local _cGrupoApv   	:= AllTrim(SuperGetMv("CAOA_NFR10", .F., "000010"))		As CHAR
         ZZR->(dbSetOrder(1))
         If ZZR->(DbSeek(FwXFilial("ZZR")+_cDoc))
 	        If !U_ZGENSCR(ZZR->ZZR_NUM, _cTpdocPar, _cGrupoApv, ZZR->ZZR_OBS)
-		        Help( ,,"ATENCAO", , "Não gerou processo de Aprovacao !",1,0)
+                _cMens := "Não foi possivel gerar processo de Aprovacao !
+                Reclock("ZZR",.F.) 
+                ZZR->ZZR_OBSMOV     := _cMens +CRLF+ AllTrim(ZZR->ZZR_OBSMOV) 
+                ZZR->(MsUnlock())                
+		        Help( ,,"ATENCAO", , _cMens,1,0)
 	        Endif 
         Endif
     Endif 
@@ -73,16 +79,24 @@ Função responsavel atualizar status do SCR e ZZR
 Static Function ZMTALCFIM1(_nOper, _cTipoDoc, _aDocto, _cDocSF1, _dDataRef, _lResiduo)
 Local _aAreaSCR     := SCR->(FwGetArea())                               As ARRAY
 Local _aAreaZZR     := ZZR->(FwGetArea())                               As ARRAY
+Local _aObs         := {}                                               As ARRAY
+Local _aStatus      := {}                                               As ARRAY
+
 Local _cDoc         := AllTrim(_aDocto[1])                              As LOGICAL
 Local _lScr         := .F.                                              As LOGICAL
 Local _lRet         := .F.                                              As LOGICAL
 Local _lFirstNiv    := .T.                                              As LOGICAL
 Local _lFirstNiv2   := .T.                                              As LOGICAL
+Local _lPendente    := .F.                                              As LOGICAL    
+
 Local _cAuxNivel    := " "                                              As CHARACTER
 Local _cStatus      := ""                                               As CHARACTER
-Local _cAprovado    := "3"                                              As CHARACTER
+Local _cStatusZZR   := ""                                               As CHARACTER
+Local _cDescStatus  := ""                                               As CHARACTER
+
+Local _nPos                                                             As NUMERIC
+
 Local _dDataLib     := CtoD(Space(08))                                  As DATE
-Local _lPendente    := .F.                                              As LOGICAL    
 
 //1="Aguardando Aprovação";2="Em Aprovação";3="Aguardando NFS";4="Aguardando Devolução";5="Devolvido";6="Em Atraso";7-"Rejeitado";8="Cancelado"
 Begin Sequence 
@@ -94,10 +108,25 @@ Begin Sequence
         Break 
     Endif 
     ZZR->(dbSetOrder(1))
-    If !ZZR->(DbSeek(FwXFilial("ZZR")+_cDoc))
+    If !ZZR->(DbSeek(FwXFilial("ZZR")+_cDoc)) .Or. ZZR->ZZR_STATUS == "8"  //se não localizar e ou estiver com o Status Cancelado não prossegue
+        Aadd(_aObs, "Não localizou documento "+_cDoc+", ou Status cancelado" )
         Break
     Endif
-
+        // Configuracao padrao MATA097 Aprovacao de Compras:
+        // Para o tipo de WF == "PC"
+        // CR_STATUS== "01" Bloqueado p/ sistema (aguardando outros niveis)
+        // CR_STATUS== "02" Aguardando Liberacao do usuario
+        // CR_STATUS== "03" Pedido Liberado pelo usuario
+        // CR_STATUS== "06" Pedido Bloqueado pelo usuario
+        // CR_STATUS== "05" Pedido Liberado por outro usuario
+    _aStatus  := {}
+    Aadd(_aStatus,{"",""})             //Bloqueado
+    Aadd(_aStatus,{"1","Rejeitado"})    //Bloqueado
+    Aadd(_aStatus,{"2","Aguardado Aprovacao"})  
+    Aadd(_aStatus,{"3","Aprovado"})       
+    Aadd(_aStatus,{"7","Reprovado"}) 
+    Aadd(_aStatus,{"8","Aprov por Outro Usuario"}) 
+    _cStatus := ""
     While SCR->(!Eof()) .And. FWxFilial("SCR")+_cTipoDoc+_cDoc == AllTrim(SCR->(CR_FILIAL+CR_TIPO+CR_NUM))
         If _lFirstNiv
             _cAuxNivel := SCR->CR_NIVEL
@@ -132,9 +161,9 @@ Begin Sequence
                 SCR->(MsUnlock())
                 _cStatus        := IIF(SCR->CR_NIVEL == _cAuxNivel  ,"2","3")               //Em Aprovação  / Aprovado
             //Documento Bloqueado pelo usuario 
-            Case SCR->CR_STATUS == "04" 
+            Case SCR->CR_STATUS == "04"   //_nOper 6  
+                Aadd(_aObs,"BLOQUEADO PELO APROVADOR "+SCR->CR_USER+" EM "+DtoC(SCR->CR_DATALIB)+" "+SubsTr(Time(),1,5) )  
                 _cStatus        := "2"              //Em Aprovação
-
             Case SCR->CR_STATUS == "05"
                 If _lFirstNiv2
                     _cAuxNivel  := SCR->CR_NIVEL
@@ -144,7 +173,7 @@ Begin Sequence
 
             Case SCR->CR_STATUS == "06"
                 _cStatus        := "7"              //Rejeitado
-
+                Aadd(_aObs,"REJEITADO PELO APROVADOR "+SCR->CR_USER+" EM "+DtoC(SCR->CR_DATALIB)+" "+SubsTr(Time(),1,5))  
             Case SCR->CR_STATUS == "02"
                 _lScr := ZPesqNivel( _cDoc, _cTipoDoc, SCR->CR_NIVEL)
                 If _lScr == .T.
@@ -164,22 +193,35 @@ Begin Sequence
         Else
             _lPendente := .T.
         Endif  
+        //Caso esteja Rejeitado  Abortar
+        If _cStatus == "7" 
+            Exit
+        Endif 
         SCR->( dbSkip() )
     EndDo
-
-    If !Empty(_dDataLib)
-       Reclock("ZZR",.F.)
+    _nPos := Ascan( _aStatus,{|x| AllTrim(x[1]) == AllTrim(_cStatus)})
+    _cStatusZZR     := _aStatus[ _nPos,1 ] //Somo mais um para não dar erro se estiver zerado
+    _cDescStatus    := _aStatus[ _nPos,2 ] //Somo mais um para não dar erro se estiver zerado
+    Aadd(_aObs, "Status aTUAL "+_cStatusZZR+"-"+_cDescStatus )
+    Reclock("ZZR",.F.) 
+    If !Empty(_dDataLib) .Or. _cStatus == "7"  //_nOper = 7
 	    ZZR->ZZR_DTAPRV		:= Date()
-	    ZZR->ZZR_HRAPRV		:= SubsTr(Time(),1,5)
-        If !_lPendente  //Não existe masi nivel
+	    ZZR->ZZR_HRAPRV		:= SubsTr(Time(),1,5)  
+        If !_lPendente  .And. _cStatus <> "7" //Não existe masi nivel
             ZZR->ZZR_DTLIB  := Date()   //Atualizar data AProvação ou rejeição 
             ZZR->ZZR_HRLIB  := SubsTr(Time(),1,5)    //Atualizar data AProvação ou rejeição 
-            ZZR->ZZR_STATUS := _cAprovado
+            ZZR->ZZR_STATUS := _cStatusZZR
         Endif     
-        ZZR->(MsUnlock())
     Endif
+    For _nPos := 1 To Len(_aObs)
+        ZZR->ZZR_OBSMOV     := _aObs[_nPos] +CRLF+ AllTrim(ZZR->ZZR_OBSMOV) 
+    Next
+    ZZR->(MsUnlock())
+
     //Verifica se precisa enviar e-mail para solicitante
-    U_ZFAT31ES(_cTipoDoc, ZZR->ZZR_NUM, ZZR->ZZR_PRODUT, /*_cAssunto*/, ZZR->(Recno()),!_lPendente)    
+    If _lPendente .And. _cStatus <> "7"
+        U_ZFAT31ES(_cTipoDoc, ZZR->ZZR_NUM, ZZR->ZZR_PRODUT, /*_cAssunto*/, ZZR->(Recno()),!_lPendente)    
+    Endif     
     _lRet := .T.
 End Sequence
 FWRestArea(_aAreaSCR)

@@ -25,13 +25,19 @@ O Ponto de Entrada MTA094RO, localizado na rotina de Liberação de Documento, per
 --------------------------------------------------------------------------------------*/
 
 Function U_MTA094RO()
-Local _aRotina := PARAMIXB[1]
-Local _aArea   := FwGetArea()
+Local _aRotina 	:= PARAMIXB[1]						As ARRAY
+Local _aRet 	:= {}								As ARRAY
+Local _nPos 										As NUMERIC	
 
-    Aadd(_aRotina,{"Rejeitar Sol. Remessa Veic.", "U_ZMTA094R(SCR->CR_TIPO)", 0, 4, 0, NIL})
-   
-    FWRestArea(_aArea)
-Return (_aRotina)
+	For _nPos := 1 To Len(_aRotina)
+		If _nPos == 3 .Or. _nPos == 5 .Or. _nPos == 6		//3-rejeitar / 5 bloquear /6-Estornar
+			Loop
+		Endif 
+		Aadd(_aRet, _aRotina[_nPos] )
+	Next	 	
+     Aadd(_aRet,{"Rejeitar Sol. Remessa Veic.", "U_ZMTA094R(SCR->CR_TIPO)", 0, 4, 0, NIL})
+
+Return (_aRet)
 
 
 
@@ -96,8 +102,8 @@ Begin Sequence
             If _lRet
 				BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
 					SELECT 	ISNULL( SCR.R_E_C_N_O_, 0)  AS  NREGSCR
-					FROM  	%Table:ZZR% ZZR
-					WHERE 	ZZR.%notDel% 
+					FROM  	%Table:SCR% SCR
+					WHERE 	SCR.%notDel% 
 						AND SCR.CR_FILIAL 	= %xFilial:SCR%
 						AND SCR.CR_NUM		= %Exp:_cNumDoc%
 						AND SCR.CR_TIPO		IN (%Exp:_cTipodoc%)	
@@ -126,7 +132,7 @@ Begin Sequence
     End Transaction
 End Sequence
 If _lRet	
-    FWAlertSuccess("Documento "+AllTrim(cNumDoc)+" rejeitado COM SUCESSO !", "Sucesso")
+	_cMens := "Documento "+AllTrim(_cNumDoc)+" rejeitado com Sucesso  !"
 Else 
 	//MOSTRAR MSGENS CON ERRO
 	If Len(_aMsg) > 0
@@ -134,12 +140,17 @@ Else
 		For _nPos := 1 To Len(_aMsg)
 			_cMens += _aMsg[_nPos] + CRLF
 		Next
-		FWAlertWarning(_cMens, "ATENCAO")
-
+	Else 
+		_cMens := "Problemas na Rotina U_ZMTA094R"	
 	Endif 	
 Endif 
-RestArea(_aArea)
-
+ZZR->(dbSetOrder(1))
+If ZZR->(DbSeek(FwXFilial("ZZR")+_cNumDoc))   
+    Reclock("ZZR",.F.) 
+    ZZR->ZZR_OBSMOV     := "Data "+DtoC(Date())+SubsTr(Time(),1,5)+CRLF+_cMens +CRLF+ AllTrim(ZZR->ZZR_OBSMOV) 
+    ZZR->(MsUnlock())                
+Endif 	
+FWAlertWarning(_cMens, "ATENCAO")
 Return _lRet
 
 /*/{Protheus.doc} ZFNumZZR
