@@ -20,19 +20,19 @@
 
 User Function ZFATF003( _nOpc )
 Local _aArea   := GetArea()                                       As ARRAY
-Local _nPos    := If(Type("n") == "N",n,1)                        As NUMERIC     
 Local _nLaco   := 0                                               As NUMERIC
 Local _cPerg   := "ZFATF005  "                                    As CHARACTER
 Local _cLocal  := " "                                             As CHARACTER
 Local _cOperac := " "                                             As CHARACTER
 Local _cCusto  := " "                                             As CHARACTER   
-Local _cTes    := aCols[_nPos,13]                                 As CHARACTER  //aCols[1][13]                
+Local _cTes    := " "                                             As CHARACTER //aCols[1][13]                
 Local _lRet    := .T.                                             As LOGICAL   
+
 Default _nOpc  := 0
 
 Begin Sequence 
- 
-   _lRet := FVldZFT03A(_nOpc, /*@_cTes*/)  //Não mandar a TES o que esta em produção esta em branco
+   //Verifica se libera processo para Anapolis, Carrega valores na TES caso exista acols 
+   _lRet := FVldZFT03A(_nOpc, @_cTes)  
    If !_lRet
       Break 
    Endif 
@@ -76,20 +76,16 @@ Return _lRet
 
 
 //Validar se pode utilizar TES que não Fatura por grupo de Produtos
-Static Function FVldZFT03A(_nOpc, _cTes)
-Local _nPos    := If(Type("n") == "N",n,1)                        As NUMERIC     
-Local _cVeiculo:= AllTrim(SuperGetMv('CAOA_NFR08',.F.,"VEIA"))    As CHARACTER//Grupo de veículos p/ faturamento
-Local _cMovto  := ""                                              As CHARACTER
-Local _cProduto:= ""                                              As CHARACTER //aCols[1][2]                      
-Local _lRet    := .T.                                             As LOGICAL   
+Static Function FVldZFT03A(_nOpc, _cTes, _cProduto)
+Local _nPos       := If(Type("n") == "N",n,1)                          As NUMERIC     
+Local _cVeiculo   := AllTrim(SuperGetMv('CAOA_NFR08',.F.,"VEIA"))    As CHARACTER//Grupo de veículos p/ faturamento
+Local _cMovto     := ""                                              As CHARACTER
+Local _lRet       := .T.                                             As LOGICAL   
 
-Default _cTes  := ""                                                  
+Default _cTes     := ""                                                  
+Default _cProduto := ""                                             
 
 Begin Sequence 
-   //Somente para Anapolis   
-   If ( AllTrim(FwCodEmp()) <> "2010" .And. AllTrim(FwFilial()) <> "2001" ) //Empresa Anapolis
-      Break 
-   Endif 
    //Caso não tenha não valido    
    If Type("aHeader") <> "A" .Or. Type("aCols") <> "A" .Or. _nOpc == 2 
       Break 
@@ -101,6 +97,11 @@ Begin Sequence
    _nCol := aScan(aHeader,{|x|Upper(AllTrim(x[2])) == "C6_TES"})
    If _nCol > 0
       _cTes       := aCols[_nPos,_nCol]
+   Endif 
+
+   //Somente para Anapolis   
+   If ( AllTrim(FwCodEmp()) <> "2010" .And. AllTrim(FwFilial()) <> "2001" ) //Empresa Anapolis
+      Break 
    Endif 
    //posso sair em algum momento deverá ser validado e preenchido estes campos
    If Empty( _cProduto ) .Or. Empty( _cTes )

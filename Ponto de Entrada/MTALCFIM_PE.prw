@@ -119,6 +119,11 @@ Begin Sequence
         // CR_STATUS== "03" Pedido Liberado pelo usuario
         // CR_STATUS== "06" Pedido Bloqueado pelo usuario
         // CR_STATUS== "05" Pedido Liberado por outro usuario
+        //3 rejeitar 
+        //5 bloquear
+        //6-Estornar
+
+
     _aStatus  := {}
     Aadd(_aStatus,{"",""})             //Bloqueado
     Aadd(_aStatus,{"1","Rejeitado"})    //Bloqueado
@@ -126,6 +131,7 @@ Begin Sequence
     Aadd(_aStatus,{"3","Aprovado"})       
     Aadd(_aStatus,{"7","Reprovado"}) 
     Aadd(_aStatus,{"8","Aprov por Outro Usuario"}) 
+
     _cStatus := ""
     While SCR->(!Eof()) .And. FWxFilial("SCR")+_cTipoDoc+_cDoc == AllTrim(SCR->(CR_FILIAL+CR_TIPO+CR_NUM))
         If _lFirstNiv

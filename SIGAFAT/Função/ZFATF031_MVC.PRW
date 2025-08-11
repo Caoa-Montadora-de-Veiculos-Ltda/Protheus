@@ -188,7 +188,7 @@ Begin Sequence
 		_oStr1:RemoveField( 'ZZR_TES' )
 		_oStr1:RemoveField( 'ZZR_CONDPG' )
 		_oStr1:RemoveField( 'ZZR_TPFRET' )
-		_oStr1:RemoveField( 'ZZR_PESO' )
+		//_oStr1:RemoveField( 'ZZR_PESO' )
 		_oStr1:RemoveField( 'ZZR_CF' )
 		_oStr1:RemoveField( 'ZZR_USUAPR' )
 		_oStr1:RemoveField( 'ZZR_NOMAPR' )
@@ -214,7 +214,7 @@ Begin Sequence
 		_oStr1:RemoveField( 'ZZR_NOMINC' )
 		_oStr1:RemoveField( 'ZZR_PEDIDO' )
 		_oStr1:RemoveField( 'ZZR_DTRFIS' ) 
-
+		_oStr1:RemoveField( 'ZZR_OBSMOV' ) 
 		//Constar mas não alterar
 		_oStr1:SetProperty('ZZR_PRODUT'	,MVC_VIEW_CANCHANGE,.F.)
 	Else  //CASO NÃO FOR INCLUSÃO DESABILITAR ESTES CAMPOS 
@@ -449,6 +449,7 @@ Begin Sequence
 			Aadd(_aMsg, "Data Fabricacao/ Modelo Obrigatorio preenchimento !")
 			Break 
 		Endif 
+	//Inicialmente será vaidado somente na liberação pois conforme pasado pode não ter valor para determinados envios,  somente não deixar montar nota sem valor	
 	ElseIf 'ZZR_VALOR' $ _xCampo  .And. _nOpc <> 3
 		_xCpoVld 	:= _oModel:GetValue("ZZR_VALOR")
 		If _xCpoVld <= 0 
