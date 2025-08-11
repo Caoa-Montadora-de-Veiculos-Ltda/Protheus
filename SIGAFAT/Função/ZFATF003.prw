@@ -110,7 +110,7 @@ Begin Sequence
       //A partir deste ponto começa a validar 
    _cGrupo := VerProd(_cProduto)
    If Empty(_cGrupo)
-		FWAlertWarning("Geupo "+_cGrupo+" do Produto Codigo "+AllTrim(_cProduto)+" não localizado !","ATENCAO")
+		FWAlertWarning("Grupo "+_cGrupo+" do Produto Codigo "+AllTrim(_cProduto)+" não localizado !","ATENCAO")
       _lRet := .F.
       Break 
    Endif

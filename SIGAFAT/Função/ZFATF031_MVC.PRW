@@ -167,6 +167,7 @@ Static Function ViewDef()
 Local _oView														As OBJECT
 Local _oModel 	:= ModelDef()										As OBJECT
 Local _oStr1	:= FWFormStruct(2, 'ZZR')							As OBJECT
+Local _aRet															As ARRAY
 //Local _oStr1	:= FWFormStruct(2, 'ZZR',{|cCampo| AllTrim(cCampo) $ "ZZR_NUM|ZZR_CODCLI|ZZR_LOJCLI|ZZR_NOMCLI|ZZR_CODCLI|ZZR_ESTCLI|ZZR_PRODUT|ZZR_DESPRD"})
 //Local _nOpc 	:= _oModel:GetOperation()							As NUMERIC
 
@@ -230,6 +231,11 @@ Begin Sequence
 		_oStr1:SetProperty('ZZR_DTRCLI'	,MVC_VIEW_CANCHANGE,.F.)
 		_oStr1:SetProperty('ZZR_OBS'	,MVC_VIEW_CANCHANGE,.F.)
 		_oStr1:SetProperty('ZZR_OBSMOV'	,MVC_VIEW_CANCHANGE,.F.)
+
+		_aRet := FWGetSX5( "SR", ZZR->ZZR_MOTIVO )  
+		//If Len(_aRet) > 0   //Localizou no _aRet[3] consta os campos a descrição é no aret[3,4]
+		//	_oModel:SetValue("ZZR_DESMOT",SubsTr(_aRet[1,4],1,TamSX3("ZZR_DESMOT")[1]) )  //Nome do Usuario
+		//Endif
 	Endif 
  	// Criar um "box" horizontal para receber algum elemento da view
 	_oView:CreateHorizontalBox( 'PAI', 100)
@@ -379,7 +385,7 @@ Begin Sequence
 		_xCpoVld 	:= _oModel:GetValue("ZZR_MOTIVO")
 		If !Empty(_xCpoVld)
 			_aRet := FWGetSX5( "SR", _xCpoVld )  
-			If Len(_aRet[1]) <= 2   //Localizou no _aRet[3] consta os campos a descrição é no aret[3,4]
+			If Len(_aRet) == 0   //Localizou no _aRet[3] consta os campos a descrição é no aret[3,4]
 				Aadd(_aMsg, "Motivo "+_xCpoVld+" para a geração da Nota Fiscal de Remessa !")
 				Break 
 			Endif
@@ -723,8 +729,10 @@ Local _aUsuario																	As ARRAY
 	ElseIf 'ZZR_MOTIVO' $ _xCampo 
 		_cMotivo	:= _oModel:GetValue("ZZR_MOTIVO")
 		_aRet := FWGetSX5( "SR", _cMotivo )  
-		If Len(_aRet) > 4   //Localizou no _aRet[3] consta os campos a descrição é no aret[3,4]
+		If Len(_aRet) > 0   //Localizou no _aRet[3] consta os campos a descrição é no aret[3,4]
 			_oModel:SetValue("ZZR_DESMOT",SubsTr(_aRet[1,4],1,TamSX3("ZZR_DESMOT")[1]) )  //Nome do Usuario
+		Else 
+			_oModel:SetValue("ZZR_DESMOT",Space(TamSX3("ZZR_DESMOT")[1]) )
 		Endif
 		_cRet := _oModel:GetValue("ZZR_DESMOT")
 	ElseIf 'ZZR_TES' $ _xCampo  //Atualizar numero da TES
