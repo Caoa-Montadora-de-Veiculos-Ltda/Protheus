@@ -23,43 +23,44 @@ Local cAutorizat	:= ""
 Local cTimeIni		:= ""
 Local cTimeFin		:= ""
 Local cTimeProc		:= ""
-Local cDoc			:= ""
-Local cPrefVei		:= ""
-Local cFormaBol		:= ""
-Local cErro			:= ""
 Local cQ			:= ""
 Local cFilAntSav	:= ""
+Local cPrefVei		:= ""
+Local cFormaBol		:= ""
 Local cChaveTit		:= ""
-Local nStatuHttp	:= 0
-Local nTimeOut		:= 120
-LOCAL nz			:= 0
-Local nNum			:= 0
-Local nNumAux		:= 0
+Local cDoc			:= ""
 Local nRegSE1		:= 0
 Local nDiasErro		:= 0
 Local nTit			:= 0
 Local nRecEnvio		:= 0
 Local nDiasAguar	:= 0
+Local nStatuHttp	:= 0
+Local nTimeOut		:= 120
+Local nz			:= 0
+Local nNum			:= 0
+Local nNumAux		:= 0
 Local nPos			:= 0
 Local lContinua		:= .T.
 Local lInvSinal		:= .F.
 Local aOps			:= {}
 Local aHeadOut		:= {}
-Local xPostRet		:= nil
 Local xRet			:= Nil
+Local xPostRet		:= nil
 
-Local cEmpJob 	:= ""
-Local cFiJob 	:= ""
-Local nRecRep 	:= 0
+Local cEmpJob 		:= ""
+Local cFilJob 		:= ""
+Local nRecRep 		:= 0
 
-Private lIsBlind := IsBlind() .OR. Type("__LocalDriver") == "U"
+Local cHttpError 	:= ""
+Local cMsgSoap      := ""
+Private lIsBlind 	:= IsBlind() .OR. Type("__LocalDriver") == "U"
 
 If !Empty(aParam)
 	If ValType(aParam[1][1]) == "C"
 		cEmpJob := aParam[1][1]
 	Endif	
 	If ValType(aParam[1][2]) == "C"
-		cFiJob := aParam[1][2]
+		cFilJob := aParam[1][2]
 	Endif
 	If ValType(aParam[1][3] ) == "N"
 		nRecRep := aParam[1][3]
@@ -68,7 +69,7 @@ Endif
 
 IF lIsBlind
 	RpcSetType(3)
-	RpcSetEnv( cEmpJob , cFiJob )
+	RpcSetEnv( cEmpJob , cFilJob )
 	
 	IF nRecRep == 0
 		If !LockByName("CMVSAP17") 
@@ -102,9 +103,8 @@ endif
 cQ := "SELECT SZ7.*,SZ7.R_E_C_N_O_ SZ7_RECNO "
 cQ += "FROM "+RetSqlName("SZ7")+" SZ7 "
 //cQ += "WHERE (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"') OR (Z7_XSTATUS = 'A' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasAguar)+"' AND Z7_XDTINC < '"+dTos(dDataBase-1)+"')) "
-cQ += "WHERE SZ7.D_E_L_E_T_ <> '*' "
-cQ += "AND SZ7.Z7_XTABELA = 'SE1' "
-
+cQ += "WHERE 	SZ7.Z7_XTABELA = 'SE1' "
+cQ += " 	AND SZ7.D_E_L_E_T_ <> '*' "
 If nRecRep == 0
 	cQ += " 	AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + dTos( dDataBase - nDiasErro ) + "')) "
 Else
@@ -213,7 +213,7 @@ while !(cAliasNF)->(Eof())
 	xPostRet	:= httpQuote( cUrl /*<cUrl>*/, "GET" /*<cMethod>*/, /*[cGETParms]*/, /*[cPOSTParms]*/, nTimeOut /*[nTimeOut]*/, aHeadOut /*[aHeadStr]*/, @cHeadRet /*[@cHeaderRet]*/ )
 	
 	nStatuHttp	:= 0
-	nStatuHttp	:= httpGetStatus(@cErro)
+	nStatuHttp	:= httpGetStatus(@cHttpError)
 	
 	cTimeFin	:= time()
 	cTimeProc	:= elapTime( cTimeIni, cTimeFin )
@@ -233,11 +233,10 @@ while !(cAliasNF)->(Eof())
 		
 		// Cria o objeto da classe TWsdlManager
 		oWsdl := TWsdlManager():New()
-
 		oWsdl:bNoCheckPeerCert := .T.
-		
-		oWsdl:lUseNSPrefix := .T. //Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
-		
+		oWsdl:lUseNSPrefix     := .T. //Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
+		oWsdl:nTimeout         := 180
+
 		oWsdl:SetAuthentication( cUser, cPass )
 		lOk := oWsdl:GetAuthentication( cUser, cPass )
 		if !lOk
@@ -678,6 +677,10 @@ while !(cAliasNF)->(Eof())
 		EndIf
 	endif
 	
+	If empty(cMsgSoap)
+		lContinua := .F.
+	EndIf
+
 	If lContinua
 		// Envia a mensagem SOAP ao servidor
 		xRet := oWsdl:SendSoapMsg( cMsgSoap /*cMsg*/)
@@ -697,6 +700,8 @@ while !(cAliasNF)->(Eof())
 				U_ZF17GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,cMsgSoap)
 			Endif			
 		EndIf
+	else
+		U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
 	Endif
 	
 	(cAliasNF)->(dbSkip())

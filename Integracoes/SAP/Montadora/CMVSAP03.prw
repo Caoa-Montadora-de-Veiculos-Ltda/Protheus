@@ -29,22 +29,22 @@ Local cZ7Filial		:= ""
 Local cZ7Tabela		:= ""
 Local cZ7Chave		:= ""
 Local cZ7Sequen		:= ""
-Local cOrigEst		:= ""//GetMv("CAOAORESTP",,"650-004/650-005")
-Local cRequest		:= ""
-Local cQ			:= ""
-Local cSD1			:= ""
-Local cSeq			:= ""
-Local cSD2			:= ""
-Local cFilAntSav	:= ""
-Local cOrigRet		:= ""
-Local cEmpJob		:= ""
-Local cFilJob		:= ""
-Local cDocSAP		:= ""
-Local cChaveTit		:= ""
-Local cParc			:= ""
-Local cDocSAPDev	:= ""
-Local cRefSAP		:= ""
-Local cHttpError	:= ""
+Local cRequest 		:= ""
+Local cOrigEst 		:= ""//GetMv("CAOAORESTP",,"650-004/650-005")
+Local cQ 			:= ""
+Local cSD1 			:= ""
+Local cSeq 			:= ""
+Local cSD2 			:= ""
+Local cFilAntSav 	:= ""
+Local cOrigRet 		:= ""
+Local cEmpJob 		:= ""
+Local cFilJob 		:= ""
+Local cDocSAP 		:= ""
+Local cChaveTit 	:= ""
+Local cParc 		:= ""
+Local cDocSAPDev 	:= ""
+Local cRefSAP 		:= ""
+Local cHttpError 	:= ""
 Local cTimeProc		:= ""
 Local nNum			:= 0
 Local nNumEst		:= 0
@@ -60,23 +60,24 @@ Local nI			:= 0
 Local nJ			:= 0
 Local nStatuHttp	:= 0
 Local nTimeOut		:= 120
-Local lIsDigParc	:= .T.
-Local lDev			:= .F.
-Local lContinua		:= .F.
-Local lInvSinal		:= .F.
-Local lSE2			:= .F.
-Local lAdt			:= .F.
+Local lIsDigParc 	:= .T.
+Local lInvSinal 	:= .F.
+Local lContinua 	:= .F.
+Local lSE2 			:= .F.
+Local lAdt 			:= .F.
+Local lDev 			:= .F.
+Local aAccountEstGL := {}
+Local aAreaSE2 		:= {}
+Local aAux			:= {}
 Local aOps			:= {}
 Local aHeadOut		:= {}
-Local aAux			:= {}
-Local aAccountEstGL	:= {}
-Local aAreaSE2		:= {}
 Local aDocHeader	:= {}
 Local aAccountGL	:= {}
 Local aAccPayabl	:= {}
 Local aAccountWT	:= {}
-Local xRet			:= Nil
 Local xPostRet		:= nil
+Local xRet 			:= Nil
+Local cMsgSoap      := ""
 
 private cAliasQry	:= ""//GetNextAlias()
 private cAliasQry1	:= ""//GetNextAlias()
@@ -156,30 +157,30 @@ aadd( aHeadOut	, 'Authorization: Basic ' + cAutorizat									)
 cFilAntSav := cFilAnt
 
 While !(cAliasQry)->(EOF())
-	cFilAnt := (cAliasQry)->Z7_FILIAL
-	lContinua := .F.
+	cFilAnt		:= (cAliasQry)->Z7_FILIAL
 	//lFornece := .T.
-	lDev := .F.
-	cSeq := ""
-	cSD1 := ""
-	cSD2 := ""
+	cSD1		:= ""
+	cSD2		:= ""
+	cSeq		:= ""
+	cRequest	:= ""
+	cChaveTit	:= ""
+	cDocSAP		:= ""
+	cDocSAPDev	:= ""
+	cRefSAP		:= ""
+	cParc		:= ""
+	nRegSE2		:= 0
+	nCount		:= 0
+	nValRet		:= 0
 	//nAtiv := 0
-	lInvSinal := .F.
 	//nTitWT := 0
 	//nCountWT := 0
-	nCount := 0
-	nValRet := 0
-	lSE2 := .F.
-	cRequest := ""
-	lAdt := .F.
-	//nTit := 0
-	nRegSE2 := 0
-	cChaveTit := ""
-	cParc := ""
-	lIsDigParc := .T.
-	cDocSAP := ""
-	cDocSAPDev := ""
-	cRefSAP    := ""
+	//nTit 		:= 0
+	lIsDigParc	:= .T.
+	lSE2		:= .F.
+	lAdt		:= .F.
+	lInvSinal	:= .F.
+	lContinua	:= .F.
+	lDev		:= .F.
 	
 	// verifica se trata-se de nota de devolucao de compras
 	If (cAliasQry)->Z7_XTABELA == "SF2" .and. (cAliasQry)->Z7_TIPONF == "D"
@@ -368,12 +369,12 @@ While !(cAliasQry)->(EOF())
 		// Cria o objeto da classe TWsdlManager
 		oWsdl := TWsdlManager():New()
 
-		oWsdl:bNoCheckPeerCert := .T.
-		
+		oWsdl:bNoCheckPeerCert  := .T.
 		oWsdl:lEnableOptAttr	:= .T.	// Habilita no comando SOAP de envio os atributos opcionais.
 		oWsdl:lCheckInput		:= .F.	// Define se vai verificar as ocorrências dos parâmetros de entrada da mensagem SOAP que será enviada, quando essa não for uma mensagem personalizada.
 		oWsdl:lUseNSPrefix		:= .T.	// Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
-		
+		oWsdl:nTimeout          := 180
+
 		// Utilizar SetProxy / SetCredentials dentro da rede Caoa
 		/*
 		oWsdl:SetProxy( cURLProxy, nPortProxy )
@@ -501,12 +502,12 @@ While !(cAliasQry)->(EOF())
 					// posiciona itens da nota
 					SD1->(dbSetOrder(1))
 					If SD1->(dbSeek(xFilial("SD1")+SF1->F1_DOC+SF1->F1_SERIE+SF1->F1_FORNECE+SF1->F1_LOJA))
-//						While SD1->(!Eof()) .and. xFilial("SD1")+SF1->F1_DOC+SF1->F1_SERIE+SF1->F1_FORNECE+SF1->F1_LOJA == ;
-//							SD1->D1_FILIAL+SD1->D1_DOC+SD1->D1_SERIE+SD1->D1_FORNECE+SD1->D1_LOJA
-//							cSD1 := cSD1+Alltrim(Str(SD1->(Recno())))+"/"
-//							SD1->(dbSkip())
-//						Enddo
-//						cSD1 := Subs(cSD1,1,Len(cSD1)-1)  //alteração Ac.Fin
+						//While SD1->(!Eof()) .and. xFilial("SD1")+SF1->F1_DOC+SF1->F1_SERIE+SF1->F1_FORNECE+SF1->F1_LOJA == ;
+						//	SD1->D1_FILIAL+SD1->D1_DOC+SD1->D1_SERIE+SD1->D1_FORNECE+SD1->D1_LOJA
+						//	cSD1 := cSD1+Alltrim(Str(SD1->(Recno())))+"/"
+						//	SD1->(dbSkip())
+						//Enddo
+						//cSD1 := Subs(cSD1,1,Len(cSD1)-1)  //alteração Ac.Fin
                         cSD1 := SD1->D1_FILIAL+SD1->D1_DOC+SD1->D1_SERIE+SD1->D1_FORNECE+SD1->D1_LOJA
 						// reposiciona no 1 registro
 						SD1->(dbSeek(xFilial("SD1")+SF1->F1_DOC+SF1->F1_SERIE+SF1->F1_FORNECE+SF1->F1_LOJA))
@@ -604,12 +605,13 @@ While !(cAliasQry)->(EOF())
 				// posiciona itens da nota
 				SD2->(dbSetOrder(3))
 				If SD2->(dbSeek(xFilial("SD2")+SF2->F2_DOC+SF2->F2_SERIE+SF2->F2_CLIENTE+SF2->F2_LOJA))
-//					While SD2->(!Eof()) .and. xFilial("SD2")+SF2->F2_DOC+SF2->F2_SERIE+SF2->F2_CLIENTE+SF2->F2_LOJA == SD2->D2_FILIAL+SD2->D2_DOC+SD2->D2_SERIE+SD2->D2_CLIENTE+SD2->D2_LOJA
-//						cSD2 := cSD2+Alltrim(Str(SD2->(Recno())))+"/"
-//						SD2->(dbSkip())
-//					Enddo
-//					cSD2 := Subs(cSD2,1,Len(cSD2)-1)  //alteração Ac.Fin
+					//While SD2->(!Eof()) .and. xFilial("SD2")+SF2->F2_DOC+SF2->F2_SERIE+SF2->F2_CLIENTE+SF2->F2_LOJA == SD2->D2_FILIAL+SD2->D2_DOC+SD2->D2_SERIE+SD2->D2_CLIENTE+SD2->D2_LOJA
+					//	cSD2 := cSD2+Alltrim(Str(SD2->(Recno())))+"/"
+					//	SD2->(dbSkip())
+					//Enddo
+					//cSD2 := Subs(cSD2,1,Len(cSD2)-1)  //alteração Ac.Fin
 					cSD2 := SD2->D2_FILIAL+SD2->D2_DOC+SD2->D2_SERIE+SD2->D2_CLIENTE+SD2->D2_LOJA
+					
 					// reposiciona no 1 registro
 					SD2->(dbSeek(xFilial("SD2")+SF2->F2_DOC+SF2->F2_SERIE+SF2->F2_CLIENTE+SF2->F2_LOJA))
 					// posiciona pedido
@@ -1378,6 +1380,8 @@ While !(cAliasQry)->(EOF())
 				Endif
 			endif
 		Endif
+	else
+		U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
 	endif
 	(cAliasQry)->(DBSkip())
 Enddo
@@ -1482,4 +1486,5 @@ SED->(RestArea(aAreaSED))
 SE2->(RestArea(aAreaSE2))
 
 Return()
+
 

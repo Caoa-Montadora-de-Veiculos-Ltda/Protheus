@@ -48,20 +48,20 @@ Local cParc 		:= ""
 Local cDocSAPDev 	:= ""
 Local cRefSAP 		:= ""
 Local cHttpError 	:= ""
+Local nNum			:= 0
+Local nNumEst		:= 0
+Local nDiasErro		:= 0
+Local nCount		:= 0
+Local nValRet		:= 0
+Local nDiasAguar	:= 0
+Local nRecRep		:= 0
+Local nRegSE2		:= 0
+Local nCnt			:= 0
+Local nPos			:= 0
 Local nI			:= 0
-Local nStatuHttp	:= 0
 Local nJ			:= 0
+Local nStatuHttp	:= 0
 Local nTimeOut		:= 120
-Local nCount 		:= 0
-Local nValRet 		:= 0
-Local nDiasErro 	:= 0
-Local nDiasAguar 	:= 0
-Local nNum 			:= 0
-Local nNumEst 		:= 0
-Local nRegSE2 		:= 0
-Local nRecRep 		:= 0
-Local nCnt 			:= 0
-Local nPos 			:= 0
 Local lIsDigParc 	:= .T.
 Local lInvSinal 	:= .F.
 Local lContinua 	:= .F.
@@ -79,10 +79,11 @@ Local aAccPayabl	:= {}
 Local aAccountWT	:= {}
 Local xPostRet		:= nil
 Local xRet 			:= Nil
+Local cMsgSoap      := ""
 
 private cAliasQry	:= ""//GetNextAlias()
 private cAliasQry1	:= ""//GetNextAlias()
-private lIsBlind	:= IsBlind() .OR. Type("__LocalDriver") == "U"
+private lIsBlind	:=  (IsBlind() .OR. Type("__LocalDriver") == "U") .and. type('httpheadin->main') == 'U'  //IsBlind() .OR. Type("__LocalDriver") == "U"
 
 If !Empty(aParam)
 	If ValType(aParam[1][1]) == "C"
@@ -243,6 +244,7 @@ While !(cAliasQry)->(EOF())
 		Else
 			SE2->(dbGoto((cAliasQry)->Z7_RECORI))
 			// titulos do eec, somente com moeda 1
+
 			If !U_ZF01GENSAP()
 				(cAliasQry)->(dbSkip())
 				LOOP
@@ -292,12 +294,12 @@ While !(cAliasQry)->(EOF())
 			cQ := "SELECT MAX(SE2.R_E_C_N_O_) SE2_RECNO "
 			cQ += "FROM "+retSQLName("SE2")+" SE2 "
 			cQ += "WHERE "
-			cQ += "E2_FILIAL = '"+SF1->F1_FILIAL+"' "
+			cQ += "    E2_FILORIG = '"+SF1->F1_FILIAL+"' "
 			cQ += "AND E2_FORNECE = '"+SF1->F1_FORNECE+"' "
-			cQ += "AND E2_LOJA = '"+SF1->F1_LOJA+"' "
+			cQ += "AND E2_LOJA    = '"+SF1->F1_LOJA+"' "
 			cQ += "AND E2_PREFIXO = '"+SF1->F1_SERIE+"' "
-			cQ += "AND E2_NUM = '"+SF1->F1_DUPL+"' "
-			cQ += "AND E2_TIPO = '"+MVNOTAFIS+"' "
+			cQ += "AND E2_NUM     = '"+SF1->F1_DUPL+"' "
+			cQ += "AND E2_TIPO    = '"+MVNOTAFIS+"' "
 			if (cAliasQry)->Z7_XOPESAP == 2 //Se for exclusao, deve considerar somente os deletados
 				cQ += "AND D_E_L_E_T_ = '*' "
 			endif
@@ -366,11 +368,13 @@ While !(cAliasQry)->(EOF())
 		
 		// Cria o objeto da classe TWsdlManager
 		oWsdl := TWsdlManager():New()
+
 		oWsdl:bNoCheckPeerCert  := .T.
 		oWsdl:lEnableOptAttr	:= .T.	// Habilita no comando SOAP de envio os atributos opcionais.
 		oWsdl:lCheckInput		:= .F.	// Define se vai verificar as ocorrências dos parâmetros de entrada da mensagem SOAP que será enviada, quando essa não for uma mensagem personalizada.
 		oWsdl:lUseNSPrefix		:= .T.	// Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
-		
+		oWsdl:nTimeout          := 180
+
 		// Utilizar SetProxy / SetCredentials dentro da rede Caoa
 		/*
 		oWsdl:SetProxy( cURLProxy, nPortProxy )
@@ -970,7 +974,6 @@ While !(cAliasQry)->(EOF())
 				Endif
 				*/
 				aadd( aAux , { "numeroAtribuicao"		, Alltrim(cDocSAP)+"-"+cParc } )
-				
 				aadd( aAux , { "textoITem"								, " " } )																//	textoITem
 				aadd( aAux , { "filial"									, _cFilial/*right( allTrim( IIf(!lDev,IIf(!lSE2,SF1->F1_FILIAL,SE2->E2_FILIAL),SF2->F2_FILIAL) ) , 4 )*/ } )				//	filial
 				
@@ -1398,6 +1401,8 @@ While !(cAliasQry)->(EOF())
 				Endif
 			endif
 		Endif
+	else
+		U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
 	endif
 	(cAliasQry)->(DBSkip())
 Enddo
@@ -1406,6 +1411,7 @@ Enddo
 cFilAnt := cFilAntSav
 
 IF lIsBlind
+	Conout("Conexão finalizada com sucesso : CMVSAP03 " + DTOC(dDATABASE) + " - " + TIME() )
 	RpcClearEnv()
 Endif
 

@@ -24,9 +24,6 @@ user function ZSAPF002( aParam )
 	Local cTimeIni		:= ""
 	Local cTimeFin		:= ""
 	Local cTimeProc		:= ""
-	Local cFilJob 		:= ""
-	Local cHttpError 	:= ""
-	Local cEmpJob 		:= ""
 	Local nStatuHttp	:= 0
 	Local nTimeOut		:= 120
 	Local nDiasErro 	:= 0
@@ -34,7 +31,11 @@ user function ZSAPF002( aParam )
 	Local nRecRep 		:= 0
 	Local aOps			:= {}
 	Local aHeadOut		:= {}
+	Local cEmpJob 		:= ""
+	Local cFilJob 		:= ""
 	Local xPostRet		:= nil
+	Local cHttpError 	:= ""
+	Local cMsgSoap      := ""
 	
 	Private lIsBlind := IsBlind() .OR. Type("__LocalDriver") == "U"
 
@@ -137,17 +138,18 @@ user function ZSAPF002( aParam )
 		conout(" [SAP] [ZSAPF002] Status Http (200 a 299 ok)...: " + allTrim( str( nStatuHttp ) ) )
 		conout(" [SAP] [ZSAPF002] Retorno......................: " + allTrim( xPostRet ) )
 		conout(" [SAP] [ZSAPF0012] * * * * * * * * * * * * * * * * * * * * ")
+
 		//alert(nStatuHttp)
 		if nStatuHttp >= 200 .and. nStatuHttp <= 299
 			memoWrite( "\" + funName() + ".wsdl", xPostRet )
 
 			// Cria o objeto da classe TWsdlManager
 			oWsdl := TWsdlManager():New()
-            oWsdl:bNoCheckPeerCert  := .T.
+			oWsdl:bNoCheckPeerCert  := .T.
 			oWsdl:lEnableOptAttr	:= .T.	// Habilita no comando SOAP de envio os atributos opcionais.
 			oWsdl:lCheckInput		:= .F.	// Define se vai verificar as ocorrências dos parâmetros de entrada da mensagem SOAP que será enviada, quando essa não for uma mensagem personalizada.
 			oWsdl:lUseNSPrefix		:= .T.	// Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
-
+			oWsdl:nTimeout          := 180
 			// Utilizar SetProxy / SetCredentials dentro da rede Caoa
 			/*oWsdl:SetProxy( cURLProxy, nPortProxy )
 			lOk := oWsdl:GetProxy( cURLProxy, nPortProxy )
@@ -885,7 +887,7 @@ user function ZSAPF002( aParam )
 				EndIf
 			EndIf
 
-//			VER REGRA NO CLIENTE
+			//VER REGRA NO CLIENTE
 			nPos := aScan( aSimple, {|aVet| aVet[2] == "classificacaoFiscalCliente" } )
 			xRet := oWsdl:SetValue( aSimple[nPos][1], "1") //classificacaoFiscalCliente 
 			If !xRet
@@ -956,12 +958,15 @@ user function ZSAPF002( aParam )
 				cResp											)	// Retorno
 				*/
 			endif
+		else
+			U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
 		endif
 		(cAliasQry)->(dbSkip())	
 	EndDo
 
 	IF lIsBlind
-		RpcClearEnv()
+			Conout("Conexão finalizada com sucesso : CMVSAP02 " + DTOC(dDATABASE) + " - " + TIME() )
+			RpcClearEnv()
 	Endif	
 
 Return

@@ -36,34 +36,34 @@ User Function CMVSAP12( aParam )
 Local oWsdl
 Local cAliasCtb		:= ""
 Local cAliasNF		:= ""
-Local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
-Local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
-Local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
-Local nPortProxy	:= ""//superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
-Local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
-Local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
-Local cUrl			:= ""//allTrim( superGetMv( "CAOASAP12A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375") )
+Local cUser			:= "" //allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
+Local cPass			:= "" //allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
+Local cURLProxy		:= "" //allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
+Local nPortProxy	:= "" //superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
+Local cUserProxy	:= "" //allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
+Local cPassProxy	:= "" //allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
+Local cUrl			:= "" //allTrim( superGetMv( "CAOASAP12A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375") )
 Local cHeadRet		:= ""
 Local cAutorizat	:= ""
 Local cTimeIni		:= ""
 Local cTimeFin		:= ""
 Local cTimeProc		:= ""
-Local cDoc			:= ""
-Local cOrigRet		:= ""
-Local cForma		:= "" 
 Local cEmpJob		:= ""
 Local cFilJob		:= ""
 Local cTiposFin		:= ""
 Local cNumAtrib		:= ""
 Local cPrefVei		:= ""
-Local cHttpError	:= ""
 Local cCondPag		:= ""
+Local cHttpError	:= ""
 Local cLucro		:= ""
 Local cOrigEst		:= ""//GetMv("CAOAORESTR",,"610-019/610-020/610-046/610-047")
+Local cDoc			:= ""
+Local cOrigRet		:= ""
+Local cForma		:= "" 
 Local cQ			:= ""
-Local cSD2			:= ""
 Local cSeq			:= ""
 Local cSD1			:= ""
+Local cSD2			:= ""
 Local cFilAntSav	:= ""
 Local cChaveTit		:= ""
 Local nAtiv			:= 0
@@ -93,6 +93,7 @@ Local aOps			:= {}
 Local aHeadOut		:= {}
 Local xPostRet		:= nil
 Local xRet			:= Nil
+Local cMsgSoap      := ""
 
 private lIsBlind := IsBlind() .OR. Type("__LocalDriver") == "U"
 
@@ -145,14 +146,14 @@ VRJ->(dbSetOrder(1))
 
 cQ := "SELECT SZ7.*,SZ7.R_E_C_N_O_ SZ7_RECNO "
 cQ += "	FROM " + RetSqlName("SZ7") + " SZ7 "
-cQ += "	WHERE D_E_L_E_T_ = ' ' "
+cQ += "	WHERE SZ7.D_E_L_E_T_ <> '*' "
 cQ += "		AND (  (SZ7.Z7_XTABELA = 'SF2' AND SZ7.Z7_TIPONF NOT IN ('B','D')) "
 cQ += "			OR (SZ7.Z7_XTABELA = 'SF1' AND SZ7.Z7_TIPONF = 'D')) "  
 
 If nRecRep == 0
-	cQ += " AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + dTos(dDataBase - nDiasErro) + "')) "
+	cQ += " 	AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + dTos( dDataBase - nDiasErro ) + "')) "
 Else
-	cQ += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
+	cQ += " 	AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
 EndIf
 
 cQ += " ORDER BY SZ7.R_E_C_N_O_ "
@@ -177,8 +178,6 @@ while !(cAliasNF)->(Eof())
 	nNumAux 	:= 0
 	nRegSE1 	:= 0
 	nAtiv 		:= 0
-	//nVlrTit 	:= 0
-	//nVlrTitTot := 0
 	nTit 		:= 0
 	nTitWT 		:= 0
 	nCountWT 	:= 0
@@ -186,6 +185,8 @@ while !(cAliasNF)->(Eof())
 	lContinua 	:= .T.
 	lDev 		:= .F.
 	lInvSinal 	:= .F.
+	//nVlrTit 	:= 0
+	//nVlrTitTot := 0
 	
 	// verifica se trata-se de nota de devolucao de vendas
 	If (cAliasNF)->Z7_XTABELA == "SF1" .and. (cAliasNF)->Z7_TIPONF == "D"
@@ -287,11 +288,10 @@ while !(cAliasNF)->(Eof())
 		
 		// Cria o objeto da classe TWsdlManager
 		oWsdl := TWsdlManager():New()
-
 		oWsdl:bNoCheckPeerCert := .T.
-		
-		oWsdl:lUseNSPrefix := .T. //Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
-		
+		oWsdl:lUseNSPrefix     := .T. //Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
+		oWsdl:nTimeout         := 180
+
 		oWsdl:SetAuthentication( cUser, cPass )
 		lOk := oWsdl:GetAuthentication( cUser, cPass )
 		if !lOk
@@ -1147,7 +1147,7 @@ while !(cAliasNF)->(Eof())
 
 				nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroAtribuicao" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )
 				//xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(!lDev,SD2->D2_PEDIDO,SD1->D1_PEDIDO)+IIf(!Empty(SE1->E1_PARCELA),"/"+Alltrim(SE1->E1_PARCELA),""))
-//				xRet := oWsdl:SetValue( aSimple[nPos][1],cNumAtrib+IIf(!Empty(SE1->E1_PARCELA),"/"+Alltrim(SE1->E1_PARCELA),""))
+				//xRet := oWsdl:SetValue( aSimple[nPos][1],cNumAtrib+IIf(!Empty(SE1->E1_PARCELA),"/"+Alltrim(SE1->E1_PARCELA),""))
 				xRet := oWsdl:SetValue( aSimple[nPos][1],cNumAtrib+IIf(!Empty(SE1->E1_PARCELA),"/"+Alltrim(U_ZF03GENSAP(SE1->E1_PARCELA)),""))
 				If !xRet
 					U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","NumeroAtribuicao Erro: " + oWsdl:cError)
@@ -1193,7 +1193,7 @@ while !(cAliasNF)->(Eof())
 					//xRet := oWsdl:SetValue( aSimple[nPos][1], ALLTRIM(STR((SE1->E1_VALOR-SE1->E1_IRRF-SE1->E1_ISS-SE1->E1_INSS-SE1->E1_PIS-SE1->E1_COFINS-SE1->E1_CSLL))))
 					//xRet := oWsdl:SetValue( aSimple[nPos][1], ALLTRIM(STR(IIf(lInvSinal,nVlrTit * -1,nVlrTit))))
 					xRet := oWsdl:SetValue( aSimple[nPos][1], ALLTRIM(STR(IIf(lInvSinal,SE1->E1_VALOR * -1,SE1->E1_VALOR)))) //###LINHA ORIGINAL
-//					xRet := oWsdl:SetValue( aSimple[nPos][1], ALLTRIM(STR(IIf(lInvSinal,(SE1->E1_VALOR-SE1->E1_DECRESC) * -1,(SE1->E1_VALOR-SE1->E1_DECRESC))))) 
+					//xRet := oWsdl:SetValue( aSimple[nPos][1], ALLTRIM(STR(IIf(lInvSinal,(SE1->E1_VALOR-SE1->E1_DECRESC) * -1,(SE1->E1_VALOR-SE1->E1_DECRESC))))) 
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","montanteMoedaPagamento Erro: " + oWsdl:cError)
 						lContinua := .F.
@@ -1241,10 +1241,11 @@ while !(cAliasNF)->(Eof())
 				
 				If SF2->F2_PREFORI $ cPrefVei
 					cCondPag := NumAtribVei(SF2->(Recno()),"1")
-					If Empty(cCondPag)
-						cCondPag := SF2->F2_COND
-					Endif
 				Endif		
+				
+				If Empty(cCondPag)
+					cCondPag := SF2->F2_COND
+				Endif
 
 				//cForma := IIf(!Empty(SE1->E1_XFORMA),SE1->E1_XFORMA,IIf(!Empty(GetAdvFVal("SE4","E4_XFORMA",xFilial("SE4")+IIf(!lDev,SF2->F2_COND,SF1->F1_COND),1," ")),Alltrim(GetAdvFVal("SE4","E4_XFORMA",xFilial("SE4")+IIf(!lDev,SF2->F2_COND,SF1->F1_COND),1," "))," ")) 
 				cForma := IIf(!Empty(SE1->E1_XFORMA),SE1->E1_XFORMA,IIf(!Empty(GetAdvFVal("SE4","E4_XFORMA",xFilial("SE4")+IIf(!lDev,cCondPag,SF1->F1_COND),1," ")),Alltrim(GetAdvFVal("SE4","E4_XFORMA",xFilial("SE4")+IIf(!lDev,cCondPag,SF1->F1_COND),1," "))," ")) 
@@ -1449,7 +1450,7 @@ while !(cAliasNF)->(Eof())
 		EndIf
 	Else
 		lContinua := .F.
-		FWAlertError("Erro de Integracao SAP" + CRLF + AllTrim(cHttpError), "Atencao" )
+		//FWAlertError("Erro de Integracao SAP" + CRLF + AllTrim(cHttpError), "Atencao" )
 	endif
 	
 	If lContinua
@@ -1471,13 +1472,17 @@ while !(cAliasNF)->(Eof())
 				U_ZF17GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,cMsgSoap)
 			Endif	
 		EndIf
+	Else
+		U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
 	Endif
 	
 	(cAliasNF)->(dbSkip())
 ENDDO
+
 If Select("cAliasCtb")   > 0
 	(cAliasCtb)->(DbCloseArea())
 ENDIF
+
 If Select("cAliasNF")   > 0
 	(cAliasNF)->(DbCloseArea())
 ENDIF
