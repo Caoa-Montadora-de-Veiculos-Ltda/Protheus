@@ -14,7 +14,6 @@ Função para substituir o ConOut (por causa do Code Analysis)
     https://centraldeatendimento.totvs.com/hc/pt-br/articles/360041301114-MP-ADVPL-Como-Ativar-a-fun%C3%A7%C3%A3o-FWLogMsg-
 @see https://tdn.totvs.com/display/framework/FWLogMsg
 /*/
-
 #define CRLF Chr(13) + Chr(10)
  
 Function U_ZGenConOut( _cTexto, _cId, _cStatus, _aMsg)
@@ -25,7 +24,7 @@ Default _cStatus    := "INFO"
 Default _aMsg       := {}
      
     FWLogMsg(;
-        "_cStatus",;    //cSeverity      - Informe a severidade da mensagem de log. As opções possíveis são: INFO, WARN, ERROR, FATAL, DEBUG
+        _cStatus,;    //cSeverity      - Informe a severidade da mensagem de log. As opções possíveis são: INFO, WARN, ERROR, FATAL, DEBUG
         ,;          //cTransactionId - Informe o Id de identificação da transação para operações correlatas. Informe "LAST" para o sistema assumir o mesmo id anterior
         _cId  ,; //cGroup         - Informe o Id do agrupador de mensagem de Log
         ,;          //cCategory      - Informe o Id da categoria da mensagem

@@ -1,6 +1,5 @@
 #Include "Protheus.Ch"
 #Include "TopConn.Ch"
-
 /*
 =====================================================================================
 Programa.:              ZGENUSER
@@ -65,16 +64,20 @@ Default lParam02    := .F.
     // Então ele estará sempre liberado.
     If SZX->( dbSeek( xFilial("SZX") + cUser + cMaster ))
     	If SZX->ZX_ACESSO == "B"
+            _cMsg       := "Usuário Master Bloqueado."+ CRLF + CRLF + "Verifique o motivo do bloqueio, entre em contato com seu superior."
     		If lMsg
-                ApMsgStop("Usuário Master Bloqueado."+ CRLF + CRLF + "Verifique o motivo do bloqueio, entre em contato com seu superior.","ZGENUSER")
-                lRet := .F.
+                ApMsgStop(_cMsg,"ZGENUSER")
+                lRet    := .F.
             EndIf
+            U_ZGenConOut( _cMsg, "ZGENUSER")        
         EndIf
         If SZX->ZX_ACESSO == "N"
+            _cMsg       := "Usuário Master Sem Acesso as Rotinas."+ CRLF + CRLF + "Verifique o motivo da falta de acesso e entre em contato com seu superior."
             If lMsg    
-                ApMsgStop("Usuário Master Sem Acesso as Rotinas."+ CRLF + CRLF + "Verifique o motivo da falta de acesso e entre em contato com seu superior.","ZGENUSER")
-                lRet := .F.
+                ApMsgStop(_cMsg,"ZGENUSER")
+                lRet    := .F.
             EndIf
+            U_ZGenConOut( _cMsg, "ZGENUSER")        
         EndIf
         lMaster := .T.
     EndIf
@@ -84,37 +87,47 @@ Default lParam02    := .F.
         If SZX->( DbSeek( xFilial("SZX") + cUser + UPPER(Alltrim(cRotina)) ))
             //Verifica usuário com acesso Bloqueado
     		If SZX->ZX_ACESSO == "B"
+                _cMsg   := "Usuário Bloqueado para utilizar essa rotina.( " + cRotina + " )"+ CRLF + CRLF + "Verifique o motivo do bloqueio e entre em contato com seu superior."
     			If lMsg
-                    ApMsgStop("Usuário Bloqueado para utilizar essa rotina.( " + cRotina + " )"+ CRLF + CRLF + "Verifique o motivo do bloqueio e entre em contato com seu superior.","ZGENUSER")
+                    ApMsgStop(_cMsg,"ZGENUSER")
     			EndIf
+                U_ZGenConOut( _cMsg, "ZGENUSER")        
     			lRet := .F.
             EndIf
             //Verifica usuário sem acesso.
             If SZX->ZX_ACESSO == "N"
+                _cMsg   := "Usuário Sem Acesso para utilizar essa rotina.( " + cRotina + " )"+ CRLF + CRLF + "Verifique o motivo da falta de acesso e entre em contato com seu superior."
     			If lMsg
-                    ApMsgStop("Usuário Sem Acesso para utilizar essa rotina.( " + cRotina + " )"+ CRLF + CRLF + "Verifique o motivo da falta de acesso e entre em contato com seu superior.","ZGENUSER")
+                    ApMsgStop(_cMsg, "ZGENUSER")
     			EndIf
+                U_ZGenConOut( _cMsg, "ZGENUSER")        
     			lRet := .F.
             EndIf
             //Verifica usuário com acesso temporario.
             If SZX->ZX_ACESSO == "T"
                 If !( Date() >= SZX->ZX_DTAUTDE )
+                    _cMsg := " **** Acesso temporário ****" + CRLF + "De:  " + DToC(SZX->ZX_DTAUTDE) + CRLF + "Até: " + DToC(SZX->ZX_DTAUTAT) + CRLF + CRLF + "Acesso Temporário não habilitado para a data atual, verifique o acesso para utilizar essa rotina.( " + cRotina + " )" + CRLF + CRLF + "Data Atual: " + DToC( Date() )
                     If lMsg
-                        ApMsgStop(" **** Acesso temporário ****" + CRLF + "De:  " + DToC(SZX->ZX_DTAUTDE) + CRLF + "Até: " + DToC(SZX->ZX_DTAUTAT) + CRLF + CRLF + "Acesso Temporário não habilitado para a data atual, verifique o acesso para utilizar essa rotina.( " + cRotina + " )" + CRLF + CRLF + "Data Atual: " + DToC( Date() ),"ZGENUSER" )
+                        ApMsgStop(_cMsg, "ZGENUSER" )
                     EndIf                                                 
+                    U_ZGenConOut( _cMsg, "ZGENUSER")        
                     lRet := .F.
                 EndIf
                 If !( Date() <= SZX->ZX_DTAUTAT )
+                    _cMsg   := " **** Acesso temporário ****" + CRLF + "De:  " + DToC(SZX->ZX_DTAUTDE) + CRLF + "Até: " + DToC(SZX->ZX_DTAUTAT) + CRLF + CRLF + "Acesso Temporário não habilitado para a data atual, verifique o acesso para utilizar essa rotina.( " + cRotina + " )" + CRLF + CRLF + "Data Atual: " + DToC( Date() )
                     If lMsg
-                        ApMsgStop(" **** Acesso temporário ****" + CRLF + "De:  " + DToC(SZX->ZX_DTAUTDE) + CRLF + "Até: " + DToC(SZX->ZX_DTAUTAT) + CRLF + CRLF + "Acesso Temporário não habilitado para a data atual, verifique o acesso para utilizar essa rotina.( " + cRotina + " )" + CRLF + CRLF + "Data Atual: " + DToC( Date() ),"ZGENUSER" )
+                        ApMsgStop(_cMsg, "ZGENUSER" )
                     EndIf
+                    U_ZGenConOut( _cMsg, "ZGENUSER")        
                     lRet := .F.
                 EndIf
             EndIf
     	Else
+            _cMsg   := "Usuário não possui acesso para utilizar essa rotina.( " + cRotina + " )"+ CRLF + CRLF + "Verifique o motivo da falta de acesso e entre em contato com seu superior."
     		If lMsg
-    			ApMsgStop("Usuário não possui acesso para utilizar essa rotina.( " + cRotina + " )"+ CRLF + CRLF + "Verifique o motivo da falta de acesso e entre em contato com seu superior.","ZGENUSER")
+    			ApMsgStop(,"ZGENUSER")
     		EndIf
+            U_ZGenConOut( _cMsg, "ZGENUSER")        
     		lRet := .F.
     	EndIf
     EndIf
@@ -162,15 +175,16 @@ Begin Sequence
         ORDER BY SX5.X5_FILIAL DESC    
 	EndSQL
 	If (_cAliasPesq)->(Eof()) 
+        _cMsg := "Esta rotina não é autorizada para esta Empresa/Filial!CHAVE "+_cFonte+" ! "
         If !lJob 
-            FWAlertInfo(OemToAnsi("Esta rotina não é autorizada para esta Empresa/Filial!"),"INFO")
+            FWAlertInfo(OemToAnsi(_cMsg),"INFO")
         Endif
-            U_ZGenConOut( _cMsg, "ZGENUSERRT")        
+        U_ZGenConOut( _cMsg, "ZGENUSERRT")        
         Break
     Endif
-    
     While (_cAliasPesq)->(!Eof())
         //SX5->(DbGoto((_cAliasPesq)->NREGSX5))
+        //lembrar  que valida caixa alta e ou caixa baixa
         If AllTrim((_cAliasPesq)->X5_FILIAL) == AllTrim(FWCodEmp())  
             _lEmpresa := .T. 
         ElseIf AllTrim((_cAliasPesq)->X5_FILIAL) == AllTrim(_cFilial) 
@@ -189,7 +203,6 @@ If Select((_cAliasPesq)) <> 0
 	(_cAliasPesq)->(DbCloseArea())
 	Ferase(_cAliasPesq+GetDBExtension())
 Endif 
-
 /*   Não é trocada a empresa somente é realizado Select 
 //Retorna empresa e filial original da abertura  - Cintia Araujo 17/03/2025
 cEmpAnt := _cAntEmp
