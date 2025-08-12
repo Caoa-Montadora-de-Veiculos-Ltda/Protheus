@@ -86,7 +86,7 @@ Private _cProcate   := " "
 
             SW7->(DbGoto((_cAlias)->NREGSW7))
 
-            While (_cAlias)->W7P = SW7->W7_PO_NUM  
+            While ((_cAlias)->W7P = SW7->W7_PO_NUM .AND. !(_cAlias)->(Eof())) 
 
                 If Select(_cAliPro) <> 0
                     (_cAliPro)->(DbCloseArea())
@@ -114,17 +114,17 @@ Private _cProcate   := " "
                     //MsgInfo("Separador do arquivo invalido!!! " + cSeparador)
                     _cLogWrite += ("Erro NCM diferente na SW7 Produto " + SW7->W7_COD_I)
                     GERALOG()
-                    Return
+                    //Return
 
                 ENDIF
                 
                 (_cAlias)->(DbSkiP())
-
-            End
+                LOOP
+            Enddo
 
             SW8->(DbGoto((_cAlias)->NREGSW8))
 
-            While (_cAlias)->W8P = SW8->W8_PO_NUM  
+            While ((_cAlias)->W8P = SW8->W8_PO_NUM .AND. !(_cAlias)->(Eof()))
 
                 If Select(_cAliPro) <> 0
                     (_cAliPro)->(DbCloseArea())
@@ -151,7 +151,7 @@ Private _cProcate   := " "
                     //SW8->(MsUnLock())
                     _cLogWrite += ("Erro NCM diferente na SW8 " + SW8->W8_COD_I)
                     GERALOG()
-                    Return
+                    //Return
 
                 ENDIF
 
@@ -166,7 +166,10 @@ Private _cProcate   := " "
     If Select(_cAlias) <> 0
         (_cAlias)->(DbCloseArea())
         Ferase(_cAlias+GetDBExtension())
-    Endif  
+    Endif 
+    
+    IMPEXC()
+
 
 Return _lRet
 
@@ -269,6 +272,8 @@ Static Function ReportDef()
 
     oSection1:Cell("LOG")    :SetHeaderAlign("RIGHT")
     oSection1:Cell("PO_NUM") :SetHeaderAlign("RIGHT")
+
+    oReport:PrintDialog()
     	
 Return oReport
 
