@@ -265,7 +265,6 @@ For _nPos := 1 To  Len(_aGrvItens)
 		Else 
 			_cStatus := ""
 		Endif
-		_cMsg 		:= AllTrim(SC6->C6_XOBSPRV)
 		_nQtdeOcor 	:= If(_nStatus > 101, _nQtdeItem - _nQtdeLib, 0)
 	Else 
 		_nQtdeOcor 	:= If(_nStatus >= 100 .And. _nStatus <= 101, 0, _nQtdeItem)
