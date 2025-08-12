@@ -30,7 +30,7 @@ Local _cAlias 		:= GetNextAlias()
 Local _cB1cod       := " "
 Local _cQuery       := " "
 Local _cQy	        := " "
-Local _cAliasPro    := "PRO"
+Local _cAliPro      := "PRO"
 Local _aPergs       := {}
 Local _aRet		    := {}
 
@@ -46,6 +46,8 @@ Private _cProcate   := " "
     Endif 
 
     DbSelectArea("SW6")
+    DbSelectArea("SW7")
+    DbSelectArea("SW8")
 
     aAdd(_aPergs, {1 ,"Processo De"	 ,Space(TamSX3("W6_PO_NUM")[1]),""	,""    ,"SW6_1" ,""    ,080,.F. })
     aAdd(_aPergs, {1 ,"Processo Até" ,Space(TamSX3("W6_PO_NUM")[1]),""	,".T." ,"SW6_1" ,".T." ,080,.F. })
@@ -60,7 +62,8 @@ Private _cProcate   := " "
         EndIf
 
         _cQuery := " "
-		_cQuery += "SELECT W6_FILIAL,W6_PO_NUM,SW7.W7_PO_NUM W7PO,SW7.W7_NCM,SW7.W7_COD_I,SW7.R_E_C_N_O_ NREGSW7,SW8.W8_TEC,SW8.W8_COD_I,SW8.R_E_C_N_O_ NREGSW8" 
+		_cQuery += "SELECT W6_FILIAL,W6_PO_NUM,SW7.W7_PO_NUM W7P,SW7.W7_COD_I,SW7.R_E_C_N_O_ NREGSW7,"
+    	_cQuery += " SW8.W8_PO_NUM W8P,SW7.W7_COD_I,SW8.R_E_C_N_O_ NREGSW8" 
 		_cQuery += " FROM " + RetSqlName("SW6") + " SW6"
 		_cQuery += " LEFT JOIN " + RetSqlName("SW7") + " SW7" 
 		_cQuery += " ON W7_FILIAL  = '" + XFilial("SW6") + "' "  
@@ -80,48 +83,81 @@ Private _cProcate   := " "
        (_cAlias)->(dbGoTop())   
 
        While !(_cAlias)->(Eof())
-            _cPO_NUM := (_cAlias)->W6_PO_NUM
- 
-            //Posicionar na SW7 ou SW8 para gravar os dados
-            _cQy := " SELECT B1_COD,B1_POSIPI "   + CRLF 
-            _cQy += "  FROM " + RetSQLName("SB1") + CRLF 
-            _cQy += " WHERE " + CRLF 
-            _cQy += " 	D_E_L_E_T_ = ' ' " + CRLF 
-            _cQy += "   AND B1_FILIAL = '" + xfilial('SB1') + "' " + CRLF 
-            _cQy += "   AND B1_COD    = '" + (_cAlias)->W7_COD_I   + "' "   + CRLF  
 
-            TcQuery _cQy new Alias (_cAliasPro)
-
-            _cB1cod := (_cAliasPro)->B1_COD
-            
             SW7->(DbGoto((_cAlias)->NREGSW7))
 
-            IF !Empty(_cB1cod) .AND. (_cAliasPro)->B1_POSIPI <> SW7->W7_NCM 
+            While (_cAlias)->W7P = SW7->W7_PO_NUM  
 
-                //SW7->(RecLock("SW6",.F.))
-                //SW7->W7_NCM := SB1->B1_POSIPI
-                //SW7->(MsUnLock())
-                //MsgInfo("Separador do arquivo invalido!!! " + cSeparador)
-                _cLogWrite += ("Erro NCM diferente na SW7 Produto " + SW7->W7_COD_I)
-                GERALOG()
-                Return
+                If Select(_cAliPro) <> 0
+                    (_cAliPro)->(DbCloseArea())
+                    Ferase(_cAliPro+GetDBExtension())
+                Endif 
 
-            ENDIF
+                //Posicionar na SW7 ou SW8 para gravar os dados
+                _cQy := " SELECT B1_COD,B1_POSIPI "   + CRLF 
+                _cQy += "  FROM " + RetSQLName("SB1") + CRLF 
+                _cQy += " WHERE " + CRLF 
+                _cQy += " 	D_E_L_E_T_ = ' ' " + CRLF 
+                _cQy += "   AND B1_FILIAL = '" + xfilial('SB1') + "' " + CRLF 
+                _cQy += "   AND B1_COD    = '" + (_cAlias)->W7_COD_I  + "' "   + CRLF  
+
+                TcQuery _cQy new Alias (_cAliPro)
+
+                _cB1cod  := (_cAliPro)->B1_COD
+                _cPO_NUM := SW7->W7_PO_NUM
+
+                IF !Empty(_cB1cod) .AND. (_cAliPro)->B1_POSIPI <> SW7->W7_NCM 
+
+                    //SW7->(RecLock("SW6",.F.))
+                    //SW7->W7_NCM := SB1->B1_POSIPI
+                    //SW7->(MsUnLock())
+                    //MsgInfo("Separador do arquivo invalido!!! " + cSeparador)
+                    _cLogWrite += ("Erro NCM diferente na SW7 Produto " + SW7->W7_COD_I)
+                    GERALOG()
+                    Return
+
+                ENDIF
+                
+                (_cAlias)->(DbSkiP())
+
+            End
 
             SW8->(DbGoto((_cAlias)->NREGSW8))
 
-            IF !Empty(_cB1cod) .AND. (_cAliasPro)->B1_POSIPI <> SW8->W8_TEC 
+            While (_cAlias)->W8P = SW8->W8_PO_NUM  
 
-                //SW8->(RecLock("SW6",.F.))
-                //SW8->W8_TEC := SB1->B1_POSIPI
-                //SW8->(MsUnLock())
-                _cLogWrite += ("Erro NCM diferente na SW8 " + SW8->W8_COD_I)
-                GERALOG()
-                Return
+                If Select(_cAliPro) <> 0
+                    (_cAliPro)->(DbCloseArea())
+                    Ferase(_cAliPro+GetDBExtension())
+                Endif 
 
-            ENDIF
+                //Posicionar na SW7 ou SW8 para gravar os dados
+                _cQy := " SELECT B1_COD,B1_POSIPI "   + CRLF 
+                _cQy += "  FROM " + RetSQLName("SB1") + CRLF 
+                _cQy += " WHERE " + CRLF 
+                _cQy += " 	D_E_L_E_T_ = ' ' " + CRLF 
+                _cQy += "   AND B1_FILIAL = '" + xfilial('SB1') + "' " + CRLF 
+                _cQy += "   AND B1_COD    = '" + (_cAlias)->W8_COD_I  + "' " + CRLF  
 
-        (_cAlias)->(DbSki())
+                TcQuery _cQy new Alias (_cAliPro)
+
+                _cB1cod  := (_cAliPro)->B1_COD
+                _cPO_NUM := SW8->W8_PO_NUM
+
+                IF !Empty(_cB1cod) .AND. (_cAliPro)->B1_POSIPI <> SW8->W8_TEC 
+
+                    //SW8->(RecLock("SW6",.F.))
+                    //SW8->W8_TEC := SB1->B1_POSIPI
+                    //SW8->(MsUnLock())
+                    _cLogWrite += ("Erro NCM diferente na SW8 " + SW8->W8_COD_I)
+                    GERALOG()
+                    Return
+
+                ENDIF
+
+            End
+
+            (_cAlias)->(DbSkiP())
 
        End
 
@@ -147,11 +183,37 @@ Return _lRet
 @history
 /*/
 Static Function GERALOG()
+    Private _aCelulas := {}
+    Private _aStruLog := {}
+
+    AADD(_aCelulas,{'PO',"A",04,'C',30,0})  //1
+
+    AADD(_aStruLog,{"LOG","C",280,0})
+    AADD(_aStruLog,{"PO" ,"C",030,0}) 
+    //AADD(_aStruLog,{"EMISSAO","D",008,0}) 
+
+    _cArqTRB   := Criatrab(_aStruLog,.T.)
+	_cIndice   := CriaTrab(Nil,.F.)
+    _cChaveInd := "PO"
+
+	If Select("TRB1") > 0
+		dbSelectArea("TRB1")
+		dbCloseArea()
+        TCDelFile(_cArqTRB)
+	EndIf
+
+    dbCreate( _cArqTRB , _aStruLog , "TOPCONN" )
+	dbUseArea( .T., __LocalDriver, _cArqTRB , "TRB1", .F., .F. )
+    dbCreateIndex( _cArqTRB ,_cChaveInd )
+
+    dbSelectArea( "TRB1" )
+	dbSetOrder(1)
+
     dbSelectArea("TRB1")
     If !dbSeek(_cLogWrite)
         RecLock("TRB1",.T.)
-        TRB1->PO_NUM       := _cPO_NUM
-        TRB1->LOG          := _cLogWrite
+        TRB1->LOG      := _cLogWrite
+        TRB1->PO       := _cPO_NUM
         //TRB1->EMISSAO      := _dData
         TRB1->( msUnlock() )
     Endif
