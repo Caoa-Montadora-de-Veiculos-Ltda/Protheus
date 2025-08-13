@@ -160,6 +160,9 @@ Begin Sequence
 	If _cItem == "null"  
 		_cItem := ""	
 	EndIf
+	If _cCodPrev == "null"
+		_cCodPrev := ""
+	Endif 
 	//_cCampo := "%"+_cCampo+"%"
 	_cWhere := ""
 	If !Empty(_cCodPrev)
