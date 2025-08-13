@@ -37,21 +37,22 @@ WSMETHOD POST WSSERVICE ZWSR018
 Local _aRet				:= {}
 Local _oJsonRet 		:= Nil
 Local _oJson
-Local _cAuthorization 
+//Local _cAuthorization 
 Local _cEmpFil 		
 Local _cResp	
-Local _cUser 	
-Local _cPass 	
+//Local _cUser 	
+//Local _cPass 	
 
 Begin Sequence
     Conout("ZWSR018 - Integraçao Faturamento Autoware REST POST- Inicio "+DtoC(date())+" "+Time())
     ::SetContentType('application/json')
-	_cAuthorization := Self:GetHeader('Authorization')
+	//_cAuthorization := Self:GetHeader('Authorization')
 	_cEmpFil 		:= Self:GetHeader("tenantid", .F.)
 	_cResp			:= Self:GetHeader("Responsavel", .F.)
 
 	
-	//_cChave := encode64( allTrim( _cUser ) + ":" + allTrim( _cPass ) )    
+	/*
+	_cChave := encode64( allTrim( _cUser ) + ":" + allTrim( _cPass ) )    
 	_cUser 	:= AllTrim( superGetMv( "CAOA_AUT1A"	, , "USER_TOTVS"	) )	// Usuario para autenticacao no WS 
 	_cPass 	:= AllTrim( superGetMv( "CAOA_AUT1B"	, , "@IntcaoaSA1!2024!"	) )	// Senha para autenticao no WS 
 
@@ -71,7 +72,11 @@ Begin Sequence
 			_aRet := {302,"Nao Autorizado"}
 		Endif
 	Endif
-	
+	*/
+	_oJson := JsonObject():new()
+   	_oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto
+	_aRet := U_ZRESTPRV(@_oJson, _cEmpFil, _cResp)
+
 	If ValType(_aRet) <> "A" .Or. Len(_aRet) == 0 
 		//SetRestFault(999,"Problemas em relação ao retorno Rest, verificar com administrador !")
 		_oJsonRet := JsonObject():new()
