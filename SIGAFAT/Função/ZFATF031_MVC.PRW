@@ -218,6 +218,7 @@ Begin Sequence
 		_oStr1:RemoveField( 'ZZR_OBSMOV' ) 
 		//Constar mas não alterar
 		_oStr1:SetProperty('ZZR_PRODUT'	,MVC_VIEW_CANCHANGE,.F.)
+		_oStr1:SetProperty('ZZR_FABMOD'	,MVC_VIEW_CANCHANGE,.F.)
 	Else  //CASO NÃO FOR INCLUSÃO DESABILITAR ESTES CAMPOS 
 		_oStr1:SetProperty('ZZR_CODCLI'	,MVC_VIEW_CANCHANGE,.F.)
 		_oStr1:SetProperty('ZZR_LOJCLI'	,MVC_VIEW_CANCHANGE,.F.)
