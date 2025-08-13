@@ -71,7 +71,9 @@ If !_lRet
 	FWAlertWarning(_cMens, "ATENCAO")  //deixar help padrão
 Else 
      //Valida se existe Solicitação de Remessa com Nota e se possui nota de Entrega
-     _lRet := MS520VLDSR()     
+     If ExisteSX2("ZZR")
+          _lRet := MS520VLDSR()
+     Endif           
 Endif
 Return _lRet
 

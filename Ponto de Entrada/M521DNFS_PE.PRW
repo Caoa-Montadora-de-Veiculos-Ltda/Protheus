@@ -8,7 +8,7 @@ User Function M521DNFS()
 Local _aArea    	:= FWGetArea()											As ARRAY
 Local _aPedidos := ParamIxb[1]  										As ARRAY	//Numero de Pedidos da nota fiscal
     //Verifica se existe função de Solicitação de Remessa 
-    If FindFunction("U_ZFATF031_MVC") .And. AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001"  //Empresa Anapolis
+    If ExisteSX2("ZZR") .And. FindFunction("U_ZFATF031_MVC") .And. AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001"  //Empresa Anapolis
         M521DNFSSR(_aPedidos)
     Endif 
 FWRestArea(_aArea)	
