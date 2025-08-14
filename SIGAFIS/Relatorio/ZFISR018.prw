@@ -71,6 +71,7 @@ Static Function fGeraExcel()
     Local cCodigo	 := ''    
     Local cLoja 	 := ''
     Local cCliFor	 := ''
+    Local cUF        := ''
     Local cInsc 	 := ''    
     Local cLogInc    := ''
     Local cLogAlt    := ''
@@ -102,6 +103,7 @@ Static Function fGeraExcel()
     cQryDad += "        , SF1.F1_SERIE    AS SERIE "                            + CRLF
     cQryDad += "        , SF1.F1_TIPO     AS TIPO "                             + CRLF 
     cQryDad += "        , SF1.F1_FORMUL   AS FORMULARIO "                       + CRLF 
+    cQryDad += "        , TO_DATE(SF1.F1_EMISSAO, 'YYYYMMDD')  AS DT_EMIS "     + CRLF
     cQryDad += "        , TO_DATE(SF1.F1_DTDIGIT, 'YYYYMMDD')  AS DT_ENTRADA "  + CRLF 
     cQryDad += "        , SF1.F1_CHVNFE   AS CHAVE "                            + CRLF
     cQryDad += "        , SF1.F1_USERLGI  AS UINCLUI " 		                    + CRLF
@@ -270,6 +272,7 @@ Static Function fGeraExcel()
     oFWMSExcel:AddColumn(cWorksheet, cTitulo, "FORMULARIO", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "ESPECIE", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "CFOP", 1, 1, .F.)
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "DT_EMISSAO", 1, 1, .F.)    
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "DT_ENTRADA", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "DATA LANCAMENTO", 1, 1, .F.)
     oFWMSExcel:AddColumn(cWorkSheet, cTitulo, "VALOR_ITENS", 1, 1, .F.)
@@ -329,13 +332,15 @@ Static Function fGeraExcel()
                     cCodigo := SA1->A1_COD  
                     cLoja   := SA1->A1_LOJA                                      
 				    cInsc   := SA1->A1_INSCR
+                    cUF     := SA1->A1_EST
                 EndIf
             Else
  					cCliFor	:= (QRY_DAD)->FORNECEDOR
                     cCGC	:= (QRY_DAD)->CNPJ
                     cCodigo := (QRY_DAD)->CODIGO  
                     cLoja   := (QRY_DAD)->LOJA
-				    cInsc   := (QRY_DAD)->INS_EST                    
+				    cInsc   := (QRY_DAD)->INS_EST 
+                    cUF     := SA2->A2_EST                   
             EndIf 
 
          //Adicionando uma nova linha
@@ -345,42 +350,43 @@ Static Function fGeraExcel()
                      cCodigo  ,;
                      cLoja    ,;
                      cCliFor  ,;
-                     (QRY_DAD)->ESTADO  ,;
+                     cUF      ,;    //(QRY_DAD)->ESTADO       ,;
                      (QRY_DAD)->NOTA_FISCAL  ,;
-                     (QRY_DAD)->SERIE  ,;
-                     (QRY_DAD)->TIPO   ,;
+                     (QRY_DAD)->SERIE        ,;
+                     (QRY_DAD)->TIPO         ,;
                      (QRY_DAD)->FORMULARIO   ,;
-                     (QRY_DAD)->ESPECIE  ,;
-                     (QRY_DAD)->CFOP   ,;
-                     (QRY_DAD)->DT_ENTRADA  ,;
-                     (QRY_DAD)->DT_LANC  ,;
+                     (QRY_DAD)->ESPECIE      ,;
+                     (QRY_DAD)->CFOP         ,;
+                     (QRY_DAD)->DT_EMIS      ,;                     
+                     (QRY_DAD)->DT_ENTRADA   ,;
+                     (QRY_DAD)->DT_LANC      ,;
                      (QRY_DAD)->VALOR_ITENS  ,;
-                     (QRY_DAD)->VALOR_CONTABIL  ,;
-                     (QRY_DAD)->BASE_ICMS  ,;
-                     (QRY_DAD)->VAL_ICMS  ,;					
+                     (QRY_DAD)->VALOR_CONTABIL,;
+                     (QRY_DAD)->BASE_ICMS    ,;
+                     (QRY_DAD)->VAL_ICMS     ,;					
                      (QRY_DAD)->ICMS_ISENTO  ,;
                      (QRY_DAD)->ICMS_OUTROS  ,;
                      (QRY_DAD)->ICMS_DIFAL   ,;
-                     (QRY_DAD)->BASE_SUBST  ,;
+                     (QRY_DAD)->BASE_SUBST   ,;
                      (QRY_DAD)->VALOR_SUBST  ,;
-                     (QRY_DAD)->BASE_IPI  ,;
-                     (QRY_DAD)->VAL_IPI  ,;
-                     (QRY_DAD)->IPI_ISENTO  ,;					
-                     (QRY_DAD)->IPI_OUTROS  ,;
-                     (QRY_DAD)->OUTRAS_DESPESAS  ,;
-                     (QRY_DAD)->DESCONTO  ,;
-                     (QRY_DAD)->BASE_PIS  ,;					
-                     (QRY_DAD)->VALOR_PIS  ,;
-                     (QRY_DAD)->BASE_COF  ,;
-                     (QRY_DAD)->VALOR_COF  ,;
-                     (QRY_DAD)->CHAVE  ,;					
-                     (QRY_DAD)->PIS_ST_ZFM  ,;
-                     (QRY_DAD)->VAL_PISSTZFM  ,;
-                     (QRY_DAD)->COF_ST_ZFM  ,;
-                     (QRY_DAD)->VAL_COFST_ZFM  ,;		
-                     (QRY_DAD)->OBSERVACAO  ,;
-                     cLogInc  ,;
-                     cLogAlt   })
+                     (QRY_DAD)->BASE_IPI     ,;
+                     (QRY_DAD)->VAL_IPI      ,;
+                     (QRY_DAD)->IPI_ISENTO   ,;					
+                     (QRY_DAD)->IPI_OUTROS   ,;
+                     (QRY_DAD)->OUTRAS_DESPESAS,;
+                     (QRY_DAD)->DESCONTO     ,;
+                     (QRY_DAD)->BASE_PIS     ,;					
+                     (QRY_DAD)->VALOR_PIS    ,;
+                     (QRY_DAD)->BASE_COF     ,;
+                     (QRY_DAD)->VALOR_COF    ,;
+                     (QRY_DAD)->CHAVE        ,;					
+                     (QRY_DAD)->PIS_ST_ZFM   ,;
+                     (QRY_DAD)->VAL_PISSTZFM ,;
+                     (QRY_DAD)->COF_ST_ZFM   ,;
+                     (QRY_DAD)->VAL_COFST_ZFM,;		
+                     (QRY_DAD)->OBSERVACAO   ,;
+                     cLogInc                 ,;
+                     cLogAlt })
         ENDIF
         (QRY_DAD)->(DbSkip())
     EndDo
@@ -403,6 +409,7 @@ Static Function fGeraExcel()
     oFWMSExcel:AddColumn(cWorksh, cTitul, "FORMULARIO", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, "ESPECIE", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, "CFOP", 1, 1, .F.)
+    oFWMsExcel:AddColumn(cWorkSh, cTitul, "DT_EMIS", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, "DT_ENTRADA", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, "DATA CANCELAMENTO", 1, 1, .F.)
     oFWMSExcel:AddColumn(cWorkSh, cTitul, "VALOR_ITENS", 1, 1, .F.)
@@ -453,47 +460,48 @@ Static Function fGeraExcel()
             cLogAlt := aLog[2]
 
         //Adicionando uma nova linha
-       oFWMsExcel:AddRow(cWorkSh, cTitul, {;
-                     (QRY_DAD)->CNPJ  ,;
-                     (QRY_DAD)->INS_EST  ,;
-                     (QRY_DAD)->CODIGO  ,;
-                     (QRY_DAD)->LOJA  ,;
-                     (QRY_DAD)->FORNECEDOR  ,;
-                     (QRY_DAD)->ESTADO  ,;
-                     (QRY_DAD)->NOTA_FISCAL  ,;
-                     (QRY_DAD)->SERIE  ,;
-                     (QRY_DAD)->TIPO ,;
-                     (QRY_DAD)->FORMULARIO   ,;
-                     (QRY_DAD)->ESPECIE  ,;
-                     (QRY_DAD)->CFOP,;
-                     (QRY_DAD)->DT_ENTRADA  ,;
-                     (QRY_DAD)->DT_LANC  ,;
-                     (QRY_DAD)->VALOR_ITENS  ,;
+       oFWMsExcel:AddRow(cWorkSh, cTitul, {      ;
+                     (QRY_DAD)->CNPJ            ,;
+                     (QRY_DAD)->INS_EST         ,;
+                     (QRY_DAD)->CODIGO          ,;
+                     (QRY_DAD)->LOJA            ,;
+                     (QRY_DAD)->FORNECEDOR      ,;
+                     cUF                        ,;
+                     (QRY_DAD)->NOTA_FISCAL     ,;
+                     (QRY_DAD)->SERIE           ,;
+                     (QRY_DAD)->TIPO            ,;
+                     (QRY_DAD)->FORMULARIO      ,;
+                     (QRY_DAD)->ESPECIE         ,;
+                     (QRY_DAD)->CFOP            ,;
+                     (QRY_DAD)->DT_EMIS         ,;
+                     (QRY_DAD)->DT_ENTRADA      ,;
+                     (QRY_DAD)->DT_LANC         ,;
+                     (QRY_DAD)->VALOR_ITENS     ,;
                      (QRY_DAD)->VALOR_CONTABIL  ,;
-                     (QRY_DAD)->BASE_ICMS  ,;
-                     (QRY_DAD)->VAL_ICMS  ,;					
-                     (QRY_DAD)->ICMS_ISENTO  ,;
-                     (QRY_DAD)->ICMS_OUTROS  ,;
-                     (QRY_DAD)->ICMS_DIFAL   ,;
-                     (QRY_DAD)->BASE_SUBST  ,;
-                     (QRY_DAD)->VALOR_SUBST  ,;
-                     (QRY_DAD)->BASE_IPI  ,;
-                     (QRY_DAD)->VAL_IPI  ,;
-                     (QRY_DAD)->IPI_ISENTO  ,;					
-                     (QRY_DAD)->IPI_OUTROS  ,;
-                     (QRY_DAD)->OUTRAS_DESPESAS  ,;
-                     (QRY_DAD)->DESCONTO  ,;
-                     (QRY_DAD)->BASE_PIS  ,;					
-                     (QRY_DAD)->VALOR_PIS  ,;
-                     (QRY_DAD)->BASE_COF  ,;
-                     (QRY_DAD)->VALOR_COF  ,;
-                     (QRY_DAD)->CHAVE  ,;					
-                     (QRY_DAD)->PIS_ST_ZFM  ,;
-                     (QRY_DAD)->VAL_PISSTZFM  ,;
-                     (QRY_DAD)->COF_ST_ZFM  ,;
-                     (QRY_DAD)->VAL_COFST_ZFM  ,;	
-                     (QRY_DAD)->OBSERVACAO  ,;
-                     cLogInc  ,;
+                     (QRY_DAD)->BASE_ICMS       ,;
+                     (QRY_DAD)->VAL_ICMS        ,;					
+                     (QRY_DAD)->ICMS_ISENTO     ,;
+                     (QRY_DAD)->ICMS_OUTROS     ,;
+                     (QRY_DAD)->ICMS_DIFAL      ,;
+                     (QRY_DAD)->BASE_SUBST      ,;
+                     (QRY_DAD)->VALOR_SUBST     ,;
+                     (QRY_DAD)->BASE_IPI        ,;
+                     (QRY_DAD)->VAL_IPI         ,;
+                     (QRY_DAD)->IPI_ISENTO      ,;					
+                     (QRY_DAD)->IPI_OUTROS      ,;
+                     (QRY_DAD)->OUTRAS_DESPESAS ,;
+                     (QRY_DAD)->DESCONTO        ,;
+                     (QRY_DAD)->BASE_PIS        ,;					
+                     (QRY_DAD)->VALOR_PIS       ,;
+                     (QRY_DAD)->BASE_COF        ,;
+                     (QRY_DAD)->VALOR_COF       ,;
+                     (QRY_DAD)->CHAVE           ,;					
+                     (QRY_DAD)->PIS_ST_ZFM      ,;
+                     (QRY_DAD)->VAL_PISSTZFM    ,;
+                     (QRY_DAD)->COF_ST_ZFM      ,;
+                     (QRY_DAD)->VAL_COFST_ZFM   ,;	
+                     (QRY_DAD)->OBSERVACAO      ,;
+                     cLogInc                    ,;
                      cLogAlt   })
         ENDIF
         (QRY_DAD)->(DbSkip())
