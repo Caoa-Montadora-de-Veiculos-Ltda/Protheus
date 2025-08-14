@@ -296,7 +296,7 @@ Static Function ImpCadXLS(cArqLog)
             
                     IF lItem .OR. cItem = "0001" 
 
-                       Grv_DA1N()
+                       Grv_DA1N(i)
 
                     ELSE
                         RecLock("DA1", .F.)
@@ -339,7 +339,7 @@ Static Function ImpCadXLS(cArqLog)
                 DA1->(DbOrderNickName("TABPROD"))
                 If !DA1->(dbSeek(xFilial("DA1")+(aPreco[i][1]+aPreco[i][2])))
 
-                    Grv_DA1N()
+                    Grv_DA1N(i)
 
                 Else
                     RecLock("DA1", .F.)
@@ -460,7 +460,7 @@ Return()
 @project
 @history
 /*/  
-Static Function Grv_DA1N()                 
+Static Function Grv_DA1N(i)                 
 
     RecLock("DA1", .T.)
         DA1->DA1_FILIAL := xFilial("DA1")
