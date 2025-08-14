@@ -39,20 +39,43 @@ Private _cLogWrite  := " "
 Private _cStatus    := " Erro "
 Private _cProcde    := " "
 Private _cProcate   := " "
+Private _aCelulas   := {}
+Private _aStruLog   := {}
+
+    AADD(_aCelulas,{'PO_NUM',"A",04,'C',30,0})  
+
+    AADD(_aStruLog,{"LOG"    ,"C",280,0})
+    AADD(_aStruLog,{"PO_NUM" ,"C",030,0}) 
+
+    _cArqTRB   := Criatrab(_aStruLog,.T.)
+	_cIndice   := CriaTrab(Nil,.F.)
+    _cChaveInd := "PO_NUM"
+
+	If Select("TRB1") > 0
+		dbSelectArea("TRB1")
+		dbCloseArea()
+        TCDelFile(_cArqTRB)
+	EndIf
+
+    dbCreate( _cArqTRB , _aStruLog , "TOPCONN" )
+	dbUseArea( .T., __LocalDriver, _cArqTRB , "TRB1", .F., .F. )
+    dbCreateIndex( _cArqTRB ,_cChaveInd )
 
     If Select(_cAlias) <> 0
         (_cAlias)->(DbCloseArea())
         Ferase(_cAlias+GetDBExtension())
     Endif 
 
-    DbSelectArea("SW6")
-    DbSelectArea("SW7")
-    DbSelectArea("SW8")
+    DbSelectArea( "SW6"  )
+    DbSelectArea( "SW7"  )
+    DbSelectArea( "SW8"  )
+    dbSelectArea( "TRB1" )
+	dbSetOrder(1)
 
     aAdd(_aPergs, {1 ,"Processo De"	 ,Space(TamSX3("W6_PO_NUM")[1]),""	,""    ,"SW6_1" ,""    ,080,.F. })
     aAdd(_aPergs, {1 ,"Processo Até" ,Space(TamSX3("W6_PO_NUM")[1]),""	,".T." ,"SW6_1" ,".T." ,080,.F. })
 
-    while ParamBox( _aPergs ,"Informar processo para verificar NCM" ,@_aRet )
+    IF ParamBox( _aPergs ,"Informar processo para verificar NCM" ,@_aRet )
 
         _cProcde  := _aRet[1]
         _cProcate := _aRet[2]
@@ -61,24 +84,26 @@ Private _cProcate   := " "
             Return()
         EndIf
 
-        _cQuery := " "
-		_cQuery += "SELECT W6_FILIAL,W6_PO_NUM,SW7.W7_PO_NUM W7P,SW7.W7_COD_I,SW7.R_E_C_N_O_ NREGSW7,"
-    	_cQuery += " SW8.W8_PO_NUM W8P,SW7.W7_COD_I,SW8.R_E_C_N_O_ NREGSW8" 
+        //_cQuery := " "
+		_cQuery += "SELECT W6_FILIAL,W6_PO_NUM,SW7.W7_PO_NUM W7P,SW7.W7_COD_I,SW7.R_E_C_N_O_ NREGSW7"
+    	//_cQuery += ", SW8.W8_PO_NUM W8P,SW7.W7_COD_I,SW8.R_E_C_N_O_ NREGSW8" 
 		_cQuery += " FROM " + RetSqlName("SW6") + " SW6"
-		_cQuery += " LEFT JOIN " + RetSqlName("SW7") + " SW7" 
+		_cQuery += " INNER JOIN " + RetSqlName("SW7") + " SW7" 
 		_cQuery += " ON W7_FILIAL  = '" + XFilial("SW6") + "' "  
 		_cQuery += " AND W7_PO_NUM = SW6.W6_PO_NUM  "
 		_cQuery += " AND SW7.D_E_L_E_T_ = ' '"
-		_cQuery += " INNER JOIN " + RetSqlName("SW8") + " SW8" 
+		/*_cQuery += " INNER JOIN " + RetSqlName("SW8") + " SW8" 
 		_cQuery += " ON W8_FILIAL  = '" + XFilial("SW6") + "' "  
 		_cQuery += " AND W8_PO_NUM = SW6.W6_PO_NUM "
-		_cQuery += " AND SW8.D_E_L_E_T_ = ' '"
+		_cQuery += " AND SW8.D_E_L_E_T_ = ' '"*/
 		_cQuery += " WHERE SW6.W6_FILIAL= '" + XFilial("SW6") + "' "
 		_cQuery += "     AND SW6.W6_NF_ENT = '" + _Encer + "' "
         _cQuery += "     AND SW6.W6_PO_NUM BETWEEN '"+ _cProcde +"' AND '"+ _cProcate +"' "
         _cQuery += " AND SW6.D_E_L_E_T_ = ' '"
 
-        TcQuery _cQuery new alias (_cAlias)
+		DbUseArea( .T., "TOPCONN", TcGenQry( ,, _cQuery ), _cAlias, .F., .T. )
+
+//        TcQuery _cQuery new alias (_cAlias)
 
        (_cAlias)->(dbGoTop())   
 
@@ -122,7 +147,7 @@ Private _cProcate   := " "
                 LOOP
             Enddo
 
-            SW8->(DbGoto((_cAlias)->NREGSW8))
+/*            SW8->(DbGoto((_cAlias)->NREGSW8))
 
             While ((_cAlias)->W8P = SW8->W8_PO_NUM .AND. !(_cAlias)->(Eof()))
 
@@ -156,21 +181,29 @@ Private _cProcate   := " "
                 ENDIF
 
             End
-
+*/
             (_cAlias)->(DbSkiP())
 
        End
 
-    Enddo 
+    ENDIF 
 
     If Select(_cAlias) <> 0
         (_cAlias)->(DbCloseArea())
         Ferase(_cAlias+GetDBExtension())
     Endif 
+
+    dbSelectArea("TRB1")
+    dbGotop()
+    If TRB1->(!EOF())
+        Processa({|| IMPEXC() },"Gerando Relatorio de Log... "+"[ZEICF034]")
+    Else
+        // Fecha o arquivo e remove o excel da memoria
+        //cBuffer := Space(512)
+        //ExeDLLRun2(nHdl, CMD_CLOSEWORKBOOK, @cBuffer)
+        //ExecInDLLClose(nHdl)
+    Endif
     
-    IMPEXC()
-
-
 Return _lRet
 
 
@@ -186,37 +219,12 @@ Return _lRet
 @history
 /*/
 Static Function GERALOG()
-    Private _aCelulas := {}
-    Private _aStruLog := {}
-
-    AADD(_aCelulas,{'PO',"A",04,'C',30,0})  //1
-
-    AADD(_aStruLog,{"LOG","C",280,0})
-    AADD(_aStruLog,{"PO" ,"C",030,0}) 
-    //AADD(_aStruLog,{"EMISSAO","D",008,0}) 
-
-    _cArqTRB   := Criatrab(_aStruLog,.T.)
-	_cIndice   := CriaTrab(Nil,.F.)
-    _cChaveInd := "PO"
-
-	If Select("TRB1") > 0
-		dbSelectArea("TRB1")
-		dbCloseArea()
-        TCDelFile(_cArqTRB)
-	EndIf
-
-    dbCreate( _cArqTRB , _aStruLog , "TOPCONN" )
-	dbUseArea( .T., __LocalDriver, _cArqTRB , "TRB1", .F., .F. )
-    dbCreateIndex( _cArqTRB ,_cChaveInd )
-
-    dbSelectArea( "TRB1" )
-	dbSetOrder(1)
 
     dbSelectArea("TRB1")
     If !dbSeek(_cLogWrite)
         RecLock("TRB1",.T.)
         TRB1->LOG      := _cLogWrite
-        TRB1->PO       := _cPO_NUM
+        TRB1->PO_NUM   := _cPO_NUM
         //TRB1->EMISSAO      := _dData
         TRB1->( msUnlock() )
     Endif
@@ -265,10 +273,10 @@ Static Function ReportDef()
 
     oReport := TReport():New("IMPEXC","Log",,{|oReport| PrintReport(oReport)},"Este relatorio irá imprimir Log")
 
-    oSection1 := TRSection():New(oReport,OemToAnsi("Log"),{"TRB1"})
+    oSection1 := TRSection():New(oReport,OemToAnsi("Log"),{"TRB"})
 
     TRCell():New(oSection1,"LOG","TRB1","LOG","@!",280)
-    //TRCell():New(oSection1,"EMISSAO","TRB1","EMISSAO",PesqPict("SF1","F1_EMISSAO"),TamSX3("F1_EMISSAO")[1],/*lPixel,{|| (TRB1)->EMISSAO }*/)
+    TRCell():New(oSection1,"PO_NUM","TRB1","PO_NUM",PesqPict("SW7","W7_PO_NUM"),TamSX3("F1_EMISSAO")[1],/*lPixel,{|| (TRB1)->EMISSAO }*/)
 
     oSection1:Cell("LOG")    :SetHeaderAlign("RIGHT")
     oSection1:Cell("PO_NUM") :SetHeaderAlign("RIGHT")
