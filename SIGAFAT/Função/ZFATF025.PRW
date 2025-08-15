@@ -1213,12 +1213,13 @@ Begin Sequence
 	
 	ZZN->(DbSetOrder(1))
 	ZZP->(DbSetOrder(1))
+	/*
 	If !Softlock("ZZN") // Travar  ZZN
 		_cMens := "Nao foi possivel passar ZZN para exclusivo"
 		Aadd(_aMsg, _cMens)
 		Break	
 	EndIf
-
+	*/
 	If _nRegZZN == 0
 		_cAliasPesq 	:= GetNextAlias()
 		BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
@@ -1424,7 +1425,9 @@ Begin Sequence
 				Aadd(_aItens, _aAux)
 				(_cAliasPrev)->(DbSkip())
 			EndDo 
-			_lGrava := ZFAT25MVC( _cNumPrev, _aCab, _aItens, _nOper, _aMsg )
+			//Avaliar erro no model não edita
+			//_lGrava := ZFAT25MVC( _cNumPrev, _aCab, _aItens, _nOper, _aMsg )
+			_lGrava := ZFAT25GRV( _cNumPrev, _aCab, _aItens, _nOper, _aMsg )
 		Endif
 		If _lGrava
 			_lRet := .T.
@@ -1518,7 +1521,6 @@ Begin Sequence
 		Next _nCount
 	
 	Next _nPos
-
     If _oModel:VldData()
         _oModel:CommitData()
 		_lRet := .T.
@@ -1540,6 +1542,51 @@ If ValType(_oModel) == "O"
 	_oModel:Destroy()
 	_oModel := NIL
 Endif
+Return _lRet 
+
+
+
+/*/{Protheus.doc} ZFAT25GRV
+Modelo de Dados Gravar ZZP		
+@author 	DAC CAOA
+@since 		
+@version 	undefined
+@param 		
+@type 		Static function
+@ Obs		
+@history    
+*/
+Static Function ZFAT25GRV( _cNumPrev, _aCab, _aItens, _nOper, _aMsg )
+Local _nPos 		AS Numeric
+Local _nPosCpo		As Numeric
+Local _nCount 		AS Numeric
+
+Default _nOper 		:= 3
+Default _cNumPrev	:= ""
+
+Begin Sequence 
+	//Gravar dados 
+	_lRet := .t. 
+	RecLock('ZZN', .T.)
+    For _nPos := 1 To Len( _aCab )  
+		_nPosCpo := ZZN->(FieldPos(_aCab[_nPos,1])) 
+        If _nPosCpo > 0
+			ZZN->(FieldPut(_nPosCpo, _aCab[_nPos,2] ))
+		Endif 	
+    Next
+	ZZN->(MsUnlock())
+	//Capiturar o grid
+	For _nPos := 1 To Len(_aItens)
+		RecLock('ZZP', .T.)
+		For _nCount := 1 To Len(_aItens[_nPos])
+			_nPosCpo := ZZP->(FieldPos(_aItens[_nPos,_nCount,1]))
+        	If _nPosCpo > 0
+				ZZP->(FieldPut(_nPosCpo, _aItens[_nPos,_nCount,2] ))
+			Endif 	
+		Next _nCount
+		ZZP->(MsUnlock())
+	Next _nPos
+End Sequence 
 Return _lRet 
 
 
