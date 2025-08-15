@@ -174,6 +174,7 @@ User Function ZFISR010()
     TRCell():New( oSection  ,"MsgSefaz"     ,cAliasTMP  ,'Msgn Sefaz'                     )
     TRCell():New( oSection  ,"F4_DUPLIC"    ,cAliasTMP  ,'Gera Duplicata'                 )
     TRCell():New( oSection  ,"W9_TX_FOB"    ,cAliasTMP  ,'Taxa Cambial'                   )
+    TRCell():New( oSection  ,"SFT.R_E_C_N_O_",cAliasTMP ,'SFTREC'                         )
 
     //TRPosition():New( oSection,"SA2",1,{|| xFilial("SA2")+DCX->DCX_FORNEC+DCX->DCX_LOJA})	
     oReport:PrintDialog()
@@ -552,6 +553,7 @@ Static Function  ReportPrint(oReport)
          oSection:Cell( "F1_MUDESTR"):SetValue( (cAliasTMP)->F1_MUDESTR )     //--Mun. Dest. do Transporte	
          oSection:Cell( "F4_DUPLIC" ):SetValue( Alltrim( (cAliasTMP)->F4_DUPLIC ) )	//--Gera Duplicata
          oSection:Cell( "W9_TX_FOB" ):SetValue( (cAliasTMP)->W9_TX_FOB )    //-- Taxa Cambial'
+         oSection:Cell( "SFT.R_E_C_N_O_" ):SetValue( Alltrim( STR((cAliasTMP)->SFTREC) )) 
          oSection:PrintLine()	
 
 	    (cAliasTMP)->(dbSkip() )
@@ -591,7 +593,7 @@ Static Function zTmpRadio1()
 	cQuery += "         FT_BASEINS, FT_ALIQINS, D1_ABATINS, D1_AVLINSS, FT_VALINS, C7_NUM, FT_FORMUL, "										+ CRLF
 	cQuery += "         D1_BASEISS, D1_ALIQISS, D1_ABATISS, D1_ABATMAT, D1_VALISS, FT_CODBCC, FT_INDNTFR, "									+ CRLF
 	cQuery += "         D1_VALFRE, D1_DESPESA, D1_CUSTO, D1_SEGURO, D1_VALACRS, D1_II, FT_ICMSCOM, D1_TNATREC, D1_CONHEC, "					+ CRLF
-	cQuery += "         D1_PESO, FT_MVALPIS, FT_MVALCOF, W6_DTREG_D, W6_DI_NUM, " + CRLF
+	cQuery += "         D1_PESO, FT_MVALPIS, FT_MVALCOF, W6_DTREG_D, W6_DI_NUM,SFT.R_E_C_N_O_ SFTREC, " + CRLF
 
     cQuery += "        ( Select SYD.YD_PER_II from " + RetSqlName("SYD") + " SYD " + CRLF
  	cQuery += "	          where SYD.YD_FILIAL  = '" +  FWxFilial('SYD') + "' " + CRLF
@@ -726,7 +728,7 @@ Static Function zTmpRadio1()
 	cQuery += " D1_VALDESC, FT_CLASFIS, FT_BASERET, FT_ICMSRET, D1_DESCZFP, D1_DESCZFC,  "											+ CRLF
 	cQuery += " F1_UFORITR, F1_MUORITR, F1_UFDESTR, F1_MUDESTR,  "																	+ CRLF
 	cQuery += " FT_BASEICM, FT_ALIQICM, FT_VALICM, FT_BRETPIS, FT_ARETPIS, FT_VRETPIS, FT_BRETCOF, FT_ARETCOF, FT_VRETCOF, "        + CRLF
-	cQuery += " FT_BASEIPI, FT_ALIQIPI, FT_VALIPI, " 																				+ CRLF
+	cQuery += " FT_BASEIPI, FT_ALIQIPI, FT_VALIPI, SFT.R_E_C_N_O_, " 																				+ CRLF
 	cQuery += " D1_BASIMP6, D1_ALQIMP6, D1_VALIMP6, " 																				+ CRLF
 	cQuery += " D1_BASIMP5, D1_ALQIMP5, D1_VALIMP5, " 																				+ CRLF
 	cQuery += " FT_BASEPIS, FT_ALIQPIS, FT_VALPIS, FT_ALIQPS3, FT_VALPS3, "															+ CRLF
