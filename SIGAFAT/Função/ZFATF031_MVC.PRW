@@ -82,12 +82,12 @@ Begin Sequence
 	//ADD OPTION _aRotina TITLE "Aprovar" 				ACTION "ZFATF031AP" 				OPERATION 1 ACCESS 0
 	ADD OPTION _aRotina TITLE "Visualizar" 				ACTION "VIEWDEF.ZFATF031_MVC" 		OPERATION 2 ACCESS 0
 	ADD OPTION _aRotina TITLE "Incluir"    				ACTION "U_ZFT031SR()" 				OPERATION 3 ACCESS 0
-	ADD OPTION _aRotina TITLE "Gerar Nota "    			ACTION "VIEWDEF.ZFATF031_MVC" 		OPERATION 4 ACCESS 0
+	ADD OPTION _aRotina TITLE "Preparar Nota "    		ACTION "VIEWDEF.ZFATF031_MVC" 		OPERATION 4 ACCESS 0
 	//ADD OPTION _aRotina TITLE "Excluir"    	ACTION "VIEWDEF.ZFATF031_MVC" 	OPERATION 5 ACCESS 0
-	ADD OPTION _aRotina TITLE "Cancelar" 				ACTION "U_ZFT031NC" 				OPERATION 7 ACCESS 0
-	//ADD OPTION _aRotina TITLE "Gerar Nota Remessa"   		ACTION "U_ZFT031NR" 				OPERATION 8 ACCESS 0
+	ADD OPTION _aRotina TITLE "Gerar Nota Remessa"   	ACTION "U_ZFT031NR" 				OPERATION 9 ACCESS 0
 	ADD OPTION _aRotina TITLE "Retornar Nota "   		ACTION "U_ZFT031RNF" 				OPERATION 9 ACCESS 0
 	ADD OPTION _aRotina TITLE "Alcadas"   				ACTION "U_ZFT031VA" 				OPERATION 9 ACCESS 0
+	ADD OPTION _aRotina TITLE "Cancelar" 				ACTION "U_ZFT031NC" 				OPERATION 9 ACCESS 0
 
 	//ADD OPTION _aRotina TITLE "Imprimir" 				ACTION "VIEWDEF.ZFATF031_MVC" 		OPERATION 9 ACCESS 0
 //	//ADD OPTION aRotina TITLE "Copiar" 		ACTION "VIEWDEF.QACEEMB1" OPERATION 9 ACCESS 0
@@ -245,7 +245,7 @@ Begin Sequence
 	_oView:EnableTitleView('Formulario' , 'Solicitação de Remessa de Veículos' )	
 	_oView:SetViewProperty('Formulario' , 'SETCOLUMNSEPARATOR', {10})
 
-    _oView:addUserButton("Gerar Nota Remessa ",   "MAGIC_BMP", {|_oView| U_ZFT031NR(_oView)}, /*cToolTip*/, /*nShortCut*/, {MODEL_OPERATION_UPDATE},  /*lShowBar*/) 
+    //_oView:addUserButton("Gerar Nota Remessa ",   "MAGIC_BMP", {|_oView| U_ZFT031NR(_oView)}, /*cToolTip*/, /*nShortCut*/, {MODEL_OPERATION_UPDATE},  /*lShowBar*/) 
 
 	//oView:SetViewCanActivate( QCP1VLD(oModel))
 	//Força o fechamento da janela na confirmação
@@ -521,14 +521,15 @@ Função chamada no clique do botão Ok do Modelo de Dados (pós-validação)
 @version 	1.0
 @obs 		pode não confirmar o faturamento mas gravara as alterações para no futuro alterar
 /*/
-Static Function FValidOK()
+Static Function FValidOK(_nOpc)
 Local _oModel  		:= FWModelActive()									As OBJECT
 Local _oModelZZR   	:= _oModel:getmodel('ZZR_MASTER')					As OBJECT
 Local _lRet        	:= .F.												As LOGICAL 
-Local _nOpc        	:= _oModel:GetOperation()							As NUMERIC
 Local _nPos 															As NUMERIC
 
 Local _aValid 		:= {}												As ARRAY
+
+Default _nOpc       := _oModel:GetOperation()							
 
 Begin Sequence 
 	Aadd(_aValid, "ZZR_CODCLI")
@@ -810,18 +811,26 @@ Função responsavel por criar NFS de Remessa
 @version 	1.0
 /*/
 Function U_ZFT031NR(_oView)
-Local _oSay 							As OBJECT
-Local _cMsg								As CHARACTER
-//Local _oModel 							As OBJECT
+Local _oSay 													As OBJECT
+Local _oModel 	:= ModelDef()									As OBJECT		
+Local _cMsg														As CHARACTER
+Local _nOpc 	:= _oModel:GetOperation()						As NUMERIC
 
+//carrega o browse prodfornec com os dados do xml
+Local _oModelZZR   	
+	_oModel:Activate()
+	_oModelZZR   	:= _oModel:getmodel('ZZR_MASTER')
 	//Valida campos
-	If !FValidOK()
+	If !FValidOK(_nOpc)
 		Return Nil
 	Endif 
+	//Desativa o modelo de dados
+	_oModel:DeActivate()
+
 	//Salva Campos 
-	If !FValidCommit()
-		Return .F. 
-	Endif
+	//If !FValidCommit()
+	//	Return .F. 
+	//Endif
 	If ZZR->ZZR_STATUS <> '3'
 		_cMsg 	:= "Registro não esta na etapa de APROVADA, para a geração da Nota Fiscal de Remessa"
 		FWAlertWarning(_cMsg,"ATENCAO")
@@ -831,7 +840,7 @@ Local _cMsg								As CHARACTER
 		If FWAlertYesNo( "Confirma a geração da Nota Fiscal de Remessa", 'ZFATF031_MVC' )	
 			FwMsgRun(,{ |_oSay| ZFNFSRem( @_oSay) }, "Selecionando dados", "Aguarde...")  
 			//Fecho a janela
-			Break
+			//Break
     		// Se necessário, modifique dados aqui
     		//If !Empty(oModel)
         	//	oModel:lModify := .F. // Desativa a modificação, por exemplo
