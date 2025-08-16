@@ -220,14 +220,14 @@ Begin Sequence
         Endif     
     Endif
     For _nPos := 1 To Len(_aObs)
-        ZZR->ZZR_OBSMOV     := _aObs[_nPos] +CRLF+ AllTrim(ZZR->ZZR_OBSMOV) 
+        ZZR->ZZR_OBSMOV     := Upper(_aObs[_nPos]) +CRLF+ AllTrim(ZZR->ZZR_OBSMOV) 
     Next
     ZZR->(MsUnlock())
 
     //Verifica se precisa enviar e-mail para solicitante
-    If _lPendente .And. _cStatus <> "7"
+    //If _lPendente .And. _cStatus <> "7"
         U_ZFAT31ES(_cTipoDoc, ZZR->ZZR_NUM, ZZR->ZZR_PRODUT, /*_cAssunto*/, ZZR->(Recno()),!_lPendente)    
-    Endif     
+    //Endif     
     _lRet := .T.
 End Sequence
 FWRestArea(_aAreaSCR)
