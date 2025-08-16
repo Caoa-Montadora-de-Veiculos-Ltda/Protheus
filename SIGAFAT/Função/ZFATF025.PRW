@@ -1513,7 +1513,9 @@ Begin Sequence
 		Endif
 		_lRet := .T.
 		For _nCount := 1 To Len(_aItens[_nPos])
-      		If !( _oModelZZP:SetValue(_aItens[_nPos, _nCount, 1], _aItens[_nPos, _nCount, 2] ) ) 
+			//Validar da forma indicando omodel, pois com a virada para 24.10 de função passou a dar problemas com campo dizendo que o mesmo não é editavel DAC 15/08/2025 
+      		//If !( _oModelZZP:SetValue(_aItens[_nPos, _nCount, 1], _aItens[_nPos, _nCount, 2] ) ) 
+			If !( _oModel:SetValue("ZZPDETAIL", _aItens[_nPos, _nCount, 1], _aItens[_nPos, _nCount, 2]) )
 				_cCampo := FieldPos(_aItens[_nPos, _nCount, 1])
         		//Break
 				_lRet := .F.
