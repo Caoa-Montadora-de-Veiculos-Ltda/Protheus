@@ -650,23 +650,17 @@ Local _cLojCli  	:= ""														As CHARACTER
 Local _cEstCli		:= ""														As CHARACTER
 Local _cCodProd		:= ""														As CHARACTER
 Local _cRet 		:= ""														As CHARACTER	
-//Local _cTesRemessa	:= AllTrim(SuperGetMv('CAOA_NFR04',.F.,"516"))				As CHARACTER
-//Local _cCondPgto 		:= AllTrim(SuperGetMv('CAOA_NFR05',.F.,"025"))  			As CHARACTER
-//Local _cCFRemessa 	:= AllTrim(SuperGetMv('CAOA_NFR06',.F.,"6401"))  			As CHARACTER
-
-Local _cOper 		:= AllTrim(SuperGetMv('CAOA_NFR07',.F.,"37"))				As CHARACTER
+Local _cOper 																	As CHARACTER
 Local _cUsuSol 																	As CHARACTER
 Local _cTES																		As CHARACTER
 Local _cFabMod																	As CHARACTER
 Local _cChassi																	As CHARACTER	
 Local _nOpc       	:= _oModel:GetOperation()									As NUMERIC
-Local _nDiasDefault	:= SuperGetMv('CAOA_NFR02',.F.,60)							As NUMERIC
 Local _nDiasEntrega	:= 0														As NUMERIC
 Local _nQuant		:= 0														As NUMERIC
-Local _nPosCpo																	As NUMERIC
+//Local _nPosCpo																	As NUMERIC
 
 Local _aRet 		:= {} 														As ARRAY
-Local _aDiasRet 	:= StrTokArr(SuperGetMv('CAOA_NFR01',.F.,"SP60;GO30;RS120") ,";") As ARRAY
 Local _aUsuario																	As ARRAY
 
 	If Empty(_xCampo)
@@ -686,13 +680,6 @@ Local _aUsuario																	As ARRAY
 		Endif 
 		//Achar a quantidade de dias para devolução
 		_cEstCli 		:= _aRet[3]
-		_nPosCpo 		:= aScan(_aDiasRet, _cEstCli) 
-		If _nPosCpo > 0
-			_nDiasEntrega := Val(Substr(_aDiasRet[_nPosCpo],3))
-		Endif 
-		If _nDiasEntrega <= 0 	
-			_nDiasEntrega	:= _nDiasDefault
-		Endif 
 		//no caso de ja estar informado o Usuário
 		_cUsuSol 	:= _oModel:GetValue("ZZR_USUSOL")
 		If !Empty(_cUsuSol)
@@ -742,10 +729,13 @@ Local _aUsuario																	As ARRAY
 		SF4->(DbSetOrder(1)) 	//F4_FILIAL+F4_CODIGO
 		If SF4->(MsSeek(FWxFilial("SF4"+_cTES))) 
 			_nDiasEntrega := SF4->F4_XPRZRET
+			_oModel:SetValue("ZZR_LIMRET"	, _nDiasEntrega )
+			_oModel:SetValue("ZZR_DTRFIS"	, Date()+_nDiasEntrega )
 		Else 
 			_nDiasEntrega := 0 
+			_oModel:SetValue("ZZR_LIMRET"	, _nDiasEntrega )
+			_oModel:SetValue("ZZR_DTRFIS"	, DtoC(Space(08)) )
 		Endif 	
-		_oModel:SetValue("ZZR_LIMRET"	, _nDiasEntrega )
 		_cRet := _oModel:SetValue("ZZR_CF"	, SF4->F4_CF )
 	ElseIf 'ZZR_OPER' $ _xCampo  //Atualizar numero da OPERAÇÃO E tes TES
 		_cCodProd 	:= _oModel:GetValue("ZZR_PRODUT")
@@ -815,46 +805,58 @@ Local _oSay 													As OBJECT
 Local _oModel 	:= ModelDef()									As OBJECT		
 Local _cMsg														As CHARACTER
 Local _nOpc 	:= _oModel:GetOperation()						As NUMERIC
+Local _nPos														As NUMERIC
+Local _aMsg		:= {}											As ARRAY
+Local _lRet 													As LOGICAL
 
 //carrega o browse prodfornec com os dados do xml
 Local _oModelZZR   	
+
+Begin Sequence 
+    //Validar se pode executar programa na empresa e se esta liberdo para remessa
+    _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF003" ,.T., .T.) 
+	If !_lRet 
+		Aadd(_aMsg, "Usuario "+RetCodUsr()+" não possui permissão para a geração da Nota Fiscal de Remessa")
+		Break
+	Endif 
+	//Verificando  dados
 	_oModel:Activate()
 	_oModelZZR   	:= _oModel:getmodel('ZZR_MASTER')
 	//Valida campos
 	If !FValidOK(_nOpc)
-		Return Nil
+		_lRet := .F.    //Não precisa gravar msg a mesma ja é emitida e gracada na gunção FvalidK 
 	Endif 
 	//Desativa o modelo de dados
 	_oModel:DeActivate()
-
+	If !_lRet 
+		Break 
+	Endif 	
 	//Salva Campos 
 	//If !FValidCommit()
 	//	Return .F. 
 	//Endif
 	If ZZR->ZZR_STATUS <> '3'
-		_cMsg 	:= "Registro não esta na etapa de APROVADA, para a geração da Nota Fiscal de Remessa"
-		FWAlertWarning(_cMsg,"ATENCAO")
-		//Gravar msgem na Trilha Solicitação	
-		FAtuNFSZZR(/*Tipo*/, /*Pedido*/, /*Nota*/, /*Serie*/, /*Chassi*/, /*Status*/, _cMsg)
-	Else	 
-		If FWAlertYesNo( "Confirma a geração da Nota Fiscal de Remessa", 'ZFATF031_MVC' )	
-			FwMsgRun(,{ |_oSay| ZFNFSRem( @_oSay) }, "Selecionando dados", "Aguarde...")  
-			//Fecho a janela
-			//Break
-    		// Se necessário, modifique dados aqui
-    		//If !Empty(oModel)
-        	//	oModel:lModify := .F. // Desativa a modificação, por exemplo
-    		//EndIf
-			//oViewActive  := FWViewActive() 
-			//oViewActive:oOwner:End()
-			//oView:Refresh()
- 			//Break
-			//_oModel 		:= FWModelActive() 
-			//If (! Empty(_oModel))
-			//	_oModel:lModify := .F.
-			//Endif	
-		Endif
+		Aadd(_aMsg,"Registro não esta na etapa de APROVADA, para a geração da Nota Fiscal de Remessa")
+		Break 
 	Endif 	
+	If !FWAlertYesNo( "Confirma a geração da Nota Fiscal de Remessa", 'ZFATF031_MVC' )
+		Break 
+	Endif 		
+	//incia o processo
+	FwMsgRun(,{ |_oSay| ZFNFSRem( @_oSay) }, "Selecionando dados", "Aguarde...")  
+End Sequence 
+Msg := ""
+If Len(_aMsg) > 0
+	For _nPos := 1 To Len(_aMsg)
+		_cMsg += _aMsg[_nPos]+CRLF
+	Next 	
+Endif 
+If !Empty(_cMsg)
+	//Atualizar ZZR Solicitação
+	FAtuNFSZZR(/*Tipo*/, /*Pedido*/, /*Nota*/, /*Serie*/, /*Chassi*/, /*Status*/, _cMsg)
+	FWAlertWarning(_cMsg,"ATENCAO")
+Endif
+
 Return Nil
 
 /*/{Protheus.doc} ZFNFSRem
@@ -1289,7 +1291,7 @@ Responsavel Gerar nota de Retorno
 ---------------------------------------------------------------------------------------*/
 Function U_ZFT031RNF()
 Local _lRet 		:= .F.													As LOGICAL								
-Local _cTes			:= Alltrim(SuperGetMV("CAOA_NFR13",,"125"))     		As CHARACTER  	//TES a ser utilizada  para a geração da  Nota 
+Local _cTes			:= ""     												As CHARACTER  	//TES a ser utilizada  para a geração da  Nota 
 Local _cStatus 		:= ""													As CHARACTER
 Local _cNota		:= "" 													As CHARACTER	
 Local _cSerieNF		:= ""													As CHARACTER
@@ -1308,6 +1310,13 @@ Local _nPos																	As NUMERIC
 
 Local _oSay																	As OBJECT
 Begin Sequence
+    //Validar se pode executar programa na empresa e se esta liberdo para remessa
+    _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF003" ,.T., .T.) 
+	If !_lRet 
+		Aadd(_aMsg, "Usuario "+RetCodUsr()+" não possui permissão para a geração da Nota Fiscal de Remessa")
+		Break
+	Endif 
+
 	If ZZR->ZZR_STATUS <> "4" .Or. Empty(ZZR->ZZR_NFSREM) //no futuro validar pedido também 
 		Aadd(_aMsg, " Status desta Solicitação não permite emissão de retorno da Nota Fiscal")
 		Break

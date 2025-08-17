@@ -22,7 +22,8 @@ Local _cSerie08 := Alltrim(SuperGetmv("ZCD_FAT008",.F.,"")) //Serie Nota Normal 
 /*Cria??o do Parametro na filial MONTADORA com o conteudo 5 */
 Local _cSerie10  := Alltrim(SuperGetmv("ZCD_FAT010",.F.,"5")) // NOTAS DE VENDAS MATRIZ MONTADORA
 Local _cSer10S   := Alltrim(SuperGetmv("ZCD_FATS10",.F.,"8")) // NOTAS DE SERVICO MATRIZ MONTADORA
-Local _cSerie11  := Alltrim(SuperGetmv("ZCD_FAT011",.F.,"5")) // NOTAS DE REMESSA MATRIZ MONTADORA
+//DAC-Denilso 16/08/2023  - GAP420  Alçada de emissao de nf no Protheu
+Local _cSerieSR := Alltrim(SuperGetmv("CAOA_NFR03",.F.,"5")) // NOTAS DE REMESSA MATRIZ MONTADORA
 
 Local lServ := .F. 
 
@@ -95,7 +96,7 @@ Elseif ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FWFilial()) == "2001" .And.
        SC6->(dbSkip())
     End
     
-    If Alltrim(_cChave) $ AllTrim(_cSerie11) .And. !lServ
+    If Alltrim(_cChave) $ AllTrim(_cSerieSR) .And. !lServ
         _lRet := .T. 
     ElseIf Alltrim(_cChave) $ _cSer10S  .And.  lServ
         _lRet := .T.

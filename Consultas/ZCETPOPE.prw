@@ -107,9 +107,8 @@ Return (cTPO_CODIGO)
 /*/
 Static Function fMontaArray( _oSay, _cMotivo, _cGetOper )
 Local _cAliasPesq  	:= GetNextAlias()										As CHARACTER
-//Local _cChaveMotivo	:= AllTrim(SuperGetMv('CAOA_NFR11',.F.,"SR"))	        As CHARACTER
+Local _cChaveMotivo	:= AllTrim(SuperGetMv('CAOA_NFR13',.F.,"OM"))	        As CHARACTER
 Local _cChaveOper	:= "DJ"	                                                As CHARACTER
-Local _cTabela      := "OM"                                                 As CHARACTER     
 Local _cWhere       := ""                                                   As CHARACTER
 Local _aChave       := {}                                                   As ARRAY
 Local _nPos                                                                 As NUMERIC
