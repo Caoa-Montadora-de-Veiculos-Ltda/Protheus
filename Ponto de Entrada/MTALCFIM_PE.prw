@@ -226,7 +226,7 @@ Begin Sequence
 
     //Verifica se precisa enviar e-mail para solicitante
     //If _lPendente .And. _cStatus <> "7"
-        U_ZFAT31ES(_cTipoDoc, ZZR->ZZR_NUM, ZZR->ZZR_PRODUT, /*_cAssunto*/, ZZR->(Recno()),!_lPendente)    
+        U_ZFAT31ES(_cTipoDoc, ZZR->ZZR_NUM, ZZR->ZZR_PRODUT, /*_cAssunto*/, ZZR->(Recno()),!_lPendente, If(_cStatus=="7",.T.,.F.))    
     //Endif     
     _lRet := .T.
 End Sequence
