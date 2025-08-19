@@ -483,6 +483,12 @@ Begin Sequence
 		Endif 
 	ElseIf 'ZZR_TRANSP' $ _xCampo  .And. _nOpc <> 3
 		_xCpoVld 	:= _oModel:GetValue("ZZR_TRANSP")
+		_cRet		:= _oModel:GetValue("ZZR_TPFRET")
+		//Validar informação do Tipo de Frete com Transpordados
+		If !_cRet $ " S" .And. Empty(_xCpoVld)
+			Aadd(_aMsg, "Obrigatório informação do Cod. Transportador !")
+			Break
+		Endif 
 		If !Empty( _xCpoVld ) 
 			SA4->(DbSetOrder(01))  //A4_FILIAL+A4_COD
 			If !SA4->(MsSeek(FwxFilial("SA4")+_xCpoVld))
