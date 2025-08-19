@@ -136,7 +136,7 @@ If lBotao //lJob
 	cQry += " AND F1.F1_LOJA =  '"  + alltrim(cLoja)  + "'"   	    	+ CRLF
 EndIf
 cQry += " AND F1.F1_CHVNFE <> ' ' "									+ CRLF // GAP331 - So envia para a RG Log se possuir chave de nota fiscal, para a consulta do XML
-cQry += " AND F1.F1_XINTEG = ' ' "       							+ CRLF // GAP331 - Status possiveis: 'X' = Integrado, 'N' = Notas antigas que nao vao pro e-ship, 'I' = Integrado com erro nos Itens, ' ' = Pendente de integração
+cQry += " AND F1.F1_XINTEG = ' ' "       							+ CRLF // GAP331 - Status possiveis: 'X' = Integrado, 'N' = Notas antigas que nao vao pro e-ship, 'I' = Integrado com erro nos Itens, ' ' = Pendente de integração, 'E' = Erro na integração e retirada da fila do job
 cQry += " AND F1.F1_ESPECIE NOT IN('CTE','NFST') "					+ CRLF
 cQry += " AND F1.D_E_L_E_T_ = ' '"                                	+ CRLF
 cQry += " GROUP BY D1_DOC, D1_SERIE, D1_COD, D1_CONHEC, D1_XCASE, F1_FORNECE, F1_LOJA, F1_FORMUL, F1_EMISSAO, F1_CHVNFE, SUBSTR(F1_HORA,1,4), F1_TIPO,F1_EST, D1_LOCAL, BM_CODMAR, F1.R_E_C_N_O_ "+ CRLF //, D1_PEDIDO"		+ CRLF
@@ -324,6 +324,18 @@ If (_cAlias)->(!EOF())
 							SF1->( MsUnLock() )
 							_cErro		:= "Integração da Nota Fiscal de Entrada enviada Parcialmente para RgLog. Erro no(s) Item(ns). Detalhes: " + aResRg[2] //PEC025
 							_nError 	:= 209
+							_cStatus	:= "2"
+
+						EndIf
+					
+					OtherWise
+
+						If  RecLock("SF1",.F.)
+
+							SF1->F1_XINTEG := "E" //-- E = Notas com erro no envio
+							SF1->( MsUnLock() )
+							_cErro		:= "Não foi possivel integrar a Nota Fiscal de Entrada com a RGLog. Erro: " + aResRg[2] //PEC025
+							_nError 	:= aResRg[3]
 							_cStatus	:= "2"
 
 						EndIf
@@ -646,38 +658,38 @@ EndIf
 oJsRet:FromJSON(cRes)
 
 if oJsRet:hasProperty("status") = .F.
-
-	Return { .F., "Não retornou Status de Processamento: " + cRes}
+	//	   { Altera F1_XINTEG	, Mensagem de Erro									, Codigo de Erro}
+	Return { .F.				, "Não retornou Status de Processamento: " + cRes					}
 
 Endif
 
 if  oJsRet["status"] = 201 
-
-	Return { .T., "Ok, processado " + cRes , oJsRet["status"] } // GAP331 - Adicionado o codigo de retorno do status
+	//	   { Altera F1_XINTEG	, Mensagem de Erro			, Codigo de Erro	}
+	Return { .T.				, "Ok, processado " + cRes	, oJsRet["status"] 	} // GAP331 - Adicionado o codigo de retorno do status
 
 EndIF
 
 if  oJsRet["status"] = 206 // GAP331 - Entrada Parcial ( Sem XML ) - Permanece na fila para reenviar para RG Log (F1_XINTEG = ' ')
-
-	Return { .F., "NF integrada parcialmente: " + cRes , oJsRet["status"]} // GAP331 - Adicionado o codigo de retorno do status
+	//	   { Altera F1_XINTEG	, Mensagem de Erro						, Codigo de Erro	}
+	Return { .F.				, "NF integrada parcialmente: " + cRes	, oJsRet["status"]	} // GAP331 - Adicionado o codigo de retorno do status
 
 EndIF
 
 if  oJsRet["status"] = 209 // GAP331 - Entrada Parcial ( Erro no(s) Iten(s) ) - Sai da fila, para NÃO ficar reenviando o XML para RG Log (F1_XINTEG = 'I')
-
-	Return { .T., "NF integrada parcialmente: " + cRes , oJsRet["status"]} // GAP331 - Adicionado o codigo de retorno do status
+	//	   { Altera F1_XINTEG	, Mensagem de Erro						, Codigo de Erro	}
+	Return { .T.				, "NF integrada parcialmente: " + cRes	, oJsRet["status"]	} // GAP331 - Adicionado o codigo de retorno do status
 
 EndIF
 
-if  oJsRet["status"] >= 400 .AND. oJsRet["status"] < 500 
-
-	Return { .F., "Erro no corpo " + cRes , oJsRet["status"]} // GAP331 - Adicionado o codigo de retorno do status
+if  oJsRet["status"] >= 400 .AND. oJsRet["status"] < 500 // GAP331 - Tira da fila de envio conforme solicitado pela RG Log
+	//	   { Altera F1_XINTEG	, Mensagem de Erro			, Codigo de Erro	}
+	Return { .T.				, "Erro no corpo " + cRes	, oJsRet["status"]	} // GAP331 - Adicionado o codigo de retorno do status
 
 EndIF
 
 if  oJsRet["status"] >= 500 .AND. oJsRet["status"] < 600 
-
-	Return { .F., "Erro interno do servidor RgLog " + cRes , oJsRet["status"]} // GAP331 - Adicionado o codigo de retorno do status
+	//	   { Altera F1_XINTEG	, Mensagem de Erro							, Codigo de Erro	}
+	Return { .F.				, "Erro interno do servidor RgLog " + cRes	, oJsRet["status"]	} // GAP331 - Adicionado o codigo de retorno do status
 
 EndIF
 
