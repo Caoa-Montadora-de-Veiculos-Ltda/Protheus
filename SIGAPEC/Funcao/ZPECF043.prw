@@ -349,7 +349,7 @@ Begin Sequence
 	Aadd( aCampos, { ""	 	, "DMD_AERO"	, "N"  	, "Projecao Aerea no Periodo"											, 13	  	, 0			, 						, .T. 		})	// [14] Demanda Aereo
 	Aadd( aCampos, { ""	 	, "PEDCOM"		, "N"  	, "Em Pedido de Compras"												, 13	  	, 0			, 						, .T. 		})	// [15] Pedido de Compras
 	Aadd( aCampos, { ""	 	, "PEDVEN"		, "N"  	, "B.O. Pedido de Venda"												, 13	  	, 0			, 						, .T. 		})	// [16] Pedido de Vendas
-	Aadd( aCampos, { ""		, "ESTMESES"	, "N"  	, "Meses de Estoque atual"												, 13	  	, 0			,						, .T. 		})	// [17] Meses de estoque com a quantidade atual -> (QTD ATUAL + PEDCOM) / (SAIDA / MESES) = MESES DE ESTOQUE
+	Aadd( aCampos, { ""		, "ESTMESES"	, "N"  	, "Meses de Estoque Atual (MOS)"										, 13	  	, 0			,						, .T. 		})	// [17] Meses de estoque com a quantidade atual -> (QTD ATUAL + PEDCOM) / (SAIDA / MESES) = MESES DE ESTOQUE
 	Aadd( aCampos, { ""  	, "SUGESMAR"	, "N"  	, "Sugestao de Compra Maritimo"											, 13	  	, 0			,						, .T. 		})	// [17] Sugestao Maritimo
 	Aadd( aCampos, { ""		, "VLRSGMAR"	, "N"	, "Valor da Sugestao de Compra Maritimo"								, 13		, 2			, "@E 9,999,999,999.99"	, .T.		})	// [18] soma dos valores - B1_XPRCFOB * SUGESMAR
 	Aadd( aCampos, { ""		, "SUGESAER"	, "N"  	, "Sugestao de Compra Aereo"											, 13	  	, 0			,						, .T. 		})	// [19] Sugestao Aereo
@@ -521,7 +521,7 @@ Begin Sequence
 		cQrySai += "    CASE "																																		+ CRLF
 		cQrySai += "    	WHEN ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 0) > 0  "																+ CRLF
 		cQrySai += "    	THEN ROUND( "																															+ CRLF
-		cQrySai += "        	((QTD_ATUAL.B2_QATU + NVL(PEDCOM.C7_QUANT,0)) / ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 0) ) / TO_NUMBER('30') "	+ CRLF // Calcula em dias e depois divide por 30 para converter em meses
+		cQrySai += "        	( ( QTD_ATUAL.B2_QATU + NVL(PEDCOM.C7_QUANT,0) ) / ( NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"') ) ) / TO_NUMBER('30') "	+ CRLF // Calcula em dias e depois divide por 30 para converter em meses
 		cQrySai += "        	,0) "																																+ CRLF
 		cQrySai += "    	ELSE 0 "																																+ CRLF
 		cQrySai += "    END 																									AS ESTMESES, "						+ CRLF
