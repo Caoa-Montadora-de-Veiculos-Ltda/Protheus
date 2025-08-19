@@ -56,6 +56,7 @@ Begin Sequence
 			oColumn:SetDecimal(aBrow[nPos,5])			// Casas decimais
 			oColumn:SetPicture(aBrow[nPos,6])			// Máscara
 			oColumn:SetEdit(.F.)						// Permite edição (se necessário)
+			oColumn:nAlign := 0 // Alinhamento (0 = Esquerda, 1 = Centro, 2 = Direita)
 			oBrowse:SetColumns({oColumn})
 
 		Next
@@ -274,6 +275,7 @@ Local _cGrupo		:= ""
 Local cCobM			:= ""	// Dias de Cobertura + Transit Time (Maritimo)
 Local cCobA			:= ""	// Dias de Cobertura + Transit Time (Aereo)
 Local cOrdem		:= ""
+Local nMeses		:= cValToChar(CalcMeses(_aRet[8]))	// Calculo dos meses
 
 Static _nPeriodo		:= 0
 Static _cMedidaTempo	:= ""	// {"DIAS","MESES"}
@@ -347,10 +349,11 @@ Begin Sequence
 	Aadd( aCampos, { ""	 	, "DMD_AERO"	, "N"  	, "Projecao Aerea no Periodo"											, 13	  	, 0			, 						, .T. 		})	// [14] Demanda Aereo
 	Aadd( aCampos, { ""	 	, "PEDCOM"		, "N"  	, "Em Pedido de Compras"												, 13	  	, 0			, 						, .T. 		})	// [15] Pedido de Compras
 	Aadd( aCampos, { ""	 	, "PEDVEN"		, "N"  	, "B.O. Pedido de Venda"												, 13	  	, 0			, 						, .T. 		})	// [16] Pedido de Vendas
+	Aadd( aCampos, { ""		, "ESTMESES"	, "N"  	, "Meses de Estoque atual"												, 13	  	, 0			,						, .T. 		})	// [17] Meses de estoque com a quantidade atual -> (QTD ATUAL + PEDCOM) / (SAIDA / MESES) = MESES DE ESTOQUE
 	Aadd( aCampos, { ""  	, "SUGESMAR"	, "N"  	, "Sugestao de Compra Maritimo"											, 13	  	, 0			,						, .T. 		})	// [17] Sugestao Maritimo
-	//Aadd soma dos valores - B1_XPRCFOB * SUGESMAR
-	Aadd( aCampos, { ""		, "SUGESAER"	, "N"  	, "Sugestao de Compra Aereo"											, 13	  	, 0			,						, .T. 		})	// [18] Sugestao Aereo
-	//Aadd soma dos valores - B1_XPRCFOB * SUGESAER
+	Aadd( aCampos, { ""		, "VLRSGMAR"	, "N"	, "Valor da Sugestao de Compra Maritimo"								, 13		, 2			, "@E 9,999,999,999.99"	, .T.		})	// [18] soma dos valores - B1_XPRCFOB * SUGESMAR
+	Aadd( aCampos, { ""		, "SUGESAER"	, "N"  	, "Sugestao de Compra Aereo"											, 13	  	, 0			,						, .T. 		})	// [19] Sugestao Aereo
+	Aadd( aCampos, { ""		, "VLRSGAER"	, "N"	, "Valor da Sugestao de Compra Aereo"									, 13		, 2			, "@E 9,999,999,999.99"	, .T.		})	// [20] Aadd soma dos valores - B1_XPRCFOB * SUGESAER
 
 	aBrow	:= {}	// Apresenta no Browse
     aStru	:= {}	// Estrutura do Banco
@@ -498,31 +501,60 @@ Begin Sequence
     cQrySai += "                                    ) "																												+ CRLF
     cQrySai += "    ) "																																				+ CRLF
     cQrySai += "SELECT "																																			+ CRLF
-    cQrySai += "	PRODUTO.B1_COD                                                                          				AS B1_COD, "							+ CRLF
-    cQrySai += "    PRODUTO.B1_DESC                                                                         				AS B1_DESC, "							+ CRLF
-    cQrySai += "    PRODUTO.B1_TIPO                                                                         				AS B1_TIPO, "							+ CRLF
-    cQrySai += "    PRODUTO.B1_GRUPO                                                                        				AS B1_GRUPO, "							+ CRLF
-    cQrySai += "    PRODUTO.A2_NOME                                                                           				AS A2_NOME, "							+ CRLF
-	cQrySai += "    MARCA_CURVA.ZO_MARCA                                                                    				AS ZO_MARCA, "							+ CRLF
-    cQrySai += "	MARCA_CURVA.ZO_CURVQTD                                                                  				AS ZO_CURVQTD, "						+ CRLF
-    cQrySai += "    PRODUTO.B1_UM                                                                           				AS B1_UM, "								+ CRLF
-	cQrySai += "    PRODUTO.B1_XPRCFOB                                                                     					AS B1_XPRCFOB, "						+ CRLF
-	cQrySai += "    NVL(QTD_ATUAL.B2_QATU, 0)                                                               				AS QTD_ATUAL, "							+ CRLF
-    cQrySai += "    NVL(SAIDA.D2_QUANT, 0)                                                                                  AS SAIDAS, "							+ CRLF
-    cQrySai += "	ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 0)                                     		AS MEDIA, "								+ CRLF // Saidas / periodo
+    cQrySai += "	PRODUTO.B1_COD																							AS B1_COD, "							+ CRLF
+    cQrySai += "    PRODUTO.B1_DESC																							AS B1_DESC, "							+ CRLF
+    cQrySai += "    PRODUTO.B1_TIPO																							AS B1_TIPO, "							+ CRLF
+    cQrySai += "    PRODUTO.B1_GRUPO																						AS B1_GRUPO, "							+ CRLF
+    cQrySai += "    PRODUTO.A2_NOME																							AS A2_NOME, "							+ CRLF
+	cQrySai += "    MARCA_CURVA.ZO_MARCA																					AS ZO_MARCA, "							+ CRLF
+    cQrySai += "	MARCA_CURVA.ZO_CURVQTD																					AS ZO_CURVQTD, "						+ CRLF
+    cQrySai += "    PRODUTO.B1_UM																							AS B1_UM, "								+ CRLF
+	cQrySai += "    PRODUTO.B1_XPRCFOB																						AS B1_XPRCFOB, "						+ CRLF
+	cQrySai += "    NVL(QTD_ATUAL.B2_QATU, 0)																				AS QTD_ATUAL, "							+ CRLF
+    cQrySai += "    NVL(SAIDA.D2_QUANT, 0)																					AS SAIDAS, "							+ CRLF
+    cQrySai += "	ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 0)											AS MEDIA, "								+ CRLF // Saidas / periodo
     cQrySai += "	ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)		AS DMD_MAR, "							+ CRLF // (Saidas / periodo) * Cobertura Maritimo
     cQrySai += "	ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)		AS DMD_AERO, "							+ CRLF // (Saidas / periodo) * Cobertura Aereo
-    cQrySai += "    NVL(PEDCOM.C7_QUANT,0)                                                                  				AS PEDCOM, "							+ CRLF
-    cQrySai += "    NVL(PEDVEN.VS3_QTDITE,0)                                                                				AS PEDVEN, "							+ CRLF
-    cQrySai += "	(ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "											+ CRLF
+    cQrySai += "    NVL(PEDCOM.C7_QUANT,0)																					AS PEDCOM, "							+ CRLF
+    cQrySai += "    NVL(PEDVEN.VS3_QTDITE,0)																				AS PEDVEN, "							+ CRLF
+    If _cMedidaTempo == "DIAS"
+		cQrySai += "    CASE "																																		+ CRLF
+		cQrySai += "    	WHEN ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 0) > 0  "																+ CRLF
+		cQrySai += "    	THEN ROUND( "																															+ CRLF
+		cQrySai += "        	((QTD_ATUAL.B2_QATU + NVL(PEDCOM.C7_QUANT,0)) / ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 0) ) / TO_NUMBER('30') "	+ CRLF // Calcula em dias e depois divide por 30 para converter em meses
+		cQrySai += "        	,0) "																																+ CRLF
+		cQrySai += "    	ELSE 0 "																																+ CRLF
+		cQrySai += "    END 																									AS ESTMESES, "						+ CRLF
+	Else
+		cQrySai += "    CASE "																																		+ CRLF
+		cQrySai += "    	WHEN ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+nMeses+"'), 0) > 0  "																	+ CRLF
+		cQrySai += "    	THEN ROUND( "																															+ CRLF
+		cQrySai += "        	(QTD_ATUAL.B2_QATU + NVL(PEDCOM.C7_QUANT,0)) "																						+ CRLF
+		cQrySai += "        	/ ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+nMeses+"'), 0) "																		+ CRLF
+		cQrySai += "        	,0) "																																+ CRLF
+		cQrySai += "    	ELSE 0 "																																+ CRLF
+		cQrySai += "    END 																									AS ESTMESES, "						+ CRLF
+	EndIf
+	cQrySai += "	(ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "											+ CRLF
     cQrySai += "	- NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
     cQrySai += "	- NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
-    cQrySai += "    + NVL(PEDVEN.VS3_QTDITE,0)                                                              				AS SUGESMAR, "							+ CRLF	// ( Media (mar) - Qtd atual - em pedido de compra + b.o. de venda )
-    cQrySai += "	(ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)) "											+ CRLF
+    cQrySai += "    + NVL(PEDVEN.VS3_QTDITE,0)																				AS SUGESMAR, "							+ CRLF	// ( Media (mar) - Qtd atual - em pedido de compra + b.o. de venda )
+    cQrySai += "    PRODUTO.B1_XPRCFOB * ((ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "						+ CRLF
+    cQrySai += "    - NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
+    cQrySai += "    - NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
+    cQrySai += "    + NVL(PEDVEN.VS3_QTDITE,0))                                                                             AS VLRSGMAR, "							+ CRLF	// ( Media (mar) - Qtd atual - em pedido de compra + b.o. de venda ) * Preco FOB = Valor da Sugestao Maritimo
+	cQrySai += "    GREATEST( "																																		+ CRLF
+	cQrySai += "	(ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)) "											+ CRLF
     cQrySai += "	- NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
     cQrySai += "	- NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
-    cQrySai += "    + NVL(PEDVEN.VS3_QTDITE,0)                                                              				AS SUGESAER "							+ CRLF	// ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda )
-    cQrySai += "FROM PRODUTO "																																		+ CRLF
+    cQrySai += "    + NVL(PEDVEN.VS3_QTDITE,0) "																													+ CRLF
+	cQrySai += "    ,0)																										AS SUGESAER, "							+ CRLF	// ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda )
+    cQrySai += "    PRODUTO.B1_XPRCFOB * (GREATEST( "																												+ CRLF
+    cQrySai += "    (ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)) "											+ CRLF
+    cQrySai += "    - NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
+    cQrySai += "    - NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
+    cQrySai += "    + NVL(PEDVEN.VS3_QTDITE,0)     ,0))                                                                     AS VLRSGAER "							+ CRLF	// ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda ) * Preco FOB = Valor da Sugestao Aereo
+	cQrySai += "FROM PRODUTO "																																		+ CRLF
     cQrySai += "    LEFT JOIN SAIDA "																																+ CRLF
     cQrySai += "        ON SAIDA.D2_COD = PRODUTO.B1_COD "																											+ CRLF
     cQrySai += "    JOIN QTD_ATUAL "																																+ CRLF
