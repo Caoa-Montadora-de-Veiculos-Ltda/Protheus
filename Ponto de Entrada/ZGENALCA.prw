@@ -47,6 +47,8 @@ Local cDocRevis		:= ""
 Local _aColsAnt		:= {}
 Local _aHeaderAnt   := {}
 Local _aRotinaAnt	:= {}
+Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
+
 //Local nTotal 		:= 0
 //Local aCposPe 		:= {}
 //Local nP 			:= 0
@@ -78,7 +80,7 @@ Private aRotina := {	{ "Marcar Todos" 	,"" 	, 0, 4},;
 dbSelectArea(cAlias)
 MsGoto(nReg)
 
-IF cTipoDoc $ "ZR"
+IF cTipoDoc $ _cTpdocPar  
 	cTitle    	:= "Aprovação Solicitacao de Remessa" // OemToAnsi(STR0076)//"Aprovação de Contrato"
 	cTitDoc   	:= "Solicitacao" //OemToAnsi(STR0077)//"Contratos"
 	cHelpApv  	:= "Este contrato não possui controle de aprovacao" //OemToAnsi(STR0078)//"Este contrato não possui controle de aprovação"
@@ -97,7 +99,7 @@ If !Empty(cNumDoc)
 	//ÀÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÙ
 	SX3->(dbSetOrder(1))
 	SX3->(MsSeek("SCR"))
-	If cTipoDoc $ "ZR" .And. lAprCTEC
+	If cTipoDoc $ _cTpdocPar .And. lAprCTEC
 		AADD(aHeader,{"Item","bCR_ITEM","",8,0,"","","C","",""} )	// Item
 	Endif
 
@@ -131,7 +133,7 @@ If !Empty(cNumDoc)
 
 	ADHeadRec("SCR",aHeader)
 
-	If cTipoDoc $ "ZR"
+	If cTipoDoc $ _cTpdocPar 
 		cQuery    := "SELECT SCR.*,SCR.R_E_C_N_O_ SCRRECNO FROM "+RetSqlName("SCR")+" SCR "
 		cQuery    += "WHERE "
 		If !lCtCorp

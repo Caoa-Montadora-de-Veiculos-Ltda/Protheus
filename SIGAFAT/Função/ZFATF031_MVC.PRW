@@ -43,7 +43,7 @@ Begin Sequence
 	_oBrowse:SetAlias("ZZR")
 //	//Legenda da grade, é obrigatório carregar antes de montar as colunas
 	//1=Aguardando Aporv;2=Aguardando NFS;3=Aguardando Dev;4=Devolvido;5=Em Atraso;6=Reprovado;7=Cancelado                                        
-	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='1'","ORANGE" 	   	,"Problemas Montagem Aprovação")
+	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='1'","ORANGE" 	   	,"Problemas Montagem Solicitação")
 	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='2'","WHITE"   	,"Em Aprovação")
 	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='3'","BLUE"   		,"Aguardando Nota Remessa")
 	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='4'","YELLOW"   	,"Aguardando Devolução")
@@ -164,10 +164,12 @@ Definição do interface
 /*/
 //-------------------------------------------------------------------
 Static Function ViewDef()
-Local _oView														As OBJECT
-Local _oModel 	:= ModelDef()										As OBJECT
-Local _oStr1	:= FWFormStruct(2, 'ZZR')							As OBJECT
-Local _aRet															As ARRAY
+Local _oView															As OBJECT
+Local _oModel 		:= ModelDef()										As OBJECT
+Local _oStr1		:= FWFormStruct(2, 'ZZR')							As OBJECT
+Local _cChaveMotivo	:= AllTrim(SuperGetMv('CAOA_NFR11',.F.,"SR"))	  	As CHARACTER
+Local _aRet																As ARRAY
+
 //Local _oStr1	:= FWFormStruct(2, 'ZZR',{|cCampo| AllTrim(cCampo) $ "ZZR_NUM|ZZR_CODCLI|ZZR_LOJCLI|ZZR_NOMCLI|ZZR_CODCLI|ZZR_ESTCLI|ZZR_PRODUT|ZZR_DESPRD"})
 //Local _nOpc 	:= _oModel:GetOperation()							As NUMERIC
 
@@ -233,7 +235,7 @@ Begin Sequence
 		_oStr1:SetProperty('ZZR_OBS'	,MVC_VIEW_CANCHANGE,.F.)
 		_oStr1:SetProperty('ZZR_OBSMOV'	,MVC_VIEW_CANCHANGE,.F.)
 
-		_aRet := FWGetSX5( "SR", ZZR->ZZR_MOTIVO )  
+		_aRet := FWGetSX5( _cChaveMotivo, ZZR->ZZR_MOTIVO )  
 		//If Len(_aRet) > 0   //Localizou no _aRet[3] consta os campos a descrição é no aret[3,4]
 		//	_oModel:SetValue("ZZR_DESMOT",SubsTr(_aRet[1,4],1,TamSX3("ZZR_DESMOT")[1]) )  //Nome do Usuario
 		//Endif
@@ -311,6 +313,7 @@ Local _cMens		:= ""											As CHARACTER
 Local _cFabMod		:= ""											As CHARACTER
 Local _cRet			:= ""											As CHARACTER
 Local _cMotivo		:= ""											As CHARACTER
+Local _cChaveMotivo	:= AllTrim(SuperGetMv('CAOA_NFR11',.F.,"SR"))	        As CHARACTER
 
 Local _aUsuario		:= {}											As ARRAY
 Local _aRet			:= {}											As ARRAY 	
@@ -385,7 +388,7 @@ Begin Sequence
  	ElseIf 'ZZR_MOTIVO' $ _xCampo 
 		_xCpoVld 	:= _oModel:GetValue("ZZR_MOTIVO")
 		If !Empty(_xCpoVld)
-			_aRet := FWGetSX5( "SR", _xCpoVld )  
+			_aRet := FWGetSX5( _cChaveMotivo, _xCpoVld )  
 			If Len(_aRet) == 0   //Localizou no _aRet[3] consta os campos a descrição é no aret[3,4]
 				Aadd(_aMsg, "Motivo "+_xCpoVld+" para a geração da Nota Fiscal de Remessa !")
 				Break 
@@ -428,7 +431,7 @@ Begin Sequence
 			Aadd(_aMsg, "Necesario preencher campo Motivo para analise da operacao "+_cMotivo+" !")
 			Break
 		Endif 
-    	If !SX5->(MsSeek(FWxFilial("SX5") + "SR" + _cMotivo))		//Tabela DJ é ref operação 
+    	If !SX5->(MsSeek(FWxFilial("SX5") + _cChaveMotivo + _cMotivo))		//Tabela DJ é ref operação 
 			Aadd(_aMsg, "Nao localizado Motivo com codigo "+_cMotivo+" !")
 			Break
 		Endif 
@@ -660,6 +663,8 @@ Local _cOper 																	As CHARACTER
 Local _cUsuSol 																	As CHARACTER
 Local _cTES																		As CHARACTER
 Local _cFabMod																	As CHARACTER
+Local _cChaveMotivo	:= AllTrim(SuperGetMv('CAOA_NFR11',.F.,"SR"))	        As CHARACTER
+
 Local _cChassi																	As CHARACTER	
 Local _nOpc       	:= _oModel:GetOperation()									As NUMERIC
 Local _nDiasEntrega	:= 0														As NUMERIC
@@ -723,7 +728,7 @@ Local _aUsuario																	As ARRAY
 		_cRet 	:= _oModel:GetValue("ZZR_CHASSI")
 	ElseIf 'ZZR_MOTIVO' $ _xCampo 
 		_cMotivo	:= _oModel:GetValue("ZZR_MOTIVO")
-		_aRet := FWGetSX5( "SR", _cMotivo )  
+		_aRet := FWGetSX5( _cChaveMotivo, _cMotivo )  
 		If Len(_aRet) > 0   //Localizou no _aRet[3] consta os campos a descrição é no aret[3,4]
 			_oModel:SetValue("ZZR_DESMOT",SubsTr(_aRet[1,4],1,TamSX3("ZZR_DESMOT")[1]) )  //Nome do Usuario
 		Else 
@@ -779,8 +784,9 @@ Função responsavel monstrar alçada
 @version 	1.0
 /*/
 Function U_ZFT031VA()
+	Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
 	DbSelectArea("ZZR")
-	U_ZGENALCA("ZZR", ZZR->(Recno()), 2 /*nOpcx*/, "ZR",  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)
+	U_ZGENALCA("ZZR", ZZR->(Recno()), 2 /*nOpcx*/, _cTpdocPar,  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)
 Return Nil
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1324,7 +1330,7 @@ Begin Sequence
 	Endif 
 
 	If ZZR->ZZR_STATUS <> "4" .Or. Empty(ZZR->ZZR_NFSREM) //no futuro validar pedido também 
-		Aadd(_aMsg, " Status desta Solicitação não permite emissão de retorno da Nota Fiscal")
+		Aadd(_aMsg, " Status desta Solicitação não permite emissão de Retorno da Nota Fiscal")
 		Break
 	Endif 
 	SF4->(DbSetOrder(1))
@@ -1351,7 +1357,7 @@ Begin Sequence
 		Aadd(_aMsg, "Nota Fiscal de Saida "+ZZR->ZZR_NFSREM+" - "+ZZR->ZZR_NFSSER+" de Remessa não foi Autorizada SEFAZ, não é posivel fazer retorno")
 		Break 
 	Endif 
-	If !FWAlertYesNo( "Confirma a geração da Nota Fiscal de Remessa", 'ZFATF031_MVC' )	
+	If !FWAlertYesNo( "Confirma a geração da Retorno da Nota Fiscal Remessa", 'ZFATF031_MVC' )	
 		Break 
 	Endif
 
@@ -1537,6 +1543,8 @@ Função responsavel por Cancelar Solicitação Digitada
 @version 	1.0
 /*/
 Function U_ZFT031NC()
+Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
+
 Local _cMens			:= ""												As CHARACTER		
 Local _cQuery																As CHARACTER
 
@@ -1586,7 +1594,7 @@ Begin Sequence
 	//Trava Registro
 
 	SCR->(DbSetOrder(1))
-	_lAtualizaSCR := SCR->(MsSeek(FwxFilial("SCR")+"ZR"+ZZR->ZZR_NUM))
+	_lAtualizaSCR := SCR->(MsSeek(FwxFilial("SCR")+_cTpdocPar+ZZR->ZZR_NUM))
 	Begin Transaction
 		//Atualiza SCR
 		If _lCancela .And. _lAtualizaSCR
@@ -1653,7 +1661,7 @@ Função responsavel por Localizar chassi e retornar dados
 /*/
 Static Function fBuscaPrd(_cCodProd, _cFabMod, _cChassi, _lMens)
 Local _cAliasPesq  	:= GetNextAlias()								As CHARACTER
-Local _cArmazemPad  := "VN"											As CHARACTER
+Local _cArmazemPad	:= SuperGetMv('CAOA_NFR01',.F.,"VN")			As CHARACTER
 Local _cGrupo		:= SuperGetMv('CAOA_NFR08',.F.,"VEIA")			As CHARACTER
 Local _cMens		:= ""											As CHARACTER
 Local _nValUnit 	:= 0											As NUMERIC
@@ -1947,6 +1955,8 @@ Local _cNomeAprov                                                               
 Local _cMens																					As CHARACTER
 Local _cAliasPesq  	:= GetNextAlias()															As CHARACTER
 Local _cObs 																					As CHARACTER
+Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))								As CHARACTER
+
 Local _lMens        := IsBlind()                                                                As LOGICAL
 //Local _lEnviado     := .F.                                                                      As LOGICAL
 
@@ -2047,7 +2057,7 @@ Begin sequence
 				SCR->CR_STATUS  := '02'
                 SCR->(MsUnlock())
             Endif
-            If _cTipodoc $ "ZR" 
+            If _cTipodoc $ _cTpdocPar
                 ZZR->(DbGoto(_nRegDoc))
 	            If ZZR->(RecLock('ZZR',.F.))
 		            _cObs 	:= "Enviado e-mail Alçada para o Aprovador "+SCR->CR_USER+" "+_cNomeAprov+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
@@ -2059,7 +2069,7 @@ Begin sequence
                 Endif 
             Endif 
         Else  //Caso não consiga enviar
-            If _cTipodoc $ "ZR" 
+            If _cTipodoc $ _cTpdocPar 
                 ZZR->(DbGoto(_nRegDoc))
 	            If ZZR->(RecLock('ZZR',.F.))
 		            _cObs 	:= "Não foi possivel enviar e-mail para "+_cEmails+", referente  Alçada Aprovador "+SCR->CR_USER+" "+_cNomeAprov+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
@@ -2151,6 +2161,7 @@ Local _cCorExt							As CHARACTER
 Local _cNumDoc							As CHARACTER
 Local _cUsuAprov	:= ""				As CHARACTER
 Local _cNomeAprov	:= ""				As CHARACTER
+Local _cChaveMotivo	:= AllTrim(SuperGetMv('CAOA_NFR11',.F.,"SR"))	        As CHARACTER
 
 Default _lAprovada  := .F. 
 Default _nRegZZR 	:= 0
@@ -2178,7 +2189,7 @@ Begin Sequence
 	VV2->(MsSeek(FwxFilial("Vv2")+VV1->VV1_CODMAR+VV1->VV1_MODVEI+VV1->VV1_SEGMOD))
 	SB1->(MsSeek(FWxFilial("SB1")+ZZR->ZZR_PRODUT))
 	SA1->(MsSeek(FWxFilial("SB1")+ZZR->ZZR_CODCLI+ZZR->ZZR_LOJCLI))
-    SX5->(MsSeek(FWxFilial("SX5") + "SR" +ZZR->ZZR_MOTIVO ))		//Tabela DJ é ref operação 
+    SX5->(MsSeek(FWxFilial("SX5") + _cChaveMotivo +ZZR->ZZR_MOTIVO ))		//Tabela DJ é ref operação 
 	_cObs 		:= ZZR->ZZR_OBS + CRLF
 	_cCorExt	:= AllTrim( GetAdvFVal("VVC","VVC_DESCR",xFilial( "VVC" ) + VV2->VV2_CODMAR + VV2->VV2_COREXT, 1, "") )
 	If _lRejeitado
