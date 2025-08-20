@@ -1,0 +1,239 @@
+#INCLUDE "TOTVS.CH"
+#INCLUDE "TopConn.ch"
+#INCLUDE "RESTFUL.CH"
+#Include "RWMAKE.Ch"
+#Include "TBICONN.CH"
+#Include "parmtype.ch"
+#Include "PROTHEUS.CH"
+#Include "FWMBROWSE.CH"
+
+/*/{Protheus.doc} ZEICF034
+Integração  Fução p/ verificar se o NCM da importação bate c/ do cadatro de produto
+@author 	A.Carlos
+@since 		04/08/2025
+@version 	undefined
+@param		
+@type 		User Function
+@client   	CAOA _NUM
+@return   	
+@project 	
+
+Z	-Customizado
+EIC	- Modulo
+F 	- Função
+034 - Sequencial
+/*/
+User Function ZFATR010()
+Local _lRet			:= .F.
+Local _cQuery       := " "
+Local _aPergs       := {}
+Local _aRet         := {}
+//Local _Encer        := ' '
+Private _cAlias 	:= GetNextAlias()
+Private _cPO_NUM    := " "
+Private _cLogWrite  := " "
+Private _cStatus    := " Erro "
+Private _cProcde    := " "
+Private _cProcate   := " "
+Private _aCelulas   := {}
+Private _aStruLog   := {}
+
+    AADD(_aCelulas,{'NF'            ,"A",04,'C',30,0})
+    AADD(_aCelulas,{'SER_NF'        ,"A",04,'C',23,0})    
+    AADD(_aCelulas,{'TIPO_NF'       ,"A",04,'C',10,0})
+    AADD(_aCelulas,{'COD_FORN'      ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'LOJA_FORN'     ,"A",04,'C',10,0})
+    AADD(_aCelulas,{'DATA_EMISSAO'  ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'CNPJ_FORN'     ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'CHAVE_NF'      ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'DOC_ENT'       ,"A",04,'C',03,0})
+
+    AADD(_aStruLog,{"NF"            ,"C",060,0})
+    AADD(_aStruLog,{"SER_NF"        ,"C",030,0})
+    AADD(_aStruLog,{"TIPO_NF"       ,"C",020,0})
+    AADD(_aStruLog,{"COD_FORN"      ,"C",020,0})
+    AADD(_aStruLog,{"LOJA_FORN"     ,"C",020,0})
+    AADD(_aStruLog,{"DATA_EMISSAO"  ,"C",020,0})
+    AADD(_aStruLog,{"CNPJ_FORN"     ,"C",020,0})
+    AADD(_aStruLog,{"CHAVE_NF"      ,"C",020,0})
+    AADD(_aStruLog,{"DOC_ENT"       ,"C",020,0})
+
+    If Select(_cAlias) <> 0
+        (_cAlias)->(DbCloseArea())
+        Ferase(_cAlias+GetDBExtension())
+    Endif 
+
+    DbSelectArea( "SDS"  )
+    //DbSelectArea( "SW7"  )
+    //DbSelectArea( "SW8"  )
+	dbSetOrder(1)
+
+    aAdd(_aPergs, {1 ,"Processo De"	 ,CTOD(""),""	,""    ,"" ,""    ,080,.F. })
+    aAdd(_aPergs, {1 ,"Processo Até" ,CTOD(""),""	,".T." ,"" ,".T." ,080,.F. })
+
+    IF ParamBox( _aPergs ,"Informar a data para importação das informações" ,@_aRet )
+
+        _cProcde  := _aRet[1]
+        _cProcate := _aRet[2]
+
+        if Empty(_cProcde) //.or. Empty(_cProcate)
+            Return()
+        EndIf
+
+_cQuery := "SELECT DS_DOC AS NF," + CRLF
+_cQuery += "       DS_SERIE AS SER_NF," + CRLF
+_cQuery += "       DS_TIPO AS TIPO_NF," + CRLF
+_cQuery += "       DS_FORNEC AS COD_FORN," + CRLF
+_cQuery += "       DS_LOJA AS LOJA_FORN," + CRLF
+_cQuery += "       TO_CHAR(TO_DATE(SDS.DS_EMISSA, 'YYYYMMDD'), 'DD/MM/YYYY') AS DATA_EMISSAO," + CRLF
+_cQuery += "       DS_CNPJ AS CNPJ_FORN," + CRLF
+_cQuery += "       DS_CHAVENF AS CHAVE_NF," + CRLF
+_cQuery += "       F1_DOC AS DOC_ENT " + CRLF
+_cQuery += "FROM " + RetSQLName("SDS") + " SDS " + CRLF
+_cQuery += "LEFT JOIN " + RetSQLName("SF1") + " SF1 " + CRLF
+_cQuery += "     ON SF1.F1_FILIAL  = SDS.DS_FILIAL " + CRLF
+_cQuery += "    AND SF1.F1_DOC     = SDS.DS_DOC " + CRLF
+_cQuery += "    AND SF1.F1_SERIE   = SDS.DS_SERIE " + CRLF
+_cQuery += "    AND SF1.F1_FORNECE = SDS.DS_FORNEC " + CRLF
+_cQuery += "    AND SF1.F1_LOJA    = SDS.DS_LOJA " + CRLF
+_cQuery += "    AND SF1.D_E_L_E_T_ = ' ' " + CRLF
+_cQuery += "WHERE SDS.D_E_L_E_T_   = ' ' " + CRLF
+_cQuery += "  AND SDS.DS_USERIMP   = 'Importador XML' " + CRLF
+_cQuery += "  AND SDS.DS_EMISSA BETWEEN '" + DToS(_cProcde) + "' AND '" + DToS(_cProcate) + "' " + CRLF
+_cQuery += "  AND SDS.DS_STATUS IN (' ','D','E') " + CRLF
+_cQuery += "ORDER BY SDS.DS_DOC"
+		
+		DbUseArea( .T., "TOPCONN", TcGenQry( ,, _cQuery ), _cAlias, .F., .T. )
+
+        (_cAlias)->(dbGoTop())   
+        IF (_cAlias)->(!EOF())
+            Processa({|| IMPEXC() },"Gerando Relatorio de Log... "+"[ZEICF034]")
+        Endif
+
+    EndIf 
+
+    If Select(_cAlias) <> 0
+        (_cAlias)->(DbCloseArea())
+        Ferase(_cAlias+GetDBExtension())
+    Endif 
+
+Return _lRet
+Return()
+
+
+/*/{Protheus.doc} ZEIC034
+Importacao de planilha e geracao de log
+@param  	
+@author 	A. Oliveira
+@version  	P12.1.25
+@since  	05/08/2025
+@return  	NIL
+@obs        Imprime Log das Inconsistencias encontradas
+@project
+@history
+/*/
+Static Function IMPEXC()
+    Local oReport
+    Private _cQuebra := " "
+
+    If TRepInUse()	//verifica se relatorios personalizaveis esta disponivel
+        oReport := ReportDef()
+        oReport:SetTotalInLine(.F.)
+    EndIf
+
+Return()
+
+
+/*/{Protheus.doc} ZEIC034
+Importacao de planilha e geracao de log
+@param  	
+@author 	A. Oliveira
+@version  	P12.1.25
+@since  	05/08/2025
+@return  	NIL
+@obs        Impressão Log das Inconsistencias encontradas
+@project
+@history
+/*/
+Static Function ReportDef()
+    Local oReport
+    Local oSection1
+
+    oReport := TReport():New("IMPEXC","Log",,{|oReport| PrintReport(oReport)},"Este relatorio irá imprimir Log")
+    oSection1 := TRSection():New(oReport,OemToAnsi("Log"),{"_cAlias"})
+
+
+    AADD(_aCelulas,{'NF'            ,"A",04,'C',30,0})
+    AADD(_aCelulas,{'SER_NF'        ,"A",04,'C',23,0})    
+    AADD(_aCelulas,{'TIPO_NF'       ,"A",04,'C',10,0})
+    AADD(_aCelulas,{'COD_FORN'      ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'LOJA_FORN'     ,"A",04,'C',10,0})
+    AADD(_aCelulas,{'DATA_EMISSAO'  ,"D",10,'C',10,0})
+    AADD(_aCelulas,{'CNPJ_FORN'     ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'CHAVE_NF'      ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'DOC_ENT'       ,"A",04,'C',03,0})
+
+    TRCell():New(oSection1,"NF"           ,"_cAlias","NF"           ,PesqPict("SDS","DS_DOC")     ,TamSX3("DS_DOC")[1],/*lPixel*/     ,{|| (_cAlias)->NF })
+    TRCell():New(oSection1,"SER_NF"       ,"_cAlias","SER_NF"       ,PesqPict("SDS","DS_SERIE")   ,TamSX3("DS_SERIE")[1],/*lPixel*/   ,{|| (_cAlias)->SER_NF })
+    TRCell():New(oSection1,"TIPO_NF"      ,"_cAlias","TIPO_NF"      ,PesqPict("SDS","DS_TIPO")    ,TamSX3("DS_TIPO")[1],/*lPixel*/    ,{|| (_cAlias)->TIPO_NF })
+    TRCell():New(oSection1,"COD_FORN"     ,"_cAlias","COD_FORN"     ,PesqPict("SDS","DS_FORNEC")  ,TamSX3("DS_FORNEC")[1],/*lPixel*/  ,{|| (_cAlias)->COD_FORN })
+    TRCell():New(oSection1,"LOJA_FORN"    ,"_cAlias","LOJA_FORN"    ,PesqPict("SDS","DS_LOJA")    ,TamSX3("DS_LOJA")[1],/*lPixel*/    ,{|| (_cAlias)->LOJA_FORN })
+    TRCell():New(oSection1,"DATA_EMISSAO" ,"_cAlias","DATA_EMISSAO" ,PesqPict("SDS","DS_EMISSA")  ,TamSX3("DS_EMISSA")[1],/*lPixel*/  ,{|| (_cAlias)->DATA_EMISSAO })
+    TRCell():New(oSection1,"CNPJ_FORN"    ,"_cAlias","CNPJ_FORN"    ,PesqPict("SDS","DS_CNPJ")    ,TamSX3("DS_CNPJ")[1],/*lPixel*/    ,{|| (_cAlias)->CNPJ_FORN })
+    TRCell():New(oSection1,"CHAVE_NF"     ,"_cAlias","CHAVE_NF"     ,PesqPict("SDS","DS_CHAVENF") ,TamSX3("DS_CHAVENF")[1],/*lPixel*/ ,{|| (_cAlias)->CHAVE_NF })
+    TRCell():New(oSection1,"DOC_ENT"      ,"_cAlias","DOC_ENT"      ,PesqPict("SDS","F1_DOC")     ,TamSX3("F1_DOC")[1],/*lPixel*/     ,{|| (_cAlias)->DOC_ENT })
+
+
+    oSection1:Cell("NF")           :SetHeaderAlign("RIGHT")
+    oSection1:Cell("SER_NF")       :SetHeaderAlign("RIGHT")
+    oSection1:Cell("TIPO_NF")      :SetHeaderAlign("RIGHT")
+    oSection1:Cell("COD_FORN")     :SetHeaderAlign("RIGHT")
+    oSection1:Cell("LOJA_FORN")    :SetHeaderAlign("RIGHT")
+    oSection1:Cell("DATA_EMISSAO") :SetHeaderAlign("RIGHT")
+    oSection1:Cell("CNPJ_FORN")    :SetHeaderAlign("RIGHT")
+    oSection1:Cell("CHAVE_NF")     :SetHeaderAlign("RIGHT")
+    oSection1:Cell("DOC_ENT")      :SetHeaderAlign("RIGHT")
+
+    oReport:PrintDialog()
+    	
+Return oReport
+
+
+/*/{Protheus.doc} ZEIC034
+
+@param  	
+@author 	A. Oliveira
+@version  	P12.1.25
+@since  	05/08/2025
+@return  	NIL
+@obs        Processo de Impressão Log das Inconsistencias encontradas
+@project
+@history
+/*/
+Static Function PrintReport(oReport)
+
+    Local oSection1 := oReport:Section(1)
+
+    oSection1:SetTotalInLine(.F.)
+    oSection1:SetTotalText("Total Geral  ")  // Imprime Titulo antes do Totalizador da Seção
+    oReport:OnPageBreak(,.T.)
+
+// Impressao da Primeira secao
+    DbSelectArea(_cAlias)
+    DbGoTop()
+
+    oReport:SetMeter(RecCount())
+    oSection1:Init()
+    While  !Eof()
+        If oReport:Cancel()
+            Exit
+        EndIf
+        oSection1:PrintLine()
+
+        DbSelectArea(_cAlias)
+        DbSkip()
+        oReport:IncMeter()
+    EndDo
+    oSection1:Finish()
+
+Return
