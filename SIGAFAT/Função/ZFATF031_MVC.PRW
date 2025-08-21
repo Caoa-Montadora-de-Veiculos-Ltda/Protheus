@@ -140,6 +140,7 @@ Begin Sequence
 	_oStr1:SetProperty("ZZR_TES" 	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
 	_oStr1:SetProperty("ZZR_CONDPG" , MODEL_FIELD_VALID, {|x| fValidPre(x) } )
 	_oStr1:SetProperty("ZZR_OBS" 	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
+	_oStr1:SetProperty("ZZR_TRANSP" , MODEL_FIELD_VALID, {|x| fValidPre(x) } )
 
     _oStr1:SetProperty('ZZR_NUM' , MODEL_FIELD_INIT,{||ZFNumZZR()} )
 
@@ -313,8 +314,9 @@ Local _cMens		:= ""											As CHARACTER
 Local _cFabMod		:= ""											As CHARACTER
 Local _cRet			:= ""											As CHARACTER
 Local _cMotivo		:= ""											As CHARACTER
-Local _cChaveMotivo	:= AllTrim(SuperGetMv('CAOA_NFR11',.F.,"SR"))	        As CHARACTER
-
+Local _cChaveMotivo	:= AllTrim(SuperGetMv('CAOA_NFR11',.F.,"SR"))	As CHARACTER
+Local _cChaveOper	:= AllTrim(SuperGetMv('CAOA_NFR05',.F.,"DJ"))	As CHARACTER                                        As CHARACTER
+Local _cTabela	    := AllTrim(SuperGetMv('CAOA_NFR07',.F.,"OM"))	As CHARACTER
 Local _aUsuario		:= {}											As ARRAY
 Local _aRet			:= {}											As ARRAY 	
 Local _aMsg 		:= {}											As ARRAY
@@ -421,7 +423,7 @@ Begin Sequence
 			Break 
 		Endif 
 		SX5->(DbSetOrder(1)) // X5_FILIAL + X5_TABELA + X5_CHAVE
-    	If !SX5->(MsSeek(FWxFilial("SX5") + "DJ" + _xCpoVld))		//Tabela DJ é ref operação 
+    	If !SX5->(MsSeek(FWxFilial("SX5") + _cChaveOper + _xCpoVld))		//Tabela DJ é ref operação 
 			Aadd(_aMsg, "Tipo de Operacao "+_xCpoVld+" nao localizado !")
 			Break
 		Endif 
@@ -436,13 +438,13 @@ Begin Sequence
 			Break
 		Endif 
 		//Verificar relacionamento Motixo X Tipo Operação
-    	If !SX5->(MsSeek(FWxFilial("SX5") + "OM" + _cMotivo))		//Tabela DJ é ref operação 
+    	If !SX5->(MsSeek(FWxFilial("SX5") + _cTabela + _cMotivo))		//Tabela DJ é ref operação 
 			Aadd(_aMsg, "Nao localizado relacionamento do Tipo de Operacao para o Motivo"+_cMotivo+" !")
 			Break
 		Endif 
 		//Colocado em While pois pode existir mais de um motivo cadastrado 
 		_lAchou := .F.
-		While SX5->(!Eof()) .And. AllTrim(SX5->X5_TABELA) == "OM" .And. AllTrim(SX5->X5_CHAVE) == _cMotivo
+		While SX5->(!Eof()) .And. AllTrim(SX5->X5_TABELA) == _cTabela .And. AllTrim(SX5->X5_CHAVE) == _cMotivo
 			If AllTrim(_xCpoVld) $ AllTrim(SX5->X5_DESCRI)
 				_lAchou := .T. 
 				Exit 
@@ -484,12 +486,20 @@ Begin Sequence
 			Aadd(_aMsg, "Tipo de Transporte não informado !")
 			Break 
 		Endif 
+		_cRet 	:= _oModel:GetValue("ZZR_TRANSP")
+		If !Empty(_cRet) .And. _xCpoVld $ " S"  
+			Aadd(_aMsg, "O Tipo de Frete não permite incluir Transportador !")
+			Break
+		Endif 
 	ElseIf 'ZZR_TRANSP' $ _xCampo  .And. _nOpc <> 3
 		_xCpoVld 	:= _oModel:GetValue("ZZR_TRANSP")
 		_cRet		:= _oModel:GetValue("ZZR_TPFRET")
 		//Validar informação do Tipo de Frete com Transpordados
 		If !_cRet $ " S" .And. Empty(_xCpoVld)
 			Aadd(_aMsg, "Obrigatório informação do Cod. Transportador !")
+			Break
+		ElseIf _cRet $ " S" .And. !Empty(_xCpoVld)
+			Aadd(_aMsg, "O Tipo de Frete não permite incluir Transportador !")
 			Break
 		Endif 
 		If !Empty( _xCpoVld ) 
@@ -879,7 +889,6 @@ Função responsavel por gerar NFS Remessa
 @version 	1.0
 /*/
 Static Function ZFNFSRem( _oSay )
-//Local _cTipo 		:= "N"
 Local _cSerieNF 	:= SuperGetMv('CAOA_NFR03',.F.,"5  ")					As CHARACTER
 Local _cNumPed		:= ""													As CHARACTER
 Local _cMsg 		:= ""													As CHARACTER
@@ -902,6 +911,11 @@ Local _lRet																	As LOGICAL
 //Local _cHsIni		:= SubsTr(Time(),1,5)									As CHARACTER
 
 Begin Sequence 
+	//Verificar se possui dados para gravar CD9
+	If !ZFGravaCD9( .F.	, "S"	, ZZR->ZZR_CHASSI, ZZR->ZZR_PRODUT )
+		_lRet := .F. 
+		Break 
+	Endif 
 	Begin Transaction 	
 		//Gerar Pedido 
 		_lRet := ZFCriaPV( @_cNumPed, @_nTotalPV, @_cEstadoVei, @_aMsg, @_oSay )
@@ -919,10 +933,12 @@ Begin Sequence
 		Endif 
 	End Transaction
 	_cStatus := If(_lRet,"4","")
-	//Gravar dados Acessorios para nota fiscal	
-	ZFGravaCD9("S"	, ZZR->ZZR_CHASSI, _cEspecie, _cNota, _cSerieNF, ZZR->ZZR_CODCLI, ZZR->ZZR_LOJCLI; 
-					, StrZero(01,TamSX3("D2_ITEM")[1]), ZZR->ZZR_PRODUT, ZZR->ZZR_FABMOD, _cEstadoVei;
+	If _lRet  //somente se passou pela atualização
+		//Gravar dados Acessorios para nota fiscal	
+		ZFGravaCD9( .T.	, "S"	    , ZZR->ZZR_CHASSI, ZZR->ZZR_PRODUT, _cEspecie, _cNota, _cSerieNF ;
+					,ZZR->ZZR_CODCLI, ZZR->ZZR_LOJCLI, StrZero(01,TamSX3("D2_ITEM")[1]), ZZR->ZZR_FABMOD, _cEstadoVei ; 
 					, _cSerMotor, _cNumMotor, _cRenavan, _cVin, @_aMsg, @_oSay )
+	Endif 
 End Sequence
 _cMsg := ""
 If Len(_aMsg) > 0
@@ -943,7 +959,7 @@ Return _lRet
 Static Function ZFCriaPV( _cNumPed, _nTotalPV, _cEstadoVei, _aMsg, _oSay ) 
 Local _cCodTransp	:= "" 													As CHARACTER	//criar campo codigo transportador 			
 Local _cNatureza 	:= ""													As CHARACTER						
-Local _cEspecie 	:= "VEICULO"											As CHARACTER
+Local _cEspecie 	:= SuperGetMv('CAOA_NFR06 ',.F.,"VEICULO")				As CHARACTER
 Local _cItem																As CHARACTER
 Local _cItemcta 															As CHARACTER
 Local _cConta  																As CHARACTER			
@@ -1012,7 +1028,9 @@ Begin Sequence
 	Aadd( _aCabSC5, { "C5_VOLUME1" 	, ZZR->ZZR_QUANT   							, Nil } )    
 	Aadd( _aCabSC5, { "C5_ESPECI1" 	, _cEspecie   								, Nil } )    
 	Aadd( _aCabSC5, { "C5_OBS" 		, ZZR->ZZR_OBS   							, Nil } )       
-	Aadd( _aCabSC5, { "C5_XMENSER" 	, ZZR->ZZR_OBSNFS  							, Nil } )       
+	Aadd( _aCabSC5, { "C5_XTIPVEN" 	, "01"   									, Nil } )       
+	Aadd( _aCabSC5, { "C5_XMENSER" 	, ZZR->ZZR_OBSNFS  							, Nil } )    
+
 
 	//processar os itens
 	_cItem		:= CriaVar("C6_ITEM")
@@ -1280,7 +1298,7 @@ Begin Sequence
 		Aadd(_aMsg, "Não foi possivel gerar Nota Fiscal, processo será abortado, não gerando Pedido !")  //Guardo informações
 		Break
 	Else 
-		Aadd(_aMsg, "Gerado Nota Fiscal  "+_cNota+" Serie "+_cSerieNF )
+		Aadd(_aMsg, "Gerado Nota Fiscal de Remessa  "+_cNota+" Serie "+_cSerieNF )
 		_cEspecie	:= SF2->F2_ESPECIE
 	Endif 
 	_lRet := .T.
@@ -1380,10 +1398,11 @@ Begin Sequence
 	_cEstadoVei	:= "0"
 	Aadd(_aMsg, "Emitida nota Fiscal de Entrada "+Alltrim(SF1->F1_DOC)+"-"+Alltrim(SF1->F1_SERIE)+", retorno para o Chassi "+AllTrim(ZZR->ZZR_CHASSI)+" Usuario "+RetCodUsr()+" em "+DtoC(Date())+" "+" as "+SubsTr(Time(),1,5) )  
 	_lRet := FAtuNFSVV1("E", _cNota, _cSerieNF, ZZR->ZZR_CHASSI, @_cSerMotor, @_cNumMotor, @_cRenaVan, @_cVin, @_aMsg, @_oSay)	// Verifica se ja houve entrada do Veículo, Verificando Ativo Imobilizado
+
 	If SF1->F1_FORMUL == "S"  //Formulario Proprio
-		ZFGravaCD9("E"	, ZZR->ZZR_CHASSI, SF1->F1_ESPECIE, _cNota, _cSerieNF, SF1->F1_FORNECE, SF1->F1_LOJA; 
-						, StrZero(01,TamSX3("D1_ITEM")[1]), ZZR->ZZR_PRODUT, ZZR->ZZR_FABMOD, _cEstadoVei;
-						, _cSerMotor, _cNumMotor, _cRenavan, _cVin, @_aMsg, @_oSay )
+		ZFGravaCD9( .T.	,"E"	, ZZR->ZZR_CHASSI, ZZR->ZZR_PRODUT, SF1->F1_ESPECIE, _cNota, _cSerieNF ;
+					, SF1->F1_FORNECE, SF1->F1_LOJA, StrZero(01,TamSX3("D1_ITEM")[1]), ZZR->ZZR_FABMOD, _cEstadoVei ;
+					, _cSerMotor, _cNumMotor, _cRenavan, _cVin, @_aMsg, @_oSay )
 	Endif					
 End Sequence
 _cMsg := ""
@@ -1403,6 +1422,7 @@ Return _lRet
 
 //Geração Retorno pelo Padrão
 Static Function ZFCriaNFE( _nOpc, _nRegSF2, _oSay)
+	
 	SF2->(DbGoto(_nRegSF2))
 	_oSay:SetText("Aguarde Preparando Nota Fiscal de Entrada ... Hora: "+Time() )
 	ProcessMessage(.T.)
@@ -1417,6 +1437,7 @@ Local _cCodProp		:= ZZR->ZZR_CODCLI												As CHARACTER
 Local _cLojaProd	:= ZZR->ZZR_LOJCLI												As CHARACTER
 
 Default _cNota 		:= "" 
+
 Begin Sequence 
 	If ValType(_oSay) == "O"
 		_oSay:SetText("Atualizando movimentação Veiculo Nota "+_cNota+" ... Hora: "+Time() )
@@ -2138,12 +2159,15 @@ Default _lRejeitado := .F.
     _cEmails    := AllTrim(UsrRetMail(ZZR->ZZR_USUSOL))
 	//Gravar msgem na Trilha Solicitação	
 	//FAtuNFSZZR(/*Tipo*/, /*Pedido*/, /*Nota*/, /*Serie*/, /*Chassi*/, /*Status*/, _cMens)
-	
-	_aMsg := ZFAT31ETEX( _lAprovado, _nRegZZR, /*_nRegSCR*/, _lRejeitado)
-    _lEnviado := ZFAT31ENSR( ZZR->ZZR_USUSOL, _aMsg, AllTrim(ZZR->ZZR_NUM), ZZR->ZZR_PRODUT, _cAssunto, _cEmails, /*_cEMailCopia*/, /*_aAnexos*/,  _lMens)
-
+	If !Empty(_cEmails)
+		_aMsg := ZFAT31ETEX( _lAprovado, _nRegZZR, /*_nRegSCR*/, _lRejeitado)
+    	_lEnviado := ZFAT31ENSR( ZZR->ZZR_USUSOL, _aMsg, AllTrim(ZZR->ZZR_NUM), ZZR->ZZR_PRODUT, _cAssunto, _cEmails, /*_cEMailCopia*/, /*_aAnexos*/,  _lMens)
+	Else 
+		_lEnviado := .F. 
+    	_cEmails    := ZZR->ZZR_USUSOL  //Acrescento codigo para gerar informação
+	Endif 
 	If ZZR->(RecLock('ZZR',.F.))
-	    _cObs 	:= If(_lEnviado, "Enviado","Não foi possivel enviar")+"  e-mail para "+_cEmails+", referente  Aprovacao da Envio Remessa "+ZZR->ZZR_NUM+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+	    _cObs 	:= If(_lEnviado, "Enviado","Não foi possivel enviar")+"  e-mail para "+_cEmails+", referente  Aprovacao de Envio Remessa "+ZZR->ZZR_NUM+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
 		If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
 	    	ZZR->ZZR_OBSMOV 	    := Upper(_cObs) + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
 		Endif 	
@@ -2400,23 +2424,55 @@ Return _cRet
 
 
 //Gravar dados dos acessorio para integração com SEFAZ
-Static Function ZFGravaCD9(	_cTipoNf, _cChassi	, _cEspecie	, _cNota, _cSerieNF, _cCliFor, _cLoja ; 
-							,_cItem	, _cCodProd	, _cFabMod	, _cEstadoVei;
-							, _cSerMotor, _cNumMotor, _cRenavan, _cVin, _aMsg, _oSay )
+Static Function ZFGravaCD9(	  _lGrava	, _cTipoNf	, _cChassi	, _cCodProd	, _cEspecie	, _cNota, _cSerieNF ;
+							, _cCliFor	, _cLoja 	, _cItem	, _cFabMod	, _cEstadoVei ;
+							, _cSerMotor, _cNumMotor, _cRenavan	, _cVin		, _aMsg		, _oSay )
+
 Local _cAliasPesq  	:= GetNextAlias()						As CHARACTER
 Local _cTabNF												As CHARACTER
 
 Local _lRet			:= .T. 									As LOGICAL
 
-Default _cEstadoVei 	:= ""
+Default	_cNota  	:= ""
+Default _cEstadoVei := ""
+Default	_lGrava 	:= .T. 
+
 Begin Sequence
-	CD9->(DbSetOrder(1))    ////CD9_FILIAL+CD9_TPMOV+CD9_SERIE+CD9_DOC+CD9_CLIFOR+CD9_LOJA+CD9_ITEM+CD9_COD
+	//Não pode estar com nota em branco
+	If _lGrava .And. Empty(_cNota)
+		Aadd(_aMsg, "Nao localizado relacionamento NF/Pedido tipo "+_cTipoNf+" para o Chassi dados do Veiculo "+ZZR->ZZR_CHASSI)
+		_lRet := .F. 
+	Endif  
+	/*  Alterado Talyson reclamou de unique constraite 20/08/2025
 	If CD9->(DbSeek(FwxFilial("CD9")+_cTipoNf+_cSerieNF+;
 					_cNota+_cCliFor+_cLoja+Padr(_cItem,TamSx3("CD9_ITEM")[1])+_cCodProd))     
 		//Aadd(_aMsg, "Ja existe Acessorio cadastrados na CD9 referente NF "+_cNota+" "+_cSerieNF+" para o Chassi Chassi "+ZZR->ZZR_CHASSI+" ref a Nota, "+_cNota)
 		Break
 	Endif 
+	*/
 
+	//Atualizar tabela apoio para descrição na nota 
+	//Verifica se ja existe CD9, somente quando for para gravar 
+	If _lGrava 
+		CD9->(DbSetOrder(1))    ////CD9_FILIAL+CD9_TPMOV+CD9_SERIE+CD9_DOC+CD9_CLIFOR+CD9_LOJA+CD9_ITEM+CD9_COD
+		BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+    	    SELECT  ISNULL( CD9.R_E_C_N_O_, 0)  AS  NREGCD9
+    	    FROM %Table:CD9% CD9
+    	    WHERE CD9.%NotDel% 
+				AND CD9.CD9_FILIAL 	= %xFilial:CD9%
+				AND CD9.CD9_TPMOV	= %Exp:_cTipoNf%
+				AND CD9.CD9_SERIE	= %Exp:_cSerieNF%
+				AND CD9.CD9_DOC		= %Exp:_cNota%
+				AND CD9.CD9_CLIFOR	= %Exp:_cCliFor%
+				AND CD9.CD9_LOJA	= %Exp:_cLoja%
+				AND CD9.CD9_ITEM	= %Exp:Padr(_cItem,TamSx3("CD9_ITEM")[1])%
+				AND CD9.CD9_COD		= %Exp:_cCodProd%
+		EndSql
+		//Nota ja existe não incluir
+		If (_cAliasPesq)->(!Eof()) .And. (_cAliasPesq)->NREGCD9 > 0
+			Break   //no caso de ja existir posso sair e não continuar com a gravação
+		Endif 
+	Endif 
 	If _cTipoNf == "E"
 		_cTabNF := "SF1"
 	ElseIf _cTipoNf == "S"
@@ -2425,7 +2481,9 @@ Begin Sequence
 	If Empty(_cEstadoVei)
 		_cEstadoVei := "0"
 	Endif 
-
+	If Select((_cAliasPesq)) <> 0
+		(_cAliasPesq)->(DbCloseArea())
+	Endif
 	//Atualizar tabela apoio para descrição na nota
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
         SELECT  ISNULL( SB1.R_E_C_N_O_, 0)  AS  NREGSB1
@@ -2440,8 +2498,13 @@ Begin Sequence
 			AND SB1.B1_COD		= %Exp:_cCodProd%
 	EndSql
 	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGSB1 == 0
-		Aadd(_aMsg, "Nao localizado relacionamento NF/Pedido para o Chassi Chassi "+ZZR->ZZR_CHASSI+" ref a Nota, "+_cNota)
+		Aadd(_aMsg, "Nao localizado relacionamento NF/Pedido para o Chassi dados do Veiculo "+ZZR->ZZR_CHASSI+If(Empty(_cNota),"", " ref a Nota, "+_cNota))
+		_lRet := .F. 
 		Break
+	Endif 
+	//Neste momento somente estou validando não é para gravar
+	If !_lGrava
+		Break  
 	Endif 
 	SB1->(DbGoto((_cAliasPesq)->NREGSB1))
 	VV2->(DbGoto((_cAliasPesq)->NREGVV2))
@@ -2455,7 +2518,6 @@ Begin Sequence
 		CD9->CD9_LOJA   := _cLoja
 		CD9->CD9_ITEM   := _cItem 
 		CD9->CD9_COD    := _cCodProd
-
 
 		CD9->CD9_TPOPER := _cEstadoVei//Tipo de Operação
 		CD9->CD9_CHASSI := _cChassi //Chassi

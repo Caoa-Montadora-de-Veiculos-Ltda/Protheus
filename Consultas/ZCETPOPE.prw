@@ -20,6 +20,7 @@ Local _aRet      	:= {}                                                       AS
 Local _cGetOper   	:= Space(TAMSX3("ZZR_OPER")[1])                             As CHARACTER
 Local _cDescriSay  	:= 'Consulta tipo de operação'                              As CHARACTER
 Local _oTGetOper                                                                As CHARACTER
+Local _cChaveMotivo	:= AllTrim(SuperGetMv('CAOA_NFR11',.F.,"SR"))	        As CHARACTER
 
 Local _nlin1                                                                    As NUMERIC
 Local _ncol1                                                                    As NUMERIC
@@ -47,7 +48,7 @@ Private _cRet      	:= ''
 Private _cRetTOper  := "  "
  
     FWMsgRun(, {|_oSay| fMontaArray(_oSay, _cMotivo, _cGetOper) }, _cDescriSay, "Aguarde carregando dados "+_cMotivo+"...")
-    SX5->(MsSeek(FWxFilial("SX5") + "SR" + _cMotivo))
+    SX5->(MsSeek(FWxFilial("SX5") + _cChaveMotivo + _cMotivo))
     DEFINE MSDIALOG _oDlg TITLE "Consulta Tipo de Operação referente ao Motivo "+_cMotivo+" - "+AllTrim(SX5->X5_DESCRI)  FROM 0,0 TO 320,700 PIXEL
     _nlin1 := 001
     _ncol1 := 010
@@ -107,9 +108,8 @@ Return (cTPO_CODIGO)
 /*/
 Static Function fMontaArray( _oSay, _cMotivo, _cGetOper )
 Local _cAliasPesq  	:= GetNextAlias()										As CHARACTER
-Local _cChaveMotivo	:= AllTrim(SuperGetMv('CAOA_NFR13',.F.,"OM"))	        As CHARACTER
-Local _cChaveOper	:= "DJ"	                                                As CHARACTER
-
+Local _cChaveOper	:= AllTrim(SuperGetMv('CAOA_NFR05',.F.,"DJ"))	        As CHARACTER                                        As CHARACTER
+Local _cTabela	    := AllTrim(SuperGetMv('CAOA_NFR13',.F.,"OM"))	        As CHARACTER
 Local _cWhere       := ""                                                   As CHARACTER
 Local _aChave       := {}                                                   As ARRAY
 Local _nPos                                                                 As NUMERIC

@@ -77,10 +77,10 @@ Return _lRet
 
 //Validar se pode utilizar TES que não Fatura por grupo de Produtos
 Static Function FVldZFT03A(_nOpc, _cTes, _cProduto)
-Local _nPos       := If(Type("n") == "N",n,1)                          As NUMERIC     
-Local _cVeiculo   := AllTrim(SuperGetMv('CAOA_NFR08',.F.,"VEIA"))    As CHARACTER//Grupo de veículos p/ faturamento
-Local _cMovto     := ""                                              As CHARACTER
-Local _lRet       := .T.                                             As LOGICAL   
+Local _nPos       := If(Type("n") == "N",n,1)                              As NUMERIC     
+Local _cVeiculo   := AllTrim(SuperGetMv('CAOA_NFR08',.F.,"VEIA"))          As CHARACTER//Grupo de veículos p/ faturamento
+Local _cMovto     := ""                                                    As CHARACTER
+Local _lRet       := .T.                                                   As LOGICAL   
 
 Default _cTes     := ""                                                  
 Default _cProduto := ""                                             

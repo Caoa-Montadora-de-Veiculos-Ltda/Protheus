@@ -24,7 +24,7 @@ Ponto de Entrada MTALCFIM no final da função MaAlcDoc - Controla a alçada dos do
 
 #define CRLF chr(13) + chr(10)
 
-User function MTALCFIM()
+Function U_MTALCFIM()
 Local _aDocto       := ParamIXB[1]                                          As ARRAY
 Local _dDataRef     := ParamIXB[2]                                          As Date
 Local _nOper        := ParamIXB[3]                                          As NUMERIC

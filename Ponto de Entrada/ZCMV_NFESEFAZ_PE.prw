@@ -1,4 +1,4 @@
-#include "totvs.ch"
+#include "totvs.ch"  
 #include "protheus.ch"
 #include "Topconn.ch"
 
@@ -206,12 +206,38 @@ User Function ZCMV_NFESEFAZ()
 	aAreaVV0 := GetArea()
 	VV0->(DbSetOrder(4)) // VV0_FILIAL+VV0_NUMNFI+VV0_SERNFI
 
-	If Alltrim(aNota[4]) == "1" .Or. (aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0")
-		cCodCli       := Posicione("SA1",3,xFilial("SA1")+aDest[1],"A1_COD")
-		cLoja         := Posicione("SA1",3,xFilial("SA1")+aDest[1],"A1_LOJA")
+		If Alltrim(aNota[4]) == "1" .Or. (aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0")
+		cCodCli       := SF2->F2_CLIENT //Posicione("SA1",3,xFilial("SA1")+aDest[1],"A1_COD")
+		cLoja         := SF2->F2_LOJENT //Posicione("SA1",3,xFilial("SA1")+aDest[1],"A1_LOJA")
+		SA1->(DbSetOrder(3))
+		If SA1->(DbSeek( XFilial("SA1") + PADR( aDest[1] , TAMSX3('A1_CGC')[1])   ))
+			While SA1->(!Eof()) .and. PADR( SA1->A1_CGC , TAMSX3('A1_CGC')[1] ) == PADR( aDest[1] , TAMSX3('A1_CGC')[1] )
+				
+				If SA1->A1_MSBLQL <> "1"
+					cCodCli       := SA1->A1_COD
+					cLoja         := SA1->A1_LOJA
+					exit
+				EndIf
+				SA1->(dbSkip())
+			End
+		EndIf
+	
 	ElseIf aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999"
-		cCodCli       := Posicione("SA2",3,xFilial("SA2")+aDest[1],"A2_COD")
-		cLoja         := Posicione("SA2",3,xFilial("SA2")+aDest[1],"A2_LOJA")
+		
+		cCodCli       := SF2->F2_CLIENT //Posicione("SA2",3,xFilial("SA2")+aDest[1],"A2_COD")
+		cLoja         := SF2->F2_LOJENT //Posicione("SA2",3,xFilial("SA2")+aDest[1],"A2_LOJA")
+		SA2->(DbSetOrder(3))
+		If SA2->(DbSeek( XFilial("SA2") + PADR( aDest[1] , TAMSX3('A2_CGC')[1])   ))
+			While SA2->(!Eof()) .and. PADR( SA2->A2_CGC , TAMSX3('A2_CGC')[1] ) == PADR( aDest[1] , TAMSX3('A2_CGC')[1] )
+				
+				If SA2->A2_MSBLQL <> "1"
+					cCodCli       := SA2->A2_COD
+					cLoja         := SA2->A2_LOJA
+					exit
+				EndIf
+				SA2->(dbSkip())
+			End
+		EndIf
 	Endif
 
 //Verifica se é Nota de Veiculo SIGAVEI
