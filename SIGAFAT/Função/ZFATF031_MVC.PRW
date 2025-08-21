@@ -33,6 +33,13 @@ Local _aArea 		:= GetArea()					As ARRAY
 Local _oBrowse										As OBJECT
 
 Begin Sequence
+	//Verificar liberação Usuário e se executa na Empresa/Filial
+	
+    _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF031" ,.T., .T.)   
+	If !_lRet 
+		Aadd(_aMsg, "Usuario "+RetCodUsr()+" não possui permissão para Acesso Solicitação Remessa ZFATF031 !")
+		Break
+	Endif 
 	INCLUI := .F.  //inicializar pois dicionario trata variavel
   	DBSELECTAREA('ZZR')	// Cadastro solitação aprovação Remessa
  	_oBrowse := FWMBrowse():New()
@@ -315,7 +322,7 @@ Local _cFabMod		:= ""											As CHARACTER
 Local _cRet			:= ""											As CHARACTER
 Local _cMotivo		:= ""											As CHARACTER
 Local _cChaveMotivo	:= AllTrim(SuperGetMv('CAOA_NFR11',.F.,"SR"))	As CHARACTER
-Local _cChaveOper	:= AllTrim(SuperGetMv('CAOA_NFR05',.F.,"DJ"))	As CHARACTER                                        As CHARACTER
+Local _cChaveOper	:= AllTrim(SuperGetMv('CAOA_NFR05',.F.,"DJ"))  	As CHARACTER                                       
 Local _cTabela	    := AllTrim(SuperGetMv('CAOA_NFR07',.F.,"OM"))	As CHARACTER
 Local _aUsuario		:= {}											As ARRAY
 Local _aRet			:= {}											As ARRAY 	
@@ -829,18 +836,18 @@ Local _cMsg														As CHARACTER
 Local _nOpc 	:= _oModel:GetOperation()						As NUMERIC
 Local _nPos														As NUMERIC
 Local _aMsg		:= {}											As ARRAY
-Local _lRet 													As LOGICAL
+Local _lRet 	:= .T.											As LOGICAL
 
 //carrega o browse prodfornec com os dados do xml
 Local _oModelZZR   	
 
 Begin Sequence 
-    //Validar se pode executar programa na empresa e se esta liberdo para remessa
-    _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF003" ,.T., .T.) 
+    //Validar se Usuario pode executar programa 
+    _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF031NS" ,.T.) 
 	If !_lRet 
-		Aadd(_aMsg, "Usuario "+RetCodUsr()+" não possui permissão para a geração da Nota Fiscal de Remessa")
+		Aadd(_aMsg, "Usuario "+RetCodUsr()+" não possui permissão para a geração da Nota Fiscal de Remessa ZFATF031NS !")
 		Break
-	Endif 
+	Endif
 	//Verificando  dados
 	_oModel:Activate()
 	_oModelZZR   	:= _oModel:getmodel('ZZR_MASTER')
@@ -1156,12 +1163,12 @@ Return _lRet
 //Liberação do Pedido
 //Fazer a liberação dos Pedidos
 Static Function FlibPedSaida(_cNumPed, _aMsg)
-Local _lESTNEG  := GetMV("MV_ESTNEG") == "S"
-Local _lCredito := .T.
-Local _lEstoque := .T.
-Local _lLiber   := .T.
-Local _lTransf  := .T.
-Local _lRet		:= .T. 
+Local _lESTNEG  := GetMV("MV_ESTNEG") == "S" 			As LOGICAL
+Local _lCredito := .T.									As LOGICAL
+Local _lEstoque := .T.									As LOGICAL
+Local _lLiber   := .T.									As LOGICAL
+Local _lTransf  := .T.									As LOGICAL
+Local _lRet		:= .T. 									As LOGICAL
 
 Begin Sequence 
 	SC9->(dbSetOrder(1))
@@ -1194,10 +1201,14 @@ Return _lRet
 //Gerar a Nota Fiscal do Pedido de Saida
 Static Function ZFCriaNFS( _cNumPed, _nTotalPV, _cSerieNF, _cNota, _cEspecie, _aMsg, _oSay)
 Local _nPrcVen 		:= 0													As NUMERIC
-Local _cEmbExp 		:= ""													As CHARACTER
-Local _aPvlDocS 	:= {}													As ARRAY
-Local _lRet			:= .F. 													As LOGICAL
 Local _nPos																	As NUMERIC
+
+Local _aPvlDocS 	:= {}													As ARRAY
+
+Local _lRet			:= .F. 													As LOGICAL
+Local _lContinua	:= .F. 													As LOGICAL
+
+Local _cSerieId		:= ""													As CHARACTER
 
 Begin Sequence
 	_oSay:SetText("Aguarde Gerando Nota Fiscal do Pedidos "+_cNumPed+" ... Hora: "+Time() )
@@ -1257,30 +1268,36 @@ Begin Sequence
 		Aadd(_aMsg, "Não foi possivel liberar Pedido "+_cNumPed+" Para Faturamento, o mesmo possui Bloqueio ")
 		Break
 	Endif 
+	// O parametro cSerieId deve ser passado para funcao Sx5NumNota afim de tratar a existencia ou nao do mesmo numero na funcao VldSx5Num do MATXFUNA.PRX
+    _lContinua := Sx5NumNota(@_cSerieNF,SuperGetMV("MV_TPNRNFS"),,,,@_cSerieId,dDataBase ) 
+	If ! _lContinua
+		Aadd(_aMsg, "Não foi possivel verificar serie para o Pedido "+_cNumPed+" Para Faturamento, o mesmo nao sera faturado ")
+		Break 
+	Endif 
 
 	Private lMsErroAuto 	:= .F.	// variável que define que o help deve ser gravado no arquivo de log e que as informações estão vindo à partir da rotina automática.
 	Private lAutoErrNoFile 	:= .T.  //Variavel de Controle do GetAutoGRLog
     //É necessário carregar o grupo de perguntas MT460A, se não será executado com os valores default.
-    Pergunte("MT460A",.F.)
+    //Pergunte("MT460A",.F.)
     //SetFunName("MATA461")
     _cNota := MaPvlNfs(  /*aPvlNfs*/       _aPvlDocS,; // 01 - Array com os itens a serem gerados
                        /*cSerieNFS*/       _cSerieNF,;   // 02 - Serie da Nota Fiscal
                        /*lMostraCtb*/      .F.,;       // 03 - Mostra Lançamento Contábil
                        /*lAglutCtb*/       .F.,;       // 04 - Aglutina Lançamento Contábil
-                       /*lCtbOnLine*/      .F.,;       // 05 - Contabiliza On-Line
-                       /*lCtbCusto*/       .T.,;       // 06 - Contabiliza Custo On-Line
+                       /*lCtbOnLine*/      .T.,;       // 05 - Contabiliza On-Line
+                       /*lCtbCusto*/       .F.,;       // 06 - Contabiliza Custo On-Line
                        /*lReajuste*/       .F.,;       // 07 - Reajuste de preço na Nota Fiscal
                        /*nCalAcrs*/        0,;         // 08 - Tipo de Acréscimo Financeiro
                        /*nArredPrcLis*/    0,;         // 09 - Tipo de Arredondamento
                        /*lAtuSA7*/         .T.,;       // 10 - Atualiza Amarração Cliente x Produto
                        /*lECF*/            .F.,;       // 11 - Cupom Fiscal
-                       /*cEmbExp*/         _cEmbExp,;  // 12 - Número do Embarque de Exportação
-                       /*bAtuFin*/         {||},;      // 13 - Bloco de Código para complemento de atualização dos títulos financeiros
-                       /*bAtuPGerNF*/      {||},;      // 14 - Bloco de Código para complemento de atualização dos dados após a geração da Nota Fiscal
-                       /*bAtuPvl*/         {||},;      // 15 - Bloco de Código de atualização do Pedido de Venda antes da geração da Nota Fiscal
-                       /*bFatSE1*/         {|| .T. },; // 16 - Bloco de Código para indicar se o valor do Titulo a Receber será gravado no campo F2_VALFAT quando o parâmetro MV_TMSMFAT estiver com o valor igual a "2".
-                       /*dDataMoe*/        dDatabase,; // 17 - Data da cotação para conversão dos valores da Moeda do Pedido de Venda para a Moeda Forte
-                       /*lJunta*/          .F.)        // 18 - Aglutina Pedido Iguais
+                       /*cEmbExp*/         ,;  // 12 - Número do Embarque de Exportação
+                       /*bAtuFin*/         ,;      // 13 - Bloco de Código para complemento de atualização dos títulos financeiros
+                       /*bAtuPGerNF*/      ,;      // 14 - Bloco de Código para complemento de atualização dos dados após a geração da Nota Fiscal
+                       /*bAtuPvl*/         ,;      // 15 - Bloco de Código de atualização do Pedido de Venda antes da geração da Nota Fiscal
+                       /*bFatSE1*/         ,; // 16 - Bloco de Código para indicar se o valor do Titulo a Receber será gravado no campo F2_VALFAT quando o parâmetro MV_TMSMFAT estiver com o valor igual a "2".
+                       /*dDataMoe*/        ,; // 17 - Data da cotação para conversão dos valores da Moeda do Pedido de Venda para a Moeda Forte
+                       /*lJunta*/          )        // 18 - Aglutina Pedido Iguais
 	If lMsErroauto
 		_cErro := "[ZFAT031 - ZFCriaNFS] Problemas no execauto MaPvlNfs " + CRLF
 		_aError := GetAutoGRLog()
@@ -1340,13 +1357,12 @@ Local _nPos																	As NUMERIC
 
 Local _oSay																	As OBJECT
 Begin Sequence
-    //Validar se pode executar programa na empresa e se esta liberdo para remessa
-    _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF003" ,.T., .T.) 
+    //Validar se Usuario pode executar programa 
+    _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF031NE" ,.T.) 
 	If !_lRet 
-		Aadd(_aMsg, "Usuario "+RetCodUsr()+" não possui permissão para a geração da Nota Fiscal de Remessa")
+		Aadd(_aMsg, "Usuario "+RetCodUsr()+" não possui permissão para a geração da Nota Fiscal de Remessa ZFATF031NE !")
 		Break
 	Endif 
-
 	If ZZR->ZZR_STATUS <> "4" .Or. Empty(ZZR->ZZR_NFSREM) //no futuro validar pedido também 
 		Aadd(_aMsg, " Status desta Solicitação não permite emissão de Retorno da Nota Fiscal")
 		Break
@@ -1578,6 +1594,12 @@ Local _nStatus																As NUMERIC
 Local _nPos																	As NUMERIC
 
 Begin Sequence
+    //Validar se Usuario pode executar programa 
+    _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF031CA" ,.T.) 
+	If !_lRet 
+		Aadd(_aMsg, "Usuario "+RetCodUsr()+" não possui permissão para a geração da Nota Fiscal de Remessa ZFATF031CA !")
+		Break
+	Endif 
 	_lCancela := .F.
 	//Comente se não tiver a devolução
 	If ZZR->ZZR_STATUS == "7" 

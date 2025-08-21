@@ -107,17 +107,18 @@ Return (cTPO_CODIGO)
  @see (links_or_references)
 /*/
 Static Function fMontaArray( _oSay, _cMotivo, _cGetOper )
-Local _cAliasPesq  	:= GetNextAlias()										As CHARACTER
-Local _cChaveOper	:= AllTrim(SuperGetMv('CAOA_NFR05',.F.,"DJ"))	        As CHARACTER                                        As CHARACTER
-Local _cTabela	    := AllTrim(SuperGetMv('CAOA_NFR13',.F.,"OM"))	        As CHARACTER
-Local _cWhere       := ""                                                   As CHARACTER
-Local _aChave       := {}                                                   As ARRAY
-Local _nPos                                                                 As NUMERIC
+Local _cAliasPesq  	:= GetNextAlias()										    As CHARACTER
+Local _cChaveOper	:= AllTrim(SuperGetMv('CAOA_NFR05',.F.,"DJ"))               As CHARACTER                                       
+Local _cTabela	    := AllTrim(SuperGetMv('CAOA_NFR13',.F.,"OM"))	            As CHARACTER
+Local _cWhere       := ""                                                       As CHARACTER
+Local _aChave       := {}                                                       As ARRAY
+Local _nPos                                                                     As NUMERIC
 
 Default _cMotivo 	:= ""
 Default cGetTpOper  := ""
 
 Begin Sequence
+    
     //Se não estiver preenchido o motivo abortar
     If Empty(_cMotivo)
         aAdd(_aCpos,{" "," "," "," "})
