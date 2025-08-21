@@ -47,6 +47,8 @@ Private _aStruLog   := {}
     AADD(_aCelulas,{'CNPJ_FORN'     ,"A",04,'C',03,0})
     AADD(_aCelulas,{'CHAVE_NF'      ,"A",04,'C',03,0})
     AADD(_aCelulas,{'DOC_ENT'       ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'ESTADO'        ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'VALOR'         ,"A",04,'C',03,0})
 
     AADD(_aStruLog,{"NF"            ,"C",060,0})
     AADD(_aStruLog,{"SER_NF"        ,"C",030,0})
@@ -57,6 +59,8 @@ Private _aStruLog   := {}
     AADD(_aStruLog,{"CNPJ_FORN"     ,"C",020,0})
     AADD(_aStruLog,{"CHAVE_NF"      ,"C",020,0})
     AADD(_aStruLog,{"DOC_ENT"       ,"C",020,0})
+    AADD(_aStruLog,{"ESTADO"        ,"C",020,0})
+    AADD(_aStruLog,{"VALOR"         ,"C",020,0})
 
     If Select(_cAlias) <> 0
         (_cAlias)->(DbCloseArea())
@@ -88,7 +92,9 @@ _cQuery += "       DS_LOJA AS LOJA_FORN," + CRLF
 _cQuery += "       TO_CHAR(TO_DATE(SDS.DS_EMISSA, 'YYYYMMDD'), 'DD/MM/YYYY') AS DATA_EMISSAO," + CRLF
 _cQuery += "       DS_CNPJ AS CNPJ_FORN," + CRLF
 _cQuery += "       DS_CHAVENF AS CHAVE_NF," + CRLF
-_cQuery += "       F1_DOC AS DOC_ENT " + CRLF
+_cQuery += "       F1_DOC AS DOC_ENT, " + CRLF
+_cQuery += "       DS_EST AS ESTADO, " + CRLF
+_cQuery += "       DS_TOTAL AS VALOR " + CRLF
 _cQuery += "FROM " + RetSQLName("SDS") + " SDS " + CRLF
 _cQuery += "LEFT JOIN " + RetSQLName("SF1") + " SF1 " + CRLF
 _cQuery += "     ON SF1.F1_FILIAL  = SDS.DS_FILIAL " + CRLF
@@ -107,7 +113,7 @@ _cQuery += "ORDER BY SDS.DS_DOC"
 
         (_cAlias)->(dbGoTop())   
         IF (_cAlias)->(!EOF())
-            Processa({|| IMPEXC() },"Gerando Relatorio de Log... "+"[ZEICF034]")
+            Processa({|| IMPEXC() },"Gerando Relatorio de Log... "+"[ZFATR010]")
         Endif
 
     EndIf 
@@ -172,6 +178,10 @@ Static Function ReportDef()
     AADD(_aCelulas,{'CNPJ_FORN'     ,"A",04,'C',03,0})
     AADD(_aCelulas,{'CHAVE_NF'      ,"A",04,'C',03,0})
     AADD(_aCelulas,{'DOC_ENT'       ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'ESTADO'        ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'VALOR'         ,"A",04,'C',03,0})
+
+    
 
     TRCell():New(oSection1,"NF"           ,"_cAlias","NF"           ,PesqPict("SDS","DS_DOC")     ,TamSX3("DS_DOC")[1],/*lPixel*/     ,{|| (_cAlias)->NF })
     TRCell():New(oSection1,"SER_NF"       ,"_cAlias","SER_NF"       ,PesqPict("SDS","DS_SERIE")   ,TamSX3("DS_SERIE")[1],/*lPixel*/   ,{|| (_cAlias)->SER_NF })
@@ -181,7 +191,9 @@ Static Function ReportDef()
     TRCell():New(oSection1,"DATA_EMISSAO" ,"_cAlias","DATA_EMISSAO" ,PesqPict("SDS","DS_EMISSA")  ,TamSX3("DS_EMISSA")[1],/*lPixel*/  ,{|| (_cAlias)->DATA_EMISSAO })
     TRCell():New(oSection1,"CNPJ_FORN"    ,"_cAlias","CNPJ_FORN"    ,PesqPict("SDS","DS_CNPJ")    ,TamSX3("DS_CNPJ")[1],/*lPixel*/    ,{|| (_cAlias)->CNPJ_FORN })
     TRCell():New(oSection1,"CHAVE_NF"     ,"_cAlias","CHAVE_NF"     ,PesqPict("SDS","DS_CHAVENF") ,TamSX3("DS_CHAVENF")[1],/*lPixel*/ ,{|| (_cAlias)->CHAVE_NF })
-    TRCell():New(oSection1,"DOC_ENT"      ,"_cAlias","DOC_ENT"      ,PesqPict("SDS","F1_DOC")     ,TamSX3("F1_DOC")[1],/*lPixel*/     ,{|| (_cAlias)->DOC_ENT })
+    TRCell():New(oSection1,"DOC_ENT"      ,"_cAlias","DOC_ENT"      ,PesqPict("SF1","F1_DOC")     ,TamSX3("F1_DOC")[1],/*lPixel*/     ,{|| (_cAlias)->DOC_ENT })
+    TRCell():New(oSection1,"ESTADO"       ,"_cAlias","ESTADO"       ,PesqPict("SDS","DS_EST")     ,TamSX3("DS_EST")[1],/*lPixel*/     ,{|| (_cAlias)->ESTADO })
+    TRCell():New(oSection1,"VALOR"        ,"_cAlias","VALOR"        ,PesqPict("SDS","DS_TOTAL")   ,TamSX3("DS_TOTAL")[1],/*lPixel*/   ,{|| (_cAlias)->VALOR })
 
 
     oSection1:Cell("NF")           :SetHeaderAlign("RIGHT")
@@ -193,8 +205,11 @@ Static Function ReportDef()
     oSection1:Cell("CNPJ_FORN")    :SetHeaderAlign("RIGHT")
     oSection1:Cell("CHAVE_NF")     :SetHeaderAlign("RIGHT")
     oSection1:Cell("DOC_ENT")      :SetHeaderAlign("RIGHT")
+    oSection1:Cell("ESTADO")       :SetHeaderAlign("RIGHT")
+    oSection1:Cell("VALOR")        :SetHeaderAlign("RIGHT")
 
-    oReport:PrintDialog()
+    // --- Ajuste de fonte para todas as células ---
+      oReport:PrintDialog()
     	
 Return oReport
 
