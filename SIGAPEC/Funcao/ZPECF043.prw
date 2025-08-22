@@ -70,7 +70,7 @@ Begin Sequence
 		// Botão para processar o calculo da sugestão de compras
 		//oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestão de Compras", "Aguarde..."	)  },,,, .F., 2 )
 		// Botão para histórico de vendas
-		oBrowse:AddButton("Histórico"  	, { || FwMsgRun(,{ | _oSay | ProcHist( @_oSay) } , "Calculando Histórico de Vendas", "Aguarde..."	)  },,,, .F., 2 )
+		oBrowse:AddButton("Data de Entrega"  	, { || FwMsgRun(,{ | _oSay | ProcCom( @_oSay) } , "Buscando datas de entrega", "Aguarde..."	)  },,,, .F., 2 )
 		// Botão para produtos similares
 		//oBrowse:AddButton("Similares"  	, { || FWMsgRun(,{ | _oSay | ZPECF30ITS() 		}, "Itens Relacionados"	, "Localizando"				) },,,, .F., 2 )
 
@@ -275,7 +275,11 @@ Local _cGrupo		:= ""
 Local cCobM			:= ""	// Dias de Cobertura + Transit Time (Maritimo)
 Local cCobA			:= ""	// Dias de Cobertura + Transit Time (Aereo)
 Local cOrdem		:= ""
-Local nMeses		:= cValToChar(CalcMeses(_aRet[8]))	// Calculo dos meses
+Local nMeses		:= cValToChar(CalcMeses(_aRet[8]))	// Calculo dos meses	
+Local dHoje     	:= Date()
+Local nCampMes  	:= 0 // Contador de meses para criar os campos dinamicamente
+Local dMesRef   	:= dHoje
+Local cQrySaiMes 	:= ""
 
 Static _nPeriodo		:= 0
 Static _cMedidaTempo	:= ""	// {"DIAS","MESES"}
@@ -354,6 +358,40 @@ Begin Sequence
 	Aadd( aCampos, { ""		, "VLRSGMAR"	, "N"	, "Valor da Sugestao de Compra Maritimo"								, 13		, 2			, "@E 9,999,999,999.99"	, .T.		})	// [18] soma dos valores - B1_XPRCFOB * SUGESMAR
 	Aadd( aCampos, { ""		, "SUGESAER"	, "N"  	, "Sugestao de Compra Aereo"											, 13	  	, 0			,						, .T. 		})	// [19] Sugestao Aereo
 	Aadd( aCampos, { ""		, "VLRSGAER"	, "N"	, "Valor da Sugestao de Compra Aereo"									, 13		, 2			, "@E 9,999,999,999.99"	, .T.		})	// [20] Aadd soma dos valores - B1_XPRCFOB * SUGESAER
+
+    For nCampMes := 1 To 12 // Cria campos de Total de Vendas dinamicamente, para os 12 meses anteriores
+
+        // Pega o mês de referência retrocedendo nCampMes meses
+		dMesRef := MonthSub(FirstDate(dHoje), nCampMes) // MonthSum(Date(), -1)  // volta 1 mês
+
+        // Nome do campo sequencial
+        cNomeCampo := "MES" + StrZero(nCampMes,2)
+
+        // Descrição: "Histórico de Vendas MM/AAAA"
+        cDescr := StrZero(Month(dMesRef),2) + "/" + StrZero(Year(dMesRef),4)
+
+		//			  { Alias	, Campo			, Tipo	, Titulo	, Tamanho	, Decimal	, Pict	, Browse	}
+        AAdd(aCampos, { "" 		, cNomeCampo	, "N"	, cDescr	, 13		, 0			,		, .T. 		}	)
+
+		cQrySaiMes += ""+cNomeCampo+" AS " 														+ CRLF
+		cQrySaiMes += " ( " 																	+ CRLF
+		cQrySaiMes += "	SELECT  SD2.D2_COD          AS D2_COD, "								+ CRLF
+		cQrySaiMes += "			SUM(SD2.D2_QUANT)   AS D2_QUANT "								+ CRLF
+		cQrySaiMes += "	FROM " + RetSqlName('SD2') + " SD2 "									+ CRLF
+		cQrySaiMes += "	WHERE   SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "					+ CRLF
+		cQrySaiMes += "			AND SD2.D2_EMISSAO >= '" + DtoS(FirstDate(dMesRef)) + "' "		+ CRLF
+		cQrySaiMes += "			AND SD2.D2_EMISSAO <= '" + DtoS(LastDate(dMesRef)) + "' "		+ CRLF
+		cQrySaiMes += "			AND SD2.D_E_L_E_T_ = ' ' "										+ CRLF
+		cQrySaiMes += "	GROUP BY SD2.D2_COD "													+ CRLF
+		cQrySaiMes += " ), "																	+ CRLF
+
+		//GERAR O SELECT
+		//GERAR OS JOINS
+		//GERAR O GROUP BY
+
+    Next nCampMes
+
+	//"1MESANT"
 
 	aBrow	:= {}	// Apresenta no Browse
     aStru	:= {}	// Estrutura do Banco
@@ -437,7 +475,9 @@ Begin Sequence
     cQrySai += "                AND SD2.D_E_L_E_T_ = ' ' "																											+ CRLF
     cQrySai += "        GROUP BY SD2.D2_COD "																														+ CRLF
     cQrySai += "    ), "																																			+ CRLF
-    // Consulta Saldo Atual Disponivel - QTD_ATUAL
+	// Consulta as Saidas Por Mes - SAIDAMES
+	cQrySai += cQrySaiMes
+	// Consulta Saldo Atual Disponivel - QTD_ATUAL
 	cQrySai += "    QTD_ATUAL AS "																																	+ CRLF
     cQrySai += "    ( "																																				+ CRLF
     cQrySai += "        SELECT  SB2.B2_COD          AS B2_COD, "																									+ CRLF
@@ -524,16 +564,15 @@ Begin Sequence
 		cQrySai += "        	( ( QTD_ATUAL.B2_QATU + NVL(PEDCOM.C7_QUANT,0) ) / ( NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"') ) ) / TO_NUMBER('30') "	+ CRLF // Calcula em dias e depois divide por 30 para converter em meses
 		cQrySai += "        	,0) "																																+ CRLF
 		cQrySai += "    	ELSE 0 "																																+ CRLF
-		cQrySai += "    END 																									AS ESTMESES, "						+ CRLF
+		cQrySai += "    END 																									AS ESTMESES, "						+ CRLF // Estoque atual em meses (MOS)
 	Else
 		cQrySai += "    CASE "																																		+ CRLF
 		cQrySai += "    	WHEN ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+nMeses+"'), 0) > 0  "																	+ CRLF
 		cQrySai += "    	THEN ROUND( "																															+ CRLF
-		cQrySai += "        	(QTD_ATUAL.B2_QATU + NVL(PEDCOM.C7_QUANT,0)) "																						+ CRLF
-		cQrySai += "        	/ ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+nMeses+"'), 0) "																		+ CRLF
+		cQrySai += "        	( QTD_ATUAL.B2_QATU + NVL(PEDCOM.C7_QUANT,0) ) / ( NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+nMeses+"') ) "								+ CRLF
 		cQrySai += "        	,0) "																																+ CRLF
 		cQrySai += "    	ELSE 0 "																																+ CRLF
-		cQrySai += "    END 																									AS ESTMESES, "						+ CRLF
+		cQrySai += "    END 																									AS ESTMESES, "						+ CRLF // Estoque atual em meses (MOS)
 	EndIf
 	cQrySai += "	(ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "											+ CRLF
     cQrySai += "	- NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
@@ -657,8 +696,8 @@ FWRestArea(aAreaMeses)
 
 Return Max(nMeses, 0) // Garante que o retorno seja sempre 0 ou maior
 
-/*/{Protheus.doc} ProcHist
-    (long_description)
+/*/{Protheus.doc} ProcCom
+    Procura as datas de entrega dos Pedidos de compras
     @type  Static Function
     @author Victor Gisoldi Matos
     @since 18/12/2024
@@ -669,10 +708,10 @@ Return Max(nMeses, 0) // Garante que o retorno seja sempre 0 ou maior
     (examples)
     @see (links_or_references)
 /*/
-Static Function ProcHist(_oSay)
+Static Function ProcCom(_oSay)
 
 Local cProduto	:= (cAliasSai)->B1_COD	// Obtém o código do produto posicionado
-Local cTitulo	:= "Histórico de Vendas - Produto: " + cProduto
+Local cTitulo	:= "Data de entrega - Produto: " + cProduto
 Local oColumn
 
 Local aBrow		:= {}
