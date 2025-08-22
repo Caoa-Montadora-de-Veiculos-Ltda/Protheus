@@ -167,16 +167,18 @@ Static Function fGeraExcel()
     cQryDad += "WHERE  "	                                            + CRLF         
     cQryDad += "    SF1.F1_FILIAL 		= '" + FWxFilial('SF1') + "' "  + CRLF
 	
+    If !Empty(DtoS(MV_PAR04)) //DATA DIGITACAO ATE
+    	cQryDad += " AND SF1.F1_DTDIGIT BETWEEN '" + DtoS(MV_PAR03) + "' AND '" + DtoS(MV_PAR04) + "'"    + CRLF //--DATA DE DIGITACAO
+	EndIf
+
     If !Empty(DtoS(MV_PAR02)) //DATA EMISSAO ATE
 		cQryDad += " AND (SF1.F1_EMISSAO BETWEEN '" + DtoS(MV_PAR01) + "' AND '" + DtoS(MV_PAR02) + "')"    + CRLF //--DATA DE EMISSAO
 		cQryDad += " OR (SF3.F3_DTCANC  BETWEEN '" + DtoS(MV_PAR01) + "' AND '" + DtoS(MV_PAR02) + "')"      + CRLF //--DATA DE EMISSAO
 	EndIf
 
-    If !Empty(DtoS(MV_PAR04)) //DATA DIGITACAO ATE
-	
-    	cQryDad += " AND (SF1.F1_DTDIGIT BETWEEN '" + DtoS(MV_PAR03) + "' AND '" + DtoS(MV_PAR04) + "')"    + CRLF //--DATA DE DIGITACAO
-
-	EndIf
+    //If !Empty(DtoS(MV_PAR04)) //DATA DIGITACAO ATE
+    //	cQryDad += " AND (SF1.F1_DTDIGIT BETWEEN '" + DtoS(MV_PAR03) + "' AND '" + DtoS(MV_PAR04) + "')"    + CRLF //--DATA DE DIGITACAO
+	//EndIf
 
     If !Empty(MV_PAR06) //NOTA FISCAL
 		cQryDad += " AND SF1.F1_DOC BETWEEN '" + MV_PAR05 + "' AND '" + MV_PAR06 + "'"  + CRLF //--NOTA FISCAL
