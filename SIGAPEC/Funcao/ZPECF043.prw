@@ -279,7 +279,11 @@ Local nMeses		:= cValToChar(CalcMeses(_aRet[8]))	// Calculo dos meses
 Local dHoje     	:= Date()
 Local nCampMes  	:= 0 // Contador de meses para criar os campos dinamicamente
 Local dMesRef   	:= dHoje
+Local cNomeCampo	:= ""
 Local cQrySaiMes 	:= ""
+Local cQrySlct		:= ""
+Local cQryJoin		:= ""
+Local cQryGroup		:= ""
 
 Static _nPeriodo		:= 0
 Static _cMedidaTempo	:= ""	// {"DIAS","MESES"}
@@ -373,25 +377,30 @@ Begin Sequence
 		//			  { Alias	, Campo			, Tipo	, Titulo	, Tamanho	, Decimal	, Pict	, Browse	}
         AAdd(aCampos, { "" 		, cNomeCampo	, "N"	, cDescr	, 13		, 0			,		, .T. 		}	)
 
-		cQrySaiMes += ""+cNomeCampo+" AS " 														+ CRLF
-		cQrySaiMes += " ( " 																	+ CRLF
-		cQrySaiMes += "	SELECT  SD2.D2_COD          AS D2_COD, "								+ CRLF
-		cQrySaiMes += "			SUM(SD2.D2_QUANT)   AS D2_QUANT "								+ CRLF
-		cQrySaiMes += "	FROM " + RetSqlName('SD2') + " SD2 "									+ CRLF
-		cQrySaiMes += "	WHERE   SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "					+ CRLF
-		cQrySaiMes += "			AND SD2.D2_EMISSAO >= '" + DtoS(FirstDate(dMesRef)) + "' "		+ CRLF
-		cQrySaiMes += "			AND SD2.D2_EMISSAO <= '" + DtoS(LastDate(dMesRef)) + "' "		+ CRLF
-		cQrySaiMes += "			AND SD2.D_E_L_E_T_ = ' ' "										+ CRLF
-		cQrySaiMes += "	GROUP BY SD2.D2_COD "													+ CRLF
-		cQrySaiMes += " ), "																	+ CRLF
+		//Gera o WITH dos Meses dinamicamente
+		cQrySaiMes += "		"+cNomeCampo+" AS " 													+ CRLF
+		cQrySaiMes += " 	( " 																	+ CRLF
+		cQrySaiMes += "		SELECT  SD2.D2_COD          AS D2_COD, "								+ CRLF
+		cQrySaiMes += "			SUM(SD2.D2_QUANT)   AS D2_QUANT "									+ CRLF
+		cQrySaiMes += "		FROM " + RetSqlName('SD2') + " SD2 "									+ CRLF
+		cQrySaiMes += "		WHERE   SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "					+ CRLF
+		cQrySaiMes += "				AND SD2.D2_EMISSAO >= '" + DtoS(FirstDate(dMesRef)) + "' "		+ CRLF
+		cQrySaiMes += "				AND SD2.D2_EMISSAO <= '" + DtoS(LastDate(dMesRef)) + "' "		+ CRLF
+		cQrySaiMes += "				AND SD2.D_E_L_E_T_ = ' ' "										+ CRLF
+		cQrySaiMes += "		GROUP BY SD2.D2_COD "													+ CRLF
+		cQrySaiMes += " 	), "																	+ CRLF
 
-		//GERAR O SELECT
-		//GERAR OS JOINS
-		//GERAR O GROUP BY
+		//Gera o SELECT dos Meses dinamicamente
+		cQrySlct += "	, " + cNomeCampo + ".D2_QUANT  AS " + cNomeCampo + " " 						+ CRLF
+
+		//Gera o JOIN dos Meses dinamicamente
+		cQryJoin += "    LEFT JOIN " + cNomeCampo + " "												+ CRLF
+		cQryJoin += "        ON " + cNomeCampo + ".D2_COD = PRODUTO.B1_COD "						+ CRLF
+
+		//Gera o GROUP BY dos Meses dinamicamente
+		cQryGroup += "	, " + cNomeCampo + ".D2_QUANT "												+ CRLF
 
     Next nCampMes
-
-	//"1MESANT"
 
 	aBrow	:= {}	// Apresenta no Browse
     aStru	:= {}	// Estrutura do Banco
@@ -593,6 +602,8 @@ Begin Sequence
     cQrySai += "    - NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
     cQrySai += "    - NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
     cQrySai += "    + NVL(PEDVEN.VS3_QTDITE,0)     ,0))                                                                     AS VLRSGAER "							+ CRLF	// ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda ) * Preco FOB = Valor da Sugestao Aereo
+	// Adiciona os campos de saida por mes
+	cQrySai += cQrySlct																																				+ CRLF	// Adiciona os campos de saida por mes
 	cQrySai += "FROM PRODUTO "																																		+ CRLF
     cQrySai += "    LEFT JOIN SAIDA "																																+ CRLF
     cQrySai += "        ON SAIDA.D2_COD = PRODUTO.B1_COD "																											+ CRLF
@@ -604,10 +615,14 @@ Begin Sequence
     cQrySai += "        ON PEDCOM.C7_PRODUTO = PRODUTO.B1_COD "																										+ CRLF
     cQrySai += " 	INNER JOIN MARCA_CURVA "																														+ CRLF
     cQrySai += "        ON MARCA_CURVA.ZO_COD = PRODUTO.B1_COD "																									+ CRLF
-    cQrySai += "GROUP BY PRODUTO.B1_COD, PRODUTO.B1_DESC, PRODUTO.B1_TIPO, PRODUTO.B1_GRUPO, PRODUTO.A2_NOME, "														+ CRLF
+    // Adiciona os joins de saida por mes
+	cQrySai += cQryJoin																																				+ CRLF	// Adiciona os joins de saida por mes
+	cQrySai += "GROUP BY PRODUTO.B1_COD, PRODUTO.B1_DESC, PRODUTO.B1_TIPO, PRODUTO.B1_GRUPO, PRODUTO.A2_NOME, "														+ CRLF
     cQrySai += "         MARCA_CURVA.ZO_MARCA, MARCA_CURVA.ZO_CURVQTD, PRODUTO.B1_UM, PRODUTO.B1_XPRCFOB, PEDCOM.C7_QUANT, PEDVEN.VS3_QTDITE, QTD_ATUAL.B2_QATU, "	+ CRLF
 	cQrySai += "		 SAIDA.D2_QUANT "																															+ CRLF
-    cQrySai += "HAVING ((ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "										+ CRLF
+    // Adiciona os group by de saida por mes
+	cQrySai += cQryGroup																																			+ CRLF	// Adiciona os group by de saida por mes
+	cQrySai += "HAVING ((ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "										+ CRLF
     cQrySai += "		- NVL(QTD_ATUAL.B2_QATU, 0) "																												+ CRLF
     cQrySai += "        - NVL(PEDCOM.C7_QUANT,0) "																													+ CRLF
     cQrySai += "        + NVL(PEDVEN.VS3_QTDITE,0) "																												+ CRLF
@@ -642,7 +657,9 @@ Retorna a quantidade de dias úteis entre duas datas
 @author Victor Gisoldi Matos
 @since 13/12/2022
 @obs 
-	DateWorkDay
+	DateWorkDay(dDataIni, dDataFim, lSabados, lDomingos, lFeriados)
+	Retorna a quantidade de dias úteis entre duas datas, considerando ou não sábados, domingos e feriados.
+	Por padrão, sábados e domingos são considerados dias não úteis, e feriados são considerados
         + Data inicial
         + Data final
         + Se irá considerar sábados (.T.) ou não (.F.)
