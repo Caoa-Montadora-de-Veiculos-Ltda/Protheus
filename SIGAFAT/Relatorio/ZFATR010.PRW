@@ -38,29 +38,33 @@ Private _cProcate   := " "
 Private _aCelulas   := {}
 Private _aStruLog   := {}
 
-    AADD(_aCelulas,{'NF'            ,"A",04,'C',30,0})
-    AADD(_aCelulas,{'SER_NF'        ,"A",04,'C',23,0})    
-    AADD(_aCelulas,{'TIPO_NF'       ,"A",04,'C',10,0})
-    AADD(_aCelulas,{'COD_FORN'      ,"A",04,'C',03,0})
-    AADD(_aCelulas,{'LOJA_FORN'     ,"A",04,'C',10,0})
-    AADD(_aCelulas,{'DATA_EMISSAO'  ,"A",04,'C',03,0})
-    AADD(_aCelulas,{'CNPJ_FORN'     ,"A",04,'C',03,0})
-    AADD(_aCelulas,{'CHAVE_NF'      ,"A",04,'C',03,0})
-    AADD(_aCelulas,{'DOC_ENT'       ,"A",04,'C',03,0})
-    AADD(_aCelulas,{'ESTADO'        ,"A",04,'C',03,0})
-    AADD(_aCelulas,{'VALOR'         ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'NF'              ,"A",04,'C',30,0})
+    AADD(_aCelulas,{'SER_NF'          ,"A",04,'C',23,0})    
+    AADD(_aCelulas,{'TIPO_NF'         ,"A",04,'C',10,0})
+    AADD(_aCelulas,{'COD_FORN'        ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'LOJA_FORN'       ,"A",04,'C',10,0})
+    AADD(_aCelulas,{'DATA_EMISSAO'    ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'DIAS_EM_ABERTO'  ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'CNPJ_FORN'       ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'NOME_FORNECEDOR' ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'CHAVE_NF'        ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'DOC_ENT'         ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'ESTADO'          ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'VALOR'           ,"A",04,'C',03,0})
 
-    AADD(_aStruLog,{"NF"            ,"C",060,0})
-    AADD(_aStruLog,{"SER_NF"        ,"C",030,0})
-    AADD(_aStruLog,{"TIPO_NF"       ,"C",020,0})
-    AADD(_aStruLog,{"COD_FORN"      ,"C",020,0})
-    AADD(_aStruLog,{"LOJA_FORN"     ,"C",020,0})
-    AADD(_aStruLog,{"DATA_EMISSAO"  ,"C",020,0})
-    AADD(_aStruLog,{"CNPJ_FORN"     ,"C",020,0})
-    AADD(_aStruLog,{"CHAVE_NF"      ,"C",020,0})
-    AADD(_aStruLog,{"DOC_ENT"       ,"C",020,0})
-    AADD(_aStruLog,{"ESTADO"        ,"C",020,0})
-    AADD(_aStruLog,{"VALOR"         ,"C",020,0})
+    AADD(_aStruLog,{"NF"               ,"C",060,0})
+    AADD(_aStruLog,{"SER_NF"           ,"C",030,0})
+    AADD(_aStruLog,{"TIPO_NF"          ,"C",020,0})
+    AADD(_aStruLog,{"COD_FORN"         ,"C",020,0})
+    AADD(_aStruLog,{"LOJA_FORN"        ,"C",020,0})
+    AADD(_aStruLog,{"DATA_EMISSAO"     ,"C",020,0})
+    AADD(_aStruLog,{"DIAS_EM_ABERTO"   ,"C",020,0})
+    AADD(_aStruLog,{"CNPJ_FORN"        ,"C",020,0})
+    AADD(_aStruLog,{"NOME_FORNECEDOR"  ,"C",020,0})
+    AADD(_aStruLog,{"CHAVE_NF"         ,"C",020,0})
+    AADD(_aStruLog,{"DOC_ENT"          ,"C",020,0})
+    AADD(_aStruLog,{"ESTADO"           ,"C",020,0})
+    AADD(_aStruLog,{"VALOR"            ,"C",020,0})
 
     If Select(_cAlias) <> 0
         (_cAlias)->(DbCloseArea())
@@ -90,6 +94,8 @@ _cQuery += "       DS_TIPO AS TIPO_NF," + CRLF
 _cQuery += "       DS_FORNEC AS COD_FORN," + CRLF
 _cQuery += "       DS_LOJA AS LOJA_FORN," + CRLF
 _cQuery += "       TO_CHAR(TO_DATE(SDS.DS_EMISSA, 'YYYYMMDD'), 'DD/MM/YYYY') AS DATA_EMISSAO," + CRLF
+_cQuery += "       TRUNC(SYSDATE) - TO_DATE(SDS.DS_EMISSA,'YYYYMMDD') AS DIAS_EM_ABERTO," + CRLF
+_cQuery += "       A2_NOME AS NOME_FORNECEDOR," + CRLF
 _cQuery += "       DS_CNPJ AS CNPJ_FORN," + CRLF
 _cQuery += "       DS_CHAVENF AS CHAVE_NF," + CRLF
 _cQuery += "       F1_DOC AS DOC_ENT, " + CRLF
@@ -97,13 +103,17 @@ _cQuery += "       DS_EST AS ESTADO, " + CRLF
 _cQuery += "       DS_TOTAL AS VALOR " + CRLF
 _cQuery += "FROM " + RetSQLName("SDS") + " SDS " + CRLF
 _cQuery += "LEFT JOIN " + RetSQLName("SF1") + " SF1 " + CRLF
-_cQuery += "     ON SF1.F1_FILIAL  = SDS.DS_FILIAL " + CRLF
+_cQuery += "     ON SF1.F1_FILIAL  = '"+FwXFilial("SF1")+"' " + CRLF
 _cQuery += "    AND SF1.F1_DOC     = SDS.DS_DOC " + CRLF
 _cQuery += "    AND SF1.F1_SERIE   = SDS.DS_SERIE " + CRLF
 _cQuery += "    AND SF1.F1_FORNECE = SDS.DS_FORNEC " + CRLF
 _cQuery += "    AND SF1.F1_LOJA    = SDS.DS_LOJA " + CRLF
 _cQuery += "    AND SF1.D_E_L_E_T_ = ' ' " + CRLF
+_cQuery += "LEFT JOIN " + RetSQLName("SA2") + " SA2 "+ CRLF
+_cQuery += "    ON SA2.A2_CGC = SDS.DS_CNPJ"+ CRLF
+_cQuery += "    AND SA2.D_E_L_E_T_ = ' '"+ CRLF
 _cQuery += "WHERE SDS.D_E_L_E_T_   = ' ' " + CRLF
+_cQuery += "  AND SDS.DS_FILIAL = '"+FwXFilial("SDS")+"'" + CRLF
 _cQuery += "  AND SDS.DS_USERIMP   = 'Importador XML' " + CRLF
 _cQuery += "  AND SDS.DS_EMISSA BETWEEN '" + DToS(_cProcde) + "' AND '" + DToS(_cProcate) + "' " + CRLF
 _cQuery += "  AND SDS.DS_STATUS IN (' ','D','E') " + CRLF
@@ -169,17 +179,19 @@ Static Function ReportDef()
     oSection1 := TRSection():New(oReport,OemToAnsi("Log"),{"_cAlias"})
 
 
-    AADD(_aCelulas,{'NF'            ,"A",04,'C',30,0})
-    AADD(_aCelulas,{'SER_NF'        ,"A",04,'C',23,0})    
-    AADD(_aCelulas,{'TIPO_NF'       ,"A",04,'C',10,0})
-    AADD(_aCelulas,{'COD_FORN'      ,"A",04,'C',03,0})
-    AADD(_aCelulas,{'LOJA_FORN'     ,"A",04,'C',10,0})
-    AADD(_aCelulas,{'DATA_EMISSAO'  ,"D",10,'C',10,0})
-    AADD(_aCelulas,{'CNPJ_FORN'     ,"A",04,'C',03,0})
-    AADD(_aCelulas,{'CHAVE_NF'      ,"A",04,'C',03,0})
-    AADD(_aCelulas,{'DOC_ENT'       ,"A",04,'C',03,0})
-    AADD(_aCelulas,{'ESTADO'        ,"A",04,'C',03,0})
-    AADD(_aCelulas,{'VALOR'         ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'NF'                ,"A",04,'C',30,0})
+    AADD(_aCelulas,{'SER_NF'            ,"A",04,'C',23,0})    
+    AADD(_aCelulas,{'TIPO_NF'           ,"A",04,'C',10,0})
+    AADD(_aCelulas,{'COD_FORN'          ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'LOJA_FORN'         ,"A",04,'C',10,0})
+    AADD(_aCelulas,{'DATA_EMISSAO'      ,"D",10,'C',10,0})
+    AADD(_aCelulas,{'DIAS_EM_ABERTO'    ,"A",10,'C',10,0})
+    AADD(_aCelulas,{'CNPJ_FORN'         ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'NOME_FORNECEDOR'   ,"A",10,'C',10,0})
+    AADD(_aCelulas,{'CHAVE_NF'          ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'DOC_ENT'           ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'ESTADO'            ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'VALOR'             ,"A",04,'C',03,0})
 
     
 
@@ -189,7 +201,9 @@ Static Function ReportDef()
     TRCell():New(oSection1,"COD_FORN"     ,"_cAlias","COD_FORN"     ,PesqPict("SDS","DS_FORNEC")  ,TamSX3("DS_FORNEC")[1],/*lPixel*/  ,{|| (_cAlias)->COD_FORN })
     TRCell():New(oSection1,"LOJA_FORN"    ,"_cAlias","LOJA_FORN"    ,PesqPict("SDS","DS_LOJA")    ,TamSX3("DS_LOJA")[1],/*lPixel*/    ,{|| (_cAlias)->LOJA_FORN })
     TRCell():New(oSection1,"DATA_EMISSAO" ,"_cAlias","DATA_EMISSAO" ,PesqPict("SDS","DS_EMISSA")  ,TamSX3("DS_EMISSA")[1],/*lPixel*/  ,{|| (_cAlias)->DATA_EMISSAO })
+    TRCell():New(oSection1,"DIAS_EM_ABERTO" ,"_cAlias","DIAS_EM_ABERTO" ,PesqPict("SDS","DS_EMISSA")  ,TamSX3("DS_EMISSA")[1],/*lPixel*/  ,{|| (_cAlias)->DIAS_EM_ABERTO })
     TRCell():New(oSection1,"CNPJ_FORN"    ,"_cAlias","CNPJ_FORN"    ,PesqPict("SDS","DS_CNPJ")    ,TamSX3("DS_CNPJ")[1],/*lPixel*/    ,{|| (_cAlias)->CNPJ_FORN })
+    TRCell():New(oSection1,"NOME_FORNECEDOR"    ,"_cAlias","NOME_FORNECEDOR"    ,PesqPict("SA1","A2_NOME ")    ,TamSX3("DS_CNPJ")[1],/*lPixel*/    ,{|| (_cAlias)->NOME_FORNECEDOR })
     TRCell():New(oSection1,"CHAVE_NF"     ,"_cAlias","CHAVE_NF"     ,PesqPict("SDS","DS_CHAVENF") ,TamSX3("DS_CHAVENF")[1],/*lPixel*/ ,{|| (_cAlias)->CHAVE_NF })
     TRCell():New(oSection1,"DOC_ENT"      ,"_cAlias","DOC_ENT"      ,PesqPict("SF1","F1_DOC")     ,TamSX3("F1_DOC")[1],/*lPixel*/     ,{|| (_cAlias)->DOC_ENT })
     TRCell():New(oSection1,"ESTADO"       ,"_cAlias","ESTADO"       ,PesqPict("SDS","DS_EST")     ,TamSX3("DS_EST")[1],/*lPixel*/     ,{|| (_cAlias)->ESTADO })
