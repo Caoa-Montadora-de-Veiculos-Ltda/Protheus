@@ -96,10 +96,11 @@ Local cHawb			:= ""
 			EndIf
 		Endif
 	Endif 
-	cMensCli += Upper(cEntrega)
-
+	If !Empty(cEntrega)
+		cMensCli += Upper(cEntrega)
+	Endif 
 	// Monta mensagem específica para importação
-	//ConOut('aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999"')
+	//ConOut('aNota[5] $ "N" .And. Alltgit pullrim(aNota[4]) == "0" .And. aDest[7] == "99999"')
 	If aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999" //.And. !(cEicMsg2 $ cMensCli)
 		ZCARMSGIMP(@aProd, aNota, aComb, @aEspVol, @aDetPag, @cMensCli, @cMensFis, cCodCli, cLoja)
 	Else  
