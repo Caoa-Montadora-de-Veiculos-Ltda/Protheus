@@ -286,7 +286,7 @@ Static Function NotificaFalha(cMsgErr)  	// (cMailDestino	,cMailCopia	,cAssunto	
 Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WSR013")),  ";" )
 Local cMailDestino  := aMailDest[1]
 Local cMailCopia    := ""
-Local cAssunto	     := "Falha no envio do arquivo de integração de Produto com RGLog"
+Local cAssunto	     := "Falha no envio do arquivo de integração de Cliente com RGLog"
 Local cHtml         := ""
 Local aAttach       := ""
 Local lMsgErro      := .F.
@@ -294,6 +294,7 @@ Local lMsgOK        := .F.
 Local cObservacao   := ""
 Local cReplyTo	     := ""
 Local cRotina       := "I/A Entidade"
+Local cAmbiente	  := Alltrim(GetEnvServer()) // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
     Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
@@ -305,7 +306,7 @@ Local cRotina       := "I/A Entidade"
     cHtml +=    "  Detalhe do erro:                                                   <br/>" 
     cHtml +=    "</h2>"                                                                                                                                   
     cHtml +=    "" +  cMsgErr +                                                       "<br/>" 
-    cHtml +=    " <h5>Esse email foi gerado pela rotina " + FunName() + " </h5>"       
+    cHtml +=    " <h5>Esse email foi gerado pela rotina " + FunName() + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
     lRes := u_ZGENMAIL(cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,cRotina,	cObservacao	, cReplyTo	)
     
