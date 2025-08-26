@@ -79,6 +79,7 @@ cQry += " 	,D1_SERIE 	"											+ CRLF
 cQry += " 	,D1_COD   	"											+ CRLF
 cQry += " 	,D1_CONHEC 	"											+ CRLF
 cQry += " 	,D1_XCASE	"											+ CRLF
+cQry += " 	,D1_XCONT	"											+ CRLF // GAP331 - Solicitada inclusao pela RGLog do campo Numero do Container
 cQry += " 	,F1_FORNECE	"											+ CRLF
 cQry += " 	,F1_LOJA	"											+ CRLF
 cQry += " 	,F1_FORMUL	"											+ CRLF // GAP331 - Para caso de formulario proprio, pegar o cd_faixa do cliente
@@ -139,7 +140,7 @@ cQry += " AND F1.F1_CHVNFE <> ' ' "									+ CRLF // GAP331 - So envia para a R
 cQry += " AND F1.F1_XINTEG = ' ' "       							+ CRLF // GAP331 - Status possiveis: 'X' = Integrado, 'N' = Notas antigas que nao vao pro e-ship, 'I' = Integrado com erro nos Itens, ' ' = Pendente de integração, 'E' = Erro na integração e retirada da fila do job
 cQry += " AND F1.F1_ESPECIE NOT IN('CTE','NFST') "					+ CRLF
 cQry += " AND F1.D_E_L_E_T_ = ' '"                                	+ CRLF
-cQry += " GROUP BY D1_DOC, D1_SERIE, D1_COD, D1_CONHEC, D1_XCASE, F1_FORNECE, F1_LOJA, F1_FORMUL, F1_EMISSAO, F1_CHVNFE, SUBSTR(F1_HORA,1,4), F1_TIPO,F1_EST, D1_LOCAL, BM_CODMAR, F1.R_E_C_N_O_ "+ CRLF //, D1_PEDIDO"		+ CRLF
+cQry += " GROUP BY D1_DOC, D1_SERIE, D1_COD, D1_CONHEC, D1_XCASE, D1_XCONT, F1_FORNECE, F1_LOJA, F1_FORMUL, F1_EMISSAO, F1_CHVNFE, SUBSTR(F1_HORA,1,4), F1_TIPO,F1_EST, D1_LOCAL, BM_CODMAR, F1.R_E_C_N_O_ "+ CRLF //, D1_PEDIDO"		+ CRLF
 cQry += " ORDER BY DEPWIS, D1_DOC, D1_SERIE, D1_COD "+ CRLF 
 
 If Select(_cAlias) > 0
@@ -508,6 +509,7 @@ Begin Sequence
 		_aItens[_nPos]['cd_embalagem']      := ""
 		_aItens[_nPos]['dt_validade']  	    := ""
 		_aItens[_nPos]['nu_volume']    	    := Alltrim((_cAlias)->D1_XCASE)
+		_aItens[_nPos]['nu_container']		:= AllTrim((_cAlias)->D1_XCONT)	// GAP331 - Solicitada inclusao pela RGLog do campo Numero do Container
 
 		_nItem++
 
@@ -659,7 +661,7 @@ oJsRet:FromJSON(cRes)
 
 if oJsRet:hasProperty("status") = .F.
 	//	   { Altera F1_XINTEG	, Mensagem de Erro									, Codigo de Erro}
-	Return { .F.				, "Não retornou Status de Processamento: " + cRes					}
+	Return { .F.				, "Não retornou Status de Processamento: " + cRes	, 0				}
 
 Endif
 
