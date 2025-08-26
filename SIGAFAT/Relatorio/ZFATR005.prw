@@ -327,8 +327,8 @@ Static Function zRel0005(cArquivo)
         oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Emissão"                      ,2	,4	,.F.	) // Center - Data
         oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome Concessionaria"          ,1	,1	,.F.	) // Left - Texto
         oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cnpj"                         ,1	,1	,.F.	) // Left - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cnpj Rede Nomeada"            ,1	,1	,.F.	) // Left - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome Reduzido"                ,1	,1	,.F.	) // Left - Texto
+        //oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cnpj Rede Nomeada"            ,1	,1	,.F.	) // Left - Texto
+        //oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome Reduzido"                ,1	,1	,.F.	) // Left - Texto
         oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Endereço"                     ,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt Baixa Financeira"          ,2	,4	,.F.	) // Center - Data
         oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chave NFe"                    ,1	,1	,.F.	) // Left - Texto
@@ -345,29 +345,31 @@ Static Function zRel0005(cArquivo)
 
 			oFWMSExcel:AddRow( cAba1	,cTabela1	,{ 	AllTrim( SM0->M0_FILIAL ),;    //--Nome_montadora
 														Transform( AllTrim( SM0->M0_CGC ), "@R 99.999.999/9999-99" ),;    //--Cnpj_montadora
-                                                        (cAliasTRB)->MARCA,;    //--Marca	
+                                                        (cAliasTRB)->MARCA,;         //--Marca	
                                                         (cAliasTRB)->VX5_DESCRI,;    //--Combustivel
                                                         (cAliasTRB)->VV1_MODVEI,;    //--Código do Modelo
                                                         (cAliasTRB)->VV1_SEGMOD,;    //--Segmento
                                                         (cAliasTRB)->VV1_CORVEI,;    //--Cor Veiculo    	
-                                                        (cAliasTRB)->COR,;    //--Descrição Cor
-                                                        (cAliasTRB)->C6_CHASSI,;    //--Chassi       
+                                                        (cAliasTRB)->COR,;           //--Descrição Cor
+                                                        (cAliasTRB)->C6_CHASSI,;     //--Chassi       
                                                         (cAliasTRB)->VV1_NUMMOT,;    //--Motor
                                                         (cAliasTRB)->VV2_MODFAB,;    //--Renavam             
-                                                        (cAliasTRB)->ANO_MOD,;    //--Ano_modelo               
-                                                        (cAliasTRB)->ANO_FAB,;    //--Ano_fabricação
-                                                        (cAliasTRB)->F2_DOC,;    //--Nota Fiscal
-                                                        (cAliasTRB)->F2_VALFAT,;    //--Valor
+                                                        (cAliasTRB)->ANO_MOD,;       //--Ano_modelo               
+                                                        (cAliasTRB)->ANO_FAB,;       //--Ano_fabricação
+                                                        (cAliasTRB)->F2_DOC,;        //--Nota Fiscal
+                                                        (cAliasTRB)->F2_VALFAT,;     //--Valor
                                                         IIF( Empty( SToD( (cAliasTRB)->F2_EMISSAO ) ), "", SToD( (cAliasTRB)->F2_EMISSAO ) ),;    //--Emissão
-                                                        (cAliasTRB)->A1_NOME,;    //--Nome Concessionaria
-                                                        (cAliasTRB)->A1_CGC,;    //--Cnpj
-                                                        (cAliasTRB)->A1_XCNPJV,;    //--A1_XCNPJV
-                                                        (cAliasTRB)->A1_NREDUZ,;    //--A1_NREDUZ
-                                                        (cAliasTRB)->A1_END,;    //--Endereço
+                                                        (cAliasTRB)->A1_NOME,;       //--Nome Concessionaria
+                                                        (cAliasTRB)->A1_CGC,;       //--Cnpj                                                       
+                                                        (cAliasTRB)->A1_END,;        //--Endereço
 														IIF( Empty( SToD( (cAliasTRB)->E1_BAIXA ) ), "", SToD( (cAliasTRB)->E1_BAIXA ) ),;    //--Dt Baixa Financeira
                                                         (cAliasTRB)->F2_CHVNFE })    //--Chave NFe
 			(cAliasTRB)->(DbSkip())
 		EndDo
+
+                                                       /* (cAliasTRB)->A1_NREDUZ,;     //--A1_NREDUZ
+                                                        (cAliasTRB)->A1_XCNPJV,;    //--A1_XCNPJV
+                                                        */
 
 		// Ativando o arquivo e gerando o xml.
 		oFWMsExcel:Activate()
