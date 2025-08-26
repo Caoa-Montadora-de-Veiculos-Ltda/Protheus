@@ -378,7 +378,7 @@ Begin Sequence
         AAdd(aCampos, { "" 		, cNomeCampo	, "N"	, cDescr	, 13		, 0			,		, .T. 		}	)
 
 		//Gera o WITH dos Meses dinamicamente
-		cQrySaiMes += "		"+cNomeCampo+" AS " 													+ CRLF
+		cQrySaiMes += "	"+cNomeCampo+" AS " 														+ CRLF
 		cQrySaiMes += " 	( " 																	+ CRLF
 		cQrySaiMes += "		SELECT  SD2.D2_COD          AS D2_COD, "								+ CRLF
 		cQrySaiMes += "			SUM(SD2.D2_QUANT)   AS D2_QUANT "									+ CRLF
@@ -523,7 +523,7 @@ Begin Sequence
     cQrySai += "                SUM(SC7.C7_QUANT)   AS C7_QUANT "																									+ CRLF
     cQrySai += " 		FROM " + RetSqlName('SC7') + " SC7 "																										+ CRLF
     cQrySai += " 		WHERE   SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "																						+ CRLF
-    cQrySai += "                AND SC7.C7_QUJE = 0 "																												+ CRLF
+    cQrySai += "                AND SC7.C7_QUJE <> SC7.C7_QUANT "																									+ CRLF
     cQrySai += "                AND SC7.C7_QTDACLA = 0 "																											+ CRLF
     cQrySai += "                AND SC7.C7_CONAPRO <> 'B' "																											+ CRLF
     cQrySai += "                AND SC7.C7_TIPO = 1 "																												+ CRLF
@@ -603,7 +603,7 @@ Begin Sequence
     cQrySai += "    - NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
     cQrySai += "    + NVL(PEDVEN.VS3_QTDITE,0)     ,0))                                                                     AS VLRSGAER "							+ CRLF	// ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda ) * Preco FOB = Valor da Sugestao Aereo
 	// Adiciona os campos de saida por mes
-	cQrySai += cQrySlct																																				+ CRLF	// Adiciona os campos de saida por mes
+	cQrySai += cQrySlct // Adiciona os campos de saida por mes
 	cQrySai += "FROM PRODUTO "																																		+ CRLF
     cQrySai += "    LEFT JOIN SAIDA "																																+ CRLF
     cQrySai += "        ON SAIDA.D2_COD = PRODUTO.B1_COD "																											+ CRLF
@@ -616,12 +616,12 @@ Begin Sequence
     cQrySai += " 	INNER JOIN MARCA_CURVA "																														+ CRLF
     cQrySai += "        ON MARCA_CURVA.ZO_COD = PRODUTO.B1_COD "																									+ CRLF
     // Adiciona os joins de saida por mes
-	cQrySai += cQryJoin																																				+ CRLF	// Adiciona os joins de saida por mes
+	cQrySai += cQryJoin // Adiciona os joins de saida por mes
 	cQrySai += "GROUP BY PRODUTO.B1_COD, PRODUTO.B1_DESC, PRODUTO.B1_TIPO, PRODUTO.B1_GRUPO, PRODUTO.A2_NOME, "														+ CRLF
     cQrySai += "         MARCA_CURVA.ZO_MARCA, MARCA_CURVA.ZO_CURVQTD, PRODUTO.B1_UM, PRODUTO.B1_XPRCFOB, PEDCOM.C7_QUANT, PEDVEN.VS3_QTDITE, QTD_ATUAL.B2_QATU, "	+ CRLF
 	cQrySai += "		 SAIDA.D2_QUANT "																															+ CRLF
     // Adiciona os group by de saida por mes
-	cQrySai += cQryGroup																																			+ CRLF	// Adiciona os group by de saida por mes
+	cQrySai += cQryGroup // Adiciona os group by de saida por mes
 	cQrySai += "HAVING ((ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "										+ CRLF
     cQrySai += "		- NVL(QTD_ATUAL.B2_QATU, 0) "																												+ CRLF
     cQrySai += "        - NVL(PEDCOM.C7_QUANT,0) "																													+ CRLF
@@ -714,7 +714,7 @@ FWRestArea(aAreaMeses)
 Return Max(nMeses, 0) // Garante que o retorno seja sempre 0 ou maior
 
 /*/{Protheus.doc} ProcCom
-    Procura as datas de entrega dos Pedidos de compras
+    Procura as datas de entrega dos Pedidos de compras. SC7->C7_DATPRF
     @type  Static Function
     @author Victor Gisoldi Matos
     @since 18/12/2024
@@ -728,7 +728,7 @@ Return Max(nMeses, 0) // Garante que o retorno seja sempre 0 ou maior
 Static Function ProcCom(_oSay)
 
 Local cProduto	:= (cAliasSai)->B1_COD	// Obtém o código do produto posicionado
-Local cTitulo	:= "Data de entrega - Produto: " + cProduto
+Local cTitulo	:= "Data de entrega - Produto: " + cProduto // SC7->C7_DATPRF
 Local oColumn
 
 Local aBrow		:= {}
@@ -750,11 +750,7 @@ Begin Sequence
         Return
     EndIf
 
-	If _cMedidaTempo == "DIAS"
-
-		_nPeriodo	:= cValToChar(CalcMeses(_aRet[8]))	// Calculo dos meses
-		
-	EndIf
+	_nPeriodo	:= DtoS(_aRet[8])	// Busca pedidos até a data...
 
 	If !Empty(cAliasHist) .And. Select((cAliasHist)) <> 0
 
