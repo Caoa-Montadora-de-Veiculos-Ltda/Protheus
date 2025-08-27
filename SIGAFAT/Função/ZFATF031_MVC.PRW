@@ -647,12 +647,19 @@ Begin Transaction
 End Transaction
 
 If _lret .And. _nOpc == MODEL_OPERATION_INSERT
+	/* passado para ZFATF#!A
 	If !U_ZGENSCR(ZZR->ZZR_NUM, _cTpdocPar, _cGrupoApv, ZZR->ZZR_OBS)
 		_cMsg 	:= "Não gerou processo de Aprovacao !"
 		Help( ,,"ATENCAO", , _cMsg,1,0)
 		//Gravar msgem na Trilha Solicitação	
-		FAtuNFSZZR(/*Tipo*/, /*Pedido*/, /*Nota*/, /*Serie*/, /*Chassi*/, /*Status*/, _cMsg)
+		FAtuNFSZZR(Tipo, Pedido, Nota, Serie, Chassi, Status, _cMsg)
 	Endif
+	*/
+	If 	Reclock("ZZR",.F.)
+		ZZR->ZZR_STATUS := "2"
+		ZZR->(MsUnlock())
+	Endif
+
 //Quando for alteração podera ser gerada a Nota Fiscal ou não
 ElseIf _lret .And.  _nOpc == MODEL_OPERATION_UPDATE
 	//função para gerar faturamento quando da alteração

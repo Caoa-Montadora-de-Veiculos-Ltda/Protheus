@@ -87,13 +87,7 @@ BeGin Sequence
 		SAL->( dbSkip() )
 	EndDo
 
-	ZZR->(DbGoto(_nRegZZR))
-	If 	Reclock("ZZR",.F.)
-		ZZR->ZZR_STATUS := "2"
-		ZZR->(MsUnlock())
-	Endif
 	_lRet	:= .T.
-    //Verifica se precisa enviar e-mail para solicitante
     U_ZFAT31ES(cTipoDoc, ZZR->ZZR_NUM, ZZR->ZZR_PRODUT, /*_cAssunto*/, ZZR->(Recno()))    
 
 End Sequence 
