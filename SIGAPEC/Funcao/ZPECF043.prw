@@ -761,9 +761,17 @@ Begin Sequence
 
 	aCampos := {}
     // Define os campos para o browse
-	//			  { Alias	, Campo			, Tipo	, Titulo				, Tamanho	, Decimal	, Pict 				   	, Browse	}
-    AAdd(aCampos, {""		, "MES"			, "C"	, "Mes"					, 10		, 0			, 						, .T.		})	// [1] Data
-    AAdd(aCampos, {"SD2"	, "QTD_VEND"	, "N"	, "Quantidade Vendida"	, 11		, 2			, "@E 99999999.99"		, .T.		})	// [2] Quantidade
+	//			  { Alias[1] , Campo[2]		, Tipo[3]					, Titulo[4]					, Tamanho[5]				, Decimal[6] 				, Pict[7]	, Browse[8]	}
+    AAdd(aCampos, {""		 , "PRODUTO"	, TamSx3("B1_COD")[3]		, "Produto"					, TamSx3("B1_COD")[1]		, TamSx3("B1_COD")[2]		,			, .T.		})	// [1] Data
+    AAdd(aCampos, {""		 , "NUM_PEDIMP"	, TamSx3("C7_NUMIMP")[3]	, "Nº Pedido Import"		, TamSx3("C7_NUMIMP")[1]	, TamSx3("C7_NUMIMP")[2]	,			, .T.		})	// [2] Quantidade
+	AAdd(aCampos, {""		 , "INVOICE"	, TamSx3("W6_PO_NUM")[3]	, "Nº Invoice"				, TamSx3("W6_PO_NUM")[1]	, TamSx3("W6_PO_NUM")[2]	,			, .T.		})	// [3] Valor
+	AAdd(aCampos, {""		 , "MODAL"		, TamSx3("W2_TIPO_EM")[3]	, "Modal"					, TamSx3("W2_TIPO_EM")[1]	, TamSx3("W2_TIPO_EM")[2]	,			, .T.		})	// [4] Modal
+	AAdd(aCampos, {""		 , "NUM_PEDCOM"	, TamSx3("C7_NUM")[3]		, "Nº Pedido Compra"		, TamSx3("C7_NUM")[1]		, TamSx3("C7_NUM")[2]		,			, .T.		})	// [5] Nº Pedido Compra
+	AAdd(aCampos, {""		 , "QTD_PEDCOM"	, TamSx3("C7_QUANT")[3]		, "Qtd Pedido Compra"		, TamSx3("C7_QUANT")[1]		, TamSx3("C7_QUANT")[2]		,			, .T.		})	// [6] Qtd Pedido Compra
+	AAdd(aCampos, {""		 , "QTD_JA_ENT"	, TamSx3("C7_QUJE")[3]		, "Qtd Já Entregue"			, TamSx3("C7_QUJE")[1]		, TamSx3("C7_QUJE")[2]		,			, .T.		})	// [7] Qtd Já Entregue
+	AAdd(aCampos, {""		 , "ETD"		, "C"						, "ETD"						, 10						, 0							,			, .T.		})	// [8] ETD
+	AAdd(aCampos, {""		 , "ETA"		, "C"						, "ETA"						, 10						, 0							,			, .T.		})	// [9] ETA
+	AAdd(aCampos, {""		 , "DATA_ENT"	, "C"						, "Data Prevista Entrega"	, 10						, 0							,			, .T.		})	// [10] Data Entrega
 
 	aBrow	:= {}	// Apresenta no Browse
 	aStru	:= {}	// Estrutura do Banco
@@ -806,37 +814,35 @@ Begin Sequence
     NEXT nPos
     cQuery += ") "																						+ CRLF	
     // Monta a consulta SQL para buscar o histórico de vendas
-	cQuery += "WITH MESES AS ( " 																		+ CRLF
-	cQuery += "  SELECT "																				+ CRLF
-	cQuery += "		ADD_MONTHS(TRUNC(SYSDATE, 'MM'), -LEVEL + 1) AS DATA_MES " 							+ CRLF
-	cQuery += "  FROM DUAL " 																			+ CRLF
-	cQuery += "  CONNECT BY LEVEL <= '" + _nPeriodo + "' " 												+ CRLF
-	cQuery += "), " 																					+ CRLF
-	cQuery += "VENDAS AS ( " 																			+ CRLF
-	cQuery += "  SELECT " 																				+ CRLF
-	cQuery += "    TO_DATE(SD2.D2_EMISSAO, 'YYYYMMDD') AS DATA_MES, " 									+ CRLF
-	cQuery += "    SUM(SD2.D2_QUANT) AS QTD_VEND " 														+ CRLF
-	cQuery += "  FROM " + RetSqlName("SD2") + " SD2 " 													+ CRLF
-	cQuery += "  WHERE SD2.D_E_L_E_T_ = ' ' " 															+ CRLF
-	cQuery += "    AND SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' " 									+ CRLF
-	cQuery += "    AND SD2.D2_COD = '" + cProduto + "' " 												+ CRLF
-	cQuery += "    AND TO_DATE(SD2.D2_EMISSAO, 'YYYYMMDD') >= ADD_MONTHS(TRUNC(SYSDATE, 'MM'), -" + _nPeriodo + ") "	+ CRLF // cQuery += "    AND TO_DATE(SD2.D2_EMISSAO, 'YYYYMMDD') >= ADD_MONTHS(TRUNC(SYSDATE, 'MM'), -12) "	+ CRLF
-	cQuery += "  GROUP BY TO_DATE(SD2.D2_EMISSAO, 'YYYYMMDD') " 										+ CRLF
-	cQuery += "), " 																					+ CRLF
-	cQuery += "VENDAS_AGRUPADAS AS ( " 																	+ CRLF
-	cQuery += "  SELECT " 																				+ CRLF
-	cQuery += "    TO_CHAR(TRUNC(DATA_MES, 'MM'), 'YYYYMM') AS MES_CHAVE, " 							+ CRLF
-	cQuery += "    SUM(QTD_VEND) AS QTD_VEND " 															+ CRLF
-	cQuery += "  FROM VENDAS " 																			+ CRLF
-	cQuery += "  GROUP BY TO_CHAR(TRUNC(DATA_MES, 'MM'), 'YYYYMM') " 									+ CRLF
-	cQuery += ") " 																						+ CRLF
-	cQuery += "SELECT " 																				+ CRLF
-	cQuery += "  TO_CHAR(M.DATA_MES, 'MM/YYYY') AS MES, " 												+ CRLF
-	cQuery += "  NVL(V.QTD_VEND, 0) AS QTD_VEND " 														+ CRLF
-	cQuery += "FROM MESES M " 																			+ CRLF
-	cQuery += "LEFT JOIN VENDAS_AGRUPADAS V " 															+ CRLF
-	cQuery += "  ON TO_CHAR(M.DATA_MES, 'YYYYMM') = V.MES_CHAVE " 										+ CRLF
-	cQuery += "ORDER BY M.DATA_MES DESC " 																+ CRLF
+	cQuery += "SELECT "																							+ CRLF
+	cQuery += "SC7.C7_PRODUTO                                                          AS PRODUTO, "			+ CRLF	// CODIGO DO PRODUTO
+	cQuery += "NVL(SC7.C7_NUMIMP, ' ')                                                 AS NUM_PEDIMP, "			+ CRLF	// NUMERO PEDIDO IMPORTACAO (EIC)
+	cQuery += "NVL(SW6.W6_PO_NUM, ' ')                                                 AS INVOICE, "			+ CRLF	//invoice
+	cQuery += "SW2.W2_TIPO_EM                                                          AS MODAL, "				+ CRLF
+	cQuery += "SC7.C7_NUM                                                              AS NUM_PEDCOM, "			+ CRLF	// NUMERO PEDIDO COMPRA
+	cQuery += "SC7.C7_QUANT                                                            AS QTD_PEDCOM, "			+ CRLF	//QTD PEDIDO DE COMPRA
+	cQuery += "SC7.C7_QUJE                                                             AS QTD_JA_ENT, "			+ CRLF	//QTD JA ENTREGUE
+	cQuery += "NVL(TO_CHAR(TO_DATE(SW6.W6_DT_ETD,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS ETD, "				+ CRLF
+	cQuery += "NVL(TO_CHAR(TO_DATE(SW6.W6_DT_ETA,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS ETA, "				+ CRLF
+	cQuery += "NVL(TO_CHAR(TO_DATE(SC7.C7_DATPRF,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS DATA_ENT "			+ CRLF
+	cQuery += "FROM " + RetSqlName("SC7") + " SC7 "																+ CRLF
+	cQuery += "		LEFT JOIN " + RetSqlName("SW2") + " SW2 "													+ CRLF
+	cQuery += "			ON SW2.W2_FILIAL = '" + FwXFilial("SW2") + "' "											+ CRLF
+	cQuery += "			AND SW2.W2_PO_NUM = SC7.C7_NUMIMP "														+ CRLF
+	cQuery += "			AND SW2.D_E_L_E_T_ = ' ' "																+ CRLF	
+	cQuery += "    LEFT JOIN " + RetSqlName("SW6") + " SW6 "													+ CRLF	
+	cQuery += "        ON SW6.W6_FILIAL = '" + FwXFilial("SW6") + "' "											+ CRLF		
+	cQuery += "		   AND SW6.W6_PO_NUM = SC7.C7_NUMIMP "														+ CRLF	
+	cQuery += "        AND SW6.D_E_L_E_T_ = ' ' "																+ CRLF					
+	cQuery += "WHERE   SC7.C7_FILIAL = '" + FwXFilial("SD2") + "' "												+ CRLF	
+	cQuery += "    AND SC7.C7_QUJE <> SC7.C7_QUANT "															+ CRLF
+	cQuery += "    AND SC7.C7_QTDACLA = 0 "																		+ CRLF	
+	cQuery += "    AND SC7.C7_CONAPRO <> 'B' "																	+ CRLF		
+	cQuery += "    AND SC7.C7_TIPO = 1 "																		+ CRLF		
+	cQuery += "    AND SC7.C7_RESIDUO = ' ' "																	+ CRLF	
+	cQuery += "    AND SC7.C7_PRODUTO = '" + cProduto + "' "													+ CRLF
+	cQuery += "    AND SC7.D_E_L_E_T_ = ' ' "																	+ CRLF	
+	cQuery += "ORDER BY SC7.C7_DATPRF "																			+ CRLF	
 
 	nStatus := TCSqlExec(cQuery)
 
@@ -872,6 +878,7 @@ Begin Sequence
 		oColumn:SetDecimal(aBrow[nPos,5])
 		oColumn:SetPicture(aBrow[nPos,6])
 		oColumn:SetEdit(.T.)
+		oColumn:nAlign := 0 // Alinhamento (0 = Esquerda, 1 = Centro, 2 = Direita)
 		oBrowseHist:SetColumns({oColumn})
 
 	Next
