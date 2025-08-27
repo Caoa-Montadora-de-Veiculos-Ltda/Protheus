@@ -28,12 +28,15 @@ Rdmake 	responsavel pelo cadastro de autorização de Remessas
 --------------------------------------------------------------------------------------*/
 
 /*Iniciando sua função*/ 
-Function U_ZATAF31A()
+Function U_ZFATF31A()
 Local _aArea 		:= GetArea()					As ARRAY
 Local _cUsrSol		:= RetCodUsr()					As CHARACTER
 Local _oBrowse										As OBJECT
 
 Begin Sequence
+	INCLUI  := .F. 
+	ALTERA 	:= .F.
+
 	//Verificar liberação Usuário e se executa na Empresa/Filial
   	DBSELECTAREA('ZZR')	// Cadastro solitação aprovação Remessa
  	_oBrowse := FWMBrowse():New()
@@ -64,12 +67,15 @@ Begin Sequence
 	_oBrowse:SetWalkThru(.F.)	
 	//Adiciona um filtro ao browse
 	//_oBrowse:SetFilterDefault( "ZZR_SOLTPA NOT IN  ('A','R') AND ZZR_USUSOL = '"+_cUsrSol+"'" 
-	_oBrowse:SetFilterDefault( "ZZR_USUSOL = '"+_cUsrSol+"' AND ZZR_STATUS = '2' " 
+	_oBrowse:SetFilterDefault( "ZZR_USUSOL == '"+_cUsrSol+"' .AND. ZZR_STATUS == '2' " )
 
 	//Desliga a exibição dos detalhes
 	_oBrowse:DisableDetails()
     //Ativamos a classe
 	_oBrowse:Activate()
+	_oTimer := TTimer():New(30000, {|| _oBrowse:ForceRefresh() }, _oBrowse )
+	_oTimer:Activate()
+
 End Sequence
 RestArea(_aArea)
 Return Nil
@@ -111,7 +117,7 @@ Begin Sequence
 	ZZR->ZZR_SOLTPA		:= "A"
 	ZZR->ZZR_SOLAPR		:= RetCodUsr()
 	ZZR->ZZR_SOLDTA		:= Date()
-	ZZR->ZZR_HSSOLA		:= SubsTr(Time(),1,5) 	//ZZR_SOLHSA
+	//ZZR->ZZR_SOLHSA		:= SubsTr(Time(),1,5) 	
 	//Gravar msgem na Trilha Solicitação	
 	ZZR->ZZR_OBSMOV 	:= Upper(_cMsg) + CRLF + AllTrim(ZZR->ZZR_OBSMOV)
 	ZZR->(MsUnlock())
@@ -124,8 +130,13 @@ Begin Sequence
 		Help( ,,"ATENCAO", , _cMsg,1,0)
 	Endif
 End Sequence 
-	Endif 		
 
 Return Nil
 
 
+/*
+ If SA2->(DbSeek(FWxFilial('SA2') + "F00002"))
+        SetFunName("MATA020")
+        FWExecView('Visualizacao Teste', 'MATA020', MODEL_OPERATION_VIEW)
+        SetFunName(cFunBkp)
+*/

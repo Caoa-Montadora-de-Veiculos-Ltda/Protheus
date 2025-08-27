@@ -148,6 +148,7 @@ Begin Sequence
 	_oStr1:SetProperty("ZZR_CONDPG" , MODEL_FIELD_VALID, {|x| fValidPre(x) } )
 	_oStr1:SetProperty("ZZR_OBS" 	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
 	_oStr1:SetProperty("ZZR_TRANSP" , MODEL_FIELD_VALID, {|x| fValidPre(x) } )
+	_oStr1:SetProperty("ZZR_CC" 	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
 
     _oStr1:SetProperty('ZZR_NUM' , MODEL_FIELD_INIT,{||ZFNumZZR()} )
 
@@ -242,6 +243,7 @@ Begin Sequence
 		_oStr1:SetProperty('ZZR_DTRCLI'	,MVC_VIEW_CANCHANGE,.F.)
 		_oStr1:SetProperty('ZZR_OBS'	,MVC_VIEW_CANCHANGE,.F.)
 		_oStr1:SetProperty('ZZR_OBSMOV'	,MVC_VIEW_CANCHANGE,.F.)
+		_oStr1:SetProperty('ZZR_CC'		,MVC_VIEW_CANCHANGE,.F.)
 
 		_aRet := FWGetSX5( _cChaveMotivo, ZZR->ZZR_MOTIVO )  
 		//If Len(_aRet) > 0   //Localizou no _aRet[3] consta os campos a descrição é no aret[3,4]
@@ -522,6 +524,12 @@ Begin Sequence
 			Aadd(_aMsg, "Data Retorno do Cliente "+DtoC(_xCpoVld)+" não pode ser menor que a dataAtual !")
 			Break 
 		Endif	
+	ElseIf 'ZZR_CC' $ _xCampo  
+		_xCpoVld 	:= _oModel:GetValue("ZZR_CC")
+		//Verifica se existe grupo de aprovação para este centro de custo
+		If !Empty( _xCpoVld ) .And. !ZFPesqCCSCR(_xCpoVld, @_aMsg)
+			Break 
+		Endif	
 	Endif
 	_lRet := .T. 
 
@@ -572,7 +580,8 @@ Begin Sequence
 	Aadd(_aValid, "ZZR_VALOR")
 	Aadd(_aValid, "ZZR_DTRCLI")
 	Aadd(_aValid, "ZZR_CHASSI")
-	
+	Aadd(_aValid, "ZZR_CC")
+
 	//Validar se os campos estão preenchido pois devido a uma estratagia de inclusão e alteração nem todos os campos são obrigatorios		
 	For _nPos := 1 To Len(_aValid)
 		If !FValidPre( _oModelZZR, _aValid[_nPos], _nOpc )
@@ -595,8 +604,8 @@ Static Function FValidCommit()
 Local _oModel 		:= FWModelActive() 											As OBJECT
 Local _nOpc        	:= _oModel:GetOperation()									AS NUMERIC
 Local _lRet      	:= .T.														As LOGICAL
-Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))				As CHARACTER
-Local _cGrupoApv   	:= AllTrim(SuperGetMv("CAOA_NFR10", .F., "000010"))			As CHARACTER
+//Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))				As CHARACTER
+//Local _cGrupoApv   	:= AllTrim(SuperGetMv("CAOA_NFR10", .F., "000010"))			As CHARACTER
 Local _cMsg																		As CHARACTER
 
 //Local _cObsNf																	As CHARACTER	
@@ -1883,6 +1892,10 @@ Local _cNum			:= ZZR->(StrZero(0,TamSX3("ZZR_NUM")[1]))		As CHARACTER
 	If Select(_cAliasPesq) <> 0
 		(_cAliasPesq)->(DbCloseArea())
 	Endif
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
 Return _cNumRemessa
 
 
@@ -1987,6 +2000,36 @@ If Select((_cAliasPesq)) <> 0
 	Ferase(_cAliasPesq+GetDBExtension())
 Endif 
 Return _lRet 
+
+//Verificar se para Centro de Custo tenho Alçada
+Static Function ZFPesqCCSCR( _cCCusto, _aMsg )
+Local _cAliasPesq  	:= GetNextAlias()										As CHARACTER
+Local _lRet 		:= .T. 
+
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		SELECT 	ISNULL( MAX(SAL.R_E_C_N_O_), 0)  AS  NREGSAL
+		FROM  	%Table:SAL% SAL
+		JOIN %Table:DBL% DBL
+			ON  DBL.%NotDel% 
+			AND DBL.DBL_FILIAL 	= %xFilial:DBL%
+			AND DBL.DBL_GRUPO	= SAL.AL_COD
+			AND DBL.DBL_CC		= %Exp:_cCCusto% 
+		WHERE 	SAL.%notDel% 
+			AND SAL.AL_FILIAL 	= %xFilial:SAL%
+			AND SAL.AL_DOCZR	= 'T'
+			AND SAL.AL_MSBLQL  <> '1'
+	EndSql
+	if (_cAliasPesq)->(Eof()) .OR. (_cAliasPesq)->NREGSAL
+		Aadd(_aMsg, "Não existe cadastro para Aprovadores neste centro de Custo "+ _cCCusto)
+		_lRet := .F. 
+	Endif 
+If Select(_cAliasPesq) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+Endif
+Return _lRet 
+
+
+
 
 
 
