@@ -50,6 +50,7 @@ Local lAlpha        := .F.
 Local cCondAlp      := SuperGetMv('CMV_CODALF',.F.," ")
 Local cEntrega		:= ""
 Local cHawb			:= ""
+Local _nRegSF1		:= 0
 
 	//Avalia cliente nota de entrada e saida
 	If Alltrim(aNota[4]) == "1" .Or. (aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0")
@@ -259,7 +260,7 @@ Local _cAliasPesq	:= GetNextAlias()				As Character
 Local _cLeft		:= ""							As Character
 Local _cCampos		:= ""							As Character
 
-Local _nRegSF1										As Numeric
+Local _nRegSF1		:= 0							As Numeric
 
 Local _aRet 		:= {}							As Array
 
