@@ -9,14 +9,14 @@
 
 /*---------------------------------------------------------------------------------------
 {Protheus.doc} ZATAF31A
-Rdmake 	responsavel pelo cadastro de autorização de Remessas
+Rdmake 	responsavel pelo autorização de Remessas por parte do Solicitanta 
 @class    	Nao Informado
 @from       Nao Informado
 @param      Nao Informado
 @attrib    	Nao Informado
 @protected  Nao Informado
 @author     DAC Denilso 
-@single		02/07/2025
+@single		27/08/2025
 @version    Nao Informado
 @since      Nao Informado  
 @return    	Logico
@@ -26,7 +26,6 @@ Rdmake 	responsavel pelo cadastro de autorização de Remessas
 @menu       Nao Informado
 @history    
 --------------------------------------------------------------------------------------*/
-
 /*Iniciando sua função*/ 
 Function U_ZFATF31A()
 Local _aArea 		:= GetArea()					As ARRAY
@@ -40,7 +39,7 @@ Begin Sequence
 	//Verificar liberação Usuário e se executa na Empresa/Filial
   	DBSELECTAREA('ZZR')	// Cadastro solitação aprovação Remessa
  	_oBrowse := FWMBrowse():New()
-	_oBrowse:SetMenuDef("ZATAF31A")
+	_oBrowse:SetMenuDef("ZFATF31A")
 	//Definimos o título que será exibido como método SetDescription
 	_oBrowse:SetDescription("Aprovação Solicitação de Remessa de Veículos")
     //Definimos a tabela que será exibida na Browse utilizando o método SetAlias
@@ -67,14 +66,14 @@ Begin Sequence
 	_oBrowse:SetWalkThru(.F.)	
 	//Adiciona um filtro ao browse
 	//_oBrowse:SetFilterDefault( "ZZR_SOLTPA NOT IN  ('A','R') AND ZZR_USUSOL = '"+_cUsrSol+"'" 
-	_oBrowse:SetFilterDefault( "ZZR_USUSOL == '"+_cUsrSol+"' .AND. ZZR_STATUS == '2' " )
+	_oBrowse:SetFilterDefault( "ZZR_USUSOL == '"+_cUsrSol+"' .AND. ZZR_STATUS == '2' .AND. AllTrim(ZZR_SOLAPR) == '' " )
 
 	//Desliga a exibição dos detalhes
 	_oBrowse:DisableDetails()
     //Ativamos a classe
 	_oBrowse:Activate()
-	_oTimer := TTimer():New(30000, {|| _oBrowse:ForceRefresh() }, _oBrowse )
-	_oTimer:Activate()
+	//_oTimer := TTimer():New(30000, {|| _oBrowse:ForceRefresh() }, _oBrowse )
+	//_oTimer:Activate()
 
 End Sequence
 RestArea(_aArea)
@@ -95,48 +94,89 @@ Return _aRotina
 
 
 /*/{Protheus.doc} ZFATF031NFR
-Função responsavel por criar Solicitação de Remessa
+Função responsavel por Aprovar Solicitação de Remessa
 @type function
 @author 	DAC- Denilso
 @since 		08/07/2025
 @version 	1.0
 /*/
 Function U_ZFT31APR()
-Local aButtons 																	As ARRAY
-Local _cMsg		:= ""															As CHARACTER
+Local _cMsg			:= ""														As CHARACTER
 Local _cGrupoApv   	:= AllTrim(SuperGetMv("CAOA_NFR10", .F., "000010"))			As CHARACTER
+Local _cTpdocPar   	:= SuperGetMv("CAOA_NFR09", .F., "ZR")						As CHARACTER
+Local _cStatus   	:= ""														As CHARACTER
+Local _lRet 		:= .F. 														As LOGICAL
+Local _nRegZZR 		:= ZZR->(Recno())											AS NUMERIC
+Local _aMsg			:= {}														As ARRAY
+Local _nPos																		As NUMERIC
 
 Begin Sequence 
- 	aButtons := {{.F.,Nil},{.F.,Nil},{.F.,Nil},{.T.,Nil},{.T.,Nil},{.T.,Nil},{.T.,"Salvar"},{.T.,"Cancelar"},{.T.,Nil},{.T.,Nil},{.T.,Nil},{.T.,Nil},{.T.,Nil},{.T.,Nil}}
-	FWExecView('Aprovação Solicitacao de Remessa Veiculo','ZFATF031_MVC', MODEL_OPERATION_VIEW, , { || .T. }, , ,aButtons )
-	If !FWAlertYesNo( "Confirma a Aprovação de Remessa", 'ZFT31APR' )
+	If Empty(ZZR->ZZR_CC)
+		Aadd(_aMsg, "Solicitacao de Remessa nao esta informada Centro de Custo !" )
+		_cStatus := "1"   //problemas verificar
 		Break 
 	Endif 
- 	RecLock("ZZR", .F.)
-	_cMsg := "Solicitante Aprovou Remessa em "+DtoC(Date())+" "+SubsTr(Time(),1,5)
-	ZZR->ZZR_SOLTPA		:= "A"
-	ZZR->ZZR_SOLAPR		:= RetCodUsr()
-	ZZR->ZZR_SOLDTA		:= Date()
-	//ZZR->ZZR_SOLHSA		:= SubsTr(Time(),1,5) 	
-	//Gravar msgem na Trilha Solicitação	
-	ZZR->ZZR_OBSMOV 	:= Upper(_cMsg) + CRLF + AllTrim(ZZR->ZZR_OBSMOV)
-	ZZR->(MsUnlock())
 
-	If !U_ZGENSCR(ZZR->ZZR_NUM, _cTpdocPar, _cGrupoApv, ZZR->ZZR_OBS)
-		_cMsg 	:= "Não gerou processo de Aprovacao !"
- 		RecLock("ZZR", .F.)
-		ZZR->ZZR_OBSMOV 	:= Upper(_cMsg) + CRLF + AllTrim(ZZR->ZZR_OBSMOV)
-		ZZR->(MsUnlock())
-		Help( ,,"ATENCAO", , _cMsg,1,0)
+ 	//aButtons := {{.F.,Nil},{.F.,Nil},{.F.,Nil},{.T.,Nil},{.T.,Nil},{.T.,Nil},{.T.,"Salvar"},{.T.,"Cancelar"},{.T.,Nil},{.T.,Nil},{.T.,Nil},{.T.,Nil},{.T.,Nil},{.T.,Nil}}
+    //SetFunName("ZFATF031_MVC")
+	//FWExecView('Aprovação Solicitacao de Remessa Veiculo','ZFATF031_MVC', MODEL_OPERATION_VIEW, , { || .T. }, , ,aButtons )
+	FWExecView('Aprovação Solicitacao de Remessa Veiculo','ZFATF031_MVC', MODEL_OPERATION_VIEW )
+	If !FWAlertYesNo( "Confirma a Aprovação da Solicitação de Remessa", 'ZFT31APR' )
+		Break 
+	Endif 
+	_lRet := .T. 
+	Begin Transaction 
+		_lRet := U_ZGENSCR(ZZR->ZZR_NUM, _cTpdocPar, _cGrupoApv, ZZR->ZZR_OBS)
+	End Transaction
+	ZZR->(DbGoto(_nRegZZR))
+	If _lRet
+		Aadd(_aMsg, "Solicitante Aprovou Solicitacao Remessa em "+DtoC(Date())+" "+SubsTr(Time(),1,5))
+	Else 
+		_cStatus := "1"   //problemas verificar
+		Aadd(_aMsg, "Nao gerou processo de Aprovacao, ocorreu erro na gravaçao !")
 	Endif
 End Sequence 
+If Len(_aMsg) > 0
+	_cMens := "Ref. Aprovacao Solicitante para Solicitacao Remessa em "+DtoC(Date())+" "+SubsTr(Time(),1,5) 
+	For _nPos := 1 To Len(_aMsg)
+		_cMens += CRLF + _aMsg[_nPos]
+	Next 
+	U_ZFT31ZZR("A", /*Pedido*/, /*Nota*/, /*Serie*/, /*Chassi*/,_cStatus, _cMsg)
+    U_ZGenConOut("ZFATF031 "+_cMens,"ZFATF31A")
+	FWAlertWarning(_cMens,"ATENCAO")
+Endif 
 
 Return Nil
 
 
-/*
- If SA2->(DbSeek(FWxFilial('SA2') + "F00002"))
-        SetFunName("MATA020")
-        FWExecView('Visualizacao Teste', 'MATA020', MODEL_OPERATION_VIEW)
-        SetFunName(cFunBkp)
-*/
+
+/*/{Protheus.doc} U_ZFT31REP
+Função responsavel Reprovar Solicitação de Remessa
+@type function
+@author 	DAC- Denilso
+@since 		28/07/2025
+@version 	1.0
+/*/
+Function U_ZFT31REP()
+Local _cMsg			:= ""														As CHARACTER
+Local _aMsg			:= {}														As ARRAY
+Local _nPos																		As NUMERIC
+
+Begin Sequence 
+	FWExecView('Aprovação Solicitacao de Remessa Veiculo','ZFATF031_MVC', MODEL_OPERATION_VIEW )
+	If !FWAlertYesNo( "Confirma a Rejeicao da Solicitação de Remessa", 'ZFT31APR' )
+		Break 
+	Endif 
+	_cStatus := "7"   //problemas verificar
+	Aadd(_aMsg, "Solicitante Rejeitou a Solicitacao de Remessa!")
+End Sequence 
+If Len(_aMsg) > 0
+	_cMens := "Ref. Rejeicao Solicitante para Solicitacao Remessa em "+DtoC(Date())+" "+SubsTr(Time(),1,5)
+	For _nPos := 1 To Len(_aMsg)
+		_cMens += CRLF + _aMsg[_nPos]
+	Next 
+	U_ZFT31ZZR("R", /*Pedido*/, /*Nota*/, /*Serie*/, /*Chassi*/,_cStatus, _cMsg)
+    U_ZGenConOut("ZFATF031 "+_cMens,"ZFATF31A")
+	FWAlertWarning(_cMens,"ATENCAO")
+Endif 
+Return Nil
