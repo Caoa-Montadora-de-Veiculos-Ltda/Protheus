@@ -40,6 +40,11 @@ Local nUlt      := 0
 //Local nX         As Numeric //Loop Control
 //Local lExecuta  := SuperGetMV( "CMV_PEC053"  ,,.F.) //Se .T. não pode usar
 
+Private _cTipoPedSeg  := GetMV( "CMV_PEC010" )   //Grupo a ser aplicado no desconto do Tipo Seguro
+Private _cTipoPedEme  := GetMV( "CMV_PEC011" )   //Grupo a ser aplicado no desconto do Tipo Emergencial
+Private _nDesSeg   := GetMV( "CMV_PEC012" )   //% a ser aplicado no desconto do Tipo Seguro
+Private _nAcrsEmer := GetMV( "CMV_PEC013" )   //% a ser aplicado no acréscimo do Tipo Emergencial
+
 Private _cChave	 := "ZPECF042"
 Private _cChave008 := "ZPECF008"
 Private cFilAnt	 := xFilial("VS1")
@@ -57,7 +62,9 @@ Private cFilAnt	 := xFilial("VS1")
    AAdd(aStruct, {"CO3_RANK"  , "C", TamSX3("CO3_RANK"  )[01]  , TamSX3("CO3_RANK"  )[02]})     //Rank Prioridade
    AAdd(aStruct, {"AB8_LOCAL" , "C", TamSX3("AB8_LOCAL" )[01]  , TamSX3("AB8_LOCAL" )[02]})    //Armazem Picking
    AAdd(aStruct, {"AA3_STAANT", "C", TamSX3("AA3_STAANT")[01]  , TamSX3("AA3_STAANT")[02]})   //Codigo de Integração RGLOG
-   
+   AAdd(aStruct, {"PACRESC"   , "N", 03                        , 00})   //Codigo de Integração RGLOG
+   AAdd(aStruct, {"PDECRES"   , "N", 03                        , 00})   //Codigo de Integração RGLOG
+
    //Set Columns
    aColumns := {}
    aFilter  := {}
@@ -130,6 +137,20 @@ Private cFilAnt	 := xFilial("VS1")
    oColumn:SetSize(06)
    aAdd(aColumns, oColumn)
 
+   oColumn := FWBrwColumn():New()
+   oColumn:SetType("N")
+   oColumn:SetData( &("{||"+aStruct[9][1]+"}") )
+   oColumn:SetTitle("% Desc Seguro")
+   oColumn:SetSize(06)
+   aAdd(aColumns, oColumn)
+
+   oColumn := FWBrwColumn():New()
+   oColumn:SetType("N")
+   oColumn:SetData( &("{||"+aStruct[10][1]+"}") )
+   oColumn:SetTitle("% Acres Emerg")
+   oColumn:SetSize(06)
+   aAdd(aColumns, oColumn)
+   
    //Busca os tipos de pedidos na VX5
    cQuery := "SELECT VX5.VX5_CHAVE, VX5.VX5_CODIGO, VX5.VX5_DESCRI "
    cQuery += "FROM " + RetSqlName("VX5") + " VX5 "
@@ -150,7 +171,8 @@ Private cFilAnt	 := xFilial("VS1")
       If (RecLock(cAliasTMP, .T.))
          (cAliasTMP)->NUMREG      := nOrder
          //(cAliasTMP)->VX5_CHAVE  := (cAliasQry)->VX5_CHAVE
-         (cAliasTMP)->VX5_CODIGO := (cAliasQry)->VX5_CODIGO  
+         (cAliasTMP)->VX5_CODIGO := (cAliasQry)->VX5_CODIGO
+         (cAliasTMP)->MH2_TIPO_COD := (cAliasQry)->VX5_CODIGO    
    	   (cAliasTMP)->VX5_DESCRI := (cAliasQry)->VX5_DESCRI
          (cAliasTMP)->(MsUnlock())
       EndIf
@@ -167,6 +189,23 @@ Private cFilAnt	 := xFilial("VS1")
 		DbSelectArea("VX5")
 		VX5->(DbSetOrder(1))
 		VX5->(DbGoTop())
+
+      IF Alltrim((cAliasTMP)->MH2_TIPO_COD) $ _cTipoPedSeg
+			If (RecLock(cAliasTMP, .T.))
+				(cAliasTMP)->PDECRES := _cTipoPedSeg
+				(cAliasTMP)->(MsUnlock())
+			EndIf
+      ELSEIF Alltrim((cAliasTMP)->MH2_TIPO) $ _cTipoPedEme
+        	If (RecLock(cAliasTMP, .T.))
+				(cAliasTMP)->PACRESC  := _nAcrsEmer
+				(cAliasTMP)->(MsUnlock())
+			EndIf
+		ENDIF
+
+
+
+
+
 
 		If (VX5->(DbSeek(xFilial("VX5")+"Z02"+(cAliasTMP)->VX5_CODIGO)))
 			If (RecLock(cAliasTMP, .F.))
@@ -244,6 +283,8 @@ Private cFilAnt	 := xFilial("VS1")
       (cAliasTMP)->(DBSkip())
    EndDo
 
+
+
    //Orçamento que não agrupa picking
    DBSelectArea(cAliasTMP)
    (cAliasTMP)->(DbGoTop())
@@ -273,6 +314,7 @@ Private cFilAnt	 := xFilial("VS1")
    (cAliasTMP)->(DbGoBottom())
 
    nUlt = val((cAliasTMP)->VX5_CODIGO) + 1
+
     //Monta Browse
    (cAliasTMP)->(DbGoTop())
  
@@ -322,6 +364,7 @@ Private cDePara   := (cAliasTMP)->AA3_STAANT
 Private cDePara1  := Iif(_nOpcx == 1 , SPACE(02), (cAliasTMP)->AA3_STAANT)
 Private cArm02    := Iif(_nOpcx == 1 , SPACE(04), (cAliasTMP)->AB8_LOCAL) //(cAliasTMP)->AB8_LOCAL
 Private cAgrupa   := (cAliasTMP)->VS1_XPICKI
+
 
 Begin Sequence
 
@@ -417,7 +460,26 @@ Begin Sequence
       Else
        	@ _nLin, 130 SAY oDesFP VAr cDePara SIZE 75, 08  Of pixel of _oDlg PIXEL FONT _oCourierNw
       Endif
-      
+
+	   _nLin += 20
+	   @ _nLin, 13 SAY '% - Desc Seguro:' PIXEL Of _oDlg  PIXEL FONT _oCourierNw
+      IF _nOpcx == 1 .or. _nOpcx == 2
+         @ _nLin, 130 MSGET _nDesSeg picture "999" WHEN .T. SIZE 75, 08 pixel   Of _oDlg PIXEL FONT _oCourierNw
+      Else
+       	@ _nLin, 130 SAY oDesFP VAr _nDesSeg SIZE 75, 08  Of pixel of _oDlg PIXEL FONT _oCourierNw
+      Endif
+
+	   _nLin += 20
+	   @ _nLin, 13 SAY '% - Acres Emer:' PIXEL Of _oDlg  PIXEL FONT _oCourierNw
+      IF _nOpcx == 1 .or. _nOpcx == 2
+         @ _nLin, 130 MSGET _nAcrsEmer picture "999" WHEN .T. SIZE 75, 08 pixel   Of _oDlg PIXEL FONT _oCourierNw
+      Else
+       	@ _nLin, 130 SAY oDesFP VAr _nAcrsEmer SIZE 75, 08  Of pixel of _oDlg PIXEL FONT _oCourierNw
+      Endif
+
+
+
+
       _nLin += 30
       if  _nOpcx = 4
 	      @ _nLin, 100 BMPBUTTON TYPE 1 ACTION (ZPECF042D()/*,_oDlg:End()*/) OBJECT oButtOK
