@@ -50,6 +50,7 @@ Local lAlpha        := .F.
 Local cCondAlp      := SuperGetMv('CMV_CODALF',.F.," ")
 Local cEntrega		:= ""
 Local cHawb			:= ""
+Local _nRegSF1		:= 0
 
 	//Avalia cliente nota de entrada e saida
 	If Alltrim(aNota[4]) == "1" .Or. (aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0")
@@ -96,10 +97,11 @@ Local cHawb			:= ""
 			EndIf
 		Endif
 	Endif 
-	cMensCli += Upper(cEntrega)
-
+	If !Empty(cEntrega)
+		cMensCli += Upper(cEntrega)
+	Endif 
 	// Monta mensagem específica para importação
-	//ConOut('aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999"')
+	//ConOut('aNota[5] $ "N" .And. Alltgit pullrim(aNota[4]) == "0" .And. aDest[7] == "99999"')
 	If aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999" //.And. !(cEicMsg2 $ cMensCli)
 		ZCARMSGIMP(@aProd, aNota, aComb, @aEspVol, @aDetPag, @cMensCli, @cMensFis, cCodCli, cLoja)
 	Else  
@@ -258,7 +260,7 @@ Local _cAliasPesq	:= GetNextAlias()				As Character
 Local _cLeft		:= ""							As Character
 Local _cCampos		:= ""							As Character
 
-Local _nRegSF1										As Numeric
+Local _nRegSF1		:= 0							As Numeric
 
 Local _aRet 		:= {}							As Array
 
