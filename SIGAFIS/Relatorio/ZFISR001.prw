@@ -150,7 +150,7 @@ Static Function zRel0001(cArquivo)
 	cQuery += " FT_BASEINS, FT_ALIQINS, D1_ABATINS, D1_AVLINSS, FT_VALINS, C7_NUM, FT_FORMUL, " + CRLF
 	cQuery += " D1_BASEISS, D1_ALIQISS, D1_ABATISS, D1_ABATMAT, D1_VALISS, FT_CODBCC, FT_INDNTFR, " + CRLF
 	cQuery += " D1_VALFRE, D1_DESPESA, D1_CUSTO, D1_SEGURO, D1_VALACRS, D1_II, FT_ICMSCOM, D1_TNATREC, D1_CONHEC, " + CRLF
-	cQuery += " D1_PESO, FT_MVALPIS, FT_MVALCOF, W6_DTREG_D, W6_DI_NUM, 
+	cQuery += " D1_PESO, FT_MVALPIS, FT_MVALCOF, W6_DTREG_D, W6_DI_NUM, SFT.R_E_C_N_O_ SFTREC, 
 	
 	
 	cQuery += "( Select SYD.YD_PER_II from " + RetSqlName("SYD") + " SYD " + CRLF
@@ -297,7 +297,7 @@ Static Function zRel0001(cArquivo)
 	cQuery += " 			FT_BASEICM, FT_ALIQICM, FT_VALICM , FT_CTIPI  , FT_CSTPIS , FT_CSTCOF , FT_VALINS , FT_CHVNFE , " + CRLF
 	cQuery += " 			FT_BASEIPI, FT_ALIQIPI, FT_VALIPI , FT_ARETPIS, FT_ARETCOF, FT_VRETPIS, FT_VRETCOF, FT_BRETPIS, FT_BRETCSL, FT_ARETCSL, FT_VRETCSL, " + CRLF
 	cQuery += " 			FT_BASEPIS, FT_ALIQPIS, FT_VALPIS , FT_ALIQPS3, FT_VALPS3 , FT_CLASFIS, FT_BASERET, FT_ICMSRET, " + CRLF
-	cQuery += " 			FT_BASECOF, FT_ALIQCOF, FT_VALCOF , FT_DIFAL  , FT_BASECF3, FT_ALIQCF3, FT_VALCF3 , FT_BASEPS3, " + CRLF
+	cQuery += " 			FT_BASECOF, FT_ALIQCOF, FT_VALCOF , FT_DIFAL  , FT_BASECF3, FT_ALIQCF3, FT_VALCF3 , FT_BASEPS3,  SFT.R_E_C_N_O_," + CRLF
 	cQuery += " 			FT_BASEIRR, FT_ALIQIRR, FT_VALIRR , FT_BASECSL, FT_ALIQCSL, FT_VALCSL ," + CRLF
 	
 	cQuery += " 			F3_OUTRIPI, F3_ISENIPI, F3_OUTRICM, F3_ISENICM, " + CRLF
@@ -484,6 +484,7 @@ Static Function zRel0001(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Gera Duplicata"				,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Taxa Cambial"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chassi"				    	,1	,1	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SFTREC"						,3	,1	,.F.	) // Right - Number
 		
 		// Conta quantos registros existem, e seta no tamanho da régua.
 		ProcRegua( nTotReg )
@@ -846,7 +847,8 @@ Static Function zRel0001(cArquivo)
 														cMsgSefaz,;    //--Msgn Sefaz		
 														Alltrim( (cAliasTRB)->F4_DUPLIC ),;	//--Gera Duplicata 
 														(cAliasTRB)->W9_TX_FOB ,;	//--Taxa Cambial  		
-														(cAliasTRB)->D1_CHASSI })	//--Taxa Cambial  												     														 
+														(cAliasTRB)->D1_CHASSI ,;  // Chassi
+														(cAliasTRB)->SFTREC })	//--R_e_c_n_o											     														 
 			(cAliasTRB)->(DbSkip())
 		EndDo
 
@@ -1074,7 +1076,7 @@ Static Function zRel0002(cArquivo)
 	cQuery += " FT_BASEINS,FT_ALIQINS,D2_ABATINS,FT_VALINS, D2_UM, D2_QUANT, "												+ CRLF
 	cQuery += " D2_BASEISS,D2_ALIQISS,D2_ABATISS,D2_ABATMAT,D2_VALISS, D2_ITEMCC, "											+ CRLF
 	cQuery += " FT_BASECSL,FT_ALIQCSL,FT_VALCSL, D2_CUSTO1, VRK_CHASSI, VRJ_CODCLI, VRJ_LOJA, C6_XVLCOM, "					+ CRLF
-	cQuery += " C6_TNATREC, C6_NFORI, C6_FILIAL, C6_NUM, VV3_TIPVEN, VV3_DESCRI, VRJ_CLIRET, VRK_OPCION,D2_DESCZFR , D2_VRDICMS " + CRLF
+	cQuery += " C6_TNATREC, C6_NFORI, C6_FILIAL, C6_NUM, VV3_TIPVEN, VV3_DESCRI, VRJ_CLIRET, VRK_OPCION,D2_DESCZFR , D2_VRDICMS, SFT.R_E_C_N_O_ SFTREC " + CRLF
 	cQuery += " FROM   " + RetSQLName("SD2") + " SD2 " 																		+ CRLF
 	
 	cQuery += "	INNER JOIN " + RetSQLName("SF2") + " SF2 "																+ CRLF
@@ -1196,7 +1198,7 @@ Static Function zRel0002(cArquivo)
 	cQuery += " D2_BASIMP6,D2_ALQIMP6,D2_VALIMP6,   " 																		+ CRLF
 	cQuery += " D2_BASIMP5,D2_ALQIMP5,D2_VALIMP5,   " 																		+ CRLF
 	cQuery += " FT_BASEPIS,FT_ALIQPIS,FT_VALPIS, F2_TOTFED, F2_TOTEST, " 													+ CRLF
-	cQuery += " FT_BASECOF,FT_ALIQCOF,FT_VALCOF, FT_BASECF3, FT_ALIQCF3, FT_VALCF3, FT_BASEPS3, FT_ALIQPS3, FT_VALPS3, "	+ CRLF
+	cQuery += " FT_BASECOF,FT_ALIQCOF,FT_VALCOF, FT_BASECF3, FT_ALIQCF3, FT_VALCF3, FT_BASEPS3, FT_ALIQPS3, FT_VALPS3, SFT.R_E_C_N_O_, "	+ CRLF
 	cQuery += " FT_BASEIRR,FT_ALIQIRR,FT_VALIRR, F3_OUTRIPI, F3_ISENIPI, F3_OUTRICM, F3_ISENICM,  "							+ CRLF
 	cQuery += " FT_BASEINS,FT_ALIQINS,D2_ABATINS,FT_VALINS, D2_UM, D2_QUANT, "												+ CRLF
 	cQuery += " D2_BASEISS,D2_ALIQISS,D2_ABATISS,D2_ABATMAT,D2_VALISS, D2_ITEMCC, "											+ CRLF
@@ -1364,6 +1366,7 @@ Static Function zRel0002(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Mensagem NFS"					,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Vlr. Aprox. dos Tributos"		,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Gera Duplicata"				,2	,1	,.F.	) // Center - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SFTREC"						,3	,1	,.F.	) // Right - Number
 
 		// Conta quantos registros existem, e seta no tamanho da régua.
 		ProcRegua( nTotReg )
@@ -1737,7 +1740,8 @@ Static Function zRel0002(cArquivo)
 														cMenPad,;                    //--Mens. Padrão
 														cMensNFS,;                   //--Mensagem NFS	
 														(cAliasTRB)->( F2_TOTFED + F2_TOTEST ),;  //--Vlr. Aprox. dos Tributos	
-														Alltrim( (cAliasTRB)->F4_DUPLIC ) })	  //--Gera Duplicata   												    
+														Alltrim( (cAliasTRB)->F4_DUPLIC ),;  //--Gera Duplicata   
+														(cAliasTRB)->SFTREC})	 												    
 			(cAliasTRB)->(DbSkip())
 		EndDo
 
