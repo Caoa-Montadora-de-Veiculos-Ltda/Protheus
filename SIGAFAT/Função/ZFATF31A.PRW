@@ -66,7 +66,7 @@ Begin Sequence
 	_oBrowse:SetWalkThru(.F.)	
 	//Adiciona um filtro ao browse
 	//_oBrowse:SetFilterDefault( "ZZR_SOLTPA NOT IN  ('A','R') AND ZZR_USUSOL = '"+_cUsrSol+"'" 
-	_oBrowse:SetFilterDefault( "ZZR_USUSOL == '"+_cUsrSol+"' .AND. ZZR_STATUS == '2' .AND. AllTrim(ZZR_SOLAPR) == '' " )
+	_oBrowse:SetFilterDefault( "ZZR_USUSOL == '"+_cUsrSol+"' .AND. ZZR_STATUS == '2' .AND. ZZR_SOLAPR == ' ' " )
 
 	//Desliga a exibição dos detalhes
 	_oBrowse:DisableDetails()

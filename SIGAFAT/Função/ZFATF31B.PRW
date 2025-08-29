@@ -84,11 +84,11 @@ Begin sequence
     Endif 
 
 	If _lRejeitado 
-		ZFAT31ESol( _nRegDoc, _lRejeitado)  //Enviar Email para o Solicitante 
+		U_ZFT31ESol( _nRegDoc, "R")  //Enviar Email para o Solicitante 
 		Break
 	//Caso não tenha mais itens a serem aprovados enviar e-mail para solicitante e sair
 	ElseIf (_cAliasPesq)->(Eof()) .And. !Empty(ZZR->ZZR_DTLIB)
-		ZFAT31ESol( _nRegDoc )  //Enviar Email para o Solicitante 
+		U_ZFT31ESol( _nRegDoc, "A" )  //Enviar Email para o Solicitante 
 		Break
 	Endif 
 
@@ -128,7 +128,7 @@ Begin sequence
         If lEnviado
             SCR->(DbGoto(_nRegSCR))
 	        If SCR->(RecLock("SCR",.F.))
-                SCR->CR_XSOLIC 	:= SCR->CR_USER
+                SCR->CR_XSOLIC 	:= ZZR->ZZR_USUSOL //SCR->CR_USER
 				SCR->CR_STATUS  := '02'
                 SCR->(MsUnlock())
             Endif
@@ -365,6 +365,105 @@ End Sequence
 Return _lEnvia
 
 
+//Envia E-mail para Solicitante
+Function U_ZFT31ESol( _nRegZZR, _cStatus )   //Enviar Email para o Solicitante 
+Local _aMsg 													As ARRAY
+Local _lEnviado													As LOGICAL
+Local _lAprovado 	:= .F.										As LOGICAL
+Local _lRejeitado 	:= .F.										As LOGICAL
+Local _cAssunto		:= ""										As CHARACTER
+Local _cEmails													As CHARACTER
+Local _cObs														As CHARACTER
+Local _lMens 		:= IsBlind()                                As LOGICAL
+Local _nRegSCR		:= 0 										As NUMERIC
+
+Default _nRegZZR	:= 0
+Default _cStatus 	:= "" 
+
+	If _cStatus == "A"
+		_cAssunto   := "APROVADOR APROVOU  SOLICITACAO REMESSA DE VEICULO "+ZZR->ZZR_NUM+" EM "+DtoC(ZZR->ZZR_DTLIB)+" "+ZZR->ZZR_HRLIB 
+		_lAprovado	:= .T.
+	ElseIf _cStatus == "R"
+		_cAssunto   := "APROVADOR REJEITOU SOLICITACAO REMESSA DE VEICULO "+ZZR->ZZR_NUM+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5) 
+		_lRejeitado	:= .T.
+	ElseIf _cStatus == "S"
+		_cAssunto   := "SOLICITANTE APROVAR SOLICITACAO REMESSA DE VEICULO "+ZZR->ZZR_NUM+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5) 
+	Endif 
+	ZZR->(DbGoto(_nRegZZR))
+    _cEmails    := AllTrim(UsrRetMail(ZZR->ZZR_USUSOL))
+	//Gravar msgem na Trilha Solicitação	
+	//FAtuNFSZZR(/*Tipo*/, /*Pedido*/, /*Nota*/, /*Serie*/, /*Chassi*/, /*Status*/, _cMens)
+	If !Empty(_cEmails)
+		U_ZFT31TEX( _lAprovado, _nRegZZR, _nRegSCR, _lRejeitado)
+		_aMsg := U_ZFT31TEX( _lAprovado, _nRegZZR, _nRegSCR)
+    	_lEnviado := U_ZFT31ENS( ZZR->ZZR_USUSOL, _aMsg, AllTrim(ZZR->ZZR_NUM), ZZR->ZZR_PRODUT, _cAssunto, _cEmails, /*_cEMailCopia*/, /*_aAnexos*/,  _lMens)
+	Else 
+		_lEnviado := .F. 
+    	_cEmails    := ZZR->ZZR_USUSOL  //Acrescento codigo para gerar informação
+	Endif 
+	_cObs 	:= If(_lEnviado, "Enviado","Não foi possivel enviar")+"  e-mail para "+_cEmails+", referente  Aprovacao de Envio Remessa "+ZZR->ZZR_NUM+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+	U_ZFT31ZZR(/*Tipo*/, /*Pedido*/, /*Nota*/, /*Serie*/, /*Chassi*/, /*Status*/,  Upper(_cObs))
+
+Return Nil
+
+//Receber dados para chamar fiuncionalidade  para gerar texto
+Function U_ZFT31TEX( _laprovado, _nRegZZR, _nRegSCR, _lRejeitado)
+Local _aMsg			:= {}													As ARRAY
+Local _cObs																	As CHARACTER
+Local _cCorExt																As CHARACTER
+Local _cNumDoc																As CHARACTER
+Local _cUsuAprov	:= ""													As CHARACTER
+Local _cNomeAprov	:= ""													As CHARACTER
+Local _cChaveMotivo	:= AllTrim(SuperGetMv('CAOA_NFR11',.F.,"SR"))	        As CHARACTER
+
+Default _laprovado  := .F. 
+Default _nRegZZR 	:= 0
+Default _nRegSCR	:= 0
+Default _lRejeitado := .F. 
+
+Begin Sequence 
+	If 	_nRegZZR == 0  //erro não pode acontecer
+		Break 
+	Else 
+		ZZR->(DbGoto(_nRegZZR))
+		_cUsuAprov := ZZR->ZZR_USUAPR
+	Endif 	
+	If _nRegSCR > 0
+		SCR->(DbGoto(_nRegSCR))
+		_cUsuAprov 	:= SCR->CR_USER
+	ElseIf AllTrim(SCR->CR_NUM) = AllTrim(ZZR->ZZR_NUM)
+		_cUsuAprov 	:= SCR->CR_USER
+	Endif 
+	_cNumDoc := ZZR->ZZR_NUM
+	_cNomeAprov := Upper(AllTrim(FwGetUserName(_cUsuAprov))) //Retorna o nome completo do usuário  __cUserId
+
+    //If Empty(SCR->CR_XSOLIC) //Implementado quando enviado o WF Atualizar campo CR_XSOLIC no caso de Envio de Remessa 
+	VV1->(MsSeek(FwXFilial("VV1")+ZZR->ZZR_CHASSI))
+	VV2->(MsSeek(FwxFilial("Vv2")+VV1->VV1_CODMAR+VV1->VV1_MODVEI+VV1->VV1_SEGMOD))
+	SB1->(MsSeek(FWxFilial("SB1")+ZZR->ZZR_PRODUT))
+	SA1->(MsSeek(FWxFilial("SB1")+ZZR->ZZR_CODCLI+ZZR->ZZR_LOJCLI))
+    SX5->(MsSeek(FWxFilial("SX5") + _cChaveMotivo +ZZR->ZZR_MOTIVO ))		//Tabela DJ é ref operação 
+	_cObs 		:= ZZR->ZZR_OBS + CRLF
+	_cCorExt	:= AllTrim( GetAdvFVal("VVC","VVC_DESCR",xFilial( "VVC" ) + VV2->VV2_CODMAR + VV2->VV2_COREXT, 1, "") )
+	If _lRejeitado
+        Aadd(_aMsg, "SOLICITACAO REJEITADA: "			+_cNumDoc) 
+	ElseIf _laprovado
+    	Aadd(_aMsg, "SOLICITACAO aprovado : "			+_cNumDoc) 
+	Else 
+        Aadd(_aMsg, "SOLICITACAO AGUARDANDO APROVAÇÃO: "+_cNumDoc) 
+	Endif 
+    Aadd(_aMsg, "DATA DA SOLICITACAO: "			+ Dtoc(ZZR->ZZR_DTINC)+ " " + ZZR->ZZR_HRINC) 
+	Aadd(_aMsg, "SOLICITANTE: "					+ ZZR->ZZR_USUSOL+"-"+Upper(AllTrim(FwGetUserName(ZZR->ZZR_USUSOL))))  
+	Aadd(_aMsg, "VEICULO: "						+ ZZR->ZZR_CHASSI+" - "+AllTrim(SB1->B1_DESC)+"     "+_cCorExt )
+	Aadd(_aMsg, "MODELO: "						+ VV2->VV2_DESMOD+" ANO/MODELO "+TransForm(ZZR->ZZR_FABMOD, "@R 9999/9999")  )
+    Aadd(_aMsg, "DESTINADO AO CLIENTE: "		+ ZZR->ZZR_CODCLI+"-"+ZZR->ZZR_LOJCLI+" "+AllTrim(SA1->A1_NOME)+" "+AllTrim(SA1->A1_END)+" "+AllTrim(SA1->A1_MUN)+"-"+AllTrim(SA1->A1_EST)   )   
+	Aadd(_aMsg, "JUSTIFICATIVA: "				+ AllTrim(Upper(_cObs))) 
+	Aadd(_aMsg, "MOTIVO := "					+ AllTrim(Upper(SX5->X5_DESCRI)))
+	//If !_laprovado .And. AllTrim(SCR->CR_NUM) = AllTrim(ZZR->ZZR_NUM) 
+    Aadd(_aMsg, "APROVADOR RESPONSAVEL "	+ _cUsuAprov+"-"+_cNomeAprov )   
+	//Endif 
+End Sequecne 
+Return _aMsg
 
 
 ////////////////////////////////////////////////////////////////

@@ -31,7 +31,7 @@ Local lServ := .F.
 //Criação de Parâmetro para Remessa de Veicuo 
 
 /* Filtro da rotina onde o ponto de entra ira selecionar as series das notas */
-Local _xcRotina := SuperGetmv("ZCD_FILSER",,"MATA410|MATA460|VEIA060|VEIXA011|ZFATF019|MATA461|ZFT031NR")
+Local _xcRotina := SuperGetmv("ZCD_FILSER",,"MATA410|MATA460|VEIA060|VEIXA011|ZFATF019|MATA461|U_ZFT031NR")
 
 If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
     If AllTrim(FWFilial()) == "2001" //Barueri CD
