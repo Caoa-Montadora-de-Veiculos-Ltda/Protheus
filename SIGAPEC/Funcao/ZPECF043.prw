@@ -70,7 +70,8 @@ Begin Sequence
 		// Botão para processar o calculo da sugestão de compras
 		//oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestão de Compras", "Aguarde..."	)  },,,, .F., 2 )
 		// Botão para histórico de vendas
-		oBrowse:AddButton("Data de Entrega"  	, { || FwMsgRun(,{ | _oSay | ProcCom( @_oSay) } , "Buscando datas de entrega", "Aguarde..."	)  },,,, .F., 2 )
+		oBrowse:AddButton("Pedidos de Compra"  	, { || FwMsgRun(,{ | _oSay | ProcCom( @_oSay) } , "Localizando Pedidos de Compra", "Aguarde..."	)  },,,, .F., 2 )
+		oBrowse:AddButton("Fechar",{|| MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
 		// Botão para produtos similares
 		//oBrowse:AddButton("Similares"  	, { || FWMsgRun(,{ | _oSay | ZPECF30ITS() 		}, "Itens Relacionados"	, "Localizando"				) },,,, .F., 2 )
 
@@ -727,13 +728,13 @@ Return Max(nMeses, 0) // Garante que o retorno seja sempre 0 ou maior
 /*/
 Static Function ProcCom(_oSay)
 
-Local cProduto	:= (cAliasSai)->B1_COD	// Obtém o código do produto posicionado
-Local cTitulo	:= "Data de entrega - Produto: " + cProduto // SC7->C7_DATPRF
+Local cProduto	:= AllTrim((cAliasSai)->B1_COD)	// Obtém o código do produto posicionado
+Local cTitulo	:= "Pedidos de Compra - Produto: " + cProduto // SC7->C7_DATPRF
 Local oColumn
 
 Local aBrow		:= {}
 Local oBrowseHist
-Local cAliasHist := GetNextAlias()
+Local cAliasComp := GetNextAlias()
     
 Local cQuery	:= ""
 Local cTable	:= ""
@@ -750,28 +751,31 @@ Begin Sequence
         Return
     EndIf
 
-	_nPeriodo	:= DtoS(_aRet[8])	// Busca pedidos até a data...
+	//_nPeriodo	:= DtoS(_aRet[8])	// Busca pedidos até a data...
 
-	If !Empty(cAliasHist) .And. Select((cAliasHist)) <> 0
+	If !Empty(cAliasComp) .And. Select((cAliasComp)) <> 0
 
-		(cAliasHist)->(DbCloseArea())
-		Ferase(cAliasHist+GetDBExtension())
+		(cAliasComp)->(DbCloseArea())
+		Ferase(cAliasComp+GetDBExtension())
 
 	Endif
 
 	aCampos := {}
     // Define os campos para o browse
-	//			  { Alias[1] , Campo[2]		, Tipo[3]					, Titulo[4]					, Tamanho[5]				, Decimal[6] 				, Pict[7]	, Browse[8]	}
-    AAdd(aCampos, {""		 , "PRODUTO"	, TamSx3("B1_COD")[3]		, "Produto"					, TamSx3("B1_COD")[1]		, TamSx3("B1_COD")[2]		,			, .T.		})	// [1] Data
-    AAdd(aCampos, {""		 , "NUM_PEDIMP"	, TamSx3("C7_NUMIMP")[3]	, "Nº Pedido Import"		, TamSx3("C7_NUMIMP")[1]	, TamSx3("C7_NUMIMP")[2]	,			, .T.		})	// [2] Quantidade
-	AAdd(aCampos, {""		 , "INVOICE"	, TamSx3("W6_PO_NUM")[3]	, "Nº Invoice"				, TamSx3("W6_PO_NUM")[1]	, TamSx3("W6_PO_NUM")[2]	,			, .T.		})	// [3] Valor
-	AAdd(aCampos, {""		 , "MODAL"		, TamSx3("W2_TIPO_EM")[3]	, "Modal"					, TamSx3("W2_TIPO_EM")[1]	, TamSx3("W2_TIPO_EM")[2]	,			, .T.		})	// [4] Modal
-	AAdd(aCampos, {""		 , "NUM_PEDCOM"	, TamSx3("C7_NUM")[3]		, "Nº Pedido Compra"		, TamSx3("C7_NUM")[1]		, TamSx3("C7_NUM")[2]		,			, .T.		})	// [5] Nº Pedido Compra
-	AAdd(aCampos, {""		 , "QTD_PEDCOM"	, TamSx3("C7_QUANT")[3]		, "Qtd Pedido Compra"		, TamSx3("C7_QUANT")[1]		, TamSx3("C7_QUANT")[2]		,			, .T.		})	// [6] Qtd Pedido Compra
-	AAdd(aCampos, {""		 , "QTD_JA_ENT"	, TamSx3("C7_QUJE")[3]		, "Qtd Já Entregue"			, TamSx3("C7_QUJE")[1]		, TamSx3("C7_QUJE")[2]		,			, .T.		})	// [7] Qtd Já Entregue
-	AAdd(aCampos, {""		 , "ETD"		, "C"						, "ETD"						, 10						, 0							,			, .T.		})	// [8] ETD
-	AAdd(aCampos, {""		 , "ETA"		, "C"						, "ETA"						, 10						, 0							,			, .T.		})	// [9] ETA
-	AAdd(aCampos, {""		 , "DATA_ENT"	, "C"						, "Data Prevista Entrega"	, 10						, 0							,			, .T.		})	// [10] Data Entrega
+	//			  { Alias[1] , Campo[2]		, Tipo[3]					, Titulo[4]						, Tamanho[5]				, Decimal[6] 				, Pict[7]	, Browse[8]	}
+	Aadd(aCampos, { ""		 , "PRODUTO"	, TamSx3("B1_COD")[3]		, "Produto"						, TamSx3("B1_COD")[1]		, TamSx3("B1_COD")[2]		,			, .T.		})	// [1] Produto						
+	Aadd(aCampos, { ""		 , "NUM_PEDCOM"	, TamSx3("C7_NUM")[3]		, "Nº Pedido de Compra"			, TamSx3("C7_NUM")[1]		, TamSx3("C7_NUM")[2]		,			, .T.		})	// [2] Nº Pedido Compra				
+	Aadd(aCampos, { ""		 , "EMISSAO_PE" , "C"						, "Emissão Pedido de Compra"	, 10						, 0							,			, .T.		})	// [3] Data Emissão Pedido Compra	
+	Aadd(aCampos, { ""		 , "DATALIB"	, "C"						, "Aprovação Pedido de Compra"	, 10						, 0							,			, .T.		})	// [4] Data Entrega					
+	Aadd(aCampos, { ""		 , "QTD_PEDCOM"	, TamSx3("C7_QUANT")[3]		, "Quantidade Pedido de Compra"	, TamSx3("C7_QUANT")[1]		, TamSx3("C7_QUANT")[2]		,			, .T.		})	// [5] Qtd Pedido Compra				
+	Aadd(aCampos, { ""		 , "QTD_JA_ENT"	, TamSx3("C7_QUJE")[3]		, "Quantidade Entregue"			, TamSx3("C7_QUJE")[1]		, TamSx3("C7_QUJE")[2]		,			, .T.		})	// [6] Qtd Já Entregue				
+	Aadd(aCampos, { ""		 , "NUM_PEDIMP"	, TamSx3("C7_NUMIMP")[3]	, "Nº P.O."						, TamSx3("C7_NUMIMP")[1]	, TamSx3("C7_NUMIMP")[2]	,			, .T.		})	// [7] Numero Pedido Importacao		
+
+	// Criar outra tela para mostrar os dados de importação
+//	Aadd(aCampos, {	""		 , "INVOICE"	, TamSx3("EW4_INVOIC")[3]	, "Invoice"						, TamSx3("EW4_INVOIC")[1]	, TamSx3("EW4_INVOIC")[2]	,			, .T.		})	// [8] Invoice						
+//	Aadd(aCampos, { ""		 , "MODAL"		, TamSx3("W2_TIPO_EM")[3]	, "Modal"						, TamSx3("W2_TIPO_EM")[1]	, TamSx3("W2_TIPO_EM")[2]	,			, .T.		})	// [9] Modal							
+//	Aadd(aCampos, { ""		 , "ETD"		, "C"						, "ETD"							, 10						, 0							,			, .T.		})	// [10] ETD							
+//	Aadd(aCampos, { ""		 , "ETA"		, "C"						, "ETA"							, 10						, 0							,			, .T.		})	// [11] ETA							
 
 	aBrow	:= {}	// Apresenta no Browse
 	aStru	:= {}	// Estrutura do Banco
@@ -799,7 +803,7 @@ Begin Sequence
     oTable := FWTemporaryTable():New()
     oTable:SetFields(aStru)
     oTable:Create()
-    cAliasHist := oTable:GetAlias()
+    cAliasComp := oTable:GetAlias()
 
 	cTable := oTable:GetRealName()
 
@@ -812,37 +816,51 @@ Begin Sequence
 			cQuery += ", "
 		EndIf
     NEXT nPos
-    cQuery += ") "																						+ CRLF	
+    cQuery += ") "																							+ CRLF	
     // Monta a consulta SQL para buscar o histórico de vendas
-	cQuery += "SELECT "																							+ CRLF
-	cQuery += "SC7.C7_PRODUTO                                                          AS PRODUTO, "			+ CRLF	// CODIGO DO PRODUTO
-	cQuery += "NVL(SC7.C7_NUMIMP, ' ')                                                 AS NUM_PEDIMP, "			+ CRLF	// NUMERO PEDIDO IMPORTACAO (EIC)
-	cQuery += "NVL(SW6.W6_PO_NUM, ' ')                                                 AS INVOICE, "			+ CRLF	//invoice
-	cQuery += "SW2.W2_TIPO_EM                                                          AS MODAL, "				+ CRLF
-	cQuery += "SC7.C7_NUM                                                              AS NUM_PEDCOM, "			+ CRLF	// NUMERO PEDIDO COMPRA
-	cQuery += "SC7.C7_QUANT                                                            AS QTD_PEDCOM, "			+ CRLF	//QTD PEDIDO DE COMPRA
-	cQuery += "SC7.C7_QUJE                                                             AS QTD_JA_ENT, "			+ CRLF	//QTD JA ENTREGUE
-	cQuery += "NVL(TO_CHAR(TO_DATE(SW6.W6_DT_ETD,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS ETD, "				+ CRLF
-	cQuery += "NVL(TO_CHAR(TO_DATE(SW6.W6_DT_ETA,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS ETA, "				+ CRLF
-	cQuery += "NVL(TO_CHAR(TO_DATE(SC7.C7_DATPRF,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS DATA_ENT "			+ CRLF
-	cQuery += "FROM " + RetSqlName("SC7") + " SC7 "																+ CRLF
-	cQuery += "		LEFT JOIN " + RetSqlName("SW2") + " SW2 "													+ CRLF
-	cQuery += "			ON SW2.W2_FILIAL = '" + FwXFilial("SW2") + "' "											+ CRLF
-	cQuery += "			AND SW2.W2_PO_NUM = SC7.C7_NUMIMP "														+ CRLF
-	cQuery += "			AND SW2.D_E_L_E_T_ = ' ' "																+ CRLF	
-	cQuery += "    LEFT JOIN " + RetSqlName("SW6") + " SW6 "													+ CRLF	
-	cQuery += "        ON SW6.W6_FILIAL = '" + FwXFilial("SW6") + "' "											+ CRLF		
-	cQuery += "		   AND SW6.W6_PO_NUM = SC7.C7_NUMIMP "														+ CRLF	
-	cQuery += "        AND SW6.D_E_L_E_T_ = ' ' "																+ CRLF					
-	cQuery += "WHERE   SC7.C7_FILIAL = '" + FwXFilial("SD2") + "' "												+ CRLF	
-	cQuery += "    AND SC7.C7_QUJE <> SC7.C7_QUANT "															+ CRLF
-	cQuery += "    AND SC7.C7_QTDACLA = 0 "																		+ CRLF	
-	cQuery += "    AND SC7.C7_CONAPRO <> 'B' "																	+ CRLF		
-	cQuery += "    AND SC7.C7_TIPO = 1 "																		+ CRLF		
-	cQuery += "    AND SC7.C7_RESIDUO = ' ' "																	+ CRLF	
-	cQuery += "    AND SC7.C7_PRODUTO = '" + cProduto + "' "													+ CRLF
-	cQuery += "    AND SC7.D_E_L_E_T_ = ' ' "																	+ CRLF	
-	cQuery += "ORDER BY SC7.C7_DATPRF "																			+ CRLF	
+    cQuery += "SELECT "																						+ CRLF
+    cQuery += "SC7.C7_PRODUTO                                                          AS PRODUTO, "		+ CRLF // [1] Produto						
+    cQuery += "SC7.C7_NUM                                                              AS NUM_PEDCOM, "		+ CRLF // [2] Nº Pedido Compra				
+    cQuery += "NVL(TO_CHAR(TO_DATE(SC7.C7_EMISSAO,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')     AS EMISSAO_PE, "		+ CRLF // [3] Data Emissão Pedido Compra	
+    cQuery += "NVL(TO_CHAR(TO_DATE(SCR.CR_DATALIB,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')     AS DATALIB, "		+ CRLF // [4] Data Liberacao Pedido					
+    cQuery += "SC7.C7_QUANT                                                            AS QTD_PEDCOM, "		+ CRLF // [5] Qtd Pedido Compra				
+    cQuery += "SC7.C7_QUJE                                                             AS QTD_JA_ENT, "		+ CRLF // [6] Qtd Já Entregue				
+    cQuery += "NVL(SC7.C7_NUMIMP, ' ')                                                 AS NUM_PEDIMP "		+ CRLF // [7] Numero Pedido Importacao		
+//    cQuery += "NVL(EW4.EW4_INVOIC, ' ')                                                AS INVOICE, "		+ CRLF // [8] Invoice						
+//    cQuery += "SW2.W2_TIPO_EM                                                          AS MODAL, "			+ CRLF // [9] Modal							
+//    cQuery += "NVL(TO_CHAR(TO_DATE(SW6.W6_DT_ETD,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS ETD, "			+ CRLF // [10] ETD							
+//    cQuery += "NVL(TO_CHAR(TO_DATE(SW6.W6_DT_ETA,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS ETA "				+ CRLF // [11] ETA							
+    cQuery += "FROM " + RetSqlName("SC7") + " SC7 "															+ CRLF
+    cQuery += "    LEFT JOIN "																				+ CRLF
+    cQuery += "        ( "																					+ CRLF
+    cQuery += "            SELECT CR_NUM, MAX(CR_DATALIB) AS CR_DATALIB "									+ CRLF
+    cQuery += "            FROM " + RetSqlName("SCR") + " "													+ CRLF
+    cQuery += "            WHERE CR_FILIAL = '" + FwXFilial("SCR") + "' "									+ CRLF
+    cQuery += "                AND D_E_L_E_T_ = ' ' "														+ CRLF
+    cQuery += "            GROUP BY CR_NUM "																+ CRLF
+    cQuery += "        ) SCR "																				+ CRLF
+    cQuery += "        ON SCR.CR_NUM = SC7.C7_NUM "															+ CRLF
+//    cQuery += "    LEFT JOIN " + RetSqlName("SW2") + " SW2 "												+ CRLF
+//    cQuery += "        ON SW2.W2_FILIAL = '" + FwXFilial("SW2") + "' "										+ CRLF
+//    cQuery += "        AND SW2.W2_PO_NUM = SC7.C7_NUMIMP "													+ CRLF
+//    cQuery += "        AND SW2.D_E_L_E_T_ = ' ' "															+ CRLF
+//    cQuery += "    LEFT JOIN " + RetSqlName("SW6") + " SW6 "												+ CRLF
+//    cQuery += "        ON SW6.W6_FILIAL = '" + FwXFilial("SW6") + "' "										+ CRLF
+//    cQuery += "        AND SW6.W6_PO_NUM = SC7.C7_NUMIMP "													+ CRLF
+//    cQuery += "        AND SW6.D_E_L_E_T_ = ' ' "															+ CRLF
+//    cQuery += "    LEFT JOIN " + RetSqlName("EW4") + " EW4 "												+ CRLF
+//    cQuery += "        ON EW4.EW4_FILIAL = '" + FwXFilial("EW4") + "' "										+ CRLF
+//    cQuery += "        AND EW4.EW4_HAWB = SW6.W6_HAWB "														+ CRLF
+//    cQuery += "        AND EW4.D_E_L_E_T_ = ' ' "															+ CRLF
+    cQuery += "WHERE   SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "											+ CRLF
+    cQuery += "    AND SC7.C7_QUJE <> SC7.C7_QUANT "														+ CRLF
+    cQuery += "    AND SC7.C7_QTDACLA = 0 "																	+ CRLF
+    cQuery += "    AND SC7.C7_CONAPRO <> 'B' "																+ CRLF
+    cQuery += "    AND SC7.C7_TIPO = 1 "																	+ CRLF
+    cQuery += "    AND SC7.C7_RESIDUO = ' ' "																+ CRLF
+    cQuery += "    AND SC7.C7_PRODUTO = '" + cProduto + "' "												+ CRLF
+    cQuery += "    AND SC7.D_E_L_E_T_ = ' ' "																+ CRLF
+    cQuery += "ORDER BY SC7.C7_NUM "																		+ CRLF
 
 	nStatus := TCSqlExec(cQuery)
 
@@ -853,18 +871,18 @@ Begin Sequence
 
     Endif
 
-	(cAliasHist)->(DbGoTop())
+	(cAliasComp)->(DbGoTop())
 
-	If (cAliasHist)->(Eof())
+	If (cAliasComp)->(Eof())
 
-		MSGINFO("Não existem dados de historico para o produto informado", "Atenção")
+		MSGINFO("Não existem Pedidos de Compra em aberto para o produto informado", "Atenção")
 		Break
 
 	EndIf
 
     // Cria o browse para exibir o histórico de vendas
     oBrowseHist := FWMBrowse():New()
-    oBrowseHist:SetAlias(cAliasHist)
+    oBrowseHist:SetAlias(cAliasComp)
     oBrowseHist:SetDescription(cTitulo)
 
 	// Adiciona as colunas ao browse
@@ -891,6 +909,7 @@ Begin Sequence
 
 	// Adiciona o botão "Fechar" que simula a tecla ESC (ou Enter sobre o botão Sair)
 	oBrowseHist:AddButton("Fechar",{|| MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
+	oBrowseHist:AddButton("Invoices"  	, { || FwMsgRun(,{ | _oSay | ProcInv( @_oSay, cProduto) } , "Localizando Invoices", "Aguarde..."	)  },,,, .F., 2 )
 
 	// Ativa o browse
 	oBrowseHist:Activate()
@@ -898,6 +917,204 @@ Begin Sequence
 End Sequence
 
 Return
+
+/*/{Protheus.doc} ProcInv
+	Procura as Invoices dos Pedidos de compras.
+	@type  Static Function
+	@author Victor Gisoldi Matos
+	@since 01/09/2025
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
+Static Function ProcInv(_oSay, cProduto)
+	
+Local cPrdInv	:= cProduto
+Local cTitInv	:= "Invoices - Produto: " + cPrdInv
+Local oColInv
+
+Local aBrowInv	:= {}
+Local oBrowseInv
+Local cAliasInv := GetNextAlias()
+    
+Local cQryInv	:= ""
+Local cTblInv	:= ""
+Local nPosInv	:= 0
+Local aCpsInv	:= {}
+Local aStrInv	:= {}
+Local oTblInv	:= Nil
+
+Begin Sequence
+
+    // Verifica se há um produto posicionado
+    If Empty(cPrdInv)
+        MsgStop("Nenhum produto está selecionado no momento.", "Atenção")
+        Return
+    EndIf
+
+	//_nPeriodo	:= DtoS(_aRet[8])	// Busca pedidos até a data...
+
+	If !Empty(cAliasInv) .And. Select((cAliasInv)) <> 0
+
+		(cAliasInv)->(DbCloseArea())
+		Ferase(cAliasInv+GetDBExtension())
+
+	Endif
+
+	aCpsInv := {}
+    // Define os campos para o browse
+	//			  { Alias[1] , Campo[2]		, Tipo[3]					, Titulo[4]						, Tamanho[5]				, Decimal[6] 				, Pict[7]	, Browse[8]	}
+	Aadd(aCpsInv, { ""		 , "PRODUTO"	, TamSx3("B1_COD")[3]		, "Produto"						, TamSx3("B1_COD")[1]		, TamSx3("B1_COD")[2]		,			, .F.		})	// [1] Produto						
+	Aadd(aCpsInv, { ""		 , "NUM_PEDIMP"	, TamSx3("C7_NUMIMP")[3]	, "Nº P.O."						, TamSx3("C7_NUMIMP")[1]	, TamSx3("C7_NUMIMP")[2]	,			, .T.		})	// [2] Numero Pedido Importacao		
+	Aadd(aCpsInv, { ""		 , "EMISSAO_PE" , "C"						, "Emissão Pedido de Compra"	, 10						, 0							,			, .T.		})	// [3] Data Emissão Pedido Compra	
+	Aadd(aCpsInv, { ""		 , "MODAL"		, "C"						, "Modal"						, 8							, 0							,			, .T.		})	// [4] Modal							
+	Aadd(aCpsInv, {	""		 , "INVOICE"	, TamSx3("EW4_INVOIC")[3]	, "Invoice"						, TamSx3("EW4_INVOIC")[1]	, TamSx3("EW4_INVOIC")[2]	,			, .T.		})	// [5] Invoice						
+	Aadd(aCpsInv, { ""		 , "ETD"		, "C"						, "ETD (Embarque)"				, 10						, 0							,			, .T.		})	// [6] ETD							
+	Aadd(aCpsInv, { ""		 , "ETA"		, "C"						, "ETA (Porto)"					, 10						, 0							,			, .T.		})	// [7] ETA							
+
+	aBrowInv	:= {}	// Apresenta no Browse
+	aStrInv		:= {}	// Estrutura do Banco
+
+    For nPosInv := 1 To Len(aCpsInv)
+
+		If aCpsInv[nPosInv,Len(aCpsInv[nPosInv])]	//Valida se a coluna irá para o Browse
+
+            Aadd(aBrowInv,{ aCpsInv[nPosInv,4],;		//titulo
+                            aCpsInv[nPosInv,2],;	//campo
+                            aCpsInv[nPosInv,3],;	//tipo
+                            aCpsInv[nPosInv,5],;	//tamanho    
+                            aCpsInv[nPosInv,6],;	//decimal
+                            aCpsInv[nPosInv,7],;	//pict
+                            "";					//Combo
+                        })
+
+        Endif
+
+        Aadd(aStrInv, { aCpsInv[nPosInv,02], aCpsInv[nPosInv,03], aCpsInv[nPosInv,05], aCpsInv[nPosInv,06] })
+
+    Next
+
+    // Cria uma tabela temporária para o alias
+    oTblInv := FWTemporaryTable():New()
+    oTblInv:SetFields(aStrInv)
+    oTblInv:Create()
+    cAliasInv := oTblInv:GetAlias()
+
+	cTblInv := oTblInv:GetRealName()
+
+	// Carrega campos da tabela temporaria
+    cQryInv := " INSERT INTO "+cTblInv+"	"								+ (Chr(13)+Chr(10))
+    cQryInv += "("
+    For nPosInv := 01 To Len(aStrInv)
+        cQryInv += aStrInv[nPosInv,1]
+		If nPosInv < Len(aStrInv)
+			cQryInv += ", "
+		EndIf
+    NEXT nPosInv
+    cQryInv += ") "																							+ CRLF	
+    // Monta a consulta SQL para buscar o histórico de vendas
+    cQryInv += "SELECT "																					+ CRLF
+    cQryInv += "SC7.C7_PRODUTO                                                          AS PRODUTO, "		+ CRLF // [1] Produto
+    cQryInv += "NVL(SC7.C7_NUMIMP, ' ')                                                 AS NUM_PEDIMP, "	+ CRLF // [2] Numero Pedido Importacao
+    cQryInv += "NVL(TO_CHAR(TO_DATE(SC7.C7_EMISSAO,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')     AS EMISSAO_PE, "	+ CRLF // [3] Data Emissão Pedido Compra
+    cQryInv += "CASE "																						+ CRLF // [4] Modal
+    cQryInv += "    WHEN SW2.W2_TIPO_EM = 'M' THEN 'Marítimo' "												+ CRLF // [4] Modal
+    cQryInv += "    WHEN SW2.W2_TIPO_EM = 'A' THEN 'Aéreo' "												+ CRLF // [4] Modal
+    cQryInv += "    ELSE ' ' "																				+ CRLF // [4] Modal
+    cQryInv += "END                                                                     AS MODAL, "			+ CRLF // [4] Modal
+    cQryInv += "NVL(EW4.EW4_INVOIC, ' ')                                                AS INVOICE, "		+ CRLF // [5] Invoice
+    cQryInv += "NVL(TO_CHAR(TO_DATE(SW6.W6_DT_ETD,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS ETD, "			+ CRLF // [6] ETD							
+    cQryInv += "NVL(TO_CHAR(TO_DATE(SW6.W6_DT_ETA,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS ETA "			+ CRLF // [7] ETA							
+    cQryInv += "FROM " + RetSqlName("SC7") + " SC7 "														+ CRLF
+    cQryInv += "    LEFT JOIN "																				+ CRLF
+    cQryInv += "        ( "																					+ CRLF
+    cQryInv += "            SELECT CR_NUM, MAX(CR_DATALIB) AS CR_DATALIB "									+ CRLF
+    cQryInv += "            FROM " + RetSqlName("SCR") + " "												+ CRLF
+    cQryInv += "            WHERE CR_FILIAL = '" + FwXFilial("SCR") + "' "									+ CRLF
+    cQryInv += "                AND D_E_L_E_T_ = ' ' "														+ CRLF
+    cQryInv += "            GROUP BY CR_NUM "																+ CRLF
+    cQryInv += "        ) SCR "																				+ CRLF
+    cQryInv += "        ON SCR.CR_NUM = SC7.C7_NUM "														+ CRLF
+    cQryInv += "    LEFT JOIN " + RetSqlName("SW2") + " SW2 "												+ CRLF
+    cQryInv += "        ON SW2.W2_FILIAL = '" + FwXFilial("SW2") + "' "										+ CRLF
+    cQryInv += "        AND SW2.W2_PO_NUM = SC7.C7_NUMIMP "													+ CRLF
+    cQryInv += "        AND SW2.D_E_L_E_T_ = ' ' "															+ CRLF
+    cQryInv += "    LEFT JOIN " + RetSqlName("SW6") + " SW6 "												+ CRLF
+    cQryInv += "        ON SW6.W6_FILIAL = '" + FwXFilial("SW6") + "' "										+ CRLF
+    cQryInv += "        AND SW6.W6_PO_NUM = SC7.C7_NUMIMP "													+ CRLF
+    cQryInv += "        AND SW6.D_E_L_E_T_ = ' ' "															+ CRLF
+    cQryInv += "    LEFT JOIN " + RetSqlName("EW4") + " EW4 "												+ CRLF
+    cQryInv += "        ON EW4.EW4_FILIAL = '" + FwXFilial("EW4") + "' "									+ CRLF
+    cQryInv += "        AND EW4.EW4_HAWB = SW6.W6_HAWB "													+ CRLF
+    cQryInv += "        AND EW4.D_E_L_E_T_ = ' ' "															+ CRLF
+    cQryInv += "WHERE   SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "										+ CRLF
+    cQryInv += "    AND SC7.C7_QUJE <> SC7.C7_QUANT "														+ CRLF
+    cQryInv += "    AND SC7.C7_QTDACLA = 0 "																+ CRLF
+    cQryInv += "    AND SC7.C7_CONAPRO <> 'B' "																+ CRLF
+    cQryInv += "    AND SC7.C7_TIPO = 1 "																	+ CRLF
+    cQryInv += "    AND SC7.C7_RESIDUO = ' ' "																+ CRLF
+    cQryInv += "    AND SC7.C7_PRODUTO = '" + cPrdInv + "' "												+ CRLF
+    cQryInv += "    AND SC7.D_E_L_E_T_ = ' ' "																+ CRLF
+    cQryInv += "ORDER BY SC7.C7_NUM "																		+ CRLF
+
+	nStatus := TCSqlExec(cQryInv)
+
+	If (nStatus < 0)
+
+        MsgStop("TCSQLError() " + TCSQLError(), "Registros Cabeçalho")
+        Break    
+
+    Endif
+
+	(cAliasInv)->(DbGoTop())
+
+	If (cAliasInv)->(Eof())
+
+		MSGINFO("Não existem Invoices para o produto informado", "Atenção")
+		Break
+
+	EndIf
+
+    // Cria o browse para exibir o histórico de vendas
+    oBrowseInv := FWMBrowse():New()
+    oBrowseInv:SetAlias(cAliasInv)
+    oBrowseInv:SetDescription(cTitInv)
+
+	// Adiciona as colunas ao browse
+	For nPosInv := 1 To Len(aBrowInv)
+
+		_xValor := aBrowInv[nPosInv,2]
+		oColInv := FWBrwColumn():New()
+		oColInv:SetData(&("{ ||" + _xValor + " }"))
+		oColInv:SetTitle(aBrowInv[nPosInv,1])
+		oColInv:SetSize(aBrowInv[nPosInv,4])
+		oColInv:SetDecimal(aBrowInv[nPosInv,5])
+		oColInv:SetPicture(aBrowInv[nPosInv,6])
+		oColInv:SetEdit(.T.)
+		oColInv:nAlign := 0 // Alinhamento (0 = Esquerda, 1 = Centro, 2 = Direita)
+		oBrowseInv:SetColumns({oColInv})
+
+	Next
+
+    // Configurações adicionais do browse
+    oBrowseInv:DisableDetails()
+    oBrowseInv:SetAmbiente(.F.)
+    oBrowseInv:SetWalkThru(.F.)
+    oBrowseInv:ForceQuitButton()
+
+	// Adiciona o botão "Fechar" que simula a tecla ESC (ou Enter sobre o botão Sair)
+	oBrowseInv:AddButton("Fechar",{|| MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
+	//oBrowseInv:AddButton("Invoices"  	, { || FwMsgRun(,{ | _oSay | ProcInv( @_oSay, cProduto) } , "Localizando Invoices", "Aguarde..."	)  },,,, .F., 2 )
+
+	// Ativa o browse
+	oBrowseInv:Activate()
+
+End Sequence
+
+Return 
 
 /*/{Protheus.doc} ZPECF30ITS
 //itens Similar 
