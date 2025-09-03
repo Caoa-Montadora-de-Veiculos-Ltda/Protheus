@@ -40,7 +40,7 @@ User Function ZWSR007(_cAglutina, _cPicking, _lDataEnv, _cEmpresa, _cFilial, _aM
 
 	Begin Sequence
 
-		//se nÃ£o For pro JOB	
+		//se Não For pro JOB	
 		If _lJob 
 
 			//Tratar abertura da empresa conforme enviado no parametro
@@ -60,7 +60,7 @@ User Function ZWSR007(_cAglutina, _cPicking, _lDataEnv, _cEmpresa, _cFilial, _aM
 		Else
 
 			_nRegVS1	:= VS1->(Recno())
-			FwMsgRun(, {|_oSay| _lRet := ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv , _oSay)}, "Envio de separaÃ§Ã£o", "Por favor aguarde...")
+			FwMsgRun(, {|_oSay| _lRet := ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv , _oSay)}, "Envio de separação", "Por favor aguarde...")
 			VS1->(DbGoto(_nRegVS1))
 
 		EndIf
@@ -114,14 +114,14 @@ Begin Sequence
 	EndIf
 	/*
 	If Empty(_cPicking) .and.  Empty(_cAglutina)
-		Aadd(_aMsgRet, {302,"NÃ£o informado Picking e ou Onda para envio SeparaÃ§Ã£o "}) 
+		Aadd(_aMsgRet, {302,"Não informado Picking e ou Onda para envio separação "}) 
 		_lRet := .F.
 		Break
 	EndIf
 	*/
 	//Caso tenha sido informado o numero do picking 
-	//foi implementado para posterior reenvio do picking caso seja necessÃ¡rio
-	//da forma em que esta o select exige ainda aglutinaÃ§Ã£o caso queira reenviar o picking mas Ã© possivel alterar para nÃ£o estar atrelado a aglutinaÃ§Ã£o  
+	//foi implementado para posterior reenvio do picking caso seja Necessário
+	//da forma em que esta o select exige ainda aglutinaÃ§Ã£o caso queira reenviar o picking mas Ã© possivel alterar para Não estar atrelado a aglutinaÃ§Ã£o  
 	If !Empty(_cPicking)
 		_cWhere :=  " VS1.VS1_XPICKI = '"+_cPicking+"' "
 	Else
@@ -168,12 +168,12 @@ Begin Sequence
 		/*
 
 		*/
-	_lProcessou := .F.  //indica que passou pelo processamento e nÃ£o serÃ¡ tratado nas msg de erros acima
+	_lProcessou := .F.  //indica que passou pelo processamento e Não serÃ¡ tratado nas msg de erros acima
 	_aMsgRet 	:= {}
 
 	If (_cAlias)->(Eof())
 
-		Aadd(_aMsgRet, {200,"NÃ£o localizados registros para envio SeparaÃ§Ã£o "}) 
+		Aadd(_aMsgRet, {200,"Não localizados registros para envio Separação "}) 
 		_lRet	:= .F.
 		Break
 
@@ -182,6 +182,7 @@ Begin Sequence
 	//::SetContentType('application/json')
 	//_oJson := JsonObject():new()
 	//_oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto
+	
 	While (_cAlias)->(!Eof())
 
 		VS1->(DbGoto((_cAlias)->NREGVS1))  
@@ -197,7 +198,7 @@ Begin Sequence
 
 		If ! _lDataEnv .and. !Empty(VS1->VS1_XDTEPI)  
 
-			Aadd(_aMsgRet, {301,"OrÃ§amento "+VS1->VS1_NUMORC+" com envio jÃ¡ informado ref, Picking "+_cPicking+" para envio SeparaÃ§Ã£o "}) 
+			Aadd(_aMsgRet, {301,"Orçamento "+VS1->VS1_NUMORC+" com envio já informado ref, Picking "+_cPicking+" para envio Separação "}) 
 			_lRet	:= .F.
 			Break
 
@@ -216,13 +217,13 @@ Begin Sequence
 
 		If !SZK->(DbSeek(XFilial("SZK")+_cPicking))
 
-			Aadd(_aMsgRet, {301,"Problemas no envio RG LOG NÃ£o localizados registros CabeÃ§alho Picking "+_cPicking+" para envio SeparaÃ§Ã£o "}) 
+			Aadd(_aMsgRet, {301,"Problemas no envio RG LOG Não localizados registros Cabeçalho Picking "+_cPicking+" para envio Separação "}) 
 			_lRet	:= .F.
 			Break
 
 		Endif	
 
-		//Caso nÃ£o seja processamento em job chamo para liberar o processo de encio	
+		//Caso Não seja processamento em job chamo para liberar o processo de encio	
 		If !_lJob //Else
 
 			StartJob("U_XFUNIPOSTO",GetEnvServer(),.F.,VS1->VS1_NUMORC, cEmpAnt, cFilAnt, /*_nReprocessado*/, /*_oSay*/)
@@ -331,8 +332,8 @@ Begin Sequence
 		EndIf
 
 		_aNumOrc := {}
-		//Guardo orÃ§amentos para poder agrupar os produtos nos itens
-		//desta forma passo os orÃ§amentos que ja foram enviados em ZWSR007ITE enviara somente VS3 nesta funÃ§Ã£o conforme numero do picking
+		//Guardo Orçamentos para poder agrupar os produtos nos itens
+		//desta forma passo os Orçamentos que ja foram enviados em ZWSR007ITE enviara somente VS3 nesta funÃ§Ã£o conforme numero do picking
 		_cObs := "Pick "+AllTrim(_cPicking)+" ref.orc.fases " 
 
 		While (_cAlias)->(!Eof()) .And. (_cAlias)->VS1_XPICKI == _cPicking 
@@ -342,18 +343,18 @@ Begin Sequence
 			If  _nPos == 0 .and. (_cAlias)->NREGVS1 > 0
 
 				Aadd(_aNumOrc,{(_cAlias)->VS1_NUMORC,(_cAlias)->NREGVS1})
-				//_cObs += AllTrim( (_cAlias)->VS1_NUMORC )+" "  //NÃ£o sera necessÃ¡rio mandar serÃ¡ tratado no SC5 conforme alinhado com ZÃ© DAC  22/02/2022 
+				//_cObs += AllTrim( (_cAlias)->VS1_NUMORC )+" "  //Não sera Necessário mandar serÃ¡ tratado no SC5 conforme alinhado com ZÃ© DAC  22/02/2022 
 			
 			EndIf
 
 			//-- Guardo recnos para gravaÃ§Ã£o do VS1_PICKI em todos os registros da VS1
 			//-- em caso de sucesso na integraÃ§Ã£o do pedido - Fagner - 07/01/2021
-			//Aadd( aRecVS1, (_cAlias)->NREGVS1)  //Retirado nÃ£o Ã© necessÃ¡rio _aNumorc ja possui numero de registro DAC 03/02/2022
+			//Aadd( aRecVS1, (_cAlias)->NREGVS1)  //Retirado Não Ã© Necessário _aNumorc ja possui numero de registro DAC 03/02/2022
 			(_cAlias)->(DbSkip())
 
 		EndDo
 
-		_lProcessou := .T.  //indica que passou pelo processamento e nÃ£o serÃ¡ tratado nas msg de erros acima
+		_lProcessou := .T.  //indica que passou pelo processamento e Não serÃ¡ tratado nas msg de erros acima
 		_lRet := ZWSRENVPOS( _oJson, _oSay, _lJob)
 		ZWSR007AOP(_aNumOrc, _cPicking, _lRet, _cObs, _oJson )
 		//Caso ja tenha entrado sem informaÃ§Ã£o do picking deverÃ¡ zerar o numero do picking para criar um sequencial
@@ -371,9 +372,9 @@ End Sequence
 
 If !_lProcessou .and. Len(_aMsgRet) > 0 
 
-	_cObs := "PROBLEMAS NO ENVIO RG LOG [ZWSR007], NÃƒO ENVIADO PICKING "+ _cPicking + " em " + DtoC(Date())+ SubsTr(Time(),1,5) +CRLF
+	_cObs := "PROBLEMAS NO ENVIO RG LOG [ZWSR007], NÃO ENVIADO PICKING "+ _cPicking + " em " + DtoC(Date())+ SubsTr(Time(),1,5) +CRLF
 
-	If _aMsgRet[1,1] == 200  //Caso nÃ£o tenha localizado registro
+	If _aMsgRet[1,1] == 200  //Caso Não tenha localizado registro
 
 		_cObs += " - "+_aMsgRet[1,2] + CRLF
 		Conout(_cObs)
@@ -433,7 +434,7 @@ Local _nSeq
 Begin Sequence
 
 	//FaÃ§o um Select para agrupar por quantidade
-	//Ajustado GROUP BY nÃ£o pode ser de item e sequencia
+	//Ajustado GROUP BY Não pode ser de item e sequencia
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporÃ¡rio 
 
 		SELECT	VS3.VS3_CODITE, 
@@ -454,7 +455,7 @@ Begin Sequence
 
     	//adiciono retorno em branco
 		Aadd(_aItens,JsonObject():new())
-		Aadd(_aMsgRet, {301,"Problemas envio RG LOG, NÃ£o localizados registros relacionados aos itens para envio SeparaÃ§Ã£o "}) 
+		Aadd(_aMsgRet, {301,"Problemas envio RG LOG, Não localizados registros relacionados aos itens para envio Separação "}) 
 		_lRet := .F.
 		Break	
 
@@ -465,7 +466,7 @@ Begin Sequence
 		//Controlar 
 		If (_cAliasPesq)->VS3_VALTOT <= 0
 
-			Aadd(_aMsgRet, {302,"Problemas envio RG LOG, Valores referente ao total zerados, nÃ£o serÃ¡ enviado Picking ! "}) 
+			Aadd(_aMsgRet, {302,"Problemas envio RG LOG, Valores referente ao total zerados, Não serÃ¡ enviado Picking ! "}) 
 			_lRet := .F.
 			Break	
 
@@ -527,11 +528,11 @@ Endif
 
 Return _aItens
 
-//Atualizar os orÃ§amentos com os numero do picking
+//Atualizar os Orçamentos com os numero do picking
 Static Function ZWSR007AOP(_aNumOrc, _cPicking, _lProcessado, _cObsMenNF, _oJson)
 
 Local _lRet	:= .T.
-Local _cObs	:= "[ZWSR007AOP] ENVIO SEPARAÃ‡ÃƒO PICKING "+ _cPicking +" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)+ CRLF		
+Local _cObs	:= "[ZWSR007AOP] ENVIO SEPARAÇÃO PICKING "+ _cPicking +" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)+ CRLF		
 Local _nPos
 
 Default _lProcessado 	:= .F. 
@@ -559,7 +560,7 @@ Begin Sequence
 
 	For _nPos := 1 To Len(_aNumOrc) 
 
-		VS1->(DbGoto( _aNumOrc[_nPos,2] )) // //N.OrÃ§amento [1], N.do Registro na VS1 [2]
+		VS1->(DbGoto( _aNumOrc[_nPos,2] )) // //N.Orçamento [1], N.do Registro na VS1 [2]
 
 		If VS1->(RecLock("VS1",.F.))
 
@@ -588,15 +589,15 @@ Begin Sequence
 
             	EndDo
 
-				//NÃƒO GRAVAR INFORMAÃ‡Ã•ES SERA ENVIADO NO RECEBIMENTO E NO MOMENTO DO SC5 DAC 22/02/2022
+				//NÃO GRAVAR INFORMAÃ‡Ã•ES SERA ENVIADO NO RECEBIMENTO E NO MOMENTO DO SC5 DAC 22/02/2022
 				//VS1->VS1_MENNOT := AllTrim(VS1->VS1_NUMORC) //Upper(AllTrim(_cObsMenNF))
 				//EndIf
 
 			Else
 
-				//DAC Reverter o orÃ§amento e o picking Avalidar com  JC se libera esta funcionalidade neste ponto
-				//U_XRETSTVS1(VS1->VS1_NUMORC, .F. /*_lTela*/)  //reverter orÃ§amento caso nÃ£o conseguiu enviar	
-				//NÃ£o ira voltar para o status inicial serÃ¡ implementado nova sigla de pendente no picking para aproveitar o ja processado, alinhado com ZÃ© e Rosangela DAC 06/06/2022
+				//DAC Reverter o Orçamento e o picking Avalidar com  JC se libera esta funcionalidade neste ponto
+				//U_XRETSTVS1(VS1->VS1_NUMORC, .F. /*_lTela*/)  //reverter Orçamento caso Não conseguiu enviar	
+				//Não ira voltar para o status inicial serÃ¡ implementado nova sigla de pendente no picking para aproveitar o ja processado, alinhado com ZÃ© e Rosangela DAC 06/06/2022
 				//VS1->VS1_XBO	:= "E"  //se for voltar a fase a 0 colocar xbo como erro
 				_cObs := "NÃO FOI POSSIVEL INTEGRAR PICKING COM RGLOG"+ CRLF  +_cObs
 				VS1->VS1_OBSAGL	:=  Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL) 
@@ -608,7 +609,7 @@ Begin Sequence
 			Endif
 
 			VS1->(MsUnlock())
-			//Fazer o recalculo dos valores antes de enviar para a separaÃ§Ã£o conforme solicitaÃ§Ã£o JC TOTVS
+			//Fazer o recalculo dos valores antes de enviar para a Separação conforme solicitaÃ§Ã£o JC TOTVS
 			//AJUSTADO PARA REFAZER O VALOR NO MOMENTO DE ATUALIZAR O REGISTRO DAC 06/06/2022
 
 		Else
@@ -691,7 +692,7 @@ Begin Sequence
 	if oJsRet:hasProperty("status") = .F.
 
 		_lRet := .F.
-		//Return { .F., "NÃ£o retornou Status de Processamento:" + cRes}
+		//Return { .F., "Não retornou Status de Processamento:" + cRes}
 		Aadd(_aMsgRet,{999,"Não retornou Status de Processamento:" + cRes})
 		Break
 
@@ -720,7 +721,7 @@ SetRestFault(_aMsgRet[1,1],_aMsgRet[1,2])
 
 Return _lRet
 
-//Reprocessar envio separaÃ§Ã£o para orÃ§amentos que nÃ£o gerarÃ£o picking - DAC 29/12/2021
+//Reprocessar envio Separação para Orçamentos que Não gerarÃ£o picking - DAC 29/12/2021
 User Function ZWSR007R()
 
 Local _cAliasPesq	:= GetNextAlias()   
@@ -735,8 +736,8 @@ Local _aPar			:= {}
 Local _aSays		:= {}
 Local _aButtons		:= {}
 Local _aRet    	    := {}
-Local _cCadastro    := OemToAnsi("Reprocessar envio Picking RG LOG")   //"SeparaÃ§Ã£o OrÃ§amento"
-Local _cTitle  	    := OemToAnsi("Reprocessar envio Picking")   //"SeparaÃ§Ã£o OrÃ§amento"
+Local _cCadastro    := OemToAnsi("Reprocessar envio Picking RG LOG")   //"Separação Orçamento"
+Local _cTitle  	    := OemToAnsi("Reprocessar envio Picking")   //"Separação Orçamento"
 Local _nRet			:= 0
 Local _cCodMarca	:= Space(TamSx3("VS1_XMARCA")[1]) 
 
@@ -748,11 +749,11 @@ Begin Sequence
 	aAdd(_aPar,{3 , OemToAnsi("Reprocessar") ,2 , {OemToAnsi("Todos"), OemToAnsi("Selecionado")}	,60,"",.F.})  //DescriÃ§Ã£o / 1=Todos 2=Selecionado 
 	Aadd(_aPar,{1 , OemToAnsi("Marca      ") , _cCodMarca	, "@!"		, ".T."	, "VE1" 	, ".T."	, 50,.F.}) //CÃ³digo do marca
 	// Monta Tela principal
-	AADD(_aSays,OemToAnsi("indique se ira reprocessar todos os picking nÃ£o enviados")) 
+	AADD(_aSays,OemToAnsi("indique se ira reprocessar todos os picking Não enviados")) 
 	AADD(_aSays,OemToAnsi("ou se ira processar o picking Selecionado.")) 
-	AADD(_aSays,OemToAnsi("Caso seja reprocessamento de Todos Picking, poderÃ¡ ser ")) 
+	AADD(_aSays,OemToAnsi("Caso seja reprocessamento de Todos Picking, poderá ser ")) 
 	AADD(_aSays,OemToAnsi("informado a Marca, caso este campo esteja vazio processara")) 
-	AADD(_aSays,OemToAnsi("todas as marcas relativos aos Picking nÃ£o enviados")) 
+	AADD(_aSays,OemToAnsi("todas as marcas relativos aos Picking Não enviados")) 
 
 	AADD(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}})
 	AADD(_aButtons, { 2,.T.,{|o| FechaBatch()													}})
@@ -768,7 +769,7 @@ Begin Sequence
 
 	If Len(_aRet) == 0
 
-		Help("",1,OemToAnsi("AtenÃ§Ã£o"),,OemToAnsi("NecessÃ¡rio informar os parÃ¢metros"),4,1) // AtenÃ§Ã£o/NecessÃ¡rio informar os parÃ¢metros
+		Help("",1,OemToAnsi("Atenção"),,OemToAnsi("Necessário informar os parêmetros"),4,1) // Atenção/Necessário informar os parêmetros
 		Break 
 
 	Endif
@@ -797,14 +798,14 @@ Begin Sequence
 
 	If !_lTodos .and. Empty(_cPicking)	
 
-		Help( , ,OemToAnsi("ATENCAO"),,OemToAnsi("O orÃ§amentos posicionado nÃ£o possue numero Picking  !"),4,1) 
+		Help( , ,OemToAnsi("ATENCAO"),,OemToAnsi("O Orçamentos posicionado Não possui numero Picking  !"),4,1) 
 		Break
 
 	EndIf
 
 	If !_lTodos .and. VS1->VS1_STATUS <> _cFaseConf	
 
-		Help( , ,OemToAnsi("ATENCAO"),,OemToAnsi("O orÃ§amentos pocicionado nÃ£o esta na fase de conferÃªncia  !"),4,1) 
+		Help( , ,OemToAnsi("ATENCAO"),,OemToAnsi("O Orçamentos pocicionado Não esta na fase de conferência  !"),4,1) 
 		Break
 
 	EndIf
@@ -830,7 +831,7 @@ Begin Sequence
 	//VERIFICA SE LOCALIZOU ITNES
 	If (_cAliasPesq)->(Eof()) 
 
-		Help( , ,OemToAnsi("ATENCAO"),,OemToAnsi("NÃ£o existem orÃ§amentos a serem reprocessados  com Picking "+_cPicking+" !"),4,1) //AtenÃ§Ã£o / NÃ£o existem orÃ§amentos a serem reprocessados para geraÃ§Ã£o do Picking !
+		Help( , ,OemToAnsi("ATENCAO"),,OemToAnsi("Não existem Orçamentos a serem reprocessados  com Picking "+_cPicking+" !"),4,1) //Atenção / Não existem Orçamentos a serem reprocessados para geraÃ§Ã£o do Picking !
 		Break
 
 	EndIf	
@@ -847,8 +848,8 @@ Begin Sequence
 
 	EndIf
 
-	//conforme J.C. NÃ£o perguntar o processo tem que ser automatico DAC  18/07/2022	
-	//If MsgYesNo( "Confirma Reprocessar envio de Picking " +If(_lTodos,"para todos nÃ£o enviados","numero "+_cPicking)+" para carregamento RG LOG ?"  )
+	//conforme J.C. Não perguntar o processo tem que ser automatico DAC  18/07/2022	
+	//If MsgYesNo( "Confirma Reprocessar envio de Picking " +If(_lTodos,"para todos Não enviados","numero "+_cPicking)+" para carregamento RG LOG ?"  )
 		//Reprocessar
 	FwMsgRun(,{ || ZWSR007REP( _cAliasPesq, _lTodos, _lDataEnv ) }, "Reprocessando Picking ", "Aguarde...")  
 	//EndIf
@@ -864,7 +865,7 @@ Endif
 
 Return Nil
 
-//Reprocessar orÃ§amentos que nÃ£o gerarÃ£o picking
+//Reprocessar Orçamentos que Não gerarÃ£o picking
 Static Function ZWSR007REP(_cAliasPesq, _lTodos, _lDataEnv)
 
 Local _lRet 	:= .T.
@@ -893,7 +894,7 @@ Begin Sequence
 				//verifico se tenho algum item com envio correto
 				For _nPos := 1 To Len(_aMsgRet)
 
-					//caso nÃ£o validou o envio posso deixar como falso para retorno	
+					//caso Não validou o envio posso deixar como falso para retorno	
 					If _aMsgRet[_nPos,1] == 100
 
 						_lValida  := .T.
@@ -922,7 +923,7 @@ Begin Sequence
 
 				_lRet 	:= .F.
 
-			ElseIf _lValida   //ocorreu uma validaÃ§Ã£o de envio apesar de ter cÃ³digo 999 no meio nÃ£o vai poder abortar
+			ElseIf _lValida   //ocorreu uma validaÃ§Ã£o de envio apesar de ter cÃ³digo 999 no meio Não vai poder abortar
 
 				_lAborta  := .F.
 
@@ -935,7 +936,7 @@ Begin Sequence
 
 		If (_cAliasPesq)->(!Eof()) .and. _lAborta .and. _lTodos
 
-			Aadd( _aMens,{	"Processo interrompido devido a Erro recorrente (acima) nÃ£o processara os demais itens para ", ;
+			Aadd( _aMens,{	"Processo interrompido devido a Erro recorrente (acima) Não processara os demais itens para ", ;
 							"Todos"	})			
 				_lRet 	:= .F.
 			Exit
@@ -976,7 +977,7 @@ Else
 
 	Else	
 
-		MSGINFO( Upper(_cObs), "[ZWSR007] - AtenÃ§Ã£o" )
+		MSGINFO( Upper(_cObs), "[ZWSR007] - Atenção" )
 
 	EndIf
 
@@ -1406,7 +1407,7 @@ Begin Sequence
 
 		If (_cAliasPesq)->(Eof())  .or. (_cAliasPesq)->NREGSZK == 0
 
-			_cObs 	+= "NÃƒO LOCALIZADO PICKING "+_cPicking + CRLF 
+			_cObs 	+= "NÃO LOCALIZADO PICKING "+_cPicking + CRLF 
 			Break
 
 		EndIf
@@ -1449,7 +1450,7 @@ Begin Sequence
 
 	EndIf
 
-	//dados que retornarÃ£o gravar nÃ£o recebido inicialmente DAC 09/06/2022
+	//dados que retornarÃ£o gravar Não recebido inicialmente DAC 09/06/2022
 	If SZK->(FieldPos("ZK_XJSSTRE")) > 0
 
 		SZK->ZK_XJSSTRE := "2" //1=RECEBIDO;2=NAO RECEBIDO;3=INCONSISTENCIA   
