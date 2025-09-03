@@ -2,6 +2,7 @@
 #include "TOTVS.CH"
 #Include "FWMVCDEF.CH"
 #INCLUDE "TBICONN.CH"
+#INCLUDE 'fileio.ch'
 #Include "fw-tlpp-object.th"
 
 #define CRLF chr(13) + chr(10)
@@ -12,20 +13,21 @@ Funcionalidades relacionadas a E-mail e Logs
 @since 		12/07/2025
 @version 	1.0
 @obs		
+https://codigofacil.com.br/editor-html/
 /*/
 
 
 /////////////////////////////////////////////////////////////////////
 /*/{Protheus.doc} U_ZFAT31ES
 Envia E-mail para Aprovação 
-_cStatus 1=Aprovado 	2=Aprovado Alçada  3=Reprovado   5=Estorno
+__cStatus 1=Aprovado 	2=Aprovado Alçada  3=Reprovado   5=Estorno
 @author 	DAC- Denilso
 @since 		12/07/2025
 @version 	1.0
 @obs		
 /*/
-Function U_ZFAT31ES(_cTipodoc, _cNumDoc, _cCodProd, _cAssunto, _nRegDoc, _lAprovado, _lRejeitado)
-Local _cStatus                                                                                  As CHARACTER            
+Function U_ZFAT31ES(_cTipoSCR, _cNumDoc, _cCodProd, _cAssunto, _nRegDoc, _lAprovado, _lRejeitado)
+Local __cStatus                                                                                  As CHARACTER            
 Local _cNomeAprov                                                                               As CHARACTER            
 Local _cMens																					As CHARACTER
 Local _cAliasPesq  	:= GetNextAlias()															As CHARACTER
@@ -46,7 +48,7 @@ Local _nRegSCR                                                                  
 Local _nPos                                                                                     As NUMERIC            
 
 
-Default _cTipodoc   := ""
+Default _cTipoSCR   := ""
 Default _cNumDoc    := ""
 Default _cAssunto   := "APROVACAO ALCADAS SOLICITACAO REMESSA DE VEICULO "+_cNumDoc
 Default _nRegZZR    := 0
@@ -54,7 +56,7 @@ Default _lRejeitado	:= .F.
 
 Begin sequence
     //Informação não pode deixar de Existir
-    If Empty(_cTipodoc) .Or. Empty(_cNumDoc)
+    If Empty(_cTipoSCR) .Or. Empty(_cNumDoc)
 	    Aadd(_aMens, "Problemas com Parametros do envio alçadas para a Solicitação "+_cNumDoc+", comunicar ADM SISTEMAS !")  
         Break
     Endif 
@@ -65,7 +67,7 @@ Begin sequence
 		WHERE 	SCR.%notDel% 
 			AND SCR.CR_FILIAL 	= %xFilial:SCR%
 			AND SCR.CR_NUM		= %Exp:AllTrim(_cNumDoc)%
-			AND SCR.CR_TIPO		= %Exp:_cTipodoc%	
+			AND SCR.CR_TIPO		= %Exp:_cTipoSCR%	
 			AND SCR.CR_DATALIB 	= ' '
         ORDER BY SCR.CR_NIVEL 
 	EndSql
@@ -113,7 +115,7 @@ Begin sequence
         // CR_STATUS== "04" Pedido Bloqueado pelo usuario
         // CR_STATUS== "05" Pedido Liberado por outro usuario
         SCR->(DbGoto((_cAliasPesq)->NREGSCR))
-        _cStatus := _aStatus[ Val(SCR->CR_STATUS)+1 ] //Somo mais um para não dar erro se estiver zerado
+        __cStatus := _aStatus[ Val(SCR->CR_STATUS)+1 ] //Somo mais um para não dar erro se estiver zerado
         //Usuarios liberados para envio de workflow
         //If SCR->CR_STATUS == "02"  .And. Empty(SCR->CR_XSOLIC) //Implementado quando enviado o WF Atualizar campo CR_XSOLIC no caso de Envio de Remessa 
         _nRegSCR    := SCR->(Recno())  //Garantir a atualização da alçada
@@ -132,7 +134,7 @@ Begin sequence
 				SCR->CR_STATUS  := '02'
                 SCR->(MsUnlock())
             Endif
-            If _cTipodoc $ _cTpdocPar
+            If _cTipoSCR $ _cTpdocPar
                 ZZR->(DbGoto(_nRegDoc))
 	            If ZZR->(RecLock('ZZR',.F.))
 		            _cObs 	:= "Enviado e-mail Alçada para o Aprovador "+SCR->CR_USER+" "+_cNomeAprov+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
@@ -144,7 +146,7 @@ Begin sequence
                 Endif 
             Endif 
         Else  //Caso não consiga enviar
-            If _cTipodoc $ _cTpdocPar 
+            If _cTipoSCR $ _cTpdocPar 
                 ZZR->(DbGoto(_nRegDoc))
 	            If ZZR->(RecLock('ZZR',.F.))
 		            _cObs 	:= "Não foi possivel enviar e-mail para "+_cEmails+", referente  Alçada Aprovador "+SCR->CR_USER+" "+_cNomeAprov+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
@@ -217,9 +219,9 @@ Local _lMsgOK			:= .T.
 Local _lMsgErro			:= .F.
 Local _cObsMail			:= ""
 Local _cReplyTo			:= ""
-Local _cCorItem			:= "FFFFFF"
+//Local _cCorItem			:= "FFFFFF"
 Local _lEnvia			:= .F.
-Local _cLogo  			:= FisxLogo("1") //'https://tinyurl.com/logocaoa'  //"lg_caoa.png"
+//Local _cLogo  			:= FisxLogo("1") //'https://tinyurl.com/logocaoa'  //"lg_caoa.png"
 Local _cNomeUsu 		:= ""  	//Upper(FwGetUserName(RetCodUsr())) //Retorna o nome completo do usuário  __cUserId
 Local _cCodUsu			:= ""	//RetCodUsr()
 Local _cDescProd		:= ""
@@ -242,8 +244,8 @@ Begin Sequence
 		_cCodUsu	:= _cUserApv
 		_cNomeUsu 	:= Upper(FwGetUserName(_cCodUsu)) //Retorna o nome completo do usuário  __cUserId
 	Else 
-		_cCodUsu	:= " "
-		_cNomeUsu 	:= " "
+		_cCodUsu	:= ""
+		_cNomeUsu 	:= ""
 	Endif 
 	//Não foi enviado
 	If Empty(_cEmails) 
@@ -265,6 +267,9 @@ Begin Sequence
 	Endif
 
 	_cEmailDest := _cEmails
+
+	_cHtml := FMontaHtml( _cDoc, _cCodUsu )
+	/*	
 	_cHtml := ""
 	_cHtml += "<html>"+ CRLF
 	_cHtml += "	<head>"+ CRLF
@@ -329,8 +334,7 @@ Begin Sequence
 
     _cHtml +=    "<br/> <br/> <br/> <br/>" 
     _cHtml +=    " <h5>Esse email foi gerado pela rotina " + FunName() + " </h5>"       
-
-
+	*/
 	/*
 	cMailDestino	- E-mail de Destino
 	cMailCopia		- E-mail de cópia
@@ -344,7 +348,7 @@ Begin Sequence
 	*/
 	_cEMailCopia := "denilso.carvalho@caoa.com.br"
 	If _lSchedule
-		_lEnvia := U_ZGENMAIL(_cEmailDest,_cEMailCopia,_cAssunto,_cHtml,_aAnexos,_lMsgErro,_lMsgOK,_cRotina,_cObsMail,_cReplyTo)
+		_lEnvia := U_ZGENMAIL(_cEmailDest, _cEMailCopia, _cAssunto, _cHtml, _aAnexos, _lMsgErro, _lMsgOK, _cRotina, _cObsMail, _cReplyTo)
 	Else
 		MsgRun("Enviando e-mail de notificação. Aguarde!!!","CAOA",{|| _lEnvia := U_ZGENMAIL(_cEmailDest,_cEMailCopia,_cAssunto,_cHtml,_aAnexos,_lMsgErro,_lMsgOK,_cRotina,_cObsMail,_cReplyTo) })
 	EndIf
@@ -366,7 +370,7 @@ Return _lEnvia
 
 
 //Envia E-mail para Solicitante
-Function U_ZFT31ESol( _nRegZZR, _cStatus )   //Enviar Email para o Solicitante 
+Function U_ZFT31ESol( _nRegZZR, __cStatus )   //Enviar Email para o Solicitante 
 Local _aMsg 													As ARRAY
 Local _lEnviado													As LOGICAL
 Local _lAprovado 	:= .F.										As LOGICAL
@@ -378,15 +382,15 @@ Local _lMens 		:= IsBlind()                                As LOGICAL
 Local _nRegSCR		:= 0 										As NUMERIC
 
 Default _nRegZZR	:= 0
-Default _cStatus 	:= "" 
+Default __cStatus 	:= "" 
 
-	If _cStatus == "A"
+	If __cStatus == "A"
 		_cAssunto   := "APROVADOR APROVOU  SOLICITACAO REMESSA DE VEICULO "+ZZR->ZZR_NUM+" EM "+DtoC(ZZR->ZZR_DTLIB)+" "+ZZR->ZZR_HRLIB 
 		_lAprovado	:= .T.
-	ElseIf _cStatus == "R"
+	ElseIf __cStatus == "R"
 		_cAssunto   := "APROVADOR REJEITOU SOLICITACAO REMESSA DE VEICULO "+ZZR->ZZR_NUM+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5) 
 		_lRejeitado	:= .T.
-	ElseIf _cStatus == "S"
+	ElseIf __cStatus == "S"
 		_cAssunto   := "SOLICITANTE APROVAR SOLICITACAO REMESSA DE VEICULO "+ZZR->ZZR_NUM+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5) 
 	Endif 
 	ZZR->(DbGoto(_nRegZZR))
@@ -470,7 +474,7 @@ Return _aMsg
 /*
 =====================================================================================
 Programa.:              ZRESTPRVMonitor
-@param 					_cStatus   	= Status que será gerado no SZ1 1-OK 2-Divergência 
+@param 					__cStatus   	= Status que será gerado no SZ1 1-OK 2-Divergência 
 						_cTab		= Tabela principal que esta sendo gravada na integração
 						_cDoc   	= Numero do Documento a ser gravado, ja contém a série 
 						_cErro    	= mensagem a ser gravada podendo ser de erro e ou exito 
@@ -493,7 +497,7 @@ Obs                     Para executar esta função é necessário ter cadastro na t
 								Implementação de envio de campos a serem gravados para SZ1	
 =====================================================================================
 */
-Static Function	ZRESTPRVMonitor(_cSt, _cTab, _cDoc, _cErro, _dDataIni, _cHsIni, _xJson, _nStatus, _cStatus, _cMens )	
+Static Function	ZRESTPRVMonitor(_cSt, _cTab, _cDoc, _cErro, _dDataIni, _cHsIni, _xJson, _nStatus, __cStatus, _cMens )	
 Local _cProcesso	:= "000"			As Character
 Local _cOperacao	:= "SRV"			As Character
 Local _cUserName 	:= RetCodUsr()		AS Character   
@@ -513,7 +517,7 @@ Default _dDataIni	:= Date()
 Default _cHsIni		:= Time()
 Default _xJson		:= ""
 Default _nStatus	:= 0
-Default _cStatus 	:= "0"
+Default __cStatus 	:= "0"
 Default _cMens 		:= ""
 
 	If _nStatus == 0
@@ -550,7 +554,7 @@ Default _cMens 		:= ""
 				_aCampos,;					//Campos pré definidos para gravar no SZ1 
 				/*Upper(_cMens)*/)				//Mensagens referente processo campo memo
 Return Nil
-//CAOA_GRVMONITOR(_cFil, _cStatus, _cCodint, _cCodtpint, _cErro, _cDocori, _dDataIni, _cHoraIni, _cJSON, _nRecnoDoc, _cUserName, _xHTTP, _aCampos)
+//CAOA_GRVMONITOR(_cFil, __cStatus, _cCodint, _cCodtpint, _cErro, _cDocori, _dDataIni, _cHoraIni, _cJSON, _nRecnoDoc, _cUserName, _xHTTP, _aCampos)
 
 
 
@@ -719,3 +723,233 @@ Local _cRetorno := ""
 	EndCase 
 
 Return _cRetorno
+
+
+
+
+//prepara os cados para inclusão
+Static Function FMontaHtml( _cNumDoc, _cCodAprova )
+Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))							As CHARACTER
+Local _cArquivo 	:= AllTrim(SuperGetMv("CAOA_NFRX0", .F., "APROVSR.HTM"))				As CHARACTER
+Local _cDir 		:= AllTrim(SuperGetMv("CAOA_NFRX1", .F., "/Caoa_Interno/SRemessa/"))	As CHARACTER
+Local _cHtml		:= ""																	As CHARACTER
+Local _cAliasPesq  	:= GetNextAlias()														As CHARACTER
+Local _cTpFrete  	:= ""																	As CHARACTER
+Local _cCampo 																				As CHARACTER
+Local _aChave		:= {}																	As ARRAY
+Local _aAprov 		:= {}																	As ARRAY
+
+Local _nPos 	    																		As NUMERIC
+Local _nPrzDevol																			As NUMERIC
+
+Default _cNumDoc	:= ""
+Default _cCodAprova	:= ""
+
+Begin Sequence 	
+
+
+	If !File( _cDir + _cArquivo, 0, .F. )
+		Break
+	Endif 
+
+	_cHtml    := StrTran(StrTran(StrTran(MemoRead(_cDir + _cArquivo), chr(09), ""), chr(10), ""), chr(13), "")
+	If Empty(_cHtml)
+		Break
+	Endif 
+
+  	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		SELECT 	  ISNULL( ZZR.R_E_C_N_O_, 0)  AS  NREGZZR
+				, ISNULL( SB1.R_E_C_N_O_, 0)  AS  NREGSB1
+				, ISNULL( SA1.R_E_C_N_O_, 0)  AS  NREGSA1
+				, ISNULL( VV1.R_E_C_N_O_, 0)  AS  NREGVV1
+				, ISNULL( VV2.R_E_C_N_O_, 0)  AS  NREGVV2
+				, ISNULL( SCR.R_E_C_N_O_, 0)  AS  NREGSCR
+				, ISNULL( SE4.R_E_C_N_O_, 0)  AS  NREGSE4
+		FROM  	%Table:ZZR% ZZR
+		LEFT JOIN %Table:SB1% SB1
+			ON 	SB1.%notDel% 
+			AND SB1.B1_FILIAL 	= %xFilial:SB1%
+			AND SB1.B1_COD 		= ZZR.ZZR_PRODUT
+		LEFT JOIN %Table:SA1% SA1
+			ON 	SA1.%notDel% 
+			AND SA1.A1_FILIAL 	= %xFilial:SA1%
+			AND SA1.A1_COD		= ZZR.ZZR_CODCLI
+			AND SA1.A1_LOJA 	= ZZR.ZZR_LOJCLI
+		LEFT JOIN %Table:VV1% VV1
+			ON VV1.%notDel% 
+			AND VV1.VV1_FILIAL 	= %xFilial:VV1%
+			AND VV1.VV1_CHASSI 	= ZZR.ZZR_CHASSI
+		LEFT JOIN %Table:VV2% VV2
+			ON VV2.%notDel% 
+			AND VV2.VV2_FILIAL 	= %xFilial:VV2%
+			AND VV2.VV2_CODMAR 	= VV1.VV1_CODMAR
+			AND VV2.VV2_MODVEI 	= VV1.VV1_MODVEI
+			AND VV2.VV2_SEGMOD 	= VV1.VV1_SEGMOD
+		LEFT JOIN %Table:SCR% SCR 	
+			ON	SCR.%notDel% 
+			AND SCR.CR_FILIAL 	= %xFilial:SCR%
+			AND SCR.CR_NUM		= ZZR.ZZR_NUM
+			AND SCR.CR_TIPO		= %Exp:_cTpdocPar%	
+		LEFT JOIN %Table:SE4% SE4
+			ON SE4.%notDel% 
+			AND SE4.E4_FILIAL 	= %xFilial:SE4%
+			AND SE4.E4_CODIGO 	= ZZR.ZZR_CONDPG
+		WHERE 	ZZR.%notDel% 
+			AND ZZR.ZZR_FILIAL 	= %xFilial:ZZR%
+			AND ZZR.ZZR_NUM		= %Exp:AllTrim(_cNumDoc)%
+        ORDER BY SCR.CR_NIVEL 
+	EndSql
+	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGZZR == 0 
+		Break 
+	Endif 
+	ZZR->(DbGoto((_cAliasPesq)->NREGZZR))
+	SB1->(DbGoto((_cAliasPesq)->NREGSB1))
+	SA1->(DbGoto((_cAliasPesq)->NREGSA1))
+	VV1->(DbGoto((_cAliasPesq)->NREGVV1))
+	VV2->(DbGoto((_cAliasPesq)->NREGVV2))
+	SCR->(DbGoto((_cAliasPesq)->NREGSCR))
+	SE4->(DbGoto((_cAliasPesq)->NREGSE4))	
+	//	C=CIF;F=FOB;T=Por conta terceiros;R=Por conta remetente;D=Por conta destinatario;S=Sem frete  
+	_cTpFrete  	:= ""                                  
+	_cCampo 	:= GetSX3Cache("ZZR_TPFRET", "X3_CBOX")
+	_aChave  	:= StrTokArr2(AllTrim(_cCampo),";")
+	For _nPos := 1 To Len(_aChave)
+		If SubsTr(_aChave[_nPos],1,1) == ZZR->ZZR_TPFRET
+			_cTpFrete := _aChave[_nPos]
+		Endif 
+	Next 	
+	_nPrzDevol := If(!Empty(ZZR->ZZR_DTRCLI), ZZR->ZZR_DTRCLI - Date(), 0 )
+	//Carregat dados
+	_cHtml := StrTran(_cHtml, "|TITULO|"		, "Aprovação Solicitação de Remessa")
+	_cHtml := StrTran(_cHtml, "|ZZR_NUM|"		, _cNumDoc)
+
+	_cHtml := StrTran(_cHtml, "|CSOLICITANTE|"	, ZZR->ZZR_USUSOL +" "+ AllTrim(FWSFALLUSERS({ZZR->ZZR_USUSOL})[1,4]))
+	_cHtml := StrTran(_cHtml, "|CAPROVADOR|"	, _cCodAprova	  +" "+ AllTrim(FWSFALLUSERS({_cCodAprova})[1,4]))
+	_cHtml := StrTran(_cHtml, "|CDTSOLICITA|"	, DtoC(ZZR->ZZR_SOLDTA))
+	_cHtml := StrTran(_cHtml, "|CTOTAL|"		, TransForm(ZZR->ZZR_TOTAL,"@E 999,999,999.99"))
+	_cHtml := StrTran(_cHtml, "|CCLIENTE|"		, AllTrim(SA1->A1_NOME))
+	_cHtml := StrTran(_cHtml, "|CCIDADE|"		, AllTrim(SA1->A1_MUN))
+	_cHtml := StrTran(_cHtml, "|CUF|"			, AllTrim(SA1->A1_EST))
+	_cHtml := StrTran(_cHtml, "|CCONDPG|"		, AllTrim(SE4->E4_DESCRI))
+	_cHtml := StrTran(_cHtml, "|CTPFRETE|"		, _cTpFrete)
+	_cHtml := StrTran(_cHtml, "|CCENTROCUSTO|"	, AllTrim(ZZR->ZZR_CC))
+	_cHtml := StrTran(_cHtml, "|CDTRETORNO|"	, DtoC(ZZR->ZZR_DTRCLI))
+
+	_cHtml := StrTran(_cHtml, "|it.1|"			, "001")
+	_cHtml := StrTran(_cHtml, "|it.2|"			, AllTrim(ZZR->ZZR_PRODUT))
+	_cHtml := StrTran(_cHtml, "|it.3|"			, AllTrim(SB1->B1_DESC))
+	_cHtml := StrTran(_cHtml, "|it.4|"			, SB1->B1_UM)
+	_cHtml := StrTran(_cHtml, "|it.5|"			, TransForm(ZZR->ZZR_QUANT	,"@E 99,999"))
+	_cHtml := StrTran(_cHtml, "|it.6|"			, TransForm(ZZR->ZZR_VALOR	,"@E 999,999,999.99")) 
+	_cHtml := StrTran(_cHtml, "|it.7|"			, TransForm(ZZR->ZZR_TOTAL	,"@E 999,999,999.99"))
+	_cHtml := StrTran(_cHtml, "|it.8|"			, TransForm(_nPrzDevol		,"@E 99,999"))
+	_cHtml := StrTran(_cHtml, "|it.9|"			, AllTrim(ZZR->ZZR_CC))
+
+	_cHtml := StrTran(_cHtml, "%COBS%"			, AllTrim(ZZR->ZZR_OBS))
+
+	_cHtml := StrTran(_cHtml, "|CTPAPROVACAO|"	, Upper("Aprovação Solicitação Remessa "+|CTPAPROVACAO|))
+
+
+	//pega dados do SCR caso tenha, caso não tenha é para aprovação solicitante
+	If (_cAliasPesq)->NREGSCR > 0
+		While (_cAliasPesq)->(!Eof())
+			SCR->(DbGoto((_cAliasPesq)->NREGSCR))
+			Aadd(_aAprov , FVerStSCR() )
+			(_cAliasPesq)->(DbSkip())
+		EndDo
+	Else		//incluir solicitante 
+		Aadd(_aAprov ,FVerStSOL() )	
+	Endif 
+
+    For _nPos := 1 to Len(_aAprov)
+		_cHtml := StrTran(_cHtml, "|proc.1|"			, aAprov[_nPos,1])      //nivel
+		_cHtml := StrTran(_cHtml, "|proc.2|"			, aAprov[_nPos,2])		//Codigo aprovador
+		_cHtml := StrTran(_cHtml, "|proc.3|"			, aAprov[_nPos,3])		//Status
+		_cHtml := StrTran(_cHtml, "|proc.4|"			, aAprov[_nPos,4])		//Aprovado por
+		_cHtml := StrTran(_cHtml, "|proc.5|"			, aAprov[_nPos,5])		//Data da Aprovação
+		_cHtml := StrTran(_cHtml, "|proc.6|"			, aAprov[_nPos,6])		//Observação
+
+      //Guardar para envio de mensagem para usuário
+    Next     
+
+End Sequence 
+Return _cHtml
+
+
+
+
+//Aprovadores
+Static Function FVerStSCR()	
+Local _cStatus		:= "Documento aprovado" 
+Local _cSituacao	:= ""
+Local _aSCR 		:= {}
+
+	Do Case
+		Case SCR->CR_TIPO = "SC" .OR. SCR->CR_TIPO = "IP") .And. SCR->CR_STATUS == "01" .And. SCR->DBM_APROV == "1"
+			_cSituacao := "Aprovado" //"Aprovado"
+		Case SCR->CR_STATUS == "01"
+			_cSituacao := "Pendente em níveis anteriores" //"Pendente em níveis anteriores"
+			If _cStatus == "Documento aprovado" //"Documento aprovado"
+				_cStatus := "Aguardando liberação(ões)" //"Aguardando liberação(ões)"
+			EndIf
+		Case (SCR->CR_TIPO = "SC" .OR. SCR->CR_TIPO = "IP") .And. SCR->CR_STATUS == "02" .And. SCR->DBM_APROV == "1"
+			_cSituacao := "Aprovado" //"Aprovado"
+		Case SCR->CR_STATUS == "02"
+			_cSituacao := "Pendente" //"Pendente"
+			If _cStatus == "Documento aprovado" //"Documento aprovado"
+				_cStatus := "Aguardando liberação(ões)" //"Aguardando liberação(ões)"
+			EndIf
+		Case SCR->CR_STATUS == "03"
+			_cSituacao := "Aprovado" //"Aprovado"
+		Case SCR->CR_STATUS == "04"
+			_cSituacao := "Bloqueado" //"Bloqueado"
+			If _cStatus # "Documento aprovado" //"Documento aprovado"
+				_cStatus := "Documento bloqueado" //"Documento bloqueado"
+			EndIf
+		Case SCR->CR_STATUS == "05"
+			_cSituacao := "Aprovado/rejeitado pelo nível" //"Aprovado/rejeitado pelo nível"
+		Case SCR->CR_STATUS == "06"
+			_cSituacao := "Rejeitado"	//"Rejeitado"
+			If _cStatus # "Documento rejeitado"   //"Documento rejeitado"
+				_cStatus := "Documento rejeitado" //"Documento rejeitado"
+			EndIf
+		Case SCR->CR_STATUS == "07"
+			_cSituacao := "Rejeitado/bloqueado por outro usuário"	//"Rejeitado/bloqueado por outro usuário"
+			If _cStatus # "Documento rejeitado"   //"Documento rejeitado"
+				_cStatus := "Documento rejeitado" //"Documento rejeitado"
+			EndIf						
+	EndCase
+    Aadd( _aSCR,{	SCR->CR_NIVEL,;           					 //1
+                	SCR->CR_APROV,;           					 //2
+                   	_cStatus,;                          		//3
+                   	AllTrim(UsrFullName(SCR->CR_USER)),; 		//4   
+                   	DToC(SCR->CR_DATALIB),;    					//5
+                   	SCR->CR_OBS,;              					//6
+                   	SCR->CR_STATUS,;           					//7
+                   	SCR->CR_IDWF,;             					//8
+                   	SCR->NREGSCR}              					//9
+					_cSituacao )								//10
+
+Return _aSCR
+
+
+//Solicitante
+Static Function FVerStSOL()	
+Local _aSCR			:= {}
+Local _cStatus		:= "Aguardando Aprovação Solicitante"
+Local _cSituacao	:= "Pendente de Aprovação"
+
+    Aadd( _aSCR,{	"000",;           					 //1
+                	ZZR->ZZR_USUSOL,;           					 //2
+                   	_cStatus,;                          		//3
+                   	AllTrim(UsrFullName(ZZR->ZZR_USUSOL)),; 		//4   
+                   	DToC(ZZR->ZZR_SOLDTA),;    					//5
+                   	ZZR->ZZR_OBS,;              					//6
+                   	"",;           					//7
+                   	"",;             					//8
+                   	""}              					//9
+					_cSituacao )								//10
+Return _aSCR
+
+
+

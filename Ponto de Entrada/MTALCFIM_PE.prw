@@ -32,7 +32,7 @@ Local _cDocSF1      := ParamIXB[4]                                          As C
 Local _lResiduo     := ParamIXB[5]                                          As LOGICAL
 Local _lRet         := .T.                                                  As LOGICAL
 
-Local _cTipoDoc     := ""                                                   As CHARACTER          
+Local _cTipoSCR     := ""                                                   As CHARACTER          
 Local _cDoc         := ""                                                   As CHARACTER
 Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
 Local _cGrupoApv   	:= AllTrim(SuperGetMv("CAOA_NFR10", .F., "000010"))		As CHARACTER
@@ -40,10 +40,10 @@ Local _cGrupoApv   	:= AllTrim(SuperGetMv("CAOA_NFR10", .F., "000010"))		As CHAR
     _cDoc := AllTrim(_aDocto[1])
     //Garantir que esteja pegando o dado corretamente
     If ValType(_aDocto) == "A" .And. Len(_aDocto) > 1   
-        _cTipoDoc := _aDocto[2]
+        _cTipoSCR := _aDocto[2]
     Endif         
-    If !Empty(_cTipoDoc) .And. _cTipoDoc $ _cTpdocPar 
-        _lRet := ZMTALCFIM1(_nOper, _cTipoDoc, _aDocto, _cDocSF1, _dDataRef, _lResiduo)
+    If !Empty(_cTipoSCR) .And. _cTipoSCR $ _cTpdocPar 
+        _lRet := ZMTALCFIM1(_nOper, _cTipoSCR, _aDocto, _cDocSF1, _dDataRef, _lResiduo)
     Endif 
     If _nOper == 5   //Caso seja estorno criar novo processo
         ZZR->(dbSetOrder(1))
@@ -76,7 +76,7 @@ Função responsavel atualizar status do SCR e ZZR
 			aAdd(aLegenda, { "CR_STATUS=='06'", "BR_CANCEL",STR0025 }) //"Documento Rejeitado pelo usuário"
 			aAdd(aLegenda, { "CR_STATUS=='07'","BR_AMARELO", STR0057 }) //"Documento Rejeitado ou Bloqueado por outro usuário"
 /*/
-Static Function ZMTALCFIM1(_nOper, _cTipoDoc, _aDocto, _cDocSF1, _dDataRef, _lResiduo)
+Static Function ZMTALCFIM1(_nOper, _cTipoSCR, _aDocto, _cDocSF1, _dDataRef, _lResiduo)
 Local _aAreaSCR     := SCR->(FwGetArea())                               As ARRAY
 Local _aAreaZZR     := ZZR->(FwGetArea())                               As ARRAY
 Local _aObs         := {}                                               As ARRAY
@@ -101,7 +101,7 @@ Local _dDataLib     := CtoD(Space(08))                                  As DATE
 //1="Aguardando Aprovação";2="Em Aprovação";3="Aguardando NFS";4="Aguardando Devolução";5="Devolvido";6="Em Atraso";7-"Rejeitado";8="Cancelado"
 Begin Sequence 
     SCR->(dbSetOrder(1))   
-    If !SCR->(MsSeek(FwXFilial("SCR")+_cTipoDoc+_cDoc))
+    If !SCR->(MsSeek(FwXFilial("SCR")+_cTipoSCR+_cDoc))
         If _nOper == 5  //quando for extorno não existira o SCR posso retornar .T.
             _lRet := .T.
         Endif 
@@ -133,7 +133,7 @@ Begin Sequence
     Aadd(_aStatus,{"8","Aprov por Outro Usuario"}) 
 
     _cStatus := ""
-    While SCR->(!Eof()) .And. FWxFilial("SCR")+_cTipoDoc+_cDoc == AllTrim(SCR->(CR_FILIAL+CR_TIPO+CR_NUM))
+    While SCR->(!Eof()) .And. FWxFilial("SCR")+_cTipoSCR+_cDoc == AllTrim(SCR->(CR_FILIAL+CR_TIPO+CR_NUM))
         If _lFirstNiv
             _cAuxNivel := SCR->CR_NIVEL
             _lFirstNiv := .F.
@@ -181,7 +181,7 @@ Begin Sequence
                 _cStatus        := "7"              //Rejeitado
                 Aadd(_aObs,"REJEITADO PELO APROVADOR "+SCR->CR_USER+" EM "+DtoC(SCR->CR_DATALIB)+" "+SubsTr(Time(),1,5))  
             Case SCR->CR_STATUS == "02"
-                _lScr := ZPesqNivel( _cDoc, _cTipoDoc, SCR->CR_NIVEL)
+                _lScr := ZPesqNivel( _cDoc, _cTipoSCR, SCR->CR_NIVEL)
                 If _lScr == .T.
                     RecLock('SCR',.F.)
                     SCR->CR_STATUS	:= "05"
@@ -226,7 +226,7 @@ Begin Sequence
 
     //Verifica se precisa enviar e-mail para solicitante
     //If _lPendente .And. _cStatus <> "7"
-        U_ZFAT31ES(_cTipoDoc, ZZR->ZZR_NUM, ZZR->ZZR_PRODUT, /*_cAssunto*/, ZZR->(Recno()),!_lPendente, If(_cStatus=="7",.T.,.F.))    
+        U_ZFAT31ES(_cTipoSCR, ZZR->ZZR_NUM, ZZR->ZZR_PRODUT, /*_cAssunto*/, ZZR->(Recno()),!_lPendente, If(_cStatus=="7",.T.,.F.))    
     //Endif     
     _lRet := .T.
 End Sequence
@@ -243,7 +243,7 @@ Consulta se existe SCR com o mesmo nível com Status 03
 @since 		14/07/2025
 @version 	1.0
 /*/
-Static Function ZPesqNivel( _cNumDoc, _cTipoDoc, _cNivel )
+Static Function ZPesqNivel( _cNumDoc, _cTipoSCR, _cNivel )
 Local _cAliasPesq  	:= GetNextAlias()										As CHARACTER
 Local _cWhere       := ""                                                   As CHARACTER
 Local _lRet         := .F.                                                  As LOGICAL
@@ -260,7 +260,7 @@ Default _cNivel     := ""
 		WHERE 	SCR.%notDel% 
 			AND SCR.CR_FILIAL 	= %xFilial:SCR%
 			AND SCR.CR_NUM		= %Exp:_cNumDoc%
-			AND SCR.CR_TIPO		= %Exp:_cTipodoc%	
+			AND SCR.CR_TIPO		= %Exp:_cTipoSCR%	
             AND SCR.CR_STATUS   = '03'
 			%Exp:_cWhere%
 	EndSql

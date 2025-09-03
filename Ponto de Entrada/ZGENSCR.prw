@@ -22,7 +22,7 @@ Função genérica que cria registro na tabela SCR.
 			Alterado para atender centro de Custo
 @See        
 --------------------------------------------------------------------------------------*/
-Function U_ZGENSCR(_cDoc, _cTipoDoc, _cGrupo, _cObs)
+Function U_ZGENSCR(_cDoc, _cTipoSCR, _cGrupo, _cObs)
 Local _cFilSCR   	:= AllTrim(FWxFilial("SCR"))				As CHARACTER    
 Local _cAliasPesq  	:= GetNextAlias()								As CHARACTER
 Local _cUserOri  	:= ""										As CHARACTER
@@ -44,12 +44,12 @@ Local aArea     	:= FwGetArea() 								As ARRAY
 Local _aMsg			:= {}										As ARRAY
 
 Default _cDoc     	:= ""
-Default _cTipoDoc 	:= ""
+Default _cTipoSCR 	:= ""
 Default _cGrupo   	:= ""
 Default _cObs    	:= ""
 
 BeGin Sequence
-	If Empty(_cDoc) .Or. Empty(_cTipoDoc) .Or. Empty(_cGrupo)
+	If Empty(_cDoc) .Or. Empty(_cTipoSCR) .Or. Empty(_cGrupo)
 		Break 
 	Endif 
 	//SAL->(dbSetOrder(2))
@@ -103,7 +103,7 @@ BeGin Sequence
 		Reclock("SCR",.T.)
 			SCR->CR_FILIAL	:= _cFilSCR
 			SCR->CR_NUM		:= _cDoc
-			SCR->CR_TIPO	:= _cTipoDoc
+			SCR->CR_TIPO	:= _cTipoSCR
 			SCR->CR_NIVEL	:= _cNivel
 			SCR->CR_USER	:= _cUserOri
 			SCR->CR_APROV	:= _cAprovOri
@@ -121,7 +121,7 @@ BeGin Sequence
 	EndDo
 	ZZR->(DbGoto(_nRegZZR))
 	_lRet	:= .T.
-    U_ZFAT31ES(_cTipoDoc, ZZR->ZZR_NUM, ZZR->ZZR_PRODUT, /*_cAssunto*/, ZZR->(Recno()))   
+    U_ZFAT31ES(_cTipoSCR, ZZR->ZZR_NUM, ZZR->ZZR_PRODUT, /*_cAssunto*/, ZZR->(Recno()))   
 
 End Sequence 
 
