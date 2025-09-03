@@ -661,13 +661,13 @@ Retorna a quantidade de dias úteis entre duas datas
 	DateWorkDay(dDataIni, dDataFim, lSabados, lDomingos, lFeriados)
 	Retorna a quantidade de dias úteis entre duas datas, considerando ou não sábados, domingos e feriados.
 	Por padrão, sábados e domingos são considerados dias não úteis, e feriados são considerados
-        + Data inicial
-        + Data final
-        + Se irá considerar sábados (.T.) ou não (.F.)
-        + Se irá considerar domingos (.T.) ou não (.F.)
-        + Se irá considerar feriados (.T.) ou não (.F.) - conforme a tabela 63 da SX5
+        dDataIni = Data inicial
+        dDataFim = Data final
+        lSabados = Se irá considerar sábados (.T.) ou não (.F.)
+        lDomingos = Se irá considerar domingos (.T.) ou não (.F.)
+        lFeriados = Se irá considerar feriados (.T.) ou não (.F.) - conforme a tabela 63 da SX5
     Retorno
-        + Retorna a quantidade de dias úteis
+        nDiasUteis = Retorna a quantidade de dias úteis
 */ 
 Static Function CalcDias(dDataIni)
 
