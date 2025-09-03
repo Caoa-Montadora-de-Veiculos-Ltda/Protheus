@@ -850,7 +850,7 @@ cQuery += CRLF + "     AND SE1.E1_CLIENTE = SD2.D2_CLIENTE "
 cQuery += CRLF + "     AND SE1.E1_LOJA    = SD2.D2_LOJA "
 //cQuery += CRLF + "     AND SE1.E1_VALOR   = VRL.VRL_E1VALO "
 //cQuery += CRLF + "     AND SE1.E1_PARCELA = VRL.VRL_E1PARC
-cQuery += CRLF + "     AND SE1.E1_XFORMA  = ' ' "
+//cQuery += CRLF + "     AND SE1.E1_XFORMA  = ' ' "
 cQuery += CRLF + "     AND SE1.D_E_L_E_T_ = ' ' "
 
 cQuery += CRLF + "	INNER JOIN " + RetSqlName("VS9") + " VS9  "
@@ -870,6 +870,8 @@ cQuery += CRLF + "     AND VRL.VRL_PEDIDO = '" + VRJ->VRJ_PEDIDO + "' "
 cQuery += CRLF + " ORDER BY VRL.VRL_E1PARC "
 
 If Select(_cTmpAlias) > 0 ;	(_cTmpAlias)->(DbCloseArea()) ; EndIf
+
+MemoWrite("LAFEL_LOG_VEI_QRY.TXT", cQuery)
 
 dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), _cTmpAlias , .F., .T. )
 
@@ -892,7 +894,7 @@ Begin Transaction
 				SE1->E1_DECRESC := (_cTmpAlias)->VRL_XDECRE
 				SE1->E1_XPLACA  := (_cTmpAlias)->VRL_XPLACA
 			SE1->(MsUnlock())
-		
+
 		Endif
 /*		
 		VS9->(DbGoTo((_cTmpAlias)->VS9RECNO))
@@ -925,8 +927,8 @@ Begin Transaction
 		EndIf
 		*/
 		(_cTmpAlias)->(DbSkip())
-
 	EndDo
+	SE1->(DbCommit())
 /*
 	For x:= 1 To Len(aKeySe1)
 
