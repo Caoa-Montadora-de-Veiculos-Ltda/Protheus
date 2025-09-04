@@ -37,10 +37,6 @@ Begin Sequence
 	ALTERA 	:= .F.
 	//Verificar liberação Usuário e se executa na Empresa/Filial
   	DBSELECTAREA('ZZR')	// Cadastro solitação aprovação Remessa
-	_lEnviado := .f.
-	If _lEnviado
-		_lEnviado := U_ZFT31ENS( RetCodUsr(), {"TESTE"}, AllTrim(ZZR->ZZR_NUM), ZZR->ZZR_PRODUT, "VALIDACAO", "denilso.carvalho@caoa.com.br", /*_cEMailCopia*/, /*_aAnexos*/,  .T.)
-	Endif 
  	_oBrowse := FWMBrowse():New()
 	_oBrowse:SetMenuDef("ZFATF31A")
 	//Definimos o título que será exibido como método SetDescription
