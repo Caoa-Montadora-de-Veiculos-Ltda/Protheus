@@ -574,8 +574,8 @@ Return _cRetorno
 //prepara os cados para inclusão
 Static Function FMontaHtml( _cNumDoc, _cCodAprova )
 Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))							As CHARACTER
-Local _cArquivo 	:= AllTrim(SuperGetMv("CAOA_NFRX0", .F., "APROVSR.HTM"))				As CHARACTER
-Local _cDir 		:= AllTrim(SuperGetMv("CAOA_NFRX1", .F., "/Caoa_Interno/SRemessa/"))	As CHARACTER
+Local _cArquivo 	:= AllTrim(SuperGetMv("CAOA_NFR14", .F., "APROVSR.HTM"))				As CHARACTER
+Local _cDir 		:= AllTrim(SuperGetMv("CAOA_NFR15", .F., "/workflow/emp01/sremessa/"))	As CHARACTER
 Local _cHtml		:= ""																	As CHARACTER
 Local _cAliasPesq  	:= GetNextAlias()														As CHARACTER
 Local _cTpFrete  	:= ""																	As CHARACTER
