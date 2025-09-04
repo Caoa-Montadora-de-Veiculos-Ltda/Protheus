@@ -132,28 +132,28 @@ Static Function zRel0001(cArquivo)
 		(cAliasTRB)->(DbCloseArea())
 	EndIf
 
-	cQuery += " SELECT 	D1_FILIAL, D1_COD, D1_DOC, D1_SERIE, D1_TES, D1_CF, D1_FORNECE, D1_LOJA, D1_EMISSAO, D1_DTDIGIT, " + CRLF
-	cQuery += " D1_ITEM, F4_FINALID, F4_TEXTO, FT_CTIPI, FT_CSTPIS, FT_CSTCOF, F4_ICM, F4_IPI, F4_CREDICM, F4_CREDIPI, F4_DUPLIC, " + CRLF
-	cQuery += "	B1_DESC, B1_XDESCL1, B1_GRUPO, B1_POSIPI, B1_CEST, B1_ORIGEM, B1_EX_NCM, " + CRLF
-	cQuery += "	F1_ESPECIE, F1_CODNFE, F1_MENNOTA, F1_DOC, F1_SERIE, F1_STATUS, F1_TIPO, FT_CHVNFE, " + CRLF
-	cQuery += " FT_VALCONT, FT_DESCONT, D1_CONTA, D1_ITEMCTA, D1_NFORI, D1_SERIORI, D1_VUNIT, D1_TOTAL, " + CRLF
-	cQuery += " D1_DESC, FT_CLASFIS, FT_BASERET, FT_ICMSRET, D1_DESCZFP, D1_DESCZFC,  " + CRLF
-	cQuery += " F1_UFORITR, F1_MUORITR, F1_UFDESTR, F1_MUDESTR,  " + CRLF
-	cQuery += " FT_BASEICM, FT_ALIQICM, FT_VALICM, " + CRLF
-	cQuery += " FT_BASEIPI, FT_ALIQIPI, FT_VALIPI, FT_ARETPIS, FT_ARETCOF, FT_VRETPIS, FT_VRETCOF, FT_BRETPIS, FT_BRETCSL, FT_ARETCSL, FT_VRETCSL,  " + CRLF
-	cQuery += " D1_BASIMP6, D1_ALQIMP6, D1_VALIMP6, FT_BRETCOF, " + CRLF
-	cQuery += " D1_BASIMP5, D1_ALQIMP5, D1_VALIMP5, " + CRLF
-	cQuery += " FT_BASEPIS, FT_ALIQPIS, FT_VALPIS, FT_ALIQPS3, FT_VALPS3, " + CRLF
-	cQuery += " FT_BASECOF, FT_ALIQCOF, FT_VALCOF, FT_DIFAL, FT_BASECF3, FT_ALIQCF3, FT_VALCF3, FT_BASEPS3, " + CRLF
-	cQuery += " FT_BASEIRR, FT_ALIQIRR, FT_VALIRR, F3_OUTRIPI, F3_ISENIPI, F3_OUTRICM, F3_ISENICM, " + CRLF
-	cQuery += " FT_BASECSL, FT_ALIQCSL, FT_VALCSL, D1_UM, D1_QUANT, D1_CHASSI, " + CRLF
-	cQuery += " FT_BASEINS, FT_ALIQINS, D1_ABATINS, D1_AVLINSS, FT_VALINS, C7_NUM, FT_FORMUL, " + CRLF
-	cQuery += " D1_BASEISS, D1_ALIQISS, D1_ABATISS, D1_ABATMAT, D1_VALISS, FT_CODBCC, FT_INDNTFR, " + CRLF
-	cQuery += " D1_VALFRE, D1_DESPESA, D1_CUSTO, D1_SEGURO, D1_VALACRS, D1_II, FT_ICMSCOM, D1_TNATREC, D1_CONHEC, " + CRLF
-	cQuery += " D1_PESO, FT_MVALPIS, FT_MVALCOF, W6_DTREG_D, W6_DI_NUM, SFT.R_E_C_N_O_ SFTREC, 
+	cQuery += " SELECT 	SD1.D1_FILIAL, SD1.D1_COD, SD1.D1_DOC, SD1.D1_SERIE, SD1.D1_TES, SD1.D1_CF, SD1.D1_FORNECE, SD1.D1_LOJA, SD1.D1_EMISSAO, SD1.D1_DTDIGIT, " + CRLF
+	cQuery += " SD1.D1_ITEM, SF4.F4_FINALID, SF4.F4_TEXTO, SFT.FT_CTIPI, SFT.FT_CSTPIS, SFT.FT_CSTCOF, SF4.F4_ICM, SF4.F4_IPI, SF4.F4_CREDICM, SF4.F4_CREDIPI, SF4.F4_DUPLIC, " + CRLF
+	cQuery += "	SB1.B1_DESC, SB1.B1_XDESCL1, SB1.B1_GRUPO, SB1.B1_POSIPI, SB1.B1_CEST, SB1.B1_ORIGEM, SB1.B1_EX_NCM, " + CRLF
+	cQuery += "	SF1.F1_ESPECIE, SF1.F1_CODNFE, SF1.F1_MENNOTA, SF1.F1_DOC, SF1.F1_SERIE, SF1.F1_STATUS, SF1.F1_TIPO, SFT.FT_CHVNFE, " + CRLF
+	cQuery += " SFT.FT_VALCONT, SFT.FT_DESCONT, SD1.D1_CONTA, SD1.D1_ITEMCTA, SD1.D1_NFORI, SD1.D1_SERIORI, SD1.D1_VUNIT, SD1.D1_TOTAL, " + CRLF
+	cQuery += " SD1.D1_DESC, SFT.FT_CLASFIS, SFT.FT_BASERET, SFT.FT_ICMSRET, SD1.D1_DESCZFP, SD1.D1_DESCZFC,  " + CRLF
+	cQuery += " SF1.F1_UFORITR, SF1.F1_MUORITR, SF1.F1_UFDESTR, SF1.F1_MUDESTR,  " + CRLF
+	cQuery += " SFT.FT_BASEICM, SFT.FT_ALIQICM, SFT.FT_VALICM, " + CRLF
+	cQuery += " SFT.FT_BASEIPI, SFT.FT_ALIQIPI, SFT.FT_VALIPI, SFT.FT_ARETPIS, SFT.FT_ARETCOF, SFT.FT_VRETPIS, SFT.FT_VRETCOF, SFT.FT_BRETPIS, SFT.FT_BRETCSL, SFT.FT_ARETCSL, SFT.FT_VRETCSL,  " + CRLF
+	cQuery += " SD1.D1_BASIMP6, SD1.D1_ALQIMP6, SD1.D1_VALIMP6, SFT.FT_BRETCOF, " + CRLF
+	cQuery += " SD1.D1_BASIMP5, SD1.D1_ALQIMP5, SD1.D1_VALIMP5, " + CRLF
+	cQuery += " SFT.FT_BASEPIS, SFT.FT_ALIQPIS, SFT.FT_VALPIS, SFT.FT_ALIQPS3, SFT.FT_VALPS3, " + CRLF
+	cQuery += " SFT.FT_BASECOF, SFT.FT_ALIQCOF, SFT.FT_VALCOF, SFT.FT_DIFAL, SFT.FT_BASECF3, SFT.FT_ALIQCF3, SFT.FT_VALCF3, SFT.FT_BASEPS3, " + CRLF
+	cQuery += " SFT.FT_BASEIRR, SFT.FT_ALIQIRR, SFT.FT_VALIRR, SF3.F3_OUTRIPI, SF3.F3_ISENIPI, SF3.F3_OUTRICM, SF3.F3_ISENICM, " + CRLF
+	cQuery += " SFT.FT_BASECSL, SFT.FT_ALIQCSL, SFT.FT_VALCSL, SD1.D1_UM, SD1.D1_QUANT, SD1.D1_CHASSI, " + CRLF
+	cQuery += " SFT.FT_BASEINS, SFT.FT_ALIQINS, SD1.D1_ABATINS, SD1.D1_AVLINSS, SFT.FT_VALINS, SC7.C7_NUM, SFT.FT_FORMUL, " + CRLF
+	cQuery += " SD1.D1_BASEISS, SD1.D1_ALIQISS, SD1.D1_ABATISS, SD1.D1_ABATMAT, SD1.D1_VALISS, SFT.FT_CODBCC, SFT.FT_INDNTFR, " + CRLF
+	cQuery += " SD1.D1_VALFRE, SD1.D1_DESPESA, SD1.D1_CUSTO, SD1.D1_SEGURO, SD1.D1_VALACRS, SD1.D1_II, SFT.FT_ICMSCOM, SD1.D1_TNATREC, SD1.D1_CONHEC, " + CRLF
+	cQuery += " SD1.D1_PESO, SFT.FT_MVALPIS, SFT.FT_MVALCOF, SW6.W6_DTREG_D, SW6.W6_DI_NUM, 
 	
 	
-	cQuery += "( Select SYD.YD_PER_II from " + RetSqlName("SYD") + " SYD " + CRLF
+	cQuery += "( Select SYD.YD_PER_II from " + RetSqlName("SYD") + " SYD (NOLOCK)" + CRLF
  	cQuery += "	  where SYD.YD_FILIAL  = '" +  FWxFilial('SYD') + "' " + CRLF
 	cQuery += "		AND SYD.YD_TEC     = SB1.B1_POSIPI " + CRLF
 	cQuery += "		AND SYD.YD_EX_NCM  = SB1.B1_EX_NCM " + CRLF
@@ -163,11 +163,11 @@ Static Function zRel0001(cArquivo)
  
     cQuery += "		) as YD_PER_II,  " + CRLF
 
-	cQuery += " VRK_OPCION, W9_TX_FOB, D1_CHASSI " + CRLF
+	cQuery += " VRK.VRK_OPCION, SW9.W9_TX_FOB, SD1.D1_CHASSI " + CRLF
 
-	cQuery += " FROM " + RetSQLName('SD1') + " SD1 " + CRLF
+	cQuery += " FROM " + RetSQLName('SD1') + " SD1 (NOLOCK) " + CRLF
 
-	cQuery += " INNER JOIN " + RetSQLName('SF1') + " SF1 " + CRLF
+	cQuery += " INNER JOIN " + RetSQLName('SF1') + " SF1 (NOLOCK) " + CRLF
 	cQuery += " 	ON  SF1.F1_FILIAL  = '" + FWxFilial('SF1') + "' " + CRLF
 	cQuery += " 	AND SF1.F1_DOC     = SD1.D1_DOC " + CRLF
 	cQuery += " 	AND SF1.F1_SERIE   = SD1.D1_SERIE " + CRLF
@@ -180,7 +180,7 @@ Static Function zRel0001(cArquivo)
 		cQuery += " 	AND SF1.F1_EST = '" + MV_PAR19 + "' " + CRLF
 	EndIf 
 
-	cQuery += " INNER JOIN " + RetSQLName("SB1") + " SB1  " + CRLF
+	cQuery += " INNER JOIN " + RetSQLName("SB1") + " SB1  (NOLOCK) " + CRLF
 	cQuery += " 	ON SB1.B1_FILIAL = '" + FWxFilial('SB1') + "' " + CRLF
 	cQuery += "		AND SB1.B1_COD = SD1.D1_COD  " + CRLF
 	cQuery += "     AND SB1.D_E_L_E_T_ = ' ' " + CRLF
@@ -193,17 +193,17 @@ Static Function zRel0001(cArquivo)
 		cQuery += " 	AND SB1.B1_POSIPI = '" + MV_PAR21 + "' " + CRLF
 	EndIf
 
-	cQuery += " INNER JOIN " + RetSQLName("SF4") + " SF4 " + CRLF
+	cQuery += " INNER JOIN " + RetSQLName("SF4") + " SF4 (NOLOCK) " + CRLF
 	cQuery += " 	ON  SF4.F4_FILIAL  = '" + FWxFilial('SF4') + "' " + CRLF
 	cQuery += "		AND SF4.F4_CODIGO  = SD1.D1_TES  " + CRLF
 	cQuery += "     AND SF4.D_E_L_E_T_ = ' ' " + CRLF
 
-	cQuery += " LEFT JOIN " + RetSQLName("SW6") + " SW6  " + CRLF
+	cQuery += " LEFT JOIN " + RetSQLName("SW6") + " SW6  (NOLOCK) " + CRLF
 	cQuery += " 	ON  SW6.W6_FILIAL  = '" + FWxFilial('SW6') + "' " + CRLF
 	cQuery += "		AND SW6.W6_HAWB    = SD1.D1_CONHEC " + CRLF
 	cQuery += "     AND SW6.D_E_L_E_T_ = ' ' " + CRLF
 
-	cQuery += " LEFT JOIN " + RetSQLName("SW9") + " SW9 " + CRLF
+	cQuery += " LEFT JOIN " + RetSQLName("SW9") + " SW9 (NOLOCK) " + CRLF
 	cQuery += " 	ON  SW9.W9_FILIAL  = '" + FWxFilial('SW9') + "' " + CRLF
 	cQuery += "		AND SW9.W9_HAWB    = SD1.D1_CONHEC  " + CRLF
 	cQuery += "     AND SW9.D_E_L_E_T_ = ' ' " + CRLF
@@ -215,7 +215,7 @@ Static Function zRel0001(cArquivo)
 	cQuery += "		AND SYD.YD_EX_NBM = SB1.B1_EX_NBM  "	 		+ CRLF
 	cQuery += "     AND SYD.D_E_L_E_T_ = ' '   " 					+ CRLF
 */
-	cQuery += " LEFT JOIN " + RetSQLName("VVF") + " VVF " + CRLF
+	cQuery += " LEFT JOIN " + RetSQLName("VVF") + " VVF (NOLOCK) " + CRLF
 	cQuery += "		ON  VVF.VVF_FILIAL = '" + FWxFilial('VVF') + "' " + CRLF
 	cQuery += " 	AND VVF.VVF_NUMNFI = SF1.F1_DOC " + CRLF
 	cQuery += " 	AND VVF.VVF_SERNFI = SF1.F1_SERIE " + CRLF
@@ -223,19 +223,19 @@ Static Function zRel0001(cArquivo)
 	cQuery += " 	AND VVF.VVF_LOJA   = SF1.F1_LOJA " + CRLF
 	cQuery += " 	AND VVF.D_E_L_E_T_ = ' ' " + CRLF
 
-	cQuery += " LEFT JOIN " + RetSQLName("SC7") + " SC7 " + CRLF
+	cQuery += " LEFT JOIN " + RetSQLName("SC7") + " SC7 (NOLOCK) "
 	cQuery += " 	ON  SC7.C7_FILIAL  = '" + FWxFilial('SC7') + "' " + CRLF
 	cQuery += "		AND SC7.C7_NUM     = SD1.D1_PEDIDO " + CRLF
 	cQuery += "		AND SC7.C7_ITEM    = SD1.D1_ITEMPC " + CRLF
 	cQuery += "		AND SC7.D_E_L_E_T_ = ' ' " + CRLF
 	
-	cQuery += " LEFT JOIN " + RetSQLName("VRK") + " VRK " + CRLF
+	cQuery += " LEFT JOIN " + RetSQLName("VRK") + " VRK (NOLOCK) " + CRLF
 	cQuery += " 	ON  VRK.VRK_FILIAL = '" + FWxFilial('VRK') + "' " + CRLF
 	cQuery += "		AND VRK.VRK_PEDIDO = SD1.D1_PEDIDO	" + CRLF
     cQuery += "     AND VRK.VRK_ITEPED = SD1.D1_ITEMPC	" + CRLF
 	cQuery += "     AND VRK.D_E_L_E_T_ = ' '   " + CRLF
 
-	cQuery += " INNER JOIN " + RetSQLName("SFT") + " SFT " + CRLF
+	cQuery += " INNER JOIN " + RetSQLName("SFT") + " SFT (NOLOCK) " + CRLF
 	cQuery += "		ON  SFT.FT_FILIAL  = '" + FWxFilial('SFT') + "' " + CRLF
 	cQuery += "		AND SFT.FT_TIPOMOV = 'E' " + CRLF
 	cQuery += "		AND SFT.FT_SERIE   = SD1.D1_SERIE "	+ CRLF
@@ -246,7 +246,7 @@ Static Function zRel0001(cArquivo)
 	cQuery += "		AND SFT.FT_PRODUTO = SD1.D1_COD " + CRLF	
 	cQuery += "		AND SFT.D_E_L_E_T_ = ' ' " + CRLF
 
-	cQuery += " INNER JOIN " + RetSQLName("SF3") + " SF3 " + CRLF
+	cQuery += " INNER JOIN " + RetSQLName("SF3") + " SF3 (NOLOCK) " + CRLF
 	cQuery += "		ON  SF3.F3_FILIAL  = '" + FWxFilial('SF3') + "' " + CRLF
 	cQuery += "		AND SF3.F3_SERIE   = SFT.FT_SERIE " + CRLF
 	cQuery += "		AND SF3.F3_NFISCAL = SFT.FT_NFISCAL " + CRLF
@@ -283,36 +283,38 @@ Static Function zRel0001(cArquivo)
 	   cQuery += " 	AND SD1.D1_CHASSI BETWEEN '" + MV_PAR22 + "' AND '" + MV_PAR23 + "' " + CRLF
     EndIf
 
-	cQuery += " GROUP BY 	D1_FILIAL , D1_COD    , D1_DOC    , D1_SERIE  , D1_TES    , D1_CF     , D1_FORNECE, D1_LOJA   , " + CRLF
-	cQuery += " 			D1_ITEM   , D1_CONTA  , D1_ITEMCTA, D1_NFORI  , D1_SERIORI, D1_VUNIT  , D1_TOTAL  , D1_CONHEC , " + CRLF
-	cQuery += " 			D1_BASIMP6, D1_ALQIMP6, D1_VALIMP6, D1_BASIMP5, D1_ALQIMP5, D1_VALIMP5, FT_BRETCOF, D1_ABATINS, " + CRLF
-	cQuery += " 			D1_AVLINSS, D1_PESO   , D1_EMISSAO, D1_DTDIGIT, D1_DESC   , D1_DESCZFP, D1_DESCZFC, D1_VALISS , " + CRLF
-	cQuery += " 			D1_VALFRE , D1_DESPESA, D1_CUSTO  , D1_SEGURO , D1_VALACRS, D1_II     , FT_ICMSCOM, D1_TNATREC, " + CRLF
-	cQuery += " 			D1_BASEISS, D1_ALIQISS, D1_ABATISS, D1_ABATMAT, D1_UM     , D1_QUANT  , D1_CHASSI, " + CRLF
+	cQuery += " GROUP BY 	SD1.D1_FILIAL , SD1.D1_COD    , SD1.D1_DOC    , SD1.D1_SERIE  , SD1.D1_TES    , SD1.D1_CF     , SD1.D1_FORNECE, SD1.D1_LOJA   , " + CRLF
+	cQuery += " 			SD1.D1_ITEM   , SD1.D1_CONTA  , SD1.D1_ITEMCTA, SD1.D1_NFORI  , SD1.D1_SERIORI, SD1.D1_VUNIT  , SD1.D1_TOTAL  , SD1.D1_CONHEC , " + CRLF
+	cQuery += " 			SD1.D1_BASIMP6, SD1.D1_ALQIMP6, SD1.D1_VALIMP6, SD1.D1_BASIMP5, SD1.D1_ALQIMP5, SD1.D1_VALIMP5, SFT.FT_BRETCOF, SD1.D1_ABATINS, " + CRLF
+	cQuery += " 			SD1.D1_AVLINSS, SD1.D1_PESO   , SD1.D1_EMISSAO, SD1.D1_DTDIGIT, SD1.D1_DESC   , SD1.D1_DESCZFP, SD1.D1_DESCZFC, SD1.D1_VALISS , " + CRLF
+	cQuery += " 			SD1.D1_VALFRE , SD1.D1_DESPESA, SD1.D1_CUSTO  , SD1.D1_SEGURO , SD1.D1_VALACRS, SD1.D1_II     , SFT.FT_ICMSCOM, SD1.D1_TNATREC, " + CRLF
+	cQuery += " 			SD1.D1_BASEISS, SD1.D1_ALIQISS, SD1.D1_ABATISS, SD1.D1_ABATMAT, SD1.D1_UM     , SD1.D1_QUANT  , SD1.D1_CHASSI, " + CRLF
 		
-	cQuery += " 			F1_UFORITR, F1_MUORITR, F1_UFDESTR, F1_MUDESTR, F1_ESPECIE, F1_CODNFE , F1_MENNOTA, F1_STATUS,  " + CRLF
-	cQuery += "				F1_DOC, F1_SERIE, F1_TIPO, " + CRLF
+	cQuery += " 			SF1.F1_UFORITR, SF1.F1_MUORITR, SF1.F1_UFDESTR, SF1.F1_MUDESTR, SF1.F1_ESPECIE, SF1.F1_CODNFE , SF1.F1_MENNOTA, SF1.F1_STATUS,  " + CRLF
+	cQuery += "				SF1.F1_DOC, SF1.F1_SERIE, SF1.F1_TIPO, " + CRLF
 	
-	cQuery += " 			FT_VALCONT, FT_DESCONT, FT_MVALPIS, FT_MVALCOF, FT_CODBCC , FT_INDNTFR, FT_BASEINS, FT_ALIQINS, " + CRLF
-	cQuery += " 			FT_BASEICM, FT_ALIQICM, FT_VALICM , FT_CTIPI  , FT_CSTPIS , FT_CSTCOF , FT_VALINS , FT_CHVNFE , " + CRLF
-	cQuery += " 			FT_BASEIPI, FT_ALIQIPI, FT_VALIPI , FT_ARETPIS, FT_ARETCOF, FT_VRETPIS, FT_VRETCOF, FT_BRETPIS, FT_BRETCSL, FT_ARETCSL, FT_VRETCSL, " + CRLF
-	cQuery += " 			FT_BASEPIS, FT_ALIQPIS, FT_VALPIS , FT_ALIQPS3, FT_VALPS3 , FT_CLASFIS, FT_BASERET, FT_ICMSRET, " + CRLF
-	cQuery += " 			FT_BASECOF, FT_ALIQCOF, FT_VALCOF , FT_DIFAL  , FT_BASECF3, FT_ALIQCF3, FT_VALCF3 , FT_BASEPS3,  SFT.R_E_C_N_O_," + CRLF
-	cQuery += " 			FT_BASEIRR, FT_ALIQIRR, FT_VALIRR , FT_BASECSL, FT_ALIQCSL, FT_VALCSL ," + CRLF
+	cQuery += " 			SFT.FT_VALCONT, SFT.FT_DESCONT, SFT.FT_MVALPIS, SFT.FT_MVALCOF, SFT.FT_CODBCC , SFT.FT_INDNTFR, SFT.FT_BASEINS, SFT.FT_ALIQINS, " + CRLF
+	cQuery += " 			SFT.FT_BASEICM, SFT.FT_ALIQICM, SFT.FT_VALICM , SFT.FT_CTIPI  , SFT.FT_CSTPIS , SFT.FT_CSTCOF , SFT.FT_VALINS , SFT.FT_CHVNFE , " + CRLF
+	cQuery += " 			SFT.FT_BASEIPI, SFT.FT_ALIQIPI, SFT.FT_VALIPI , SFT.FT_ARETPIS, SFT.FT_ARETCOF, SFT.FT_VRETPIS, SFT.FT_VRETCOF, SFT.FT_BRETPIS, SFT.FT_BRETCSL, SFT.FT_ARETCSL, SFT.FT_VRETCSL, " + CRLF
+	cQuery += " 			SFT.FT_BASEPIS, SFT.FT_ALIQPIS, SFT.FT_VALPIS , SFT.FT_ALIQPS3, SFT.FT_VALPS3 , SFT.FT_CLASFIS, SFT.FT_BASERET, SFT.FT_ICMSRET, " + CRLF
+	cQuery += " 			SFT.FT_BASECOF, SFT.FT_ALIQCOF, SFT.FT_VALCOF , SFT.FT_DIFAL  , SFT.FT_BASECF3, SFT.FT_ALIQCF3, SFT.FT_VALCF3 , SFT.FT_BASEPS3, " + CRLF
+	cQuery += " 			SFT.FT_BASEIRR, SFT.FT_ALIQIRR, SFT.FT_VALIRR , SFT.FT_BASECSL, SFT.FT_ALIQCSL, SFT.FT_VALCSL ," + CRLF
 	
-	cQuery += " 			F3_OUTRIPI, F3_ISENIPI, F3_OUTRICM, F3_ISENICM, " + CRLF
+	cQuery += " 			SF3.F3_OUTRIPI, SF3.F3_ISENIPI, SF3.F3_OUTRICM, SF3.F3_ISENICM, " + CRLF
 	
-	cQuery += " 			C7_NUM    , FT_FORMUL , " + CRLF
+	cQuery += " 			SC7.C7_NUM    , SFT.FT_FORMUL , " + CRLF
 	
-	cQuery += " 			B1_DESC   , B1_XDESCL1, B1_GRUPO  , B1_POSIPI , B1_CEST   , B1_ORIGEM , B1_EX_NCM ,B1_EX_NBM, " + CRLF
+	cQuery += " 			SB1.B1_DESC   , SB1.B1_XDESCL1, SB1.B1_GRUPO  , SB1.B1_POSIPI , SB1.B1_CEST   , SB1.B1_ORIGEM , SB1.B1_EX_NCM ,SB1.B1_EX_NBM, " + CRLF
 	
-	cQuery += " 			F4_FINALID, F4_TEXTO  ,F4_ICM     , F4_IPI    , F4_CREDICM, F4_CREDIPI, F4_DUPLIC ,W6_DTREG_D," + CRLF
+	cQuery += " 			SF4.F4_FINALID, SF4.F4_TEXTO  ,SF4.F4_ICM     , SF4.F4_IPI    , SF4.F4_CREDICM, SF4.F4_CREDIPI, SF4.F4_DUPLIC ,SW6.W6_DTREG_D," + CRLF
 	
-	cQuery += "				W6_DI_NUM , VRK_OPCION, W9_TX_FOB  " + CRLF
+	cQuery += "				SW6.W6_DI_NUM , VRK.VRK_OPCION, SW9.W9_TX_FOB  " + CRLF
 
 	cQuery += " ORDER BY SD1.D1_FILIAL, SD1.D1_EMISSAO, SD1.D1_DOC, SD1.D1_SERIE, SD1.D1_ITEM, SD1.D1_FORNECE, SD1.D1_LOJA "		+ CRLF
 
 	cQuery := ChangeQuery(cQuery)
+
+	MemoWrite("LAFEL_LOG_QRY.TXT", cQuery)
 
 	// Executa a consulta.
 	DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasTRB, .T., .T. )
@@ -484,7 +486,6 @@ Static Function zRel0001(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Gera Duplicata"				,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Taxa Cambial"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chassi"				    	,1	,1	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SFTREC"						,3	,1	,.F.	) // Right - Number
 		
 		// Conta quantos registros existem, e seta no tamanho da régua.
 		ProcRegua( nTotReg )
@@ -847,8 +848,7 @@ Static Function zRel0001(cArquivo)
 														cMsgSefaz,;    //--Msgn Sefaz		
 														Alltrim( (cAliasTRB)->F4_DUPLIC ),;	//--Gera Duplicata 
 														(cAliasTRB)->W9_TX_FOB ,;	//--Taxa Cambial  		
-														(cAliasTRB)->D1_CHASSI ,;  // Chassi
-														(cAliasTRB)->SFTREC })	//--R_e_c_n_o											     														 
+														(cAliasTRB)->D1_CHASSI })	//--Taxa Cambial  												     														 
 			(cAliasTRB)->(DbSkip())
 		EndDo
 
@@ -859,8 +859,8 @@ Static Function zRel0001(cArquivo)
 		//-- Verifica notas canceladas
 		cQuery := " SELECT F3_FILIAL, F3_OBSERV, F3_ESPECIE, F3_NFISCAL, F3_SERIE, F3_CLIEFOR, F3_LOJA, "	+ CRLF
 		cQuery += " F3_EMISSAO, F3_CHVNFE, F3_DESCRET, F3_ENTRADA "											+ CRLF
-		cQuery += " FROM " + RetSQLName( 'SF3' ) + " SF3 " 													+ CRLF
-		cQuery += " INNER JOIN " + RetSQLName( 'SF1' ) + " SF1 "											+ CRLF
+		cQuery += " FROM " + RetSQLName( 'SF3' ) + " SF3 (NOLOCK) " 									    + CRLF
+		cQuery += " INNER JOIN " + RetSQLName( 'SF1' ) + " SF1 (NOLOCK) "											+ CRLF
 		cQuery += " 	ON SF1.F1_FILIAL = '" + FWxFilial('SF1') + "' "	 									+ CRLF
 		cQuery += " 	AND SF1.F1_DOC = SF3.F3_NFISCAL "													+ CRLF
 		cQuery += " 	AND SF1.F1_SERIE = SF3.F3_SERIE "													+ CRLF
@@ -871,7 +871,7 @@ Static Function zRel0001(cArquivo)
 			cQuery += " 	AND SF1.F1_EST = '" + MV_PAR19 + "' " 											+ CRLF
 		EndIf
 
-		cQuery += " INNER JOIN " + RetSQLName( 'SD1' ) + " SD1 "											+ CRLF
+		cQuery += " INNER JOIN " + RetSQLName( 'SD1' ) + " SD1 (NOLOCK) "											+ CRLF
 		cQuery += " 	ON SD1.D1_FILIAL = '" + FWxFilial('SD1') + "' "	 									+ CRLF
 		cQuery += " 	AND SD1.D1_DOC = SF3.F3_NFISCAL "													+ CRLF
 		cQuery += " 	AND SD1.D1_SERIE = SF3.F3_SERIE "													+ CRLF
@@ -887,7 +887,7 @@ Static Function zRel0001(cArquivo)
 			cQuery += " 	AND SD1.D1_CF = '" + MV_PAR18 + "' " 											+ CRLF
 		EndIf
 
-		cQuery += " INNER JOIN " + RetSQLName("SB1") + " SB1 " 												+ CRLF
+		cQuery += " INNER JOIN " + RetSQLName("SB1") + " SB1 (NOLOCK) " 												+ CRLF
 		cQuery += "		ON SB1.B1_FILIAL = '" + FWxFilial('SB1') + "' "										+ CRLF
 		cQuery += "		AND SB1.B1_COD = SD1.D1_COD   "	 													+ CRLF
 		cQuery += "		AND SB1.D_E_L_E_T_ = ' ' " 															+ CRLF
@@ -969,10 +969,10 @@ Static Function zRel0001(cArquivo)
 		FreeObj(oFWMsExcel)
 
 		// Abrindo o excel e abrindo o arquivo xml.
-		oExcel := MsExcel():New()           // Abre uma nova conexão com Excel.
-		oExcel:WorkBooks:Open(cArquivo)     // Abre uma planilha.
-		oExcel:SetVisible(.T.)              // Visualiza a planilha.
-		oExcel:Destroy()                    // Encerra o processo do gerenciador de tarefas.
+		oExcel := MsExcel():New()          		// Abre uma nova conexão com Excel.
+			oExcel:WorkBooks:Open(cArquivo)     // Abre uma planilha.
+			oExcel:SetVisible(.T.)              // Visualiza a planilha.
+			oExcel:Destroy()                    // Encerra o processo do gerenciador de tarefas.
 
 	Else
 		ApMsgAlert( "Não foi encontrado nenhuma nota fiscal com os parâmetros informados!!" )
@@ -1076,10 +1076,10 @@ Static Function zRel0002(cArquivo)
 	cQuery += " FT_BASEINS,FT_ALIQINS,D2_ABATINS,FT_VALINS, D2_UM, D2_QUANT, "												+ CRLF
 	cQuery += " D2_BASEISS,D2_ALIQISS,D2_ABATISS,D2_ABATMAT,D2_VALISS, D2_ITEMCC, "											+ CRLF
 	cQuery += " FT_BASECSL,FT_ALIQCSL,FT_VALCSL, D2_CUSTO1, VRK_CHASSI, VRJ_CODCLI, VRJ_LOJA, C6_XVLCOM, "					+ CRLF
-	cQuery += " C6_TNATREC, C6_NFORI, C6_FILIAL, C6_NUM, VV3_TIPVEN, VV3_DESCRI, VRJ_CLIRET, VRK_OPCION,D2_DESCZFR , D2_VRDICMS, SFT.R_E_C_N_O_ SFTREC " + CRLF
+	cQuery += " C6_TNATREC, C6_NFORI, C6_FILIAL, C6_NUM, VV3_TIPVEN, VV3_DESCRI, VRJ_CLIRET, VRK_OPCION,D2_DESCZFR , D2_VRDICMS " + CRLF
 	cQuery += " FROM   " + RetSQLName("SD2") + " SD2 " 																		+ CRLF
 	
-	cQuery += "	INNER JOIN " + RetSQLName("SF2") + " SF2 "																+ CRLF
+	cQuery += "	INNER JOIN " + RetSQLName("SF2") + " SF2 (NOLOCK) "																+ CRLF
 	cQuery += "		ON SF2.F2_FILIAL = '" + FWxFilial('SF2') + "' "														+ CRLF
 	cQuery += "		AND SD2.D2_DOC = SF2.F2_DOC   " 																	+ CRLF
 	cQuery += "		AND SD2.D2_SERIE = SF2.F2_SERIE   " 																+ CRLF
@@ -1090,45 +1090,45 @@ Static Function zRel0002(cArquivo)
 	cQuery += "		AND SF2.D_E_L_E_T_ = ' '   "	 																	+ CRLF
 
 	
-	cQuery += " INNER JOIN " + RetSQLName("SB1") + " SB1 " 												 				+ CRLF
+	cQuery += " INNER JOIN " + RetSQLName("SB1") + " SB1 (NOLOCK) " 												 				+ CRLF
 	cQuery += "		ON SB1.B1_FILIAL = '" + FWxFilial('SB1') + "' "														+ CRLF
 	cQuery += "		AND SB1.B1_COD = SD2.D2_COD   "	 																	+ CRLF
 	cQuery += "		AND SB1.D_E_L_E_T_ = ' ' " 																			+ CRLF
 
-	cQuery += " INNER JOIN " + RetSQLName("SF4") + " SF4 "																+ CRLF
+	cQuery += " INNER JOIN " + RetSQLName("SF4") + " SF4 (NOLOCK) "																+ CRLF
 	cQuery += "		ON SF4.F4_FILIAL = '" + FWxFilial('SF4') + "'  "													+ CRLF
 	cQuery += "		AND SF4.F4_CODIGO = SD2.D2_TES  "	 																+ CRLF
 	cQuery += "     AND SF4.D_E_L_E_T_ = ' '   " 																		+ CRLF
 	
-	cQuery += " LEFT JOIN " + RetSQLName("SC6") + " SC6 "																+ CRLF
+	cQuery += " LEFT JOIN " + RetSQLName("SC6") + " SC6 (NOLOCK) "																+ CRLF
 	cQuery += "		ON SC6.C6_FILIAL = '" + FWxFilial('SC6') + "' "														+ CRLF
 	cQuery += "		AND SC6.C6_NUM = SD2.D2_PEDIDO  "																	+ CRLF
 	cQuery += "		AND SC6.C6_ITEM = SD2.D2_ITEMPV  "		 															+ CRLF
 	cQuery += "		AND SC6.C6_PRODUTO = SD2.D2_COD "		 															+ CRLF
 	cQuery += "     AND SC6.D_E_L_E_T_ = ' '   " 																		+ CRLF
 	
-	cQuery += " LEFT JOIN " + RetSQLName("VV0") + " VV0 "																+ CRLF
+	cQuery += " LEFT JOIN " + RetSQLName("VV0") + " VV0 (NOLOCK) "																+ CRLF
 	cQuery += "		ON VV0.VV0_FILIAL = '" + FWxFilial('VV0') + "' "													+ CRLF
 	cQuery += "		AND VV0.VV0_NUMNFI = SF2.F2_DOC  "	 																+ CRLF
 	cQuery += "		AND VV0.VV0_SERNFI = SF2.F2_SERIE  "																+ CRLF
 	cQuery += "     AND VV0.D_E_L_E_T_ = ' '   " 																		+ CRLF
 	
-	cQuery += " LEFT JOIN " + RetSQLName("VV3") + " VV3 "																+ CRLF
+	cQuery += " LEFT JOIN " + RetSQLName("VV3") + " VV3 (NOLOCK) "																+ CRLF
 	cQuery += "		ON VV3.VV3_FILIAL = '" + FWxFilial('VV3') + "' " 													+ CRLF
 	cQuery += " 	AND VV3.VV3_TIPVEN = VV0.VV0_TIPVEN  "			 													+ CRLF
 	cQuery += "     AND VV3.D_E_L_E_T_ = ' '   " 																		+ CRLF
 
-	cQuery += " LEFT JOIN " + RetSQLName("VRK") + " VRK "																+ CRLF
+	cQuery += " LEFT JOIN " + RetSQLName("VRK") + " VRK (NOLOCK) "																+ CRLF
 	cQuery += " 	ON VRK.VRK_FILIAL = '" + FWxFilial('VRK') + "' "  													+ CRLF
 	cQuery += " 	AND VRK.VRK_NUMTRA = VV0.VV0_NUMTRA  "			 													+ CRLF
 	cQuery += "     AND VRK.D_E_L_E_T_ = ' '   " 																		+ CRLF
 
-	cQuery += " LEFT JOIN " + RetSQLName("VRJ") + " VRJ "																+ CRLF
+	cQuery += " LEFT JOIN " + RetSQLName("VRJ") + " VRJ (NOLOCK) "																+ CRLF
 	cQuery += " 	ON VRJ.VRJ_FILIAL = '" + FWxFilial('VRJ') + "' "  													+ CRLF
 	cQuery += " 	AND VRJ.VRJ_PEDIDO = VRK.VRK_PEDIDO  "			 													+ CRLF
 	cQuery += "     AND VRJ.D_E_L_E_T_ = ' '   " 																		+ CRLF
 
-	cQuery += " INNER JOIN " + RetSQLName("SFT") + " SFT " 																+ CRLF
+	cQuery += " INNER JOIN " + RetSQLName("SFT") + " SFT (NOLOCK) " 																+ CRLF
 	cQuery += "		ON SFT.FT_FILIAL = '" + FWxFilial('SFT') + "' "														+ CRLF
 	cQuery += "		AND SFT.FT_TIPOMOV = 'S' "																			+ CRLF
 	cQuery += "		AND SFT.FT_SERIE = SD2.D2_SERIE "																	+ CRLF
@@ -1139,7 +1139,7 @@ Static Function zRel0002(cArquivo)
 	cQuery += "		AND SFT.FT_PRODUTO = SD2.D2_COD " 																	+ CRLF	
 	cQuery += "		AND SFT.D_E_L_E_T_ = ' ' "																			+ CRLF
 
-	cQuery += " INNER JOIN " + RetSQLName("SF3") + " SF3 " 																+ CRLF
+	cQuery += " INNER JOIN " + RetSQLName("SF3") + " SF3 (NOLOCK) " 																+ CRLF
 	cQuery += "		ON SF3.F3_FILIAL = '" + FWxFilial('SF3') + "' "	 													+ CRLF
 	cQuery += "		AND SF3.F3_SERIE = SFT.FT_SERIE "																	+ CRLF
 	cQuery += "		AND SF3.F3_NFISCAL = SFT.FT_NFISCAL "																+ CRLF
@@ -1198,7 +1198,7 @@ Static Function zRel0002(cArquivo)
 	cQuery += " D2_BASIMP6,D2_ALQIMP6,D2_VALIMP6,   " 																		+ CRLF
 	cQuery += " D2_BASIMP5,D2_ALQIMP5,D2_VALIMP5,   " 																		+ CRLF
 	cQuery += " FT_BASEPIS,FT_ALIQPIS,FT_VALPIS, F2_TOTFED, F2_TOTEST, " 													+ CRLF
-	cQuery += " FT_BASECOF,FT_ALIQCOF,FT_VALCOF, FT_BASECF3, FT_ALIQCF3, FT_VALCF3, FT_BASEPS3, FT_ALIQPS3, FT_VALPS3, SFT.R_E_C_N_O_, "	+ CRLF
+	cQuery += " FT_BASECOF,FT_ALIQCOF,FT_VALCOF, FT_BASECF3, FT_ALIQCF3, FT_VALCF3, FT_BASEPS3, FT_ALIQPS3, FT_VALPS3, "	+ CRLF
 	cQuery += " FT_BASEIRR,FT_ALIQIRR,FT_VALIRR, F3_OUTRIPI, F3_ISENIPI, F3_OUTRICM, F3_ISENICM,  "							+ CRLF
 	cQuery += " FT_BASEINS,FT_ALIQINS,D2_ABATINS,FT_VALINS, D2_UM, D2_QUANT, "												+ CRLF
 	cQuery += " D2_BASEISS,D2_ALIQISS,D2_ABATISS,D2_ABATMAT,D2_VALISS, D2_ITEMCC, "											+ CRLF
@@ -1366,7 +1366,6 @@ Static Function zRel0002(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Mensagem NFS"					,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Vlr. Aprox. dos Tributos"		,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Gera Duplicata"				,2	,1	,.F.	) // Center - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SFTREC"						,3	,1	,.F.	) // Right - Number
 
 		// Conta quantos registros existem, e seta no tamanho da régua.
 		ProcRegua( nTotReg )
@@ -1740,8 +1739,7 @@ Static Function zRel0002(cArquivo)
 														cMenPad,;                    //--Mens. Padrão
 														cMensNFS,;                   //--Mensagem NFS	
 														(cAliasTRB)->( F2_TOTFED + F2_TOTEST ),;  //--Vlr. Aprox. dos Tributos	
-														Alltrim( (cAliasTRB)->F4_DUPLIC ),;  //--Gera Duplicata   
-														(cAliasTRB)->SFTREC})	 												    
+														Alltrim( (cAliasTRB)->F4_DUPLIC ) })	  //--Gera Duplicata   												    
 			(cAliasTRB)->(DbSkip())
 		EndDo
 
@@ -1752,8 +1750,8 @@ Static Function zRel0002(cArquivo)
 		//-- Verifica notas canceladas
 		cQuery := " SELECT F3_FILIAL, F3_OBSERV, F3_ESPECIE, F3_NFISCAL, F3_SERIE, F3_CLIEFOR, F3_LOJA, "	+ CRLF
 		cQuery += " F3_EMISSAO, F3_CHVNFE, F3_DESCRET "														+ CRLF
-		cQuery += " FROM " + RetSQLName( 'SF3' ) + " SF3 " 													+ CRLF
-		cQuery += " INNER JOIN " + RetSQLName( 'SF2' ) + " SF2 "											+ CRLF
+		cQuery += " FROM " + RetSQLName( 'SF3' ) + " SF3 (NOLOCK) " 													+ CRLF
+		cQuery += " INNER JOIN " + RetSQLName( 'SF2' ) + " SF2 (NOLOCK) "											+ CRLF
 		cQuery += " 	ON SF2.F2_FILIAL = '" + FWxFilial('SF2') + "' "	 									+ CRLF
 		cQuery += " 	AND SF2.F2_DOC = SF3.F3_NFISCAL "													+ CRLF
 		cQuery += " 	AND SF2.F2_SERIE = SF3.F3_SERIE "													+ CRLF
@@ -1764,7 +1762,7 @@ Static Function zRel0002(cArquivo)
 			cQuery += " 	AND SF2.F2_EST = '" + MV_PAR17 + "' " 											+ CRLF
 		EndIf
 
-		cQuery += " INNER JOIN " + RetSQLName( 'SD2' ) + " SD2 "											+ CRLF
+		cQuery += " INNER JOIN " + RetSQLName( 'SD2' ) + " SD2 (NOLOCK) "											+ CRLF
 		cQuery += " 	ON SD2.D2_FILIAL = '" + FWxFilial('SD2') + "' "	 									+ CRLF
 		cQuery += " 	AND SD2.D2_DOC = SF3.F3_NFISCAL "													+ CRLF
 		cQuery += " 	AND SD2.D2_SERIE = SF3.F3_SERIE "													+ CRLF
@@ -1780,7 +1778,7 @@ Static Function zRel0002(cArquivo)
 			cQuery += " 	AND SD2.D2_CF = '" + MV_PAR16 + "' " 											+ CRLF
 		EndIf
 
-		cQuery += " INNER JOIN " + RetSQLName("SB1") + " SB1 " 												+ CRLF
+		cQuery += " INNER JOIN " + RetSQLName("SB1") + " SB1 (NOLOCK) " 												+ CRLF
 		cQuery += "		ON SB1.B1_FILIAL = '" + FWxFilial('SB1') + "' "										+ CRLF
 		cQuery += "		AND SB1.B1_COD = SD2.D2_COD   "	 													+ CRLF
 		cQuery += "		AND SB1.D_E_L_E_T_ = ' ' " 															+ CRLF
@@ -1853,8 +1851,19 @@ Static Function zRel0002(cArquivo)
 		EndIf
 		
 		// Ativando o arquivo e gerando o xml.
+		cXMLArq := "ZFISR001_" + DToS(dDataBase) + "_" + SubStr(Time(), ":", "") + ".XML"
 		oFWMsExcel:Activate()
-		oFWMsExcel:GetXMLFile( cArquivo )
+		oFWMsExcel:GetXMLFile(cXMLArq)
+
+		If !(".XML" $ UPPER(cArquivo))
+			cArquivo += IIF(Right(cArquivo, 1) = "\", "", "\")
+			cArquivo += cXMLArq
+		EndIf
+
+		CpyS2T(cXMLArq, cArquivo)
+
+		MsgAlert(cXMLArq)
+		MsgAlert(cArquivo)
 
 		oFWMsExcel:DeActivate()
 		FreeObj(oFWMsExcel)
@@ -1905,7 +1914,7 @@ Static Function zRel0003( nVlIPIRegi, nVlIPIPres, cEspecie, cDoc, cSerie, cCodCl
 	EndIf
 
 	cQry := " SELECT CDA_CODLAN, CDA_VALOR " 					+ CRLF
-	cQry += " FROM " + RetSQLName( 'CDA' ) + ' CDA ' 			+ CRLF
+	cQry += " FROM " + RetSQLName( 'CDA' ) + ' CDA (NOLOCK) ' 			+ CRLF
 	cQry += " WHERE CDA_FILIAL = '" + FWxFilial('SF2') + "' "	+ CRLF
 	cQry += " 	AND CDA_ESPECI = '" + cEspecie + "' "			+ CRLF
 	cQry += " 	AND CDA_NUMERO = '" + cDoc + "' "				+ CRLF
