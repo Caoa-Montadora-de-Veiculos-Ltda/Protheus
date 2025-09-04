@@ -58,6 +58,7 @@ Local _cTpdocPar   	:= SuperGetMv("CAOA_NFR09", .F., "ZR")					As CHARACTER
 Local _cMotivoRej   := " "													As CHARACTER
 Local _cNumDoc		:= ""													As CHARACTER	
 Local _cMens		:= ""													As CHARACTER	
+Local _cUser 		:= RetCodUsr()											As CHARACTER	
 Local _lRet 		:= .F.													As LOGICAL
 Local _aMsg 		:= {}													As ARRAY
 Local _nPos 																As NUMERIC
@@ -148,6 +149,12 @@ ZZR->(dbSetOrder(1))
 If ZZR->(DbSeek(FwXFilial("ZZR")+_cNumDoc))   
     Reclock("ZZR",.F.) 
     ZZR->ZZR_OBSMOV     := "Data "+DtoC(Date())+SubsTr(Time(),1,5)+CRLF+_cMens +CRLF+ AllTrim(ZZR->ZZR_OBSMOV) 
+	If ZZR->(FieldPos("ZZR_USUALT")) > 0
+		ZZR->ZZR_USUALT	:= _cUser
+		ZZR->ZZR_DTALT 	:= Date()
+		ZZR->ZZR_HSALT	:= SubsTr(Time(),1,5)
+	Endif 	
+
     ZZR->(MsUnlock())                
 Endif 	
 FWAlertWarning(_cMens, "ATENCAO")

@@ -408,7 +408,7 @@ Begin Sequence
 			Endif
 		Endif	 	
 	ElseIf 'ZZR_OBS' $ _xCampo 
-		_nPos	:= SuperGetMv("CAOA_NFR12", .F., 10)  //Tamanho minimo campo observação
+		_nPos	:= SuperGetMv("CAOA_NFR12", .F., 50)  //Tamanho minimo campo observação
 		_xCpoVld 	:= AllTrim(_oModel:GetValue("ZZR_OBS"))
 		If Len(_xCpoVld) < _nPos
 			Aadd(_aMsg, "Observação não prenchida e ou não completa, deve possuir no minimo "+AllTrim(STR(_nPos))+" caracteres !")
@@ -666,15 +666,24 @@ If _lret .And. _nOpc == MODEL_OPERATION_INSERT
 		FAtuNFSZZR(Tipo, Pedido, Nota, Serie, Chassi, Status, _cMsg)
 	Endif
 	*/
-
 	If 	Reclock("ZZR",.F.)
 		ZZR->ZZR_STATUS := "2"
 		ZZR->(MsUnlock())
+		U_ZFT31ESol( ZZR->(RecNo()), "S" /*Status*/)  //Enviar Email para o Solicitante 
 	Endif
 
 //Quando for alteração podera ser gerada a Nota Fiscal ou não
 ElseIf _lret .And.  _nOpc == MODEL_OPERATION_UPDATE
 	//função para gerar faturamento quando da alteração
+	If ZZR->(FieldPos("ZZR_USUALT")) > 0
+		If 	Reclock("ZZR",.F.)
+			ZZR->ZZR_USUALT	:= RetCodUsr()
+			ZZR->ZZR_DTALT 	:= Date()
+			ZZR->ZZR_HSALT	:= SubsTr(Time(),1,5)
+			ZZR->(MsUnlock())	
+		Endif 
+	Endif 	
+
 Endif
 
 Return _lRet
@@ -986,7 +995,6 @@ FAtuNFSZZR("S", _cNumPed, _cNota, _cSerieNF, ZZR->ZZR_CHASSI, _cStatus, _cMsg)
 If !Empty(_cMsg)
 	FWAlertWarning(_cMsg,"ATENCAO")
 Endif	
-//ZRESTPRVMonitor(If(_lRet,"2","1"), /*_cTab*/, ZZR->ZZR_NUM, _cMsg, _dDataIni, _cHsIni, /*_oJson*/, /*_nStatus*/, /*_cStatus,*/ /*_cMens*/ )
 Return _lRet
 
 
@@ -1654,6 +1662,11 @@ Begin Sequence
 		//Atualiza ZZR
 		If _lCancela .And. RecLock('ZZR', .F.)
 			ZZR->ZZR_STATUS := "8"
+			If ZZR->(FieldPos("ZZR_USUALT")) > 0
+				ZZR->ZZR_USUALT	:= RetCodUsr()
+				ZZR->ZZR_DTALT 	:= Date()
+				ZZR->ZZR_HSALT	:= SubsTr(Time(),1,5)
+			Endif 	
 			_cMens := "Solicitação "+ZZR->ZZR_NUM+" Cancelada pelo Usuario  "+RetCodUsr()+" Em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
 			Aadd(_aMsg, _cMens)
 			ZZR->(MsUnlock())
@@ -1666,9 +1679,12 @@ Begin Sequence
 			DisarmTransaction()
 		Endif 
 	End Transaction
-
+	//Enviar Email quando é Cancelado o processo
+	If _lCancela
+		U_ZFT31ESol( ZZR->(RecNo()), "S" /*Status*/,"CANCELAMENTO SOLICITACAO REMESSA "+ZZR->ZZR_NUM)  //Enviar Email para o Solicitante 
+	Endif 
 End Sequence
-//prepara inofrmações
+//prepara infrmações
 _cMens := ""
 If Len( _aMsg )
 	For _nPos := 1 To Len(_aMsg)
@@ -1771,6 +1787,11 @@ Begin Sequence
 		_cFabMod := VV1->VV1_FABMOD
 	Endif
 	_nValUnit 	:= FBuscaTab(_cCodProd, _cFabMod) 		//SB2->B2_CM1
+	If _nValUnit <= 0
+		_cMens :=  "Veiculo não possui valor cardastrado em tabela !"
+		Break
+	Endif 
+
 	_nSaldo 	:= SB2->(SaldoSB2())
 
 	AADD( _aRet, _cCodProd)		//01- codigo produto 
