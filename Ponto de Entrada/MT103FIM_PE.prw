@@ -161,6 +161,7 @@ Static Function zCaoaSp()
 Return
 
 
+
 //DAC - Deniso 22/08/2025
 //GAP420  Alçada de emissao de nf no Protheu
 //função para verificar e cancelar a nota de saida

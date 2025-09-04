@@ -13,7 +13,6 @@ Validacao dos campos customizados no TudoOk do PEDIDO DE VENDA
 @version 1.0
 @type function
 */
-
 User Function MT410TOK()
 Local nOpc         	:= PARAMIXB[1]	// Opcao de manutencao
 //Local aRecTiAdt 	:= PARAMIXB[2]	// Array com registros de adiantamentoc

@@ -132,6 +132,7 @@ End  Sequence
 Return _lRet 
 
 
+
 /*/{Protheus.doc} VerProd  
 @param      cProduto	
 @author    	Antonio Oliveira

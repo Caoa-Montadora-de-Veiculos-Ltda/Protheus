@@ -9,7 +9,6 @@
             Implementado Serie para Nota Fiscal de Remessa GAP 
 /*/
 User Function SX5NOTA(param_name)
-    
 Local _cChave   := Paramixb[3] //Chave da Tabela na SX5
 Local _lRet     := .F.
 Local _cSerie01 := Alltrim(SuperGetmv("ZCD_FAT001",.F.,"")) //Serie HYU (Barueri)
