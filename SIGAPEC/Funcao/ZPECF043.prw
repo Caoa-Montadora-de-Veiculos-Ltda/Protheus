@@ -267,7 +267,7 @@ Local _oTable
 Local nPos			:= 0
 Local aStru			:= {}
 Local aCampos		:= {}
-Local cQrySai		:= ""
+Local cQrySug		:= ""
 Local cTable		:= ""
 Local _cCodProdDe	:= ""
 Local _cCodProdAte	:= ""
@@ -281,7 +281,7 @@ Local dHoje     	:= Date()
 Local nCampMes  	:= 0 // Contador de meses para criar os campos dinamicamente
 Local dMesRef   	:= dHoje
 Local cNomeCampo	:= ""
-Local cQrySaiMes 	:= ""
+Local cQrySugMes 	:= ""
 Local cQrySlct		:= ""
 Local cQryJoin		:= ""
 Local cQryGroup		:= ""
@@ -379,17 +379,17 @@ Begin Sequence
         AAdd(aCampos, { "" 		, cNomeCampo	, "N"	, cDescr	, 13		, 0			,		, .T. 		}	)
 
 		//Gera o WITH dos Meses dinamicamente
-		cQrySaiMes += "	"+cNomeCampo+" AS " 														+ CRLF
-		cQrySaiMes += " 	( " 																	+ CRLF
-		cQrySaiMes += "		SELECT  SD2.D2_COD          AS D2_COD, "								+ CRLF
-		cQrySaiMes += "			SUM(SD2.D2_QUANT)   AS D2_QUANT "									+ CRLF
-		cQrySaiMes += "		FROM " + RetSqlName('SD2') + " SD2 "									+ CRLF
-		cQrySaiMes += "		WHERE   SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "					+ CRLF
-		cQrySaiMes += "				AND SD2.D2_EMISSAO >= '" + DtoS(FirstDate(dMesRef)) + "' "		+ CRLF
-		cQrySaiMes += "				AND SD2.D2_EMISSAO <= '" + DtoS(LastDate(dMesRef)) + "' "		+ CRLF
-		cQrySaiMes += "				AND SD2.D_E_L_E_T_ = ' ' "										+ CRLF
-		cQrySaiMes += "		GROUP BY SD2.D2_COD "													+ CRLF
-		cQrySaiMes += " 	), "																	+ CRLF
+		cQrySugMes += "	"+cNomeCampo+" AS " 														+ CRLF
+		cQrySugMes += " 	( " 																	+ CRLF
+		cQrySugMes += "		SELECT  SD2.D2_COD          AS D2_COD, "								+ CRLF
+		cQrySugMes += "			SUM(SD2.D2_QUANT)   AS D2_QUANT "									+ CRLF
+		cQrySugMes += "		FROM " + RetSqlName('SD2') + " SD2 "									+ CRLF
+		cQrySugMes += "		WHERE   SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "					+ CRLF
+		cQrySugMes += "				AND SD2.D2_EMISSAO >= '" + DtoS(FirstDate(dMesRef)) + "' "		+ CRLF
+		cQrySugMes += "				AND SD2.D2_EMISSAO <= '" + DtoS(LastDate(dMesRef)) + "' "		+ CRLF
+		cQrySugMes += "				AND SD2.D_E_L_E_T_ = ' ' "										+ CRLF
+		cQrySugMes += "		GROUP BY SD2.D2_COD "													+ CRLF
+		cQrySugMes += " 	), "																	+ CRLF
 
 		//Gera o SELECT dos Meses dinamicamente
 		cQrySlct += "	, " + cNomeCampo + ".D2_QUANT  AS " + cNomeCampo + " " 						+ CRLF
@@ -433,204 +433,204 @@ Begin Sequence
     cTable := _oTable:GetRealName()
 
 	// Carrega campos da tabela temporaria
-    cQrySai := "INSERT INTO "+cTable+"	"																															+ (Chr(13)+Chr(10))
-    cQrySai += "("
+    cQrySug := "INSERT INTO "+cTable+"	"																															+ (Chr(13)+Chr(10))
+    cQrySug += "("
     For nPos := 01 To Len(aStru)
-        cQrySai += aStru[nPos,1]
+        cQrySug += aStru[nPos,1]
 		If nPos < Len(aStru)
-			cQrySai += ", "
+			cQrySug += ", "
 		EndIf
     NEXT nPos
-    cQrySai += ") "																																					+ CRLF
-    cQrySai += "WITH "																																				+ CRLF
+    cQrySug += ") "																																					+ CRLF
+    cQrySug += "WITH "																																				+ CRLF
     // Consulta o Produto - PRODUTO
-	cQrySai += "    PRODUTO AS "																																	+ CRLF
-    cQrySai += "    ( "																																				+ CRLF
-    cQrySai += "        SELECT "																																	+ CRLF
-    cQrySai += "            SB1.B1_COD      AS B1_COD, "																											+ CRLF
-    cQrySai += "            SB1.B1_DESC     AS B1_DESC, "																											+ CRLF
-    cQrySai += "            SB1.B1_TIPO     AS B1_TIPO, "																											+ CRLF
-    cQrySai += "            SB1.B1_GRUPO    AS B1_GRUPO, "																											+ CRLF
-    cQrySai += "            SB1.B1_UM       AS B1_UM, "																												+ CRLF
-	cQrySai += "			SA2.A2_NOME	 	AS A2_NOME, "																											+ CRLF
-	cQrySai += "			SB1.B1_XPRCFOB	AS B1_XPRCFOB " 																										+ CRLF
-    cQrySai += "    	FROM " + RetSqlName('SB1') + " SB1 "																										+ CRLF
-	cQrySai += "    		INNER JOIN " + RetSqlName('SA2') + " SA2 "																								+ CRLF
-	cQrySai += "                ON SA2.A2_FILIAL = '" + FwXFilial("SA2") + "' "																						+ CRLF
-	cQrySai += "                AND SA2.A2_COD = SB1.B1_PROC "																										+ CRLF
-	cQrySai += "				AND SA2.A2_LOJA	= SB1.B1_LOJPROC "																									+ CRLF
-	cQrySai += "				AND SA2.D_E_L_E_T_ = ' ' "																											+ CRLF
-    cQrySai += "        WHERE   SB1.B1_FILIAL = '" + FwXFilial("SB1") + "' "																						+ CRLF
-    cQrySai += "                AND SB1.B1_TIPO NOT IN ('MC','SV','AI','SF','EM') "																					+ CRLF
+	cQrySug += "    PRODUTO AS "																																	+ CRLF
+    cQrySug += "    ( "																																				+ CRLF
+    cQrySug += "        SELECT "																																	+ CRLF
+    cQrySug += "            SB1.B1_COD      AS B1_COD, "																											+ CRLF
+    cQrySug += "            SB1.B1_DESC     AS B1_DESC, "																											+ CRLF
+    cQrySug += "            SB1.B1_TIPO     AS B1_TIPO, "																											+ CRLF
+    cQrySug += "            SB1.B1_GRUPO    AS B1_GRUPO, "																											+ CRLF
+    cQrySug += "            SB1.B1_UM       AS B1_UM, "																												+ CRLF
+	cQrySug += "			SA2.A2_NOME	 	AS A2_NOME, "																											+ CRLF
+	cQrySug += "			SB1.B1_XPRCFOB	AS B1_XPRCFOB " 																										+ CRLF
+    cQrySug += "    	FROM " + RetSqlName('SB1') + " SB1 "																										+ CRLF
+	cQrySug += "    		INNER JOIN " + RetSqlName('SA2') + " SA2 "																								+ CRLF
+	cQrySug += "                ON SA2.A2_FILIAL = '" + FwXFilial("SA2") + "' "																						+ CRLF
+	cQrySug += "                AND SA2.A2_COD = SB1.B1_PROC "																										+ CRLF
+	cQrySug += "				AND SA2.A2_LOJA	= SB1.B1_LOJPROC "																									+ CRLF
+	cQrySug += "				AND SA2.D_E_L_E_T_ = ' ' "																											+ CRLF
+    cQrySug += "        WHERE   SB1.B1_FILIAL = '" + FwXFilial("SB1") + "' "																						+ CRLF
+    cQrySug += "                AND SB1.B1_TIPO NOT IN ('MC','SV','AI','SF','EM') "																					+ CRLF
 	// Se tiver o grupo preenchido no parametro
 	If !Empty(_cGrupo)
-		cQrySai += "                AND SB1.B1_GRUPO = '" + _cGrupo + "' "																							+ CRLF
+		cQrySug += "                AND SB1.B1_GRUPO = '" + _cGrupo + "' "																							+ CRLF
 	EndIf
 	// Se tiver o produto de e o produto ate preenchido no parametro
 	If (!Empty(_cCodProdDe) .AND. !Empty(_cCodProdAte)) .AND. (_cCodProdDe <> _cCodProdAte)
-		cQrySai += "                AND SB1.B1_COD BETWEEN '" + _cCodProdDe + "' AND '" + _cCodProdAte + "' "														+ CRLF
+		cQrySug += "                AND SB1.B1_COD BETWEEN '" + _cCodProdDe + "' AND '" + _cCodProdAte + "' "														+ CRLF
 	ElseIf (!Empty(_cCodProdDe) .AND. !Empty(_cCodProdAte)) .AND. (_cCodProdDe == _cCodProdAte)
-		cQrySai += "                AND SB1.B1_COD = '" + _cCodProdDe + "' "																						+ CRLF
+		cQrySug += "                AND SB1.B1_COD = '" + _cCodProdDe + "' "																						+ CRLF
 	EndIf
-    cQrySai += "                AND SB1.D_E_L_E_T_ = ' ' "																											+ CRLF
-    cQrySai += "    ), "																																			+ CRLF
+    cQrySug += "                AND SB1.D_E_L_E_T_ = ' ' "																											+ CRLF
+    cQrySug += "    ), "																																			+ CRLF
     // Consulta as Saidas - SAIDA
-	cQrySai += "    SAIDA AS "																																		+ CRLF
-    cQrySai += "    ( "																																				+ CRLF
-    cQrySai += "        SELECT  SD2.D2_COD          AS D2_COD, "																									+ CRLF
-    cQrySai += "                SUM(SD2.D2_QUANT)   AS D2_QUANT "																									+ CRLF
-    cQrySai += "        FROM " + RetSqlName('SD2') + " SD2 "																										+ CRLF
-    cQrySai += "        WHERE   SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "																						+ CRLF
-    cQrySai += "                AND SD2.D2_EMISSAO >= '" + _cData + "' "																							+ CRLF
-    cQrySai += "                AND SD2.D_E_L_E_T_ = ' ' "																											+ CRLF
-    cQrySai += "        GROUP BY SD2.D2_COD "																														+ CRLF
-    cQrySai += "    ), "																																			+ CRLF
+	cQrySug += "    SAIDA AS "																																		+ CRLF
+    cQrySug += "    ( "																																				+ CRLF
+    cQrySug += "        SELECT  SD2.D2_COD          AS D2_COD, "																									+ CRLF
+    cQrySug += "                SUM(SD2.D2_QUANT)   AS D2_QUANT "																									+ CRLF
+    cQrySug += "        FROM " + RetSqlName('SD2') + " SD2 "																										+ CRLF
+    cQrySug += "        WHERE   SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "																						+ CRLF
+    cQrySug += "                AND SD2.D2_EMISSAO >= '" + _cData + "' "																							+ CRLF
+    cQrySug += "                AND SD2.D_E_L_E_T_ = ' ' "																											+ CRLF
+    cQrySug += "        GROUP BY SD2.D2_COD "																														+ CRLF
+    cQrySug += "    ), "																																			+ CRLF
 	// Consulta as Saidas Por Mes - SAIDAMES
-	cQrySai += cQrySaiMes
+	cQrySug += cQrySugMes
 	// Consulta Saldo Atual Disponivel - QTD_ATUAL
-	cQrySai += "    QTD_ATUAL AS "																																	+ CRLF
-    cQrySai += "    ( "																																				+ CRLF
-    cQrySai += "        SELECT  SB2.B2_COD          AS B2_COD, "																									+ CRLF
-    cQrySai += "                SUM(SB2.B2_QATU)    AS B2_QATU "																									+ CRLF
-    cQrySai += "		FROM " + RetSqlName('SB2') + " SB2 "																										+ CRLF
-    cQrySai += "		WHERE   SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "																						+ CRLF
+	cQrySug += "    QTD_ATUAL AS "																																	+ CRLF
+    cQrySug += "    ( "																																				+ CRLF
+    cQrySug += "        SELECT  SB2.B2_COD          AS B2_COD, "																									+ CRLF
+    cQrySug += "                SUM(SB2.B2_QATU)    AS B2_QATU "																									+ CRLF
+    cQrySug += "		FROM " + RetSqlName('SB2') + " SB2 "																										+ CRLF
+    cQrySug += "		WHERE   SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "																						+ CRLF
     						//--AND SB2.B2_LOCAL IN ('11') // VERIFICAR COM A AREA, QUAL É O ESTOQUE QUE ELES AVALIAM COMO 'DISPONIVEL'
-    cQrySai += "                AND SB2.D_E_L_E_T_ = ' ' "																											+ CRLF
-    cQrySai += "        GROUP BY SB2.B2_COD "																														+ CRLF
-    cQrySai += "    ), "																																			+ CRLF
+    cQrySug += "                AND SB2.D_E_L_E_T_ = ' ' "																											+ CRLF
+    cQrySug += "        GROUP BY SB2.B2_COD "																														+ CRLF
+    cQrySug += "    ), "																																			+ CRLF
     // Consulta Pedidos de Vendas - PEDVEN
-	cQrySai += "    PEDVEN AS "																																		+ CRLF
-    cQrySai += "    ( "																																				+ CRLF
-    cQrySai += "        SELECT  VS3.VS3_CODITE  AS VS3_CODITE, "																									+ CRLF
-    cQrySai += "                SUM(VS3_QTDITE) AS VS3_QTDITE "																										+ CRLF
-    cQrySai += "        FROM " + RetSqlName('VS1') + " VS1 "																										+ CRLF
-    cQrySai += "        INNER JOIN VS3020 VS3 "																														+ CRLF
-    cQrySai += "                ON VS3.VS3_FILIAL = '" + FwXFilial("VS3") + "' "																					+ CRLF
-    cQrySai += "                AND VS3.VS3_NUMORC = VS1.VS1_NUMORC "																								+ CRLF
-    cQrySai += "                AND VS3.D_E_L_E_T_ = ' ' "																											+ CRLF
-    cQrySai += "        WHERE   VS1.VS1_FILIAL = '" + FwXFilial("VS1") + "' "																						+ CRLF
-    cQrySai += "                AND ( "																																+ CRLF
-    cQrySai += "                        (VS1.VS1_STATUS = '0' AND VS1.VS1_XBO = ' ') OR "																			+ CRLF	//EM ANALISE
-    cQrySai += "                        (VS1.VS1_STATUS = '3') OR "																									+ CRLF	//BLOQ. CRED
-    cQrySai += "                        (VS1.VS1_STATUS = '0' AND VS1.VS1_XBO = 'S') "																				+ CRLF	//BO
-    cQrySai += "                    ) "																																+ CRLF
-    cQrySai += "                AND VS1.D_E_L_E_T_ = ' ' "																											+ CRLF
-    cQrySai += "        GROUP BY VS3.VS3_CODITE "																													+ CRLF
-    cQrySai += "    ), "																																			+ CRLF
+	cQrySug += "    PEDVEN AS "																																		+ CRLF
+    cQrySug += "    ( "																																				+ CRLF
+    cQrySug += "        SELECT  VS3.VS3_CODITE  AS VS3_CODITE, "																									+ CRLF
+    cQrySug += "                SUM(VS3_QTDITE) AS VS3_QTDITE "																										+ CRLF
+    cQrySug += "        FROM " + RetSqlName('VS1') + " VS1 "																										+ CRLF
+    cQrySug += "        INNER JOIN VS3020 VS3 "																														+ CRLF
+    cQrySug += "                ON VS3.VS3_FILIAL = '" + FwXFilial("VS3") + "' "																					+ CRLF
+    cQrySug += "                AND VS3.VS3_NUMORC = VS1.VS1_NUMORC "																								+ CRLF
+    cQrySug += "                AND VS3.D_E_L_E_T_ = ' ' "																											+ CRLF
+    cQrySug += "        WHERE   VS1.VS1_FILIAL = '" + FwXFilial("VS1") + "' "																						+ CRLF
+    cQrySug += "                AND ( "																																+ CRLF
+    cQrySug += "                        (VS1.VS1_STATUS = '0' AND VS1.VS1_XBO = ' ') OR "																			+ CRLF	//EM ANALISE
+    cQrySug += "                        (VS1.VS1_STATUS = '3') OR "																									+ CRLF	//BLOQ. CRED
+    cQrySug += "                        (VS1.VS1_STATUS = '0' AND VS1.VS1_XBO = 'S') "																				+ CRLF	//BO
+    cQrySug += "                    ) "																																+ CRLF
+    cQrySug += "                AND VS1.D_E_L_E_T_ = ' ' "																											+ CRLF
+    cQrySug += "        GROUP BY VS3.VS3_CODITE "																													+ CRLF
+    cQrySug += "    ), "																																			+ CRLF
     // Consulta Pedidos de Compras - PEDCOM -> Link com os parametros de consulta de pedidos pendentes: https://centraldeatendimento.totvs.com/hc/pt-br/articles/360025984513-Cross-Segmentos-Totvs-Backoffice-Protheus-SIGACOM-Como-filtrar-o-pedido-de-compras-para-mostrar-por-legenda-no-browser
-	cQrySai += "    PEDCOM AS "																																		+ CRLF
-    cQrySai += "    ( "																																				+ CRLF
-    cQrySai += "        SELECT  SC7.C7_PRODUTO      AS C7_PRODUTO, "																								+ CRLF
-    cQrySai += "                SUM(SC7.C7_QUANT)   AS C7_QUANT "																									+ CRLF
-    cQrySai += " 		FROM " + RetSqlName('SC7') + " SC7 "																										+ CRLF
-    cQrySai += " 		WHERE   SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "																						+ CRLF
-    cQrySai += "                AND SC7.C7_QUJE <> SC7.C7_QUANT "																									+ CRLF
-    cQrySai += "                AND SC7.C7_QTDACLA = 0 "																											+ CRLF
-    cQrySai += "                AND SC7.C7_CONAPRO <> 'B' "																											+ CRLF
-    cQrySai += "                AND SC7.C7_TIPO = 1 "																												+ CRLF
-    cQrySai += "                AND SC7.C7_RESIDUO = ' ' "																											+ CRLF
-    cQrySai += "                AND SC7.D_E_L_E_T_ = ' ' "																											+ CRLF
-    cQrySai += "        GROUP BY SC7.C7_PRODUTO "																													+ CRLF
-    cQrySai += "    ), "																																			+ CRLF
+	cQrySug += "    PEDCOM AS "																																		+ CRLF
+    cQrySug += "    ( "																																				+ CRLF
+    cQrySug += "        SELECT  SC7.C7_PRODUTO      AS C7_PRODUTO, "																								+ CRLF
+    cQrySug += "                SUM(SC7.C7_QUANT)   AS C7_QUANT "																									+ CRLF
+    cQrySug += " 		FROM " + RetSqlName('SC7') + " SC7 "																										+ CRLF
+    cQrySug += " 		WHERE   SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "																						+ CRLF
+    cQrySug += "                AND SC7.C7_QUJE <> SC7.C7_QUANT "																									+ CRLF
+    cQrySug += "                AND SC7.C7_QTDACLA = 0 "																											+ CRLF
+    cQrySug += "                AND SC7.C7_CONAPRO <> 'B' "																											+ CRLF
+    cQrySug += "                AND SC7.C7_TIPO = 1 "																												+ CRLF
+    cQrySug += "                AND SC7.C7_RESIDUO = ' ' "																											+ CRLF
+    cQrySug += "                AND SC7.D_E_L_E_T_ = ' ' "																											+ CRLF
+    cQrySug += "        GROUP BY SC7.C7_PRODUTO "																													+ CRLF
+    cQrySug += "    ), "																																			+ CRLF
     // Consulta a Marca e Curva do Produto - MARCA_CURVA
-	cQrySai += "    MARCA_CURVA AS "																																+ CRLF
-    cQrySai += "    ( "																																				+ CRLF
-    cQrySai += "        SELECT  DISTINCT SZO.ZO_COD AS ZO_COD, "																									+ CRLF
-    cQrySai += "                SZO.ZO_MARCA        AS ZO_MARCA, "																									+ CRLF
-    cQrySai += "                SZO.ZO_CURVQTD      AS ZO_CURVQTD "																									+ CRLF
-    cQrySai += "        FROM " + RetSqlName('SZO') + " SZO "																										+ CRLF
-    cQrySai += "		WHERE   SZO.R_E_C_N_O_ =    (   SELECT MAX(SZO2.R_E_C_N_O_) "																				+ CRLF
-    cQrySai += "                                        FROM " + RetSqlName('SZO') + " SZO2 "																		+ CRLF
-    cQrySai += "                                        WHERE   SZO2.ZO_FILIAL = '" + FwXFilial("SZO") + "' "														+ CRLF
-    cQrySai += "                                            AND SZO2.ZO_COD = SZO.ZO_COD "																			+ CRLF
+	cQrySug += "    MARCA_CURVA AS "																																+ CRLF
+    cQrySug += "    ( "																																				+ CRLF
+    cQrySug += "        SELECT  DISTINCT SZO.ZO_COD AS ZO_COD, "																									+ CRLF
+    cQrySug += "                SZO.ZO_MARCA        AS ZO_MARCA, "																									+ CRLF
+    cQrySug += "                SZO.ZO_CURVQTD      AS ZO_CURVQTD "																									+ CRLF
+    cQrySug += "        FROM " + RetSqlName('SZO') + " SZO "																										+ CRLF
+    cQrySug += "		WHERE   SZO.R_E_C_N_O_ =    (   SELECT MAX(SZO2.R_E_C_N_O_) "																				+ CRLF
+    cQrySug += "                                        FROM " + RetSqlName('SZO') + " SZO2 "																		+ CRLF
+    cQrySug += "                                        WHERE   SZO2.ZO_FILIAL = '" + FwXFilial("SZO") + "' "														+ CRLF
+    cQrySug += "                                            AND SZO2.ZO_COD = SZO.ZO_COD "																			+ CRLF
 	// Se tiver a marca preenchida no parametro
 	If !Empty(_cMarca)
-		cQrySai += "                                            AND SZO.ZO_MARCA = '" + _cMarca + "' "																+ CRLF
+		cQrySug += "                                            AND SZO.ZO_MARCA = '" + _cMarca + "' "																+ CRLF
 	EndIf
-    cQrySai += "                                            AND SZO2.D_E_L_E_T_ = ' ' "																				+ CRLF
-    cQrySai += "                                    ) "																												+ CRLF
-    cQrySai += "    ) "																																				+ CRLF
-    cQrySai += "SELECT "																																			+ CRLF
-    cQrySai += "	PRODUTO.B1_COD																							AS B1_COD, "							+ CRLF
-    cQrySai += "    PRODUTO.B1_DESC																							AS B1_DESC, "							+ CRLF
-    cQrySai += "    PRODUTO.B1_TIPO																							AS B1_TIPO, "							+ CRLF
-    cQrySai += "    PRODUTO.B1_GRUPO																						AS B1_GRUPO, "							+ CRLF
-    cQrySai += "    PRODUTO.A2_NOME																							AS A2_NOME, "							+ CRLF
-	cQrySai += "    MARCA_CURVA.ZO_MARCA																					AS ZO_MARCA, "							+ CRLF
-    cQrySai += "	MARCA_CURVA.ZO_CURVQTD																					AS ZO_CURVQTD, "						+ CRLF
-    cQrySai += "    PRODUTO.B1_UM																							AS B1_UM, "								+ CRLF
-	cQrySai += "    PRODUTO.B1_XPRCFOB																						AS B1_XPRCFOB, "						+ CRLF
-	cQrySai += "    NVL(QTD_ATUAL.B2_QATU, 0)																				AS QTD_ATUAL, "							+ CRLF
-    cQrySai += "    NVL(SAIDA.D2_QUANT, 0)																					AS SAIDAS, "							+ CRLF
-    cQrySai += "	ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 0)											AS MEDIA, "								+ CRLF // Saidas / periodo
-    cQrySai += "	ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)		AS DMD_MAR, "							+ CRLF // (Saidas / periodo) * Cobertura Maritimo
-    cQrySai += "	ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)		AS DMD_AERO, "							+ CRLF // (Saidas / periodo) * Cobertura Aereo
-    cQrySai += "    NVL(PEDCOM.C7_QUANT,0)																					AS PEDCOM, "							+ CRLF
-    cQrySai += "    NVL(PEDVEN.VS3_QTDITE,0)																				AS PEDVEN, "							+ CRLF
+    cQrySug += "                                            AND SZO2.D_E_L_E_T_ = ' ' "																				+ CRLF
+    cQrySug += "                                    ) "																												+ CRLF
+    cQrySug += "    ) "																																				+ CRLF
+    cQrySug += "SELECT "																																			+ CRLF
+    cQrySug += "	PRODUTO.B1_COD																							AS B1_COD, "							+ CRLF
+    cQrySug += "    PRODUTO.B1_DESC																							AS B1_DESC, "							+ CRLF
+    cQrySug += "    PRODUTO.B1_TIPO																							AS B1_TIPO, "							+ CRLF
+    cQrySug += "    PRODUTO.B1_GRUPO																						AS B1_GRUPO, "							+ CRLF
+    cQrySug += "    PRODUTO.A2_NOME																							AS A2_NOME, "							+ CRLF
+	cQrySug += "    MARCA_CURVA.ZO_MARCA																					AS ZO_MARCA, "							+ CRLF
+    cQrySug += "	MARCA_CURVA.ZO_CURVQTD																					AS ZO_CURVQTD, "						+ CRLF
+    cQrySug += "    PRODUTO.B1_UM																							AS B1_UM, "								+ CRLF
+	cQrySug += "    PRODUTO.B1_XPRCFOB																						AS B1_XPRCFOB, "						+ CRLF
+	cQrySug += "    NVL(QTD_ATUAL.B2_QATU, 0)																				AS QTD_ATUAL, "							+ CRLF
+    cQrySug += "    NVL(SAIDA.D2_QUANT, 0)																					AS SAIDAS, "							+ CRLF
+    cQrySug += "	ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 0)											AS MEDIA, "								+ CRLF // Saidas / periodo
+    cQrySug += "	ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)		AS DMD_MAR, "							+ CRLF // (Saidas / periodo) * Cobertura Maritimo
+    cQrySug += "	ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)		AS DMD_AERO, "							+ CRLF // (Saidas / periodo) * Cobertura Aereo
+    cQrySug += "    NVL(PEDCOM.C7_QUANT,0)																					AS PEDCOM, "							+ CRLF
+    cQrySug += "    NVL(PEDVEN.VS3_QTDITE,0)																				AS PEDVEN, "							+ CRLF
     If _cMedidaTempo == "DIAS"
-		cQrySai += "    CASE "																																		+ CRLF
-		cQrySai += "    	WHEN ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 0) > 0  "																+ CRLF
-		cQrySai += "    	THEN ROUND( "																															+ CRLF
-		cQrySai += "        	( ( QTD_ATUAL.B2_QATU + NVL(PEDCOM.C7_QUANT,0) ) / ( NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"') ) ) / TO_NUMBER('30') "	+ CRLF // Calcula em dias e depois divide por 30 para converter em meses
-		cQrySai += "        	,0) "																																+ CRLF
-		cQrySai += "    	ELSE 0 "																																+ CRLF
-		cQrySai += "    END 																									AS ESTMESES, "						+ CRLF // Estoque atual em meses (MOS)
+		cQrySug += "    CASE "																																		+ CRLF
+		cQrySug += "    	WHEN ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 0) > 0  "																+ CRLF
+		cQrySug += "    	THEN ROUND( "																															+ CRLF
+		cQrySug += "        	( ( QTD_ATUAL.B2_QATU + NVL(PEDCOM.C7_QUANT,0) ) / ( NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"') ) ) / TO_NUMBER('30') "	+ CRLF // Calcula em dias e depois divide por 30 para converter em meses
+		cQrySug += "        	,0) "																																+ CRLF
+		cQrySug += "    	ELSE 0 "																																+ CRLF
+		cQrySug += "    END 																									AS ESTMESES, "						+ CRLF // Estoque atual em meses (MOS)
 	Else
-		cQrySai += "    CASE "																																		+ CRLF
-		cQrySai += "    	WHEN ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+nMeses+"'), 0) > 0  "																	+ CRLF
-		cQrySai += "    	THEN ROUND( "																															+ CRLF
-		cQrySai += "        	( QTD_ATUAL.B2_QATU + NVL(PEDCOM.C7_QUANT,0) ) / ( NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+nMeses+"') ) "								+ CRLF
-		cQrySai += "        	,0) "																																+ CRLF
-		cQrySai += "    	ELSE 0 "																																+ CRLF
-		cQrySai += "    END 																									AS ESTMESES, "						+ CRLF // Estoque atual em meses (MOS)
+		cQrySug += "    CASE "																																		+ CRLF
+		cQrySug += "    	WHEN ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+nMeses+"'), 0) > 0  "																	+ CRLF
+		cQrySug += "    	THEN ROUND( "																															+ CRLF
+		cQrySug += "        	( QTD_ATUAL.B2_QATU + NVL(PEDCOM.C7_QUANT,0) ) / ( NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+nMeses+"') ) "								+ CRLF
+		cQrySug += "        	,0) "																																+ CRLF
+		cQrySug += "    	ELSE 0 "																																+ CRLF
+		cQrySug += "    END 																									AS ESTMESES, "						+ CRLF // Estoque atual em meses (MOS)
 	EndIf
-	cQrySai += "	(ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "											+ CRLF
-    cQrySai += "	- NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
-    cQrySai += "	- NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
-    cQrySai += "    + NVL(PEDVEN.VS3_QTDITE,0)																				AS SUGESMAR, "							+ CRLF	// ( Media (mar) - Qtd atual - em pedido de compra + b.o. de venda )
-    cQrySai += "    PRODUTO.B1_XPRCFOB * ((ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "						+ CRLF
-    cQrySai += "    - NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
-    cQrySai += "    - NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
-    cQrySai += "    + NVL(PEDVEN.VS3_QTDITE,0))                                                                             AS VLRSGMAR, "							+ CRLF	// ( Media (mar) - Qtd atual - em pedido de compra + b.o. de venda ) * Preco FOB = Valor da Sugestao Maritimo
-	cQrySai += "    GREATEST( "																																		+ CRLF
-	cQrySai += "	(ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)) "											+ CRLF
-    cQrySai += "	- NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
-    cQrySai += "	- NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
-    cQrySai += "    + NVL(PEDVEN.VS3_QTDITE,0) "																													+ CRLF
-	cQrySai += "    ,0)																										AS SUGESAER, "							+ CRLF	// ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda )
-    cQrySai += "    PRODUTO.B1_XPRCFOB * (GREATEST( "																												+ CRLF
-    cQrySai += "    (ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)) "											+ CRLF
-    cQrySai += "    - NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
-    cQrySai += "    - NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
-    cQrySai += "    + NVL(PEDVEN.VS3_QTDITE,0)     ,0))                                                                     AS VLRSGAER "							+ CRLF	// ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda ) * Preco FOB = Valor da Sugestao Aereo
+	cQrySug += "	(ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "											+ CRLF
+    cQrySug += "	- NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
+    cQrySug += "	- NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
+    cQrySug += "    + NVL(PEDVEN.VS3_QTDITE,0)																				AS SUGESMAR, "							+ CRLF	// ( Media (mar) - Qtd atual - em pedido de compra + b.o. de venda )
+    cQrySug += "    PRODUTO.B1_XPRCFOB * ((ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "						+ CRLF
+    cQrySug += "    - NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
+    cQrySug += "    - NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
+    cQrySug += "    + NVL(PEDVEN.VS3_QTDITE,0))                                                                             AS VLRSGMAR, "							+ CRLF	// ( Media (mar) - Qtd atual - em pedido de compra + b.o. de venda ) * Preco FOB = Valor da Sugestao Maritimo
+	cQrySug += "    GREATEST( "																																		+ CRLF
+	cQrySug += "	(ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)) "											+ CRLF
+    cQrySug += "	- NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
+    cQrySug += "	- NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
+    cQrySug += "    + NVL(PEDVEN.VS3_QTDITE,0) "																													+ CRLF
+	cQrySug += "    ,0)																										AS SUGESAER, "							+ CRLF	// ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda )
+    cQrySug += "    PRODUTO.B1_XPRCFOB * (GREATEST( "																												+ CRLF
+    cQrySug += "    (ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)) "											+ CRLF
+    cQrySug += "    - NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
+    cQrySug += "    - NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
+    cQrySug += "    + NVL(PEDVEN.VS3_QTDITE,0)     ,0))                                                                     AS VLRSGAER "							+ CRLF	// ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda ) * Preco FOB = Valor da Sugestao Aereo
 	// Adiciona os campos de saida por mes
-	cQrySai += cQrySlct // Adiciona os campos de saida por mes
-	cQrySai += "FROM PRODUTO "																																		+ CRLF
-    cQrySai += "    LEFT JOIN SAIDA "																																+ CRLF
-    cQrySai += "        ON SAIDA.D2_COD = PRODUTO.B1_COD "																											+ CRLF
-    cQrySai += "    JOIN QTD_ATUAL "																																+ CRLF
-    cQrySai += "        ON QTD_ATUAL.B2_COD = PRODUTO.B1_COD "																										+ CRLF
-    cQrySai += "    LEFT JOIN PEDVEN "																																+ CRLF
-    cQrySai += "        ON PEDVEN.VS3_CODITE = PRODUTO.B1_COD "																										+ CRLF
-    cQrySai += "    LEFT JOIN PEDCOM "																																+ CRLF
-    cQrySai += "        ON PEDCOM.C7_PRODUTO = PRODUTO.B1_COD "																										+ CRLF
-    cQrySai += " 	INNER JOIN MARCA_CURVA "																														+ CRLF
-    cQrySai += "        ON MARCA_CURVA.ZO_COD = PRODUTO.B1_COD "																									+ CRLF
+	cQrySug += cQrySlct // Adiciona os campos de saida por mes
+	cQrySug += "FROM PRODUTO "																																		+ CRLF
+    cQrySug += "    LEFT JOIN SAIDA "																																+ CRLF
+    cQrySug += "        ON SAIDA.D2_COD = PRODUTO.B1_COD "																											+ CRLF
+    cQrySug += "    JOIN QTD_ATUAL "																																+ CRLF
+    cQrySug += "        ON QTD_ATUAL.B2_COD = PRODUTO.B1_COD "																										+ CRLF
+    cQrySug += "    LEFT JOIN PEDVEN "																																+ CRLF
+    cQrySug += "        ON PEDVEN.VS3_CODITE = PRODUTO.B1_COD "																										+ CRLF
+    cQrySug += "    LEFT JOIN PEDCOM "																																+ CRLF
+    cQrySug += "        ON PEDCOM.C7_PRODUTO = PRODUTO.B1_COD "																										+ CRLF
+    cQrySug += " 	INNER JOIN MARCA_CURVA "																														+ CRLF
+    cQrySug += "        ON MARCA_CURVA.ZO_COD = PRODUTO.B1_COD "																									+ CRLF
     // Adiciona os joins de saida por mes
-	cQrySai += cQryJoin // Adiciona os joins de saida por mes
-	cQrySai += "GROUP BY PRODUTO.B1_COD, PRODUTO.B1_DESC, PRODUTO.B1_TIPO, PRODUTO.B1_GRUPO, PRODUTO.A2_NOME, "														+ CRLF
-    cQrySai += "         MARCA_CURVA.ZO_MARCA, MARCA_CURVA.ZO_CURVQTD, PRODUTO.B1_UM, PRODUTO.B1_XPRCFOB, PEDCOM.C7_QUANT, PEDVEN.VS3_QTDITE, QTD_ATUAL.B2_QATU, "	+ CRLF
-	cQrySai += "		 SAIDA.D2_QUANT "																															+ CRLF
+	cQrySug += cQryJoin // Adiciona os joins de saida por mes
+	cQrySug += "GROUP BY PRODUTO.B1_COD, PRODUTO.B1_DESC, PRODUTO.B1_TIPO, PRODUTO.B1_GRUPO, PRODUTO.A2_NOME, "														+ CRLF
+    cQrySug += "         MARCA_CURVA.ZO_MARCA, MARCA_CURVA.ZO_CURVQTD, PRODUTO.B1_UM, PRODUTO.B1_XPRCFOB, PEDCOM.C7_QUANT, PEDVEN.VS3_QTDITE, QTD_ATUAL.B2_QATU, "	+ CRLF
+	cQrySug += "		 SAIDA.D2_QUANT "																															+ CRLF
     // Adiciona os group by de saida por mes
-	cQrySai += cQryGroup // Adiciona os group by de saida por mes
-	cQrySai += "HAVING ((ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "										+ CRLF
-    cQrySai += "		- NVL(QTD_ATUAL.B2_QATU, 0) "																												+ CRLF
-    cQrySai += "        - NVL(PEDCOM.C7_QUANT,0) "																													+ CRLF
-    cQrySai += "        + NVL(PEDVEN.VS3_QTDITE,0) "																												+ CRLF
-    cQrySai += "		) >= 1 "																																	+ CRLF
-    cQrySai += "ORDER BY "+cOrdem+" DESC "																															+ CRLF
+	cQrySug += cQryGroup // Adiciona os group by de saida por mes
+	cQrySug += "HAVING ((ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "										+ CRLF
+    cQrySug += "		- NVL(QTD_ATUAL.B2_QATU, 0) "																												+ CRLF
+    cQrySug += "        - NVL(PEDCOM.C7_QUANT,0) "																													+ CRLF
+    cQrySug += "        + NVL(PEDVEN.VS3_QTDITE,0) "																												+ CRLF
+    cQrySug += "		) >= 1 "																																	+ CRLF
+    cQrySug += "ORDER BY "+cOrdem+" DESC "																															+ CRLF
 
-	nStatus := TCSqlExec(cQrySai)
+	nStatus := TCSqlExec(cQrySug)
 
     If (nStatus < 0)
 
@@ -728,25 +728,25 @@ Return Max(nMeses, 0) // Garante que o retorno seja sempre 0 ou maior
 /*/
 Static Function ProcCom(_oSay)
 
-Local cProduto	:= AllTrim((cAliasSai)->B1_COD)	// Obtém o código do produto posicionado
-Local cTitulo	:= "Pedidos de Compra - Produto: " + cProduto // SC7->C7_DATPRF
-Local oColumn
+Local cPrdCom	:= AllTrim((cAliasSai)->B1_COD)	// Obtém o código do produto posicionado
+Local cTitCom	:= "Pedidos de Compra - Produto: " + cPrdCom // SC7->C7_DATPRF
+Local oColCom
 
-Local aBrow		:= {}
-Local oBrowseHist
+Local aBrwCom	:= {}
+Local oBrwCom
 Local cAliasComp := GetNextAlias()
     
-Local cQuery	:= ""
-Local cTable	:= ""
-Local nPos		:= 0
-Local aCampos	:= {}
-Local aStru		:= {}
-Local oTable	:= Nil
+Local cQryCom	:= ""
+Local cTblCom	:= ""
+Local nPosCom	:= 0
+Local aCpsCom	:= {}
+Local aStrCom	:= {}
+Local oTblCom	:= Nil
 
 Begin Sequence
 
     // Verifica se há um produto posicionado
-    If Empty(cProduto)
+    If Empty(cPrdCom)
         MsgStop("Nenhum produto está selecionado no momento.", "Atenção")
         Return
     EndIf
@@ -760,109 +760,113 @@ Begin Sequence
 
 	Endif
 
-	aCampos := {}
+	aCpsCom := {}
     // Define os campos para o browse
 	//			  { Alias[1] , Campo[2]		, Tipo[3]					, Titulo[4]						, Tamanho[5]				, Decimal[6] 				, Pict[7]	, Browse[8]	}
-	Aadd(aCampos, { ""		 , "PRODUTO"	, TamSx3("B1_COD")[3]		, "Produto"						, TamSx3("B1_COD")[1]		, TamSx3("B1_COD")[2]		,			, .T.		})	// [1] Produto						
-	Aadd(aCampos, { ""		 , "NUM_PEDCOM"	, TamSx3("C7_NUM")[3]		, "Nº Pedido de Compra"			, TamSx3("C7_NUM")[1]		, TamSx3("C7_NUM")[2]		,			, .T.		})	// [2] Nº Pedido Compra				
-	Aadd(aCampos, { ""		 , "EMISSAO_PE" , "C"						, "Emissão Pedido de Compra"	, 10						, 0							,			, .T.		})	// [3] Data Emissão Pedido Compra	
-	Aadd(aCampos, { ""		 , "DATALIB"	, "C"						, "Aprovação Pedido de Compra"	, 10						, 0							,			, .T.		})	// [4] Data Entrega					
-	Aadd(aCampos, { ""		 , "QTD_PEDCOM"	, TamSx3("C7_QUANT")[3]		, "Quantidade Pedido de Compra"	, TamSx3("C7_QUANT")[1]		, TamSx3("C7_QUANT")[2]		,			, .T.		})	// [5] Qtd Pedido Compra				
-	Aadd(aCampos, { ""		 , "QTD_JA_ENT"	, TamSx3("C7_QUJE")[3]		, "Quantidade Entregue"			, TamSx3("C7_QUJE")[1]		, TamSx3("C7_QUJE")[2]		,			, .T.		})	// [6] Qtd Já Entregue				
-	Aadd(aCampos, { ""		 , "NUM_PEDIMP"	, TamSx3("C7_NUMIMP")[3]	, "Nº P.O."						, TamSx3("C7_NUMIMP")[1]	, TamSx3("C7_NUMIMP")[2]	,			, .T.		})	// [7] Numero Pedido Importacao		
+	Aadd(aCpsCom, { ""		 , "PRODUTO"	, TamSx3("B1_COD")[3]		, "Produto"						, TamSx3("B1_COD")[1]		, TamSx3("B1_COD")[2]		,			, .T.		})	// [1] Produto
+	Aadd(aCpsCom, { ""		 , "NUM_PEDIMP"	, TamSx3("C7_NUMIMP")[3]	, "Nº P.O."						, TamSx3("C7_NUMIMP")[1]	, TamSx3("C7_NUMIMP")[2]	,			, .T.		})	// [2] Numero Pedido Importacao
+	Aadd(aCpsCom, { ""		 , "MODAL"		, "C"						, "Modal"						, 8							, 0							,			, .T.		})	// [3] Modal
+	Aadd(aCpsCom, { ""		 , "NUM_PEDCOM"	, TamSx3("C7_NUM")[3]		, "Nº Pedido de Compra"			, TamSx3("C7_NUM")[1]		, TamSx3("C7_NUM")[2]		,			, .T.		})	// [4] Nº Pedido Compra
+	Aadd(aCpsCom, { ""		 , "EMISSAO_PE" , "C"						, "Emissão Pedido de Compra"	, 10						, 0							,			, .T.		})	// [5] Data Emissão Pedido Compra
+	Aadd(aCpsCom, { ""		 , "DATALIB"	, "C"						, "Aprovação Pedido de Compra"	, 10						, 0							,			, .T.		})	// [6] Data Entrega
+	Aadd(aCpsCom, { ""		 , "QTD_PEDCOM"	, TamSx3("C7_QUANT")[3]		, "Quantidade Pedido de Compra"	, TamSx3("C7_QUANT")[1]		, TamSx3("C7_QUANT")[2]		,			, .T.		})	// [7] Qtd Pedido Compra
+	Aadd(aCpsCom, { ""		 , "QTD_JA_ENT"	, TamSx3("C7_QUJE")[3]		, "Quantidade Entregue"			, TamSx3("C7_QUJE")[1]		, TamSx3("C7_QUJE")[2]		,			, .T.		})	// [8] Qtd Já Entregue
 
 	// Criar outra tela para mostrar os dados de importação
-//	Aadd(aCampos, {	""		 , "INVOICE"	, TamSx3("EW4_INVOIC")[3]	, "Invoice"						, TamSx3("EW4_INVOIC")[1]	, TamSx3("EW4_INVOIC")[2]	,			, .T.		})	// [8] Invoice						
-//	Aadd(aCampos, { ""		 , "MODAL"		, TamSx3("W2_TIPO_EM")[3]	, "Modal"						, TamSx3("W2_TIPO_EM")[1]	, TamSx3("W2_TIPO_EM")[2]	,			, .T.		})	// [9] Modal							
-//	Aadd(aCampos, { ""		 , "ETD"		, "C"						, "ETD"							, 10						, 0							,			, .T.		})	// [10] ETD							
-//	Aadd(aCampos, { ""		 , "ETA"		, "C"						, "ETA"							, 10						, 0							,			, .T.		})	// [11] ETA							
+//	Aadd(aCpsCom, {	""		 , "INVOICE"	, TamSx3("EW4_INVOIC")[3]	, "Invoice"						, TamSx3("EW4_INVOIC")[1]	, TamSx3("EW4_INVOIC")[2]	,			, .T.		})	// [9] Invoice
+//	Aadd(aCpsCom, { ""		 , "ETD"		, "C"						, "ETD"							, 10						, 0							,			, .T.		})	// [10] ETD
+//	Aadd(aCpsCom, { ""		 , "ETA"		, "C"						, "ETA"							, 10						, 0							,			, .T.		})	// [11] ETA
 
-	aBrow	:= {}	// Apresenta no Browse
-	aStru	:= {}	// Estrutura do Banco
+	aBrwCom	:= {}	// Apresenta no Browse
+	aStrCom	:= {}	// Estrutura do Banco
 
-    For nPos := 1 To Len(aCampos)
+    For nPosCom := 1 To Len(aCpsCom)
 
-		If aCampos[nPos,Len(aCampos[nPos])]	//Valida se a coluna irá para o Browse
+		If aCpsCom[nPosCom,Len(aCpsCom[nPosCom])]	//Valida se a coluna irá para o Browse
 
-            Aadd(aBrow,{ aCampos[nPos,4],;		//titulo
-                            aCampos[nPos,2],;	//campo
-                            aCampos[nPos,3],;	//tipo
-                            aCampos[nPos,5],;	//tamanho    
-                            aCampos[nPos,6],;	//decimal
-                            aCampos[nPos,7],;	//pict
-                            "";					//Combo
+            Aadd(aBrwCom,{	aCpsCom[nPosCom,4],;	//titulo
+                            aCpsCom[nPosCom,2],;	//campo
+                            aCpsCom[nPosCom,3],;	//tipo
+                            aCpsCom[nPosCom,5],;	//tamanho    
+                            aCpsCom[nPosCom,6],;	//decimal
+                            aCpsCom[nPosCom,7],;	//pict
+                            "";						//Combo
                         })
 
         Endif
 
-        Aadd(aStru, { aCampos[nPos,02], aCampos[nPos,03], aCampos[nPos,05], aCampos[nPos,06] })
+        Aadd(aStrCom, { aCpsCom[nPosCom,02], aCpsCom[nPosCom,03], aCpsCom[nPosCom,05], aCpsCom[nPosCom,06] })
 
     Next
 
     // Cria uma tabela temporária para o alias
-    oTable := FWTemporaryTable():New()
-    oTable:SetFields(aStru)
-    oTable:Create()
-    cAliasComp := oTable:GetAlias()
+    oTblCom := FWTemporaryTable():New()
+    oTblCom:SetFields(aStrCom)
+    oTblCom:Create()
+    cAliasComp := oTblCom:GetAlias()
 
-	cTable := oTable:GetRealName()
+	cTblCom := oTblCom:GetRealName()
 
 	// Carrega campos da tabela temporaria
-    cQuery := " INSERT INTO "+cTable+"	"								+ (Chr(13)+Chr(10))
-    cQuery += "("
-    For nPos := 01 To Len(aStru)
-        cQuery += aStru[nPos,1]
-		If nPos < Len(aStru)
-			cQuery += ", "
+    cQryCom := " INSERT INTO "+cTblCom+"	"								+ (Chr(13)+Chr(10))
+    cQryCom += "("
+    For nPosCom := 01 To Len(aStrCom)
+        cQryCom += aStrCom[nPosCom,1]
+		If nPosCom < Len(aStrCom)
+			cQryCom += ", "
 		EndIf
-    NEXT nPos
-    cQuery += ") "																							+ CRLF	
+    NEXT nPosCom
+    cQryCom += ") "																							+ CRLF	
     // Monta a consulta SQL para buscar o histórico de vendas
-    cQuery += "SELECT "																						+ CRLF
-    cQuery += "SC7.C7_PRODUTO                                                          AS PRODUTO, "		+ CRLF // [1] Produto						
-    cQuery += "SC7.C7_NUM                                                              AS NUM_PEDCOM, "		+ CRLF // [2] Nº Pedido Compra				
-    cQuery += "NVL(TO_CHAR(TO_DATE(SC7.C7_EMISSAO,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')     AS EMISSAO_PE, "		+ CRLF // [3] Data Emissão Pedido Compra	
-    cQuery += "NVL(TO_CHAR(TO_DATE(SCR.CR_DATALIB,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')     AS DATALIB, "		+ CRLF // [4] Data Liberacao Pedido					
-    cQuery += "SC7.C7_QUANT                                                            AS QTD_PEDCOM, "		+ CRLF // [5] Qtd Pedido Compra				
-    cQuery += "SC7.C7_QUJE                                                             AS QTD_JA_ENT, "		+ CRLF // [6] Qtd Já Entregue				
-    cQuery += "NVL(SC7.C7_NUMIMP, ' ')                                                 AS NUM_PEDIMP "		+ CRLF // [7] Numero Pedido Importacao		
-//    cQuery += "NVL(EW4.EW4_INVOIC, ' ')                                                AS INVOICE, "		+ CRLF // [8] Invoice						
-//    cQuery += "SW2.W2_TIPO_EM                                                          AS MODAL, "			+ CRLF // [9] Modal							
-//    cQuery += "NVL(TO_CHAR(TO_DATE(SW6.W6_DT_ETD,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS ETD, "			+ CRLF // [10] ETD							
-//    cQuery += "NVL(TO_CHAR(TO_DATE(SW6.W6_DT_ETA,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS ETA "				+ CRLF // [11] ETA							
-    cQuery += "FROM " + RetSqlName("SC7") + " SC7 "															+ CRLF
-    cQuery += "    LEFT JOIN "																				+ CRLF
-    cQuery += "        ( "																					+ CRLF
-    cQuery += "            SELECT CR_NUM, MAX(CR_DATALIB) AS CR_DATALIB "									+ CRLF
-    cQuery += "            FROM " + RetSqlName("SCR") + " "													+ CRLF
-    cQuery += "            WHERE CR_FILIAL = '" + FwXFilial("SCR") + "' "									+ CRLF
-    cQuery += "                AND D_E_L_E_T_ = ' ' "														+ CRLF
-    cQuery += "            GROUP BY CR_NUM "																+ CRLF
-    cQuery += "        ) SCR "																				+ CRLF
-    cQuery += "        ON SCR.CR_NUM = SC7.C7_NUM "															+ CRLF
-//    cQuery += "    LEFT JOIN " + RetSqlName("SW2") + " SW2 "												+ CRLF
-//    cQuery += "        ON SW2.W2_FILIAL = '" + FwXFilial("SW2") + "' "										+ CRLF
-//    cQuery += "        AND SW2.W2_PO_NUM = SC7.C7_NUMIMP "													+ CRLF
-//    cQuery += "        AND SW2.D_E_L_E_T_ = ' ' "															+ CRLF
-//    cQuery += "    LEFT JOIN " + RetSqlName("SW6") + " SW6 "												+ CRLF
-//    cQuery += "        ON SW6.W6_FILIAL = '" + FwXFilial("SW6") + "' "										+ CRLF
-//    cQuery += "        AND SW6.W6_PO_NUM = SC7.C7_NUMIMP "													+ CRLF
-//    cQuery += "        AND SW6.D_E_L_E_T_ = ' ' "															+ CRLF
-//    cQuery += "    LEFT JOIN " + RetSqlName("EW4") + " EW4 "												+ CRLF
-//    cQuery += "        ON EW4.EW4_FILIAL = '" + FwXFilial("EW4") + "' "										+ CRLF
-//    cQuery += "        AND EW4.EW4_HAWB = SW6.W6_HAWB "														+ CRLF
-//    cQuery += "        AND EW4.D_E_L_E_T_ = ' ' "															+ CRLF
-    cQuery += "WHERE   SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "											+ CRLF
-    cQuery += "    AND SC7.C7_QUJE <> SC7.C7_QUANT "														+ CRLF
-    cQuery += "    AND SC7.C7_QTDACLA = 0 "																	+ CRLF
-    cQuery += "    AND SC7.C7_CONAPRO <> 'B' "																+ CRLF
-    cQuery += "    AND SC7.C7_TIPO = 1 "																	+ CRLF
-    cQuery += "    AND SC7.C7_RESIDUO = ' ' "																+ CRLF
-    cQuery += "    AND SC7.C7_PRODUTO = '" + cProduto + "' "												+ CRLF
-    cQuery += "    AND SC7.D_E_L_E_T_ = ' ' "																+ CRLF
-    cQuery += "ORDER BY SC7.C7_NUM "																		+ CRLF
+    cQryCom += "SELECT "																					+ CRLF
+    cQryCom += "SC7.C7_PRODUTO                                                          AS PRODUTO, "		+ CRLF // [1] Produto
+    cQryCom += "NVL(SC7.C7_NUMIMP, ' ')                                                 AS NUM_PEDIMP, "	+ CRLF // [2] Numero Pedido Importacao
+    cQryCom += "CASE "																						+ CRLF // [3] Modal
+    cQryCom += "    WHEN SW2.W2_TIPO_EM = 'M' THEN 'Marítimo' "												+ CRLF // [3] Modal
+    cQryCom += "    WHEN SW2.W2_TIPO_EM = 'A' THEN 'Aéreo' "												+ CRLF // [3] Modal
+    cQryCom += "    ELSE ' ' "																				+ CRLF // [3] Modal
+    cQryCom += "END                                                                     AS MODAL, "			+ CRLF // [3] Modal
+    cQryCom += "SC7.C7_NUM                                                              AS NUM_PEDCOM, "	+ CRLF // [4] Nº Pedido Compra
+    cQryCom += "NVL(TO_CHAR(TO_DATE(SC7.C7_EMISSAO,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')     AS EMISSAO_PE, "	+ CRLF // [5] Data Emissão Pedido Compra
+    cQryCom += "NVL(TO_CHAR(TO_DATE(SCR.CR_DATALIB,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')     AS DATALIB, "		+ CRLF // [6] Data Liberacao Pedido
+    cQryCom += "SC7.C7_QUANT                                                            AS QTD_PEDCOM, "	+ CRLF // [7] Qtd Pedido Compra
+    cQryCom += "SC7.C7_QUJE                                                             AS QTD_JA_ENT "		+ CRLF // [8] Qtd Já Entregue
+//    cQryCom += "NVL(EW4.EW4_INVOIC, ' ')                                                AS INVOICE, "		+ CRLF // [9] Invoice
+//    cQryCom += "NVL(TO_CHAR(TO_DATE(SW6.W6_DT_ETD,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS ETD, "			+ CRLF // [10] ETD
+//    cQryCom += "NVL(TO_CHAR(TO_DATE(SW6.W6_DT_ETA,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS ETA "			+ CRLF // [11] ETA
+    cQryCom += "FROM " + RetSqlName("SC7") + " SC7 "														+ CRLF
+    cQryCom += "    LEFT JOIN "																				+ CRLF
+    cQryCom += "        ( "																					+ CRLF
+    cQryCom += "            SELECT CR_NUM, MAX(CR_DATALIB) AS CR_DATALIB "									+ CRLF
+    cQryCom += "            FROM " + RetSqlName("SCR") + " "												+ CRLF
+    cQryCom += "            WHERE CR_FILIAL = '" + FwXFilial("SCR") + "' "									+ CRLF
+    cQryCom += "                AND D_E_L_E_T_ = ' ' "														+ CRLF
+    cQryCom += "            GROUP BY CR_NUM "																+ CRLF
+    cQryCom += "        ) SCR "																				+ CRLF
+    cQryCom += "        ON SCR.CR_NUM = SC7.C7_NUM "														+ CRLF
+    cQryCom += "    LEFT JOIN " + RetSqlName("SW2") + " SW2 "												+ CRLF
+    cQryCom += "        ON SW2.W2_FILIAL = '" + FwXFilial("SW2") + "' "										+ CRLF
+    cQryCom += "        AND SW2.W2_PO_NUM = SC7.C7_NUMIMP "													+ CRLF
+    cQryCom += "        AND SW2.D_E_L_E_T_ = ' ' "															+ CRLF
+//    cQryCom += "    LEFT JOIN " + RetSqlName("SW6") + " SW6 "												+ CRLF
+//    cQryCom += "        ON SW6.W6_FILIAL = '" + FwXFilial("SW6") + "' "									+ CRLF
+//    cQryCom += "        AND SW6.W6_PO_NUM = SC7.C7_NUMIMP "												+ CRLF
+//    cQryCom += "        AND SW6.D_E_L_E_T_ = ' ' "														+ CRLF
+//    cQryCom += "    LEFT JOIN " + RetSqlName("EW4") + " EW4 "												+ CRLF
+//    cQryCom += "        ON EW4.EW4_FILIAL = '" + FwXFilial("EW4") + "' "									+ CRLF
+//    cQryCom += "        AND EW4.EW4_HAWB = SW6.W6_HAWB "													+ CRLF
+//    cQryCom += "        AND EW4.D_E_L_E_T_ = ' ' "														+ CRLF
+    cQryCom += "WHERE   SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "										+ CRLF
+    cQryCom += "    AND SC7.C7_QUJE <> SC7.C7_QUANT "														+ CRLF
+    cQryCom += "    AND SC7.C7_QTDACLA = 0 "																+ CRLF
+    cQryCom += "    AND SC7.C7_CONAPRO <> 'B' "																+ CRLF
+    cQryCom += "    AND SC7.C7_TIPO = 1 "																	+ CRLF
+    cQryCom += "    AND SC7.C7_RESIDUO = ' ' "																+ CRLF
+    cQryCom += "    AND SC7.C7_PRODUTO = '" + cPrdCom + "' "												+ CRLF
+    cQryCom += "    AND SC7.D_E_L_E_T_ = ' ' "																+ CRLF
+    cQryCom += "ORDER BY SC7.C7_NUM "																		+ CRLF
 
-	nStatus := TCSqlExec(cQuery)
+	nStatus := TCSqlExec(cQryCom)
 
 	If (nStatus < 0)
 
@@ -881,38 +885,38 @@ Begin Sequence
 	EndIf
 
     // Cria o browse para exibir o histórico de vendas
-    oBrowseHist := FWMBrowse():New()
-    oBrowseHist:SetAlias(cAliasComp)
-    oBrowseHist:SetDescription(cTitulo)
+    oBrwCom := FWMBrowse():New()
+    oBrwCom:SetAlias(cAliasComp)
+    oBrwCom:SetDescription(cTitCom)
 
 	// Adiciona as colunas ao browse
-	For nPos := 1 To Len(aBrow)
+	For nPosCom := 1 To Len(aBrwCom)
 
-		_xValor := aBrow[nPos,2]
-		oColumn := FWBrwColumn():New()
-		oColumn:SetData(&("{ ||" + _xValor + " }"))
-		oColumn:SetTitle(aBrow[nPos,1])
-		oColumn:SetSize(aBrow[nPos,4])
-		oColumn:SetDecimal(aBrow[nPos,5])
-		oColumn:SetPicture(aBrow[nPos,6])
-		oColumn:SetEdit(.T.)
-		oColumn:nAlign := 0 // Alinhamento (0 = Esquerda, 1 = Centro, 2 = Direita)
-		oBrowseHist:SetColumns({oColumn})
+		_xValor := aBrwCom[nPosCom,2]
+		oColCom := FWBrwColumn():New()
+		oColCom:SetData(&("{ ||" + _xValor + " }"))
+		oColCom:SetTitle(aBrwCom[nPosCom,1])
+		oColCom:SetSize(aBrwCom[nPosCom,4])
+		oColCom:SetDecimal(aBrwCom[nPosCom,5])
+		oColCom:SetPicture(aBrwCom[nPosCom,6])
+		oColCom:SetEdit(.T.)
+		oColCom:nAlign := 0 // Alinhamento (0 = Esquerda, 1 = Centro, 2 = Direita)
+		oBrwCom:SetColumns({oColCom})
 
 	Next
 
     // Configurações adicionais do browse
-    oBrowseHist:DisableDetails()
-    oBrowseHist:SetAmbiente(.F.)
-    oBrowseHist:SetWalkThru(.F.)
-    oBrowseHist:ForceQuitButton()
+    oBrwCom:DisableDetails()
+    oBrwCom:SetAmbiente(.F.)
+    oBrwCom:SetWalkThru(.F.)
+    oBrwCom:ForceQuitButton()
 
 	// Adiciona o botão "Fechar" que simula a tecla ESC (ou Enter sobre o botão Sair)
-	oBrowseHist:AddButton("Fechar",{|| MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
-	oBrowseHist:AddButton("Invoices"  	, { || FwMsgRun(,{ | _oSay | ProcInv( @_oSay, cProduto) } , "Localizando Invoices", "Aguarde..."	)  },,,, .F., 2 )
+	oBrwCom:AddButton("Fechar",{|| MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
+	oBrwCom:AddButton("Invoices"  	, { || FwMsgRun(,{ | _oSay | ProcInv( @_oSay, cPrdCom) } , "Localizando Invoices", "Aguarde..."	)  },,,, .F., 2 )
 
 	// Ativa o browse
-	oBrowseHist:Activate()
+	oBrwCom:Activate()
 
 End Sequence
 
@@ -930,9 +934,9 @@ Return
 	(examples)
 	@see (links_or_references)
 /*/
-Static Function ProcInv(_oSay, cProduto)
+Static Function ProcInv(_oSay, cPrdCom)
 	
-Local cPrdInv	:= cProduto
+Local cPrdInv	:= cPrdCom
 Local cTitInv	:= "Invoices - Produto: " + cPrdInv
 Local oColInv
 
