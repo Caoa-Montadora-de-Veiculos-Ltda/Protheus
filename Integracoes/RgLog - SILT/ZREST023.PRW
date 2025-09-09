@@ -207,8 +207,8 @@ Begin Sequence
 
 		SF2->(DbGoto((_cAliasPesq)->NREGSF2))
 
-		_cDocNf		:= SF2->F2_DOC
-		_cSerieNf	:= SF2->F2_SERIE
+		_cDocNf		:= AllTrim(SF2->F2_DOC)
+		_cSerieNf	:= AllTrim(SF2->F2_SERIE)
 
 		cXml := U_ZCONSXML( _cDocNf, _cSerieNf, .T.) // Funcao que consulta o XML - parametros (documento, serie, .T.=NF Saida ou .F.= NF Entrada) 
 		//cXML := ConsXML( cChave )
