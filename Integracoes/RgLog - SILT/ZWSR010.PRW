@@ -359,7 +359,7 @@ If (_cAlias)->(!EOF())
 
 				Do Case
 
-					Case aResRg[3] == 100
+					Case aResRg[3] == 201
 						Help(,, "[ ZWSR010 ]" ,, "Integração da Nota Fiscal de Entrada enviada com sucesso para RgLog." , 1 , 0)
 
 					Case aResRg[3] == 206

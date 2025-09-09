@@ -210,7 +210,7 @@ Begin Sequence
 		_cDocNf		:= AllTrim(SF2->F2_DOC)
 		_cSerieNf	:= AllTrim(SF2->F2_SERIE)
 
-		cXml := U_ZCONSXML( _cDocNf, _cSerieNf, .T.) // Funcao que consulta o XML - parametros (documento, serie, .T.=NF Saida ou .F.= NF Entrada) 
+		cXml := U_ZGENXML(_cDocNf, _cSerieNf ) //U_ZCONSXML( _cDocNf, _cSerieNf, .T.) // Funcao que consulta o XML - parametros (documento, serie, .T.=NF Saida ou .F.= NF Entrada) 
 		//cXML := ConsXML( cChave )
 
 		_oJsonRet			:= JsonObject():new()
@@ -246,7 +246,7 @@ Begin Sequence
 		_cPropNf	:= AllTrim(SF1->F1_FORMUL) // Formulario proprio - Quando a Caoa faz a devolucao
 
 		If _cExtNf == "EX" .OR. _cPropNf == 'S'
-			cXml := U_ZCONSXML( _cDocNf, _cSerieNf, .F.) // Funcao que consulta o XML no TSS - parametros (documento, serie, .T.=NF Saida ou .F.= NF Entrada)
+			cXml := U_ZGENXML(_cDocNf, _cSerieNf ) // U_ZCONSXML( _cDocNf, _cSerieNf, .F.) // Funcao que consulta o XML no TSS - parametros (documento, serie, .T.=NF Saida ou .F.= NF Entrada)
 		Else
 			cXML := ConsXML( cChave ) // Funcao que consulta o XML na CKOCOL - parametros (chave, documento, serie)
 		EndIf
