@@ -228,19 +228,6 @@ Begin Sequence
 	   		_cObsMail 	:= "ENVIO DA POSIÇÃO DE RETORNO REMESSA:   " + DtoC(date())
 			_cHtml		:= ""
        		//-- REGISTRO DE HISTORICO (TABELA SZU)
-
-<table border="0" width="100%">
-	<tbody>
-      	<tr>
-      <td class="Mini"></td>
-    	</tr>
-      <tr>
-      <td class="Mini" align="left" valign="baseline">
-      <p><strong>by CAOA - Aprovação Remessa </strong></p>
-      </td>
-    	</tr>
-  	</tbody>
-
 			_cHtml 		+= '<br>'
 			_cHtml 		+= 'Em anexo a posição de Remessas a Vencer e ou Vencidas referente ao dia: ' + DtoC(date())
 			_cHtml 		+= '</br>'
@@ -254,7 +241,7 @@ Begin Sequence
 			_cHtml 		+= '    	</tr>'
 			_cHtml 		+= '      <tr>'
 			_cHtml 		+= '      <td class="Mini" align="left" valign="baseline">'
-			_cHtml 		+= '      <p><strong>by CAOA - Pendencias de Remessa'+If(_lJob,'ZFATJ031','ZFATR031')+' </strong></p>'
+			_cHtml 		+= '      <p><strong>by CAOA - Pendencias de Remessa '+If(_lJob,'ZFATJ031','ZFATR031')+' </strong></p>'
 			_cHtml 		+= '      </td>'
 			_cHtml 		+= '    	</tr>'
 			_cHtml 		+= '  	</tbody>'
