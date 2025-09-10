@@ -4,7 +4,6 @@
 #include "TBICONN.CH"
 #include 'TOPCONN.CH'
 
-
 #Define CRLF Chr(13) + Chr(10)
 
 /*/{Protheus.doc} ZFATF010.PRW
