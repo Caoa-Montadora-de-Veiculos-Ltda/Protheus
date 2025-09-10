@@ -37,7 +37,7 @@ Begin Sequence
 	
     _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF031" ,.T., .T.)   
 	If !_lRet 
-		Aadd(_aMsg, "Usuario "+RetCodUsr()+" não possui permissão para Acesso Solicitação Remessa ZFATF031 !")
+		FWAlertWarning("Usuario "+RetCodUsr()+" e ou acesso ZFATF031, não possui permissão para Acesso Solicitação Remessa ZFATF031 !","ATENCAO")
 		Break
 	Endif 
 	INCLUI := .F.  //inicializar pois dicionario trata variavel
