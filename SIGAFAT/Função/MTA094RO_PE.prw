@@ -23,7 +23,6 @@ O Ponto de Entrada MTA094RO, localizado na rotina de Liberação de Documento, per
 @history    
 @See        https://tdn.totvs.com/display/public/PROT/TTLFI2_COM_DT_Ponto_de_Entrada_MTA094RO
 --------------------------------------------------------------------------------------*/
-
 Function U_MTA094RO()
 Local _aRotina 	:= PARAMIXB[1]						As ARRAY
 Local _aRet 	:= {}								As ARRAY
