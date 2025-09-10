@@ -31,6 +31,11 @@ Local _oSay																As Object
 Default _lJob 		:= If( IsBlind(),.T.,.F.)						
 
 Begin Sequence 
+	_lProcessa := .F. 
+	If _lProcessa
+		U_ZFATJ031({cEmpAnt, cFilAnt})
+	Endif 
+
 	If _lJob
 		U_ZGenConOut("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZFATJ031] Iniciado processamento Verificando Remessas a vencer e ou vencidas ")
 		ZFTR31PRC1(_lJob)
@@ -87,6 +92,7 @@ Local _cUsuSolDe	:= ""																				As Character
 Local _cUsuSolAte	:= ""																				As Character
 Local _cWhere 		:= ""																				As Character
 Local _cUserSol																							As Character
+Local _cMsg																								As Character
 
 Local _aCab			:= {}																				As Array
 Local _aAnexos    	:= {}																				As Array
@@ -96,6 +102,7 @@ Local _nPos																								As Numeric
 
 Local _lMsgErro 	:= .T.																				As Logical
 Local _lMsgOK 	 	:= .F.																				As Logical
+Local _lGerado																							As Logical
 
 Local _oFWMsExcel																						As Object
 
@@ -179,6 +186,7 @@ Begin Sequence
         Next
 		_cArquivo	:= _cPasta + "psremessa"+AllTrim((_cAliasPesq)->ZZR_USUSOL)+DtoS(Date())+(SubsTr(Time(),1,2)+SubsTr(Time(),4,2))+".xml"
 		_aAnexos	:= {}
+		_lGerado 	:= .F. 
 		While (_cAliasPesq)->(!Eof()) .And. _cUserSol == (_cAliasPesq)->ZZR_USUSOL
 			//Posiciona Registros
 			ZZR->(DbGoto((_cAliasPesq)->NREGZZR))
@@ -203,30 +211,67 @@ Begin Sequence
 							(_cAliasPesq)->STATUS ,; 
 							ZZR->ZZR_DTRCLI - Date() ;
 							})    
+			_lGerado	:= .T.							
 			(_cAliasPesq)->(DbSkip())
 		EndDo 
+		//não selecionou nenhum registro 
+		If !_lGerado
+			Loop
+		Endif 
+
         //Ativando o arquivo e gerando o xml
 	    _oFWMsExcel:Activate()
 	    _oFWMsExcel:GetXMLFile(_cArquivo)
 
 		_cEmails    := AllTrim(UsrRetMail(_cUserSol))
-        //-- REGISTRO DE HISTORICO (TABELA SZU)
-	    _cObsMail := "ENVIO DA POSIÇÃO DE RETORNO REMESSA:   " + DtoC(date())
-		_cHtml += "<br>"
-		_cHtml += "Em anexo a posição de Remessas a Vencer e ou Vencidas referente ao dia: " + DtoC(date())
-		_cHtml += "</br>"
-		_cHtml += "<br>"
-		_cHtml += "</br>"
-		_cHtml += "<br>"
-		_cHtml += "Gerado por "+If(_lJob,"ZFATJ031","ZFATR031")
-		_cHtml += "</br>"
-		_cHtml += "<br>"
-		_cHtml += "</br>"
-               	
-        //-- Inclui Planilha gerada como anexo
-	    Aadd(_aAnexos, _cArquivo)
+		If !Empty(_cEmails)
+	   		_cObsMail 	:= "ENVIO DA POSIÇÃO DE RETORNO REMESSA:   " + DtoC(date())
+			_cHtml		:= ""
+       		//-- REGISTRO DE HISTORICO (TABELA SZU)
 
-        U_ZGENMAIL(	_cEmails, _cEmaicc, _cAssunto, _cHtml, _aAnexos, _lMsgErro, _lMsgOK, _cRotina, _cObsMail, _cReplyTo )                
+<table border="0" width="100%">
+	<tbody>
+      	<tr>
+      <td class="Mini"></td>
+    	</tr>
+      <tr>
+      <td class="Mini" align="left" valign="baseline">
+      <p><strong>by CAOA - Aprovação Remessa </strong></p>
+      </td>
+    	</tr>
+  	</tbody>
+
+			_cHtml 		+= '<br>'
+			_cHtml 		+= 'Em anexo a posição de Remessas a Vencer e ou Vencidas referente ao dia: ' + DtoC(date())
+			_cHtml 		+= '</br>'
+			_cHtml 		+= '<br>'
+			_cHtml 		+= '</br>'
+
+			_cHtml 		+= '<table border="0" width="100%">'
+			_cHtml 		+= '	<tbody>'
+			_cHtml 		+= '      	<tr>'
+			_cHtml 		+= '      <td class="Mini"></td>'
+			_cHtml 		+= '    	</tr>'
+			_cHtml 		+= '      <tr>'
+			_cHtml 		+= '      <td class="Mini" align="left" valign="baseline">'
+			_cHtml 		+= '      <p><strong>by CAOA - Pendencias de Remessa'+If(_lJob,'ZFATJ031','ZFATR031')+' </strong></p>'
+			_cHtml 		+= '      </td>'
+			_cHtml 		+= '    	</tr>'
+			_cHtml 		+= '  	</tbody>'
+			_cHtml 		+= '</table >
+			_cHtml 		+= '<br>'
+			_cHtml 		+= '</br>'
+       	       	
+       		//-- Inclui Planilha gerada como anexo
+	   		Aadd(_aAnexos, _cArquivo)
+       		U_ZGENMAIL(	_cEmails, _cEmaicc, _cAssunto, _cHtml, _aAnexos, _lMsgErro, _lMsgOK, _cRotina, _cObsMail, _cReplyTo )                
+		Else 
+			_cMsg := "Não existe Email informado para o Solicitante codigo "+_cEmails+" o arquivo foi gerado em "+_cArquivo
+			U_ZGenConOut( _cMsg, "ZFATR031")
+			If !_lJob
+				FWAlertWarning(_cMsg,"ATENCAO")
+			Endif 
+		Endif
 		//FINALIZO O OBJETO
 		_oFWMsExcel:DeActivate()
 		FreeObj(_oFWMsExcel)
