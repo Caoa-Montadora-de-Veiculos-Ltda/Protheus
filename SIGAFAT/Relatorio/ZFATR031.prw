@@ -30,11 +30,6 @@ Local _oSay																As Object
 Default _lJob 		:= If( IsBlind(),.T.,.F.)						
 
 Begin Sequence 
-	_lProcessa := .F. 
-	If _lProcessa
-		U_ZFATJ031({cEmpAnt, cFilAnt})
-	Endif 
-
 	If _lJob
 		U_ZGenConOut("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZFATJ031] Iniciado processamento Verificando Remessas a vencer e ou vencidas ")
 		ZFTR31PRC1(_lJob)
@@ -123,14 +118,15 @@ Begin Sequence
 	//Carregar Retorno 
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
 	    SELECT  ZZR.ZZR_USUSOL
-				,ISNULL( ZZR.R_E_C_N_O_, 0)  AS  NREGZZR
-				,ISNULL( SB1.R_E_C_N_O_, 0)  AS  NREGSB1
-				,ISNULL( SA1.R_E_C_N_O_, 0)  AS  NREGSA1
+				,COALESCE( ZZR.R_E_C_N_O_, 0)  AS  NREGZZR
+				,COALESCE( SB1.R_E_C_N_O_, 0)  AS  NREGSB1
+				,COALESCE( SA1.R_E_C_N_O_, 0)  AS  NREGSA1
 				,CASE
 	        		WHEN ZZR_DTRCLI  < 		%Exp:DtoS(Date())%		THEN 'VENCIDO'
 	        		WHEN ZZR_DTRCLI  >= 	%Exp:DtoS(Date())%  	THEN 'A VENCER'
             		ELSE 'NAO ENCONTRADO'
         			END AS STATUS
+				,COALESCE(UTL_RAW.CAST_TO_VARCHAR2(dbms_lob.substr(ZZR.ZZR_OBS , 2000, 1)),' ') AS ZZR_OBS
 	    FROM %Table:ZZR% ZZR
         JOIN %Table:SB1% SB1
 			ON  SB1.%NotDel% 
@@ -146,7 +142,7 @@ Begin Sequence
 			AND ZZR.ZZR_DTRCLI  <=  %Exp:_dDataRef%
 	        AND ZZR.ZZR_STATUS 	= '4' 
 			%Exp:_cWhere%
-		ORDER BY ZZR.ZZR_USUSOL	
+		ORDER BY ZZR.ZZR_USUSOL, ZZR.ZZR_DTRCLI
 	EndSql 
 	If (_cAliasPesq)->(Eof()) 
 		Break
@@ -270,7 +266,3 @@ Endif
 
 Return Nil
  
-
-
-
-
