@@ -1034,8 +1034,10 @@ Local _cPriorid1
             (cAliasTMP)->(MsUnlock())
          EndIf
 
-         oBrowse:Refresh()
          MsgInfo("Tipo de Pedido alterado com sucesso!")
+
+         oBrowse:Refresh()
+         (cAliasTMP)->(DbGoTop())         
 
       Endif
    Endif
