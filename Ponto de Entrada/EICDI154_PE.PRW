@@ -46,10 +46,11 @@ user function EICDI154
 	static lQuebra  :=.f.
 	Static aContainers
 	Static cCONT    := ""
-	STATIC cVin	    := ""
-	Static cQuebr   :="N"
-	Static cCaseQbr := ""
-	Static cTpQbr   := "N" //N - Nao quebra; C - Container; X - Caixa
+	STATIC cVin	     := ""
+	Static cQuebr     :="N"
+	Static cCaseQbr  := ""
+	Static cTpQbr     := "N" //N - Nao quebra; C - Container; X - Caixa
+	Static cSerNFMae := ""
 
 	Do Case
 
@@ -111,15 +112,16 @@ user function EICDI154
       		While Work1->(!EOF())
 				
 				cQuerySZM := " SELECT "
-				cQuerySZM += "     ZM_QTDE "
-				cQuerySZM += "   , ZM_CASE "
+				cQuerySZM += "     SZM.ZM_QTDE "
+				cQuerySZM += "   , SZM.ZM_CASE "
+				cQuerySZM += "   , SZM.ZM_CONT "
 				cQuerySZM += " FROM "
-				cQuerySZM += "    " + RetSqlName("SZM") + " (NOLOCK) "
+				cQuerySZM += "    " + RetSqlName("SZM") + " SZM (NOLOCK) "
 				cQuerySZM += " WHERE "
-				cQuerySZM += "        ZM_FILIAL  = '" + xFilial("SZM")   + "' "
-				cQuerySZM += "    AND ZM_INVOICE = '" + Work1->WKINVOICE + "' "
-				cQuerySZM += "    AND ZM_PROD    = '" + Work1->WKCOD_I   + "' "
-				cQuerySZM += "    AND D_E_L_E_T_ = ' ' "
+				cQuerySZM += "        SZM.ZM_FILIAL  = '" + xFilial("SZM")   + "' "
+				cQuerySZM += "    AND SZM.ZM_INVOICE = '" + Work1->WKINVOICE + "' "
+				cQuerySZM += "    AND SZM.ZM_PROD    = '" + Work1->WKCOD_I   + "' "
+				cQuerySZM += "    AND SZM.D_E_L_E_T_ = ' ' "
 				cQuerySZM := ChangeQuery(cQuerySZM)
 				cAliSZM   := MPSysOpenQuery(cQuerySZM)
 
@@ -134,6 +136,10 @@ user function EICDI154
 							aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSZM)->ZM_QTDE})
 						ElseIf aDBF_Stru[nW, 1] = "WV_XCASE"
 							aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSZM)->ZM_CASE})
+						ElseIf aDBF_Stru[nW, 1] = "WV_XCONT"
+							aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSZM)->ZM_CONT})
+						ElseIf aDBF_Stru[nW, 1] = "WN_XCONT"
+							aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSZM)->ZM_CONT})							
 						ElseIf aDBF_Stru[nW, 1] = "WN_XLOTE"
 							cLoteLin := Left(Work1->WN_XLOTE, AvSx3("WN_XLOTE", 3))
 							cLoteLin := AllTrim(cLoteLin) + AllTrim((cAliSZM)->ZM_CASE)
@@ -215,15 +221,10 @@ user function EICDI154
 				Work1->(MsUnlock())
 			Next
 
-			if lQuebra
-				Work1->(DBSETORDER(7))
-			endif
-			
+			Work1->(DBSETORDER(7))
 			Work1->(dbGoTop())
 
 			RestArea(aAreaSW8)
-
-			// MemoWrite("LAFEL_LOG_EIC_PERC.TXT", cLog)
 
 		Case cParam == "GRAVA_SWN_EI2"
 			nRecSD1 := SD1->(Recno())
@@ -242,7 +243,7 @@ user function EICDI154
 						SD1->D1_ANOFAB	:= IIF( !EMPTY( SD1->D1_ANOFAB ),SD1->D1_ANOFAB	, RIGHT(SWN->WN_ANOFAB,2))
 						SD1->D1_XANOFAB	:= IIF( !EMPTY( SD1->D1_XANOFAB),SD1->D1_XANOFAB, SWN->WN_ANOFAB )
 						SD1->D1_ANOMOD	:= IIF( !EMPTY( SD1->D1_ANOMOD ),SD1->D1_ANOMOD	, SWN->WN_ANOMOD )
-						SD1->D1_XCASE   := IIF( !EMPTY( SD1->D1_XCASE  ),SD1->D1_XCASE  , SUBSTR(SWN->WN_XLOTE,nTamLote,nTamCase) )
+						SD1->D1_XCASE   := IIF( !EMPTY( SD1->D1_XCASE  ),SD1->D1_XCASE  , WORK1->WV_XCASE )
 					MSUNLOCK()
 				Else
 					RECLOCK("SD1",.F.)
@@ -250,6 +251,7 @@ user function EICDI154
 						SD1->D1_TOTAL  := nTotal
 						SD1->D1_XCONT  := WORK1->WN_XCONT	
 						SD1->D1_CHASSI := WORK1->WN_XVIN
+						SD1->D1_XCASE  := WORK1->WV_XCASE
 					MSUNLOCK()
 				EndIf
 			endif
@@ -258,9 +260,9 @@ user function EICDI154
 
 		Case cParam == 'WORK_BROWSES'
 			aAdd(TB_Campos2,{ "WN_XCONT" ,"",AvSx3("WN_XCONT", 5),AvSx3("WN_XCONT", 6) })
+			aAdd(TB_Campos2,{ "WV_XCASE" ,"",AvSx3("WV_XCASE", 5),AvSx3("WV_XCASE", 6) })			
 			aAdd(TB_Campos2,{ "WN_XVIN"  ,"",AvSx3("WN_XVIN" , 5),AvSx3("WN_XVIN" , 6) })
 			aAdd(TB_Campos2,{ "WN_XLOTE" ,"",AvSx3("WN_XLOTE", 5),AvSx3("WN_XLOTE", 6) })
-			//aAdd(TB_Campos2,{ "WN_XCASE" ,"",AvSx3("W8_XCASE", 5),AvSx3("W8_XCASE", 6) })
 
 		Case cParam == "ADD_ESTRU_WORK1"
 			AAdd( aDBF_Stru, {"WV_XCONT", "C", AvSx3("WV_XCONT", 3), 0} )
@@ -275,26 +277,26 @@ user function EICDI154
 			WORK1->WN_XCONT := SWV->WV_XCONT
 			WORK1->WN_XVIN  := SWV->WV_XVIN
 			WORK1->WN_XLOTE := zRetEspUni( Alltrim(SWV->WV_LOTE)+Alltrim(SWV->WV_XCASE) )
-			//WORK1->WN_XCASE := SUBSTR(SWN->WN_XLOTE,nTamLote,nTamCase)
+			WORK1->WV_XCASE := SWV->WV_XCASE
 
 		Case cParam == "GRV_WORK1"
-			WORK1->WV_XCONT := SWV->WV_XCONT
-			WORK1->WV_XVIN  := SWV->WV_XVIN
-			WORK1->WV_XCASE := SUBSTR(SWN->WN_XLOTE,nTamLote,nTamCase)
+			WORK1->WV_XCONT := IIF(EMPTY(WORK1->WV_XCONT), SWV->WV_XCONT, WORK1->WV_XCONT)
+			WORK1->WV_XVIN  := IIF(EMPTY(WORK1->WV_XVIN ), SWV->WV_XVIN , WORK1->WV_XVIN )
+			WORK1->WV_XCASE := IIF(EMPTY(WORK1->WV_XCASE), SWN->WV_XCASE, WORK1->WV_XCASE)
 
-			WORK1->WN_XCONT := SWV->WV_XCONT
-			WORK1->WN_XVIN  := SWV->WV_XVIN
-			WORK1->WN_XLOTE := zRetEspUni( Alltrim(SWV->WV_LOTE)+Alltrim(SWV->WV_XCASE) )
+			WORK1->WN_XCONT := IIF(EMPTY(WORK1->WN_XCONT), SWV->WV_XCONT, WORK1->WV_XCONT)
+			WORK1->WN_XVIN  := IIF(EMPTY(WORK1->WN_XVIN ), SWV->WV_XVIN , WORK1->WV_XVIN )
+			WORK1->WN_XLOTE := IIF(EMPTY(WORK1->WN_XLOTE), zRetEspUni( Alltrim(SWV->WV_LOTE)+Alltrim(SWV->WV_XCASE) ), WORK1->WN_XLOTE)
 
 		Case cParam == "PESONEW"
 
 			RecLock("WORK1",.F.)
-			WORK1->WN_XCONT := SW8->W8_XCONT
-			WORK1->WN_XVIN  := SW8->W8_XVIN
-			WORK1->WV_XCONT := SW8->W8_XCONT
-			WORK1->WV_XVIN  := SW8->W8_XVIN
-			WORK1->WN_XLOTE := zRetEspUni( SW8->(W8_XLOTE+W8_XCASE) )
-			WORK1->WV_XCASE := SW8->W8_XCASE
+			WORK1->WN_XCONT := IIF(EMPTY(WORK1->WN_XCONT), SW8->W8_XCONT                         , WORK1->WN_XCONT)
+			WORK1->WN_XVIN  := IIF(EMPTY(WORK1->WN_XVIN ), SW8->W8_XVIN                          , WORK1->WN_XVIN )
+			WORK1->WV_XCONT := IIF(EMPTY(WORK1->WV_XCONT), SW8->W8_XCONT                         , WORK1->WV_XCONT)
+			WORK1->WV_XVIN  := IIF(EMPTY(WORK1->WV_XVIN ), SW8->W8_XVIN                          , WORK1->WV_XVIN )
+			WORK1->WN_XLOTE := IIF(EMPTY(WORK1->WN_XLOTE), zRetEspUni( SW8->(W8_XLOTE+W8_XCASE) ), WORK1->WN_XLOTE)
+			WORK1->WV_XCASE := IIF(EMPTY(WORK1->WV_XCASE), SW8->W8_XCASE                         , WORK1->WV_XCASE)
 			WORK1->(MsUnLock())
 
 			cCodProd := WORK1->WKCOD_I
@@ -308,12 +310,12 @@ user function EICDI154
 				EndIf
 
 				RecLock("WORK1",.F.)
-				WORK1->WN_XCONT := SW8->W8_XCONT
-				WORK1->WN_XVIN  := SW8->W8_XVIN
-				WORK1->WV_XCONT := SW8->W8_XCONT
-				WORK1->WV_XVIN  := SW8->W8_XVIN
-				WORK1->WN_XLOTE := zRetEspUni( SW8->(W8_XLOTE+W8_XCASE) )
-				WORK1->WV_XCASE := SW8->W8_XCASE
+				WORK1->WN_XCONT := IIF(EMPTY(WORK1->WN_XCONT), SW8->W8_XCONT                         , WORK1->WN_XCONT)
+				WORK1->WN_XVIN  := IIF(EMPTY(WORK1->WN_XVIN ), SW8->W8_XVIN                          , WORK1->WN_XVIN )
+				WORK1->WV_XCONT := IIF(EMPTY(WORK1->WV_XCONT), SW8->W8_XCONT                         , WORK1->WV_XCONT)
+				WORK1->WV_XVIN  := IIF(EMPTY(WORK1->WV_XVIN ), SW8->W8_XVIN                          , WORK1->WV_XVIN )
+				WORK1->WN_XLOTE := IIF(EMPTY(WORK1->WN_XLOTE), zRetEspUni( SW8->(W8_XLOTE+W8_XCASE) ), WORK1->WN_XLOTE)
+				WORK1->WV_XCASE := IIF(EMPTY(WORK1->WV_XCASE), SW8->W8_XCASE                         , WORK1->WV_XCASE)
 				WORK1->(MsUnLock())				
 
 				WORK1->(DBSkip())
@@ -333,7 +335,7 @@ user function EICDI154
 					lQuebra:= .T.
 					If ZZ8->ZZ8_QBNF = "5"
 						cTpQbr  := "X"
-						cCpoind := "WKFORN+WV_XCASE"
+						cCpoind := "WN_XCONT+WV_XCASE"
 					Else
 						cTpQbr  := "C"
 						cCpoInd := "WKFORN" + If(EICLoja(), "+WKLOJA", "") + "+WK_CFO+WKACMODAL+WK_OPERACA+WV_XCONT+WV_XVIN"
@@ -353,7 +355,7 @@ user function EICDI154
 		Case cParam == 'QUEBRA_NF'
 			cCONT    := Work1->WV_XCONT
 			cVin     := Work1->WV_XVIN
-			cCaseQbr := Work1->WV_XCASE	
+			cCaseQbr := Work1->WN_XCONT + Work1->WV_XCASE
 
 		Case cParam == "TEM_OUTRA_QUEBRA"
 			if lQuebra
@@ -361,16 +363,23 @@ user function EICDI154
 			endif
 			
 		Case cParam == "QUEBROU_NF"
-
 			WORK1->(dbSetOrder(7))
+
+			cArqLog := ""
 
 			If cTpQbr = "X"
 				lQuebrou_NF := .F.
 				IF nItem >= GetMV("MV_NUMITEN")
 					lQuebrou_NF := .T.
 				Else
-					If Work1->WV_XCASE != cCaseQbr
-						cCaseQbr    := Work1->WV_XCASE
+					cChaveAtu := &("Work1->(WN_XCONT+WV_XCASE)")
+					If cChaveAtu != cCaseQbr
+						cCaseQbr    := Work1->WN_XCONT + Work1->WV_XCASE
+						IF !EMPTY(CNUMERO)
+							cNumero          := NxtSx5Nota(cSerie, .T., GetNewPar("MV_TPNRNFS","1"))
+							WORK1->WK_NFE    := CNUMERO
+							WORK1->WK_SE_NFE := CSERIE
+						endif						
 						lQuebrou_NF := .T.
 					EndIf
 				EndIf
@@ -446,7 +455,7 @@ user function EICDI154
 			
 			Aadd( aItem, { "D1_XCONT"	, WORK1->WN_XCONT , ".T." })
 			Aadd( aItem, { "D1_CHASSI"	, WORK1->WN_XVIN  , ".T." })
-			Aadd( aItem, { "D1_XCASE"	, cCase           , ".T." })
+			Aadd( aItem, { "D1_XCASE"	, WORK1->WV_XCASE , ".T." })
 
 			If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 				Aadd( aItem, { "D1_CORINT"	, WORK1->WN_CORINT         , ".T." })
@@ -456,12 +465,35 @@ user function EICDI154
 				Aadd( aItem, { "D1_XANOFAB"	, WORK1->WN_ANOFAB         , ".T." })
 				Aadd( aItem, { "D1_ANOMOD"	, WORK1->WN_ANOMOD         , ".T." })
 			EndIf
+
+		Case cParam = "NOTA_SERIE"
+			//MsgAlert("cUltSerNF: " + cValToChar(cUltSerNF), "NOTA_SERIE")
+			
+			If Type("cUltSerNF") = "U"
+				Public cUltSerNF := ""
+			EndIf
+
+			lSerieCust := .T.
+			If cUltSerNF = ""
+			   lSerieCust := .F.
+			Else
+			   cSerie     := cUltSerNF
+			EndIf
+
 		Otherwise
 
 	End Case
 
-	If cParam == "FINAL_GRAVA_NF" .And. ExistBlock("GRVDI154")
-		ExecBlock("GRVDI154", .F., .F.)
+	If cParam == "FINAL_GRAVA_NF"
+		If Type("cUltSerNF") = "U"
+			Public cUltSerNF := ""
+		Else
+			cUltSerNF := ""
+		EndIf
+
+		If ExistBlock("GRVDI154")
+			ExecBlock("GRVDI154", .F., .F.)
+		EndIf
 	EndIf
 
 	If cParam == "ANTES_ESTORNO_NOTA"
