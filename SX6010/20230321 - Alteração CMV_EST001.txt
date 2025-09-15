@@ -1,0 +1,3 @@
+alterar DE Y:\01. TRANSPORTE\04- TRANSPORTE\Importacao\Arquivo_importa\  PARA    C:\Temp        
+
+UPDATE ABDHDU_PROT.SX6010 SET X6_CONTEUD = 'C:\Temp', X6_CONTSPA = 'C:\Temp', X6_CONTENG = 'C:\Temp' WHERE D_E_L_E_T_ = ' ' AND X6_VAR = 'CMV_EST001';

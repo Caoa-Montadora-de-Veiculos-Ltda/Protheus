@@ -1,0 +1,2 @@
+update abdhdu_prot.dcf010 set dcf_docto = '000455165', dcf_codpro = '403000108AAAGY', dcf_prdori =  '403000108AAAGY', dcf_numseq = '9N0YYO' where r_e_c_n_o_ = 1100878;
+

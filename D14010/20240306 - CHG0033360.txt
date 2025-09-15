@@ -1,0 +1,16 @@
+
+
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdes2=0, d14_qtdepr=0, d14_qtdep2 =0,d14_qtdspr=0, d14_qtdsp2=0, d14_qtdemp =0,d14_qtdem2 =0,
+    d14_qtdblq=0, d14_qtdbl2=0, d14_qtdpem =0,d14_qtdpe2=0,  D_E_L_E_T_ = '*', R_E_C_D_E_L_ =  13224573 WHERE R_E_C_N_O_ = 13224573;
+
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdest=118, d14_qtdepr=0, d14_qtdep2 =0,d14_qtdspr=0, d14_qtdsp2=0, d14_qtdemp =0,d14_qtdem2 =0,
+    d14_qtdblq=0, d14_qtdbl2=0, d14_qtdpem =0,d14_qtdpe2=0 WHERE R_E_C_N_O_ = 13197938;
+
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdes2=0, d14_qtdepr=0, d14_qtdep2 =0,d14_qtdspr=0, d14_qtdsp2=0, d14_qtdemp =0,d14_qtdem2 =0,
+    d14_qtdblq=0, d14_qtdbl2=0, d14_qtdpem =0,d14_qtdpe2=0,  D_E_L_E_T_ = '*', R_E_C_D_E_L_ =  13224572 WHERE R_E_C_N_O_ = 13224572;
+
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdest=118, d14_qtdepr=0, d14_qtdep2 =0,d14_qtdspr=0, d14_qtdsp2=0, d14_qtdemp =0,d14_qtdem2 =0,
+    d14_qtdblq=0, d14_qtdbl2=0, d14_qtdpem =0,d14_qtdpe2=0 WHERE R_E_C_N_O_ = 13197854;
+
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdest=205, d14_qtdepr=0, d14_qtdep2 =0,d14_qtdspr=0, d14_qtdsp2=0, d14_qtdemp =0,d14_qtdem2 =0,
+    d14_qtdblq=0, d14_qtdbl2=0, d14_qtdpem =0,d14_qtdpe2=0 WHERE R_E_C_N_O_ = 13194152;

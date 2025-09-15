@@ -1,0 +1,5 @@
+update abdhdu_prot.szk020 set zk_nf = '000219839' ,  zk_serie = '9' ,  zk_status = 'F' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ in ('424349',
+'424871',
+'424872',
+'424873',
+'424874');

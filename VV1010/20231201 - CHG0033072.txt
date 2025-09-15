@@ -1,0 +1,1 @@
+update abdhdu_prot.vv1010 set vv1_corvei = 'BLU' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '121287';

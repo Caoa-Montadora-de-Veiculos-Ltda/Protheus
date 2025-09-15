@@ -1,0 +1,6 @@
+
+*******************Ajuste necessario para balancear tabelas SB2 - SB8 - D14.********************
+
+
+
+UPDATE ABDHDU_PROT.SB9010 SET B9_QINI=9000, B9_VINI1=103562,09 WHERE R_E_C_N_O_ = 4258904;

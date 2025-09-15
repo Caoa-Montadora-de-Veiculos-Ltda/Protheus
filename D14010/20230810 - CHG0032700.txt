@@ -1,0 +1,3 @@
+
+UPDATE abdhdu_prot.d14010 SET d14_qtdest = 0.03  where d_e_l_e_t_ = ' '  and R_E_C_N_O_ = 8426022;
+UPDATE abdhdu_prot.d14010 SET d14_qtdest = 69.90, d14_qtdblq = 0  where d_e_l_e_t_ = ' '  and R_E_C_N_O_ = 8465893;

@@ -1,0 +1,2 @@
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , r_e_c_d_e_l_ = r_e_c_n_o_ where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '8733922';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , r_e_c_d_e_l_ = r_e_c_n_o_ where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '8733923';

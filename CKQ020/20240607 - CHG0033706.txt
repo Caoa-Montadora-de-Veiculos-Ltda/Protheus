@@ -1,0 +1,4 @@
+ 
+
+UPDATE ABDHDU_PROT.CKQ020 SET D_E_L_E_T_ = '*' , R_E_C_D_E_L_ = '189216' WHERE R_E_C_N_O_ = '189216';
+

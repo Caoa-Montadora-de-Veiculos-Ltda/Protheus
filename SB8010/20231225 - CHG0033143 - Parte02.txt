@@ -1,0 +1,8 @@
+
+*******************Ajuste tabela SB8 - Saldo negativos.********************
+
+
+UPDATE ABDHDU_PROT.SB8010 SET B8_SALDO=396 WHERE R_E_C_N_O_ = 2430;
+UPDATE ABDHDU_PROT.SB8010 SET B8_SALDO= 0 WHERE R_E_C_N_O_ = 25559;
+
+

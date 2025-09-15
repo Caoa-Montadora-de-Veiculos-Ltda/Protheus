@@ -1,0 +1,1 @@
+UPDATE ABDHDU_PROT.SX6020 SX6 SET SX6.X6_CONTEUD = 'mail.caoa.com.br:25', SX6.X6_CONTSPA = 'mail.caoa.com.br:25', SX6.X6_CONTENG = 'mail.caoa.com.br:25' WHERE SX6.X6_FIL = ' ' AND SX6.X6_VAR = 'MV_RELSERV'

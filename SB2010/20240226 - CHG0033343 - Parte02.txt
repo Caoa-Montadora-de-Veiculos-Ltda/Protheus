@@ -1,0 +1,2 @@
+update abdhdu_prot.sb2020 set b2_dtinv = '20240210' where b2_local in
+(select distinct b2_local from abdhdu_prot.sb2020 where d_e_l_e_t_ = ' ' and b2_local <> ' ');

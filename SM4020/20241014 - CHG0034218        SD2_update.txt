@@ -1,0 +1,9 @@
+Nota fiscal não contabilizou, porque não realizaram o teste com a TES 789.
+
+Por favor, realize a Manutenção no Cadastro de Fórmula Tabela SM4 - Campo M4_FORMULA.
+
+Código - C17 - Por favor incluir TES - 789
+
+SD2->D2_TES$"516,517,528,530,532,533,539,546,549,551,552,562,583,588,589,590,605,607,608,611,612,614,621,625,633,636,646,647,653,671,672,703,713,720,723,725,727,737,740,741,742,746,750,757,774,777,789"   
+
+Assim que incluir, por favor rodar a Contabilização Off- Line para Criar a Contabilização no Protheus.

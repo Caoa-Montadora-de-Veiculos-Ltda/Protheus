@@ -1,0 +1,3 @@
+update abdhdu_prot.sf1020 set f1_xinteg = 'X' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '133256';
+update abdhdu_prot.sf1020 set f1_xinteg = 'X' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '133261';
+update abdhdu_prot.sf1020 set f1_xinteg = 'X' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '133369';

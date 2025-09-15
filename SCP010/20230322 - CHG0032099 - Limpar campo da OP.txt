@@ -1,0 +1,1 @@
+UPDATE  ABDHDU_PROT.SCP010 SET CP_OP = ' ' WHERE  D_E_L_E_T_ = ' ' AND r_e_c_n_o_ IN ('52239','52240')  ;

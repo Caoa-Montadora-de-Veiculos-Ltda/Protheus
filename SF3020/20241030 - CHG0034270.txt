@@ -1,0 +1,1 @@
+update abdhdu_prot.sf3020 set F3_CHVNFE = ' ' where r_e_c_n_o_ = '357699' and d_e_l_e_t_ = ' ' ;

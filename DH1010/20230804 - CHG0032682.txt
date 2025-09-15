@@ -1,0 +1,3 @@
+update abdhdu_prot.dh1010 set dh1_produt = '403000108AAAGY' where r_e_c_n_o_ = 13164905;
+update abdhdu_prot.dh1010 set dh1_produt = '403000108AAAGY' where r_e_c_n_o_ = 13164906;
+

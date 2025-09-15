@@ -1,0 +1,3 @@
+Ajustar em todos os appserver.ini de produção, os seguintes parâmetros:
+TopMemoMega = 6
+MaxStringSize = 500

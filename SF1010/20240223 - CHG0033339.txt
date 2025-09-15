@@ -1,0 +1,1 @@
+update abdhdu_prot.sf1010 set d_e_l_e_t_ = '*', r_e_c_d_e_l_ = '237862' where r_e_c_n_o_ = '237862';

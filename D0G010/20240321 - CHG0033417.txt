@@ -1,0 +1,12 @@
+UPDATE ABDHDU_PROT.D0G010 SET  D_E_L_E_T_ = ' ', R_E_C_D_E_L_ = 0 WHERE R_E_C_N_O_ =74752;
+    
+       UPDATE ABDHDU_PROT.D0G010 SET 
+       D0G_DOC = '000498231',
+       D0G_SERIE =  '5',
+       D0G_CLIFOR= '003033',
+       D0G_LOJA = '01',
+       D0G_SALDO = '2',
+       D0G_NUMSEQ = '9RYKX2',
+       D0G_LOCAL = '907',
+       D0G_IDDCF = '9RYKYR'
+       WHERE R_E_C_N_O_ = 74752;

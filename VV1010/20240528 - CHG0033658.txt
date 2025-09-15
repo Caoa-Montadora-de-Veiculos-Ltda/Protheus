@@ -1,0 +1,12 @@
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 69337;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 100995;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 100998;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 108026;
+
+UPDATE ABDHDU_PROT.VV1010 SET D_E_L_E_T_= '*', R_E_C_D_E_L_=92579 WHERE R_E_C_N_O_ = 92579;
+UPDATE ABDHDU_PROT.VV1010 SET D_E_L_E_T_= '*', R_E_C_D_E_L_=92677 WHERE R_E_C_N_O_ = 92677;
+UPDATE ABDHDU_PROT.VV1010 SET D_E_L_E_T_= '*', R_E_C_D_E_L_=95474 WHERE R_E_C_N_O_ = 95474;
+UPDATE ABDHDU_PROT.VV1010 SET D_E_L_E_T_= '*', R_E_C_D_E_L_=95494 WHERE R_E_C_N_O_ = 95494;
+UPDATE ABDHDU_PROT.VV1010 SET D_E_L_E_T_= '*', R_E_C_D_E_L_=95476 WHERE R_E_C_N_O_ = 95476;
+UPDATE ABDHDU_PROT.VV1010 SET D_E_L_E_T_= '*', R_E_C_D_E_L_=128638 WHERE R_E_C_N_O_ = 128638;
+UPDATE ABDHDU_PROT.VV1010 SET D_E_L_E_T_= '*', R_E_C_D_E_L_=64154 WHERE R_E_C_N_O_ = 64154;

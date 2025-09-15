@@ -1,0 +1,2 @@
+UPDATE abdhdu_prot.sb8010 SET b8_saldo = 0.03  where d_e_l_e_t_ = ' '  and R_E_C_N_O_ = 47410;
+UPDATE abdhdu_prot.sb8010 SET b8_saldo = 69.90  where d_e_l_e_t_ = ' '  and R_E_C_N_O_ = 66831;

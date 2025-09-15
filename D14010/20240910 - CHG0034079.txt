@@ -1,0 +1,7 @@
+update abdhdu_prot.d14010 set d14_qtdspr = 0 where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '17136161';
+update abdhdu_prot.d14010 set d14_qtdspr = 0 where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '17136162';
+update abdhdu_prot.d14010 set d14_qtdspr = 0 where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '17136163';
+update abdhdu_prot.d14010 set d14_qtdspr = 0 where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '17136165';
+update abdhdu_prot.d14010 set d14_qtdspr = 0 where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '17136168';
+update abdhdu_prot.d14010 set d14_qtdspr = 0 where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '17136172';
+update abdhdu_prot.d14010 set d14_qtdspr = 0 where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '17136173';

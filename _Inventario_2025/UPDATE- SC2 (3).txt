@@ -1,0 +1,4 @@
+                                             UPDATE ABDHDU_PROT.SC2010 SET C2_DATRF = ' ',C2_QUJE = '3'
+      WHERE  R_E_C_N_O_ = 853773
+                AND D_E_L_E_T_<>'*';
+

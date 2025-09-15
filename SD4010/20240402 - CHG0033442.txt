@@ -1,0 +1,8 @@
+Solicitação ST: STI0100740
+
+Motivo: Ao acessar a rotina O.S Corretiva, exibe a mensagem para atualizar o dicionário de dados
+
+Correção: 
+Acessar o SIGACFG em Base de Dados > Dicionário > Base de Dados. No item Dicionário de Dados, pesquisar pela tabela SD4 e editar o registro.
+No item Campos, pesquisar pelos campos D4_COD, D4_TRT, D4_LOTECTL, D4_NUMLOTE, D4_LOCAL, D4_OPORIG, D4_SEQ, D4_DTVALID e alterar os registros. 
+Na aba Módulos de cada campo, marcar a opção Utilizado por todos os módulos. Realizar o processo para todos os campos listados anteriormente.

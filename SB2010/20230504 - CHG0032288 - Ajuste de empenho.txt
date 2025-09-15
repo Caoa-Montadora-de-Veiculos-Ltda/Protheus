@@ -1,0 +1,17 @@
+UPDATE ABDHDU_PROT.SB2010 SET  B2_QEMP  = 0 WHERE  d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '16614';
+UPDATE ABDHDU_PROT.SB2010 SET  B2_QEMP  = 0 , B2_RESERVA = 0 WHERE  d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '66248';
+UPDATE ABDHDU_PROT.SB2010 SET  B2_QEMP  = 0 WHERE  d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '81509';
+UPDATE ABDHDU_PROT.SB2010 SET  B2_QEMP  = 0 WHERE  d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '22369';
+UPDATE ABDHDU_PROT.SB2010 SET  B2_QEMP  = 0 WHERE  d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '67463';
+UPDATE ABDHDU_PROT.SB2010 SET  B2_QEMP  = 0 WHERE  d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '18409';
+UPDATE ABDHDU_PROT.SB2010 SET  B2_QEMP  = 0 WHERE  d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '118322';
+UPDATE ABDHDU_PROT.SB2010 SET  B2_QEMP  = 0 WHERE  d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '14156';
+UPDATE ABDHDU_PROT.SB2010 SET  B2_QEMP  = 0 WHERE  d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '88758';
+UPDATE ABDHDU_PROT.SB2010 SET  B2_QEMP  = 0 WHERE  d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '18136';
+UPDATE ABDHDU_PROT.SB2010 SET  B2_QEMP  = 0 WHERE  d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '18150';
+UPDATE ABDHDU_PROT.SB2010 SET  B2_QEMP  = 0 WHERE  d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '21449';
+UPDATE ABDHDU_PROT.SB2010 SET  B2_QEMP  = 0 WHERE  d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '29439';
+UPDATE ABDHDU_PROT.SB2010 SET  B2_QEMP  = 0 WHERE  d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '82251';
+UPDATE ABDHDU_PROT.SB2010 SET  B2_QEMP  = 0 WHERE  d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '13356';
+UPDATE ABDHDU_PROT.SB2010 SET  B2_QEMP  = 0 WHERE  d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '68957';
+UPDATE ABDHDU_PROT.SB2010 SET  B2_QEMP  = 0 WHERE  d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '27033';

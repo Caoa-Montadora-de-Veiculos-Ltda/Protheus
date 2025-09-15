@@ -1,0 +1,1 @@
+UPDATE ABDHDU_PROT.sd1010 SET d1_local = '907' WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 1383760;

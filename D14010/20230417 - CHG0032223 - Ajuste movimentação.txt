@@ -1,0 +1,5 @@
+update abdhdu_prot.D14010 set d14_qtdest = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '8779042';
+update abdhdu_prot.D14010 set d14_qtdest = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '8858285';
+update abdhdu_prot.D14010 set d14_qtdest = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '8779043';
+update abdhdu_prot.D14010 set d14_qtdest = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '8787329';
+

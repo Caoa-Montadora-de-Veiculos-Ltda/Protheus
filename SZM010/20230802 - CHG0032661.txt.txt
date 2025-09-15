@@ -1,0 +1,6 @@
+UPDATE abdhdu_prot.szm010 SET  zm_case= 'W1', ZM_UNIT= '18891-BT1820230301-2W1' WHERE d_e_l_e_t_ = ' ' AND r_e_c_n_o_ = '874010';
+UPDATE abdhdu_prot.szm010 SET  zm_case= 'W1', ZM_UNIT= '18891-BT1820230301-2W1' WHERE d_e_l_e_t_ = ' ' AND r_e_c_n_o_ = '874011';
+UPDATE abdhdu_prot.szm010 SET  zm_case= 'W1', ZM_UNIT= '18891-BT1820230301-2W1' WHERE d_e_l_e_t_ = ' ' AND r_e_c_n_o_ = '874012';
+UPDATE abdhdu_prot.szm010 SET  zm_case= 'W1', ZM_UNIT= '18891-BT1820230301-2W1' WHERE d_e_l_e_t_ = ' ' AND r_e_c_n_o_ = '874013';
+UPDATE abdhdu_prot.szm010 SET  zm_case= 'W1', ZM_UNIT= '18891-BT1820230301-2W1' WHERE d_e_l_e_t_ = ' ' AND r_e_c_n_o_ = '874014';
+UPDATE abdhdu_prot.szm010 SET  zm_case= 'W2', ZM_UNIT= '18891-BT1820230301-2W2' WHERE d_e_l_e_t_ = ' ' AND r_e_c_n_o_ = '874015';

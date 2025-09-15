@@ -1,0 +1,4 @@
+
+
+update abdhdu_prot.d0g010 set d_e_l_e_t_ = '*', r_e_c_d_e_l_ = 1309707  where r_e_c_n_o_ = 1309707;
+update abdhdu_prot.d0g010 set d_e_l_e_t_ = ' ', r_e_c_d_e_l_ = 0 where r_e_c_n_o_ = 1310487;

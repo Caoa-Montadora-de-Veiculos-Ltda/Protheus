@@ -1,0 +1,4 @@
+                             UPDATE ABDHDU_PROT.SD3010 SET D_E_L_E_T_ = '*', R_E_C_D_E_L = 62114415
+      WHERE  D3_OP = '59160201001'
+                AND D_E_L_E_T_<>'*'
+                AND R_E_C_N_O_ = 62114415 ;

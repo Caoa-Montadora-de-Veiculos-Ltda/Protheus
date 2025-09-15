@@ -1,0 +1,5 @@
+
+
+UPDATE  ABDHDU_PROT.SB2010 SET B2_QEMP = 0 WHERE D_E_L_E_T_ = ' '  AND R_E_C_N_O_ = '28339';
+
+

@@ -1,0 +1,2 @@
+UPDATE abdhdu_prot.sz7010 SET Z7_XSTATUS = 'O' WHERE r_e_c_n_o_ = 835849;
+UPDATE abdhdu_prot.sz7010 SET Z7_XSTATUS = 'O' WHERE r_e_c_n_o_ = 849628;

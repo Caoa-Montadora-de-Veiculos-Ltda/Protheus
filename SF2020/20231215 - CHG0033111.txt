@@ -1,0 +1,3 @@
+UPDATE ABDHDU_PROT.SF2020 SF2 SET SF2.F2_XPESOC = 3.427 WHERE R_E_C_N_O_ = 131925;                                                                                                                   	
+UPDATE ABDHDU_PROT.SF2020 SF2 SET SF2.F2_XPESOC = 71.921 WHERE R_E_C_N_O_ = 132585;                                                                                                           	                                                                                                           	
+UPDATE ABDHDU_PROT.SF2020 SF2 SET SF2.F2_XPESOC = 1.928 WHERE R_E_C_N_O_ = 132779;

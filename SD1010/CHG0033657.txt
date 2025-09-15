@@ -1,0 +1,2 @@
+Trocar o Inicializador padrão da SD1->D1_TEC  por um gatilho no campo  SD1->D1_COD
+Solicitado por: Micaellen Leal

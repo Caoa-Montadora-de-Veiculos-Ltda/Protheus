@@ -1,0 +1,1 @@
+UPDATE ABDHDU_PROT.SZM010 SET d_e_l_e_t_ = '*', r_e_c_d_e_l_ =  '955501' WHERE d_e_l_e_t_ = ' ' AND r_e_c_n_o_ = '955501';

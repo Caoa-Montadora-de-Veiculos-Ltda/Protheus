@@ -1,0 +1,8 @@
+UPDATE abdhdu_prot.SZM010 SET ZM_CASE= '050', ZM_UNIT = 'XFR23E3168050' where d_e_l_e_t_ = ' '  and R_E_C_N_O_  = 1070215;
+UPDATE abdhdu_prot.SZM010 SET ZM_CASE= '050', ZM_UNIT = 'XFR23E3168050' where d_e_l_e_t_ = ' '  and R_E_C_N_O_  = 1070216;
+UPDATE abdhdu_prot.SZM010 SET ZM_CASE= '051', ZM_UNIT = 'XFR23E3168051' where d_e_l_e_t_ = ' '  and R_E_C_N_O_  = 1070217;
+UPDATE abdhdu_prot.SZM010 SET ZM_CASE= '051', ZM_UNIT = 'XFR23E3168051' where d_e_l_e_t_ = ' '  and R_E_C_N_O_  = 1070218;
+UPDATE abdhdu_prot.SZM010 SET ZM_CASE= '051', ZM_UNIT = 'XFR23E3169051' where d_e_l_e_t_ = ' '  and R_E_C_N_O_  = 1070228;
+UPDATE abdhdu_prot.SZM010 SET ZM_CASE= '051', ZM_UNIT = 'XFR23E3169051' where d_e_l_e_t_ = ' '  and R_E_C_N_O_  = 1070229;
+UPDATE abdhdu_prot.SZM010 SET ZM_CASE= '050', ZM_UNIT = 'XFR23E3170050' where d_e_l_e_t_ = ' '  and R_E_C_N_O_  = 1070231;
+UPDATE abdhdu_prot.SZM010 SET ZM_CASE= '050', ZM_UNIT = 'XFR23E3170050' where d_e_l_e_t_ = ' '  and R_E_C_N_O_  = 1070232;

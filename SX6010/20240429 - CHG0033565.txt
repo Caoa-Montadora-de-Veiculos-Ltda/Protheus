@@ -1,0 +1,4 @@
+UPDATE ABDHDU_PROT.SX6010 SET X6_CONTEUD='rodrigo.nunes@caoamontadora.com.br;wagson.morais@caoamontadora.com.br;walisson.souza@caoamontadora.com.br',
+X6_CONTSPA='rodrigo.nunes@caoamontadora.com.br;wagson.morais@caoamontadora.com.br;walisson.souza@caoamontadora.com.br',
+X6_CONTENG='rodrigo.nunes@caoamontadora.com.br;wagson.morais@caoamontadora.com.br;walisson.souza@caoamontadora.com.br' 
+WHERE R_E_C_N_O_ = 9768;

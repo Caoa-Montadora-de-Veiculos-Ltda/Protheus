@@ -1,0 +1,13 @@
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdspr=0 WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 10304532;
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdspr=0 WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 10343167;
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdspr=0 WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 10343168;
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdspr=0 WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 10343169;
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdspr=0 WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 10343170;
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdspr=0 WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 10304507;
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdspr=0 WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 10304530;
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdspr=0 WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 10343166;
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdspr=0 WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 10343171;
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdspr=0 WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 10304514;
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdspr=0 WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 10343172;
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdspr=0 WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 10343173;
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdest=0,D_E_L_E_T_ = '*', R_E_C_D_E_L_ = 9897016 WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 9897016;

@@ -1,0 +1,1 @@
+update abdhdu_prot.sd1010 set D1_COD = 'B9199C1100' , D1_QUANT = '42' , D1_DFABRIC = '20240222' WHERE r_e_c_n_o_ = '1795584';

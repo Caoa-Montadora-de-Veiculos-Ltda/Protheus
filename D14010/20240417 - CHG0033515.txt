@@ -1,0 +1,1 @@
+update abdhsu_prot.d14010 set d14_qtdest = 0 where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '13615895';

@@ -1,0 +1,1 @@
+UPDATE ABDHDU_PROT.VS1020 SET vs1_numnfi = '000139984', vs1_sernfi = '9', vs1_xpicki = '01137216' WHERE R_E_C_N_O_ = 227095;

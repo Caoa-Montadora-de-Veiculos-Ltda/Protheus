@@ -1,0 +1,18 @@
+
+update abdhdu_prot.sa5020 set a5_produto = 'R-219103L400' WHERE R_E_C_N_O_= 137987;
+update abdhdu_prot.sa5020 set a5_produto = 'R-219103L400' WHERE R_E_C_N_O_= 140149;
+update abdhdu_prot.sa5020 set a5_nomprod = 'R-219103L400' WHERE R_E_C_N_O_= 137987;
+update abdhdu_prot.sa5020 set a5_nomprod = 'R-219103L400' WHERE R_E_C_N_O_= 140149;
+update abdhdu_prot.sa5020 set a5_codprf = '219103L400' WHERE R_E_C_N_O_= 137987;
+update abdhdu_prot.sa5020 set a5_codprf = '219103L400' WHERE R_E_C_N_O_= 140149;
+update abdhdu_prot.sa5020 set a5_codprf = '283102e500' WHERE R_E_C_N_O_= 140827;
+update abdhdu_prot.sa5020 set a5_codprf = '97133f2000' WHERE R_E_C_N_O_= 139348;
+update abdhdu_prot.sa5020 set a5_codprf = '213502b703' WHERE R_E_C_N_O_= 139388;
+update abdhdu_prot.sa5020 set a5_codprf = '966102e000bi' WHERE R_E_C_N_O_= 140826;
+update abdhdu_prot.sa5020 set a5_produto = 'R-966102E000BI' WHERE R_E_C_N_O_= 140826;
+update abdhdu_prot.sa5020 set a5_nomprod = 'R-966102E000BI' WHERE R_E_C_N_O_= 140826;
+update abdhdu_prot.sa5020 set a5_codprf = '966102e000-bi' WHERE R_E_C_N_O_= 141248;
+
+
+
+

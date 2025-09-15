@@ -1,0 +1,4 @@
+UPDATE ABDHDU_PROT.SX6010 SET X6_CONTEUD = 't-lucas.carvalho@caoa.com.br;victor.gabriel@caoamontadora.com.br;carmine.milone@caoamontadora.com.br;rubilene.silva@caoa.com.br;paola.rodrigues@caoa.com.br;juliana.pardini@caoa.com.br;ana.caldas@caoamontadora.com.br;paula.araujo@caoa.com.br;' WHERE D_E_L_E_T_ = ' ' AND X6_VAR = 'CMV_FAT002';
+UPDATE ABDHDU_PROT.SX6010 SET X6_CONTEUD = 'rodrigo.mendes@caoamontadora.com.br;bruno.santana@caoa.com.br;lidyane.almeida@caoamontadora.com.br;marcia.rodrigues@caoamontadora.com.br;aparecida.kirihara@caoa.com.br;giovanna.gouveia@caoa.com.br;rosana.araujo@caoa.com.br;' WHERE D_E_L_E_T_ = ' ' AND X6_VAR = 'CMV_FAT003';
+
+

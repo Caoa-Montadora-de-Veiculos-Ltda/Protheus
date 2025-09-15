@@ -1,0 +1,6 @@
+update abdhdu_prot.d13010 set d13_produt = '302000140AA', d13_prdori =  '302000140AA'  where r_e_c_n_o_ = 43535323;
+update abdhdu_prot.d13010 set d13_produt = '302000140AA', d13_prdori =  '302000140AA'  where r_e_c_n_o_ = 43535324;
+update abdhdu_prot.d13010 set d13_produt = '302000140AA', d13_prdori =  '302000140AA', d13_numseq = '9N0DHH'  where r_e_c_n_o_ = 43529126;
+update abdhdu_prot.d13010 set d13_produt = '302000140AA', d13_prdori =  '302000140AA', d13_numseq = '9N0DHH'  where r_e_c_n_o_ = 43529127;
+update abdhdu_prot.d13010 set d13_produt = '302000140AA', d13_prdori =  '302000140AA', d13_numseq = '9N0DHH'  where r_e_c_n_o_ = 43529128;
+

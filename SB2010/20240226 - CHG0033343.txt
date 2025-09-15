@@ -1,0 +1,7 @@
+update abdhdu_prot.SB2020 set b2_cm1 = 77.71 where  r_e_c_n_o_ = '1188268';
+update abdhdu_prot.SB2020 set b2_cm1 = 45.04 where  r_e_c_n_o_ = '1103838';
+update abdhdu_prot.SB2020 set b2_cm1 = 218.0154 where  r_e_c_n_o_ = '1104623';
+update abdhdu_prot.SB2020 set b2_cm1 = 20.44 where  r_e_c_n_o_ = '1150849';
+update abdhdu_prot.SB2020 set b2_cm1 = 170.62 where  r_e_c_n_o_ = '1099904';
+update abdhdu_prot.SB2020 set b2_cm1 = 88.45 where  r_e_c_n_o_ = '1169692';
+update abdhdu_prot.SB2020 set b2_cm1 = 6.05 where  r_e_c_n_o_ = '1101353';

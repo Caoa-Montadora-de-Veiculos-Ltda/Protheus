@@ -1,0 +1,6 @@
+update abdhdu_prot.d13010 set d13_produt = '403000108AAAGY', d13_prdori =  '403000108AAAGY'  where r_e_c_n_o_ = 43575633;
+update abdhdu_prot.d13010 set d13_produt = '403000108AAAGY', d13_prdori =  '403000108AAAGY'  where r_e_c_n_o_ = 43575634;
+update abdhdu_prot.d13010 set d13_produt = '403000108AAAGY', d13_prdori =  '403000108AAAGY', d13_numseq = '9N0YYO'  where r_e_c_n_o_ = 43566553;
+update abdhdu_prot.d13010 set d13_produt = '403000108AAAGY', d13_prdori =  '403000108AAAGY', d13_numseq = '9N0YYO'  where r_e_c_n_o_ = 43566554;
+update abdhdu_prot.d13010 set d13_produt = '403000108AAAGY', d13_prdori =  '403000108AAAGY', d13_numseq = '9N0YYO'  where r_e_c_n_o_ = 43566555;
+

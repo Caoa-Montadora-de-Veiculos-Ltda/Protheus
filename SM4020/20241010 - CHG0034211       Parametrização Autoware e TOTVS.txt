@@ -1,0 +1,11 @@
+Entrar no Cadastro de Fórmula - TABELA SM4 - CÓDIGO C34
+CAMPO FÓRMULA - M4_FORMULA
+                          
+IF(SUBS(SD2->D2_CF,2,3)$"910,949".AND.SD2->D2_TES$"533,549,636","5111001005",FORMULA("C35"))                                                                                                                                                   
+IF(SUBS(SD2->D2_CF,2,3)$"910,949".AND.SD2->D2_TES$"533,549,636","5111001005",FORMULA("C35")) ALTERADA RETIRAR TES - 549 
+
+
+CÓDIGO - C40
+CAMPO FÓRMULA - M4_FORMULA - ALTERAR
+IF(ALLTRIM(SB1->B1_TIPO)$"MC","5110201008","5111201023")                                                                                                                                                 
+IF(ALLTRIM(SB1->B1_TIPO)$"MC","5110201008","5111201023",IF(SUBS(SD2->D2_CF,2,3)$"949".AND.SD2->D2_TES$"549,789","4120203011","")

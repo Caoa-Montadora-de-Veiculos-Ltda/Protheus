@@ -1,0 +1,16 @@
+INSERT INTO
+    ABDHDU_PROT.CT5010 (
+                            CT5_LANPAD, CT5_SEQUEN, CT5_STATUS, CT5_DESC, CT5_DC, CT5_TPSALD,
+                            CT5_DEBITO, CT5_ITEMD, CT5_CLVLDB,
+                            CT5_MOEDAS, CT5_VLR01,
+                            CT5_HIST, CT5_ORIGEM, R_E_C_N_O_
+        
+                )
+VALUES
+    (
+        650, 310, 1, 'IMPORTACAO - COFINS MAJORACAO', 1, 1,
+        1130103005, 'SB1->B1_ITEMCC', 4100, 
+        12222, 'IF(SUBS(SD1->D1_CF,2,3)$"101,102,551,556" .AND. SUBS(SD1->D1_CF,1,1)="3",IF(SF4->F4_PISCRED =="1",SD1->D1_VALCMAJ,0),0)',
+        'SUBS("COF.MAJOR.DOC. "+ALLTRIM(SD1->D1_DOC)+"-"+ALLTRIM(SF4->F4_TEXTO)+"-"+ALLTRIM(SA2->A2_NOME),1,40)', '"650-310"+" "+SUBSTR(CUSUARIO,7,15)+" "+DTOC(DATE())',
+        1017
+        );

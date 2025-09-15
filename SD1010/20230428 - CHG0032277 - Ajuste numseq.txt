@@ -1,0 +1,6 @@
+UPDATE abdhdu_prot.sd1010 SET D1_NUMSEQ = '9M3001' where D_E_L_E_T_ = ' '  AND R_E_C_N_O_ = '1236271';
+UPDATE abdhdu_prot.sd1010 SET D1_NUMSEQ = '9M3002' where D_E_L_E_T_ = ' '  AND R_E_C_N_O_ = '1236273';
+UPDATE abdhdu_prot.sd1010 SET D1_NUMSEQ = '9M3003' where D_E_L_E_T_ = ' '  AND R_E_C_N_O_ = '1236274';
+UPDATE abdhdu_prot.sd1010 SET D1_NUMSEQ = '9M3004' where D_E_L_E_T_ = ' '  AND R_E_C_N_O_ = '1236335';
+UPDATE abdhdu_prot.sd1010 SET D1_NUMSEQ = '9M3005' where D_E_L_E_T_ = ' '  AND R_E_C_N_O_ = '1236336';
+UPDATE abdhdu_prot.sd1010 SET D1_NUMSEQ = '9M3006' where D_E_L_E_T_ = ' '  AND R_E_C_N_O_ = '1236338';

@@ -1,0 +1,1 @@
+update abdhdu_prot.vb0010 set vb0_datdes= ' ' where r_e_c_n_o_ = 99186;

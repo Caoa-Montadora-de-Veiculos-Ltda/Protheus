@@ -1,0 +1,2 @@
+update abdhdu_prot.d14010 set d14_qtdest = '0', d_e_l_e_t_ = '*', R_E_C_D_E_L_ = R_E_C_N_O_ 
+where d_e_l_e_t_ = ' ' and r_e_c_n_o_ in ('10855436','10855565');

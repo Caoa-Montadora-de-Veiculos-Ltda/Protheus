@@ -1,0 +1,9 @@
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdest = '0' where r_e_c_n_o_ = '15844564' and d_e_l_e_t_ = ' ';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdest = '0' where r_e_c_n_o_ = '15844499' and d_e_l_e_t_ = ' ';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdest = '0' where r_e_c_n_o_ = '15876359' and d_e_l_e_t_ = ' ';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdest = '0' where r_e_c_n_o_ = '15855294' and d_e_l_e_t_ = ' ';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdest = '0' where r_e_c_n_o_ = '15881433' and d_e_l_e_t_ = ' ';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdest = '0' where r_e_c_n_o_ = '15839518' and d_e_l_e_t_ = ' ';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdest = '0' where r_e_c_n_o_ = '15875034' and d_e_l_e_t_ = ' ';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdest = '0' where r_e_c_n_o_ = '15869067' and d_e_l_e_t_ = ' ';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdest = '0' where r_e_c_n_o_ = '15851526' and d_e_l_e_t_ = ' ';

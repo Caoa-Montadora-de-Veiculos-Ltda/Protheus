@@ -1,0 +1,3 @@
+update from ABDHDU_PROT.vv1010 set vv1_tracpa = '0000000001'
+ where D_E_L_E_T_ = ' '
+   and vv1_tracpa = ' '

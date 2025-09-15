@@ -1,0 +1,3 @@
+UPDATE ABDHDU_PROT.SC5020 SET c5_nota= '000139984', c5_serie = '9',  d_e_L_E_T_ = ' ',  r_e_c_d_e_L_ = '0'  WHERE R_E_C_N_O_ = 180196;
+
+UPDATE ABDHDU_PROT.SC6020 SET c6_nota= '000139984', c6_serie = '9',  d_e_L_E_T_ = ' ',  r_e_c_d_e_L_ = '0'  WHERE R_E_C_N_O_ = 751061;

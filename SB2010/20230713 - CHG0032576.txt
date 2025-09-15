@@ -1,0 +1,4 @@
+update abdhdu_prot.sb2010 set b2_qaclass = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ in '67167',
+'66383',
+'20861',
+'19191');

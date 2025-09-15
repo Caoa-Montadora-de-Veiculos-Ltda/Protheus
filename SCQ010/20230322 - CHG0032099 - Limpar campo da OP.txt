@@ -1,0 +1,1 @@
+UPDATE  ABDHDU_PROT.SCQ010 SET CQ_OP = ' ' WHERE  D_E_L_E_T_ = ' ' AND r_e_c_n_o_ IN ('55752','55753')  ;

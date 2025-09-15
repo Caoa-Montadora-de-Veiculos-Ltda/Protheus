@@ -1,0 +1,3 @@
+UPDATE ABDHDU_PROT.d14010 SET D14_LOTECT = ' ', D14_DTVALD = ' ', D14_DTFABR = ' ' WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 2327015;
+UPDATE ABDHDU_PROT.d14010 SET d14_qtdest=0,D_E_L_E_T_ = '*', R_E_C_D_E_L_ = 8420338 WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 8420338;
+

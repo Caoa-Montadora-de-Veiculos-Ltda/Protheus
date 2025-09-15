@@ -1,0 +1,4 @@
+
+
+
+UPDATE ABDHDU_PROT.SF2020 SET D_E_L_E_T_ = '*', R_E_C_D_E_L_ = '161780' WHERE R_E_C_N_O_ = '161780'; 

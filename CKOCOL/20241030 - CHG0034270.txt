@@ -1,0 +1,1 @@
+update abdhdu_prot.CKOCOL set d_e_l_e_t_ = '*' where r_e_c_n_o_ in ('2582522','2584164','2587086','2587873');

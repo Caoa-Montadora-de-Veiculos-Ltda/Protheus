@@ -1,0 +1,45 @@
+UPDATE ABDHDU_PROT.SFT900
+        SET
+            D_E_L_E_T_ = '*',
+            R_E_C_D_E_L_ = R_E_C_N_O_ 
+            WHERE R_E_C_N_O_ = 205125 
+UPDATE ABDHDU_PROT.SFT900
+        SET
+            D_E_L_E_T_ = '*',
+            R_E_C_D_E_L_ = R_E_C_N_O_ 
+            WHERE R_E_C_N_O_ = 205126 
+UPDATE ABDHDU_PROT.SFT900
+        SET
+            D_E_L_E_T_ = '*',
+            R_E_C_D_E_L_ = R_E_C_N_O_ 
+            WHERE R_E_C_N_O_ = 205127 
+UPDATE ABDHDU_PROT.SFT900
+        SET
+            D_E_L_E_T_ = '*',
+            R_E_C_D_E_L_ = R_E_C_N_O_ 
+            WHERE R_E_C_N_O_ = 205128 
+UPDATE ABDHDU_PROT.SFT900
+        SET
+            D_E_L_E_T_ = '*',
+            R_E_C_D_E_L_ = R_E_C_N_O_ 
+            WHERE R_E_C_N_O_ = 205129 
+UPDATE ABDHDU_PROT.SFT900
+        SET
+            D_E_L_E_T_ = '*',
+            R_E_C_D_E_L_ = R_E_C_N_O_ 
+            WHERE R_E_C_N_O_ = 205130 
+UPDATE ABDHDU_PROT.SFT900
+        SET
+            D_E_L_E_T_ = '*',
+            R_E_C_D_E_L_ = R_E_C_N_O_ 
+            WHERE R_E_C_N_O_ = 205131 
+UPDATE ABDHDU_PROT.SFT900
+        SET
+            D_E_L_E_T_ = '*',
+            R_E_C_D_E_L_ = R_E_C_N_O_ 
+            WHERE R_E_C_N_O_ = 205132 
+UPDATE ABDHDU_PROT.SFT900
+        SET
+            D_E_L_E_T_ = '*',
+            R_E_C_D_E_L_ = R_E_C_N_O_ 
+            WHERE R_E_C_N_O_ = 205133 ;

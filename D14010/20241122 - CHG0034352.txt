@@ -1,0 +1,18 @@
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdepr = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '19219321';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdepr = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '19219289';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdepr = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '19219317';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdepr = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '19219319';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdepr = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '19219287';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdepr = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '19219311';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdepr = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '19219312';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdepr = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '19219318';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdepr = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '19219322';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdepr = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '19219288';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdepr = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '19219314';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdepr = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '19219290';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdepr = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '19219323';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdepr = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '19219293';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdepr = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '19219310';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdepr = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '19219307';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' , d14_qtdepr = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '19219309';
+

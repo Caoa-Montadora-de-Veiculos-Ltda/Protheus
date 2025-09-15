@@ -1,0 +1,1 @@
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 153599;

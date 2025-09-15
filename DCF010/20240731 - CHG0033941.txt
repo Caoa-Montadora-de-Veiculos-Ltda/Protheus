@@ -1,0 +1,14 @@
+update abdhdu_prot.DCF010 set DCF_STSERV='3' where r_e_c_n_o_ = 12857306;
+update abdhdu_prot.DCF010 set DCF_STSERV='3' where r_e_c_n_o_ = 13061014;
+update abdhdu_prot.DCF010 set DCF_STSERV='3' where r_e_c_n_o_ = 13060921;
+update abdhdu_prot.DCF010 set DCF_STSERV='3' where r_e_c_n_o_ = 13101573;
+update abdhdu_prot.DCF010 set DCF_STSERV='3' where r_e_c_n_o_ = 13060508;
+update abdhdu_prot.DCF010 set DCF_STSERV='3' where r_e_c_n_o_ = 13102616;
+update abdhdu_prot.DCF010 set DCF_STSERV='3' where r_e_c_n_o_ = 12951292;
+update abdhdu_prot.DCF010 set DCF_STSERV='3' where r_e_c_n_o_ = 13100192;
+update abdhdu_prot.DCF010 set DCF_STSERV='3' where r_e_c_n_o_ = 13104492;
+update abdhdu_prot.DCF010 set DCF_STSERV='3' where r_e_c_n_o_ = 13060828;
+update abdhdu_prot.DCF010 set DCF_STSERV='3' where r_e_c_n_o_ = 13060657;
+update abdhdu_prot.DCF010 set DCF_STSERV='3' where r_e_c_n_o_ = 12832766;
+update abdhdu_prot.DCF010 set DCF_STSERV='3' where r_e_c_n_o_ = 13060735;
+update abdhdu_prot.DCF010 set DCF_QUANT='836' where r_e_c_n_o_ = 13060339;

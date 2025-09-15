@@ -1,0 +1,16 @@
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 210933;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 210934;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 210935;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 210936;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 210937;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 210940;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 210941;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 210943;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 210944;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 210946;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 210948;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 210949;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 210950;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 211021;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 210942;
+update abdhdu_prot.vv1010 set vv1_sitvei='0', vv1_ultmov='E' where r_e_c_n_o_ = 210947;

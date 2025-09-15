@@ -1,0 +1,4 @@
+- Rodar UPDDISTR
+ - Realizar alteração dos parâmetros conforme planilha anexa
+ - Configurar a Rotina NFE SEFAZ 
+ - Configurar Transmite 

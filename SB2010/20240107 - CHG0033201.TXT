@@ -1,0 +1,6 @@
+UPDATE ABDHDU_PROT.SB2020 SET B2_DINVENT= ' ' WHERE B2_LOCAL IN ('11', 
+'66', 
+'63' ,
+'55' ,
+'68' ,
+'02' );

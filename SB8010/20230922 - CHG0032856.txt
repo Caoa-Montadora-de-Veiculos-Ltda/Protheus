@@ -1,0 +1,1 @@
+UPDATE ABDHDU_PROT.sb8010 SET b8_qaclass=1200 WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 122896;

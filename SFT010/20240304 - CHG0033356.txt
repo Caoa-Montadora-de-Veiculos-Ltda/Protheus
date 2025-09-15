@@ -1,0 +1,5 @@
+
+
+update abdhdu_prot.sft010 set d_e_l_e_t_ = '*', r_e_c_d_e_l_ = '1945348' where r_e_c_n_o_ = '1945348';
+
+update abdhdu_prot.sft010 set d_e_l_e_t_ = '*', r_e_c_d_e_l_ = '1982768' where r_e_c_n_o_ = '1982768';

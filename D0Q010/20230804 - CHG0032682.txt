@@ -1,0 +1,2 @@
+update abdhdu_prot.d0q010 set d0q_qtduni= '60', d0q_status = '3' where r_e_c_n_o_ = 1100878;
+update abdhdu_prot.d0q010 set d0q_qtduni= '0', d0q_status = '1' where r_e_c_n_o_ = 1101024;

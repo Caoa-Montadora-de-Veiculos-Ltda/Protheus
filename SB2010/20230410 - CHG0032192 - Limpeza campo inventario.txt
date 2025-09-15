@@ -1,0 +1,1 @@
+UPDATE ABDHDU_PROT.sb2010 SET B2_DTINV = ' ' where d_e_l_e_t_ = ' ' and b2_local in ('906') ;

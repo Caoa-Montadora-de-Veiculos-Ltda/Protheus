@@ -1,0 +1,17 @@
+UPDATE  ABDHDU_PROT.VV1010 SET   vv1_chassi = '95PACL51DNB009078'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '84808';
+UPDATE  ABDHDU_PROT.VV1010 SET   vv1_chassi = '95PACL51DNB009079'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '84809';
+UPDATE  ABDHDU_PROT.VV1010 SET   vv1_chassi = '95PACL51DNB009084'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '84817';
+UPDATE  ABDHDU_PROT.VV1010 SET   vv1_chassi = '95PACL51DNB009090'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '84823';
+UPDATE  ABDHDU_PROT.VV1010 SET   vv1_chassi = '95PACL51DNB009091'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '84824';
+UPDATE  ABDHDU_PROT.VV1010 SET   vv1_chassi = '95PACL51DNB009092'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '84825';
+UPDATE  ABDHDU_PROT.VV1010 SET   vv1_chassi = '95PACL51DNB009093'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '84826';
+UPDATE  ABDHDU_PROT.VV1010 SET   vv1_chassi = '95PACL51DNB009094'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '84827';
+UPDATE  ABDHDU_PROT.VV1010 SET   vv1_chassi = '95PACL51DNB009095'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '84828';
+UPDATE  ABDHDU_PROT.VV1010 SET   vv1_chassi = '95PACL51DNB009097'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '84830';
+UPDATE  ABDHDU_PROT.VV1010 SET   vv1_chassi = '95PACL51DNB009099'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '84832';
+UPDATE  ABDHDU_PROT.VV1010 SET   vv1_chassi = '95PACL51DNB009104'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '84837';
+UPDATE  ABDHDU_PROT.VV1010 SET   vv1_chassi = '95PACL51DNB009106'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '84841';
+UPDATE  ABDHDU_PROT.VV1010 SET   vv1_chassi = '95PACL51DNB009110'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '84845';
+UPDATE  ABDHDU_PROT.VV1010 SET   vv1_chassi = '95PACL51DNB009115'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '84850';
+UPDATE  ABDHDU_PROT.VV1010 SET   vv1_chassi = '95PACL51DNB009117'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '84852';
+

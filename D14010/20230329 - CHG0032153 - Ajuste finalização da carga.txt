@@ -1,0 +1,7 @@
+UPDATE ABDHDU_PROT.d14010  SET D14_QTDEST = '10', D14_QTDEPR = '0', D14_QTDSPR = '10',D14_QTDEMP = '0'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '8720518';
+UPDATE ABDHDU_PROT.d14010  SET D14_QTDEST = '10', D14_QTDEPR = '0', D14_QTDSPR = '10',D14_QTDEMP = '0'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '8720519';
+UPDATE ABDHDU_PROT.d14010  SET D14_QTDEST = '16', D14_QTDEPR = '0', D14_QTDSPR = '16',D14_QTDEMP = '0'  where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '8720520';
+
+
+
+

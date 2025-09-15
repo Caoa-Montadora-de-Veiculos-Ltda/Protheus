@@ -1,0 +1,5 @@
+update abdhdu_prot.szm010 set zm_qtde = 0 , d_e_l_e_t_ = '*' where r_e_c_n_o_ = '2320714' and d_e_l_e_t_ = ' ';
+update abdhdu_prot.szm010 set zm_qtde = 0 , d_e_l_e_t_ = '*' where r_e_c_n_o_ = '2320715' and d_e_l_e_t_ = ' ';
+update abdhdu_prot.szm010 set zm_qtde = 0 , d_e_l_e_t_ = '*' where r_e_c_n_o_ = '2320716' and d_e_l_e_t_ = ' ';
+update abdhdu_prot.szm010 set zm_qtde = 0 , d_e_l_e_t_ = '*' where r_e_c_n_o_ = '2320718' and d_e_l_e_t_ = ' ';
+update abdhdu_prot.szm010 set zm_qtde= 120 where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '2320717';

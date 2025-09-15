@@ -1,0 +1,1 @@
+update abdhdu_prot.SB1020 set b1_xinteg = 'S' where d_e_l_e_t_ = ' ' and b1_xinteg = 'N'

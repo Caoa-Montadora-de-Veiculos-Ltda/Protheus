@@ -1,0 +1,1 @@
+Update  abdhdu_prot.d14010  set d14_local = '907'  where d_e_l_e_t_ = ' ' and R_E_C_N_O_ = '8765501';

@@ -1,0 +1,2 @@
+update abdhdu_prot.sf2020 set f2_fimp = 'N', F2_CHVNFE = ' ' , F2_CODNFE = ' ' , F2_STATUS = ' '  
+where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '217118';

@@ -1,0 +1,1 @@
+UPDATE abdhdu_prot.D14010 SET d14_qtdemp = 0 , d14_qtdpem = 0 WHERE d_e_l_e_t_ = ' ' AND r_e_c_n_o_ IN ('8555162','8491573');

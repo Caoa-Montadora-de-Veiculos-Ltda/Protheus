@@ -1,0 +1,1 @@
+update abdhdu_prot.d0y010 set d0y_tipuni = '000001' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '2047952';

@@ -1,0 +1,1 @@
+update abdhdu_prot.sc7010 set c7_quje = '0' where r_e_c_n_o_ = '1405148';

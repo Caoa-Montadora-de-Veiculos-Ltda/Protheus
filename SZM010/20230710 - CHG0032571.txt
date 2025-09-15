@@ -1,0 +1,10 @@
+update abdhdu_prot.szm010 set zm_invoice = '18891-BT1820230204' , zm_bl = 'MEDUE3612839' , zm_lote = '18891-BT1820230204' , zm_unit = '18891-BT1820230204W1' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '870236';
+update abdhdu_prot.szm010 set zm_invoice = '18891-BT1820230204' , zm_bl = 'MEDUE3612839' , zm_lote = '18891-BT1820230204' , zm_unit = '18891-BT1820230204W10' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '870237';
+update abdhdu_prot.szm010 set zm_invoice = '18891-BT1820230204' , zm_bl = 'MEDUE3612839' , zm_lote = '18891-BT1820230204' , zm_unit = '18891-BT1820230204W2' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '870238';
+update abdhdu_prot.szm010 set zm_invoice = '18891-BT1820230204' , zm_bl = 'MEDUE3612839' , zm_lote = '18891-BT1820230204' , zm_unit = '18891-BT1820230204W3' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '870239';
+update abdhdu_prot.szm010 set zm_invoice = '18891-BT1820230204' , zm_bl = 'MEDUE3612839' , zm_lote = '18891-BT1820230204' , zm_unit = '18891-BT1820230204W4' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '870240';
+update abdhdu_prot.szm010 set zm_invoice = '18891-BT1820230204' , zm_bl = 'MEDUE3612839' , zm_lote = '18891-BT1820230204' , zm_unit = '18891-BT1820230204W5' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '870241';
+update abdhdu_prot.szm010 set zm_invoice = '18891-BT1820230204' , zm_bl = 'MEDUE3612839' , zm_lote = '18891-BT1820230204' , zm_unit = '18891-BT1820230204W6' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '870242';
+update abdhdu_prot.szm010 set zm_invoice = '18891-BT1820230204' , zm_bl = 'MEDUE3612839' , zm_lote = '18891-BT1820230204' , zm_unit = '18891-BT1820230204W7' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '870243';
+update abdhdu_prot.szm010 set zm_invoice = '18891-BT1820230204' , zm_bl = 'MEDUE3612839' , zm_lote = '18891-BT1820230204' , zm_unit = '18891-BT1820230204W8' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '870244';
+update abdhdu_prot.szm010 set zm_invoice = '18891-BT1820230204' , zm_bl = 'MEDUE3612839' , zm_lote = '18891-BT1820230204' , zm_unit = '18891-BT1820230204W9' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '870245';

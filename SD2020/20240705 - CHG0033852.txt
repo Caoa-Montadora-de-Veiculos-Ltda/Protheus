@@ -1,0 +1,2 @@
+
+UPDATE ABDHDU_PROT.SD2020 SET  d_e_l_e_t_ = ' ', r_e_c_d_e_l_ = '0'  WHERE R_E_C_N_O_ = 751213;

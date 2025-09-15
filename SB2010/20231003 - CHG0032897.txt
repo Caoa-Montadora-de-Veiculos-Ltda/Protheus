@@ -1,0 +1,1 @@
+UPDATE ABDHDU_PROT.sb2010 SET b2_reserva= 0, b2_qemp = 0, b2_qaclass = 0  WHERE d_e_l_e_t_ = ' ' and R_E_C_N_O_ = 66248; 

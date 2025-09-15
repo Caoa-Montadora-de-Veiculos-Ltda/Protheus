@@ -1,0 +1,1 @@
+update abdhdu_prot.sda010 set d_e_l_e_t_ = '*' , r_e_c_n_o_ = r_e_c_d_e_l_ where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '211889';

@@ -1,0 +1,1 @@
+UPDATE ABDHDU_PROT.dcf010 SET dcf_quant= 92,dcf_qtdori= 92 WHERE R_E_C_N_O_ = 7231869;

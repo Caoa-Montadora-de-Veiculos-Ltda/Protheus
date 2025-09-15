@@ -1,0 +1,1 @@
+UPDATE ABDHDU_PROT.SF1010 SET D_E_L_E_T_ = ' ', r_e_c_d_e_l_ = '0'  WHERE R_E_C_N_O_ = 272501;

@@ -1,0 +1,3 @@
+STCR0004479
+Motivo: Notas Fiscais não está sendo transmitida atomaticamente na rotina NFESEFAZ
+Correção 01: Recriar no Ambiente ABDHDU_PRD_JOB MONTADORA E BARUERI | TOTVS COLABORAÇÃO | COLAUTOREAD / SCHEDCOMCOL - Porta - 11701

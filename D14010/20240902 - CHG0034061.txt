@@ -1,0 +1,4 @@
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' and d14_qtdepr = 0 where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '16980837';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' and d14_qtdepr = 0 where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '13706828';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' and d14_qtdepr = 0 where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '13706632';
+update abdhdu_prot.d14010 set d_e_l_e_t_ = '*' and d14_qtdepr = 0 where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '16980840';

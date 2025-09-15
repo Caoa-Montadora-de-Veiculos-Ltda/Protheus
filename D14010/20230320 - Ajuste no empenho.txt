@@ -1,0 +1,1 @@
+UPDATE  ABDHDU_PROT.D14010 SET D14_QTDEST = 0, D_E_L_E_T_ = '*', r_e_c_d_e_l_ = r_e_c_n_o_  WHERE  D_E_L_E_T_ = ' ' AND r_e_c_n_o_ IN ('8571147','8571149') ;

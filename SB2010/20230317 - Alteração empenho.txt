@@ -1,0 +1,1 @@
+UPDATE abdhdu_prot.sb2010 SET B2_RESERVA = 0, B2_QEMPSA = 0  WHERE d_e_l_e_t_ = ' ' AND r_e_c_n_o_ IN ('1264','1266');

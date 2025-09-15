@@ -1,0 +1,14 @@
+UPDATE ABDHDU_PROT.SF3020 SET  F3_CODRSEF  =  '101' , F3_DESCRET = 'Cancelamento de NF-e homologado' WHERE  R_E_C_N_O_ = '237389';
+UPDATE ABDHDU_PROT.SF3020 SET  F3_CODRSEF  =  '101' , F3_DESCRET = 'Cancelamento de NF-e homologado' WHERE  R_E_C_N_O_ = '237390';
+UPDATE ABDHDU_PROT.SF3020 SET  F3_CODRSEF  =  '101' , F3_DESCRET = 'Cancelamento de NF-e homologado' WHERE  R_E_C_N_O_ = '237392';
+UPDATE ABDHDU_PROT.SF3020 SET  F3_CODRSEF  =  '101' , F3_DESCRET = 'Cancelamento de NF-e homologado' WHERE  R_E_C_N_O_ = '237397';
+UPDATE ABDHDU_PROT.SF3020 SET  F3_CODRSEF  =  '101' , F3_DESCRET = 'Cancelamento de NF-e homologado' WHERE  R_E_C_N_O_ = '237382';
+UPDATE ABDHDU_PROT.SF3020 SET  F3_CODRSEF  =  '101' , F3_DESCRET = 'Cancelamento de NF-e homologado' WHERE  R_E_C_N_O_ = '237384';
+UPDATE ABDHDU_PROT.SF3020 SET  F3_CODRSEF  =  '101' , F3_DESCRET = 'Cancelamento de NF-e homologado' WHERE  R_E_C_N_O_ = '237383';
+UPDATE ABDHDU_PROT.SF3020 SET  F3_CODRSEF  =  '101' , F3_DESCRET = 'Cancelamento de NF-e homologado' WHERE  R_E_C_N_O_ = '237385';
+UPDATE ABDHDU_PROT.SF3020 SET  F3_CODRSEF  =  '101' , F3_DESCRET = 'Cancelamento de NF-e homologado' WHERE  R_E_C_N_O_ = '237386';
+UPDATE ABDHDU_PROT.SF3020 SET  F3_CODRSEF  =  '101' , F3_DESCRET = 'Cancelamento de NF-e homologado' WHERE  R_E_C_N_O_ = '237387';
+UPDATE ABDHDU_PROT.SF3020 SET  F3_CODRSEF  =  '101' , F3_DESCRET = 'Cancelamento de NF-e homologado' WHERE  R_E_C_N_O_ = '237388';
+UPDATE ABDHDU_PROT.SF3020 SET  F3_CODRSEF  =  '101' , F3_DESCRET = 'Cancelamento de NF-e homologado' WHERE  R_E_C_N_O_ = '237393';
+UPDATE ABDHDU_PROT.SF3020 SET  F3_CODRSEF  =  '101' , F3_DESCRET = 'Cancelamento de NF-e homologado' WHERE  R_E_C_N_O_ = '237394';
+UPDATE ABDHDU_PROT.SF3020 SET  F3_CODRSEF  =  '101' , F3_DESCRET = 'Cancelamento de NF-e homologado' WHERE  R_E_C_N_O_ = '237395';

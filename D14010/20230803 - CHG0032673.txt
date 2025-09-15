@@ -1,0 +1,3 @@
+update abdhdu_prot.d14010 set d14_produt = '302000140AA', d14_prdori =  '302000140AA'  where r_e_c_n_o_ = 9679065;
+update abdhdu_prot.d14010 set d_e_l_e_t_ = ' ', d14_qtdest = '120' where d_e_l_e_t_ = '*' and r_e_c_n_o_ = 5153058;
+

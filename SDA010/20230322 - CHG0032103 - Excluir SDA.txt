@@ -1,0 +1,8 @@
+UPDATE  ABDHDU_PROT.sda010 SET D_E_L_E_T_ = '*',r_e_c_d_e_l_ = r_e_c_n_o_  WHERE  D_E_L_E_T_ = ' ' AND r_e_c_n_o_= '136020';
+UPDATE  ABDHDU_PROT.sda010 SET D_E_L_E_T_ = '*',r_e_c_d_e_l_ = r_e_c_n_o_  WHERE  D_E_L_E_T_ = ' ' AND r_e_c_n_o_= '136021';
+UPDATE  ABDHDU_PROT.sda010 SET D_E_L_E_T_ = '*',r_e_c_d_e_l_ = r_e_c_n_o_  WHERE  D_E_L_E_T_ = ' ' AND r_e_c_n_o_= '136022';
+UPDATE  ABDHDU_PROT.sda010 SET D_E_L_E_T_ = '*',r_e_c_d_e_l_ = r_e_c_n_o_  WHERE  D_E_L_E_T_ = ' ' AND r_e_c_n_o_= '136023';
+UPDATE  ABDHDU_PROT.sda010 SET D_E_L_E_T_ = '*',r_e_c_d_e_l_ = r_e_c_n_o_  WHERE  D_E_L_E_T_ = ' ' AND r_e_c_n_o_= '136024';
+UPDATE  ABDHDU_PROT.sda010 SET D_E_L_E_T_ = '*',r_e_c_d_e_l_ = r_e_c_n_o_  WHERE  D_E_L_E_T_ = ' ' AND r_e_c_n_o_= '136025';
+UPDATE  ABDHDU_PROT.sda010 SET D_E_L_E_T_ = '*',r_e_c_d_e_l_ = r_e_c_n_o_  WHERE  D_E_L_E_T_ = ' ' AND r_e_c_n_o_= '136026';
+UPDATE  ABDHDU_PROT.sda010 SET D_E_L_E_T_ = '*',r_e_c_d_e_l_ = r_e_c_n_o_  WHERE  D_E_L_E_T_ = ' ' AND r_e_c_n_o_= '136027';

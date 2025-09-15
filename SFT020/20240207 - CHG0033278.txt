@@ -1,0 +1,1 @@
+update abdhdu_prot.sft020 set ft_produto = 'R-219103L400' WHERE R_E_C_N_O_= 821245;
