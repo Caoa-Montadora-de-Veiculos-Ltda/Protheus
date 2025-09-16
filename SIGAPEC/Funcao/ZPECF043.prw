@@ -326,9 +326,9 @@ Begin Sequence
 
 		_nPeriodo	:= cValToChar(CalcMeses(_aRet[8]))	// Calculo dos meses
 		
-		// Converte dias para meses (aproximação: 1 mês = 30 dias)
-    	cCobM := cValToChar((nDDCober + nTTimeM) / 30)	// Dias de Cobertura + Transit Time (Maritimo)
-    	cCobA := cValToChar((nDDCober + nTTimeA) / 30)	// Dias de Cobertura + Transit Time (Aereo)
+		// Converte dias para meses (aproximação: 1 mês = 22 dias) // GAP424 - Alterado para 22 dias, considerar dias úteis apenas
+    	cCobM := cValToChar((nDDCober + nTTimeM) / 22)	// Dias de Cobertura + Transit Time (Maritimo)
+    	cCobA := cValToChar((nDDCober + nTTimeA) / 22)	// Dias de Cobertura + Transit Time (Aereo)
 
 	EndIf
 
@@ -354,15 +354,16 @@ Begin Sequence
 	Aadd( aCampos, { ""	 	, "QTD_ATUAL"  	, "N"  	, "Saldo Atual"															, 13	  	, 0			, 						, .T. 		})	// [10] Quantidade Atual
 	Aadd( aCampos, { ""		, "SAIDAS"  	, "N"  	, "Saidas no Periodo ("+_nPeriodo+" "+Capital(_cMedidaTempo)+")"		, 13	  	, 0			, 						, .T. 		})	// [11] Quantidade Saida
 	Aadd( aCampos, { ""	 	, "MEDIA"  		, "N"  	, "Media Venda no Periodo ("+_nPeriodo+" "+Capital(_cMedidaTempo)+")"	, 13	  	, 0			, 						, .T. 		})	// [12] Media Diaria
-	Aadd( aCampos, { ""	 	, "DMD_MAR"		, "N"  	, "Projecao Maritima no Periodo"										, 13	  	, 0			, 						, .T. 		})	// [13] Demanda Maritimo
-	Aadd( aCampos, { ""	 	, "DMD_AERO"	, "N"  	, "Projecao Aerea no Periodo"											, 13	  	, 0			, 						, .T. 		})	// [14] Demanda Aereo
+	Aadd( aCampos, { ""	 	, "DMD_MAR"		, "N"  	, "Projecao Estoque (Maritima) no Periodo"								, 13	  	, 0			, 						, .T. 		})	// [13] Demanda Maritimo
+	Aadd( aCampos, { ""	 	, "DMD_AERO"	, "N"  	, "Projecao Estoque (Aerea) no Periodo"									, 13	  	, 0			, 						, .T. 		})	// [14] Demanda Aereo
 	Aadd( aCampos, { ""	 	, "PEDCOM"		, "N"  	, "Em Pedido de Compras"												, 13	  	, 0			, 						, .T. 		})	// [15] Pedido de Compras
-	Aadd( aCampos, { ""	 	, "PEDVEN"		, "N"  	, "B.O. Pedido de Venda"												, 13	  	, 0			, 						, .T. 		})	// [16] Pedido de Vendas
-	Aadd( aCampos, { ""		, "ESTMESES"	, "N"  	, "Meses de Estoque Atual (MOS)"										, 13	  	, 0			,						, .T. 		})	// [17] Meses de estoque com a quantidade atual -> (QTD ATUAL + PEDCOM) / (SAIDA / MESES) = MESES DE ESTOQUE
-	Aadd( aCampos, { ""  	, "SUGESMAR"	, "N"  	, "Sugestao de Compra Maritimo"											, 13	  	, 0			,						, .T. 		})	// [17] Sugestao Maritimo
-	Aadd( aCampos, { ""		, "VLRSGMAR"	, "N"	, "Valor da Sugestao de Compra Maritimo"								, 13		, 2			, "@E 9,999,999,999.99"	, .T.		})	// [18] soma dos valores - B1_XPRCFOB * SUGESMAR
-	Aadd( aCampos, { ""		, "SUGESAER"	, "N"  	, "Sugestao de Compra Aereo"											, 13	  	, 0			,						, .T. 		})	// [19] Sugestao Aereo
-	Aadd( aCampos, { ""		, "VLRSGAER"	, "N"	, "Valor da Sugestao de Compra Aereo"									, 13		, 2			, "@E 9,999,999,999.99"	, .T.		})	// [20] Aadd soma dos valores - B1_XPRCFOB * SUGESAER
+	Aadd( aCampos, { ""	 	, "TRANSP"		, "N"  	, "Compra em Transporte"												, 13		, 0			, 						, .T. 		})	// [16] Compra em Transporte
+	Aadd( aCampos, { ""	 	, "PEDVEN"		, "N"  	, "B.O. Pedido de Venda"												, 13	  	, 0			, 						, .T. 		})	// [17] Pedido de Vendas
+	Aadd( aCampos, { ""		, "ESTMESES"	, "N"  	, "Dias de Estoque Atual (MOS)"											, 13	  	, 0			,						, .T. 		})	// [18] Meses de estoque com a quantidade atual -> (QTD ATUAL + PEDCOM) / (SAIDA / MESES) = MESES DE ESTOQUE
+	Aadd( aCampos, { ""  	, "SUGESMAR"	, "N"  	, "Sugestao de Compra Maritimo"											, 13	  	, 0			,						, .T. 		})	// [19] Sugestao Maritimo
+	Aadd( aCampos, { ""		, "VLRSGMAR"	, "N"	, "Valor da Sugestao de Compra Maritimo"								, 13		, 2			, "@E 9,999,999,999.99"	, .T.		})	// [20] soma dos valores - B1_XPRCFOB * SUGESMAR
+	Aadd( aCampos, { ""		, "SUGESAER"	, "N"  	, "Sugestao de Compra Aereo"											, 13	  	, 0			,						, .T. 		})	// [21] Sugestao Aereo
+	Aadd( aCampos, { ""		, "VLRSGAER"	, "N"	, "Valor da Sugestao de Compra Aereo"									, 13		, 2			, "@E 9,999,999,999.99"	, .T.		})	// [22] Aadd soma dos valores - B1_XPRCFOB * SUGESAER
 
     For nCampMes := 1 To 12 // Cria campos de Total de Vendas dinamicamente, para os 12 meses anteriores
 
@@ -387,6 +388,7 @@ Begin Sequence
 		cQrySugMes += "		WHERE   SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "					+ CRLF
 		cQrySugMes += "				AND SD2.D2_EMISSAO >= '" + DtoS(FirstDate(dMesRef)) + "' "		+ CRLF
 		cQrySugMes += "				AND SD2.D2_EMISSAO <= '" + DtoS(LastDate(dMesRef)) + "' "		+ CRLF
+		cQrySugMes += "				AND SD2.D2_TES <> '574' "										+ CRLF // GAP454 - Excluir notas transferência (TES 574)
 		cQrySugMes += "				AND SD2.D_E_L_E_T_ = ' ' "										+ CRLF
 		cQrySugMes += "		GROUP BY SD2.D2_COD "													+ CRLF
 		cQrySugMes += " 	), "																	+ CRLF
@@ -433,7 +435,7 @@ Begin Sequence
     cTable := _oTable:GetRealName()
 
 	// Carrega campos da tabela temporaria
-    cQrySug := "INSERT INTO "+cTable+"	"																															+ (Chr(13)+Chr(10))
+    cQrySug := "INSERT INTO "+cTable+"	"																		+ (Chr(13)+Chr(10))
     cQrySug += "("
     For nPos := 01 To Len(aStru)
         cQrySug += aStru[nPos,1]
@@ -441,194 +443,310 @@ Begin Sequence
 			cQrySug += ", "
 		EndIf
     NEXT nPos
-    cQrySug += ") "																																					+ CRLF
-    cQrySug += "WITH "																																				+ CRLF
+    cQrySug += ") "																								+ CRLF
+    cQrySug += "WITH "																							+ CRLF
     // Consulta o Produto - PRODUTO
-	cQrySug += "    PRODUTO AS "																																	+ CRLF
-    cQrySug += "    ( "																																				+ CRLF
-    cQrySug += "        SELECT "																																	+ CRLF
-    cQrySug += "            SB1.B1_COD      AS B1_COD, "																											+ CRLF
-    cQrySug += "            SB1.B1_DESC     AS B1_DESC, "																											+ CRLF
-    cQrySug += "            SB1.B1_TIPO     AS B1_TIPO, "																											+ CRLF
-    cQrySug += "            SB1.B1_GRUPO    AS B1_GRUPO, "																											+ CRLF
-    cQrySug += "            SB1.B1_UM       AS B1_UM, "																												+ CRLF
-	cQrySug += "			SA2.A2_NOME	 	AS A2_NOME, "																											+ CRLF
-	cQrySug += "			SB1.B1_XPRCFOB	AS B1_XPRCFOB " 																										+ CRLF
-    cQrySug += "    	FROM " + RetSqlName('SB1') + " SB1 "																										+ CRLF
-	cQrySug += "    		INNER JOIN " + RetSqlName('SA2') + " SA2 "																								+ CRLF
-	cQrySug += "                ON SA2.A2_FILIAL = '" + FwXFilial("SA2") + "' "																						+ CRLF
-	cQrySug += "                AND SA2.A2_COD = SB1.B1_PROC "																										+ CRLF
-	cQrySug += "				AND SA2.A2_LOJA	= SB1.B1_LOJPROC "																									+ CRLF
-	cQrySug += "				AND SA2.D_E_L_E_T_ = ' ' "																											+ CRLF
-    cQrySug += "        WHERE   SB1.B1_FILIAL = '" + FwXFilial("SB1") + "' "																						+ CRLF
-    cQrySug += "                AND SB1.B1_TIPO NOT IN ('MC','SV','AI','SF','EM') "																					+ CRLF
+	cQrySug += "    PRODUTO AS "																				+ CRLF
+    cQrySug += "    ( "																							+ CRLF
+    cQrySug += "        SELECT "																				+ CRLF
+    cQrySug += "            SB1.B1_COD      AS B1_COD, "														+ CRLF
+    cQrySug += "            SB1.B1_DESC     AS B1_DESC, "														+ CRLF
+    cQrySug += "            SB1.B1_TIPO     AS B1_TIPO, "														+ CRLF
+    cQrySug += "            SB1.B1_GRUPO    AS B1_GRUPO, "														+ CRLF
+    cQrySug += "            SB1.B1_UM       AS B1_UM, "															+ CRLF
+	cQrySug += "			SA2.A2_NOME	 	AS A2_NOME, "														+ CRLF
+	cQrySug += "			SB1.B1_XPRCFOB	AS B1_XPRCFOB " 													+ CRLF
+    cQrySug += "    	FROM " + RetSqlName('SB1') + " SB1 "													+ CRLF
+	cQrySug += "    		INNER JOIN " + RetSqlName('SA2') + " SA2 "											+ CRLF
+	cQrySug += "                ON SA2.A2_FILIAL = '" + FwXFilial("SA2") + "' "									+ CRLF
+	cQrySug += "                AND SA2.A2_COD = SB1.B1_PROC "													+ CRLF
+	cQrySug += "				AND SA2.A2_LOJA	= SB1.B1_LOJPROC "												+ CRLF
+	cQrySug += "				AND SA2.D_E_L_E_T_ = ' ' "														+ CRLF
+    cQrySug += "        WHERE   SB1.B1_FILIAL = '" + FwXFilial("SB1") + "' "									+ CRLF
+    cQrySug += "                AND SB1.B1_TIPO NOT IN ('MC','SV','AI','SF','EM') "								+ CRLF
+	cQrySug += "				AND SB1.B1_DESC NOT LIKE ('%(V)%') AND SB1.B1_DESC NOT LIKE ('%( V )%') AND SB1.B1_DESC NOT LIKE ('%( V)%') AND SB1.B1_DESC NOT LIKE ('%(V )%') "	+ CRLF // GAP424 - Excluir produtos com (V) na descrição
 	// Se tiver o grupo preenchido no parametro
 	If !Empty(_cGrupo)
-		cQrySug += "                AND SB1.B1_GRUPO = '" + _cGrupo + "' "																							+ CRLF
+		cQrySug += "                AND SB1.B1_GRUPO = '" + _cGrupo + "' "										+ CRLF
 	EndIf
 	// Se tiver o produto de e o produto ate preenchido no parametro
 	If (!Empty(_cCodProdDe) .AND. !Empty(_cCodProdAte)) .AND. (_cCodProdDe <> _cCodProdAte)
-		cQrySug += "                AND SB1.B1_COD BETWEEN '" + _cCodProdDe + "' AND '" + _cCodProdAte + "' "														+ CRLF
+		cQrySug += "                AND SB1.B1_COD BETWEEN '" + _cCodProdDe + "' AND '" + _cCodProdAte + "' "	+ CRLF
 	ElseIf (!Empty(_cCodProdDe) .AND. !Empty(_cCodProdAte)) .AND. (_cCodProdDe == _cCodProdAte)
-		cQrySug += "                AND SB1.B1_COD = '" + _cCodProdDe + "' "																						+ CRLF
+		cQrySug += "                AND SB1.B1_COD = '" + _cCodProdDe + "' "									+ CRLF
 	EndIf
-    cQrySug += "                AND SB1.D_E_L_E_T_ = ' ' "																											+ CRLF
-    cQrySug += "    ), "																																			+ CRLF
-    // Consulta as Saidas - SAIDA
-	cQrySug += "    SAIDA AS "																																		+ CRLF
-    cQrySug += "    ( "																																				+ CRLF
-    cQrySug += "        SELECT  SD2.D2_COD          AS D2_COD, "																									+ CRLF
-    cQrySug += "                SUM(SD2.D2_QUANT)   AS D2_QUANT "																									+ CRLF
-    cQrySug += "        FROM " + RetSqlName('SD2') + " SD2 "																										+ CRLF
-    cQrySug += "        WHERE   SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "																						+ CRLF
-    cQrySug += "                AND SD2.D2_EMISSAO >= '" + _cData + "' "																							+ CRLF
-    cQrySug += "                AND SD2.D_E_L_E_T_ = ' ' "																											+ CRLF
-    cQrySug += "        GROUP BY SD2.D2_COD "																														+ CRLF
-    cQrySug += "    ), "																																			+ CRLF
+    cQrySug += "                AND SB1.D_E_L_E_T_ = ' ' "														+ CRLF
+    cQrySug += "    ), "																						+ CRLF
+	// Busca produtos SIMILARES (produtos Novos e Velhos - Substituição do Código)
+	cQrySug += "    SIMILAR AS ( "																				+ CRLF
+	cQrySug += "        SELECT DISTINCT "																		+ CRLF
+	cQrySug += "               VPD.VPD_COD      AS VPD_COD, "													+ CRLF
+	cQrySug += "               VPD.VPD_CODREL   AS VPD_CODREL "													+ CRLF
+	cQrySug += "        FROM VPD020 VPD "																		+ CRLF
+	cQrySug += "        WHERE VPD.VPD_FILIAL = '" + FwXFilial("VPD") + "' "										+ CRLF
+	cQrySug += "          AND VPD.D_E_L_E_T_ = ' ' "															+ CRLF
+	cQrySug += "    ), "																						+ CRLF
+    // Consulta as Saidas do Produto NOVO - SAIDA_NOV
+	cQrySug += "    SAIDA_NOV AS ( "																			+ CRLF
+	cQrySug += "        SELECT	D2_COD			AS D2_COD, "													+ CRLF
+	cQrySug += "              	SUM(D2_QUANT)	AS D2_QTD "														+ CRLF
+	cQrySug += "        FROM " + RetSqlName('SD2') + " SD2 "													+ CRLF
+	cQrySug += "        WHERE SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "										+ CRLF
+	cQrySug += "          AND SD2.D2_EMISSAO >= '" + _cData + "' "												+ CRLF
+	cQrySug += "          AND SD2.D2_TES <> '574' "																+ CRLF // GAP454 - Excluir notas transferência (TES 574)
+	cQrySug += "          AND SD2.D_E_L_E_T_ = ' ' "															+ CRLF
+	cQrySug += "        GROUP BY D2_COD "																		+ CRLF
+	cQrySug += "    ), "																						+ CRLF
+	// Consulta as Saidas do Produto VELHO - SAIDA_SIM
+	cQrySug += "    SAIDA_SIM AS ( "																			+ CRLF
+	cQrySug += "        SELECT SIMILAR.VPD_COD 			AS COD_NOVO, "											+ CRLF
+	cQrySug += "               SUM(NVL(SD2.D2_QUANT,0))	AS D2_QTD "												+ CRLF
+	cQrySug += "        FROM SIMILAR "																			+ CRLF
+	cQrySug += "        LEFT JOIN " + RetSqlName('SD2') + " SD2 "												+ CRLF
+	cQrySug += "               ON SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "									+ CRLF
+	cQrySug += "              AND SD2.D2_COD = SIMILAR.VPD_CODREL "												+ CRLF
+	cQrySug += "              AND SD2.D2_EMISSAO >= '" + _cData + "' "											+ CRLF
+	cQrySug += "              AND SD2.D2_TES <> '574' "															+ CRLF // GAP454 - Excluir notas transferência (TES 574)
+	cQrySug += "              AND SD2.D_E_L_E_T_ = ' ' "														+ CRLF
+	cQrySug += "        GROUP BY SIMILAR.VPD_COD "																+ CRLF
+	cQrySug += "    ), "																						+ CRLF
 	// Consulta as Saidas Por Mes - SAIDAMES
 	cQrySug += cQrySugMes
-	// Consulta Saldo Atual Disponivel - QTD_ATUAL
-	cQrySug += "    QTD_ATUAL AS "																																	+ CRLF
-    cQrySug += "    ( "																																				+ CRLF
-    cQrySug += "        SELECT  SB2.B2_COD          AS B2_COD, "																									+ CRLF
-    cQrySug += "                SUM(SB2.B2_QATU)    AS B2_QATU "																									+ CRLF
-    cQrySug += "		FROM " + RetSqlName('SB2') + " SB2 "																										+ CRLF
-    cQrySug += "		WHERE   SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "																						+ CRLF
-    						//--AND SB2.B2_LOCAL IN ('11') // VERIFICAR COM A AREA, QUAL É O ESTOQUE QUE ELES AVALIAM COMO 'DISPONIVEL'
-    cQrySug += "                AND SB2.D_E_L_E_T_ = ' ' "																											+ CRLF
-    cQrySug += "        GROUP BY SB2.B2_COD "																														+ CRLF
-    cQrySug += "    ), "																																			+ CRLF
-    // Consulta Pedidos de Vendas - PEDVEN
-	cQrySug += "    PEDVEN AS "																																		+ CRLF
-    cQrySug += "    ( "																																				+ CRLF
-    cQrySug += "        SELECT  VS3.VS3_CODITE  AS VS3_CODITE, "																									+ CRLF
-    cQrySug += "                SUM(VS3_QTDITE) AS VS3_QTDITE "																										+ CRLF
-    cQrySug += "        FROM " + RetSqlName('VS1') + " VS1 "																										+ CRLF
-    cQrySug += "        INNER JOIN VS3020 VS3 "																														+ CRLF
-    cQrySug += "                ON VS3.VS3_FILIAL = '" + FwXFilial("VS3") + "' "																					+ CRLF
-    cQrySug += "                AND VS3.VS3_NUMORC = VS1.VS1_NUMORC "																								+ CRLF
-    cQrySug += "                AND VS3.D_E_L_E_T_ = ' ' "																											+ CRLF
-    cQrySug += "        WHERE   VS1.VS1_FILIAL = '" + FwXFilial("VS1") + "' "																						+ CRLF
-    cQrySug += "                AND ( "																																+ CRLF
-    cQrySug += "                        (VS1.VS1_STATUS = '0' AND VS1.VS1_XBO = ' ') OR "																			+ CRLF	//EM ANALISE
-    cQrySug += "                        (VS1.VS1_STATUS = '3') OR "																									+ CRLF	//BLOQ. CRED
-    cQrySug += "                        (VS1.VS1_STATUS = '0' AND VS1.VS1_XBO = 'S') "																				+ CRLF	//BO
-    cQrySug += "                    ) "																																+ CRLF
-    cQrySug += "                AND VS1.D_E_L_E_T_ = ' ' "																											+ CRLF
-    cQrySug += "        GROUP BY VS3.VS3_CODITE "																													+ CRLF
-    cQrySug += "    ), "																																			+ CRLF
-    // Consulta Pedidos de Compras - PEDCOM -> Link com os parametros de consulta de pedidos pendentes: https://centraldeatendimento.totvs.com/hc/pt-br/articles/360025984513-Cross-Segmentos-Totvs-Backoffice-Protheus-SIGACOM-Como-filtrar-o-pedido-de-compras-para-mostrar-por-legenda-no-browser
-	cQrySug += "    PEDCOM AS "																																		+ CRLF
-    cQrySug += "    ( "																																				+ CRLF
-    cQrySug += "        SELECT  SC7.C7_PRODUTO      AS C7_PRODUTO, "																								+ CRLF
-    cQrySug += "                SUM(SC7.C7_QUANT)   AS C7_QUANT "																									+ CRLF
-    cQrySug += " 		FROM " + RetSqlName('SC7') + " SC7 "																										+ CRLF
-    cQrySug += " 		WHERE   SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "																						+ CRLF
-    cQrySug += "                AND SC7.C7_QUJE <> SC7.C7_QUANT "																									+ CRLF
-    cQrySug += "                AND SC7.C7_QTDACLA = 0 "																											+ CRLF
-    cQrySug += "                AND SC7.C7_CONAPRO <> 'B' "																											+ CRLF
-    cQrySug += "                AND SC7.C7_TIPO = 1 "																												+ CRLF
-    cQrySug += "                AND SC7.C7_RESIDUO = ' ' "																											+ CRLF
-    cQrySug += "                AND SC7.D_E_L_E_T_ = ' ' "																											+ CRLF
-    cQrySug += "        GROUP BY SC7.C7_PRODUTO "																													+ CRLF
-    cQrySug += "    ), "																																			+ CRLF
+	// Consulta Saldo Atual NOVO - QTD_NOV
+	cQrySug += "    QTD_NOV AS ( "																				+ CRLF
+    cQrySug += "        SELECT  SB2.B2_COD          AS B2_COD, "												+ CRLF
+    cQrySug += "                SUM(SB2.B2_QATU)    AS B2_QATU "												+ CRLF
+	cQrySug += "        FROM " + RetSqlName('SB2') + " SB2 "													+ CRLF
+	cQrySug += "        WHERE SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "										+ CRLF
+	cQrySug += "            AND SB2.B2_LOCAL <> '61' "															+ CRLF // GAP454 - Estoque 61 é estoque em Picking, já estará considerando nas saídas
+	cQrySug += "            AND SB2.D_E_L_E_T_ = ' ' "															+ CRLF
+	cQrySug += "        GROUP BY B2_COD "																		+ CRLF
+	cQrySug += "    ), "																						+ CRLF
+	// Consulta Saldo Atual VELHO - QTD_SIM
+	cQrySug += "    QTD_SIM AS ( "																				+ CRLF
+	cQrySug += "        SELECT SIMILAR.VPD_COD          AS COD_NOVO, "											+ CRLF
+	cQrySug += "               SUM(NVL(SB2.B2_QATU,0))  AS QTD_QATU "											+ CRLF
+	cQrySug += "        FROM SIMILAR SIMILAR "																	+ CRLF
+	cQrySug += "        LEFT JOIN " + RetSqlName('SB2') + " SB2 "												+ CRLF
+	cQrySug += "               ON SB2.B2_COD = SIMILAR.VPD_CODREL "												+ CRLF
+	cQrySug += "              AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "									+ CRLF
+	cQrySug += "              AND SB2.B2_LOCAL <> '61' "														+ CRLF // GAP454 - Estoque 61 é estoque em Picking, já estará considerando nas saídas
+	cQrySug += "              AND SB2.D_E_L_E_T_ = ' ' "														+ CRLF
+	cQrySug += "        GROUP BY SIMILAR.VPD_COD "																+ CRLF
+	cQrySug += "    ), "																						+ CRLF
+    // Consulta Pedidos de Vendas NOVO - PEDVEN_NOV
+	cQrySug += "    PEDVEN_NOV AS ( "																			+ CRLF
+	cQrySug += "        SELECT "																				+ CRLF
+	cQrySug += "            VS3.VS3_CODITE, "																	+ CRLF
+	cQrySug += "            SUM(VS3.VS3_QTDITE) AS VS3_QTDITE "													+ CRLF
+	cQrySug += "        FROM " + RetSqlName('VS1') + " VS1 "													+ CRLF
+	cQrySug += "        INNER JOIN " + RetSqlName('VS3') + " VS3 "												+ CRLF
+	cQrySug += "                ON VS3.VS3_FILIAL = '" + FwXFilial("VS3") + "' "								+ CRLF
+	cQrySug += "               AND VS3.VS3_NUMORC = VS1.VS1_NUMORC "											+ CRLF
+	cQrySug += "               AND VS3.D_E_L_E_T_ = ' ' "														+ CRLF
+	cQrySug += "        WHERE VS1.VS1_FILIAL = '" + FwXFilial("VS1") + "' "										+ CRLF
+	cQrySug += "          AND ( "																				+ CRLF
+	cQrySug += "                (VS1.VS1_STATUS = '0' AND VS1.VS1_XBO = ' ') OR "								+ CRLF	//EM ANALISE
+	cQrySug += "                (VS1.VS1_STATUS = '3') OR "														+ CRLF	//BLOQ. CRED
+	cQrySug += "                (VS1.VS1_STATUS = '0' AND VS1.VS1_XBO = 'S') "									+ CRLF	//BO
+	cQrySug += "              ) "																				+ CRLF
+	cQrySug += "          AND VS1.D_E_L_E_T_ = ' ' "															+ CRLF
+	cQrySug += "        GROUP BY VS3.VS3_CODITE "																+ CRLF
+	cQrySug += "    ), "																						+ CRLF
+	// Consulta Pedidos de Vendas VELHO - PEDVEN_SIM
+	cQrySug += "    PEDVEN_SIM AS ( "																			+ CRLF
+	cQrySug += "        SELECT "																				+ CRLF
+	cQrySug += "            SIMILAR.VPD_COD AS COD_NOVO, "														+ CRLF
+	cQrySug += "            SUM(VS3.VS3_QTDITE) AS VS3_QTDITE "													+ CRLF
+	cQrySug += "        FROM SIMILAR "																			+ CRLF
+	cQrySug += "            LEFT JOIN " + RetSqlName('VS1') + " VS1 "											+ CRLF
+	cQrySug += "                ON VS1.VS1_FILIAL = '" + FwXFilial("VS1") + "' "								+ CRLF
+	cQrySug += "                AND ( "																			+ CRLF
+	cQrySug += "                        (VS1.VS1_STATUS = '0' AND VS1.VS1_XBO = ' ') OR "						+ CRLF	//EM ANALISE
+	cQrySug += "                        (VS1.VS1_STATUS = '3') OR "												+ CRLF	//BLOQ. CRED
+	cQrySug += "                        (VS1.VS1_STATUS = '0' AND VS1.VS1_XBO = 'S') "							+ CRLF	//BO
+	cQrySug += "                      ) "																		+ CRLF
+	cQrySug += "                AND VS1.D_E_L_E_T_ = ' ' "														+ CRLF
+	cQrySug += "            INNER JOIN " + RetSqlName('VS3') + " VS3 "											+ CRLF
+	cQrySug += "                ON VS3.VS3_FILIAL = '" + FwXFilial("VS3") + "' "								+ CRLF
+	cQrySug += "                AND VS3.VS3_CODITE = SIMILAR.VPD_CODREL "										+ CRLF
+	cQrySug += "                AND VS3.VS3_NUMORC = VS1.VS1_NUMORC "											+ CRLF
+	cQrySug += "                AND VS3.D_E_L_E_T_ = ' ' "														+ CRLF
+	cQrySug += "        GROUP BY SIMILAR.VPD_COD "																+ CRLF
+	cQrySug += "    ), "																						+ CRLF
+    // Consulta Pedidos de Compras - PEDCOM_NOV -> Link com os parametros de consulta de pedidos pendentes: https://centraldeatendimento.totvs.com/hc/pt-br/articles/360025984513-Cross-Segmentos-Totvs-Backoffice-Protheus-SIGACOM-Como-filtrar-o-pedido-de-compras-para-mostrar-por-legenda-no-browser
+	cQrySug += "    PEDCOM_NOV AS ( "																			+ CRLF
+	cQrySug += "        SELECT "																				+ CRLF
+	cQrySug += "            SC7.C7_PRODUTO, "																	+ CRLF
+	cQrySug += "            SUM(SC7.C7_QUANT) - SUM(SC7.C7_QUJE) AS C7_QUANT "									+ CRLF // GAP424 - Considerar apenas a quantidade que falta atender (C7_QUANT - C7_QUJE)
+	cQrySug += "        FROM " + RetSqlName('SC7') + " SC7 "													+ CRLF
+	cQrySug += "        WHERE SC7.C7_FILIAL   = '" + FwXFilial("SC7") + "' "									+ CRLF
+	cQrySug += "          AND SC7.C7_QUJE    <> SC7.C7_QUANT "													+ CRLF
+	cQrySug += "          AND SC7.C7_QTDACLA  = 0 "																+ CRLF
+	cQrySug += "          AND SC7.C7_CONAPRO <> 'B' "															+ CRLF
+	cQrySug += "          AND SC7.C7_TIPO     = 1 "																+ CRLF
+	cQrySug += "          AND SC7.C7_RESIDUO  = ' ' "															+ CRLF
+	cQrySug += "          AND SC7.D_E_L_E_T_  = ' ' "															+ CRLF
+	cQrySug += "        GROUP BY SC7.C7_PRODUTO "																+ CRLF
+	cQrySug += "    ), "																						+ CRLF
+	// Consulta Pedidos de Compras VELHO - PEDCOM_SIM
+	cQrySug += "    PEDCOM_SIM AS ( "																			+ CRLF
+	cQrySug += "        SELECT "																				+ CRLF
+	cQrySug += "            SIMILAR.VPD_COD AS COD_NOVO, "														+ CRLF
+	cQrySug += "            SUM(SC7.C7_QUANT) - SUM(SC7.C7_QUJE) AS C7_QUANT "									+ CRLF // GAP424 - Considerar apenas a quantidade que falta atender (C7_QUANT - C7_QUJE)
+	cQrySug += "        FROM SIMILAR "																			+ CRLF
+	cQrySug += "        LEFT JOIN " + RetSqlName('SC7') + " SC7 "												+ CRLF
+	cQrySug += "            ON SC7.C7_FILIAL   = '" + FwXFilial("SC7") + "' " 									+ CRLF
+	cQrySug += "            AND SC7.C7_PRODUTO = SIMILAR.VPD_CODREL "											+ CRLF
+	cQrySug += "            AND SC7.C7_QUJE    <> SC7.C7_QUANT "												+ CRLF
+	cQrySug += "            AND SC7.C7_QTDACLA  = 0 "															+ CRLF
+	cQrySug += "            AND SC7.C7_CONAPRO <> 'B' "															+ CRLF
+	cQrySug += "            AND SC7.C7_TIPO     = 1 "															+ CRLF
+	cQrySug += "            AND SC7.C7_RESIDUO  = ' ' "															+ CRLF
+	cQrySug += "            AND SC7.D_E_L_E_T_  = ' ' "															+ CRLF
+	cQrySug += "        GROUP BY SIMILAR.VPD_COD "																+ CRLF
+	cQrySug += "    ), "																						+ CRLF
+	// Consulta Peças em Transporte NOVO - TRANS_NOV
+	cQrySug += "    TRANS_NOV AS( "																				+ CRLF
+	cQrySug += "        SELECT "																				+ CRLF
+	cQrySug += "            SD1.D1_COD, "																		+ CRLF
+	cQrySug += "            SUM(SD1.D1_QUANT) AS D1_QUANT "														+ CRLF
+	cQrySug += "        FROM " + RetSqlName('SD1') + " SD1 "													+ CRLF
+	cQrySug += "            JOIN " + RetSqlName('SF4') + " SF4 "												+ CRLF
+	cQrySug += "                ON SF4.F4_FILIAL = '" + FwXFilial("SF4") + "' "									+ CRLF
+	cQrySug += "                AND SF4.F4_CODIGO = SD1.D1_TESACLA "											+ CRLF
+	cQrySug += "                AND SF4.F4_ESTOQUE = 'S' "														+ CRLF
+	cQrySug += "                AND SF4.D_E_L_E_T_ = ' ' "														+ CRLF
+	cQrySug += "        WHERE SD1.D1_FILIAL = '" + FwXFilial("SD1") + "' "										+ CRLF
+	cQrySug += "            AND SD1.D1_TESACLA <> ' ' "															+ CRLF
+	cQrySug += "            AND SD1.D1_PEDIDO = ' ' "															+ CRLF
+	cQrySug += "            AND SD1.D1_NFORI <> ' ' "															+ CRLF
+	cQrySug += "            AND SD1.D1_TES = ' ' "																+ CRLF
+	cQrySug += "            AND SD1.D_E_L_E_T_ = ' ' "															+ CRLF
+	cQrySug += "        GROUP BY SD1.D1_COD "																	+ CRLF
+	cQrySug += "    ), "																						+ CRLF
+	// Consulta Peças em Transporte VELHO - TRANS_SIM
+	cQrySug += "    TRANS_SIM AS( "																				+ CRLF
+	cQrySug += "        SELECT "																				+ CRLF
+	cQrySug += "            SIMILAR.VPD_COD AS COD_NOVO, "														+ CRLF
+	cQrySug += "            SUM(SD1.D1_QUANT) AS D1_QUANT "														+ CRLF
+	cQrySug += "        FROM SIMILAR "																			+ CRLF
+	cQrySug += "             LEFT JOIN " + RetSqlName('SD1') + " SD1 "											+ CRLF
+	cQrySug += "                ON SD1.D1_FILIAL = '" + FwXFilial("SD1") + "' "									+ CRLF
+	cQrySug += "                AND SD1.D1_COD = SIMILAR.VPD_COD "												+ CRLF
+	cQrySug += "                AND SD1.D1_TESACLA <> ' ' "														+ CRLF
+	cQrySug += "                AND SD1.D1_PEDIDO = ' ' "														+ CRLF
+	cQrySug += "                AND SD1.D1_NFORI <> ' ' "														+ CRLF
+	cQrySug += "                AND SD1.D1_TES = ' ' "															+ CRLF
+	cQrySug += "                AND SD1.D_E_L_E_T_ = ' ' "														+ CRLF
+	cQrySug += "            JOIN " + RetSqlName('SF4') + " SF4 "												+ CRLF
+	cQrySug += "                ON SF4.F4_FILIAL = '" + FwXFilial("SF4") + "' "									+ CRLF
+	cQrySug += "                AND SF4.F4_CODIGO = SD1.D1_TESACLA "											+ CRLF
+	cQrySug += "                AND SF4.F4_ESTOQUE = 'S' "														+ CRLF
+	cQrySug += "                AND SF4.D_E_L_E_T_ = ' ' "														+ CRLF
+	cQrySug += "        GROUP BY SIMILAR.VPD_COD "																+ CRLF
+	cQrySug += "    ), "																						+ CRLF
     // Consulta a Marca e Curva do Produto - MARCA_CURVA
-	cQrySug += "    MARCA_CURVA AS "																																+ CRLF
-    cQrySug += "    ( "																																				+ CRLF
-    cQrySug += "        SELECT  DISTINCT SZO.ZO_COD AS ZO_COD, "																									+ CRLF
-    cQrySug += "                SZO.ZO_MARCA        AS ZO_MARCA, "																									+ CRLF
-    cQrySug += "                SZO.ZO_CURVQTD      AS ZO_CURVQTD "																									+ CRLF
-    cQrySug += "        FROM " + RetSqlName('SZO') + " SZO "																										+ CRLF
-    cQrySug += "		WHERE   SZO.R_E_C_N_O_ =    (   SELECT MAX(SZO2.R_E_C_N_O_) "																				+ CRLF
-    cQrySug += "                                        FROM " + RetSqlName('SZO') + " SZO2 "																		+ CRLF
-    cQrySug += "                                        WHERE   SZO2.ZO_FILIAL = '" + FwXFilial("SZO") + "' "														+ CRLF
-    cQrySug += "                                            AND SZO2.ZO_COD = SZO.ZO_COD "																			+ CRLF
+	cQrySug += "    MARCA_CURVA AS "																			+ CRLF
+    cQrySug += "    ( "																							+ CRLF
+    cQrySug += "        SELECT  DISTINCT SZO.ZO_COD AS ZO_COD, "												+ CRLF
+    cQrySug += "                SZO.ZO_MARCA        AS ZO_MARCA, "												+ CRLF
+    cQrySug += "                SZO.ZO_CURVQTD      AS ZO_CURVQTD "												+ CRLF
+    cQrySug += "        FROM " + RetSqlName('SZO') + " SZO "													+ CRLF
+    cQrySug += "		WHERE   SZO.R_E_C_N_O_ =    (   SELECT MAX(SZO2.R_E_C_N_O_) "							+ CRLF
+    cQrySug += "                                        FROM " + RetSqlName('SZO') + " SZO2 "					+ CRLF
+    cQrySug += "                                        WHERE   SZO2.ZO_FILIAL = '" + FwXFilial("SZO") + "' "	+ CRLF
+    cQrySug += "                                            AND SZO2.ZO_COD = SZO.ZO_COD "						+ CRLF
 	// Se tiver a marca preenchida no parametro
 	If !Empty(_cMarca)
-		cQrySug += "                                            AND SZO.ZO_MARCA = '" + _cMarca + "' "																+ CRLF
+		cQrySug += "                                            AND SZO.ZO_MARCA = '" + _cMarca + "' "																	+ CRLF
 	EndIf
-    cQrySug += "                                            AND SZO2.D_E_L_E_T_ = ' ' "																				+ CRLF
-    cQrySug += "                                    ) "																												+ CRLF
-    cQrySug += "    ) "																																				+ CRLF
-    cQrySug += "SELECT "																																			+ CRLF
-    cQrySug += "	PRODUTO.B1_COD																							AS B1_COD, "							+ CRLF
-    cQrySug += "    PRODUTO.B1_DESC																							AS B1_DESC, "							+ CRLF
-    cQrySug += "    PRODUTO.B1_TIPO																							AS B1_TIPO, "							+ CRLF
-    cQrySug += "    PRODUTO.B1_GRUPO																						AS B1_GRUPO, "							+ CRLF
-    cQrySug += "    PRODUTO.A2_NOME																							AS A2_NOME, "							+ CRLF
-	cQrySug += "    MARCA_CURVA.ZO_MARCA																					AS ZO_MARCA, "							+ CRLF
-    cQrySug += "	MARCA_CURVA.ZO_CURVQTD																					AS ZO_CURVQTD, "						+ CRLF
-    cQrySug += "    PRODUTO.B1_UM																							AS B1_UM, "								+ CRLF
-	cQrySug += "    PRODUTO.B1_XPRCFOB																						AS B1_XPRCFOB, "						+ CRLF
-	cQrySug += "    NVL(QTD_ATUAL.B2_QATU, 0)																				AS QTD_ATUAL, "							+ CRLF
-    cQrySug += "    NVL(SAIDA.D2_QUANT, 0)																					AS SAIDAS, "							+ CRLF
-    cQrySug += "	ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 0)											AS MEDIA, "								+ CRLF // Saidas / periodo
-    cQrySug += "	ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)		AS DMD_MAR, "							+ CRLF // (Saidas / periodo) * Cobertura Maritimo
-    cQrySug += "	ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)		AS DMD_AERO, "							+ CRLF // (Saidas / periodo) * Cobertura Aereo
-    cQrySug += "    NVL(PEDCOM.C7_QUANT,0)																					AS PEDCOM, "							+ CRLF
-    cQrySug += "    NVL(PEDVEN.VS3_QTDITE,0)																				AS PEDVEN, "							+ CRLF
-    If _cMedidaTempo == "DIAS"
-		cQrySug += "    CASE "																																		+ CRLF
-		cQrySug += "    	WHEN ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 0) > 0  "																+ CRLF
-		cQrySug += "    	THEN ROUND( "																															+ CRLF
-		cQrySug += "        	( ( QTD_ATUAL.B2_QATU + NVL(PEDCOM.C7_QUANT,0) ) / ( NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"') ) ) / TO_NUMBER('30') "	+ CRLF // Calcula em dias e depois divide por 30 para converter em meses
-		cQrySug += "        	,0) "																																+ CRLF
-		cQrySug += "    	ELSE 0 "																																+ CRLF
-		cQrySug += "    END 																									AS ESTMESES, "						+ CRLF // Estoque atual em meses (MOS)
-	Else
-		cQrySug += "    CASE "																																		+ CRLF
-		cQrySug += "    	WHEN ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+nMeses+"'), 0) > 0  "																	+ CRLF
-		cQrySug += "    	THEN ROUND( "																															+ CRLF
-		cQrySug += "        	( QTD_ATUAL.B2_QATU + NVL(PEDCOM.C7_QUANT,0) ) / ( NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+nMeses+"') ) "								+ CRLF
-		cQrySug += "        	,0) "																																+ CRLF
-		cQrySug += "    	ELSE 0 "																																+ CRLF
-		cQrySug += "    END 																									AS ESTMESES, "						+ CRLF // Estoque atual em meses (MOS)
-	EndIf
-	cQrySug += "	(ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "											+ CRLF
-    cQrySug += "	- NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
-    cQrySug += "	- NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
-    cQrySug += "    + NVL(PEDVEN.VS3_QTDITE,0)																				AS SUGESMAR, "							+ CRLF	// ( Media (mar) - Qtd atual - em pedido de compra + b.o. de venda )
-    cQrySug += "    PRODUTO.B1_XPRCFOB * ((ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "						+ CRLF
-    cQrySug += "    - NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
-    cQrySug += "    - NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
-    cQrySug += "    + NVL(PEDVEN.VS3_QTDITE,0))                                                                             AS VLRSGMAR, "							+ CRLF	// ( Media (mar) - Qtd atual - em pedido de compra + b.o. de venda ) * Preco FOB = Valor da Sugestao Maritimo
-	cQrySug += "    GREATEST( "																																		+ CRLF
-	cQrySug += "	(ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)) "											+ CRLF
-    cQrySug += "	- NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
-    cQrySug += "	- NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
-    cQrySug += "    + NVL(PEDVEN.VS3_QTDITE,0) "																													+ CRLF
-	cQrySug += "    ,0)																										AS SUGESAER, "							+ CRLF	// ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda )
-    cQrySug += "    PRODUTO.B1_XPRCFOB * (GREATEST( "																												+ CRLF
-    cQrySug += "    (ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)) "											+ CRLF
-    cQrySug += "    - NVL(QTD_ATUAL.B2_QATU, 0) "																													+ CRLF
-    cQrySug += "    - NVL(PEDCOM.C7_QUANT,0) "																														+ CRLF
-    cQrySug += "    + NVL(PEDVEN.VS3_QTDITE,0)     ,0))                                                                     AS VLRSGAER "							+ CRLF	// ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda ) * Preco FOB = Valor da Sugestao Aereo
+    cQrySug += "                                            AND SZO2.D_E_L_E_T_ = ' ' "																					+ CRLF
+    cQrySug += "                                    ) "																													+ CRLF
+    cQrySug += "    ) "																																					+ CRLF
+    cQrySug += "SELECT "																																				+ CRLF
+    cQrySug += "	PRODUTO.B1_COD																							AS B1_COD, "								+ CRLF
+    cQrySug += "    PRODUTO.B1_DESC																							AS B1_DESC, "								+ CRLF
+    cQrySug += "    PRODUTO.B1_TIPO																							AS B1_TIPO, "								+ CRLF
+    cQrySug += "    PRODUTO.B1_GRUPO																						AS B1_GRUPO, "								+ CRLF
+    cQrySug += "    PRODUTO.A2_NOME																							AS A2_NOME, "								+ CRLF
+	cQrySug += "    MARCA_CURVA.ZO_MARCA																					AS ZO_MARCA, "								+ CRLF
+    cQrySug += "	MARCA_CURVA.ZO_CURVQTD																					AS ZO_CURVQTD, "							+ CRLF
+    cQrySug += "    PRODUTO.B1_UM																							AS B1_UM, "									+ CRLF
+	cQrySug += "    PRODUTO.B1_XPRCFOB																						AS B1_XPRCFOB, "							+ CRLF
+	cQrySug += "    NVL(QTD_NOV.B2_QATU,0)+NVL(QTD_SIM.QTD_QATU,0)															AS QTD_ATUAL, "								+ CRLF
+    cQrySug += "    NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0)														AS SAIDAS, "								+ CRLF
+    cQrySug += "	ROUND( (NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0)) / TO_NUMBER('"+_nPeriodo+"'), 0)				AS MEDIA, "									+ CRLF // Saidas / periodo
+    cQrySug += "	ROUND( ROUND((NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0)) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)	AS DMD_MAR, "		+ CRLF // (Saidas / periodo) * Cobertura Maritimo
+    cQrySug += "	ROUND( ROUND((NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0)) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)	AS DMD_AERO, "		+ CRLF // (Saidas / periodo) * Cobertura Aereo
+    cQrySug += "    GREATEST(NVL(PEDCOM_NOV.C7_QUANT,0) + NVL(PEDCOM_SIM.C7_QUANT,0),0)																AS PEDCOM, "		+ CRLF
+    cQrySug += "    NVL(TRANS_NOV.D1_QUANT,0) + NVL(TRANS_SIM.D1_QUANT,0)                                                                           AS TRANSP, "		+ CRLF // GAP424 - Peças em transporte, Que o pedido finalizou mas ainda nao classificaram a NF
+    cQrySug += "    NVL(PEDVEN_NOV.VS3_QTDITE,0) + NVL(PEDVEN_SIM.VS3_QTDITE,0)																		AS PEDVEN, "		+ CRLF
+	cQrySug += "    CASE "																																				+ CRLF
+	cQrySug += "    	WHEN ROUND( NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0) / TO_NUMBER('"+nMeses+"'), 0) > 0  "												+ CRLF
+	cQrySug += "    	THEN ROUND( "																																	+ CRLF
+	cQrySug += "        	( ( ( NVL(QTD_NOV.B2_QATU,0)+NVL(QTD_SIM.QTD_QATU,0) ) + ( NVL(PEDCOM_NOV.C7_QUANT,0) + NVL(PEDCOM_SIM.C7_QUANT,0) + NVL(TRANS_NOV.D1_QUANT,0) + NVL(TRANS_SIM.D1_QUANT,0) ) ) / ( ( NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0) ) / TO_NUMBER('"+_nPeriodo+"') ) ) "	+ CRLF // (SALDO + PEDIDO COMPRA) / (SAIDAS / PERIODO) - GAP454 Deixar em dias
+	cQrySug += "        	,0) "																																		+ CRLF
+	cQrySug += "    	ELSE 0 "																																		+ CRLF
+	cQrySug += "    END 																									AS ESTMESES, "								+ CRLF // Estoque atual em DIAS (MOS)
+	cQrySug += "	(ROUND( ROUND( (NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0)) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "					+ CRLF
+    cQrySug += "	- ( NVL(QTD_NOV.B2_QATU,0)+NVL(QTD_SIM.QTD_QATU,0) ) "																								+ CRLF
+    cQrySug += "	- ( GREATEST(NVL(PEDCOM_NOV.C7_QUANT,0) + NVL(PEDCOM_SIM.C7_QUANT,0),0) + NVL(TRANS_NOV.D1_QUANT,0) + NVL(TRANS_SIM.D1_QUANT,0) ) "					+ CRLF
+    cQrySug += "    + ( NVL(PEDVEN_NOV.VS3_QTDITE,0) + NVL(PEDVEN_SIM.VS3_QTDITE,0) )																				AS SUGESMAR, "	+ CRLF	// ( Media (mar) - Qtd atual - em pedido de compra + b.o. de venda )
+    cQrySug += "    PRODUTO.B1_XPRCFOB * ( (ROUND( ROUND( (NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0)) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "		+ CRLF
+    cQrySug += "    - ( NVL(QTD_NOV.B2_QATU,0)+NVL(QTD_SIM.QTD_QATU,0) ) "																											+ CRLF
+    cQrySug += "    - ( GREATEST(NVL(PEDCOM_NOV.C7_QUANT,0) + NVL(PEDCOM_SIM.C7_QUANT,0),0) + NVL(TRANS_NOV.D1_QUANT,0) + NVL(TRANS_SIM.D1_QUANT,0) ) "								+ CRLF
+    cQrySug += "    + ( NVL(PEDVEN_NOV.VS3_QTDITE,0) + NVL(PEDVEN_SIM.VS3_QTDITE,0) ) )                                                                             AS VLRSGMAR, "	+ CRLF	// ( Media (mar) - Qtd atual - em pedido de compra + b.o. de venda ) * Preco FOB = Valor da Sugestao Maritimo
+	cQrySug += "    GREATEST( "																																			+ CRLF
+	cQrySug += "	(ROUND( ROUND( (NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0)) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)) "					+ CRLF
+    cQrySug += "	- ( NVL(QTD_NOV.B2_QATU,0)+NVL(QTD_SIM.QTD_QATU,0) ) "																								+ CRLF
+    cQrySug += "	- ( GREATEST(NVL(PEDCOM_NOV.C7_QUANT,0) + NVL(PEDCOM_SIM.C7_QUANT,0),0) + NVL(TRANS_NOV.D1_QUANT,0) + NVL(TRANS_SIM.D1_QUANT,0) ) "					+ CRLF
+    cQrySug += "    + ( NVL(PEDVEN_NOV.VS3_QTDITE,0) + NVL(PEDVEN_SIM.VS3_QTDITE,0) ) "																					+ CRLF
+	cQrySug += "    ,0)																										AS SUGESAER, "								+ CRLF	// ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda )
+    cQrySug += "    PRODUTO.B1_XPRCFOB * (GREATEST( "																													+ CRLF
+    cQrySug += "    (ROUND( ROUND( (NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0)) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)) "					+ CRLF
+    cQrySug += "    - ( NVL(QTD_NOV.B2_QATU,0)+NVL(QTD_SIM.QTD_QATU,0) ) "																								+ CRLF
+    cQrySug += "    - ( GREATEST(NVL(PEDCOM_NOV.C7_QUANT,0) + NVL(PEDCOM_SIM.C7_QUANT,0),0) + NVL(TRANS_NOV.D1_QUANT,0) + NVL(TRANS_SIM.D1_QUANT,0) ) "					+ CRLF
+    cQrySug += "    + ( NVL(PEDVEN_NOV.VS3_QTDITE,0) + NVL(PEDVEN_SIM.VS3_QTDITE,0) ) "																					+ CRLF
+	cQrySug += "	,0))                                                                     AS VLRSGAER "																+ CRLF	// ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda ) * Preco FOB = Valor da Sugestao Aereo
 	// Adiciona os campos de saida por mes
 	cQrySug += cQrySlct // Adiciona os campos de saida por mes
-	cQrySug += "FROM PRODUTO "																																		+ CRLF
-    cQrySug += "    LEFT JOIN SAIDA "																																+ CRLF
-    cQrySug += "        ON SAIDA.D2_COD = PRODUTO.B1_COD "																											+ CRLF
-    cQrySug += "    JOIN QTD_ATUAL "																																+ CRLF
-    cQrySug += "        ON QTD_ATUAL.B2_COD = PRODUTO.B1_COD "																										+ CRLF
-    cQrySug += "    LEFT JOIN PEDVEN "																																+ CRLF
-    cQrySug += "        ON PEDVEN.VS3_CODITE = PRODUTO.B1_COD "																										+ CRLF
-    cQrySug += "    LEFT JOIN PEDCOM "																																+ CRLF
-    cQrySug += "        ON PEDCOM.C7_PRODUTO = PRODUTO.B1_COD "																										+ CRLF
-    cQrySug += " 	INNER JOIN MARCA_CURVA "																														+ CRLF
-    cQrySug += "        ON MARCA_CURVA.ZO_COD = PRODUTO.B1_COD "																									+ CRLF
+	cQrySug += "FROM PRODUTO "																																			+ CRLF
+	cQrySug += "    LEFT JOIN SAIDA_NOV "																																+ CRLF
+	cQrySug += "        ON SAIDA_NOV.D2_COD = PRODUTO.B1_COD "																											+ CRLF
+	cQrySug += "    LEFT JOIN SAIDA_SIM "																																+ CRLF
+	cQrySug += "        ON SAIDA_SIM.COD_NOVO = PRODUTO.B1_COD "																										+ CRLF
+	cQrySug += "    LEFT JOIN QTD_NOV "																																	+ CRLF
+	cQrySug += "        ON QTD_NOV.B2_COD = PRODUTO.B1_COD "																											+ CRLF
+	cQrySug += "    LEFT JOIN QTD_SIM "																																	+ CRLF
+	cQrySug += "        ON QTD_SIM.COD_NOVO = PRODUTO.B1_COD "																											+ CRLF
+	cQrySug += "    LEFT JOIN PEDCOM_NOV "																																+ CRLF
+	cQrySug += "        ON PEDCOM_NOV.C7_PRODUTO = PRODUTO.B1_COD "																										+ CRLF
+	cQrySug += "    LEFT JOIN PEDCOM_SIM "																																+ CRLF
+	cQrySug += "        ON PEDCOM_SIM.COD_NOVO = PRODUTO.B1_COD "																										+ CRLF
+	cQrySug += "    LEFT JOIN PEDVEN_NOV "																																+ CRLF
+	cQrySug += "        ON PEDVEN_NOV.VS3_CODITE = PRODUTO.B1_COD "																										+ CRLF
+	cQrySug += "    LEFT JOIN PEDVEN_SIM "																																+ CRLF
+	cQrySug += "        ON PEDVEN_SIM.COD_NOVO = PRODUTO.B1_COD "																										+ CRLF
+	cQrySug += "    LEFT JOIN TRANS_NOV "																																+ CRLF
+	cQrySug += "        ON TRANS_NOV.D1_COD = PRODUTO.B1_COD "																											+ CRLF
+	cQrySug += "    LEFT JOIN TRANS_SIM "																																+ CRLF
+	cQrySug += "        ON TRANS_SIM.COD_NOVO = PRODUTO.B1_COD "																										+ CRLF
+    cQrySug += " 	INNER JOIN MARCA_CURVA "																															+ CRLF
+    cQrySug += "        ON MARCA_CURVA.ZO_COD = PRODUTO.B1_COD "																										+ CRLF
     // Adiciona os joins de saida por mes
 	cQrySug += cQryJoin // Adiciona os joins de saida por mes
-	cQrySug += "GROUP BY PRODUTO.B1_COD, PRODUTO.B1_DESC, PRODUTO.B1_TIPO, PRODUTO.B1_GRUPO, PRODUTO.A2_NOME, "														+ CRLF
-    cQrySug += "         MARCA_CURVA.ZO_MARCA, MARCA_CURVA.ZO_CURVQTD, PRODUTO.B1_UM, PRODUTO.B1_XPRCFOB, PEDCOM.C7_QUANT, PEDVEN.VS3_QTDITE, QTD_ATUAL.B2_QATU, "	+ CRLF
-	cQrySug += "		 SAIDA.D2_QUANT "																															+ CRLF
+	cQrySug += "GROUP BY PRODUTO.B1_COD, PRODUTO.B1_DESC, PRODUTO.B1_TIPO, PRODUTO.B1_GRUPO, PRODUTO.A2_NOME, MARCA_CURVA.ZO_MARCA, MARCA_CURVA.ZO_CURVQTD "			+ CRLF
+    cQrySug += "         , PRODUTO.B1_UM, PRODUTO.B1_XPRCFOB, PEDCOM_NOV.C7_QUANT, PEDCOM_SIM.C7_QUANT, PEDVEN_NOV.VS3_QTDITE, PEDVEN_SIM.VS3_QTDITE "					+ CRLF
+	cQrySug += "		 , QTD_NOV.B2_QATU,QTD_SIM.QTD_QATU, SAIDA_NOV.D2_QTD, SAIDA_SIM.D2_QTD, TRANS_NOV.D1_QUANT, TRANS_SIM.D1_QUANT "								+ CRLF
     // Adiciona os group by de saida por mes
 	cQrySug += cQryGroup // Adiciona os group by de saida por mes
-	cQrySug += "HAVING ((ROUND( ROUND(NVL(SAIDA.D2_QUANT, 0) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "										+ CRLF
-    cQrySug += "		- NVL(QTD_ATUAL.B2_QATU, 0) "																												+ CRLF
-    cQrySug += "        - NVL(PEDCOM.C7_QUANT,0) "																													+ CRLF
-    cQrySug += "        + NVL(PEDVEN.VS3_QTDITE,0) "																												+ CRLF
-    cQrySug += "		) >= 1 "																																	+ CRLF
-    cQrySug += "ORDER BY "+cOrdem+" DESC "																															+ CRLF
+	cQrySug += "HAVING ((ROUND( ROUND( (NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0)) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "				+ CRLF
+    cQrySug += "		- ( NVL(QTD_NOV.B2_QATU,0)+NVL(QTD_SIM.QTD_QATU,0) ) "																							+ CRLF
+    cQrySug += "        - ( GREATEST(NVL(PEDCOM_NOV.C7_QUANT,0) + NVL(PEDCOM_SIM.C7_QUANT,0),0) + NVL(TRANS_NOV.D1_QUANT,0) + NVL(TRANS_SIM.D1_QUANT,0) ) "				+ CRLF
+    cQrySug += "        + ( NVL(PEDVEN_NOV.VS3_QTDITE,0) + NVL(PEDVEN_SIM.VS3_QTDITE,0) ) "																				+ CRLF
+    cQrySug += "		) >= 1 "																																		+ CRLF
+    cQrySug += "ORDER BY "+cOrdem+" DESC "																																+ CRLF
 
 	nStatus := TCSqlExec(cQrySug)
 
