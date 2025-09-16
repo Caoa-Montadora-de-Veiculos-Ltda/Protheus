@@ -1,0 +1,10 @@
+update vs1020 
+set vs1_numped = ' ',
+vs1_numnfi = ' ', 
+vs1_sernfi = ' ', 
+vs1_stares = '1',
+vs1_status = 'F',
+vs1_mennot = ' ' 
+where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '368140';
+
+

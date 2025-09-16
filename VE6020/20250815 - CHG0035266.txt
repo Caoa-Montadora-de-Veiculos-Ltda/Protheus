@@ -1,0 +1,4 @@
+update ve6020
+set r_e_c_d_e_l_ = '0',
+d_e_l_e_t_ = ' ' where d_e_l_e_t_ = '*' and r_e_c_n_o_ in ('978788',
+'978789');
