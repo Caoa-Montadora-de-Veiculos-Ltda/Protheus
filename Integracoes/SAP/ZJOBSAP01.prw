@@ -5,6 +5,7 @@
 #Include "topconn.ch"
 
 Static cSEMAFORO := "ZJOBSAP01_"
+Static cJobName  := "ZJOBSAP01"
 
 //**************************************************************************************************//
 /*/{Protheus.doc} ZJOBSAP01(aParam)
@@ -75,38 +76,39 @@ Return
 //**************************************************************************************************//
 
 Static Function fQuery(cTabela)
-Local cQry       := ""
-Local nDiasErro	 := GetMv( "CAOASAP01C"	, , 3 )  // qtde de dias para reprocessar registros com status de erro
-Local nDiasAguar := GetMv( "CAOASAP01D"	, , 3 )  // qtde de dias para reprocessar registros com status de aguardando
+	
+	Local cQry       := ""
+	Local nDiasErro	 := SuperGetMv("CAOASAP01C", .F., 3)  // qtde de dias para reprocessar registros com status de erro
+	Local nDiasAguar := SuperGetMv("CAOASAP01D", .F., 3)  // qtde de dias para reprocessar registros com status de aguardando
 
-Default cTabela := " "
+	Default cTabela := " "
 
 	//para Previnir que tenha registros Agaurdando Retorno do SAP com o IDSAP Preenchido, pois se tem IDSAP j? esta OK
-	cQry := " Select COUNT(Z7_XIDSAP) as Z7TOTAL  "
-	cQry += " from " + RetSqlName("SZ7") + " "
-	cQry += " where Z7_XSTATUS = 'A' "
-	cQry += "     AND Z7_XIDSAP  not in (' ','0') "
-	cQry += "     AND D_E_L_E_T_ = ' ' "
+	// cQry := " Select COUNT(Z7_XIDSAP) as Z7TOTAL  "
+	// cQry += " from " + RetSqlName("SZ7") + " "
+	// cQry += " where Z7_XSTATUS = 'A' "
+	// cQry += "     AND Z7_XIDSAP  not in (' ','0') "
+	// cQry += "     AND D_E_L_E_T_ = ' ' "
 
-	dbUseArea(.T., "TOPCONN", TCGenQry(,,cQry), cAliasQry, .F., .T.)
+	// dbUseArea(.T., "TOPCONN", TCGenQry(,,cQry), cAliasQry, .F., .T.)
 	
-	If (cAliasQry)->(!EOF()) .AND. (cAliasQry)->Z7TOTAL > 0
+	// If (cAliasQry)->(!EOF()) .AND. (cAliasQry)->Z7TOTAL > 0
 		
-		cQry := " UPDATE " + RetSqlName("SZ7") + " set Z7_XSTATUS = 'O' "
-		cQry += " WHERE   Z7_XSTATUS = 'A' "
-		cQry += "     AND D_E_L_E_T_ = ' ' "
-		cQry += "     AND Z7_XIDSAP  NOT IN (' ','0') "
-				
-		nRetUpd:= TcSqlExec(cQry)
-		if nRetUpd < 0
-			Conout("Error: " + cQry)
-		endif
-	EndiF
+	cQry := " UPDATE " + RetSqlName("SZ7") + " set Z7_XSTATUS = 'O' "
+	cQry += " WHERE   Z7_XSTATUS = 'A' "
+	cQry += "     AND D_E_L_E_T_ = ' ' "
+	cQry += "     AND Z7_XIDSAP  NOT IN (' ','0') "
+			
+	nRetUpd := TcSqlExec(cQry)
+	if nRetUpd < 0
+		Conout("Error: " + cQry)
+	endif
+	// EndiF
 
-	If Select(cAliasQry) <> 0
-		(cAliasQry)->(DbCloseArea())
-		Ferase(cAliasQry + GetDBExtension())
-	Endif
+	// If Select(cAliasQry) <> 0
+	// 	(cAliasQry)->(DbCloseArea())
+	// 	Ferase(cAliasQry + GetDBExtension())
+	// Endif
 
     cQry := 	   " SELECT "
 	cQry += CRLF + " 	* FROM ( "
@@ -158,54 +160,68 @@ Return
 //**************************************************************************************************//
 
 Static FUNCTION fProcJobSap()
-Local _aRet 		:= {}
-Local _aMsg 		:= {}
-Local nTenta 		:= 0
-Local _nProcessados	:= 0
-Local _nLidos		:= 0
-Local _cDataIni 	:= DtoC(Date())
-Local _cHoraIni		:= Time()
-Local _cDataFim		:= ""
-Local _cHoraFim		:= ""
-Local _cTabela      := ""
-Local _cMsg
-Local _nPos
+
+	Local _aRet 		:= {}
+	Local _aMsg 		:= {}
+	Local _nProcessados	:= 0
+	Local _nLidos		:= 0
+	Local nThreads      := SuperGetMv("CA_JBSPTH", .F., 9)
+	Local _cDataIni 	:= DtoC(Date())
+	Local _cHoraIni		:= Time()
+	Local _cDataFim		:= ""
+	Local _cHoraFim		:= ""
+	Local _cTabela      := ""
+	Local _cMsg
+	Local _nPos
 
 	JobStatus('1')
-	_nProcessados	:= 0
-	_nLidos			:= 0
-	_aMsg			:= {}	
-	_nRecNo         := (cAliasQry)->SZ7_RECNO
-    _cTabela        := GetTabela( (cAliasQry)->Z7_XTABELA )
-    _nProcessados ++
-    Conout("Analisando processamento da tabela SZ7..." + _cTabela)  
+
+	_nProcessados := 0
+	_nLidos		  := 0
+	_aMsg		  := {}	
+	_nRecNo       := (cAliasQry)->SZ7_RECNO
+    _cTabela      := GetTabela( (cAliasQry)->Z7_XTABELA )
+    
+	_nProcessados++
+    
+	Conout("Analisando processamento da tabela SZ7..." + _cTabela)  
     Conout("Analisando  processamento da tabela " + cValtochar(_nProcessados) + " ...")  
 	Conout("Processando RecNo da tabela " + cValtochar(_nRecNo) + "...")  
 	
     _cEmpresa := cEmpAnt
     _cFilial  := cFilAnt
-	While !IPCGo(cSEMAFORO,_cTabela,_cEmpresa, _cFilial, _nRecNo  )
-		ConOut('Tentativa..... '+cValtochar(nTenta))
-		//1,5 segundos 
-		Sleep(1500)
-		nTenta++
-	EndDo
-	
+	nX	      := MonitorThg()
+	nThreads  := nThreads - nX
+
+	While .T. .AND. nThreads > 0
+
+		nIpcCount := IPCCount(cSEMAFORO)
+		If nIpcCount > 0
+			IPCGo(cSEMAFORO, _cTabela, _cEmpresa, _cFilial, _nRecNo)
+			
+			nX++
+			
+			If nX < nThreads
+				Sleep(120)
+			Else
+				Exit
+			EndIf
+		Else
+			MonitorThg()
+			Exit
+		EndIf
+	End
 	//(cAliasQry)->(DBSKIP())
 	
 	_aRet := JobInfo()
     //JobStatus("0")
 	
 	//Finalizo o tempo
- 	_cDataFim		:= DtoC(Date())
-	_cHoraFim		:= Time()
-
-	//Sleep(10000)  //para ter tempo de retorno da thead 10 segundos
-	_cMsg  := ""
-
-	_cMsg	:= 	"Processo finalizado Inicio "+ _cDataIni +" as "+ _cHoraIni +" termino "+ _cDataFim +" as "+ _cHoraFim + CRLF + ;
-				"Lidos 			: "+StrZero(_nLidos,8)			+ CRLF+ ;
-				"Processados 	: "+StrZero(_nProcessados,8)	+ CRLF 
+ 	_cDataFim := DtoC(Date())
+	_cHoraFim := Time()
+	_cMsg	  := "Processo finalizado Inicio "+ _cDataIni +" as "+ _cHoraIni +" termino "+ _cDataFim +" as "+ _cHoraFim + CRLF + ;
+			     "Lidos 			: "+StrZero(_nLidos,8)			+ CRLF+ ;
+				 "Processados 	: "+StrZero(_nProcessados,8)	+ CRLF 
 
 	If Len(_aMsg ) > 0
 		_cMsg += "Erros : "+ CRLF
@@ -213,11 +229,13 @@ Local _nPos
 			_cMsg := _aMsg [_nPos]+ CRLF
 		Next	
 	Endif 
+
 	Sleep(2000)
 	//Alert(_cMsg )
 
-	ConOut(_cMsg)
+	ClearGlbValue(cJobName)
 
+	ConOut(_cMsg)
 Return .T.
 
 //**************************************************************************************************//
@@ -379,3 +397,55 @@ EndCase
 
 Return cTabela
 
+/*/{Protheus.doc} MonitorThg
+Mata as threads inativas
+@type function
+@version 1.00
+@author felizardo.luiz
+@since 9/11/2025
+@return numeric, quantidade de threads mortas
+/*/
+Static Function MonitorThg()
+
+	Local nCount	:= 0
+	Local nAux		:= 1
+	Local nPos		:= 0
+	Local nKill		:= 0
+	Local cConteudo	:= ""
+	Local cAux		:= ""
+	Local aUsrArray	:= {}
+	Local aThreadId	:= {}
+	Local aAux		:= {}
+
+	cConteudo := GetGlbValue(cJobName)
+	nAux      := 1
+
+	If Empty(cConteudo)
+		cAux := RTrim(SubStr(cConteudo, At("***", cConteudo)))
+		cAux := StrTran(cAux, "***", "")
+		Aadd(aThreadId, {cAux , cConteudo})
+
+		aUsrArray	:= GetUserInfoArray()
+		For nCount := 1 to Len(aThreadId)
+
+			nKill++
+			cAux	:= aThreadID[nCount][1]
+			nPos	:= aScan( aUsrArray , {|x| x[3] == Val(cAux) } )
+
+			IncProc("Derrubando thread " + cAux +  " por inatividade")
+
+			Aadd(aAux, {"[THREAD ERROR][ZJOBSAP01][MONITORTHREAD]", cAux})
+
+			If nPos > 0
+				Aadd(aAux , {"Looping dentro da rotina : " + aThreadID[nCount][2] })
+
+				//-- Mata a thread
+				KillUser( aUsrArray[nPos][1],  aUsrArray[nPos][2],  aUsrArray[nPos][3], Iif( !Empty( aUsrArray[nPos][4] ) , aUsrArray[nPos][4] , GetComputerName() )  )
+
+			Else
+				conout("Error log na rotina: " + aThreadID[nCount][2])
+			EndIf
+		Next
+	EndIf
+
+Return nKill
