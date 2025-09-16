@@ -53,14 +53,14 @@ Static Function zSelect(nRadio)
 
 	If nRadio == 1
 		If Pergunte( cPergR1	,.T.	)
-			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F.,)
+			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F., GETF_RETDIRECTORY + GETF_LOCALHARD)
 			If !Empty(cArquivo)
 				Processa({|| zRel0001(cArquivo)}	,"Gerando Relatório de Notas Fiscais de Entrada..."	)
 			EndIf
 		EndIf
 	Else
 		If Pergunte( cPergR2	,.T.	)
-			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F.,)
+			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F., GETF_RETDIRECTORY + GETF_LOCALHARD)
 			If !Empty(cArquivo)
 				Processa({|| zRel0002(cArquivo)}	,"Gerando Relatório de Notas Fiscais de Saída..."	)
 			EndIf
