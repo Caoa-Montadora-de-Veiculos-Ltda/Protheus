@@ -7,7 +7,7 @@
 #Define CRLF Chr(13) + Chr(10)
 
 /*/{Protheus.doc} ZFATF010.PRW
-FunÁ„o de Consulta do Faturamento - CAOA
+Fun√ß√£o de Consulta do Faturamento - CAOA
 @author DAC - Denilso
 @since 05/09/2025
 @version 1.0
@@ -30,6 +30,7 @@ Local _oSay																As Object
 Default _lJob 		:= If( IsBlind(),.T.,.F.)						
 
 Begin Sequence 
+
 	If _lJob
 		U_ZGenConOut("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZFATJ031] Iniciado processamento Verificando Remessas a vencer e ou vencidas ")
 		ZFTR31PRC1(_lJob)
@@ -39,8 +40,8 @@ Begin Sequence
    	aAdd(_aPar,{1,OemToAnsi("Cod Solicitante ate    : ") ,_cCodSolAte		    ,"@!"		,".T."	,"USR"	,".T."	,100,.T.}) 
 	// Monta Tela principal
 	aAdd(_aSays,OemToAnsi("Este Programa tem  como objetivo gerar planilha com dados referente a.")) 
-	aAdd(_aSays,OemToAnsi("Remessa de VeÌculo, tendo informaÁıes de a vencer o retorno  e  ou  ja")) 
-	aAdd(_aSays,OemToAnsi("Vencido de acordo com os par‚metros de retorno Cliente Remessa ")) 
+	aAdd(_aSays,OemToAnsi("Remessa de Ve√≠culo, tendo informa√ß√µes de a vencer o retorno  e  ou  ja")) 
+	aAdd(_aSays,OemToAnsi("Vencido de acordo com os par√¢metros de retorno Cliente Remessa ")) 
 	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}})
 	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}})
 	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aPar,_cTitle,@_aRet,,,.T.,,,,"ZFATR031",.T.,.T.) 	}})
@@ -50,7 +51,7 @@ Begin Sequence
 		Break
 	Endif
 	If Len(_aRet) == 0
-    	Help( , ,OemToAnsi("AtenÁ„o"),,OemToAnsi("Necess·rio informar os par‚metros"),4,1)   
+    	Help( , ,OemToAnsi("Aten√ß√£o"),,OemToAnsi("Necess√°rio informar os par√¢metros"),4,1)   
     	Break 
     Endif
 	FWMsgRun(,{|| ZFTR31PRC1( _lJob, _aRet, @_oSay) },,"Verificando Remessas a vencer e ou vencidas, aguarde...")
@@ -62,7 +63,7 @@ Return _lRet
 
 
 /*/{Protheus.doc} ZFTR31PRC1
-FunÁ„o para consulta do Faturamento e envia por email, destinat·rios no parametro: CMV_FAT002 E CMV_FAT003.
+Fun√ß√£o para consulta do Faturamento e envia por email, destinat√°rios no parametro: CMV_FAT002 E CMV_FAT003.
 @author Sandro Ferreira 
 @since 13/04/2021
 @version 1.0
@@ -77,7 +78,7 @@ Local _cPasta    	:= SuperGetMV( "CAOA_NFR16" ,,"\temp\")  											As Charact
 Local _cArquivo	 	:= ""																				As Character
 Local _cEmaicc    	:= SuperGetMV( "CAOA_NFR17" ,,"") 													As Character	//Destinatarios do email
 Local _cEmails     	:= "" 																				As Character
-Local _cAssunto     := "PosiÁ„o Pendencias de Retorno Remessa, referente ao dia:   " +  dtoc(date())	As Character
+Local _cAssunto     := "Posi√ß√£o Pendencias de Retorno Remessa, referente ao dia:   " +  dtoc(date())	As Character
 Local _cRotina     	:= "ZFATR031" 																		As Character
 Local _cHtml      	:= ""																				As Character
 Local _cObsMail	 	:= ""																				As Character
@@ -116,8 +117,9 @@ Begin Sequence
 	_cWhere := "%"+_cWhere+"%"
 
 	//Carregar Retorno 
-	BeginSql Alias _cAliasPesq //Define o nome do alias tempor·rio 
+	BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio 
 	    SELECT  ZZR.ZZR_USUSOL
+
 				,COALESCE( ZZR.R_E_C_N_O_, 0)  AS  NREGZZR
 				,COALESCE( SB1.R_E_C_N_O_, 0)  AS  NREGSB1
 				,COALESCE( SA1.R_E_C_N_O_, 0)  AS  NREGSA1
@@ -142,6 +144,7 @@ Begin Sequence
 			AND ZZR.ZZR_DTRCLI  <=  %Exp:_dDataRef%
 	        AND ZZR.ZZR_STATUS 	= '4' 
 			%Exp:_cWhere%
+
 		ORDER BY ZZR.ZZR_USUSOL, ZZR.ZZR_DTRCLI
 	EndSql 
 	If (_cAliasPesq)->(Eof()) 
@@ -170,9 +173,9 @@ Begin Sequence
 	  
 	While (_cAliasPesq)->(!Eof()) 
 		_cUserSol := (_cAliasPesq)->ZZR_USUSOL
-        //Criando o objeto que ir· gerar o conte˙do do Excel
+        //Criando o objeto que ir√° gerar o conte√∫do do Excel
 	    _oFWMsExcel := FWMSExcel():New()
-	    //Criando a Aba - PosiÁ„o de Faturamento
+	    //Criando a Aba - Posi√ß√£o de Faturamento
 	    _oFWMsExcel:AddworkSheet(_cCab)
  	    //Criando a Tabela
 	    _oFWMsExcel:AddTable(_cCab,	_cCabRow)
@@ -209,7 +212,7 @@ Begin Sequence
 			_lGerado	:= .T.							
 			(_cAliasPesq)->(DbSkip())
 		EndDo 
-		//n„o selecionou nenhum registro 
+		//n√£o selecionou nenhum registro 
 		If !_lGerado
 			Loop
 		Endif 
@@ -220,11 +223,11 @@ Begin Sequence
 
 		_cEmails    := AllTrim(UsrRetMail(_cUserSol))
 		If !Empty(_cEmails)
-	   		_cObsMail 	:= "ENVIO DA POSI«√O DE RETORNO REMESSA:   " + DtoC(date())
+	   		_cObsMail 	:= "ENVIO DA POSI√á√ÉO DE RETORNO REMESSA:   " + DtoC(date())
 			_cHtml		:= ""
        		//-- REGISTRO DE HISTORICO (TABELA SZU)
 			_cHtml 		+= '<br>'
-			_cHtml 		+= 'Em anexo a posiÁ„o de Remessas a Vencer e ou Vencidas referente ao dia: ' + DtoC(date())
+			_cHtml 		+= 'Em anexo a posi√ß√£o de Remessas a Vencer e ou Vencidas referente ao dia: ' + DtoC(date())
 			_cHtml 		+= '</br>'
 			_cHtml 		+= '<br>'
 			_cHtml 		+= '</br>'
@@ -248,7 +251,7 @@ Begin Sequence
 	   		Aadd(_aAnexos, _cArquivo)
        		U_ZGENMAIL(	_cEmails, _cEmaicc, _cAssunto, _cHtml, _aAnexos, _lMsgErro, _lMsgOK, _cRotina, _cObsMail, _cReplyTo )                
 		Else 
-			_cMsg := "N„o existe Email informado para o Solicitante codigo "+_cEmails+" o arquivo foi gerado em "+_cArquivo
+			_cMsg := "N√£o existe Email informado para o Solicitante codigo "+_cEmails+" o arquivo foi gerado em "+_cArquivo
 			U_ZGenConOut( _cMsg, "ZFATR031")
 			If !_lJob
 				FWAlertWarning(_cMsg,"ATENCAO")
@@ -265,4 +268,3 @@ If Select((_cAliasPesq)) <> 0
 Endif 
 
 Return Nil
- 
