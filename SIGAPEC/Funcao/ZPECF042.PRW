@@ -493,13 +493,13 @@ Begin Sequence
 
       _nLin += 25
       if  _nOpcx = 4
-	      @ _nLin, 100 BMPBUTTON TYPE 1 ACTION (ZPECF042D()/*,_oDlg:End()*/) OBJECT oButtOK
+	      @ _nLin, 100 BMPBUTTON TYPE 1 ACTION (ZPECF042D(),_oDlg:End()) OBJECT oButtOK      // Exclui
       elseif _nOpcx = 3
-         @ _nLin, 100 BMPBUTTON TYPE 1 ACTION _oDlg:End() OBJECT oButtOK  
+         @ _nLin, 100 BMPBUTTON TYPE 1 ACTION _oDlg:End() OBJECT oButtOK                        // Visualiza
       elseif  _nOpcx = 1 
-         @ _nLin, 100 BMPBUTTON TYPE 1 ACTION (ZPECF042I()/*,_oDlg:End()*/  ) OBJECT oButtOK
+         @ _nLin, 100 BMPBUTTON TYPE 1 ACTION (ZPECF042I(),_oDlg:End()  ) OBJECT oButtOK    // Inclui
       elseif _nOpcx == 2
-         @ _nLin, 100 BMPBUTTON TYPE 1 ACTION (ZPECF042A()/*,_oDlg:End()*/  ) OBJECT oButtOK
+         @ _nLin, 100 BMPBUTTON TYPE 1 ACTION (ZPECF042A(),_oDlg:End()  ) OBJECT oButtOK    // Altera
       endif
       
       @ _nLin,147 BMPBUTTON TYPE 2 ACTION _oDlg:End() OBJECT oButtCc
@@ -511,6 +511,9 @@ End Sequence
 If _nOpcx <> 3 
    UnlockByName( _cChave + cFilAnt + "_lock" , .T., .T. ) 
 EndIf
+
+//Aciona o refresh, indo ao topo
+//oBrowse:Refresh(.T.)
 
 Return(lRet)
 
@@ -617,7 +620,7 @@ Local cQuery := ""
          MsgInfo("Tipo de Pedido excluido com sucesso!")
 
          (cAliasTMP)->(DbGoTop())         
-         oBrowse:Refresh()    
+         oBrowse:Refresh(.T.)    
                
       Endif    
    Else
@@ -794,7 +797,7 @@ Local lRet := .T.
 
          MsgInfo("Tipo de Pedido cadastrado com sucesso!")
      
-         oBrowse:Refresh()
+         oBrowse:Refresh(.T.)
          (cAliasTMP)->(DbGoBottom()) 
 
       Endif
@@ -982,6 +985,8 @@ Local _cPriorid1
             _cAgrupa := "Não"
          Endif  
       Endif
+
+      VX5->(DbCloseArea())
   
       aadd(aParametro, {"CMV_PEC012",;
                         "N",;
@@ -1036,7 +1041,7 @@ Local _cPriorid1
 
          MsgInfo("Tipo de Pedido alterado com sucesso!")
 
-         oBrowse:Refresh()
+         oBrowse:Refresh(.T.)
          (cAliasTMP)->(DbGoTop())         
 
       Endif
