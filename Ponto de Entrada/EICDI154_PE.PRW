@@ -14,7 +14,6 @@ Uso......:              EIC010 - Quebra NF CHASSI-CONTAINER
 Obs......:				Quebra nota por Container ou chassi
 =====================================================================================
 */
-
 user function EICDI154
 	Local lRet 	:= .T.
 
@@ -31,6 +30,11 @@ user function EICDI154
 	Local nTamLote  := TAMSX3('W8_XLOTE')[1] +1
 	Local nTamCase  := TAMSX3('W8_XCASE')[1]
 	Local cCase     := Space(10)
+	Local _nDias    := (GetMV("MV_CANCEXT",,.T.))             As Numeric 
+	Local _nDtLim   := (GetMV("MV_SPEDEXC",,.T.)/24)          As Numeric 
+	Local _cHrAtu   := Time()                                 As Character     
+	Local _cMens    := ""                                     As Character
+    Local _lRet     := .T.                                    As Logical
 
 	static lQuebra:=.f.
 	Static aContainers
@@ -41,6 +45,43 @@ user function EICDI154
 	Do Case
 
 		Case cParam == "ESTORNO"
+
+			Begin Sequence 
+				//   Se ainda não foi transmitida(ou não autorizada), pode cancelar
+				if SF2->F2_FIMP $ 'N' .Or. EMPTY(SF2->F2_DAUTNFE)  
+					//dDtLim := (dDtLim+dDtAtu)
+					_dDtLim := ( _dDtAtu +_nDtLim )
+					Break 
+				Else
+					//dDtLim := (dDtLim+SF2->F2_DAUTNFE)
+					_dDtLim := ( SF2->F2_DAUTNFE + _nDtLim)
+				Endif
+
+				//   Até dia anterior do prazo pode cancelar sem precisar ver o horário
+				//if ( dDtAtu < dDtLim  .and. SF2->F2_DAUTNFE < dDtLim )  
+				if ( _dDtAtu < _dDtLim  .and. SF2->F2_DAUTNFE < _dDtLim )  
+					Break 
+				Endif
+				// No dia do prazo pode cancelar até o horário permitido
+				if ( _dDtLim == _dDtAtu ) .and. (  _cHrAtu  <= SF2->F2_HAUTNFE )
+					Break 
+				Endif
+				_lRet := .F. 
+			End  Sequence 
+
+			If !_lRet .AND. AllTrim(FwCodEmp()) == "2010" //Anápolis
+			    _cMens := "Documento passa do Prazo de 24 Horas da autorização, não é permitido seguir com o cancelamento !"
+				FWAlertWarning(_cMens, "ATENCAO")  //deixar help padrão
+				Break 
+    		EndIf 
+
+			If !_lRet .AND. AllTrim(FwCodEmp()) <> "2010" //Anápolis
+                IF _dDtLim > _nDias
+					_cMens := "Documento passa do Prazo de 24 Horas da autorização, não é permitido seguir com o cancelamento !"
+					FWAlertWarning(_cMens, "ATENCAO")  //deixar help padrão
+					Break 
+                EndIf
+    		EndIf 			
 
 			If Vazio(SW6->W6_XDOCFIL) = .F. .AND. Findfunction("U_ZEICF016") = .T.
 				aDoc := U_ZEICF016(SW6->W6_HAWB, "FILHA")
