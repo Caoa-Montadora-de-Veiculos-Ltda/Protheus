@@ -153,16 +153,16 @@ Begin Sequence
 
 	// Monta array de parâmetros para tela
 	_aParam	 := {}
-	aAdd( _aParam,	{1	,OemToAnsi("Produto de")				,_cCodProdDe	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) // [1]
-	aAdd( _aParam,	{1	,OemToAnsi("Produto ate")				,_cCodProdAte	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) // [2]
+	aAdd( _aParam,	{1	,OemToAnsi("Produto De")				,_cCodProdDe	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) // [1]
+	aAdd( _aParam,	{1	,OemToAnsi("Produto Até")				,_cCodProdAte	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) // [2]
 	aAdd( _aParam,	{1	,OemToAnsi("Marca")						,_cMarca		,"@!"				,".T."	,"VE1"	,".T."	,100	,.F.	}	) // [3]
 	aAdd( _aParam,	{1	,OemToAnsi("Grupo")						,_cGrupo		,"@!"				,".T."	,"SBM"	,".T."	,100	,.F.	}	) // [4]
 	aAdd( _aParam,	{1	,OemToAnsi("Dias de Cobertura")			,nDDCober		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [5]
-	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Maritimo")		,nTTimeM		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [6]
-	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Aereo")		,nTTimeA		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [7]
+	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Marítimo")		,nTTimeM		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [6]
+	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Aéreo")		,nTTimeA		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [7]
 	aAdd( _aParam,	{1	,OemToAnsi("Retroagir até o dia")		,_dDia			,"@D"				,".T."	,	    ,".T."	,100	,.T.	}	) // [8]
 	aAdd( _aParam,	{2	,OemToAnsi("Media por DIAS ou MESES")	,cCombo			,{"DIAS","MESES"}	, 090	, ".T."	, .T.					}	) // [9]
-	aAdd( _aParam,	{2	,OemToAnsi("Ordena por: ")				,cCombo2		,aOrdem				, 090	, ".T."	, .T.					}	) // [10]
+	aAdd( _aParam,	{2	,OemToAnsi("Ordena por")				,cCombo2		,aOrdem				, 090	, ".T."	, .T.					}	) // [10]
 
 	// Monta Tela principal
 	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo o Cacular a Sugestão de Compras,"	)	) 
@@ -945,8 +945,12 @@ Begin Sequence
     cQryCom += "    ELSE ' ' "																				+ CRLF // [3] Modal
     cQryCom += "END                                                                     AS MODAL, "			+ CRLF // [3] Modal
     cQryCom += "SC7.C7_NUM                                                              AS NUM_PEDCOM, "	+ CRLF // [4] Nº Pedido Compra
-    cQryCom += "NVL(TO_CHAR(TO_DATE(SC7.C7_EMISSAO,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')     AS EMISSAO_PE, "	+ CRLF // [5] Data Emissão Pedido Compra
-    cQryCom += "NVL(TO_CHAR(TO_DATE(SCR.CR_DATALIB,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')     AS DATALIB, "		+ CRLF // [6] Data Liberacao Pedido
+    cQryCom += "TO_CHAR(TO_DATE(SC7.C7_EMISSAO,'YYYYMMDD'), 'DD/MM/YYYY')               AS EMISSAO_PE, "	+ CRLF // [5] Data Emissão Pedido Compra
+    cQryCom += "CASE "																						+ CRLF
+    cQryCom += "  WHEN LENGTH(TRIM(SCR.CR_DATALIB)) = 8 "													+ CRLF
+    cQryCom += "    THEN TO_CHAR(TO_DATE(TRIM(SCR.CR_DATALIB), 'YYYYMMDD'), 'DD/MM/YYYY') "					+ CRLF
+    cQryCom += "  ELSE ' ' "																				+ CRLF
+    cQryCom += "END                                                                     AS DATALIB, "		+ CRLF // [6] Data Liberacao Pedido
     cQryCom += "SC7.C7_QUANT                                                            AS QTD_PEDCOM, "	+ CRLF // [7] Qtd Pedido Compra
     cQryCom += "SC7.C7_QUJE                                                             AS QTD_JA_ENT "		+ CRLF // [8] Qtd Já Entregue
 //    cQryCom += "NVL(EW4.EW4_INVOIC, ' ')                                                AS INVOICE, "		+ CRLF // [9] Invoice
@@ -1141,15 +1145,23 @@ Begin Sequence
     cQryInv += "SELECT "																					+ CRLF
     cQryInv += "SC7.C7_PRODUTO                                                          AS PRODUTO, "		+ CRLF // [1] Produto
     cQryInv += "NVL(SC7.C7_NUMIMP, ' ')                                                 AS NUM_PEDIMP, "	+ CRLF // [2] Numero Pedido Importacao
-    cQryInv += "NVL(TO_CHAR(TO_DATE(SC7.C7_EMISSAO,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')     AS EMISSAO_PE, "	+ CRLF // [3] Data Emissão Pedido Compra
+    cQryInv += "TO_CHAR(TO_DATE(SC7.C7_EMISSAO,'YYYYMMDD'), 'DD/MM/YYYY')			    AS EMISSAO_PE, "	+ CRLF // [3] Data Emissão Pedido Compra
     cQryInv += "CASE "																						+ CRLF // [4] Modal
     cQryInv += "    WHEN SW2.W2_TIPO_EM = 'M' THEN 'Marítimo' "												+ CRLF // [4] Modal
     cQryInv += "    WHEN SW2.W2_TIPO_EM = 'A' THEN 'Aéreo' "												+ CRLF // [4] Modal
     cQryInv += "    ELSE ' ' "																				+ CRLF // [4] Modal
     cQryInv += "END                                                                     AS MODAL, "			+ CRLF // [4] Modal
     cQryInv += "NVL(EW4.EW4_INVOIC, ' ')                                                AS INVOICE, "		+ CRLF // [5] Invoice
-    cQryInv += "NVL(TO_CHAR(TO_DATE(SW6.W6_DT_ETD,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS ETD, "			+ CRLF // [6] ETD							
-    cQryInv += "NVL(TO_CHAR(TO_DATE(SW6.W6_DT_ETA,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS ETA "			+ CRLF // [7] ETA							
+    cQryInv += "CASE "																						+ CRLF
+    cQryInv += "  WHEN LENGTH(TRIM(SW6.W6_DT_ETD)) = 8 "													+ CRLF
+    cQryInv += "    THEN TO_CHAR(TO_DATE(TRIM(SW6.W6_DT_ETD), 'YYYYMMDD'), 'DD/MM/YYYY') "					+ CRLF
+    cQryInv += "  ELSE ' ' "																				+ CRLF
+    cQryInv += "END                                                                     AS ETD, "			+ CRLF // [6] ETD
+    cQryInv += "CASE "																						+ CRLF
+    cQryInv += "  WHEN LENGTH(TRIM(SW6.W6_DT_ETA)) = 8 "													+ CRLF
+    cQryInv += "    THEN TO_CHAR(TO_DATE(TRIM(SW6.W6_DT_ETA), 'YYYYMMDD'), 'DD/MM/YYYY') "					+ CRLF
+    cQryInv += "  ELSE ' ' "																				+ CRLF
+    cQryInv += "END                                                                     AS ETA "			+ CRLF // [7] ETA
     cQryInv += "FROM " + RetSqlName("SC7") + " SC7 "														+ CRLF
     cQryInv += "    LEFT JOIN "																				+ CRLF
     cQryInv += "        ( "																					+ CRLF
