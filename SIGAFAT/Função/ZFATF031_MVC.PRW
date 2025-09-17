@@ -1796,7 +1796,6 @@ Begin Sequence
 		_cMens :=  "Veiculo não possui valor cardastrado em tabela !"
 		Break
 	Endif 
-
 	_nSaldo 	:= SB2->(SaldoSB2())
 
 	AADD( _aRet, _cCodProd)		//01- codigo produto 
