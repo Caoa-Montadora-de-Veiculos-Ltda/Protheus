@@ -43,14 +43,14 @@ user function EICDI154
 	=== Fim    ==============================================
 	*/
 
-	static lQuebra  :=.f.
+	static lQuebra    :=.f.
 	Static aContainers
-	Static cCONT    := ""
-	STATIC cVin	     := ""
+	Static cCONT      := ""
+	STATIC cVin	      := ""
 	Static cQuebr     :="N"
-	Static cCaseQbr  := ""
+	Static cCaseQbr   := ""
 	Static cTpQbr     := "N" //N - Nao quebra; C - Container; X - Caixa
-	Static cSerNFMae := ""
+	Static cSerNFMae  := ""
 
 	Do Case
 

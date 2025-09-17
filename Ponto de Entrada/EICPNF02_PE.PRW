@@ -12,5 +12,4 @@ User Function EICPNF02()
     EndIf
 
     cUltSerNF := cSerie
-
 Return()
