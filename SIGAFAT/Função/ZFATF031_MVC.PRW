@@ -37,7 +37,7 @@ Begin Sequence
 	
     _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF031" ,.T., .T.)   
 	If !_lRet 
-		Aadd(_aMsg, "Usuario "+RetCodUsr()+" não possui permissão para Acesso Solicitação Remessa ZFATF031 !")
+		FWAlertWarning("Usuario "+RetCodUsr()+" e ou acesso ZFATF031, não possui permissão para Acesso Solicitação Remessa ZFATF031 !","ATENCAO")
 		Break
 	Endif 
 	INCLUI := .F.  //inicializar pois dicionario trata variavel
@@ -532,6 +532,14 @@ Begin Sequence
 		If !Empty( _xCpoVld ) .And. !ZFPesqCCSCR(_xCpoVld, @_aMsg)
 			Break 
 		Endif	
+	ElseIf 'ZZR_QUANT' $ _xCampo  
+		_xCpoVld 	:= _oModel:GetValue("ZZR_QUANT")
+		//Verifica se existe grupo de aprovação para este centro de custo
+		If  _xCpoVld <= 0
+			Aadd(_aMsg, "Quantidade do produto tem que estar informada !")
+			Break 
+		Endif	
+
 	Endif
 	_lRet := .T. 
 
@@ -583,6 +591,9 @@ Begin Sequence
 	Aadd(_aValid, "ZZR_DTRCLI")
 	Aadd(_aValid, "ZZR_CHASSI")
 	Aadd(_aValid, "ZZR_CC")
+	Aadd(_aValid, "ZZR_QUANT")
+
+	
 
 	//Validar se os campos estão preenchido pois devido a uma estratagia de inclusão e alteração nem todos os campos são obrigatorios		
 	For _nPos := 1 To Len(_aValid)
@@ -1025,7 +1036,7 @@ Begin Sequence
 	ProcessMessage()
 
 	VV1->(DbSetOrder(2))
-	If !VV1->(MsSeek(FwxFilial("ZZR")+ZZR->ZZR_CHASSI))
+	If !VV1->(MsSeek(FwxFilial("VV1")+ZZR->ZZR_CHASSI))
 		Aadd(_aMsg, "Chassi não "+ZZR->ZZR_CHASSI+" não localizado na tabela de Veiculos !")
 		Break 
 	Endif
@@ -1038,7 +1049,7 @@ Begin Sequence
 	VVX->(DbSetOrder(1))  //VVX_FILIAL+VVX_CODMAR+VVX_SEGMOD
 	SA1->(DbSetOrder(1))
 	SB1->(DbSetOrder(1))
-	SA1->(MsSeek(FwXFilial("ZZR")+ZZR->ZZR_CODCLI+ZZR->ZZR_LOJCLI))
+	SA1->(MsSeek(FwXFilial("SA1")+ZZR->ZZR_CODCLI+ZZR->ZZR_LOJCLI))
 
 	if Empty(_cNatureza)
 		If !Empty(GetNewPar("MV_NATVEIS",""))
@@ -1786,12 +1797,16 @@ Begin Sequence
 		//Atualiza Ano de Fabricação
 		_cFabMod := VV1->VV1_FABMOD
 	Endif
-	_nValUnit 	:= FBuscaTab(_cCodProd, _cFabMod) 		//SB2->B2_CM1
+	//_nPrcUnit := NoRound(U_ZGENCST(SB2->B2_COD, _cArmazemPad,_cFabMod ),TamSx3("C6_PRCVEN")[02])
+	//17/09/2025 - ALTERAÇÃO CONFORME E-MAI AJUSTES VALORES VEÍCULOS
+	//funcionalidade traz o preço medio do SB2, caso informe o ano de Fabricação retorna o da tabela de Veículo
+	//Conforme levantado usavam estes valores anteriormentes funcionalidade em varias rotinas
+	_nValUnit := NoRound(U_ZGENCST( _cCodProd ),TamSx3("C6_PRCVEN")[02])  //RES: Solicitação de NF de rodagem e Transporte (Coast Down- Pirapora-MG)
+	//_nValUnit 	:= FBuscaTab(_cCodProd, _cFabMod) 		//SB2->B2_CM1
 	If _nValUnit <= 0
 		_cMens :=  "Veiculo não possui valor cardastrado em tabela !"
 		Break
 	Endif 
-
 	_nSaldo 	:= SB2->(SaldoSB2())
 
 	AADD( _aRet, _cCodProd)		//01- codigo produto 
