@@ -53,16 +53,17 @@ Static Function zSelect(nRadio)
 
 	If nRadio == 1
 		If Pergunte( cPergR1	,.T.	)
-			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F.,)
+			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F., GETF_RETDIRECTORY + GETF_LOCALHARD)
 			If !Empty(cArquivo)
 				Processa({|| zRel0001(cArquivo)}	,"Gerando Relatório de Notas Fiscais de Entrada..."	)
 			EndIf
 		EndIf
 	Else
 		If Pergunte( cPergR2	,.T.	)
-			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F.,)
+			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F., GETF_RETDIRECTORY + GETF_LOCALHARD)
 			If !Empty(cArquivo)
-				Processa({|| zRel0002(cArquivo)}	,"Gerando Relatório de Notas Fiscais de Saída..."	)
+
+				Processa({|| zRel0002(cArquivo)}	,"Gerando Relat�rio de Notas Fiscais de Sa��da..."	)
 			EndIf
 		EndIf
 	EndIf
@@ -119,7 +120,6 @@ Static Function zRel0001(cArquivo)
 	Local nTotal 		:= 0
 
 	//If !ApOleClient( "MSExcel" )
-//		MsgAlert( "Microsoft Excel não instalado!!" )
 //		Return
 //	EndIf
 
@@ -325,7 +325,7 @@ Static Function zRel0001(cArquivo)
 		oFWMsExcel := FWMSExcelEx():New()
 
 		// Aba 01
-		oFWMsExcel:AddworkSheet(cAba1) // Não utilizar número junto com sinal de menos. Ex.: 1-.
+		oFWMsExcel:AddworkSheet(cAba1) // N�o utilizar número junto com sinal de menos. Ex.: 1-.
 
 		// Criando a Tabela.
 		oFWMsExcel:AddTable( cAba1	,cTabela1	)
@@ -340,7 +340,7 @@ Static Function zRel0001(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Origem do Produto"			,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"NCM"							,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Ex-NCM"						,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Modelo Veículo"				,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Modelo Ve��culo"				,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Opcional"						,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Grupo\Linha"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição do Grupo"			,1	,1	,.F.	) // Left - Texto
@@ -391,10 +391,10 @@ Static Function zRel0001(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Loja"							,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome"							,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chassi"						,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cód.Produto"					,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição do Produto"			,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição Científico"			,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição Longa"				,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"C�d.Produto"					,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descri��o do Produto"			,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descri��o Cient��fico"			,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descri��o Longa"				,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Un Medida"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Quant."						,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Unit. Item"				,3	,2	,.F.	) // Right - Number
@@ -504,7 +504,6 @@ Static Function zRel0001(cArquivo)
 			// Incrementa a mensagem na régua.
 			IncProc("Exportando informações para Excel...")
 
-			// TRATAMENTO PARA BUSCAR O LOG DO USUÁRIO.
 			cLogInc 	:= ""
 			cLogAlt		:= ""
 			cDtLogAlt 	:= "" 
@@ -686,7 +685,7 @@ Static Function zRel0001(cArquivo)
 				Case (cAliasTRB)->F1_TIPO == "D"
 					cTpNF	:= "NF de Devolucao"
 				OtherWise
-					cTpNF	:= "Tipo não encontrado"
+					cTpNF	:= "Tipo N�o encontrado"
 			EndCase
 
 			nVlIPIRegi := 0
@@ -761,10 +760,10 @@ Static Function zRel0001(cArquivo)
 														(cAliasTRB)->D1_LOJA,;    //--Loja
 														cCliFor,;    //--Nome
 														IIF( (cAliasTRB)->F1_TIPO $ "B|D" , cCodChassi ,AllTrim( (cAliasTRB)->D1_CHASSI ) ),;    //--Chassi
-														(cAliasTRB)->D1_COD,;    //--Cód.Produto
-														Substr( (cAliasTRB)->B1_DESC ,01 ,15 ),;    //--Descrição do Produto
-														AllTrim( Posicione("SB5",1,xFilial("SB5")+(cAliasTRB)->D1_COD,"B5_CEME") ),;    //--Descrição Científico
-														AllTrim( (cAliasTRB)->B1_XDESCL1 ),;    //--Descrição Longa
+														(cAliasTRB)->D1_COD,;    //--C�d.Produto
+														Substr( (cAliasTRB)->B1_DESC ,01 ,15 ),;    //--Descri��o do Produto
+														AllTrim( Posicione("SB5",1,xFilial("SB5")+(cAliasTRB)->D1_COD,"B5_CEME") ),;    //--Descri��o Cient��fico
+														AllTrim( (cAliasTRB)->B1_XDESCL1 ),;    //--Descri��o Longa
 														AllTrim( (cAliasTRB)->D1_UM ),;    //--Un Medida
 														(cAliasTRB)->D1_QUANT,;    //--Quant.
 														(cAliasTRB)->D1_VUNIT,;    //--Valor Unit. Item
@@ -924,7 +923,7 @@ Static Function zRel0001(cArquivo)
 		If (cTMPCanc)->(!Eof())
 
 			// Aba 02
-			oFWMsExcel:AddworkSheet(cAba2) //Não utilizar número junto com sinal de menos. Ex.: 1-.
+			oFWMsExcel:AddworkSheet(cAba2) //N�o utilizar n�meros junto com sinal de menos. Ex.: 1-.
 
 			// Criando a Tabela.
 			oFWMsExcel:AddTable( cAba2	,cTabela2	)
@@ -1008,10 +1007,10 @@ Static Function zRel0002(cArquivo)
 	Local cQuery		:= ""
 	Local cAliasTRB		:= GetNextAlias()
 	Local cTMPCanc		:= GetNextAlias()
-	Local cAba1			:= "Notas Fiscais de Saída"
+	Local cAba1			:= "Notas Fiscais de Sa��da"
 	Local cAba2			:= "Notas Fiscais Canceladas"
-	Local cTabela1		:= "Relação de Notas Fiscais de Saída"
-	Local cTabela2		:= "Relação de Notas Fiscais Canceladas"
+	Local cTabela1		:= "Rela��o de Notas Fiscais de Sa��da"
+	Local cTabela2		:= "Rela��o de Notas Fiscais Canceladas"
 	Local cDescTipo		:= ""
 	Local cLogInc 		:= ""
 	Local cLogAlt 		:= ""
@@ -1054,7 +1053,6 @@ Static Function zRel0002(cArquivo)
 	Local nTotal		:= 0
 
 	//If !ApOleClient("MSExcel")
-	//	MsgAlert("Microsoft Excel não instalado!")
 	//	Return
 	//EndIf
 
@@ -1296,10 +1294,10 @@ Static Function zRel0002(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Loja"							,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome"							,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chassi"						,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cód.Produto"					,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição do Produto"			,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição Científico"			,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição Longa"				,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"C�d.Produto"					,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descri��o do Produto"			,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descri��o Cient��fico"			,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descri��o Longa"				,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Un Medida"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Quant."						,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Unit. Item"				,3	,2	,.F.	) // Right - Number
@@ -1392,8 +1390,6 @@ Static Function zRel0002(cArquivo)
 
 			// Incrementa a mensagem na régua.
 			IncProc( "Exportando informações para Excel..." )
-
-			// TRATAMENTO PARA BUSCAR O LOG DO USUÁRIO.
 			cLogInc 	:= ""
 			cLogAlt 	:= ""
 			cDtLogAlt	:= ""
@@ -1420,7 +1416,7 @@ Static Function zRel0002(cArquivo)
 			cSituacao	:= ""
 			Do Case
 				Case (cAliasTRB)->F2_FIMP == " " .And. AllTrim( (cAliasTRB)->F2_ESPECIE ) == "SPED"
-					cSituacao	:= "NF não transmitida"
+					cSituacao	:= "NF N�o transmitida"
 				Case (cAliasTRB)->F2_FIMP == "S"
 					cSituacao	:= "NF Autorizada"
 				Case (cAliasTRB)->F2_FIMP == "T"
@@ -1533,7 +1529,6 @@ Static Function zRel0002(cArquivo)
 			cNomLocEnt := ""
 			cUFLocEnt  := ""
 
-			//--Necessario essa redundancia porque o cliente da nota não sera o cliente de retirada na maioria dos casos
 			//--Grava registros de cliente/fornecedor quando informados no pedido de venda do SIGAVEI, campo VRJ_CLIRET
 			If !Empty( (cAliasTRB)->VRJ_CLIRET )
 				If (cAliasTRB)->F2_TIPO $ "B|D" // Benefeciamento ou devolução
@@ -1567,7 +1562,7 @@ Static Function zRel0002(cArquivo)
 				Case (cAliasTRB)->F2_TIPO == "D"
 					cTpNF	:= "NF de Devolucao"
 				OtherWise
-					cTpNF	:= "Tipo não encontrado"
+					cTpNF	:= "Tipo N�o encontrado"
 			EndCase
 
 			//-- Retorna dados do pedido
@@ -1671,10 +1666,10 @@ Static Function zRel0002(cArquivo)
 														(cAliasTRB)->D2_LOJA,;       //--Loja
 														cCliFor,;                    //--Nome
 														AllTrim( (cAliasTRB)->C6_CHASSI ),;      //--Chassi
-														(cAliasTRB)->D2_COD,;        //--Cód.Produto
-														Substr( (cAliasTRB)->B1_DESC,1,20 ),;    //--Descrição do Produto
-														AllTrim( Posicione("SB5",1,xFilial("SB5")+(cAliasTRB)->D2_COD,"B5_CEME") ),;    //--Descrição Científico
-														AllTrim( (cAliasTRB)->B1_XDESCL1 ),;    //--Descrição Longa
+														(cAliasTRB)->D2_COD,;        //--C�d.Produto
+														Substr( (cAliasTRB)->B1_DESC,1,20 ),;    //--Descri��o do Produto
+														AllTrim( Posicione("SB5",1,xFilial("SB5")+(cAliasTRB)->D2_COD,"B5_CEME") ),;    //--Descri��o Cient��fico
+														AllTrim( (cAliasTRB)->B1_XDESCL1 ),;    //--Descri��o Longa
 														(cAliasTRB)->D2_UM,;         //--Un Medida
 														(cAliasTRB)->D2_QUANT,;      //--Quant
 														(cAliasTRB)->D2_PRUNIT,;     //--Valor Unit. Item
@@ -1939,9 +1934,9 @@ Static Function zRel0003( nVlIPIRegi, nVlIPIPres, cEspecie, cDoc, cSerie, cCodCl
 	( cAliasTMP )->( dbGoTop() )	
 	While ( cAliasTMP )->( !Eof() )
 		
-		If AllTrim( ( cAliasTMP )->CDA_CODLAN ) == '012' //-- Credito Regional IPI, com base nos registros atuais, não há registro para este código na tabela CC6
+		If AllTrim( ( cAliasTMP )->CDA_CODLAN ) == '012' //-- Credito Regional IPI, com base nos registros atuais, N�o há registro para este C�digo na tabela CC6
 			nVlIPIRegi := ( cAliasTMP )->CDA_VALOR
-		ElseIf AllTrim( ( cAliasTMP )->CDA_CODLAN ) == '013' //-- Credito presumido IPI, com base nos registros atuais, não há registro para este código na tabela CC6
+		ElseIf AllTrim( ( cAliasTMP )->CDA_CODLAN ) == '013' //-- Credito presumido IPI, com base nos registros atuais, N�o há registro para este C�digo na tabela CC6
 			nVlIPIPres := ( cAliasTMP )->CDA_VALOR
 		EndIf
 
