@@ -71,6 +71,7 @@ Begin Sequence
 		//oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestão de Compras", "Aguarde..."	)  },,,, .F., 2 )
 		// Botão para histórico de vendas
 		oBrowse:AddButton("Pedidos de Compra"  	, { || FwMsgRun(,{ | _oSay | ProcCom( @_oSay) } , "Localizando Pedidos de Compra", "Aguarde..."	)  },,,, .F., 2 )
+		//oBrowse:AddButton("Painel Consulta Peças", { || U_ZPECF030() }, , , , .F., 2 ) // Caso queiram colocar um botão para o Painel Consulta Peças
 		oBrowse:AddButton("Fechar",{|| MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
 		// Botão para produtos similares
 		//oBrowse:AddButton("Similares"  	, { || FWMsgRun(,{ | _oSay | ZPECF30ITS() 		}, "Itens Relacionados"	, "Localizando"				) },,,, .F., 2 )
@@ -1035,7 +1036,8 @@ Begin Sequence
 
 	// Adiciona o botão "Fechar" que simula a tecla ESC (ou Enter sobre o botão Sair)
 	oBrwCom:AddButton("Fechar",{|| MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
-	oBrwCom:AddButton("Invoices"  	, { || FwMsgRun(,{ | _oSay | ProcInv( @_oSay, cPrdCom) } , "Localizando Invoices", "Aguarde..."	)  },,,, .F., 2 )
+	//oBrwCom:AddButton("Invoices"  	, { || FwMsgRun(,{ | _oSay | ProcInv( @_oSay, cPrdCom) } , "Localizando Invoices", "Aguarde..."	)  },,,, .F., 2 )
+	oBrwCom:AddButton("Invoices"  	, { || FwMsgRun(,{ | _oSay | U_ZPECF027(cPrdCom) } , "Localizando Invoices", "Aguarde..."	)  },,,, .F., 2 )
 
 	// Ativa o browse
 	oBrwCom:Activate()
