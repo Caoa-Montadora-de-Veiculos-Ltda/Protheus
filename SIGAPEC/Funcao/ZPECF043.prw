@@ -389,7 +389,7 @@ Begin Sequence
 		cQrySugMes += "		WHERE   SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "					+ CRLF
 		cQrySugMes += "				AND SD2.D2_EMISSAO >= '" + DtoS(FirstDate(dMesRef)) + "' "		+ CRLF
 		cQrySugMes += "				AND SD2.D2_EMISSAO <= '" + DtoS(LastDate(dMesRef)) + "' "		+ CRLF
-		cQrySugMes += "				AND SD2.D2_TES <> '574' "										+ CRLF // GAP454 - Excluir notas transferência (TES 574)
+		cQrySugMes += "				AND SD2.D2_TES NOT IN ('574','672') "							+ CRLF // GAP454 - Excluir notas transferência (TES 574) e Notas de Inventario (672)
 		cQrySugMes += "				AND SD2.D_E_L_E_T_ = ' ' "										+ CRLF
 		cQrySugMes += "		GROUP BY SD2.D2_COD "													+ CRLF
 		cQrySugMes += " 	), "																	+ CRLF
@@ -494,7 +494,7 @@ Begin Sequence
 	cQrySug += "        FROM " + RetSqlName('SD2') + " SD2 "													+ CRLF
 	cQrySug += "        WHERE SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "										+ CRLF
 	cQrySug += "          AND SD2.D2_EMISSAO >= '" + _cData + "' "												+ CRLF
-	cQrySug += "          AND SD2.D2_TES <> '574' "																+ CRLF // GAP454 - Excluir notas transferência (TES 574)
+	cQrySug += "          AND SD2.D2_TES NOT IN ('574','672') "													+ CRLF // GAP454 - Excluir notas transferência (TES 574) e Notas de Inventario (672)
 	cQrySug += "          AND SD2.D_E_L_E_T_ = ' ' "															+ CRLF
 	cQrySug += "        GROUP BY D2_COD "																		+ CRLF
 	cQrySug += "    ), "																						+ CRLF
@@ -507,7 +507,7 @@ Begin Sequence
 	cQrySug += "               ON SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "									+ CRLF
 	cQrySug += "              AND SD2.D2_COD = SIMILAR.VPD_CODREL "												+ CRLF
 	cQrySug += "              AND SD2.D2_EMISSAO >= '" + _cData + "' "											+ CRLF
-	cQrySug += "              AND SD2.D2_TES <> '574' "															+ CRLF // GAP454 - Excluir notas transferência (TES 574)
+	cQrySug += "              AND SD2.D2_TES NOT IN ('574','672') "												+ CRLF // GAP454 - Excluir notas transferência (TES 574) e Notas de Inventario (672)
 	cQrySug += "              AND SD2.D_E_L_E_T_ = ' ' "														+ CRLF
 	cQrySug += "        GROUP BY SIMILAR.VPD_COD "																+ CRLF
 	cQrySug += "    ), "																						+ CRLF
