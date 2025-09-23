@@ -213,7 +213,7 @@ Local _nPos
 			_cMsg := _aMsg [_nPos]+ CRLF
 		Next	
 	Endif 
-	Sleep(60000)
+	Sleep(2000)
 	//Alert(_cMsg )
 
 	ConOut(_cMsg)
@@ -321,11 +321,12 @@ DeFault cStatus = "0"
 					"U_fProctab",;        // Funcao que ser? chamada toda vez que vc mandar um ipcgo para ela*/
 					"U_fJobExit",;        // Funcao que ser? invocada quando a thread cair pelo timeout dela*/
 					cEmpAnt+';'+cFilAnt,; // N?o alterar. ? o SessionKey*/
-					600,;                 // Tempo em segundos que a thread ser? reavaliada e ir? cair.*/
+					60,;                 // Tempo em segundos que a thread ser? reavaliada e ir? cair.*/
 					10,;	                  // Minimo de threads inicias. Vamos deixar 0 para que quando cair por timeout ele acabe*/
 					30,;                  // Maximo de threads que ele vai subir*/
 					10,;                   // Maximo de threads livres
-					600)                  // Incremento de threads livres
+					1,;                  // Incremento de threads livres
+					300)
 	ELSEif cStatus > 1
 		ManualJob(	cSEMAFORO,;           // Nome do indentificador do job
 					cEnv,;                // Ambiente em que as threads serao criadas.*/
