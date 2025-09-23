@@ -128,6 +128,8 @@ user function EICDI154
 
 				(cAliSZM)->(dbGoTop())
 
+				lIncWORK1 := .F.
+
 				While (cAliSZM)->(!Eof())
 
 					aLinTRB := {}
@@ -157,15 +159,19 @@ user function EICDI154
 
 					aAdd(aLstWork1, aLinTRB)
 
+					lIncWORK1 := .T.
+
 					(cAliSZM)->(DBSkip())
 				End
 
 				(cAliSZM)->(DbCloseArea())
 
-				RecLock("Work1", .F.)
-				Work1->(DBDelete())
-				Work1->(MsUnlock())
-
+				If lIncWORK1
+					RecLock("Work1", .F.)
+					Work1->(DBDelete())
+					Work1->(MsUnlock())
+				EndIf
+				
 				Work1->(DBSkip())
 			End
 
