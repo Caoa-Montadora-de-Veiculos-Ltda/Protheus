@@ -121,6 +121,7 @@ user function EICDI154
 				cQuerySZM += "        SZM.ZM_FILIAL  = '" + xFilial("SZM")   + "' "
 				cQuerySZM += "    AND SZM.ZM_INVOICE = '" + Work1->WKINVOICE + "' "
 				cQuerySZM += "    AND SZM.ZM_PROD    = '" + Work1->WKCOD_I   + "' "
+				cQuerySZM += "	  AND SZM.ZM_POSICAO = '" + Work1->WKPOSICAO + "' "
 				cQuerySZM += "    AND SZM.D_E_L_E_T_ = ' ' "
 				cQuerySZM := ChangeQuery(cQuerySZM)
 				cAliSZM   := MPSysOpenQuery(cQuerySZM)
@@ -151,28 +152,29 @@ user function EICDI154
 					Next
 
 					nPerc := Round(((cAliSZM)->ZM_QTDE * 100) / Work1->WKQTDE, 2)
-					aAdd(aLinTRB, {"PERCITEM", nPerc})
+					aAdd(aLinTRB, {"QTDORI"  , Work1->WKQTDE})
+					aAdd(aLinTRB, {"PERCITEM", nPerc        })
 
 					aAdd(aLstWork1, aLinTRB)
-
-					RecLock("Work1", .F.)
-					Work1->(DBDelete())
-					Work1->(MsUnlock())
 
 					(cAliSZM)->(DBSkip())
 				End
 
 				(cAliSZM)->(DbCloseArea())
 
+				RecLock("Work1", .F.)
+				Work1->(DBDelete())
+				Work1->(MsUnlock())
+
 				Work1->(DBSkip())
 			End
 
-			cLog := ""
+			cLog := "Produto; Container; Caixa; Percentual; Percentual Novo; Valor Unitário; Valor II Atual; Valor II Novo; Quantidade; Quantidade Original" + CRLF
 
 			For nT := 1 to Len(aLstWork1)
 				RecLock("Work1", .T.)
 				For nW := 1 To Len(aLstWork1[nT])
-					If aLstWork1[nT, nW, 1] = "PERCITEM"
+					If aLstWork1[nT, nW, 1] $ "QTDORI|PERCITEM"
 						Loop
 					EndIf
 
@@ -182,9 +184,13 @@ user function EICDI154
 				nTotItem := Len(aLstWork1[nT])
 				nPerItem := aLstWork1[nT, nTotItem, 2] / 100 
 
-				// cLog += " Produto: " + Work1->WKCOD_I +  CRLF
-				// cLog += " Percentual:  " + cValToChar(aLstWork1[nT, nTotItem, 2]) +  CRLF
-				// cLog += " Percentual Novo:  " + cValToChar(nPerItem) +  CRLF +  CRLF
+				cLog += Work1->WKCOD_I + ";"
+				cLog += Work1->WV_XCONT + ";"
+				cLog += Work1->WV_XCASE + ";"
+				cLog += cValToChar(aLstWork1[nT, nTotItem, 2]) + ";"
+				cLog += cValToChar(nPerItem) + ";"
+				cLog += cValToChar(Work1->WKVALMERC) + ";"
+				cLog += cValToChar(Work1->WKIIVAL) +  ";"
 
 				Work1->WKVL_ICM   := fRatValCp("WKVL_ICM"  , nPerItem, aDBF_Stru)
 				Work1->WKIPIVAL   := fRatValCp("WKIPIVAL"  , nPerItem, aDBF_Stru)
@@ -218,8 +224,15 @@ user function EICDI154
 				Work1->WKDESPADU  := fRatValCp("WKDESPADU" , nPerItem, aDBF_Stru)
 				Work1->WKVLRIOF   := fRatValCp("WKVLRIOF"  , nPerItem, aDBF_Stru)
 
+				cLog += cValToChar(Work1->WKIIVAL) + ";"
+				cLog += cValToChar(aLstWork1[nT, Len(aLstWork1[nT])-1, 2]) +  ";"
+				cLog += cValToChar(Work1->WKQTDE) +  ";"
+				cLog += CRLF
+
 				Work1->(MsUnlock())
 			Next
+
+			MemoWrite("LAFEL_LOG_EIC_NF.CSV", cLog)
 
 			Work1->(DBSETORDER(7))
 			Work1->(dbGoTop())
