@@ -896,6 +896,10 @@ Begin Sequence
 	If !FValidOK(_nOpc)
 		_lRet := .F.    //Não precisa gravar msg a mesma ja é emitida e gracada na gunção FvalidK 
 	Endif 
+	If !U_ZFValidSCR(@_aMsg)
+		_lRet := .F.    //Não precisa gravar msg a mesma ja é emitida e gracada na gunção FvalidK 
+	Endif 
+
 	//Desativa o modelo de dados
 	_oModel:DeActivate()
 	If !_lRet 
@@ -911,7 +915,7 @@ Begin Sequence
 	//incia o processo
 	FwMsgRun(,{ |_oSay| ZFNFSRem( @_oSay) }, "Selecionando dados", "Aguarde...")  
 End Sequence 
-Msg := ""
+_cMsg := ""
 If Len(_aMsg) > 0
 	For _nPos := 1 To Len(_aMsg)
 		_cMsg += _aMsg[_nPos]+CRLF
@@ -1786,16 +1790,12 @@ Begin Sequence
 		//Atualiza Ano de Fabricação
 		_cFabMod := VV1->VV1_FABMOD
 	Endif
-	//_nPrcUnit := NoRound(U_ZGENCST(SB2->B2_COD, _cArmazemPad,_cFabMod ),TamSx3("C6_PRCVEN")[02])
-	//17/09/2025 - ALTERAÇÃO CONFORME E-MAI AJUSTES VALORES VEÍCULOS
-	//funcionalidade traz o preço medio do SB2, caso informe o ano de Fabricação retorna o da tabela de Veículo
-	//Conforme levantado usavam estes valores anteriormentes funcionalidade em varias rotinas
-	_nValUnit := NoRound(U_ZGENCST( _cCodProd ),TamSx3("C6_PRCVEN")[02])  //RES: Solicitação de NF de rodagem e Transporte (Coast Down- Pirapora-MG)
-	//_nValUnit 	:= FBuscaTab(_cCodProd, _cFabMod) 		//SB2->B2_CM1
+	_nValUnit 	:= FBuscaTab(_cCodProd, _cFabMod) 		//SB2->B2_CM1
 	If _nValUnit <= 0
 		_cMens :=  "Veiculo não possui valor cardastrado em tabela !"
 		Break
 	Endif 
+
 	_nSaldo 	:= SB2->(SaldoSB2())
 
 	AADD( _aRet, _cCodProd)		//01- codigo produto 
@@ -2270,6 +2270,33 @@ Begin Sequence
 	ZZR->(MsUnlock())	
 	_lRet := .T.	
 End Sequence 
+Return _lRet
+
+
+//Verifica se tem processo de aprovação, caso não tenha não permitir continuar
+Function U_ZFValidSCR(_aMsg)
+Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
+Local _lRet			:= .F. 
+Begin Sequence 
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		SELECT 	ISNULL( SCR.R_E_C_N_O_, 0)  AS  NREGSCR
+		FROM  	%Table:SCR% SCR
+		WHERE 	SCR.%notDel% 
+			AND SCR.CR_FILIAL 	= %xFilial:SCR%
+			AND SCR.CR_NUM		= %Exp:_cNumDoc%
+			AND SCR.CR_TIPO		= %Exp:_cTpdocPar%
+	EndSql
+	If (_cAliasPesq)->(EOF()) .Or. (_cAliasPesq)->NREGZZR == 0
+		Aadd( _aMsg, "Não localizado Alçadas para esta Remessa !")
+		Break 
+	Endif 
+	_lRet := .T.
+End Sequence
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+
 Return _lRet
 
 

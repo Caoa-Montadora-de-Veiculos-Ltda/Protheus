@@ -46,16 +46,18 @@ Local _cGrupoApv   	:= AllTrim(SuperGetMv("CAOA_NFR10", .F., "000010"))		As CHAR
         _lRet := ZMTALCFIM1(_nOper, _cTipoSCR, _aDocto, _cDocSF1, _dDataRef, _lResiduo)
     Endif 
     If _nOper == 5   //Caso seja estorno criar novo processo
-        ZZR->(dbSetOrder(1))
-        If ZZR->(DbSeek(FwXFilial("ZZR")+_cDoc))
-	        If !U_ZGENSCR(ZZR->ZZR_NUM, _cTpdocPar, _cGrupoApv, ZZR->ZZR_OBS)
-                _cMens := "Não foi possivel gerar processo de Aprovacao !
-                Reclock("ZZR",.F.) 
-                ZZR->ZZR_OBSMOV     := _cMens +CRLF+ AllTrim(ZZR->ZZR_OBSMOV) 
-                ZZR->(MsUnlock())                
-		        Help( ,,"ATENCAO", , _cMens,1,0)
-	        Endif 
-        Endif
+        If _cTipoSCR $ _cTpdocPar        
+            ZZR->(dbSetOrder(1))
+            If ZZR->(DbSeek(FwXFilial("ZZR")+_cDoc))
+	            If !U_ZGENSCR(ZZR->ZZR_NUM, _cTpdocPar, _cGrupoApv, ZZR->ZZR_OBS)
+                    _cMens := "Não foi possivel gerar processo de Aprovacao !
+                    Reclock("ZZR",.F.) 
+                    ZZR->ZZR_OBSMOV     := _cMens +CRLF+ AllTrim(ZZR->ZZR_OBSMOV) 
+                    ZZR->(MsUnlock())                
+		            Help( ,,"ATENCAO", , _cMens,1,0)
+	            Endif 
+            Endif
+        Endif     
     Endif 
 Return  _lRet
 

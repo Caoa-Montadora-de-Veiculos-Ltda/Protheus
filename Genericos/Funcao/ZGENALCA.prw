@@ -47,7 +47,7 @@ Local cDocRevis		:= ""
 Local _aColsAnt		:= {}
 Local _aHeaderAnt   := {}
 Local _aRotinaAnt	:= {}
-Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
+Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			
 
 //Local nTotal 		:= 0
 //Local aCposPe 		:= {}
@@ -57,17 +57,17 @@ DEFAULT cTipoDoc := "PC"
 DEFAULT lResid   := .F.
 DEFAULT nOpcx    := 2
 
-cFilSCR := FwxFilial("SCR")
+	cFilSCR := FwxFilial("SCR")
 
-If Type("aCols") == "A" .And. Len(aCols) > 0
-	_aColsAnt 	:= aCols
-Endif 
-If Type("aHeader") == "A" .And. Len(aHeader) > 0
-	_aHeaderAnt 	:= aHeader
-Endif 
-If Type("aRotina") == "A" .And. Len(aRotina) > 0
-	_aRotinaAnt 	:= aRotina
-Endif 
+	If Type("aCols") == "A" .And. Len(aCols) > 0
+		_aColsAnt 	:= aCols
+	Endif 
+	If Type("aHeader") == "A" .And. Len(aHeader) > 0
+		_aHeaderAnt 	:= aHeader
+	Endif 
+	If Type("aRotina") == "A" .And. Len(aRotina) > 0
+		_aRotinaAnt 	:= aRotina
+	Endif 
 
 Private aCols 	:= {}
 Private aHeader := {}
@@ -76,21 +76,33 @@ Private aRotina := {	{ "Marcar Todos" 	,"" 	, 0, 4},;
     					{ "Desmarcar Todos" ,"" 	, 0, 4},;
       					{ "Inverter Todos" 	,"" 	, 0, 4} }
 
+Begin Sequence 
+	dbSelectArea(cAlias)
+	MsGoto(nReg)
 
-dbSelectArea(cAlias)
-MsGoto(nReg)
+	IF cTipoDoc $ _cTpdocPar  
+		cTitle    	:= "Aprovação Solicitacao de Remessa" // OemToAnsi(STR0076)//"Aprovação de Contrato"
+		cTitDoc   	:= "Solicitacao" //OemToAnsi(STR0077)//"Contratos"
+		cHelpApv  	:= "Este contrato não possui controle de aprovacao" //OemToAnsi(STR0078)//"Este contrato não possui controle de aprovação"
+		cAprovador	:= "Aprovadores" //OemToAnsi(STR0079)//"Aprovadores"
+		cDocRevis   := ZZR->ZZR_NUM 
+		cNumDoc     := ZZR->ZZR_NUM
+		cComprador	:= cGrupo + " - " + Posicione("SAL",1,xFilial("SAL")+cGrupo, "AL_DESC")
+	Else 
+		cTitle    	:= "Aprovação Solicitacao " // OemToAnsi(STR0076)//"Aprovação de Contrato"
+		cTitDoc   	:= "Solicitacao" //OemToAnsi(STR0077)//"Contratos"
+		cHelpApv  	:= "Este contrato não possui controle de aprovacao" //OemToAnsi(STR0078)//"Este contrato não possui controle de aprovação"
+		cAprovador	:= "Aprovadores" //OemToAnsi(STR0079)//"Aprovadores"
+		cDocRevis   := SCR->CR_NUM 
+		cNumDoc     := SCR->CR_NUM
+		cComprador	:= cGrupo + " - " + Posicione("SAL",1,xFilial("SAL")+cGrupo, "AL_DESC")
+	EndIf
+	//Caso não localizou documento
+	If Empty(cNumDoc)
+		FWAlertWarning("Numero de documento vazio","ATENCAO")
+		Break 
+	Endif
 
-IF cTipoDoc $ _cTpdocPar  
-	cTitle    	:= "Aprovação Solicitacao de Remessa" // OemToAnsi(STR0076)//"Aprovação de Contrato"
-	cTitDoc   	:= "Solicitacao" //OemToAnsi(STR0077)//"Contratos"
-	cHelpApv  	:= "Este contrato não possui controle de aprovacao" //OemToAnsi(STR0078)//"Este contrato não possui controle de aprovação"
-	cAprovador	:= "Aprovadores" //OemToAnsi(STR0079)//"Aprovadores"
-	cDocRevis   := ZZR->ZZR_NUM 
-	cNumDoc     := ZZR->ZZR_NUM
-	cComprador	:= cGrupo + " - " + Posicione("SAL",1,xFilial("SAL")+cGrupo, "AL_DESC")
-EndIf
-
-If !Empty(cNumDoc)
 	aHeader:= {}
 	aCols  := {}
 
@@ -133,16 +145,17 @@ If !Empty(cNumDoc)
 
 	ADHeadRec("SCR",aHeader)
 
-	If cTipoDoc $ _cTpdocPar 
-		cQuery    := "SELECT SCR.*,SCR.R_E_C_N_O_ SCRRECNO FROM "+RetSqlName("SCR")+" SCR "
-		cQuery    += "WHERE "
-		If !lCtCorp
-			cQuery		+= "SCR.CR_FILIAL='"+cFilSCR+"' AND "
-		EndIf
-		cQuery    += "SCR.CR_NUM = '"+cNumDoc+"' AND "
-		cQuery    += "SCR.CR_TIPO IN ('CT','RV','ZR') "
-		cQuery    += "AND SCR.D_E_L_E_T_=' ' "
+	//If cTipoDoc $ _cTpdocPar 
+	cQuery    := "SELECT SCR.*,SCR.R_E_C_N_O_ SCRRECNO FROM "+RetSqlName("SCR")+" SCR "
+	cQuery    += "WHERE "
+	If !lCtCorp
+		cQuery		+= "SCR.CR_FILIAL='"+cFilSCR+"' AND "
 	EndIf
+	cQuery    += "SCR.CR_NUM = '"+cNumDoc+"' AND "
+	//cQuery    += "SCR.CR_TIPO IN ('CT','RV','ZR') "
+	cQuery    += "SCR.CR_TIPO IN ('ZR') "
+	cQuery    += "AND SCR.D_E_L_E_T_=' ' "
+	//EndIf
 	cQuery += "ORDER BY "+SqlOrder(SCR->(IndexKey()))
 	cQuery := ChangeQuery(cQuery)
 	dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),cAliasSCR)
@@ -272,13 +285,12 @@ If !Empty(cNumDoc)
 	Else
 		Aviso("[ZGENTEL01] - Atencao",cHelpApv + CHR(13),{"Voltar"})
 	EndIf
+End Sequence 
 
-	(cAliasSCR)->(dbCloseArea())
-
-Else
-	Aviso("[ZGENTEL01] - Atencao",cHelpApv + CHR(13),{"Voltar"})
-EndIf
-
+If Select((cAliasSCR)) <> 0
+    (cAliasSCR)->(DbCloseArea())
+	Ferase(cAliasSCR+GetDBExtension())
+Endif 
 
 If Len(_aColsAnt) > 0
 	aCols 	:= _aColsAnt 	 
@@ -291,5 +303,4 @@ If Len(aRotina) > 0
 Endif 
 dbSelectArea(cAlias)
 RestArea(aArea)
-
 Return NIL

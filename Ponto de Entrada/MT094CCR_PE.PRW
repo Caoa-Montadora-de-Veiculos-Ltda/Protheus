@@ -16,7 +16,7 @@ o campo pode exsitir somente em uma delas.
 /*/
 User Function MT094CCR()
 Local cCampos := ""
-Local aCamSCR :={"CR_TIPO","CR_XNOMCOM","CR_XVLLIB" }
+Local aCamSCR :={"CR_TIPO","CR_XNOMCOM","CR_XVLLIB","CR_XDTRCLI" }
 Local nX := 1
 
 For nX:= 1 to Len(aCamSCR) 

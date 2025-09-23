@@ -28,14 +28,38 @@ Function U_MTA094RO()
 Local _aRotina 	:= PARAMIXB[1]						As ARRAY
 Local _aRet 	:= {}								As ARRAY
 Local _nPos 										As NUMERIC	
-
+Local _nCount										As NUMERIC
 	For _nPos := 1 To Len(_aRotina)
 		If _nPos == 3 .Or. _nPos == 5 .Or. _nPos == 6		//3-rejeitar / 5 bloquear /6-Estornar
 			Loop
 		Endif 
-		Aadd(_aRet, _aRotina[_nPos] )
+		If _aRotina[_nPos,1] == "VIsualizar"
+			For _nCount := 1 To Len(_aRotina[_nPos,2])
+				If _aRotina[_nPos,2,_nCount,2] 	== "A097Visual(,,2)" 
+					_aRotina[_nPos,2,_nCount,1]	:= "Docto Remessa"
+					_aRotina[_nPos,2,_nCount,2]	:= "U_ZMTA094D()"
+				Endif
+			Next
+			_aVar := _aRotina[_nPos]
+			//Aadd(_aRotina,)
+			//Aadd(aAVar,{"Aprovadores", "U_ZGENALCA('SCR', SCR->(Recno()), 2 /*nOpcx*/, '',  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)"})
+		Endif	
 	Next	 	
-     Aadd(_aRet,{"Rejeitar Sol. Remessa Veic.", "U_ZMTA094R(SCR->CR_TIPO)", 0, 4, 0, NIL})
+		/*
+		Aadd(_aRotina[_nPos,2], _aRotina[_nPos,2,_nCount] )
+		_nCount ++
+		_aRotina[_nPos,2,_nCount,1]	:= "Aprovadores"
+		_aRotina[_nPos,2,_nCount,2]	:= "U_ZGENALCA('SCR', SCR->(Recno()), 2, '',  .F. )"
+		*/
+
+
+
+
+    Aadd(_aRet,{"Rejeitar Sol. Remessa Veic.", "U_ZMTA094R(SCR->CR_TIPO)", 0, 4, 0, NIL})
+
+ 	SetKey (VK_F2,{||U_ZGENALCA('SCR', SCR->(Recno()), 2 /*nOpcx*/, '',  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)})  //Aprovadores
+ 	SetKey (VK_F3,{||U_ZMTA094D()})		//Visualizar Documento
+//    Aadd(_aRet,{"Aprovadores", "U_ZGENALCA('SCR', SCR->(Recno()), 2 /*nOpcx*/, '',  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)", 0, 4, 0, NIL})
 
 Return (_aRet)
 
@@ -111,7 +135,7 @@ Begin Sequence
 						AND SCR.CR_STATUS	IN ('01','02','04')
 				EndSql
 
-                While !(_cAliasPesq)->(EOF()) .And. _lRet
+                While (_cAliasPesq)->(!EOF()) .And. _lRet
                     SCR->(MsGoto((_cAliasPesq)->NREGSCR))
                     If SCR->(RecLock("SCR",.F.))
                         SCR->CR_DATALIB := dDataBase
@@ -184,6 +208,34 @@ Local olMot	                                                As OBJECT
     Activate Dialog oDlg Centered
 		
 Return (cMotivo)
+
+
+
+//Função responsável por mostrar dcumento gerado na Remessa
+Function U_ZMTA094D(_lAlcada)
+Local _cAliasPesq  	:= GetNextAlias()										As CHARACTER
+Local _cNumDoc		:= AllTrim(SCR->CR_NUM)
+Local _cTipodoc 	:= ZZR->ZZR_TIPO										As CHARACTER
+Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
+
+	If !_cTipodoc $ _cTpdocPar
+		Return Nil
+	Endif 
+	
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		SELECT 	ISNULL( ZZR.R_E_C_N_O_, 0)  AS  NREGZZR
+		FROM  	%Table:ZZR% ZZR
+		WHERE 	ZZR.%notDel% 
+			AND ZZR.ZZR_FILIAL 	= %xFilial:ZZR%
+			AND ZZR.ZZR_NUM		= %Exp:_cNumDoc%
+	EndSql
+	If (_cAliasPesq)->(EOF()) .Or. (_cAliasPesq)->NREGZZR == 0
+		Return Nil 
+	Endif 
+	ZZR->(DbGoto((_cAliasPesq)->NREGZZR))
+	ZZR->(FWExecView('Aprovação Solicitacao de Remessa Veiculo','ZFATF031_MVC', MODEL_OPERATION_VIEW ))
+Return Nil
+
 
 
 

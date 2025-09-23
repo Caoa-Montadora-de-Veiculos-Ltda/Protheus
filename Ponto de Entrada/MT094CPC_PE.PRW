@@ -10,7 +10,7 @@
 @history    
 /*/
 User Function MT094CPC()
-Local cCampos := "|C7_COND|C7_COMPRA|C7_DATPRF|" //  A separação dos campos devem ser feitos com uma barra vertical ( | ), igual é demonstrado no exemplo. 
+Local cCampos := "|C7_COND|C7_COMPRA|CR_XDTRCLI|" //  A separação dos campos devem ser feitos com uma barra vertical ( | ), igual é demonstrado no exemplo. 
 
 Return (cCampos)
  

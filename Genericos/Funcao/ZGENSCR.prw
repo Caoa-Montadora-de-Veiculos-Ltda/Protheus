@@ -23,25 +23,30 @@ Função genérica que cria registro na tabela SCR.
 @See        
 --------------------------------------------------------------------------------------*/
 Function U_ZGENSCR(_cDoc, _cTipoSCR, _cGrupo, _cObs)
-Local _cFilSCR   	:= AllTrim(FWxFilial("SCR"))				As CHARACTER    
-Local _cAliasPesq  	:= GetNextAlias()								As CHARACTER
-Local _cUserOri  	:= ""										As CHARACTER
-Local _cItGrp    	:= ""										As CHARACTER										
-Local _cNivel    	:= ""										As CHARACTER	
-Local _cAuxNivel 	:= ""										As CHARACTER
-Local _cCCusto		:= ""										As CHARACTER
-Local _cMens		:= ""										As CHARACTER
+Local _cFilSCR   	:= AllTrim(FWxFilial("SCR"))							As CHARACTER    
+Local _cAliasPesq  	:= GetNextAlias()										As CHARACTER
+Local _cUserOri  	:= ""													As CHARACTER
+Local _cItGrp    	:= ""													As CHARACTER										
+Local _cNivel    	:= ""													As CHARACTER	
+Local _cAuxNivel 	:= ""													As CHARACTER
+Local _cCCusto		:= ""													As CHARACTER
+Local _cMens		:= ""													As CHARACTER
 Local _cAprovOri	:= ""
-Local _lFirstNiv 	:= .T.										As LOGICAL
-Local _lRet 		:= .F. 										As LOGICAL
+Local _lFirstNiv 	:= .T.													As LOGICAL
+Local _lRet 		:= .F. 													As LOGICAL
 
-Local _nRegZZR													As NUMERIC
-Local _nPos														As NUMERIC
+Local _nRegZZR																As NUMERIC
+Local _nPos																	As NUMERIC
 
-Local dDataRef  	:= dDatabase								AS Date
+Local dDataRef  	:= dDatabase											AS Date
 
-Local aArea     	:= FwGetArea() 								As ARRAY
-Local _aMsg			:= {}										As ARRAY
+Local aArea     	:= FwGetArea() 											As ARRAY
+Local _aMsg			:= {}													As ARRAY
+Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
+Local _cAprovFixo   := AllTrim(SuperGetMv("CAOA_NFRxx", .F., "000022"))		As CHARACTER
+Local _lAprovFixo	:= .F. 													As LOGICAL
+Local _aGrvSCR		:= {}													As ARRAY
+Local _aGrvCmp		:= {}													AS ARRAY
 
 Default _cDoc     	:= ""
 Default _cTipoSCR 	:= ""
@@ -73,6 +78,7 @@ BeGin Sequence
 			AND SAL.AL_FILIAL 	= %xFilial:SAL%
 			AND SAL.AL_DOCZR	= 'T'
 			AND SAL.AL_MSBLQL  <> '1'
+		ORDER BY SAL.AL_ITEM 	
 	EndSql
 	if (_cAliasPesq)->(Eof()) .OR. (_cAliasPesq)->NREGSAL == 0
 		Aadd(_aMsg, "Não existe cadastro para Aprovadores neste centro de Custo "+ _cCCusto)
@@ -99,26 +105,38 @@ BeGin Sequence
             _cAuxNivel := SAL->AL_NIVEL
             _lFirstNiv := .F.
 		EndIf
+		_aGrvCmp := {}
+		AAdd(_aGrvCmp, {"CR_FILIAL"	, _cFilSCR})
+		AAdd(_aGrvCmp, {"CR_NUM"	, _cDoc})
+		AAdd(_aGrvCmp, {"CR_TIPO"	, _cTipoSCR})
+		AAdd(_aGrvCmp, {"CR_NIVEL"	, _cNivel})
+		AAdd(_aGrvCmp, {"CR_USER"	, _cUserOri})
+		AAdd(_aGrvCmp, {"CR_APROV"	, _cAprovOri})
+		AAdd(_aGrvCmp, {"CR_STATUS"	, IIF(SAL->AL_NIVEL == _cAuxNivel  ,"02","01")})
+		AAdd(_aGrvCmp, {"CR_TOTAL"	, 0})
+		AAdd(_aGrvCmp, {"CR_EMISSAO", dDataRef})
+		AAdd(_aGrvCmp, {"CR_MOEDA"	, 0})
+		AAdd(_aGrvCmp, {"CR_TXMOEDA", 0})
+		AAdd(_aGrvCmp, {"CR_GRUPO"	, _cGrupo})
+		AAdd(_aGrvCmp, {"CR_ITGRP"	, _cItGrp})
+		AAdd(_aGrvCmp, {"CR_OBS"	, _cObs})
+		If SCR->(FieldPos("CR_XDTRCLI")) > 0 .And. _cTipoSCR $ _cTpdocPar
+			AAdd(_aGrvCmp, {"CR_XDTRCLI", ZZR->ZZR_DTRCLI})
+		Endif 
+		Aadd (_aGrvSCR, _aGrvCmp)
 
-		Reclock("SCR",.T.)
-			SCR->CR_FILIAL	:= _cFilSCR
-			SCR->CR_NUM		:= _cDoc
-			SCR->CR_TIPO	:= _cTipoSCR
-			SCR->CR_NIVEL	:= _cNivel
-			SCR->CR_USER	:= _cUserOri
-			SCR->CR_APROV	:= _cAprovOri
-			SCR->CR_STATUS	:= IIF(SAL->AL_NIVEL == _cAuxNivel  ,"02","01")
-			SCR->CR_TOTAL	:= 0
-			SCR->CR_EMISSAO	:= dDataRef
-			SCR->CR_MOEDA	:= 0
-			SCR->CR_TXMOEDA	:= 0
-			SCR->CR_GRUPO	:= _cGrupo
-			SCR->CR_ITGRP 	:= _cItGrp	
-			SCR->CR_OBS     := _cObs
-		SCR->(MsUnlock())
-		//SAL->( dbSkip() )
+		If !Empty(_cAprovFixo) .And. SCR->CR_APROV == _cAprovFixo
+			_lAprovFixo := .T.
+		Endif 
 		(_cAliasPesq)->( dbSkip() )
 	EndDo
+	//Verifica se o aprovador fixo foi incluido no Grupo Caso não inclui Aprovador
+	If !Empty(_cAprovFixo) .And. !_lAprovFixo
+		U_Z2GENSCRGrvFixo(_cAprovFixo, @_aGrvSCR, _cDoc, _cTipoSCR, _cTpdocPar, _cObs)
+	Endif 
+	//Gravar dados na SCR 
+	U_Z1GENSCRGrv(_aGrvSCR)	
+
 	ZZR->(DbGoto(_nRegZZR))
 	_lRet	:= .T.
     U_ZFAT31ES(_cTipoSCR, ZZR->ZZR_NUM, ZZR->ZZR_PRODUT, /*_cAssunto*/, ZZR->(Recno()))   
@@ -141,3 +159,68 @@ If Select((_cAliasPesq)) <> 0
 Endif 
 FWRestArea(aArea)
 Return _lRet 
+
+
+//Efetua gravação do novo registro SCR
+Function U_Z2GENSCRGrvFixo(_cAprovFixo, _aGrvSCR, _cDoc, _cTipoSCR, _cTpdocPar, _cObs)
+Local _cNivel														As CHARACTER
+Local _cUserOri														AS CHARACTER
+Local _dDataRef  := dDatabase										AS Date
+Local _cItGrp														AS CHARACTER
+Local _cAprovOri													AS CHARACTER
+Local _cGrupo														AS CHARACTER
+Local _nPosCpo														AS NUMERIC
+Local _aGrvCmp														AS ARRAY
+
+Begin Sequence 
+	_cNivel		:= StrZero(Len(_aGrvSCR) + 1, TamSX3("CR_NIVEL")[1])
+	_cItGrp	  	:= StrZero(Len(_aGrvSCR) + 1, TamSX3("CR_NIVEL")[1])
+
+	SAK->(DbSetOrder(1)) 
+	SAK->(DbSeek(FwXFilial("SAK")+_cAprovFixo))  //procuro cadastro do aprovador no SAK
+	_cUserOri  	:= SAK->AK_USER 
+	_cAprovOri 	:= SAK->AK_COD  
+	_nPosCpo 	:= aScan( _aGrvSCR[1], { | x | x[1] == "CR_GRUPO" } )
+	If _nPosCpo > 0
+		_cGrupo	:= _aGrvSCR[1,_nPosCpo,2]
+	Endif 	
+	_aGrvCmp := {}
+	AAdd(_aGrvCmp, {"CR_FILIAL"	, AllTrim(FWxFilial("SCR"))})
+	AAdd(_aGrvCmp, {"CR_NUM"	, _cDoc})
+	AAdd(_aGrvCmp, {"CR_TIPO"	, _cTipoSCR})
+	AAdd(_aGrvCmp, {"CR_NIVEL"	, _cNivel })
+	AAdd(_aGrvCmp, {"CR_USER"	, _cUserOri})
+	AAdd(_aGrvCmp, {"CR_APROV"	, _cAprovOri})
+	AAdd(_aGrvCmp, {"CR_STATUS"	, "01"})
+	AAdd(_aGrvCmp, {"CR_TOTAL"	, 0})
+	AAdd(_aGrvCmp, {"CR_EMISSAO", _dDataRef})
+	AAdd(_aGrvCmp, {"CR_MOEDA"	, 0})
+	AAdd(_aGrvCmp, {"CR_TXMOEDA", 0})
+	AAdd(_aGrvCmp, {"CR_GRUPO"	, _cGrupo})
+	AAdd(_aGrvCmp, {"CR_ITGRP"	, _cItGrp})
+	AAdd(_aGrvCmp, {"CR_OBS"	, _cObs})
+	If SCR->(FieldPos("CR_XDTRCLI")) > 0 .And. _cTipoSCR $ _cTpdocPar
+		AAdd(_aGrvCmp, {"CR_XDTRCLI", ZZR->ZZR_DTRCLI})
+	Endif 
+	Aadd(_aGrvSCR, _aGrvCmp)
+End Sequence
+
+Return Nil
+
+
+
+
+//Efetua gravação do novo registro SCR
+Function U_Z1GENSCRGrv(_aGrvSCR)
+Local _nPos 													As NUMERIC
+Local _nCount 													As NUMERIC
+
+	For _nPos := 1 To Len(_aGrvSCR)
+		If Reclock("SCR",.T.)
+			For _nCount := 1 To Len(_aGrvSCR[_nPos])
+				SCR->(FieldPut( FieldPos( _aGrvSCR[_nPos, _nCount, 1] ), _aGrvSCR[_nPos, _nCount, 2] ))
+			Next 	
+			SCR->(MsUnlock())
+		Endif 
+	Next
+Return Nil

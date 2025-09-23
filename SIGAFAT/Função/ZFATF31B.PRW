@@ -232,7 +232,7 @@ Default _cUserApv		:= ""
 Default _aMsg			:= {}
 Default _cCodProd		:= ""
 Default _cAssunto		:= Upper("Solicitação Remessa de Veiculo "+AllTrim(_cDoc)+" [ZFATF031]") 
-Default _cEmails 		:= "denilso.carvalho@caoa.com" //"evandro.mariano@caoa.com.br"  //E-mail para envio problemas integração  
+Default _cEmails 		:= "" //"denilso.carvalho@caoa.com" //"evandro.mariano@caoa.com.br"  //E-mail para envio problemas integração  
 Default _cEMailCopia	:= ""
 Default _aAnexos		:= {}
 Default _lSchedule   	:= IsBlind()
@@ -268,8 +268,8 @@ Begin Sequence
 
 	_cEmailDest := _cEmails
 
-	_cHtml := FMontaHtml( _cDoc, _cCodUsu )
-	_cEMailCopia := "denilso.carvalho@caoa.com.br"
+	_cHtml 			:= FMontaHtml( _cDoc, _cCodUsu )
+	_cEMailCopia 	:= "denilso.carvalho@caoa.com.br"
 	If _lSchedule
 		_lEnvia := U_ZGENMAIL(_cEmailDest, _cEMailCopia, _cAssunto, _cHtml, _aAnexos, _lMsgErro, _lMsgOK, _cRotina, _cObsMail, _cReplyTo)
 	Else
