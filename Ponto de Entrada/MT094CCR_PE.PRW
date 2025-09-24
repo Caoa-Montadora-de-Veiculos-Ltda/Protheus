@@ -7,6 +7,7 @@
 @project    CAOA
 @version 	1.0
 @obs        Chamado pelo PE MATA094 para mostrar campos da SCR na tela
+            Mostrar campo de data Retorno Cliente de Remessa Veículos
 @history 
 -----------------------------------------------------------------------
 Rabelo -- 16/11/2022

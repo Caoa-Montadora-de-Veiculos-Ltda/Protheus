@@ -1868,7 +1868,6 @@ Endif
 
 Return _nPrecoTab
 
-
 /*/{Protheus.doc} ZFNumZZR
 Função responsavel por retornar proximo numero de solicitação
 @type function

@@ -61,7 +61,6 @@ Local _cGrupoApv   	:= AllTrim(SuperGetMv("CAOA_NFR10", .F., "000010"))		As CHAR
     Endif 
 Return  _lRet
 
-
 /*/{Protheus.doc} ZMTALCFIM1
 Função responsavel atualizar status do SCR e ZZR
 @type function

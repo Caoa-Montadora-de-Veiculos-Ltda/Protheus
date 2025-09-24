@@ -26,6 +26,7 @@ Rdmake 	responsavel pelo autorização de Remessas por parte do Solicitanta
 @menu       Nao Informado
 @history    
 --------------------------------------------------------------------------------------*/
+
 /*Iniciando sua função*/ 
 Function U_ZFATF31A()
 Local _aArea 		:= GetArea()					As ARRAY
