@@ -40,7 +40,7 @@ Local _nPos 														As NUMERIC
 	Next	 	
 //    Aadd(_aRotina,{"Aprovadores", "U_ZGENALCA('SCR', SCR->(Recno()), 2 /*nOpcx*/, '',  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)", 0, 2, 0, NIL})
 
-    Aadd(_aRotina,{"Rejeitar Sol. Remessa Veic.", "U_ZMTA094R(SCR->CR_TIPO)", 0, 4, 0, NIL})
+    Aadd(_aRotina,{"Rejeitar Sol. Remessa Veic.", "U_ZMTA094R(SCR->CR_TIPO)", 0, 2, 0, NIL})
 
  	SetKey (VK_F2,{||U_ZGENALCA('SCR', SCR->(Recno()), 2 /*nOpcx*/, '',  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)})  //Aprovadores
  	SetKey (VK_F3,{||U_ZMTA094D()})		//Visualizar Documento
