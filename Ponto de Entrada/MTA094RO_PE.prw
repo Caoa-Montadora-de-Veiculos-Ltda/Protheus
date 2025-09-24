@@ -1,5 +1,6 @@
 #INCLUDE 'TOTVS.CH'
 #INCLUDE 'PROTHEUS.CH'
+#INCLUDE 'FWMVCDEF.CH'
 
 #define CRLF chr(13) + chr(10)
 
@@ -25,43 +26,45 @@ O Ponto de Entrada MTA094RO, localizado na rotina de Liberação de Documento, per
 --------------------------------------------------------------------------------------*/
 
 Function U_MTA094RO()
-Local _aRotina 	:= PARAMIXB[1]						As ARRAY
-Local _aRet 	:= {}								As ARRAY
-Local _nPos 										As NUMERIC	
-Local _nCount										As NUMERIC
+Local _aRotina 		:= PARAMIXB[1]									As ARRAY
+Local _nPos 														As NUMERIC	
+//Local _nCount														As NUMERIC
+
 	For _nPos := 1 To Len(_aRotina)
 		If _nPos == 3 .Or. _nPos == 5 .Or. _nPos == 6		//3-rejeitar / 5 bloquear /6-Estornar
 			Loop
 		Endif 
 		If _aRotina[_nPos,1] == "VIsualizar"
-			For _nCount := 1 To Len(_aRotina[_nPos,2])
-				If _aRotina[_nPos,2,_nCount,2] 	== "A097Visual(,,2)" 
-					_aRotina[_nPos,2,_nCount,1]	:= "Docto Remessa"
-					_aRotina[_nPos,2,_nCount,2]	:= "U_ZMTA094D()"
-				Endif
-			Next
-			_aVar := _aRotina[_nPos]
-			//Aadd(_aRotina,)
-			//Aadd(aAVar,{"Aprovadores", "U_ZGENALCA('SCR', SCR->(Recno()), 2 /*nOpcx*/, '',  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)"})
+			_aRotina[_nPos,2] := Aclone(U_ZFcarregaArray(_aRotina[_nPos,2])) 
 		Endif	
 	Next	 	
-		/*
-		Aadd(_aRotina[_nPos,2], _aRotina[_nPos,2,_nCount] )
-		_nCount ++
-		_aRotina[_nPos,2,_nCount,1]	:= "Aprovadores"
-		_aRotina[_nPos,2,_nCount,2]	:= "U_ZGENALCA('SCR', SCR->(Recno()), 2, '',  .F. )"
-		*/
+//    Aadd(_aRotina,{"Aprovadores", "U_ZGENALCA('SCR', SCR->(Recno()), 2 /*nOpcx*/, '',  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)", 0, 2, 0, NIL})
 
-
-
-
-    Aadd(_aRet,{"Rejeitar Sol. Remessa Veic.", "U_ZMTA094R(SCR->CR_TIPO)", 0, 4, 0, NIL})
+    Aadd(_aRotina,{"Rejeitar Sol. Remessa Veic.", "U_ZMTA094R(SCR->CR_TIPO)", 0, 4, 0, NIL})
 
  	SetKey (VK_F2,{||U_ZGENALCA('SCR', SCR->(Recno()), 2 /*nOpcx*/, '',  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)})  //Aprovadores
  	SetKey (VK_F3,{||U_ZMTA094D()})		//Visualizar Documento
-//    Aadd(_aRet,{"Aprovadores", "U_ZGENALCA('SCR', SCR->(Recno()), 2 /*nOpcx*/, '',  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)", 0, 4, 0, NIL})
 
-Return (_aRet)
+Return (_aRotina)
+
+//Acrescentar itens em sub menu
+Function U_ZFcarregaArray(_aSubMenu)
+Local _aRet := {} 
+Local _nPos 
+Local _aVar := _aSubMenu[Len(_aSubMenu)]  //Guardo o ultimo registro do menu
+
+	For _nPos := 1 To Len(_aSubMenu)
+		Aadd(_aRet, _aSubMenu[_nPos])
+	Next
+	Aadd(_aRet, Aclone(_aVar))
+	_nPos := Len(_aRet)
+	_aRet[_nPos,1]	:= "Docto Remessa"
+	_aRet[_nPos,2]	:= "U_ZMTA094D()"
+	Aadd(_aRet, Aclone(_aVar))
+	_nPos := Len(_aRet)
+	_aRet[_nPos,1]	:= "Aprovadores"
+	_aRet[_nPos,2]	:= "U_ZGENALCA('SCR', SCR->(Recno()), 2 /*nOpcx*/, '',  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)"
+Return _aRet
 
 
 
@@ -212,10 +215,10 @@ Return (cMotivo)
 
 
 //Função responsável por mostrar dcumento gerado na Remessa
-Function U_ZMTA094D(_lAlcada)
+Function U_ZMTA094D()
 Local _cAliasPesq  	:= GetNextAlias()										As CHARACTER
 Local _cNumDoc		:= AllTrim(SCR->CR_NUM)
-Local _cTipodoc 	:= ZZR->ZZR_TIPO										As CHARACTER
+Local _cTipodoc 	:= AllTrim(SCR->CR_TIPO)										As CHARACTER
 Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
 
 	If !_cTipodoc $ _cTpdocPar

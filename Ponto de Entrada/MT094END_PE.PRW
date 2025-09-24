@@ -14,7 +14,7 @@ Obs......:
  
 User Function MT094END()
    //Envio de Email para alteração alçada Fluig
-   Z1MT94ENDFluig()
+   U_Z1MT94ENDFluig()
    //Desabilitar atalhos
    SetKey (VK_F2,{})
    SetKey (VK_F3,{})
