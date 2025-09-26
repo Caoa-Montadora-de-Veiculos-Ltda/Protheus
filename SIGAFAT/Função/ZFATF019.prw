@@ -256,9 +256,9 @@ Next nY
 //cQuery += CrLf + "      VRJ.VRJ_PEDIDO, 
 cQuery += CrLf + " VRJ.VRJ_STATUS as VRJ_STATUS, "  
 cQuery += CrLf + " 'F' as LUPD , "
-cQuery += CrLf + " ROW_NUMBER() OVER (ORDER BY " + cOrderTab + " )  LINHA, "
+cQuery += CrLf + " ROW_NUMBER() OVER (ORDER BY SC6.R_E_C_N_O_ )  LINHA, "
 cQuery += CrLf + " ' ' as  D_E_L_E_T_  , "
-cQuery += CrLf + " ROW_NUMBER() OVER (ORDER BY " + cOrderTab + " )  R_E_C_N_O_ "
+cQuery += CrLf + " ROW_NUMBER() OVER (ORDER BY SC6.R_E_C_N_O_ )  R_E_C_N_O_ "
 
 //GAP167  Previsao de Faturamento
 If _lPrevFat  
@@ -1035,7 +1035,7 @@ If cCabAlias == "SC5" .Or. SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
             Next
             
             cQuery += CrLf + "        ' ' AS D_E_L_E_T_  , "
-            cQuery += CrLf + "        ROW_NUMBER() OVER (ORDER BY SC6.C6_FILIAL,SC5.C5_CLIENTE,SC5.C5_LOJACLI,SC6.C6_PRODUTO)  R_E_C_N_O_  "
+            cQuery += CrLf + "        ROW_NUMBER() OVER (ORDER BY SC6.R_E_C_N_O_)  R_E_C_N_O_  "
             cQuery += CrLf + " FROM "+RetSqlName("SC6")+" SC6 "
             
             cQuery += CrLf + "      INNER JOIN " + RetSqlName("SC5") + " SC5 "
@@ -3519,7 +3519,7 @@ Local lRet    := .F.
     cQuery += CrLf +"         'F'  as lupd, "
     cQuery += CrLf + " 	      VRJ.VRJ_STATUS as VRJ_STATUS  ,  "
     cQuery += CrLf + "        ' ' as  D_E_L_E_T_  ,  "
-    cQuery += CrLf + "        ROW_NUMBER() OVER (ORDER BY SC6.C6_FILIAL,SC5.C5_CLIENTE,SC5.C5_LOJACLI,SC6.C6_PRODUTO)  R_E_C_N_O_  "
+    cQuery += CrLf + "        ROW_NUMBER() OVER (ORDER BY SC6.R_E_C_N_O_)  R_E_C_N_O_  "
     cQuery += CrLf + "  FROM " + RetSqlName("SC6") + " SC6  "
 
     cQuery += CrLf + "  JOIN " + RetSqlName("SC5") + " SC5  "
@@ -4243,34 +4243,34 @@ Default _cGroup     := ""
     Else
         _cQuery += CrLf + " WHERE   SC6.D_E_L_E_T_   = ' ' "
         _cQuery += CrLf + " 	AND SC6.C6_FILIAL    = '" + xFilial("SC6") + "' "
-        _cQuery += CrLf + "     AND SC6.C6_CLI       BETWEEN '" +      _aRet[01]  + "' AND '" +      _aRet[03]  + "' "
-        _cQuery += CrLf + "     AND SC6.C6_LOJA      BETWEEN '" +      _aRet[02]  + "' AND '" +      _aRet[04]  + "' "
-        _cQuery += CrLf + "     AND SC6.C6_PRODUTO   BETWEEN '" +      _aRet[05]  + "' AND '" +      _aRet[06]  + "' "
-        _cQuery += CrLf + "     AND SC6.C6_PEDCLI    BETWEEN '" +      _aRet[08]  + "' AND '" +      _aRet[09]  + "' "
+        _cQuery += CrLf + "     AND SC6.C6_CLI       >= '" +      _aRet[01]  + "' AND SC6.C6_CLI       <= '" +      _aRet[03]  + "' "
+        _cQuery += CrLf + "     AND SC6.C6_LOJA      >= '" +      _aRet[02]  + "' AND SC6.C6_LOJA      <= '" +      _aRet[04]  + "' "
+        _cQuery += CrLf + "     AND SC6.C6_PRODUTO   >= '" +      _aRet[05]  + "' AND SC6.C6_PRODUTO   <= '" +      _aRet[06]  + "' "
+        _cQuery += CrLf + "     AND SC6.C6_PEDCLI    >= '" +      _aRet[08]  + "' AND SC6.C6_PEDCLI    <= '" +      _aRet[09]  + "' "
         If !Empty(_aRet[10]) .Or. !("ZZ" $ _aRet[11])      
-            _cQuery += CrLf + "     AND VRK.VRK_CODMAR   BETWEEN '" +      _aRet[10]  + "' AND '" +      _aRet[11]  + "' "
+            _cQuery += CrLf + "     AND VRK.VRK_CODMAR   >= '" +      _aRet[10]  + "' AND VRK.VRK_CODMAR   <= '" +      _aRet[11]  + "' "
         Endif
         If !Empty(_aRet[12]) .Or. !("ZZ" $ _aRet[13])      
-            _cQuery += CrLf + "     AND VRK.VRK_GRUMOD   BETWEEN '" +      _aRet[12]  + "' AND '" +      _aRet[13]  + "' "
+            _cQuery += CrLf + "     AND VRK.VRK_GRUMOD   >= '" +      _aRet[12]  + "' AND VRK.VRK_GRUMOD   <= '" +      _aRet[13]  + "' "
         Endif
         If !Empty(_aRet[14]) .Or. !("ZZ" $ _aRet[15])      
-            _cQuery += CrLf + "     AND VRK.VRK_MODVEI   BETWEEN '" +      _aRet[14]  + "' AND '" +      _aRet[15]  + "' "
+            _cQuery += CrLf + "     AND VRK.VRK_MODVEI   >= '" +      _aRet[14]  + "' AND VRK.VRK_MODVEI   <= '" +      _aRet[15]  + "' "
         Endif 
         If !Empty(_aRet[16]) .Or. !("ZZ" $ _aRet[17])      
-            _cQuery += CrLf + "     AND VRK.VRK_FABMOD   BETWEEN '" +      _aRet[16]  + "' AND '" +      _aRet[17]  + "' "
+            _cQuery += CrLf + "     AND VRK.VRK_FABMOD   >= '" +      _aRet[16]  + "' AND VRK.VRK_FABMOD   <= '" +      _aRet[17]  + "' "
         Endif 
         //somente fazer a distincao se estiver informado codigo especifico
         If !Empty(_aRet[18]) .Or. !("ZZ" $ _aRet[19])      
-            _cQuery += CrLf + "     AND VRK.VRK_CORINT   BETWEEN '" +      _aRet[18]  + "' AND '" +      _aRet[19]  + "' "
+            _cQuery += CrLf + "     AND VRK.VRK_CORINT   >= '" +      _aRet[18]  + "' AND VRK.VRK_CORINT   <= '" +      _aRet[19]  + "' "
         Endif 
         If !Empty(_aRet[20]) .Or. !("ZZ" $ _aRet[21])      
-            _cQuery += CrLf + "     AND VRK.VRK_COREXT   BETWEEN '" +      _aRet[20]  + "' AND '" +      _aRet[21]  + "' "
+            _cQuery += CrLf + "     AND VRK.VRK_COREXT   >= '" +      _aRet[20]  + "' AND VRK.VRK_COREXT   <='" +      _aRet[21]  + "' "
         Endif
         If !Empty(_aRet[22]) .Or. !("ZZ" $ _aRet[23])      
             //_cQuery += CrLf + "     AND SC6.C6_XSEGMOD   BETWEEN '" +      _aRet[16]  + "' AND '" +      _aRet[17]  + "' "
-            _cQuery += CrLf + "     AND VRK.VRK_OPCION   BETWEEN '" +      _aRet[22]  + "' AND '" +      _aRet[23]  + "' "
+            _cQuery += CrLf + "     AND VRK.VRK_OPCION   >= '" +      _aRet[22]  + "' AND VRK.VRK_OPCION   <= '" +      _aRet[23]  + "' "
         Endif
-        _cQuery += CrLf + "     AND SC5.C5_EMISSAO   BETWEEN '" + DtoS(_aRet[24]) + "' AND '" + DtoS(_aRet[25]) + "' "
+        _cQuery += CrLf + "     AND SC5.C5_EMISSAO   >= '" + DtoS(_aRet[24]) + "' AND SC5.C5_EMISSAO   <= '" + DtoS(_aRet[25]) + "' "
         _cQuery += CrLf + "     AND SC6.C6_QTDVEN    > SC6.C6_QTDENT "
         _cQuery += CrLf + "     AND SC5.C5_TIPO      = 'N' "
         _cQuery += CrLf + "     AND SC6.C6_PEDCLI    <> ' ' "
@@ -4296,7 +4296,7 @@ Default _cGroup     := ""
 	//_cQuery += CrLf + "FROM  PEDIDOS_FAT "     
 
    // _cQuery += CrLf + " ORDER BY " + cOrderTab 
-Return _cQuery
+Return ChangeQuery(_cQuery)
 
 
 //Campos a serem retornados por Select
