@@ -16,17 +16,19 @@ o campo pode exsitir somente em uma delas.
 -----------------------------------------------------------------------
 /*/
 User Function MT094CCR()
-Local cCampos := ""
-Local aCamSCR :={"CR_TIPO","CR_XNOMCOM","CR_XVLLIB","CR_XDTRCLI" }
-Local nX := 1
+Local _cCampos := ""                            As Character
+Local _aCampos := {}                            As Array
+Local _nPos                                     As Numeric
 
-For nX:= 1 to Len(aCamSCR) 
+    Aadd(_aCampos,"CR_TIPO") 
+    Aadd(_aCampos,"CR_XNOMCOM") 
+    Aadd(_aCampos,"CR_XVLLIB") 
+    Aadd(_aCampos,"CR_XDTRCLI") 
 
-    If FIELDPOS(aCamSCR[nX]) > 0
-        cCampos += "|" + aCamSCR[nX] 
-    EndIf    
-
-Next nX
-
-Return (cCampos)
+    For _nPos := 1 to Len(_aCampos) 
+        If SCR->(FieldPos(_aCampos[_nPos])) > 0
+            _cCampos += "|" + _aCampos[_nPos] 
+        EndIf    
+    Next _nPos
+Return (_cCampos)
  

@@ -76,6 +76,7 @@ Private aRotina := {	{ "Marcar Todos" 	,"" 	, 0, 4},;
     					{ "Desmarcar Todos" ,"" 	, 0, 4},;
       					{ "Inverter Todos" 	,"" 	, 0, 4} }
 
+
 Begin Sequence 
 	dbSelectArea(cAlias)
 	MsGoto(nReg)

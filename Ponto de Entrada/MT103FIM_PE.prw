@@ -193,13 +193,13 @@ Begin Sequence
 		_cMsg 		:= "Liberação Solicitação "+ZZR->ZZR_NUM+" referente Nota de Retorno "+SF1->F1_SERIE+"-"+SF1->F1_DOC+" cancelada, Status Atual "+ZZR->ZZR_STATUS+" Solicitacao !"
 	Endif 
 	//Atualiza 
-	_cMsg := DtoC(Date)+ " "+ SubsTr(Time(),1,5)+CRLF+Upper(_cMsg)
     RecLock('ZZR', .F.)
 	ZZR->ZZR_NFERET		:= ""
 	ZZR->ZZR_NFESER		:= ""
  	ZZR->ZZR_STATUS 	:= _cStatus 			//Status da operação Aguardando nota
-	ZZR->ZZR_OBSMOV 	:= _cMsg + CRLF + AllTrim(ZZR->ZZR_OBSMOV)
 	ZZR->(MsUnLock())
+	//Gravar OBSMOV 
+	U_ZFT31GRVO( _cMsg )   //ZFAT31B
 End Sequence
 If !Empty(_cMsg)	
     U_ZGenConOut("MT103FIM "+_cMsg,"ZMT103FUMR")

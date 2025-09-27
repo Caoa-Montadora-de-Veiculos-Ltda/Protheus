@@ -544,7 +544,7 @@ If Len(_aMsg) > 0
 	//	Help(NIL ,NIL, 'Help',NIL, 'Para o Vendedor e Tabela de Comissão digitado ja existe tabela de Comissão cadastrada.', 1, 0 , NIL, NIL, NIL, NIL, NIL, {"Efetuae o processo de Alteração."} )
 	Next
 	//Gravar msgem na Trilha Solicitação	
-	FAtuNFSZZR(/*Tipo*/, /*Pedido*/, /*Nota*/, /*Serie*/, /*Chassi*/, /*Status*/, _cMens)
+	U_ZFT31ZZR(/*Tipo*/, /*Pedido*/, /*Nota*/, /*Serie*/, /*Chassi*/, /*Status*/, _cMens)
 
 Endif	
 Return _lRet
@@ -653,7 +653,7 @@ Begin Transaction
 	ZZR->(MsUnlock())	
 	If !_lRet	
 		//Gravar msgem na Trilha Solicitação	
-		FAtuNFSZZR(/*Tipo*/, /*Pedido*/, /*Nota*/, /*Serie*/, /*Chassi*/, /*Status*/, _cMsg)
+		U_ZFT31ZZR(/*Tipo*/, /*Pedido*/, /*Nota*/, /*Serie*/, /*Chassi*/, /*Status*/, _cMsg)
 	Endif
 End Transaction
 
@@ -663,7 +663,7 @@ If _lret .And. _nOpc == MODEL_OPERATION_INSERT
 		_cMsg 	:= "Não gerou processo de Aprovacao !"
 		Help( ,,"ATENCAO", , _cMsg,1,0)
 		//Gravar msgem na Trilha Solicitação	
-		FAtuNFSZZR(Tipo, Pedido, Nota, Serie, Chassi, Status, _cMsg)
+		U_ZFT31ZZR(Tipo, Pedido, Nota, Serie, Chassi, Status, _cMsg)
 	Endif
 	*/
 	If 	Reclock("ZZR",.F.)
@@ -896,7 +896,7 @@ Begin Sequence
 	If !FValidOK(_nOpc)
 		_lRet := .F.    //Não precisa gravar msg a mesma ja é emitida e gracada na gunção FvalidK 
 	Endif 
-	If !U_ZFValidSCR(@_aMsg)
+	If !U_ZFValidSCR(ZZR->ZZR_NUM, @_aMsg)
 		_lRet := .F.    //Não precisa gravar msg a mesma ja é emitida e gracada na gunção FvalidK 
 	Endif 
 
@@ -923,7 +923,7 @@ If Len(_aMsg) > 0
 Endif 
 If !Empty(_cMsg)
 	//Atualizar ZZR Solicitação
-	FAtuNFSZZR(/*Tipo*/, /*Pedido*/, /*Nota*/, /*Serie*/, /*Chassi*/, /*Status*/, _cMsg)
+	U_ZFT31ZZR(/*Tipo*/, /*Pedido*/, /*Nota*/, /*Serie*/, /*Chassi*/, /*Status*/, _cMsg)
 	FWAlertWarning(_cMsg,"ATENCAO")
 Endif
 
@@ -995,7 +995,7 @@ If Len(_aMsg) > 0
 	Next 	
 Endif 
 //Atualizar ZZR Solicitação
-FAtuNFSZZR("S", _cNumPed, _cNota, _cSerieNF, ZZR->ZZR_CHASSI, _cStatus, _cMsg)
+U_ZFT31ZZR("S", _cNumPed, _cNota, _cSerieNF, ZZR->ZZR_CHASSI, _cStatus, _cMsg)
 If !Empty(_cMsg)
 	FWAlertWarning(_cMsg,"ATENCAO")
 Endif	
@@ -1220,12 +1220,12 @@ Begin Sequence
 			_nQtdLib := SC6->C6_QTDVEN
 			_nQtdLib := MaLibDoFat(SC6->(RecNo()),_nQtdLib,@_lCredito,@_lEstoque,.F.,(!_lESTNEG),_lLiber,_lTransf)
 			If !_lEstoque 
-				Aadd(_aMsg, "Pedido "+_cNumPed+" não Liberado Para Faturamento, possui bloqueio de Estoque, operação Abortada "+ CRLF)
+				Aadd(_aMsg, "Pedido "+_cNumPed+" não Liberado Para Faturamento, possui bloqueio de Estoque, operação Abortada ")
 				_lRet := .F. 
 				Break 
 			Endif 
 			If !_lCredito 
-				Aadd(_aMsg, "Não Libera Pedido "+_cNumPed+" Para Faturamento, possui bloqueio de Credito, Operação Abortada "+ CRLF)
+				Aadd(_aMsg, "Não Libera Pedido "+_cNumPed+" Para Faturamento, possui bloqueio de Credito, Operação Abortada ")
 				_lRet := .F. 
 				Break 
 			Endif 
@@ -1468,7 +1468,7 @@ If Len(_aMsg) > 0
 	Next 	
 Endif 
 //Atualizar ZZR Solicitação
-FAtuNFSZZR("E", /*_cNumPed*/, _cNota, _cSerieNF, ZZR->ZZR_CHASSI, _cStatus,_cMsg)
+U_ZFT31ZZR("E", /*_cNumPed*/, _cNota, _cSerieNF, ZZR->ZZR_CHASSI, _cStatus,_cMsg)
 If !Empty(_cMsg)
 	FWAlertWarning(_cMsg,"ATENCAO")
 Endif
@@ -1696,13 +1696,11 @@ If Len( _aMsg )
 	Next 
 Endif 	
 If !_lCancela .And. Empty(_cMens)
-	_cMens := "Não foi possivel cancelar registro, comunicar ADM Sistemas !"
+	_cMens := "Não foi possivel cancelar registro, comunicar ADM Sistemas !" 
 Endif 
 
-If RecLock('ZZR', .F.)
-	ZZR->ZZR_OBSMOV += CRLF + Upper(_cMens)
-	ZZR->(MsUnLock())
-Endif 
+//Gravar OBSMOV 
+U_ZFT31GRVO( _cMens)   //ZFAT31B
 If !Empty(_cMens)
 	FWAlertWarning( _cMens,"ATENCAO")
 Endif
@@ -1961,38 +1959,23 @@ Begin Sequence
 	_cObs 		:= AllTrim(_cObs) 
 	_cObsAprv	:= ""
 	If _cStatus == "1"  
-		_cObsAprv 		+= "Liberado Alçada pelo Aprovador "+RetCodUsr()+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+		_cObsAprv 		+= "Liberado Alçada pelo Aprovador "+RetCodUsr()+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5) 
 		ZZR->ZZR_DTAPRV	:= Date()
 		ZZR->ZZR_HRAPRV	:= SubsTr(Time(),1,5)
-		//ZZR->ZZR_DTLIB	:= Date()
-		//ZZR->ZZR_HRLIB	:= SubsTr(Time(),1,5)
-		If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
-			ZZR->ZZR_OBSMOV 	:= 	Upper(_cObsAprv) + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
-		Endif 	  
-		//ZZR->ZZR_STATUS := "3"
 	ElseIf _cStatus == "2"   //Parcial
-		_cObsAprv 		+= "Liberado Alçada pelo Aprovador "+RetCodUsr()+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+		_cObsAprv 		+= "Liberado Alçada pelo Aprovador "+RetCodUsr()+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5) 
 		ZZR->ZZR_DTAPRV	:= Date()
 		ZZR->ZZR_HRAPRV	:= SubsTr(Time(),1,5)
-		//ZZR->ZZR_DTLIB	:= CtoD(Space(08))
-		//ZZR->ZZR_HRLIB	:= Space(05)
-		If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
-			ZZR->ZZR_OBSMOV 	:= 	Upper(_cObsAprv) + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
-		Endif 
 	ElseIf _cStatus == "3"    //Rejeitado
-		_cObsAprv 		+= "Não Aprovado, cod Aprovador "+RetCodUsr()+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+		_cObsAprv 		+= "Não Aprovado, cod Aprovador "+RetCodUsr()+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5) 
 		ZZR->ZZR_DTAPRV	:= Date()
 		ZZR->ZZR_HRAPRV	:= SubsTr(Time(),1,5)
-		//ZZR->ZZR_DTLIB	:= CtoD(Space(08))
-		//ZZR->ZZR_HRLIB	:= Space(05)
-		If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
-			ZZR->ZZR_OBSMOV 	:= 	Upper(_cObsAprv) + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
-		Endif 
 		ZZR->ZZR_STATUS := "7"
 		U_ZFT31ESol( ZZR->(RecNo()), "R" /*Status*/)  //Enviar Email para o Solicitante 
-
 	Endif
 	ZZR->(MsUnlock()) 
+	//Gravar OBSMOV 
+	U_ZFT31GRVO( _cObsAprv )   //ZFAT31B
 	_lRet := .T.
 End Sequence  
 
@@ -2218,17 +2201,10 @@ End Sequence
 Return _cRet 
 
 
-//Receber dados para a gravação SCT
-Function U_ZFT31ZZR(_cTipoDoc, _cNumPed, _cNota, _cSerieNF, _cChassi, _cStatus, _cMsg)	// Verifica se ja houve entrada do Veículo, Verificando Ativo Imobilizado
-Local  _lRet := .T. 						As LOGICAL
-//Chama a Funcionalidade para Gravação
-	_lRet := FAtuNFSZZR(_cTipoDoc, _cNumPed, _cNota, _cSerieNF, _cChassi, _cStatus, _cMsg)
-Return _lRet 
-
-
 //Atualização VV1 na emissão da Nota de Saida
-Static Function	FAtuNFSZZR(_cTipoDoc, _cNumPed, _cNota, _cSerieNF, _cChassi, _cStatus, _cMsg)	// Verifica se ja houve entrada do Veículo, Verificando Ativo Imobilizado
-Local _cObs			:= ""				As CHARACTER
+Function U_ZFT31ZZR(_cTipoDoc, _cNumPed, _cNota, _cSerieNF, _cChassi, _cStatus, _cMsg)	// Verifica se ja houve entrada do Veículo, Verificando Ativo Imobilizado
+Local _lJob 		:= IsBlind()							As Float 	
+Local _cMens		:= ""									As Character
 
 Default _cTipoDoc   := ""
 Default _cNumPed	:= ""
@@ -2238,11 +2214,15 @@ Default _cStatus 	:= ""
 
 Begin Sequence 
     If !RecLock('ZZR', .F.)
-		FWAlertWarning( "Não foi possivel Atualizar a Solicitação referente dados da Nota "+_cNota ,"ATENCAO" )
+		_cMens := "Não foi possivel Atualizar a Solicitação referente dados da Nota "+_cNota  
+		If !_lJob
+			FWAlertWarning( _cMens,"ATENCAO" )
+		Else 
+		    U_ZGenConOut(_cMens,"ZFAT031_MVC")
+		Endif 
 		_lRet := .F. 
 		Break
 	Endif 
-	_cObs := DtoC(Date())+" "+SubsTr(Time(),1,5)+ CRLF+_cMsg
 	If _cTipoDoc == "S" 		//Saida
 		ZZR->ZZR_PEDIDO		:= If(!Empty(_cNumPed)	, _cNumPed	, ZZR->ZZR_PEDIDO) 
 		ZZR->ZZR_NFSREM 	:= If(!Empty(_cNota)  	, _cNota  	, ZZR->ZZR_NFSREM)
@@ -2263,22 +2243,24 @@ Begin Sequence
 		ZZR->ZZR_SOLDTA		:= Date()
 		ZZR->ZZR_SOLHSA		:= SubsTr(Time(),1,5) 	
 	Endif
-
 	ZZR->ZZR_STATUS 		:= If(!Empty(_cStatus),_cStatus, ZZR->ZZR_STATUS) 			//Status da operação atual
-	ZZR->ZZR_OBSMOV 		:= Upper(_cObs) + CRLF + AllTrim(ZZR->ZZR_OBSMOV)
 	ZZR->(MsUnlock())	
+	//Gravar ONSMOV 
+	U_ZFT31GRVO( _cMsg )   //ZFAT31B
 	_lRet := .T.	
 End Sequence 
 Return _lRet
 
 
 //Verifica se tem processo de aprovação, caso não tenha não permitir continuar
-Function U_ZFValidSCR(_aMsg)
+Function U_ZFValidSCR(_cNumDoc, _aMsg)
 Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
-Local _lRet			:= .F. 
+Local _cAliasPesq  	:= GetNextAlias()										As CHARACTER
+Local _lRet			:= .F. 													As LOGICAL
+
 Begin Sequence 
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
-		SELECT 	ISNULL( SCR.R_E_C_N_O_, 0)  AS  NREGSCR
+		SELECT 	ISNULL( SCR.R_E_C_N_O_, 0)  AS  NREGZZR
 		FROM  	%Table:SCR% SCR
 		WHERE 	SCR.%notDel% 
 			AND SCR.CR_FILIAL 	= %xFilial:SCR%

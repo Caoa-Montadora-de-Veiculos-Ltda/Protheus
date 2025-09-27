@@ -31,16 +31,18 @@ Local _cNivel    	:= ""													As CHARACTER
 Local _cAuxNivel 	:= ""													As CHARACTER
 Local _cCCusto		:= ""													As CHARACTER
 Local _cMens		:= ""													As CHARACTER
-Local _cAprovOri	:= ""
+Local _cTipoLim																As CHARACTER
+Local _cAprovOri	:= ""													As CHARACTER
+
 Local _lFirstNiv 	:= .T.													As LOGICAL
 Local _lRet 		:= .F. 													As LOGICAL
 
 Local _nRegZZR																As NUMERIC
 Local _nPos																	As NUMERIC
 
-Local dDataRef  	:= dDatabase											AS Date
+Local _dDataRef  	:= dDatabase											AS Date
 
-Local aArea     	:= FwGetArea() 											As ARRAY
+Local _aArea     	:= FwGetArea() 											As ARRAY
 Local _aMsg			:= {}													As ARRAY
 Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
 Local _cAprovFixo   := AllTrim(SuperGetMv("CAOA_NFR19", .F., ""))			As CHARACTER
@@ -54,7 +56,7 @@ Default _cGrupo   	:= ""
 Default _cObs    	:= ""
 
 BeGin Sequence
-	If Empty(_cDoc) .Or. Empty(_cTipoSCR) .Or. Empty(_cGrupo)
+	If Empty(_cDoc) .Or. Empty(_cTipoSCR) //.Or. Empty(_cGrupo)
 		Break 
 	Endif 
 	//SAL->(dbSetOrder(2))
@@ -67,13 +69,19 @@ BeGin Sequence
 	Endif 
 	_cCCusto := ZZR->ZZR_CC
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
-		SELECT 	ISNULL( SAL.R_E_C_N_O_, 0)  AS  NREGSAL
+		SELECT 	ISNULL( SAL.R_E_C_N_O_, 0)   AS  NREGSAL
+				,ISNULL( SAK.R_E_C_N_O_, 0)  AS  NREGSAK
+				,ISNULL( DBL.R_E_C_N_O_, 0)  AS  NREGDBL
 		FROM  	%Table:SAL% SAL
 		JOIN %Table:DBL% DBL
 			ON  DBL.%NotDel% 
 			AND DBL.DBL_FILIAL 	= %xFilial:DBL%
 			AND DBL.DBL_GRUPO	= SAL.AL_COD
 			AND DBL.DBL_CC		= %Exp:_cCCusto% 
+		JOIN %Table:SAK% SAK
+			ON  SAK.%NotDel% 
+			AND SAK.AK_FILIAL 	= %xFilial:SAK%
+			AND SAK.AK_COD		= SAL.AL_APROV
 		WHERE 	SAL.%notDel% 
 			AND SAL.AL_FILIAL 	= %xFilial:SAL%
 			AND SAL.AL_DOCZR	= 'T'
@@ -95,11 +103,15 @@ BeGin Sequence
 			Loop
 		Endif 
 		SAL->(DbGoto((_cAliasPesq)->NREGSAL))
+		SAK->(DbGoto((_cAliasPesq)->NREGSAK))
+		DBL->(DbGoto((_cAliasPesq)->NREGDBL))
+
 		_cGrupo    	:= SAL->AL_COD
 		_cUserOri  	:= SAL->AL_USER 
 		_cAprovOri 	:= SAL->AL_APROV  
 		_cNivel    	:= SAL->AL_NIVEL
 		_cItGrp	  	:= SAL->AL_ITEM
+		_cTipoLim	:= SAK->AK_TIPO
 
         If _lFirstNiv
             _cAuxNivel := SAL->AL_NIVEL
@@ -114,18 +126,20 @@ BeGin Sequence
 		AAdd(_aGrvCmp, {"CR_APROV"	, _cAprovOri})
 		AAdd(_aGrvCmp, {"CR_STATUS"	, IIF(SAL->AL_NIVEL == _cAuxNivel  ,"02","01")})
 		AAdd(_aGrvCmp, {"CR_TOTAL"	, 0})
-		AAdd(_aGrvCmp, {"CR_EMISSAO", dDataRef})
+		AAdd(_aGrvCmp, {"CR_EMISSAO", _dDataRef})
 		AAdd(_aGrvCmp, {"CR_MOEDA"	, 0})
 		AAdd(_aGrvCmp, {"CR_TXMOEDA", 0})
 		AAdd(_aGrvCmp, {"CR_GRUPO"	, _cGrupo})
 		AAdd(_aGrvCmp, {"CR_ITGRP"	, _cItGrp})
 		AAdd(_aGrvCmp, {"CR_OBS"	, _cObs})
+		AAdd(_aGrvCmp, {"CR_TIPOLIM", _cTipoLim})  
+
 		If SCR->(FieldPos("CR_XDTRCLI")) > 0 .And. _cTipoSCR $ _cTpdocPar
 			AAdd(_aGrvCmp, {"CR_XDTRCLI", ZZR->ZZR_DTRCLI})
 		Endif 
 		Aadd (_aGrvSCR, _aGrvCmp)
 
-		If !Empty(_cAprovFixo) .And. SCR->CR_APROV == _cAprovFixo
+		If !Empty(_cAprovFixo) .And. _cAprovOri == _cAprovFixo
 			_lAprovFixo := .T.
 		Endif 
 		(_cAliasPesq)->( dbSkip() )
@@ -157,7 +171,7 @@ If Select((_cAliasPesq)) <> 0
 	(_cAliasPesq)->(DbCloseArea())
 	Ferase(_cAliasPesq+GetDBExtension())
 Endif 
-FWRestArea(aArea)
+FWRestArea(_aArea)
 Return _lRet 
 
 
@@ -199,6 +213,8 @@ Begin Sequence
 	AAdd(_aGrvCmp, {"CR_GRUPO"	, _cGrupo})
 	AAdd(_aGrvCmp, {"CR_ITGRP"	, _cItGrp})
 	AAdd(_aGrvCmp, {"CR_OBS"	, _cObs})
+	AAdd(_aGrvCmp, {"CR_TIPOLIM", "D"})
+
 	If SCR->(FieldPos("CR_XDTRCLI")) > 0 .And. _cTipoSCR $ _cTpdocPar
 		AAdd(_aGrvCmp, {"CR_XDTRCLI", ZZR->ZZR_DTRCLI})
 	Endif 
@@ -206,7 +222,6 @@ Begin Sequence
 End Sequence
 
 Return Nil
-
 
 
 
