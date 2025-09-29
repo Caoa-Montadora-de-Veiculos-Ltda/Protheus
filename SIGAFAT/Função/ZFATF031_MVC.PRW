@@ -1029,7 +1029,7 @@ Begin Sequence
 	ProcessMessage()
 
 	VV1->(DbSetOrder(2))
-	If !VV1->(MsSeek(FwxFilial("ZZR")+ZZR->ZZR_CHASSI))
+	If !VV1->(MsSeek(FwxFilial("VV1")+ZZR->ZZR_CHASSI))
 		Aadd(_aMsg, "Chassi não "+ZZR->ZZR_CHASSI+" não localizado na tabela de Veiculos !")
 		Break 
 	Endif
@@ -1042,7 +1042,7 @@ Begin Sequence
 	VVX->(DbSetOrder(1))  //VVX_FILIAL+VVX_CODMAR+VVX_SEGMOD
 	SA1->(DbSetOrder(1))
 	SB1->(DbSetOrder(1))
-	SA1->(MsSeek(FwXFilial("ZZR")+ZZR->ZZR_CODCLI+ZZR->ZZR_LOJCLI))
+	SA1->(MsSeek(FwXFilial("SA1")+ZZR->ZZR_CODCLI+ZZR->ZZR_LOJCLI))
 
 	if Empty(_cNatureza)
 		If !Empty(GetNewPar("MV_NATVEIS",""))

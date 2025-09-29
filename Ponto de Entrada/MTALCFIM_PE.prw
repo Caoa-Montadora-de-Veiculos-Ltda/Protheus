@@ -353,12 +353,12 @@ Local _olMot	                                                As OBJECT
     DEFINE SBUTTON FROM 050, 230 TYPE 2 ENABLE ACTION {|| _llBtOk := FWAlertNoYes("Deseja Sair sem informar a Rejeicao, referente Remessa", "Atencao"),If(_llBtOk == .T., _oDlg:End(),) } OF _oDlg
     Activate Dialog _oDlg Centered
 
-    _cMotivo := "Motivo da Rejeição por parte do Aprovador : "
+    _cRet := "Motivo da Rejeição por parte do Aprovador : "
     If Empty(_cMotivo) 
-        _cMotivo += "Aprovador optou por não colocar Motivo"
+        _cRet += "Aprovador optou por não colocar Motivo"
     Else 
-        _cMotivo += AllTrim(_cMotivo)   
+        _cRet += AllTrim(_cMotivo)   
     Endif 
-Return (_cMotivo)
+Return (_cRet)
 
 

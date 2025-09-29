@@ -33,23 +33,26 @@ Local _nPos 														As NUMERIC
 
 	For _nPos := 1 To Len(_aMenu)
 		//3-rejeitar / 5 bloquear /6-Estornar
-		If _nPos == 5 //.Or. _nPos == 6  Deixar aparecer tela estornar
+		//If _nPos == 5 //.Or. _nPos == 6  Deixar aparecer tela estornar
+		//Bloquear não mostrar
+		If ValType(_aMenu[_nPos,2]) == "C".And. _aMenu[_nPos,2] == "A094Bloqu"
 			Loop
-		//Trocar função 	
-		ElseIf _nPos == 3  //3-rejeitar
-			If _aMenu[_nPos,2] == "A094Rejeita"
-				_aMenu[_nPos,2]	:= "U_ZMTA094Rejeita()"
-			Endif 
+		//ElseIf _nPos == 3  //3-rejeitar
+		ElseIf ValType(_aMenu[_nPos,2]) == "C".And. _aMenu[_nPos,2] == "A094Rejeita"
+			_aMenu[_nPos,2]	:= "U_ZMTA094Rejeita()"
+		//ElseIf _nPos == 6  //3-rejeitar
+		ElseIf ValType(_aMenu[_nPos,2]) == "C".And. _aMenu[_nPos,2] == "A094VldEst"
+			_aMenu[_nPos,2]	:= "U_ZMTA094Estorna()"
 		Endif 
 
 		//Após acrescento quando visualizar  mais itens
-		If _aMenu[_nPos,1] == "VIsualizar"
+		If _aMenu[_nPos,1] == "VIsualizar" .And. ValType(_aMenu[_nPos,2]) == "A" 
 			_aMenu[_nPos,2] := Aclone(U_ZMTA094CarArray(_aMenu[_nPos,2])) 
 		Endif	
 		Aadd(_aRotina, _aMenu[_nPos] )
 	Next	 	
  	SetKey (VK_F2,{||U_ZGENALCA('SCR', SCR->(Recno()), 2 /*nOpcx*/, '',  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)})  //Aprovadores
- 	SetKey (VK_F3,{||U_ZMTA094D()})		//Visualizar Documento
+ 	SetKey (VK_F3,{||U_ZMTA094Dcto()})		//Visualizar Documento
 Return (_aRotina)
 
 
@@ -60,12 +63,15 @@ Local _nPos
 Local _aVar := _aSubMenu[Len(_aSubMenu)]  //Guardo o ultimo registro do menu
 
 	For _nPos := 1 To Len(_aSubMenu)
+		If "A097Visual" $ _aSubMenu[2,2]
+			_aSubMenu[2,2] := "U_ZMTA094Visual()"
+		Endif 
 		Aadd(_aRet, _aSubMenu[_nPos])
 	Next
-	Aadd(_aRet, Aclone(_aVar))
-	_nPos := Len(_aRet)
-	_aRet[_nPos,1]	:= "Docto Remessa"
-	_aRet[_nPos,2]	:= "U_ZMTA094D()"
+	//Aadd(_aRet, Aclone(_aVar))
+	//_nPos := Len(_aRet)
+	//_aRet[_nPos,1]	:= "Docto Remessa"
+	//_aRet[_nPos,2]	:= "U_ZMTA094Dcto()"
 	Aadd(_aRet, Aclone(_aVar))
 	_nPos := Len(_aRet)
 	_aRet[_nPos,1]	:= "Aprovadores"
@@ -101,15 +107,46 @@ Local _cMens 																	As CHARACTER
 Return Nil
 
 
+//Função que verificara se estornar pelo Padrão e ou customizado
+Function U_ZMTA094Estorna()
+Local _cTpdocRemessa   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
+Local _cMens 																	As CHARACTER
+	//Validar se for tipo de Remessa 
+	If SCR->CR_TIPO == _cTpdocRemessa
+		_cMens := "Para Remessa de Veículo não e permitido Estorno, verifica ADM Sistemas !"
+		FWAlertWarning(_cMens, "MTA094RO")
+		Return Nil
+	Else
+		A094VldEst()   //Função Padrão 
+	Endif 
+Return Nil
+
+
+//Função que verificara se estornar pelo Padrão e ou customizado
+Function U_ZMTA094Visual()
+Local _cTpdocRemessa   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
+	//Validar se for tipo de Remessa 
+	If SCR->CR_TIPO == _cTpdocRemessa
+		U_ZMTA094Dcto()
+	Else
+		//Private _cTela	  	:= "Solicitação Remessa de Veiculos "
+		//Private _cCadastro 	:= "Solicitação Remessa de Veiculos"
+		A097Visual(,,2)   //Função Padrão 
+	Endif 
+Return Nil
+
+
+
 //Função responsável por mostrar dcumento gerado na Remessa
-Function U_ZMTA094D()
+Function U_ZMTA094Dcto()
 Local _cAliasPesq  	:= GetNextAlias()										As CHARACTER
-Local _cNumDoc		:= AllTrim(SCR->CR_NUM)
-Local _cTipodoc 	:= AllTrim(SCR->CR_TIPO)										As CHARACTER
+Local _cNumDoc		:= AllTrim(SCR->CR_NUM)									As CHARACTER
+Local _cTipodoc 	:= AllTrim(SCR->CR_TIPO)								As CHARACTER
 Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
 
+Begin Sequence
 	If !_cTipodoc $ _cTpdocPar
-		Return Nil
+		Break
 	Endif 
 	
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
@@ -120,12 +157,17 @@ Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACT
 			AND ZZR.ZZR_NUM		= %Exp:_cNumDoc%
 	EndSql
 	If (_cAliasPesq)->(EOF()) .Or. (_cAliasPesq)->NREGZZR == 0
-		Return Nil 
+		Break 
 	Endif 
 	ZZR->(DbGoto((_cAliasPesq)->NREGZZR))
 	ZZR->(FWExecView('Aprovação Solicitacao de Remessa Veiculo','ZFATF031_MVC', MODEL_OPERATION_VIEW ))
-Return Nil
+End Sequence
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
 
+Return Nil
 
 
 

@@ -149,6 +149,11 @@ Begin Sequence
 		ORDER BY ZZR.ZZR_USUSOL, ZZR.ZZR_DTRCLI
 	EndSql 
 	If (_cAliasPesq)->(Eof()) 
+		_cMsg := "Nao existe dadoa para gerar Relatorio de Retorno Remessa para Usuario de "+_cUsuSolDe+ " Ate "+_cUsuSolAte
+		U_ZGenConOut( _cMsg, "ZFATR031")
+		If !_lJob
+			FWAlertWarning(_cMsg,"ATENCAO")
+		Endif 
 		Break
 	Endif 
     //Criar Colunas da Planilha
@@ -224,7 +229,7 @@ Begin Sequence
 
 		_cEmails    := AllTrim(UsrRetMail(_cUserSol))
 		If !Empty(_cEmails)
-	   		_cObsMail 	:= "ENVIO DA POSIÇÃO DE RETORNO REMESSA:   " + DtoC(date())
+	   		_cObsMail 	:= "ENVIO DA POSICAO DE RETORNO REMESSA:   " + DtoC(date())
 			_cHtml		:= ""
        		//-- REGISTRO DE HISTORICO (TABELA SZU)
 			_cHtml 		+= '<br>'
@@ -252,7 +257,7 @@ Begin Sequence
 	   		Aadd(_aAnexos, _cArquivo)
        		U_ZGENMAIL(	_cEmails, _cEmaicc, _cAssunto, _cHtml, _aAnexos, _lMsgErro, _lMsgOK, _cRotina, _cObsMail, _cReplyTo )                
 		Else 
-			_cMsg := "Não existe Email informado para o Solicitante codigo "+_cEmails+" o arquivo foi gerado em "+_cArquivo
+			_cMsg := "Nao existe Email informado para o Solicitante codigo "+_cEmails+" o arquivo foi gerado em "+_cArquivo
 			U_ZGenConOut( _cMsg, "ZFATR031")
 			If !_lJob
 				FWAlertWarning(_cMsg,"ATENCAO")
