@@ -1,0 +1,5 @@
+update szk020 set zk_nf = '000250448' , zk_serie = '9',
+zk_status = 'F' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ in ('479066',
+'479529',
+'479530',
+'479531');

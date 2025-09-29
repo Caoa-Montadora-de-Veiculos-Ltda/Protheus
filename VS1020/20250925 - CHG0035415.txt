@@ -1,0 +1,1 @@
+update vs1020 set vs1_numnfi = '000250448' , vs1_sernfi = '9' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '377531';
