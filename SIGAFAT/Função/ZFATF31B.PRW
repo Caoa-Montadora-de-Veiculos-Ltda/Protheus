@@ -256,7 +256,7 @@ Begin Sequence
 	_cEmailDest := _cEmails
 
 	_cHtml 			:= FMontaHtml( _cDoc, _cCodUsu )
-	_cEMailCopia 	:= "evandro.mariano@caoa.com.br, denilso.carvalho@caoa.com.br" //"" 	
+	_cEMailCopia 	:= "" //"evandro.mariano@caoa.com.br, denilso.carvalho@caoa.com.br" //"" 	
 	If _lSchedule
 		_lEnvia := U_ZGENMAIL(_cEmailDest, _cEMailCopia, _cAssunto, _cHtml, _aAnexos, _lMsgErro, _lMsgOK, _cRotina, _cObsMail, _cReplyTo)
 	Else
