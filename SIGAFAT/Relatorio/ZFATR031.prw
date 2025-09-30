@@ -92,6 +92,7 @@ Local _cMsg																								As Character
 
 Local _aCab			:= {}																				As Array
 Local _aAnexos    	:= {}																				As Array
+Local _aEnvio		:= {}																				As Array	
 
 Local _nDiasRef 	:= SuperGetMV( "CAOA_NFR18" ,,10) 													As Numeric 	//quantidade de dias para envio e-mail 			
 Local _nPos																								As Numeric
@@ -101,7 +102,6 @@ Local _lMsgOK 	 	:= .F.																				As Logical
 Local _lGerado																							As Logical
 
 Local _oFWMsExcel																						As Object
-
 
 Default _lJob       := If( IsBlind(),.T.,.F.)
 Default _aRet 		:= {}
@@ -175,8 +175,8 @@ Begin Sequence
 	aAdd(	_aCab, {"Status"			,1	,1}	)
 	aAdd(	_aCab, {"Dias"				,3	,1}	)
 
+	_aEnvio 	:= {}
 	(_cAliasPesq)->(DbGotop())
-	  
 	While (_cAliasPesq)->(!Eof()) 
 		_cUserSol := (_cAliasPesq)->ZZR_USUSOL
         //Criando o objeto que irá gerar o conteúdo do Excel
@@ -256,6 +256,7 @@ Begin Sequence
        		//-- Inclui Planilha gerada como anexo
 	   		Aadd(_aAnexos, _cArquivo)
        		U_ZGENMAIL(	_cEmails, _cEmaicc, _cAssunto, _cHtml, _aAnexos, _lMsgErro, _lMsgOK, _cRotina, _cObsMail, _cReplyTo )                
+			Aadd(_aEnvio, _cEmails)	
 		Else 
 			_cMsg := "Nao existe Email informado para o Solicitante codigo "+_cEmails+" o arquivo foi gerado em "+_cArquivo
 			U_ZGenConOut( _cMsg, "ZFATR031")
@@ -267,6 +268,18 @@ Begin Sequence
 		_oFWMsExcel:DeActivate()
 		FreeObj(_oFWMsExcel)
 	EndDo 	
+	If Len(_aEnvio) > 0
+		_cMsg := "Email's enviados para conferencia : "+ CRLF + CRLF
+		For _nPos := 1 To Len(_aEnvio)
+			_cMsg += _aEnvio[_nPos] + CRLF
+		Next 
+	Else 
+		_cMsg := "N�o existem pendencias para envio de email para conferencia : "+ CRLF
+	Endif 
+	U_ZGenConOut( _cMsg, "ZFATR031")
+	If !_lJob
+		FWAlertWarning(_cMsg,"ATENCAO")
+	Endif 
 End Sequence		
 If Select((_cAliasPesq)) <> 0
     (_cAliasPesq)->(DbCloseArea())
