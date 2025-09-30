@@ -28,39 +28,55 @@ Function U_MTALCFIM()
 Local _aDocto       := ParamIXB[1]                                          As ARRAY
 Local _dDataRef     := ParamIXB[2]                                          As Date
 Local _nOper        := ParamIXB[3]                                          As NUMERIC
-Local _cDocSF1      := ParamIXB[4]                                          As CHARACTER
 Local _lResiduo     := ParamIXB[5]                                          As LOGICAL
 Local _lRet         := .T.                                                  As LOGICAL
 
+Local _cDocSF1      := ParamIXB[4]                                          As CHARACTER
 Local _cTipoSCR     := ""                                                   As CHARACTER          
 Local _cDoc         := ""                                                   As CHARACTER
 Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
-Local _cGrupoApv   	:= AllTrim(SuperGetMv("CAOA_NFR10", .F., "000010"))		As CHARACTER
+Local _cGrupoApv   	:= AllTrim(SuperGetMv("CAOA_NFR10", .F., ""))		    As CHARACTER
+Local _cMens     
 
+Begin Sequence                                                            
+    //Tem que vir informado dcto
+    If ValType(_aDocto) <> "A"
+        _lRet   := .F.
+        _cMens  := "Inconsistencia encontrada, não esta verificando documento, comunique o Administrador de Sistemas"
+        FWAlertWarning(_cMens, "MTALCFIM")
+        Break
+    Endif 
     _cDoc := AllTrim(_aDocto[1])
     //Garantir que esteja pegando o dado corretamente
-    If ValType(_aDocto) == "A" .And. Len(_aDocto) > 1   
+    If Len(_aDocto) > 1   
         _cTipoSCR := _aDocto[2]
-    Endif         
-    If !Empty(_cTipoSCR) .And. _cTipoSCR $ _cTpdocPar 
-        _lRet := ZMTALCFIM1(_nOper, _cTipoSCR, _aDocto, _cDocSF1, _dDataRef, _lResiduo)
-    Endif 
+    Endif
+    //Somente realizar este processo se for para Remessa
+    If !Empty(_cTipoSCR) .And. !_cTipoSCR $ _cTpdocPar 
+        Break 
+    Endif     
+    _lRet := U_ZMTALCFIM(_nOper, _cTipoSCR, _aDocto, _cDocSF1, _dDataRef, _lResiduo)
     If _nOper == 5   //Caso seja estorno criar novo processo
         ZZR->(dbSetOrder(1))
-        If ZZR->(DbSeek(FwXFilial("ZZR")+_cDoc))
-	        If !U_ZGENSCR(ZZR->ZZR_NUM, _cTpdocPar, _cGrupoApv, ZZR->ZZR_OBS)
-                _cMens := "Não foi possivel gerar processo de Aprovacao !
-                Reclock("ZZR",.F.) 
-                ZZR->ZZR_OBSMOV     := _cMens +CRLF+ AllTrim(ZZR->ZZR_OBSMOV) 
-                ZZR->(MsUnlock())                
-		        Help( ,,"ATENCAO", , _cMens,1,0)
-	        Endif 
-        Endif
+        If !ZZR->(DbSeek(FwXFilial("ZZR")+_cDoc))
+            _cMens := "Não Localizado Remessa de Veiculo numero "+ _cDoc +" ! "
+	        FWAlertWarning(_cMens, "ATENCAO")  //deixar help padrão
+            Break 
+        Endif     
+	    If U_ZGENSCR(ZZR->ZZR_NUM, _cTpdocPar, _cGrupoApv, ZZR->ZZR_OBS)
+            _cMens := "Gerado novo processo de Aprovacao "+DtoC(Date)+" "+SubsTr(Time(),1,5) +" devido a estorno ! "
+        Else     
+            _cMens := "Não foi possivel gerar processo de Aprovacao "+DtoC(Date)+" "+SubsTr(Time(),1,5) +" devido a estorno ! "
+        Endif 
+        //Gravar OBSMOV 
+        U_ZFT31GRVO( _cMens)   //ZFAT31B
+	    FWAlertWarning(_cMens, "ATENCAO")  //deixar help padrão
     Endif 
+End Sequence    
 Return  _lRet
 
 
-/*/{Protheus.doc} ZMTALCFIM1
+/*/{Protheus.doc} ZMTALCFIM
 Função responsavel atualizar status do SCR e ZZR
 @type function
 @author 	DAC- Denilso
@@ -76,7 +92,7 @@ Função responsavel atualizar status do SCR e ZZR
 			aAdd(aLegenda, { "CR_STATUS=='06'", "BR_CANCEL",STR0025 }) //"Documento Rejeitado pelo usuário"
 			aAdd(aLegenda, { "CR_STATUS=='07'","BR_AMARELO", STR0057 }) //"Documento Rejeitado ou Bloqueado por outro usuário"
 /*/
-Static Function ZMTALCFIM1(_nOper, _cTipoSCR, _aDocto, _cDocSF1, _dDataRef, _lResiduo)
+Function U_ZMTALCFIM(_nOper, _cTipoSCR, _aDocto, _cDocSF1, _dDataRef, _lResiduo)
 Local _aAreaSCR     := SCR->(FwGetArea())                               As ARRAY
 Local _aAreaZZR     := ZZR->(FwGetArea())                               As ARRAY
 Local _aObs         := {}                                               As ARRAY
@@ -88,12 +104,15 @@ Local _lRet         := .F.                                              As LOGIC
 Local _lFirstNiv    := .T.                                              As LOGICAL
 Local _lFirstNiv2   := .T.                                              As LOGICAL
 Local _lPendente    := .F.                                              As LOGICAL    
+Local _lZZR         := .T.                                              As LOGICAL
 
 Local _cAuxNivel    := " "                                              As CHARACTER
 Local _cStatus      := ""                                               As CHARACTER
 Local _cStatusZZR   := ""                                               As CHARACTER
 Local _cDescStatus  := ""                                               As CHARACTER
-
+Local _cMotivo      := ""                                               As CHARACTER
+Local _nRegSCR      := 0                                                As NUMERIC        
+Local _nRegRejeita  := 0                                                As NUMERIC
 Local _nPos                                                             As NUMERIC
 
 Local _dDataLib     := CtoD(Space(08))                                  As DATE
@@ -104,25 +123,31 @@ Begin Sequence
     If !SCR->(MsSeek(FwXFilial("SCR")+_cTipoSCR+_cDoc))
         If _nOper == 5  //quando for extorno não existira o SCR posso retornar .T.
             _lRet := .T.
+            _lZZR := .F. //indica que não localizou Remessa não ha como gravar observações
         Endif 
         Break 
     Endif 
+    //se não localizar e ou estiver com o Status Cancelado não prossegue
     ZZR->(dbSetOrder(1))
-    If !ZZR->(DbSeek(FwXFilial("ZZR")+_cDoc)) .Or. ZZR->ZZR_STATUS == "8"  //se não localizar e ou estiver com o Status Cancelado não prossegue
-        Aadd(_aObs, "Não localizou documento "+_cDoc+", ou Status cancelado" )
+    If !ZZR->(DbSeek(FwXFilial("ZZR")+_cDoc))    
+        Aadd(_aObs, "Não localizou documento "+_cDoc+", tentando realizar controle de Alçada Ponto de Entrada [MTALCFIM]" )
+        _lZZR := .F. //indica que não localizou Remessa não ha como gravar observações
+        Break
+    ElseIf ZZR->ZZR_STATUS == "8"
+        Aadd(_aObs, "Documento "+_cDoc+", Cancelado, tentando realizar controle de Alçada Ponto de Entrada [MTALCFIM]" )
         Break
     Endif
-        // Configuracao padrao MATA097 Aprovacao de Compras:
-        // Para o tipo de WF == "PC"
-        // CR_STATUS== "01" Bloqueado p/ sistema (aguardando outros niveis)
-        // CR_STATUS== "02" Aguardando Liberacao do usuario
-        // CR_STATUS== "03" Pedido Liberado pelo usuario
-        // CR_STATUS== "06" Pedido Bloqueado pelo usuario
-        // CR_STATUS== "05" Pedido Liberado por outro usuario
-        //3 rejeitar 
-        //5 bloquear
-        //6-Estornar
 
+    // Configuracao padrao MATA097 Aprovacao de Compras:
+    // Para o tipo de WF == "PC"
+    // CR_STATUS== "01" Bloqueado p/ sistema (aguardando outros niveis)
+    // CR_STATUS== "02" Aguardando Liberacao do usuario
+    // CR_STATUS== "03" Pedido Liberado pelo usuario
+    // CR_STATUS== "06" Pedido Bloqueado pelo usuario
+    // CR_STATUS== "05" Pedido Liberado por outro usuario
+    //3 rejeitar 
+    //5 bloquear
+    //6-Estornar
 
     _aStatus  := {}
     Aadd(_aStatus,{"",""})             //Bloqueado
@@ -179,6 +204,7 @@ Begin Sequence
 
             Case SCR->CR_STATUS == "06"
                 _cStatus        := "7"              //Rejeitado
+                _nRegRejeita    := SCR->(RecNo())                                                       
                 Aadd(_aObs,"REJEITADO PELO APROVADOR "+SCR->CR_USER+" EM "+DtoC(SCR->CR_DATALIB)+" "+SubsTr(Time(),1,5))  
             Case SCR->CR_STATUS == "02"
                 _lScr := ZPesqNivel( _cDoc, _cTipoSCR, SCR->CR_NIVEL)
@@ -196,6 +222,7 @@ Begin Sequence
         EndCase
         If !Empty(SCR->CR_DATALIB)
             _dDataLib := SCR->CR_DATALIB
+            Aadd(_aObs, "Finalizado processo de Alcadas de Aprovacao " )
         Else
             _lPendente := .T.
         Endif  
@@ -208,21 +235,38 @@ Begin Sequence
     _nPos := Ascan( _aStatus,{|x| AllTrim(x[1]) == AllTrim(_cStatus)})
     _cStatusZZR     := _aStatus[ _nPos,1 ] //Somo mais um para não dar erro se estiver zerado
     _cDescStatus    := _aStatus[ _nPos,2 ] //Somo mais um para não dar erro se estiver zerado
-    Aadd(_aObs, "Status aTUAL "+_cStatusZZR+"-"+_cDescStatus )
+    Aadd(_aObs, "Status Atual "+_cStatusZZR+"-"+_cDescStatus+" Controle de Alçada" )
     Reclock("ZZR",.F.) 
     If !Empty(_dDataLib) .Or. _cStatus == "7"  //_nOper = 7
 	    ZZR->ZZR_DTAPRV		:= Date()
-	    ZZR->ZZR_HRAPRV		:= SubsTr(Time(),1,5)  
-        If !_lPendente  .And. _cStatus <> "7" //Não existe masi nivel
-            ZZR->ZZR_DTLIB  := Date()   //Atualizar data AProvação ou rejeição 
-            ZZR->ZZR_HRLIB  := SubsTr(Time(),1,5)    //Atualizar data AProvação ou rejeição 
+	    ZZR->ZZR_HRAPRV		:= SubsTr(Time(),1,5)
+        If ZZR->(FieldPos("ZZR_USUALT")) > 0  
+		    ZZR->ZZR_USUALT	    := RetCodUsr()
+		    ZZR->ZZR_DTALT 	    := Date()
+		    ZZR->ZZR_HSALT	    := SubsTr(Time(),1,5)
+        Endif     
+        If !_lPendente   //_cStatus <> "7" //Não existe masi nivel
+            If _cStatus <> "7"
+                ZZR->ZZR_DTLIB  := Date()   //Atualizar data AProvação ou rejeição 
+                ZZR->ZZR_HRLIB  := SubsTr(Time(),1,5)    //Atualizar data AProvação ou rejeição 
+            Endif
             ZZR->ZZR_STATUS := _cStatusZZR
         Endif     
     Endif
-    For _nPos := 1 To Len(_aObs)
-        ZZR->ZZR_OBSMOV     := Upper(_aObs[_nPos]) +CRLF+ AllTrim(ZZR->ZZR_OBSMOV) 
-    Next
     ZZR->(MsUnlock())
+
+	If _cStatus == "7" 
+		_cMotivo := U_ZMTALCFMotivo()
+        Aadd(_aObs, _cMotivo )
+        If _nRegRejeita > 0 
+            _nRegSCR    := SCR->(RecNo()) //não perder o ponteiro
+            SCR->(DbGoto(_nRegRejeita))
+            RecLock('SCR',.F.)
+            SCR->CR_OBS	:= Upper(_cMotivo)+ CRLF + CRLF +AllTrim(SCR->CR_OBS)
+            SCR->(MsUnlock())
+            SCR->(DbGoto(_nRegSCR))
+        Endif 
+	Endif 	
 
     //Verifica se precisa enviar e-mail para solicitante
     //If _lPendente .And. _cStatus <> "7"
@@ -230,9 +274,20 @@ Begin Sequence
     //Endif     
     _lRet := .T.
 End Sequence
+//Caso tenha observações para serem gravadas
+If Len(_aObs) > 0
+    For _nPos := 1 To Len(_aObs)
+        _cMens := Upper(_aObs[_nPos]) + CRLF 
+    Next
+    If _lZZR //se localizou a remessa
+        //Gravar OBSMOV 
+        U_ZFT31GRVO( _cMens)   //ZFAT31B
+    Endif 
+    FWAlertWarning(_cMens, "MTALCFIM")
+Endif
+
 FWRestArea(_aAreaSCR)
 FWRestArea(_aAreaZZR)
-
 Return _lRet
 
 
@@ -275,5 +330,35 @@ Endif
 
 Return _lRet
 
+
+
+/*/{Protheus.doc} ZFNumZZR
+Tela para informar o motivo de Rejeição.@type function
+@author 	DAC- Denilso
+@since 		12/07/2025
+@version 	1.0
+@obs		
+/*/
+Function U_ZMTALCFMotivo()
+Local _cMotivo := Space(150)                                    As CHARACTER
+Local _llBtOk  := .F.                                           As LOGICAL
+Local _oDlg	                                                    As OBJECT
+Local _olMot	                                                As OBJECT
+
+    DEFINE MSDIALOG _oDlg FROM 150, 180 To 285, 700 TITLE "Motivo de Rejeição "PIXEL
+    @ 010,007 Say "Motivo :" OF _oDlg PIXEL
+    @ 020,007 MSGET _olMot VAR _cMotivo PICTURE "@!" SIZE 250,11 	PIXEL
+
+    DEFINE SBUTTON FROM 050, 200 TYPE 1 ENABLE ACTION {|| If(Empty(_cMotivo), MsgStop("O campo 'Motivo' é obrigatório para rejeitar Remessa!"), _oDlg:End()) } OF _oDlg
+    DEFINE SBUTTON FROM 050, 230 TYPE 2 ENABLE ACTION {|| _llBtOk := FWAlertNoYes("Deseja Sair sem informar a Rejeicao, referente Remessa", "Atencao"),If(_llBtOk == .T., _oDlg:End(),) } OF _oDlg
+    Activate Dialog _oDlg Centered
+
+    _cRet := "Motivo da Rejeição por parte do Aprovador : "
+    If Empty(_cMotivo) 
+        _cRet += "Aprovador optou por não colocar Motivo"
+    Else 
+        _cRet += AllTrim(_cMotivo)   
+    Endif 
+Return (_cRet)
 
 

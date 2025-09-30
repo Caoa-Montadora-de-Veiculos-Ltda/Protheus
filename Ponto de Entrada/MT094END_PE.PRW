@@ -9,40 +9,52 @@ Doc. Origem:
 Solicitante:            Compras
 Uso......:              CAOA Montadora de Veiculos
 Obs......: 
+                        O ponto de entrada MT094END trás as seguintes informações: Número do Documento, Tipo do Documento, 
+                        Operação que está sendo executada (Aprovação, Transferência e/ou Superior) e filial do documento 
+                        com controle de alçadas, para serem usadas conforme necessidade do usuário. O mesmo não possui retorno 
+                        e tem por finalidade somente mostrar as informações.
+                        DAC -Denilso - 24/09/2025 
+                        Ajustado para não validar tipo ligado a solicitação de Remessa tipo = ZR
 =======================================================================================================
 */
  
 User Function MT094END()
-
-   Local aArea	      := GetArea()
-   Local cTipo       := PARAMIXB[2]
-   Local nOpc        := PARAMIXB[3]
-	Local lOk         := .T.
-	Local cXML        := ""
-	Local cWSRetorno  := ""
-	Local cResposta   := ""
-	Local oXML        := nil
-	Local cErro       := ""
-	Local cAviso      := ""
-   Local cMailDestino := "caoa_totvs_tst@caoa.com.br"
-   Local cMailCopia	:= ""
-   Local cAssunto	:= "Aprovacao - Pedido de Compra"
-   Local cHtml	:= ""
-   Local aAttach := {}
-   Local lMsgErro := .T.  
-   Local lMsgOK	:= .F.
-   Local cRotina := "MT094END"
-   Local cObservacao := ""
-   Local cReplyTo := ""
-	Local oWsdl       := TWsdlManager():New()
-	Local cURLFluig   := GetMV("ES_XFLUIG5",,"https://caoa-fluig.totvscloud.com.br/webdesk/ECMWorkflowEngineService?wsdl")
-	Private cFUsuario := GetMV("ES_XFLUIG1",,"integrador")
-	Private cFSenha   := GetMV("ES_XFLUIG2",,"integrador")
-	Private cFEmpresa   := GetMV("ES_XFLUIG4",,"1")
-	Private cFIdUsuario := GetMV("ES_XFLUIG3",,"integrador")
-	Private cFNumFluig  := Alltrim(PARAMIXB[1])  //Determina o processo se pedido ou solicitacao.
-	Private cFMensagem  := "Pedido cancelado pelo Usuario Protheus"
-
+Local aArea	      := GetArea()
+Local cTipo       := PARAMIXB[2]
+Local nOpc        := PARAMIXB[3]
+Local lOk         := .T.
+Local cXML        := ""
+Local cWSRetorno  := ""
+Local cResposta   := ""
+Local oXML        := nil
+Local cErro       := ""
+Local cAviso      := ""
+Local cMailDestino := "caoa_totvs_tst@caoa.com.br"
+Local cMailCopia	:= ""
+Local cAssunto	:= "Aprovacao - Pedido de Compra"
+Local cHtml	:= ""
+Local aAttach := {}
+Local lMsgErro := .T.  
+Local lMsgOK	:= .F.
+Local cRotina := "MT094END"
+Local cObservacao := ""
+Local cReplyTo := ""
+Local oWsdl       := TWsdlManager():New()
+Local cURLFluig   := GetMV("ES_XFLUIG5",,"https://caoa-fluig.totvscloud.com.br/webdesk/ECMWorkflowEngineService?wsdl")
+	
+Private cFUsuario := GetMV("ES_XFLUIG1",,"integrador")
+Private cFSenha   := GetMV("ES_XFLUIG2",,"integrador")
+Private cFEmpresa   := GetMV("ES_XFLUIG4",,"1")
+Private cFIdUsuario := GetMV("ES_XFLUIG3",,"integrador")
+Private cFNumFluig  := Alltrim(PARAMIXB[1])  //Determina o processo se pedido ou solicitacao.
+Private cFMensagem  := "Pedido cancelado pelo Usuario Protheus"
+ 
+   //Validar se For Remessa sair 
+   If cTipo == "ZR"
+      SetKey (VK_F2,{||})
+      SetKey (VK_F3,{||})
+      Return lOk
+   Endif 
     If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
       If (alltrim(cTipo) = 'IP' .OR. alltrim(cTipo) = 'PC' .OR. alltrim(cTipo) = 'CP') .and. ( nOpc = 1 .or. nOpc = 5 .or. nOpc = 6 ) //Aprova, Rejeita ou bloqueia
          IF alltrim(cTipo) = 'CP'
@@ -60,11 +72,8 @@ User Function MT094END()
          ENDIF
 
          Begin Sequence
-
          //Linha nova
          oWsdl:lSSLInsecure := .T.
-
-
             If  Empty(cFNumFluig) 
                U_ZFLUIF02(cEmpAnt,cFilAnt)
                Break  //Ignora na inclusao
