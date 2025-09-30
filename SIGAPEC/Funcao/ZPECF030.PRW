@@ -293,7 +293,7 @@ Begin Sequence
 	FaMyBar(Self:oPanelDados, , , {{1, "Pedido de Compras"		, {||ZPECF30CMP()},"PEDIDO"}}	, 	, .F., .F.)	 
 	FaMyBar(Self:oPanelDados, , , {{2, "Listagem Entrada/Saida"	, {||ZPECF30KAR()},"FATIMG32"}}	, 	, .F., .F.)	 
 	FaMyBar(Self:oPanelDados, , , {{3, "Invoice"				, {||ZPECF30INV()},"AVIAO"}}	,  	, .F., .F.)	 				  
-  	FaMyBar(Self:oPanelDados, , , {{4, "OrÃ§amento"				, {||ZPECF30ORC()},"PRECO"}} ,  	, .F., .F.)	 
+  	FaMyBar(Self:oPanelDados, , , {{4, "Orçamento"				, {||ZPECF30ORC()},"PRECO"}} ,  	, .F., .F.)	 
 	FaMyBar(Self:oPanelDados, , , {{5, "Picking"				, {||ZPECF30PIK()},"TMSIMG32"}}	,   , .F., .F.)	 
   	FaMyBar(Self:oPanelDados, , , {{6, "Saldo WIS"				, {||ZPECF30WIS()},"CONTAINR"}} ,  	, .F., .F.)	 
 
@@ -319,7 +319,7 @@ Begin Sequence
 	Self:oArea:SetColSplit(COL_CENTER, CONTROL_ALIGN_LEFT)
 
 	// visualizaÃ§Ã£o do planejamento
-	Self:oArea:Addwindow(COL_CENTER, WND_VIS, "Consulta de PeÃ§as ", 70, .T., .F.) 
+	Self:oArea:Addwindow(COL_CENTER, WND_VIS, "Consulta de Peças ", 70, .T., .F.) 
 	Self:oPanelBrowse := Self:oArea:GetWinPanel(COL_CENTER, WND_VIS)
 
 //	Self:oArea:AddWindow(COL_CENTER, WND_BROWSE, "Relacionamento", 25, .T., .F.)
@@ -343,7 +343,7 @@ Begin Sequence
     //tabela temporaria
     Self:_OBrPlan:=FWMBrowse():New(Self:oPanelBrowse)
     Self:_OBrPlan:SetTemporary(.T.) //Indica que o Browse utiliza tabela temporÃ¡ria
-    //descriÃ§Ã£o do browse
+    //Descrição do browse
    // Self:_OBrPlan:SetDescription('Consulta Produto Saldos')
     //tabela temporaria
     Self:_OBrPlan:SetAlias(_cAliasPlan)
@@ -412,7 +412,7 @@ Begin Sequence
 	
 	oColumn := FWBrwColumn():New()
 	oColumn:SetData({||_aPrdREL[_oBrRelac:nAt,DATA_CODPRD]})
-	oColumn:SetTitle("CÃ³digo Produto") 
+	oColumn:SetTitle("Código Produto") 
 	oColumn:SetSize(15)
 	oColumn:SetDecimal(2)
 	//oColumn:SetPicture("@!")
@@ -420,7 +420,7 @@ Begin Sequence
 
 	oColumn := FWBrwColumn():New()
 	oColumn:SetData({||_aPrdREL[_oBrRelac:nAt,DATA_DESPRD]})
-	oColumn:SetTitle("DescriÃ§Ã£o Produto") 
+	oColumn:SetTitle("Descrição Produto") 
 	oColumn:SetSize(15)
 	oColumn:SetDecimal(2)
 	//oColumn:SetPicture("@!")
@@ -520,14 +520,14 @@ Begin Sequence
 
 	oColumn := FWBrwColumn():New()
 	oColumn:SetData({||_aDetalhe[_oBrDetalhe:nAt,DATA_DETDESC]})
-	oColumn:SetTitle("DescriÃ§Ã£o" ) 
+	oColumn:SetTitle("Descrição" ) 
 	oColumn:SetSize(15)
 	oColumn:SetPicture("@!")
 	_oBrDetalhe:SetColumns({oColumn})
 
 	oColumn := FWBrwColumn():New()
 	oColumn:SetData({||_aDetalhe[_oBrDetalhe:nAt,DATA_DETREF]})
-	oColumn:SetTitle("ConteÃºdo" ) 
+	oColumn:SetTitle("Conteúdo" ) 
 	oColumn:SetSize(30)
 	oColumn:SetPicture("@!")
 	_oBrDetalhe:SetColumns({oColumn})
@@ -827,7 +827,7 @@ Begin Sequence
 	CursorArrow()
 	CursorWait()
 	aCoors := FWGetDialogSize(oMainWnd)
-	DEFINE MSDIALOG Self:oDlg TITLE "PEÃ‡AS" ; 
+	DEFINE MSDIALOG Self:oDlg TITLE "PEÇAS" ; 
 		    FROM aCoors[1],aCoors[2] TO aCoors[3],aCoors[4] ;
           OF oMainWnd COLOR "W+/W" STYLE nOR(WS_VISIBLE,WS_POPUP) PIXEL
 
@@ -990,12 +990,12 @@ Begin Sequence
   	If ValType(_aColuna) <> "A" .or. Len(_aColuna) == 0
   		_aColuna := {}
   		Aadd(_aColuna, {"Filial"		,"TRB_FILIAL"	,"C",Len(SB1->B1_FILIAL)	,00	,"@!" })
-  		Aadd(_aColuna, {"ArmazÃ©m"		,"TRB_LOCAL"	,"C",Len(SB1->B1_LOCPAD)	,00	,"@!" })
-  		Aadd(_aColuna, {"Nome ArmazÃ©m"	,"TRB_NOMELO"	,"C",Len(NNR->NNR_DESCRI)	,00	,"@!" })
+  		Aadd(_aColuna, {"Armazém"		,"TRB_LOCAL"	,"C",Len(SB1->B1_LOCPAD)	,00	,"@!" })
+  		Aadd(_aColuna, {"Nome Armazém"	,"TRB_NOMELO"	,"C",Len(NNR->NNR_DESCRI)	,00	,"@!" })
   		Aadd(_aColuna, {"Qtde"			,"TRB_QTDE" 	,"N",TamSx3("B2_QATU")[1]	,02	,"@E 9999,999,999.99" })
-  		Aadd(_aColuna, {"OrÃ§amento"		,"TRB_ORC" 		,"N",TamSx3("B2_QATU")[1]	,02	,"@E 9999,999,999.99" })
+  		Aadd(_aColuna, {"Orçamento"		,"TRB_ORC" 		,"N",TamSx3("B2_QATU")[1]	,02	,"@E 9999,999,999.99" })
   		Aadd(_aColuna, {"Picking"		,"TRB_PICKIN" 	,"N",TamSx3("B2_QATU")[1]	,02	,"@E 9999,999,999.99" })
-  		Aadd(_aColuna, {"DisponÃ­vel"	,"TRB_SALDOE"	,"N",TamSx3("B2_QATU")[1]	,02	,"@E 9999,999,999.99" })
+  		Aadd(_aColuna, {"Disponível"	,"TRB_SALDOE"	,"N",TamSx3("B2_QATU")[1]	,02	,"@E 9999,999,999.99" })
   	Endif	
 	//dados para tabela temporária
 	//reorganizar posis rsta colocado como acols de browse
@@ -1004,7 +1004,7 @@ Begin Sequence
 						_aColuna[_nPos,3],;	//tipo de compo
 						_aColuna[_nPos,4],;	//tamanho do campo						
 						_aColuna[_nPos,5],;	//decimal
-						_aColuna[_nPos,1],;	//DescriÃ§Ã£o
+						_aColuna[_nPos,1],;	//Descrição
 						_aColuna[_nPos,6];	//pict
 						})												  
 	Next
@@ -1023,7 +1023,7 @@ Begin Sequence
 		If File(_cIndice1+OrdBagExt())
 			FErase(_cIndice1+OrdBagExt())
 			EndIf
-		//A função dbUseArea abre uma tabela de dados na Ã¡rea de trabalho atual ou na primeira Ã¡rea de trabalho disponÃ­vel
+		//A função dbUseArea abre uma tabela de dados na Ã¡rea de trabalho atual ou na primeira Ã¡rea de trabalho Disponível
 		DbUseArea(.T.,,_cAliasPlan,_cAliasPlan,.F.,.F.)
 		//A função IndRegua cria um í­ndice temporário para o alias especificado, podendo ou não ter um filtro
 		IndRegua(_cAliasPlan, _cIndice1, "TRB_LOCAL+TRB_FILIAL"	,,, "Armazém...")
@@ -1306,12 +1306,12 @@ Return .T.
 Static Function PesqAXLS(oPanelVis)
 Local _cTipoArq	 := "Arquivos Texto (*.XLS)     | *.XLS |"
 Local _cDirXls    := AllTrim(SuperGetMV( "IQA_XLSIORI"  ,,"Planejamento\xls" ))       //processamento
-//Local _cArqXLS	:= 	cGetFile(_cTipoArq,"Selecione o arquivo que serÃ¡ analisado.",0,"SERVIDOR\"+_cDirXls,.T.,GETF_LOCALFLOPPY + GETF_LOCALHARD + GETF_NETWORKDRIVE )
+//Local _cArqXLS	:= 	cGetFile(_cTipoArq,"Selecione o arquivo que será analisado.",0,"SERVIDOR\"+_cDirXls,.T.,GETF_LOCALFLOPPY + GETF_LOCALHARD + GETF_NETWORKDRIVE )
 Local _cArqXLS	:= 	""
 
 Begin Sequence
 
-		_cArqXLS := cGetFile(_cTipoArq,"Selecione o arquivo que serÃ¡ analisado.",0,_cDirXls,.T.,GETF_LOCALFLOPPY + GETF_LOCALHARD , )
+		_cArqXLS := cGetFile(_cTipoArq,"Selecione o arquivo que será analisado.",0,_cDirXls,.T.,GETF_LOCALFLOPPY + GETF_LOCALHARD , )
 
 		If !Empty(_cArqXLs)
 			oOle:= TOleContainer():New( 2, 2,560 ,284 ,oPanelVis,.T.,_cArqXLS )
@@ -1358,7 +1358,7 @@ Begin Sequence
     	SX1->X1_PRESEL := 1
 	Endif
 
-  	Aadd(_aHelpPor,{ "Informar cÃ³digo do Produto     ",;
+  	Aadd(_aHelpPor,{ "Informar Código do Produto     ",;
     	             ""})
   	//Aadd(_aHelpPor,{ "Mostrar todas as Filiais       ",;
     //	             "1=Sim 2=NÃ£o"})
@@ -1912,7 +1912,7 @@ Begin Sequence
 		_dDataCMP := StoD((_cAliasPesq)->DATA_CMP)
 	Endif		
 	(_cAliasPesq)->(DbCloseArea())
-	//Procurar PreÃ§o de Venda
+	//Procurar Preço de Venda
 	_cData := DtoS(Date())
     BeginSql Alias _cAliasPesq
         SELECT 	DA1_PRCVEN 
@@ -1994,7 +1994,7 @@ Begin Sequence
 	_aDetalhe 	:= {}
 	Aadd(_aDetalhe,{"Cod.  Produto"		, _cCodProd})
 	Aadd(_aDetalhe,{"Desc. Produto"		, SB1->B1_DESC})
-	Aadd(_aDetalhe,{"Data InclusÃ£o"		, DtoC(SB1->B1_XDTINC)})
+	Aadd(_aDetalhe,{"Data Inclusão"		, DtoC(SB1->B1_XDTINC)})
 	Aadd(_aDetalhe,{"Ultima Compra"		, DtoC(_dDataCMP) })
 	Aadd(_aDetalhe,{"Ultima Venda"		, DtoC(_dDataFAT) })
 	Aadd(_aDetalhe,{"Dias sem movto"	, Transform(_nDiasFat		, "@E 999,999,999,999" )})
@@ -2002,7 +2002,7 @@ Begin Sequence
 	Aadd(_aDetalhe,{"Minimo Venda"		, Transform(SB1->B1_LOTVEN	,PesqPict("SB1","B1_LOTVEN") )})
 	Aadd(_aDetalhe,{"Saldo Wis BAR"		, Transform(_nSaldoWis01	,PesqPict("SB2","B2_QATU") )})
 	Aadd(_aDetalhe,{"Saldo Wis FDR"		, Transform(_nSaldoWis11	,PesqPict("SB2","B2_QATU") )})
-	Aadd(_aDetalhe,{"PreÃ§o de Venda"	, Transform(_nValTab		, "@E 999,999,999.99")})
+	Aadd(_aDetalhe,{"Preço de Venda"	, Transform(_nValTab		, "@E 999,999,999.99")})
 	_lRetUsu :=  U_ZGENUSER( RetCodUsr() ,"ZPECF30DET" ,.F.)
 	//somente se possuir alteração
 	If _lRetUsu
@@ -2106,7 +2106,7 @@ Return Nil
 
 
 /*/{Protheus.doc} ZPECF30RE
-//Modificar cÃ³digo de pesquisa com duplo click
+//Modificar Código de pesquisa com duplo click
 @author DAC denilso
 @since 01/06/2023
 @version 1.0

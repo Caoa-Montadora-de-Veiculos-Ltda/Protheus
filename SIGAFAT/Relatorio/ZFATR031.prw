@@ -229,7 +229,7 @@ Begin Sequence
 
 		_cEmails    := AllTrim(UsrRetMail(_cUserSol))
 		If !Empty(_cEmails)
-	   		_cObsMail 	:= "ENVIO DA POSICAO DE RETORNO REMESSA:   " + DtoC(date())
+   		_cObsMail 	:= "ENVIO DA POSICAO DE RETORNO REMESSA:   " + DtoC(date())
 			_cHtml		:= ""
        		//-- REGISTRO DE HISTORICO (TABELA SZU)
 			_cHtml 		+= '<br>'
@@ -259,7 +259,7 @@ Begin Sequence
 			Aadd(_aEnvio, _cEmails)	
 		Else 
 			_cMsg := "Nao existe Email informado para o Solicitante codigo "+_cEmails+" o arquivo foi gerado em "+_cArquivo
-			U_ZGenConOut( _cMsg, "ZFATR031")
+		U_ZGenConOut( _cMsg, "ZFATR031")
 			If !_lJob
 				FWAlertWarning(_cMsg,"ATENCAO")
 			Endif 
@@ -274,7 +274,7 @@ Begin Sequence
 			_cMsg += _aEnvio[_nPos] + CRLF
 		Next 
 	Else 
-		_cMsg := "Não existem pendencias para envio de email para conferencia : "+ CRLF
+		_cMsg := "Nï¿½o existem pendencias para envio de email para conferencia : "+ CRLF
 	Endif 
 	U_ZGenConOut( _cMsg, "ZFATR031")
 	If !_lJob

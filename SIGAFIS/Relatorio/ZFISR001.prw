@@ -13,13 +13,14 @@ Uso......:
 Obs......:
 =====================================================================================
 */
+
 User Function ZFISR001() // u_ZFISR001()
 
-	Local aOpcRadio	:= {	"RelatÃ³rio Notas Fiscais de Entrada (Excel)"	,;
-							"RelatÃ³rio Notas Fiscais de Saida (Excel)"		}
+	Local aOpcRadio	:= {	"Relatório Notas Fiscais de Entrada (Excel)"	,;
+							"Relatório Notas Fiscais de Saida (Excel)"		}
 	Private nRadio	:=	1
 
-	DEFINE MSDIALOG opPar TITLE "RelatÃ³rios de ConferÃªncia" FROM 100,0 TO 300,400 PIXEL of oMainWnd STYLE DS_MODALFRAME
+	DEFINE MSDIALOG opPar TITLE "Relatórios de Conferência" FROM 100,0 TO 300,400 PIXEL of oMainWnd STYLE DS_MODALFRAME
 
 	oRadio1:=tRadMenu():New( 010	,010	,aOpcRadio		,{|u|if(PCount()>0,nRadio:=u,nRadio)}	,opPar	,,,,,,,	,290	,50,,,,.T.	)
 	oBotao2:=tButton():New(  070	,030	,"Imprimir"		,opPar	,{|| zSelect(nRadio)   }		,050	,011	,,,,.T.	) // "Imprimir"
@@ -53,16 +54,16 @@ Static Function zSelect(nRadio)
 
 	If nRadio == 1
 		If Pergunte( cPergR1	,.T.	)
-			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F.,)
+			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F., GETF_RETDIRECTORY + GETF_LOCALHARD)
 			If !Empty(cArquivo)
-				Processa({|| zRel0001(cArquivo)}	,"Gerando RelatÃ³rio de Notas Fiscais de Entrada..."	)
+				Processa({|| zRel0001(cArquivo)}	,"Gerando Relatório de Notas Fiscais de Entrada..."	)
 			EndIf
 		EndIf
 	Else
 		If Pergunte( cPergR2	,.T.	)
-			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F.,)
+			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F., GETF_RETDIRECTORY + GETF_LOCALHARD)
 			If !Empty(cArquivo)
-				Processa({|| zRel0002(cArquivo)}	,"Gerando RelatÃ³rio de Notas Fiscais de SaÃ­da..."	)
+				Processa({|| zRel0002(cArquivo)}	,"Gerando Relatório de Notas Fiscais de Saí­da..."	)
 			EndIf
 		EndIf
 	EndIf
@@ -88,8 +89,8 @@ Static Function zRel0001(cArquivo)
 	Local cTMPCanc		:= GetNextAlias()
 	Local cAba1			:= "Notas Fiscais de Entrada"
 	Local cAba2			:= "Notas Fiscais Canceladas"
-	Local cTabela1		:= "RelaÃ§Ã£o de Notas Fiscais de Entrada"
-	Local cTabela2		:= "RelaÃ§Ã£o de Notas Fiscais Canceladas"
+	Local cTabela1		:= "Relação de Notas Fiscais de Entrada"
+	Local cTabela2		:= "Relação de Notas Fiscais Canceladas"
 	Local cDescTipo		:= ""
 	Local cLogInc		:= ""
 	Local cLogAlt		:= ""
@@ -119,7 +120,7 @@ Static Function zRel0001(cArquivo)
 	Local nTotal 		:= 0
 
 	//If !ApOleClient( "MSExcel" )
-//		MsgAlert( "Microsoft Excel nÃ£o instalado!!" )
+//		MsgAlert( "Microsoft Excel Não instalado!!" )
 //		Return
 //	EndIf
 
@@ -321,11 +322,11 @@ Static Function zRel0001(cArquivo)
 	(cAliasTRB)->(dbGoTop())
 	If (cAliasTRB)->(!Eof())
 
-		// Criando o objeto que irÃ¡ gerar o conteÃºdo do Excel.
+		// Criando o objeto que irá gerar o conteúdo do Excel.
 		oFWMsExcel := FWMSExcelEx():New()
 
 		// Aba 01
-		oFWMsExcel:AddworkSheet(cAba1) // NÃ£o utilizar nÃºmero junto com sinal de menos. Ex.: 1-.
+		oFWMsExcel:AddworkSheet(cAba1) // Não utilizar nÃºmero junto com sinal de menos. Ex.: 1-.
 
 		// Criando a Tabela.
 		oFWMsExcel:AddTable( cAba1	,cTabela1	)
@@ -340,17 +341,17 @@ Static Function zRel0001(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Origem do Produto"			,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"NCM"							,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Ex-NCM"						,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Modelo VeÃ­culo"				,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Modelo Veí­culo"				,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Opcional"						,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Grupo\Linha"					,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"DescriÃ§Ã£o do Grupo"			,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição do Grupo"			,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Total Item"				,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cfop"							,2	,1	,.F.	) // Center - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor ContÃ¡bil"				,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Contábil"				,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base ICMS"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. ICMS"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor ICMS"					,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"ComissÃ£o"						,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Comissão"						,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base IPI"						,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. IPI"					,2	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor IPI"					,3	,2	,.F.	) // Right - Number
@@ -358,12 +359,12 @@ Static Function zRel0001(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Credito_Regional IPI"			,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Subst"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Subst"					,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Pis ApuraÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Pis ApuraÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Pis ApuraÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Cofins ApuraÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Cofins ApuraÃ§Ã£o"		,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Cofins ApuraÃ§Ã£o"		,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Pis Apuração"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Pis Apuração"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Pis Apuração"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Cofins Apuração"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Cofins Apuração"		,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Cofins Apuração"		,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base PIS ST ZFM"				,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. PIS ST ZFM"				,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Vl. PIS ST ZFM"				,3	,2	,.F.	) // Right - Number
@@ -381,20 +382,20 @@ Static Function zRel0001(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Credita IPI"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nota Fiscal"					,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nf. Prefeitura"				,1	,1	,.F.	) // Center - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SÃ©rie"						,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"EspÃ©cie"						,2	,1	,.F.	) // Center - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Série"						,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Espécie"						,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Modelo"						,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt. de Entrada"				,2	,4	,.F.	) // Center - Data
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt. de EmissÃ£o"				,2	,4	,.F.	) // Center - Data
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt. de Emissão"				,2	,4	,.F.	) // Center - Data
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Fornecedor\Cliente"			,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"GRP TRIB"						,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Loja"							,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome"							,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chassi"						,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"CÃ³d.Produto"					,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"DescriÃ§Ã£o do Produto"			,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"DescriÃ§Ã£o CientÃ­fico"			,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"DescriÃ§Ã£o Longa"				,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cód.Produto"					,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição do Produto"			,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição Cientí­fico"			,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição Longa"				,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Un Medida"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Quant."						,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Unit. Item"				,3	,2	,.F.	) // Right - Number
@@ -407,19 +408,19 @@ Static Function zRel0001(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor do Dif. de Aliq."		,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. II"						,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor II"						,3	,2	,.F.	) // Right - Number
-		//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base PIS ImportaÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. PIS ImportaÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor PIS ImportaÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Cofins ImportaÃ§Ã£o"		,3	,2	,.F.	) // Right - Number
-		//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Cofins ImportaÃ§Ã£o"		,3	,2	,.F.	) // Right - Number
-		//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Cofins ImportaÃ§Ã£o"		,3	,2	,.F.	) // Right - Number
+		//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base PIS Importação"			,3	,2	,.F.	) // Right - Number
+		//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. PIS Importação"			,3	,2	,.F.	) // Right - Number
+		//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor PIS Importação"			,3	,2	,.F.	) // Right - Number
+		//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Cofins Importação"		,3	,2	,.F.	) // Right - Number
+		//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Cofins Importação"		,3	,2	,.F.	) // Right - Number
+		//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Cofins Importação"		,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Num. Conhecimento"			,2	,3	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Num. DI"						,2	,3	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Data DI"						,2	,4	,.F.	) // Center - Data
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Conta ContÃ¡bil"				,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Desc.Conta ContÃ¡bil"			,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Conta Contábil"				,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Desc.Conta Contábil"			,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Empresa"						,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SituaÃ§Ã£o"						,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Situação"						,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Tipo Nota Fiscal"				,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Formulario"					,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chave Nota Fiscal"			,2	,1	,.F.	) // Center - Texto
@@ -428,46 +429,46 @@ Static Function zRel0001(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Tipo Cli\For"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cli\For"						,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Estado"						,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"MunicÃ­pio"					,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Município"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"CEST"							,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descr. Modelo VeÃ­culo"		,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"CombustÃ­vel VeÃ­culo"			,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"DescriÃ§Ã£o CFOP"				,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"CÃ³d.VerificaÃ§Ã£o"				,2	,1	,.F.	) // Center - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descr. Modelo Veículo"		,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Combustível Veículo"			,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição CFOP"				,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cód.Verificação"				,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Ambiente"						,2	,1	,.F.	) // Center - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Irrf RetenÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Irrf RetenÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Irrf RetenÃ§Ã£o"				,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Irrf Retenção"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Irrf Retenção"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Irrf Retenção"				,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Inss"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Inss"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Inss Recolhido"				,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Inss"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Iss"						,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Iss"					,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Iss ServiÃ§os"					,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Iss Serviços"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Iss Materiais"				,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Iss"					,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Inss ServiÃ§os"				,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Inss Serviços"				,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Csll"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Csll"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Csll"					,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Pis RetenÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Pis RetenÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Pis RetenÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Cofins RetenÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Cofins RetenÃ§Ã£o"		,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Cofins RetenÃ§Ã£o"		,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base CSLL RetenÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. CSLL RetenÃ§Ã£o"		,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor CSLL RetenÃ§Ã£o"		,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Pis Retenção"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Pis Retenção"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Pis Retenção"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Cofins Retenção"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Cofins Retenção"		,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Cofins Retenção"		,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base CSLL Retenção"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. CSLL Retenção"		,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor CSLL Retenção"		,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Msgn Nota Fiscal"				,2	,1	,.F.	) // Center - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Log. de InclusÃ£o"				,2	,1	,.F.	) // Center - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Log. de AlteraÃ§Ã£o"			,2	,1	,.F.	) // Center - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt. Log. de AlteraÃ§Ã£o"		,2	,1	,.F.	) // Center - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Log. de Inclusão"				,2	,1	,.F.	) // Center - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Log. de Alteração"			,2	,1	,.F.	) // Center - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt. Log. de Alteração"		,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Num. Pedido Compra"			,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Natureza Financeira"			,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Tab. Nat. Receita"			,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Item ContÃ¡bil"				,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Item Contábil"				,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"ICMS Isento"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"ICMS Outros"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"IPI Isento"					,3	,2	,.F.	) // Right - Number
@@ -485,7 +486,7 @@ Static Function zRel0001(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chassi"				    	,1	,1	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SFTREC"						,3	,1	,.F.	) // Right - Number
 		
-		// Conta quantos registros existem, e seta no tamanho da rÃ©gua.
+		// Conta quantos registros existem, e seta no tamanho da régua.
 		ProcRegua( nTotReg )
 
 		SF1->( DbSetOrder(1) ) // F1_FILIAL+F1_DOC+F1_SERIE+F1_FORNECE+F1_LOJA+F1_TIPO
@@ -501,10 +502,10 @@ Static Function zRel0001(cArquivo)
 		(cAliasTRB)->(dbGoTop())
 		While (cAliasTRB)->(!EoF())
 
-			// Incrementa a mensagem na rÃ©gua.
-			IncProc("Exportando informaÃ§Ãµes para Excel...")
+			// Incrementa a mensagem na régua.
+			IncProc("Exportando informações para Excel...")
 
-			// TRATAMENTO PARA BUSCAR O LOG DO USUÃRIO.
+			// TRATAMENTO PARA BUSCAR O LOG DO USUÃRIO.
 			cLogInc 	:= ""
 			cLogAlt		:= ""
 			cDtLogAlt 	:= "" 
@@ -514,7 +515,7 @@ Static Function zRel0001(cArquivo)
 				cDtLogAlt	:= FWLeUserLg("F1_USERLGA", 2)
 			EndIf
 
-			// Busca informaÃ§Ãµes da Nota Fiscal no servidor TSS.
+			// Busca informações da Nota Fiscal no servidor TSS.
 			cAmbiente 	:= ""
 			cProtocolo	:= ""
 			cMsgSefaz 	:= ""
@@ -569,7 +570,7 @@ Static Function zRel0001(cArquivo)
 			cTpCliFor	:= ""
 			cTpPessoa	:= ""
 			cGRPTRIB    := ""
-			If (cAliasTRB)->F1_TIPO $ "B|D" // Benefeciamento ou devoluÃ§Ã£o
+			If (cAliasTRB)->F1_TIPO $ "B|D" // Benefeciamento ou devolução
 				If SA1->(DbSeek( xFilial("SA1") + (cAliasTRB)->D1_FORNECE + (cAliasTRB)->D1_LOJA ))
 					cCliFor		:= SA1->A1_NOME
 					cIncEst 	:= SA1->A1_INSCR
@@ -605,7 +606,7 @@ Static Function zRel0001(cArquivo)
 					//--Posiciono no titulo a receber para pegar a natureza financeira
 					cCodNatur := ""
 					If SE1->( DbSeek( FWxFilial('SE1') + (cAliasTRB)->( D1_FORNECE + D1_LOJA + D1_SERIE + D1_DOC  ) ) )
-						//--Posiciono no primeiro registro lÃ³gico porque mesmo que existam parcelas a natureza ira se repetir nos demais registros
+						//--Posiciono no primeiro registro lógico porque mesmo que existam parcelas a natureza ira se repetir nos demais registros
 						SE1->( DbGoTop() )
 						cCodNatur := SE1->E1_NATUREZ
 					EndIf
@@ -652,7 +653,7 @@ Static Function zRel0001(cArquivo)
 					//--Posiciono no titulo a pagar para pegar a natureza financeira
 					cCodNatur := ""
 					If SE2->( DbSeek( FWxFilial('SE2') + (cAliasTRB)->( D1_FORNECE + D1_LOJA + D1_SERIE + D1_DOC  ) ) )
-						//--Posiciono no primeiro registro lÃ³gico porque mesmo que existam parcelas a natureza ira se repetir nos demais registros
+						//--Posiciono no primeiro registro lógico porque mesmo que existam parcelas a natureza ira se repetir nos demais registros
 						SE2->( DbGoTop() )
 						cCodNatur := SE2->E2_NATUREZ
 					EndIf 
@@ -686,7 +687,7 @@ Static Function zRel0001(cArquivo)
 				Case (cAliasTRB)->F1_TIPO == "D"
 					cTpNF	:= "NF de Devolucao"
 				OtherWise
-					cTpNF	:= "Tipo nÃ£o encontrado"
+					cTpNF	:= "Tipo Não encontrado"
 			EndCase
 
 			nVlIPIRegi := 0
@@ -710,13 +711,13 @@ Static Function zRel0001(cArquivo)
 														AllTrim( (cAliasTRB)->B1_ORIGEM ),;    //--Origem do Produto
 														AllTrim( (cAliasTRB)->B1_POSIPI ),;    //--NCM
 														AllTrim( (cAliasTRB)->B1_EX_NCM ),;    //--Ex-NCM
-														AllTrim( cModVei ),;    //--Modelo VeÃ­culo
+														AllTrim( cModVei ),;    //--Modelo Veículo
 														AllTrim( (cAliasTRB)->VRK_OPCION ),;    //--Opcional
 														AllTrim( (cAliasTRB)->B1_GRUPO ),;    //--Grupo\Linha
-														AllTrim( Posicione("SBM",1,xFilial("SBM")+(cAliasTRB)->B1_GRUPO,"BM_DESC") ),;    //--DescriÃ§Ã£o do Grupo
+														AllTrim( Posicione("SBM",1,xFilial("SBM")+(cAliasTRB)->B1_GRUPO,"BM_DESC") ),;    //--Descrição do Grupo
 														nTotal ,; //(cAliasTRB)->D1_TOTAL,;    //--Valor Total Item
 														(cAliasTRB)->D1_CF,;    //--Cfop
-														(cAliasTRB)->FT_VALCONT,;    //--Valor ContÃ¡bil
+														(cAliasTRB)->FT_VALCONT,;    //--Valor Contábil
 														iif( Alltrim((cAliasTRB)->F1_ESPECIE) <> "RPS", (cAliasTRB)->FT_BASEICM , 0),;   //(cAliasTRB)->FT_BASEICM,;    //--Base ICMS
 														iif( Alltrim((cAliasTRB)->F1_ESPECIE) <> "RPS", (cAliasTRB)->FT_ALIQICM , 0),;   //(cAliasTRB)->FT_ALIQICM,;    //--Aliq. ICMS
 														iif( Alltrim((cAliasTRB)->F1_ESPECIE) <> "RPS", (cAliasTRB)->FT_VALICM  , 0),;   //(cAliasTRB)->FT_VALICM,;    //--Valor ICMS
@@ -728,12 +729,12 @@ Static Function zRel0001(cArquivo)
 														nVlIPIRegi,;    //--Credito_Regional IPI
 														(cAliasTRB)->FT_BASERET,;    //--Base Subst
 														(cAliasTRB)->FT_ICMSRET,;    //--Valor Subst
-														(cAliasTRB)->FT_BASEPIS,;    //--Base Pis ApuraÃ§Ã£o
-														(cAliasTRB)->FT_ALIQPIS,;    //--Aliq. Pis ApuraÃ§Ã£o
-														(cAliasTRB)->FT_VALPIS,;    //--Valor Pis ApuraÃ§Ã£o
-														(cAliasTRB)->FT_BASECOF,;    //--Base Cofins ApuraÃ§Ã£o
-														(cAliasTRB)->FT_ALIQCOF,;    //--Aliq. Cofins ApuraÃ§Ã£o
-														(cAliasTRB)->FT_VALCOF,;    //--Valor Cofins ApuraÃ§Ã£o
+														(cAliasTRB)->FT_BASEPIS,;    //--Base Pis Apuração
+														(cAliasTRB)->FT_ALIQPIS,;    //--Aliq. Pis Apuração
+														(cAliasTRB)->FT_VALPIS,;    //--Valor Pis Apuração
+														(cAliasTRB)->FT_BASECOF,;    //--Base Cofins Apuração
+														(cAliasTRB)->FT_ALIQCOF,;    //--Aliq. Cofins Apuração
+														(cAliasTRB)->FT_VALCOF,;    //--Valor Cofins Apuração
 														(cAliasTRB)->FT_BASEPS3,;    //--Base Pis ST ZFM
 														(cAliasTRB)->FT_ALIQPS3,;    //--Aliq. Pis ST ZFM
 														(cAliasTRB)->FT_VALPS3,;	//--Vl. Pis ST ZFM
@@ -751,20 +752,20 @@ Static Function zRel0001(cArquivo)
 														(cAliasTRB)->F4_CREDIPI,;    //--Credita IPI
 														(cAliasTRB)->D1_DOC,;    //--Nota Fiscal
 														IIF( AllTrim( (cAliasTRB)->F1_ESPECIE ) == "NFS", (cAliasTRB)->D1_DOC, ""),;    //--Nf. Prefeitura
-														(cAliasTRB)->D1_SERIE,;    //--SÃ©rie
-														(cAliasTRB)->F1_ESPECIE,;    //--EspÃ©cie
+														(cAliasTRB)->D1_SERIE,;    //--Série
+														(cAliasTRB)->F1_ESPECIE,;    //--Espécie
 														AModNot( (cAliasTRB)->F1_ESPECIE ),;    //--Modelo
 														IIF( Empty( SToD( (cAliasTRB)->D1_DTDIGIT ) ), "", SToD( (cAliasTRB)->D1_DTDIGIT ) ),;    //--Dt. de Entrada
-														IIF( Empty( SToD( (cAliasTRB)->D1_EMISSAO ) ), "", SToD( (cAliasTRB)->D1_EMISSAO ) ),;    //--Dt. de EmissÃ£o
+														IIF( Empty( SToD( (cAliasTRB)->D1_EMISSAO ) ), "", SToD( (cAliasTRB)->D1_EMISSAO ) ),;    //--Dt. de Emissão
 														(cAliasTRB)->D1_FORNECE,;    //--Fornecedor\Cliente
 														cGRPTRIB,;
 														(cAliasTRB)->D1_LOJA,;    //--Loja
 														cCliFor,;    //--Nome
 														IIF( (cAliasTRB)->F1_TIPO $ "B|D" , cCodChassi ,AllTrim( (cAliasTRB)->D1_CHASSI ) ),;    //--Chassi
-														(cAliasTRB)->D1_COD,;    //--CÃ³d.Produto
-														Substr( (cAliasTRB)->B1_DESC ,01 ,15 ),;    //--DescriÃ§Ã£o do Produto
-														AllTrim( Posicione("SB5",1,xFilial("SB5")+(cAliasTRB)->D1_COD,"B5_CEME") ),;    //--DescriÃ§Ã£o CientÃ­fico
-														AllTrim( (cAliasTRB)->B1_XDESCL1 ),;    //--DescriÃ§Ã£o Longa
+														(cAliasTRB)->D1_COD,;    //--Cód.Produto
+														Substr( (cAliasTRB)->B1_DESC ,01 ,15 ),;    //--Descrição do Produto
+														AllTrim( Posicione("SB5",1,xFilial("SB5")+(cAliasTRB)->D1_COD,"B5_CEME") ),;    //--Descrição Cientí­fico
+														AllTrim( (cAliasTRB)->B1_XDESCL1 ),;    //--Descrição Longa
 														AllTrim( (cAliasTRB)->D1_UM ),;    //--Un Medida
 														(cAliasTRB)->D1_QUANT,;    //--Quant.
 														(cAliasTRB)->D1_VUNIT,;    //--Valor Unit. Item
@@ -780,10 +781,10 @@ Static Function zRel0001(cArquivo)
 														(cAliasTRB)->D1_CONHEC,;    //--Num. Conhecimento
 														(cAliasTRB)->W6_DI_NUM,;    //--Num. DI
 														IIF( Empty( SToD( (cAliasTRB)->W6_DTREG_D ) ), "", SToD( (cAliasTRB)->W6_DTREG_D ) ),;    //--Data DI
-														(cAliasTRB)->D1_CONTA,;    //--Conta ContÃ¡bil
-														AllTrim( Posicione("CT1",1,xFilial("CT1")+(cAliasTRB)->D1_CONTA,"CT1_DESC01") ),;    //--Desc.Conta ContÃ¡bil
+														(cAliasTRB)->D1_CONTA,;    //--Conta Contábil
+														AllTrim( Posicione("CT1",1,xFilial("CT1")+(cAliasTRB)->D1_CONTA,"CT1_DESC01") ),;    //--Desc.Conta Contábil
 														AllTrim( (cAliasTRB)->D1_FILIAL ),;    //--Empresa
-														cSituacao,;    //--SituaÃ§Ã£o
+														cSituacao,;    //--Situação
 														cTpNF,;    //--Tipo Nota Fiscal
 														(cAliasTRB)->FT_FORMUL,;    //--Formulario
 														(cAliasTRB)->FT_CHVNFE,;    //--Chave Nota Fiscal
@@ -792,46 +793,46 @@ Static Function zRel0001(cArquivo)
 														cDescTipo,;    //--Tipo Cli\For
 														cTpCliFor,;    //--Cli\For
 														AllTrim(Posicione("SX5",1, xFilial("SX5")+"12"+ cEstCli ,"X5_DESCRI")),;    //--Estado
-														AllTrim(Posicione("CC2",1, xFilial("CC2")+ cEstCli +PadR( cCodMun ,TamSx3("CC2_CODMUN")[1]) , "CC2_MUN")),;    //--MunicÃ­pio
+														AllTrim(Posicione("CC2",1, xFilial("CC2")+ cEstCli +PadR( cCodMun ,TamSx3("CC2_CODMUN")[1]) , "CC2_MUN")),;    //--Município
 														AllTrim( (cAliasTRB)->B1_CEST ),;    //--CEST
-														AllTrim( cDesMod ),;    //--Descr. Modelo VeÃ­culo
-														AllTrim( cComVei ),;    //--CombustÃ­vel VeÃ­culo
-														AllTrim( (cAliasTRB)->F4_TEXTO ),;    //--DescriÃ§Ã£o CFOP
-														(cAliasTRB)->F1_CODNFE,;    //--CÃ³d.VerificaÃ§Ã£o
+														AllTrim( cDesMod ),;    //--Descr. Modelo Veículo
+														AllTrim( cComVei ),;    //--Combustível Veículo
+														AllTrim( (cAliasTRB)->F4_TEXTO ),;    //--Descrição CFOP
+														(cAliasTRB)->F1_CODNFE,;    //--Cód.Verificação
 														cAmbiente,;    //--Ambiente
-														(cAliasTRB)->FT_BASEIRR,;    //--Base Irrf RetenÃ§Ã£o
-														(cAliasTRB)->FT_ALIQIRR,;    //--Aliq. Irrf RetenÃ§Ã£o
-														(cAliasTRB)->FT_VALIRR,;    //--Irrf RetenÃ§Ã£o
+														(cAliasTRB)->FT_BASEIRR,;    //--Base Irrf Retenção
+														(cAliasTRB)->FT_ALIQIRR,;    //--Aliq. Irrf Retenção
+														(cAliasTRB)->FT_VALIRR,;    //--Irrf Retenção
 														(cAliasTRB)->FT_BASEINS,;    //--Base Inss
 														(cAliasTRB)->FT_ALIQINS,;    //--Aliq. Inss
 														(cAliasTRB)->D1_ABATINS,;    //--Inss Recolhido
 														(cAliasTRB)->FT_VALINS,;    //--Valor Inss
 														(cAliasTRB)->D1_BASEISS,;    //--Base Iss
 														(cAliasTRB)->D1_ALIQISS,;    //--Aliq. Iss
-														(cAliasTRB)->D1_ABATISS,;    //--Iss ServiÃ§os
+														(cAliasTRB)->D1_ABATISS,;    //--Iss Serviços
 														(cAliasTRB)->D1_ABATMAT,;    //--Iss Materiais
 														(cAliasTRB)->D1_VALISS,;    //--Valor Iss
-														(cAliasTRB)->D1_AVLINSS,;    //--Inss ServiÃ§os
+														(cAliasTRB)->D1_AVLINSS,;    //--Inss Serviços
 														(cAliasTRB)->FT_BASECSL,;    //--Base Csll
 														(cAliasTRB)->FT_ALIQCSL,;    //--Aliq. Csll
 														(cAliasTRB)->FT_VALCSL,;    //--Valor Csll
-														(cAliasTRB)->FT_BRETPIS,;    //--Base Pis RetenÃ§Ã£o
-														(cAliasTRB)->FT_ARETPIS,;    //--Aliq. Pis RetenÃ§Ã£o
-														(cAliasTRB)->FT_VRETPIS,;    //--Valor Pis RetenÃ§Ã£o
-														(cAliasTRB)->FT_BRETCOF,;    //--Base Cofins RetenÃ§Ã£o
-														(cAliasTRB)->FT_ARETCOF,;    //--Aliq. Cofins RetenÃ§Ã£o
-														(cAliasTRB)->FT_VRETCOF,;    //--Valor Cofins RetenÃ§Ã£o
-														(cAliasTRB)->FT_BRETCSL,;    //--Base CSLL RetenÃ§Ã£o
-														(cAliasTRB)->FT_ARETCSL,;    //--Aliq. CSLL RetenÃ§Ã£o
-														(cAliasTRB)->FT_VRETCSL,;    //--Valor CSLL RetenÃ§Ã£o
+														(cAliasTRB)->FT_BRETPIS,;    //--Base Pis Retenção
+														(cAliasTRB)->FT_ARETPIS,;    //--Aliq. Pis Retenção
+														(cAliasTRB)->FT_VRETPIS,;    //--Valor Pis Retenção
+														(cAliasTRB)->FT_BRETCOF,;    //--Base Cofins Retenção
+														(cAliasTRB)->FT_ARETCOF,;    //--Aliq. Cofins Retenção
+														(cAliasTRB)->FT_VRETCOF,;    //--Valor Cofins Retenção
+														(cAliasTRB)->FT_BRETCSL,;    //--Base CSLL Retenção
+														(cAliasTRB)->FT_ARETCSL,;    //--Aliq. CSLL Retenção
+														(cAliasTRB)->FT_VRETCSL,;    //--Valor CSLL Retenção
 														(cAliasTRB)->F1_MENNOTA,;    //--Msgn Nota Fiscal
-														cLogInc,;    //--Log. de InclusÃ£o
-														cLogAlt,;    //--Log. de AlteraÃ§Ã£o
-														cDtLogAlt,;    //--Dt. Log. de AlteraÃ§Ã£o
+														cLogInc,;    //--Log. de Inclusão
+														cLogAlt,;    //--Log. de Alteração
+														cDtLogAlt,;    //--Dt. Log. de Alteração
 														(cAliasTRB)->C7_NUM,;    //--Num. Pedido Compra
 														cCodNatur,;    //--Natureza Financeira
 														(cAliasTRB)->D1_TNATREC,;    //--Tab. Nat. Receita
-														(cAliasTRB)->D1_ITEMCTA,;    //--Item ContÃ¡bil
+														(cAliasTRB)->D1_ITEMCTA,;    //--Item Contábil
 														(cAliasTRB)->F3_ISENICM,;    //--ICMS Isento
 														(cAliasTRB)->F3_OUTRICM,;    //--ICMS Outros
 														(cAliasTRB)->F3_ISENIPI,;    //--IPI Isento
@@ -924,37 +925,37 @@ Static Function zRel0001(cArquivo)
 		If (cTMPCanc)->(!Eof())
 
 			// Aba 02
-			oFWMsExcel:AddworkSheet(cAba2) //NÃ£o utilizar nÃºmero junto com sinal de menos. Ex.: 1-.
+			oFWMsExcel:AddworkSheet(cAba2) //Não utilizar números junto com sinal de menos. Ex.: 1-.
 
 			// Criando a Tabela.
 			oFWMsExcel:AddTable( cAba2	,cTabela2	)
 
 			// Criando Colunas.
 			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Empresa"				,1	,1	,.F.	) // Left - Texto	
-			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"ObservaÃ§Ã£o"			,2	,1	,.F.	) // Center - Texto
+			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Observação"			,2	,1	,.F.	) // Center - Texto
 			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Especie"				,2	,1	,.F.	) // Center - Texto
 			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Nota Fiscal"			,2	,1	,.F.	) // Center - Texto
 			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Serie"				,2	,1	,.F.	) // Center - Texto
 			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Cliente"				,2	,1	,.F.	) // Center - Texto
 			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Loja/Cli"				,2	,1	,.F.	) // Center - Texto
-			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"EmissÃ£o"				,2	,4	,.F.	) // Center - Data
-			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Dt DigitaÃ§Ã£o"			,2	,4	,.F.	) // Center - Data
+			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Emissão"				,2	,4	,.F.	) // Center - Data
+			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Dt Digitação"			,2	,4	,.F.	) // Center - Data
 			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Chave NFe"			,2	,1	,.F.	) // Center - Texto
-			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"DescriÃ§Ã£o"			,2	,1	,.F.	) // Center - Texto
+			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Descrição"			,2	,1	,.F.	) // Center - Texto
 
 			While (cTMPCanc)->(!EoF())
 				
 				oFWMSExcel:AddRow( cAba2	, cTabela2	, { Alltrim( (cTMPCanc)->F3_FILIAL ),;    //--Empresa
-															Alltrim( (cTMPCanc)->F3_OBSERV ),;    //--ObservaÃ§Ã£o
+															Alltrim( (cTMPCanc)->F3_OBSERV ),;    //--Observação
 															Alltrim( (cTMPCanc)->F3_ESPECIE ),;    //--Especie
 															Alltrim( (cTMPCanc)->F3_NFISCAL ),;    //--Nota Fiscal
 															Alltrim( (cTMPCanc)->F3_SERIE ),;    //--Serie
 															Alltrim( (cTMPCanc)->F3_CLIEFOR ),;    //--Cliente
 															Alltrim( (cTMPCanc)->F3_LOJA ),;    //--Loja/Cli
-															IIF( Empty( SToD( (cTMPCanc)->F3_EMISSAO ) ), "", SToD( (cTMPCanc)->F3_EMISSAO ) ),;    //--EmissÃ£o
-															IIF( Empty( SToD( (cTMPCanc)->F3_ENTRADA ) ), "", SToD( (cTMPCanc)->F3_ENTRADA ) ),;    //--Dt DigitaÃ§Ã£o
+															IIF( Empty( SToD( (cTMPCanc)->F3_EMISSAO ) ), "", SToD( (cTMPCanc)->F3_EMISSAO ) ),;    //--Emissão
+															IIF( Empty( SToD( (cTMPCanc)->F3_ENTRADA ) ), "", SToD( (cTMPCanc)->F3_ENTRADA ) ),;    //--Dt Digitação
 															AllTrim( (cTMPCanc)->F3_CHVNFE ),;    //--Chave NFe
-															AllTrim( (cTMPCanc)->F3_DESCRET ) } )    //--DescriÃ§Ã£o
+															AllTrim( (cTMPCanc)->F3_DESCRET ) } )    //--Descrição
 				(cTMPCanc)->(DbSkip())
 			EndDo
 
@@ -976,13 +977,13 @@ Static Function zRel0001(cArquivo)
 		CpyS2T("/system/" + cXMLArq, cArquivo)
 
 		// Abrindo o excel e abrindo o arquivo xml.
-		oExcel := MsExcel():New()          		// Abre uma nova conexÃ£o com Excel.
+		oExcel := MsExcel():New()          		// Abre uma nova conexão com Excel.
 			oExcel:WorkBooks:Open(cArquivo + cXMLArq)     // Abre uma planilha.
 			oExcel:SetVisible(.T.)              // Visualiza a planilha.
 			oExcel:Destroy()                    // Encerra o processo do gerenciador de tarefas.
 
 	Else
-		ApMsgAlert( "NÃ£o foi encontrado nenhuma nota fiscal com os parÃ¢metros informados!!" )
+		ApMsgAlert( "Não foi encontrado nenhuma nota fiscal com os parâmetros informados!!" )
 	EndIf
 
 	opPar:End()
@@ -1008,10 +1009,10 @@ Static Function zRel0002(cArquivo)
 	Local cQuery		:= ""
 	Local cAliasTRB		:= GetNextAlias()
 	Local cTMPCanc		:= GetNextAlias()
-	Local cAba1			:= "Notas Fiscais de SaÃ­da"
+	Local cAba1			:= "Notas Fiscais de Saí­da"
 	Local cAba2			:= "Notas Fiscais Canceladas"
-	Local cTabela1		:= "RelaÃ§Ã£o de Notas Fiscais de SaÃ­da"
-	Local cTabela2		:= "RelaÃ§Ã£o de Notas Fiscais Canceladas"
+	Local cTabela1		:= "Relação de Notas Fiscais de Saí­da"
+	Local cTabela2		:= "Relação de Notas Fiscais Canceladas"
 	Local cDescTipo		:= ""
 	Local cLogInc 		:= ""
 	Local cLogAlt 		:= ""
@@ -1054,7 +1055,7 @@ Static Function zRel0002(cArquivo)
 	Local nTotal		:= 0
 
 	//If !ApOleClient("MSExcel")
-	//	MsgAlert("Microsoft Excel nÃ£o instalado!")
+	//	MsgAlert("Microsoft Excel Não instalado!")
 	//	Return
 	//EndIf
 
@@ -1226,11 +1227,11 @@ Static Function zRel0002(cArquivo)
 
 	If (cAliasTRB)->(!Eof())
 
-		// Criando o objeto que irÃ¡ gerar o conteÃºdo do Excel.
+		// Criando o objeto que irá gerar o conteúdo do Excel.
 		oFWMsExcel := FWMSExcelEx():New()
 
 		// Aba 01
-		oFWMsExcel:AddworkSheet(cAba1) //NÃ£o utilizar nÃºmero junto com sinal de menos. Ex.: 1-.
+		oFWMsExcel:AddworkSheet(cAba1) //Não utilizar número junto com sinal de menos. Ex.: 1-.
 
 		// Criando a Tabela.
 		oFWMsExcel:AddTable( cAba1	,cTabela1	)
@@ -1246,13 +1247,13 @@ Static Function zRel0002(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Origem do Produto"			,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"NCM"							,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Ex-NBM"						,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Modelo VeÃ­culo"				,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Modelo Veículo"				,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Opcional"						,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Grupo\Linha"					,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"DescriÃ§Ã£o do Grupo"			,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição do Grupo"			,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Total Item"				,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cfop"							,2	,1	,.F.	) // Center - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor ContÃ¡bil"				,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Contábil"				,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base ICMS"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. ICMS"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor ICMS"					,3	,2	,.F.	) // Right - Number
@@ -1264,12 +1265,12 @@ Static Function zRel0002(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Credito_Presumido IPI/Frete"	,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Subst"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Subst"					,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Pis ApuraÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Pis ApuraÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Pis ApuraÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Cofins ApuraÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Cofins ApuraÃ§Ã£o"		,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Cofins ApuraÃ§Ã£o"		,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Pis Apuração"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Pis Apuração"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Pis Apuração"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Cofins Apuração"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Cofins Apuração"		,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Cofins Apuração"		,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base PIS ST ZFM"				,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. PIS ST ZFM"				,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Vl. PIS ST ZFM"				,3	,2	,.F.	) // Right - Number
@@ -1287,19 +1288,19 @@ Static Function zRel0002(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Credita IPI"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nota Fiscal"					,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nf. Prefeitura"				,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SÃ©rie"						,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"EspÃ©cie"						,2	,1	,.F.	) // Center - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Série"						,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Espécie"						,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Modelo"						,2	,1	,.F.	) // Center - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt. de EmissÃ£o"				,2	,4	,.F.	) // Center - Data
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt. de Emissão"				,2	,4	,.F.	) // Center - Data
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cliente\Fornecedor"			,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"GRP TRIB"						,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Loja"							,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome"							,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chassi"						,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"CÃ³d.Produto"					,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"DescriÃ§Ã£o do Produto"			,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"DescriÃ§Ã£o CientÃ­fico"			,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"DescriÃ§Ã£o Longa"				,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cód.Produto"					,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição do Produto"			,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição Cientí­fico"			,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição Longa"				,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Un Medida"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Quant."						,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Unit. Item"				,3	,2	,.F.	) // Right - Number
@@ -1308,10 +1309,10 @@ Static Function zRel0002(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Seguro"						,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Despesas"						,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Custo"						,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Conta ContÃ¡bil"				,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Desc.Conta ContÃ¡bil"			,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Conta Contábil"				,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Desc.Conta Contábil"			,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Empresa"						,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SituaÃ§Ã£o"						,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Situação"						,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Tipo Nota Fiscal"				,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chave Nota Fiscal"			,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Protocolo"					,2	,1	,.F.	) // Center - Texto
@@ -1319,64 +1320,64 @@ Static Function zRel0002(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Tipo Cli\For"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cli\For"						,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Estado"						,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"MunicÃ­pio"					,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Município"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"CEST"							,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descr. Modelo VeÃ­culo"		,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"CombustÃ­vel VeÃ­culo"			,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"DescriÃ§Ã£o CFOP"				,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"CÃ³d.VerificaÃ§Ã£o"				,2	,1	,.F.	) // Center - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descr. Modelo Veículo"		,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Combustível Veículo"			,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição CFOP"				,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cód.Verificação"				,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Ambiente"						,2	,1	,.F.	) // Center - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Irrf RetenÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Irrf RetenÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Irrf RetenÃ§Ã£o"				,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Irrf Retenção"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Irrf Retenção"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Irrf Retenção"				,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Inss"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Inss"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Inss Recolhido"				,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Inss"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Iss"						,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Iss"					,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Iss ServiÃ§os"					,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Iss Serviços"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Iss Materiais"				,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Iss"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Csll"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Csll"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Csll"					,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Pis RetenÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Pis RetenÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Pis RetenÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Cofins RetenÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Cofins RetenÃ§Ã£o"		,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Cofins RetenÃ§Ã£o"		,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base CSLL RetenÃ§Ã£o"			,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. CSLL RetenÃ§Ã£o"		,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor CSLL RetenÃ§Ã£o"		,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Log. de InclusÃ£o"				,2	,1	,.F.	) // Center - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Log. de AlteraÃ§Ã£o"			,2	,1	,.F.	) // Center - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt. Log. de AlteraÃ§Ã£o"		,2	,1	,.F.	) // Center - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Pis Retenção"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Pis Retenção"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Pis Retenção"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base Cofins Retenção"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. Cofins Retenção"		,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Cofins Retenção"		,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base CSLL Retenção"			,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. CSLL Retenção"		,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor CSLL Retenção"		,3	,2	,.F.	) // Right - Number
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Log. de Inclusão"				,2	,1	,.F.	) // Center - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Log. de Alteração"			,2	,1	,.F.	) // Center - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt. Log. de Alteração"		,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Tipo Venda"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descr. Tipo Venda"			,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Num. Pedido"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Natureza Financeira"			,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Tab. Nat. Receita"			,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Item ContÃ¡bil"				,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Item Contábil"				,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"ICMS Isento"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"ICMS Outros"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"IPI Isento"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"IPI Outros"					,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"CÃ³d. Transportadora"			,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cód. Transportadora"			,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cat. Local de Entrega"		,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome Loc. Entr."				,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"UF Loc. Entr."				,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Msgn Sefaz"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Msgn Nota Fiscal"				,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Mens.p/Nota"					,2	,1	,.F.	) // Center - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Mens. PadrÃ£o"					,2	,1	,.F.	) // Center - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Mens. Padrão"					,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Mensagem NFS"					,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Vlr. Aprox. dos Tributos"		,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Gera Duplicata"				,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SFTREC"						,3	,1	,.F.	) // Right - Number
 
-		// Conta quantos registros existem, e seta no tamanho da rÃ©gua.
+		// Conta quantos registros existem, e seta no tamanho da régua.
 		ProcRegua( nTotReg )
 
 		VV2->( DbSetOrder(7) ) // VV2_FILIAL+VV2_PRODUT
@@ -1390,10 +1391,10 @@ Static Function zRel0002(cArquivo)
 		(cAliasTRB)->(dbGoTop())
 		While (cAliasTRB)->(!EoF())
 
-			// Incrementa a mensagem na rÃ©gua.
-			IncProc( "Exportando informaÃ§Ãµes para Excel..." )
+			// Incrementa a mensagem na régua.
+			IncProc( "Exportando informações para Excel..." )
 
-			// TRATAMENTO PARA BUSCAR O LOG DO USUÃRIO.
+			// TRATAMENTO PARA BUSCAR O LOG DO USUÃRIO.
 			cLogInc 	:= ""
 			cLogAlt 	:= ""
 			cDtLogAlt	:= ""
@@ -1403,7 +1404,7 @@ Static Function zRel0002(cArquivo)
 				cDtLogAlt	:= FWLeUserlg( "F2_USERLGA", 2 )
 			EndIf
 
-			// Busca informaÃ§Ãµes da Nota Fiscal no servidor TSS.
+			// Busca informações da Nota Fiscal no servidor TSS.
 			cAmbiente 	:= ""
 			cProtocolo	:= ""
 			cMsgSefaz 	:= ""
@@ -1420,7 +1421,7 @@ Static Function zRel0002(cArquivo)
 			cSituacao	:= ""
 			Do Case
 				Case (cAliasTRB)->F2_FIMP == " " .And. AllTrim( (cAliasTRB)->F2_ESPECIE ) == "SPED"
-					cSituacao	:= "NF nÃ£o transmitida"
+					cSituacao	:= "NF Não transmitida"
 				Case (cAliasTRB)->F2_FIMP == "S"
 					cSituacao	:= "NF Autorizada"
 				Case (cAliasTRB)->F2_FIMP == "T"
@@ -1450,7 +1451,7 @@ Static Function zRel0002(cArquivo)
 			cTpCliFor	:= ""
 			cTpPessoa	:= ""
 			cGRPTRIB    := ""
-			If (cAliasTRB)->F2_TIPO $ "B|D" // Benefeciamento ou devoluÃ§Ã£o
+			If (cAliasTRB)->F2_TIPO $ "B|D" // Benefeciamento ou devolução
 				If SA2->(DbSeek( xFilial("SA2") + (cAliasTRB)->D2_CLIENTE + (cAliasTRB)->D2_LOJA ))
 					cCliFor		:= SA2->A2_NOME
 					cIncEst 	:= SA2->A2_INSCR
@@ -1517,7 +1518,7 @@ Static Function zRel0002(cArquivo)
 					EndCase
 
 				Else
-					cCliFor		:= "CLIENTE NÃƒO ENCONTRADO NA BASE DE DADOS"
+					cCliFor		:= "CLIENTE NÃO ENCONTRADO NA BASE DE DADOS"
 					cIncEst 	:= ""
 					cCgcCpf		:= ""
 					cDescTipo	:= ""
@@ -1533,7 +1534,7 @@ Static Function zRel0002(cArquivo)
 			cNomLocEnt := ""
 			cUFLocEnt  := ""
 
-			//--Necessario essa redundancia porque o cliente da nota nÃ£o sera o cliente de retirada na maioria dos casos
+			//--Necessario essa redundancia porque o cliente da nota Não sera o cliente de retirada na maioria dos casos
 			//--Grava registros de cliente/fornecedor quando informados no pedido de venda do SIGAVEI, campo VRJ_CLIRET
 			If !Empty( (cAliasTRB)->VRJ_CLIRET )
 				If (cAliasTRB)->F2_TIPO $ "B|D" // Benefeciamento ou devoluÃ§Ã£o
@@ -1567,7 +1568,7 @@ Static Function zRel0002(cArquivo)
 				Case (cAliasTRB)->F2_TIPO == "D"
 					cTpNF	:= "NF de Devolucao"
 				OtherWise
-					cTpNF	:= "Tipo nÃ£o encontrado"
+					cTpNF	:= "Tipo Não encontrado"
 			EndCase
 
 			//-- Retorna dados do pedido
@@ -1621,13 +1622,13 @@ Static Function zRel0002(cArquivo)
 														AllTrim( (cAliasTRB)->B1_ORIGEM ),;     //--Origem do Produto
 														AllTrim( (cAliasTRB)->B1_POSIPI ),;     //--NCM
 														AllTrim( (cAliasTRB)->B1_EX_NCM ),;     //--Ex-NBM
-														AllTrim( cModVei ),;                    //--Modelo VeÃ­culo
+														AllTrim( cModVei ),;                    //--Modelo Veículo
 														AllTrim( (cAliasTRB)->VRK_OPCION ),;    //--Opcional
 														AllTrim( (cAliasTRB)->B1_GRUPO ),;      //--Grupo\Linha
-														AllTrim( Posicione("SBM",1,xFilial("SBM")+(cAliasTRB)->B1_GRUPO,"BM_DESC") ),;    //--DescriÃ§Ã£o do Grupo
+														AllTrim( Posicione("SBM",1,xFilial("SBM")+(cAliasTRB)->B1_GRUPO,"BM_DESC") ),;    //--Descrição do Grupo
 														nTotal,;    //--Valor Total Item
 														(cAliasTRB)->D2_CF,;         //--Cfop
-														(cAliasTRB)->FT_VALCONT,;    //--Valor ContÃ¡bil
+														(cAliasTRB)->FT_VALCONT,;    //--Valor Contábil
 														iif( Alltrim((cAliasTRB)->F2_ESPECIE) <> "RPS", (cAliasTRB)->FT_BASEICM , 0 ),;    //--Base ICMS
 														iif( Alltrim((cAliasTRB)->F2_ESPECIE) <> "RPS", (cAliasTRB)->FT_ALIQICM , 0 ),;    //--Aliq. ICMS
 														iif( Alltrim((cAliasTRB)->F2_ESPECIE) <> "RPS", (cAliasTRB)->FT_VALICM  , 0 ),;     //--Valor ICMS
@@ -1639,12 +1640,12 @@ Static Function zRel0002(cArquivo)
 														nVlIPIPres,;                 //--Credito_Presumido IPI/Frete
 														(cAliasTRB)->FT_BASERET,;    //--Base Subst
 														(cAliasTRB)->FT_ICMSRET,;    //--Valor Subst
-														(cAliasTRB)->FT_BASEPIS,;    //--Base Pis ApuraÃ§Ã£o
-														(cAliasTRB)->FT_ALIQPIS,;    //--Aliq. Pis ApuraÃ§Ã£o
-														(cAliasTRB)->FT_VALPIS,;     //--Valor Pis ApuraÃ§Ã£o
-														(cAliasTRB)->FT_BASECOF,;    //--Base Cofins ApuraÃ§Ã£o
-														(cAliasTRB)->FT_ALIQCOF,;	 //--Aliq. Cofins ApuraÃ§Ã£o
-														(cAliasTRB)->FT_VALCOF,;	 //--Valor Cofins ApuraÃ§Ã£o
+														(cAliasTRB)->FT_BASEPIS,;    //--Base Pis Apuração
+														(cAliasTRB)->FT_ALIQPIS,;    //--Aliq. Pis Apuração
+														(cAliasTRB)->FT_VALPIS,;     //--Valor Pis Apuração
+														(cAliasTRB)->FT_BASECOF,;    //--Base Cofins Apuração
+														(cAliasTRB)->FT_ALIQCOF,;	 //--Aliq. Cofins Apuração
+														(cAliasTRB)->FT_VALCOF,;	 //--Valor Cofins Apuração
 														(cAliasTRB)->FT_BASEPS3,;    //--Base Pis ST ZFM
 														(cAliasTRB)->FT_ALIQPS3,;    //--Aliq. Pis ST ZFM
 														(cAliasTRB)->FT_VALPS3,;	 //--Vl. Pis ST ZFM
@@ -1662,19 +1663,19 @@ Static Function zRel0002(cArquivo)
 														(cAliasTRB)->F4_CREDIPI,;    //--Credita IPI
 														(cAliasTRB)->D2_DOC,;        //--Nota Fiscal
 														IIF( AllTrim( (cAliasTRB)->F2_ESPECIE ) == 'NFS', (cAliasTRB)->D2_DOC, ""),;    //--Nf. Prefeitura
-														(cAliasTRB)->D2_SERIE,;      //--SÃ©rie
-														(cAliasTRB)->F2_ESPECIE,;    //--EspÃ©cie
+														(cAliasTRB)->D2_SERIE,;      //--Série
+														(cAliasTRB)->F2_ESPECIE,;    //--Espécie
 														AModNot( (cAliasTRB)->F2_ESPECIE ),;     //--Modelo
-														IIF( Empty( SToD( (cAliasTRB)->D2_EMISSAO ) ), "", SToD( (cAliasTRB)->D2_EMISSAO ) ),;    //--Dt. de EmissÃ£o
+														IIF( Empty( SToD( (cAliasTRB)->D2_EMISSAO ) ), "", SToD( (cAliasTRB)->D2_EMISSAO ) ),;    //--Dt. de Emissão
 														(cAliasTRB)->D2_CLIENTE,;    //--Cliente\Fornecedor
 									                    cGRPTRIB,;
 														(cAliasTRB)->D2_LOJA,;       //--Loja
 														cCliFor,;                    //--Nome
 														AllTrim( (cAliasTRB)->C6_CHASSI ),;      //--Chassi
-														(cAliasTRB)->D2_COD,;        //--CÃ³d.Produto
-														Substr( (cAliasTRB)->B1_DESC,1,20 ),;    //--DescriÃ§Ã£o do Produto
-														AllTrim( Posicione("SB5",1,xFilial("SB5")+(cAliasTRB)->D2_COD,"B5_CEME") ),;    //--DescriÃ§Ã£o CientÃ­fico
-														AllTrim( (cAliasTRB)->B1_XDESCL1 ),;    //--DescriÃ§Ã£o Longa
+														(cAliasTRB)->D2_COD,;        //--Cód.Produto
+														Substr( (cAliasTRB)->B1_DESC,1,20 ),;    //--Descrição do Produto
+														AllTrim( Posicione("SB5",1,xFilial("SB5")+(cAliasTRB)->D2_COD,"B5_CEME") ),;    //--Descrição Cientí­fico
+														AllTrim( (cAliasTRB)->B1_XDESCL1 ),;    //--Descrição Longa
 														(cAliasTRB)->D2_UM,;         //--Un Medida
 														(cAliasTRB)->D2_QUANT,;      //--Quant
 														(cAliasTRB)->D2_PRUNIT,;     //--Valor Unit. Item
@@ -1683,10 +1684,10 @@ Static Function zRel0002(cArquivo)
 														nVlrSeguro,;    //--Seguro
 														nVlrDesp,;      //--Despesas
 														(cAliasTRB)->D2_CUSTO1,;     //--Custo
-														(cAliasTRB)->D2_CONTA,;      //--Conta ContÃ¡bil
-														AllTrim( Posicione("CT1",1,xFilial("CT1")+(cAliasTRB)->D2_CONTA,"CT1_DESC01") ),;    //--Desc.Conta ContÃ¡bil
+														(cAliasTRB)->D2_CONTA,;      //--Conta Contábil
+														AllTrim( Posicione("CT1",1,xFilial("CT1")+(cAliasTRB)->D2_CONTA,"CT1_DESC01") ),;    //--Desc.Conta Contábil
 														AllTrim( (cAliasTRB)->D2_FILIAL ),;    //--Empresa
-														cSituacao,;                  //--SituaÃ§Ã£o
+														cSituacao,;                  //--Situação
 														cTpNF,;                      //--Tipo Nota Fiscal
 														(cAliasTRB)->FT_CHVNFE,;     //--Chave Nota Fiscal
 														cProtocolo,;                 //--Protocolo
@@ -1694,58 +1695,58 @@ Static Function zRel0002(cArquivo)
 														cDescTipo,;                  //--Tipo Cli\For
 														cTpCliFor,;                  //--Cli\For
 														AllTrim( Posicione("SX5" ,1 ,xFilial("SX5") + "12" + cEstCli,"X5_DESCRI") ) ,;    //--Estado
-														AllTrim( Posicione("CC2" ,1 ,xFilial("CC2") + cEstCli + PadR( cCodMun ,TamSx3("CC2_CODMUN")[1] ) , "CC2_MUN" ) ),;    //--MunicÃ­pio
+														AllTrim( Posicione("CC2" ,1 ,xFilial("CC2") + cEstCli + PadR( cCodMun ,TamSx3("CC2_CODMUN")[1] ) , "CC2_MUN" ) ),;    //--Município
 														AllTrim( (cAliasTRB)->B1_CEST ),;     //--CEST
-														AllTrim( cDesMod ),;         //--Descr. Modelo VeÃ­culo
-														AllTrim( cComVei ),;         //--CombustÃ­vel VeÃ­culo
-														AllTrim( (cAliasTRB)->F4_TEXTO ),;    //--DescriÃ§Ã£o CFOP
-														(cAliasTRB)->F2_CODNFE,;     //--CÃ³d.VerificaÃ§Ã£o
+														AllTrim( cDesMod ),;         //--Descr. Modelo Veículo
+														AllTrim( cComVei ),;         //--Combustível Veículo
+														AllTrim( (cAliasTRB)->F4_TEXTO ),;    //--Descrição CFOP
+														(cAliasTRB)->F2_CODNFE,;     //--Cód.Verificação
 														cAmbiente,;    				 //--Ambiente
-														(cAliasTRB)->FT_BASEIRR,;    //--Base Irrf RetenÃ§Ã£o
-														(cAliasTRB)->FT_ALIQIRR,;    //--Aliq. Irrf RetenÃ§Ã£o
-														(cAliasTRB)->FT_VALIRR,;     //--Irrf RetenÃ§Ã£o
+														(cAliasTRB)->FT_BASEIRR,;    //--Base Irrf Retenção
+														(cAliasTRB)->FT_ALIQIRR,;    //--Aliq. Irrf Retenção
+														(cAliasTRB)->FT_VALIRR,;     //--Irrf Retenção
 														(cAliasTRB)->FT_BASEINS,;    //--Base Inss
 														(cAliasTRB)->FT_ALIQINS,;    //--Aliq. Inss
 														(cAliasTRB)->D2_ABATINS,;    //--Inss Recolhido
 														(cAliasTRB)->FT_VALINS,;     //--Valor Inss
 														(cAliasTRB)->D2_BASEISS,;    //--Base Iss
 														(cAliasTRB)->D2_ALIQISS,;    //--Aliq. Iss
-														(cAliasTRB)->D2_ABATISS,;    //--Iss ServiÃ§os
+														(cAliasTRB)->D2_ABATISS,;    //--Iss Serviços
 														(cAliasTRB)->D2_ABATMAT,;    //--Iss Materiais
 														(cAliasTRB)->D2_VALISS,;	 //--Valor Iss
 														(cAliasTRB)->FT_BASECSL,;    //--Base Csll
 														IIF( (cAliasTRB)->FT_BASECSL > 0, (cAliasTRB)->FT_ALIQCSL, 0 ),;    //--Aliq. Csll
 														(cAliasTRB)->FT_VALCSL,;     //--Valor Csll
-														(cAliasTRB)->FT_BRETPIS,;    //--Base Pis RetenÃ§Ã£o
-														IIF( (cAliasTRB)->FT_BRETPIS > 0, (cAliasTRB)->FT_ARETPIS, 0 ),;    //--Aliq. Pis RetenÃ§Ã£o
-														(cAliasTRB)->FT_VRETPIS,;    //--Valor Pis RetenÃ§Ã£o
-														(cAliasTRB)->FT_BRETCOF,;    //--Base Cofins RetenÃ§Ã£o
-														IIF( (cAliasTRB)->FT_BRETCOF > 0, (cAliasTRB)->FT_ARETCOF, 0 ),;    //--Aliq. Cofins RetenÃ§Ã£o
-														(cAliasTRB)->FT_VRETCOF,;    //--Valor Cofins RetenÃ§Ã£o
-														(cAliasTRB)->FT_BRETCSL,;    //--Base CSLL RetenÃ§Ã£o
-														IIF( (cAliasTRB)->FT_BRETCSL > 0, (cAliasTRB)->FT_ARETCSL, 0 ),;    //--Aliq. CSLL RetenÃ§Ã£o
-														(cAliasTRB)->FT_VRETCSL,;    //--Valor CSLL RetenÃ§Ã£o
-														cLogInc,;                    //--Log. de InclusÃ£o
-													  	cLogAlt,;                    //--Log. de AlteraÃ§Ã£o
-														cDtLogAlt,;                  //--Dt. Log. de AlteraÃ§Ã£o
+														(cAliasTRB)->FT_BRETPIS,;    //--Base Pis Retenção
+														IIF( (cAliasTRB)->FT_BRETPIS > 0, (cAliasTRB)->FT_ARETPIS, 0 ),;    //--Aliq. Pis Retenção
+														(cAliasTRB)->FT_VRETPIS,;    //--Valor Pis Retenção
+														(cAliasTRB)->FT_BRETCOF,;    //--Base Cofins Retenção
+														IIF( (cAliasTRB)->FT_BRETCOF > 0, (cAliasTRB)->FT_ARETCOF, 0 ),;    //--Aliq. Cofins Retenção
+														(cAliasTRB)->FT_VRETCOF,;    //--Valor Cofins Retenção
+														(cAliasTRB)->FT_BRETCSL,;    //--Base CSLL Retenção
+														IIF( (cAliasTRB)->FT_BRETCSL > 0, (cAliasTRB)->FT_ARETCSL, 0 ),;    //--Aliq. CSLL Retenção
+														(cAliasTRB)->FT_VRETCSL,;    //--Valor CSLL Retenção
+														cLogInc,;                    //--Log. de Inclusão
+													  	cLogAlt,;                    //--Log. de Alteração
+														cDtLogAlt,;                  //--Dt. Log. de Alteração
 														AllTrim( (cAliasTRB)->VV3_TIPVEN ),;    //--Tipo Venda
 														AllTrim( (cAliasTRB)->VV3_DESCRI ),;    //--Descr. Tipo Venda
 														cNumPed,;                    //--Num. Pedido
 														cNaturez,;                   //--Natureza Financeira
 														AllTrim( (cAliasTRB)->C6_TNATREC ),;    //--Tab. Nat. Receita
-														AllTrim( (cAliasTRB)->D2_ITEMCC ),;     //--Item ContÃ¡bil
+														AllTrim( (cAliasTRB)->D2_ITEMCC ),;     //--Item Contábil
 														(cAliasTRB)->F3_ISENICM,;    //--ICMS Isento
 														(cAliasTRB)->F3_OUTRICM,;    //--ICMS Outros
 														(cAliasTRB)->F3_ISENIPI,;    //--IPI Isento
 														(cAliasTRB)->F3_OUTRIPI,;    //--IPI Outros
-														cTransp,;                    //--CÃ³d. Transportadora
+														cTransp,;                    //--Cód. Transportadora
 														(cAliasTRB)->VRJ_CLIRET,;    //--Cat. Local de Entrega
 														cNomLocEnt,;                 //--Nome Loc. Entr.
 														cUFLocEnt,;                  //--UF Loc. Entr.
 														cMsgSefaz,;                  //--Msgn Sefaz
 														(cAliasTRB)->F2_MENNOTA,;    //--Msgn Nota Fiscal   
 														cMenNota,;                   //--Mens.p/Nota
-														cMenPad,;                    //--Mens. PadrÃ£o
+														cMenPad,;                    //--Mens. Padrão
 														cMensNFS,;                   //--Mensagem NFS	
 														(cAliasTRB)->( F2_TOTFED + F2_TOTEST ),;  //--Vlr. Aprox. dos Tributos	
 														Alltrim( (cAliasTRB)->F4_DUPLIC ),;  //--Gera Duplicata   
@@ -1825,36 +1826,36 @@ Static Function zRel0002(cArquivo)
 		If (cTMPCanc)->(!Eof())
 
 			// Aba 02
-			oFWMsExcel:AddworkSheet(cAba2) //NÃ£o utilizar nÃºmero junto com sinal de menos. Ex.: 1-.
+			oFWMsExcel:AddworkSheet(cAba2) //Não utilizar número junto com sinal de menos. Ex.: 1-.
 
 			// Criando a Tabela.
 			oFWMsExcel:AddTable( cAba2	,cTabela2	)
 
 			// Criando Colunas.
 			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Empresa"				,1	,1	,.F.	) // Left - Texto	
-			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"ObservaÃ§Ã£o"			,2	,1	,.F.	) // Center - Texto
+			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Observação"			,2	,1	,.F.	) // Center - Texto
 			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Especie"				,2	,1	,.F.	) // Center - Texto
 			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Nota Fiscal"			,2	,1	,.F.	) // Center - Texto
 			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Serie"				,2	,1	,.F.	) // Center - Texto
 			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Cliente"				,2	,1	,.F.	) // Center - Texto
 			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Loja/Cli"				,2	,1	,.F.	) // Center - Texto
-			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"EmissÃ£o"				,2	,4	,.F.	) // Center - Data
+			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Emissão"				,2	,4	,.F.	) // Center - Data
 			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Chave NFe"			,2	,1	,.F.	) // Center - Texto
-			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"DescriÃ§Ã£o"			,2	,1	,.F.	) // Center - Texto
+			oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Descrição"			,2	,1	,.F.	) // Center - Texto
 
 
 			While (cTMPCanc)->(!EoF())
 				
 				oFWMSExcel:AddRow( cAba2	, cTabela2	, { Alltrim( (cTMPCanc)->F3_FILIAL ),;    //--Empresa
-															Alltrim( (cTMPCanc)->F3_OBSERV ),;    //--ObservaÃ§Ã£o
+															Alltrim( (cTMPCanc)->F3_OBSERV ),;    //--Observação
 															Alltrim( (cTMPCanc)->F3_ESPECIE ),;    //--Especie
 															Alltrim( (cTMPCanc)->F3_NFISCAL ),;    //--Nota Fiscal
 															Alltrim( (cTMPCanc)->F3_SERIE ),;    //--Serie
 															Alltrim( (cTMPCanc)->F3_CLIEFOR ),;    //--Cliente
 															Alltrim( (cTMPCanc)->F3_LOJA ),;    //--Loja/Cli
-															IIF( Empty( SToD( (cTMPCanc)->F3_EMISSAO ) ), "", SToD( (cTMPCanc)->F3_EMISSAO ) ),;    //--EmissÃ£o
+															IIF( Empty( SToD( (cTMPCanc)->F3_EMISSAO ) ), "", SToD( (cTMPCanc)->F3_EMISSAO ) ),;    //--Emissão
 															AllTrim( (cTMPCanc)->F3_CHVNFE ),;    //--Chave NFe
-															AllTrim( (cTMPCanc)->F3_DESCRET ) } )    //--DescriÃ§Ã£o
+															AllTrim( (cTMPCanc)->F3_DESCRET ) } )    //--Descrição
 				(cTMPCanc)->(DbSkip())
 			EndDo
 
@@ -1875,13 +1876,13 @@ Static Function zRel0002(cArquivo)
 		CpyS2T("/system/" + cXMLArq, cArquivo)
 
 		// Abrindo o excel e abrindo o arquivo xml.
-		oExcel := MsExcel():New()          		// Abre uma nova conexÃ£o com Excel.
+		oExcel := MsExcel():New()          		// Abre uma nova conexão com Excel.
 			oExcel:WorkBooks:Open(cArquivo + cXMLArq)     // Abre uma planilha.
 			oExcel:SetVisible(.T.)              // Visualiza a planilha.
 			oExcel:Destroy()                    // Encerra o processo do gerenciador de tarefas.
 
 	Else
-		ApMsgAlert( "NÃ£o foi encontrado nenhuma nota fiscal com os parÃ¢metros informados!!" )
+		ApMsgAlert( "Não foi encontrado nenhuma nota fiscal com os parâmetros informados!!" )
 	EndIf
 
 	opPar:End()
@@ -1939,9 +1940,9 @@ Static Function zRel0003( nVlIPIRegi, nVlIPIPres, cEspecie, cDoc, cSerie, cCodCl
 	( cAliasTMP )->( dbGoTop() )	
 	While ( cAliasTMP )->( !Eof() )
 		
-		If AllTrim( ( cAliasTMP )->CDA_CODLAN ) == '012' //-- Credito Regional IPI, com base nos registros atuais, nÃ£o hÃ¡ registro para este cÃ³digo na tabela CC6
+		If AllTrim( ( cAliasTMP )->CDA_CODLAN ) == '012' //-- Credito Regional IPI, com base nos registros atuais, Não hÃ¡ registro para este Código na tabela CC6
 			nVlIPIRegi := ( cAliasTMP )->CDA_VALOR
-		ElseIf AllTrim( ( cAliasTMP )->CDA_CODLAN ) == '013' //-- Credito presumido IPI, com base nos registros atuais, nÃ£o hÃ¡ registro para este cÃ³digo na tabela CC6
+		ElseIf AllTrim( ( cAliasTMP )->CDA_CODLAN ) == '013' //-- Credito presumido IPI, com base nos registros atuais, Não hÃ¡ registro para este Código na tabela CC6
 			nVlIPIPres := ( cAliasTMP )->CDA_VALOR
 		EndIf
 

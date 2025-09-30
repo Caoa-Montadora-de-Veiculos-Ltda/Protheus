@@ -613,6 +613,20 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 						aLinha   := {}
 						cProduto := Alltrim((cTmpAlias)->VRK_MODVEI)+Alltrim((cTmpAlias)->VRK_SEGMOD)
 
+						SB1->(DbSetOrder(1))
+						SB1->(DbSeek(xFilial("SB1")+cProduto))
+
+						//Valida se o SB2 está bloqueado por outro processo
+						If !fLibSB2(SB1->B1_COD, SB1->B1_LOCPAD)
+							cErro += "Produto " + cProduto + " em Atualizacao no ERP por outro usuário (SB2 bloqueado), reenviar a integracao" + CRLF
+							conout(cErro)
+							Conout("[ CMVAUT01 ] FIM - Gravacao Pedido SigaVEI - FWMVCRotAuto -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+							lRet := .F.
+							cTipErro := "0"
+							DisarmTransaction()
+							exit
+						EndIf						
+
 						Aadd( aLinha, { "C6_ITEM"   , Right((cTmpAlias)->VRK_ITEPED,2),Nil  } )
 						Aadd( aLinha, { "C6_PRODUTO", cProduto                , Nil } )
 						Aadd( aLinha, { "C6_QTDVEN" , 1                       , Nil } )
@@ -955,3 +969,41 @@ User Function zSZ1STS(cWSPedido , cWSCNPJ,cSta )
 
 Return()
 
+/*/{Protheus.doc} fLibSB2
+Valida se o registro SB2 do produto está disponível para alteração.
+@type function
+@version 1.00
+@author felizardo.luiz
+@since 15/09/2025
+@param cProd, character, Código do Produto
+@param cLocal, character, Código do Armazem
+@return logical, True - Liberado para atualização
+                 False - Bloqueado por outro processso
+/*/
+Static Function fLibSB2(cProd, cLocal)
+
+    Local   nTentaB2  := 0
+    Local   nLimTenta := SuperGetMV("CA_VEILB2", .F., 4) //Parâmetro para definir o limite de tentativas
+    Local   lSB2Lib   := .F.
+
+    Default cProd     := CriaVar("B2_COD"  )
+    Default cLocal    := CriaVar("B2_LOCAL")
+
+    SB2->(DBSetOrder(1)) //B2_FILIAL+B2_COD+B2_LOCAL
+    If !(SB2->(DBSeek(xFilial("SB2") + cProd + cLocal)))
+        Return lSB2Lib
+    EndIf
+
+    While nTentaB2 < nLimTenta
+
+        If RecLocK("SB2", .F.)
+            SB2->(MsUnLock())
+            lSB2Lib := .T.
+            Exit
+        EndIf
+
+        Sleep(500)
+
+        nTentaB2++
+    End
+Return lSB2Lib
