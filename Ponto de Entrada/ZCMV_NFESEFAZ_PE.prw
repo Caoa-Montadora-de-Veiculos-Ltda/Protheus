@@ -783,6 +783,7 @@ User Function ZCMV_NFESEFAZ()
 		SD1->(DbSeek(xFilial("SD1") + SF1->F1_DOC + SF1->F1_SERIE + SF1->F1_FORNECE + SF1->F1_LOJA))
 
 		cContainer := SD1->D1_XCONT
+		_cCaixas   := SD1->D1_XCASE
 
 		cCmd := CRLF + " SELECT DISTINCT F1_SERIE, F1_DOC, ZM_INVOICE, W8_HAWB "
 		cCmd += CRLF + " FROM " + RetSqlName("SZM") + " SZM "
@@ -791,12 +792,14 @@ User Function ZCMV_NFESEFAZ()
 		cCmd += CRLF + " WHERE "
 		cCmd += CRLF + " SZM.D_E_L_E_T_ = ' ' "
 		cCmd += CRLF + " AND ZM_CONT = '" + cContainer + "' "
+		cCmd += CRLF + " AND W8_HAWB = '" + (cQry)->W8_HAWB + "'"
 		cCmd += CRLF + " ORDER BY F1_DOC
 
 		TcQuery cCmd new alias (cQry)
 		(cQry)->(DbGoTop()) = .F.
 
-		cMensCli += "  Desembarque: " + Alltrim((cQry)->W8_HAWB) + " Container: " + Alltrim(cContainer) + " Impostos recolhidos na(s) Nota(s) fiscal(is) Ser/Doc: "
+		cMensCli += "  Desembarque: " + Alltrim((cQry)->W8_HAWB) + " Container: " + Alltrim(cContainer)
+		cMensCli += "  Caixa: " + Alltrim(_cCaixas) + " Impostos recolhidos na(s) Nota(s) fiscal(is) Ser/Doc: "
 
 		While (cQry)->(Eof()) = .F.
 
