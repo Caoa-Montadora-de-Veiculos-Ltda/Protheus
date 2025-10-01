@@ -116,7 +116,7 @@ _cQuery += "WHERE SDS.D_E_L_E_T_   = ' ' " + CRLF
 _cQuery += "  AND SDS.DS_FILIAL = '"+FwXFilial("SDS")+"'" + CRLF
 _cQuery += "  AND SDS.DS_USERIMP   = 'Importador XML' " + CRLF
 _cQuery += "  AND SDS.DS_EMISSA BETWEEN '" + DToS(_cProcde) + "' AND '" + DToS(_cProcate) + "' " + CRLF
-_cQuery += "  AND SDS.DS_STATUS IN (' ','D','E') " + CRLF
+_cQuery += "  AND SDS.DS_STATUS IN (' ','B','D','E') " + CRLF
 _cQuery += "ORDER BY SDS.DS_DOC"
 		
 		DbUseArea( .T., "TOPCONN", TcGenQry( ,, _cQuery ), _cAlias, .F., .T. )

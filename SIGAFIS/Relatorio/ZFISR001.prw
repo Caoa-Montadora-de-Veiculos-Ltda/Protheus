@@ -13,6 +13,7 @@ Uso......:
 Obs......:
 =====================================================================================
 */
+
 User Function ZFISR001() // u_ZFISR001()
 
 	Local aOpcRadio	:= {	"Relatório Notas Fiscais de Entrada (Excel)"	,;
@@ -53,16 +54,16 @@ Static Function zSelect(nRadio)
 
 	If nRadio == 1
 		If Pergunte( cPergR1	,.T.	)
-			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F.,)
+			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F., GETF_RETDIRECTORY + GETF_LOCALHARD)
 			If !Empty(cArquivo)
 				Processa({|| zRel0001(cArquivo)}	,"Gerando Relatório de Notas Fiscais de Entrada..."	)
 			EndIf
 		EndIf
 	Else
 		If Pergunte( cPergR2	,.T.	)
-			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F.,)
+			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F., GETF_RETDIRECTORY + GETF_LOCALHARD)
 			If !Empty(cArquivo)
-				Processa({|| zRel0002(cArquivo)}	,"Gerando Relatório de Notas Fiscais de Saída..."	)
+				Processa({|| zRel0002(cArquivo)}	,"Gerando Relatório de Notas Fiscais de Saí­da..."	)
 			EndIf
 		EndIf
 	EndIf
@@ -110,8 +111,7 @@ Static Function zRel0001(cArquivo)
 	Local cTpPessoa		:= ""
 	Local cTpNF			:= ""
 	Local oFWMsExcel
-	Local oExcel
-	Local nTotReg		:= 0
+//	Local nTotReg		:= 0
 	Local nVlIPIRegi	:= 0
 	Local nVlIPIPres	:= 0
 	Local cCodNatur		:= ""
@@ -120,7 +120,7 @@ Static Function zRel0001(cArquivo)
 	Local nTotal 		:= 0
 
 	//If !ApOleClient( "MSExcel" )
-//		MsgAlert( "Microsoft Excel não instalado!!" )
+//		MsgAlert( "Microsoft Excel Não instalado!!" )
 //		Return
 //	EndIf
 
@@ -326,7 +326,7 @@ Static Function zRel0001(cArquivo)
 		oFWMsExcel := FWMSExcelEx():New()
 
 		// Aba 01
-		oFWMsExcel:AddworkSheet(cAba1) // Não utilizar número junto com sinal de menos. Ex.: 1-.
+		oFWMsExcel:AddworkSheet(cAba1) // Não utilizar nÃºmero junto com sinal de menos. Ex.: 1-.
 
 		// Criando a Tabela.
 		oFWMsExcel:AddTable( cAba1	,cTabela1	)
@@ -341,7 +341,7 @@ Static Function zRel0001(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Origem do Produto"			,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"NCM"							,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Ex-NCM"						,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Modelo Veículo"				,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Modelo Veí­culo"				,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Opcional"						,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Grupo\Linha"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição do Grupo"			,1	,1	,.F.	) // Left - Texto
@@ -394,7 +394,7 @@ Static Function zRel0001(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chassi"						,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cód.Produto"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição do Produto"			,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição Científico"			,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição Cientí­fico"			,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição Longa"				,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Un Medida"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Quant."						,1	,1	,.F.	) // Left - Texto
@@ -505,7 +505,7 @@ Static Function zRel0001(cArquivo)
 			// Incrementa a mensagem na régua.
 			IncProc("Exportando informações para Excel...")
 
-			// TRATAMENTO PARA BUSCAR O LOG DO USUÁRIO.
+			// TRATAMENTO PARA BUSCAR O LOG DO USUÃRIO.
 			cLogInc 	:= ""
 			cLogAlt		:= ""
 			cDtLogAlt 	:= "" 
@@ -520,7 +520,7 @@ Static Function zRel0001(cArquivo)
 			cProtocolo	:= ""
 			cMsgSefaz 	:= ""
 			aInfNfe		:= {}
-			//--Trecho removido pois estava causando lentidão, estes campos serão utilizados em um relatorio a parte
+			//--Trecho removido pois estava causando lentidÃ£o, estes campos serÃ£o utilizados em um relatorio a parte
 			/*If AllTrim( (cAliasTRB)->F1_ESPECIE ) $ "SPED"
 				aInfNfe 	:= U_zFATF001( (cAliasTRB)->F1_SERIE	,(cAliasTRB)->F1_DOC )
 				cAmbiente 	:= AllTrim( aInfNfe[1,3] )
@@ -618,7 +618,7 @@ Static Function zRel0001(cArquivo)
 						nVlCom		:= SC6->C6_XVLCOM
 					EndIf
 				Else
-					cCliFor		:= "CLIENTE NÃO ENCONTRADO NA BASE DE DADOS"
+					cCliFor		:= "CLIENTE NÃƒO ENCONTRADO NA BASE DE DADOS"
 					cIncEst 	:= ""
 					cCgcCpf 	:= ""
 					cDescTipo	:= ""
@@ -659,7 +659,7 @@ Static Function zRel0001(cArquivo)
 					EndIf 
 					
 				Else
-					cCliFor		:= "FORNECEDOR NÃO ENCONTRADO NA BASE DE DADOS"
+					cCliFor		:= "FORNECEDOR NÃƒO ENCONTRADO NA BASE DE DADOS"
 					cIncEst 	:= ""
 					cCgcCpf		:= ""
 					cDescTipo	:= ""
@@ -687,7 +687,7 @@ Static Function zRel0001(cArquivo)
 				Case (cAliasTRB)->F1_TIPO == "D"
 					cTpNF	:= "NF de Devolucao"
 				OtherWise
-					cTpNF	:= "Tipo não encontrado"
+					cTpNF	:= "Tipo Não encontrado"
 			EndCase
 
 			nVlIPIRegi := 0
@@ -721,7 +721,7 @@ Static Function zRel0001(cArquivo)
 														iif( Alltrim((cAliasTRB)->F1_ESPECIE) <> "RPS", (cAliasTRB)->FT_BASEICM , 0),;   //(cAliasTRB)->FT_BASEICM,;    //--Base ICMS
 														iif( Alltrim((cAliasTRB)->F1_ESPECIE) <> "RPS", (cAliasTRB)->FT_ALIQICM , 0),;   //(cAliasTRB)->FT_ALIQICM,;    //--Aliq. ICMS
 														iif( Alltrim((cAliasTRB)->F1_ESPECIE) <> "RPS", (cAliasTRB)->FT_VALICM  , 0),;   //(cAliasTRB)->FT_VALICM,;    //--Valor ICMS
-														IIF( (cAliasTRB)->F1_TIPO $ "B|D" , nVlCom , 0 ),;    //--Comissão
+														IIF( (cAliasTRB)->F1_TIPO $ "B|D" , nVlCom , 0 ),;    //--ComissÃ£o
 														(cAliasTRB)->FT_BASEIPI,;    //--Base IPI					
 														(cAliasTRB)->FT_ALIQIPI,;    //--Aliq. IPI			
 														(cAliasTRB)->FT_VALIPI,;    //--Valor IPI
@@ -764,7 +764,7 @@ Static Function zRel0001(cArquivo)
 														IIF( (cAliasTRB)->F1_TIPO $ "B|D" , cCodChassi ,AllTrim( (cAliasTRB)->D1_CHASSI ) ),;    //--Chassi
 														(cAliasTRB)->D1_COD,;    //--Cód.Produto
 														Substr( (cAliasTRB)->B1_DESC ,01 ,15 ),;    //--Descrição do Produto
-														AllTrim( Posicione("SB5",1,xFilial("SB5")+(cAliasTRB)->D1_COD,"B5_CEME") ),;    //--Descrição Científico
+														AllTrim( Posicione("SB5",1,xFilial("SB5")+(cAliasTRB)->D1_COD,"B5_CEME") ),;    //--Descrição Cientí­fico
 														AllTrim( (cAliasTRB)->B1_XDESCL1 ),;    //--Descrição Longa
 														AllTrim( (cAliasTRB)->D1_UM ),;    //--Un Medida
 														(cAliasTRB)->D1_QUANT,;    //--Quant.
@@ -857,10 +857,10 @@ Static Function zRel0001(cArquivo)
 		EndIf
 
 		//-- Verifica notas canceladas
-		cQuery := " SELECT F3_FILIAL, F3_OBSERV, F3_ESPECIE, F3_NFISCAL, F3_SERIE, F3_CLIEFOR, F3_LOJA, "	+ CRLF
-		cQuery += " F3_EMISSAO, F3_CHVNFE, F3_DESCRET, F3_ENTRADA "											+ CRLF
-		cQuery += " FROM " + RetSQLName( 'SF3' ) + " SF3 " 													+ CRLF
-		cQuery += " INNER JOIN " + RetSQLName( 'SF1' ) + " SF1 "											+ CRLF
+		cQuery := " SELECT SF3.F3_FILIAL, SF3.F3_OBSERV, SF3.F3_ESPECIE, SF3.F3_NFISCAL, SF3.F3_SERIE, SF3.F3_CLIEFOR, SF3.F3_LOJA, "	+ CRLF
+		cQuery += " SF3.F3_EMISSAO, SF3.F3_CHVNFE, SF3.F3_DESCRET, SF3.F3_ENTRADA "											+ CRLF
+		cQuery += " FROM " + RetSQLName( 'SF3' ) + " SF3 (NOLOCK) " 									    + CRLF
+		cQuery += " INNER JOIN " + RetSQLName( 'SF1' ) + " SF1 (NOLOCK) "											+ CRLF
 		cQuery += " 	ON SF1.F1_FILIAL = '" + FWxFilial('SF1') + "' "	 									+ CRLF
 		cQuery += " 	AND SF1.F1_DOC = SF3.F3_NFISCAL "													+ CRLF
 		cQuery += " 	AND SF1.F1_SERIE = SF3.F3_SERIE "													+ CRLF
@@ -910,8 +910,8 @@ Static Function zRel0001(cArquivo)
 		cQuery += " 	AND SF3.F3_DTCANC != ' ' " 															+ CRLF
 		cQuery += " 	AND SF3.D_E_L_E_T_ = ' '   " 														+ CRLF
 
-		cQuery += " GROUP BY F3_FILIAL, F3_OBSERV, F3_ESPECIE, F3_NFISCAL, F3_SERIE, F3_CLIEFOR, F3_LOJA, " + CRLF
-		cQuery += " F3_EMISSAO, F3_CHVNFE, F3_DESCRET, F3_ENTRADA "											+ CRLF
+		cQuery += " GROUP BY SF3.F3_FILIAL, SF3.F3_OBSERV, SF3.F3_ESPECIE, SF3.F3_NFISCAL, SF3.F3_SERIE, SF3.F3_CLIEFOR, SF3.F3_LOJA, " + CRLF
+		cQuery += " SF3.F3_EMISSAO, SF3.F3_CHVNFE, SF3.F3_DESCRET, SF3.F3_ENTRADA "											+ CRLF
 
 		cQuery += " ORDER BY SF3.F3_FILIAL, SF3.F3_NFISCAL, SF3.F3_SERIE, SF3.F3_CLIEFOR, SF3.F3_LOJA "		+ CRLF															+ CRLF
 
@@ -925,7 +925,7 @@ Static Function zRel0001(cArquivo)
 		If (cTMPCanc)->(!Eof())
 
 			// Aba 02
-			oFWMsExcel:AddworkSheet(cAba2) //Não utilizar número junto com sinal de menos. Ex.: 1-.
+			oFWMsExcel:AddworkSheet(cAba2) //Não utilizar números junto com sinal de menos. Ex.: 1-.
 
 			// Criando a Tabela.
 			oFWMsExcel:AddTable( cAba2	,cTabela2	)
@@ -962,17 +962,25 @@ Static Function zRel0001(cArquivo)
 		EndIf
 
 		// Ativando o arquivo e gerando o xml.
-		oFWMsExcel:Activate()
-		oFWMsExcel:GetXMLFile(cArquivo)
 
+		//cXMLArq := "ZFISR001_" + DToS(dDataBase) + "_" + SubStr(Time(), ":", "") + ".XML"
+		cXMLArq := "zfisr001" + DToS(dDataBase) + "_" + StrTran(Time(), ":", "") + ".xml"
+		oFWMsExcel:Activate()
+		oFWMsExcel:GetXMLFile("/system/" + cXMLArq)
 		oFWMsExcel:DeActivate()
 		FreeObj(oFWMsExcel)
 
+		If "\.xml" $ cArquivo
+			cArquivo := StrTran(cArquivo, ".xml", "")
+		EndIf
+
+		CpyS2T("/system/" + cXMLArq, cArquivo)
+
 		// Abrindo o excel e abrindo o arquivo xml.
-		oExcel := MsExcel():New()           // Abre uma nova conexão com Excel.
-		oExcel:WorkBooks:Open(cArquivo)     // Abre uma planilha.
-		oExcel:SetVisible(.T.)              // Visualiza a planilha.
-		oExcel:Destroy()                    // Encerra o processo do gerenciador de tarefas.
+		oExcel := MsExcel():New()          		// Abre uma nova conexão com Excel.
+			oExcel:WorkBooks:Open(cArquivo + cXMLArq)     // Abre uma planilha.
+			oExcel:SetVisible(.T.)              // Visualiza a planilha.
+			oExcel:Destroy()                    // Encerra o processo do gerenciador de tarefas.
 
 	Else
 		ApMsgAlert( "Não foi encontrado nenhuma nota fiscal com os parâmetros informados!!" )
@@ -1001,9 +1009,9 @@ Static Function zRel0002(cArquivo)
 	Local cQuery		:= ""
 	Local cAliasTRB		:= GetNextAlias()
 	Local cTMPCanc		:= GetNextAlias()
-	Local cAba1			:= "Notas Fiscais de Saída"
+	Local cAba1			:= "Notas Fiscais de Saí­da"
 	Local cAba2			:= "Notas Fiscais Canceladas"
-	Local cTabela1		:= "Relação de Notas Fiscais de Saída"
+	Local cTabela1		:= "Relação de Notas Fiscais de Saí­da"
 	Local cTabela2		:= "Relação de Notas Fiscais Canceladas"
 	Local cDescTipo		:= ""
 	Local cLogInc 		:= ""
@@ -1035,7 +1043,7 @@ Static Function zRel0002(cArquivo)
 	Local cTransp		:= ""
 	Local cMensNFS		:= ""
 	Local oFWMsExcel
-	Local oExcel
+	//Local oExcel
 	Local cCGCLocEnt	:= ""
 	Local cNomLocEnt	:= ""
 	Local cUFLocEnt		:= "" 
@@ -1047,7 +1055,7 @@ Static Function zRel0002(cArquivo)
 	Local nTotal		:= 0
 
 	//If !ApOleClient("MSExcel")
-	//	MsgAlert("Microsoft Excel não instalado!")
+	//	MsgAlert("Microsoft Excel Não instalado!")
 	//	Return
 	//EndIf
 
@@ -1059,24 +1067,25 @@ Static Function zRel0002(cArquivo)
 		(cAliasTRB)->(DbCloseArea())
 	EndIf
 
-	cQuery += " SELECT D2_FILIAL, D2_COD, D2_DOC,D2_SERIE, D2_TES, D2_CF,D2_CLIENTE,D2_LOJA,D2_EMISSAO, D2_ITEMPV, "		+ CRLF
-	cQuery += " F4_FINALID, F4_TEXTO, FT_CTIPI, FT_CSTPIS, FT_CSTCOF, F4_ICM, F4_IPI, F4_CREDICM, F4_CREDIPI, F4_DUPLIC, "	+ CRLF
-	cQuery += " B1_DESC, B1_XDESCL1, B1_GRUPO, B1_POSIPI, B1_CEST, B1_ORIGEM, B1_EX_NCM, D2_ITEM, "							+ CRLF
-	cQuery += " F2_ESPECIE,F2_CODNFE,F2_MENNOTA,F2_USERLGI,F2_USERLGA,F2_TIPO, FT_CHVNFE,F2_DOC, F2_SERIE, F2_FIMP,  " 		+ CRLF
-	cQuery += " FT_VALCONT, FT_DESCONT, F2_FORMUL, D2_CONTA, D2_NFORI, D2_SERIORI, D2_PRUNIT,D2_TOTAL, "					+ CRLF
-	cQuery += " D2_DESC, FT_CLASFIS, D2_DESCZFP, D2_DESCZFC, D2_TIPO, D2_DESCON,"														+ CRLF
-	cQuery += " FT_BASEICM, FT_ALIQICM, FT_VALICM, C6_CHASSI, "																+ CRLF
-	cQuery += " FT_BASEIPI, FT_ALIQIPI, FT_VALIPI, FT_ARETPIS, FT_ARETCOF, FT_VRETPIS, FT_VRETCOF, FT_BRETPIS, FT_BRETCSL, FT_ARETCSL, FT_VRETCSL, "			+ CRLF
-	cQuery += " FT_BASERET, FT_ICMSRET, FT_DIFAL, FT_BRETCOF, "																+ CRLF
-	cQuery += " D2_BASIMP6,D2_ALQIMP6,D2_VALIMP6,   " 																		+ CRLF
-	cQuery += " D2_BASIMP5,D2_ALQIMP5,D2_VALIMP5,   " 																		+ CRLF
-	cQuery += " FT_BASEPIS,FT_ALIQPIS,FT_VALPIS, F2_TOTFED, F2_TOTEST, "													+ CRLF
-	cQuery += " FT_BASECOF,FT_ALIQCOF,FT_VALCOF, FT_BASECF3, FT_ALIQCF3, FT_VALCF3, FT_BASEPS3, FT_ALIQPS3, FT_VALPS3, "	+ CRLF
-	cQuery += " FT_BASEIRR,FT_ALIQIRR,FT_VALIRR, F3_OUTRIPI, F3_ISENIPI, F3_OUTRICM, F3_ISENICM,  "							+ CRLF
-	cQuery += " FT_BASEINS,FT_ALIQINS,D2_ABATINS,FT_VALINS, D2_UM, D2_QUANT, "												+ CRLF
-	cQuery += " D2_BASEISS,D2_ALIQISS,D2_ABATISS,D2_ABATMAT,D2_VALISS, D2_ITEMCC, "											+ CRLF
-	cQuery += " FT_BASECSL,FT_ALIQCSL,FT_VALCSL, D2_CUSTO1, VRK_CHASSI, VRJ_CODCLI, VRJ_LOJA, C6_XVLCOM, "					+ CRLF
-	cQuery += " C6_TNATREC, C6_NFORI, C6_FILIAL, C6_NUM, VV3_TIPVEN, VV3_DESCRI, VRJ_CLIRET, VRK_OPCION,D2_DESCZFR , D2_VRDICMS, SFT.R_E_C_N_O_ SFTREC " + CRLF
+	cQuery += " SELECT SD2.D2_FILIAL, SD2.D2_COD, SD2.D2_DOC,SD2.D2_SERIE, SD2.D2_TES, SD2.D2_CF,SD2.D2_CLIENTE,SD2.D2_LOJA,SD2.D2_EMISSAO, SD2.D2_ITEMPV, "		+ CRLF
+	cQuery += " SF4.F4_FINALID, SF4.F4_TEXTO, SFT.FT_CTIPI, SFT.FT_CSTPIS, SFT.FT_CSTCOF, SF4.F4_ICM, SF4.F4_IPI, SF4.F4_CREDICM, SF4.F4_CREDIPI, SF4.F4_DUPLIC, "	+ CRLF
+	cQuery += " SB1.B1_DESC, SB1.B1_XDESCL1, SB1.B1_GRUPO, SB1.B1_POSIPI, SB1.B1_CEST, SB1.B1_ORIGEM, SB1.B1_EX_NCM, SD2.D2_ITEM, "							+ CRLF
+	cQuery += " SF2.F2_ESPECIE,SF2.F2_CODNFE,SF2.F2_MENNOTA,SF2.F2_USERLGI,SF2.F2_USERLGA,SF2.F2_TIPO, SFT.FT_CHVNFE,SF2.F2_DOC, SF2.F2_SERIE, SF2.F2_FIMP,  " 		+ CRLF
+	cQuery += " SFT.FT_VALCONT, SFT.FT_DESCONT, SF2.F2_FORMUL, SD2.D2_CONTA, SD2.D2_NFORI, SD2.D2_SERIORI, SD2.D2_PRUNIT,SD2.D2_TOTAL, "					+ CRLF
+	cQuery += " SD2.D2_DESC, SFT.FT_CLASFIS, SD2.D2_DESCZFP, SD2.D2_DESCZFC, SD2.D2_TIPO, SD2.D2_DESCON,"														+ CRLF
+	cQuery += " SFT.FT_BASEICM, SFT.FT_ALIQICM, SFT.FT_VALICM, SC6.C6_CHASSI, "																+ CRLF
+	cQuery += " SFT.FT_BASEIPI, SFT.FT_ALIQIPI, SFT.FT_VALIPI, SFT.FT_ARETPIS, SFT.FT_ARETCOF, SFT.FT_VRETPIS, SFT.FT_VRETCOF, SFT.FT_BRETPIS, SFT.FT_BRETCSL, SFT.FT_ARETCSL, SFT.FT_VRETCSL, "			+ CRLF
+	cQuery += " SFT.FT_BASERET, SFT.FT_ICMSRET, SFT.FT_DIFAL, SFT.FT_BRETCOF, "																+ CRLF
+	cQuery += " SD2.D2_BASIMP6,SD2.D2_ALQIMP6,SD2.D2_VALIMP6,   " 																		+ CRLF
+	cQuery += " SD2.D2_BASIMP5,SD2.D2_ALQIMP5,SD2.D2_VALIMP5,   " 																		+ CRLF
+	cQuery += " SFT.FT_BASEPIS,SFT.FT_ALIQPIS,SFT.FT_VALPIS, SF2.F2_TOTFED, SF2.F2_TOTEST, "													+ CRLF
+	cQuery += " SFT.FT_BASECOF,SFT.FT_ALIQCOF,SFT.FT_VALCOF, SFT.FT_BASECF3, SFT.FT_ALIQCF3, SFT.FT_VALCF3, SFT.FT_BASEPS3, SFT.FT_ALIQPS3, SFT.FT_VALPS3, "	+ CRLF
+	cQuery += " SFT.FT_BASEIRR,SFT.FT_ALIQIRR,SFT.FT_VALIRR, SF3.F3_OUTRIPI, SF3.F3_ISENIPI, SF3.F3_OUTRICM, SF3.F3_ISENICM,  "							+ CRLF
+	cQuery += " SFT.FT_BASEINS,SFT.FT_ALIQINS,SD2.D2_ABATINS,SFT.FT_VALINS, SD2.D2_UM, SD2.D2_QUANT, "												+ CRLF
+	cQuery += " SD2.D2_BASEISS,SD2.D2_ALIQISS,SD2.D2_ABATISS,SD2.D2_ABATMAT,SD2.D2_VALISS, SD2.D2_ITEMCC, "											+ CRLF
+	cQuery += " SFT.FT_BASECSL,SFT.FT_ALIQCSL,SFT.FT_VALCSL, SD2.D2_CUSTO1, VRK.VRK_CHASSI, VRJ.VRJ_CODCLI, VRJ.VRJ_LOJA, SC6.C6_XVLCOM, "					+ CRLF
+	cQuery += " SC6.C6_TNATREC, SC6.C6_NFORI, SC6.C6_FILIAL, SC6.C6_NUM, VV3_TIPVEN, VV3_DESCRI, VRJ.VRJ_CLIRET, VRK.VRK_OPCION,SD2.D2_DESCZFR , SD2.D2_VRDICMS, SFT.R_E_C_N_O_ SFTREC " + CRLF
+
 	cQuery += " FROM   " + RetSQLName("SD2") + " SD2 " 																		+ CRLF
 	
 	cQuery += "	INNER JOIN " + RetSQLName("SF2") + " SF2 "																+ CRLF
@@ -1186,24 +1195,24 @@ Static Function zRel0002(cArquivo)
 	   cQuery += " 	AND SC6.C6_CHASSI BETWEEN '" + MV_PAR20 + "' AND '" + MV_PAR21 + "' " 	
     Endif
 
-	cQuery += " GROUP BY D2_FILIAL, D2_COD, D2_DOC,D2_SERIE, D2_TES, D2_CF,D2_CLIENTE,D2_LOJA,D2_EMISSAO, D2_ITEMPV, "		+ CRLF
-	cQuery += " F4_FINALID, F4_TEXTO, FT_CTIPI, FT_CSTPIS, FT_CSTCOF, F4_ICM, F4_IPI, F4_CREDICM, F4_CREDIPI, F4_DUPLIC, "	+ CRLF
-	cQuery += " B1_DESC, B1_XDESCL1, B1_GRUPO, B1_POSIPI, B1_CEST, B1_ORIGEM, B1_EX_NCM, D2_ITEM, "							+ CRLF
-	cQuery += " F2_ESPECIE,F2_CODNFE,F2_MENNOTA,F2_USERLGI,F2_USERLGA,F2_TIPO, FT_CHVNFE,F2_DOC, F2_SERIE, F2_FIMP,  " 		+ CRLF
-	cQuery += " FT_VALCONT, FT_DESCONT, F2_FORMUL, D2_CONTA, D2_NFORI, D2_SERIORI, D2_PRUNIT,D2_TOTAL, "					+ CRLF
-	cQuery += " D2_DESC, FT_CLASFIS, D2_DESCZFP, D2_DESCZFC, D2_TIPO,D2_DESCON, "														+ CRLF
-	cQuery += " FT_BASEICM, FT_ALIQICM, FT_VALICM, C6_CHASSI, "																+ CRLF
-	cQuery += " FT_BASEIPI, FT_ALIQIPI, FT_VALIPI, FT_ARETPIS, FT_ARETCOF, FT_VRETPIS, FT_VRETCOF, FT_BRETPIS, FT_BRETCSL, FT_ARETCSL, FT_VRETCSL, "			+ CRLF
-	cQuery += " FT_BASERET, FT_ICMSRET, FT_DIFAL, FT_BRETCOF, "																+ CRLF
-	cQuery += " D2_BASIMP6,D2_ALQIMP6,D2_VALIMP6,   " 																		+ CRLF
-	cQuery += " D2_BASIMP5,D2_ALQIMP5,D2_VALIMP5,   " 																		+ CRLF
-	cQuery += " FT_BASEPIS,FT_ALIQPIS,FT_VALPIS, F2_TOTFED, F2_TOTEST, " 													+ CRLF
-	cQuery += " FT_BASECOF,FT_ALIQCOF,FT_VALCOF, FT_BASECF3, FT_ALIQCF3, FT_VALCF3, FT_BASEPS3, FT_ALIQPS3, FT_VALPS3, SFT.R_E_C_N_O_, "	+ CRLF
-	cQuery += " FT_BASEIRR,FT_ALIQIRR,FT_VALIRR, F3_OUTRIPI, F3_ISENIPI, F3_OUTRICM, F3_ISENICM,  "							+ CRLF
-	cQuery += " FT_BASEINS,FT_ALIQINS,D2_ABATINS,FT_VALINS, D2_UM, D2_QUANT, "												+ CRLF
-	cQuery += " D2_BASEISS,D2_ALIQISS,D2_ABATISS,D2_ABATMAT,D2_VALISS, D2_ITEMCC, "											+ CRLF
-	cQuery += " FT_BASECSL,FT_ALIQCSL,FT_VALCSL, D2_CUSTO1, VRK_CHASSI, VRJ_CODCLI, VRJ_LOJA, C6_XVLCOM,  "					+ CRLF
-	cQuery += " C6_TNATREC, C6_NFORI, C6_FILIAL, C6_NUM, VV3_TIPVEN, VV3_DESCRI, VRJ_CLIRET, VRK_OPCION,D2_DESCZFR, D2_VRDICMS"					+ CRLF
+	cQuery += " GROUP BY D2_FILIAL, SD2.D2_COD, SD2.D2_DOC,SD2.D2_SERIE, SD2.D2_TES, SD2.D2_CF,SD2.D2_CLIENTE,SD2.D2_LOJA,SD2.D2_EMISSAO, SD2.D2_ITEMPV, "		+ CRLF
+	cQuery += " SF4.F4_FINALID, SF4.F4_TEXTO, SFT.FT_CTIPI, SFT.FT_CSTPIS, SFT.FT_CSTCOF, SF4.F4_ICM, SF4.F4_IPI, SF4.F4_CREDICM, SF4.F4_CREDIPI, SF4.F4_DUPLIC, "	+ CRLF
+	cQuery += " SB1.B1_DESC, SB1.B1_XDESCL1, SB1.B1_GRUPO, SB1.B1_POSIPI, SB1.B1_CEST, SB1.B1_ORIGEM, SB1.B1_EX_NCM, SD2.D2_ITEM, "							+ CRLF
+	cQuery += " SF2.F2_ESPECIE,SF2.F2_CODNFE,SF2.F2_MENNOTA,SF2.F2_USERLGI,SF2.F2_USERLGA,SF2.F2_TIPO, SFT.FT_CHVNFE,SF2.F2_DOC, SF2.F2_SERIE, SF2.F2_FIMP,  " 		+ CRLF
+	cQuery += " SFT.FT_VALCONT, SFT.FT_DESCONT, SF2.F2_FORMUL, SD2.D2_CONTA, SD2.D2_NFORI, SD2.D2_SERIORI, SD2.D2_PRUNIT,SD2.D2_TOTAL, "					+ CRLF
+	cQuery += " SD2.D2_DESC, SFT.FT_CLASFIS, SD2.D2_DESCZFP, SD2.D2_DESCZFC, SD2.D2_TIPO,SD2.D2_DESCON, "														+ CRLF
+	cQuery += " SFT.FT_BASEICM, SFT.FT_ALIQICM, SFT.FT_VALICM, SC6.C6_CHASSI, "																+ CRLF
+	cQuery += " SFT.FT_BASEIPI, SFT.FT_ALIQIPI, SFT.FT_VALIPI, SFT.FT_ARETPIS, SFT.FT_ARETCOF, SFT.FT_VRETPIS, SFT.FT_VRETCOF, SFT.FT_BRETPIS, SFT.FT_BRETCSL, SFT.FT_ARETCSL, SFT.FT_VRETCSL, SFT.R_E_C_N_O_, "			+ CRLF
+	cQuery += " SFT.FT_BASERET, SFT.FT_ICMSRET, SFT.FT_DIFAL, SFT.FT_BRETCOF, "																+ CRLF
+	cQuery += " SD2.D2_BASIMP6,SD2.D2_ALQIMP6,SD2.D2_VALIMP6,   " 																		+ CRLF
+	cQuery += " SD2.D2_BASIMP5,SD2.D2_ALQIMP5,SD2.D2_VALIMP5,   " 																		+ CRLF
+	cQuery += " SFT.FT_BASEPIS,SFT.FT_ALIQPIS,SFT.FT_VALPIS, SF2.F2_TOTFED, SF2.F2_TOTEST, " 													+ CRLF
+	cQuery += " SFT.FT_BASECOF,SFT.FT_ALIQCOF,SFT.FT_VALCOF, SFT.FT_BASECF3, SFT.FT_ALIQCF3, SFT.FT_VALCF3, SFT.FT_BASEPS3, SFT.FT_ALIQPS3, SFT.FT_VALPS3, "	+ CRLF
+	cQuery += " SFT.FT_BASEIRR,SFT.FT_ALIQIRR,SFT.FT_VALIRR, SF3.F3_OUTRIPI, SF3.F3_ISENIPI, SF3.F3_OUTRICM, SF3.F3_ISENICM,  "							+ CRLF
+	cQuery += " SFT.FT_BASEINS,SFT.FT_ALIQINS,SD2.D2_ABATINS,SFT.FT_VALINS, SD2.D2_UM, SD2.D2_QUANT, "												+ CRLF
+	cQuery += " SD2.D2_BASEISS,SD2.D2_ALIQISS,SD2.D2_ABATISS,SD2.D2_ABATMAT,SD2.D2_VALISS, SD2.D2_ITEMCC, "											+ CRLF
+	cQuery += " SFT.FT_BASECSL,SFT.FT_ALIQCSL,SFT.FT_VALCSL, SD2.D2_CUSTO1, VRK.VRK_CHASSI, VRJ.VRJ_CODCLI, VRJ.VRJ_LOJA, SC6.C6_XVLCOM,  "					+ CRLF
+	cQuery += " SC6.C6_TNATREC, SC6.C6_NFORI, SC6.C6_FILIAL, SC6.C6_NUM, VV3_TIPVEN, VV3_DESCRI, VRJ.VRJ_CLIRET, VRK.VRK_OPCION,SD2.D2_DESCZFR, SD2.D2_VRDICMS"					+ CRLF
 
 	cQuery += " ORDER BY SD2.D2_FILIAL, SD2.D2_DOC, SD2.D2_SERIE, SD2.D2_CLIENTE, SD2.D2_LOJA " 						+ CRLF
 
@@ -1248,7 +1257,7 @@ Static Function zRel0002(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base ICMS"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. ICMS"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor ICMS"					,3	,2	,.F.	) // Right - Number
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Comissão"						,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"ComissÃ£o"						,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Base IPI"						,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Aliq. IPI"					,3	,2	,.F.	) // Right - Number
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor IPI"					,3	,2	,.F.	) // Right - Number
@@ -1290,7 +1299,7 @@ Static Function zRel0002(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chassi"						,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cód.Produto"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição do Produto"			,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição Científico"			,1	,1	,.F.	) // Left - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição Cientí­fico"			,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descrição Longa"				,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Un Medida"					,1	,1	,.F.	) // Left - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Quant."						,1	,1	,.F.	) // Left - Texto
@@ -1385,7 +1394,7 @@ Static Function zRel0002(cArquivo)
 			// Incrementa a mensagem na régua.
 			IncProc( "Exportando informações para Excel..." )
 
-			// TRATAMENTO PARA BUSCAR O LOG DO USUÁRIO.
+			// TRATAMENTO PARA BUSCAR O LOG DO USUÃRIO.
 			cLogInc 	:= ""
 			cLogAlt 	:= ""
 			cDtLogAlt	:= ""
@@ -1400,7 +1409,7 @@ Static Function zRel0002(cArquivo)
 			cProtocolo	:= ""
 			cMsgSefaz 	:= ""
 			aInfNfe		:= {}
-			//--Trecho removido pois estava causando lentidão, estes campos serão utilizados em um relatorio a parte
+			//--Trecho removido pois estava causando lentidÃ£o, estes campos serÃ£o utilizados em um relatorio a parte
 			/*If AllTrim( (cAliasTRB)->F2_ESPECIE ) $ "SPED|CTE|RPS|NFS"
 				aInfNfe 	:= U_zFATF001( (cAliasTRB)->F2_SERIE	,(cAliasTRB)->F2_DOC	)
 				cAmbiente 	:= AllTrim( aInfNfe[1,3] )
@@ -1412,7 +1421,7 @@ Static Function zRel0002(cArquivo)
 			cSituacao	:= ""
 			Do Case
 				Case (cAliasTRB)->F2_FIMP == " " .And. AllTrim( (cAliasTRB)->F2_ESPECIE ) == "SPED"
-					cSituacao	:= "NF não transmitida"
+					cSituacao	:= "NF Não transmitida"
 				Case (cAliasTRB)->F2_FIMP == "S"
 					cSituacao	:= "NF Autorizada"
 				Case (cAliasTRB)->F2_FIMP == "T"
@@ -1465,7 +1474,7 @@ Static Function zRel0002(cArquivo)
 					cTpPessoa := cDescTipo
 
 				Else
-					cCliFor		:= "FORNECEDOR NÃO ENCONTRADO NA BASE DE DADOS"
+					cCliFor		:= "FORNECEDOR NÃƒO ENCONTRADO NA BASE DE DADOS"
 					cIncEst 	:= ""
 					cCgcCpf 	:= ""
 					cDescTipo	:= ""
@@ -1525,10 +1534,10 @@ Static Function zRel0002(cArquivo)
 			cNomLocEnt := ""
 			cUFLocEnt  := ""
 
-			//--Necessario essa redundancia porque o cliente da nota não sera o cliente de retirada na maioria dos casos
+			//--Necessario essa redundancia porque o cliente da nota Não sera o cliente de retirada na maioria dos casos
 			//--Grava registros de cliente/fornecedor quando informados no pedido de venda do SIGAVEI, campo VRJ_CLIRET
 			If !Empty( (cAliasTRB)->VRJ_CLIRET )
-				If (cAliasTRB)->F2_TIPO $ "B|D" // Benefeciamento ou devolução
+				If (cAliasTRB)->F2_TIPO $ "B|D" // Benefeciamento ou devoluÃ§Ã£o
 					If SA2->( DbSeek( FWxFilial('SA2') + (cAliasTRB)->VRJ_CODCLI + (cAliasTRB)->VRJ_LOJA ) )
 						cCGCLocEnt := IIF( Len( Alltrim( SA2->A2_CGC) )>11 ,Transform( SA2->A2_CGC ,"@R 99.999.999/9999-99" ) ,Transform( SA2->A2_CGC ,"@R 999.999.999-99" ) ) 
 						cNomLocEnt := SA2->A2_NOME
@@ -1559,7 +1568,7 @@ Static Function zRel0002(cArquivo)
 				Case (cAliasTRB)->F2_TIPO == "D"
 					cTpNF	:= "NF de Devolucao"
 				OtherWise
-					cTpNF	:= "Tipo não encontrado"
+					cTpNF	:= "Tipo Não encontrado"
 			EndCase
 
 			//-- Retorna dados do pedido
@@ -1623,7 +1632,7 @@ Static Function zRel0002(cArquivo)
 														iif( Alltrim((cAliasTRB)->F2_ESPECIE) <> "RPS", (cAliasTRB)->FT_BASEICM , 0 ),;    //--Base ICMS
 														iif( Alltrim((cAliasTRB)->F2_ESPECIE) <> "RPS", (cAliasTRB)->FT_ALIQICM , 0 ),;    //--Aliq. ICMS
 														iif( Alltrim((cAliasTRB)->F2_ESPECIE) <> "RPS", (cAliasTRB)->FT_VALICM  , 0 ),;     //--Valor ICMS
-														(cAliasTRB)->C6_XVLCOM,;     //--Comissão
+														(cAliasTRB)->C6_XVLCOM,;     //--ComissÃ£o
 														(cAliasTRB)->FT_BASEIPI,;    //--Base IPI
 														(cAliasTRB)->FT_ALIQIPI,;    //--Aliq. IPI
 														(cAliasTRB)->FT_VALIPI,;     //--Valor IPI
@@ -1665,7 +1674,7 @@ Static Function zRel0002(cArquivo)
 														AllTrim( (cAliasTRB)->C6_CHASSI ),;      //--Chassi
 														(cAliasTRB)->D2_COD,;        //--Cód.Produto
 														Substr( (cAliasTRB)->B1_DESC,1,20 ),;    //--Descrição do Produto
-														AllTrim( Posicione("SB5",1,xFilial("SB5")+(cAliasTRB)->D2_COD,"B5_CEME") ),;    //--Descrição Científico
+														AllTrim( Posicione("SB5",1,xFilial("SB5")+(cAliasTRB)->D2_COD,"B5_CEME") ),;    //--Descrição Cientí­fico
 														AllTrim( (cAliasTRB)->B1_XDESCL1 ),;    //--Descrição Longa
 														(cAliasTRB)->D2_UM,;         //--Un Medida
 														(cAliasTRB)->D2_QUANT,;      //--Quant
@@ -1750,10 +1759,10 @@ Static Function zRel0002(cArquivo)
 		EndIf
 
 		//-- Verifica notas canceladas
-		cQuery := " SELECT F3_FILIAL, F3_OBSERV, F3_ESPECIE, F3_NFISCAL, F3_SERIE, F3_CLIEFOR, F3_LOJA, "	+ CRLF
-		cQuery += " F3_EMISSAO, F3_CHVNFE, F3_DESCRET "														+ CRLF
-		cQuery += " FROM " + RetSQLName( 'SF3' ) + " SF3 " 													+ CRLF
-		cQuery += " INNER JOIN " + RetSQLName( 'SF2' ) + " SF2 "											+ CRLF
+		cQuery := " SELECT SF3.F3_FILIAL, SF3.F3_OBSERV, SF3.F3_ESPECIE, SF3.F3_NFISCAL, SF3.F3_SERIE, SF3.F3_CLIEFOR, SF3.F3_LOJA, "	+ CRLF
+		cQuery += " SF3.F3_EMISSAO, SF3.F3_CHVNFE, SF3.F3_DESCRET "														+ CRLF
+		cQuery += " FROM " + RetSQLName( 'SF3' ) + " SF3 (NOLOCK) " 													+ CRLF
+		cQuery += " INNER JOIN " + RetSQLName( 'SF2' ) + " SF2 (NOLOCK) "											+ CRLF
 		cQuery += " 	ON SF2.F2_FILIAL = '" + FWxFilial('SF2') + "' "	 									+ CRLF
 		cQuery += " 	AND SF2.F2_DOC = SF3.F3_NFISCAL "													+ CRLF
 		cQuery += " 	AND SF2.F2_SERIE = SF3.F3_SERIE "													+ CRLF
@@ -1802,8 +1811,8 @@ Static Function zRel0002(cArquivo)
 		cQuery += " 	AND SF3.F3_DTCANC != ' ' " 															+ CRLF
 		cQuery += " 	AND SF3.D_E_L_E_T_ = ' '   " 														+ CRLF
 
-		cQuery += " GROUP BY F3_FILIAL, F3_OBSERV, F3_ESPECIE, F3_NFISCAL, F3_SERIE, F3_CLIEFOR, F3_LOJA, " + CRLF
-		cQuery += " F3_EMISSAO, F3_CHVNFE, F3_DESCRET "														+ CRLF
+		cQuery += " GROUP BY SF3.F3_FILIAL, SF3.F3_OBSERV, SF3.F3_ESPECIE, SF3.F3_NFISCAL, SF3.F3_SERIE, SF3.F3_CLIEFOR, SF3.F3_LOJA, " + CRLF
+		cQuery += " SF3.F3_EMISSAO, SF3.F3_CHVNFE, SF3.F3_DESCRET "														+ CRLF
 
 		cQuery += " ORDER BY SF3.F3_FILIAL, SF3.F3_NFISCAL, SF3.F3_SERIE, SF3.F3_CLIEFOR, SF3.F3_LOJA "		+ CRLF															+ CRLF
 
@@ -1853,17 +1862,24 @@ Static Function zRel0002(cArquivo)
 		EndIf
 		
 		// Ativando o arquivo e gerando o xml.
+		//cXMLArq := "ZFISR001_" + DToS(dDataBase) + "_" + SubStr(Time(), ":", "") + ".XML"
+		cXMLArq := "zfisr001" + DToS(dDataBase) + "_" + StrTran(Time(), ":", "") + ".xml"
 		oFWMsExcel:Activate()
-		oFWMsExcel:GetXMLFile( cArquivo )
-
+		oFWMsExcel:GetXMLFile("/system/" + cXMLArq)
 		oFWMsExcel:DeActivate()
 		FreeObj(oFWMsExcel)
 
+		If "\.xml" $ cArquivo
+			cArquivo := StrTran(cArquivo, ".xml", "")
+		EndIf
+
+		CpyS2T("/system/" + cXMLArq, cArquivo)
+
 		// Abrindo o excel e abrindo o arquivo xml.
-		oExcel := MsExcel():New()           // Abre uma nova conexão com Excel.
-		oExcel:WorkBooks:Open( cArquivo )   // Abre uma planilha.
-		oExcel:SetVisible(.T.)              // Visualiza a planilha.
-		oExcel:Destroy()                    // Encerra o processo do gerenciador de tarefas.
+		oExcel := MsExcel():New()          		// Abre uma nova conexão com Excel.
+			oExcel:WorkBooks:Open(cArquivo + cXMLArq)     // Abre uma planilha.
+			oExcel:SetVisible(.T.)              // Visualiza a planilha.
+			oExcel:Destroy()                    // Encerra o processo do gerenciador de tarefas.
 
 	Else
 		ApMsgAlert( "Não foi encontrado nenhuma nota fiscal com os parâmetros informados!!" )
@@ -1904,16 +1920,16 @@ Static Function zRel0003( nVlIPIRegi, nVlIPIPres, cEspecie, cDoc, cSerie, cCodCl
 		( cAliasTMP )->( DbCloseArea() )
 	EndIf
 
-	cQry := " SELECT CDA_CODLAN, CDA_VALOR " 					+ CRLF
-	cQry += " FROM " + RetSQLName( 'CDA' ) + ' CDA ' 			+ CRLF
-	cQry += " WHERE CDA_FILIAL = '" + FWxFilial('SF2') + "' "	+ CRLF
-	cQry += " 	AND CDA_ESPECI = '" + cEspecie + "' "			+ CRLF
-	cQry += " 	AND CDA_NUMERO = '" + cDoc + "' "				+ CRLF
-	cQry += " 	AND CDA_SERIE = '" + cSerie + "' "				+ CRLF
-	cQry += " 	AND CDA_CLIFOR = '" + cCodCli + "' "			+ CRLF
-	cQry += " 	AND CDA_LOJA = '" + cCodLoja + "' "				+ CRLF
-	cQry += " 	AND CDA_NUMITE = '" + cItem + "' "				+ CRLF
-	cQry += " 	AND D_E_L_E_T_ = ' ' "							+ CRLF
+	cQry := " SELECT CDA.CDA_CODLAN, CDA.CDA_VALOR " 					+ CRLF
+	cQry += " FROM " + RetSQLName( 'CDA' ) + ' CDA (NOLOCK) ' 			+ CRLF
+	cQry += " WHERE CDA.CDA_FILIAL = '" + FWxFilial('SF2') + "' "	+ CRLF
+	cQry += " 	AND CDA.CDA_ESPECI = '" + cEspecie + "' "			+ CRLF
+	cQry += " 	AND CDA.CDA_NUMERO = '" + cDoc + "' "				+ CRLF
+	cQry += " 	AND CDA.CDA_SERIE = '" + cSerie + "' "				+ CRLF
+	cQry += " 	AND CDA.CDA_CLIFOR = '" + cCodCli + "' "			+ CRLF
+	cQry += " 	AND CDA.CDA_LOJA = '" + cCodLoja + "' "				+ CRLF
+	cQry += " 	AND CDA.CDA_NUMITE = '" + cItem + "' "				+ CRLF
+	cQry += " 	AND CDA.D_E_L_E_T_ = ' ' "							+ CRLF
 
 	cQry := ChangeQuery(cQry)
 
@@ -1924,9 +1940,9 @@ Static Function zRel0003( nVlIPIRegi, nVlIPIPres, cEspecie, cDoc, cSerie, cCodCl
 	( cAliasTMP )->( dbGoTop() )	
 	While ( cAliasTMP )->( !Eof() )
 		
-		If AllTrim( ( cAliasTMP )->CDA_CODLAN ) == '012' //-- Credito Regional IPI, com base nos registros atuais, não há registro para este código na tabela CC6
+		If AllTrim( ( cAliasTMP )->CDA_CODLAN ) == '012' //-- Credito Regional IPI, com base nos registros atuais, Não hÃ¡ registro para este Código na tabela CC6
 			nVlIPIRegi := ( cAliasTMP )->CDA_VALOR
-		ElseIf AllTrim( ( cAliasTMP )->CDA_CODLAN ) == '013' //-- Credito presumido IPI, com base nos registros atuais, não há registro para este código na tabela CC6
+		ElseIf AllTrim( ( cAliasTMP )->CDA_CODLAN ) == '013' //-- Credito presumido IPI, com base nos registros atuais, Não hÃ¡ registro para este Código na tabela CC6
 			nVlIPIPres := ( cAliasTMP )->CDA_VALOR
 		EndIf
 
@@ -1945,7 +1961,7 @@ Return()
 Programa.:              zSelNfs1
 Autor....:              CAOA - Sandro Ferreira
 Data.....:              28/06/2024
-Descricao / Objetivo:   Monta markbrowse para seleção de notas fiscais   
+Descricao / Objetivo:   Monta markbrowse para seleÃ§Ã£o de notas fiscais   
 Solicitante:			Thaynara
 Gap:					    
 =======================================================================================
@@ -1983,7 +1999,7 @@ Static Function zSelNfs1()
             __cSelNfs := __cSelNfs + ";" + AllTrim( ( cAliasQry )->F3_NFISCAL )
         EndIf
         
-        //--Limpa marcação
+        //--Limpa marcaÃ§Ã£o
         SF3->( DbGoTo( ( cAliasQry )->RECSF3 ) )
         RecLock("SF3", .F.)
         SF3->F3_OK := ""
@@ -2009,18 +2025,18 @@ Descricao / Objetivo:   Filtra notas fiscais
 Static Function zFilNf1()
 	Local cFiltro := ""
 
-	cFiltro  +=  "      F3_FILIAL  BETWEEN  '" + MV_PAR01         + "'  AND '" + MV_PAR02        + "' " + CRLF
-	cFiltro  +=  "  AND F3_ESPECIE BETWEEN  '" + MV_PAR03         + "'  AND '" + MV_PAR04        + "' " + CRLF
-   	cFiltro  +=  "  AND F3_NFISCAL BETWEEN  '" + MV_PAR05         + "'  AND '" + MV_PAR06        + "' " + CRLF
-	cFiltro  +=  "  AND F3_SERIE   BETWEEN  '" + MV_PAR07         + "'  AND '" + MV_PAR08        + "' " + CRLF
-	cFiltro  +=  "  AND F3_CLIEFOR BETWEEN  '" + MV_PAR09         + "'  AND '" + MV_PAR10        + "' " + CRLF
+	cFiltro  +=  "      SF3.F3_FILIAL  BETWEEN  '" + MV_PAR01         + "'  AND '" + MV_PAR02        + "' " + CRLF
+	cFiltro  +=  "  AND SF3.F3_ESPECIE BETWEEN  '" + MV_PAR03         + "'  AND '" + MV_PAR04        + "' " + CRLF
+   	cFiltro  +=  "  AND SF3.F3_NFISCAL BETWEEN  '" + MV_PAR05         + "'  AND '" + MV_PAR06        + "' " + CRLF
+	cFiltro  +=  "  AND SF3.F3_SERIE   BETWEEN  '" + MV_PAR07         + "'  AND '" + MV_PAR08        + "' " + CRLF
+	cFiltro  +=  "  AND SF3.F3_CLIEFOR BETWEEN  '" + MV_PAR09         + "'  AND '" + MV_PAR10        + "' " + CRLF
 	If nRadio =	1
-	   cFiltro  +=  "	AND F3_ENTRADA BETWEEN '" + DToS( MV_PAR11 )  + "' AND '" + DToS( MV_PAR12 )  + "' " +CRLF
-	   cFiltro  +=  "	AND F3_EMISSAO BETWEEN '" + DToS( MV_PAR13 )  + "' AND '" + DToS( MV_PAR14 )  + "' " +CRLF
+	   cFiltro  +=  "	AND SF3.F3_ENTRADA BETWEEN '" + DToS( MV_PAR11 )  + "' AND '" + DToS( MV_PAR12 )  + "' " +CRLF
+	   cFiltro  +=  "	AND SF3.F3_EMISSAO BETWEEN '" + DToS( MV_PAR13 )  + "' AND '" + DToS( MV_PAR14 )  + "' " +CRLF
  	Else
-		cFiltro  +=  "	AND F3_EMISSAO BETWEEN '" + DToS( MV_PAR11 )  + "' AND '" + DToS( MV_PAR12 )  + "' " +CRLF
+		cFiltro  +=  "	AND SF3.F3_EMISSAO BETWEEN '" + DToS( MV_PAR11 )  + "' AND '" + DToS( MV_PAR12 )  + "' " +CRLF
 	Endif
-	cFiltro  +=  "	AND D_E_L_E_T_ = ' ' " + CRLF
+	cFiltro  +=  "	AND SF3.D_E_L_E_T_ = ' ' " + CRLF
 
 Return cFiltro
 
