@@ -882,6 +882,7 @@ Static Function SalvaTXT(cCab,aItens)
 	If lCabec .AND. !l2Gerou
 		For nCnt:=1 To Len(aCab)
 			c2Buffer := c2Buffer+Alltrim(aCab[nCnt][2])+Chr(9)
+			
 		Next
 		FWrite(n2Handle, c2Buffer + CRLF)
 		cBuffer := ""
@@ -905,8 +906,10 @@ Static Function SalvaTXT(cCab,aItens)
 				If Len(_cCampo) < nTamCmp
 					_cCampo := _cCampo + Space(nTamCmp - Len(_cCampo))
 				EndIf
+			
 			Endif
 			c2Buffer := c2Buffer+_cCampo+Chr(9)
+		
 		Next
 
 		lGerou := .T.
@@ -2816,9 +2819,9 @@ Static Function fSAFX07()
 								
 					// comeca gravar campos do layout
 					nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Padr(SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL),3)
 					nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL))
 					nPosCmpCab:=PosCabArray(aItens,"MOVTO_E_S")
 					aItens[Len(aItens)][nPosCmpCab][2] := MOVTO_E_S(SF3->F3_CFO,SF3->F3_FORMUL)
 					nPosCmpCab:=PosCabArray(aItens,"NORM_DEV")
@@ -3037,9 +3040,9 @@ Static Function fSAFX08()
 
 					// comeca gravar campos do layout
 					nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Padr(SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL),3)
 					nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL))
 					nPosCmpCab:=PosCabArray(aItens,"DATA_FISCAL")
 					aItens[Len(aItens)][nPosCmpCab][2] := dTos(SF3->F3_ENTRADA)
 					nPosCmpCab:=PosCabArray(aItens,"MOVTO_E_S")
@@ -3315,9 +3318,9 @@ Static Function fSAFX09()
 								
 					// comeca gravar campos do layout
 					nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Padr(SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL),3)
 					nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL))
 					nPosCmpCab:=PosCabArray(aItens,"DATA_FISCAL")
 					aItens[Len(aItens)][nPosCmpCab][2] := dTos(SF3->F3_ENTRADA)
 					nPosCmpCab:=PosCabArray(aItens,"MOVTO_E_S")
@@ -3513,9 +3516,9 @@ Static Function fSAFX10()
 								
 					// comeca gravar campos do layout
 					nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL),3))
 					nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL))
 					nPosCmpCab:=PosCabArray(aItens,"MOVTO_E_S")
 					aItens[Len(aItens)][nPosCmpCab][2] := MOVTO_E_S(SF3->F3_CFO,SF3->F3_FORMUL)
 					nPosCmpCab:=PosCabArray(aItens,"NORM_DEV")
@@ -3611,9 +3614,9 @@ Static Function fSAFX10()
 								
 					// comeca gravar campos do layout
 					nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",SD3->D3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",SD3->D3_FILIAL),3))
 					nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",SD3->D3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SD3->D3_FILIAL))
 					nPosCmpCab:=PosCabArray(aItens,"MOVTO_E_S")
 					aItens[Len(aItens)][nPosCmpCab][2] := IIf(Subs(SD3->D3_CF,1,2) == "DE","1","9")
 					nPosCmpCab:=PosCabArray(aItens,"NORM_DEV")
@@ -3722,9 +3725,9 @@ Static Function fSAFX16()
 									
 						// comeca gravar campos do layout
 						nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-						aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",SG1->G1_FILIAL)
+						aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",SG1->G1_FILIAL),3))
 						nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-						aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",SG1->G1_FILIAL)
+						aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SG1->G1_FILIAL))
 						nPosCmpCab:=PosCabArray(aItens,"IND_PRODUTO")
 						aItens[Len(aItens)][nPosCmpCab][2] := IND_PRODUTO("SB1")
 						nPosCmpCab:=PosCabArray(aItens,"COD_PRODUTO")
@@ -3824,9 +3827,9 @@ Static Function fSAFX17()
 									
 						// comeca gravar campos do layout
 						nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-						aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",SG1->G1_FILIAL)
+						aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",SG1->G1_FILIAL),3))
 						nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-						aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",SG1->G1_FILIAL)
+						aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SG1->G1_FILIAL))
 						nPosCmpCab:=PosCabArray(aItens,"IND_PRODUTO")
 						aItens[Len(aItens)][nPosCmpCab][2] := IND_PRODUTO("SB1")
 						nPosCmpCab:=PosCabArray(aItens,"COD_PRODUTO")
@@ -3936,9 +3939,9 @@ Static Function fSAFX18()
 									
 						// comeca gravar campos do layout
 						nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-						aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",SG1->G1_FILIAL)
+						aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",SG1->G1_FILIAL),3))
 						nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-						aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",SG1->G1_FILIAL)
+						aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SG1->G1_FILIAL))
 						nPosCmpCab:=PosCabArray(aItens,"IND_PRODUTO")
 						aItens[Len(aItens)][nPosCmpCab][2] := IND_PRODUTO("SB1")
 						nPosCmpCab:=PosCabArray(aItens,"COD_PRODUTO")
@@ -4043,9 +4046,9 @@ Static Function fSAFX49()
 					ENDIF
 					// comeca gravar campos do layout
 					nPosCmpCab := _COD_EMPRESA
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",(cAliasTrb)->D1_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",(cAliasTrb)->D1_FILIAL),3))
 					nPosCmpCab := _COD_ESTAB
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",(cAliasTrb)->D1_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",(cAliasTrb)->D1_FILIAL))
 					nPosCmpCab := _DAT_DI
 					aItens[Len(aItens)][nPosCmpCab][2] := dDtDi	
 					nPosCmpCab := _NUM_DI
@@ -4206,9 +4209,9 @@ Static Function fSAFX52()
 					MontaItens(aCab,@aItens,SB9->B9_FILIAL)
 					// comeca gravar campos do layout
 					nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL),3))
 					nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL))
 					nPosCmpCab:=PosCabArray(aItens,"DATA_INVENTARIO")
 					aItens[Len(aItens)][nPosCmpCab][2] := dTos(SB9->B9_DATA)
 					nPosCmpCab:=PosCabArray(aItens,"GRUPO_CONTAGEM")
@@ -4340,9 +4343,9 @@ Static Function fSAFX53()
 									
 						// comeca gravar campos do layout
 						nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-						aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",SE2->E2_FILIAL)
+						aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",SE2->E2_FILIAL),3))
 						nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-						aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",SE2->E2_FILIAL)
+						aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SE2->E2_FILIAL))
 						nPosCmpCab:=PosCabArray(aItens,"DATA_MOVTO")
 						aItens[Len(aItens)][nPosCmpCab][2] := dTos(SE2->E2_EMIS1) //dTos(SF3->F3_ENTRADA)
 						nPosCmpCab:=PosCabArray(aItens,"IND_FIS_JUR")
@@ -4488,6 +4491,7 @@ Static Function fSAFX108(oSay)
 		cCabec := ""
 		For _n1 := 1 to Len(aCab)
 			cCabec += aCab[_n1][2] + Chr(9)
+			
 		Next _n1
 		FWrite(n2Handle, cCabec + CRLF)
 
@@ -4515,9 +4519,9 @@ Static Function fSAFX108(oSay)
 							
 				// comeca gravar campos do layout
 				nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-				aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS", (cAliasTrb)->C2_FILIAL)
+				aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS", (cAliasTrb)->C2_FILIAL),3))
 				nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-				aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS", (cAliasTrb)->C2_FILIAL)
+				aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS", (cAliasTrb)->C2_FILIAL))
 				nPosCmpCab:=PosCabArray(aItens,"PERIODO_REF")
 				aItens[Len(aItens)][nPosCmpCab][2] := Substr( (cAliasTrb)->C2_EMISSAO , 5 , 2 ) + Substr( (cAliasTrb)->C2_EMISSAO , 1 , 4 )
 				nPosCmpCab:=PosCabArray(aItens,"COD_OP")
@@ -4552,8 +4556,9 @@ Static Function fSAFX108(oSay)
 
 			cItem   := ""
 			aLinha := aItens[Len(aItens)]
-			For _n1 := 1 to Len(aLinha)
+			For _n1 := 1 to Len(aLinha)-1
 				cItem += Iif( Valtype(aLinha[_n1][2]) == "N", cValToChar(aLinha[_n1][2]), aLinha[_n1][2]) + Chr(9)
+				
 			Next _n1
 			FWrite(n2Handle, cItem + CRLF)
 		Enddo
@@ -4665,9 +4670,9 @@ Static Function fSAFX109(oSay)
 							
 				// comeca gravar campos do layout
 				nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-				aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",(cAliasTrb)->D3_FILIAL)
+				aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",(cAliasTrb)->D3_FILIAL),3))
 				nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-				aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",(cAliasTrb)->D3_FILIAL)
+				aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",(cAliasTrb)->D3_FILIAL))
 				nPosCmpCab:=PosCabArray(aItens,"PERIODO_REF")
 				aItens[Len(aItens)][nPosCmpCab][2] := Subs( (cAliasTrb)->D3_EMISSAO , 5 , 2 ) + Subs( (cAliasTrb)->D3_EMISSAO , 1 , 4 )
 				nPosCmpCab:=PosCabArray(aItens,"COD_OP")
@@ -4697,7 +4702,7 @@ Static Function fSAFX109(oSay)
 			cItem   := ""
 			aLinha  := aItens[Len(aItens)]
 
-			For _n1 := 1 to Len(aLinha)
+			For _n1 := 1 to Len(aLinha)-1
  				If Valtype(aLinha[_n1][2]) == "N"
 					If _n1 == 11
 						nTam := Len(cValToChar(aLinha[_n1][2])) 
@@ -4833,9 +4838,9 @@ Static Function fSAFX112()
 									
 						// comeca gravar campos do layout
 						nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-						aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL)
+						aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL),3))
 						nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-						aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL)
+						aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL))
 						nPosCmpCab:=PosCabArray(aItens,"DATA_FISCAL")
 						aItens[Len(aItens)][nPosCmpCab][2] := dTos(SF3->F3_ENTRADA)
 						nPosCmpCab:=PosCabArray(aItens,"MOVTO_E_S")
@@ -5006,9 +5011,9 @@ Static Function fSAFX113()
 								
 					// comeca gravar campos do layout
 					nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL),3))
 					nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL))
 					nPosCmpCab:=PosCabArray(aItens,"DATA_FISCAL")
 					aItens[Len(aItens)][nPosCmpCab][2] := dTos(SF3->F3_ENTRADA)
 					nPosCmpCab:=PosCabArray(aItens,"MOVTO_E_S")
@@ -5216,9 +5221,9 @@ Static Function fSAFX114()
 								
 					// comeca gravar campos do layout
 					nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL),3))
 					nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL))
 					nPosCmpCab:=PosCabArray(aItens,"DATA_FISCAL")
 					aItens[Len(aItens)][nPosCmpCab][2] := dTos(SF3->F3_ENTRADA)
 					nPosCmpCab:=PosCabArray(aItens,"MOVTO_E_S")
@@ -5360,9 +5365,9 @@ Static Function fSAFX116()
 								
 					// comeca gravar campos do layout
 					nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL),3))
 					nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL))
 					nPosCmpCab:=PosCabArray(aItens,"DATA_FISCAL")
 					aItens[Len(aItens)][nPosCmpCab][2] := dTos(SF3->F3_ENTRADA)
 					nPosCmpCab:=PosCabArray(aItens,"MOVTO_E_S")
@@ -5481,9 +5486,9 @@ Static Function fSAFX118()
 									
 						// comeca gravar campos do layout
 						nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-						aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL)
+						aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL),3))
 						nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-						aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL)
+						aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL))
 						nPosCmpCab:=PosCabArray(aItens,"DATA_FISCAL")
 						aItens[Len(aItens)][nPosCmpCab][2] := dTos(SF3->F3_ENTRADA)
 						nPosCmpCab:=PosCabArray(aItens,"MOVTO_E_S")
@@ -5579,9 +5584,9 @@ Static Function fSAFX130()
 								
 					// comeca gravar campos do layout
 					nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",SF3->F3_FILIAL),3))
 					nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SF3->F3_FILIAL))
 					nPosCmpCab:=PosCabArray(aItens,"MOVTO_E_S")
 					aItens[Len(aItens)][nPosCmpCab][2] := MOVTO_E_S(SF3->F3_CFO,SF3->F3_FORMUL)
 					nPosCmpCab:=PosCabArray(aItens,"NUM_DOCFIS_INI")
@@ -5658,9 +5663,9 @@ Static Function fSAFX153()
 										
 							// comeca gravar campos do layout
 							nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-							aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",cFilAnt)
+							aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",cFilAnt),3))
 							nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-							aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",cFilAnt)
+							aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",cFilAnt))
 							If "K250" $ (aAliasK[nCnt])
 								nPosCmpCab:=PosCabArray(aItens,"DAT_PRODUCAO")
 								aItens[Len(aItens)][nPosCmpCab][2] := dTos((aAliasK[nCnt])->DT_PROD)
@@ -5736,9 +5741,9 @@ Static Function fSAFX154()
 										
 							// comeca gravar campos do layout
 							nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-							aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",cFilAnt)
+							aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",cFilAnt),3))
 							nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-							aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",cFilAnt)
+							aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",cFilAnt))
 							If "K250" $ (aAliasK[nCnt])
 								nPosCmpCab:=PosCabArray(aItens,"DAT_PRODUCAO")
 								aItens[Len(aItens)][nPosCmpCab][2] := dTos((aAliasK[nCnt])->DT_PROD)
@@ -5847,9 +5852,9 @@ Static Function fSAFX235()
 										
 							// comeca gravar campos do layout
 							nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-							aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",cFilAnt)
+							aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",cFilAnt),3))
 							nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-							aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",cFilAnt)
+							aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",cFilAnt))
 							nPosCmpCab:=PosCabArray(aItens,"PERIODO_REF")
 							aItens[Len(aItens)][nPosCmpCab][2] := Subs(dTos(dDataIni),1,6)
 							nPosCmpCab:=PosCabArray(aItens,"IND_TP_CORRECAO")
@@ -5954,9 +5959,9 @@ Static Function fSAFX236()
 										
 							// comeca gravar campos do layout
 							nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-							aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",cFilAnt)
+							aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",cFilAnt),3))
 							nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-							aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",cFilAnt)
+							aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",cFilAnt))
 							nPosCmpCab:=PosCabArray(aItens,"PERIODO_REF")
 							aItens[Len(aItens)][nPosCmpCab][2] := Subs(dTos(dDataIni),1,6)
 							nPosCmpCab:=PosCabArray(aItens,"IND_TP_CORRECAO")
@@ -6059,9 +6064,9 @@ Static Function fSAFX245()
 								
 					// comeca gravar campos do layout
 					nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",CDV->CDV_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",CDV->CDV_FILIAL),3))
 					nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",CDV->CDV_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",CDV->CDV_FILIAL))
 					nPosCmpCab:=PosCabArray(aItens,"DATA_INI")
 					aItens[Len(aItens)][nPosCmpCab][2] := CDV->CDV_PERIOD+"01"
 					nPosCmpCab:=PosCabArray(aItens,"DATA_FIM")
@@ -6125,9 +6130,9 @@ Static Function fSAFX520()
 								
 					// comeca gravar campos do layout
 					nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_EMPMS",F0M->F0M_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",F0M->F0M_FILIAL),3))
 					nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-					aItens[Len(aItens)][nPosCmpCab][2] := SZPMSaf("ZP_ESTMS",F0M->F0M_FILIAL)
+					aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",F0M->F0M_FILIAL))
 					nPosCmpCab:=PosCabArray(aItens,"DATA_INVENTARIO")
 					aItens[Len(aItens)][nPosCmpCab][2] := dTos(F0M->F0M_DTFECH)
 					nPosCmpCab:=PosCabArray(aItens,"GRUPO_CONTAGEM")
