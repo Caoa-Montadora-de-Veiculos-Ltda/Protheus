@@ -132,7 +132,11 @@ aCamBkp     := {}
 //GAP167  Previsao de Faturamento
 // ABRIR PARAMETROS PARA PESQUISA
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 // CASO A CHAMADA VENHA DE PREVISiƒO NiƒO CHAMAR PARAMETROS
+=======
+// CASO A CHAMADA VENHA DE PREVISaO NaO CHAMAR PARAMETROS
+>>>>>>> Stashed changes
 =======
 // CASO A CHAMADA VENHA DE PREVISaO NaO CHAMAR PARAMETROS
 >>>>>>> Stashed changes
@@ -145,7 +149,11 @@ Endif
 
 // GAP167  Previsao de Faturamento 
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 // SELECIONA CAMPOS QUE SERiƒO INCLUIDOS NO SELECT
+=======
+// SELECIONA CAMPOS QUE SERaO INCLUIDOS NO SELECT
+>>>>>>> Stashed changes
 =======
 // SELECIONA CAMPOS QUE SERaO INCLUIDOS NO SELECT
 >>>>>>> Stashed changes
@@ -290,7 +298,11 @@ Endif
 cQuery := _cInsert 
 cQuery += CrLf +_cCargaQry
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 MemoWrite("LAF_QUERY_ZFATF019.TXT",cQuery)
+=======
+MemoWrite("LAFEL_ZFATF019_QUERY.TTX", cQuery) //Grava arquivo com a query para analise de erro
+>>>>>>> Stashed changes
 =======
 MemoWrite("LAFEL_ZFATF019_QUERY.TTX", cQuery) //Grava arquivo com a query para analise de erro
 >>>>>>> Stashed changes
@@ -469,7 +481,11 @@ Local _lCancela    := FWIsInCallStack("fCanNotas")
 Default lOk := .T.
 
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 //Quando for chamado pela previsao nao i© retirado empenho 
+=======
+//Quando for chamado pela previsao nao e retirado empenho 
+>>>>>>> Stashed changes
 =======
 //Quando for chamado pela previsao nao e retirado empenho 
 >>>>>>> Stashed changes
@@ -541,7 +557,7 @@ While (cCabAlias)->(!Eof())
         if lOk
             Aadd( aLinha , { "LINPOS"     , "C6_ITEM"               , SC6->C6_ITEM } )
             Aadd( aLinha , { "AUTDELETA"  , "N"                     , Nil          } )
-            Aadd( aLinha , { "C6_PRODUTO" , SC6->C6_PRODUTO         , Nil          } )
+            Aadd( aLinha , { "C6_PRODUTO" ,  SC6->C6_PRODUTO        , Nil          } )
             Aadd( aLinha , { "C6_QTDVEN"  , SC6->C6_QTDVEN          , Nil          } )
             Aadd( aLinha , { "C6_PRCVEN"  , (cCabAlias)->C6_PRCVEN  , Nil          } )
             Aadd( aLinha , { "C6_VALOR"   , (cCabAlias)->C6_VALOR   , Nil          } )
@@ -579,7 +595,11 @@ While (cCabAlias)->(!Eof())
 
         lMsHelpAuto := .T.
         lMsErroAuto := .F.
-        
+
+        If !fLibSB2(SC6->C6_PRODUTO, SC6->C6_LOCAL)
+            Return .F.
+        EndIf
+
         MSExecAuto({|a, b, c, d| MATA410(a, b, c, d)}, aCabPed, aItePed, nOPc, .F.)//Estorno
         
         If lMsErroAuto
@@ -656,7 +676,11 @@ While (cCabAlias)->(!Eof())
 EndDo
 
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 //Caso apos o cancelamento carregos dados referente a previsao cancelar a previzao
+=======
+//Caso api³s o cancelamento carregos dados referente a previsao cancelar a previzao
+>>>>>>> Stashed changes
 =======
 //Caso api³s o cancelamento carregos dados referente a previsao cancelar a previzao
 >>>>>>> Stashed changes
@@ -785,7 +809,11 @@ ElseIf Upper(Alltrim(cCampo)) $ "C6_XVLRPRD|C6_TES|C6_XVLRMVT|C6_OPER"
             
             If Empty(Alltrim(cRetTES))
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
                 Help("",1,"Nao foi encontrado TES para o tipo de operacao informado.",,"Pedido nao sera alterado.",1,0)
+=======
+                Help("",1,"Nao foi encontrado TES para o tipo de operacao informado.",,"Pedido nao seria alterado.",1,0)
+>>>>>>> Stashed changes
 =======
                 Help("",1,"Nao foi encontrado TES para o tipo de operacao informado.",,"Pedido nao seria alterado.",1,0)
 >>>>>>> Stashed changes
@@ -968,34 +996,39 @@ Descricao / Objetivo: Monta tela para Visualizacao dos Pedidos de Vendas
 
 Static Function fVisuPed(cCabAlias,aRotina,nOpc,oSay,cCabTable,oCabTable)
 
-Local lRetorno    As Logical
-Local nRecno      As numeric
-Local nY          As numeric
-Local aArea       As Array
-Local aRotina2    As Array
-Local aRotina3    As Array
-Local aCabPed     As Array
-Local aItePed     As Array
-Local aLinha      As Array
-Local cCampo      As Character
-Local cQuery      As Character
+    Local   lRetorno    As Logical
+    Local   nRecno      As numeric
+    Local   nY          As numeric
+    Local   aArea       As Array
+    Local   aRotina2    As Array
+    Local   aRotina3    As Array
+    Local   aCabPed     As Array
+    Local   aItePed     As Array
+    Local   aLinha      As Array
+    Local   cCampo      As Character
+    Local   cQuery      As Character
 
-Private cCadastro   As Character
-Private Inclui      As Logical
-Private	Altera      As Logical
-Private lMsHelpAuto As Logical
-Private lMsErroAuto As Logical
-Private l410Auto    As Logical
+    Private cCadastro   As Character
+    Private Inclui      As Logical
+    Private	Altera      As Logical
+    Private lMsHelpAuto As Logical
+    Private lMsErroAuto As Logical
+    Private l410Auto    As Logical
 
-nRecno    := (cCabAlias)->(Recno())
-lRetorno  := .F.
-cCadastro := "Atualizacao de Pedidos de Venda"
-aRotina2  := {{"Incluir","A410Barra",0,3},;//"Incluir"
-			  {"Alterar","A410Barra",0,4}} //"Alterar"
+    nRecno    := (cCabAlias)->(Recno())
+    lRetorno  := .F.
+    cCadastro := "Atualizacao de Pedidos de Venda"
+    aRotina2  := {;
+                    {"Incluir", "A410Barra", 0, 3},;//"Incluir"
+                    {"Alterar", "A410Barra", 0, 4};
+    } //"Alterar"
 
-aRotina3  := {{OemToAnsi("Deleta" ),"A410Deleta",0,5,21,NIL},;//"Deleta"
-			  {OemToAnsi("Residuo"),"Ma410Resid",0,2,0,NIL }} //"Residuo"
+    aRotina3  := {;
+                    {OemToAnsi("Deleta" ), "A410Deleta", 0, 5, 21, NIL},;//"Deleta"
+                    {OemToAnsi("Residuo"), "Ma410Resid", 0, 2, 0 , NIL};
+    } //"Residuo"
 
+<<<<<<< Updated upstream
 aRotina := {{OemToAnsi("Pesquisar"       ),"AxPesqui"		                                                  ,0,1,0 ,.F.},;//"Pesquisar"
 			{OemToAnsi("Visual"          ),"A410Visual"	                                                      ,0,2,0 ,NIL},;//"Visual"
 			{OemToAnsi("Incluir"         ),"A410Inclui"	                                                      ,0,3,0 ,NIL},;//"Incluir"
@@ -1011,102 +1044,124 @@ aRotina := {{OemToAnsi("Pesquisar"       ),"AxPesqui"		                         
 			{OemToAnsi("Tracker Contabil"),"CTBC662"                                                          ,0,7,0 ,Nil},;//"Tracker Contiabil"
 >>>>>>> Stashed changes
 			{OemToAnsi("Legenda"         ),"A410Legend"	                                                      ,0,1,0 ,.F.}} //"Legenda"
+=======
+    aRotina := {{OemToAnsi("Pesquisar"       ),"AxPesqui"		                                                  ,0,1,0 ,.F.},;//"Pesquisar"
+                {OemToAnsi("Visual"          ),"A410Visual"	                                                      ,0,2,0 ,NIL},;//"Visual"
+                {OemToAnsi("Incluir"         ),"A410Inclui"	                                                      ,0,3,0 ,NIL},;//"Incluir"
+                {OemToAnsi("Alterar"         ),"A410Altera"	                                                      ,0,4,20,NIL},;//"Alterar"
+                {OemToAnsi("Excluir"         ),IIf((Type("l410Auto") <> "U" .And. l410Auto),"A410Deleta",aRotina3),0,5,0 ,NIL},;//"Excluir"
+                {OemToAnsi("Cod.barra"       ),aRotina2 		                                                  ,0,3,0 ,NIL},;//"Cod.barra"
+                {OemToAnsi("Copia"           ),"a410PCopia('SC5',SC5->(RecNo()),4)"	                              ,0,6,0 ,NIL},;//"Copia"
+                {OemToAnsi("Dev. Compras"    ),"A410Devol('SC5',SC5->(RecNo()),4)" 	                              ,0,3,0 ,.F.},;//"Dev. Compras"
+                {OemToAnsi("Prep.Doc.Sai­da"  ),"Ma410PvNfs"	                                                      ,0,2,0 ,NIL},;//"Prep.Doc.Sai­da"
+                {OemToAnsi("Tracker Contabil"),"CTBC662"                                                          ,0,7,0 ,Nil},;//"Tracker Contiabil"
+                {OemToAnsi("Legenda"         ),"A410Legend"	                                                      ,0,1,0 ,.F.}} //"Legenda"
+>>>>>>> Stashed changes
 
-aArea := GetArea()
-SC5->(DbSetOrder(1))
+    aArea := GetArea()
+    SC5->(DbSetOrder(1))
 
-If cCabAlias == "SC5" .Or. SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
+    If cCabAlias == "SC5" .Or. SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
 
-    If nOpc == 2
+        If nOpc == 2
 
-        Inclui := .F. ;Altera := .F.
-        A410Visual("SC5",SC5->(Recno()),nOpc)
+            Inclui := .F. ;Altera := .F.
+            A410Visual("SC5",SC5->(Recno()),nOpc)
 
-    ElseIf nOpc == 3
+        ElseIf nOpc == 3
 
-        lRetorno := A410Inclui("SC5",SC5->(Recno()),nOpc)
+            lRetorno := A410Inclui("SC5",SC5->(Recno()),nOpc)
 
-        If lRetorno .And. cCabAlias <> "SC5"
-            cQuery := ""
-            cQuery += " INSERT INTO " + cCabTable + " "
-            cQuery += CrLf + " ("
+            If lRetorno .And. cCabAlias <> "SC5"
+                cQuery := ""
+                cQuery += " INSERT INTO " + cCabTable + " "
+                cQuery += CrLf + " ("
 
-            For nY := 1 To Len(aCabCampos)
-                If  Upper(Alltrim(aCabCampos[nY])) <> "C9_SEQUEN"  .And. Upper(Alltrim(aCabCampos[nY])) <> "C9_NFISCAL" .And.;
-                    Upper(Alltrim(aCabCampos[nY])) <> "C9_SERIENF" .And. Upper(Alltrim(aCabCampos[nY])) <> "C5_XMENSER"
+                For nY := 1 To Len(aCabCampos)
+                    If  Upper(Alltrim(aCabCampos[nY])) <> "C9_SEQUEN"  .And. Upper(Alltrim(aCabCampos[nY])) <> "C9_NFISCAL" .And.;
+                        Upper(Alltrim(aCabCampos[nY])) <> "C9_SERIENF" .And. Upper(Alltrim(aCabCampos[nY])) <> "C5_XMENSER"
+                        
+                        cQuery += aCabCampos[nY]+","
                     
-                    cQuery += aCabCampos[nY]+","
+                    EndIf
+                Next nY
+
+                cQuery += CrLf + " D_E_L_E_T_,R_E_C_N_O_) "
+                cQuery += CrLf + " SELECT '  ' C6_OK    , "
+                cQuery += CrLf + " ' '         C6_STATUS, "
                 
+                For nY := 1 To Len(aCabCampos)
+                
+                    If  Upper(Alltrim(aCabCampos[nY])) <> "C6_OK"      .And. Upper(Alltrim(aCabCampos[nY])) <> "CC_STATUS"  .And.;
+                        Upper(Alltrim(aCabCampos[nY])) <> "C9_SEQUEN"  .And. Upper(Alltrim(aCabCampos[nY])) <> "C9_NFISCAL" .And.;
+                        Upper(Alltrim(aCabCampos[nY])) <> "C9_SERIENF" .And. Upper(Alltrim(aCabCampos[nY])) <> "C5_XMENSER"
+                
+                        If Left(aCabCampos[nY],3) == "C6_" ; cQryAlias := "SC6." ; EndIf
+                        If Left(aCabCampos[nY],3) == "C5_" ; cQryAlias := "SC5." ; EndIf
+                        If Left(aCabCampos[nY],3) == "A1_" ; cQryAlias := "SA1." ; EndIf
+                        If Left(aCabCampos[nY],3) == "B1_" ; cQryAlias := "SB1." ; EndIf
+                        If Left(aCabCampos[nY],3) == "F4_" ; cQryAlias := "SF4." ; EndIf
+                
+                        cQuery +=  CrLf + " " + (cQryAlias+aCabCampos[nY])+", "
+                
+                    EndIf
+                
+                Next
+                
+                cQuery += CrLf + "        ' ' AS D_E_L_E_T_  , "
+                cQuery += CrLf + "        ROW_NUMBER() OVER (ORDER BY SC6.R_E_C_N_O_)  R_E_C_N_O_  "
+                cQuery += CrLf + " FROM "+RetSqlName("SC6")+" SC6 "
+                
+                cQuery += CrLf + "      INNER JOIN " + RetSqlName("SC5") + " SC5 "
+                cQuery += CrLf + "              ON  SC6.C6_FILIAL   = SC5.C5_FILIAL "
+                cQuery += CrLf + "              AND SC6.C6_NUM      = SC5.C5_NUM "
+                cQuery += CrLf + "              AND SC6.D_E_L_E_T_  = SC5.D_E_L_E_T_ "
+                
+                cQuery += CrLf + "      INNER JOIN " + RetSqlName("SA1") + " SA1 
+                cQuery += CrLf + "              ON  SC5.C5_CLIENTE  = SA1.A1_COD "
+                cQuery += CrLf + "              AND SC5.C5_LOJACLI  = SA1.A1_LOJA "
+                cQuery += CrLf + "              AND SC5.D_E_L_E_T_  = SA1.D_E_L_E_T_ "
+                
+                cQuery += CrLf + "      INNER JOIN " + RetSqlName("SB1") + " SB1 
+                cQuery += CrLf + "              ON  SC6.C6_PRODUTO  = SB1.B1_COD "
+                cQuery += CrLf + "              AND SC6.D_E_L_E_T_  = SB1.D_E_L_E_T_ "
+                
+                cQuery += CrLf + "      INNER JOIN " + RetSqlName("SF4") + " SF4 "
+                cQuery += CrLf + "              ON  SC6.C6_TES      = SF4.F4_CODIGO "
+                cQuery += CrLf + "              AND SC6.D_E_L_E_T_  = SF4.D_E_L_E_T_ "
+                
+                cQuery += CrLf + " WHERE   SC6.C6_FILIAL  = '" + xFilial("SC6") + "' "
+                cQuery += CrLf + "     AND SC5.C5_NUM     = '" + SC5->C5_NUM    + "' "
+                cQuery += CrLf + "     AND SC5.C5_TIPO    = 'N' "
+                cQuery += CrLf + "     AND SC6.C6_QTDVEN  > SC6.C6_QTDENT "
+                cQuery += CrLf + "     AND SC6.C6_NOTA    = ' ' "
+                cQuery += CrLf + "     AND SC6.C6_BLQ     = ' ' "
+                cQuery += CrLf + "     AND SB1.B1_GRUPO   = 'VEIA' "
+                cQuery += CrLf + "     AND SF4.F4_DUPLIC  = 'S' "
+                cQuery += CrLf + " 	   AND SC6.D_E_L_E_T_ = ' ' "
+                cQuery += CrLf + " ORDER BY SC6.C6_FILIAL,SC5.C5_CLIENTE,SC5.C5_LOJACLI,SC6.C6_PRODUTO "
+                
+                nStatus := TCSqlExec(cQuery)
+                fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,SC5->C5_NUM)
+
+            EndIf
+
+        ElseIf nOpc == 4
+            
+            Inclui := .F. ;Altera := .T.
+            SC6->(DbSetOrder(1))
+            SC6->(DbSeek(xFilial("SC6")+SC5->C5_NUM))
+            lRetorno := A410Altera("SC5",SC5->(Recno()),nOpc)
+            
+            If lRetorno 
+                If fLibSB2(SC6->C6_PRODUTO, SC6->C6_LOCAL)
+                    fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,SC5->C5_NUM,SC6->C6_NUMSERI)
                 EndIf
-            Next nY
-
-            cQuery += CrLf + " D_E_L_E_T_,R_E_C_N_O_) "
-            cQuery += CrLf + " SELECT '  ' C6_OK    , "
-            cQuery += CrLf + " ' '         C6_STATUS, "
-            
-            For nY := 1 To Len(aCabCampos)
-            
-                If  Upper(Alltrim(aCabCampos[nY])) <> "C6_OK"      .And. Upper(Alltrim(aCabCampos[nY])) <> "CC_STATUS"  .And.;
-                    Upper(Alltrim(aCabCampos[nY])) <> "C9_SEQUEN"  .And. Upper(Alltrim(aCabCampos[nY])) <> "C9_NFISCAL" .And.;
-                    Upper(Alltrim(aCabCampos[nY])) <> "C9_SERIENF" .And. Upper(Alltrim(aCabCampos[nY])) <> "C5_XMENSER"
-            
-                    If Left(aCabCampos[nY],3) == "C6_" ; cQryAlias := "SC6." ; EndIf
-                    If Left(aCabCampos[nY],3) == "C5_" ; cQryAlias := "SC5." ; EndIf
-                    If Left(aCabCampos[nY],3) == "A1_" ; cQryAlias := "SA1." ; EndIf
-                    If Left(aCabCampos[nY],3) == "B1_" ; cQryAlias := "SB1." ; EndIf
-                    If Left(aCabCampos[nY],3) == "F4_" ; cQryAlias := "SF4." ; EndIf
-            
-                    cQuery +=  CrLf + " " + (cQryAlias+aCabCampos[nY])+", "
-            
-                EndIf
-            
-            Next
-            
-            cQuery += CrLf + "        ' ' AS D_E_L_E_T_  , "
-            cQuery += CrLf + "        ROW_NUMBER() OVER (ORDER BY SC6.R_E_C_N_O_)  R_E_C_N_O_  "
-            cQuery += CrLf + " FROM "+RetSqlName("SC6")+" SC6 "
-            
-            cQuery += CrLf + "      INNER JOIN " + RetSqlName("SC5") + " SC5 "
-            cQuery += CrLf + "              ON  SC6.C6_FILIAL   = SC5.C5_FILIAL "
-            cQuery += CrLf + "              AND SC6.C6_NUM      = SC5.C5_NUM "
-            cQuery += CrLf + "              AND SC6.D_E_L_E_T_  = SC5.D_E_L_E_T_ "
-            
-            cQuery += CrLf + "      INNER JOIN " + RetSqlName("SA1") + " SA1 
-            cQuery += CrLf + "              ON  SC5.C5_CLIENTE  = SA1.A1_COD "
-            cQuery += CrLf + "              AND SC5.C5_LOJACLI  = SA1.A1_LOJA "
-            cQuery += CrLf + "              AND SC5.D_E_L_E_T_  = SA1.D_E_L_E_T_ "
-            
-            cQuery += CrLf + "      INNER JOIN " + RetSqlName("SB1") + " SB1 
-            cQuery += CrLf + "              ON  SC6.C6_PRODUTO  = SB1.B1_COD "
-            cQuery += CrLf + "              AND SC6.D_E_L_E_T_  = SB1.D_E_L_E_T_ "
-            
-            cQuery += CrLf + "      INNER JOIN " + RetSqlName("SF4") + " SF4 "
-            cQuery += CrLf + "              ON  SC6.C6_TES      = SF4.F4_CODIGO "
-            cQuery += CrLf + "              AND SC6.D_E_L_E_T_  = SF4.D_E_L_E_T_ "
-            
-            cQuery += CrLf + " WHERE   SC6.C6_FILIAL  = '" + xFilial("SC6") + "' "
-            cQuery += CrLf + "     AND SC5.C5_NUM     = '" + SC5->C5_NUM    + "' "
-            cQuery += CrLf + "     AND SC5.C5_TIPO    = 'N' "
-            cQuery += CrLf + "     AND SC6.C6_QTDVEN  > SC6.C6_QTDENT "
-            cQuery += CrLf + "     AND SC6.C6_NOTA    = ' ' "
-            cQuery += CrLf + "     AND SC6.C6_BLQ     = ' ' "
-            cQuery += CrLf + "     AND SB1.B1_GRUPO   = 'VEIA' "
-            cQuery += CrLf + "     AND SF4.F4_DUPLIC  = 'S' "
-            cQuery += CrLf + " 	   AND SC6.D_E_L_E_T_ = ' ' "
-            cQuery += CrLf + " ORDER BY SC6.C6_FILIAL,SC5.C5_CLIENTE,SC5.C5_LOJACLI,SC6.C6_PRODUTO "
-            
-            nStatus := TCSqlExec(cQuery)
-            fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,SC5->C5_NUM)
-
-        EndIf
-
-    ElseIf nOpc == 4
+            EndIf
         
-        Inclui := .F. ;Altera := .T.
-        SC6->(DbSetOrder(1))
-        SC6->(DbSeek(xFilial("SC6")+SC5->C5_NUM))
-        lRetorno := A410Altera("SC5",SC5->(Recno()),nOpc)
+        ElseIf nOpc == 5
         
+<<<<<<< Updated upstream
         If lRetorno 
             fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,SC5->C5_NUM,SC6->C6_NUMSERI)
         EndIf
@@ -1119,6 +1174,9 @@ If cCabAlias == "SC5" .Or. SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
         If FWAlertYesNo("O pedido estia liberado para faturamento. Deseja continuar?", "Exclusao de Pedido")
 >>>>>>> Stashed changes
             //Begin Transaction
+=======
+            If FWAlertYesNo("O pedido esta liberado para faturamento. Deseja continuar?", "Exclusao de Pedido") .AND. fLibSB2((cCabAlias)->C6_PRODUTO, (cCabAlias)->C6_LOCAL)
+>>>>>>> Stashed changes
                 aCabPed := {}
 
                 For nY := 1 To SC5->(FCount())
@@ -1147,11 +1205,15 @@ If cCabAlias == "SC5" .Or. SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
                 Aadd( aLinha , { "C6_NUMSERI" , CriaVar("C6_NUMSERI")  , Nil          } )
                 Aadd(aItePed, aLinha)
 
+                If !fLibSB2(SC6->C6_PRODUTO, SC6->C6_LOCAL)
+                    MostraErro("Produto bloqueado no estoque. Nao e possivel excluir o pedido.")
+                    Return()
+                EndIf
+
                 MSExecAuto({|a, b, c, d| MATA410(a, b, c, d)}, aCabPed, aItePed, 4 , .F.)
 
                 If lMsErroAuto
                     MostraErro()
-                    //DisarmTransaction()
                     Return()
                 EndIf
 
@@ -1162,7 +1224,6 @@ If cCabAlias == "SC5" .Or. SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
                 SC5->(DbGoTop())
 
                 If !SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
-                  
                     (cCabAlias)->(DbGoTo(nRecno))
                     
                     RecLock(cCabAlias,.F.)
@@ -1170,17 +1231,13 @@ If cCabAlias == "SC5" .Or. SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
                     (cCabAlias)->(MsUnLock())
                     
                     (cCabAlias)->(DbGoTop())
-                    
                     DBCommitAll()
-                Else
-                    //DisarmTransaction()
                 EndIf
-            //End Transaction 
+            EndIf
         EndIf
     EndIf
-EndIf
 
-RestArea(aArea)
+    RestArea(aArea)
 
 Return()
 /*
@@ -1194,78 +1251,75 @@ Descricao / Objetivo: Faz a Atrualizacao dos Pedidos de Vendas
 
 Static Function fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,cNumPed,cChassi, _aPrevisao)
 
-Local cQuery        As Character
-Local cTmpAlias     As Character
-Local cConteudo     As Character
-Local cTrbAlias     As Character
-Local cNumSerie     As Character
-Local aCampos       As Array
-Local aCabPed       As Array
-Local aItePed       As Array
-Local aLinha        As Array
-Local aArea         As Array
-Local nY            As Numeric
-Local n_RecnoSc6    As Numeric
-Local nQtdLib       As Numeric
-Local nPosicao      As Numeric
-Local nStatus       As Numeric
-Local nRecno        As Numeric
-Local lLibPed       As Logical
-Local lRetorno      As Logical
-Local _lPrevisao    As Logical
-//Local _cLocal       As Character
-//Local _cNum         As Character
-//Local _cItem        As Character
-Local _cCC_STATUS   As Character
-Local nLinhas       As Numeric
+    Local cQuery        As Character
+    Local cTmpAlias     As Character
+    Local cConteudo     As Character
+    Local cTrbAlias     As Character
+    Local cNumSerie     As Character
+    Local aCampos       As Array
+    Local aCabPed       As Array
+    Local aItePed       As Array
+    Local aLinha        As Array
+    Local aArea         As Array
+    Local nY            As Numeric
+    Local n_RecnoSc6    As Numeric
+    Local nQtdLib       As Numeric
+    Local nPosicao      As Numeric
+    Local nStatus       As Numeric
+    Local nRecno        As Numeric
+    Local lLibPed       As Logical
+    Local lRetorno      As Logical
+    Local _lPrevisao    As Logical
+    Local _cCC_STATUS   As Character
+    Local nLinhas       As Numeric
 
-Default _aPrevisao  := {}   //  ter um retorno da funcao GAP167  Previsao de Faturamento
+    Default _aPrevisao  := {}   //  ter um retorno da funcao GAP167  Previsao de Faturamento
 
-Private lMsHelpAuto As Logical
-Private lMsErroAuto As Logical
+    Private lMsHelpAuto As Logical
+    Private lMsErroAuto As Logical
 
-Private lLiber   As Logical
-Private lParcial As Logical
-Private lTrans   As Logical
-Private lCredito As Logical
-Private lEstoque As Logical
-Private lAvCred  As Logical
-Private lAvEst   As Logical
-Private lItLib   As Logical
-Public  nLinPos  As Numeric
+    Private lLiber   As Logical
+    Private lParcial As Logical
+    Private lTrans   As Logical
+    Private lCredito As Logical
+    Private lEstoque As Logical
+    Private lAvCred  As Logical
+    Private lAvEst   As Logical
+    Private lItLib   As Logical
 
-//aCampos     := {"VV1.VV1_FILIAL,","SBF.BF_PRODUTO,","VV1.VV1_CHASSI,","VV1.VV1_CODMAR,","VV1.VV1_MODVEI,","VV1.VV1_SEGMOD,",;
-//                "VV1.VV1_FABMOD,","VV1.VV1_CORVEI,","SBF.BF_LOCAL,"  ,"SBF.BF_LOCALIZ,","SBF.BF_QUANT,"}
-//DAC 16/05/2024
-aCampos     := {"VV1.VV1_FILIAL",;
-                "SBF.BF_PRODUTO",;
-                "VV1.VV1_CHASSI",;
-                "VV1.VV1_CODMAR",;
-                "VV1.VV1_MODVEI",;
-                "VV1.VV1_SEGMOD",;
-                "VV1.VV1_FABMOD",;
-                "VV1.VV1_CORVEI",;
-                "SBF.BF_LOCAL"  ,;
-                "SBF.BF_LOCALIZ",;
-                "SBF.BF_QUANT"}
+    Public  nLinPos  As Numeric
+
+    //DAC 16/05/2024
+    aCampos     := {"VV1.VV1_FILIAL",;
+                    "SBF.BF_PRODUTO",;
+                    "VV1.VV1_CHASSI",;
+                    "VV1.VV1_CODMAR",;
+                    "VV1.VV1_MODVEI",;
+                    "VV1.VV1_SEGMOD",;
+                    "VV1.VV1_FABMOD",;
+                    "VV1.VV1_CORVEI",;
+                    "SBF.BF_LOCAL"  ,;
+                    "SBF.BF_LOCALIZ",;
+                    "SBF.BF_QUANT"}
 
 
-cTmpAlias   := GetNextAlias()
-cTrbAlias   := GetNextAlias()
-cQuery      := ""
-aArea       := GetArea()
-nY          := 1
-nOPc        := 4
-lRetorno    := .T.
-nLinhas     := 1
+    cTmpAlias   := GetNextAlias()
+    cTrbAlias   := GetNextAlias()
+    cQuery      := ""
+    aArea       := GetArea()
+    nY          := 1
+    nOPc        := 4
+    lRetorno    := .T.
+    nLinhas     := 1
 
-_lPrevisao := FWIsInCallStack("U_XZFT19EP") 
+    _lPrevisao := FWIsInCallStack("U_XZFT19EP") 
 
-//Se nao existir variavel e ou a mesma for de previsao zerar
-If Type("nLimChassi") <> "N" .Or. _lPrevisao
-    nLimChassi := 0
-Endif
+    //Se nao existir variavel e ou a mesma for de previsao zerar
+    If Type("nLimChassi") <> "N" .Or. _lPrevisao
+        nLimChassi := 0
+    Endif
 
+<<<<<<< Updated upstream
 <<<<<<< Updated upstream
 //Nao esta retornando a quantidade de chassi quando i© zerada, ajustado no While DAC 16/05/2024
 //Atualizacao realizada pela Totvs, acrescentada na logica DAC 14/05/2024
@@ -1311,18 +1365,45 @@ While (cCabAlias)->(!Eof()) .and. If(nLimChassi > 0, nLinhas <= nLimChassi,.T.)
     If !fLibSB2(SC6->C6_PRODUTO, SC6->C6_LOCAL)
         (cCabAlias)->(DBSkip())
         Loop
+=======
+    If !Empty(Alltrim(cNumPed))
+        (cCabAlias)->(DbSetFilter( { || C6_NUM == cNumPed }, 'C6_NUM == "'+cNumPed+'"' ) )
+>>>>>>> Stashed changes
     EndIf
 
-    if (cCabAlias)->LUPD = "T"
-        (cCabAlias)->(DBSkip())
-        Loop        
-    EndIf
+    (cCabAlias)->(DbGoTop())
 
-    //GAP167  Previsao de Faturamento
-    //no caso de previsao nao locar temporario
-    If !_lPrevisao
-        If !Empty(Alltrim(cNumPed)) .and. (cCabAlias)->LUPD == "T"
-            //Begin Transaction
+    //Atualizacao realizada pela Totvs, acrescentada na li³gica DAC 14/05/2024
+    //While (cCabAlias)->(!Eof())
+    //While (cCabAlias)->(!Eof()) .and. nLinhas <= nLimChassi
+    //Alterado DAC nao estava atualizando a contagem de registro com LastRec 
+    While (cCabAlias)->(!Eof()) .and. If(nLimChassi > 0, nLinhas <= nLimChassi,.T.)
+
+        oSay:SetText("Preparando pedido: " + (cCabAlias)->C6_NUM+" ...")
+        ProcessMessage()
+
+        cNumSerie := ""
+        SC5->(DbSetOrder(1))        
+        SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
+
+        SC6->(DbSetOrder(1))        
+        SC6->(DbSeek(xFilial("SC6") + (cCabAlias)->C6_NUM + (cCabAlias)->C6_ITEM))
+
+        //Valida se o SB2 estia bloqueado por outro processo
+        If !fLibSB2(SC6->C6_PRODUTO, SC6->C6_LOCAL)
+            (cCabAlias)->(DBSkip())
+            Loop
+        EndIf
+
+        if (cCabAlias)->LUPD = "T"
+            (cCabAlias)->(DBSkip())
+            Loop        
+        EndIf
+
+        //GAP167  Previsao de Faturamento
+        //no caso de previsao nao locar temporario
+        If !_lPrevisao
+            If !Empty(Alltrim(cNumPed)) .and. (cCabAlias)->LUPD == "T"
                 cNumSerie := If(ValType(cChassi) <> "U" , cChassi, SC6->C6_CHASSI)
 
                 SC5->(DbSetOrder(1))        
@@ -1342,6 +1423,7 @@ While (cCabAlias)->(!Eof()) .and. If(nLimChassi > 0, nLinhas <= nLimChassi,.T.)
                     Aadd(aCabPed, {cCampo,cConteudo, Nil})
 
                 Next nY
+
                 aadd(aCabPed,{"C5_STATUS","XX",Nil})
                 SC6->(DbSetOrder(1))        
                 SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
@@ -1371,200 +1453,195 @@ While (cCabAlias)->(!Eof()) .and. If(nLimChassi > 0, nLinhas <= nLimChassi,.T.)
                 lMsHelpAuto := .T.
                 lMsErroAuto := .F.
 
+                //Valida se o SB2 estia bloqueado por outro processo
+                If !fLibSB2(SC6->C6_PRODUTO, SC6->C6_LOCAL)
+                    (cCabAlias)->(DBSkip())
+                    Loop
+                EndIf
+
                 MSExecAuto({|a, b, c, d| MATA410(a, b, c, d)}, aCabPed, aItePed, nOPc, .F.) // Atu campo
 
                 If lMsErroAuto
                     MostraErro()
                     lRetorno := .F.
-                    //DisarmTransaction()
+                    (cCabAlias)->(DBSkip())
+                    Loop                          
                 Else
                     RecLock(cCabAlias,.F.)
                     (cCabAlias)->LUPD := "F"
                     (cCabAlias)->(MsUnLock())
-                    DBCommitAll()
                 EndIf
-            //End Transaction
-        Else
-            RecLock(cCabAlias,.F.)
-            (cCabAlias)->C5_XMENSER := If(!Empty(Alltrim(SC5->C5_XMENSER)),SC5->C5_XMENSER,Space(8000))
-            (cCabAlias)->(MsUnLock())        
-        EndIf
-    Endif
-
-    If !Empty(Alltrim(SC6->C6_NUMSERI)) .And. !Empty(Alltrim(SC6->C6_CHASSI )) .And.  !Empty(Alltrim(SC6->C6_LOCALIZ))
-        SDC->(DbSetOrder(3))
-        If SDC->(DbSeek(xFilial("SDC")+SC6->C6_PRODUTO+SC6->C6_LOCAL+SC6->C6_LOTECTL+SC6->C6_NUMLOTE+SC6->C6_LOCALIZ+SC6->C6_NUMSERI+"SC6"))
-            (cCabAlias)->(RecLock(cCabAlias,.F.))
-            (cCabAlias)->C9_SEQUEN  := SDC->DC_SEQ
-            (cCabAlias)->(MsUnLock())
-        EndIf
-        cQuery := ""
-        cQuery += CrLf + " UPDATE "+RetSqlName("VRK")                                                                           
-        cQuery += CrLf + " SET VRK_CHASSI = '"+SC6->C6_NUMSERI+"' "
-        cQuery += CrLf + " WHERE VRK_FILIAL = '"+xFilial("VRK")+"' "
-        cQuery += CrLf + " AND VRK_PEDIDO||VRK_ITEPED = (SELECT VRK.VRK_PEDIDO||VRK.VRK_ITEPED "
-        cQuery += CrLf + "                               FROM "+RetSqlName("VRJ")+" VRJ "
-        cQuery += CrLf + "                               INNER JOIN  " + RetSqlName("VRK") + " VRK " 
-        cQuery += CrLf + "                                      ON  VRK.VRK_FILIAL = '"+xFilial("VRK")+"' "
-        cQuery += CrLf + "                                      AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO "
-        cQuery += CrLf + "                                      AND VRK.D_E_L_E_T_ = VRJ.D_E_L_E_T_ "
-        cQuery += CrLf + "                                      AND VRK.VRK_ITEPED  = '" + StrZero(Val(Alltrim(SC6->C6_ITEM)),3)  +"' "
-
-        cQuery += CrLf + "                               WHERE VRJ.VRJ_FILIAL  = '" + xFilial("VRJ") + "' "
-        cQuery += CrLf + "                                 AND VRJ.VRJ_CODCLI  = '" + SC5->C5_CLIENTE + "' "
-        cQuery += CrLf + "                                 AND VRJ.VRJ_LOJA    = '" + SC5->C5_LOJACLI + "' "
-        cQuery += CrLf + "                                 AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI  + "' "
-        cQuery += CrLf + "                                 AND VRJ.D_E_L_E_T_  = ' ') "
-        nStatus := TCSqlExec(cQuery)
-
-        If (nStatus < 0)
-            MsgStop("TCSQLError() " + TCSQLError(), "Atualizacao Chasi VRK")
-        EndIf
-
-        (cCabAlias)->(DbSkip())
-        Loop
-    EndIf
-
-    //GAP167  Previsao de Faturamento  DAC 16/05/2024
-    // CARREGA DADOS DA QUERY
-    cQuery  := U_XZFT19CH(  (cCabAlias)->C6_PRODUTO,; 
-                            (cCabAlias)->C6_LOCAL,;
-                            cNumSerie,; 
-                            (cCabAlias)->VRK_CHASSI,; 
-                            (cCabAlias)->VRK_FABMOD,; 
-                            aCampos)
-
-    If Select(cTmpAlias) <> 0 ; (cTmpAlias)->(DbCloseArea()) ; EndIf
-
-    DbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cTmpAlias, .F., .T. )
-
-    If (cTmpAlias)->(!Eof())
-
-        /*/
-        ****************************************
-        * Define Variaveis usados pelo MATA440 *
-        ****************************************
-        /*/
-        lLiber   := .T.
-        lParcial := .T.
-        lTrans   := .F.
-        lCredito := .T.
-        lEstoque := .T.
-        lAvCred  := .T.
-        lAvEst   := .T.
-        lItLib   := .T.
-        lLibPed  := .F.
-
-        //Begin Transaction 
-        /*/
-        ************************************************
-        * Posiciona registros para efetuar a liberacao *
-        ************************************************
-        /*/
-        SC5->(DbSetOrder(1))        
-        SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
-        If Empty(SC5->C5_STATUS)
-            RecLock("SC5",.F.)
-                SC5->C5_STATUS := "XX"
-            SC5->(MsUnlock())
-        EndIf
-
-        SC6->(DbSetOrder(1))        
-        SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
-        //Atualizar  a operacao 
-        If RecLock("SC6",.F.)
-            SC6->C6_QTDLIB  := 1
-            SC6->C6_LOTECTL := CriaVar("C6_LOTECTL")
-            SC6->C6_DTVALID := CriaVar("C6_DTVALID")
-            SC6->C6_NUMSERI := Alltrim((cTmpAlias)->VV1_CHASSI)
-            SC6->C6_CHASSI  := Alltrim((cTmpAlias)->VV1_CHASSI)
-            SC6->C6_LOCALIZ := Alltrim((cTmpAlias)->BF_LOCALIZ)
-            //Atualizar dados  referente  a cabecalho neste caso tenho que testar pois em alguns casos nao virao campos para esta atualizacao sendo uma subrotina aproveitada
-            If (cCabAlias)->(FieldPos("VRK_CODMAR")) > 0
-                SC6->C6_XCODMAR	:= (cCabAlias)->VRK_CODMAR  
-            Endif     
-            If (cCabAlias)->(FieldPos("VE1_DESMAR")) > 0
-                SC6->C6_XDESMAR	:= (cCabAlias)->VE1_DESMAR
-            Endif    
-            If (cCabAlias)->(FieldPos("VRK_CORINT")) > 0
-                SC6->C6_XCORINT	:= (cCabAlias)->VRK_CORINT
-            Endif    
-            If (cCabAlias)->(FieldPos("VRK_COREXT")) > 0
-                SC6->C6_XCOREXT	:= (cCabAlias)->VRK_COREXT 
-            Endif    
-            If (cCabAlias)->(FieldPos("VRK_MODVEI")) > 0
-                SC6->C6_XMODVEI	:= (cCabAlias)->VRK_MODVEI
-            Endif    
-            If (cCabAlias)->(FieldPos("VV2_DESMOD")) > 0
-                SC6->C6_XDESMOD	:= (cCabAlias)->VV2_DESMOD
-            Endif    
-            If (cCabAlias)->(FieldPos("VRK_SEGMOD")) > 0
-                SC6->C6_XSEGMOD	:= (cCabAlias)->VRK_SEGMOD 
-            Endif    
-            If (cCabAlias)->(FieldPos("VVX_DESSEG")) > 0
-                SC6->C6_XDESSEG	:= (cCabAlias)->VVX_DESSEG
-            Endif    
-            If (cCabAlias)->(FieldPos("VRK_FABMOD")) > 0
-                SC6->C6_XFABMOD	:= (cCabAlias)->VRK_FABMOD
-            Endif     
-
-            If (cCabAlias)->(FieldPos("VRK_VALTAB")) > 0
-                SC6->C6_XPRCTAB := (cCabAlias)->VRK_VALTAB	    //Valor de Tabela  
-            EndIf            
-            If (cCabAlias)->(FieldPos("VRK_VALPRE")) > 0
-                SC6->C6_XVLRPRD := (cCabAlias)->VRK_VALPRE  	//Valor Pretendido   
-            Endif           
-            If (cCabAlias)->(FieldPos("VRK_VALMOV")) > 0
-                SC6->C6_XVLRMVT := (cCabAlias)->VRK_VALMOV  	//VALOR DO MOVIMENTO
-            Endif     
-            If (cCabAlias)->(FieldPos("VRK_XBASST")) > 0
-                SC6->C6_XBASST 	:= (cCabAlias)->VRK_XBASST	    //Valor Base ICMS ST	
-            Endif 
-            If (cCabAlias)->(FieldPos("VRK_VALVDA")) > 0
-                SC6->C6_XVLRVDA  = (cCabAlias)->VRK_VALVDA  	//vALOR DA vENDA          
-            Endif 
-            SC6->(MsUnLock())
+            Else
+                RecLock(cCabAlias,.F.)
+                (cCabAlias)->C5_XMENSER := If(!Empty(Alltrim(SC5->C5_XMENSER)),SC5->C5_XMENSER,Space(8000))
+                (cCabAlias)->(MsUnLock())        
+            EndIf
         Endif
 
-        n_RecnoSc6 := SC6->(Recno())
-        SB1->(DbSeek(xFilial("SB1")+SC6->C6_PRODUTO))
+        If !Empty(Alltrim(SC6->C6_NUMSERI)) .And. !Empty(Alltrim(SC6->C6_CHASSI )) .And.  !Empty(Alltrim(SC6->C6_LOCALIZ))
+            SDC->(DbSetOrder(3))
+            If SDC->(DbSeek(xFilial("SDC")+SC6->C6_PRODUTO+SC6->C6_LOCAL+SC6->C6_LOTECTL+SC6->C6_NUMLOTE+SC6->C6_LOCALIZ+SC6->C6_NUMSERI+"SC6"))
+                (cCabAlias)->(RecLock(cCabAlias,.F.))
+                (cCabAlias)->C9_SEQUEN  := SDC->DC_SEQ
+                (cCabAlias)->(MsUnLock())
+            EndIf
+            cQuery := ""
+            cQuery += CrLf + " UPDATE "+RetSqlName("VRK")                                                                           
+            cQuery += CrLf + " SET VRK_CHASSI = '"+SC6->C6_NUMSERI+"' "
+            cQuery += CrLf + " WHERE VRK_FILIAL = '"+xFilial("VRK")+"' "
+            cQuery += CrLf + " AND VRK_PEDIDO||VRK_ITEPED = (SELECT VRK.VRK_PEDIDO||VRK.VRK_ITEPED "
+            cQuery += CrLf + "                               FROM "+RetSqlName("VRJ")+" VRJ "
+            cQuery += CrLf + "                               INNER JOIN  " + RetSqlName("VRK") + " VRK " 
+            cQuery += CrLf + "                                      ON  VRK.VRK_FILIAL = '"+xFilial("VRK")+"' "
+            cQuery += CrLf + "                                      AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO "
+            cQuery += CrLf + "                                      AND VRK.D_E_L_E_T_ = VRJ.D_E_L_E_T_ "
+            cQuery += CrLf + "                                      AND VRK.VRK_ITEPED  = '" + StrZero(Val(Alltrim(SC6->C6_ITEM)),3)  +"' "
 
-        /*/
-        *******************************
-        * Efetua a Liberacao por item *
-        *******************************
-        /*/
-        nQtdLib   := SC6->C6_QTDLIB
-        nQtdLib   := MaLibDoFat(SC6->(RecNo()),nQtdLib,@lCredito,@lEstoque,lAvCred,lAvEst,lLiber,lTrans)
+            cQuery += CrLf + "                               WHERE VRJ.VRJ_FILIAL  = '" + xFilial("VRJ") + "' "
+            cQuery += CrLf + "                                 AND VRJ.VRJ_CODCLI  = '" + SC5->C5_CLIENTE + "' "
+            cQuery += CrLf + "                                 AND VRJ.VRJ_LOJA    = '" + SC5->C5_LOJACLI + "' "
+            cQuery += CrLf + "                                 AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI  + "' "
+            cQuery += CrLf + "                                 AND VRJ.D_E_L_E_T_  = ' ') "
+            nStatus := TCSqlExec(cQuery)
 
-        //_cLocal := If(_lPrevisao,SC6->C6_LOCAL  , (cCabAlias)->C6_LOCAL )    
-        //_cNum   := If(_lPrevisao,SC6->C6_NUM    , (cCabAlias)->C6_NUM )
-        //_cItem  := If(_lPrevisao,SC6->C6_ITEM   , (cCabAlias)->C6_ITEM )  
+            If (nStatus < 0)
+                MsgStop("TCSQLError() " + TCSQLError(), "Atualizacao Chasi VRK")
+            EndIf
 
-        SDC->(DbSetOrder(1))
-        SDC->(DbGoTop())
-        If SDC->(DbSeek(xFilial("SDC")+(cCabAlias)->C6_PRODUTO;
-                                    +(cCabAlias)->C6_LOCAL  ;
-                                    +"SC6"                  ;
-                                    +(cCabAlias)->C6_NUM    ;
-                                    +(cCabAlias)->C6_ITEM   ;
-                                    +SC9->C9_SEQUEN         ;
-                                    +CriaVar("DC_LOTECTL")  ;
-                                    +CriaVar("DC_NUMLOTE")  ;
-                                    +(cTmpAlias)->BF_LOCALIZ;
-                                    +(cTmpAlias)->VV1_CHASSI))
+            (cCabAlias)->(DbSkip())
+            Loop
+        EndIf
 
-/*
-        If SDC->(DbSeek(xFilial("SDC")+(cCabAlias)->C6_PRODUTO;
-                                        +_cLocal                ;  //+(cCabAlias)->C6_LOCAL  ;
+        //GAP167  Previsao de Faturamento  DAC 16/05/2024
+        // CARREGA DADOS DA QUERY
+        cQuery  := U_XZFT19CH(  (cCabAlias)->C6_PRODUTO,; 
+                                (cCabAlias)->C6_LOCAL,;
+                                cNumSerie,; 
+                                (cCabAlias)->VRK_CHASSI,; 
+                                (cCabAlias)->VRK_FABMOD,; 
+                                aCampos)
+
+        If Select(cTmpAlias) <> 0 ; (cTmpAlias)->(DbCloseArea()) ; EndIf
+
+        DbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cTmpAlias, .F., .T. )
+
+        If (cTmpAlias)->(!Eof())
+
+            /*/
+            ****************************************
+            * Define Variaveis usados pelo MATA440 *
+            ****************************************
+            /*/
+            lLiber   := .T.
+            lParcial := .T.
+            lTrans   := .F.
+            lCredito := .T.
+            lEstoque := .T.
+            lAvCred  := .T.
+            lAvEst   := .T.
+            lItLib   := .T.
+            lLibPed  := .F.
+
+            //Begin Transaction 
+            /*/
+            ************************************************
+            * Posiciona registros para efetuar a liberacao *
+            ************************************************
+            /*/
+            SC5->(DbSetOrder(1))        
+            SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
+            If Empty(SC5->C5_STATUS)
+                RecLock("SC5",.F.)
+                    SC5->C5_STATUS := "XX"
+                SC5->(MsUnlock())
+            EndIf
+
+            SC6->(DbSetOrder(1))        
+            SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
+            //Atualizar  a operacao 
+            If RecLock("SC6",.F.)
+                SC6->C6_QTDLIB  := 1
+                SC6->C6_LOTECTL := CriaVar("C6_LOTECTL")
+                SC6->C6_DTVALID := CriaVar("C6_DTVALID")
+                SC6->C6_NUMSERI := Alltrim((cTmpAlias)->VV1_CHASSI)
+                SC6->C6_CHASSI  := Alltrim((cTmpAlias)->VV1_CHASSI)
+                SC6->C6_LOCALIZ := Alltrim((cTmpAlias)->BF_LOCALIZ)
+                //Atualizar dados  referente  a cabecalho neste caso tenho que testar pois em alguns casos nao virao campos para esta atualizacao sendo uma subrotina aproveitada
+                If (cCabAlias)->(FieldPos("VRK_CODMAR")) > 0
+                    SC6->C6_XCODMAR	:= (cCabAlias)->VRK_CODMAR  
+                Endif     
+                If (cCabAlias)->(FieldPos("VE1_DESMAR")) > 0
+                    SC6->C6_XDESMAR	:= (cCabAlias)->VE1_DESMAR
+                Endif    
+                If (cCabAlias)->(FieldPos("VRK_CORINT")) > 0
+                    SC6->C6_XCORINT	:= (cCabAlias)->VRK_CORINT
+                Endif    
+                If (cCabAlias)->(FieldPos("VRK_COREXT")) > 0
+                    SC6->C6_XCOREXT	:= (cCabAlias)->VRK_COREXT 
+                Endif    
+                If (cCabAlias)->(FieldPos("VRK_MODVEI")) > 0
+                    SC6->C6_XMODVEI	:= (cCabAlias)->VRK_MODVEI
+                Endif    
+                If (cCabAlias)->(FieldPos("VV2_DESMOD")) > 0
+                    SC6->C6_XDESMOD	:= (cCabAlias)->VV2_DESMOD
+                Endif    
+                If (cCabAlias)->(FieldPos("VRK_SEGMOD")) > 0
+                    SC6->C6_XSEGMOD	:= (cCabAlias)->VRK_SEGMOD 
+                Endif    
+                If (cCabAlias)->(FieldPos("VVX_DESSEG")) > 0
+                    SC6->C6_XDESSEG	:= (cCabAlias)->VVX_DESSEG
+                Endif    
+                If (cCabAlias)->(FieldPos("VRK_FABMOD")) > 0
+                    SC6->C6_XFABMOD	:= (cCabAlias)->VRK_FABMOD
+                Endif     
+
+                If (cCabAlias)->(FieldPos("VRK_VALTAB")) > 0
+                    SC6->C6_XPRCTAB := (cCabAlias)->VRK_VALTAB	    //Valor de Tabela  
+                EndIf            
+                If (cCabAlias)->(FieldPos("VRK_VALPRE")) > 0
+                    SC6->C6_XVLRPRD := (cCabAlias)->VRK_VALPRE  	//Valor Pretendido   
+                Endif           
+                If (cCabAlias)->(FieldPos("VRK_VALMOV")) > 0
+                    SC6->C6_XVLRMVT := (cCabAlias)->VRK_VALMOV  	//VALOR DO MOVIMENTO
+                Endif     
+                If (cCabAlias)->(FieldPos("VRK_XBASST")) > 0
+                    SC6->C6_XBASST 	:= (cCabAlias)->VRK_XBASST	    //Valor Base ICMS ST	
+                Endif 
+                If (cCabAlias)->(FieldPos("VRK_VALVDA")) > 0
+                    SC6->C6_XVLRVDA  = (cCabAlias)->VRK_VALVDA  	//vALOR DA vENDA          
+                Endif 
+                SC6->(MsUnLock())
+            Endif
+
+            n_RecnoSc6 := SC6->(Recno())
+            SB1->(DbSeek(xFilial("SB1")+SC6->C6_PRODUTO))
+
+            /*/
+            *******************************
+            * Efetua a Liberacao por item *
+            *******************************
+            /*/
+            If !fLibSB2((cCabAlias)->C6_PRODUTO, (cCabAlias)->C6_LOCAL)
+                (cCabAlias)->(DBSkip())
+                Loop
+            EndIf
+
+            nQtdLib   := SC6->C6_QTDLIB
+            nQtdLib   := MaLibDoFat(SC6->(RecNo()),nQtdLib,@lCredito,@lEstoque,lAvCred,lAvEst,lLiber,lTrans)
+
+            SDC->(DbSetOrder(1))
+            SDC->(DbGoTop())
+            If SDC->(DbSeek(xFilial("SDC")+(cCabAlias)->C6_PRODUTO;
+                                        +(cCabAlias)->C6_LOCAL  ;
                                         +"SC6"                  ;
-                                        +_cNum                  ;  //+(cCabAlias)->C6_NUM    ;
-                                        +_cItem                 ; //+(cCabAlias)->C6_ITEM   ;
+                                        +(cCabAlias)->C6_NUM    ;
+                                        +(cCabAlias)->C6_ITEM   ;
                                         +SC9->C9_SEQUEN         ;
                                         +CriaVar("DC_LOTECTL")  ;
                                         +CriaVar("DC_NUMLOTE")  ;
                                         +(cTmpAlias)->BF_LOCALIZ;
                                         +(cTmpAlias)->VV1_CHASSI))
+<<<<<<< Updated upstream
 */        
             /*  // Nao executo esta query pois ja esta trazendo no select dados da VRK vonforme informado sao os dados que sao validos devido a chassis antigos nao pegar na VV1
                 // incluido dados da VRK no Select para ja trazer na abertura do Browser DAC 31/05/2024
@@ -1732,31 +1809,104 @@ While (cCabAlias)->(!Eof()) .and. If(nLimChassi > 0, nLinhas <= nLimChassi,.T.)
                 SC9->C9_XGRPMOD := ""
                 If _lPrevisao .And. Empty(SC9->C9_SEQUEN)
                     SC9->C9_SEQUEN  := SDC->DC_SEQ
+=======
+                lLibPed  := .T.
+                //Tabela SCC nao e gerada
+                If Empty(Alltrim(SC9->C9_BLCRED)) .And. Empty(Alltrim(SC9->C9_BLEST )) .And. Empty(Alltrim(SC9->C9_BLWMS ))
+                                                    _cCC_STATUS  := "1"
+                    ElseIf SC9->C9_BLCRED == "01" ; _cCC_STATUS  := "2"
+                    ElseIf SC9->C9_BLCRED == "04" ; _cCC_STATUS  := "3"
+                    ElseIf SC9->C9_BLCRED == "05" ; _cCC_STATUS  := "4"
+                    ElseIf SC9->C9_BLCRED == "06" ; _cCC_STATUS  := "5"
+                    ElseIf SC9->C9_BLCRED == "09" ; _cCC_STATUS  := "6"
+                    ElseIf SC9->C9_BLEST  == "02" ; _cCC_STATUS  := "7"
+                    ElseIf SC9->C9_BLEST  == "03" ; _cCC_STATUS  := "8"
+                    ElseIf SC9->C9_BLWMS  == "01" ; _cCC_STATUS  := "9"
+                    ElseIf SC9->C9_BLWMS  == "02" ; _cCC_STATUS  := "A"
+                    ElseIf SC9->C9_BLWMS  == "03" ; _cCC_STATUS  := "B"
+                    ElseIf SC9->C9_BLWMS  == "05" ; _cCC_STATUS  := "C"
+                    ElseIf SC9->C9_BLWMS  == "06" ; _cCC_STATUS  := "D"
+                    ElseIf SC9->C9_BLWMS  == "07" ; _cCC_STATUS  := "E"
+>>>>>>> Stashed changes
                 EndIf
-            SC9->(MsUnLock())
 
-            cQuery := "" 
-            cQuery +=  CrLf +  " UPDATE " + RetSqlName("VRK")
-            cQuery +=  CrLf +  " SET VRK_CHASSI = '"+(cTmpAlias)->VV1_CHASSI+"' "
-            cQuery +=  CrLf +  " WHERE VRK_FILIAL = '"+xFilial("VRK")+"' "
-            cQuery +=  CrLf +  " AND VRK_PEDIDO||VRK_ITEPED = (SELECT VRK.VRK_PEDIDO||VRK.VRK_ITEPED "
-            cQuery +=  CrLf +  "                               FROM "+RetSqlName("VRJ")+" VRJ "
-            cQuery +=  CrLf +  "                               INNER JOIN " + RetSqlName("VRK") + " VRK"
-            cQuery +=  CrLf +  "                                    ON  VRK.VRK_FILIAL = '" + xFilial("VRK") + "' "
-            cQuery +=  CrLf +  "                                    AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO "
-            cQuery +=  CrLf +  "                                    AND VRK.D_E_L_E_T_ = VRJ.D_E_L_E_T_ "
-            cQuery +=  CrLf +  "                               WHERE VRJ.VRJ_FILIAL  = '" + xFilial("VRJ")  + "' "
-            cQuery +=  CrLf +  "                                 AND VRJ.VRJ_CODCLI  = '" + SC5->C5_CLIENTE + "' "
-            cQuery +=  CrLf +  "                                 AND VRJ.VRJ_LOJA    = '" + SC5->C5_LOJACLI + "' "
-            cQuery +=  CrLf +  "                                 AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI  + "' "
-            cQuery +=  CrLf +  "                                 AND VRK.VRK_ITEPED  = '" + StrZero(Val(Alltrim(SC6->C6_ITEM)),3) + "' "
-            cQuery +=  CrLf +  "                                 AND VRJ.D_E_L_E_T_  = ' ') "
-            nStatus := TCSqlExec(cQuery)
+                If ! _lPrevisao
+                    If RecLock(cCabAlias,.F.)
+                        //Tabela SCC nao e gerada 
+                        If (cCabAlias)->(FieldPos(">CC_STATUS")) > 0
+                            (cCabAlias)->CC_STATUS  := _cCC_STATUS
+                        Endif    
+                        (cCabAlias)->C6_CHASSI  := (cTmpAlias)->VV1_CHASSI 
+                        (cCabAlias)->C6_NUMSERI := (cTmpAlias)->VV1_CHASSI
+                        (cCabAlias)->C6_LOCALIZ := (cTmpAlias)->BF_LOCALIZ 
+                        (cCabAlias)->C9_SEQUEN  := SC9->C9_SEQUEN
+                        //Atualizar temporario pois neste momento ja passei
+                        (cCabAlias)->C6_XCODMAR := (cCabAlias)->VRK_CODMAR 
+                        If (cCabAlias)->(FieldPos("VE1_DESMAR")) > 0
+                            (cCabAlias)->C6_XDESMAR := (cCabAlias)->VE1_DESMAR 
+                        Endif     
+                        (cCabAlias)->C6_XCORINT := (cCabAlias)->VRK_CORINT  
+                        (cCabAlias)->C6_XCOREXT := (cCabAlias)->VRK_COREXT  
+                        (cCabAlias)->C6_XMODVEI := (cCabAlias)->VRK_MODVEI  
+                        If (cCabAlias)->(FieldPos("VV2_DESMOD")) > 0
+                            (cCabAlias)->C6_XDESMOD := (cCabAlias)->VV2_DESMOD  
+                        Endif    
+                        (cCabAlias)->C6_XSEGMOD := (cCabAlias)->VRK_SEGMOD  
+                        If (cCabAlias)->(FieldPos("VVX_DESSEG")) > 0
+                            (cCabAlias)->C6_XDESSEG := (cCabAlias)->VVX_DESSEG  
+                        Endif    
+                        (cCabAlias)->C6_XFABMOD := (cCabAlias)->VRK_FABMOD  
+                        (cCabAlias)->C6_XGRPMOD := ""
+                        (cCabAlias)->C6_XDGRMOD := ""                      
+                        (cCabAlias)->C9_NFISCAL := CriaVar("C9_NFISCAL")
+                        (cCabAlias)->C9_SERIENF := CriaVar("C9_SERIENF")
+                        If (cCabAlias)->(FieldPos("VVX_DESSEG")) > 0
+                            (cCabAlias)->CC_STATUS  := _cCC_STATUS
+                        Endif    
+                        (cCabAlias)->(MsUnLock())
+                    Endif    
+                Endif 
 
-            If (nStatus < 0)
-                MsgStop("TCSQLError() " + TCSQLError(), "Atualizacao Chassi VRK")
+                SC9->(RecLock("SC9",.F.))
+                    SC9->C9_XCODMAR := (cCabAlias)->VRK_CODMAR 
+                    SC9->C9_XMODVEI := (cCabAlias)->VRK_MODVEI
+                    SC9->C9_XSEGMOD := (cCabAlias)->VRK_SEGMOD
+                    SC9->C9_XFABMOD := (cCabAlias)->VRK_FABMOD
+                    SC9->C9_XCORINT := (cCabAlias)->VRK_CORINT
+                    SC9->C9_XCOREXT := (cCabAlias)->VRK_COREXT
+                    SC9->C9_XGRPMOD := ""
+                    If _lPrevisao .And. Empty(SC9->C9_SEQUEN)
+                        SC9->C9_SEQUEN  := SDC->DC_SEQ
+                    EndIf
+                SC9->(MsUnLock())
+
+                cQuery := "" 
+                cQuery +=  CrLf +  " UPDATE " + RetSqlName("VRK")
+                cQuery +=  CrLf +  " SET VRK_CHASSI = '"+(cTmpAlias)->VV1_CHASSI+"' "
+                cQuery +=  CrLf +  " WHERE VRK_FILIAL = '"+xFilial("VRK")+"' "
+                cQuery +=  CrLf +  " AND VRK_PEDIDO||VRK_ITEPED = (SELECT VRK.VRK_PEDIDO||VRK.VRK_ITEPED "
+                cQuery +=  CrLf +  "                               FROM "+RetSqlName("VRJ")+" VRJ "
+                cQuery +=  CrLf +  "                               INNER JOIN " + RetSqlName("VRK") + " VRK"
+                cQuery +=  CrLf +  "                                    ON  VRK.VRK_FILIAL = '" + xFilial("VRK") + "' "
+                cQuery +=  CrLf +  "                                    AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO "
+                cQuery +=  CrLf +  "                                    AND VRK.D_E_L_E_T_ = VRJ.D_E_L_E_T_ "
+                cQuery +=  CrLf +  "                               WHERE VRJ.VRJ_FILIAL  = '" + xFilial("VRJ")  + "' "
+                cQuery +=  CrLf +  "                                 AND VRJ.VRJ_CODCLI  = '" + SC5->C5_CLIENTE + "' "
+                cQuery +=  CrLf +  "                                 AND VRJ.VRJ_LOJA    = '" + SC5->C5_LOJACLI + "' "
+                cQuery +=  CrLf +  "                                 AND VRJ.VRJ_PEDCOM  = '" + SC6->C6_PEDCLI  + "' "
+                cQuery +=  CrLf +  "                                 AND VRK.VRK_ITEPED  = '" + StrZero(Val(Alltrim(SC6->C6_ITEM)),3) + "' "
+                cQuery +=  CrLf +  "                                 AND VRJ.D_E_L_E_T_  = ' ') "
+                nStatus := TCSqlExec(cQuery)
+
+                If (nStatus < 0)
+                    MsgStop("TCSQLError() " + TCSQLError(), "Atualizacao Chassi VRK")
+                EndIf
+
+                Aadd(_aPrevisao,n_RecnoSc6)
+                nLinhas ++      //	//Atualizacao realizada pela Totvs, acrescentada na li³gica DAC 14/05/2024
             EndIf
 
+<<<<<<< Updated upstream
             DBCommitAll()
             Aadd(_aPrevisao,n_RecnoSc6)
 <<<<<<< Updated upstream
@@ -1766,86 +1916,31 @@ While (cCabAlias)->(!Eof()) .and. If(nLimChassi > 0, nLinhas <= nLimChassi,.T.)
 >>>>>>> Stashed changes
         //Else
             //DisarmTransaction()
+=======
+            If !_lPrevisao
+                If ! lLibPed .And. (!Empty(SC6->C6_LOTECTL) .Or. !Empty(SC6->C6_NUMSERI) .Or. !Empty(SC6->C6_CHASSI) )
+                    SC6->(RecLock("SC6",.F.))
+                        SC6->C6_LOTECTL := CriaVar("C6_LOTECTL")
+                        SC6->C6_DTVALID := CriaVar("C6_DTVALID")
+                        SC6->C6_NUMSERI := CriaVar("C6_NUMSERI")
+                        SC6->C6_CHASSI  := CriaVar("C6_CHASSI" )
+                        SC6->C6_LOCALIZ := CriaVar("C6_LOCALIZ")
+                    SC6->(MsUnLock())
+
+                    (cCabAlias)->(RecLock(cCabAlias,.F.))
+                        (cCabAlias)->C6_CHASSI  := CriaVar("C6_CHASSI" )
+                        (cCabAlias)->C6_NUMSERI := CriaVar("C6_NUMSERI")
+                        (cCabAlias)->C6_LOCALIZ := CriaVar("C6_LOCALIZ")
+                    (cCabAlias)->(MsUnLock())
+                EndIf
+            Endif    
+>>>>>>> Stashed changes
         EndIf
-        //End Transaction
 
-        If !_lPrevisao
-            //If ! lLibPed 
-            If ! lLibPed .And. (!Empty(SC6->C6_LOTECTL) .Or. !Empty(SC6->C6_NUMSERI) .Or. !Empty(SC6->C6_CHASSI) )
-                SC6->(RecLock("SC6",.F.))
-                    SC6->C6_LOTECTL := CriaVar("C6_LOTECTL")
-                    SC6->C6_DTVALID := CriaVar("C6_DTVALID")
-                    SC6->C6_NUMSERI := CriaVar("C6_NUMSERI")
-                    SC6->C6_CHASSI  := CriaVar("C6_CHASSI" )
-                    SC6->C6_LOCALIZ := CriaVar("C6_LOCALIZ")
-                    //Nao retirar informaciµes do pedido de veiculos DAC 03/06/2024
-                    //SC6->C6_XCODMAR := CriaVar("C6_XCODMAR")
-                    //SC6->C6_XDESMAR	:= CriaVar("C6_XDESMAR")
-                    //SC6->C6_XGRPMOD := CriaVar("C6_XGRPMOD")
-                    //SC6->C6_XDGRMOD := CriaVar("C6_XDGRMOD")
-                    //SC6->C6_XMODVEI	:= CriaVar("C6_XMODVEI")
-                    //SC6->C6_XDESMOD	:= CriaVar("C6_XDESMOD")
-                    //SC6->C6_XSEGMOD	:= CriaVar("C6_XSEGMOD")
-                    //SC6->C6_XDESSEG	:= CriaVar("C6_XDESSEG")
-                    //SC6->C6_XFABMOD	:= CriaVar("C6_XFABMOD")
-                    //SC6->C6_XCORINT	:= CriaVar("C6_XCORINT")
-                    //SC6->C6_XCOREXT	:= CriaVar("C6_XCOREXT")
-                SC6->(MsUnLock())
-
-                (cCabAlias)->(RecLock(cCabAlias,.F.))
-                    (cCabAlias)->C6_CHASSI  := CriaVar("C6_CHASSI" )
-                    (cCabAlias)->C6_NUMSERI := CriaVar("C6_NUMSERI")
-                    (cCabAlias)->C6_LOCALIZ := CriaVar("C6_LOCALIZ")
-                (cCabAlias)->(MsUnLock())
-
-                DBCommitAll()
-            EndIf
-        Endif    
-    EndIf
-
-    (cCabAlias)->(DbSkip())
-EndDo
-
-//GAP167  Previsao de Faturamento
-//Nao atualizar Browse quando for Previsao
-If !_lPrevisao
-    SC6->(DbSetOrder(1))
-    (cCabAlias)->(DbGoTop())
-    While (cCabAlias)->(!Eof())
-        nRecno := (cCabAlias)->(Recno())    
-
-        If Empty(Alltrim((cCabAlias)->C6_CHASSI)) .Or. Empty(Alltrim((cCabAlias)->C6_NUMSERI))        
-
-            SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
-            SC6->(RecLock("SC6",.F.))
-                SC6->C6_LOTECTL := CriaVar("C6_LOTECTL") 
-                SC6->C6_DTVALID := CriaVar("C6_DTVALID") 
-                SC6->C6_NUMSERI := CriaVar("C6_NUMSERI")
-                SC6->C6_CHASSI  := CriaVar("C6_CHASSI" ) 
-                SC6->C6_LOCALIZ := CriaVar("C6_LOCALIZ") 
-                //Nao retirar informaciµes do pedido de veiculos DAC 03/06/2024
-                //SC6->C6_XCODMAR := CriaVar("C6_XCODMAR")
-                //SC6->C6_XDESMAR	:= CriaVar("C6_XDESMAR")
-                //SC6->C6_XGRPMOD := CriaVar("C6_XGRPMOD")
-                //SC6->C6_XDGRMOD := CriaVar("C6_XDGRMOD")
-                //SC6->C6_XMODVEI	:= CriaVar("C6_XMODVEI") 
-                //SC6->C6_XDESMOD	:= CriaVar("C6_XDESMOD")
-                //SC6->C6_XSEGMOD	:= CriaVar("C6_XSEGMOD")
-                //SC6->C6_XDESSEG	:= CriaVar("C6_XDESSEG") 
-                //SC6->C6_XFABMOD	:= CriaVar("C6_XFABMOD")
-                //SC6->C6_XCORINT	:= CriaVar("C6_XCORINT")
-                //SC6->C6_XCOREXT	:= CriaVar("C6_XCOREXT")
-            SC6->(MsUnLock())
-
-            (cCabAlias)->(RecLock(cCabAlias,.F.))
-            (cCabAlias)->(DBDelete())
-            (cCabAlias)->(MsUnLock())
-
-        EndIf
-        (cCabAlias)->(DbGoTo(nRecno))
         (cCabAlias)->(DbSkip())
     EndDo
 
+<<<<<<< Updated upstream
     If !Empty(Alltrim(cNumPed))
      (cCabAlias)->(DBClearFilter())
     EndIf
@@ -1877,7 +1972,53 @@ If Type("oBrwCab") == "O"
     oNwFat001:Refresh()
     */
 EndIf
+=======
+    //GAP167  Previsao de Faturamento
+    //Nao atualizar Browse quando for Previsao
+    If !_lPrevisao
+        SC6->(DbSetOrder(1))
+        (cCabAlias)->(DbGoTop())
+        While (cCabAlias)->(!Eof())
+            nRecno := (cCabAlias)->(Recno())    
+>>>>>>> Stashed changes
 
+            If Empty(Alltrim((cCabAlias)->C6_CHASSI)) .Or. Empty(Alltrim((cCabAlias)->C6_NUMSERI))        
+                SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
+                SC6->(RecLock("SC6",.F.))
+                    SC6->C6_LOTECTL := CriaVar("C6_LOTECTL") 
+                    SC6->C6_DTVALID := CriaVar("C6_DTVALID") 
+                    SC6->C6_NUMSERI := CriaVar("C6_NUMSERI")
+                    SC6->C6_CHASSI  := CriaVar("C6_CHASSI" ) 
+                    SC6->C6_LOCALIZ := CriaVar("C6_LOCALIZ") 
+                SC6->(MsUnLock())
+
+                (cCabAlias)->(RecLock(cCabAlias,.F.))
+                (cCabAlias)->(DBDelete())
+                (cCabAlias)->(MsUnLock())
+
+            EndIf
+            (cCabAlias)->(DbGoTo(nRecno))
+            (cCabAlias)->(DbSkip())
+        EndDo
+
+        If !Empty(Alltrim(cNumPed))
+        (cCabAlias)->(DBClearFilter())
+        EndIf
+    Endif 
+
+    If Type("oCabTable") == "O"
+        TcRefresh(oCabTable:GetTableNameForQuery())
+    Endif
+
+    If Type("oBrwCab") == "O"
+        nAt     := oBrwCab:nAt
+        nLinPos := nAt
+        oBrwCab:GoTop(.T.)
+        oBrwCab:LineRefresh(nAt)
+        //oBrwCab:GoTop(.T.)
+        oBrwCab:GoTo(nAt)
+        oBrwCab:Refresh()
+    EndIf
 
 Return()
 
@@ -1944,7 +2085,11 @@ EndIf
 lContinua := Sx5NumNota(@cSerie,SuperGetMV("MV_TPNRNFS"),,,,@cSerieId,dDataBase ) // O parametro cSerieId deve ser passado para funcao Sx5NumNota afim de tratar a existencia ou nao do mesmo numero na funcao VldSx5Num do MATXFUNA.PRX
 //GAP179 Ajuste no frete do documento de carga DAC 20/05/2024
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 _cTransp := AllTrim(SuperGetMV( "MV_FAT19TR" , ,"" ))   //Pari¢metro para indicacao codigo transportadora e tipo de Frete
+=======
+_cTransp := AllTrim(SuperGetMV( "MV_FAT19TR" , ,"" ))   //Pari¢metro para indicacao ci³digo transportadora e tipo de Frete
+>>>>>>> Stashed changes
 =======
 _cTransp := AllTrim(SuperGetMV( "MV_FAT19TR" , ,"" ))   //Pari¢metro para indicacao ci³digo transportadora e tipo de Frete
 >>>>>>> Stashed changes
@@ -1963,7 +2108,11 @@ While (cCabAlias)->(!Eof()) .And. lContinua
             If SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
                 SC9->(DbSetOrder(1))
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
                 //Necessario montar consistencia para localizar C9_SEQUEN o mesmo tambi©m i© compartilhado com a tabela SDC 
+=======
+                //Necessiario montar consistencia para localizar C9_SEQUEN o mesmo tambem e compartilhado com a tabela SDC 
+>>>>>>> Stashed changes
 =======
                 //Necessiario montar consistencia para localizar C9_SEQUEN o mesmo tambem e compartilhado com a tabela SDC 
 >>>>>>> Stashed changes
@@ -2759,9 +2908,15 @@ For i:=1 to Len(aCampos)
             If !lRet
                 aErro := oModel:GetErrorMessage()
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
                 cErro +=  "Id do formulario de origem:" + ' [' + AllToChar( aErro[1]  ) + ']'+CRLF 
                 cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( aErro[2]  ) + ']'+CRLF
                 cErro +=  "Id do formulario de erro:  " + ' [' + AllToChar( aErro[3]  ) + ']'+CRLF
+=======
+                cErro +=  "Id do formuliario de origem:" + ' [' + AllToChar( aErro[1]  ) + ']'+CRLF 
+                cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( aErro[2]  ) + ']'+CRLF
+                cErro +=  "Id do formuliario de erro:  " + ' [' + AllToChar( aErro[3]  ) + ']'+CRLF
+>>>>>>> Stashed changes
 =======
                 cErro +=  "Id do formuliario de origem:" + ' [' + AllToChar( aErro[1]  ) + ']'+CRLF 
                 cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( aErro[2]  ) + ']'+CRLF
@@ -2827,9 +2982,15 @@ For i:=1 to Len(aCampos)
             If !lRet
                 aErro := oModel:GetErrorMessage()
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
                 cErro +=  "Id do formulario de origem:" + ' [' + AllToChar( aErro[1]  ) + ']'+CRLF 
                 cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( aErro[2]  ) + ']'+CRLF
                 cErro +=  "Id do formulario de erro:  " + ' [' + AllToChar( aErro[3]  ) + ']'+CRLF
+=======
+                cErro +=  "Id do formuliario de origem:" + ' [' + AllToChar( aErro[1]  ) + ']'+CRLF 
+                cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( aErro[2]  ) + ']'+CRLF
+                cErro +=  "Id do formuliario de erro:  " + ' [' + AllToChar( aErro[3]  ) + ']'+CRLF
+>>>>>>> Stashed changes
 =======
                 cErro +=  "Id do formuliario de origem:" + ' [' + AllToChar( aErro[1]  ) + ']'+CRLF 
                 cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( aErro[2]  ) + ']'+CRLF
@@ -2955,7 +3116,11 @@ Static Function Criaperg()
 	
 	aAdd(aReg,{cPerg,"01","Da Data de Digitacao      ","mv_ch1","D", 30,0,0,"G","","mv_par01","","","","","","","","","","","","","","","SW9_1"})
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 	aAdd(aReg,{cPerg,"02","Ati© Data de Digitacao     ","mv_ch2","D", 30,0,0,"G","(mv_par02>=mv_par01)","mv_par02","","","","","","","","","","","","","","","SW9_1"})
+=======
+	aAdd(aReg,{cPerg,"02","Ate Data de Digitacao     ","mv_ch2","D", 30,0,0,"G","(mv_par02>=mv_par01)","mv_par02","","","","","","","","","","","","","","","SW9_1"})
+>>>>>>> Stashed changes
 =======
 	aAdd(aReg,{cPerg,"02","Ate Data de Digitacao     ","mv_ch2","D", 30,0,0,"G","(mv_par02>=mv_par01)","mv_par02","","","","","","","","","","","","","","","SW9_1"})
 >>>>>>> Stashed changes
@@ -3061,7 +3226,11 @@ Local lPassa	:= .T.
 Local nY		:= 1
 
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 //Variaveis para calculo do Zona Franca
+=======
+//Variiaveis para cialculo do Zona Franca
+>>>>>>> Stashed changes
 =======
 //Variiaveis para cialculo do Zona Franca
 >>>>>>> Stashed changes
@@ -3179,7 +3348,11 @@ If !lSuframa
 	/******************************************************************
 	**Venda Atacado nao Suframa Planilha de Referencia para       *****
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 	**chegar no calculo Unitario- Calculadora Concessionaria.xls *****
+=======
+	**chegar no calculo Unitiario- Calculadora Concessionaria.xls *****
+>>>>>>> Stashed changes
 =======
 	**chegar no calculo Unitiario- Calculadora Concessionaria.xls *****
 >>>>>>> Stashed changes
@@ -3220,8 +3393,13 @@ If !lSuframa
 	nAlqIcmSt:= MaFisRet(nY,"IT_ALIQSOL")/100  		//Aliquota de ICMS ST ja em Percentual
 	nAlqOpIcm:= MaFisRet(nY,"IT_ALIQICM")/100  		//Aliquota de ICMS OP em Percentual 
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
     nBaseSt  := MaFisRet(nY,"IT_BASESOL")      		// Base de ST Fixa, que esta no produto. (Usado o Conceito de ICMS Pauta)
     //nBaseSt  := (cCabAlias)->C6_XBASST      		// Base de ST Fixa, que esta no produto. (Usado o Conceito de ICMS Pauta)
+=======
+    nBaseSt  := MaFisRet(nY,"IT_BASESOL")      		// Base de ST Fixa, que estia no produto. (Usado o Conceito de ICMS Pauta)
+    //nBaseSt  := (cCabAlias)->C6_XBASST      		// Base de ST Fixa, que estia no produto. (Usado o Conceito de ICMS Pauta)
+>>>>>>> Stashed changes
 =======
     nBaseSt  := MaFisRet(nY,"IT_BASESOL")      		// Base de ST Fixa, que estia no produto. (Usado o Conceito de ICMS Pauta)
     //nBaseSt  := (cCabAlias)->C6_XBASST      		// Base de ST Fixa, que estia no produto. (Usado o Conceito de ICMS Pauta)
@@ -3232,11 +3410,19 @@ If !lSuframa
     nAlqBIcms:= MaFisRet(nY,"IT_PREDIC" )      		// Reducaode Base de ICMS
     
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 	nVlIcmDev := nBaseSt*nAlqIcmSt					// Valor do ICMS devido (Necessario para o calculo Reverso)
 	nVlrDesFr := 0									// Valor de Desconto de Frete, somente ZF e fixo de 1% sobre preco total de Venda
 	nAux1     := nVlrRet-nVlrDesfr - nVlIcmDev		// Variavel Auxiliar para calculo do Valor Unitario            
 	nAux2     := 1+nAlqIPI							// Variavel Auxiliar para calculo do Valor Unitario
 	nAux3     := ((nAlqBIcms/100)*nAlqOpIcm)		// Variavel Auxiliar para calculo do Valor Unitario
+=======
+	nVlIcmDev := nBaseSt*nAlqIcmSt					// Valor do ICMS devido (Necessiario para o calculo Reverso)
+	nVlrDesFr := 0									// Valor de Desconto de Frete, somente ZF e fixo de 1% sobre preco total de Venda
+	nAux1     := nVlrRet-nVlrDesfr - nVlIcmDev		// Variavel Auxiliar para calculo do Valor Unitiario            
+	nAux2     := 1+nAlqIPI							// Variavel Auxiliar para calculo do Valor Unitiario
+	nAux3     := ((nAlqBIcms/100)*nAlqOpIcm)		// Variavel Auxiliar para calculo do Valor Unitiario
+>>>>>>> Stashed changes
 =======
 	nVlIcmDev := nBaseSt*nAlqIcmSt					// Valor do ICMS devido (Necessiario para o calculo Reverso)
 	nVlrDesFr := 0									// Valor de Desconto de Frete, somente ZF e fixo de 1% sobre preco total de Venda
@@ -3347,7 +3533,11 @@ Else
 	nvlrFator3  := (nVlrFator1 -nVlrFator2 * ((nAlqIcms /100)))/100					//Calculo do Fator 3 
 
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 	nVlrUnit	:= ((((nVlrNormal - nVlrDescFr)-nVlrIcms) / nVlrFator3)/10000)		//Valor Unitarionormal
+=======
+	nVlrUnit	:= ((((nVlrNormal - nVlrDescFr)-nVlrIcms) / nVlrFator3)/10000)		//Valor Unitiarionormal
+>>>>>>> Stashed changes
 =======
 	nVlrUnit	:= ((((nVlrNormal - nVlrDescFr)-nVlrIcms) / nVlrFator3)/10000)		//Valor Unitiarionormal
 >>>>>>> Stashed changes
@@ -3364,7 +3554,11 @@ Else
 	nPrecoZF	:= (nVlrNormal - nVlrDescFr - nVlrAbtTrb + nVlrPCCST)				//preco de venda Zona Franca
 	nVlrRet		:= Round((nPrecoZF- (nBSICMSST*(nAlqIcmsST/100))) / ;
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 	                     (((100+nAlqIpi)-((nRedIcms/100)*nAlqIcms))/100),2)			//Valor Unitariofinal Zona Franca
+=======
+	                     (((100+nAlqIpi)-((nRedIcms/100)*nAlqIcms))/100),2)			//Valor Unitiariofinal Zona Franca
+>>>>>>> Stashed changes
 =======
 	                     (((100+nAlqIpi)-((nRedIcms/100)*nAlqIcms))/100),2)			//Valor Unitiariofinal Zona Franca
 >>>>>>> Stashed changes
@@ -3478,7 +3672,11 @@ local cAlias as char
 cAlias := Alias()
 
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 //Gera um alias aleatorio somente para abrir a query
+=======
+//Gera um alias aleati³rio somente para abrir a query
+>>>>>>> Stashed changes
 =======
 //Gera um alias aleati³rio somente para abrir a query
 >>>>>>> Stashed changes
@@ -3523,7 +3721,11 @@ VVP->(dbSetOrder(1))
 VVP->(dbSeek(xFilial("VVP")+VV2->VV2_CODMAR+VV2->VV2_MODVEI+VV2->VV2_SEGMOD+(cQuery)->VVP_DATPRC))
 
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 //Fecha a query, boa pratica, tudo que vociª abriu, vociª fecha... E tambi©m existem limites de workareas abertas no Protheus
+=======
+//Fecha a query, boa priatica, tudo que vociª abriu, vociª fecha... E tambem existem limites de workareas abertas no Protheus
+>>>>>>> Stashed changes
 =======
 //Fecha a query, boa priatica, tudo que vociª abriu, vociª fecha... E tambem existem limites de workareas abertas no Protheus
 >>>>>>> Stashed changes
@@ -3581,7 +3783,11 @@ Programa.:             Estor
 Autor....:             Reinaldo Rabelo 
 Data.....:              
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 Descricao / Objetivo:  Realiza o estorno do chassi apos a exclusao da NF 
+=======
+Descricao / Objetivo:  Realiza o estorno do chassi api³s a exclusao da NF 
+>>>>>>> Stashed changes
 =======
 Descricao / Objetivo:  Realiza o estorno do chassi api³s a exclusao da NF 
 >>>>>>> Stashed changes
@@ -4111,9 +4317,15 @@ Static Function fSalvArq(cMsg, cTitulo)
     //Se o nome nao estiver em branco    
     If !Empty(cFileNom)
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
         //Teste de existiªncia do diretorio
         If ! ExistDir(SubStr(cFileNom,1,RAt('\',cFileNom)))
             Alert("Diretorio nao existe:" + CRLF + SubStr(cFileNom, 1, RAt('\',cFileNom)) + "!")
+=======
+        //Teste de existiªncia do direti³rio
+        If ! ExistDir(SubStr(cFileNom,1,RAt('\',cFileNom)))
+            Alert("Direti³rio nao existe:" + CRLF + SubStr(cFileNom, 1, RAt('\',cFileNom)) + "!")
+>>>>>>> Stashed changes
 =======
         //Teste de existiªncia do direti³rio
         If ! ExistDir(SubStr(cFileNom,1,RAt('\',cFileNom)))
@@ -4125,7 +4337,11 @@ Static Function fSalvArq(cMsg, cTitulo)
         //Montando a mensagem
         cTexto := "Funcao   - "+ FunName()       + CRLF
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
         cTexto += "Usuario  - "+ cUserName       + CRLF
+=======
+        cTexto += "Usuiario  - "+ cUserName       + CRLF
+>>>>>>> Stashed changes
 =======
         cTexto += "Usuiario  - "+ cUserName       + CRLF
 >>>>>>> Stashed changes
@@ -4134,7 +4350,11 @@ Static Function fSalvArq(cMsg, cTitulo)
         cTexto += "Mensagem - "+ cTitulo + cQuebra  + cMsg + cQuebra
          
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
         //Testando se o arquivo ja existe
+=======
+        //Testando se o arquivo jia existe
+>>>>>>> Stashed changes
 =======
         //Testando se o arquivo jia existe
 >>>>>>> Stashed changes
@@ -4340,7 +4560,11 @@ Default _cGroup     := ""
     //Verificar forma de tentar controlar pois o item na SC6 pode estar diferente da VRK
     _cQuery += CrLf + "     AND VRK.VRK_ITEPED = LPad(SC6.C6_ITEM,3,'0') "
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
     //Estava saindo itens deletados conforme montilha i© deletado no VRK e nao no SC6 Criando condicao para validar o cod produto
+=======
+    //Estava saindo itens deletados conforme montilha e deletado no VRK e nao no SC6 Criando condicao para validar o cod produto
+>>>>>>> Stashed changes
 =======
     //Estava saindo itens deletados conforme montilha e deletado no VRK e nao no SC6 Criando condicao para validar o cod produto
 >>>>>>> Stashed changes
@@ -4396,33 +4620,41 @@ Default _cGroup     := ""
         _cQuery += CrLf + " WHERE   SC6.D_E_L_E_T_   = ' ' "
         _cQuery += CrLf + " 	AND SC6.C6_FILIAL    = '" + xFilial("SC6") + "' "
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
         _cQuery += CrLf + "     AND SC6.C6_CLI       >= '" +      _aRet[01]  + "' AND SC6.C6_CLI       <= '" +      _aRet[03]  + "' "
         _cQuery += CrLf + "     AND SC6.C6_LOJA      >= '" +      _aRet[02]  + "' AND SC6.C6_LOJA      <= '" +      _aRet[04]  + "' "
         _cQuery += CrLf + "     AND SC6.C6_PRODUTO   >= '" +      _aRet[05]  + "' AND SC6.C6_PRODUTO   <= '" +      _aRet[06]  + "' "
         _cQuery += CrLf + "     AND SC6.C6_PEDCLI    >= '" +      _aRet[08]  + "' AND SC6.C6_PEDCLI    <= '" +      _aRet[09]  + "' "
+=======
+        _cQuery += CrLf + fMkSQLCrit("SC6.C6_CLI"    , _aRet[01], _aRet[03]) // "     AND SC6.C6_CLI       BETWEEN '" +      _aRet[01]  + "' AND '" +      _aRet[03]  + "' "
+        _cQuery += CrLf + fMkSQLCrit("SC6.C6_LOJA"   , _aRet[02], _aRet[04]) // "     AND SC6.C6_LOJA      BETWEEN '" +      _aRet[02]  + "' AND '" +      _aRet[04]  + "' "
+        _cQuery += CrLf + fMkSQLCrit("SC6.C6_PRODUTO", _aRet[05], _aRet[06]) // "     AND SC6.C6_PRODUTO   BETWEEN '" +      _aRet[05]  + "' AND '" +      _aRet[06]  + "' "
+        _cQuery += CrLf + fMkSQLCrit("SC6.C6_PEDCLI" , _aRet[08], _aRet[09]) // "     AND SC6.C6_PEDCLI    BETWEEN '" +      _aRet[08]  + "' AND '" +      _aRet[09]  + "' "
+>>>>>>> Stashed changes
         If !Empty(_aRet[10]) .Or. !("ZZ" $ _aRet[11])      
-            _cQuery += CrLf + "     AND VRK.VRK_CODMAR   >= '" +      _aRet[10]  + "' AND VRK.VRK_CODMAR   <= '" +      _aRet[11]  + "' "
+            _cQuery += CrLf + fMkSQLCrit("VRK.VRK_CODMAR", _aRet[10], _aRet[11]) //"     AND VRK.VRK_CODMAR   BETWEEN '" +      _aRet[10]  + "' AND '" +      _aRet[11]  + "' "
         Endif
         If !Empty(_aRet[12]) .Or. !("ZZ" $ _aRet[13])      
-            _cQuery += CrLf + "     AND VRK.VRK_GRUMOD   >= '" +      _aRet[12]  + "' AND VRK.VRK_GRUMOD   <= '" +      _aRet[13]  + "' "
+            _cQuery += CrLf + fMkSQLCrit("VRK.VRK_GRUMOD", _aRet[12], _aRet[13]) //"     AND VRK.VRK_GRUMOD   BETWEEN '" +      _aRet[12]  + "' AND '" +      _aRet[13]  + "' "
         Endif
         If !Empty(_aRet[14]) .Or. !("ZZ" $ _aRet[15])      
-            _cQuery += CrLf + "     AND VRK.VRK_MODVEI   >= '" +      _aRet[14]  + "' AND VRK.VRK_MODVEI   <= '" +      _aRet[15]  + "' "
+            _cQuery += CrLf + fMkSQLCrit("VRK.VRK_MODVEI", _aRet[14], _aRet[15]) //"     AND VRK.VRK_MODVEI   BETWEEN '" +      _aRet[14]  + "' AND '" +      _aRet[15]  + "' "
         Endif 
         If !Empty(_aRet[16]) .Or. !("ZZ" $ _aRet[17])      
-            _cQuery += CrLf + "     AND VRK.VRK_FABMOD   >= '" +      _aRet[16]  + "' AND VRK.VRK_FABMOD   <= '" +      _aRet[17]  + "' "
+            _cQuery += CrLf + fMkSQLCrit("VRK.VRK_FABMOD", _aRet[16], _aRet[17]) //"     AND VRK.VRK_FABMOD   BETWEEN '" +      _aRet[16]  + "' AND '" +      _aRet[17]  + "' "
         Endif 
-        //somente fazer a distincao se estiver informado codigo especifico
+        //somente fazer a distincao se estiver informado ci³digo especifico
         If !Empty(_aRet[18]) .Or. !("ZZ" $ _aRet[19])      
-            _cQuery += CrLf + "     AND VRK.VRK_CORINT   >= '" +      _aRet[18]  + "' AND VRK.VRK_CORINT   <= '" +      _aRet[19]  + "' "
+            _cQuery += CrLf + fMkSQLCrit("VRK.VRK_CORINT", _aRet[18], _aRet[19]) //"     AND VRK.VRK_CORINT   BETWEEN '" +      _aRet[18]  + "' AND '" +      _aRet[19]  + "' "
         Endif 
         If !Empty(_aRet[20]) .Or. !("ZZ" $ _aRet[21])      
-            _cQuery += CrLf + "     AND VRK.VRK_COREXT   >= '" +      _aRet[20]  + "' AND VRK.VRK_COREXT   <='" +      _aRet[21]  + "' "
+            _cQuery += CrLf + fMkSQLCrit("VRK.VRK_COREXT", _aRet[20], _aRet[21]) //"     AND VRK.VRK_COREXT   BETWEEN '" +      _aRet[20]  + "' AND '" +      _aRet[21]  + "' "
         Endif
         If !Empty(_aRet[22]) .Or. !("ZZ" $ _aRet[23])      
             //_cQuery += CrLf + "     AND SC6.C6_XSEGMOD   BETWEEN '" +      _aRet[16]  + "' AND '" +      _aRet[17]  + "' "
-            _cQuery += CrLf + "     AND VRK.VRK_OPCION   >= '" +      _aRet[22]  + "' AND VRK.VRK_OPCION   <= '" +      _aRet[23]  + "' "
+            _cQuery += CrLf + fMkSQLCrit("VRK.VRK_OPCION", _aRet[22], _aRet[23]) //"     AND VRK.VRK_OPCION   BETWEEN '" +      _aRet[22]  + "' AND '" +      _aRet[23]  + "' "
         Endif
+<<<<<<< Updated upstream
         _cQuery += CrLf + "     AND SC5.C5_EMISSAO   >= '" + DtoS(_aRet[24]) + "' AND SC5.C5_EMISSAO   <= '" + DtoS(_aRet[25]) + "' "
 =======
         _cQuery += CrLf + fMkSQLCrit("SC6.C6_CLI"    , _aRet[01], _aRet[03]) // "     AND SC6.C6_CLI       BETWEEN '" +      _aRet[01]  + "' AND '" +      _aRet[03]  + "' "
@@ -4452,6 +4684,9 @@ Default _cGroup     := ""
             //_cQuery += CrLf + "     AND SC6.C6_XSEGMOD   BETWEEN '" +      _aRet[16]  + "' AND '" +      _aRet[17]  + "' "
             _cQuery += CrLf + fMkSQLCrit("VRK.VRK_OPCION", _aRet[22], _aRet[23]) //"     AND VRK.VRK_OPCION   BETWEEN '" +      _aRet[22]  + "' AND '" +      _aRet[23]  + "' "
         Endif
+        _cQuery += CrLf + fMkSQLCrit("SC5.C5_EMISSAO", DtoS(_aRet[24]), DtoS(_aRet[25])) //"     AND SC5.C5_EMISSAO   BETWEEN '" + DtoS(_aRet[24]) + "' AND '" + DtoS(_aRet[25]) + "' "
+>>>>>>> Stashed changes
+=======
         _cQuery += CrLf + fMkSQLCrit("SC5.C5_EMISSAO", DtoS(_aRet[24]), DtoS(_aRet[25])) //"     AND SC5.C5_EMISSAO   BETWEEN '" + DtoS(_aRet[24]) + "' AND '" + DtoS(_aRet[25]) + "' "
 >>>>>>> Stashed changes
         _cQuery += CrLf + "     AND SC6.C6_QTDVEN    > SC6.C6_QTDENT "
@@ -4533,9 +4768,15 @@ Default _aCampos    := { 	"VV1.VV1_FILIAL",;
 
     //GAP167  Previsao de Faturamento
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
     //Query sera utilizada tambi©m para Previsao  DAC 16/05/2024
     
     //Atualizacao realizada pela Totvs, acrescentada na logica DAC 14/05/2024
+=======
+    //Query seria utilizada tambem para Previsao  DAC 16/05/2024
+    
+    //Atualizacao realizada pela Totvs, acrescentada na li³gica DAC 14/05/2024
+>>>>>>> Stashed changes
 =======
     //Query seria utilizada tambem para Previsao  DAC 16/05/2024
     
@@ -4696,7 +4937,11 @@ Return Nil
 /*
 // GAP167  Previsao de Faturamento 
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 //Atualizar dados do Faturamento em Previsao e tabelas caso necessario
+=======
+//Atualizar dados do Faturamento em Previsao e tabelas caso necessiario
+>>>>>>> Stashed changes
 =======
 //Atualizar dados do Faturamento em Previsao e tabelas caso necessiario
 >>>>>>> Stashed changes
@@ -4720,7 +4965,11 @@ Local _lRet         := .T.
 Local _aMsg         := {} 
 Local _cMens        := ""
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 Local _cStatus      := "F"  //Status a pesquisar no ZZP nao podera existir
+=======
+Local _cStatus      := "F"  //Status a pesquisar no ZZP nao poderia existir
+>>>>>>> Stashed changes
 =======
 Local _cStatus      := "F"  //Status a pesquisar no ZZP nao poderia existir
 >>>>>>> Stashed changes
@@ -4752,7 +5001,11 @@ Begin Sequence
             Loop
         ElseIf Empty(SC6->C6_NOTA)
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
             _cMens := "Produto "+AllTrim(SC6->C6_PRODUTO)+" referente ao Pedido "+SC6->C6_NUM+" nao foi faturado,  Previsao "+_aPrev[_nPos,01]+"-"+_aPrev[_nPos,02]+" Previsao sera retirada deste Pedido" 
+=======
+            _cMens := "Produto "+AllTrim(SC6->C6_PRODUTO)+" referente ao Pedido "+SC6->C6_NUM+" nao foi faturado,  Previsao "+_aPrev[_nPos,01]+"-"+_aPrev[_nPos,02]+" Previsao seria retirada deste Pedido" 
+>>>>>>> Stashed changes
 =======
             _cMens := "Produto "+AllTrim(SC6->C6_PRODUTO)+" referente ao Pedido "+SC6->C6_NUM+" nao foi faturado,  Previsao "+_aPrev[_nPos,01]+"-"+_aPrev[_nPos,02]+" Previsao seria retirada deste Pedido" 
 >>>>>>> Stashed changes
@@ -4785,7 +5038,11 @@ Begin Sequence
         Break
 	EndIf
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
     //Apos o Faturamento atualizar tabela ZZN
+=======
+    //Api³s o Faturamento atualizar tabela ZZN
+>>>>>>> Stashed changes
 =======
     //Api³s o Faturamento atualizar tabela ZZN
 >>>>>>> Stashed changes
@@ -4801,7 +5058,11 @@ Return _lRet
 
 /*
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 //Efetuar a atualizacao da Previsao apos o cancelamento da Nota  DAC 05/06/2024
+=======
+//Efetuar a atualizacao da Previsao api³s o cancelamento da Nota  DAC 05/06/2024
+>>>>>>> Stashed changes
 =======
 //Efetuar a atualizacao da Previsao api³s o cancelamento da Nota  DAC 05/06/2024
 >>>>>>> Stashed changes
@@ -4866,7 +5127,11 @@ Local _nOper        := 2    //Cancelamento
 Local _nCancela     := 0
 Local _aObs         := {}
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 Local _cStatus      := "C"  //Status a pesquisar no ZZP nao podera existir CANCELAR
+=======
+Local _cStatus      := "C"  //Status a pesquisar no ZZP nao poderia existir CANCELAR
+>>>>>>> Stashed changes
 =======
 Local _cStatus      := "C"  //Status a pesquisar no ZZP nao poderia existir CANCELAR
 >>>>>>> Stashed changes
@@ -4880,7 +5145,11 @@ Default _lMens      := .F.
 
 Begin Sequence 
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
+=======
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporiario 
+>>>>>>> Stashed changes
 =======
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporiario 
 >>>>>>> Stashed changes
@@ -4934,7 +5203,11 @@ Begin Sequence
         Endif 
         _nCount -= ZZP->ZZP_QTELIB
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
         //Cancelar ati© a qundidade de linhas
+=======
+        //Cancelar ate a qundidade de linhas
+>>>>>>> Stashed changes
 =======
         //Cancelar ate a qundidade de linhas
 >>>>>>> Stashed changes
@@ -4968,8 +5241,13 @@ Return _lRet
 
 //Funcao para verificar os Status ZZP se estao finalizados e atualizar ZZN
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 //Apos o Faturamento atualizar tabela ZZN
 //Apos o cancelamento de nota atualizar tabela ZZN
+=======
+//Api³s o Faturamento atualizar tabela ZZN
+//Api³s o cancelamento de nota atualizar tabela ZZN
+>>>>>>> Stashed changes
 =======
 //Api³s o Faturamento atualizar tabela ZZN
 //Api³s o cancelamento de nota atualizar tabela ZZN
@@ -5000,7 +5278,11 @@ Begin Sequence
         Break
     Endif
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
+=======
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporiario 
+>>>>>>> Stashed changes
 =======
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporiario 
 >>>>>>> Stashed changes
@@ -5381,7 +5663,11 @@ IT_BASETST				//Base do ICMS de transporte Substituicao Tributaria
 IT_ALIQTST				//Aliquota do ICMS de transporte Substituicao Tributaria
 IT_VALTST				//Valor do ICMS de transporte Substituicao Tributaria
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 IT_CRPRSIM				//Valor Cri©dito Presumido Simples Nacional - SC, nas aquisiciµes de fornecedores que se enquadram no simples
+=======
+IT_CRPRSIM				//Valor Credito Presumido Simples Nacional - SC, nas aquisiciµes de fornecedores que se enquadram no simples
+>>>>>>> Stashed changes
 =======
 IT_CRPRSIM				//Valor Credito Presumido Simples Nacional - SC, nas aquisiciµes de fornecedores que se enquadram no simples
 >>>>>>> Stashed changes
@@ -5415,7 +5701,11 @@ IT_SLDDEP				//Valor de desconto de depedendente fornecedor
 
 /*/{Protheus.doc} fLibSB2
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 Valida se o registro SB2 do produto esta disponi­vel para alteracao.
+=======
+Valida se o registro SB2 do produto estia disponi­vel para alteracao.
+>>>>>>> Stashed changes
 =======
 Valida se o registro SB2 do produto estia disponi­vel para alteracao.
 >>>>>>> Stashed changes
@@ -5424,8 +5714,13 @@ Valida se o registro SB2 do produto estia disponi­vel para alteracao.
 @author felizardo.luiz
 @since 15/09/2025
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 @param cProd, character, Codigo do Produto
 @param cLocal, character, Codigo do Armazem
+=======
+@param cProd, character, Ci³digo do Produto
+@param cLocal, character, Ci³digo do Armazem
+>>>>>>> Stashed changes
 =======
 @param cProd, character, Ci³digo do Produto
 @param cLocal, character, Ci³digo do Armazem
