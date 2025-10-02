@@ -123,7 +123,7 @@ For nPos:=1 to Len(aTabUF)
 		FErase(cArqXml)
 	EndIf
 
-	fGravaXml(cArqXml,"<enviPSCF>")
+	fGravaXml(cArqXml,'<enviPSCF versao="1.0">')
 	fGravaXml(cArqXml,"    <versao>",cVersao,"</versao>")
 	fGravaXml(cArqXml,"    <dadosDeclarante>")
 	fGravaXml(cArqXml,"        <CNPJ>",cCgc,"</CNPJ>")
@@ -154,6 +154,8 @@ For nPos:=1 to Len(aTabUF)
 		ORDER BY VVP_FILIAL,VVP_CODMAR,VVP_MODVEI,VVP_SEGMOD,VVP_FABMOD,VVP_DATPRC,R_E_C_N_O_
     EndSql
 
+	fGravaXml(cArqXml,"    <listaProdutos>")
+
     While (cNextAlias)->(!EOF())
         VVP->(dbGoto((cNextAlias)->VVP_RECNO))
         If VVP->(Recno()) == (cNextAlias)->VVP_RECNO
@@ -171,8 +173,8 @@ For nPos:=1 to Len(aTabUF)
 					cVa     := "VA"  //VA=Veículo Automotor,AC=Acessório
 					cProd   := Alltrim(VVP->VVP_MODVEI)+Alltrim(VVP->VVP_SEGMOD)
 					cDesc   := VV2->VV2_DESMOD
-					cPot    := AllTrim(Transform(VV2->VV2_POTMOT,"@E 999,999,999.9")) // VV2_POTMOT
-					cCilin  := AllTrim(Transform(VV2->VV2_CILMOT,"@E 999,999,999.9")) // VV2_CILMOT
+					cPot    := fFormatNum(VV2->VV2_POTMOT,0) // VV2_POTMOT
+					cCilin  := fFormatNum(VV2->VV2_CILMOT,0) // VV2_CILMOT
 					cTpComb := DeParaComb(VV2->VV2_COMVEI)
 					cCEst   := SB1->B1_CEST
 					cNcm    := SB1->B1_POSIPI
@@ -183,11 +185,10 @@ For nPos:=1 to Len(aTabUF)
 					cAnoMod := AllTrim(Subs(VVP->VVP_FABMOD,5,4)) // VVP_FABMOD
 					cAnoFab := AllTrim(Subs(VVP->VVP_FABMOD,1,4)) // VVP_FABMOD
 					cUf     := aTabUF[nPos,1]
-					cPreco  := AllTrim(Str(Int(aTabVVP[Len(aTabVVP),1])))
+					cPreco  := fFormatNum(aTabVVP[Len(aTabVVP),1], 1)
 					cIniTra := Transform(DtoS(aTabVVP[Len(aTabVVP)  ,2]),"@R XXXX-XX-XX")
 					cIniAnt := Transform(DtoS(aTabVVP[Len(aTabVVP)-1,2]),"@R XXXX-XX-XX")
 			
-					fGravaXml(cArqXml,"    <listaProdutos>")
 					fGravaXml(cArqXml,"        <produto>")
 					fGravaXml(cArqXml,"            <VA_AC>",AllTrim(cVa),"</VA_AC>")
 					fGravaXml(cArqXml,"            <cProd>",AllTrim(cProd),"</cProd>")
@@ -204,16 +205,17 @@ For nPos:=1 to Len(aTabUF)
 					fGravaXml(cArqXml,"            <anoMod>",AllTrim(cAnoMod),"</anoMod>")
 					fGravaXml(cArqXml,"            <anoFab>",AllTrim(cAnoFab),"</anoFab>")
 					fGravaXml(cArqXml,"            <cUF>",AllTrim(cUf),"</cUF>")
-					fGravaXml(cArqXml,"            <vuntrib>",AllTrim(cPreco),"</vuntrib>")
-					fGravaXml(cArqXml,"            <INIC_TRAB>",AllTrim(cIniTra),"</INIC_TRAB>")
-					fGravaXml(cArqXml,"            <INIC_TRAB_ANTERIOR>",AllTrim(cIniAnt),"</INIC_TRAB_ANTERIOR>")
+					fGravaXml(cArqXml,"            <vUnTrib>",AllTrim(cPreco),"</vUnTrib>")
+					fGravaXml(cArqXml,"            <INIC_TAB>",AllTrim(cIniTra),"</INIC_TAB>")
+					fGravaXml(cArqXml,"            <INIC_TAB_ANTERIOR>",AllTrim(cIniAnt),"</INIC_TAB_ANTERIOR>")
 					fGravaXml(cArqXml,"        </produto>")
-					fGravaXml(cArqXml,"    </listaProdutos>")
 				Endif
 			Endif		
 		Endif	
 		(cNextAlias)->(dbSkip())
 	Enddo
+
+	fGravaXml(cArqXml,"    </listaProdutos>")
 
 	(cNextAlias)->(dbCloseArea())
 
@@ -550,3 +552,17 @@ Static Function DeParaComb( cCombVV1 )
 
 Return cRetorno
 //-----------------------------------------------------------------------------
+
+
+Static Function fFormatNum(nValor, nCasas)
+
+	Local cRet := ""
+
+	If nCasas == 0
+		cRet := AllTrim(Str(Int(nValor)))
+	Else
+		cRet := AllTrim(Transform(nValor,"@R 9999999999."+Replicate("9",nCasas)))
+	EndIf
+
+	cRet := StrTran(cRet,",","")
+Return(cRet)
