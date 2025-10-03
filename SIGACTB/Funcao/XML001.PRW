@@ -106,6 +106,11 @@ CLO->(dbSetOrder(1))
 MakeDir(cDirXml)  //Cria a pasta onde serão gravados os arquivos XML
 
 For nPos:=1 to Len(aTabUF)
+
+	If aTabUF[nPos,1] != "PR"
+		Loop
+	EndIf
+
 	If Empty(aTabUF[nPos][4])
 		If CLO->(dbSeek(xFilial("CLO")+aTabUF[nPos,1])) .and. !Empty(CLO->CLO_INSCR)
 			cIEst := Alltrim(CLO->CLO_INSCR)
@@ -124,7 +129,7 @@ For nPos:=1 to Len(aTabUF)
 	EndIf
 
 	fGravaXml(cArqXml,'<enviPSCF versao="1.0">')
-	fGravaXml(cArqXml,"    <versao>",cVersao,"</versao>")
+	//fGravaXml(cArqXml,"    <versao>",cVersao,"</versao>")
 	fGravaXml(cArqXml,"    <dadosDeclarante>")
 	fGravaXml(cArqXml,"        <CNPJ>",cCgc,"</CNPJ>")
 	fGravaXml(cArqXml,"        <IEST>",cIEst,"</IEST>")
@@ -185,9 +190,9 @@ For nPos:=1 to Len(aTabUF)
 					cAnoMod := AllTrim(Subs(VVP->VVP_FABMOD,5,4)) // VVP_FABMOD
 					cAnoFab := AllTrim(Subs(VVP->VVP_FABMOD,1,4)) // VVP_FABMOD
 					cUf     := aTabUF[nPos,1]
-					cPreco  := fFormatNum(aTabVVP[Len(aTabVVP),1], 1)
-					cIniTra := Transform(DtoS(aTabVVP[Len(aTabVVP)  ,2]),"@R XXXX-XX-XX")
-					cIniAnt := Transform(DtoS(aTabVVP[Len(aTabVVP)-1,2]),"@R XXXX-XX-XX")
+					cPreco  := fFormatNum(aTabVVP[Len(aTabVVP),1], 2)
+					cIniTra := iif(Empty(DtoS(aTabVVP[Len(aTabVVP)  ,2])), "", Transform(DtoS(aTabVVP[Len(aTabVVP)  ,2]),"@R XXXX-XX-XX"))
+					cIniAnt := iif(Empty(DtoS(aTabVVP[Len(aTabVVP)-1,2])), "", Transform(DtoS(aTabVVP[Len(aTabVVP)-1,2]),"@R XXXX-XX-XX"))
 			
 					fGravaXml(cArqXml,"        <produto>")
 					fGravaXml(cArqXml,"            <VA_AC>",AllTrim(cVa),"</VA_AC>")
