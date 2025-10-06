@@ -34,6 +34,7 @@ oBtn01 := TButton():New( 020,016,"Faturamento Atacado"   ,oGrp01,{|| FWMsgRun(, 
 oBtn03 := TButton():New( 020,094,"Cancelar Notas Fiscais",oGrp01,{|| FWMsgRun(, {|oSay| fCanNotas( oSay )}, "Cancelando NF", "Processando Cancelamento")} ,068,032,,,,.T.,,"",,,,.F. )
 oBtn04 := TButton():New( 020,171,"Devolver Notas Fiscais",oGrp01,{|| fDevNotas()}                                                                         ,068,032,,,,.T.,,"",,,,.F. )
 oBtn04 := TButton():New( 020,248,"Transmissao de Notas"  ,oGrp01,{|| SPEDNFe()}                                                                           ,068,032,,,,.T.,,"",,,,.F. )
+oBtn04 := TButton():New( 020,248,"Transmissao de Notas"  ,oGrp01,{|| SPEDNFe()}                                                                           ,068,032,,,,.T.,,"",,,,.F. )
 //oBtn04 := TButton():New( 020,325,"Incluir Pedido Venda"  ,oGrp01,{|| fVisuPed("SC5",aRotina,3,Nil,Nil,Nil)}                                               ,068,032,,,,.T.,,"",,,,.F. )
 oBtn04 := TButton():New( 020,325,"Pedidos Venda"         ,oGrp01,{|| MATA410()}                                                                           ,068,032,,,,.T.,,"",,,,.F. )
 //GAP167  Previsao de Faturamento
@@ -49,6 +50,7 @@ Return(Nil)
 Programa.:              fLibPed()
 Autor....:              
 Data.....:              
+Descricao / Objetivo:   Faz a Liberacao do Pedidos para o Faturamento
 Descricao / Objetivo:   Faz a Liberacao do Pedidos para o Faturamento
 =======================================================================================
 */
@@ -117,6 +119,7 @@ Private oTBrwsTot   As Object
 Private aCabCampos  As Array
 Private aCamBkp     As Array
 Private bRefresh   := {||.t.} //Bloco de Codigo para previnir erro de Gatilho nas chamadas das rotina padrao do sistema 
+Private bRefresh   := {||.t.} //Bloco de Codigo para previnir erro de Gatilho nas chamadas das rotina padrao do sistema 
 Private cFiltroVX5 := "068"
 
 bRet        := .F.
@@ -131,6 +134,7 @@ aCamBkp     := {}
 
 //GAP167  Previsao de Faturamento
 // ABRIR PARAMETROS PARA PESQUISA
+// CASO A CHAMADA VENHA DE PREVISiƒO NiƒO CHAMAR PARAMETROS
 <<<<<<< Updated upstream
 <<<<<<< Updated upstream
 // CASO A CHAMADA VENHA DE PREVISiƒO NiƒO CHAMAR PARAMETROS
@@ -145,6 +149,7 @@ If !_lPrevFat .And. !U_XZFT19PA(@aRet)
 Endif 
 
 /*********************************************************************************************************************************************/
+//Cabecalho
 //Cabecalho
 
 // GAP167  Previsao de Faturamento 
@@ -182,6 +187,7 @@ aCabCol := {}
 
 For nY := 02 To Len(aCabStru)
 
+    //Columas Cabecalho
     //Columas Cabecalho
     //If !aCabStru[nY][1] $ "C6_FILIAL|CC_STATUS|C9_SEQUEN|C9_NFISCAL|C9_SERIENF|C6_PRUNIT|C6_XGRPMOD|C6_XDGRMOD|C6_XCORINT|C6_XCOREXT|C5_XTIPVEN|C6_NUMSERI|C5_XMENSER|VRJ_PEDIDO|VRJ_STATUS|LUPD|LINHA"
 //    If !aCabStru[nY][1] $ "C6_FILIAL|CC_STATUS|C9_SEQUEN|C9_NFISCAL|C9_SERIENF|C6_PRUNIT|C6_XGRPMOD|C6_XDGRMOD|VRK_CORINT|VRK_COREXT|C5_XTIPVEN|C6_NUMSERI|C5_XMENSER|VRJ_PEDIDO|VRJ_STATUS|LUPD|LINHA"
@@ -273,7 +279,9 @@ Next nY
 cQuery += CrLf + " VRJ.VRJ_STATUS as VRJ_STATUS, "  
 cQuery += CrLf + " 'F' as LUPD , "
 cQuery += CrLf + " ROW_NUMBER() OVER (ORDER BY SC6.R_E_C_N_O_ )  LINHA, "
+cQuery += CrLf + " ROW_NUMBER() OVER (ORDER BY SC6.R_E_C_N_O_ )  LINHA, "
 cQuery += CrLf + " ' ' as  D_E_L_E_T_  , "
+cQuery += CrLf + " ROW_NUMBER() OVER (ORDER BY SC6.R_E_C_N_O_ )  R_E_C_N_O_ "
 cQuery += CrLf + " ROW_NUMBER() OVER (ORDER BY SC6.R_E_C_N_O_ )  R_E_C_N_O_ "
 
 //GAP167  Previsao de Faturamento
@@ -293,10 +301,12 @@ Endif
 _cCargaQry := U_XZFT19QY(cQuery, cOrderTab, aRet, _cWhere, /*_cWhereAll*/, _cJoin, /*_cGroup*/)
 If Empty(_cCargaQry)
     ApMsgStop("Problemas na montagem do Select", "Previsao Faturamento")
+    ApMsgStop("Problemas na montagem do Select", "Previsao Faturamento")
     Return(.F.)
 Endif
 cQuery := _cInsert 
 cQuery += CrLf +_cCargaQry
+MemoWrite("LAF_QUERY_ZFATF019.TXT",cQuery)
 <<<<<<< Updated upstream
 <<<<<<< Updated upstream
 MemoWrite("LAF_QUERY_ZFATF019.TXT",cQuery)
@@ -311,6 +321,7 @@ nStatus := TCSqlExec(cQuery)
 
 If (nStatus < 0)
     MsgStop("TCSQLError() " + TCSQLError(), "Registros Cabecalho")
+    MsgStop("TCSQLError() " + TCSQLError(), "Registros Cabecalho")
     
     If Select(cCabAlias) <> 0 ; (cCabAlias)->(DbCloseArea()) ; EndIf
     oCabTable:Delete()
@@ -320,10 +331,12 @@ Endif
 (cCabAlias)->(DbGoTop())
 If (cCabAlias)->(Eof())
     MsgStop(OemToAnsi("Nao foram encontrados registros para enderecar!"),OemToAnsi("Atencao"))   
+    MsgStop(OemToAnsi("Nao foram encontrados registros para enderecar!"),OemToAnsi("Atencao"))   
     Return(Nil)
 EndIf
 
 //GAP167  Previsao de Faturamento
+//Implementar calculo automatico da TES para garantir que esteja correto conforme solicitacao Montiha - DAC 28/05/2024
 //Implementar calculo automatico da TES para garantir que esteja correto conforme solicitacao Montiha - DAC 28/05/2024
 //GAP167  Previsao de Faturamento
 If !_lPrevFat
@@ -373,6 +386,7 @@ DEFINE DIALOG oNwFat001 TITLE "Faturamento Atacado" FROM aCords[ 1 ], aCords[ 2 
     oTBrwsPrd := TSBrowse():New(01,01,275,050,oPnlWnd3,,16,,1)    
     oTBrwsPrd:AddColumn( TCColumn():New('Produto'  ,,,{|| },{|| }) )    
     oTBrwsPrd:AddColumn( TCColumn():New('Descricao',,,{|| },{|| }) )    
+    oTBrwsPrd:AddColumn( TCColumn():New('Descricao',,,{|| },{|| }) )    
     oTBrwsPrd:AddColumn( TCColumn():New('Valor'    ,,,{|| },{|| }) )    
     oTBrwsPrd:SetArray(aBrwPrd) 
 
@@ -421,7 +435,11 @@ DEFINE DIALOG oNwFat001 TITLE "Faturamento Atacado" FROM aCords[ 1 ], aCords[ 2 
     //oNwFat001:Activate()
 ACTIVATE DIALOG oNwFat001 ON INIT EnchoiceBar(oNwFat001, { || FWMsgRun(, {|oSay| fGeraDocs(cCabAlias,cIteAlias,oSay,cIteTable) },;
                                                                        "Faturamento", "Processando geracao de notas"),lOk := .T. ,oNwFat001:End() }, ;
+                                                                       "Faturamento", "Processando geracao de notas"),lOk := .T. ,oNwFat001:End() }, ;
 { || lOk := .F.,oNwFat001:End() },,{{"BMPINCLUIR",{|| MsgRun('Visualizando Pedido','Consulta' ,{|oSay| fVisuPed(cCabAlias,aRotina,2,oSay,cCabTable,oCabTable) })},"Consulta" },;
+                         {"BMPINCLUIR",{|| MsgRun('Inclusao Pedido'    ,'Inclusao' ,{|oSay| fVisuPed(cCabAlias,aRotina,3,oSay,cCabTable,oCabTable) })},"Inclusao" },;
+                         {"BMPALTERAR",{|| MsgRun('Alteracao Pedido'   ,'Alteracao',{|oSay| fVisuPed(cCabAlias,aRotina,4,oSay,cCabTable,oCabTable) })},"Alteracao"},;
+                         {"BMPEXCLUIR",{|| MsgRun('Exclusao Pedido'    ,'Exclusao' ,{|oSay| fVisuPed(cCabAlias,aRotina,5,oSay,cCabTable,oCabTable) })},"Exclusao" },;
                          {"BMPINCLUIR",{|| MsgRun('Inclusao Pedido'    ,'Inclusao' ,{|oSay| fVisuPed(cCabAlias,aRotina,3,oSay,cCabTable,oCabTable) })},"Inclusao" },;
                          {"BMPALTERAR",{|| MsgRun('Alteracao Pedido'   ,'Alteracao',{|oSay| fVisuPed(cCabAlias,aRotina,4,oSay,cCabTable,oCabTable) })},"Alteracao"},;
                          {"BMPEXCLUIR",{|| MsgRun('Exclusao Pedido'    ,'Exclusao' ,{|oSay| fVisuPed(cCabAlias,aRotina,5,oSay,cCabTable,oCabTable) })},"Exclusao" },;
@@ -430,6 +448,9 @@ FwMsgRun(,{ |_oSay| fAtuEmp(oSay,cCabAlias,cIteAlias,lOk) }, "Estornando Empenho
 
 /*
 { || lOk := .F.,oNwFat001:End() },,{{"BMPINCLUIR",{|| MsgRun('Visualizando Pedido','Consulta' ,{|| fVisuPed(cCabAlias,aRotina,2,oSay,cCabTable,oCabTable) })},"Consulta" },;
+                         {"BMPINCLUIR",{|| MsgRun('Inclusao Pedido'    ,'Inclusao' ,{|oSay| fVisuPed(cCabAlias,aRotina,3,oSay,cCabTable,oCabTable) })},"Inclusao" },;
+                         {"BMPALTERAR",{|| MsgRun('Alteracao Pedido'   ,'Alteracao',{|oSay| fVisuPed(cCabAlias,aRotina,4,oSay,cCabTable,oCabTable) })},"Alteracao"},;
+                         {"BMPEXCLUIR",{|| MsgRun('Exclusao Pedido'    ,'Exclusao' ,{|oSay| fVisuPed(cCabAlias,aRotina,5,oSay,cCabTable,oCabTable) })},"Exclusao" },;
                          {"BMPINCLUIR",{|| MsgRun('Inclusao Pedido'    ,'Inclusao' ,{|oSay| fVisuPed(cCabAlias,aRotina,3,oSay,cCabTable,oCabTable) })},"Inclusao" },;
                          {"BMPALTERAR",{|| MsgRun('Alteracao Pedido'   ,'Alteracao',{|oSay| fVisuPed(cCabAlias,aRotina,4,oSay,cCabTable,oCabTable) })},"Alteracao"},;
                          {"BMPEXCLUIR",{|| MsgRun('Exclusao Pedido'    ,'Exclusao' ,{|oSay| fVisuPed(cCabAlias,aRotina,5,oSay,cCabTable,oCabTable) })},"Exclusao" },;
@@ -494,6 +515,7 @@ If _lPrevFat
 Endif
 
 _aPrevisao  := {}  //DAC Selecionar os registros que irao ser canceladoss conforme funcionalida fCanNotas
+_aPrevisao  := {}  //DAC Selecionar os registros que irao ser canceladoss conforme funcionalida fCanNotas
 cCamPed     := "C5_NUM|C5_TIPO|C5_CLIENTE|C5_LOJACLI|C5_LOJAENT|C5_CONDPAG"
 nOPc        := 4
 (cCabAlias)->(DbGoTop())
@@ -541,6 +563,8 @@ While (cCabAlias)->(!Eof())
 
         SC6->(DbSetOrder(1))        
         SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
+        //Caso esteja cancelando e esteja em Previsao tem que verificar se a Previsao esta faturada 
+        //Previsao quando nao faturada e ou cancelada nao pode estornar
         //Caso esteja cancelando e esteja em Previsao tem que verificar se a Previsao esta faturada 
         //Previsao quando nao faturada e ou cancelada nao pode estornar
         If _lCancela .And. (cCabAlias)->(FieldPos("ZZN_STATUS")) > 0  .And. !Empty(SC6->C6_XCODPVR) .And. !(cCabAlias)->ZZN_STATUS $ "F_C"
@@ -608,6 +632,7 @@ While (cCabAlias)->(!Eof())
             SC6->(DbSetOrder(1))        
             SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
 
+            //Adiciono dados relativos a Prevsao caso seja Cancelamento // VERIFICAR QUANDO ELA FATURADA POIS PODE ESTAR EM QUALQUER STATUS NA PREVISAO DAC ***
             //Adiciono dados relativos a Prevsao caso seja Cancelamento // VERIFICAR QUANDO ELA FATURADA POIS PODE ESTAR EM QUALQUER STATUS NA PREVISAO DAC ***
             If _lCancela .And. !Empty(SC6->C6_XCODPVR) 
                 Aadd ( _aPrevisao, { SC6->C6_XFILPVR, ;
@@ -717,6 +742,7 @@ Return(.T.)
 Programa.:            fVldCampo  
 Autor....:              
 Data.....:              
+Descricao / Objetivo:  Faz a Validacao dos campos e atualizandu-os
 Descricao / Objetivo:  Faz a Validacao dos campos e atualizandu-os
 =======================================================================================
 */
@@ -991,6 +1017,7 @@ Programa.:              fVisuPed
 Autor....:              
 Data.....:              
 Descricao / Objetivo: Monta tela para Visualizacao dos Pedidos de Vendas  
+Descricao / Objetivo: Monta tela para Visualizacao dos Pedidos de Vendas  
 =======================================================================================
 */
 
@@ -1246,6 +1273,7 @@ Programa.:            fAtuPeds
 Autor....:              
 Data.....:              
 Descricao / Objetivo: Faz a Atrualizacao dos Pedidos de Vendas  
+Descricao / Objetivo: Faz a Atrualizacao dos Pedidos de Vendas  
 =======================================================================================
 */
 
@@ -1344,6 +1372,7 @@ EndIf
 >>>>>>> Stashed changes
 //While (cCabAlias)->(!Eof())
 //While (cCabAlias)->(!Eof()) .and. nLinhas <= nLimChassi
+//Alterado DAC nao estava atualizando a contagem de registro com LastRec 
 //Alterado DAC nao estava atualizando a contagem de registro com LastRec 
 While (cCabAlias)->(!Eof()) .and. If(nLimChassi > 0, nLinhas <= nLimChassi,.T.)
 
@@ -1643,6 +1672,7 @@ While (cCabAlias)->(!Eof()) .and. If(nLimChassi > 0, nLinhas <= nLimChassi,.T.)
                                         +(cTmpAlias)->VV1_CHASSI))
 <<<<<<< Updated upstream
 */        
+            /*  // Nao executo esta query pois ja esta trazendo no select dados da VRK vonforme informado sao os dados que sao validos devido a chassis antigos nao pegar na VV1
             /*  // Nao executo esta query pois ja esta trazendo no select dados da VRK vonforme informado sao os dados que sao validos devido a chassis antigos nao pegar na VV1
                 // incluido dados da VRK no Select para ja trazer na abertura do Browser DAC 31/05/2024
             cQuery := ""
@@ -2171,6 +2201,7 @@ While (cCabAlias)->(!Eof()) .And. lContinua
                         If Len(_aTransp) > 0
                             _cTransp := _aTransp[1]
                             _cTpFre := If(Len(_aTransp) > 1,_aTransp[2], "C")  //Caso nao localize trazer tipo de Frete como CIF  
+                            _cTpFre := If(Len(_aTransp) > 1,_aTransp[2], "C")  //Caso nao localize trazer tipo de Frete como CIF  
                             If SC5->(RecLock("SC5",.F.))
                                 SC5->C5_TRANSP :=  _cTransp
                                 SC5->C5_TPFRETE:=  _cTpFre
@@ -2180,6 +2211,7 @@ While (cCabAlias)->(!Eof()) .And. lContinua
                     Endif 
 	                /*
                     *****************************
+	                *'Gera nota fiscal de sai­da.'*
 	                *'Gera nota fiscal de sai­da.'*
 	                *****************************
                     */
@@ -2197,6 +2229,7 @@ While (cCabAlias)->(!Eof()) .And. lContinua
                                             .And. SD2->D2_CLIENTE == SF2->F2_CLIENTE .And. SD2->D2_LOJA  == SF2->F2_LOJA
 
                             // GAP167  Previsao de Faturamento 
+                            //Guardo informaciµes para atualizar  Previsao DAC 09/05/2024
                             //Guardo informaciµes para atualizar  Previsao DAC 09/05/2024
                             If _lPrevFat
                                 Aadd(_aPrev,{   SC6->C6_XFILPVR, ;  //01
@@ -2289,6 +2322,7 @@ Programa.:             NotaDados
 Autor....:              
 Data.....:              
 Descricao / Objetivo: Monta Tela de Confirmacao da Notas Geradas
+Descricao / Objetivo: Monta Tela de Confirmacao da Notas Geradas
 =======================================================================================
 */
 
@@ -2354,6 +2388,7 @@ fwfreeobj(oListDocs)
 oListDocs := Nil
 
 @ aSizeAut[2],aSizeAut[1] LISTBOX oListDocs FIELDS HEADER "Serie","Numero","Data Emissao","Cliente","Loja","Nome"/*,"Valor Bruto","Valor Produtos"*/  SIZE aSizeAut[3],aSizeAut[4]-21.5 PIXEL OF oGerNota
+@ aSizeAut[2],aSizeAut[1] LISTBOX oListDocs FIELDS HEADER "Serie","Numero","Data Emissao","Cliente","Loja","Nome"/*,"Valor Bruto","Valor Produtos"*/  SIZE aSizeAut[3],aSizeAut[4]-21.5 PIXEL OF oGerNota
 
 oListDocs:SetArray( aDadosDoc )
 oListDocs:bLine := {||{aDadosDoc[oListDocs:nAt,1],;
@@ -2375,6 +2410,7 @@ Programa.:              fCanNotas
 Autor....:              
 Data.....:              
 Descricao / Objetivo:  Chama a Funcao de Exclusao de Documento de Saida e realiza o 
+Descricao / Objetivo:  Chama a Funcao de Exclusao de Documento de Saida e realiza o 
                         Estrono dos Chassis
 =======================================================================================
 */
@@ -2394,6 +2430,7 @@ Programa.:              fDevNotas
 Autor....:              
 Data.....:              
 Descricao / Objetivo: Geracao das notas de Devolucao  
+Descricao / Objetivo: Geracao das notas de Devolucao  
 =======================================================================================
 */
 
@@ -2411,8 +2448,12 @@ Programa.:             FMark
 Autor....:              
 Data.....:              
 Descricao / Objetivo: Executa a gravacao do retorno da Consulta Especi­fica.
+Descricao / Objetivo: Executa a gravacao do retorno da Consulta Especi­fica.
 
 @Param...:	oBrowse     - Objeto da Browse
+			cReadVar	- Campo de retorno da Consulta Especi­fica
+			cChave		- Campo(s) a serem gravados no retorno da Consulta Especi­fica
+			lMult		- Indica se a tela permicao selec de miºltiplos registros
 			cReadVar	- Campo de retorno da Consulta Especi­fica
 			cChave		- Campo(s) a serem gravados no retorno da Consulta Especi­fica
 			lMult		- Indica se a tela permicao selec de miºltiplos registros
@@ -2430,6 +2471,7 @@ Local _lPrevFat := FWIsInCallStack("U_XZFT19FT")
 
 nRecno := (cAlias)->(Recno()) 
 //GAP167  Previsao de Faturamento
+//Somente deixar marcar e desmarcar caso nao seja previsao
 //Somente deixar marcar e desmarcar caso nao seja previsao
 If !_lPrevFat
     If RecLock(cAlias, .F. )
@@ -2492,6 +2534,8 @@ Autor....:
 Data.....:              
 Descricao / Objetivo:  Inverte a indicacao de selecao de todos registros do Browse.
 @Param...:		       oBrowse	->	Objeto contendo campo de selecao
+Descricao / Objetivo:  Inverte a indicacao de selecao de todos registros do Browse.
+@Param...:		       oBrowse	->	Objeto contendo campo de selecao
 =======================================================================================
 */
 
@@ -2503,6 +2547,7 @@ Local nRecno	as numeric
 Local _lPrevFat := FWIsInCallStack("U_XZFT19FT") 
 
 //GAP167  Previsao de Faturamento
+//Somente deixar marcar e desmarcar caso nao seja
 //Somente deixar marcar e desmarcar caso nao seja
 If !_lPrevFat
     Return Nil
@@ -2573,6 +2618,7 @@ Programa.:             fResFat
 Autor....:              
 Data.....:              
 Descricao / Objetivo:  Funcao nao utilizada 
+Descricao / Objetivo:  Funcao nao utilizada 
 =======================================================================================
 */
 
@@ -2621,6 +2667,7 @@ Programa.:             Boleto
 Autor....:              
 Data.....:              
 Descricao / Objetivo: Geracao de Boletos  
+Descricao / Objetivo: Geracao de Boletos  
 =======================================================================================
 */
 
@@ -2644,6 +2691,7 @@ If SE1->(DbSeek(xFilial("SE1") + "PVM" + (cCabAlias)->C6_NUM))
 
 Else
 	Alert("Nao Existe Titulo para esse Pedido ")
+	Alert("Nao Existe Titulo para esse Pedido ")
 EndIf
 
 RestArea(aAreaSE1)
@@ -2657,6 +2705,7 @@ Return
 Programa.:              ValidPerg
 Autor....:              
 Data.....:              
+Descricao / Objetivo:  Cria as Perguntas para geracao de boletos 
 Descricao / Objetivo:  Cria as Perguntas para geracao de boletos 
 =======================================================================================
 */
@@ -2697,6 +2746,7 @@ Return()
 Programa.:              AtuTbPrc
 Autor....:              
 Data.....:              
+Descricao / Objetivo: Funcao nao utilizada  
 Descricao / Objetivo: Funcao nao utilizada  
 =======================================================================================
 */
@@ -2810,6 +2860,7 @@ If Select(cPedidos) > 0
             MsProcTxt("Atualizando Pedidos: " + cValToChar(nAtual) + " de " + cValToChar(nTotal) + "  Pedido:" + cPed  )
     
             //Busca preco da tabela
+            //Busca preco da tabela
             nPrec     := (cPedidos)->VALTAB
             _nXBasst  := (cPedidos)->XBASST
             nPrec     := BuscaTab( (cPedidos)->FILIAL , (cPedidos)->CODMAR , (cPedidos)->MODVEI , (cPedidos)->SEGMOD , (cPedidos)->FABMOD ) 
@@ -2822,11 +2873,13 @@ If Select(cPedidos) > 0
 
         If !AtualPed( aDados )
             MsgInfo("Pedidos  " + cPed +  "  Nao Atualizado!", "Atualiza Preco Tabela")
+            MsgInfo("Pedidos  " + cPed +  "  Nao Atualizado!", "Atualiza Preco Tabela")
             MsgInfo(cErro)
             cErro := " "
         EndIf
 
         If !AtuXBAS( aDados )
+            MsgInfo("Pedidos  " + cPed +  "  Nao Atualizado!", "Atualiza Preco Tabela")
             MsgInfo("Pedidos  " + cPed +  "  Nao Atualizado!", "Atualiza Preco Tabela")
             MsgInfo(cErro)
             cErro := " "
@@ -2835,8 +2888,10 @@ If Select(cPedidos) > 0
 
     (cPedidos)->(DbCloseArea())
     MsgInfo("Pedidos  Atualizados com Sucesso!", "Atualiza Preco Tabela") 
+    MsgInfo("Pedidos  Atualizados com Sucesso!", "Atualiza Preco Tabela") 
 Else
     lRet := .F. 
+    MsgAlert("Nao Existem Pedidos em Abertos para Atualizar!", "Atualiza Preco Tabela")
     MsgAlert("Nao Existem Pedidos em Abertos para Atualizar!", "Atualiza Preco Tabela")
 EndIf
 
@@ -2863,6 +2918,7 @@ ProcRegua(Len(aCampos))
 DbSelectArea("VRK")
 VRK->(DbSetOrder(1))
     
+oModel:SetOperation( 4 )  //Alteracao
 oModel:SetOperation( 4 )  //Alteracao
 
 For i:=1 to Len(aCampos)
@@ -2926,12 +2982,14 @@ For i:=1 to Len(aCampos)
                 cErro +=  "Id do erro:                " + ' [' + AllToChar( aErro[5]  ) + ']'+CRLF
                 cErro +=  "Mensagem do erro:          " + ' [' + AllToChar( aErro[6]  ) + ']'+CRLF
                 cErro +=  "Mensagem da solucao:       " + ' [' + AllToChar( aErro[7]  ) + ']'+CRLF
+                cErro +=  "Mensagem da solucao:       " + ' [' + AllToChar( aErro[7]  ) + ']'+CRLF
                 cErro +=  "Valor atribuido:           " + ' [' + AllToChar( aErro[8]  ) + ']'+CRLF
                 cErro +=  "Valor anterior:            " + ' [' + AllToChar( aErro[9]  ) + ']'+CRLF
                 cErro += "Filial: " + aCampos[i][1] + " PEDIDO: " + aCampos[i][2] + " ITEM " + aCampos[i][3]  + CRLF
             Endif
             oModel:DeActivate()
         Else
+            Conout( "nao encontrados as linhas do Pedido: " + "Filial: " + aCampos[i][1] + " Pedido: " + aCampos[i][2] + " Item " + aCampos[i][3] )
             Conout( "nao encontrados as linhas do Pedido: " + "Filial: " + aCampos[i][1] + " Pedido: " + aCampos[i][2] + " Item " + aCampos[i][3] )
             lRet := .F.
         EndIf
@@ -2945,6 +3003,7 @@ Return lRet
 Programa.:              AtuXBAS
 Autor....:              CAOA - Sandro Ferreira
 Data.....:              11/02/2022
+Descricao / Objetivo:   Atualiza os Pedidos Selecionados -  Automatica preco de Venda
 Descricao / Objetivo:   Atualiza os Pedidos Selecionados -  Automatica preco de Venda
 ===================================================================================== 
 */
@@ -2961,6 +3020,7 @@ ProcRegua(Len(aCampos))
 DbSelectArea("VRK")
 VRK->(DbSetOrder(1))
     
+oModel:SetOperation( 4 )  //Alteracao
 oModel:SetOperation( 4 )  //Alteracao
 For i:=1 to Len(aCampos)
     dbSelectArea( 'VRJ' )
@@ -3000,12 +3060,14 @@ For i:=1 to Len(aCampos)
                 cErro +=  "Id do erro:                " + ' [' + AllToChar( aErro[5]  ) + ']'+CRLF
                 cErro +=  "Mensagem do erro:          " + ' [' + AllToChar( aErro[6]  ) + ']'+CRLF
                 cErro +=  "Mensagem da solucao:       " + ' [' + AllToChar( aErro[7]  ) + ']'+CRLF
+                cErro +=  "Mensagem da solucao:       " + ' [' + AllToChar( aErro[7]  ) + ']'+CRLF
                 cErro +=  "Valor atribuido:           " + ' [' + AllToChar( aErro[8]  ) + ']'+CRLF
                 cErro +=  "Valor anterior:            " + ' [' + AllToChar( aErro[9]  ) + ']'+CRLF
                 cErro += "Filial: " + aCampos[i][1] + " PEDIDO: " + aCampos[i][2] + " ITEM " + aCampos[i][3]  + CRLF
             Endif
             oModel:DeActivate()
         Else
+            Conout( "nao encontrados as linhas do Pedido: " + "Filial: " + aCampos[i][1] + " Pedido: " + aCampos[i][2] + " Item " + aCampos[i][3] )
             Conout( "nao encontrados as linhas do Pedido: " + "Filial: " + aCampos[i][1] + " Pedido: " + aCampos[i][2] + " Item " + aCampos[i][3] )
             lRet := .F.
         EndIf
@@ -3017,8 +3079,10 @@ Return lRet
 /* 
 =====================================================================================
 Funcao...:              BuscaTab
+Funcao...:              BuscaTab
 Autor....:              CAOA - Sandro Ferreira
 Data.....:              11/02/2022
+Descricao / Objetivo:   Busca os precos da tabela de preco de Venda
 Descricao / Objetivo:   Busca os precos da tabela de preco de Venda
 ===================================================================================== 
 */
@@ -3058,8 +3122,10 @@ Return _nPrecoab
 /* 
 =====================================================================================
 Funcao...:              BuscaSt
+Funcao...:              BuscaSt
 Autor....:              CAOA - Sandro Ferreira
 Data.....:              11/02/2022
+Descricao / Objetivo:   Busca os precos da tabela de preco de Venda
 Descricao / Objetivo:   Busca os precos da tabela de preco de Venda
 ===================================================================================== 
 */
@@ -3102,6 +3168,7 @@ Return _nXBasst
 Programa.:             Criaperg 
 Autor....:              
 Data.....:              
+Descricao / Objetivo:   Cria grupo de perguntas, caso nao exista.
 Descricao / Objetivo:   Cria grupo de perguntas, caso nao exista.
 =======================================================================================
 */
@@ -3193,6 +3260,7 @@ Descricao / Objetivo: Calculo Reverso
 Static Function CalcRev(nValorPre,cCabAlias)
 
 Local nVlrRet	:= nValorPre      //Valor Total vindo da tabela de preco
+Local nVlrRet	:= nValorPre      //Valor Total vindo da tabela de preco
 Local nAlqIPI	:= 0
 Local nAlqIcmSt	:= 0
 Local nAlqOpIcm	:= 0
@@ -3209,6 +3277,7 @@ Local nAux2		:= 0
 Local nAux3		:= 0
 Local lSuframa	:= .F.
 Local nPercZFre	:= 0.01 // Tratar Pari¢metro
+Local nPercZFre	:= 0.01 // Tratar Pari¢metro
 Local nVlrDesFr	:= 0
 Local nVlrUnit	:= 0
 Local aArea		:= {SA1->(GetArea()),GetArea()}	
@@ -3217,6 +3286,8 @@ Local nPerComs	:= 0
 Local nValComs	:= 0
 Local cTESTSD	:= SuperGetMV("CMV_TESTSD",.F.,"")
 Local aExcecao	:= {}
+Local cGrupo1	:= GetMv("MV_XVEI011",,"000003"	) // grupo que nao pode ter a variavel nAux3 calculada no calculo reverso. OBS: se precisar incluir mais grupos, criar outros parametros, nao inserir o grupo neste mesmo parametro, para evitar cruzamento de logicas entre grupos X marcas, deixando o cruzamento exponencial e errado
+Local cMarca1	:= GetMv("MV_XVEI012",,"HYU"	) // marca que nao pode ter a variavel nAux3 calculada no calculo reverso. OBS: se precisar incluir mais marcas, criar outros parametros, nao inserir a marca neste mesmo parametro, para evitar cruzamento de logicas entre grupos X marcas, deixando o cruzamento exponencial e errado
 Local cGrupo1	:= GetMv("MV_XVEI011",,"000003"	) // grupo que nao pode ter a variavel nAux3 calculada no calculo reverso. OBS: se precisar incluir mais grupos, criar outros parametros, nao inserir o grupo neste mesmo parametro, para evitar cruzamento de logicas entre grupos X marcas, deixando o cruzamento exponencial e errado
 Local cMarca1	:= GetMv("MV_XVEI012",,"HYU"	) // marca que nao pode ter a variavel nAux3 calculada no calculo reverso. OBS: se precisar incluir mais marcas, criar outros parametros, nao inserir a marca neste mesmo parametro, para evitar cruzamento de logicas entre grupos X marcas, deixando o cruzamento exponencial e errado
 Local cGrupo2	:= GetMv("MV_XVEI014",,"000003"	) // venda de caminhao HD80, base icms st deve estar zerada
@@ -3242,6 +3313,8 @@ Local nVlrIcms		:= 0	//Valor ICMS
 Local nAlqPCC		:= 0	//Aliquota de Pis+Cofins ST
 Local nRedPCC		:= 0	//ReducaoPis / Cofins
 Local nRedIcms		:= 0	//Reducaobase ICMS
+Local nRedPCC		:= 0	//ReducaoPis / Cofins
+Local nRedIcms		:= 0	//Reducaobase ICMS
 Local nAlqIpiZF		:= 0	//Aliquota de IPI Zona Franca
 Local nVlrDescFr	:= 0	//Desconto frete 1% ZF 	
 Local nVlrFator1	:= 0	//Calculo do Fator 1
@@ -3253,7 +3326,9 @@ Local nDPccZF		:= 0	//Desconto do PIS / COFINS Zona Franca
 Local nVlrAbtTrb	:= 0	//Abatimentos tributos ZF
 Local nVlrPCCST		:= 0	//PIS/COFINS ST
 Local nPrecoZF		:= 0	//preco de venda Zona Franca
+Local nPrecoZF		:= 0	//preco de venda Zona Franca
 
+// venda para consumidor final dentro do mesmo estado, nao tem ST
 // venda para consumidor final dentro do mesmo estado, nao tem ST
 If (cCabAlias)->C5_XTIPVEN $ "04"
 	SA1->(dbSetOrder(1))
@@ -3278,6 +3353,7 @@ If (cCabAlias)->C5_XTIPVEN  $ "02/03/04/06"
 	Endif	
 EndIf
 
+//Venda PCD/Taxi nao tem reverso.
 //Venda PCD/Taxi nao tem reverso.
 If (cCabAlias)->C5_XTIPVEN  $ "02/03/05"
 	aEval(aArea,{|x| RestArea(x)})
@@ -3304,6 +3380,7 @@ MaFisIniLoad(nY								,;
 MaFisTes((cCabAlias)->C6_TES,SF4->(RecNo()),nY)
 
 //Venda Direta conviªnio 51/00
+//Venda Direta conviªnio 51/00
 If (cCabAlias)->C5_XTIPVEN  $ "04"
 	Default cCoadMr := (cCabAlias)->C6_XCODMAR
 	Default cModVei := (cCabAlias)->C6_XMODVEI
@@ -3326,7 +3403,9 @@ If (cCabAlias)->C5_XTIPVEN  $ "04"
     nAlqIPI   := MaFisRet(nY,"IT_ALIQIPI")/100  			//Aliquota de IPI ja em Percentual  
 	nAlqOpIcm := MaFisRet(nY,"IT_ALIQICM")/100  			//Aliquota de ICMS OP em Percentual
 	nPerComs  := FatComis(MaFisRet(nY,"IT_PRODUTO"))/100	//Percentual de comissao conforme modelo do vei­culo
+	nPerComs  := FatComis(MaFisRet(nY,"IT_PRODUTO"))/100	//Percentual de comissao conforme modelo do vei­culo
     
+	If !(MaFisRet(nY,"IT_TES") $ cTESTSD)	//-- TES de faturamento p/ vei­culo test drive (nao tem comissao)
 	If !(MaFisRet(nY,"IT_TES") $ cTESTSD)	//-- TES de faturamento p/ vei­culo test drive (nao tem comissao)
 		nValComs := ROUND(nVlrRet * nPerComs,2)
 	EndIf
@@ -3408,6 +3487,7 @@ If !lSuframa
 	nAliqStPi:= MaFisRet(nY,"IT_ALIQPS3")/100  		// Aliquota de Pis    ST em Percentual
 	nAliqStCo:= MaFisRet(nY,"IT_ALIQCF3")/100  		// Aliquota de Cofins ST em Percentual
     nAlqBIcms:= MaFisRet(nY,"IT_PREDIC" )      		// Reducaode Base de ICMS
+    nAlqBIcms:= MaFisRet(nY,"IT_PREDIC" )      		// Reducaode Base de ICMS
     
 <<<<<<< Updated upstream
 <<<<<<< Updated upstream
@@ -3450,6 +3530,7 @@ If !lSuframa
 Else
 	******************************************************************
 	** Programa de Calculo Reverso Baseado na Planilha de Calculo    *
+	** precos de Venda CAOA x Revenda  - Zona Franca  de Manaus      *
 	** precos de Venda CAOA x Revenda  - Zona Franca  de Manaus      *
 	******************************************************************
 
@@ -3495,13 +3576,17 @@ Else
     If SF4->(DbSeek( xFilial("SF4")+cTes))		
 		nRedBPist := SF4->F4_BASEPIS						// Reducaoda Base de Pis
 		nRedBCoSt := SF4->F4_BASECOF						// Reducaoda Base de Cofins 
+		nRedBPist := SF4->F4_BASEPIS						// Reducaoda Base de Pis
+		nRedBCoSt := SF4->F4_BASECOF						// Reducaoda Base de Cofins 
 		// verifica se tem excecao fiscal e pega de lah quando tiver
 		If Len(MaFisRet(nY,"IT_EXCECAO")) > 0
 			aExcecao := MaFisRet(nY,"IT_EXCECAO")
 			If !Empty(aExcecao[18])
 				nRedBPist := aExcecao[18]					// Reducaoda Base de Pis
+				nRedBPist := aExcecao[18]					// Reducaoda Base de Pis
 			Endif	
 			If !Empty(aExcecao[19])
+				nRedBCoSt := aExcecao[19]					// Reducaoda Base de Cofins 
 				nRedBCoSt := aExcecao[19]					// Reducaoda Base de Cofins 
 			Endif	
 		Endif	
@@ -3522,6 +3607,8 @@ Else
 		nAlqPCC	:= (aExcecao[12]+aExcecao[13])										//Aliquota de Pis+Cofins ST
 	EndIf
 	
+    nRedPCC		:= 0																//ReducaoPis / Cofins
+	nRedIcms	:= MaFisRet(nY,"IT_PREDIC")											//Reducaobase ICMS
     nRedPCC		:= 0																//ReducaoPis / Cofins
 	nRedIcms	:= MaFisRet(nY,"IT_PREDIC")											//Reducaobase ICMS
 	nAlqIpi		:= MaFisRet(nY,"IT_ALIQIPI")											//Aliquota de IPI
@@ -3551,6 +3638,7 @@ Else
 	nVlrAbtTrb	:= (nDIcmsZF + nDIpiZF + nDPccZF)									//Abatimentos tributos ZF
 
 	nVlrPCCST	:= 0																//PIS/COFINS ST
+	nPrecoZF	:= (nVlrNormal - nVlrDescFr - nVlrAbtTrb + nVlrPCCST)				//preco de venda Zona Franca
 	nPrecoZF	:= (nVlrNormal - nVlrDescFr - nVlrAbtTrb + nVlrPCCST)				//preco de venda Zona Franca
 	nVlrRet		:= Round((nPrecoZF- (nBSICMSST*(nAlqIcmsST/100))) / ;
 <<<<<<< Updated upstream
@@ -3583,6 +3671,7 @@ Programa.:              FatComis
 Autor....:              
 Data.....:              
 Descricao / Objetivo: Calcula a Comissao para o Calculo Reverso  
+Descricao / Objetivo: Calcula a Comissao para o Calculo Reverso  
 =======================================================================================
 */
 
@@ -3610,6 +3699,7 @@ Programa.:            FatNAux3
 Autor....:              
 Data.....:              
 Descricao / Objetivo: Funcao Auxiliar para Calculo de Impostos conforme a Marca   
+Descricao / Objetivo: Funcao Auxiliar para Calculo de Impostos conforme a Marca   
 =======================================================================================
 */
 
@@ -3634,6 +3724,7 @@ Return(lRet)
 Programa.:            Vei01IcmZF  
 Autor....:              
 Data.....:              
+Descricao / Objetivo: Nao utilizada  
 Descricao / Objetivo: Nao utilizada  
 =======================================================================================
 */
@@ -3732,6 +3823,7 @@ VVP->(dbSeek(xFilial("VVP")+VV2->VV2_CODMAR+VV2->VV2_MODVEI+VV2->VV2_SEGMOD+(cQu
 (cQuery)->(DBCloseArea())
 
 //Retorna a workarea corrente, protegido, pois um dbselectarea com valor vazio gera excecao
+//Retorna a workarea corrente, protegido, pois um dbselectarea com valor vazio gera excecao
 if !Empty(cAlias)
     DBSelectArea(cAlias)
 endif
@@ -3802,7 +3894,9 @@ Local lRet    := .F.
     //GAP167  Previsao de Faturamento
     Default _cWhere := ""
     //Quando for chamado pela funcao ZFAT025 e nao estiver preenchido o Where nao permitir que apague registros com previsao
+    //Quando for chamado pela funcao ZFAT025 e nao estiver preenchido o Where nao permitir que apague registros com previsao
     //If !FWIsInCallStack("ZFAT025") .And. Empty(_cWhere)
+    //    _cWhere := " AND SC6.C6_XCODPVR = ' ' "   //somente tratar registros que nao sao previsao
     //    _cWhere := " AND SC6.C6_XCODPVR = ' ' "   //somente tratar registros que nao sao previsao
     //Endif
 
@@ -3859,6 +3953,7 @@ Local lRet    := .F.
     cQuery += CrLf +"         'F'  as lupd, "
     cQuery += CrLf + " 	      VRJ.VRJ_STATUS as VRJ_STATUS  ,  "
     cQuery += CrLf + "        ' ' as  D_E_L_E_T_  ,  "
+    cQuery += CrLf + "        ROW_NUMBER() OVER (ORDER BY SC6.R_E_C_N_O_)  R_E_C_N_O_  "
     cQuery += CrLf + "        ROW_NUMBER() OVER (ORDER BY SC6.R_E_C_N_O_)  R_E_C_N_O_  "
     cQuery += CrLf + "  FROM " + RetSqlName("SC6") + " SC6  "
 
@@ -3923,12 +4018,15 @@ Local lRet    := .F.
     While (cTabela)->(!EOF())
         //Caso esteja cancelando e esteja em Previsao tem que verificar se a Previsao esta faturada 
         //Previsao quando nao faturada e ou cancelada nao pode estornar
+        //Caso esteja cancelando e esteja em Previsao tem que verificar se a Previsao esta faturada 
+        //Previsao quando nao faturada e ou cancelada nao pode estornar
         If SC6->(FieldPos("C6_XCODPVR")) > 0 .And. !Empty((cTabela)->C6_XCODPVR).And. !(cTabela)->ZZN_STATUS $ "F_C"
             (cTabela)->(DbSkip())
             Loop   
         Endif 
 
         if Empty((cTabela)->VRK_CHASSI)
+            fLimpaChassi(cTabela) // Limpa campo de Chassi da Tabela SC6, pois a casos do chassi ser estornado e ficar nao apagar o campo C6_CHASSI
             fLimpaChassi(cTabela) // Limpa campo de Chassi da Tabela SC6, pois a casos do chassi ser estornado e ficar nao apagar o campo C6_CHASSI
             lRet := .T.
         EndIf
@@ -3983,6 +4081,7 @@ Descricao / Objetivo:  Limpa o campo de Chassi da SC6
 Static Function AtuMOv(nValorPre)
 
 Local nVlrRet	:= nValorPre      //Valor Total vindo da tabela de preco
+Local nVlrRet	:= nValorPre      //Valor Total vindo da tabela de preco
 Local aArea		:= {SA1->(GetArea()),GetArea()}	
 Local aExcecao	:= {}
 Local cTESTSD	:= SuperGetMV("CMV_TESTSD",.F.,"")
@@ -3999,6 +4098,7 @@ Default nValTab := (cCabAlias)->C6_XPRCTAB
 Default nValPre := (cCabAlias)->C6_XVLRPRD
 Default nValMov := (cCabAlias)->C6_XVLRMVT
 
+// venda para consumidor final dentro do mesmo estado, nao tem ST
 // venda para consumidor final dentro do mesmo estado, nao tem ST
 If (cCabAlias)->C5_XTIPVEN $ "04"
 	SA1->(dbSetOrder(1))
@@ -4027,6 +4127,7 @@ If (cCabAlias)->C5_XTIPVEN  $ "02/03/04/06"
 	Endif	
 EndIf
 
+//Venda PCD/Taxi nao tem reverso.
 //Venda PCD/Taxi nao tem reverso.
 If (cCabAlias)->C5_XTIPVEN  $ "02/03/05"
 	aEval(aArea,{|x| RestArea(x)})
@@ -4069,7 +4170,9 @@ MaFisAdd(SB1->B1_COD,;
 	nAlqIPI   := MaFisRet(nY,"IT_ALIQIPI")/100  			//Aliquota de IPI ja em Percentual  
 	nAlqOpIcm := MaFisRet(nY,"IT_ALIQICM")/100  			//Aliquota de ICMS OP em Percentual
 	nPerComs  := FatComis(MaFisRet(nY,"IT_PRODUTO"))/100	//Percentual de comissao conforme modelo do vei­culo
+	nPerComs  := FatComis(MaFisRet(nY,"IT_PRODUTO"))/100	//Percentual de comissao conforme modelo do vei­culo
     
+	If !(MaFisRet(nY,"IT_TES") $ cTESTSD)	//-- TES de faturamento p/ vei­culo test drive (nao tem comissao)
 	If !(MaFisRet(nY,"IT_TES") $ cTESTSD)	//-- TES de faturamento p/ vei­culo test drive (nao tem comissao)
 		nValComs := ROUND(nVlrRet * nPerComs,2)
 	EndIf
@@ -4161,6 +4264,14 @@ DEFAULT x := 1
 	            MaFisRet(x,"IT_BASECSL"),;		                    //32 Base do CSLL
 	            MaFisRet(x,"IT_ALIQCSL"),;		                    //33 Aliquota CSLL
 	            MaFisRet(x,"IT_VALCSL")	})		                    //34 Valor do CSLL
+	aadd(aImp , {"PS2",;						                    //35 PIS/Pasep - Via Apuracao
+	            MaFisRet(x,"IT_BASEPS2"),;		                    //36 Base do PS2 (PIS/Pasep - Via Apuracao)
+	            MaFisRet(x,"IT_ALIQPS2"),;		                    //37 Aliquota PS2 (PIS/Pasep - Via Apuracao)
+	            MaFisRet(x,"IT_VALPS2")	})		                    //38 Valor do PS2 (PIS/Pasep - Via Apuracao)
+	aadd(aImp , {"CF2",;						                    //39 COFINS - Via Apuracao
+	            MaFisRet(x,"IT_BASECF2"),;		                    //40 Base do CF2 (COFINS - Via Apuracao)
+	            MaFisRet(x,"IT_ALIQCF2"),;		                    //41 Aliquota CF2 (COFINS - Via Apuracao)
+	            MaFisRet(x,"IT_VALCF2")	})		                    //42 Valor do CF2 (COFINS - Via Apuracao)
 	aadd(aImp , {"PS2",;						                    //35 PIS/Pasep - Via Apuracao
 	            MaFisRet(x,"IT_BASEPS2"),;		                    //36 Base do PS2 (PIS/Pasep - Via Apuracao)
 	            MaFisRet(x,"IT_ALIQPS2"),;		                    //37 Aliquota PS2 (PIS/Pasep - Via Apuracao)
@@ -4265,6 +4376,7 @@ User Function zMsgLog(cMsg, cTitulo, nTipo, lEdit)
     Default lEdit   := .F.
      
     //Definindo os textos dos botiµes
+    //Definindo os textos dos botiµes
     If(nTipo == 1)
         cTxtConf:='&Ok'
     Else
@@ -4272,6 +4384,7 @@ User Function zMsgLog(cMsg, cTitulo, nTipo, lEdit)
         cTxtCancel:='C&ancelar'
     EndIf
  
+    //Criando a janela centralizada com os botiµes
     //Criando a janela centralizada com os botiµes
     DEFINE MSDIALOG oDlgMens TITLE cTitulo FROM 000, 000  TO 600, 500 COLORS 0, 16777215 PIXEL
         //Get com o Log
@@ -4281,15 +4394,18 @@ User Function zMsgLog(cMsg, cTitulo, nTipo, lEdit)
         EndIf
          
         //Se for Tipo 1, cria somente o botao OK
+        //Se for Tipo 1, cria somente o botao OK
         If (nTipo==1)
             @ 210, 144 BUTTON oBtnOk  PROMPT cTxtConf   SIZE 051, 019 ACTION (lRetMens:=.T., oDlgMens:End()) OF oDlgMens PIXEL
          
+        //Senao, cria os botiµes OK e Cancelar
         //Senao, cria os botiµes OK e Cancelar
         ElseIf(nTipo==2)
             @ 127, 144 BUTTON oBtnOk  PROMPT cTxtConf   SIZE 051, 009 ACTION (lRetMens:=.T., oDlgMens:End()) OF oDlgMens PIXEL
             @ 137, 144 BUTTON oBtnCnc PROMPT cTxtCancel SIZE 051, 009 ACTION (lRetMens:=.F., oDlgMens:End()) OF oDlgMens PIXEL
         EndIf
          
+        //Botao de Salvar em Txt
         //Botao de Salvar em Txt
         @ 210, 004 BUTTON oBtnSlv PROMPT "&Salvar em .txt" SIZE 051, 019 ACTION (fSalvArq(cMsg, cTitulo)) OF oDlgMens PIXEL
     ACTIVATE MSDIALOG oDlgMens CENTERED
@@ -4301,6 +4417,7 @@ Return lRetMens
 Programa.:             fSalvArq
 Autor....:              
 Data.....:              
+Descricao / Objetivo:  Funcao para Gerar arquivo de Texto
 Descricao / Objetivo:  Funcao para Gerar arquivo de Texto
 =======================================================================================
 */
@@ -4314,6 +4431,7 @@ Static Function fSalvArq(cMsg, cTitulo)
     //Pegando o caminho do arquivo
     cFileNom := cGetFile( "Arquivo TXT *.txt | *.txt", "Arquivo .txt...",,'',.T., GETF_LOCALHARD)
  
+    //Se o nome nao estiver em branco    
     //Se o nome nao estiver em branco    
     If !Empty(cFileNom)
 <<<<<<< Updated upstream
@@ -4360,10 +4478,12 @@ Static Function fSalvArq(cMsg, cTitulo)
 >>>>>>> Stashed changes
         If File(cFileNom)
             lOk := MsgYesNo("Arquivo ja existe, deseja substituir?", "Atencao")
+            lOk := MsgYesNo("Arquivo ja existe, deseja substituir?", "Atencao")
         EndIf
          
         If lOk
             MemoWrite(cFileNom, cTexto)
+            MsgInfo("Arquivo Gerado com Sucesso:"+CRLF+cFileNom,"Atencao")
             MsgInfo("Arquivo Gerado com Sucesso:"+CRLF+cFileNom,"Atencao")
         EndIf
     EndIf
@@ -4426,6 +4546,7 @@ Autor....:
 Data.....:              
 Descricao / Objetivo:  Faz Backup da Tebala para retornar os Valores originais ao
                       cancelar a geracao do Documento
+                      cancelar a geracao do Documento
 =======================================================================================
 */
 
@@ -4468,6 +4589,7 @@ Default _lCarrega   := .T.
 Default _aRet       := {}
 
 nLimChassi          := 0   //Adaptacao alteracao realizada pel Totvs DAC 14/05/2024
+nLimChassi          := 0   //Adaptacao alteracao realizada pel Totvs DAC 14/05/2024
 
     Aadd(_aParamBox, {1, "Cliente De"          ,Space(TamSx3("C5_CLIENTE")[01]) , "@!",,"SA1"    ,, 050	, .F.	})      //01
     Aadd(_aParamBox, {1, "Loja De"             ,Space(TamSx3("C5_LOJACLI")[01]) , "@!",,         ,, 020	, .F.	})      //02
@@ -4500,6 +4622,7 @@ nLimChassi          := 0   //Adaptacao alteracao realizada pel Totvs DAC 14/05/2
 
     //Carregar e abrir perguntas
     If _lCarrega
+        _bRet := ParamBox(_aParamBox, "Parametros para selecao dos dados"	, @_aRet, , , .T. /*lCentered*/, 0, 0, , , .T. /*lCanSave*/, .T. /*lUserSave*/)
         _bRet := ParamBox(_aParamBox, "Parametros para selecao dos dados"	, @_aRet, , , .T. /*lCentered*/, 0, 0, , , .T. /*lCanSave*/, .T. /*lUserSave*/)
         If !_bRet
             ApMsgStop("Rotina cancelada!", "Atencao")
@@ -4614,6 +4737,7 @@ Default _cGroup     := ""
         _cQuery += _cJoin
     Endif
     //cASO PASSE ESTE PARAMETRO DESPRESO AS CONDIi‡i•ES WHERE ABAIXO E ASSUMO DO PARAMETRO
+    //cASO PASSE ESTE PARAMETRO DESPRESO AS CONDIi‡i•ES WHERE ABAIXO E ASSUMO DO PARAMETRO
     If !Empty(_cWhereAll)
         _cQuery += _cWhereAll
     Else
@@ -4705,6 +4829,7 @@ Default _cGroup     := ""
 	    _cQuery += CrLf + "GROUP BY " + _cGroup
     Endif     
     //Order By verifica decificao de ordem do select
+    //Order By verifica decificao de ordem do select
     If !Empty(_cOrderTab)
 	    _cQuery += CrLf + "ORDER BY " + _cOrderTab 
     Endif    
@@ -4714,6 +4839,7 @@ Default _cGroup     := ""
 	//_cQuery += CrLf + "FROM  PEDIDOS_FAT "     
 
    // _cQuery += CrLf + " ORDER BY " + cOrderTab 
+Return ChangeQuery(_cQuery)
 Return ChangeQuery(_cQuery)
 
 
@@ -4734,6 +4860,7 @@ Return _aCab
 
 
 //GAP167  Previsao de Faturamento
+//Localizacao Chassi
 //Localizacao Chassi
 User Function XZFT19CH(_cProduto, _cLocal, _cNumSerie, cChassi, cFabMod, _aCampos)
 Local _cQuery 		:= ""
@@ -4851,6 +4978,7 @@ Return _aPrevisao
 
 //GAP167  Previsao de Faturamento
 //Chamada do Estorno podendo ser xamado de outras funciµes
+//Chamada do Estorno podendo ser xamado de outras funciµes
 User Function XZFT19ET(_cAlias)
 Local _oSay
 	//FwMsgRun(,{ |_oSay| Estor( _cAlias, _oSay ) }, "Estornando registros", "Aguarde...")  
@@ -4860,6 +4988,7 @@ Return Nil
 
 
 //GAP167  Previsao de Faturamento
+//Chamada do Estorno podendo ser xamado de outras funciµes
 //Chamada do Estorno podendo ser xamado de outras funciµes
 User Function XZFT19FT(_cFilPrev, _cCodPrev, _oSay)
 Local _aRet         := {}
@@ -4873,11 +5002,13 @@ Default _cCodPrev   := ""
 Default _cFilPrev   := FwxFilial("ZZP")
 
 Private _aMsgPrev   := {}  //carregar informaciµes do processo
+Private _aMsgPrev   := {}  //carregar informaciµes do processo
 
 Begin Sequence
 	_oSay:SetText("Aguarde Preparando parametros - Hora: "+Time())
 	ProcessMessage()
      If Empty(_cCodPrev)
+	    ApMsgStop("Nao informada Previsao", "Previsao Faturamento")
 	    ApMsgStop("Nao informada Previsao", "Previsao Faturamento")
         Break
     Endif
@@ -4904,6 +5035,7 @@ Begin Sequence
        Aadd(_aRet,_xVar)
     Next
 
+    //colocar validacao do ZZP tem que estar com qtde liberada
     //colocar validacao do ZZP tem que estar com qtde liberada
 	_cWhere := "     AND SC6.C6_XFILPVR =  '" + _cFilPrev + "' " + CrLf 
 	_cWhere += "     AND SC6.C6_XCODPVR =  '" + _cCodPrev + "' " + CrLf
@@ -4985,6 +5117,7 @@ Default _aPrev := {}
 Begin Sequence
     If Len(_aPrev) == 0 
         ApMsgStop("Informado Previsao mas nao encontrado nenhum registro com referencia a previsao, verificar com ADM Sistemas ", "Previsao Faturamento")
+        ApMsgStop("Informado Previsao mas nao encontrado nenhum registro com referencia a previsao, verificar com ADM Sistemas ", "Previsao Faturamento")
         _lRet :=  .F.    
         Break 
     Endif 
@@ -5033,6 +5166,7 @@ Begin Sequence
     _cQuery += "   	AND ZZP.ZZP_STATUS 	= 'L' "
 	_nStatus := TCSqlExec(_cQuery)
 	If (_nStatus < 0)
+    	MsgStop("TCSQLError() " + TCSQLError(), "Atualizacao Previsao "+_cCodPrev)
     	MsgStop("TCSQLError() " + TCSQLError(), "Atualizacao Previsao "+_cCodPrev)
         _lRet := .F. 
         Break
@@ -5093,9 +5227,12 @@ Local _cFabMod
 Begin Sequence 
     //Organizo para cria uma chave e atualizacao para tabela ZPP
 	aSort( _aPrevisao , , , { |x,y| x[1]+x[2]+x[3]+x[4]+x[5]+x[6] > y[1]+y[2]+y[3]+y[4]+y[5]+y[6] } )  //para organiar previsao
+    //Organizo para cria uma chave e atualizacao para tabela ZPP
+	aSort( _aPrevisao , , , { |x,y| x[1]+x[2]+x[3]+x[4]+x[5]+x[6] > y[1]+y[2]+y[3]+y[4]+y[5]+y[6] } )  //para organiar previsao
     //Carrego pois vai ser validado no inico
     For _nPos := 1 To Len(_aPrevisao)   
         If _cChave <> _aPrevisao[_nPos,1]+_aPrevisao[_nPos,2]+_aPrevisao[_nPos,3]+_aPrevisao[_nPos,4]+_aPrevisao[_nPos,5]+_aPrevisao[_nPos,6]
+            If !Empty(_cChave)  //primeira vez que efetua a carga nao executar a funcionalidade
             If !Empty(_cChave)  //primeira vez que efetua a carga nao executar a funcionalidade
                 XZFAT9CPV2(_nQtde, _cFilPrev, _cCodPrev, _cCodCli, _cLoja, _cCodProd, _cFabMod, _aRegSC6) //atualizar zzpp
                 _nQtde      := 0
@@ -5168,6 +5305,7 @@ Begin Sequence
     (_cAliasPesq)->(DbGotop())
     If  (_cAliasPesq)->(Eof())
         _cMens := "Nao encontrada Tabela ZZP Previsao "+_cFilPrev+"-"+_cCodPrev+", verificar com ADM Sistemas "
+        _cMens := "Nao encontrada Tabela ZZP Previsao "+_cFilPrev+"-"+_cCodPrev+", verificar com ADM Sistemas "
         Conout("*** ZFATF019 - XZFAT9CPV2 "+_cMens)
         If _lMens
             ApMsgStop(_cMens, "ZFATF019 - XZFAT9CPV2")
@@ -5179,11 +5317,14 @@ Begin Sequence
     If _nQtde <= (_cAliasPesq)->QTDE_LIB  //Limpeza total
         _nCancela := _nQtde
     ElseIf _nQtde > (_cAliasPesq)->QTDE_LIB  //a quantidade calculada foi maior que a quantidade apurada pela funcao de cancelamento teoricamente nao deveria acontecer
+    ElseIf _nQtde > (_cAliasPesq)->QTDE_LIB  //a quantidade calculada foi maior que a quantidade apurada pela funcao de cancelamento teoricamente nao deveria acontecer
         _nCancela := (_cAliasPesq)->QTDE_LIB
         _lDiverge := .T.
     Endif
     _cMens :=   "Cancelamento de Nota, estornando as previsiµes para Canceladas em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)+" Usuario "+RetCodUsr()    
+    _cMens :=   "Cancelamento de Nota, estornando as previsiµes para Canceladas em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)+" Usuario "+RetCodUsr()    
     _cMens +=   "Na funcionalidade de Cancelamento de Notas foi cancelado itens da Previsso "+_cFilPrev+"-"+_cCodPrev+" "
+    _cMens +=   "Qtde do cancelamento notas "+AllTrim(Str(_nQtde))+", Qtde Previsao cancelada "+AllTrim(Str(_nCancela))+" "
     _cMens +=   "Qtde do cancelamento notas "+AllTrim(Str(_nQtde))+", Qtde Previsao cancelada "+AllTrim(Str(_nCancela))+" "
     _cMens +=   If(_lDiverge,"Com divergencia quantidade cancelada maior que a da previsao ","") 
     _cMens +=   "Chave de cancelamento "+_cFilPrev+"|"+ _cCodPrev+"|"+_cCodCli+"|"+_cLoja+"|"+_cCodProd+"|"+_cFabMod+"| "
@@ -5305,6 +5446,7 @@ Begin Sequence
     (_cAliasPesq)->(DbGotop())
     If  (_cAliasPesq)->(Eof())
         _cMens := "Nao encontrada Tabela ZZN Previsao "+_cFilPrev+"-"+_cCodPrev+", verificar com ADM Sistemas "
+        _cMens := "Nao encontrada Tabela ZZN Previsao "+_cFilPrev+"-"+_cCodPrev+", verificar com ADM Sistemas "
         Conout("*** ZFATF019 - XZFAT9ZZNC "+_cMens)
         If _lMens
             ApMsgStop(_cMens, "ZFATF019 - XZFAT9ZZNC")
@@ -5339,7 +5481,9 @@ Begin Sequence
         _cObs := _cOper +CrLf+ _cObs
     Endif 
     //Caso nao conseguiu finalizar
+    //Caso nao conseguiu finalizar
     If !_lAtualiza
+        _cOper := "Nao foi finalizado Processo existem registros na tabela item Previsao (ZZP) em aberto"
         _cOper := "Nao foi finalizado Processo existem registros na tabela item Previsao (ZZP) em aberto"
         _cObs := _cOper +CrLf+ _cObs
     Endif
@@ -5369,8 +5513,10 @@ Return _lRet
 
 
 //Cabecalho
+//Cabecalho
 /*
 //-------------------------------------------------------------------
+    Calcula do Cabecalho do Documento
     Calcula do Cabecalho do Documento
     MaFisRet( ,<cParametro>)
 
@@ -5481,6 +5627,7 @@ MaFisRet(< n > , <cParametro>)
 n          --> Numerico, numero da Linha do Item 
 cParametro --> Caracter, Parametros Abaixo
 *Observacao: para alguns parametros deve ter as variaveis aCols e Aheader
+*Observacao: para alguns parametros deve ter as variaveis aCols e Aheader
              declarada como Private e preenchida simulando a Grid dos itens
 // -------------------------------------------------------------------
 // Campos utilizados para retorno dos impostos calculado
@@ -5506,13 +5653,17 @@ IT_PAUTIC				//Valor da Pauta do ICMS Proprio
 IT_PAUTST				//Valor da Pauta do ICMS-ST
 IT_PREDIC				//%Reducao da Base do ICMS
 IT_PREDST				//%Reducao da Base do ICMS-ST
+IT_PREDIC				//%Reducao da Base do ICMS
+IT_PREDST				//%Reducao da Base do ICMS-ST
 IT_MVACMP				//Margem do complementar
+IT_PREDCMP				//%Reducao da Base do ICMS-CMP
 IT_PREDCMP				//%Reducao da Base do ICMS-CMP
 IT_ALIQIPI				//Aliquota de IPI
 IT_IPI					//Array contendo os valores de IPI
 IT_BASEIPI				//Valor da Base do IPI
 IT_VALIPI				//Valor do IPI
 IT_BIPIORI				//Valor da Base Original do IPI
+IT_PREDIPI				//%Reducao da Base do IPI
 IT_PREDIPI				//%Reducao da Base do IPI
 IT_PAUTIPI				//Valor da Pauta do IPI
 IT_NFORI				//Numero da NF Original
@@ -5540,6 +5691,7 @@ IT_CODISS				//Codigo do ISS
 IT_CALCISS				//Flag de controle para calculo do ISS
 IT_RATEIOISS			//Flag de controle para calculo do ISS
 IT_CFPS					//Codigo Fiscal de Prestacao de Servico
+IT_PREDISS				//Reducao da base de calculo do ISS
 IT_PREDISS				//Reducao da base de calculo do ISS
 IT_VALISORI				//Valor do ISS do item sem aplicar o arredondamento
 IT_IR					//Array contendo os valores do Imposto de renda
@@ -5688,9 +5840,13 @@ IT_ALQPROR				//Aliquota proporcional na venda para o calculo do IVA Ajustado( O
 IT_ANFII				//Array contendo os valores do Imposto de Importacao
 IT_ALIQII				//Aliquota do Imposto de Importacao
 IT_VALII				//Valor do Imposto de Importacao (Digitado direto na Nota Fiscal)
+IT_ANFII				//Array contendo os valores do Imposto de Importacao
+IT_ALIQII				//Aliquota do Imposto de Importacao
+IT_VALII				//Valor do Imposto de Importacao (Digitado direto na Nota Fiscal)
 IT_PAUTPIS				//Valor da Pauta do PIS
 IT_PAUTCOF				//Valor da Pauta do Cofins
 IT_ALIQDIF				//Aliquota interna do estado para calculo do Diferencial de aliquota do Simples Nacional
+IT_CLASFIS				//Valor do Imposto de Importacao (Digitado direto na Nota Fiscal)
 IT_CLASFIS				//Valor do Imposto de Importacao (Digitado direto na Nota Fiscal)
 IT_VLRISC				//Valor do imposto ISC (Localizado Peru) por unidade  "PER"
 IT_CRPREPE				//Credito Presumido - Art. 6 Decreto  n28.247
@@ -5731,6 +5887,7 @@ Valida se o registro SB2 do produto estia disponi­vel para alteracao.
 Static Function fLibSB2(cProd, cLocal)
 
     Local   nTentaB2  := 0
+    Local   nLimTenta := SuperGetMV("CA_VEILB2", .F., 4) //Pari¢metro para definir o limite de tentativas
     Local   nLimTenta := SuperGetMV("CA_VEILB2", .F., 4) //Pari¢metro para definir o limite de tentativas
     Local   lSB2Lib   := .F.
 

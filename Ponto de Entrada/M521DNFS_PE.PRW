@@ -8,7 +8,7 @@ User Function M521DNFS()
 Local _aArea    	:= FWGetArea()											As ARRAY
 Local _aPedidos := ParamIxb[1]  										As ARRAY	//Numero de Pedidos da nota fiscal
     //Verifica se existe função de Solicitação de Remessa 
-    If ExisteSX2("ZZR") .And. FindFunction("U_ZFATF031_MVC") .And. AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001"  //Empresa Anapolis
+    If ExisteSX2("ZZR") .And. FindFunction("U_ZFATF031_MVC") //.And. AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001"  //Empresa Anapolis
         M521DNFSSR(_aPedidos)
     Endif 
 FWRestArea(_aArea)	
@@ -109,8 +109,9 @@ If _lAtualiza
 	ZZR->ZZR_NFESER		:= ""
 	ZZR->ZZR_NFEEMI		:= CtoD(Space(08))
  	ZZR->ZZR_STATUS 	:= _cStatus 			//Status da operação Aguardando nota
-	ZZR->ZZR_OBSMOV 	:= _cObs + CRLF + AllTrim(ZZR->ZZR_OBSMOV)
 	ZZR->(MsUnLock())
+	//Gravar OBSMOV 
+	U_ZFT31GRVO( _cObs )   //ZFAT31B
 Endif 
 U_ZGenConOut( _cObs, "M521DNFSSR")
 If Select((_cAliasPesq)) <> 0

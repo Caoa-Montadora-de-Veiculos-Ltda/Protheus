@@ -16,7 +16,6 @@ Funcionalidades relacionadas a E-mail e Logs
 https://codigofacil.com.br/editor-html/
 /*/
 
-
 /////////////////////////////////////////////////////////////////////
 /*/{Protheus.doc} U_ZFAT31ES
 Envia E-mail para Aprovação 
@@ -126,38 +125,26 @@ Begin sequence
 		_aMsg := U_ZFT31TEX( .F., _nRegDoc, _nRegSCR)
         //If Empty(SCR->CR_XSOLIC) //Implementado quando enviado o WF Atualizar campo CR_XSOLIC no caso de Envio de Remessa 
         lEnviado := U_ZFT31ENS( SCR->CR_USER, _aMsg, AllTrim(SCR->CR_NUM), _cCodProd, _cAssunto, _cEmails, /*_cEMailCopia*/, /*_aAnexos*/,  _lMens)
-        //Atualizar SCR e ZZZR 
-        If lEnviado
-            SCR->(DbGoto(_nRegSCR))
-	        If SCR->(RecLock("SCR",.F.))
-                SCR->CR_XSOLIC 	:= ZZR->ZZR_USUSOL //SCR->CR_USER
-				SCR->CR_STATUS  := '02'
-                SCR->(MsUnlock())
-            Endif
-            If _cTipoSCR $ _cTpdocPar
-                ZZR->(DbGoto(_nRegDoc))
-	            If ZZR->(RecLock('ZZR',.F.))
-		            _cObs 	:= "Enviado e-mail Alçada para o Aprovador "+SCR->CR_USER+" "+_cNomeAprov+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
-                    ZZR->ZZR_USUAPR 	:= SCR->CR_USER  //SCR->CR_APROV
-					If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
-		            	ZZR->ZZR_OBSMOV 	    := Upper(_cObs) + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
-					Endif 
-					ZZR->(MsUnlock())
-                Endif 
+        //Atualizar SCR e ZZR 
+        SCR->(DbGoto(_nRegSCR))
+	    If SCR->(RecLock("SCR",.F.))
+            SCR->CR_XSOLIC 	:= ZZR->ZZR_USUSOL //SCR->CR_USER
+			SCR->CR_STATUS  := '02'
+            SCR->(MsUnlock())
+        Endif
+        If _cTipoSCR $ _cTpdocPar
+            ZZR->(DbGoto(_nRegDoc))
+			If lEnviado
+		    	_cObs 	:= "Enviado e-mail Alçada para o Aprovador "+SCR->CR_USER+" "+_cNomeAprov+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+			Else
+		        _cObs 	:= "Não foi possivel enviar e-mail para "+_cEmails+", referente  Alçada Aprovador "+SCR->CR_USER+" "+_cNomeAprov+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+			Endif
+	        If ZZR->(RecLock('ZZR',.F.))
+                ZZR->ZZR_USUAPR 	:= SCR->CR_USER  //SCR->CR_APROV
+				ZZR->(MsUnlock())
+				//Gravar OBSMOV 
             Endif 
-        Else  //Caso não consiga enviar
-            If _cTipoSCR $ _cTpdocPar 
-                ZZR->(DbGoto(_nRegDoc))
-	            If ZZR->(RecLock('ZZR',.F.))
-		            _cObs 	:= "Não foi possivel enviar e-mail para "+_cEmails+", referente  Alçada Aprovador "+SCR->CR_USER+" "+_cNomeAprov+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
-                    ZZR->ZZR_USUAPR 	:= SCR->CR_USER
-		            //ZZR->ZZR_OBS 	    := _cObs + CRLF + AllTrim(ZZR->ZZR_OBS) 
-					If ZZR->(FieldPos("ZZR_OBSMOV")) > 0
-		            	ZZR->ZZR_OBSMOV 	    := Upper(_cObs) + CRLF + AllTrim(ZZR->ZZR_OBSMOV) 
-					Endif 	
-					ZZR->(MsUnlock())
-                Endif 
-            Endif 
+			U_ZFT31GRVO( _cObs )   //ZFAT31B
         Endif 
         (_cAliasPesq)->(DbSkip()) 
 		//Caso estejam no mesmo nivel Sair envia para Cada Aprovador
@@ -232,7 +219,7 @@ Default _cUserApv		:= ""
 Default _aMsg			:= {}
 Default _cCodProd		:= ""
 Default _cAssunto		:= Upper("Solicitação Remessa de Veiculo "+AllTrim(_cDoc)+" [ZFATF031]") 
-Default _cEmails 		:= "denilso.carvalho@caoa.com" //"evandro.mariano@caoa.com.br"  //E-mail para envio problemas integração  
+Default _cEmails 		:= "" // "denilso.carvalho@caoa.com" //"evandro.mariano@caoa.com.br"  //E-mail para envio problemas integração  
 Default _cEMailCopia	:= ""
 Default _aAnexos		:= {}
 Default _lSchedule   	:= IsBlind()
@@ -268,8 +255,8 @@ Begin Sequence
 
 	_cEmailDest := _cEmails
 
-	_cHtml := FMontaHtml( _cDoc, _cCodUsu )
-	_cEMailCopia := "denilso.carvalho@caoa.com.br"
+	_cHtml 			:= FMontaHtml( _cDoc, _cCodUsu )
+	_cEMailCopia 	:= "" //"evandro.mariano@caoa.com.br, denilso.carvalho@caoa.com.br" //"" 	
 	If _lSchedule
 		_lEnvia := U_ZGENMAIL(_cEmailDest, _cEMailCopia, _cAssunto, _cHtml, _aAnexos, _lMsgErro, _lMsgOK, _cRotina, _cObsMail, _cReplyTo)
 	Else
@@ -336,9 +323,9 @@ Default _cAssunto	:= ""
     	_lEnviado := U_ZFT31ENS( ZZR->ZZR_USUSOL, _aMsg, AllTrim(ZZR->ZZR_NUM), ZZR->ZZR_PRODUT, _cAssunto, _cEmails, /*_cEMailCopia*/, /*_aAnexos*/,  _lMens)
 	Else 
 		_lEnviado := .F. 
-    	_cEmails    := ZZR->ZZR_USUSOL  //Acrescento codigo para gerar informação
+    	//_cEmails    := ZZR->ZZR_USUSOL  //Acrescento codigo para gerar informação
 	Endif 
-	_cObs 	:= If(_lEnviado, "Enviado","Não foi possivel enviar")+"  e-mail para "+_cEmails+", referente  Aprovacao de Envio Remessa "+ZZR->ZZR_NUM+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)
+	_cObs 	:= If(_lEnviado, "Enviado","Não foi possivel enviar")+"  e-mail para "+_cEmails+", referente  Aprovacao de Envio Remessa "+ZZR->ZZR_NUM+ " em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)+", para o solicitante "+ZZR->ZZR_USUSOL
 	U_ZFT31ZZR(/*Tipo*/, /*Pedido*/, /*Nota*/, /*Serie*/, /*Chassi*/, /*Status*/,  Upper(_cObs))
 
 Return Nil
@@ -568,9 +555,6 @@ Local _cRetorno := ""
 
 Return _cRetorno
 
-
-
-
 //prepara os cados para inclusão
 Static Function FMontaHtml( _cNumDoc, _cCodAprova )
 Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))							As CHARACTER
@@ -700,9 +684,9 @@ Begin Sequence
 
 	//pega dados do SCR caso tenha, caso não tenha é para aprovação solicitante
 	If (_cAliasPesq)->NREGSCR > 0
-		_aAprov := ZFVerStSCR( _cAliasPesq ) 
+		_aAprov := U_ZFT31Valcada( _cAliasPesq ) 
 	Else		//incluir solicitante 
-		_aAprov := ZFVerStSOL() 	
+		_aAprov := U_ZFT31VSolicitante()  	
 	Endif 
 	_nPos := 1
 	_cHtml := StrTran(_cHtml, "|proc.1|"			, _aAprov[_nPos,1])      //nivel
@@ -713,7 +697,7 @@ Begin Sequence
 	_cHtml := StrTran(_cHtml, "|proc.6|"			, _aAprov[_nPos,6])		//Observação
       //Guardar para envio de mensagem para usuário
 	If Len(_aAprov) > 1
-		_cHtml := StrTran(_cHtml, "|proc.x|"			, ZFMNTHTML(_aAprov) )     //nivel
+		_cHtml := StrTran(_cHtml, "|proc.x|"			, U_ZFT31MHTML(_aAprov) )     //nivel
 	Else 
 		_cHtml := StrTran(_cHtml, "|proc.x|"			, "" )     //nivel
 	Endif 
@@ -723,7 +707,7 @@ Return _cHtml
 
 
 //gerar htm dos demais aprovadores
-Static Function ZFMNTHTML( _aAprov )
+Function U_ZFT31MHTML( _aAprov )
 Local _cHtmlRet := ""								As CHARACTER
 Local _nPos											As NUMERIC
 
@@ -740,10 +724,12 @@ Local _nPos											As NUMERIC
 Return _cHtmlRet
 
 //Aprovadores
-Static Function ZFVerStSCR( _cAliasPesq )	
-Local _cStatus		:= "Documento aprovado" 
-Local _cSituacao	:= ""
-Local _aSCR 		:= {}
+Function U_ZFT31Valcada( _cAliasPesq )	
+Local _cStatus		:= "Documento aprovado"  		As Character	 
+Local _cSituacao	:= ""							As Character
+Local _aSCR 		:= {}							As Array
+Local _lRejeitado   := .F. 							As Logical
+Local _nPos 										As Numeric
 
 	While (_cAliasPesq)->(!Eof())
 		SCR->(DbGoto((_cAliasPesq)->NREGSCR))
@@ -776,6 +762,7 @@ Local _aSCR 		:= {}
 				If _cStatus # "Documento rejeitado"   //"Documento rejeitado"
 					_cStatus := "Documento rejeitado" //"Documento rejeitado"
 				EndIf
+				_lRejeitado   := .T.
 			Case SCR->CR_STATUS == "07"
 				_cSituacao := "Rejeitado/bloqueado por outro usuário"	//"Rejeitado/bloqueado por outro usuário"
 				If _cStatus # "Documento rejeitado"   //"Documento rejeitado"
@@ -785,29 +772,43 @@ Local _aSCR 		:= {}
 
 		If  SCR->CR_STATUS  $ "06"
 			_cObs := "REJEITOU SOLICITACAO"
-		ElseIf  SCR->CR_STATUS  $ "05"
+		ElseIf  SCR->CR_STATUS  $ "05_07"
 			_cObs := "SOLICITACAO REJEITADA"
 		Else 
 			_cObs := "SOLICITACAO EM APROVACAO"
 		Endif 
-    	Aadd( _aSCR,{	SCR->CR_NIVEL,;           					 //1
-    	            	SCR->CR_APROV,;           					 //2
+    	Aadd( _aSCR,{	SCR->CR_NIVEL,;           					//1
+    	            	SCR->CR_APROV,;           					//2
     	               	_cStatus,;                          		//3
     	               	AllTrim(UsrFullName(SCR->CR_USER)),; 		//4   
     	               	DtoC(SCR->CR_DATALIB),;    					//5
-    	               	_cObs,;              					//6
+    	               	_cObs,;              						//6
     	               	SCR->CR_STATUS,;           					//7
-    	               	SCR->CR_GRUPO,;             					//8
-    	               	SCR->(Recno()),;              					//9
+    	               	SCR->CR_GRUPO,;             				//8
+    	               	SCR->(Recno()),;              				//9
 						_cSituacao })								//10
 		(_cAliasPesq)->(DbSkip())
-	EndDo						
+	EndDo
+	//Caso esteja rejeitado como esta em transaction ainda não atualizou  						
+	If _lRejeitado
+		_cSituacao 	:= "Rejeitado/bloqueado por outro usuário"	//"Rejeitado/bloqueado por outro usuário"
+		_cStatus 	:= "Documento rejeitado" //"Documento rejeitado"
+		_cObs 		:= "SOLICITACAO REJEITADA"
+		For _nPos := 1 To Len(_aSCR)
+			If _aSCR[_nPos, 07] 	<> 	"06"
+				_aSCR[_nPos, 03]	:= 	_cStatus
+				_aSCR[_nPos, 06]	:= 	_cObs
+				//_aSCR[_nPos, 07]	:= 	"07"
+				_aSCR[_nPos, 10]	:= 	_cSituacao
+			Endif 
+		Next
+	Endif 
 
 Return _aSCR
 
 
 //Solicitante
-Static Function ZFVerStSOL()	
+Function U_ZFT31VSolicitante()	
 Local _aSCR			:= {}
 Local _cStatus		:= "Aguardando Aprovação Solicitante"
 Local _cSituacao	:= "Pendente de Aprovação"
@@ -838,5 +839,35 @@ Local _cUser 		:= RetCodUsr()
 					_cSituacao })									//10
 Return _aSCR
 
+
+//Função para gravar Obs na ZZR
+Function U_ZFT31GRVO(_cMens, _cNumDoc, _cFunc)
+Local _cMensGrv 	:= ""									As Character
+
+Default _cMens		:= ""
+Default _cNumDoc 	:= ""
+Default _cFunc		:= "ZFT31GRVO"
+
+Begin Sequence 
+	If Empty(_cMens)
+		Break 
+	Endif 
+	//Caso venha informado numero dcto localizar caso não venha gravar na posição atual
+	If !Empty(_cNumDoc)
+		ZZR->(dbSetOrder(1))
+		If !ZZR->(DbSeek(FwXFilial("ZZR")+_cNumDoc))   
+			_cMensGrv := "Não localizado Remessa de Veículo com numero "+_cNumDoc+", verifica ADM Sistemas !"
+			FWAlertWarning(_cMensGrv, _cFunc)
+			Break
+		Endif 	
+	Endif 	
+	If 	ZZR->(Reclock("ZZR",.F.))
+		_cMensGrv := "Ocorrencia em "+DtoC(Date())+" as "+SubsTr(Time(),1,5)+ " Usuário "+RetCodUsr() + CRLF 
+		_cMensGrv += _cMens + CRLF
+		ZZR->ZZR_OBSMOV := Upper(_cMensGrv) + CRLF +ZZR->ZZR_OBSMOV
+		ZZR->(MsUnlock())
+	Endif 
+End Sequence 
+Return Nil
 
 
