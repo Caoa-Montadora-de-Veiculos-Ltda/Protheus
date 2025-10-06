@@ -600,6 +600,7 @@ Local _lMens 		:= .F. 								As Logical
 Local _aMsg			:= {}								As Array	
 
 Local _nPos												As Numeric
+Begin Sequence
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
         %NoParser%
 		SELECT 	SC6.R_E_C_N_O_ NREGSC6
@@ -613,7 +614,7 @@ Local _nPos												As Numeric
 				, SC6.C6_ITEM	
 	EndSql
 	If (_cAliasPesq)->(Eof()) 
-		Return _lRet 
+		Break  
 	Endif 
 
 	While (_cAliasPesq)->(!Eof())
@@ -634,6 +635,11 @@ Local _nPos												As Numeric
 	Else 
 		_lRet := .T. 
 	Endif 
+End Sequence	
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
 
 Return _lRet 
 
