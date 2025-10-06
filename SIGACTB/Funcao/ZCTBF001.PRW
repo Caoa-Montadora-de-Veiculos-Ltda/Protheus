@@ -387,8 +387,8 @@ Rdmake 		Responsável por Localizar os dois ultimos lançamentos de valores na tab
 Static Function FPESQVVP(_cAliasPesq)  
 Local _cAliasTab   := GetNextAlias()
 Local _aTabRet	:= {}
-Local _aTab     := {}
-Local _nPos
+//Local _aTab     := {}
+//Local _nPos
 Default _cAliasPesq := ""
 
 If empty(_cAliasPesq)
