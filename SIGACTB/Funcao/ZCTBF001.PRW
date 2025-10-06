@@ -275,7 +275,7 @@ Begin Sequence
 		_aTexto := Aclone({})
 		
 		Aadd(_aTexto,{'<enviPSCF versao="1.0">'})
-		Aadd(_aTexto,{"    <versao>",_cVersao,"</versao>"})
+		//Aadd(_aTexto,{"    <versao>",_cVersao,"</versao>"})
 		Aadd(_aTexto,{"    <dadosDeclarante>"})
 		Aadd(_aTexto,{"        <CNPJ>",_cCgc,"</CNPJ>"})
 		Aadd(_aTexto,{"        <IEST>",_aTabUF[_nPos,4],"</IEST>"})	//inscrição estadual
