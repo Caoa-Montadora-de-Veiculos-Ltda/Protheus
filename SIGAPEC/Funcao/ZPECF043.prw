@@ -381,40 +381,49 @@ Begin Sequence
         AAdd(aCampos, { "" 		, cNomeCampo	, "N"	, cDescr	, 13		, 0			,		, .T. 		}	)
 
         // WITH para MESxx: soma dos itens novos e similares agrupados pelo produto final
-        cQrySugMes += "    " + cNomeCampo + " AS ( " + CRLF
-        cQrySugMes += "        SELECT PROD_COD AS B1_COD, SUM(QTD) AS D2_QUANT FROM ( " + CRLF
+        cQrySugMes += "    " + cNomeCampo + " AS ( "												+ CRLF
+        cQrySugMes += "        SELECT PROD_COD AS B1_COD, SUM(QTD) AS D2_QUANT FROM ( "				+ CRLF
         // Itens novos
-        cQrySugMes += "            SELECT SD2.D2_COD AS PROD_COD, SUM(SD2.D2_QUANT) AS QTD " + CRLF
-        cQrySugMes += "            FROM " + RetSqlName('SD2') + " SD2 " + CRLF
-        cQrySugMes += "            WHERE SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' " + CRLF
-        cQrySugMes += "              AND SD2.D2_EMISSAO >= '" + DtoS(FirstDate(dMesRef)) + "' " + CRLF
-        cQrySugMes += "              AND SD2.D2_EMISSAO <= '" + DtoS(LastDate(dMesRef)) + "' " + CRLF
-        cQrySugMes += "              AND SD2.D2_TES NOT IN ('574','672') " + CRLF
-        cQrySugMes += "              AND SD2.D_E_L_E_T_ = ' ' " + CRLF
-        cQrySugMes += "            GROUP BY SD2.D2_COD " + CRLF
-        cQrySugMes += "            UNION ALL " + CRLF
+        cQrySugMes += "            SELECT SD2.D2_COD AS PROD_COD, SUM(SD2.D2_QUANT) AS QTD "		+ CRLF
+        cQrySugMes += "            FROM " + RetSqlName('SD2') + " SD2 "								+ CRLF
+        cQrySugMes += "            WHERE SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "				+ CRLF
+        If nCampMes == 12
+			cQrySugMes += "              AND SD2.D2_EMISSAO >= '" + _cData + "' "					+ CRLF 
+		Else
+			cQrySugMes += "              AND SD2.D2_EMISSAO >= '" + DtoS(FirstDate(dMesRef)) + "' "	+ CRLF
+        EndIf
+		cQrySugMes += "              AND SD2.D2_EMISSAO <= '" + DtoS(LastDate(dMesRef)) + "' "		+ CRLF
+        cQrySugMes += "              AND SD2.D2_TES NOT IN ('574','672') "							+ CRLF
+        cQrySugMes += "              AND SD2.D_E_L_E_T_ = ' ' "										+ CRLF
+        cQrySugMes += "            GROUP BY SD2.D2_COD "											+ CRLF
+        cQrySugMes += "            UNION ALL "														+ CRLF
         // Itens similares
-        cQrySugMes += "            SELECT SIMILAR.VPD_COD AS PROD_COD, SUM(SD2.D2_QUANT) AS QTD " + CRLF
-        cQrySugMes += "            FROM SIMILAR " + CRLF
-        cQrySugMes += "            LEFT JOIN " + RetSqlName('SD2') + " SD2 " + CRLF
-        cQrySugMes += "                ON SD2.D2_COD = SIMILAR.VPD_CODREL " + CRLF
-        cQrySugMes += "                AND SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' " + CRLF
-        cQrySugMes += "                AND SD2.D2_EMISSAO >= '" + DtoS(FirstDate(dMesRef)) + "' " + CRLF
-        cQrySugMes += "                AND SD2.D2_EMISSAO <= '" + DtoS(LastDate(dMesRef)) + "' " + CRLF
-        cQrySugMes += "                AND SD2.D2_TES NOT IN ('574','672') " + CRLF
-        cQrySugMes += "                AND SD2.D_E_L_E_T_ = ' ' " + CRLF
-        cQrySugMes += "            GROUP BY SIMILAR.VPD_COD " + CRLF
-        cQrySugMes += "        ) X GROUP BY PROD_COD " + CRLF
-        cQrySugMes += "    ), " + CRLF
+        cQrySugMes += "            SELECT SIMILAR.VPD_COD AS PROD_COD, SUM(SD2.D2_QUANT) AS QTD "	+ CRLF
+        cQrySugMes += "            FROM SIMILAR "													+ CRLF
+        cQrySugMes += "            LEFT JOIN " + RetSqlName('SD2') + " SD2 "						+ CRLF
+        cQrySugMes += "                ON SD2.D2_COD = SIMILAR.VPD_CODREL "							+ CRLF
+        cQrySugMes += "                AND SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "				+ CRLF
+        If nCampMes == 12
+			cQrySugMes += "              AND SD2.D2_EMISSAO >= '" + _cData + "' "					+ CRLF 
+		Else
+			cQrySugMes += "              AND SD2.D2_EMISSAO >= '" + DtoS(FirstDate(dMesRef)) + "' "	+ CRLF
+        EndIf
+		cQrySugMes += "                AND SD2.D2_EMISSAO <= '" + DtoS(LastDate(dMesRef)) + "' "	+ CRLF
+        cQrySugMes += "                AND SD2.D2_TES NOT IN ('574','672') "						+ CRLF
+        cQrySugMes += "                AND SD2.D_E_L_E_T_ = ' ' "									+ CRLF
+        cQrySugMes += "            GROUP BY SIMILAR.VPD_COD "										+ CRLF
+        cQrySugMes += "        ) X GROUP BY PROD_COD "												+ CRLF
+        cQrySugMes += "    ), "																		+ CRLF
 
         // SELECT principal: campo MESxx
-        cQrySlct += "    , " + cNomeCampo + ".D2_QUANT AS " + cNomeCampo + " " + CRLF
+        cQrySlct += "    , " + cNomeCampo + ".D2_QUANT AS " + cNomeCampo + " " 						+ CRLF
 
         // JOIN
-        cQryJoin += "    LEFT JOIN " + cNomeCampo + " ON " + cNomeCampo + ".B1_COD = PRODUTO.B1_COD " + CRLF
+        cQryJoin += "    LEFT JOIN " + cNomeCampo + " "												+ CRLF
+		cQryJoin += "        ON " + cNomeCampo + ".B1_COD = PRODUTO.B1_COD "						+ CRLF
 
         // GROUP BY
-        cQryGroup += "    , " + cNomeCampo + ".D2_QUANT " + CRLF
+        cQryGroup += "    , " + cNomeCampo + ".D2_QUANT "											+ CRLF
 
     Next nCampMes
 
