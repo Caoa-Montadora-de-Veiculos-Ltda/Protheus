@@ -5109,7 +5109,11 @@ Static Function fMkSQLFil(cCampo, cValor1, cValor2)
     Local cSQL := ""
     
     If !Empty(cValor1) .And. !Empty(cValor2)
-        cSQL := " AND " + cCampo + " BETWEEN '" + cValor1 + "' AND '" + cValor2 + "' "
+        If cValor1 = cValor2
+            cSQL := " AND " + cCampo + " = '" + cValor1 + "' "
+        Else
+            cSQL := " AND " + cCampo + " BETWEEN '" + cValor1 + "' AND '" + cValor2 + "' "
+        EndIf
     ElseIf !Empty(cValor1) .And. Empty(cValor2)
         cSQL := " AND " + cCampo + " >= '" + cValor1 + "' "
     ElseIf Empty(cValor1) .And. !Empty(cValor2)
