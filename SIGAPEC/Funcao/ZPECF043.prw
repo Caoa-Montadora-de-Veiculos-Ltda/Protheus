@@ -685,8 +685,57 @@ Begin Sequence
 	EndIf
     cQrySug += "                                            AND SZO2.D_E_L_E_T_ = ' ' "																					+ CRLF
     cQrySug += "                                    ) "																													+ CRLF
-    cQrySug += "    ) "																																					+ CRLF
-    cQrySug += "SELECT "																																				+ CRLF
+    cQrySug += "    ), "																																					+ CRLF
+    cQrySug += "    INV_45_DIAS AS ( "																						+ CRLF
+    cQrySug += "        SELECT "																							+ CRLF
+    cQrySug += "            W8_COD_I		AS PRODUTO, "																	+ CRLF
+    cQrySug += "            SUM(W8_QTDE)	AS QTD"																			+ CRLF
+    cQrySug += "        FROM " + RetSqlName('SW8') + " SW8 "																+ CRLF
+    cQrySug += "            LEFT JOIN " + RetSqlName('SW6') + " SW6 "														+ CRLF
+    cQrySug += "                ON SW6.W6_FILIAL = '" + FwXFilial("SW6") + "' "												+ CRLF
+    cQrySug += "                AND SW6.W6_HAWB = SW8.W8_HAWB "																+ CRLF
+    cQrySug += "                AND SW6.D_E_L_E_T_ = ' ' "																	+ CRLF
+    cQrySug += "        WHERE   SW8.W8_FILIAL = '" + FwXFilial("SW8") + "' "												+ CRLF
+    cQrySug += "                AND TO_DATE(SW6.W6_DT_ETA, 'YYYYMMDD') BETWEEN TRUNC(SYSDATE) AND TRUNC(SYSDATE) + 45 "		+ CRLF
+    cQrySug += "                AND SW8.D_E_L_E_T_ = ' ' "																	+ CRLF
+    cQrySug += "        GROUP BY W8_COD_I "																					+ CRLF
+    cQrySug += "    ), "																									+ CRLF
+    cQrySug += "    INV_AEREO AS ( "																						+ CRLF
+    cQrySug += "        SELECT DISTINCT "																					+ CRLF
+    cQrySug += "                SC7.C7_PRODUTO          AS PRODUTO, "														+ CRLF
+    cQrySug += "                SUM(SW3.W3_QTDE)        AS QTD "															+ CRLF
+    cQrySug += "        FROM " + RetSqlName('SC7') + " SC7 "																+ CRLF
+    cQrySug += "            LEFT JOIN " + RetSqlName('SW6') + " SW6 "														+ CRLF
+    cQrySug += "                ON SW6.W6_FILIAL = '" + FwXFilial("SW6") + "' "												+ CRLF
+    cQrySug += "                AND SW6.W6_PO_NUM = SC7.C7_NUMIMP "															+ CRLF
+    cQrySug += "                AND SW6.D_E_L_E_T_ = ' ' "																	+ CRLF
+    cQrySug += "            LEFT JOIN " + RetSqlName('SW8') + " SW8 "														+ CRLF
+    cQrySug += "                ON SW8.W8_FILIAL = '" + FwXFilial("SW8") + "' "												+ CRLF
+    cQrySug += "                AND SW8.W8_HAWB = SW6.W6_HAWB "																+ CRLF
+    cQrySug += "                AND SW8.W8_PO_NUM = SC7.C7_NUMIMP "															+ CRLF
+    cQrySug += "                AND SW8.W8_COD_I = SC7.C7_PRODUTO "															+ CRLF
+    cQrySug += "                AND SW8.W8_INVOICE = ' ' "																	+ CRLF
+    cQrySug += "                AND SW8.D_E_L_E_T_ = ' ' "																	+ CRLF
+    cQrySug += "            LEFT JOIN " + RetSqlName('SW2') + " SW2 "														+ CRLF
+    cQrySug += "                ON SW2.W2_FILIAL = '" + FwXFilial("SW2") + "' "												+ CRLF
+    cQrySug += "                AND SW2.W2_PO_NUM = SC7.C7_NUMIMP "															+ CRLF
+    cQrySug += "                AND SW2.D_E_L_E_T_ = ' ' "																	+ CRLF
+    cQrySug += "            LEFT JOIN " + RetSqlName('SW3') + " SW3 "														+ CRLF
+    cQrySug += "                ON SW3.W3_FILIAL = '" + FwXFilial("SW3") + "' "												+ CRLF
+    cQrySug += "                AND SW3.W3_PO_NUM = SC7.C7_NUMIMP "															+ CRLF
+    cQrySug += "                AND SW3.W3_COD_I = SC7.C7_PRODUTO "															+ CRLF
+    cQrySug += "                AND SW3.D_E_L_E_T_ = ' ' "																	+ CRLF
+    cQrySug += "        WHERE   SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "												+ CRLF
+    cQrySug += "                AND SC7.C7_QUJE <> SC7.C7_QUANT "															+ CRLF
+    cQrySug += "                AND SC7.C7_QTDACLA = 0 "																	+ CRLF
+    cQrySug += "                AND SC7.C7_CONAPRO <> 'B' "																	+ CRLF
+    cQrySug += "                AND SC7.C7_TIPO = 1 "																		+ CRLF
+    cQrySug += "                AND SC7.C7_RESIDUO = ' ' "																	+ CRLF
+    cQrySug += "                AND SC7.D_E_L_E_T_ = ' ' "																	+ CRLF
+    cQrySug += "                AND SW2.W2_TIPO_EM = 'A' "																	+ CRLF
+    cQrySug += "        GROUP BY SC7.C7_PRODUTO "																			+ CRLF
+    cQrySug += "    ) "																										+ CRLF
+	cQrySug += "SELECT "																																				+ CRLF
     cQrySug += "    PRODUTO.B1_COD																							AS B1_COD, "								+ CRLF
     cQrySug += "    PRODUTO.B1_DESC																							AS B1_DESC, "								+ CRLF
     cQrySug += "    PRODUTO.B1_TIPO																							AS B1_TIPO, "								+ CRLF
@@ -730,20 +779,40 @@ Begin Sequence
     cQrySug += "    - ( NVL(QTD_NOV.B2_QATU,0)+NVL(QTD_SIM.QTD_QATU,0) ) "																											+ CRLF
     cQrySug += "    - ( GREATEST(NVL(PEDCOM_NOV.C7_QUANT,0) + NVL(PEDCOM_SIM.C7_QUANT,0),0) + NVL(TRANS_NOV.D1_QUANT,0) + NVL(TRANS_SIM.D1_QUANT,0) ) "								+ CRLF
     cQrySug += "    + ( NVL(PEDVEN_NOV.VS3_QTDITE,0) + NVL(PEDVEN_SIM.VS3_QTDITE,0) ) )                                                                             AS VLRSGMAR, "	+ CRLF	// ( Media (mar) - Qtd atual - em pedido de compra + b.o. de venda ) * Preco FOB = Valor da Sugestao Maritimo
+	
+	// Calculo Sugestao de Compra Aereo | PEDVEN + MEDIA (mensal) - QTD_ATUAL - TRANSP - Pedidos (invoices) que chegarão dentro de 45 dias - Pedido Aéreo sem invoice = Sugestao de compra Aerea
 	cQrySug += "    GREATEST( "																																			+ CRLF
-	// Calculo Sugestao de Compra Aereo | ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda )
+	cQrySug += "    (NVL(PEDVEN_NOV.VS3_QTDITE,0) + NVL(PEDVEN_SIM.VS3_QTDITE,0)) " 																					+ CRLF
+	cQrySug += "    + ROUND( (NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0)) / 13 , 0) " 																			+ CRLF
+	cQrySug += "    - ( NVL(QTD_NOV.B2_QATU,0)+NVL(QTD_SIM.QTD_QATU,0) ) " 																								+ CRLF
+	cQrySug += "	- NVL(TRANS_NOV.D1_QUANT,0) + NVL(TRANS_SIM.D1_QUANT,0) " 																							+ CRLF
+	cQrySug += "	- NVL(INV_45_DIAS.QTD,0) "																															+ CRLF
+	cQrySug += "	- NVL(INV_AEREO.QTD,0) "																															+ CRLF
+	cQrySug += "    ,0)																										AS SUGESAER, "								+ CRLF
+/*
 	cQrySug += "    (ROUND( ROUND( (NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0)) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)) "					+ CRLF
     cQrySug += "    - ( NVL(QTD_NOV.B2_QATU,0)+NVL(QTD_SIM.QTD_QATU,0) ) "																								+ CRLF
     cQrySug += "    - ( GREATEST(NVL(PEDCOM_NOV.C7_QUANT,0) + NVL(PEDCOM_SIM.C7_QUANT,0),0) + NVL(TRANS_NOV.D1_QUANT,0) + NVL(TRANS_SIM.D1_QUANT,0) ) "					+ CRLF
     cQrySug += "    + ( NVL(PEDVEN_NOV.VS3_QTDITE,0) + NVL(PEDVEN_SIM.VS3_QTDITE,0) ) "																					+ CRLF
 	cQrySug += "    ,0)																										AS SUGESAER, "								+ CRLF	// ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda )
-    // Calculo Valor da Sugestao de Compra Aereo | ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda ) * Preco FOB
+*/  
+	// Calculo Valor da Sugestao de Compra Aereo | ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda ) * Preco FOB
+	cQrySug += "    PRODUTO.B1_XPRCFOB * (GREATEST( "																													+ CRLF
+	cQrySug += "    (NVL(PEDVEN_NOV.VS3_QTDITE,0) + NVL(PEDVEN_SIM.VS3_QTDITE,0)) " 																					+ CRLF
+	cQrySug += "    + ROUND( (NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0)) / 13 , 0) " 																			+ CRLF
+	cQrySug += "    - ( NVL(QTD_NOV.B2_QATU,0)+NVL(QTD_SIM.QTD_QATU,0) ) " 																								+ CRLF
+	cQrySug += "	- NVL(TRANS_NOV.D1_QUANT,0) + NVL(TRANS_SIM.D1_QUANT,0) " 																							+ CRLF
+	cQrySug += "	- NVL(INV_45_DIAS.QTD,0) "																															+ CRLF
+	cQrySug += "	- NVL(INV_AEREO.QTD,0) "																															+ CRLF
+	cQrySug += "    ,0))                                                                     AS VLRSGAER "																+ CRLF
+/*
 	cQrySug += "    PRODUTO.B1_XPRCFOB * (GREATEST( "																													+ CRLF
     cQrySug += "    (ROUND( ROUND( (NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0)) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobA+"'), 0)) "					+ CRLF
     cQrySug += "    - ( NVL(QTD_NOV.B2_QATU,0)+NVL(QTD_SIM.QTD_QATU,0) ) "																								+ CRLF
     cQrySug += "    - ( GREATEST(NVL(PEDCOM_NOV.C7_QUANT,0) + NVL(PEDCOM_SIM.C7_QUANT,0),0) + NVL(TRANS_NOV.D1_QUANT,0) + NVL(TRANS_SIM.D1_QUANT,0) ) "					+ CRLF
     cQrySug += "    + ( NVL(PEDVEN_NOV.VS3_QTDITE,0) + NVL(PEDVEN_SIM.VS3_QTDITE,0) ) "																					+ CRLF
 	cQrySug += "    ,0))                                                                     AS VLRSGAER "																+ CRLF	// ( Media (aereo) - Qtd atual - em pedido de compra + b.o. de venda ) * Preco FOB = Valor da Sugestao Aereo
+*/
 	// Adiciona os campos de saida por mes
 	cQrySug += cQrySlct // Adiciona os campos de saida por mes
 	cQrySug += "FROM PRODUTO "																																			+ CRLF
@@ -769,11 +838,15 @@ Begin Sequence
 	cQrySug += "        ON TRANS_SIM.COD_NOVO = PRODUTO.B1_COD "																										+ CRLF
     cQrySug += "    INNER JOIN MARCA_CURVA "																															+ CRLF
     cQrySug += "        ON MARCA_CURVA.ZO_COD = PRODUTO.B1_COD "																										+ CRLF
-    // Adiciona os joins de saida por mes
+    cQrySug += "    LEFT JOIN INV_45_DIAS "																																+ CRLF
+	cQrySug += "        ON INV_45_DIAS.PRODUTO = PRODUTO.B1_COD "																										+ CRLF
+	cQrySug += "    LEFT JOIN INV_AEREO "																																+ CRLF
+	cQrySug += "        ON INV_AEREO.PRODUTO = PRODUTO.B1_COD "																											+ CRLF
+	// Adiciona os joins de saida por mes
 	cQrySug += cQryJoin // Adiciona os joins de saida por mes
 	cQrySug += "GROUP BY PRODUTO.B1_COD, PRODUTO.B1_DESC, PRODUTO.B1_TIPO, PRODUTO.B1_GRUPO, PRODUTO.A2_NOME, MARCA_CURVA.ZO_MARCA, MARCA_CURVA.ZO_CURVQTD "			+ CRLF
     cQrySug += "         , PRODUTO.B1_UM, PRODUTO.B1_XPRCFOB, PEDCOM_NOV.C7_QUANT, PEDCOM_SIM.C7_QUANT, PEDVEN_NOV.VS3_QTDITE, PEDVEN_SIM.VS3_QTDITE "					+ CRLF
-	cQrySug += "         , QTD_NOV.B2_QATU,QTD_SIM.QTD_QATU, SAIDA_NOV.D2_QTD, SAIDA_SIM.D2_QTD, TRANS_NOV.D1_QUANT, TRANS_SIM.D1_QUANT "								+ CRLF
+	cQrySug += "         , QTD_NOV.B2_QATU,QTD_SIM.QTD_QATU, SAIDA_NOV.D2_QTD, SAIDA_SIM.D2_QTD, TRANS_NOV.D1_QUANT, TRANS_SIM.D1_QUANT, INV_45_DIAS.QTD, INV_AEREO.QTD"+ CRLF
     // Adiciona os group by de saida por mes
 	cQrySug += cQryGroup // Adiciona os group by de saida por mes
 	cQrySug += "HAVING ((ROUND( ROUND( (NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0)) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "				+ CRLF
