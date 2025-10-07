@@ -4124,34 +4124,42 @@ Default _cGroup     := ""
     Else
         _cQuery += CrLf + " WHERE   SC6.D_E_L_E_T_   = ' ' "
         _cQuery += CrLf + " 	AND SC6.C6_FILIAL    = '" + xFilial("SC6") + "' "
-        _cQuery += CrLf + "     AND SC6.C6_CLI       >= '" +      _aRet[01]  + "' AND SC6.C6_CLI       <= '" +      _aRet[03]  + "' "
-        _cQuery += CrLf + "     AND SC6.C6_LOJA      >= '" +      _aRet[02]  + "' AND SC6.C6_LOJA      <= '" +      _aRet[04]  + "' "
-        _cQuery += CrLf + "     AND SC6.C6_PRODUTO   >= '" +      _aRet[05]  + "' AND SC6.C6_PRODUTO   <= '" +      _aRet[06]  + "' "
-        _cQuery += CrLf + "     AND SC6.C6_PEDCLI    >= '" +      _aRet[08]  + "' AND SC6.C6_PEDCLI    <= '" +      _aRet[09]  + "' "
+        
+        _cQuery += CrLf + fMkSQLFil("SC6.C6_CLI"    , _aRet[01], _aRet[03])
+        _cQuery += CrLf + fMkSQLFil("SC6.C6_LOJA"   , _aRet[02], _aRet[04])
+        _cQuery += CrLf + fMkSQLFil("SC6.C6_PRODUTO", _aRet[05], _aRet[06])
+        _cQuery += CrLf + fMkSQLFil("SC6.C6_PEDCLI" , _aRet[08], _aRet[09])
+        
         If !Empty(_aRet[10]) .Or. !("ZZ" $ _aRet[11])      
-            _cQuery += CrLf + "     AND VRK.VRK_CODMAR   >= '" +      _aRet[10]  + "' AND VRK.VRK_CODMAR   <= '" +      _aRet[11]  + "' "
+            _cQuery += CrLf + fMkSQLFil("VRK.VRK_CODMAR"    , _aRet[10], _aRet[11])
         Endif
+
         If !Empty(_aRet[12]) .Or. !("ZZ" $ _aRet[13])      
-            _cQuery += CrLf + "     AND VRK.VRK_GRUMOD   >= '" +      _aRet[12]  + "' AND VRK.VRK_GRUMOD   <= '" +      _aRet[13]  + "' "
+            _cQuery += CrLf + fMkSQLFil("VRK.VRK_GRUMOD"    , _aRet[12], _aRet[13])
         Endif
+
         If !Empty(_aRet[14]) .Or. !("ZZ" $ _aRet[15])      
-            _cQuery += CrLf + "     AND VRK.VRK_MODVEI   >= '" +      _aRet[14]  + "' AND VRK.VRK_MODVEI   <= '" +      _aRet[15]  + "' "
-        Endif 
+            _cQuery += CrLf + fMkSQLFil("VRK.VRK_MODVEI"    , _aRet[14], _aRet[15])
+        Endif
+
         If !Empty(_aRet[16]) .Or. !("ZZ" $ _aRet[17])      
-            _cQuery += CrLf + "     AND VRK.VRK_FABMOD   >= '" +      _aRet[16]  + "' AND VRK.VRK_FABMOD   <= '" +      _aRet[17]  + "' "
+            _cQuery += CrLf + fMkSQLFil("VRK.VRK_FABMOD"    , _aRet[16], _aRet[17])
         Endif 
+
         //somente fazer a distincao se estiver informado codigo especifico
         If !Empty(_aRet[18]) .Or. !("ZZ" $ _aRet[19])      
-            _cQuery += CrLf + "     AND VRK.VRK_CORINT   >= '" +      _aRet[18]  + "' AND VRK.VRK_CORINT   <= '" +      _aRet[19]  + "' "
+            _cQuery += CrLf + fMkSQLFil("VRK.VRK_CORINT"    , _aRet[18], _aRet[19])
         Endif 
+
         If !Empty(_aRet[20]) .Or. !("ZZ" $ _aRet[21])      
-            _cQuery += CrLf + "     AND VRK.VRK_COREXT   >= '" +      _aRet[20]  + "' AND VRK.VRK_COREXT   <='" +      _aRet[21]  + "' "
+            _cQuery += CrLf + fMkSQLFil("VRK.VRK_COREXT"    , _aRet[20], _aRet[21])
         Endif
+
         If !Empty(_aRet[22]) .Or. !("ZZ" $ _aRet[23])      
-            //_cQuery += CrLf + "     AND SC6.C6_XSEGMOD   BETWEEN '" +      _aRet[16]  + "' AND '" +      _aRet[17]  + "' "
-            _cQuery += CrLf + "     AND VRK.VRK_OPCION   >= '" +      _aRet[22]  + "' AND VRK.VRK_OPCION   <= '" +      _aRet[23]  + "' "
+            _cQuery += CrLf + fMkSQLFil("VRK.VRK_OPCION"    , _aRet[22], _aRet[23])
         Endif
-        _cQuery += CrLf + "     AND SC5.C5_EMISSAO   >= '" + DtoS(_aRet[24]) + "' AND SC5.C5_EMISSAO   <= '" + DtoS(_aRet[25]) + "' "
+
+        _cQuery += CrLf + fMkSQLFil("SC5.C5_EMISSAO"    ,  DtoS(_aRet[24]), DtoS(_aRet[25]))
         _cQuery += CrLf + "     AND SC6.C6_QTDVEN    > SC6.C6_QTDENT "
         _cQuery += CrLf + "     AND SC5.C5_TIPO      = 'N' "
         _cQuery += CrLf + "     AND SC6.C6_PEDCLI    <> ' ' "
@@ -5085,3 +5093,27 @@ Static Function fLibSB2(cProd, cLocal)
         nTentaB2++
     End
 Return lSB2Lib
+
+/*/{Protheus.doc} fMkSQLFil
+Cria um filtro SQL para ser utilizado em consultas com BETWEEN
+@type function
+@version 1.00
+@author felizardo.luiz
+@since 07/10/2025
+@param cCampo, character, Campo que sera filtrado
+@param cValor1, character, Valor 1
+@param cValor2, character, Valor 2
+@return variant, Filtro SQL
+/*/
+Static Function fMkSQLFil(cCampo, cValor1, cValor2)
+    Local cSQL := ""
+    
+    If !Empty(cValor1) .And. !Empty(cValor2)
+        cSQL := " AND " + cCampo + " BETWEEN '" + cValor1 + "' AND '" + cValor2 + "' "
+    ElseIf !Empty(cValor1) .And. Empty(cValor2)
+        cSQL := " AND " + cCampo + " >= '" + cValor1 + "' "
+    ElseIf Empty(cValor1) .And. !Empty(cValor2)
+        cSQL := " AND " + cCampo + " <= '" + cValor2 + "' "
+    EndIf
+
+Return cSQL
