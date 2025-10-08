@@ -136,6 +136,7 @@ For nPos:=1 to Len(aTabUF)
 	fGravaXml(cArqXml,"        <razaoSocial>",cNome,"</razaoSocial>")
 	fGravaXml(cArqXml,"    </dadosDeclarante>")
 
+
     BeginSql Alias cNextAlias
 		SELECT VVP_FILIAL,VVP_CODMAR,VVP_MODVEI,VVP_SEGMOD,VVP_FABMOD,VVP_DATPRC,R_E_C_N_O_ VVP_RECNO
 		FROM %Table:VVP% VVP
