@@ -275,13 +275,14 @@ Begin Sequence
 		_aTexto := Aclone({})
 		
 		Aadd(_aTexto,{'<enviPSCF versao="1.0">'})
-		Aadd(_aTexto,{"    <versao>",_cVersao,"</versao>"})
+		//Aadd(_aTexto,{"    <versao>",_cVersao,"</versao>"})
 		Aadd(_aTexto,{"    <dadosDeclarante>"})
 		Aadd(_aTexto,{"        <CNPJ>",_cCgc,"</CNPJ>"})
 		Aadd(_aTexto,{"        <IEST>",_aTabUF[_nPos,4],"</IEST>"})	//inscrição estadual
 		Aadd(_aTexto,{"        <razaoSocial>",_cNome,"</razaoSocial>"})
 		Aadd(_aTexto,{"    </dadosDeclarante>"})
-		
+		Aadd(_aTexto,{"    <listaProdutos>"})
+
 		If !FGravaXML(_nHandle,_aTexto)
 			_lAbortou := .T.
 			Break
@@ -291,7 +292,6 @@ Begin Sequence
 		//Enviar as tabelas de acordo com o select realizado anteriormente
 		(_cAliasPesq)->(DbGotop())
 
-		Aadd(_aTexto,{"    <listaProdutos>"})
 		While (_cAliasPesq)->(!Eof())
 
 			_cTpComb 	:= DeParaComb( (_cAliasPesq)->VV2_COMVEI )
@@ -332,7 +332,11 @@ Begin Sequence
 			(_cAliasPesq)->(DbSkip())
 		EndDo
 
-		Aadd(_aTexto,{"    </listaProdutos>"})
+		//Grava tag final do xml
+		If !FGravaXML(_nHandle, {{"    </listaProdutos>"}})
+			_lAbortou := .T.
+			Break
+		EndI
 
 		//Grava tag final do xml
 		If !FGravaXML(_nHandle,{{"</enviPSCF>"}})
