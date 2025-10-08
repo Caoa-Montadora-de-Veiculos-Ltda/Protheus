@@ -486,10 +486,10 @@ Static Function fAtuEmp(oSay,cCabAlias,cIteAlias,lOk)
         ProcessMessage()    
 
         SD2->(DbSetOrder(8))
-        If !SD2->(DBSeek(xFilial("SD2")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))  
+        If !SD2->(DbSeek(xFilial("SD2")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))  
             
             SC5->(DbSetOrder(1))
-            SC5->(DBSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
+            SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
         
             aCabPed := {}
         
@@ -511,7 +511,7 @@ Static Function fAtuEmp(oSay,cCabAlias,cIteAlias,lOk)
             aAdd( aCabPed , {"C5_STATUS","  ",Nil})
 
             SC6->(DbSetOrder(1))
-            SC6->(DBSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
+            SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
             //Caso esteja cancelando e esteja em Previsao tem que verificar se a Previsao esta faturada 
             //Previsao quando nao faturada e ou cancelada nao pode estornar
             If _lCancela .And. (cCabAlias)->(FieldPos("ZZN_STATUS")) > 0  .And. !Empty(SC6->C6_XCODPVR) .And. !(cCabAlias)->ZZN_STATUS $ "F_C"
@@ -520,7 +520,7 @@ Static Function fAtuEmp(oSay,cCabAlias,cIteAlias,lOk)
             Endif
 
             SBF->(DbSetOrder(1))
-            SBF->(DBSeek(xFilial("SBF")+(cCabAlias)->C6_LOCAL+(cCabAlias)->C6_LOCALIZ+(cCabAlias)->C6_PRODUTO+(cCabAlias)->C6_NUMSERI))
+            SBF->(DbSeek(xFilial("SBF")+(cCabAlias)->C6_LOCAL+(cCabAlias)->C6_LOCALIZ+(cCabAlias)->C6_PRODUTO+(cCabAlias)->C6_NUMSERI))
 
             aItePed := {}
             aLinha  := {}
@@ -574,7 +574,7 @@ Static Function fAtuEmp(oSay,cCabAlias,cIteAlias,lOk)
                 MostraErro()
             Else
                 SC6->(DbSetOrder(1))
-                SC6->(DBSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
+                SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
 
                 //Adiciono dados relativos a Prevsao caso seja Cancelamento // VERIFICAR QUANDO ELA FATURADA POIS PODE ESTAR EM QUALQUER STATUS NA PREVISAO DAC ***
                 If _lCancela .And. !Empty(SC6->C6_XCODPVR) 
@@ -609,7 +609,7 @@ Static Function fAtuEmp(oSay,cCabAlias,cIteAlias,lOk)
                 
                 If (cCabAlias)->VRJ_STATUS $ "A|F"
                     SDC->(DbSetOrder(3))
-                    If !SDC->(DBSeek(xFilial("SDC")+SC6->C6_PRODUTO+SC6->C6_LOCAL+SC6->C6_LOTECTL+SC6->C6_NUMLOTE+SC6->C6_LOCALIZ+SC6->C6_NUMSERI+"SC6"))
+                    If !SDC->(DbSeek(xFilial("SDC")+SC6->C6_PRODUTO+SC6->C6_LOCAL+SC6->C6_LOTECTL+SC6->C6_NUMLOTE+SC6->C6_LOCALIZ+SC6->C6_NUMSERI+"SC6"))
                         cQuery := ""
                         cQuery += CrLf + " UPDATE " + RetSqlName("VRK") + " VRK "                                                                           
                         cQuery += CrLf + " SET VRK.VRK_CHASSI = '" + CriaVar("C6_CHASSI" ) + "'  "
@@ -726,17 +726,17 @@ lRetorno := .t.
 
 If Upper(Alltrim(cCampo)) == "C5_CONDPAG"
 
-    SE4->(DbSetOrder(1)) ; lRetorno := SaldoSBFSE4->( DBSeek( xFilial("SE4") + cConteudo ) )
+    SE4->(DbSetOrder(1)) ; lRetorno := SaldoSBFSE4->( DbSeek( xFilial("SE4") + cConteudo ) )
 
 ElseIf Upper(Alltrim(cCampo)) == "C5_NATUREZ"
 
-    SED->(DbSetOrder(1)) ; lRetorno := SED->( DBSeek( xFilial("SED") + cConteudo ) )
+    SED->(DbSetOrder(1)) ; lRetorno := SED->( DbSeek( xFilial("SED") + cConteudo ) )
 
 ElseIf Upper(Alltrim(cCampo)) == "C6_NUMSERI"
 
     SBF->(DbSetOrder(1))
     
-    lRetorno := SBF->(DBSeek(xFilial("SBF") + (cCabAlias)->C6_LOCAL + (cCabAlias)->C6_LOCALIZ + (cCabAlias)->C6_PRODUTO + cConteudo))
+    lRetorno := SBF->(DbSeek(xFilial("SBF") + (cCabAlias)->C6_LOCAL + (cCabAlias)->C6_LOCALIZ + (cCabAlias)->C6_PRODUTO + cConteudo))
 
     If lRetorno .And. SaldoSBF(.F.,"SBF",.F.,.F.,.F.) <= 0
         Help(" ",1,"SALDOLOCLZ")
@@ -783,12 +783,12 @@ ElseIf Upper(Alltrim(cCampo)) $ "C6_XVLRPRD|C6_TES|C6_XVLRMVT|C6_OPER"
         if Upper(Alltrim(cCampo)) $ "C6_TES|C6_OPER"
             SF4->(DbSetOrder(1))
             if Upper(Alltrim(cCampo)) $ "C6_OPER"  
-                if !SF4->(DBSeek(xFilial("SF4") + (cCabAlias)->C6_TES))
+                if !SF4->(DbSeek(xFilial("SF4") + (cCabAlias)->C6_TES))
                     lRetorno := .F.
                 Else 
                     lRetorno := .T.
                 endif
-            Elseif !SF4->(DBSeek(xFilial("SF4")+cConteudo))
+            Elseif !SF4->(DbSeek(xFilial("SF4")+cConteudo))
                 lRetorno := .F.
             else
                 lRetorno := .T.
@@ -825,8 +825,8 @@ ElseIf Upper(Alltrim(cCampo)) $ "C6_XVLRPRD|C6_TES|C6_XVLRMVT|C6_OPER"
 
 ElseIf Upper(Alltrim(cCampo)) == "C6_LOCALIZ"
 
-    SC5->(DbSetOrder(1)) ; SC5->(DBSeek(xFilial("SC5")+(cCabAlias)->C6_NUM                     ))
-    SC6->(DbSetOrder(1)) ; SC6->(DBSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
+    SC5->(DbSetOrder(1)) ; SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM                     ))
+    SC6->(DbSetOrder(1)) ; SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
 
     aArea     := GetArea()
     aSC5Area  := SC5->(GetArea())
@@ -858,7 +858,7 @@ ElseIf Upper(Alltrim(cCampo)) == "C6_LOCALIZ"
                          {"C6_UNSVEN" , NIL , {{"C6_QTDVEN",{|| ConvUm(AllTrim(oGrade:GetNameProd(,nLinha,nColuna)),0,aCols[nLinha][nColuna],1) }}} };
                         })
     SC5->(DbSetOrder(1))
-    SC5->(DBSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
+    SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
     RegToMemory( "SC5", .F., .F. )
 
     DbSelectArea("SC6")
@@ -895,7 +895,7 @@ If lRetorno .And. Upper(Alltrim(cCampo)) != "C6_LOCALIZ"
 
     //Begin Transaction 
         SC5->(DbSetOrder(1))
-        SC5->(DBSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
+        SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
 
         (cCabAlias)->(RecLock(cCabAlias),.F.)
         &("(cCabAlias)->"+cCampo) := cConteudo 
@@ -912,8 +912,8 @@ ElseIf Upper(Alltrim(cCampo)) != "C6_LOCALIZ"
         Help("",1,"RECNOIS")
     EndIf
 
-    SC5->(DbSetOrder(1)) ; SC5->(DBSeek(xFilial("SC6")+(cCabALias)->C6_NUM+(cCabAlias)->C6_ITEM))
-    SC5->(DbSetOrder(1)) ; SC6->(DBSeek(xFilial("SC6")+(cCabALias)->C6_NUM                     ))
+    SC5->(DbSetOrder(1)) ; SC5->(DbSeek(xFilial("SC6")+(cCabALias)->C6_NUM+(cCabAlias)->C6_ITEM))
+    SC5->(DbSetOrder(1)) ; SC6->(DbSeek(xFilial("SC6")+(cCabALias)->C6_NUM                     ))
     
     cVar    := ReadVar()
     cAliPed := "S"+Left(cVar,2)
@@ -988,7 +988,7 @@ aRotina := {{OemToAnsi("Pesquisar"       ),"AxPesqui"		                         
 aArea := GetArea()
 SC5->(DbSetOrder(1))
 
-If cCabAlias == "SC5" .Or. SC5->(DBSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
+If cCabAlias == "SC5" .Or. SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
 
     If nOpc == 2
 
@@ -1077,7 +1077,7 @@ If cCabAlias == "SC5" .Or. SC5->(DBSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
         
         Inclui := .F. ;Altera := .T.
         SC6->(DbSetOrder(1))
-        SC6->(DBSeek(xFilial("SC6")+SC5->C5_NUM))
+        SC6->(DbSeek(xFilial("SC6")+SC5->C5_NUM))
         lRetorno := A410Altera("SC5",SC5->(Recno()),nOpc)
         
         If lRetorno 
@@ -1096,7 +1096,7 @@ If cCabAlias == "SC5" .Or. SC5->(DBSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
                 Next
 
                 SC6->(DbSetOrder(1))        
-                SC6->(DBSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
+                SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
 
                 l410Auto := .T.
                 aItePed  := {}
@@ -1134,7 +1134,7 @@ If cCabAlias == "SC5" .Or. SC5->(DBSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
                 SC5->(DbSetOrder(1))
                 SC5->(DbGoTop())
 
-                If !SC5->(DBSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
+                If !SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
                   
                     (cCabAlias)->(DbGoTo(nRecno))
                     
@@ -1261,10 +1261,10 @@ Static Function fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,cNumPed,cChassi, _aP
 
         cNumSerie := ""
         SC5->(DbSetOrder(1))   
-        SC5->(DBSeek(xFilial("SC5") + (cCabAlias)->C6_NUM))
+        SC5->(DbSeek(xFilial("SC5") + (cCabAlias)->C6_NUM))
         
         SC6->(DbSetOrder(1))   
-        SC6->(DBSeek(xFilial("SC6") + (cCabAlias)->C6_NUM + (cCabAlias)->C6_ITEM))
+        SC6->(DbSeek(xFilial("SC6") + (cCabAlias)->C6_NUM + (cCabAlias)->C6_ITEM))
 
         //GAP167  Previsao de Faturamento
         //no caso de previsao nao locar temporario
@@ -1273,7 +1273,7 @@ Static Function fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,cNumPed,cChassi, _aP
                 cNumSerie := If(ValType(cChassi) <> "U" , cChassi, SC6->C6_CHASSI)
 
                 SC5->(DbSetOrder(1))        
-                SC5->(DBSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
+                SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
                 aCabPed := {}
 
                 For nY := 1 To SC5->(FCount())
@@ -1293,7 +1293,7 @@ Static Function fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,cNumPed,cChassi, _aP
                 aadd(aCabPed,{"C5_STATUS","XX",Nil})
 
                 SC6->(DbSetOrder(1))        
-                SC6->(DBSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
+                SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
 
                 aItePed := {}
                 aLinha  := {}
@@ -1346,7 +1346,7 @@ Static Function fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,cNumPed,cChassi, _aP
 
         If !Empty(Alltrim(SC6->C6_NUMSERI)) .And. !Empty(Alltrim(SC6->C6_CHASSI )) .And.  !Empty(Alltrim(SC6->C6_LOCALIZ))
             SDC->(DbSetOrder(3))
-            If SDC->(DBSeek(xFilial("SDC")+SC6->C6_PRODUTO+SC6->C6_LOCAL+SC6->C6_LOTECTL+SC6->C6_NUMLOTE+SC6->C6_LOCALIZ+SC6->C6_NUMSERI+"SC6"))
+            If SDC->(DbSeek(xFilial("SDC")+SC6->C6_PRODUTO+SC6->C6_LOCAL+SC6->C6_LOTECTL+SC6->C6_NUMLOTE+SC6->C6_LOCALIZ+SC6->C6_NUMSERI+"SC6"))
                 (cCabAlias)->(RecLock(cCabAlias,.F.))
                 (cCabAlias)->C9_SEQUEN  := SDC->DC_SEQ
                 (cCabAlias)->(MsUnLock())
@@ -1415,7 +1415,7 @@ Static Function fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,cNumPed,cChassi, _aP
             ************************************************
             /*/
             SC5->(DbSetOrder(1))        
-            SC5->(DBSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
+            SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
             If Empty(SC5->C5_STATUS)
                 RecLock("SC5",.F.)
                     SC5->C5_STATUS := "XX"
@@ -1423,7 +1423,7 @@ Static Function fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,cNumPed,cChassi, _aP
             EndIf
 
             SC6->(DbSetOrder(1))
-            SC6->(DBSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
+            SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
             //Atualizar  a operacao 
             If RecLock("SC6",.F.)
                 SC6->C6_QTDLIB  := 1
@@ -1481,7 +1481,7 @@ Static Function fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,cNumPed,cChassi, _aP
 
             n_RecnoSc6 := SC6->(Recno())
             SB1->(DbSetOrder(1))
-            SB1->(DBSeek(xFilial("SB1")+SC6->C6_PRODUTO))
+            SB1->(DbSeek(xFilial("SB1")+SC6->C6_PRODUTO))
 
             /*/
             *******************************
@@ -1498,7 +1498,7 @@ Static Function fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,cNumPed,cChassi, _aP
             
             SDC->(DbSetOrder(1))
             SDC->(DbGoTop())
-            If SDC->(DBSeek(xFilial("SDC")+(cCabAlias)->C6_PRODUTO;
+            If SDC->(DbSeek(xFilial("SDC")+(cCabAlias)->C6_PRODUTO;
                                         +(cCabAlias)->C6_LOCAL  ;
                                         +"SC6"                  ;
                                         +(cCabAlias)->C6_NUM    ;
@@ -1642,7 +1642,7 @@ Static Function fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,cNumPed,cChassi, _aP
             If Empty(Alltrim((cCabAlias)->C6_CHASSI)) .Or. Empty(Alltrim((cCabAlias)->C6_NUMSERI))        
 
                 SC6->(DbSetOrder(1))
-                SC6->(DBSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
+                SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
                 SC6->(RecLock("SC6",.F.))
                     SC6->C6_LOTECTL := CriaVar("C6_LOTECTL") 
                     SC6->C6_DTVALID := CriaVar("C6_DTVALID") 
@@ -1752,30 +1752,30 @@ While (cCabAlias)->(!Eof()) .And. lContinua
     If !Empty(Alltrim((cCabAlias)->C6_OK))
         SC5->( DbSetOrder( RetOrder( "SC5","C5_FILIAL+C5_NUM" ) ) )
         
-        If SC5->(DBSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
+        If SC5->(DbSeek(xFilial("SC5")+(cCabAlias)->C6_NUM))
             SC6->(DbSetOrder(RetOrder("SC6","C6_FILIAL+C6_NUM+C6_ITEM+C6_PRODUTO" )))
             
-            If SC6->(DBSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
+            If SC6->(DbSeek(xFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
                 SC9->(DbSetOrder(1))
                 //Necessario montar consistencia para localizar C9_SEQUEN o mesmo tambi©m i© compartilhado com a tabela SDC 
                 If _lPrevFat
                     SDC->(DbSetOrder(3))  //DC_FILIAL+DC_PRODUTO+DC_LOCAL+DC_LOTECTL+DC_NUMLOTE+DC_LOCALIZ+DC_NUMSERI+DC_ORIGEM                                                                             
                     _cSeq := '01'
-                    If SDC->(DBSeek(xFilial("SDC")+SC6->C6_PRODUTO+SC6->C6_LOCAL+SC6->C6_LOTECTL+SC6->C6_NUMLOTE+SC6->C6_LOCALIZ+SC6->C6_NUMSERI+"SC6"))
+                    If SDC->(DbSeek(xFilial("SDC")+SC6->C6_PRODUTO+SC6->C6_LOCAL+SC6->C6_LOTECTL+SC6->C6_NUMLOTE+SC6->C6_LOCALIZ+SC6->C6_NUMSERI+"SC6"))
                         _cSeq  := SDC->DC_SEQ
                     EndIf
                 Else 
                     _cSeq :=  (cCabAlias)->C9_SEQUEN
                 Endif    
-                //If SC9->( DBSeek( xFilial("SC6") + (cCabAlias)->C6_NUM + (cCabAlias)->C6_ITEM + (cCabAlias)->C9_SEQUEN ) ) .And. ;
+                //If SC9->( DbSeek( xFilial("SC6") + (cCabAlias)->C6_NUM + (cCabAlias)->C6_ITEM + (cCabAlias)->C9_SEQUEN ) ) .And. ;
                 //    Empty(Alltrim(SC9->C9_BLEST  )) .And. Empty(Alltrim(SC9->C9_BLCRED )) .And. Empty(Alltrim(SC9->C9_NFISCAL))
-                If SC9->( DBSeek( xFilial("SC6") + (cCabAlias)->C6_NUM + (cCabAlias)->C6_ITEM + _cSeq ) ) .And. ;
+                If SC9->( DbSeek( xFilial("SC6") + (cCabAlias)->C6_NUM + (cCabAlias)->C6_ITEM + _cSeq ) ) .And. ;
                     Empty(Alltrim(SC9->C9_BLEST  )) .And. Empty(Alltrim(SC9->C9_BLCRED )) .And. Empty(Alltrim(SC9->C9_NFISCAL))
 
-                    SB1->(DbSetOrder(1)) ; SB1->(DBSeek(xFilial("SB1")+SC9->C9_PRODUTO              ))
-                    SB2->(DbSetOrder(2)) ; SB2->(DBSeek(xFilial("SB2")+SC9->C9_PRODUTO+SC9->C9_LOCAL))
-                    SE4->(DbSetOrder(1)) ; SE4->(DBSeek(xFilial("SE4")+SC5->C5_CONDPAG              ))
-                    SF4->(DbSetOrder(1)) ; SF4->(DBSeek(xFilial("SF4")+(cCabAlias)->C6_TES          ))
+                    SB1->(DbSetOrder(1)) ; SB1->(DbSeek(xFilial("SB1")+SC9->C9_PRODUTO              ))
+                    SB2->(DbSetOrder(2)) ; SB2->(DbSeek(xFilial("SB2")+SC9->C9_PRODUTO+SC9->C9_LOCAL))
+                    SE4->(DbSetOrder(1)) ; SE4->(DbSeek(xFilial("SE4")+SC5->C5_CONDPAG              ))
+                    SF4->(DbSetOrder(1)) ; SF4->(DbSeek(xFilial("SF4")+(cCabAlias)->C6_TES          ))
                     
                     aTmpPVl   := {}
 	                aPVlNFs   := {}
@@ -1828,13 +1828,13 @@ While (cCabAlias)->(!Eof()) .And. lContinua
 	                cNotaSer  := MAPVLNFS(aPVlNFs,cSerie,.F.,.F.,.T.,.F.,.F.,1,0,.T.,.F.,,,)
                     
                     SF2->(DbSetOrder(1))
-					If SF2->(DBSeek(xFilial("SF2")+cNotaSer+cSerie))
+					If SF2->(DbSeek(xFilial("SF2")+cNotaSer+cSerie))
                         SA1->(DbSetOrder(1))
-                        SA1->(DBSeek(xFilial("SA1")+SF2->F2_CLIENTE+SF2->F2_LOJA))
+                        SA1->(DbSeek(xFilial("SA1")+SF2->F2_CLIENTE+SF2->F2_LOJA))
                         Aadd(aDadosDoc,{SF2->F2_SERIE,SF2->F2_DOC,SF2->F2_EMISSAO,SF2->F2_CLIENTE,SF2->F2_LOJA,SA1->A1_NOME,SF2->F2_VALBRUT,SF2->F2_VALMERC})
 
                         SD2->(DbSetOrder(3))
-                        SD2->(DBSeek(xFilial("SD2")+SF2->F2_DOC+SF2->F2_SERIE+SF2->F2_CLIENTE+SF2->F2_LOJA))
+                        SD2->(DbSeek(xFilial("SD2")+SF2->F2_DOC+SF2->F2_SERIE+SF2->F2_CLIENTE+SF2->F2_LOJA))
                         While SD2->(!Eof()) .And. SD2->D2_DOC     == SF2->F2_DOC     .And. SD2->D2_SERIE == SF2->F2_SERIE   ;
                                             .And. SD2->D2_CLIENTE == SF2->F2_CLIENTE .And. SD2->D2_LOJA  == SF2->F2_LOJA
 
@@ -1857,10 +1857,10 @@ While (cCabAlias)->(!Eof()) .And. lContinua
 
 
                             SDB->(DbSetOrder(1))
-                            If SDB->(DBSeek(xFilial("SDB")+SD2->D2_COD+SD2->D2_LOCAL+SD2->D2_NUMSEQ))
+                            If SDB->(DbSeek(xFilial("SDB")+SD2->D2_COD+SD2->D2_LOCAL+SD2->D2_NUMSEQ))
                                 VV1->(DbSetOrder(2))
                                 
-                                If VV1->(DBSeek(xFilial("VV1")+SDB->DB_NUMSERI))
+                                If VV1->(DbSeek(xFilial("VV1")+SDB->DB_NUMSERI))
                                     VV1->(RecLock("VV1",.F.))
                                     VV1->VV1_SITVEI := "1"
                                     VV1->VV1_ULTMOV := "S"
@@ -2278,7 +2278,7 @@ ValidPerg(cPerg)
 DbSelectArea("SE1")
 SE1->(DbSetOrder(1))//E1_FILIAL+E1_PREFIXO+E1_NUM+E1_PARCELA+E1_TIPO
 
-If SE1->(DBSeek(xFilial("SE1") + "PVM" + (cCabAlias)->C6_NUM))
+If SE1->(DbSeek(xFilial("SE1") + "PVM" + (cCabAlias)->C6_NUM))
 
 	If Pergunte(cPerg)
 		U_RF01B062(/*xBanco*/MV_PAR02,/*xAgencia*/MV_PAR03,/*xConta*/MV_PAR04,/*xSubCt*/MV_PAR01,/*lSetup*/,/*cNotIni*/,/*cNotFim*/,/*cSerie*/,SE1->(E1_FILIAL+E1_PREFIXO+E1_NUM))
@@ -2319,7 +2319,7 @@ Aadd(aRegs,{cPerg,"03","Agencia        ?","","","mv_ch3","C",5,0,1,"G" ,"","MV_P
 Aadd(aRegs,{cPerg,"04","Conta          ?","","","mv_ch4","C",10,0,1,"G","","MV_PAR04","","","","","","","","","","","","","","","","","","","","","","","","","","","","",""})
 
 For i:=1 To Len(aRegs)
-	If !DBSeek(cPerg+aRegs[i,2])
+	If !DbSeek(cPerg+aRegs[i,2])
 		RecLock("SX1",.T.)
 		For j:=1 To FCount()
 			If j <= Len(aRegs[i])
@@ -2512,7 +2512,7 @@ For i:=1 to Len(aCampos)
     dbSelectArea( 'VRJ' )
     VRJ->( dbSetOrder(1) )
     
-    If VRJ->( DBSeek( aCampos[i][1] + ALLTRIM(aCampos[i][2] ) ))
+    If VRJ->( DbSeek( aCampos[i][1] + ALLTRIM(aCampos[i][2] ) ))
        oModel:Activate()
     
        If ( oModelVRK:SeekLine({{"VRK_FILIAL", aCampos[i][1]}, {"VRK_PEDIDO", ALLTRIM(aCampos[i][2])}, {"VRK_ITEPED", aCampos[i][3]} })  .And. !oModelVRK:IsDeleted() )	
@@ -2596,7 +2596,7 @@ For i:=1 to Len(aCampos)
     dbSelectArea( 'VRJ' )
     VRJ->( dbSetOrder(1) )
 
-    If VRJ->( DBSeek( aCampos[i][1] + ALLTRIM(aCampos[i][2] ) ))
+    If VRJ->( DbSeek( aCampos[i][1] + ALLTRIM(aCampos[i][2] ) ))
        oModel:Activate()
        If ( oModelVRK:SeekLine({{"VRK_FILIAL", aCampos[i][1]}, {"VRK_PEDIDO", ALLTRIM(aCampos[i][2])}, {"VRK_ITEPED", aCampos[i][3]} })  .And. !oModelVRK:IsDeleted() )	
 
@@ -2740,7 +2740,7 @@ Static Function Criaperg()
 	DbSelectArea("SX1")
 	DbSetOrder(1)
 	For ny := 1 To Len(aReg) - 1
-		If !DBSeek( PadR( aReg[ny,1], 10) + aReg[ny,2])
+		If !DbSeek( PadR( aReg[ny,1], 10) + aReg[ny,2])
 			RecLock("SX1", .T.)
 			For nJ := 1 To Len(aReg[ny])
 				FieldPut( FieldPos( aReg[Len( aReg)][nJ] ), aReg[ny,nJ] )
@@ -2859,7 +2859,7 @@ Local nPrecoZF		:= 0	//preco de venda Zona Franca
 // venda para consumidor final dentro do mesmo estado, nao tem ST
 If (cCabAlias)->C5_XTIPVEN $ "04"
 	SA1->(dbSetOrder(1))
-	If SA1->(DBSeek(xFilial("SA1")+(cCabAlias)->C5_CLIENTE+(cCabAlias)->C5_LOJACLI))
+	If SA1->(DbSeek(xFilial("SA1")+(cCabAlias)->C5_CLIENTE+(cCabAlias)->C5_LOJACLI))
 		If Alltrim(GetMv("MV_ESTADO"))  == Alltrim(SA1->A1_EST) .And. Alltrim(GetMv("MV_ESTADO"))  == "GO" ;
           .And. SA1->A1_TIPO            == "F"                  .And. Alltrim(SA1->A1_GRPTRIB)     == "VDD"
 			lPassa := .F.
@@ -2886,9 +2886,9 @@ If (cCabAlias)->C5_XTIPVEN  $ "02/03/05"
 	Return nVlrRet
 Endif
 
-SA1->(DbSetOrder(1)) ; SA1->(DBSeek(xFilial("SA1")+(cCabAlias)->C5_CLIENTE+(cCabAlias)->C5_LOJACLI))
-SB1->(DbSetOrder(1)) ; SB1->(DBSeek(xFilial("SB1")+(cCabAlias)->C6_PRODUTO                        ))
-SF4->(DbSetOrder(1)) ; SF4->(DBSeek(xFilial("SF4")+(cCabAlias)->C6_TES                            ))
+SA1->(DbSetOrder(1)) ; SA1->(DbSeek(xFilial("SA1")+(cCabAlias)->C5_CLIENTE+(cCabAlias)->C5_LOJACLI))
+SB1->(DbSetOrder(1)) ; SB1->(DbSeek(xFilial("SB1")+(cCabAlias)->C6_PRODUTO                        ))
+SF4->(DbSetOrder(1)) ; SF4->(DbSeek(xFilial("SF4")+(cCabAlias)->C6_TES                            ))
 
 MaFisIni((cCabAlias)->C5_CLIENTE, (cCabAlias)->C5_LOJACLI, 'C', 'N', SA1->A1_TIPO,  MaFisRelImp("MATA460", {"SF2","SD2"}))//MaFisRelImp("VA060", {"VRJ","VRK"}) )
 MaFisClear()
@@ -2953,9 +2953,9 @@ If !lSuframa
 	*******************************************************************/
 
 	SB1->(DbSetOrder(1)) 
-    SB1->(DBSeek(xFilial("SB1")+(cCabAlias)->C6_PRODUTO  ))
+    SB1->(DbSeek(xFilial("SB1")+(cCabAlias)->C6_PRODUTO  ))
     SF4->(DbSetOrder(1))
-    SF4->(DBSeek(xFilial("SF4")+(cCabAlias)->C6_TES      ))
+    SF4->(DbSeek(xFilial("SF4")+(cCabAlias)->C6_TES      ))
 	
     MaFisClear()
 	MaFisIniLoad(nY								,;
@@ -3023,13 +3023,13 @@ Else
 
 	cTes := MaFisRet(nY,"IT_TES") 
 	SF4->(DbSetOrder(1))
-    SF4->(DBSeek(xFilial("SF4")+cTes))
+    SF4->(DbSeek(xFilial("SF4")+cTes))
 
 	MaFisClear()
 	SB1->(DbSetOrder(1)) 
-    SB1->(DBSeek(xFilial("SB1")+(cCabAlias)->C6_PRODUTO  ))
+    SB1->(DbSeek(xFilial("SB1")+(cCabAlias)->C6_PRODUTO  ))
     SF4->(DbSetOrder(1))
-    SF4->(DBSeek(xFilial("SF4")+(cCabAlias)->C6_TES      ))
+    SF4->(DbSeek(xFilial("SF4")+(cCabAlias)->C6_TES      ))
 
 	MaFisIniLoad(nY								,;
 				{ SB1->B1_COD					,; // IT_PRODUTO
@@ -3060,7 +3060,7 @@ Else
     aAreaSF4 := GetArea()
 	SF4->(DbSetOrder(1))
 	
-    If SF4->(DBSeek( xFilial("SF4")+cTes))		
+    If SF4->(DbSeek( xFilial("SF4")+cTes))		
 		nRedBPist := SF4->F4_BASEPIS						// Reducaoda Base de Pis
 		nRedBCoSt := SF4->F4_BASECOF						// Reducaoda Base de Cofins 
 		// verifica se tem excecao fiscal e pega de lah quando tiver
@@ -3144,7 +3144,7 @@ Local aArea := {VV2->(GetArea()),GetArea()}
 Local nRet := 0
 
 VV2->(dbSetOrder(7))
-If VV2->(DBSeek(xFilial("VV2")+cProd))
+If VV2->(DbSeek(xFilial("VV2")+cProd))
 	nRet := VV2->&('VV2_XCOM'+StrZero(Val(FWFldGet("VRJ_TIPVEN")),1))
 
 	If nRet <= 0
@@ -3171,7 +3171,7 @@ Local aArea := {VV2->(GetArea()),GetArea()}
 Local lRet := .F.
 
 VV2->(dbSetOrder(7))
-If VV2->(DBSeek(xFilial("VV2")+cProd))
+If VV2->(DbSeek(xFilial("VV2")+cProd))
 	If Alltrim(VV2->VV2_GRUMOD) $ Alltrim(cGrupo1) .and. Alltrim(VV2->VV2_CODMAR) $ Alltrim(cMarca1)
 		lRet := .T.
 	Endif	
@@ -3196,7 +3196,7 @@ Local aArea := {VV2->(GetArea()),GetArea()}
 Local lRet := .F.
 
 VV2->(dbSetOrder(7))
-If VV2->(DBSeek(xFilial("VV2")+cProd))
+If VV2->(DbSeek(xFilial("VV2")+cProd))
 	If Alltrim(VV2->VV2_GRUMOD) $ Alltrim(cGrupo) .and. Alltrim(VV2->VV2_CODMAR) == Alltrim(cMarca)
 		lRet := .T.
 	Endif	
@@ -3262,7 +3262,7 @@ endif
 
 dbSelectArea("VVP")
 VVP->(dbSetOrder(1))
-VVP->(DBSeek(xFilial("VVP")+VV2->VV2_CODMAR+VV2->VV2_MODVEI+VV2->VV2_SEGMOD+(cQuery)->VVP_DATPRC))
+VVP->(DbSeek(xFilial("VVP")+VV2->VV2_CODMAR+VV2->VV2_MODVEI+VV2->VV2_SEGMOD+(cQuery)->VVP_DATPRC))
 
 //Fecha a query, boa pratica, tudo que vociª abriu, vociª fecha... E tambi©m existem limites de workareas abertas no Protheus
 (cQuery)->(DBCloseArea())
@@ -3530,7 +3530,7 @@ Default nValMov := (cCabAlias)->C6_XVLRMVT
 // venda para consumidor final dentro do mesmo estado, nao tem ST
 If (cCabAlias)->C5_XTIPVEN $ "04"
 	SA1->(dbSetOrder(1))
-	If SA1->(DBSeek(xFilial("SA1")+(cCabAlias)->C5_CLIENTE+(cCabAlias)->C5_LOJACLI))
+	If SA1->(DbSeek(xFilial("SA1")+(cCabAlias)->C5_CLIENTE+(cCabAlias)->C5_LOJACLI))
 		If Alltrim(GetMv("MV_ESTADO"))  == Alltrim(SA1->A1_EST) .And. Alltrim(GetMv("MV_ESTADO"))  == "GO" .And. ;
            SA1->A1_TIPO                 == "F"                  .And. Alltrim(SA1->A1_GRPTRIB)     == "VDD"
 	
@@ -3561,9 +3561,9 @@ If (cCabAlias)->C5_XTIPVEN  $ "02/03/05"
 	Return nVlrRet
 Endif
 
-SA1->(DbSetOrder(1)) ; SA1->(DBSeek(xFilial("SA1")+(cCabAlias)->C5_CLIENTE+(cCabAlias)->C5_LOJACLI))
-SB1->(DbSetOrder(1)) ; SB1->(DBSeek(xFilial("SB1")+(cCabAlias)->C6_PRODUTO                        ))
-SF4->(DbSetOrder(1)) ; SF4->(DBSeek(xFilial("SF4")+(cCabAlias)->C6_TES                            ))
+SA1->(DbSetOrder(1)) ; SA1->(DbSeek(xFilial("SA1")+(cCabAlias)->C5_CLIENTE+(cCabAlias)->C5_LOJACLI))
+SB1->(DbSetOrder(1)) ; SB1->(DbSeek(xFilial("SB1")+(cCabAlias)->C6_PRODUTO                        ))
+SF4->(DbSetOrder(1)) ; SF4->(DbSeek(xFilial("SF4")+(cCabAlias)->C6_TES                            ))
 //MaFisIni((cCabAlias)->C5_CLIENTE, (cCabAlias)->C5_LOJACLI, 'C', 'N', SA1->A1_TIPO, MaFisRelImp("MATA460", {"SF2","SD2"})) //MaFisRelImp("VA060", {"VRJ","VRK"}) )
 MaFisIni((cCabAlias)->C5_CLIENTE,;							// 01- Codigo Cliente/Fornecedor
 		 (cCabAlias)->C5_LOJACLI,;							// 02- Loja do Cliente/Fornecedor
@@ -5063,7 +5063,7 @@ Static Function fLibSB2(cProd, cLocal)
     Default cLocal    := CriaVar("B2_LOCAL")
 
     SB2->(DBSetOrder(1)) //B2_FILIAL+B2_COD+B2_LOCAL
-    If !(SB2->(DBSeek(xFilial("SB2") + cProd + cLocal)))
+    If !(SB2->(DbSeek(xFilial("SB2") + cProd + cLocal)))
         Return .T.
     EndIf
 
