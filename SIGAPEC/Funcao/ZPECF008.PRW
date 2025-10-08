@@ -651,10 +651,10 @@ Begin Sequence
            					Disarmtransaction()
 						EndIf	
 					Endif
-					//If _lRet .and. !U_XOZPECDA()  //Aplicar desconto e ou acrescimo conforme o tipo parametrizado
-					//	_lRet	:= .F._cObs
-           			//	Disarmtransaction()
-					//EndIf
+					If _lRet .and. !U_XOZPECDA()  //Aplicar desconto e ou acrescimo conforme o tipo parametrizado
+						_lRet	:= .F. //_cObs
+           				Disarmtransaction()
+					EndIf
 				End Transaction
 			EndIf	
 			//Retorno para o registro VS1 pode ter sido disposicionado DAC 20/06/2022

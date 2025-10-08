@@ -846,7 +846,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 			VS3->(DbGoto(_aRegVS3Del[_nPos]))
 			VS3->(RecLock("VS3",.F.))
 			_cObs 	:= "REFERENTE AO PROCESSO AGLUTINAÇÃO NR. "+_cAglutina + CRLF
-			_cObs	+= "REGISTRO EXCLUÍDO NO PROCESSO DE CLONAGEM DO ITEM "+AllTrim(VS3->VS3_CODITE)+" EM "+DtoC(Date())+" "+Time()	
+			_cObs	+= "REGISTRO EXCLUÝDO NO PROCESSO DE CLONAGEM DO ITEM "+AllTrim(VS3->VS3_CODITE)+" EM "+DtoC(Date())+" "+Time()	
 			VS3->VS3_OBSAGL	:= Upper(_cObs) +CRLF+ VS3->VS3_OBSAGL
 			//Não zerar causara erros somente apagar
 			VS3->(DbDelete())
@@ -1866,17 +1866,52 @@ Pedido emergencial, por causa de falta de programação da concessionária, ser�
 [15:10, 22/11/2021] Ze Totvs sigapec: aplicaria 5%
 */
 User Function XOZPECDA()  
-	Local _cTipoPedSeg  := SuperGetMV( "CMV_PEC010"  ,,"005" )   //Parâmetro para indicação de utilização do programa tendo como Default Verdadeiro, não é necessário a criação do mesmo
-	Local _cTipoPedEme  := SuperGetMV( "CMV_PEC011"  ,,"003" )   //Parâmetro para indicação de utilização do programa tendo como Default Verdadeiro, não é necessário a criação do mesmo
+	//Local _cTipoPedSeg  := SuperGetMV( "CMV_PEC010"  ,,"005" )   //Parâmetro para indicação de utilização do programa tendo como Default Verdadeiro, não é necessário a criação do mesmo
+	//Local _cTipoPedEme  := SuperGetMV( "CMV_PEC011"  ,,"003" )   //Parâmetro para indicação de utilização do programa tendo como Default Verdadeiro, não é necessário a criação do mesmo
+	Local _cTipoPed		:= ""
+	Local _nPercent 	:= 0
 	Local _lRet			:= .T.
+	Local _lAcr 		:= .F.
 
 	Begin Sequence
+
+		_cTipoPed := AllTrim(VS1->VS1_XTPPED)
+
+		/*
 		If AllTrim(VS1->VS1_XTPPED) == AllTrim(_cTipoPedSeg)
 			_lRet := XOSEGUDESC()
 		ElseIf AllTrim(VS1->VS1_XTPPED) == AllTrim(_cTipoPedEme)
 			_lRet := XOEMERGACR()
 		EndIf
+		*/
+
+		DbSelectArea("VX5")
+		VX5->(DbSetOrder(1))
+
+		If (VX5->(DbSeek(xFilial("VX5")+"Z08"+_cTipoPed))) // Z08 = Acrescimo
+
+			_nPercent := VX5->VX5_DESCRI
+			_lAcr := .T.
+
+		ElseIf (VX5->(DbSeek(xFilial("VX5")+"Z09"+_cTipoPed))) .AND. _nPercent == 0 // Z09 = Desconto
+		
+			_nPercent := VX5->VX5_DESCRI
+			_lAcr := .F.
+
+		EndIf
+
+		If _lAcr .AND. _nPercent > 0
+			_lRet := XOEMERGACR(_nPercent)
+		ElseIf !_lAcr .AND. _nPercent > 0
+			_lRet := XOSEGUDESC(_nPercent)
+		Else
+			_lRet := .T.
+		EndIf
+
+		VX5->(DbCloseArea())
+
 	End Sequence
+
 Return _lRet	
 
 
@@ -1894,8 +1929,8 @@ Responsável por Aplicar desconto quando o tipo de pedido for Seguradora
 @ Obs		
 @history    
 /*/
-Static Function XOSEGUDESC()
-	Local _nPerc 		:= SuperGetMV( "CMV_PEC012"  ,,5 )   //Parâmetro para indicação de utilização do programa tendo como Default Verdadeiro, não é necessário a criação do mesmo
+Static Function XOSEGUDESC(_nPercent)
+	Local _nPerc 		:= _nPercent //SuperGetMV( "CMV_PEC012"  ,,5 )   //Parâmetro para indicação de utilização do programa tendo como Default Verdadeiro, não é necessário a criação do mesmo
 	Local _cAliasPesq	:= GetNextAlias()   
 	Local _lRet			:= .T.
 	Local _nValorUnit	:= 0

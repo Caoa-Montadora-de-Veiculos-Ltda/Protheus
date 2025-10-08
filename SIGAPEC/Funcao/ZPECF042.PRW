@@ -144,7 +144,7 @@ Private oBrowse 		:= FWMBrowse():New()
  
    nOrder := 01
 
-   DBSelectArea(cAliasTMP) // victor - adicionado a seleção da área
+   DBSelectArea(cAliasTMP) // adicionado a seleção da área
    (cAliasQry)->(DbGoTop())
    While !(cAliasQry)->(Eof())
       //Add Temporary Table
@@ -268,7 +268,7 @@ Private oBrowse 		:= FWMBrowse():New()
 		VX5->(DbSetOrder(1))
 		VX5->(DbGoTop())
 
-		If (VX5->(DbSeek(xFilial("VX5")+"Z08"+(cAliasTMP)->VX5_CODIGO)))
+		If (VX5->(DbSeek(xFilial("VX5")+"Z08"+(cAliasTMP)->VX5_CODIGO))) // Z08 = Acréscimo
 			If (RecLock(cAliasTMP, .F.))
             (cAliasTMP)->PACRESC := VX5->VX5_DESCRI
 				(cAliasTMP)->(MsUnlock())
@@ -292,7 +292,7 @@ Private oBrowse 		:= FWMBrowse():New()
 		VX5->(DbSetOrder(1))
 		VX5->(DbGoTop())
 
-		If (VX5->(DbSeek(xFilial("VX5")+"Z09"+(cAliasTMP)->VX5_CODIGO)))
+		If (VX5->(DbSeek(xFilial("VX5")+"Z09"+(cAliasTMP)->VX5_CODIGO))) // Z09 = Decréscimo
 			If (RecLock(cAliasTMP, .F.))
             (cAliasTMP)->PDECRES := VX5->VX5_DESCRI
 				(cAliasTMP)->(MsUnlock())
