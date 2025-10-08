@@ -38,6 +38,7 @@ Begin Sequence
 	//³ Parametro: GETF_LOCALFLOPPY - Inclui o floppy drive local.   ³
 	//³            GETF_LOCALHARD - Inclui o Harddisk local.         ³
 
+
 	If MsgYesNo("Confirma a Geração e Envio das Tabelas de Preço por UF para a Sefaz ?")
 		//MSAguarde( { || fGeraXml(_cDir) }, "Aguarde!", "Gerando arquivo(s) ...", .F. )
     	FwMsgRun(,{ || FGeraXml(_cDir) }, "Aguarde!", "Gerando arquivo(s)")  
