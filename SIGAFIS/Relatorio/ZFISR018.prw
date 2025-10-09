@@ -97,8 +97,8 @@ Static Function fGeraExcel()
     cQryDad += "        SF1.F1_FILIAL     AS FILIAL "                           + CRLF
     cQryDad += "        , SA2.A2_CGC      AS CNPJ "                             + CRLF
     cQryDad += "        , SA2.A2_INSCR    AS INS_EST "                          + CRLF
-    cQryDad += "        , SA2.A2_COD      AS CODIGO "                           + CRLF  
-    cQryDad += "        , SA2.A2_LOJA     AS LOJA "                             + CRLF       
+    cQryDad += "        , SF3.F3_CLIEFOR  AS CODIGO "                           + CRLF  
+    cQryDad += "        , SF3.F3_LOJA     AS LOJA "                             + CRLF       
     cQryDad += "        , SA2.A2_NOME     AS FORNECEDOR "                       + CRLF
     cQryDad += "        , SF1.F1_EST      AS ESTADO "                           + CRLF
     cQryDad += "        , SF1.F1_DOC      AS NOTA_FISCAL "                      + CRLF 
@@ -579,14 +579,14 @@ Static Function VerCli(cCliente,cLoja)
 
 	_cQy := " SELECT A1_COD,A1_LOJA,A1_NOME,A1_CGC,A1_INSCR" 
 	_cQy += "  FROM " + RetSQLName("SA1") 
-	_cQy += " WHERE D_E_L_E_T_ <> ' ' " 
+	_cQy += " WHERE D_E_L_E_T_ = ' ' " 
 	_cQy += " AND A1_FILIAL = '"    + xfilial('SA1')  + "' " 
 	_cQy += " AND A1_COD = '"       + cCliente + "' " 
     _cQy += " AND A1_LOJA = '"      + cLoja    + "' "  
 
 	TcQuery _cQy new Alias (_cAlias)
 
-    IF !EOF()
+    IF (_cAlias)->(!EOF())
         cCliFor := (_cAlias)->A1_NOME
         cCGC	:= (_cAlias)->A1_CGC 
         cCodigo := (_cAlias)->A1_COD  
