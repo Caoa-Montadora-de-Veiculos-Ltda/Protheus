@@ -1948,47 +1948,42 @@ Pedido emergencial, por causa de falta de programac�o da concessionaria, sera co
 [15:10, 22/11/2021] Ze Totvs sigapec: aplicaria 5%
 */
 User Function XOZPECDA()  
-	//Local _cTipoPedSeg  := SuperGetMV( "CMV_PEC010"  ,,"005" )   //Parâmetro para indicação de utilização do programa tendo como Default Verdadeiro, não é necessário a criação do mesmo
-	//Local _cTipoPedEme  := SuperGetMV( "CMV_PEC011"  ,,"003" )   //Parâmetro para indicação de utilização do programa tendo como Default Verdadeiro, não é necessário a criação do mesmo
+
 	Local _cTipoPed		:= ""
-	Local _nPercent 	:= 0
+	Local _nPercentAcr 	:= 0
+	Local _nPercentDes	:= 0 
 	Local _lRet			:= .T.
-	Local _lAcr 		:= .F.
+	Local _lRetAcre		:= .T.
+	Local _lRetDesc		:= .T.
 
 	Begin Sequence
 
 		_cTipoPed := AllTrim(VS1->VS1_XTPPED)
 
-		/*
-		If AllTrim(VS1->VS1_XTPPED) == AllTrim(_cTipoPedSeg)
-			_lRet := XOSEGUDESC()
-		ElseIf AllTrim(VS1->VS1_XTPPED) == AllTrim(_cTipoPedEme)
-			_lRet := XOEMERGACR()
-		EndIf
-		*/
-
 		DbSelectArea("VX5")
 		VX5->(DbSetOrder(1))
 
-		If (VX5->(DbSeek(xFilial("VX5")+"Z08"+_cTipoPed))) // Z08 = Acrescimo
+		If (VX5->(DbSeek(xFilial("VX5")+"Z08"+_cTipoPed)))	// Z08 = Acrescimo
 
-			_nPercent := val(AllTrim(VX5->VX5_DESCRI))
-			_lAcr := .T.
+			_nPercentAcr := val(AllTrim(VX5->VX5_DESCRI))
 
-		ElseIf (VX5->(DbSeek(xFilial("VX5")+"Z09"+_cTipoPed))) .AND. _nPercent == 0 // Z09 = Desconto
+			If _nPercentAcr > 0
+				_lRetAcre := XOEMERGACR(_nPercentAcr)
+			EndIf
+
+		EndIf
+
+		If (VX5->(DbSeek(xFilial("VX5")+"Z09"+_cTipoPed)))	// Z09 = Desconto
 		
-			_nPercent := val(AllTrim(VX5->VX5_DESCRI))
-			_lAcr := .F.
+			_nPercentDes := val(AllTrim(VX5->VX5_DESCRI))
+
+			If _nPercentDes > 0
+				_lRetDesc := XOSEGUDESC(_nPercentDes)
+			EndIf
 
 		EndIf
 
-		If _lAcr .AND. _nPercent > 0
-			_lRet := XOEMERGACR(_nPercent)
-		ElseIf !_lAcr .AND. _nPercent > 0
-			_lRet := XOSEGUDESC(_nPercent)
-		Else
-			_lRet := .T.
-		EndIf
+		_lRet := _lRetAcre .AND. _lRetDesc
 
 		VX5->(DbCloseArea())
 
@@ -1998,7 +1993,7 @@ Return _lRet
 
 
 /*/{Protheus.doc} XOSEGUDESC
-Responsavel por Aplicar desconto quando o tipo de pedido for Seguradora
+Responsavel por Aplicar desconto
 @author 	DAC-Denilso
 @since 		23/11/2021
 @version 	undefined
@@ -2014,49 +2009,9 @@ Responsavel por Aplicar desconto quando o tipo de pedido for Seguradora
 Static Function XOSEGUDESC(_nPercent)
 
 	Local _nPerc 		:= _nPercent //SuperGetMV( "CMV_PEC012"  ,,5 )   //Parâmetro para indicação de utilização do programa tendo como Default Verdadeiro, não é necessário a criação do mesmo
-	//Local _cAliasPesq	:= GetNextAlias()   
 	Local _lRet			:= .T.
-	//Local _nValorUnit	:= 0
-	//Local _nTotal		:= 0 
 
 	Begin Sequence
-		/*
-		BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
-
-			SELECT 	VS3.R_E_C_N_O_ AS NREGVS3
-			FROM  %Table:VS3% VS3			
-			WHERE 	VS3.VS3_FILIAL  = %xFilial:VS3%
-				AND VS3.VS3_NUMORC	= %Exp:VS1->VS1_NUMORC% 
-				AND VS3.%notDel%
-
-		EndSQL	
-
-		If (_cAliasPesq)->(Eof())
-			Aadd(_aMensAglu,"n�o encontrado itens para efetuar desconto Seguradora, n�o foi aplicado desconto !")
-			_lRet := .F.
-			Break
-		EndIf
-		While (_cAliasPesq)->(!Eof())
-			VS3->(DbGoto((_cAliasPesq)->NREGVS3))
-			_nValorUnit := 0
-			//Sera aplicadoo direto
-			_nValorUnit	:= U_XOFUNVTB(VS1->VS1_CLIFAT, VS1->VS1_LOJA, VS3->VS3_CODITE)
-			_nTotal		:= VS3->VS3_QTDITE * _nValorUnit
-			If _nValorUnit <= 0
-				Aadd(_aMensAglu,"n�o encontrado tabela de preco para o item " +VS3->VS3_CODITE+ " para efetuar desconto Seguradora, n�o foi aplicado desconto !")
-				_lRet := .F.
-				Break
-			EndIf
-			RecLock("VS3",.F.)
-			VS3->VS3_PERDES := _nPerc
-			VS3->VS3_VALPEC := _nValorUnit
-			VS3->VS3_VALDES := (_nTotal * VS3->VS3_PERDES /100)
-			VS3->VS3_VALTOT := _nTotal - VS3->VS3_VALDES
-			VS3->(MsUnlock())
-			Aadd(_aMensAglu,"Aplicado desconto "+StrZero(_nPerc,3)+" no produto "+AllTrim(VS3->VS3_CODITE)+" referente Seguradora !")
-			(_cAliasPesq)->(DbSkip())
-		EndDo
-		*/	
 
 		If RecLock("VS1",.F.)
 			VS1->VS1_PERDES := _nPerc
@@ -2070,17 +2025,12 @@ Static Function XOSEGUDESC(_nPercent)
 		EndIf
 
 	End Sequence	
-	/*
-	If Select((_cAliasPesq)) <> 0
-		(_cAliasPesq)->(DbCloseArea())
-		Ferase(_cAliasPesq+GetDBExtension())
-	Endif 
-	*/
+
 Return _lRet
 
 
-/*/{Protheus.doc} XOSEGUDESC
-Responsavel por Aplicar acrescimo quando o tipo de pedido for Emergencial
+/*/{Protheus.doc} XOEMERGACR
+Responsavel por Aplicar acrescimo
 @author 	DAC-Denilso
 @since 		23/11/2021
 @version 	undefined
@@ -2096,54 +2046,9 @@ Responsavel por Aplicar acrescimo quando o tipo de pedido for Emergencial
 Static Function XOEMERGACR(_nPercent)
 
 	Local _nPerc 		:= _nPercent //SuperGetMV( "CMV_PEC013"  ,,5 )   //Parâmetro para indicação de utilização do programa tendo como Default Verdadeiro, não é necessário a criação do mesmo
-	//Local _cAliasPesq	:= GetNextAlias()   
 	Local _lRet			:= .T.
-	//Local _nValorUnit	:= 0
-	//Local _nTotal		:= 0 
 
 	Begin Sequence
-		/*
-		BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
-			SELECT 	VS3.R_E_C_N_O_ AS NREGVS3
-			FROM  %Table:VS3% VS3			
-			WHERE 	VS3.VS3_FILIAL  = %xFilial:VS3%
-				AND VS3.VS3_NUMORC	= %Exp:VS1->VS1_NUMORC% 
-				AND VS3.%notDel%
-		EndSQL	
-
-		If (_cAliasPesq)->(Eof())
-			Aadd(_aMensAglu,"n�o encontrado itens para efetuar acrescimo Emergencial, n�o foi aplicado acrescimo !")
-			_lRet := .F.
-			Break
-		EndIf
-
-		While (_cAliasPesq)->(!Eof())
-			VS3->(DbGoto((_cAliasPesq)->NREGVS3))
-			//Sera aplicadoo direto
-			_nValorUnit := 0
-			_nValorUnit	:= U_XOFUNVTB(VS1->VS1_CLIFAT, VS1->VS1_LOJA, VS3->VS3_CODITE)
-			If _nValorUnit <= 0
-				Aadd(_aMensAglu,"n�o encontrado tabela de preco para o item " +VS3->VS3_CODITE+ " para efetuar acrescimo Emergencial, n�o foi aplicado acréscimo !")
-				_lRet := .F.
-				Break
-			EndIf
-			RecLock("VS3",.F.)
-			_nValorUnit		:= _nValorUnit * (1+(_nPerc / 100))
-			_nTotal			:= VS3->VS3_QTDITE * _nValorUnit 
-			//---DAC Verificar a necessidade de se criar campo para percentual e valor de acrescimo na VS3
-			VS3->VS3_VALPEC :=  _nValorUnit
-			//---DAC verificar se podera dar desconto quando temos um acréscimo
-			If VS3->VS3_PERDES > 0
-				VS3->VS3_VALDES := (_nTotal * VS3->VS3_PERDES /100)
-				VS3->VS3_VALTOT := _nTotal - VS3->VS3_VALDES
-			Else 
-				VS3->VS3_VALTOT := _nTotal 
-			EndIf
-			VS3->(MsUnlock())
-			Aadd(_aMensAglu,"Aplicado acrescimo "+StrZero(_nPerc,3)+" no produto "+AllTrim(VS3->VS3_CODITE)+" referente Emergencial !")
-			(_cAliasPesq)->(DbSkip())
-		EndDo	
-		*/	
 
 		If RecLock("VS1",.F.)
 			VS1->VS1_XPORAC := _nPerc
@@ -2157,12 +2062,7 @@ Static Function XOEMERGACR(_nPercent)
 		EndIf
 
 	End Sequence		
-	/*
-	If Select((_cAliasPesq)) <> 0
-		(_cAliasPesq)->(DbCloseArea())
-		Ferase(_cAliasPesq+GetDBExtension())
-	Endif 
-	*/
+
 Return _lRet
 
 /*/{Protheus.doc} XGERPIK2
