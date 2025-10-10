@@ -73,8 +73,8 @@ Private oBrowse 		:= FWMBrowse():New()
    AAdd( aStruct , { "CO3" , "CO3_RANK"   , "C"    , "Rank Prioridade"       , TamSX3("CO3_RANK"  )[01] , TamSX3("CO3_RANK"  )[02] ,        , .T.    } ) //Rank Prioridade
    AAdd( aStruct , { "AB8" , "AB8_LOCAL"  , "C"    , "Cons. Arm. 02"         , TamSX3("AB8_LOCAL" )[01] , TamSX3("AB8_LOCAL" )[02] ,        , .T.    } ) //Armazem Picking
    AAdd( aStruct , { "AA3" , "AA3_STAANT" , "C"    , "Cod. Integração RGLOG" , TamSX3("AA3_STAANT")[01] , TamSX3("AA3_STAANT")[02] ,        , .T.    } ) //Codigo de Integração RGLOG
-   AAdd( aStruct , { ""    , "PACRESC"    , "C"    , "% Acres Emerg"         , 03                       , 00                       ,"999"   , .T.    } ) //Codigo de Integração RGLOG
-   AAdd( aStruct , { ""    , "PDECRES"    , "C"    , "% Desc Seguro"         , 03                       , 00                       ,"999"   , .T.    } ) //Codigo de Integração RGLOG
+   AAdd( aStruct , { ""    , "PACRESC"    , "C"    , "% Acrescimo"           , 03                       , 00                       ,"999"   , .T.    } ) //Codigo de Integração RGLOG
+   AAdd( aStruct , { ""    , "PDECRES"    , "C"    , "% Desconto"            , 03                       , 00                       ,"999"   , .T.    } ) //Codigo de Integração RGLOG
 
    //Set Columns
 	aBrow	:= {}	// Apresenta no Browse
@@ -513,7 +513,7 @@ Begin Sequence
       Endif
 
 	   _nLin += 15
-	   @ _nLin, 13 SAY '% - Acres Emer:' PIXEL Of _oDlg  PIXEL //FONT _oCourierNw
+	   @ _nLin, 13 SAY '% - Acrescimo:' PIXEL Of _oDlg  PIXEL //FONT _oCourierNw
       IF _nOpcx == 1 .or. _nOpcx == 2
          @ _nLin, 100 MSGET _nAcrsEmer picture "999" WHEN .T. SIZE 75, 08 pixel   Of _oDlg PIXEL //FONT _oCourierNw
       Else
@@ -521,7 +521,7 @@ Begin Sequence
       Endif
 
 	   _nLin += 15
-	   @ _nLin, 13 SAY '% - Desc Seguro:' PIXEL Of _oDlg  PIXEL //FONT _oCourierNw
+	   @ _nLin, 13 SAY '% - Desconto:' PIXEL Of _oDlg  PIXEL //FONT _oCourierNw
       IF _nOpcx == 1 .or. _nOpcx == 2
          @ _nLin, 100 MSGET _nDesSeg picture "999" WHEN .T. SIZE 75, 08 pixel   Of _oDlg PIXEL //FONT _oCourierNw
       Else

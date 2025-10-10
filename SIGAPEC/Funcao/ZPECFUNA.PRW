@@ -1972,12 +1972,12 @@ User Function XOZPECDA()
 
 		If (VX5->(DbSeek(xFilial("VX5")+"Z08"+_cTipoPed))) // Z08 = Acrescimo
 
-			_nPercent := VX5->VX5_DESCRI
+			_nPercent := val(AllTrim(VX5->VX5_DESCRI))
 			_lAcr := .T.
 
 		ElseIf (VX5->(DbSeek(xFilial("VX5")+"Z09"+_cTipoPed))) .AND. _nPercent == 0 // Z09 = Desconto
 		
-			_nPercent := VX5->VX5_DESCRI
+			_nPercent := val(AllTrim(VX5->VX5_DESCRI))
 			_lAcr := .F.
 
 		EndIf
