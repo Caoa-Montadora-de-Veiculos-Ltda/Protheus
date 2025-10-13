@@ -38,6 +38,7 @@ Begin Sequence
 	//³ Parametro: GETF_LOCALFLOPPY - Inclui o floppy drive local.   ³
 	//³            GETF_LOCALHARD - Inclui o Harddisk local.         ³
 
+
 	If MsgYesNo("Confirma a Geração e Envio das Tabelas de Preço por UF para a Sefaz ?")
 		//MSAguarde( { || fGeraXml(_cDir) }, "Aguarde!", "Gerando arquivo(s) ...", .F. )
     	FwMsgRun(,{ || FGeraXml(_cDir) }, "Aguarde!", "Gerando arquivo(s)")  
@@ -274,14 +275,15 @@ Begin Sequence
 		//Inicio a Gravação do XML
 		_aTexto := Aclone({})
 		
-		Aadd(_aTexto,{"<enviPSCF>"})
-		Aadd(_aTexto,{"    <versao>",_cVersao,"</versao>"})
+		Aadd(_aTexto,{'<enviPSCF versao="1.0">'})
+		//Aadd(_aTexto,{"    <versao>",_cVersao,"</versao>"})
 		Aadd(_aTexto,{"    <dadosDeclarante>"})
 		Aadd(_aTexto,{"        <CNPJ>",_cCgc,"</CNPJ>"})
 		Aadd(_aTexto,{"        <IEST>",_aTabUF[_nPos,4],"</IEST>"})	//inscrição estadual
 		Aadd(_aTexto,{"        <razaoSocial>",_cNome,"</razaoSocial>"})
 		Aadd(_aTexto,{"    </dadosDeclarante>"})
-		
+		Aadd(_aTexto,{"    <listaProdutos>"})
+
 		If !FGravaXML(_nHandle,_aTexto)
 			_lAbortou := .T.
 			Break
@@ -290,41 +292,39 @@ Begin Sequence
 		_aTabUF[_nPos][3] := .T.  //Atualizo para informação como enviada
 		//Enviar as tabelas de acordo com o select realizado anteriormente
 		(_cAliasPesq)->(DbGotop())
-		
+
 		While (_cAliasPesq)->(!Eof())
 
 			_cTpComb 	:= DeParaComb( (_cAliasPesq)->VV2_COMVEI )
 			
 			//Necessario fazer esta seleção pois o mesmo pega do ultimo e anterior
 			_aTabVVP 	:= FPESQVVP(_cAliasPesq)
-			_cPreco  	:= AllTrim(Str(Int(_aTabVVP[Len(_aTabVVP),1])))
+			_cPreco  	:= Int(_aTabVVP[Len(_aTabVVP),1])
 			_cIniTra 	:= Transform(DtoS(_aTabVVP[Len(_aTabVVP)  ,2]),"@R XXXX-XX-XX")
 			_cIniAnt 	:= Transform(DtoS(_aTabVVP[Len(_aTabVVP)-1,2]),"@R XXXX-XX-XX")
 
 			// carrego xml
 			_aTexto := Aclone({})
-			Aadd(_aTexto,{"    <listaProdutos>"})
-			Aadd(_aTexto,{"        <produto>" })
-			Aadd(_aTexto,{"            <VA_AC>"             ,AllTrim( _cTipo )                                                      ,"</VA_AC>"             })
-			Aadd(_aTexto,{"            <cProd>"             ,Alltrim((_cAliasPesq)->VVP_MODVEI) + Alltrim((_cAliasPesq)->VVP_SEGMOD),"</cProd>"             })
-			Aadd(_aTexto,{"            <xProd>"             ,AllTrim( (_cAliasPesq)->VV2_DESMOD )                                   ,"</xProd>"             })
-			Aadd(_aTexto,{"            <pot>"               ,AllTrim(Transform( (_cAliasPesq)->VV2_POTMOT,"@E 999,999,999.9") )     ,"</pot>"               })
-			Aadd(_aTexto,{"            <cilin>"             ,AllTrim(Transform( (_cAliasPesq)->VV2_CILMOT,"@E 999,999,999.9") )     ,"</cilin>"             })
-			Aadd(_aTexto,{"            <tpComb>"            ,AllTrim( _cTpComb )                                                    ,"</tpComb>"            })
-			Aadd(_aTexto,{"            <CEST>"              ,AllTrim( (_cAliasPesq)->B1_CEST )                                      ,"</CEST>"              })
-			Aadd(_aTexto,{"            <NCM>"               ,AllTrim( (_cAliasPesq)->B1_POSIPI )                                    ,"</NCM>"               })
-			Aadd(_aTexto,{"            <cEAN>"              ,AllTrim( _cEan)                                                        ,"</cEAN>"              })
-			Aadd(_aTexto,{"            <cEANTrib>"          ,AllTrim( _cEanTrib )                                                   ,"</cEANTrib>"          })
-			Aadd(_aTexto,{"            <uCom>"              ,AllTrim( _cUniMed )                                                    ,"</uCom>"              })
-			Aadd(_aTexto,{"            <uTrib>"             ,AllTrim( _cUniTrib )                                                   ,"</uTrib>"             })
-			Aadd(_aTexto,{"            <anoMod>"            ,AllTrim(Subs( (_cAliasPesq)->VVP_FABMOD,5,4) )                         ,"</anoMod>"            })
-			Aadd(_aTexto,{"            <anoFab>"            ,AllTrim(Subs( (_cAliasPesq)->VVP_FABMOD,1,4) )                         ,"</anoFab>"            })
-			Aadd(_aTexto,{"            <cUF>"               ,AllTrim( _aTabUF[_nPos,1] )                                            ,"</cUF>"               })
-			Aadd(_aTexto,{"            <vuntrib>"           ,AllTrim( _cPreco )                                                     ,"</vuntrib>"           })
-			Aadd(_aTexto,{"            <INIC_TRAB>"         ,AllTrim( _cIniTra )                                                    ,"</INIC_TRAB>"         })
-			Aadd(_aTexto,{"            <INIC_TRAB_ANTERIOR>",AllTrim( _cIniAnt )                                                    ,"</INIC_TRAB_ANTERIOR>"})
+			Aadd(_aTexto,{"        <produto>"                                                                                                               })
+			Aadd(_aTexto,{"            <VA_AC>"            , AllTrim( _cTipo )                                                      ,"</VA_AC>"             })
+			Aadd(_aTexto,{"            <cProd>"            , Alltrim((_cAliasPesq)->VVP_MODVEI) + Alltrim((_cAliasPesq)->VVP_SEGMOD),"</cProd>"             })
+			Aadd(_aTexto,{"            <xProd>"            , AllTrim( (_cAliasPesq)->VV2_DESMOD )                                   ,"</xProd>"             })
+			Aadd(_aTexto,{"            <pot>"              , fFormatNum((_cAliasPesq)->VV2_POTMOT, 0)                               ,"</pot>"               })
+			Aadd(_aTexto,{"            <cilin>"            , fFormatNum((_cAliasPesq)->VV2_CILMOT, 0)                               ,"</cilin>"             })
+			Aadd(_aTexto,{"            <tpComb>"           , AllTrim( _cTpComb )                                                    ,"</tpComb>"            })
+			Aadd(_aTexto,{"            <CEST>"             , AllTrim( (_cAliasPesq)->B1_CEST )                                      ,"</CEST>"              })
+			Aadd(_aTexto,{"            <NCM>"              , AllTrim( (_cAliasPesq)->B1_POSIPI )                                    ,"</NCM>"               })
+			Aadd(_aTexto,{"            <cEAN>"             , AllTrim( _cEan)                                                        ,"</cEAN>"              })
+			Aadd(_aTexto,{"            <cEANTrib>"         , AllTrim( _cEanTrib )                                                   ,"</cEANTrib>"          })
+			Aadd(_aTexto,{"            <uCom>"             , AllTrim( _cUniMed )                                                    ,"</uCom>"              })
+			Aadd(_aTexto,{"            <uTrib>"            , AllTrim( _cUniTrib )                                                   ,"</uTrib>"             })
+			Aadd(_aTexto,{"            <anoMod>"           , AllTrim(Subs( (_cAliasPesq)->VVP_FABMOD,5,4) )                         ,"</anoMod>"            })
+			Aadd(_aTexto,{"            <anoFab>"           , AllTrim(Subs( (_cAliasPesq)->VVP_FABMOD,1,4) )                         ,"</anoFab>"            })
+			Aadd(_aTexto,{"            <cUF>"              , AllTrim( _aTabUF[_nPos,1] )                                            ,"</cUF>"               })
+			Aadd(_aTexto,{"            <vUnTrib>"          , fFormatNum(_cPreco, 2)                                                 ,"</vUnTrib>"           })
+			Aadd(_aTexto,{"            <INIC_TAB>"         , AllTrim( _cIniTra )                                                    ,"</INIC_TAB>"          })
+			Aadd(_aTexto,{"            <INIC_TAB_ANTERIOR>", AllTrim( _cIniAnt )                                                    ,"</INIC_TAB_ANTERIOR>" })
 			Aadd(_aTexto,{"        </produto>"})
-			Aadd(_aTexto,{"    </listaProdutos>"})
 
 			If !FGravaXML(_nHandle,_aTexto)
 				_lAbortou := .T.
@@ -332,6 +332,13 @@ Begin Sequence
 			Endif
 			(_cAliasPesq)->(DbSkip())
 		EndDo
+
+		//Grava tag final do xml
+		If !FGravaXML(_nHandle, {{"    </listaProdutos>"}})
+			_lAbortou := .T.
+			Break
+		EndI
+
 		//Grava tag final do xml
 		If !FGravaXML(_nHandle,{{"</enviPSCF>"}})
 			_lAbortou := .T.
@@ -385,8 +392,8 @@ Rdmake 		Responsável por Localizar os dois ultimos lançamentos de valores na tab
 Static Function FPESQVVP(_cAliasPesq)  
 Local _cAliasTab   := GetNextAlias()
 Local _aTabRet	:= {}
-Local _aTab     := {}
-Local _nPos
+//Local _aTab     := {}
+//Local _nPos
 Default _cAliasPesq := ""
 
 If empty(_cAliasPesq)
@@ -732,3 +739,16 @@ Local cQryT3    as Character
 	(cQryT3)->(dbCloseArea())
  
 Return .t.
+
+Static Function fFormatNum(nValor, nCasas)
+
+	Local cRet := ""
+
+	If nCasas == 0
+		cRet := AllTrim(Str(Int(nValor)))
+	Else
+		cRet := AllTrim(Transform(nValor,"@R 9999999999."+Replicate("9",nCasas)))
+	EndIf
+
+	cRet := StrTran(cRet,",","")
+Return(cRet)
