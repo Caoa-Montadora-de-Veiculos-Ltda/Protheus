@@ -146,7 +146,7 @@ Local _lRet 		:= .F.
 Local _lNovo    	:= .T.
 Local _cCodSegmento := AllTrim(SuperGetMV("CMV_JSA101",.F.,"06"))  			//"06 - PADR?O"  //C?digo do Segmento Cliente
 Local _cConta 		:= AllTrim(SuperGetMV("CMV_JSA102",.F.,"1120101001"))  	//Conta Contabil Padr?o
-Local _cGrpTrib     := AllTrim(SuperGetMV("CMV_JSA103",.F.,""))  			//Grupo de Tributa??o Padr?o - Solicitado Montilha deixar em branco DAC 17/07/2024
+Local _cGrpTrib     //:= AllTrim(SuperGetMV("CMV_JSA103",.F.,""))  			//Grupo de Tributa??o Padr?o - Solicitado Montilha deixar em branco DAC 17/07/2024
 Local _cWhere		:= ""
 //Local _cGrpTrib     := AllTrim(SuperGetMV("CMV_JSA103",.F.,"FID"))  		//Grupo de Tributa??o Padr?o
 
@@ -163,6 +163,8 @@ Local _cCodBancen
 Local _cContrib
 Local _cReduzido
 Local _cTipoCli
+Local _dDataNasc
+Local _cCNPJNome
 
 Local _oSA1Mod
 Local _aErro
@@ -196,18 +198,18 @@ Begin Sequence
 
     If SA1->( dbSeek( xFilial("SA1")+Padr( AllTrim(_cCnPjCpf), TamSX3("A1_CGC")[1] ) ) ) //J? existe o CNPJ cadastrado, somente altera
 		//Alterção Luiz Ferreira - INC0133773 - Não permite alteração dos dados do cliente
-		U_ZRETMsgJson("ok","Não é permitido alteração de cadastro de cliente")
-		Break
-		/*
+		//U_ZRETMsgJson("ok","Não é permitido alteração de cadastro de cliente")
+		//Break
+
 		_cCodCli	:= SA1->A1_COD
 		_cLoja		:= SA1->A1_LOJA
 		_cBloqueio  := SA1->A1_MSBLQL
 		_lNovo      := .F.
 		_cConta 	:= IIf(Empty(SA1->A1_CONTA),AllTrim(SuperGetMV("CMV_JSA102",.F.,"1120101001")), SA1->A1_CONTA)
-		_cContrib   := IIf(Empty(SA1->A1_CONTRIB),"1", SA1->A1_CONTRIB)
+		//_cContrib   := IIf(Empty(SA1->A1_CONTRIB),"1", SA1->A1_CONTRIB)
 		//_cGrpTrib   := IIf(Empty(SA1->A1_GRPTRIB),AllTrim(SuperGetMV("CMV_JSA103",.F.,"FID")), SA1->A1_GRPTRIB) 
-		_cGrpTrib   := SA1->A1_GRPTRIB 
-		*/
+		//_cGrpTrib   := SA1->A1_GRPTRIB 
+
 	Else
 		If Select( (_cAliasPesq) ) > 0
 			(_cAliasPesq)->(DbCloseArea())
@@ -280,7 +282,7 @@ Begin Sequence
 
 		_cBloqueio  := "1"
 		_lNovo      := .T.
-		_cContrib   := "1"   //Verificar se ? exporta??o testar quem ? contribuinte 
+		//_cContrib   := "1"   //Verificar se ? exporta??o testar quem ? contribuinte 
 		//(_cAliasPesq)->(DbCloseArea())
 	EndIf
 
@@ -288,7 +290,19 @@ Begin Sequence
 	_cIERG 		:= AllTrim(_oJson:GetJsonText("ierg"))
 	_cEndereco	:= FwNoAccent(Upper(AllTrim(_oJson:GetJsonText("endereco"))))  //+ If(!Empty(_oJson:GetJsonText("endnum")) , ", "+ AllTrim(_oJson:GetJsonText("endnum")),"" )
 	_cReduzido 	:= FwNoAccent(Upper(AllTrim(_oJson:GetJsonText("reduzido"))))
-	_cTipoCli 	:= Upper(AllTrim(_oJson:GetJsonText("tipocli")))	
+	_cTipoCli 	:= Upper(AllTrim(_oJson:GetJsonText("tipocli")))
+	_cGrpTrib	:= AllTrim(_oJson:GetJsonText("cdtipopedido"))	// GAP468 - Grupo Tributario
+	Do Case
+		Case _cGrpTrib == "02"
+			_cGrpTrib := "PCD"	// GAP468 - PCD - Isenção de IPI e ICMS | PCD - Isenção de IPI e ICMS com Condutor
+		Case _cGrpTrib == "03"
+			_cGrpTrib := "PCI"	// GAP468 - PCD - Isenção de IPI com Condutor | PCD - Isenção de IPI
+		Case _cGrpTrib == "05"
+			_cGrpTrib := "TAX"	// GAP468 - Táxi - Isenção de IPI e ICMS | Taxi - Isenção de IPI
+	End Case
+	_cContrib	:= AllTrim(_oJson:GetJsonText("contribuinte"))			// GAP468 - Contribuinte
+	_dDataNasc	:= cToD(AllTrim(_oJson:GetJsonText("datanascimento")))	// GAP468 - Data Nascimento
+	_cCNPJNome	:= AllTrim(_oJson:GetJsonText("cnpjnomeada"))			// GAP468 - CNPJ Nomeada
 	//Caso nao tenha enviado nome reduzido reproduzo o nome
 	If Empty(_cReduzido) .Or. _cReduzido == "NULL"
 		_cReduzido 	:= FwNoAccent(Substr(Upper(AllTrim(_oJson:GetJsonText("nome"))),1,20))
@@ -345,9 +359,11 @@ Begin Sequence
 	ZRESTSA1Alterados(  "A1_DDD"		, AllTrim(_oJson:GetJsonText("ddd"))        		, @_oSA1Mod, @_aAlterado, _lNovo )   // DDD               
 	ZRESTSA1Alterados(  "A1_TEL"		, AllTrim(_oJson:GetJsonText("fone"))   			, @_oSA1Mod, @_aAlterado, _lNovo )   // Fone              
 	ZRESTSA1Alterados(  "A1_CONTATO"	, FwNoAccent(Upper(AllTrim(_oJson:GetJsonText("contato"))))		, @_oSA1Mod, @_aAlterado, _lNovo )   // Contato           
-	ZRESTSA1Alterados(  "A1_CONTA"		,_cConta   											, @_oSA1Mod, @_aAlterado, _lNovo )   // Conta contabil               
-	ZRESTSA1Alterados(  "A1_GRPTRIB"	,_cGrpTrib    										, @_oSA1Mod, @_aAlterado, _lNovo )   // Grupo de tributa??o          
-	ZRESTSA1Alterados(  "A1_CONTRIB"	,_cContrib    										, @_oSA1Mod, @_aAlterado, _lNovo )   // Contribuinte Sim N?o         
+	ZRESTSA1Alterados(  "A1_CONTA"		, _cConta   										, @_oSA1Mod, @_aAlterado, _lNovo )   // Conta contabil               
+	ZRESTSA1Alterados(  "A1_GRPTRIB"	, _cGrpTrib    										, @_oSA1Mod, @_aAlterado, _lNovo )   // Grupo de tributa??o          
+	ZRESTSA1Alterados(  "A1_CONTRIB"	, _cContrib    										, @_oSA1Mod, @_aAlterado, _lNovo )   // Contribuinte Sim N?o         
+	ZRESTSA1Alterados(  "A1_DTNASC"		, _dDataNasc										, @_oSA1Mod, @_aAlterado, _lNovo )   // Data Nascimento
+	ZRESTSA1Alterados(  "A1_XCNPJV"		, _cCNPJNome										, @_oSA1Mod, @_aAlterado, _lNovo )   // CNPJ Nomeada
 	If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
 		ZRESTSA1Alterados(  "A1_XINTEG"		,"X"	        									, @_oSA1Mod, @_aAlterado, _lNovo )   // Registro Integrado S=Integra RgLog;N=Nao Integra RgLog;X=Integrado RgLog                                                                                    
 	EndIf
@@ -410,9 +426,9 @@ If _lRet
 			Endif	
 		EndIf
 		If _lNovo
-			SA1->A1_CONTA	:= ""
-			SA1->A1_GRPTRIB	:= ""
-			SA1->A1_CONTRIB	:= ""
+			SA1->A1_CONTA	:= _cConta	 //"" GAP468 - Conta Contabil
+			SA1->A1_GRPTRIB	:= _cGrpTrib //"" GAP468 - Grupo Tributario
+			SA1->A1_CONTRIB	:= _cContrib //"1" GAP468 - Contribuinte
 			SA1->A1_MSBLQL	:= "1"	//deixar bloqueado ap?s o recebimento
 		Endif
 		SA1->(MsUnlock())
