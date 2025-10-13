@@ -183,7 +183,7 @@ Begin Sequence
 	_cCnPjCpf	:= AllTrim(_oJson:GetJsonText("cnpjcpf"))  
 
 	//Fun??o para retorno de c?digos, verificar se existem pais estado e municipio, indiferente do cliente ser ou nao cadastrdos estas informa??es tem que estar fornecidas corretamente
-	If !ZRESTSA1Valida(_oJson, @_cCodMun, @_cMunicipio, @_cCodPais, @_cCodBancen)
+	If !ZRESTSA1Valida(_oJson, @_cCodMun, @_cMunicipio, @_cCodPais, @_cCodBancen, @_cCNPJNome)
 		Break
 	Endif
 
@@ -280,7 +280,7 @@ Begin Sequence
 			_cLoja		:= Soma1((_cAliasPesq)->LOJA)	
 		Endif
 
-		_cBloqueio  := "1"
+		_cBloqueio  := AllTrim(SuperGetMV("CMV_JSA104",.F.,"1")) // GAP468 - Cadastro de cliente ativo, ou inativo? 1 - Inativo 2 - Ativo
 		_lNovo      := .T.
 		//_cContrib   := "1"   //Verificar se ? exporta??o testar quem ? contribuinte 
 		//(_cAliasPesq)->(DbCloseArea())
@@ -300,9 +300,9 @@ Begin Sequence
 		Case _cGrpTrib == "05"
 			_cGrpTrib := "TAX"	// GAP468 - Táxi - Isenção de IPI e ICMS | Taxi - Isenção de IPI
 	End Case
-	_cContrib	:= AllTrim(_oJson:GetJsonText("contribuinte"))			// GAP468 - Contribuinte
-	_dDataNasc	:= cToD(AllTrim(_oJson:GetJsonText("datanascimento")))	// GAP468 - Data Nascimento
-	_cCNPJNome	:= AllTrim(_oJson:GetJsonText("cnpjnomeada"))			// GAP468 - CNPJ Nomeada
+	_cContrib	:= AllTrim(_oJson:GetJsonText("contribuinte"))		// GAP468 - Contribuinte
+	_dDataNasc	:= SToD(AllTrim(_oJson:GetJsonText("datanascimento")))	// GAP468 - Data Nascimento
+	
 	//Caso nao tenha enviado nome reduzido reproduzo o nome
 	If Empty(_cReduzido) .Or. _cReduzido == "NULL"
 		_cReduzido 	:= FwNoAccent(Substr(Upper(AllTrim(_oJson:GetJsonText("nome"))),1,20))
@@ -325,7 +325,7 @@ Begin Sequence
 		ZRESTSA1Alterados(  "A1_MSBLQL"	 	, _cBloqueio 										, @_oSA1Mod, @_aAlterado, _lNovo )   // Bloqueio Sim / N?o   
 	Endif
 	ZRESTSA1Alterados(	"A1_NOME"		, FwNoAccent(Upper(AllTrim(_oJson:GetJsonText("nome"))))	, @_oSA1Mod, @_aAlterado, _lNovo )   // Nome
-	ZRESTSA1Alterados(	"A1_NREDUZ" 	, _cReduzido   												, @_oSA1Mod, @_aAlterado, _lNovo )   //  Nome reduz.
+	//ZRESTSA1Alterados(	"A1_NREDUZ" 	, _cReduzido   												, @_oSA1Mod, @_aAlterado, _lNovo )   //  Nome reduz.
 	ZRESTSA1Alterados(  "A1_END"	 	, _cEndereco   												, @_oSA1Mod, @_aAlterado, _lNovo )   // Endereco
 	ZRESTSA1Alterados(  "A1_BAIRRO" 	, FwNoAccent(Upper(AllTrim(_oJson:GetJsonText("bairro"))))	, @_oSA1Mod, @_aAlterado, _lNovo )   // Bairro
 	_cComplemento :=  FwNoAccent(_oJson:GetJsonText("complemento"))
@@ -425,12 +425,12 @@ If _lRet
 				SA1->A1_XINTEG := "X"
 			Endif	
 		EndIf
-		If _lNovo
-			SA1->A1_CONTA	:= _cConta	 //"" GAP468 - Conta Contabil
-			SA1->A1_GRPTRIB	:= _cGrpTrib //"" GAP468 - Grupo Tributario
-			SA1->A1_CONTRIB	:= _cContrib //"1" GAP468 - Contribuinte
+/*		If _lNovo
+			SA1->A1_CONTA	:= ""
+			SA1->A1_GRPTRIB	:= ""
+			SA1->A1_CONTRIB	:= ""
 			SA1->A1_MSBLQL	:= "1"	//deixar bloqueado ap?s o recebimento
-		Endif
+		Endif*/
 		SA1->(MsUnlock())
 	Endif 
 
@@ -447,7 +447,7 @@ Endif
 Return _lRet 
 
 //Valida campos enviados no REST
-Static Function ZRESTSA1Valida(_oJson, _cCodMun, _cMunicipio, _cCodPais, _cCodBancen)
+Static Function ZRESTSA1Valida(_oJson, _cCodMun, _cMunicipio, _cCodPais, _cCodBancen, _cCNPJNome)
 Local _cAliasPesq   := GetNextAlias()
 Local _lRet := .T.
 Local _cUf			:= Upper(AllTrim(_oJson:GetJsonText("estado")))
@@ -461,6 +461,7 @@ Default _cCodBancen	:= ""
 Begin Sequence 
 	_cCodMun	:= Upper(AllTrim(_oJson:GetJsonText("codmunicipio")))
  	_cCodPais	:= Upper(AllTrim(_oJson:GetJsonText("codpais")))
+	_cCNPJNome	:= AllTrim(_oJson:GetJsonText("cnpjnomeada"))		// GAP468 - CNPJ Nomeada
 
 	//Valido o tipo de Cliente 
 	If Ascan(_aRetX3, { |x| x[2] == _cTipoCli }) == 0
@@ -517,6 +518,21 @@ Begin Sequence
 	SYA->( DbGoto((_cAliasPesq)->NREGSYA) )
 	_cCodPais 	:= SYA->YA_CODGI
 	_cCodBancen	:= "0"+SYA->YA_SISEXP
+
+	(_cAliasPesq)->(DbCloseArea())
+	BeginSql Alias _cAliasPesq
+		SELECT 	SA1.R_E_C_N_O_ AS NREGSA1 
+       	FROM %table:SA1% SA1
+       	WHERE SA1.A1_FILIAL  	= %XFilial:SA1%
+			AND SA1.A1_CGC 		= %Exp:_cCNPJNome%
+		  	AND SA1.%notDel%		  
+	EndSql      
+	//SYA.YA_CODGI, SYA.YA_SISEXP,
+	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGSA1 == 0
+		U_ZRETMsgJson("nomeada","Cadastro da Nomeada "+_cCNPJNome+" nao localizado")
+		_lRet := .F.
+		Break
+	Endif
 End Sequence 
 
 If Select((_cAliasPesq)) <> 0
@@ -620,6 +636,7 @@ Begin Sequence
 	Aadd(_aRet, {407,	"pais"				, .F.	, .T., 	"Pais do Cliente com problemas"})
 	Aadd(_aRet, {408,	"email"				, .F.	, .F., 	"E-mail do Cliente com problemas"})
 	Aadd(_aRet, {409,	"tipocli"			, .F.	, .T., 	"Tipo do Cliente com problemas"})
+	Aadd(_aRet, {410,	"nomeada"			, .F.	, .F., 	"CNPJ Nomeada com problemas"})
 
 	Aadd(_aRet, {600,	"erropad"			, .F.	, .T., 	"nao foi possivel atualizar Cliente"})
 End Sequence
