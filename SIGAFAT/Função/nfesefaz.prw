@@ -4261,7 +4261,7 @@ Else
 			aadd(aNota,SF1->F1_SERIE)
 			aadd(aNota,IIF(Len(SF1->F1_DOC)==6,"000","")+SF1->F1_DOC)
 			aadd(aNota,SF1->F1_EMISSAO)
-			aadd(aNota,cTipo)
+			aadd(aNota,cTipo) 
 			aadd(aNota,SF1->F1_TIPO)
 			aadd(aNota,SF1->F1_HORA)			
 			aadd(aNota,SF1->F1_FORNECE)			

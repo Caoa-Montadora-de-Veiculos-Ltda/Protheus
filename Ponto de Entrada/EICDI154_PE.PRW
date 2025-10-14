@@ -25,12 +25,14 @@ user function EICDI154
 	Local aAreaZZ8  := ZZ8->(GetArea())
 
 	Local cParam 	:= IIF(Type("PARAMIXB") == "A", Upper(PARAMIXB[1]), IIF(Type("PARAMIXB") == "C", Upper(PARAMIXB), ""))
-	Local aDoc 	   := {}
-	Local cErr     := ""
+	Local aDoc 	    := {}
+	Local cErr      := ""
 	Local cChave	:= ""
 	Local nTamLote  := TAMSX3('W8_XLOTE')[1] +1
 	Local nTamCase  := TAMSX3('W8_XCASE')[1]
 	Local cCase     := Space(10)
+	Local nZ        := 0
+	Local nQ        := 0
 
 	/*
 	=== 27/08/2025 === Luiz Alves Felizardo =================
@@ -238,8 +240,6 @@ user function EICDI154
 				Work1->(MsUnlock())
 			Next
 
-			MemoWrite("LAFEL_LOG_EIC_NF.CSV", cLog)
-
 			Work1->(DBSETORDER(7))
 			Work1->(dbGoTop())
 
@@ -274,6 +274,7 @@ user function EICDI154
 					MSUNLOCK()
 				EndIf
 			endif
+
 			SD1->(dbGoTo(nRecSD1))
 			RestOrd(aOrd)
 
@@ -509,6 +510,38 @@ user function EICDI154
 		Else
 			cUltSerNF := ""
 		EndIf
+
+		For nQ = 1 To Len(aEnv_NFS)
+			SF1->(DBGoTo(aEnv_NFS[nQ]))
+			If SF1->F1_TIPO_NF = '6'
+				aImp    := {"D1_II", "D1_VALIPI", "D1_VALIMP6", "D1_VALPIS", "D1_VALCOF"}
+				aTotImp := {0,0,0,0,0}
+				cMsg    := ""
+
+				MsSeek(FWxFilial("SD1") + SF1->F1_DOC + SF1->F1_SERIE + SF1->F1_FORNECE + SF1->F1_LOJA)
+				While SD1->(!Eof());
+						.AND. SD1->D1_FILIAL = SF1->F1_FILIAL;
+						.AND. SD1->D1_DOC    = SF1->F1_DOC;
+						.AND. SD1->D1_SERIE  = SF1->F1_SERIE;
+						.AND. SD1->D1_FORNECE= SF1->F1_FORNECE;
+						.AND. SD1->D1_LOJA   = SF1->F1_LOJA
+
+					For nZ := 1 to Len(aImp)
+						aTotImp[nZ] += SD1->( &aImp[nZ] )	
+					Next
+				End
+
+				For nZ := 1 to Len(aImp)
+					cMsg +=  " - " + Alltrim(FWX3Titulo(aImp[nZ])) + ": " + Alltrim((Transform( aTotImp[nZ], PesqPict("SD1", aImp[nZ])))) + ", "
+				Next
+
+				cMsg := SubStr(cMsg, 1, Len(cMsg)-1 )
+
+				RECLOCK("SF1",.F.)
+				SF1->F1_XMSGADI := cMsg
+				SF1->(MsUnlock())
+			EndIf
+		Next
 
 		If ExistBlock("GRVDI154")
 			ExecBlock("GRVDI154", .F., .F.)
