@@ -2016,6 +2016,7 @@ Static Function XOSEGUDESC(_nPercent)
 		If RecLock("VS1",.F.)
 			VS1->VS1_PERDES := _nPerc
 			VS1->VS1_DESCON := ( VS1->VS1_VALDUP * ( _nPerc / 100 ) )
+			VS1->VS1_VALDES := ( VS1->VS1_VALDUP * ( _nPerc / 100 ) )
 			VS1->VS1_VTOTNF := VS1->VS1_VALDUP - VS1->VS1_DESCON
 			VS1->(MsUnlock())
 		Else
