@@ -38,7 +38,7 @@ User Function ZFISR019()
 //  aAdd(aPergs, {1,"Pedido De"		  ,cPedido	,/*Pict*/ ,/*Valid*/	       ,"SC6"	 ,/*When*/ ,50 ,.F.}) //MV_PAR08
 //  aAdd(aPergs, {1,"Pedido Ate"	  ,cPedido	,/*Pict*/ ,/*Valid*/	       ,"SC6"	 ,/*When*/ ,50 ,.F.}) //MV_PAR09
 
-	If ParamBox(aPergs, "Informe os parâmetros para Nota Fiscal de saída", , , , , , , , , .F., .F.)
+	If ParamBox(aPergs, "Informe os parâmetros para Nota Fiscal de saída", , , , , , , , , .T., .T.)
 		 Processa({|| fGeraExce()})
 	EndIf
 
@@ -81,147 +81,71 @@ Static Function fGeraExce()
     //Montando consulta de dados
 
     cQryDad := " "                                                              + CRLF
+    cQryDad += " WITH SF3VALORES AS ( "                                         + CRLF    
     cQryDad += " SELECT "                                                       + CRLF
-    cQryDad += "        SF2.F2_FILIAL       AS FILIAL "                         + CRLF
-    cQryDad += "        , SA1.A1_CGC   	    AS CNPJ "                           + CRLF
-    cQryDad += "        , SA1.A1_INSCR 	    AS INS_EST "                        + CRLF
-    cQryDad += "        , SA1.A1_COD   	    AS CODIGO "                         + CRLF  
-    cQryDad += "        , SA1.A1_LOJA  	    AS LOJA "                           + CRLF       
-    cQryDad += "        , SA1.A1_NOME       AS FORNECEDOR "                     + CRLF
-    cQryDad += "        , SA1.A1_EST        AS ESTADO "                         + CRLF
-    cQryDad += "        , SF2.F2_DOC        AS NOTA_FISCAL "                    + CRLF 
-    cQryDad += "        , SF2.F2_SERIE      AS SERIE "                          + CRLF
-    cQryDad += "        , SF2.F2_TIPO       AS TIPO "                           + CRLF
-    cQryDad += "        , SF2.F2_FORMUL     AS FORMULARIO "                     + CRLF
-    cQryDad += "        , SF2.F2_DTDIGIT    AS DT_ENTRADA "                     + CRLF
-    cQryDad += "        , SF2.F2_CHVNFE     AS CHAVE "                          + CRLF
-    cQryDad += "        , SF2.F2_USERLGI    AS UINCLUI" 		                + CRLF
-    cQryDad += "        , SF2.F2_USERLGA    AS UALTERA" 		                + CRLF
-    //cQryDad += "        , SD2.D2_CF         AS CFOP "                           + CRLF
-    cQryDad += "        , SUM(FT_VALPIS)    AS VALOR_PIS "                      + CRLF
-    cQryDad += "        , SUM(FT_VALCOF)    AS VALOR_COF "                      + CRLF
-	cQryDad += "	    , SF3.F3_ESPECIE    AS ESPECIE "                        + CRLF 
-	cQryDad += "		, SF3.F3_CFO 		AS CFOP "                           + CRLF 
-	cQryDad += "		, TO_DATE(SF3.F3_ENTRADA, 'YYYYMMDD')    AS DT_LANC "   + CRLF
-    cQryDad += "        , SF2.F2_VALMERC    AS VALOR_ITENS "                    + CRLF
-	cQryDad += "		, SF3.F3_VALCONT 	AS VALOR_CONTABIL "                 + CRLF 
-	cQryDad += "		, SF3.F3_BASEICM 	AS BASE_ICMS "                      + CRLF 
-	cQryDad += "		, SF3.F3_VALICM 	AS VAL_ICMS "                       + CRLF 
-	cQryDad += "		, SF3.F3_ISENICM 	AS ICMS_ISENTO "                    + CRLF 
-	cQryDad += "		, SF3.F3_OUTRICM 	AS ICMS_OUTROS  "                   + CRLF 
-    cQryDad += "        , SF3.F3_ICMSDIF    AS ICMS_DIFAL "                     + CRLF
-    cQryDad += "		, SF3.F3_BASERET 	AS BASE_SUBST  "                    + CRLF 
-    cQryDad += "		, SF3.F3_ICMSRET 	AS VALOR_SUBST   "                  + CRLF 
-    cQryDad += "		, SF3.F3_BASEIPI 	AS BASE_IPI  "                      + CRLF 
-    cQryDad += "		, SF3.F3_VALIPI 	AS VAL_IPI  "                       + CRLF 
-    cQryDad += "		, SF3.F3_ISENIPI 	AS IPI_ISENTO  "                    + CRLF 
-    cQryDad += "		, SF3.F3_OUTRIPI 	AS IPI_OUTROS  "                    + CRLF 
-    cQryDad += "		, SF3.F3_DESPESA 	AS OUTRAS_DESPESAS  "               + CRLF 
-    cQryDad += "		, SF3.F3_VALOBSE 	AS DESCONTO  "                      + CRLF 
-    cQryDad += "		, SF3.F3_BASIMP6	AS BASE_PIS  "                      + CRLF 
-    cQryDad += "		, SF3.F3_BASIMP5	AS BASE_COF  "                      + CRLF 
-    cQryDad += "		, SF3.F3_BASEPS3 	AS PIS_ST_ZFM  "                    + CRLF 
-    cQryDad += "		, SF3.F3_VALPS3 	AS VAL_PISSTZFM  "                  + CRLF     
-    cQryDad += "		, SF3.F3_BASECF3 	AS COF_ST_ZFM  "                    + CRLF 
-    cQryDad += "		, SF3.F3_VALCF3     AS VAL_COFST_ZFM  "                 + CRLF 
-    cQryDad += "		, SF3.F3_OBSERV 	AS OBSERVACAO  "                    + CRLF
-    cQryDad += "		, SF3.F3_DTCANC "                                       + CRLF
-    cQryDad += "FROM "       + RetSQLName( 'SF2' ) + " SF2 "                    + CRLF //-- CAB. NOTA FISCAL DE ENTRADA
-    cQryDad += "LEFT JOIN "  + RetSQLName( 'SA1' ) + " SA1 "                    + CRLF //-- FORNECEDORES
-    cQryDad += "    ON SA1.A1_FILIAL    = '" + FWxFilial('SA1') + "' "          + CRLF 
-    cQryDad += "    AND SA1.A1_COD      = SF2.F2_CLIENTE"                       + CRLF 
-    cQryDad += "    AND SA1.A1_LOJA     = SF2.F2_LOJA "                         + CRLF
-    cQryDad += "    AND SA1.D_E_L_E_T_ 	= ' ' "                                 + CRLF  
-	//cQryDad += "LEFT JOIN "  + RetSQLName( 'SD2' ) + " SD2 "                    + CRLF //-- ITENS DOCUMENTO DE ENTRADA
-    //cQryDad += "    ON SD2.D2_FILIAL  = '" + FWxFilial('SD2') + "' "            + CRLF
-    //cQryDad += "    AND SD2.D2_DOC     = SF2.F2_DOC"                            + CRLF
-    //cQryDad += "    AND SD2.D2_SERIE   = SF2.F2_SERIE"                          + CRLF
-    //cQryDad += "    AND SD2.D2_CLIENTE = SF2.F2_CLIENTE"                        + CRLF
-    //cQryDad += "    AND SD2.D2_LOJA    = SF2.F2_LOJA"                           + CRLF
-    //cQryDad += "    AND SD2.D2_EMISSAO = SF2.F2_EMISSAO"                        + CRLF
-//  cQryDad += "    AND SD1.D_E_L_E_T_ = ' ' "	                                + CRLF
-    cQryDad += "LEFT JOIN "  + RetSQLName( 'SFT' ) + " SFT "                    + CRLF //-- ITENS LIVROS FISCAIS
-	cQryDad += "    ON SFT.FT_FILIAL  = '" + FWxFilial('SFT') + "' "            + CRLF 
-    cQryDad += "    AND SFT.FT_NFISCAL = SF2.F2_DOC"                            + CRLF
-    cQryDad += "    AND SFT.FT_SERIE   = SF2.F2_SERIE"                          + CRLF
-    cQryDad += "    AND SFT.FT_CLIEFOR = SF2.F2_CLIENTE"                        + CRLF
-    cQryDad += "    AND SFT.FT_LOJA	  = SF2.F2_LOJA"                            + CRLF
-    //cQryDad += "    AND SFT.FT_PRODUTO = SD2.D2_COD"                            + CRLF
-//  cQryDad += "    AND SFT.D_E_L_E_T_ = ' ' "	                                + CRLF
-
-    cQryDad += "LEFT JOIN "  + RetSQLName( 'SF3' ) + " SF3 "                    + CRLF //-- LIVROS FISCAIS CABEÇALHO
-    cQryDad += "    ON SF3.F3_FILIAL  = '" + FWxFilial('SF3') + "' "            + CRLF 
-    cQryDad += "    AND SF3.F3_NFISCAL = SF2.F2_DOC"                            + CRLF
-    cQryDad += "    AND SF3.F3_SERIE   = SF2.F2_SERIE "                         + CRLF
-    cQryDad += "    AND SF3.F3_EMISSAO = SF2.F2_EMISSAO"                        + CRLF
-    //cQryDad += "    AND SF3.F3_CFO     = SD2.D2_CF  "                           + CRLF
-    cQryDad += "    AND SF3.D_E_L_E_T_ = ' ' "	                                + CRLF
-
-
-    cQryDad += "WHERE "	                                                        + CRLF         
-    cQryDad += "    SF2.F2_FILIAL 		= '" + FWxFilial('SF2') + "' "          + CRLF
-	cQryDad += "    AND SF2.D_E_L_E_T_ 	= ' ' "                                 + CRLF
-    If !Empty(DtoS(MV_PAR02)) //DATA EMISSAO ATE
-		cQryDad += " AND SF2.F2_EMISSAO BETWEEN '" + DtoS(MV_PAR01) + "' AND '" + DtoS(MV_PAR02) + "'"   + CRLF //--DATA DE EMISSAO
-		cQryDad += " OR (SF3.F3_DTCANC BETWEEN '"  + DtoS(MV_PAR01) + "' AND '" + DtoS(MV_PAR02) + "')"  + CRLF //--DATA DE EMISSAO
-	EndIf
-
-    If !Empty(MV_PAR04) //NOTA FISCAL
-		cQryDad += " AND SF2.F2_DOC BETWEEN '" + MV_PAR03 + "' AND '" + MV_PAR04 + "'"                   + CRLF //--NOTA FISCAL
-	EndIf
-    
-    If !Empty(MV_PAR05) // NUM SERIE NF
-		cQryDad += "	AND SF2.F2_SERIE = '" + MV_PAR05 + "'"                                              + CRLF //--SERIE
-	EndIf
-
-    If !Empty(MV_PAR07) //FORNECEDOR
-		cQryDad += " AND SF2.F2_CLIENTE BETWEEN '" + MV_PAR06 + "' AND '" + MV_PAR07 + "'"               + CRLF //--FORNECEDOR
-	EndIf
-
- //   cQryDad += "    AND SF1.D_E_L_E_T_ 	= ' ' "                         + CRLF
-    cQryDad += "GROUP BY "                      + CRLF 
-    cQryDad += "    SF2.F2_FILIAL "             + CRLF    
- //   cQryDad += "    , SD2.D2_CF "               + CRLF  
-    cQryDad += "    , SA1.A1_CGC "              + CRLF     
-	cQryDad += "    , SA1.A1_INSCR "            + CRLF  	   
-    cQryDad += "    , SA1.A1_COD "              + CRLF 
-    cQryDad += "    , SA1.A1_LOJA "             + CRLF
-    cQryDad += "    , SA1.A1_NOME "             + CRLF  
-    cQryDad += "    , SA1.A1_EST "              + CRLF  	   
-    cQryDad += "    , SF2.F2_DOC "              + CRLF 
-    cQryDad += "    , SF2.F2_SERIE "            + CRLF
-    cQryDad += "    , SF2.F2_TIPO "             + CRLF
-    cQryDad += "    , SF2.F2_FORMUL "           + CRLF
-    cQryDad += "    , SF2.F2_DTDIGIT "          + CRLF 
-    cQryDad += "    , SF2.F2_CHVNFE "           + CRLF        
-    cQryDad += "    , SF2.F2_USERLGI "          + CRLF
-    cQryDad += "    , SF2.F2_USERLGA "          + CRLF     
-    cQryDad += "    , SF3.F3_ESPECIE "          + CRLF 
-	cQryDad += " 	, SF3.F3_CFO "              + CRLF 
-	cQryDad += " 	, SF3.F3_ENTRADA "          + CRLF
-    cQryDad += "    , SF2.F2_VALMERC "          + CRLF
-	cQryDad += " 	, SF3.F3_VALCONT "          + CRLF 
-	cQryDad += " 	, SF3.F3_BASEICM "          + CRLF 
-	cQryDad += " 	, SF3.F3_VALICM "           + CRLF 
-	cQryDad += " 	, SF3.F3_ISENICM "          + CRLF 
-	cQryDad += " 	, SF3.F3_OUTRICM "          + CRLF
-    cQryDad += "    , SF3.F3_ICMSDIF "          + CRLF
-	cQryDad += " 	, SF3.F3_BASERET "          + CRLF 
-	cQryDad += " 	, SF3.F3_ICMSRET "          + CRLF 	  
-	cQryDad += " 	, SF3.F3_BASEIPI "          + CRLF 	 
-	cQryDad += " 	, SF3.F3_VALIPI "           + CRLF 	
-	cQryDad += " 	, SF3.F3_ISENIPI "          + CRLF 
-	cQryDad += " 	, SF3.F3_OUTRIPI "          + CRLF 	
-	cQryDad += " 	, SF3.F3_DESPESA "          + CRLF 
-	cQryDad += " 	, SF3.F3_VALOBSE "          + CRLF 	 
-	cQryDad += " 	, SF3.F3_BASIMP6 "          + CRLF 	
-	cQryDad += " 	, SF3.F3_BASIMP5 "          + CRLF 
-	cQryDad += " 	, SF3.F3_BASEPS3 "          + CRLF 	
-	cQryDad += " 	, SF3.F3_VALPS3 "           + CRLF 	 
-	cQryDad += " 	, SF3.F3_BASECF3 "          + CRLF 	
-	cQryDad += " 	, SF3.F3_VALCF3 "           + CRLF    
-	cQryDad += " 	, SF3.F3_OBSERV "           + CRLF 	
-	cQryDad += " 	, SF3.F3_DTCANC "           + CRLF  
+    cQryDad += "     SF3.F3_NFISCAL		AS NOTA_FISCAL "                        + CRLF   
+    cQryDad += "       	 , SF3.F3_SERIE			AS SERIE  "                     + CRLF
+    cQryDad += "      	 , SF3.F3_CLIEFOR		AS CODIGO"                      + CRLF
+    cQryDad += "      	 , SF3.F3_LOJA			AS LOJA"                        + CRLF
+    cQryDad += "     	 , SF3.F3_TIPO       	AS TIPO"                        + CRLF
+    cQryDad += " 		 , SUM(SF3.F3_VALCONT)  AS VALOR_CONTABIL"              + CRLF
+    cQryDad += "         , SUM(SF3.F3_BASEICM)  AS BASE_ICMS"                   + CRLF
+    cQryDad += "         , SUM(SF3.F3_VALICM)   AS VAL_ICMS"                    + CRLF
+    cQryDad += "         , SUM(SF3.F3_ISENICM)  AS ICMS_ISENTO"                 + CRLF
+    cQryDad += "         , SUM(SF3.F3_OUTRICM)  AS ICMS_OUTROS"                 + CRLF
+    cQryDad += "         , SUM(SF3.F3_ICMSDIF)  AS ICMS_DIFAL"                  + CRLF
+    cQryDad += "         , SUM(SF3.F3_BASERET)  AS BASE_SUBST"                  + CRLF
+    cQryDad += "         , SUM(SF3.F3_ICMSRET)  AS VALOR_SUBST"                 + CRLF
+    cQryDad += "         , SUM(SF3.F3_BASEIPI)  AS BASE_IPI"                    + CRLF
+    cQryDad += "     , CASE  WHEN SUM(SF3.F3_VALIPI) < 3"                       + CRLF
+    cQryDad += "               THEN 0"                                          + CRLF 
+    cQryDad += "            ELSE SUM(SF3.F3_VALIPI)"                            + CRLF 
+    cQryDad += "      END VAL_IP"                                               + CRLF 
+    cQryDad += "     , SUM(SF3.F3_ISENIPI)  AS IPI_ISENTO"                      + CRLF 
+    cQryDad += "     , SUM(SF3.F3_OUTRIPI)  AS IPI_OUTROS"                      + CRLF 
+    cQryDad += "     , SUM(SF3.F3_DESPESA)  AS OUTRAS_DESPESAS"                 + CRLF 
+    cQryDad += "     , SUM(SF3.F3_VALOBSE)  AS DESCONTO"                        + CRLF 
+    cQryDad += "     , SUM(SF3.F3_BASIMP6)  AS BASE_PIS"                        + CRLF 
+    cQryDad += "     , SUM(SF3.F3_VALIMP6)  AS VALOR_IPI"                       + CRLF 
+    cQryDad += "     , SUM(SF3.F3_BASIMP5)  AS BASE_COF"                        + CRLF 
+    cQryDad += "     , CASE  WHEN SUM(SF3.F3_VALIMP5) < 3"                      + CRLF  
+    cQryDad += "                         THEN 0"                                + CRLF 
+    cQryDad += "                         ELSE SUM(SF3.F3_VALIMP5)"              + CRLF  
+    cQryDad += "                     END VALOR_COF"                             + CRLF  
+    cQryDad += "             , SUM(SF3.F3_BASEPS3)  AS PIS_ST_ZFM"              + CRLF 
+    cQryDad += "             , SUM(SF3.F3_VALPS3)   AS VAL_PISSTZFM"            + CRLF 
+    cQryDad += "             , SUM(SF3.F3_BASECF3)  AS COF_ST_ZFM"              + CRLF 
+    cQryDad += "             , SUM(SF3.F3_VALCF3)   AS VAL_COFST_ZFM"           + CRLF 
+    cQryDad += "             , MAX(SF3.F3_DTCANC)   AS DTCANC"                  + CRLF 
+    cQryDad += "             , MIN(SF3.R_E_C_N_O_)  AS NREGSF3"                 + CRLF 
+    cQryDad += "             , MIN(SF2.R_E_C_N_O_)  AS NREGSF2"                 + CRLF 
+    cQryDad += "  	FROM " + RetSQLName('SF3') + " SF3"                         + CRLF 
+    cQryDad += "      INNER JOIN " + RetSQLName('SF2') + " SF2 "                + CRLF 
+    cQryDad += "  	    ON SF2.F2_FILIAL   = '" + FWxFilial('SF2') + "' "       + CRLF 
+    cQryDad += "  	    AND SF2.F2_DOC     = SF3.F3_NFISCAL"                    + CRLF 
+    cQryDad += "  	    AND SF2.F2_SERIE   = SF3.F3_SERIE"                      + CRLF  
+    cQryDad += "  		AND SF2.F2_CLIENTE = SF3.F3_CLIEFOR"                    + CRLF  
+    cQryDad += "  		AND SF2.F2_LOJA    = SF3.F3_LOJA "                      + CRLF 
+    cQryDad += "  		AND SF2.F2_EMISSAO BETWEEN  '" + DtoS(MV_PAR01) + "' AND '" + DtoS(MV_PAR02) + "'"       + CRLF 
+    cQryDad += "      WHERE SF3.D_E_L_E_T_ 		= ' ' "                         + CRLF 
+    cQryDad += "  		AND SF3.F3_FILIAL       = '" + FWxFilial('SF3') + "' "  + CRLF 
+    cQryDad += "          AND SF3.F3_CLIEFOR   BETWEEN  '" + MV_PAR06 + "' AND '" + MV_PAR07 + "'"               + CRLF
+    cQryDad += "          AND SF3.F3_NFISCAL   BETWEEN  '" + MV_PAR03 + "' AND '" + MV_PAR04 + "'"               + CRLF 
+    cQryDad += "  		AND ("                                                  + CRLF  
+    cQryDad += "  		        SF3.F3_EMISSAO  BETWEEN '" + DtoS(MV_PAR01) + "' AND '" + DtoS(MV_PAR02) + "'"   + CRLF   
+    cQryDad += "  		    OR  SF3.F3_DTCANC   BETWEEN '" + DtoS(MV_PAR01) + "' AND '" + DtoS(MV_PAR02) + "'"   + CRLF 
+    cQryDad += "  		    ) "                                                 + CRLF 
+    cQryDad += "       GROUP BY SF3.F3_NFISCAL, SF3.F3_SERIE, SF3.F3_CLIEFOR, SF3.F3_LOJA, SF3.F3_TIPO"          + CRLF 
+    cQryDad += "      	ORDER BY DTCANC"                                        + CRLF 
+    cQryDad += "     						) "                                 + CRLF     
+    cQryDad += "      	SELECT SF3VALORES.*"                                    + CRLF  
+    cQryDad += "      	       ,SA1.R_E_C_N_O_ NREGSA1"                         + CRLF 
+    cQryDad += "  	    FROM SF3VALORES"                                        + CRLF  
+    cQryDad += "  	    LEFT JOIN " + RetSQLName('SA1') + " SA1"                + CRLF  
+    cQryDad += "  	        ON 	SA1.A1_FILIAL  = '" + FWxFilial('SA1') + "'"    + CRLF  
+    cQryDad += "  	        AND SA1.A1_COD     = SF3VALORES.CODIGO "            + CRLF 
+    cQryDad += "  	        AND SA1.A1_LOJA    = SF3VALORES.LOJA"               + CRLF  
+    cQryDad += "  	        AND SA1.D_E_L_E_T_ = ' ' "                          + CRLF 
 
     //Executando consulta e setando o total da regua
      DbUseArea( .T., "TOPCONN", TcGenQry(,,cQryDad), QRY_DAD, .T., .T. )
@@ -292,7 +216,7 @@ Static Function fGeraExce()
         //Incrementando a regua
    
         IncProc("Adicionando registro " + cValToChar(nAtual) + " de " + cValToChar(nTotal) + "...")
-        IF Empty((QRY_DAD)->F3_DTCANC) 
+        IF Empty((QRY_DAD)->DTCANC) 
          nAtual++
 
         // TRATAMENTO PARA BUSCAR O LOG DO USUÁRIO.
