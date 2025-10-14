@@ -291,15 +291,15 @@ Begin Sequence
 	_cEndereco	:= FwNoAccent(Upper(AllTrim(_oJson:GetJsonText("endereco"))))  //+ If(!Empty(_oJson:GetJsonText("endnum")) , ", "+ AllTrim(_oJson:GetJsonText("endnum")),"" )
 	_cReduzido 	:= FwNoAccent(Upper(AllTrim(_oJson:GetJsonText("reduzido"))))
 	_cTipoCli 	:= Upper(AllTrim(_oJson:GetJsonText("tipocli")))
-	_cGrpTrib	:= AllTrim(_oJson:GetJsonText("cdtipopedido"))	// GAP468 - Grupo Tributario
-	Do Case
+	_cGrpTrib	:= AllTrim(_oJson:GetJsonText("grupotrib"))	// GAP468 - Grupo Tributario
+	/*Do Case
 		Case _cGrpTrib == "02"
 			_cGrpTrib := "PCD"	// GAP468 - PCD - Isenção de IPI e ICMS | PCD - Isenção de IPI e ICMS com Condutor
 		Case _cGrpTrib == "03"
 			_cGrpTrib := "PCI"	// GAP468 - PCD - Isenção de IPI com Condutor | PCD - Isenção de IPI
 		Case _cGrpTrib == "05"
 			_cGrpTrib := "TAX"	// GAP468 - Táxi - Isenção de IPI e ICMS | Taxi - Isenção de IPI
-	End Case
+	End Case*/
 	_cContrib	:= AllTrim(_oJson:GetJsonText("contribuinte"))		// GAP468 - Contribuinte
 	_dDataNasc	:= SToD(AllTrim(_oJson:GetJsonText("datanascimento")))	// GAP468 - Data Nascimento
 	
@@ -325,7 +325,7 @@ Begin Sequence
 		ZRESTSA1Alterados(  "A1_MSBLQL"	 	, _cBloqueio 										, @_oSA1Mod, @_aAlterado, _lNovo )   // Bloqueio Sim / N?o   
 	Endif
 	ZRESTSA1Alterados(	"A1_NOME"		, FwNoAccent(Upper(AllTrim(_oJson:GetJsonText("nome"))))	, @_oSA1Mod, @_aAlterado, _lNovo )   // Nome
-	//ZRESTSA1Alterados(	"A1_NREDUZ" 	, _cReduzido   												, @_oSA1Mod, @_aAlterado, _lNovo )   //  Nome reduz.
+	ZRESTSA1Alterados(	"A1_NREDUZ" 	, _cReduzido   												, @_oSA1Mod, @_aAlterado, _lNovo )   //  Nome reduz.
 	ZRESTSA1Alterados(  "A1_END"	 	, _cEndereco   												, @_oSA1Mod, @_aAlterado, _lNovo )   // Endereco
 	ZRESTSA1Alterados(  "A1_BAIRRO" 	, FwNoAccent(Upper(AllTrim(_oJson:GetJsonText("bairro"))))	, @_oSA1Mod, @_aAlterado, _lNovo )   // Bairro
 	_cComplemento :=  FwNoAccent(_oJson:GetJsonText("complemento"))
