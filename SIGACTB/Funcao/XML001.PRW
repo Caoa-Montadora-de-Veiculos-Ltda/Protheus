@@ -177,8 +177,8 @@ For nPos:=1 to Len(aTabUF)
 					aTabUF[nPos][3] := .T.
 
 					cVa     := "VA"  //VA=Veículo Automotor,AC=Acessório
-					cProd   := Alltrim(SB1->B1_COD)
-					cDesc   := Alltrim(SB1->B1_DESC)
+					cProd   := Alltrim(VVP->VVP_MODVEI) + Alltrim(VVP->VVP_SEGMOD) // VVP_MODVEI + VVP_SEGMOD
+					cDesc   := Alltrim(VV2->VV2_DESMOD)
 					cPot    := fFormatNum(VV2->VV2_POTMOT,0) // VV2_POTMOT
 					cCilin  := fFormatNum(VV2->VV2_CILMOT,0) // VV2_CILMOT
 					cTpComb := DeParaComb(VV2->VV2_COMVEI)
