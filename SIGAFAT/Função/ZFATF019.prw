@@ -7,7 +7,7 @@
 #Include "TbiConn.CH"
 #Include "FWMVCDEF.CH"
 #Include "parmtype.ch"
-
+#include "tryexception.ch"
 
 Static cMarca 	 := GetMark()
 Static CrLf      := (Chr(13)+Chr(10))
@@ -505,15 +505,18 @@ Default _nQtdeEmp   := 0
 
         SD2->(DbSetOrder(8))
         If !SD2->(MsSeek(FWxFilial("SD2")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))  
+            (cCabAlias)->(DbSkip())
+            Loop
+        EndIf
             
-            If !fLibSB2((cCabALias)->C6_PRODUTO, (cCabALias)->C6_LOCAL)
-                aAdd(aPedPend, (cCabAlias)->(RECNO()))
-                (cCabAlias)->(DbSkip())
-                Loop
-            EndIf
+        If !fLibSB2((cCabALias)->C6_PRODUTO, (cCabALias)->C6_LOCAL)
+            aAdd(aPedPend, (cCabAlias)->(RECNO()))
+            (cCabAlias)->(DbSkip())
+            Loop
+        EndIf
 
-            SC5->(DbSetOrder(1))
-            SC5->(MsSeek(FWxFilial("SC5")+(cCabAlias)->C6_NUM))
+        SC5->(DbSetOrder(1))
+        SC5->(MsSeek(FWxFilial("SC5")+(cCabAlias)->C6_NUM))
         aCabPed := {}
 
         For nY := 1 To SC5->(FCount())
@@ -700,24 +703,24 @@ Default _nQtdeEmp   := 0
         Endif
     EndDo
 //Caso após o cancelamento carregos dados referente a previsão cancelar a previzão
-If _lCancela .And. Len(_aPrevisao) > 0 
+    If _lCancela .And. Len(_aPrevisao) > 0 
         XZFAT9CPRV(_aPrevisao)
-   //Caso tenha sido localizado a Previsão
-ElseIf !_lCancela .And. !Empty(_cCodPrv)
-    cQuery := "" 
-    cQuery += CrLf +  " UPDATE "+RetSqlName("SC6") +" SC6 "                                                                           
-    cQuery += CrLf +  " SET SC6.C6_QTDLIB        =  1 "
-    cQuery += CrLf +  " WHERE SC6.D_E_L_E_T_ =   ' ' "  
-    cQuery += CrLf +  "     AND SC6.C6_FILIAL   = '"+FWxFilial("SC6")+"' "
-    cQuery += CrLf +  "     AND SC6.C6_XFILPVR  = '"+_cFilPrv+"' "
-    cQuery += CrLf +  "     AND SC6.C6_XCODPVR  = '"+_cCodPrv+"' "
-    cQuery += CrLf +  "     AND SC6.C6_CHASSI   <>  ' ' "
-    cQuery += CrLf +  "     AND SC6.C6_QTDLIB   =  0 "
-    nStatus := TCSqlExec(cQuery)
-    If (nStatus < 0)
-        MsgStop("TCSQLError() " + TCSQLError(), "Atualizacao Quantidade Liberada")
-    EndIf
-Endif    
+    //Caso tenha sido localizado a Previsão
+    ElseIf !_lCancela .And. !Empty(_cCodPrv)
+        cQuery := "" 
+        cQuery += CrLf +  " UPDATE "+RetSqlName("SC6") +" SC6 "                                                                           
+        cQuery += CrLf +  " SET SC6.C6_QTDLIB        =  1 "
+        cQuery += CrLf +  " WHERE SC6.D_E_L_E_T_ =   ' ' "  
+        cQuery += CrLf +  "     AND SC6.C6_FILIAL   = '"+FWxFilial("SC6")+"' "
+        cQuery += CrLf +  "     AND SC6.C6_XFILPVR  = '"+_cFilPrv+"' "
+        cQuery += CrLf +  "     AND SC6.C6_XCODPVR  = '"+_cCodPrv+"' "
+        cQuery += CrLf +  "     AND SC6.C6_CHASSI   <>  ' ' "
+        cQuery += CrLf +  "     AND SC6.C6_QTDLIB   =  0 "
+        nStatus := TCSqlExec(cQuery)
+        If (nStatus < 0)
+            MsgStop("TCSQLError() " + TCSQLError(), "Atualizacao Quantidade Liberada")
+        EndIf
+    Endif    
 Return(.T.)
 
 /*
