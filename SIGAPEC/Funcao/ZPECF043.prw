@@ -655,7 +655,7 @@ Begin Sequence
 	cQrySug += "        FROM SIMILAR "																			+ CRLF
 	cQrySug += "             LEFT JOIN " + RetSqlName('SD1') + " SD1 "											+ CRLF
 	cQrySug += "                ON SD1.D1_FILIAL = '" + FwXFilial("SD1") + "' "									+ CRLF
-	cQrySug += "                AND SD1.D1_COD = SIMILAR.VPD_COD "												+ CRLF
+	cQrySug += "                AND SD1.D1_COD = SIMILAR.VPD_CODREL "											+ CRLF
 	cQrySug += "                AND SD1.D1_TESACLA <> ' ' "														+ CRLF
 	cQrySug += "                AND SD1.D1_PEDIDO = ' ' "														+ CRLF
 	cQrySug += "                AND SD1.D1_NFORI <> ' ' "														+ CRLF
