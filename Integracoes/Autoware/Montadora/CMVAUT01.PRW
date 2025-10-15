@@ -594,6 +594,7 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 					Aadd(aCabPed, {"C5_NATUREZ",(cTmpAlias)->VRJ_NATURE    , Nil})
 					Aadd(aCabPed, {"C5_XTIPVEN",(cTmpAlias)->VRJ_TIPVEN    , Nil})
 
+					lIncPed := .T.
 					aItePed := {}
 					While (cTmpAlias)->(!Eof())
 						cPedAuto := Alltrim( (cTmpAlias)->VRJ_PEDCOM )
@@ -619,13 +620,9 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 						//Valida se o SB2 está bloqueado por outro processo
 						If !fLibSB2(SB1->B1_COD, SB1->B1_LOCPAD)
 							cErro += "Produto " + cProduto + " em Atualizacao no ERP por outro usuário (SB2 bloqueado), reenviar a integracao" + CRLF
-							conout(cErro)
-							Conout("[ CMVAUT01 ] FIM - Gravacao Pedido SigaVEI - FWMVCRotAuto -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
-							lRet := .F.
-							cTipErro := "0"
-							DisarmTransaction()
+							lIncPed := .F.
 							exit
-						EndIf						
+						EndIf
 
 						Aadd( aLinha, { "C6_ITEM"   , Right((cTmpAlias)->VRK_ITEPED,2),Nil  } )
 						Aadd( aLinha, { "C6_PRODUTO", cProduto                , Nil } )
@@ -659,31 +656,40 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 						(cTmpAlias)->(DbSkip())
 					EndDo
 
-					Conout("[ CMVAUT01 ] INICIO - Gravacao Pedido SigaFAT - MSExecAuto(MATA410) -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
-
-					cTipErro    := "1"
-					lRet        := .T.
-					lMsHelpAuto := .T.
-					lMsErroAuto := .F.
-
-					MSExecAuto({|a, b, c, d| MATA410(a, b, c, d)}, aCabPed, aItePed, 3, .F.)
-
-					If lMsErroAuto
-
-						cErro += "Pedido com Erro" + CRLF
-						cErro += "Algumas providencias deverao ser tomadas no Protheus para Faturar" + CRLF
-						cLog  += mostraerro(cStartPath+'CMVAUTO01.log')
-						cErro += Substr(cLog,1,100)
-						MemoWrite("\autoware\" + cPedAuto + ".Log",cLog)
-						conout(cErro)
-
-						DisarmTransaction()
-						
+					If !lIncPed
+						Conout(cErro)
+						Conout("[ CMVAUT01 ] FIM - Gravacao Pedido SigaVEI - FWMVCRotAuto -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+						lRet     := .F.
 						cTipErro := "0"
-						lRet := .F.
+						MemoWrite("\autoware\" + cPedAuto + ".Log", cErro)
+						DisarmTransaction()
+					Else
+						Conout("[ CMVAUT01 ] INICIO - Gravacao Pedido SigaFAT - MSExecAuto(MATA410) -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
 
+						cTipErro    := "1"
+						lRet        := .T.
+						lMsHelpAuto := .T.
+						lMsErroAuto := .F.
+
+						MSExecAuto({|a, b, c, d| MATA410(a, b, c, d)}, aCabPed, aItePed, 3, .F.)
+
+						If lMsErroAuto
+
+							cErro += "Pedido com Erro" + CRLF
+							cErro += "Algumas providencias deverao ser tomadas no Protheus para Faturar" + CRLF
+							cLog  += mostraerro(cStartPath+'CMVAUTO01.log')
+							cErro += Substr(cLog,1,100)
+							MemoWrite("\autoware\" + cPedAuto + ".Log",cLog)
+							conout(cErro)
+
+							DisarmTransaction()
+							
+							cTipErro := "0"
+							lRet := .F.
+
+						EndIf
+						Conout("[ CMVAUT01 ] FIM - Gravacao Pedido SigaFAT - MSExecAuto(MATA410) -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
 					EndIf
-					Conout("[ CMVAUT01 ] FIM - Gravacao Pedido SigaFAT - MSExecAuto(MATA410) -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
 				EndIf
 			EndIf
 
@@ -1006,4 +1012,12 @@ Static Function fLibSB2(cProd, cLocal)
 
         nTentaB2++
     End
+
+	If lSB2Lib
+		nRet := TCSqlExec("SELECT SB2.B2_FILIAL FROM " + RetSQLName("SB2") + " SB2 WHERE SB2.R_E_C_N_O_ = " + cValToChar(SB2->(Recno())) + " FOR UPDATE NOWAIT")
+		If nRet < 0
+			lSB2Lib := .F.
+		EndIf
+	EndIf
+
 Return lSB2Lib
