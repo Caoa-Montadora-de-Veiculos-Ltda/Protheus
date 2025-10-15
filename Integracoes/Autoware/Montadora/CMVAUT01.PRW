@@ -1002,8 +1002,7 @@ Static Function fLibSB2(cProd, cLocal)
 
     While nTentaB2 < nLimTenta
 
-        If RecLocK("SB2", .F.)
-            SB2->(MsUnLock())
+        If IsLocked("SB2", SB2->(Recno()))
             lSB2Lib := .T.
             Exit
         EndIf
