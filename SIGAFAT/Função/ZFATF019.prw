@@ -2112,7 +2112,8 @@ Private cNotaSer            As Character
                 If !Empty(Alltrim((cCabAlias)->C6_PEDCLI))
                     //Atualizar VRK VRJ GAP228  DAC 23/05/2025    
                     If !ZF019AtVRK(SD2->D2_PEDIDO, SD2->D2_ITEMPV, SD2->D2_COD, (cCabAlias)->C6_PEDCLI, SD2->D2_DOC, @_cMsg  )
-                        U_ZGenConOut( _cMsg, "ZFATF019")
+                        _cMsg:= "Nao foi possivel atualizar tabela de orcamentos veiculos, , comunicar ADM Sistemas!"
+                        U_ZGenConOut( _cMsg, "ZFATF019") 
                         Aadd(_aPrev,{   _nRegSC6,;           //01/
                                         .F. ,;               //02 Indica que foi faturado //GAP228 -Integração Faturamento Autoware DAC 25/01/2025
                                         _cMsg ;
@@ -4834,8 +4835,7 @@ Begin Sequence
         Endif
 
         If !_lGravou 
-            _cMens := Upper("Não Faturou")  
-
+            _cMens := Upper("Ocorreram inconsistencias no faturamento este item nao foi Faturado")  
             _cMens := _aPrev[_nPos,3] 
             AAdd(_aMsg, _cMens)
             Loop

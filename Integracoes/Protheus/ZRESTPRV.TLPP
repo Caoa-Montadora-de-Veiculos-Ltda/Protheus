@@ -34,7 +34,7 @@ Default _cEmpFil	:= ""
 Default _cResp		:= ""
 
 Begin Sequence
-	_aMsgRet 	:= {}
+	_aMsgRet 		:= {}
 
     If ZRESTPRVPR( @_oJson, _cEmpFil, _cResp )
 		U_ZRETMsgJson("ok", )
@@ -178,6 +178,8 @@ Local _cHsIni						As Character
 Local _cStatusSC6					As Character
 Local _cCodVend						As Character
 Local _cIdItem						As Character	
+Local _cCodCli 						As character
+Local _cLojCli 						As Character
 Local _dDataIni 					As Date
 
 Begin Sequence 
@@ -211,10 +213,13 @@ Begin Sequence
 	_aItens 	:= {}
 	_cPedCli 	:= AllTrim(_oJson:GetJsonText("pedidovei"))
 	_cCgc		:= SA1->A1_CGC
+	_cCodCli	:= SA1->A1_COD
+	_cLojCli	:= SA1->A1_LOJA
 	_cCodVend := AllTrim(_oJson:GetJsonText("cdcodvend"))
 	If	Valtype(_cCodVend) <> "C" .Or. Upper(_cCodVend) == "NULL"
 		_cCodVend := ""	//AllTrim(SuperGetMV("CAOA_VVEND", ,'01')
 	Endif
+
 
 	If _lNovo
 		_cNumPed := "" //GetSxeNum("SC5","C5_NUM")
@@ -282,7 +287,7 @@ Begin Sequence
 			_cOper := _oJson["Itens"][_nPos]:GetJsonText("cdoperacao")
 		Endif	
 		//valida Operação
-		If !ZRESTPRVOper(@_cOper, @_cCodTes, _cItem, _cCodProd)
+		If !ZRESTPRVOper(@_cOper, @_cCodTes, _cItem, _cCodProd, _cCodCli, _cLojCli)
 			_lGrava := .F. 
 			Exit 
 		Endif
@@ -300,7 +305,7 @@ Begin Sequence
 		Aadd( _aLinha, { "C6_VALOR"		, _nValUnit					, Nil } )   
 		Aadd( _aLinha, { "C6_PRUNIT"	, _nValUnit					, Nil } )   
 		Aadd( _aLinha, { "C6_OPER"		, _cOper					, Nil } )   
-		Aadd( _aLinha, { "C6_TES"		, _cCodTes					, Nil } )   
+		//Aadd( _aLinha, { "C6_TES"		, _cCodTes					, Nil } )   
 		Aadd( _aLinha, { "C6_PEDCLI"	, _cPedCli					, Nil } )   
 		Aadd( _aLinha, { "C6_XCODMAR"	, _cCodMar					, Nil } )   
 		Aadd( _aLinha, { "C6_XDESMAR"	, VE1->VE1_DESMAR			, Nil } )   
@@ -845,7 +850,7 @@ localizar o tipo de operação
 @param 
 @type function
 /*/
-Static Function ZRESTPRVOper(_cOper, _cCodTes, _cItem, _cCodProd )
+Static Function ZRESTPRVOper(_cOper, _cCodTes, _cItem, _cCodProd, _cCodCli, _cLojCli )
 //Local _cAliasPesq 						AS Character
 //Local _cTab 								AS Character
 Local _lRet									AS Logical 
@@ -856,26 +861,52 @@ Local _cOperIni 							AS Character
 
 Private aHeader  	:= {}					As Array
 
+Default _cCodProd	:= ""
+Default _cCodCli	:= ""
+
+Begin Sequence 
 	_lRet			:= .T.
 	_cOper1  		:= AllTrim(SuperGetMV("CAOA_AUT1D", ,'92'))
 	_cOper2 		:= AllTrim(SuperGetMV("CAOA_AUT1E", ,'93'))
 	_cTesPar 		:= AllTrim(SuperGetMV("CAOA_AUT1F", ,'508'))
 	_cOperIni 		:= _cOper
 
+	If !Empty(_cCodCli)
+		SA1->(DbSetOrder(1))
+		SA1->(MsSeek(FwxFilial("SA1")+_cCodCli+_cLojCli))
+	Else 
+		U_ZRETMsgJson("cdoperacao","Nao localizado regra para a operacao [CLI] referente ao item "+_cItem+" !")
+		_lRet := .F. 
+		Break 
+	Endif 
+
+	If !Empty(_cCodProd)
+		SB1->(DbSetOrder(1))
+		SB1->(MsSeek(FwxFilial("SB1")+_cCodProd))
+	Else 
+		U_ZRETMsgJson("cdoperacao","Nao localizado regra para a operacao [PRD] referente ao item "+_cItem+" !")
+		_lRet := .F. 
+		Break 
+	Endif
+
 	//Caso  tenha sido informado operação
 	If !Empty(_cOper)
-    	_cCodTes := MaTesInt(2, _cOper, SA1->A1_COD, SA1->A1_LOJA, "C", _cCodProd, "C6_TES") 
+		//_cTes := SC5->(MaTesInt(2,_cOper, SC5->C5_CLIENTE, SC5->C5_LOJACLI,"C", SC6->C6_PRODUTO))
+    	_cCodTes := MaTesInt(2, _cOper, SA1->A1_COD, SA1->A1_LOJA, "C", SB1->B1_COD, "C6_TES") 
 	Endif 
+
 	//não localizou cod da TES com operação enviada REST
 	If Empty(_cCodTes) .And. !Empty(_cOper1)
 		_cOper 		:= _cOper1
-    	_cCodTes 	:= MaTesInt(2, _cOper, SA1->A1_COD, SA1->A1_LOJA, "C", _cCodProd, "C6_TES") 
+    	_cCodTes 	:= MaTesInt(2, _cOper, SA1->A1_COD, SA1->A1_LOJA, "C", SB1->B1_COD, "C6_TES") 
 	Endif 
+
 	//não localizou cod da TES com operação 1 pre definaida tentar com operação 2 pre definida
 	If Empty(_cCodTes) .And. !Empty(_cOper2)
 		_cOper 		:= _cOper2
-    	_cCodTes 	:= MaTesInt(2, _cOper, SA1->A1_COD, SA1->A1_LOJA, "C", _cCodProd, "C6_TES") 
+    	_cCodTes 	:= MaTesInt(2, _cOper, SA1->A1_COD, SA1->A1_LOJA, "C", SB1->B1_COD, "C6_TES") 
 	Endif		
+
 	//caso não localize ainda tenho a TES do parâmetro
 	_cOper := If(Empty(_cOperIni), _cOper1, _cOperIni)
 	If Empty(_cCodTes) .And. !Empty(_cTesPar)
@@ -886,6 +917,7 @@ Private aHeader  	:= {}					As Array
 		U_ZRETMsgJson("cdoperacao","Nao localizado regra para a operacao referente ao item "+_cItem+" !")
 		_lRet := .F.
 	Endif
+End Sequence 	
 Return _lRet 	
 
 
