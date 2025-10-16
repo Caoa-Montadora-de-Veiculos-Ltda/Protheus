@@ -15,7 +15,7 @@ Geração XML Nota Fiscal Peças
 @return		Nulo
 @history    DAC Denilso - 	20/05/2025 GAP383 - Incluir descricao do motor na DANFE de veículos
 							Alteração na forma de erar os itens, incluído informações em Motor e deixado aberto para incluir informações em Bateria
-
+			DAC Denilso - 	22/08/2025 GAP432 - Atualização msg nota Entrada com dados de importação
 @Obs		Visualizar XML
 			https://jsonformatter.org/xml-viewer
 
@@ -49,6 +49,8 @@ Local lVeic         := .F.
 Local lAlpha        := .F.
 Local cCondAlp      := SuperGetMv('CMV_CODALF',.F.," ")
 Local cEntrega		:= ""
+Local cHawb			:= ""
+Local _nRegSF1		:= 0
 
 	//Avalia cliente nota de entrada e saida
 	If Alltrim(aNota[4]) == "1" .Or. (aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0")
@@ -68,9 +70,38 @@ Local cEntrega		:= ""
 			lAlpha  := .T.
 		Endif
 	Endif
+	//Posicionar Registros de acordo com os documentos
+	If Alltrim(aNota[4]) == "0" 
+		_nRegSF1 := FPosSF1(aNota, cCodCli, cLoja)
+	Endif 
 
+	//GAP432 - Atualização msg nota Entrada com dados de importação 
+	If Len(aEntrega) > 0
+		cEntrega :=  " Nome: "+Alltrim(aEntrega[09])+ " Local Entrega: "+Alltrim(aEntrega[02])+" "+Alltrim(aEntrega[03])+;
+					 " Bairro: "+Alltrim(aEntrega[05])+" Município: "+Alltrim(aEntrega[07])+" Estado: "+Alltrim(aEntrega[08])
+	Endif
+	//Caso tenha SF1
+	If _nRegSF1 > 0
+		SF1->(DbGoto(_nRegSF1))
+		if !Empty(SF1->F1_HAWB)
+			cHawb := SF1->F1_HAWB
+		Else
+			cHawb := SF1->F1_XHAWB
+		endif
+		SW6->(DbSetOrder(1)) // W6_FILIAL+W6_HAWB
+		If SW6->(DbSeek(xFilial("SW6") + cHawb ))
+			If SYT->(DbSeek(xFilial("SYT") + SW6->W6_IMPORT))
+				cEntrega := " LOCAL DA ENTREGA: " + Alltrim(SYT->YT_NOME)+ "- ENDERECO: "+Alltrim(SYT->YT_ENDE)+" "+ALLTRIM(STR(SYT->YT_NR_END))+;
+							", "+Alltrim(SYT->YT_BAIRRO)+","+Alltrim(SYT->YT_CIDADE)+"-"+Alltrim(SYT->YT_ESTADO) +" CEP: " +TRANSFORM(SYT->YT_CEP,"@R 99999-999") +;
+							" CNPJ: "+ TRANSFORM(SYT->YT_CGC, "@R 99.999.999/9999-99") + " INSC. ESTADUAL: "+ TRANSFORM(SYT->YT_INSCR_E, "@R 999.999.999.999")
+			EndIf
+		Endif
+	Endif 
+	If !Empty(cEntrega)
+		cMensCli += Upper(cEntrega)
+	Endif 
 	// Monta mensagem específica para importação
-	//ConOut('aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999"')
+	//ConOut('aNota[5] $ "N" .And. Alltgit pullrim(aNota[4]) == "0" .And. aDest[7] == "99999"')
 	If aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999" //.And. !(cEicMsg2 $ cMensCli)
 		ZCARMSGIMP(@aProd, aNota, aComb, @aEspVol, @aDetPag, @cMensCli, @cMensFis, cCodCli, cLoja)
 	Else  
@@ -86,18 +117,17 @@ Local cEntrega		:= ""
 			//Busca Mensagem no Pedido notas de saída
 			//If Alltrim(aNota[4]) == "1"
 		Endif 
-
-		If Len(aEntrega) > 0
-			cEntrega :=  " Nome: "+Alltrim(aEntrega[09])+ " Local Entrega: "+Alltrim(aEntrega[02])+" "+Alltrim(aEntrega[03])+;
-						 " Bairro: "+Alltrim(aEntrega[05])+" Município: "+Alltrim(aEntrega[07])+" Estado: "+Alltrim(aEntrega[08])
-		Endif
 		If aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0" //--.And. lVeic
 			//Quando existir nota de origem (devolução) imprimir endereço
 			cMensCli += ZCARREGSD1(aNota[2], aNota[1], cCodCli, cLoja)
 		Endif
 	Endif
-	
-	//cMensCli += CMsgRetirada
+
+	//GAP432 - Atualização msg nota Entrada com dados de importação 
+	If Alltrim(aNota[4]) == "0" 
+		FDadoAdMsg(_nRegSF1, @cMensCli, @aDetPag, @aEspVol)
+	Endif 
+
 
 	aadd(aRetorno,aProd)
 	aadd(aRetorno,cMensCli)
@@ -230,7 +260,7 @@ Local _cAliasPesq	:= GetNextAlias()				As Character
 Local _cLeft		:= ""							As Character
 Local _cCampos		:= ""							As Character
 
-Local _nRegSF1										As Numeric
+Local _nRegSF1		:= 0							As Numeric
 
 Local _aRet 		:= {}							As Array
 
@@ -698,7 +728,7 @@ If Select(_cAliasPesq) <> 0
 	(_cAliasPesq)->(DbCloseArea())
 	Ferase(_cAliasPesq+GetDBExtension())
 Endif  
-Return _cRet
+Return Upper(_cRet)
 
 
 
@@ -716,7 +746,7 @@ Monta mensagem específica para importação
 							Alteração na forma de erar os itens, incluído informações em Motor e deixado aberto para incluir informações em Bateria
 @Obs		Foi separado a geração de importação para posterior adequação as funcionalidade incluídas no GAP183
 /*/
-Static Function ZCARMSGIMP(aProd, aNota, aComb, aEspVol, aDetPag,cCodCli, cMensFis, cLoja, cMensCli)
+Static Function ZCARMSGIMP(aProd, aNota, aComb, aEspVol, aDetPag, cMensCli, cMensFis, cCodCli,  cLoja )
 Local _cEicMsg1     := SuperGetMv('CMV_EICMS1',.F.,"101/102/201/202/203/204/205") 	As Character
 Local _cAliasPesq	:= GetNextAlias()				As Character
 Local _cHawb		:= ""							As Character
@@ -753,6 +783,8 @@ Begin Sequence
 	Else
 		_cHawb := SF1->F1_XHAWB
 	Endif
+	/*
+	//GAP432 - Atualização msg nota Entrada com dados de importação 
 	SW6->(DbSetOrder(1)) // W6_FILIAL+W6_HAWB
 	SYT->(DbSetOrder(1)) // YT_FILIAL+YP_COD_IMP
 	If !Empty(_cHawb) .And. SW6->(DbSeek(xFilial("SW6") + _cHawb ))
@@ -763,8 +795,9 @@ Begin Sequence
 		EndIf
 	Endif
 	cMensCli := cMensCli + Upper(cEntrega) 
-
+	*/
 	//If SW6->(DbSeek(xFilial("SW6")+SF1->F1_HAWB))
+	SW6->(DbSetOrder(1)) // W6_FILIAL+W6_HAWB
 	If SW6->(DbSeek(xFilial("SW6")+_cHawb))
 				//While !SW6->(eof()) .And. SW6->(W6_FILIAL+W6_HAWB) == xFilial("SW6")+SF1->F1_HAWB
 		While !SW6->(eof()) .And. SW6->(W6_FILIAL+W6_HAWB) == xFilial("SW6")+_cHawb
@@ -1128,3 +1161,135 @@ Local _aRet := {}						As Array
 	aadd(_aRet, {"18"	, "GASOLINA/ELETRICO"})
 	aadd(_aRet, {""		, "SEM COMBUSTIVEL"})
 Return _aRet
+
+
+
+//Posicionar Nota
+Static Function FPosSF1(aNota, cCodCli, cLoja)
+Local _cAliasPesq	:= GetNextAlias()				As Character
+Local _nRegSF1		:= 0
+	//F1_FILIAL+F1_DOC+F1_SERIE+F1_FORNECE+F1_LOJA+F1_TIPO                                                                                                            
+	BeginSql Alias _cAliasPesq //Define o nome do alias tempor?rio 
+		SELECT ISNULL(SF1.R_E_C_N_O_,0) NREGSF1
+		FROM %table:SF1% SF1
+		WHERE SF1.%NotDel%
+			AND SF1.F1_FILIAL 	= %XFilial:SF1%
+			AND SF1.F1_DOC 		= %Exp:aNota[2]%
+			AND SF1.F1_SERIE 	= %Exp:aNota[1]%
+			AND SF1.F1_FORMUL 	= 'S'
+			AND (SF1.F1_HAWB 	<> '      ' OR SF1.F1_XHAWB <> '      ')
+	EndSql
+	//		AND SF1.F1_FORNECE 	= %Exp:cCodCli%
+	//		AND SF1.F1_LOJA 	= %Exp:cLoja%
+	//AND (SF1.F1_HAWB 	<> '      ' OR SF1.F1_XHAWB <> '      ')
+	//AND SF1.F1_TIPO 	= 'N'
+	If (_cAliasPesq)->( !Eof() ) .And. (_cAliasPesq)->NREGSF1 > 0
+		_nRegSF1 :=  (_cAliasPesq)->NREGSF1
+	Endif 	
+If Select(_cAliasPesq) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif  
+Return _nRegSF1
+
+
+
+//Preencher dados adicionais 
+Static Function FDadoAdMsg(_nRegSF1, cMensCli, aDetPag, aEspVol)
+Local _lRet := .F. 									As Logical
+
+Local _cAliasPesq	:= GetNextAlias()				As Character
+Local _cHawb										As Character
+Local _cContainer 									As Character
+Local _cCaixas    									As Character
+Local _cDesemb    									As Character
+Local _cCmd											As Character
+
+Local _dDtDi   										As Date
+		 
+
+Default _nRegSF1 := 0
+
+Begin Sequence
+	If _nRegSF1 == 0
+		Break
+	Endif 
+
+	SF1->(DbGoto(_nRegSF1))
+	If Empty(SF1->F1_XMSGADI)
+		Break
+	Endif
+
+	if !Empty(SF1->F1_HAWB)
+		_cHawb := SF1->F1_HAWB
+	Else
+		_cHawb := SF1->F1_XHAWB
+	endif
+
+	//SF1->(DbSetOrder(1))
+	//SF1->(DbSeek(xFilial("SF1") + SF1->F1_DOC + SF1->F1_SERIE + SF1->F1_FORNECE + SF1->F1_LOJA))
+	SD1->(DbSetOrder(1))
+	SD1->(DbSeek(xFilial("SD1") + SF1->F1_DOC + SF1->F1_SERIE + SF1->F1_FORNECE + SF1->F1_LOJA))
+
+	_cContainer := SD1->D1_XCONT
+	_cCaixas    := SD1->D1_XCASE
+
+	BeginSql Alias _cAliasPesq //Define o nome do alias tempor?rio 
+		SELECT DISTINCT F1_SERIE, F1_DOC, ZM_INVOICE, W8_HAWB
+		FROM %table:SZM% SZM
+		JOIN %table:SW8% SW8 
+		 	ON	SW8.%NotDel% 	
+			AND SW8.W8_FILIAL 	= %XFilial:SW8%
+			AND SW8.W8_INVOICE 	= SZM.ZM_INVOICE 
+			AND SW8.W8_HAWB   	= %Exp:_cHawb%
+		LEFT JOIN %table:SF1% SF1 
+		 	ON	SF1.%NotDel% 	
+			AND SF1.F1_FILIAL 	= %XFilial:SF1%
+			AND SF1.F1_FORNECE	= SW8.W8_FORN
+			AND SF1.F1_LOJA		= SW8.W8_FORLOJ
+			AND SF1.F1_HAWB 	= SW8.W8_HAWB
+		WHERE SZM.%NotDel%
+			AND SZM.ZM_FILIAL 	= %XFilial:SZM%
+			AND SZM.ZM_CONT 	= %Exp:_cContainer%
+		ORDER BY SF1.F1_DOC			
+	EndSql
+	If (_cAliasPesq)->( Eof() ) 
+		Break
+	Endif 
+	(_cAliasPesq)->(DbGoTop())
+	_cCmd    := Posicione("SW6", 1, SF1->F1_FILIAL + _cHawb, "W6_DI_NUM")
+	if !Empty(_cCmd)
+		_dDtDi   := Posicione("SW6", 1, SF1->F1_FILIAL + _cHawb, "W6_DTREG_D")
+		_cDesemb := Posicione("SW6", 1, SF1->F1_FILIAL + _cHawb, "W6_LOCALN")
+		//cMensFis += "Declaração de Importação: " + Alltrim(_cCmd) + "-" + Dtoc(_dDtDi) + '-' + alltrim(_cDesemb) + '-'
+	EndIf
+	cMensCli += "  Desembarque: " + Alltrim((_cAliasPesq)->W8_HAWB) + " Container: " + Alltrim(_cContainer) 
+	cMensCli += "  Caixa: " + Alltrim(_cCaixas) + " Impostos recolhidos na(s) Nota(s) fiscal(is) Ser/Doc: "
+	While (_cAliasPesq)->(Eof()) = .F.
+		cMensCli += Alltrim((_cAliasPesq)->F1_SERIE) + "/" + (_cAliasPesq)->F1_DOC + "  "
+		(_cAliasPesq)->(DbSkip())
+	EndDo
+
+	cMensCli 		:= SubStr(cMensCli, 1, Len(cMensCli)-2)
+	_cCmd			:= Alltrim(SF1->F1_XMSGADI)
+	If SubsTr(_cCmd,Len(_cCmd),1) == ","
+		_cCmd := SubsTr(_cCmd,1,Len(_cCmd)-1)
+	Endif 
+	cMensCli 		+= " Valores dos impostos: " + _cCmd
+	
+	aDetPag[1,1] 	:= "90" // sem pagamento
+	aEspVol 		:= {{                    		;
+						"Container"			  		,;
+						1         			  		,;
+						SF1->F1_PLIQUI			  	,;
+						SF1->F1_PBRUTO			  	,;
+						SubStr(_cContainer, 1,  4)  ,;
+						SubStr(_cContainer, 5, 10)   ;
+						}}
+	_lRet := .T.	
+End Sequence 
+If Select(_cAliasPesq) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif  
+Return _lRet

@@ -1010,11 +1010,13 @@ User Function XOFUNVTB(_cCLi, _cLoja, _cCodItem, _lProcUF)
 			EndIF
 			//Valido CÃ³igo de Produto se veio preenchido DAC 06/10/2022
 			If Empty(_cCodProd)
+				
 				If Type("M->VS3_CODITE") == "C" .And.  FWIsInCallStack("OFIXA011") .And. !(FWIsInCallStack("U_ZPECF008"))
 					_cCodProd := M->VS3_CODITE
 				Else
 					_cCodProd := VS3->VS3_CODITE
-				Endif	
+				Endif
+
 			EndIf
 			//verificacão do FORMULA	
 			If _cFormula <> '000001'

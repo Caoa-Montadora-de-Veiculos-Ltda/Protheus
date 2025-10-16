@@ -8,7 +8,7 @@
 
 /*---------------------------------------------------------------------------------------
 {Protheus.doc} ZPCPJ001
-Rdmake 	JOB Processar Importa??o recebida do MES BackFlushu 
+Rdmake 	JOB Processar Importacao recebida do MES BackFlushu 
 @class    	Nao Informado
 @from       Nao Informado
 @param      _lJob
@@ -29,21 +29,21 @@ Rdmake 	JOB Processar Importa??o recebida do MES BackFlushu
 
 Static _lJob 	:= .T.
 
-User Function ZPCPJ002(_cFase) //u_ZPCPJ002()ZPCPJ002
+User Function ZPCPJ002(_cFase) //u_ZPCPJ002()
 
 	Local _lRet 		:= .T.
 	Local _lZPCPJ002    := SuperGetMV( "CMV_PCP100"  ,,.T.)  //parametro para habilitar/desabilitar funcionalidade ZPCPF010
 	Private _aMensErro  := {}
-	Private _aErroPagto := {}
+	Private _aErroPagto := {} 	
 	Default _cFase := ""
 
 	If !_lZPCPJ002
-		If !IsBlind()  //interface com o usu?rio
+		If !IsBlind()  //interface com o usuario
 			MSGInfo( "Nao e possivel executar BackFlush, motivo PAUSADO -)","ATENCAO")
 		EndIf
 	Endif
 
-	If ! IsBlind()  //interface com o usu?rio
+	If ! IsBlind()  //interface com o usuario
 		_lJob := .F.
 	Endif
 
@@ -65,7 +65,7 @@ Processar os dados do arquivo Blackflush
 @author 	Evandro Mariano
 @since 		04/05/2022
 @version 	1.0
-@obs		Utilizara funcionalidade de recebimento do XML MES para a gera??o das OPs e outros         
+@obs		Utilizara funcionalidade de recebimento do XML MES para a geracao das OPs e outros         
 /*/
 //-------------------------------------
 Static Function zProc001(_cFase)
@@ -98,7 +98,7 @@ Local _lZera 		:= .T.
 Default _cFase := ""
 
 	DbSelectArea("SB2")
-	//Se o Date() <= MV_ULMES e MV_DBLQMOV ele n?o executa nada, n?o executa o JOB e manda um e-mail de erro para os respons?veis.
+	//Se o Date() <= MV_ULMES e MV_DBLQMOV ele nao executa nada, nao executa o JOB e manda um e-mail de erro para os responsaveis.
 	If Date() <= _dDataFechEst  
 		Aadd(_aMensErro,"PARAMETRO DATA DE FECHAMENTO ESTOQUE MAIOR OU IGUAL A DATA ATUAL, NAO SERA PROCESSADO BACKFLUSH")
 		_lRet := .F.
@@ -132,7 +132,7 @@ Default _cFase := ""
 		
 		If !_lJob
 			If MsgYesNo( "Deseja Processar uma OP especifica ? ")
-				aAdd(aParamBox,	{1, "Ord.Produ??o:" , Space(14),"@!",""	,"SC2"	,""	 , 090, .T.}) // Tipo caractere
+				aAdd(aParamBox,	{1, "Ord.Producao:" , Space(14),"@!",""	,"SC2"	,""	 , 090, .T.}) // Tipo caractere
 				If ParamBox(aParamBox,"Informe a OP que deseja Apontar.",@aRet)
     				_cOp 		:= aRet[01]
 					_lManual 	:= .T.
@@ -143,13 +143,13 @@ Default _cFase := ""
 					If SZZ->(DbSeek(xFilial('SZZ')+_cOp))
 						_cEtapa := SZZ->ZZ_ETAPAPD
 					Else
-						MsgInfo( "Essa Op n?o existe para Apontamento","ATENCAO")
+						MsgInfo( "Essa Op nao existe para Apontamento","ATENCAO")
 						Return(.F.)
 					EndIf                                                                                                                             
 
 				EndIf
 			Else
-				If MsgYesNo( "Processar o Backflush completo? " + CRLF + CRLF + " - (Sim) Processamento completo" + CRLF +" - (N?o) Processamento somente veiculos  " )
+				If MsgYesNo( "Processar o Backflush completo? " + CRLF + CRLF + " - (Sim) Processamento completo" + CRLF +" - (Nao) Processamento somente veiculos  " )
 					lProcVei := .F.
 					lForce := .T.
 				Else
@@ -183,7 +183,7 @@ Default _cFase := ""
 		DbSelectArea((_cAliasSZE))
 		(_cAliasSZE)->(DbGotop())
 		If !(_cAliasSZE)->(EOF())
-			_lZera := .T.      //DAC 19/11/2024   Para realizar upd na fun??o apontamento somente uma vez
+			_lZera := .T.      //DAC 19/11/2024   Para realizar upd na funcao apontamento somente uma vez
 			While (_cAliasSZE)->(!EOF())
 
 				If Select( (_cAliasSZZ) ) > 0
@@ -267,7 +267,7 @@ Default _cFase := ""
 								_lRet 	:= .T. 
 								If Len(_aBackFlush) > 0
 
-									//Valida se a OP ? valida antes de realizar o apontamento.
+									//Valida se a OP e valida antes de realizar o apontamento.
 									_lRet := zValidOP(_aBackFlush[01][03], _aBackFlush[01][05], _aBackFlush[01][04], _nQtdApont)
 
 									If _lRet
@@ -314,7 +314,7 @@ Default _cFase := ""
 
 		Else
 			If !(_lJob)
-				MSGInfo( "N?o existem dados para processar","ATENCAO")
+				MSGInfo( "Nao existem dados para processar","ATENCAO")
 			EndIf	
 		EndIf
 		(_cAliasSZE)->(DbCloseArea())
@@ -325,7 +325,7 @@ Return(_lRet)
 
 //-------------------------------------
 /*/{Protheus.doc} zValidOP
-Valida se a op ? valida para apontamento.
+Valida se a op e valida para apontamento.
 @author 	Evandro Mariano
 @since 		04/05/2022
 @version 	1.0
@@ -346,7 +346,7 @@ Local _lRet := .T.
 			Aadd(_aMensErro,"OP esta Encerrada")
 			_lRet := .F.
 		Else
-			//Caso n?o seja Firme n?o validar
+			//Caso nao seja Firme nao validar
 			If SC2->C2_TPOP <> "F"
 				Aadd(_aMensErro,"OP nao esta firmada")
 				_lRet := .F.
@@ -365,9 +365,9 @@ Local _lRet := .T.
 
 				//Validar a quantidade
 				If SC2->C2_QUJE >= SC2->C2_QUANT 
-					Aadd(_aMensErro,"Quantidade apontada da OP " +AllTrim(STR(SC2->C2_QUJE))+;
-									" Quantidade Original da OP "+AllTrim(STR(SC2->C2_QUANT))+;
-									" Saldo da OP "+AllTrim(STR(SC2->C2_QUANT-SC2->C2_QUJE)))
+					Aadd(_aMensErro,"Quantidade apontada da OP " + AllTrim(STR(SC2->C2_QUJE ) ) + ;
+									" Quantidade Original da OP "+ AllTrim(STR(SC2->C2_QUANT) ) + ;
+									" Saldo da OP " + AllTrim(STR(SC2->C2_QUANT-SC2->C2_QUJE) ) )
 					_lRet := .F.											
 				EndIf
 				
@@ -387,7 +387,7 @@ Return(_lRet)
 
 //-------------------------------------
 /*/{Protheus.doc} zProcEmpr
-Verifica a necessidade do emprestimo para aquela ordem de produ??o
+Verifica a necessidade do emprestimo para aquela ordem de producao
 @author 	Evandro Mariano
 @since 		04/05/2022
 @version 	1.0
@@ -411,8 +411,8 @@ Static Function zProcEmpr(_cOp, _nQtdApont, _cProdPai,_cFase)
 	Local aRecSB2 		:= {}
 	
 	Private __cTm			:= "007"
-	Private lMsErroAuto 	:= .F.	// vari?vel que define que o help deve ser gravado no arquivo de log e que as informa??es est?o vindo ? partir da rotina autom?tica.
-	//Private lMsHelpAuto 	:= .T.  // for?a a grava??o das informa??es de erro em array para manipula??o da grava??o ao inv?s de gravar direto no arquivo tempor?rio 
+	Private lMsErroAuto 	:= .F.	// variavel que define que o help deve ser gravado no arquivo de log e que as informacoes estao vindo a partir da rotina automatica.
+	//Private lMsHelpAuto 	:= .T.  // forca a gravacao das informacoes de erro em array para manipulacao da gravacao ao inves de gravar direto no arquivo temporario 
 	Private lAutoErrNoFile 	:= .T.  //Variavel de Controle do GetAutoGRLog
 	
 	If Select( (_cAlias) ) > 0
@@ -436,18 +436,18 @@ Static Function zProcEmpr(_cOp, _nQtdApont, _cProdPai,_cFase)
 	_cQry += " 		END 																AS FILHO_AJUSTE  " + CRLF
 	_cQry += " 		,RECSB2 " + CRLF
 	_cQry += " FROM ( " + CRLF
-	_cQry += " 	    SELECT 	SD4.D4_OP															AS OP, " + CRLF
-	_cQry += " 				SC2.C2_PRODUTO 														AS PAI_PRODUTO, " + CRLF
-	_cQry += " 				NVL(SC2.C2_QUANT,0)                                                 AS PAI_QTDE_OP, " + CRLF
-	_cQry += " 		        NVL(( SC2.C2_QUANT - SC2.C2_QUJE ),0)                               AS PAI_SALDO_OP, " + CRLF
-	_cQry += " 		        SD4.D4_COD                                                          AS FILHO_PRODUTO, " + CRLF
-	_cQry += " 		        SB1.B1_TIPO 														AS FILHO_TIPO, " + CRLF
-	_cQry += " 		        SB1.B1_RASTRO 														AS FILHO_LOTE, " + CRLF
-	_cQry += " 		        SB1.B1_UM 															AS FILHO_UM, " + CRLF
-	_cQry += " 		        RTRIM(LTRIM(NVL(SB5.B5_CTRWMS,'2')))								AS FILHO_WMS, " + CRLF
-	_cQry += " 		        SD4.D4_LOCAL                                                        AS FILHO_LOCAL, " + CRLF
-	_cQry += " 		        SD4.D4_QTDEORI														AS FILHO_QTDE_OP, " + CRLF
-	_cQry += " 		        NVL(( SB2.B2_QATU - SB2.B2_RESERVA - SB2.B2_QACLASS ),0)            AS FILHO_SALDO_SB2, " + CRLF
+	_cQry += " 	    SELECT 	SD4.D4_OP													AS OP, " + CRLF
+	_cQry += " 				SC2.C2_PRODUTO 												AS PAI_PRODUTO, " + CRLF
+	_cQry += " 				NVL(SC2.C2_QUANT,0)                                         AS PAI_QTDE_OP, " + CRLF
+	_cQry += " 		        NVL(( SC2.C2_QUANT - SC2.C2_QUJE ),0)                       AS PAI_SALDO_OP, " + CRLF
+	_cQry += " 		        SD4.D4_COD                                                  AS FILHO_PRODUTO, " + CRLF
+	_cQry += " 		        SB1.B1_TIPO 												AS FILHO_TIPO, " + CRLF
+	_cQry += " 		        SB1.B1_RASTRO 												AS FILHO_LOTE, " + CRLF
+	_cQry += " 		        SB1.B1_UM 													AS FILHO_UM, " + CRLF
+	_cQry += " 		        RTRIM(LTRIM(NVL(SB5.B5_CTRWMS,'2')))						AS FILHO_WMS, " + CRLF
+	_cQry += " 		        SD4.D4_LOCAL                                                AS FILHO_LOCAL, " + CRLF
+	_cQry += " 		        SD4.D4_QTDEORI												AS FILHO_QTDE_OP, " + CRLF
+	_cQry += " 		        NVL(( SB2.B2_QATU - SB2.B2_RESERVA - SB2.B2_QACLASS ),0)    AS FILHO_SALDO_SB2, " + CRLF
 	_cQry += " 		        CASE  " + CRLF
 	//_cQry += " 	        		WHEN SB5.B5_CTRWMS = '1' THEN NVL(( SELECT SUM(D14_QTDEST) FROM " + RetSQLName('D14') + " D14 WHERE D14.D14_FILIAL = '" + FWxFilial('D14') + "' AND D14.D14_LOCAL = 'PRD' AND D14.D14_PRODUT = SD4.D4_COD AND D14_ENDER IN (	SELECT SBE.BE_LOCALIZ FROM " + RetSQLName('SBE') + " SBE WHERE SBE.BE_FILIAL = D14.D14_FILIAL AND SBE.BE_ESTFIS IN ( SELECT DC8.DC8_CODEST FROM " + RetSQLName('DC8') + " DC8	WHERE DC8.DC8_FILIAL = SBE.BE_FILIAL AND DC8.DC8_TPESTR = '7') AND SBE.BE_LOCAL = D14.D14_LOCAL	AND SBE.D_E_L_E_T_ = ' '	) AND D14.D_E_L_E_T_ = ' '  ),0) " + CRLF
 	_cQry += " 	        		WHEN SB5.B5_CTRWMS = '1' THEN NVL(( SELECT SUM(D14_QTDEST) FROM " + RetSQLName('D14') + " D14 WHERE D14.D14_FILIAL = '" + FWxFilial('D14') + "' AND D14.D14_LOCAL = 'PRD' AND D14.D14_PRODUT = SD4.D4_COD AND D14_ENDER IN (	SELECT SBE.BE_LOCALIZ FROM " + RetSQLName('SBE') + " SBE WHERE SBE.BE_FILIAL = '"+FWxFilial("SBE")+"' AND SBE.BE_ESTFIS IN ( SELECT DC8.DC8_CODEST FROM " + RetSQLName('DC8') + " DC8	WHERE DC8.DC8_FILIAL = '"+FWxFilial('DC8')+"' AND DC8.DC8_TPESTR = '7') AND SBE.BE_LOCAL = D14.D14_LOCAL	AND SBE.D_E_L_E_T_ = ' '	) AND D14.D_E_L_E_T_ = ' '  ),0) " + CRLF
@@ -467,7 +467,7 @@ Static Function zProcEmpr(_cOp, _nQtdApont, _cProdPai,_cFase)
 	_cQry += " 				AND SD4.D_E_L_E_T_	= ' ' " + CRLF
 	_cQry += " 			INNER JOIN " + RetSQLName('SB1') + " SB1  " + CRLF
 	_cQry += " 			    ON SB1.B1_FILIAL 	= '" + FWxFilial('SB1') + "' " + CRLF
-	_cQry += " 			    AND SB1.B1_COD		= SD4.D4_COD " + CRLF			
+	_cQry += " 			    AND SB1.B1_COD		= SD4.D4_COD " + CRLF
 	_cQry += " 				AND SB1.B1_MSBLQL 	= '2' " + CRLF
 	_cQry += " 			    AND SB1.B1_TIPO IN ('MP','PI') " + CRLF
 	_cQry += " 				AND SB1.D_E_L_E_T_ = ' ' " + CRLF
@@ -556,7 +556,7 @@ Static Function zProcEmpr(_cOp, _nQtdApont, _cProdPai,_cFase)
 				Else
 					MsAguarde({|| MSExecAuto({|x,y,z| mata241(x,y,z)},_aCab,_atotitem,3) },"Incluindo...") //Inclusao
 				EndIf
-				
+			
 
 				If lMsErroAuto
 					_aError := GetAutoGRLog()
@@ -572,7 +572,7 @@ Static Function zProcEmpr(_cOp, _nQtdApont, _cProdPai,_cFase)
 			Else
 				_lRet := .F.
 				CONOUT("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZPCPJ002 - " + _cFase + "] Trace001 - MATA421 Produtos com Lock na SB2- OP: "+Alltrim(__cOp)+".")
-				CONOUT("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZPCPJ002 - " + _cFase + "] Trace001 - Requisi??o ser? Abortada: "+Alltrim(__cOp)+".")
+				CONOUT("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZPCPJ002 - " + _cFase + "] Trace001 - RequisiCAo serA Abortada: "+Alltrim(__cOp)+".")
 				DisarmTransaction()
 			EndIF
 		End Transaction	
@@ -580,7 +580,7 @@ Static Function zProcEmpr(_cOp, _nQtdApont, _cProdPai,_cFase)
 		If _lRet 
 
 			// Adiciona o emprestimo no controle de emprestimo.
-			// Altera o Endere?o de Destino para itens que controlam WMS na DCF.
+			// Altera o Endereco de Destino para itens que controlam WMS na DCF.
 			_lRet := zGrvSZI(_cOp, _cDocSD3, _cProdPai,_lCtrlWMS )
 
 		EndIf
@@ -593,7 +593,7 @@ Return(_lRet)
 
 //-------------------------------------
 /*/{Protheus.doc} zProcApont
-Realiza o apontamento de Produ??o.
+Realiza o apontamento de Producao.
 @author 	Evandro Mariano
 @since 		04/05/2022
 @version 	1.0
@@ -617,8 +617,8 @@ Static Function zProcApont(_cOP, _cProduto, _cRecurso, _nQtdeOP, cIDMes, cChassi
 	Default	cFabMod		:= ""
 	Default _lZera		:= .T.
 
-	Private lMsErroAuto 	:= .F.	// vari?vel que define que o help deve ser gravado no arquivo de log e que as informa??es est?o vindo ? partir da rotina autom?tica.
-	//Private lMsHelpAuto 	:= .T.  // for?a a grava??o das informa??es de erro em array para manipula??o da grava??o ao inv?s de gravar direto no arquivo tempor?rio 
+	Private lMsErroAuto 	:= .F.	// variavel que define que o help deve ser gravado no arquivo de log e que as informacoes estao vindo a partir da rotina automatica.
+	//Private lMsHelpAuto 	:= .T.  // forca a gravacao das informacoes de erro em array para manipulacao da gravacao ao inves de gravar direto no arquivo temporario 
 	Private lAutoErrNoFile 	:= .T.  //Variavel de Controle do GetAutoGRLog
 	DbSelectArea("SB2")
 	SB2->(DbSetOrder(1))
@@ -682,7 +682,7 @@ Static Function zProcApont(_cOP, _cProduto, _cRecurso, _nQtdeOP, cIDMes, cChassi
 
 				Aadd(_aMata681 ,	{"H6_OBSERVA"	,"TOTVSMES"  		,NIL})      
 			
-				MSExecAuto({|x| Mata681(x)},_aMata681)  // inclus?o
+				MSExecAuto({|x| Mata681(x)},_aMata681)  // inclusAo
 
 				If lMsErroAuto
 					_aError := GetAutoGRLog()
@@ -700,7 +700,7 @@ Static Function zProcApont(_cOP, _cProduto, _cRecurso, _nQtdeOP, cIDMes, cChassi
 			Else
 				_lRet := .F.
 				CONOUT("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZPCPJ002 - " + _cFase + "] Trace001 - MATA681 Produtos com Lock na SB2- OP: "+Alltrim(__cOp)+".")
-				CONOUT("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZPCPJ002 - " + _cFase + "] Trace001 - Apontamento da OP ser? Abortada: "+Alltrim(__cOp)+".")
+				CONOUT("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZPCPJ002 - " + _cFase + "] Trace001 - Apontamento da OP serA Abortada: "+Alltrim(__cOp)+".")
 				DisarmTransaction()
 			EndIf
 		End Transaction
@@ -796,8 +796,8 @@ Return _lRet
 Programa.:              zUpdDCF
 Autor....:              CAOA - Fagner Ferraz Barreto
 Data.....:              22/08/22
-Descricao / Objetivo:   Altera o endere?o de destino da Tabela DCF para libera??o 
-						do saldo no endere?o BACKFLUSH
+Descricao / Objetivo:   Altera o endereco de destino da Tabela DCF para liberacao 
+						do saldo no endereco BACKFLUSH
 =====================================================================================
 */
 Static Function zUpdDCF(_cDocSD3, _cServWMS,lGanho)
@@ -807,7 +807,7 @@ Static Function zUpdDCF(_cDocSD3, _cServWMS,lGanho)
 
 	Default lGanho  := .T.
 
-	//Altera o endere?o de destino da Tabela DCF
+	//Altera o endereco de destino da Tabela DCF
 	cUpdate :=  " "
 	cUpdate +=  " UPDATE " + RetSqlName("DCF")              			+ CRLF
 	cUpdate	+=  " SET DCF_ENDDES = '" + _cEndDes + "' "         		+ CRLF
@@ -841,7 +841,7 @@ Programa.:              zUpdD14
 Autor....:              CAOA - Fagner Ferraz Barreto
 Data.....:              22/08/22
 Descricao / Objetivo:   Zera o saldo negativo de entrega prevista causada nos cenarios
-						de requisi??o do emprestimo
+						de requisicao do emprestimo
 =====================================================================================
 */
 Static Function zUpdD14(_cDocSD3)
@@ -931,7 +931,7 @@ Static Function ZPJ1VLVEI(_cProduto, _cChassi, _cNumMotor, _cFabMod )
 	Local _nValData
 
 	If Empty(_cChassi)
-		Aadd(_aMensErro, "Numero de Chassi n?o informado")
+		Aadd(_aMensErro, "Numero de Chassi nao informado")
 		Return .F.
 	EndIf
 	
@@ -941,7 +941,7 @@ Static Function ZPJ1VLVEI(_cProduto, _cChassi, _cNumMotor, _cFabMod )
 	EndIf
 	
 	If Empty(_cNumMotor)
-		Aadd(_aMensErro, "Numero do motor n?o informado")
+		Aadd(_aMensErro, "Numero do motor nao informado")
 		Return .F.
 	EndIf
 	
@@ -949,11 +949,11 @@ Static Function ZPJ1VLVEI(_cProduto, _cChassi, _cNumMotor, _cFabMod )
 	_cAnoMod 	:= SubsTr(_cFabMod,5,4)
 	_nValData 	:= Val(_cAnoMod) - Val(_cAnoFab)
 	If _nValData > 1  .or. _nValData < 0
-		Aadd(_aMensErro,"Ano de Fabrica??o e Modelo n?o ? permitido") 
+		Aadd(_aMensErro,"Ano de Fabricacao e Modelo nao e permitido") 
 		Return .F.
 	EndIf
 
-	//Quando for emprestimo o veiculo existira e n?o podera retornar erro
+	//Quando for emprestimo o veiculo existira e nao podera retornar erro
 	/*If SZZ->ZZ_STATUS <> "L"  
 		VV1->(DbSetOrder(2))	//VV1_FILIAL+VV1_CHASSI
 		If VV1->(DbSeek(xFilial('VV1')+_cChassi))
@@ -965,7 +965,7 @@ Static Function ZPJ1VLVEI(_cProduto, _cChassi, _cNumMotor, _cFabMod )
  	//localizar a Marca
 	VV2->(DbSetOrder(7))  //VV2_FILIAL+VV2_PRODUT
 	If !VV2->(DbSeek(xFilial('VV2')+_cProduto))
-		Aadd(_aMensErro, "MARCA DE VE?CULO N?O CADASTRADA PARA O VE?CULO")
+		Aadd(_aMensErro, "MARCA DE VEICULO NAO CADASTRADA PARA O VEICULO")
 		Return .F.
 	Endif
 
@@ -1045,11 +1045,34 @@ Static Function zPagEmpres()
 
 	SB1->( DbSetOrder(1) )
 
-	_cQry +=  CRLF + " SELECT ZI_FILIAL, ZI_CODPRD, ZI_LOCAL,  B1_RASTRO, B5_CTRWMS, WMS, ZI_QTDEMPR, ZI_QTDPGEM, SALDO_PAGAR, SALDO_SB2, D14_PAGBF, D14_QTDEST, B8_SALDO    
-    _cQry +=  CRLF + "    FROM ( SELECT ZI_FILIAL, ZI_CODPRD, ZI_LOCAL,  B1_RASTRO, B5_CTRWMS,   
-    _cQry +=  CRLF + "                 CASE WHEN SB5.B5_CTRWMS = '1' THEN SB5.B5_CTRWMS ELSE '2' END	AS WMS, ZI_QTDEMPR, ZI_QTDPGEM,   
-    _cQry +=  CRLF + " 		         ( ZI_QTDEMPR - ZI_QTDPGEM ) AS SALDO_PAGAR, ( SB2.B2_QATU - SB2.B2_RESERVA - SB2.B2_QACLASS ) AS SALDO_SB2  
-    _cQry +=  CRLF + "            FROM " + RetSQLName('SZI') + " SZI     
+	_cQry +=  CRLF + " SELECT   ZI_FILIAL, 
+	_cQry +=  CRLF + "			ZI_CODPRD, "
+	_cQry +=  CRLF + "			ZI_LOCAL,  "
+	_cQry +=  CRLF + "			B1_RASTRO, "
+	_cQry +=  CRLF + "			B5_CTRWMS, "
+	_cQry +=  CRLF + "			WMS, "
+	_cQry +=  CRLF + "			ZI_QTDEMPR, "
+	_cQry +=  CRLF + "			ZI_QTDPGEM, "
+	_cQry +=  CRLF + "			SALDO_PAGAR, "
+	_cQry +=  CRLF + "			SALDO_SB2, "
+	_cQry +=  CRLF + "			NVL( D14_PAGBF  , 0 ) AS D14_PAGBF , "
+	_cQry +=  CRLF + "			NVL( D14_QTDEST , 0 ) AS D14_QTDEST , "
+	_cQry +=  CRLF + "			NVL( B8_SALDO   , 0 ) AS B8_SALDO "
+    _cQry +=  CRLF + "    FROM ( SELECT ZI_FILIAL, "
+	_cQry +=  CRLF + "					ZI_CODPRD, "
+	_cQry +=  CRLF + "					ZI_LOCAL,  "
+	_cQry +=  CRLF + "					B1_RASTRO, "
+	_cQry +=  CRLF + "					B5_CTRWMS,   "
+    _cQry +=  CRLF + "                 	CASE "
+	_cQry +=  CRLF + "						WHEN SB5.B5_CTRWMS = '1' "
+	_cQry +=  CRLF + "						THEN SB5.B5_CTRWMS "
+	_cQry +=  CRLF + "						ELSE '2' "
+	_cQry +=  CRLF + "					END	AS WMS, "
+	_cQry +=  CRLF + "					ZI_QTDEMPR, "
+	_cQry +=  CRLF + "					ZI_QTDPGEM,   "
+    _cQry +=  CRLF + " 		         	( ZI_QTDEMPR - ZI_QTDPGEM ) AS SALDO_PAGAR, "
+	_cQry +=  CRLF + "					( SB2.B2_QATU - SB2.B2_RESERVA - SB2.B2_QACLASS ) AS SALDO_SB2  "
+    _cQry +=  CRLF + "            FROM " + RetSQLName('SZI') + " SZI     "
 
     _cQry +=  CRLF + "           INNER JOIN " + RetSQLName('SB1') + " SB1         
     _cQry +=  CRLF + "              ON SB1.B1_FILIAL  = '" + FWxFilial('SB1') + "' "
@@ -1065,14 +1088,11 @@ Static Function zPagEmpres()
     _cQry +=  CRLF + "           INNER JOIN " + RetSQLName('SB5') + " SB5         
     _cQry +=  CRLF + "              ON SB5.B5_FILIAL  = '" + FWxFilial('SB5') + "' "
     _cQry +=  CRLF + "             AND SB5.B5_COD     = SB1.B1_COD     
-    _cQry +=  CRLF + "             AND SB5.B5_CTRWMS  = '1'      
+    //_cQry +=  CRLF + "             AND SB5.B5_CTRWMS  = '1'      
     _cQry +=  CRLF + "             AND SB5.D_E_L_E_T_ = ' '         
 
     _cQry +=  CRLF + "           WHERE SZI.D_E_L_E_T_ = ' '      
-//	_cQry +=  CRLF + "             AND SZI.ZI_CODPRD IN ('P602002361AABLP  ') "  //
-//  _cQry +=  CRLF + "             AND SZI.ZI_CODPRD IN ('2035211202') "  // SEM PAGBACKFLUSH
-//  _cQry +=  CRLF + "             AND SZI.ZI_CODPRD IN ('B010702S000') " // SEM LOTE
-//    _cQry +=  CRLF + "             AND SZI.ZI_CODPRD IN ('B01601C1000') " // COM LOTE TESTE UNITARIO
+ 	//_cQry +=  CRLF + "	           AND SZI.ZI_CODPRD IN ('B01201C1001','B01450C1000')"
     _cQry +=  CRLF + "             AND ( SZI.ZI_QTDEMPR - SZI.ZI_QTDPGEM ) > 0  
     _cQry +=  CRLF + "        ) TRB  
 
@@ -1112,7 +1132,7 @@ Static Function zPagEmpres()
 	(_cAlias)->(DbGotop())
 	If (_cAlias)->(EOF())
 		If !_lJob
-			MsgAlert( 'N?o h? dados retornados pela query principal', 'Erro no processamento BackFlush')
+			MsgAlert( 'Nao ha dados retornados pela query principal', 'Erro no processamento BackFlush')
 		EndIf
 	Else
 		
@@ -1120,63 +1140,91 @@ Static Function zPagEmpres()
 
 		While (_cAlias)->(!EOF())
 			_aErroPagto:= {}
+			lOk        := .T.
 
-			_nQtdPgto := MIN((_cAlias)->SALDO_SB2,(_cAlias)->D14_PAGBF)
-			_nQtdPgto := MIN(_nQtdPgto,(_cAlias)->SALDO_PAGAR)
-			_nQtdPgto := Int(_nQtdPgto)
+			If (_cAlias)->B1_RASTRO <> "L"
+				If (_cAlias)->WMS == "1"
+					_nQtdPgto := MIN((_cAlias)->SALDO_SB2,(_cAlias)->D14_PAGBF)
+					_nQtdPgto := MIN(_nQtdPgto,(_cAlias)->SALDO_PAGAR)
+				Else
+					_nQtdPgto := MIN((_cAlias)->SALDO_SB2,(_cAlias)->SALDO_PAGAR)
+				Endif
+			Else
+				If (_cAlias)->WMS == "1"
+					_nQtdPgto := MIN((_cAlias)->SALDO_SB2,(_cAlias)->D14_PAGBF)
+					_nQtdPgto := MIN(_nQtdPgto,(_cAlias)->B8_SALDO)
+					_nQtdPgto := MIN(_nQtdPgto,(_cAlias)->SALDO_PAGAR)
+				Else
+					_nQtdPgto := MIN((_cAlias)->SALDO_SB2,B8_SALDO)
+					_nQtdPgto := MIN(_nQtdPgto,(_cAlias)->SALDO_PAGAR)
+				Endif
+			EndIf
+
+			//_nQtdPgto := Int(_nQtdPgto)
 			//_nQtdPgto := 200 // Cintia Tirar 
 
-			If _nQtdPgto > (_cAlias)->D14_PAGBF
-				aadd(_aErroPagto, {'zPagEmpres', 'Prod : '+ AllTrim((_cAlias)->ZI_CODPRD) + ', Quantidade insuficiente para pagamento (CPD01), qtde : '+ cValToChar((_cAlias)->D14_PAGBF) })
+			If _nQtdPgto > (_cAlias)->D14_PAGBF .And. (_cAlias)->WMS == "1"
+				//aadd(_aErroPagto, {'zPagEmpres', 'Prod : '+ AllTrim((_cAlias)->ZI_CODPRD) + ', Quantidade insuficiente para pagamento (CPD01), qtde : '+ cValToChar((_cAlias)->D14_PAGBF) })
+				lOk := .F.
+			EndIf
 
-			ElseIf _nQtdPgto <= 0	
-				aadd(_aErroPagto, {'zPagEmpres', 'Prod : '+ AllTrim((_cAlias)->ZI_CODPRD) + ', Quantidade zerada' })
-
-			Else
-				_lRet 		:= .T.	
-				_lCtrlWMS	:= .T.
-				nCont++
-
-				// Incrementa a mensagem na r?gua.
-				If !_lJob
-					IncProc("Proc Produto: "+AllTrim((_cAlias)->ZI_CODPRD)+"- Item " + cValToChar(nCont) + " de " + cValToChar(nTotReg) + "...")
-				EndIf
-
-				If SB1->(!DbSeek(XFilial("SB1")+(_cAlias)->ZI_CODPRD ))  //posicionar o SB1
-					aadd(_aErroPagto, {'zPagEmpres', 'Prod : '+ AllTrim((_cAlias)->ZI_CODPRD) + ', Produto n?o encontrado na SB1'})
+			If lOk == .T.
+				If _nQtdPgto <= 0	
+					//aadd(_aErroPagto, {'zPagEmpres', 'Prod : '+ AllTrim((_cAlias)->ZI_CODPRD) + ', Quantidade zerada' })
 				Else
+					_lRet 		:= .T.	
+//					_lCtrlWMS	:= .T.
+					nCont++
 
-					If (_cAlias)->B1_RASTRO == "L"
-						zBaixaLote( (_cAlias)->ZI_CODPRD, (_cAlias)->ZI_LOCAL, _nQtdPgto )
+					If (_cAlias)->WMS == "1"
+						_cServWMS 	:= "207"
+						_lCtrlWMS	:= .T.
+					Else 
+						_lCtrlWMS	:= .F.	
+						_cServWMS := ""
+					EndIf
+
+					// Incrementa a mensagem na regua.
+					If !_lJob
+						IncProc("Proc Produto: "+AllTrim((_cAlias)->ZI_CODPRD)+"- Item " + cValToChar(nCont) + " de " + cValToChar(nTotReg) + "...")
+					EndIf
+
+					If SB1->(!DbSeek(XFilial("SB1")+(_cAlias)->ZI_CODPRD ))  //posicionar o SB1
+						aadd(_aErroPagto, {'zPagEmpres', 'Prod : '+ AllTrim((_cAlias)->ZI_CODPRD) + ', Produto nao encontrado na SB1'})
 					Else
-						_cDocSD3 := GetSxeNum("SD3","D3_DOC")
-						_aCab	 := {}
-						_aCab 	 := {	{ "D3_DOC" 		, _cDocSD3	                , NIL},;
-										{ "D3_TM" 		, __cTm		                , NIL},;
-										{ "D3_EMISSAO" 	, dDataBase	                , NIL}}	
 
-						_atotitem:= {}
-						_aItem	 := {	{ "D3_COD" 		, (_cAlias)->ZI_CODPRD		, NIL},;
-										{ "D3_UM" 		, SB1->B1_UM				, NIL},; 
-										{ "D3_QUANT" 	, Round(_nQtdPgto, 0)		, NIL},;
-										{ "D3_CONTA" 	, SB1->B1_CONTA 			, NIL},;
-										{ "D3_LOCAL" 	, (_cAlias)->ZI_LOCAL 		, NIL},;
-										{ "D3_GRUPO" 	, SB1->B1_GRUPO 			, NIL},;
-										{ "D3_LOTECTL" 	, CriaVar("D3_LOTECTL")		, NIL},;
-										{ "D3_LOCALIZ" 	, CriaVar("D3_LOCALIZ")		, NIL},;
-										{ "D3_SERVIC" 	, _cServWMS					, NIL}}
-						aAdd(_atotitem,_aitem)
+						If (_cAlias)->B1_RASTRO == "L"
+							zBaixaLote( (_cAlias)->ZI_CODPRD, (_cAlias)->ZI_LOCAL, _nQtdPgto )
+						Else
+							_cDocSD3 := GetSxeNum("SD3","D3_DOC")
+							_aCab	 := {}
+							_aCab 	 := {	{ "D3_DOC" 		, _cDocSD3	                , NIL},;
+											{ "D3_TM" 		, __cTm		                , NIL},;
+											{ "D3_EMISSAO" 	, dDataBase	                , NIL}}	
 
-						Begin Transaction
-							If _lRet
-								_lRet := zGeraMov(_aCab, _atotitem, 3 ) //--Gera requisi??o para baixa do emprestimo BackFlush
-							EndIf
+							_atotitem:= {}
+							_aItem	 := {	{ "D3_COD" 		, (_cAlias)->ZI_CODPRD		, NIL},;
+											{ "D3_UM" 		, SB1->B1_UM				, NIL},; 
+											{ "D3_QUANT" 	, Round(_nQtdPgto, 3)		, NIL},;
+											{ "D3_CONTA" 	, SB1->B1_CONTA 			, NIL},;
+											{ "D3_LOCAL" 	, (_cAlias)->ZI_LOCAL 		, NIL},;
+											{ "D3_GRUPO" 	, SB1->B1_GRUPO 			, NIL},;
+											{ "D3_LOTECTL" 	, CriaVar("D3_LOTECTL")		, NIL},;
+											{ "D3_LOCALIZ" 	, CriaVar("D3_LOCALIZ")		, NIL},;
+											{ "D3_SERVIC" 	, _cServWMS					, NIL}}
+							aAdd(_atotitem,_aitem)
 
-							If _lRet .And. !( _lRet:= zPagSZI(_cDocSD3, _lCtrlWMS,_nQtdPgto, (_cAlias)->ZI_CODPRD, (_cAlias)->ZI_LOCAL) )
-								SD3->( RollBackSX8() )
-							EndIf
+							Begin Transaction
+								If _lRet
+									_lRet := zGeraMov(_aCab, _atotitem, 3 ) //--Gera requisicao para baixa do emprestimo BackFlush
+								EndIf
 
-						End Transaction
+								If _lRet .And. !( _lRet:= zPagSZI(_cDocSD3, _lCtrlWMS,_nQtdPgto, (_cAlias)->ZI_CODPRD, (_cAlias)->ZI_LOCAL) )
+									SD3->( RollBackSX8() )
+								EndIf
+
+							End Transaction
+						EndIf
 					EndIf
 				EndIf
 			EndIf
@@ -1185,7 +1233,7 @@ Static Function zPagEmpres()
 		//		WMSVTAviso('Erro',AllTrim(_aMensErro[1,2]))
 		//		ZGRVSZZ(_aMensErro, "E", _aBackFlush, _nQtdApont)	//--Grava log na tabela SZZ
 
-		//		FWAlertError('Ocorreram erros na execu??o' + CRLF + AllTrim(_aMensErro[1,2]),'Erro no processamento BackFlush')
+		//		FWAlertError('Ocorreram erros na execucao' + CRLF + AllTrim(_aMensErro[1,2]),'Erro no processamento BackFlush')
 
 				If !_lJob
 					MsgAlert( AllTrim(_aErroPagto[1,2]), 'Erro no processamento BackFlush')
@@ -1207,7 +1255,7 @@ Return
 Programa.:              zBaixaLote
 Autor....:              CAOA - Fagner Ferraz Barreto
 Data.....:              24/08/22
-Descricao / Objetivo:   Por lote, executa requisi??o, pagto emprestimo, finaliza??o 
+Descricao / Objetivo:   Por lote, executa requisicao, pagto emprestimo, finalizacao 
                         OS via WMS       
 =====================================================================================
 */
@@ -1276,7 +1324,7 @@ Static Function zBaixaLote( cCodProd, cLocal, nSaldoPg)
 				_atotitem:= {}
 				_aItem	:= {{ "D3_COD"     , (_cAlias)->B8_PRODUTO , NIL},;
 							{ "D3_UM"      , SB1->B1_UM	           , NIL},; 
-							{ "D3_QUANT"   , Round(nQtdEmp, 0)     , NIL},;
+							{ "D3_QUANT"   , Round(nQtdEmp, 3)     , NIL},;
 							{ "D3_CONTA"   , SB1->B1_CONTA         , NIL},;
 							{ "D3_LOCAL"   , (_cAlias)->B8_LOCAL   , NIL},;
 							{ "D3_GRUPO"   , SB1->B1_GRUPO         , NIL},;
@@ -1287,7 +1335,7 @@ Static Function zBaixaLote( cCodProd, cLocal, nSaldoPg)
 				aAdd(_atotitem,_aitem)
 
 				Begin Transaction
-					_lRet := zGeraMov(_aCab, _atotitem, 3 ) //--Gera requisi??o para baixa do emprestimo BackFlush
+					_lRet := zGeraMov(_aCab, _atotitem, 3 ) //--Gera requisicao para baixa do emprestimo BackFlush
 
 					If _lRet .And. !( _lRet:= zPagSZI(_cDocSD3, .T.,nQtdEmp, (_cAlias)->B8_PRODUTO, (_cAlias)->B8_LOCAL))
 						SD3->( RollBackSX8() )
@@ -1313,7 +1361,7 @@ Return _lRet
 Programa.:              zGeraMov
 Autor....:              CAOA - Fagner Ferraz Barreto
 Data.....:              24/08/22
-Descricao / Objetivo:   Gera requisi??o para baixa de saldo do emprestimo BackFlush 
+Descricao / Objetivo:   Gera requisicao para baixa de saldo do emprestimo BackFlush 
                         via exectauto mata241        
 =====================================================================================
 */
@@ -1324,7 +1372,7 @@ Static Function zGeraMov(aCab, aItens, nOpc)
 	Local _aError
 	Local _nPos
 
-	Private lMsErroAuto 	:= .F.	// vari?vel que define que o help deve ser gravado no arquivo de log e que as informa??es est?o vindo ? partir da rotina autom?tica.
+	Private lMsErroAuto 	:= .F.	// variavel que define que o help deve ser gravado no arquivo de log e que as informacoes estao vindo a partir da rotina automatica.
 	Private lAutoErrNoFile 	:= .T.  //Variavel de Controle do GetAutoGRLog
 
 	Begin Transaction	
@@ -1370,7 +1418,7 @@ Static Function	zPagSZI(_cDocSD3, _lCtrlWMS, _nQtdPgto, _cProduto, _cLocal)
 	Local cAliasQry	:= ""
 	Local _nErro    := 0
 
-	_nErro := zFinOSWms( _cDocSD3, "207" ) //--No mov de requisi??o a SD3 s? ? gerada ap?s a finaliza??o da OS
+	_nErro := zFinOSWms( _cDocSD3, "207" ) //--No mov de requisicao a SD3 so e gerada apos a finalizacao da OS
     _lRet  := IIf(_nErro > 0, .F., .T.)
  
 	If _lRet
@@ -1403,7 +1451,7 @@ Return _lRet
 Programa.:              zFinOSWms
 Autor....:              CAOA - Fagner Ferraz Barreto
 Data.....:              22/08/22
-Descricao / Objetivo:   Finaliza ordem de servi?o WMS
+Descricao / Objetivo:   Finaliza ordem de servico WMS
 =====================================================================================
 */
 Static Function zFinOSWms( _cDocSD3, _cServWMS )
@@ -1443,8 +1491,8 @@ Static Function zFinOSWms( _cDocSD3, _cServWMS )
 
 	If Len( aIDDcf ) > 0
 
-		WMSCTPENDU() // Cria as tempor?rias - FORA DA TRANSA??O
-		WMSCTPRGCV() // Cria tabela tempor?ria - Convoca??o 
+		WMSCTPENDU() // Cria as temporarias - FORA DA TRANSACAO
+		WMSCTPRGCV() // Cria tabela temporaria - Convocacao
 
 		oOrdSerExe := WMSDTCOrdemServicoExecute():New()
 		oRegraConv := WMSBCCRegraConvocacao():New()
@@ -1459,7 +1507,7 @@ Static Function zFinOSWms( _cDocSD3, _cServWMS )
 			
 			If oOrdSerExe:LoadData()
 				If (lContinua := oOrdSerExe:ExecuteDCF()) .And. oOrdSerExe:oServico:ChkSepara() .And. oOrdSerExe:GetOrigem() == "SC9"
-					// Monta lista de ordem de servi?o executada
+					// Monta lista de ordem de servico executada
 					cListIdDcf += "'" + cIDdcf + "'," 
 				EndIf
 			EndIf
@@ -1472,9 +1520,9 @@ Static Function zFinOSWms( _cDocSD3, _cServWMS )
 				oRegraConv:LawExecute()
 			EndIf
 
-			// Verifica se h? mensagem de inconsist?ncia e o par?metro de execu??o autom?tica de separa??o completa
+			// Verifica se ha mensagem de inconsistencia e o parametro de execucao automatica de separacao completa
 			If !Empty(oOrdSerExe:aWmsAviso) .And. lExAuSpCp .And. !Empty(cListIdDcf)
-				// Ajusta lista de ordem de servi?o executada
+				// Ajusta lista de ordem de servico executada
 				cListIdDcf := SubsTr(cListIdDcf,1,Len(cListIdDcf)-1)
 				oOrdSerRev := WMSDTCOrdemServicoReverse():New()
 				oOrdSerRev:RevPedAut(cListIdDcf)
@@ -1483,7 +1531,7 @@ Static Function zFinOSWms( _cDocSD3, _cServWMS )
 			If !lRet
 				__cErro	:=	oOrdSerExe:GetErro()
 
-				aadd(_aErroPagto, {'zFinOSWms', "Erro Execu??o OS WMS : "+__cErro})
+				aadd(_aErroPagto, {'zFinOSWms', "Erro Execucao OS WMS : "+__cErro})
 			EndIf
 		
 			If !lRet
@@ -1516,8 +1564,8 @@ Static Function zFinOSWms( _cDocSD3, _cServWMS )
 					oMoviServ:SetRecHum(IIF(Type("__cCodUser") == "C", __cCodUser, RetCodUsr()))
 
 					If oMoviServ:GetAtuEst()== "1"
-						If oMoviServ:oMovServic:ChkRecebi();       // Endere?amento, Cross Docking
-							.Or. oMoviServ:oMovServic:ChkTransf()  // Transferencia // Desfragmenta??o(Transferencia)
+						If oMoviServ:oMovServic:ChkRecebi();       // Enderecamento, Cross Docking
+							.Or. oMoviServ:oMovServic:ChkTransf()  // Transferencia // Desfragmentacao(Transferencia)
 							lRet := oMoviServ:RecEnter()
 						ElseIf oMoviServ:oMovServic:ChkSepara();   // Apanhe
 							.Or. oMoviServ:oMovServic:ChkReabast() // (Re)Abastecimento
@@ -1544,12 +1592,12 @@ Static Function zFinOSWms( _cDocSD3, _cServWMS )
 			oMoviServ:Destroy()						
 		Next nI
 
-		WMSDTPRGCV() // Destroy tabela tempor?ria - convoca??o
-		WMSDTPENDU() // Destroy as tempor?rias - FORA DA TRANSA??O
+		WMSDTPRGCV() // Destroy tabela temporaria - convocacao
+		WMSDTPENDU() // Destroy as temporarias - FORA DA TRANSACAO
 	EndIf
 
 	If _lRet .And. _cServWMS == "205"
-		zUpdD14(_cDocSD3) //--Verificar se devo incluir tratamento em caso de erro
+		_lRet := zUpdD14(_cDocSD3) //--Verificar se devo incluir tratamento em caso de erro
 	EndIf
 
 Return nErro
