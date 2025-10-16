@@ -19,7 +19,7 @@ Local cCNPJ := ""
 Local cRet  := ""
 
 cCNPJ := M->A1_XCNPJV
-
+DbSelectArea("SA1")
 dbSetOrder(3)
 
 If SA1->( dbSeek( xFilial("SA1") + cCNPJ ))
