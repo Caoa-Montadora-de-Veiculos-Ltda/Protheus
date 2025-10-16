@@ -32,41 +32,44 @@ Obs......:
 */
 
 User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
-	Local aErrRg     	:= {}
-	Local cQry       	:= ''  
-	Local _cUsua     	:= Alltrim(Getmv("CMV_WSR016")) // Usuário
-	Local _cSenha    	:= Alltrim(Getmv("CMV_WSR017")) // Senha encodada no Postman com o tipo Basic
-	Local _cCnpjTransf  := AllTrim(SuperGetMV( "CMV_WSR019"  ,,"03471344"))	//Raiz CNPJ de transferencia
-	Local cCnpj			:= ""
-	Local oJsEnt
-	Local _cAlias 	 	:= GetNextAlias()   
-	Local aResRg	 	:= { .F. } 
-	Local _lRet			:= .T.
-	Local _nItem		:= 1   //PEC069
-	Local _dDataIni     := Date()  //PEC025
-	Local _cHsIni		:= Time()  //PEC025
-	Local _nRegSF1		:= 0
-	Local _cDocOri      := ""
-	Local _cDeposito	:= ""
-	Local _lError
-	Local _nError
-	Local _cStatus
+Local aErrRg     	:= {}
+Local cQry       	:= ''  
+Local _cUsua     	:= Alltrim(Getmv("CMV_WSR016")) // Usuário
+Local _cSenha    	:= Alltrim(Getmv("CMV_WSR017")) // Senha encodada no Postman com o tipo Basic
+Local _cCnpjTransf  := AllTrim(SuperGetMV( "CMV_WSR019"  ,,"03471344"))	//Raiz CNPJ de transferencia
+Local cCnpj			:= ""
+Local _cAlias 	 	:= GetNextAlias()   
+Local aResRg	 	:= { .F. } 
+Local _lRet			:= .T.
+Local _nItem		:= 1   //PEC069
+Local _dDataIni     := Date()  //PEC025
+Local _cHsIni		:= Time()  //PEC025
+Local _nRegSF1		:= 0
+Local _cDocOri      := ""
+Local _cDeposito	:= ""
+Local _cFilPFranco 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
-	Default cNota	 	:= ""
-	Default cSerie	 	:= ""
-	Default cForn	 	:= ""
-	Default cLoja	 	:= ""
-	Default lBotao	 	:= .F.
+Local _lError
+Local _nError
+Local _cStatus
+Local oJsEnt
 
-	Private cXTipo		:= ""
-	Private _cEmpWis	:= ""
-	Private oJsRet    	:= JsonObject():New()
+Default cNota	 	:= ""
+Default cSerie	 	:= ""
+Default cForn	 	:= ""
+Default cLoja	 	:= ""
+Default lBotao	 	:= .F.
+
+Private cXTipo		:= ""
+Private _cEmpWis	:= ""
+Private oJsRet    	:= JsonObject():New()
 
 	DbSelectArea("SA1")
 	DbSelectArea("SA2")
 
 	//--Filtra apenas por Barueri e hyundai
-	IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	//IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+   	If ( AllTrim(FWCodFil()) $ _cFilPFranco ) //FRANCO DA ROCHA GAP474
 		Return
 	EndIf
 
@@ -84,18 +87,21 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 	cQry += " 	,F1_EST  "												+ CRLF
 	cQry += " 	,F1.R_E_C_N_O_   NREGSF1 "								+ CRLF 
 	cQry += " 	,D1_LOCAL " 											+ CRLF
-	If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+	//If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   	If ( AllTrim(FWCodFil()) $ _cFilPFranco ) //FRANCO DA ROCHA GAP474
 		cQry += " 	,CASE "												+ CRLF	
 		cQry += " 		WHEN TRIM(SBM.BM_CODMAR) = 'CHE' "				+ CRLF	
 		cQry += " 		THEN 'PREP' "									+ CRLF
 		cQry += " 		ELSE 'RGLOG' "									+ CRLF
 		cQry += " 	END	 AS DEPWIS " 					 				+ CRLF  //PEC069
+	/*
 	ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
 		cQry += " 	,CASE "												+ CRLF	
 		cQry += " 		WHEN TRIM(SBM.BM_CODMAR) = 'HYU' "				+ CRLF	
 		cQry += " 		THEN 'RGLOG' "									+ CRLF
 		cQry += " 		ELSE ' ' "										+ CRLF
 		cQry += " 	END	 AS DEPWIS " 					 				+ CRLF  //PEC069
+	*/
 	EndIf
 	cQry += " 	,SBM.BM_CODMAR  "										+ CRLF
 	cQry += " 	,SUM(D1_QUANT)     	AS D1_QUANT "						+ CRLF
@@ -183,7 +189,8 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 				_cDeposito  := alltrim((_cAlias)->DEPWIS)
 
 				 _cEmpWis := ""
-				If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+				//If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   				If ( AllTrim(FWCodFil()) $ _cFilPFranco ) //FRANCO DA ROCHA GAP474
 					If AllTrim((_cAlias)->BM_CODMAR) =="CHE"
 						_cEmpWis := "1002"
 					ElseIf AllTrim((_cAlias)->BM_CODMAR) =="SBR"
@@ -191,10 +198,12 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 					ElseIf AllTrim((_cAlias)->BM_CODMAR) =="HYU"
 						_cEmpWis := "1006"
 					EndIf
+				/*
 				ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
 					If AllTrim((_cAlias)->BM_CODMAR) =="HYU"
 						_cEmpWis := "1008"
 					EndIf
+				*/
 				EndIf
 
 				_nItem		:= 1

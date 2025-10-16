@@ -606,11 +606,16 @@ Local lContinua := .T.
 Local cQ        := ""
 Local cAliasTrb := GetNextAlias()
 Local cPref     := ""
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
-IF AllTrim(FWCodEmp()) = '2010' 
+//IF AllTrim(FWCodEmp()) = '2010' 
+If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474
 	_cFilial := '2010022001'
-ELSEIF AllTrim(FWCodEmp()) = '2020' 
-	_cFilial := '2020012001'
+//ELSEIF AllTrim(FWCodEmp()) = '2020' 
+ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
+	//_cFilial := '2020012001'
+	_cFilial := '2010033001'
 ENDIF
 
 If Empty(cChave) // protecao para o caso do registro vir em eof() ou bof()
@@ -700,21 +705,22 @@ Descricao / Objetivo:
 ===================================================================================== */
 //User Function xC99IEN(cxFil,cTab,cIndice,cChave,nOperPro,nOperSAP,cXMLSZ7,cStatusSZ7,cRetSZ7,aDadosOri)
 User Function ZF11GENSAP(cxFil,cTab,cIndice,cChave,nOperPro,nOperSAP,cXMLSZ7,cStatusSZ7,cRetSZ7,aDadosOri)
+Local aArea 	:= GetArea()
+Local aAreaSZ7	:= SZ7->(GetArea())
+Local cLote		:= ""
+Local cSequen	:= ""
+Local lNaoProcEnvio := .F.
+//Local cUltStatus := ""
+Local aOcor := {}
+Local nOperSZ7 := 0
+Local nRecStatusExc := 0
+Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
-    Local aArea 	:= GetArea()
-    Local aAreaSZ7	:= SZ7->(GetArea())
-    Local cLote		:= ""
-    Local cSequen	:= ""
-    Local lNaoProcEnvio := .F.
-    //Local cUltStatus := ""
-    Local aOcor := {}
-    Local nOperSZ7 := 0
-    Local nRecStatusExc := 0
-
-    Default cXMLSZ7		:= ""
-    Default cRetSZ7		:= ""
-    Default cStatusSZ7	:= "P"
-    Default aDadosOri := {}
+Default cXMLSZ7		:= ""
+Default cRetSZ7		:= ""
+Default cStatusSZ7	:= "P"
+Default aDadosOri := {}
 
     // verifica se jah tem registro de inclusao pendente ainda, nos status pendente, aguardando ou erro, pois nestes status ainda nao foi finalizado o envio deste registro
     SZ7->(dbSetOrder(2))
@@ -758,9 +764,11 @@ User Function ZF11GENSAP(cxFil,cTab,cIndice,cChave,nOperPro,nOperSAP,cXMLSZ7,cSt
         SZ7->Z7_XOPESAP	:= nOperSAP //1=Inclusao/2=Cancelamento
         SZ7->Z7_XDTINC	:= dDataBase
         SZ7->Z7_XHRINC	:= Time()
-		If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+		//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+        If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474
      		SZ7->Z7_ORIGEM  := IIf(IsInCallStack("MATA020") .or. IsInCallStack("MATA030"),FunName(),IIf(Len(aDadosOri) > 1 .and. !Empty(aDadosOri[1]),aDadosOri[1],IIf(FWIsInCallStack("xBaixTit"),"CMVSAP06",IIf(FWIsInCallStack("FINA040"),"FINA040",IIf(FWIsInCallStack("FINA050"),"FINA050",CT2->CT2_ROTINA)))))
-   		ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+   		//ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+        ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
      		SZ7->Z7_ORIGEM  := IIf(IsInCallStack("MATA020") .or. IsInCallStack("MATA030"),FunName(),IIf(Len(aDadosOri) > 1 .and. !Empty(aDadosOri[1]),aDadosOri[1],IIf(FWIsInCallStack("xBaixTit"),"ZSAPF006",IIf(FWIsInCallStack("FINA040"),"FINA040",IIf(FWIsInCallStack("FINA050"),"FINA050",CT2->CT2_ROTINA)))))
    		EndIf
         SZ7->Z7_LOTEINC := IIf(!Empty(aDadosOri) .and. Len(aDadosOri) > 7,aDadosOri[8],"")
@@ -1955,14 +1963,17 @@ Data.....:              16/11/2022
 Descricao / Objetivo:   
 ===================================================================================== */
 User Function xSAP12()
-
 Local _cEmpSap 	:= "" 
 local _cFilSap	:= "" 
 local _cDivSap	:= "" 
+Local _cGrpMot    := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Local _cGrpPec    := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
-IF ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+//IF ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474
 	U_CMVSAP12({"01","2010022001",20167})   
-ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+//ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
 	_cEmpSap 	:= GetMv("CMV_SAP001") 
 	_cFilSap	:= GetMv("CMV_SAP002")
 	_cDivSap	:= GetMv("CMV_SAP002")

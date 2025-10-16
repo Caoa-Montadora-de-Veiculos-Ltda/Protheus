@@ -149,6 +149,7 @@ Local _cConta 		:= AllTrim(SuperGetMV("CMV_JSA102",.F.,"1120101001"))  	//Conta 
 Local _cGrpTrib     //:= AllTrim(SuperGetMV("CMV_JSA103",.F.,""))  			//Grupo de Tributa??o Padr?o - Solicitado Montilha deixar em branco DAC 17/07/2024
 Local _cWhere		:= ""
 //Local _cGrpTrib     := AllTrim(SuperGetMV("CMV_JSA103",.F.,"FID"))  		//Grupo de Tributa??o Padr?o
+Local _cGrpPec    	:= AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
 Local _cLoja
 Local _cCnPjCpf
@@ -364,7 +365,8 @@ Begin Sequence
 	ZRESTSA1Alterados(  "A1_CONTRIB"	, _cContrib    										, @_oSA1Mod, @_aAlterado, _lNovo )   // Contribuinte Sim N?o         
 	ZRESTSA1Alterados(  "A1_DTNASC"		, _dDataNasc										, @_oSA1Mod, @_aAlterado, _lNovo )   // Data Nascimento
 	ZRESTSA1Alterados(  "A1_XCNPJV"		, _cCNPJNome										, @_oSA1Mod, @_aAlterado, _lNovo )   // CNPJ Nomeada
-	If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	//If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
 		ZRESTSA1Alterados(  "A1_XINTEG"		,"X"	        									, @_oSA1Mod, @_aAlterado, _lNovo )   // Registro Integrado S=Integra RgLog;N=Nao Integra RgLog;X=Integrado RgLog                                                                                    
 	EndIf
   
@@ -420,7 +422,8 @@ If _lRet
 	//Devido estar retornando como X que ? o identificador para RGLOG SIGAPEC
 	//Tem que integrar RGLOG
 	If RecLock("SA1",.F.)
-		If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+		//If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+		If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
 			If FieldPos("A1_XINTEG") > 0 .And. SA1->A1_XINTEG  <> "X"
 				SA1->A1_XINTEG := "X"
 			Endif	

@@ -12,17 +12,26 @@ No Parametro informar no parâmetro MV_NFAPROV o número do grupo de aprovação par
 /*/
 
 User Function  A103BLOQ()
-   
-   Local _lRet	   := PARAMIXB[1] 
-   Local aArea	   := GetArea()
+Local _lRet	      := PARAMIXB[1] 
+Local aArea	      := GetArea()
+Local _cGrpMot    := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Local _cGrpPec    := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
+   /*
    If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
       _lRet	   := zMontadora()
    ElseIf ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
       _lRet  := zCaoaSp() //Executa o p.e. Barueri
    EndIf
-
-   RestArea(aArea)
+   */
+   //MONTADORA - ATUAL 2010   
+   //IF AllTrim(FWCodEmp()) = '2010' 
+   If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474
+         _lRet	   := zMontadora()
+   ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
+         _lRet  := zCaoaSp() //Executa o p.e. Barueri
+   EndIf
+RestArea(aArea)
 
 Return(_lRet)
 

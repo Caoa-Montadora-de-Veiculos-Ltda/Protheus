@@ -228,6 +228,9 @@ Return .T.
 
 
 User Function fProcTab(_cTabela, _cEmpresa, _cFilial, _nRecNo )
+Local _cGrpMot    := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Local _cGrpPec    := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+
 Default _cTabela   := ""
 Default _cEmpresa := '01'
 Default _cFilial  := '2010022001'
@@ -235,7 +238,8 @@ Default _nRecNo   := 0
 
 //U_CMVSAP08({{_cEmpresa,_cFilial,_nRecNo}})
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474
 		Do Case
 			Case _cTabela  == "SA2"
 				U_CMVSAP01( { { _cEmpresa ,_cFilial, _nRecNo } } )
@@ -254,8 +258,8 @@ Default _nRecNo   := 0
 				U_CMVSAP17( { { _cEmpresa ,_cFilial, _nRecNo } } )
 		EndCase
 	
-	ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
-		
+	//ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+	ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
 		Do Case
 			Case _cTabela     == "SA2"
 				U_ZSAPF001( { { _cEmpresa ,_cFilial, _nRecNo } } )
