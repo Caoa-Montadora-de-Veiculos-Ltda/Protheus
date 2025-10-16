@@ -30,14 +30,17 @@ FUN- Funcionalidades genericas
 @param _aMsg, array, descrição
 @type function
 /*/
-
 User Function ZVLDOBRJ(_oJson, _aRetMsg, _lItem, _lTodos)
-Local _lRet 	:= .T.
-Local _aMsgRet	:= {}
-Local _xVar
-Local _nPos
-Local _cMsgRet
-Local _nRet
+Local _lRet 	:= .T.				As Logical
+
+Local _cMsgRet						As Character
+
+Local _aMsgRet	:= {}				As Array
+
+Local _nPos							As Numeric
+Local _nRet							As Numeric
+
+Local _xVar							
 
 Default _lItem 		:= .F.  //identifica se lera item ou cabeçalho
 Default _lTodos		:= .F.	//determina se retornara todos os erros obrigatórios e ou somente o primeiro erro com obrigatório
@@ -87,8 +90,8 @@ Return _aMsgRet
 @type function
 /*/
 User Function ZRETMsgJson(_cRefMsg, _cMsgRet, _oJsonRet)
-Local _nRet := 999
-Local _nPos
+Local _nRet := 999			As Numeric
+Local _nPos					As Numeric
 
 Default _cMsgRet 	:= ""
 Default _oJsonRet	:= JsonObject():new()
@@ -121,10 +124,12 @@ Seta mensagem retorno de msg do rest
 @type function
 /*/
 User function ZSetMsgJson() 
-Local _nMsg  	:= 999
-Local _cMsg  	:= ""
-Local _oJsonRet := JsonObject():new()
-Local _nPos
+Local _cMsg  	:= ""							As Character
+
+Local _oJsonRet := JsonObject():new()			As Object
+
+Local _nMsg  	:= 999							As Numeric
+Local _nPos										As Numeric
 
 Begin Sequence
 	If Type("_aMsgRet") <> "A"
@@ -152,7 +157,6 @@ End Sequence
 Return {_nMsg,EncodeUtf8(_cMsg), _oJsonRet} 
 //Return {"Code":_nMsg,"detailedMessage": "","message":EncodeUtf8(_cMsg)}
 
-
 /*
 =====================================================================================
 Programa.:              ZPCPF007EM
@@ -174,22 +178,25 @@ Obs......:
 =====================================================================================
 */
 User Function ZWSRFEMA(_aMens, _aChave, _cAssunto, _cEmails, _cEMailCopia, _aAnexos , _cRotina, lSchedule)
-Local _cTexto   		:= ""
-Local _cEmailDest 		:= ""
-Local _lMsgOK			:= .T.
-Local _lMsgErro			:= .F.
-Local _cObsMail			:= ""
-Local _cReplyTo			:= ""
-Local _cCorItem			:= "FFFFFF"
-Local _lEnvia			:= .T.
-Local _cLogo  			:= "lg_caoa.png"
+Local _cTexto   		:= ""							As Character
+Local _cEmailDest 		:= ""							As Character
+Local _cObsMail			:= ""							As Character
+Local _cReplyTo			:= ""							As Character
+Local _cCorItem			:= "FFFFFF"						As Character
+Local _cLogo  			:= "lg_caoa.png"				As Character
+Local _cDescProd		:= ""							As Character
+Local _cCodProd			:= SD3->D3_COD					As Character
+Local _cNumOP			:= SD3->D3_OP					As Character
+Local _cIDEnt			:= SD3->D3_IDENT				As Character
+
+Local _lMsgOK			:= .T.							As Logical
+Local _lMsgErro			:= .F.							As Logical
+Local _lEnvia			:= .T.							As Logical
+
+Local _nPos												As Numeric
+
 //Local _cNomeUsu 		:= Upper(FwGetUserName(RetCodUsr())) //Retorna o nome completo do usuário  __cUserId
 //Local _cCodUsu			:= RetCodUsr()
-Local _cDescProd		:= ""
-Local _cCodProd			:= SD3->D3_COD
-Local _cNumOP			:= SD3->D3_OP
-Local _cIDEnt			:= SD3->D3_IDENT
-Local _nPos
 
 Default _lSchedule   	:= .T.
 Default _cAssunto		:= "Envio de e-mail"
@@ -314,29 +321,31 @@ Solicitante:            CAOA
 Uso......:              
 Obs......:				Esta funcionalidade Substitui a funcionalidade CAOA_MONITOR
 =====================================================================================
-
 */
 User Function CAOA_GRVMONITOR(_cFil, _cStatus, _cCodint, _cCodtpint, _cErro, _cDocori, _dDataIni, _cHoraIni, _cJSON, _nRecnoDoc, _cUserName, _xHTTP, _aCampos, _cMens)
-Local _aArea    := GetArea()
-Local _cTempo		:= ""
-Local _cEmail		:= ""
-Local _cNomeInt 	:= ""
-Local _cTipoInt		:= ""
-Local _cChave  		:= "" 
-Local _cIDCad  	 	:= ""   
-Local _dData		:= Date() //dDatabase
-Local _cSeparador	:= ";"
+Local _aArea    	:= GetArea()			As Array
+Local _aGrava		:= {}					As Array
 
-Local _cID
-Local _nPos
-Local _nPosCpo
+Local _cTempo		:= ""					As Character
+Local _cEmail		:= ""					As Character
+Local _cNomeInt 	:= ""					As Character
+Local _cTipoInt		:= ""					As Character
+Local _cChave  		:= "" 					As Character
+Local _cIDCad  	 	:= ""   				As Character
+Local _cSeparador	:= ";"					As Character
+Local _cDoc									As Character
+Local _cSerie								As Character	
+Local _cID									As Character
+
+Local _nPos									As Numeric
+Local _nPosCpo								As Numeric
+
+Local _dData		:= Date() 				As Date 	//dDatabase	
+
 Local _xValor
-Local _cDoc
-Local _cSerie
 
 //Local _cUser	:= RetCodUsr()
-	
-Default	_cFil		:= ""
+Default	_cFil		:= FwxFilial("SZ1")
 Default _cStatus	:= ""
 Default _cCodint	:= "" 
 Default _cCodtpint	:= ""
@@ -353,22 +362,21 @@ Default _aCampos	:= {}
 Default _cMens		:= ""
 
 Begin Sequence
-
 	//Conout("[CAOA_GRVMONITOR] Inicio "+DtoC(Date())+" "+Time())
-	U_ZGenConOut("[CAOA_GRVMONITOR] Inicio "+DtoC(Date())+" "+Time())
+	//U_ZGenConOut("[CAOA_GRVMONITOR] Inicio "+DtoC(Date())+" "+Time())
 	//Pode vir numerico codigo erro json
 	If ValType(_xHTTP) == "N"
 		_xHTTP := Str(_xHTTP)
 	Endif	
 	//Buscando nomes de integra
 	SZ2->(DbSetOrder(1)) // Z2_CODIGO
-	If SZ2->(dbSeek(xFilial("SZ2")+_cCodint))
+	If SZ2->(MsSeek(FwxFilial("SZ2")+_cCodint))
 		_cNomeInt := SZ2->Z2_NOME   
 	EndIf
 
 	//Buscando tipo de integr e email da SZ3
 	SZ3->(DbSetOrder(1)) // Z3_CODINTG+Z3_CODTINT
-	If SZ3->(dbSeek(xFilial("SZ3")+_cCodint+_cCodtpint))
+	If SZ3->(MsSeek(FwxFilial("SZ3")+_cCodint+_cCodtpint))
 		_cTipoInt := SZ3->Z3_TPINTEG
 		_cEmail   := alltrim(lower(SZ3->Z3_EMAIL))
 	EndIf          
@@ -401,33 +409,43 @@ Begin Sequence
 		_cDoc	:= _cDocori
  		_cSerie	:= ""
 	Endif
+	
+	_aGrava := {}
+	Aadd(_aGrava,{"Z1_FILIAL"	, FWxFilial("SZ1") })
+	Aadd(_aGrava,{"Z1_ID"		, _cID })
+	Aadd(_aGrava,{"Z1_STATUS"	, _cStatus })
+	Aadd(_aGrava,{"Z1_INTEGRA"	, _cCodint })
+	Aadd(_aGrava,{"Z1_NOMEITG"   , _cNomeInt })
+	Aadd(_aGrava,{"Z1_TPINTEG"   , _cCodtpint })
+	Aadd(_aGrava,{"Z1_NTPINTG"   , _cTipoInt })
+	Aadd(_aGrava,{"Z1_ERRO"      , Upper(_cErro) })
+	Aadd(_aGrava,{"Z1_DTEXEC"    , _dDataIni })
+	Aadd(_aGrava,{"Z1_HREXEC"    , _cHoraIni })
+	Aadd(_aGrava,{"Z1_TMPPRO"    , _cTempo })
+	Aadd(_aGrava,{"Z1_USUARIO"   , _cUserName })                                                  
+	Aadd(_aGrava,{"Z1_JSON"      , _cJSON })
+	Aadd(_aGrava,{"Z1_DOCRECN"   , _nRecnoDoc })
+	Aadd(_aGrava,{"Z1_HTTP"      , AllTrim(_xHTTP) })
+	Aadd(_aGrava,{"Z1_DOCORI"    , Alltrim(_cDoc) })
+	Aadd(_aGrava,{"Z1_DTRET"     , _dData })
+	Aadd(_aGrava,{"Z1_HSRET"  	, SubsTr(Time(),1,5) })
+	Aadd(_aGrava,{"Z1_SERORI"    , Alltrim(_cSerie) })
+	Aadd(_aGrava,{"Z1_CHAVPES"   , _cChave })
+	Aadd(_aGrava,{"Z1_MSGLOG"	, _cMens })
+
 	RecLock("SZ1", .T.)
-	SZ1->Z1_FILIAL   := FWxFilial("SZ1")
-	SZ1->Z1_ID       := _cID
-	SZ1->Z1_STATUS   := _cStatus
-	SZ1->Z1_INTEGRA  := _cCodint
-	SZ1->Z1_NOMEITG  := _cNomeInt
-	SZ1->Z1_TPINTEG  := _cCodtpint
-	SZ1->Z1_NTPINTG  := _cTipoInt
-	SZ1->Z1_ERRO     := Upper(_cErro)
-	SZ1->Z1_DTEXEC   := _dDataIni
-	SZ1->Z1_HREXEC   := _cHoraIni
-	SZ1->Z1_DTRET    := _dData
-	SZ1->Z1_HSRET  	 := Time()
-	SZ1->Z1_DOCORI   := Alltrim(_cDoc)
-	If SZ1->(FieldPos("Z1_SERORI")) > 0
-		SZ1->Z1_SERORI   := Alltrim(_cSerie)
-	EndIf	
-	SZ1->Z1_TMPPRO   := _cTempo
-	SZ1->Z1_USUARIO  := _cUserName                                                  
-	SZ1->Z1_JSON     := _cJSON
-	SZ1->Z1_DOCRECN  := _nRecnoDoc
-	SZ1->Z1_HTTP     := AllTrim(_xHTTP)
-	SZ1->Z1_CHAVPES  := _cChave
-	//GAP228 Integração Autoware DAC-15/04/2025 
-	If !Empty(_cMens) .And. SZ1->(FieldPos("Z1_MSGLOG")) > 0
-		SZ1->Z1_MSGLOG	:= _cMens
-	Endif 
+	//Revisar e verificar se existe campos para gravação 
+	For _nPos := 1 To Len(_aGrava)
+		_cCampo 	:= AllTrim(_aGrava[_nPos,1])
+		_nPosCpo 	:= SZ1->(FieldPos(_cCampo))
+		If _nPosCpo == 0 .Or. Empty(_cCampo)
+			Loop
+		EndIf
+		//If Len(_aCampos) > 1
+		_xValor := _aGrava[_nPos,2]
+		SZ1->(FieldPut(_nPosCpo, _xValor))
+	Next _nPos 
+
 	//Adição de campos pré definidos para gravação SZ1 DAC 15/02/2023
 	If Len(_aCampos) > 0
 		For _nPos := 1 To Len(_aCampos)
@@ -452,22 +470,37 @@ Begin Sequence
 End Sequence	
 RestArea(_aArea)
 //Conout("[CAOA_GRVMONITOR] Final "+DtoC(Date())+" "+Time())
-U_ZGenConOut("[CAOA_GRVMONITOR] Final "+DtoC(Date())+" "+Time())
-
+//U_ZGenConOut("[CAOA_GRVMONITOR] Final "+DtoC(Date())+" "+Time())
 Return SZ1->( Recno() )
 
+
+/*/{Protheus.doc} SetMsgRet
+Função generica para chamada de gravação de logs 
+@author DAC Denilso
+@since 01/05/2021
+@version undefined
+@param _aMsg, array, descrição
+@type function
+/*/
 User Function CAOAGRVM(_cFil, _cStatus, _cCodint, _cCodtpint, _cErro, _cDocori, _dDataIni, _cHoraIni, _cJSON, _nRecnoDoc, _cUserName, _xHTTP, _aCampos)
-Local _nReg
+Local _nReg  				As Numeric
 _nReg :=  U_CAOA_GRVMONITOR(_cFil, _cStatus, _cCodint, _cCodtpint, _cErro, _cDocori, _dDataIni, _cHoraIni, _cJSON, _nRecnoDoc, _cUserName, _xHTTP, _aCampos)
 Return _nReg
 
 
-//Retornar a chave de Pesquisa conforme a tabela de dados DAC 17/10/2022
+/*/{Protheus.doc} SetMsgRet
+Retornar a chave de Pesquisa conforme a tabela de dados DAC
+@author DAC Denilso
+@since 17/10/2022
+@version undefined
+@param _aMsg, array, descrição
+@type function
+/*/
 Static Function XMontaChPesq( _cTab, _cChavePesq, _nReg )
-Local _cRet 	:= ""
-Local _cSepara 	:= "+"
-Local _cCampo
-Local _nPos		
+Local _cRet 	:= ""						As Character
+Local _cSepara 	:= "+"						As Character
+Local _cCampo								As Character
+Local _nPos									As Numeric
 Local _xValor
 
 Default _cTab 		:= ""
@@ -517,15 +550,23 @@ Return _cRet
 
 
 
-//função para calcular tempo de acordo com a data inicial enviada
+
+/*/{Protheus.doc} SetMsgRet
+função para calcular tempo de acordo com a data inicial enviada
+@author DAC Denilso
+@since 17/10/2022
+@version undefined
+@param _aMsg, array, descrição
+@type function
+/*/
 Static function CAOA_TIME( _dDataIni, _cHoraIni )
-Local _dData	:= DATE()
-Local _cHoraAtu := Time()
-Local _cTempo	:= ""
-Local _nTempo 	:= 0
-Local _nDias	:= 0
-Local _nPos
-Local _cHoras
+Local _dData	:= DATE()					As Date
+Local _cHoraAtu := Time()					As Character
+Local _cTempo	:= ""						As Character
+Local _cHoras								As Character
+Local _nTempo 	:= 0						As Numeric
+Local _nDias	:= 0						As Numeric
+Local _nPos									As Numeric
 
 Begin Sequence
 	If Len(_cHoraIni) < 5   //não deixar passar menor que 5 ou maior que 8 pois a função elaptyme esta dando erro com 5 posições

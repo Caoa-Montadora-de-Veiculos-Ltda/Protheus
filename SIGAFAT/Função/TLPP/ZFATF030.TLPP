@@ -594,12 +594,15 @@ Return _lRet
 //Funcionalidade criada para fazer empenho e garantir que seja empenhado, foi necessário separar os itens um a um para que não tenham problemas com informações de chassis
 Static Function ZF30EMPMNT(_cFilPed, _cPedido,  _cMens )
 Local _cAliasPesq	:= GetNextAlias()                   As Character
+Local _cTes												As Character
+
 Local _lRet			:= .F. 								As Logical
 Local _lMens 		:= .F. 								As Logical
 
 Local _aMsg			:= {}								As Array	
 
 Local _nPos												As Numeric
+
 Begin Sequence
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
         %NoParser%
@@ -626,6 +629,21 @@ Begin Sequence
 			Aadd(_aMsg, "Não foi possivel criar empenho para o pedido "+SC6->C6_NUM+" Item "+SC6->C6_ITEM)
 		Endif 
 		ZF030AtVRK(@_aMsg)
+        If !ExistCpo("SX5","DJ"+SC6->C6_OPER)
+            AAdd(_aMsg, "Não localizado operação "+_cOper+" na tabela DJ(SX5)")
+            Break
+        Endif     
+        //Dbselectarea("SC5")
+
+        _cTes := SC5->(MaTesInt(2,SC6->C6_OPER, SC5->C5_CLIENTE, SC5->C5_LOJACLI,"C", SC6->C6_PRODUTO))
+		If SC6->C6_TES <> _cTes
+        	If SC6->(RecLock("SC6", .F. ))
+				SC6->C6_TES := _cTes
+				SC6->(MsUnlock())
+			Endif 	
+		Endif 
+
+
 		(_cAliasPesq)->(DbSkip())
 	EndDo 
 	If Len(_aMsg) > 0
