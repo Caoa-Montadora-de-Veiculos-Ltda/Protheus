@@ -70,7 +70,7 @@ Begin Sequence
 		// Botão para processar o calculo da sugestão de compras
 		//oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestão de Compras", "Aguarde..."	)  },,,, .F., 2 )
 		// Botão para histórico de vendas
-		oBrowse:AddButton("Pedidos de Compra"  	, { || FwMsgRun(,{ | _oSay | ProcCom( @_oSay) } , "Localizando Pedidos de Compra", "Aguarde..."	)  },,,, .F., 2 )
+		oBrowse:AddButton("Pedidos de Compras"  	, { || FwMsgRun(,{ | _oSay | ProcCom( @_oSay) } , "Localizando Pedidos de Compra", "Aguarde..."	)  },,,, .F., 2 )
 		//oBrowse:AddButton("Painel Consulta Peças", { || U_ZPECF030() }, , , , .F., 2 ) // Caso queiram colocar um botão para o Painel Consulta Peças
 		oBrowse:AddButton("Fechar",{|| MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
 		// Botão para produtos similares
