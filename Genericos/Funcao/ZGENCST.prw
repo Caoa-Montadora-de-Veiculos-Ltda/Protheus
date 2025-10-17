@@ -46,11 +46,10 @@ EndIF
 If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474      
     If !Empty(_cAnoMod)
         _nCusto := ZCSTVEI(_cCodProd, _cLocal, _cAnoMod, @_aMsgErro)
-    //Else
-   ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
+    Else
         _nCusto := zEmp2010(_cCodProd)
     EndIf
-Else
+ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
     _nCusto := zEmp2020(_cCodProd)
 EndIf
 
