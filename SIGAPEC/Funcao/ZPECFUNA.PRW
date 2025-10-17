@@ -3873,15 +3873,16 @@ Responsavel por verificar limite de crédito na liberac�o
 										  Zé ajustou a funcionalidade para localizar resserva de acordo com parametro _lResIntegr
 /*/
 User Function zSaldoWis(_cProduto, _cMarca, _cArmazem)
-	Local cQryWis	  	:= ""
-	Local cAlsWis		:= GetNextAlias()
-	Local _nSaldoWis    := 0
-	Local _cConectWis   := AllTrim(SuperGetMV( "CMV_PEC031"  ,,"WIS.V_ENDERECO_ESTOQUE@DBLINK_WISPROD"))
-	Local _lResIntegr   := SuperGetMV( "CMV_PEC040"  ,,.T.)
-	Local _lVlLocWis   	:= SuperGetMV( "CMV_PEC041"  ,,.T.)
+Local cQryWis	  	:= ""
+Local cAlsWis		:= GetNextAlias()
+Local _nSaldoWis    := 0
+Local _cConectWis   := AllTrim(SuperGetMV( "CMV_PEC031"  ,,"WIS.V_ENDERECO_ESTOQUE@DBLINK_WISPROD"))
+Local _lResIntegr   := SuperGetMV( "CMV_PEC040"  ,,.T.)
+Local _lVlLocWis   	:= SuperGetMV( "CMV_PEC041"  ,,.T.)
+Local _cFilFRocha  	:= AllTrim(SuperGetMV("CMP_FIL301",,  "2010033001"))
 
-	Default _cMarca 	:= ""
-	Default _cArmazem	:= ""
+Default _cMarca 	:= ""
+Default _cArmazem	:= ""
 
     If Select( (cAlsWis) ) > 0
 	    (cAlsWis)->(DbCloseArea())
@@ -3895,11 +3896,11 @@ User Function zSaldoWis(_cProduto, _cMarca, _cArmazem)
 	//cQryWis := " SELECT NVL(SUM(ESTWIS.QT_ESTOQUE - ESTWIS.QT_RESERVA_SAIDA), 0) AS QTDE_EST "
 	cQryWis += " FROM " + _cConectWis + " ESTWIS "
     cQryWis += " WHERE RTRIM(LTRIM(ESTWIS.CD_PRODUTO)) = '" + AllTrim(_cProduto) + "' "
-
 	
 	//Início - OneGate001 - nova empresa 90 | HMB
 
-    If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+    //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+	If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
    		If AllTrim(_cMarca) =="CHE"
 			cQryWis += " AND ESTWIS.CD_EMPRESA = 1002 "
         ElseIf AllTrim(_cMarca) == "SBR"
@@ -3907,10 +3908,12 @@ User Function zSaldoWis(_cProduto, _cMarca, _cArmazem)
         ElseIf AllTrim(_cMarca) =="HYU"
             cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
         EndIf
+	/*
     ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
     	If AllTrim(_cMarca) =="HYU"
         	cQryWis += " AND ESTWIS.CD_EMPRESA = 1008 "
         EndIf
+	*/
 	EndIf
 	//Fim - OneGate001 - nova empresa 90 | HMB
 	

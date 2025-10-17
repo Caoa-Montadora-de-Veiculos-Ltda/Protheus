@@ -87,6 +87,7 @@ Local _aCpoCab
 Local _aBrwInf 
 Local _aCpoInf 
 Local _cQuery
+Local _cFilFRocha  	:= AllTrim(SuperGetMV("CMP_FIL301",,  "2010033001"))
    
 Begin Sequence
 	If Empty(_cConectWis)
@@ -144,10 +145,11 @@ Begin Sequence
     _cQuery += " )"+ CRLF
  
     _cQuery += " SELECT  ESTWIS.CD_EMPRESA AS EMPRESA "+ CRLF 
-    If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+    //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+	If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
         _cQuery += "        ,CASE ESTWIS.CD_EMPRESA WHEN 1006 THEN 'HYU/SBR' ELSE 'CHE' END    AS DESCRICAO_EMPRESA "+ CRLF 
-    ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-        _cQuery += "        ,CASE ESTWIS.CD_EMPRESA WHEN 1008 THEN 'HYU' ELSE 'CHE' END    AS DESCRICAO_EMPRESA "+ CRLF 
+    //ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+    //    _cQuery += "        ,CASE ESTWIS.CD_EMPRESA WHEN 1008 THEN 'HYU' ELSE 'CHE' END    AS DESCRICAO_EMPRESA "+ CRLF 
     EndIf
     _cQuery += "        ,ESTWIS.ARMAZEM	AS ARMAZEM "+ CRLF 
     _cQuery += "        ,CASE ESTWIS.ARMAZEM WHEN 'BAR' THEN 'BARUERI' ELSE 'FRANCO DA ROCHA' END    AS DESCRICAO_ARMAZEM "+ CRLF 
@@ -160,10 +162,11 @@ Begin Sequence
     _cQuery += "        ,ROW_NUMBER() OVER (ORDER BY ESTWIS.CD_EMPRESA, ESTWIS.ARMAZEM)     AS  R_E_C_N_O_ "+ CRLF    
 	_cQuery += " FROM " + _cConectWis + " ESTWIS "+ CRLF
 	_cQuery += " WHERE RTRIM(LTRIM(ESTWIS.CD_PRODUTO)) BETWEEN '"+AllTrim(_cCodProdDe)+"'  AND '"+AllTrim(_cCodProdAte)+"' "+ CRLF
-    If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+    //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+	If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
             _cQuery += " AND ESTWIS.CD_EMPRESA IN (1002,1006) "
-    ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-            _cQuery += " AND ESTWIS.CD_EMPRESA = 1008 "
+    //ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+    //        _cQuery += " AND ESTWIS.CD_EMPRESA = 1008 "
     EndIf
 	_cQuery += " ORDER BY ESTWIS.CD_EMPRESA, ESTWIS.ARMAZEM "+ CRLF
 
@@ -272,10 +275,11 @@ Begin Sequence
     _cQuery += " 						, ZD1.R_E_C_N_O_    AS  R_E_C_N_O_ "                                                                                            + CRLF    
     _cQuery += " 				FROM  "+RetSqlName("ZD1")+" ZD1 "                                                                                                       + CRLF
     _cQuery += " 					FULL JOIN	(	SELECT 	 ARMWIS.CD_EMPRESA			AS EMPRESA "						                                            + CRLF
-    If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha           
+    //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha           
+	If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
         _cQuery += " 											,CASE ARMWIS.CD_EMPRESA WHEN 1006 THEN 'HYU/SBR' ELSE 'CHE' END    AS DESCRICAO "                       + CRLF
-    ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB           
-        _cQuery += " 											,CASE ARMWIS.CD_EMPRESA WHEN 1008 THEN 'HYU' ELSE 'CHE' END    AS DESCRICAO "                           + CRLF
+    //ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB           
+    //    _cQuery += " 											,CASE ARMWIS.CD_EMPRESA WHEN 1008 THEN 'HYU' ELSE 'CHE' END    AS DESCRICAO "                           + CRLF
     EndIf           
     _cQuery += " 											,LPAD(ARMWIS.NU_NOTA_FISCAL, 9, '0')	AS NOTA "							                                + CRLF
     _cQuery += " 											,ARMWIS.NU_SERIE_NF					AS SERIE "							                                    + CRLF
@@ -285,10 +289,11 @@ Begin Sequence
     _cQuery += " 											,SUM(ARMWIS.QT_ARMAZENADA) 			AS QT_ARMAZENADA "					                                    + CRLF
 	_cQuery += " 									FROM " + _cConectArmWis + " ARMWIS "                                                                                + CRLF
     _cQuery += " 									WHERE ARMWIS.CD_FORNECEDOR IS NOT NULL "											                                + CRLF
-    If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha           
+    //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha           
+	If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
             _cQuery += "                            AND ARMWIS.CD_EMPRESA IN (1002,1006) "                                                                              + CRLF
-    ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB          
-            _cQuery += "                            AND ARMWIS.CD_EMPRESA = 1008 "                                                                                      + CRLF
+    //ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB          
+    //        _cQuery += "                            AND ARMWIS.CD_EMPRESA = 1008 "                                                                                      + CRLF
     EndIf
     _cQuery += " 									GROUP BY ARMWIS.CD_EMPRESA, ARMWIS.NU_NOTA_FISCAL, ARMWIS.NU_SERIE_NF, ARMWIS.CD_FORNECEDOR, ARMWIS.CD_PRODUTO "    + CRLF
     _cQuery += " 									ORDER BY ARMWIS.CD_EMPRESA, ARMWIS.NU_NOTA_FISCAL, ARMWIS.NU_SERIE_NF, ARMWIS.CD_FORNECEDOR, ARMWIS.CD_PRODUTO "    + CRLF

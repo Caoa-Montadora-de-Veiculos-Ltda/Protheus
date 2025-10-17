@@ -15,9 +15,12 @@ Local aOrcBO    := {}
 Local nI        := 0
 Local _cQuery   := ""
 Local _cFiltro  := ""
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+
 
     IF IsInCallStack("U_ZPECF024")
-        IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+        //IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	    If !( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
             RETURN Nil
         ENDIF
         _cFiltro:= "VS1_XBO='S'"

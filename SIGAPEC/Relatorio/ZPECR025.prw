@@ -15,38 +15,39 @@ Obs......:
 */
 
 User Function ZPECR025()
-    
-	Local oReport
-	Local aArea 	:= FwGetArea()
-	Local cPedAw    := SPACE(20)
-	Local cOrc      := SPACE(08)
-	Local cPedWeb   := SPACE(08)
-	Local cCod      := SPACE(23)
-	Local cTp_Ped	:= space(03)
-	Local _aCombo	:= {"   ","CHE", "HYU", "SUB"}
-	Local cCNPJ		:= SPACE(14)
-	Local aPergs 	:={}
+Local oReport
+Local aArea 	:= FwGetArea()
+Local cPedAw    := SPACE(20)
+Local cOrc      := SPACE(08)
+Local cPedWeb   := SPACE(08)
+Local cCod      := SPACE(23)
+Local cTp_Ped	:= space(03)
+Local _aCombo	:= {"   ","CHE", "HYU", "SUB"}
+Local cCNPJ		:= SPACE(14)
+Local aPergs 	:= {}
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 		
-	Private MV_PAR01    := ""
-	Private aRetP       := {}
-	Private dDataI      := Date()
-	Private dDataF      := Date()
+Private MV_PAR01    := ""
+Private aRetP       := {}
+Private dDataI      := Date()
+Private dDataF      := Date()
 
-	Private cTabela 	:= GetNextAlias()
-	Private cDtPickIni  
-	Private cDtPickFim
-	Private cOrcamento
-	Private cPed_Web
-	Private cProduto
-	Private cMarca
-	Private cTipo
-	Private cGrupo
-	Private cStatusPed
-	Private cCodCliente
-	Private cLojaCliente
+Private cTabela 	:= GetNextAlias()
+Private cDtPickIni  
+Private cDtPickFim
+Private cOrcamento
+Private cPed_Web
+Private cProduto
+Private cMarca
+Private cTipo
+Private cGrupo
+Private cStatusPed
+Private cCodCliente
+Private cLojaCliente
 
 	//Relatório disponível apenas para Franco da Rocha
-	IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	//IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
 		Help( , ,OemToAnsi("Atenção"),,OemToAnsi("Este relatório não é valido para esta empresa."),4,1)   
 	    Break
 	EndIf
