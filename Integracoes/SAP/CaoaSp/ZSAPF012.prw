@@ -10,7 +10,7 @@ Integracao de Contas a Receber com SAP
 
 /*-------------------------------------------------------------------------------------
 {Protheus.doc} ZSAPF012 
-Rdmake 	responsavel IntegraÁ„o SAP Nota Fiscal
+Rdmake 	responsavel Integra√ß√£o SAP Nota Fiscal
 @class    	Nao Informado
 @from       Nao Informado
 @param      Nao Informado
@@ -26,8 +26,8 @@ Rdmake 	responsavel IntegraÁ„o SAP Nota Fiscal
 @project    CAOA
 @menu       Nao Informado
 @table 		VRJ = Pedido Venda Veic. Montadora  	
-			VRK = Itens Ped. Venda VeÌc. Montad.
-			VV0 = SaÌdas de VeÌculos            
+			VRK = Itens Ped. Venda Ve√≠c. Montad.
+			VV0 = Sa√≠das de Ve√≠culos            
 @history  	Alterado DAC-Denilso 01/06/2020 Chamado CAOA 406846 - Ajustado retorno quando nao localizar Pedido  
 --------------------------------------------------------------------------------------*/
 
@@ -205,7 +205,7 @@ while !(cAliasNF)->(Eof())
 	Endif	
 
 	/*	
-	//Exclus„o SAP
+	//Exclus√£o SAP
 	If (cAliasNF)->Z7_XOPESAP == 2 // 05/09/19
 		If (cAliasNF)->Z7_XSEQUEN <> '001' .and. !U_ZF13GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN)
 			(cAliasNF)->(dbSkip())
@@ -213,7 +213,7 @@ while !(cAliasNF)->(Eof())
 		EndIf
 	Endif	
 	*/
-	//Exclus„o SAP
+	//Exclus√£o SAP
 	If (cAliasNF)->Z7_XOPESAP == 2 // 05/09/19
 		If (cAliasNF)->Z7_XSEQUEN <> '001' .and. !U_ZF13GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,(cAliasNF)->Z7_LOTEINC,.T.,,,,,,(cAliasNF)->SZ7_RECNO)
 			(cAliasNF)->(dbSkip())
@@ -231,7 +231,7 @@ while !(cAliasNF)->(Eof())
 		EndIf
 	Endif
 
-	//Exclus„o SAP
+	//Exclus√£o SAP
 	If (cAliasNF)->Z7_XOPESAP == 2
 		//cMsgSoap := U_ZF14GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,{{"motivoOperacao","2"}})
 		cMsgSoap := U_ZF15GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,{{"motivoOperacao","2"}})
@@ -259,7 +259,7 @@ while !(cAliasNF)->(Eof())
 	// para inclusao no sap eh obrigatorio que esteja contabilizado, para exclusao nao precisa desta verificacao, pois se presume que a contabilizacao jah tenha sido excluida
 	If (cAliasNF)->Z7_XOPESAP == 1 .and. Empty(IIf(!lDev,SF2->F2_DTLANC,SF1->F1_DTLANC))
 		(cAliasNF)->(dbSkip())
-		Help("",1,"Envio movimento SAP",,"Nota Fiscal n„o contabilizada.",1,0)
+		Help("",1,"Envio movimento SAP",,"Nota Fiscal n√£o contabilizada.",1,0)
 		LOOP
 	EndIf
 
@@ -299,7 +299,7 @@ while !(cAliasNF)->(Eof())
 		// Cria o objeto da classe TWsdlManager
 		oWsdl := TWsdlManager():New()
 		oWsdl:bNoCheckPeerCert := .T.
-		oWsdl:lUseNSPrefix     := .T. //Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que ser· enviada.
+		oWsdl:lUseNSPrefix     := .T. //Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que ser√° enviada.
 		oWsdl:nTimeout         := 180
 
 		oWsdl:SetAuthentication( cUser, cPass )
@@ -334,7 +334,7 @@ while !(cAliasNF)->(Eof())
 			Return()
 		Endif
 
-		// Define a operaÁ„o
+		// Define a opera√ß√£o
 		xRet := oWsdl:SetOperation( aOps[3][1] )
 		If !xRet
 			Conout("SetOperation ERROR: "  + oWsdl:cError)
@@ -419,10 +419,10 @@ while !(cAliasNF)->(Eof())
 									(cAliasNF)->Z7_XCHAVE		,;	// Chave
 									(cAliasNF)->Z7_XSEQUEN		,;	// Sequencia
 									"E"				,;	// Status
-									"Cliente sem cÛdigo SAP gravado."+CRLF	,;	// Retorno
+									"Cliente sem c√≥digo SAP gravado."+CRLF	,;	// Retorno
 									""		)	// XML Envio
 					(cAliasNF)->(dbSkip())
-					Help("",1,"Envio movimento SAP",,"Cliente sem cÛdigo SAP gravado.",1,0)
+					Help("",1,"Envio movimento SAP",,"Cliente sem c√≥digo SAP gravado.",1,0)
 					Loop
 				Endif
 
@@ -509,10 +509,10 @@ while !(cAliasNF)->(Eof())
 									(cAliasNF)->Z7_XCHAVE		,;	// Chave
 									(cAliasNF)->Z7_XSEQUEN		,;	// Sequencia
 									"E"				,;	// Status
-									"Cliente sem cÛdigo SAP gravado."+CRLF	,;	// Retorno
+									"Cliente sem c√≥digo SAP gravado."+CRLF	,;	// Retorno
 									""		)	// XML Envio
 					(cAliasNF)->(dbSkip())
-					Help("",1,"Envio movimento SAP",,"Cliente sem cÛdigo SAP gravado.",1,0)
+					Help("",1,"Envio movimento SAP",,"Cliente sem c√≥digo SAP gravado.",1,0)
 					Loop
 				Endif
 
@@ -532,14 +532,14 @@ while !(cAliasNF)->(Eof())
 					SD2->(dbSetOrder(3))
 					SD2->(dbSeek(xFilial("SD2")+SD1->D1_NFORI+SD1->D1_SERIORI+SD1->D1_FORNECE+SD1->D1_LOJA+SD1->D1_COD+SD1->D1_ITEMORI))
 					If Empty(SD1->D1_NFORI) .or. SD2->(!Found())
-						Help("",1,"Envio movimento SAP",,"N„o foi localizada a nota de saÌda de origem. SÈrie: "+Alltrim(SD1->D1_SERIORI)+", Documento: "+Alltrim(SD1->D1_NFORI)+" .",1,0)
+						Help("",1,"Envio movimento SAP",,"N√£o foi localizada a nota de sa√≠da de origem. S√©rie: "+Alltrim(SD1->D1_SERIORI)+", Documento: "+Alltrim(SD1->D1_NFORI)+" .",1,0)
 						(cAliasNF)->(dbSkip())
 						Loop
 					Else
 						SF2->(dbSetOrder(1))
 						SF2->(dbSeek(xFilial("SF2")+SD2->D2_DOC+SD2->D2_SERIE+SD2->D2_CLIENTE+SD2->D2_LOJA+SD2->D2_FORMUL+SD2->D2_TIPO))
 						If SF2->(!Found())
-							Help("",1,"Envio movimento SAP",,"N„o foi localizada a nota de saÌda de origem. SÈrie: "+Alltrim(SD1->D1_SERIORI)+", Documento: "+Alltrim(SD1->D1_NFORI)+" .",1,0)
+							Help("",1,"Envio movimento SAP",,"N√£o foi localizada a nota de sa√≠da de origem. S√©rie: "+Alltrim(SD1->D1_SERIORI)+", Documento: "+Alltrim(SD1->D1_NFORI)+" .",1,0)
 							(cAliasNF)->(dbSkip())
 							Loop
 						Endif
@@ -637,9 +637,9 @@ while !(cAliasNF)->(Eof())
 			// se nao achar contabilizacao, nao prossegue
 			If (cAliasCtb)->(Eof())
 				(cAliasCtb)->(dbCloseArea())
-				U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Movimento contabilizado com inconsistÍncia."+CRLF)
+				U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Movimento contabilizado com inconsist√™ncia."+CRLF)
 				(cAliasNF)->(dbSkip())
-				Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistÍncia.",1,0)
+				Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsist√™ncia.",1,0)
 				LOOP
 			EndIf
 
@@ -701,7 +701,7 @@ while !(cAliasNF)->(Eof())
 							SE1->E1_COFINS==0 .and. SE1->E1_CSLL==0
 							nOccurs := 0
 						ELSE
-							nOccurs := 1 //apÛs POC precisa ser revalidado
+							nOccurs := 1 //ap√≥s POC precisa ser revalidado
 						endif
 						*/
 						nOccurs := nTitWT
@@ -727,7 +727,7 @@ while !(cAliasNF)->(Eof())
 			//--------------------------------------------------------Adicionar campos Necessarios
 			//cXDiv := Right( AllTrim(xEncCGC(SE1->E1_FILIAL)), 4 )
 
-			// Define o valor de cada par‚meto necess·rio
+			// Define o valor de cada par√¢meto necess√°rio
 			nPos := aScan( aSimple, {|aVet| aVet[2] == "sistema" } )
 			xRet := oWsdl:SetValue( aSimple[nPos][1], "TOTVS" )	//sistema
 			If !xRet
@@ -856,7 +856,7 @@ while !(cAliasNF)->(Eof())
 				EndIf
 
 				nPos := aScan( aSimple, {|aVet| aVet[2] == "textoCabecalhoDocumento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".DocumentHeader#1" } )
-				xRet := oWsdl:SetValue( aSimple[nPos][1],IIf(!lDev,IIf(Empty(SA3->A3_NOME)," ",SUBSTR(SA3->A3_NOME,1,25))," "))	//textoCabecalhoDocumento - Nome do usu·rio que efetuou o lanÁamento
+				xRet := oWsdl:SetValue( aSimple[nPos][1],IIf(!lDev,IIf(Empty(SA3->A3_NOME)," ",SUBSTR(SA3->A3_NOME,1,25))," "))	//textoCabecalhoDocumento - Nome do usu√°rio que efetuou o lan√ßamento
 				If !xRet
 					U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","textoCabecalhoDocumento Erro: " + oWsdl:cError)
 					lContinua := .F.
@@ -864,7 +864,7 @@ while !(cAliasNF)->(Eof())
 					Loop
 				EndIf
 
-				nPos := aScan( aSimple, {|aVet| aVet[2] == "motivoOperacao" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".DocumentHeader#1" } )//"1" - LanÁamento / "2" Estorno/Cancelamento
+				nPos := aScan( aSimple, {|aVet| aVet[2] == "motivoOperacao" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".DocumentHeader#1" } )//"1" - Lan√ßamento / "2" Estorno/Cancelamento
 				xRet := oWsdl:SetValue( aSimple[nPos][1], "1" )
 				If !xRet
 					U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","motivoOperacao Erro: " + oWsdl:cError)
@@ -950,7 +950,7 @@ while !(cAliasNF)->(Eof())
 						Loop
 					EndIf
 
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "tipoDocumento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} )//tipoDocumento Ser· herdado do cabeÁalho ???
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "tipoDocumento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} )//tipoDocumento Ser√° herdado do cabe√ßalho ???
 					xRet := oWsdl:SetValue( aSimple[nPos][1],IIf(nCnt==1,SED->ED_XTIPO,"WS"))
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","tipoDocumento Erro: " + oWsdl:cError)
@@ -971,13 +971,13 @@ while !(cAliasNF)->(Eof())
 					Else
 						cNumAtrib := SD2->D2_PEDIDO
 					Endif
-					//Caso n„o tenha localizado o numero do pedido assumir o numero da nota
+					//Caso n√£o tenha localizado o numero do pedido assumir o numero da nota
 					//DAC 01/06/2020 chamado 406846 CAOA
 					If Empty(cNumAtrib)
 						cNumAtrib := SF2->F2_DOC
 					Endif
 
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroAtribuicao" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} )//N∫ atribuiÁ„o
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroAtribuicao" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} )//N¬∫ atribui√ß√£o
 					//xRet := oWsdl:SetValue( aSimple[nPos][1],IIf(!lDev,SD2->D2_PEDIDO,SD1->D1_PEDIDO))
 					xRet := oWsdl:SetValue( aSimple[nPos][1],cNumAtrib)
 					If !xRet
@@ -1177,7 +1177,7 @@ while !(cAliasNF)->(Eof())
 
 				nPos := aScan( aSimple, {|aVet| aVet[2] == "textoDoItem" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )
 				//xRet := oWsdl:SetValue( aSimple[nPos][1], " ")
-				xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(!lDev," ","DEVOLU«√O REF. NF NUM: "+Alltrim(SF2->F2_DOC)+IIF(!Empty(SF2->F2_SERIE),"-"+Alltrim(SF2->F2_SERIE),"")+" DE "+dToc(SF2->F2_EMISSAO)))
+				xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(!lDev," ","DEVOLU√á√ÉO REF. NF NUM: "+Alltrim(SF2->F2_DOC)+IIF(!Empty(SF2->F2_SERIE),"-"+Alltrim(SF2->F2_SERIE),"")+" DE "+dToc(SF2->F2_EMISSAO)))
 				If !xRet
 					U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","textoDoItem Erro: " + oWsdl:cError)
 					lContinua := .F.
@@ -1465,7 +1465,7 @@ while !(cAliasNF)->(Eof())
 		EndIf
 	Else
 		lContinua := .F.
-		//FWAlertError("Erro de IntegraÁ„o SAP" + CRLF + AllTrim(cHttpError), "AtenÁ„o" )
+		//FWAlertError("Erro de Integra√ß√£o SAP" + CRLF + AllTrim(cHttpError), "Aten√ß√£o" )
 	endif
 
 	If lContinua
@@ -1477,11 +1477,11 @@ while !(cAliasNF)->(Eof())
 			(cAliasNF)->(dbSkip())
 			Loop
 		Else
-			// Recupera os elementos de retorno, j· parseados
+			// Recupera os elementos de retorno, j√° parseados
 			cResp := oWsdl:GetParsedResponse()
 			U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"A",cResp,cMsgSoap)
 
-			//Exclus„o SAP
+			//Exclus√£o SAP
 			If !(cAliasNF)->Z7_XOPESAP == 2
 				// se envio foi com sucesso, verifica se jah tem registro gerado de cancelamento na sz7, e caso tenha grava o xml para envio
 				U_ZF17GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,cMsgSoap)
@@ -1505,7 +1505,7 @@ ENDIF
 cFilAnt := cFilAntSav
 
 IF lIsBlind
-	Conout("Conex„o finalizada com sucesso : ZSAPF012 " + DTOC(dDATABASE) + " - " + TIME() )
+	Conout("Conex√£o finalizada com sucesso : ZSAPF012 " + DTOC(dDATABASE) + " - " + TIME() )
 	RpcClearEnv()
 Endif
 
@@ -1624,10 +1624,10 @@ Return()
 
 /*-------------------------------------------------------------------------------------
 {Protheus.doc} NumAtribVeil 
-Rdmake 	responsavel pela inclus„o/visualizaÁ„o de historicos
+Rdmake 	responsavel pela inclus√£o/visualiza√ß√£o de historicos
 @class    	Nao Informado
 @from       Nao Informado
-@param      nRecSF2=Reg SF2,cTipo =0-Pedido/1-CondiÁ„o
+@param      nRecSF2=Reg SF2,cTipo =0-Pedido/1-Condi√ß√£o
 @attrib    	Nao Informado
 @protected  Nao Informado
 @author     Glesele 
@@ -1640,8 +1640,8 @@ Rdmake 	responsavel pela inclus„o/visualizaÁ„o de historicos
 @project    CAOA
 @menu       Nao Informado
 @table 		VRJ = Pedido Venda Veic. Montadora  	
-			VRK = Itens Ped. Venda VeÌc. Montad.
-			VV0 = SaÌdas de VeÌculos            
+			VRK = Itens Ped. Venda Ve√≠c. Montad.
+			VV0 = Sa√≠das de Ve√≠culos            
 @history  	Alterado DAC-Denilso 01/06/2020 Chamado CAOA 406846 - Ajustado retorno quando nao localizar Pedido  
 --------------------------------------------------------------------------------------*/
 Static Function NumAtribVei(nRecSF2,cTipo)
