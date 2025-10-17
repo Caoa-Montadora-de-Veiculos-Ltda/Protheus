@@ -16,11 +16,13 @@ Obs......:
 
 User Function ZEICR001()
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-		Processa({|| zMontadora()}	,"Gerando Relatório..."	)
-	Else
-		Processa({|| zCaoaSp()}	,"Gerando Relatório..."	)
-	EndIf
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+
+If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
+	Processa({|| zMontadora()}	,"Gerando Relatório..."	)
+Else
+	Processa({|| zCaoaSp()}	,"Gerando Relatório..."	)
+EndIf
 
 Return()
 

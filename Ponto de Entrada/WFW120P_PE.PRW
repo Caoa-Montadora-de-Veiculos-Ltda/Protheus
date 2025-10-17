@@ -15,6 +15,8 @@ User Function WFW120P()
 	Local cPedido  :=  PARAMIXB
 	Local aArea	   := GetArea()
 	Local oWsdl      := TWsdlManager():New()
+	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+
 	Private cFUsuario   := GetMV("ES_XFLUIG1",,"integrador")
 	Private cFSenha     := GetMV("ES_XFLUIG2",,"integrador")
 	Private cFEmpresa   := GetMV("ES_XFLUIG4",,"1")
@@ -22,7 +24,7 @@ User Function WFW120P()
 	Private cFNumFluig  := Alltrim(SC7->C7_XFLUIG5)  //Determina o processo se pedido ou solicitacao.
 	Private cFMensagem  := "Pedido cancelado pelo Usuario Protheus"
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 		If INCLUI //.or. ALTERA
 			Begin Sequence
 

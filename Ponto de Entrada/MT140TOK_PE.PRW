@@ -16,8 +16,9 @@
 /*/
 User Function MT140TOK()
 	Local lRet     := .T.
+	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 
-	IF ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) .And. cSerie == "CKD" //.AND. FWIsInCallStack("U_ZCOMF051")
+	IF ( AllTrim(FWCodFil()) $ _cGrpMot) .And. cSerie == "CKD" //.AND. FWIsInCallStack("U_ZCOMF051") // GAP474 - ANAPOLIS
 
 		_lRet := U_INC_SZM()
 

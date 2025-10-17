@@ -505,6 +505,7 @@ Local aRetIcms      := {}
 local aBenef		:= {}				   
 local aCredPresum	:= {}
 local _nCT          := 0
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 //Declaração de Arrays
 Private aUF     	:= {}
 Private aCSTIPI 	:= {}
@@ -542,7 +543,7 @@ Private lTagProduc	:= .F.
 Private lServDf		:= .F.
 
 //************ Especifico Caoa ******************
-If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 	lPe01Nfe := ExistBlock("ZCMV_NFESEFAZ")
 Else
 	lPe01Nfe := ExistBlock("ZCSP_NFESEFAZ")
@@ -3990,7 +3991,7 @@ If cTipo == "1"
                         //lSomaCOFINSST := .F.
 						
 						//************ Especifico Caoa ******************
-						If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+						If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 							lSomaPISST	  := Len(aPISST[1]) >= 7 .And. aPISST[1,7] == "1" .And. !retNT2005()
 							lSomaCOFINSST := Len(aCOFINSST[1]) >= 7 .And. aCOFINSST[1,7] == "1" .And. !retNT2005()
 						Else
@@ -6710,7 +6711,7 @@ Else
 				aTotal[01] += (cAliasSD1)->D1_DESPESA + nIcmsST + nCrdPres + If(retNT2005(), 0, (cAliasSD1)->D1_VALPS3 + (cAliasSD1)->D1_VALCF3)
 				//aTotal[01] += (cAliasSD1)->D1_DESPESA + nIcmsST + nCrdPres
 												
-				If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+				If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 					lSomaPISST	  := Len(aPISST[1]) >= 7 .And. aPISST[1,7] == "1" .And. !retNT2005()	//retNT2005()
 					lSomaCOFINSST := Len(aCOFINSST[1]) >= 7 .And. aCOFINSST[1,7] == "1" .And. !retNT2005()	//retNT2005()
 				Else
@@ -6885,7 +6886,7 @@ IF lPe01Nfe
 	//aParam := ExecBlock("PE01NFESEFAZ",.F.,.F.,aParam)
 
 	//************ Especifico Caoa ******************	
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 		aParam := ExecBlock("ZCMV_NFESEFAZ",.F.,.F.,aParam)
 	Else
 		aParam := ExecBlock("ZCSP_NFESEFAZ",.F.,.F.,aParam)

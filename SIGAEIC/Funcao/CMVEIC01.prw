@@ -40,12 +40,14 @@ Return
 
 //----------------------------------------------------------------------------------
 User Function CMVEI01A()
-Local oDLg
-Local nCo1          := 1
-Local nCo2          := 5
-Local nPos          := 0
-Local lConfirma     := .T.
-Local bGetDir       := Nil 
+
+	Local oDLg
+	Local nCo1          := 1
+	Local nCo2          := 5
+	Local nPos          := 0
+	Local lConfirma     := .T.
+	Local bGetDir       := Nil 
+	Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 
 	Private cArqFalta
 	Private cFalta		:= ""
@@ -110,10 +112,7 @@ Local bGetDir       := Nil
 	Private cAnoFab		:= Str(Year(dDataBase), 4)
 	Private cAnoMod		:= Str(Year(dDataBase), 4)
 
-	//Private cLayout		:= Iif( ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ), aLayout[5], aLayout[1] )
-	Private cLayout		:= Iif(  ( AllTrim(FWCodFil()) $ _cGrpPec ) , aLayout[5], aLayout[1] )
-
-
+	Private cLayout		:= Iif( ( AllTrim(FWCodFil()) $ _cGrpPec ), aLayout[5], aLayout[1] )
 	Private cPicVlr 	:= "@E 999,999,999.99"
 	Private lAgt_Ok		:= "1"
 	Private lOk_Shp		:= "1"
@@ -158,8 +157,7 @@ Local bGetDir       := Nil
 			@ 0.2,nCo2	MSGet cDiretorio SIZE 200,8 Picture "@!"  Valid (Vazio() .OR. IIF(!File(AllTrim(cDiretorio)),(MsgStop("Arquivo Invalido!"),.F.),.T.)) When .F. Of oDlg
 			@ 2,240 BUTTON "..." SIZE 12,12 ACTION (Eval(bGetDir)) Pixel OF oDlg
 			@ 1.5,nCo1	Say "Layout:" SIZE 4,2 Of oDlg
-			//if ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-			If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
+			if ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
 				@ 1.4,nCo2	Combobox cLayout ITEMS aLayout When .F. SIZE 80,12 Of oDlg
 			else
 				@ 1.4,nCo2	Combobox cLayout ITEMS aLayout When .T. SIZE 80,12 Of oDlg
@@ -169,8 +167,7 @@ Local bGetDir       := Nil
 			@ 1.5,nCo1+22	Say "Ano Mod:"
 			@ 1.4,nCo2+21	MSGet cAnoMod Picture "9999" When .F. /*aScan( aLayout , cLayout )=3*/ Of oDlg
 			@ 2.7,nCo1 SAY "Proforma" Of oDlg
-			//if ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-			If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
+			if ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
 				@ 2.6,nCo2 MsGet cPoNum F3 "SW2" Picture "@!" When .F./*aScan( aLayout , cLayout )<> 1*/ SIZE 60,08 Of oDlg
 			else
 				@ 2.6,nCo2 MsGet cPoNum F3 "SW2" Picture "@!" When aScan( aLayout , cLayout )<> 1 SIZE 60,08 Of oDlg
@@ -205,6 +202,7 @@ Static Function ValidTela() //Validação de todas as informaÃ§Ãµes do CSV
 	Local cExtAux := ""
 	Local cINTCSV   := AllTrim(cDiretorio)
 	Local cLinhaIT		:= ""
+	Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 
 	If !File(AllTrim(cDiretorio)) //Valida se o arquvio existe
 		MsgStop("Arquivo nao existe!")
@@ -217,8 +215,7 @@ Static Function ValidTela() //Validação de todas as informaÃ§Ãµes do CSV
 	Else
 		nLayout   := aScan( aLayout , cLayout )
 
-		//If ( ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) .AND. nLayout < 5) .OR. ( !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) .AND. nLayout = 5)
-		If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
+		If ( ( AllTrim(FWCodFil()) $ _cGrpPec ) .AND. nLayout < 5) .OR. ( !( AllTrim(FWCodFil()) $ _cGrpPec ) .AND. nLayout = 5) // GAP474 - FRANCO DA ROCHA
 			FWAlertError("O layout " + Alltrim(aLayout[nLayout]) + " nao pode ser usado nessa filial", "CMVEIC01")
 			Return
 		EndIf
@@ -244,8 +241,7 @@ Static Function ValidTela() //Validação de todas as informaÃ§Ãµes do CSV
 	EndIf
 
     //Ajustes Referente ao GAP023
-	//if  ( ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) .AND. nLayout = 5 .and. lRet)
-	if  ( ( AllTrim(FWCodFil()) $ _cGrpPec ) .AND. nLayout = 5 .and. lRet)  //FRANCO DA ROCHA GAP474
+	if  ( ( AllTrim(FWCodFil()) $ _cGrpPec ) .AND. nLayout = 5 .and. lRet) // GAP474 - FRANCO DA ROCHA
 		_aPergs     := {}
 	    _aRetP      := {}
 
@@ -1901,6 +1897,7 @@ Static Function CMV01GravaInv() //Gravação da tabela EW5
 	Local nPosTot	As Numeric
 	Local cSeqEW5	:= StrZero(1,TamSX3("EW5_XITEW5")[1])
 	Local cTmpAlias	:= GetNextAlias()
+	Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 	
 	aBind := {}
 	
@@ -1928,8 +1925,7 @@ Static Function CMV01GravaInv() //Gravação da tabela EW5
 
 					lProcEW5	:= .F.
 					
-					//If nLayOut == 5 .And. ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-					If nLayOut == 5 .And. ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
+					If nLayOut == 5 .And. ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
 						cQuery := ""
 						cQuery += " SELECT SW3.W3_QTDE,EW5.* 						"+(Chr(13)+Chr(10))
 						cQuery += " FROM "+RetSqlName("EW5")+" EW5 					"+(Chr(13)+Chr(10))
@@ -3489,6 +3485,7 @@ Static Function CMV01ValAr()
 	Local nI        := 0
 	Local nPosTot	As Numeric
 	Local aBind     as array
+	Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
   	
 	aBind := {}
 
@@ -3512,8 +3509,8 @@ Static Function CMV01ValAr()
 		While !WKEW5->(EOF()) .AND. WKEW5->EW5_INVOIC == cInvoice
 			IF SW2->(dbSeek(xFilial("SW2")+WKEW5->EW5_PO_NUM))
 			
-				//If nLayOut == 5 .And. ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-				If nLayOut == 5 .And. ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
+				If nLayOut == 5 .And. ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
+					
 					cQuery := " "
 					cQuery += " SELECT SW3.W3_POSICAO ,W3_SEQ, SW3.W3_QTDE ,NVL(EW5_QTDE,0) AS QUANT, (SW3.W3_QTDE-NVL(EW5_QTDE,0) ) AS SALDO,W3_PRECO"+(Chr(13)+Chr(10))
 					cQuery += " FROM " + RetSqlName("SW3") + " SW3 "		+(Chr(13)+Chr(10))

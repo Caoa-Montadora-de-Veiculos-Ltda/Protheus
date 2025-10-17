@@ -13,12 +13,14 @@ Uso......:              EICDI154, ZEICF015
 ===================================================================================== */
 
 User Function ZEICF018()
-   
-   If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-     zMontadora()
-   Else
-     zCaoaSp() //Executa o p.e. Barueri
-   EndIf
+
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+
+If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
+    zMontadora()
+Else
+    zCaoaSp() //Executa o p.e. Barueri
+EndIf
 
 Return()
 

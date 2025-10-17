@@ -33,22 +33,24 @@ Obs......:
 =====================================================================================
 */
 Static Function zRel0001()
-Local lUserAut      := .F.
-Local cQuery	  	:= ""
-Local cAliasTRB		:= GetNextAlias()
-Local cArquivo	  	:= GetTempPath()+'Tabela_de_preco'+SUBSTRING(dtoc(date()),1,2)+SUBSTRING(dtoc(date()),4,2)+SUBSTRING(dtoc(date()),9,2)+'_'+SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +SUBSTRING(time(),7,2)+'.xml'
-Local oFWMsExcel
-Local oExcel
-Local aParamBox 	:= {}
-Local aRet 			:= {}	
-Local cOrigem		:= ""
-Local nTotReg		:= 0
 
-Private aArea     := GetArea()
-Private aRetP     := {}
+	Local lUserAut      := .F.
+	Local cQuery	  	:= ""
+	Local cAliasTRB		:= GetNextAlias()
+	Local cArquivo	  	:= GetTempPath()+'Tabela_de_preco'+SUBSTRING(dtoc(date()),1,2)+SUBSTRING(dtoc(date()),4,2)+SUBSTRING(dtoc(date()),9,2)+'_'+SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +SUBSTRING(time(),7,2)+'.xml'
+	Local oFWMsExcel
+	Local oExcel
+	Local aParamBox 	:= {}
+	Local aRet 			:= {}	
+	Local cOrigem		:= ""
+	Local nTotReg		:= 0
+	Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 
-	//If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-	If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
+	Private aArea     := GetArea()
+	Private aRetP     := {}
+
+	If ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
+
 		lUserAut 	:= U_ZGENUSER( RetCodUsr() ,FunName(),.T.)
     	If lUserAut
 

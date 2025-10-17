@@ -26,6 +26,7 @@ USER Function MT120GRV()
 	Local oWsdl      := TWsdlManager():New()
 	Local cURLFluig  := GetMV("ES_XFLUIG5",,"https://caoa-fluig.totvscloud.com.br/webdesk/ECMWorkflowEngineService?wsdl")
 	Local aArea		:= GetArea()
+	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 	
 	Private cFUsuario   := GetMV("ES_XFLUIG1",,"integrador")
 	Private cFSenha     := GetMV("ES_XFLUIG2",,"integrador")
@@ -51,7 +52,7 @@ USER Function MT120GRV()
 		Return lOk  //Ignora na inclusao
 	Endif
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 	
 		Begin Sequence
 
