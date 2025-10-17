@@ -28,6 +28,7 @@ Local aFieFilter   := {}
 Local aPergs 	   := {}
 Local cProd        := Space(23)
 Local cPO          := Space(20)
+Local _cGrpPec     := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
 Private lRet       := .T.
 Private aRetP 	   := {}
@@ -35,7 +36,8 @@ Private cAliasTmp  := "TMP"
 Private cTitulo	   := "Gerenciamento de POs"
 Private aRotina    := MenuDef() 
 
-If !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+//If !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+If !( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
 	Return Nil
 EndIf
 
