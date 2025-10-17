@@ -19,6 +19,7 @@ If MsgYesNo("Confirma a Geração e Envio das Tabelas de Preço por UF para a Sefaz
 	MSAguarde( { || fGeraXml() }, "Aguarde!", "Gerando arquivo(s) ...", .F. )
 EndIf
 
+
 Return(.t.)
 //-----------------------------------------------------------------------------
 

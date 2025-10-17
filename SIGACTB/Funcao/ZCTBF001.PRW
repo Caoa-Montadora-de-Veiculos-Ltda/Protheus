@@ -18,7 +18,7 @@ User Function ZCTBF001()
 
 	Local _lZCTBF001 := SuperGetMV( "CMV_CTB001"  ,,.T.)  	//parametro para habilitar/desabilitar funcionalidade ZCTBF001
 	Local _cType 	 := OemToAnsi("Todos") + "(*.*) |*.*|"
-	Local _cDir      := 
+	Local _cDir      := ""
 
 	Begin Sequence
 
