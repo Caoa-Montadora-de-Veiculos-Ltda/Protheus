@@ -1,20 +1,17 @@
 #INCLUDE "PROTHEUS.CH"
 #INCLUDE "TOPCONN.CH"
 
-
-/*
-=====================================================================================
-Programa.:              EICDI154
-Autor....:              Rafael Garcia
-Data.....:              07/02/2019
-Descricao / Objetivo:   PE para quebra de nota.
-Doc. Origem:            EIC010
-Solicitante:            CAOA
-Uso......:              EIC010 - Quebra NF CHASSI-CONTAINER
-Obs......:				Quebra nota por Container ou chassi
-=====================================================================================
+/*/{Protheus.doc} EICDI154
+PE para quebra de nota.
+EIC010 - Quebra NF CHASSI-CONTAINER
+@type function
+@version 1.00
+@author Rafael Garcia
+@since 07/02/2019
+@return logical, TRUE se executado com sucesso ou FALSE se houver erro.
+@history 16/10/2025, Luiz Alves Felizardo, Adicionado rotina para distribuir os valores dos impostos e totais do item proporcionalmente a quantidade quebrada.
+@see https://start.caoatec.com.br/now/sow/record/incident/fad5d7f33b85ea10f6e903f136e45a79
 */
-
 user function EICDI154
 	Local lRet 	:= .T.
 
@@ -23,7 +20,6 @@ user function EICDI154
 	Local aAreaSD1	:= SD1->(GetArea())
 	Local aAreaSW8	:= SW8->(GetArea())
 	Local aAreaZZ8  := ZZ8->(GetArea())
-
 	Local cParam 	:= IIF(Type("PARAMIXB") == "A", Upper(PARAMIXB[1]), IIF(Type("PARAMIXB") == "C", Upper(PARAMIXB), ""))
 	Local aDoc 	    := {}
 	Local cErr      := ""
@@ -32,18 +28,9 @@ user function EICDI154
 	Local nTamCase  := TAMSX3('W8_XCASE')[1]
 	Local cCase     := Space(10)
 	Local nZ        := 0
-	Local nQ        := 0
-
-	/*
-	=== 27/08/2025 === Luiz Alves Felizardo =================
-	=== Início ==============================================
-	*/
 	Local nW        := 0
 	Local nT        := 0
 	Local aLstWork1 := 0
-	/*
-	=== Fim    ==============================================
-	*/
 
 	static lQuebra    :=.f.
 	Static aContainers
@@ -55,7 +42,6 @@ user function EICDI154
 	Static cSerNFMae  := ""
 
 	Do Case
-
 		Case cParam == "ESTORNO"
 
 			If Vazio(SW6->W6_XDOCFIL) = .F. .AND. Findfunction("U_ZEICF016") = .T.
@@ -79,12 +65,8 @@ user function EICDI154
 				cChave := SW8->W8_XCHAVE
 			EndIf
 
-			//SWV->(dbSetOrder(2))//WV_FILIAL+WV_HAWB+WV_INVOICE+WV_PGI_NUM+WV_PO_NUM+WV_POSICAO
 			SWV->(DbOrderNickName("CMVSWV01"))
 			IF SWV->(dbSeek(xFilial("SWV") + SW6->W6_HAWB + WORK1->WKINVOICE + Work1->WKPGI_NUM + SUBSTR(Work1->WKPO_NUM + SPACE(AVSX3("WN_PO_EIC",3)),1,AVSX3("WN_PO_EIC",3)) + Work1->(WKPOSICAO+WKCOD_I+WK_LOTE)      ))
-
-				//SWN->WN_XCONT  := SWV->WV_XCONT
-				//SWN->WN_XVIN   := SWV->WV_XVIN
 				SWN->WN_CORINT := SWV->WV_XCORIN
 				SWN->WN_COREXT := SWV->WV_XCOREX
 				SWN->WN_OPCION := SWV->WV_XOPC
@@ -93,8 +75,6 @@ user function EICDI154
 				SWN->WN_XMOTOR := SWV->WV_XMOTOR
 				SWN->WN_XCHAVE := cChave
 				SWN->WN_XSERMO := SWV->WV_XSERMO
-				//SWN->WN_XLOTE  := Alltrim(SWV->WV_LOTE)+SWV->WV_XCASE
-
 			EndIf
 
 		Case cParam == "GERA_MAINWND"//"FINALGRAVA"
@@ -108,7 +88,6 @@ user function EICDI154
 			For nT := 1 to Len(aDBF_Stru)
 				cLog += aDBF_Stru[nT, 1] + CRLF
 			Next
-			MemoWrite("LAFEL_LOG_EIC.TXT", cLog)
 
 			Work1->(dbGoTop())
       		While Work1->(!EOF())
@@ -350,7 +329,7 @@ user function EICDI154
 			DBSelectArea("ZZ8")
 			ZZ8->(DBSetOrder(1))//ZZ8_FILIAL+Z88_CODIGO
 
-			If ZZ8->(DBSeek(xFilial("ZZ8") + SW6->W6_XTIPIMP ))
+			If ZZ8->(MsSeek(xFilial("ZZ8") + SW6->W6_XTIPIMP))
 				If ZZ8->ZZ8_QBNF <> '4'
 					lQuebra:= .T.
 					If ZZ8->ZZ8_QBNF = "5"
@@ -447,25 +426,6 @@ user function EICDI154
 				lAchou := .F.
 				lAchou := ValVeic()
 
-				//*******************************************************************************************************************************************************************
-				/*
-				While !lAchou .AND. !SWN->(EOF()) .AND. SWN->WN_FILIAL == xFilial("SWN") .AND. SWN->WN_HAWB == SW6->W6_HAWB
-					If SWN->WN_INVOICE == WORK1->WKINVOICE .AND. SWN->WN_PO_EIC == WORK1->WKPO_NUM .AND. SWN->WN_PGI_NUM == WORK1->WKPGI_NUM .AND. SWN->WN_ITEM == WORK1->WKPOSICAO;
-					.AND. iif(lLote, AllTrim(SWN->WN_LOTECTL) == AllTrim(WORK1->WK_LOTE),.T.) .AND. (SWN->WN_TIPO_NF $ "1,3,5")
-						If SD1->(dbSeek(xFilial("SD1")+SWN->WN_DOC+SWN->WN_SERIE+SWN->WN_FORNECE+SWN->WN_LOJA+SWN->WN_PRODUTO+STRZERO(SWN->WN_LINHA,4)))
-							If SD1->D1_XCONT == Work1->WV_XCONT .OR. SD1->D1_CHASSI == Work1->WV_XVIN
-								lAchou := .T.
-							Endif
-						Endif
-					Endif
-					lAchou := ValVeic()
-
-					If !lAchou
-						SWV->(dbSkip())
-					Endif
-				End
-				*/
-
 				SD1->(dbGoTo(nRecSD1))
 				RestOrd(aOrd)
 			Endif
@@ -487,8 +447,6 @@ user function EICDI154
 			EndIf
 
 		Case cParam = "NOTA_SERIE"
-			//MsgAlert("cUltSerNF: " + cValToChar(cUltSerNF), "NOTA_SERIE")
-			
 			If Type("cUltSerNF") = "U"
 				Public cUltSerNF := ""
 			EndIf
@@ -500,25 +458,38 @@ user function EICDI154
 			   cSerie     := cUltSerNF
 			EndIf
 
-		Otherwise
+		Case cParam == "FINAL_GRAVA_NF"
+		
+			If Type("cUltSerNF") = "U"
+				Public cUltSerNF := ""
+			Else
+				cUltSerNF := ""
+			EndIf
 
-	End Case
+			aAreaSF1 := SF1->(GetArea())
+			aAreaSD1 := SD1->(GetArea())
+			
+			SF1->(DBSetOrder(5)) //F1_FILIAL+F1_HAWB+F1_TIPO_NF+F1_DOC+F1_SERIE
+			SF1->(MsSeek(FWxFilial("SF1") + SW6->W6_HAWB + "6"))
 
-	If cParam == "FINAL_GRAVA_NF"
-		If Type("cUltSerNF") = "U"
-			Public cUltSerNF := ""
-		Else
-			cUltSerNF := ""
-		EndIf
+			SD1->(DBSetOrder(1)) //	D1_FILIAL+D1_DOC+D1_SERIE+D1_FORNECE+D1_LOJA+D1_COD+D1_ITEM
 
-		For nQ = 1 To Len(aEnv_NFS)
-			SF1->(DBGoTo(aEnv_NFS[nQ]))
-			If SF1->F1_TIPO_NF = '6'
+			While !SF1->(Eof()) ;
+				.AND. SF1->F1_FILIAL  == FWxFilial("SF1");
+				.AND. SF1->F1_HAWB    == SW6->W6_HAWB;
+				.AND. SF1->F1_TIPO_NF == "6"
+
+				If !Empty(SF1->F1_XMSGADI)
+					SF1->(DBSkip())
+					Loop
+				EndIf
+
 				aImp    := {"D1_II", "D1_VALIPI", "D1_VALIMP6", "D1_VALPIS", "D1_VALCOF"}
 				aTotImp := {0,0,0,0,0}
 				cMsg    := ""
+				lMsg    := .F.
 
-				MsSeek(FWxFilial("SD1") + SF1->F1_DOC + SF1->F1_SERIE + SF1->F1_FORNECE + SF1->F1_LOJA)
+				SD1->(MsSeek(FWxFilial("SD1") + SF1->F1_DOC + SF1->F1_SERIE + SF1->F1_FORNECE + SF1->F1_LOJA))
 				While SD1->(!Eof());
 						.AND. SD1->D1_FILIAL = SF1->F1_FILIAL;
 						.AND. SD1->D1_DOC    = SF1->F1_DOC;
@@ -529,6 +500,8 @@ user function EICDI154
 					For nZ := 1 to Len(aImp)
 						aTotImp[nZ] += SD1->( &aImp[nZ] )	
 					Next
+
+					SD1->(DBSkip())
 				End
 
 				For nZ := 1 to Len(aImp)
@@ -537,20 +510,26 @@ user function EICDI154
 
 				cMsg := SubStr(cMsg, 1, Len(cMsg)-1 )
 
-				RECLOCK("SF1",.F.)
+				RecLock("SF1", .F.)
 				SF1->F1_XMSGADI := cMsg
 				SF1->(MsUnlock())
+
+				SF1->(DBSkip())
+			End
+
+			RestArea(aAreaSD1)
+			RestArea(aAreaSF1)
+
+			If ExistBlock("GRVDI154")
+				ExecBlock("GRVDI154", .F., .F.)
 			EndIf
-		Next
 
-		If ExistBlock("GRVDI154")
-			ExecBlock("GRVDI154", .F., .F.)
-		EndIf
-	EndIf
+		Case cParam == "ANTES_ESTORNO_NOTA"
+			xEstNFVei()
 
-	If cParam == "ANTES_ESTORNO_NOTA"
-		xEstNFVei()
-	EndIf
+		Otherwise
+
+	End Case
 
 	RestArea(aAreaZZ8)
 	RestArea(aAreaSW8)
@@ -736,13 +715,4 @@ Static Function fRatValCp(cCpo, nPerc, aStru)
 	EndIf
 
 	nRet := Round(&("Work1->"+cCpo) * nPerc, aStru[nLoc, 4])
-
-	// cLog := " Campo: " + cCpo + CRLF
-	// cLog += " Percentual: " + cValToChar(nPerc) + CRLF
-	// cLog += " Decimais: " + cValToChar(aStru[nLoc, 4]) + CRLF
-	// cLog += " Valor atual: " + cValToChar(&("Work1->"+cCpo)) + CRLF
-	// cLog += " Valor Novo: " + cValToChar(nRet) + CRLF
-	// MemoWrite("LAFEL_LOG_EIC_ROUND.TXT", cLog)
-
-
 Return(nRet)
