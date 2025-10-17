@@ -4,13 +4,13 @@
 #DEFINE _cEol CHR(13)+CHR(10)  //final de linha
 
 /*/{Protheus.doc} ZCTBF001
-GeraÁ„o e Envio das Tabelas de PreÁo por UF para a Sefaz.
+Gera√ß√£o e Envio das Tabelas de Pre√ßo por UF para a Sefaz.
 @type function
 @version 1.02  
-@author Jo„o Carlos 
+@author Jo√£o Carlos 
 @since 25/11/18
-@history 13/8/2020, DAC_Denilso, RevitalizaÁ„o do fonte e alteraÁ„o nome antes XML001.PRW
-@history 14/10/2025, Luiz_Felizardo, CorreÁ„o do layout (GAP 465)
+@history 13/8/2020, DAC_Denilso, Revitaliza√ß√£o do fonte e altera√ß√£o nome antes XML001.PRW
+@history 14/10/2025, Luiz_Felizardo, Corre√ß√£o do layout (GAP 465)
 @see https://start.caoatec.com.br/now/sow/record/incident/45e935ca3b1c3250f6e903f136e45af5/params/selected-tab-index/1/selected-tab/id%3Dcl1kajg2y015e3f71kyb7f5qr
 @see https://github.com/Caoa-Montadora-de-Veiculos-Ltda/Protheus/issues/1058
 /*/
@@ -27,10 +27,10 @@ User Function ZCTBF001()
 		EndIf
 
 		_cDir := cGetFile(_cType, OemToAnsi("Selecione a Pasta "), 0,, .T.,GETF_LOCALFLOPPY + GETF_LOCALHARD + GETF_NETWORKDRIVE + GETF_RETDIRECTORY)
-		//≥ Parametro: GETF_LOCALFLOPPY - Inclui o floppy drive local.   ≥
-		//≥            GETF_LOCALHARD - Inclui o Harddisk local.         ≥
+		//¬≥ Parametro: GETF_LOCALFLOPPY - Inclui o floppy drive local.   ¬≥
+		//¬≥            GETF_LOCALHARD - Inclui o Harddisk local.         ¬≥
 
-		If MsgYesNo("Confirma a GeraÁ„o e Envio das Tabelas de PreÁo por UF para a Sefaz ?")
+		If MsgYesNo("Confirma a Gera√ß√£o e Envio das Tabelas de Pre√ßo por UF para a Sefaz ?")
 			FwMsgRun(,{ || FGeraXml(_cDir) }, "Aguarde!", "Gerando arquivo(s)")  
 		EndIf
 
@@ -39,13 +39,13 @@ User Function ZCTBF001()
 Return Nil
 
 /*/{Protheus.doc} FGeraXml
-Respons·vel por indicar locar e gerar arquivo XML SEFAZ
+Respons√°vel por indicar locar e gerar arquivo XML SEFAZ
 @type function
 @version 1.00 
-@author Jo„o Carlos 
+@author Jo√£o Carlos 
 @since 25/11/18
 @param cDir, character, Diretorio aonde serao salvos os arquivos XML
-@history 14/10/2025, Luiz_Felizardo, CorreÁ„o do layout (GAP 465)
+@history 14/10/2025, Luiz_Felizardo, Corre√ß√£o do layout (GAP 465)
 @see https://start.caoatec.com.br/now/sow/record/incident/45e935ca3b1c3250f6e903f136e45af5/params/selected-tab-index/1/selected-tab/id%3Dcl1kajg2y015e3f71kyb7f5qr
 @see https://github.com/Caoa-Montadora-de-Veiculos-Ltda/Protheus/issues/1058
 /*/
@@ -58,7 +58,7 @@ Static Function FGeraXml(_cDir)
 	Local _cDirXml 		:= AllTrim(_cDir)   //AllTrim(GetMV("MV_XDIRXML"))
 	Local _cDirLog		:= AllTrim(GetMV("MV_XDIRXML"))
 	Local _cDataHora	:= DtoS(dDataBase)+"_"+StrTran(Time(),":","")
-	Local _cTipo     	:= "VA"  //VA=VeÌculo Automotor,AC=AcessÛrio
+	Local _cTipo     	:= "VA"  //VA=Ve√≠culo Automotor,AC=Acess√≥rio
 	Local _cEan    		:= ""
 	Local _cEanTrib		:= ""
 	Local _cUniMed 		:= "Un"
@@ -84,10 +84,10 @@ Static Function FGeraXml(_cDir)
 	Begin Sequence
 
 		AAdd(_aParamBox	, {1, "Ano:" ,_nAno	, "@E 9999"	,"!Empty(mv_par01) .and. (mv_par01 >= 2020 .and. mv_par01 <= 2050)"  ,"","", 050, .T.	})
-		AAdd(_aParamBox	, {1, "MÍs:" ,_nMes  , "@E 99"	,"!Empty(mv_par02) .and. (mv_par02 >= 1 .and. mv_par02 <= 12)"  ,"","", 050, .T.	})
+		AAdd(_aParamBox	, {1, "M√™s:" ,_nMes  , "@E 99"	,"!Empty(mv_par02) .and. (mv_par02 >= 1 .and. mv_par02 <= 12)"  ,"","", 050, .T.	})
 		aAdd(_aParamBox , {4, "Seleciona Estado?",.F.,"Marque para Filtrar por UF",100,"",.F.})
 		
-		If !ParamBox(_aParambox, "Par‚metros"	, @_aRet, , , .T. /*lCentered*/, 0, 0, , , .T. /*lCanSave*/, .F. /*lUserSave*/)
+		If !ParamBox(_aParambox, "Par√¢metros"	, @_aRet, , , .T. /*lCentered*/, 0, 0, , , .T. /*lCanSave*/, .F. /*lUserSave*/)
 			Break 
 		Endif
 		
@@ -109,7 +109,7 @@ Static Function FGeraXml(_cDir)
 		ZC0->(dbGoTop())
 
 		If ZC0->(Eof())
-			MSGInfo("E-mails do Sefaz vs UF n„o cadastrados !","ATENCAO")
+			MSGInfo("E-mails do Sefaz vs UF n√£o cadastrados !","ATENCAO")
 			Break        
 		Endif
 
@@ -121,7 +121,7 @@ Static Function FGeraXml(_cDir)
 			EndIf
 
 			If Empty(CLO->CLO_INSCR)
-				MSGInfo("N„o encontrado 'InscriÁ„o Estadual' cadastrada para o Estado: "+ZC0->ZC0_UF+" nas tabelas 'CLO/ZC0'. O arquivo deste Estado n„o ser· gerado!","ATENCAO")
+				MSGInfo("N√£o encontrado 'Inscri√ß√£o Estadual' cadastrada para o Estado: "+ZC0->ZC0_UF+" nas tabelas 'CLO/ZC0'. O arquivo deste Estado n√£o ser√° gerado!","ATENCAO")
 				ZC0->(dbSkip())
 				Loop
 			EndIf
@@ -135,9 +135,9 @@ Static Function FGeraXml(_cDir)
 			ZC0->(dbSkip())
 		EndDo
 
-		//Caso n„o carregue as condiÁıes para envio e-mail abortar
+		//Caso n√£o carregue as condi√ß√µes para envio e-mail abortar
 		If Len(_aTabUF) == 0
-			MSGInfo("N„o existem E-mails do Sefaz vs UF cadastrados de acordo com as condiÁıes exigidas!","ATENCAO")
+			MSGInfo("N√£o existem E-mails do Sefaz vs UF cadastrados de acordo com as condi√ß√µes exigidas!","ATENCAO")
 			Break        
 		Endif
 
@@ -150,19 +150,19 @@ Static Function FGeraXml(_cDir)
 			_cDirXml += "\"
 		EndIf	
 
-		//n„o È necessario pois esta selecionando somente a pasta entao a mesma deve existir
-		MakeDir(_cDirXml)  //Cria a pasta onde ser„o gravados os arquivos XML
+		//n√£o √© necessario pois esta selecionando somente a pasta entao a mesma deve existir
+		MakeDir(_cDirXml)  //Cria a pasta onde ser√£o gravados os arquivos XML
 
 		//Crio o arquivo de log antes de processar os xmls
 		_cArqLog 	:= _cDirLog+"tabpreco_"+_cDataHora+".txt"
 		If File(_cArqLog)
-			MSGInfo("Arquivo "+_cArqLog+" j· existe n„o ser· possivel criar este arquivo !","ATENCAO")
+			MSGInfo("Arquivo "+_cArqLog+" j√° existe n√£o ser√° possivel criar este arquivo !","ATENCAO")
 			Break
 		EndIf
 
 		_nHdLog	:= FCreate(_cArqLog)
 		If _nHdLog == -1
-			MSGInfo("Arquivo de log "+_cArqLog+" n„o foi possivel criar este arquivo !","ATENCAO")
+			MSGInfo("Arquivo de log "+_cArqLog+" n√£o foi possivel criar este arquivo !","ATENCAO")
 			Break
 		EndIf
 
@@ -171,24 +171,23 @@ Static Function FGeraXml(_cDir)
 		EndIf	
 
 		//Criar o XML
-		//Atualmente os dados para os estados ser„o os mesmos pois esta configurado por empresa
-		//Caso atualize com filiais ou unidades de negÛcio desta forma abaixo ser· a correta
+		//Atualmente os dados para os estados ser√£o os mesmos pois esta configurado por empresa
+		//Caso atualize com filiais ou unidades de neg√≥cio desta forma abaixo ser√° a correta
 		For _nPos := 1 to Len(_aTabUF)
 			_nHandle 	:= Nil
 			_cArqXml	:= _cDirXml+"tabpreco_"+_cDataHora+"_"+_aTabUF[_nPos,1]+".xml"
 
 			If File(_cArqXml)
-				_cMens := "Arquivo "+_cArqXml+" j· existe n„o ser· possivel criar este arquivo !"
+				_cMens := "Arquivo "+_cArqXml+" j√° existe n√£o ser√° possivel criar este arquivo !"
 				MSGInfo(_cMens,"ATENCAO")
 				If !FGravaXML(_nHdLog,{{_cMens}})
 					Break
 				EndIf
 				Loop
 			EndIf
-
 			_nHandle	:= FCreate(_cArqXml)
 			If _nHandle == -1
-				_cMens	:= "Arquivo "+_cArqXml+" n„o foi possivel criar este arquivo !"
+				_cMens	:= "Arquivo "+_cArqXml+" n√£o foi possivel criar este arquivo !"
 				MSGInfo(_cMens,"ATENCAO")
 				If !FGravaXML(_nHdLog,{{_cMens}})
 					Break
@@ -255,7 +254,7 @@ Static Function FGeraXml(_cDir)
 			EndSql
 
 			If (_cAliasPesq)->(Eof())
-				If !FGravaXML(_nHdLog,{{"N„o localizado dados na tabela de preÁo (VVP) para o Estado "+_aTabUF[_nPos,1]}})
+				If !FGravaXML(_nHdLog,{{"N√£o localizado dados na tabela de pre√ßo (VVP) para o Estado "+_aTabUF[_nPos,1]}})
 					Loop
 				EndIf
 
@@ -269,7 +268,7 @@ Static Function FGeraXml(_cDir)
 			//Aadd(_aTexto,{"    <versao>",_cVersao,"</versao>"})
 			Aadd(_aTexto,{"    <dadosDeclarante>"})
 			Aadd(_aTexto,{"        <CNPJ>",_cCgc,"</CNPJ>"})
-			Aadd(_aTexto,{"        <IEST>",_aTabUF[_nPos,4],"</IEST>"})	//inscriÁ„o estadual
+			Aadd(_aTexto,{"        <IEST>",_aTabUF[_nPos,4],"</IEST>"})	//inscri√ß√£o estadual
 			Aadd(_aTexto,{"        <razaoSocial>",_cNome,"</razaoSocial>"})
 			Aadd(_aTexto,{"    </dadosDeclarante>"})
 			Aadd(_aTexto,{"    <listaProdutos>"})
@@ -279,7 +278,7 @@ Static Function FGeraXml(_cDir)
 				Break
 			Endif
 			
-			_aTabUF[_nPos][3] := .T.  //Atualizo para informaÁ„o como enviada
+			_aTabUF[_nPos][3] := .T.  //Atualizo para informa√ß√£o como enviada
 			//Enviar as tabelas de acordo com o select realizado anteriormente
 			(_cAliasPesq)->(DbGotop())
 
@@ -287,7 +286,7 @@ Static Function FGeraXml(_cDir)
 
 				_cTpComb := DeParaComb( (_cAliasPesq)->VV2_COMVEI )
 				
-				//Necessario fazer esta seleÁ„o pois o mesmo pega do ultimo e anterior
+				//Necessario fazer esta sele√ß√£o pois o mesmo pega do ultimo e anterior
 				_aTabVVP := FPESQVVP(_cAliasPesq)
 				_cPreco  := Int(_aTabVVP[Len(_aTabVVP),1])
 				_dIniTra := _aTabVVP[Len(_aTabVVP)  ,2]
@@ -373,12 +372,12 @@ Return
 
 //-------------------------------------------------------------------
 /*/{Protheus.doc} FPESQVVP
-Rdmake 		Respons·vel por Localizar os dois ultimos lanÁamentos de valores na tabela   
+Rdmake 		Respons√°vel por Localizar os dois ultimos lan√ßamentos de valores na tabela   
 @author 	DAC denilso.carvalho
 @since 		16/07/2020
 @version 	2.0
-@param      N„o informado
-@obs 		Ja esta posicionado na VVP necess·rio fazer a releitura da VVP
+@param      N√£o informado
+@obs 		Ja esta posicionado na VVP necess√°rio fazer a releitura da VVP
 /*/
 //-------------------------------------------------------------------
 Static Function FPESQVVP(_cAliasPesq)  
@@ -395,7 +394,7 @@ If empty(_cAliasPesq)
 Endif
 
 //Begin Sequence
-	//necess·rio selecionar novamente o VVP devido o mesmo ter que gerar os dois ultimos registros
+	//necess√°rio selecionar novamente o VVP devido o mesmo ter que gerar os dois ultimos registros
   	BeginSql Alias _cAliasTab
    		SELECT 	VVP.VVP_VALTAB,
 				VVP.VVP_DATPRC,
@@ -417,7 +416,7 @@ Endif
 		(_cAliasTab)->(DbSkip())
 	EndDo
 
-	//Se n„o for localizado devolver zerado
+	//Se n√£o for localizado devolver zerado
 	Do Case 
 	 	Case Len(_aTabRet) == 0
 		
@@ -446,7 +445,7 @@ Return _aTabRet
 
 //-------------------------------------------------------------------
 /*/{Protheus.doc} FGravaXML
-Rdmake 		Respons·vel por gravar o texto no padr„o XML   
+Rdmake 		Respons√°vel por gravar o texto no padr√£o XML   
 @author 	DAC denilso.carvalho
 @since 		16/07/2020
 @version 	2.0
@@ -490,7 +489,7 @@ Return .T.
 
 //-------------------------------------------------------------------
 /*/{Protheus.doc} FAjustaTag
-Rdmake 		Respons·vel por ajustar o texto a ser gravado poder· vir texto com tag e ou somente texto   
+Rdmake 		Respons√°vel por ajustar o texto a ser gravado poder√° vir texto com tag e ou somente texto   
 @author 	DAC denilso.carvalho
 @since 		16/07/2020
 @version 	2.0
@@ -516,7 +515,7 @@ Return _cRet
 
 //-------------------------------------------------------------------
 /*/{Protheus.doc} FLerLog
-Rdmake 		Respons·vel por mostrar os logs durante o processamento   
+Rdmake 		Respons√°vel por mostrar os logs durante o processamento   
 @author 	DAC denilso.carvalho
 @since 		16/07/2020
 @version 	2.0
@@ -543,12 +542,12 @@ Return Nil
 
 //-------------------------------------------------------------------
 /*/{Protheus.doc} FLerLog
-Rdmake 		Respons·vel por mostrar os logs durante o processamento   
+Rdmake 		Respons√°vel por mostrar os logs durante o processamento   
 @author 	DAC denilso.carvalho
 @since 		16/07/2020
 @version 	2.0
 @param      cTitulo	-Titulo da tela
-			cMemo	-Texto que ser· mostrado 
+			cMemo	-Texto que ser√° mostrado 
 @obs 		
 /*/
 //-------------------------------------------------------------------
@@ -631,7 +630,7 @@ Private oDesc
 		oDespesBrw:setArray( aDespes )
 		oDespesBrw:disableConfig()
 		oDespesBrw:disableReport()
-		oDespesBrw:SetLocate() // Habilita a LocalizaÁ„o de registros
+		oDespesBrw:SetLocate() // Habilita a Localiza√ß√£o de registros
 	
 		//Create Mark Column
 		oDespesBrw:AddMarkColumns(	{|| IIf(aDespes[oDespesBrw:nAt,01], "LBOK", "LBNO")},; //Code-Block image
@@ -639,7 +638,7 @@ Private oDesc
 									{|| SelectAll(oDespesBrw, 01, aDespes) }) //Code-Block Header Click
 	
 		oUf   := oDespesBrw:addColumn({"UF"         , {||aDespes[oDespesBrw:nAt,02]}, "C", "@!"  , 1, 02 , , .T. , , .F.,, "aDespes[oDespesBrw:nAt,02]",, .F., .T., , "ETDESPES1"  })
-		oDesc := oDespesBrw:addColumn({"DescriÁ„o"  , {||aDespes[oDespesBrw:nAt,03]}, "C", "@!"  , 1, 10 , , .T. , , .F.,, "aDespes[oDespesBrw:nAt,03]",, .F., .T., , "ETDESPES2"  })
+		oDesc := oDespesBrw:addColumn({"Descri√ß√£o"  , {||aDespes[oDespesBrw:nAt,03]}, "C", "@!"  , 1, 10 , , .T. , , .F.,, "aDespes[oDespesBrw:nAt,03]",, .F., .T., , "ETDESPES2"  })
 		oDesc:SetSize(20)
 			
 		oDespesBrw:setEditCell( .F. , { || .T. } ) //Desativa edit and code block for validation
@@ -681,7 +680,7 @@ Return .T.
  
 /* 
 //-----------------------------------------------------------------------------------------------
-Marca ou Desmarca Todos os Item ao dar Duplo Clique no CabeÁalho
+Marca ou Desmarca Todos os Item ao dar Duplo Clique no Cabe√ßalho
 //------------------------------------------------------------------------------------------------
 */
   
@@ -699,8 +698,8 @@ Return .T.
   
 /* 
 //-----------------------------------------------------------------------------------------------
-Cria e pÁopula o Array que conter· os itens.
-por default todos s„o selecionados
+Cria e p√ßopula o Array que conter√° os itens.
+por default todos s√£o selecionados
 //------------------------------------------------------------------------------------------------
 */
 
