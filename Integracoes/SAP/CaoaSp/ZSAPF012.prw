@@ -69,6 +69,7 @@ Local cSD1			:= ""
 Local cSD2			:= ""
 Local cFilAntSav	:= ""
 Local cChaveTit		:= ""
+Local cWSDLFile     := "\" + funName() + DTos(dDataBase()) + StrTran(Time(), ":", "") + ".wsdl"
 Local nAtiv			:= 0
 Local nTitWT		:= 0
 Local nCountWT		:= 0
@@ -293,7 +294,7 @@ while !(cAliasNF)->(Eof())
 	Conout(" [SAP] [ZSAPF012] * * * * * * * * * * * * * * * * * * * * "									)
 
 	if nStatuHttp >= 200 .and. nStatuHttp <= 299
-		//memoWrite( "\" + funName() + ".wsdl", xPostRet )
+		memoWrite(cWSDLFile, xPostRet)
 
 		// Cria o objeto da classe TWsdlManager
 		oWsdl := TWsdlManager():New()
@@ -309,7 +310,7 @@ while !(cAliasNF)->(Eof())
 		endif
 
 		// Faz o parse de uma URL
-		xRet := oWsdl:ParseFile( "\" + funName() + ".wsdl" )
+		xRet := oWsdl:ParseFile(cWSDLFile)
 		If !xRet
 			Conout("ParseFile ERROR: "  + oWsdl:cError)
 			return
@@ -770,21 +771,25 @@ while !(cAliasNF)->(Eof())
 				Endif
 
 				nPos := aScan( aSimple, {|aVet| aVet[2] == "empresa" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".DocumentHeader#1" } )
-				xRet := oWsdl:SetValue( aSimple[nPos][1], cxEmp )	//empresa
-				If !xRet
-					U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","empresa Erro: " + oWsdl:cError)
-					lContinua := .F.
-					(cAliasNF)->(dbSkip())
-					Loop
+				if nPos > 0
+					xRet := oWsdl:SetValue( aSimple[nPos][1], cxEmp )	//empresa
+					If !xRet
+						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","empresa Erro: " + oWsdl:cError)
+						lContinua := .F.
+						(cAliasNF)->(dbSkip())
+						Loop
+					EndIf
 				EndIf
 
 				nPos := aScan( aSimple, {|aVet| aVet[2] == "divisao" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".DocumentHeader#1" } )
-				xRet := oWsdl:SetValue( aSimple[nPos][1], cXDiv )	//divisao ???
-				If !xRet
-					U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","divisao Erro: " + oWsdl:cError)
-					lContinua := .F.
-					(cAliasNF)->(dbSkip())
-					Loop
+				if nPos > 0
+					xRet := oWsdl:SetValue( aSimple[nPos][1], cXDiv )	//divisao ???
+					If !xRet
+						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","divisao Erro: " + oWsdl:cError)
+						lContinua := .F.
+						(cAliasNF)->(dbSkip())
+						Loop
+					EndIf
 				EndIf
 
 				nPos := aScan( aSimple, {|aVet| aVet[2] == "filial" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".DocumentHeader#1" } )
@@ -1504,6 +1509,7 @@ IF lIsBlind
 	RpcClearEnv()
 Endif
 
+FErase(cWSDLFile)
 return
 
 
@@ -1567,7 +1573,6 @@ Static Function TagAccWT(lContinua,aSimple,oWsdl,nNumAux,cAliasNF,nZ,cImp,nBaseI
 
 	SED->(RestArea(aAreaSED))
 	SE1->(RestArea(aAreaSE1))
-
 Return()
 
 
