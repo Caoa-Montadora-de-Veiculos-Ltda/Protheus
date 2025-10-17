@@ -35,20 +35,19 @@ Descricao / Objetivo:   Executa chamada Montadora
 ===============================================================================================
 */
 Static Function zCaoaSp()
+Local cMsg          := "Container"
+Local aRes          := {}
+Local aSubMenu      := {}
+Local _cFilFRocha   := AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001"))
 
-     Local cMsg := "Container"
-     Local aRes  := {}
-     Local aSubMenu := {}
-
-     If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+     //If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+     If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA  GAP474      
           cMsg := "Caixas"
           aadd(aSubMenu , {"Por Container", "U_ZEICF015(.F.)", 0 , 3})
           aadd(aSubMenu , {"Por Caixas"   , "U_ZEICF015(.T.)", 0 , 3})
-
           aRes  := { {"Gerar NF filhas Container/Caixas (CAOA)", aSubMenu, 0 , 9} }
      Else
           aRes  := { {"Gerar NF filhas Container (CAOA)",  "U_ZEICF015(.F.)", 0 , 3} }
-     
      EndIf
      
 Return(aRes)

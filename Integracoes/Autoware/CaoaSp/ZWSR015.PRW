@@ -123,7 +123,7 @@ Private cXmlNf    := ""
  	EndIf
 
     //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
-    If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //ANAPOLIS  GAP474      
+    If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA  GAP474      
         If _cCNPJ <> '03471344000509' //CNPJ Caoa | Franco da Rocha
             oJsonRet['errorCode']	:= 400
             oJsonRet['errors']		:= 'CNPJ Nao pertencente a Caoa | Franco da Rocha !'
