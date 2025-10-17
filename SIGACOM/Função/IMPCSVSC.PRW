@@ -19,7 +19,8 @@ USER FUNCTION IMPCSV()
 	PRIVATE cTipoImp,cClaImp,cDESCIMP,aTpNmImp,cFORNC1,cLOJAC1,cDESFOR,nQTDKIT,cUNIDREQ,cCODCOMPR,cMVTIPO,cMOEDAYF,nMOEDAC1,cCC,cMSG,cMARCA,lINVERTE,lMSErroAuto,aArqArq,;
 		aScInc,oLISTBOX,oOK,oNO,lFIRST,cFILSC1,cSC1SOLIC,cFabr,cFabrLoj,cFILVX5,cxSCDe,cxSCAte
 
-	Private _cEmp  	:= FWCodEmp()
+	//Private _cEmp  	:= FWCodEmp()
+	PRIVATE _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 	Private lAtuEst := SuperGetMV('CAOA_C1ES',.F.,.F.) //- PARÂMETRO RESPOSÁVEL POR INDICAR FORÇAR NÃO ATUALIZAR O ESTOQUE DEFAULT .F.
 	Private cMaskL  := "*.txt | *.txt"
 
@@ -67,7 +68,7 @@ USER FUNCTION IMPCSV()
 	cMOEDAYF  := SPACE(LEN(SYF->YF_MOEDA))
 	cCC       := SPACE(LEN(SC1->C1_CC))
 
-	If _cEmp == "2010" //Executa o p.e. somente para Anapolis.
+	If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 		cMsg	:=	"Os layouts possíveis são:" + Char(13) + Char(10) + Char(13) + Char(10)+;
 			"Kit: - 04 campos:" + Char(13) + Char(10)+;
 			"Cod Prod, Quant, Vl Und, Proforma" + Char(13) + Char(10) + Char(13) + Char(10)+;
@@ -129,7 +130,7 @@ USER FUNCTION IMPCSV()
 	ACTIVATE MSDIALOG oDLG ON INIT ENCHOICEBAR(oDLG,bOK,bCANCEL,,aBUTTONS) CENTERED
 	If nBTOP == 1
 		//GetTrace(1) //hAbilita Tracer
-		If _cEmp == "2010" //Executa o p.e. somente para Anapolis.
+		If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS If _cEmp == "2010" //Executa o p.e. somente para Anapolis.
 			Processa( {|| ImpCsv01() }, "Aguarde...","Importação CSV para Sol. Compra",.F.)
 		Else
 			Processa( {|| ImpCsv02() }, "Aguarde...","Importação CSV para Sol. Compra",.F.)

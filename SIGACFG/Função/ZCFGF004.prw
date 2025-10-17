@@ -437,20 +437,22 @@ Static function ZUpdTable()
 Local aTabelas  := {}
 Local _cUpdate  := " "
 Local nAtual    := 0
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 
-If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
     //Adiciona as tabelas que irão sofrer o pack
     aAdd(aTabelas, "SA1010")
     aAdd(aTabelas, "SA2010")
     aAdd(aTabelas, "SA4010")
-ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
     aAdd(aTabelas, "SA1020")
     aAdd(aTabelas, "SA2020")
     aAdd(aTabelas, "SA4020")
-ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | Hyundai
+/*ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | Hyundai
     aAdd(aTabelas, "SA1900")
     aAdd(aTabelas, "SA2900")
-    aAdd(aTabelas, "SA4900")
+    aAdd(aTabelas, "SA4900")*/ // GAP474 - FILIAL HMB NAO EXISTE MAIS
 EndIf
 
 ProcRegua(Len(aTabelas))

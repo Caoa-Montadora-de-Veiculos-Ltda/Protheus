@@ -20,6 +20,7 @@ Local cItem         := ""
 Local cStatus       := ""
 Local cConf         := ""
 Local cSaldoIte     := ""
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 
 Static _oDlg, _oDlg1:= ""
 
@@ -43,7 +44,7 @@ bCANCEL1  := {|| nBTOP  := 0,_oDlg1:END()}
 
 aBUTTONS1:= {{"LBTIK",{},""}}
 
-IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+If ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
 
     // Montagem das Celulas 
     AADD(_aStruT1,{"NOTA"      ,"C",09,0})

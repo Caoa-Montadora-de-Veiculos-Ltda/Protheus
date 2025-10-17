@@ -12,11 +12,12 @@ Uso......:              FISVAL_NFE
 =====================================================================================*/
 User function ZFATF011()
 
-	Local _lRet 	:= .T.
+Local _lRet 	:= .T.
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-		_lRet := zFMontadora()
-    EndIf
+If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
+	_lRet := zFMontadora()
+EndIf
 
 Return(_lRet)
 

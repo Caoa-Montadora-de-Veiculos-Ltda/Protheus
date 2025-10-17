@@ -26,6 +26,7 @@ Local cArqCTB	:= ""
 Local nTotalLcto:= 0
 Local lA330CDEV := ExistBlock("A330CDEV")
 local lCTBReq   := .F.
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 	
 Local aCT5		:= {}
 Local aAuxFil   := {}
@@ -76,7 +77,7 @@ Private	a330ParamZX	:=Array(21)
 Default lOnbOrd		:= .F.
 Default lJourney	:= .F.
 	
-If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 	OJouRNeyLog		:= acJourneyLog():New()
 	a330ParamZX[01] := dInicio
 	//Variáveis utilizadas pelo MATA330. Não apagar.

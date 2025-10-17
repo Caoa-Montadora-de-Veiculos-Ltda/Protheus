@@ -14,13 +14,15 @@ Uso......:              EIC - receb. Importacao
 ===================================================================================== */
 User Function ZEICF015(_lParam)
 
-     Default _lParam     := .F.
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+
+Default _lParam     := .F.
      
-     If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-          zMontadora()
-     Else
-          zCaoaSp(_lParam) //Executa o p.e. Barueri
-     EndIf
+If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
+     zMontadora()
+Else
+     zCaoaSp(_lParam) //Executa o p.e. Barueri
+EndIf
 
 Return(.F.)
 
@@ -35,6 +37,7 @@ Static Function zCaoaSp(lCaixa)
      Local lOk      := .T.
      Local aDoc     := {}
      Local aCont    := {}
+     Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
      Private cLabel  := "container"
      Private cErr   := ""
      Private cLog   := ""
@@ -76,7 +79,7 @@ Static Function zCaoaSp(lCaixa)
           lOk := .F.
      EndIf
 
-	If FWCodFil() $ "2010022001" //2020012001"
+	If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
           If ZCSPFS02() = .F.
                lOk := .F.
           EndIf
@@ -992,6 +995,8 @@ Static Function zMontadora()
      Local lOk      := .T.
      Local aDoc     := {}
      Local aCont    := {}
+     Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+
      Private cErr   := ""
      Private cLog   := ""
 
@@ -1026,7 +1031,7 @@ Static Function zMontadora()
           lOk := .F.
      EndIf
 
-	If FWCodFil() = "2010022001" 
+	If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
           If ZCMVFS02() = .F.
                lOk := .F.
           EndIf

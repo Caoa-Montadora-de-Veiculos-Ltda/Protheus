@@ -12,9 +12,10 @@
 @history    
 */
 User Function OX001GRA()
-Local _cEmp    := FWCodEmp()
 
-    If _cEmp == "2010" //Anapolis.
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+
+    If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
         Return .T.
     ElseIf M->VS1_STATUS == "0" .And. ALTERA
         OX001GRAObs()  //Verificar se existem alterações e preparar para gravação na OBS
