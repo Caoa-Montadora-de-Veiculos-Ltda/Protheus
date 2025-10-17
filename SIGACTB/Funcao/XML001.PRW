@@ -177,8 +177,8 @@ For nPos:=1 to Len(aTabUF)
 					aTabUF[nPos][3] := .T.
 
 					cVa     := "VA"  //VA=Veículo Automotor,AC=Acessório
-					cProd   := Alltrim(VVP->VVP_MODVEI)+Alltrim(VVP->VVP_SEGMOD)
-					cDesc   := VV2->VV2_DESMOD
+					cProd   := Alltrim(VVP->VVP_MODVEI) + Alltrim(VVP->VVP_SEGMOD) // VVP_MODVEI + VVP_SEGMOD
+					cDesc   := Alltrim(VV2->VV2_DESMOD)
 					cPot    := fFormatNum(VV2->VV2_POTMOT,0) // VV2_POTMOT
 					cCilin  := fFormatNum(VV2->VV2_CILMOT,0) // VV2_CILMOT
 					cTpComb := DeParaComb(VV2->VV2_COMVEI)
@@ -192,8 +192,12 @@ For nPos:=1 to Len(aTabUF)
 					cAnoFab := AllTrim(Subs(VVP->VVP_FABMOD,1,4)) // VVP_FABMOD
 					cUf     := aTabUF[nPos,1]
 					cPreco  := fFormatNum(aTabVVP[Len(aTabVVP),1], 2)
-					cIniTra := iif(Empty(DtoS(aTabVVP[Len(aTabVVP)  ,2])), "", Transform(DtoS(aTabVVP[Len(aTabVVP)  ,2]),"@R XXXX-XX-XX"))
-					cIniAnt := iif(Empty(DtoS(aTabVVP[Len(aTabVVP)-1,2])), "", Transform(DtoS(aTabVVP[Len(aTabVVP)-1,2]),"@R XXXX-XX-XX"))
+					dIniTra := aTabVVP[Len(aTabVVP)  ,2]
+					dIniAnt := aTabVVP[Len(aTabVVP)-1,2]
+					cIniTra := DtoS(dIniTra)
+					cIniAnt := DtoS(dIniAnt)
+					cIniTra := IIF(dIniTra = CToD(""), ""     , Transform(cIniTra, "@R XXXX-XX-XX"))
+					cIniAnt := IIF(dIniAnt = CToD(""), cIniTra, Transform(cIniAnt, "@R XXXX-XX-XX"))					
 			
 					fGravaXml(cArqXml,"        <produto>")
 					fGravaXml(cArqXml,"            <VA_AC>",AllTrim(cVa),"</VA_AC>")
