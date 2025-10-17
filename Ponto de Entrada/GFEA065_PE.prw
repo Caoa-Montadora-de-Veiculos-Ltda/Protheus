@@ -2,17 +2,18 @@
 #INCLUDE "FWMVCDEF.CH"
 
 User Function GFEA065()
+Local aParam    := PARAMIXB
+Local xRet      := .T.
+Local oObj      := ''
+Local cIdPonto  := ''
+Local cIdModel  := ''
+Local aArea     := GetArea()
+Local aAreaGU3  := {}
+Local cTes      := ""	
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
-	Local aParam     := PARAMIXB
-	Local xRet       := .T.
-	Local oObj       := ''
-	Local cIdPonto   := ''
-	Local cIdModel   := ''
-	Local aArea      := GetArea()
-	Local aAreaGU3   := {}
-	Local cTes       := ""	
-
-	If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	//If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
 		If aParam <> NIL
 			oObj     := aParam[1]
 			cIdPonto := aParam[2]

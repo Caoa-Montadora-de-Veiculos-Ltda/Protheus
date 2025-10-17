@@ -10,16 +10,18 @@ Uso......:
 
 //  User Function IDI154MNU()
 User Function IDI154MNU()
+Local aArea    := GetArea()
+Local _aRes    := {}
+Local _cGrpMot := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Local _cGrpPec := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
-	Local aArea    := GetArea()
-	Local _aRes    := {}
-
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474	
 		_aRes := { {"Gerar NF filhas Container (CAOA)", "U_ZEICF015()", 0 , 3} }
-	Else
+	//Else
+	ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
 		_aRes := zCaoaSp() //Executa o p.e. CaoaSp
 	EndIf
-
 	RestArea(aArea)
 
 Return(_aRes)
