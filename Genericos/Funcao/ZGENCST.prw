@@ -21,7 +21,6 @@ Rdmake 	Retornar valor de custo do produto
 @history    
 
 /*/
-
 User Function ZGENCST(_cCodProd, _cLocal, _cAnoMod, _lMsg)
 Local _aMsgErro     := {}
 Local _cError       := ""
