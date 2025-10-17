@@ -74,7 +74,7 @@ Local nDias         := SuperGetMV( "CMV_PEC014" ,,45)  //Quantidade de dias que 
 Local cUrl          := SuperGetMV( "CMV_PEC015" ,,"http://www.rgtracking.com.br")  //Link onde o Json do romaneio será liberado
 Local cUrl2         := SuperGetMV( "CMV_PEC016" ,,"/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=manifesto")  //Path do Arquivo Json
 Local cUrl3         := SuperGetMV( "CMV_PEC021" ,,"/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=chave&valor=35220510213051001399570010005184801005184809")  //Path do Arquivo Json
-Local _cFilPFranco  := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
+Local _cFilFRocha   := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
 Local oRest         := FwRest():New( cUrl )
 Local dData1        := dtos(dDataBase-nDias)
@@ -330,7 +330,7 @@ Default lJob        := .F.
                 //Para ela ter o controle.
 
                 //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
-	            If ( AllTrim(FWCodFil()) $ _cFilPFranco ) //FRANCO DA ROCHA GAP474
+	            If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
                     If _CnpjPag == "03471344000509" .And. _CnpjRem <> "03471344000509" .And. _CnpjDest <> "03471344000509"
                         _ctpoper := "TRIANGULA"
                     ElseIf _tp_oper $ cFracion

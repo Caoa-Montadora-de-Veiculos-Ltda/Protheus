@@ -105,7 +105,7 @@ Local _cAlsSB1 	    := GetNextAlias()
 Local FlagLoc       := .F.
 Local aErrRg        := {}
 Local aResRg        := { .F. } 
-Local _cFilPFranco  := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
+Local _cFilFRocha   := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
 Private _cEmpWis    := ""
 Private _cDepWis    := "RGLOG"
@@ -151,7 +151,7 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
         _cEmpWis := ""
 		_cDepWis := ""
         //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
-        If ( AllTrim(FWCodFil()) $ _cFilPFranco ) //FRANCO DA ROCHA GAP474
+        If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
             If AllTrim((_cAlsSB1)->BM_CODMAR) =="CHE"
                 _cEmpWis := "1002"
 			    _cDepWis := "PREP"

@@ -20,7 +20,7 @@ Local _aEmpWis      := {}
 Local _nX           := 0
 Local _lJob         := IsBlind()
 Local _aRetJson     := { .F. } 
-Local _cFilPFranco 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
+Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
 Private oJson       := JsonObject():New()
 
@@ -35,7 +35,7 @@ Default _cLoja      := ""
 
 
     //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
-   	If ( AllTrim(FWCodFil()) $ _cFilPFranco ) //FRANCO DA ROCHA GAP474
+   	If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
         AADD(_aEmpWis, "1002" )
         AADD(_aEmpWis, "1006" )
     //ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
@@ -106,7 +106,7 @@ Default _cLoja      := ""
                     oJson['id_procesado'        ] := "N"
                     
 	                //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
-   	                If ( AllTrim(FWCodFil()) $ _cFilPFranco ) //FRANCO DA ROCHA GAP474
+   	                If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 		                oJson['cd_deposito'         ] := IiF( _aEmpWis[_nX] == "1002" ,"PREP" ,"RGLOG" )
                     //ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
                     //    oJson['cd_deposito'         ] := "RGLOG"

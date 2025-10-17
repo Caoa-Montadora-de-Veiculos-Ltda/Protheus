@@ -36,7 +36,7 @@ Local _aEmpWis       := {}
 Local _nX            := 0
 Local FlagLoc        := .F.
 Local aResRg         := { .F. } 
-Local _cFilPFranco   := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
+Local _cFilFRocha    := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
 Default cCodigo      := ""
 Default cLoja        := ""
@@ -46,7 +46,7 @@ Conout("ZWSR006 - Integra?ao de envio de entidades para RGLOG - Inicio "+DtoC(da
 
 If _xTipo = 'C'
    //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
-   If ( AllTrim(FWCodFil()) $ _cFilPFranco ) //FRANCO DA ROCHA GAP474
+   If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
       AADD(_aEmpWis, "1002" )
       AADD(_aEmpWis, "1006" )
    /*
@@ -133,7 +133,7 @@ If _xTipo = 'C'
             oJsEnt['id_procesado'     ] := ""
             
             //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
-            If ( AllTrim(FWCodFil()) $ _cFilPFranco ) //FRANCO DA ROCHA GAP474
+            If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 		         oJsEnt['cd_deposito'         ] := IiF( _aEmpWis[_nX] == "1002" ,"PREP" ,"RGLOG" )
             /*
             ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
