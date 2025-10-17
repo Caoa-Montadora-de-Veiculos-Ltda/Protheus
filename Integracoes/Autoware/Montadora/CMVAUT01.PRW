@@ -233,48 +233,48 @@ Obs......:
 =====================================================================================
 */
 Static Function zProcWS(aParam1,aParam2)
+Local aDadosCab     := aParam1
+Local cCodCli       := ""
+Local cLjCli        := ""
+Local dEmis
+Local cOper1        := ""
+Local cOper2        := ""
+Local cTes          := ""
+Local cTesFinal     := ""
+Local nX            := 0
+Local aCabec        := {}
+Local aLinha        := {}
+Local cItem         := '001'
+Local nI            := 0
+Local cWsFILIAL     := "2010022001"//aDadosCab[01]
+Local cWsPag        := aDadosCab[02]
+Local cWSMarca      := aDadosCab[03]
+Local cWSPedido     := aDadosCab[04]
+Local cWSTipoPed    := aDadosCab[05]
+Local cWSCNPJ       := aDadosCab[06]
+Local cWSDtPed      := aDadosCab[09]
+Local cWSNat        := If(aDadosCab[10] == Nil ,"" , aDadosCab[10])
+Local aDadosIt      := aParam2
+Local cWSLinha      := ''
+Local cWSModCom     := ''
+Local cWSModelo     := ''
+Local cWSAnoM       := ''
+Local cWSAnoF       := ''
+Local nWSQuant      := ''
+Local cWSCorExt     := ''
+Local cWSCorInt     := ''
+Local nWSID         := 0
+Local bTem          := .F.
+Local _cProduto     := " "
+Local _lRetPed      := .F.
+Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 
-	Local aDadosCab     := aParam1
-	Local cCodCli       := ""
-	Local cLjCli        := ""
-	Local dEmis
-	Local cOper1        := ""
-	Local cOper2        := ""
-	Local cTes          := ""
-	Local cTesFinal     := ""
-	Local nX            := 0
-	Local aCabec        := {}
-	Local aLinha        := {}
-	Local cItem         := '001'
-	Local nI            := 0
-	Local cWsFILIAL     := "2010022001"//aDadosCab[01]
-	Local cWsPag        := aDadosCab[02]
-	Local cWSMarca      := aDadosCab[03]
-	Local cWSPedido     := aDadosCab[04]
-	Local cWSTipoPed    := aDadosCab[05]
-	Local cWSCNPJ       := aDadosCab[06]
-	Local cWSDtPed      := aDadosCab[09]
-	Local cWSNat        := If(aDadosCab[10] == Nil ,"" , aDadosCab[10])
-	Local aDadosIt      := aParam2
-	Local cWSLinha      := ''
-	Local cWSModCom     := ''
-	Local cWSModelo     := ''
-	Local cWSAnoM       := ''
-	Local cWSAnoF       := ''
-	Local nWSQuant      := ''
-	Local cWSCorExt     := ''
-	Local cWSCorInt     := ''
-	Local nWSID         := 0
-	Local bTem          := .F.
-	Local _cProduto     := " "
-	Local _lRetPed      := .F.
-	
-	Private cErro       := ""
-	Private aRet        := {}
-	Private aItens      := {}
-	Private aHeader     := {}
-	Private cTipErro    := "0"
-	Private cPedido     := ""
+Private cErro       := ""
+Private aRet        := {}
+Private aItens      := {}
+Private aHeader     := {}
+Private cTipErro    := "0"
+Private cPedido     := ""
 
 	Conout("[ CMVAUT01 ] - ABRINDO A EMPRESA: " + DTOC(dDATABASE) + " - " + TIME() )
 	
@@ -287,7 +287,8 @@ Static Function zProcWS(aParam1,aParam2)
 	DbSelectArea('VVR')
 	DbSelectArea('VX5')*/
 
-	If !( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//If !( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474      
 		Conout("[ CMVAUT01 ] - ERRO NA ABERTURA DA EMPRESA: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
 	Else
 		Conout("[ CMVAUT01 ] - EMPRESA ABERTA COM SUCESSO: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )

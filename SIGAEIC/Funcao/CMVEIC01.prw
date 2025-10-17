@@ -22,6 +22,8 @@ Static nNumInte := 0
 Static aStIten  := {} 
 
 User Function CMVEIC01()
+Private _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Private _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
 	aAdd(aRotina,{"Importar Invoice",	"U_CMVEI01A",	0, 3 })
 	aAdd(aRotina,{"Invoice x Caixas",	"U_CMVEI01B",	0, 5 })
@@ -892,8 +894,8 @@ Static Function LerDados(cINTCSV)
 	lAnuente := .F.
 
 	// agrupa para encontrar quantidade total
-	If nLayOut == 1  /* CKD */ .OR. (nLayOut == 5 .And. FWCodEmp() == cFilExec)
-
+	//If nLayOut == 1  /* CKD */ .OR. (nLayOut == 5 .And. FWCodEmp() == cFilExec)
+	If nLayOut == 1  /* CKD */ .OR. (nLayOut == 5 .And.	( AllTrim(FWCodFil()) $ _cGrpPec )) //FRANCO DA ROCHA GAP474
 		While !FT_FEof() .and. !(lErro .or. lErroGer)
 			i++
 			cLinhaIT := FT_FReadLn()

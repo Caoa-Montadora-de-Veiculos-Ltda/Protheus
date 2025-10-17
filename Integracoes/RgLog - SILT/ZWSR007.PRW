@@ -29,12 +29,13 @@ Local _oSay			:= Nil
 Local _lRet			:= .T.	
 Local _lJob			:= IsBlind()
 Local _nRegVS1		
+Local _cFilPFranco 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
 Default _cAglutina 	:= ""   
 Default _cPicking  	:= ""
 Default _lDataEnv	:= .F.
 Default _cEmpresa  	:= "02"
-Default _cFilial   	:= "2020012001"
+Default _cFilial   	:= _cFilPFranco
 
 
 Private oJsRet		:= Nil
@@ -76,10 +77,12 @@ Local _nSituacao	:= 64
 Local _aNumOrc		:= {}	
 Local _lRet			:= .T.
 Local _cWhere		:= ""
+Local _cFilPFranco 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 Local _oJson
 Local _cObs
 Local _lProcessou
 Local _nPos
+
 Private _cEmpWis		:= ""
 Private _cDepWis		:= ""
 
@@ -196,7 +199,8 @@ Begin Sequence
 
 		_cEmpWis := ""
 		_cDepWis := ""
-        If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+        //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   		If ( AllTrim(FWCodFil()) $ _cFilPFranco ) //FRANCO DA ROCHA GAP474
             If AllTrim(VS1->VS1_XMARCA) =="CHE"
                 _cEmpWis := "1002"
 			    _cDepWis := "PREP"
@@ -207,11 +211,13 @@ Begin Sequence
                 _cEmpWis := "1006"
 			    _cDepWis := "RGLOG"
             EndIf
+		/*
         ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
             If AllTrim(VS1->VS1_XMARCA) =="HYU"
                 _cEmpWis := "1008"
 			    _cDepWis := "RGLOG"
             EndIf
+		*/
 		EndIf
 	
 	    FreeObj(_oJson)

@@ -734,43 +734,44 @@ Return _lRet
 
 //Gerar nota fiscal
 Static Function ZPECF036FT(_cPedido, _cPicking, _cNota, _cSerie, _cTitulo, _aRegVS1, _aVS9, _aMsg)
-	Local _cAliasPesq 	:= GetNextAlias()
-	Local _lRet 		:= .F.
-	Local _nPrcVen		:= 0
-	Local _cCliente 	:= ""
-	Local _cLoja		:= ""
-	Local _cAtuGerFin	:= ""
-	Local _nModBkp 		:= nModulo
-	Local _cModBkp 		:= cModulo
-	Local _cPrefBAL 	:= GetNewPar("MV_PREFBAL","BAL")
-	Local _cTipPer     	:= Left(Alltrim(GetNewPar("MV_TIPPER","TP"))+space(3),Len(SE1->E1_TIPO)) // Tipo de Titulo Provisorio
-	Local _aPvlNfs		:= {}
-	Local _cSerieHYU 	:= Alltrim(SuperGetmv("ZCD_FAT001",.F.,"")) //Serie HYU (Barueri)
-	Local _cSerieCHE 	:= Alltrim(SuperGetmv("ZCD_FAT002",.F.,"")) //Serie Che (Barueri)
-	Local _cSerieSBR 	:= Alltrim(SuperGetmv("ZCD_FAT003",.F.,"")) //Serie SBR (Barueri)
-	Local _c1DUPNAT     := GetMV("MV_1DUPNAT")
-	Local _nRegVS1   	:= _aRegVS1[1]  //posicionar no primeiro orçamento
-	Local _cNaturezaSA1:= ""
-	Local _cPrefNF
-	Local _lMostraCtb
-	Local _lAglutCtb
-	Local _lCtbOnLine
-	Local _lCtbCusto
-	Local _lReajuste
-	Local _cPrefAnt
-	Local _cMens
-	Local _nPos
-	Local _nRegSA1
-	Local _cQuery
-	Local _nStatus
-	Local _lFinanceiro
-	Local _nRegSC5
-	Local _nRegSF2
-	Local _nRegSE4
+Local _cAliasPesq 	:= GetNextAlias()
+Local _lRet 		:= .F.
+Local _nPrcVen		:= 0
+Local _cCliente 	:= ""
+Local _cLoja		:= ""
+Local _cAtuGerFin	:= ""
+Local _nModBkp 		:= nModulo
+Local _cModBkp 		:= cModulo
+Local _cPrefBAL 	:= GetNewPar("MV_PREFBAL","BAL")
+Local _cTipPer     	:= Left(Alltrim(GetNewPar("MV_TIPPER","TP"))+space(3),Len(SE1->E1_TIPO)) // Tipo de Titulo Provisorio
+Local _aPvlNfs		:= {}
+Local _cSerieHYU 	:= Alltrim(SuperGetmv("ZCD_FAT001",.F.,"")) //Serie HYU (Barueri)
+Local _cSerieCHE 	:= Alltrim(SuperGetmv("ZCD_FAT002",.F.,"")) //Serie Che (Barueri)
+Local _cSerieSBR 	:= Alltrim(SuperGetmv("ZCD_FAT003",.F.,"")) //Serie SBR (Barueri)
+Local _c1DUPNAT     := GetMV("MV_1DUPNAT")
+Local _nRegVS1   	:= _aRegVS1[1]  //posicionar no primeiro orçamento
+Local _cNaturezaSA1:= ""
+Local _cPrefNF
+Local _lMostraCtb
+Local _lAglutCtb
+Local _lCtbOnLine
+Local _lCtbCusto
+Local _lReajuste
+Local _cPrefAnt
+Local _cMens
+Local _nPos
+Local _nRegSA1
+Local _cQuery
+Local _nStatus
+Local _lFinanceiro
+Local _nRegSC5
+Local _nRegSF2
+Local _nRegSE4
+Local _cFilFRocha  	:= AllTrim(SuperGetMV("CMP_FIL301",,  "2010033001"))
 
-	Default _cPedido:= ""
-	Default _cNota 	:= ""
-	Default _cSerie	:= ""
+Default _cPedido:= ""
+Default _cNota 	:= ""
+Default _cSerie	:= ""
 
 	Begin Sequence
 		VS1->(DbGoto(_nRegVS1))
@@ -931,7 +932,8 @@ Static Function ZPECF036FT(_cPedido, _cPicking, _cNota, _cSerie, _cTitulo, _aReg
 			Endif
 		Endif
 		*/
-		If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+		//If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+		If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 			If VS1->VS1_XMARCA $ "HYU"
 				_cSerie := AllTrim(_cSerieHYU)
 			ElseIf VS1->VS1_XMARCA $ "CHE"
@@ -939,8 +941,8 @@ Static Function ZPECF036FT(_cPedido, _cPicking, _cNota, _cSerie, _cTitulo, _aReg
 			ElseIf VS1->VS1_XMARCA $ "SBR"
 				_cSerie := AllTrim(_cSerieSBR)
 			Endif
-		ElseIF ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | HMB Hyundai
-			_cSerie := AllTrim(_cSerieHYU) //Apenas HYU
+		//ElseIF ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | HMB Hyundai
+		//	_cSerie := AllTrim(_cSerieHYU) //Apenas HYU
 		Endif	
 		//Fim - OneGate001 - nova empresa 90 | HMB
 		

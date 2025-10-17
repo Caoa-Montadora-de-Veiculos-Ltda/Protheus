@@ -30,26 +30,29 @@ ENDWSRESTFUL
 WSMETHOD GET WSRECEIVE ccNpJcpf, xTipo, cSearchKey, page, pageSize WSSERVICE ZWSR006
 */
 USER FUNCTION ZWSR006(_xTipo  ,cCodigo ,cLoja   ,cCGCClifor)        //_xTipo C/F o c?digo pode ser Cliente/Fornecedor
-Local cQuery     := ""
-Local cAlsQry    := GetNextAlias()
-Local _aEmpWis   := {}
-Local _nX        := 0
-Local FlagLoc    := .F.
-Local aResRg     := { .F. } 
+Local cQuery         := ""
+Local cAlsQry        := GetNextAlias()
+Local _aEmpWis       := {}
+Local _nX            := 0
+Local FlagLoc        := .F.
+Local aResRg         := { .F. } 
+Local _cFilPFranco   := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
 Default cCodigo      := ""
-Default cLoja      := ""
+Default cLoja        := ""
 Default cCGCClifor   := ""
 
 Conout("ZWSR006 - Integra?ao de envio de entidades para RGLOG - Inicio "+DtoC(date())+" "+Time())
 
 If _xTipo = 'C'
-   
-   If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   If ( AllTrim(FWCodFil()) $ _cFilPFranco ) //FRANCO DA ROCHA GAP474
       AADD(_aEmpWis, "1002" )
       AADD(_aEmpWis, "1006" )
+   /*
    ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
       AADD(_aEmpWis, "1008" )
+   */
    EndIf
 
    cQuery := "SELECT"															      + CRLF
@@ -129,10 +132,13 @@ If _xTipo = 'C'
             oJsEnt['cd_registro'      ] := ""
             oJsEnt['id_procesado'     ] := ""
             
-            If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+            //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+            If ( AllTrim(FWCodFil()) $ _cFilPFranco ) //FRANCO DA ROCHA GAP474
 		         oJsEnt['cd_deposito'         ] := IiF( _aEmpWis[_nX] == "1002" ,"PREP" ,"RGLOG" )
+            /*
             ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
                oJsEnt['cd_deposito'         ] := "RGLOG"
+            */
             EndIf
 
             oJsEnt['cd_cliente_erp'] 	:= (cAlsQry)->cCGC// Alterado: ZWSR007 busca CNPJ nesta TAG -> Alltrim((cAlsQry)->cCod)+Alltrim((cAlsQry)->cLoja)

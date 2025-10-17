@@ -16,13 +16,13 @@ Obs......:				Quebra nota por Container ou chassi
 */
 
 user function EICDI154
-	Local lRet 	:= .T.
+Local lRet 	:= .T.
 
-	Local aArea	:= GetArea()
-	Local aAreaSWV	:= SWV->(GetArea())
-	Local aAreaSD1	:= SD1->(GetArea())
-	Local aAreaSW8	:= SW8->(GetArea())
-	Local aAreaZZ8  := ZZ8->(GetArea())
+Local aArea	:= GetArea()
+Local aAreaSWV	:= SWV->(GetArea())
+Local aAreaSD1	:= SD1->(GetArea())
+Local aAreaSW8	:= SW8->(GetArea())
+Local aAreaZZ8  := ZZ8->(GetArea())
 
 	Local cParam 	:= IIF(Type("PARAMIXB") == "A", Upper(PARAMIXB[1]), IIF(Type("PARAMIXB") == "C", Upper(PARAMIXB), ""))
 	Local aDoc 	   := {}
@@ -33,11 +33,11 @@ user function EICDI154
 	Local cCase     := Space(10)
 	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 
-	static lQuebra:=.f.
-	Static aContainers
-	Static cCONT := ""
-	STATIC cVin	 := ""
-	Static cQuebr:="N"
+static lQuebra:=.f.
+Static aContainers
+Static cCONT := ""
+STATIC cVin	 := ""
+Static cQuebr:="N"
 
 	Do Case
 

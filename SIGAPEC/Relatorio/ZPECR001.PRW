@@ -52,7 +52,6 @@ Static Function zRel0001()
 	If ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
 
 		lUserAut 	:= U_ZGENUSER( RetCodUsr() ,FunName(),.T.)
-
     	If lUserAut
 
 			aAdd(aParamBox,{1 ,"Tabela de Preço :" 	,Space(TamSX3("DA0_CODTAB")[1])	,"@!","","DA0","",40	,.T.}) // Tipo caractere

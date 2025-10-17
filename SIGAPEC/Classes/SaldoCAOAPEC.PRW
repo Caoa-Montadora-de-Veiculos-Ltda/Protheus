@@ -233,15 +233,16 @@ Return Nil
 
 //Metodo para retornar saldo do WIS
 Method RetSaldoWIS() class SaldoCAOAPEC
-	Local cQryWis	  	:= ""
-	Local cAlsWis		:= GetNextAlias()
-	Local nSaldoWIS     := 0
-	Local cMarca		:= ::_cMarca
-	Local lResIntegr	:= ::_lResIntegr
-	Local cConectWis    := ::_cConectWis
-	Local cCodProd		:= ::_cCodProd
-	Local cArmazem  	:= ::_cArmazem
-	Local lVlLocWIS		:= ::_lVlLocWIS
+Local cQryWis	  	:= ""
+Local cAlsWis		:= GetNextAlias()
+Local nSaldoWIS     := 0
+Local cMarca		:= ::_cMarca
+Local lResIntegr	:= ::_lResIntegr
+Local cConectWis    := ::_cConectWis
+Local cCodProd		:= ::_cCodProd
+Local cArmazem  	:= ::_cArmazem
+Local lVlLocWIS		:= ::_lVlLocWIS
+Local _cFilFRocha  	:= AllTrim(SuperGetMV("CMP_FIL301",,  "2010033001"))
 
 	Begin Sequence
 		//Caso esteja em branco deve estar posicionado no VS1 para trazer a marca
@@ -263,7 +264,8 @@ Method RetSaldoWIS() class SaldoCAOAPEC
 		cQryWis += " WHERE RTRIM(LTRIM(ESTWIS.CD_PRODUTO)) = '" + AllTrim(cCodProd) + "' "
 
 		//Início - OneGate001 - nova empresa 90 | HMB
-		If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+		//If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+		If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 			If AllTrim(cMarca) =="CHE"
 				cQryWis += " AND ESTWIS.CD_EMPRESA = 1002 "
 			ElseIf AllTrim(cMarca) == "SBR"
@@ -271,10 +273,10 @@ Method RetSaldoWIS() class SaldoCAOAPEC
 			ElseIf AllTrim(cMarca) =="HYU"
 				cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
 			EndIf
-		ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-			If AllTrim(cMarca) =="HYU"
-				cQryWis += " AND ESTWIS.CD_EMPRESA = 1008 "
-			EndIf
+		//ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+		//	If AllTrim(cMarca) =="HYU"
+		//		cQryWis += " AND ESTWIS.CD_EMPRESA = 1008 "
+		//	EndIf
 		EndIf
 		/*
 		If AllTrim(cMarca) $ "HYU_SBR"
