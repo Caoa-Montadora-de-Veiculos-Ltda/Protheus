@@ -603,7 +603,7 @@ Begin Sequence
 	CursorArrow()
 	CursorWait()
 	aCoors := FWGetDialogSize(oMainWnd)
-	DEFINE MSDIALOG Self:oDlg TITLE "PEÇAS" ; 
+	DEFINE MSDIALOG Self:oDlg TITLE "PASTAS" ; 
 		    FROM aCoors[1],aCoors[2] TO aCoors[3],aCoors[4] ;
           OF oMainWnd COLOR "W+/W" STYLE nOR(WS_VISIBLE,WS_POPUP) PIXEL
 
