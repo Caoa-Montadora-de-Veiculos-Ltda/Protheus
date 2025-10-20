@@ -498,7 +498,7 @@ user function EICDI154
 						.AND. SD1->D1_LOJA   = SF1->F1_LOJA
 
 					For nZ := 1 to Len(aImp)
-						aTotImp[nZ] += SD1->( &aImp[nZ] )	
+						aTotImp[nZ] += &("SD1->" + aImp[nZ])
 					Next
 
 					SD1->(DBSkip())
