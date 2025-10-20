@@ -216,6 +216,14 @@ WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO WSRECEIVE aDadosPed WSSEND aRetorno WSSE
 		EndIf
 	End Sequence
 
+	SB2->(DBRUnlock())
+	SBF->(DBRUnlock())
+	SBE->(DBRUnlock())
+	SBJ->(DBRUnlock())
+	SC5->(DBRUnlock())
+	SC6->(DBRUnlock())
+	SC9->(DBRUnlock())
+
 	ErrorBlock(bError)
 	
 	//Se houve erro, será mostrado ao usuário
@@ -227,18 +235,9 @@ WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO WSRECEIVE aDadosPed WSSEND aRetorno WSSE
 		
 		U_zSZ1STS(aRet[1], "")
 		U_CAOA_MONITOR(xFilial('SZ1'), aRet[02], '001', '002', cError, ::aDadosPed:PedCab:Filial + aRet[01] + '-' + aRet[04], '0', '', 0)
+
+		Conout("[ CMVAUT01 ] : " + cError)
 	EndIf
-
-	SB2->(DBRUnlock())
-	SBF->(DBRUnlock())
-	SBE->(DBRUnlock())
-	SBJ->(DBRUnlock())
-	SC5->(DBRUnlock())
-	SC6->(DBRUnlock())
-	SC9->(DBRUnlock())
-
-	RpcClearEnv()
-
 Return .T.
 /*
 =====================================================================================
@@ -1020,7 +1019,7 @@ Static Function fLibSB2(cProd, cLocal)
 
     While nTentaB2 < nLimTenta
 
-        If IsLocked("SB2", SB2->(Recno()))
+        If !IsLocked("SB2", SB2->(Recno()))
             lSB2Lib := .T.
             Exit
         EndIf
