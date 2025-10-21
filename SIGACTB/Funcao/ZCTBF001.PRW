@@ -3,389 +3,381 @@
 
 #DEFINE _cEol CHR(13)+CHR(10)  //final de linha
 
-/*---------------------------------------------------------------------------------------
-{Protheus.doc} ZCTBF001
-Rdmake 	 	GeraÁ„o e Envio das Tabelas de PreÁo por UF para a Sefaz.
-@class    	Nao Informado
-@from       Nao Informado
-@param      Nao Informado
-@attrib    	Nao Informado
-@protected  Nao Informado
-@author     Jo„o Carlos 
-@single		25/11/18
-@version    Nao Informado
-@since      Nao Informado  
-@return    	Nil
-@sample     Nao Informado
-@obs        
-@project    CAOA - GeraÁ„o XML
-@menu       Nao Informado
-@history    DAC Denilso	13/8/2020 - RevitalizaÁ„o do fonte e alteraÁ„o nome antes XML001.PRW
-
+/*/{Protheus.doc} ZCTBF001
+Gera√ß√£o e Envio das Tabelas de Pre√ßo por UF para a Sefaz.
+@type function
+@version 1.02  
+@author Jo√£o Carlos 
+@since 25/11/18
+@history 13/8/2020, DAC_Denilso, Revitaliza√ß√£o do fonte e altera√ß√£o nome antes XML001.PRW
+@history 14/10/2025, Luiz_Felizardo, Corre√ß√£o do layout (GAP 465)
+@see https://start.caoatec.com.br/now/sow/record/incident/45e935ca3b1c3250f6e903f136e45af5/params/selected-tab-index/1/selected-tab/id%3Dcl1kajg2y015e3f71kyb7f5qr
+@see https://github.com/Caoa-Montadora-de-Veiculos-Ltda/Protheus/issues/1058
 /*/
-
 User Function ZCTBF001() 
-Local _lZCTBF001 	:= SuperGetMV( "CMV_CTB001"  ,,.T.)  	//parametro para habilitar/desabilitar funcionalidade ZCTBF001
-Local _cType 		:= OemToAnsi("Todos") + "(*.*) |*.*|"
-Local _cDir 
-Begin Sequence
 
-	If !_lZCTBF001
-		Break
-	EndIf
+	Local _lZCTBF001 := SuperGetMV( "CMV_CTB001"  ,,.T.)  	//parametro para habilitar/desabilitar funcionalidade ZCTBF001
+	Local _cType 	 := OemToAnsi("Todos") + "(*.*) |*.*|"
+	Local _cDir      := ""
 
-	_cDir := cGetFile(_cType, OemToAnsi("Selecione a Pasta "), 0,, .T.,GETF_LOCALFLOPPY + GETF_LOCALHARD + GETF_NETWORKDRIVE + GETF_RETDIRECTORY)
-	//≥ Parametro: GETF_LOCALFLOPPY - Inclui o floppy drive local.   ≥
-	//≥            GETF_LOCALHARD - Inclui o Harddisk local.         ≥
+	Begin Sequence
 
-	If MsgYesNo("Confirma a GeraÁ„o e Envio das Tabelas de PreÁo por UF para a Sefaz ?")
-		//MSAguarde( { || fGeraXml(_cDir) }, "Aguarde!", "Gerando arquivo(s) ...", .F. )
-    	FwMsgRun(,{ || FGeraXml(_cDir) }, "Aguarde!", "Gerando arquivo(s)")  
-	EndIf
+		If !_lZCTBF001
+			Break
+		EndIf
 
-End Sequence
+		_cDir := cGetFile(_cType, OemToAnsi("Selecione a Pasta "), 0,, .T.,GETF_LOCALFLOPPY + GETF_LOCALHARD + GETF_NETWORKDRIVE + GETF_RETDIRECTORY)
+		//¬≥ Parametro: GETF_LOCALFLOPPY - Inclui o floppy drive local.   ¬≥
+		//¬≥            GETF_LOCALHARD - Inclui o Harddisk local.         ¬≥
+
+		If MsgYesNo("Confirma a Gera√ß√£o e Envio das Tabelas de Pre√ßo por UF para a Sefaz ?")
+			FwMsgRun(,{ || FGeraXml(_cDir) }, "Aguarde!", "Gerando arquivo(s)")  
+		EndIf
+
+	End Sequence
 
 Return Nil
 
-
-//-------------------------------------------------------------------
 /*/{Protheus.doc} FGeraXml
-Rdmake 		Respons·vel por indicar locar e gerar arquivo XML SEFAZ   
-@author 	DAC denilso.carvalho
-@since 		16/07/2020
-@version 	2.0
-@param      _cDir - Pasta onde ser· gravado o XML
-@obs 	
+Respons√°vel por indicar locar e gerar arquivo XML SEFAZ
+@type function
+@version 1.00 
+@author Jo√£o Carlos 
+@since 25/11/18
+@param cDir, character, Diretorio aonde serao salvos os arquivos XML
+@history 14/10/2025, Luiz_Felizardo, Corre√ß√£o do layout (GAP 465)
+@see https://start.caoatec.com.br/now/sow/record/incident/45e935ca3b1c3250f6e903f136e45af5/params/selected-tab-index/1/selected-tab/id%3Dcl1kajg2y015e3f71kyb7f5qr
+@see https://github.com/Caoa-Montadora-de-Veiculos-Ltda/Protheus/issues/1058
 /*/
-//-------------------------------------------------------------------
 Static Function FGeraXml(_cDir)
-Local _cAliasPesq   := GetNextAlias()
-Local _nAno 		:= Year(dDataBase)
-Local _nMes 		:= Month(dDataBase)
-Local _dLimite		:= CtoD(Space(08))
-Local _cDirXml 		:= AllTrim(_cDir)   //AllTrim(GetMV("MV_XDIRXML"))
-Local _cDirLog		:= AllTrim(GetMV("MV_XDIRXML"))
-Local _cDataHora	:= DtoS(dDataBase)+"_"+StrTran(Time(),":","")
-Local _cTipo     	:= "VA"  //VA=VeÌculo Automotor,AC=AcessÛrio
-Local _cEan    		:= ""
-Local _cEanTrib		:= ""
-Local _cUniMed 		:= "Un"
-Local _cUniTrib		:= "Un"
-Local _aParamBox	:= {}
-Local _aRet			:= {}
-Local _aTabVVP		:= {}
-Local _aTabUF		:= {}
-Local _aTexto		:= {}
-Local _lAbortou		:= .F.
-Local _cPreco 
-Local _cIniTra 
-Local _cIniAnt 
-Local _cTpComb
-Local _cArqLog
-Local _cArqXml
-Local _nPos
-Local _nHdLog
-Local _nHandle
-Local _cMens
-Local _cUF := ""
 
-Begin Sequence
+	Local _cAliasPesq   := GetNextAlias()
+	Local _nAno 		:= Year(dDataBase)
+	Local _nMes 		:= Month(dDataBase)
+	Local _dLimite		:= CtoD(Space(08))
+	Local _cDirXml 		:= AllTrim(_cDir)   //AllTrim(GetMV("MV_XDIRXML"))
+	Local _cDirLog		:= AllTrim(GetMV("MV_XDIRXML"))
+	Local _cDataHora	:= DtoS(dDataBase)+"_"+StrTran(Time(),":","")
+	Local _cTipo     	:= "VA"  //VA=Ve√≠culo Automotor,AC=Acess√≥rio
+	Local _cEan    		:= ""
+	Local _cEanTrib		:= ""
+	Local _cUniMed 		:= "Un"
+	Local _cUniTrib		:= "Un"
+	Local _aParamBox	:= {}
+	Local _aRet			:= {}
+	Local _aTabVVP		:= {}
+	Local _aTabUF		:= {}
+	Local _aTexto		:= {}
+	Local _lAbortou		:= .F.
+	Local _cPreco 
+	Local _cIniTra 
+	Local _cIniAnt 
+	Local _cTpComb
+	Local _cArqLog
+	Local _cArqXml
+	Local _nPos
+	Local _nHdLog
+	Local _nHandle
+	Local _cMens
+	Local _cUF := ""
 
-	AAdd(_aParamBox	, {1, "Ano:" ,_nAno	, "@E 9999"	,"!Empty(mv_par01) .and. (mv_par01 >= 2020 .and. mv_par01 <= 2050)"  ,"","", 050, .T.	})
-	AAdd(_aParamBox	, {1, "MÍs:" ,_nMes  , "@E 99"	,"!Empty(mv_par02) .and. (mv_par02 >= 1 .and. mv_par02 <= 12)"  ,"","", 050, .T.	})
-	aAdd(_aParamBox , {4, "Seleciona Estado?",.F.,"Marque para Filtrar por UF",100,"",.F.})
-	
-	If !ParamBox(_aParambox, "Par‚metros"	, @_aRet, , , .T. /*lCentered*/, 0, 0, , , .T. /*lCanSave*/, .F. /*lUserSave*/)
-		Break 
-	Endif
-	
-	_nAno    := _aRet[1]
-	_nMes    := _aRet[2]
-	_dLimite := CtoD(Alltrim(Str(Day(LastDay(cTod("01/"+StrZero(_nMes,2)+"/"+Alltrim(Str(_nAno)))))))+"/"+StrZero(_nMes,2)+"/"+Alltrim(Str(_nAno)))
-	
-	if _aRet[3]
-		_cUF := u_MarkUf()
-	EndIf
-	
-	_cVersao := "0100"
-	_cCgc    := Alltrim(SM0->M0_CGC) //"3471344000177"
-	//cIEst   := Alltrim(SM0->M0_INSC) //"809000385110"
-	_cNome   := Alltrim(SM0->M0_NOMECOM) //"CAOA MONTADORA DE VEICULOS LTDA"
+	Begin Sequence
 
-	//Separar por estados os emails a serem enviados
-	ZC0->(dbSetOrder(1))  //ZC0_FILIAL+ZC0_UF+ZC0_SEQUEN
-	ZC0->(dbGoTop())
-
-	If ZC0->(Eof())
-		MSGInfo("E-mails do Sefaz vs UF n„o cadastrados !","ATENCAO")
-		Break        
-	Endif
-
-	While ZC0->(!Eof())
-			
-		If ZC0->(ZC0_STATUS == "2") .or. ( !Empty(_cUF) .and. !(ZC0->ZC0_UF $ _cUF) ) //Status: 1=Ativo,2=Inativo
-			ZC0->(dbSkip())
-			Loop
-		EndIf
-
- 		If Empty(CLO->CLO_INSCR)
-			MSGInfo("N„o encontrado 'InscriÁ„o Estadual' cadastrada para o Estado: "+ZC0->ZC0_UF+" nas tabelas 'CLO/ZC0'. O arquivo deste Estado n„o ser· gerado!","ATENCAO")
-			ZC0->(dbSkip())
-			Loop
-		EndIf
-		_nPos	:= Ascan(_aTabUF,{|x| x[1]==ZC0->ZC0_UF})
+		AAdd(_aParamBox	, {1, "Ano:" ,_nAno	, "@E 9999"	,"!Empty(mv_par01) .and. (mv_par01 >= 2020 .and. mv_par01 <= 2050)"  ,"","", 050, .T.	})
+		AAdd(_aParamBox	, {1, "M√™s:" ,_nMes  , "@E 99"	,"!Empty(mv_par02) .and. (mv_par02 >= 1 .and. mv_par02 <= 12)"  ,"","", 050, .T.	})
+		aAdd(_aParamBox , {4, "Seleciona Estado?",.F.,"Marque para Filtrar por UF",100,"",.F.})
 		
-		If _nPos == 0
-			AAdd(_aTabUF,{ZC0->ZC0_UF,AllTrim(ZC0->ZC0_EMAIL),.F.,AllTrim(ZC0->ZC0_INSCR)})
-		Else
-			_aTabUF[_nPos,2]+=";"+AllTrim(ZC0->ZC0_EMAIL)
+		If !ParamBox(_aParambox, "Par√¢metros"	, @_aRet, , , .T. /*lCentered*/, 0, 0, , , .T. /*lCanSave*/, .F. /*lUserSave*/)
+			Break 
+		Endif
+		
+		_nAno    := _aRet[1]
+		_nMes    := _aRet[2]
+		_dLimite := CtoD(Alltrim(Str(Day(LastDay(cTod("01/"+StrZero(_nMes,2)+"/"+Alltrim(Str(_nAno)))))))+"/"+StrZero(_nMes,2)+"/"+Alltrim(Str(_nAno)))
+		
+		if _aRet[3]
+			_cUF := u_MarkUf()
 		EndIf
-		ZC0->(dbSkip())
-	EndDo
+		
+		_cVersao := "0100"
+		_cCgc    := Alltrim(SM0->M0_CGC) //"3471344000177"
+		//cIEst   := Alltrim(SM0->M0_INSC) //"809000385110"
+		_cNome   := Alltrim(SM0->M0_NOMECOM) //"CAOA MONTADORA DE VEICULOS LTDA"
 
-	//Caso n„o carregue as condiÁıes para envio e-mail abortar
-	If Len(_aTabUF) == 0
-		MSGInfo("N„o existem E-mails do Sefaz vs UF cadastrados de acordo com as condiÁıes exigidas!","ATENCAO")
-		Break        
-	Endif
+		//Separar por estados os emails a serem enviados
+		ZC0->(dbSetOrder(1))  //ZC0_FILIAL+ZC0_UF+ZC0_SEQUEN
+		ZC0->(dbGoTop())
 
-	VV2->(dbSetOrder(1))  //VV2_FILIAL+VV2_CODMAR+VV2_MODVEI+VV2_SEGMOD
-	SB1->(dbSetOrder(1))  
-	VVP->(dbSetOrder(1))
-	CLO->(dbSetOrder(1))
+		If ZC0->(Eof())
+			MSGInfo("E-mails do Sefaz vs UF n√£o cadastrados !","ATENCAO")
+			Break        
+		Endif
 
-	If SubsTr( _cDirXml,Len(_cDirXml),1) <> "\"
-		_cDirXml += "\"
-	EndIf	
-    //n„o È necessario pois esta selecionando somente a pasta entao a mesma deve existir
-	MakeDir(_cDirXml)  //Cria a pasta onde ser„o gravados os arquivos XML
-
-	//Crio o arquivo de log antes de processar os xmls
-	_cArqLog 	:= _cDirLog+"tabpreco_"+_cDataHora+".txt"
-	If File(_cArqLog)
-		MSGInfo("Arquivo "+_cArqLog+" j· existe n„o ser· possivel criar este arquivo !","ATENCAO")
-		Break
-	EndIf
-
-	_nHdLog	:= FCreate(_cArqLog)
-	If _nHdLog == -1
-		MSGInfo("Arquivo de log "+_cArqLog+" n„o foi possivel criar este arquivo !","ATENCAO")
-		Break
-	EndIf
-
-	If ! FGravaXML(_nHdLog,{{DtoC(Date())+" "+Time()+" => "+"Inicio do Processamento Log "+_cArqLog}})
-		Break
-	EndIf	
-
-	//Criar o XML
-	//Atualmente os dados para os estados ser„o os mesmos pois esta configurado por empresa
-	//Caso atualize com filiais ou unidades de negÛcio desta forma abaixo ser· a correta
-
-	For _nPos := 1 to Len(_aTabUF)
-		_nHandle 	:= Nil
-		_cArqXml	:= _cDirXml+"tabpreco_"+_cDataHora+"_"+_aTabUF[_nPos,1]+".xml"
-		//If File(_cArqXml)
-		//	FErase(_cArqXml)
-		//EndIf
-		//para evitar a concorrencia caso seja executado em mais de um usuario
-		If File(_cArqXml)
-			_cMens := "Arquivo "+_cArqXml+" j· existe n„o ser· possivel criar este arquivo !"
-			MSGInfo(_cMens,"ATENCAO")
-			If !FGravaXML(_nHdLog,{{_cMens}})
-				Break
-			EndIf
-			Loop
-		EndIf
-
-		_nHandle	:= FCreate(_cArqXml)
-		If _nHandle == -1
-			_cMens	:= "Arquivo "+_cArqXml+" n„o foi possivel criar este arquivo !"
-			MSGInfo(_cMens,"ATENCAO")
-			If !FGravaXML(_nHdLog,{{_cMens}})
-				Break
-			EndIf
-			Loop
-		EndIf
-
-		//Selecionar registros no VVP
-   		BeginSql Alias _cAliasPesq
-   			SELECT 	VVP.VVP_FILIAL,
-					VVP.VVP_CODMAR,
-					VVP.VVP_MODVEI,
-					VVP.VVP_SEGMOD,
-					VVP.VVP_FABMOD,
-					VVP.VVP_DATPRC,
-					VV2.VV2_DESMOD,
-					VV2.VV2_POTMOT,
-        			VV2.VV2_CILMOT,
-					VV2.VV2_COMVEI,
-        			SB1.B1_CEST,
-        			SB1.B1_POSIPI,
-					VVP.R_E_C_N_O_ NREGVVP,
-					MAX(VV2.R_E_C_N_O_) NREGVV2,
-					MAX(SB1.R_E_C_N_O_) NREGSB1
-   			FROM %Table:VVP% VVP
-			JOIN %Table:VV2% VV2 ON 
-					VV2.VV2_FILIAL = %xFilial:VV2%
-				AND VV2.VV2_CODMAR = VVP.VVP_CODMAR
-				AND VV2.VV2_MODVEI = VVP.VVP_MODVEI
-				AND VV2.%notDel%
-			JOIN %Table:SB1% SB1 ON 
-					SB1.B1_FILIAL = %xFilial:SB1%
-				AND SB1.B1_COD  = VV2.VV2_PRODUT
-				AND SB1.%notDel%
-   			WHERE 	VVP.VVP_FILIAL = %xFilial:VVP%
-				AND VVP.VVP_DATPRC = (	SELECT MAX(VVP1.VVP_DATPRC) VVP_DATPRC
-										FROM %Table:VVP% VVP1
-										WHERE 	VVP1.VVP_FILIAL = VVP.VVP_FILIAL
-											AND VVP1.VVP_CODMAR = VVP.VVP_CODMAR
-											AND VVP1.VVP_MODVEI = VVP.VVP_MODVEI
-											AND VVP1.VVP_SEGMOD = VVP.VVP_SEGMOD
-											AND VVP1.VVP_FABMOD = VVP.VVP_FABMOD
-											AND VVP1.VVP_DATPRC <= %Exp:DtOs(_dLimite)%
-											AND VVP1.%NotDel% )	
-				AND VVP.%NotDel%			
-   			GROUP BY VVP.VVP_FILIAL,
-					VVP.VVP_CODMAR,
-					VVP.VVP_MODVEI,
-					VVP.VVP_SEGMOD,
-					VVP.VVP_FABMOD,
-					VVP.VVP_DATPRC,
-					VV2.VV2_DESMOD,
-					VV2.VV2_POTMOT,
-        			VV2.VV2_CILMOT,
-					VV2.VV2_COMVEI,
-        			SB1.B1_CEST,
-        			SB1.B1_POSIPI,VVP.R_E_C_N_O_
-			ORDER BY VVP_FILIAL,VVP_CODMAR,VVP_MODVEI,VVP_SEGMOD,VVP_FABMOD,VVP_DATPRC,NREGVVP
-   		EndSql
-
-    	If (_cAliasPesq)->(Eof())
-			If !FGravaXML(_nHdLog,{{"N„o localizado dados na tabela de preÁo (VVP) para o Estado "+_aTabUF[_nPos,1]}})
+		While ZC0->(!Eof())
+				
+			If ZC0->(ZC0_STATUS == "2") .or. ( !Empty(_cUF) .and. !(ZC0->ZC0_UF $ _cUF) ) //Status: 1=Ativo,2=Inativo
+				ZC0->(dbSkip())
 				Loop
 			EndIf
-		  	//Fecho os arquivos porÈm n„o deleto para deixar como evidÍncia para o usu·rio
-			Fclose(_nHandle)
-			//If Ferase(_nHandle) == -1
-			//	MSGInfo("N„o foi possÌvel deletar o arquivo "+_cArqXml+" o mesmo n„o possui dados para ser enviado !","ATENCAO")
-			//Endif	
-			Loop
-		Endif
-		//Inicio a GravaÁ„o do XML
-		_aTexto := Aclone({})
-		
-		Aadd(_aTexto,{'<enviPSCF versao="1.0">'})
-		//Aadd(_aTexto,{"    <versao>",_cVersao,"</versao>"})
-		Aadd(_aTexto,{"    <dadosDeclarante>"})
-		Aadd(_aTexto,{"        <CNPJ>",_cCgc,"</CNPJ>"})
-		Aadd(_aTexto,{"        <IEST>",_aTabUF[_nPos,4],"</IEST>"})	//inscriÁ„o estadual
-		Aadd(_aTexto,{"        <razaoSocial>",_cNome,"</razaoSocial>"})
-		Aadd(_aTexto,{"    </dadosDeclarante>"})
-		Aadd(_aTexto,{"    <listaProdutos>"})
 
-		If !FGravaXML(_nHandle,_aTexto)
-			_lAbortou := .T.
-			Break
-		Endif
-		
-		_aTabUF[_nPos][3] := .T.  //Atualizo para informaÁ„o como enviada
-		//Enviar as tabelas de acordo com o select realizado anteriormente
-		(_cAliasPesq)->(DbGotop())
-
-		While (_cAliasPesq)->(!Eof())
-
-			_cTpComb 	:= DeParaComb( (_cAliasPesq)->VV2_COMVEI )
+			If Empty(CLO->CLO_INSCR)
+				MSGInfo("N√£o encontrado 'Inscri√ß√£o Estadual' cadastrada para o Estado: "+ZC0->ZC0_UF+" nas tabelas 'CLO/ZC0'. O arquivo deste Estado n√£o ser√° gerado!","ATENCAO")
+				ZC0->(dbSkip())
+				Loop
+			EndIf
+			_nPos	:= Ascan(_aTabUF,{|x| x[1]==ZC0->ZC0_UF})
 			
-			//Necessario fazer esta seleÁ„o pois o mesmo pega do ultimo e anterior
-			_aTabVVP 	:= FPESQVVP(_cAliasPesq)
-			_cPreco  	:= Int(_aTabVVP[Len(_aTabVVP),1])
-			_cIniTra 	:= Transform(DtoS(_aTabVVP[Len(_aTabVVP)  ,2]),"@R XXXX-XX-XX")
-			_cIniAnt 	:= Transform(DtoS(_aTabVVP[Len(_aTabVVP)-1,2]),"@R XXXX-XX-XX")
+			If _nPos == 0
+				AAdd(_aTabUF,{ZC0->ZC0_UF,AllTrim(ZC0->ZC0_EMAIL),.F.,AllTrim(ZC0->ZC0_INSCR)})
+			Else
+				_aTabUF[_nPos,2]+=";"+AllTrim(ZC0->ZC0_EMAIL)
+			EndIf
+			ZC0->(dbSkip())
+		EndDo
 
-			// carrego xml
+		//Caso n√£o carregue as condi√ß√µes para envio e-mail abortar
+		If Len(_aTabUF) == 0
+			MSGInfo("N√£o existem E-mails do Sefaz vs UF cadastrados de acordo com as condi√ß√µes exigidas!","ATENCAO")
+			Break        
+		Endif
+
+		VV2->(dbSetOrder(1))  //VV2_FILIAL+VV2_CODMAR+VV2_MODVEI+VV2_SEGMOD
+		SB1->(dbSetOrder(1))  
+		VVP->(dbSetOrder(1))
+		CLO->(dbSetOrder(1))
+
+		If SubsTr( _cDirXml,Len(_cDirXml),1) <> "\"
+			_cDirXml += "\"
+		EndIf	
+
+		//n√£o √© necessario pois esta selecionando somente a pasta entao a mesma deve existir
+		MakeDir(_cDirXml)  //Cria a pasta onde ser√£o gravados os arquivos XML
+
+		//Crio o arquivo de log antes de processar os xmls
+		_cArqLog 	:= _cDirLog+"tabpreco_"+_cDataHora+".txt"
+		If File(_cArqLog)
+			MSGInfo("Arquivo "+_cArqLog+" j√° existe n√£o ser√° possivel criar este arquivo !","ATENCAO")
+			Break
+		EndIf
+
+		_nHdLog	:= FCreate(_cArqLog)
+		If _nHdLog == -1
+			MSGInfo("Arquivo de log "+_cArqLog+" n√£o foi possivel criar este arquivo !","ATENCAO")
+			Break
+		EndIf
+
+		If ! FGravaXML(_nHdLog,{{DtoC(Date())+" "+Time()+" => "+"Inicio do Processamento Log "+_cArqLog}})
+			Break
+		EndIf	
+
+		//Criar o XML
+		//Atualmente os dados para os estados ser√£o os mesmos pois esta configurado por empresa
+		//Caso atualize com filiais ou unidades de neg√≥cio desta forma abaixo ser√° a correta
+		For _nPos := 1 to Len(_aTabUF)
+			_nHandle 	:= Nil
+			_cArqXml	:= _cDirXml+"tabpreco_"+_cDataHora+"_"+_aTabUF[_nPos,1]+".xml"
+
+			If File(_cArqXml)
+				_cMens := "Arquivo "+_cArqXml+" j√° existe n√£o ser√° possivel criar este arquivo !"
+				MSGInfo(_cMens,"ATENCAO")
+				If !FGravaXML(_nHdLog,{{_cMens}})
+					Break
+				EndIf
+				Loop
+			EndIf
+			_nHandle	:= FCreate(_cArqXml)
+			If _nHandle == -1
+				_cMens	:= "Arquivo "+_cArqXml+" n√£o foi possivel criar este arquivo !"
+				MSGInfo(_cMens,"ATENCAO")
+				If !FGravaXML(_nHdLog,{{_cMens}})
+					Break
+				EndIf
+				Loop
+			EndIf
+
+			//Selecionar registros no VVP
+			BeginSql Alias _cAliasPesq
+				SELECT 	VVP.VVP_FILIAL,
+						VVP.VVP_CODMAR,
+						VVP.VVP_MODVEI,
+						VVP.VVP_SEGMOD,
+						VVP.VVP_FABMOD,
+						VVP.VVP_DATPRC,
+						VV2.VV2_DESMOD,
+						VV2.VV2_POTMOT,
+						VV2.VV2_CILMOT,
+						VV2.VV2_COMVEI,
+						SB1.B1_COD,
+						SB1.B1_DESC,
+						SB1.B1_CEST,
+						SB1.B1_POSIPI,
+						VVP.R_E_C_N_O_ NREGVVP,
+						MAX(VV2.R_E_C_N_O_) NREGVV2,
+						MAX(SB1.R_E_C_N_O_) NREGSB1
+				FROM %Table:VVP% VVP
+				JOIN %Table:VV2% VV2 ON 
+						VV2.VV2_FILIAL = %xFilial:VV2%
+					AND VV2.VV2_CODMAR = VVP.VVP_CODMAR
+					AND VV2.VV2_MODVEI = VVP.VVP_MODVEI
+					AND VV2.%notDel%
+				JOIN %Table:SB1% SB1 ON 
+						SB1.B1_FILIAL = %xFilial:SB1%
+					AND SB1.B1_COD  = VV2.VV2_PRODUT
+					AND SB1.%notDel%
+				WHERE 	VVP.VVP_FILIAL = %xFilial:VVP%
+					AND VVP.VVP_DATPRC = (	SELECT MAX(VVP1.VVP_DATPRC) VVP_DATPRC
+											FROM %Table:VVP% VVP1
+											WHERE 	VVP1.VVP_FILIAL = VVP.VVP_FILIAL
+												AND VVP1.VVP_CODMAR = VVP.VVP_CODMAR
+												AND VVP1.VVP_MODVEI = VVP.VVP_MODVEI
+												AND VVP1.VVP_SEGMOD = VVP.VVP_SEGMOD
+												AND VVP1.VVP_FABMOD = VVP.VVP_FABMOD
+												AND VVP1.VVP_DATPRC <= %Exp:DtOs(_dLimite)%
+												AND VVP1.%NotDel% )	
+					AND VVP.%NotDel%			
+				GROUP BY VVP.VVP_FILIAL,
+						VVP.VVP_CODMAR,
+						VVP.VVP_MODVEI,
+						VVP.VVP_SEGMOD,
+						VVP.VVP_FABMOD,
+						VVP.VVP_DATPRC,
+						VV2.VV2_DESMOD,
+						VV2.VV2_POTMOT,
+						VV2.VV2_CILMOT,
+						VV2.VV2_COMVEI,
+						SB1.B1_COD,
+						SB1.B1_DESC,					
+						SB1.B1_CEST,
+						SB1.B1_POSIPI,
+						VVP.R_E_C_N_O_
+				ORDER BY VVP_FILIAL,VVP_CODMAR,VVP_MODVEI,VVP_SEGMOD,VVP_FABMOD,VVP_DATPRC,NREGVVP
+			EndSql
+
+			If (_cAliasPesq)->(Eof())
+				If !FGravaXML(_nHdLog,{{"N√£o localizado dados na tabela de pre√ßo (VVP) para o Estado "+_aTabUF[_nPos,1]}})
+					Loop
+				EndIf
+
+				Fclose(_nHandle)
+				Loop
+			Endif
+
 			_aTexto := Aclone({})
-			Aadd(_aTexto,{"        <produto>"                                                                                                               })
-			Aadd(_aTexto,{"            <VA_AC>"            , AllTrim( _cTipo )                                                      ,"</VA_AC>"             })
-			Aadd(_aTexto,{"            <cProd>"            , Alltrim((_cAliasPesq)->VVP_MODVEI) + Alltrim((_cAliasPesq)->VVP_SEGMOD),"</cProd>"             })
-			Aadd(_aTexto,{"            <xProd>"            , AllTrim( (_cAliasPesq)->VV2_DESMOD )                                   ,"</xProd>"             })
-			Aadd(_aTexto,{"            <pot>"              , fFormatNum((_cAliasPesq)->VV2_POTMOT, 0)                               ,"</pot>"               })
-			Aadd(_aTexto,{"            <cilin>"            , fFormatNum((_cAliasPesq)->VV2_CILMOT, 0)                               ,"</cilin>"             })
-			Aadd(_aTexto,{"            <tpComb>"           , AllTrim( _cTpComb )                                                    ,"</tpComb>"            })
-			Aadd(_aTexto,{"            <CEST>"             , AllTrim( (_cAliasPesq)->B1_CEST )                                      ,"</CEST>"              })
-			Aadd(_aTexto,{"            <NCM>"              , AllTrim( (_cAliasPesq)->B1_POSIPI )                                    ,"</NCM>"               })
-			Aadd(_aTexto,{"            <cEAN>"             , AllTrim( _cEan)                                                        ,"</cEAN>"              })
-			Aadd(_aTexto,{"            <cEANTrib>"         , AllTrim( _cEanTrib )                                                   ,"</cEANTrib>"          })
-			Aadd(_aTexto,{"            <uCom>"             , AllTrim( _cUniMed )                                                    ,"</uCom>"              })
-			Aadd(_aTexto,{"            <uTrib>"            , AllTrim( _cUniTrib )                                                   ,"</uTrib>"             })
-			Aadd(_aTexto,{"            <anoMod>"           , AllTrim(Subs( (_cAliasPesq)->VVP_FABMOD,5,4) )                         ,"</anoMod>"            })
-			Aadd(_aTexto,{"            <anoFab>"           , AllTrim(Subs( (_cAliasPesq)->VVP_FABMOD,1,4) )                         ,"</anoFab>"            })
-			Aadd(_aTexto,{"            <cUF>"              , AllTrim( _aTabUF[_nPos,1] )                                            ,"</cUF>"               })
-			Aadd(_aTexto,{"            <vUnTrib>"          , fFormatNum(_cPreco, 2)                                                 ,"</vUnTrib>"           })
-			Aadd(_aTexto,{"            <INIC_TAB>"         , AllTrim( _cIniTra )                                                    ,"</INIC_TAB>"          })
-			Aadd(_aTexto,{"            <INIC_TAB_ANTERIOR>", AllTrim( _cIniAnt )                                                    ,"</INIC_TAB_ANTERIOR>" })
-			Aadd(_aTexto,{"        </produto>"})
+			
+			Aadd(_aTexto,{'<enviPSCF versao="1.0">'})
+			//Aadd(_aTexto,{"    <versao>",_cVersao,"</versao>"})
+			Aadd(_aTexto,{"    <dadosDeclarante>"})
+			Aadd(_aTexto,{"        <CNPJ>",_cCgc,"</CNPJ>"})
+			Aadd(_aTexto,{"        <IEST>",_aTabUF[_nPos,4],"</IEST>"})	//inscri√ß√£o estadual
+			Aadd(_aTexto,{"        <razaoSocial>",_cNome,"</razaoSocial>"})
+			Aadd(_aTexto,{"    </dadosDeclarante>"})
+			Aadd(_aTexto,{"    <listaProdutos>"})
 
 			If !FGravaXML(_nHandle,_aTexto)
 				_lAbortou := .T.
 				Break
 			Endif
-			(_cAliasPesq)->(DbSkip())
-		EndDo
+			
+			_aTabUF[_nPos][3] := .T.  //Atualizo para informa√ß√£o como enviada
+			//Enviar as tabelas de acordo com o select realizado anteriormente
+			(_cAliasPesq)->(DbGotop())
 
-		//Grava tag final do xml
-		If !FGravaXML(_nHandle, {{"    </listaProdutos>"}})
-			_lAbortou := .T.
-			Break
-		EndI
+			While (_cAliasPesq)->(!Eof())
 
-		//Grava tag final do xml
-		If !FGravaXML(_nHandle,{{"</enviPSCF>"}})
-			_lAbortou := .T.
-			Break
-		EndIf
+				_cTpComb := DeParaComb( (_cAliasPesq)->VV2_COMVEI )
+				
+				//Necessario fazer esta sele√ß√£o pois o mesmo pega do ultimo e anterior
+				_aTabVVP := FPESQVVP(_cAliasPesq)
+				_cPreco  := Int(_aTabVVP[Len(_aTabVVP),1])
+				_dIniTra := _aTabVVP[Len(_aTabVVP)  ,2]
+				_dIniAnt := _aTabVVP[Len(_aTabVVP)-1,2]
+				_cIniTra := DtoS(_dIniTra)
+				_cIniAnt := DtoS(_dIniAnt)
+				_cIniTra := IIF(_dIniTra = CToD(""), ""      , Transform(_cIniTra, "@R XXXX-XX-XX"))
+				_cIniAnt := IIF(_dIniAnt = CToD(""), _cIniTra, Transform(_cIniAnt, "@R XXXX-XX-XX"))
 
-		If _aTabUF[_nPos][3]
-			If !FGravaXML(_nHdLog,{{DtoC(Date())+" "+Time()+" => "+"Arquivo gerado com sucesso: "+_cArqXml}})
+				// carrego xml
+				_aTexto := Aclone({})
+				Aadd(_aTexto,{"        <produto>"                                                                                                               })
+				Aadd(_aTexto,{"            <VA_AC>"            , AllTrim( _cTipo )                                                      ,"</VA_AC>"             })
+				Aadd(_aTexto,{"            <cProd>"            , Alltrim((_cAliasPesq)->B1_COD)                                         ,"</cProd>"             })
+				Aadd(_aTexto,{"            <xProd>"            , AllTrim( (_cAliasPesq)->B1_DESC)                                       ,"</xProd>"             })
+				Aadd(_aTexto,{"            <pot>"              , fFormatNum((_cAliasPesq)->VV2_POTMOT, 0)                               ,"</pot>"               })
+				Aadd(_aTexto,{"            <cilin>"            , fFormatNum((_cAliasPesq)->VV2_CILMOT, 0)                               ,"</cilin>"             })
+				Aadd(_aTexto,{"            <tpComb>"           , AllTrim( _cTpComb )                                                    ,"</tpComb>"            })
+				Aadd(_aTexto,{"            <CEST>"             , AllTrim( (_cAliasPesq)->B1_CEST )                                      ,"</CEST>"              })
+				Aadd(_aTexto,{"            <NCM>"              , AllTrim( (_cAliasPesq)->B1_POSIPI )                                    ,"</NCM>"               })
+				Aadd(_aTexto,{"            <cEAN>"             , AllTrim( _cEan)                                                        ,"</cEAN>"              })
+				Aadd(_aTexto,{"            <cEANTrib>"         , AllTrim( _cEanTrib )                                                   ,"</cEANTrib>"          })
+				Aadd(_aTexto,{"            <uCom>"             , AllTrim( _cUniMed )                                                    ,"</uCom>"              })
+				Aadd(_aTexto,{"            <uTrib>"            , AllTrim( _cUniTrib )                                                   ,"</uTrib>"             })
+				Aadd(_aTexto,{"            <anoMod>"           , AllTrim(Subs( (_cAliasPesq)->VVP_FABMOD,5,4) )                         ,"</anoMod>"            })
+				Aadd(_aTexto,{"            <anoFab>"           , AllTrim(Subs( (_cAliasPesq)->VVP_FABMOD,1,4) )                         ,"</anoFab>"            })
+				Aadd(_aTexto,{"            <cUF>"              , AllTrim( _aTabUF[_nPos,1] )                                            ,"</cUF>"               })
+				Aadd(_aTexto,{"            <vUnTrib>"          , fFormatNum(_cPreco, 2)                                                 ,"</vUnTrib>"           })
+				Aadd(_aTexto,{"            <INIC_TAB>"         , AllTrim( _cIniTra )                                                    ,"</INIC_TAB>"          })
+				Aadd(_aTexto,{"            <INIC_TAB_ANTERIOR>", AllTrim( _cIniAnt )                                                    ,"</INIC_TAB_ANTERIOR>" })
+				Aadd(_aTexto,{"        </produto>"})
+
+				If !FGravaXML(_nHandle,_aTexto)
+					_lAbortou := .T.
+					Break
+				Endif
+				(_cAliasPesq)->(DbSkip())
+			EndDo
+
+			//Grava tag final do xml
+			If !FGravaXML(_nHandle, {{"    </listaProdutos>"}})
+				_lAbortou := .T.
 				Break
-			EndIf	
-		Endif	
+			EndI
 
-		//Fecho arquivo XML
-		Fclose(_nHandle)
-		If Select(_cAliasPesq) <> 0
-			(_cAliasPesq)->(DbCloseArea())
-		Endif	
-	Next
-	//Caso n„o conseguiu gravar o xml
-	If _lAbortou
-		FGravaXML(_nHdLog,{{"Processamento foi abortado !!! "}})
-	EndIf	
-	//Indica final
-	If !FGravaXML(_nHdLog,{{DtoC(Date())+" "+Time()+" => "+"Termino do Processamento Log "+_cArqLog}})
-		Break
-	EndIf	
-	//Fecho arquivo de Log
-	Fclose(_nHdLog)
-	FLerLog(_cArqLog)
+			//Grava tag final do xml
+			If !FGravaXML(_nHandle,{{"</enviPSCF>"}})
+				_lAbortou := .T.
+				Break
+			EndIf
 
-End Begin
+			If _aTabUF[_nPos][3]
+				If !FGravaXML(_nHdLog,{{DtoC(Date())+" "+Time()+" => "+"Arquivo gerado com sucesso: "+_cArqXml}})
+					Break
+				EndIf	
+			Endif	
 
-If Select(_cAliasPesq) <> 0
-	(_cAliasPesq)->(DbCloseArea())
-	Ferase(_cAliasPesq+GetDBExtension())
-Endif  
+			Fclose(_nHandle)
+			If Select(_cAliasPesq) <> 0
+				(_cAliasPesq)->(DbCloseArea())
+			Endif	
+		Next
 
-Return Nil
+		If _lAbortou
+			FGravaXML(_nHdLog,{{"Processamento foi abortado !!! "}})
+		EndIf	
+
+		If !FGravaXML(_nHdLog,{{DtoC(Date())+" "+Time()+" => "+"Termino do Processamento Log "+_cArqLog}})
+			Break
+		EndIf	
+
+		Fclose(_nHdLog)
+		FLerLog(_cArqLog)
+
+	End Begin
+
+	If Select(_cAliasPesq) <> 0
+		(_cAliasPesq)->(DbCloseArea())
+		Ferase(_cAliasPesq+GetDBExtension())
+	Endif
+Return
 
 
 //-------------------------------------------------------------------
 /*/{Protheus.doc} FPESQVVP
-Rdmake 		Respons·vel por Localizar os dois ultimos lanÁamentos de valores na tabela   
+Rdmake 		Respons√°vel por Localizar os dois ultimos lan√ßamentos de valores na tabela   
 @author 	DAC denilso.carvalho
 @since 		16/07/2020
 @version 	2.0
-@param      N„o informado
-@obs 		Ja esta posicionado na VVP necess·rio fazer a releitura da VVP
+@param      N√£o informado
+@obs 		Ja esta posicionado na VVP necess√°rio fazer a releitura da VVP
 /*/
 //-------------------------------------------------------------------
 Static Function FPESQVVP(_cAliasPesq)  
@@ -402,7 +394,7 @@ If empty(_cAliasPesq)
 Endif
 
 //Begin Sequence
-	//necess·rio selecionar novamente o VVP devido o mesmo ter que gerar os dois ultimos registros
+	//necess√°rio selecionar novamente o VVP devido o mesmo ter que gerar os dois ultimos registros
   	BeginSql Alias _cAliasTab
    		SELECT 	VVP.VVP_VALTAB,
 				VVP.VVP_DATPRC,
@@ -417,13 +409,14 @@ Endif
 		ORDER BY VVP.VVP_FILIAL,VVP.VVP_CODMAR,VVP.VVP_MODVEI,VVP.VVP_SEGMOD,VVP.VVP_DATPRC
    	EndSql
 
+	(_cAliasTab)->(DBGoTop())
     While (_cAliasTab)->(!Eof())
 		//AAdd(_aTab,{(_cAliasTab)->VVP_VALTAB, StoD((_cAliasTab)->VVP_DATPRC)})
 		AAdd(_aTabRet,{(_cAliasTab)->VVP_BASEST, StoD((_cAliasTab)->VVP_DATPRC)})
 		(_cAliasTab)->(DbSkip())
 	EndDo
 
-	//Se n„o for localizado devolver zerado
+	//Se n√£o for localizado devolver zerado
 	Do Case 
 	 	Case Len(_aTabRet) == 0
 		
@@ -452,7 +445,7 @@ Return _aTabRet
 
 //-------------------------------------------------------------------
 /*/{Protheus.doc} FGravaXML
-Rdmake 		Respons·vel por gravar o texto no padr„o XML   
+Rdmake 		Respons√°vel por gravar o texto no padr√£o XML   
 @author 	DAC denilso.carvalho
 @since 		16/07/2020
 @version 	2.0
@@ -496,7 +489,7 @@ Return .T.
 
 //-------------------------------------------------------------------
 /*/{Protheus.doc} FAjustaTag
-Rdmake 		Respons·vel por ajustar o texto a ser gravado poder· vir texto com tag e ou somente texto   
+Rdmake 		Respons√°vel por ajustar o texto a ser gravado poder√° vir texto com tag e ou somente texto   
 @author 	DAC denilso.carvalho
 @since 		16/07/2020
 @version 	2.0
@@ -522,7 +515,7 @@ Return _cRet
 
 //-------------------------------------------------------------------
 /*/{Protheus.doc} FLerLog
-Rdmake 		Respons·vel por mostrar os logs durante o processamento   
+Rdmake 		Respons√°vel por mostrar os logs durante o processamento   
 @author 	DAC denilso.carvalho
 @since 		16/07/2020
 @version 	2.0
@@ -549,12 +542,12 @@ Return Nil
 
 //-------------------------------------------------------------------
 /*/{Protheus.doc} FLerLog
-Rdmake 		Respons·vel por mostrar os logs durante o processamento   
+Rdmake 		Respons√°vel por mostrar os logs durante o processamento   
 @author 	DAC denilso.carvalho
 @since 		16/07/2020
 @version 	2.0
 @param      cTitulo	-Titulo da tela
-			cMemo	-Texto que ser· mostrado 
+			cMemo	-Texto que ser√° mostrado 
 @obs 		
 /*/
 //-------------------------------------------------------------------
@@ -637,7 +630,7 @@ Private oDesc
 		oDespesBrw:setArray( aDespes )
 		oDespesBrw:disableConfig()
 		oDespesBrw:disableReport()
-		oDespesBrw:SetLocate() // Habilita a LocalizaÁ„o de registros
+		oDespesBrw:SetLocate() // Habilita a Localiza√ß√£o de registros
 	
 		//Create Mark Column
 		oDespesBrw:AddMarkColumns(	{|| IIf(aDespes[oDespesBrw:nAt,01], "LBOK", "LBNO")},; //Code-Block image
@@ -645,7 +638,7 @@ Private oDesc
 									{|| SelectAll(oDespesBrw, 01, aDespes) }) //Code-Block Header Click
 	
 		oUf   := oDespesBrw:addColumn({"UF"         , {||aDespes[oDespesBrw:nAt,02]}, "C", "@!"  , 1, 02 , , .T. , , .F.,, "aDespes[oDespesBrw:nAt,02]",, .F., .T., , "ETDESPES1"  })
-		oDesc := oDespesBrw:addColumn({"DescriÁ„o"  , {||aDespes[oDespesBrw:nAt,03]}, "C", "@!"  , 1, 10 , , .T. , , .F.,, "aDespes[oDespesBrw:nAt,03]",, .F., .T., , "ETDESPES2"  })
+		oDesc := oDespesBrw:addColumn({"Descri√ß√£o"  , {||aDespes[oDespesBrw:nAt,03]}, "C", "@!"  , 1, 10 , , .T. , , .F.,, "aDespes[oDespesBrw:nAt,03]",, .F., .T., , "ETDESPES2"  })
 		oDesc:SetSize(20)
 			
 		oDespesBrw:setEditCell( .F. , { || .T. } ) //Desativa edit and code block for validation
@@ -687,7 +680,7 @@ Return .T.
  
 /* 
 //-----------------------------------------------------------------------------------------------
-Marca ou Desmarca Todos os Item ao dar Duplo Clique no CabeÁalho
+Marca ou Desmarca Todos os Item ao dar Duplo Clique no Cabe√ßalho
 //------------------------------------------------------------------------------------------------
 */
   
@@ -705,8 +698,8 @@ Return .T.
   
 /* 
 //-----------------------------------------------------------------------------------------------
-Cria e pÁopula o Array que conter· os itens.
-por default todos s„o selecionados
+Cria e p√ßopula o Array que conter√° os itens.
+por default todos s√£o selecionados
 //------------------------------------------------------------------------------------------------
 */
 

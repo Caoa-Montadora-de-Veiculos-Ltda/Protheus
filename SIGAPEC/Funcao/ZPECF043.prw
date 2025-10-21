@@ -70,7 +70,7 @@ Begin Sequence
 		// Botão para processar o calculo da sugestão de compras
 		//oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestão de Compras", "Aguarde..."	)  },,,, .F., 2 )
 		// Botão para histórico de vendas
-		oBrowse:AddButton("Pedidos de Compra"  	, { || FwMsgRun(,{ | _oSay | ProcCom( @_oSay) } , "Localizando Pedidos de Compra", "Aguarde..."	)  },,,, .F., 2 )
+		oBrowse:AddButton("Pedidos de Compras"  	, { || FwMsgRun(,{ | _oSay | ProcCom( @_oSay) } , "Localizando Pedidos de Compra", "Aguarde..."	)  },,,, .F., 2 )
 		//oBrowse:AddButton("Painel Consulta Peças", { || U_ZPECF030() }, , , , .F., 2 ) // Caso queiram colocar um botão para o Painel Consulta Peças
 		oBrowse:AddButton("Fechar",{|| MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
 		// Botão para produtos similares
@@ -655,7 +655,7 @@ Begin Sequence
 	cQrySug += "        FROM SIMILAR "																			+ CRLF
 	cQrySug += "             LEFT JOIN " + RetSqlName('SD1') + " SD1 "											+ CRLF
 	cQrySug += "                ON SD1.D1_FILIAL = '" + FwXFilial("SD1") + "' "									+ CRLF
-	cQrySug += "                AND SD1.D1_COD = SIMILAR.VPD_COD "												+ CRLF
+	cQrySug += "                AND SD1.D1_COD = SIMILAR.VPD_CODREL "											+ CRLF
 	cQrySug += "                AND SD1.D1_TESACLA <> ' ' "														+ CRLF
 	cQrySug += "                AND SD1.D1_PEDIDO = ' ' "														+ CRLF
 	cQrySug += "                AND SD1.D1_NFORI <> ' ' "														+ CRLF

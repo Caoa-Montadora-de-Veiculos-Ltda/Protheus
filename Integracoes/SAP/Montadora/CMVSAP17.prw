@@ -226,6 +226,7 @@ while !(cAliasNF)->(Eof())
 	Conout(" [SAP] [CMVSAP17] HTTP Method..................: " + "GET" 									)
 	Conout(" [SAP] [CMVSAP17] Status Http (200 a 299 ok)...: " + allTrim( str( nStatuHttp ) ) 			)
 	Conout(" [SAP] [CMVSAP17] Retorno......................: " + allTrim( xPostRet ) 					)
+	Conout(" [SAP] [CMVSAP17] Erro.........................: " + Alltrim(cHttpError)		            )
 	Conout(" [SAP] [CMVSAP17] * * * * * * * * * * * * * * * * * * * * "									)
 	
 	if nStatuHttp >= 200 .and. nStatuHttp <= 299
