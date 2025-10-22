@@ -6031,9 +6031,10 @@ Else
 					// Procura algum registro na CD5 referente a nota que foi complementada e o Código do Ato
 					If MsSeek(xFilial("CD5")+(cAliasSD1)->D1_DOC+(cAliasSD1)->D1_SERIE+(cAliasSD1)->D1_FORNECE+(cAliasSD1)->D1_LOJA+(cAliasSD1)->D1_ITEM)
 						_nCT ++
-						aDI[_nCT][34][01] := "129A"
-						aDI[_nCT][34][02] := "nDraw"
-						aDI[_nCT][34][03] := IIf(CD5->(FieldPos("CD5_ACDRAW")) > 0,CD5->CD5_ACDRAW,"")
+						_nLinDraw := Len(aDI[_nCT])
+						aDI[_nCT][_nLinDraw][01] := "129A"
+						aDI[_nCT][_nLinDraw][02] := "nDraw"
+						aDI[_nCT][_nLinDraw][03] := IIf(CD5->(FieldPos("CD5_ACDRAW")) > 0,CD5->CD5_ACDRAW,"")
 					EndIf
 					aAdi := aDI 
 
