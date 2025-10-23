@@ -502,8 +502,9 @@ user function EICDI154
 					Next
 
 					RecLock("SD1", .F.)
-					SD1->D1_NFORI := ""
+					SD1->D1_NFORI   := ""
 					SD1->D1_SERIORI := ""
+					SD1->D1_ITEMORI := ""
 					SD1->(MsUnLock())
 
 					SD1->(DBSkip())
