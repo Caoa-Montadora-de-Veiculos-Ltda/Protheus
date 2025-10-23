@@ -1,5 +1,5 @@
 #Include "Totvs.Ch"
-
+ 
 /*/{Protheus.doc} M410PVNF
 	Ponto de Entrada - Geração de notas fiscais. Validação antes da execução para geração de NF's.
 	@type 		function

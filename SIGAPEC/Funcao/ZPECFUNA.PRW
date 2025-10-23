@@ -58,7 +58,7 @@ User Function XOFUNLIB( _cNumOrc, _aSeqVS3, _aVS3Reg, _lAtualiza )
 		If _lAtualiza .And. (Empty(_cDocto) .or. _cDocto == "NA")
 			Aadd(_aMensAglu,"não foi possivel fazer reserva os status serão retornados !")
 			RecLock('VS1',.F.)
-				VS1->VS1_XBO := 'E'
+				VS1->VS1_XBO := 'E' 
 			VS1->(MsUnlock())
 			_lRet := .F.
 			Break
@@ -1010,13 +1010,11 @@ User Function XOFUNVTB(_cCLi, _cLoja, _cCodItem, _lProcUF)
 			EndIF
 			//Valido CÃ³igo de Produto se veio preenchido DAC 06/10/2022
 			If Empty(_cCodProd)
-				
 				If Type("M->VS3_CODITE") == "C" .And.  FWIsInCallStack("OFIXA011") .And. !(FWIsInCallStack("U_ZPECF008"))
 					_cCodProd := M->VS3_CODITE
 				Else
 					_cCodProd := VS3->VS3_CODITE
-				Endif
-
+				Endif	
 			EndIf
 			//verificacão do FORMULA	
 			If _cFormula <> '000001'
