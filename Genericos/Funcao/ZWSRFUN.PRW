@@ -103,7 +103,10 @@ Begin Sequence
 	If Type("_aMsgRet") <> "A"
 		Private _aMsgRet := {}
 	EndIf
-
+	//incluído para retornar o status quando existir a variavel statica e ou private
+	If Type("_cStatus") == "C"
+		_cStatus := _cRefMsg
+	Endif 
   	_nPos := Ascan(_aRetMsg,{|x| x[2] == _cRefMsg})
 	If _nPos > 0 
 		_nRet := _aRetMsg[_nPos,1]
@@ -260,14 +263,14 @@ Begin Sequence
 
 
 	//ConOut(_cAssunto)
-	U_ZGenConOut(_cAssunto)
+	U_ZGenConOut(_cAssunto,"ZWSRFEMA")
 	For _nPos := 1 To Len(_aMens)
 		_cHtml += "									<tr> <!--while advpl-->"+ CRLF
 		_cMsgErro := _aMens[_nPos,1]+" - "+_aMens[_nPos,2]
 		_cHtml += "										<td width='10%' height='16' align='left'	valign='middle' bgcolor='#"+_cCorItem+"' scope='col'><font size='1' face='Arial'>"+_cMsgErro+"</font></td>"+ CRLF
 		_cHtml += "									</tr>"+ CRLF
 		//ConOut(_aMens[_nPos,1]+" - "+_aMens[_nPos,2])
-		U_ZGenConOut(_aMens[_nPos,1]+" - "+_aMens[_nPos,2])
+		U_ZGenConOut(_aMens[_nPos,1]+" - "+_aMens[_nPos,2],"ZWSRFEMA")
 	Next
 	/*
 	cMailDestino	- E-mail de Destino
@@ -288,7 +291,7 @@ Begin Sequence
 	If !_lEnvia
 		If lSchedule
 			//ConOut("**** [ ZWSRFEMA ] - E-mail não cadastrado para envio - Solicitar apoio do administrador! (Totvs Integração MES) ****"+ CRLF)
-			U_ZGenConOut("**** [ ZWSRFEMA ] - E-mail não cadastrado para envio - Solicitar apoio do administrador! (Totvs Integração MES) ****"+ CRLF)
+			U_ZGenConOut("**** [ ZWSRFEMA ] - E-mail não cadastrado para envio - Solicitar apoio do administrador! (Totvs Integração MES) ****"+ CRLF,"ZWSRFEMA")
 		Else
 			ApMsgInfo("E-mail não cadastrado para envio - Solicitar apoio do administrador!! (Totvs Integração MES)","Cadastro")
 		EndIf
@@ -326,6 +329,8 @@ User Function CAOA_GRVMONITOR(_cFil, _cStatus, _cCodint, _cCodtpint, _cErro, _cD
 Local _aArea    	:= GetArea()			As Array
 Local _aGrava		:= {}					As Array
 
+//Local _lJob			:= IsBlind()			As Logical
+
 Local _cTempo		:= ""					As Character
 Local _cEmail		:= ""					As Character
 Local _cNomeInt 	:= ""					As Character
@@ -362,6 +367,7 @@ Default _aCampos	:= {}
 Default _cMens		:= ""
 
 Begin Sequence
+
 	//Conout("[CAOA_GRVMONITOR] Inicio "+DtoC(Date())+" "+Time())
 	//U_ZGenConOut("[CAOA_GRVMONITOR] Inicio "+DtoC(Date())+" "+Time())
 	//Pode vir numerico codigo erro json
@@ -382,10 +388,10 @@ Begin Sequence
 	EndIf          
 
 	SZ1->(DbSetOrder(1)) //FILIAL + ID 
-	_cID 	:= GetSxeNum("SZ1","Z1_ID")
-	_cIDCad := U_XVERNUMeracao("SZ1", "Z1_ID", _cID )
+	_cID 		:= GetSxeNum("SZ1","Z1_ID")
+	_cIDCad 	:= XProximoNr( _cID )
 	If _cID <> _cIDCad
-		 _cID := _cIDCad
+		 _cID 	:= _cIDCad
 	Endif
 	ConfirmSX8()
 
@@ -401,11 +407,17 @@ Begin Sequence
 		_cJson 		:= _cJson:toJSON()
 	Endif
 	//Abrindo a tabela de produtos e setando o para insert
-	_nPosCpo 	:= AT(_cSeparador, _cDocori)
-	If _nPosCpo > 0
-		_cDoc	:= SubsTr(_cDocori, 1, _nPosCpo)
- 		_cSerie	:= SubsTr(_cDocori, _nPosCpo+1)
-	Else
+	_cDoc 	:= ""
+	_cSerie	:= ""
+	If SZ1->(FieldPos("Z1_SERORI")) .And. !Empty(_cDocori) 
+		_nPosCpo 	:= AT(_cSeparador, _cDocori)
+		If _nPosCpo > 0 
+			_cDoc	:= SubsTr(_cDocori, 1, _nPosCpo)
+ 			_cSerie	:= SubsTr(_cDocori, _nPosCpo+1)
+		Endif 
+	Endif 
+	//caso não preencha o campo docto
+	If Empty(_cDoc)	
 		_cDoc	:= _cDocori
  		_cSerie	:= ""
 	Endif
@@ -415,23 +427,23 @@ Begin Sequence
 	Aadd(_aGrava,{"Z1_ID"		, _cID })
 	Aadd(_aGrava,{"Z1_STATUS"	, _cStatus })
 	Aadd(_aGrava,{"Z1_INTEGRA"	, _cCodint })
-	Aadd(_aGrava,{"Z1_NOMEITG"   , _cNomeInt })
-	Aadd(_aGrava,{"Z1_TPINTEG"   , _cCodtpint })
-	Aadd(_aGrava,{"Z1_NTPINTG"   , _cTipoInt })
-	Aadd(_aGrava,{"Z1_ERRO"      , Upper(_cErro) })
-	Aadd(_aGrava,{"Z1_DTEXEC"    , _dDataIni })
-	Aadd(_aGrava,{"Z1_HREXEC"    , _cHoraIni })
-	Aadd(_aGrava,{"Z1_TMPPRO"    , _cTempo })
-	Aadd(_aGrava,{"Z1_USUARIO"   , _cUserName })                                                  
-	Aadd(_aGrava,{"Z1_JSON"      , _cJSON })
-	Aadd(_aGrava,{"Z1_DOCRECN"   , _nRecnoDoc })
-	Aadd(_aGrava,{"Z1_HTTP"      , AllTrim(_xHTTP) })
-	Aadd(_aGrava,{"Z1_DOCORI"    , Alltrim(_cDoc) })
-	Aadd(_aGrava,{"Z1_DTRET"     , _dData })
+	Aadd(_aGrava,{"Z1_NOMEITG" 	, _cNomeInt })
+	Aadd(_aGrava,{"Z1_TPINTEG" 	, _cCodtpint })
+	Aadd(_aGrava,{"Z1_NTPINTG" 	, _cTipoInt })
+	Aadd(_aGrava,{"Z1_ERRO"    	, Upper(AllTrim(_cErro)) })
+	Aadd(_aGrava,{"Z1_DTEXEC"  	, _dDataIni })
+	Aadd(_aGrava,{"Z1_HREXEC"  	, _cHoraIni })
+	Aadd(_aGrava,{"Z1_TMPPRO"  	, _cTempo })
+	Aadd(_aGrava,{"Z1_USUARIO" 	, Upper(AllTrim(_cUserName)) })                                                  
+	Aadd(_aGrava,{"Z1_JSON"    	, _cJSON })
+	Aadd(_aGrava,{"Z1_DOCRECN" 	, _nRecnoDoc })
+	Aadd(_aGrava,{"Z1_HTTP"    	, AllTrim(_xHTTP) })
+	Aadd(_aGrava,{"Z1_DOCORI"  	, Alltrim(_cDoc) })
+	Aadd(_aGrava,{"Z1_DTRET"   	, _dData })
 	Aadd(_aGrava,{"Z1_HSRET"  	, SubsTr(Time(),1,5) })
-	Aadd(_aGrava,{"Z1_SERORI"    , Alltrim(_cSerie) })
-	Aadd(_aGrava,{"Z1_CHAVPES"   , _cChave })
-	Aadd(_aGrava,{"Z1_MSGLOG"	, _cMens })
+	Aadd(_aGrava,{"Z1_SERORI"  	, Upper(Alltrim(_cSerie)) })
+	Aadd(_aGrava,{"Z1_CHAVPES" 	, _cChave })
+	Aadd(_aGrava,{"Z1_MSGLOG"	, Upper(AllTrim(_cMens)) })
 
 	RecLock("SZ1", .T.)
 	//Revisar e verificar se existe campos para gravação 
@@ -482,9 +494,40 @@ Função generica para chamada de gravação de logs
 @param _aMsg, array, descrição
 @type function
 /*/
-User Function CAOAGRVM(_cFil, _cStatus, _cCodint, _cCodtpint, _cErro, _cDocori, _dDataIni, _cHoraIni, _cJSON, _nRecnoDoc, _cUserName, _xHTTP, _aCampos)
-Local _nReg  				As Numeric
-_nReg :=  U_CAOA_GRVMONITOR(_cFil, _cStatus, _cCodint, _cCodtpint, _cErro, _cDocori, _dDataIni, _cHoraIni, _cJSON, _nRecnoDoc, _cUserName, _xHTTP, _aCampos)
+User Function CAOAGRVM(_cFil, _cStatus, _cCodint, _cCodtpint, _cErro, _cDocori, _dDataIni, _cHoraIni, _cJSON, _nRecnoDoc, _cUserName, _xHTTP, _aCampos, _cMens, _cCodEmp, _cCodFil)
+Local _nReg  								As Numeric
+Local _lJob			:= IsBlind()			As Logical
+
+Default _cCodEmp	:= "" 
+Default _cCodFil 	:= ""
+
+Begin Sequence
+	//se For pro JOB	
+	If _lJob
+		//Quando for job tem que ter a empresa, caso não tenha irei gravar diretamente na empresa 01 para a filial Anapolis  
+		If Empty(_cCodEmp) .And. Type("cEmpAnt") <> "C"
+			If Select("SM0") > 0
+				SM0->(DbSetOrder(1))  // M0_CODIGO + M0_CODFIL
+				SM0->(DbGotop())
+				_cCodEmp 	:= SM0->M0_CODIGO
+				_cCodFil  	:= SM0->M0_CODFIL
+			Else 
+				_cCodEmp 	:= '01'
+				_cCodFil  	:= _cFilMat
+			Endif
+			RpcSetType(3)
+			RpcSetEnv( _cCodEmp, _cCodFil )
+		Else 
+			If Type("cEmpAnt") <> "C" .or. Type("_cCodFil") <> "C" .or. cEmpAnt <> _cCodEmp .or. (!Empty(_cCodFil) .And. cFilAnt <> _cCodFil)
+				RpcClearEnv() 
+				RPCSetType(3) 
+				RpcSetEnv(_cCodEmp,_cCodFil,,,,GetEnvServer(),{ })
+			EndIf
+		EndIf
+	Endif	
+	_nReg :=  U_CAOA_GRVMONITOR(_cFil, _cStatus, _cCodint, _cCodtpint, _cErro, _cDocori, _dDataIni, _cHoraIni, _cJSON, _nRecnoDoc, _cUserName, _xHTTP, _aCampos, _cMens)
+End Sequence
+
 Return _nReg
 
 
@@ -609,3 +652,49 @@ Begin Sequence
 	Endif
 End Sequence
 Return _cTempo
+
+
+//Verificar ultimo numero do cadastro
+Static Function XProximoNr( _cNum )
+Local _cAliasPesq	:= GetNextAlias()   				As Character
+Local _cNumRet		:= "" 								As Character
+Local _cFilial		:= ""								As Character
+
+	Begin Sequence
+		_cNumRet	:= _cNum  //guardo o numero que foi enviado
+		_cFilial 	:= FwXfilial("SZ1")
+		BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+        	%NoParser%
+			SELECT 	MAX(SZ1.Z1_ID) CIDSZ1
+   			FROM  	%Table:SZ1% SZ1
+			WHERE  	SZ1.%notDel% 
+				AND SZ1.Z1_FILIAL 	= %Exp:_cFilial%  		  
+	EndSql
+	If (_cAliasPesq)->(Eof()) .or. Val((_cAliasPesq)->CIDSZ1) == 0
+		Break
+	EndIf
+	//somente se for menor
+	If Val(_cNum) < Val((_cAliasPesq)->CIDSZ1) + 1 
+		_cNumRet	:= StrZero(Val((_cAliasPesq)->CIDSZ1) + 1,_nTam)
+	ElseIf ValType(_cNum) == "N" .and. Valtype((_cAliasPesq)->CIDSZ1) == "N"
+		If _cNum < (_cAliasPesq)->CIDSZ1 + 1 
+			_cNumRet	:= (_cAliasPesq)->CIDSZ1 + 1
+		EndIf	 
+	ElseIf ValType(_cNum) == "C" .and. Valtype((_cAliasPesq)->CIDSZ1) == "N"
+		If Val(_cNum) < (_cAliasPesq)->CIDSZ1 + 1 
+			_cNumRet	:= StrZero((_cAliasPesq)->CIDSZ1 + 1,_nTam)
+		EndIf	 
+	ElseIf ValType(_cNum) == "N" .and. Valtype((_cAliasPesq)->CIDSZ1) == "C"
+		If _cNum < (_cAliasPesq)->CIDSZ1 + 1 
+			_cNumRet	:= Val((_cAliasPesq)->CIDSZ1) + 1
+		EndIf	 
+	Endif
+End Sequence
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+Return _cNumRet 
+
+
+
