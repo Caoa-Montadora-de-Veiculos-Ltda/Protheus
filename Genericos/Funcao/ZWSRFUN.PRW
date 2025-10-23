@@ -497,7 +497,6 @@ Função generica para chamada de gravação de logs
 User Function CAOAGRVM(_cFil, _cStatus, _cCodint, _cCodtpint, _cErro, _cDocori, _dDataIni, _cHoraIni, _cJSON, _nRecnoDoc, _cUserName, _xHTTP, _aCampos, _cMens, _cCodEmp, _cCodFil)
 Local _nReg  								As Numeric
 Local _lJob			:= IsBlind()			As Logical
-Local _cFilMat 		:= SuperGetMV( "CMP_FIL101"  ,,"2010022001" )
 
 Default _cCodEmp	:= "" 
 Default _cCodFil 	:= ""
@@ -507,10 +506,19 @@ Begin Sequence
 	If _lJob
 		//Quando for job tem que ter a empresa, caso não tenha irei gravar diretamente na empresa 01 para a filial Anapolis  
 		If Empty(_cCodEmp) .And. Type("cEmpAnt") <> "C"
+			If Select("SM0") > 0
+				SM0->(DbSetOrder(1))  // M0_CODIGO + M0_CODFIL
+				SM0->(DbGotop())
+				_cCodEmp 	:= SM0->M0_CODIGO
+				_cCodFil  	:= SM0->M0_CODFIL
+			Else 
+				_cCodEmp 	:= '01'
+				_cCodFil  	:= _cFilMat
+			Endif
 			RpcSetType(3)
-			RpcSetEnv( '01', _cFilMat )
+			RpcSetEnv( _cCodEmp, _cCodFil )
 		Else 
-			If Type("cEmpAnt") <> "C" .or. cEmpAnt <> _cCodEmp .or. (!Empty(_cCodFil) .And. cFilAnt <> _cCodFil)
+			If Type("cEmpAnt") <> "C" .or. Type("_cCodFil") <> "C" .or. cEmpAnt <> _cCodEmp .or. (!Empty(_cCodFil) .And. cFilAnt <> _cCodFil)
 				RpcClearEnv() 
 				RPCSetType(3) 
 				RpcSetEnv(_cCodEmp,_cCodFil,,,,GetEnvServer(),{ })

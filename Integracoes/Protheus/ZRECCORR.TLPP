@@ -88,7 +88,7 @@ EndIf
 _cNota		:= AllTrim(_oJson:GetJsonText("nota_fiscal"))  
 _cSerie		:= AllTrim(_oJson:GetJsonText("serie_nfe"))  
 //Gravar Log
-ZRESTPRVMonitor(If(_lRet,"1","0"), /*_cTab*/, _cNota+";"+_cSerie, /*_cMsgError*/, _dDataIni, _cHsIni, _oJson, /*_cMens*/, _cResp )
+ZRESTPRVMonitor(If(_lRet,"1","0"), /*_cTab*/, _cNota+";"+_cSerie, /*_cMsgError*/, _dDataIni, _cHsIni, _oJson, /*_cMens*/, _cResp, _cEmpFil )
 
 _cMsg := "FINALIZADO FUNCIONALIDADE ZRECCORR EM " + DtoC(Date()) + " as " + Time() 
 U_ZGenConOut( _cMsg, "ZRECCORR" )
@@ -750,10 +750,12 @@ Obs                     Para executar esta função é necessário ter cadastro na t
 =====================================================================================
 */
 
-Static Function	ZRESTPRVMonitor(_cSt, _cTab, _cDoc, _cErro, _dDataIni, _cHsIni, _xJson, _cMens, _cResp )	
+Static Function	ZRESTPRVMonitor(_cSt, _cTab, _cDoc, _cErro, _dDataIni, _cHsIni, _xJson, _cMens, _cResp, _cEmpFil )	
 Local _cProcesso	:= "CCE"			As Character
 Local _cUserName 	:= RetCodUsr()		AS Character   
 Local _cIdJson		:= ""				As Character
+Local _cEmpresa 	:= ""				As Character
+Local _cFilAtu  	:= ""				As Character
 
 Local _aCampos	 	:= {}				AS Array
 
@@ -771,13 +773,13 @@ Default _cHsIni		:= Time()
 Default _xJson		:= ""
 Default _cMens 		:= ""
 Default _cResp		:= ""
-
+Default _cEmpFil	:= ""
 
 	//Gravar informações recebidas 
 	If Len(_aMsgRet) > 0
 		_nErro		:= _aMsgRet[Len(_aMsgRet),1]
 		If _cSt == "1"   
-			_cErro  	:= "GERADO CARA DE CORRECAO COM SUCESSO"
+			_cErro  	:= "GERADO CARTA DE CORRECAO COM SUCESSO"
 			_cMens 		+= CRLF + _aMsgRet[Len(_aMsgRet),2]	
 		Else 
 			_cErro		+= CRLF + _aMsgRet[Len(_aMsgRet),2]
@@ -794,13 +796,27 @@ Default _cResp		:= ""
 		Endif 
 	Endif 
 
+	_cIdJson	:= "CCe_CAOA|"+_cDoc + "|"+ _cResp +"|"+AllTrim(Str(_nErro))+ "|"+ DtoS(Date())+SubsTr(Time(),1,2)+SubsTr(Time(),4,2) 
+	AAdd(_aCampos,{"Z1_IDJSON"	, _cIdJson 	, "id"   		})
+
 	//Se vir por job 
 	If _lJob
 		_cUserName := "CCe"+AllTrim(_cResp)
+		_nPosCpo 	:= At( "," , _cEmpFil )
+		If _nPosCpo <= 0 
+			//Verifica a existencia empresa, para não ficar retornando erro 5, valida se a tabela esta abertar
+			If Select("SM0") > 0
+				SM0->(DbSetOrder(1))  // M0_CODIGO + M0_CODFIL
+				SM0->(DbGotop())
+				_cEmpresa := SM0->M0_CODIGO
+				_cFilAtu  := SM0->M0_CODFIL
+			Endif
+		Else 
+			_cEmpresa := SubsTr( _cEmpFil , 1 , _nPosCpo - 1 )
+			_cFilAtu  := SubsTr( _cEmpFil , _nPosCpo + 1 )
+		Endif
 	Endif 
-	_cIdJson	:= "CCe_CAOA|"+_cDoc + "|"+ _cResp +"|"+AllTrim(Str(_nErro))+ "|"+ DtoS(Date())+SubsTr(Time(),1,2)+SubsTr(Time(),4,2) 
-	AAdd(_aCampos,{"Z1_IDJSON"	, _cIdJson 	, "id"   		})
-	//AAdd(_aCampos,{"Z1_PEDAUT"	, _cDoc 	, "ped autoware"   		})
+
 	//Funcionalidade encontra-se em ZWSRFUN
 	StartJob("U_CAOAGRVM",;
 				GetEnvServer(),;
@@ -819,8 +835,8 @@ Default _cResp		:= ""
 				_nErro,;					//Retorno código
 				_aCampos,;					//Campos pré definidos para gravar no SZ1 
 				_cMens,; 					//Mensagens referente processo campo memo
-				cEmpAnt,;					//Empresa posicionada
-				cFilAnt;					//Filial Posicionada
+				_cEmpresa,;					//Empresa posicionada
+				_cFilAtu;					//Filial Posicionada
 			)
 Return Nil
 
