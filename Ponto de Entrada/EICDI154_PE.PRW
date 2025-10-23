@@ -501,6 +501,11 @@ user function EICDI154
 						aTotImp[nZ] += &("SD1->" + aImp[nZ])
 					Next
 
+					RecLock("SD1", .F.)
+					SD1->D1_NFORI := ""
+					SD1->D1_SERIORI := ""
+					SD1->(MsUnLock())
+
 					SD1->(DBSkip())
 				End
 
