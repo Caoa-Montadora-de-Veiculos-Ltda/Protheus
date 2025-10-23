@@ -1726,7 +1726,7 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 		//_nValDup := ( Titulos em Aberto + Pedidos em Bo + (Em Reserva + Em faturamento + Em Separacao))
 		//Alterado conforme alinhamento com Zé e Reinaldo feito revitalizacao para validar somente quando for na Onda DAC 21/03/2023
 		//_nLcUsado := ( _aRetLc[03] + _aRetLc[04]  + _aRetLc[05] ) + (VS1->VS1_VTOTNF * (_nRedBO/100)) //************************************************ verificar avaliacao
-		_nLcUsado := ( _aRetLc[03] + _aRetLc[04]  + _aRetLc[05] ) - _aRetLc[06]  //retirar NCC caso exista pois é crédito cliente DAC 05/04/2023 
+		_nLcUsado := ( _aRetLc[03] + _aRetLc[04] + _aRetLc[05]) - _aRetLc[06] //retirar NCC caso exista pois é crédito cliente DAC 05/04/2023 
 		//DAC 06/12/2022
 		_nLimAvalia := SA1->A1_XLC - _nLcUsado 
 		//Quando for B.o. deduzu o valor pois ja somou no acumulado de B.o.
@@ -1750,7 +1750,7 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 		//DAC 20/03/2023
 		//neste caso tenho que somar o titulo para que tenha o valor do limite de crédito correto se passou pela linha acima existe valores ainda no limite que podem ou nao ser utilizados
 		//tenho que somar todo o processo pois tem que retornar como bloqueado fase 3 para verificar se pode utilizar parcial
-		ElseIf _nSalDiposnivel <= 0//(_nLcUsado + _nValTotPed) > SA1->A1_XLC   
+		ElseIf _nSalDiposnivel < 0//(_nLcUsado + _nValTotPed) > SA1->A1_XLC   
 			_cFaseRet 	:= "3"
 			Break
 		EndIf
