@@ -14,7 +14,7 @@
 /*
 =====================================================================================
 Programa.:              CMVAUT01
-Autor....:              CAOA - Projeto Implementa√ß√£o Montadora
+Autor....:              CAOA - Projeto ImplementaÁ„o Montadora
 Data.....:              
 Descricao / Objetivo:   Processa pedidos do Portal Autoware Veiculos
 Doc. Origem:            
@@ -68,7 +68,7 @@ WSSTRUCT PedidoVenda
 	WSDATA PedItem  	AS ARRAY OF	ItemPedido
 END WSSTRUCT
 
-WSSERVICE CMVAUT01 DESCRIPTION "WebServices de IntegraÔøΩÔøΩo Pedido Atacado Autoware"
+WSSERVICE CMVAUT01 DESCRIPTION "WebServices de Integraùùo Pedido Atacado Autoware"
 	WSDATA aDadosPed	As PedidoVenda
 	WSDATA aRetorno		As RetPedido
 	WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO	DESCRIPTION "Inclui um Pedido de Atacado"
@@ -77,9 +77,9 @@ ENDWSSERVICE
 /*
 =====================================================================================
 Programa.:              CMVAUT01
-Autor....:              CAOA - Projeto Implementa√ß√£o Montadora
+Autor....:              CAOA - Projeto ImplementaÁ„o Montadora
 Data.....:              
-Descricao / Objetivo:   Fun√ß√£o para executar manualmente
+Descricao / Objetivo:   FunÁ„o para executar manualmente
 Doc. Origem:            
 Solicitante:            
 Uso......:              
@@ -130,7 +130,7 @@ Return
 /*
 =====================================================================================
 Programa.:              CMVAUT01
-Autor....:              CAOA - Projeto Implementa√ß√£o Montadora
+Autor....:              CAOA - Projeto ImplementaÁ„o Montadora
 Data.....:              
 Descricao / Objetivo:   M?todo principal do WebService
 Doc. Origem:            
@@ -145,8 +145,8 @@ WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO WSRECEIVE aDadosPed WSSEND aRetorno WSSE
 	Local   aITEM     := {}
 	Local   aRec      := {}
 	Local   nI        := 0
-	Local   _cEmpresa := "01"   // C√≥digo da Empresa que deseja manipular
-	Local   _cFilial  := "2010022001"   // C√≥digo da Filial que deseja manipular
+	Local   _cEmpresa := "01"   // CÛdigo da Empresa que deseja manipular
+	Local   _cFilial  := "2010022001"   // CÛdigo da Filial que deseja manipular
 	
 	Private cError    := ""
 	Private bError    := ErrorBlock({ |oError| cError := oError:Description})
@@ -163,9 +163,9 @@ WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO WSRECEIVE aDadosPed WSSEND aRetorno WSSE
 
 	Begin Sequence
 
-		/*Luiz Ferreira Altera√ß√£o para entrar na fun√ß√£o
-		Caso a Fun√ß√£o de consistencia retorno .T. quer dizer que ja houve integra√ß√£o do pedido autoware 
-		neste cen√°ria ir√° retornar mensagem para o usu√°rio informando que o pedido ja foi incluido
+		/*Luiz Ferreira AlteraÁ„o para entrar na funÁ„o
+		Caso a FunÁ„o de consistencia retorno .T. quer dizer que ja houve integraÁ„o do pedido autoware 
+		neste cen·ria ir· retornar mensagem para o usu·rio informando que o pedido ja foi incluido
 		*/
 		aRet := U_zVerifPed( ::aDadosPed:PedCab ,  ::aDadosPed:PedItem)
 		
@@ -226,7 +226,7 @@ WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO WSRECEIVE aDadosPed WSSEND aRetorno WSSE
 
 	ErrorBlock(bError)
 	
-	//Se houve erro, ser√° mostrado ao usu√°rio
+	//Se houve erro, ser· mostrado ao usu·rio
 	If !Empty(cError)
 		::aRetorno:cdPedido1 := aRet[1]
 		::aRetorno:cdRetorno := aRet[2]
@@ -242,7 +242,7 @@ Return .T.
 /*
 =====================================================================================
 Programa.:              zProcWS
-Autor....:              CAOA - Projeto Implementa√ß√£o Montadora
+Autor....:              CAOA - Projeto ImplementaÁ„o Montadora
 Data.....:              
 Descricao / Objetivo:   Processa o Recebimento do WS
 Doc. Origem:            
@@ -297,9 +297,9 @@ Static Function zProcWS(aParam1,aParam2)
 
 	Conout("[ CMVAUT01 ] - ABRINDO A EMPRESA: " + DTOC(dDATABASE) + " - " + TIME() )
 	
-	cOper1  := SuperGetMV("CAOA_OPER1",.F.,'92' ) //tipo de operaÔøΩÔøΩo Pedidos em geral
-	cOper2  := SuperGetMV("CAOA_OPER2",.F.,'93' ) //tipo de operaÔøΩÔøΩo Pedidos esÔøΩcificos
-	cTes    := SuperGetMV("CAOA_TESPD",.F.,'501') // TES padrÔøΩo para caso nÔøΩo tenha o Tipo de OperaÔøΩÔøΩo.
+	cOper1  := SuperGetMV("CAOA_OPER1",.F.,'92' ) //tipo de operaùùo Pedidos em geral
+	cOper2  := SuperGetMV("CAOA_OPER2",.F.,'93' ) //tipo de operaùùo Pedidos esùcificos
+	cTes    := SuperGetMV("CAOA_TESPD",.F.,'501') // TES padrùo para caso nùo tenha o Tipo de Operaùùo.
 	
 	If !( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 		Conout("[ CMVAUT01 ] - ERRO NA ABERTURA DA EMPRESA: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
@@ -419,7 +419,7 @@ Static Function zProcWS(aParam1,aParam2)
 		Next nI
 	Next nX
 
-	dEmis := Ctod(cWSDtPed)     //Monta data de emiss√£o  
+	dEmis := Ctod(cWSDtPed)     //Monta data de emiss„o  
 
 	Aadd(aCabec,{"VRJ_FILIAL"   ,cWsFILIAL  ,Nil})
 	Aadd(aCabec,{"VRJ_PEDCOM"   ,cWSPedido  ,Nil})
@@ -461,7 +461,7 @@ Return {cWSPedido,"1","Pedido Cadastrado com Sucesso",VRJ->VRJ_PEDIDO}
 /*
 =====================================================================================
 Programa.:              zGravaPed
-Autor....:              CAOA - Projeto Implementa√ß√£o Montadora
+Autor....:              CAOA - Projeto ImplementaÁ„o Montadora
 Data.....:              
 Descricao / Objetivo:   Grava o pedido
 Doc. Origem:            
@@ -486,7 +486,10 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 	Local   cStartPath    := GetSrvProfString("Startpath", "\")
 	Local   cLog          := ""
 	Local   cPedAuto      := ""
+	Local 	lIncPed 	  := .T.
 	Local   _nLock        := 0
+	Local   _nLockSb2     := 0
+	Local 	aRecSB2		  := {}
 	
 	Private oModel        := nil
 	Private oModelVRK     := nil
@@ -594,7 +597,7 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 
 					cNumPed := GetSxeNum("SC5","C5_NUM")
 
-					WHILE ExistCpo("SC5", cNumPed , 1)   //Valido se a numera√ß√£o j√° existe para evitar que use uma chave que j√° existe
+					WHILE ExistCpo("SC5", cNumPed , 1)   //Valido se a numeraÁ„o j· existe para evitar que use uma chave que j· existe
 						SC5->(ConfirmSX8())
 						cNumPed := GetSxeNum("SC5","C5_NUM")
 					END
@@ -624,6 +627,7 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 
 					lIncPed := .T.
 					aItePed := {}
+					aRecSB2	:= {}
 					While (cTmpAlias)->(!Eof())
 						cPedAuto := Alltrim( (cTmpAlias)->VRJ_PEDCOM )
 						cCorInt  := Posicione("VX5", 1, xFilial("VX5") + "066" + (cTmpAlias)->VRK_CORINT, "VX5_DESCRI")
@@ -644,12 +648,10 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 						SB1->(DbSetOrder(1))
 						SB1->(MsSeek(xFilial("SB1") + cProduto))
 
-						//Valida se o SB2 est√° bloqueado por outro processo
-						If !fLibSB2(SB1->B1_COD, SB1->B1_LOCPAD)
-							cErro += "Produto " + cProduto + " em Atualizacao no ERP por outro usuario (SB2 bloqueado), reenviar a integracao" + CRLF
-							lIncPed := .F.
-							exit
-						EndIf
+						SB2->(DbSetOrder(1)) //B2_FILIAL+B2_COD+B2_LOCAL
+    					If SB2->(MsSeek(xFilial("SB2") + SB1->B1_COD, SB1->B1_LOCPAD ))
+        					Aadd( aRecSB2,  SB2->(Recno())		) //Guarda o recno da SB2 para verificar lock
+    					EndIf
 
 						Aadd(aLinha, {"C6_ITEM"   , Right((cTmpAlias)->VRK_ITEPED, 2), Nil})
 						Aadd(aLinha, {"C6_PRODUTO", cProduto                         , Nil})
@@ -680,9 +682,28 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 						Aadd(aLinha, {"C6_XVLRVDA", (cTmpAlias)->VRK_VALVDA          , Nil})
 						Aadd(aLinha, {"C6_XBASST" , (cTmpAlias)->VRK_XBASST          , Nil})
 						Aadd(aItePed,  aLinha )
+
 						
 						(cTmpAlias)->(DbSkip())
 					End
+
+					 //Verifica Lock SB2
+					_nLockSb2 := 0
+					If !Empty(aRecSB2)
+
+						For _nLockSb2 := 1 To 10
+							If U_ZGENLOCK("","SB2" ,aRecSB2) // Se encontrar lock na SB2
+								lIncPed := .F.
+								Conout("[ CMVAUT01 ] Tentando lockar SB2  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+							Else
+								lIncPed :=.T.
+								Exit
+							EndIf
+							Sleep( 5000 ) // Para o processamento por 5 segundo
+							_nLockSb2++
+						Next
+
+					EndIf
 
 					If !lIncPed
 						Conout(cErro)
@@ -692,6 +713,7 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 						MemoWrite("\autoware\" + cPedAuto + ".Log", cErro)
 						DisarmTransaction()
 					Else
+
 						Conout("[ CMVAUT01 ] INICIO - Gravacao Pedido SigaFAT - MSExecAuto(MATA410) -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
 
 						cTipErro    := "1"
@@ -904,7 +926,7 @@ User Function zVerifPed(aParam1,aParam2)
 			SZ1->(ConfirmSX8())
 		EndIf
 		dData   := Date() //dDatabase
-		cUser   := RetCodUsr()//PswRet()[1][2] Troca para Codigo do Usuario, quando n√≥o tem login aparesenta erro
+		cUser   := RetCodUsr()//PswRet()[1][2] Troca para Codigo do Usuario, quando nÛo tem login aparesenta erro
 
 		RecLock("SZ1", lInclui)
 			if lInclui
@@ -1006,7 +1028,7 @@ Valida se o registro SB2 do produto esta disponivel para alteracao.
 Static Function fLibSB2(cProd, cLocal)
 
     Local   nTentaB2  := 0
-    Local   nLimTenta := SuperGetMV("CA_VEILB2", .F., 4) //ParÔøΩmetro para definir o limite de tentativas
+    Local   nLimTenta := SuperGetMV("CA_VEILB2", .F., 4) //Parùmetro para definir o limite de tentativas
     Local   lSB2Lib   := .F.
 
     Default cProd     := CriaVar("B2_COD"  )
