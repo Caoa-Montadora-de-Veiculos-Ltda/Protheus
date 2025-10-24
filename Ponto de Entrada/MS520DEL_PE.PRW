@@ -97,7 +97,7 @@ Local _lRet 		:= .F.									As Logical
     	    MsgStop("TCSQLError() " + TCSQLError(), "Erro atualizacao VRK")                                    
     	EndIf
 
-		if U_fPedZero(SC6->C6_PEDCLI, SC6->C6_XIDITEM)
+		if U_fPedZero(SC6->C6_PEDCLI, SC6->C6_XIDITEM, SC6->C6_CLI, SC6->C6_LOJA)
 			_cQuery := ""
 			_cQuery += " UPDATE "+RetSqlName("VRJ")
 			_cQuery += " SET VRJ_STATUS = 'A' ,"

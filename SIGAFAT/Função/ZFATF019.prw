@@ -3593,13 +3593,21 @@ Descricao / Objetivo:  Verifico se tem itens pendentes no pedido
                         Ajuste para verificar IDItem
 =======================================================================================
 */
-User Function fPedZero(cPed, _xIdItem)
-Local cQuery        := ""                       As Character
-Local cTabela       := GetNextAlias()           As Character
-Local lRet          := .F.                      As Logical
+User Function fPedZero( _cPed, _xIdItem, _cCodCli, _cLoja)
+Local _cAliasPesq	:= GetNextAlias()						As Character
+//Local cQuery        := ""                                   As Character
+Local _cWhereVRK    := ""                                   As Character
+Local _cWhereVRJ    := ""                                   As Character
 
+Local _nTotalFat    := 0                                    As numeric
+
+Local _lRet         := .T.                                  As Logical
+
+Default _cPed       := ""
 Default _xIdItem    := ""
-
+Default _cCodCli    := ""
+Default _cLoja      := ""
+/*
     cQuery += "  Select    SUM(TOTAL) as TOTAL, "
     cQuery += "            SUM(TFAT)  as TFAT, "
     cQuery += "            SUM(TPED)  as TPED "
@@ -3629,14 +3637,83 @@ Default _xIdItem    := ""
     cQuery += " ) "
     cQuery := ChangeQuery(cQuery)
     DbUseArea(.T.,"TOPCONN",TCGENQRY(,,cQuery),cTabela,.T.,.T.)
-
     If (cTabela)->(!EOF())
         lRet := (cTabela)->TFAT == 0
     endIf
     If Select(cTabela) > 0
         (cTabela)->(DbCloseArea())
     endif
-Return lRet
+*/
+    //GAP228 -  Integração Faturamento Autoware 	- DAC Denilso
+    _cWhereVRK := ""
+    If !Empty(_xIdItem) 
+		//isto porque anteriormente estava definido como numerico passando a caravter necessário avaliar pois esta sendo testado em varios ambientes
+        If ValType(VRK->VRK_XID) == "C" 
+		    _cWhereVRK += "     AND VRK.VRK_XID  = '" + _xIdItem +"' "
+        Else 
+            If ValType(_xIdItem) == "N"
+                _xIdItem := AllTrim(Str(_xIdItem))
+            Endif 
+            _cWhereVRK += "     AND VRK.VRK_XID  = " + _xIdItem+" "
+        Endif 
+    Endif 
+	_cWhereVRK := "%"+_cWhereVRK+"%"
+
+    _cWhereVRJ := ""
+    If !Empty(_cCodCli)
+        _cWhereVRJ += "     AND VRJ.VRJ_CODLI  = '" + _cCodCli+"' "
+    Endif 
+    If !Empty(_cLoja)
+        _cWhereVRJ += "     AND VRJ.VRJ_LOJA  = '" + _cLoja+"' "
+    Endif 
+	_cWhereVRJ := "%"+_cWhereVRJ+"%"
+
+
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
+        %NoParser%
+        WITH PEDIDOS AS  (  SELECT COALESCE(COUNT(VRK.VRK_PEDIDO),0) AS NTOTAL
+		                    FROM %Table:VRJ% VRJ
+				            JOIN VRK010 VRK
+					            ON 	VRK.%notDel%	 
+			                    AND VRK.VRK_FILIAL = %xFilial:VRK%
+                                AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO
+                                %Exp:_cWhereVRK%
+		                    WHERE   VRJ.%notDel%	 
+			                    AND VRJ.VRJ_FILIAL = %xFilial:VRJ%
+			                    AND VRJ.VRJ_PEDCOM = %Exp:_cPed% 
+                                AND VRK_ITEPED     <> ' '
+                                %Exp:_cWhereVRK%
+		                )
+        , FATURA    AS  (   SELECT COALESCE(COUNT(VRK.VRK_PEDIDO),0) AS NTOTALFAT
+		                    FROM %Table:VRJ% VRJ
+				            JOIN VRK010 VRK
+					            ON 	VRK.%notDel%	 
+			                    AND VRK.VRK_FILIAL = %xFilial:VRK%
+                                AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO
+                                %Exp:_cWhereVRK%
+					            AND VRK.VRK_ITETRA <> ' '
+		                    WHERE   VRJ.%notDel%	 
+			                    AND VRJ.VRJ_FILIAL = %xFilial:VRJ%
+			                    AND VRJ.VRJ_PEDCOM = %Exp:_cPed% 
+                                AND VRJ.VRJ_CODCLI <> ' '
+                                %Exp:_cWhereVRJ%
+		                )
+        SELECT  PEDIDOS.NTOTAL
+                , FATURA.NTOTALFAT
+        FROM    PEDIDOS
+                , FATURA   
+	EndSql
+    If  (_cAliasPesq)->(!Eof())
+        _nTotalFat := (_cAliasPesq)->NTOTALFAT
+    Endif     
+    
+    _lRet := _nTotalFat == 0
+
+If Select(_cAliasPesq) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif
+Return _lRet
 
 /*
 =======================================================================================

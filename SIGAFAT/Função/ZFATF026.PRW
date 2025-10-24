@@ -1120,7 +1120,7 @@ Begin Sequence
 				Endif 
 			Endif 		
 			//Verifica se possui status abertos e ou faturados ZFAT019
-			if U_fPedZero(SC6->C6_PEDCLI, SC6->C6_XIDITEM)
+			if U_fPedZero(SC6->C6_PEDCLI, SC6->C6_XIDITEM, SC6->C6_CLI, SC6->C6_LOJA)
 				_cQuery := ""
 				_cQuery += " UPDATE "+RetSqlName("VRJ")
 				_cQuery += " SET VRJ_STATUS = 'A' ,"
