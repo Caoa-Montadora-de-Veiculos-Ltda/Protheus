@@ -109,7 +109,7 @@ User Function CMVAUT01(aCabPed,aITEM)
 	EndIf
 
 	if Len(aCabPed) > 0 .and. len(aITEM) > 0
-		aRet := zProcWS (aCabPed,  aITEM  )
+		aRet := U_ZPROCWS(aCabPed,  aITEM  )
 	EndIf
 
 	U_CAOA_MONITOR( xFilial("SZ1")  ,aRet[02],'001','002',aRet[03], '2010022001-'+aRet[01]+'-'+aRet[04] ,'0','' ,0)
@@ -185,7 +185,7 @@ WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO WSRECEIVE aDadosPed WSSEND aRetorno WSSE
 				Aadd(aITEM, aRec)
 			Next NI
 
-			aRet :=  zProcWS({;
+			aRet :=  U_ZPROCWS({;
 							::aDadosPed:PedCab:Filial              ,;
 							::aDadosPed:PedCab:cdCondicaoPagamento ,;
 							::aDadosPed:PedCab:cdMarca             ,;
@@ -241,7 +241,7 @@ WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO WSRECEIVE aDadosPed WSSEND aRetorno WSSE
 Return .T.
 /*
 =====================================================================================
-Programa.:              zProcWS
+Programa.:              U_ZPROCWS
 Autor....:              CAOA - Projeto Implementação Montadora
 Data.....:              
 Descricao / Objetivo:   Processa o Recebimento do WS
@@ -251,7 +251,7 @@ Uso......:
 Obs......:
 =====================================================================================
 */
-Static Function zProcWS(aParam1,aParam2)
+User Function ZPROCWS(aParam1,aParam2)
 
 	Local aDadosCab     := aParam1
 	Local cCodCli       := ""
