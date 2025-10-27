@@ -93,7 +93,7 @@ DbSelectArea("SB1")
 If lNoMBrowse
 	If ( nOpc <> 0 ) .And. !Deleted()
 		bBlock := &( "{ |a,b,c,d,e| " + aRotina[ nOpc,2 ] + "(a,b,c,d,e) }" )
-		Eval( bBlock, Alias(), (Alias())->(Recno()),nOpc)
+		Eval( bBlock, Alias(), SB1->(Recno()),nOpc) //(Alias())->(Recno()),nOpc)
 	EndIf
 Else
 	mBrowse( 6, 1,22,75,"SB1")
@@ -748,7 +748,7 @@ Static Function OC024Atu(lAtuPar)
 		Next nCont
 	EndIf
 	//
-
+	dbSelectArea("SB1") // GAP474 - Garantir que a area SB1 esteja selecionada. Estava dando errorlog ao entrar na tela.
 	SB1->(dbSetOrder(1))
 	SB1->(MsSeek(xFilial("SB1") + M->P024B1COD))
 
