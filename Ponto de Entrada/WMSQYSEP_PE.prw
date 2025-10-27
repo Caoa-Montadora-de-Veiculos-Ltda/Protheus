@@ -17,7 +17,7 @@ User Function WMSQYSEP()
     Local cPrdOri   := PARAMIXB[4]
     Local cLoteCtl  := PARAMIXB[5]
     Local cNumLote  := PARAMIXB[6]
-    Local lCnsPkgFut:= PARAMIXB[7]
+    //Local lCnsPkgFut:= PARAMIXB[7]
     Local cQuery    := ""
     Local cAliasD14 := ""
     Local aTamSX3   := TamSx3("D14_QTDEST")
@@ -70,15 +70,15 @@ User Function WMSQYSEP()
 
     // Se foi informado endereço, lote e/ou sublote na inclusão do pedido
     If !Empty(cEndereco)
-    cQuery +=  CRLF + "   AND D14.D14_ENDER  = '"+cEndereco+"'"
+        cQuery +=  CRLF + "   AND D14.D14_ENDER  = '"+cEndereco+"'"
     EndIf
 
     If !Empty(cLoteCtl)
-    cQuery +=  CRLF + "   AND D14.D14_LOTECT = '"+cLoteCtl+"'"
+        cQuery +=  CRLF + "   AND D14.D14_LOTECT = '"+cLoteCtl+"'"
     EndIf
 
     If !Empty(cNumLote)
-    cQuery +=  CRLF + "   AND D14.D14_NUMLOT = '"+cNumLote+"'"
+        cQuery +=  CRLF + "   AND D14.D14_NUMLOT = '"+cNumLote+"'"
     EndIf
 
     cQuery +=  CRLF + "   AND (D14.D14_QTDEST-(D14.D14_QTDEMP+D14.D14_QTDBLQ)) > 0"
