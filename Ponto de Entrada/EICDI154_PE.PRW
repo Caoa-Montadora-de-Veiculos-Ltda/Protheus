@@ -222,6 +222,8 @@ user function EICDI154
 			Work1->(DBSETORDER(7))
 			Work1->(dbGoTop())
 
+			MemoWrite("c:\temp\EICDI154_QuebraNota.log", cLog)
+
 			RestArea(aAreaSW8)
 
 		Case cParam == "GRAVA_SWN_EI2"
@@ -334,7 +336,7 @@ user function EICDI154
 					lQuebra:= .T.
 					If ZZ8->ZZ8_QBNF = "5"
 						cTpQbr  := "X"
-						cCpoind := "WN_XCONT+WV_XCASE"
+						cCpoind := "WV_XCONT+WV_XCASE"
 					Else
 						cTpQbr  := "C"
 						cCpoInd := "WKFORN" + If(EICLoja(), "+WKLOJA", "") + "+WK_CFO+WKACMODAL+WK_OPERACA+WV_XCONT+WV_XVIN"
@@ -370,10 +372,16 @@ user function EICDI154
 				lQuebrou_NF := .F.
 				IF nItem >= GetMV("MV_NUMITEN")
 					lQuebrou_NF := .T.
+					cCaseQbr    := Work1->(WV_XCONT+WV_XCASE)
+					IF !EMPTY(CNUMERO)
+						cNumero          := NxtSx5Nota(cSerie, .T., GetNewPar("MV_TPNRNFS","1"))
+						WORK1->WK_NFE    := CNUMERO
+						WORK1->WK_SE_NFE := CSERIE
+					endif						
 				Else
-					cChaveAtu := &("Work1->(WN_XCONT+WV_XCASE)")
+					cChaveAtu := Work1->(WV_XCONT+WV_XCASE)
 					If cChaveAtu != cCaseQbr
-						cCaseQbr    := Work1->WN_XCONT + Work1->WV_XCASE
+						cCaseQbr := Work1->(WV_XCONT+WV_XCASE)
 						IF !EMPTY(CNUMERO)
 							cNumero          := NxtSx5Nota(cSerie, .T., GetNewPar("MV_TPNRNFS","1"))
 							WORK1->WK_NFE    := CNUMERO
