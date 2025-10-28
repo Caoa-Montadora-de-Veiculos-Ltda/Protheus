@@ -11,10 +11,12 @@
 #Include "FWFilter.Ch"
 #Include "FWMVCDEF.CH"
 
+#define SOAPNAME "[ CMVAUT01 V1.02]"
+
 /*
 =====================================================================================
 Programa.:              CMVAUT01
-Autor....:              CAOA - Projeto Implementa√ß√£o Montadora
+Autor....:              CAOA - Projeto ImplementaÁ„o Montadora
 Data.....:              
 Descricao / Objetivo:   Processa pedidos do Portal Autoware Veiculos
 Doc. Origem:            
@@ -68,7 +70,7 @@ WSSTRUCT PedidoVenda
 	WSDATA PedItem  	AS ARRAY OF	ItemPedido
 END WSSTRUCT
 
-WSSERVICE CMVAUT01 DESCRIPTION "WebServices de IntegraÔøΩÔøΩo Pedido Atacado Autoware"
+WSSERVICE CMVAUT01 DESCRIPTION "WebServices de Integraùùo Pedido Atacado Autoware"
 	WSDATA aDadosPed	As PedidoVenda
 	WSDATA aRetorno		As RetPedido
 	WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO	DESCRIPTION "Inclui um Pedido de Atacado"
@@ -77,9 +79,9 @@ ENDWSSERVICE
 /*
 =====================================================================================
 Programa.:              CMVAUT01
-Autor....:              CAOA - Projeto Implementa√ß√£o Montadora
+Autor....:              CAOA - Projeto ImplementaÁ„o Montadora
 Data.....:              
-Descricao / Objetivo:   Fun√ß√£o para executar manualmente
+Descricao / Objetivo:   FunÁ„o para executar manualmente
 Doc. Origem:            
 Solicitante:            
 Uso......:              
@@ -105,11 +107,11 @@ User Function CMVAUT01(aCabPed,aITEM)
 			RpcClearEnv()
 			Return
 		EndIf
-		Conout("[ CMVAUT01 ] - Empresa: " + AllTrim(_aMatriz[1]) + " - Filial: " + AllTrim(_aMatriz[2])  +" - " + DTOC(dDATABASE) + " - " + TIME() )
+		Conout(""+ SOAPNAME + " - Empresa: " + AllTrim(_aMatriz[1]) + " - Filial: " + AllTrim(_aMatriz[2])  +" - " + DTOC(dDATABASE) + " - " + TIME() )
 	EndIf
 
 	if Len(aCabPed) > 0 .and. len(aITEM) > 0
-		aRet := U_ZPROCWS(aCabPed,  aITEM  )
+		aRet := zProcWS (aCabPed,  aITEM  )
 	EndIf
 
 	U_CAOA_MONITOR( xFilial("SZ1")  ,aRet[02],'001','002',aRet[03], '2010022001-'+aRet[01]+'-'+aRet[04] ,'0','' ,0)
@@ -130,7 +132,7 @@ Return
 /*
 =====================================================================================
 Programa.:              CMVAUT01
-Autor....:              CAOA - Projeto Implementa√ß√£o Montadora
+Autor....:              CAOA - Projeto ImplementaÁ„o Montadora
 Data.....:              
 Descricao / Objetivo:   M?todo principal do WebService
 Doc. Origem:            
@@ -145,8 +147,8 @@ WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO WSRECEIVE aDadosPed WSSEND aRetorno WSSE
 	Local   aITEM     := {}
 	Local   aRec      := {}
 	Local   nI        := 0
-	Local   _cEmpresa := "01"   // C√≥digo da Empresa que deseja manipular
-	Local   _cFilial  := "2010022001"   // C√≥digo da Filial que deseja manipular
+	Local   _cEmpresa := "01"   // CÛdigo da Empresa que deseja manipular
+	Local   _cFilial  := "2010022001"   // CÛdigo da Filial que deseja manipular
 	
 	Private cError    := ""
 	Private bError    := ErrorBlock({ |oError| cError := oError:Description})
@@ -163,9 +165,9 @@ WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO WSRECEIVE aDadosPed WSSEND aRetorno WSSE
 
 	Begin Sequence
 
-		/*Luiz Ferreira Altera√ß√£o para entrar na fun√ß√£o
-		Caso a Fun√ß√£o de consistencia retorno .T. quer dizer que ja houve integra√ß√£o do pedido autoware 
-		neste cen√°ria ir√° retornar mensagem para o usu√°rio informando que o pedido ja foi incluido
+		/*Luiz Ferreira AlteraÁ„o para entrar na funÁ„o
+		Caso a FunÁ„o de consistencia retorno .T. quer dizer que ja houve integraÁ„o do pedido autoware 
+		neste cen·ria ir· retornar mensagem para o usu·rio informando que o pedido ja foi incluido
 		*/
 		aRet := U_zVerifPed( ::aDadosPed:PedCab ,  ::aDadosPed:PedItem)
 		
@@ -185,7 +187,7 @@ WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO WSRECEIVE aDadosPed WSSEND aRetorno WSSE
 				Aadd(aITEM, aRec)
 			Next NI
 
-			aRet :=  U_ZPROCWS({;
+			aRet :=  zProcWS({;
 							::aDadosPed:PedCab:Filial              ,;
 							::aDadosPed:PedCab:cdCondicaoPagamento ,;
 							::aDadosPed:PedCab:cdMarca             ,;
@@ -226,7 +228,7 @@ WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO WSRECEIVE aDadosPed WSSEND aRetorno WSSE
 
 	ErrorBlock(bError)
 	
-	//Se houve erro, ser√° mostrado ao usu√°rio
+	//Se houve erro, ser· mostrado ao usu·rio
 	If !Empty(cError)
 		::aRetorno:cdPedido1 := aRet[1]
 		::aRetorno:cdRetorno := aRet[2]
@@ -236,13 +238,13 @@ WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO WSRECEIVE aDadosPed WSSEND aRetorno WSSE
 		U_zSZ1STS(aRet[1], "")
 		U_CAOA_MONITOR(xFilial('SZ1'), aRet[02], '001', '002', cError, ::aDadosPed:PedCab:Filial + aRet[01] + '-' + aRet[04], '0', '', 0)
 
-		Conout("[ CMVAUT01 ] : " + cError)
+		Conout(""+ SOAPNAME + " : " + cError)
 	EndIf
 Return .T.
 /*
 =====================================================================================
-Programa.:              U_ZPROCWS
-Autor....:              CAOA - Projeto Implementa√ß√£o Montadora
+Programa.:              zProcWS
+Autor....:              CAOA - Projeto ImplementaÁ„o Montadora
 Data.....:              
 Descricao / Objetivo:   Processa o Recebimento do WS
 Doc. Origem:            
@@ -251,7 +253,7 @@ Uso......:
 Obs......:
 =====================================================================================
 */
-User Function ZPROCWS(aParam1,aParam2)
+Static Function zProcWS(aParam1,aParam2)
 
 	Local aDadosCab     := aParam1
 	Local cCodCli       := ""
@@ -295,29 +297,29 @@ User Function ZPROCWS(aParam1,aParam2)
 	Private cTipErro    := "0"
 	Private cPedido     := ""
 
-	Conout("[ CMVAUT01 ] - ABRINDO A EMPRESA: " + DTOC(dDATABASE) + " - " + TIME() )
+	Conout(""+ SOAPNAME + " - ABRINDO A EMPRESA: " + DTOC(dDATABASE) + " - " + TIME() )
 	
-	cOper1  := SuperGetMV("CAOA_OPER1",.F.,'92' ) //tipo de operaÔøΩÔøΩo Pedidos em geral
-	cOper2  := SuperGetMV("CAOA_OPER2",.F.,'93' ) //tipo de operaÔøΩÔøΩo Pedidos esÔøΩcificos
-	cTes    := SuperGetMV("CAOA_TESPD",.F.,'501') // TES padrÔøΩo para caso nÔøΩo tenha o Tipo de OperaÔøΩÔøΩo.
+	cOper1  := SuperGetMV("CAOA_OPER1",.F.,'92' ) //tipo de operaùùo Pedidos em geral
+	cOper2  := SuperGetMV("CAOA_OPER2",.F.,'93' ) //tipo de operaùùo Pedidos esùcificos
+	cTes    := SuperGetMV("CAOA_TESPD",.F.,'501') // TES padrùo para caso nùo tenha o Tipo de Operaùùo.
 	
 	If !( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-		Conout("[ CMVAUT01 ] - ERRO NA ABERTURA DA EMPRESA: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
+		Conout(""+ SOAPNAME + " - ERRO NA ABERTURA DA EMPRESA: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
 	Else
-		Conout("[ CMVAUT01 ] - EMPRESA ABERTA COM SUCESSO: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
+		Conout(""+ SOAPNAME + " - EMPRESA ABERTA COM SUCESSO: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
 	EndIf
 
-	Conout("[ CMVAUT01 ] - Processando Pedido: " + AllTrim(cWSPedido) +" - INICIO -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
+	Conout(""+ SOAPNAME + " - Processando Pedido: " + AllTrim(cWSPedido) +" - INICIO -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
 
 	_lRetPed := zBuscaPed(cWSPedido)
 	If _lRetPed
-		Conout("[ CMVAUT01 ] - Pedido: " + AllTrim(cWSPedido) + " - Pedido ja incluido: " + AllTrim(cWSPedido)  +" -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+		Conout(""+ SOAPNAME + " - Pedido: " + AllTrim(cWSPedido) + " - Pedido ja incluido: " + AllTrim(cWSPedido)  +" -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
 		U_zSZ1STS(cWSPedido , cWSCNPJ ,"1" )
 		Return {cWSPedido,"0",AllTrim(cWSPedido)+" - Pedido ja incluido.",cPedido}
 	EndIf
 
 	If Empty(cWSMarca)
-		Conout("[ CMVAUT01 ] - Pedido: " + AllTrim(cWSPedido) + " - Marca nao informada: " + AllTrim(cWSMarca)  + " -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+		Conout(""+ SOAPNAME + " - Pedido: " + AllTrim(cWSPedido) + " - Marca nao informada: " + AllTrim(cWSMarca)  + " -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
 		U_zSZ1STS(cWSPedido,cWSCNPJ)
 		Return {cWSPedido,"0",AllTrim(cWSMarca)+" - Marca nao informada.",cPedido}
 	EndIf
@@ -327,12 +329,12 @@ User Function ZPROCWS(aParam1,aParam2)
 		cCodCli := SA1->A1_COD
 		cLjCli  := SA1->A1_LOJA
 		if SA1->A1_MSBLQL == '1'
-			Conout("[ CMVAUT01 ] - Pedido: " + AllTrim(cWSPedido) + " - Cliente Bloqueado: " + AllTrim(cWSCNPJ)  +" -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
+			Conout(""+ SOAPNAME + " - Pedido: " + AllTrim(cWSPedido) + " - Cliente Bloqueado: " + AllTrim(cWSCNPJ)  +" -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
 			U_zSZ1STS(cWSPedido,cWSCNPJ)
 			Return {cWSPedido,"0","Cliente Bloqueado: " + cWSCNPJ , "" }
 		Endif
 	Else
-		Conout("[ CMVAUT01 ] - Pedido: " + AllTrim(cWSPedido) + " - Cliente nao cadastrado: " + AllTrim(cWSCNPJ)  +" -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
+		Conout(""+ SOAPNAME + " - Pedido: " + AllTrim(cWSPedido) + " - Cliente nao cadastrado: " + AllTrim(cWSCNPJ)  +" -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
 		U_zSZ1STS(cWSPedido,cWSCNPJ)
 		Return {cWSPedido,"0","Cliente nao cadastrado: " + cWSCNPJ , ""}
 	EndIf
@@ -355,7 +357,7 @@ User Function ZPROCWS(aParam1,aParam2)
 
 		For nI := 1 To nWSQuant
 
-			Conout("[ CMVAUT01 ] - Processando Pedido: " + AllTrim(cWSPedido) +" - Antes de Buscar Modelo -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
+			Conout(""+ SOAPNAME + " - Processando Pedido: " + AllTrim(cWSPedido) +" - Antes de Buscar Modelo -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
 
 			aLinha    := {} 
 			cTesFinal := ""
@@ -364,21 +366,21 @@ User Function ZPROCWS(aParam1,aParam2)
 			_cProduto := " "
 			_cProduto := zBuscaModelo( AllTrim(cWSMarca), AllTrim(cWSModelo), AllTrim(cWSModCom), cWSPedido )
 			If Empty(_cProduto)
-				Conout("[ CMVAUT01 ] - Pedido: " + AllTrim(cWSPedido) + " - Modelo/Modelo Comercial nao encontrado - Modelo: " + AllTrim(cWSModelo) + " | Modelo Comercial: " + AllTrim(cWSModCom) + " -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+				Conout(""+ SOAPNAME + " - Pedido: " + AllTrim(cWSPedido) + " - Modelo/Modelo Comercial nao encontrado - Modelo: " + AllTrim(cWSModelo) + " | Modelo Comercial: " + AllTrim(cWSModCom) + " -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
 				U_zSZ1STS(cWSPedido,cWSCNPJ)
 				Return {cWSPedido,"0", AllTrim(cWSModelo) + " | " + AllTrim(cWSModCom) + " Modelo/Modelo Comercial nao encontrado.",""}
 			EndIf
 
 			VVR->(DbSetOrder(2)) 
 			If VVR->(!MsSeek(xFilial("VVR")+cWSMarca+cWSLinha ))
-				Conout("[ CMVAUT01 ] - Pedido: " + AllTrim(cWSPedido) + " - Linha nao cadastrada: " + AllTrim(cWSLinha) + " -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+				Conout(""+ SOAPNAME + " - Pedido: " + AllTrim(cWSPedido) + " - Linha nao cadastrada: " + AllTrim(cWSLinha) + " -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
 				U_zSZ1STS(cWSPedido,cWSCNPJ)
 				Return {cWSPedido,"0",AllTrim(cWSLinha)+" Linha nao cadastrada.",""}
 			EndIf
 
 			VX5->(DbSetOrder(1)) 
 			If VX5->(!MsSeek(xFilial("VX5")+'067'+cWSCorExt ))
-				Conout("[ CMVAUT01 ] - Pedido: " + AllTrim(cWSPedido) + " - Cor externa nao cadastrada: " + AllTrim(cWSCorExt) + " -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+				Conout(""+ SOAPNAME + " - Pedido: " + AllTrim(cWSPedido) + " - Cor externa nao cadastrada: " + AllTrim(cWSCorExt) + " -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
 				U_zSZ1STS(cWSPedido,cWSCNPJ)
 				Return {cWSPedido,"0",AllTrim(cWSCorExt)+" Cor externa nao cadastrada.",""}
 			EndIf
@@ -395,7 +397,7 @@ User Function ZPROCWS(aParam1,aParam2)
 
 			IF !Empty(cOper1)
 				cTesFinal := MaTesInt(2,cOper1,cCodCli,cLjCli,"C",_cProduto,"C6_TES") 
-				Conout("[ CMVAUT01 ] - Processando Pedido: " + AllTrim(cWSPedido) +" - Primeira TES Inteligente - Operacao 01: " + cOper1 + "- TES: " + cTesFinal + " Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
+				Conout(""+ SOAPNAME + " - Processando Pedido: " + AllTrim(cWSPedido) +" - Primeira TES Inteligente - Operacao 01: " + cOper1 + "- TES: " + cTesFinal + " Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
 				IF !Empty(cTesFinal)
 					AAdd(aLinha,{"VRK_OPER" ,cOper1 ,Nil})
 					bTem       := .T.
@@ -404,7 +406,7 @@ User Function ZPROCWS(aParam1,aParam2)
 
 			IF !Empty(cOper2) .And.  !bTem
 				cTesFinal := MaTesInt(2,cOper2,cCodCli,cLjCli,"C",_cProduto,"C6_TES")
-				Conout("[ CMVAUT01 ] - Processando Pedido: " + AllTrim(cWSPedido) +" - Segunda TES Inteligente - Operacao 02: " + cOper2+ "- TES: " + cTesFinal + "  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
+				Conout(""+ SOAPNAME + " - Processando Pedido: " + AllTrim(cWSPedido) +" - Segunda TES Inteligente - Operacao 02: " + cOper2+ "- TES: " + cTesFinal + "  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) +" - " + DTOC(dDATABASE) + " - " + TIME() )
 				IF !Empty(cTesFinal)
 					AAdd(aLinha,{"VRK_OPER"    ,cOper2 ,Nil})
 					bTem       := .T.
@@ -419,7 +421,7 @@ User Function ZPROCWS(aParam1,aParam2)
 		Next nI
 	Next nX
 
-	dEmis := Ctod(cWSDtPed)     //Monta data de emiss√£o  
+	dEmis := Ctod(cWSDtPed)     //Monta data de emiss„o  
 
 	Aadd(aCabec,{"VRJ_FILIAL"   ,cWsFILIAL  ,Nil})
 	Aadd(aCabec,{"VRJ_PEDCOM"   ,cWSPedido  ,Nil})
@@ -430,7 +432,7 @@ User Function ZPROCWS(aParam1,aParam2)
 	Aadd(aCabec,{"VRJ_DATDIG"   ,dEmis      ,Nil})    
 	Aadd(aCabec,{"VRJ_NATURE"   ,cWSNat     ,Nil})
 
-	Conout("[ CMVAUT01 ] - Pedido: " + AllTrim(cWSPedido) + " - Iniciando gravacao do pedido - INICIO -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+	Conout(""+ SOAPNAME + " - Pedido: " + AllTrim(cWSPedido) + " - Iniciando gravacao do pedido - INICIO -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
 
 	If !zGravaPed(aCabec, aItens )
 		u_zSZ1STS(cWSPedido , " ")
@@ -454,14 +456,14 @@ User Function ZPROCWS(aParam1,aParam2)
 	SC6->(DBRUnlock())
 	SC9->(DBRUnlock())	
 	
-	Conout("[ CMVAUT01 ] - Pedido: " + AllTrim(cWSPedido) + " - Finalizado gravacao do pedido - FIM -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+	Conout(""+ SOAPNAME + " - Pedido: " + AllTrim(cWSPedido) + " - Finalizado gravacao do pedido - FIM -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
 
 Return {cWSPedido,"1","Pedido Cadastrado com Sucesso",VRJ->VRJ_PEDIDO}
 
 /*
 =====================================================================================
 Programa.:              zGravaPed
-Autor....:              CAOA - Projeto Implementa√ß√£o Montadora
+Autor....:              CAOA - Projeto ImplementaÁ„o Montadora
 Data.....:              
 Descricao / Objetivo:   Grava o pedido
 Doc. Origem:            
@@ -486,7 +488,10 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 	Local   cStartPath    := GetSrvProfString("Startpath", "\")
 	Local   cLog          := ""
 	Local   cPedAuto      := ""
+	Local 	lIncPed 	  := .T.
 	Local   _nLock        := 0
+	Local   _nLockSb2     := 0
+	Local 	aRecSB2		  := {}
 	
 	Private oModel        := nil
 	Private oModelVRK     := nil
@@ -503,11 +508,11 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 	oModel  := FWLoadModel('VEIA060')
 	aRotina := FWLoadMenuDef('VEIA060')
 
-	Conout("[ CMVAUT01 ] INICIO - Transaction -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+	Conout(""+ SOAPNAME + " INICIO - Transaction -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
 	For _nLock := 1 To 10
 		If (U_ZGENLOCK("","SA1" ,{SA1->(Recno())} )) // Se encontrar lock na SA1
 			lRet := .F.
-			Conout("[ CMVAUT01 ] Tentando lockar SA1  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+			Conout(""+ SOAPNAME + " Tentando lockar SA1  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
 		Else
 			lRet :=.T.
 			Exit
@@ -518,213 +523,234 @@ Static Function zGravaPed(  aCpoVRJ, aCpoVRK )
 
 	If !lRet
 		cErro += "Cliente " + SA1->A1_CGC + " em Atualizacao no ERP, reenviar a integracao" 
-		Conout("[ CMVAUT01 ] " + cErro + " Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME()  )
+		Conout(""+ SOAPNAME + " " + cErro + " Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME()  )
 		cTipErro := "0"
 	EndIf
 
 	//Verificar se existe pedido na VRJ
 	_lRetPed := zBuscaPed(aCpoVRJ[2][2])
 	If lRet .and. !_lRetPed
-		Begin Transaction
+		Conout(""+ SOAPNAME + " INICIO - Gravacao Pedido SigaVEI - FWMVCRotAuto -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
 
-			Conout("[ CMVAUT01 ] INICIO - Gravacao Pedido SigaVEI - FWMVCRotAuto -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+		FWMVCRotAuto(oModel					,; //Model
+					"VRJ"					,; //Alias
+					MODEL_OPERATION_INSERT	,; //Operacao
+					{{'MODEL_VRJ', aCpoVRJ},;
+						{"MODEL_VRK", aCpoVRK}})
 
-			FWMVCRotAuto(oModel					,; //Model
-						"VRJ"					,; //Alias
-						MODEL_OPERATION_INSERT	,; //Operacao
-						{{'MODEL_VRJ', aCpoVRJ},;
-						 {"MODEL_VRK", aCpoVRK}})
+		If lMsErroAuto .And. Upper(Alltrim(VRJ->VRJ_PEDCOM)) != Upper(Alltrim(aCpoVRJ[2][2]))
+			aErro   := oModel:GetErrorMessage()
+			cErro +=  "Id do formulario de origem:" + ' [' + AllToChar( aErro[1]  ) + ']'+CRLF
+			cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( aErro[2]  ) + ']'+CRLF
+			cErro +=  "Id do formulario de erro:  " + ' [' + AllToChar( aErro[3]  ) + ']'+CRLF
+			cErro +=  "Id do campo de erro:       " + ' [' + AllToChar( aErro[4]  ) + ']'+CRLF
+			cErro +=  "Id do erro:                " + ' [' + AllToChar( aErro[5]  ) + ']'+CRLF
+			cErro +=  "Mensagem do erro:          " + ' [' + AllToChar( aErro[6]  ) + ']'+CRLF
+			cErro +=  "Mensagem da solucao:       " + ' [' + AllToChar( aErro[7]  ) + ']'+CRLF
+			cErro +=  "Valor atribuido:           " + ' [' + AllToChar( aErro[8]  ) + ']'+CRLF
+			cErro +=  "Valor anterior:            " + ' [' + AllToChar( aErro[9]  ) + ']'+CRLF
+			lRet := .F.
+			conout(cErro)
+		EndIf
 
-			If lMsErroAuto .And. Upper(Alltrim(VRJ->VRJ_PEDCOM)) != Upper(Alltrim(aCpoVRJ[2][2]))
-				aErro   := oModel:GetErrorMessage()
-				cErro +=  "Id do formulario de origem:" + ' [' + AllToChar( aErro[1]  ) + ']'+CRLF
-				cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( aErro[2]  ) + ']'+CRLF
-				cErro +=  "Id do formulario de erro:  " + ' [' + AllToChar( aErro[3]  ) + ']'+CRLF
-				cErro +=  "Id do campo de erro:       " + ' [' + AllToChar( aErro[4]  ) + ']'+CRLF
-				cErro +=  "Id do erro:                " + ' [' + AllToChar( aErro[5]  ) + ']'+CRLF
-				cErro +=  "Mensagem do erro:          " + ' [' + AllToChar( aErro[6]  ) + ']'+CRLF
-				cErro +=  "Mensagem da solucao:       " + ' [' + AllToChar( aErro[7]  ) + ']'+CRLF
-				cErro +=  "Valor atribuido:           " + ' [' + AllToChar( aErro[8]  ) + ']'+CRLF
-				cErro +=  "Valor anterior:            " + ' [' + AllToChar( aErro[9]  ) + ']'+CRLF
-				lRet := .F.
-				conout(cErro)
-			EndIf
+		oModel:DeActivate()
 
-			oModel:DeActivate()
+		If lMsErroAuto .And. Upper(Alltrim(VRJ->VRJ_PEDCOM)) != Upper(Alltrim(aCpoVRJ[2][2]))
 
-			If lMsErroAuto .And. Upper(Alltrim(VRJ->VRJ_PEDCOM)) != Upper(Alltrim(aCpoVRJ[2][2]))
+			aErro   := oModel:GetErrorMessage()
+			cErro +=  "Id do formulario de origem:" + ' [' + AllToChar( aErro[1]  ) + ']'+CRLF
+			cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( aErro[2]  ) + ']'+CRLF
+			cErro +=  "Id do formulario de erro:  " + ' [' + AllToChar( aErro[3]  ) + ']'+CRLF
+			cErro +=  "Id do campo de erro:       " + ' [' + AllToChar( aErro[4]  ) + ']'+CRLF
+			cErro +=  "Id do erro:                " + ' [' + AllToChar( aErro[5]  ) + ']'+CRLF
+			cErro +=  "Mensagem do erro:          " + ' [' + AllToChar( aErro[6]  ) + ']'+CRLF
+			cErro +=  "Mensagem da solucao:       " + ' [' + AllToChar( aErro[7]  ) + ']'+CRLF
+			cErro +=  "Valor atribuido:           " + ' [' + AllToChar( aErro[8]  ) + ']'+CRLF
+			cErro +=  "Valor anterior:            " + ' [' + AllToChar( aErro[9]  ) + ']'+CRLF
+			conout(cErro)
+			lRet := .F.
+			cTipErro := "0"
 
-				aErro   := oModel:GetErrorMessage()
-				cErro +=  "Id do formulario de origem:" + ' [' + AllToChar( aErro[1]  ) + ']'+CRLF
-				cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( aErro[2]  ) + ']'+CRLF
-				cErro +=  "Id do formulario de erro:  " + ' [' + AllToChar( aErro[3]  ) + ']'+CRLF
-				cErro +=  "Id do campo de erro:       " + ' [' + AllToChar( aErro[4]  ) + ']'+CRLF
-				cErro +=  "Id do erro:                " + ' [' + AllToChar( aErro[5]  ) + ']'+CRLF
-				cErro +=  "Mensagem do erro:          " + ' [' + AllToChar( aErro[6]  ) + ']'+CRLF
-				cErro +=  "Mensagem da solucao:       " + ' [' + AllToChar( aErro[7]  ) + ']'+CRLF
-				cErro +=  "Valor atribuido:           " + ' [' + AllToChar( aErro[8]  ) + ']'+CRLF
-				cErro +=  "Valor anterior:            " + ' [' + AllToChar( aErro[9]  ) + ']'+CRLF
-				conout(cErro)
-				lRet := .F.
-				cTipErro := "0"
+			If InTransact()
 				DisarmTransaction()
-			Else
-				Conout("[ CMVAUT01 ] FIM - Gravacao Pedido SigaVEI - FWMVCRotAuto -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+			EndIf
+		Else
+			Conout(""+ SOAPNAME + " FIM - Gravacao Pedido SigaVEI - FWMVCRotAuto -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
 
-				cQuery := ""
-				cQuery += " SELECT *                                                                "
-				cQuery += " FROM "+RetSqlName("VRJ") + " VRJ                                        "
-				cQuery += " INNER JOIN                                                              "
-				cQuery += "      "+RetSqlName("VRK") + " VRK ON VRJ.VRJ_FILIAL  = VRK.VRK_FILIAL    "
-				cQuery += "                                 AND VRJ.VRJ_PEDIDO  = VRK.VRK_PEDIDO    "
-				cQuery += "                                 AND VRJ.D_E_L_E_T_  = VRK.D_E_L_E_T_    "
-				cQuery += " WHERE   VRJ.VRJ_FILIAL  = '"+xFilial("VRJ")+"'                          "
-				cQuery += "     AND VRJ.VRJ_PEDIDO  = '"+VRJ->VRJ_PEDIDO+"'                         "
-				cQuery += "     AND VRJ.D_E_L_E_T_  = ' '                                           "
+			cQuery := ""
+			cQuery += " SELECT *                                                                "
+			cQuery += " FROM "+RetSqlName("VRJ") + " VRJ                                        "
+			cQuery += " INNER JOIN                                                              "
+			cQuery += "      "+RetSqlName("VRK") + " VRK ON VRJ.VRJ_FILIAL  = VRK.VRK_FILIAL    "
+			cQuery += "                                 AND VRJ.VRJ_PEDIDO  = VRK.VRK_PEDIDO    "
+			cQuery += "                                 AND VRJ.D_E_L_E_T_  = VRK.D_E_L_E_T_    "
+			cQuery += " WHERE   VRJ.VRJ_FILIAL  = '"+xFilial("VRJ")+"'                          "
+			cQuery += "     AND VRJ.VRJ_PEDIDO  = '"+VRJ->VRJ_PEDIDO+"'                         "
+			cQuery += "     AND VRJ.D_E_L_E_T_  = ' '                                           "
 
-				If Select(cTmpAlias) <> 0
-					(cTmpAlias)->(DbCloseArea())
-				EndIf
-
-				DbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cTmpAlias, .F., .T. )
-
-				(cTmpAlias)->(DbGoTop())
-
-				If (cTmpAlias)->(!Eof())
-
-					cNumPed := GetSxeNum("SC5","C5_NUM")
-
-					WHILE ExistCpo("SC5", cNumPed , 1)   //Valido se a numera√ß√£o j√° existe para evitar que use uma chave que j√° existe
-						SC5->(ConfirmSX8())
-						cNumPed := GetSxeNum("SC5","C5_NUM")
-					END
-
-					SC5->(ConfirmSX8())
-
-					aCabPed := {}
-					Aadd(aCabPed, {"C5_NUM"    , cNumPed                , Nil})
-					Aadd(aCabPed, {"C5_TIPO"   , "N"                    , Nil})
-					Aadd(aCabPed, {"C5_CLIENTE", (cTmpAlias)->VRJ_CODCLI, Nil})
-					Aadd(aCabPed, {"C5_LOJACLI", (cTmpAlias)->VRJ_LOJA  , Nil})
-					Aadd(aCabPed, {"C5_CLIENT" , (cTmpAlias)->VRJ_CODCLI, Nil})
-					Aadd(aCabPed, {"C5_LOJAENT", (cTmpAlias)->VRJ_LOJA  , Nil})
-					Aadd(aCabPed, {"C5_TRANSP" , (cTmpAlias)->VRJ_CODTRA, Nil})
-					Aadd(aCabPed, {"C5_TIPOCLI", (cTmpAlias)->VRJ_TIPOCL, Nil})
-					Aadd(aCabPed, {"C5_CONDPAG", (cTmpAlias)->VRJ_FORPAG, Nil})
-					Aadd(aCabPed, {"C5_EMISSAO", dDataBase              , Nil})
-					Aadd(aCabPed, {"C5_TPFRET" , (cTmpAlias)->VRJ_TPFRET, Nil})
-					Aadd(aCabPed, {"C5_MOEDA"  , 1                      , Nil})
-					Aadd(aCabPed, {"C5_PESOL"  , (cTmpAlias)->VRJ_PESOL , Nil})
-					Aadd(aCabPed, {"C5_PBRUTO" , (cTmpAlias)->VRJ_PBRUTO, Nil})
-					Aadd(aCabPed, {"C5_VOLUME1", (cTmpAlias)->VRJ_VOLUME, Nil})
-					Aadd(aCabPed, {"C5_ESPECI1", (cTmpAlias)->VRJ_ESPECI, Nil})
-					Aadd(aCabPed, {"C5_TIPLIB" , "1"                    , Nil})
-					Aadd(aCabPed, {"C5_NATUREZ", (cTmpAlias)->VRJ_NATURE, Nil})
-					Aadd(aCabPed, {"C5_XTIPVEN", (cTmpAlias)->VRJ_TIPVEN, Nil})
-
-					lIncPed := .T.
-					aItePed := {}
-					While (cTmpAlias)->(!Eof())
-						cPedAuto := Alltrim( (cTmpAlias)->VRJ_PEDCOM )
-						cCorInt  := Posicione("VX5", 1, xFilial("VX5") + "066" + (cTmpAlias)->VRK_CORINT, "VX5_DESCRI")
-						cCorExt  := Posicione("VX5", 1, xFilial("VX5") + "067" + (cTmpAlias)->VRK_COREXT, "VX5_DESCRI")
-
-						VVX->(DbSetOrder(1))
-						VVX->(MsSeek(xFilial("VVX") + (cTmpAlias)->VRK_CODMAR + (cTmpAlias)->VRK_SEGMOD))
-
-						VE1->(DbSetOrder(1))
-						VE1->(MsSeek(xFilial("VE1") + (cTmpAlias)->VRK_CODMAR))
-
-						VV2->(DbSetOrder(1))
-						VV2->(MsSeek(xFilial("VV2") + (cTmpAlias)->VRK_CODMAR + (cTmpAlias)->VRK_MODVEI + (cTmpAlias)->VRK_SEGMOD))
-
-						aLinha   := {}
-						cProduto := Alltrim((cTmpAlias)->VRK_MODVEI) + Alltrim((cTmpAlias)->VRK_SEGMOD)
-
-						SB1->(DbSetOrder(1))
-						SB1->(MsSeek(xFilial("SB1") + cProduto))
-
-						//Valida se o SB2 est√° bloqueado por outro processo
-						If !fLibSB2(SB1->B1_COD, SB1->B1_LOCPAD)
-							cErro += "Produto " + cProduto + " em Atualizacao no ERP por outro usuario (SB2 bloqueado), reenviar a integracao" + CRLF
-							lIncPed := .F.
-							exit
-						EndIf
-
-						Aadd(aLinha, {"C6_ITEM"   , Right((cTmpAlias)->VRK_ITEPED, 2), Nil})
-						Aadd(aLinha, {"C6_PRODUTO", cProduto                         , Nil})
-						Aadd(aLinha, {"C6_QTDVEN" , 1                                , Nil})
-						Aadd(aLinha, {"C6_PRCVEN" , (cTmpAlias)->VRK_VALMOV          , Nil})
-						Aadd(aLinha, {"C6_VALOR"  , (cTmpAlias)->VRK_VALMOV          , Nil})
-						Aadd(aLinha, {"C6_PRUNIT" , (cTmpAlias)->VRK_VALMOV          , Nil})
-						Aadd(aLinha, {"C6_OPER"   , (cTmpAlias)->VRK_OPER            , Nil})
-						Aadd(aLinha, {"C6_TES"    , (cTmpAlias)->VRK_CODTES          , Nil})
-						Aadd(aLinha, {"C6_PEDCLI" , (cTmpAlias)->VRJ_PEDCOM          , Nil})
-						Aadd(aLinha, {"C6_QTDLIB" , 0                                , Nil})
-						Aadd(aLinha, {"C6_CHASSI" , CriaVar("C6_CHASSI" )            , Nil})
-						Aadd(aLinha, {"C6_LOCALIZ", CriaVar("C6_LOCALIZ")            , Nil})
-						Aadd(aLinha, {"C6_NUMSERI", CriaVar("C6_NUMSERI")            , Nil})
-						Aadd(aLinha, {"C6_XCODMAR", (cTmpAlias)->VRK_CODMAR          , Nil})
-						Aadd(aLinha, {"C6_XDESMAR", VE1->VE1_DESMAR                  , Nil})
-						Aadd(aLinha, {"C6_XCORINT", (cTmpAlias)->VRK_CORINT          , Nil})
-						Aadd(aLinha, {"C6_XCOREXT", (cTmpAlias)->VRK_COREXT          , Nil})
-						Aadd(aLinha, {"C6_XMODVEI", (cTmpAlias)->VRK_MODVEI          , Nil})
-						Aadd(aLinha, {"C6_XDESMOD", VV2->VV2_DESMOD                  , Nil})
-						Aadd(aLinha, {"C6_XSEGMOD", (cTmpAlias)->VRK_SEGMOD          , Nil})
-						Aadd(aLinha, {"C6_XDESSEG", VVX->VVX_DESSEG                  , Nil})
-						Aadd(aLinha, {"C6_XFABMOD", (cTmpAlias)->VRK_FABMOD          , Nil})
-						Aadd(aLinha, {"C6_XGRPMOD", ""                               , Nil})
-						Aadd(aLinha, {"C6_XPRCTAB", (cTmpAlias)->VRK_VALTAB          , Nil})
-						Aadd(aLinha, {"C6_XVLRPRD", (cTmpAlias)->VRK_VALPRE          , Nil})
-						Aadd(aLinha, {"C6_XVLRMVT", (cTmpAlias)->VRK_VALMOV          , Nil})
-						Aadd(aLinha, {"C6_XVLRVDA", (cTmpAlias)->VRK_VALVDA          , Nil})
-						Aadd(aLinha, {"C6_XBASST" , (cTmpAlias)->VRK_XBASST          , Nil})
-						Aadd(aItePed,  aLinha )
-						
-						(cTmpAlias)->(DbSkip())
-					End
-
-					If !lIncPed
-						Conout(cErro)
-						Conout("[ CMVAUT01 ] FIM - Gravacao Pedido SigaVEI - FWMVCRotAuto -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
-						lRet     := .F.
-						cTipErro := "0"
-						MemoWrite("\autoware\" + cPedAuto + ".Log", cErro)
-						DisarmTransaction()
-					Else
-						Conout("[ CMVAUT01 ] INICIO - Gravacao Pedido SigaFAT - MSExecAuto(MATA410) -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
-
-						cTipErro    := "1"
-						lRet        := .T.
-						lMsHelpAuto := .T.
-						lMsErroAuto := .F.
-
-						MSExecAuto({|a, b, c, d| MATA410(a, b, c, d)}, aCabPed, aItePed, 3, .F.)
-
-						If lMsErroAuto
-							cErro += "Pedido com Erro" + CRLF
-							cErro += "Algumas providencias deverao ser tomadas no Protheus para Faturar" + CRLF
-							cLog  += mostraerro(cStartPath+'CMVAUTO01.log')
-							cErro += Substr(cLog,1,100)
-							MemoWrite("\autoware\" + cPedAuto + ".Log",cLog)
-							conout(cErro)
-
-							DisarmTransaction()
-							
-							cTipErro := "0"
-							lRet     := .F.
-						EndIf
-
-						Conout("[ CMVAUT01 ] FIM - Gravacao Pedido SigaFAT - MSExecAuto(MATA410) -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
-					EndIf
-				EndIf
+			If Select(cTmpAlias) <> 0
+				(cTmpAlias)->(DbCloseArea())
 			EndIf
 
-			oModel:DeActivate()
+			DbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), cTmpAlias, .F., .T. )
 
-		End Transaction
+			(cTmpAlias)->(DbGoTop())
+
+			If (cTmpAlias)->(!Eof())
+
+				cNumPed := GetSxeNum("SC5","C5_NUM")
+
+				WHILE ExistCpo("SC5", cNumPed , 1)   //Valido se a numeraÁ„o j· existe para evitar que use uma chave que j· existe
+					SC5->(ConfirmSX8())
+					cNumPed := GetSxeNum("SC5","C5_NUM")
+				END
+
+				SC5->(ConfirmSX8())
+
+				aCabPed := {}
+				Aadd(aCabPed, {"C5_NUM"    , cNumPed                , Nil})
+				Aadd(aCabPed, {"C5_TIPO"   , "N"                    , Nil})
+				Aadd(aCabPed, {"C5_CLIENTE", (cTmpAlias)->VRJ_CODCLI, Nil})
+				Aadd(aCabPed, {"C5_LOJACLI", (cTmpAlias)->VRJ_LOJA  , Nil})
+				Aadd(aCabPed, {"C5_CLIENT" , (cTmpAlias)->VRJ_CODCLI, Nil})
+				Aadd(aCabPed, {"C5_LOJAENT", (cTmpAlias)->VRJ_LOJA  , Nil})
+				Aadd(aCabPed, {"C5_TRANSP" , (cTmpAlias)->VRJ_CODTRA, Nil})
+				Aadd(aCabPed, {"C5_TIPOCLI", (cTmpAlias)->VRJ_TIPOCL, Nil})
+				Aadd(aCabPed, {"C5_CONDPAG", (cTmpAlias)->VRJ_FORPAG, Nil})
+				Aadd(aCabPed, {"C5_EMISSAO", dDataBase              , Nil})
+				Aadd(aCabPed, {"C5_TPFRET" , (cTmpAlias)->VRJ_TPFRET, Nil})
+				Aadd(aCabPed, {"C5_MOEDA"  , 1                      , Nil})
+				Aadd(aCabPed, {"C5_PESOL"  , (cTmpAlias)->VRJ_PESOL , Nil})
+				Aadd(aCabPed, {"C5_PBRUTO" , (cTmpAlias)->VRJ_PBRUTO, Nil})
+				Aadd(aCabPed, {"C5_VOLUME1", (cTmpAlias)->VRJ_VOLUME, Nil})
+				Aadd(aCabPed, {"C5_ESPECI1", (cTmpAlias)->VRJ_ESPECI, Nil})
+				Aadd(aCabPed, {"C5_TIPLIB" , "1"                    , Nil})
+				Aadd(aCabPed, {"C5_NATUREZ", (cTmpAlias)->VRJ_NATURE, Nil})
+				Aadd(aCabPed, {"C5_XTIPVEN", (cTmpAlias)->VRJ_TIPVEN, Nil})
+
+				lIncPed := .T.
+				aItePed := {}
+				aRecSB2	:= {}
+				While (cTmpAlias)->(!Eof())
+					cPedAuto := Alltrim( (cTmpAlias)->VRJ_PEDCOM )
+					cCorInt  := Posicione("VX5", 1, xFilial("VX5") + "066" + (cTmpAlias)->VRK_CORINT, "VX5_DESCRI")
+					cCorExt  := Posicione("VX5", 1, xFilial("VX5") + "067" + (cTmpAlias)->VRK_COREXT, "VX5_DESCRI")
+
+					VVX->(DbSetOrder(1))
+					VVX->(MsSeek(xFilial("VVX") + (cTmpAlias)->VRK_CODMAR + (cTmpAlias)->VRK_SEGMOD))
+
+					VE1->(DbSetOrder(1))
+					VE1->(MsSeek(xFilial("VE1") + (cTmpAlias)->VRK_CODMAR))
+
+					VV2->(DbSetOrder(1))
+					VV2->(MsSeek(xFilial("VV2") + (cTmpAlias)->VRK_CODMAR + (cTmpAlias)->VRK_MODVEI + (cTmpAlias)->VRK_SEGMOD))
+
+					aLinha   := {}
+					cProduto := Alltrim((cTmpAlias)->VRK_MODVEI) + Alltrim((cTmpAlias)->VRK_SEGMOD)
+
+					SB1->(DbSetOrder(1))
+					SB1->(MsSeek(xFilial("SB1") + cProduto))
+
+					SB2->(DbSetOrder(1)) //B2_FILIAL+B2_COD+B2_LOCAL
+					If SB2->(MsSeek(xFilial("SB2") + SB1->B1_COD + SB1->B1_LOCPAD ))
+						Aadd( aRecSB2,  SB2->(Recno())		) //Guarda o recno da SB2 para verificar lock
+					EndIf
+
+					Aadd(aLinha, {"C6_ITEM"   , Right((cTmpAlias)->VRK_ITEPED, 2), Nil})
+					Aadd(aLinha, {"C6_PRODUTO", cProduto                         , Nil})
+					Aadd(aLinha, {"C6_QTDVEN" , 1                                , Nil})
+					Aadd(aLinha, {"C6_PRCVEN" , (cTmpAlias)->VRK_VALMOV          , Nil})
+					Aadd(aLinha, {"C6_VALOR"  , (cTmpAlias)->VRK_VALMOV          , Nil})
+					Aadd(aLinha, {"C6_PRUNIT" , (cTmpAlias)->VRK_VALMOV          , Nil})
+					Aadd(aLinha, {"C6_OPER"   , (cTmpAlias)->VRK_OPER            , Nil})
+					Aadd(aLinha, {"C6_TES"    , (cTmpAlias)->VRK_CODTES          , Nil})
+					Aadd(aLinha, {"C6_PEDCLI" , (cTmpAlias)->VRJ_PEDCOM          , Nil})
+					Aadd(aLinha, {"C6_QTDLIB" , 0                                , Nil})
+					Aadd(aLinha, {"C6_CHASSI" , CriaVar("C6_CHASSI" )            , Nil})
+					Aadd(aLinha, {"C6_LOCALIZ", CriaVar("C6_LOCALIZ")            , Nil})
+					Aadd(aLinha, {"C6_NUMSERI", CriaVar("C6_NUMSERI")            , Nil})
+					Aadd(aLinha, {"C6_XCODMAR", (cTmpAlias)->VRK_CODMAR          , Nil})
+					Aadd(aLinha, {"C6_XDESMAR", VE1->VE1_DESMAR                  , Nil})
+					Aadd(aLinha, {"C6_XCORINT", (cTmpAlias)->VRK_CORINT          , Nil})
+					Aadd(aLinha, {"C6_XCOREXT", (cTmpAlias)->VRK_COREXT          , Nil})
+					Aadd(aLinha, {"C6_XMODVEI", (cTmpAlias)->VRK_MODVEI          , Nil})
+					Aadd(aLinha, {"C6_XDESMOD", VV2->VV2_DESMOD                  , Nil})
+					Aadd(aLinha, {"C6_XSEGMOD", (cTmpAlias)->VRK_SEGMOD          , Nil})
+					Aadd(aLinha, {"C6_XDESSEG", VVX->VVX_DESSEG                  , Nil})
+					Aadd(aLinha, {"C6_XFABMOD", (cTmpAlias)->VRK_FABMOD          , Nil})
+					Aadd(aLinha, {"C6_XGRPMOD", ""                               , Nil})
+					Aadd(aLinha, {"C6_XPRCTAB", (cTmpAlias)->VRK_VALTAB          , Nil})
+					Aadd(aLinha, {"C6_XVLRPRD", (cTmpAlias)->VRK_VALPRE          , Nil})
+					Aadd(aLinha, {"C6_XVLRMVT", (cTmpAlias)->VRK_VALMOV          , Nil})
+					Aadd(aLinha, {"C6_XVLRVDA", (cTmpAlias)->VRK_VALVDA          , Nil})
+					Aadd(aLinha, {"C6_XBASST" , (cTmpAlias)->VRK_XBASST          , Nil})
+					Aadd(aItePed,  aLinha )
+
+					
+					(cTmpAlias)->(DbSkip())
+				End
+
+				//Verifica Lock SB2
+				_nLockSb2 := 0
+				If !Empty(aRecSB2)
+					For _nLockSb2 := 1 To 10
+						If U_ZGENLOCK("","SB2" ,aRecSB2) // Se encontrar lock na SB2
+							lIncPed := .F.
+							Conout(""+ SOAPNAME + " Tentando lockar SB2  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+						Else
+							lIncPed :=.T.
+							Exit
+						EndIf
+						Sleep( 5000 ) // Para o processamento por 5 segundo
+						_nLockSb2++
+					Next
+				EndIf
+
+				If !lIncPed
+					Conout(cErro)
+					Conout(""+ SOAPNAME + " FIM - Gravacao Pedido SigaVEI - FWMVCRotAuto -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+					lRet     := .F.
+					cTipErro := "0"
+					MemoWrite("\autoware\" + cPedAuto + ".Log", cErro)
+
+					If InTransact()
+						DisarmTransaction()
+					EndIf
+				Else
+
+					Conout(""+ SOAPNAME + " INICIO - Gravacao Pedido SigaFAT - MSExecAuto(MATA410) -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+
+					cTipErro    := "1"
+					lRet        := .T.
+					lMsHelpAuto := .T.
+					lMsErroAuto := .F.
+
+					MSExecAuto({|a, b, c, d| MATA410(a, b, c, d)}, aCabPed, aItePed, 3, .F.)
+
+					If lMsErroAuto
+						cErro += "Pedido com Erro" + CRLF
+						cErro += "Algumas providencias deverao ser tomadas no Protheus para Faturar" + CRLF
+						cLog  += mostraerro(cStartPath+'CMVAUTO01.log')
+						cErro += Substr(cLog,1,100)
+						MemoWrite("\autoware\" + cPedAuto + ".Log",cLog)
+						conout(cErro)
+
+						If InTransact()
+							DisarmTransaction()
+						EndIf
+						
+						cTipErro := "0"
+						lRet     := .F.
+					EndIf
+
+					Conout(""+ SOAPNAME + " FIM - Gravacao Pedido SigaFAT - MSExecAuto(MATA410) -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+				EndIf
+			EndIf
+		EndIf
+
+		oModel:DeActivate()
 	EndIf
-	Conout("[ CMVAUT01 ] FIM - Transaction -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
+	Conout(""+ SOAPNAME + " FIM - Transaction -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() )
 
 	RestArea(aArea)
 Return lRet
@@ -819,7 +845,7 @@ Static Function zBuscaModelo(_cMarca, _cModelo, _cSegmento, _cPedido )
 	If !(cAliasTRB)->(EoF())
 		_cCod := (cAliasTRB)->VV2_PRODUT
 	Else
-		Conout("[ CMVAUT01 ] - Pedido: " + AllTrim(_cPedido) + " - Erro na query de Marca: " + AllTrim(_cMarca) + " | Modelo: " + AllTrim(_cModelo) + " | Modelo Comercial: " + AllTrim(_cSegmento) + " | Produto: " + Alltrim(_cCod) + " -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() +" - " + Alltrim(cQuery) )
+		Conout(""+ SOAPNAME + " - Pedido: " + AllTrim(_cPedido) + " - Erro na query de Marca: " + AllTrim(_cMarca) + " | Modelo: " + AllTrim(_cModelo) + " | Modelo Comercial: " + AllTrim(_cSegmento) + " | Produto: " + Alltrim(_cCod) + " -  Empresa: " + Alltrim(FWCodEmp()) + " - Filial : " + AllTrim(FWFilial()) + " - " + DTOC(dDATABASE) + " - " + TIME() +" - " + Alltrim(cQuery) )
 	EndIf
 
 	(cAliasTRB)->(DbCloseArea())
@@ -904,7 +930,7 @@ User Function zVerifPed(aParam1,aParam2)
 			SZ1->(ConfirmSX8())
 		EndIf
 		dData   := Date() //dDatabase
-		cUser   := RetCodUsr()//PswRet()[1][2] Troca para Codigo do Usuario, quando n√≥o tem login aparesenta erro
+		cUser   := RetCodUsr()//PswRet()[1][2] Troca para Codigo do Usuario, quando nÛo tem login aparesenta erro
 
 		RecLock("SZ1", lInclui)
 			if lInclui
@@ -1006,7 +1032,7 @@ Valida se o registro SB2 do produto esta disponivel para alteracao.
 Static Function fLibSB2(cProd, cLocal)
 
     Local   nTentaB2  := 0
-    Local   nLimTenta := SuperGetMV("CA_VEILB2", .F., 4) //ParÔøΩmetro para definir o limite de tentativas
+    Local   nLimTenta := SuperGetMV("CA_VEILB2", .F., 4) //Parùmetro para definir o limite de tentativas
     Local   lSB2Lib   := .F.
 
     Default cProd     := CriaVar("B2_COD"  )
