@@ -13,9 +13,13 @@ User Function VLDATUSLD()
 
     Local lRet := .T.
 
+    Conout("VLDATUSLD: Inicio...")
+
     If FWIsInCallStack("U_ZPROCWS")
-        Conout("VLDATUSLD: Inibindo atualização da SB2 por chamada do U_ZPROCWS")
+        Conout("VLDATUSLD: Inibindo atualizacao da SB2 por chamada do U_ZPROCWS")
         lRet := .F.
     EndIf
+
+    Conout("VLDATUSLD: ...fim (" + cValToChar(lRet) + ").")
 
 Return(lRet)
