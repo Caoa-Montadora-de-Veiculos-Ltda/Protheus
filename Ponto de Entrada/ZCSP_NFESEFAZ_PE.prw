@@ -123,10 +123,10 @@ Local _nRegSF1		:= 0
 		Endif
 	Endif
 
-	//GAP432 - Atualização msg nota Entrada com dados de importação 
-	If Alltrim(aNota[4]) == "0" 
-		FDadoAdMsg(_nRegSF1, @cMensCli, @aDetPag, @aEspVol)
-	Endif 
+	// //GAP432 - Atualização msg nota Entrada com dados de importação 
+	// If Alltrim(aNota[4]) == "0" 
+	// 	FDadoAdMsg(_nRegSF1, @cMensCli, @aDetPag, @aEspVol)
+	// Endif 
 
 
 	aadd(aRetorno,aProd)
