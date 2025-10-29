@@ -852,28 +852,28 @@ Begin Sequence
 			// Valter Carvalho 19/10/2021
 			// Alteração para mostrar somente o container da nota nas inofrmacoes complementares.
 			// inicio
-			_cQry  := GetNextAlias()
-			_aCont := {}
+			// _cQry  := GetNextAlias()
+			// _aCont := {}
 
-			_cCmd := CHAR(13) + CHAR(10) + " SELECT DISTINCT D1_XCONT,D1_XCASE FROM " + RetSqlName("SD1")
-			_cCmd += CHAR(13) + CHAR(10) + " WHERE "
-			_cCmd += CHAR(13) + CHAR(10) + "     D_E_L_E_T_= ' ' "
-			_cCmd += CHAR(13) + CHAR(10) + " AND D1_FILIAL = '" + SF1->F1_FILIAL + "' "
-			_cCmd += CHAR(13) + CHAR(10) + " AND D1_XCONT <> ' '  "
-			_cCmd += CHAR(13) + CHAR(10) + " AND D1_SERIE  = '" + SF1->F1_SERIE  + "' "
-			_cCmd += CHAR(13) + CHAR(10) + " AND D1_DOC    = '" + SF1->F1_DOC    + "' "
-			_cCmd += CHAR(13) + CHAR(10) + " AND D1_FORNECE= '" + SF1->F1_FORNECE+ "' "
-			_cCmd += CHAR(13) + CHAR(10) + " AND D1_LOJA   = '" + SF1->F1_LOJA   + "' "
-			TcQuery _cCmd new Alias (_cQry)
-			(_cQry)->(DbEval({|| Aadd(_aCont, {Alltrim((_cQry)->D1_XCONT),Alltrim((_cQry)->D1_XCASE)})} , {|| .T.}))
-			(_cQry)->(DbCloseArea())
-			If Len(_aCont) > 0
-				_cCmd := ""
-				aEval(_aCont, {|it| _cCmd +=   it[1] + ", "})
-				_cCmd := Substr(_cCmd, 1, Len(_cCmd) -2 )
-				cMensCli += " Container(s): " + _cCmd + " "
-				_cCmd := ""
-			EndIf
+			// _cCmd := CHAR(13) + CHAR(10) + " SELECT DISTINCT D1_XCONT,D1_XCASE FROM " + RetSqlName("SD1")
+			// _cCmd += CHAR(13) + CHAR(10) + " WHERE "
+			// _cCmd += CHAR(13) + CHAR(10) + "     D_E_L_E_T_= ' ' "
+			// _cCmd += CHAR(13) + CHAR(10) + " AND D1_FILIAL = '" + SF1->F1_FILIAL + "' "
+			// _cCmd += CHAR(13) + CHAR(10) + " AND D1_XCONT <> ' '  "
+			// _cCmd += CHAR(13) + CHAR(10) + " AND D1_SERIE  = '" + SF1->F1_SERIE  + "' "
+			// _cCmd += CHAR(13) + CHAR(10) + " AND D1_DOC    = '" + SF1->F1_DOC    + "' "
+			// _cCmd += CHAR(13) + CHAR(10) + " AND D1_FORNECE= '" + SF1->F1_FORNECE+ "' "
+			// _cCmd += CHAR(13) + CHAR(10) + " AND D1_LOJA   = '" + SF1->F1_LOJA   + "' "
+			// TcQuery _cCmd new Alias (_cQry)
+			// (_cQry)->(DbEval({|| Aadd(_aCont, {Alltrim((_cQry)->D1_XCONT),Alltrim((_cQry)->D1_XCASE)})} , {|| .T.}))
+			// (_cQry)->(DbCloseArea())
+			// If Len(_aCont) > 0
+			// 	_cCmd := ""
+			// 	aEval(_aCont, {|it| _cCmd +=   it[1] + ", "})
+			// 	_cCmd := Substr(_cCmd, 1, Len(_cCmd) -2 )
+			// 	cMensCli += " Container(s): " + _cCmd + " "
+			// 	_cCmd := ""
+			// EndIf
 			// Valter Carvalho 19/10/2021
 			// Alteração para mostrar somente o container da nota nas inofrmacoes complementares.
 			// fim
@@ -907,10 +907,10 @@ Begin Sequence
 			EndIf
 			SW6->( dbSkip() )
 		EndDo
-		If Select(_cQry) <> 0
-			(_cQry)->(DbCloseArea())
-			Ferase(_cQry+GetDBExtension())
-		Endif  
+		// If Select(_cQry) <> 0
+		// 	(_cQry)->(DbCloseArea())
+		// 	Ferase(_cQry+GetDBExtension())
+		// Endif  
 	EndIf
 
 	// Valter Carvalho 14/06/2021 eic 108
@@ -1076,7 +1076,7 @@ Begin Sequence
 		EndDo
 		(_cQry)->(DbCloseArea())
 		cMensCli := SubStr(cMensCli, 1, Len(cMensCli)-2)
-		cMensCli += " Valores dos impostos: " + Alltrim(SF1->F1_XMSGADI)
+		//cMensCli += " Valores dos impostos: " + Alltrim(SF1->F1_XMSGADI)
 		aDetPag[1,1] := "90" // sem pagamento
 		aEspVol := {{                    ;
 			"Container"			  ,;
