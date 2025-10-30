@@ -89,7 +89,7 @@ Static cQuebr:="N"
 			If SD1->(dbSeek(xFilial("SD1")+SWN->WN_DOC+SWN->WN_SERIE+SWN->WN_FORNECE+SWN->WN_LOJA+SWN->WN_PRODUTO+STRZERO(SWN->WN_LINHA,4)))
 				nValUni := NOROUND(SD1->D1_TOTAL/SD1->D1_QUANT,5)
 				nTotal  := noround(SD1->D1_QUANT * nValUni,2)
-				If If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
+				If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 					RECLOCK("SD1",.F.)
 						SD1->D1_XCONT 	:= IIF( !EMPTY( SD1->D1_XCONT  ),SD1->D1_XCONT  , WORK1->WN_XCONT )	
 						SD1->D1_CHASSI	:= IIF( !EMPTY( SD1->D1_CHASSI ),SD1->D1_CHASSI	, WORK1->WN_XVIN  )
