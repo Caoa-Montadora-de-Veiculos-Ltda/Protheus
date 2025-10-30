@@ -16,13 +16,13 @@ Obs......:				Quebra nota por Container ou chassi
 */
 
 user function EICDI154
-	Local lRet 	:= .T.
+Local lRet 	:= .T.
 
-	Local aArea	:= GetArea()
-	Local aAreaSWV	:= SWV->(GetArea())
-	Local aAreaSD1	:= SD1->(GetArea())
-	Local aAreaSW8	:= SW8->(GetArea())
-	Local aAreaZZ8  := ZZ8->(GetArea())
+Local aArea	:= GetArea()
+Local aAreaSWV	:= SWV->(GetArea())
+Local aAreaSD1	:= SD1->(GetArea())
+Local aAreaSW8	:= SW8->(GetArea())
+Local aAreaZZ8  := ZZ8->(GetArea())
 
 	Local cParam 	:= IIF(Type("PARAMIXB") == "A", Upper(PARAMIXB[1]), IIF(Type("PARAMIXB") == "C", Upper(PARAMIXB), ""))
 	Local aDoc 	   := {}
@@ -31,12 +31,13 @@ user function EICDI154
 	Local nTamLote  := TAMSX3('W8_XLOTE')[1] +1
 	Local nTamCase  := TAMSX3('W8_XCASE')[1]
 	Local cCase     := Space(10)
+	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 
-	static lQuebra:=.f.
-	Static aContainers
-	Static cCONT := ""
-	STATIC cVin	 := ""
-	Static cQuebr:="N"
+static lQuebra:=.f.
+Static aContainers
+Static cCONT := ""
+STATIC cVin	 := ""
+Static cQuebr:="N"
 
 	Do Case
 
@@ -88,7 +89,7 @@ user function EICDI154
 			If SD1->(dbSeek(xFilial("SD1")+SWN->WN_DOC+SWN->WN_SERIE+SWN->WN_FORNECE+SWN->WN_LOJA+SWN->WN_PRODUTO+STRZERO(SWN->WN_LINHA,4)))
 				nValUni := NOROUND(SD1->D1_TOTAL/SD1->D1_QUANT,5)
 				nTotal  := noround(SD1->D1_QUANT * nValUni,2)
-				If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+				If If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 					RECLOCK("SD1",.F.)
 						SD1->D1_XCONT 	:= IIF( !EMPTY( SD1->D1_XCONT  ),SD1->D1_XCONT  , WORK1->WN_XCONT )	
 						SD1->D1_CHASSI	:= IIF( !EMPTY( SD1->D1_CHASSI ),SD1->D1_CHASSI	, WORK1->WN_XVIN  )
@@ -256,7 +257,7 @@ user function EICDI154
 			Aadd( aItem, { "D1_CHASSI"	, WORK1->WN_XVIN  , ".T." })
 			Aadd( aItem, { "D1_XCASE"	, cCase           , ".T." })
 
-			If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+			If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 				Aadd( aItem, { "D1_CORINT"	, WORK1->WN_CORINT         , ".T." })
 				Aadd( aItem, { "D1_COREXT"	, WORK1->WN_COREXT         , ".T." })
 				Aadd( aItem, { "D1_OPCION"	, WORK1->WN_OPCION         , ".T." })
