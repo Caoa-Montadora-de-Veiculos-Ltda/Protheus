@@ -569,7 +569,7 @@ Static Function ZTmpRadio1()
 		(cAliasTMP)->(DbCloseArea())
 	EndIf
 
-	cQuery += " SELECT 	SD1.D1_FILIAL , SD1.D1_COD    , SD1.D1_DOC    , SD1.D1_SERIE  , SD1.D1_TES   , SD1.D1_CF     , SD1.D1_FORNECE, SD1.D1_LOJA  , SD1.1_EMISSAO, SD1.D1_DTDIGIT, "	+ CRLF
+	cQuery += " SELECT 	SD1.D1_FILIAL , SD1.D1_COD    , SD1.D1_DOC    , SD1.D1_SERIE  , SD1.D1_TES   , SD1.D1_CF     , SD1.D1_FORNECE, SD1.D1_LOJA  , SD1.D1_EMISSAO, SD1.D1_DTDIGIT, "	+ CRLF
 	cQuery += "         SD1.D1_ITEM   , SF4.F4_FINALID, SF4.F4_TEXTO  , SFT.FT_CTIPI  , SFT.FT_CSTPIS, SFT.FT_CSTCOF , SF4.F4_ICM    , SF4.F4_IPI   , SF4.F4_CREDICM, SF4.F4_CREDIPI, SF4.F4_DUPLIC, " + CRLF
 	cQuery += "	        SB1.B1_DESC   , SB1.B1_XDESCL1, SB1.B1_GRUPO  , SB1.B1_POSIPI , SB1.B1_CEST  , SB1.B1_ORIGEM , SB1.B1_EX_NCM , SB1.B1_EX_NBM, " + CRLF
 	cQuery += "	        SF1.F1_ESPECIE, SF1.F1_CODNFE , SF1.F1_MENNOTA, SF1.F1_DOC    , SF1.F1_SERIE , SF1.F1_STATUS , SF1.F1_TIPO   , SFT.FT_CHVNFE, " + CRLF
@@ -587,7 +587,7 @@ Static Function ZTmpRadio1()
 	cQuery += "         SD1.D1_BASIMP6, SD1.D1_ALQIMP6, SD1.D1_VALIMP6, SD1.D1_BASIMP5, SD1.D1_ALQIMP5, SD1.D1_VALIMP5, " + CRLF
 	cQuery += "         SFT.FT_BASEPIS, SFT.FT_ALIQPIS, SFT.FT_VALPIS , SFT.FT_ALIQPS3, SFT.FT_VALPS3 , " + CRLF
 	cQuery += "         SFT.FT_BASECOF, SFT.FT_ALIQCOF, SFT.FT_VALCOF , SFT.FT_DIFAL  , SFT.FT_BASECF3, SFT.FT_ALIQCF3, SFT.FT_VALCF3 , SFT.FT_BASEPS3, " + CRLF
-	cQuery += "         SFT.FT_BASEIRR, SFT.FT_ALIQIRR, SFT.FT_VALIRR , F3_OUTRIPI, F3_ISENIPI, F3_OUTRICM, F3_ISENICM, " + CRLF
+	cQuery += "         SFT.FT_BASEIRR, SFT.FT_ALIQIRR, SFT.FT_VALIRR , SF3.F3_OUTRIPI, SF3.F3_ISENIPI, SF3.F3_OUTRICM, SF3.F3_ISENICM, " + CRLF
 	cQuery += "         SFT.FT_BASECSL, SFT.FT_ALIQCSL, SFT.FT_VALCSL , SD1.D1_UM     , SD1.D1_QUANT  , SD1.D1_CHASSI , " + CRLF
 	cQuery += "         SFT.FT_BASEINS, SFT.FT_ALIQINS, SD1.D1_ABATINS, SD1.D1_AVLINSS, SFT.FT_VALINS , SC7.C7_NUM    , SFT.FT_FORMUL , " + CRLF
 	cQuery += "         SD1.D1_BASEISS, SD1.D1_ALIQISS, SD1.D1_ABATISS, SD1.D1_ABATMAT, SD1.D1_VALISS , SFT.FT_CODBCC , SFT.FT_INDNTFR, " + CRLF
@@ -662,7 +662,7 @@ Static Function ZTmpRadio1()
 	cQuery += "		AND SF3.F3_IDENTFT = SFT.FT_IDENTF3 " 																			+ CRLF
 	cQuery += "		AND SF3.D_E_L_E_T_ = ' ' "																						+ CRLF
 	cQuery += " WHERE   "
-    
+    cQuery += " SD1.D_E_L_E_T_ = ' ' "	 																					+ CRLF
     cQuery += fMkSQLBt("SD1.D1_FILIAL" , MV_PAR01      , MV_PAR02      ) //SD1.D1_FILIAL  BETWEEN '" +       MV_PAR01   + "' AND '" +       MV_PAR02   + "' " 											+ CRLF
 	cQuery += fMkSQLBt("SD1.D1_DOC"    , MV_PAR05      , MV_PAR06      ) //" 	AND SD1.D1_DOC     BETWEEN '" +       MV_PAR05   + "' AND '" +       MV_PAR06   + "' " 												+ CRLF
 	cQuery += fMkSQLBt("SD1.D1_SERIE"  , MV_PAR07      , MV_PAR08      ) //" 	AND SD1.D1_SERIE   BETWEEN '" +       MV_PAR07   + "' AND '" +       MV_PAR08   + "' " 											+ CRLF
@@ -671,7 +671,7 @@ Static Function ZTmpRadio1()
 	cQuery += fMkSQLBt("SD1.D1_EMISSAO", DToS(MV_PAR13), DToS(MV_PAR14)) //" 	AND SD1.D1_EMISSAO BETWEEN '" + DToS( MV_PAR13 ) + "' AND '" + DToS( MV_PAR14 ) + "' " 							+ CRLF
 	cQuery += fMkSQLBt("SD1.D1_COD"    , MV_PAR15      , MV_PAR16      ) //" 	AND SD1.D1_COD     BETWEEN '" +       MV_PAR15   + "' AND '" +       MV_PAR16   + "' " 												+ CRLF
 	cQuery += fMkSQLBt("SF1.F1_ESPECIE", MV_PAR03      , MV_PAR04      ) //" 	AND SF1.F1_ESPECIE BETWEEN '" +MV_PAR03+ "' AND '" +MV_PAR04+ "' " 												+ CRLF
-	cQuery += " AND SD1.D_E_L_E_T_ = ' ' "	 																					+ CRLF
+	
 
 	If !Empty( MV_PAR17 )
 		cQuery += " 	AND SD1.D1_TES = '" + MV_PAR17 + "' " 																		+ CRLF
@@ -728,6 +728,8 @@ Static Function ZTmpRadio1()
 	cQuery += " ORDER BY SD1.D1_FILIAL, SD1.D1_EMISSAO, SD1.D1_DOC, SD1.D1_SERIE, SD1.D1_ITEM, SD1.D1_FORNECE, SD1.D1_LOJA "		+ CRLF
 
 	cQuery := ChangeQuery(cQuery)
+
+    MemoWrite("C:\TEMP\ZRel0003_SQL.txt", cQuery)
 
 	// Executa a consulta.
 	MPSysOpenQuery(cQuery, cAliasTMP)
@@ -871,6 +873,7 @@ Descricao / Objetivo:   Filtra notas fiscais
 Static Function zFilNf3()
 	Local cFiltro := ""
 
+ 	cFiltro += " SF3.D_E_L_E_T_ = ' ' " + CRLF
 	cFiltro += fMkSQLBt("SF3.F3_FILIAL" , MV_PAR01      , MV_PAR02      ) //"      F3_FILIAL  BETWEEN  '" + MV_PAR01         + "'  AND '" + MV_PAR02        + "' " + CRLF
 	cFiltro += fMkSQLBt("SF3.F3_ESPECIE", MV_PAR03      , MV_PAR04      ) //"  AND F3_ESPECIE BETWEEN  '" + MV_PAR03         + "'  AND '" + MV_PAR04        + "' " + CRLF
    	cFiltro += fMkSQLBt("SF3.F3_NFISCAL", MV_PAR05      , MV_PAR06      ) //"  AND F3_NFISCAL BETWEEN  '" + MV_PAR05         + "'  AND '" + MV_PAR06        + "' " + CRLF
@@ -878,7 +881,6 @@ Static Function zFilNf3()
 	cFiltro += fMkSQLBt("SF3.F3_CLIEFOR", MV_PAR09      , MV_PAR10      ) //"  AND F3_CLIEFOR BETWEEN  '" + MV_PAR09         + "'  AND '" + MV_PAR10        + "' " + CRLF
 	cFiltro += fMkSQLBt("SF3.F3_ENTRADA", DToS(MV_PAR11), DToS(MV_PAR12)) //"	AND F3_ENTRADA BETWEEN '" + DToS( MV_PAR11 )  + "' AND '" + DToS( MV_PAR12 )  + "' " +CRLF
 	cFiltro += fMkSQLBt("SF3.F3_EMISSAO", DToS(MV_PAR13), DToS(MV_PAR14)) //"	AND F3_EMISSAO BETWEEN '" + DToS( MV_PAR13 )  + "' AND '" + DToS( MV_PAR14 )  + "' " +CRLF
- 	cFiltro += " AND SF3.D_E_L_E_T_ = ' ' " + CRLF
 
 Return cFiltro
 
@@ -905,17 +907,17 @@ Static Function fMkSQLBt(cCampo, cValor1, cValor2)
         Case !Empty(cValor1) .AND. !Empty(cValor2)
             Do Case
                 Case cValor1 == cValor2
-                    cRet := " AND " + cCampo + " = " + cValor1 + " " + CRLF
+                    cRet := " AND " + cCampo + " = '" + cValor1 + "' " + CRLF
                 OtherWise
-                    cRet := " AND " + cCampo + " BETWEEN " + cValor1 + " AND " + cValor2 + " " + CRLF 
+                    cRet := " AND " + cCampo + " BETWEEN '" + cValor1 + "' AND '" + cValor2 + "' " + CRLF 
             EndCase
 
         Case !Empty(cValor1) .AND. Empty(cValor2)
-            cRet := " AND " + cCampo + " >= " + cValor1 + " " + CRLF
+            cRet := " AND " + cCampo + " >= '" + cValor1 + "' " + CRLF
 
         Case Empty(cValor1) .AND. !Empty(cValor2)
             If AllTrim(cValor2) != Replicate("Z", Len(AllTrim(cValor2)))
-               cRet := " AND " + cCampo + " <= " + cValor2 + " " + CRLF
+               cRet := " AND " + cCampo + " <= '" + cValor2 + "' " + CRLF
             EndIf
     EndCase
 

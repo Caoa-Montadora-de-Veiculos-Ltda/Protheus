@@ -13,7 +13,8 @@
 
 User Function PEDVEI011()
 
-	Local nPosTES
+	Local nPosTES  := 0
+	Local aVRKArea := VRK->(GetArea())
  
 	//alert("PEDVEI011")
 	Conout("PEDVEI011")
@@ -46,6 +47,7 @@ User Function PEDVEI011()
 			aIteTPv[nPosTES] := {"C6_OPER" , VRK->VRK_OPER, NIL}
 		endif
 	endif
-	
+
+	RestArea(aVRKArea)	
 Return
 
