@@ -27,8 +27,8 @@ Local _cSer10S   := Alltrim(SuperGetmv("ZCD_FATS10",.F.,"8")) // NOTAS DE SERVIC
 Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033003"))
 Local _cFilFRocha  	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
-Local _cFilPavao  	:= AllTrim(SuperGetMV("CMP_FIL401",,"2010033003"))
-Local _cFilRaposo  	:= AllTrim(SuperGetMV("CMP_FIL303",,"2010044001"))
+Local _cFilPavao  	:= AllTrim(SuperGetMV("CMP_FIL303",,"2010033003"))
+Local _cFilRaposo  	:= AllTrim(SuperGetMV("CMP_FIL401",,"2010044001"))
 
 Local lServ := .F. 
 
