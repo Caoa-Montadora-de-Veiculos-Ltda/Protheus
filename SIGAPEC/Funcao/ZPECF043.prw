@@ -7,7 +7,7 @@ Static oBrowse 		:= FWMBrowse():New()
 Static oZPEC08Peca  := DMS_Peca():New()
 
 /*/{Protheus.doc} ZPECF043
-Rotina para o calculo da Sugest„o de Compras
+Rotina para o calculo da Sugestao de Compras
 @type  Function
 @author Victor Gisoldi Matos
 @since 13/12/2024
@@ -55,7 +55,7 @@ Begin Sequence
 			oColumn:SetSize(aBrow[nPos,4])				// Tamanho
 			oColumn:SetDecimal(aBrow[nPos,5])			// Casas decimais
 			oColumn:SetPicture(aBrow[nPos,6])			// Mascara
-			oColumn:SetEdit(.F.)						// Permite edicao (se Necess·rio)
+			oColumn:SetEdit(.F.)						// Permite edicao (se Necessario)
 			oColumn:nAlign := 0 // Alinhamento (0 = Esquerda, 1 = Centro, 2 = Direita)
 			oBrowse:SetColumns({oColumn})
 
@@ -67,8 +67,8 @@ Begin Sequence
 		oBrowse:SetWalkThru(.F.)
 		oBrowse:ForceQuitButton()    
 
-		// Botao para processar o calculo da Sugest„o de compras
-		//oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugest„o de Compras", "Aguarde..."	)  },,,, .F., 2 )
+		// Botao para processar o calculo da Sugestao de compras
+		//oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestao de Compras", "Aguarde..."	)  },,,, .F., 2 )
 		// Botao para historico de vendas
 		oBrowse:AddButton("Pedidos de Compras"  	, { || FwMsgRun(,{ | _oSay | ProcCom( @_oSay) } , "Localizando Pedidos de Compra", "Aguarde..."	)  },,,, .F., 2 )
 		//oBrowse:AddButton("Painel Consulta Pecas", { || U_ZPECF030() }, , , , .F., 2 ) // Caso queiram colocar um Botao para o Painel Consulta Pecas
@@ -101,7 +101,7 @@ Static Function ProcSuge( _oSay )
 
 Local _aSays		:= {} // Mensagens exibidas na tela de parametros
 Local _aButtons		:= {} // Botoes da tela de parametros
-Local _cTitle  	    := OemToAnsi("Sugest„o de Compras")   
+Local _cTitle  	    := OemToAnsi("Sugestao de Compras")   
 Local _cCodProdDe	:= Space(TamSx3("B1_COD")[1]) 
 Local _cCodProdAte	:= Space(TamSx3("B1_COD")[1]) 
 Local _cMarca	    := Space(TamSx3("BM_CODMAR")[1])
@@ -128,7 +128,7 @@ Begin Sequence
 
 	If !LockByName(_cChave,.T.,.T.)  
 
-		//tentar locar por 10 segundos caso n„o consiga n„o prosseguir
+		//tentar locar por 10 segundos caso nao consiga nao prosseguir
 		_lRet := .F.
 
 		For _nPos := 1 To 10
@@ -145,7 +145,7 @@ Begin Sequence
 
 		If !_lRet
 
-			MSGINFO("J· existe um processamento em execuÁ„o rotina ZPECF043, aguarde!", "[ZPECF043] - AtenÁ„o" )
+			MSGINFO("Ja existe um processamento em execucao rotina ZPECF043, aguarde!", "[ZPECF043] - Atencao" )
 			Break
 
 		EndIf
@@ -166,8 +166,8 @@ Begin Sequence
 	aAdd( _aParam,	{2	,OemToAnsi("Ordena por")				,cCombo2		,aOrdem				, 090	, ".T."	, .T.					}	) // [10]
 
 	// Monta Tela principal
-	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo o Cacular a Sugest„o de Compras,"	)	) 
-	aAdd(_aSays,OemToAnsi("conforme definiÁ„o dos parametros."									)	) 
+	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo o Cacular a Sugestao de Compras,"	)	) 
+	aAdd(_aSays,OemToAnsi("conforme definicao dos parametros."									)	) 
 
 	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
 	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
@@ -183,9 +183,9 @@ Begin Sequence
 
 	Endif
 
-	If Len(_aRet) == 0 // Caso n„o tenha sido selecionado nenhum parametro (Necessario ao menos abrir a lista dos parametros e confirmar)
+	If Len(_aRet) == 0 // Caso nao tenha sido selecionado nenhum parametro (Necessario ao menos abrir a lista dos parametros e confirmar)
 
-		Help( , ,OemToAnsi("AtenÁ„o"),,OemToAnsi("Necess·rio informar os parametros"),4,1) 
+		Help( , ,OemToAnsi("Atencao"),,OemToAnsi("Necessario informar os parametros"),4,1) 
 		_lRet := .F.  
 		Break 
 
@@ -201,7 +201,7 @@ Begin Sequence
 	
 	If !Empty(_cCodProdDe) .And. !SB1->(DbSeek(FwXFilial("SB1")+_cCodProdDe))
 
-		Help( , ,OemToAnsi("AtenÁ„o"),,OemToAnsi("Codigo Produto "+AllTrim(_cCodProdDe)+" n„o cadastrado"),4,1) 
+		Help( , ,OemToAnsi("Atencao"),,OemToAnsi("Codigo Produto "+AllTrim(_cCodProdDe)+" nao cadastrado"),4,1) 
 		_lRet := .F.  
 		Break 
 
@@ -211,7 +211,7 @@ Begin Sequence
 
 		If !SB1->(DbSeek(FwXFilial("SB1")+_cCodProdAte))
 
-			Help( , ,OemToAnsi("AtenÁ„o"),,OemToAnsi("Codigo Produto "+AllTrim(_cCodProdAte)+" n„o cadastrado"),4,1) 
+			Help( , ,OemToAnsi("Atencao"),,OemToAnsi("Codigo Produto "+AllTrim(_cCodProdAte)+" nao cadastrado"),4,1) 
 			_lRet := .F.  
 			Break 
 
@@ -223,7 +223,7 @@ Begin Sequence
 	
 	If !Empty(_cMarca) .And. !VE1->(DbSeek(FwXFilial("VE1")+_cMarca))
 
-		Help( , ,OemToAnsi("AtenÁ„o"),,OemToAnsi("Codigo Marca "+AllTrim(_cMarca)+" n„o cadastrada"),4,1)
+		Help( , ,OemToAnsi("Atencao"),,OemToAnsi("Codigo Marca "+AllTrim(_cMarca)+" nao cadastrada"),4,1)
 		_lRet := .F.   
 		Break 
 
@@ -231,14 +231,14 @@ Begin Sequence
 
 	If Empty(_cMeses)
 
-		MSGINFO("Necess·rio informar a data de referencia", "AtenÁ„o")
+		MSGINFO("Necessario informar a data de referencia", "Atencao")
 		_lRet := .F.
 		Break
 
 	Endif
 
 	// Executa processamento principal em tela de aguarde
-	FwMsgRun(,{ |_oSay| BusDad(_aRet, @_oSay ) }, "Processando a Sugest„o de Compras", "Aguarde...")  
+	FwMsgRun(,{ |_oSay| BusDad(_aRet, @_oSay ) }, "Processando a Sugestao de Compras", "Aguarde...")  
 
 End Sequence
 
@@ -555,7 +555,7 @@ Begin Sequence
     cQrySug += "                SUM(SB2.B2_QATU)    AS B2_QATU "												+ CRLF
 	cQrySug += "        FROM " + RetSqlName('SB2') + " SB2 "													+ CRLF
 	cQrySug += "        WHERE SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "										+ CRLF
-	cQrySug += "            AND SB2.B2_LOCAL <> '61' "															+ CRLF // GAP454 - Estoque 61 È estoque em Picking, J· estara considerando nas saidas
+	cQrySug += "            AND SB2.B2_LOCAL <> '61' "															+ CRLF // GAP454 - Estoque 61 È estoque em Picking, Ja estara considerando nas saidas
 	cQrySug += "            AND SB2.D_E_L_E_T_ = ' ' "															+ CRLF
 	cQrySug += "        GROUP BY B2_COD "																		+ CRLF
 	cQrySug += "    ), "																						+ CRLF
@@ -567,7 +567,7 @@ Begin Sequence
 	cQrySug += "        LEFT JOIN " + RetSqlName('SB2') + " SB2 "												+ CRLF
 	cQrySug += "               ON SB2.B2_COD = SIMILAR.VPD_CODREL "												+ CRLF
 	cQrySug += "              AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "									+ CRLF
-	cQrySug += "              AND SB2.B2_LOCAL <> '61' "														+ CRLF // GAP454 - Estoque 61 È estoque em Picking, J· estara considerando nas saidas
+	cQrySug += "              AND SB2.B2_LOCAL <> '61' "														+ CRLF // GAP454 - Estoque 61 È estoque em Picking, Ja estara considerando nas saidas
 	cQrySug += "              AND SB2.D_E_L_E_T_ = ' ' "														+ CRLF
 	cQrySug += "        GROUP BY SIMILAR.VPD_COD "																+ CRLF
 	cQrySug += "    ), "																						+ CRLF
@@ -875,7 +875,7 @@ Begin Sequence
 
     If (nStatus < 0)
 
-        MsgStop("TCSQLError() " + TCSQLError(), "Registros Cabe√ßalho")
+        MsgStop("TCSQLError() " + TCSQLError(), "Registros Cabecalho")
         Break    
 
     Endif
@@ -884,7 +884,7 @@ Begin Sequence
 
 	If (cAliasSai)->(Eof())
 
-		MSGINFO("n„o existem produtos para Sugerir Compras, com os parametros informados", "AtenÁ„o")
+		MSGINFO("nao existem produtos para Sugerir Compras, com os parametros informados", "Atencao")
 		Break
 
 	EndIf
@@ -900,13 +900,13 @@ Retorna a quantidade de dias uteis entre duas datas
 @since 13/12/2022
 @obs 
 	DateWorkDay(dDataIni, dDataFim, lSabados, lDomingos, lFeriados)
-	Retorna a quantidade de dias uteis entre duas datas, considerando ou n„o s√°bados, domingos e feriados.
-	Por padr√£o, s√°bados e domingos s√£o considerados dias n„o uteis, e feriados s√£o considerados
+	Retorna a quantidade de dias uteis entre duas datas, considerando ou nao s√°bados, domingos e feriados.
+	Por padr√£o, s√°bados e domingos s√£o considerados dias nao uteis, e feriados s√£o considerados
         dDataIni = Data inicial
         dDataFim = Data final
-        lSabados = Se ira considerar s√°bados (.T.) ou n„o (.F.)
-        lDomingos = Se ira considerar domingos (.T.) ou n„o (.F.)
-        lFeriados = Se ira considerar feriados (.T.) ou n„o (.F.) - conforme a tabela 63 da SX5
+        lSabados = Se ira considerar s√°bados (.T.) ou nao (.F.)
+        lDomingos = Se ira considerar domingos (.T.) ou nao (.F.)
+        lFeriados = Se ira considerar feriados (.T.) ou nao (.F.) - conforme a tabela 63 da SX5
     Retorno
         nDiasUteis = Retorna a quantidade de dias uteis
 */ 
@@ -988,7 +988,7 @@ Begin Sequence
 
     // Verifica se ha um produto posicionado
     If Empty(cPrdCom)
-        MsgStop("Nenhum produto est√° selecionado no momento.", "AtenÁ„o")
+        MsgStop("Nenhum produto esta selecionado no momento.", "Atencao")
         Return
     EndIf
 
@@ -1005,13 +1005,13 @@ Begin Sequence
     // Define os campos para o browse
 	//			  { Alias[1] , Campo[2]		, Tipo[3]					, Titulo[4]						, Tamanho[5]				, Decimal[6] 				, Pict[7]	, Browse[8]	}
 	Aadd(aCpsCom, { ""		 , "PRODUTO"	, TamSx3("B1_COD")[3]		, "Produto"						, TamSx3("B1_COD")[1]		, TamSx3("B1_COD")[2]		,			, .T.		})	// [1] Produto
-	Aadd(aCpsCom, { ""		 , "NUM_PEDIMP"	, TamSx3("C7_NUMIMP")[3]	, "N¬∫ P.O."						, TamSx3("C7_NUMIMP")[1]	, TamSx3("C7_NUMIMP")[2]	,			, .T.		})	// [2] Numero Pedido Importacao
+	Aadd(aCpsCom, { ""		 , "NUM_PEDIMP"	, TamSx3("C7_NUMIMP")[3]	, "N P.O."						, TamSx3("C7_NUMIMP")[1]	, TamSx3("C7_NUMIMP")[2]	,			, .T.		})	// [2] Numero Pedido Importacao
 	Aadd(aCpsCom, { ""		 , "MODAL"		, "C"						, "Modal"						, 8							, 0							,			, .T.		})	// [3] Modal
-	Aadd(aCpsCom, { ""		 , "NUM_PEDCOM"	, TamSx3("C7_NUM")[3]		, "N¬∫ Pedido de Compra"			, TamSx3("C7_NUM")[1]		, TamSx3("C7_NUM")[2]		,			, .T.		})	// [4] N¬∫ Pedido Compra
-	Aadd(aCpsCom, { ""		 , "EMISSAO_PE" , "C"						, "Emiss√£o Pedido de Compra"	, 10						, 0							,			, .T.		})	// [5] Data Emiss√£o Pedido Compra
-	Aadd(aCpsCom, { ""		 , "DATALIB"	, "C"						, "Aprova√ß√£o Pedido de Compra"	, 10						, 0							,			, .T.		})	// [6] Data Entrega
+	Aadd(aCpsCom, { ""		 , "NUM_PEDCOM"	, TamSx3("C7_NUM")[3]		, "N Pedido de Compra"			, TamSx3("C7_NUM")[1]		, TamSx3("C7_NUM")[2]		,			, .T.		})	// [4] N Pedido Compra
+	Aadd(aCpsCom, { ""		 , "EMISSAO_PE" , "C"						, "Emissao Pedido de Compra"	, 10						, 0							,			, .T.		})	// [5] Data Emissao Pedido Compra
+	Aadd(aCpsCom, { ""		 , "DATALIB"	, "C"						, "Aprovacao Pedido de Compra"	, 10						, 0							,			, .T.		})	// [6] Data Entrega
 	Aadd(aCpsCom, { ""		 , "QTD_PEDCOM"	, TamSx3("C7_QUANT")[3]		, "Quantidade Pedido de Compra"	, TamSx3("C7_QUANT")[1]		, TamSx3("C7_QUANT")[2]		,			, .T.		})	// [7] Qtd Pedido Compra
-	Aadd(aCpsCom, { ""		 , "QTD_JA_ENT"	, TamSx3("C7_QUJE")[3]		, "Quantidade Entregue"			, TamSx3("C7_QUJE")[1]		, TamSx3("C7_QUJE")[2]		,			, .T.		})	// [8] Qtd J· Entregue
+	Aadd(aCpsCom, { ""		 , "QTD_JA_ENT"	, TamSx3("C7_QUJE")[3]		, "Quantidade Entregue"			, TamSx3("C7_QUJE")[1]		, TamSx3("C7_QUJE")[2]		,			, .T.		})	// [8] Qtd Ja Entregue
 
 	// Criar outra tela para mostrar os dados de importacao
 //	Aadd(aCpsCom, {	""		 , "INVOICE"	, TamSx3("EW4_INVOIC")[3]	, "Invoice"						, TamSx3("EW4_INVOIC")[1]	, TamSx3("EW4_INVOIC")[2]	,			, .T.		})	// [9] Invoice
@@ -1067,15 +1067,15 @@ Begin Sequence
     cQryCom += "    WHEN SW2.W2_TIPO_EM = 'A' THEN 'Aereo' "												+ CRLF // [3] Modal
     cQryCom += "    ELSE ' ' "																				+ CRLF // [3] Modal
     cQryCom += "END                                                                     AS MODAL, "			+ CRLF // [3] Modal
-    cQryCom += "SC7.C7_NUM                                                              AS NUM_PEDCOM, "	+ CRLF // [4] N¬∫ Pedido Compra
-    cQryCom += "TO_CHAR(TO_DATE(SC7.C7_EMISSAO,'YYYYMMDD'), 'DD/MM/YYYY')               AS EMISSAO_PE, "	+ CRLF // [5] Data Emiss√£o Pedido Compra
+    cQryCom += "SC7.C7_NUM                                                              AS NUM_PEDCOM, "	+ CRLF // [4] N Pedido Compra
+    cQryCom += "TO_CHAR(TO_DATE(SC7.C7_EMISSAO,'YYYYMMDD'), 'DD/MM/YYYY')               AS EMISSAO_PE, "	+ CRLF // [5] Data Emissao Pedido Compra
     cQryCom += "CASE "																						+ CRLF
     cQryCom += "  WHEN LENGTH(TRIM(SCR.CR_DATALIB)) = 8 "													+ CRLF
     cQryCom += "    THEN TO_CHAR(TO_DATE(TRIM(SCR.CR_DATALIB), 'YYYYMMDD'), 'DD/MM/YYYY') "					+ CRLF
     cQryCom += "  ELSE ' ' "																				+ CRLF
     cQryCom += "END                                                                     AS DATALIB, "		+ CRLF // [6] Data Liberacao Pedido
     cQryCom += "SC7.C7_QUANT                                                            AS QTD_PEDCOM, "	+ CRLF // [7] Qtd Pedido Compra
-    cQryCom += "SC7.C7_QUJE                                                             AS QTD_JA_ENT "		+ CRLF // [8] Qtd J· Entregue
+    cQryCom += "SC7.C7_QUJE                                                             AS QTD_JA_ENT "		+ CRLF // [8] Qtd Ja Entregue
 //    cQryCom += "NVL(EW4.EW4_INVOIC, ' ')                                                AS INVOICE, "		+ CRLF // [9] Invoice
 //    cQryCom += "NVL(TO_CHAR(TO_DATE(SW6.W6_DT_ETD,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS ETD, "			+ CRLF // [10] ETD
 //    cQryCom += "NVL(TO_CHAR(TO_DATE(SW6.W6_DT_ETA,'YYYYMMDD'), 'DD/MM/YYYY'), ' ')      AS ETA "			+ CRLF // [11] ETA
@@ -1115,7 +1115,7 @@ Begin Sequence
 
 	If (nStatus < 0)
 
-        MsgStop("TCSQLError() " + TCSQLError(), "Registros Cabe√ßalho")
+        MsgStop("TCSQLError() " + TCSQLError(), "Registros Cabecalho")
         Break    
 
     Endif
@@ -1124,7 +1124,7 @@ Begin Sequence
 
 	If (cAliasComp)->(Eof())
 
-		MSGINFO("n„o existem Pedidos de Compra em aberto para o produto informado", "AtenÁ„o")
+		MSGINFO("nao existem Pedidos de Compra em aberto para o produto informado", "Atencao")
 		Break
 
 	EndIf
@@ -1201,7 +1201,7 @@ Begin Sequence
 
     // Verifica se ha um produto posicionado
     If Empty(cPrdInv)
-        MsgStop("Nenhum produto est√° selecionado no momento.", "AtenÁ„o")
+        MsgStop("Nenhum produto esta selecionado no momento.", "Atencao")
         Return
     EndIf
 
@@ -1218,8 +1218,8 @@ Begin Sequence
     // Define os campos para o browse
 	//			  { Alias[1] , Campo[2]		, Tipo[3]					, Titulo[4]						, Tamanho[5]				, Decimal[6] 				, Pict[7]	, Browse[8]	}
 	Aadd(aCpsInv, { ""		 , "PRODUTO"	, TamSx3("B1_COD")[3]		, "Produto"						, TamSx3("B1_COD")[1]		, TamSx3("B1_COD")[2]		,			, .F.		})	// [1] Produto						
-	Aadd(aCpsInv, { ""		 , "NUM_PEDIMP"	, TamSx3("C7_NUMIMP")[3]	, "N¬∫ P.O."						, TamSx3("C7_NUMIMP")[1]	, TamSx3("C7_NUMIMP")[2]	,			, .T.		})	// [2] Numero Pedido Importacao		
-	Aadd(aCpsInv, { ""		 , "EMISSAO_PE" , "C"						, "Emiss√£o Pedido de Compra"	, 10						, 0							,			, .T.		})	// [3] Data Emiss√£o Pedido Compra	
+	Aadd(aCpsInv, { ""		 , "NUM_PEDIMP"	, TamSx3("C7_NUMIMP")[3]	, "N P.O."						, TamSx3("C7_NUMIMP")[1]	, TamSx3("C7_NUMIMP")[2]	,			, .T.		})	// [2] Numero Pedido Importacao		
+	Aadd(aCpsInv, { ""		 , "EMISSAO_PE" , "C"						, "Emissao Pedido de Compra"	, 10						, 0							,			, .T.		})	// [3] Data Emissao Pedido Compra	
 	Aadd(aCpsInv, { ""		 , "MODAL"		, "C"						, "Modal"						, 8							, 0							,			, .T.		})	// [4] Modal							
 	Aadd(aCpsInv, {	""		 , "INVOICE"	, TamSx3("EW4_INVOIC")[3]	, "Invoice"						, TamSx3("EW4_INVOIC")[1]	, TamSx3("EW4_INVOIC")[2]	,			, .T.		})	// [5] Invoice						
 	Aadd(aCpsInv, { ""		 , "ETD"		, "C"						, "ETD (Embarque)"				, 10						, 0							,			, .T.		})	// [6] ETD							
@@ -1269,7 +1269,7 @@ Begin Sequence
     cQryInv += "SELECT "																					+ CRLF
     cQryInv += "SC7.C7_PRODUTO                                                          AS PRODUTO, "		+ CRLF // [1] Produto
     cQryInv += "NVL(SC7.C7_NUMIMP, ' ')                                                 AS NUM_PEDIMP, "	+ CRLF // [2] Numero Pedido Importacao
-    cQryInv += "TO_CHAR(TO_DATE(SC7.C7_EMISSAO,'YYYYMMDD'), 'DD/MM/YYYY')			    AS EMISSAO_PE, "	+ CRLF // [3] Data Emiss√£o Pedido Compra
+    cQryInv += "TO_CHAR(TO_DATE(SC7.C7_EMISSAO,'YYYYMMDD'), 'DD/MM/YYYY')			    AS EMISSAO_PE, "	+ CRLF // [3] Data Emissao Pedido Compra
     cQryInv += "CASE "																						+ CRLF // [4] Modal
     cQryInv += "    WHEN SW2.W2_TIPO_EM = 'M' THEN 'Maritimo' "												+ CRLF // [4] Modal
     cQryInv += "    WHEN SW2.W2_TIPO_EM = 'A' THEN 'Aereo' "												+ CRLF // [4] Modal
@@ -1322,7 +1322,7 @@ Begin Sequence
 
 	If (nStatus < 0)
 
-        MsgStop("TCSQLError() " + TCSQLError(), "Registros Cabe√ßalho")
+        MsgStop("TCSQLError() " + TCSQLError(), "Registros Cabecalho")
         Break    
 
     Endif
@@ -1331,7 +1331,7 @@ Begin Sequence
 
 	If (cAliasInv)->(Eof())
 
-		MSGINFO("n„o existem Invoices para o produto informado", "AtenÁ„o")
+		MSGINFO("nao existem Invoices para o produto informado", "Atencao")
 		Break
 
 	EndIf
