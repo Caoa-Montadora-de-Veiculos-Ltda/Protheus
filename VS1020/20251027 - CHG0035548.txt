@@ -1,0 +1,2 @@
+update u_cxzluy_pr.VS1020 set vs1_numnfi = ' ' , vs1_sernfi = ' '  
+where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '384517';
