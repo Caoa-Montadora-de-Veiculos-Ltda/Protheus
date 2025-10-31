@@ -70,7 +70,7 @@ Begin Sequence
 		// Botão para processar o calculo da sugestão de compras
 		//oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestão de Compras", "Aguarde..."	)  },,,, .F., 2 )
 		// Botão para histórico de vendas
-		oBrowse:AddButton("Pedidos de Compra"  	, { || FwMsgRun(,{ | _oSay | ProcCom( @_oSay) } , "Localizando Pedidos de Compra", "Aguarde..."	)  },,,, .F., 2 )
+		oBrowse:AddButton("Pedidos de Compras"  	, { || FwMsgRun(,{ | _oSay | ProcCom( @_oSay) } , "Localizando Pedidos de Compra", "Aguarde..."	)  },,,, .F., 2 )
 		//oBrowse:AddButton("Painel Consulta Peças", { || U_ZPECF030() }, , , , .F., 2 ) // Caso queiram colocar um botão para o Painel Consulta Peças
 		oBrowse:AddButton("Fechar",{|| MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
 		// Botão para produtos similares
@@ -280,7 +280,7 @@ Local cOrdem		:= ""
 Local nMeses		:= cValToChar(CalcMeses(_aRet[8]))	// Calculo dos meses	
 Local dHoje     	:= Date()
 Local nCampMes  	:= 0 // Contador de meses para criar os campos dinamicamente
-Local dMesRef   	:= dHoje
+//Local dMesRef   	:= dHoje
 Local cNomeCampo	:= ""
 Local cQrySugMes 	:= ""
 Local cQrySlct		:= ""
@@ -353,7 +353,7 @@ Begin Sequence
     Aadd( aCampos, { "SB1"	, "B1_UM"   	, "C"  	, "Unidade"	 															, 2	   	  	, 0			,					   	, .T. 		})	// [8] Unidade de Medida
 	Aadd( aCampos, { "SB1"	, "B1_XPRCFOB"	, "N"  	, "Preco FOB"															, 15	  	, 5			, "@E 999,999,999.99999", .T. 		})	// [9] Quantidade Atual
 	Aadd( aCampos, { ""	 	, "QTD_ATUAL"  	, "N"  	, "Saldo Atual"															, 13	  	, 0			, 						, .T. 		})	// [10] Quantidade Atual
-	Aadd( aCampos, { ""		, "SAIDAS"  	, "N"  	, "Saidas no Periodo ("+_nPeriodo+" "+Capital(_cMedidaTempo)+")"		, 13	  	, 0			, 						, .T. 		})	// [11] Quantidade Saida
+	Aadd( aCampos, { ""		, "SAIDAS"  	, "N"  	, "Saidas no Periodo" /*("+_nPeriodo+" "+Capital(_cMedidaTempo)+")"*/	, 13	  	, 0			, 						, .T. 		})	// [11] Quantidade Saida
 	Aadd( aCampos, { ""	 	, "MEDIA"  		, "N"  	, "Media Venda no Periodo ("+_nPeriodo+" "+Capital(_cMedidaTempo)+")"	, 13	  	, 0			, 						, .T. 		})	// [12] Media Diaria
 	Aadd( aCampos, { ""	 	, "DMD_MAR"		, "N"  	, "Projecao Estoque (Maritima) no Periodo"								, 13	  	, 0			, 						, .T. 		})	// [13] Demanda Maritimo
 	Aadd( aCampos, { ""	 	, "DMD_AERO"	, "N"  	, "Projecao Estoque (Aerea) no Periodo"									, 13	  	, 0			, 						, .T. 		})	// [14] Demanda Aereo
@@ -366,64 +366,79 @@ Begin Sequence
 	Aadd( aCampos, { ""		, "SUGESAER"	, "N"  	, "Sugestao de Compra Aereo"											, 13	  	, 0			,						, .T. 		})	// [21] Sugestao Aereo
 	Aadd( aCampos, { ""		, "VLRSGAER"	, "N"	, "Valor da Sugestao de Compra Aereo"									, 13		, 2			, "@E 9,999,999,999.99"	, .T.		})	// [22] Aadd soma dos valores - B1_XPRCFOB * SUGESAER
 
-    For nCampMes := 0 To 12 // Cria campos de Total de Vendas dinamicamente, para os 12 meses anteriores
+    dStart := dHoje
 
-        // Pega o mês de referência retrocedendo nCampMes meses
-		dMesRef := MonthSub(FirstDate(dHoje), nCampMes) // MonthSum(Date(), -1)  // volta 1 mês
+    For nCampMes := 1 To 12 // Cria campos de Total de Vendas dinamicamente, para os 12 meses anteriores
+
+        // Janela deslizante de 30 dias: MES01 = dHoje .. dHoje-30, MES02 = dHoje-30 .. dHoje-60, etc.
+        // dStart = limite superior (data mais recente), dEnd = limite inferior (data mais antiga)
+        //dStart := dHoje - ( nCampMes * 30 )           // ex: nCampMes=0 => hoje
+        dEnd   := dStart - 30 //dHoje - ( (nCampMes + 1) * 30 )     // ex: nCampMes=0 => hoje-30
 
         // Nome do campo sequencial
-        cNomeCampo := "MES" + StrZero(nCampMes+1,2)
+        cNomeCampo := "MES" + StrZero(nCampMes,2)
 
-        // Descrição: "Histórico de Vendas MM/AAAA"
-        cDescr := StrZero(Month(dMesRef),2) + "/" + StrZero(Year(dMesRef),4)
+        // Descrição: "Histórico de Vendas MM/AAAA" (usa o mês do limite superior)
+        //cDescr := StrZero(Month(dStart),2) + "/" + StrZero(Year(dStart),4)
 
-		//			  { Alias	, Campo			, Tipo	, Titulo	, Tamanho	, Decimal	, Pict	, Browse	}
-        AAdd(aCampos, { "" 		, cNomeCampo	, "N"	, cDescr	, 13		, 0			,		, .T. 		}	)
+		//			  { Alias	, Campo			, Tipo	, Titulo		, Tamanho	, Decimal	, Pict	, Browse	}
+        AAdd(aCampos, { ""		, cNomeCampo	, "N"	, cNomeCampo	, 13		, 0			,		, .T.		} )
 
         // WITH para MESxx: soma dos itens novos e similares agrupados pelo produto final
-        cQrySugMes += "    " + cNomeCampo + " AS ( "												+ CRLF
-        cQrySugMes += "        SELECT PROD_COD AS B1_COD, SUM(QTD) AS D2_QUANT FROM ( "				+ CRLF
+        cQrySugMes += "    " + cNomeCampo + " AS ( "                                                + CRLF
+        cQrySugMes += "        SELECT PROD_COD AS B1_COD, SUM(QTD) AS D2_QUANT FROM ( "               + CRLF
         // Itens novos
-        cQrySugMes += "            SELECT SD2.D2_COD AS PROD_COD, SUM(SD2.D2_QUANT) AS QTD "		+ CRLF
-        cQrySugMes += "            FROM " + RetSqlName('SD2') + " SD2 "								+ CRLF
-        cQrySugMes += "            WHERE SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "				+ CRLF
-        If nCampMes == 12
-			cQrySugMes += "              AND SD2.D2_EMISSAO >= '" + _cData + "' "					+ CRLF 
-		Else
-			cQrySugMes += "              AND SD2.D2_EMISSAO >= '" + DtoS(FirstDate(dMesRef)) + "' "	+ CRLF
+        cQrySugMes += "            SELECT SD2.D2_COD AS PROD_COD, SUM(SD2.D2_QUANT) AS QTD "        + CRLF
+        cQrySugMes += "            FROM " + RetSqlName('SD2') + " SD2 "                            + CRLF
+        cQrySugMes += "            WHERE SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "              + CRLF
+        cQrySugMes += "                AND SD2.D2_EMISSAO BETWEEN '" + DtoS(dEnd) + "' AND '" + DtoS(dStart) + "' "           + CRLF
+		/*
+		cQrySugMes += "              AND SD2.D2_EMISSAO <= '" + DtoS(dStart) + "' "               + CRLF
+		If nCampMes == 12
+            // caso especial: usa data mínima informada (_cData)
+            cQrySugMes += "              AND SD2.D2_EMISSAO >= '" + _cData + "' "                + CRLF
+        Else
+            // janela deslizante: SD2.D2_EMISSAO entre dEnd e dStart
+            cQrySugMes += "              AND SD2.D2_EMISSAO > '" + DtoS(dEnd) + "' "            + CRLF
         EndIf
-		cQrySugMes += "              AND SD2.D2_EMISSAO <= '" + DtoS(LastDate(dMesRef)) + "' "		+ CRLF
-        cQrySugMes += "              AND SD2.D2_TES NOT IN ('574','672') "							+ CRLF
-        cQrySugMes += "              AND SD2.D_E_L_E_T_ = ' ' "										+ CRLF
-        cQrySugMes += "            GROUP BY SD2.D2_COD "											+ CRLF
-        cQrySugMes += "            UNION ALL "														+ CRLF
+        */
+		cQrySugMes += "              AND SD2.D2_TES NOT IN ('574','672') "                        + CRLF
+        cQrySugMes += "              AND SD2.D_E_L_E_T_ = ' ' "                                    + CRLF
+        cQrySugMes += "            GROUP BY SD2.D2_COD "                                          + CRLF
+        cQrySugMes += "            UNION ALL "                                                      + CRLF
         // Itens similares
-        cQrySugMes += "            SELECT SIMILAR.VPD_COD AS PROD_COD, SUM(SD2.D2_QUANT) AS QTD "	+ CRLF
-        cQrySugMes += "            FROM SIMILAR "													+ CRLF
-        cQrySugMes += "            LEFT JOIN " + RetSqlName('SD2') + " SD2 "						+ CRLF
-        cQrySugMes += "                ON SD2.D2_COD = SIMILAR.VPD_CODREL "							+ CRLF
-        cQrySugMes += "                AND SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "				+ CRLF
-        If nCampMes == 12
-			cQrySugMes += "              AND SD2.D2_EMISSAO >= '" + _cData + "' "					+ CRLF 
-		Else
-			cQrySugMes += "              AND SD2.D2_EMISSAO >= '" + DtoS(FirstDate(dMesRef)) + "' "	+ CRLF
+        cQrySugMes += "            SELECT SIMILAR.VPD_COD AS PROD_COD, SUM(SD2.D2_QUANT) AS QTD "  + CRLF
+        cQrySugMes += "            FROM SIMILAR "                                                  + CRLF
+        cQrySugMes += "            LEFT JOIN " + RetSqlName('SD2') + " SD2 "                    + CRLF
+        cQrySugMes += "                ON SD2.D2_COD = SIMILAR.VPD_CODREL "                      + CRLF
+        cQrySugMes += "                AND SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "          + CRLF
+        cQrySugMes += "                AND SD2.D2_EMISSAO BETWEEN '" + DtoS(dEnd) + "' AND '" + DtoS(dStart) + "' "           + CRLF
+		/*
+		cQrySugMes += "                AND SD2.D2_EMISSAO <= '" + DtoS(dStart) + "' "           + CRLF
+		If nCampMes == 12
+            cQrySugMes += "                AND SD2.D2_EMISSAO >= '" + _cData + "' "                + CRLF
+        Else
+            cQrySugMes += "                AND SD2.D2_EMISSAO > '" + DtoS(dEnd) + "' "            + CRLF
         EndIf
-		cQrySugMes += "                AND SD2.D2_EMISSAO <= '" + DtoS(LastDate(dMesRef)) + "' "	+ CRLF
-        cQrySugMes += "                AND SD2.D2_TES NOT IN ('574','672') "						+ CRLF
-        cQrySugMes += "                AND SD2.D_E_L_E_T_ = ' ' "									+ CRLF
-        cQrySugMes += "            GROUP BY SIMILAR.VPD_COD "										+ CRLF
-        cQrySugMes += "        ) X GROUP BY PROD_COD "												+ CRLF
-        cQrySugMes += "    ), "																		+ CRLF
+        */
+		cQrySugMes += "                AND SD2.D2_TES NOT IN ('574','672') "                    + CRLF
+        cQrySugMes += "                AND SD2.D_E_L_E_T_ = ' ' "                                + CRLF
+        cQrySugMes += "            GROUP BY SIMILAR.VPD_COD "                                      + CRLF
+        cQrySugMes += "        ) X GROUP BY PROD_COD "                                            + CRLF
+        cQrySugMes += "    ), "                                                                    + CRLF
 
         // SELECT principal: campo MESxx
-        cQrySlct += "    , " + cNomeCampo + ".D2_QUANT AS " + cNomeCampo + " " 						+ CRLF
+        cQrySlct += "    , " + cNomeCampo + ".D2_QUANT AS " + cNomeCampo + " "                       + CRLF
 
         // JOIN
-        cQryJoin += "    LEFT JOIN " + cNomeCampo + " "												+ CRLF
-		cQryJoin += "        ON " + cNomeCampo + ".B1_COD = PRODUTO.B1_COD "						+ CRLF
+        cQryJoin += "    LEFT JOIN " + cNomeCampo + " "                                             + CRLF
+        cQryJoin += "        ON " + cNomeCampo + ".B1_COD = PRODUTO.B1_COD "                        + CRLF
 
         // GROUP BY
-        cQryGroup += "    , " + cNomeCampo + ".D2_QUANT "											+ CRLF
+        cQryGroup += "    , " + cNomeCampo + ".D2_QUANT "                                          + CRLF
+
+		// Ajusta o início da próxima janela (1 dia antes do início da atual)
+    	dStart := dEnd - 1
 
     Next nCampMes
 
@@ -514,7 +529,7 @@ Begin Sequence
 	cQrySug += "              	SUM(D2_QUANT)	AS D2_QTD "														+ CRLF
 	cQrySug += "        FROM " + RetSqlName('SD2') + " SD2 "													+ CRLF
 	cQrySug += "        WHERE SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "										+ CRLF
-	cQrySug += "          AND SD2.D2_EMISSAO >= '" + _cData + "' "												+ CRLF
+	cQrySug += "          AND SD2.D2_EMISSAO >= '" + DtoS(dEnd) + "' "											+ CRLF //cQrySug += "          AND SD2.D2_EMISSAO >= '" + _cData + "' "												+ CRLF // DtoS(dEnd)
 	cQrySug += "          AND SD2.D2_TES NOT IN ('574','672') "													+ CRLF // GAP454 - Excluir notas transferência (TES 574) e Notas de Inventario (672)
 	cQrySug += "          AND SD2.D_E_L_E_T_ = ' ' "															+ CRLF
 	cQrySug += "        GROUP BY D2_COD "																		+ CRLF
@@ -527,7 +542,7 @@ Begin Sequence
 	cQrySug += "        LEFT JOIN " + RetSqlName('SD2') + " SD2 "												+ CRLF
 	cQrySug += "               ON SD2.D2_FILIAL = '" + FwXFilial("SD2") + "' "									+ CRLF
 	cQrySug += "              AND SD2.D2_COD = SIMILAR.VPD_CODREL "												+ CRLF
-	cQrySug += "              AND SD2.D2_EMISSAO >= '" + _cData + "' "											+ CRLF
+	cQrySug += "              AND SD2.D2_EMISSAO >= '" + DtoS(dEnd) + "' "										+ CRLF// cQrySug += "              AND SD2.D2_EMISSAO >= '" + _cData + "' "											+ CRLF
 	cQrySug += "              AND SD2.D2_TES NOT IN ('574','672') "												+ CRLF // GAP454 - Excluir notas transferência (TES 574) e Notas de Inventario (672)
 	cQrySug += "              AND SD2.D_E_L_E_T_ = ' ' "														+ CRLF
 	cQrySug += "        GROUP BY SIMILAR.VPD_COD "																+ CRLF
