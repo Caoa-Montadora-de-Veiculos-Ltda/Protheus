@@ -900,7 +900,7 @@ Return _cLoja
 
 
 
-//UTILIZADOS PELO DICIONÁRIO
+//UTILIZADOS PELO DICIONÝRIO
 /*/{Protheus.doc} ZF014VTC
 Validação criado para ajustar valor do limite de crédito quando da operação alteração inclusão
 Esta funcionalidade deve ser utilizada na valiação do campo A1_XTPCRED em X3_VALID 

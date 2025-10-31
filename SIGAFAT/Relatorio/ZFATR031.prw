@@ -13,6 +13,7 @@ Função de Consulta do Faturamento - CAOA
 @version 1.0
 @type function
 /*/
+
 Function U_ZFATR031(_lJob)
 Local _lRet := .F.														As Logical
 Local _aArea 		:= GetArea()										As Array	
@@ -78,7 +79,7 @@ Local _cPasta    	:= SuperGetMV( "CAOA_NFR16" ,,"\temp\")  											As Charact
 Local _cArquivo	 	:= ""																				As Character
 Local _cEmaicc    	:= SuperGetMV( "CAOA_NFR17" ,,"") 													As Character	//Destinatarios do email
 Local _cEmails     	:= "" 																				As Character
-Local _cAssunto     := "Posição Pendencias de Retorno Remessa, referente ao dia:   " +  dtoc(date())	As Character
+Local _cAssunto     := "Posicao Pendencias de Retorno Remessa, referente ao dia:   " +  dtoc(date())	As Character
 Local _cRotina     	:= "ZFATR031" 																		As Character
 Local _cHtml      	:= ""																				As Character
 Local _cObsMail	 	:= ""																				As Character
@@ -91,6 +92,7 @@ Local _cMsg																								As Character
 
 Local _aCab			:= {}																				As Array
 Local _aAnexos    	:= {}																				As Array
+Local _aEnvio		:= {}																				As Array	
 
 Local _nDiasRef 	:= SuperGetMV( "CAOA_NFR18" ,,10) 													As Numeric 	//quantidade de dias para envio e-mail 			
 Local _nPos																								As Numeric
@@ -100,7 +102,6 @@ Local _lMsgOK 	 	:= .F.																				As Logical
 Local _lGerado																							As Logical
 
 Local _oFWMsExcel																						As Object
-
 
 Default _lJob       := If( IsBlind(),.T.,.F.)
 Default _aRet 		:= {}
@@ -148,6 +149,11 @@ Begin Sequence
 		ORDER BY ZZR.ZZR_USUSOL, ZZR.ZZR_DTRCLI
 	EndSql 
 	If (_cAliasPesq)->(Eof()) 
+		_cMsg := "Nao existe dadoa para gerar Relatorio de Retorno Remessa para Usuario de "+_cUsuSolDe+ " Ate "+_cUsuSolAte
+		U_ZGenConOut( _cMsg, "ZFATR031")
+		If !_lJob
+			FWAlertWarning(_cMsg,"ATENCAO")
+		Endif 
 		Break
 	Endif 
     //Criar Colunas da Planilha
@@ -169,8 +175,8 @@ Begin Sequence
 	aAdd(	_aCab, {"Status"			,1	,1}	)
 	aAdd(	_aCab, {"Dias"				,3	,1}	)
 
+	_aEnvio 	:= {}
 	(_cAliasPesq)->(DbGotop())
-	  
 	While (_cAliasPesq)->(!Eof()) 
 		_cUserSol := (_cAliasPesq)->ZZR_USUSOL
         //Criando o objeto que irá gerar o conteúdo do Excel
@@ -223,7 +229,7 @@ Begin Sequence
 
 		_cEmails    := AllTrim(UsrRetMail(_cUserSol))
 		If !Empty(_cEmails)
-	   		_cObsMail 	:= "ENVIO DA POSIÇÃO DE RETORNO REMESSA:   " + DtoC(date())
+   		_cObsMail 	:= "ENVIO DA POSICAO DE RETORNO REMESSA:   " + DtoC(date())
 			_cHtml		:= ""
        		//-- REGISTRO DE HISTORICO (TABELA SZU)
 			_cHtml 		+= '<br>'
@@ -250,9 +256,10 @@ Begin Sequence
        		//-- Inclui Planilha gerada como anexo
 	   		Aadd(_aAnexos, _cArquivo)
        		U_ZGENMAIL(	_cEmails, _cEmaicc, _cAssunto, _cHtml, _aAnexos, _lMsgErro, _lMsgOK, _cRotina, _cObsMail, _cReplyTo )                
+			Aadd(_aEnvio, _cEmails)	
 		Else 
-			_cMsg := "Não existe Email informado para o Solicitante codigo "+_cEmails+" o arquivo foi gerado em "+_cArquivo
-			U_ZGenConOut( _cMsg, "ZFATR031")
+			_cMsg := "Nao existe Email informado para o Solicitante codigo "+_cEmails+" o arquivo foi gerado em "+_cArquivo
+		U_ZGenConOut( _cMsg, "ZFATR031")
 			If !_lJob
 				FWAlertWarning(_cMsg,"ATENCAO")
 			Endif 
@@ -261,6 +268,18 @@ Begin Sequence
 		_oFWMsExcel:DeActivate()
 		FreeObj(_oFWMsExcel)
 	EndDo 	
+	If Len(_aEnvio) > 0
+		_cMsg := "Email's enviados para conferencia : "+ CRLF + CRLF
+		For _nPos := 1 To Len(_aEnvio)
+			_cMsg += _aEnvio[_nPos] + CRLF
+		Next 
+	Else 
+		_cMsg := "N�o existem pendencias para envio de email para conferencia : "+ CRLF
+	Endif 
+	U_ZGenConOut( _cMsg, "ZFATR031")
+	If !_lJob
+		FWAlertWarning(_cMsg,"ATENCAO")
+	Endif 
 End Sequence		
 If Select((_cAliasPesq)) <> 0
     (_cAliasPesq)->(DbCloseArea())

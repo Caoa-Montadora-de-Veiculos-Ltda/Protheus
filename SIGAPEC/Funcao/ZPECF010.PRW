@@ -1,6 +1,6 @@
 #INCLUDE "TOTVS.CH"
 #INCLUDE "RESTFUL.CH"
-  
+
 #define CRLF chr(13) + chr(10)
 
 /*/{Protheus.doc} ZPECF010
@@ -385,7 +385,7 @@ Local cTipoPedido   := ""
 Begin Sequence
 
 	If Empty(_cUsuario)
-		U_ZRETMsgJson("usuario","Não informado Usuário Autoware, verificar com Administrador do Sistema !")
+		U_ZRETMsgJson("usuario","Nao informado Usuário Autoware, verificar com Administrador do Sistema !")
 		Break
 	EndIf
 	//posicionar o cliente
