@@ -555,7 +555,7 @@ Begin Sequence
     cQrySug += "                SUM(SB2.B2_QATU)    AS B2_QATU "												+ CRLF
 	cQrySug += "        FROM " + RetSqlName('SB2') + " SB2 "													+ CRLF
 	cQrySug += "        WHERE SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "										+ CRLF
-	cQrySug += "            AND SB2.B2_LOCAL <> '61' "															+ CRLF // GAP454 - Estoque 61 é estoque em Picking, Ja estara considerando nas saidas
+	cQrySug += "            AND SB2.B2_LOCAL <> '61' "															+ CRLF // GAP454 - Estoque 61 e estoque em Picking, Ja estara considerando nas saidas
 	cQrySug += "            AND SB2.D_E_L_E_T_ = ' ' "															+ CRLF
 	cQrySug += "        GROUP BY B2_COD "																		+ CRLF
 	cQrySug += "    ), "																						+ CRLF
@@ -567,7 +567,7 @@ Begin Sequence
 	cQrySug += "        LEFT JOIN " + RetSqlName('SB2') + " SB2 "												+ CRLF
 	cQrySug += "               ON SB2.B2_COD = SIMILAR.VPD_CODREL "												+ CRLF
 	cQrySug += "              AND SB2.B2_FILIAL = '" + FwXFilial("SB2") + "' "									+ CRLF
-	cQrySug += "              AND SB2.B2_LOCAL <> '61' "														+ CRLF // GAP454 - Estoque 61 é estoque em Picking, Ja estara considerando nas saidas
+	cQrySug += "              AND SB2.B2_LOCAL <> '61' "														+ CRLF // GAP454 - Estoque 61 e estoque em Picking, Ja estara considerando nas saidas
 	cQrySug += "              AND SB2.D_E_L_E_T_ = ' ' "														+ CRLF
 	cQrySug += "        GROUP BY SIMILAR.VPD_COD "																+ CRLF
 	cQrySug += "    ), "																						+ CRLF
@@ -943,7 +943,7 @@ Local nAnoAtual   := Year(dDataAtual)    // Ano atual
 Local nMesAtual   := Month(dDataAtual)   // mes atual
 Local nMeses      := 0                   // Resultado da quantidade de meses
 
-// Verifica se a data inicial é valida e anterior ou igual Ã  data atual
+// Verifica se a data inicial ï¿½ valida e anterior ou igual Ã  data atual
 If dDataIni > dDataAtual
     Return 0
 EndIf
@@ -969,7 +969,7 @@ Return Max(nMeses, 0) // Garante que o retorno seja sempre 0 ou maior
 /*/
 Static Function ProcCom(_oSay)
 
-Local cPrdCom	:= AllTrim((cAliasSai)->B1_COD)	// Obtém o Codigo do produto posicionado
+Local cPrdCom	:= AllTrim((cAliasSai)->B1_COD)	// Obtem o Codigo do produto posicionado
 Local cTitCom	:= "Pedidos de Compra - Produto: " + cPrdCom // SC7->C7_DATPRF
 Local oColCom
 
