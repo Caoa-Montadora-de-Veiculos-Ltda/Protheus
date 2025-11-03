@@ -24,7 +24,7 @@ If FWIsInCallStack("VEIA060") //Funname() == "VEIXA018"
 
     If VRJ->VRJ_XINTEG == "X" .And. !Empty( AllTrim( VRJ->VRJ_PEDCOM ) ) .And. lInt
 
-        u_CMVAUT04(VRJ->VRJ_PEDIDO)
+        //u_CMVAUT04(VRJ->VRJ_PEDIDO) -- 03/11/2025 - RETIRADO EVANDRO, SERÁ FEITO VIA QUERY DIRETO NO BANCO AUTOWARE
 
     EndIf
 
