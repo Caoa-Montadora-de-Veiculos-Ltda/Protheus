@@ -21,13 +21,14 @@ User Function VA060MNU()
 
 	// Só executa quando é realizado pela Rotina VEIA060 - Pedido de Venda Montadora ( SigaVEI ).
 	// Dispara a integração do Autoware de forma automática.
-	If FindFunction("U_ZVEIF003")
+	//-- 03/11/2025 - RETIRADO EVANDRO, SERÁ FEITO VIA QUERY DIRETO NO BANCO AUTOWARE
+	/*If FindFunction("U_ZVEIF003")
 		aAdd(aRet,  {"Envio Autoware","U_ZVEIF003()",	0, 2 })
 	EndIf
 
 	If ExistFunc("U_tstZonaFranca")
 		Aadd( aRet, { "Teste Zona Franca de Manaus", "U_tstZonaFranca", 0, 2, 0,,, })
-	EndIf
+	EndIf*/
 	
 	If FindFunction("U_ZVEIF004")
 	   aAdd(aRet,   {"Atualizar Preços Tabela","U_ZVEIF004()",	0, 4 })

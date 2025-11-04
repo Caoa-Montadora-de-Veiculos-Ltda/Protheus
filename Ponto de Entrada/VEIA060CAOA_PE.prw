@@ -193,7 +193,7 @@ User Function VEIA060()
 				EndIf
 				//EndIf
 				//U_CMVAUT04(VRJ->VRJ_PEDIDO)
-				StartJob("U_CMVAUT04", GetEnvServer(), .F.,VRJ->VRJ_PEDIDO)
+				//StartJob("U_CMVAUT04", GetEnvServer(), .F.,VRJ->VRJ_PEDIDO) -- 03/11/2025 - RETIRADO EVANDRO, SERÁ FEITO VIA QUERY DIRETO NO BANCO AUTOWARE
 				//If VRJ->VRJ_XINTEG <> 'E'
 				//	VRJ->VRJ_PEDCOM := " "
 				//Endif
