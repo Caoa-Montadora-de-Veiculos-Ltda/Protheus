@@ -31,7 +31,7 @@ Local ctpImp        := ""
 			Processa({||U_CMVCOMVE(SF1->F1_FILIAL,SF1->F1_DOC,SF1->F1_SERIE,SF1->F1_FORNECE,SF1->F1_LOJA)},'Integrações','Concluindo Integrações - CAOA')
 		EndIf
 	EndIf
-	
+	 
 	// tratamento para exclusao para o SAP
 	If Findfunction("U_CMVSAP14")
 		If PARAMIXB[1] == 5 .and. PARAMIXB[2] == 1 // exclusao e usuario confirmou a operacao
