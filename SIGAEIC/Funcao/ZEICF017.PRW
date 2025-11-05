@@ -85,22 +85,22 @@ USER FUNCTION ZEICF017()
      SD1->(RestArea(areaD1))
 
      // efetua o ajuste do tipo do doc
-     cmd :=      " UPDATE " + RetSqlName("SF1") + " SET F1_TIPO = 'C' , F1_TPCOMPL = '2'
-     cmd += CRLF + " WHERE D_E_L_E_T_ = ' ' "
-     cmd += CRLF + " AND F1_FILIAL  = '" + SF1->F1_FILIAL + "' "
-     cmd += CRLF + " AND F1_DOC     = '" + SF1->F1_DOC    + "' "
-     cmd += CRLF + " AND F1_SERIE   = '" + SF1->F1_SERIE  + "' "
-     cmd += CRLF + " AND F1_FORNECE = '" + SF1->F1_FORNECE+ "' "
-     cmd += CRLF + " AND F1_LOJA    = '" + SF1->F1_LOJA   + "' "
-     TCsqLeXEC(cmd)
+     // cmd :=      " UPDATE " + RetSqlName("SF1") + " SET F1_TIPO = 'C' , F1_TPCOMPL = '2'
+     // cmd += CRLF + " WHERE D_E_L_E_T_ = ' ' "
+     // cmd += CRLF + " AND F1_FILIAL  = '" + SF1->F1_FILIAL + "' "
+     // cmd += CRLF + " AND F1_DOC     = '" + SF1->F1_DOC    + "' "
+     // cmd += CRLF + " AND F1_SERIE   = '" + SF1->F1_SERIE  + "' "
+     // cmd += CRLF + " AND F1_FORNECE = '" + SF1->F1_FORNECE+ "' "
+     // cmd += CRLF + " AND F1_LOJA    = '" + SF1->F1_LOJA   + "' "
+     // TCsqLeXEC(cmd)
 
-     cmd := CRLF + " UPDATE " + RetSqlName("SD1") + " SET D1_TIPO = 'C' 
-     cmd += CRLF + " WHERE D_E_L_E_T_ = ' ' "
-     cmd += CRLF + " AND D1_FILIAL  = '" + SF1->F1_FILIAL + "' "
-     cmd += CRLF + " AND D1_DOC     = '" + SF1->F1_DOC    + "' "
-     cmd += CRLF + " AND D1_SERIE   = '" + SF1->F1_SERIE  + "' "
-     cmd += CRLF + " AND D1_FORNECE = '" + SF1->F1_FORNECE+ "' "
-     cmd += CRLF + " AND D1_LOJA    = '" + SF1->F1_LOJA   + "' "
-     TCsqLeXEC(cmd)
+     // cmd := CRLF + " UPDATE " + RetSqlName("SD1") + " SET D1_TIPO = 'C' 
+     // cmd += CRLF + " WHERE D_E_L_E_T_ = ' ' "
+     // cmd += CRLF + " AND D1_FILIAL  = '" + SF1->F1_FILIAL + "' "
+     // cmd += CRLF + " AND D1_DOC     = '" + SF1->F1_DOC    + "' "
+     // cmd += CRLF + " AND D1_SERIE   = '" + SF1->F1_SERIE  + "' "
+     // cmd += CRLF + " AND D1_FORNECE = '" + SF1->F1_FORNECE+ "' "
+     // cmd += CRLF + " AND D1_LOJA    = '" + SF1->F1_LOJA   + "' "
+     // TCsqLeXEC(cmd)
 
 Return
