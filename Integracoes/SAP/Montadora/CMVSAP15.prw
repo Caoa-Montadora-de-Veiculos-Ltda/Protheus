@@ -19,7 +19,8 @@ Local cAliasTrb1 := GetNextAlias()
 Local cPrefVei   := superGetMv( "CAOASAP17A"	, , "OFI/VEI" )  // prefixos de titulos originados no sigavei
 Local lIntSAP    := GetMv("CMV_INTSAP",,.T.)
 Local lIntSAP15	 := GetMv("CAOASAP15A",,.T.)
-
+Local __cDocOri  := ""
+Local __cSerOri  := ""
 // verifica se integracao com SAP estah ativa
 If !lIntSAP
 	Return()
@@ -29,6 +30,11 @@ Endif
 If !lIntSAP15
 	Return()
 Endif
+
+if Type('_cDocRef') == 'C' .and. !Empty(_cDocRef)
+	__cDocOri := SubStr(_cDocRef , 1 , 9 )
+	__cSerOri := SubStr(_cDocRef , 10, 3 )
+EndIf
 
 If SE1->E1_TIPO $ MVPROVIS .and. Alltrim(SE1->E1_PREFORI) $ cPrefVei
 	If nOper == 4  // alteracao
@@ -61,7 +67,13 @@ If SE1->E1_TIPO $ MVPROVIS .and. Alltrim(SE1->E1_PREFORI) $ cPrefVei
 	cQ += "WHERE "
 	cQ += "Z7_FILIAL = '"+xFilial("SZ7")+"' "
 	cQ += "AND Z7_XTABELA = 'SE1' "
-	cQ += "AND SUBSTR(Z7_XCHAVE,1,"+Alltrim(Str(TamSX3("E1_CLIENTE")[1]+TamSX3("E1_LOJA")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_NUM")[1]))+") || SUBSTR(Z7_XCHAVE,"+Alltrim(Str(TamSX3("E1_CLIENTE")[1]+TamSX3("E1_LOJA")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_NUM")[1]+TamSX3("E1_PARCELA")[1]+1))+","+Alltrim(Str(TamSX3("E1_TIPO")[1]))+") = '"+Subs(cChave,1,TamSX3("E1_CLIENTE")[1]+TamSX3("E1_LOJA")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_NUM")[1])+Subs(cChave,TamSX3("E1_CLIENTE")[1]+TamSX3("E1_LOJA")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_NUM")[1]+TamSX3("E1_PARCELA")[1]+1,TamSX3("E1_TIPO")[1])+"' "
+	
+	if Empty(__cDocOri)
+		cQ += "AND SUBSTR(Z7_XCHAVE,1,"+Alltrim(Str(TamSX3("E1_CLIENTE")[1]+TamSX3("E1_LOJA")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_NUM")[1]))+") || SUBSTR(Z7_XCHAVE,"+Alltrim(Str(TamSX3("E1_CLIENTE")[1]+TamSX3("E1_LOJA")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_NUM")[1]+TamSX3("E1_PARCELA")[1]+1))+","+Alltrim(Str(TamSX3("E1_TIPO")[1]))+") = '"+Subs(cChave,1,TamSX3("E1_CLIENTE")[1]+TamSX3("E1_LOJA")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_NUM")[1])+Subs(cChave,TamSX3("E1_CLIENTE")[1]+TamSX3("E1_LOJA")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_NUM")[1]+TamSX3("E1_PARCELA")[1]+1,TamSX3("E1_TIPO")[1])+"' "
+	Else
+		cQ += "AND Z7_DOCORI = '" + __cDocOri + "' "
+		cQ += "AND Z7_SERORI = '" + __cSerOri + "' "
+	EndIf
 	//If nOper == 3
 	//	cQ += "AND Z7_XOPEPRO IN ('1') "
 	//Endif	
@@ -76,11 +88,16 @@ If SE1->E1_TIPO $ MVPROVIS .and. Alltrim(SE1->E1_PREFORI) $ cPrefVei
 	
 	If nOper == 3
 		nRecSE1 := SE1->(Recno())
+			
 		if (cAliasTrb)->(!Eof())
+			if !Empty(__cDocOri)
+				cChave   := (cAliasTrb)->Z7_XCHAVE 
+			EndIf
 			cLoteInc := (cAliasTrb)->Z7_XLOTE
 			cFornece := (cAliasTrb)->Z7_CLIFOR
 			cLoja    := (cAliasTrb)->Z7_LOJA
 		EndIf
+	
 	Elseif nOper == 4
 		If (cAliasTrb)->(!Eof())
 			// localiza registro do envio para gerar os dados da alteracao
@@ -89,7 +106,12 @@ If SE1->E1_TIPO $ MVPROVIS .and. Alltrim(SE1->E1_PREFORI) $ cPrefVei
 			cQ += "	WHERE "
 			cQ += "		    SZ7.Z7_FILIAL = '" + xFilial("SZ7") + "' "
 			cQ += "		AND SZ7.Z7_XTABELA = 'SE1' "
-			cQ += "		AND SUBSTR(Z7_XCHAVE,1,"+Alltrim(Str(TamSX3("E1_CLIENTE")[1]+TamSX3("E1_LOJA")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_NUM")[1]))+") || SUBSTR(Z7_XCHAVE,"+Alltrim(Str(TamSX3("E1_CLIENTE")[1]+TamSX3("E1_LOJA")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_NUM")[1]+TamSX3("E1_PARCELA")[1]+1))+","+Alltrim(Str(TamSX3("E1_TIPO")[1]))+") = '"+Subs(cChave,1,TamSX3("E1_CLIENTE")[1]+TamSX3("E1_LOJA")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_NUM")[1])+Subs(cChave,TamSX3("E1_CLIENTE")[1]+TamSX3("E1_LOJA")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_NUM")[1]+TamSX3("E1_PARCELA")[1]+1,TamSX3("E1_TIPO")[1])+"' "
+			if Empty(__cDocOri)
+				cQ += "		AND SUBSTR(SZ7.Z7_XCHAVE,1,"+Alltrim(Str(TamSX3("E1_CLIENTE")[1]+TamSX3("E1_LOJA")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_NUM")[1]))+") || SUBSTR(Z7_XCHAVE,"+Alltrim(Str(TamSX3("E1_CLIENTE")[1]+TamSX3("E1_LOJA")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_NUM")[1]+TamSX3("E1_PARCELA")[1]+1))+","+Alltrim(Str(TamSX3("E1_TIPO")[1]))+") = '"+Subs(cChave,1,TamSX3("E1_CLIENTE")[1]+TamSX3("E1_LOJA")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_NUM")[1])+Subs(cChave,TamSX3("E1_CLIENTE")[1]+TamSX3("E1_LOJA")[1]+TamSX3("E1_PREFIXO")[1]+TamSX3("E1_NUM")[1]+TamSX3("E1_PARCELA")[1]+1,TamSX3("E1_TIPO")[1])+"' "
+			Else
+				cQ += "AND SZ7.Z7_DOCORI = '" + __cDocOri + "' "
+				cQ += "AND SZ7.Z7_SERORI = '" + __cSerOri + "' "
+			EndIf
 			cQ += "		AND SZ7.Z7_XOPEPRO IN ('1') "
 			cQ += "		AND SZ7.Z7_XOPESAP = '1' "
 			cQ += "		AND SZ7.D_E_L_E_T_ = ' ' "
@@ -131,7 +153,7 @@ If SE1->E1_TIPO $ MVPROVIS .and. Alltrim(SE1->E1_PREFORI) $ cPrefVei
 					""												,;	// XML Envio
 					"P"												,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
 					""												,;	// Retorno
-					{FunName(),"","",nRecSE1,"",0,"",cLoteInc,cFornece,cLoja})
+					{FunName(),__cDocOri,__cSerOri,nRecSE1,"",0,"",cLoteInc,cFornece,cLoja})
 	EndIf
 	
 	(cAliasTrb)->(dbCloseArea())				

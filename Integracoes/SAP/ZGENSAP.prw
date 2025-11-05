@@ -605,6 +605,7 @@ Local aArea     := {SZ7->(GetArea()),GetArea()}
 Local lContinua := .T.
 Local cQ        := ""
 Local cAliasTrb := GetNextAlias()
+//Local cAliasSe1 := GetNextAlias()
 Local cPref     := ""
 
 IF AllTrim(FWCodEmp()) = '2010' 
@@ -669,9 +670,8 @@ If lContinua
 	If (cAliasTrb)->(!Eof())
 		lContinua := .F.
 	Endif
-	
 	(cAliasTrb)->(dbCloseArea())	
-
+	
 	If lContinua
         //Mandar a filial fixa, pois na rotina de retorno, ZSAPF006, para cliente e fornecedor a filial estah fixa no retorno, pois como os cadastros sao compartilhados por filial, estah sendo gravado uma filial apenas para o registro aparecer na consulta padrao, uma vez que a tabela sz7 eh exclusiva por filial
 
@@ -833,6 +833,15 @@ User Function ZF11GENSAP(cxFil,cTab,cIndice,cChave,nOperPro,nOperSAP,cXMLSZ7,cSt
                 SZ7->Z7_TIPONF := aDadosOri[7]
                 SZ7->Z7_CLIFOR := aDadosOri[9]
                 SZ7->Z7_LOJA := aDadosOri[10]
+                
+                if cTab == "SE1" .and. Empty(SZ7->Z7_DOCORI)
+                    SE1->(dbGoto(SZ7->Z7_RECORI))
+                    If SE1->(Recno()) == SZ7->Z7_RECORI .AND. !Empty(SE1->E1_XCHSAP)
+                        SZ7->Z7_DOCORI := Substr(SE1->E1_XCHSAP, 1,9)
+                        SZ7->Z7_SERORI := Substr(SE1->E1_XCHSAP,10,3)
+                    EndIf
+                EndIf
+
             Endif
             //SZ7->Z7_RECORI := CT2->(Recno()) // nao gravar, pois ct2 tem varios registros
         Endif
