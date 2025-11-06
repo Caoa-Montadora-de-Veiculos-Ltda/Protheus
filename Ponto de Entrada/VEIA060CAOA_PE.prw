@@ -27,7 +27,10 @@ User Function VEIA060()
 	Local _cPgNF     := AllTrim( GetMV('CMV_FAT011') )
 
 	Private _cParc   := ""
-
+	
+	if Type("_cDocRef") <> "C"
+		Public _cDocRef := ""
+	EndIf
 
 	If aParam <> Nil 
 		oObj      := aParam[1]
@@ -41,6 +44,7 @@ User Function VEIA060()
 			If aParam[5] == "SETVALUE"
 				Do Case
 				Case cIdModel == "MODEL_VRK"
+					_cDocRef := FWFldGet("VRJ_PEDIDO") + FWFldGet("VRK_ITEPED")
 				//	ConOut(cIdModel + " - " + cIdPonto + " - " + aParam[5] + " - " + aParam[6])
 				//	VarInfo("aParam",aParam)
 				//	If aParam[6] == "VRK_VALTAB"
@@ -193,13 +197,16 @@ User Function VEIA060()
 				EndIf
 				//EndIf
 				//U_CMVAUT04(VRJ->VRJ_PEDIDO)
-				StartJob("U_CMVAUT04", GetEnvServer(), .F.,VRJ->VRJ_PEDIDO)
+				//StartJob("U_CMVAUT04", GetEnvServer(), .F.,VRJ->VRJ_PEDIDO) -- 03/11/2025 - RETIRADO EVANDRO, SER� FEITO VIA QUERY DIRETO NO BANCO AUTOWARE
 				//If VRJ->VRJ_XINTEG <> 'E'
 				//	VRJ->VRJ_PEDCOM := " "
 				//Endif
 
 				MsgAlert("Pedido Cancelado","Aten��o")
 			endif
+
+			_cDocRef  := ""
+
 		EndCase
 	EndIf  
 	
@@ -266,10 +273,10 @@ User Function VA060CR()
 
 	// ConOut("VA060CR") 
 
+	aAdd( aSE1 , {"E1_XCHSAP"  , _cDocRef, Nil} )
 	aAdd( aSE1 , {"E1_DECRESC" , oModelVRL:GetValue("VRL_XDECRE") , Nil} ) 
 	aAdd( aSE1 , {"E1_XPLACA"  , oModelVRL:GetValue("VRL_XPLACA") , Nil} )
 	aAdd( aSE1 , {"E1_XFORMA"  , oModelVRL:GetValue("VRL_XFORMA") , Nil} )
-
 	// Função para gravação automática de Boletos em Contas a Receber de Pedido Veículos Montadora com as formas E1_XFORMA especificadas 
 	nSep1    := At(cCar, cBcoAgCtSb)
 	nSep2    := At(cCar, SubStr(cBcoAgCtSb,(nSep1+1),(Len(cBcoAgCtSb)-nSep1)))+nSep1
@@ -399,6 +406,7 @@ If aParcSE1[27] <> 0
 	EndIf
 	aAdd( aFIN040 , { "E1_XPLACA" , VS9->VS9_XPLACA , Nil } )
 	aAdd( aFIN040 , { "E1_XFORMA" , VS9->VS9_XFORMA , Nil } )
+	aAdd( aFIN040 , { "E1_XCHSAP" , _cDocRef, Nil } )
 EndIf
 
 Return aFIN040
@@ -507,8 +515,9 @@ Local cE1NATUREZ
 Local cE1CLIENTE
 Local cE1LOJA
 Local lRet060F   := .T. 			// --> Incluso  CRISTIANO  14/12/2021 		// --> Apenas para testar via DEBUG, alterando a variável retorno. 
-
-If aParam[1] <> 5 					// --> Cancelamento PV 
+//cE1PARCELA := aParam[ 2, aScan( aParam[2], {|x| x[1] == "E1_PARCELA"}) , 2 ]
+//Alert(cE1PARCELA +STR(aParam[1]))
+If aParam[1] <> 5 //!(aParam[1] == 2 .or. aParam[1] == 3 .or.aParam[1] == 5)  //2,3,5					// --> Cancelamento PV 
  //	Return .T. 						// --> Retirado CRISTIANO  14/12/2021 		// --> Apenas para testar via DEBUG, alterando a variável retorno. 
 	Return lRet060F 				// --> Incluso  CRISTIANO  14/12/2021 		// --> Apenas para testar via DEBUG, alterando a variável retorno. 
 EndIf
@@ -521,21 +530,21 @@ cE1NATUREZ := aParam[ 2, aScan( aParam[2], {|x| x[1] == "E1_NATUREZ"}) , 2 ]
 cE1CLIENTE := aParam[ 2, aScan( aParam[2], {|x| x[1] == "E1_CLIENTE"}) , 2 ]
 cE1LOJA    := aParam[ 2, aScan( aParam[2], {|x| x[1] == "E1_LOJA"   }) , 2 ]
 
-
-
 SE1->(dbSetOrder(2))
 If SE1->(dbSeek(xFilial("SE1") + cE1CLIENTE + cE1LOJA + cE1PREFIXO + cE1NUM + cE1PARCELA + cE1TIPO ))
-	RecLock("SE1",.F.) 
-		SE1->E1_BAIXA   := dDataBase
-		SE1->E1_SALDO   := 0
-		SE1->E1_MOVIMEN := dDataBase
-		SE1->E1_STATUS  := "B"
-		SE1->E1_HIST    := "CANCELADO"
-	MsUnLock()
+	if aParam[1] == 5
+		RecLock("SE1",.F.) 
+			SE1->E1_BAIXA   := dDataBase
+			SE1->E1_SALDO   := 0
+			SE1->E1_MOVIMEN := dDataBase
+			SE1->E1_STATUS  := "B"
+			SE1->E1_HIST    := "CANCELADO"
+		MsUnLock()
+	EndIf
 	// Envia titulo ao SAP, como se fosse uma exclusao do titulo	
 	// isso se faz necessario, pois esta alteracao tem o efeito de uma exclusao no titulo, mas como o titulo nao serah
 	// efetivamentte excluido, eh forcado um envio ao SAP simulando uma exclusao do titulo.
-	U_CMVSAP16() 
+	U_CMVSAP16(aParam[1]) 
 EndIf
 
 MsgInfo("VA060FIN - Abortando integracao de exclusao de titulo financeiro" )
@@ -786,14 +795,16 @@ Local aAreaVS9   := VS9->(GetArea())
 Local cQuery     := ""
 Local _cTmpAlias := GetNextAlias()
 local aKeySe1	 := {}
-//Local _cParcela  := "Z0"
-//Local x 		 := 0
+Local _cParcela  := "Z0"
+Local x 		 := 1
 
 cQuery += CRLF + " select "
 cQuery += CRLF + "     SE1.E1_XFORMA, "
 cQuery += CRLF + "     VRL.VRL_XFORMA, "
 cQuery += CRLF + "	   VRL.VRL_XDECRE, "
 cQuery += CRLF + "	   VRL.VRL_XPLACA, "
+cQuery += CRLF + "	   VRL.VRL_PEDIDO, "
+cQuery += CRLF + "	   VRL.VRL_ITEPED, "
 cQuery += CRLF + "     SF2.F2_COND, "
 cQuery += CRLF + "     VS9.VS9_PARCEL, "
 cQuery += CRLF + "     SE1.E1_PARCELA, "
@@ -885,17 +896,19 @@ Begin Transaction
 		
 		SE1->(DbGoTo((_cTmpAlias)->E1RECNO))
 		
-		AADD(aKeySe1,{(_cTmpAlias)->VRL_E1PREF, (_cTmpAlias)->VRL_E1NUM, (_cTmpAlias)->VRL_E1PARC, (_cTmpAlias)->VRL_E1TIPO,(_cTmpAlias)->VS9_PARCEL,0})
-		
-		if EMPTY(SE1->E1_XFORMA) .OR. !Empty((_cTmpAlias)->VRL_XPLACA) .OR. (_cTmpAlias)->VRL_XDECRE > 0
-			//Ajusto a Forma de Recebimento dos Titulos criados pelo Faturamento
-			RecLock('SE1',.f.)
-				SE1->E1_XFORMA  := IIF(!EMPTY((_cTmpAlias)->E4_XFORMA) ,(_cTmpAlias)->E4_XFORMA,(_cTmpAlias)->VRL_XFORMA)
-				SE1->E1_DECRESC := (_cTmpAlias)->VRL_XDECRE
-				SE1->E1_XPLACA  := (_cTmpAlias)->VRL_XPLACA
-			SE1->(MsUnlock())
+		AADD(aKeySe1,{(_cTmpAlias)->VRL_E1PREF, (_cTmpAlias)->VRL_E1NUM, (_cTmpAlias)->VRL_E1PARC, (_cTmpAlias)->VRL_E1TIPO,(_cTmpAlias)->VS9_PARCEL,(_cTmpAlias)->E1RECNO,(_cTmpAlias)->VS9RECNO})
+		RecLock('SE1',.f.)
 
-		Endif
+			SE1->E1_XCHSAP := (_cTmpAlias)->VRL_PEDIDO + (_cTmpAlias)->VRL_ITEPED
+			
+			if EMPTY(SE1->E1_XFORMA) .OR. !Empty((_cTmpAlias)->VRL_XPLACA) .OR. (_cTmpAlias)->VRL_XDECRE > 0
+				//Ajusto a Forma de Recebimento dos Titulos criados pelo Faturamento
+					SE1->E1_XFORMA  := IIF(!EMPTY((_cTmpAlias)->E4_XFORMA) ,(_cTmpAlias)->E4_XFORMA,(_cTmpAlias)->VRL_XFORMA)
+					SE1->E1_DECRESC := (_cTmpAlias)->VRL_XDECRE
+					SE1->E1_XPLACA  := (_cTmpAlias)->VRL_XPLACA
+			Endif
+
+		SE1->(MsUnlock())
 /*		
 		VS9->(DbGoTo((_cTmpAlias)->VS9RECNO))
 		IF VS9->(!EOF()) .AND. VS9->VS9_PARCEL <> VS9->VS9_SEQUEN
@@ -914,22 +927,23 @@ Begin Transaction
 			VRL->(MsUnlock())
 		
 		EndIf
+		*/
 		x := Len(aKeySe1)
-		if SE1->(DbSeek(xFilial('SE1')+aKeySe1[x,1]+aKeySe1[x,2]+aKeySe1[x,3]+aKeySe1[x,4]))
+		if (_cTmpAlias)->E1RECNO <> 0 //SE1->(DbSeek(xFilial('SE1')+aKeySe1[x,1]+aKeySe1[x,2]+aKeySe1[x,3]+aKeySe1[x,4]))
 			//Altera as Parcelas da Negociação do Financeiro temporariamente para evitar Chave Duplicada
 			
-			aKeySe1[x,6] := SE1->(Recno())
+			//aKeySe1[x,6] := SE1->(Recno())
 			_cParcela    := SOMA1(_cParcela)  //Para evitar chave duplicada, altero para Z1,Z2,Z3,...
 			RecLock('SE1',.F.)
 				SE1->E1_PARCELA := _cParcela
 			SE1->(MsUnlock())
 
 		EndIf
-		*/
+		
 		(_cTmpAlias)->(DbSkip())
 	EndDo
 	SE1->(DbCommit())
-/*
+
 	For x:= 1 To Len(aKeySe1)
 
 		if aKeySe1[x,6] > 0
@@ -937,13 +951,19 @@ Begin Transaction
 			
 			//Agora confirmo a nova sequencia das Parcela da Negociação
 			RecLock('SE1',.f.)
-				SE1->E1_PARCELA := aKeySe1[x,5] 
+				SE1->E1_PARCELA := aKeySe1[x,3] 
 			SE1->(MsUnlock())
+
+			VS9->(DbGoTo(aKeySe1[x,7]))
+			//Agora confirmo a nova sequencia das Parcela da Negociação
+			RecLock('VS9',.f.)
+				VS9->VS9_PARCEL := aKeySe1[x,3] 
+			VS9->(MsUnlock())
 
 		EndIf
 
 	Next x
-*/
+
 End Transaction
 
 RestArea(aAreaVS9)

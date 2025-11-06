@@ -2,16 +2,13 @@
 #include "protheus.ch"
 
 User function MT103FIM()
-Local aArea	  := GetArea()
-Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
-
-   	If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
-      	zMontadora()
-   	Else
-    	zCaoaSp() //Executa o p.e. CaoaSp
-   	EndIf
-   	RestArea(aArea)
-
+   Local aArea	  := GetArea()
+   If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+      zMontadora()
+   Else
+      zCaoaSp() //Executa o p.e. CaoaSp
+   EndIf
+   RestArea(aArea)
 Return()
 
 /*
@@ -34,7 +31,7 @@ Local ctpImp        := ""
 			Processa({||U_CMVCOMVE(SF1->F1_FILIAL,SF1->F1_DOC,SF1->F1_SERIE,SF1->F1_FORNECE,SF1->F1_LOJA)},'Integrações','Concluindo Integrações - CAOA')
 		EndIf
 	EndIf
-	
+	 
 	// tratamento para exclusao para o SAP
 	If Findfunction("U_CMVSAP14")
 		If PARAMIXB[1] == 5 .and. PARAMIXB[2] == 1 // exclusao e usuario confirmou a operacao
@@ -101,7 +98,6 @@ Static Function zCaoaSp()
 	Local aArea			:= GetArea()
 	Local ctpImp        := ""
 	Local _cEnvRgLog    := Alltrim(Getmv("CMV_WSR034")) // Envia para RgLog - S/N (SIM/NAO)
-	Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 
 	ConOut("MT103FIM - INICIO")
 
@@ -116,7 +112,7 @@ Static Function zCaoaSp()
 	EndIf
 	
 	// tratamento para exclusao para o SAP
-	If ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
+	If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
 		If findfunction("U_ZSAPF014")
 			If PARAMIXB[1] == 5 .and. PARAMIXB[2] == 1 // exclusao e usuario confirmou a operacao
 				U_ZSAPF014("1")
@@ -131,7 +127,7 @@ Static Function zCaoaSp()
 	Endif	
 
 	// tratamento para gravacao das entidades contabeis
-	If ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
+	If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
 		If findfunction("U_ZSAPF023")
 			If (PARAMIXB[1] == 3 .or. PARAMIXB[1] == 4) .and. PARAMIXB[2] == 1 // (inclusao ou classificacao da nota) e usuario confirmou a operacao
 				U_ZSAPF023()
@@ -154,7 +150,7 @@ Static Function zCaoaSp()
 		Endif
 	Endif
 
-	If ( AllTrim(FWCodFil()) $ _cGrpPec ) .And. nConfirma == 1 .And. _cEnvRgLog == "S" // GAP474 - FRANCO DA ROCHA
+	If ( ( FwCodEmp() == "2020" .And. FwFilial() == "2001" ) .Or. ( FwCodEmp() == "9010" .And. FwFilial() == "HAD1" ) ) .And. nConfirma == 1 .And. _cEnvRgLog == "S" //Executa o p.e. somente para Barueri.
     	If Findfunction("U_ZWSR010")
 			Processa({|| U_ZWSR010(SF1->F1_DOC, SF1->F1_SERIE, SF1->F1_FORNECE, SF1->F1_LOJA, .F., SF1->F1_TIPO) }, 'Doc Entrada', 'Envia Integração RgLog')		
 		Endif
