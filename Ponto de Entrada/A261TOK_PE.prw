@@ -15,6 +15,7 @@ Local _lRet         := .F.
 Local _aArea        := GetArea()
 Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+Local _cFilFR       := AllTrim(SuperGetMV("CMP_FIL301",,"2020012001"))                                                                                                                                                                                                                                                "
      
     //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
     //MONTADORA - ATUAL 2010   
@@ -22,7 +23,7 @@ Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
         _lRet := .T.
     //ElseIf ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
     //FRANCO - ATUAL 2020
-   ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
+   ElseIf ( AllTrim(FWCodFil()) $ _cFilFR )   //FRANCO DA ROCHA GAP474
          If lAutoma261 == .F. //executa somente quando não é execauto.
    		    _lRet := U_ZESTF010()
         Else

@@ -19,7 +19,7 @@ User Function OX001FAT
 
 Local _lRet     := .T.
 Local _nOpc
-Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 
 Begin Sequence
 
