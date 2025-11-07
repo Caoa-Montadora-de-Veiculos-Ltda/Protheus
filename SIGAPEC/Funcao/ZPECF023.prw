@@ -27,7 +27,7 @@ Local _nX         := 0
 Local nOpcao      := 0
 Local aPergs 	  := {}
 Local cCaminho    := Space(60)
-Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001,2020044001"))   //"2010033001,2020044001" Filiais
     
 Private _cUser    := Substr(cUserName,1,20)
 Private _cCdUser  := RetCodUsr()

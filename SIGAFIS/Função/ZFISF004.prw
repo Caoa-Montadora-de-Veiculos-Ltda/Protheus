@@ -35,7 +35,7 @@ Define qual relatorio vai ser executado conforme selecao do usuario
 /*/
 Static Function zOpc(nRadio)
 Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
-Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001,2020044001"))
    
    Do Case
         Case nRadio == 1 //--Nfs de entrada

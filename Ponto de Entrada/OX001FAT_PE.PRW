@@ -15,19 +15,25 @@ Ponto de entrada antes de iniciar faturamento OX001FAT_PE
 @history    
 /*/
 
-
 User Function OX001FAT
+
 Local _lRet     := .T.
 Local _nOpc
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 
 Begin Sequence
-    if ALTERA .or. INCLUI 
-        _nOpc := If(ALTERA,4,3)
-        OX001GRV(_nOpc)
-        _lRet := .F. 
-        oDlgXX001:end()   //Finaliza objeto criado para tela
-    Endif  
-End Sequence   
-oGetPecas:oBrowse:Refresh()   
-Return _lRet
 
+    If ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
+        if ALTERA .or. INCLUI 
+            _nOpc := If(ALTERA,4,3)
+            OX001GRV(_nOpc)
+            _lRet := .F. 
+            oDlgXX001:end()   //Finaliza objeto criado para tela
+        Endif  
+    EndIf
+
+End Sequence   
+
+oGetPecas:oBrowse:Refresh()  
+ 
+Return _lRet
