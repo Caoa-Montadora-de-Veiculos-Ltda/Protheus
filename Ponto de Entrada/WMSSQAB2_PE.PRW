@@ -37,7 +37,7 @@ if type('__cTm') == 'C'
     cTm := __cTm
 endif
 
-If cLocal == 'PRD' .and. cServico == "205" //cTm == "007"
+If cLocal == 'PRD' .and. cServico == "205" // cTm == "007"
     cRetTpEstr := "%'7'%"
 EndIf
  
