@@ -1155,13 +1155,13 @@ Static Function zPagEmpres()
     _cQry +=  CRLF + "        ) TRB  
 
     _cQry +=  CRLF + "        OUTER APPLY ( SELECT D14_PRODUT, D14_LOCAL,  SUM(D14_PAGBF) D14_PAGBF, SUM(D14_QTDEST) D14_QTDEST, SUM(B8_SALDO) B8_SALDO   
-    _cQry +=  CRLF + "                        FROM ( SELECT D14.D14_PRODUT, D14.D14_LOCAL, D14.D14_LOTECT, (CASE WHEN D14.D14_ENDER   = 'CPD01' THEN D14.D14_QTDEST-(D14.D14_QTDSPR+D14.D14_QTDEMP+D14.D14_QTDBLQ) ELSE 0 END)  D14_PAGBF,   
+    _cQry +=  CRLF + "                        FROM ( SELECT D14.D14_PRODUT, D14.D14_LOCAL, D14.D14_LOTECT, (CASE WHEN D14.D14_LOCAL   = 'PRD' THEN D14.D14_QTDEST-(D14.D14_QTDSPR+D14.D14_QTDEMP+D14.D14_QTDBLQ) ELSE 0 END)  D14_PAGBF,   
     _cQry +=  CRLF + "                                      D14.D14_QTDEST-(D14.D14_QTDSPR+D14.D14_QTDEMP+D14.D14_QTDBLQ) D14_QTDEST, 0 B8_SALDO   
     _cQry +=  CRLF + "                                 FROM " + RetSQLName('D14') + " D14      
-    _cQry +=  CRLF + "                                WHERE D14.D14_FILIAL = '" + FWxFilial('DC8') + "' "
+    _cQry +=  CRLF + "                                WHERE D14.D14_FILIAL = '" + FWxFilial('D14') + "' "
     _cQry +=  CRLF + "                                  AND D14.D14_PRODUT = TRB.ZI_CODPRD  
     _cQry +=  CRLF + "                                  AND D14.D14_LOCAL  = TRB.ZI_LOCAL  
-    _cQry +=  CRLF + "                                  AND D14.D_E_L_E_T_ = ' '     
+    _cQry +=  CRLF + "                                  AND D14.D_E_L_E_T_ = ' '  AND D14.D14_ESTFIS = '000007'  
 
     _cQry +=  CRLF + "                                UNION ALL   
 
@@ -1175,7 +1175,8 @@ Static Function zPagEmpres()
     _cQry +=  CRLF + "                             ) TR1    
     _cQry +=  CRLF + "                       GROUP BY D14_PRODUT, D14_LOCAL  
     _cQry +=  CRLF + "                    ) TR2  
-//  _cQry +=  CRLF + "  WHERE (B1_RASTRO = 'N' AND  SALDO_SB2 =  D14_QTDEST OR  B1_RASTRO = 'L' AND  SALDO_SB2 =  D14_QTDEST  AND  SALDO_SB2 =B8_SALDO)    
+	_cQry +=  CRLF + "  WHERE (SALDO_SB2 <> 0 OR D14_PAGBF <> 0 OR D14_QTDEST <> 0 OR B8_SALDO <> 0)
+ 	//_cQry +=  CRLF + "   WHERE ZI_CODPRD = '554000395AA'  "
     _cQry +=  CRLF + "  ORDER BY B1_RASTRO DESC, ZI_CODPRD "
 
 	DbUseArea( .T., "TOPCONN", TcGenQry(,,_cQry), _cAlias, .T., .T. )
@@ -1294,7 +1295,7 @@ Static Function zPagEmpres()
 		//		FWAlertError('Ocorreram erros na execucao' + CRLF + AllTrim(_aMensErro[1,2]),'Erro no processamento BackFlush')
 
 				If !_lJob
-					MsgAlert( AllTrim(_aErroPagto[1,2]), 'Erro no processamento BackFlush')
+					//MsgAlert( AllTrim(_aErroPagto[1,2]), 'Erro no processamento BackFlush')
 				EndIf
 			EndIf
 						
@@ -1334,7 +1335,7 @@ Static Function zBaixaLote( cCodProd, cLocal, nSaldoPg)
     _cQry :=         "  SELECT * FROM (
     _cQry +=  CRLF + "          SELECT SB8.B8_PRODUTO, SB8.B8_LOCAL, SB8.B8_LOTECTL, SB8.B8_DTVALID,
     _cQry +=  CRLF + "               SUM(((SB8.B8_SALDO) - (SB8.B8_EMPENHO) )) B8_SALDO,    
-    _cQry +=  CRLF + "               SUM( (CASE WHEN D14.D14_ENDER   = 'CPD01' THEN D14.D14_QTDEST-(D14.D14_QTDSPR+D14.D14_QTDEMP+D14.D14_QTDBLQ) ELSE 0 END))  D14_PAGBF,       
+    _cQry +=  CRLF + "               SUM( (CASE WHEN D14.D14_LOCAL   = 'PRD' THEN D14.D14_QTDEST-(D14.D14_QTDSPR+D14.D14_QTDEMP+D14.D14_QTDBLQ) ELSE 0 END))  D14_PAGBF,       
     _cQry +=  CRLF + "               SUM( D14.D14_QTDEST-(D14.D14_QTDSPR+D14.D14_QTDEMP+D14.D14_QTDBLQ)) D14_QTDEST  
        
     _cQry +=  CRLF + "          FROM " + RetSQLName('SB8') + " SB8       

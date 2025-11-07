@@ -21,7 +21,7 @@ User Function WMSQYSEP()
     Local cQuery    := ""
     Local cAliasD14 := ""
     Local aTamSX3   := TamSx3("D14_QTDEST")
-    Local cEndPagto := SuperGetMV( "CMV_PCP199",,"CPD01") 
+    Local cEndPagto := SuperGetMV( "CMV_PCP199",,"") 
     Local cEndEmpre := SuperGetMV( "CMV_PCP103",,"BACKFLUSH")     
 
     If !FWIsInCallStack("U_ZPCPJ002")  //--Executa somente se a chamada for do Backflush Caoa
@@ -94,5 +94,5 @@ User Function WMSQYSEP()
     TcSetField(cAliasD14,'D14_QTDSPR','N',aTamSX3[1],aTamSX3[2])
     TcSetField(cAliasD14,'D14_QTDPEM','N',aTamSX3[1],aTamSX3[2])
     TcSetField(cAliasD14,'D14_SALDO' ,'N',aTamSX3[1],aTamSX3[2])
-
+    Sleep(5)
 Return cAliasD14
