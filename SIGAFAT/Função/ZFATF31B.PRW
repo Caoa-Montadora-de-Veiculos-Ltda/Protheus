@@ -15,7 +15,6 @@ Funcionalidades relacionadas a E-mail e Logs
 @obs		
 https://codigofacil.com.br/editor-html/
 /*/
-
 /////////////////////////////////////////////////////////////////////
 /*/{Protheus.doc} U_ZFAT31ES
 Envia E-mail para Aprovação 

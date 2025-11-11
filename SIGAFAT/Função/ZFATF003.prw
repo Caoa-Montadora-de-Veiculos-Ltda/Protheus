@@ -51,22 +51,22 @@ Begin Sequence
          CASE _nLaco = 1
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cTes
-            MsUnlock()
+            SX1->(MsUnlock())
          CASE _nLaco = 2
             DbSeek( _cPerg + '02')
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cLocal
-            MsUnlock()
+            SX1->(MsUnlock())
          CASE _nLaco = 3
             DbSeek( _cPerg + '03')
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cOperac 
-            MsUnlock()
+            SX1->(MsUnlock())
          CASE _nLaco = 4
             DbSeek( _cPerg + '04')
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cCusto 
-            MsUnlock()
+            SX1->(MsUnlock())
          ENDCASE
       Next
    EndIF
@@ -130,7 +130,6 @@ Begin Sequence
    Endif 
 End  Sequence 
 Return _lRet 
-
 
 
 /*/{Protheus.doc} VerProd  
