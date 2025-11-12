@@ -24,20 +24,29 @@ Rdmake 	responsavel pelo cadastro de autorização de Remessas
 @obs        
 @project    CAOA
 @menu       Nao Informado
-@history    
+@history    GAP495  Solicitação Remessa inclusão do endereço 	12/11/2025
+			Verificar endereço SBF, Bloquear se veiculo possui WMS e ajuste para coontrole filial por parametro
 --------------------------------------------------------------------------------------*/
 
 /*Iniciando sua função*/ 
 Function U_ZFATF031_MVC()
-Local _aArea 		:= GetArea()					As ARRAY
-Local _oBrowse										As OBJECT
+Local _aArea 		:= GetArea()											As ARRAY
+Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))		AS CHARACTER   //Grupo filiisas Montadora
+//Local _cFilAnapolis := AllTrim(SuperGetMV("CMP_FIL201 ",,"2010022001"))		As CHARACTER
+Local _oBrowse																As OBJECT
 
 Begin Sequence
 	//Verificar liberação Usuário e se executa na Empresa/Filial
 	
-    _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF031" ,.T., .T.)   
+    //_lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF031" ,.T., .T.)   
+	//GAP495 somente validar acesso
+    _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF031" ,.T.)   
 	If !_lRet 
 		FWAlertWarning("Usuario "+RetCodUsr()+" e ou acesso ZFATF031, não possui permissão para Acesso Solicitação Remessa ZFATF031 !","ATENCAO")
+		Break
+	Endif 
+	If !( AllTrim(FWCodFil()) $ _cGrpMot )
+		FWAlertWarning("Esta Filial não eta habilitada para acesso, não possui permissão para Acesso Solicitação Remessa ZFATF031 !","ATENCAO")
 		Break
 	Endif 
 	INCLUI := .F.  //inicializar pois dicionario trata variavel
@@ -1100,7 +1109,7 @@ Begin Sequence
 		VV2->(MsSeek(FwxFilial("Vv2")+VV1->VV1_CODMAR+VV1->VV1_MODVEI+VV1->VV1_SEGMOD))
 		VVX->(MsSeek(FwxFilial("VVX")+VV1->VV1_CODMAR+VV1->VV1_SEGMOD))
 
-		iF _lLocaliza .And. SB1->B1_LOCALIZ == "S"
+		If _lLocaliza .And. SB1->B1_LOCALIZ == "S"
     		SBF->(DbSetOrder(1)) ////BF_FILIAL+BF_LOCAL+BF_LOCALIZ+BF_PRODUTO+BF_NUMSERI+BF_LOTECTL+BF_NUMLOTE
     		SBF->(MsSeek(xFilial("SBF") + ZZR->ZZR_LOCAL + _cLocaliza + ZZR->ZZR_PRODUT +ZZR->ZZR_CHASSI))
     		If SBF->(Eof()) .Or. (SBF->BF_QUANT - SBF->BF_EMPENHO) <= 0  //SaldoSBF( SBF->BF_LOCAL, SBF->BF_LOCALIZ, SBF->BF_PRODUTO, '', '', '', .F. ) <= 0
@@ -1110,7 +1119,15 @@ Begin Sequence
 			_cEndereco := AllTrim(SBF->BF_LOCALIZ)
 		Else 
 			_cEndereco := ""
+		Endif
+
+		//Caso esteja informado que controla WMS não liberar o faturamento
+		SB5->(DbSetOrder(1))  //B5_FILIAL+B5_COD
+		If SB5->(DbSeek(FwXFilial("SB5")+ZZR->ZZR_PRODUT)) .And. SB5->B5_CTRWMS == "1"
+			Aadd(_aMsg, "Veículo com Chassi "+ZZR->ZZR_CHASSI+" possui Controle de WMS no cadastro, não será Faturado !")
+			Break 
 		Endif 
+		
 		_aLinha		:= {}
 		_cContaCt 	:= SB1->B1_CC     
 		_cItem 		:= Soma1(_cItem)

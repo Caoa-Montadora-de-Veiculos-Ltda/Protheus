@@ -29,11 +29,17 @@ Rdmake 	responsavel pelo autorização de Remessas por parte do Solicitanta
 
 /*Iniciando sua função*/ 
 Function U_ZFATF31A()
-Local _aArea 		:= GetArea()					As ARRAY
-Local _cUsrSol		:= RetCodUsr()					As CHARACTER
-Local _oBrowse										As OBJECT
+Local _aArea 		:= GetArea()											As ARRAY
+Local _cUsrSol		:= RetCodUsr()											As CHARACTER
+Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))		As CHARACTER   //Grupo filiisas Montadora
+Local _oBrowse																As OBJECT
 
 Begin Sequence
+	If !( AllTrim(FWCodFil()) $ _cGrpMot )
+		FWAlertWarning("Esta Filial não eta habilitada para acesso, não possui permissão para Acesso Solicitação Remessa ZFATF031 !","ATENCAO")
+		Break
+	Endif 
+
 	INCLUI  := .F. 
 	ALTERA 	:= .F.
 	//Verificar liberação Usuário e se executa na Empresa/Filial
@@ -90,7 +96,6 @@ Begin Sequence
 	ADD OPTION _aRotina TITLE "Reprovar"    			ACTION "U_ZFT31REP" 				OPERATION 2 ACCESS 0
 End Sequence	
 Return _aRotina
-
 
 
 /*/{Protheus.doc} ZFATF031NFR

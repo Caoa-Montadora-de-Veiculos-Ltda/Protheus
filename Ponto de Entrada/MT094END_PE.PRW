@@ -15,6 +15,9 @@ Obs......:
                         e tem por finalidade somente mostrar as informações.
                         DAC -Denilso - 24/09/2025 
                         Ajustado para não validar tipo ligado a solicitação de Remessa tipo = ZR
+@history    GAP495  Solicitação Remessa inclusão do endereço 	12/11/2025
+			Verificar endereço SBF, Bloquear se veiculo possui WMS e ajuste para coontrole filial por parametro
+
 =======================================================================================================
 */
  
@@ -41,7 +44,9 @@ Local cObservacao := ""
 Local cReplyTo := ""
 Local oWsdl       := TWsdlManager():New()
 Local cURLFluig   := GetMV("ES_XFLUIG5",,"https://caoa-fluig.totvscloud.com.br/webdesk/ECMWorkflowEngineService?wsdl")
-	
+Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))		AS CHARACTER   //Grupo filiisas Montadora
+
+
 Private cFUsuario := GetMV("ES_XFLUIG1",,"integrador")
 Private cFSenha   := GetMV("ES_XFLUIG2",,"integrador")
 Private cFEmpresa   := GetMV("ES_XFLUIG4",,"1")
@@ -55,7 +60,8 @@ Private cFMensagem  := "Pedido cancelado pelo Usuario Protheus"
       SetKey (VK_F3,{||})
       Return lOk
    Endif 
-    If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+   //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If ( AllTrim(FWCodFil()) $ _cGrpMot )
       If (alltrim(cTipo) = 'IP' .OR. alltrim(cTipo) = 'PC' .OR. alltrim(cTipo) = 'CP') .and. ( nOpc = 1 .or. nOpc = 5 .or. nOpc = 6 ) //Aprova, Rejeita ou bloqueia
          IF alltrim(cTipo) = 'CP'
             IF nOpc = 1
