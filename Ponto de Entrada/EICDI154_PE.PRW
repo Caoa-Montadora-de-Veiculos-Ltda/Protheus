@@ -14,6 +14,7 @@ Uso......:              EIC010 - Quebra NF CHASSI-CONTAINER
 Obs......:				Quebra nota por Container ou chassi
 =====================================================================================
 */
+
 user function EICDI154
 	Local lRet 	:= .T.
 
