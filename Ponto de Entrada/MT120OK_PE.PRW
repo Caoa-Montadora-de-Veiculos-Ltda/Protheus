@@ -16,9 +16,9 @@
 */
 User Function MT120OK()
 
-   Local _cEmp    := FWCodEmp()
-   Local _lRet	   := .T.
-   Local aArea	   := GetArea()
+   Local _cEmp := FWCodEmp()
+   Local _lRet := .T.
+   Local aArea := SC7->(GetArea())
 
    If _cEmp == "2010" //Executa o p.e. Anapolis.
       _lRet := zMontadora()

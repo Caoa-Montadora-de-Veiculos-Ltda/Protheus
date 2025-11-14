@@ -1,28 +1,18 @@
-#INCLUDE 'TOTVS.CH'
-#INCLUDE 'PROTHEUS.CH'
+#include 'TOTVS.CH'
+#include 'PROTHEUS.CH'
+
+
 
 /*---------------------------------------------------------------------------------------
 {Protheus.doc} MTALCFIM
 Ponto de Entrada MTALCFIM no final da função MaAlcDoc - Controla a alçada dos documentos.
-@class    	Nao Informado
-@from       Nao Informado
-@param      Nao Informado
-@attrib    	Nao Informado
-@protected  Nao Informado
-@author     DAC Denilso  
-@single		02/07/2025
-@version    Nao Informado
-@since      Nao Informado  
-@return    	Logico
-@sample     Nao Informado
-@obs        
-@project    CAOA - GAP420  Alçada de emissao de nf no Protheus
-@menu       Nao Informado
-@history    
-@See        https://tdn.totvs.com/display/public/PROT/MTALCFIM
+@author DAC Denilso
+@version 1.00
+@since 02/07/2025
+@return Logical, True que o calculo foi realizado e false que nao foi.
+@project CAOA - GAP420  Alçada de emissao de nf no Protheus
+@See https://tdn.totvs.com/display/public/PROT/MTALCFIM
 --------------------------------------------------------------------------------------*/
-
-#define CRLF chr(13) + chr(10)
 
 Function U_MTALCFIM()
 Local _aDocto       := ParamIXB[1]                                          As ARRAY
@@ -38,13 +28,12 @@ Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACT
 Local _cGrupoApv   	:= AllTrim(SuperGetMv("CAOA_NFR10", .F., ""))		    As CHARACTER
 Local _cMens     
 
-Begin Sequence                                                            
     //Tem que vir informado dcto
     If ValType(_aDocto) <> "A"
         _lRet   := .F.
         _cMens  := "Inconsistencia encontrada, não esta verificando documento, comunique o Administrador de Sistemas"
         FWAlertWarning(_cMens, "MTALCFIM")
-        Break
+        Return(_lRet)
     Endif 
     _cDoc := AllTrim(_aDocto[1])
     //Garantir que esteja pegando o dado corretamente
@@ -53,7 +42,7 @@ Begin Sequence
     Endif
     //Somente realizar este processo se for para Remessa
     If !Empty(_cTipoSCR) .And. !_cTipoSCR $ _cTpdocPar 
-        Break 
+        Return(.F.)
     Endif     
     _lRet := U_ZMTALCFIM(_nOper, _cTipoSCR, _aDocto, _cDocSF1, _dDataRef, _lResiduo)
     If _nOper == 5   //Caso seja estorno criar novo processo
@@ -61,7 +50,7 @@ Begin Sequence
         If !ZZR->(DbSeek(FwXFilial("ZZR")+_cDoc))
             _cMens := "Não Localizado Remessa de Veiculo numero "+ _cDoc +" ! "
 	        FWAlertWarning(_cMens, "ATENCAO")  //deixar help padrão
-            Break 
+            Return(_lRet)
         Endif     
 	    If U_ZGENSCR(ZZR->ZZR_NUM, _cTpdocPar, _cGrupoApv, ZZR->ZZR_OBS)
             _cMens := "Gerado novo processo de Aprovacao "+DtoC(Date)+" "+SubsTr(Time(),1,5) +" devido a estorno ! "
@@ -72,7 +61,6 @@ Begin Sequence
         U_ZFT31GRVO( _cMens)   //ZFAT31B
 	    FWAlertWarning(_cMens, "ATENCAO")  //deixar help padrão
     Endif 
-End Sequence    
 Return  _lRet
 
 

@@ -27,6 +27,7 @@ Reestruturação montar tela de Histórico do Pedido de Compras
 /*/
 //-------------------------------------------------------------------
 User Function ZCOMF029(_aParam)
+Local aAreaSC7      := SC7->(GetArea())
 Local _oCourierNw	:= TFont():New("Courier New",,,,.F.,,,,.F.,.F.)
 Local _oNewDialog   
 Local _aPosGet      
@@ -134,6 +135,8 @@ Begin Sequence
 
 	
 End Sequence
+
+RestArea(aAreaSC7)
 Return .T.
 
 /*
@@ -191,30 +194,31 @@ Descricao / Objetivo:   Chamada pelo PE MT120FIM para gravação dos e-mails de fo
 ==========================================================================================================
 */
 User Function ZCF029PCGR()
-    Local aAreaSC7  := SC7->( GetArea() )
+
+    Local aAreaSC7  := SC7->(GetArea())
     Local cNumPC    := SC7->C7_NUM
+    Local cFilSC7   := FWxFilial("SC7")
+    Local nPosXForm := SC7->(FieldPos("C7_XFORMAI"))
 
+    SC7->(DbSetOrder(1))
+    If SC7->(MsSeek(cFilSC7 + cNumPC))
+        While SC7->( !EOF() );
+            .AND. SC7->C7_FILIAL == cFilSC7;
+            .AND. cNumPC         == SC7->C7_NUM                
 
-    Begin Sequence
-        SC7->( DbSetOrder(1) )
-        If SC7->( DbSeek( FWxFilial("SC7") + cNumPC) )
-            While SC7->( !EOF() ) .And. cNumPC == SC7->C7_NUM
-
+            If Type("cC7_XFORMAI") == "C" .and. !Empty(cC7_XFORMAI) .and. nPosXForm > 0
                 RecLock("SC7",.F.)
-                If Type("cC7_XFORMAI") == "C" .and. !Empty(cC7_XFORMAI) .and. SC7->(FieldPos("C7_XFORMAI")) > 0
-                    SC7->C7_XFORMAI    := UPPER(cC7_XFORMAI)
-                    SC7->C7_XTPPED     := cC7_XTPREQ
-                Endif
-                SC7->( MsUnLock() )
-                
-                SC7->( DbSkip() )
-            EndDo
-        EndIf
-    End Sequence
+                SC7->C7_XFORMAI := UPPER(cC7_XFORMAI)
+                SC7->C7_XTPPED  := cC7_XTPREQ
+                SC7->(MsUnLock())
+            EndIf
+
+            SC7->(DbSkip())
+        End
+    EndIf
 
     RestArea(aAreaSC7)
-
-Return Nil
+Return
 
 /*
 ===========================================================================================
