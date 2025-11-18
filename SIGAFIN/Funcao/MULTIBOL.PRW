@@ -190,6 +190,7 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 	Local nI           := 1
 	Local aCB_RN_NN    := {}
 	Local nVlrAbat	   := 0
+	Local cNUmBco      := ''
 	//Local xSetup       := iif(lSetup==nil,.f.,lSetup)
 	//Local nDvnn 	   := 0
 
@@ -199,6 +200,7 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 	//Private cSubCt   := ""
 	Private aCabec  := {}
 	Private cArq    := SE1->E1_NUM + ".rel"
+
 	//oPrint:= TMSPrinter():New( "Boleto Laser" )
 	//oPrint:SetPortrait() // ou SetLandscape()
 	//oPrint:StartPage()   // Inicia uma nova página
@@ -294,6 +296,8 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 			dbSkip()
 			Loop
 		EndIf
+		
+		cNUmBco := U_fGetNUmBco()
 
 		//ÚÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿
 		//³ Posiciona o SA1 (Cliente)             ³
@@ -401,22 +405,18 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 			EndIf
 			//cNroDoc := AllTrim(SE1->E1_NUMBCO)
 
-		ElseIf !Empty(SEE->EE_FAXATU)   // a partir da 2 vez vez
+		ElseIf !Empty(cNUmBco)   // a partir da 2 vez vez
 
 			If aDadosBanco[1] == "001"
-				cNroDoc	:= StrZero(Val(SEE->EE_FAXATU),5)
+				cNroDoc	:= StrZero(Val(cNUmBco),5)
 			ElseIf aDadosBanco[1] = "237"
-				cNroDoc := StrZero(Val(SEE->EE_FAXATU),11)
+				cNroDoc := StrZero(Val(cNUmBco),11)
 			ElseIf aDadosBanco[1] == "341"
-				cNroDoc := StrZero(Val(SEE->EE_FAXATU),8)
+				cNroDoc := StrZero(Val(cNUmBco),8)
 			ElseIf aDadosBanco[1] == "033"
-				cNroDoc := StrZero(Val(SEE->EE_FAXATU),12)
+				cNroDoc := StrZero(Val(cNUmBco),12)
 			EndIf
-			DbSelectArea("SEE")
-			RecLock("SEE",.f.)
-				SEE->EE_FAXATU := StrZero(Val(SEE->EE_FAXATU) + 1,10)  //INCREMENTA P/ TODOS OS BANCOS
-			SEE->(DbUnlock())
-
+			
 		Else
 			cNroDoc	:= StrZero(1,8)//STRZERO(VAL(SE1->E1_NUM),10)	// primeira vez
 		EndIf
@@ -1788,3 +1788,51 @@ User Function xMulVei()
 	RestArea(aArea)
 
 Return
+
+
+
+/*/{Protheus.doc} User Function fGetNUmBco
+Trava a tabela SEE para evitar que se utlize a mesma numeração de boletos em varios boletos diferentes
+@type Function
+@author Rabelo
+@since 14/11/2025
+@see 
+@obs 
+     Função MsUnlock
+    Parâmetros
+        Função não tem parâmetros
+    Retorno
+        Função não tem retorno
+ 
+    Função SoftLock
+    Parâmetros
+        + cAlias    , Caractere    , Indica o alias que será verificado
+    Retorno
+        Retorna .T. ou .F. se conseguiu encontrar e travar
+ 
+/*/
+ 
+User Function fGetNUmBco()
+    Local aArea    := FWGetArea()
+	Local aAreaSEE := SEE->(FWGetArea())
+	Local cNUmBco  := ""  
+    Local nX       := 1
+	DbSelectArea("SEE")
+    SEE->(DbSetOrder(1))
+  
+    While !LockByName("MULTIBOL", .T., .F.)
+		nX := Random(1000,2000)
+		Sleep(nX)
+    EndDo
+        
+	cNUmBco := Alltrim(SEE->EE_FAXATU) 
+		
+	RecLock("SEE", .F.)
+       	SEE->EE_FAXATU := StrZero(Val(SEE->EE_FAXATU) + 1,10) 
+    SEE->(MsUnlock())
+    
+	UnLockByName("MULTIBOL", .T., .F.)
+
+	FWRestArea(aAreaSEE)
+    FWRestArea(aArea)
+Return cNUmBco

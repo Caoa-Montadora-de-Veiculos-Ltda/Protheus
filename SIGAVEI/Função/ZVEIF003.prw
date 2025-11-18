@@ -17,7 +17,7 @@ User Function ZVEIF003()
 If Empty(VRJ->VRJ_PEDCOM)
     MsgInfo( "Esse Pedido não permite envio." + CRLF + CRLF +  "Permitido somente pedidos integrados pelos AutoWare", "ZVEIF003" )
 Else
-    U_CMVAUT04(VRJ->VRJ_PEDIDO)
+    //U_CMVAUT04(VRJ->VRJ_PEDIDO) -- 03/11/2025 - RETIRADO EVANDRO, SERÁ FEITO VIA QUERY DIRETO NO BANCO AUTOWARE
 EndIf
 
 Return()
