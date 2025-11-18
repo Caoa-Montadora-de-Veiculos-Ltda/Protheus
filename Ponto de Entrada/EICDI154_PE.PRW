@@ -494,10 +494,11 @@ user function EICDI154
 					Loop
 				EndIf
 
-				aImp    := {"D1_II", "D1_VALIPI", "D1_VALIMP6", "D1_VALPIS", "D1_VALCOF"}
-				aTotImp := {0,0,0,0,0}
-				cMsg    := ""
-				lMsg    := .F.
+				aImp      := {"D1_II", "D1_VALIPI", "D1_VALIMP6", "D1_VALPIS", "D1_VALCOF"}
+				aTotImp   := {0,0,0,0,0}
+				cMsg      := ""
+				lMsg      := .F.
+				nTotVBrut := 0
 
 				SD1->(MsSeek(FWxFilial("SD1") + SF1->F1_DOC + SF1->F1_SERIE + SF1->F1_FORNECE + SF1->F1_LOJA))
 				While SD1->(!Eof());
@@ -528,6 +529,7 @@ user function EICDI154
 
 				RecLock("SF1", .F.)
 				SF1->F1_XMSGADI := cMsg
+				SF1->F1_VALBRUT := SF1->F1_VALMERC + SF1->F1_II
 				SF1->(MsUnlock())
 
 				SF1->(DBSkip())
