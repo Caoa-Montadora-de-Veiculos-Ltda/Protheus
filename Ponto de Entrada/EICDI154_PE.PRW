@@ -529,7 +529,7 @@ user function EICDI154
 
 				RecLock("SF1", .F.)
 				SF1->F1_XMSGADI := cMsg
-				SF1->F1_VALBRUT := SF1->F1_VALMERC + SF1->F1_II
+				//SF1->F1_VALBRUT := SF1->F1_VALMERC + SF1->F1_II
 				SF1->(MsUnlock())
 
 				SF1->(DBSkip())
