@@ -84,19 +84,11 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 	cQry += " 	,F1_EST  "												+ CRLF
 	cQry += " 	,F1.R_E_C_N_O_   NREGSF1 "								+ CRLF 
 	cQry += " 	,D1_LOCAL " 											+ CRLF
-	If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
-		cQry += " 	,CASE "												+ CRLF	
-		cQry += " 		WHEN TRIM(SBM.BM_CODMAR) = 'CHE' "				+ CRLF	
-		cQry += " 		THEN 'PREP' "									+ CRLF
-		cQry += " 		ELSE 'RGLOG' "									+ CRLF
-		cQry += " 	END	 AS DEPWIS " 					 				+ CRLF  //PEC069
-	ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-		cQry += " 	,CASE "												+ CRLF	
-		cQry += " 		WHEN TRIM(SBM.BM_CODMAR) = 'HYU' "				+ CRLF	
-		cQry += " 		THEN 'RGLOG' "									+ CRLF
-		cQry += " 		ELSE ' ' "										+ CRLF
-		cQry += " 	END	 AS DEPWIS " 					 				+ CRLF  //PEC069
-	EndIf
+	cQry += " 	,CASE "													+ CRLF	
+	cQry += " 		WHEN TRIM(SBM.BM_CODMAR) = 'CHE' "					+ CRLF	
+	cQry += " 		THEN 'PREP' "										+ CRLF
+	cQry += " 		ELSE 'RGLOG' "										+ CRLF
+	cQry += " 	END	 AS DEPWIS " 					 					+ CRLF  //PEC069
 	cQry += " 	,SBM.BM_CODMAR  "										+ CRLF
 	cQry += " 	,SUM(D1_QUANT)     	AS D1_QUANT "						+ CRLF
 	cQry += " FROM "       + retSQLName("SF1") + " F1"					+ CRLF
@@ -190,9 +182,7 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 						_cEmpWis := "1006"
 					ElseIf AllTrim((_cAlias)->BM_CODMAR) =="HYU"
 						_cEmpWis := "1006"
-					EndIf
-				ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-					If AllTrim((_cAlias)->BM_CODMAR) =="HYU"
+					ElseIf AllTrim((_cAlias)->BM_CODMAR) =="CGN"
 						_cEmpWis := "1008"
 					EndIf
 				EndIf

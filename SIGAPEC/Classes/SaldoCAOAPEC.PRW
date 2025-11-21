@@ -270,9 +270,7 @@ Method RetSaldoWIS() class SaldoCAOAPEC
 				cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
 			ElseIf AllTrim(cMarca) =="HYU"
 				cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
-			EndIf
-		ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-			If AllTrim(cMarca) =="HYU"
+			ElseIf AllTrim(cMarca) =="CGN"
 				cQryWis += " AND ESTWIS.CD_EMPRESA = 1008 "
 			EndIf
 		EndIf

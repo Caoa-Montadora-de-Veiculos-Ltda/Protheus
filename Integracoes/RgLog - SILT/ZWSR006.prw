@@ -48,7 +48,6 @@ If _xTipo = 'C'
    If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
       AADD(_aEmpWis, "1002" )
       AADD(_aEmpWis, "1006" )
-   ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
       AADD(_aEmpWis, "1008" )
    EndIf
 
@@ -128,15 +127,9 @@ If _xTipo = 'C'
             oJsEnt['dt_procesado'     ] := ""               //dToC(date()) + Time()
             oJsEnt['cd_registro'      ] := ""
             oJsEnt['id_procesado'     ] := ""
-            
-            If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
-		         oJsEnt['cd_deposito'         ] := IiF( _aEmpWis[_nX] == "1002" ,"PREP" ,"RGLOG" )
-            ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-               oJsEnt['cd_deposito'         ] := "RGLOG"
-            EndIf
-
-            oJsEnt['cd_cliente_erp'] 	:= (cAlsQry)->cCGC// Alterado: ZWSR007 busca CNPJ nesta TAG -> Alltrim((cAlsQry)->cCod)+Alltrim((cAlsQry)->cLoja)
-            oJsEnt['nm_municipio'  ]  	:= Alltrim((cAlsQry)->cMun)
+            oJsEnt['cd_deposito'      ] := IiF( _aEmpWis[_nX] == "1002" ,"PREP" ,"RGLOG" )
+            oJsEnt['cd_cliente_erp'   ] := (cAlsQry)->cCGC// Alterado: ZWSR007 busca CNPJ nesta TAG -> Alltrim((cAlsQry)->cCod)+Alltrim((cAlsQry)->cLoja)
+            oJsEnt['nm_municipio'     ] := Alltrim((cAlsQry)->cMun)
          
             If IsBlind()
                aResRg := zPostRg(oJsEnt,_xTipo)
