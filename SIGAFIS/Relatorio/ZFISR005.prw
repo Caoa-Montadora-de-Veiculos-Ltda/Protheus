@@ -208,7 +208,6 @@ Static Function ReportPrint(oReport)
 	Local nVlIPIPres	:= 0
 	Local nDesconto     := 0
     Local nDesVrIcms    := 0
-    Local nRecno        := 0
     //Monta Tmp
     zTmpRadio3()
 
@@ -716,7 +715,7 @@ Static Function zTmpRadio3()
 
 
     If !Empty( alltrim(MV_PAR20) ) .OR. !Empty( alltrim(MV_PAR21))
-	   cQuery += CRLF + " 	AND SC6.C6_CHASSI  BETWEEN '" + MV_PAR20 + "' AND '" + MV_PAR21 + "' "
+	   cQuery += CRLF + " 	AND SD2.D2_NUMSERI  BETWEEN '" + MV_PAR20 + "' AND '" + MV_PAR21 + "' "
     Endif
 
 	cQuery += CRLF + " GROUP BY D2_FILIAL , D2_COD    , D2_DOC    , D2_SERIE  , D2_TES    , D2_CF    , D2_CLIENTE, D2_LOJA   , D2_EMISSAO, D2_ITEMPV, "
