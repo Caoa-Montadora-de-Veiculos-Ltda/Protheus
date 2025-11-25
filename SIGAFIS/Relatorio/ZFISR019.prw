@@ -69,7 +69,7 @@ Static Function fGeraExce()
     Local cLoja 	 := ''
     Local cCliFor	 := ''
     Local cInsc 	 := ''
-    Local _cArquivo  := GetTempPath() + "ZFISR018.xml"               As Character    
+    Local _cArquivo  := GetTempPath() + "ZFISR019.xml"               As Character    
     Local _cMsg                                                      As Character 
     Local _aCpoExcel := {}                                           As Array
     Local _aPasta    := {}                                           As Array     
