@@ -40,6 +40,7 @@ user function EICDI154
 	Static cCaseQbr   := ""
 	Static cTpQbr     := "N" //N - Nao quebra; C - Container; X - Caixa
 	Static cSerNFMae  := ""
+	Static lNotaFilha := .F.
 
 	Do Case
 		Case cParam == "ESTORNO"
@@ -82,6 +83,7 @@ user function EICDI154
 			aAreaSW8    := SW8->(GetArea())
 			aAreaWK1    := Work1->(GetArea())
 			nW          := 0
+			lNotaFilha  := .T.
 
 			Work1->(dbGoTop())
 			While Work1->(!EOF())
@@ -90,6 +92,9 @@ user function EICDI154
 				cQuerySZM += "     SD1.D1_DOC "
 				cQuerySZM += "   , SD1.D1_SERIE "
 				cQuerySZM += "   , SD1.D1_COD "
+				cQuerySZM += "   , SD1.D1_VUNIT "
+				cQuerySZM += "   , SD1.D1_XCASE "
+				cQuerySZM += "   , SD1.D1_XCONT "
 				cQuerySZM += "   , SUM(SD1.D1_QUANT) D1_QUANT "
 				cQuerySZM += " FROM "
 				cQuerySZM += "    " + RetSqlName("SD1") + " SD1 (NOLOCK) "
@@ -110,6 +115,9 @@ user function EICDI154
 				cQuerySZM += "     SD1.D1_DOC "
 				cQuerySZM += "   , SD1.D1_SERIE "
 				cQuerySZM += "   , SD1.D1_COD "
+				cQuerySZM += "   , SD1.D1_VUNIT "
+				cQuerySZM += "   , SD1.D1_XCASE "
+				cQuerySZM += "   , SD1.D1_XCONT "
 				cQuerySZM := ChangeQuery(cQuerySZM)
 				cAliSZM   := MPSysOpenQuery(cQuerySZM)
 
@@ -125,6 +133,12 @@ user function EICDI154
 						Do Case
 							Case aDBF_Stru[nW, 1] = "WKQTDE"
 								aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSZM)->D1_QUANT})	
+							Case aDBF_Stru[nW, 1] = "WKVALMERC"
+								aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSZM)->D1_VUNIT})
+							Case aDBF_Stru[nW, 1] = "WV_XCASE"
+								aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSZM)->D1_XCASE})
+							Case aDBF_Stru[nW, 1] = "WV_XCONT"
+								aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSZM)->D1_XCONT})
 							Otherwise
 								aAdd(aLinTRB, {aDBF_Stru[nW, 1], &("Work1->" + aDBF_Stru[nW, 1])})	
 						EndCase
@@ -165,7 +179,7 @@ user function EICDI154
 
 			RestArea(aAreaSW8)
 
-		Case cParam == "GERA_MAINWND"
+		Case cParam == "GERA_MAINWND" .AND. !lNotaFilha
 
 			aLstWork1   := {}
 			aAreaSW8    := SW8->(GetArea())
@@ -222,6 +236,8 @@ user function EICDI154
 							cLoteLin := AllTrim(cLoteLin) + AllTrim((cAliSZM)->ZM_CASE)
 
 							aAdd(aLinTRB, {aDBF_Stru[nW, 1], cLoteLin})
+						ElseIf aDBF_Stru[nW, 1] = "WKVALMERC"
+							aAdd(aLinTRB, {aDBF_Stru[nW, 1], Work1->WKPRUNI * (cAliSZM)->ZM_QTDE})
 						Else
 							aAdd(aLinTRB, {aDBF_Stru[nW, 1], &("Work1->" + aDBF_Stru[nW, 1])})	
 						EndIf
@@ -572,7 +588,7 @@ user function EICDI154
 			EndIf
 
 		Case cParam == "FINAL_GRAVA_NF"
-		
+			lNotaFilha := .F.
 			If Type("cUltSerNF") = "U"
 				Public cUltSerNF := ""
 			Else
@@ -598,11 +614,7 @@ user function EICDI154
 				aTotImp   := {0,0,0,0,0}
 				cMsg      := ""
 				lMsg      := .F.
-<<<<<<< Updated upstream
-				nTotVBrut := 0
-=======
 				cChaveSD1 := FWxFilial("SD1") + SD1->(D1_FILIAL+SD1->D1_DOC+D1_SERIE+D1_FORNECE+D1_LOJA)
->>>>>>> Stashed changes
 
 				SD1->(MsSeek(cChaveSD1))
 				While SD1->(!Eof()) .AND. SD1->(D1_FILIAL+SD1->D1_DOC+D1_SERIE+D1_FORNECE+D1_LOJA) == cChaveSD1
