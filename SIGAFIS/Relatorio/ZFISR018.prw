@@ -75,6 +75,7 @@ Static Function fGeraExcel()
     Local cLogAlt    := ''
     Local aLog       := {}
     Local cKey       := ''
+    Local nCtlimp    := 0
 
     Private cCGC  	 := ''  
     Private cCliFor	 := ''
