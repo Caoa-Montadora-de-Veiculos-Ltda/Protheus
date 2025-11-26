@@ -30,12 +30,13 @@ Rdmake 	JOB Processar Importacao recebida do MES BackFlushu
 Static _lJob 	:= .T.
 
 User Function ZPCPJ002(_cFase) //u_ZPCPJ002()
+Local _lRet 		:= .T.									As Character
+Local _lZPCPJ002    := SuperGetMV( "CMV_PCP100"  ,,.T.)  	As Logical 	//parametro para habilitar/desabilitar funcionalidade ZPCPF010
 
-	Local _lRet 		:= .T.
-	Local _lZPCPJ002    := SuperGetMV( "CMV_PCP100"  ,,.T.)  //parametro para habilitar/desabilitar funcionalidade ZPCPF010
-	Private _aMensErro  := {}
-	Private _aErroPagto := {} 	
-	Default _cFase := ""
+Private _aMensErro  := {}									As Array
+Private _aErroPagto := {} 									As Array
+
+Default _cFase 		:= ""									
 
 	If !_lZPCPJ002
 		If !IsBlind()  //interface com o usuario
@@ -56,8 +57,7 @@ User Function ZPCPJ002(_cFase) //u_ZPCPJ002()
 	Endif
 	
 	CONOUT("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZPCPJ002 - " + _cFase + "] Finalizado processamento Backflush")
-
-Return
+Return Nil 
 
 //-------------------------------------
 /*/{Protheus.doc} zProc001
@@ -69,33 +69,33 @@ Processar os dados do arquivo Blackflush
 /*/
 //-------------------------------------
 Static Function zProc001(_cFase)
+Local _lRet 		:= .T.									As Logical
+Local _lAgrupa		:= .F.									As Logical
+Local _cAliasSZE    := GetNextAlias()						As Character
+Local _cQrySZE		:= ""									As Character			
+Local _cAliasSZZ    := GetNextAlias()						As Character	
+Local _cQrySZZ		:= ""									As Character
+Local _dDataFechEst := GetMv("MV_ULMES")					As Date
+Local _dDataBlqEst	:= GetMv("MV_DBLQMOV")					As Date
+Local _aBackFlush	:= {}									As Array
+Local _cProdPai		:= ""									As Character
+Local _cOp			:= ""									As Character
+Local _cEtapa		:= ""									As Character
+Local lProcVei		:= .T.									As Logical
+Local lForce		:= .F.									As Logical
+Local _nQtdApont	:= 0									As Numeric			
+Local nTotReg		:= 0									As Numeric
+Local nCont			:= 0									As Numeric
+Local _cHoraIni		:= SuperGetMV( "CMV_PCP101"  ,,'06:00')	As Character
+Local _cHoraFim		:= SuperGetMV( "CMV_PCP102"  ,,'23:50')	As Character
+Local _cHoraProc	:= ""  									As Character		//parametro para habilitar/desabilitar funcionalidade ZPCPF010
+Local _lPagEmp    	:= SuperGetMV( "CMV_PCP104"  ,,.F.)  	As Logical 			//Habilitar/desabilitar a funcionalidade de pagamento de emprestimo Backflush
+Local _lManual		:= .F.									As Logical
+Local aRet 			:= {}									As Array
+Local aParamBox 	:= {}									As Array
+Local _lZera 		:= .T.									As Logical
+Local _cServWMS     := '205'								As Character
 
-Local _lRet 		:= .T.
-Local _lAgrupa		:= .F.
-Local _cAliasSZE    := GetNextAlias()
-Local _cQrySZE		:= ""
-Local _cAliasSZZ    := GetNextAlias()
-Local _cQrySZZ		:= ""
-Local _dDataFechEst := GetMv("MV_ULMES")
-Local _dDataBlqEst	:= GetMv("MV_DBLQMOV")
-Local _aBackFlush	:= {}
-Local _cProdPai		:= ""
-Local _cOp			:= ""
-Local _cEtapa		:= ""
-Local lProcVei		:= .T.
-Local lForce		:= .F.
-Local _nQtdApont	:= 0
-Local nTotReg		:= 0
-Local nCont			:= 0
-Local _cHoraIni		:= SuperGetMV( "CMV_PCP101"  ,,'06:00')
-Local _cHoraFim		:= SuperGetMV( "CMV_PCP102"  ,,'23:50')
-Local _cHoraProc	:= ""  //parametro para habilitar/desabilitar funcionalidade ZPCPF010
-Local _lPagEmp    	:= SuperGetMV( "CMV_PCP104"  ,,.F.)  //Habilitar/desabilitar a funcionalidade de pagamento de emprestimo Backflush
-Local _lManual		:= .F.
-Local aRet 			:= {}
-Local aParamBox 	:= {}
-Local _lZera 		:= .T.
-Local _cServWMS     := '205'
 Default _cFase := ""
 
 	DbSelectArea("SB2")
@@ -142,7 +142,6 @@ Default _cFase := ""
 	EndIf
 	 	
 	If _lRet 
-		
 		If !_lJob
 			If MsgYesNo( "Deseja Processar uma OP especifica ? ")
 				aAdd(aParamBox,	{1, "Ord.Producao:" , Space(14),"@!",""	,"SC2"	,""	 , 090, .T.}) // Tipo caractere
@@ -781,8 +780,8 @@ Static Function	zGrvSZI(_cOp, _cDocSD3, _cProdPai,_lCtrlWMS)
 	Local _lRet 	:= .T.
 	Local _cQry		:= .F.
 	Local _cAlias	:= GetNextAlias()
-	Local _cQrySZI	:= .F.
-	Local _cAlsSZI	:= GetNextAlias()
+	//Local _cQrySZI	:= .F.
+	//Local _cAlsSZI	:= GetNextAlias()
 	Local _nErro    := 0
 	If Select( (_cAlias) ) > 0
 		(_cAlias)->(DbCloseArea())
@@ -808,7 +807,30 @@ Static Function	zGrvSZI(_cOp, _cDocSD3, _cProdPai,_lCtrlWMS)
 		DbSelectArea((_cAlias))
 		(_cAlias)->(DbGotop())
 		While (_cAlias)->(!EOF())
+			//GAP490  Revitalização Pagamento Emprestimo Backflush
+			//Gerar os registros individualmente
+			SZI->(RecLock('SZI', .T. ))
+				SZI->ZI_FILIAL 		:= 	XFilial("SZI")
+				SZI->ZI_CODPRD 		:= (_cAlias)->D3_COD
+				SZI->ZI_LOCAL  		:= (_cAlias)->D3_LOCAL
+				SZI->ZI_QTDEMPR		:= (_cAlias)->D3_QUANT
+				SZI->ZI_DOCEMPR 
+				SZI->ZI_DOCPGEM
+				SZI->ZI_OPEMPR 
+				SZI->ZI_OPPGEM 
+				SZI->ZI_DATEMP 
+				SZI->ZI_HOREMP
+				SZI->ZI_DATPAG
+				SZI->ZI_HORPAG
+				SZI->ZI_STATUS
+				SZI->ZI_SEQD3E
+				SZI->ZI_SEQD3P
 
+
+			SZI->(MsUnlock())
+
+
+			/*GAP490  Revitalização Pagamento Emprestimo Backflush
 			If Select( (_cAlsSZI) ) > 0
 				(_cAlsSZI)->(DbCloseArea())
 			EndIf
@@ -841,6 +863,9 @@ Static Function	zGrvSZI(_cOp, _cDocSD3, _cProdPai,_lCtrlWMS)
 				SZI->(MsUnlock())
 
 			EndIf
+			*/
+
+			
 			(_cAlias)->(DbSkip())
 		EndDo
 		(_cAlias)->(DbCloseArea())
