@@ -1768,8 +1768,6 @@ EndIf
 Return lRet
 
 
-
-
 Static Function zWmsMonitor( _cServWMS )
 Local lRet       := .T.											As Logical
 Local lChkSepara := .T.											As Logical
