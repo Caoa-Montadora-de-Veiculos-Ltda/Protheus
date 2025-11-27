@@ -24,6 +24,7 @@ Rdmake 	JOB Processar Importacao recebida do MES BackFlushu
 @project    CAOA - Processo Backflush 4_0
 @menu       Nao Informado
 @history    DAC 19/11/2024 - GAP300 - Ajuste em filiais select 
+			DAC 27/11/2025 GAP490  Revitalização Pagamento Emprestimo Backflush
 /*/
 
 
@@ -365,8 +366,7 @@ Valida se a op e valida para apontamento.
 @obs		         
 /*/
 Static Function zValidOP(_cOp, _cLocal, _cCodProd, _nQtdeOP )
-
-Local _lRet := .T.
+Local _lRet := .T.							As Logical
 
 //Posiciono a OP referencia
 	SC2->(dbSetOrder(1))  //C2_FILIAL+C2_NUM+C2_ITEM+C2_SEQUEN+C2_ITEMGRD
@@ -427,26 +427,26 @@ Verifica a necessidade do emprestimo para aquela ordem de producao
 @obs		         
 /*/
 Static Function zProcEmpr(_cOp, _nQtdApont, _cProdPai,_cFase)
+Local _lRet			:= .T.								As Logical
+Local _lCtrlWMS 	:= .F.								As Logical
+Local _cAlias   	:= GetNextAlias()					As Character
+Local _cQry			:= ""								As Character
+Local _cServWMS		:= "205"							As Character
+Local _cTexto		:= ""								As Character
+Local _cDocSD3		:= " "								As Character
+Local _aCab			:= {}								As Array
+Local _aItem 		:= {}								As Array
+Local _atotitem		:= {}								As Array
+Local _aRecSB2 		:= {}								As Array
+Local _aError											As Array
 
-	Local _lRet			:= .T.
-	Local _cAlias   	:= GetNextAlias()
-	Local _cQry			:= ""
-	Local _cServWMS		:= "205"
-	Local _cDocSD3		:= " "
-	Local _aCab			:= {}
-	Local _aItem 		:= {}
-	Local _atotitem		:= {}
-	Local _cTexto		:= ""
-	Local _lCtrlWMS 	:= .F.
-	Local _dDtValid		:= CTOD("  /  /  ")
-	Local _aError
-	Local _nPos
-	Local aRecSB2 		:= {}
+Local _dDtValid		:= CTOD("  /  /  ")					As Data
+Local _nPos												As Numeric
 	
-	Private __cTm			:= "007"
-	Private lMsErroAuto 	:= .F.	// variavel que define que o help deve ser gravado no arquivo de log e que as informacoes estao vindo a partir da rotina automatica.
-	//Private lMsHelpAuto 	:= .T.  // forca a gravacao das informacoes de erro em array para manipulacao da gravacao ao inves de gravar direto no arquivo temporario 
-	Private lAutoErrNoFile 	:= .T.  //Variavel de Controle do GetAutoGRLog
+Private __cTm			:= "007"						As Character
+Private lMsErroAuto 	:= .F.							As Logical  // variavel que define que o help deve ser gravado no arquivo de log e que as informacoes estao vindo a partir da rotina automatica.
+//Private lMsHelpAuto 	:= .T.  						As Logical // forca a gravacao das informacoes de erro em array para manipulacao da gravacao ao inves de gravar direto no arquivo temporario 
+Private lAutoErrNoFile 	:= .T.  						As Logical	//Variavel de Controle do GetAutoGRLog
 	
 	If Select( (_cAlias) ) > 0
 		(_cAlias)->(DbCloseArea())
@@ -576,7 +576,7 @@ Static Function zProcEmpr(_cOp, _nQtdApont, _cProdPai,_cFase)
 						_dDtValid := CTOD("  /  /  ")
 					EndIf
 					
-					aadd(aRecSB2,(_cAlias)->RECSB2 )
+					aadd(_aRecSB2,(_cAlias)->RECSB2 )
 					
 					_aItem	:= {}
 					_aItem	:= {	{ "D3_COD" 		, (_cAlias)->FILHO_PRODUTO 				,NIL},;
@@ -600,7 +600,7 @@ Static Function zProcEmpr(_cOp, _nQtdApont, _cProdPai,_cFase)
 			
 			cMsgLock := "Validando Locks na SB2"
 			
-			if  .T.//!ZGENLOCK(cMsgLock ,"SB2" ,aRecSB2)
+			if  .T.//!ZGENLOCK(cMsgLock ,"SB2" ,_aRecSB2)
 				//Realiza a requisicao do material perdido ou utilizado a mais que a estrutura para a Ordem de Producao
 				If _lJob
 					MSExecAuto({|x,y,z| MATA241(x,y,z)},_aCab,_atotitem,3)
@@ -650,22 +650,22 @@ Realiza o apontamento de Producao.
 @obs		         
 /*/
 Static Function zProcApont(_cOP, _cProduto, _cRecurso, _nQtdeOP, cIDMes, cChassi, cNumMotor, cFabMod, _aBackFlush, _lZera, _cFase )
+Local _lRet			:= .T.							As Logical
+Local _aMata681		:= {}							As Array
+Local _aError		:= {}							As Array
+Local _aRecSB2 		:= {}							As Array
+Local _cOperac		:= "01"							As Character	
+Local _cTipoPRD		:= ""							As Character
+Local _cTexto		:= ""							As Character	
+Local cUpdate 		:= ""							As Character
+Local cMsgLock 		:= ""							As Character
+Local _nPos
 
-	Local _lRet			:= .T.
-	Local _aMata681		:= {}
-	Local _aError		:= {}
-	Local _cOperac		:= "01"
-	Local _cTipoPRD		:= ""
-	Local _cTexto		:= ""	
-	Local _nPos
-	Local cUpdate 		:= ""
-	Local aRecSB2 		:= {}
-	Local cMsgLock 		:= ""
-	Default	cIDMes		:= ""
-	Default	cChassi		:= ""
-	Default	cNumMotor	:= ""
-	Default	cFabMod		:= ""
-	Default _lZera		:= .T.
+Default	cIDMes		:= ""
+Default	cChassi		:= ""
+Default	cNumMotor	:= ""
+Default	cFabMod		:= ""
+Default _lZera		:= .T.
 
 	Private lMsErroAuto 	:= .F.	// variavel que define que o help deve ser gravado no arquivo de log e que as informacoes estao vindo a partir da rotina automatica.
 	//Private lMsHelpAuto 	:= .T.  // forca a gravacao das informacoes de erro em array para manipulacao da gravacao ao inves de gravar direto no arquivo temporario 
@@ -703,7 +703,7 @@ Static Function zProcApont(_cOP, _cProduto, _cRecurso, _nQtdeOP, cIDMes, cChassi
 	If SB1->(MsSeek(XFilial("SB1")+_cProduto))  //posicionar o SB1
 	
 		SB2->(MsSeek(xFilial("SB2") + SB1->B1_COD + "PRD" ) )
-		aadd(aRecSB2,SB2->(recno()) )
+		aadd(_aRecSB2,SB2->(recno()) )
 		cMsgLock := "Validando Locks na SB2"
 		
 		If !_lJob
@@ -711,10 +711,8 @@ Static Function zProcApont(_cOP, _cProduto, _cRecurso, _nQtdeOP, cIDMes, cChassi
 		EndIf
 
 		Begin Transaction
-			if .T. //!ZGENLOCK(cMsgLock ,"SB2" ,aRecSB2)
-	
+			if .T. //!ZGENLOCK(cMsgLock ,"SB2" ,_aRecSB2)
 				_cTipoPRD := SB1->B1_TIPO
-
 				SZZ->(DbGoto(_aBackFlush[01][01]))
 				//Verificar se ja envia chassi, motor, ano, idmes
 				Aadd(_aMata681 ,	{"H6_OP"	  	,_cOP  				,NIL})
@@ -774,15 +772,18 @@ Grava os emprestimos.
 @author 	Evandro Mariano
 @since 		04/05/2022
 @version 	1.0
-@obs		         
+@obs
+@history	GAP490  Revitalização Pagamento Emprestimo Backflush
+			-Criados novos campos para gravação
 /*/
 Static Function	zGrvSZI(_cOp, _cDocSD3, _cProdPai,_lCtrlWMS)
-	Local _lRet 	:= .T.
-	Local _cQry		:= .F.
-	Local _cAlias	:= GetNextAlias()
-	//Local _cQrySZI	:= .F.
-	//Local _cAlsSZI	:= GetNextAlias()
-	Local _nErro    := 0
+Local _lRet 	:= .T.							As Logical
+//Local _cQry		:= .F.							As Logical
+Local _cAlias	:= GetNextAlias()				As Character
+//Local _cQrySZI	:= .F.
+//Local _cAlsSZI	:= GetNextAlias()
+Local _nErro    := 0							As Numeric
+
 	If Select( (_cAlias) ) > 0
 		(_cAlias)->(DbCloseArea())
 	EndIf
@@ -793,44 +794,55 @@ Static Function	zGrvSZI(_cOp, _cDocSD3, _cProdPai,_lCtrlWMS)
 	EndIf
 
 	If _lRet .and. _nErro == 0
-		_cQry := ""
-		_cQry += " SELECT D3_COD, D3_LOCAL, D3_QUANT  FROM " + RetSQLName('SD3') + " SD3  " + CRLF
-		_cQry += " WHERE SD3.D3_FILIAL = '" + FWxFilial('SD3') + "' " + CRLF
-		_cQry += " AND SD3.D3_DOC = '" + _cDocSD3 + "' " + CRLF
-		_cQry += " AND SD3.D3_EMISSAO = '" + DToS(dDataBase) + "' " + CRLF
-		_cQry += " AND SD3.D3_TM = '" + __cTm + "' " + CRLF
-		_cQry += " AND SD3.D_E_L_E_T_ = ' ' " + CRLF
-		_cQry += " ORDER BY SD3.D3_DOC, SD3.D3_COD " + CRLF
 
-		DbUseArea( .T., "TOPCONN", TcGenQry(,,_cQry), _cAlias, .T., .T. )
+  		BeginSql Alias _cAlias //Define o nome do alias temporário 
+			SELECT 	ISNULL( SD3.R_E_C_N_O_, 0)  AS  NREGSD3
+			FROM  	%Table:SD3% SD3
+			WHERE 	SD3.%notDel% 
+				AND SD3.D3_FILIAL 	= %xFilial:SD3%
+				AND SD3.D3_DOC		= %Exp:AllTrim(_cDocSD3)%
+				AND SD3.D3_EMISSAO	= %Exp:DToS(dDataBase)%	
+				AND SD3.D3_TM		= %Exp:AllTrim(D3_TM)%
+    	    ORDER BY SD3.D3_DOC, SD3.D3_COD 
+		EndSql
 
-		DbSelectArea((_cAlias))
 		(_cAlias)->(DbGotop())
 		While (_cAlias)->(!EOF())
-			//GAP490  Revitalização Pagamento Emprestimo Backflush
+			//GAP490  Novos campos
 			//Gerar os registros individualmente
+			SD3->(DbGoto((_cAlias)->NREGSD3))
 			SZI->(RecLock('SZI', .T. ))
-				SZI->ZI_FILIAL 		:= 	XFilial("SZI")
-				SZI->ZI_CODPRD 		:= (_cAlias)->D3_COD
-				SZI->ZI_LOCAL  		:= (_cAlias)->D3_LOCAL
-				SZI->ZI_QTDEMPR		:= (_cAlias)->D3_QUANT
-				SZI->ZI_DOCEMPR 
-				SZI->ZI_DOCPGEM
-				SZI->ZI_OPEMPR 
-				SZI->ZI_OPPGEM 
-				SZI->ZI_DATEMP 
-				SZI->ZI_HOREMP
-				SZI->ZI_DATPAG
-				SZI->ZI_HORPAG
-				SZI->ZI_STATUS
-				SZI->ZI_SEQD3E
-				SZI->ZI_SEQD3P
-
-
+				SZI->ZI_FILIAL 		:= FwXFilial("SZI")
+				SZI->ZI_CODPRD 		:= SD3->D3_COD
+				SZI->ZI_LOCAL  		:= SD3->D3_LOCAL
+				SZI->ZI_QTDEMPR		:= SD3->D3_QUANT
+				SZI->ZI_DOCEMPR 	:= SD3->D3_DOC 
+				//SZI->ZI_DOCPGEM		:= SD3->D3_DOC
+				SZI->ZI_OPEMPR		:= SD3->D3_NUMSEQ  
+				//SZI->ZI_OPPGEM 
+				SZI->ZI_DATEMP		:= SD3->D3_EMISSAO 
+				SZI->ZI_HOREMP		:= SubsTr(Time(),1,5)
+				//SZI->ZI_DATPAG		:= SD3->D3_EMISSAO
+				//SZI->ZI_HORPAG		:= SubsTr(Time(),1,5)
+				SZI->ZI_STATUS		:= "1"				//·1=Não Pago;2= Pago Parcial;3=Pago Total			
+				SZI->ZI_SEQD3E		:= SD3->D3_NUMSEQ 
+				//SZI->ZI_SEQD3P		:= := SD3->D3_NUMSEQ
 			SZI->(MsUnlock())
 
+		/*GAP490  Revitalização Pagamento Emprestimo Backflush
+		/* //GAP490 modificado formato select 
+			_cQry := ""
+			_cQry += " SELECT D3_COD, D3_LOCAL, D3_QUANT  FROM " + RetSQLName('SD3') + " SD3  " + CRLF
+			_cQry += " WHERE SD3.D3_FILIAL = '" + FWxFilial('SD3') + "' " + CRLF
+			_cQry += " AND SD3.D3_DOC = '" + _cDocSD3 + "' " + CRLF
+			_cQry += " AND SD3.D3_EMISSAO = '" + DToS(dDataBase) + "' " + CRLF
+			_cQry += " AND SD3.D3_TM = '" + __cTm + "' " + CRLF
+			_cQry += " AND SD3.D_E_L_E_T_ = ' ' " + CRLF
+			_cQry += " ORDER BY SD3.D3_DOC, SD3.D3_COD " + CRLF
 
-			/*GAP490  Revitalização Pagamento Emprestimo Backflush
+			DbUseArea( .T., "TOPCONN", TcGenQry(,,_cQry), _cAlias, .T., .T. )
+			DbSelectArea((_cAlias))
+
 			If Select( (_cAlsSZI) ) > 0
 				(_cAlsSZI)->(DbCloseArea())
 			EndIf
@@ -882,12 +894,12 @@ Descricao / Objetivo:   Altera o endereco de destino da Tabela DCF para liberaca
 =====================================================================================
 */
 Static Function zUpdDCF(_cDocSD3, _cServWMS,lGanho)
-	Local _lRet		:= .T.
-	Local _cEndDes	:= SuperGetMV( "CMV_PCP103",,"BACKFLUSH") 
-	Local cUpdate 	:= ""
+Local _lRet		:= .T.											As Logical
+Local _cEndDes	:= SuperGetMV( "CMV_PCP103",,"BACKFLUSH") 		As Character
+Local cUpdate 	:= ""											As Character
 
-	Default lGanho   := .T.
-	Default _cDocSD3 := ""
+Default lGanho   := .T.
+Default _cDocSD3 := ""
 
 	//Altera o endereco de destino da Tabela DCF
 	cUpdate :=  " "
@@ -926,9 +938,10 @@ Descricao / Objetivo:   Zera o saldo negativo de entrega prevista causada nos ce
 =====================================================================================
 */
 Static Function zUpdD14(_cDocSD3)
-	Local _lRet 	:= .T.
-	Local _cEndDes	:= 	SuperGetMV( "CMV_PCP103",,"BACKFLUSH") 
-	Default _cDocSD3 := ""
+Local _lRet 	:= .T.											As Character
+Local _cEndDes	:= 	SuperGetMV( "CMV_PCP103",,"BACKFLUSH") 		As Character
+
+Default _cDocSD3 := ""
 	cUpdate :=  " "
 	cUpdate +=  " UPDATE " + RetSqlName("D14") + " D14 "											+ CRLF
 	cUpdate	+=  " SET D14_QTDEPR = '0' "															+ CRLF
@@ -959,13 +972,12 @@ Return _lRet
 
 //--Grava SZZ
 Static Function ZGRVSZZ(aMsgErro, _cStatus, _aBackFlush, nQtdOP, _cSeqSD3)
+Local _cErro		:= ""						As Character
+Local nY			:= 0						As Numeric
+Local _nX 			:= 0						As Numeric
 
-	Local _cErro		:= ""
-	Local nY			:= 0
-	Local _nX 			:= 0
-
-	Default aMsgErro	:= {}
-	Default _cSeqSD3	:= ""
+Default aMsgErro	:= {}
+Default _cSeqSD3	:= ""
 
 	SB1->(DbSetOrder(1))
 
@@ -976,11 +988,9 @@ Static Function ZGRVSZZ(aMsgErro, _cStatus, _aBackFlush, nQtdOP, _cSeqSD3)
 	EndIf
 
 	For _nX := 1 To Len(_aBackFlush)
-
 		SZZ->(DbGoTop())
 		SZZ->(DbGoTo(_aBackFlush[_nX][01]))
 		If RecLock('SZZ', .F. )
-		
 			SZZ->ZZ_STATUS	:= _cStatus
 			If _cStatus == "A"
 				SZZ->ZZ_DTAPONT	:= Date()
@@ -991,11 +1001,8 @@ Static Function ZGRVSZZ(aMsgErro, _cStatus, _aBackFlush, nQtdOP, _cSeqSD3)
 				SZZ->ZZ_OBSPRC := _cErro
 			EndIf
 			SZZ->(MsUnlock())
-
 		EndIf
-
 	Next _nX
-
 Return()
 
 //-------------------------------------
@@ -1008,10 +1015,10 @@ Valida Veiculos
 /*/
 //-------------------------------------
 Static Function ZPJ1VLVEI(_cProduto, _cChassi, _cNumMotor, _cFabMod )
-	Local _nTamChassi	:= SuperGetMV( "CMV_PCP008"  ,,17)
-	Local _cAnoFab
-	Local _cAnoMod
-	Local _nValData
+Local _nTamChassi	:= SuperGetMV( "CMV_PCP008"  ,,17)		As Numeric
+Local _cAnoFab												As Character
+Local _cAnoMod												As Character
+Local _nValData												As Numeric
 
 	If Empty(_cChassi)
 		Aadd(_aMensErro, "Numero de Chassi nao informado")
@@ -1065,11 +1072,11 @@ Monta a empresa e chama o ZPCPJ002
 /*/ // U_ZPCPJB002("000001")
 //-------------------------------------
 User Function ZPCPJB002(aParam)
+Local _lAbre	:= .F.						As Logical
+Local _cEmpresa								As Character 		
+Local _cFilial								As Character 
+Local _cFase := "" 							As Character 
 
-Local _lAbre	:= .F.
-Local _cEmpresa 		
-Local _cFilial
-Local _cFase := "" 	
 Default aParam := {"","01","2010022001",""}
 
 _cFase    := aParam[1]
@@ -1110,21 +1117,20 @@ Descricao / Objetivo:   Verifica se tem saldo para pagamento de emprestimo backf
 */
 
 Static Function zPagEmpres()
-
-	Local _lRet 		:= .T.
-	Local _cAlias   	:= GetNextAlias()
-	Local _cQry			:= ""
-	Local _cServWMS		:= "207"
-	Local _cDocSD3		:= " "
-	Local _aCab			:= {}
-	Local _aItem 		:= {}
-	Local _atotitem		:= {}
-	Local _lCtrlWMS 	:= .F.
-	Local _nQtdPgto		:= 0
-	Local nTotReg 		:= 0
-	Local nCont			:= 0
+Local _lRet 		:= .T.						As Logical
+Local _cAlias   	:= GetNextAlias()			As Character 
+Local _cQry			:= ""						As Character 
+Local _cServWMS		:= "207"					As Character 
+Local _cDocSD3		:= " "						As Character 
+Local _aCab			:= {}						As Array
+Local _aItem 		:= {}						As Array
+Local _atotitem		:= {}						As Array
+Local _lCtrlWMS 	:= .F.						As Logical
+Local _nQtdPgto		:= 0						As Numeric
+Local nTotReg 		:= 0						As Numeric
+Local nCont			:= 0						As Numeric	
 		
-	Private __cTm       := "556"
+Private __cTm       := "556"					As Character 
 
 	SB1->( DbSetOrder(1) )
 
@@ -1344,16 +1350,15 @@ Descricao / Objetivo:   Por lote, executa requisicao, pagto emprestimo, finaliza
 =====================================================================================
 */
 Static Function zBaixaLote( cCodProd, cLocal, nSaldoPg)
-
-	Local _lRet			:= .T.
-	Local nQuantPg 		:= 0
-	Local _cAlias   	:= GetNextAlias()
-	Local _cQry			:= ""
-	Local _cServWMS		:= "207"
-	Local _cDocSD3		:= ""
-	Local _aCab			:= {}
-	Local _aItem 		:= {}
-	Local _atotitem		:= {}
+Local _lRet			:= .T.								As Logical
+Local nQuantPg 		:= 0								As Numeric
+Local _cAlias   	:= GetNextAlias()					As Character 
+Local _cQry			:= ""								As Character 
+Local _cServWMS		:= "207"							As Character 
+Local _cDocSD3		:= ""								As Character 
+Local _aCab			:= {}								As Array
+Local _aItem 		:= {}								As Array
+Local _atotitem		:= {}								As Array
 
 	SB1->( DbSetOrder(1) )
 
@@ -1450,17 +1455,15 @@ Descricao / Objetivo:   Gera requisicao para baixa de saldo do emprestimo BackFl
 =====================================================================================
 */
 Static Function zGeraMov(aCab, aItens, nOpc)
+Local _lRet 		:= .T.						As Logical
+Local _cTexto		:= ""						As Character 
+Local _aError									As Array
+Local _nPos										As Numeric
 
-	Local _lRet 		:= .T.
-	Local _cTexto		:= ""
-	Local _aError
-	Local _nPos
-
-	Private lMsErroAuto 	:= .F.	// variavel que define que o help deve ser gravado no arquivo de log e que as informacoes estao vindo a partir da rotina automatica.
-	Private lAutoErrNoFile 	:= .T.  //Variavel de Controle do GetAutoGRLog
+Private lMsErroAuto 	:= .F.					As Logical 	// variavel que define que o help deve ser gravado no arquivo de log e que as informacoes estao vindo a partir da rotina automatica.
+Private lAutoErrNoFile 	:= .T.  				As Logical	//Variavel de Controle do GetAutoGRLog
 
 	Begin Transaction	
-
 		//Realiza a requisicao do material perdido ou utilizado a mais que a estrutura para a Ordem de Producao
 		If _lJob
 			MSExecAuto({|x,y,z| MATA241(x,y,z)},aCab,aItens,nOpc)
@@ -1484,7 +1487,6 @@ Static Function zGeraMov(aCab, aItens, nOpc)
 		EndIf	
 
 	End Transaction	
-
 Return _lRet
 
 
@@ -1498,10 +1500,9 @@ Descricao / Objetivo:   Conclui e realiza o preenchimento dos dados de pagamento
 =====================================================================================
 */
 Static Function	zPagSZI(_cDocSD3, _lCtrlWMS, _nQtdPgto, _cProduto, _cLocal)
-
-	Local _lRet 	:= .T.
-	Local cAliasQry	:= ""
-	Local _nErro    := 0
+Local _lRet 	:= .T.									As Logical
+Local cAliasQry	:= ""									As Character 
+Local _nErro    := 0									As Numeric
 
 	_nErro := zFinOSWms( _cDocSD3, "207" ) //--No mov de requisicao a SD3 so e gerada apos a finalizacao da OS
     _lRet  := IIf(_nErro > 0, .F., .T.)
@@ -1540,27 +1541,26 @@ Descricao / Objetivo:   Finaliza ordem de servico WMS
 =====================================================================================
 */
 Static Function zFinOSWms( _cDocSD3, _cServWMS )
+Local _lRet		:= .T.									As Logical
+Local cAliasQry	:= ""									As Character 
+Local aIDDcf	:= {}									As Array
+Local nI		:= 0									As Numeric
+Local nErro     := 0									As Numeric
 
-	Local _lRet		:= .T.
-	Local cAliasQry	:= ""
-	Local aIDDcf	:= {}
-	Local nI		:= 0
-	Local nErro     := 0
+Local aAreaSB1	:= SB1->( GetArea() )					As Array
+Local lRet      := .T.									As Logical
+Local cAliasD12 := Nil									As Character 
+Local oMoviServ	:= WMSBCCMovimentoServico():New()		As object
+Local lContinua  := .T.									As Logical
+Local oOrdSerRev := Nil									As object
+Local oOrdSerExe := Nil									As object
+Local oRegraConv := Nil									As object
+Local cListIdDcf := ""									As Character 
+Local lExAuSpCp  := SuperGetMV("MV_WMSEASC",.F.,.F.)	As Logical
+Local lChkSepara := .T.									As Logical
+Local xErro := ""										As Character 
 
-	Local aAreaSB1	:= SB1->( GetArea() )
-	Local lRet      := .T.
-	Local cAliasD12 := Nil
-	Local oMoviServ	:= WMSBCCMovimentoServico():New()
-	Local lContinua  := .T.
-	Local oOrdSerRev := Nil
-	Local oOrdSerExe := Nil
-	Local oRegraConv := Nil
-	Local cListIdDcf := ""
-	Local lExAuSpCp  := SuperGetMV("MV_WMSEASC",.F.,.F.)
-	Local lChkSepara := .T.
-	Local xErro := ""
 	cAliasQry := GetNextAlias()
-
 	BeginSql Alias cAliasQry
 		SELECT DCF.DCF_ID, DCF.R_E_C_N_O_ RECNODCF,DCF.DCF_STSERV
 		  FROM %Table:DCF% DCF
@@ -1701,11 +1701,11 @@ Descricao / Objetivo:   Verifica se o semaforo esta ativo na execução manual
 =====================================================================================
 */
 Static Function fVerEtapa(_cEtapa,lLock,lMsg)
-Local lRet   := .F.
-Local _nPos  := 1
-Local nEtapa := 1
-Local aLock  := {"ZPCPS001","ZPCPS002","ZPCPS003","ZPCPS004","ZPCPJ002"}
-Local _lLockByName := .F.
+Local lRet   := .F.															As Logical
+Local _nPos  := 1															As Numeric
+Local nEtapa := 1															As Numeric
+Local aLock  := {"ZPCPS001","ZPCPS002","ZPCPS003","ZPCPS004","ZPCPJ002"}	As Array
+Local _lLockByName := .F.													As Logical
 
 Default _cEtapa := ""
 Default lLock   := .T.
@@ -1771,24 +1771,24 @@ Return lRet
 
 
 Static Function zWmsMonitor( _cServWMS )
+Local lRet       := .T.											As Logical
+Local lChkSepara := .T.											As Logical
+Local lContinua  := .T.											As Logical
+Local cAliasQry	 := ""											As Character 
+Local cListIdDcf := ""											As Character 
+Local xErro      := ""											As Character 	
+Local cArmazem   := "PRD"										As Character 	
+Local nI		 := 0											As Numeric
+Local nErro      := 0											As Numeric
+Local aAreaSB1	 := SB1->( GetArea() )							As Array
+Local cAliasD12  := Nil											As Character 
+Local oOrdSerRev := Nil											As object
+Local oOrdSerExe := Nil											As object	
+Local oRegraConv := Nil											As object
+Local oMoviServ	 := WMSBCCMovimentoServico():New()				As object
+Local lExAuSpCp  := SuperGetMV("MV_WMSEASC",.F.,.F.)			As Logical
+Local aIDDcf	 := {}											As Array
 
-	Local lRet       := .T.
-	Local lChkSepara := .T.
-	Local lContinua  := .T.
-	Local cAliasQry	 := ""
-	Local cListIdDcf := ""
-    Local xErro      := ""
-	Local cArmazem   := "PRD"
-	Local nI		 := 0
-	Local nErro      := 0
-	Local aAreaSB1	 := SB1->( GetArea() )
-	Local cAliasD12  := Nil
-	Local oOrdSerRev := Nil
-	Local oOrdSerExe := Nil
-	Local oRegraConv := Nil
-	Local oMoviServ	 := WMSBCCMovimentoServico():New()
-	Local lExAuSpCp  := SuperGetMV("MV_WMSEASC",.F.,.F.)
-	Local aIDDcf	 := {}
 	cAliasQry := GetNextAlias()
 	
 	zUpdDCF("",  _cServWMS , .T.) 
