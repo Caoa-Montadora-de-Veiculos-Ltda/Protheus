@@ -148,8 +148,40 @@ user function EICDI154
 
 					lIncWORK1 := .T.
 
+<<<<<<< Updated upstream
 					(cAliSZM)->(DBSkip())
 				End
+=======
+					Work1->WKVL_ICM   := fRatValCp("WKVL_ICM"  , nPerItem, aDBF_Stru)
+					Work1->WKIPIVAL   := fRatValCp("WKIPIVAL"  , nPerItem, aDBF_Stru)
+					Work1->WKVLDEVII  := fRatValCp("WKVLDEVII" , nPerItem, aDBF_Stru)
+					Work1->WKVLDEIPI  := fRatValCp("WKVLDEIPI" , nPerItem, aDBF_Stru)
+					Work1->WKIPIVAL   := fRatValCp("WKIPIVAL"  , nPerItem, aDBF_Stru)
+					Work1->WKIITX     := fRatValCp("WKIITX"    , nPerItem, aDBF_Stru)
+					Work1->WKIIVAL    := fRatValCp("WKIIVAL"   , nPerItem, aDBF_Stru)
+					Work1->WKRATEIO   := fRatValCp("WKRATEIO"  , nPerItem, aDBF_Stru)
+					Work1->WKVL_ICM   := fRatValCp("WKVL_ICM"  , nPerItem, aDBF_Stru)
+					Work1->WKPESOL    := fRatValCp("WKPESOL"   , nPerItem, aDBF_Stru)
+					Work1->WKSEGURO   := fRatValCp("WKSEGURO"  , nPerItem, aDBF_Stru)
+					Work1->WKCIF      := fRatValCp("WKCIF"     , nPerItem, aDBF_Stru)
+					Work1->WKOUT_DESP := fRatValCp("WKOUT_DESP", nPerItem, aDBF_Stru)
+					Work1->WKFRETE    := fRatValCp("WKFRETE"   , nPerItem, aDBF_Stru)
+					Work1->WKIPIBASE  := fRatValCp("WKIPIBASE" , nPerItem, aDBF_Stru)
+					Work1->WKDESCONT  := fRatValCp("WKDESCONT" , nPerItem, aDBF_Stru)
+					Work1->WKFOB_R    := fRatValCp("WKFOB_R"   , nPerItem, aDBF_Stru)
+					Work1->WKVLUPIS   := fRatValCp("WKVLUPIS"  , nPerItem, aDBF_Stru)
+					Work1->WKBASPIS   := fRatValCp("WKBASPIS"  , nPerItem, aDBF_Stru)
+					Work1->WKVLRPIS   := fRatValCp("WKVLRPIS"  , nPerItem, aDBF_Stru)
+					Work1->WKVLUCOF   := fRatValCp("WKVLUCOF"  , nPerItem, aDBF_Stru)
+					Work1->WKBASCOF   := fRatValCp("WKBASCOF"  , nPerItem, aDBF_Stru)
+					Work1->WKVLRCOF   := fRatValCp("WKVLRCOF"  , nPerItem, aDBF_Stru)
+					Work1->WKVLCOFM   := fRatValCp("WKVLCOFM"  , nPerItem, aDBF_Stru)
+					Work1->WKVLPISM   := fRatValCp("WKVLPISM"  , nPerItem, aDBF_Stru)
+					Work1->WKVLRIOF   := fRatValCp("WKVLRIOF"  , nPerItem, aDBF_Stru)
+					Work1->WKDESCONI  := fRatValCp("WKDESCONI" , nPerItem, aDBF_Stru)
+					Work1->WKDESPADU  := fRatValCp("WKDESPADU" , nPerItem, aDBF_Stru)
+					Work1->WKVLRIOF   := fRatValCp("WKVLRIOF"  , nPerItem, aDBF_Stru)
+>>>>>>> Stashed changes
 
 				(cAliSZM)->(DbCloseArea())
 
