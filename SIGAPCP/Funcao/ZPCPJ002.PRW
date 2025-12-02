@@ -818,15 +818,15 @@ Local _nErro    := 0							As Numeric
 				SZI->ZI_QTDEMPR		:= SD3->D3_QUANT
 				SZI->ZI_DOCEMPR 	:= SD3->D3_DOC 
 				//SZI->ZI_DOCPGEM		:= SD3->D3_DOC
-				SZI->ZI_OPEMPR		:= SD3->D3_NUMSEQ  
-				//SZI->ZI_OPPGEM 
+				SZI->ZI_OPEMPR		:= SD3->D3_OP  
+				//SZI->ZI_OPPGEM 	:= SD3->D3_OP
 				SZI->ZI_DATEMP		:= SD3->D3_EMISSAO 
 				SZI->ZI_HOREMP		:= SubsTr(Time(),1,5)
 				//SZI->ZI_DATPAG		:= SD3->D3_EMISSAO
 				//SZI->ZI_HORPAG		:= SubsTr(Time(),1,5)
 				SZI->ZI_STATUS		:= "1"				//·1=Não Pago;2= Pago Parcial;3=Pago Total			
 				SZI->ZI_SEQD3E		:= SD3->D3_NUMSEQ 
-				//SZI->ZI_SEQD3P		:= := SD3->D3_NUMSEQ
+				//SZI->ZI_SEQD3P		:=  SD3->D3_NUMSEQ
 			SZI->(MsUnlock())
 
 		/*GAP490  Revitalização Pagamento Emprestimo Backflush
@@ -1503,32 +1503,83 @@ Static Function	zPagSZI(_cDocSD3, _lCtrlWMS, _nQtdPgto, _cProduto, _cLocal)
 Local _lRet 	:= .T.									As Logical
 Local cAliasQry	:= ""									As Character 
 Local _nErro    := 0									As Numeric
+Local _nSaldo 	:= 0									As Numeric
 
 	_nErro := zFinOSWms( _cDocSD3, "207" ) //--No mov de requisicao a SD3 so e gerada apos a finalizacao da OS
     _lRet  := IIf(_nErro > 0, .F., .T.)
  
-	If _lRet
-		cAliasQry := GetNextAlias()
-
-		BeginSql Alias cAliasQry
-			SELECT SZI.R_E_C_N_O_ AS RECSZI
-			  FROM %Table:SZI% SZI
-			 WHERE SZI.ZI_FILIAL = %xFilial:SZI%
-			   AND SZI.ZI_CODPRD = %Exp:_cProduto%
-			   AND SZI.ZI_LOCAL  = %Exp:_cLocal%
-			   AND SZI.%NotDel%
+	If !_lRet
+		Return _lRet
+	Endif 
+		
+	/*  AVALIAR SE ESTARA POSICIONADO NO SD3 E ou se tera que realizar somatoria
+  		BeginSql Alias _cAlias //Define o nome do alias temporário 
+			SELECT 	ISNULL( SD3.R_E_C_N_O_, 0)  AS  NREGSD3
+			FROM  	%Table:SD3% SD3
+			WHERE 	SD3.%notDel% 
+				AND SD3.D3_FILIAL 	= %xFilial:SD3%
+				AND SD3.D3_DOC		= %Exp:AllTrim(_cDocSD3)%
+				AND SD3.D3_EMISSAO	= %Exp:DToS(dDataBase)%	
+				AND SD3.D3_TM		= %Exp:AllTrim(D3_TM)%
+    	    ORDER BY SD3.D3_DOC, SD3.D3_COD 
 		EndSql
-			
+
+		(_cAlias)->(DbGotop())
+		While (_cAlias)->(!EOF())
+			//GAP490  Novos campos
+			//Gerar os registros individualmente
+			SD3->(DbGoto((_cAlias)->NREGSD3))
+
+	*/
+	cAliasQry := GetNextAlias()
+	BeginSql Alias cAliasQry
+		SELECT SZI.R_E_C_N_O_ AS RECSZI
+		  FROM %Table:SZI% SZI
+		 WHERE SZI.ZI_FILIAL = %xFilial:SZI%
+		   AND SZI.ZI_CODPRD = %Exp:_cProduto%
+		   AND SZI.ZI_LOCAL  = %Exp:_cLocal%
+		   AND SZI.ZI_STATUS <> '3'
+		   AND SZI.%NotDel%
+	EndSql
+	_nSaldo 	:= _nQtdPgto			
+	While (cAliasQry)->( !EOF() )
+		SZI->( DbGoTo( (cAliasQry)->RECSZI ) )
+		If SZ1->ZI_QTDEMPR	> _nSaldo  
+			_nQtde 		:=  _nSaldo
+			_nSaldo 	:= 0
+			_cStatus	:= "2"	//Pago Parcial
+		Else			//If SZ1->ZI_QTDEMPR	< _nSaldo sentença tanto para menor como para maior  
+			_nQtde 		:= SZ1->ZI_QTDEMPR
+			_nSaldo 	-= SZ1->ZI_QTDEMPR
+			_cStatus	:= "3"	//Pago Parcial
+		EndIf
+		SZI->(RecLock('SZI', .F. ))
+			SZI->ZI_DOCPGEM		:= SD3->D3_DOC
+			SZI->ZI_OPPGEM 		:= SD3->D3_OP
+			SZI->ZI_DATPAG		:= SD3->D3_EMISSAO
+			SZI->ZI_HORPAG		:= SubsTr(Time(),1,5)
+			SZI->ZI_STATUS		:= _cStatus				//·1=Não Pago;2= Pago Parcial;3=Pago Total			
+			//Verificar esta em  dois campsos
+			SZI->ZI_SEQD3P		:= SD3->D3_NUMSEQ
+		SZI->(MsUnlock())
+		If _nSaldo <= 0
+			Exit
+		EndIf
+		(cAliasQry)->( DbSkip() )
+	EndDo		
+	/*
 		If (cAliasQry)->( !EOF() )
 			SZI->( DbGoTo( (cAliasQry)->RECSZI ) )
 			SZI->(RecLock('SZI', .F. ))
 			SZI->ZI_QTDPGEM	:= ( SZI->ZI_QTDPGEM + _nQtdPgto )
 			SZI->(MsUnlock())
 		EndIf
-
-		(cAliasQry)->( DbCloseArea() )			
-	EndIf
-
+		(cAliasQry)->( DbCloseArea() )
+	*/
+If Select((cAliasQry)) <> 0
+    (cAliasQry)->(DbCloseArea())
+	Ferase(cAliasQry+GetDBExtension())
+Endif 
 Return _lRet
 
 
