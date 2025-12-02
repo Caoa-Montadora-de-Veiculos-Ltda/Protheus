@@ -149,6 +149,7 @@ user function EICDI154
 					lIncWORK1 := .T.
 
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 					(cAliSZM)->(DBSkip())
 				End
 =======
@@ -181,6 +182,10 @@ user function EICDI154
 					Work1->WKDESCONI  := fRatValCp("WKDESCONI" , nPerItem, aDBF_Stru)
 					Work1->WKDESPADU  := fRatValCp("WKDESPADU" , nPerItem, aDBF_Stru)
 					Work1->WKVLRIOF   := fRatValCp("WKVLRIOF"  , nPerItem, aDBF_Stru)
+>>>>>>> Stashed changes
+=======
+					(cAliSZM)->(DBSkip())
+				End
 >>>>>>> Stashed changes
 
 				(cAliSZM)->(DbCloseArea())
@@ -248,12 +253,18 @@ user function EICDI154
 				(cAliSZM)->(dbGoTop())
 
 				lIncWORK1 := .F.
+<<<<<<< Updated upstream
+=======
+				nQtdOri   := Work1->WKQTDE
+				nQtdTot   := 0
+>>>>>>> Stashed changes
 
 				While (cAliSZM)->(!Eof())
 
 					aLinTRB := {}
 
 					For nW := 1 To Len(aDBF_Stru)
+<<<<<<< Updated upstream
 						If aDBF_Stru[nW, 1] = "WKQTDE"
 							aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSZM)->ZM_QTDE})
 						ElseIf aDBF_Stru[nW, 1] = "WV_XCASE"
@@ -272,6 +283,33 @@ user function EICDI154
 						Else
 							aAdd(aLinTRB, {aDBF_Stru[nW, 1], &("Work1->" + aDBF_Stru[nW, 1])})	
 						EndIf
+=======
+						Do Case
+							Case aDBF_Stru[nW, 1] = "WKQTDE"
+								nQtdTot += (cAliSZM)->ZM_QTDE
+								aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSZM)->ZM_QTDE})
+
+							Case aDBF_Stru[nW, 1] = "WV_XCASE"
+								aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSZM)->ZM_CASE})
+
+							Case aDBF_Stru[nW, 1] = "WV_XCONT"
+								aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSZM)->ZM_CONT})
+
+							Case aDBF_Stru[nW, 1] = "WN_XCONT"
+								aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSZM)->ZM_CONT})							
+
+							Case aDBF_Stru[nW, 1] = "WN_XLOTE"
+								cLoteLin := Left(Work1->WN_XLOTE, AvSx3("WN_XLOTE", 3))
+								cLoteLin := AllTrim(cLoteLin) + AllTrim((cAliSZM)->ZM_CASE)
+								aAdd(aLinTRB, {aDBF_Stru[nW, 1], cLoteLin})
+
+							Case aDBF_Stru[nW, 1] = "WKVALMERC"
+								aAdd(aLinTRB, {aDBF_Stru[nW, 1], Work1->WKPRUNI * (cAliSZM)->ZM_QTDE})
+
+							Otherwise
+								aAdd(aLinTRB, {aDBF_Stru[nW, 1], &("Work1->" + aDBF_Stru[nW, 1])})	
+						EndCase
+>>>>>>> Stashed changes
 					Next
 
 					nPerc := Round(((cAliSZM)->ZM_QTDE * 100) / Work1->WKQTDE, 2)
@@ -327,11 +365,16 @@ user function EICDI154
 
 				Work1->WKVL_ICM   := fRatValCp("WKVL_ICM"  , nPerItem, aDBF_Stru)
 				Work1->WKIPIVAL   := fRatValCp("WKIPIVAL"  , nPerItem, aDBF_Stru)
+<<<<<<< Updated upstream
 				Work1->WKICMS_A   := fRatValCp("WKICMS_A"  , nPerItem, aDBF_Stru)
 				Work1->WKIPITX    := fRatValCp("WKIPITX"   , nPerItem, aDBF_Stru)
 				Work1->WKVLDEVII  := fRatValCp("WKVLDEVII" , nPerItem, aDBF_Stru)
 				Work1->WKVLDEIPI  := fRatValCp("WKVLDEIPI" , nPerItem, aDBF_Stru)
 				Work1->WKIITX     := fRatValCp("WKIITX"    , nPerItem, aDBF_Stru)
+=======
+				Work1->WKVLDEVII  := fRatValCp("WKVLDEVII" , nPerItem, aDBF_Stru)
+				Work1->WKVLDEIPI  := fRatValCp("WKVLDEIPI" , nPerItem, aDBF_Stru)
+>>>>>>> Stashed changes
 				Work1->WKIIVAL    := fRatValCp("WKIIVAL"   , nPerItem, aDBF_Stru)
 				Work1->WKRATEIO   := fRatValCp("WKRATEIO"  , nPerItem, aDBF_Stru)
 				Work1->WKPESOL    := fRatValCp("WKPESOL"   , nPerItem, aDBF_Stru)
