@@ -150,6 +150,7 @@ user function EICDI154
 
 <<<<<<< Updated upstream
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 					(cAliSZM)->(DBSkip())
 				End
 =======
@@ -182,6 +183,10 @@ user function EICDI154
 					Work1->WKDESCONI  := fRatValCp("WKDESCONI" , nPerItem, aDBF_Stru)
 					Work1->WKDESPADU  := fRatValCp("WKDESPADU" , nPerItem, aDBF_Stru)
 					Work1->WKVLRIOF   := fRatValCp("WKVLRIOF"  , nPerItem, aDBF_Stru)
+>>>>>>> Stashed changes
+=======
+					(cAliSZM)->(DBSkip())
+				End
 >>>>>>> Stashed changes
 =======
 					(cAliSZM)->(DBSkip())
@@ -254,6 +259,11 @@ user function EICDI154
 
 				lIncWORK1 := .F.
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
+=======
+				nQtdOri   := Work1->WKQTDE
+				nQtdTot   := 0
+>>>>>>> Stashed changes
 =======
 				nQtdOri   := Work1->WKQTDE
 				nQtdTot   := 0
@@ -264,6 +274,7 @@ user function EICDI154
 					aLinTRB := {}
 
 					For nW := 1 To Len(aDBF_Stru)
+<<<<<<< Updated upstream
 <<<<<<< Updated upstream
 						If aDBF_Stru[nW, 1] = "WKQTDE"
 							aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSZM)->ZM_QTDE})
@@ -284,6 +295,8 @@ user function EICDI154
 							aAdd(aLinTRB, {aDBF_Stru[nW, 1], &("Work1->" + aDBF_Stru[nW, 1])})	
 						EndIf
 =======
+=======
+>>>>>>> Stashed changes
 						Do Case
 							Case aDBF_Stru[nW, 1] = "WKQTDE"
 								nQtdTot += (cAliSZM)->ZM_QTDE
@@ -309,6 +322,9 @@ user function EICDI154
 							Otherwise
 								aAdd(aLinTRB, {aDBF_Stru[nW, 1], &("Work1->" + aDBF_Stru[nW, 1])})	
 						EndCase
+<<<<<<< Updated upstream
+>>>>>>> Stashed changes
+=======
 >>>>>>> Stashed changes
 					Next
 
@@ -366,11 +382,16 @@ user function EICDI154
 				Work1->WKVL_ICM   := fRatValCp("WKVL_ICM"  , nPerItem, aDBF_Stru)
 				Work1->WKIPIVAL   := fRatValCp("WKIPIVAL"  , nPerItem, aDBF_Stru)
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 				Work1->WKICMS_A   := fRatValCp("WKICMS_A"  , nPerItem, aDBF_Stru)
 				Work1->WKIPITX    := fRatValCp("WKIPITX"   , nPerItem, aDBF_Stru)
 				Work1->WKVLDEVII  := fRatValCp("WKVLDEVII" , nPerItem, aDBF_Stru)
 				Work1->WKVLDEIPI  := fRatValCp("WKVLDEIPI" , nPerItem, aDBF_Stru)
 				Work1->WKIITX     := fRatValCp("WKIITX"    , nPerItem, aDBF_Stru)
+=======
+				Work1->WKVLDEVII  := fRatValCp("WKVLDEVII" , nPerItem, aDBF_Stru)
+				Work1->WKVLDEIPI  := fRatValCp("WKVLDEIPI" , nPerItem, aDBF_Stru)
+>>>>>>> Stashed changes
 =======
 				Work1->WKVLDEVII  := fRatValCp("WKVLDEVII" , nPerItem, aDBF_Stru)
 				Work1->WKVLDEIPI  := fRatValCp("WKVLDEIPI" , nPerItem, aDBF_Stru)
