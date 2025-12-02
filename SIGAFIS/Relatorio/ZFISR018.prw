@@ -75,7 +75,13 @@ Static Function fGeraExcel()
     Local cLogAlt    := ''
     Local aLog       := {}
     Local cKey       := ''
-    Local nCtlimp    := 0
+    Local _cDoc      := ''
+    Local _cSer      := ''
+    Local _cFor      := ''
+    Local _cLoj      := '' 
+    Local _ImpCampo  := .F.
+    Local _nValPis   := 0    
+    Local _nValCof   := 0 
 
     Private cCGC  	 := ''  
     Private cCliFor	 := ''
@@ -323,6 +329,20 @@ Static Function fGeraExcel()
     
     //Percorrendo os dados da query
     While !(QRY_DAD)->(EoF())
+
+        IF (_cDoc <> (QRY_DAD)->NOTA_FISCAL .OR. _cSer <> (QRY_DAD)->SERIE .OR. _cFor <> (QRY_DAD)->CODIGO .OR. _cLoj <> (QRY_DAD)->LOJA)
+            _ImpCampo := .T.
+            _cDoc     := (QRY_DAD)->NOTA_FISCAL
+            _cSer     := (QRY_DAD)->SERIE
+            _cFor     := (QRY_DAD)->CODIGO
+            _cLoj     := (QRY_DAD)->LOJA 
+            _nValPis  := (QRY_DAD)->VALOR_PIS    
+            _nValCof  := (QRY_DAD)->VALOR_COF    
+        ELSE
+            _ImpCampo := .F.
+            _nValPis  := 0    
+            _nValCof  := 0            
+        ENDIF
          
         //Incrementando a regua
    
@@ -389,7 +409,7 @@ Static Function fGeraExcel()
                      (QRY_DAD)->IPI_OUTROS   ,;
                      (QRY_DAD)->OUTRAS_DESPESAS,;
                      (QRY_DAD)->DESCONTO     ,;
-                     (QRY_DAD)->BASE_PIS     ,;					
+                     (QRY_DAD)->BASE_PIS     ,;
                      (QRY_DAD)->VALOR_PIS    ,;
                      (QRY_DAD)->BASE_COF     ,;
                      (QRY_DAD)->VALOR_COF    ,;
