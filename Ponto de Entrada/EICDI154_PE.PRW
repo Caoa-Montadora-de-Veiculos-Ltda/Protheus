@@ -40,7 +40,6 @@ user function EICDI154
 	Static cCaseQbr   := ""
 	Static cTpQbr     := "N" //N - Nao quebra; C - Container; X - Caixa
 	Static cSerNFMae  := ""
-	Static lNotaFilha := .F.
 
 	Do Case
 		Case cParam == "ESTORNO"
@@ -78,15 +77,19 @@ user function EICDI154
 				SWN->WN_XSERMO := SWV->WV_XSERMO
 			EndIf
 
-		Case cParam == "ACOES_RELACIONADAS_PERSON"
+		Case cParam == "ACOES_RELACIONADAS_PERSON" .AND. nTipoNF == 6
 			aLstWork1   := {}
 			aAreaSW8    := SW8->(GetArea())
 			aAreaWK1    := Work1->(GetArea())
 			nW          := 0
-			lNotaFilha  := .T.
 
 			Work1->(dbGoTop())
 			While Work1->(!EOF())
+
+				If Work1->XPROC == "S"
+					Work1->(DBSkip())
+					Loop
+				EndIf			
 
 				cQuerySZM := " SELECT "
 				cQuerySZM += "     SD1.D1_DOC "
@@ -141,14 +144,8 @@ user function EICDI154
 								aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSZM)->D1_XCONT})
 							Otherwise
 								aAdd(aLinTRB, {aDBF_Stru[nW, 1], &("Work1->" + aDBF_Stru[nW, 1])})	
-<<<<<<< Updated upstream
-							EndIf
-						Next
-
-					nPerc := Round(((cAliSZM)->ZM_QTDE * 100) / Work1->WKQTDE, 2)
-					aAdd(aLinTRB, {"QTDORI"  , Work1->WKQTDE})
-					aAdd(aLinTRB, {"XPROC"   , "S"          })
-					aAdd(aLinTRB, {"PERCITEM", nPerc        })
+						EndCase
+					Next
 
 					aAdd(aLstWork1, aLinTRB)
 
@@ -172,7 +169,6 @@ user function EICDI154
 				Work1->(DBSkip())
 			End
 
-			cLog     := "Produto; Container Novo; Caixa Novo; Container Original; Caixa Original; Percentual; Percentual Novo; Valor Unitário; Valor II Atual; Valor II Novo; Quantidade; Quantidade Original; PO Num;IPI Original; IPI Novo" + CRLF
 			For nT := 1 to Len(aLstWork1)
 				RecLock("Work1", .T.)
 				For nW := 1 To Len(aLstWork1[nT])
@@ -185,36 +181,6 @@ user function EICDI154
 
 				nTotItem := Len(aLstWork1[nT])
 				nPerItem := aLstWork1[nT, nTotItem, 2] / 100 
-
-				cLog += Work1->WKCOD_I  + ";"
-				cLog += Work1->WV_XCONT + ";"
-				cLog += Work1->WV_XCASE + ";"
-				cLog += cCaixa          + ";"
-				cLog += cCont           + ";"
-				cLog += cValToChar(aLstWork1[nT, nTotItem, 2]) + ";"
-				cLog += cValToChar(nPerItem) + ";"
-				cLog += cValToChar(Work1->WKVALMERC) + ";"
-				cLog += cValToChar(Work1->WKIIVAL) +  ";"
-=======
-						EndCase
-					Next
-
-					aAdd(aLstWork1, aLinTRB)
-
-					lIncWORK1 := .T.
->>>>>>> Stashed changes
-
-					(cAliSZM)->(DBSkip())
-				End
-
-<<<<<<< Updated upstream
-				cLog += cValToChar(Work1->WKIIVAL) + ";"
-				cLog += cValToChar(aLstWork1[nT, nColQOri, 2]) +  ";"
-				cLog += cValToChar(Work1->WKQTDE) +  ";"
-				cLog += Work1->WKPO_NUM + ";"
-				cLog += StrTran(cValToChar(Work1->WKIPIVAL)                             , ".", ",") +  ";"
-				cLog += StrTran(cValToChar(fRatValCp("WKIPIVAL"  , nPerItem, aDBF_Stru)), ".", ",") +  ";"
-				cLog += CRLF
 
 				Work1->(MsUnlock())
 			Next
@@ -243,36 +209,11 @@ user function EICDI154
 				nNBM_PIS +=Work1->WKVLRPIS
 				nNBM_COF +=Work1->WKVLRCOF
 
-=======
-				(cAliSZM)->(DbCloseArea())
-
-				If lIncWORK1
-					RecLock("Work1", .F.)
-					Work1->(DBDelete())
-					Work1->(MsUnlock())
-				EndIf
-				
 				Work1->(DBSkip())
 			End
-
-			For nT := 1 to Len(aLstWork1)
-				RecLock("Work1", .T.)
-				For nW := 1 To Len(aLstWork1[nT])
-					If aLstWork1[nT, nW, 1] $ "QTDORI|PERCITEM"
-						Loop
-					EndIf
-
-					&("Work1->" + aLstWork1[nT, nW, 1]) := aLstWork1[nT, nW, 2]
-				Next
-
-				Work1->(MsUnlock())
-			Next
-
-			Work1->(dbGoTop())
-
 			RestArea(aAreaSW8)
 
-		Case cParam == "GERA_MAINWND" .AND. !lNotaFilha
+		Case cParam == "GERA_MAINWND" .AND. nTipoNF == 5
 
 			aLstWork1 := {}
 			aAreaSW8  := SW8->(GetArea())
@@ -461,7 +402,6 @@ user function EICDI154
 				nNBM_PIS +=Work1->WKVLRPIS
 				nNBM_COF +=Work1->WKVLRCOF
 
->>>>>>> Stashed changes
 				Work1->(DBSkip())
 			End
 
