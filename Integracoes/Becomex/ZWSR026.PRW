@@ -12,6 +12,7 @@ Serviço de integração Becomex - Receber Json
 @client   	CAOA 
 @project 	API Json Becomex 
 			GAP411 -  Projeto DUIMP CAOA
+			GAP505 | Importação Catalogo de Produtos BECOMEX (SUBSTITUI GAP411)
 			https://tdn.totvs.com/display/tec/DecodeUTF8
 			https://jsonformatter.curiousconcept.com/  VERIFICAR SE JSON ESTA CORRETO
 			https://jsonlint.com/?code=   //VALIDAR JSON
