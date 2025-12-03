@@ -31,7 +31,6 @@ WSRESTFUL ZWSR026 DESCRIPTION "Integração - Receber Json Becomex !" FORMAT APPLI
 	        WSSYNTAX "/ZWSR026"
 END WSRESTFUL
 
-
 WSMETHOD POST WSSERVICE ZWSR026
 Local _aRet		 := {}									As Array
 Local _oJsonRet 										As Object
