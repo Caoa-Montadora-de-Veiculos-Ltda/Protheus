@@ -178,10 +178,6 @@ user function EICDI154
 
 					&("Work1->" + aLstWork1[nT, nW, 1]) := aLstWork1[nT, nW, 2]
 				Next
-
-				nTotItem := Len(aLstWork1[nT])
-				nPerItem := aLstWork1[nT, nTotItem, 2] / 100 
-
 				Work1->(MsUnlock())
 			Next
 
