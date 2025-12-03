@@ -410,9 +410,9 @@ Static Function fGeraExcel()
                      (QRY_DAD)->OUTRAS_DESPESAS,;
                      (QRY_DAD)->DESCONTO     ,;
                      (QRY_DAD)->BASE_PIS     ,;
-                     (QRY_DAD)->VALOR_PIS    ,;
+                     _nValPis,;                  //(QRY_DAD)->VALOR_PIS    ,;
                      (QRY_DAD)->BASE_COF     ,;
-                     (QRY_DAD)->VALOR_COF    ,;
+                     _nValCof,;                  //(QRY_DAD)->VALOR_COF    ,;
                      (QRY_DAD)->CHAVE        ,;					
                      (QRY_DAD)->PIS_ST_ZFM   ,;
                      (QRY_DAD)->VAL_PISSTZFM ,;
