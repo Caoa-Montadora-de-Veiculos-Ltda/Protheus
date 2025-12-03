@@ -1507,14 +1507,22 @@ Local _lRet 	:= .T.									As Logical
 Local cAliasQry	:= ""									As Character 
 Local _nErro    := 0									As Numeric
 Local _nSaldo 	:= 0									As Numeric
-Local _nQtdePen	:= 0 									As Numeric
+Local _nQtdePend	:= 0 									As Numeric
+Local _nRegSD3 	:= 0 									As Numeric
 
 
 	_nErro := zFinOSWms( _cDocSD3, "207" ) //--No mov de requisicao a SD3 so e gerada apos a finalizacao da OS
     _lRet  := IIf(_nErro > 0, .F., .T.)
  
 	If _lRet .And. AllTrim(SD3->D3_DOC) <> AllTrim(_cDocSD3)
-		_lRet := ZPosSD3Doc(_cDocSD3, _cProduto, _cLocal)
+		_nRegSD3 := ZPosSD3Doc(_cDocSD3, _cProduto, _cLocal)
+		If _nRegSD3 > 0 
+			SD3->(DbGoto(_nRegSD3))
+		Else 
+			_cTexto := "Não localizado SD3 para o documento "+_cDocSD3
+			aadd(_aErroPagto, {'zPagSZI', _cTexto})
+			_lret :=  .F.
+		Endif 
 	Endif 
 	If !_lRet
 		Return _lRet
@@ -1553,16 +1561,20 @@ Local _nQtdePen	:= 0 									As Numeric
 	While (cAliasQry)->( !EOF() )
 		SZI->( DbGoTo( (cAliasQry)->RECSZI ) )
 		//Abater a diferença
-		_nQtdePen 	:= SZ1->ZI_QTDEMPR - SZI->ZI_QTDPGEM
+		_nQtdePend 	:= SZ1->ZI_QTDEMPR - SZI->ZI_QTDPGEM
 		//Caso tenha o saldo menor que a quantidade posso consumir o saldo
-		If _nQtdePen	> _nSaldo  
+		If _nQtdePend	> _nSaldo  
 			_nQtde 		:= _nSaldo
 			_nSaldo 	:= 0
 			_cStatus	:= "2"	//Pago Parcial
 		//Caso o saldo	seja menor ou igaul somente abater a diferença 
-		Else			//If SZ1->ZI_QTDEMPR	< _nSaldo sentença tanto para menor como para maior  
-			_nQtde 		:= _nQtdePen		//SZ1->ZI_QTDEMPR
-			_nSaldo 	-= _nQtdePen		//SZ1->ZI_QTDEMPR
+		ElseIf _nQtdePend > 0			//If SZ1->ZI_QTDEMPR	< _nSaldo sentença tanto para menor como para maior  
+			_nQtde 		:= _nQtdePend		//SZ1->ZI_QTDEMPR
+			_nSaldo 	-= _nQtdePend		//SZ1->ZI_QTDEMPR
+			_cStatus	:= "3"	//Pago Parcial
+		//Neste caso se não atualizou por algum motivo
+		ElseIf _nQtdePend == 0			//If SZ1->ZI_QTDEMPR	< _nSaldo sentença tanto para menor como para maior  
+			_nQtde 		:= 0		//SZ1->ZI_QTDEMPR
 			_cStatus	:= "3"	//Pago Parcial
 		EndIf
 		SZI->(RecLock('SZI', .F. ))
@@ -2068,10 +2080,11 @@ Return
 
 
 
-Static Function ZPosSD3(_cDocSD3, _cCodProd, _cLocal, _dData, _cTm)
-Local _cWhere 	:= ""						As Character
-Local _cData 	:= ""						As Character
-Local _nReg 	:= 0						As Numeric
+Static Function ZPosSD3Doc(_cDocSD3, _cCodProd, _cLocal, _dData, _cTm)
+Local _cWhere 		:= ""						As Character
+Local _cData 		:= ""						As Character
+Local _cAliasPesq	:= GetNextAlias()  			As Character 
+Local _nReg 		:= 0						As Numeric
 
 Default _cCodProd 	:= "" 				
 Default _cLocal		:= ""				
@@ -2082,27 +2095,30 @@ Default dData		:= CtoD(Space(08))
 	_cData := DtoS(_dData)
 	
 	If !Empty(_cCodProd)
-		_cWhere += " AND SD3.D3_COD = '"+ _cCodProd+"' "
+		_cWhere += " AND SD3.D3_COD = '"	+ _cCodProd+"' "
 	Endif 
 	If !Empty(_cLocal)
-		_cWhere += " AND SD3.D3_LOCAL = '"+ _cLocal+"' "
+		_cWhere += " AND SD3.D3_LOCAL = '"	+ _cLocal+"' "
 	Endif 
 	If !Empty(_cData)
 		_cWhere += " AND SD3.D3_EMISSAO = '"+ _cData+"' "
 	Endif 
 	If !Empty(_cTm)
-		_cWhere += " AND SD3.D3_TM = '"+ _cTm+"' "
+		_cWhere += " AND SD3.D3_TM = '"		+ _cTm+"' "
 	Endif 
 
 	_cWhere := "%"+_cWhere+"%"
-  	BeginSql Alias _cAlias //Define o nome do alias temporário 
+  	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
 		SELECT 	ISNULL( SD3.R_E_C_N_O_, 0)  AS  NREGSD3
 		FROM  	%Table:SD3% SD3
 		WHERE 	SD3.%notDel% 
 			AND SD3.D3_FILIAL 	= %xFilial:SD3%
 			AND SD3.D3_DOC		= %Exp:AllTrim(_cDocSD3)%
-			AND SD3.D3_DOC 		= ' '
+			AND SD3.D3_DOC 		<> ' '
 			%Exp:_cWhere%
         ORDER BY SD3.D3_DOC, SD3.D3_COD 
 	EndSql
+ 	If (_cAliasPesq)->(!Eof())  .And. (_cAliasPesq)->NREGSD3 > 0
+		_nReg := (_cAliasPesq)->NREGSD3
+	Endif 
 Return _nReg
