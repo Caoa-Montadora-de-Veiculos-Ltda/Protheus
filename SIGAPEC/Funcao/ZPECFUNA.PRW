@@ -1559,28 +1559,30 @@ User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed
 			Break
 		EndIf                                                                                                                                                                                                                                    
 		//003;011;025       
-		If !Empty(_cTpPgtoVista)  //!Empty(GetNewPar("MV_CPNCLC","")) 
-			If !AllTrim(_cCondPgtoPed) $ _cTpPgtoVista  .And. _lAvaliaPecas //GetMv("MV_CPNCLC") 
-				//Caso nao tenha informado condicao pgto
-				If Empty(_cCondPgtoPed)
-					//Local onde sera validado o limite de credito      
-					If !"B" $ GetMv("MV_CHKCRE")  //ORÇAMENTO BALCÃO
-						_cFaseRet := "0"
-						AAdd(_aMsg, "Liberado, nao informado condicao de pagamento conforme indicacao MV_CHKCRE !")		
-					Else
-						AAdd(_aMsg, "nao informado condicao de pagamento conforme indicacao MV_CHKCRE !")		
-						_cFaseRet := "3"
+		If !Empty(_cTpPgtoVista)  //!Empty(GetNewPar("MV_CPNCLC",""))
+			If _lAvaliaPecas 
+				If !AllTrim(_cCondPgtoPed) $ _cTpPgtoVista //GetMv("MV_CPNCLC") 
+					//Caso nao tenha informado condicao pgto
+					If Empty(_cCondPgtoPed)
+						//Local onde sera validado o limite de credito      
+						If !"B" $ GetMv("MV_CHKCRE")  //ORÇAMENTO BALCÃO
+							_cFaseRet := "0"
+							AAdd(_aMsg, "Liberado, nao informado condicao de pagamento conforme indicacao MV_CHKCRE !")		
+						Else
+							AAdd(_aMsg, "nao informado condicao de pagamento conforme indicacao MV_CHKCRE !")		
+							_cFaseRet := "3"
+						Endif
+						Break
 					Endif
+				ElseIf Empty(_cTpPgtoVista)  
+					AAdd(_aMsg, "nao informado condicao de pagamento !")		
+					_cFaseRet 	:= ""
 					Break
+				Else	//Caso esteja informado no parametro nao passar pela rotina de bloqueio
+					_cFaseRet := "0"
+					Break	
 				Endif
-			ElseIf Empty(_cTpPgtoVista)  
-				AAdd(_aMsg, "nao informado condicao de pagamento !")		
-				_cFaseRet 	:= ""
-				Break
-			Else	//Caso esteja informado no parametro nao passar pela rotina de bloqueio
-				_cFaseRet := "0"
-				Break	
-			Endif
+			EndIf
 		Endif
 		//Condicao de Pagamento Especial liberar credito automaticamente DAC 20/03/2023
 		If !Empty(_cTpPgtoEsp) .and. AllTrim(_cTpPgtoVista) $ AllTrim(_cTpPgtoEsp) 
