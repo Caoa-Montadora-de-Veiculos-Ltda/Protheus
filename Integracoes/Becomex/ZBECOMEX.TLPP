@@ -51,7 +51,6 @@ Default _cResp   	:= ""
 Begin Sequence
 	_cMsg := "INICIADO FUNCIONALIDADE ZBECOMEX EM " + DtoC(Date()) + " as " + Time() 
 	U_ZGenConOut( _cMsg, "ZBECOMEX" )
-
 	_aRetMsg := ZRESTBECMsg()   //Carregar tabela com erros
 	_aMsgRet := {}				//carregar msg de errp
 
