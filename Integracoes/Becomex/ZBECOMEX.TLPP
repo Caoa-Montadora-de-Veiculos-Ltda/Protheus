@@ -25,6 +25,7 @@ Serviço de integração Receber Json Becomex
 @return   	_aMsg - Array com retorno Json código e ocorrencia
 @project 	API Json Becomex 
 			GAP411 -  Projeto DUIMP CAOA
+			GAP505 | Importação Catalogo de Produtos BECOMEX (NO LUGAR DO GAP411)
 			https://tdn.totvs.com/display/tec/DecodeUTF8
 			https://jsonformatter.curiousconcept.com/  VERIFICAR SE JSON ESTA CORRETO
 			https://jsonlint.com/?code=   //VALIDAR JSON
@@ -51,7 +52,6 @@ Default _cResp   	:= ""
 Begin Sequence
 	_cMsg := "INICIADO FUNCIONALIDADE ZBECOMEX EM " + DtoC(Date()) + " as " + Time() 
 	U_ZGenConOut( _cMsg, "ZBECOMEX" )
-
 	_aRetMsg := ZRESTBECMsg()   //Carregar tabela com erros
 	_aMsgRet := {}				//carregar msg de errp
 
