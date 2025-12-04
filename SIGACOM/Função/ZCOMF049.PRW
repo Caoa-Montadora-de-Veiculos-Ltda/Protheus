@@ -1,7 +1,7 @@
 #include "protheus.ch"
 #include "topconn.ch"
 #include "fwbrowse.ch"
-#include 'fwmvcdef.ch'
+#include 'fwmvcdef.ch'  
 
 #DEFINE CRLF chr(13) + chr(10)
 /*
@@ -411,10 +411,10 @@ Local oFWMsExcel
 Local nI          := 0
 Local cArquivo    :='c:\temp\'
 
-If !ApOleClient("MSExcel")
-	MsgAlert("Microsoft Excel não instalado!")
-	Return
-EndIf         
+//If !ApOleClient("MSExcel")
+	//MsgAlert("Microsoft Excel não instalado!")
+	//Return
+//EndIf         
 
 MsgRun("Favor Aguardar.....", "Exportando os Registros para o Excel",{||DlgToExcel({ {"ARRAY", 'SLA-SC', aCabDados, aPlanilha} }) })                                          
 

@@ -9,6 +9,7 @@ Data.....:              15/01/2021
 Descricao / Objetivo:   Recebimento automatico no Wms de itens de importação           
 ================================================================================
 */
+
 User Function ZWMSF016()
 	Local lJobAtivo	:= GetNewPar( "CMV_WMS012", .F. )
 	

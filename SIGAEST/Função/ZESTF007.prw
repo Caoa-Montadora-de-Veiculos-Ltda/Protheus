@@ -131,13 +131,13 @@ Static Function ZESTF007PRC(_lJob)
 	
 	//Função para consultar e carregar os dados da consulta.
 	CarregaDados()
-	
+	  
 Return
  
 /*/{Protheus.doc} CarDados
 Função para carregar as informações da Consulta do Cliente.
 @author FSW - DWC Consult
-@since 24/02/2019
+@since 24/02/2019 
 @version 1.0
 @type function
 /*/  
@@ -150,6 +150,7 @@ Static Function CarregaDados()
     Local _cMail1    := SuperGetMV( "CMV_VEI014" ,,"sandro.ferreira@caoa.com.br") //Destinatarios do email
 	Local _cMail2    := SuperGetMV( "CMV_VEI016" ,,"sandro.ferreira@caoa.com.br") //Destinatarios do email
 	Local _cMail3    := SuperGetMV( "CMV_VEI017" ,,"sandro.ferreira@caoa.com.br") //Destinatarios do email
+    Local _cBancoD   := AllTrim(SuperGetMV( "CMV_CFG001" ,,"U_CXZLUY_PR"))        // Cintia - Banco de Dados era abdhdu_prot
     Local _cAssu     := "Posição de Estoque referente ao dia:   " +  dtoc(date())
     Local _cRot      := "ZESTF007" 
    	Local aAnexos    := {}
@@ -223,7 +224,7 @@ Static Function CarregaDados()
 	cQuery += "                                  AND VRKCONS.VRK_CANCEL IN ('0',' ')     "
  	cQuery += "                                 AND VRKCONS.D_E_L_E_T_ = ' ' )  THEN 1   "
  	cQuery += "                 ELSE 0  END AS PEDMONT,                                  "
-	cQuery += "  	         CASE  WHEN EXISTS ( SELECT VVA.R_E_C_N_O_  FROM ABDHDU_PROT.VVA010 VVA  "
+	cQuery += "  	         CASE  WHEN EXISTS ( SELECT VVA.R_E_C_N_O_  FROM "+_cBancoD+".VVA010 VVA  "
 	cQuery += "                                  JOIN "  + RetSQLName("VV0") + " VV0 "
 	cQuery += "                                      ON VV0.VV0_FILIAL = VVA.VVA_FILIAL " 
 	cQuery += "                                      AND VV0.VV0_NUMTRA = VVA.VVA_NUMTRA "

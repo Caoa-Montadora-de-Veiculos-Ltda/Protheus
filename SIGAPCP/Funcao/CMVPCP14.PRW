@@ -1,7 +1,7 @@
 #include "totvs.ch"
 #include "protheus.ch"
 #include "topconn.ch"
-#include "fwbrowse.ch"
+#include "fwbrowse.ch"  
 #include 'fwmvcdef.ch'
 
 #DEFINE CRLF		chr(13) + chr(10)

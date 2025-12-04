@@ -1,5 +1,5 @@
 #Include 'Protheus.ch'
-#Include 'Topconn.ch'
+#Include 'Topconn.ch'  
 #Include "TOTVS.CH"
 
 /*
@@ -119,10 +119,10 @@ Static Function zRel0001(cArquivo)
 	Local nVlCom		:= 0
 	Local nTotal 		:= 0
 
-	If !ApOleClient( "MSExcel" )
-		MsgAlert( "Microsoft Excel não instalado!!" )
-		Return
-	EndIf
+	//If !ApOleClient( "MSExcel" )
+//		MsgAlert( "Microsoft Excel n?o instalado!!" )
+//		Return
+//	EndIf
 
 	If Select( (cAliasTRB) ) > 0
 		(cAliasTRB)->(DbCloseArea())
@@ -1009,10 +1009,10 @@ Static Function zRel0002(cArquivo)
 	Local nDesVrIcms	:= 0
 	Local nTotal		:= 0
 
-	If !ApOleClient("MSExcel")
-		MsgAlert("Microsoft Excel não instalado!")
-		Return
-	EndIf
+	//If !ApOleClient("MSExcel")
+	//	MsgAlert("Microsoft Excel não instalado!")
+	//	Return
+	//EndIf
 
 	If Select( (cAliasTRB) ) > 0
 		(cAliasTRB)->(DbCloseArea())
@@ -1536,7 +1536,7 @@ Static Function zRel0002(cArquivo)
 			nVlrDesc   := 0
 			//Alterado conf. solicitação Silvana 26/05/22	
 			//Somente na filial Barueri 
-			IF FWCodEmp()   = '2020' .AND. FWFilial() = '2001'
+			IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
 				nVlrFrete  := (cAliasTRB)->D2_VALFRE          //--Frete
 				nVlrSeguro := (cAliasTRB)->D2_SEGURO          //--Seguro
 				nVlrDesp   := (cAliasTRB)->D2_DESPESA         //--Despesas

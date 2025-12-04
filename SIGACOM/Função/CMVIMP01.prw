@@ -1,7 +1,7 @@
 #include "protheus.ch"
 #include "rwmake.ch"
 #include "TOTVS.ch"
-#INCLUDE "TBICONN.CH"
+#INCLUDE "TBICONN.CH"  
 #INCLUDE "DBSTRUCT.CH"
 #INCLUDE "MSGRAPHI.CH"
 #INCLUDE "Eicsi400.ch"
@@ -438,7 +438,7 @@ Static Function ImpCad
 		aTipoImpd  := Separa(cLinhad,";",.T.)
 		cTipod     := SUBSTR(aTipoImpd[1],1,2)
 
-		IF !(cTIPOd $('N3/C6/W3'))
+		IF !(cTIPOd $('N3/C6/W3/A5'))
 			MsgAlert('Não é possivel importar a tabela: '+cTipod+ '  !!')
 			Return
 		ENDIF
@@ -1952,7 +1952,7 @@ User function xExec(nOpc,xI,aAutoCab,aAutoDet,cEmpresa,aFil,cLogFile,dData,lGrid
 	//Local aLog := {}
 	Local bError	:= ErrorBlock( { |oError| MyError( oError ) } )
 	//Local cLogDir	:= "\CMV\IMP\"
-	Local cCodigo, cStatus, cAliasTRB
+	//Local cCodigo, cStatus, cAliasTRB
 
 	Private cError
 
@@ -2108,7 +2108,7 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 	Local cBkpFunName	:= ""
 	
 	Local nBkpModulo	:= 0
-	Local nCont	:= 0
+	//Local nCont	:= 0
 	Local nI	:= 0
 
 	//Local cErro		:= ""
@@ -2755,8 +2755,8 @@ Static Function ImportMVC( cModel,cAlias,cMaster,aCampos,cAliasD,cDetail,aCampos
 	Local nPos := 0
 	Local lRet := .T.
 	Local aAux := {}
-	Local aC := {}
-	Local aH := {}
+	//Local aC := {}
+	//Local aH := {}
 	Local nItErro := 0
 	Local lAux := .T.
 	Local cErro := ""
@@ -3154,18 +3154,18 @@ Static Function zGeraExcel(aColunas,aItens,cArqExc,cPatSrv,cPatLoc,xWorkSheet,xT
 	Local oExcel         := FWMSEXCEL():New()
 	Local aLinha         := {}
 	
-	Local cLinhaXML      :=""
-	Local nHXML
-	Local cColXML        :=""
+	//Local cLinhaXML      :=""
+	//Local nHXML
+	//Local cColXML        :=""
 	
-	Local oSay1
-	Local oButtonOK
-	Local oButtonCancela
-	Local cTpSald
+	//Local oSay1
+	//Local oButtonOK
+	//Local oButtonCancela
+	//Local cTpSald
 	
-	local 	_lAll1       := .F.
-	local 	_oOk         := LoadBitmap( GetResources(), "LBOK")
-	local 	_oNo 	     := LoadBitmap( GetResources(), "LBNO")
+	//local 	_lAll1       := .F.
+	//local 	_oOk         := LoadBitmap( GetResources(), "LBOK")
+	//local 	_oNo 	     := LoadBitmap( GetResources(), "LBNO")
 	//Local bValid         := {|| Iif(ApOleClient("MsExcel"),.T.,(MsgAlert("MsExcel não instalado"),)) }
 	Local nX, nY, nI
 	
@@ -3245,7 +3245,7 @@ Static Function zGeraExcel(aColunas,aItens,cArqExc,cPatSrv,cPatLoc,xWorkSheet,xT
 	
 	If CpyS2T(cPatSrv+cArqExc,cPatLoc)
 		//		 MsgInfo( "Arquivo " + cArq + " gerado com sucesso no diretório " + cPath )
-		If ApOleClient("MsExcel")
+		//If ApOleClient("MsExcel")
 			
 			If !"X:" $ AllTrim(cPatLoc)
 				oExcelApp := MsExcel():New()
@@ -3253,9 +3253,9 @@ Static Function zGeraExcel(aColunas,aItens,cArqExc,cPatSrv,cPatLoc,xWorkSheet,xT
 				oExcelApp:SetVisible(.T.)              // Abre excel automaticamente .T. // Não .F.
 			//		  oExcel:Destroy()                       // exclui Excel.exe do processo no gerenciador de tarefas
 			EndIf
-		Else
-			Aviso("zGeraExcel","MsExcel não instalado"+CRLF+"Planilha "+cArqExc+" copiado para pasta "+cPatLoc+".",{'Ok'})
-		EndIf
+		//Else
+		//	Aviso("zGeraExcel","MsExcel não instalado"+CRLF+"Planilha "+cArqExc+" copiado para pasta "+cPatLoc+".",{'Ok'})
+		//EndIf
 	else
 		Aviso("zGeraExcel","Planilha "+cArqExc+" não copiado para pasta "+cPatLoc+"."+CRLF+"Verifique suas permissões.",{'Ok'})
 	endif

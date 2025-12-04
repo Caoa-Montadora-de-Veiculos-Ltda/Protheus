@@ -6,13 +6,14 @@
 Programa.:              ZFISR018
 Autor....:              CAOA - Sandro Ferreira
 Data.....:              09/08/2024
-Descricao / Objetivo:   Relatório de Cabeçalho NF de Entrada
+Descricao / Objetivo:   RelatÃ³rio de CabeÃ§alho NF de Entrada
 Doc. Origem:            
 Solicitante:            Micaellen Pereira Leal
 Uso......:              
 Obs......:
 =====================================================================================
 */
+
 User Function ZFISR018()
 
     Local aArea    := FWGetArea()
@@ -44,7 +45,7 @@ User Function ZFISR018()
 //  aAdd(aPergs, {1, "Tipo Relat."    ,nTipoRel ,{"1=Excel XML", "2=Excel XLSX"}    ,80         ,".T."      ,.T.    })  //MV_PAR10
      
     //Se a pergunta for confirma, cria as definicoes do relatorio
-    If ParamBox(aPergs, "Informe os parâmetros para Nota Fiscal de entrada", , , , , , , , , .T., .T.)
+    If ParamBox(aPergs, "Informe os parÃ¢metros para Nota Fiscal de entrada", , , , , , , , , .T., .T.)
     //  MV_PAR08 := Val(cValToChar(MV_PAR08))
         Processa({|| fGeraExcel()})
     EndIf
@@ -104,8 +105,8 @@ Static Function fGeraExcel()
     cQryDad += "        SF1.F1_FILIAL     AS FILIAL "                           + CRLF
     cQryDad += "        , SA2.A2_CGC      AS CNPJ "                             + CRLF
     cQryDad += "        , SA2.A2_INSCR    AS INS_EST "                          + CRLF
-    cQryDad += "        , SA2.A2_COD      AS CODIGO "                           + CRLF  
-    cQryDad += "        , SA2.A2_LOJA     AS LOJA "                             + CRLF       
+    cQryDad += "        , SF3.F3_CLIEFOR  AS CODIGO "                           + CRLF  
+    cQryDad += "        , SF3.F3_LOJA     AS LOJA "                             + CRLF       
     cQryDad += "        , SA2.A2_NOME     AS FORNECEDOR "                       + CRLF
     cQryDad += "        , SF1.F1_EST      AS ESTADO "                           + CRLF
     cQryDad += "        , SF1.F1_DOC      AS NOTA_FISCAL "                      + CRLF 
@@ -165,7 +166,7 @@ Static Function fGeraExcel()
     //cQryDad += "    AND SFT.FT_CLIEFOR = SF1.F1_FORNECE"                        + CRLF
     //cQryDad += "    AND SFT.FT_LOJA	  = SF1.F1_LOJA"                            + CRLF
     //cQryDad += "    AND SFT.D_E_L_E_T_ = ' ' "	                                + CRLF
-    cQryDad += "LEFT JOIN "  + RetSQLName( 'SF3' ) + " SF3 "                    + CRLF //-- LIVROS FISCAIS CABEÇALHO
+    cQryDad += "LEFT JOIN "  + RetSQLName( 'SF3' ) + " SF3 "                    + CRLF //-- LIVROS FISCAIS CABEÃ‡ALHO
     cQryDad += "    ON SF3.F3_FILIAL   = '" + FWxFilial('SF3') + "' "           + CRLF 
     cQryDad += "    AND SF3.F3_NFISCAL = SF1.F1_DOC"                            + CRLF
     cQryDad += "    AND SF3.F3_SERIE   = SF1.F1_SERIE "                         + CRLF
@@ -203,7 +204,7 @@ Static Function fGeraExcel()
 		cQryDad += " AND SF1.F1_FORNECE BETWEEN '" + MV_PAR08 + "' AND '" + MV_PAR09 + "'"  + CRLF //--FORNECEDOR
 	EndIf
 
-    If !Empty(MV_PAR10) //LOJA
+  If !Empty(MV_PAR10) //LOJA
 		cQryDad += " AND SF1.F1_LOJA BETWEEN '" + MV_PAR10 + "' AND '" + MV_PAR11 + "'"  + CRLF //--LOJA
 	EndIf
 
@@ -350,13 +351,13 @@ Static Function fGeraExcel()
         IF Empty((QRY_DAD)->F3_DTCANC) 
          nAtual++
 
-         	// TRATAMENTO PARA BUSCAR O LOG DO USUÁRIO.
+         	// TRATAMENTO PARA BUSCAR O LOG DO USUÃRIO.
             cKey := (QRY_DAD)->FILIAL + (QRY_DAD)->NOTA_FISCAL + (QRY_DAD)->SERIE + (QRY_DAD)->CODIGO + (QRY_DAD)->LOJA + (QRY_DAD)->TIPO
             aLog := ConvUsr( cKey )
             cLogInc := aLog[1]
             cLogAlt := aLog[2]
 
-            If (QRY_DAD)->TIPO $ "B|D" // Benefeciamento ou devolução
+            If (QRY_DAD)->TIPO $ "B|D" // Benefeciamento ou devoluÃ§Ã£o
 
 				VerCli((QRY_DAD)->CODIGO , (QRY_DAD)->LOJA) // Buscar dados do Cliente
                 
@@ -487,7 +488,7 @@ Static Function fGeraExcel()
         IF !Empty((QRY_DAD)->F3_DTCANC) 
             nAtual++
 
-         	// TRATAMENTO PARA BUSCAR O LOG DO USUÁRIO.
+         	// TRATAMENTO PARA BUSCAR O LOG DO USUÃRIO.
             cKey := (QRY_DAD)->FILIAL + (QRY_DAD)->NOTA_FISCAL + (QRY_DAD)->SERIE + (QRY_DAD)->CODIGO + (QRY_DAD)->LOJA + (QRY_DAD)->TIPO
             aLog := ConvUsr( cKey )
             cLogInc := aLog[1]
@@ -556,14 +557,14 @@ Static Function fGeraExcel()
 Return
 
 /*/{Protheus.doc} ConvUsr
-    Função para conversão dos campos F1_USERLGI e F1_USERLGA
+    FunÃ§Ã£o para conversÃ£o dos campos F1_USERLGI e F1_USERLGA
     @type  Function
     @author Victor G. Matos
     @since 05/09/2024
     @version 1.0
-    @param cUser, Caractere, Usuário
-    @param cTipo, Caractere, Tipo 'I' (inclusão), ou 'A' (Alteração)
-    @return cRet, Caractere, Nome do usuário registrado
+    @param cUser, Caractere, UsuÃ¡rio
+    @param cTipo, Caractere, Tipo 'I' (inclusÃ£o), ou 'A' (AlteraÃ§Ã£o)
+    @return cRet, Caractere, Nome do usuÃ¡rio registrado
     @example
     (examples)
     @see (links_or_references)
@@ -593,7 +594,7 @@ Return aRet
 
 
 /*/{Protheus.doc} VerCli(cCliente,cLoja)
-    Função para Verificar se o Cliente esta cadastrado
+    FunÃ§Ã£o para Verificar se o Cliente esta cadastrado
     @type  Function
     @author A.Oliveira
     @since 05/09/2024

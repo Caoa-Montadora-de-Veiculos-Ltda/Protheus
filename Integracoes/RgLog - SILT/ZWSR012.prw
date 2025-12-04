@@ -15,7 +15,8 @@ Historico: 				DAC -Denilso 16/05/2023
 */
 WSRESTFUL ZWSR012 DESCRIPTION "Integração RGLOG Confirmacao de mercadorias recebidas" FORMAT APPLICATION_JSON 
     WSDATA empresa 			As String
-	WSDATA filial 			As String
+	WSDATA filatu 			As String
+	WSDATA token			As STring
 	WSDATA usuario 			As String
 	WSDATA senha 			As String
 	WSDATA nota_fiscal 		As String
@@ -31,8 +32,13 @@ WSRESTFUL ZWSR012 DESCRIPTION "Integração RGLOG Confirmacao de mercadorias receb
 END WSRESTFUL
 
 WSMETHOD PUT;
-WSRECEIVE empresa, filial, usuario, senha, nota_fiscal, serie_nf, cod_fornecedor, cd_produto, qt_conf,debug;
+WSRECEIVE empresa, filatu, token, usuario, senha, nota_fiscal, serie_nf, cod_fornecedor, cd_produto, qt_conf,debug;
 WSSERVICE ZWSR012
+Local _cEmpresa     := Space(02)
+Local _cFilAtu      := Space(04)
+Local _cToken       := Space(08)
+Local _cUsuario		:= ""
+Local _cSenha		:= ""
 Local cJSON 		:= Self:GetContent() // –> Pega a string do JSON
 Local oParseJSON 	:= Nil
 Local oJsonRet 		:= JsonObject():New()
@@ -45,6 +51,12 @@ Local _dDataIni 	:= Date()
 Local _cHsIni		:= Time()
 Local _aDivergencia	:= {}
 Local _nRetJson		:= 0
+Local _cChave		:= "ZPECF008_ONDA"
+Local _lSemaforo	:= SuperGetMV( "CMV_PEC052" ,, .F. )
+Local _nPos
+Local _lRet
+Local _cAntEmp      := cEmpAnt
+Local _cAntFil      := cFilAnt
 
 Private _aItens		:= {}
 Private _cErro		:= ""
@@ -56,16 +68,17 @@ Private _cLoja		:= ""
 Private lDebug 		:= .F.
 Private _aJson		:= {}
 
-//-- Cabeçalho a incluir
-//Private aAuto		:= {}
-//Private _aItem		:= {}
-//Private _atotitem	:= {} 
-
 	Conout("ZWSR012 - Integracao Confirmacao de mercadorias recebidas RGLOG PUT - Inicio "+DtoC(date())+" "+Time())
 
 	::SetContentType("application/json")
 	// –> Deserializa a string JSON
 	FWJsonDeserialize(cJson, @oParseJSON)
+
+	_cEmpresa     := AllTrim(oParseJSON:empresa)
+    _cFilAtu      := AllTrim(oParseJSON:filatu)
+	_cToken       := AllTrim(oParseJSON:token)
+	_cUsuario	  := AllTrim(oParseJSON:usuario)
+	_cSenha		  := AllTrim(oParseJSON:senha)
 
 	_cDoc := ""
 	If ValType(cJson) == "J"
@@ -80,59 +93,111 @@ Private _aJson		:= {}
 		_cDoc := oParseJSON:nota_fiscal+";"+oParseJSON:serie_nf
 	EndIf
 
-	If Empty(oParseJSON:empresa) .Or. Empty(oParseJSON:filial)
- 		_cErro := "Necessario informar os parametros empresa e filial, por favor, verifique!"
+	If Empty ( _cEmpresa )
+		_cErro := "Necessario informar os parametros empresa, por favor, verifique!"
 		ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
-		SetRestFault(400, _cErro)
+		//SetRestFault(400, _cErro)
+		oJsonRet['errorCode'] 		:= 400
+		oJsonRet['errorMessage']	:= AllTrim(_cErro)
+		::SetResponse( oJsonRet:ToJson() )
 		Return(.T.)
+    EndIf
+
+    If Empty ( _cFilAtu )
+		_cErro := "Necessario informar os parametros da filial, por favor, verifique!"
+		ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+		//SetRestFault(400, _cErro)
+		oJsonRet['errorCode'] 		:= 400
+		oJsonRet['errorMessage']	:= AllTrim(_cErro)
+		::SetResponse( oJsonRet:ToJson() )
+		Return(.T.)
+ 	EndIf
+
+	If "_PRD" $ AllTrim(GetEnvServer()) //CASO SEJA PRD, ENVIAR TOKER REFERENTE A PRD.
+		If Empty ( _cToken ) .or. AllTrim(_cToken) <> "PRD_RGLOGXTOTVS"
+			_cErro := "Necessario informar o token correto para o ambiente, por favor, verifique!"
+			ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+			//SetRestFault(400, _cErro)
+			oJsonRet['errorCode'] 		:= 400
+			oJsonRet['errorMessage']	:= AllTrim(_cErro)
+			::SetResponse( oJsonRet:ToJson() )
+			Return(.T.)
+ 		EndIf
+	Else
+		If Empty ( _cToken ) .or. AllTrim(_cToken) <> "HOM_RGLOGXTOTVS"
+			_cErro := "Necessario informar o token correto para o ambiente, por favor, verifique!"
+			ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+			//SetRestFault(400, _cErro)
+			oJsonRet['errorCode'] 		:= 400
+			oJsonRet['errorMessage']	:= AllTrim(_cErro)
+			::SetResponse( oJsonRet:ToJson() )
+			Return(.T.)
+ 		EndIf
 	EndIf
+
+    If Empty ( _cUsuario ) .or. AllTrim(_cUsuario) <> "RGLOG.REST"
+ 		_cErro := "Usuario nao esta autorizado a acessar os servicos Protheus!"
+		ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+		//SetRestFault(400, _cErro)
+		oJsonRet['errorCode'] 		:= 400
+		oJsonRet['errorMessage']	:= AllTrim(_cErro)
+		::SetResponse( oJsonRet:ToJson() )
+		Return(.T.)
+ 	EndIf
+
+    If Empty ( _cSenha ) .or. AllTrim(_cSenha) <> "CaOa!RgLogRest@2021"
+ 		_cErro := "Senha invalida!"
+		ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+		//SetRestFault(400, _cErro)
+		oJsonRet['errorCode'] 		:= 400
+		oJsonRet['errorMessage']	:= AllTrim(_cErro)
+		::SetResponse( oJsonRet:ToJson() )
+		Return(.T.)
+ 	EndIf
+
 	//-- Verificar se tem a tag de debug no Json
 	IF at('debug',cJson) > 0 
 		if UPPER(oParseJSON:debug) == "S" //verifica se é para e executar em modo debug
 			lDebug := .T.
 		ENDIF
 	ENDIF
-	
-	//-- Tratar abertura da empresa conforme enviado no parametro
-    If cEmpAnt <> AllTrim(oParseJSON:empresa) .or. cFilAnt <> AllTrim(oParseJSON:filial)
+
+	If cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilAtu
     	RpcClearEnv() 
     	RPCSetType(3) 
-    	RpcSetEnv(AllTrim(oParseJSON:empresa),AllTrim(oParseJSON:filial),,,,GetEnvServer(),{})
-    EndIf
+    	RpcSetEnv(_cEmpresa,_cFilAtu,,,,GetEnvServer(),{ })
+	EndIf
 
-    If Empty ( oParseJSON:usuario ) .or. AllTrim(oParseJSON:usuario) <> "RGLOG.REST"
- 		_cErro := "Usuario nao esta autorizado a acessar os servicos Protheus!"
-		ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
-		SetRestFault(400, _cErro)
-		Return(.T.)
- 	EndIf
-
-    If Empty ( oParseJSON:senha ) .or. AllTrim(oParseJSON:senha) <> "CaOa!RgLogRest@2021"
- 		_cErro := "Senha invalida!"
-		ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
-		SetRestFault(400, _cErro)
-		Return(.T.)
- 	EndIf
+	//Caso esteja rodando onda não será permitido fazer a transferencia
+	_cChave += AllTrim(cEmpAnt)+AllTrim(cFilAnt)
+	If !LockByName(_cChave,.T.,.T.)  
+		//tentar locar por 10 segundos caso não consiga não prosseguir
+		_lRet := .F.
+		For _nPos := 1 To 10
+			Sleep( 300 ) // Para o processamento por 3 segundos
+			If LockByName(_cChave,.T.,.T.)
+				_lRet := .T.
+			EndIf
+		Next		
+		If !_lRet
+			_cErro := "Esta sendo processada ONDA, nao sera confirmada Quantidade, verifique com ADM Sistema ! "
+			ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+			//SetRestFault(400, _cErro)
+			oJsonRet['errorCode'] 		:= 400
+			oJsonRet['errorMessage']	:= AllTrim(_cErro)
+			::SetResponse( oJsonRet:ToJson() )
+			Return(.T.)
+		EndIf
+	EndIf
+	//Caso não utilize o semaforo para RGLOG desabilitar
+	If !_lSemaforo
+		UnLockByName(_cChave,.T.,.T.)
+	Endif 
 
 	_cNfFor 	:= AllTrim(StrZero(Val(oParseJSON:nota_fiscal),9))
 	_cSerFor 	:= AllTrim(oParseJSON:serie_nf)
 	_cFornec	:= SubStr(AllTrim(oParseJSON:cod_fornecedor), 2, 6)
 	_cLoja		:= SubStr(AllTrim(oParseJSON:cod_fornecedor), 8, 2)
-		
-	/*If Len(AllTrim(oParseJSON:cod_fornecedor)) == 9  .And. Substr(AllTrim(oParseJSON:cod_fornecedor),1,1) == "9"
-		_cNfFor 	:= AllTrim(StrZero(Val(oParseJSON:nota_fiscal),9))
-		//_cNfFor 	:= AllTrim(oParseJSON:nota_fiscal)
-		_cSerFor 	:= AllTrim(oParseJSON:serie_nf)
-		_cFornec	:= SubStr(AllTrim(oParseJSON:cod_fornecedor), 2, 6)
-		_cLoja		:= SubStr(AllTrim(oParseJSON:cod_fornecedor), 8, 2)
-		_cTpNf		:= "T"
-	Else
-		_cNfFor 	:= AllTrim(oParseJSON:nota_fiscal)
-		_cSerFor 	:= AllTrim(oParseJSON:serie_nf)
-		_cFornec	:= AllTrim(oParseJSON:cod_fornecedor) 
-		_cLoja		:= ""
-		_cTpNf 		:= "S"		
-	EndIf*/
 
 	_cLog := chr(10)
 	_cLog += "Nf ........: " + _cNfFor      + chr(10)
@@ -147,14 +212,28 @@ Private _aJson		:= {}
 	If Empty( _cNfFor )
  		_cErro := "Nota Fiscal nao informada"
 		ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
-		SetRestFault(400, _cErro)
+		//SetRestFault(400, _cErro)
+		oJsonRet['errorCode'] 		:= 400
+		oJsonRet['errorMessage']	:= AllTrim(_cErro)
+		::SetResponse( oJsonRet:ToJson() )
+		//Liberar a chave	
+		If _lSemaforo
+			UnLockByName(_cChave,.T.,.T.)
+		Endif 
 		Return(.T.)
  	EndIf
 
 	If Empty( _cFornec )
  		_cErro := "Fornecedor nao informada"
 		ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
-		SetRestFault(400, _cErro)
+		//SetRestFault(400, _cErro)
+		oJsonRet['errorCode'] 		:= 400
+		oJsonRet['errorMessage']	:= AllTrim(_cErro)
+		::SetResponse( oJsonRet:ToJson() )
+		//Liberar a chave	
+		If _lSemaforo
+			UnLockByName(_cChave,.T.,.T.)
+		Endif 
 		Return(.T.)
  	EndIf
 
@@ -164,7 +243,14 @@ Private _aJson		:= {}
 	If _aItens == Nil  .Or. Len(_aItens) == 0
  		_cErro := "Nao informado itens"
 		ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
-		SetRestFault(400, _cErro)
+		//SetRestFault(400, _cErro)
+		oJsonRet['errorCode'] 		:= 400
+		oJsonRet['errorMessage']	:= AllTrim(_cErro)
+		::SetResponse( oJsonRet:ToJson() )
+		//Liberar a chave	
+		If _lSemaforo
+			UnLockByName(_cChave,.T.,.T.)
+		Endif 
 		Return(.T.)
 	Endif
 	//Para Transferência
@@ -208,7 +294,20 @@ Private _aJson		:= {}
 	//Caso tenha divergencia ESPFUN.-.PEC042.
 	If Len(_aDivergencia) > 0					
 		NotificaDiv(_aDivergencia)
-	Endif	
+	Endif
+	//Liberar a chave	
+	If _lSemaforo
+		UnLockByName(_cChave,.T.,.T.)
+	Endif 
+
+	//Retorna empresa e filial original da abertura  - Cintia Araujo 17/03/2025
+	cEmpAnt := _cAntEmp
+	cFilAnt := _cAntFil
+
+	RpcClearEnv() 
+	RPCSetType(3) 
+	RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
+
 Return .T.
 
 /*

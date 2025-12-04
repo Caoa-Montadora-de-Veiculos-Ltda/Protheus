@@ -14,9 +14,7 @@ Uso......:              EICDI154, ZEICF015
 
 User Function ZEICF018()
    
-   Local _cEmp    := FWCodEmp()
-   
-   If _cEmp == "2010" //Executa o p.e. Anapolis.
+   If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
      zMontadora()
    Else
      zCaoaSp() //Executa o p.e. Barueri
@@ -919,6 +917,10 @@ Static Function zSpFun05(aDocPend)
         Aadd(aLn,{"D1_XCASE"  , (cQr)->D1_XCASE         , NIL })
         Aadd(aLn,{"D1_XCONHEC", (cQr)->D1_XCONHEC       , NIL })
 
+        Aadd(aLn,{"D1_NFORI  ", (cQr)->D1_NFORI         , NIL })
+        Aadd(aLn,{"D1_SERIORI", (cQr)->D1_SERIORI       , NIL })
+        Aadd(aLn,{"D1_ITEMORI", (cQr)->D1_ITEMORI       , NIL })
+        
         Aadd(aItens, aLn)
         (cQr)->(DbSkip())
     EndDo

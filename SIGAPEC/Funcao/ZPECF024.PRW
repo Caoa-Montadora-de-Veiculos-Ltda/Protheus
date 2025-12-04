@@ -1,8 +1,8 @@
 #Include "PROTHEUS.CH"
 #Include "rwmake.ch"
-#Include 'parmtype.ch'
+#Include 'parmtype.ch' 
 #Include "OFIOC520.CH"
-#Include "FWBROWSE.ch"
+#Include "FWBROWSE.ch" 
 #Include "Totvs.ch"
 #DEFINE MVC_STRUCT_ID        01 // Id do Field
 #DEFINE MVC_STRUCT_ORDEM     02 // Ordem
@@ -365,7 +365,8 @@ Static Function OC024Visual(cAlias,nReg,nOpc)
 	@ nLin,nCol TO nLin+oSizeDet1:GetDimension("TIKS","YSIZE"),nCol+oSizeDet1:GetDimension("TIKS","XSIZE") LABEL "" OF oDlg024 PIXEL
 	nLin += 6
 	nCol += 5
-	@ nLin , nCol CHECKBOX oChkOriginal VAR OC024TICK("1") PROMPT STR0012  OF oDlg024 SIZE 80, 10 WHEN .f. PIXEL
+	cCheOri := STR0012
+	@ nLin , nCol CHECKBOX oChkOriginal VAR OC024TICK("1") PROMPT cCheOri  OF oDlg024 SIZE 80, 10 WHEN .f. PIXEL
 	nLin += 10
 	@ nLin , nCol CHECKBOX oChkDescVend VAR OC024TICK("2") PROMPT STR0013   OF oDlg024 SIZE 80, 10 WHEN .f. PIXEL
 	nLin += 10

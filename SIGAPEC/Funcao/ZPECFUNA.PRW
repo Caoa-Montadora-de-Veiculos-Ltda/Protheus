@@ -1,46 +1,51 @@
-/*/{Protheus.doc} ZPECFUNA
-Responsável pelas funções customizadas com utilizades em outros programas
+/*/{Protheus.doc} ZPECFUNA 
+Responsavel pelas funcoes customizadas com utilizades em outros programas
 @author DAC - Denilso
 @since 20/11/2021
-@version 1.0
+@version V.03
 @return ${return}, ${return_description}
 @type user function
-@history    
+@history     
 /*/
 #INCLUDE "FWMBROWSE.CH"
 #INCLUDE "FWMVCDEF.CH"
 #include "Totvs.ch"
 #include "Topconn.ch"
+#include "rwmake.ch"
+#include "tbiconn.ch"
 #define CRLF chr(13) + chr(10)
  
-Static oZPEC08Peca  := DMS_Peca():New()
+Static oZPEC08Peca  := DMS_Peca():New() 
 
 /*/{Protheus.doc} XOFUNLIB
-Liberar orçamento verifica se esta disponível para separação e grava separação
+Liberar orcamento verifica se esta disponível para separacao e grava separacao
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	undefined
-@param 		_cNumOrc 	- Numero orçamento 
+@param 		_cNumOrc 	- Numero orcamento 
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
 @type 		user function
 @obs 
 @menu       Nao Informado
 @return		_lRet 		- Verdadeiro ou falso
-@history    
-
+@history    28/07/2023 GAP002  Integracao da separacao - Informar produto e quantidade da cubagem
+			incluído _lAtualiza para atualizacao do VS1 em alguns casos nao sera necessario
 /*/
-User Function XOFUNLIB( _cNumOrc, _aSeqVS3, _aVS3Reg )
+User Function XOFUNLIB( _cNumOrc, _aSeqVS3, _aVS3Reg, _lAtualiza )
 	Local _lRet 		:= .T.
 	//Local _cNroConf
 	Local _cDocto
-	//Caso não esteja habilitada crio para que possa retornar mesgs
+
+	Default _lAtualiza	:= .T.
+
+	//Caso nao esteja habilitada crio para que possa retornar mesgs
 	If Type("_aMensAglu") == "U"
 		Private _aMensAglu := {}
 	EndIf
 	Begin Sequence
-		//Não fazer separação quando esta sem limite de crédito 
+		//nao fazer separacao quando esta sem limite de crédito 
 		If Valtype(_cNumOrc) <> "C" .Or. Empty(_cNumOrc)
-			Aadd(_aMensAglu,"Não foi informado o numero do orçamento !")
+			Aadd(_aMensAglu,"nao foi informado o numero do orcamento !")
 			_lRet := .F.
 			Break
 		EndIf
@@ -50,26 +55,26 @@ User Function XOFUNLIB( _cNumOrc, _aSeqVS3, _aVS3Reg )
 		_cDocto := VS1->(OX001RESITE(VS1->VS1_NUMORC, .T., _aSeqVS3))
 		//Alterado para utilizar reserva CAOA - DAC 16/08/2022
 		//_cDocto := U_XRESCAOAPEC(_cNumOrc, .T., _aSeqVS3)
-		If Empty(_cDocto) .or. _cDocto == "NA"
-			Aadd(_aMensAglu,"Não foi possivel fazer reserva os status serão retornados, verificar com ADM SISTEMAS !")
+		If _lAtualiza .And. (Empty(_cDocto) .or. _cDocto == "NA")
+			Aadd(_aMensAglu,"nao foi possivel fazer reserva os status serao retornados !")
 			RecLock('VS1',.F.)
-				VS1->VS1_XBO := 'E'
+				VS1->VS1_XBO := 'E' 
 			VS1->(MsUnlock())
 			_lRet := .F.
 			Break
 		EndIf 
-		/* Retirado a geração de carregamento será realizada quando do recebimento da funcionalidade DAC 11/07/2022
+		/* Retirado a geracao de carregamento sera realizada quando do recebimento da funcionalidade DAC 11/07/2022
 		_cNroConf 	:= OX0020071_ExisteConferencia( _cNumOrc  ) 
-		//utilizado desta forma pois no padrão não esta atualizando o campo que identifica a reserva no VS1 e VS3 neste momento rodando a onda não foi realizado o picking ajustado DAC - 19/05/2022
+		//utilizado desta forma pois no padrao nao esta atualizando o campo que identifica a reserva no VS1 e VS3 neste momento rodando a onda nao foi realizado o picking ajustado DAC - 19/05/2022
 		//ja existe o numero de conferencia
 		If !Empty(_cNroConf) .and. !Empty(VS1->VS1_XPICKI) 
-			Aadd(_aMensAglu,"Ocamento ja possui numeração de conferência "+_cNroConf+" !")
+			Aadd(_aMensAglu,"Ocamento ja possui numeracao de conferencia "+_cNroConf+" !")
 			_lRet := .F.
 			Break
 		EndIf
 		_cNroConf := OX0020041_GravaRegistroConferencia( _cNumOrc )
 		If Empty(_cNroConf)
-			Aadd(_aMensAglu,"Não foi possivel gravar conferência, ocorreu erro !")
+			Aadd(_aMensAglu,"nao foi possivel gravar conferencia, ocorreu erro !")
 			_lRet := .F.
 			Break
 		EndIf
@@ -79,23 +84,23 @@ User Function XOFUNLIB( _cNumOrc, _aSeqVS3, _aVS3Reg )
 			FM_GerLog("F",VS1->VS1_NUMORC,,VS1->VS1_FILIAL,VS1->VS1_STATUS)
 		EndIf
 		*/
-		Aadd(_aMensAglu,"Orçamento em separação e liberado docto. reserva "+_cDocto+" !")
+		Aadd(_aMensAglu,"orcamento em separacao e liberado docto. reserva "+_cDocto+" !")
 
 	End Sequence
 Return _lRet		
 
 
 /*/{Protheus.doc} XOFUNCLO
-Clonar um orçamento
+Clonar um orcamento
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	undefined
-@param 		_cNumOrc 	- Numero orçamento 
+@param 		_cNumOrc 	- Numero orcamento 
 			_cGrupo		- Grupo de Produto
 			_cCodProd 	- Código do produto
 			_nQtdeItem  - Qtde que deseja clonar do produto
 			_lZera      - Zerar item original que foi clonado
-			_aVazioCpo  - Campos que deverão estar vazio ex {"VS1_XAGLUT","VS1_XUSUAGL","VS1_XDTAGLU"}
+			_aVazioCpo  - Campos que deverao estar vazio ex {"VS1_XAGLUT","VS1_XUSUAGL","VS1_XDTAGLU"}
 			_aBackOrder  - Matriz com numero de registro do VS3 para gerar BackOrder
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
 @type 		user function
@@ -105,7 +110,7 @@ Clonar um orçamento
 @history    
 
 /*/
-//Clonar um orçamento
+//Clonar um orcamento
 User Function XOFUNCLO( _cNumOrc, _cGrupo, _cCodProd, _nQtdeItem, _lZera, _aCpoVazio, _aBackOrder, _cNumOrcNovo )
 	Local _lRet 		:= .T.
 	Local _nRegVS1		:= VS1->(Recno())
@@ -122,9 +127,9 @@ User Function XOFUNCLO( _cNumOrc, _cGrupo, _cCodProd, _nQtdeItem, _lZera, _aCpoV
 	Default _cCodProd	:= ""
 	Default _nQtdeItem 	:= 0
 	Default _nSaldoSB2 	:= 0
-	Default _lZera		:= .F.  //indica se após a clonagem zera os itens do orçamento original
+	Default _lZera		:= .F.  //indica se após a clonagem zera os itens do orcamento original
 	Default _aBackOrder := {}
-	//Campos que deverão estar vazios ou zerados após a cópia
+	//Campos que deverao estar vazios ou zerados após a cópia
 	Default _aCpoVazio	:= {"VS1_OBSAGL",;
 							"VS1_XPICKI",;
 							"VS1_XUSUPI",;
@@ -145,7 +150,7 @@ User Function XOFUNCLO( _cNumOrc, _cGrupo, _cCodProd, _nQtdeItem, _lZera, _aCpoV
 	//						"VS3_XITSUB",;
 
 	Begin Sequence
-		//ja tem que estar posicionado no orçamento
+		//ja tem que estar posicionado no orcamento
 		If AllTrim(_cNumOrc) <> AllTrim(VS1->VS1_NUMORC)
 			VS1->(DbSetOrder(1)) 
 			If !VS1->(MsSeek(XFilial("VS1")+_cNumOrc))
@@ -154,8 +159,8 @@ User Function XOFUNCLO( _cNumOrc, _cGrupo, _cCodProd, _nQtdeItem, _lZera, _aCpoV
 				Break
 			EndIf
 		EndIf	
-		//Implementado controle de numeração para não deixar duplicar DAC 15/07/2022
-		//caso volte a mesma numeração esta correto caso seja diferente é que a sequencia é maior
+		//Implementado controle de numeracao para nao deixar duplicar DAC 15/07/2022
+		//caso volte a mesma numeracao esta correto caso seja diferente é que a sequencia é maior
 		_cOrcNovo 		:= VS1->(GetSXENum("VS1","VS1_NUMORC"))
 		_cOrcConf		:= U_XVERNUMeracao("VS1", "VS1_NUMORC", _cOrcNovo )
 		If AllTrim(_cOrcNovo) <> AllTrim(_cOrcConf)
@@ -164,12 +169,12 @@ User Function XOFUNCLO( _cNumOrc, _cGrupo, _cCodProd, _nQtdeItem, _lZera, _aCpoV
 			Aadd(_aObs, "- ASSUMIDO NUMERACAO PARA O ORÇAMENTO "+_cOrcConf+" AJUSTAR NUMERACAO AUTOMATICA !")
 			_cOrcNovo := _cOrcConf
 		Endif
-		_cNumOrcNovo	:= _cOrcNovo  //para retornar o numero novo do orçamento
+		_cNumOrcNovo	:= _cOrcNovo  //para retornar o numero novo do orcamento
 		//para controlar o conteudo da variavel
 		If Type("_cAglutina") == "U"
-			If FWIsInCallStack("U_ZPECF008") //Validar origem pois esta função pode ser utilizada para clonar com outras chamadas DAC 25/04/2022
+			If FWIsInCallStack("U_ZPECF008") //Validar origem pois esta funcao pode ser utilizada para clonar com outras chamadas DAC 25/04/2022
 				_lRet := .F.
-				Aadd(_aObs, "Numero da Onda não informado verificar com ADM Sistema !")
+				Aadd(_aObs, "Numero da Onda nao informado verificar com ADM Sistema !")
 				Break
 			Else
 				Private _cAglutina := ""
@@ -179,13 +184,13 @@ User Function XOFUNCLO( _cNumOrc, _cGrupo, _cCodProd, _nQtdeItem, _lZera, _aCpoV
 			If AllTrim(_cNumOrc) <> AllTrim(VS1->VS1_NUMORC) 
 				VS1->(DbSetOrder(1))
 				If !VS1->(MsSeek(XFilial("VS1")+_cNumOrc))
-					Aadd(_aObs, "NÃO LOCALIZADO O ORÇAMENTO "+_cNumOrc+" PARA CLONAR !")
+					Aadd(_aObs, "NÃO LOCALIZADO O ORaCAMENTO "+_cNumOrc+" PARA CLONAR !")
 					_lRet := .F.
 					Break
 				EndIf
 				_nRegVS1	:= VS1->(Recno())
 			Endif	
-			//caso tenha um orçamento e o numero de aglutinação estiver vazio carregar do orçamento
+			//caso tenha um orcamento e o numero de aglutinacao estiver vazio carregar do orcamento
 			If Empty(_cAglutina) .and. !Empty(VS1->VS1_XAGLU)
 				_cAglutina := VS1->VS1_XAGLU
 			EndIf	
@@ -208,6 +213,7 @@ User Function XOFUNCLO( _cNumOrc, _cGrupo, _cCodProd, _nQtdeItem, _lZera, _aCpoV
 			Break
 		Endif
 		//Ajustado para chamar carga do VS3
+
 		_lRet := U_XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, /*_aObs*/)	
 	End Sequence
 	VS1->(DbGoto(_nRegVS1))
@@ -225,24 +231,24 @@ Return _lRet
 
 
 /*/{Protheus.doc} XAVLBACKOrder
-Preparar itens do orçamento que esta em BackOrder
+Preparar itens do orcamento que esta em BackOrder
 @author 	DAC-Denilso
 @since 		27/07/2022
 @version 	undefined
 @param 		_aBackOrder  - Matriz com numero de registro do VS3 para gerar BackOrder
-			_cNumOrc 	- Numero orçamento 
+			_cNumOrc 	- Numero orcamento 
 			_cAglutina	- Onda
-			_cOrcNovo 	- Numero novo orçamento 
-			_aObs		= Observações no processo de separação
+			_cOrcNovo 	- Numero novo orcamento 
+			_aObs		= Observacoes no processo de separacao
 @project    PEC007
 @type 		user function
 @obs 		Revitalizado processo para gerar backorder de KIT e outros
 @menu       Nao Informado
-@return		_aOrc 		- itens do orçamento preparados para clonagem
+@return		_aOrc 		- itens do orcamento preparados para clonagem
 @history    
 /*/
 
-/* visão abakcorder
+/* visao abakcorder
 Aadd(_aBackOrder,{(_cAliasPesq)->NREGVS3, 
 					_cCodProd, 
 					(_cAliasPesq)->QTDE_TOTAL, 
@@ -262,9 +268,9 @@ Static Function XAVLBACKOrder(_aBackOrder, _cNumOrc,  _cAglutina, _cOrcNovo, _aO
 	Begin Sequence
 		For _nPos := 1 To Len(_aBackOrder) 
 			_aItem := {}
-			VS3->(DbGoto(_aBackOrder[_nPos,1]))  //a primeira posição tem que ser o numero do registro do VS3
+			VS3->(DbGoto(_aBackOrder[_nPos,1]))  //a primeira posicao tem que ser o numero do registro do VS3
 			If VS3->(Recno()) <> _aBackOrder[_nPos,1]
-				AAdd(_aObs, "Problemas na localização registro para clonagem ref Backorder, comunicar ADM Sistemas")
+				AAdd(_aObs, "Problemas na localizacao registro para clonagem ref Backorder, comunicar ADM Sistemas")
 				_lRet := .F.
 				Break
 			Endif
@@ -274,14 +280,14 @@ Static Function XAVLBACKOrder(_aBackOrder, _cNumOrc,  _cAglutina, _cOrcNovo, _aO
 				Aadd( _aObsVS3, Upper(AllTrim(_aBackOrder[_nPos,4])))
 			Endif	 
 			//Aadd( _aObsVS3, "ORÇAMENTO DE ORIGEM "+ AllTrim(VS3->VS3_NUMORC)+" CLONADO ")
-			//incluindo validação para indicar XBO quando backorder DAC 27/04/2022
-			//Quando informação de backorder for maior que 4 indica que não deve ser informado como XBO = "S"
+			//incluindo validacao para indicar XBO quando backorder DAC 27/04/2022
+			//Quando informacao de backorder for maior que 4 indica que nao deve ser informado como XBO = "S"
 			If Len(_aBackOrder[_nPos]) > 4 .and. Valtype(_aBackOrder[_nPos,5]) == "L"  .and. !_aBackOrder[_nPos,5]
 				_lXBO := .F.
 			Else
 				_lXBO := .T.
 			Endif
-			//caso necessite zerar processo (apagar o item), validar se será executado
+			//caso necessite zerar processo (apagar o item), validar se sera executado
 			//Verificar somente quando enviar falso
 			If Len(_aBackOrder[_nPos]) > 5 .and. Valtype(_aBackOrder[_nPos,6]) == "L"  .and. _aBackOrder[_nPos,6]
 				_lApagaIT := .T.
@@ -318,16 +324,16 @@ Funcionalidade responsavel por pegar itens para clonagem
 @author 	DAC-Denilso
 @since 		27/07/2022
 @version 	undefined
-@param 		_cNumOrc 	- Numero orçamento 
-			_cGrupo		- Grupo item orçamento
-			_cCodProd 	- Código Produto item orçamento 
-			_lXBO		= Indica Se é BO ou não
+@param 		_cNumOrc 	- Numero orcamento 
+			_cGrupo		- Grupo item orcamento
+			_cCodProd 	- Código Produto item orcamento 
+			_lXBO		= Indica Se é BO ou nao
 			_lApagaIT	- Indica se apaga item após a clonagem
 @project    PEC007
 @type 		user function
 @obs 		Revitalizado processo para gerar backorder de KIT e outros
 @menu       Nao Informado
-@return		_aOrc 		- itens do orçamento preparados para clonagem
+@return		_aOrc 		- itens do orcamento preparados para clonagem
 @history    
 /*/
 
@@ -378,14 +384,14 @@ Return _aOrc
 
 
 /*/{Protheus.doc} XCLONEOR
-Funcionalidade responsavel clonar (copiar) dados preparados do VS1 e VS3 de acordo com as informações em _aOrc
+Funcionalidade responsavel clonar (copiar) dados preparados do VS1 e VS3 de acordo com as informacoes em _aOrc
 @author 	DAC-Denilso
 @since 		27/07/2022
 @version 	undefined
-@param 		_cNumOrc 	- Numero orçamento 
-			_cGrupo		- Grupo item orçamento
-			_cCodProd 	- Código Produto item orçamento 
-			_lXBO		= Indica Se é BO ou não
+@param 		_cNumOrc 	- Numero orcamento 
+			_cGrupo		- Grupo item orcamento
+			_cCodProd 	- Código Produto item orcamento 
+			_lXBO		= Indica Se é BO ou nao
 			_lApagaIT	- Indica se apaga item após a clonagem
 @project    PEC007
 @type 		user function
@@ -471,7 +477,9 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 		Endif
 		For _nCount := 1 To Len(_aOrc)
 			_aObsVS3 := Aclone({})
-			//Guardo estas informações somente uma vez
+			_nValorUnit := 0
+			_nQtdeProd	:= 0
+			//Guardo estas informacoes somente uma vez
 			If _nCount == 1
 				_cCliente 	:= If((_nPosCPo := Ascan(_aOrc[_nCount],{|x| AllTrim(x[1]) == "VS1_CLIFAT"})) 	> 0, _aOrc[_nCount,_nPosCPo,2], _cCliente	)
 				_cLoja 		:= If((_nPosCPo := Ascan(_aOrc[_nCount],{|x| AllTrim(x[1]) == "VS1_LOJA"})) 	> 0, _aOrc[_nCount,_nPosCPo,2], _cLoja		)
@@ -496,46 +504,46 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 			//se informado reposicionar registros
 			If _nRegVS1 > 0
 				VS1->(DbGoto(_nRegVS1))
-			ElseIf VS1->(Eof())  //Valida se etiver no final de arquivo não tratara abortar, tem que estar posicionado no orçamento original pelo menos
-				Aadd(_aObs, "Não informado o orçamento para clonagem  entrar em contato ADM Sistemas !")
+			ElseIf VS1->(Eof())  //Valida se etiver no final de arquivo nao tratara abortar, tem que estar posicionado no orcamento original pelo menos
+				Aadd(_aObs, "nao informado o orcamento para clonagem  entrar em contato ADM Sistemas !")
 				_lRet := .F.
 				Break
 			Endif
-			//Verifica se Esta posicionado no orçamento original
+			//Verifica se Esta posicionado no orcamento original
 			If !Empty(_cNumOrc) .and. VS1->VS1_NUMORC <> _cNumOrc
 				VS1->(DbSetOrder(1))
 				If !VS1->(DbSeek(XFILIAL("VS1")+_cNumOrc))
-					Aadd(_aObs, "Não Localizado o orçamento "+_cNumOrc+" para clonagem  entrar em contato ADM Sistemas !")
+					Aadd(_aObs, "nao Localizado o orcamento "+_cNumOrc+" para clonagem  entrar em contato ADM Sistemas !")
 					_lRet := .F.
 					Break
 				Endif
 				_nRegVS1 := VS1->(Recno())
 			ElseIf Empty(_cNumOrc) 		
-				Aadd(_aObs, "Não informado o orçamento "+_cNumOrc+" para clonagem  entrar em contato ADM Sistemas !")
+				Aadd(_aObs, "nao informado o orcamento "+_cNumOrc+" para clonagem  entrar em contato ADM Sistemas !")
 				_lRet := .F.
 				Break
 			Endif
 			If _nRegVS1 == 0
-				Aadd(_aObs, "Não localizado registro do orçamento "+_cNumOrc+" para clonagem  entrar em contato ADM Sistemas !")
+				Aadd(_aObs, "nao localizado registro do orcamento "+_cNumOrc+" para clonagem  entrar em contato ADM Sistemas !")
 				_lRet := .F.
 				Break
 			Endif	
 			If _nRegVS3 > 0
 				VS3->(DbGoto(_nRegVS3))
 			Endif
-			//se estiver diferente tento reposicionar, não teste codigo e grupo pois são obrigatórios não sendo necessário validar
+			//se estiver diferente tento reposicionar, nao teste codigo e grupo pois sao obrigatórios nao sendo necessario validar
 			If _nRegVS3 <> VS3->(Recno()) .and.  AllTrim(VS3->VS3_CODITE) <> AllTrim(_cCodItem) .and.;
 				AllTrim(VS3->VS3_GRUITE) <> AllTrim(_cGrupoItem)
 				VS3->(DbSetOrder(2)) //VS3_FILIAL+VS3_NUMORC+VS3_GRUITE+VS3_CODITE+VS3_SEQUEN
 				If !VS3->(DbSeek(XFilial("VS3")+_cNumOrc+_cGrupoItem+_cCodItem))                                                                                                          
-					Aadd(_aObs, "Não Localizado item "+_cGrupoItem+"-"+AllTrim(_cCodItem)+" do orçamento "+_cNumOrc+" para clonagem  entrar em contato ADM Sistemas !")
+					Aadd(_aObs, "Nao Localizado item "+_cGrupoItem+"-"+AllTrim(_cCodItem)+" do orcamento "+_cNumOrc+" para clonagem  entrar em contato ADM Sistemas !")
 					_lRet := .F.
 					Break
 				Endif	
 				_nRegVS3 := VS3->(Recno())
 			Endif
 			If _nRegVS3 == 0
-				Aadd(_aObs, "Não Localizado tegistro do item "+_cGrupoItem+"-"+AllTrim(_cCodItem)+" do orçamento "+_cNumOrc+" para clonagem  entrar em contato ADM Sistemas !")
+				Aadd(_aObs, "Nao Localizado registro do item "+_cGrupoItem+"-"+AllTrim(_cCodItem)+" do orcamento "+_cNumOrc+" para clonagem  entrar em contato ADM Sistemas !")
 				_lRet := .F.
 				Break
 			Endif	
@@ -548,9 +556,9 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 			_nQtdeProd	:= _nQtdeItem
 			//CONFORME ALINHADO COM ZÉ SERA UTILIZADO PARA VALOR UNITARIO O DA TABELA DA1
 			_nValorUnit	:= U_XOFUNVTB( _cCliente, _cLoja, _cCodItem /*VS3->VS3_CODITE*/)
-			//Caso não encontre tabela aborto processo
+			//Caso nao encontre tabela aborto processo
 			If _nValorUnit <= 0
-				Aadd(_aObsVS3,"Não encontrado tabela de preço para o item " +AllTrim(_cCodItem)+ " para efetuar clonagem do item orçamento, valor ficara zerado "+CRLF)
+				Aadd(_aObsVS3,"Nao encontrado tabela de preco para o item " +AllTrim(_cCodItem)+ " para efetuar clonagem do item orcamento, valor ficara zerado "+CRLF)
 				_nValorUnit := 0 //VS3->VS3_VALPEC
 			EndIf
 			If _nValorUnit > 0 .and. _nQtdeProd > 0
@@ -558,25 +566,28 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 			Else
 				_nTotal		:= 0
 			Endif	
-			//para garantir que seja passado somente de um orçamento (ainda não esta para multiplos orçamentos)
-			If VS3->VS3_NUMORC <> _cNumOrc
-				Aadd(_aObs, "Orçamento para o item "+AllTrim(_cCodItem)+" esta com numeração diferente, orçamento inicial "+_cNumOrc+" orçamento item "+VS3->VS3_NUMORC+" !")
+			//para garantir que seja passado somente de um orcamento (ainda nao esta para multiplos orcamentos)
+			//Nicolas 19/02/2024 - GAP098.
+			//Conforme alinhado com Juarez - Itens para gerar BO, de orc diferentes, entram na validacao e nao geram BO.
+			//If VS3->VS3_NUMORC <> _cNumOrc 
+			If VS1->VS1_NUMORC <> _cNumOrc
+				Aadd(_aObs, "Orcamento para o item "+AllTrim(_cCodItem)+" esta com numeracao diferente, orcamento inicial "+_cNumOrc+" orcamento item "+VS3->VS3_NUMORC+" !")
 				_lRet := .F.
 				Break
 			EndIf
 			If _lApagaIT 
 				Aadd(_aRegVS3Del,VS3->(Recno()))
 			Endif
-			//caso não esteja informado o novo orçamento
+			//caso nao esteja informado o novo orcamento
 			If Empty(_cOrcNovo)	
 				_cOrcNovo 		:= VS1->(GetSXENum("VS1","VS1_NUMORC"))
 			Endif
-			//observações que podem ter sido mandadas para os itens
+			//observacões que podem ter sido mandadas para os itens
 			_cNumSeq 	:= Soma1(_cNumSeq)
 			_aItem 		:= {}
 			For _nPos := 1 To Len(_aEstruVS3)
 				_cCampo :=  AllTrim(_aEstruVS3[_nPos,1])
-				//caso não localizou o campo foi enciado campo novo	
+				//caso nao localizou o campo foi enciado campo novo	
 				If _cCampo $ "VS3_NUMORC"
 					_xValor := _cOrcNovo
 				ElseIf _cCampo $ "VS3_LOCAL"
@@ -588,10 +599,12 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 					Endif	
 					//DAC 07/03/2023
 					//Conforme alinhado com Zé quando BO o armazém tem que ser 01
-					//No processo da onda no armazém 11 esta gerando BO com local 11
-					If _lXBO .And. AllTrim(_xValor) <> "01"
-						_xValor := "01"
-					Endif
+					//No processo da onda no armazém 11 esta gerando BO com local 11 
+					//Nicolas 10/01/2024 
+					//Conforme alinhado com Juarez o armazém do BO deve ser conforme o orcamento original.
+					//If _lXBO .And. AllTrim(_xValor) <> "01"
+					//	_xValor := "01"
+					//Endif
 				ElseIf _cCampo $ "VS3_OPER"  
 					If Empty(_cOper)
 						_xValor := U_zTpOper( _cCliente, _cLoja, _cTipoPed )	
@@ -624,7 +637,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 					_cCodTes 	:= MaTesInt(2,_cOper, _cCliente, _cLoja,"C",_cCodItem,/*"VS3_CODTES"*/)
 					If Empty(_cCodTes) .and. !Empty(VS3->VS3_CODTES)
 						_cCodTes := VS3->VS3_CODTES
-						Aadd(_aObsVS3,"Não encontrado TES para o item " +AllTrim(_cCodItem)+ " para efetuar clonagem do item orçamento, assumido a TES de Origem "+CRLF)
+						Aadd(_aObsVS3,"Nao encontrado TES para o item " +AllTrim(_cCodItem)+ " para efetuar clonagem do item orcamento, assumido a TES de Origem "+CRLF)
 					Endif
 					_xValor := _cCodTes
 					//EndIf	
@@ -675,7 +688,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 					If Empty(_xValor)
 						_xValor := VS3->VS3_CODITE
 					EndIf
-				//Caso tenha sido mandado registro que não esteja contemplado acima	
+				//Caso tenha sido mandado registro que nao esteja contemplado acima	
 				ElseIf (_nPosCPo := Ascan(_aOrc[_nCount],{|x| AllTrim(x[1]) == _cCampo})) 	> 0	
 					_xValor := _aOrc[_nCount,_nPosCPo,2]
 				ElseIf Len(_aCpoVazio) > 0 .And. Ascan(_aCpoVazio, AllTrim(_aEstruVS3[_nPos,1])) > 0 //Caso seja vazio 
@@ -686,13 +699,13 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 					ElseIf _aEstruVS3[_nPos,2] == "C"  
 						_xValor := ""
 					EndIf
-				Else	//a importancia de estar posicionado no registro original VS3 é que se não tratado na função ira gravar o que esta no registro original
+				Else	//a importancia de estar posicionado no registro original VS3 é que se nao tratado na funcao ira gravar o que esta no registro original
 					_xValor	:= VS3->(FieldGet(FieldPos(_aEstruVS3[_nPos,1])))
 				EndIf	
 				Aadd(_aItem, _xValor )
 			Next _nPos
 			Aadd( _aVS3,_aItem)  
-			//Gravar no Produto principal o numero do desmembramento conforme solicitação ZR
+			//Gravar no Produto principal o numero do desmembramento conforme solicitacao ZR
 			If Empty(VS3->VS3_XDESMB)	
 				VS3->(RecLock("VS3",.F.))
 				VS3->VS3_XDESMB := _cNumOrc
@@ -700,7 +713,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 			Endif	
 		Next _nCount
 		If Len(_aVS3) == 0
-			Aadd(_aObs, "Não carregado campos relativo aos itens para o orçamento "+_cNumOrc+" para efetuar clonagem,  entrar em contato ADM Sistemas !")
+			Aadd(_aObs, "Nao carregado campos relativo aos itens para o orcamento "+_cNumOrc+" para efetuar clonagem,  entrar em contato ADM Sistemas !")
 			_lRet := .F.
 			Break
 		Endif
@@ -710,7 +723,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 		For _nPos := 1 To Len(_aObs)
 			_cObs += Upper( _aObs[_nPos] ) //+ CRLF
 		Next
-		//Volto _nCount para 1 ter as informações principais
+		//Volto _nCount para 1 ter as informacões principais
 		_nCount  := 1
 		For _nPos := 1 To Len(_aEstruVS1)
 			_cCampo :=  AllTrim(_aEstruVS1[_nPos,1])
@@ -720,7 +733,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 				_xValor := _cObs
 			ElseIf _cCampo $ "VS1_STATUS" 
 				_xValor := _cStatus
-			//Caso tenha sido enviado para a geração do backorder atualizar o campo XBO	com indicação de Sim (S)
+			//Caso tenha sido enviado para a geracao do backorder atualizar o campo XBO	com indicacao de Sim (S)
 			ElseIf _cCampo $ "VS1_XBO" .and.  _lXBO //Len(_aBackOrder) > 0
 				_xValor := "S" 
 			ElseIf _cCampo $ "VS1_XBO" .and.  !_lXBO //Len(_aBackOrder) == 0
@@ -770,17 +783,19 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 			Aadd(_aVS1, _xValor)
 		Next	
 		If Len(_aVS1) == 0
-			Aadd(_aObs, "Não carregado para o orçamento "+_cNumOrc+" para efetuar clonagem,  entrar em contato ADM Sistemas !")
+			Aadd(_aObs, "Nao carregado para o orcamento "+_cNumOrc+" para efetuar clonagem,  entrar em contato ADM Sistemas !")
 			_lRet := .F.
 			Break
 		Endif
 
 		//Atualizar as bases
 		RecLock("VS1",.T.)
-		For _nPos := 1 To Len(_aEstruVS1)
-			VS1->(FieldPut(_nPos, _aVS1[_nPos]))
-		Next	
-		VS1->VS1_OBSAGL := Upper(_cObs)
+			For _nPos := 1 To Len(_aEstruVS1)
+				VS1->(FieldPut(_nPos, _aVS1[_nPos]))
+			Next	
+			VS1->VS1_OBSAGL := Upper(_cObs)
+			VS1->VS1_DATALT := Date()
+			VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
 		VS1->(MsUnlock())
 		VS1->(ConfirmSx8())
 		//Atualizar item produto
@@ -806,7 +821,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 
 	If _nRegVS1 > 0
 		VS1->(DbGoto(_nRegVS1))  //retorno o VS1 posicionado na pesquisa anterior
-	ElseIf _nRegVS1Pos > 0  //caso não localize reposiciona no VS1 ao entrar na funcionalidade
+	ElseIf _nRegVS1Pos > 0  //caso nao localize reposiciona no VS1 ao entrar na funcionalidade
 		VS1->(DbGoto(_nRegVS1Pos))  //retorno o VS1 posicionado na pesquisa anterior
 	Else
 		_cObs 	:= "*** PROBLEMAS PARA CLONAGEM DE ORÇAMENTO "+_cNumOrc+If(!Empty(_cAglutina)," REFERENTE AO PROCESSO AGLUTINAÇÃO NR. "+_cAglutina,"") + CRLF
@@ -814,36 +829,38 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 			_cObs += Upper(_aObs[_nPos])+ CRLF
 		Next
 		If _lMsg 
-			MSGINFO( _cObs, "[ZEPECFPP8 - XAVLITVS3Clonar] - Atenção" )
+			MSGINFO( _cObs, "[ZEPECFPP8 - XAVLITVS3Clonar] - Atencao" )
 		Endif
 		ConOut(_cObs+" [XAVLITVS3Clonar]" )
 		Return .F.
 	Endif
 
-	//Caso seja uma backorder gravar no original as informações de bak
+	//Caso seja uma backorder gravar no original as informacões de bak
 	If _lBackOrder
 		Aadd(_aObs, "BACKORDER ORC. " + _cOrcNovo +" FILIAL "+If(_lXBO .and. !Empty(_cFilTransf),_cFilTransf,_cFilAtual))  //VS1->VS1_NUMORC
 	Endif
 	VS1->(RecLock("VS1",.F.))
-	_cObs 	:= "*** CLONAGEM DE ORÇAMENTO "+_cNumOrc+If(!Empty(_cAglutina)," REFERENTE AO PROCESSO AGLUTINAÇÃO NR. "+_cAglutina,"") + CRLF
-	For _nPos := 1 To Len(_aObs)
-		_cObs += Upper(_aObs[_nPos])+ CRLF
-	Next
-	VS1->VS1_OBSAGL := Upper(_cObs) +CRLF+ VS1->VS1_OBSAGL
+		_cObs 	:= "*** CLONAGEM DE ORÇAMENTO "+_cNumOrc+If(!Empty(_cAglutina)," REFERENTE AO PROCESSO AGLUTINAÇÃO NR. "+_cAglutina,"") + CRLF
+		For _nPos := 1 To Len(_aObs)
+			_cObs += Upper(_aObs[_nPos])+ CRLF
+		Next
+		VS1->VS1_OBSAGL := Upper(_cObs) +CRLF+ VS1->VS1_OBSAGL
+		VS1->VS1_DATALT := Date()
+		VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
 	VS1->(MsUnlock())
 	If _lRet .And. Len(_aRegVS3Del) > 0
 		For _nPos := 1 To Len(_aRegVS3Del)
 			VS3->(DbGoto(_aRegVS3Del[_nPos]))
 			VS3->(RecLock("VS3",.F.))
 			_cObs 	:= "REFERENTE AO PROCESSO AGLUTINAÇÃO NR. "+_cAglutina + CRLF
-			_cObs	+= "REGISTRO EXCLUÝDO NO PROCESSO DE CLONAGEM DO ITEM "+AllTrim(VS3->VS3_CODITE)+" EM "+DtoC(Date())+" "+Time()	
+			_cObs	+= "REGISTRO EXCLUIDO NO PROCESSO DE CLONAGEM DO ITEM "+AllTrim(VS3->VS3_CODITE)+" EM "+DtoC(Date())+" "+Time()	
 			VS3->VS3_OBSAGL	:= Upper(_cObs) +CRLF+ VS3->VS3_OBSAGL
-			//Não zerar causara erros somente apagar
+			//nao zerar causara erros somente apagar
 			VS3->(DbDelete())
 			VS3->(MsUnlock())
 		Next _nPos
 	EndIf
-	//no final ajustar orçamento original
+	//no final ajustar orcamento original
 	If _lRet
 		StartJob("U_XFUNIPOSTO",GetEnvServer(),lWait,VS1->VS1_NUMORC, cEmpAnt, cFilAnt, .T. /*_lJob*/)
 		//U_XFUNIPOSTO(VS1->VS1_NUMORC, cEmpAnt, cFilAnt, .T. /*_lJob*/)
@@ -852,17 +869,17 @@ Return _lRet
 
 //retornar o campo obrigatório
 /*/{Protheus.doc} XCLONEOR
-Funcionalidade responsavel retornar o campo obrigatório ao qual estão em Array verifica se são ou não obrigatórios
+Funcionalidade responsavel retornar o campo obrigatório ao qual estao em Array verifica se sao ou nao obrigatórios
 @author 	DAC-Denilso
 @since 		27/07/2022
 @version 	undefined
-@param 		_aOrc 			- Array contendo informações do orçamento para clonar 
-			_aObrigatorio	- Array com informações de campos obrigatórios para validar com _aORC
+@param 		_aOrc 			- Array contendo informacões do orcamento para clonar 
+			_aObrigatorio	- Array com informacões de campos obrigatórios para validar com _aORC
 @project    PEC007
 @type 		user function
 @obs 		Revitalizado processo para gerar backorder de KIT e outros
 @menu       Nao Informado
-@return		_aObsRet 		- Array com campos que não foram preenchidos caso obrigatório, não tendo volta vazio
+@return		_aObsRet 		- Array com campos que nao foram preenchidos caso obrigatório, nao tendo volta vazio
 @history    
 /*/
 Static Function XCLONAOBRigatorio(_aOrc, _aObrigatorio )
@@ -889,19 +906,19 @@ Static Function XCLONAOBRigatorio(_aOrc, _aObrigatorio )
 				_cCampo 	:= AllTrim(_aOrc[_nPos,_nCount,1])
 				_xConteudo	:= _aOrc[_nPos,_nCount,2]
 				_nPosCpo 	:= Ascan(_aObrigatorio,{|x| x[1] == _cCampo})
-				If _nPosCpo == 0  //não validar caso não esteja preenchido como obrigatório
+				If _nPosCpo == 0  //nao validar caso nao esteja preenchido como obrigatório
 					Loop
 				Endif
 				If ValType(_xConteudo) == "N"
 					_lRet := _xConteudo > 0
 				ElseIf ValType(_xConteudo) == "A"
 					_lRet := Len(_xConteudo) > 0
-				ElseIf ValType(_xConteudo) == "L"  //lógico não validar
+				ElseIf ValType(_xConteudo) == "L"  //lógico nao validar
 					_lRet := .T.
 				Else 
 					_lRet := !Empty(_xConteudo)
 				Endif		
-				//caso não loclizou nenhuma inconsistência sair
+				//caso nao loclizou nenhuma inconsistencia sair
 				If _lRet
 					Loop
 				EndIf
@@ -955,77 +972,135 @@ User Function XOFUNVTB(_cCLi, _cLoja, _cCodItem, _lProcUF)
 	Local _cFormula		:= ""
 	Local _cCampo
 	Local _cFunFor
-
-	//indica que deve procurar a UF para verificação valores customizados DAC 18/04/2022
+	Local _Tipo         := " "
+	Local _cTabGaran    := SuperGetMV("CMV_PECTGA",.F.,"")
+	Local _cTabNorma    := SuperGetMV("CMV_PECTPR",.F.,"")
+	Local _cTabPreco	:= ""
+	
+	//indica que deve procurar a UF para verificacao valores customizados DAC 18/04/2022
 	Default _lProcUF := .T. 
-
+    
+	//Verifica o tipo de pedido
 	Begin Sequence
-		//Acresentado validação de Memória JC informou que algumas funcionalidades chamam variavel DAC 06/10/2022 
-		If Type("M->VS3_FORMUL") == "C" .And.  FWIsInCallStack("OFIXA011") .And. !(FWIsInCallStack("U_ZPECF008"))
-			_cFormula  	:= M->VS3_FORMUL 
+		
+		If Type("M->VS1_XTPPED") == "C" 
+			_cTipoPed := M->VS1_XTPPED
 		else
-			_cFormula 	:= VS3->VS3_FORMUL 
-		EndIF
-		//Valido Cóigo de Produto se veio preenchido DAC 06/10/2022
-		If Empty(_cCodProd)
-			If Type("M->VS3_CODITE") == "C" .And.  FWIsInCallStack("OFIXA011") .And. !(FWIsInCallStack("U_ZPECF008"))
-				_cCodProd := M->VS3_CODITE
-			Else
-				_cCodProd := VS3->VS3_CODITE
-			Endif	
+			_cTipoPed := VS1->VS1_XTPPED
+		endIf
+		
+		if Type("M->VS1_XTABPR") == "C" 
+			_cTabPreco := M->VS1_XTABPR
+		else
+			_cTabPreco := VS1->VS1_XTABPR
 		EndIf
-		//verificação do FORMULA	
-		If _cFormula <> '000001'
-			DbSelectArea("VS3")
-			//VS3->(DbSetOrder(1))  //VS3_FILIAL+VS3_NUMORC
-			//VS3->(dbSeek(xFilial("VS3")+VS1->VS1_NUMORC))
-			DbSelectArea("VEG")
-			VEG->(DbSetOrder(1))  //VEG_FILIAL+VEG_CODIGO
-			If !VEG->(dbSeek(xFilial("VEG")+_cFormula))
-				Break
-			EndIf	
-			
-			DbSelectArea("SB1")
-			SB1->(DbSetOrder(1))  //B1_FILIAL+B1_COD
-			//SB1->(dbSeek(xFilial("SB1")+VS3->VS3_CODITE))  //Alterado pode vie por variaveis de memória DAC 06/10/2022    
-			SB1->(dbSeek(xFilial("SB1")+_cCodProd))     
-			If Substr(VEG->VEG_FORMUL,1,5) = "SB1->"
-			_nValTab  :=  &(VEG->VEG_FORMUL)    
-			ElseIf Substr(VEG->VEG_FORMUL,1,5) = "EXECB"  
-				_cFunFor := AllTrim(VEG->VEG_FORMUL)
-			_nValTab  := &_cFunFor
-			Else
-				_cFunFor := AllTrim(VEG->VEG_FORMUL)
-			_nValTab  := &_cFunFor
-			Endif
-			//Controlar para que a função não retorne nada diferente de valor DAC 28/05/2022
-			If ValType(_nValTab) <> "N"
-				_nValTab := 0 
-				Break
-			Endif
-			Break
-		EndIf
-		//Caso a formula seja igual a 000001
-		BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
-			SELECT 	DA1.R_E_C_N_O_ AS NREGDA1,
-					SA1.A1_EST
-			FROM  %Table:DA1% DA1
-			JOIN  %Table:SA1% SA1 
-				ON	SA1.A1_FILIAL  	= %xFilial:SA1%
-				AND SA1.A1_COD  	= %Exp:_cCLi%
-				AND SA1.A1_LOJA 	= %Exp:_cLoja%
-				AND SA1.%notDel%
-			JOIN %Table:DA0% DA0 
-				ON	DA0.DA0_FILIAL  = %xFilial:DA0%
-				AND DA0.DA0_ATIVO	= %Exp:_cAtivo%
-				AND %Exp:_cData% BETWEEN DA0.DA0_DATDE AND DA0.DA0_DATATE
-				AND DA0.%notDel%
-			WHERE 	DA1.DA1_FILIAL  = %xFilial:DA1% 
-				AND DA1.DA1_CODTAB  = DA0.DA0_CODTAB
-				AND DA1.DA1_CODPRO 	= %Exp:_cCodProd%
-				AND DA1.%notDel%
-		EndSQL	
 
+		_Tipo := U_zTpPed( _cTipoPed )
+
+    	IF _cTipoPed <> _Tipo
+			
+			If Empty(_cTabPreco)
+				_cTabPreco := _cTabNorma
+			endIf
+			//Acresentado validacao de Memória JC informou que algumas funcionalidades chamam variavel DAC 06/10/2022 
+			If Type("M->VS3_FORMUL") == "C" .And.  FWIsInCallStack("OFIXA011") .And. !(FWIsInCallStack("U_ZPECF008"))
+				_cFormula  	:= M->VS3_FORMUL 
+			else
+				_cFormula 	:= VS3->VS3_FORMUL 
+			EndIF
+			//Valido Cóigo de Produto se veio preenchido DAC 06/10/2022
+			If Empty(_cCodProd)
+				If Type("M->VS3_CODITE") == "C" .And.  FWIsInCallStack("OFIXA011") .And. !(FWIsInCallStack("U_ZPECF008"))
+					_cCodProd := M->VS3_CODITE
+				Else
+					_cCodProd := VS3->VS3_CODITE
+				Endif	
+			EndIf
+			//verificacao do FORMULA	
+			If _cFormula <> '000001'
+				DbSelectArea("VS3")
+				//VS3->(DbSetOrder(1))  //VS3_FILIAL+VS3_NUMORC
+				//VS3->(dbSeek(xFilial("VS3")+VS1->VS1_NUMORC))
+				DbSelectArea("VEG")
+				VEG->(DbSetOrder(1))  //VEG_FILIAL+VEG_CODIGO
+				If !VEG->(dbSeek(xFilial("VEG")+_cFormula))
+					Break
+				EndIf	
+				
+				DbSelectArea("SB1")
+				SB1->(DbSetOrder(1))  //B1_FILIAL+B1_COD
+				//SB1->(dbSeek(xFilial("SB1")+VS3->VS3_CODITE))  //Alterado pode vie por variaveis de memória DAC 06/10/2022    
+				SB1->(dbSeek(xFilial("SB1")+_cCodProd))     
+				If Substr(VEG->VEG_FORMUL,1,5) = "SB1->"
+					_nValTab  :=  &(VEG->VEG_FORMUL)    
+				ElseIf Substr(VEG->VEG_FORMUL,1,5) = "EXECB"  
+					_cFunFor := AllTrim(VEG->VEG_FORMUL)
+					_nValTab  := &_cFunFor
+				Else
+					_cFunFor := AllTrim(VEG->VEG_FORMUL)
+					_nValTab  := &_cFunFor
+				Endif
+				//Controlar para que a funcao nao retorne nada diferente de valor DAC 28/05/2022
+				If ValType(_nValTab) <> "N"
+					_nValTab := 0 
+					Break
+				Endif
+				Break
+			EndIf
+		Else
+			if Empty(_cTabPreco)
+				_cTabPreco := _cTabGaran
+			EndIf
+		EndIF
+			
+		IF !EMPTY(_cTabPreco )
+			//Caso a formula seja igual a 000001
+			BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
+				SELECT 	DA1.R_E_C_N_O_ AS NREGDA1,
+						SA1.A1_EST
+				FROM  %Table:DA1% DA1
+				JOIN  %Table:SA1% SA1 
+					ON	SA1.A1_FILIAL  	= %xFilial:SA1%
+					AND SA1.A1_COD  	= %Exp:_cCLi%
+					AND SA1.A1_LOJA 	= %Exp:_cLoja%
+					AND SA1.%notDel%
+				JOIN %Table:DA0% DA0 
+					ON	DA0.DA0_FILIAL  = %xFilial:DA0%
+					AND DA0.DA0_CODTAB  = %Exp:_cTabPreco%
+					AND DA0.DA0_ATIVO	= %Exp:_cAtivo%
+					AND %Exp:_cData% BETWEEN DA0.DA0_DATDE AND DA0.DA0_DATATE
+					AND DA0.%notDel%
+				WHERE 	DA1.DA1_FILIAL  = %xFilial:DA1% 
+					AND DA1.DA1_CODTAB  = DA0.DA0_CODTAB
+					AND DA1.DA1_CODPRO 	= %Exp:_cCodProd%
+					AND DA1.%notDel%
+					ORDER BY %Order:DA1%
+			EndSQL	
+		
+		Else
+			
+			BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
+				SELECT 	DA1.R_E_C_N_O_ AS NREGDA1,
+						SA1.A1_EST
+				FROM  %Table:DA1% DA1
+				JOIN  %Table:SA1% SA1 
+					ON	SA1.A1_FILIAL  	= %xFilial:SA1%
+					AND SA1.A1_COD  	= %Exp:_cCLi%
+					AND SA1.A1_LOJA 	= %Exp:_cLoja%
+					AND SA1.%notDel%
+				JOIN %Table:DA0% DA0 
+					ON	DA0.DA0_FILIAL  = %xFilial:DA0%
+					AND DA0.DA0_ATIVO	= %Exp:_cAtivo%
+					AND %Exp:_cData% BETWEEN DA0.DA0_DATDE AND DA0.DA0_DATATE
+					AND DA0.%notDel%
+				WHERE 	DA1.DA1_FILIAL  = %xFilial:DA1% 
+					AND DA1.DA1_CODTAB  = DA0.DA0_CODTAB
+					AND DA1.DA1_CODPRO 	= %Exp:_cCodProd%
+					AND DA1.%notDel%
+					ORDER BY %Order:DA1%
+			EndSQL	
+		EndIF
+		
 		If (_cAliasPesq)->(!Eof()) .and. (_cAliasPesq)->NREGDA1 > 0
 			DA1->(DbGoto((_cAliasPesq)->NREGDA1))
 			If _lProcUF
@@ -1034,17 +1109,25 @@ User Function XOFUNVTB(_cCLi, _cLoja, _cCodItem, _lProcUF)
 			Else
 				_nValTab 	:= DA1->DA1_PRCVEN	
 			EndIf	
+		Else
+			_nValTab 	:= iif( SB1->B1_CUSTD > 0 , SB1->B1_CUSTD , 0 )	
 		EndIf
 
+		//ELSE
+		//	_nValTab 	:= iif( SB1->B1_CUSTD > 0 , SB1->B1_CUSTD , 1 )	
+		//ENDIF
+	
 	End Sequence
+	
 	If Select((_cAliasPesq)) <> 0
 		(_cAliasPesq)->(DbCloseArea())
 		Ferase(_cAliasPesq+GetDBExtension())
 	Endif 
+
 Return _nValTab
 
 /*/{Protheus.doc} XFASEORC
-Responsável por verificar a Fase que esta sendo enviada analisando a mesma
+Responsavel por verificar a Fase que esta sendo enviada analisando a mesma
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	undefined
@@ -1054,97 +1137,99 @@ Responsável por verificar a Fase que esta sendo enviada analisando a mesma
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
 @type 		user function
 @menu       Nao Informado
-@return		_cMsg - Msg da validação
+@return		_cMsg - Msg da validacao
 @history    
 @type 		user function
-@ Obs		Deverá ser enviada uma fase para ser validada caso não tenha alteração será mantida a mesma fase, 
-			caso seja uma liberação de fase ex. esta validando a fase do orçamento que esta em 3 verificou que 
-			foi liberado voltara para a fase 0 para dar prosseguimento ao processo, caso não esteja liberado mantera a fase 3.
-			Também passara para a fase 3 ou 2 após a validação e assim por diante 
+@ Obs		Devera ser enviada uma fase para ser validada caso nao tenha alteracao sera mantida a mesma fase, 
+			caso seja uma liberacao de fase ex. esta validando a fase do orcamento que esta em 3 verificou que 
+			foi liberado voltara para a fase 0 para dar prosseguimento ao processo, caso nao esteja liberado mantera a fase 3.
+			Também passara para a fase 3 ou 2 após a validacao e assim por diante 
 			Tem que estar posicionado no VS1
 /*/
 User Function XFASEORC(_cFase, _cGrupo, _cCodPro, _nLimAvalia)
-Local _cMsg			:= ""
-Local _cTpOperPed   := ""
-Local _aMsg			:= {}
-Local _cFaseRet		:= VS1->VS1_STATUS
-Local _nRegVS1		:= VS1->(Recno())
-Local _cFaseSepara 	:= Alltrim(GetNewPar("MV_MIL0095","4"))  //Fase conferencia da Separação
-Local _nPos
+	Local _cMsg			:= ""
+	Local _cTpOperPed   := ""
+	Local _aMsg			:= {}
+	Local _cFaseRet		:= VS1->VS1_STATUS
+	Local _nRegVS1		:= VS1->(Recno())
+	Local _cFaseSepara 	:= Alltrim(GetNewPar("MV_MIL0095","4"))  //Fase conferencia da Separacao
+	Local _nPos
 
-Default _cGrupo 	:= ""
-Default _cCodPro	:= ""
-Default _nLimAvalia	:= 0
+	Default _cGrupo 	:= ""
+	Default _cCodPro	:= ""
+	Default _nLimAvalia	:= 0
 
-Begin Sequence
-	//esta variavel é utilizada em algumas funções caso seja função que nao preve a mesma criara para não dar erro
-	//If Type("_aMensAglu") <> "A"   
-	//	Private _aMensAglu := {}
-	//EndIf
-	_cNumOrc 	:= VS1->VS1_NUMORC
-	If VS1->VS1_STATUS == "X" // ORCAMENTO FECHADO
-		_cMsg	:= "Orçamento Fechado !"
-		Break
-	EndIf	
-	If VS1->VS1_STATUS == "C" // ORCAMENTO CANCELADO
-		_cMsg	:= "Orçamento cancelado !"
-		Break
-	EndIf
-	If VS1->VS1_STATUS == "A" // ORCAMENTO AGLUTINADO
-		_cMsg	:= "Orçamento agrupado no orçamento "+VS1_XUSUGL+" !"
-		Break
-	Endif
-	If VS1->VS1_TIPORC == "3"	//1=Orcamento Pecas;2=Orcamento Oficina;3=Transferência
-		_cMsg 	:= "Orçamento de Transferência, não será processado !"
-		Break
-	EndIf
-	If VS1->VS1_STATUS == _cFaseSepara // ORCAMENTO SEPARAÇÃO
-		_cMsg	:= "Orçamento ja esta em separação !"
-		Break
-	Endif
-	If  VS1->VS1_STATUS == "F" // LIBERADO PARA FATURAMENTO
-		_cMsg	:= "Orçamento ja esta liberado para faturamento !"
-		Break
-	Endif	
-	If _cFase == "2" // MARGEM DE LUCRO
-		_cFaseRet := XFASMARGEM(@_cMsg)
-		Break
-	Endif
-	VS1->(DbGoto(_nRegVS1))  //reposicionar VS1 DAC 20/06/2022	
-	If _cFase == "3" // LIMITE DE CREDITO
-		//Encontrar tipo de operação
-		_cTpOperPed := XLOCTPOPPE("VS3", VS1->VS1_NUMORC)  	
-		_cFaseRet := U_XFASLIMCRE( "VS1", VS1->VS1_CLIFAT, VS1->VS1_NUMORC, VS1->VS1_VTOTNF, _cTpOperPed, VS1->VS1_FORPAG, VS1->VS1_STATUS, @_nLimAvalia, @_aMsg)
-		If Len(_aMsg) > 0
-			_cMsg	:= ""
-			For _nPos := 1 To Len(_aMsg)
-				_cMsg += Upper(_aMsg[_nPos]) + CRLF
-			Next _nPos
+	Begin Sequence
+		//esta variavel é utilizada em algumas funcões caso seja funcao que nao preve a mesma criara para nao dar erro
+		//If Type("_aMensAglu") <> "A"   
+		//	Private _aMensAglu := {}
+		//EndIf
+		_cNumOrc 	:= VS1->VS1_NUMORC
+		If VS1->VS1_STATUS == "X" // ORCAMENTO FECHADO
+			_cMsg	:= "orcamento Fechado !"
+			Break
+		EndIf	
+		If VS1->VS1_STATUS == "C" // ORCAMENTO CANCELADO
+			_cMsg	:= "orcamento cancelado !"
+			Break
 		EndIf
+		If VS1->VS1_STATUS == "A" // ORCAMENTO AGLUTINADO
+			_cMsg	:= "orcamento agrupado no orcamento "+VS1_XUSUGL+" !"
+			Break
+		Endif
+		If VS1->VS1_TIPORC == "3"	//1=Orcamento Pecas;2=Orcamento Oficina;3=Transferencia
+			_cMsg 	:= "orcamento de Transferencia, nao sera processado !"
+			Break
+		EndIf
+		If VS1->VS1_STATUS == _cFaseSepara // ORCAMENTO SEPARAÇÃO
+			_cMsg	:= "orcamento ja esta em separacao !"
+			Break
+		Endif
+		If  VS1->VS1_STATUS == "F" // LIBERADO PARA FATURAMENTO
+			_cMsg	:= "orcamento ja esta liberado para faturamento !"
+			Break
+		Endif	
+		If _cFase == "2" // MARGEM DE LUCRO
+			_cFaseRet := XFASMARGEM(@_cMsg)
+			Break
+		Endif
+		VS1->(DbGoto(_nRegVS1))  //reposicionar VS1 DAC 20/06/2022	
+		If _cFase == "3" // LIMITE DE CREDITO
+			//Encontrar tipo de operacao
+			_cTpOperPed := XLOCTPOPPE("VS3", VS1->VS1_NUMORC)  	
+			_cFaseRet := U_XFASLIMCRE( "VS1", VS1->VS1_CLIFAT, VS1->VS1_NUMORC, VS1->VS1_VTOTNF, _cTpOperPed, VS1->VS1_FORPAG, VS1->VS1_STATUS, @_nLimAvalia, @_aMsg)
+			If Len(_aMsg) > 0
+				_cMsg	:= ""
+				For _nPos := 1 To Len(_aMsg)
+					_cMsg += Upper(_aMsg[_nPos]) + CRLF
+				Next _nPos
+			EndIf
 
-		Break
+			Break
+		EndIf
+		VS1->(DbGoto(_nRegVS1))  //reposicionar VS1 DAC 20/06/2022	
+		If _cFase == "4" // Separacao conferencia
+			_cFaseRet := XFASSEPARA(@_cMsg)
+			Break
+		EndIf
+	End Sequence
+	If !Empty(_cFaseRet) .And. _cFaseRet <> VS1->VS1_STATUS  //adcionar nas msg
+		If VS1->(RecLock("VS1",.F.))	
+			VS1->VS1_STATUS := _cFaseRet
+			VS1->VS1_DATALT := Date()
+			VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
+			VS1->(MsUnLock())
+		EndIf
 	EndIf
-	VS1->(DbGoto(_nRegVS1))  //reposicionar VS1 DAC 20/06/2022	
-	If _cFase == "4" // Separação conferência
-		_cFaseRet := XFASSEPARA(@_cMsg)
-		Break
-	EndIf
-End Sequence
-If !Empty(_cFaseRet) .And. _cFaseRet <> VS1->VS1_STATUS  //adcionar nas msg
-	If VS1->(RecLock("VS1",.F.))	
-		VS1->VS1_STATUS := _cFaseRet
-		VS1->(MsUnLock())
-	EndIf
-EndIf
-//incluo para retorno as msgs de retorno serão array
-If !Empty(_cMsg) .and. Type("_aMensAglu") == "A"
-	Aadd(_aMensAglu,_cMsg)
-EndIf	
+	//incluo para retorno as msgs de retorno serao array
+	If !Empty(_cMsg) .and. Type("_aMensAglu") == "A"
+		Aadd(_aMensAglu,_cMsg)
+	EndIf	
 Return _cFaseRet
 
 
 /*/{Protheus.doc} XFASMARGEM
-Responsável por validar a Margem de Lucro FASE 2
+Responsavel por validar a Margem de Lucro FASE 2
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	undefined
@@ -1157,7 +1242,7 @@ Responsável por validar a Margem de Lucro FASE 2
 @menu       Nao Informado
 @return		_cFaseRet - Fase atualizada
 @history    
-@ Obs		Deverá ser enviada fase  e validara e verificara se o mesmo esta ou não na fase 2 retornando a fase correta
+@ Obs		Devera ser enviada fase  e validara e verificara se o mesmo esta ou nao na fase 2 retornando a fase correta
 /*/
 Static Function XFASMARGEM(_cMsg)
 Local _cAliasPesq	:= GetNextAlias()   
@@ -1176,19 +1261,19 @@ Local _lRet
 Private nPercMin   := 0
 
 Begin Sequence
-	//possibilidade de um parametro para verificar se deve bloquear todos os orçamentos quando um só não atende a margem
+	//possibilidade de um parametro para verificar se deve bloquear todos os orcamentos quando um só nao atende a margem
 	//possibilidade de desmenbrar
 	If !Empty(VS1->VS1_NUMLIB)
-		//Cabeçalho da Liberação Venda  
-		//caso esteja preenchido data autorização poss liberar para "A"
+		//Cabecalho da Liberacao Venda  
+		//caso esteja preenchido data autorizacao poss liberar para "A"
 		If FM_SQL("SELECT COUNT(VS6.R_E_C_N_O_) RECVS6 FROM "+RetSQLName("VS6")+" VS6 WHERE VS6.VS6_FILIAL='"+xFilial("VS6")+"' AND VS6.VS6_DATAUT = '        '  AND VS6.D_E_L_E_T_ = ' ' AND VS6.VS6_NUMORC='"+VS1->VS1_NUMORC+"'") > 0
-			_cMsg 		:= "Orçamento possui indicaçao Liberação de Venda " +VS1->VS1_NUMLIB+ " não autorizada, MARGEM DE LUCRO !"
+			_cMsg 		:= "orcamento possui indicacao Liberacao de Venda " +VS1->VS1_NUMLIB+ " nao autorizada, MARGEM DE LUCRO !"
 			_cFaseRet 	:= "2"
 			lRet 		:= .F.
 			Break
-		Else	//pode liberar para faturamento existe liberação de vendas		
-			_cMsg 			:= "Orçamento com Liberação de Venda "+VS1->VS1_NUMLIB+" autorizada !"
-			If _cFaseRet	==	"2" //somente alterar a fase caso seja fase 2 caso contrario não
+		Else	//pode liberar para faturamento existe liberacao de vendas		
+			_cMsg 			:= "orcamento com Liberacao de Venda "+VS1->VS1_NUMLIB+" autorizada !"
+			If _cFaseRet	==	"2" //somente alterar a fase caso seja fase 2 caso contrario nao
 				lRet 		:= .T.
 				_cFaseRet 	:= "0"  //volto a margem 
 				Break
@@ -1196,7 +1281,7 @@ Begin Sequence
 		EndIf	
 	EndIf
 
-	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
 		SELECT 	VS3.R_E_C_N_O_ AS NREGVS3,
 				SB1.R_E_C_N_O_ AS NREGSB1,
 				SF4.R_E_C_N_O_ AS NREGSF4,
@@ -1223,9 +1308,9 @@ Begin Sequence
 			AND VS3.%notDel%
 		ORDER BY VS3.VS3_SEQUEN	   
 	EndSQL	
-	//caso não encontre os registros não mudara a fase
+	//caso nao encontre os registros nao mudara a fase
 	If (_cAliasPesq)->(Eof())
-		_cMsg := "Não encontrado itens referente a Margem de Lucro!"
+		_cMsg := "nao encontrado itens referente a Margem de Lucro!"
 		Break
 	EndIf
 	_cMsg := "" 
@@ -1238,7 +1323,7 @@ Begin Sequence
 							0,;							//05-_aRetDes[3] margem
 							0 }) 						//06-_nValPerm
 		If AllTrim((_cAliasPesq)->F4_OPEMOV) <> "05"
-			_cMsg	+= "TES "+(_cAliasPesq)->VS3_CODTES+" possui movimento de Operação Tipo de Faturamento diferente 5 na TES, não passara pela fase Margem de Lucro !"
+			_cMsg	+= "TES "+(_cAliasPesq)->VS3_CODTES+" possui movimento de Operacao Tipo de Faturamento diferente 5 na TES, nao passara pela fase Margem de Lucro !"
 			_cMsg	+= CRLF
 			(_cAliasPesq)->(DbSkip())
 			Loop
@@ -1298,16 +1383,16 @@ Begin Sequence
 		Endif
 		(_cAliasPesq)->(DbSkip())
 	EndDo	
-	//Caso ocorreu problemas com margem e ou desconto devverá grava VS6 e VS7
+	//Caso ocorreu problemas com margem e ou desconto devvera grava VS6 e VS7
 	If _lProbMargem .or. _lProbDesc
 		XFASMARV67(_aVS3Margem, _lProbMargem, _lProbDesc)
-		_cMsg 		+= "Orçamento com Bloqueio Margem de Lucro/ Desconto ! "
+		_cMsg 		+= "orcamento com Bloqueio Margem de Lucro/ Desconto ! "
 		_cMsg		+= CRLF
-		_cMsg		+= "Gravado dados para Liberação !"
+		_cMsg		+= "Gravado dados para Liberacao !"
 		_cFaseRet	:= "2"
-	Else //caso não verificar se esta com status 2 pois se tiver alguma divergencia não havera mais
-		_cMsg 		:= "Orçamento liberado sem Bloqueio Margem de Lucro !"
-		If _cFaseRet	==	"2" //somente alterar a fase caso seja fase 2 caso contrario não
+	Else //caso nao verificar se esta com status 2 pois se tiver alguma divergencia nao havera mais
+		_cMsg 		:= "orcamento liberado sem Bloqueio Margem de Lucro !"
+		If _cFaseRet	==	"2" //somente alterar a fase caso seja fase 2 caso contrario nao
 			_cFaseRet 	:= "0"  //volto a margem 
 		EndIf
 	EndIf
@@ -1319,7 +1404,7 @@ Endif
 Return _cFaseRet
 
 /*/{Protheus.doc} XFASMARV67
-Responsável por Gravar VS6 VS7 ref. Margem de Lucro FASE 2
+Responsavel por Gravar VS6 VS7 ref. Margem de Lucro FASE 2
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	undefined
@@ -1363,7 +1448,7 @@ Static Function XFASMARV67(_aVS3Margem, _lProbMargem, _lProbDesc)
 			VS3->(DBGoto(_aVS3Margem[_nPos,1]))
 			_lTemML 	:=  _aVS3Margem[_nPos,2]
 			_lTemDesc	:=	_aVS3Margem[_nPos,3]
-			//Caso não seja para enviar todos e não tenho divergencias com Margem  nem descontos pular 
+			//Caso nao seja para enviar todos e nao tenho divergencias com Margem  nem descontos pular 
 			If !_lVS7SemProb .and. !_lTemML .and. !_lTemDesc
 				Loop
 			EndIf
@@ -1383,18 +1468,20 @@ Static Function XFASMARV67(_aVS3Margem, _lProbMargem, _lProbDesc)
 			VS7->VS7_MARLUC := VS3->VS3_MARLUC
 			VS7->VS7_QTDITE := VS3->VS3_QTDITE
 			If VS7->(FieldPos("VS7_DIVERG")) > 0
-				VS7->VS7_DIVERG := If( !_lTemML .and. !_lTemDesc,"0","1") // Se o elemento do Array estiver com .F. é porque não houve Divergencia de Desconto ou Margem
+				VS7->VS7_DIVERG := If( !_lTemML .and. !_lTemDesc,"0","1") // Se o elemento do Array estiver com .F. é porque nao houve Divergencia de Desconto ou Margem
 			Endif
 			VS7->(MsUnlock())
 		Next
 		VS1->(RecLock("VS1",.F.))
-		VS1->VS1_NUMLIB := _cNumVS6
+			VS1->VS1_NUMLIB := _cNumVS6
+			VS1->VS1_DATALT := Date()
+			VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
 		VS1->(MsUnlock())
 	End Begin
 Return Nil	
 
 
-//Localizar o tipo de operação do pedido
+//Localizar o tipo de operacao do pedido
 Static Function XLOCTPOPPE(_cAlias, _cNumPed) 
 Local _cRet	:= ""
 Local _nReg := (_cAlias)->(RECNO())
@@ -1420,7 +1507,7 @@ Return _cRet
 
 
 /*/{Protheus.doc} XFASLIMCRE
-Responsável por validar a Limite de Crédito FASE 3
+Responsavel por validar a Limite de Crédito FASE 3
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	undefined
@@ -1430,238 +1517,246 @@ Responsável por validar a Limite de Crédito FASE 3
 @type 		user function
 @menu       Nao Informado
 @return		_cFaseRet - Fase atualizada
-@ Obs		Deverá ser enviada fase  e validara e verificara se o mesmo esta ou não na fase 2 retornando a fase correta
+@ Obs		Devera ser enviada fase  e validara e verificara se o mesmo esta ou nao na fase 2 retornando a fase correta
 @history    DAC 02/03/2023
-			GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalização Limite de Crédito)
-            Revitalição processo limite de crédito, ajuste na informação de LOJA anteriormente estava fixo
-			Alteração incluindo tipo de pgto diferenciado que não irá verificar limite de crédito solicitação Aline, DAC - 13/03/2023
+			GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalizacao Limite de Crédito)
+            Revitalicao processo limite de crédito, ajuste na informacao de LOJA anteriormente estava fixo
+			Alteracao incluindo tipo de pgto diferenciado que nao ira verificar limite de crédito solicitacao Aline, DAC - 13/03/2023
 /*/
 
 User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed, _cCondPgtoPed, _cStatusPed, _nLimAvalia, _aMsg)
-Local _aAreaSA1   	:= SA1->(GetArea())
-Local _aArea	   	:= GetArea()
-Local _cFaseRet		:= ""
-Local _cTpPgtoVista	:= AllTrim(GetMv("MV_CPNCLC")) //Cond. de pagto. p/ venda a vista sem limite Credit
-Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039"  ,,"" ))  //Condição de Pagamento a qual liberará sem avaliação do Limite de Crédito
-Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,""))  //Tipos de Operação para analise do crédito - CAOA   54;91;90;67;82;93
-Local _cLoja		:= ""  
-Local _lAvaliaPecas := .T.
+	Local _aAreaSA1   	:= SA1->(GetArea())
+	Local _aArea	   	:= GetArea()
+	Local _cFaseRet		:= ""
+	Local _cTpPgtoVista	:= AllTrim(GetMv("MV_CPNCLC")) //Cond. de pagto. p/ venda a vista sem limite Credit
+	Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039"  ,,"" ))  //Condicao de Pagamento a qual liberara sem avaliacao do Limite de Crédito
+	Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,""))  //Tipos de Operacao para analise do crédito - CAOA   54;91;90;67;82;93
+	Local _cLoja		:= ""  
+	Local _lAvaliaPecas := .T.
 
-Default _cTabPed		:= ""
-Default _cCliente		:= ""
-Default _cPedido		:= ""
-Default _nValTotPed 	:= 0
-Default _cTpOperPed		:= ""
-Default _cCondPgtoPed   := ""
-Default _cStatusPed 	:= ""
-Default _nLimAvalia 	:= 0
-Default _aMsg			:= {}
+	Default _cTabPed		:= ""
+	Default _cCliente		:= ""
+	Default _cPedido		:= ""
+	Default _nValTotPed 	:= 0
+	Default _cTpOperPed		:= ""
+	Default _cCondPgtoPed   := ""
+	Default _cStatusPed 	:= ""
+	Default _nLimAvalia 	:= 0
+	Default _aMsg			:= {}
 
-Begin Sequence
-	If Empty(_cCliente) .Or. Empty(_cTabPed) .Or. Empty(_cPedido) .or. _nValTotPed <= 0 
-		_cFaseRet 	:= ""
-		Break
-	Endif 
-	_lAvaliaPecas 	:= If(AllTrim(_cTabPed) == "VS1", .T., .F.)
-	_nLimAvalia	  	:= 0
-	_cFaseRet		:= _cStatusPed 
-	//Neste caso se for informado o tipo de operações a serem validadas e não estiver no parâmetro libera o crédito DAC 05/04/2023
-	If !Empty(_cTpOper) .And. !_cTpOperPed $ _cTpOper
-		AAdd(_aMsg, "Liberado, condição de pagamento não informada Parâmetro CAOA_TPLIM !")		
-		_cFaseRet 	:= "0"
-		Break
-	EndIf                                                                                                                                                                                                                                    
-	//003;011;025       
-	If !Empty(_cTpPgtoVista)  //!Empty(GetNewPar("MV_CPNCLC","")) 
-		If !AllTrim(_cCondPgtoPed) $ _cTpPgtoVista  .And. _lAvaliaPecas //GetMv("MV_CPNCLC") 
-			//Caso não tenha informado condição pgto
-			If Empty(_cCondPgtoPed)
-				//Local onde sera validado o limite de credito      
-				If !"B" $ GetMv("MV_CHKCRE")  //ORÇAMENTO BALCÃO
-					_cFaseRet := "0"
-					AAdd(_aMsg, "Liberado, não informado condição de pagamento conforme indicação MV_CHKCRE !")		
-				Else
-					AAdd(_aMsg, "Não informado condição de pagamento conforme indicação MV_CHKCRE !")		
-					_cFaseRet := "3"
-				Endif
-				Break
-			Endif
-		ElseIf Empty(_cTpPgtoVista)  
-			AAdd(_aMsg, "Não informado condição de pagamento !")		
+	Begin Sequence
+		If Empty(_cCliente) .Or. Empty(_cTabPed) .Or. Empty(_cPedido) .or. _nValTotPed <= 0 
 			_cFaseRet 	:= ""
 			Break
-		Else	//Caso esteja informado no parâmetro não passar pela rotina de bloqueio
-			_cFaseRet := "0"
-			Break	
+		Endif 
+		_lAvaliaPecas 	:= If(AllTrim(_cTabPed) == "VS1", .T., .F.)
+		_nLimAvalia	  	:= 0
+		_cFaseRet		:= _cStatusPed 
+		//Neste caso se for informado o tipo de operacões a serem validadas e nao estiver no parametro libera o crédito DAC 05/04/2023
+		If !Empty(_cTpOper) .And. !_cTpOperPed $ _cTpOper
+			AAdd(_aMsg, "Liberado, condicao de pagamento nao informada Parametro CAOA_TPLIM !")		
+			_cFaseRet 	:= "0"
+			Break
+		EndIf                                                                                                                                                                                                                                    
+		//003;011;025       
+		If !Empty(_cTpPgtoVista)  //!Empty(GetNewPar("MV_CPNCLC","")) 
+			If !AllTrim(_cCondPgtoPed) $ _cTpPgtoVista  .And. _lAvaliaPecas //GetMv("MV_CPNCLC") 
+				//Caso nao tenha informado condicao pgto
+				If Empty(_cCondPgtoPed)
+					//Local onde sera validado o limite de credito      
+					If !"B" $ GetMv("MV_CHKCRE")  //ORÇAMENTO BALCÃO
+						_cFaseRet := "0"
+						AAdd(_aMsg, "Liberado, nao informado condicao de pagamento conforme indicacao MV_CHKCRE !")		
+					Else
+						AAdd(_aMsg, "nao informado condicao de pagamento conforme indicacao MV_CHKCRE !")		
+						_cFaseRet := "3"
+					Endif
+					Break
+				Endif
+			ElseIf Empty(_cTpPgtoVista)  
+				AAdd(_aMsg, "nao informado condicao de pagamento !")		
+				_cFaseRet 	:= ""
+				Break
+			Else	//Caso esteja informado no parametro nao passar pela rotina de bloqueio
+				_cFaseRet := "0"
+				Break	
+			Endif
 		Endif
-	Endif
-	//Condição de Pagamento Especial liberar credito automaticamente DAC 20/03/2023
-	If !Empty(_cTpPgtoEsp) .and. AllTrim(_cTpPgtoVista) $ AllTrim(_cTpPgtoEsp) 
-		_cFaseRet := "0"
-		Break
-	Endif
-	//Verificar se o Cliente possui cadastrado a loja deve ser pesquisada conforme tipo de crédito 
-	_cLoja := U_XLJLCREDito(_cCliente)
-	If Empty(_cLoja)
-		AAdd(_aMsg, "Não localizado cliente contendo Limite de Crédito com código "+_cCliente+" !")		
-		_cFaseRet 	:= ""
-		Break
-	Endif
-	If SA1->A1_XBLQLC == "1" //1=Bloqueio Manual
-		AAdd(_aMsg, "Loja com Bloqueio Manual de Crédito. Cliente "+_cCliente+" loja "+_cLoja)		
-		_cFaseRet 	:= ""
-		Break
-	ElseIf SA1->A1_XBLQLC == "2" //2=Descredenciado  
-		AAdd(_aMsg, "Loja com Descredenciamento de Crédito. Cliente "+_cCliente+" loja "+_cLoja)		
-		_cFaseRet 	:= ""
-	EndIf
-	//Avaliação de Crédito
-	If SA1->A1_XTPCRED $ "1|2" // 1=FloorPlan 2=Caoa
-		_cFaseRet := XFLCREDITO( _lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotPed, _cCondPgtoPed, @_cFaseRet, @_nLimAvalia, @_aMsg )  //Avalia Credito FloorPlan e Caoa
-		Break 
-	Else
-		AAdd(_aMsg, "Não definido tipo de limite de crédito para o cliente com código "+_cCliente+" com a loja "+_cLoja	)
-		_cFaseRet 	:= ""
-		Break
-	EndIf
-	AAdd(_aMsg, "Orçamento sem restrição de crédito !")
-End Sequence	
-RestArea(_aAreaSA1)
-RestArea(_aArea)
+		//Condicao de Pagamento Especial liberar credito automaticamente DAC 20/03/2023
+		If !Empty(_cTpPgtoEsp) .and. AllTrim(_cTpPgtoVista) $ AllTrim(_cTpPgtoEsp) 
+			_cFaseRet := "0"
+			Break
+		Endif
+		//Verificar se o Cliente possui cadastrado a loja deve ser pesquisada conforme tipo de crédito 
+		_cLoja := U_XLJLCREDito(_cCliente)
+		If Empty(_cLoja)
+			AAdd(_aMsg, "nao localizado cliente contendo Limite de Crédito com código "+_cCliente+" !")		
+			_cFaseRet 	:= ""
+			Break
+		Endif
+		If SA1->A1_XBLQLC == "1" //1=Bloqueio Manual
+			AAdd(_aMsg, "Loja com Bloqueio Manual de Crédito. Cliente "+_cCliente+" loja "+_cLoja)		
+			_cFaseRet 	:= ""
+			Break
+		ElseIf SA1->A1_XBLQLC == "2" //2=Descredenciado  
+			AAdd(_aMsg, "Loja com Descredenciamento de Crédito. Cliente "+_cCliente+" loja "+_cLoja)		
+			_cFaseRet 	:= ""
+		EndIf
+		//Avaliacao de Crédito
+		If SA1->A1_XTPCRED $ "1|2" // 1=FloorPlan 2=Caoa
+			_cFaseRet := XFLCREDITO( _lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotPed, _cCondPgtoPed, @_cFaseRet, @_nLimAvalia, @_aMsg )  //Avalia Credito FloorPlan e Caoa
+			Break 
+		Else
+			AAdd(_aMsg, "nao definido tipo de limite de crédito para o cliente com código "+_cCliente+" com a loja "+_cLoja	)
+			_cFaseRet 	:= ""
+			Break
+		EndIf
+		AAdd(_aMsg, "orcamento sem restricao de crédito !")
+	End Sequence	
+	RestArea(_aAreaSA1)
+	RestArea(_aArea)
 Return _cFaseRet
 
 
 
 /*/{Protheus.doc} XFLCREDITO
-Responsável por verificar limite de crédito Floor Plan
+Responsavel por verificar limite de crédito Floor Plan
 @author 	DAC-Denilso
 @since 		28/03/2022
 @version 	undefined
-@param 		_cFaseRet	- Fase orçamento
-			_cMsg		- Mensagens que serão gravadas no orçamento
+@param 		_cFaseRet	- Fase orcamento
+			_cMsg		- Mensagens que serao gravadas no orcamento
 @type 		user function
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
 @menu       Nao Informado
 @return		_cFaseRet 
 @ Obs		
-@history    24/05/2022 DAC	- Alterado para verificar pela loja principal (01) conforme solicitação Antonio o 
-							  limite referente a Forplan será verificado na loja principal	
+@history    24/05/2022 DAC	- Alterado para verificar pela loja principal (01) conforme solicitacao Antonio o 
+							  limite referente a Forplan sera verificado na loja principal	
     		DAC 02/03/2023
-			GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalização Limite de Crédito)
-            Revitalição processo limite de crédito, ajuste na informação de LOJA anteriormente estava fixo
+			GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalizacao Limite de Crédito)
+            Revitalicao processo limite de crédito, ajuste na informacao de LOJA anteriormente estava fixo
 
 /*/
 Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotPed, _cCondPgtoPed, _cFaseRet, _nLimAvalia, _aMsg)
-Local _nLcUsado  	:= 0
-Local _aRetLc		:= {}
-Local _nFatorRed    := SuperGetMV( "CMV_PEC035" ,, 0 )					//Fator de redução para calculo do Limite de Crédito	
-Local _cForplan		:= AllTrim( SuperGetMV( 'CMV_PEC018' ,, "" ) ) 	//condição de pagamento Forplan = 005
-Local _cTpPgtoEsp	:= AllTrim( SuperGetMV( "CMV_PEC039" ,, "" ) ) 	//Condição de Pagamento a qual liberará sem avaliação do Limite de Crédito
-
-Begin Sequence
-	//Não deixar ultrapassar 100 %
-	If _nFatorRed > 100
-		_nFatorRed := 100
-	Endif
-
-	_nLimAvalia := 0   
-	//Alterado para procurar por limite de crédito DAC 20/03/2023
-	If EmpTy(_cLoja) .Or. SA1->A1_COD <> _cCliente .Or. SA1->A1_LOJA <> _cLoja
-		_cLoja := U_XLJLCREDito(_cCliente)
-		If Empty(_cLoja)
-			Aadd(_aMsg, "Não localizado cliente contendo Limite de Crédito com código "+_cCliente+" com a loja "+_cLoja )		
-			_cFaseRet := ""
-			Break
+	Local _nLcUsado  	:= 0
+	Local _aRetLc		:= {}
+	Local _nFatorRed    := SuperGetMV( "CMV_PEC035" ,, 0 )					//Fator de reducao para calculo do Limite de Crédito	
+	Local _cForplan		:= AllTrim( SuperGetMV( 'CMV_PEC018' ,, "" ) ) 	//condicao de pagamento Forplan = 005
+	Local _cTpPgtoEsp	:= AllTrim( SuperGetMV( "CMV_PEC039" ,, "" ) ) 	//Condicao de Pagamento a qual liberara sem avaliacao do Limite de Crédito
+	Local _nSalDiposnivel := 0
+	Begin Sequence
+		//nao deixar ultrapassar 100 %
+		If _nFatorRed > 100
+			_nFatorRed := 100
 		Endif
-	EndIf	
 
-	If SA1->A1_XTPCRED == "0"
-			Aadd(_aMsg, "Cliente possui Tipo limite de crédito [0]")
-			_cFaseRet 	:= ""
-			Break
-	ElseIf SA1->A1_XTPCRED == "1" //floorplan
-		//Se não estiver preenchido não validar
-		If Empty(_cForplan)
-			_cFaseRet 	:= ""
-			Aadd(_aMsg, "Não informado condições de pgto no parâmetro ForPlan !")
-			Break
-		Endif
-		//quando indicado forplan no parametro tem que ter a mesma condição pgto e não estar na condição de pgto especial
-		If !AllTrim(_cCondPgtoPed) $ _cForplan  
-			If !Empty(_cTpPgtoEsp) .And. AllTrim(_cCondPgtoPed) $ _cTpPgtoEsp
-				_cFaseRet 	:= "0"  //neste caso posso sair sem validar pois a condição especial não deve avaliar crédito
-			Else
+		_nLimAvalia := 0   
+		//Alterado para procurar por limite de crédito DAC 20/03/2023
+		If EmpTy(_cLoja) .Or. SA1->A1_COD <> _cCliente .Or. SA1->A1_LOJA <> _cLoja
+			_cLoja := U_XLJLCREDito(_cCliente)
+			If Empty(_cLoja)
+				Aadd(_aMsg, "nao localizado cliente contendo Limite de Crédito com código "+_cCliente+" com a loja "+_cLoja )		
+				_cFaseRet := ""
+				Break
+			Endif
+		EndIf	
+
+		If SA1->A1_XTPCRED == "0"
+				Aadd(_aMsg, "Cliente possui Tipo limite de crédito [0]")
 				_cFaseRet 	:= ""
-				Aadd(_aMsg, "Condição de pgto "+_cCondPgtoPed+" ForPlan não esta informada no parâmetro CMV_PEC018 !")
-			Endif	
+				Break
+		ElseIf SA1->A1_XTPCRED == "1" //floorplan
+			//Se nao estiver preenchido nao validar
+			If Empty(_cForplan)
+				_cFaseRet 	:= ""
+				Aadd(_aMsg, "nao informado condicões de pgto no parametro ForPlan !")
+				Break
+			Endif
+			//quando indicado forplan no parametro tem que ter a mesma condicao pgto e nao estar na condicao de pgto especial
+			If !AllTrim(_cCondPgtoPed) $ _cForplan  
+				If !Empty(_cTpPgtoEsp) .And. AllTrim(_cCondPgtoPed) $ _cTpPgtoEsp
+					_cFaseRet 	:= "0"  //neste caso posso sair sem validar pois a condicao especial nao deve avaliar crédito
+				Else
+					_cFaseRet 	:= ""
+					Aadd(_aMsg, "Condicao de pgto "+_cCondPgtoPed+" ForPlan nao esta informada no parametro CMV_PEC018 !")
+				Endif	
+				Break
+			EndIf
+		EndIf
+		Aadd(_aMsg,"Avaliando Limite de Credito para o cliente "+_cCliente+" loja "+_cLoja+" - Matriz")
+		_nLimAvalia := 0   //Zero a avaliacao de crédito onde constara o limite a ser utilizado
+		_aRetLc := U_ZFATF014(_cCliente, SA1->A1_XTPCRED, _cLoja)
+		
+		_nSalDiposnivel := SA1->A1_XFPSAL - (_nValTotPed * (If(_nFatorRed > 0 ,_nFatorRed/100, 1)))
+
+		//GAP096  Nic CAOA 21/11/2023
+		//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado                                         
+		If ValType(_aRetLc) <> "A" .Or. Len(_aRetLc) == 0 
+			Aadd(_aMsg, "nao foi possível verificar limite de crédito disponível")
+			_cFaseRet 	:= "3" 
+			Break
+		ElseIf _aRetLc[01] == "2"
+			//enviar o limite para ser avaliado DAC 14/11/2022
+			//			 					NCC			  ( Titulos em Aberto + Pedidos em Bo + (Em Reserva + Em faturamento + Em Separacao))
+			_nLimAvalia := (SA1->A1_XLC +  _aRetLc[06]) - ( _aRetLc[03] + _aRetLc[04]  + _aRetLc[05] )  ////retirar NCC (06) caso exista pois é crédito cliente DAC 05/04/2023
+			//Quando for B.o. somo novamente ao saldo que tenho a utilizar  o valor pois ja somou no acumulado de B.o. e o mesmo é crédito ainda para utilizar
+			//Conforme revitalizacao sempre somar o que esta pendente sera sempre B.O. DAC 02/03/2023
+			If ( _cFaseRet == "0" .OR. _cFaseRet == "3" ) //VS1->VS1_XBO == 'S' //BO e Em analise consomem limite de crédito 12/2022
+				//_nLimAvalia += _nValTotPed
+				//neste caso deduzo o limite para que possa avaliar, pois na somatório dos BO's o mesmo foi somado DAC 21/03/2023
+				_nLimAvalia +=  ( _nValTotPed * (If(_nFatorRed > 0,_nFatorRed/100,1)) )
+			EndIf
+			Aadd(_aMsg, "Cliente nao possui limite de crédito disponível Status [2]")
+			_cFaseRet 	:= "3" 
+			Break
+		ElseIf _aRetLc[01] == "3" //.or. _aRetLc[02] > 0
+			Aadd(_aMsg, "Cliente possui algum titulo com mais de 3 dias em atraso Status[3]")
+			_cFaseRet 	:= ""
+			Break
+		ElseIf _aRetLc[01] == "4"
+			Aadd(_aMsg, "Cliente possui limite de crédito vencido Status[4]")
+			_cFaseRet 	:= ""
+			Break
+		ElseIf _aRetLc[01] == "5"
+			Aadd(_aMsg, "Cliente possui limite de crédito bloqueado Status[5]")
+			_cFaseRet 	:= ""
 			Break
 		EndIf
-	EndIf
-	Aadd(_aMsg,"Avaliando Limite de Credito para o cliente "+_cCliente+" loja "+_cLoja+" - Matriz")
-	_nLimAvalia := 0   //Zero a avaliação de crédito onde constará o limite a ser utilizado
-	_aRetLc := U_ZFATF014(_cCliente, SA1->A1_XTPCRED, _cLoja)
-	//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado                                         
-	If _aRetLc[01] == "2"
-		//enviar o limite para ser avaliado DAC 14/11/2022
-		//			 					NCC			  ( Titulos em Aberto + Pedidos em Bo + (Em Reserva + Em faturamento + Em Separação))
-		_nLimAvalia := (SA1->A1_XLC +  _aRetLc[06]) - ( _aRetLc[03] + _aRetLc[04]  + _aRetLc[05] )  ////retirar NCC (06) caso exista pois é crédito cliente DAC 05/04/2023
-		//Quando for B.o. somo novamente ao saldo que tenho a utilizar  o valor pois já somou no acumulado de B.o. e o mesmo é crédito ainda para utilizar
-		//Conforme revitalização sempre somar o que está pendente será sempre B.O. DAC 02/03/2023
-		If ( _cFaseRet == "0" .OR. _cFaseRet == "3" ) //VS1->VS1_XBO == 'S' //BO e Em análise consomem limite de crédito 12/2022
-			//_nLimAvalia += _nValTotPed
-			//neste caso deduzo o limite para que possa avaliar, pois na somatório dos BO's o mesmo foi somado DAC 21/03/2023
-			_nLimAvalia +=  ( _nValTotPed * (If(_nFatorRed > 0,_nFatorRed/100,1)) )
+		//_nValDup := ( Titulos em Aberto + Pedidos em Bo + (Em Reserva + Em faturamento + Em Separacao))
+		//Alterado conforme alinhamento com Zé e Reinaldo feito revitalizacao para validar somente quando for na Onda DAC 21/03/2023
+		//_nLcUsado := ( _aRetLc[03] + _aRetLc[04]  + _aRetLc[05] ) + (VS1->VS1_VTOTNF * (_nRedBO/100)) //************************************************ verificar avaliacao
+		_nLcUsado := ( _aRetLc[03] + _aRetLc[04] + _aRetLc[05]) - _aRetLc[06] //retirar NCC caso exista pois é crédito cliente DAC 05/04/2023 
+		//DAC 06/12/2022
+		_nLimAvalia := SA1->A1_XLC - _nLcUsado 
+		//Quando for B.o. deduzu o valor pois ja somou no acumulado de B.o.
+		// nao utilizar no momento/* nao deduzir ja esta na somatória dos BOs com fator de reducao validar com o orcamento em questao DAC 21/03/2023
+
+		If ( _cFaseRet == "0" .OR. _cFaseRet == "3" ) //.And. VS1->VS1_XBO == 'S'
+			_nLcUsado 	:= _nLcUsado - ( _nValTotPed * (If(_nFatorRed > 0 ,_nFatorRed/100, 1)) ) 
+			//somo o valor novamente pois estara na somatória dos BO's e necessitarei utilizar o valor do mesmo para compor a diferenca DAC 15/12
+			_nLimAvalia +=  ( _nValTotPed * (If(_nFatorRed > 0 , _nFatorRed/100, 1)) ) 
 		EndIf
-		Aadd(_aMsg, "Cliente não possui limite de crédito disponível Status [2]")
-		_cFaseRet 	:= "3" 
-		Break
-	ElseIf _aRetLc[01] == "3"
-		Aadd(_aMsg, "Cliente possui algum titulo com mais de 3 dias em atraso Status[3]")
-		_cFaseRet 	:= ""
-		Break
-	ElseIf _aRetLc[01] == "4"
-		Aadd(_aMsg, "Cliente possui limite de crédito vencido Status[4]")
-		_cFaseRet 	:= ""
-		Break
-	ElseIf _aRetLc[01] == "5"
-		Aadd(_aMsg, "Cliente possui limite de crédito bloqueado Status[5]")
-		_cFaseRet 	:= ""
-		Break
-	EndIf
-	//_nValDup := ( Titulos em Aberto + Pedidos em Bo + (Em Reserva + Em faturamento + Em Separação))
-	//Alterado conforme alinhamento com Zé e Reinaldo feito revitalização para validar somente quando for na Onda DAC 21/03/2023
-	//_nLcUsado := ( _aRetLc[03] + _aRetLc[04]  + _aRetLc[05] ) + (VS1->VS1_VTOTNF * (_nRedBO/100)) //************************************************ verificar avaliação
-	_nLcUsado := ( _aRetLc[03] + _aRetLc[04]  + _aRetLc[05] ) - _aRetLc[06]  //retirar NCC caso exista pois é crédito cliente DAC 05/04/2023 
-	//DAC 06/12/2022
-	_nLimAvalia := SA1->A1_XLC - _nLcUsado 
-	//Quando for B.o. deduzu o valor pois já somou no acumulado de B.o.
-	// não utilizar no momento/* Não deduzir ja esta na somatória dos BOs com fator de redução validar com o orçamento em questão DAC 21/03/2023
 
-	If ( _cFaseRet == "0" .OR. _cFaseRet == "3" ) //.And. VS1->VS1_XBO == 'S'
-		_nLcUsado 	:= _nLcUsado - ( _nValTotPed * (If(_nFatorRed > 0 ,_nFatorRed/100, 1)) ) 
-		//somo o valor novamente pois estara na somatória dos BO's e necessitarei utilizar o valor do mesmo para compor a diferença DAC 15/12
-		_nLimAvalia +=  ( _nValTotPed * (If(_nFatorRed > 0 , _nFatorRed/100, 1)) ) 
-	EndIf
-
-	//Esta opção é somente para avaliação peças DAC 05/04/2023
-	If _lAvaliaPecas .and. (_nLcUsado > SA1->A1_XLC )  //.Or. SA1->A1_XDTLC < DATE())
-		//Faço a gravação com a loja originada do VS1 para garantir integridade das bases DAC 24/05/2022	
-		If !XFLPESQVSW(_cPedido, _cCliente, _cLoja, Iif(SA1->A1_XTPCRED=="1",.T.,.F.),  @_aMsg)  //caso passe  não tem bloqueios
-			//_cFaseRet := XFLCREVSWG( VS1->VS1_NUMORC, VS1->VS1_CLIFAT, VS1->VS1_LOJA, "BLOQUEIO FORPLAN", @_aMsg )  //inclui registro de liberação Forplan, verifica se ja possui liberação para mudança de status	
+		//Esta opcao é somente para avaliacao pecas DAC 05/04/2023
+		If _lAvaliaPecas .and. (_nLcUsado > SA1->A1_XLC )  //.Or. SA1->A1_XDTLC < DATE())
+			//Faco a gravacao com a loja originada do VS1 para garantir integridade das bases DAC 24/05/2022	
+			If !XFLPESQVSW(_cPedido, _cCliente, _cLoja, Iif(SA1->A1_XTPCRED=="1",.T.,.F.),  @_aMsg)  //caso passe  nao tem bloqueios
+				//_cFaseRet := XFLCREVSWG( VS1->VS1_NUMORC, VS1->VS1_CLIFAT, VS1->VS1_LOJA, "BLOQUEIO FORPLAN", @_aMsg )  //inclui registro de liberacao Forplan, verifica se ja possui liberacao para mudanca de status	
+				_cFaseRet 	:= "3"
+				Break
+			EndIf	
+		//EndIf
+		//DAC 20/03/2023
+		//neste caso tenho que somar o titulo para que tenha o valor do limite de crédito correto se passou pela linha acima existe valores ainda no limite que podem ou nao ser utilizados
+		//tenho que somar todo o processo pois tem que retornar como bloqueado fase 3 para verificar se pode utilizar parcial
+		ElseIf _nSalDiposnivel < 0//(_nLcUsado + _nValTotPed) > SA1->A1_XLC   
 			_cFaseRet 	:= "3"
 			Break
-		EndIf	
-	//EndIf
-	//DAC 20/03/2023
-	//neste caso tenho que somar o titulo para que tenha o valor do limite de crédito correto se passou pela linha acima existe valores ainda no limite que podem ou não ser utilizados
-	//tenho que somar todo o processo pois tem que retornar como bloqueado fase 3 para verificar se pode utilizar parcial
-	ElseIf (_nLcUsado + _nValTotPed) > SA1->A1_XLC   
-		_cFaseRet 	:= "3"
-		Break
-	EndIf
-	//caso passe pela validação do limite de crédito a fase é a inicial
-	_cFaseRet := "0"
-End Sequence
+		EndIf
+		//caso passe pela validacao do limite de crédito a fase é a inicial
+		_cFaseRet := "0"
+	End Sequence
 Return _cFaseRet
 
 
@@ -1672,7 +1767,7 @@ localizar loja do cliente que esteja cadastrada com limite de crédito
 @return     _cLoja
 @author     DAC Denilso
 @version    12.1.17 / Superior
-@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalização Limite de Crédito)
+@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalizacao Limite de Crédito)
 @since      02/03/2023
 /*/
 User Function XLJLCREDito(_cCliente)
@@ -1680,7 +1775,7 @@ Local _cLoja		:= ""
 Local _cAliasPesq 	:= GetNextAlias()
 
 Begin Sequence
-	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
 		SELECT ISNULL(SA1.R_E_C_N_O_,0) NREGSA1
 		FROM  %Table:SA1% SA1
 		WHERE SA1.A1_FILIAL 	= %XFilial:SA1%
@@ -1704,11 +1799,11 @@ Return _cLoja
 
 
 /*/{Protheus.doc} XFLPESQVSW
-Responsável por verificar limite de crédito na liberação
+Responsavel por verificar limite de crédito na liberacao
 @author 	DAC-Denilso
 @since 		15/02/2022
 @version 	undefined
-@param 		_cNumOrc	- numero orçamento
+@param 		_cNumOrc	- numero orcamento
 			_cCliFat	- Cliente Faturamento
 			_cLoja		- Loja cliente faturamento
 @type 		user function
@@ -1717,7 +1812,7 @@ Responsável por verificar limite de crédito na liberação
 @menu       Nao Informado
 @return		_cFaseRet - Fase atualizada
 @ Obs		
-@history    DAC 24/05/2022 - Incluído parametros de entrada na função
+@history    DAC 24/05/2022 - Incluído parametros de entrada na funcao
 /*/
 Static Function XFLPESQVSW(_cNumOrc, _cCliFat, _cLojaFat, _lForplan, _aMsg)
 	Local _lRet 		:= .T.
@@ -1738,7 +1833,7 @@ Static Function XFLPESQVSW(_cNumOrc, _cCliFat, _cLojaFat, _lForplan, _aMsg)
 		Endif
 		_cWhere := "%"+_cWhere+"%"
 
-		BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
 			SELECT 	ISNULL(VSW.R_E_C_N_O_,0) NREGVSW,
 					VSW.VSW_VALCRE
 			FROM  %Table:VSW% VSW 
@@ -1754,30 +1849,30 @@ Static Function XFLPESQVSW(_cNumOrc, _cCliFat, _cLojaFat, _lForplan, _aMsg)
 			//			AND TRIM(VSW.VSW_ORIGEM) = "U_ZPECF008"  VSW_VALCRE = ou < VS1_VTOTNF (ver arredondamento)
 
 		If (_cAliasPesq)->(Eof())  .or. (_cAliasPesq)->NREGVSW  == 0
-			Aadd(_aMsg, "Não localizao registro de liberação Credito para orçamento "+_cNumOrc+" !")
+			Aadd(_aMsg, "nao localizao registro de liberacao Credito para orcamento "+_cNumOrc+" !")
 			_lRet := .F.
 			Break
 		EndIf	
 		VSW->(DbGoto( (_cAliasPesq)->NREGVSW ))
-		//validar se os valores são os mesmos 10-12 = -2 12-10 =2
+		//validar se os valores sao os mesmos 10-12 = -2 12-10 =2
 		If VSW->VSW_VALCRE == VS1->VS1_VTOTNF
 			Aadd(_aMsg, "Liberado credito especial "  +AllTrim(Transform(VSW->VSW_VALCRE, PesqPict( 'VSW' , 'VSW_VALCRE')))+;
-						" para o orçamento com valor "+AllTrim(Transform(VS1->VS1_VTOTNF, PesqPict( 'VS1' , 'VS1_VTOTNF')))+" !")
+						" para o orcamento com valor "+AllTrim(Transform(VS1->VS1_VTOTNF, PesqPict( 'VS1' , 'VS1_VTOTNF')))+" !")
 			Break
 		//Caso o valor da nota seja menor pode liberar conforme JC DAC 27/05/2022	
 		ElseIf 	VSW->VSW_VALCRE > VS1->VS1_VTOTNF
 			Aadd(_aMsg, "Liberado credito especial "  +AllTrim(Transform(VSW->VSW_VALCRE, PesqPict( 'VSW' , 'VSW_VALCRE')))+;
-						" para o orçamento com valor "+AllTrim(Transform(VS1->VS1_VTOTNF, PesqPict( 'VS1' , 'VS1_VTOTNF')))+" !")
+						" para o orcamento com valor "+AllTrim(Transform(VS1->VS1_VTOTNF, PesqPict( 'VS1' , 'VS1_VTOTNF')))+" !")
 			Break
 		Else	
 			_nValidaLimite :=  VS1->VS1_VTOTNF - VSW->VSW_VALCRE
 			If _nValidaLimite <=  _nLimite 
 				Aadd(_aMsg, "Liberado credito especial "  +AllTrim(Transform(VSW->VSW_VALCRE, PesqPict( 'VSW' , 'VSW_VALCRE')))+;
-							" para o orçamento com valor "+AllTrim(Transform(VS1->VS1_VTOTNF, PesqPict( 'VS1' , 'VS1_VTOTNF')))+" obedecendo o limite de "+AllTrim(STR(_nLimite))+" !")
+							" para o orcamento com valor "+AllTrim(Transform(VS1->VS1_VTOTNF, PesqPict( 'VS1' , 'VS1_VTOTNF')))+" obedecendo o limite de "+AllTrim(STR(_nLimite))+" !")
 				Break
 			Endif
-			Aadd(_aMsg, "Não Liberado credito especial " + AllTrim(Transform(VSW->VSW_VALCRE, PesqPict( 'VSW' , 'VSW_VALCRE')))+;
-						" para o orçamento com valor "	 + AllTrim(Transform(VS1->VS1_VTOTNF, PesqPict( 'VS1' , 'VS1_VTOTNF')))+" valores divergentes !")
+			Aadd(_aMsg, "nao Liberado credito especial " + AllTrim(Transform(VSW->VSW_VALCRE, PesqPict( 'VSW' , 'VSW_VALCRE')))+;
+						" para o orcamento com valor "	 + AllTrim(Transform(VS1->VS1_VTOTNF, PesqPict( 'VS1' , 'VS1_VTOTNF')))+" valores divergentes !")
 			_lRet := .F.
 			Break
 		EndIf
@@ -1790,7 +1885,7 @@ Static Function XFLPESQVSW(_cNumOrc, _cCliFat, _cLojaFat, _lForplan, _aMsg)
 Return _lRet	
 
 /*/{Protheus.doc} XFASSEPARA
-Responsável por liberar para transferência FASE 4
+Responsavel por liberar para transferencia FASE 4
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	undefined
@@ -1800,14 +1895,14 @@ Responsável por liberar para transferência FASE 4
 @type 		user function
 @menu       Nao Informado
 @return		_cFaseRet - Fase atualizada
-@ Obs		somente liberara para transferência se estiver na fase 0 é necessário passar pelas outras fases 
+@ Obs		somente liberara para transferencia se estiver na fase 0 é necessario passar pelas outras fases 
 @history    
 /*/
 Static Function XFASSEPARA(_cMsg)
 	Local _cFaseRet	:= VS1->VS1_STATUS
 
 	Begin Sequence
-		If _cFaseRet == "0"  //somente passa a fase para separação se estiver na fase 0
+		If _cFaseRet == "0"  //somente passa a fase para separacao se estiver na fase 0
 			_cFaseRet := "4"
 			Break
 			/*
@@ -1822,7 +1917,7 @@ Return _cFaseRet
 
 
 /*/{Protheus.doc} XOZPECDA
-Responsável por Aplicar desconto e ou acrescimo conforme o tipo parametrizado
+Responsavel por Aplicar desconto e ou acrescimo conforme o tipo parametrizado
 @author 	DAC-Denilso
 @since 		23/11/2021
 @version 	undefined
@@ -1840,19 +1935,19 @@ Responsável por Aplicar desconto e ou acrescimo conforme o tipo parametrizado
 /*
 
 //DAC inclementar dados para desconto e acrescimo
-Se Tipo pedido == "seguradora" (parâmetro para tipo com desconto) então desconto total = 5% (parâmetro desconto por tipo pedido)
-Se Tipo pedido == "Emergencial" (parâmetro para tipo com acréscimo) então acréscimo total = 5% (parâmetro acrescimo por tipo pedido)
-[14:41, 22/11/2021] Ze Totvs sigapec: ntão essas nem passaria por validação, são prévios
+Se Tipo pedido == "seguradora" (parametro para tipo com desconto) entao desconto total = 5% (parametro desconto por tipo pedido)
+Se Tipo pedido == "Emergencial" (parametro para tipo com acréscimo) entao acréscimo total = 5% (parametro acrescimo por tipo pedido)
+[14:41, 22/11/2021] Ze Totvs sigapec: ntao essas nem passaria por validacao, sao prévios
 [14:43, 22/11/2021] Ze Totvs sigapec: um exemplo: 
-por acordo, qdo é seguradora, todos os pedidos já possuem esse desconto.
-Pedido emergencial, por causa de falta de programação da concessionária, será cobrado um valor extra
-[15:09, 22/11/2021] Ze Totvs sigapec: não, aplicaria os 5% sobre a tabela de preços
-[15:10, 22/11/2021] Ze Totvs sigapec: então ignoraria o desconto
+por acordo, qdo é seguradora, todos os pedidos ja possuem esse desconto.
+Pedido emergencial, por causa de falta de programacao da concessionaria, sera cobrado um valor extra
+[15:09, 22/11/2021] Ze Totvs sigapec: nao, aplicaria os 5% sobre a tabela de precos
+[15:10, 22/11/2021] Ze Totvs sigapec: entao ignoraria o desconto
 [15:10, 22/11/2021] Ze Totvs sigapec: aplicaria 5%
 */
 User Function XOZPECDA()  
-	Local _cTipoPedSeg  := SuperGetMV( "CMV_PEC010"  ,,"005" )   //Parâmetro para indicação de utilização do programa tendo como Default Verdadeiro, não é necessário a criação do mesmo
-	Local _cTipoPedEme  := SuperGetMV( "CMV_PEC011"  ,,"003" )   //Parâmetro para indicação de utilização do programa tendo como Default Verdadeiro, não é necessário a criação do mesmo
+	Local _cTipoPedSeg  := SuperGetMV( "CMV_PEC010"  ,,"005" )   //Parametro para indicacao de utilizacao do programa tendo como Default Verdadeiro, nao é necessario a criacao do mesmo
+	Local _cTipoPedEme  := SuperGetMV( "CMV_PEC011"  ,,"003" )   //Parametro para indicacao de utilizacao do programa tendo como Default Verdadeiro, nao é necessario a criacao do mesmo
 	Local _lRet			:= .T.
 
 	Begin Sequence
@@ -1866,7 +1961,7 @@ Return _lRet
 
 
 /*/{Protheus.doc} XOSEGUDESC
-Responsável por Aplicar desconto quando o tipo de pedido for Seguradora
+Responsavel por Aplicar desconto quando o tipo de pedido for Seguradora
 @author 	DAC-Denilso
 @since 		23/11/2021
 @version 	undefined
@@ -1880,13 +1975,13 @@ Responsável por Aplicar desconto quando o tipo de pedido for Seguradora
 @history    
 /*/
 Static Function XOSEGUDESC()
-	Local _nPerc 		:= SuperGetMV( "CMV_PEC012"  ,,5 )   //Parâmetro para indicação de utilização do programa tendo como Default Verdadeiro, não é necessário a criação do mesmo
+	Local _nPerc 		:= SuperGetMV( "CMV_PEC012"  ,,5 )   //Parametro para indicacao de utilizacao do programa tendo como Default Verdadeiro, nao é necessario a criacao do mesmo
 	Local _cAliasPesq	:= GetNextAlias()   
 	Local _lRet			:= .T.
 	Local _nValorUnit	:= 0
 	Local _nTotal		:= 0 
 	Begin Sequence
-		BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
 			SELECT 	VS3.R_E_C_N_O_ AS NREGVS3
 			FROM  %Table:VS3% VS3			
 			WHERE 	VS3.VS3_FILIAL  = %xFilial:VS3%
@@ -1894,17 +1989,18 @@ Static Function XOSEGUDESC()
 				AND VS3.%notDel%
 		EndSQL	
 		If (_cAliasPesq)->(Eof())
-			Aadd(_aMensAglu,"Não encontrado itens para efetuar desconto Seguradora, não foi aplicado desconto !")
+			Aadd(_aMensAglu,"nao encontrado itens para efetuar desconto Seguradora, nao foi aplicado desconto !")
 			_lRet := .F.
 			Break
 		EndIf
 		While (_cAliasPesq)->(!Eof())
 			VS3->(DbGoto((_cAliasPesq)->NREGVS3))
+			_nValorUnit := 0
 			//Sera aplicadoo direto
 			_nValorUnit	:= U_XOFUNVTB(VS1->VS1_CLIFAT, VS1->VS1_LOJA, VS3->VS3_CODITE)
 			_nTotal		:= VS3->VS3_QTDITE * _nValorUnit
 			If _nValorUnit <= 0
-				Aadd(_aMensAglu,"Não encontrado tabela de preço para o item " +VS3->VS3_CODITE+ " para efetuar desconto Seguradora, não foi aplicado desconto !")
+				Aadd(_aMensAglu,"nao encontrado tabela de preco para o item " +VS3->VS3_CODITE+ " para efetuar desconto Seguradora, nao foi aplicado desconto !")
 				_lRet := .F.
 				Break
 			EndIf
@@ -1926,7 +2022,7 @@ Return _lRet
 
 
 /*/{Protheus.doc} XOSEGUDESC
-Responsável por Aplicar acrescimo quando o tipo de pedido for Emergencial
+Responsavel por Aplicar acrescimo quando o tipo de pedido for Emergencial
 @author 	DAC-Denilso
 @since 		23/11/2021
 @version 	undefined
@@ -1940,13 +2036,13 @@ Responsável por Aplicar acrescimo quando o tipo de pedido for Emergencial
 /*/
 
 Static Function XOEMERGACR()
-	Local _nPerc 		:= SuperGetMV( "CMV_PEC013"  ,,5 )   //Parâmetro para indicação de utilização do programa tendo como Default Verdadeiro, não é necessário a criação do mesmo
+	Local _nPerc 		:= SuperGetMV( "CMV_PEC013"  ,,5 )   //Parametro para indicacao de utilizacao do programa tendo como Default Verdadeiro, nao é necessario a criacao do mesmo
 	Local _cAliasPesq	:= GetNextAlias()   
 	Local _lRet			:= .T.
 	Local _nValorUnit	:= 0
 	Local _nTotal		:= 0 
 	Begin Sequence
-		BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
 			SELECT 	VS3.R_E_C_N_O_ AS NREGVS3
 			FROM  %Table:VS3% VS3			
 			WHERE 	VS3.VS3_FILIAL  = %xFilial:VS3%
@@ -1954,16 +2050,17 @@ Static Function XOEMERGACR()
 				AND VS3.%notDel%
 		EndSQL	
 		If (_cAliasPesq)->(Eof())
-			Aadd(_aMensAglu,"Não encontrado itens para efetuar acréscimo Emergencial, não foi aplicado acréscimo !")
+			Aadd(_aMensAglu,"nao encontrado itens para efetuar acrescimo Emergencial, nao foi aplicado acrescimo !")
 			_lRet := .F.
 			Break
 		EndIf
 		While (_cAliasPesq)->(!Eof())
 			VS3->(DbGoto((_cAliasPesq)->NREGVS3))
 			//Sera aplicadoo direto
+			_nValorUnit := 0
 			_nValorUnit	:= U_XOFUNVTB(VS1->VS1_CLIFAT, VS1->VS1_LOJA, VS3->VS3_CODITE)
 			If _nValorUnit <= 0
-				Aadd(_aMensAglu,"Não encontrado tabela de preço para o item " +VS3->VS3_CODITE+ " para efetuar acréscimo Emergencial, não foi aplicado acréscimo !")
+				Aadd(_aMensAglu,"nao encontrado tabela de preco para o item " +VS3->VS3_CODITE+ " para efetuar acrescimo Emergencial, nao foi aplicado acréscimo !")
 				_lRet := .F.
 				Break
 			EndIf
@@ -1980,7 +2077,7 @@ Static Function XOEMERGACR()
 				VS3->VS3_VALTOT := _nTotal 
 			EndIf
 			VS3->(MsUnlock())
-			Aadd(_aMensAglu,"Aplicado acréscimo "+StrZero(_nPerc,3)+" no produto "+AllTrim(VS3->VS3_CODITE)+" referente Emergencial !")
+			Aadd(_aMensAglu,"Aplicado acrescimo "+StrZero(_nPerc,3)+" no produto "+AllTrim(VS3->VS3_CODITE)+" referente Emergencial !")
 			(_cAliasPesq)->(DbSkip())
 		EndDo	
 	End Sequence		
@@ -1991,18 +2088,18 @@ Static Function XOEMERGACR()
 Return _lRet
 
 /*/{Protheus.doc} XGERPIK2
-Responsável por Gerar numeração de picking antes de enviar para RGLOG
+Responsavel por Gerar numeracao de picking antes de enviar para RGLOG
 @author 	DAC-Denilso
 @since 		14/06/2022
 @version 	undefined
 @param 		 
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
 @type 		user function
-@obs 		Não atualizar data de envio do picking a mesma será o controle do envio
+@obs 		nao atualizar data de envio do picking a mesma sera o controle do envio
 			Substitui a funcionalidade XGERAPIK
 @menu       Nao Informado
 @return		_lRet 		- Verdadeiro ou falso
-@history	14/06/2022 DAC 	- Alterado para receber os registros do VS1 e gravar após processamento do ZPECF008 não ira esperar acumular     
+@history	14/06/2022 DAC 	- Alterado para receber os registros do VS1 e gravar após processamento do ZPECF008 nao ira esperar acumular     
 /*/
 User Function XGERPIK2(_aVS1 )
 	Local _lRet			:= .T.
@@ -2024,7 +2121,7 @@ User Function XGERPIK2(_aVS1 )
 			Break
 		Endif
 		//Prepara o numero do picking
-		//_cPicking 		:= GETSX8NUM("SZK","ZK_XPICKI")  //alinhado com JC no momento não controlar para o SZK deixar como estava
+		//_cPicking 		:= GETSX8NUM("SZK","ZK_XPICKI")  //alinhado com JC no momento nao controlar para o SZK deixar como estava
 		_cPicking 	:= GETSX8NUM("VS1","VS1_XPICKI")
 		VS1->(ConfirmSx8())
 		_cPickNovo	:= U_XVERNUMeracao("SZK", "ZK_XPICKI", _cPicking )
@@ -2058,7 +2155,7 @@ User Function XGERPIK2(_aVS1 )
 					VS3->(MsUnlock())
 					VS3->(dbSkip())
 				EndDo
-				//Conforme solicitação Evandro guardo marca para gravar em SZK DAC-01/06/2022
+				//Conforme solicitacao Evandro guardo marca para gravar em SZK DAC-01/06/2022
 				If !Empty(VS1->VS1_XMARCA)
 					_cMarca := VS1->VS1_XMARCA
 				EndIf
@@ -2075,7 +2172,7 @@ User Function XGERPIK2(_aVS1 )
 			EndIf
 		End Transaction	
 	End Sequence
-	//Gravo as informações do VS1
+	//Gravo as informacões do VS1
 	_cObs := If( _lRet, "GERADO NUMERO PICKING ", "NÃO FOI GERADO PICKING ")+_cPicking 
 	For _nPos := 1 To Len(_aMsg)
 		_cObs	+= _aMsg[_nPos] + CRLF  
@@ -2085,7 +2182,7 @@ User Function XGERPIK2(_aVS1 )
 		VS1->(RecLock("VS1",.F.))
 		VS1->VS1_XPICKI := _cPicking
 		VS1->VS1_OBSAGL	:=  _cObs + CRLF  + AllTrim(VS1->VS1_OBSAGL) 
-		//Não gravar as data para ser gravada somente quando enviado na RGLOG
+		//nao gravar as data para ser gravada somente quando enviado na RGLOG
 		If Empty(VS1->VS1_XMARCA)
 			VS1->VS1_XMARCA := _cMarca
 		EndIf
@@ -2104,7 +2201,7 @@ Return _cPicking
 
 //
 /*/{Protheus.doc} ZPEC11GSZK
-Responsável por Gravar tabela para geração de pesos notas fiscais
+Responsavel por Gravar tabela para geracao de pesos notas fiscais
 @author 	DAC-Denilso
 @since 		11/02/2022
 @version 	undefined
@@ -2114,7 +2211,7 @@ Responsável por Gravar tabela para geração de pesos notas fiscais
 @obs 
 @menu       Nao Informado
 @return		_lRet 		- Verdadeiro ou falso
-@history    DAC - 01/06/2022 - Gravar SZK->ZK_XMARCA na inclusão do picking  
+@history    DAC - 01/06/2022 - Gravar SZK->ZK_XMARCA na inclusao do picking  
 /*/
 User Function ZPEC11GSZK(_oJson, _lGravaIni, _cPicking, _cObsMenNF, _cMarca, _lIncon)
 	Local _lRet			:= .F.
@@ -2149,7 +2246,7 @@ User Function ZPEC11GSZK(_oJson, _lGravaIni, _cPicking, _cObsMenNF, _cMarca, _lI
 		//ZK_FILIAL+ZK_XPICKI+ZK_SEQREG
 		//Caso tenha enviado para RG LOG gravar dados iniciais conforme solicitado por Zé 08/02/2022 DAC 11/02/2022
 		If _lGravaIni  
-			//garante que irá gravar somente um registro
+			//garante que ira gravar somente um registro
 			_nSeqReg	:= 1
 			BeginSql Alias _cAliasPesq
 				SELECT 	SZK.R_E_C_N_O_ NREGSZK
@@ -2170,7 +2267,7 @@ User Function ZPEC11GSZK(_oJson, _lGravaIni, _cPicking, _cObsMenNF, _cMarca, _lI
 				SZK->ZK_FILIAL	:= XFilial("SZK") 
 				SZK->ZK_XPICKI 	:= 	_cPicking	//AllTrim(_oJson["nu_pedidoorigem"][1]:GetJsonText("nu_pedido")) //"00000510"
 				SZK->ZK_SEQREG 	:=	_nSeqReg	//Val(_oJson["nu_pedidoorigem"][1]:GetJsonText("vol_sequencia"))
-				//Não gravar na criação do picking somente quando recebo o picking DAC 11/07/2022
+				//nao gravar na criacao do picking somente quando recebo o picking DAC 11/07/2022
 				//SZK->ZK_DTRECPI	:= 	Date()
 				//SZK->ZK_HSRECPI	:= 	SubStr( Time(), 1, TamSX3("ZK_HSRECPI")[1] )
 				//SZK->ZK_USURECP	:= 	RetCodUsr()
@@ -2186,7 +2283,7 @@ User Function ZPEC11GSZK(_oJson, _lGravaIni, _cPicking, _cObsMenNF, _cMarca, _lI
 				//GRAVAR ZK_MENNOT COM NUMERO DO PICKING
 				SZK->ZK_MENNOT	:= SubStr(Upper(AllTrim(_cObsMenNF)), 1, TamSX3("ZK_MENNOT")[1])
 				SZK->ZK_UF      := _cUF   
-				//Confome solicitação Evandro gravar marca DAC - 01/06/2022         
+				//Confome solicitacao Evandro gravar marca DAC - 01/06/2022         
 				If !Empty(_cMarca)
 					If SZK->(FieldPos("ZK_XMARCA")) > 0
 						SZK->ZK_XMARCA := _cMarca
@@ -2196,7 +2293,7 @@ User Function ZPEC11GSZK(_oJson, _lGravaIni, _cPicking, _cObsMenNF, _cMarca, _lI
 				If SZK->(FieldPos("ZK_STATUS")) > 0   //N=Nao Envidado;E=Enviado;F=Faturado;C=Cancelado
 					SZK->ZK_STATUS := "A"
 				EndIf				
-				//Indicação do armazém que esta direcionado o SZK
+				//Indicacao do armazém que esta direcionado o SZK
 				If SZK->(FieldPos("ZK_LOCAL")) > 0
 					SZK->ZK_LOCAL		:= _cLocal
 				EndIf	
@@ -2286,13 +2383,13 @@ User Function ZPEC11GSZK(_oJson, _lGravaIni, _cPicking, _cObsMenNF, _cMarca, _lI
 				If SZK->(FieldPos("ZK_STATUS")) > 0   //N=Nao Envidado;E=Enviado;F=Faturado;C=Cancelado
 					SZK->ZK_STATUS := "E"
 				EndIf				
-				//Indicação do armazém que esta direcionado o SZK
+				//Indicacao do armazém que esta direcionado o SZK
 				If SZK->(FieldPos("ZK_LOCAL")) > 0
 					SZK->ZK_LOCAL		:= _cLocal
 				EndIf	
 				SZK->(MsUnlock())
 				_lRet := .T.			
-				//Guardo o primeiro registro somente nele que será gravado a obs
+				//Guardo o primeiro registro somente nele que sera gravado a obs
 				//If SZK->ZK_SEQREG  == 1
 				//	_nRegSZK := SZK->(Recno())
 				//EndIf
@@ -2331,14 +2428,14 @@ Return _cMarca
 
 
 /*/{Protheus.doc} ORCCALFIS
-Responsável por Calcular imposto orçamento
+Responsavel por Calcular imposto orcamento
 @author 	DAC-Denilso
 @since 		11/03/2022
 @version 	undefined
 @param 		 
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
 @type 		user function
-@obs		função para calculo fiscal orçamentos, importação AW, clonagem, orçamento parcial customizados 
+@obs		funcao para calculo fiscal orcamentos, importacao AW, clonagem, orcamento parcial customizados 
 @menu       Nao Informado
 @return		_lRet 		- Verdadeiro ou falso
 @history    
@@ -2352,7 +2449,7 @@ User Function ORCCALFIS(_cNumOrc,_lAtuaPreco)
 	Local _aArea 	:= GetArea()
 
 	Default _cNumOrc	:= ""
-	Default _lAtuaPreco	:= .T.  //atualiza preço unitario do produto
+	Default _lAtuaPreco	:= .T.  //atualiza preco unitario do produto
 
 	Private cVS1Status  := "0"
 	Private cStatus		:= "0"
@@ -2364,11 +2461,11 @@ User Function ORCCALFIS(_cNumOrc,_lAtuaPreco)
 
 		ConOut("ORCCALFIS - ZPECFUNA "+DtOS(Date())+" "+Time())
 		DBSELECTAREA("VS1")
-		//Caso seja enviado o orçamento posicionar
+		//Caso seja enviado o orcamento posicionar
 		If !Empty(_cNumOrc)
 			If AllTrim(_cNumOrc) <> AllTrim(VS1->VS1_NUMORC)
 				If !VS1->(MsSeek(XFilial("VS1")+_cNumOrc))
-					Aadd(_aMensAglu,"Não localizada Orçamento  " +_cNumOrc+ " ORCCALFIS.")
+					Aadd(_aMensAglu,"nao localizada orcamento  " +_cNumOrc+ " ORCCALFIS.")
 					_lRet := .F.
 					Break
 				EndIf
@@ -2385,18 +2482,18 @@ User Function ORCCALFIS(_cNumOrc,_lAtuaPreco)
 Return _lRet	
 
 /*/{Protheus.doc} XCALCORCImposto
-Responsável por Calcular imposto orçamento
+Responsavel por Calcular imposto orcamento
 @author 	DAC-Denilso
 @since 		08/04/2022
 @version 	undefined
 @param 		 
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
 @type 		user function
-@obs		Função para calculo fiscal orçamentos, importação AW, clonagem, orçamento parcial customizados 
-			Esta funcionalidade foi criada para chamar funcionalidades do Padrão, porém as mesmas possuem 
-			variaveis e objetos que devem ser criados podendo se perder no deorrer do código, além disto possui referências 
-			a fontes do padrão não permitindo algumas calidações. O tratamento do imposto acabou sendo simplificado e não
-			foi retirado algumas informações para o caso da necessidade de chamar novamente oalguma função do Padrão
+@obs		Funcao para calculo fiscal orcamentos, importacao AW, clonagem, orcamento parcial customizados 
+			Esta funcionalidade foi criada para chamar funcionalidades do Padrao, porém as mesmas possuem 
+			variaveis e objetos que devem ser criados podendo se perder no deorrer do código, além disto possui referencias 
+			a fontes do padrao nao permitindo algumas calidacões. O tratamento do imposto acabou sendo simplificado e nao
+			foi retirado algumas informacões para o caso da necessidade de chamar novamente oalguma funcao do Padrao
 @menu       Nao Informado
 @return		_lRet 		- Verdadeiro ou falso
 @history    
@@ -2409,13 +2506,14 @@ Static Function XCALCORCImposto(_nRegVS1, _lAtuaPreco)
 	Local _lRet			:= .T.
 	Local _cAliasPesq	:= GetNextAlias()   
 
-	Local _nValorUnit
-	Local _nValTotIt
-	Local _nvaldes 
-	Local _nTotLiq 
-	Local _nPos
-	Local _cCodTes
-	Local _cTipoOper
+	Local _nValorUnit	:= 0
+	Local _nValTotIt	:= 0
+	Local _nvaldes		:= 0
+	Local _nTotLiq 		:= 0
+	Local _nPos			:= 0
+	Local _cCodTes		:= ""
+	Local _cTipoOper	:= ""
+	Local _Tipo         := " "
 
 	Default lLibPV 		:= .f.
 	Default _lAtuaPreco	:= .T.
@@ -2477,12 +2575,12 @@ Static Function XCALCORCImposto(_nRegVS1, _lAtuaPreco)
 			SX3->(DbSkip())
 		EndDo
 
-		// Cria aCols : Na inclusão cria-se uma linha em branco com os inicializadores padrão...
+		// Cria aCols : Na inclusao cria-se uma linha em branco com os inicializadores padrao...
 		If Len(aColsP) == 0
 			_nTam := Len(aHeaderP)
 			_aItens := {}
 
-			BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+			BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
 				SELECT 	VS3.R_E_C_N_O_ AS NREGVS3
 				FROM  %Table:VS3% VS3			
 				WHERE 	VS3.VS3_FILIAL  = %xFilial:VS3%
@@ -2490,55 +2588,78 @@ Static Function XCALCORCImposto(_nRegVS1, _lAtuaPreco)
 					AND VS3.%notDel%
 			EndSQL	
 			If (_cAliasPesq)->(Eof())
-				Aadd(_aMensAglu,"Não encontrado itens do orçamento "+VS1->VS1_NUMORC+" para efetuar recalculo de impostos  !")
+				Aadd(_aMensAglu,"nao encontrado itens do orcamento "+VS1->VS1_NUMORC+" para efetuar recalculo de impostos  !")
 				_lRet := .F.
 				Break
 			EndIf
 			_aVS3Reg := {}
 			While (_cAliasPesq)->(!Eof())
+				_nValorUnit := 0
 				VS3->(DbGoto((_cAliasPesq)->NREGVS3))
 				VS3->(RecLock("VS3",.f.))
-				//Conforme JC caso a TES não esteja preenchida ajustar a TES, pois o fiscal pode necessitar de informar TES diferenciada DAC 21/07/2022
+				//Conforme JC caso a TES nao esteja preenchida ajustar a TES, pois o fiscal pode necessitar de informar TES diferenciada DAC 21/07/2022
 				_cTipoOper := VS3->VS3_OPER 
 				If Empty(_cTipoOper)
 					_cTipoOper := U_zTpOper( VS1->VS1_CLIFAT, VS1->VS1_LOJA, VS1->VS1_XTPPED )
 					VS3->VS3_OPER	:= _cTipoOper
 				Endif
 				//Alterado conforme J.C. tem que processar TES devido a PE's a serem executados DAC 11/08/2022
-				//Devido ao caso de corte no meufatura, onde pode alterar a TES não é viavel alterar aqui pois pode ser uma TES de transferência por exemplo alinhado com J.C. DAC 12/08/2022
+				//Devido ao caso de corte no meufatura, onde pode alterar a TES nao é viavel alterar aqui pois pode ser uma TES de transferencia por exemplo alinhado com J.C. DAC 12/08/2022
 				If Empty(VS3->VS3_CODTES)	
 					_cCodTes := MaTesInt(2, _cTipoOper, VS1->VS1_CLIFAT, VS1->VS1_LOJA, "C", VS3->VS3_CODITE, /*"VS3_CODTES"*/)
-					Aadd(_aMensAglu,"Não localizada TES para o item " +VS3->VS3_CODITE+ " para efetuar clonagem do item orçamento, mantido valor original ")
+					Aadd(_aMensAglu,"nao localizada TES para o item " +VS3->VS3_CODITE+ " para efetuar clonagem do item orcamento, mantido valor original ")
 					//_lRet := .F.
 					//Break
 					VS3->VS3_CODTES := _cCodTes
 					VS3->VS3_SITTRI := U_XFUNSITT(_cCodTes, VS3->VS3_CODITE, VS3->VS3_GRUITE)				
-					_lAtuaPreco		:= .T.  //por mudar a TES deve atualizar preço
+					_lAtuaPreco		:= .T.  //por mudar a TES deve atualizar preco
 				EndIf
-				//Atualizar valor unitário do produto
-				If _lAtuaPreco
+				//Atualizar valor unitario do produto
+                _Tipo := U_zTpPed( VS1->VS1_XTPPED )
+			    If _lAtuaPreco .AND. VS1->VS1_XTPPED <> _Tipo 
 					_nValorUnit	:= U_XOFUNVTB(VS1->VS1_CLIFAT, VS1->VS1_LOJA, VS3->VS3_CODITE)
 					If _nValorUnit <= 0
-						Aadd(_aMensAglu,"Não encontrado tabela de preço para o item " +VS3->VS3_CODITE+ " para efetuar clonagem do item orçamento, mantido valor original ")
+						Aadd(_aMensAglu,"nao encontrado tabela de preco para o item " +VS3->VS3_CODITE+ " para efetuar clonagem do item orcamento, mantido valor original ")
 						_nValorUnit := VS3->VS3_VALPEC
 					EndIf
+				ELSE	
+		           	IF _lAtuaPreco .AND. VS1->VS1_XTPPED == _Tipo
+				   		_nValorUnit	:= U_XOFUNVTB(VS1->VS1_CLIFAT, VS1->VS1_LOJA, VS3->VS3_CODITE)
+					  	if _nValorUnit <= 0
+					  		SB2->(DbSetOrder(1))
+					  		if SB2->(dBseek(xFilial("SB2") + PadR(VS3->VS3_CODITE, tamsx3('B2_COD') [1]) + VS3->VS3_LOCAL))
+					    		_nValorUnit := Round( SB2->B2_CM1 , 2 )
+					  		Endif
+					  		if _nValorUnit <= 0
+								_nValorUnit	:= posicione("SB1",1,xFilial("SB1")+PadR(VS3->VS3_CODITE, tamsx3('B2_COD') [1]) ,"B1_CUSTD")
+					  		endif  
+					  		//if _nValorUnit <= 0
+					  		//	_nValorUnit := 1
+					  		//endif
+				   		EndIf
+				   ENDIF
 				Endif
-				//somente atualizar valores caso estejam diferentes // Retirado de lAtuaPreco para corrigir erros no Faturamento no VS3_VALTOT 
-				If (_nValorUnit > 0 .and. _nValorUnit <> VS3->VS3_VALPEC) .or. VS3->VS3_VALTOT <> ((VS3->VS3_VALPEC*VS3->VS3_QTDITE) - VS3->VS3_VALDES) //.and. VS3->(RecLock("VS3",.F.))
-					VS3->VS3_VALPEC 	:= _nValorUnit //_nPRC_TAB    //Val(_oJson["itens"][_nPos]:GetJsonText("vlPeca"))
-					_nValTotIt			:= VS3->VS3_VALPEC * VS3->VS3_QTDITE  //Round((_nPRC_TAB * VS3->VS3_QTDITE),2)        //Round((VS3->VS3_VALPEC * VS3->VS3_QTDITE),2)
-					If VS3->VS3_PERDES > 0
-						VS3->VS3_VALDES := _nValTotIt * (VS3->VS3_PERDES/100)  
-						_nvaldes 		:=  _nValTotIt * (VS3->VS3_PERDES/100)
-					Else
-						VS3->VS3_VALDES := 0
-						_nvaldes		:= 0
-					Endif	
-					VS3->VS3_VALTOT := (VS3->VS3_VALPEC*VS3->VS3_QTDITE) - VS3->VS3_VALDES
-					//necessario esta linha devido as casas decimais do valor liquido
-					_nTotLiq 		:= Round(((VS3->VS3_VALPEC*VS3->VS3_QTDITE) - _nvaldes )/VS3->VS3_QTDITE,TamSx3("VS3_VALLIQ")[2])
-					VS3->VS3_VALLIQ := _nTotLiq //VS3->VS3_VALTOT / VS3->VS3_QTDITE
-				Endif
+				if _nValorUnit > 0 .and. VS3->VS3_VALPEC > 0 
+					//somente atualizar valores caso estejam diferentes // Retirado de lAtuaPreco para corrigir erros no Faturamento no VS3_VALTOT 
+					If (_nValorUnit > 0 .and. _nValorUnit <> VS3->VS3_VALPEC) .or. VS3->VS3_VALTOT <> ((VS3->VS3_VALPEC*VS3->VS3_QTDITE) - VS3->VS3_VALDES) //.and. VS3->(RecLock("VS3",.F.))
+						VS3->VS3_VALPEC 	:= _nValorUnit //_nPRC_TAB    //Val(_oJson["itens"][_nPos]:GetJsonText("vlPeca"))
+						_nValTotIt			:= VS3->VS3_VALPEC * VS3->VS3_QTDITE  //Round((_nPRC_TAB * VS3->VS3_QTDITE),2)        //Round((VS3->VS3_VALPEC * VS3->VS3_QTDITE),2)
+						If VS3->VS3_PERDES > 0
+							VS3->VS3_VALDES := _nValTotIt * (VS3->VS3_PERDES/100)  
+							_nvaldes 		:= _nValTotIt * (VS3->VS3_PERDES/100)
+						Else
+							VS3->VS3_VALDES := 0
+							_nvaldes		:= 0
+						Endif	
+						VS3->VS3_VALTOT := (VS3->VS3_VALPEC*VS3->VS3_QTDITE) - VS3->VS3_VALDES
+						//necessario esta linha devido as casas decimais do valor liquido
+						_nTotLiq 		:= Round(((VS3->VS3_VALPEC*VS3->VS3_QTDITE) - _nvaldes )/VS3->VS3_QTDITE,TamSx3("VS3_VALLIQ")[2])
+						VS3->VS3_VALLIQ := _nTotLiq //VS3->VS3_VALTOT / VS3->VS3_QTDITE
+					Endif
+				Else
+					lRet := .F.
+					Break
+				EndIf
 				VS3->(MsUnLock())
 				_aIt 	:= {}	
 				For _nPos := 1 To Len(aHeaderP)
@@ -2561,7 +2682,7 @@ Static Function XCALCORCImposto(_nRegVS1, _lAtuaPreco)
 		/*
 		aAdd(aHeader,{"Artigo","C6_COD","@!",TamSx3("B1_COD")[1],TamSx3("B1_COD")[2],"","","C","TRB",""}) // Artigo
 		aAdd(aHeader,{"Quantidade","C6_QUANT","@!",TamSx3("D2_QUANT")[1],TamSx3("D2_QUANT")[2],"","","N","TRB",""}) // Quantidade
-		aAdd(aHeader,{"Preço Unit","C6_PRCVEN","@!",TamSx3("D2_PRCVEN")[1],TamSx3("D2_PRCVEN")[2],"","","N","TRB",""}) // Preço Unit
+		aAdd(aHeader,{"Preco Unit","C6_PRCVEN","@!",TamSx3("D2_PRCVEN")[1],TamSx3("D2_PRCVEN")[2],"","","N","TRB",""}) // Preco Unit
 		aAdd(aHeader,{"Valor Merc","C6_VALMERC","@!",TamSx3("D2_PRCVEN")[1],TamSx3("D2_PRCVEN")[2],"","","N","TRB",""}) // Valor Merc
 		aAdd(aHeader,{"Desconto","C6_DESCON","@!",TamSx3("D2_DESCON")[1],TamSx3("D2_DESCON")[2],"","","N","TRB",""}) // Desconto
 		aAdd(aHeader,{"TES","C6_CODTES","@!",TamSx3("D2_TES")[1],TamSx3("D2_TES")[2],"","","C","TRB",""}) // TES
@@ -2570,11 +2691,11 @@ Static Function XCALCORCImposto(_nRegVS1, _lAtuaPreco)
 		*/
 		aCols := {}
 
-		// inicializa os objetos de compatibilização
+		// inicializa os objetos de compatibilizacao
 		// Salva o aCols atual do fiscal
 		aHeaderF 	:= aClone(aHeader)
 		aColsF   	:= aClone(aCols)
-		// Replica as informações da acols de pecas e chama a função
+		// Replica as informacões da acols de pecas e chama a funcao
 		aHeader 	:= aClone(aHeaderP)
 		aCols 		:= Aclone(aColsP)  
 		//EnchAuto("VS1",aAutoCab)
@@ -2584,7 +2705,7 @@ Static Function XCALCORCImposto(_nRegVS1, _lAtuaPreco)
 		ALTERA 	  := ( nOpc == 4 )
 		EXCLUI 	  := ( nOpc == 5 )
 		FECHA  	  := ( nOpc == 6 )
-		_lRet := XOX001RecFis("NF_TPCLIFOR", M->VS1_TIPCLI, "OX001LVS34", _nRegVS1, _aVS3Reg) // Recalcula o Fiscal assim que entra no Orçamento
+		_lRet := XOX001RecFis("NF_TPCLIFOR", M->VS1_TIPCLI, "OX001LVS34", _nRegVS1, _aVS3Reg) // Recalcula o Fiscal assim que entra no orcamento
 	End Sequence
 	If Select(_cAliasPesq) <> 0
 		(_cAliasPesq)->(DbCloseArea())
@@ -2599,7 +2720,7 @@ Return _lRet
 Static Function XOX001RecFis(cReferencia, xValor, cChamadoPor, _nRegVS1, _aVS3Reg)
 	Local _lRet			:= .T.
 	Local ny
-	Local nItem         := 0 // variável criada para não dar erro no loop quando o parâmetro MV_MIl0011 == "1"
+	Local nItem         := 0 // variavel criada para nao dar erro no loop quando o parametro MV_MIl0011 == "1"
 	Local aArea         := GetArea()
 	//Local lAltValorPeca := GetNewPar("MV_MIL0117","S") <> "N" 
 	Local _aCmpFis		:= {}
@@ -2731,7 +2852,7 @@ Static Function XOX001RecFis(cReferencia, xValor, cChamadoPor, _nRegVS1, _aVS3Re
 				//OX001PREPEC()
 			//Endif
 		Next
-		//Atualizar Cabeçalho
+		//Atualizar Cabecalho
 		_aCmpFis	:= {}
 		SX3->(DbSetOrder(1))
 		SX3->(DbGoTop())
@@ -2760,8 +2881,8 @@ Static Function XOX001RecFis(cReferencia, xValor, cChamadoPor, _nRegVS1, _aVS3Re
 		EndIf
 		VS1->VS1_VALDES := MaFisRet(,"NF_DESCONTO")
 		VS1->VS1_DESCON := MaFisRet(,"NF_DESCONTO")
-		//VS1->VS1_VALFRE	:= MaFisRet(,'NF_FRETE')	//não esta ativado se usado dara erro 500 no retorno
-		//VS1_VALSEG		:= MaFisRet(,'NF_SEGURO')	//não esta ativado se usado dara erro 500 no retorno
+		//VS1->VS1_VALFRE	:= MaFisRet(,'NF_FRETE')	//nao esta ativado se usado dara erro 500 no retorno
+		//VS1_VALSEG		:= MaFisRet(,'NF_SEGURO')	//nao esta ativado se usado dara erro 500 no retorno
 		VS1->VS1_ICMCAL := MaFisRet(,'NF_VALICM')
 		VS1->VS1_VALIPI := MaFisRet(,"NF_VALIPI")
 		VS1->VS1_VALISS := MaFisRet(,"NF_VALISS")
@@ -2776,7 +2897,9 @@ Static Function XOX001RecFis(cReferencia, xValor, cChamadoPor, _nRegVS1, _aVS3Re
 		if VS1->(FieldPos("VS1_VALDUP")) > 0
 			VS1->VS1_VALDUP := MaFisRet(,"NF_BASEDUP")
 		Endif
-		VS1->VS1_OBSAGL := "ATUALIZAÇÃO IMPOSTOS (ORCCALFIS)" +CRLF+ AllTrim(VS1->VS1_OBSAGL)
+		VS1->VS1_DATALT := Date()
+		VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
+		VS1->VS1_OBSAGL := "ATUALIZAaaO IMPOSTOS (ORCCALFIS)" +CRLF+ AllTrim(VS1->VS1_OBSAGL)
 		VS1->(MsUnlock())
 	End Sequence
 	MaFisEnd()
@@ -2801,20 +2924,20 @@ User Function XRETSTVS1(_cNumOrc, _lTela)
 
 	Begin Sequence
 		If Empty(_cNumOrc)
-			Aadd(_aMsg, "Não Informado o numero do orçamento, contate o ADM Sistemas !")
+			Aadd(_aMsg, "nao Informado o numero do orcamento, contate o ADM Sistemas !")
 			Break
 		EndIf
-		//reposicionar orçamento
+		//reposicionar orcamento
 		If VS1->VS1_NUMORC <> _cNumOrc
 			VS1->(DbSetOrder(1))
 			If !VS1->(DbSeek(XFilial("VS1")+_cNumOrc))
-				Aadd(_aMsg, "Numero do orçamento "+_cNumOrc+" não encontrado !")
+				Aadd(_aMsg, "Numero do orcamento "+_cNumOrc+" nao encontrado !")
 				Break
 			Endif
 		EndIf
 		_nPos := AT(_cFaseConf, _cFaseOrc)
 		If _nPos == 0 
-			Aadd(_aMsg, "Parametros de fase orçamento "+_cFaseOrc+" e fase carregamento "+_cFaseConf+" não indicam a fase de carregamento !")
+			Aadd(_aMsg, "Parametros de fase orcamento "+_cFaseOrc+" e fase carregamento "+_cFaseConf+" nao indicam a fase de carregamento !")
 			Break
 		Endif
 		//identifico os status que posso apagar
@@ -2822,21 +2945,21 @@ User Function XRETSTVS1(_cNumOrc, _lTela)
 		//Valido se esta no status
 		_nPos := AT(VS1->VS1_STATUS,_cFase)
 		If _nPos == 0
-			Aadd(_aMsg, "Parametros de fase orçamento "+_cFaseOrc+" e status do orçamento "+VS1->VS1_STATUS+" não permite retornar a fase !")
+			Aadd(_aMsg, "Parametros de fase orcamento "+_cFaseOrc+" e status do orcamento "+VS1->VS1_STATUS+" nao permite retornar a fase !")
 			Break
 		Endif
-		//Verificar se possui picking e se o mesmo esta com outros orçamento
+		//Verificar se possui picking e se o mesmo esta com outros orcamento
 		If !Empty(VS1->VS1_XPICKI) .and. !Empty(VS1->VS1_XDTEPI)
-			Aadd(_aMsg, "Orçamento possui picking "+VS1->VS1_XPICKI+" ja enviado para carregamento, não será retornado status !")
+			Aadd(_aMsg, "orcamento possui picking "+VS1->VS1_XPICKI+" ja enviado para carregamento, nao sera retornado status !")
 			Break
 		Endif
-		//verificar se existe mais de um orçamento
+		//verificar se existe mais de um orcamento
 		If !Empty(VS1->VS1_XPICKI)
 			_cPicking	:= VS1->VS1_XPICKI 
 			_aRegVS1 	:= XVERSZKVS1(VS1->VS1_XPICKI) 
-			//Caso seja processo vindo de interação 		
-			If _lTela .and. Len(_aRegVS1) > 1 //caso a quantidade do orçamento seja maior que um perguntar se ira voltar todos os registros
-				If !MsgYesNo( "Existem "+StrZero(Len(_aRegVS1),3)+" orçamentos com esta numeração de picking "+AllTrim(_cPicking)+" deseja voltar status de todos orçamentos ? " )
+			//Caso seja processo vindo de interacao 		
+			If _lTela .and. Len(_aRegVS1) > 1 //caso a quantidade do orcamento seja maior que um perguntar se ira voltar todos os registros
+				If !MsgYesNo( "Existem "+StrZero(Len(_aRegVS1),3)+" orcamentos com esta numeracao de picking "+AllTrim(_cPicking)+" deseja voltar status de todos orcamentos ? " )
 					Break
 				EndIf	
 			Endif
@@ -2866,14 +2989,14 @@ User Function XRETSTVS1(_cNumOrc, _lTela)
 			If _lRet .and. !Empty(_cPicking)
 				SZK->(DbSetOrder(1)) //ZK_FILIAL+ZK_XPICKI+ZK_SEQREG                                                                                                                                   
 				If !SZK->(DbSeek(XFilial("SZK")+_cPicking))
-					Aadd( _aMsg, "Não localizado picking "+_cPicking+" !" )
+					Aadd( _aMsg, "nao localizado picking "+_cPicking+" !" )
 					_lRet 	:= .F.
 					DisarmTransaction()
 				EndIF
 				//apagar SZK
 				While _lRet .and. SZK->(!Eof()) .and. SZK->ZK_FILIAL ==  XFilial("SZK") .and. SZK->ZK_XPICKI == _cPicking
 					If !SZK->(RecLock("SZK",.f.))
-						Aadd( _aMsg, "Não foi possivel bloquear tabela de picking !" )
+						Aadd( _aMsg, "nao foi possivel bloquear tabela de picking !" )
 						_lRet 	:= .F.
 						DisarmTransaction()
 						Exit
@@ -2891,7 +3014,7 @@ User Function XRETSTVS1(_cNumOrc, _lTela)
 			_cMens += Upper(_aMsg[_nPos]) + CRLF
 		Next
 		If _lTela
-			MSGINFO( _cMens, "[XRETSTVS1] - Atenção" )
+			MSGINFO( _cMens, "[XRETSTVS1] - Atencao" )
 		Else
 			Conout(_cMens)
 		EndIf
@@ -2899,7 +3022,7 @@ User Function XRETSTVS1(_cNumOrc, _lTela)
 Return _lRet
 
 
-//verificar qtde de orçamentos com picking
+//verificar qtde de orcamentos com picking
 Static Function XVERSZKVS1(_cPicking) 
 	Local _cAliasPesq	:= GetNextAlias()   
 	Local AVS1Reg 		:= {}
@@ -2928,7 +3051,7 @@ Return AVS1Reg
 
 
 
-//Funcionalidade responsável por apagar o numero do picking e as suas relações com orçamento
+//Funcionalidade responsavel por apagar o numero do picking e as suas relacões com orcamento
 //DAC 27/04/2022
 User Function XAPAGAPicking(_cPicking, _cFase, _lMsg)
 	Local _lRet 		:= .T.
@@ -2953,17 +3076,17 @@ User Function XAPAGAPicking(_cPicking, _cFase, _lMsg)
 	Begin Sequence
 		//controle para que sempre seja enviado o picking
 		If Empty(_cPicking)
-			Aadd(_aMsg, "Numero do picking não informado ! ")
+			Aadd(_aMsg, "Numero do picking nao informado ! ")
 			_lRet 	:= .F.
 			Break
 		Endif
 
-		//Caso apareça mensagem perguntar se deseja apagar picking
-		If _lMsg .and. !MsgYesNo( "Deseja retirar numeração do picking "+AllTrim(_cPicking)+"  ? " )
+		//Caso apareca mensagem perguntar se deseja apagar picking
+		If _lMsg .and. !MsgYesNo( "Deseja retirar numeracao do picking "+AllTrim(_cPicking)+"  ? " )
 			_lRet 	:= .F.
 			Break
 		Endif	
-		BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
 			SELECT 	SZK.R_E_C_N_O_ AS NREGSZK,
 					SZK.ZK_XPICKI,
 					VS1.R_E_C_N_O_ AS NREGVS1
@@ -2978,29 +3101,32 @@ User Function XAPAGAPicking(_cPicking, _cFase, _lMsg)
 			ORDER BY SZK.ZK_XPICKI, VS1.VS1_NUMORC, VS1.VS1_CLIFAT, VS1.VS1_LOJA	
 		EndSql
 		If (_cAliasPesq)->(Eof())  
-			Aadd(_aMsg, "Não encontrado registro com numero de picking "+ _cPicking +" ! ")
+			Aadd(_aMsg, "nao encontrado registro com numero de picking "+ _cPicking +" ! ")
 			_lRet	:= .F.
 			Break
 		EndIf	
-		//pegar indicação do SZK (picking) e verificar se possui Fatura
+		//pegar indicacao do SZK (picking) e verificar se possui Fatura
 		SZK->(DbGoto((_cAliasPesq)->NREGSZK))
 
 		If SZK->ZK_STATUS == "B" //Bloqueado
-			Aadd(_aMsg, "Picking esta bloqueado, não pode ser cancelado  !" )
+			Aadd(_aMsg, "Picking esta bloqueado, nao pode ser cancelado  !" )
 			_lRet := .f.
 			Break
 		EndIf
 		If SZK->ZK_STATUS == "C" //Cancelado
-			Aadd(_aMsg,"Picking esta Cancelado, não pode ser cancelado  !" )
+			Aadd(_aMsg,"Picking esta Cancelado, nao pode ser cancelado  !" )
 			_lRet := .f.
 			Break
 		EndIf
 		If SZK->ZK_STATUS == "F" .or. !Empty(SZK->ZK_NF) //Faturado
-			Aadd(_aMsg, "Picking "+SZK->ZK_XPICKI+" já possui nota fiscal "+SZK->ZK_NF+", não pode ser cancelado  ! ")
+			Aadd(_aMsg, "Picking "+SZK->ZK_XPICKI+" ja possui nota fiscal "+SZK->ZK_NF+", nao pode ser cancelado  ! ")
 			_lRet := .f.
 			Break
 		EndIf
-
+		if !zValSE6(SZK->ZK_XPICKI)
+			_lRet := .f.
+			Break
+		EndIf
 		If Type("aCols") == "A"
 			_aColsAnt := Aclone(aCols)
 		Endif
@@ -3017,7 +3143,7 @@ User Function XAPAGAPicking(_cPicking, _cFase, _lMsg)
 					If (_cAliasPesq)->NREGSZK > 0 .and. Ascan(_aRegSZK,(_cAliasPesq)->NREGSZK) == 0
 						Aadd(_aRegSZK, (_cAliasPesq)->NREGSZK)
 					EndIf	
-					//Garantir que não venham VS1 duplicados, pois existem pickinsg com sequencias diferentes 
+					//Garantir que nao venham VS1 duplicados, pois existem pickinsg com sequencias diferentes 
 					If (_cAliasPesq)->NREGVS1 > 0 .and. Ascan(_aRegVS1,(_cAliasPesq)->NREGVS1) == 0
 						Aadd(_aRegVS1, (_cAliasPesq)->NREGVS1)
 					EndIf	
@@ -3041,7 +3167,7 @@ User Function XAPAGAPicking(_cPicking, _cFase, _lMsg)
 						DisarmTransaction()
 						Exit
 					EndIf
-				Next   //skip esta na função  	XAPAZKPVS1Picking
+				Next   //skip esta na funcao  	XAPAZKPVS1Picking
 				//sai do while
 				If !_lRet
 					Exit
@@ -3050,7 +3176,7 @@ User Function XAPAGAPicking(_cPicking, _cFase, _lMsg)
 				For _nPos := 1 To Len(_aRegSZK)
 					SZK->(DbGoto(_aRegSZK[_nPos]))
 					If !SZK->(RecLock("SZK",.F.))
-						Aadd( _aMsg, "Não foi possivel bloquear tabela de picking !" )
+						Aadd( _aMsg, "nao foi possivel bloquear tabela de picking !" )
 						_lRet 	:= .F.
 					Else
 						If _lRet
@@ -3068,16 +3194,16 @@ User Function XAPAGAPicking(_cPicking, _cFase, _lMsg)
 
 	End Sequence
 	//Mostra mensagem
-	_cMsg	:= If(_lRet,"Retirada do picking realizada com sucesso !","Retirada do picking não foi realizada !")
+	_cMsg	:= If(_lRet,"Retirada do picking realizada com sucesso !","Retirada do picking nao foi realizada !")
 	_cMsg 	+= CRLF
-	//acrescento informações de erro
+	//acrescento informacões de erro
 	If Len(_aMsg)
 		For _nPos := 1 To Len(_aMsg)
 			_cMsg += _aMsg[_nPos] + CRLF
 		Next
 	Endif
 	If _lMsg 
-		MSGINFO( _cMsg, "[XAPAGAPicking] - Atenção" )
+		MSGINFO( _cMsg, "[XAPAGAPicking] - Atencao" )
 	Else
 		ConOut(_cMsg+" [XAPAGAPicking]" )
 	Endif
@@ -3093,7 +3219,7 @@ User Function XAPAGAPicking(_cPicking, _cFase, _lMsg)
 Return _lRet
 
 
-//Fazer Trasnferência e ou retirar a reserva
+//Fazer Trasnferencia e ou retirar a reserva
 Static Function XTRANSFRES(_cNumOrc, _cFase, _lTransf, _lReserva, _aMsg)
 	Local _lRet			:= .T.
 	Local _cStatusAnt 	:= {}
@@ -3104,7 +3230,7 @@ Static Function XTRANSFRES(_cNumOrc, _cFase, _lTransf, _lReserva, _aMsg)
 
 	Begin Sequence
 		If VS1->VS1_STATUS $ "X_C"  //VS1->VS1_STATUS $ "X_C"ja esta faturado
-			Aadd(_aMsg, "Orçamento " +_cNumOrc+ " com status "+VS1->VS1_STATUS+", que nao permite este cancelamento !" )
+			Aadd(_aMsg, "orcamento " +_cNumOrc+ " com status "+VS1->VS1_STATUS+", que nao permite este cancelamento !" )
 			Break
 		Endif
 		Private aHeaderP    := {} // Variavel ultilizada na OX001RESITE
@@ -3112,15 +3238,15 @@ Static Function XTRANSFRES(_cNumOrc, _cFase, _lTransf, _lReserva, _aMsg)
 		_cStatusAnt 		:= VS1->VS1_STATUS
 
 		DbSelectArea("VS1")
-		//Fazer transferencia Padrão
+		//Fazer transferencia Padrao
 		If _lTransf
-			//Reverte Fase do Orçamento
+			//Reverte Fase do orcamento
 			If !VS1->(OXI001REVF(_cNumOrc, _cFase ))
-				Aadd(_aMsg, "Não foi possivel reverter Status do orçamento !")
+				Aadd(_aMsg, "nao foi possivel reverter Status do orcamento !")
 				_lRet := .F.
 				Break
 			Else
-				Aadd(_aMsg,"Realizado Transferência para reversão do orçamento !")
+				Aadd(_aMsg,"Realizado Transferencia para reversao do orcamento !")
 			EndIf
 		EndIf	
 		//retirar reserva
@@ -3144,17 +3270,17 @@ Static Function XTRANSFRES(_cNumOrc, _cFase, _lTransf, _lReserva, _aMsg)
 				//Alterado para utilizar reserva CAOA - DAC 16/08/2022
 				//_cDocto := U_XRESCAOAPEC(_cNumOrc, .F., aResDel)
 				If Empty(_cDocto) .or. _cDocto == "NA"
-					Aadd(_aMsg,"Não foi localizado reservas para retirar !")
+					Aadd(_aMsg,"nao foi localizado reservas para retirar !")
 					_lRet := .F. 
 					Break
 				Else
 					Aadd(_aMsg,"Reserva retirada com o numero do docto "+_cDocto+" !")
 				EndIf
 			Else
-				Aadd(_aMsg,"Não existe reservas para retirar de acordo com VS3_DOCSDB !")
+				Aadd(_aMsg,"nao existe reservas para retirar de acordo com VS3_DOCSDB !")
 			EndIf
 		Endif
-		//	Aadd(_aMsg,"Não executado transferência e ou reservas para retirar, no processo XTRANSFRES !")
+		//	Aadd(_aMsg,"nao executado transferencia e ou reservas para retirar, no processo XTRANSFRES !")
 		//	Break
 		//Endif
 	End Sequence
@@ -3176,7 +3302,7 @@ Static Function XAPAGAVS1Picking(_nRegVS1, _cPicking, _cNumOrc, _cFase, _aMsg)
 		VS1->(RecLock("VS1",.f.))
 		//Apagar VM5/VM6
 		U_XAPAVM5VM6Carregamento(_cNumOrc, @_aMsg)
-		_cObs := "Processo de retirada/exclusão Picking "+_cPicking+" em "+DtoC(Date())+" "+Time()  + CRLF
+		_cObs := "Processo de retirada/exclusao Picking "+_cPicking+" em "+DtoC(Date())+" "+Time()  + CRLF
 		For _nPos := 1 To Len(_aMsg)
 			_cObs += _aMsg[_nPos]
 			_cObs += " "
@@ -3190,6 +3316,8 @@ Static Function XAPAGAVS1Picking(_nRegVS1, _cPicking, _cNumOrc, _cFase, _aMsg)
 		VS1->VS1_XDTEPI := CtoD(Space(08))
 		VS1->VS1_XHSPIC	:= ""
 		VS1->VS1_XUSUPI := ""
+		VS1->VS1_DATALT := Date()
+		VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
 		If !Empty(_cFase)
 			VS1->VS1_STATUS := _cFase
 			//Se a fase for inicial retirar o numero de documento do VS3
@@ -3201,7 +3329,7 @@ Static Function XAPAGAVS1Picking(_nRegVS1, _cPicking, _cNumOrc, _cFase, _aMsg)
 	End Sequence
 Return _lRet
 
-//Retirar o numero do documento de reserva constante no VS3 (isto acontece quando retorno a fase inicial e esta servindo de ref pois não esta indicando nos status que esta reservado)
+//Retirar o numero do documento de reserva constante no VS3 (isto acontece quando retorno a fase inicial e esta servindo de ref pois nao esta indicando nos status que esta reservado)
 //DAC - 26/05/2022
 Static Function RETRESERVAVS3(_cNumOrc)
 	Begin Sequence
@@ -3214,7 +3342,6 @@ Static Function RETRESERVAVS3(_cNumOrc)
 				VS3->(RecLock("VS3",.f.))
 				VS3->VS3_DOCSDB := ""
 				VS3->VS3_RESERV := "0"
-				VS3->VS3_QTDRES := 0				
 				VS3->(MsUnlock())
 			EndIf			
 			VS3->(DbSkip())
@@ -3230,7 +3357,7 @@ Return Nil
 @since  	06/01/2022
 @return  	NIL
 @project
-@history    Tranferência Interna Mútipla (Divergência)   
+@history    Tranferencia Interna Mútipla (Divergencia)   
 			PEC042 - Controle de saldo e e-mail apos integracao de armazenagem - Ajuste para localizar dcto D3 NextNumero
 @obs         
   	VM5.VM5_CODIGO , (cAlVM5)->VM6_QTORIG - (cAlVM5)->VM6_QTCONF , cArmorig, cArmdes
@@ -3238,9 +3365,9 @@ Return Nil
 	É necessario que:
 	O parametro MV_LOCALIZ = S
 	O produto com codigo PA001 tenha controle de endereco ativo
-	O armazem padrao definido no produto deve ter 2 endereços: ENDER01 (61) e ENDER02 (65)
+	O armazem padrao definido no produto deve ter 2 enderecos: ENDER01 (61) e ENDER02 (65)
 	Saldo inicial igual ou superior a 1
-	E este saldo deve ser endereçado ao ENDER01
+	E este saldo deve ser enderecado ao ENDER01
 /*/
 User Function XMOVA261(_cNumOrc, _cCodProd, _cArmorig, _cArmdes, _nQtde, _nRegvs3,_cFunc)
 	Local _aAuto  		:= {}
@@ -3251,11 +3378,12 @@ User Function XMOVA261(_cNumOrc, _cCodProd, _cArmorig, _cArmdes, _nQtde, _nRegvs
 	Local _aMsgErro		:= {}
 	Local _cErro
 	Local _nPos
+	Local _nSaldo       :=0
 
 	Default _cCodProd	:= ""
 	Default _cNumOrc	:= ""
-	Default _cArmorig  	:= AllTrim(GETMV("MV_RESITE"))    //'61'
-	Default _cArmdes   	:= AllTrim(GETMV("MV_DIVITE"))    //'65'
+	Default _cArmorig  	:= AllTrim(GETMV("MV_RESITE"))    //'61' //ARMAZÉM PARA PEÇAS RESERVADAS
+	Default _cArmdes   	:= AllTrim(GETMV("MV_DIVITE"))    //'68' //ARMAZÉM PARA PEÇAS COM DIVERGÊNCIA
 	Default _nQtde 		:= 0
 	Default _cFunc		:= ""
 	//Private cCodMov     := '501'
@@ -3267,43 +3395,43 @@ User Function XMOVA261(_cNumOrc, _cCodProd, _cArmorig, _cArmdes, _nQtde, _nRegvs
 	Begin Sequence
 		//Cabecalho a Incluir
 		If Empty(_cCodProd)
-			_cErro := "Codigo do produto esta em branco, não será realizada a transferencia comunicar ADM Sistemas !!! " 
+			_cErro := "Codigo do produto esta em branco, nao sera realizada a transferencia comunicar ADM Sistemas !!! " 
 			AAdd(_aMsgErro,_cErro)
-			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atenção" )
+			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atencao" )
 			_lRet := .F.
 			Break
 		Endif	
 		If Empty(_cNumOrc)
-			_cErro := "Não informado o numero orçamento, não será realizada a transferencia comunicar ADM Sistemas!!! " 
+			_cErro := "nao informado o numero orcamento, nao sera realizada a transferencia comunicar ADM Sistemas!!! " 
 			AAdd(_aMsgErro,_cErro)
-			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atenção" )
+			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atencao" )
 			_lRet := .F.
 			Break
 		Endif	
 		If Empty(_cArmorig)
-			_cErro := "Não informado o armazém origem, não será realizada a transferencia comunicar ADM Sistemas!!! " 
+			_cErro := "nao informado o armazém origem, nao sera realizada a transferencia comunicar ADM Sistemas!!! " 
 			AAdd(_aMsgErro,_cErro)
-			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atenção" )
+			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atencao" )
 			_lRet := .F.
 			Break
 		Endif	
 		If Empty(_cArmdes)
-			_cErro := "Não informado o armazém origem, não será realizada a transferencia comunicar ADM Sistemas!!! " 
+			_cErro := "nao informado o armazém origem, nao sera realizada a transferencia comunicar ADM Sistemas!!! " 
 			AAdd(_aMsgErro,_cErro)
-			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atenção" )
+			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atencao" )
 			_lRet := .F.
 			Break
 		Endif	
 		If _nQtde <= 0
-			_cErro := "Não informado a quantidade , não será realizada a transferencia comunicar ADM Sistemas!!! " 
+			_cErro := "nao informado a quantidade , nao sera realizada a transferencia comunicar ADM Sistemas!!! " 
 			AAdd(_aMsgErro,_cErro)
-			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atenção" )
+			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atencao" )
 			_lRet := .F.
 			Break
 		Endif	
 
-		//_cDocumento := GetSxeNum("SD3","D3_DOC") //não pode ser do SX
-		//Implementado pois em alguns casos não esta conseguindo localizar numeração subindo com PEC042 DAC-07/06/2023
+		//_cDocumento := GetSxeNum("SD3","D3_DOC") //nao pode ser do SX
+		//Implementado pois em alguns casos nao esta conseguindo localizar numeracao subindo com PEC042 DAC-07/06/2023
 		_cDocumento := ""
 		For _nPos := 1 To 10
 			_cDocumento := Criavar("D3_DOC")
@@ -3313,9 +3441,9 @@ User Function XMOVA261(_cNumOrc, _cCodProd, _cArmorig, _cArmdes, _nQtde, _nRegvs
 			Endif 
 		Next 	
 		If Empty(_cDocumento)
-			_cErro := "Não foi possivel montar numeração SD3, para gerar movimentação." 
+			_cErro := "nao foi possivel montar numeracao SD3, para gerar movimentacao." 
 			AAdd(_aMsgErro, _cErro)
-			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atenção" )
+			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atencao" )
 			_lRet := .F.
 			Break
 		Endif
@@ -3325,12 +3453,34 @@ User Function XMOVA261(_cNumOrc, _cCodProd, _cArmorig, _cArmdes, _nQtde, _nRegvs
 		//Itens a Incluir
 		SB1->(DbSetOrder(1))
 		If !SB1->(DbSeek(xFilial("SB1")+PadR(_cCodProd, tamsx3('D3_COD') [1])))
-			_cErro := "Não localizado codigo do produto "+_cCodProd+" !!! " 
+			_cErro := "nao localizado codigo do produto "+_cCodProd+" !!! " 
 			AAdd(_aMsgErro,_cErro)
-			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atenção" )
+			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atencao" )
 			_lRet := .F.
 			Break
-		Endif	
+		Endif
+		
+		DbSelectArea('SB2')
+		SB2->(DbSetOrder(1))
+		if SB2->(dBseek(xFilial("SB2") + SB1->B1_COD + _cArmorig))
+			
+			_nSaldo := SaldoSB2()
+			
+			if _nSaldo <= 0
+				_cErro := "Produto " + _cCodProd+ "  nao Possue saldo no Armazem " + _cArmorig+ "  !!! " 
+				AAdd(_aMsgErro,_cErro)
+				MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atencao" )
+				_lRet := .F.
+				Break
+			endif
+		
+		Else
+			_cErro := "Produto " + _cCodProd+ "  nao encontrado no Armazem " + _cArmorig+ "  !!! " 
+			AAdd(_aMsgErro,_cErro)
+			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atencao" )
+			_lRet := .F.
+			Break
+		EndIf
 		_aLinha 	:= {}
 		//origem
 		//aadd(aLinha,{"D3_FILIAL" ,  	xFilial("SD3")			, Nil})
@@ -3338,7 +3488,7 @@ User Function XMOVA261(_cNumOrc, _cCodProd, _cArmorig, _cArmdes, _nQtde, _nRegvs
 		aadd(_aLinha,{"D3_DESCRI" 	, SB1->B1_DESC 				, Nil}) //descr produto origem
 		aadd(_aLinha,{"D3_UM"     	, SB1->B1_UM				, Nil}) //unidade medida origem
 		aadd(_aLinha,{"D3_LOCAL"  	, _cArmorig					, Nil}) //armazem origem
-		aadd(_aLinha,{"D3_LOCALIZ"	, PadR(_cArmorig, tamsx3('D3_LOCALIZ') [1])	,Nil}) //Informar endereço origem
+		aadd(_aLinha,{"D3_LOCALIZ"	, PadR(_cArmorig, tamsx3('D3_LOCALIZ') [1])	,Nil}) //Informar endereco origem
 		//aAdd(_aLinha,{"D3_TM"     , Alltrim(cCodMov)		, Nil }) //Tipo Movimento
 		//aAdd(_aLinha,{"D3_DOC"    , Alltrim(cDoc)			, Nil }) //Documento
 		//aAdd(_aLinha,{"D3_EMISSAO", dDtaTransf			, Nil }) //EMISSAO
@@ -3347,14 +3497,14 @@ User Function XMOVA261(_cNumOrc, _cCodProd, _cArmorig, _cArmdes, _nQtde, _nRegvs
 		aadd(_aLinha,{"D3_DESCRI"	, SB1->B1_DESC				, Nil}) //descr produto destino
 		aadd(_aLinha,{"D3_UM"		, SB1->B1_UM				, Nil}) //unidade medida destino
 		aadd(_aLinha,{"D3_LOCAL"	, _cArmdes					, Nil}) //armazem destino  era  SB1->B1_LOCPAD
-		aadd(_aLinha,{"D3_LOCALIZ"	, PadR(_cArmdes, tamsx3('D3_LOCALIZ') [1]),	Nil}) //Informar endereço destino
+		aadd(_aLinha,{"D3_LOCALIZ"	, PadR(_cArmdes, tamsx3('D3_LOCALIZ') [1]),	Nil}) //Informar endereco destino
 
 		aadd(_aLinha,{"D3_NUMSERI"	, ""						, Nil}) //Numero serie
 		aadd(_aLinha,{"D3_LOTECTL"	, IIf(!Empty(VS3->VS3_LOTECT),VS3->VS3_LOTECT,"")		, Nil}) //Lote Origem
 		aadd(_aLinha,{"D3_NUMLOTE"	, IIf(!Empty(VS3->VS3_NUMLOT),VS3->VS3_NUMLOT,"")		, Nil}) //sublote Origem
 		aadd(_aLinha,{"D3_DTVALID"	, IIf(!Empty(VS3->VS3_DTVALI),VS3->VS3_DTVALI,cTod(""))	, Nil}) //data validade
 		aadd(_aLinha,{"D3_POTENCI"	, 0 						, Nil}) // Potencia
-		aadd(_aLinha,{"D3_QUANT"		, _nQtde					, Nil}) //Quantidade
+		aadd(_aLinha,{"D3_QUANT"	, _nQtde					, Nil}) //Quantidade
 		aadd(_aLinha,{"D3_QTSEGUM"	, 0 						, Nil}) //Seg unidade medida
 		aadd(_aLinha,{"D3_ESTORNO"	, ""						, Nil}) //Estorno
 		aadd(_aLinha,{"D3_SEQCALC"	, ""						, Nil}) //Seq. 
@@ -3362,7 +3512,7 @@ User Function XMOVA261(_cNumOrc, _cCodProd, _cArmorig, _cArmdes, _nQtde, _nRegvs
 		aadd(_aLinha,{"D3_DTVALID"	, ''						, Nil}) //data validade Destino
 		aadd(_aLinha,{"D3_ITEMGRD"	,""							, Nil})	//Item Grade 
 
-	/*
+		/*
 		aadd(_aLinha,{"D3_NUMLOTE"	, ""						, Nil}) //sublote destino
 		aadd(_aLinha,{"D3_NUMSEQ"	, ""						, Nil}) // Numero sequencia D3_NUMSEQ
 
@@ -3382,7 +3532,7 @@ User Function XMOVA261(_cNumOrc, _cCodProd, _cArmorig, _cArmdes, _nQtde, _nRegvs
 		aadd(_aLinha,{"D3_CC"		, cCC						, Nil}) //centro custo produto 
 
 		aadd(_aLinha,{"D3_STATUS"	,"SERVICO NAO EXECUTADO"	, Nil}) //SATATUS registro
-	*/
+		*/
 		aAdd(_aAuto, _aLinha)
 
 		_nOpcAuto := 3   //Inclusao
@@ -3399,14 +3549,14 @@ User Function XMOVA261(_cNumOrc, _cCodProd, _cArmorig, _cArmdes, _nQtde, _nRegvs
 		EndIf
 			
 	End Sequence	
-	//Caso tenha o numero de orçamento atualizar VS1
+	//Caso tenha o numero de orcamento atualizar VS1
 	If !Empty(_cNumOrc)
 		//verifico se ja esta pocicionado no VS1
 		If AllTrim(_cNumOrc) <> AllTrim(VS1->VS1_NUMORC)
 			If !VS1->(DbSeek(XFILIAL("VS1"+_cNumOrc)))
-				_cErro := "Não localizado o orçamento "+AllTrim(_cNumOrc)+", não será atualizado divergencia comunicar o ADM do Sistema!!! "
+				_cErro := "nao localizado o orcamento "+AllTrim(_cNumOrc)+", nao sera atualizado divergencia comunicar o ADM do Sistema!!! "
 				AAdd(_aMsgErro,_cErro)
-				MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atenção" )
+				MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atencao" )
 				Return .F.
 			Endif
 		EndIf	
@@ -3419,16 +3569,16 @@ User Function XMOVA261(_cNumOrc, _cCodProd, _cArmorig, _cArmdes, _nQtde, _nRegvs
 	EndIf
 	_cObs := ""
 	_cObs += "[ZPECF013_MANUTENCAO ITENS DIVERGENCIA EM "+DtoC(Date())+" as "+SubsTr(Time(),1,5)+"]"
-	_cObs += "Ocorrencias na movimentação do armazem de divergência !"+ CRLF
+	_cObs += "Ocorrencias na movimentacao do armazem de divergencia !"+ CRLF
 	If 	Len(_aMsgErro) > 0
 		For _nPos := 1 To Len(_aMsgErro)
 			_cObs += _aMsgErro[_nPos] + CRLF
 		Next _nPos
 	ElseIf Len(_aMsgErro) == 0 .and. _lRet
-		_cObs += "Gravado movimentação do produto "+AllTrim(_cCodProd)+" qtde "+AllTrim(Str(_nQtde))+" do armazem "+_cArmorig+" para o armazem "+_cArmdes + CRLF
-		_cObs += "Dcto movimentação "+_cDocumento	+ CRLF
+		_cObs += "Gravado movimentacao do produto "+AllTrim(_cCodProd)+" qtde "+AllTrim(Str(_nQtde))+" do armazem "+_cArmorig+" para o armazem "+_cArmdes + CRLF
+		_cObs += "Dcto movimentacao "+_cDocumento	+ CRLF
 	Else
-		_cObs += "Ocorreram erros na mivimentação de armazem  do produto "+_cCodProd + CRLF
+		_cObs += "Ocorreram erros na mivimentacao de armazem  do produto "+_cCodProd + CRLF
 	Endif
 
 	VS1->(RecLock("VS1",.F.))
@@ -3437,7 +3587,7 @@ User Function XMOVA261(_cNumOrc, _cCodProd, _cArmorig, _cArmdes, _nQtde, _nRegvs
 Return _lRet
 
 
-//Verifica se pernite ou não cancelar a NFe avaliando o prazo maximo para cancelamento
+//Verifica se pernite ou nao cancelar a NFe avaliando o prazo maximo para cancelamento
 User Function XVERCANFe( _cDoc, _cSerie,  _cCli,  _cLoja, _cMens)
 	Local _lRet 	:= .T.
 	Local _nSpedExc	:= SuperGetMV("MV_SPEDEXC", , 72)   //Indica a quantidade de horas q a NFe pode ser cancelada 
@@ -3452,22 +3602,22 @@ User Function XVERCANFe( _cDoc, _cSerie,  _cCli,  _cLoja, _cMens)
 
 	Begin Sequence
 		If Empty(_cDoc)
-			_cMens := "Numero da Nota Fiscal não informado para validação de cancelamento !"
+			_cMens := "Numero da Nota Fiscal nao informado para validacao de cancelamento !"
 			_lRet  := .F.
 			Break
 		Endif
 		If Empty(_cSerie)
-			_cMens := "Serie da Nota Fiscal não informado para validação de cancelamento !"
+			_cMens := "Serie da Nota Fiscal nao informado para validacao de cancelamento !"
 			_lRet  := .F.
 			Break
 		Endif
 		If Empty(_cCli)
-			_cMens := "Cliente da Nota Fiscal não informado para validação de cancelamento !"
+			_cMens := "Cliente da Nota Fiscal nao informado para validacao de cancelamento !"
 			_lRet  := .F.
 			Break
 		Endif
 		If Empty(_cLoja)
-			_cMens := "Loja ref. ao Cliente da Nota Fiscal não informado para validação de cancelamento !"
+			_cMens := "Loja ref. ao Cliente da Nota Fiscal nao informado para validacao de cancelamento !"
 			_lRet  := .F.
 			Break
 		Endif
@@ -3478,7 +3628,7 @@ User Function XVERCANFe( _cDoc, _cSerie,  _cCli,  _cLoja, _cMens)
 		If _cDoc <> SF2->F2_DOC .or. _cSerie <> SF2->F2_SERIE .or. _cCli <> SF2->F2_CLIENTE .or. _cLoja <> SF2->F2_LOJA
 			If !SF2->(DbSeek(xFilial("SF2") + _cDoc + _cSerie + _cCli + _cLoja))
 				_lRet	 := .F.
-				_cMens 	:= "Nao localizado NFe "+ _cDoc +" serie "+ _cSerie +" do Cliente "+ _cCli +" loja "+ _cLoja +" para excluisão !"						
+				_cMens 	:= "Nao localizado NFe "+ _cDoc +" serie "+ _cSerie +" do Cliente "+ _cCli +" loja "+ _cLoja +" para excluisao !"						
 				Break
 			EndIf
 		EndIf								
@@ -3487,7 +3637,7 @@ User Function XVERCANFe( _cDoc, _cSerie,  _cCli,  _cLoja, _cMens)
 			_cMens :=  "Nao se pode excluir uma nota fiscal quando o mes ou ano de sua emissao for diferente da database do sistema !"
 			Break
 		EndIf
-		//Caso seja "N"  Status N é não autorizada pode cancelar DAC 24/05/2022
+		//Caso seja "N"  Status N é nao autorizada pode cancelar DAC 24/05/2022
 		If Empty(SF2->F2_FIMP) .Or. AllTrim(SF2->F2_FIMP) == "N"
 			Break
 		Endif
@@ -3497,10 +3647,13 @@ User Function XVERCANFe( _cDoc, _cSerie,  _cCli,  _cLoja, _cMens)
 			Break
 		Endif	
 		//tem que estar nestes status para cancelar
-		If  !SF2->F2_FIMP $ "T_S" //verificacao apenas da especie como SPED e notas que foram transmitidas ou impressao DANFE
+		If  !(SF2->F2_FIMP) $ "D|N|S" //verificacao apenas da especie como SPED e notas que foram transmitidas ou impressao DANFE
+			//If  !SF2->F2_FIMP $ "D|T|S" //verificacao apenas da especie como SPED e notas que foram transmitidas ou impressao DANFE
 			_lRet	 := .F.
-			_cMens 	 := "NFe "+ _cDoc +" serie "+ _cSerie +" do Cliente "+ _cCli +" loja "+ _cLoja +" não possui status para excluisão, Status atual"+If(Empty(SF2->F2_FIMP),"não enviada [",SF2->F2_FIMP)+"] !"						
-			Break  //não é NFE e ou ainda não foi transmitida posso sair
+
+			_cMens 	 := "NFe "+ _cDoc +" serie "+ _cSerie +" do Cliente "+ _cCli +" loja "+ _cLoja +" nao possui status para excluisao, Status atual"+If(Empty(SF2->F2_FIMP),"nao enviada [",SF2->F2_FIMP)+"] !"						
+			Break  //nao é NFE e ou ainda nao foi transmitida posso sair
+
 		Endif
 		If !Empty(SF2->F2_CODNFE) .Or. !Empty(SF2->F2_CHVNFE)	
 			If !Empty(SF2->F2_DAUTNFE) .and. !Empty(SF2->F2_HAUTNFE)
@@ -3540,7 +3693,7 @@ User Function XAPAVM5VM6Carregamento(_cNumOrc, _aMsg)
 		Endif
 		If !VM5->(RecLock("VM5", .F.))
 			_lRet := .F.
-			Aadd(_aMsg, "Não foi possivel selecionar VM6 Exclusivo !")
+			Aadd(_aMsg, "nao foi possivel selecionar VM6 Exclusivo !")
 			Break
 		EndIf
 		//Apaga itens
@@ -3548,7 +3701,7 @@ User Function XAPAVM5VM6Carregamento(_cNumOrc, _aMsg)
 			While VM6->(!Eof()) .and. VM6->VM6_CODVM5 == VM5->VM5_CODIGO
 				If !VM6->(RecLock("VM6", .F.))
 					_lRet := .F.
-					Aadd(_aMsg, "Não foi possivel selecionar VM6 Exclusivo !")
+					Aadd(_aMsg, "nao foi possivel selecionar VM6 Exclusivo !")
 					Break
 				EndIf
 				VM6->(DbDelete())
@@ -3562,7 +3715,7 @@ User Function XAPAVM5VM6Carregamento(_cNumOrc, _aMsg)
 			While VM2->(!Eof()) .and. VM2->VM2_CODIGO == VM5->VM5_CODIGO
 				If !VM2->(RecLock("VM2", .F.))
 					_lRet := .F.
-					Aadd(_aMsg, "Não foi possivel selecionar VM2 Exclusivo !")
+					Aadd(_aMsg, "nao foi possivel selecionar VM2 Exclusivo !")
 					Break
 				EndIf
 				VM2->(DbDelete())
@@ -3573,7 +3726,7 @@ User Function XAPAVM5VM6Carregamento(_cNumOrc, _aMsg)
 		//Apagar VM5
 		VM5->(dbDelete())
 		VM5->(MsUnlock())
-		//neste caso tenho que zerar pois caso seja feito alguma cópia e este registro esteja preenchido dara erro na conferência se a sequencia estiver errada DAC 07/02/2023
+		//neste caso tenho que zerar pois caso seja feito alguma cópia e este registro esteja preenchido dara erro na conferencia se a sequencia estiver errada DAC 07/02/2023
 		VS3->(DbSetOrder(1))
 		If VS3->(DbSeek(XFilial("VS3")+_cNumOrc))
 			While VS3->(!Eof()) .and. VS3->VS3_NUMORC ==  _cNumOrc
@@ -3587,14 +3740,14 @@ User Function XAPAVM5VM6Carregamento(_cNumOrc, _aMsg)
 		Endif
 
 		If _lRet
-			Aadd(_aMsg, "Retirado carregamento orçamento(s) !")
+			Aadd(_aMsg, "Retirado carregamento orcamento(s) !")
 		EndIf
 	End Sequence
 Return _lRet
 
 
 /*/{Protheus.doc} XSLDCAOAEstoque
-Responsável por localizar saldo em estoque
+Responsavel por localizar saldo em estoque
 @author 	DAC-Denilso
 @since 		25/05/2022
 @version 	undefined
@@ -3618,11 +3771,11 @@ Responsável por localizar saldo em estoque
 User Function XSLDCAOAEstoque(_cCodProd, _cArmazem, _cGrupo, _nSaldoSB2, _cMarca )
 	Local _lRet 		:= .T.
 	Local _nSaldo		:= 0
-	Local _aMens		:= {}	//se enviar na função pode retornar mensagens
+	Local _aMens		:= {}	//se enviar na funcao pode retornar mensagens
 	Local _cCodProdRet 	:= _cCodProd
 	Local _cArmazemRet	:= _cArmazem
 	Local _cGrupoRet	:= _cGrupo
-	Local _lAvaliaWis	:= SuperGetMV( "CMV_PEC024"  ,,.T. )   //Parâmetro para indicar se avaliara saldo wis
+	Local _lAvaliaWis	:= SuperGetMV( "CMV_PEC024"  ,,.T. )   //Parametro para indicar se avaliara saldo wis
 
 	Local _nPos
 
@@ -3632,7 +3785,7 @@ User Function XSLDCAOAEstoque(_cCodProd, _cArmazem, _cGrupo, _nSaldoSB2, _cMarca
 	Default _cMarca		:= VS1->VS1_XMARCA
 
 	Begin Sequence
-		//Caso ja venha com saldo e não é necessário avaliação Wis pode sair
+		//Caso ja venha com saldo e nao é necessario avaliacao Wis pode sair
 		If !_lAvaliaWis .and. _nSaldoSB2 > 0
 			_nSaldo		:= _nSaldoSB2
 			Break
@@ -3648,7 +3801,7 @@ User Function XSLDCAOAEstoque(_cCodProd, _cArmazem, _cGrupo, _nSaldoSB2, _cMarca
 		//GAP_PECCD01 - Controle de Validade de Produtos com Inm V1.
 		SB1->(DbSetOrder(1))
 		If !SB1->(MsSeek(XFilial("SB1")+_cCodProdRet))
-			Aadd(_aMens,"Produto "+ AllTrim(_cCodProdRet) +" não localizado no cadastro de Produtos !")
+			Aadd(_aMens,"Produto "+ AllTrim(_cCodProdRet) +" nao localizado no cadastro de Produtos !")
 			_lRet := .F.
 			Break
 		Endif	
@@ -3658,9 +3811,9 @@ User Function XSLDCAOAEstoque(_cCodProd, _cArmazem, _cGrupo, _nSaldoSB2, _cMarca
 		If Empty(_cGrupoRet)
 			_cGrupoRet := SB1->B1_GRUPO
 		EndIf
-		//quando vem informado o saldo não sera validado novamente, isto ocorrera no similar, kit
+		//quando vem informado o saldo nao sera validado novamente, isto ocorrera no similar, kit
 		If _nSaldoSB2 <= 0
-			//Função no padrão SIGAPEC		
+			//Funcao no padrao SIGAPEC		
 			oZPEC08Peca:SetGrupo(_cGrupoRet)
 			oZPEC08Peca:SetCodigo(_cCodProdRet)
 			_nSaldoSB2 	:= 0
@@ -3673,7 +3826,7 @@ User Function XSLDCAOAEstoque(_cCodProd, _cArmazem, _cGrupo, _nSaldoSB2, _cMarca
 				Endif	
 			Next
 		Endif
-		//Caso não seja para avaliar WIS
+		//Caso nao seja para avaliar WIS
 		If !_lAvaliaWis 
 			_nSaldo		:= _nSaldoSB2
 			Break
@@ -3702,7 +3855,7 @@ Return {_lRet, _nSaldo, AllTrim(_cMens), _cCodProdRet, _cArmazemRet, _cGrupoRet}
 
 
 /*/{Protheus.doc} zSaldoWis
-Responsável por verificar limite de crédito na liberação
+Responsavel por verificar limite de crédito na liberacao
 @author 	DAC-Denilso
 @since 		15/02/2022
 @version 	undefined
@@ -3713,9 +3866,9 @@ Responsável por verificar limite de crédito na liberação
 @project    
 @return		_nSaldoWis - Saldo existente no WIS
 @ Obs		
-@history    Evandro 		26/05/2022	- Localizar Saldo WiS conexão Tclink 
+@history    Evandro 		26/05/2022	- Localizar Saldo WiS conexao Tclink 
 			DAC Denilso 	19/05/2023 	- PEC042 - Controle de saldo e e-mail apos integracao de armazenagem 
-										  Zé ajustou a funcionalidade para localizar resserva de acordo com parâmetro _lResIntegr
+										  Zé ajustou a funcionalidade para localizar resserva de acordo com parametro _lResIntegr
 /*/
 User Function zSaldoWis(_cProduto, _cMarca, _cArmazem)
 	Local cQryWis	  	:= ""
@@ -3733,7 +3886,7 @@ User Function zSaldoWis(_cProduto, _cMarca, _cArmazem)
 	EndIf
 	//implementado por José Totvs 19/05/2023
 	If _lResIntegr
-		cQryWis := " SELECT CASE WHEN NVL(NVL(SUM(ESTWIS.QT_ESTOQUE),0)-NVL(SUM(ESTWIS.QT_RESERVA_SAIDA),0)-NVL(MAX(ESTWIS.QT_TRANSITO_SAIDA),0),0)>0 THEN NVL(NVL(SUM(ESTWIS.QT_ESTOQUE),0)-NVL(SUM(ESTWIS.QT_RESERVA_SAIDA),0)-NVL(MAX(ESTWIS.QT_TRANSITO_SAIDA),0),0) ELSE 0 END AS QTDE_EST "
+		cQryWis := " SELECT CASE WHEN NVL(SUM(ESTWIS.QT_ESTOQUE - ESTWIS.QT_RESERVA_SAIDA),0)- MAX(ESTWIS.QT_TRANSITO_SAIDA)> 0 THEN NVL(SUM(ESTWIS.QT_ESTOQUE - ESTWIS.QT_RESERVA_SAIDA),0)- MAX(ESTWIS.QT_TRANSITO_SAIDA) ELSE 0 END AS QTDE_EST "
 	Else
 		cQryWis := " SELECT NVL(SUM(ESTWIS.QT_ESTOQUE - ESTWIS.QT_RESERVA_SAIDA), 0) AS QTDE_EST "
 	Endif
@@ -3741,20 +3894,32 @@ User Function zSaldoWis(_cProduto, _cMarca, _cArmazem)
 	cQryWis += " FROM " + _cConectWis + " ESTWIS "
     cQryWis += " WHERE RTRIM(LTRIM(ESTWIS.CD_PRODUTO)) = '" + AllTrim(_cProduto) + "' "
 
-	If AllTrim(_cMarca) $ "HYU_SBR"
-    	cQryWis += " AND CD_EMPRESA = 1006 " //-- HYU SBR
-	ElseIf AllTrim(_cMarca) $ "CHE"  
-    	cQryWis += " AND CD_EMPRESA = 1002 " //-- CHE
+	
+	//Início - OneGate001 - nova empresa 90 | HMB
+
+    If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   		If AllTrim(_cMarca) =="CHE"
+			cQryWis += " AND ESTWIS.CD_EMPRESA = 1002 "
+        ElseIf AllTrim(_cMarca) == "SBR"
+			cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
+        ElseIf AllTrim(_cMarca) =="HYU"
+            cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
+        EndIf
+    ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+    	If AllTrim(_cMarca) =="HYU"
+        	cQryWis += " AND ESTWIS.CD_EMPRESA = 1008 "
+        EndIf
 	EndIf
- 	
+	//Fim - OneGate001 - nova empresa 90 | HMB
+	
 	If _lVlLocWis	
 		If _cArmazem == "01" //BARUERI
-			cQryWis += " AND ARMAZEM = 'BAR' " //-- Armazenagem BARUERI.
+			cQryWis += " AND ESTWIS.ARMAZEM = 'BAR' " //-- Armazenagem BARUERI.
 		ElseIf _cArmazem == "11" //FRANCO DA ROCHA
-			cQryWis += " AND ARMAZEM = 'FDR' " //-- Armazenagem FRANCO DA ROCHA
+			cQryWis += " AND ESTWIS.ARMAZEM = 'FDR' " //-- Armazenagem FRANCO DA ROCHA
 		EndIf
 	Endif
- 
+ 	
     DbUseArea( .T., "TOPCONN", TcGenQry(,,cQryWis), cAlsWis, .T., .T. )
 
 	DbSelectArea((cAlsWis))
@@ -3779,7 +3944,7 @@ Return(_nSaldoWis)
 @since 14/07/2022
 @version undefined
 @param 		_aDir = Matriz com o nome das pastas ex {"import\empresa\pedido"}
-			_lJob = Indica se esta processando em job e ou poderá mostrar msg na tela defaulf .T.
+			_lJob = Indica se esta processando em job e ou podera mostrar msg na tela defaulf .T.
 @type function
 /*/
 User Function XVALIDPasta(_aDir,_lJob)
@@ -3796,9 +3961,9 @@ User Function XVALIDPasta(_aDir,_lJob)
 	Begin Sequence
 		If Len(_aDir) == 0               
 			If _lJob
-				Conout("[XVALIDPasta] Não existe pasta informadas nos parâmetros verificar")
+				Conout("[XVALIDPasta] nao existe pasta informadas nos parametros verificar")
 			Else
-				Aviso("ATENCAO","Não existe pasta informadas nos parâmetros verificar [XVALIDPasta] !",{"Sair"})
+				Aviso("ATENCAO","nao existe pasta informadas nos parametros verificar [XVALIDPasta] !",{"Sair"})
 			Endif
 			Break
 		Endif
@@ -3818,9 +3983,9 @@ User Function XVALIDPasta(_aDir,_lJob)
 			Aadd(_aPasta,_cVar) 
 			If Len(_aPasta) == 0                                                     
 				If _lJob
-					Conout("[XVALIDPasta] Não existe pasta informadas nos parâmetros verificar !")
+					Conout("[XVALIDPasta] nao existe pasta informadas nos parametros verificar !")
 				Else
-					Aviso("XVALIDPasta","Não existe pasta informadas nos parâmetros verificar [XVERPasta] !",{"Sair"})
+					Aviso("XVALIDPasta","nao existe pasta informadas nos parametros verificar [XVERPasta] !",{"Sair"})
 				Endif
 				Break
 			Endif       
@@ -3837,9 +4002,9 @@ User Function XVALIDPasta(_aDir,_lJob)
 				If !ExistDir( _cVar )
 					If MakeDir( _cVar ) != 0                                       
 						If _lJob                                                     
-							Conout("[XVALIDPasta] Não foi possivel cria a pasta "+_cVar)
+							Conout("[XVALIDPasta] nao foi possivel cria a pasta "+_cVar)
 						Else						
-							Aviso("ATENCAO","Não foi possivel cria a pasta "+_cVar +" [XVALIDPasta] !",{"Sair"})
+							Aviso("ATENCAO","nao foi possivel cria a pasta "+_cVar +" [XVALIDPasta] !",{"Sair"})
 						Endif
 						Break
 					Endif				
@@ -3866,7 +4031,7 @@ User Function XVERNUMeracao( _cTab, _cCampo, _cNum )
 
 	Begin Sequence
 		_cNumRet	:= _cNum  //guardo o numero que foi enviado
-		If _cAliasPesq == Nil  //pode acontecer de não gerar o arquivo normalmente quando esta recebendo um rest
+		If _cAliasPesq == Nil  //pode acontecer de nao gerar o arquivo normalmente quando esta recebendo um rest
 			Break			
 		EndIf
 		If Empty(_cTab) .or. Empty(_cCampo)
@@ -3916,11 +4081,11 @@ Return _cNumRet
 
 
 /*/{Protheus.doc} zTpOper
-//Verifica informações de campos obrigatórios 
+//Verifica informacões de campos obrigatórios 
 @author Evandro Mariano
 @since 06/05/2022
 @version undefined
-@param _aMsg, array, descrição
+@param _aMsg, array, descricao
 @type function
 /*/
 User Function zTpOper(_cCliente, _cLoja, _cTipoPed)
@@ -3933,7 +4098,7 @@ User Function zTpOper(_cCliente, _cLoja, _cTipoPed)
 	//Local lGRTrib			:= .F.
 	Local _cRet 			:= " "
 	Local _aAreaSA1			:= SA1->(GetArea())
-	Local _cTipoOrc			:= AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z02" + PadR( AllTrim(_cTipoPed), TamSX3("VX5_CODIGO")[1] ), "VX5_DESCRI")) //Tipo do Orçamento (Venda/Transferencia/Remessa)
+	Local _cTipoOrc			:= AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z02" + PadR( AllTrim(_cTipoPed), TamSX3("VX5_CODIGO")[1] ), "VX5_DESCRI")) //Tipo do orcamento (Venda/Transferencia/Remessa)
 	Local _cCnpjTransf  	:= AllTrim(SuperGetMV( "CMV_WSR019"  ,,"03471344"))	//Raiz CNPJ de transferencia
 
 	//Local _cZFVenda		:= AllTrim(SuperGetMV( "CMV_WSR021"  ,,"AC|93;AP|92;AM|93;RO|93;RR|93"))	//Zona Franca - Venda
@@ -3943,29 +4108,29 @@ User Function zTpOper(_cCliente, _cLoja, _cTipoPed)
 	//Local _cGRTrib			:= AllTrim(SuperGetMV( "CMV_WSR052"  ,,"100;200"))	//Zona Franca
 
 	Local _cBxInter 		:= AllTrim(SuperGetMV( "CMV_WSR039"  ,,"011"))		//Codigo Baixa Interna
-	Local _cOpUsoInt		:= AllTrim(SuperGetMV( "CMV_WSR043"  ,,"75"))		//Operação Uso Interno
+	Local _cOpUsoInt		:= AllTrim(SuperGetMV( "CMV_WSR043"  ,,"75"))		//Operacao Uso Interno
 
 	Local _cBxScrap			:= AllTrim(SuperGetMV( "CMV_WSR027"  ,,"013"))		//Codigo Scrap
-	Local _cOpRefugo		:= AllTrim(SuperGetMV( "CMV_WSR022"  ,,"59"))		//Operação Refugo
+	Local _cOpRefugo		:= AllTrim(SuperGetMV( "CMV_WSR022"  ,,"59"))		//Operacao Refugo
 
 	Local _cBxTfUso			:= AllTrim(SuperGetMV( "CMV_WSR040"  ,,"014"))		//Codigo Transferencia Uso
-	Local _cOpTfUso			:= AllTrim(SuperGetMV( "CMV_WSR044"  ,,"98"))		//Operação Transferencia Uso
+	Local _cOpTfUso			:= AllTrim(SuperGetMV( "CMV_WSR044"  ,,"98"))		//Operacao Transferencia Uso
 
 	Local _cBxRemAr			:= AllTrim(SuperGetMV( "CMV_WSR046"  ,,"015"))		//Codigo Remessa Armazenamento
-	Local _cOpRemAr			:= AllTrim(SuperGetMV( "CMV_WSR048"  ,,"XA"))		//Operação Remessa Armazenamento
+	Local _cOpRemAr			:= AllTrim(SuperGetMV( "CMV_WSR048"  ,,"XA"))		//Operacao Remessa Armazenamento
 
 	Local _cBxRemTs			:= AllTrim(SuperGetMV( "CMV_WSR047"  ,,"016"))		//Codigo Remessa Teste
-	Local _cOpRemTs			:= AllTrim(SuperGetMV( "CMV_WSR049"  ,,"XB"))		//Operação Remessa Teste
+	Local _cOpRemTs			:= AllTrim(SuperGetMV( "CMV_WSR049"  ,,"XB"))		//Operacao Remessa Teste
 
-	Local _cOpTransf		:= AllTrim(SuperGetMV( "CMV_WSR020"  ,,"81"))		//Operação Transferencia
-	Local _cOpVenda			:= AllTrim(SuperGetMV( "CMV_WSR023"  ,,"90"))		//Operação Venda
-	Local _cOpVdUso			:= AllTrim(SuperGetMV( "CMV_WSR041"  ,,"XX"))		//Operação Venda/uso
-	Local _cOpRemessa		:= AllTrim(SuperGetMV( "CMV_WSR025"  ,,"77"))		//Operação Remessa
+	Local _cOpTransf		:= AllTrim(SuperGetMV( "CMV_WSR020"  ,,"81"))		//Operacao Transferencia
+	Local _cOpVenda			:= AllTrim(SuperGetMV( "CMV_WSR023"  ,,"90"))		//Operacao Venda
+	Local _cOpVdUso			:= AllTrim(SuperGetMV( "CMV_WSR041"  ,,"XX"))		//Operacao Venda/uso
+	Local _cOpRemessa		:= AllTrim(SuperGetMV( "CMV_WSR025"  ,,"77"))		//Operacao Remessa
 
-	Local _cOpVEndaZF		:= AllTrim(SuperGetMV( "CMV_WSR021"  ,,"ZF|93;ZD|92"))		//Operação Venda/uso ZF
-	Local _cOpVdUsoZF		:= AllTrim(SuperGetMV( "CMV_WSR042"  ,,"ZF|xx;ZD|xy"))		//Operação Venda/uso ZF
-	Local _cOpRemessaZF		:= AllTrim(SuperGetMV( "CMV_WSR024"  ,,"ZF|77;ZD|77"))		//Operação Venda/uso ZF
-
+	Local _cOpVEndaZF		:= AllTrim(SuperGetMV( "CMV_WSR021"  ,,"ZF|93;ZD|92"))		//Operacao Venda/uso ZF
+	Local _cOpVdUsoZF		:= AllTrim(SuperGetMV( "CMV_WSR042"  ,,"ZF|xx;ZD|xy"))		//Operacao Venda/uso ZF
+	Local _cOpRemessaZF		:= AllTrim(SuperGetMV( "CMV_WSR024"  ,,"ZF|77;ZD|77"))		//Operacao Venda/uso ZF
+	Local _cOpGarantia		:= AllTrim(SuperGetMV( "CMV_WSR051"  ,,"012|95;022|95"))		//Operacao Venda/uso ZF
 	Local _cOpVendaZFFM     := ' '
 	Local _cUFCliente		:= ' '
 
@@ -4009,13 +4174,22 @@ User Function zTpOper(_cCliente, _cLoja, _cTipoPed)
 		_cQuery += "		  SFM.FM_CLIENTE = ' ' "
 		_cQuery += "		) "
 		_cQuery += "	 ) "
+		if (_cTipoPed $ _cOpGarantia)
+			_cQuery += " AND SFM.FM_GRPROD = ' '
+		//Else
+		//	_cQuery += " AND SFM.FM_GRPROD <> ' '
+		EndIf
 		_cQuery += " ORDER BY SFM.FM_CLIENTE DESC "
 
 		dbUseArea( .T., "TOPCONN", TcGenQry(,,_cQuery), _cAliasSFM, .T., .T. )
 
 		(_cAliasSFM)->(dbGoTop())
 		If !(_cAliasSFM)->(EoF())
-			lZFDed := .T.
+			If EMPTY(SA1->A1_SUFRAMA)
+				lZFDed := .F.
+			Else
+				lZFDed := .T.
+			EndIf
 			_cOpVendaZFFM := ((_cAliasSFM)->FM_TIPO)
 		EndIf
 		(_cAliasSFM)->(DbCloseArea())
@@ -4050,15 +4224,17 @@ User Function zTpOper(_cCliente, _cLoja, _cTipoPed)
 			EndIf
 
 		ElseIf _cTipoOrc == "REMESSA"
-
-			If lZFDed
-				_cRet := Substr( _cOpRemessaZF,(At("ZD", _cOpRemessaZF )+3),2)
-			ElseIf lZFMan
-				_cRet := Substr( _cOpRemessaZF,(At("ZF", _cOpRemessaZF )+3),2)
+			if !(_cTipoPed $ _cOpGarantia)
+				If lZFDed
+					_cRet := Substr( _cOpRemessaZF,(At("ZD", _cOpRemessaZF )+3),2)
+				ElseIf lZFMan
+					_cRet := Substr( _cOpRemessaZF,(At("ZF", _cOpRemessaZF )+3),2)
+				Else
+					_cRet := _cOpRemessa
+				EndIf
 			Else
-				_cRet := _cOpRemessa
+				_cRet := Substr( _cOpGarantia,(At(_cTipoPed, _cOpGarantia )+4),2)
 			EndIf
-
 		ElseIf _cTipoOrc == "VENDA/USO"
 
 			If lZFDed
@@ -4090,6 +4266,31 @@ User Function zTpOper(_cCliente, _cLoja, _cTipoPed)
 
 Return(_cRet)
 
+/*/{Protheus.doc} zTpPed
+Valida verifica se Tipo do Pedido faz parte do grupo de Grantia
+@param  	_cTp  -- Tipo de venda informado no pedido do SigaPec
+@author 	CAOA - CAOA - Sandro
+@version  	P12.1.23
+@since  	07/10/2024
+@return  	_cRet -- Retorno o Grupo se contiver no parametro CMV_PEC51 senao retornara vazio
+@project
+@history    
+			
+@ob
+/*/
+User Function zTpPed(_cTp)
+
+    Local _cRet 			:= " "
+	Local _cTipoPedGar		:= AllTrim(SuperGetMV( "CMV_PEC51"  ,,"012;022"))	//Pedidos de Garantia
+	
+	Default _cTp := " "
+
+	If _cTp $ _cTipoPedGar
+		_cRet := _cTp
+	EndIf
+
+Return(_cRet)
+
 
 /*/{Protheus.doc} XRESCAOAPEC
 @param  	
@@ -4098,7 +4299,7 @@ Return(_cRet)
 @since  	06/01/2022
 @return  	NIL
 @project
-@history    Tranferência Interna Mútipla (Divergência)   
+@history    Tranferencia Interna Mútipla (Divergencia)   
 			PEC042 - Controle de saldo e e-mail apos integracao de armazenagem - Ajuste para localizar dcto D3 NextNumero
 @obs         
   	VM5.VM5_CODIGO , (cAlVM5)->VM6_QTORIG - (cAlVM5)->VM6_QTCONF , cArmorig, cArmdes
@@ -4106,11 +4307,12 @@ Return(_cRet)
 	É necessario que:
 	O parametro MV_LOCALIZ = S
 	O produto com codigo PA001 tenha controle de endereco ativo
-	O armazem padrao definido no produto deve ter 2 endereços: ENDER01 (61) e ENDER02 (65)
+	O armazem padrao definido no produto deve ter 2 enderecos: ENDER01 (61) e ENDER02 (65)
 	Saldo inicial igual ou superior a 1
-	E este saldo deve ser endereçado ao ENDER01
+	E este saldo deve ser enderecado ao ENDER01
 /*/
 User Function XRESCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes, _lTela)
+		
 	Local _aAuto  		:= {}
 	Local _aItens 		:= {}
 	Local _aMsg			:= {}
@@ -4120,9 +4322,15 @@ User Function XRESCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes, _l
 	Local _cMens
 	Local _nPos
 
+	Local aLogAuto := {}
+	//Variaveis de controle do ExecAuto
+	Private lMSHelpAuto     := .T.
+	Private lAutoErrNoFile  := .T.
+	Private lMsErroAuto     := .F.
+
 	Default _cNumOrc	:= ""
 	Default _cArmOrig  	:= ""    //'61' Codigo do Armazem de Pecas RESERVADAS             
-	Default _cArmDes   	:= ""    //'65' Armazém para Peças com divergência                
+	Default _cArmDes   	:= ""    //'65' Armazém para Pecas com divergencia                
 	Default _aRegVS3 	:= {}
 	Default _lTela		:= .F.
 	Default _lReserva	:= .T.
@@ -4135,34 +4343,34 @@ User Function XRESCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes, _l
 
 	Begin Sequence
 
-		//Verificar orçamento
+		//Verificar orcamento
 		If Empty(_cNumOrc)
-			AAdd(_aMsg,"Não informado o numero orçamento, não será realizada a Reserva comunicar ADM Sistemas!!! ")
+			AAdd(_aMsg,"nao informado o numero orcamento, nao sera realizada a Reserva comunicar ADM Sistemas!!! ")
 			_lRet := .F.
 			Break
 		Endif	
 		If VS1->VS1_NUMORC <> _cNumOrc
 			VS1->(DbSetOrder(1))
 			If !VS1->(DbSeek(XFilial("VS1")+_cNumOrc))
-				AAdd(_aMsg,"Não localizado orçamento " +_cNumOrc+ ", não será realizada a Reserva comunicar ADM Sistemas!!! ")
+				AAdd(_aMsg,"nao localizado orcamento " +_cNumOrc+ ", nao sera realizada a Reserva comunicar ADM Sistemas!!! ")
 				_cNumOrc := ""
 				_lRet := .F.
 				Break
 			EndIf
 		EndIf
 		If VS1->VS1_STATUS $ "X_C"  //VS1->VS1_STATUS $ "X_C"ja esta faturado
-			Aadd(_aMsg, "Orçamento " +_cNumOrc+ " com status "+VS1->VS1_STATUS+", que nao permite este cancelamento !" )
+			Aadd(_aMsg, "orcamento " +_cNumOrc+ " com status "+VS1->VS1_STATUS+", que nao permite este cancelamento !" )
 			_lRet := .F.
 			Break
 		Endif
 
 		_nOpcAuto := 3   //Inclusao
-		Private lMsErroAuto := .F.
+	
 		Begin Transaction
 			//incluir itens VS3
 			//montar por numero de registro	
-			//_cDocumento := GetSxeNum("SD3","D3_DOC")  //não pode ser pelo SX
-			//Implementado pois em alguns casos não esta conseguindo localizar numeraçãp
+			//_cDocumento := GetSxeNum("SD3","D3_DOC")  //nao pode ser pelo SX
+			//Implementado pois em alguns casos nao esta conseguindo localizar numeracao
 			_cDocumento := ""
 			For _nPos := 1 To 10
 				_cDocumento  := Criavar("D3_DOC")
@@ -4172,17 +4380,19 @@ User Function XRESCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes, _l
 				Endif 
 			Next 	
 			If Empty(_cDocumento)
-				_cMens := "Não foi possivel montar numeração SD3, para gerar movimentação." 
+				_cMens := "nao foi possivel montar numeracao SD3, para gerar movimentacao." 
 				Aadd(_aMsg,_cErro)
 				_lRet := .F.
 				Disarmtransaction()
 			Else
 				_cDocumento	:= A261RetINV(_cDocumento)
 			Endif 
+
 			If _lRet 		
+				//Prepara itens para ExecAuto MATA261
 				_aItens 	:= XRESCAOATR(_cNumOrc, _lReserva, @_aRegVS3, _cArmorig, _cArmdes, _cDocumento, @_aMsg)
 				If Len(_aItens) == 0
-					AAdd(_aMsg,"Não foi possivel fazer transferências ref  orçamento " +_cNumOrc+ ", não será realizada a Reserva comunicar ADM Sistemas!!! ")
+					AAdd(_aMsg,"Nao foi possivel fazer transferencias ref  orcamento " +_cNumOrc+ ", nao sera realizada a Reserva !!! ")
 					_lRet := .F.
 					Disarmtransaction()
 				EndIf
@@ -4196,17 +4406,21 @@ User Function XRESCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes, _l
 
 				MSExecAuto({|x,y| mata261(x,y)}, _aAuto, _nOpcAuto)
 				if lMsErroAuto
+					//Pegando log do ExecAuto
+					aLogAuto := GetAutoGRLog()
+					
 					_cMens := "Problemas no execauto MATA261, comunicar ADM Sistemas !!! " 
 					AAdd(_aMsg,_cMens)
 					_lRet := .F.
+					
 					//MostraErro()
 					Disarmtransaction()
 				EndIf
 			Endif	
-		End Transaction		 
+		End Transaction
 	End Sequence	
 	If !_lRet
-		AAdd(_aMsg, "Ocorreram problemas na movimentação de armazem  para o orçamento "+_cNumOrc )
+		AAdd(_aMsg, "Ocorreram problemas na movimentacao de armazem  para o orcamento "+_cNumOrc )
 		_cDocumento := "NA"			
 	EndIf
 	_cMens := ""
@@ -4216,10 +4430,12 @@ User Function XRESCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes, _l
 		Next	
 	EndIf
 
-	//Caso não tenha o numero de orçamento atualizar VS1
+	//Caso nao tenha o numero de orcamento atualizar VS1
 	If !Empty(_cNumOrc)
 		VS1->(RecLock("VS1",.F.))
 		VS1->VS1_OBSAGL		:= _cMens + AllTrim(VS1->VS1_OBSAGL)
+		VS1->VS1_DATALT 	:= Date()
+		VS1->VS1_XHRALT		:= SubsTr(Time(),1,5)
 		If _lRet
 			VS1->VS1_STARES 	:= U_XRCAOVS3(_cNumOrc)  //Retorna o Status
 			If _lReserva
@@ -4232,7 +4448,7 @@ User Function XRESCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes, _l
 	Endif	
 	//caso possa mostrar na tela
 	If _lTela
-		MSGINFO( _cMens, "[ XRESCAOAPEC ] - Atenção" )
+		MSGINFO( _cMens, "[ XRESCAOAPEC ] - Atencao" )
 		Conout("XRESCAOAPEC - "+ _cMens)
 	Else
 		Conout("XRESCAOAPEC - "+ _cMens)
@@ -4240,7 +4456,7 @@ User Function XRESCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes, _l
 Return _cDocumento
 
 
-//Monta transferência Parcial
+//Monta transferencia Parcial
 Static Function XRESCAOATR(_cNumOrc, _lReserva, _aRegVS3, _cArmorig, _cArmdes, _cDocumento, _aMsg)
 	Local _cAliasPesq	:= GetNextAlias()   
 	Local _aItem 		:= {}
@@ -4271,14 +4487,13 @@ Static Function XRESCAOATR(_cNumOrc, _lReserva, _aRegVS3, _cArmorig, _cArmdes, _
 		EndIf
 		_cWhere := "%"+_cWhere+"%"
 
-		BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
 			SELECT 	ISNULL(VS3.R_E_C_N_O_,0) NREGVS3
 			FROM %Table:VS3% VS3	
 			WHERE 	VS3.VS3_FILIAL 	= %XFilial:VS3%
 				AND	VS3.%notDel%
 				%Exp:_cWhere%
 		EndSql
-
 		If (_cAliasPesq)->(Eof()) .or. (_cAliasPesq)->NREGVS3 == 0
 			Break
 		EndIf	
@@ -4286,6 +4501,17 @@ Static Function XRESCAOATR(_cNumOrc, _lReserva, _aRegVS3, _cArmorig, _cArmdes, _
 		While (_cAliasPesq)->(!Eof()) 
 			_aItem := {}
 			VS3->(DbGoto( (_cAliasPesq)->NREGVS3 ))
+			
+			if VS3->VS3_VALPEC <=0
+				AAdd(_aMsg,"Produto " + VS3->VS3_CODITE + " sem valor unitario !!! ")
+				_lRet := .F.
+				Break
+			EndIf
+			if VS3->VS3_QTDITE <= 0
+				AAdd(_aMsg,"Produto " + VS3->VS3_CODITE + " sem quantidade solicitada !!! ")
+				_lRet := .F.
+				Break
+			endif
 			If Len(SB1->B1_COD) < Len(VS3->VS3_CODITE)
 				_cCodProd := SubsTr(VS3->VS3_CODITE,1,Len(SB1->B1_COD))
 			Else
@@ -4294,33 +4520,33 @@ Static Function XRESCAOATR(_cNumOrc, _lReserva, _aRegVS3, _cArmorig, _cArmdes, _
 			//Itens a Incluir
 			SB1->(DbSetOrder(1))
 			If !SB1->(DbSeek(xFilial("SB1")+_cCodProd))
-				AAdd(_aMsg,"Não localizado codigo do produto "+_cCodProd+" !!! ")
+				AAdd(_aMsg,"Nao localizado codigo do produto "+_cCodProd+" !!! ")
 				_lRet := .F.
 				Break
 			Endif	
 
-			//caso seja para reservar e exista uma reserva não executar
+			//caso seja para reservar e exista uma reserva nao executar
 			_nQtde 		:= VS3->VS3_QTDITE
 			_nQtdeItem 	:= U_XLOCVE6O(VS3->VS3_NUMORC, VS3->VS3_CODITE)	
-			//Se for maior que zero e a quantidade total a ser reservada for maior ou igual VE6 já esta reservado, se for menor é parcial	
+			//Se for maior que zero e a quantidade total a ser reservada for maior ou igual VE6 ja esta reservado, se for menor é parcial	
 			If _lReserva  //.and. VS3->VS3_RESERV == "1" 
 				If _nQtdeItem > 0 .and. VS3->VS3_QTDITE >= _nQtdeItem  //ja tem reserva para este item
 					AAdd(_aMsg,"Item ja esta reservado, codigo do produto "+_cCodProd+" !!! ")
 					_lRet := .F.
 					Break
 				Endif	
-			//Se for igual a zero e a quantidade total a ser reservada for menor VE6 não considerar como reservado 
+			//Se for igual a zero e a quantidade total a ser reservada for menor VE6 nao considerar como reservado 
 			ElseIf !_lReserva //.and. VS3->VS3_RESERV == "0" 
 				If _nQtdeItem > 0 .or. VS3->VS3_QTDITE < _nQtdeItem  //ja tem reserva para este item
 					//Apagar o parcial que esta reservado
 					_nQtde := _nQtdeItem   //If(_nQtdeItem > 0, _nQtdeItem, VS3->VS3_QTDITE)
 				ElseIf _nQtdeItem == 0 
-					AAdd(_aMsg,"Item não possui reserva codigo do produto "+_cCodProd+" !!! ")
+					AAdd(_aMsg,"Item nao possui reserva codigo do produto "+_cCodProd+" !!! ")
 					_lRet := .F.
 					Break
 				Endif	
 			EndIf
-			//Indica que é necessário guardar os registros atualizados
+			//Indica que é necessario guardar os registros atualizados
 			If _lGravaVS3
 				Aadd(_aRegVS3,(_cAliasPesq)->NREGVS3)
 			EndIf
@@ -4335,11 +4561,33 @@ Static Function XRESCAOATR(_cNumOrc, _lReserva, _aRegVS3, _cArmorig, _cArmdes, _
 				_cObs		:= "Retirada reserva ref. orcamento " +_cNumOrc
 			Endif
 			If Empty(_cOrigem) .or. Empty(_cDestino)
-				AAdd(_aMsg,"Não informado armazem origem e ou destino para orçamento " +_cNumOrc+ ", não será realizada processo de Reserva comunicar ADM Sistemas!!! ")
+				AAdd(_aMsg,"nao informado armazem origem e ou destino para orcamento " +_cNumOrc+ ", nao sera realizada processo de Reserva comunicar ADM Sistemas!!! ")
 				_lRet := .F.
 				Break
 			ElseIf _cOrigem == _cDestino
-				AAdd(_aMsg,"Verificar armazem origem "+_cOrigem+" e ou destino "+_cDestino+" para orçamento " +_cNumOrc+ " os mesmos estão iguais, não será realizada processo de Reserva comunicar ADM Sistemas!!! ")
+				AAdd(_aMsg,"Verificar armazem origem "+_cOrigem+" e ou destino "+_cDestino+" para orcamento " +_cNumOrc+ " os mesmos estao iguais, nao sera realizada processo de Reserva comunicar ADM Sistemas!!! ")
+				_lRet := .F.
+				Break
+			EndIf
+			DbSelectArea('SB2')
+			SB2->(DbSetOrder(1))
+			if SB2->(dBseek(xFilial("SB2") + _cCodProd + _cOrigem))
+			
+				_nSaldo := SaldoSB2()
+				
+				if _nSaldo <= 0
+					_cErro := "Produto " + _cCodProd + "  nao Possue saldo no Armazem " + _cOrigem + "  !!! " 
+					AAdd(_aMsg,_cErro)
+					//MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atencao" )
+					_lRet := .F.
+					(_cAliasPesq)->(DbSkip())
+					Loop
+				endif
+			
+			Else
+				_cErro := "Produto " + _cCodProd + "  nao encontrado no Armazem " + _cOrigem + "  !!! " 
+				AAdd(_aMsg,_cErro)
+				//MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atencao" )
 				_lRet := .F.
 				Break
 			EndIf
@@ -4349,7 +4597,7 @@ Static Function XRESCAOATR(_cNumOrc, _lReserva, _aRegVS3, _cArmorig, _cArmdes, _
 			aadd(_aItem,{"D3_DESCRI" 	, SB1->B1_DESC 				, Nil}) //descr produto origem
 			aadd(_aItem,{"D3_UM"     	, SB1->B1_UM				, Nil}) //unidade medida origem
 			aadd(_aItem,{"D3_LOCAL"  	, _cOrigem					, Nil}) //armazem origem
-			aadd(_aItem,{"D3_LOCALIZ"	, PadR(_cOrigem, tamsx3('D3_LOCALIZ') [1])	,Nil}) //Informar endereço origem
+			aadd(_aItem,{"D3_LOCALIZ"	, PadR(_cOrigem, tamsx3('D3_LOCALIZ') [1])	,Nil}) //Informar endereco origem
 			//aAdd(_aItem,{"D3_TM"     , Alltrim(cCodMov)		, Nil }) //Tipo Movimento
 			//aAdd(_aItem,{"D3_DOC"    , Alltrim(cDoc)			, Nil }) //Documento
 			//aAdd(_aItem,{"D3_EMISSAO", dDtaTransf				, Nil }) //EMISSAO
@@ -4358,7 +4606,7 @@ Static Function XRESCAOATR(_cNumOrc, _lReserva, _aRegVS3, _cArmorig, _cArmdes, _
 			aadd(_aItem,{"D3_DESCRI"	, SB1->B1_DESC				, Nil}) //descr produto destino
 			aadd(_aItem,{"D3_UM"		, SB1->B1_UM				, Nil}) //unidade medida destino
 			aadd(_aItem,{"D3_LOCAL"		, _cDestino					, Nil}) //armazem destino  era  SB1->B1_LOCPAD
-			aadd(_aItem,{"D3_LOCALIZ"	, PadR(_cDestino, tamsx3('D3_LOCALIZ') [1]),	Nil}) //Informar endereço destino
+			aadd(_aItem,{"D3_LOCALIZ"	, PadR(_cDestino, tamsx3('D3_LOCALIZ') [1]),	Nil}) //Informar endereco destino
 	
 			aadd(_aItem,{"D3_NUMSERI"	, ""						, Nil}) //Numero serie
 			aadd(_aItem,{"D3_LOTECTL"	, IIf(!Empty(VS3->VS3_LOTECT),VS3->VS3_LOTECT,"")		, Nil}) //Lote Origem
@@ -4379,7 +4627,7 @@ Static Function XRESCAOATR(_cNumOrc, _lReserva, _aRegVS3, _cArmorig, _cArmdes, _
 				aadd(_aItem,{"D3_OBSERVA"	,_cObs					, Nil})	//Item Grade 
 			EndIf
 
-		/*
+			/*
 			aadd(_aItem,{"D3_NUMLOTE"	, ""						, Nil}) //sublote destino
 			aadd(_aItem,{"D3_NUMSEQ"	, ""						, Nil}) // Numero sequencia D3_NUMSEQ
 			aadd(_aItem,{"D3_GRUPO"		, SB1->B1_GRUPO				, Nil}) //grupod produto
@@ -4393,9 +4641,9 @@ Static Function XRESCAOATR(_cNumOrc, _lReserva, _aRegVS3, _cArmorig, _cArmdes, _
 			aadd(_aItem,{"D3_CLVL"		, SB1->B1_CLVL				, Nil}) //classe valor produto 
 			aadd(_aItem,{"D3_CC"		, cCC						, Nil}) //centro custo produto 
 			aadd(_aItem,{"D3_STATUS"	,"SERVICO NAO EXECUTADO"	, Nil}) //SATATUS registro
-		*/
+			*/
 			aAdd(_aRet, _aItem)
-			//Gravar e ou retirar  VS6 com informações de reserva 
+			//Gravar e ou retirar  VS6 com informacoes de reserva 
 			//Gravar dados no VS3
 			VS3->(DbGoto( (_cAliasPesq)->NREGVS3 ))
 			If !VS3->(Reclock("VS3",.F.))
@@ -4413,14 +4661,14 @@ Static Function XRESCAOATR(_cNumOrc, _lReserva, _aRegVS3, _cArmorig, _cArmdes, _
 					VS3->VS3_QTDRES	:= 0
 				EndIf	
 			EndIf
-			//VS3->VS3_LOCAL  := _cDestino  //o armazem não muda deve ser o inicial (colocado pelo SB1) no SIGAPEC faturamento não muda o armazem após faturar DAC 12/10/2022
+			//VS3->VS3_LOCAL  := _cDestino  //o armazem nao muda deve ser o inicial (colocado pelo SB1) no SIGAPEC faturamento nao muda o armazem após faturar DAC 12/10/2022
 			VS3->(MsUnlock())
 			//Atualizar VE6
 			OX001VE6(_cNumOrc, _lReserva) // RESERVA / DESRESERVA DO ITEM
 			//Reposiciono para grarantir que esta no registro correto
 			VS3->(DbGoto( (_cAliasPesq)->NREGVS3 ))
-			AAdd(_aMsg, "Gravado movimentação do produto "+AllTrim(VS3->VS3_CODITE)+" qtde "+AllTrim(Str(VS3->VS3_QTDITE))+" do Armazem "+_cOrigem+" para armazem "+_cDestino)
-			AAdd(_aMsg, "Dcto movimentação "+_cDocumento)	
+			AAdd(_aMsg, "Gravado movimentacao do produto "+AllTrim(VS3->VS3_CODITE)+" qtde "+AllTrim(Str(VS3->VS3_QTDITE))+" do Armazem "+_cOrigem+" para armazem "+_cDestino)
+			AAdd(_aMsg, "Dcto movimentacao "+_cDocumento)	
 			(_cAliasPesq)->(DbSkip())
 		EndDo
 	End Sequence
@@ -4441,7 +4689,7 @@ User Function XRCAOVS3(_cNumOrc)
 	Local _cStatus 		:= "3"  //1=Reservado;2=Parcialmente Reservado;3=Nao Reservado
 
 	Begin Sequence
-		BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
 			SELECT 	COUNT(VS3.VS3_NUMORC) AS TOTVS3,
 					COUNT(VS3R.VS3_RESERV) AS RESERVADO
 			FROM %Table:VS3% VS3	
@@ -4472,7 +4720,7 @@ User Function XRCAOVS3(_cNumOrc)
 Return _cStatus
 
 
-//localisar a situação Tributária
+//localisar a situacao Tributaria
 User Function XFUNSITT(_cCodTES, _cCodItem, _cGrupo)
 	Local _cSitTrib := "" //VS3->VS3_SITTRI  
 
@@ -4533,7 +4781,7 @@ Return _nQtdeItem
 
 
 /*/{Protheus.doc} XFUNPRRGlog
-Responsável por reenviar Pixking não transmitido para RGLOG
+Responsavel por reenviar Pixking nao transmitido para RGLOG
 @author 	DAC-Denilso
 @since 		11/07/2022
 @version 	undefined
@@ -4543,8 +4791,8 @@ Responsável por reenviar Pixking não transmitido para RGLOG
 @obs 		
 @menu       Nao Informado
 @return		_lRet		- Verdadeiro ou falso
-@history    18/07/2022 	- Conforme solicitação JC é para realizar o processo de reenvio com todos os orçamentos que estão com data
-						- em banco pois é para automatizar para Barueri, não fazer perguntas e tentar reenviar
+@history    18/07/2022 	- Conforme solicitacao JC é para realizar o processo de reenvio com todos os orcamentos que estao com data
+						- em banco pois é para automatizar para Barueri, nao fazer perguntas e tentar reenviar
 /*/
 User Function XFUNPRRGlog(_cAglutina, _cEmpresa, _cFilial, _nReprocessado, _oSay)
 	Local _lRet 		:= .T.
@@ -4558,7 +4806,7 @@ User Function XFUNPRRGlog(_cAglutina, _cEmpresa, _cFilial, _nReprocessado, _oSay
 
 	Begin Sequence
 
-		//se não For pro JOB	
+		//se nao For pro JOB	
 		If _lJob 
 			//Tratar abertura da empresa conforme enviado no parametro
 			Conout("XFUNPRRGlog - Iniciando JOB")
@@ -4570,14 +4818,14 @@ User Function XFUNPRRGlog(_cAglutina, _cEmpresa, _cFilial, _nReprocessado, _oSay
 			EndIf
 			_lRet := XENCPICKRGlog(_cAglutina, @_nReprocessado, _oSay, _lJob)
 		Else
-			FwMsgRun(, {|oSay| _lRet := XENCPICKRGlog(_cAglutina, @_nReprocessado, _oSay, _lJob )}, "Envio de separação", "Por favor aguarde...")
+			FwMsgRun(, {|oSay| _lRet := XENCPICKRGlog(_cAglutina, @_nReprocessado, _oSay, _lJob )}, "Envio de separacao", "Por favor aguarde...")
 		EndIf
 	End Sequence
 	Conout("XFUNPRRGlog - Término JOB")
 Return _lRet
 
 
-//função responsável pelo reenvio de picking RGLOG
+//funcao responsavel pelo reenvio de picking RGLOG
 Static Function XENCPICKRGlog(_cAglutina, _nReprocessado, _oSay, _lJob)
 	Local _lRet			:= .T.
 	Local _lProcessa	:= .T.
@@ -4614,13 +4862,13 @@ Static Function XENCPICKRGlog(_cAglutina, _nReprocessado, _oSay, _lJob)
 		//		AND VS1.VS1_XAGLU  	= %Exp:_cAglutina%  //anteriormente tratava somente a onda DAC 18/07/2022
 		Count To _nRegPicking 
 		(_cAliasPesq)->(DbGotop())
-		//Caso não localizou sair 
+		//Caso nao localizou sair 
 		If (_cAliasPesq)->(Eof()) 	
 			Break
 		Endif
 		//Caso exista algun registro informar se quer tentar reenvio
-		// não fazer pegunta processar automaticamente
-		// 	If !MsgYesNo( "Existe(m) "+StrZero(_nRegPicking,7)+" Picking ainda não transmitido para RG LOG, ref. a esta onda "+_cAglutina+", Deseja tentar trasmitir novamente ? " )
+		// nao fazer pegunta processar automaticamente
+		// 	If !MsgYesNo( "Existe(m) "+StrZero(_nRegPicking,7)+" Picking ainda nao transmitido para RG LOG, ref. a esta onda "+_cAglutina+", Deseja tentar trasmitir novamente ? " )
 		//		_lProcessa := .F. 
 		//	EndIf
 		_lAborta  := .F.
@@ -4630,7 +4878,7 @@ Static Function XENCPICKRGlog(_cAglutina, _nReprocessado, _oSay, _lJob)
 			ProcessMessage()
 		Endif	 
 		While (_cAliasPesq)->(!Eof())
-			//preparar todos os orçamentos com o picking para processamento
+			//preparar todos os orcamentos com o picking para processamento
 			_cPicking := AllTrim((_cAliasPesq)->VS1_XPICKI)
 			If _lProcessa .and. !U_ZWSR007(/*_cAglutina*/, _cPicking, /*_lDataEnv*/ , cEmpAnt, cFilAnt, @_aRetMens )
 				If ValType(_aRetMens)  == "A"
@@ -4639,10 +4887,10 @@ Static Function XENCPICKRGlog(_cAglutina, _nReprocessado, _oSay, _lJob)
 					_cObs += " Picking: "   	+ _cPicking	
 					_cObs += " Ocorrencias: "   	
 					For _nPos := 1 To Len(_aRetMens)
-						//caso não validou o envio posso deixar como falso para retorno	
+						//caso nao validou o envio posso deixar como falso para retorno	
 						_cObs += Upper(AllTrim(_aRetMens[_nPos,2]))+ " "
-						If _aRetMens[_nPos,1] == 999  //respectivo a conexão irei abortar o processo caso tenham muitos para ser enviados
-							_cObs += CRLF+ "Será abortado envio para evitar recorrencia do mesmo erro, Verificar com ADM Sistema !"
+						If _aRetMens[_nPos,1] == 999  //respectivo a conexao irei abortar o processo caso tenham muitos para ser enviados
+							_cObs += CRLF+ "Sera abortado envio para evitar recorrencia do mesmo erro, Verificar com ADM Sistema !"
 							_lAborta  := .T.
 						Endif
 					Next
@@ -4659,7 +4907,7 @@ Static Function XENCPICKRGlog(_cAglutina, _nReprocessado, _oSay, _lJob)
 				_oSay:SetText(" Reprocessamento - Reg. a Reprocessar " + StrZero(_nRegPicking,7)+ " Reg. Enviados "+StrZero(_nLidos,7)  )
 				ProcessMessage() 
 			Endif
-			//Abortar referente a falta de conexão
+			//Abortar referente a falta de conexao
 			If _lAborta
 				Exit
 			Endif
@@ -4674,7 +4922,7 @@ Static Function XENCPICKRGlog(_cAglutina, _nReprocessado, _oSay, _lJob)
 		If _lJob
 			Conout("XFUNPRRGlog - "+ _cObs)
 		Else
-			MSGINFO( Upper(_cObs), "[ZPECF008] - Atenção" )
+			MSGINFO( Upper(_cObs), "[ZPECF008] - Atencao" )
 		Endif
 	Endif
 	If Select(_cAliasPesq) <> 0
@@ -4686,7 +4934,7 @@ Return _lRet
 
 
 /*/{Protheus.doc} XFUNIPOSTO
-Responsável Job para chamar o recalculo do imposto
+Responsavel Job para chamar o recalculo do imposto
 @author 	DAC-Denilso
 @since 		26/09/2022
 @version 	undefined
@@ -4711,10 +4959,10 @@ User Function XFUNIPOSTO(_cNumOrc, _cEmpresa, _cFilial, _lJob )
 		If Empty(_cNumOrc)
 			Break
 		EndIf
-		//se não For pro JOB	
+		//se nao For pro JOB	
 		If _lJob 
 			//Tratar abertura da empresa conforme enviado no parametro
-			Conout("XFUNIPOSTO - Iniciando JOB Orçamento "+_cNumOrc)
+			Conout("XFUNIPOSTO - Iniciando JOB orcamento "+_cNumOrc)
 			If Type("cEmpAnt") <> "C" .or. cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilial
 				Conout("XFUNIPOSTO - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
 				RpcClearEnv() 
@@ -4726,68 +4974,78 @@ User Function XFUNIPOSTO(_cNumOrc, _cEmpresa, _cFilial, _lJob )
 			_lRet :=  U_ORCCALFIS( _cNumOrc /*_cNumOrc*/,/*_lAtuaPreco*/)  
 		EndIf
 	End Sequence
-	Conout("XFUNIPOSTO - Término JOB Orçamento "+_cNumOrc)
+	Conout("XFUNIPOSTO - Término JOB orcamento "+_cNumOrc)
 Return _lRet
 
 /*/{Protheus.doc} XVERTABPreco
-Responsável por verificar se existe algum item com valor divergente na tabela de preço
+Responsavel por verificar se existe algum item com valor divergente na tabela de preco
 @author 	DAC-Denilso
 @since 		06/10/2022
 @version 	undefined
 @param 		_cCLi 	= Cliente Faturamento 
 			_cLoja  = Loja Faturamento
-			_cNumOrc= Numero do orçamento a ser pesquisado
+			_cNumOrc= Numero do orcamento a ser pesquisado
 @project    BARUERI
 @type 		user function
 @obs 		
 @menu       Nao Informado
-@return		_lRet		- Verdadeiro possui itens com divergência de tabela 
-						  Falso não possui itens com divergência de tabela
+@return		_lRet		- Verdadeiro possui itens com divergencia de tabela 
+						  Falso nao possui itens com divergencia de tabela
 @history    
 /*/
 User Function XVERTABPreco( _cCLi, _cLoja, _cNumOrc )
 	//Local _nValTab		:= 0
 	Local _cAliasPesq	:= GetNextAlias()   
 	Local _cAtivo		:= '1'
-	Local _lRet			:= .F.  //indica não ocorreu alteração
+	Local _lRet			:= .F.  //indica nao ocorreu alteracao
 	Local _cData		:= DtOS(dDataBase)  //DtOS(Date()) //06/10/2022 conforme Zé utilizar o database
 	Local _cCampo 		 
+    Local _Tipo         := " "
 
+	//Verifica o tipo de pedido 
 	Begin Sequence
-		If SA1->A1_COD <> _cCLi .AND. SA1->A1_LOJA <> _cLoja 
-			SA1->(DbSetOrder(1))
-			If !SA1->(DbSeek(XFilial("SA1")+_cCLi+_cLoja))
-				_lRet := .T.  //caso não localize SA1 retorno tru para forçar calculo em tabela
+
+		_Tipo := U_zTpPed( VS1->VS1_XTPPED )
+    
+		IF VS1->VS1_XTPPED <>  _Tipo //Pedido de garantia e o preco de custo
+			If SA1->A1_COD <> _cCLi .AND. SA1->A1_LOJA <> _cLoja 
+				SA1->(DbSetOrder(1))
+				If !SA1->(DbSeek(XFilial("SA1")+_cCLi+_cLoja))
+					_lRet := .T.  //caso nao localize SA1 retorno tru para forcar calculo em tabela
+					Break
+				EndIf	
+			Endif
+			_cCampo := "DA1.DA1_X"+AllTrim(SA1->A1_EST)
+			_cCampo := "%"+_cCampo+"%"
+			BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
+				SELECT 	DA1.R_E_C_N_O_ AS NREGDA1
+					, VS3.VS3_CODITE 
+					, VS3.VS3_VALPEC 
+					, %Exp:_cCampo% 
+				FROM  %Table:DA1% DA1
+				JOIN %Table:VS3% VS3
+					ON	VS3.VS3_FILIAL  = %xFilial:VS3%
+					AND VS3.VS3_NUMORC  = %Exp:_cNumOrc%
+					AND VS3.%notDel%
+				JOIN %Table:DA0% DA0 
+					ON	DA0.DA0_FILIAL  = %xFilial:DA0%
+					AND DA0.DA0_ATIVO	= %Exp:_cAtivo%
+					AND %Exp:_cData% BETWEEN DA0.DA0_DATDE AND DA0.DA0_DATATE
+					AND DA0.%notDel%
+				WHERE 	DA1.DA1_FILIAL  = %xFilial:DA1% 
+					AND DA1.DA1_CODTAB  = DA0.DA0_CODTAB
+					AND DA1.DA1_CODPRO 	= VS3.VS3_CODITE
+					AND %Exp:_cCampo%  <> VS3.VS3_VALPEC 
+					AND DA1.%notDel%
+			EndSQL	
+			If (_cAliasPesq)->(!Eof()) .and. (_cAliasPesq)->NREGDA1 > 0
+				_lRet := .T.
 				Break
-			EndIf	
-		Endif
-		_cCampo := "DA1.DA1_X"+AllTrim(SA1->A1_EST)
-		_cCampo := "%"+_cCampo+"%"
-		BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
-			SELECT 	DA1.R_E_C_N_O_ AS NREGDA1
-				, VS3.VS3_CODITE 
-				, VS3.VS3_VALPEC 
-				, %Exp:_cCampo% 
-			FROM  %Table:DA1% DA1
-			JOIN %Table:VS3% VS3
-				ON	VS3.VS3_FILIAL  = %xFilial:VS3%
-				AND VS3.VS3_NUMORC  = %Exp:_cNumOrc%
-				AND VS3.%notDel%
-			JOIN %Table:DA0% DA0 
-				ON	DA0.DA0_FILIAL  = %xFilial:DA0%
-				AND DA0.DA0_ATIVO	= %Exp:_cAtivo%
-				AND %Exp:_cData% BETWEEN DA0.DA0_DATDE AND DA0.DA0_DATATE
-				AND DA0.%notDel%
-			WHERE 	DA1.DA1_FILIAL  = %xFilial:DA1% 
-				AND DA1.DA1_CODTAB  = DA0.DA0_CODTAB
-				AND DA1.DA1_CODPRO 	= VS3.VS3_CODITE
-				AND %Exp:_cCampo%  <> VS3.VS3_VALPEC 
-				AND DA1.%notDel%
-		EndSQL	
-		If (_cAliasPesq)->(!Eof()) .and. (_cAliasPesq)->NREGDA1 > 0
+			EndIf
+		ELSE
+			//Depois pode tirar o else e o lret=.t.
 			_lRet := .T.
-			Break
-		EndIf
+		ENDIF
 	End Sequence
 	If Select((_cAliasPesq)) <> 0
 		(_cAliasPesq)->(DbCloseArea())
@@ -4815,7 +5073,7 @@ USER FUNCTION  zFormula(_cCliFor,_cLoja,_cTipo)
 		If Substring(SA1->A1_CGC,1,8) == _cCnpjTransf //'03471344'
 			cRet := StrTran(AllTrim(GetNewPar("MV_FMLTRAN","000005")), '"')   		//indica formula de Transferencia
 		Else
-			cRet := StrTran(AllTrim(GetNewPar("MV_FMLPECA","000001")), '"')   		//indica formula padrão
+			cRet := StrTran(AllTrim(GetNewPar("MV_FMLPECA","000001")), '"')   		//indica formula padrao
 		EndIf
 
 	EndIf
@@ -4824,8 +5082,8 @@ RETURN cRet
 
 
 
-//função responsável pela Verificação de orçamentos com status de BO XBO = "S"  para transferência para outra filial
-//Funcionalidade deverá funcionar por start JOB
+//funcao responsavel pela Verificacao de orcamentos com status de BO XBO = "S"  para transferencia para outra filial
+//Funcionalidade devera funcionar por start JOB
 //PEC030 - [ CaoaSp ] - Tratamento da Onda para nova Filial_V1
 User Function CAOA_TRFO( _cAglutina, _cEmpresa, _cFilial )
 	Local _lRet         := .T.
@@ -4861,18 +5119,18 @@ User Function CAOA_TRFO( _cAglutina, _cEmpresa, _cFilial )
 		_cAliasPesq := GetNextAlias()
 		_cFilTransf	:= SuperGetMV( "CMV_PEC030"  ,,"" )
 		If Empty(_cFilTransf)
-			Aadd(_aMens,"Parâmetro( CMV_PEC030) para transferência de Orçamentos BO's não informado " )
+			Aadd(_aMens,"Parametro( CMV_PEC030) para transferencia de orcamentos BO's nao informado " )
 			//_lRet := .F.
 			Break
 		EndIf
 		If AllTrim(_cFilTransf) == AllTrim(cFilAnt)
-			Aadd(_aMens,"Filial "+_cFilTransf+" não pode ser a mesma filail de origem, referente transferência de Orçamentos BO's não informado " )
+			Aadd(_aMens,"Filial "+_cFilTransf+" nao pode ser a mesma filail de origem, referente transferencia de orcamentos BO's nao informado " )
 			_lRet := .F.
 			Break
 		Endif
 		aSM0Fil := FWSM0Util():GetSM0Data( cEmpAnt , _cFilTransf , { "M0_CODFIL" } ) //Retorna o M0_CODFIL do grupo  e filial 
 		If Len(aSM0Fil) == 0
-			Aadd(_aMens,"Filial "+_cFilTransf+" não cadastrada nesta Empresa, para transferência de Orçamentos BO's não informado " )
+			Aadd(_aMens,"Filial "+_cFilTransf+" nao cadastrada nesta Empresa, para transferencia de orcamentos BO's nao informado " )
 			_lRet := .F.
 			Break
 		Endif
@@ -4889,15 +5147,15 @@ User Function CAOA_TRFO( _cAglutina, _cEmpresa, _cFilial )
 				AND VS1.%notDel%		 
 		EndSql
 		If (_cAliasPesq)->(Eof()) 	
-			Aadd(_aMens,"Não encontrou Registro" )
+			Aadd(_aMens,"nao encontrou Registro" )
 			Break
 		EndIf	
 		While (_cAliasPesq)->(!Eof()) 
 			VS1->(DbGoto((_cAliasPesq)->NREGVS1))
-			Aadd(_aMens,"Processando filial/orçamento "+VS1->VS1_FILIAL+"/"+VS1->VS1_NUMORC )
+			Aadd(_aMens,"Processando filial/orcamento "+VS1->VS1_FILIAL+"/"+VS1->VS1_NUMORC )
 			If AllTrim(VS1->VS1_FILIAL) <> AllTrim(_cFilTransfer)
 				If U_CAOA_OCTrannsfer(VS1->VS1_NUMORC, VS1->VS1_FILIAL, _cFilTransfer)
-					Aadd(_aMens,"Processado com sucesso filial/orçamento "+VS1->VS1_FILIAL+"/"+VS1->VS1_NUMORC )
+					Aadd(_aMens,"Processado com sucesso filial/orcamento "+VS1->VS1_FILIAL+"/"+VS1->VS1_NUMORC )
 				Endif
 			EndIf	
 			(_cAliasPesq)->(DbSkip())
@@ -4916,13 +5174,13 @@ User Function CAOA_TRFO( _cAglutina, _cEmpresa, _cFilial )
 		Conout(_aMens[_nPos])
 	Next _nPos
 	If !_lJob
-		Help( , ,"Atenção",,_cObs,4,1) //Atenção / Necessário informar os parâmetros 
+		Help( , ,"Atencao",,_cObs,4,1) //Atencao / Necessario informar os parametros 
 	EndIf
 Return _lRet
 
 
 
-//Transferir o orçamento de uma filial para outra
+//Transferir o orcamento de uma filial para outra
 //PEC030 - [ CaoaSp ] - Tratamento da Onda para nova Filial_V1
 User Function CAOA_OCTrannsfer(_cNumOrc, _cFilAtu, _cFilTransfer)
 	Local _lRet 		:= .T.
@@ -4944,8 +5202,8 @@ User Function CAOA_OCTrannsfer(_cNumOrc, _cFilAtu, _cFilTransfer)
 			Break
 		EndIf
 		If VS1->VS1_FILIAL <> _cFilAtu  .Or. VS1->VS1_NUMORC  <> _cNumOrc 
-			//Verificar se existe orçamento
-			BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+			//Verificar se existe orcamento
+			BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
 				SELECT 	ISNULL(VS1.R_E_C_N_O_,0) NREGVS1
 				FROM  %Table:VS1% VS1
 				WHERE VS1.VS1_FILIAL   	= %Exp:_cFilAtu% 
@@ -4958,17 +5216,17 @@ User Function CAOA_OCTrannsfer(_cNumOrc, _cFilAtu, _cFilTransfer)
 			EndIf
 			VS1->(DbGoto((_cAliasPesq)->NREGVS1))
 		EndIf
-		//bloquear o orçamento
+		//bloquear o orcamento
 		If !VS1->(RecLock("VS1",.F.))
 			_lRet := .F.
 			Conout("[CAOA_OCTrannsfer] NAO FOI POSSIVEL UTILIZAR EXCLUSIVO TABELA VS2")
 			Break
 		Endif	
-		//Garanto que a filial será a de trans
+		//Garanto que a filial sera a de trans
 		If _cFilTransfer <> cFilAnt
 			cFilAnt := _cFilTransfer
 		EndIf
-		//Verifico o numero do orçamento na filail de transferência
+		//Verifico o numero do orcamento na filail de transferencia
 		_cOrcNovo 		:= VS1->(GetSXENum("VS1","VS1_NUMORC"))
 		_cOrcConf		:= U_XVERNUMeracao("VS1", "VS1_NUMORC", _cOrcNovo )
 		If AllTrim(_cOrcNovo) <> AllTrim(_cOrcConf)
@@ -4990,7 +5248,7 @@ User Function CAOA_OCTrannsfer(_cNumOrc, _cFilAtu, _cFilTransfer)
 		Begin Transaction	
 			_nStatus := TcSqlExec(_cQuery)
 			if (_nStatus < 0)
-				//MSGINFO("Erro ao gravar Status na tabela VS1 "+ TCSQLError() , "[ZPECF0008] - Atenção" )
+				//MSGINFO("Erro ao gravar Status na tabela VS1 "+ TCSQLError() , "[ZPECF0008] - Atencao" )
 				Conout("[CAOA_OCTrannsfer] PROBLEMAS NO SELECT "+ CRLF + TCSQLError())
 				_lRet := .F.
 			Else
@@ -5014,29 +5272,29 @@ Return _lRet
 
 
 /*/{Protheus.doc} ZPECWFLC
-Validação para permitir o Usuário alterar ou não a condição especial quando a mesma existir e estiver cadastrado
-Esta funcionalidade deve ser utilizada na valiação do campo VS1_FORPAG em X3_WHEN 
+Validacao para permitir o Usuario alterar ou nao a condicao especial quando a mesma existir e estiver cadastrado
+Esta funcionalidade deve ser utilizada na valiacao do campo VS1_FORPAG em X3_WHEN 
 @param      _cForPagVS1 	- Forma de Pagamento  
 @return     Logico
 @author     DAC Denilso
 @version    12.1.17 / Superior
-@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalização Limite de Crédito)
+@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalizacao Limite de Crédito)
 @since      13/03/2023
 /*/
 User Function ZPECWFLC(_cForPagVS1)
 Local _lRet 		:= .T. 
-Local _cTpPgtoEsp	:= SuperGetMV( "CMV_PEC039"  ,,"" )  //Condição de Pagamento a qual liberará sem avaliação do Limite de Crédito
+Local _cTpPgtoEsp	:= SuperGetMV( "CMV_PEC039"  ,,"" )  //Condicao de Pagamento a qual liberara sem avaliacao do Limite de Crédito
 
 Default _cForPagVS1	:= If(Type("M->VS1_FORPAG") 	== "C",M->VS1_FORPAG	,VS1->VS1_FORPAG)
 
 Begin Sequence
-	//somente ateração
+	//somente ateracao
 	If (!INCLUI .And. !ALTERA) .Or. Empty(_cTpPgtoEsp)
 		Break
 	EndIf
 
 	If AllTrim(_cForPagVS1) $ AllTrim(_cTpPgtoEsp)
-		//colocado controle de usuários DAC 13/05/2022
+		//colocado controle de usuarios DAC 13/05/2022
 		_lRet := U_ZGENUSER( RetCodUsr() ,"ZPECWFLC" ,.F.)	
 		If !_lRet 
 			If ALTERA 
@@ -5045,7 +5303,7 @@ Begin Sequence
 				M->VS1_FORPAG	:= Space(Len(VS1->VS1_FORPAG))
 			Endif	
 		EnDif
-		//Caso não deixe alterar e voltando a confição antiga
+		//Caso nao deixe alterar e voltando a conficao antiga
 		If Empty(M->VS1_FORPAG) .Or. !AllTrim(M->VS1_FORPAG) $ AllTrim(_cTpPgtoEsp)
 			_lRet := .T.
 		Endif
@@ -5054,93 +5312,295 @@ End Begin
 Return _lRet
 
 
-//Atualiza TES inteligente e recalcula Picking 29/03/2023
-User Function ZPECREGFI(cZK_XPICKI)
-	Local _lRet			:= .T.
-	Local _cAliasPesq 	:= GetNextAlias()
-	Local _aOrcs2 		:= {}
-	Local _nX 			:= 0
-	Local _cMens
-	Local _cTESVS3		:= " "
-	Local _cCodIte		:= " "
-	Local _cNumOrc		:= " "
-	Local _cXREGFI		:= " "
-	Local _cOperVS3		:= " "
-	Local _cStatus		:=  "4,F" 							  //Por erro na chamada pelo ZWSR009
-	_cStatus			:= '%' + FormatIn(_cStatus,',') + '%' //Por erro na chamada pelo ZWSR009
+/*/{Protheus.doc} ZPECREGFI
+Atualiza TES inteligente e recalcula Picking 29/03/2023
+@param      cZK_XPICKI 	- Numero Picking 	
+			_cNumOrc	- Numero do orcamento VS1
+@return     Logico
+@author     nao informado
+@version    12.1.17 / Superior
+@project	
+@since      29/03/2023
+@history    DAC - 23/06/2022 - Ajuste funcionalidade e implementacao registro VS1  
+				Break antes de iniciar o Sequence
+				Implementado parametro _cNumOrc para permitir que a funcao possa receber somente um orcamento para refazer calculo
+				Alterado Select ja trazendo os registros da VS3		
+				Acresentado no SELECT VS3->VS3_XREGFI igual a "T"	
+/*/
+User Function ZPECREGFI(cZK_XPICKI, _cNumOrc)
+Local _lRet			:= .T.
+Local _cAliasPesq 	:= GetNextAlias()
+//Local _aOrcs2 		:= {}
+//Local _nX 			:= 0
+Local _cMens
+Local _cTESVS3		:= " "
+Local _cCodIte		:= " "
+//Local _cNumOrc		:= " "
+Local _cXREGFI		:= " "
+Local _cOperVS3		:= " "
+Local _cStatus		:=  "4,F" 							  //Por erro na chamada pelo ZWSR009
+Local _lJob 		:= IsBlind()   //pode ser chamado por Json ou job GAP002 DAC 09/08/2023
+Local _cWhere		:= ""
+Local _aArea 		:= GetArea()
+Local _nRegVS1 		:= VS1->(Recno())
+
+
+Default cZK_XPICKI	:= ""
+Default _cNumOrc	:= ""
+
+Begin sequence  //Ajuste Select nao estava dentro do Begin GAP002  DAC 09/08/2023 
+	If Empty(cZK_XPICKI) .and. Empty(_cNumOrc)
+		_cMens := "[ZPECREGFI] nao Informado Picking e ou orcamento !"
+		If !_lJob
+			MsgInfo(_cMens,"Atencao") 
+		Endif 
+		Conout(_cMens) 
+		_lRet := .F. 
+		Break
+	Endif 
+	//Trata somente o orcamento caso seja informado o numero do orcamento //DAC GAP002
+	If !Empty(_cNumOrc)
+		_cWhere +=   " AND VS1.VS1_NUMORC = '"+_cNumOrc+"' "
+	Else
+		_cWhere +=   " AND VS1.VS1_XPICKI = '"+cZK_XPICKI+"' "
+	Endif		
+	_cWhere 	:= "%"+_cWhere+"%"
+	_cStatus	:= '%' + FormatIn(_cStatus,',') + '%' //Por erro na chamada pelo ZWSR009
 
 	BeginSql Alias _cAliasPesq
-		SELECT DISTINCT	VS1_CLIFAT,VS1_LOJA,VS1_NCLIFT,VS1_NUMORC,VS1_TIPORC,VS1_DATORC, VS1_XMARCA
+		SELECT VS1_CLIFAT,VS1_LOJA,VS1_NCLIFT,VS1_NUMORC,VS1_TIPORC,VS1_DATORC, VS1_XMARCA
+				,NVL(VS1.R_E_C_N_O_,0) NREGVS1
+				,NVL(VS3.R_E_C_N_O_,0) NREGVS3
   		FROM %table:VS1% VS1
+		JOIN %Table:VS3% VS3
+			ON  VS3.VS3_FILIAL 		= %XFilial:VS3%
+			AND VS3.VS3_NUMORC		= VS1.VS1_NUMORC
+		  	AND VS3.%notDel%	
    		WHERE 	VS1.VS1_FILIAL  	= %XFilial:VS1%
-			AND VS1.VS1_XPICKI  	= %Exp:cZK_XPICKI%
+				%Exp:_cWhere%
 			AND VS1.VS1_TIPORC 		= '1' 
 			AND VS1.VS1_STATUS  	IN %Exp:_cStatus% //Por erro na chamada pelo ZWSR009
 			AND VS1.VS1_NUMNFI		= ' '
-		  	AND VS1.%notDel%		  
+		  	AND VS1.%notDel%	
 	EndSql
+//		SELECT DISTINCT	VS1_CLIFAT,VS1_LOJA,VS1_NCLIFT,VS1_NUMORC,VS1_TIPORC,VS1_DATORC, VS1_XMARCA
+//			AND VS1.VS1_XPICKI  	= %Exp:cZK_XPICKI%
+// 			AND VS3.VS3_XREGFI		= 'T' Retirado por Cintia Araujo em 04/10/24 - Recalculos fiscais antes de efetivar o faturamento
+
 
 	If (_cAliasPesq)->(Eof())
-		MsgInfo("Não localizado orçamentos com Picking "+cZK_XPICKI+" para recalcular !","Atenção") 
+		//Avaliando saida DAC 09/08/2023 GAP002
+		_cMens := "[ZPECREGFI] nao localizado orcamentos com Picking "+cZK_XPICKI+" para alterar TES, com referencia VS3_XREGFI igual a [T] !"
+		//If !_lJob
+		//	MsgInfo(_cMens,"Atencao") 
+		//Endif 
+		Conout(_cMens) 
 		Break //Por erro na chamada pelo ZWSR009
 	EndIf	
-Begin sequence
+
+	// Inicio *************** Cintia Araujo em 04/10/24 - 
+	//                        Recalculos fiscais antes de efetivar o faturamento quando o VS3->VS3_XREGFI for diferente de TES considera a Operacao e 
 	While !(_cAliasPesq)->(Eof())
-		_cCliente 	:= (_cAliasPesq)->VS1_CLIFAT
-		_cLoja 		:= (_cAliasPesq)->VS1_LOJA
-		_cNumOrc 	:= (_cAliasPesq)->VS1_NUMORC
-		_cMens 		:= " "
-		aadd( _aOrcs2,_cNumOrc)
-		VS1->(dbSetOrder(1))
-		VS3->(dbSetOrder(1))
-		If VS3->(dbSeek(xFilial("VS3")+_cNumOrc))
-			VS1->(dbSeek(xFilial("VS1")+_cNumOrc))
-       	 	Do While (VS3->(!EOF()) .AND. VS3->VS3_NUMORC == _cNumOrc)
-				cTES := " "
-				_cOperVS3 := Alltrim(VS3->VS3_OPER)
-				_cTESVS3  := Alltrim(VS3->VS3_CODTES)
-				_cCodIte  := Alltrim(VS3->VS3_CODITE)
-				_cXREGFI  := Alltrim(VS3->VS3_XREGFI)
-				cTES := Alltrim(MaTesInt(2, _cOperVS3, _cCliente, _cLoja,"C", _cCodIte))
-				_cMens := "TES Inteligente: NumOrc: "+_cNumOrc+ "/ Cliente: "+_cCliente+_cLoja+"/ Produto " +_cCodIte+"/ Oper: "+_cOperVS3+"/ Regra: "+_cXREGFI+" / TES_ORC: " +_cTESVS3+ " / Tes Intelig: " +cTES+CRLF
-				If (!(_cXREGFI = "T") .and. !(_cTESVS3 = cTES) .and. !Empty(cTES))
-					VS1->(RecLock("VS1",.F.))
-					VS3->(RecLock("VS3",.F.))
-					_cMens += "O produto " +_cCodIte+ " teve a TES " +_cTESVS3+ " alterada para " +cTES+ " conforme Operação " +_cOperVS3+ " no momento do faturamento em " +DtoC(date()) + " às " + Time() + CRLF
-					VS1->VS1_OBSAGL		:= Upper(_cMens) + CRLF + AllTrim(VS1->VS1_OBSAGL)
-					VS3->VS3_CODTES := cTES
-					VS3->VS3_SITTRI := U_XFUNSITT(cTES, VS3->VS3_CODITE, VS3->VS3_GRUITE)
-					VS3->(MsUnlock())
-				Elseif Empty(cTES)
-					_cMens += "Erro no retorno da TES Inteligente -> Tes: "+cTES+" Oper: " +_cOperVS3+ " Cliente: "+_cCliente+" Loja: "+_cLoja+" Cod: "+_cCodIte+DtoC(date()) + " às " + Time() + CRLF
-					_lRet := .F.
-				EndIf	
-	        	VS3->(dbSkip())
-			EndDo
-			VS1->(MsUnlock())
-		Else
-			_cMens := "Erro na Busca dos itens do ORC: " +(_cAliasPesq)->VS1_NUMORC+ " às " + Time() + CRLF
-			_lRet := .F.
-		EndIf
-		(_cAliasPesq)->(dbSkip())
+		_cMens    := ""
+		_cNumOrc  := (_cAliasPesq)->VS1_NUMORC
+
+		VS1->(DbGoto((_cAliasPesq)->NREGVS1))
+
+		While (_cAliasPesq)->(!Eof()) .and. (_cAliasPesq)->VS1_NUMORC == _cNumOrc
+			VS3->(DbGoto((_cAliasPesq)->NREGVS3))
+
+			cTES      := " "
+			_cOperVS3 := Alltrim(VS3->VS3_OPER)
+			_cTESVS3  := Alltrim(VS3->VS3_CODTES)
+			_cCodIte  := Alltrim(VS3->VS3_CODITE)
+			_cXREGFI  := Alltrim(VS3->VS3_XREGFI)
+			
+			If _cXREGFI = "T"
+				cTES := VS3->VS3_CODTES
+			Else
+			cTES := Alltrim(MaTesInt(2, _cOperVS3, VS1->VS1_CLIFAT, VS1->VS1_LOJA,"C", _cCodIte))
+			EndIf
+
+			_cMens := "TES Inteligente: NumOrc: "+_cNumOrc+ "/ Cliente: "+VS1->VS1_CLIFAT+VS1->VS1_LOJA+"/ Produto " +_cCodIte+"/ Oper: "+_cOperVS3+"/ Regra: "+_cXREGFI+" / TES_ORC: " +_cTESVS3+ " / Tes Intelig: " +cTES +CRLF
+
+			If !Empty(cTES) //(!(_cXREGFI = "T") .and. !(_cTESVS3 = cTES) .and. !Empty(cTES))
+				_cMens += "O produto " +_cCodIte+ " teve a TES " +_cTESVS3+ " alterada para " +cTES+ " conforme Operaaao " +_cOperVS3+ " no momento do faturamento em " +DtoC(date()) + " as " + Time() + CRLF
+
+				VS1->(RecLock("VS1",.F.))
+				VS1->VS1_OBSAGL	:= Upper(_cMens) + CRLF + AllTrim(VS1->VS1_OBSAGL)
+				VS1->(MsUnlock())
+
+				VS3->(RecLock("VS3",.F.))
+				VS3->VS3_CODTES := cTES
+				VS3->VS3_SITTRI := U_XFUNSITT(cTES, VS3->VS3_CODITE, VS3->VS3_GRUITE)
+				VS3->(MsUnlock())
+
+			Elseif Empty(cTES)
+				_cMens += "Erro no retorno da TES Inteligente -> Tes: "+cTES+" Oper: " +_cOperVS3+ " Cliente: "+VS1->VS1_CLIFAT+" Loja: "+VS1->VS1_LOJA+" Cod: "+_cCodIte+DtoC(date()) + " as " + Time() + CRLF
+				_lRet := .F.
+			EndIf	
+	       	(_cAliasPesq)->(DbSkip())
+		EndDo
+		If !_lRet 
+			If !_lJob
+				MsgInfo(_cMens,"Atenaao") 
+			Endif 
+			Conout(_cMens) 
+		Endif 
+		U_ORCCALFIS(VS1->VS1_NUMORC,.F./*atualiza o preao*/)
 	EndDo
-	For _nX := 1 to len(_aOrcs2)
-		U_ORCCALFIS(_aOrcs2[_nX],.F./*atualiza o preço*/)
-	Next _nX
+	// Fim    *************** Cintia Araujo em 04/10/24 - Recalculos fiscais antes de efetivar o faturamento
+	
+	
+	/*
+			_cCliente 	:= (_cAliasPesq)->VS1_CLIFAT
+			_cLoja 		:= (_cAliasPesq)->VS1_LOJA
+			_cNumOrc 	:= (_cAliasPesq)->VS1_NUMORC
+			_cMens 		:= " "
+			aadd( _aOrcs2,_cNumOrc)
+			VS1->(dbSetOrder(1))
+			VS3->(dbSetOrder(1))
+			If VS3->(dbSeek(xFilial("VS3")+_cNumOrc))
+				VS1->(dbSeek(xFilial("VS1")+_cNumOrc))
+				Do While (VS3->(!EOF()) .AND. VS3->VS3_NUMORC == _cNumOrc)
+					cTES := " "
+					_cOperVS3 := Alltrim(VS3->VS3_OPER)
+					_cTESVS3  := Alltrim(VS3->VS3_CODTES)
+					_cCodIte  := Alltrim(VS3->VS3_CODITE)
+					_cXREGFI  := Alltrim(VS3->VS3_XREGFI)
+					cTES := Alltrim(MaTesInt(2, _cOperVS3, _cCliente, _cLoja,"C", _cCodIte))
+					_cMens := "TES Inteligente: NumOrc: "+_cNumOrc+ "/ Cliente: "+_cCliente+_cLoja+"/ Produto " +_cCodIte+"/ Oper: "+_cOperVS3+"/ Regra: "+_cXREGFI+" / TES_ORC: " +_cTESVS3+ " / Tes Intelig: " +cTES+CRLF
+					If (!(_cXREGFI = "T") .and. !(_cTESVS3 = cTES) .and. !Empty(cTES))
+						VS1->(RecLock("VS1",.F.))
+						VS3->(RecLock("VS3",.F.))
+						_cMens += "O produto " +_cCodIte+ " teve a TES " +_cTESVS3+ " alterada para " +cTES+ " conforme Operacao " +_cOperVS3+ " no momento do faturamento em " +DtoC(date()) + " Ã s " + Time() + CRLF
+						VS1->VS1_OBSAGL	:= Upper(_cMens) + CRLF + AllTrim(VS1->VS1_OBSAGL)
+						VS3->VS3_CODTES := cTES
+						VS3->VS3_SITTRI := U_XFUNSITT(cTES, VS3->VS3_CODITE, VS3->VS3_GRUITE)
+						VS3->(MsUnlock())
+					Elseif Empty(cTES)
+						_cMens += "Erro no retorno da TES Inteligente -> Tes: "+cTES+" Oper: " +_cOperVS3+ " Cliente: "+_cCliente+" Loja: "+_cLoja+" Cod: "+_cCodIte+DtoC(date()) + " Ã s " + Time() + CRLF
+						_lRet := .F.
+					EndIf	
+					VS3->(dbSkip())
+				EndDo
+				VS1->(MsUnlock())
+			Else
+				_cMens := "Erro na Busca dos itens do ORC: " +(_cAliasPesq)->VS1_NUMORC+ " Ã s " + Time() + CRLF
+				_lRet := .F.
+			EndIf
+			(_cAliasPesq)->(dbSkip())
+		EndDo
+		For _nX := 1 to len(_aOrcs2)
+			U_ORCCALFIS(_aOrcs2[_nX],.F.)
+		Next _nX
+	*/
 End Sequence
+RestArea(_aArea)
+VS1->(DbGoto(_nRegVS1))
+
 Return _lRet
 
 
 
 /*/{Protheus.doc} XFVERORC
-Mostrar Orçamento 
+Mostrat orcamento 
 @author DAC - Denilso 
 @since 31/05/2023
 @version 2.0
-@project	PEC044 - Revitalização Consulta Peças - Abri consulta orçamento
-@Obs		Devido a forma de tratamento oficna/peças não é possivel chamar a 
-			consulta de oramentos a não ser passando por esta função MILAXTABELA
-			caso não passe ai ira tratar CNPJs que estão hard cold no programa
+@project	PEC044 - Revitalizacao Consulta Pecas - Abri consulta orcamento
+/*/
+/* Descontinuada GAP098 DAC 24/11/2023
+User Function XFVERORC(_cAliasPesq,_ObrW)
+Local _lRet     := .T.
+Local _nOpc     := 2
+Local _aArea := GetArea()
+Local _nReg
+//infelizmente é necessario carregar as variaveis abaixo para que abra a tela de orcamento DAC
+Private cCadastro := "orcamento"
+Private aItensKit := {}
+Private aPedTransf := {}
+Private cGruFor   := "04" 										// Grupo de Formulas que podem ser utilizadas nos orcamentos
+Private lVAMCid  		:= GetNewPar("MV_CADCVAM","S") == "S" 	// Utiliza VAM (Cidades)?
+Private lRecompra  	:= .F.										// Indica se eh um orcamento para recompra
+Private lPassou := .f.											// Tratamento da mudanca de aba na funcao OX001MUDFOL()
+Private aIteRel := {{"","","",0,0,"","",""}}					// Vetor contendo os itens relacionados da listbox oLItRel
+Private aMemos1   := {{"VS1_OBSMEM","VS1_OBSERV"}}				// Observacao do Orcamento
+Private lAbortPrint	:= .f.										// Variavel de Aborto de Operacao
+Private lOrcJaRes := .f.
+Private dDatOrc := ctod("")
+//
+Private cMV_VERIORC := Alltrim(GetNewPar("MV_VERIORC","1"))
+Private lPediVenda := .f.
+Private lCancParc := .f.
+Private lAltPedVda := .f.
+Private lPVP := .f.
+Private lCancelPVP := .f.
+Private lFaturaPVP := .f.
+Private nUsadoPX01 := 0
+Private oPedido := DMS_Pedido():New()
+Private oSqlHlp := DMS_SqlHelper():New()
+Private oDpm    := DMS_Dpm():New()
+Private aNATrf  := {}
+Private	cVS1Status := VS1->VS1_STATUS
+Private cFaseOrc
+Private lInconveniente := (GetNewPar("MV_INCORC","N") == "S")
+Private lInconvObr     := (GetNewPar("MV_INCOBR","N") == "S")
+Private cIncDefault    := Alltrim(GetNewPar("MV_MIL0094",""))	// SEM INSTALAR
+// Variaveis de integracao
+Private aAutoCab := {} 											// Cabecalho do Orcamento (VS1)
+Private aAutoPecas := {}										// Pecas do Orcamento (VS3)
+Private aAutoServ := {}											// Servicos do Orcamento (VS4)
+Private aAutoInco := {}											// Inconvenientes do Orcamento
+// 'lOX001Auto' indica se todos os vetores de integracao foram preenchidos
+Private lOX001Auto := .f. //( xAutoCab <> NIL  .and. xAutoPecas <> NIL .and. xAutoServ <> NIL )
+// Variaveis de Controle de tela (OBJETOS)
+Private aTitulo := {"STR0136","STR0134","STR0135"}
+Private nFolderI := 1 // Numero da Folder de Inconveniente
+Private nFolderP := 2 // Numero da Folder de Pecas
+Private nFolderS := 3 // Numero da Folder de Servicos
+Private aNewBot := {}
+Private nMaxItNF  := GetMv("MV_NUMITEN")
+Private lAprMsg   := GetNewPar("MV_MIL0151",.T.)
+Private lMsg0268 := .f. // Controle de Msg de Pedido Gravado
+Private cVK_F := {}
+
+Private n														// Controle do Fiscal para linha da aCols
+Private aNumP := {}		  										// Controle do Fiscal para aCols de Pecas
+Private aNumS := {}												// Controle do Fiscal para aCols de Servicos
+Private nTotFis := 0											// Numero total de itens do Fiscal (pecas + servicos)
+Private bRefresh := { || .t. } 									// Variavel necessaria ao MAFISREF
+Private aCodErro := {"",""}										// Variavel de Codigo de Erro na Importacao de OS
+Private aItensNImp := {}										// Variavel de retorno de importacao de pecas p/ O.S.
+Private lJaPerg := .t. 											// Variavel necessaria ao OFIOC040
+
+VISUALIZA := ( _nOpc == 2 )
+INCLUI 	  := ( _nOpc == 3 )
+ALTERA 	  := ( _nOpc == 4 )
+EXCLUI 	  := ( _nOpc == 5 )
+FECHA  	  := ( _nOpc == 6 )
+//    _nPos := _ObrW:nat 
+    _nReg := (_cAliasPesq)->RECNOVS1
+    VS1->(DbGoto(_nReg))
+    cVS1Status := VS1->VS1_STATUS
+    cFaseOrc := OI001GETFASE(VS1->VS1_NUMORC)
+    If _lRet 
+        //OXA012V("VS1",_nReg,2)
+        OX001EXEC("VS1",_nReg,2, /lLibPV/)
+    EndIf
+    RestArea(_aArea)
+Return Nil
+*/
+
+/*/{Protheus.doc} MILAXTABELA
+Mostrar orcamento 
+@author DAC - Denilso 
+@since 31/05/2023
+@version 2.0
+@project	PEC044 - Revitalizacao Consulta Pecas - Abri consulta orcamento
+@Obs		Devido a forma de tratamento oficna/pecas nao é possivel chamar a 
+			consulta de oramentos a nao ser passando por esta funcao MILAXTABELA
+			caso nao passe ai ira tratar CNPJs que estao hard cold no programa
 /*/
 
 USER Function MILAXTABELA(_nRegVS1)
@@ -5153,4 +5613,88 @@ Local _aArea := GetArea()
     //SetFunName(_cFunName)
 RestArea(_aArea)
 Return Nil
-       
+
+/*/{Protheus.doc} zValSE6
+Valida o grupo do produto no cancelamento
+@author Rabelo
+@since 22/10/2024
+@version 1.0
+@project	Validar se existe Reserva antes de Cancelar o Picking
+@Obs		Devido a varias alteracaes no cadastro do Produto a validado se 
+			o grupo do produto nao foi alterado, caso hover alteracao no grupo do produtos
+			apas a geracao do picking da erro no cancelamento no qual sera canelado o picking mas
+			nao ira fazer a desreserva do produto provocando inconsistencia de saldo nos armazans.
+			
+/*/
+
+Static Function zValSE6(_cPicking)
+Local lRet := .T.
+Local _cQuery := ""
+Local _cAliasVE6 := GetNextAlias()   
+Local nStr   := 0
+Local cTexto := ""
+
+	cTexto += "Alguns Produtos apresentam divergencia nos Grupo de Produto" + CRLF
+	cTexto += "Verifique as Tabelas SB1,VS3 e VE6 junto com o Administrador" + CRLF
+
+	_cQuery := CRLF + " SELECT VE6.VE6_GRUITE,VS3.VS3_GRUITE,B1.B1_GRUPO, VE6.VE6_CODITE, VS3.VS3_CODITE,VE6.VE6_NUMORC, VS3.VS3_NUMORC,VS1.VS1_XPICKI, "
+	_cQuery += CRLF + "    Case when  "
+	_cQuery += CRLF + "     (VE6.VE6_GRUITE <> VS3.VS3_GRUITE ) OR "
+	_cQuery += CRLF + "     (VE6.VE6_GRUITE <> B1.B1_GRUPO    ) OR "
+	_cQuery += CRLF + "     (VS3.VS3_GRUITE <> B1.B1_GRUPO    ) "
+	_cQuery += CRLF + "     then 'F' else 'T' "
+	_cQuery += CRLF + "     END as VALGRUPO "
+	_cQuery += CRLF + " FROM " + RetSqlName("VS1") + " VS1 "
+	_cQuery += CRLF + "     INNER JOIN " + RetSqlName("VS3") + " VS3 "
+	_cQuery += CRLF + "         ON  VS3.D_E_L_E_T_ = ' ' "
+	_cQuery += CRLF + "         AND VS3.VS3_FILIAL = VS1.VS1_FILIAL "
+	_cQuery += CRLF + "         AND VS3.VS3_NUMORC = VS1.VS1_NUMORC "
+	_cQuery += CRLF + "     INNER JOIN  " + RetSqlName("SB1") + " B1 "
+	_cQuery += CRLF + "         ON  B1.B1_COD = VS3_CODITE "
+	_cQuery += CRLF + "         AND B1.D_E_L_E_T_ = ' ' "
+	_cQuery += CRLF + "     LEFT JOIN " + RetSqlName("VE6") + " VE6 "
+	_cQuery += CRLF + "         ON  VE6.VE6_FILIAL = VS1_FILIAL "
+	_cQuery += CRLF + "         AND VE6.VE6_NUMORC = VS3_NUMORC "
+	_cQuery += CRLF + "         AND VE6.VE6_CODITE = VS3_CODITE "
+	_cQuery += CRLF + "         AND VE6.D_E_L_E_T_ = ' ' "
+	_cQuery += CRLF + " WHERE VS1.D_E_L_E_T_ = ' ' "
+	_cQuery += CRLF + "     AND VS1.VS1_FILIAL = '" + xFilial("VS1") + "' "
+	_cQuery += CRLF + "     AND VS1_XPICKI= '" + _cPicking + "' "
+	_cQuery += CRLF + " ORDER BY 8,6 "
+
+	dbUseArea( .T., "TOPCONN", TcGenQry(,,_cQuery), _cAliasVE6, .T., .T. )
+	(_cAliasVE6)->(DBGoTop())
+
+	While (_cAliasVE6)->(!Eof())
+		
+		if (_cAliasVE6)->VALGRUPO == 'F'
+			if nStr == 0
+				nStr := len("| " + (_cAliasVE6)->VS1_XPICKI + " | " + (_cAliasVE6)->VS3_NUMORC + " | " + (_cAliasVE6)->VE6_CODITE + " | " + (_cAliasVE6)->B1_GRUPO + " | " + (_cAliasVE6)->VE6_GRUITE + " |") 
+				cTexto += PadC('-' , nStr , "-" ) +  CRLF
+				cTexto +=  "| " + 	PadC("PICKING",len( (_cAliasVE6)->VS1_XPICKI),Space(1) ) + " | " 
+				cTexto +=  			PadC("ORCA."  ,len( (_cAliasVE6)->VS3_NUMORC),Space(1) ) + " | " 
+				cTexto +=  			PadC("PRODUTO",len( (_cAliasVE6)->VE6_CODITE),Space(1) ) + " | " 
+				cTexto +=  			PadC("SB1"    ,len( (_cAliasVE6)->B1_GRUPO  ),Space(1) ) + " | " 
+				cTexto +=  			PadC("DIVER"  ,len( (_cAliasVE6)->VE6_GRUITE),Space(1) ) + " | " +  CRLF
+				cTexto += PadC('-' , nStr , "-" ) +  CRLF
+			endif
+			cTexto +=  "| " + (_cAliasVE6)->VS1_XPICKI + " | " + (_cAliasVE6)->VS3_NUMORC + " | " + (_cAliasVE6)->VE6_CODITE + " | " + (_cAliasVE6)->B1_GRUPO + " | " + (_cAliasVE6)->VE6_GRUITE + " | " +  CRLF
+			
+			lRet := .F.
+		EndIf
+		(_cAliasVE6)->(DbSkip())
+
+	EndDo
+
+	if !lRet
+		cTexto += PadC("-" , nStr , "-" ) +  CRLF
+		AutoGrLog(cTexto)
+		MostraErro()
+	EndIf
+
+	If Select(_cAliasVE6) > 0
+		(_cAliasVE6)->(DbClosearea())
+		Ferase(_cAliasVE6+GetDBExtension())	
+	EndIf
+
+Return lRet

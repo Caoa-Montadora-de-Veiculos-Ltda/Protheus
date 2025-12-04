@@ -1,7 +1,6 @@
 #Include 'Protheus.ch'
 #Include 'Topconn.ch'
-#Include "TOTVS.CH"
-
+#Include "TOTVS.CH"  
 /*
 =====================================================================================
 Programa.:              ZCFGR001
@@ -98,10 +97,10 @@ Static Function zRel0001(cArquivo)
     cUserVEI      := GetMV("CMV_VEIAC1")
     cUserPTMnt    := GetMV("CMV_MNTPT1")
 	
-	If !ApOleClient( "MSExcel" )
+	/*If !ApOleClient( "MSExcel" )
 		MsgAlert( "Microsoft Excel não instalado!!" )
 		Return
-	EndIf
+	EndIf*/
 
 	If Select( (cTmpUsr) ) > 0
 		(cTmpUsr)->(DbCloseArea())
@@ -110,7 +109,7 @@ Static Function zRel0001(cArquivo)
     //SELECIONA TODOS OS USUÁRIOS DO SISTEMA
     cQryUsr := ""
     cQryUsr += " SELECT USR_ID, USR_CODIGO, USR_NOME, USR_MSBLQL, USR_GRPRULE, USR_CHGPSW, USR_DTLOGON " + CRLF
-    cQryUsr += " FROM ABDHDU_PROT.SYS_USR "                                                              + CRLF
+    cQryUsr += " FROM U_CXZLUY_PR.SYS_USR "                                                              + CRLF
     cQryUsr += " WHERE D_E_L_E_T_ = ' ' "                                                                + CRLF
     If aRetP[1] == "NÃO"
         cQryUsr += " AND USR_MSBLQL = '2' "                                                              + CRLF
@@ -279,7 +278,7 @@ Static Function zRel0001(cArquivo)
 	        EndIf
 
             cQryGrp := ""
-            cQryGrp += " SELECT USR_GRUPO FROM ABDHDU_PROT.SYS_USR_GROUPS "             + CRLF
+            cQryGrp += " SELECT USR_GRUPO FROM U_CXZLUY_PR.SYS_USR_GROUPS "             + CRLF
             cQryGrp += " WHERE  D_E_L_E_T_ = ' ' "                                      + CRLF
             cQryGrp += " AND USR_ID = '" + Alltrim( (cTmpUsr)->USR_ID ) + "' "          + CRLF
             cQryGrp += " AND USR_GRUPO <> ' ' "                                         + CRLF
@@ -301,7 +300,7 @@ Static Function zRel0001(cArquivo)
 	                EndIf
 
                     cQryMod := ""
-                    cQryMod += " SELECT GR__ID, GR__ACESSO, GR__MODULO FROM ABDHDU_PROT.SYS_GRP_MODULE "    + CRLF
+                    cQryMod += " SELECT GR__ID, GR__ACESSO, GR__MODULO FROM U_CXZLUY_PR.SYS_GRP_MODULE "    + CRLF
                     cQryMod += " WHERE  D_E_L_E_T_ = ' ' "                                                  + CRLF
                     cQryMod += " AND GR__ID = '" + Alltrim( (cTmpGrp)->USR_GRUPO ) + "' "                   + CRLF
                     cQryMod += " AND GR__ACESSO = 'T' "                                                     + CRLF
@@ -437,7 +436,7 @@ Static Function zRel0001(cArquivo)
 	        EndIf
 
             cQryUsM := ""
-            cQryUsM += " SELECT USR_MODULO FROM ABDHDU_PROT.SYS_USR_MODULE "        + CRLF
+            cQryUsM += " SELECT USR_MODULO FROM U_CXZLUY_PR.SYS_USR_MODULE "        + CRLF
             cQryUsM += " WHERE D_E_L_E_T_ = ' ' "                                   + CRLF
             cQryUsM += " AND USR_ACESSO = 'T' "                                     + CRLF
             cQryUsM += " AND USR_ID = '" + Alltrim( (cTmpUsr)->USR_ID ) + "' "      + CRLF
@@ -2664,7 +2663,7 @@ EndIf
 
 cQry := ""
 cQry += " SELECT USR_TIMEOUT "                          + CRLF
-cQry += " FROM ABDHDU_PROT.SYS_USR "                    + CRLF 
+cQry += " FROM U_CXZLUY_PR.SYS_USR "                    + CRLF 
 cQry += " WHERE D_E_L_E_T_ = ' ' "                      + CRLF 
 cQry += " AND USR_ID = '" + Alltrim( cUser ) + "' "     + CRLF 
 cQry += " ORDER BY USR_ID "                             + CRLF
@@ -2710,8 +2709,8 @@ If Select( (cTable) ) > 0
 EndIf
 
 cQry := ""
-cQry += " SELECT IDGRUPO.USR_GRUPO, ACGRUPO.GR__ID, ACGRUPO.GR__CODIGO, ACGRUPO.GR__NOME, ACGRUPO.GR__TIMEOUT  FROM ABDHDU_PROT.SYS_USR_GROUPS IDGRUPO "    + CRLF
-cQry += "     INNER JOIN ABDHDU_PROT.SYS_GRP_GROUP ACGRUPO "                                                                                                + CRLF
+cQry += " SELECT IDGRUPO.USR_GRUPO, ACGRUPO.GR__ID, ACGRUPO.GR__CODIGO, ACGRUPO.GR__NOME, ACGRUPO.GR__TIMEOUT  FROM U_CXZLUY_PR.SYS_USR_GROUPS IDGRUPO "    + CRLF
+cQry += "     INNER JOIN U_CXZLUY_PR.SYS_GRP_GROUP ACGRUPO "                                                                                                + CRLF
 cQry += "     ON IDGRUPO.USR_GRUPO = ACGRUPO.GR__ID "                                                                                                       + CRLF
 cQry += "     AND ACGRUPO.D_E_L_E_T_ = ' ' "                                                                                                                + CRLF
 cQry += " WHERE IDGRUPO.D_E_L_E_T_ = ' ' "                                                                                                                  + CRLF                      

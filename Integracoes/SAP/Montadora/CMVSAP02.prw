@@ -8,34 +8,35 @@
 Integracao de Clientes com SAP
 */
 user function CMVSAP02( aParam )
-	local oWsdl
-	local cQry 		    := ""
-	local cAliasQry     := ""
-	local aOps			:= {}
-	local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
-	local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
-	local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
-	local nPortProxy	:= ""//superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
-	local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
-	local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
-	//local cUrl		:= allTrim( superGetMv( "CAOASAP02A"	, , "http://srvtvt05caoa.caoa.com.br:51400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c") )
-	local cUrl			:= ""//allTrim( superGetMv( "CAOASAP02A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c") )
-	local aHeadOut		:= {}
-	local cHeadRet		:= ""
-	local cAutorizat	:= ""
-	local cTimeIni		:= ""
-	local cTimeFin		:= ""
-	local cTimeProc		:= ""
-	local xPostRet		:= nil
-	local nStatuHttp	:= 0
-	local nTimeOut		:= 120
+	Local oWsdl
+	Local cQry 		    := ""
+	Local cAliasQry     := ""
+	Local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
+	Local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
+	Local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
+	Local nPortProxy	:= ""//superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
+	Local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
+	Local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
+	//Local cUrl		:= allTrim( superGetMv( "CAOASAP02A"	, , "http://srvtvt05caoa.caoa.com.br:51400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c") )
+	Local cUrl			:= ""//allTrim( superGetMv( "CAOASAP02A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c") )
+	Local cHeadRet		:= ""
+	Local cAutorizat	:= ""
+	Local cTimeIni		:= ""
+	Local cTimeFin		:= ""
+	Local cTimeProc		:= ""
+	Local nStatuHttp	:= 0
+	Local nTimeOut		:= 120
 	Local nDiasErro 	:= 0
 	Local nDiasAguar 	:= 0
+	Local nRecRep 		:= 0
+	Local aOps			:= {}
+	Local aHeadOut		:= {}
+	Local cEmpJob 		:= ""
+	Local cFilJob 		:= ""
+	Local xPostRet		:= nil
+	Local cHttpError 	:= ""
+	Local cMsgSoap      := ""
 	
-	Local nRecRep := 0
-	Local cEmpJob := ""
-	Local cFilJob := ""
-
 	Private lIsBlind := IsBlind() .OR. Type("__LocalDriver") == "U"
 
 	If !Empty(aParam)
@@ -54,13 +55,17 @@ user function CMVSAP02( aParam )
 		RpcSetType(3)
 		RpcSetEnv( cEmpJob , cFilJob )
 
-		If !LockByName("CMVSAP02")
-			Conout("JOB já em Execução : CMVSAP02 " + DTOC(dDATABASE) + " - " + TIME() )
-			RpcClearEnv()
-			Return
-		Else
+		IF nRecRep == 0
+			If !LockByName("CMVSAP02") 
+				Conout("JOB já em Execução : CMVSAP02 " + DTOC(dDATABASE) + " - " + TIME() )
+				RpcClearEnv()
+				Return
+			Else
+				Conout("Conexão realizada com sucesso : CMVSAP02 " + DTOC(dDATABASE) + " - " + TIME() )
+			EndIf
+		ELSE
 			Conout("Conexão realizada com sucesso : CMVSAP02 " + DTOC(dDATABASE) + " - " + TIME() )
-		EndIf
+		ENDIF
 	EndIF
 
 	cUser		:= allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
@@ -95,13 +100,13 @@ user function CMVSAP02( aParam )
 	cQry := "SELECT SZ7.*,SZ7.R_E_C_N_O_ SZ7_RECNO "
 	cQry += "FROM "+RetSqlName("SZ7")+" SZ7 "
 	//cQry += "WHERE (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"') OR (Z7_XSTATUS = 'A' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasAguar)+"' AND Z7_XDTINC < '"+dTos(dDataBase-1)+"')) "
-	cQry += "WHERE (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"')) "
-	//cQry += "WHERE Z7_XSTATUS = 'P' "
-	cQry += "AND Z7_XTABELA = 'SA1' "
-	cQry += "AND D_E_L_E_T_ <> '*' "
-
-	If nRecRep > 0
-		cQry += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
+	cQry += "WHERE  SZ7.Z7_XTABELA = 'SA1' "
+	cQry += "	AND SZ7.D_E_L_E_T_ <> '*' "
+	
+	If nRecRep == 0
+		cQry += " AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"')) "
+	Else
+		cQry += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
 	EndIf
 
 	cAliasQry := GetNextAlias()
@@ -119,7 +124,7 @@ user function CMVSAP02( aParam )
 		xPostRet	:= httpQuote( cUrl /*<cUrl>*/, "GET" /*<cMethod>*/, /*[cGETParms]*/, /*[cPOSTParms]*/, nTimeOut /*[nTimeOut]*/, aHeadOut /*[aHeadStr]*/, @cHeadRet /*[@cHeaderRet]*/ )
 
 		nStatuHttp	:= 0
-		nStatuHttp	:= httpGetStatus()
+		nStatuHttp	:= httpGetStatus(@cHttpError)
 
 		cTimeFin	:= time()
 		cTimeProc	:= elapTime( cTimeIni, cTimeFin )
@@ -133,19 +138,18 @@ user function CMVSAP02( aParam )
 		conout(" [SAP] [CMVSAP02] Status Http (200 a 299 ok)...: " + allTrim( str( nStatuHttp ) ) )
 		conout(" [SAP] [CMVSAP02] Retorno......................: " + allTrim( xPostRet ) )
 		conout(" [SAP] [CMVSAP02] * * * * * * * * * * * * * * * * * * * * ")
+		
 		//alert(nStatuHttp)
 		if nStatuHttp >= 200 .and. nStatuHttp <= 299
 			memoWrite( "\" + funName() + ".wsdl", xPostRet )
 
 			// Cria o objeto da classe TWsdlManager
 			oWsdl := TWsdlManager():New()
-
-			oWsdl:bNoCheckPeerCert := .T.
-
+			oWsdl:bNoCheckPeerCert  := .T.
 			oWsdl:lEnableOptAttr	:= .T.	// Habilita no comando SOAP de envio os atributos opcionais.
 			oWsdl:lCheckInput		:= .F.	// Define se vai verificar as ocorrências dos parâmetros de entrada da mensagem SOAP que será enviada, quando essa não for uma mensagem personalizada.
 			oWsdl:lUseNSPrefix		:= .T.	// Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
-
+			oWsdl:nTimeout          := 180
 			// Utilizar SetProxy / SetCredentials dentro da rede Caoa
 			/*oWsdl:SetProxy( cURLProxy, nPortProxy )
 			lOk := oWsdl:GetProxy( cURLProxy, nPortProxy )
@@ -883,7 +887,7 @@ user function CMVSAP02( aParam )
 				EndIf
 			EndIf
 
-//			VER REGRA NO CLIENTE
+			//VER REGRA NO CLIENTE
 			nPos := aScan( aSimple, {|aVet| aVet[2] == "classificacaoFiscalCliente" } )
 			xRet := oWsdl:SetValue( aSimple[nPos][1], "1") //classificacaoFiscalCliente 
 			If !xRet
@@ -954,6 +958,8 @@ user function CMVSAP02( aParam )
 				cResp											)	// Retorno
 				*/
 			endif
+		else
+			U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
 		endif
 		(cAliasQry)->(dbSkip())	
 	EndDo
@@ -1015,7 +1021,9 @@ Return (cText)
 
 // chamada via job por arquivo .INI
 user function xCMVSA02(xParam1,xParam2,xParam3)
-
+Default xParam1 := '01'
+Default xParam2 := '2010022001'
+Default xParam3 := '1023159'
 U_CMVSAP02({{xParam1,xParam2,Val(xParam3)}})
 
 Return()

@@ -56,6 +56,10 @@ Recebe 		Json Autoware POST
 @ Obs		Os paremetros de token, empresa e filial serão enviados no cabeçalho reader Json
 /*/
 Static Function ZPECF010PR( _oJson )
+
+Local _cAntEmp      := cEmpAnt
+Local _cAntFil      := cFilAnt
+
 Local _cEmpresa     := Space(02)
 Local _cFilAtu      := Space(04)
 Local _cToken       := Space(08)
@@ -131,6 +135,14 @@ Begin Sequence
   		XGRJSONVS1( _cPedido, _oJson ) 
 	EndIf
 End Sequence
+
+cEmpAnt := _cAntEmp
+cFilAnt := _cAntFil
+
+RpcClearEnv() 
+RPCSetType(3) 
+RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
+
 Return _lRet
 
 
@@ -338,7 +350,7 @@ Local _cCodVend    	:= AllTrim(SuperGetMV( "CMV_WSR003"  ,,"000569"))  	//parame
 Local _cTipoVenda  	:= AllTrim(SuperGetMV( "CMV_WSR004"  ,,"1"))  		//parametro Tipo de Venda
 //Local _nTpCliente 	:= Val(AllTrim(_oJson:GetJsonText("cdTpCliente")))
 Local _cTipoPed     := AllTrim(_oJson:GetJsonText("cdTipoPedido"))
-Local _cTipoOrc		:= AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z02" + PadR( AllTrim(_cTipoPed), TamSX3("VX5_CODIGO")[1] ), "VX5_DESCRI")) //Tipo do Orçamento (Venda/Transferencia/Remessa)
+//Local _cTipoOrc		:= AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z02" + PadR( AllTrim(_cTipoPed), TamSX3("VX5_CODIGO")[1] ), "VX5_DESCRI")) //Tipo do Orçamento (Venda/Transferencia/Remessa)
 Local _cTpCliente   := ""
 Local _cCenCus		:= ""
 Local _cNatureza  	:= ""
@@ -363,23 +375,50 @@ Local _nValTotIt
 Local _cSitTrib
 Local _nValorUnit
 //Local _nPRC_TAB := 0
+Local lInativo  := .F.
+Local _cTabGaran    := SuperGetMV("CMV_PECTGA",.F.,"")
+Local _cTabNorma    := SuperGetMV("CMV_PECTPR",.F.,"")
+Local cdTipoPedido  := ""
+Local cTabela		:= ""
+Local cTipoPedido   := ""
 
 Begin Sequence
+
 	If Empty(_cUsuario)
-		U_ZRETMsgJson("usuario","Não informado Usuário Autoware, verificar com Administrador do Sistema !")
+		U_ZRETMsgJson("usuario","Nao informado Usuário Autoware, verificar com Administrador do Sistema !")
 		Break
 	EndIf
-
 	//posicionar o cliente
     //grava Pedido
 	SA1->(DbSetOrder(3))
 	_cCnpjCpf := AllTrim(_oJson:GetJsonText("cnpj"))
 	If !SA1->(DbSeek(XFilial("SA1")+_cCnpjCpf))
-		U_ZRETMsgJson("noksa1","Não localizado CNPJ/CPF Cliente "+_cCnpjCpf+", verificar !")
-		Break
+			U_ZRETMsgJson("noksa1","Não localizado CNPJ/CPF Cliente "+_cCnpjCpf+", verificar !")
+			Break
 	Else
 		_cTpCliente := SA1->A1_XTIPO
 	EndIf
+
+	//Valida Clientes Bloqueados
+	SA1->(DbSetOrder(3))
+	_cCnpjCpf := AllTrim(_oJson:GetJsonText("cnpj"))
+	If SA1->(DbSeek( XFilial("SA1") + PADR( _cCnpjCpf , TAMSX3('A1_CGC')[1])   ))
+		While SA1->(!Eof()) .and. PADR( SA1->A1_CGC , TAMSX3('A1_CGC')[1] )  == PADR( _cCnpjCpf , TAMSX3('A1_CGC')[1] )
+			If SA1->A1_MSBLQL == "1"
+				lInativo := .T.
+			Else
+				lInativo := .F.
+				exit
+			EndIf
+			SA1->(dbSkip())
+		End
+	EndIf
+
+	If lInativo
+		U_ZRETMsgJson("noksa1","Clientes Bloqueados no sistema "+_cCnpjCpf+", verificar !")
+		Break
+	EndIf
+	
 	//Conforme e-mail victor a transportadora é por CNPJ DAC 08/02/2022
 	_cTransp := AllTrim(_oJson:GetJsonText("cdTransportadora"))
 	If !Empty(_cTransp)
@@ -420,7 +459,12 @@ Begin Sequence
 			_cNatureza := AllTrim(SuperGetMV( "CMV_WSR035"  ,,"1202"))
 		EndIf
 	EndIf
-
+	
+	//Busca o Tipo de Operação de acordo com as regras de prioridade.
+	// 11/11/22 - mudou mais pra baixo pq tem que pegar o grupo trib do produto--
+	cdTipoPedido := AllTrim(_oJson:GetJsonText("cdTipoPedido"))
+	_cTipoOper := U_zTpOper( SA1->A1_COD, SA1->A1_LOJA, cdTipoPedido)	
+	
 	//********************************************************************************************
 	//	Devido a Necessidade de gravar a Formula na VS1, e segue a mesma regra da VS3
 	//	
@@ -430,11 +474,20 @@ Begin Sequence
 	If Substring(SA1->A1_CGC,1,8) == _cCnpjTransf //'03471344'
 		_cFormula := AllTrim(GetNewPar("MV_FMLTRAN","000005"))   		//indica formula de Transferencia
 	Else
-		If _cTipoOrc == "REMESSA"
-			_cFormula := AllTrim(GetNewPar("MV_FMLTRAN","000005"))   		//indica formula de Transferencia
+		_cFormula := AllTrim(GetNewPar("MV_FMLPECA","000001"))   		//indica formula padrão
+		cTipoPedido := U_zTpPed( cdTipoPedido )
+		
+		if cTipoPedido == cdTipoPedido
+			cTabela := _cTabGaran
 		Else
-			_cFormula := AllTrim(GetNewPar("MV_FMLPECA","000001"))   		//indica formula padrão
+			cTabela := _cTabNorma
 		EndIf
+		
+		//If _cTipoOrc == "REMESSA"
+		//	_cFormula := AllTrim(GetNewPar("MV_FMLTRAN","000005"))   		//indica formula de Transferencia
+		//Else
+		//	_cFormula := AllTrim(GetNewPar("MV_FMLPECA","000001"))   		//indica formula padrão
+		//	EndIf
 	EndIf
 
 	//DAC - colocada esta validação pois estão cadastrando formula com aspas no parametro
@@ -452,7 +505,7 @@ Begin Sequence
 		U_ZRETMsgJson("cdPedidoCAOA","Problemas com numeração de docto CAOA, comunicar o ADM Sistemas CAOA !")
 		Break  //alinhado com Zé é um erro de comunicação conforme visto com Victor o mesmo solicitou somente para mudar o numero de retorno de 202 para 610 05/09/2022
 	Endif
-
+			
 	Begin Transaction
 		RecLock("VS1",.T.)
 		VS1->VS1_FILIAL := xFilial("VS1")
@@ -462,6 +515,7 @@ Begin Sequence
 		VS1->VS1_LOJA   := SA1->A1_LOJA
 		VS1->VS1_NCLIFT := SA1->A1_NOME
 		VS1->VS1_TIPCLI := SA1->A1_TIPO
+		vs1->VS1_XTABPR := cTabela
 		VS1->VS1_TPATEN := "1" // Externo
 		VS1->VS1_PEDSTA := "0" // Aberto
 		VS1->VS1_FORMUL := _cFormula
@@ -574,10 +628,6 @@ Begin Sequence
 		VS1->(MsUnLock())
 		VS1->(ConfirmSx8())
 
-		//Busca o Tipo de Operação de acordo com as regras de prioridade.
-// 11/11/22 - mudou mais pra baixo pq tem que pegar o grupo trib do produto--
-		_cTipoOper := U_zTpOper( SA1->A1_COD, SA1->A1_LOJA, AllTrim(_oJson:GetJsonText("cdTipoPedido"))	)	
-
 		/*
 		********************************************************************************************
 		Devido a Necessidade de gravar a Formula na VS1, foi movido para antes de Gravar na VS1
@@ -624,6 +674,10 @@ Begin Sequence
 				//_cCodTes := _cCodTesMVA
 			//EndIf 
 			//localizar sittrib
+
+			SB1->( DbSetOrder(1))
+			SB1->( DbSeek(XFilial("SB1")+_cCodProd) )
+			
 			SF4->( DbSetOrder(1) )		//F4_FILIAL + F4_CODIGO
 			If !Empty(_cCodTes) .and. SF4->( DbSeek(xFilial("SF4") + _cCodTes) )
 				_cSitTrib := SubsTr(SB1->B1_ORIGEM,1,1)+SubsTr(SF4->F4_SITTRIB,1,2)

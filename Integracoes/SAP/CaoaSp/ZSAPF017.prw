@@ -9,53 +9,54 @@ Integracao de Contas a Receber com SAP - titulos a receber provisorios
 */
 user function ZSAPF017( aParam )
 
-local oWsdl
-local cAliasNF		:= ""
-local aOps			:= {}
-local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
-local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
-local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
-local nPortProxy	:= ""//superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
-local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
-local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
-local cUrl			:= ""//allTrim( superGetMv( "CAOASAP12A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375") )
-local aHeadOut		:= {}
-local cHeadRet		:= ""
-local cAutorizat	:= ""
-local cTimeIni		:= ""
-local cTimeFin		:= ""
-local cTimeProc		:= ""
-local xPostRet		:= nil
-local nStatuHttp	:= 0
-local nTimeOut		:= 120
-LOCAL nz			:= 0
-local nNum			:= 0
-Local nNumAux := 0
-Local lContinua := .T.
-Local nRegSE1 := 0
-Local cQ := ""
-Local cFilAntSav := ""
-Local cChaveTit := ""
-Local lInvSinal := .F.
-Local nDiasErro := 0
-Local nTit := 0
-Local cDoc := ""
-Local nRecEnvio := 0
-Local nDiasAguar := 0
-Local cPrefVei := ""
-Local cFormaBol := ""
-Local nPos := 0
-Local xRet := Nil
+Local oWsdl
+Local cAliasNF		:= ""
+Local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
+Local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
+Local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
+Local nPortProxy	:= ""//superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
+Local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
+Local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
+Local cUrl			:= ""//allTrim( superGetMv( "CAOASAP12A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375") )
+Local cHeadRet		:= ""
+Local cAutorizat	:= ""
+Local cTimeIni		:= ""
+Local cTimeFin		:= ""
+Local cTimeProc		:= ""
+Local cQ			:= ""
+Local cFilAntSav	:= ""
+Local cPrefVei		:= ""
+Local cFormaBol		:= ""
+Local cChaveTit		:= ""
+Local cDoc			:= ""
+Local nRegSE1		:= 0
+Local nDiasErro		:= 0
+Local nTit			:= 0
+Local nRecEnvio		:= 0
+Local nDiasAguar	:= 0
+Local nStatuHttp	:= 0
+Local nTimeOut		:= 120
+Local nz			:= 0
+Local nNum			:= 0
+Local nNumAux		:= 0
+Local nPos			:= 0
+Local lContinua		:= .T.
+Local lInvSinal		:= .F.
+Local aOps			:= {}
+Local aHeadOut		:= {}
+Local xRet			:= Nil
+Local xPostRet		:= nil
 
-Local nRecRep := 0
-Local cEmpJob := ""
-Local cFilJob := ""
+Local cEmpJob 		:= ""
+Local cFilJob 		:= ""
+Local nRecRep 		:= 0
 
-Local _cEmpresa	:= ""
-Local _cFilial  := ""
-Local cXDiv     := ""
-
-private lIsBlind := IsBlind() .OR. Type("__LocalDriver") == "U"
+Local cHttpError 	:= ""
+Local cMsgSoap      := ""
+Local _cEmpresa		:= ""
+Local _cFilial  	:= ""
+Local cXDiv     	:= ""
+Private lIsBlind 	:= IsBlind() .OR. Type("__LocalDriver") == "U"
 
 If !Empty(aParam)
 	If ValType(aParam[1][1]) == "C"
@@ -73,11 +74,17 @@ IF lIsBlind
 	RpcSetType(3)
 	RpcSetEnv( cEmpJob , cFilJob )
 	
-	If !LockByName("ZSAPF017")
-		Alert("JOB já em Execução : ZSAPF017 " + DTOC(dDATABASE) + " - " + TIME() )
-		RpcClearEnv()
-		Return
-	EndIf
+	IF nRecRep == 0
+		If !LockByName("ZSAPF017") 
+			Conout("JOB ja em Execucao : ZSAPF017 " + DTOC(dDATABASE) + " - " + TIME() )
+			RpcClearEnv()
+			Return
+		Else
+			Conout("Conexao realizada com sucesso : ZSAPF017 " + DTOC(dDATABASE) + " - " + TIME() )
+		EndIf
+	ELSE
+		Conout("Conexao realizada com sucesso : ZSAPF017 " + DTOC(dDATABASE) + " - " + TIME() )
+	ENDIF
 EndIF
 
 _cEmpresa	:= GetMv("CMV_SAP001") 
@@ -102,14 +109,12 @@ endif
 
 cQ := "SELECT SZ7.*,SZ7.R_E_C_N_O_ SZ7_RECNO "
 cQ += "FROM "+RetSqlName("SZ7")+" SZ7 "
-//cQ += "WHERE (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"') OR (Z7_XSTATUS = 'A' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasAguar)+"' AND Z7_XDTINC < '"+dTos(dDataBase-1)+"')) "
-cQ += "WHERE (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"')) "
-//cQ += "WHERE Z7_XSTATUS = 'P' "
-cQ += "AND Z7_XTABELA = 'SE1' "
-cQ += "AND D_E_L_E_T_ <> '*' "
-
-If nRecRep > 0
-	cQ += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
+cQ += "WHERE 	SZ7.Z7_XTABELA = 'SE1' "
+cQ += " 	AND SZ7.D_E_L_E_T_ <> '*' " 
+If nRecRep == 0
+	cQ += " 	AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + dTos( dDataBase - nDiasErro ) + "')) "
+Else
+	cQ += " 	AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
 EndIf
 
 cQ += " ORDER BY SZ7.R_E_C_N_O_ "
@@ -121,17 +126,17 @@ dbUseArea(.T., "TOPCONN", TCGenQry(,,cQ), cAliasNF, .F., .T.)
 cFilAntSav := cFilAnt
 
 while !(cAliasNF)->(Eof())
-	cFilAnt := (cAliasNF)->Z7_FILIAL
-	nNum :=0
-	nNumAux := 0
-	lContinua := .T.
-	nRegSE1 := 0
-	oWsdl := Nil
-	lInvSinal := .F.
-	nTit := 0
-	cChaveTit := ""
-	cDoc := ""
-	nRecEnvio := 0
+	cFilAnt 	:= (cAliasNF)->Z7_FILIAL
+	oWsdl 		:= Nil
+	cChaveTit 	:= ""
+	cDoc 		:= ""
+	nNum    	:= 0
+	nNumAux 	:= 0
+	nRegSE1 	:= 0
+	nTit 		:= 0
+	nRecEnvio 	:= 0
+	lContinua 	:= .T.
+	lInvSinal 	:= .F.
 	
 	/*
 	//Exclusão SAP
@@ -214,7 +219,7 @@ while !(cAliasNF)->(Eof())
 	xPostRet	:= httpQuote( cUrl /*<cUrl>*/, "GET" /*<cMethod>*/, /*[cGETParms]*/, /*[cPOSTParms]*/, nTimeOut /*[nTimeOut]*/, aHeadOut /*[aHeadStr]*/, @cHeadRet /*[@cHeaderRet]*/ )
 	
 	nStatuHttp	:= 0
-	nStatuHttp	:= httpGetStatus()
+	nStatuHttp	:= httpGetStatus(@cHttpError)
 	
 	cTimeFin	:= time()
 	cTimeProc	:= elapTime( cTimeIni, cTimeFin )
@@ -233,11 +238,11 @@ while !(cAliasNF)->(Eof())
 		memoWrite( "\" + funName() + ".wsdl", xPostRet )
 		
 		// Cria o objeto da classe TWsdlManager
-		oWsdl := TWsdlManager():New()
-		
+		oWsdl := TWsdlManager():New()		
 		oWsdl:bNoCheckPeerCert := .T.
-		oWsdl:lUseNSPrefix := .T. //Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
-		
+		oWsdl:lUseNSPrefix     := .T. //Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
+		oWsdl:nTimeout         := 180
+
 		oWsdl:SetAuthentication( cUser, cPass )
 		lOk := oWsdl:GetAuthentication( cUser, cPass )
 		if !lOk
@@ -678,6 +683,10 @@ while !(cAliasNF)->(Eof())
 		EndIf
 	endif
 	
+	If empty(cMsgSoap)
+		lContinua := .F.
+	EndIf
+	
 	If lContinua
 		// Envia a mensagem SOAP ao servidor
 		xRet := oWsdl:SendSoapMsg( cMsgSoap /*cMsg*/)
@@ -697,6 +706,8 @@ while !(cAliasNF)->(Eof())
 				U_ZF17GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,cMsgSoap)
 			Endif			
 		EndIf
+	else
+		U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
 	Endif
 	
 	(cAliasNF)->(dbSkip())
@@ -708,6 +719,7 @@ ENDIF
 cFilAnt := cFilAntSav
 
 IF lIsBlind
+	Conout("Conexão Finalizada com sucesso : ZSAPF017 " + DTOC(dDATABASE) + " - " + TIME() )
 	RpcClearEnv()
 Endif	
 

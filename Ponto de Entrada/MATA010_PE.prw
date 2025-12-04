@@ -16,11 +16,10 @@ Obs.................:
 
 User Function ITEM()
 
-   Local _cEmp    := FWCodEmp()
    Local _lRet	  := .T.
    Local aArea	  := GetArea()
 
-   If _cEmp == "2010" //Executa o p.e. Anapolis.
+   If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
       _lRet := zMontadora()
    Else
       _lRet := zCaoaSp() //Executa o p.e. CaoaSp
@@ -46,8 +45,6 @@ Local oObj   	:= ""
 Local cIdPonto 	:= ""
 Local cIdModel 	:= ""
 Local cFilSilt 	:= Alltrim(SuperGetMV("CAOA_ST006",.T.,"2010072005"))
-Local _cEmp  	:= FWCodEmp()
-Local _cFilial	:= FWFilial()
 Local cCodProd 	:= ""
  
 If aParam <> NIL
@@ -59,7 +56,7 @@ If aParam <> NIL
 
 	If cIdPonto == 'FORMCOMMITTTSPOS'
 	
-		IF _cEmp = '2020' .AND. _cFilial = '2001' .AND. Substr(M->B1_COD,1,1) = "R" //somente Peças Barueri
+		IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) .AND. Substr(M->B1_COD,1,1) = "R" //somente Peças Barueri
 	
 			If nOpcx == 3  .or.  nOpcx == 4  .or.  nOpcx == 5  //Inclusão ou Alteração ou Excluir
         		cCodProd := M->B1_COD
@@ -87,7 +84,7 @@ If aParam <> NIL
 	*/
 	If cIdPonto == 'FORMCOMMITTTSPRE'
 
-		IF _cEmp = '2010'
+		IF ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 		
 			If FindFunction("U_ZCOMF021") .And. FunName() <> "EICA130"
     			U_ZCOMF021(oObj) // ataliza campos na SB1
@@ -117,8 +114,6 @@ Local oObj   	:= ""
 Local cIdPonto 	:= ""
 Local cIdModel 	:= ""
 //Local cFilSilt 	:= Alltrim(SuperGetMV("CAOA_ST006",.T.,"2010072005"))
-Local _cEmp  	:= FWCodEmp()
-Local _cFilial	:= FWFilial()
 Local cCodProd 	:= ""
 Local _lVisual	:= .T.
 Local cTipo     := "" 
@@ -151,8 +146,10 @@ If aParam <> NIL
 	nOpcx := oObj:GetOperation()
 
 	If cIdPonto == 'FORMCOMMITTTSPOS' 
-	
-		IF _cEmp = '2020' .AND. _cFilial = '2001' .AND. Substr(M->B1_COD,1,1) = "R" .AND. !FWIsInCallStack("U_ZPECF023")//somente Peças Barueri
+		If nOpcx == 4  //Inclusão ou Alteração ou Excluir
+        	UpdVS3VE6()
+		Endif
+		IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) .AND. Substr(M->B1_COD,1,1) = "R" .AND. !FWIsInCallStack("U_ZPECF023")//somente Peças Barueri
 	
 			If nOpcx == 3  .or.  nOpcx == 4  .or.  nOpcx == 5  //Inclusão ou Alteração ou Excluir
         		cCodProd := M->B1_COD
@@ -166,7 +163,7 @@ If aParam <> NIL
 
 	ElseIf cIdPonto == 'FORMCOMMITTTSPRE'
 
-		IF _cEmp = '2010'
+		IF ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 		
 			If FindFunction("U_ZCOMF021") .And. FunName() <> "EICA130"
     			U_ZCOMF021(oObj) // ataliza campos na SB1
@@ -232,6 +229,46 @@ EndIf
 
 Return xRet 
 
+
+Static Function UpdVS3VE6()
+Local cUpd := ""
+Local nRet := 0
+
+cUpd := " Update " + RetSqlName("VS3") + " SET VS3_GRUITE = '" + SB1->B1_GRUPO + "' WHERE VS3_FILIAL = '" + xFilial("VS3") + "' AND  VS3_CODITE ='" + SB1->B1_COD + "' and d_e_l_e_t_ =' ' "
+nRet :=  TcSQLExec(cUpd)
+if nRet < 0
+	Help( ,, "MATA010_VS3",, TcSqlError() , 1, 0)
+EndIf
+
+cUpd := " Update " + RetSqlName("VE6") + " SET VE6_GRUITE = '" + SB1->B1_GRUPO + "' WHERE VE6_FILIAL = '" + xFilial("VE6") + "' AND  VE6_CODITE ='" + SB1->B1_COD + "' and d_e_l_e_t_ =' ' "
+nRet :=  TcSQLExec(cUpd)
+
+if nRet < 0
+	Help( ,, "MATA_VE6",, TcSqlError() , 1, 0)
+EndIf
+
+cUpd := " Update " + RetSqlName("SD2") + " SET D2_GRUPO   = '" + SB1->B1_GRUPO + "' WHERE  D2_FILIAL = '" + xFilial("SD2") + "' AND   D2_COD   = '" + SB1->B1_COD + "' and d_e_l_e_t_ =' ' "
+nRet :=  TcSQLExec(cUpd)
+
+cUpd := " Update " + RetSqlName("VEH") + " SET VEH_GRUKIT = '" + SB1->B1_GRUPO + "' WHERE VEH_FILIAL = '" + xFilial("VEH") + "' AND  VEH_CODKIT = '" + SB1->B1_COD + "' and d_e_l_e_t_ =' '"
+nRet :=  TcSQLExec(cUpd)
+
+cUpd := " Update " + RetSqlName("VE8") + " SET VE8_GRUKIT = '" + SB1->B1_GRUPO + "' WHERE VE8_FILIAL = '" + xFilial("VE8") + "' AND  VE8_CODKIT = '" + SB1->B1_COD + "' and d_e_l_e_t_ =' '"
+nRet :=  TcSQLExec(cUpd)
+
+cUpd := " Update " + RetSqlName("VE8") + " SET VE8_GRUITE = '" + SB1->B1_GRUPO + "' WHERE VE8_FILIAL = '" + xFilial("VE8") + "' AND  VE8_CODITE = '" + SB1->B1_COD + "' and d_e_l_e_t_ =' '"
+nRet :=  TcSQLExec(cUpd)
+
+cUpd := " Update " + RetSqlName("VE9") + " SET VE9_GRUITE = '" + SB1->B1_GRUPO + "' WHERE VE9_FILIAL = '" + xFilial("VE9") + "' AND  VE9_ITEANT = '" + SB1->B1_COD + "' and d_e_l_e_t_ =' '"
+nRet :=  TcSQLExec(cUpd)
+
+cUpd := " Update " + RetSqlName("VE9") + " SET VE9_GRUNOV = '" + SB1->B1_GRUPO + "' WHERE VE9_FILIAL = '" + xFilial("VE9") + "' AND  VE9_ITENOV = '" + SB1->B1_COD + "' and d_e_l_e_t_ =' '"
+nRet :=  TcSQLExec(cUpd)
+
+cUpd := " Update " + RetSqlName("SD3") + " SET D3_GRUPO   = '" + SB1->B1_GRUPO + "' WHERE  D3_FILIAL = '" + xFilial("SD3") + "' AND   D3_COD    = '" + SB1->B1_COD + "' and d_e_l_e_t_ =' '"
+nRet :=  TcSQLExec(cUpd)
+
+Return
 /*
 aParam[1] == Object
 aParam[2] == 'FORMPRE'

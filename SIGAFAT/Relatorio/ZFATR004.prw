@@ -1,5 +1,5 @@
 #Include 'Protheus.ch'
-#Include 'Topconn.ch'
+#Include 'Topconn.ch'  
 #Include "TOTVS.CH"
 
 /*
@@ -85,10 +85,10 @@ Static Function zRel0004(cArquivo)
 	Local nTotReg		:= 0
 
     /*
-	If !ApOleClient( "MSExcel" )
-		MsgAlert( "Microsoft Excel n„o instalado!!" )
-		Return
-	EndIf
+	//If !ApOleClient( "MSExcel" )
+	//	MsgAlert( "Microsoft Excel n„o instalado!!" )
+	//	Return
+	//EndIf
     */
 	If Select( (cAliasTRB) ) > 0
 		(cAliasTRB)->(DbCloseArea())
@@ -352,7 +352,8 @@ Static Function fQuery()
 	cQuery += CRLF + "          AND VRL.VRL_PEDIDO = VRK.VRK_PEDIDO "
 	cQuery += CRLF + "          AND VRL.VRL_ITEPED = VRK.VRK_ITEPED "
 	cQuery += CRLF + "          AND VRL.VRL_E1NUM  = VRK.VRK_PEDIDO "
-	cQuery += CRLF + "          AND VRL.VRL_XFORMA = SE1.E1_XFORMA "
+	cQuery += CRLF + "          AND VRL.VRL_E1PARC = SE1.E1_PARCELA"
+//	cQuery += CRLF + "          AND VRL.VRL_XFORMA = SE1.E1_XFORMA   "
 	cQuery += CRLF + "          AND VRL.VRL_E1PREF = 'PVM' "
 	cQuery += CRLF + "          AND VRL.D_E_L_E_T_ = ' '  "
 

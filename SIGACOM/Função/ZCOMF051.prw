@@ -96,7 +96,6 @@ Static Function ZCOMF51B(_cFile051,cArqLog)
 	Private lErroGer
 
 	Public aDadosLi      := {}
-	Public _cEmp  	     := FWCodEmp()
 	Public _nCtItem      := 0
 	Public _nLinAc       := 0
 
@@ -155,7 +154,8 @@ Static Function ZCOMF51B(_cFile051,cArqLog)
 			_cQry      += " FROM " + RetSqlName("SB2") + " SB2 "
 			_cQry      += " WHERE SB2.D_E_L_E_T_ = ' ' "
 			_cQry      += " AND SB2.B2_FILIAL = '"+ xFilial("SB2") + "' "
-			_cQry      += " AND SB2.B2_COD = '"   + _cProduto + "' "
+			_cQry      += " AND SB2.B2_COD    = '"   + _cProduto + "' "
+			_cQry      += " AND SB2.B2_LOCAL  = '907' "
 			dbUseArea( .T., "TOPCONN", TcGenQry( ,, _cQry ), _cAliasQry, .F., .T. )
 
 			If !(_cAliasQry)->(Eof())

@@ -134,59 +134,58 @@ Local nAtual    := 0
 
 // CAMPOS COM A OPÇÃO .F., NÃO REALIZA A ALTERAÇÃO NO AMBIENTE
 
-        // Paramentros        , TIPO  , Alt HML , Conteudo HML                  , Alt TST   , Conteudo TST                  , Alt DES   , Conteudo DES
-aAdd(aSX6, { "MV_AMBCTEC"     , "N"   ,  .T.    , 2                             , .T.       , 2                             , .T.       , 2                                 } )
-aAdd(aSX6, { "MV_AMBICOL"     , "N"   ,  .T.    , 2                             , .T.       , 2                             , .T.       , 2                                 } )
-aAdd(aSX6, { "MV_NGINN"       , "C"   ,  .T.    , " "                           , .T.       , " "                           , .F.       , " "                               } )
-aAdd(aSX6, { "MV_NGOUT"       , "C"   ,  .T.    , " "                           , .T.       , " "                           , .F.       , " "                               } )
-aAdd(aSX6, { "MV_NGLIDOS"     , "C"   ,  .T.    , " "                           , .T.       , " "                           , .F.       , " "                               } )
-aAdd(aSX6, { "MV_COMCOL1"     , "N"   ,  .T.    , 0                             , .T.       , 0                             , .F.       , " "                               } )
-aAdd(aSX6, { "MV_COMCOL2"     , "C"   ,  .T.    , " "                           , .T.       , " "                           , .F.       , " "                               } )
-aAdd(aSX6, { "MV_COMCOLD"     , "N"   ,  .T.    , " "                           , .T.       , " "                           , .F.       , " "                               } )
-aAdd(aSX6, { "MV_CONFALL"     , "C"   ,  .F.    , " "                           , .F.       , " "                           , .F.       , " "                               } )
-aAdd(aSX6, { "MV_DOCSCOL"     , "C"   ,  .T.    , "4"                           , .T.       , "4"                           , .F.       , " "                               } )
-aAdd(aSX6, { "MV_EMCONTA"     , "C"   ,  .T.    , "caoa_totvs_tst@caoa.com.br"  , .T.       , "caoa_totvs_tst@caoa.com.br"  , .T.       , "caoa_totvs_tst@caoa.com.br"      } )
-aAdd(aSX6, { "MV_EMSENHA"     , "C"   ,  .T.    , "T0tvsC@0A*!"                 , .T.       , "T0tvsC@0A*!"                 , .T.       , "T0tvsC@0A*!"                     } )
-aAdd(aSX6, { "MV_NRETCOL"     , "N"   ,  .T.    , 0                             , .T.       , 0                             , .T.       , 10                                } )
-aAdd(aSX6, { "MV_PASSCOL"     , "C"   ,  .T.    , " "                           , .T.       , " "                           , .T.       , " "                               } )
-aAdd(aSX6, { "MV_PASSCOL"     , "N"   ,  .T.    , " "                           , .T.       , " "                           , .T.       , " "                               } )
-aAdd(aSX6, { "MV_PCNFE"       , "L"   ,  .F.    , " "                           , .F.       , " "                           , .F.       , " "                               } ) 
-aAdd(aSX6, { "MV_RELSERV"     , "C"   ,  .F.    , " "                           , .F.       , " "                           , .F.       , " "                               } )
-aAdd(aSX6, { "MV_RESTNFE"     , "C"   ,  .F.    , " "                           , .F.       , " "                           , .F.       , " "                               } )
-aAdd(aSX6, { "MV_SPEDCOL"     , "C"   ,  .T.    , "N"                           , .T.       , "N"                           , .T.       , "S"                               } )
-aAdd(aSX6, { "MV_SPEDURL"     , "C"   ,  .T.    , " "                           , .T.       , " "                           , .T.       , "172.28.35.143:34381/tss_tst"     } )
-aAdd(aSX6, { "MV_TESPCNF"     , "C"   ,  .F.    , " "                           , .F.       , " "                           , .F.       , " "                               } )
-aAdd(aSX6, { "MV_USERCOL"     , "C"   ,  .T.    , " "                           , .T.       , " "                           , .T.       , " "                               } )
-aAdd(aSX6, { "MV_XMLCFBN"     , "C"   ,  .F.    , " "                           , .F.       , " "                           , .F.       , " "                               } )
-aAdd(aSX6, { "MV_XMLCFDV"     , "C"   ,  .F.    , " "                           , .F.       , " "                           , .F.       , " "                               } )
-aAdd(aSX6, { "MV_XMLCPCT"     , "C"   ,  .F.    , " "                           , .F.       , " "                           , .F.       , " "                               } )
-aAdd(aSX6, { "MV_XMLPFCT"     , "C"   ,  .F.    , " "                           , .F.       , " "                           , .F.       , " "                               } )
-aAdd(aSX6, { "MV_XMLTECT"     , "C"   ,  .F.    , " "                           , .F.       , " "                           , .F.       , " "                               } )
-aAdd(aSX6, { "MV_TCNEW"       , "C"   ,  .T.    , " "                           , .T.       , " "                           , .F.       , " "                               } )  
-aAdd(aSX6, { "MV_RELACNT"     , "C"   ,  .T.    , "caoa_totvs_tst@caoa.com.br"  , .T.       , "caoa_totvs_tst@caoa.com.br"  , .T.       , "caoa_totvs_tst@caoa.com.br"      } )
-aAdd(aSX6, { "MV_RELAUSR"     , "C"   ,  .T.    , "caoa_totvs_tst@caoa.com.br"  , .T.       , "caoa_totvs_tst@caoa.com.br"  , .T.       , "caoa_totvs_tst@caoa.com.br"      } )
-aAdd(aSX6, { "MV_RELFROM"     , "C"   ,  .T.    , "caoa_totvs_tst@caoa.com.br"  , .T.       , "caoa_totvs_tst@caoa.com.br"  , .T.       , "caoa_totvs_tst@caoa.com.br"      } )
-aAdd(aSX6, { "MV_RELPSW"      , "C"   ,  .T.    , "T0tvsC@0A*!"                 , .T.       , "T0tvsC@0A*!"                 , .T.       , "T0tvsC@0A*!"                     } )
+        // Paramentros        , TIPO  , Alt HML , Conteudo HML                                              , Alt TST   , Conteudo TST                                              , Alt DES   , Conteudo DES
+aAdd(aSX6, { "MV_AMBCTEC"     , "N"   ,  .T.    , 2                                                         , .T.       , 2                                                         , .T.       , 2                                 } )
+aAdd(aSX6, { "MV_AMBICOL"     , "N"   ,  .T.    , 2                                                         , .T.       , 2                                                         , .T.       , 2                                 } )
+aAdd(aSX6, { "MV_NGINN"       , "C"   ,  .T.    , " "                                                       , .T.       , " "                                                       , .F.       , " "                               } )
+aAdd(aSX6, { "MV_NGOUT"       , "C"   ,  .T.    , " "                                                       , .T.       , " "                                                       , .F.       , " "                               } )
+aAdd(aSX6, { "MV_NGLIDOS"     , "C"   ,  .T.    , " "                                                       , .T.       , " "                                                       , .F.       , " "                               } )
+aAdd(aSX6, { "MV_COMCOL1"     , "N"   ,  .T.    , 0                                                         , .T.       , 0                                                         , .F.       , " "                               } )
+aAdd(aSX6, { "MV_COMCOL2"     , "C"   ,  .T.    , " "                                                       , .T.       , " "                                                       , .F.       , " "                               } )
+aAdd(aSX6, { "MV_COMCOLD"     , "N"   ,  .T.    , " "                                                       , .T.       , " "                                                       , .F.       , " "                               } )
+aAdd(aSX6, { "MV_CONFALL"     , "C"   ,  .F.    , " "                                                       , .F.       , " "                                                       , .F.       , " "                               } )
+aAdd(aSX6, { "MV_DOCSCOL"     , "C"   ,  .T.    , "4"                                                       , .T.       , "4"                                                       , .F.       , " "                               } )
+aAdd(aSX6, { "MV_EMCONTA"     , "C"   ,  .T.    , "caoa_totvs_tst@caoa.com.br"                              , .T.       , "caoa_totvs_tst@caoa.com.br"                              , .T.       , "caoa_totvs_tst@caoa.com.br"      } )
+aAdd(aSX6, { "MV_EMSENHA"     , "C"   ,  .T.    , "T0tvsC@0A*!"                                             , .T.       , "T0tvsC@0A*!"                                             , .T.       , "T0tvsC@0A*!"                     } )
+aAdd(aSX6, { "MV_NRETCOL"     , "N"   ,  .T.    , 0                                                         , .T.       , 0                                                         , .T.       , 10                                } )
+aAdd(aSX6, { "MV_PASSCOL"     , "C"   ,  .T.    , " "                                                       , .T.       , " "                                                       , .T.       , " "                               } )
+aAdd(aSX6, { "MV_PASSCOL"     , "N"   ,  .T.    , " "                                                       , .T.       , " "                                                       , .T.       , " "                               } )
+aAdd(aSX6, { "MV_PCNFE"       , "L"   ,  .F.    , " "                                                       , .F.       , " "                                                       , .F.       , " "                               } ) 
+aAdd(aSX6, { "MV_RELSERV"     , "C"   ,  .F.    , " "                                                       , .F.       , " "                                                       , .F.       , " "                               } )
+aAdd(aSX6, { "MV_RESTNFE"     , "C"   ,  .F.    , " "                                                       , .F.       , " "                                                       , .F.       , " "                               } )
+aAdd(aSX6, { "MV_SPEDCOL"     , "C"   ,  .T.    , "N"                                                       , .T.       , "N"                                                       , .T.       , "S"                               } )
+aAdd(aSX6, { "MV_SPEDURL"     , "C"   ,  .T.    , "http://caoamontadora181355.tss.cloudtotvs.com.br:4090/"  , .T.       , "http://caoamontadora193781.tss.cloudtotvs.com.br:10207/" , .T.       , "172.28.35.143:34381/tss_tst"     } )
+aAdd(aSX6, { "MV_TESPCNF"     , "C"   ,  .F.    , " "                                                       , .F.       , " "                                                       , .F.       , " "                               } )
+aAdd(aSX6, { "MV_USERCOL"     , "C"   ,  .T.    , " "                                                       , .T.       , " "                                                       , .T.       , " "                               } )
+aAdd(aSX6, { "MV_XMLCFBN"     , "C"   ,  .F.    , " "                                                       , .F.       , " "                                                       , .F.       , " "                               } )
+aAdd(aSX6, { "MV_XMLCFDV"     , "C"   ,  .F.    , " "                                                       , .F.       , " "                                                       , .F.       , " "                               } )
+aAdd(aSX6, { "MV_XMLCPCT"     , "C"   ,  .F.    , " "                                                       , .F.       , " "                                                       , .F.       , " "                               } )
+aAdd(aSX6, { "MV_XMLPFCT"     , "C"   ,  .F.    , " "                                                       , .F.       , " "                                                       , .F.       , " "                               } )
+aAdd(aSX6, { "MV_XMLTECT"     , "C"   ,  .F.    , " "                                                       , .F.       , " "                                                       , .F.       , " "                               } )
+aAdd(aSX6, { "MV_TCNEW"       , "C"   ,  .T.    , " "                                                       , .T.       , " "                                                       , .F.       , " "                               } )  
+aAdd(aSX6, { "MV_RELACNT"     , "C"   ,  .T.    , "caoa_totvs_tst@caoa.com.br"                              , .T.       , "caoa_totvs_tst@caoa.com.br"                              , .T.       , "caoa_totvs_tst@caoa.com.br"      } )
+aAdd(aSX6, { "MV_RELAUSR"     , "C"   ,  .T.    , "caoa_totvs_tst@caoa.com.br"                              , .T.       , "caoa_totvs_tst@caoa.com.br"                              , .T.       , "caoa_totvs_tst@caoa.com.br"      } )
+aAdd(aSX6, { "MV_RELFROM"     , "C"   ,  .T.    , "caoa_totvs_tst@caoa.com.br"                              , .T.       , "caoa_totvs_tst@caoa.com.br"                              , .T.       , "caoa_totvs_tst@caoa.com.br"      } )
+aAdd(aSX6, { "MV_RELPSW"      , "C"   ,  .T.    , "T0tvsC@0A*!"                                             , .T.       , "T0tvsC@0A*!"                                             , .T.       , "T0tvsC@0A*!"                     } )
 
 // INTEGRAÇÃO SAMPLE MANAGER
 aAdd(aSX6, { "CMV_WMS007"     , "C"   ,  .T.    , "http://172.16.33.168:56105/webitf"                           ,  .T.      , "http://172.16.33.168:56105/webitf"                           ,  .T.      , "http://172.16.33.168:56105/webitf"          } )
 
 //PARAMETROS SAP
         // Paramentros      , TIPO  , HML                       ,   TST                     ,    DES
-aAdd(aSX6, { "CAOASAP01A"     , "C"   ,  .T.    , "http://10.120.40.141:53400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139"  } )
-aAdd(aSX6, { "CAOASAP02A"     , "C"   ,  .T.    , "http://10.120.40.141:53400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c"  } )
-aAdd(aSX6, { "CAOASAP03A"     , "C"   ,  .T.    , "http://10.120.40.141:53400/dir/wsdl?p=ic/7e57f79630be3849a4ebcfa108259ed4"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/7e57f79630be3849a4ebcfa108259ed4"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/7e57f79630be3849a4ebcfa108259ed4"  } )
-aAdd(aSX6, { "CAOASAP03D"     , "C"   ,  .T.    , "http://10.120.40.141:53400/dir/wsdl?p=ic/913e3fad55e73c668da03847cc77174a"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/913e3fad55e73c668da03847cc77174a"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/913e3fad55e73c668da03847cc77174a"  } )
-aAdd(aSX6, { "CAOASAP08A"     , "C"   ,  .T.    , "http://10.120.40.141:53400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c"  } )
-aAdd(aSX6, { "CAOASAP12A"     , "C"   ,  .T.    , "http://10.120.40.141:53400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375"                           ,  .T.      , "http://10.120.40.141:53400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375"  } )
+aAdd(aSX6, { "CAOASAP01A"     , "C"   ,  .T.    , "http://172.22.9.34:53400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139"  } )
+aAdd(aSX6, { "CAOASAP02A"     , "C"   ,  .T.    , "http://172.22.9.34:53400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c"  } )
+aAdd(aSX6, { "CAOASAP03A"     , "C"   ,  .T.    , "http://172.22.9.34:53400/dir/wsdl?p=ic/7e57f79630be3849a4ebcfa108259ed4"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/7e57f79630be3849a4ebcfa108259ed4"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/7e57f79630be3849a4ebcfa108259ed4"  } )
+aAdd(aSX6, { "CAOASAP03D"     , "C"   ,  .T.    , "http://172.22.9.34:53400/dir/wsdl?p=ic/913e3fad55e73c668da03847cc77174a"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/913e3fad55e73c668da03847cc77174a"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/913e3fad55e73c668da03847cc77174a"  } )
+aAdd(aSX6, { "CAOASAP08A"     , "C"   ,  .T.    , "http://172.22.9.34:53400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/7cd73db8a3283b5cbbbf1fe55d2f205c"  } )
+aAdd(aSX6, { "CAOASAP12A"     , "C"   ,  .T.    , "http://172.22.9.34:53400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375"                           ,  .T.      , "http://172.22.9.34:53400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375"  } )
 aAdd(aSX6, { "CAOASAP251"     , "C"   ,  .F.    , " "                                                                                                   ,  .F.      , " "                                                                                                   ,  .F.      , " "                                                                          } )
 
 //PARAMETROS AUTOWARE
-        // Paramentros      , TIPO  , HML                       ,   TST                     ,    DES
-aAdd(aSX6, { "CAOA_WS001"     , "C"   ,  .T.    , "http://10.120.41.106/servicos/v2/chassi.asmx?WSDL"                                  ,  .T.      , "http://10.120.41.106/servicos/v2/chassi.asmx?WSDL"                                  ,  .T.      , "http://10.120.41.106/servicos/v2/chassi.asmx?WSDL"          } )
-aAdd(aSX6, { "CAOA_WS003"     , "C"   ,  .T.    , "http://10.120.41.106/Servicos/v2/PedidoVeiculo.asmx?WSDL"                           ,  .T.      , "http://10.120.41.106/Servicos/v2/PedidoVeiculo.asmx?WSDL"                           ,  .T.      , "http://10.120.41.106/Servicos/v2/PedidoVeiculo.asmx?WSDL"   } )
-aAdd(aSX6, { "CAOA_WS004"     , "C"   ,  .T.    , "http://10.120.41.106/Servicos/v2/NotaFiscal.asmx?WSDL"                              ,  .T.      , "http://10.120.41.106/Servicos/v2/NotaFiscal.asmx?WSDL"                              ,  .T.      , "http://10.120.41.106/Servicos/v2/NotaFiscal.asmx?WSDL"      } )
-
+        // Paramentros        , TIPO                , HML                                                                                           ,   TST                     ,    DES
+aAdd(aSX6, { "CAOA_WS001"     , "C"   ,  .T.    , "http://10.120.41.106/servicos/v2/chassi.asmx?WSDL"                             ,  .T.      , "http://10.120.41.106/servicos/v2/chassi.asmx?WSDL"                             ,  .T.      , "http://10.120.41.106/servicos/v2/chassi.asmx?WSDL"          } )
+aAdd(aSX6, { "CAOA_WS003"     , "C"   ,  .T.    , "http://172.22.9.37/Servicos/v2/NotaFiscal.asmx?WSDL"                           ,  .T.      , "http://172.22.9.37/Servicos/v2/NotaFiscal.asmx?WSDL"                           ,  .T.      , "http://172.22.9.37/Servicos/v2/NotaFiscal.asmx?WSDL"   } )
+aAdd(aSX6, { "CAOA_WS004"     , "C"   ,  .T.    , "http://172.22.9.37/Servicos/v2/PedidoVeiculo.asmx?WSDL"                        ,  .T.      , "http://172.22.9.37/Servicos/v2/PedidoVeiculo.asmx?WSDL"                        ,  .T.      , "http://172.22.9.37/Servicos/v2/PedidoVeiculo.asmx?WSDL"      } )
 
 //PARAMETROS FLUIG
         // Paramentros        , TIPO  , Alt HML , Conteudo HML                  , Alt TST   , Conteudo TST                          , Alt DES  , Conteudo DES
@@ -198,24 +197,28 @@ aAdd(aSX6, { "ES_XFLUIG5"     , "C"   ,  .T.    , " "                           
 aAdd(aSX6, { "MV_ECMURL"      , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , "https://caoatst.fluig.cloudtotvs.com.br/webdesk"                                              } ) //parametro integ. juridico com Fluig
 
 
-//PARAMETROS BARUERI
-        // Paramentros        , TIPO  , Alt HML , Conteudo HML                  , Alt TST   , Conteudo TST                          , Alt DES  , Conteudo DES
-aAdd(aSX6, { "CMV_PEC015"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , "http://www.rgtracking.com.br"            } )
-aAdd(aSX6, { "CMV_PEC016"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , "/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=coleta&dataI=25/05/2022&dataF=25/05/2022&aut=N&st=D"            } )
-aAdd(aSX6, { "CMV_PEC021"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , "/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=chave&valor=35220510213051001399570010005184801005184809"            } )
-aAdd(aSX6, { "CMV_PEC031"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , "WIS.V_ENDERECO_ESTOQUE@DBLINK_WISHML"            } )
-aAdd(aSX6, { "CMV_WSR001"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , "wmsapi.rgtracking.com.br:8080/interfacewis/entrada/pedido/"            } )
-aAdd(aSX6, { "CMV_WSR002"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , "interfacewis/entrada/pedido"            } )
-aAdd(aSX6, { "CMV_WSR007"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , "wmsapi.rgtracking.com.br:8080/interfacewis/entrada/produto/"            } )
-aAdd(aSX6, { "CMV_WSR008"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , "interfacewis/entrada/fornecedor"            } )
-aAdd(aSX6, { "CMV_WSR009"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , "caoa.totvs"            } )
-aAdd(aSX6, { "CMV_WSR010"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , "CAgka2694X*"            } )
-aAdd(aSX6, { "CMV_WSR011"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , "wmsapi.rgtracking.com.br:8080/"            } )
-aAdd(aSX6, { "CMV_WSR012"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , "interfacewis/entrada/cliente"            } )
-aAdd(aSX6, { "CMV_WSR013"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , "jose.dearaujo@totvspartners.com.br"            } )
-aAdd(aSX6, { "CMV_WSR016"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , "caoa.totvs"            } )
-aAdd(aSX6, { "CMV_WSR017"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , "CAgka2694X*"            } )
-aAdd(aSX6, { "CMV_WSR018"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , "interfacewis/entrada/recebimento"            } )
+//PARAMETROS RG LOG
+        // Paramentros        , TIPO  , Alt HML , Conteudo HML                                                                                                              , Alt TST   , Conteudo TST                                                                                                              , Alt DES  , Conteudo DES
+aAdd(aSX6, { "CMV_PEC015"     , "C"   ,  .T.    , "http://www.rgtracking.com.br"                                                                                            ,  .T.      , "http://www.rgtracking.com.br"                                                                                            ,  .T.      , "http://www.rgtracking.com.br"                                                                                            } )
+aAdd(aSX6, { "CMV_PEC016"     , "C"   ,  .T.    , "/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=coleta&dataI=25/05/2022&dataF=25/05/2022&aut=N&st=D"        ,  .T.      , "/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=coleta&dataI=25/05/2022&dataF=25/05/2022&aut=N&st=D"        ,  .T.      , "/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=coleta&dataI=25/05/2022&dataF=25/05/2022&aut=N&st=D"        } )
+aAdd(aSX6, { "CMV_PEC021"     , "C"   ,  .T.    , "/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=chave&valor=35220510213051001399570010005184801005184809"   ,  .T.      , "/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=chave&valor=35220510213051001399570010005184801005184809"   ,  .T.      , "/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=chave&valor=35220510213051001399570010005184801005184809"   } )
+aAdd(aSX6, { "CMV_PEC031"     , "C"   ,  .T.    , "WIS.V_ENDERECO_ESTOQUE@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.V_ENDERECO_ESTOQUE@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.V_ENDERECO_ESTOQUE@DBLINK_WISHML"                                                                                    } )
+aAdd(aSX6, { "CMV_PEC043"     , "C"   ,  .T.    , "WIS.RV_HIST_ARMAZENADO@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.RV_HIST_ARMAZENADO@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.RV_HIST_ARMAZENADO@DBLINK_WISHML"                                                                                    } )
+aAdd(aSX6, { "CMV_PEC044"     , "C"   ,  .T.    , "WIS.T_CAB_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.T_CAB_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.T_CAB_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    } )
+aAdd(aSX6, { "CMV_PEC045"     , "C"   ,  .T.    , "WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    } )
+aAdd(aSX6, { "CMV_PEC046"     , "C"   ,  .T.    , "WIS.T_CAB_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                     ,  .T.      , "WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    } )
+aAdd(aSX6, { "CMV_WSR001"     , "C"   ,  .T.    , "wmsapi.rgtracking.com.br:8080/interfacewis/entrada/pedido/"                                                              ,  .T.      , "wmsapi.rgtracking.com.br:8080/interfacewis/entrada/pedido/"                                                              ,  .T.      , "wmsapi.rgtracking.com.br:8080/interfacewis/entrada/pedido/"                                                              } )
+aAdd(aSX6, { "CMV_WSR002"     , "C"   ,  .T.    , "interfacewis/entrada/pedido"                                                                                             ,  .T.      , "interfacewis/entrada/pedido"                                                                                             ,  .T.      , "interfacewis/entrada/pedido"                                                                                             } )
+aAdd(aSX6, { "CMV_WSR007"     , "C"   ,  .T.    , "wmsapi.rgtracking.com.br:8080/interfacewis/entrada/produto/"                                                             ,  .T.      , "wmsapi.rgtracking.com.br:8080/interfacewis/entrada/produto/"                                                             ,  .T.      , "wmsapi.rgtracking.com.br:8080/interfacewis/entrada/produto/"                                                             } )
+aAdd(aSX6, { "CMV_WSR008"     , "C"   ,  .T.    , "interfacewis/entrada/fornecedor"                                                                                         ,  .T.      , "interfacewis/entrada/fornecedor"                                                                                         ,  .T.      , "interfacewis/entrada/fornecedor"                                                                                         } )
+aAdd(aSX6, { "CMV_WSR009"     , "C"   ,  .T.    , "caoa.totvs"                                                                                                              ,  .T.      , "caoa.totvs"                                                                                                              ,  .T.      , "caoa.totvs"                                                                                                              } )
+aAdd(aSX6, { "CMV_WSR010"     , "C"   ,  .T.    , "CAgka2694X*"                                                                                                             ,  .T.      , "CAgka2694X*"                                                                                                             ,  .T.      , "CAgka2694X*"                                                                                                             } )
+aAdd(aSX6, { "CMV_WSR011"     , "C"   ,  .T.    , "wmsapi.rgtracking.com.br:8080/"                                                                                          ,  .T.      , "wmsapi.rgtracking.com.br:8080/"                                                                                          ,  .T.      , "wmsapi.rgtracking.com.br:8080/"                                                                                          } )
+aAdd(aSX6, { "CMV_WSR012"     , "C"   ,  .T.    , "interfacewis/entrada/cliente"                                                                                            ,  .T.      , "interfacewis/entrada/cliente"                                                                                            ,  .T.      , "interfacewis/entrada/cliente"                                                                                            } )
+aAdd(aSX6, { "CMV_WSR013"     , "C"   ,  .T.    , "victor.gmatos@caoa.com.br"                                                                                               ,  .T.      , "victor.gmatos@caoa.com.br"                                                                                               ,  .T.      , "victor.gmatos@caoa.com.br"                                                                                               } )
+aAdd(aSX6, { "CMV_WSR016"     , "C"   ,  .T.    , "caoa.totvs"                                                                                                              ,  .T.      , "caoa.totvs"                                                                                                              ,  .T.      , "caoa.totvs"                                                                                                              } )
+aAdd(aSX6, { "CMV_WSR017"     , "C"   ,  .T.    , "CAgka2694X*"                                                                                                             ,  .T.      , "CAgka2694X*"                                                                                                             ,  .T.      , "CAgka2694X*"                                                                                                             } )
+aAdd(aSX6, { "CMV_WSR018"     , "C"   ,  .T.    , "interfacewis/entrada/recebimento"                                                                                        ,  .T.      , "interfacewis/entrada/recebimento"                                                                                        ,  .T.      , "interfacewis/entrada/recebimento"                                                                                        } )
 
 aAdd(aSX6, { "MV_INTGFE"      , "L"   ,  .T.    , ".F."                         ,  .T.      , ".F."                                ,  .T.      , ".T."            } )
 
@@ -227,7 +230,7 @@ ProcRegua(Len(aSX6))
 //Percorre as tabelas
 For nAtual := 1 To Len(aSX6)
 
-     If "_HOM" $ AllTrim(GetEnvServer())
+     If "_HML" $ AllTrim(GetEnvServer())
 
         If aSX6[nAtual][03] == .T.
             //      PARAMETRO           ,   CONTEUDO        
@@ -274,7 +277,7 @@ Local nAtual    := 0
 //PARAMETRO TOTVS MES
         //  CAMPO       , FILIAL        , ATIVO/DESABILITADO    , URL
 aAdd(aSOD, { "SOD"        , "2010022001"  , "1"                   , "http://10.120.41.103:4321/PcfIntegService?wsdl" } )
-
+//https://193779-vpn.protheus.cloudtotvs.com.br:4040/WSPCP.apw
 ProcRegua(Len(aSOD))
 
 dbSelectArea("SOD")
@@ -284,7 +287,7 @@ For nAtual := 1 To Len(aSOD)
 
     SOD->(dbSetOrder(1))
 	If DbSeek( aSOD[nAtual][02] + aSOD[nAtual][03] + aSOD[nAtual][04] )
-		If "_HOM" $ AllTrim(GetEnvServer())
+		If "_HML" $ AllTrim(GetEnvServer())
             
             RecLock("SOD", .F.)
                 SOD->OD_ATIVO   := "2"
@@ -434,17 +437,20 @@ Static function ZUpdTable()
 Local aTabelas  := {}
 Local _cUpdate  := " "
 Local nAtual    := 0
-Local _cEmp    := FWCodEmp()
 
-If _cEmp == "2010" //Executa o p.e. Anapolis.
+If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
     //Adiciona as tabelas que irão sofrer o pack
     aAdd(aTabelas, "SA1010")
     aAdd(aTabelas, "SA2010")
     aAdd(aTabelas, "SA4010")
-Else
+ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
     aAdd(aTabelas, "SA1020")
     aAdd(aTabelas, "SA2020")
     aAdd(aTabelas, "SA4020")
+ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | Hyundai
+    aAdd(aTabelas, "SA1900")
+    aAdd(aTabelas, "SA2900")
+    aAdd(aTabelas, "SA4900")
 EndIf
 
 ProcRegua(Len(aTabelas))

@@ -28,7 +28,6 @@ User Function ZPECF023()
     LOCAL nOpcao      := 0
     Local aPergs 	  := {}
     Local cCaminho    := Space(60)
-    Local _cEmp  	  := FWCodEmp()
     
     Private _cUser    := Substr(cUserName,1,20)
     Private _cCdUser  := RetCodUsr()
@@ -100,7 +99,7 @@ User Function ZPECF023()
 
     Private aRetP 	  := {}
 
-    If _cEmp == "2020" //Executa o p.e. Anapolis.
+    If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
 
     aAdd( aPergs ,{6,"Diretorio do Arquivo ",cCaminho     ,"@!" ,     ,'.T.' ,80,.T.,"Arquivos .xls |*.xls " })
     aAdd( aPergs ,{4,"Somente FOB ?",.F.,"Marque p/atualizar apenas FOB.",90,"",.F.})
@@ -631,9 +630,9 @@ Local _nItem     := 0
             IF Empty(aDados[34])        
                 aDados[34] := (_cQAlias)->B1_RASTRO
             ENDIF
-            /*IF Empty(aDados[29])        
-                aDados[29] := (_cQAlias)->B1_LOCREC  //a pedido do Andre
-            ENDIF*/
+            IF Empty(aDados[29])        
+                aDados[29] := (_cQAlias)->B1_LOCREC  // GAP396 - descomentado a pedido do Andre
+            ENDIF
             IF Empty(aDados[23])        
                 aDados[23] := (_cQAlias)->B1_POSIPI
             ENDIF
@@ -797,7 +796,7 @@ Local _nItem     := 0
                 aAdd(aCab,{"B1_CONV"	,aDados[31]     ,NIL})
                 aAdd(aCab,{"B1_TIPCONV"	,aDados[32]     ,Nil})
                 aAdd(aCab,{"B1_RASTRO"  ,aDados[34]     ,NIL})
-                //aAdd(aCab,{"B1_LOCREC"	,aDados[29]     ,NIL})  //a pedido do Andre
+                aAdd(aCab,{"B1_LOCREC"	,aDados[29]     ,NIL})  // GAP396 - descomentado a pedido do Andre
                 aAdd(aCab,{"B1_POSIPI"  ,aDados[23]     ,NIL})
                 aAdd(aCab,{"B1_GARANT"  ,aDados[33]     ,NIL})    
                 aAdd(aCab,{"B1_ORIGEM"  ,aDados[12]     ,NIL}) 
@@ -892,8 +891,8 @@ Local _nItem     := 0
             oModel:SetValue("SB1MASTER","B1_IMPORT"     ,AllTrim( aDados[25] ) )
             oModel:SetValue("SB1MASTER","B1_GRTRIB"     ,AllTrim( aDados[26] ) )
             oModel:SetValue("SB1MASTER","B1_IMPZFRC"    ,AllTrim( aDados[27] ))
-            oModel:SetValue("SB1MASTER","B1_CEST"       ,StrTran((AllTrim( aDados[28] ) ), '.'))  //a pedido do Andre
-            //oModel:SetValue("SB1MASTER","B1_LOCREC"     ,AllTrim( aDados[29] ))
+            oModel:SetValue("SB1MASTER","B1_CEST"       ,StrTran((AllTrim( aDados[28] ) ), '.'))
+            oModel:SetValue("SB1MASTER","B1_LOCREC"     ,AllTrim( aDados[29] )) // GAP396 - descomentado a pedido do Andre
             oModel:SetValue("SB1MASTER","B1_SEGUM"      ,AllTrim( aDados[30] ))
             oModel:SetValue("SB1MASTER","B1_GARANT"     ,AllTrim( aDados[33] ) )
             oModel:SetValue("SB1MASTER","B1_RASTRO"     ,AllTrim( aDados[34] ))
@@ -1205,7 +1204,7 @@ _cQueArm := " "
 
 _cQueArm := " SELECT NNR_CODIGO, NNR_DESCRI "
 _cQueArm += "   FROM "+retsqlName('NNR')
-_cQueArm += "  WHERE NNR_FILIAL = '2020012001' "
+_cQueArm += "  WHERE NNR_FILIAL = '"+xFilial('NNR')+"' "
 _cQueArm += "    AND D_E_L_E_T_=' ' "
 
 dbUseArea( .T., "TOPCONN", TcGenQry( ,, _cQueArm ), _cQA1, .F., .T. )
@@ -1331,7 +1330,7 @@ oModel:SetValue("SB1MASTER","B1_IMPORT"     ,AllTrim( aDados[25] ) )
 oModel:SetValue("SB1MASTER","B1_GRTRIB"     ,AllTrim( aDados[26] ) )
 oModel:SetValue("SB1MASTER","B1_IMPZFRC"    ,AllTrim( aDados[27] ))
 oModel:SetValue("SB1MASTER","B1_CEST"       ,StrTran((AllTrim( aDados[28] ) ), '.'))  
-//oModel:SetValue("SB1MASTER","B1_LOCREC"     ,AllTrim( aDados[29] ))  //a pedido do Andre
+oModel:SetValue("SB1MASTER","B1_LOCREC"     ,AllTrim( aDados[29] ))  // GAP396 - descomentado a pedido do Andre
 oModel:SetValue("SB1MASTER","B1_SEGUM"      ,AllTrim( aDados[30] ))
 oModel:SetValue("SB1MASTER","B1_GARANT"     ,AllTrim( aDados[33] ) )
 oModel:SetValue("SB1MASTER","B1_RASTRO"     ,AllTrim( aDados[34] ))

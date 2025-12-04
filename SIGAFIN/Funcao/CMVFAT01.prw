@@ -32,12 +32,20 @@ If cTipo $ "NIP" .And. Empty(cPrefOr)
 	dbSelectArea("SE1")
 	aAreaSE1 := GetArea()
 	SE1->(DbSetOrder(2))
-	If dbSeek(xFilial("SE1")+cCliente+cLoja+cSerie+cDoc)
-		While !Eof() .And. SE1->(E1_FILIAL+E1_CLIENTE+E1_LOJA+E1_PREFIXO+E1_NUM)==;
-		 	xFilial("SE1")+cCliente+cLoja+cSerie+cDoc
+	SE1->(DBGoTop())
+	If SE1->(dbSeek(xFilial("SE1")+cCliente+cLoja+cSerie+cDoc))
+		While !Eof() ;
+			.And. SE1->(E1_FILIAL+E1_CLIENTE+E1_LOJA+E1_PREFIXO+E1_NUM) == xFilial("SE1")+cCliente+cLoja+cSerie+cDoc
+
+			If SE1->E1_PREFORI == "VEI"
+				SE1->(dbskip())	
+				Loop
+			EndIf
+
 		 	RecLock("SE1",.F.)
 		 	SE1->E1_XFORMA := cCodPag	
-		 	MsUnlock()	
+		 	SE1->(MsUnlock())
+			
 			SE1->(dbskip())
 		Enddo
 	Endif

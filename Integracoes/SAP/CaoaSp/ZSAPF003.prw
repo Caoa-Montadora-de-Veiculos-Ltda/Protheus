@@ -8,92 +8,82 @@
 Integracao de Contas a Pagar com SA
 */
 user function ZSAPF003( aParam )
-local oWsdl
-local aOps			:= {}
-local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
-local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
-local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
-local nPortProxy	:= ""//superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
-local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
-local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
-local cUrl			:= ""//allTrim( superGetMv( "CAOASAP03A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/7e57f79630be3849a4ebcfa108259ed4") )
-local aHeadOut		:= {}
-local cHeadRet		:= ""
-local cAutorizat	:= ""
-local cTimeIni		:= ""
-local cTimeFin		:= ""
-local cTimeProc		:= ""
-local xPostRet		:= nil
-local nStatuHttp	:= 0
-local nTimeOut		:= 120
-
-local aAux			:= {}
-local aDocHeader	:= {}
-local aAccountGL	:= {}
-local aAccPayabl	:= {}
-local aAccountWT	:= {}
-local nI			:= 0
-local nJ			:= 0
-local _cEmpresa		:= ""  
-local _cFilial		:= ""
-local _cDivisao		:= ""
-//local nSZ7Recno		:= 0
-//local cFilAtu		:= ""
-//local cCT2Atu		:= ""
-local cIDLote		:= ""
-local cUltimoCT2	:= ""
-local cGeraPorNF	:= ""//allTrim( superGetMv( "CAOASAP03B"	, , "SPED|RPS") )
-local cFrete		:= ""//allTrim( superGetMv( "CAOASAP03C"	, , "CTE") )
-
-local cZ7Filial		:= ""
-local cZ7Tabela		:= ""
-local cZ7Chave		:= ""
-local cZ7Sequen		:= ""
-Local nNum := 0
-Local nNumEst := 0
-Local cOrigEst := ""//GetMv("CAOAORESTP",,"650-004/650-005")
+Local oWsdl
+Local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
+Local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
+Local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
+Local nPortProxy	:= ""//superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
+Local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
+Local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
+Local cUrl			:= ""//allTrim( superGetMv( "CAOASAP03A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/7e57f79630be3849a4ebcfa108259ed4") )
+Local cHeadRet		:= ""
+Local cAutorizat	:= ""
+Local cTimeIni		:= ""
+Local cTimeFin		:= ""
+Local cTimeProc		:= ""
+Local _cEmpresa		:= ""  
+Local _cFilial		:= ""
+Local _cDivisao		:= ""
+Local cIDLote		:= ""
+Local cUltimoCT2	:= ""
+Local cGeraPorNF	:= ""//allTrim( superGetMv( "CAOASAP03B"	, , "SPED|RPS") )
+Local cFrete		:= ""//allTrim( superGetMv( "CAOASAP03C"	, , "CTE") )
+Local cZ7Filial		:= ""
+Local cZ7Tabela		:= ""
+Local cZ7Chave		:= ""
+Local cZ7Sequen		:= ""
+Local cRequest 		:= ""
+Local cOrigEst 		:= ""//GetMv("CAOAORESTP",,"650-004/650-005")
+Local cQ 			:= ""
+Local cSD1 			:= ""
+Local cSeq 			:= ""
+Local cSD2 			:= ""
+Local cFilAntSav 	:= ""
+Local cOrigRet 		:= ""
+Local cEmpJob 		:= ""
+Local cFilJob 		:= ""
+Local cDocSAP 		:= ""
+Local cChaveTit 	:= ""
+Local cParc 		:= ""
+Local cDocSAPDev 	:= ""
+Local cRefSAP 		:= ""
+Local cHttpError 	:= ""
+Local nNum			:= 0
+Local nNumEst		:= 0
+Local nDiasErro		:= 0
+Local nCount		:= 0
+Local nValRet		:= 0
+Local nDiasAguar	:= 0
+Local nRecRep		:= 0
+Local nRegSE2		:= 0
+Local nCnt			:= 0
+Local nPos			:= 0
+Local nI			:= 0
+Local nJ			:= 0
+Local nStatuHttp	:= 0
+Local nTimeOut		:= 120
+Local lIsDigParc 	:= .T.
+Local lInvSinal 	:= .F.
+Local lContinua 	:= .F.
+Local lSE2 			:= .F.
+Local lAdt 			:= .F.
+Local lDev 			:= .F.
 Local aAccountEstGL := {}
-//Local nAtiv := 0
-Local cRequest := ""
-Local lContinua := .F.
-Local cQ := ""
-Local cSD1 := ""
-//Local lFornece := .T.
-Local cSeq := ""
-Local lDev := .F.
-Local cSD2 := ""
-Local cFilAntSav := ""
-Local nDiasErro 	:= 0
-Local lInvSinal := .F.
-//local nTitWT := 0
-//Local nCountWT := 0
-Local nCount := 0
-Local nValRet := 0
-Local cOrigRet := ""
-Local nDiasAguar := 0
-Local aAreaSE2 := {}
-Local lSE2 := .F.
-Local lAdt := .F.
-
-Local nRecRep := 0
-Local cEmpJob := ""
-Local cFilJob := ""
-Local cDocSAP := ""
-//Local cTiposFin := ""
-//local nTit := 0
-Local nRegSE2 := 0
-Local cChaveTit := ""
-Local cParc := ""
-Local nCnt := 0
-Local lIsDigParc := .T.
-Local nPos := 0
-Local xRet := Nil
-Local cDocSAPDev := ""
-Local cRefSAP := ""
+Local aAreaSE2 		:= {}
+Local aAux			:= {}
+Local aOps			:= {}
+Local aHeadOut		:= {}
+Local aDocHeader	:= {}
+Local aAccountGL	:= {}
+Local aAccPayabl	:= {}
+Local aAccountWT	:= {}
+Local xPostRet		:= nil
+Local xRet 			:= Nil
+Local cMsgSoap      := ""
 
 private cAliasQry	:= ""//GetNextAlias()
 private cAliasQry1	:= ""//GetNextAlias()
-private lIsBlind	:= IsBlind() .OR. Type("__LocalDriver") == "U"
+private lIsBlind	:=  (IsBlind() .OR. Type("__LocalDriver") == "U") .and. type('httpheadin->main') == 'U'  //IsBlind() .OR. Type("__LocalDriver") == "U"
 
 If !Empty(aParam)
 	If ValType(aParam[1][1]) == "C"
@@ -111,11 +101,17 @@ IF lIsBlind
 	RpcSetType(3)
 	RpcSetEnv( cEmpJob , cFilJob )
 	
-	If !LockByName("ZSAPF003")
-		Conout("JOB já em Execução : ZSAPF003 " + DTOC(dDATABASE) + " - " + TIME() )
-		RpcClearEnv()
-		Return
-	EndIf
+	IF nRecRep == 0
+		If !LockByName("ZSAPF003") 
+			Conout("JOB ja em Execucao : ZSAPF003 " + DTOC(dDATABASE) + " - " + TIME() )
+			RpcClearEnv()
+			Return
+		Else
+			Conout("Conexao realizada com sucesso : ZSAPF003 " + DTOC(dDATABASE) + " - " + TIME() )
+		EndIf
+	ELSE
+		Conout("Conexao realizada com sucesso : ZSAPF003 " + DTOC(dDATABASE) + " - " + TIME() )
+	ENDIF
 EndIF
 
 _cEmpresa	:= GetMv("CMV_SAP001")   
@@ -137,20 +133,19 @@ nDiasErro	:= superGetMv( "CAOASAP01C"	, , 3 )  // qtde de dias para reprocessar 
 nDiasAguar	:= superGetMv( "CAOASAP01D"	, , 3 )  // qtde de dias para reprocessar registros com status de aguardando
 //cTiposFin 	:= GetMv("CAOASAP12D",,"NF/DP")
 
-cQ := "SELECT SZ7.*,SZ7.R_E_C_N_O_ SZ7_RECNO "
-cQ += "FROM "+RetSqlName("SZ7")+" SZ7 "
-//cQ += "WHERE (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"') OR (Z7_XSTATUS = 'A' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasAguar)+"' AND Z7_XDTINC < '"+dTos(dDataBase-1)+"')) "
-cQ += "WHERE (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"')) "
-//cQ += "WHERE Z7_XSTATUS = 'P' "
-cQ += "AND ( "
-cQ += "(Z7_XTABELA = 'SF1' AND Z7_TIPONF NOT IN ('B','D')) "
-cQ += "OR (Z7_XTABELA = 'SF2' AND Z7_TIPONF = 'D') "
-cQ += "OR Z7_XTABELA = 'SE2' "
-cQ += ") "
-cQ += "AND D_E_L_E_T_ <> '*' "
+cQ := " SELECT SZ7.*,SZ7.R_E_C_N_O_ SZ7_RECNO "
+cQ += " FROM " + RetSqlName("SZ7") + " SZ7 "
+cQ += " WHERE SZ7.D_E_L_E_T_ <> '*' "
+cQ += "		AND ( "
+cQ += "					(SZ7.Z7_XTABELA = 'SF1' AND SZ7.Z7_TIPONF NOT IN ('B','D')) "
+cQ += "				OR 	(SZ7.Z7_XTABELA = 'SF2' AND SZ7.Z7_TIPONF = 'D') "
+cQ += "				OR 	 SZ7.Z7_XTABELA = 'SE2' "
+cQ += "			) "
 
-If nRecRep > 0
-	cQ += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
+If nRecRep == 0
+	cQ += "		AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + dTos( dDataBase - nDiasErro ) + "')) "
+Else
+	cQ += " 	AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
 EndIf
 
 cQ += " ORDER BY SZ7.R_E_C_N_O_ "
@@ -167,30 +162,25 @@ aadd( aHeadOut	, 'Authorization: Basic ' + cAutorizat									)
 cFilAntSav := cFilAnt
 
 While !(cAliasQry)->(EOF())
-	cFilAnt := (cAliasQry)->Z7_FILIAL
-	lContinua := .F.
-	//lFornece := .T.
-	lDev := .F.
-	cSeq := ""
-	cSD1 := ""
-	cSD2 := ""
-	//nAtiv := 0
-	lInvSinal := .F.
-	//nTitWT := 0
-	//nCountWT := 0
-	nCount := 0
-	nValRet := 0
-	lSE2 := .F.
-	cRequest := ""
-	lAdt := .F.
-	//nTit := 0
-	nRegSE2 := 0
-	cChaveTit := ""
-	cParc := ""
-	lIsDigParc := .T.
-	cDocSAP := ""
-	cDocSAPDev := ""
-	cRefSAP    := ""
+	cFilAnt		:= (cAliasQry)->Z7_FILIAL
+	cSD1		:= ""
+	cSD2		:= ""
+	cSeq		:= ""
+	cRequest	:= ""
+	cChaveTit	:= ""
+	cDocSAP		:= ""
+	cDocSAPDev	:= ""
+	cRefSAP		:= ""
+	cParc		:= ""
+	nRegSE2		:= 0
+	nCount		:= 0
+	nValRet		:= 0
+	lIsDigParc	:= .T.
+	lSE2		:= .F.
+	lAdt		:= .F.
+	lInvSinal	:= .F.
+	lContinua	:= .F.
+	lDev		:= .F.
 	
 	// verifica se trata-se de nota de devolucao de compras
 	If (cAliasQry)->Z7_XTABELA == "SF2" .and. (cAliasQry)->Z7_TIPONF == "D"
@@ -254,6 +244,7 @@ While !(cAliasQry)->(EOF())
 		Else
 			SE2->(dbGoto((cAliasQry)->Z7_RECORI))
 			// titulos do eec, somente com moeda 1
+
 			If !U_ZF01GENSAP()
 				(cAliasQry)->(dbSkip())
 				LOOP
@@ -303,12 +294,12 @@ While !(cAliasQry)->(EOF())
 			cQ := "SELECT MAX(SE2.R_E_C_N_O_) SE2_RECNO "
 			cQ += "FROM "+retSQLName("SE2")+" SE2 "
 			cQ += "WHERE "
-			cQ += "E2_FILIAL = '"+SF1->F1_FILIAL+"' "
+			cQ += "    E2_FILORIG = '"+SF1->F1_FILIAL+"' "
 			cQ += "AND E2_FORNECE = '"+SF1->F1_FORNECE+"' "
-			cQ += "AND E2_LOJA = '"+SF1->F1_LOJA+"' "
+			cQ += "AND E2_LOJA    = '"+SF1->F1_LOJA+"' "
 			cQ += "AND E2_PREFIXO = '"+SF1->F1_SERIE+"' "
-			cQ += "AND E2_NUM = '"+SF1->F1_DUPL+"' "
-			cQ += "AND E2_TIPO = '"+MVNOTAFIS+"' "
+			cQ += "AND E2_NUM     = '"+SF1->F1_DUPL+"' "
+			cQ += "AND E2_TIPO    = '"+MVNOTAFIS+"' "
 			if (cAliasQry)->Z7_XOPESAP == 2 //Se for exclusao, deve considerar somente os deletados
 				cQ += "AND D_E_L_E_T_ = '*' "
 			endif
@@ -357,7 +348,7 @@ While !(cAliasQry)->(EOF())
 	xPostRet	:= httpQuote( cUrl /*<cUrl>*/, "GET" /*<cMethod>*/, /*[cGETParms]*/, /*[cPOSTParms]*/, nTimeOut /*[nTimeOut]*/, aHeadOut /*[aHeadStr]*/, @cHeadRet /*[@cHeaderRet]*/ )
 	
 	nStatuHttp	:= 0
-	nStatuHttp	:= httpGetStatus()
+	nStatuHttp	:= httpGetStatus(@cHttpError)
 	
 	cTimeFin	:= time()
 	cTimeProc	:= elapTime( cTimeIni, cTimeFin )
@@ -377,11 +368,13 @@ While !(cAliasQry)->(EOF())
 		
 		// Cria o objeto da classe TWsdlManager
 		oWsdl := TWsdlManager():New()
+
 		oWsdl:bNoCheckPeerCert  := .T.
 		oWsdl:lEnableOptAttr	:= .T.	// Habilita no comando SOAP de envio os atributos opcionais.
 		oWsdl:lCheckInput		:= .F.	// Define se vai verificar as ocorrências dos parâmetros de entrada da mensagem SOAP que será enviada, quando essa não for uma mensagem personalizada.
 		oWsdl:lUseNSPrefix		:= .T.	// Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
-		
+		oWsdl:nTimeout          := 180
+
 		// Utilizar SetProxy / SetCredentials dentro da rede Caoa
 		/*
 		oWsdl:SetProxy( cURLProxy, nPortProxy )
@@ -788,13 +781,13 @@ While !(cAliasQry)->(EOF())
 				// se nao achar contabilizacao, nao prossegue
 				If (cAliasQry1)->(Eof())
 					(cAliasQry1)->(dbCloseArea())
-					//U_ZF12GENSAP(	cZ7Filial		,;	// Filial
-					//			cZ7Tabela		,;	// Tabela
-					//			cZ7Chave		,;	// Chave
-					//			cZ7Sequen		,;	// Sequencia
-					//			"E"				,;	// Status
-					//			"Não encontrado contabilização com saldo tipo 1 ( Real ), para este documento."+CRLF	,;	// Retorno
-					//			""		)	// XML Envio
+					U_ZF12GENSAP(	cZ7Filial		,;	// Filial
+								cZ7Tabela		,;	// Tabela
+								cZ7Chave		,;	// Chave
+								cZ7Sequen		,;	// Sequencia
+								"E"				,;	// Status
+								"Movimento contabilizado com inconsistência."+CRLF	,;	// Retorno
+								""		)	// XML Envio
 					(cAliasQry)->(dbSkip())
 					Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência.",1,0)
 					LOOP
@@ -981,7 +974,6 @@ While !(cAliasQry)->(EOF())
 				Endif
 				*/
 				aadd( aAux , { "numeroAtribuicao"		, Alltrim(cDocSAP)+"-"+cParc } )
-				
 				aadd( aAux , { "textoITem"								, " " } )																//	textoITem
 				aadd( aAux , { "filial"									, _cFilial/*right( allTrim( IIf(!lDev,IIf(!lSE2,SF1->F1_FILIAL,SE2->E2_FILIAL),SF2->F2_FILIAL) ) , 4 )*/ } )				//	filial
 				
@@ -1409,6 +1401,8 @@ While !(cAliasQry)->(EOF())
 				Endif
 			endif
 		Endif
+	else
+		U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
 	endif
 	(cAliasQry)->(DBSkip())
 Enddo
@@ -1417,6 +1411,7 @@ Enddo
 cFilAnt := cFilAntSav
 
 IF lIsBlind
+	Conout("Conexão finalizada com sucesso : CMVSAP03 " + DTOC(dDATABASE) + " - " + TIME() )
 	RpcClearEnv()
 Endif
 

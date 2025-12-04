@@ -33,11 +33,20 @@ Local lFilCliFor:= .T.
 Local lAllCliFor:= .T.
 Local lDocVincul:= .F.
 Local lFlagDev	:= SuperGetMv("MV_FLAGDEV",.F.,.F.)
-Public lGerPVDev := .F.
-Public lBlqNSer  := .F.
 
 Private lLoop	:= .T.
 Private lFirst  := .T.
+
+Public lGerPVDev := .F.
+Public lBlqNSer  := .F.
+
+Default cAlias := 'SA1'
+Default nReg   := 1
+Default nOpcx  := 3
+
+if Type('INCLUI') <> 'L'
+	Private INCLUI := .T.
+EndIf
 
 If INCLUI
 
@@ -54,82 +63,86 @@ If INCLUI
 		// abre uma query com os filtros selecionados
 		//
 
-	While lLoop
-		lLoop := .F.
-		cDocSF2 := ""
-		cAliasQRY := A103QryNF(lDocVincul, cCliente, cLoja, dDataDe, dDataAte, lFilCliFor, lAllCliFor, lFlagDev,@cQuery)
-		If Empty((cAliasQRY)->F2_DOC) 
-			If  lFirst
-				Help("",1,"A103NDOCDEV",,STR0513,1,0) //"Não foi encontrado documentos de acordo com filtro informado"
-			EndIf	
-		Else
-			// definir a estrutura da tabela temporia baseada no SX3
-			aStrTMP := A103DFldQ(cAliasQRY)
-
-			// definir os indices baseado na tabela principal a query
-			aIdxTMP := A103DIdxQ(lCliente, lDocVincul)
-			
-			// cria a tabela temporaria
-			cAliasTRB := A103NewTMP(@oTmpTable,aStrTMP,aIdxTMP)
-			If Empty(cAliasTRB)
-				Help("",1,"A103NDOCDEV",,STR0513,1,0) //"Não foi encontrado documentos de acordo com filtro informado"
+		While lLoop
+			lLoop := .F.
+			cDocSF2 := ""
+			cAliasQRY := A103QryNF(lDocVincul, cCliente, cLoja, dDataDe, dDataAte, lFilCliFor, lAllCliFor, lFlagDev,@cQuery)
+			If Empty((cAliasQRY)->F2_DOC) 
+				If  lFirst
+					Help("",1,"A103NDOCDEV",,"Não foi encontrado documentos de acordo com filtro informado",1,0) //"Não foi encontrado documentos de acordo com filtro informado"
+				EndIf	
 			Else
-				// insiro os registros da Query na tabela temporaria
+				// definir a estrutura da tabela temporia baseada no SX3
+				aStrTMP := A103DFldQ(cAliasQRY)
 
-				Processa({|| SqlToTrb(cQuery, aStrTMP, cAliasTRB)})
-
-				// definicao das colunas da markbrowse
-				aColsMB := MontColMb(aFieldView,aStrTMP)
-			
-				// definicao dos indices markbrowse
-				aIdxMB := MontIdxMb(aIdxTMP ,aStrTMP)
-			
-				// por cliente/fornecedor - TBrowse	
-				If lCliente
-					nOpcao := ZWndBrwMrk( STR0099+" - "+AllTrim(RetTitle("F2_CLIENTE"))+" / "+AllTrim(RetTitle("F1_FORNECE")) ,cAliasTRB ,lCliente ,aIdxMB ,aColsMB ,,lCliente,lDocVincul )
+				// definir os indices baseado na tabela principal a query
+				aIdxTMP := A103DIdxQ(lCliente, lDocVincul)
 				
-				// por documento - MaWndBrowse
+				// cria a tabela temporaria
+				cAliasTRB := A103NewTMP(@oTmpTable,aStrTMP,aIdxTMP)
+				If Empty(cAliasTRB)
+					Help("",1,"A103NDOCDEV",,"Não foi encontrado documentos de acordo com filtro informado",1,0) //"Não foi encontrado documentos de acordo com filtro informado"
 				Else
-					nOpcao := ZWndBrwMrk( STR0099+" - "+STR0184 ,cAliasTRB ,.T.,aIdxMB ,aColsMB ,,lCliente )
-				EndIf
+					// insiro os registros da Query na tabela temporaria
 
-				// executa loop da temporaria e executa as marcadas
-				If nOpcao == 1
-					(cAliasTRB)->(dbGoTop())
-					While (cAliasTRB)->(!Eof())
-						If !Empty((cAliasTRB)->TRB_OK)
-							dbSelectArea("SF2")
-							dbSetOrder(1)
-							If dbSeek(xFilial("SF2")+(cAliasTRB)->(F2_DOC+F2_SERIE))
-								A103ProcDv("SF2",SF2->(Recno()),nOpcx,lCliente,SF2->F2_CLIENTE,SF2->F2_LOJA,cDocSF2,lFlagDev)
-							EndIf
-						EndIf
-						(cAliasTRB)->(dbSkip())
-					End
-				ElseIf nOpcao == 2
-					(cAliasTRB)->(dbGoTop())
-					While (cAliasTRB)->(!Eof())
-						If !Empty((cAliasTRB)->TRB_OK)
-							cDocSF2 += IIF(Len(cDocSF2)>0,",","")+"'"+(cAliasTRB)->F2_DOC+(cAliasTRB)->F2_SERIE+"'"
-						EndIF
-						
-						(cAliasTRB)->(dbSkip())
-					EndDo
-					If !Empty(cDocSF2)
-						cDocSF2 := "("+SubStr(cDocSF2,1,Len(cDocSF2))+")"
-						A103ProcDv(cAlias,,nOpcx,lCliente,cCliente,cLoja,cDocSF2,lFlagDev)
+					Processa({|| SqlToTrb(cQuery, aStrTMP, cAliasTRB)})
+
+					// definicao das colunas da markbrowse
+					aColsMB := MontColMb(aFieldView,aStrTMP)
+				
+					// definicao dos indices markbrowse
+					aIdxMB := MontIdxMb(aIdxTMP ,aStrTMP)
+				
+					// por cliente/fornecedor - TBrowse	
+					If lCliente
+						nOpcao := ZWndBrwMrk( STR0099+" - "+AllTrim(RetTitle("F2_CLIENTE"))+" / "+AllTrim(RetTitle("F1_FORNECE")) ,cAliasTRB ,lCliente ,aIdxMB ,aColsMB ,,lCliente,lDocVincul )
+					
+					// por documento - MaWndBrowse
+					Else
+						nOpcao := ZWndBrwMrk( STR0099+" - "+STR0184 ,cAliasTRB ,.T.,aIdxMB ,aColsMB ,,lCliente )
 					EndIf
 
-				EndIf
-				
-				(cAliasQRY)->(dbCloseArea())
-				oTmpTable:Delete()
-				oTmpTable := NIL
-				
-			EndIf
+					// executa loop da temporaria e executa as marcadas
+					If nOpcao == 1
+						(cAliasTRB)->(dbGoTop())
+						While (cAliasTRB)->(!Eof())
+							If !Empty((cAliasTRB)->TRB_OK)
+								dbSelectArea("SF2")
+								dbSetOrder(1)
+								If dbSeek(xFilial("SF2")+(cAliasTRB)->(F2_DOC+F2_SERIE))
+									Begin Transaction
+									A103ProcDv("SF2",SF2->(Recno()),nOpcx,lCliente,SF2->F2_CLIENTE,SF2->F2_LOJA,cDocSF2,lFlagDev)
+									End Transaction
+								EndIf
+							EndIf
+							(cAliasTRB)->(dbSkip())
+						End
+					ElseIf nOpcao == 2
+						(cAliasTRB)->(dbGoTop())
+						While (cAliasTRB)->(!Eof())
+							If !Empty((cAliasTRB)->TRB_OK)
+								cDocSF2 += IIF(Len(cDocSF2)>0,",","")+"'"+(cAliasTRB)->F2_DOC+(cAliasTRB)->F2_SERIE+"'"
+							EndIF
+							
+							(cAliasTRB)->(dbSkip())
+						EndDo
+						If !Empty(cDocSF2)
+							cDocSF2 := "("+SubStr(cDocSF2,1,Len(cDocSF2))+")"
+							Begin Transaction
+							A103ProcDv(cAlias,,nOpcx,lCliente,cCliente,cLoja,cDocSF2,lFlagDev)
+							End Transaction
+						EndIf
 
-		EndIf // Empty(cAliasTRB)
-	enddo
+					EndIf
+					
+					(cAliasQRY)->(dbCloseArea())
+					oTmpTable:Delete()
+					oTmpTable := NIL
+					
+				EndIf
+
+			EndIf // Empty(cAliasTRB)
+		enddo
 	EndIf // A103FRet(...
 EndIf // INCLUI
 Inclui := !Inclui
@@ -445,7 +458,7 @@ Else
 					EndIf
 				Next nCnt 
 						
-			    Aadd(aIdxTMP ,{IIF("F2_FILIAL" $ aFwIdx[ni][3],iif(UPPER(STR0520)+"+" $ Upper(StrTran(aFwIdx[ni][4]," ", "")) ,aFwIdx[ni][4],STR0520+" + "+aFwIdx[ni][4]),aFwIdx[ni][4]) ,aTMP})
+			    Aadd(aIdxTMP ,{IIF("F2_FILIAL" $ aFwIdx[ni][3],iif(UPPER("")+"+" $ Upper(StrTran(aFwIdx[ni][4]," ", "")) ,aFwIdx[ni][4],""+" + "+aFwIdx[ni][4]),aFwIdx[ni][4]) ,aTMP})
 				
 			EndIf
 		Next
@@ -692,7 +705,7 @@ If lRetornar
 Else
    	oBrowse:AddButton(STR0387 ,{|| GrvOK(cAliasTRB),lLoop := .T.,lFirst := .F., nOpcao := 1 ,oDlgSelect:End()} ,NIL ,NIL ,2) // "Confirmar"
 EndIF
-oBrowse:AddButton(STR0515 ,{||  oDlgSelect:End()}  ,NIL ,NIL ,2) // "Sair"
+oBrowse:AddButton("Sair" ,{||  oDlgSelect:End()}  ,NIL ,NIL ,2) // "Sair"
     
 //Método de ativação da classe
 oBrowse:Activate()
@@ -834,7 +847,7 @@ If cPaisLoc == "BRA" .And. lIntermed .And. !lDocVincul
 				If Len(aIndA1U) > 0
 					If (!Empty(cIndPres) .And. !Empty(aIndA1U[1])) .Or. (!Empty(cCodA1U) .And. !Empty(aIndA1U[2]))
 						If cIndPres <> aIndA1U[1] .Or. cCodA1U <> aIndA1U[2]
-							Help(" ",1,"A103RPRESA1U",,STR0537 + cTitleInd + STR0538 + cTitleA1U + STR0539,1,0) //"Documento possui " //" e/ou " //" diferente, não sendo possivel vincular no mesmo documento"
+							Help(" ",1,"A103RPRESA1U",,"Documento possui " + cTitleInd + " e/ou " + cTitleA1U + " diferente, não sendo possivel vincular no mesmo documento",1,0) //"Documento possui " //" e/ou " //" diferente, não sendo possivel vincular no mesmo documento"
 							lRet := .F.
 						Endif
 					Endif 

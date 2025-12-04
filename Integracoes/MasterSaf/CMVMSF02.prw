@@ -226,7 +226,7 @@ Return(.T.)
 ±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
 ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
 */
-
+  
 Static Function GeraTXT( cTab )
 
 Local cQuery := ''
@@ -246,6 +246,7 @@ Local cViewSQL4	:= ""
 Local cFiltro	:= ""
 Local lGerou  := .F.
 Local x	:= 0
+Local _cBancoD  := AllTrim(SuperGetMV( "CMV_CFG001" ,,"U_CXZLUY_PR"))        // Cintia - Banco de Dados era abdhdu_prot
 
 
 //posiciona na SZQ - e Pega o Nome da View
@@ -268,7 +269,7 @@ Else
 	EndIF
 
 	cString := ALLTRIM(cViewSQL1)
-   	cQuery  := "SELECT * FROM ALL_OBJECTS WHERE OWNER = 'ABDHDU_PROT' AND OBJECT_TYPE = 'VIEW' AND OBJECT_NAME = '"+cString+"' "
+   	cQuery  := "SELECT * FROM ALL_OBJECTS WHERE OWNER = '"+_cBancoD+"' AND OBJECT_TYPE = 'VIEW' AND OBJECT_NAME = '"+cString+"' "
  	dbUseArea(.T., "TOPCONN", TCGenQry(,,cQuery), "CONFVW", .F., .T.)
 	If CONFVW->(eof())
 		MsgAlert("A View "+cString+" não existe no Banco de Dados. - O Arquivo "+upper(alltrim(cTab))+" não pode ser gerado", "A T E N Ç Ã O")

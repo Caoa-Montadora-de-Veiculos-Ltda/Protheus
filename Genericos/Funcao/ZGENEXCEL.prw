@@ -1,5 +1,5 @@
 #Include "Protheus.ch"
-#Include "TOTVS.ch"
+#Include "TOTVS.ch"  
 
 /*/{Protheus.doc} ZGENEXCEL
 	CAOA - Relatório Excel da Consulta de Clientes, formato *XML*
@@ -92,14 +92,14 @@ Static Function zProcessa(aTitles, aCols, cNmPlan, cNmTb )
 	FreeObj(oFWMsExcel)
 
 	// ABRIR ARQUIVO GERADO
-	If ApOleClient("MsExcel")
+	//If ApOleClient("MsExcel")
 		// Abre o Arquivo direto no Excel
 		oExcelApp := MsExcel():New()
 		oExcelApp:WorkBooks:Open( cDestino + cFile )
 		oExcelApp:SetVisible(.T.)
 		oExcelApp:Destroy()
-	Else
-		MsgInfo("Não foi possivel abrir o relatório automaticamente. Abra diretamente o arquivo salvo no diretório indicado.","CAOA")
-	EndIf
+	//Else
+	//	MsgInfo("Não foi possivel abrir o relatório automaticamente. Abra diretamente o arquivo salvo no diretório indicado.","CAOA")
+	//EndIf
 
 Return

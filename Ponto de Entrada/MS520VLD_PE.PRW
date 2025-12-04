@@ -9,6 +9,8 @@ Validar ou não a exclusão da nota:.
 @version 1.0
 @since   07/06/2022
 @return  Nil  Sem retorno.
+@Obs      11/08/2024 - DAC - Denilso  
+          GAP420 - Atualizado para validar processo de Controle Envio de Remessa       
 @sample
          MS520VLD()
 
@@ -25,36 +27,93 @@ CMV_FAT008 = Parametro se indica se processa a rotina ou não .T. = Valida a Excl
 */
 
 User Function MS520VLD()
-Local cProcessa  := GetMV("CMV_FAT008",,.T.)
-Local cRet       := .F.
-Local dDtLim     := (GetMV("MV_SPEDEXC",,.T.)/24)//DaySum(SF2->F2_DAUTNFE, 1)'
-Local hHrAtu     := Time()
-Local dDtAtu     := Date()
+//Local cProcessa  := GetMV("CMV_FAT008",,.T.)                As Character
+//Local cRet       := .F.
+//Local dDtLim     := (GetMV("MV_SPEDEXC",,.T.)/24)           As Numeric   //DaySum(SF2->F2_DAUTNFE, 1)'
+//Local hHrAtu        := Time()                                    As Character          
+//Local dDtAtu        := Date()                                    As Date
 
-If cProcessa
-
-   //   Se ainda não foi transmitida(ou não autorizada), pode cancelar
-   if SF2->F2_FIMP $ 'N' .Or. EMPTY(SF2->F2_DAUTNFE)  
-        cRet := .T.
-        dDtLim := (dDtLim+dDtAtu)
-   else
-        dDtLim := (dDtLim+SF2->F2_DAUTNFE)
-   endif
-   
-   //   Até dia anterior do prazo pode cancelar sem precisar ver o horário
-   if ( dDtAtu < dDtLim  .and. SF2->F2_DAUTNFE < dDtLim )  
-        cRet := .T.
-   endif
-
-   // No dia do prazo pode cancelar até o horário permitido
-   if ( dDtLim = dDtAtu ) .and. (  hHrAtu  <= SF2->F2_HAUTNFE )
-         cRet := .T.
-   endif
-
-   If !cRet
-      Aviso("Atenção","Documento passa do Prazo de 24 Horas da autorização, não é permitido seguir com o cancelamento!",{"Ok"})
-   Endif
-
+Local _lProcessa    := GetMV("CMV_FAT008",,.T.)                  As Logical
+Local _lRet         := .T.                                       As Logical
+Local _nDtLim       := (GetMV("MV_SPEDEXC",,.T.)/24)             As Numeric   //DaySum(SF2->F2_DAUTNFE, 1)'
+Local _cHrAtu       := Time()                                    As Character          
+Local _cMens        := ""                                        As Character
+Local _dDtAtu       := Date()                                    As Date
+Local _dDtLim       := Date()                                    As Date
+     
+Begin Sequence 
+     If ! _lProcessa
+          Break 
+     Endif      
+     //   Se ainda não foi transmitida(ou não autorizada), pode cancelar
+     if SF2->F2_FIMP $ 'N' .Or. EMPTY(SF2->F2_DAUTNFE)  
+          //dDtLim := (dDtLim+dDtAtu)
+          _dDtLim := ( _dDtAtu +_nDtLim )
+          Break 
+     Else
+          //dDtLim := (dDtLim+SF2->F2_DAUTNFE)
+          _dDtLim := ( SF2->F2_DAUTNFE + _nDtLim)
+     Endif
+     //   Até dia anterior do prazo pode cancelar sem precisar ver o horário
+     //if ( dDtAtu < dDtLim  .and. SF2->F2_DAUTNFE < dDtLim )  
+     if ( _dDtAtu < _dDtLim  .and. SF2->F2_DAUTNFE < _dDtLim )  
+          Break 
+     Endif
+     // No dia do prazo pode cancelar até o horário permitido
+     if ( _dDtLim == _dDtAtu ) .and. (  _cHrAtu  <= SF2->F2_HAUTNFE )
+          Break 
+     Endif
+     _lRet := .F. 
+End  Sequence  
+If !_lRet
+     _cMens := "Documento passa do Prazo de 24 Horas da autorização, não é permitido seguir com o cancelamento !"
+     //Aviso("Atenção","Documento passa do Prazo de 24 Horas da autorização, não é permitido seguir com o cancelamento!",{"Ok"})
+	FWAlertWarning(_cMens, "ATENCAO")  //deixar help padrão
+Else 
+     //Valida se existe Solicitação de Remessa com Nota e se possui nota de Entrega
+     If ExisteSX2("ZZR")
+          _lRet := MS520VLDSR()
+     Endif           
 Endif
- 
-Return cRet
+Return _lRet
+
+
+
+//Valida se existe Solicitação de Remessa com Nota e se possui nota de Entrega
+Static Function MS520VLDSR() 
+Local _lRet         := .T.
+Local _cAliasPesq  	:= GetNextAlias()								As CHARACTER
+Local _cMsg													As CHARACTER
+
+Begin Sequence
+	//Carregar Retorno 
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+        SELECT ISNULL( ZZR.R_E_C_N_O_, 0) 		AS  NREGZZR
+        FROM %Table:ZZR% ZZR
+       	WHERE ZZR.%NotDel% 
+            AND ZZR.ZZR_FILIAL 	= %xFilial:ZZR%
+            AND ZZR.ZZR_CODCLI 	= %Exp:SF2->F2_CLIENTE% 
+            AND ZZR.ZZR_LOJCLI 	= %Exp:SF2->F2_LOJA% 
+            AND ZZR.ZZR_NFSREM 	= %Exp:SF2->F2_DOC% 
+            AND ZZR.ZZR_NFSSER 	= %Exp:SF2->F2_SERIE% 
+	EndSql
+
+	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGZZR == 0
+		Break
+	EndIf	
+	ZZR->(DbGoto((_cAliasPesq)->NREGZZR))
+	//("ZZR->ZZR_STATUS=='5'","Devolucao Realizada")
+	//("ZZR->ZZR_STATUS=='7'","Rejeitado")
+	//("ZZR->ZZR_STATUS=='8'","Cancelado")
+     If !Empty(ZZR->ZZR_NFERET) .And. !ZZR->ZZR_STATUS $ "5_7_8"
+          _cMsg := "Existe Nota Fiscal de Entrada "+ZZR->ZZR_NFESER+"-"+ZZR->ZZR_NFERET+" relacionada a Solicitação de Remessa !"
+	     FWAlertWarning(_cMens, "ATENCAO")  //deixar help padrão
+          _lRet := .F.
+     Endif 
+End Sequence
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+Return _lRet 
+

@@ -1,9 +1,15 @@
+/*
 #INCLUDE "TOTVS.CH"
 #INCLUDE "RESTFUL.CH"
 #INCLUDE "TOPCONN.CH"
 #INCLUDE "TBICONN.CH"
-#Define CRLF  CHAR(13) + CHAR(10)
+*/
 
+#INCLUDE "TOTVS.CH"
+#INCLUDE "RESTFUL.CH"
+
+//#Define CRLF  CHAR(13) + CHAR(10)
+ 
 /*/{Protheus.doc} ZWSR015
 Serviço de integração  Autoware 
 Envio do XML da NF para Autoware
@@ -20,8 +26,9 @@ WS - Modulo
 R  - resT OU W WebServer
 010- Sequencial
 /*/
+
 WSRESTFUL ZWSR015 DESCRIPTION "Integração Autoware XML - NF" FORMAT APPLICATION_JSON 
-   WSDATA empresa 		As String
+    WSDATA empresa 		As String
 	WSDATA filial 		As String
 	WSDATA token    	As String
 	WSDATA cnpj 		As String
@@ -31,29 +38,30 @@ WSRESTFUL ZWSR015 DESCRIPTION "Integração Autoware XML - NF" FORMAT APPLICATION_
 	WSMETHOD POST ; 
 	        DESCRIPTION "XML de NF enviada por Autoware";
 	        WSSYNTAX "/ZWSR015"
-END WSRESTFUL
+END WSRESTFUL 
 
-WSMETHOD POST;
-WSRECEIVE empresa, filial, token, cnpj, doc, serie;
-WSSERVICE ZWSR015
+   WSMETHOD POST                                                    WSSERVICE ZWSR015
+// WSMETHOD POST WSRECEIVE empresa, filial, token, cnpj, doc, serie WSSERVICE ZWSR015  // Retirado por erro de compilação - Cintia Araujo 02/04/2025 - INC0133368
 
-Local oJsonRet 	  := JsonObject():New()
-Local cJSON 	  := Self:GetContent()     // –> Pega a string do JSON
-Local oParseJSON  := Nil
-Local _cUsuario   := ""
-Local _cSenha     := ""
+	Local oJsonRet    := JsonObject():New()
+    Local cJSON 	  := Self:GetContent()     // –> Pega a string do JSON
+    Local oParseJSON  := Nil
+    Local _cUsuario   := ""
+    Local _cSenha     := ""
+    Local _cAntEmp    := cEmpAnt
+    Local _cAntFil    := cFilAnt
 
-Private aAuto	  := {}
-Private _aRet	  := {}
-Private _cDoc     := ""
-Private _cSerie   := ""
-Private _cCNPJ    := ""
-Private _cToken   := ""
-Private cXmlNf    := ""
-
-    Conout("ZWSR015 - integraçao XML de NF Autoware POST - Inicio "+DtoC(date())+" "+Time())
+    Private aAuto	  := {}
+    Private _aRet	  := {}
+    Private _cDoc     := ""
+    Private _cSerie   := ""
+    Private _cCNPJ    := ""
+    Private _cToken   := ""
+    Private cXmlNf    := ""
+    
+    Conout("ZWSR015 - integracao XML de NF Autoware POST - Inicio "+DtoC(date())+" "+Time())
     ::SetContentType('application/json')
-
+   
     // –> Deserializa a string JSON
 	FWJsonDeserialize(cJson, @oParseJSON)
     If Empty(oParseJSON:cdEmpresa) .Or. Empty(oParseJSON:cdFilial)
@@ -79,7 +87,7 @@ Private cXmlNf    := ""
 
 	If Empty(_cUsuario) .or. AllTrim(_cUsuario) <> "caoa.totvs"
         oJsonRet['errorCode']	:= 400
-        oJsonRet['errors']		:= 'Usuario não está autorizado a acessar os serviços Protheus!'
+        oJsonRet['errors']		:= 'Usuario Nao esta autorizado a acessar os servicos Protheus!'
         ::SetResponse( oJsonRet:ToJson() )
         Break
 	EndIf
@@ -93,31 +101,40 @@ Private cXmlNf    := ""
 
     If Empty(_cToken) .or. AllTrim(_cToken) <> "AUTOWAREXTOTVS"
         oJsonRet['errorCode']	:= 400
-        oJsonRet['errors']		:= 'Aplicação Web não está autorizada a acessar os serviços Protheus (Token Failed) !'
+        oJsonRet['errors']		:= 'Aplicacao Web Nao esta autorizada a acessar os servicos Protheus (Token Failed) !'
         ::SetResponse( oJsonRet:ToJson() )
         Break
  	EndIf
 
     If Empty(_cDoc) .or. Empty(_cSerie) 
         oJsonRet['errorCode']	:= 400
-        oJsonRet['errors']		:= 'Documento ou Série não preenchidos !'
+        oJsonRet['errors']		:= 'Documento ou Serie Nao preenchidos !'
         ::SetResponse( oJsonRet:ToJson() )
         Break
  	EndIf
 
     If Empty(_cCNPJ) 
         oJsonRet['errorCode']	:= 400
-        oJsonRet['errors']		:= 'CNPJ não preenchido !'
+        oJsonRet['errors']		:= 'CNPJ Nao preenchido !'
         ::SetResponse( oJsonRet:ToJson() )
         Break
  	EndIf
 
-    If _cCNPJ <> '03471344000509' //CD BARUERI - CAOA MONTADORA DE VEICULOS LTDA
-        oJsonRet['errorCode']	:= 400
-        oJsonRet['errors']		:= 'CNPJ não pertencente a Barueri !'
-        ::SetResponse( oJsonRet:ToJson() )
-        Break
- 	EndIf
+    If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+        If _cCNPJ <> '03471344000509' //CNPJ Caoa | Franco da Rocha
+            oJsonRet['errorCode']	:= 400
+            oJsonRet['errors']		:= 'CNPJ Nao pertencente a Caoa | Franco da Rocha !'
+            ::SetResponse( oJsonRet:ToJson() )
+            Break
+ 	    EndIf
+    ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | HMB Hyundai
+        If _cCNPJ <> '10394422000657' //CNPJ HMB | Franco da Rocha
+            oJsonRet['errorCode']	:= 400
+            oJsonRet['errors']		:= 'CNPJ Nao pertencente a HMB | Franco da Rocha !'
+            ::SetResponse( oJsonRet:ToJson() )
+            Break
+ 	    EndIf
+    EndIf
 
     _aRet := ValidOJson(cJson, _cDoc, _cSerie)     
 
@@ -147,7 +164,15 @@ Private cXmlNf    := ""
         Break
 	EndIf*/
 
-    Conout("ZWSR015 - integraçao XML de NF Autoware POST - Final "+DtoC(date())+" "+Time())
+    Conout("ZWSR015 - Integracao XML de NF Autoware POST - Final "+DtoC(date())+" "+Time())
+
+	//Retorna empresa e filial original da abertura  - Cintia Araujo 02/04/2025 - INC0133368
+	cEmpAnt := _cAntEmp
+	cFilAnt := _cAntFil
+
+	RpcClearEnv() 
+	RPCSetType(3) 
+	RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
 
 Return .T.
 
@@ -193,18 +218,33 @@ Local qryNF   := ' '
 	_cQuery += "  ORDER BY F2.F2_EMISSAO desc      "               + CRLF
 	_cQuery := ChangeQuery(_cQuery)
 	dbUseArea(.T.,"TOPCONN",TcGenQry(,,_cQuery),qryNF,.T.,.T.)
-
+     
+    (qryNF)->(dbGoTop())
+    nRrgistr:= 0
+    nTotReg := 0
+    (qryNF)->(DbEval( {|| nTotReg++ }))
+ 
+    DBSelectArea("SF2")
+    
+    (qryNF)->(dbGoTop())
     While (qryNF)->(!EOF())
 
 		cFilAnt := (qryNF)->F2_FILIAL
- 
-        IF UsaColaboracao("1")
-            cXmlNf:= XML_COL((qryNF)->RECF2)
-        Else
-            cXmlNf:= fConsXml((qryNF)->F2_DOC, (qryNF)->F2_SERIE, (qryNF)->F2_EMISSAO, (qryNF)->A1_CGC)
-        EndIF
+        SF2->(dbGoto( (qryNF)->RECF2 ))	
+        
+        cXmlNf:= ""
+ 		
+        IF (qryNF)->F2_EMISSAO <= '20241129'  // UsaColaboracao("1" )
 
-        //U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim(qryNF->F2_DOC+qryNF->F2_SERIE) ,'0',cSoap ,qryNF->RECF2)
+			cXmlNf:= XML_COL( (qryNF)->RECF2 )
+		EndIf
+
+		If Empty(cXmlNf)
+//          cXmlNf:= fConsXml((qryNF)->F2_DOC, (qryNF)->F2_SERIE, (qryNF)->F2_EMISSAO, (qryNF)->A1_CGC)
+            cXmlNf:= U_ZCONSXML((qryNF)->F2_DOC, (qryNF)->F2_SERIE)
+		EndIF
+
+        //U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim((qryNF)->F2_DOC+(qryNF)->F2_SERIE) ,'0',cSoap ,(qryNF)->RECF2)
         (qryNF)->(dbSkip())
 
 	EndDo
@@ -244,7 +284,7 @@ Local cqxml  := GetNextAlias()
     dbUseArea(.T.,"TOPCONN",TcGenQry(,,_cQCol),cqxml,.T.,.T.)
     dbSelectArea(cqxml)
 
-    CKO->(dbSetOrder(1))
+    CKO->(dbSetOrder(1)) 
     CKO->(dbGoTo((cqxml)->RECCKO))         //ir p/ o registro da CKQ  27
 
     cXMLnf := AllTrim(CKO->CKO_XMLRET)   //Carregar XML

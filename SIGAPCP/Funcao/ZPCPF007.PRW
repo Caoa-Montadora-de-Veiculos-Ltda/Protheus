@@ -113,7 +113,7 @@ If SD3->D3_CF  == "PR0"
 		SD3->D3_XIDMES  := AllTrim(SZZ->ZZ_IDMES) 
 	EndIf
 
-	SD3->D3_OBSERVA := AllTrim(SD3->D3_OBSERVA)+" - EXECUTADO PELO ZPCPJ001" //_cTexto
+	SD3->D3_OBSERVA := AllTrim(SD3->D3_OBSERVA)+" - EXECUTADO PELO ZPCPJ002" //_cTexto
 	SD3->(MsUnlocK())
 EndIf
 

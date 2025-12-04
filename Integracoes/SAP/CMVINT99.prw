@@ -172,6 +172,18 @@ user function CMVINT99()
 
 return
 
+/*
+==============================================================================================================================
+Programa............: xRetCombX3
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
+
 Static Function xRetCombX3(cCampo)
 
     Local aRet := {}
@@ -184,6 +196,18 @@ Static Function xRetCombX3(cCampo)
     Next ni
 
 return aRet
+
+/*
+==============================================================================================================================
+Programa............: xIndQry
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
 
 Static Function xIndQry(cxAlias)
 
@@ -212,6 +236,18 @@ Static Function xIndQry(cxAlias)
     (cNextAlias)->(DbClosearea())
 
 return aRet
+
+/*
+==============================================================================================================================
+Programa............: xQryDads
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
 
 Static Function xQryDads(cCampos)
 
@@ -257,6 +293,18 @@ Static Function xQryDads(cCampos)
 
 Return cQry
 
+/*
+==============================================================================================================================
+Programa............: ModelDef
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
+
 Static Function ModelDef()
 
     Local oModel	:= Nil
@@ -269,6 +317,18 @@ Static Function ModelDef()
     oModel:SetPrimaryKey({"Z7_FILIAL","Z7_XLOTE"})
 
 Return oModel
+
+/*
+==============================================================================================================================
+Programa............: ViewDef
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
 
 Static Function ViewDef()
 
@@ -287,6 +347,18 @@ Static Function ViewDef()
 
 return oView
 
+/*
+==============================================================================================================================
+Programa............: MenuDef
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
+
 Static Function MenuDef()
 
     Local aRotina := {}
@@ -301,6 +373,18 @@ Static Function MenuDef()
 
 return aRotina
 
+/*
+==============================================================================================================================
+Programa............: xCM99ATe
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
+
 User Function xCM99ATe()
 
     If ParamBox(aParamBox,"Parâmetros Monitor de Integração SAP",@aRetParam)
@@ -311,6 +395,18 @@ User Function xCM99ATe()
     EndIf
 
 Return
+
+/*
+==============================================================================================================================
+Programa............: xCMIAtu
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
 
 Static Function xCMIAtu()
 
@@ -329,6 +425,18 @@ Static Function xCMIAtu()
 
 Return
 
+/*
+==============================================================================================================================
+Programa............: xCMI99Vw
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
+
 User Function xCMI99Vw()
 
     Local cFilBkp := cFilAnt
@@ -345,6 +453,18 @@ User Function xCMI99Vw()
     cFilAnt := cFilBkp
 
 return
+
+/*
+==============================================================================================================================
+Programa............: xCMVRast
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
 
 User Function xCMVRast()
 
@@ -379,6 +499,18 @@ User Function xCMVRast()
 
 Return
 
+/*
+==============================================================================================================================
+Programa............: xCMVVLcto
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
+
 Static Function xCMVVLcto()
 
     Local aArea 		:= GetArea()
@@ -396,7 +528,7 @@ Static Function xCMVVLcto()
     //If !Empty((cAlias)->Z7_RECORI)
     //	CT2->(dbGoTo((cAlias)->Z7_RECORI))
     //Else
-    CT2->(dbSeek((cAlias)->Z7_FILIAL + Alltrim((cAlias)->Z7_XCHAVE) ))
+    CT2->(dbSeek(xFilial("CT2") + Alltrim((cAlias)->Z7_XCHAVE) ))
     //EndIf
 
     dDataLanc	:= CT2->CT2_DATA
@@ -410,14 +542,14 @@ Static Function xCMVVLcto()
     cCadastro 	:= "Visualização"
 
     aRotina := {	{"Pesquisar"    ,"AxPesqui"   , 0 , 1,,.F.},; // "Pesquisar"
-    {"Visualizar"   ,"Ctba102Cal" , 0 , 2     },; // "Visualizar"
-    {"Incluir"      ,"Ctba102Cal" , 0 , 3, 191},; // "Incluir"
-    {"Alterar"      ,"Ctba102Cal" , 0 , 4     },; // "Alterar"
-    {"Excluir"      ,"Ctba102Cal" , 0 , 5     },; // "Excluir"
-    {"Estornar"     ,"Ctba102Cal" , 0 , 4     },; // "Estornar"
-    {"Copiar"       ,"Ctba102Cal" , 0 , 3     },; // "Copiar"
-    {"Rastrear"     ,"CtbC010Rot" , 0 , 2     },; // "Rastrear"
-    {"Cópia Filial" ,"Ctba102Cop" , 0 , 4     } } // "Cópia Filial"
+                    {"Visualizar"   ,"Ctba102Cal" , 0 , 2     },; // "Visualizar"
+                    {"Incluir"      ,"Ctba102Cal" , 0 , 3, 191},; // "Incluir"
+                    {"Alterar"      ,"Ctba102Cal" , 0 , 4     },; // "Alterar"
+                    {"Excluir"      ,"Ctba102Cal" , 0 , 5     },; // "Excluir"
+                    {"Estornar"     ,"Ctba102Cal" , 0 , 4     },; // "Estornar"
+                    {"Copiar"       ,"Ctba102Cal" , 0 , 3     },; // "Copiar"
+                    {"Rastrear"     ,"CtbC010Rot" , 0 , 2     },; // "Rastrear"
+                    {"Cópia Filial" ,"Ctba102Cop" , 0 , 4     } } // "Cópia Filial"
 
     nReg := CT2->(Recno())
     Ctba102Cal("CT2",nReg,2)
@@ -429,6 +561,18 @@ Static Function xCMVVLcto()
     RestArea(aArea)
 
 Return
+
+/*
+==============================================================================================================================
+Programa............: xCMVVSai
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
 
 Static Function xCMVVSai()
 
@@ -454,6 +598,18 @@ Static Function xCMVVSai()
     RestArea(aArea)
 
 return
+
+/*
+==============================================================================================================================
+Programa............: xCMVVEnt
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
 
 Static Function xCMVVEnt()
 
@@ -490,6 +646,18 @@ Static Function xCMVVEnt()
 
 return
 
+/*
+==============================================================================================================================
+Programa............: xCMVVCli
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
+
 Static Function xCMVVCli()
 
     Local aArea 		:= GetArea()
@@ -525,6 +693,18 @@ Static Function xCMVVCli()
     RestArea(aArea)
 
 Return
+
+/*
+==============================================================================================================================
+Programa............: xCMVVFor
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
 
 Static Function xCMVVFor()
 
@@ -579,6 +759,18 @@ Static Function xCMVVFor()
 
 Return
 
+/*
+==============================================================================================================================
+Programa............: xCMVVSE1
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
+
 Static Function xCMVVSE1()
 
     Local aArea 		:= GetArea()
@@ -595,7 +787,8 @@ Static Function xCMVVSE1()
     //	nReg := SE1->(Recno())
     //Else
     SE1->(DbSetOrder(2))//E1_FILIAL+E1_CLIENTE+E1_LOJA+E1_PREFIXO+E1_NUM+E1_PARCELA+E1_TIPO
-    SE1->(dbSeek((cAlias)->(Z7_FILIAL + Z7_XCHAVE)))
+    //SE1->(dbSeek((cAlias)->(Z7_FILIAL + Z7_XCHAVE)))
+    SE1->(dbSeek(xFilial("SE1") + (cAlias)->Z7_XCHAVE))
     //Endif
 
     If SE1->(Found()) .or. !Empty(nReg)
@@ -608,6 +801,18 @@ Static Function xCMVVSE1()
     RestArea(aArea)
 
 Return
+
+/*
+==============================================================================================================================
+Programa............: xCMVVSE2
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
 
 Static Function xCMVVSE2()
 
@@ -639,12 +844,22 @@ Static Function xCMVVSE2()
 
 Return
 
+/*
+==============================================================================================================================
+Programa............: xCMVREP
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
+
 User Function xCMVREP()
 
     Local cAlias 		:= oBrowse:Alias()
     Local nRec			:= (cAlias)->RECSZ7
-    Local _cEmp         := FWCodEmp()
-	//Local cMarca        := oBrowse:Mark()
 
     While !Eof() 
 
@@ -667,7 +882,7 @@ User Function xCMVREP()
                 (cAlias)->(Z7_OK)	:= iIf( Empty((cAlias)->Z7_OK ) , oBrowse:Mark() , " ")
                 (cAlias)->(MsUnlock())
 
-                If _cEmp == "2010" //Executa o p.e. Anapolis.
+                If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
                     If (cAlias)->Z7_XTABELA == "SA1"
                         //U_CMVSAP02( nil , nil , nRec )
                         U_CMVSAP02( { { cEmpAnt , cFilAnt , nRec } } )
@@ -699,7 +914,7 @@ User Function xCMVREP()
                         Help("",1,"Reprocessamento",,"Tipo não contemplado no reprocessamento",1,0)
                         return nil
                     EndIf
-                Else
+                ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
                     If (cAlias)->Z7_XTABELA == "SA1"
                         //U_ZSAPF002( nil , nil , nRec )
                         U_ZSAPF002( { { cEmpAnt , cFilAnt , nRec } } )
@@ -752,12 +967,22 @@ User Function xCMVREP()
         dbSelectArea(cAlias)
         dbSkip()
 
-    End
+    EnddO
 
 return nil
 
+/*
+==============================================================================================================================
+Programa............: xCM99AcM
+Autor...............: 
+Data................:
+Descricao / Objetivo: faz o acerto manual do registro, grava uma observacao e troca o status do registro
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
 
-// faz o acerto manual do registro, grava uma observacao e troca o status do registro
 User Function xCM99AcM()
 
 Local cObs := ""
@@ -868,11 +1093,18 @@ Endif
 
 Return()
 
-
-
-
-
-// atualizacao na tabela temporaria, do status dos registros reprocessados em tela
+/*
+==============================================================================================================================
+Programa............: Int99RegAltBrow
+Autor...............: 
+Data................:
+Descricao / Objetivo: atualizacao na tabela temporaria, do status dos registros reprocessados em tela 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
+ 
 Static Function Int99RegAltBrow(cFilx,nRecSZ7,cStatus,dDataEnv,cHoraEnv,cLote,nOperSAP,cLoteInc)
 
 Local aArea	:= {SZ7->(GetArea()),GetArea()}
@@ -904,21 +1136,31 @@ aEval(aArea,{|x| RestArea(x)})
 
 Return()
 
+/*
+==============================================================================================================================
+Programa............: Int99EfetAlt
+Autor...............: 
+Data................:
+Descricao / Objetivo: efetiva a alteracao do registro na tabela temporaria
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
 
-// efetiva a alteracao do registro na tabela temporaria
 Static Function Int99EfetAlt(cFilx,nRecSZ7,cStatus,dDataEnv,cHoraEnv,cLote)
 
 Local aArea	:= {GetArea()}
 Local cAltera := ""
 
 cAltera := "UPDATE "
-cAltera += cTable+" "
-cAltera += "SET Z7_XSTATUS = '"+cStatus+"', "
-cAltera += "Z7_XDTENV = '"+dTos(dDataEnv)+"', "
-cAltera += "Z7_XHRENV = '"+cHoraEnv+"' "
-cAltera += "WHERE "
-cAltera += "Z7_XLOTE = '"+cLote+"' "
-cAltera += "AND Z7_FILIAL = '"+cFilx+"' "
+cAltera += cTable + "  "
+cAltera += "    SET Z7_XSTATUS = '"+cStatus+"', "
+cAltera += "        Z7_XDTENV = '"+dTos(dDataEnv)+"', "
+cAltera += "        Z7_XHRENV = '"+cHoraEnv+"' "
+cAltera += "    WHERE "
+cAltera += "        Z7_XLOTE = '"+cLote+"' "
+cAltera += "    AND Z7_FILIAL = '"+cFilx+"' "
 
 TcSQLExec(cAltera)
 
@@ -926,8 +1168,18 @@ aEval(aArea,{|x| RestArea(x)})
 
 Return()
 
+/*
+==============================================================================================================================
+Programa............: Int99RegCanMarc
+Autor...............: 
+Data................:
+Descricao / Objetivo: verifica se tem registro de cancelamento jah marcado para nao ser processado
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
 
-// verifica se tem registro de cancelamento jah marcado para nao ser processado
 Static Function Int99RegCanMarc(cxFil,cLote,nRecInc)
 
 Local aArea	:= {SZ7->(GetArea()),GetArea()}
@@ -955,11 +1207,19 @@ aEval(aArea,{|x| RestArea(x)})
 
 Return(cRet)
 
+/*
+==============================================================================================================================
+Programa............:xCMCPGerInt 
+Autor...............: 
+Data................:
+Descricao / Objetivo: Gera registro na tabela sz7, para movimentos de contas a pagar, que por algum motivo/problema,
+                      nao tenham sido gerados na sz7 no momento que o evento ocorreu 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
 
-
-
-// gera registro na tabela sz7, para movimentos de contas a pagar, que por algum motivo/problema,
-// nao tenham sido gerados na sz7 no momento que o evento ocorreu
 User Function xCMCPGerInt()
 
 U_CMVSAP25()
@@ -968,6 +1228,18 @@ U_xCM99ATe()
 
 return nil
 
+
+/*
+==============================================================================================================================
+Programa............: getCposSx3
+Autor...............: 
+Data................:
+Descricao / Objetivo: 
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
 
 static function getCposSx3( cTabela , lBrowse )
 	local cRet			:= ""
@@ -995,8 +1267,18 @@ static function getCposSx3( cTabela , lBrowse )
 	next
 return cRet
 
+/*
+==============================================================================================================================
+Programa............: CMVMARC
+Autor...............: 
+Data................:
+Descricao / Objetivo: Função para marcar/desmarcar todos os registros do grid
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
 
-//Função para marcar/desmarcar todos os registros do grid
 Static Function CMVMARC(cMarca,lMarcar)
 Local cAlias  := oBrowse:Alias()
 
@@ -1018,14 +1300,18 @@ Begin Sequence
 End Sequence
 Return .T.
 
+/*
+==============================================================================================================================
+Programa............: ZDupColClick
+Autor...............: A. Carlos
+Data................:09/01/2024
+Descricao / Objetivo: Acao de duplo clique na coluna de marcacao
+Doc. Origem.........: 
+Solicitante.........: 
+Uso.................: CAOA
+==============================================================================================================================
+*/
 
-/*/{Protheus.doc} ZDupColClick
-//Ação de duplo clique na coluna de marcação
-@author A. Carlos
-@since 09/01/2024
-@version  
-@type function
-/*/
 Static Function ZDupColClick()
 	Local cAliasBRW	:= oBrowse:Alias()
     //Local cMarca    := oBrowse:Mark()

@@ -10,7 +10,6 @@ Integracao de Fornecedores com SAP
 user function ZSAPF001( aParam )
 	local oWsdl
 	local cQry			:= ""
-	local aOps			:= {}
 	local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
 	local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
 	local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
@@ -19,24 +18,26 @@ user function ZSAPF001( aParam )
 	local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
 	local cUrl			:= ""//allTrim( superGetMv( "CAOASAP01A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139") )
 	//local cUrl		:= allTrim( superGetMv( "CAOASAP01B"	, , "http://srvtvt05caoa.caoa.com.br:51400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139") )
-	local aHeadOut		:= {}
 	local cHeadRet		:= ""
 	local cAutorizat	:= ""
 	local cTimeIni		:= ""
 	local cTimeFin		:= ""
 	local cTimeProc		:= ""
-	local xPostRet		:= nil
 	local nStatuHttp	:= 0
 	local nTimeOut		:= 120
 	Local nDiasErro 	:= 0
 	Local nDiasAguar 	:= 0
+	local aOps			:= {}
+	local aHeadOut		:= {}
+	local xPostRet		:= nil
 	
-	Local nRecRep := 0
-	Local cEmpJob := ""
-	Local cFilJob := ""
-	
-	private cAliasQry	:= ""
-	private lIsBlind	:= IsBlind() .OR. Type("__LocalDriver") == "U"
+	Local nRecRep 	  := 0
+	Local cEmpJob 	  := ""
+	Local cFilJob 	  := ""
+	Local cHttpError  := ""
+	Local cMsgSoap    := ""
+	private cAliasQry := ""
+	private lIsBlind  := IsBlind() .OR. Type("__LocalDriver") == "U"
 	
 	If !Empty(aParam)
 		If ValType(aParam[1][1]) == "C"
@@ -54,11 +55,17 @@ user function ZSAPF001( aParam )
 		RpcSetType(3)
 		RpcSetEnv( cEmpJob , cFilJob )
 
-		If !LockByName("ZSAPF001")
-			Conout("JOB já em Execução : ZSAPF001 " + DTOC(dDATABASE) + " - " + TIME() )
-			RpcClearEnv()
-			Return
-		EndIf
+			IF nRecRep == 0
+			If !LockByName("ZSAPF001") 
+				Conout("JOB já em Execução : ZSAPF001 " + DTOC(dDATABASE) + " - " + TIME() )
+				RpcClearEnv()
+				Return
+			Else
+				Conout("Conexão realizada com sucesso : ZSAPF001 " + DTOC(dDATABASE) + " - " + TIME() )
+			EndIf
+		ELSE
+			Conout("Conexão realizada com sucesso : ZSAPF001 " + DTOC(dDATABASE) + " - " + TIME() )
+		ENDIF
 	EndIF
 
 	cUser		:= allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
@@ -71,30 +78,17 @@ user function ZSAPF001( aParam )
 	nDiasErro	:= superGetMv( "CAOASAP01C"	, , 3 )  // qtde de dias para reprocessar registros com status de erro
 	nDiasAguar	:= superGetMv( "CAOASAP01D"	, , 3 )  // qtde de dias para reprocessar registros com status de aguardando
 
-	/*
-	cQry := " SELECT R_E_C_N_O_ SA2RECNO	,	A2_FILIAL	,"					+ CRLF
-	cQry += " A2_COD		,	A2_LOJA		,	A2_CGC		,	A2_NOME		,"	+ CRLF
-	cQry += " A2_NREDUZ		,	A2_END		,	A2_NR_END	,	A2_BAIRRO	,"	+ CRLF
-	cQry += " A2_CEP		,	A2_MUN		,	A2_EST		,	A2_TEL		,"	+ CRLF
-	cQry += " A2_DDD		,	A2_FAX		,	A2_EMAIL	,	A2_TIPO		,"	+ CRLF
-	cQry += " A2_INSCR		,	A2_INSCRM"										+ CRLF
-	cQry += " FROM " + RetSqlName("SA2") + " SA2"								+ CRLF
-	cQry += " WHERE"															+ CRLF
-	cQry += "		A2_XFLGSAP	=	'P'"										+ CRLF
-	cQry += "	AND	A2_MSBLQL	<>	'1'"										+ CRLF
-	cQry += "	AND	D_E_L_E_T_	=	' '"										+ CRLF
-	*/
-	
+
 	cQry := "SELECT SZ7.*,SZ7.R_E_C_N_O_ SZ7_RECNO "
-	cQry += "FROM "+RetSqlName("SZ7")+" SZ7 "
-	//cQry += "WHERE (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"') OR (Z7_XSTATUS = 'A' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasAguar)+"' AND Z7_XDTINC < '"+dTos(dDataBase-1)+"')) "
-	cQry += "WHERE (Z7_XSTATUS = 'P' OR (Z7_XSTATUS = 'E' AND Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"')) "
-	//cQry += "WHERE Z7_XSTATUS = 'P' "
-	cQry += "AND Z7_XTABELA = 'SA2' "
-	cQry += "AND D_E_L_E_T_ <> '*' "
+	cQry += "FROM " + RetSqlName("SZ7") + " SZ7 "
+	cQry += "WHERE "
+	cQry += "		SZ7.Z7_XTABELA = 'SA2' "
+	cQry += "	AND SZ7.D_E_L_E_T_ <> '*' "
 	
-	If nRecRep > 0
-		cQry += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep))
+	If nRecRep == 0
+		cQry += "	AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + dTos( dDataBase - nDiasErro ) + "')) "
+	Else
+		cQry += " 	AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E' ) "
 	EndIf
 	
 	cAliasQry := GetNextAlias()
@@ -115,7 +109,7 @@ user function ZSAPF001( aParam )
 		xPostRet	:= httpQuote( cUrl /*<cUrl>*/, "GET" /*<cMethod>*/, /*[cGETParms]*/, /*[cPOSTParms]*/, nTimeOut /*[nTimeOut]*/, aHeadOut /*[aHeadStr]*/, @cHeadRet /*[@cHeaderRet]*/ )
 
 		nStatuHttp	:= 0
-		nStatuHttp	:= httpGetStatus()
+		nStatuHttp	:= httpGetStatus(@cHttpError)
 
 		cTimeFin	:= time()
 		cTimeProc	:= elapTime( cTimeIni, cTimeFin )
@@ -135,11 +129,12 @@ user function ZSAPF001( aParam )
 
 			// Cria o objeto da classe TWsdlManager
 			oWsdl := TWsdlManager():New()
-			oWsdl:bNoCheckPeerCert  := .T.
+
+			oWsdl:bNoCheckPeerCert 	:= .T.
 			oWsdl:lEnableOptAttr	:= .T.	// Habilita no comando SOAP de envio os atributos opcionais.
 			oWsdl:lCheckInput		:= .F.	// Define se vai verificar as ocorrências dos parâmetros de entrada da mensagem SOAP que será enviada, quando essa não for uma mensagem personalizada.
 			oWsdl:lUseNSPrefix		:= .T.	// Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
-
+			oWsdl:nTimeout          := 180
 			// Utilizar SetProxy / SetCredentials dentro da rede Caoa
 			/*oWsdl:SetProxy( cURLProxy, nPortProxy )
 			lOk := oWsdl:GetProxy( cURLProxy, nPortProxy )
@@ -718,11 +713,14 @@ user function ZSAPF001( aParam )
 							cResp											)	// Retorno
 				*/			
 			endif
+		Else
+			U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
 		endif
 		(cAliasQry)->(dbSkip())
 	EndDo
 	
 	IF lIsBlind
+	Conout("Conexão finalizada com sucesso : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
 		RpcClearEnv()
 	Endif	
 	

@@ -28,7 +28,7 @@ Local cAliasSD2 As Character
 aReturn     := aClone(ParamIxb[01])
 cAliasSd2   := ParamIxb[02]
 
-If Upper(Alltrim(FunName())) == "ZFATF019" .And. ValType(lGerPVDev) <> "U" .And. lGerPVDev
+If Upper(Alltrim(FunName())) $ "ZFATF019|ZFATF020" .And. ValType(lGerPVDev) <> "U" .And. lGerPVDev
     Aadd(aReturn ,{ "D1_GERAPV" ,"S"  			        ,Nil})
     Aadd(aReturn ,{ "D1_NUMPV"  ,(cAliasSD2)->D2_PEDIDO ,Nil})
     Aadd(aReturn ,{ "D1_IEMPV"  ,(cAliasSD2)->D2_ITEMPV ,Nil})

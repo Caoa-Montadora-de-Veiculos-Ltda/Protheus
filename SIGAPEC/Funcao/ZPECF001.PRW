@@ -1,6 +1,6 @@
 #Include "PROTHEUS.CH"
 #Include "TOTVS.ch"
-#Include "RWMAKE.ch"
+#Include "RWMAKE.ch"  
 #Include "Colors.ch"
 #Include "Font.ch"
 #Include "HBUTTON.CH"
@@ -46,7 +46,8 @@ User Function ZPECF001()
     Private _cAtv     := Space(01)
     Private _cAtBO    := .T.
     Private _cGrvPr   := .T.
-
+    Private _cTabGara := "N"
+    Private cTabGara := "N"
     Private aPreco    := {}
     Private aRetP     := {}
     Private	aPedIte   := {}
@@ -70,7 +71,8 @@ User Function ZPECF001()
     aAdd( aPergs ,{1,"Tipo Preço         " , cTpPrec ,,,,,00,.T.})
 
     aAdd( aPergs ,{6,"Selecione arquivo " , Caminho ,"@!",,'.T.',80,.T.,cExtens})
-
+  //  aAdd( aPergs ,{1,"Garantia (S/N) "   , _cTabGara,,"PERTENCE('S|N')",,,00,.T.})
+    
     If ParamBox(aPergs, "Parametros ", aRetP, , , , , , , , ,.T.) 
 
         DEFINE MSDIALOG oDlg FROM  96,9 TO 310,592 TITLE OemToAnsi("Busca XLS de Tabela de Preços") PIXEL
@@ -97,7 +99,7 @@ User Function ZPECF001()
         cMoeda   := MV_PAR09
         cTpOper  := MV_PAR10
         cTpPrec  := MV_PAR11
-
+       // cTabGara := MV_PAR13
         If _cTabAtv = "S"
             _cAtv := "1"
         else
@@ -145,8 +147,8 @@ Static Function ImpCadXLS(cArqLog)
     Local nPosTab      := 0 
     Local cAviso       := ""
     Local dHoraAtu     := Time()
+    Local I            := 1
 
-    Private I          := 1
     Private __dDataAtu := Date()
     Private nTotal     := 0
     Private nAtual     := 0
@@ -294,7 +296,7 @@ Static Function ImpCadXLS(cArqLog)
             
                     IF lItem .OR. cItem = "0001" 
 
-                       Grv_DA1N()
+                       Grv_DA1N(i)
 
                     ELSE
                         RecLock("DA1", .F.)
@@ -337,7 +339,7 @@ Static Function ImpCadXLS(cArqLog)
                 DA1->(DbOrderNickName("TABPROD"))
                 If !DA1->(dbSeek(xFilial("DA1")+(aPreco[i][1]+aPreco[i][2])))
 
-                    Grv_DA1N()
+                    Grv_DA1N(i)
 
                 Else
                     RecLock("DA1", .F.)
@@ -458,7 +460,7 @@ Return()
 @project
 @history
 /*/  
-Static Function Grv_DA1N()                 
+Static Function Grv_DA1N(i)                 
 
     RecLock("DA1", .T.)
         DA1->DA1_FILIAL := xFilial("DA1")

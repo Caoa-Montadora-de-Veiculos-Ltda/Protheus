@@ -26,7 +26,6 @@ Historico:
 
 User Function MT089CD()//As variaveis foram carregada com paramixb somente para verificar o conteudo original.
 
-	Local _cEmp  	:= FWCodEmp()
 	Local _aRet 	:= {}
 	
 //PARAMIXB[1] //Condicao que avalia os campos do SFM
@@ -35,7 +34,7 @@ User Function MT089CD()//As variaveis foram carregada com paramixb somente para 
 //PARAMIXB[4] //Conteudo a ser acrescentado no array
 //PARAMIXB[6]  //Tipo de Operação
 
-	If _cEmp == "2010" //Executa o p.e. somente para Anapolis.
+	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 		_aRet := zFMontadora()
     Else
         //Retorna os valores padrões quando Barueri
@@ -230,11 +229,37 @@ Static Function zFBarueri()
 			bAddTes := {||aAdd(aTes[Len(aTes)],AllTrim((cAliasSFM)->FM_DESREF))}//Acrescento campo a ser considerado na TES Inteligente. 
 			
 		EndIf
-	Else
-		bCond   := {||.T.}
-		bSort   := bSort
-		bIRWhile:= {||.T.}
-		bAddTes := {||.T.}
+	ElseIf cTabela == 'SC6' .or. FWIsInCallStack("U_ZGENFTSE")
+		If !Empty(cTabela) .and. (Posicione('SA1' ,1 ,xFilial('SA1') + M->C5_CLIENTE + M->C5_LOJACLI ,'A1_EST' ) $ "CE|SP" .and. lInseProtocolo) /*.And. !(M->VS1_XTPPED) $ '011' */
+				
+			bCond := {|| 	(AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' ) ) == AllTrim((cAliasSFM)->FM_DESREF)  ) .and.;
+							(!Empty((cAliasSFM)->FM_XORIGEM) .and. AllTrim(SB1->B1_ORIGEM ) == AllTrim((cAliasSFM)->FM_XORIGEM)) .or. Empty((cAliasSFM)->FM_XORIGEM) ; 
+					 } 
+			
+			bAddTes := {||aAdd(aTes[Len(aTes)],AllTrim((cAliasSFM)->FM_DESREF))}//Acrescento campo a ser considerado na TES Inteligente. 
+			
+			if cTpOper $ _cTesInt
+				bSort     := {|x,y| x[14] > y[14]} 
+			else
+				bSort     := {|x,y| x[11] > y[11]} 
+			endif 
+			bIRWhile:= {||.T.}
+		Else
+			bCond := {|| (!Empty((cAliasSFM)->FM_XORIGEM) .and. AllTrim(SB1->B1_ORIGEM ) == AllTrim((cAliasSFM)->FM_XORIGEM)) .or. Empty((cAliasSFM)->FM_XORIGEM)  } 
+			
+			bAddTes := {||AADD(aTes[Len(aTes)],(cAliasSFM)->FM_XORIGEM)}//Acrescento campo a ser considerado na TES Inteligente. 
+			
+			if cTpOper $ _cTesInt
+				bSort     := {|x,y| x[14] > y[14]} 
+			else
+				bSort     := {|x,y| x[11] > y[11]} 
+			endif 
+			bIRWhile:= {||.T.}
+		EndIf
+	//	bCond   := {||.T.}
+	//	bSort   := bSort
+	//	bIRWhile:= {||.T.}
+	//	bAddTes := {||.T.}
 	EndIf
 		
 	RestArea(_aArea)

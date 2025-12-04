@@ -1,6 +1,6 @@
 //-------------------------------------------------------------------
 /*/{Protheus.doc}
-
+  
 @description    Efetua a conversao para csv da primeira planilha passada como parametro
 @author         @walterfcarvalho
 @since          16/08/2020
@@ -50,11 +50,12 @@ Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd)
     EndIf
 
     //Testar se existe excel instalado na maquina
-     If ApOleClient("MsExcel") = .F.
+    /*
+    If ApOleClient("MsExcel") = .F.
         ApMsgStop("Não detectei excel instalado na máquina:", cMsgHead)
         Return aRes
     EndIf
-    
+    */
     // Se nao enviar cArq, abre dialogo para escolher o arquivo
     If Empty(cArq) = .T.
   
