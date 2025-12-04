@@ -7,7 +7,7 @@
 //#DEFINE CRLF chr(13) + chr(10)  //final de linha
 
 /*---------------------------------------------------------------------------------------
-{Protheus.doc} ZPCPJ001
+{Protheus.doc} ZPCPJ002
 Rdmake 	JOB Processar Importacao recebida do MES BackFlushu 
 @class    	Nao Informado
 @from       Nao Informado
@@ -1158,7 +1158,7 @@ Private __cTm       := "556"					As Character
 	_cQry +=  CRLF + "						ELSE '2' "
 	_cQry +=  CRLF + "					END	AS WMS, "
 	_cQry +=  CRLF + "					ZI_QTDEMPR, "
-	//GAP490
+	//DAC 30/11/2025 GAP490  Revitalização Pagamento Emprestimo Backflush
 	//_cQry +=  CRLF + "					ZI_QTDPGEM,   "
     //_cQry +=  CRLF + " 		         	( ZI_QTDEMPR - ZI_QTDPGEM ) AS SALDO_PAGAR, "
 	_cQry +=  CRLF + "					SUM( ZI_QTDPGEM ) OVER (ORDER BY ZI_CODPRD) AS ZI_QTDPGEM,   "
@@ -1503,29 +1503,36 @@ Descricao / Objetivo:   Conclui e realiza o preenchimento dos dados de pagamento
 =====================================================================================
 */
 Static Function	zPagSZI(_cDocSD3, _lCtrlWMS, _nQtdPgto, _cProduto, _cLocal)
-Local _lRet 	:= .T.									As Logical
-Local cAliasQry	:= ""									As Character 
-Local _nErro    := 0									As Numeric
-Local _nSaldo 	:= 0									As Numeric
+Local _lRet 											As Logical
+Local cAliasQry		:= ""									As Character 
+Local _nErro    	:= 0									As Numeric
+Local _nSaldo 		:= 0									As Numeric
 Local _nQtdePend	:= 0 									As Numeric
-Local _nRegSD3 	:= 0 									As Numeric
+Local _nRegSD3 		:= 0 									As Numeric
+Local _aStruct		:= {}									As Array
+Local _aSZI			:= {}									As Array		
+Local _nPos 												As Numeric
+Local _nParcial												As Numeric
 
-
-	_nErro := zFinOSWms( _cDocSD3, "207" ) //--No mov de requisicao a SD3 so e gerada apos a finalizacao da OS
-    _lRet  := IIf(_nErro > 0, .F., .T.)
+Begin Sequence 
+	cAliasQry := GetNextAlias()
+	_lRet 		:= .F.  //Inicio com falso
+	_nErro 		:= zFinOSWms( _cDocSD3, "207" ) //--No mov de requisicao a SD3 so e gerada apos a finalizacao da OS
+	//_lRet  := IIf(_nErro > 0, .F., .T.)
+	If _nErro > 0
+		Break 
+	Endif 
  
-	If _lRet .And. AllTrim(SD3->D3_DOC) <> AllTrim(_cDocSD3)
+	If AllTrim(SD3->D3_DOC) <> AllTrim(_cDocSD3)
 		_nRegSD3 := ZPosSD3Doc(_cDocSD3, _cProduto, _cLocal)
-		If _nRegSD3 > 0 
-			SD3->(DbGoto(_nRegSD3))
-		Else 
+		If _nRegSD3 == 0 
 			_cTexto := "Não localizado SD3 para o documento "+_cDocSD3
 			aadd(_aErroPagto, {'zPagSZI', _cTexto})
-			_lret :=  .F.
+			Break 
 		Endif 
-	Endif 
-	If !_lRet
-		Return _lRet
+		If _nRegSD3 > 0 
+			SD3->(DbGoto(_nRegSD3))
+		Endif 
 	Endif 
 		
 	/*  AVALIAR SE ESTARA POSICIONADO NO SD3 E ou se tera que realizar somatoria
@@ -1547,7 +1554,7 @@ Local _nRegSD3 	:= 0 									As Numeric
 			SD3->(DbGoto((_cAlias)->NREGSD3))
 
 	*/
-	cAliasQry := GetNextAlias()
+	//DAC 27/11/2025 GAP490  Revitalização Pagamento Emprestimo Backflush
 	BeginSql Alias cAliasQry
 		SELECT SZI.R_E_C_N_O_ AS RECSZI
 		  FROM %Table:SZI% SZI
@@ -1557,9 +1564,15 @@ Local _nRegSD3 	:= 0 									As Numeric
 		   AND SZI.ZI_STATUS <> '3'
 		   AND SZI.%NotDel%
 	EndSql
+	If (cAliasQry)->( Eof() )
+		_cTexto := "Não localizado dados para pagamento tabela SZI para o documento "+_cDocSD3
+		aadd(_aErroPagto, {'zPagSZI', _cTexto})
+		Break 
+	Endif 
 	_nSaldo 	:= _nQtdPgto			
-	While (cAliasQry)->( !EOF() )
+	While (cAliasQry)->( !Eof() )
 		SZI->( DbGoTo( (cAliasQry)->RECSZI ) )
+		_nParcial 	:= 0 
 		//Abater a diferença
 		_nQtdePend 	:= SZ1->ZI_QTDEMPR - SZI->ZI_QTDPGEM
 		//Caso tenha o saldo menor que a quantidade posso consumir o saldo
@@ -1567,18 +1580,34 @@ Local _nRegSD3 	:= 0 									As Numeric
 			_nQtde 		:= _nSaldo
 			_nSaldo 	:= 0
 			_cStatus	:= "2"	//Pago Parcial
+			_nParcial   := _nSaldo - _nQtde
+			_aSZI		:= {}
+			//Caso seja pagamento com quantidade parcial devo incluir novo registro
+			_aStruct 	:= SZI->(dbStruct())
+			For _nPos := 1 To Len(_aStruct)
+				Aadd( _aSZI, FieldGet(FieldPos(_aStruct[_nPos,1]))) 
+			Next 
 		//Caso o saldo	seja menor ou igaul somente abater a diferença 
 		ElseIf _nQtdePend > 0			//If SZ1->ZI_QTDEMPR	< _nSaldo sentença tanto para menor como para maior  
 			_nQtde 		:= _nQtdePend		//SZ1->ZI_QTDEMPR
 			_nSaldo 	-= _nQtdePend		//SZ1->ZI_QTDEMPR
-			_cStatus	:= "3"	//Pago Parcial
+			_cStatus	:= "3"	//Pago Total
 		//Neste caso se não atualizou por algum motivo
 		ElseIf _nQtdePend == 0			//If SZ1->ZI_QTDEMPR	< _nSaldo sentença tanto para menor como para maior  
 			_nQtde 		:= 0		//SZ1->ZI_QTDEMPR
-			_cStatus	:= "3"	//Pago Parcial
+			_cStatus	:= "3"		//Pago Total
+
+		    //quando for zerado status deve aparecer  encerrado 
+			SZI->(RecLock('SZI', .F. ))
+				SZI->ZI_STATUS		:= _cStatus				//·1=Não Pago;2= Pago Parcial;3=Pago Total			
+			SZI->(MsUnlock())
+			(cAliasQry)->( DbSkip() )
+
 		EndIf
+
+		//Caso seja pagamento com quantidade parcial devo incluir novo registro
 		SZI->(RecLock('SZI', .F. ))
-			SZI->ZI_QTDPGEM	:= ( SZI->ZI_QTDPGEM + _nQtde )
+			SZI->ZI_QTDPGEM		:= _nQtde  //( SZI->ZI_QTDPGEM + _nQtde )  //se parcial sera criado novo registro
 			SZI->ZI_DOCPGEM		:= SD3->D3_DOC
 			SZI->ZI_OPPGEM 		:= SD3->D3_OP
 			SZI->ZI_DATPAG		:= SD3->D3_EMISSAO
@@ -1586,7 +1615,22 @@ Local _nRegSD3 	:= 0 									As Numeric
 			SZI->ZI_STATUS		:= _cStatus				//·1=Não Pago;2= Pago Parcial;3=Pago Total			
 			//Verificar esta em  dois campsos
 			SZI->ZI_SEQD3P		:= SD3->D3_NUMSEQ
+			//Caso tenha parcial fazer ajuste para inclusão de novo registro com a diferença não atendida 
+			If _nParcial > 0 .And. Len(_aSZI) > 0
+				SZI->ZI_QTDEMPR := _nQtde
+			Endif 
 		SZI->(MsUnlock())
+		//Caso ocorreu parcial gravar novo registro  
+		If _nParcial > 0 .And. Len(_aSZI) > 0
+			SZI->(RecLock('SZI', .F. ))
+				For _nPos := 1  To Len(_aSZI)
+					SZI->(FieldPut(_nPos, _aSZI[_nPos]))
+				Next 	
+			SZI->ZI_QTDEMPR := _nParcial
+			SZI->ZI_QTDPGEM	:= 0
+			SZI->(MsUnlock())
+		Endif 
+		//não tendo saldo devo sair 
 		If _nSaldo <= 0
 			Exit
 		EndIf
@@ -1601,6 +1645,8 @@ Local _nRegSD3 	:= 0 									As Numeric
 		EndIf
 		(cAliasQry)->( DbCloseArea() )
 	*/
+	_lRet 	:= .T.
+End Sequence	
 If Select((cAliasQry)) <> 0
     (cAliasQry)->(DbCloseArea())
 	Ferase(cAliasQry+GetDBExtension())
