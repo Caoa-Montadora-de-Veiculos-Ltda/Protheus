@@ -98,9 +98,6 @@ Local _lZera 		:= .T.									As Logical
 Local _cServWMS     := '205'								As Character
 
 Default _cFase := ""
-	***DAC
-	Processa({|| zPagEmpres() }, "Processando Pgto do Emprestimo...", "Aguarde ...." ) 
-
 	DbSelectArea("SB2")
 	//Se o Date() <= MV_ULMES e MV_DBLQMOV ele nao executa nada, nao executa o JOB e manda um e-mail de erro para os responsaveis.
 	If Date() <= _dDataFechEst  
@@ -634,7 +631,7 @@ Private lAutoErrNoFile 	:= .T.  						As Logical	//Variavel de Controle do GetAu
 	If _lRet 
 		// Adiciona o emprestimo no controle de emprestimo.
 		// Altera o Endereco de Destino para itens que controlam WMS na DCF.
-		_lRet := zGrvSZI(_cOp, _cDocSD3, _cProdPai,_lCtrlWMS, (_cAlias)->FILHO_LOCAL )
+		_lRet := zGrvSZI(_cOp, _cDocSD3, _cProdPai,_lCtrlWMS )
 	EndIf
 
 
@@ -778,10 +775,11 @@ Grava os emprestimos.
 @history	GAP490  Revitalização Pagamento Emprestimo Backflush
 			-Criados novos campos para gravação
 /*/
-Static Function	zGrvSZI(_cOp, _cDocSD3, _cProdPai,_lCtrlWMS, cLocal)
+Static Function	zGrvSZI(_cOp, _cDocSD3, _cProdPai,_lCtrlWMS)
 Local _lRet 	:= .T.							As Logical
 Local _cAlias	:= GetNextAlias()				As Character
 Local _nErro    := 0							As Numeric
+
 Begin Sequence
 
 	If _lCtrlWMS
@@ -794,10 +792,13 @@ Begin Sequence
 		Break 
 	Endif 
 
+	/*
+	//Verificar se ira validar quantidade ja existente 
+	//no caso de validar avaliar se ira incluir novos registros, caso sim tera que apagr todos os registros existentes na tabela que possuam quantidade paga 
+
 	If Select( (_cAlias) ) > 0
 		(_cAlias)->(DbCloseArea())
 	EndIf
-
 	BeginSql Alias _cAlias //Define o nome do alias temporário 
 		SELECT SZI.R_E_C_N_O_ AS RECSZI 
 		FROM SZI 
@@ -807,17 +808,16 @@ Begin Sequence
 			AND SZI.ZI_LOCAL 	= %Exp:(_cAlias)->D3_LOCAL 
 			AND SZI.ZI_QTDPGEM	<> 0
 	EndSql
-	//Verificar se ira validar quantidade ja existente 
-	//no caso de validar avaliar se ira incluir novos registros, caso sim tera que apagr todos os registros existentes na tabela que possuam quantidade paga 
 	If (_cAlias)->(!Eof())
 		_lRet := .F. 
 		//Break 
 	Endif 	
+	*/
 
 	If Select( (_cAlias) ) > 0
 		(_cAlias)->(DbCloseArea())
 	EndIf
-/*
+
  	BeginSql Alias _cAlias //Define o nome do alias temporário 
 		SELECT 	ISNULL( SD3.R_E_C_N_O_, 0)  AS  NREGSD3
 		FROM  	%Table:SD3% SD3
@@ -828,17 +828,20 @@ Begin Sequence
 			AND SD3.D3_TM		= %Exp:AllTrim(__cTm)%
 		    ORDER BY SD3.D3_DOC, SD3.D3_COD 
 	EndSql
+	If (_cAlias)->(Eof())
+		Aadd(_aMensErro, "Não localizado Movimentacao com numero de documento "+_cDocSD3)
+		_lRet := .F.
+		Break
+	Endif 
 	(_cAlias)->(DbGotop())
 	While (_cAlias)->(!Eof())
 		SD3->(DbGoto((_cAlias)->NREGSD3))
-*/
 		//GAP490  Novos campos
 		//Gerar os registros individualmente
-
 		SZI->(RecLock('SZI', .T. ))
 			SZI->ZI_FILIAL 		:= FwXFilial("SZI")
 			SZI->ZI_CODPRD 		:= _cProdPai
-			SZI->ZI_LOCAL  		:= cLocal 	//SD3->D3_LOCAL
+			SZI->ZI_LOCAL  		:= SD3->D3_LOCAL
 			SZI->ZI_QTDEMPR		:= SD3->D3_QUANT
 			SZI->ZI_DOCEMPR 	:= _cDocSD3 
 			SZI->ZI_OPEMPR		:= SD3->D3_OP  
@@ -887,7 +890,6 @@ Begin Sequence
 			SZI->(MsUnlock())
 		EndIf
 		*/
-		
 		(_cAlias)->(DbSkip())
 	EndDo
 	(_cAlias)->(DbCloseArea())
@@ -1573,19 +1575,19 @@ Begin Sequence
 		_nQtdePend 	:= SZI->ZI_QTDEMPR - SZI->ZI_QTDPGEM
 		//Caso tenha o saldo menor que a quantidade posso consumir o saldo
 		If _nQtdePend	> _nSaldo  
-			_nQtde 		:= _nSaldo
+			_nQtde 		:= SZI->ZI_QTDPGEM + _nSaldo
 			_nSaldo 	:= 0
 			_cStatus	:= "2"	//Pago Parcial
-			_nParcial   := _nQtdePend - _nQtde
+			_nParcial   := SZI->ZI_QTDEMPR - _nQtde
 			_aSZI		:= {}
 			//Caso seja pagamento com quantidade parcial devo incluir novo registro
 			_aStruct 	:= SZI->(dbStruct())
 			For _nPos := 1 To Len(_aStruct)
-				Aadd( _aSZI, FieldGet(FieldPos(_aStruct[_nPos,1]))) 
+				Aadd( _aSZI, SZI->(FieldGet(FieldPos(_aStruct[_nPos,1])))) 
 			Next 
 		//Caso o saldo	seja menor ou igaul somente abater a diferença 
 		ElseIf _nQtdePend > 0			//If SZI->ZI_QTDEMPR	< _nSaldo sentença tanto para menor como para maior  
-			_nQtde 		:= _nQtdePend		//SZI->ZI_QTDEMPR
+			_nQtde 		:= SZI->ZI_QTDPGEM + _nQtdePend		//SZI->ZI_QTDEMPR
 			_nSaldo 	-= _nQtdePend		//SZI->ZI_QTDEMPR
 			_cStatus	:= "3"	//Pago Total
 		//Neste caso se não atualizou por algum motivo
@@ -1605,20 +1607,20 @@ Begin Sequence
 		SZI->(RecLock('SZI', .F. ))
 			SZI->ZI_QTDPGEM		:= _nQtde  		//( SZI->ZI_QTDPGEM + _nQtde )  //se parcial sera criado novo registro
 			SZI->ZI_DOCPGEM		:= _cDocSD3		//SD3->D3_DOC
-			//SZI->ZI_OPPGEM 		:= SD3->D3_OP
 			SZI->ZI_DATPAG		:= Date()		//SD3->D3_EMISSAO
 			SZI->ZI_HORPAG		:= SubsTr(Time(),1,5)
 			SZI->ZI_STATUS		:= _cStatus				//·1=Não Pago;2= Pago Parcial;3=Pago Total			
 			//Verificar esta em  dois campsos
+			//SZI->ZI_OPPGEM 		:= SD3->D3_OP
 			//SZI->ZI_SEQD3P		:= SD3->D3_NUMSEQ
 			//Caso tenha parcial fazer ajuste para inclusão de novo registro com a diferença não atendida 
 			If _nParcial > 0 .And. Len(_aSZI) > 0
-				SZI->ZI_QTDEMPR := _nQtde
+				SZI->ZI_QTDEMPR := SZI->ZI_QTDPGEM  //_nQtde
 			Endif 
 		SZI->(MsUnlock())
 		//Caso ocorreu parcial gravar novo registro  
 		If _nParcial > 0 .And. Len(_aSZI) > 0
-			SZI->(RecLock('SZI', .F. ))
+			SZI->(RecLock('SZI', .T. ))
 				For _nPos := 1  To Len(_aSZI)
 					SZI->(FieldPut(_nPos, _aSZI[_nPos]))
 				Next 	
