@@ -864,12 +864,18 @@ Begin Sequence
 	cQrySug += "         , QTD_NOV.B2_QATU,QTD_SIM.QTD_QATU, SAIDA_NOV.D2_QTD, SAIDA_SIM.D2_QTD, TRANS_NOV.D1_QUANT, TRANS_SIM.D1_QUANT, INV_45_DIAS.QTD, INV_AEREO.QTD"+ CRLF
     // Adiciona os group by de saida por mes
 	cQrySug += cQryGroup // Adiciona os group by de saida por mes
-	cQrySug += "HAVING ((ROUND( ROUND( (NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0)) / TO_NUMBER('"+_nPeriodo+"'), 3) * TO_NUMBER('"+cCobM+"'), 0)) "				+ CRLF
-    cQrySug += "        - ( NVL(QTD_NOV.B2_QATU,0)+NVL(QTD_SIM.QTD_QATU,0) ) "																							+ CRLF
-    cQrySug += "        - ( GREATEST(NVL(PEDCOM_NOV.C7_QUANT,0) + NVL(PEDCOM_SIM.C7_QUANT,0),0) + NVL(TRANS_NOV.D1_QUANT,0) + NVL(TRANS_SIM.D1_QUANT,0) ) "				+ CRLF
-    cQrySug += "        + ( NVL(PEDVEN_NOV.VS3_QTDITE,0) + NVL(PEDVEN_SIM.VS3_QTDITE,0) ) "																				+ CRLF
-    cQrySug += "		) >= 1 "																																		+ CRLF
-    cQrySug += "ORDER BY "+cOrdem+" DESC "																																+ CRLF
+	cQrySug += "HAVING (( "																																				+ CRLF
+	cQrySug += "        (ROUND( ROUND( (NVL(SAIDA_NOV.D2_QTD,0) + NVL(SAIDA_SIM.D2_QTD,0)) / TO_NUMBER('258'), 3) * TO_NUMBER('178'), 0)) "								+ CRLF
+	cQrySug += "        - ( NVL(QTD_NOV.B2_QATU,0)+NVL(QTD_SIM.QTD_QATU,0) ) "																							+ CRLF
+	cQrySug += "        - ( GREATEST(NVL(PEDCOM_NOV.C7_QUANT,0) + NVL(PEDCOM_SIM.C7_QUANT,0),0) + NVL(TRANS_NOV.D1_QUANT,0) + NVL(TRANS_SIM.D1_QUANT,0) ) "				+ CRLF
+	cQrySug += "        + ( NVL(PEDVEN_NOV.VS3_QTDITE,0) + NVL(PEDVEN_SIM.VS3_QTDITE,0) ) "																				+ CRLF
+	cQrySug += "        ) >= 1 ) " 																																		+ CRLF
+	cQrySug += "        OR " 																																			+ CRLF
+	cQrySug += "        ( ( "																																			+ CRLF
+	cQrySug += "        NVL(MES01.D2_QUANT,0) + NVL(MES02.D2_QUANT,0) + NVL(MES03.D2_QUANT,0) "																			+ CRLF // GAP506 - Se houver movimentacao nos ultimos 3 meses tambem aparece na sugestao de compra, solicitado pelo BI para poder calcular o kanban
+	cQrySug += "        ) >= 1 ) " 																																		+ CRLF
+    // Order By
+	cQrySug += "ORDER BY "+cOrdem+" DESC "																																+ CRLF
 
 	nStatus := TCSqlExec(cQrySug)
 
