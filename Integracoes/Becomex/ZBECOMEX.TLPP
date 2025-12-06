@@ -48,6 +48,10 @@ Default _cEmpFil 	:= ""
 Default _cResp   	:= ""
 
 Begin Sequence
+	//_lDebug := .F. 
+	//If _lDebug 
+	//	_oJson := CarregaTXT()
+	//Endif 
 	_cMsg := "INICIADO FUNCIONALIDADE ZBECOMEX EM " + DtoC(Date()) + " as " + Time() 
 	U_ZGenConOut( _cMsg, "ZBECOMEX" )
 
@@ -485,11 +489,11 @@ Local _aAtribMultiVlr										As Array
 		_cCodProd	:= _aAtribPrd[_nPos]
 		//Conforme passado peças tem o R no inicio da codificação
 		If _lPecas
-			If SubsTr(_cCodProd,1,1) <> "R"
+			If SubsTr(_cCodProd,1,2) <> "R-"
 				Loop
 			Endif 
 		Else 
-			If SubsTr(_cCodProd,1,1) == "R"
+			If SubsTr(_cCodProd,1,2) == "R-"
 				Loop
 			Endif 
 		Endif 
@@ -584,6 +588,8 @@ Return _lRet
 Static function ZWCOMEXLCAtrib(_cCodgoI, _cVersaoAt, _cCodProd, _cNcm, _cAtributo ,_cValor, _cCodPrdComp, _aMsg)
 Local _cAliasTab   	:= GetNextAlias()      					As Character
 Local _aRet        	:= {}                               	As Array	
+Local _cGravaVlr											As Character
+Local _cTipoVar 											As Character	
 //Local _lExisteEKC	:= .F.									As Logical
 
 Begin Sequence
@@ -606,7 +612,7 @@ Begin Sequence
 			AND EKG.EKG_COD_I   = %Exp:_cAtributo% 
 	EndSql
 	If (_cAliasTab)->(Eof()) .Or. (_cAliasTab)->NREGEKG == 0
-		Aadd( _aMsg,"Atributo "+_cAtributo+" não cadastrado  na tabela EKG - Atributos" )
+		Aadd( _aMsg,"Atributo "+_cAtributo+" não cadastrado para o NCM "+_cNcm+" na tabela EKG - Atributos" )
 		Break
 	Endif 	
 
@@ -618,11 +624,13 @@ Begin Sequence
 			Loop
 			//Break
 		Endif 
+		
+		_cTipoVar := Upper(AllTrim(EKG->EKG_FORMA))
 
 		//Não informado 
 		If !Empty((EKG->EKG_CONDTE))  
 			If !Upper(AllTrim(_cValor))  $ Upper(AllTrim(EKG->EKG_CONDIC))
-				Aadd( _aMsg,"Atributo "+_cAtributo+" com valor "+Altrim(EKG->EKG_CONDIC)+" diferente do valor recebido "+_cValor )
+				Aadd( _aMsg,"Atributo "+_cAtributo+" com valor "+AllTrim(EKG->EKG_CONDIC)+" diferente do valor recebido "+_cValor )
 				(_cAliasTab)->(DbSkip())
 			Endif  
 			Loop
@@ -636,9 +644,9 @@ Begin Sequence
 		//Caso esteja preenchido verificar valor na EKH
 		//If !Empty(EKG->EKG_CONDTE) 
 		//Se encontrou e alterou gravo a alteração 
-		If !ZWCOMEXEKH(_cAtributo, _cValor , @_aMsg )
-				//EKG->(DbSkip())
-				//Loop
+		If "LISTA_ESTATICA" $ _cTipoVar .And. !ZWCOMEXEKH(_cAtributo, _cValor , @_aMsg )
+			EKG->(DbSkip())
+			Loop
 				/* 		
 				//ACREDITO QUE NÃO SEJA ESTA VALOR O VALOR SEJA TÃO SOMENTE A EKH_CODDDOM
 				EKG->(RecLock("EKH", .F.))
@@ -655,14 +663,23 @@ Begin Sequence
 		//ElseIf EKG->EKG_FORMA == "TEXTO"	
 		//EndIf                                    	
 		//Gravar EKC
+		//If "BOOLEANO" $ _cTipoVar
+		If Upper(AllTrim(_cValor)) == "FALSE"
+			_cGravaVlr 		:= "2"
+		ElseIf Upper(AllTrim(_cValor)) == "TRUE"
+			_cGravaVlr 		:= "1"
+		Else 
+			_cGravaVlr 		:= _cValor
+		Endif 
 		EKC->(RecLock("EKC", .T.))
 		EKC->EKC_FILIAL := FwXFilial("EKC")
 		EKC->EKC_COD_I  := _cCodgoI	
 		EKC->EKC_CODATR := _cAtributo
-		EKC->EKC_VALOR  := _cValor
+		EKC->EKC_VALOR  := _cGravaVlr
 		EKC->EKC_CONDTE := EKG->EKG_CONDTE
 		EKC->EKC_VERSAO	:= _cVersaoAt
 		EKC->(MsUnlock())
+		Aadd( _aMsg,"Atributo "+_cAtributo+" com valor "+_cValor+" gravado com Sucesso " )
  	 
 		(_cAliasTab)->(DbSkip())
 	Enddo		
@@ -711,7 +728,6 @@ Return _lExisteEKC
 Static Function ZWCOMEXEKH( _cAtributo, _cValor, _aMsg )  
 Local _cAliasPesq   := GetNextAlias()      					As Character
 Local _lAltera 		:= .T.                               	As Logical
-
 	//EKH_FILIAL+EKH_NCM+EKH_COD_I+EKH_CODDDOM   
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporÃ¡rio 
 		SELECT 	NVL(EKH.R_E_C_N_O_,0) NREGEKH
@@ -719,7 +735,7 @@ Local _lAltera 		:= .T.                               	As Logical
 		WHERE 	EKH.%notDel%
 			AND	EKH.EKH_FILIAL 	= %xFilial:EKH% 
 			AND EKH.EKH_COD_I   = %Exp:_cAtributo% 
-			AND EKH.EKH_CODDOM 	= %Exp:AllTrim(_cValor)%
+			AND EKH.EKH_CODDOM 	IN (%Exp:AllTrim(_cValor)%)
 	EndSql
 	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGEKH == 0
 		Aadd( _aMsg,"Atributo "+_cAtributo+" nao localizado tabela EKH, nao sera gravado - Atributos" )
@@ -954,7 +970,7 @@ Default _cEmpFil	:= ""
 			_cFilAtu  := SubsTr( _cEmpFil , _nPosCpo + 1 )
 		Endif
 	Endif 
-
+	
 	//Funcionalidade encontra-se em ZWSRFUN
 	StartJob("U_CAOAGRVM",;
 				GetEnvServer(),;
@@ -1040,3 +1056,377 @@ Alert("A calculadora foi encerrada.")
  
 Return
 */ 
+
+
+
+Static Function CarregaTXT()
+    //somente para validação
+Local _cRet 	:= ZRetTxTFabr()   //ZRetTxTPeca
+Local _oJSRet 	:= JsonObject():New()	
+Local  _cErro 	:= _oJSRet:FromJson(_cRet)
+	If ValType(_cErro) == "C" .And. !Empty(_cErro)
+		FWAlertInfo(OemToAnsi("Não foi possivel ler Json :"+_cErro),OemToAnsi("Atenção"))
+		return .f.
+	Endif
+Return _oJSRet 
+
+	//fim validação
+
+
+Static Function ZRetTxTPeca()
+Local _cTexto := ""
+
+_cTexto += '{'
+_cTexto += '    "totalCount": 3530,'
+_cTexto += '    "items": ['
+_cTexto += '        {'
+_cTexto += '            "seq": 1,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-06-17T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "APARELHO DE RADIOTELECOMANDO, PARA COMANDAR PORTAS DE VEICULOS AUTOMOVEIS DE PASSAGEIROS.",'
+_cTexto += '            "denominacao": "APARELHO DE RADIOTELECOMANDO",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "85269200",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_9241",'
+_cTexto += '                    "valor": "Não se aplica"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_10278",'
+_cTexto += '                    "valor": "false"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_9975",'
+_cTexto += '                    "valor": "3"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_8976",'
+_cTexto += '                    "valor": "Subaru"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "R-88835FL014"'
+_cTexto += '            ]'
+_cTexto += '        },'
+_cTexto += '        {'
+_cTexto += '            "seq": 2,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-06-17T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "APARELHO ELETRICO (LUZ INDICADORA DE MANOBRAS) DE SINALIZACAO VISUAL, DO PISCA ALERTA DE VEICULOS AUTOMOVEIS DE PASSAGEIROS.",'
+_cTexto += '            "denominacao": "APARELHO ELETRICO (LUZ INDICADORA DE MANOBRAS) DE SINALIZACAO VISUAL",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "85122022",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_9765",'
+_cTexto += '                    "valor": "1"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_10125",'
+_cTexto += '                    "valor": "false"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_9241",'
+_cTexto += '                    "valor": "Não se aplica"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_8921",'
+_cTexto += '                    "valor": "VEICULOS AUTOMOVEIS DE PASSAGEIROS."'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_13200",'
+_cTexto += '                    "valor": "04"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_12663",'
+_cTexto += '                    "valor": "99"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_8957",'
+_cTexto += '                    "valor": "R-84101FC010"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_8976",'
+_cTexto += '                    "valor": "Subaru"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_9864",'
+_cTexto += '                    "valor": "2"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "R-84101FC010"'
+_cTexto += '            ]'
+_cTexto += '        },'
+_cTexto += '        {'
+_cTexto += '            "seq": 3,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-06-17T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "CAPA DO TERMINAL DA BATERIA, DE PLASTICO, PARA VEICULOS AUTOMOVEIS DE PASSAGEIROS.",'
+_cTexto += '            "denominacao": "CAPA DO TERMINAL DA BATERIA",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "39269090",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_10036",'
+_cTexto += '                    "valor": "999"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_2307",'
+_cTexto += '                    "valor": "999"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_9010",'
+_cTexto += '                    "valor": "CAPA DO TERMINAL DA BATERIA"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_10810",'
+_cTexto += '                    "valor": "PLASTICO"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_10691",'
+_cTexto += '                    "valor": "false"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_10278",'
+_cTexto += '                    "valor": "false"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_10824",'
+_cTexto += '                    "valor": "SEM BLINDAGEM"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "R-81611YC000"'
+_cTexto += '            ]'
+_cTexto += '        }'
+_cTexto += '    ]'
+_cTexto += '}'
+
+Return _cTexto
+
+
+
+
+
+Static Function ZRetTxTFabr()
+Local _cTexto := ""
+_cTexto += '{'
+_cTexto += '    "totalCount": 3530,'
+_cTexto += '    "items": ['
+_cTexto += '        {'
+_cTexto += '            "seq": 20,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-11-18T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "CÂMERA TRASEIRA PARA USO EM VEÍCULOS AUTOMÓVEIS, APLICADA NA PARTE TRASEIRA E USADA PARA AUXÍLIO EM MANOBRAS COM VISUALIZAÇÃO EM SISTEMA MULTIMÍDIA COM ALIMENTAÇÃO DE 12V.",'
+_cTexto += '            "denominacao": "CAMERA TRASEIRA",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "85258929",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_5840",'
+_cTexto += '                    "valor": "999"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_14545",'
+_cTexto += '                    "valor": "99"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_9764",'
+_cTexto += '                    "valor": "false"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "704000715AA"'
+_cTexto += '            ]'
+_cTexto += '        },'
+_cTexto += '        {'
+_cTexto += '            "seq": 21,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-11-18T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "CÂMERA TRASEIRA PARA USO EM VEÍCULOS AUTOMÓVEIS, APLICADA NA PARTE TRASEIRA E USADA PARA AUXÍLIO EM MANOBRAS COM VISUALIZAÇÃO EM SISTEMA MULTIMÍDIA COM ALIMENTAÇÃO DE 12V.",'
+_cTexto += '            "denominacao": "CAMERA TRASEIRA",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "85258929",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_14545",'
+_cTexto += '                    "valor": "99"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_9764",'
+_cTexto += '                    "valor": "false"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_5840",'
+_cTexto += '                    "valor": "999"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "95760D3700"'
+_cTexto += '            ]'
+_cTexto += '        },'
+_cTexto += '        {'
+_cTexto += '            "seq": 22,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-11-18T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "PARAFUSO FENDA M8X10  DE AÇO LIGA COM CONFORMAÇÃO A FRIO E COM ACABAMENTO SUPERFICIAL GALVANIZAÇÃO",'
+_cTexto += '            "denominacao": "PARAFUSO DA CAPA DO RETROVISOR",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "73181500",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_14545",'
+_cTexto += '                    "valor": "99"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "3030180"'
+_cTexto += '            ]'
+_cTexto += '        },'
+_cTexto += '        {'
+_cTexto += '            "seq": 23,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-11-18T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "SENSOR DE OXIGÊNIO MONTADO NO ESCAPAMENTO DO VEÍCULO RESPONSÁVEL POR LEVAR ATÉ O MÓDULO DE CONTROLE A INFORMAÇÃO DA MISTURA DE COMBUSTÍVEL.",'
+_cTexto += '            "denominacao": "SENSOR DA SONDA LAMBDA",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "90271000",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_2452",'
+_cTexto += '                    "valor": "01"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_13241",'
+_cTexto += '                    "valor": "04"'
+_cTexto += '                },'
+_cTexto += '                {
+_cTexto += '                    "atributo": "ATT_2622",'
+_cTexto += '                    "valor": "02"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "392654A200"'
+_cTexto += '            ]'
+_cTexto += '        },'
+_cTexto += '        {'
+_cTexto += '            "seq": 24,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-11-18T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "SENSOR DE OXIGÊNIO  MONTADO NO ESCAPAMENTO DO VEÍCULO RESPONSÁVEL POR LEVAR ATÉ O MÓDULO DE CONTROLE A INFORMAÇÃO DA MISTURA DE COMBUSTÍVEL.",'
+_cTexto += '            "denominacao": "SENSOR DE OXIGENIO",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "90271000",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_2622",'
+_cTexto += '                    "valor": "02"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_2452",'
+_cTexto += '                    "valor": "01"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_13241",'
+_cTexto += '                    "valor": "04"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "J523611061"'
+_cTexto += '            ]'
+_cTexto += '        },'
+_cTexto += '        {'
+_cTexto += '            "seq": 25,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-11-18T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "SENSOR DE OXIGÊNIO MONTADO NO ESCAPAMENTO DO VEÍCULO RESPONSÁVEL POR LEVAR ATÉ O MÓDULO DE CONTROLE A INFORMAÇÃO DA MISTURA DE COMBUSTÍVEL.",'
+_cTexto += '            "denominacao": "SENSOR NOX",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "90271000",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_2452",'
+_cTexto += '                    "valor": "01"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_13241",'
+_cTexto += '                    "valor": "04"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_2622",'
+_cTexto += '                    "valor": "02"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "296504A100"'
+_cTexto += '            ]'
+_cTexto += '        }'
+_cTexto += '    ]'
+_cTexto += '}'
+
+Return _cTexto
