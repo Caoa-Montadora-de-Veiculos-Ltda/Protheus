@@ -207,9 +207,9 @@ User Function ZF05GENSAP(nOpc)
 Local aArea := {SZ7->(GetArea()),SE2->(GetArea()),SF1->(GetArea()),SF2->(GetArea()),GetArea()}
 Local cQ := ""
 Local aRet := {{},"",{},nOpc}
-Local lSF1 := IIf(CT2->CT2_LP $ "650/655",.T.,.F.)
+Local lSF1 := IIf(CT2->CT2_LP $ "650/655/640/642",.T.,.F.)
 Local lSF2 := IIf(CT2->CT2_LP $ "610/630",.T.,.F.)
-Local lCT2 := IIf(!CT2->CT2_LP $ "610/650/630/655/510/515/513/514/511/512",.T.,.F.) .and. !Subs(CT2->CT2_LP,1,1) == "5"
+Local lCT2 := IIf(!CT2->CT2_LP $ "610/640/642/650/630/655/510/515/513/514/511/512",.T.,.F.) .and. !Subs(CT2->CT2_LP,1,1) == "5"
 Local lSE2 := IIf(CT2->CT2_LP $ "510/515/513/514/511/512",.T.,.F.)
 Local cAliasTrb := GetNextAlias()
 Local lValidGnre := .T.
@@ -985,7 +985,7 @@ User Function ZF13GENSAP(cxFil,cTab,cChave,cSeq,cLoteInc,lEnvCanc,cDocOri,cSerOr
             SZ7->(dbSetOrder(1))
             If SZ7->(dbSeek(cxFil+cLoteInc))
                 //If !Empty(SZ7->Z7_XIDSAP)
-                If SZ7->Z7_XSTATUS == "O" .or. SZ7->Z7_XTABELA == 'SE1'
+                If SZ7->Z7_XSTATUS == "O" .or. (SZ7->Z7_XTABELA == 'SE1' .and. !Empty(SZ7->Z7_XIDSAP))
                     lRet := .T.
                 Else
                     cLotePendente := SZ7->Z7_XLOTE
