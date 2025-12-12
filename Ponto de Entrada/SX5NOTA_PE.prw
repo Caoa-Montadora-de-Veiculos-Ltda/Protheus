@@ -17,6 +17,7 @@ Local _cSerie03 := Alltrim(SuperGetmv("ZCD_FAT003",.F.,"")) //Serie SBR (Barueri
 Local _cSerie04 := Alltrim(SuperGetmv("ZCD_FAT004",.F.,"")) //Serie Nota Normal (Anhanguera)
 Local _cSerie06 := Alltrim(SuperGetmv("ZCD_FAT006",.F.,"")) //Serie Nota Normal (Raposo)
 Local _cSerie08 := Alltrim(SuperGetmv("ZCD_FAT008",.F.,"")) //Serie Nota Normal (SCS)
+Local _cSerie11 := Alltrim(SuperGetmv("ZCD_FAT011",.F.,"")) //Serie Nota Normal (Changan)
 
 /*Cria??o do Parametro na filial MONTADORA com o conteudo 5 */
 Local _cSerie10  := Alltrim(SuperGetmv("ZCD_FAT010",.F.,"5")) // NOTAS DE VENDAS MATRIZ MONTADORA
@@ -52,6 +53,10 @@ If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
                 EndIf
             ElseIf VS1->VS1_XMARCA $ "SBR"
                 If Alltrim(_cChave) == AllTrim(_cSerie03)
+                    _lRet  := .T.
+                EndIf
+            ElseIf VS1->VS1_XMARCA $ "CGN"
+                If Alltrim(_cChave) == AllTrim(_cSerie11)
                     _lRet  := .T.
                 EndIf
             Endif
