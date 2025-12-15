@@ -398,50 +398,6 @@ Static Function ZWSR007ITE( _oJsEnt, cNota, cSerie, cForn, cLoja , _cDeposito, _
 
 Return(_aItens)
 
-/* Descontinuado PEC069
-Static Function zBuscaCd(_cCodProduto)
-
-Local _cRet		:= "RGLOG"
-Local cQry      := '' 
-Local _cAlsSBM 	:= GetNextAlias()  
-
-	If Select(_cAlsSBM) > 0
-		(_cAlsSBM)->(dbCloseArea())
-	EndIf
-
-	cQry := " SELECT BM_CODMAR  FROM "+RetSqlName("SB1")+" SB1 "
-	cQry += " 	INNER JOIN "+RetSqlName("SBM")+" SBM "
-	cQry += " 	ON SBM.BM_FILIAL = SB1.B1_FILIAL "
-	cQry += " 	AND SBM.BM_GRUPO = SB1.B1_GRUPO "
-	cQry += " 	AND SBM.D_E_L_E_T_ = ' ' "
-	cQry += " WHERE SB1.B1_FILIAL = '" + FWxFilial("SB1") +"' "
-	cQry += " AND SB1.B1_COD = '"  + alltrim(_cCodProduto)  + "' "
-	cQry += " AND SB1.D_E_L_E_T_ = ' ' "
-
-	dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQry),_cAlsSBM,.T.,.F.)
-	
-	dbSelectArea(_cAlsSBM)
-	(_cAlsSBM)->(dbGoTop())
-
-    If (_cAlsSBM)->(!EOF())
-
-		If (_cAlsSBM)->BM_CODMAR == "CHE"
-		
-			_cRet := "PREP"
-
-		Else
-			
-			_cRet := "RGLOG"
-
-		EndIf
-
-	EndIf
-
-	(_cAlsSBM)->(dbCloseArea())
-
-Return(_cRet)
-*/
-
 
 Static Function zBuscaInv(_cHawb, _cFornec, _cLjFornec, cNota)
 

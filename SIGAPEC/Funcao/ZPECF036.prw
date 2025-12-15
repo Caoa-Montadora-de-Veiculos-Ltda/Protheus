@@ -745,9 +745,10 @@ Static Function ZPECF036FT(_cPedido, _cPicking, _cNota, _cSerie, _cTitulo, _aReg
 	Local _cPrefBAL 	:= GetNewPar("MV_PREFBAL","BAL")
 	Local _cTipPer     	:= Left(Alltrim(GetNewPar("MV_TIPPER","TP"))+space(3),Len(SE1->E1_TIPO)) // Tipo de Titulo Provisorio
 	Local _aPvlNfs		:= {}
-	Local _cSerieHYU 	:= Alltrim(SuperGetmv("ZCD_FAT001",.F.,"")) //Serie HYU (Barueri)
-	Local _cSerieCHE 	:= Alltrim(SuperGetmv("ZCD_FAT002",.F.,"")) //Serie Che (Barueri)
-	Local _cSerieSBR 	:= Alltrim(SuperGetmv("ZCD_FAT003",.F.,"")) //Serie SBR (Barueri)
+	Local _cSerieHYU 	:= Alltrim(SuperGetmv("ZCD_FAT001",.F.,"")) //Serie HYU (Franco)
+	Local _cSerieCHE 	:= Alltrim(SuperGetmv("ZCD_FAT002",.F.,"")) //Serie Che (Franco)
+	Local _cSerieSBR 	:= Alltrim(SuperGetmv("ZCD_FAT003",.F.,"")) //Serie SBR (Franco)
+	Local _cSerieCGN 	:= Alltrim(SuperGetmv("ZCD_FAT011",.F.,"")) //Serie CGN (Franco)
 	Local _c1DUPNAT     := GetMV("MV_1DUPNAT")
 	Local _nRegVS1   	:= _aRegVS1[1]  //posicionar no primeiro orçamento
 	Local _cNaturezaSA1:= ""
@@ -920,17 +921,6 @@ Static Function ZPECF036FT(_cPedido, _cPicking, _cNota, _cSerie, _cTitulo, _aReg
 		_cSerie := ""
 		
 		//Início - OneGate001 - nova empresa 90 | HMB
-		/*
-		If FWFilial() == "2001" //Barueri CD
-			If VS1->VS1_XMARCA $ "HYU"
-				_cSerie := AllTrim(_cSerieHYU)
-			ElseIf VS1->VS1_XMARCA $ "CHE"
-				_cSerie := AllTrim(_cSerieCHE)
-			ElseIf VS1->VS1_XMARCA $ "SBR"
-				_cSerie := AllTrim(_cSerieSBR)
-			Endif
-		Endif
-		*/
 		If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
 			If VS1->VS1_XMARCA $ "HYU"
 				_cSerie := AllTrim(_cSerieHYU)
@@ -938,6 +928,8 @@ Static Function ZPECF036FT(_cPedido, _cPicking, _cNota, _cSerie, _cTitulo, _aReg
 				_cSerie := AllTrim(_cSerieCHE)
 			ElseIf VS1->VS1_XMARCA $ "SBR"
 				_cSerie := AllTrim(_cSerieSBR)
+			ElseIf VS1->VS1_XMARCA $ "CGN"
+				_cSerie := AllTrim(_cSerieCGN)
 			Endif
 		ElseIF ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | HMB Hyundai
 			_cSerie := AllTrim(_cSerieHYU) //Apenas HYU

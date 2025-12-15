@@ -74,6 +74,12 @@ User Function ZGFEF005()
                         Exit        
                     EndIf
 
+
+                    If VS1->VS1_XMARCA = "CGN"
+                        cCusto := ""    
+                        Exit        
+                    EndIf
+
                 ElseIf cTpDoc = "NFD"
 
                     cPritDf := "FR003"
@@ -104,6 +110,13 @@ User Function ZGFEF005()
                                             //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
                                             lAchou  := .T.
                                             cCusto    := "53290509MA"    
+                                            Exit        
+                                        EndIf
+
+                                        If VS1->VS1_XMARCA = "CGN"
+                                            //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
+                                            lAchou  := .T.
+                                            cCusto    := ""    
                                             Exit        
                                         EndIf
 
@@ -182,6 +195,12 @@ User Function ZGFEF005()
                                                     cCusto    := "53290509MA"    
                                                     Exit
 
+                                                ElseIf SBM->BM_CODMAR = "CGN"
+                                                    //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
+                                                    lAchou  := .T.
+                                                    cCusto    := ""    
+                                                    Exit
+
                                                 EndIf
                                             
                                             EndIf
@@ -250,6 +269,12 @@ User Function ZGFEF005()
                                                 //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
                                                 lAchou  := .T.
                                                 cCusto    := "53290509MA"    
+                                                Exit
+
+                                            ElseIf SBM->BM_CODMAR = "CGN"
+                                                //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
+                                                lAchou  := .T.
+                                                cCusto    := " "    
                                                 Exit
 
                                             EndIf
