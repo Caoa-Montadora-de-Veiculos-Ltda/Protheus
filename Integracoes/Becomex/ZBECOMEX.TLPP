@@ -1,0 +1,1432 @@
+#INCLUDE "RESTFUL.CH"
+#INCLUDE "SPEDNFE.ch"
+#INCLUDE "PROTHEUS.CH"
+#INCLUDE "APWIZARD.CH"
+#INCLUDE "FILEIO.CH"
+#INCLUDE "RPTDEF.CH"
+#INCLUDE "FWPrintSetup.ch"
+#INCLUDE "TOTVS.CH"
+#INCLUDE "PARMTYPE.CH"
+#INCLUDE "TOPCONN.CH"
+#INCLUDE "TBICONN.CH"
+//#DEFINE VBOX       	080
+//#DEFINE HMARGEM    	030
+#define CRLF 		chr(13) + chr(10)
+
+/*/{Protheus.doc} ZBECOMEX
+Serviço de integração Receber Json Becomex 
+@author 	DAC - Denilso  
+@since 		30/10/2025
+@version 	1.0
+@param		nao utilizado
+@type 		User Function
+@client   	CAOA
+@return   	_aMsg - Array com retorno Json código e ocorrencia
+@project 	API Json Becomex 
+			GAP411 -  Projeto DUIMP CAOA
+			https://tdn.totvs.com/display/tec/DecodeUTF8
+			https://jsonformatter.curiousconcept.com/  VERIFICAR SE JSON ESTA CORRETO
+			https://jsonlint.com/?code=   //VALIDAR JSON
+            https://jsoneditoronline.org/#left=local.sowavu  //estrutura do json
+/*/
+Function U_ZBECOMEX( _oJson , _cEmpFil , _cResp, _oJsonRet )
+Local _aMsg 		:= {}										As Array
+Local _aMsgLog		:= {}										As Array
+Local _cMsg 		:= ""										As Character 	
+Local _cHsIni		:= SubsTr( Time(),1,5)						As Character
+Local _dDataIni 	:= Date()									As Date
+
+Local _lRet 		:= .T.										As Logical
+
+Local _nPos 													As Numeric
+
+Private _aRetMsg 												As Array
+Private _aMsgRet 												As Array
+Private _cStatus 	:= ""										As Character
+
+Default _cEmpFil 	:= ""
+Default _cResp   	:= ""
+
+Begin Sequence
+	//_lDebug := .F. 
+	//If _lDebug 
+	//	_oJson := CarregaTXT()
+	//Endif 
+	_cMsg := "INICIADO FUNCIONALIDADE ZBECOMEX EM " + DtoC(Date()) + " as " + Time() 
+	U_ZGenConOut( _cMsg, "ZBECOMEX" )
+
+	_aRetMsg := ZRESTBECMsg()   //Carregar tabela com erros
+	_aMsgRet := {}				//carregar msg de errp
+
+	// Processa o Json
+	If  ZRESTBECVld( @_oJson , _cEmpFil , _cResp )
+		_lRet := .T.
+		//Realiza a consulta
+		If 	ZRESTBECPrc( _oJson , @_oJsonRet, @_aMsgLog ) 
+			//U_ZRETMsgJson("ok","" , _oJsonRet )
+			_aMsg := U_ZSetMsgJson()
+		Else
+			_aMsg := U_ZSetMsgJson()
+		Endif 
+	Endif 
+End Sequence
+IF Len( _aMsg ) == 0	//Prevensão forçar o envia da mensagem para o REST
+	_aMsg := U_ZSetMsgJson()
+EndIf
+If _lRet 
+	_cMsg := ""
+	For _nPos := 1 To Len(_aMsgLog)
+		_cMsg += AllTrim(_aMsgLog[_nPos])+CRLF
+	Next 
+	//Gravar informação no Log de recebimentos
+	ZRESTPRVMonitor(If(_lRet,"1","0"), /*_cTab*/, /*_cDoc*/, /*_cMsgError*/, _dDataIni, _cHsIni, _oJson, _cMsg /*_cMens*/, _cResp, _cEmpFil )
+Endif 
+_cMsg := "FINALIZADO FUNCIONALIDADE ZBECOMEX EM " + DtoC(Date()) + " as " + Time() 
+U_ZGenConOut( _cMsg, "ZBECOMEX" )
+Return _aMsg
+
+
+/*/{Protheus.doc} ZRESTBECVld
+Recebe Json cliente GET 
+@author 	DAC- Denilso
+@since 		09/10/2025
+@version 	1.0
+@param 		oJson
+@type 		function
+@ Obs		Os paremetros de token, empresa e filial serão enviados no cabeçalho reader Json
+/*/
+Static Function ZRESTBECVld( _oJson , _cEmpFil , _cResp )
+Local _cEmpresa													As Character
+Local _cFilAtu													As Character
+Local _lRet														As Logical
+Local _nPos														As numeric
+
+Begin Sequence
+	_cEmpresa	:= ""
+	_cFilAtu	:= ""
+	_lRet		:= .F.
+	_nPos 		:= At( "," , _cEmpFil )
+
+	If _nPos <= 0 
+		U_ZRETMsgJson( "empresa" , "nao informada tag empresa" )
+        Break
+    EndIf
+	
+	_cEmpresa := SubsTr( _cEmpFil , 1 , _nPos - 1 )
+	_cFilAtu  := SubsTr( _cEmpFil , _nPos + 1 )
+
+	If Empty( _cEmpresa )
+		U_ZRETMsgJson( "empresa" , "nao informada tag empresa" )
+        Break
+	Endif
+	
+	If Empty( _cFilAtu )
+		U_ZRETMsgJson( "filial" , "nao informada a filial na tag empresa" )
+        Break
+	Endif
+	
+	//Verifica a existencia empresa, para não ficar retornando erro 5, valida se a tabela esta abertar
+	If Select("SM0") > 0
+		SM0->(DbSetOrder(1))  // M0_CODIGO + M0_CODFIL
+		If !SM0->(DbSeek(_cEmpresa+_cFilAtu))
+			U_ZRETMsgJson( "empresa" , "Dados da empresa inconsistentes" )
+        	Break
+		Endif
+	Endif
+    
+	//Tratar abertura da empresa conforme enviado no parametro
+	If cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilAtu
+    	RpcClearEnv() 
+    	RPCSetType(3) 
+    	If !RpcSetEnv( _cEmpresa , _cFilAtu , , , , GetEnvServer() , { } )
+			U_ZRETMsgJson( "ambiente" , "Nao foi possivel acessar ambiente" )
+        	Break
+		Endif
+	EndIf
+	
+	//Verificar se existe cadastro fornecedor , o Genérico não sendo 
+	SA2->(DbSetOrder(3))  //FILIAL + CGC
+	
+	// Valida os dados do oJson
+	If !SA2->(DbSeek(FWxFilial("SA2")+_cResp))  //.And. _cResp <> STRZero(0,8)  //Deixar passar com tudo zero para validaçoes
+		U_ZRETMsgJson( "responsavel" , "Nao Autorizado, Falta Cadastro" )
+        Break
+	Endif 	
+	
+	_lRet := ValidOJson( @_oJson , )
+	
+End Sequence
+Return _lRet
+
+/*/{Protheus.doc} ZRESTBECPrc
+Receber dados do oJson e Consultar Saldo
+@author DAC- Denilso
+@since 09/10/2025
+@version 1.0
+@param 
+@type function
+/*/
+Static Function ZRESTBECPrc( _oJson , _oJsonRet, _aMsgLog )
+Local _aComex	:= {}										As Array
+Local _aItens												As Array		
+Local _cSeq													As Character
+Local _cNcm													As Character
+Local _cDataRef 											As Character
+Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001")) As Character 	//2020012001
+Local _cEmpFRocha   := SubsTr(_cFilFRocha,2,2)							As Character
+Local _cFilAnapolis := AllTrim(SuperGetMV("CMP_FIL201 ",,"2010022001"))	As Character	//2010022001
+Local _cEmpAnapolis := SubsTr(_cFilAnapolis,2,2)						As Character
+Local _nTotal												As Numeric  
+//Local _nTam													As Numeric
+Local _nPos													As Numeric
+
+Local _lRet													As Logical
+
+Begin Sequence
+	//Função para retorno de códigos, verificar se estas informações estão fornecidas corretamente
+	_nTotal		:= Val(_oJson:GetJsonText("totalCount"))  
+	If _nTotal <= 0 
+		U_ZRETMsgJson( "jsontxt")
+		Break 
+	Endif 
+
+	//_nTam 		:= Len(_oJson["items"])
+	_aItens 	:= _oJson:GetJsonObject('items')  //_oJson["items"]
+	Aadd(_aMsgLog, "Recebido arquivo Json com "+AllTrim(Str(Len(_aItens)))+" Itens " )
+	For _nPos := 1 To Len(_aItens)
+		_cSeq		:= AllTrim(_oJson["items"][_nPos]:GetJsonText("seq"))
+		_cNcm 		:= AllTrim(_oJson["items"][_nPos]:GetJsonText("ncm"))
+		_cDataRef 	:= AllTrim(_oJson["items"][_nPos]:GetJsonText("dataReferencia")) 
+		//Tem que ter a informação de sequencia
+		If Empty(_cSeq)
+			U_ZRETMsgJson( "jsontxt", "Não existe sequencia no Joson tag 'seq' posicao "+StrZero(_nPos,5))
+			Break 
+		Endif   
+
+		//Prepara array que recebera os dados
+		AAdd(_aComex,{	_cSeq,;					//01 -Sequencia
+						_cNcm,;  				//02 -NCM
+						_cDataRef,;				//03 -Data Referencia
+						{},;					//04 -Codigos interno
+						{},;  					//05 -Atributos 
+						{},;					//06 -Atributos Compostos
+						{};						//07 -Atributos Multivalorados
+					})
+
+		If ! ZRESTBECItem( _aItens, _nPos, _oJson , @_aComex )
+			U_ZRETMsgJson( "jsontxt", "Problemas com informação de Atributos "+StrZero(_nPos,5))
+			Break
+		Endif 
+	Next 
+
+	//Para chamar devo ter pelo menos o produto informado
+	//If Len(_aComex[4]) <= 0
+	//	U_ZRETMsgJson( "jsontxt", "Problemas com informação ID Produto para os Atributos não carregado ")
+	//	Break
+	//Endif 
+	//Enviar resposta para quem consumiu a 
+	U_ZRETMsgJson( "ok", /*_cMens*/ )
+	_lRet := .T. 
+
+	StartJob("U_ZWRCOMEX",;
+				GetEnvServer(),;
+				.T.,;
+				_cEmpAnapolis,;					//Empresa posicionada
+				_cFilAnapolis,;					//Filial Posicionada
+				_aComex,;						//Dados para serem gravados
+				_oJson,;						//Json recebido
+				/*_lPecas*/; 					//Indica se processarar peças ou fabrica
+			)
+	Sleep(2000)  //2  segundos
+	StartJob("U_ZWRCOMEX",;
+				GetEnvServer(),;
+				.T.,;
+				_cEmpFRocha,;					//Empresa posicionada
+				_cFilFRocha,;					//Filial Posicionada
+				_aComex,;						//Dados para serem gravados
+				_oJson,;						//Json recebido
+				.T. /*_lPecas*/; 				//Indica se processarar peças ou fabrica 
+			)
+End Sequence 
+Return _lRet
+
+
+//verificar atributos
+Static Function ZRESTBECItem( _aItens, _nPosArr, _oJson , _aComex  )
+Local _lRet 			:= .F. 								As Logical		
+Local _aAtributos 		:= {}								As Array
+Local _aAtribComposto	:= {}								As Array	
+Local _aAtribMultiVlr	:= {}								As Array	
+Local _aCodInt			:= {}								As Array	
+Local _aRet 			:= {}								As Array
+Local _nPosCpo 			:= Len(_aComex)						As Numeric 
+Local _nPos				:= 0								As Numeric
+Begin Sequence
+	//codigo interno
+	_aCodInt := _aItens[_nPosArr]:GetJsonObject("codigosInterno") //_oJson["items",_nPosArr]:GetJsonText("atributos")
+	If ValType(_aCodInt) == "A".And. Len(_aCodInt) > 0
+		_aComex[_nPosCpo,4] := _aCodInt
+	EndIf
+
+	//Atributos
+	_aAtributos := _aItens[_nPosArr]:GetJsonObject("atributos") //_oJson["items",_nPosArr]:GetJsonText("atributos")
+	_aRet := ZRESTBECMntIt(_aAtributos)
+	_aComex[_nPosCpo,5] := _aRet
+
+	//Atirbuto composto
+	_aAtribComposto := _aItens[_nPosArr]:GetJsonObject("atributosCompostos") //_oJson["items",_nPosArr]:GetJsonText("atributos")
+	For _nPos := 1 to Len(_aAtribComposto)
+		_aRet := ZRESTBECMntIt(_aAtribComposto[_nPos]:GetJsonObject("valores"))
+		If Len(_aRet) > 0
+			Aadd(_aRet,_aAtribComposto[1]["atributo"]) //Acrescento o código do roduto do composto
+			Aadd(_aComex[_nPosCpo,6], _aRet)
+		Endif 	
+	Next
+	//Atirbuto Valores
+	_aAtribMultiVlr := _aItens[_nPosArr]:GetJsonObject("atributosMultivalorados") //_oJson["items",_nPosArr]:GetJsonText("atributos")
+	_aRet := ZRESTBECMntIt(_aAtribMultiVlr)
+	_aComex[_nPosCpo,7] := _aRet
+
+	_lRet := .T. 
+End Sequence
+Return _lRet 
+
+
+//Monta atributo dos itens 
+Static Function ZRESTBECMntIt(_aAtributo)
+Local _aRet 	:= {}										As Array
+Local _nPos 												As Numeric
+Local _cAtributo											As Character 	
+Local _cValor 												As Character
+
+Begin Sequence
+	If  Len(_aAtributo) <= 0
+		Break 	
+	Endif 
+
+	For _nPos := 1 To Len(_aAtributo)
+		_cAtributo 	:= _aAtributo[_nPos]:GetJsonText("atributo")
+		_cValor 	:= _aAtributo[_nPos]:GetJsonText("valor")
+		_cJson      := ""  //_aAtributo[_nPos]
+		Aadd(_aRet, { _cAtributo, _cValor, _cJson})
+	Next 
+End Sequence 
+Return _aRet 
+
+//======================================================================================================================
+
+/*/{Protheus.doc} ValidOJson
+Valida os Itens do oJson
+@author DAC- Denilso
+@since 09/10/2025
+@version 1.0
+@param nCode, numeric, descricao
+@param cMsg, characters, descricao
+@type function
+/*/
+Static Function ValidOJson( _oJson , _cTipo )
+Local _lRet		As Logical
+Local _aMens 	As Array
+
+//Tem a função de validar os itens obrigatórios neste caso o vabeçalho ZWSRFUN.PRW
+_aMens	:= U_ZVLDOBRJ( _oJson , _aRetMsg , /*_lItem*/ , /*_lTodos*/ )
+_lRet	:= .T.
+If Len(_aMens) > 0
+  	_aMsgRet 	:= _aMens
+	_lRet		:= .F.	
+Endif
+
+Return _lRet
+
+
+//Prepara msg e código de retorno com informações para validação
+Static Function ZRESTBECMsg()
+Local _aRet As Array
+
+Begin Sequence
+	_aRet := {}
+
+	//			{ Nr Ret , Tags Json	    , Item ,	Obrig ,	Descrição	
+	Aadd(_aRet, { 100   , "ok"			    , .F.  , .F.	, "Processo realizado com sucesso"	} )
+
+	Aadd(_aRet, { 300	, "empresa"	   		, .F.  , .F.   	, "Empresa nao informada"				} )
+	Aadd(_aRet, { 301	, "filial"		   	, .F.  , .F.   	, "Filial nao informada"				} )
+	Aadd(_aRet, { 302	, "token"		   	, .F.  , .F.   	, "Token Invalido"					} )
+	Aadd(_aRet, { 303	, "ambiente"	   	, .F.  , .F.   	, "Nao foi possivel acessar ambiente" } )
+	Aadd(_aRet, { 304	, "responsavel"   	, .F.  , .F.   	, "Não Autorizado"					} )
+
+	Aadd(_aRet, { 400	, "jsontxt"			, .F.  , .F.   	, "O arquivo Json possui inconsistencias"	} )
+
+	Aadd(_aRet, { 500	,"conexao"			, .F.	,.T.	, 	"Problemas relativo a conexão"		})
+
+	Aadd(_aRet, { 600	,"erropad"			, .F.	,.T.	, 	"Nao foi possivel atualizar Cliente"})
+
+End Sequence
+
+Return _aRet
+
+
+
+/*
+{   "totalCount": 1,
+ 		"items": "
+		[ 
+  		{ 
+    		"seq": 1, 
+    		"descricao": "APARELHO D",
+    		"denominacao": "APARELHO",
+    		"cpfCnpjRaiz": "03471344",
+    		"situacao": "ATIVADO",
+    		"modalidade": "IMPORTACA",
+    		"ncm": "85269200", 
+    		"versao": "0", 
+    		"dataReferencia": "2025-",
+    		"atributos": [ 
+      								{ 
+        								"atributo": "ATT_924",
+        								"valor": "Não se apl"
+      									},
+      								{ 
+        								"atributo": "ATT_102",
+        								"valor": "false" 
+      								}, 
+      								{ 
+        								"atributo": "ATT_997",
+        								"valor": "3"
+      								}, 
+      								{ 
+        								"atributo": "ATT_897",
+        								"valor": "Subaru" 
+      								} 
+    								], 
+    		"codigosInterno": [ 
+      											"R-88835FL014" 
+    											] 
+  		} 
+		] 
+} 
+
+
+*/
+
+//Função para processar dados 
+Function U_ZWRCOMEX( _cCodEmp,	_cCodFil, _aComex, _oJson, _lPecas)
+Local _lJob			:= IsBlind()						As Logical
+Local _aMsg 		:= {}								As Array
+Local _nPos												As Numeric
+Local _dDataIni		:= Date()							As Date
+Local _cHsIni 		:= SubsTr(Time(),1,5)				As Character
+Local _cMsg  		:= ""
+Local _cResp 		:=  "ZWRCOMEX"
+Local _cEmpFil  	:= _cCodEmp+","+_cCodFil
+
+Default _cCodEmp	:= "" 
+Default _cCodFil 	:= ""
+Default _lPecas 	:= .F. 
+
+	//se For pro JOB	
+	If _lJob
+		//Quando for job tem que ter a empresa, caso não tenha irei gravar diretamente na empresa 01 para a filial Anapolis  
+		If Empty(_cCodEmp) .And. Type("cEmpAnt") <> "C"
+			If Select("SM0") > 0
+				SM0->(DbSetOrder(1))  // M0_CODIGO + M0_CODFIL
+				SM0->(DbGotop())
+				_cCodEmp 	:= SM0->M0_CODIGO
+				_cCodFil  	:= SM0->M0_CODFIL
+			Else 
+				_cCodEmp 	:= '01'
+				_cCodFil  	:= _cFilMat
+			Endif
+			RpcSetType(3)
+			RpcSetEnv( _cCodEmp, _cCodFil )
+		Else 
+			If Type("cEmpAnt") <> "C" .or. Type("_cCodFil") <> "C" .or. cEmpAnt <> _cCodEmp .or. (!Empty(_cCodFil) .And. cFilAnt <> _cCodFil)
+				RpcClearEnv() 
+				RPCSetType(3) 
+				RpcSetEnv(_cCodEmp,_cCodFil,,,,GetEnvServer(),{ })
+			EndIf
+		EndIf
+	Endif	
+
+	For _nPos := 1 To Len(_aComex)
+		//Chamar rotina que grava os dados
+		ZWRCOMEXGAtrib( _aComex[_nPos], _lPecas, @_aMsg )
+	Next 	
+
+	If Len(_aMsg) > 0
+		//Enviar e-mail com as ocorrências
+		ZEnviaEmail(_aMsg, _lPecas)
+		//Gravar informação no Log de recebimentos
+		ZRESTPRVMonitor("1", /*_cTab*/, /*_cDoc*/, /*_cMsgError*/, _dDataIni, _cHsIni, _oJson, _cMsg /*_cMens*/, _cResp, _cEmpFil, _lPecas )
+
+	Endif 
+Return Nil 
+
+
+Static Function ZWRCOMEXGAtrib( _aAtributos, _lPecas, _aMsg )
+Local _nPos													As Numeric
+Local _nCount												As Numeric
+Local _cSeq													As Character
+Local _cNcm													As Character
+Local _cDataRef 											As Character
+Local _cCodProd												As Character
+Local _cCodPrdComp											As Character
+Local _aAtribPrd 											As Array
+Local _aAtributo 											As Array
+Local _aAtribComposto										As Array
+Local _aAtribMultiVlr										As Array
+
+	_cSeq			:= _aAtributos[1] 	//Sequencia
+	_cNcm 			:= _aAtributos[2] 	//NCM
+	_cDataRef 		:= _aAtributos[3] 	//Data Referencia
+	_aAtribPrd 		:= _aAtributos[4] 	//Codigo interno	
+	_aAtributo		:= _aAtributos[5] 	//Atributos
+	_aAtribComposto	:= _aAtributos[6] 	//Atributos Compostos
+	_aAtribMultiVlr	:= _aAtributos[7] 	//A
+	_cCodPrdComp 	:= ""				//codigo produto composto
+	
+	For _nPos := 1 To Len(_aAtribPrd)
+		_cCodProd	:= _aAtribPrd[_nPos]
+		//Conforme passado peças tem o R no inicio da codificação
+		If _lPecas
+			If SubsTr(_cCodProd,1,2) <> "R-"
+				Loop
+			Endif 
+		Else 
+			If SubsTr(_cCodProd,1,2) == "R-"
+				Loop
+			Endif 
+		Endif 
+		AAdd( _aMsg, "* Validando Produto: "+_cCodProd+" NCM: "+_cNcm +" para Atributos" )                                                                                           
+		If Len(_aAtributo) > 0
+			//Avaliar, Gravar Atributos
+			ZWCOMEXAt1( _cNcm, _cCodProd, _aAtributo, _cCodPrdComp, _lPecas, @_aMsg )
+		Endif
+		//Composto
+		If Len(_aAtribComposto) > 0  
+			For _nCount := 1 To Len(_aAtribComposto)
+				If Len(_aAtribComposto[_nCount]) >= 4
+					_cCodPrdComp := _aAtribComposto[_nCount,4]
+				Endif 
+				//Avaliar, Gravar Atributos
+				ZWCOMEXAt1( _cNcm, _cCodProd, _aAtribComposto[_nCount], _cCodPrdComp, _lPecas, @_aMsg )
+			Next _nCount	
+		Endif
+
+		AAdd( _aMsg, "* Final Validacao Produto: "+_cCodProd+" NCM: "+_cNcm )                                                                                           
+
+		/*
+		If Len(_aAtribComposto) > 0
+			//Gravar Atributos Compostos
+			ZWRCOMEXGAttComp( _cNcm, _aAtribPrd[_nPos], _aAtribComposto )	
+		Endif
+		If Len(_aAtribMultiVlr) > 0	
+			//Gravar Atributos Multivalorados
+			ZWRCOMEXGAttMulti( _cNcm, _aAtribPrd[_nPos], _aAtribMultiVlr )		
+		Endif
+		*/	
+	Next 
+Return Nil 
+
+
+
+//Recebe Atributo comum
+Static Function ZWCOMEXAt1( _cNcm, _cCodProd, _aAtributo, _cCodPrdComp, _lPecas, _aMsg )
+Local _lRet			:= .T.									As Logical
+Local _aRet 		:= {}									As Array
+Local _cAliasPesq   := GetNextAlias()      					As Character
+local _cCodgoI  	:= ""                               	As Character
+Local _cAtributo											As Character
+Local _cValor												As Character
+Local _cVersaoAt											As Character
+Local _nPos													As Numeric 
+
+Default _cNcm		:= ""
+Default _cCodProd	:= ""
+Default _aAtributo	:= {}
+Default _cCodPrdComp:= ""	
+Default _aMsg		:= {}
+
+Begin Sequence
+	//Verificar se existe Catalogo
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporÃ¡rio 
+		SELECT 	NVL(EK9.R_E_C_N_O_,0) NREGEK9
+		FROM  %Table:EK9% EK9 
+		WHERE EK9.%notDel%	
+			AND EK9.EK9_FILIAL 	= %xFilial:EK9% 
+			AND EK9.EK9_PRDREF  = %Exp:_cCodProd% 
+			AND EK9.EK9_NCM   	= %Exp:_cNcm%
+	EndSql
+	//		AND EK9_STATUS  	= '1'
+	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGEK9 == 0
+		Aadd( _aMsg,"Produto não cadastrado  na tabela EK9 - Catalogo de Produtos" )
+		Break 
+	Endif 	
+	EK9->(DbGoto((_cAliasPesq)->NREGEK9))
+	_cCodgoI 	:= EK9->EK9_COD_I
+	_cVersaoAt	:= EK9->EK9_VATUAL
+	For _nPos := 1 To Len(_aAtributo)
+		_cAtributo 	:= _aAtributo[_nPos,1]
+		_cValor 	:= If(AllTrim(_aAtributo[_nPos,2])== "null","", _aAtributo[_nPos,2])
+		//AAdd( _aMsg, "Validando Atributo: "+_cAtributo )                                                                                           
+		//Verifica Atributos
+		_aRet := ZWCOMEXLCAtrib( _cCodgoI, _cVersaoAt, _cCodProd, _cNcm, _cAtributo, _cValor, _cCodPrdComp, @_aMsg )
+		//If Len(_aRet) <= 0
+		//	_lRet := .F.    	//Não abortar confinuar a avalição 
+		//	//Loop
+		//EndIf
+	Next _nPos	
+End Sequence
+
+If Select(_cAliasPesq) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif  
+Return _lRet 
+
+//Localizar se esta Cadastrado Atributo
+Static function ZWCOMEXLCAtrib(_cCodgoI, _cVersaoAt, _cCodProd, _cNcm, _cAtributo ,_cValor, _cCodPrdComp, _aMsg)
+Local _cAliasTab   	:= GetNextAlias()      					As Character
+Local _aRet        	:= {}                               	As Array	
+Local _cGravaVlr											As Character
+Local _cTipoVar 											As Character	
+//Local _lExisteEKC	:= .F.									As Logical
+
+Begin Sequence
+	//EK9 Catalogo de Produtos
+	//EKA CATALOGO DE PRODUTOS(DETALHE)
+	//EKB Cadastro de Fabricantes       
+	//EKC Atributos    
+	//EKG Cadastro de Atributos   
+	//EKH Dominio dos atributos 
+	//EK9_WTQTUVV: 1=Importacao;2=Exportacao             
+
+	//Cadastro de Atributos         
+	//NAO VALIDOU CONDTE Atributo Principal  o esmo não vem na lista
+	BeginSql Alias _cAliasTab //Define o nome do alias temporÃ¡rio 
+		SELECT 	NVL(EKG.R_E_C_N_O_,0) NREGEKG
+		FROM  %Table:EKG% EKG 
+		WHERE 	EKG.%notDel%
+			AND	EKG.EKG_FILIAL 	= %xFilial:EKG% 
+			AND EKG.EKG_NCM 	= %Exp:_cNcm%
+			AND EKG.EKG_COD_I   = %Exp:_cAtributo% 
+	EndSql
+	If (_cAliasTab)->(Eof()) .Or. (_cAliasTab)->NREGEKG == 0
+		Aadd( _aMsg,"Atributo "+_cAtributo+" não cadastrado para o NCM "+_cNcm+" na tabela EKG - Atributos" )
+		Break
+	Endif 	
+
+	While (_cAliasTab)->(!Eof()) 
+		EKG->(DbGoto((_cAliasTab)->NREGEKG))
+		If EKG->EKG_MSBLQL == "1"
+			Aadd( _aMsg,"Atributo "+_cAtributo+" encontra-se bloqueado para alteração na tabela EKG - Atributos" )
+			(_cAliasTab)->(DbSkip())
+			Loop
+			//Break
+		Endif 
+		
+		_cTipoVar := Upper(AllTrim(EKG->EKG_FORMA))
+
+		//Não informado 
+		If !Empty((EKG->EKG_CONDTE))  
+			If !Upper(AllTrim(_cValor))  $ Upper(AllTrim(EKG->EKG_CONDIC))
+				Aadd( _aMsg,"Atributo "+_cAtributo+" com valor "+AllTrim(EKG->EKG_CONDIC)+" diferente do valor recebido "+_cValor )
+				(_cAliasTab)->(DbSkip())
+			Endif  
+			Loop
+			//If EKG->(RecLock("EKG", .F.))
+				//EKG->EKG_CONDIC := AllTrim(_cValor)
+			//	EKG->(MsUnlock())
+			//Endif 
+		Endif
+
+		//Aadd( _aRet, {_cCodgoI, _cAtributo, EKG->EKG_FORMA, EKG->EKG_MODALI, EKG->EKG_OBRIGA, EKG->EKG_CONDTE, EKG->EKG_CONDIC, EKG->EKG_MULTVA} )
+		//Caso esteja preenchido verificar valor na EKH
+		//If !Empty(EKG->EKG_CONDTE) 
+		//Se encontrou e alterou gravo a alteração 
+		If "LISTA_ESTATICA" $ _cTipoVar .And. !ZWCOMEXEKH(_cAtributo, _cValor , @_aMsg )
+			EKG->(DbSkip())
+			Loop
+				/* 		
+				//ACREDITO QUE NÃO SEJA ESTA VALOR O VALOR SEJA TÃO SOMENTE A EKH_CODDDOM
+				EKG->(RecLock("EKH", .F.))
+				EKG->EKG_VALOR := _cValorCond
+				EKG->(MsUnlock())
+				*/
+		Endif
+		//caso exita EKC sair
+		If ZWCOMEEKC(_cCodgoI, _cVersaoAt, _cAtributo, EKG->EKG_CONDTE,  @_aMsg)
+			Break 
+		Endif  
+
+		//If EKG->EKG_FORMA == "BOOLEANO" .And. !Empty(_cValor)
+		//ElseIf EKG->EKG_FORMA == "TEXTO"	
+		//EndIf                                    	
+		//Gravar EKC
+		//If "BOOLEANO" $ _cTipoVar
+		If Upper(AllTrim(_cValor)) == "FALSE"
+			_cGravaVlr 		:= "2"
+		ElseIf Upper(AllTrim(_cValor)) == "TRUE"
+			_cGravaVlr 		:= "1"
+		Else 
+			_cGravaVlr 		:= _cValor
+		Endif 
+		EKC->(RecLock("EKC", .T.))
+		EKC->EKC_FILIAL := FwXFilial("EKC")
+		EKC->EKC_COD_I  := _cCodgoI	
+		EKC->EKC_CODATR := _cAtributo
+		EKC->EKC_VALOR  := _cGravaVlr
+		EKC->EKC_CONDTE := EKG->EKG_CONDTE
+		EKC->EKC_VERSAO	:= _cVersaoAt
+		EKC->(MsUnlock())
+		Aadd( _aMsg,"Atributo "+_cAtributo+" com valor "+_cValor+" gravado com Sucesso " )
+ 	 
+		(_cAliasTab)->(DbSkip())
+	Enddo		
+
+	//Validar Atributos
+	//indica se é Obrigatório EKG_OBRIGA 
+	//indica formato EKG_FORMATO forma de preenchimento 
+	//indica EKG_CONDIC condição {"operador":"==","valor":"true"} avaliar se é a alteração da informação pertinente ao ncm
+	//Quando lista static é gravado na tabela EKH   //chave EKH_NCM + EKH_COD_I + EKH_CODDDOM 
+	//quando texto observa campo EKG_ORIENT 
+
+	//Retornar 
+End Sequence
+If Select(_cAliasTab) <> 0
+	(_cAliasTab)->(DbCloseArea())
+	Ferase(_cAliasTab+GetDBExtension())
+Endif  
+Return _aRet
+
+
+//Localizar se esta Cadastrado Atributo
+Static function ZWCOMEEKC(_cCodgoI, _cVersaoAt, _cAtributo, _cCondTe, _aMsg)
+Local _cAliasTab   	:= GetNextAlias()      					As Character
+Local _lExisteEKC	:= .F.									As Logical
+	//Localizar se esta Cadastrado Atributo NA EKC caso esteja não continuar 
+	BeginSql Alias _cAliasTab //Define o nome do alias temporÃ¡rio 
+		SELECT 	NVL(EKC.R_E_C_N_O_,0) NREGEKC
+		FROM  %Table:EKC% EKC 
+		WHERE 	EKC.%notDel%
+			AND	EKC.EKC_FILIAL 	= %xFilial:EKC% 
+			AND EKC.EKC_COD_I 	= %Exp:_cCodgoI%
+			AND EKC.EKC_CODATR 	= %Exp:_cAtributo%
+			AND EKC.EKC_CONDTE  = %Exp:_cCondTe%	
+			AND EKC.EKC_VERSAO  = %Exp:_cVersaoAt%
+	EndSql
+	If (_cAliasTab)->(!Eof()) .And. (_cAliasTab)->NREGEKC > 0
+		Aadd( _aMsg,"Atributo "+_cAtributo+If(!Empty(_cCondTe)," com condicao "+_cCondTe,"")+" ja cadastrado  na tabela EKC - Atributos" )
+		_lExisteEKC := .T. 
+	Endif
+
+Return _lExisteEKC
+
+
+
+//localizar itens quando for lista  
+Static Function ZWCOMEXEKH( _cAtributo, _cValor, _aMsg )  
+Local _cAliasPesq   := GetNextAlias()      					As Character
+Local _lAltera 		:= .T.                               	As Logical
+	//EKH_FILIAL+EKH_NCM+EKH_COD_I+EKH_CODDDOM   
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporÃ¡rio 
+		SELECT 	NVL(EKH.R_E_C_N_O_,0) NREGEKH
+		FROM  %Table:EKH% EKH 
+		WHERE 	EKH.%notDel%
+			AND	EKH.EKH_FILIAL 	= %xFilial:EKH% 
+			AND EKH.EKH_COD_I   = %Exp:_cAtributo% 
+			AND EKH.EKH_CODDOM 	IN (%Exp:AllTrim(_cValor)%)
+	EndSql
+	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGEKH == 0
+		Aadd( _aMsg,"Atributo "+_cAtributo+" nao localizado tabela EKH, nao sera gravado - Atributos" )
+		//{"operador":"==","valor":"true"}  
+		/*EKH->(DbGoto(NREGEKH))
+		//ACREDITO QUE NÃO SEJA ESTA VALOR O VALOR SEJA TÃO SOMENTE A EKH_CODDDOM
+		If AllTrim( EKH->EKH_DESCRE) <> AllTrim(_cValorCond) 
+			EKH->(RecLock("EKC", .T.))
+			EKH->EKH_DESCRE := _cValorCond
+			EKH->(MsUnlock())
+		Endif
+		*/ 
+		_lAltera := .F.
+	Endif 
+If Select(_cAliasPesq) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif  
+Return _lAltera
+
+
+
+//Enviar E-mail de aviso de problemas na validação
+Static Function ZEnviaEmail( _aMsg, _lPecas )
+Local _cAssunto	:= OemTOAnsi("CAOA - Integração Atributos NCM - Problemas na Validação")	As Character
+Local _cTitulo	:= OemTOAnsi("Foram recebidos registros para validação dos Atributos NCM conforme relação abaixo: ")														As Character
+	ZBECOMEXEM( _aMsg, _cAssunto, _cTitulo, /*_cEmails*/, /*_cEMailCopia*/, /*_aAnexos*/, /*lSchedule*/, _lPecas)
+Return Nil 
+
+/*
+=====================================================================================
+Programa.:              ZBECOMEXEM
+@param 					_aMens   	= Mensagens de erro 
+						_cAssunto   = Assunto do e-mail 
+						_cEmails    = Destinatário do e-mail 
+						_cEMailCopia= Destinatarios em cópia 
+						_aAnexos 	= Localização e nome do arquivo anexo 
+						_cRotina    = Rotina que chamou o processo
+						lSchedule	= Esta rodando em job se verdadeiro não emitira msg em tela
+Autor....:              CAOA - DAC Denilso 
+Data.....:              10/07/2020
+Descricao / Objetivo:   Funcao para processar o envio das notificacoes
+Doc. Origem:            GAP COM027
+Solicitante:            Compras
+Uso......:              ZCOLF001
+Obs......:
+
+=====================================================================================
+*/
+Static Function ZBECOMEXEM(_aMsg, _cAssunto, _cTitulo, _cEmails, _cEMailCopia, _aAnexos,  lSchedule, _lPecas)
+Local _cTexto   		:= ""																			As Character
+Local _cEmailDest 		:= ""																			As Character
+Local _lMsgOK			:= .T.																			As Logical
+Local _lMsgErro			:= .F.																			As Logical		
+Local _cObsMail			:= ""																			As Character
+Local _cReplyTo			:= ""																			As Character										
+//Local _cCorItem			:= "FFFFFF"																		As Character	
+Local _lEnvia			:= .T.																			As Logical
+Local _cHtml			:= ""																			As Character
+//Local _cLogo  			:= 'https://tinyurl.com/logocaoa'												As Character	
+Local _cNomeUsu 		:= "RECEBIMENTO API BECOMEX[ZBECOMEX]"  										As Character //Upper(FwGetUserName(RetCodUsr())) //Retorna o nome completo do usuário  __cUserId
+Local _cCodUsu			:= "BECOMEX"																	As Character				//RetCodUsr()														
+Local _cRotina			:= "ZNECOMEX"																	As Character
+Local _nPos																								As Numeric	
+
+Default _aMsg			:= {}																				
+Default _cAssunto		:= OemTOAnsi("CAOA - Integração Atributos NCM - Processo de Recebimento e  Validação")	
+Default _cTitulo		:= OemTOAnsi("CAOA - Integração Atributos NCM - Processo de Recebimento e  Validação") 																	
+Default _cEmails 		:= AllTrim(SuperGetMV("EIC_EMATRI",,"denilso.carvalho@caoa.com.br,")) 			 	
+Default _cEMailCopia	:= ""																				
+Default _aAnexos		:= {}																			
+Default _lSchedule   	:= IsBlind()																	
+
+Begin Sequence
+	_lMsgErro	:= IF( _lSchedule == .F., .T. , .F. )
+	_cTitulo	:= "Processo de importação NCM Atributos [ZBECOMEXEM] Informações/Erros "+If(_lPecas," - PECAS"," - FABRICA")
+	If Empty(_cEmails)
+		_cTexto := "**** Erros referente ao processo de importação Retorno Picking função [ZPECF036] não possui e-mail cadastrado no SX5 Tabela 2E ****"
+		_cTexto += "     Os mesmos serão gravados no log do Sistema conforme informações abaixo"
+		U_ZGenConOut( _cTexto, "ZBECOMEX" )
+		For _nPos := 1 To Len(_aMsg)
+			U_ZGenConOut( _aMsg[_nPos])
+		Next
+		Break
+	EndIf
+
+	_cEmailDest := _cEmails
+
+  	//Monta o corpo do e-Mail que será enviado
+    _cHtml := ''
+    _cHtml += ' <html>' + CRLF
+    _cHtml += ' <head>' + CRLF
+    _cHtml += '     <title>' + _cTitulo + '</title>' + CRLF
+    _cHtml += ' </head>' + CRLF
+    _cHtml += ' <body>' + CRLF
+    _cHtml += '     <center><h1>' + _cTitulo + '</h1></center>' + CRLF
+    _cHtml += '     Em '+DtoC(Date())+' Foram recebidos registros processo DUIMP Protheus, abaixo os detalhes do Processo: <br>' + CRLF
+    _cHtml += '     <br>' + CRLF
+    _cHtml += '     <b>Usuario:</b> ' 				+   Alltrim(_cCodUsu)+"-"+Alltrim(_cNomeUsu)  + '<br>' + CRLF
+    _cHtml += '     <br>' + CRLF
+    _cHtml += '     <br>' + CRLF
+    _cHtml += '     <b>Log Processamento:</b> <br>' + CRLF
+    _cHtml += '     <br>' + CRLF
+	For _nPos := 1 To Len(_aMsg)
+    	_cHtml += '     <b></b> ' +   Alltrim(_aMsg[_nPos])+ '<br>' + CRLF
+	Next
+    _cHtml += '     <b>Final Processamento:</b> <br>' + CRLF
+    _cHtml += '     <br>' + CRLF
+    _cHtml += '     <br>' + CRLF
+    _cHtml += '     --<br>' + CRLF
+    _cHtml += '     <font size="1">e-Mail gerado automaticamente pelo Protheus - ' + dToC(Date()) + ' - ' + Time() + ' rotina '+FunName()+'</font><br>' + CRLF
+    _cHtml += ' </body>' + CRLF
+    _cHtml += ' </html>' + CRLF
+
+	If _lSchedule
+		_lEnvia := U_ZGENMAIL(_cEmailDest, _cEMailCopia, _cAssunto, _cHtml, _aAnexos, _lMsgErro, _lMsgOK, _cRotina, _cObsMail, _cReplyTo)
+	Else
+		MsgRun("Enviando e-mail de notificação. Aguarde!!!","CAOA",{|| _lEnvia := U_ZGENMAIL(_cEmailDest, _cEMailCopia, _cAssunto, _cHtml, _aAnexos, _lMsgErro, _lMsgOK, _cRotina, _cObsMail, _cReplyTo) })
+	EndIf
+
+	If !_lEnvia
+		_cTexto := "**** [ ZPCPF11EM ] - E-mail não enviado por problemas no envio função ZBECOMEX - Solicitar apoio do administrador! (Totvs Integração RETORNO PICKING) ****"
+		If !lSchedule
+			ApMsgInfo(_cTexto,"ERRO EMAIL")
+		EndIf
+		U_ZGenConOut( _cTexto, "ZBECOMEX" )
+	EndIf
+End Sequence
+Return nil
+
+
+
+
+/*
+=====================================================================================
+Programa.:              ZRESTPRVMonitor
+@param 					_cStatus   	= Status que será gerado no SZ1 1-OK 2-Divergência 
+						_cTab		= Tabela principal que esta sendo gravada na integração
+						_cDoc   	= Numero do Documento a ser gravado, ja contém a série 
+						_cErro    	= mensagem a ser gravada podendo ser de erro e ou exito 
+						_dDataIni	= data inicial da importação 
+						_cHsIni 	= hora inicial da importação 
+						_cJson    	= Json para importação
+						_nErro		= numero de retorno que ocasionou erro e ou exito
+Autor....:              CAOA - DAC Denilso 
+Data		            14/11/2022
+Descricao / Objetivo	Funcionalidade que efetuara a gravação de dados no monitor 
+Doc. Origem            	PEC020 - Monitor de Integrações WIS
+Solicitante            	CAOA
+Uso              		ZWSR012
+Obs                     Para executar esta função é necessário ter cadastro na tabela SZ2 com dódigo relativo a variavel _cProcesso abaixo
+                        Caso seja necessário também envio de e-mail cadatrar inofrmações na tabela SZ3
+@menu       			Nao Informado
+@menu       			Nao Informado
+@return					_lRet 		- Verdadeiro ou falso
+@history 				DAC - 	15/02/2023 
+								Implementação de envio de campos a serem gravados para SZ1	
+=====================================================================================
+*/
+
+Static Function	ZRESTPRVMonitor(_cSt, _cTab, _cDoc, _cErro, _dDataIni, _cHsIni, _xJson, _cMens, _cResp, _cEmpFil, _lPecas )	
+Local _cProcesso	:= "NCM"			As Character
+Local _cUserName 	:= RetCodUsr()		AS Character   
+Local _cIdJson		:= ""				As Character
+Local _cEmpresa 	:= ""				As Character
+Local _cFilAtu  	:= ""				As Character
+
+Local _aCampos	 	:= {}				AS Array
+
+Local _lJob			:= IsBlind()		As Logical
+
+Local _nPosCpo							As Numeric
+Local _nErro							As Numeric
+
+Default _cSt		:= ""
+Default _cTab 		:= "EKG"		//Cadastros de Atributos NCM
+Default _cDoc 		:= ""
+Default _cErro 		:= ""
+Default _dDataIni	:= Date()
+Default _cHsIni		:= Time()
+Default _xJson		:= ""
+Default _cMens 		:= ""
+Default _cResp		:= ""
+Default _cEmpFil	:= ""
+
+	//Gravar informações recebidas 
+	If Type("_aMsgRet") == "A" .And. Len(_aMsgRet) > 0
+		_nErro		:= _aMsgRet[Len(_aMsgRet),1]
+		If _cSt == "1"   
+			_cErro  	:= "RECEBIDO JSON REFERENTE DUIMP COM SUCESSO"
+			_cMens 		+= CRLF + _aMsgRet[Len(_aMsgRet),2]	
+		Else 
+			_cErro		+= CRLF + _aMsgRet[Len(_aMsgRet),2]
+		Endif 	
+	Else 
+		//Verifica se localiza alguma msg gravada caso exista
+		If Type("_cStatus") == "C" .aND. !Empty(_cStatus)
+			_nPosCpo 	:= Ascan(_aRetMsg,{|x| x[2] == _cStatus})
+			_nErro		:= _aRetMsg[_nPosCpo,1]
+			_cErro		:= _aRetMsg[_nPosCpo,2]
+		Else	//Caso não exista gravar fixo
+			If ValType(_lPecas) == "L" .And. _lPecas
+				_nErro		:= 600
+				_cErro		:= "Processo para Peças. "
+			ElseIf ValType(_lPecas) == "L" .And. !_lPecas
+				_nErro		:= 600
+				_cErro		:= "Processo para Fabrica. "
+			Else 
+				_nErro		:= 600
+				_cErro		:= "Nao localizado erro no retorno processo. "
+			Endif
+		Endif 
+	Endif 
+
+	_cIdJson	:= "NCM_CAOA|"+_cDoc + "|"+ _cResp +"|"+AllTrim(Str(_nErro))+ "|"+ DtoS(Date())+SubsTr(Time(),1,2)+SubsTr(Time(),4,2) 
+	AAdd(_aCampos,{"Z1_IDJSON"	, _cIdJson 	, "id"   		})
+
+	//Se vir por job 
+	If _lJob
+		_cUserName := "NCM"+AllTrim(_cResp)
+		_nPosCpo 	:= At( "," , _cEmpFil )
+		If _nPosCpo <= 0 
+			//Verifica a existencia empresa, para não ficar retornando erro 5, valida se a tabela esta abertar
+			If Select("SM0") > 0
+				SM0->(DbSetOrder(1))  // M0_CODIGO + M0_CODFIL
+				SM0->(DbGotop())
+				_cEmpresa := SM0->M0_CODIGO
+				_cFilAtu  := SM0->M0_CODFIL
+			Endif
+		Else 
+			_cEmpresa := SubsTr( _cEmpFil , 1 , _nPosCpo - 1 )
+			_cFilAtu  := SubsTr( _cEmpFil , _nPosCpo + 1 )
+		Endif
+	Endif 
+	
+	//Funcionalidade encontra-se em ZWSRFUN
+	StartJob("U_CAOAGRVM",;
+				GetEnvServer(),;
+				.F.,;
+				FwXfilial(_cTab),;			//Filail
+				_cSt,;						//Status
+				_cProcesso,;				//Código do Processo
+				/*cCodtpint*/,;				//Código do tipo
+				_cErro,;					//Mensagem de retorno
+				_cDoc,;						//Documento
+				_dDataIni,;					//Data Inicio
+				_cHsIni,;					//Hora Final
+				_xJson,;					//Json
+				/*_nRecno*/,; 				//Numero do Registro
+				_cUserName,;				//Nome do Usuário na inclusão
+				_nErro,;					//Retorno código
+				_aCampos,;					//Campos pré definidos para gravar no SZ1 
+				_cMens,; 					//Mensagens referente processo campo memo
+				_cEmpresa,;					//Empresa posicionada
+				_cFilAtu;					//Filial Posicionada
+			)
+Return Nil
+
+
+
+//Função para ser chamada no menu executar a importaçao
+Function U_ZDUIMPBC()
+Local _cDir 	:= "/becomex/"
+Local _cFile	:= "caoabecomex.exe"
+Local _lRet		:= .F.								As Logical
+Local _lAguarda	:= .F.								As Logical
+
+	If !File(_cDir + _cFile)
+		FWAlertInfo(OemToAnsi("Arquivo não localizado: "+_cDir + _cFile),OemToAnsi("Atenção"))
+		Return Nil  
+	Endif 	
+
+	If !FWAlertYesNo(OemToAnsi("Confirma a execucao API Becomex ?"),OemToAnsi("ATENÇÃO"))
+		Return Nil
+	EndIf
+   	//ShellExecute("OPEN", _cFile, "", _cDir, 1 )  // nRet       , Numérico      , Se for bem sucedida retorna um valor maior que 32
+	//WaitRun(_cDir + _cFile, 1 )
+	/// Executa a aplicação no servidor e aguarda o término
+	//WaitRunSrv( cCommandLine , lWaitRun , cPath ) : lSuccess
+	//Onde: 
+	//cCommandLine : Instrução a ser executada
+	//lWaitRun     : Se deve aguardar o término da Execução
+	//Path         : Onde, no server, a função deverá ser executada
+	//Retorna      : .T. Se conseguiu executar o Comando, caso contrário, .F.
+
+	_lRet := WaitRunSrv(_cFile , _lAguarda, _cDir)
+	// Verifica o resultado
+	If _lRet
+		FWAlertInfo(OemToAnsi("Processo executado referente a funcionalidade de importação de dados Becomex "+_cDir + _cFile),OemToAnsi("Atenção"))
+	Else
+		FWAlertWarning(OemToAnsi("Prolemas para execucao  referente a funcionalidade de importação de dados Becomex "+_cDir + _cFile),OemToAnsi("Atenção"))
+	EndIf	
+
+Return Nil 
+
+/*
+#define SW_HIDE             0 // Escondido
+#define SW_SHOWNORMAL       1 // Normal
+#define SW_NORMAL           1 // Normal
+#define SW_SHOWMINIMIZED    2 // Minimizada
+#define SW_SHOWMAXIMIZED    3 // Maximizada
+#define SW_MAXIMIZE         3 // Maximizada
+#define SW_SHOWNOACTIVATE   4 // Na Ativação
+#define SW_SHOW             5 // Mostra na posição mais recente da janela
+#define SW_MINIMIZE         6 // Minimizada
+#define SW_SHOWMINNOACTIVE  7 // Minimizada
+#define SW_SHOWNA           8 // Esconde a barra de tarefas
+#define SW_RESTORE          9 // Restaura a posição anterior
+#define SW_SHOWDEFAULT      10// Posição padrão da aplicação
+#define SW_FORCEMINIMIZE    11// Força minimização independente da aplicação executada
+#define SW_MAX              11// Maximizada
+// Constantes definidas no #include "shell.ch"
+User Function WinCalc()
+ 
+Alert("Vou executar a calculadora.")
+WaitRun("CALC.EXE", 1 )
+Alert("A calculadora foi encerrada.")
+ 
+Return
+*/ 
+
+
+
+Static Function CarregaTXT()
+    //somente para validação
+Local _cRet 	:= ZRetTxTFabr()   //ZRetTxTPeca
+Local _oJSRet 	:= JsonObject():New()	
+Local  _cErro 	:= _oJSRet:FromJson(_cRet)
+	If ValType(_cErro) == "C" .And. !Empty(_cErro)
+		FWAlertInfo(OemToAnsi("Não foi possivel ler Json :"+_cErro),OemToAnsi("Atenção"))
+		return .f.
+	Endif
+Return _oJSRet 
+
+	//fim validação
+
+
+Static Function ZRetTxTPeca()
+Local _cTexto := ""
+
+_cTexto += '{'
+_cTexto += '    "totalCount": 3530,'
+_cTexto += '    "items": ['
+_cTexto += '        {'
+_cTexto += '            "seq": 1,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-06-17T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "APARELHO DE RADIOTELECOMANDO, PARA COMANDAR PORTAS DE VEICULOS AUTOMOVEIS DE PASSAGEIROS.",'
+_cTexto += '            "denominacao": "APARELHO DE RADIOTELECOMANDO",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "85269200",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_9241",'
+_cTexto += '                    "valor": "Não se aplica"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_10278",'
+_cTexto += '                    "valor": "false"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_9975",'
+_cTexto += '                    "valor": "3"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_8976",'
+_cTexto += '                    "valor": "Subaru"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "R-88835FL014"'
+_cTexto += '            ]'
+_cTexto += '        },'
+_cTexto += '        {'
+_cTexto += '            "seq": 2,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-06-17T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "APARELHO ELETRICO (LUZ INDICADORA DE MANOBRAS) DE SINALIZACAO VISUAL, DO PISCA ALERTA DE VEICULOS AUTOMOVEIS DE PASSAGEIROS.",'
+_cTexto += '            "denominacao": "APARELHO ELETRICO (LUZ INDICADORA DE MANOBRAS) DE SINALIZACAO VISUAL",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "85122022",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_9765",'
+_cTexto += '                    "valor": "1"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_10125",'
+_cTexto += '                    "valor": "false"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_9241",'
+_cTexto += '                    "valor": "Não se aplica"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_8921",'
+_cTexto += '                    "valor": "VEICULOS AUTOMOVEIS DE PASSAGEIROS."'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_13200",'
+_cTexto += '                    "valor": "04"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_12663",'
+_cTexto += '                    "valor": "99"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_8957",'
+_cTexto += '                    "valor": "R-84101FC010"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_8976",'
+_cTexto += '                    "valor": "Subaru"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_9864",'
+_cTexto += '                    "valor": "2"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "R-84101FC010"'
+_cTexto += '            ]'
+_cTexto += '        },'
+_cTexto += '        {'
+_cTexto += '            "seq": 3,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-06-17T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "CAPA DO TERMINAL DA BATERIA, DE PLASTICO, PARA VEICULOS AUTOMOVEIS DE PASSAGEIROS.",'
+_cTexto += '            "denominacao": "CAPA DO TERMINAL DA BATERIA",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "39269090",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_10036",'
+_cTexto += '                    "valor": "999"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_2307",'
+_cTexto += '                    "valor": "999"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_9010",'
+_cTexto += '                    "valor": "CAPA DO TERMINAL DA BATERIA"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_10810",'
+_cTexto += '                    "valor": "PLASTICO"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_10691",'
+_cTexto += '                    "valor": "false"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_10278",'
+_cTexto += '                    "valor": "false"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_10824",'
+_cTexto += '                    "valor": "SEM BLINDAGEM"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "R-81611YC000"'
+_cTexto += '            ]'
+_cTexto += '        }'
+_cTexto += '    ]'
+_cTexto += '}'
+
+Return _cTexto
+
+
+
+
+
+Static Function ZRetTxTFabr()
+Local _cTexto := ""
+_cTexto += '{'
+_cTexto += '    "totalCount": 3530,'
+_cTexto += '    "items": ['
+_cTexto += '        {'
+_cTexto += '            "seq": 20,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-11-18T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "CÂMERA TRASEIRA PARA USO EM VEÍCULOS AUTOMÓVEIS, APLICADA NA PARTE TRASEIRA E USADA PARA AUXÍLIO EM MANOBRAS COM VISUALIZAÇÃO EM SISTEMA MULTIMÍDIA COM ALIMENTAÇÃO DE 12V.",'
+_cTexto += '            "denominacao": "CAMERA TRASEIRA",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "85258929",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_5840",'
+_cTexto += '                    "valor": "999"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_14545",'
+_cTexto += '                    "valor": "99"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_9764",'
+_cTexto += '                    "valor": "false"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "704000715AA"'
+_cTexto += '            ]'
+_cTexto += '        },'
+_cTexto += '        {'
+_cTexto += '            "seq": 21,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-11-18T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "CÂMERA TRASEIRA PARA USO EM VEÍCULOS AUTOMÓVEIS, APLICADA NA PARTE TRASEIRA E USADA PARA AUXÍLIO EM MANOBRAS COM VISUALIZAÇÃO EM SISTEMA MULTIMÍDIA COM ALIMENTAÇÃO DE 12V.",'
+_cTexto += '            "denominacao": "CAMERA TRASEIRA",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "85258929",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_14545",'
+_cTexto += '                    "valor": "99"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_9764",'
+_cTexto += '                    "valor": "false"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_5840",'
+_cTexto += '                    "valor": "999"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "95760D3700"'
+_cTexto += '            ]'
+_cTexto += '        },'
+_cTexto += '        {'
+_cTexto += '            "seq": 22,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-11-18T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "PARAFUSO FENDA M8X10  DE AÇO LIGA COM CONFORMAÇÃO A FRIO E COM ACABAMENTO SUPERFICIAL GALVANIZAÇÃO",'
+_cTexto += '            "denominacao": "PARAFUSO DA CAPA DO RETROVISOR",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "73181500",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_14545",'
+_cTexto += '                    "valor": "99"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "3030180"'
+_cTexto += '            ]'
+_cTexto += '        },'
+_cTexto += '        {'
+_cTexto += '            "seq": 23,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-11-18T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "SENSOR DE OXIGÊNIO MONTADO NO ESCAPAMENTO DO VEÍCULO RESPONSÁVEL POR LEVAR ATÉ O MÓDULO DE CONTROLE A INFORMAÇÃO DA MISTURA DE COMBUSTÍVEL.",'
+_cTexto += '            "denominacao": "SENSOR DA SONDA LAMBDA",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "90271000",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_2452",'
+_cTexto += '                    "valor": "01"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_13241",'
+_cTexto += '                    "valor": "04"'
+_cTexto += '                },'
+_cTexto += '                {
+_cTexto += '                    "atributo": "ATT_2622",'
+_cTexto += '                    "valor": "02"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "392654A200"'
+_cTexto += '            ]'
+_cTexto += '        },'
+_cTexto += '        {'
+_cTexto += '            "seq": 24,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-11-18T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "SENSOR DE OXIGÊNIO  MONTADO NO ESCAPAMENTO DO VEÍCULO RESPONSÁVEL POR LEVAR ATÉ O MÓDULO DE CONTROLE A INFORMAÇÃO DA MISTURA DE COMBUSTÍVEL.",'
+_cTexto += '            "denominacao": "SENSOR DE OXIGENIO",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "90271000",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_2622",'
+_cTexto += '                    "valor": "02"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_2452",'
+_cTexto += '                    "valor": "01"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_13241",'
+_cTexto += '                    "valor": "04"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "J523611061"'
+_cTexto += '            ]'
+_cTexto += '        },'
+_cTexto += '        {'
+_cTexto += '            "seq": 25,'
+_cTexto += '            "codigo": null,'
+_cTexto += '            "cpfCnpjRaiz": "03471344",'
+_cTexto += '            "situacao": "RASCUNHO",'
+_cTexto += '            "versao": "0",'
+_cTexto += '            "dataReferencia": "2025-11-18T00:00:00",'
+_cTexto += '            "ultimaIntegracao": null,'
+_cTexto += '            "codigoReceita": null,'
+_cTexto += '            "descricao": "SENSOR DE OXIGÊNIO MONTADO NO ESCAPAMENTO DO VEÍCULO RESPONSÁVEL POR LEVAR ATÉ O MÓDULO DE CONTROLE A INFORMAÇÃO DA MISTURA DE COMBUSTÍVEL.",'
+_cTexto += '            "denominacao": "SENSOR NOX",'
+_cTexto += '            "modalidade": "IMPORTACAO",'
+_cTexto += '            "ncm": "90271000",'
+_cTexto += '            "atributos": ['
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_2452",'
+_cTexto += '                    "valor": "01"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_13241",'
+_cTexto += '                    "valor": "04"'
+_cTexto += '                },'
+_cTexto += '                {'
+_cTexto += '                    "atributo": "ATT_2622",'
+_cTexto += '                    "valor": "02"'
+_cTexto += '                }'
+_cTexto += '            ],'
+_cTexto += '            "atributosCompostos": [],'
+_cTexto += '            "atributosMultivalorados": [],'
+_cTexto += '            "codigosInterno": ['
+_cTexto += '                "296504A100"'
+_cTexto += '            ]'
+_cTexto += '        }'
+_cTexto += '    ]'
+_cTexto += '}'
+
+Return _cTexto

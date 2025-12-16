@@ -573,7 +573,7 @@ while !(cAliasNF)->(Eof())
 				cQ += " CV3.CV3_RECORI IN "+FormatIn(cSD1,"/")+" "
 				cQ += " AND CV3.CV3_TABORI = 'SD1' "
 				cQ += " AND CT2.CT2_TPSALD = '1' "
-				cQ += " AND CT2_LP = '650' "
+				cQ += " AND CT2_LP in ('650','640') "
 			Endif
 			cQ += " AND SUBSTR(CT2_ORIGEM,1,7) NOT IN "+FormatIn(cOrigRet,"/")+" "
 
@@ -620,7 +620,7 @@ while !(cAliasNF)->(Eof())
 				cQ += " CV3.CV3_RECORI IN "+FormatIn(cSD1,"/")+" "
 				cQ += " AND CV3.CV3_TABORI = 'SD1' "
 				cQ += " AND CT2.CT2_TPSALD = '1' "
-				cQ += " AND CT2_LP = '650' "
+				cQ += " AND CT2_LP in ('650','640') "
 			Endif
 			cQ += " AND CT2_SEQUEN = '"+cSeq+"' "
 			cQ += " AND SUBSTR(CT2_ORIGEM,1,7) NOT IN "+FormatIn(cOrigRet,"/")+" "
