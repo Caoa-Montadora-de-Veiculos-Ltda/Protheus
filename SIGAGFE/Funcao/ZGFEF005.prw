@@ -116,7 +116,7 @@ User Function ZGFEF005()
                                         If VS1->VS1_XMARCA = "CGN"
                                             //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
                                             lAchou  := .T.
-                                            cCusto    := ""    
+                                            cCusto    := "46020509MA"    
                                             Exit        
                                         EndIf
 
