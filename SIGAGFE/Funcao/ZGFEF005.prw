@@ -76,7 +76,7 @@ User Function ZGFEF005()
 
 
                     If VS1->VS1_XMARCA = "CGN"
-                        cCusto := ""    
+                        cCusto := "46020509MA"    
                         Exit        
                     EndIf
 
