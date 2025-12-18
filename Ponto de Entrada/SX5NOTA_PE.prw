@@ -17,6 +17,7 @@ Local _cSerie03 := Alltrim(SuperGetmv("ZCD_FAT003",.F.,"")) //Serie SBR (Barueri
 Local _cSerie04 := Alltrim(SuperGetmv("ZCD_FAT004",.F.,"")) //Serie Nota Normal (Anhanguera)
 Local _cSerie06 := Alltrim(SuperGetmv("ZCD_FAT006",.F.,"")) //Serie Nota Normal (Raposo)
 Local _cSerie08 := Alltrim(SuperGetmv("ZCD_FAT008",.F.,"")) //Serie Nota Normal (SCS)
+Local _cSerie11 := Alltrim(SuperGetmv("ZCD_FAT011",.F.,"")) //Serie Nota Normal (Changan)
 
 /*Cria??o do Parametro na filial MONTADORA com o conteudo 5 */
 Local _cSerie10  := Alltrim(SuperGetmv("ZCD_FAT010",.F.,"5")) // NOTAS DE VENDAS MATRIZ MONTADORA
@@ -45,6 +46,10 @@ If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empre
                 EndIf
             ElseIf VS1->VS1_XMARCA $ "SBR"
                 If Alltrim(_cChave) == AllTrim(_cSerie03)
+                    _lRet  := .T.
+                EndIf
+            ElseIf VS1->VS1_XMARCA $ "CGN"
+                If Alltrim(_cChave) == AllTrim(_cSerie11)
                     _lRet  := .T.
                 EndIf
             Endif
@@ -83,35 +88,6 @@ Elseif ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FWFilial()) == "2001" .And.
     ElseIf Alltrim(_cChave) $ _cSer10S  .And.  lServ
         _lRet := .T.
     EndIf
-//ENVIO DE rEMESSA    
-/*
-Elseif ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FWFilial()) == "2001" .And. ;
-        FWIsInCallStack("U_ZFT031NR")  ) ////MATRIZ MONTADORA REMESSA DE VEICULOS saida
-    SC6->(dbSetOrder(1))
-    SC6->(DbSeek( xFilial("SC6") + SC5->C5_NUM ))
-    While SC6->(!Eof()) .And. SC6->C6_FILIAL == xFilial('SC6') ;
-                        .And. SC6->C6_NUM == SC5->C5_NUM  
-        If !Empty(SC6->C6_CODISS) 
-            lServ := .T.
-        EndIf
-       SC6->(dbSkip())
-    EndDo
-    
-    If Alltrim(_cChave) $ AllTrim(_cSerieSSR) .And. !lServ
-        _lRet := .T. 
-    ElseIf Alltrim(_cChave) $ _cSer10S  .And.  lServ
-        _lRet := .T.
-    EndIf
- */   
-/*
-Elseif ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FWFilial()) == "2001" .And. ;
-        FWIsInCallStack("U_ZFT031RNF")  ) ////MATRIZ MONTADORA REMESSA DE VEICULOS ENTRADA
-    If Alltrim(_cChave) $ AllTrim(_cSerieESR) 
-        _lRet := .T. 
-    ElseIf Alltrim(_cChave) $ _cSer10S  .And.  lServ
-        _lRet := .T.
-    EndIf
-*/    
 Else
     _lRet := .T. 
 EndIf

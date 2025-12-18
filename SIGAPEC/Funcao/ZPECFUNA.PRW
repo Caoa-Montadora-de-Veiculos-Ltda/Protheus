@@ -3904,9 +3904,7 @@ User Function zSaldoWis(_cProduto, _cMarca, _cArmazem)
 			cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
         ElseIf AllTrim(_cMarca) =="HYU"
             cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
-        EndIf
-    ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-    	If AllTrim(_cMarca) =="HYU"
+        ElseIf AllTrim(_cMarca) =="CGN"
         	cQryWis += " AND ESTWIS.CD_EMPRESA = 1008 "
         EndIf
 	EndIf

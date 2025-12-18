@@ -23,7 +23,7 @@ User Function ZPECR025()
 	Local cPedWeb   := SPACE(08)
 	Local cCod      := SPACE(23)
 	Local cTp_Ped	:= space(03)
-	Local _aCombo	:= {"   ","CHE", "HYU", "SUB"}
+	Local _aCombo	:= {"   ","CHE", "HYU", "SUB","CGN"}
 	Local cCNPJ		:= SPACE(14)
 	Local aPergs 	:={}
 		

@@ -205,10 +205,8 @@ Begin Sequence
 			    _cDepWis := "RGLOG"
             ElseIf AllTrim(VS1->VS1_XMARCA) =="HYU"
                 _cEmpWis := "1006"
-			    _cDepWis := "RGLOG"
-            EndIf
-        ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-            If AllTrim(VS1->VS1_XMARCA) =="HYU"
+			    _cDepWis := "RGLOG"            
+        	ElseIf AllTrim(VS1->VS1_XMARCA) =="CGN"
                 _cEmpWis := "1008"
 			    _cDepWis := "RGLOG"
             EndIf
