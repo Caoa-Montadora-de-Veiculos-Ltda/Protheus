@@ -77,10 +77,17 @@ user function EICDI154
 				SWN->WN_XSERMO := SWV->WV_XSERMO
 			EndIf
 
+		Case cParam == "WORK1_NFFILHA"
+
+
 		Case cParam == "ACOES_RELACIONADAS_PERSON" .AND. nTipoNF == 6
 			aLstWork1   := {}
 			aAreaSW8    := SW8->(GetArea())
 			aAreaWK1    := Work1->(GetArea())
+			cSD1Table   := RetSqlName("SD1")
+			cSF1Table   := RetSqlName("SF1")
+			cSWNTable   := RetSqlName("SWN")
+			cF1Filial   := FWxFilial("SF1")
 			nW          := 0
 
 			Work1->(dbGoTop())
@@ -91,36 +98,37 @@ user function EICDI154
 					Loop
 				EndIf			
 
-				cQuerySZM := " SELECT "
-				cQuerySZM += "     SD1.D1_DOC "
-				cQuerySZM += "   , SD1.D1_SERIE "
-				cQuerySZM += "   , SD1.D1_XCASE "
-				cQuerySZM += "   , SD1.D1_XCONT "
-				cQuerySZM += "   , SWN.*"
-				cQuerySZM += " FROM "
-				cQuerySZM += "    " + RetSqlName("SD1") + " SD1 (NOLOCK) "
-				cQuerySZM += "     INNER JOIN " + RetSqlName("SF1") + " SF1 (NOLOCK) "
-				cQuerySZM += "        ON  SF1.F1_FILIAL  = SD1.D1_FILIAL "
-				cQuerySZM += "        AND SF1.F1_DOC     = SD1.D1_DOC "
-				cQuerySZM += "        AND SF1.F1_SERIE   = SD1.D1_SERIE "
-				cQuerySZM += "        AND SF1.F1_FORNECE = SD1.D1_FORNECE "
-				cQuerySZM += "        AND SF1.F1_LOJA    = SD1.D1_LOJA "
-				cQuerySZM += "        AND SF1.D_E_L_E_T_ = ' ' "
-				cQuerySZM += "     INNER JOIN " + RetSqlName("SWN") + " SWN (NOLOCK) "
-				cQuerySZM += "        ON  SWN.WN_FILIAL  = '" + xFilial("SWN") + "' "
-				cQuerySZM += "        AND SWN.WN_HAWB    = '" + SW6->W6_HAWB   + "' "
-				cQuerySZM += "        AND SWN.WN_TIPO_NF = SF1.F1_TIPO_NF "
-				cQuerySZM += "        AND SWN.WN_PRODUTO = SD1.D1_COD "
-				cQuerySZM += "        AND SWN.WN_DOC     = SD1.D1_DOC "
-				cQuerySZM += "        AND SWN.WN_SERIE   = SD1.D1_SERIE "
-				cQuerySZM += "        AND RTRIM(SWN.WN_HAWB) || RTRIM(SWN.WN_ITEM) = RTRIM(SD1.D1_XCONHEC) "				
-				cQuerySZM += "        AND SWN.D_E_L_E_T_ = ' ' "
-				cQuerySZM += " WHERE "
-				cQuerySZM += "        SD1.D1_FILIAL  = '" + xFilial("SD1") + "' "
-				cQuerySZM += "    AND SF1.F1_HAWB    = '" + SW6->W6_HAWB   + "' "
-				cQuerySZM += "    AND SF1.F1_TIPO_NF = 5 "
-				cQuerySZM += "    AND SD1.D1_XCONHEC = '" + PadR(AllTrim(SW6->W6_HAWB) + AllTrim(WORK1->WKPOSICAO), TamSX3("D1_XCONHEC")[1]) + "' "
-				cQuerySZM += "    AND SD1.D_E_L_E_T_ = ' ' "
+				cQuerySZM := " SELECT " + CRLF
+				cQuerySZM += "     SD1.D1_DOC " + CRLF
+				cQuerySZM += "   , SD1.D1_SERIE " + CRLF
+				cQuerySZM += "   , SD1.D1_XCASE " + CRLF
+				cQuerySZM += "   , SD1.D1_XCONT " + CRLF
+				cQuerySZM += "   , SWN.*" + CRLF
+				cQuerySZM += " FROM " + CRLF
+				cQuerySZM += "    " + cSD1Table + " SD1 (NOLOCK) " + CRLF
+				cQuerySZM += "     INNER JOIN " + cSF1Table + " SF1 (NOLOCK) " + CRLF
+				cQuerySZM += "        ON  SF1.F1_FILIAL  = SD1.D1_FILIAL " + CRLF
+				cQuerySZM += "        AND SF1.F1_DOC     = SD1.D1_DOC " + CRLF
+				cQuerySZM += "        AND SF1.F1_SERIE   = SD1.D1_SERIE " + CRLF
+				cQuerySZM += "        AND SF1.F1_FORNECE = SD1.D1_FORNECE " + CRLF
+				cQuerySZM += "        AND SF1.F1_LOJA    = SD1.D1_LOJA " + CRLF
+				cQuerySZM += "        AND SF1.D_E_L_E_T_ = ' ' " + CRLF
+				cQuerySZM += "     INNER JOIN " + cSWNTable + " SWN (NOLOCK) " + CRLF
+				cQuerySZM += "        ON  SWN.WN_FILIAL  = SF1.F1_FILIAL " + CRLF
+				cQuerySZM += "        AND SWN.WN_HAWB    = SF1.F1_HAWB " + CRLF
+				cQuerySZM += "        AND SWN.WN_TIPO_NF = SF1.F1_TIPO_NF " + CRLF
+				cQuerySZM += "        AND SWN.WN_PRODUTO = SD1.D1_COD " + CRLF
+				cQuerySZM += "        AND SWN.WN_DOC     = SD1.D1_DOC " + CRLF
+				cQuerySZM += "        AND SWN.WN_SERIE   = SD1.D1_SERIE " + CRLF
+				cQuerySZM += "        AND SWN.WN_ITEM    = SD1.D1_ITEMPC " + CRLF
+				cQuerySZM += "        AND RTRIM(SWN.WN_HAWB) || RTRIM(SWN.WN_ITEM) = RTRIM(SD1.D1_XCONHEC) " + CRLF
+				cQuerySZM += "        AND SWN.D_E_L_E_T_ = ' ' " + CRLF
+				cQuerySZM += " WHERE "  + CRLF
+				cQuerySZM += "        SD1.D1_FILIAL  = '" + cF1Filial + "' " + CRLF
+				cQuerySZM += "    AND SF1.F1_HAWB    = '" + SW6->W6_HAWB   + "' " + CRLF
+				cQuerySZM += "    AND SF1.F1_TIPO_NF = 5 " + CRLF
+				cQuerySZM += "    AND SD1.D1_XCONHEC = '" + PadR(AllTrim(SW6->W6_HAWB) + AllTrim(WORK1->WKPOSICAO), TamSX3("D1_XCONHEC")[1]) + "' " + CRLF
+				cQuerySZM += "    AND SD1.D_E_L_E_T_ = ' ' " + CRLF
 
 				cQuerySZM := ChangeQuery(cQuerySZM)
 				cAliSWN   := MPSysOpenQuery(cQuerySZM)
@@ -139,6 +147,12 @@ user function EICDI154
 					aAdd(aLstWork1, aLinTRB)
 				Else
 					While (cAliSWN)->(!Eof())
+
+						If !(AllTrim((cAliSWN)->D1_XCASE) $ AllTrim((cAliSWN)->WN_XLOTE))
+							(cAliSWN)->(DBSkip())
+							Loop
+						EndIf
+
 						aLinTRB  := {}
 
 						For nW := 1 To Len(aDBF_Stru)
@@ -161,6 +175,8 @@ user function EICDI154
 									aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSWN)->D1_XCONT})
 								Case aDBF_Stru[nW, 1] = "WKFRETE"
 									aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSWN)->WN_FRETE})	
+								Case aDBF_Stru[nW, 1] = "WKPESOL"
+									aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSWN)->WN_PESOL})
 								Case aDBF_Stru[nW, 1] = "WKSEGURO"
 									aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSWN)->WN_SEGURO})	
 								Case aDBF_Stru[nW, 1] = "WKCIF"
@@ -172,7 +188,7 @@ user function EICDI154
 								Case aDBF_Stru[nW, 1] = "WKIIVAL"
 									aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSWN)->WN_IIVAL})	
 								Case aDBF_Stru[nW, 1] = "WKBASEICMS"
-									aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSWN)->WN_BASEICM})									
+									aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSWN)->WN_BASEICM})					 				
 								Case aDBF_Stru[nW, 1] = "WKICMS_A"
 								 	aAdd(aLinTRB, {aDBF_Stru[nW, 1], 0}) //, (cAliSWN)->WN_ICMS_A})
 								Case aDBF_Stru[nW, 1] = "WKVL_ICM"
@@ -207,71 +223,136 @@ user function EICDI154
 									aAdd(aLinTRB, {aDBF_Stru[nW, 1], 0}) //(cAliSWN)->WN_IPIBASE})
 								Case aDBF_Stru[nW, 1] = "WKIPIVAL"
 									aAdd(aLinTRB, {aDBF_Stru[nW, 1], 0}) //(cAliSWN)->WN_VALIPI})
+								Case aDBF_Stru[nW, 1] = "WKRECMAE"
+									aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSWN)->R_E_C_N_O_})
 								Otherwise
 									aAdd(aLinTRB, {aDBF_Stru[nW, 1], &("Work1->" + aDBF_Stru[nW, 1])})	
 							EndCase
 						Next
+						aAdd(aLinTRB, {"XPROC", "S"})
+						aAdd(aLstWork1, aLinTRB)
 
 						(cAliSWN)->(DBSkip())
 					End
 				EndIf
+				
+				(cAliSWN)->(DbCloseArea())
+				RecLock("Work1", .F.)
+				Work1->(DBDelete())
+				Work1->(MsUnlock())				
 
 				Work1->(DBSkip())
 			End
 
-			RestArea(aAreaSW8)
-			Work1->(DBGoTop())
+			// cLogData := ""
+			// If Len(aLstWork1) > 0
+			// 	For nT := 1 to Len(aLstWork1[1])
+			// 		cLogData += aLstWork1[1, nT, 1] + ";"
+			// 	Next
+			// 	cLogData += CRLF
+			// EndIf
 
-		Case cParam == "TELA_TOTAIS" .AND. nTipoNF == 6
+			For nT := 1 to Len(aLstWork1)
+				RecLock("Work1", .T.)
+				For nW := 1 To Len(aLstWork1[nT])
+					If aLstWork1[nT, nW, 1] $ "QTDORI|PERCITEM"
+						Loop
+					EndIf
+					// cLogData += StrTran(cValToChar(aLstWork1[nT, nW, 2]),".",",") + ";"
+					&("Work1->" + aLstWork1[nT, nW, 1]) := aLstWork1[nT, nW, 2]
+				Next
+				// cLogData += CRLF
+				Work1->(MsUnlock())
+			Next
 
-			// nFobR         := 0
-			// nFrete        := 0
-			// nSeguro       := 0
-			// nCIF          := 0			
-			// nII           := 0
-			// nBaseIPI      := 0
-			// nIPI          := 0
-			// nBaseICMS     := 0
-			// nICMS         := 0
-			// nDIFOB        := 0
-			// nDesp         := 0
-			// nBASPIS       := 0
-			// nVLRPIS       := 0
-			// nBASCOF       := 0
-			// nVLRCOF       := 0
-			// nDespBasCIF   := 0
-			// nDespBaseICMS := 0
-			// nAcres        := 0
-			// nDeduc        := 0
-			// nVlTota       := 0
+			// MemoWrite("C:\TEMP\EICDI154_LOG_SWN.csv", cLogData)
 
-			// Work1->(DBGoTop())
-			// While Work1->(!EOF())
-			// 	nFobR         += Work1->WKFOB_R
-			// 	nFrete        += Work1->WKFRETE
-			// 	nSeguro       += Work1->WKSEGURO
-			// 	nCIF          += Work1->WKCIF
-			// 	nII           += Work1->WKIIVAL
-			// 	nBaseICMS     += Work1->WKBASEICMS
-			// 	nICMS         += Work1->WKVL_ICM
-			// 	nDIFOB        += Work1->WKVALMERC
-			// 	nDesp         += Work1->WKOUT_DESP
-			// 	nDespBasCIF   += Work1->WKDESPCIF
-			// 	nDespBaseICMS += Work1->WKDESPICM
-			// 	nAcres        += Work1->WKVLACRES
-			// 	nDeduc        += Work1->WKVLDEDUC
-			// 	Work1->(DBSkip())
+			// Work2->(DBGoTop())
+			// While Work2->(!Eof())
+			// 	cQuerySZM := " SELECT "
+			// 	cQuerySZM += "      SUM(SWN.WN_FOB_R) WN_FOB_R"
+			// 	cQuerySZM += "    , SUM(SWN.WN_FRETE) WN_FRETE"
+			// 	cQuerySZM += "    , SUM(SWN.WN_SEGURO) WN_SEGURO"
+			// 	cQuerySZM += "    , SUM(SWN.WN_CIF) WN_CIF"
+			// 	cQuerySZM += "    , SUM(SWN.WN_IIVAL) WN_IIVAL"
+			// 	cQuerySZM += "    , SUM(SWN.WN_IPIVAL) WN_IPIVAL"
+			// 	cQuerySZM += "    , SUM(SWN.WN_VL_ICM) WN_VL_ICM"
+			// 	cQuerySZM += "    , SUM(SWN.WN_PESOL) WN_PESOL"
+			// 	cQuerySZM += "    , SUM(WN_CIF-WN_FOB_R-WN_FRETE-WN_SEGURO-WN_VLACRES+WN_VLDEDUC) WN_DESPCIF"
+			// 	cQuerySZM += "    , SUM(SWN.WN_VLACRES) WN_VLACRES"
+			// 	cQuerySZM += "    , SUM(SWN.WN_VLDEDUC) WN_VLDEDUC"
+			// 	cQuerySZM += " FROM "
+			// 	cQuerySZM += "    " + RetSqlName("SD1") + " SD1 (NOLOCK) "
+			// 	cQuerySZM += "     INNER JOIN " + RetSqlName("SF1") + " SF1 (NOLOCK) "
+			// 	cQuerySZM += "        ON  SF1.F1_FILIAL  = SD1.D1_FILIAL "
+			// 	cQuerySZM += "        AND SF1.F1_DOC     = SD1.D1_DOC "
+			// 	cQuerySZM += "        AND SF1.F1_SERIE   = SD1.D1_SERIE "
+			// 	cQuerySZM += "        AND SF1.F1_FORNECE = SD1.D1_FORNECE "
+			// 	cQuerySZM += "        AND SF1.F1_LOJA    = SD1.D1_LOJA "
+			// 	cQuerySZM += "        AND SF1.D_E_L_E_T_ = ' ' "
+			// 	cQuerySZM += "     INNER JOIN " + RetSqlName("SWN") + " SWN (NOLOCK) "
+			// 	cQuerySZM += "        ON  SWN.WN_FILIAL  = '" + xFilial("SWN") + "' "
+			// 	cQuerySZM += "        AND SWN.WN_HAWB    = '" + SW6->W6_HAWB   + "' "
+			// 	cQuerySZM += "        AND SWN.WN_TIPO_NF = SF1.F1_TIPO_NF "
+			// 	cQuerySZM += "        AND SWN.WN_PRODUTO = SD1.D1_COD "
+			// 	cQuerySZM += "        AND SWN.WN_DOC     = SD1.D1_DOC "
+			// 	cQuerySZM += "        AND SWN.WN_SERIE   = SD1.D1_SERIE "
+			// 	cQuerySZM += "        AND RTRIM(SWN.WN_HAWB) || RTRIM(SWN.WN_ITEM) = RTRIM(SD1.D1_XCONHEC) "				
+			// 	cQuerySZM += "        AND SWN.D_E_L_E_T_ = ' ' "
+			// 	cQuerySZM += " WHERE " 
+			// 	cQuerySZM += "        SD1.D1_FILIAL  = '" + xFilial("SD1") + "' "
+			// 	cQuerySZM += "    AND SF1.F1_HAWB    = '" + SW6->W6_HAWB   + "' "
+			// 	cQuerySZM += "    AND SF1.F1_TIPO_NF = 5 "
+			// 	cQuerySZM += "    AND SWN.WN_ADICAO  = '" + PadR(AllTrim(Work2->WKADICAO), TamSX3("D1_XCONHEC")[1]) + "' "
+			// 	cQuerySZM += "    AND SD1.D_E_L_E_T_ = ' ' "
+			// 	cQuerySZM += " GROUP BY "
+			// 	cQuerySZM += "      SWN.WN_FOB_R "
+			// 	cQuerySZM += "    , SWN.WN_FRETE "
+			// 	cQuerySZM += "    , SWN.WN_SEGURO "
+			// 	cQuerySZM += "    , SWN.WN_CIF "
+			// 	cQuerySZM += "    , SWN.WN_IIVAL "
+			// 	cQuerySZM += "    , SWN.WN_IPIVAL "
+			// 	cQuerySZM += "    , SWN.WN_VL_ICM "
+			// 	cQuerySZM += "    , SWN.WN_PESOL "
+			// 	cQuerySZM += "    , SWN.WN_VLACRES "
+			// 	cQuerySZM += "    , SWN.WN_VLDEDUC "
+			// 	cQuerySZM := ChangeQuery(cQuerySZM)
+			// 	cAliSWN   := MPSysOpenQuery(cQuerySZM)
+			// 	cFilSWN   := FWxFilial("SA2")				
+
+			// 	If (cAliSWN)->(!Eof())
+			// 		RecLock("Work2", .F.)
+			// 		Work2->WKFOBR_ORI := (cAliSWN)->WN_FOB_R
+			// 		Work2->WKFOB_R    := (cAliSWN)->WN_FOB_R
+			// 		Work2->WKFRETE    := (cAliSWN)->WN_FRETE
+			// 		Work2->WKSEGURO   := (cAliSWN)->WN_SEGURO
+			// 		Work2->WKCIF      := (cAliSWN)->WN_CIF
+			// 		Work2->WKII       := (cAliSWN)->WN_IIVAL
+			// 		Work2->WKIPI      := (cAliSWN)->WN_IPIVAL
+			// 		Work2->WKICMS     := (cAliSWN)->WN_VL_ICM
+			// 		Work2->WKPESOL    := (cAliSWN)->WN_PESOL
+			// 		Work2->WKSOMACIF  := (cAliSWN)->WN_DESPCIF
+			// 		Work2->WKVLACRES  := (cAliSWN)->WN_VLACRES
+			// 		Work2->WKVLDEDUC  := (cAliSWN)->WN_VLDEDUC
+			// 		Work2->(MsUnlock())
+			// 	EndIf
+
+			// 	(cAliSWN)->(DbCloseArea())
+
+			// 	Work2->(DBSkip())
 			// End
 
-			// nVlTota += nCIF + nII + nIPI + nICMS + nVLRPIS + nVLRCOF
-
-			// Work1->(DBGoTop())
+			RestArea(aAreaSW8)
+			Work1->(DBGoTop())
+			Work2->(DBGoTop())
 
 		Case cParam == "GERA_MAINWND" .AND. nTipoNF == 5
 
 			aLstWork1 := {}
 			aAreaSW8  := SW8->(GetArea())
 			aAreaWK1  := Work1->(GetArea())
+			cZMTable  := RetSqlName("SZM")
+			cFilSZM   := FWxFilial("SZM")
 			nW        := 0
 			cLog      := ""
 
@@ -291,9 +372,9 @@ user function EICDI154
 				cQuerySZM += "   , SZM.ZM_CASE "
 				cQuerySZM += "   , SZM.ZM_CONT "
 				cQuerySZM += " FROM "
-				cQuerySZM += "    " + RetSqlName("SZM") + " SZM (NOLOCK) "
+				cQuerySZM += "    " + cZMTable + " SZM (NOLOCK) "
 				cQuerySZM += " WHERE "
-				cQuerySZM += "        SZM.ZM_FILIAL  = '" + xFilial("SZM")   + "' "
+				cQuerySZM += "        SZM.ZM_FILIAL  = '" + cFilSZM          + "' "
 				cQuerySZM += "    AND SZM.ZM_INVOICE = '" + Work1->WKINVOICE + "' "
 				cQuerySZM += "    AND SZM.ZM_PROD    = '" + Work1->WKCOD_I   + "' "
 				cQuerySZM += "	  AND SZM.ZM_POSICAO = '" + Work1->WKPOSICAO + "' "
@@ -366,7 +447,7 @@ user function EICDI154
 				Work1->(DBSkip())
 			End
 
-			cLog     := "Produto; Container Novo; Caixa Novo; Container Original; Caixa Original; Percentual; Percentual Novo; Valor Unitário; Valor II Atual; Valor II Novo; Quantidade; Quantidade Original; PO Num;IPI Original; IPI Novo" + CRLF
+			//cLog     := "Produto; Container Novo; Caixa Novo; Container Original; Caixa Original; Percentual; Percentual Novo; Valor Unitário; Valor II Atual; Valor II Novo; Quantidade; Quantidade Original; PO Num;IPI Original; IPI Novo" + CRLF
 			For nT := 1 to Len(aLstWork1)
 				RecLock("Work1", .T.)
 				For nW := 1 To Len(aLstWork1[nT])
@@ -380,15 +461,15 @@ user function EICDI154
 				nTotItem := Len(aLstWork1[nT])
 				nPerItem := aLstWork1[nT, nTotItem, 2] / 100 
 
-				cLog += Work1->WKCOD_I  + ";"
-				cLog += Work1->WV_XCONT + ";"
-				cLog += Work1->WV_XCASE + ";"
-				cLog += cCaixa          + ";"
-				cLog += cCont           + ";"
-				cLog += cValToChar(aLstWork1[nT, nTotItem, 2]) + ";"
-				cLog += cValToChar(nPerItem) + ";"
-				cLog += cValToChar(Work1->WKVALMERC) + ";"
-				cLog += cValToChar(Work1->WKIIVAL) +  ";"
+				// cLog += Work1->WKCOD_I  + ";"
+				// cLog += Work1->WV_XCONT + ";"
+				// cLog += Work1->WV_XCASE + ";"
+				// cLog += cCaixa          + ";"
+				// cLog += cCont           + ";"
+				// cLog += cValToChar(aLstWork1[nT, nTotItem, 2]) + ";"
+				// cLog += cValToChar(nPerItem) + ";"
+				// cLog += cValToChar(Work1->WKVALMERC) + ";"
+				// cLog += cValToChar(Work1->WKIIVAL) +  ";"
 
 				Work1->WKVL_ICM   := fRatValCp("WKVL_ICM"  , nPerItem, aDBF_Stru)
 				Work1->WKIPIVAL   := fRatValCp("WKIPIVAL"  , nPerItem, aDBF_Stru)
@@ -421,13 +502,13 @@ user function EICDI154
 
 				nColQOri := Len(aLstWork1[nT]) - 2
 
-				cLog += cValToChar(Work1->WKIIVAL) + ";"
-				cLog += cValToChar(aLstWork1[nT, nColQOri, 2]) +  ";"
-				cLog += cValToChar(Work1->WKQTDE) +  ";"
-				cLog += Work1->WKPO_NUM + ";"
-				cLog += StrTran(cValToChar(Work1->WKIPIVAL)                             , ".", ",") +  ";"
-				cLog += StrTran(cValToChar(fRatValCp("WKIPIVAL"  , nPerItem, aDBF_Stru)), ".", ",") +  ";"
-				cLog += CRLF
+				// cLog += cValToChar(Work1->WKIIVAL) + ";"
+				// cLog += cValToChar(aLstWork1[nT, nColQOri, 2]) +  ";"
+				// cLog += cValToChar(Work1->WKQTDE) +  ";"
+				// cLog += Work1->WKPO_NUM + ";"
+				// cLog += StrTran(cValToChar(Work1->WKIPIVAL)                             , ".", ",") +  ";"
+				// cLog += StrTran(cValToChar(fRatValCp("WKIPIVAL"  , nPerItem, aDBF_Stru)), ".", ",") +  ";"
+				// cLog += CRLF
 
 				Work1->(MsUnlock())
 			Next
@@ -462,7 +543,7 @@ user function EICDI154
 			Work1->(DBSETORDER(7))
 			Work1->(dbGoTop())
 
-			MemoWrite("c:\temp\EICDI154_QuebraNota_" + DToS(dDataBase) + "_" + StrTran(Time(),":", "") + ".csv", cLog)
+			// MemoWrite("c:\temp\EICDI154_QuebraNota_" + DToS(dDataBase) + "_" + StrTran(Time(),":", "") + ".csv", cLog)
 
 			RestArea(aAreaSW8)
 
@@ -593,7 +674,7 @@ user function EICDI154
 				EndIf
 			EndIf
 
-		Case cParam == "ALTERA_INDICE"
+		Case cParam == "ALTERA_INDICE" .AND. nTipoNF == 5
 			if lQuebra
 				Work1->(DBSETORDER(7))
 			endif
@@ -612,7 +693,7 @@ user function EICDI154
 				lquebra_espe:= .t.
 			endif
 			
-		Case cParam == "QUEBROU_NF"
+		Case cParam == "QUEBROU_NF" .AND. nTipoNF == 5
 			WORK1->(dbSetOrder(7))
 
 			cArqLog := ""
