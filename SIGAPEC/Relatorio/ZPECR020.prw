@@ -26,8 +26,6 @@ Local aPergs        := {}
 //Local _cFil         := SPACE(10)
 Local cNotaI         := SPACE(09)
 Local cNotaF         := SPACE(09)
-//Local _aCombo    	:= {"CHE", "HYN", "SUB","   "}
-
 Private cDescricao  := "Relação Resumida de Saidas Cabeçalho"
 Private MV_PAR01    := ""
 Private nResulte    := 0

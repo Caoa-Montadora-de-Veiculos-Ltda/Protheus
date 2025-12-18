@@ -97,35 +97,6 @@ ElseIf ( AllTrim(FWCodFil()) $ _cGrpMot ) //FRANCO DA ROCHA GAP474
     ElseIf Alltrim(_cChave) $ _cSer10S  .And.  lServ
         _lRet := .T.
     EndIf
-//ENVIO DE rEMESSA    
-/*
-Elseif ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FWFilial()) == "2001" .And. ;
-        FWIsInCallStack("U_ZFT031NR")  ) ////MATRIZ MONTADORA REMESSA DE VEICULOS saida
-    SC6->(dbSetOrder(1))
-    SC6->(DbSeek( xFilial("SC6") + SC5->C5_NUM ))
-    While SC6->(!Eof()) .And. SC6->C6_FILIAL == xFilial('SC6') ;
-                        .And. SC6->C6_NUM == SC5->C5_NUM  
-        If !Empty(SC6->C6_CODISS) 
-            lServ := .T.
-        EndIf
-       SC6->(dbSkip())
-    EndDo
-    
-    If Alltrim(_cChave) $ AllTrim(_cSerieSSR) .And. !lServ
-        _lRet := .T. 
-    ElseIf Alltrim(_cChave) $ _cSer10S  .And.  lServ
-        _lRet := .T.
-    EndIf
- */   
-/*
-Elseif ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FWFilial()) == "2001" .And. ;
-        FWIsInCallStack("U_ZFT031RNF")  ) ////MATRIZ MONTADORA REMESSA DE VEICULOS ENTRADA
-    If Alltrim(_cChave) $ AllTrim(_cSerieESR) 
-        _lRet := .T. 
-    ElseIf Alltrim(_cChave) $ _cSer10S  .And.  lServ
-        _lRet := .T.
-    EndIf
-*/    
 Else
     _lRet := .T. 
 EndIf

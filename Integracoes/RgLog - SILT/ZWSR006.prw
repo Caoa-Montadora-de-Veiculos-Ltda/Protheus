@@ -49,10 +49,7 @@ If _xTipo = 'C'
    If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
       AADD(_aEmpWis, "1002" )
       AADD(_aEmpWis, "1006" )
-   /*
-   ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
       AADD(_aEmpWis, "1008" )
-   */
    EndIf
 
    cQuery := "SELECT"															      + CRLF
