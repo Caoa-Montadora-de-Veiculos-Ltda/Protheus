@@ -116,9 +116,7 @@ User Function ZWSR013()
 				ElseIf AllTrim((_cAlias)->VS1_XMARCA) =="HYU"
 					_cEmpWis := "1006"
 					_cDepWis := "006"
-				EndIf
-			ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-				If AllTrim((_cAlias)->VS1_XMARCA) =="HYU"
+				ElseIf AllTrim((_cAlias)->VS1_XMARCA) =="CGN"
 					_cEmpWis := "1008"
 					_cDepWis := "006"
 				EndIf

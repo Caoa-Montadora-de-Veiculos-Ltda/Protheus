@@ -129,16 +129,8 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
 	cQrySB1 += " WHERE SB1.B1_FILIAL = '" + xFilial("SB1") + "'" 		                                                                + CRLF										
 	cQrySB1 += " 	AND	SB1.D_E_L_E_T_ = ' '"						                                                                    + CRLF
     cQrySB1 += " 	AND	SB1.B1_XINTEG = 'S'"	       				                                                                    + CRLF
+    cQrySB1 += " 	AND	SB1.B1_COD   = '" + alltrim(cCodProd) + "'"		        + CRLF
 
-    If !Empty(cCodProd) 
-   
-        cQrySB1 += " 	AND	SB1.B1_COD   = '" + alltrim(cCodProd) + "'"		        + CRLF
-    
-    Elseif AllTrim(FwCodEmp()) <> "9010"
-        //--Chamada via schedule
-        cQrySB1 += "    AND SB1.B1_COD LIKE 'R%' "  + CRLF 
-    
-    EndIf
 
 	DbUseArea(.T.,"TOPCONN",TcGenQry(,,cQrySB1),_cAlsSB1,.T.,.F.)
 	DbSelectArea(_cAlsSB1)
@@ -158,9 +150,7 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
             ElseIf AllTrim((_cAlsSB1)->BM_CODMAR) =="HYU"
                 _cEmpWis := "1006"
 			    _cDepWis := "RGLOG"
-            EndIf
-        ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-            If AllTrim((_cAlsSB1)->BM_CODMAR) =="HYU"
+            ElseIf AllTrim((_cAlsSB1)->BM_CODMAR) =="CGN"
                 _cEmpWis := "1008"
 			    _cDepWis := "RGLOG"
             EndIf

@@ -270,20 +270,11 @@ Method RetSaldoWIS() class SaldoCAOAPEC
 				cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
 			ElseIf AllTrim(cMarca) =="HYU"
 				cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
-			EndIf
-		ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-			If AllTrim(cMarca) =="HYU"
+			ElseIf AllTrim(cMarca) =="CGN"
 				cQryWis += " AND ESTWIS.CD_EMPRESA = 1008 "
 			EndIf
 		EndIf
-		/*
-		If AllTrim(cMarca) $ "HYU_SBR"
-			cQryWIS += " AND CD_EMPRESA = 1006 " //-- HYU SBR
-		ElseIf AllTrim(cMarca) $ "CHE"  
-			cQryWIS += " AND CD_EMPRESA = 1002 " //-- CHE
-		EndIf
-		*/
-		//Fim - OneGate001 - nova empresa 90 | HMB
+		
 		If lVlLocWIS	
 			If cArmazem == "01" //BARUERI
 				cQryWIS += " AND ARMAZEM = 'BAR' " //-- Armazenagem BARUERI.
