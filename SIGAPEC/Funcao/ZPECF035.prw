@@ -9,19 +9,19 @@
 
 
 /*/{Protheus.doc} ZPECF035
-LocalÁ„o WIS
+Local√ß√£o WIS
 @author     DAC - Denilso 
 @since      05/07/2023
 @version    1.0
-@obs        Tela esta relacionada com a funcionalidade ZPECF030 a mesma poder· ser colocada tambÈm no menu com a chamada ZPECF032 caso seja necess·rio adaptar parametros para a procura  
+@obs        Tela esta relacionada com a funcionalidade ZPECF030 a mesma poder√° ser colocada tamb√©m no menu com a chamada ZPECF032 caso seja necess√°rio adaptar parametros para a procura  
 /*/
 
 User Function ZPECF035(_cCodProd)
 Local _aArea := GetArea()
 Local _cCodProdDe   := Space(Len(SB1->B1_COD))
 Local _cCodProdAte  := Space(Len(SB1->B1_COD))
-Local _cCadastro    := OemToAnsi("LocaÁ„o Wis")   
-Local _cTitle  	    := OemToAnsi("LocaÁ„o Wis")   
+Local _cCadastro    := OemToAnsi("Loca√ß√£o Wis")   
+Local _cTitle  	    := OemToAnsi("Loca√ß√£o Wis")   
 Local _aSays	    := {}
 Local _aButtons	    := {}
 Local _aPar    	    := {}
@@ -31,15 +31,15 @@ Local _nRet			:= 0
 Default _cCodProd   := Space(Len(SB1->B1_COD))
 
 Begin Sequence 
-    //quando n„o informado cod produto solicitar de / ate
+    //quando n√£o informado cod produto solicitar de / ate
     If Empty(_cCodProd)
     	aAdd(_aPar,{1,OemToAnsi("Produto de     : ") ,_cCodProdDe			,"@!"		,".T."	,"SB1" 	,".T."	,100,.F.}) 
     	aAdd(_aPar,{1,OemToAnsi("Produto ate    : ") ,_cCodProdAte		    ,"@!"		,".T."	,"SB1"	,".T."	,100,.T.}) 
 
 	    // Monta Tela principal
 	    aAdd(_aSays,OemToAnsi("Este Programa tem  como objetivo mostrar os os saldos existentes no WIS.")) 
-	    aAdd(_aSays,OemToAnsi("Sendo possÌvel verificar as notas pendentes em relaÁ„o as quantidades entre")) 
-	    aAdd(_aSays,OemToAnsi("WIS e Protheus relativos a conferÍncia de mercadorias")) 
+	    aAdd(_aSays,OemToAnsi("Sendo poss√≠vel verificar as notas pendentes em rela√ß√£o as quantidades entre")) 
+	    aAdd(_aSays,OemToAnsi("WIS e Protheus relativos a confer√™ncia de mercadorias")) 
 
 	    aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}})
 	    aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}})
@@ -50,7 +50,7 @@ Begin Sequence
 		    Break
 	    Endif
 	    If Len(_aRet) == 0
-    		Help( , ,OemToAnsi("AtenÁ„o"),,OemToAnsi("Necess·rio informar os par‚metros"),4,1)   
+    		Help( , ,OemToAnsi("Aten√ß√£o"),,OemToAnsi("Necess√°rio informar os par√¢metros"),4,1)   
     		Break 
     	Endif
 	Else
@@ -65,7 +65,7 @@ End Sequence
 Return Nil
 
 /*/{Protheus.doc} ZPECF035PR
-Processar LocalÁ„o WIS
+Processar Local√ß√£o WIS
 @author     DAC - Denilso 
 @since      26/06/2023
 @version    1.0
@@ -91,20 +91,20 @@ Local _cFilFRocha  	:= AllTrim(SuperGetMV("CMP_FIL301",,  "2010033001"))
    
 Begin Sequence
 	If Empty(_cConectWis)
-		MSGINFO( "Link de conex„o WIS Estoque n„o habilitado, comumicar ADM Sistemas", "AtenÁ„o" )
+		MSGINFO( "Link de conex√£o WIS Estoque n√£o habilitado, comumicar ADM Sistemas", "Aten√ß√£o" )
 		Break
 	Endif
 	If Empty(_cConectArmWis)
-		MSGINFO( "Link de conex„o WIS Armazenagem n„o habilitado, comumicar ADM Sistemas", "AtenÁ„o" )
+		MSGINFO( "Link de conex√£o WIS Armazenagem n√£o habilitado, comumicar ADM Sistemas", "Aten√ß√£o" )
 		Break
 	Endif
 
     _aCpoCab := {}
     Aadd( _aCpoCab, {"WIS", "CODEMPRE"      , "C","Empresa"         , 15, 0, "@!",.T. })  //Empresa Wis
-    Aadd( _aCpoCab, {"WIS", "DESCEMPRE"     , "C","Desc. Empresa"   , 30, 0, "@!",.T. })  //DescriÁ„o Empresa Wis
-    Aadd( _aCpoCab, {"WIS", "ARMAZEM"  	    , "C","ArmazÈm"         , 10, 0, "@!",.T. })  //ArmazÈm Wis
-    Aadd( _aCpoCab, {"WIS", "DESCARMAZ"     , "C","Descr. ArmazÈm"  , 20, 0, "@!",.T. })  //DescriÁ„o ArmazÈm Wis
-    Aadd( _aCpoCab, {"WIS", "ENDERECO" 	    , "C","EndereÁo"        , 15, 0, "@!",.T. })  //EndereÁo ArmazÈm Wis
+    Aadd( _aCpoCab, {"WIS", "DESCEMPRE"     , "C","Desc. Empresa"   , 30, 0, "@!",.T. })  //Descri√ß√£o Empresa Wis
+    Aadd( _aCpoCab, {"WIS", "ARMAZEM"  	    , "C","Armaz√©m"         , 10, 0, "@!",.T. })  //Armaz√©m Wis
+    Aadd( _aCpoCab, {"WIS", "DESCARMAZ"     , "C","Descr. Armaz√©m"  , 20, 0, "@!",.T. })  //Descri√ß√£o Armaz√©m Wis
+    Aadd( _aCpoCab, {"WIS", "ENDERECO" 	    , "C","Endere√ßo"        , 15, 0, "@!",.T. })  //Endere√ßo Armaz√©m Wis
     Aadd( _aCpoCab, {"WIS", "QTDISPON" 	    , "N","Qtde Disponivel" , 14, 0, "@!",.T. })  //Qtde Disponivel Wis
     Aadd( _aCpoCab, {"WIS", "QTESTOQUE"     , "N","Qtde Estoque"    , 14, 0, "@!",.T. })  //Qtde Estoque Wis
     Aadd( _aCpoCab, {"WIS", "QTRESERVA"     , "N","Qtde Reserva"    , 14, 0, "@!",.T. })  //Qtde Reserva Wis
@@ -113,7 +113,7 @@ Begin Sequence
     _aBrwCab    := {}
     _aStru      := {}  //Estrutura do Banco
     For _nPos := 1 To Len(_aCpoCab)
-        If _aCpoCab[_nPos,Len(_aCpoCab[_nPos])]  //Valida se a coluna ir· para o Browse
+        If _aCpoCab[_nPos,Len(_aCpoCab[_nPos])]  //Valida se a coluna ir√° para o Browse
             Aadd(_aBrwCab,{ _aCpoCab[_nPos,4],;             //titulo
                             _aCpoCab[_nPos,2],;             //campo
                             _aCpoCab[_nPos,3],;             //tipo
@@ -174,13 +174,13 @@ Begin Sequence
     
 	nStatus := TCSqlExec(_cQuery)
     If (nStatus < 0)
-        MsgStop("TCSQLError() " + TCSQLError(), "Registros CabeÁalho")
+        MsgStop("TCSQLError() " + TCSQLError(), "Registros Cabe√ßalho")
         Break    
     Endif
 
     (_cAliasPesq)->(DbGoTop())
 	If (_cAliasPesq)->(Eof())
-		//MSGINFO( "N„o existem dados para visualizar", "AtenÁ„o" )
+		//MSGINFO( "N√£o existem dados para visualizar", "Aten√ß√£o" )
 		//Break
 	Endif
 
@@ -200,7 +200,7 @@ Begin Sequence
     Aadd( _aCpoInf, {"ZD1", "ZD1_SLDIT"  	,.T. })  //Saldo a conferir
     Aadd( _aCpoInf, {"WIS", "QTDARMAZE"     , "N","WIS Qtde Armazenada " , 12						, 0, "@E 9999,999,999",.T. })  //Empresa Wis
     Aadd( _aCpoInf, {"WIS", "CODEMPRE"      , "C","WIS Empresa"         , 15						, 0, "@!",.T. })  //Empresa Wis
-    Aadd( _aCpoInf, {"WIS", "DESCEMPRE"     , "C","WIS Desc. Empresa"   , 30						, 0, "@!",.T. })  //DescriÁ„o Empresa Wis
+    Aadd( _aCpoInf, {"WIS", "DESCEMPRE"     , "C","WIS Desc. Empresa"   , 30						, 0, "@!",.T. })  //Descri√ß√£o Empresa Wis
     Aadd( _aCpoInf, {"WIS", "NOTA"          , "C","WIS Nota Fiscal"     , TamSX3("ZD1_DOC")[1]		, 0, "@!",.F. })  //Nota
     Aadd( _aCpoInf, {"WIS", "SERIE"         , "C","WIS Serie Fiscal"    , TamSX3("ZD1_SERIE")[1]	, 0, "@!",.F. })  //serie
     Aadd( _aCpoInf, {"WIS", "FORNEC"        , "C","WIS Fornecedor"      , TamSX3("ZD1_FORNEC")[1]	, 0, "@!",.F. })  //Cod Fornecedro
@@ -210,7 +210,7 @@ Begin Sequence
     For _nPos := 1 To Len(_aCpoInf)
         If Len(_aCpoInf[_nPos]) == 3
             _aTamSx3 := TamSX3(_aCpoInf[_nPos,2])
-            If _aCpoInf[_nPos,Len(_aCpoInf[_nPos])]  //Valida se a coluna ir· para o Browse
+            If _aCpoInf[_nPos,Len(_aCpoInf[_nPos])]  //Valida se a coluna ir√° para o Browse
                 Aadd(_aBrwInf,{ RetTitle(_aCpoInf[_nPos,2]),;    //titulo
                                 _aCpoInf[_nPos,2],;             //campo
                                 _aTamSx3[03],;                  //tipo
@@ -221,7 +221,7 @@ Begin Sequence
             Endif
             Aadd(_aStru, {_aCpoInf[_nPos,02], _aTamSx3[03], _aTamSx3[01], _aTamSx3[02] })
         Else  
-		    If _aCpoInf[_nPos,Len(_aCpoInf[_nPos])]  //Valida se a coluna ir· para o Browse
+		    If _aCpoInf[_nPos,Len(_aCpoInf[_nPos])]  //Valida se a coluna ir√° para o Browse
 		        Aadd(_aBrwInf,{ _aCpoInf[_nPos,4],;             //titulo
 		                        _aCpoInf[_nPos,2],;             //campo
 		                        _aCpoInf[_nPos,3],;             //tipo
@@ -318,13 +318,13 @@ Begin Sequence
 
 	nStatus := TCSqlExec(_cQuery)
     If (nStatus < 0)
-        MsgStop("TCSQLError() " + TCSQLError(), "Registros CabeÁalho")
+        MsgStop("TCSQLError() " + TCSQLError(), "Registros Cabe√ßalho")
         Break    
     Endif
 
     (_cAliasInfo)->(DbGoTop())
 	If (_cAliasInfo)->(Eof())
-		//MSGINFO( "N„o existem dados para visualizar", "AtenÁ„o" )
+		//MSGINFO( "N√£o existem dados para visualizar", "Aten√ß√£o" )
 		//Break
 	Endif
 
@@ -342,14 +342,14 @@ Return Nil
 
 
 /*/{Protheus.doc} ZPECF035BW
-Visualizar LocaÁ„o WIS
+Visualizar Loca√ß√£o WIS
 @author     DAC - Denilso 
 @since      26/06/2023
 @version    1.0
 @obs        
 /*/
 Static Function ZPECF035BW(_cCodProd,  _cAliasPesq, _aBrwCab, _cAliasInfo, _aBrwInf)
-Local _cTitulo      	:= "LocaÁ„o WIS "
+Local _cTitulo      	:= "Loca√ß√£o WIS "
 Local _aSizeAut     	:= MsAdvSize(.f.)
 Local _oWis      		
 Local _oTPanel01    		
@@ -359,10 +359,10 @@ Local _oBrw
 Local _oBrwInf
 
 Begin Sequence
-	_oWis  				:= MSDIALOG() :New(_aSizeAut[7],0,_aSizeAut[6],_aSizeAut[5],"LocaÁ„o WIS",,,,128,,,,,.T.)
+	_oWis  				:= MSDIALOG() :New(_aSizeAut[7],0,_aSizeAut[6],_aSizeAut[5],"Loca√ß√£o WIS",,,,128,,,,,.T.)
 	_oTPanel01    		:= TPanel():New(0,0,"",_oWis,NIL,.T.,.F.,NIL,NIL,100,(_oWis:nClientHeight/4)-10,.F.,.F.)
 	_oTPanel01:Align 	:=  CONTROL_ALIGN_TOP
-	_oTPanel02    		:= TPanel():New(0,0,"InformaÁıes Wis",_oWis,NIL,.T.,.F.,NIL,NIL,100,(_oWis:nClientHeight/4)-10,.F.,.F.)
+	_oTPanel02    		:= TPanel():New(0,0,"Informa√ß√µes Wis",_oWis,NIL,.T.,.F.,NIL,NIL,100,(_oWis:nClientHeight/4)-10,.F.,.F.)
 	_oTPanel02:Align 	:= CONTROL_ALIGN_BOTTOM
 	oBtn := TButton():New( 005, _aSizeAut[6],'Sair'            , _oWis,{|| _oWis:End()}     ,50, 011,,,.F.,.T.,.F.,,.F.,,,.F. )                                                                                            
 
@@ -374,7 +374,7 @@ Begin Sequence
         _cTitulo += AllTrim(_cCodProd)
         _cTitulo += " - "
         _cTitulo += AllTrim(SB1->B1_DESC)
-    //Caso n„o tenha informado o produto tenho que incluir o cÛdigo do produto para visualizar
+    //Caso n√£o tenha informado o produto tenho que incluir o c√≥digo do produto para visualizar
     Endif
 
 	DbSelectArea(_cAliasPesq)
@@ -385,15 +385,15 @@ Begin Sequence
     _oBrw:SetAlias(_cAliasPesq)	
 	_ObrW:SetMenuDef('')
 	_ObrW:SetFields(_aBrwCab)
-    _ObrW:SetIgnoreARotina(.T.) // Indica que a mbrowse, ira ignorar a variavel private aRotina na construÁ„o das opÁıes de menu.
+    _ObrW:SetIgnoreARotina(.T.) // Indica que a mbrowse, ira ignorar a variavel private aRotina na constru√ß√£o das op√ß√µes de menu.
     _ObrW:SetWalkThru(.F.)
-    _ObrW:DisableConfig() // Desabilita a utilizaÁ„o do Browse
-    _ObrW:SetAmbiente(.F.) //Habilita a utilizaÁ„o da funcionalidade Ambiente no Browse
+    _ObrW:DisableConfig() // Desabilita a utiliza√ß√£o do Browse
+    _ObrW:SetAmbiente(.F.) //Habilita a utiliza√ß√£o da funcionalidade Ambiente no Browse
     _ObrW:SetFixedBrowse(.T.)
 	_ObrW:DisableDetails()
 	_ObrW:SetCanSaveArea(.T.)	//abertura de mais de uma  browse
     //_ObrW:ForceQuitButton()     
-	//Definimos o tÌtulo que ser· exibido como mÈtodo SetDescription
+	//Definimos o t√≠tulo que ser√° exibido como m√©todo SetDescription
 	_ObrW:SetDescription(_cTitulo)
     _ObrW:ForceQuitButton()     
 	_ObrW:SetProfileID( 'SALDOS' )
@@ -402,7 +402,7 @@ Begin Sequence
     _ObrW:Refresh(.T.)
 	_ObrW:Activate()
 
-    //preparo InformaÁıes gerais
+    //preparo Informa√ß√µes gerais
 
     _oBrwInf := FWMBrowse():New()
     _oBrwInf:SetAlias(_cAliasInfo)
@@ -411,10 +411,10 @@ Begin Sequence
     _oBrwInf:SetMenuDef('')
     _oBrwInf:SetTemporary(.T.)
 	_oBrwInf:SetFields(_aBrwInf)
-    _oBrwInf:SetIgnoreARotina(.T.) // Indica que a mbrowse, ira ignorar a variavel private aRotina na construÁ„o das opÁıes de menu.
+    _oBrwInf:SetIgnoreARotina(.T.) // Indica que a mbrowse, ira ignorar a variavel private aRotina na constru√ß√£o das op√ß√µes de menu.
     _oBrwInf:SetWalkThru(.F.)
-    _oBrwInf:DisableConfig() // Desabilita a utilizaÁ„o do Browse
-    _oBrwInf:SetAmbiente(.F.) //Habilita a utilizaÁ„o da funcionalidade Ambiente no Browse
+    _oBrwInf:DisableConfig() // Desabilita a utiliza√ß√£o do Browse
+    _oBrwInf:SetAmbiente(.F.) //Habilita a utiliza√ß√£o da funcionalidade Ambiente no Browse
     _oBrwInf:SetFixedBrowse(.T.)
     _oBrwInf:SetUseFilter(.F.)
 	_oBrwInf:SetCanSaveArea(.T.)	//abertura de mais de uma  browse

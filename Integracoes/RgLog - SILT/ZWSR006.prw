@@ -225,13 +225,13 @@ While Valtype(cRes) = "U"
 EndDo
 
 if Valtype(cRes) = "U"
-    Return {.f., "N„o existe retorno do Host, excedido o numero de tentativas de conex„o"}
+    Return {.f., "N√£o existe retorno do Host, excedido o numero de tentativas de conex√£o"}
 EndIf
 
 oJsRet:FromJSON(cRes)
 
 if oJsRet:hasProperty("status") = .F.
-    Return { .F., "N„o retornou Status de Processamento:" + cRes}
+    Return { .F., "N√£o retornou Status de Processamento:" + cRes}
 Endif
 
 if  oJsRet["status"] = 201 
@@ -255,7 +255,7 @@ Static Function NotificaFalha(cMsgErr)  	// (cMailDestino	,cMailCopia	,cAssunto	
 Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WSR013")),  ";" )
 Local cMailDestino  := aMailDest[1]
 Local cMailCopia    := ""
-Local cAssunto	     := "Falha no envio do arquivo de integraÁ„o de Produto com RGLog"
+Local cAssunto	     := "Falha no envio do arquivo de integra√ß√£o de Produto com RGLog"
 Local cHtml         := ""
 Local aAttach       := ""
 Local lMsgErro      := .F.
@@ -267,9 +267,9 @@ Local cRotina       := "I/A Entidade"
     Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
     cHtml := "<h2>"                                                                       
-    cHtml +=    "  Ol· " + cMailCopia +                                              "<br/>" 
-    cHtml +=    "  Houve uma falha no envio dos arquivos de integraÁ„o com a RG.      <br/>" 
-    cHtml +=    "  Data da execuÁ„o: " + dtoc(date())  + " " + time() + "             <br/>" 
+    cHtml +=    "  Ol√° " + cMailCopia +                                              "<br/>" 
+    cHtml +=    "  Houve uma falha no envio dos arquivos de integra√ß√£o com a RG.      <br/>" 
+    cHtml +=    "  Data da execu√ß√£o: " + dtoc(date())  + " " + time() + "             <br/>" 
     cHtml +=   "  Por favor, informe ao setor de T.I.                                 <br/>" 
     cHtml +=    "  Detalhe do erro:                                                   <br/>" 
     cHtml +=    "</h2>"                                                                                                                                   

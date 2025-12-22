@@ -17,11 +17,11 @@ User Function WMSQYSEP()
     Local cPrdOri   := PARAMIXB[4]
     Local cLoteCtl  := PARAMIXB[5]
     Local cNumLote  := PARAMIXB[6]
-    Local lCnsPkgFut:= PARAMIXB[7]
+    //Local lCnsPkgFut:= PARAMIXB[7]
     Local cQuery    := ""
     Local cAliasD14 := ""
     Local aTamSX3   := TamSx3("D14_QTDEST")
-    Local cEndPagto := SuperGetMV( "CMV_PCP199",,"CPD01") 
+    Local cEndPagto := SuperGetMV( "CMV_PCP199",,"") 
     Local cEndEmpre := SuperGetMV( "CMV_PCP103",,"BACKFLUSH")     
 
     If !FWIsInCallStack("U_ZPCPJ002")  //--Executa somente se a chamada for do Backflush Caoa
@@ -70,15 +70,15 @@ User Function WMSQYSEP()
 
     // Se foi informado endereço, lote e/ou sublote na inclusão do pedido
     If !Empty(cEndereco)
-    cQuery +=  CRLF + "   AND D14.D14_ENDER  = '"+cEndereco+"'"
+        cQuery +=  CRLF + "   AND D14.D14_ENDER  = '"+cEndereco+"'"
     EndIf
 
     If !Empty(cLoteCtl)
-    cQuery +=  CRLF + "   AND D14.D14_LOTECT = '"+cLoteCtl+"'"
+        cQuery +=  CRLF + "   AND D14.D14_LOTECT = '"+cLoteCtl+"'"
     EndIf
 
     If !Empty(cNumLote)
-    cQuery +=  CRLF + "   AND D14.D14_NUMLOT = '"+cNumLote+"'"
+        cQuery +=  CRLF + "   AND D14.D14_NUMLOT = '"+cNumLote+"'"
     EndIf
 
     cQuery +=  CRLF + "   AND (D14.D14_QTDEST-(D14.D14_QTDEMP+D14.D14_QTDBLQ)) > 0"
@@ -94,5 +94,5 @@ User Function WMSQYSEP()
     TcSetField(cAliasD14,'D14_QTDSPR','N',aTamSX3[1],aTamSX3[2])
     TcSetField(cAliasD14,'D14_QTDPEM','N',aTamSX3[1],aTamSX3[2])
     TcSetField(cAliasD14,'D14_SALDO' ,'N',aTamSX3[1],aTamSX3[2])
-
+    Sleep(5)
 Return cAliasD14

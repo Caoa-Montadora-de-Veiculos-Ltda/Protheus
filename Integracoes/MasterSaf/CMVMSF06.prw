@@ -4289,7 +4289,7 @@ Static Function fSAFX53()
 	cQ := CRLF + " SELECT SE2.R_E_C_N_O_ SE2_RECNO "
 	cQ += CRLF + " FROM "+RetSqlName("SE2")+" SE2 "
 	cQ += CRLF + " WHERE SE2.D_E_L_E_T_ = ' ' "
-	cQ += CRLF + "	 AND SE2.E2_FILIAL  BETWEEN '" + cFilDe         + "' AND '" + cFilAte        + "' "
+	cQ += CRLF + "	 AND SE2.E2_FILORIG  BETWEEN '" + cFilDe         + "' AND '" + cFilAte        + "' "
 	cQ += CRLF + "	 AND SE2.E2_EMIS1   BETWEEN '" + dTos(dDataIni) + "' AND '" + dTos(dDataFim) + "' "
 	cQ += CRLF + "	 AND SE2.E2_FORNECE BETWEEN '" + cCliForDe      + "' AND '" + cCliForAte     + "' "
 
@@ -4299,10 +4299,10 @@ Static Function fSAFX53()
 		cQ += CRLF + "	 AND SE2.E2_NUM IN " + FormatIn(__cSelNfs, ";")
 	EndIf
 
-	cQ += CRLF + "	 AND SE2.E2_CODRET  = '17' "
+	cQ += CRLF + "	 AND SE2.E2_CODRET  IN ('0422','0473','0481','1708','3746','3770','5952','5960','5979','5987','8045' )"
 	cQ += CRLF + "	 AND SE2.E2_TIPO    = 'TX' "
-	cQ += CRLF + "	 AND SE2.E2_TITPAI <> ' ' "
-	cQ += CRLF + "ORDER BY E2_FILIAL,E2_EMIS1,E2_NUM "
+	//cQ += CRLF + "	 AND SE2.E2_TITPAI <> ' ' "
+	cQ += CRLF + "ORDER BY E2_FILORIG,E2_EMIS1,E2_NUM "
 
 	If lDebug
 		MemoWrite(cLocDest+cTab+".txt",cQ)
@@ -4339,13 +4339,13 @@ Static Function fSAFX53()
 					Endif	
 
 					If lContinua	
-						MontaItens(aCab,@aItens,SE2->E2_FILIAL)
+						MontaItens(aCab,@aItens,SE2->E2_FILORIG)
 									
 						// comeca gravar campos do layout
 						nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-						aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",SE2->E2_FILIAL),3))
+						aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",SE2->E2_FILORIG),3))
 						nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-						aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SE2->E2_FILIAL))
+						aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",SE2->E2_FILORIG))
 						nPosCmpCab:=PosCabArray(aItens,"DATA_MOVTO")
 						aItens[Len(aItens)][nPosCmpCab][2] := dTos(SE2->E2_EMIS1) //dTos(SF3->F3_ENTRADA)
 						nPosCmpCab:=PosCabArray(aItens,"IND_FIS_JUR")
@@ -4353,7 +4353,7 @@ Static Function fSAFX53()
 						nPosCmpCab:=PosCabArray(aItens,"COD_FIS_JUR")
 						aItens[Len(aItens)][nPosCmpCab][2] := CmpSZeroEsq(Eval(bCmpZerado,"SA2->A2_XCDSAP"))
 						nPosCmpCab:=PosCabArray(aItens,"COD_DOCTO")
-						aItens[Len(aItens)][nPosCmpCab][2] := IIf(Alltrim(Posicione("SF1",1,SE2->E2_FILIAL+Subs(SE2->E2_TITPAI,4,9)+Subs(SE2->E2_PREFIXO,1,3)+Subs(SE2->E2_FORNECE,18,6)+Subs(SE2->E2_LOJA,24,2),"F1_ESPECIE"))=="SPED","NFE",IIf(Alltrim(Posicione("SF1",1,SE2->E2_FILIAL+Subs(SE2->E2_TITPAI,4,9)+Subs(SE2->E2_PREFIXO,1,3)+Subs(SE2->E2_FORNECE,18,6)+Subs(SE2->E2_LOJA,24,2),"F1_ESPECIE"))=="RPS","NFS",Posicione("SF1",1,SE2->E2_FILIAL+Subs(SE2->E2_TITPAI,4,9)+Subs(SE2->E2_PREFIXO,1,3)+Subs(SE2->E2_FORNECE,18,6)+Subs(SE2->E2_LOJA,24,2),"F1_ESPECIE"))) // Posicione("SF1",1,SE2->E2_FILIAL+Subs(SE2->E2_TITPAI,4,9)+Subs(SE2->E2_PREFIXO,1,3)+Subs(SE2->E2_FORNECE,18,6)+Subs(SE2->E2_LOJA,24,2),"F1_ESPECIE")   
+						aItens[Len(aItens)][nPosCmpCab][2] := IIf(Alltrim(Posicione("SF1",1,SE2->E2_FILORIG+Subs(SE2->E2_TITPAI,4,9)+Subs(SE2->E2_PREFIXO,1,3)+Subs(SE2->E2_FORNECE,18,6)+Subs(SE2->E2_LOJA,24,2),"F1_ESPECIE"))=="SPED","NFE",IIf(Alltrim(Posicione("SF1",1,SE2->E2_FILORIG+Subs(SE2->E2_TITPAI,4,9)+Subs(SE2->E2_PREFIXO,1,3)+Subs(SE2->E2_FORNECE,18,6)+Subs(SE2->E2_LOJA,24,2),"F1_ESPECIE"))=="RPS","NFS",Posicione("SF1",1,SE2->E2_FILORIG+Subs(SE2->E2_TITPAI,4,9)+Subs(SE2->E2_PREFIXO,1,3)+Subs(SE2->E2_FORNECE,18,6)+Subs(SE2->E2_LOJA,24,2),"F1_ESPECIE"))) // Posicione("SF1",1,SE2->E2_FILIAL+Subs(SE2->E2_TITPAI,4,9)+Subs(SE2->E2_PREFIXO,1,3)+Subs(SE2->E2_FORNECE,18,6)+Subs(SE2->E2_LOJA,24,2),"F1_ESPECIE")   
 						nPosCmpCab:=PosCabArray(aItens,"NUM_DOCFIS")
 						aItens[Len(aItens)][nPosCmpCab][2] := Eval(bCmpZerado,"SE2->E2_NUM")
 						nPosCmpCab:=PosCabArray(aItens,"SERIE_DOCFIS")

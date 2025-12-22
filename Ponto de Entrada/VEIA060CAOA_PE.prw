@@ -73,16 +73,16 @@ User Function VEIA060()
 						EndIf
 					EndIf
 
-	// --> Incluso  CRISTIANO  14/12/2021   (*INICIO*) ----------------------- //
-	/*
-	Mensagem informativa para o preenchimento do campo "Chassi" (VRK_CHASSI) caso o mesmo esteja vazio ao digitar quaisquer um dos campos abaixo:
-		"Parcela"    (VRL_E1PARC)
-		"Tipo"       (VRL_E1TIPO)
-		"Natureza"   (VRL_E1NATU)
-		"Vlr.Titulo" (VRL_E1VALO)
-	Esta mensagem só será exibida para os pedidos com o campo "Tipo Venda" (VRJ_TIPVEN) contido no conteúdo do NOVO parâmetro denominado "MV_ZTPVDCH".
-	O conteúdo deste parâmetro, a principio, está cadastrado com "03/05/"
-	*/
+					// --> Incluso  CRISTIANO  14/12/2021   (*INICIO*) ----------------------- //
+					/*
+					Mensagem informativa para o preenchimento do campo "Chassi" (VRK_CHASSI) caso o mesmo esteja vazio ao digitar quaisquer um dos campos abaixo:
+						"Parcela"    (VRL_E1PARC)
+						"Tipo"       (VRL_E1TIPO)
+						"Natureza"   (VRL_E1NATU)
+						"Vlr.Titulo" (VRL_E1VALO)
+					Esta mensagem só será exibida para os pedidos com o campo "Tipo Venda" (VRJ_TIPVEN) contido no conteúdo do NOVO parâmetro denominado "MV_ZTPVDCH".
+					O conteúdo deste parâmetro, a principio, está cadastrado com "03/05/"
+					*/
 					If aParam[6] == "VRL_E1PARC" 
 						cTpVdNaoPe := SuperGetMV("MV_ZTPVDCH" , .F. , "03/05/")	// --> Define Tipos de Vendas com obrigatoriedade de CHASSI para gerar financeiro.
 						cTpVdNaoPe := AllTrim(cTpVdNaoPe)
@@ -102,6 +102,12 @@ User Function VEIA060()
 										"Será necessário o preenchimento do campo 'Chassi' para permissão da gravação do Pedido de Venda.", "VEIA060CAOA_PE.prw - VRL_E1TIPO") 
 							EndIf 
 						EndIf 
+						If Altera .or. INCLUI
+							If  !Empty(FWFldGet("VRL_E1TIPO")) .and. !(Alltrim(FWFldGet("VRL_E1TIPO")) $ "PR")
+								MsgInfo("Tipo de Titulo inv�lido no SIGAVEI, acito somente tipo PR", "[VEIA060CAOA_PE] - VRL_E1TIPO") 
+								xRet :=  .F.
+							EndIf
+						EndIf
 					EndIf 
 					If aParam[6] == "VRL_E1NATU" 
 						cTpVdNaoPe := SuperGetMV("MV_ZTPVDCH" , .F. , "03/05/")	// --> Define Tipos de Vendas com obrigatoriedade de CHASSI para gerar financeiro.
@@ -145,16 +151,16 @@ User Function VEIA060()
 				EndIf
 			EndIf
 
-	// --> Incluso  CRISTIANO  14/12/2021   (*INICIO*) ----------------------- //
-	/*
-	Mensagem alerta impeditivo ao tentar gravar um pedido de vendas que não possua o "Chassi" (VRK_CHASSI) preenchido  .E.  possua dados 
-	do título preenchido em "Negociação para o Veículo selecionado" (grid com tabela VRL).
-	Esta mensagem/regra impeditiva só será considerada para os pedidos com o campo "Tipo Venda" (VRJ_TIPVEN) contido no conteúdo do NOVO 
-	parâmetro denominado "MV_ZTPVDCH".
-	O conteúdo deste parâmetro, a principio, está cadastrado com "03/05/"
-	E também, só será considerada para as opções (menu) de "Incluir" ou "Alterar". Contempla condicional para não passar nesta regra, caso 
-	seja via opção (meny) de "Faturar Atendimentos".
-	*/
+			// --> Incluso  CRISTIANO  14/12/2021   (*INICIO*) ----------------------- //
+			/*
+			Mensagem alerta impeditivo ao tentar gravar um pedido de vendas que não possua o "Chassi" (VRK_CHASSI) preenchido  .E.  possua dados 
+			do título preenchido em "Negociação para o Veículo selecionado" (grid com tabela VRL).
+			Esta mensagem/regra impeditiva só será considerada para os pedidos com o campo "Tipo Venda" (VRJ_TIPVEN) contido no conteúdo do NOVO 
+			parâmetro denominado "MV_ZTPVDCH".
+			O conteúdo deste parâmetro, a principio, está cadastrado com "03/05/"
+			E também, só será considerada para as opções (menu) de "Incluir" ou "Alterar". Contempla condicional para não passar nesta regra, caso 
+			seja via opção (meny) de "Faturar Atendimentos".
+			*/
 		Case cIdPonto == "MODELPOS"
 			If !AtIsRotina(Upper("VA0600273_TelaFaturarAtendimentos")) 			// --> Não entrar se estiver rodando da rotina "Faturar Atendimentos"
 				cTpVdNaoPe := SuperGetMV( "MV_ZTPVDCH" , .F. , "03/05/" ) 		// --> Define Tipos de Vendas com obrigatoriedade de CHASSI para gerar financeiro.
@@ -249,8 +255,6 @@ Return xRet
 	@see (links_or_references)
 /*/
 
-
-
 // ======================================================================= //
 User Function VA060CR() 
 // ======================================================================= //
@@ -296,11 +300,10 @@ User Function VA060CR()
 		SEE->(dbGoTop())
 
 		If SEE->(dbSeek(xFilial("SEE")+cBanco+cAgencia+cConta+cSubCt))  
-			cNNumSDig := SubStr(EE_CODCART,2,2)+StrZero(Val(SEE->EE_FAXATU),11) 
 			
-			RecLock("SEE",.F.)		    				
-				SEE->EE_FAXATU := StrZero(Val(SEE->EE_FAXATU) + 1,10)  //INCREMENTA P/ TODOS OS BANCOS
-			SEE->(MsUnLock())	
+			cNUmBco := U_fGetNUmBco() //ESTA NO FONTE MULTIBOL.PRW
+						
+			cNNumSDig := SubStr(EE_CODCART,2,2)+StrZero(Val(cNUmBco),11) 
 			
 			L := Len(cNNumSDig) 						// REGRA DIGITO DO NOSSO NUMERO PARA 237 BRADESCO (MODULO11)
 			D := 0
@@ -334,7 +337,16 @@ User Function VA060CR()
 
 Return aClone(aSE1)
 
-
+/*/{Protheus.doc} VEIA060
+@param  	
+@author 	A.Carlos
+@version  	P12.1.23
+@since  	29/08/2022
+@return  	NIL
+@obs        Ponto de entrada VEIA060CAOA_PE chamado pelo VEIA060
+@project
+@history    25/03/2024 - Incluído cinco campos de comissão de vendas 
+*/
 
 // ======================================================================= //
 User Function VA060ATE()
@@ -386,7 +398,16 @@ User Function VA060ATE()
 
 Return aArrayIntegra
 
-
+/*/{Protheus.doc} VEIA060
+@param  	
+@author 	A.Carlos
+@version  	P12.1.23
+@since  	29/08/2022
+@return  	NIL
+@obs        Ponto de entrada VEIA060CAOA_PE chamado pelo VEIA060
+@project
+@history    25/03/2024 - Incluído cinco campos de comissão de vendas 
+*/
 
 // ======================================================================= //
 User Function VXI02CR()
@@ -411,7 +432,16 @@ EndIf
 
 Return aFIN040
 
-
+/*/{Protheus.doc} VEIA060
+@param  	
+@author 	A.Carlos
+@version  	P12.1.23
+@since  	29/08/2022
+@return  	NIL
+@obs        Ponto de entrada VEIA060CAOA_PE chamado pelo VEIA060
+@project
+@history    25/03/2024 - Incluído cinco campos de comissão de vendas 
+*/
 
 // ======================================================================= //
 User Function BASSTCAOA()
@@ -478,6 +508,16 @@ User Function BASSTCAOA()
 Return nBaseST
 
 
+/*/{Protheus.doc} VEIA060
+@param  	
+@author 	A.Carlos
+@version  	P12.1.23
+@since  	29/08/2022
+@return  	NIL
+@obs        Ponto de entrada VEIA060CAOA_PE chamado pelo VEIA060
+@project
+@history    25/03/2024 - Incluído cinco campos de comissão de vendas 
+*/
 
 // ======================================================================= //
 User Function INIVALPRE()
@@ -500,7 +540,16 @@ MaFisRecal("" , FWFldGet("ITEMFISCAL"))
 
 Return FWFldGet("VRK_VALTAB")
 
-
+/*/{Protheus.doc} VEIA060
+@param  	
+@author 	A.Carlos
+@version  	P12.1.23
+@since  	29/08/2022
+@return  	NIL
+@obs        Ponto de entrada VEIA060CAOA_PE chamado pelo VEIA060
+@project
+@history    25/03/2024 - Incluído cinco campos de comissão de vendas 
+*/
 
 // ======================================================================= //
 User Function VA060FIN() 
@@ -553,6 +602,18 @@ Return .F.
 
 
 
+/*/{Protheus.doc} VEIA060
+@param  	
+@author 	A.Carlos
+@version  	P12.1.23
+@since  	29/08/2022
+@return  	NIL
+@obs        Ponto de entrada VEIA060CAOA_PE chamado pelo VEIA060
+@project
+@history    25/03/2024 - Incluído cinco campos de comissão de vendas 
+*/
+
+
 // ======================================================================= //
 User Function VA06001_Chaint(cChaInt) 
 // ======================================================================= //
@@ -581,6 +642,16 @@ EndIf
 Return .T. 
 
 
+/*/{Protheus.doc} VEIA060
+@param  	
+@author 	A.Carlos
+@version  	P12.1.23
+@since  	29/08/2022
+@return  	NIL
+@obs        Ponto de entrada VEIA060CAOA_PE chamado pelo VEIA060
+@project
+@history    25/03/2024 - Incluído cinco campos de comissão de vendas 
+*/
 
 // ======================================================================= //
 User Function VA06002_Chassi(cChassi)
@@ -594,6 +665,16 @@ EndIf
 Return .T.
 
 
+/*/{Protheus.doc} VEIA060
+@param  	
+@author 	A.Carlos
+@version  	P12.1.23
+@since  	29/08/2022
+@return  	NIL
+@obs        Ponto de entrada VEIA060CAOA_PE chamado pelo VEIA060
+@project
+@history    25/03/2024 - Incluído cinco campos de comissão de vendas 
+*/
 
 // ======================================================================= //
 User Function VA060SBF(cChassi)
@@ -616,6 +697,16 @@ Local cSQL
 Return .T.
 
 
+/*/{Protheus.doc} VEIA060
+@param  	
+@author 	A.Carlos
+@version  	P12.1.23
+@since  	29/08/2022
+@return  	NIL
+@obs        Ponto de entrada VEIA060CAOA_PE chamado pelo VEIA060
+@project
+@history    25/03/2024 - Incluído cinco campos de comissão de vendas 
+*/
 // ======================================================================= //
 User Function VA060ZF()
 // ======================================================================= //
@@ -681,6 +772,17 @@ MsgInfo("Ambiente fiscal reprocessado.")
 Return
 
 
+/*/{Protheus.doc} VEIA060
+@param  	
+@author 	A.Carlos
+@version  	P12.1.23
+@since  	29/08/2022
+@return  	NIL
+@obs        Ponto de entrada VEIA060CAOA_PE chamado pelo VEIA060
+@project
+@history    25/03/2024 - Incluído cinco campos de comissão de vendas 
+*/
+
 
 // --> Incluso  CRISTIANO  14/12/2021   (*INICIO*) ----------------------- //
 // ======================================================================= //
@@ -739,6 +841,19 @@ EndIf
 RestArea(aAreaY) 
 
 Return lRetY 
+
+
+/*/{Protheus.doc} VEIA060
+@param  	
+@author 	A.Carlos
+@version  	P12.1.23
+@since  	29/08/2022
+@return  	NIL
+@obs        Ponto de entrada VEIA060CAOA_PE chamado pelo VEIA060
+@project
+@history    25/03/2024 - Incluído cinco campos de comissão de vendas 
+*/
+
 // --> Incluso  CRISTIANO  14/12/2021   (*FINAL* ) ----------------------- //
 
 
@@ -787,6 +902,18 @@ Return .T.
 Preenche o campo E1_XFORMA e reordena as Parcelas nas Tabelas SE1, VS9 e VRL
 
 */
+
+/*/{Protheus.doc} VEIA060
+@param  	
+@author 	A.Carlos
+@version  	P12.1.23
+@since  	29/08/2022
+@return  	NIL
+@obs        Ponto de entrada VEIA060CAOA_PE chamado pelo VEIA060
+@project
+@history    25/03/2024 - Incluído cinco campos de comissão de vendas 
+*/
+
 Static Function fFinVei()
 Local aArea      := GetArea()	
 Local aAreaSe1   := SE1->(GetArea())

@@ -1,4 +1,3 @@
-#INCLUDE "PROTHEUS.CH"
 #INCLUDE "FWMVCDEF.CH"
 #INCLUDE "DBINFO.CH"
 #INCLUDE "FWBROWSE.CH"
@@ -28,6 +27,11 @@ Static _lCheckAll	AS Logical
 Static _lCheckPDF	AS Logical
 Static _lCheckXML	AS Logical
 
+Static _cCheckCli   := "N"
+Static _cCheckTra 	:= "N"
+Static _cCheckAll	:= "N"
+Static _cCheckPDF	:= "N"
+Static _cCheckXML	:= "N"
 
 Static _dDataIni	:= CtoD(Space(08))
 Static _dDataFim 	:= Date() //CtoD(Space(08))
@@ -41,6 +45,7 @@ Static _cArqCSV		:= Space(_nTamArqCSV)
 
 Static _cEmailEsp	:= Space(200)
 Static _aMsgPrcEmail:= {}
+Static _aCboValor   := {"S=Sim","N=Não"}
 
 //Static _oOk       	:= LoadBitmap( GetResources(), "CHECKED" )   //CHECKED    //LBOK  //LBTIK
 //Static _oNo       	:= LoadBitmap( GetResources(), "UNCHECKED" ) //UNCHECKED  //LBNO
@@ -112,12 +117,10 @@ Local _aCampos
 	_nLinha 	:= _aObjSize[1,2]
 	_nCol   	:= 70
 	_nLinha2 	:= _aObjSize[1,4] //*0.62
-	//@ 0 , _aObjSize[1,2]	GROUP _oGroup TO 26,_aObjSize[1,4]*0.62 LABEL OemToAnsi("Filtrar Notas") OF _oPanelUp PIXEL	
 	@ 0 , _nLinha	GROUP _oGroup TO _nCol,_nLinha2  LABEL OemToAnsi("Parametros Pesquisa") OF _oPanelUp PIXEL	
 	
 	_nLinha := _aObjSize[1,1]*0.2
 	_nCol   := _aObjSize[1,2] + 10  
-	//_oGroup:oFont:= _oFont
 
 	@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Emissão Inicial") SIZE 038,007 		OF _oPanelUp PIXEL
 	@ _nLinha+6	, _nCol+1 	MSGET _dDataIni SIZE 040,007	OF _oPanelUp 		PIXEL WHEN .T. VALID .T.
@@ -128,13 +131,11 @@ Local _aCampos
 	@ _nLinha	, _nCol+240 SAY   OemToAnsi("Nota Fiscal Ate") SIZE 038,007 	OF _oPanelUp PIXEL
 	@ _nLinha+6	, _nCol+240	MSGET _cNotaAte SIZE 010,007	OF _oPanelUp F3 'SF2' PIXEL WHEN .T. VALID .T.
 
-   	_oCheckPDF := TCheckBox():New(_nLinha+6, _nCol+400, "Gerar DANFE",/* {||_lCheckPDF }*/, _oPanelUp, 80, 210,,,,,,,,.T.,,,)
-	_oCheckPDF:bLClicked := {|| _lCheckPDF:=!_lCheckPDF}
+	@ _nLinha	, _nCol+400 SAY   OemToAnsi("Gerar DANFE") SIZE 0100,007 		OF _oPanelUp PIXEL
+	_oCboPDF := TComboBox():New(_nLinha+6, _nCol+400, bSETGET(_cCheckPDF), _aCboValor, 040, 007, _oPanelUp,, {|| _lCheckPDF := (_cCheckPDF = "S")}, /*bValid*/, /*nClrText*/, /*nClrBack*/, .T.,)
 
-   	_oCheckCli := TCheckBox():New(_nLinha+6, _nCol+550, "Envia e-mail para Clientes", /*{||_lCheckCli }*/, _oPanelUp, 100, 210,,,,,,,,.T.,,,)
-	//_oCheckCli := TCheckBox():Create( _oDlgMark,{||_lCheckCli},_nLinha, _nCol+500,'Envia e-mail para Clientes',100,210,,,,,,,,.T.,'Envia e-mail para Clientes',,)
-	_oCheckCli:bLClicked := {|| _lCheckCli:=!_lCheckCli}
-
+	@ _nLinha	, _nCol+550 SAY   OemToAnsi("Envia e-mail para Clientes") SIZE 0100,007 		OF _oPanelUp PIXEL
+	_oCboPDF := TComboBox():New(_nLinha+6, _nCol+550, bSETGET(_cCheckCli), _aCboValor, 040, 007, _oPanelUp,, {|| _lCheckCli := (_cCheckCli = "S")}, /*bValid*/, /*nClrText*/, /*nClrBack*/, .T.,)
 
 	_nLinha += 20
 	@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Cod. Cliente") SIZE 038,007 	OF _oPanelUp PIXEL
@@ -147,26 +148,19 @@ Local _aCampos
 	@ _nLinha+6	, _nCol+240	MSGET _cArqCSV SIZE 100,007	OF _oPanelUp  		PIXEL WHEN .F. 
 	_nLin1 := _nLinha+6
 	_nLin2 := _nCol+240
-   	_oCheckXML := TCheckBox():New(_nLinha+6, _nCol+400, "Gerar XML", /*{||_lCheckXML }*/, _oPanelUp, 100, 210,,,,,,,,.T.,,,)
-	_oCheckXML:bLClicked := {|| _lCheckXML:=!_lCheckXML}
 
-   	_oCheckTra := TCheckBox():New(_nLinha+6, _nCol+550, "Envia e-mail para Transportador", /*{||_lCheckTra }*/, _oPanelUp, 100, 210,,,,,,,,.T.,,,)
-	_oCheckTra:bLClicked := {|| _lCheckTra:=!_lCheckTra}
-	
+	@ _nLinha	, _nCol+400 SAY   OemToAnsi("Gerar XML") SIZE 0100,007 		OF _oPanelUp PIXEL
+	_oCboPDF := TComboBox():New(_nLinha+6, _nCol+400, bSETGET(_cCheckXML), _aCboValor, 040, 007, _oPanelUp,, {|| _lCheckXML := (_cCheckXML = "S")}, /*bValid*/, /*nClrText*/, /*nClrBack*/, .T.,)
+
+	@ _nLinha	, _nCol+550 SAY   OemToAnsi("Envia e-mail para Transportador") SIZE 0100,007 		OF _oPanelUp PIXEL
+	_oCboPDF := TComboBox():New(_nLinha+6, _nCol+550, bSETGET(_cCheckTra), _aCboValor, 040, 007, _oPanelUp,, {|| _lCheckTra := (_cCheckTra = "S")}, /*bValid*/, /*nClrText*/, /*nClrBack*/, .T.,)
+
 	_nLinha += 20
-	@ _nLinha	, _nCol+1 	SAY   OemToAnsi("E-mail Especifico") SIZE 038,007 	OF _oPanelUp PIXEL
+	@ _nLinha	, _nCol+1 	SAY   OemToAnsi("E-mail Especifico") SIZE 0100,007 	OF _oPanelUp PIXEL
 	@ _nLinha+6 , _nCol+1	MSGET _cEmailEsp SIZE 350,007	OF _oPanelUp  		PIXEL WHEN .T. VALID ZFIS09VldEmail(_cEmailEsp)
 
-	//@ _nLinha	, _nCol+400 	SAY   OemToAnsi("Arquivo : ") 		SIZE 045,007 	OF _oPanelUp PIXEL
-	//@ _nLinha+6 , _nCol+400 	Button _oBtn prompt "Selecionar" 	SIZE 038,007 Action getCSV()   OF _oPanelUp PIXEL
-
-
-   	_oCheckAll := TCheckBox():New(_nLinha+6, _nCol+550, "Envia e-mail para Todos", /*{||_lCheckAll }*/, _oPanelUp, 100, 210,,,,,,,,.T.,,,)
-	_oCheckAll:bLClicked := {|| _lCheckAll:=!_lCheckAll}
-
-	//@ 15,15 SAY "Arquivo:" SIZE 45,8 PIXEL OF oPanel
-	//@ 13,40 button oBtn prompt "Selecionar" size 45, 12 action getCSV()  PIXEL OF oPanel
-
+	@ _nLinha	, _nCol+550 SAY   OemToAnsi("Envia e-mail para Todos") SIZE 0100,007 		OF _oPanelUp PIXEL
+	_oCboPDF := TComboBox():New(_nLinha+6, _nCol+550, bSETGET(_cCheckAll), _aCboValor, 040, 007, _oPanelUp,, {|| _lCheckAll := (_cCheckAll = "S")}, /*bValid*/, /*nClrText*/, /*nClrBack*/, .T.,)
 
     //Preparar visualização de colunas   
     _aColumns := {}

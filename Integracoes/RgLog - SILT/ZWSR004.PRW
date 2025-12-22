@@ -6,13 +6,13 @@
 #INCLUDE "FWMVCDEF.CH"
 #define CRLF chr(13) + chr(10)
 
-/*WSRESTFUL ZWSR004 DESCRIPTION " SERVI«O REST DE MANIPULA«√O DO CADASTRO DE PRODUTOS " FORMAT  "application/json"
+/*WSRESTFUL ZWSR004 DESCRIPTION " SERVI√áO REST DE MANIPULA√á√ÉO DO CADASTRO DE PRODUTOS " FORMAT  "application/json"
 	WSDATA cCodProd		AS STRING 	
 	WSDATA SearchKey 	AS STRING	OPTIONAL
 	WSDATA Page		    AS INTEGER	OPTIONAL
 	WSDATA PageSize		AS INTEGER	OPTIONAL
     WSDATA cSearchKey   AS STRING   OPTIONAL
-	WSMETHOD GET 	DESCRIPTION "INFORME O C”DIGO DO PRODUTO OU * PARA TODOS"	WSSYNTAX "/CodProd" 	// " Retorna Dados do Produto "
+	WSMETHOD GET 	DESCRIPTION "INFORME O C√ìDIGO DO PRODUTO OU * PARA TODOS"	WSSYNTAX "/CodProd" 	// " Retorna Dados do Produto "
 ENDWSRESTFUL
 
 //-------------------------------------------------------------------
@@ -113,7 +113,7 @@ Private _cDepWis    := "RGLOG"
 Default cCodProd    := ""
 Default _lVisual    := .F.
 
-Conout("WSR004 - IntegraÁao de envio de produto para RGLOG - Inicio "+DtoC(date())+" "+Time())
+Conout("WSR004 - Integra√ßao de envio de produto para RGLOG - Inicio "+DtoC(date())+" "+Time())
 
     SB1->( DbSetOrder(1) )
 
@@ -131,6 +131,7 @@ Conout("WSR004 - IntegraÁao de envio de produto para RGLOG - Inicio "+DtoC(date(
 	cQrySB1 += " WHERE SB1.B1_FILIAL = '" + xFilial("SB1") + "'" 		                                                                + CRLF										
 	cQrySB1 += " 	AND	SB1.D_E_L_E_T_ = ' '"						                                                                    + CRLF
     cQrySB1 += " 	AND	SB1.B1_XINTEG = 'S'"	       				                                                                    + CRLF
+    cQrySB1 += " 	AND	SB1.B1_COD   = '" + alltrim(cCodProd) + "'"		        + CRLF
 
     If !Empty(cCodProd) 
    
@@ -275,7 +276,7 @@ Conout("WSR004 - IntegraÁao de envio de produto para RGLOG - Inicio "+DtoC(date(
 
     (_cAlsSB1)->(DBCLOSEAREA())
 
-    Conout("WSR004 - IntegraÁao de envio de produto para RGLOG - Final "+DtoC(date())+" "+Time())
+    Conout("WSR004 - Integra√ßao de envio de produto para RGLOG - Final "+DtoC(date())+" "+Time())
 
 RETURN aResRg[1]
 
@@ -284,7 +285,7 @@ RETURN aResRg[1]
 Static Function zPostRg(oJsProd)  //oJsProd
 //******************************************
 Local cUrl      := Alltrim(Getmv("CMV_WSR007"))
-//Local cPathUrl  := Alltrim(Getmv("CMV_WMS023")) //Fora de uso, est· tudo na URL
+//Local cPathUrl  := Alltrim(Getmv("CMV_WMS023")) //Fora de uso, est√° tudo na URL
 Local oJsRet    := JsonObject():New()
 Local oJsonEnv  := JsonObject():New()  
 Local aHeader   := {"Content-Type: application/json; charset=utf-8"}  //"Content-Type: application/json"
@@ -292,7 +293,7 @@ Local cRes      := Nil
 Local cHeaderGet:= ""
 Local nCont     := 0
 
-oJsonEnv["usuario"] := Alltrim(Getmv("CMV_WSR009")) // Usu·rio
+oJsonEnv["usuario"] := Alltrim(Getmv("CMV_WSR009")) // Usu√°rio
 oJsonEnv["senha"]   := Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
 oJsonEnv["produto"] := oJsProd
 
@@ -306,13 +307,13 @@ While Valtype(cRes) = "U"
 EndDo
 
 if Valtype(cRes) = "U"
-    Return {.f., "N„o existe retorno do Host, excedido o numero de tentativas de conex„o"}
+    Return {.f., "N√£o existe retorno do Host, excedido o numero de tentativas de conex√£o"}
 EndIf
 
 oJsRet:FromJSON(cRes)
 
 if oJsRet:hasProperty("status") = .F.
-    Return { .F., "N„o retornou Status de Processamento:" + cRes}
+    Return { .F., "N√£o retornou Status de Processamento:" + cRes}
 Endif
 
 if  oJsRet["status"] = 201 
@@ -330,12 +331,12 @@ EndIF
 Return
 
 //******************************************
-Static Function NotificaFalha(cMsgErr)  	// (cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,Rotina,	ObservaÁ„o	, cReplyTo	)Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WMS024")),  ";" )
+Static Function NotificaFalha(cMsgErr)  	// (cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,Rotina,	Observa√ß√£o	, cReplyTo	)Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WMS024")),  ";" )
 //******************************************
 Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WSR013")),  ";" )
 Local cMailDestino  := aMailDest[1]
 Local cMailCopia    := ""
-Local cAssunto	    := "Falha no envio do arquivo de integraÁ„o de Produto com RGLog"
+Local cAssunto	    := "Falha no envio do arquivo de integra√ß√£o de Produto com RGLog"
 Local cHtml         := ""
 Local aAttach       := ""
 Local lMsgErro      := .F.
@@ -347,9 +348,9 @@ Local cRotina       := "I/A Prod"
     Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
     cHtml := "<h2>"                                                                       
-    cHtml +=    "  Ol· " + cMailCopia +                                              "<br/>" 
-    cHtml +=    "  Houve uma falha no envio dos arquivos de integraÁ„o com a RG.      <br/>" 
-    cHtml +=    "  Data da execuÁ„o: " + dtoc(date())  + " " + time() + "             <br/>" 
+    cHtml +=    "  Ol√° " + cMailCopia +                                              "<br/>" 
+    cHtml +=    "  Houve uma falha no envio dos arquivos de integra√ß√£o com a RG.      <br/>" 
+    cHtml +=    "  Data da execu√ß√£o: " + dtoc(date())  + " " + time() + "             <br/>" 
     cHtml +=   "  Por favor, informe ao setor de T.I.                                 <br/>" 
     cHtml +=    "  Detalhe do erro:                                                   <br/>" 
     cHtml +=    "</h2>"                                                                                                                                   

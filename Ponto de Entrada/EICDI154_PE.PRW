@@ -51,7 +51,7 @@ user function EICDI154
 				aDoc := U_ZEICF016(SW6->W6_HAWB, "FILHA")
 				If Len(aDoc) > 0
 					Aeval(aDoc, {|x| cErr += Alltrim(x[2]) + "/" + Alltrim(x[1])  + CRLF  })
-					FWAlertError("Consta geração de notas de container para esse processo: " + CRLF + cErr, "PE_EICDI154")
+					FWAlertError("Consta geraÃ§Ã£o de notas de container para esse processo: " + CRLF + cErr, "PE_EICDI154")
 					lRet := .F.
 				EndIf
 			Endif
@@ -160,7 +160,7 @@ user function EICDI154
 					Work1->(DBSkip())
 				End
 
-				cLog := "Produto; Container; Caixa; Percentual; Percentual Novo; Valor Unitário; Valor II Atual; Valor II Novo; Quantidade; Quantidade Original" + CRLF
+				cLog := "Produto; Container; Caixa; Percentual; Percentual Novo; Valor UnitÃ¡rio; Valor II Atual; Valor II Novo; Quantidade; Quantidade Original" + CRLF
 
 				For nT := 1 to Len(aLstWork1)
 					RecLock("Work1", .T.)
@@ -443,7 +443,7 @@ user function EICDI154
 				RestOrd(aOrd)
 			Endif
 		Case cParam == "GRAVACAO_SD1" //Ponto de Entrada para preencher a Array que ira gerar os itens do Documento de entrada
-			//Array aItem vem do fonte padrão cuidado ao manipular a variavel			
+			//Array aItem vem do fonte padrÃ£o cuidado ao manipular a variavel			
 			cCase := SUBSTR(WORK1->WN_XLOTE,nTamLote,nTamCase)
 			
 			Aadd( aItem, { "D1_XCONT"	, WORK1->WN_XCONT , ".T." })
@@ -638,12 +638,12 @@ Return
 Programa.:              zRetEspUni
 Autor....:              CAOA - Fagner Ferraz Barreto
 Data.....:              13/07/2021
-Descricao / Objetivo:   Função para remoção de caracteres especiais do unitizador,
-os caracteres removidos são baseados nos criterios da função padrão WmsVlStr
+Descricao / Objetivo:   FunÃ§Ã£o para remoÃ§Ã£o de caracteres especiais do unitizador,
+os caracteres removidos sÃ£o baseados nos criterios da funÃ§Ã£o padrÃ£o WmsVlStr
 =====================================================================================
 */
 Static Function zRetEspUni(cConteudo)
-	Local cCarEsp		:= "!@#$%¨&*()+{}^~´`][;.>,<=/¢¬§ªº'?*|"+'"'
+	Local cCarEsp		:= "!@#$%Â¨&*()+{}^~Â´`][;.>,<=/Â¢Â¬Â§ÂªÂº'?*|"+'"'
 	Local nI			:= 0
 
 	//Retirando caracteres

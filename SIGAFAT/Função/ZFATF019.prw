@@ -38,7 +38,7 @@ User Function ZFATF019()
             oBtn06 := TButton():New(020, 405, "Previsao Venda"        , oGrp01, {|| FWMsgRun(, {|oSay| U_ZFATF025( oSay )  }, "Previsao Faturamento", "Selecionando Previsao")}, 068, 032,,,, .T.,, "",,,, .F.)  
         oDlg01:Activate(,,,.T.)
 
-    StartJob("U_CMVAUT04", GetEnvServer(), .F.)
+    //StartJob("U_CMVAUT04", GetEnvServer(), .F.) -- 03/11/2025 - RETIRADO EVANDRO, SERÁ FEITO VIA QUERY DIRETO NO BANCO AUTOWARE
 
 Return(Nil)
 
@@ -1931,7 +1931,7 @@ If Len(_aPrev) > 0
 Endif
 
 if lContinua
-    StartJob("U_CMVAUT04", GetEnvServer(), .F.)//, cEmpAnt, cFilAnt)
+    //StartJob("U_CMVAUT04", GetEnvServer(), .F.)//, cEmpAnt, cFilAnt) -- 03/11/2025 - RETIRADO EVANDRO, SERÁ FEITO VIA QUERY DIRETO NO BANCO AUTOWARE
 endif
 
 
@@ -2038,7 +2038,7 @@ Static Function fCanNotas(oSay)
 
 Mata521A()
 If Estor(oSay)
-    StartJob("U_CMVAUT04", GetEnvServer(), .F.)//, cEmpAnt, cFilAnt)
+    //StartJob("U_CMVAUT04", GetEnvServer(), .F.)//, cEmpAnt, cFilAnt) -- 03/11/2025 - RETIRADO EVANDRO, SERÁ FEITO VIA QUERY DIRETO NO BANCO AUTOWARE
 endif
 
 Return(Nil)
