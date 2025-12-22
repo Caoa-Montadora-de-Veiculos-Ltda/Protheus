@@ -19,7 +19,8 @@ USER FUNCTION IMPCSV()
 	PRIVATE cTipoImp,cClaImp,cDESCIMP,aTpNmImp,cFORNC1,cLOJAC1,cDESFOR,nQTDKIT,cUNIDREQ,cCODCOMPR,cMVTIPO,cMOEDAYF,nMOEDAC1,cCC,cMSG,cMARCA,lINVERTE,lMSErroAuto,aArqArq,;
 		aScInc,oLISTBOX,oOK,oNO,lFIRST,cFILSC1,cSC1SOLIC,cFabr,cFabrLoj,cFILVX5,cxSCDe,cxSCAte
 
-	Private _cEmp  	:= FWCodEmp()
+	//Private _cEmp  	:= FWCodEmp()
+	PRIVATE _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 	Private lAtuEst := SuperGetMV('CAOA_C1ES',.F.,.F.) //- PARÂMETRO RESPOSÁVEL POR INDICAR FORÇAR NÃO ATUALIZAR O ESTOQUE DEFAULT .F.
 	Private cMaskL  := "*.txt | *.txt"
 
@@ -67,7 +68,7 @@ USER FUNCTION IMPCSV()
 	cMOEDAYF  := SPACE(LEN(SYF->YF_MOEDA))
 	cCC       := SPACE(LEN(SC1->C1_CC))
 
-	If _cEmp == "2010" //Executa o p.e. somente para Anapolis.
+	If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 		cMsg	:=	"Os layouts possíveis são:" + Char(13) + Char(10) + Char(13) + Char(10)+;
 			"Kit: - 04 campos:" + Char(13) + Char(10)+;
 			"Cod Prod, Quant, Vl Und, Proforma" + Char(13) + Char(10) + Char(13) + Char(10)+;
@@ -129,7 +130,7 @@ USER FUNCTION IMPCSV()
 	ACTIVATE MSDIALOG oDLG ON INIT ENCHOICEBAR(oDLG,bOK,bCANCEL,,aBUTTONS) CENTERED
 	If nBTOP == 1
 		//GetTrace(1) //hAbilita Tracer
-		If _cEmp == "2010" //Executa o p.e. somente para Anapolis.
+		If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS If _cEmp == "2010" //Executa o p.e. somente para Anapolis.
 			Processa( {|| ImpCsv01() }, "Aguarde...","Importação CSV para Sol. Compra",.F.)
 		Else
 			Processa( {|| ImpCsv02() }, "Aguarde...","Importação CSV para Sol. Compra",.F.)
@@ -623,12 +624,14 @@ Static Function ImpCsv01(oSay)
 RETURN(NIL)
 	*--------------------------------------------------------------------
 Static Function ImpCsv02(oSay)
-	LOCAL nX,nA,nB,aCPLN,cSEP,oFile,cARQ,aLINHAS,aERROS,nCONT,aCAB,aITEM,cNumSc,lVALID,lKIT,cPRODUTO,cAnoFab,cAnoMod,cOpcion,cCorInt,cCorExt,nQuant,nVlUnit
-	LOCAL cProforma,cLErro,cQRYA,nTOTAL,nI,nQtdMsg,nTotMsg,cNumIt,aCpImp,cNewSc,cSimb,cTextoE, dDtEntr
-	Local aRec    := {}
-	Local nRec    := 0
-	Local cA5Bloq := ""
-	local aA5     := aClone(FWSX3Util():GetFieldStruct( "A5_MSBLQL" ) )
+LOCAL nX,nA,nB,aCPLN,cSEP,oFile,cARQ,aLINHAS,aERROS,nCONT,aCAB,aITEM,cNumSc,lVALID,lKIT,cPRODUTO,cAnoFab,cAnoMod,cOpcion,cCorInt,cCorExt,nQuant,nVlUnit
+LOCAL cProforma,cLErro,cQRYA,nTOTAL,nI,nQtdMsg,nTotMsg,cNumIt,aCpImp,cNewSc,cSimb,cTextoE, dDtEntr
+Local aRec    		:= {}
+Local nRec    		:= 0
+Local cA5Bloq 		:= ""
+local aA5     		:= aClone(FWSX3Util():GetFieldStruct( "A5_MSBLQL" ) )
+Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 	
 	IF len(aA5) <> 0
 		cA5Bloq	:= "AND SA5.A5_MSBLQL <> '1'"
@@ -674,14 +677,16 @@ Static Function ImpCsv02(oSay)
 					aCPLN := Separa(aLinhas[nB], cSep)
 
 					lValid := .T.
-					If LEN(aCPLN) == 4 .AND. AllTrim(FWCodEmp()) == '2001' // Kits
+					//If LEN(aCPLN) == 4 .AND. AllTrim(FWCodEmp()) == '2001' // Kits
+					If LEN(aCPLN) == 4 .AND. ( AllTrim(FWCodFil()) $ _cGrpMot ) // Kits  //ANAPOLIS  GAP474  
 						lKit      := .T.
 						cProduto  := aCPLN[1]
 						cAnoFab   := cAnoMod := cOpcion := cCorInt := cCorExt  := ""
 						nQuant    := Val( StrTran(aCPLN[2],",",".") )
 						nVlUnit   := Val( StrTran(aCPLN[3],",",".") )
 						cProforma := aCPLN[4]
-					ElseIf LEN(aCPLN) == 9 .AND. AllTrim(FWCodEmp()) == '2001'
+					//ElseIf LEN(aCPLN) == 9 .AND. AllTrim(FWCodEmp()) == '2001'
+					ElseIf LEN(aCPLN) == 9 .AND. ( AllTrim(FWCodFil()) $ _cGrpMot ) // Kits  //ANAPOLIS  GAP474  
 						lKit      := .F.
 						nQtdKIT   := 1
 						cProduto  := AllTrim(aCPLN[1])+AllTrim(aCPLN[4])+Alltrim(aCPLN[5])+AllTrim(aCPLN[6])
@@ -693,7 +698,8 @@ Static Function ImpCsv02(oSay)
 						nQuant    := Val( StrTran(aCPLN[7],",",".") )
 						nVlUnit   := Val( StrTran(aCPLN[8],",",".") )
 						cProforma := aCPLN[9]
-					ElseIf LEN(aCPLN) == 7 .AND. ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+					//ElseIf LEN(aCPLN) == 7 .AND. ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+					ElseIf LEN(aCPLN) == 7 .AND. ( AllTrim(FWCodFil()) $ _cGrpPec ) ////FRANCO DA ROCHA GAP474  
 						lKit      := .F.
 						cProduto  := aCPLN[1]
 						nQuant    := Val( StrTran(aCPLN[3],",",".") )
@@ -713,7 +719,8 @@ Static Function ImpCsv02(oSay)
 
 					cLErro   := STRZERO(nCont,5)+" "
 					If lValid
-						If AllTrim(FWCodEmp()) == '2001'
+						//If AllTrim(FWCodEmp()) == '2001'
+						If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474  
 							cProduto := Alltrim(STRTRAN(cProduto, "-", "" ))
 						Endif
 						cQRYA := "QRYA"

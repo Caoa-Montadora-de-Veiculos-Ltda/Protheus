@@ -81,6 +81,7 @@ Local _nPos       := If(Type("n") == "N",n,1)                              As NU
 Local _cVeiculo   := AllTrim(SuperGetMv('CAOA_NFR08',.F.,"VEIA"))          As CHARACTER//Grupo de veículos p/ faturamento
 Local _cMovto     := ""                                                    As CHARACTER
 Local _lRet       := .T.                                                   As LOGICAL   
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 
 Default _cTes     := ""                                                  
 Default _cProduto := ""                                             
@@ -100,7 +101,7 @@ Begin Sequence
    Endif 
 
    //Somente para Anapolis   
-   If ( AllTrim(FwCodEmp()) <> "2010" .And. AllTrim(FwFilial()) <> "2001" ) //Empresa Anapolis
+   If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
       Break 
    Endif 
    //posso sair em algum momento deverá ser validado e preenchido estes campos

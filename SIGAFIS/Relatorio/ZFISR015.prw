@@ -959,55 +959,55 @@ Obs......:
 =====================================================================================
 */
 Static Function zRel0002(cArquivo)
-
-	Local cQuery		:= ""
-	Local cAliasTRB		:= GetNextAlias()
-	Local cTMPCanc		:= GetNextAlias()
-	Local cAba1			:= "Notas Fiscais de Saída"
-	Local cAba2			:= "Notas Fiscais Canceladas"
-	Local cTabela1		:= "Relação de Notas Fiscais de Saída"
-	Local cTabela2		:= "Relação de Notas Fiscais Canceladas"
-	Local cDescTipo		:= ""
-	Local cLogInc 		:= ""
-	Local cLogAlt 		:= ""
-	Local cDtLogAlt		:= ""
-	Local cAmbiente		:= ""
-	Local cProtocolo	:= ""
-	Local cMsgSefaz		:= ""
-	Local cSituacao		:= ""
-	Local cComVei		:= ""
-	Local cModVei		:= ""
-	Local cDesMod		:= ""
-	Local cCliFor		:= ""
-	Local cCgcCpf		:= ""
-	Local cIncEst		:= ""
-	Local cEstCli		:= ""
-	Local cCodMun		:= ""
-	Local cTpCliFor		:= ""
-	Local cTpPessoa		:= ""
-	Local cTpNF			:= ""			
-	Local aInfNfe		:= {}
-	Local cNumPed 		:= ""
-	Local nVlrFrete 	:= 0
-	Local nVlrSeguro	:= 0
-	Local nVlrDesp		:= 0
-	Local nVlrDesc		:= 0
-	Local cMenNota		:= ""
-	Local cMenPad		:= ""
-	Local cNaturez		:= ""
-	Local cTransp		:= ""
-	Local cMensNFS		:= ""
-	Local oFWMsExcel
-	Local oExcel
-	Local cCGCLocEnt	:= ""
-	Local cNomLocEnt	:= ""
-	Local cUFLocEnt		:= "" 
-	Local nTotReg		:= ""
-	Local nVlIPIRegi	:= 0
-	Local nVlIPIPres	:= 0
-	Local nDesconto		:= 0
-	Local nDesVrIcms	:= 0
-	Local nTotal		:= 0
+Local cQuery		:= ""
+Local cAliasTRB		:= GetNextAlias()
+Local cTMPCanc		:= GetNextAlias()
+Local cAba1			:= "Notas Fiscais de Saída"
+Local cAba2			:= "Notas Fiscais Canceladas"
+Local cTabela1		:= "Relação de Notas Fiscais de Saída"
+Local cTabela2		:= "Relação de Notas Fiscais Canceladas"
+Local cDescTipo		:= ""
+Local cLogInc 		:= ""
+Local cLogAlt 		:= ""
+Local cDtLogAlt		:= ""
+Local cAmbiente		:= ""
+Local cProtocolo	:= ""
+Local cMsgSefaz		:= ""
+Local cSituacao		:= ""
+Local cComVei		:= ""
+Local cModVei		:= ""
+Local cDesMod		:= ""
+Local cCliFor		:= ""
+Local cCgcCpf		:= ""
+Local cIncEst		:= ""
+Local cEstCli		:= ""
+Local cCodMun		:= ""
+Local cTpCliFor		:= ""
+Local cTpPessoa		:= ""
+Local cTpNF			:= ""			
+Local aInfNfe		:= {}
+Local cNumPed 		:= ""
+Local nVlrFrete 	:= 0
+Local nVlrSeguro	:= 0
+Local nVlrDesp		:= 0
+Local nVlrDesc		:= 0
+Local cMenNota		:= ""
+Local cMenPad		:= ""
+Local cNaturez		:= ""
+Local cTransp		:= ""
+Local cMensNFS		:= ""
+Local oFWMsExcel
+Local oExcel
+Local cCGCLocEnt	:= ""
+Local cNomLocEnt	:= ""
+Local cUFLocEnt		:= "" 
+Local nTotReg		:= ""
+Local nVlIPIRegi	:= 0
+Local nVlIPIPres	:= 0
+Local nDesconto		:= 0
+Local nDesVrIcms	:= 0
+Local nTotal		:= 0
+Local _cGrpPec 		:= AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
 	//If !ApOleClient("MSExcel")
 	//	MsgAlert("Microsoft Excel não instalado!")
@@ -1536,7 +1536,8 @@ Static Function zRel0002(cArquivo)
 			nVlrDesc   := 0
 			//Alterado conf. solicitação Silvana 26/05/22	
 			//Somente na filial Barueri 
-			IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+			//IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+			If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
 				nVlrFrete  := (cAliasTRB)->D2_VALFRE          //--Frete
 				nVlrSeguro := (cAliasTRB)->D2_SEGURO          //--Seguro
 				nVlrDesp   := (cAliasTRB)->D2_DESPESA         //--Despesas

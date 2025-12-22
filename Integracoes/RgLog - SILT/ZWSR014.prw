@@ -20,6 +20,8 @@ Local _aEmpWis      := {}
 Local _nX           := 0
 Local _lJob         := IsBlind()
 Local _aRetJson     := { .F. } 
+Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
+
 Private oJson       := JsonObject():New()
 
 Default _cCodigo    := ""
@@ -28,11 +30,12 @@ Default _cLoja      := ""
     DbSelectArea("SA2")
 
     If _lJob
-        Conout("ZWSR014 - IntegraÁao de envio do fornecedor para RGLOG - Inicio: "+DtoC(date())+" "+Time())
+        Conout("ZWSR014 - Integra√ßao de envio do fornecedor para RGLOG - Inicio: "+DtoC(date())+" "+Time())
     EndIf
 
 
-    If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+    //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   	If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
         AADD(_aEmpWis, "1002" )
         AADD(_aEmpWis, "1006" )
         AADD(_aEmpWis, "1008" )
@@ -65,7 +68,7 @@ Default _cLoja      := ""
 
         While (_cAlsSA2)->( !Eof() )
 
-            If !( (_cAlsSA2)->A2_XINTEG == 'N') //SÛ realiza a integraÁ„o para fornecedores permitidos.
+            If !( (_cAlsSA2)->A2_XINTEG == 'N') //S√≥ realiza a integra√ß√£o para fornecedores permitidos.
 
                 For _nX := 1 to Len(_aEmpWis)
 
@@ -100,7 +103,14 @@ Default _cLoja      := ""
                     oJson['dt_procesado'        ] := ""
                     oJson['cd_registro'         ] := ""
                     oJson['id_procesado'        ] := "N"
-                    oJson['cd_deposito'         ] := IiF( _aEmpWis[_nX] == "1002" ,"PREP" ,"RGLOG" )
+                    
+	                //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   	                If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
+		                oJson['cd_deposito'         ] := IiF( _aEmpWis[_nX] == "1002" ,"PREP" ,"RGLOG" )
+                    //ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+                    //    oJson['cd_deposito'         ] := "RGLOG"
+                    EndIf
+                    
                     oJson['cd_fornecedor_erp'   ] := "9" + AllTrim( (_cAlsSA2)->A2_COD ) + AllTrim( (_cAlsSA2)->A2_LOJA )
                     oJson['id_nacional'         ] := ""
                     oJson['cd_placa'            ] := ""
@@ -133,9 +143,9 @@ Default _cLoja      := ""
                 Next _nX
             Else
                 If _lJob
-                    Conout("ZWSR014 - Fornecedor est· cadastrado para n„o enviar integraÁ„o para a RgLog - "+DtoC(date())+" "+Time())
+                    Conout("ZWSR014 - Fornecedor est√° cadastrado para n√£o enviar integra√ß√£o para a RgLog - "+DtoC(date())+" "+Time())
                 Else
-                    MsgInfo("Fornecedor est· cadastrado para n„o enviar integraÁ„o para a RgLog", "ZWSR014")
+                    MsgInfo("Fornecedor est√° cadastrado para n√£o enviar integra√ß√£o para a RgLog", "ZWSR014")
                 EndIf
             EndIf
             (_cAlsSA2)->(DbSkip())
@@ -143,14 +153,14 @@ Default _cLoja      := ""
         (_cAlsSA2)->(DbCloseArea())
     Else
         If _lJob
-            Conout("ZWSR014 - N„o localizado fornecedor para envio - "+DtoC(date())+" "+Time())
+            Conout("ZWSR014 - N√£o localizado fornecedor para envio - "+DtoC(date())+" "+Time())
         Else
-            MsgInfo("N„o localizado fornecedor para envio", "ZWSR014")
+            MsgInfo("N√£o localizado fornecedor para envio", "ZWSR014")
         EndIf
     EndIf
 
     If _lJob
-        Conout("ZWSR014 - IntegraÁao de envio do fornecedor para RGLOG - Termino: "+DtoC(date())+" "+Time())
+        Conout("ZWSR014 - Integra√ßao de envio do fornecedor para RGLOG - Termino: "+DtoC(date())+" "+Time())
     EndIf
 
 Return(_aRetJson[1])
@@ -168,7 +178,7 @@ Historico:
 Static Function zEnviaJson(oJson)
 
 Local _cUrl         := Alltrim(Getmv("CMV_WSR011")) + Alltrim(Getmv("CMV_WSR008")) 
-Local _cUsuario     := Alltrim(Getmv("CMV_WSR009")) // Usu·rio
+Local _cUsuario     := Alltrim(Getmv("CMV_WSR009")) // Usu√°rio
 Local _cSenha       := Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
 Local _cEntidade    := "fornecedor"
 Local _aHeader      := {"Content-Type: application/json; charset=utf-8"} //"Content-Type: application/json" 
@@ -197,13 +207,13 @@ While Valtype(_cRetRest) = "U"
 EndDo
 
 If Valtype(_cRetRest) = "U"
-    Return {.f., "N„o existe retorno do Host, excedido o numero de tentativas de conex„o"}
+    Return {.f., "N√£o existe retorno do Host, excedido o numero de tentativas de conex√£o"}
 EndIf
 
 oJsRet:FromJSON(_cRetRest)
 
 If oJsRet:hasProperty("status") = .F.
-    Return { .F., "N„o retornou Status de Processamento:" + _cRetRest}
+    Return { .F., "N√£o retornou Status de Processamento:" + _cRetRest}
 EndIf
 
 If  oJsRet["status"] = 201 

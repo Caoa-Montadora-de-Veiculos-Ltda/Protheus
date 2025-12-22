@@ -15,8 +15,9 @@ User Function MT241TOK()
     Local _lRet     := .F.
     Local _aArea    := GetArea()
     Local lUserAut  := .F.
+    Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
      
-    If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+    If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
         _lRet := .T.
     Else
         lUserAut := U_ZGENUSER( RetCodUsr() ,"MT241TOK",.F.)

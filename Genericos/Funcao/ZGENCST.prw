@@ -21,13 +21,14 @@ Rdmake 	Retornar valor de custo do produto
 @history    
 
 /*/
-
 User Function ZGENCST(_cCodProd, _cLocal, _cAnoMod, _lMsg)
 Local _aMsgErro     := {}
 Local _cError       := ""
 Local _nPos         := ""
 Local _nCusto       := 0
 Local _aArea 		:= GetArea()
+Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
 Default _cCodProd   := ""
 Default _cLocal     := ""
@@ -39,13 +40,15 @@ If Empty(_cCodProd)
     Break
 EndIF
 
-If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+//MONTADORA - ATUAL 2010   
+If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474      
     If !Empty(_cAnoMod)
         _nCusto := ZCSTVEI(_cCodProd, _cLocal, _cAnoMod, @_aMsgErro)
     Else
         _nCusto := zEmp2010(_cCodProd)
     EndIf
-Else
+ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
     _nCusto := zEmp2020(_cCodProd)
 EndIf
 

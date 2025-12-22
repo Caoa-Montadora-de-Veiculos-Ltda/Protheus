@@ -22,22 +22,22 @@ Importacao de planilha de Produtos
 /*/
 
 User Function ZPECF023()
-
-    LOCAL oDlg
-    LOCAL _nX         := 0
-    LOCAL nOpcao      := 0
-    Local aPergs 	  := {}
-    Local cCaminho    := Space(60)
+Local oDlg
+Local _nX         := 0
+Local nOpcao      := 0
+Local aPergs 	  := {}
+Local cCaminho    := Space(60)
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001,2020044001"))   //"2010033001,2020044001" Filiais
     
-    Private _cUser    := Substr(cUserName,1,20)
-    Private _cCdUser  := RetCodUsr()
-    Private _dData    := Dtoc(DATE())
-    Private _cTime    := Time()
-    Private cINTCSV   := ""          
-    Private cExt      := ".XLSX"
-    Private lRet      := .T.
-    Private cCOD      := (TamSX3( "B1_COD"     )[1])
-    Private cDESC     := (TamSX3( "B1_DESC"    )[1])
+Private _cUser    := Substr(cUserName,1,20)
+Private _cCdUser  := RetCodUsr()
+Private _dData    := Dtoc(DATE())
+Private _cTime    := Time()
+Private cINTCSV   := ""          
+Private cExt      := ".XLSX"
+Private lRet      := .T.
+Private cCOD      := (TamSX3( "B1_COD"     )[1])
+Private cDESC     := (TamSX3( "B1_DESC"    )[1])
     /*Private cFILIAL   := (TamSX3( "B1_FILIAL"  )[1])
     Private cTIPO     := (TamSX3( "B1_TIPO"    )[1])
     Private cCODITE   := (TamSX3( "B1_CODITE"  )[1])
@@ -75,79 +75,71 @@ User Function ZPECF023()
    // Private cVM_P     := (TamSX3( "B1_VM_P"    )[1])
     /*Private cXPRCFOB  := (TamSX3( "B1_XPRCFOB"  )[1])
     Private cXMOEFOB  := (TamSX3( "B1_XMOEFOB"  )[1])*/
-    Private cMSBLQL   := (TamSX3( "B1_MSBLQL"   )[1])
-    Private cXVLDINM  := Date()
-    Private cXDTULT   := Date()
-    Private cXAUDIT   := ""
-    Private cTexto    := ""
-    Private cCEME     := (TamSX3( "B5_CEME"    )[1]) 
-    Private cMARPEC   := (TamSX3( "B5_MARPEC"  )[1])
-    Private cPORTMS   := (TamSX3( "B5_PORTMS"  )[1])
-    Private cCOMPR    := (TamSX3( "B5_COMPR"   )[1])
-    Private cLARG     := (TamSX3( "B5_LARG"    )[1])
-    Private cALTURA   := (TamSX3( "B5_ALTURA"  )[1])
-    Private cCODLIN   := (TamSX3( "B5_CODLIN"  )[1])
-    Private cCODFAM   := (TamSX3( "B5_CODFAM"  )[1])
-    Private nQuant    := 0
-    Private cFornece  := (TamSX3( "A5_FORNECE" )[1])
-    Private cLolja    := (TamSX3( "A5_LOJA"    )[1])
-    Private cCodprf   := (TamSX3( "A5_CODPRF"  )[1])
-    Private cFabr     := (TamSX3( "A5_FABR"    )[1])
-    Private cFaloja   := (TamSX3( "A5_FALOJA"  )[1])
+Private cMSBLQL   := (TamSX3( "B1_MSBLQL"   )[1])
+Private cXVLDINM  := Date()
+Private cXDTULT   := Date()
+Private cXAUDIT   := ""
+Private cTexto    := ""
+Private cCEME     := (TamSX3( "B5_CEME"    )[1]) 
+Private cMARPEC   := (TamSX3( "B5_MARPEC"  )[1])
+Private cPORTMS   := (TamSX3( "B5_PORTMS"  )[1])
+Private cCOMPR    := (TamSX3( "B5_COMPR"   )[1])
+Private cLARG     := (TamSX3( "B5_LARG"    )[1])
+Private cALTURA   := (TamSX3( "B5_ALTURA"  )[1])
+Private cCODLIN   := (TamSX3( "B5_CODLIN"  )[1])
+Private cCODFAM   := (TamSX3( "B5_CODFAM"  )[1])
+Private nQuant    := 0
+Private cFornece  := (TamSX3( "A5_FORNECE" )[1])
+Private cLolja    := (TamSX3( "A5_LOJA"    )[1])
+Private cCodprf   := (TamSX3( "A5_CODPRF"  )[1])
+Private cFabr     := (TamSX3( "A5_FABR"    )[1])
+Private cFaloja   := (TamSX3( "A5_FALOJA"  )[1])
+Private aPrdInt   := {}
+Private aRetP 	  := {}
 
-    Private aPrdInt   := {}
+    //If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
+        aAdd( aPergs ,{6,"Diretorio do Arquivo ",cCaminho     ,"@!" ,     ,'.T.' ,80,.T.,"Arquivos .xls |*.xls " })
+        aAdd( aPergs ,{4,"Somente FOB ?",.F.,"Marque p/atualizar apenas FOB.",90,"",.F.})
+        
+        If ParamBox(aPergs, "Parametros ", aRetP, , , , , , , , ,.F.,.F.) //Não salvar os dados por usuário
+            DEFINE MSDIALOG oDlg FROM  96,9 TO 310,592 TITLE OemToAnsi("Importação Cadastro de Produtos") PIXEL
+            @ 18, 6 TO 66, 287 LABEL "" OF oDlg  PIXEL
+            @ 29, 15 SAY OemToAnsi("Esta rotina realiza a importação de Planilha Excel para Geração de Cadastro de Produtos") SIZE 268, 8 OF oDlg PIXEL
+            IF MV_PAR02 = .F.
+                @ 38, 15 SAY OemToAnsi("Da Caoa Montadora conforme Lay-Out pré definido.") SIZE 268, 8 OF oDlg PIXEL
+            ELSE
+                @ 38, 15 SAY OemToAnsi("Da Caoa Montadora conforme Lay-Out: Código, Val_FOB, MoedaFOB") SIZE 268, 8 OF oDlg PIXEL
+            ENDIF
+            @ 48, 15 SAY OemToAnsi("Confirma Geração da Documento?") SIZE 268, 8 OF oDlg PIXEL
+            DEFINE SBUTTON FROM 80, 223 TYPE 1 ACTION (oDlg:End(),nOpcao:=1) ENABLE OF oDlg
+            DEFINE SBUTTON FROM 80, 250 TYPE 2 ACTION oDlg:End() ENABLE OF oDlg
+            ACTIVATE MSDIALOG oDlg CENTER
 
-    Private aRetP 	  := {}
-
-    If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-
-    aAdd( aPergs ,{6,"Diretorio do Arquivo ",cCaminho     ,"@!" ,     ,'.T.' ,80,.T.,"Arquivos .xls |*.xls " })
-    aAdd( aPergs ,{4,"Somente FOB ?",.F.,"Marque p/atualizar apenas FOB.",90,"",.F.})
-    
-    If ParamBox(aPergs, "Parametros ", aRetP, , , , , , , , ,.F.,.F.) //Não salvar os dados por usuário
-
-        DEFINE MSDIALOG oDlg FROM  96,9 TO 310,592 TITLE OemToAnsi("Importação Cadastro de Produtos") PIXEL
-        @ 18, 6 TO 66, 287 LABEL "" OF oDlg  PIXEL
-        @ 29, 15 SAY OemToAnsi("Esta rotina realiza a importação de Planilha Excel para Geração de Cadastro de Produtos") SIZE 268, 8 OF oDlg PIXEL
-        IF MV_PAR02 = .F.
-            @ 38, 15 SAY OemToAnsi("Da Caoa Montadora conforme Lay-Out pré definido.") SIZE 268, 8 OF oDlg PIXEL
-        ELSE
-            @ 38, 15 SAY OemToAnsi("Da Caoa Montadora conforme Lay-Out: Código, Val_FOB, MoedaFOB") SIZE 268, 8 OF oDlg PIXEL
-        ENDIF
-        @ 48, 15 SAY OemToAnsi("Confirma Geração da Documento?") SIZE 268, 8 OF oDlg PIXEL
-        DEFINE SBUTTON FROM 80, 223 TYPE 1 ACTION (oDlg:End(),nOpcao:=1) ENABLE OF oDlg
-        DEFINE SBUTTON FROM 80, 250 TYPE 2 ACTION oDlg:End() ENABLE OF oDlg
-        ACTIVATE MSDIALOG oDlg CENTER
-
-        If nOpcao == 1 .AND. MV_PAR02 = .F.
-            Processa ({|| FImpExcel()},"Aguarde! Efetuando Importação da Planilha "+"[ZPECF023]")
-        ElseIf nOpcao == 1 .AND. MV_PAR02 = .T.
-            Processa ({|| u_ZPECF037(oDlg,_nX,nOpcao,aPergs,cCaminho)},"Aguarde! Efetuando Importação da Planilha Custo FOB "+"[ZPECF037]")    //Chamar a função que importa apenas o FOB
-        ElseIf nOpcao == 0
-            lRet := .F.
+            If nOpcao == 1 .AND. MV_PAR02 = .F.
+                Processa ({|| FImpExcel()},"Aguarde! Efetuando Importação da Planilha "+"[ZPECF023]")
+            ElseIf nOpcao == 1 .AND. MV_PAR02 = .T.
+                Processa ({|| u_ZPECF037(oDlg,_nX,nOpcao,aPergs,cCaminho)},"Aguarde! Efetuando Importação da Planilha Custo FOB "+"[ZPECF037]")    //Chamar a função que importa apenas o FOB
+            ElseIf nOpcao == 0
+                lRet := .F.
+            Endif
         Endif
 
-    Endif
+        IF  !MV_PAR02 .AND. lRet
+            For _nX := 1 to Len(aPrdInt)
+                SB1->(dbSetOrder(1))
+                SB1->(dbGotop())
+                SB1->(DBSeek(xFilial("SB1")+aPrdInt[_nX][1]))
+                RecLock('SB1', .F.)
+                    SB1->B1_XINTEG := "S"
+                SB1->(MsUnlock())
+            NEXT
 
-    IF  !MV_PAR02 .AND. lRet
-        For _nX := 1 to Len(aPrdInt)
-            SB1->(dbSetOrder(1))
-            SB1->(dbGotop())
-            SB1->(DBSeek(xFilial("SB1")+aPrdInt[_nX][1]))
-            RecLock('SB1', .F.)
-                SB1->B1_XINTEG := "S"
-            SB1->(MsUnlock())
-        NEXT
-
-        U_ZWSR004(,.T.)
-    ENDIF
-
-    Ferase(cINTCSV)
-
+            U_ZWSR004(,.T.)
+        ENDIF
+        Ferase(cINTCSV)
     //LogExec()
-
     ENDIF
-
 Return()
 
 

@@ -11,30 +11,32 @@ Descricao / Objetivo:   Schedule de integração de faturamento para RGLOG
 ======================================================================================
 */
 User Function ZWSR013()
-	Local aErrRg     := {}
-	Local cQry       := '' 
-	Local _cUsua     := Alltrim(Getmv("CMV_WSR016")) // Usuário
-	Local _cSenha    := Alltrim(Getmv("CMV_WSR017")) // Senha encodada no Postman com o tipo Basic
-	Local oJsConFat
-	Local _cAlias 	 := GetNextAlias()   
-	Local aResRg	 := { .F. } 
-    Local FlagLoc    := .F.
-    Local cDataEmis  := ""
-	Local cDataBase  := ""
-	Local __oJson
+Local aErrRg     := {}
+Local cQry       := '' 
+Local _cUsua     := Alltrim(Getmv("CMV_WSR016")) // Usuário
+Local _cSenha    := Alltrim(Getmv("CMV_WSR017")) // Senha encodada no Postman com o tipo Basic
+Local oJsConFat
+Local _cAlias 	 := GetNextAlias()   
+Local aResRg	 := { .F. } 
+Local FlagLoc    := .F.
+Local cDataEmis  := ""
+Local cDataBase  := ""
+Local __oJson
+Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
-	Default cNota	 := ""
-	Default cSerie	 := ""
-	Default cForn	 := ""
-	Default cLoja	 := ""
+Default cNota	 := ""
+Default cSerie	 := ""
+Default cForn	 := ""
+Default cLoja	 := ""
 
-	Private _cEmpWis		:= ""
-	Private _cDepWis		:= ""
-	Private oJsRet    := JsonObject():New()
-	Private __cArqTxt   := "\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
+Private _cEmpWis		:= ""
+Private _cDepWis		:= ""
+Private oJsRet    := JsonObject():New()
+Private __cArqTxt   := "\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
 
 	//--Filtra apenas por Barueri e hyundai
-	IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	//IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+   	If !( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 		Return
 	EndIf
 
@@ -106,7 +108,8 @@ User Function ZWSR013()
 
 			_cEmpWis := ""
 			_cDepWis := ""
-			If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+			//If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   			If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 				If AllTrim((_cAlias)->VS1_XMARCA) =="CHE"
 					_cEmpWis := "1002"
 					_cDepWis := "002"
