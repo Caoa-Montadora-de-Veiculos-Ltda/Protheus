@@ -100,7 +100,7 @@ Descricao / Objetivo:
 Static Function ModelDef()
 	Local oModel
 	Local oStructZA3 := FWFormStruct(1, "ZA3")
-	Local oStructZA4 := FWFormStruct(1, "ZA4")
+	Local oStructZA7 := FWFormStruct(1, "ZA7")
 	Local oStructZA5 := FWFormStruct(1, "ZA5")
 	Local oStructZA6 := FWFormStruct(1, "ZA6")
 
@@ -109,12 +109,12 @@ Static Function ModelDef()
 	oModel:AddFields("ZGFEF002_ZA3", Nil, oStructZA3, /*bPre*/ ,/**/,/*bLoad*/)
 	oModel:SetPrimaryKey({"ZA3_FILIAL" , "ZA3_CDTPDC" , "ZA3_EMISDC" , "ZA3_SERDC" , "ZA3_NRDC" })
 
-	oModel:AddGrid("ZGFEF002_ZA4","ZGFEF002_ZA3", oStructZA4,/*bLinePre*/,/*{|oMod| If(IsInCallStack("GFEA044"),If(lCopy,.T.,GF44_ZA4PS(oMod)),GF44_ZA4PS(oMod))}*/,,/*bPre*/,/*bPost*/,/*bLoad*/)
-	oModel:SetRelation("ZGFEF002_ZA4",{{"ZA4_FILIAL","xFilial('ZA4')"},{"ZA4_CDTPDC","ZA3_CDTPDC"},{"ZA4_EMISDC","ZA3_EMISDC"},{"ZA4_SERDC","ZA3_SERDC"},{"ZA4_NRDC","ZA3_NRDC"}},"ZA4_FILIAL+ZA4_CDTPDC+ZA4_EMISDC+ZA4_SERDC+ZA4_NRDC+ZA4_SEQ")
+	oModel:AddGrid("ZGFEF002_ZA7","ZGFEF002_ZA3", oStructZA7,/*bLinePre*/,/*{|oMod| If(IsInCallStack("GFEA044"),If(lCopy,.T.,GF44_ZA7PS(oMod)),GF44_ZA7PS(oMod))}*/,,/*bPre*/,/*bPost*/,/*bLoad*/)
+	oModel:SetRelation("ZGFEF002_ZA7",{{"ZA7_FILIAL","xFilial('ZA7')"},{"ZA7_CDTPDC","ZA3_CDTPDC"},{"ZA7_EMISDC","ZA3_EMISDC"},{"ZA7_SERDC","ZA3_SERDC"},{"ZA7_NRDC","ZA3_NRDC"}},"ZA7_FILIAL+ZA7_CDTPDC+ZA7_EMISDC+ZA7_SERDC+ZA7_NRDC+ZA7_SEQ")
 	
-    oModelZA4 = oModel:GetModel("ZGFEF002_ZA4")
-	oModelZA4:SetUniqueLine({"ZA4_SEQ"})
-	oModelZA4:SetDescription("dos itens do documento de carga ")
+    oModelZA7 = oModel:GetModel("ZGFEF002_ZA7")
+	oModelZA7:SetUniqueLine({"ZA7_SEQ"})
+	oModelZA7:SetDescription("dos itens do documento de carga ")
 
 	oModel:AddGrid("ZGFEF002_ZA5","ZGFEF002_ZA3", oStructZA5,/*bLinePre*/,/*{|oMod| GFE44PSZA5(oMod)}*/,/*bPre*/,/*bPost*/,/*bLoad*/)
 	oModel:SetRelation("ZGFEF002_ZA5",{{"ZA5_FILIAL","xFilial('ZA5')"},{"ZA5_CDTPDC","ZA3_CDTPDC"},{"ZA5_EMISDC","ZA3_EMISDC"},{"ZA5_SERDC","ZA3_SERDC"},{"ZA5_NRDC","ZA3_NRDC"}},"ZA5_FILIAL+ZA5_CDTPDC+ZA5_EMISDC+ZA5_SERDC+ZA5_NRDC")
@@ -145,7 +145,7 @@ Static Function ViewDef()
 	Local oModel 		:= ModelDef() //FWLoadModel("ZF002MDL")
 	Local oView 		:= Nil
 	Local oStructZA3	:= FWFormStruct(2,"ZA3")
-	Local oStructZA4 	:= FWFormStruct(2,"ZA4")
+	Local oStructZA7 	:= FWFormStruct(2,"ZA7")
 	Local oStructZA5 	:= FWFormStruct(2,"ZA5")
 	Local oStructZA6 	:= FWFormStruct(2,"ZA6")
 
@@ -153,14 +153,14 @@ Static Function ViewDef()
 	oView:SetModel(oModel)
 	oView:AddField( "ZGFEF002_ZA3" , oStructZA3 )
 
-	oView:AddGrid( "ZGFEF002_ZA4" , oStructZA4)
-	oStructZA4:RemoveField("ZA4_FILIAL")
-	oStructZA4:RemoveField("ZA4_CDTPDC")
-	oStructZA4:RemoveField("ZA4_EMISDC")
-	oStructZA4:RemoveField("ZA4_SERDC")
-	oStructZA4:RemoveField("ZA4_NRDC")
+	oView:AddGrid( "ZGFEF002_ZA7" , oStructZA7)
+	oStructZA7:RemoveField("ZA7_FILIAL")
+	oStructZA7:RemoveField("ZA7_CDTPDC")
+	oStructZA7:RemoveField("ZA7_EMISDC")
+	oStructZA7:RemoveField("ZA7_SERDC")
+	oStructZA7:RemoveField("ZA7_NRDC")
 
-	oView:AddIncrementField("ZGFEF002_ZA4","ZA4_SEQ")
+	oView:AddIncrementField("ZGFEF002_ZA7","ZA7_SEQ")
 
 	oView:AddGrid( "ZGFEF002_ZA5" , oStructZA5)
 	oStructZA5:RemoveField("ZA5_FILIAL")
@@ -184,12 +184,12 @@ Static Function ViewDef()
 	oView:AddSheet("IDFOLDER","IDSHEET02","Unitizadores")
 	oView:AddSheet("IDFOLDER","IDSHEET03","Trechos")
 
-	oView:CreateHorizontalBox( "DETAIL_ZA4"  , 100,,,"IDFOLDER","IDSHEET01" )
+	oView:CreateHorizontalBox( "DETAIL_ZA7"  , 100,,,"IDFOLDER","IDSHEET01" )
 	oView:CreateHorizontalBox( "DETAIL_ZA5"  , 100,,,"IDFOLDER","IDSHEET02" )
 	oView:CreateHorizontalBox( "DETAIL_ZA6"  , 100,,,"IDFOLDER","IDSHEET03" )
 
 	oView:SetOwnerView( "ZGFEF002_ZA3" , "MASTER" )
-	oView:SetOwnerView( "ZGFEF002_ZA4" , "DETAIL_ZA4" )
+	oView:SetOwnerView( "ZGFEF002_ZA7" , "DETAIL_ZA7" )
 	oView:SetOwnerView( "ZGFEF002_ZA5" , "DETAIL_ZA5" )
 	oView:SetOwnerView( "ZGFEF002_ZA6" , "DETAIL_ZA6" )
 
@@ -523,7 +523,7 @@ Static Function zGeraAux(oXML, cXMLArq)
         //--Ativação das workareas
         GU3->( DbSetOrder(11) )
         ZA3->( DbSetOrder(1) )
-        ZA4->( DbSetOrder(1) )
+        ZA7->( DbSetOrder(1) )
         ZA5->( DbSetOrder(1) )
         ZA6->( DbSetOrder(1) )
         
@@ -699,20 +699,20 @@ Static Function zGeraAux(oXML, cXMLArq)
                         nValItem := Val(oXML:_nfeProc:_NFe:_InfNfe:_Det[nI]:_prod:_vProd:TEXT)
 
                         //--Similar a GW8 - ITENS DO DOCUMENTO DE CARGA
-                        RecLock("ZA4", .T.)
-                        ZA4->ZA4_FILIAL := FWxFilial("ZA4")                                                 
-                        ZA4->ZA4_CDTPDC := 'TRG'                                                                                              
-                        ZA4->ZA4_EMISDC := cCodEmit                                               
-                        ZA4->ZA4_SERDC  := cSerie          
-                        ZA4->ZA4_NRDC   := cNota           
-                        ZA4->ZA4_SEQ    := strzero(nI, 5)           
-                        ZA4->ZA4_ITEM   := oXML:_nfeProc:_NFe:_InfNfe:_Det[nI]:_prod:_cProd:TEXT                  
-                        ZA4->ZA4_DSITEM := oXML:_nfeProc:_NFe:_InfNfe:_Det[nI]:_prod:_xProd:TEXT     
-                        ZA4->ZA4_QTDE   := Val(oXML:_nfeProc:_NFe:_InfNfe:_Det[nI]:_prod:_qCom:TEXT)
-                        ZA4->ZA4_VALOR  := nValItem + nValICMS + nValIPI + nValFCP
-                        //ZA4->ZA4_RATEIO  := '1'             
-                        //ZA4->ZA4_TRIBP   := '1' 
-                        ZA4->( MsUnLock() )
+                        RecLock("ZA7", .T.)
+                        ZA7->ZA7_FILIAL := FWxFilial("ZA7")                                                 
+                        ZA7->ZA7_CDTPDC := 'TRG'                                                                                              
+                        ZA7->ZA7_EMISDC := cCodEmit                                               
+                        ZA7->ZA7_SERDC  := cSerie          
+                        ZA7->ZA7_NRDC   := cNota           
+                        ZA7->ZA7_SEQ    := strzero(nI, 5)           
+                        ZA7->ZA7_ITEM   := oXML:_nfeProc:_NFe:_InfNfe:_Det[nI]:_prod:_cProd:TEXT                  
+                        ZA7->ZA7_DSITEM := oXML:_nfeProc:_NFe:_InfNfe:_Det[nI]:_prod:_xProd:TEXT     
+                        ZA7->ZA7_QTDE   := Val(oXML:_nfeProc:_NFe:_InfNfe:_Det[nI]:_prod:_qCom:TEXT)
+                        ZA7->ZA7_VALOR  := nValItem + nValICMS + nValIPI + nValFCP
+                        //ZA7->ZA7_RATEIO  := '1'             
+                        //ZA7->ZA7_TRIBP   := '1' 
+                        ZA7->( MsUnLock() )
 
                     Next
                     
@@ -739,20 +739,20 @@ Static Function zGeraAux(oXML, cXMLArq)
                     nValItem := Val(oXML:_nfeProc:_NFe:_InfNfe:_Det:_prod:_vProd:TEXT)
 
                     //--Similar a GW8 - ITENS DO DOCUMENTO DE CARGA
-                    RecLock("ZA4", .T.)
-                    ZA4->ZA4_FILIAL := FWxFilial("ZA4")                                                    
-                    ZA4->ZA4_CDTPDC := 'TRG'                                                                                                    
-                    ZA4->ZA4_EMISDC := cCodEmit                                                     
-                    ZA4->ZA4_SERDC  := cSerie          
-                    ZA4->ZA4_NRDC   := cNota           
-                    ZA4->ZA4_SEQ    := strzero(1, 5)                 
-                    ZA4->ZA4_ITEM   := oXML:_nfeProc:_NFe:_InfNfe:_Det:_prod:_cProd:TEXT                        
-                    ZA4->ZA4_DSITEM := oXML:_nfeProc:_NFe:_InfNfe:_Det:_prod:_xProd:TEXT
-                    ZA4->ZA4_QTDE   := Val(oXML:_nfeProc:_NFe:_InfNfe:_Det:_prod:_qCom:TEXT)
-                    ZA4->ZA4_VALOR  := nValItem + nValICMS + nValIPI + nValFCP
-                    //ZA4->ZA4_RATEIO := '1'               
-                    //ZA4->ZA4_TRIBP  := '1'
-                    ZA4->( MsUnLock() )
+                    RecLock("ZA7", .T.)
+                    ZA7->ZA7_FILIAL := FWxFilial("ZA7")                                                    
+                    ZA7->ZA7_CDTPDC := 'TRG'                                                                                                    
+                    ZA7->ZA7_EMISDC := cCodEmit                                                     
+                    ZA7->ZA7_SERDC  := cSerie          
+                    ZA7->ZA7_NRDC   := cNota           
+                    ZA7->ZA7_SEQ    := strzero(1, 5)                 
+                    ZA7->ZA7_ITEM   := oXML:_nfeProc:_NFe:_InfNfe:_Det:_prod:_cProd:TEXT                        
+                    ZA7->ZA7_DSITEM := oXML:_nfeProc:_NFe:_InfNfe:_Det:_prod:_xProd:TEXT
+                    ZA7->ZA7_QTDE   := Val(oXML:_nfeProc:_NFe:_InfNfe:_Det:_prod:_qCom:TEXT)
+                    ZA7->ZA7_VALOR  := nValItem + nValICMS + nValIPI + nValFCP
+                    //ZA7->ZA7_RATEIO := '1'               
+                    //ZA7->ZA7_TRIBP  := '1'
+                    ZA7->( MsUnLock() )
 
                 EndIf
 
@@ -906,7 +906,7 @@ User Function zExclMark()
 
     //--Ativação das workareas
     ZA3->( DbSetOrder(1) )
-    ZA4->( DbSetOrder(1) )
+    ZA7->( DbSetOrder(1) )
     ZA5->( DbSetOrder(1) )
     ZA6->( DbSetOrder(1) )
 
@@ -925,16 +925,16 @@ User Function zExclMark()
 
             ZA3->( DbGoTo( (cAliasQry)->RECZA3 ) )
 
-            If ZA4->( DbSeek( FWxFilial("ZA4") + ZA3->( ZA3_CDTPDC + ZA3_EMISDC + ZA3_SERDC + ZA3_NRDC ) ) )
+            If ZA7->( DbSeek( FWxFilial("ZA7") + ZA3->( ZA3_CDTPDC + ZA3_EMISDC + ZA3_SERDC + ZA3_NRDC ) ) )
 
-                While ZA4->( !Eof() ) .And.;
-                    ZA4->(ZA4_CDTPDC + ZA4_EMISDC + ZA4_SERDC + ZA4_NRDC) == ZA3->( ZA3_CDTPDC + ZA3_EMISDC + ZA3_SERDC + ZA3_NRDC )
+                While ZA7->( !Eof() ) .And.;
+                    ZA7->(ZA7_CDTPDC + ZA7_EMISDC + ZA7_SERDC + ZA7_NRDC) == ZA3->( ZA3_CDTPDC + ZA3_EMISDC + ZA3_SERDC + ZA3_NRDC )
 
-                        RecLock("ZA4", .F.)
-                        ZA4->( DbDelete() )
-                        ZA4->( MsUnlock() )
+                        RecLock("ZA7", .F.)
+                        ZA7->( DbDelete() )
+                        ZA7->( MsUnlock() )
 
-                    ZA4->( DbSkip() )
+                    ZA7->( DbSkip() )
                 EndDo
 
             EndIf
@@ -997,7 +997,7 @@ Static Function zCargaDoc(cCdtpdc, cEmisdc, cSerdc, cNrdc)
 
     //--Ativação das workareas
     ZA3->( DbSetOrder(1) )
-    ZA4->( DbSetOrder(1) )
+    ZA7->( DbSetOrder(1) )
     ZA5->( DbSetOrder(1) )
     ZA6->( DbSetOrder(1) )
 
@@ -1023,23 +1023,23 @@ Static Function zCargaDoc(cCdtpdc, cEmisdc, cSerdc, cNrdc)
 
     EndIf
 
-    If ZA4->( DbSeek( FWxFilial("ZA4") + cCdtpdc + cEmisdc + cSerdc + cNrdc ) )
+    If ZA7->( DbSeek( FWxFilial("ZA7") + cCdtpdc + cEmisdc + cSerdc + cNrdc ) )
 
-        While ZA4->( !Eof() ) .And.;
-            ZA4->(ZA4_CDTPDC + ZA4_EMISDC + ZA4_SERDC + ZA4_NRDC) == cCdtpdc + cEmisdc + cSerdc + cNrdc
+        While ZA7->( !Eof() ) .And.;
+            ZA7->(ZA7_CDTPDC + ZA7_EMISDC + ZA7_SERDC + ZA7_NRDC) == cCdtpdc + cEmisdc + cSerdc + cNrdc
 
-            //ZA4_FILIAL
-            aAdd( aExAutGW8, { 'GW8_FILIAL',  FWxFilial("ZA4")  } )                                                      
-            aAdd( aExAutGW8, { 'GW8_CDTPDC',  ZA4->ZA4_CDTPDC } )                                                                                            
-            aAdd( aExAutGW8, { 'GW8_EMISDC',  ZA4->ZA4_EMISDC } )                                                
-            aAdd( aExAutGW8, { 'GW8_SERDC' ,  ZA4->ZA4_SERDC  } )
-            aAdd( aExAutGW8, { 'GW8_NRDC'  ,  ZA4->ZA4_NRDC   } )
-            aAdd( aExAutGW8, { 'GW8_SEQ'   ,  ZA4->ZA4_SEQ    } )                 
-            aAdd( aExAutGW8, { 'GW8_ITEM'  ,  ZA4->ZA4_ITEM   } )                 
-            aAdd( aExAutGW8, { 'GW8_DSITEM',  ZA4->ZA4_DSITEM } )                 
+            //ZA7_FILIAL
+            aAdd( aExAutGW8, { 'GW8_FILIAL',  FWxFilial("ZA7")  } )                                                      
+            aAdd( aExAutGW8, { 'GW8_CDTPDC',  ZA7->ZA7_CDTPDC } )                                                                                            
+            aAdd( aExAutGW8, { 'GW8_EMISDC',  ZA7->ZA7_EMISDC } )                                                
+            aAdd( aExAutGW8, { 'GW8_SERDC' ,  ZA7->ZA7_SERDC  } )
+            aAdd( aExAutGW8, { 'GW8_NRDC'  ,  ZA7->ZA7_NRDC   } )
+            aAdd( aExAutGW8, { 'GW8_SEQ'   ,  ZA7->ZA7_SEQ    } )                 
+            aAdd( aExAutGW8, { 'GW8_ITEM'  ,  ZA7->ZA7_ITEM   } )                 
+            aAdd( aExAutGW8, { 'GW8_DSITEM',  ZA7->ZA7_DSITEM } )                 
             //aAdd( aExAutGW8, { 'GW8_CDCLFR', 'RODO'          } )   //Verificar
-            aAdd( aExAutGW8, { 'GW8_QTDE'  ,  ZA4->ZA4_QTDE   } )   
-            aAdd( aExAutGW8, { 'GW8_VALOR' ,  ZA4->ZA4_VALOR  } )   
+            aAdd( aExAutGW8, { 'GW8_QTDE'  ,  ZA7->ZA7_QTDE   } )   
+            aAdd( aExAutGW8, { 'GW8_VALOR' ,  ZA7->ZA7_VALOR  } )   
             //aAdd( aExAutGW8, { 'GW8_RATEIO', '1'             } )                 
             //aAdd( aExAutGW8, { 'GW8_TRIBP' , '1'             } )  
 
@@ -1047,7 +1047,7 @@ Static Function zCargaDoc(cCdtpdc, cEmisdc, cSerdc, cNrdc)
 
             aExAutGW8 := {}
 
-            ZA4->( DbSkip() )
+            ZA7->( DbSkip() )
         EndDo
 
     EndIf
