@@ -14,10 +14,10 @@ Obs......:
 */
 
 User Function MaIPIVeic()
-    Local _aRet := {}
+
 Local _aRet := {}
 Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
-Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+//Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
 //ParamIxb[2] - Base do imposto
 //ParamIxb[3] - Alíquota do imposto
