@@ -14,9 +14,9 @@ Local _lRet     := .F.
 Local _cSerie01 := Alltrim(SuperGetmv("ZCD_FAT001",.F.,"")) //Serie HYU (Barueri)
 Local _cSerie02 := Alltrim(SuperGetmv("ZCD_FAT002",.F.,"")) //Serie Che (Barueri)
 Local _cSerie03 := Alltrim(SuperGetmv("ZCD_FAT003",.F.,"")) //Serie SBR (Barueri)
-Local _cSerie04 := Alltrim(SuperGetmv("ZCD_FAT004",.F.,"")) //Serie Nota Normal (Anhanguera)
+//Local _cSerie04 := Alltrim(SuperGetmv("ZCD_FAT004",.F.,"")) //Serie Nota Normal (Anhanguera)
 Local _cSerie06 := Alltrim(SuperGetmv("ZCD_FAT006",.F.,"")) //Serie Nota Normal (Raposo)
-Local _cSerie08 := Alltrim(SuperGetmv("ZCD_FAT008",.F.,"")) //Serie Nota Normal (SCS)
+//Local _cSerie08 := Alltrim(SuperGetmv("ZCD_FAT008",.F.,"")) //Serie Nota Normal (SCS)
 Local _cSerie11 := Alltrim(SuperGetmv("ZCD_FAT011",.F.,"")) //Serie Nota Normal (Changan)
 
 /*Cria??o do Parametro na filial MONTADORA com o conteudo 5 */
@@ -28,7 +28,7 @@ Local _cSer10S   := Alltrim(SuperGetmv("ZCD_FATS10",.F.,"8")) // NOTAS DE SERVIC
 Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033003"))
 Local _cFilFRocha  	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
-Local _cFilPavao  	:= AllTrim(SuperGetMV("CMP_FIL303",,"2010033003"))
+//Local _cFilPavao  	:= AllTrim(SuperGetMV("CMP_FIL303",,"2010033003"))
 Local _cFilRaposo  	:= AllTrim(SuperGetMV("CMP_FIL401",,"2010044001"))
 
 Local lServ := .F. 
@@ -81,7 +81,7 @@ If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
     EndIf
 /* Luiz Ferreira - Consist em analisar filial,empresa e rotinas para apresentar apenas  serie 5 de faturamento */
 //Elseif ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FWFilial()) == "2001" .And. AllTrim( FunName() ) $ _xcRotina ) //MATRIZ MONTADORA
-ElseIf ( AllTrim(FWCodFil()) $ _cGrpMot ) //FRANCO DA ROCHA GAP474
+ElseIf ( AllTrim(FWCodFil()) $ _cGrpMot .And. AllTrim( FunName() ) $ _xcRotina ) //FRANCO DA ROCHA GAP474
     SC6->(dbSetOrder(1))
     SC6->(DbSeek( xFilial("SC6") + SC5->C5_NUM ))
     While SC6->(!Eof()) .And. SC6->C6_FILIAL == xFilial('SC6') ;

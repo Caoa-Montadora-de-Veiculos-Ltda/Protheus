@@ -14,7 +14,7 @@ User Function A261TOK()
 Local _lRet         := .F.
 Local _aArea        := GetArea()
 Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
-Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+//Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 Local _cFilFR       := AllTrim(SuperGetMV("CMP_FIL301",,"2020012001"))                                                                                                                                                                                                                                                "
      
     //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
