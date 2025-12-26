@@ -66,7 +66,7 @@ WsMethod RetornoSAP WsReceive WSDADOS WsSend WSRETORNO WsService CMVSAP06
     Private aRetorno := {}
 
     AADD(_aMatriz,{"01","2010022001"}) //--Montadora
-	AADD(_aMatriz,{"02","2020012001"}) //--Barueri
+	AADD(_aMatriz,{"01","2010033001"}) //--Barueri
 
 	IF ::WSDADOS:Interface $ "1|2|"
 
@@ -111,8 +111,8 @@ WsMethod RetornoSAP WsReceive WSDADOS WsSend WSRETORNO WsService CMVSAP06
 			_cEmpresa := "01"
 			_cFilial  := "2010022001"
 		ELSEIf ::WSDADOS:Divisao = '0509'   //Distribuidora Barueri
-			_cEmpresa := "02"
-			_cFilial  := "2020012001"
+			_cEmpresa := "01"
+			_cFilial  := "2010033001"
 		Endif
 
 		xAbrEmp(_cEmpresa,_cFilial) //Abertura de Empresa

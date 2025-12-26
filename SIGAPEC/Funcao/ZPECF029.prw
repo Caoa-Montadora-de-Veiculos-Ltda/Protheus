@@ -217,7 +217,7 @@ _cQ += "                                AND  SW5.W5_HAWB                = SD1.D1
 _cQ += "                                AND  SZM.ZM_CONT                = SD1.D1_XCONT                  "+LBreak
 _cQ += "                                AND  SZM.ZM_CASE                = SD1.D1_XCASE                  "+LBreak
 _cQ += "                                AND  SW5.D_E_L_E_T_             = SD1.D_E_L_E_T_                "+LBreak
-_cQ += "  WHERE  SW2.W2_FILIAL   = '2020012001'                                                         "+LBreak
+_cQ += "  WHERE  SW2.W2_FILIAL   = '2010033001'                                                         "+LBreak
 If aRetP[01] <> "   "
    _cQ += " AND SW3.W3_COD_I    = '" + aRetP[01] + "'                                                   "+LBreak
 EndIf

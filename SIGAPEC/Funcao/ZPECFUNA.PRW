@@ -4799,8 +4799,8 @@ User Function XFUNPRRGlog(_cAglutina, _cEmpresa, _cFilial, _nReprocessado, _oSay
 	Local _lJob			:= IsBlind()
 
 	Default _cAglutina 		:= ""
-	Default _cEmpresa  		:= "02"
-	Default _cFilial   		:= "2020012001"
+	Default _cEmpresa  		:= "01"
+	Default _cFilial   		:= "2010033001"
 	Default _nReprocessado	:= 0
 	Default _oSay			:= Nil
 
@@ -4950,8 +4950,8 @@ User Function XFUNIPOSTO(_cNumOrc, _cEmpresa, _cFilial, _lJob )
 	Local _lRet 		:= .T.
 
 	Default _cNumOrc 		:= ""
-	Default _cEmpresa  		:= "02"
-	Default _cFilial   		:= "2020012001"
+	Default _cEmpresa  		:= "01"
+	Default _cFilial   		:= "2010033001"
 	Default _lJob			:= IsBlind()
 
 	Begin Sequence
