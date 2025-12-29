@@ -14,42 +14,24 @@ Função para a leitura do arquivo .txt "Posição de Limites" (ENVIADO PELA SAFRA) 
 /*/
 User Function ZFATF032(_lJob)
 
-    Local cDir := "C:\\floorplan\\Retorno\\"
-    Local cMask := "POSLIMITE_*.txt"
-    Local aFiles := {}
-    Local aLines := {}
-    Local cArquivo := ""
+Local cConteudo := ""
 
-    // Busca arquivos que correspondam ao padrão
-    aFiles := Directory( cDir + cMask )
-
-    If Len( aFiles ) == 0
-        MsgInfo("Nenhum arquivo POSLIMITE encontrado em: " + cDir)
-        Return {}
+//Definindo o arquivo a ser lido
+oFile := FWFileReader():New("C:\TOTVS\Arquivo.txt")
+ 
+//Se o arquivo pode ser aberto
+If (oFile:Open())
+ 
+    //Se não for fim do arquivo
+    If ! (oFile:EoF())
+        cConteudo  := oFile:FullRead()
+         
+        Alert(cConteudo)
     EndIf
-
-    // Pega o primeiro arquivo encontrado (se houver vários, pode-se alterar a lógica)
-    cArquivo := AllTrim( aFiles[1] )
-    If At(":", cArquivo) == 0
-        // Directory pode retornar apenas o nome; monta o caminho completo
-        cArquivo := cDir + cArquivo
-    EndIf
-
-    // Abre o arquivo texto e lê linha a linha usando as funções FT_
-    FT_FUse( cArquivo )
-    FT_FGoTop()
-
-    aLines := {}
-    Do While !FT_FEOF()
-        Local cLinha := FT_FReadLn()
-        // Ignora linhas vazias
-        If !Empty( cLinha )
-            AAdd( aLines, cLinha )
-        EndIf
-    EndDo
-
-    // Fecha (FT_FUse() sem parâmetro fecha o handle)
-    FT_FUse()
+     
+    //Fecha o arquivo e finaliza o processamento
+    oFile:Close()
+EndIf
 
     // Retorna array com as linhas do arquivo
-Return aLines
+Return cConteudo
