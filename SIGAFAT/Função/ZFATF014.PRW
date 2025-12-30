@@ -53,7 +53,7 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 	//Garantir que o processamento seja unico
 	If !LockByName(_cChaveLock ,.T.,.T.) //Entra se não conseguir lockar (já lockado)
 		//Abre tela de processamento e aguarda a outra improtação terminar.
-		FWMsgRun(,{||_lRet := zProcessaLock(_cChaveLock)} , "Processando", "Outra importação em andamento, por favor aguarde...")
+		FWMsgRun(,{||_lRet := zProcessaLock(_cChaveLock)} , "Processando", "Outra atualiza��o em andamento, por favor aguarde...")
 	Else
 		_lRet := .T.
 	EndIf
