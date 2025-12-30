@@ -25,8 +25,9 @@ Historico:
 */
 
 User Function MT089CD()//As variaveis foram carregada com paramixb somente para verificar o conteudo original.
-
-	Local _aRet 	:= {}
+Local _aRet 	:= {}
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 	
 //PARAMIXB[1] //Condicao que avalia os campos do SFM
 //PARAMIXB[2] //Forma de ordenacao do array onde o 1o elemento sera utilizado. Esse array inicialmente possui 9 posicoes
@@ -34,9 +35,11 @@ User Function MT089CD()//As variaveis foram carregada com paramixb somente para 
 //PARAMIXB[4] //Conteudo a ser acrescentado no array
 //PARAMIXB[6]  //Tipo de Operação
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474	
 		_aRet := zFMontadora()
-    Else
+    //Else
+	ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
         //Retorna os valores padrões quando Barueri
         //_aRet := {PARAMIXB[1],PARAMIXB[2],PARAMIXB[3],PARAMIXB[4],PARAMIXB[6]}
 		_aRet := zFBarueri()

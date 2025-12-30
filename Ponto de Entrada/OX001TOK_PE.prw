@@ -13,13 +13,16 @@ Obs......:              Regras para o faturamento minímo dos orçamentos por fa
 ===============================================================================================
 */
 User Function OX001TOK(nOpcx)
+Local _lRet	   := .F.
+Local aArea	   := GetArea()
+Local _cGrpMot := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Local _cGrpPec := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
-   Local _lRet	   := .F.
-   Local aArea	   := GetArea()
-
-   If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+   //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+ 	If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474	
         _lRet	   := .F. 
-    Else
+    //Else
+	ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
       //Executa o p.e. Barueri
         _lRet  := zFBarueri()
     EndIf

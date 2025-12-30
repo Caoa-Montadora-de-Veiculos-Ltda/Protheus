@@ -86,12 +86,13 @@ Processa Limite de Crédito
 @tdn        
 /*/
 Static Function ZCRMA980LC(_nOpcx, _lPrcLog)
-
-	Local _lRet      := .T.
-	Local _cCodCli
-	Local _cLoja
-	Local _cTpCred
-	Local _aRet //Retorno da função ZFATF014
+Local _lRet      := .T.
+Local _cCodCli
+Local _cLoja
+Local _cTpCred
+Local _aRet //Retorno da função ZFATF014
+Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001"))
+Local _cFilAnapolis := AllTrim(SuperGetMV("CMP_FIL201 ",,"2010022001"))
 
 	Private nOpcx   := _nOpcx   //necessário pois a funcionalidade ZWSR005 espera como private  DAC 03/04/2023
 
@@ -105,14 +106,16 @@ Static Function ZCRMA980LC(_nOpcx, _lPrcLog)
 		If _lPrcLog
 			//OneGate001 - nova empresa 90 | HMB
 			//Executa para 02 | Franco da Rocha e 90 | HMB
-        	If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+        	//If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+			If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //ANAPOLIS  GAP474      
         		//Serviço de integração  para integração clientes, fornecedores e transportadoras com execauto RGLOG
 				U_ZWSR006("C", _cCodCli , _cLoja )
 				//ElseIf FWCodEmp() = '2010'
 			EndIf
 			
 			//OneGate001 - nova empresa 90 | HMB
-			If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" )
+			//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" )
+			If ( AllTrim(FWCodFil()) $ _cFilFRocha )  .Or. ( AllTrim(FWCodFil()) $ _cFilAnapolis ) //ANAPOLIS e FRANCO DA ROCHA GAP474      
 				U_ZF10GENSAP("SA1", _cCodCli+_cLoja, "A1_XCDSAP", _nOpcx)    //Lê tabela SZ7 para envio SAP
         	EndIf
 			//U_ZF10GENSAP("SA1", _cCodCli+_cLoja, "A1_XCDSAP", _nOpcx)    //Lê tabela SZ7 para envio SAP

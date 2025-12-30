@@ -33,22 +33,25 @@ Return lRet
 //------------------------------------------------------------------------------------------
 
 Static Function Transf_ZFATF018()
-    //Local _Obs       := ""
-    //Local _cOper     := ""
-    //Local _cOperTrans:= SuperGetMV("CMV_FAT005",.T.,"81")
-    Local _cTesTrans := SuperGetMV("CMV_PEC037",.T.,"348")
-    //Local _cArmPec   := ALLTRIM(SuperGetMV("MV_RESITE",.T.,"61")) 
-    Local _cArmDes   := Space(02) //ALLTRIM(SuperGetMV("CMV_EST004",.T.,"90"))
-    Local _cTesMud   := ALLTRIM(SuperGetMV("CMV_FAT013",.T.,"777"))
-    Local _nOpcAuto  := 3
-    Local _xInteg    := Space(01)    
-    Local _aCab      := {}
-    Local _aItens    := {}
-    Local _aLinha    := {}
-    Private lMsErroAuto := .F.
-    Private lMsHelpAuto	:= .T.
+//Local _Obs       := ""
+//Local _cOper     := ""
+//Local _cOperTrans:= SuperGetMV("CMV_FAT005",.T.,"81")
+Local _cTesTrans := SuperGetMV("CMV_PEC037",.T.,"348")
+//Local _cArmPec   := ALLTRIM(SuperGetMV("MV_RESITE",.T.,"61")) 
+Local _cArmDes   := Space(02) //ALLTRIM(SuperGetMV("CMV_EST004",.T.,"90"))
+Local _cTesMud   := ALLTRIM(SuperGetMV("CMV_FAT013",.T.,"777"))
+Local _nOpcAuto  := 3
+Local _xInteg    := Space(01)    
+Local _aCab      := {}
+Local _aItens    := {}
+Local _aLinha    := {}
+Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
-    If ( ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) .And. SC6->C6_TES = _cTesMud .AND. FWIsInCallStack("U_ZPECF013"))
+Private lMsErroAuto := .F.
+Private lMsHelpAuto	:= .T.
+
+    //If ( ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) .And. SC6->C6_TES = _cTesMud .AND. FWIsInCallStack("U_ZPECF013"))
+    If (  ( AllTrim(FWCodFil()) $ _cGrpPec )  .And. SC6->C6_TES = _cTesMud .AND. FWIsInCallStack("U_ZPECF013"))  //FRANCO DA ROCHA GAP474
        _cArmDes  := ALLTRIM(SuperGetMV("CMV_EST004",.T.,"90")) 
        //_xInteg   := ' ' 
     else

@@ -40,6 +40,8 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 
 	Local _aRet 		:= {}
 	Local _aNaoProc 	:= {}
+	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+	Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 
 	Default _cCliFat 	:= ""
 	Default _cLoja 		:= ""
@@ -80,11 +82,11 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 				//Na questão BO foi necessario separar pois é verificado VS1 para peças e SC6 para Fabrica
 				//para Fabrica
 				//Início - OneGate001 - nova empresa 90 | HMB
-				If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+				If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 					_nValBo  	:= ZFATF14TBF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Bo
 					_nValPed 	:= ZFATF14TPF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Reserva/Em Faturamento/Em Separação
 					//Para Peças
-				ElseIf ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+				ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
 					_nValBo  	:= ZFATF14TBP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Bo
 					_nValPed 	:= ZFATF14TPP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Reserva/Em Faturamento/Em Separação
 				Endif
@@ -162,6 +164,8 @@ Static Function ZFATF14TAT(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 	Local _DtAtraso		:= Date()
 	Local _cWhereSF2	:= ""
 	Local _cWhereSE1	:= ""
+	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+	Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 
 	Begin Sequence
 		_DtAtraso := ( _DtAtraso - _nDiasAtraso )
@@ -178,7 +182,7 @@ Static Function ZFATF14TAT(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 		Endif
 		//verificar pelo tipo de operação utilizado em Anapolis
 		//OneGate001 - nova empresa 90 | HMB
-		If !Empty(_cTpOper) .and. ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+		If !Empty(_cTpOper) .and. ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 			_cWhereSE1 += " AND SE1.E1_PEDIDO = (SELECT C6_NUM "
 			_cWhereSE1 += "						FROM "+ RetSQLName('SC6') +" SC6 "
 			_cWhereSE1 += "						WHERE  	SC6.C6_FILIAL 	= '"+FwXFilial("SC6")+"' "
@@ -189,7 +193,7 @@ Static Function ZFATF14TAT(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 			_cWhereSE1 += "							AND SC6.D_E_L_E_T_ 	= ' '
 			_cWhereSE1 += "							GROUP BY SC6.C6_NUM )"
 		//OneGate001 - nova empresa 90 | HMB
-		ElseIf !Empty(_cTpOper) .and. ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+		ElseIf !Empty(_cTpOper) .and. ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
 			_cWhereSF2 += " AND SF2.F2_DOC 	= ( SELECT VS1.VS1_NUMNFI "
 			_cWhereSF2 += "						FROM "+ RetSQLName('VS1') +" VS1 "
 			_cWhereSF2 += "						JOIN "+ RetSQLName('VS3') +" VS3 "
@@ -277,6 +281,8 @@ Static Function ZFATF14TAB(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 	Local _nValAberto  	:= 0
 	Local _cWhereSF2	:= ""
 	Local _cWhereSE1	:= ""
+	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+	Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 
 	Begin Sequence
 		//condição de pagamento Forplan = 005
@@ -292,7 +298,7 @@ Static Function ZFATF14TAB(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 		Endif
 		//verificar pelo tipo de operação utilizado em Anapolis
 		//OneGate001 - nova empresa 90 | HMB
-		If !Empty(_cTpOper) .and. ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+		If !Empty(_cTpOper) .and. ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 			_cWhereSE1 += " AND SE1.E1_PEDIDO = (SELECT C6_NUM "
 			_cWhereSE1 += "						FROM "+ RetSQLName('SC6') +" SC6 "
 			_cWhereSE1 += "						WHERE  	SC6.C6_FILIAL 	= '"+FwXFilial("SC6")+"' "
@@ -303,7 +309,7 @@ Static Function ZFATF14TAB(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 			_cWhereSE1 += "							AND SC6.D_E_L_E_T_ 	= ' '
 			_cWhereSE1 += "							GROUP BY SC6.C6_NUM )"
 		//OneGate001 - nova empresa 90 | HMB
-		ElseIf !Empty(_cTpOper) .and. ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+		ElseIf !Empty(_cTpOper) .and. ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
 			_cWhereSF2 += " AND SF2.F2_DOC 	= ( SELECT VS1.VS1_NUMNFI "
 			_cWhereSF2 += "						FROM "+ RetSQLName('VS1') +" VS1 "
 			_cWhereSF2 += "						JOIN "+ RetSQLName('VS3') +" VS3 "
@@ -724,6 +730,7 @@ Static Function ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nVa
 	Local _cAliasPesq 	:= GetNextAlias()
 	Local _aGrvLog		:= {}
 	//Local _nPos
+	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 
 	Begin Sequence
 		//No caso de não estar informada a loja
@@ -778,7 +785,7 @@ Static Function ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nVa
 
 			Else
 				//OneGate001 - nova empresa 90 | HMB
-				If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+				If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 					_nSaldo := ( SA1->A1_XLC - ( _nValAbe  ) )
 				Else
 					_nSaldo := ( SA1->A1_XLC - ( _nValAbe  + _nValPed ) ) //_nSaldo := ( SA1->A1_XLC - ( _nValAbe + _nValBo + _nValPed ) )

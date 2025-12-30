@@ -6,14 +6,17 @@
 ////////////////     Função de geração de contratos de parceria para Solicitações em Aberto     /////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 User Function GERCPAR()
+Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474      
 		zFMontadora()
-    Else
+    //Else
+	ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
         //Retorna os valores padr�es quando Barueri
         zCaoaSp()
     EndIf
-
 Return()
 
 Static Function zFMontadora()

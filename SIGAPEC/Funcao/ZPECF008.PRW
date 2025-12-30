@@ -500,7 +500,7 @@ Begin Sequence
 		FROM 	%Table:VS1% VS1
 		INNER JOIN %Table:VX5% VX5Z03
 			ON VX5Z03.%notDel%
-			AND VX5Z03.VX5_FILIAL = ' '
+			AND VX5Z03.VX5_FILIAL =  %xFilial:VX5% 
 			AND VX5Z03.VX5_CHAVE = 'Z03'
 			AND VX5Z03.VX5_CODIGO = VS1.VS1_XTPPED
         WHERE	VS1.%notDel%  					

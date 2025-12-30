@@ -608,11 +608,13 @@ Local cAliasTrb := GetNextAlias()
 //Local cAliasSe1 := GetNextAlias()
 Local cPref     := ""
 
+
 IF AllTrim(FWCodEmp()) = '2010' 
 	_cFilial := '2010022001'
 ELSEIF AllTrim(FWCodEmp()) = '2020' 
 	_cFilial := '2020012001'
 ENDIF
+
 
 If Empty(cChave) // protecao para o caso do registro vir em eof() ou bof()
 	lContinua := .F.

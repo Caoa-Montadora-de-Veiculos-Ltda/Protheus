@@ -15,54 +15,55 @@ Obs......:
 */
 
 User Function ZPECR025()
-    
-	Local oReport
-	Local aArea 	:= FwGetArea()
-	Local cPedAw    := SPACE(20)
-	Local cOrc      := SPACE(08)
-	Local cPedWeb   := SPACE(08)
-	Local cCod      := SPACE(23)
-	Local cTp_Ped	:= space(03)
-	Local _aCombo	:= {"   ","CHE", "HYU", "SUB","CGN"}
-	Local cCNPJ		:= SPACE(14)
-	Local aPergs 	:={}
+Local oReport
+Local aArea 	:= FwGetArea()
+Local cPedAw    := SPACE(20)
+Local cOrc      := SPACE(08)
+Local cPedWeb   := SPACE(08)
+Local cCod      := SPACE(23)
+Local cTp_Ped	:= space(03)
+Local _aCombo	:= {"   ","CHE", "HYU", "SUB","CGN"}
+Local cCNPJ		:= SPACE(14)
+Local aPergs 	:= {}
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 		
-	Private MV_PAR01    := ""
-	Private aRetP       := {}
-	Private dDataI      := Date()
-	Private dDataF      := Date()
+Private MV_PAR01    := ""
+Private aRetP       := {}
+Private dDataI      := Date()
+Private dDataF      := Date()
 
-	Private cTabela 	:= GetNextAlias()
-	Private cDtPickIni  
-	Private cDtPickFim
-	Private cOrcamento
-	Private cPed_Web
-	Private cProduto
-	Private cMarca
-	Private cTipo
-	Private cGrupo
-	Private cStatusPed
-	Private cCodCliente
-	Private cLojaCliente
+Private cTabela 	:= GetNextAlias()
+Private cDtPickIni  
+Private cDtPickFim
+Private cOrcamento
+Private cPed_Web
+Private cProduto
+Private cMarca
+Private cTipo
+Private cGrupo
+Private cStatusPed
+Private cCodCliente
+Private cLojaCliente
 
-	//RelatÛrio disponÌvel apenas para Franco da Rocha
-	IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-		Help( , ,OemToAnsi("AtenÁ„o"),,OemToAnsi("Este relatÛrio n„o È valido para esta empresa."),4,1)   
+	//Relat√≥rio dispon√≠vel apenas para Franco da Rocha
+	//IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
+		Help( , ,OemToAnsi("Aten√ß√£o"),,OemToAnsi("Este relat√≥rio n√£o √© valido para esta empresa."),4,1)   
 	    Break
 	EndIf
 	//Array para montagem do ParamBox	
 	aAdd( aPergs ,{1,	"Pedido"				,cPedAw		 ,"@!", 		, ""	    ,'.T.'	,50	,.F.	})	//1
-	aAdd( aPergs ,{1,	"OrÁamento" 			,cOrc  		 ,"@!", 		, "VS1ORC"	,'.T.'	,20	,.F.	})  //2
+	aAdd( aPergs ,{1,	"Or√ßamento" 			,cOrc  		 ,"@!", 		, "VS1ORC"	,'.T.'	,20	,.F.	})  //2
 	aAdd( aPergs ,{1,	"Pedido Web" 			,cPedWeb	 ,"@!", 		, ""	    ,'.T.'	,20	,.F.	})  //3
 	aadd( aPergs, {1,	"Data Inicial"			,dDataI		 ,"@D", 		, ""     	,  "" 	,60	,.T.	})	//4
 	aadd( aPergs, {1,	"Data Final"			,dDataF		 ,"@D", 		, ""     	,  "" 	,60	,.T.	})	//5
-	aAdd( aPergs ,{1,	"CÛdigo" 				,cCod  		 ,"@!", 		, "SB1"  	,'.T.'	,90	,.F.	})  //6
+	aAdd( aPergs ,{1,	"C√≥digo" 				,cCod  		 ,"@!", 		, "SB1"  	,'.T.'	,90	,.F.	})  //6
 	aAdd( aPergs ,{2,	"Marca" 				,_aCombo[1]	 ,_aCombo 	    , 30 		,  "" 	,	.F.		})  //7
 	aAdd( aPergs ,{1,	"Tipo Pedido"  			,cTp_Ped	 ,"@!", 		, "Z00"  	,'.T.'	,20	,.F.	})  //8
 	aAdd( aPergs ,{1,	"CNPJ Cliente"			,cCNPJ  	 ,"@!", 		, "CLICGC"	,'.T.'	,90	,.F.	})  //11
 	
 	//Monta o ParamBox
-	If ParamBox(aPergs, "Par‚metros p/ RelatÛrio", @aRetP, , , , , , , , ,.T.) 
+	If ParamBox(aPergs, "Par√¢metros p/ Relat√≥rio", @aRetP, , , , , , , , ,.T.) 
 		
 		cPickIni  	:= IIF( !Empty(aRetP[01]) , aRetP[01] , '00070400')
 		cPickFim  	:= IIF( !Empty(aRetP[01]) , aRetP[01] , 'ZZZZZZZZ')
@@ -89,57 +90,57 @@ Return
 Programa.:              fReportDef
 Autor....:              TOTVS - Reinaldo Rabelo
 Data.....:              29/02/24
-Descricao / Objetivo:   Monta as DefiniÁıes para geraÁ„o do RelatrÛrio
+Descricao / Objetivo:   Monta as Defini√ß√µes para gera√ß√£o do Relatr√≥rio
 Doc. Origem:            
 Solicitante:           
 Uso......:              ZPECR025
 Obs......:
 =====================================================================================
 */
-Static Function fReportDef() //DefiniÁıes do relatÛrio
+Static Function fReportDef() //Defini√ß√µes do relat√≥rio
 
 	Local oReport
 	Local oSection	:= Nil
 		
-	oReport:= TReport():New("ZPECR025",;							// --Nome da impress„o
-                            "Cortes",;  					        // --TÌtulo da tela de par‚metros
+	oReport:= TReport():New("ZPECR025",;							// --Nome da impress√£o
+                            "Cortes",;  					        // --T√≠tulo da tela de par√¢metros
                             ,;      								// --Grupo de perguntas na SX1
                             {|oReport|  ReportPrint(oReport),};
-                            ) 										// --DescriÁ„o do relatÛrio
+                            ) 										// --Descri√ß√£o do relat√≥rio
 	
-	oReport:SetLandScape(.T.)										//--OrientaÁ„o do relatÛrio como paisagem.
+	oReport:SetLandScape(.T.)										//--Orienta√ß√£o do relat√≥rio como paisagem.
 	oReport:HideParamPage(.T.)      								//--Desabilita a impressao da pagina de parametros.
-    oReport:HideHeader()        									//--Define que n„o ser· impresso o cabeÁalho padr„o da p·gina
-    oReport:HideFooter()        									//--Define que n„o ser· impresso o rodapÈ padr„o da p·gina
-    oReport:SetDevice(4)        									//--Define o tipo de impress„o selecionado. OpÁıes: 1-Arquivo,2-Impressora,3-Email,4-Planilha, 5-Html e 6-PDF
-    //oReport:SetPreview(.T.)   									//--Define se ser· apresentada a visualizaÁ„o do relatÛrio antes da impress„o fÌsica
-    oReport:SetEnvironment(2)   									//--Define o ambiente para impress„o 	Ambiente: 1-Server e 2-Client
-	oReport:oPage:SetPaperSize(9)									//--Define impress„o no papel A4
-	oReport:SetLineHeight(50) 										//--EspaÁamento entre linhas
-	oReport:SetRightAlignPrinter(.T.)								//--Seta que ser· utilizado o componente do bin·rio para realizar o alinhamento das cÈlulas que estejam ‡ direita.
+    oReport:HideHeader()        									//--Define que n√£o ser√° impresso o cabe√ßalho padr√£o da p√°gina
+    oReport:HideFooter()        									//--Define que n√£o ser√° impresso o rodap√© padr√£o da p√°gina
+    oReport:SetDevice(4)        									//--Define o tipo de impress√£o selecionado. Op√ß√µes: 1-Arquivo,2-Impressora,3-Email,4-Planilha, 5-Html e 6-PDF
+    //oReport:SetPreview(.T.)   									//--Define se ser√° apresentada a visualiza√ß√£o do relat√≥rio antes da impress√£o f√≠sica
+    oReport:SetEnvironment(2)   									//--Define o ambiente para impress√£o 	Ambiente: 1-Server e 2-Client
+	oReport:oPage:SetPaperSize(9)									//--Define impress√£o no papel A4
+	oReport:SetLineHeight(50) 										//--Espa√ßamento entre linhas
+	oReport:SetRightAlignPrinter(.T.)								//--Seta que ser√° utilizado o componente do bin√°rio para realizar o alinhamento das c√©lulas que estejam √† direita.
 
 	oReport:nFontBody := 12											//--Tamanho da fonte
 	//oReport:SetEdit(.T.) 
 	//Pergunte(oReport:GetParam(),.F.) 								//--Adicionar as perguntas na SX1
 
-	oSection := TRSection():New(oReport,; 							//--Criando a seÁ„o de dados
+	oSection := TRSection():New(oReport,; 							//--Criando a se√ß√£o de dados
 							OEMToAnsi("Cortes"),;
 							{cTabela}) 
 	oReport:SetTotalInLine(.F.) 									//--Desabilita o total de linhas
 	
 	//TRCell():New(oSection2,"CR_DATALIB"	,"SCR"	,'Data Aprov SC'	,/*Picture*/,TamSx3("CR_DATALIB")[1] 	,/*lPixel*/,/* {|| }*/)
-	//--Colunas do relatÛrio
+	//--Colunas do relat√≥rio
 	TRCell():New( oSection  ,"MOTIVO_CORTE" ,cTabela ,"Motivo"			,/*cPicture*/,20					  , /*lPixel*/, /*{|| code-block de impressao }*/, "LEFT", /*lLineBreak*/, "LEFT", /*lCellBreak*/, /*nColSpace*/, /*lAutoSize*/, /*nClrBack*/, /*nClrFore*/, .F.)
 	TRCell():New( oSection  ,"PEDIDO"       ,cTabela ,"Pedido"			,/*cPicture*/,TamSx3("VS3_XPICKI")[1] , /*lPixel*/, /*{|| code-block de impressao }*/, "LEFT", /*lLineBreak*/, "LEFT", /*lCellBreak*/, /*nColSpace*/, /*lAutoSize*/, /*nClrBack*/, /*nClrFore*/, .F.)	
     TRCell():New( oSection  ,"DATA_PICKING" ,cTabela ,"Data Picking"	,/*cPicture*/,10					  , /*lPixel*/, /*{|| code-block de impressao }*/, "LEFT", /*lLineBreak*/, "LEFT", /*lCellBreak*/, /*nColSpace*/, /*lAutoSize*/, /*nClrBack*/, /*nClrFore*/, .F.)
 	TRCell():New( oSection  ,"PEDIDO_WEB"   ,cTabela ,"Pedido WEB"		,/*cPicture*/,TamSx3("VS1_XPVAW" )[1] , /*lPixel*/, /*{|| code-block de impressao }*/, "LEFT", /*lLineBreak*/, "LEFT", /*lCellBreak*/, /*nColSpace*/, /*lAutoSize*/, /*nClrBack*/, /*nClrFore*/, .F.)
-	TRCell():New( oSection  ,"ORCAMENTO"    ,cTabela ,"OrÁamento"		,/*cPicture*/,TamSx3("VS1_NUMORC")[1] , /*lPixel*/, /*{|| code-block de impressao }*/, "LEFT", /*lLineBreak*/, "LEFT", /*lCellBreak*/, /*nColSpace*/, /*lAutoSize*/, /*nClrBack*/, /*nClrFore*/, .F.)
-    TRCell():New( oSection  ,"DATA_ORC"     ,cTabela ,"Data OrÁamento"	,/*cPicture*/,10					  , /*lPixel*/, /*{|| code-block de impressao }*/, "LEFT", /*lLineBreak*/, "LEFT", /*lCellBreak*/, /*nColSpace*/, /*lAutoSize*/, /*nClrBack*/, /*nClrFore*/, .F.)
+	TRCell():New( oSection  ,"ORCAMENTO"    ,cTabela ,"Or√ßamento"		,/*cPicture*/,TamSx3("VS1_NUMORC")[1] , /*lPixel*/, /*{|| code-block de impressao }*/, "LEFT", /*lLineBreak*/, "LEFT", /*lCellBreak*/, /*nColSpace*/, /*lAutoSize*/, /*nClrBack*/, /*nClrFore*/, .F.)
+    TRCell():New( oSection  ,"DATA_ORC"     ,cTabela ,"Data Or√ßamento"	,/*cPicture*/,10					  , /*lPixel*/, /*{|| code-block de impressao }*/, "LEFT", /*lLineBreak*/, "LEFT", /*lCellBreak*/, /*nColSpace*/, /*lAutoSize*/, /*nClrBack*/, /*nClrFore*/, .F.)
     TRCell():New( oSection  ,"DATA_WIS"     ,cTabela ,"Data WIS"		,/*cPicture*/,10					  , /*lPixel*/, /*{|| code-block de impressao }*/, "LEFT", /*lLineBreak*/, "LEFT", /*lCellBreak*/, /*nColSpace*/, /*lAutoSize*/, /*nClrBack*/, /*nClrFore*/, .F.)
 	TRCell():New( oSection  ,"TIPO_PEDIDO"  ,cTabela ,"Tipo de Pedido"	,/*cPicture*/,TamSx3("VX5_DESCRI")[1] , /*lPixel*/, /*{|| code-block de impressao }*/, "LEFT", /*lLineBreak*/, "LEFT", /*lCellBreak*/, /*nColSpace*/, /*lAutoSize*/, /*nClrBack*/, /*nClrFore*/, .F.)
 	TRCell():New( oSection  ,"MARCA"      	,cTabela ,"Marca"			,/*cPicture*/,TamSx3("VS1_XMARCA")[1] , /*lPixel*/, /*{|| code-block de impressao }*/, "LEFT", /*lLineBreak*/, "LEFT", /*lCellBreak*/, /*nColSpace*/, /*lAutoSize*/, /*nClrBack*/, /*nClrFore*/, .F.)
 	TRCell():New( oSection  ,"PRODUTO"  	,cTabela ,"Produto"			,/*cPicture*/,TamSx3("B1_COD"    )[1] , /*lPixel*/, /*{|| code-block de impressao }*/, "LEFT", /*lLineBreak*/, "LEFT", /*lCellBreak*/, /*nColSpace*/, /*lAutoSize*/, /*nClrBack*/, /*nClrFore*/, .F.)
-	TRCell():New( oSection  ,"DESCRICAO"  	,cTabela ,"DescriÁ„o"		,/*cPicture*/,TamSx3("B1_DESC"   )[1] , /*lPixel*/, /*{|| code-block de impressao }*/, "LEFT", /*lLineBreak*/, "LEFT", /*lCellBreak*/, /*nColSpace*/, /*lAutoSize*/, /*nClrBack*/, /*nClrFore*/, .F.)	
+	TRCell():New( oSection  ,"DESCRICAO"  	,cTabela ,"Descri√ß√£o"		,/*cPicture*/,TamSx3("B1_DESC"   )[1] , /*lPixel*/, /*{|| code-block de impressao }*/, "LEFT", /*lLineBreak*/, "LEFT", /*lCellBreak*/, /*nColSpace*/, /*lAutoSize*/, /*nClrBack*/, /*nClrFore*/, .F.)	
 	TRCell():New( oSection  ,"QT_PICKING"   ,cTabela ,"Quant. Picking"	,/*cPicture*/,14	                  , /*lPixel*/, /*{|| code-block de impressao }*/, "RIGHT", /*lLineBreak*/, "LEFT", /*lCellBreak*/, /*nColSpace*/, /*lAutoSize*/, /*nClrBack*/, /*nClrFore*/, .F.)	
 	TRCell():New( oSection  ,"QT_PROTHEUS"  ,cTabela ,"Quant. Protheus"	,/*cPicture*/,14	                  , /*lPixel*/, /*{|| code-block de impressao }*/, "RIGHT", /*lLineBreak*/, "LEFT", /*lCellBreak*/, /*nColSpace*/, /*lAutoSize*/, /*nClrBack*/, /*nClrFore*/, .F.)
 	TRCell():New( oSection  ,"QT_WIS"      	,cTabela ,"Quant. WIS"		,/*cPicture*/,10	                  , /*lPixel*/, /*{|| code-block de impressao }*/, "RIGHT", /*lLineBreak*/, "LEFT", /*lCellBreak*/, /*nColSpace*/, /*lAutoSize*/, /*nClrBack*/, /*nClrFore*/, .F.)
@@ -150,7 +151,7 @@ Return oReport
 Programa.:              ReportPrint()
 Autor....:              TOTVS - Reinaldo Rabelo
 Data.....:              29/02/24
-Descricao / Objetivo:   Gera relatÛrio
+Descricao / Objetivo:   Gera relat√≥rio
 Doc. Origem:            
 Solicitante:           
 Uso......:              ZPECR025
@@ -165,17 +166,17 @@ Static Function ReportPrint(oReport)
 	Local nAtual	:= 0
 	Local nTotal	:= 0
 
-	//Pegando as secoes do relatÛrio
-	oSectDad := oReport:Section(1) //Primeira seÁ„o disponÌvel
+	//Pegando as secoes do relat√≥rio
+	oSectDad := oReport:Section(1) //Primeira se√ß√£o dispon√≠vel
 
-	//Consulta Principal do RelatrÛrio
+	//Consulta Principal do Relatr√≥rio
 	cQry :=  CONS_SEPARACAO()
 
 	//Executando a conulta
 	DbUseArea( .T., "TOPCONN", TcGenQry(,,cQry), cTabela, .T., .T. )
 	
 	Count to nTotal					// Pega o Total de Registros
-	oReport:SetMeter(nTotal) 		// setando o total da rÈgua.
+	oReport:SetMeter(nTotal) 		// setando o total da r√©gua.
 	
 	//Enquanto houver dados
 	oSectDad:Init() 
@@ -224,7 +225,7 @@ Return
 Programa.:              CONS_SEPARACAO()
 Autor....:              TOTVS - Reinaldo Rabelo
 Data.....:              29/02/24
-Descricao / Objetivo:   Consulta base para a GeraÁ„o do RelatÛrio de Divergencia Protheus X WIS
+Descricao / Objetivo:   Consulta base para a Gera√ß√£o do Relat√≥rio de Divergencia Protheus X WIS
 Doc. Origem:            
 Solicitante:           
 Uso......:              ZPECR025
@@ -235,8 +236,8 @@ Obs......:
 Static Function CONS_SEPARACAO()
 Local cQuery :=  ""
 
-	cQuery += CRLF + WIS_SEPARACAO()                // View que pega a SeparaÁ„o do WIS
-	cQuery += CRLF + PROT_SEPARACAO()				// View que pega os Picking da SeperaÁ„o Protheus
+	cQuery += CRLF + WIS_SEPARACAO()                // View que pega a Separa√ß√£o do WIS
+	cQuery += CRLF + PROT_SEPARACAO()				// View que pega os Picking da Sepera√ß√£o Protheus
 
 	cQuery += CRLF + " SELECT DISTINCT "
 	cQuery += CRLF + "      MRG_PED.PEDIDO                                     , "
@@ -272,7 +273,7 @@ Local cQuery :=  ""
 	cQuery += CRLF + "        "
 	cQuery += CRLF + " FROM "
 
-	cQuery += CRLF + MRG_PED()    //Tabela temporaria formada pelas Views das funÁıes PROT_SEPARACAO() e WIS_SEPARACAO() 
+	cQuery += CRLF + MRG_PED()    //Tabela temporaria formada pelas Views das fun√ß√µes PROT_SEPARACAO() e WIS_SEPARACAO() 
 
 	cQuery += CRLF + " LEFT JOIN SEP_WIS "
 	cQuery += CRLF + " 		ON  LTRIM(RTRIM(SEP_WIS.PROD)) = LTRIM(RTRIM(MRG_PED.PRODUTO)) "
@@ -290,7 +291,7 @@ Local cQuery :=  ""
 	cQuery += CRLF + " 		ON  HIST_PROT.PEDIDO  = MRG_PED.PEDIDO "
 	cQuery += CRLF + " 		AND HIST_PROT.PRODUTO = MRG_PED.PRODUTO "
 	cQuery += CRLF + " WHERE "
-	cQuery += CRLF + "        NVL(SEP_WIS.CONF, '0')  != NVL(SEP_PROT.QT, '0') " //Soemnte as divergÍncias de separaÁ„oo WIS x Protheus "
+	cQuery += CRLF + "        NVL(SEP_WIS.CONF, '0')  != NVL(SEP_PROT.QT, '0') " //Soemnte as diverg√™ncias de separa√ß√£oo WIS x Protheus "
 	
 	//Filtros dos Parametros informado no ParamBox
 	//-------------------------------------------------------------------------------------
@@ -334,7 +335,7 @@ Return cQuery
 Programa.:              WIS_SEPARACAO
 Autor....:              TOTVS - Reinaldo Rabelo
 Data.....:              29/02/24
-Descricao / Objetivo:   View que pega a SeparaÁ„o do WIS
+Descricao / Objetivo:   View que pega a Separa√ß√£o do WIS
 Doc. Origem:            
 Solicitante:           
 Uso......:              ZPECR025
@@ -394,7 +395,7 @@ Return cQuery
 Programa.:              PROT_SEPARACAO()
 Autor....:              TOTVS - Reinaldo Rabelo
 Data.....:              29/02/24
-Descricao / Objetivo:   View que pega os Picking da SeperaÁ„o Protheus
+Descricao / Objetivo:   View que pega os Picking da Sepera√ß√£o Protheus
 Doc. Origem:            
 Solicitante:           
 Uso......:              ZPECR025
@@ -435,7 +436,7 @@ Programa.:              MRG_PED()
 Autor....:              TOTVS - Reinaldo Rabelo
 Data.....:              29/02/24
 Descricao / Objetivo:   Tabela Temporaria Faz UNION Protheus X WIS 
-						utiliza as View das funÁıes PROT_SEPARACAO() e WIS_SEPARACAO() 
+						utiliza as View das fun√ß√µes PROT_SEPARACAO() e WIS_SEPARACAO() 
 Doc. Origem:            
 Solicitante:           
 Uso......:              ZPECR025

@@ -27,6 +27,9 @@ user function EICDI154
 	Local nTamLote  := TAMSX3('W8_XLOTE')[1] +1
 	Local nTamCase  := TAMSX3('W8_XCASE')[1]
 	Local cCase     := Space(10)
+	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+
+
 	Local nZ        := 0
 	Local nW        := 0
 	Local nT        := 0
@@ -48,7 +51,7 @@ user function EICDI154
 				aDoc := U_ZEICF016(SW6->W6_HAWB, "FILHA")
 				If Len(aDoc) > 0
 					Aeval(aDoc, {|x| cErr += Alltrim(x[2]) + "/" + Alltrim(x[1])  + CRLF  })
-					FWAlertError("Consta geração de notas de container para esse processo: " + CRLF + cErr, "PE_EICDI154")
+					FWAlertError("Consta geraÃ§Ã£o de notas de container para esse processo: " + CRLF + cErr, "PE_EICDI154")
 					lRet := .F.
 				EndIf
 			Endif
@@ -559,7 +562,7 @@ user function EICDI154
 			If SD1->(MsSeek(cChaveSD1))
 				nValUni := NOROUND(SD1->D1_TOTAL/SD1->D1_QUANT,5)
 				nTotal  := noround(SD1->D1_QUANT * nValUni,2)
-				If ( cEmpSD1 == "2010" .And. cFilSD1 == "2001" ) //Empresa Anapolis
+				If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 					RECLOCK("SD1",.F.)
 						SD1->D1_XCONT 	:= IIF( !EMPTY( SD1->D1_XCONT  ),SD1->D1_XCONT  , WORK1->WN_XCONT )	
 						SD1->D1_CHASSI	:= IIF( !EMPTY( SD1->D1_CHASSI ),SD1->D1_CHASSI	, WORK1->WN_XVIN  )
@@ -769,7 +772,7 @@ user function EICDI154
 				RestOrd(aOrd)
 			Endif
 		Case cParam == "GRAVACAO_SD1" //Ponto de Entrada para preencher a Array que ira gerar os itens do Documento de entrada
-			//Array aItem vem do fonte padrão cuidado ao manipular a variavel			
+			//Array aItem vem do fonte padrÃ£o cuidado ao manipular a variavel			
 			cCase := SUBSTR(WORK1->WN_XLOTE,nTamLote,nTamCase)
 			
 			Aadd( aItem, { "D1_XCONT"	, WORK1->WN_XCONT , ".T." })
@@ -777,7 +780,7 @@ user function EICDI154
 			Aadd( aItem, { "D1_XCASE"	, WORK1->WV_XCASE , ".T." })
 			Aadd( aItem, { "D1_XCONHEC"	, PadR(AllTrim(SW6->W6_HAWB) + AllTrim(WORK1->WKPOSICAO), TamSX3("D1_XCONHEC")[1]) , ".T." })
 
-			If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+			If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 				Aadd( aItem, { "D1_CORINT"	, WORK1->WN_CORINT         , ".T." })
 				Aadd( aItem, { "D1_COREXT"	, WORK1->WN_COREXT         , ".T." })
 				Aadd( aItem, { "D1_OPCION"	, WORK1->WN_OPCION         , ".T." })
@@ -963,12 +966,12 @@ Return
 Programa.:              zRetEspUni
 Autor....:              CAOA - Fagner Ferraz Barreto
 Data.....:              13/07/2021
-Descricao / Objetivo:   Função para remoção de caracteres especiais do unitizador,
-os caracteres removidos são baseados nos criterios da função padrão WmsVlStr
+Descricao / Objetivo:   FunÃ§Ã£o para remoÃ§Ã£o de caracteres especiais do unitizador,
+os caracteres removidos sÃ£o baseados nos criterios da funÃ§Ã£o padrÃ£o WmsVlStr
 =====================================================================================
 */
 Static Function zRetEspUni(cConteudo)
-	Local cCarEsp		:= "!@#$%¨&*()+{}^~´`][;.>,<=/¢¬§ªº'?*|"+'"'
+	Local cCarEsp		:= "!@#$%Â¨&*()+{}^~Â´`][;.>,<=/Â¢Â¬Â§ÂªÂº'?*|"+'"'
 	Local nI			:= 0
 
 	//Retirando caracteres

@@ -40,24 +40,26 @@ WSRESTFUL ZWSR015 DESCRIPTION "Integração Autoware XML - NF" FORMAT APPLICATION_
 	        WSSYNTAX "/ZWSR015"
 END WSRESTFUL 
 
-   WSMETHOD POST                                                    WSSERVICE ZWSR015
+WSMETHOD POST                                                    WSSERVICE ZWSR015
 // WSMETHOD POST WSRECEIVE empresa, filial, token, cnpj, doc, serie WSSERVICE ZWSR015  // Retirado por erro de compilação - Cintia Araujo 02/04/2025 - INC0133368
 
-	Local oJsonRet    := JsonObject():New()
-    Local cJSON 	  := Self:GetContent()     // –> Pega a string do JSON
-    Local oParseJSON  := Nil
-    Local _cUsuario   := ""
-    Local _cSenha     := ""
-    Local _cAntEmp    := cEmpAnt
-    Local _cAntFil    := cFilAnt
+Local oJsonRet    := JsonObject():New()
+Local cJSON 	  := Self:GetContent()     // –> Pega a string do JSON
+Local oParseJSON  := Nil
+Local _cUsuario   := ""
+Local _cSenha     := ""
+Local _cAntEmp    := cEmpAnt
+Local _cAntFil    := cFilAnt
+Local _cFilFRocha := AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001"))
 
-    Private aAuto	  := {}
-    Private _aRet	  := {}
-    Private _cDoc     := ""
-    Private _cSerie   := ""
-    Private _cCNPJ    := ""
-    Private _cToken   := ""
-    Private cXmlNf    := ""
+
+Private aAuto	  := {}
+Private _aRet	  := {}
+Private _cDoc     := ""
+Private _cSerie   := ""
+Private _cCNPJ    := ""
+Private _cToken   := ""
+Private cXmlNf    := ""
     
     Conout("ZWSR015 - integracao XML de NF Autoware POST - Inicio "+DtoC(date())+" "+Time())
     ::SetContentType('application/json')
@@ -120,13 +122,15 @@ END WSRESTFUL
         Break
  	EndIf
 
-    If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+    //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+    If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA  GAP474      
         If _cCNPJ <> '03471344000509' //CNPJ Caoa | Franco da Rocha
             oJsonRet['errorCode']	:= 400
             oJsonRet['errors']		:= 'CNPJ Nao pertencente a Caoa | Franco da Rocha !'
             ::SetResponse( oJsonRet:ToJson() )
             Break
  	    EndIf
+    /*    
     ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | HMB Hyundai
         If _cCNPJ <> '10394422000657' //CNPJ HMB | Franco da Rocha
             oJsonRet['errorCode']	:= 400
@@ -134,6 +138,7 @@ END WSRESTFUL
             ::SetResponse( oJsonRet:ToJson() )
             Break
  	    EndIf
+    */    
     EndIf
 
     _aRet := ValidOJson(cJson, _cDoc, _cSerie)     
