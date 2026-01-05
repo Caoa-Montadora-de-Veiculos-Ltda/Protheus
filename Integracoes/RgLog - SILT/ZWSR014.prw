@@ -30,7 +30,7 @@ Default _cLoja      := ""
     DbSelectArea("SA2")
 
     If _lJob
-        Conout("ZWSR014 - Integraçao de envio do fornecedor para RGLOG - Inicio: "+DtoC(date())+" "+Time())
+        Conout("ZWSR014 - Integra�ao de envio do fornecedor para RGLOG - Inicio: "+DtoC(date())+" "+Time())
     EndIf
 
 
@@ -68,7 +68,7 @@ Default _cLoja      := ""
 
         While (_cAlsSA2)->( !Eof() )
 
-            If !( (_cAlsSA2)->A2_XINTEG == 'N') //Só realiza a integração para fornecedores permitidos.
+            If !( (_cAlsSA2)->A2_XINTEG == 'N') //Só realiza a integra��o para fornecedores permitidos.
 
                 For _nX := 1 to Len(_aEmpWis)
 
@@ -143,9 +143,9 @@ Default _cLoja      := ""
                 Next _nX
             Else
                 If _lJob
-                    Conout("ZWSR014 - Fornecedor está cadastrado para não enviar integração para a RgLog - "+DtoC(date())+" "+Time())
+                    Conout("ZWSR014 - Fornecedor est�o cadastrado para n�o enviar integra��o para a RgLog - "+DtoC(date())+" "+Time())
                 Else
-                    MsgInfo("Fornecedor está cadastrado para não enviar integração para a RgLog", "ZWSR014")
+                    MsgInfo("Fornecedor est�o cadastrado para n�o enviar integra��o para a RgLog", "ZWSR014")
                 EndIf
             EndIf
             (_cAlsSA2)->(DbSkip())
@@ -153,14 +153,14 @@ Default _cLoja      := ""
         (_cAlsSA2)->(DbCloseArea())
     Else
         If _lJob
-            Conout("ZWSR014 - Não localizado fornecedor para envio - "+DtoC(date())+" "+Time())
+            Conout("ZWSR014 - N�o localizado fornecedor para envio - "+DtoC(date())+" "+Time())
         Else
-            MsgInfo("Não localizado fornecedor para envio", "ZWSR014")
+            MsgInfo("N�o localizado fornecedor para envio", "ZWSR014")
         EndIf
     EndIf
 
     If _lJob
-        Conout("ZWSR014 - Integraçao de envio do fornecedor para RGLOG - Termino: "+DtoC(date())+" "+Time())
+        Conout("ZWSR014 - Integra�ao de envio do fornecedor para RGLOG - Termino: "+DtoC(date())+" "+Time())
     EndIf
 
 Return(_aRetJson[1])
@@ -178,7 +178,7 @@ Historico:
 Static Function zEnviaJson(oJson)
 
 Local _cUrl         := Alltrim(Getmv("CMV_WSR011")) + Alltrim(Getmv("CMV_WSR008")) 
-Local _cUsuario     := Alltrim(Getmv("CMV_WSR009")) // Usuário
+Local _cUsuario     := Alltrim(Getmv("CMV_WSR009")) // Usu�orio
 Local _cSenha       := Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
 Local _cEntidade    := "fornecedor"
 Local _aHeader      := {"Content-Type: application/json; charset=utf-8"} //"Content-Type: application/json" 
@@ -207,13 +207,13 @@ While Valtype(_cRetRest) = "U"
 EndDo
 
 If Valtype(_cRetRest) = "U"
-    Return {.f., "Não existe retorno do Host, excedido o numero de tentativas de conexão"}
+    Return {.f., "N�o existe retorno do Host, excedido o numero de tentativas de conex�o"}
 EndIf
 
 oJsRet:FromJSON(_cRetRest)
 
 If oJsRet:hasProperty("status") = .F.
-    Return { .F., "Não retornou Status de Processamento:" + _cRetRest}
+    Return { .F., "N�o retornou Status de Processamento:" + _cRetRest}
 EndIf
 
 If  oJsRet["status"] = 201 
