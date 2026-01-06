@@ -42,7 +42,7 @@ Default cCodigo      := ""
 Default cLoja        := ""
 Default cCGCClifor   := ""
 
-Conout("ZWSR006 - Integra?ao de envio de entidades para RGLOG - Inicio "+DtoC(date())+" "+Time())
+Conout("ZWSR006 - Integração de envio de entidades para RGLOG - Inicio "+DtoC(date())+" "+Time())
 
 If _xTipo = 'C'
    //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
@@ -166,7 +166,7 @@ If _xTipo = 'C'
 
                EndDo
             Else
-               FWAlertWarning(aResRg[2], "Erro de Integraaao RGLog")
+               FWAlertWarning(aResRg[2], "Erro de Integracao RGLog")
             EndIf
 
          Next _nX
@@ -177,7 +177,7 @@ If _xTipo = 'C'
 
    ENDIF
 
-Conout("ZWSR006 - Integra?ao de envio de entidades para RGLOG - Final "+DtoC(date())+" "+Time())
+Conout("ZWSR006 - Integracao de envio de entidades para RGLOG - Final "+DtoC(date())+" "+Time())
 
 ENDIF
 
