@@ -1,3 +1,9 @@
+#Include "Protheus.Ch"
+#Include "Totvs.Ch"
+#include 'parmtype.ch'
+#include "TBICONN.CH"
+#include 'TOPCONN.CH'
+
 /*/{Protheus.doc} ZFATF035
 Função para o envio do arquivo .txt "Arquivo de Faturamento" (ENVIADO PELA CAOA) - Projeto Floor Plan - CAOA
 @type user function
