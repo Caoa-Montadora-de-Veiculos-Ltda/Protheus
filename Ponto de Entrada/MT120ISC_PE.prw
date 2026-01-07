@@ -3,8 +3,9 @@
 User Function MT120ISC()
 
 	Local aArea		:= GetArea()
+   Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 		zMontadora()
 	Else
 		zCaoaSp()

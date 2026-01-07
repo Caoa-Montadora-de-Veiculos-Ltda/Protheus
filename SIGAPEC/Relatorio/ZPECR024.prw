@@ -15,25 +15,27 @@ Obs......:
 */
 
 User Function ZPECR024()
-    
-	Local	aArea 		:= FwGetArea()
-	Local	oReport
-	Local	aPergs		:= {}
-	Local	cInvoice	:= Space(TamSX3('W9_INVOICE')[1]) //o que é [1] ?
-	Local	dDtInvDe	:= Ctod(Space(8)) 
-	Local	dDtInvAte	:= Ctod(Space(8)) 
-	Local	nNumNF		:= Space(TamSX3('F1_DOC')[1]) //Consulta padrão para NFs SD1
-	Local	nSerieNF	:= Space(TamSX3('F1_SERIE')[1]) //Consulta padrão para Serie - SX5 - X5_TABELA = '01'
-	Local	dDtEmissDe	:= Ctod(Space(8)) //Isso precisa ser uma data
-	Local	dDtEmissAte	:= Ctod(Space(8))    //Ajustar isso
-	Local	cProduto	:= Space(TamSX3('W8_COD_I')[1]) //o que é [1] ?
-	Local	cContainer	:= Space(TamSX3('ZM_CONT')[1]) //o que é [1] ?
-	local   aCanal   	:= {"1 - Todos"	,"2 - Vermelho","3 - Amarelo","4 - Verde","5 - Cinza"}
-	local   aNfEmitida  := {"1 - Com NF","2 - Sem NF"}
-	Private cTabela 	:= GetNextAlias()
+Local	aArea 		:= FwGetArea()
+Local	oReport
+Local	aPergs		:= {}
+Local	cInvoice	:= Space(TamSX3('W9_INVOICE')[1]) //o que é [1] ?
+Local	dDtInvDe	:= Ctod(Space(8)) 
+Local	dDtInvAte	:= Ctod(Space(8)) 
+Local	nNumNF		:= Space(TamSX3('F1_DOC')[1]) //Consulta padrão para NFs SD1
+Local	nSerieNF	:= Space(TamSX3('F1_SERIE')[1]) //Consulta padrão para Serie - SX5 - X5_TABELA = '01'
+Local	dDtEmissDe	:= Ctod(Space(8)) //Isso precisa ser uma data
+Local	dDtEmissAte	:= Ctod(Space(8))    //Ajustar isso
+Local	cProduto	:= Space(TamSX3('W8_COD_I')[1]) //o que é [1] ?
+Local	cContainer	:= Space(TamSX3('ZM_CONT')[1]) //o que é [1] ?
+local   aCanal   	:= {"1 - Todos"	,"2 - Vermelho","3 - Amarelo","4 - Verde","5 - Cinza"}
+local   aNfEmitida  := {"1 - Com NF","2 - Sem NF"}
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+	
+Private cTabela 	:= GetNextAlias()
 
 	//Relatório disponível apenas para Franco da Rocha
-	IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	//IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	If !( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
 		Help( , ,OemToAnsi("Atenção"),,OemToAnsi("Este relatório não é valido para esta empresa."),4,1)   
 	    Break
 	EndIf

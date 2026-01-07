@@ -17,13 +17,16 @@
 /*/
 
 User Function MT094LOK() 
-Local _lRet := .T.    
-   If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+Local _lRet := .T.   
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS 
+
+   If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
       _lRet := U_Z1MT094LOK()    //Verificar contrato parceria
    Endif
    If _lRet
       _lRet := U_Z2MT094LOK()    //Verificar Remessa Veiculo
    Endif 
+
 Return _lRet 
 
 
@@ -39,9 +42,10 @@ Local CONTRATO    := ""
 Local LIMPEZA     := ""
 Local cChave      := ""
 Local aArea	      := GetArea()
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS 
 
 Begin Sequence 
-   If ( AllTrim(FwCodEmp()) <> "2010" .Or. AllTrim(FwFilial()) <> "2001" ) //Empresa Anapolis
+   If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
       Break 
    Endif 
    CONTRATO    := GetNextAlias()

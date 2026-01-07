@@ -4,70 +4,72 @@
 #define CRLF chr(13) + chr(10)
 /*
 =====================================================================================
-Programa.:              ZWSR010 	- Integração de recebimento para RGLOG
+Programa.:              ZWSR010 	- IntegraÃ§Ã£o de recebimento para RGLOG
 @param 					cNota   	= Nota fiscal de entrada 
 						cSerie     	= Serie da nota fiscal de entrada
-						cForn		= Código do fornecedor
+						cForn		= CÃ³digo do fornecedor
 						cLoja   	= loja do fornecedor 
 						lBotao    	= Indica processamento em JOB  
 						cTpNf		= Tipo de documento
 Autor....:              CAOA - Fagner Barreto 
 Data.....:              18/10/2022
-Descricao / Objetivo:   Funcao para processar integração das Notas Fiscais de entrada para RGLOG
+Descricao / Objetivo:   Funcao para processar integraÃ§Ã£o das Notas Fiscais de entrada para RGLOG
 Doc. Origem:            
 Solicitante:            CAOA 
 Uso......:              
 Obs......:				
 @history 				CAOA  DAC Denilso - 10/07/2023
-						- GAP020 | 	PEC069 - 	Envio integração nota de entrada por marca [ INTEGRAÇÃO ]
-									Objetivo: Esse Gap tem como objetivo ajustar o fonte ZWSR010 para que as integrações 
+						- GAP020 | 	PEC069 - 	Envio integraÃ§Ã£o nota de entrada por marca [ INTEGRAÃ‡ÃƒO ]
+									Objetivo: Esse Gap tem como objetivo ajustar o fonte ZWSR010 para que as integraÃ§Ãµes 
 									sejam enviadas para a RgLog por marca. Caso a nota tenha 10 itens sendo 5 Chery e 5 Hyundai, 
-									será necessario o envio de 2 integrações. Uma contendo os 5 itens da Chery e outra contendo 5 
+									serÃ¡ necessario o envio de 2 integraÃ§Ãµes. Uma contendo os 5 itens da Chery e outra contendo 5 
 									itens da Hyundai.
 						CAOA  DAC Denilso - 10/07/2023		
-						- GAP007 |  PEC025 Monitor de Integrações WIS - Envio Nota de Entrada 
-									Incluído e adaptado funcionalidade ZWSR010Monitor que chamará genérica para gravar log	
+						- GAP007 |  PEC025 Monitor de IntegraÃ§Ãµes WIS - Envio Nota de Entrada 
+									IncluÃ­do e adaptado funcionalidade ZWSR010Monitor que chamarÃ¡ genÃ©rica para gravar log	
 
 =====================================================================================
 */
 
 User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
-	Local aErrRg     	:= {}
-	Local cQry       	:= ''  
-	Local _cUsua     	:= Alltrim(Getmv("CMV_WSR016")) // Usuário
-	Local _cSenha    	:= Alltrim(Getmv("CMV_WSR017")) // Senha encodada no Postman com o tipo Basic
-	Local _cCnpjTransf  := AllTrim(SuperGetMV( "CMV_WSR019"  ,,"03471344"))	//Raiz CNPJ de transferencia
-	Local cCnpj			:= ""
-	Local oJsEnt
-	Local _cAlias 	 	:= GetNextAlias()   
-	Local aResRg	 	:= { .F. } 
-	Local _lRet			:= .T.
-	Local _nItem		:= 1   //PEC069
-	Local _dDataIni     := Date()  //PEC025
-	Local _cHsIni		:= Time()  //PEC025
-	Local _nRegSF1		:= 0
-	Local _cDocOri      := ""
-	Local _cDeposito	:= ""
-	Local _lError
-	Local _nError
-	Local _cStatus
+Local aErrRg     	:= {}
+Local cQry       	:= ''  
+Local _cUsua     	:= Alltrim(Getmv("CMV_WSR016")) // UsuÃ¡rio
+Local _cSenha    	:= Alltrim(Getmv("CMV_WSR017")) // Senha encodada no Postman com o tipo Basic
+Local _cCnpjTransf  := AllTrim(SuperGetMV( "CMV_WSR019"  ,,"03471344"))	//Raiz CNPJ de transferencia
+Local cCnpj			:= ""
+Local _cAlias 	 	:= GetNextAlias()   
+Local aResRg	 	:= { .F. } 
+Local _lRet			:= .T.
+Local _nItem		:= 1   //PEC069
+Local _dDataIni     := Date()  //PEC025
+Local _cHsIni		:= Time()  //PEC025
+Local _nRegSF1		:= 0
+Local _cDocOri      := ""
+Local _cDeposito	:= ""
+Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
-	Default cNota	 	:= ""
-	Default cSerie	 	:= ""
-	Default cForn	 	:= ""
-	Default cLoja	 	:= ""
-	Default lBotao	 	:= .F.
+Local _lError
+Local _nError
+Local _cStatus
+Local oJsEnt
 
-	Private cXTipo		:= ""
-	Private _cEmpWis	:= ""
-	Private oJsRet    	:= JsonObject():New()
+Default cNota	 	:= ""
+Default cSerie	 	:= ""
+Default cForn	 	:= ""
+Default cLoja	 	:= ""
+Default lBotao	 	:= .F.
+
+Private cXTipo		:= ""
+Private _cEmpWis	:= ""
+Private oJsRet    	:= JsonbOject():New()
 
 	DbSelectArea("SA1")
 	DbSelectArea("SA2")
 
 	//--Filtra apenas por Barueri e hyundai
-	IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-		Return
+   	 If !( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
+	 	Return
 	EndIf
 
 	cQry := " SELECT"													+ CRLF
@@ -84,18 +86,21 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 	cQry += " 	,F1_EST  "												+ CRLF
 	cQry += " 	,F1.R_E_C_N_O_   NREGSF1 "								+ CRLF 
 	cQry += " 	,D1_LOCAL " 											+ CRLF
-	If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+	//If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   	If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 		cQry += " 	,CASE "												+ CRLF	
 		cQry += " 		WHEN TRIM(SBM.BM_CODMAR) = 'CHE' "				+ CRLF	
 		cQry += " 		THEN 'PREP' "									+ CRLF
 		cQry += " 		ELSE 'RGLOG' "									+ CRLF
 		cQry += " 	END	 AS DEPWIS " 					 				+ CRLF  //PEC069
+	/*
 	ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
 		cQry += " 	,CASE "												+ CRLF	
 		cQry += " 		WHEN TRIM(SBM.BM_CODMAR) = 'HYU' "				+ CRLF	
 		cQry += " 		THEN 'RGLOG' "									+ CRLF
 		cQry += " 		ELSE ' ' "										+ CRLF
 		cQry += " 	END	 AS DEPWIS " 					 				+ CRLF  //PEC069
+	*/
 	EndIf
 	cQry += " 	,SBM.BM_CODMAR  "										+ CRLF
 	cQry += " 	,SUM(D1_QUANT)     	AS D1_QUANT "						+ CRLF
@@ -113,7 +118,7 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
     cQry += "   	AND F4.F4_CODIGO = SD1.D1_TES "                  	+ CRLF
 	cQry += "   	AND F4.F4_ESTOQUE = 'S' "                  			+ CRLF
 	cQry += "   	AND F4.D_E_L_E_T_ =	' ' "							+ CRLF
-	//PEC069 INCLUSÃO DA MARCA
+	//PEC069 INCLUSÃƒO DA MARCA
 	cQry += " LEFT JOIN "+RetSqlName("SB1")+" SB1 "						+ CRLF
 	cQry += " 		ON SB1.B1_FILIAL = '" + FWxFilial("SB1") +"' "		+ CRLF
 	cQry += " 		AND SB1.B1_COD =  SD1.D1_COD  " 					+ CRLF
@@ -175,7 +180,7 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 		EndIf
 		_cDeposito  := alltrim((_cAlias)->DEPWIS)
 		If _lRet
-			_lError := .F.  //controle para que não se marque como integrado
+			_lError := .F.  //controle para que nÃ£o se marque como integrado
 			While ((_cAlias)->( !Eof() ))
 				SF1->(DbGoto((_cAlias)->NREGSF1))  //PEC023
 				_nRegSF1 := (_cAlias)->NREGSF1
@@ -183,16 +188,15 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 				_cDeposito  := alltrim((_cAlias)->DEPWIS)
 
 				 _cEmpWis := ""
-				If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+				//If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   				If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 					If AllTrim((_cAlias)->BM_CODMAR) =="CHE"
 						_cEmpWis := "1002"
 					ElseIf AllTrim((_cAlias)->BM_CODMAR) =="SBR"
 						_cEmpWis := "1006"
 					ElseIf AllTrim((_cAlias)->BM_CODMAR) =="HYU"
 						_cEmpWis := "1006"
-					EndIf
-				ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-					If AllTrim((_cAlias)->BM_CODMAR) =="HYU"
+					ElseIf AllTrim((_cAlias)->BM_CODMAR) =="CGN"
 						_cEmpWis := "1008"
 					EndIf
 				EndIf
@@ -201,7 +205,7 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 
 				FreeObj(oJsEnt)                     
 				oJsEnt := JsonObject():new()
-				oJsEnt["usuario"]    := _cUsua    // Usuário
+				oJsEnt["usuario"]    := _cUsua    // UsuÃ¡rio
 				oJsEnt["senha"]      := _cSenha   // Senha encodada no Postman com o tipo Basic
 				oJsEnt['recebimento']:=JsonObject():New()
 				oJsEnt['recebimento']['cd_fornecedor']        := "9"+cForn+cLoja
@@ -247,29 +251,29 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 						//SF1->F1_XHRINT := Time()
 						//SF1->F1_XJSON  := AllTrim(oJsEnt:toJson())
 						SF1->( MsUnLock() )
-						_cErro		:= "Integração da Nota Fiscal de Entrada enviada com sucesso para RgLog." //PEC025
+						_cErro		:= "IntegraÃ§Ã£o da Nota Fiscal de Entrada enviada com sucesso para RgLog." //PEC025
 						_nError 	:= 100
 						_cStatus	:= "1"
 					EndIf
 				Else
 					Aadd(aErrRg, aResRg[2]) 
 					NotificaFalha(aResRg[2])
-					_cErro	:= "Não foi possivel integrar a Nota Fiscal de Entrada com a RGLog. Erro: " + aResRg[2] //PEC025
+					_cErro	:= "NÃ£o foi possivel integrar a Nota Fiscal de Entrada com a RGLog. Erro: " + aResRg[2] //PEC025
 					If  RecLock("SF1",.F.)
 						SF1->F1_XINTEG := " " //-- X = Integrado RgLog
 						//SF1->F1_XDTINT := DDataBase
 						//SF1->F1_XHRINT := Time()
 						//SF1->F1_XJSON  := AllTrim(oJsEnt:toJson())
 						SF1->( MsUnLock() )
-						_lError 	:= .T.  //Controla para que não seja marcado como integrado
+						_lError 	:= .T.  //Controla para que nÃ£o seja marcado como integrado
 						_nError 	:= 400
 						_cStatus	:= "2"
 					EndIf
 					//Exit  //deixar prosseguer prosseguir
 				EndIf
-				//-- Skip comentado porque o _calias é desposicionado pela função ZWSR007ITE
+				//-- Skip comentado porque o _calias Ã© desposicionado pela funÃ§Ã£o ZWSR007ITE
 				//(_cAlias)->(DbSkip())
-				//PEC025  para enciar mensagens referente a separação da marca tem que estar dentro do while DAC 11/07/2023
+				//PEC025  para enciar mensagens referente a separaÃ§Ã£o da marca tem que estar dentro do while DAC 11/07/2023
 				If lBotao
 					Help( ,, "[ ZWSR010 ]" ,,_cErro ,1 ,0)
 				Endif	
@@ -278,14 +282,14 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 			/*
 			If lBotao
 				If aResRg[1]
-					Help( ,, "[ ZWSR010 ]" ,,"Integração da Nota Fiscal de Entrada enviada com sucesso para RgLog." ,1 ,0)
+					Help( ,, "[ ZWSR010 ]" ,,"IntegraÃ§Ã£o da Nota Fiscal de Entrada enviada com sucesso para RgLog." ,1 ,0)
 				Else
-					Help( ,, "[ ZWSR010 ]" ,,"Não foi possivel integrar a Nota Fiscal de Entrada com a RGLog. Erro: " + aResRg[2] ,1 ,0)
+					Help( ,, "[ ZWSR010 ]" ,,"NÃ£o foi possivel integrar a Nota Fiscal de Entrada com a RGLog. Erro: " + aResRg[2] ,1 ,0)
 				EndIf
 			EndIf
 			*/
 		Else
-			_cErro	:= "Necessário a inclusão desse Cliente como Fornecedor para enviar a Integração para RgLog." //PEC025
+			_cErro	:= "NecessÃ¡rio a inclusÃ£o desse Cliente como Fornecedor para enviar a IntegraÃ§Ã£o para RgLog." //PEC025
 			If lBotao
 				MsgInfo(_cErro,"[ ZWSR010 ]")
 			EndIf
@@ -293,13 +297,13 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 		EndIf
 	Else
 		If lBotao
-			Help( ,, "[ ZWSR010 ]" ,,"Não foi possivel integrar a Nota Fiscal de Entrada com a RGLog" ,1 ,0 ,,,,,, {	"" + CRLF,;
+			Help( ,, "[ ZWSR010 ]" ,,"NÃ£o foi possivel integrar a Nota Fiscal de Entrada com a RGLog" ,1 ,0 ,,,,,, {	"" + CRLF,;
 																				"Por favor, verifique os pontos abaixo: " + CRLF + CRLF,;
 																				"** Nota fiscal ja enviada para a RGLOG, verifique o campo F1_XINTEG." + CRLF,;
-																				"** Nota fiscal pendente de classificação." + CRLF,;
-																				"** TES utilizada na classificação deve estar marcada para atualizar estoque."})
+																				"** Nota fiscal pendente de classificaÃ§Ã£o." + CRLF,;
+																				"** TES utilizada na classificaÃ§Ã£o deve estar marcada para atualizar estoque."})
 		EndIf
-		_cErro	:= "[ ZWSR010 ] Não foi possivel integrar a Nota Fiscal de Entrada com a RGLog verificar dados integração, classificação, TES"  //PEC025
+		_cErro	:= "[ ZWSR010 ] NÃ£o foi possivel integrar a Nota Fiscal de Entrada com a RGLog verificar dados integraÃ§Ã£o, classificaÃ§Ã£o, TES"  //PEC025
 		ZWSR010Monitor("2","SF1", _cDocOri, _cErro, _dDataIni, _cHsIni, /*_xJson*/, 400 /*_nErro*/, _cDeposito, _nRegSF1 )	//PEC025
     ENDIF
 
@@ -310,7 +314,7 @@ User Function ZWSR010(cNota, cSerie, cForn, cLoja, lBotao, cTpNf)
 RETURN()
 
 /*
-Alteração PEC069 incluido Marca
+AlteraÃ§Ã£o PEC069 incluido Marca
 */
 Static Function ZWSR007ITE( _oJsEnt, cNota, cSerie, cForn, cLoja , _cDeposito, _nItem, _cAlias,cCnpj )
 	Local _nPos   	:= 0
@@ -331,7 +335,7 @@ Static Function ZWSR007ITE( _oJsEnt, cNota, cSerie, cForn, cLoja , _cDeposito, _
 		Endif
 
 		ZD1->( DbSetOrder(1) )
-		//no caso de exitir mais de uma marca devrá processar marca separada PEC069 DAC 10/07/2023
+		//no caso de exitir mais de uma marca devrÃ¡ processar marca separada PEC069 DAC 10/07/2023
 		While (_cAlias)->(!Eof()) .And.  alltrim(_cDeposito) ==  alltrim((_cAlias)->DEPWIS)
 			cNota    := PadR( Alltrim((_cAlias)->D1_DOC), TamSX3("ZD1_DOC")[1] )
 			cSerie 	 := PadR( Alltrim((_cAlias)->D1_SERIE), TamSX3("ZD1_SERIE")[1] )
@@ -408,50 +412,6 @@ Static Function ZWSR007ITE( _oJsEnt, cNota, cSerie, cForn, cLoja , _cDeposito, _
 
 Return(_aItens)
 
-/* Descontinuado PEC069
-Static Function zBuscaCd(_cCodProduto)
-
-Local _cRet		:= "RGLOG"
-Local cQry      := '' 
-Local _cAlsSBM 	:= GetNextAlias()  
-
-	If Select(_cAlsSBM) > 0
-		(_cAlsSBM)->(dbCloseArea())
-	EndIf
-
-	cQry := " SELECT BM_CODMAR  FROM "+RetSqlName("SB1")+" SB1 "
-	cQry += " 	INNER JOIN "+RetSqlName("SBM")+" SBM "
-	cQry += " 	ON SBM.BM_FILIAL = SB1.B1_FILIAL "
-	cQry += " 	AND SBM.BM_GRUPO = SB1.B1_GRUPO "
-	cQry += " 	AND SBM.D_E_L_E_T_ = ' ' "
-	cQry += " WHERE SB1.B1_FILIAL = '" + FWxFilial("SB1") +"' "
-	cQry += " AND SB1.B1_COD = '"  + alltrim(_cCodProduto)  + "' "
-	cQry += " AND SB1.D_E_L_E_T_ = ' ' "
-
-	dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQry),_cAlsSBM,.T.,.F.)
-	
-	dbSelectArea(_cAlsSBM)
-	(_cAlsSBM)->(dbGoTop())
-
-    If (_cAlsSBM)->(!EOF())
-
-		If (_cAlsSBM)->BM_CODMAR == "CHE"
-		
-			_cRet := "PREP"
-
-		Else
-			
-			_cRet := "RGLOG"
-
-		EndIf
-
-	EndIf
-
-	(_cAlsSBM)->(dbCloseArea())
-
-Return(_cRet)
-*/
-
 
 Static Function zBuscaInv(_cHawb, _cFornec, _cLjFornec, cNota)
 
@@ -513,13 +473,13 @@ Static Function zPostRg(oJsEnt)
 	EndDo
 
 	if Valtype(cRes) = "U"
-		Return {.f., "Não existe retorno do Host, excedido o numero de tentativas de conexão"}
+		Return {.f., "NÃ£o existe retorno do Host, excedido o numero de tentativas de conexÃ£o"}
 	EndIf
 
 	oJsRet:FromJSON(cRes)
 
 	if oJsRet:hasProperty("status") = .F.
-		Return { .F., "Não retornou Status de Processamento:" + cRes}
+		Return { .F., "NÃ£o retornou Status de Processamento:" + cRes}
 	Endif
 
 	if  oJsRet["status"] = 201 
@@ -538,12 +498,12 @@ Return { .T. }
 
 
 //******************************************
-Static Function NotificaFalha(cMsgErr)  	// (cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,Rotina,	Observação	, cReplyTo	)Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WMS024")),  ";" )
+Static Function NotificaFalha(cMsgErr)  	// (cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,Rotina,	ObservaÃ§Ã£o	, cReplyTo	)Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WMS024")),  ";" )
 //******************************************
 	Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WSR013")),  ";" )
 	Local cMailDestino  := aMailDest[1]
 	Local cMailCopia    := ""
-	Local cAssunto	    := "Falha no envio do arquivo de integração de Produto com RGLog"
+	Local cAssunto	    := "Falha no envio do arquivo de integraÃ§Ã£o de Produto com RGLog"
 	Local cHtml         := ""
 	Local aAttach       := ""
 	Local lMsgErro      := .F.
@@ -555,9 +515,9 @@ Static Function NotificaFalha(cMsgErr)  	// (cMailDestino	,cMailCopia	,cAssunto	
     Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
     cHtml := "<h2>"                                                                       
-    cHtml +=    "  Olá " + cMailCopia +                                              "<br/>" 
-    cHtml +=    "  Houve uma falha no envio dos arquivos de integração com a RG.      <br/>" 
-    cHtml +=    "  Data da execução: " + dtoc(date())  + " " + time() + "             <br/>" 
+    cHtml +=    "  OlÃ¡ " + cMailCopia +                                              "<br/>" 
+    cHtml +=    "  Houve uma falha no envio dos arquivos de integraÃ§Ã£o com a RG.      <br/>" 
+    cHtml +=    "  Data da execuÃ§Ã£o: " + dtoc(date())  + " " + time() + "             <br/>" 
     cHtml +=   "  Por favor, informe ao setor de T.I.                                 <br/>" 
     cHtml +=    "  Detalhe do erro:                                                   <br/>" 
     cHtml +=    "</h2>"                                                                                                                                   
@@ -570,18 +530,18 @@ return
 /*
 =====================================================================================
 Programa.:              ZWSR010Monitor
-@param 					_cStatus   	= Status que será gerado no SZ1 1-OK 2-Divergência 
-						_cTab		= Tabela principal que esta sendo gravada na integração
-						_cDoc   	= Numero do Cocumento a ser gravado, ja contém a série 
+@param 					_cStatus   	= Status que serÃ¡ gerado no SZ1 1-OK 2-DivergÃªncia 
+						_cTab		= Tabela principal que esta sendo gravada na integraÃ§Ã£o
+						_cDoc   	= Numero do Cocumento a ser gravado, ja contÃ©m a sÃ©rie 
 						_cErro    	= mensagem a ser gravada podendo ser de erro e ou exito 
-						_dDataIni	= data inicial da importação 
-						_cHsIni 	= hora inicial da importação 
-						_xJson    	= Json para importação
+						_dDataIni	= data inicial da importaÃ§Ã£o 
+						_cHsIni 	= hora inicial da importaÃ§Ã£o 
+						_xJson    	= Json para importaÃ§Ã£o
 						_nErro		= numero de retorno que ocasionou erro e ou exito
 Autor....:              CAOA - DAC Denilso 
 Data		            10/07/2023
-Descricao / Objetivo	Funcionalidade que efetuara a gravação de dados no monitor 
-Doc. Origem            	PEC020 - Monitor de Integrações WIS
+Descricao / Objetivo	Funcionalidade que efetuara a gravaÃ§Ã£o de dados no monitor 
+Doc. Origem            	PEC020 - Monitor de IntegraÃ§Ãµes WIS
 Solicitante            	CAOA
 Uso              		ZWSR012
 Obs
@@ -606,7 +566,7 @@ Default _cDeposito     := ""
 Default _nRecno		:= 0
 
 
-/* é por nota não gravar itens
+/* Ã© por nota nÃ£o gravar itens
 //tenho que verificar nos itens se veio o ID, gravara item a item para o monitor
 If Valtype(_xJson) == "J" 
 	_aItens := _xJson['recebimento']['detalhe']
@@ -627,17 +587,17 @@ If Len(_aItens) > 0
 		AAdd(_aCampos,{"Z1_QTCONF"	, _nQtdeConf, "qt_conf" 	}) 
 		U_CAOA_GRVMONITOR(XFilial(_cTab),;		//Filail
 						_cStatus,;				//Status
-						"010",;					//Código do Processo
-						,;			//Código do tipo
+						"010",;					//CÃ³digo do Processo
+						,;			//CÃ³digo do tipo
 						_cErro,;				//Mensagem de retorno
 						_cDoc,;					//Documento
 						_dDataIni,;				//Data Inicio
 						_cHsIni,;				//Hora Final
 						_xJson,;				//Json
 						_nRecno,; 				//Numero do Registro  //If(_cStatus=="1", (_cTab)->(Recno()),0)
- 						_cUserName,;			//Nome do Usuário na inclusão
-						_nErro,;				//Retorno código
-						_aCampos)				//Campos pré definidos para gravar no SZ1 
+ 						_cUserName,;			//Nome do UsuÃ¡rio na inclusÃ£o
+						_nErro,;				//Retorno cÃ³digo
+						_aCampos)				//Campos prÃ© definidos para gravar no SZ1 
 	Next _nPos					
 Else
 */
@@ -647,17 +607,17 @@ Else
 
 	U_CAOA_GRVMONITOR(XFilial(_cTab),;		//Filail
 				_cStatus,;				//Status
-				"010",;					//Código do Processo
-				/*cCodtpint*/,;			//Código do tipo
+				"010",;					//CÃ³digo do Processo
+				/*cCodtpint*/,;			//CÃ³digo do tipo
 				_cErro,;				//Mensagem de retorno
 				_cDoc,;					//Documento
 				_dDataIni,;				//Data Inicio
 				_cHsIni,;				//Hora Final
 				_xJson,;				//Json
 				_nRecno,; 				//Numero do Registro
-				_cUserName,;			//Nome do Usuário na inclusão
-				_nErro,;				//Retorno código
-				_aCampos)				//Campos pré definidos para gravar no SZ1 
+				_cUserName,;			//Nome do UsuÃ¡rio na inclusÃ£o
+				_nErro,;				//Retorno cÃ³digo
+				_aCampos)				//Campos prÃ© definidos para gravar no SZ1 
 //Endif
 Return Nil
 
@@ -671,80 +631,80 @@ Return Nil
 {
 		"cd_fornecedor":"27",
 		"nu_nota_fiscal":"0078002",
-		“nu_agenda”:null,
-		“nu_serie_nf”:”124”,
+		Â“nu_agendaÂ”:null,
+		Â“nu_serie_nfÂ”:Â”124Â”,
 		"dt_emissao":"22/05/2014 00:00:00",
 		"cd_situacao":"1",
 		"cd_empresa":"1",
-		“importe_nf”:null,
-		“id_autorizacao”:null,
-		“cd_func_autorizacion”:null,
-		“id_procesado”:”N”,
-		“cd_error”:null,
-		“dt_procesado”:null,
-		“nu_cgc_fornecedor”:null,
-		“ds_arquivo”:null,
-		“id_nota_fiscal”:null,
-		“cd_placa”:null,
-		“dt_addrow”:null,
-		“tp_nota”:”FOR”,
+		Â“importe_nfÂ”:null,
+		Â“id_autorizacaoÂ”:null,
+		Â“cd_func_autorizacionÂ”:null,
+		Â“id_procesadoÂ”:Â”NÂ”,
+		Â“cd_errorÂ”:null,
+		Â“dt_procesadoÂ”:null,
+		Â“nu_cgc_fornecedorÂ”:null,
+		Â“ds_arquivoÂ”:null,
+		Â“id_nota_fiscalÂ”:null,
+		Â“cd_placaÂ”:null,
+		Â“dt_addrowÂ”:null,
+		Â“tp_notaÂ”:Â”FORÂ”,
 		"cd_porta":"2",
 		"nu_doc_erp":"222AAB500",
-		“cd_registro”:null,
-		“qt_itens”:111,
+		Â“cd_registroÂ”:null,
+		Â“qt_itensÂ”:111,
 		"cd_deposito":"400",
-		“cd_motorista”:null,
-		“dt_agenda”:null,
+		Â“cd_motoristaÂ”:null,
+		Â“dt_agendaÂ”:null,
 		"ds_transportadora":null,
-		“cd_loja”:null,
-		“id_leva_devolucao”:null,
-		“nu_invoice”: “Teste122”,
+		Â“cd_lojaÂ”:null,
+		Â“id_leva_devolucaoÂ”:null,
+		Â“nu_invoiceÂ”: Â“Teste122Â”,
 
 		"detalhe":
 		[
 			{
 				"cd_empresa":"1",
 				"cd_fornecedor":"27",
-				“nu_nota_fiscal”:”NF123”,
-				“nu_agenda”:null,
-				“nu_item”: 111,
+				Â“nu_nota_fiscalÂ”:Â”NF123Â”,
+				Â“nu_agendaÂ”:null,
+				Â“nu_itemÂ”: 111,
 				"cd_situacao":"1",
 				"cd_produto":"4385165",
-				“cd_faixa”:null,
+				Â“cd_faixaÂ”:null,
 				"qt_produto":"10",
 				"dt_fabricacao":null,
-				“id_sofre_inspecao”:null,
-				“nu_ar”:null,
-				“nu_seq_ar”:null,
-				“nu_serie_nf”:”123”,
-				“nu_cgc_fornecedor”:null,
-				“id_skip_lote”:null,
-				“nu_ordem_compra”:null,
-				“cfop”:null,
+				Â“id_sofre_inspecaoÂ”:null,
+				Â“nu_arÂ”:null,
+				Â“nu_seq_arÂ”:null,
+				Â“nu_serie_nfÂ”:Â”123Â”,
+				Â“nu_cgc_fornecedorÂ”:null,
+				Â“id_skip_loteÂ”:null,
+				Â“nu_ordem_compraÂ”:null,
+				Â“cfopÂ”:null,
 				"nu_lote":null,
 				"nu_lote_fornecedor":null,
-				“nu_serie_produto”:null,
-				“dt_addrow”:null,
-				“nu_interface”:null,
-				“dt_processado”:null,
-				“tp_nota”:”FOR”,
-				“cd_situacao”:15,
-				“nu_doc_erp”: null,
-				“cd_registro”:null,
-				“id_processado”:null,
-				“nu_doc_erp_cdk”:null,
-				“ds_loja”:null,
-				“nu_pedido”:null,
-				“cd_deposito":"400",
-				“qt_transferencia”:null,
-				“loja”:null,
-				“qt_cross_docking”:null,
-				“qt_unidade_embalag”:null;
-				“cd_filial”:null,
-				“nu_cgc_fornecedor”:null,
-				“cd_embalagem”:null,
-				“dt_validade”:null,
-				“nu_volume”: 50
+				Â“nu_serie_produtoÂ”:null,
+				Â“dt_addrowÂ”:null,
+				Â“nu_interfaceÂ”:null,
+				Â“dt_processadoÂ”:null,
+				Â“tp_notaÂ”:Â”FORÂ”,
+				Â“cd_situacaoÂ”:15,
+				Â“nu_doc_erpÂ”: null,
+				Â“cd_registroÂ”:null,
+				Â“id_processadoÂ”:null,
+				Â“nu_doc_erp_cdkÂ”:null,
+				Â“ds_lojaÂ”:null,
+				Â“nu_pedidoÂ”:null,
+				Â“cd_deposito":"400",
+				Â“qt_transferenciaÂ”:null,
+				Â“lojaÂ”:null,
+				Â“qt_cross_dockingÂ”:null,
+				Â“qt_unidade_embalagÂ”:null;
+				Â“cd_filialÂ”:null,
+				Â“nu_cgc_fornecedorÂ”:null,
+				Â“cd_embalagemÂ”:null,
+				Â“dt_validadeÂ”:null,
+				Â“nu_volumeÂ”: 50
 			}
 }
 */

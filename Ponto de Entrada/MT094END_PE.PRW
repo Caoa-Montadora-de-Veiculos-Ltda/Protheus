@@ -41,6 +41,7 @@ Local cObservacao := ""
 Local cReplyTo := ""
 Local oWsdl       := TWsdlManager():New()
 Local cURLFluig   := GetMV("ES_XFLUIG5",,"https://caoa-fluig.totvscloud.com.br/webdesk/ECMWorkflowEngineService?wsdl")
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 	
 Private cFUsuario := GetMV("ES_XFLUIG1",,"integrador")
 Private cFSenha   := GetMV("ES_XFLUIG2",,"integrador")
@@ -55,7 +56,7 @@ Private cFMensagem  := "Pedido cancelado pelo Usuario Protheus"
       SetKey (VK_F3,{||})
       Return lOk
    Endif 
-    If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+   If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
       If (alltrim(cTipo) = 'IP' .OR. alltrim(cTipo) = 'PC' .OR. alltrim(cTipo) = 'CP') .and. ( nOpc = 1 .or. nOpc = 5 .or. nOpc = 6 ) //Aprova, Rejeita ou bloqueia
          IF alltrim(cTipo) = 'CP'
             IF nOpc = 1

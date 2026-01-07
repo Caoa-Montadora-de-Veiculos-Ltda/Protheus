@@ -32,6 +32,8 @@ User Function ZCOMF006()
     LOCAL nOpca       := 0
     Local aPergs 	  := {}
     Local cCaminho    := Space(60)
+    Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+
     Private cINTCSV   := ""          
     Private cExt      := ".XLSX"
     Private _cLocal   := ""
@@ -49,7 +51,7 @@ User Function ZCOMF006()
     Public _cMunDes   := GetMv("MV_XMUNDES",.F.,"01108")
     Public _cSerie    := GetMv("CMV_SERCTE",.F.,"1  "  )
 
-    If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+    If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
         _cLocal := "PRD"
     else
         _cLocal := "55"

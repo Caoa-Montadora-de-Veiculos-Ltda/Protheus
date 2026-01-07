@@ -23,18 +23,18 @@ Local aPergs    := {}
 Local lUserAut  := .F.
 Private aRetP   := {}
 
-			//  U_ZGENUSER( <ID User> , <"NOME DA FUN«√O"> , <.F.=N„o Exibe Msg; .T.=Exibe Msg> )
+			//  U_ZGENUSER( <ID User> , <"NOME DA FUN√á√ÉO"> , <.F.=N√£o Exibe Msg; .T.=Exibe Msg> )
 lUserAut := U_ZGENUSER( RetCodUsr() ,"ZCFGF004"	,.T.)
 
 If lUserAut
     If !( "_PRD" $ AllTrim(GetEnvServer()) .OR. AllTrim(GetEnvServer()) == "PRIME" )
 
-        aAdd(aPergs,    {2, "Limpa Tabelas"                , "SIM"      , {"SIM", "N√O"}    ,     050, ".T.", .F.})
-        aAdd(aPergs,    {2, "Altera Parametro (SX6)"       , "SIM"      , {"SIM", "N√O"}    ,     050, ".T.", .F.})
-        aAdd(aPergs,    {2, "Altera SOD - MES"             , "SIM"      , {"SIM", "N√O"}    ,     050, ".T.", .F.})
-        aAdd(aPergs,    {2, "Altera CKP - Colab Saida"     , "SIM"      , {"SIM", "N√O"}    ,     050, ".T.", .F.})
-        aAdd(aPergs,    {2, "Altera User Admin APSDU"      , "SIM"      , {"SIM", "N√O"}    ,     050, ".T.", .F.})
-        aAdd(aPergs,    {2, "Update SA1|SA2|SA4-Email "     , "SIM"     , {"SIM", "N√O"}    ,     050, ".T.", .F.})
+        aAdd(aPergs,    {2, "Limpa Tabelas"                , "SIM"      , {"SIM", "N√ÉO"}    ,     050, ".T.", .F.})
+        aAdd(aPergs,    {2, "Altera Parametro (SX6)"       , "SIM"      , {"SIM", "N√ÉO"}    ,     050, ".T.", .F.})
+        aAdd(aPergs,    {2, "Altera SOD - MES"             , "SIM"      , {"SIM", "N√ÉO"}    ,     050, ".T.", .F.})
+        aAdd(aPergs,    {2, "Altera CKP - Colab Saida"     , "SIM"      , {"SIM", "N√ÉO"}    ,     050, ".T.", .F.})
+        aAdd(aPergs,    {2, "Altera User Admin APSDU"      , "SIM"      , {"SIM", "N√ÉO"}    ,     050, ".T.", .F.})
+        aAdd(aPergs,    {2, "Update SA1|SA2|SA4-Email "     , "SIM"     , {"SIM", "N√ÉO"}    ,     050, ".T.", .F.})
 
         If ParamBox(aPergs, "Parametros ", aRetP, , , , , , , , ,.T.) 
         
@@ -43,15 +43,15 @@ If lUserAut
             Endif
 
             If aRetP[2] == "SIM"
-                Processa({|| ZAltSX6() }, "[ZCFGF004] - Alterando", "Aguarde .... Alterando os par‚metros...." )
+                Processa({|| ZAltSX6() }, "[ZCFGF004] - Alterando", "Aguarde .... Alterando os par√¢metros...." )
             EndIf
 
             If aRetP[3] == "SIM"
-                Processa({|| ZAltSOD() }, "[ZCFGF004] - Alterando", "Aguarde .... Alterando os par‚metros do MES...." )
+                Processa({|| ZAltSOD() }, "[ZCFGF004] - Alterando", "Aguarde .... Alterando os par√¢metros do MES...." )
             EndIf
 
             If aRetP[4] == "SIM"
-                Processa({|| ZAltCKP() }, "[ZCFGF004] - Alterando", "Aguarde .... Alterando os par‚metros do Colab SaÌda...." )
+                Processa({|| ZAltCKP() }, "[ZCFGF004] - Alterando", "Aguarde .... Alterando os par√¢metros do Colab Sa√≠da...." )
             EndIf
 
             If aRetP[5] == "SIM"
@@ -68,7 +68,7 @@ If lUserAut
 
     Else
             
-        ApMsgInfo( "Essa rotina n„o pode ser executada em ambiente de ProduÁ„o." , "[ ZCFGF004 ] - Finalizado" )
+        ApMsgInfo( "Essa rotina n√£o pode ser executada em ambiente de Produ√ß√£o." , "[ ZCFGF004 ] - Finalizado" )
 
     EndIf
 EndIf
@@ -93,7 +93,7 @@ Local aTabelas  := {}
 Local _cDelete  := " "
 Local nAtual    := 0
 
-//Adiciona as tabelas que ir„o sofrer o pack
+//Adiciona as tabelas que ir√£o sofrer o pack
 aAdd(aTabelas, "CKOCOL")
 aAdd(aTabelas, "SCHDTSK")
 aAdd(aTabelas, "XX0")
@@ -132,7 +132,7 @@ Static function ZAltSX6()
 Local aSX6      := {}
 Local nAtual    := 0
 
-// CAMPOS COM A OP«√O .F., N√O REALIZA A ALTERA«√O NO AMBIENTE
+// CAMPOS COM A OP√á√ÉO .F., N√ÉO REALIZA A ALTERA√á√ÉO NO AMBIENTE
 
         // Paramentros        , TIPO  , Alt HML , Conteudo HML                                              , Alt TST   , Conteudo TST                                              , Alt DES   , Conteudo DES
 aAdd(aSX6, { "MV_AMBCTEC"     , "N"   ,  .T.    , 2                                                         , .T.       , 2                                                         , .T.       , 2                                 } )
@@ -168,7 +168,7 @@ aAdd(aSX6, { "MV_RELAUSR"     , "C"   ,  .T.    , "caoa_totvs_tst@caoa.com.br"  
 aAdd(aSX6, { "MV_RELFROM"     , "C"   ,  .T.    , "caoa_totvs_tst@caoa.com.br"                              , .T.       , "caoa_totvs_tst@caoa.com.br"                              , .T.       , "caoa_totvs_tst@caoa.com.br"      } )
 aAdd(aSX6, { "MV_RELPSW"      , "C"   ,  .T.    , "T0tvsC@0A*!"                                             , .T.       , "T0tvsC@0A*!"                                             , .T.       , "T0tvsC@0A*!"                     } )
 
-// INTEGRA«√O SAMPLE MANAGER
+// INTEGRA√á√ÉO SAMPLE MANAGER
 aAdd(aSX6, { "CMV_WMS007"     , "C"   ,  .T.    , "http://172.16.33.168:56105/webitf"                           ,  .T.      , "http://172.16.33.168:56105/webitf"                           ,  .T.      , "http://172.16.33.168:56105/webitf"          } )
 
 //PARAMETROS SAP
@@ -203,10 +203,10 @@ aAdd(aSX6, { "CMV_PEC015"     , "C"   ,  .T.    , "http://www.rgtracking.com.br"
 aAdd(aSX6, { "CMV_PEC016"     , "C"   ,  .T.    , "/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=coleta&dataI=25/05/2022&dataF=25/05/2022&aut=N&st=D"        ,  .T.      , "/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=coleta&dataI=25/05/2022&dataF=25/05/2022&aut=N&st=D"        ,  .T.      , "/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=coleta&dataI=25/05/2022&dataF=25/05/2022&aut=N&st=D"        } )
 aAdd(aSX6, { "CMV_PEC021"     , "C"   ,  .T.    , "/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=chave&valor=35220510213051001399570010005184801005184809"   ,  .T.      , "/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=chave&valor=35220510213051001399570010005184801005184809"   ,  .T.      , "/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=chave&valor=35220510213051001399570010005184801005184809"   } )
 aAdd(aSX6, { "CMV_PEC031"     , "C"   ,  .T.    , "WIS.V_ENDERECO_ESTOQUE@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.V_ENDERECO_ESTOQUE@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.V_ENDERECO_ESTOQUE@DBLINK_WISHML"                                                                                    } )
-aAdd(aSX6, { "CMV_PEC043"     , "C"   ,  .T.    , "WIS.RV_HIST_ARMAZENADO@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.RV_HIST_ARMAZENADO@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.RV_HIST_ARMAZENADO@DBLINK_WISHML"                                                                                    } )
+aAdd(aSX6, { "CMV_PEC043"     , "C"   ,  .T.    , "WIS.RV_HIST_ARMAZENADO@DBLINK_WISHML"  ,  .T.      , "WIS.T_CAB_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                                                                                                      ,  .T.      , "WIS.T_CAB_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    } )
 aAdd(aSX6, { "CMV_PEC044"     , "C"   ,  .T.    , "WIS.T_CAB_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.T_CAB_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.T_CAB_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    } )
 aAdd(aSX6, { "CMV_PEC045"     , "C"   ,  .T.    , "WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    } )
-aAdd(aSX6, { "CMV_PEC046"     , "C"   ,  .T.    , "WIS.T_CAB_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                     ,  .T.      , "WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    } )
+aAdd(aSX6, { "CMV_PEC046"     , "C"   ,  .T.    , "WIS.T_CAB_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    ,  .T.      , "WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"                                                                                    } )
 aAdd(aSX6, { "CMV_WSR001"     , "C"   ,  .T.    , "wmsapi.rgtracking.com.br:8080/interfacewis/entrada/pedido/"                                                              ,  .T.      , "wmsapi.rgtracking.com.br:8080/interfacewis/entrada/pedido/"                                                              ,  .T.      , "wmsapi.rgtracking.com.br:8080/interfacewis/entrada/pedido/"                                                              } )
 aAdd(aSX6, { "CMV_WSR002"     , "C"   ,  .T.    , "interfacewis/entrada/pedido"                                                                                             ,  .T.      , "interfacewis/entrada/pedido"                                                                                             ,  .T.      , "interfacewis/entrada/pedido"                                                                                             } )
 aAdd(aSX6, { "CMV_WSR007"     , "C"   ,  .T.    , "wmsapi.rgtracking.com.br:8080/interfacewis/entrada/produto/"                                                             ,  .T.      , "wmsapi.rgtracking.com.br:8080/interfacewis/entrada/produto/"                                                             ,  .T.      , "wmsapi.rgtracking.com.br:8080/interfacewis/entrada/produto/"                                                             } )
@@ -222,7 +222,7 @@ aAdd(aSX6, { "CMV_WSR018"     , "C"   ,  .T.    , "interfacewis/entrada/recebime
 
 aAdd(aSX6, { "MV_INTGFE"      , "L"   ,  .T.    , ".F."                         ,  .T.      , ".F."                                ,  .T.      , ".T."            } )
 
-//IntegraÁ„o Asia Shipping
+//Integra√ß√£o Asia Shipping
 aAdd(aSX6, { "CMV_EIC001"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , " "            } )
 
 ProcRegua(Len(aSX6))
@@ -321,7 +321,7 @@ Return()
 Programa.:              ZAltCKP()
 Autor....:              CAOA - Evandro A Mariano dos Santos 
 Data.....:              02/08/19
-Descricao / Objetivo:   Atualiza tabelas de transmiss„o da nota fiscal
+Descricao / Objetivo:   Atualiza tabelas de transmiss√£o da nota fiscal
 Doc. Origem:
 Solicitante:            Geral
 Uso......:              Geral
@@ -376,7 +376,7 @@ Return()
 Programa.:              ZAltUsr()
 Autor....:              CAOA - Evandro A Mariano dos Santos 
 Data.....:              02/08/19
-Descricao / Objetivo:   Altera os usu·rios para ter acesso ao APSDU na Bases de Teste
+Descricao / Objetivo:   Altera os usu√°rios para ter acesso ao APSDU na Bases de Teste
 Doc. Origem:
 Solicitante:            Geral
 Uso......:              Geral
@@ -407,7 +407,7 @@ DbSelectArea((cTabSql))
 (cTabSql)->(dbGoTop())
 While !(cTabSql)->(Eof())
 
-    //QUANDO O USU¡RIO … ADMIN, HABILITA ACESSO AO APSDU
+    //QUANDO O USU√ÅRIO √â ADMIN, HABILITA ACESSO AO APSDU
     If FwIsAdmin( (cTabSql)->USR_ID )
         _cUpdate := " "
         _cUpdate := " UPDATE SYS_USR_ACCESS SET USR_ACESSO = 'T' WHERE D_E_L_E_T_ = ' ' AND USR_ID = '" + (cTabSql)->USR_ID + "' AND USR_ACESSO = 'F' AND USR_CODACESSO = '173' "
@@ -437,20 +437,22 @@ Static function ZUpdTable()
 Local aTabelas  := {}
 Local _cUpdate  := " "
 Local nAtual    := 0
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 
-If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-    //Adiciona as tabelas que ir„o sofrer o pack
+If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
+    //Adiciona as tabelas que ir√£o sofrer o pack
     aAdd(aTabelas, "SA1010")
     aAdd(aTabelas, "SA2010")
     aAdd(aTabelas, "SA4010")
-ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
     aAdd(aTabelas, "SA1020")
     aAdd(aTabelas, "SA2020")
     aAdd(aTabelas, "SA4020")
-ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | Hyundai
+/*ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | Hyundai
     aAdd(aTabelas, "SA1900")
     aAdd(aTabelas, "SA2900")
-    aAdd(aTabelas, "SA4900")
+    aAdd(aTabelas, "SA4900")*/ // GAP474 - FILIAL HMB NAO EXISTE MAIS
 EndIf
 
 ProcRegua(Len(aTabelas))
