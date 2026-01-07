@@ -41,12 +41,13 @@ User Function PEDVEI011()
 			AADD(aIteTPv, {"C6_XPECOM"  , VRK->VRK_XPECOM ,NIL})
 			AADD(aIteTPv, {"C6_XVLCOM"  , VRK->VRK_XVLCOM ,NIL})
 
-			nPosTES := aScan( aIteTPv , { |x| x[1] == "C6_TES"})
-			AADD( aIteTPv , { NIL, NIL, NIL} ) 
-			AIns( aIteTPv , nPosTES)
-			aIteTPv[nPosTES] := {"C6_OPER" , VRK->VRK_OPER, NIL}
 		endif
 	endif
+	
+	nPosTES := aScan( aIteTPv , { |x| x[1] == "C6_TES"})
+	AADD( aIteTPv , { NIL, NIL, NIL} ) 
+	AIns( aIteTPv , nPosTES)
+	aIteTPv[nPosTES] := {"C6_OPER" , VRK->VRK_OPER, NIL}
 
 	RestArea(aVRKArea)	
 Return
