@@ -166,7 +166,7 @@ If _xTipo = 'C'
 
                EndDo
             Else
-               FWAlertWarning(aResRg[2], "Erro de Integracao RGLog")
+               //FWAlertWarning(aResRg[2], "Erro de Integracao RGLog")
             EndIf
 
          Next _nX

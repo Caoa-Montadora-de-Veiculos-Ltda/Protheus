@@ -30,8 +30,10 @@ User Function ZFATF021()
 Local cQuery        As Character
 Local cTrbAlias     As Character
 Local cNumSeri      As Character
+Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
-If Upper(Alltrim(FunName())) == "ZFATF019" .And. Upper(Alltrim(ProcName(11))) == "A410INCLUI"
+
+If Upper(Alltrim(FunName())) == "ZFATF019" .And. Upper(Alltrim(ProcName(11))) == "A410INCLUI" .And. !( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 
     cNumSeri  := GDFieldGet("C6_NUMSERI",N,,aHeader,aCols)
     cTrbAlias := GetNextAlias()

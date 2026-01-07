@@ -62,7 +62,7 @@ Default lBotao	 	:= .F.
 
 Private cXTipo		:= ""
 Private _cEmpWis	:= ""
-Private oJsRet    	:= JsonbOject():New()
+Private oJsRet    	:= JsonObject():New()
 
 	DbSelectArea("SA1")
 	DbSelectArea("SA2")
