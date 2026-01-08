@@ -129,7 +129,7 @@ END WSRESTFUL
 
         oJsonRet['xml']	:= cXmlNf
         oJsonRet['errorCode']	:= 200
-        oJsonRet['Message'] 	:= "XML de NF recebida com sucesso!"
+        oJsonRet['Message'] 	:= "XML de Carta Correção de NF recebida com sucesso!"
 
         ::SetResponse( oJsonRet:ToJson() )
     Else
