@@ -88,7 +88,7 @@ User Function CMVEI01A()
 	Private aInvoice 	:= {}
 	Private aSZD     	:= {}
 	Private aSINUM		:= {}
-	Private aLayout		:= {"CKD (CSV)","CBU - Hyundai (TXT)","CBU - Subaru (CSV)","CBU - Chery (CSV)", "Peças (CSV)"}
+	Private aLayout		:= {"CKD (CSV)","CBU - Hyundai (TXT)","CBU - Subaru (CSV)","CBU - Chery (CSV)", "Pecas (CSV)"}
 	Private aTipPreco   := {"Considerar o Preço da Invoice","Considerar o preço da P.O."}
 	Private cArquivo	:= Space(50)
 	Private cPoNUM		:= Space(100)
@@ -270,362 +270,354 @@ Static Function ValidTela()
 		lErro    := .F.
 		//nLinha++
 
-		If  Empty(cLinhaIT)                           
-			FT_FSkip()
-			Loop
-		EndIF
+		If Empty(cLinhaIT)                           
+		   FT_FSkip()
+		   Loop
+		EndIf
 
-		aLinha := {}
+		aLinha   := {}
 		cLinhaIT := StrTran(cLinhaIT,';;','; ;')
 		cLinhaIT := StrTran(cLinhaIT,';;','; ;')
 		aLinha   := StrTokArr(cLinhaIT, ";")
+		nQtdCol  := Len(aLinha)
 
-		if cLinhaIT <> "; ; ; ; ; ; ; ; ; ; ; ;" .and.  ;//Layout Franco da Rocha com linhas em branco
-			cLinhaIT <> "; ; ; ; ; ; ; ; ; ; ;"   .and.  ;//Layout CBU Chery  com linhas em branco
-			cLinhaIT <> "; ; ; ; ; ; ; ; ; ;"            ;//Layout CBU Subaru com linhas em branco
+		If nQtdCol > 0 .AND. (nQtdCol >= 10 .AND. nQtdCol <= 12) //Layout CKD, CBU Chery, CBU Subaru e Pecas
+			Do Case
+				Case nLayout == 1 // Layout CKD - Atrela aLinha nas variaveis e valida as variaveis
+					If len(aLinha) == 12
+						cLote         := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
+						cInvoice      := IF (!EMPTY(aLinha[02]),aLinha[02]," ")
+						cConhecimento := IF (!EMPTY(aLinha[03]),aLinha[03]," ")
+						cSeq          := IF (!EMPTY(aLinha[04]),aLinha[04]," ")
+						cProduto      := IF (!EMPTY(aLinha[05]),aLinha[05]," ")
+						cQtde         := IF (!EMPTY(aLinha[06]),aLinha[06]," ")
+						cValor        := IF (!EMPTY(aLinha[07]),aLinha[07]," ")
+						cNavio        := IF (!EMPTY(aLinha[08]),aLinha[08]," ")
+						cContainer    := IF (!EMPTY(aLinha[09]),aLinha[09]," ")
+						cCaixa        := IF (!EMPTY(aLinha[10]),aLinha[10]," ")
+						cPO           := IF (!EMPTY(aLinha[11]),aLinha[11]," ")
+						cUNITIZADOR   := IF (!EMPTY(aLinha[12]),aLinha[12]," ")	
 
+						if empty(cLote)
+							MsgStop("A Planilha " + cINTCSV + " contem campos dos Lotes, que estao em branco!")
+							lRet := .F.
+						Endif
 
-			If nLayout == 1 .and. lRet   // Layout CKD - Atrela aLinha nas variÃ¡veis e valida as variÃ¡veis
-				If len(aLinha) == 12
-					cLote         := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
-					cInvoice      := IF (!EMPTY(aLinha[02]),aLinha[02]," ")
-					cConhecimento := IF (!EMPTY(aLinha[03]),aLinha[03]," ")
-					cSeq          := IF (!EMPTY(aLinha[04]),aLinha[04]," ")
-					cProduto      := IF (!EMPTY(aLinha[05]),aLinha[05]," ")
-					cQtde         := IF (!EMPTY(aLinha[06]),aLinha[06]," ")
-					cValor        := IF (!EMPTY(aLinha[07]),aLinha[07]," ")
-					cNavio        := IF (!EMPTY(aLinha[08]),aLinha[08]," ")
-					cContainer    := IF (!EMPTY(aLinha[09]),aLinha[09]," ")
-					cCaixa        := IF (!EMPTY(aLinha[10]),aLinha[10]," ")
-					cPO           := IF (!EMPTY(aLinha[11]),aLinha[11]," ")
-					cUNITIZADOR   := IF (!EMPTY(aLinha[12]),aLinha[12]," ")	
+						if empty(cInvoice) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos dos Invoices, que estao em branco!")
+							lRet := .F.
+						Endif
 
-					if empty(cLote)
-						MsgStop("A Planilha " + cINTCSV + " contem campos dos Lotes, que estao em branco!")
-						lRet := .F.
+						if empty(cConhecimento) .and. lRet
+							MsgStop("A Planilha  " + cINTCSV + " contem campos de Conhecimentos, que estao em branco!")
+							lRet := .F.
+						Endif
+
+						if empty(cProduto) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Produtos, que estao em branco!")
+							lRet := .F.
+						Endif
+
+						if empty(cQtde) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Quantidades, que estao em branco!")
+							lRet := .F.
+						Endif
+
+						if empty(cValor) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Valores Unitarios, que estao em branco!")
+							lRet := .F.
+						Endif
+
+						if empty(cContainer) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Containers, que estao em branco!")
+							lRet := .F.
+						Endif
+
+						if empty(cCaixa) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Caixas, que estao em branco!")
+							lRet := .F.
+						Endif
+
+						if empty(cPO) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Purchase Order, que estao em branco!")
+							lRet := .F.
+						Endif
+
+						if empty(cUNITIZADOR) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos da Unitizadores, que estao em branco!")
+							lRet := .F.
+						Endif
+					else
+						cSeq    := IF (!EMPTY(aLinha[04]),aLinha[04]," ")
+						MsgStop("A Planilha " + cINTCSV + " contem erro na linha: " + cSeq + " Processamento abortado!" )
+						lRet := .F.					
 					Endif
 
+				Case nLayout == 2 // Layout CBU Hyundai
+					cProforma	:= AllTrim(Subs(cLinhaIT,001,005)) // 001 a 005 - nro proforma <<< CONFIRMAR LAYOUT MIT044 COM 4 POSIÃ‡Ã”ES
+					cInvoice	:= AllTrim(Subs(cLinhaIT,054,016)) // 054 a 069 - nro da invoice
+					cModelo	    := AllTrim(Subs(cLinhaIT,070,013)) // AllTrim(Subs(cLinhaIT,070,013)) // 070 a 082 - codigo do modelo (retirar espacos em branco)
+					cOpcional	:= AllTrim(Subs(cLinhaIT,083,004)) // 083 a 086 - codigo do opcional
+					cCor_EXT	:= AllTrim(Subs(cLinhaIT,087,003)) // 087 a 089 - codigo da cor externa
+					cCor_INT	:= AllTrim(Subs(cLinhaIT,090,003)) // 090 a 092 - codigo da cor interna
+					cBL	        := AllTrim(Subs(cLinhaIT,101,016)) // 101 a 116 - numerdo do bl
+					cChassi	    := AllTrim(Subs(cLinhaIT,128,017)) // 128 a 144 - numero do chassi
+					cMotor	    := AllTrim(Subs(cLinhaIT,145,012)) // 145 a 156 - numero do motor
+					cModelo	    := AllTrim(Subs(cLinhaIT,206,004)) // 206 a 209 - ano modelo
+					cAno	    := AllTrim(Subs(cLinhaIT,210,004)) // 210 a 213 - ano fabricacao
+					aEspaco	    := AllTrim(Subs(cLinhaIT,214,046)) // 214 a 260 - Espaco
+
+					if empty(cProforma)
+						MsgStop("A Planilha " + cINTCSV + " contem campos dos Numero das Proformas, que estao em branco!")
+						lRet := .F.
+					Endif
+					
 					if empty(cInvoice) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos dos Invoices, que estao em branco!")
-						lRet := .F.
-					Endif
-
-					if empty(cConhecimento) .and. lRet
-						MsgStop("A Planilha  " + cINTCSV + " contem campos de Conhecimentos, que estao em branco!")
-						lRet := .F.
-					Endif
-
-					if empty(cProduto) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Produtos, que estao em branco!")
-						lRet := .F.
-					Endif
-
-					if empty(cQtde) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Quantidades, que estao em branco!")
-						lRet := .F.
-					Endif
-
-					if empty(cValor) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Valores Unitarios, que estao em branco!")
-						lRet := .F.
-					Endif
-
-					if empty(cContainer) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Containers, que estao em branco!")
-						lRet := .F.
-					Endif
-
-					if empty(cCaixa) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Caixas, que estao em branco!")
-						lRet := .F.
-					Endif
-
-					if empty(cPO) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Purchase Order, que estao em branco!")
-						lRet := .F.
-					Endif
-
-					if empty(cUNITIZADOR) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos da Unitizadores, que estao em branco!")
-						lRet := .F.
-					Endif
-				else
-					cSeq    := IF (!EMPTY(aLinha[04]),aLinha[04]," ")
-					MsgStop("A Planilha " + cINTCSV + " contem erro na linha: " + cSeq + " Processamento abortado!" )
-					lRet := .F.					
-				Endif
-			Endif
-
-			If nLayout == 2 .and. lRet   // Layout CBU Hyundai
-				cProforma	:= AllTrim(Subs(cLinhaIT,001,005)) // 001 a 005 - nro proforma <<< CONFIRMAR LAYOUT MIT044 COM 4 POSIÃ‡Ã”ES
-				cInvoice	:= AllTrim(Subs(cLinhaIT,054,016)) // 054 a 069 - nro da invoice
-				cModelo	    := AllTrim(Subs(cLinhaIT,070,013)) // AllTrim(Subs(cLinhaIT,070,013)) // 070 a 082 - codigo do modelo (retirar espacos em branco)
-				cOpcional	:= AllTrim(Subs(cLinhaIT,083,004)) // 083 a 086 - codigo do opcional
-				cCor_EXT	:= AllTrim(Subs(cLinhaIT,087,003)) // 087 a 089 - codigo da cor externa
-				cCor_INT	:= AllTrim(Subs(cLinhaIT,090,003)) // 090 a 092 - codigo da cor interna
-				cBL	        := AllTrim(Subs(cLinhaIT,101,016)) // 101 a 116 - numerdo do bl
-				cChassi	    := AllTrim(Subs(cLinhaIT,128,017)) // 128 a 144 - numero do chassi
-				cMotor	    := AllTrim(Subs(cLinhaIT,145,012)) // 145 a 156 - numero do motor
-				cModelo	    := AllTrim(Subs(cLinhaIT,206,004)) // 206 a 209 - ano modelo
-				cAno	    := AllTrim(Subs(cLinhaIT,210,004)) // 210 a 213 - ano fabricacao
-				aEspaco	    := AllTrim(Subs(cLinhaIT,214,046)) // 214 a 260 - Espaco
-
-				if empty(cProforma)
-					MsgStop("A Planilha " + cINTCSV + " contem campos dos Numero das Proformas, que estao em branco!")
-					lRet := .F.
-				Endif
-				
-				if empty(cInvoice) .and. lRet
-					MsgStop("A Planilha " + cINTCSV + " contem campos de Numero da Invoice, que estao em branco!")
-					lRet := .F.
-				Endif
-				
-				if empty(cModelo) .and. lRet
-					MsgStop("A Planilha " + cINTCSV + " contem campos de Codigo de Modelo, que estao em branco!")
-					lRet := .F.
-				Endif
-				
-				if empty(cOpcional) .and. lRet
-					MsgStop("A Planilha " + cINTCSV + " contem campos de Codigo de Opcional, que estao em branco!")
-					lRet := .F.
-				Endif
-				
-				if empty(cCor_EXT) .and. lRet
-					MsgStop("A Planilha " + cINTCSV + " contem campos de Cor Externa, que estao em branco!")
-					lRet := .F.
-				Endif
-				
-				if empty(cCor_INT) .and. lRet
-					MsgStop("A Planilha " + cINTCSV + " contem campos de Cor Interna, que estao em branco!")
-					lRet := .F.
-				Endif
-				
-				if empty(cBL) .and. lRet
-					MsgStop("A Planilha " + cINTCSV + " contem campos da Numero do BL, que estao em branco!")
-					lRet := .F.
-				Endif
-				
-				if empty(cChassi) .and. lRet
-					MsgStop("A Planilha " + cINTCSV + " contem campos de Chassis, que estao em branco!")
-					lRet := .F.
-				Endif
-
-				if empty(cMotor) .and. lRet
-					MsgStop("A Planilha " + cINTCSV + " contem campos de Numero do Motor, que estao em branco!")
-					lRet := .F.
-				Endif
-
-				if empty(cModelo) .and. lRet
-					MsgStop("A Planilha " + cINTCSV + " contem campos de Ano de Modelo, que estao em branco!")
-					lRet := .F.
-				Endif
-
-				if empty(cAno) .and. lRet
-					MsgStop("A Planilha " + cINTCSV + " contem campos de Ano de Modelo Fabricacao, que estao em branco!")
-					lRet := .F.
-				Endif
-
-			Endif
-
-			If nLayout == 3 .and. lRet   // Layout CBU Subaru
-				If len(aLinha) == 11
-					cCase     := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
-					cModel    := IF (!EMPTY(aLinha[02]),aLinha[02]," ")
-					cVIN_CODE := IF (!EMPTY(aLinha[03]),aLinha[03]," ")
-					cEngine   := IF (!EMPTY(aLinha[04]),aLinha[04]," ")
-					cColor    := IF (!EMPTY(aLinha[05]),aLinha[05]," ")
-					cOpcional := IF (!EMPTY(aLinha[06]),aLinha[06]," ")
-					cChave    := IF (!EMPTY(aLinha[07]),aLinha[07]," ")
-					cMNO      := IF (!EMPTY(aLinha[08]),aLinha[08]," ")
-					cInvoice  := IF (!EMPTY(aLinha[09]),aLinha[09]," ")
-					cAnoFab   := IF (!EMPTY(aLinha[10]),aLinha[10]," ")
-					cAnoMod   := IF (!EMPTY(aLinha[11]),aLinha[11]," ")
-
-					if empty(cModel)
-						MsgStop("A Planilha " + cINTCSV + " contem campos dos Model, que estao em branco!")
+						MsgStop("A Planilha " + cINTCSV + " contem campos de Numero da Invoice, que estao em branco!")
 						lRet := .F.
 					Endif
 					
-					if empty(cVIN_CODE) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de VIN-CODE (Chassi), que estao em branco!")
-						lRet := .F.
-					Endif
-					
-					if empty(cEngine) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Engine / Motor, que estao em branco!")
-						lRet := .F.
-					Endif
-					
-					if empty(cColor) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Color / EEII - EE-Cor Externa / II-Cor Interna, que estao em branco!")
+					if empty(cModelo) .and. lRet
+						MsgStop("A Planilha " + cINTCSV + " contem campos de Codigo de Modelo, que estao em branco!")
 						lRet := .F.
 					Endif
 					
 					if empty(cOpcional) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Opcionais, que estao em branco!")
+						MsgStop("A Planilha " + cINTCSV + " contem campos de Codigo de Opcional, que estao em branco!")
 						lRet := .F.
 					Endif
 					
-					if empty(cMNO) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de T/MNO - Valor Total, que estao em branco!")
-						lRet := .F.
-					Endif
-					
-					if empty(cInvoice) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos da Invoice, que estao em branco!")
-						lRet := .F.
-					Endif
-					
-					if empty(cAnoFab) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Ano de Fabricacao, que estao em branco!")
-						lRet := .F.
-					Endif
-
-					if empty(cAnoMod) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Ano de Modelo, que estao em branco!")
-						lRet := .F.
-					Endif
-				ELSE
-					cSeq    := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
-					MsgStop("A Planilha " + cINTCSV + " contem erro na linha: " + cSeq + " Processamento abortado!" )
-					lRet    := .F.	
-				ENDIF
-			Endif
-
-			If nLayout == 4 .and. lRet  // Layout CBU Chery
-				If len(aLinha) == 12
-					cSeq      := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
-					cModel    := IF (!EMPTY(aLinha[02]),aLinha[02]," ")
-					cChassi   := IF (!EMPTY(aLinha[03]),aLinha[03]," ")
-					cMotor    := IF (!EMPTY(aLinha[04]),aLinha[04]," ")
-					cCor_Ext  := IF (!EMPTY(aLinha[05]),aLinha[05]," ")
-					cCor_int  := IF (!EMPTY(aLinha[06]),aLinha[06]," ")
-					cOpcional := IF (!EMPTY(aLinha[07]),aLinha[07]," ")
-					cBL       := IF (!EMPTY(aLinha[08]),aLinha[08]," ")
-					cValor    := IF (!EMPTY(aLinha[09]),aLinha[09]," ")
-					cInvoice  := IF (!EMPTY(aLinha[10]),aLinha[10]," ")
-					cAnof     := IF (!EMPTY(aLinha[11]),aLinha[11]," ")
-					cAnoM     := IF (!EMPTY(aLinha[12]),aLinha[12]," ")
-				
-					if empty(cModel)
-						MsgStop("A Planilha " + cINTCSV + " contem campos dos Modelos, que estao em branco!")
-						lRet := .F.
-					Endif
-					if empty(cChassi) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos dos Chassis, que estao em branco!")
-						lRet := .F.
-					Endif
-					if empty(cMotor) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Motor, que estao em branco!")
-						lRet := .F.
-					Endif
-					if empty(cCor_Ext) .and. lRet
+					if empty(cCor_EXT) .and. lRet
 						MsgStop("A Planilha " + cINTCSV + " contem campos de Cor Externa, que estao em branco!")
 						lRet := .F.
 					Endif
-					if empty(cCor_int) .and. lRet
+					
+					if empty(cCor_INT) .and. lRet
 						MsgStop("A Planilha " + cINTCSV + " contem campos de Cor Interna, que estao em branco!")
 						lRet := .F.
 					Endif
-					if empty(cOpcional) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Opcionais, que estao em branco!")
-						lRet := .F.
-					Endif
+					
 					if empty(cBL) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Numero do BL, que estao em branco!")
+						MsgStop("A Planilha " + cINTCSV + " contem campos da Numero do BL, que estao em branco!")
 						lRet := .F.
 					Endif
-					if empty(cValor) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Valor, que estao em branco!")
+					
+					if empty(cChassi) .and. lRet
+						MsgStop("A Planilha " + cINTCSV + " contem campos de Chassis, que estao em branco!")
 						lRet := .F.
 					Endif
-					if empty(cInvoice) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos da Invoice, que estao em branco!")
+
+					if empty(cMotor) .and. lRet
+						MsgStop("A Planilha " + cINTCSV + " contem campos de Numero do Motor, que estao em branco!")
 						lRet := .F.
 					Endif
-					if empty(cAnoF) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Ano de Fabricacao, que estao em branco!")
-						lRet := .F.
-					Endif
-					if empty(cAnoM) .and. lRet
+
+					if empty(cModelo) .and. lRet
 						MsgStop("A Planilha " + cINTCSV + " contem campos de Ano de Modelo, que estao em branco!")
 						lRet := .F.
 					Endif
-				ELSE
-					cSeq    := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
-					MsgStop("A Planilha " + cINTCSV + " contem erro na linha: " + cSeq + " Processamento abortado!" )
-					lRet    := .F.	
-				ENDIF
-			Endif
 
-			If nLayout == 5 .and. lRet    // Layout Empresa Franco da Rocha (antiga Barueri):
-				If len(aLinha) == 13
-					cSeq     := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
-					cInvoice := IF (!EMPTY(aLinha[02]),aLinha[02]," ")
-					cNCM	 := IF (!EMPTY(aLinha[03]),aLinha[03]," ")
-					cEX      := IF (!EMPTY(aLinha[04]),aLinha[04]," ")
-					cProduto := IF (!EMPTY(aLinha[05]),aLinha[05]," ")
-					cQtde    := IF (!EMPTY(aLinha[06]),aLinha[06]," ")
-					cValor   := IF (!EMPTY(aLinha[07]),aLinha[07]," ")
-					cContain := IF (!EMPTY(aLinha[08]),aLinha[08]," ")
-					cCaixa   := IF (!EMPTY(aLinha[09]),aLinha[09]," ")
-					cPeso    := IF (!EMPTY(aLinha[10]),aLinha[10]," ")
-					cPO      := IF (!EMPTY(aLinha[11]),aLinha[11]," ")
-					cConhec  := IF (!EMPTY(aLinha[12]),aLinha[12]," ")
-					cNavio   := IF (!EMPTY(aLinha[13]),aLinha[13]," ")
-					if empty(cInvoice)
-						MsgStop("A Planilha " + cINTCSV + " contem campos das Invoices, que estao em branco!")
+					if empty(cAno) .and. lRet
+						MsgStop("A Planilha " + cINTCSV + " contem campos de Ano de Modelo Fabricacao, que estao em branco!")
 						lRet := .F.
 					Endif
-					if empty(cNCM) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos dos NCMs, que estao em branco!")
-						lRet := .F.
-					Endif
-					if empty(cProduto) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Produtos, que estao em branco!")
-						lRet := .F.
-					Endif
-					if empty(cQtde) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Quantidades, que estao em branco!")
-						lRet := .F.
-					Endif
-					if empty(cValor) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Valores Unitarios, que estao em branco!")
-						lRet := .F.
-					Endif
-					if empty(cContain) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Containers, que estao em branco!")
-						lRet := .F.
-					Endif
-					if empty(cCaixa) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Caixas, que estao em branco!")
-						lRet := .F.
-					Endif
-					if empty(cPeso) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Pesos, que estao em branco!")
-						lRet := .F.
-					Endif
-					if empty(cPO) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos da Purchase Orders, que estao em branco!")
-						lRet := .F.
-					Endif
-					if empty(cConhec) .and. lRet
-						MsgStop("A Planilha " + cINTCSV + " contem campos de Conhecimentos, que estao em branco!")
-						lRet := .F.
-					Endif
-				ELSE
-					cSeq    := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
-					MsgStop("A Planilha " + cINTCSV + " contem erro na linha: " + cSeq + " Processamento abortado!" )
-					lRet    := .F.	
-				ENDIF
-			Endif
+
+				Case nLayout == 3   // Layout CBU Subaru
+					If len(aLinha) == 11
+						cCase     := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
+						cModel    := IF (!EMPTY(aLinha[02]),aLinha[02]," ")
+						cVIN_CODE := IF (!EMPTY(aLinha[03]),aLinha[03]," ")
+						cEngine   := IF (!EMPTY(aLinha[04]),aLinha[04]," ")
+						cColor    := IF (!EMPTY(aLinha[05]),aLinha[05]," ")
+						cOpcional := IF (!EMPTY(aLinha[06]),aLinha[06]," ")
+						cChave    := IF (!EMPTY(aLinha[07]),aLinha[07]," ")
+						cMNO      := IF (!EMPTY(aLinha[08]),aLinha[08]," ")
+						cInvoice  := IF (!EMPTY(aLinha[09]),aLinha[09]," ")
+						cAnoFab   := IF (!EMPTY(aLinha[10]),aLinha[10]," ")
+						cAnoMod   := IF (!EMPTY(aLinha[11]),aLinha[11]," ")
+
+						if empty(cModel)
+							MsgStop("A Planilha " + cINTCSV + " contem campos dos Model, que estao em branco!")
+							lRet := .F.
+						Endif
+						
+						if empty(cVIN_CODE) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de VIN-CODE (Chassi), que estao em branco!")
+							lRet := .F.
+						Endif
+						
+						if empty(cEngine) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Engine / Motor, que estao em branco!")
+							lRet := .F.
+						Endif
+						
+						if empty(cColor) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Color / EEII - EE-Cor Externa / II-Cor Interna, que estao em branco!")
+							lRet := .F.
+						Endif
+						
+						if empty(cOpcional) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Opcionais, que estao em branco!")
+							lRet := .F.
+						Endif
+						
+						if empty(cMNO) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de T/MNO - Valor Total, que estao em branco!")
+							lRet := .F.
+						Endif
+						
+						if empty(cInvoice) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos da Invoice, que estao em branco!")
+							lRet := .F.
+						Endif
+						
+						if empty(cAnoFab) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Ano de Fabricacao, que estao em branco!")
+							lRet := .F.
+						Endif
+
+						if empty(cAnoMod) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Ano de Modelo, que estao em branco!")
+							lRet := .F.
+						Endif
+					ELSE
+						cSeq    := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
+						MsgStop("A Planilha " + cINTCSV + " contem erro na linha: " + cSeq + " Processamento abortado!" )
+						lRet    := .F.	
+					ENDIF
+
+				Case nLayout == 4  // Layout CBU Chery
+					If len(aLinha) == 12
+						cSeq      := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
+						cModel    := IF (!EMPTY(aLinha[02]),aLinha[02]," ")
+						cChassi   := IF (!EMPTY(aLinha[03]),aLinha[03]," ")
+						cMotor    := IF (!EMPTY(aLinha[04]),aLinha[04]," ")
+						cCor_Ext  := IF (!EMPTY(aLinha[05]),aLinha[05]," ")
+						cCor_int  := IF (!EMPTY(aLinha[06]),aLinha[06]," ")
+						cOpcional := IF (!EMPTY(aLinha[07]),aLinha[07]," ")
+						cBL       := IF (!EMPTY(aLinha[08]),aLinha[08]," ")
+						cValor    := IF (!EMPTY(aLinha[09]),aLinha[09]," ")
+						cInvoice  := IF (!EMPTY(aLinha[10]),aLinha[10]," ")
+						cAnof     := IF (!EMPTY(aLinha[11]),aLinha[11]," ")
+						cAnoM     := IF (!EMPTY(aLinha[12]),aLinha[12]," ")
+					
+						if empty(cModel)
+							MsgStop("A Planilha " + cINTCSV + " contem campos dos Modelos, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cChassi) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos dos Chassis, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cMotor) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Motor, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cCor_Ext) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Cor Externa, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cCor_int) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Cor Interna, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cOpcional) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Opcionais, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cBL) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Numero do BL, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cValor) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Valor, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cInvoice) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos da Invoice, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cAnoF) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Ano de Fabricacao, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cAnoM) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Ano de Modelo, que estao em branco!")
+							lRet := .F.
+						Endif
+					ELSE
+						cSeq    := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
+						MsgStop("A Planilha " + cINTCSV + " contem erro na linha: " + cSeq + " Processamento abortado!" )
+						lRet    := .F.	
+					ENDIF
+
+			Case nLayout == 5    // Layout Empresa Franco da Rocha (antiga Barueri):
+					If len(aLinha) == 13
+						cSeq     := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
+						cInvoice := IF (!EMPTY(aLinha[02]),aLinha[02]," ")
+						cNCM	 := IF (!EMPTY(aLinha[03]),aLinha[03]," ")
+						cEX      := IF (!EMPTY(aLinha[04]),aLinha[04]," ")
+						cProduto := IF (!EMPTY(aLinha[05]),aLinha[05]," ")
+						cQtde    := IF (!EMPTY(aLinha[06]),aLinha[06]," ")
+						cValor   := IF (!EMPTY(aLinha[07]),aLinha[07]," ")
+						cContain := IF (!EMPTY(aLinha[08]),aLinha[08]," ")
+						cCaixa   := IF (!EMPTY(aLinha[09]),aLinha[09]," ")
+						cPeso    := IF (!EMPTY(aLinha[10]),aLinha[10]," ")
+						cPO      := IF (!EMPTY(aLinha[11]),aLinha[11]," ")
+						cConhec  := IF (!EMPTY(aLinha[12]),aLinha[12]," ")
+						cNavio   := IF (!EMPTY(aLinha[13]),aLinha[13]," ")
+						if empty(cInvoice)
+							MsgStop("A Planilha " + cINTCSV + " contem campos das Invoices, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cNCM) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos dos NCMs, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cProduto) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Produtos, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cQtde) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Quantidades, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cValor) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Valores Unitarios, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cContain) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Containers, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cCaixa) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Caixas, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cPeso) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Pesos, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cPO) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos da Purchase Orders, que estao em branco!")
+							lRet := .F.
+						Endif
+						if empty(cConhec) .and. lRet
+							MsgStop("A Planilha " + cINTCSV + " contem campos de Conhecimentos, que estao em branco!")
+							lRet := .F.
+						Endif
+					ELSE
+						cSeq    := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
+						MsgStop("A Planilha " + cINTCSV + " contem erro na linha: " + cSeq + " Processamento abortado!" )
+						lRet    := .F.	
+					ENDIF
+			EndCase
 		Else	
 			MsgStop("A Planilha " + cINTCSV + " contem linha(s) que estao em branco!")
 			lRet := .F.
 		Endif
 		
-		FT_FSkip()
-		
+		FT_FSkip()		
 	EndDo
 
 	If (nLayout == 1 .or. nLayout == 5).and. lRet
@@ -656,35 +648,41 @@ Static Function ValidTela()
 	aSINUM	   := {}
 Return lRet
 
-//----------------------------------------------------------------------------------
-
+/*/{Protheus.doc} IntegraInv
+description Validacao de todas as informacoes do CSV
+@type function
+@version 1.00
+@author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
+@since 20/12/2018
+@history 00/00/0000, indefinido, GAP081
+/*/
 Static Function IntegraInv()
 	
-	Local cINTCSV   	:= AllTrim(cDiretorio)
-	Local _cFornLock 	:= ""   //GAP081
-	Local _cForLojLock	:= ""	//GAP081
+	Local   cINTCSV   	 := AllTrim(cDiretorio)
+	Local   _cFornLock 	 := ""   //GAP081
+	Local   _cForLojLock := ""	//GAP081
 
-	Private _lRet		:= .T. 	//GAP081
-	Private cItAcerto	:= ""
-	Private cMoedaP		:= ""
-	Private cArqFalta	:= Upper(AllTrim(cDiretorio))
-	Private lOk 		:= .T.
-	Private lCapaOK 	:= .F.
-	lErroGer	:= .F.
-	cArqFalta	:= StrTran(cArqFalta,".CSV")
-	cArqFalta	:= StrTran(cArqFalta,".TXT")
-	cArqFalta	+= "-FALTA-"+DTOS(Date())+StrTran(Time(),":")+".CSV"
-	cFalta		:= ""
+	Private _lRet		 := .T. 	//GAP081
+	Private cItAcerto	 := ""
+	Private cMoedaP		 := ""
+	Private cArqFalta	 := Upper(AllTrim(cDiretorio))
+	Private lOk 		 := .T.
+	Private lCapaOK 	 := .F.
 
-	//Ajustes Referente ao GAP081 ----------------------------------------------------
+	lErroGer  := .F.
+	cArqFalta := StrTran(cArqFalta,".CSV")
+	cArqFalta := StrTran(cArqFalta,".TXT")
+	cArqFalta += "-FALTA-"+DTOS(Date())+StrTran(Time(),":")+".CSV"
+	cFalta    := ""
 
 	DbSelectArea('SW2') //Capa de Purchase Order
-	SW2->(DbSetOrder(1))
-	SW2->(DbSeek(FwXFilial('SW2') + (_cPoLock)))
-	_cFornLock 			:= AllTrim(SW2->W2_FORN)
-	_cForLojLock 		:= AllTrim(SW2->W2_FORLOJ)
-	_cChaveLock 		:= "CMVEIC01" + _cFornLock + _cForLojLock
-	SW2->(DbCloseArea())
+	SW2->(DBSetOrder(1))
+	If SW2->(DBSeek(FwXFilial('SW2') + (_cPoLock)))
+		_cFornLock 	 := AllTrim(SW2->W2_FORN)
+		_cForLojLock := AllTrim(SW2->W2_FORLOJ)
+		_cChaveLock  := "CMVEIC01" + _cFornLock + _cForLojLock
+	EndIf
+	SW2->(DBCloseArea())
 	
 	If nLayout == 5 .or. nLayout == 1
 		_lRet := .F. 
@@ -713,8 +711,6 @@ Static Function IntegraInv()
 		MontaWork1()
 		Processa( {|| LerDados(cINTCSV)  }, "Lendo Arquivo de Integracao...", OemToAnsi("Lendo dados do arquivo..."),.F.)
 	EndIf
-
-	//Fim dos ajustes Referente ao GAP081 ----------------------------------------------------
 
 	If lErroGer
 		If !Empty(cFalta)
@@ -745,15 +741,11 @@ Static Function IntegraInv()
 	If Select(cWKEW5) > 0
 		(cWKEW5)->(dbCloseArea())
 		fErase(cArqEW5+GetDbExtension())
-
 	EndIf
 
 	cPoNUM		:= Space(Len(Sw2->W2_Po_Num))
 	cInvoice	:= ""
-
 Return
-
-//----------------------------------------------------------------------------------
 
 
 //----------------------------------------------------------------------------------
@@ -1849,12 +1841,15 @@ Static Function CMV01ValCapa() // Valida capa para layouts <> 1 E <> 5
 
 Return lRet
 
-//----------------------------------------------------------------------------------
-
-
-//----------------------------------------------------------------------------------
-
-Static Function CMV01GravaInv() //Gravação da tabela EW5
+/*/{Protheus.doc} CMV01GravaInv
+descriptionGravação da tabela EW5
+@type function
+@version 1.00
+@author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
+@since 20/12/2018
+@history 00/00/0000, indefinido, GAP474
+/*/
+Static Function CMV01GravaInv()
 	
 	Local cQuery	:= ""
 	Local nTotInv	:= 0
@@ -2129,8 +2124,6 @@ Static Function CMV01GravaInv() //Gravação da tabela EW5
 	WKEW5->(dbSetOrder(1))
 
 Return
-
-//----------------------------------------------------------------------------------
 
 
 //----------------------------------------------------------------------------------
@@ -2616,10 +2609,11 @@ Static Function GeraRelatorio()
 	cQuery += MontaWhere()
 	cQuery += " ORDER BY ZZF_INVOIC, ZZF_PO_NUM, ZZF_COD_I, ZZF_STATUS" + CRLF
 
-	//MemoWrite("C:\TEMP\"+FunName()+".SQL",cQuery)
 	cQuery := ChangeQuery(cQuery)
 
-	TCQUERY cQuery NEW ALIAS "TMP1"
+	MPSysOpenQuery(cQuery, "TMP1")
+
+	DBSelectArea("TMP1")
 
 	If TMP1->(EOF())
 		TMP1->(dbCloseArea())
@@ -2629,8 +2623,8 @@ Static Function GeraRelatorio()
 	EndIf
 
 	oExcel := FWMSEXCEL():New()
-	oExcel:AddworkSheet(cTitulo)
-	oExcel:AddTable (cTitulo,cTitulo)
+		oExcel:AddworkSheet(cTitulo)
+		oExcel:AddTable (cTitulo,cTitulo)
 
 	If Empty(cInvoice)
 		aHead  := { "Invoice","Status Invoice","Status Item","Pedido","Posicao","Cod. Item","Descricao Item","Motivo"}
@@ -2711,30 +2705,23 @@ Static Function GeraRelatorio()
 		AADD(aAux, TMP1->ZZF_COD_I )
 		AADD(aAux, Posicione("SB1",1,xFilial("SB1")+TMP1->ZZF_COD_I,"B1_DESC"))
 		AADD(aAux, TMP1->ZZF_MOTIVO)
+	
 		oExcel:AddRow(cTitulo,cTitulo, aAux)
+	
 		TMP1->(dbSkip())
-
 	End
 
 	oExcel:Activate()
 	oExcel:GetXMLFile(cPath+cNome)
 	MsgInfo("Arquivo Gerado Com Sucesso, para ver os detalhes clique no botao de Log !")
 
-	/*If !ApOleClient("MSExcel")
-		MsgAlert("Microsoft Excel nao instalado!")
-		MsgAlert("O Relatório se encontra na pasta:"+Chr(13)+Chr(10)+cPath+cNome)
-		TMP1->(dbCloseArea())
-		Return
-	EndIf*/
-
 	//Abre o Excel
-	oExcel2:= MsExcel():New()
-	oExcel2:WorkBooks:Open(cPath+cNome)
-	oExcel2:SetVisible(.T.)
-	oExcel2:Destroy()
+	oExcel2 := MsExcel():New()
+		oExcel2:WorkBooks:Open(cPath+cNome)
+		oExcel2:SetVisible(.T.)
+		oExcel2:Destroy()
 
 	TMP1->(dbCloseArea())
-
 Return
 
 //----------------------------------------------------------------------------------
