@@ -36,7 +36,7 @@ Begin Sequence
     Endif
     If lNfSaida
     	XmlNf := ZCONSXMLNS(cIdEnt, cDocumento, cSerie)
-        IF !Empty(F2_IDCCE)  
+        IF !Empty(SF2->F2_IDCCE)  
             XmlNf := ZCCEXML(cIdEnt, cDocumento, cSerie )               //Chamada para carta de correção xml
         EndIF  
     Else
