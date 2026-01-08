@@ -1299,7 +1299,7 @@ Static Function LerDados(cINTCSV)
 		cCodProd := AllTrim(cCodProd)+AllTrim(cCodOpc)+AllTrim(cCorInt)+AllTrim(cCorExt)
 		cCodProd := PADR(cCodProd,TamSX3("W3_COD_I")[1])
 		
-		IF nLayout==1
+		IF nLayout==1 .OR. nLayout==5
 			nQuantArq := Val(aCampos[6])
 		ElseIF nLayout == 2 .OR. nLayout == 3 .OR. nLayout == 4
 			nQuantArq := 1
