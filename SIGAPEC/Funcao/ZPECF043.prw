@@ -519,7 +519,7 @@ Begin Sequence
 	cQrySug += "        SELECT DISTINCT "																		+ CRLF
 	cQrySug += "               VPD.VPD_COD      AS VPD_COD, "													+ CRLF
 	cQrySug += "               VPD.VPD_CODREL   AS VPD_CODREL "													+ CRLF
-	cQrySug += "        FROM VPD020 VPD "																		+ CRLF
+	cQrySug += "        FROM " + RetSqlName('VPD') + " VPD "																		+ CRLF
 	cQrySug += "        WHERE VPD.VPD_FILIAL = '" + FwXFilial("VPD") + "' "										+ CRLF
 	cQrySug += "          AND VPD.D_E_L_E_T_ = ' ' "															+ CRLF
 	cQrySug += "    ), "																						+ CRLF
