@@ -1,7 +1,7 @@
 #INCLUDE "TOTVS.CH"
 #INCLUDE "RESTFUL.CH"
 
-/*/{Protheus.doc} ZWSR017
+/*/{Protheus.doc} ZWSR027
 Serviço de integração  Autoware 
 Envio do XML da Carta de Correção da NF para Autoware
 @author 	   DAC 
@@ -18,7 +18,7 @@ R  - resT OU W WebServer
 010- Sequencial
 /*/
 
-WSRESTFUL ZWSR017 DESCRIPTION "Integração Autoware XML - Carta Correção" FORMAT APPLICATION_JSON 
+WSRESTFUL ZWSR027 DESCRIPTION "Integração Autoware XML - Carta Correção" FORMAT APPLICATION_JSON 
     WSDATA empresa 		As String
 	WSDATA filial 		As String
 	WSDATA token    	As String
@@ -28,11 +28,11 @@ WSRESTFUL ZWSR017 DESCRIPTION "Integração Autoware XML - Carta Correção" FORMAT 
 
 	WSMETHOD POST ; 
 	        DESCRIPTION "XML de Carta Correção enviada por Autoware";
-	        WSSYNTAX "/ZWSR017"
+	        WSSYNTAX "/ZWSR027"
 END WSRESTFUL 
 
-   WSMETHOD POST                                                    WSSERVICE ZWSR017
-// WSMETHOD POST WSRECEIVE empresa, filial, token, cnpj, doc, serie WSSERVICE ZWSR017  // Retirado por erro de compilação - Cintia Araujo 02/04/2025 - INC0133368
+   WSMETHOD POST                                                    WSSERVICE ZWSR027
+// WSMETHOD POST WSRECEIVE empresa, filial, token, cnpj, doc, serie WSSERVICE ZWSR027  // Retirado por erro de compilação - Cintia Araujo 02/04/2025 - INC0133368
 
 	Local oJsonRet    := JsonObject():New()
     Local cJSON 	  := Self:GetContent()     // –> Pega a string do JSON
@@ -53,7 +53,7 @@ END WSRESTFUL
     // Se .T. ativa envio de XML da Carta de Correção
     Default lCCor     := .T.       
     
-    Conout("ZWSR017 - integracao XML de Carta Correção Autoware POST - Inicio "+DtoC(date())+" "+Time())
+    Conout("ZWSR027 - integracao XML de Carta Correção Autoware POST - Inicio "+DtoC(date())+" "+Time())
     ::SetContentType('application/json')
    
     // –> Deserializa a string JSON
@@ -151,7 +151,7 @@ END WSRESTFUL
         Break
 	EndIf*/
 
-    Conout("ZWSR017 - Integracao XML de Carta Correção NF Autoware POST - Final "+DtoC(date())+" "+Time())
+    Conout("ZWSR027 - Integracao XML de Carta Correção NF Autoware POST - Final "+DtoC(date())+" "+Time())
 
 	//Retorna empresa e filial original da abertura  - Cintia Araujo 02/04/2025 - INC0133368
 	cEmpAnt := _cAntEmp
