@@ -551,7 +551,7 @@ Static Function ValidTela()
 						lRet    := .F.	
 					ENDIF
 
-			Case nLayout == 5    // Layout Empresa Franco da Rocha (antiga Barueri):
+				Case nLayout == 5    // Layout Empresa Franco da Rocha (antiga Barueri):
 					If len(aLinha) == 13
 						cSeq     := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
 						cInvoice := IF (!EMPTY(aLinha[02]),aLinha[02]," ")
@@ -748,49 +748,52 @@ Static Function IntegraInv()
 Return
 
 
-//----------------------------------------------------------------------------------
-
+/*/{Protheus.doc} MontaWork1
+description Cria a estrutura da work area EW5
+@type function
+@version 1.00
+@author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
+@since 20/12/2018
+@history 13/06/2024, Cintia Araujo, GAP195
+/*/
 Static Function MontaWork1()
+	
 	Local aStrut1 := {}
 	Local nArea	  := Select()
 
 	If Select(cWKEW5) > 0
-		(cWKEW5)->(dbCloseArea())
+		(cWKEW5)->(DBCloseArea())
 	EndIf
 
-	dbselectArea("SX3")
-	dbsetOrder(1)
-	dbSeek("EW5")
+	DBselectArea("SX3")
+	SX3->(DBsetOrder(1))
+	SX3->(DBSeek("EW5"))
 
-	While !SX3->(Eof()) .And. SX3->X3_ARQUIVO == "EW5"
-		If !(SX3->X3_CAMPO $ "EW5_FILIAL")// .And. X3Uso(SX3->X3_USADO)
-			AADD(aStrut1, {X3_CAMPO, X3_TIPO, X3_TAMANHO, X3_DECIMAL})
+	While SX3->(!Eof()) .AND. SX3->X3_ARQUIVO == "EW5"
+		If !(SX3->X3_CAMPO $ "EW5_FILIAL")
+			aAdd(aStrut1, {X3_CAMPO, X3_TIPO, X3_TAMANHO, X3_DECIMAL})
 		EndIf
 		SX3->(DbSkip())
 	EndDo
 
 	// NCM e Ex para o layout de pecas
-	AADD(aStrut1, {"EW5_NCM"   , "C", TamSx3("B1_POSIPI" )[1], 0})
-	AADD(aStrut1, {"EW5_EXNCM" , "C", TamSx3("B1_EX_NCM" )[1], 0})
-	AADD(aStrut1, {"EW5_XNAVIO", "C", TamSx3("EW4_XNAVIO")[1], 0})
-	AADD(aStrut1, {"EW5_XHOUSE", "C", TamSx3("EW4_XHOUSE")[1], 0})
-	AADD(aStrut1, {"EW5_XCHAV2", "C", 100, 0})
+	aAdd(aStrut1, {"EW5_NCM"   , "C", TamSx3("B1_POSIPI" )[1], 0})
+	aAdd(aStrut1, {"EW5_EXNCM" , "C", TamSx3("B1_EX_NCM" )[1], 0})
+	aAdd(aStrut1, {"EW5_XNAVIO", "C", TamSx3("EW4_XNAVIO")[1], 0})
+	aAdd(aStrut1, {"EW5_XHOUSE", "C", TamSx3("EW4_XHOUSE")[1], 0})
+	aAdd(aStrut1, {"EW5_XCHAV2", "C", 100                    , 0})
 
-	//************* Inicio - Ajustes Referente ao GAP195 - Adicionado por Cintia Araujo em 13/06/24
 	oTempTable := FWTemporaryTable():New( cWKEW5 )
-	oTempTable:SetFields( aStrut1 )
-	oTempTable:AddIndex("indice1", {"EW5_INVOIC", "EW5_PO_NUM", "EW5_COD_I", "EW5_SI_NUM", "EW5_POSICA"}  )
-	oTempTable:AddIndex("indice2", {"EW5_INVOIC", "EW5_CC", "EW5_SI_NUM", "EW5_PO_NUM", "EW5_POSICA", "EW5_COD_I", "EW5_XCASE"} )
-	oTempTable:Create()
+		oTempTable:SetFields( aStrut1 )
+		oTempTable:AddIndex("indice1", {"EW5_INVOIC", "EW5_PO_NUM", "EW5_COD_I", "EW5_SI_NUM", "EW5_POSICA"}  )
+		oTempTable:AddIndex("indice2", {"EW5_INVOIC", "EW5_CC", "EW5_SI_NUM", "EW5_PO_NUM", "EW5_POSICA", "EW5_COD_I", "EW5_XCASE"} )
+		oTempTable:Create()
 
-	DbSelectArea(cWKEW5)
-	(cWKEW5)->(dbSetOrder(1))
-	//************* Fim - Ajustes Referente ao GAP195 - Adicionado por Cintia Araujo em 13/06/24
+	DBSelectArea(cWKEW5)
+	(cWKEW5)->(DBSetOrder(1))
 
-	dbSelectArea(nArea)
+	DBSelectArea(nArea)
 Return
-
-//----------------------------------------------------------------------------------
 
 
 //----------------------------------------------------------------------------------
@@ -1281,8 +1284,10 @@ Static Function LerDados(cINTCSV)
 					
 						IF SW3->W3_SEQ == 0
 					
-							nQtdEW5 := QtdEW5(SW3->W3_PO_NUM,SW3->W3_COD_I,SW3->W3_SI_NUM,SW3->W3_POSICAO)
-							nQtdSW3 := SW3->W3_QTDE-nQtdEW5
+							nQtdEW5   := QtdEW5(SW3->W3_PO_NUM,SW3->W3_COD_I,SW3->W3_SI_NUM,SW3->W3_POSICAO)
+							nQtdSW5   := fSaldoW5(SW3->W3_PO_NUM, SW3->W3_COD_I, SW3->W3_SEQ)
+							nQtdSaldo := iif(nQtdSW5 > 0, nQtdSW5, SW3->W3_QTDE)
+							nQtdSW3   := nQtdSaldo - nQtdEW5
 					
 							If nQtdSW3 > 0
 								nPos := aScan( aPO , { |x| x[1] ==  SW2->W2_PO_NUM+SW3->W3_COD_I } )
@@ -1371,8 +1376,7 @@ Static Function LerDados(cINTCSV)
 		nTotPro := 0
 		If nLayout == 5
 			For nI := 1 To Len(aAux)
-					
-				nTotPro += aAux[nI][2]
+				nTotPro      += aAux[nI][2]
 				nQuantTotSW3 += aAux[nI][2]
 			Next nI
 
@@ -2789,31 +2793,30 @@ Return cWhere
 
 User Function CMVEI01B
 
-	Local cArqTrb
-	Local abkRotina   := aRotina
-	Local cbkCadastro := cCadastro
+	Local   cArqTrb     := ""
+	Local   abkRotina   := aRotina
+	Local   cbkCadastro := cCadastro
 	
-	Private oBrowse
-	Private cCadastro  := 'Caixas da Invoice : '+Alltrim(EW4->EW4_INVOIC)
-	Private aRotina    := {}
-	Private aCampos	   := {}
-	Private aSeek      := {}
-	Private aDados     := {}
-	Private aValores   := {}
-	Private aFieFilter := {}
+	Private oBrowse     := Nil
+	Private cCadastro   := 'Caixas da Invoice : ' + Alltrim(EW4->EW4_INVOIC)
+	Private aRotina     := {}
+	Private aCampos	    := {}
+	Private aSeek       := {}
+	Private aDados      := {}
+	Private aValores    := {}
+	Private aFieFilter  := {}
 
 	AADD(aRotina, {"Visualizar" , "U_CMVEI01C"  , 0, 2, 0, .T. })
 
 	//Array contendo os campos da tabela tempor√°ria
-	AAdd(aCampos,{"TR_FILIAL","C" ,TamSx3('EW5_FILIAL')[01], 0})
-	AAdd(aCampos,{"TR_PO"  	 ,"C" ,TamSx3('EW5_PO_NUM')[01], 0})
-	AAdd(aCampos,{"TR_POS" 	 ,"C" ,TamSx3('EW5_POSICA')[01], 0})
-	//AAdd(aCampos,{"TR_SI"   ,"C" ,TamSx3('EW5_SI_NUM')[01], 0})
-	AAdd(aCampos,{"TR_COD"   ,"C" ,TamSx3('EW5_COD_I ')[01], 0})
-	AAdd(aCampos,{"TR_QTD"   ,"N" ,11, 3})
-	AAdd(aCampos,{"TR_LOTE"  ,"C" ,TamSx3('ZD_LOTE')[01], 0})
-	AAdd(aCampos,{"TR_CAIXA" ,"C" ,TamSx3('ZD_CAIXA')[01], 0})
-	AAdd(aCampos,{"TR_QTDE"  ,"N" ,11, 3})
+	AAdd(aCampos, {"TR_FILIAL", "C", TamSx3('EW5_FILIAL')[01], 0})
+	AAdd(aCampos, {"TR_PO"    , "C", TamSx3('EW5_PO_NUM')[01], 0})
+	AAdd(aCampos, {"TR_POS"   , "C", TamSx3('EW5_POSICA')[01], 0})
+	AAdd(aCampos, {"TR_COD"   , "C", TamSx3('EW5_COD_I ')[01], 0})
+	AAdd(aCampos, {"TR_QTD"   , "N", 11                      , 3})
+	AAdd(aCampos, {"TR_LOTE"  , "C", TamSx3('ZD_LOTE' )[01]  , 0})
+	AAdd(aCampos, {"TR_CAIXA" , "C", TamSx3('ZD_CAIXA')[01]  , 0})
+	AAdd(aCampos, {"TR_QTDE"  , "N", 11                      , 3})
 
 	//Antes de criar a tabela, verificar se a mesma ja foi aberta
 	If (Select("TRB") <> 0)
@@ -2825,14 +2828,15 @@ User Function CMVEI01B
 	cArqTrb   := CriaTrab(aCampos,.T.)
 
 	//Criar e abrir a tabela
-	dbUseArea(.T.,,cArqTrb,"TRB",Nil,.F.)
+	DBUseArea(.T.,,cArqTrb,"TRB",Nil,.F.)
+	
 
-	SZD->(dbSetOrder(1))
-	EW5->(dbSetOrder(1))
-	EW5->(dbSeek(EW4->EW4_FILIAL+EW4->EW4_INVOIC))
+	SZD->(DBSetOrder(1))
+	EW5->(DBSetOrder(1))
+	EW5->(DBSeek(EW4->EW4_FILIAL+EW4->EW4_INVOIC))
 
 	While !EW5->(Eof()) .And. EW4->EW4_FILIAL  ==  EW5->EW5_FILIAL .AND. EW4->EW4_INVOIC == EW5->EW5_INVOIC
-		SZD->(dbSeek(EW5->EW5_FILIAL+EW5->(EW5_INVOIC+EW5_CC+EW5_SI_NUM+EW5_PO_NUM+EW5_POSICA+EW5_COD_I)))
+		SZD->(DBSeek(EW5->EW5_FILIAL+EW5->(EW5_INVOIC+EW5_CC+EW5_SI_NUM+EW5_PO_NUM+EW5_POSICA+EW5_COD_I)))
 
 		While !SZD->(Eof()) .And. SZD->ZD_FILIAL  ==  EW5->EW5_FILIAL .AND.;
 				Alltrim(SZD->ZD_CHAVE) == Alltrim(EW5->(EW5_INVOIC+EW5_CC+EW5_SI_NUM+EW5_PO_NUM+EW5_POSICA+EW5_COD_I))
@@ -2857,21 +2861,20 @@ User Function CMVEI01B
 	TRB->(DbGoTop())
 
 	oBrowse := FWmBrowse():New()
-	oBrowse:SetAlias( "TRB" )
-	oBrowse:SetDescription( cCadastro )
-	oBrowse:SetTemporary(.T.)
-	oBrowse:SetUseFilter(.F.)
-	oBrowse:SetFilterDefault( "" )
-	oBrowse:DisableDetails()
-
-	oBrowse:SetColumns(MontaColunas("TR_PO"   ,"No. do P.O."  ,01,"@!",0,015,0))
-	oBrowse:SetColumns(MontaColunas("TR_POS"  ,"Posicao     " ,02,"@!",1,010,0))
-	oBrowse:SetColumns(MontaColunas("TR_COD"  ,"Codigo Item " ,04,"@!",1,020,0))
-	oBrowse:SetColumns(MontaColunas("TR_QTD"  ,"Qtde        " ,05,"@E 99999999.999",1,010,0))
-	oBrowse:SetColumns(MontaColunas("TR_LOTE" ,"Lote"	      ,06,"",1,010,0))
-	oBrowse:SetColumns(MontaColunas("TR_CAIXA","Caixa"        ,07,"@!",1,010,0))
-	oBrowse:SetColumns(MontaColunas("TR_QTDE" ,"Qtd Caixas"	  ,08,"@E 99999999.999",2,10,0))
-	oBrowse:Activate()
+		oBrowse:SetAlias("TRB")
+		oBrowse:SetDescription(cCadastro)
+		oBrowse:SetTemporary(.T.)
+		oBrowse:SetUseFilter(.F.)
+		oBrowse:SetFilterDefault("")
+		oBrowse:DisableDetails()
+		oBrowse:SetColumns(MontaColunas("TR_PO"   , "No. do P.O." , 01, "@!"             , 0, 015, 0))
+		oBrowse:SetColumns(MontaColunas("TR_POS"  , "Posicao     ", 02, "@!"             , 1, 010, 0))
+		oBrowse:SetColumns(MontaColunas("TR_COD"  , "Codigo Item ", 04, "@!"             , 1, 020, 0))
+		oBrowse:SetColumns(MontaColunas("TR_QTD"  , "Qtde        ", 05, "@E 99999999.999", 1, 010, 0))
+		oBrowse:SetColumns(MontaColunas("TR_LOTE" , "Lote"	      , 06, ""               , 1, 010, 0))
+		oBrowse:SetColumns(MontaColunas("TR_CAIXA", "Caixa"       , 07, "@!"             , 1, 010, 0))
+		oBrowse:SetColumns(MontaColunas("TR_QTDE" , "Qtd Caixas"  , 08, "@E 99999999.999", 2, 010, 0))
+		oBrowse:Activate()
 
 	If !Empty(cArqTrb)
 		Ferase(cArqTrb+GetDBExtension())
@@ -2884,13 +2887,7 @@ User Function CMVEI01B
 
 	aRotina   := abkRotina
 	cCadastro := cbkCadastro
-
 Return
-
-//----------------------------------------------------------------------------------
-
-
-//----------------------------------------------------------------------------------
 
 Static Function MontaColunas(cCampo,cTitulo,nArrData,cPicture,nAlign,nSize,nDecimal)
 	Local aColumn
@@ -2927,50 +2924,59 @@ User Function CMVEI01C
 
 Return
 
-//----------------------------------------------------------------------------------
-
-
-//----------------------------------------------------------------------------------
-
-Static Function QtdEW5(cPO,cProduto,cSI,cPosicao)
+/*/{Protheus.doc} QtdEW5
+Soma a EW5 para um determinado PO, Produto, SI e Posicao
+@type function
+@author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
+@since 20/12/2018
+@version 1.00
+@param cPO     , string, Numero do PO
+@param cProduto, string, Codigo do Produto
+@param cSI     , string, Numero do SI
+@param cPosicao, string, Posicao do Item no PO
+@history 09/01/2025, Luiz Alves Felizardo, Corrigido mÈtodo da pesquisa para melhorar desempenho
+@return numeric , Quantidade total na EW5
+/*/
+Static Function QtdEW5(cPO, cProduto, cSI, cPosicao)
 
 	Local cQ        := ""
 	Local aArea     := {GetArea()}
 	Local cAliasTrb := GetNextAlias()
 	Local nRet      := 0
 
-	cQ := " SELECT SUM(EW5_QTDE) EW5_QTDE "
-	cQ += " FROM "+retSQLName("EW5")+" EW5 "
+	cQ := " SELECT "
+	cQ += "    SUM(EW5.EW5_QTDE) EW5_QTDE "
+	cQ += " FROM "
+	cQ += "    " + RetSQLName("EW5") + " EW5 "
 	cQ += " WHERE "
-	cQ += " EW5_FILIAL = '"+xFilial("EW5")+"' "
-	cQ += " AND EW5_PO_NUM = '"+cPO+"' "
-	cQ += " AND EW5_COD_I = '"+cProduto+"' "
-	cQ += " AND EW5_SI_NUM = '"+cSI+"' "
-	cQ += " AND EW5_POSICA = '"+cPosicao+"' "
-	cQ += " AND EW5.D_E_L_E_T_ = ' ' "
+	cQ += "        EW5.EW5_FILIAL = '" + xFilial("EW5") + "' "
+	cQ += "    AND EW5.EW5_PO_NUM = '" + cPO            + "' "
+	cQ += "    AND EW5.EW5_COD_I  = '" + cProduto       + "' "
+	cQ += "    AND EW5.EW5_SI_NUM = '" + cSI            + "' "
+	cQ += "    AND EW5.EW5_POSICA = '" + cPosicao       + "' "
+	cQ += "    AND EW5.D_E_L_E_T_ = ' ' "
+	cQ := ChangeQuery(cQ)
 
-	dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQ),cAliasTrb,.T.,.T.)
+	MPSysOpenQuery(cQ, cAliasTrb)
 
-	While (cAliasTrb)->(!Eof())
+	If (cAliasTrb)->(!Eof())
 		nRet := (cAliasTrb)->EW5_QTDE
-		Exit
-	Enddo
+	EndIf
 
-	(cAliasTrb)->(dbCloseArea())
+	(cAliasTrb)->(DBCloseArea())
 
 	aEval(aArea,{|x| RestArea(x)})
 
 Return(nRet)
 
-//----------------------------------------------------------------------------------
 /*/{Protheus.doc} CMVEI01D
-Exemplo de programa MVC sem uso de dicionario de dados
+description Exemplo de programa MVC sem uso de dicionario de dados
+@type function
+@version 1.00
 @author Juliane Venteu
 @since 04/04/2017
 /*/
-//----------------------------------------------------------------------------------
-
-User Function CMVEI01D
+User Function CMVEI01D()
 
 	Local aCampos	:= {}
 
@@ -3029,11 +3035,6 @@ User Function CMVEI01D
 	FWExecView("Titulo","CMVEI01D",4,,{|| .T.})
 
 Return
-
-//----------------------------------------------------------------------------------
-
-
-//----------------------------------------------------------------------------------
 
 Static Function ModelDef()
 
@@ -3578,3 +3579,41 @@ Static Function ProcessaLock() //Verificar se o a chave esta lockada e libera no
 Return
 //Fim dos ajustes Referente ao GAP081 ----------------------------------------------------
 
+/*/{Protheus.doc} fSaldoW5
+Soma o saldo do item na tabela SW5
+@type function
+@version 1.00
+@author Luiz Alves Felizardo
+@since 09/01/2026
+@param cPO     , character, Numero da PO
+@param cProduto, character, Produto
+@param cSeq    , character, Sequencia da PO
+@return numeric, Saldo da SW5
+/*/
+Static Function fSaldoW5(cPO, cProduto, cSeq)
+
+	Local nRet    := 0
+	Local cQuery  := ""
+	Local cAliQry := ""
+
+	cQuery := " SELECT "
+	cQuery += "    SUM(SW5.W5_SALDO_Q) W5_SALDO_Q "
+	cQuery += " FROM "
+	cQuery += "    " + RetSQLName("SW5") + " SW5 "
+	cQuery += " WHERE "
+	cQuery += "        SW5.W5_FILIAL  = '" + xFilial("SW5") + "' "
+	cQuery += "    AND SW5.W5_PO_NUM  = '" + cPO            + "' "
+	cQuery += "    AND SW5.W5_COD_I   = '" + cProduto       + "' "
+	cQuery += "    AND SW5.W5_SEQ     = '" + cSeq           + "' "
+	cQuery += "    AND SW5.D_E_L_E_T_ = ' ' "
+	cQuery := ChangeQuery(cQuery)
+
+	cAliQry := MPSysOpenQuery(cQuery, cAliasTrb)
+
+	If (cAliasTrb)->(!Eof())
+		nRet := (cAliasTrb)->W5_SALDO_Q
+	EndIf
+
+	(cAliasTrb)->(DBCloseArea())
+
+Return nRet
