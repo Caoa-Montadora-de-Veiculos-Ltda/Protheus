@@ -191,18 +191,19 @@ Local qryNF   := ' '
     _cQuery += " ON VS1.VS1_CLIFAT  = A1.A1_COD "
     _cQuery += " AND VS1.VS1_LOJA   = A1.A1_LOJA"
     _cQuery += " AND A1.D_E_L_E_T_  =   ' '     "
-	_cQuery += "WHERE VS1.D_E_L_E_T_  = ' '     "                  + CRLF
-    _cQuery += "   AND VS1.VS1_FILIAL = '" + xfilial("VS1") + "'"  + CRLF
-	_cQuery += "   AND VS1.VS1_NUMNFI = '" + _cDoc          + "'"  + CRLF
-	_cQuery += "   AND VS1.VS1_SERNFI = '" + _cSerie        + "'"  + CRLF
-	_cQuery += "   AND F2.F2_CLIENTE  = VS1.VS1_CLIFAT   "         + CRLF
-	_cQuery += "   AND F2.F2_LOJA     = VS1.VS1_LOJA     "         + CRLF
-    _cQuery += "   AND F2.F2_DOC      = VS1.VS1_NUMNFI   "         + CRLF
-    _cQuery += "   AND F2.F2_SERIE    = VS1.VS1_SERNFI   "         + CRLF
-	_cQuery += "   AND F2_CHVNFE      <> ' '       "               + CRLF
-	_cQuery += "   AND F2_FIMP        = 'S'        "               + CRLF
- 	_cQuery += "   AND F2.D_E_L_E_T_ = ' '         "               + CRLF 
-	_cQuery += "  ORDER BY F2.F2_EMISSAO desc      "               + CRLF
+	_cQuery += "WHERE VS1.D_E_L_E_T_  = ' '     "                   + CRLF
+    _cQuery += "   AND VS1.VS1_FILIAL = '" + xfilial("VS1") + "'"   + CRLF
+	_cQuery += "   AND VS1.VS1_NUMNFI = '" + _cDoc          + "'"   + CRLF
+	_cQuery += "   AND VS1.VS1_SERNFI = '" + _cSerie        + "'"   + CRLF
+	_cQuery += "   AND F2.F2_CLIENTE  = VS1.VS1_CLIFAT   "          + CRLF
+	_cQuery += "   AND F2.F2_LOJA     = VS1.VS1_LOJA     "          + CRLF
+    _cQuery += "   AND F2.F2_DOC      = VS1.VS1_NUMNFI   "          + CRLF
+    _cQuery += "   AND F2.F2_SERIE    = VS1.VS1_SERNFI   "          + CRLF
+	_cQuery += "   AND F2_CHVNFE      <> ' '       "                + CRLF
+	_cQuery += "   AND F2_FIMP        = 'S'        "                + CRLF
+	_cQuery += "   AND F2_IDCCE       <> ' '       "                + CRLF
+ 	_cQuery += "   AND F2.D_E_L_E_T_ = ' '         "                + CRLF 
+	_cQuery += "  ORDER BY F2_IDCCE desc      "                     + CRLF
 	_cQuery := ChangeQuery(_cQuery)
 	dbUseArea(.T.,"TOPCONN",TcGenQry(,,_cQuery),qryNF,.T.,.T.)
      

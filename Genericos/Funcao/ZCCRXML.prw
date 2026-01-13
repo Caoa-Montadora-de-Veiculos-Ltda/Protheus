@@ -156,17 +156,23 @@ Busca o XML no WebService de Carta de Correção
 @see (links_or_references)
 /*/
 Static Function ZCCARTAXML(oWebServ)
-Local oWsRet	as Object
-Local cXmlRet	as Character
-Local cXmlRet64 as Character
-Local nI		as Numeric
-Local cErro     := ""
-Local cAviso    := ""
-Local cDestino  := "C:\TEMP\"
-Local nTot      := 0
-Local xXML      := .F.
-Local lPDFCust  := existBlock("CCEPDF")
-Local lShowReg  := !isBlind()    //  FWIsInCallStack("Processa") .and. !isBlind()
+Local oWsRet	        as Object
+Local cXmlRet	:= ""   as Character
+Local cXmlRet64 := ""   as Character
+Local nI		        as Numeric
+Local cErro     := ""   As Character
+Local cAviso    := ""   As Character
+Local cIdCCe    := ""   As Character
+//Local cDestino  := "C:\TEMP\"
+Local nTot      := 0    as Numeric
+Local cPDF      := ""   as Character
+Local cXml      := ""   as Character
+
+Local xPDF        
+Local xXML      
+
+//Local lPDFCust  := existBlock("CCEPDF")
+//Local lShowReg  := !isBlind()    //  FWIsInCallStack("Processa") .and. !isBlind()
 
 private oCCe        := nil
 private oRetorno    := nil
@@ -222,7 +228,8 @@ private oXmlExp     := nil
                 freeobj(oXmlExp)
                 oXmlExp := nil
             next
-          
+            cXmlRet := cXml
+
             freeobj(oRetorno)
             oRetorno := nil
 
@@ -248,7 +255,7 @@ private oXmlExp     := nil
     FreeObj(oWebServ)
 
 //Return cXmlRet64
-Return cXml
+Return cXmlRet
 
 
 //-----------------------------------------------------------------------
@@ -274,10 +281,10 @@ local cPDF          := ""
 local cXml          := ""
 local cIdCCe        := ""
 local cNFes         := ""
-local cErro         := ""
+//local cErro         := ""
 local cDocOk        := ""
 local cDocErro      := ""
-local cAviso        := ""
+//local cAviso        := ""
 local cURL          := PadR(GetNewPar("MV_SPEDURL","http://"),250)
 local nI            := 0
 local nTot          := 0
