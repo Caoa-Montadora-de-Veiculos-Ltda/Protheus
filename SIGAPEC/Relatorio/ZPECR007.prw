@@ -34,6 +34,7 @@ Private dDataF      := Date()
 Private cMarca      := SPACE(08)
 Private cPickI      := SPACE(08)
 Private cPickF      := SPACE(08)
+Private cCliente    := Space(TamSx3("A1_COD")[1])
 Private aRetP       := {}
 Private cAliasQry	:= GetNextAlias()
 Private oReport, oSection1          // objeto que contem o relatorio
@@ -58,16 +59,17 @@ If Len(_aOndaRel) > 0
 
 Endif
 
-aAdd( aPergs , { 1, "Onda  .....: "       , cCodigo ,"@!" ,    , "" , '.T.' , 120 , .F. } ) // aRetP[01]
-aadd( aPergs , { 1, "Data Inicial...: "   , dDataI  ,"@D" ,    , "" , ""    , 120 , .F. } ) // aRetP[02]
-aadd( aPergs , { 1, "Data Final.....: "   , dDataF  ,"@D" ,    , "" , ""    , 120 , .T. } ) // aRetP[03]
-aAdd( aPergs , { 9, "Marca.....:"         , 200     ,40   , .T. } )                         // aRetP[04]
-aAdd( aPergs , { 5, "HYU - Hyundai"       , .T.     ,90   , "" ,.F. } )                     // aRetP[05]
-aAdd( aPergs , { 5, "CHE - Chery"         , .T.     ,90   , "" ,.F. } )                     // aRetP[06]
-aAdd( aPergs , { 5, "SBR - Subaru"        , .T.     ,90   , "" ,.F. } )                     // aRetP[07]
-aAdd( aPergs , { 5, "CGN - Changan"       , .T.     ,90   , "" ,.F. } )                     // aRetP[08]    // GAP521 - Incluir Changan
-aadd( aPergs , { 1, "Pick Inicial.....: " , cPickI  ,"@!" ,    , "" , ""    , 120 , .F. } ) // aRetP[09]
-aadd( aPergs , { 1, "Pick Final.....: "   , cPickF  ,"@!" ,    , "" , ""    , 120 , .T. } ) // aRetP[10]
+aAdd( aPergs , { 1, "Onda  .....: "       , cCodigo  , "@!" ,       , ""    , '.T.' , 120 , .F. } ) // aRetP[01]
+aadd( aPergs , { 1, "Data Inicial...: "   , dDataI   , "@D" ,       , ""    , ""    , 120 , .F. } ) // aRetP[02]
+aadd( aPergs , { 1, "Data Final.....: "   , dDataF   , "@D" ,       , ""    , ""    , 120 , .T. } ) // aRetP[03]
+aAdd( aPergs , { 9, "Marca.....:"         , 200      , 40   , .T. } )                               // aRetP[04]
+//aAdd( aPergs , { 5, "HYU - Hyundai"       , .T.      , 90   , ""    ,.F. } )                        // 
+aAdd( aPergs , { 5, "CHE - Chery"         , .T.      , 90   , ""    ,.F. } )                        // aRetP[05]
+aAdd( aPergs , { 5, "SBR - Subaru"        , .T.      , 90   , ""    ,.F. } )                        // aRetP[06]
+aAdd( aPergs , { 5, "CGN - Changan"       , .T.      , 90   , ""    ,.F. } )                        // aRetP[07]    // GAP521 - Incluir Changan
+aadd( aPergs , { 1, "Pick Inicial.....: " , cPickI   , "@!" ,       , ""    , ""    , 120 , .F. } ) // aRetP[08]
+aadd( aPergs , { 1, "Pick Final.....: "   , cPickF   , "@!" ,       , ""    , ""    , 120 , .T. } ) // aRetP[09]
+aAdd( aPergs , { 1, OemToAnsi("Cliente")  , cCliente , "@!"	, ".T."	, "SA1"	, ".T."	, 006 , .F.	} ) // aRetP[10]    // GAP521 - Incluir Cliente
 
 If ParamBox(aPergs, "Parâmetros p/ Relatório", aRetP, , , , , , , , ,.F.) 
 
@@ -173,7 +175,7 @@ Local _cQ       := ""
 Local cInQry    := ""
 
 //oSection1:BeginQuery()
-If aRetP[05]
+/*If aRetP[05]
 
     if !Empty(cInQry)
 
@@ -183,9 +185,9 @@ If aRetP[05]
 
     cInQry += "'HYU'" 
 
-EndIf
+EndIf*/
 
-If aRetP[06]
+If aRetP[05]
 
     if !Empty(cInQry)
 
@@ -197,7 +199,7 @@ If aRetP[06]
 
 EndIf
 
-If aRetP[07]
+If aRetP[06]
 
     if !Empty(cInQry)
 
@@ -209,7 +211,7 @@ If aRetP[07]
 
 EndIf
 
-If aRetP[08] // GAP521 - Incluir Changan
+If aRetP[07] // GAP521 - Incluir Changan
 
     if !Empty(cInQry)
 
@@ -254,12 +256,12 @@ _cQ += "		    WHEN (VS1LEG.VS1_STATUS IN ('4','F'))					THEN 'SEPARAÇÃO'"       
 _cQ += "		    WHEN (VS1LEG.VS1_STATUS = 'C')							THEN 'CANCELADO'"                                                                       + CRLF
 _cQ += "		 END AS STATUS_ITEM "                                                                                                                               + CRLF
 _cQ += "        , CASE "                                                                                                                                            + CRLF // GAP521
-_cQ += "            WHEN SZK.ZK_STATUS = 'A' THEN 'ABERTO' "                                                                                                        + CRLF // GAP521
-_cQ += "            WHEN SZK.ZK_STATUS = 'E' THEN 'ENVIADO' "                                                                                                       + CRLF // GAP521
-_cQ += "            WHEN SZK.ZK_STATUS = 'F' THEN 'FATURADO' "                                                                                                      + CRLF // GAP521
-_cQ += "            WHEN SZK.ZK_STATUS = 'C' THEN 'CANCELADO' "                                                                                                     + CRLF // GAP521
-_cQ += "            WHEN SZK.ZK_STATUS = 'B' THEN 'BLOQUEADO' "                                                                                                     + CRLF // GAP521
-_cQ += "            WHEN SZK.ZK_STATUS = 'R' THEN 'REPROCESSADO' "                                                                                                  + CRLF // GAP521
+_cQ += "            WHEN SZK.ZK_STATUS = 'C'    THEN 'CANCELADO' "                                                                                                  + CRLF // GAP521
+_cQ += "            WHEN SZK.ZK_STATUS = 'B'    THEN 'BLOQUEADO' "                                                                                                  + CRLF // GAP521
+_cQ += "            WHEN SZK.ZK_STATUS = 'D'    THEN 'DIVERGENCIA WIS' "                                                                                            + CRLF // GAP521
+_cQ += "            WHEN SZK.ZK_STATUS = 'F'    THEN 'FATURADO' "                                                                                                   + CRLF // GAP521
+_cQ += "            WHEN SZK.ZK_STATUS NOT IN ('B','C','F','D') AND SZK.ZK_STREG <> ' ' THEN 'A FATURAR' "                                                          + CRLF // GAP521
+_cQ += "            WHEN SZK.ZK_STATUS NOT IN ('B','C','F','D') AND SZK.ZK_STREG = ' '  THEN 'EM SEPARACAO' "                                                       + CRLF // GAP521
 _cQ += "          END AS STATUS_ATUAL "                                                                                                                             + CRLF // GAP521
 _cQ += "        , SZK.ZK_NF AS NF "                                                                                                                                 + CRLF // GAP521
 _cQ += "        , SZK.ZK_SERIE AS SERIE "                                                                                                                           + CRLF // GAP521
@@ -307,9 +309,12 @@ If aRetP[01] <> Space(08)
     _cQ += "		AND VS3LEG.VS3_XAGLU IN "+ FormatIn(aRetP[01],";")                                                                                              + CRLF
 endif
 _cQ += "		AND VS1LEG.VS1_XDTAGL BETWEEN '" + DTOS(aRetP[02]) + "' AND '" + DTOS(aRetP[03]) + "'"                                                              + CRLF
-_cQ += "		AND ( VS1LEG.VS1_XPICKI != ' ' AND VS1LEG.VS1_XPICKI BETWEEN '" + aRetP[09] + "' AND '" + aRetP[10] + "' ) "                                        + CRLF
+_cQ += "		AND ( VS1LEG.VS1_XPICKI != ' ' AND VS1LEG.VS1_XPICKI BETWEEN '" + aRetP[08] + "' AND '" + aRetP[09] + "' ) "                                        + CRLF
 If !Empty(cInQry)
     _cQ += "		AND VS1LEG.VS1_XMARCA IN (" + cInQry + ") "                                                                                                     + CRLF
+EndIf
+If !Empty(aRetP[10]) // GAP521 - Incluir Cliente
+    _cQ += "		AND SA1.A1_COD = '" + aRetP[10] + "' "                                                                                                          + CRLF
 EndIf
 _cQ += "ORDER BY ONDA, PICKING, ORCAMENTO"                                                                                                                          + CRLF
 
