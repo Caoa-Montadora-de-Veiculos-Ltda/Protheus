@@ -5,7 +5,7 @@ Static nNumInte := 0
 Static aStIten  := {} 
 
 /*/{Protheus.doc} CMVEIC01
-description Inclusão de botoes adicionais na rotina EIVEV100
+Inclusão de botoes adicionais na rotina EIVEV100
 @type function
 @version 1.00
 @author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
@@ -26,7 +26,7 @@ User Function CMVEIC01()
 Return
 
 /*/{Protheus.doc} CMVEI01A
-description Importa Invoice Antecipada via arquivo CSV/TXT
+Importa Invoice Antecipada via arquivo CSV/TXT
 @type function
 @version 1.00
 @author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
@@ -172,7 +172,7 @@ User Function CMVEI01A()
 Return
 
 /*/{Protheus.doc} ValidTela
-description Validacao de todas as informacoes do CSV
+Validacao de todas as informacoes do CSV
 @type function
 @version 1.00
 @author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
@@ -281,7 +281,7 @@ Static Function ValidTela()
 		aLinha   := StrTokArr(cLinhaIT, ";")
 		nQtdCol  := Len(aLinha)
 
-		If nQtdCol > 0 .AND. (nQtdCol >= 10 .AND. nQtdCol <= 12) //Layout CKD, CBU Chery, CBU Subaru e Pecas
+		If nQtdCol > 0 .AND. (nQtdCol >= 10 .AND. nQtdCol <= 13) //Layout CKD, CBU Chery, CBU Subaru e Pecas
 			Do Case
 				Case nLayout == 1 // Layout CKD - Atrela aLinha nas variaveis e valida as variaveis
 					If len(aLinha) == 12
@@ -649,12 +649,12 @@ Static Function ValidTela()
 Return lRet
 
 /*/{Protheus.doc} IntegraInv
-description Validacao de todas as informacoes do CSV
+Validacao de todas as informacoes do CSV
 @type function
 @version 1.00
 @author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
 @since 20/12/2018
-@history 00/00/0000, indefinido, GAP081
+@history 00/00/0000, Sem nome, GAP081 - Alteracao para evitar que dois processos de importacao sejam executados ao mesmo tempo
 /*/
 Static Function IntegraInv()
 	
@@ -749,7 +749,7 @@ Return
 
 
 /*/{Protheus.doc} MontaWork1
-description Cria a estrutura da work area EW5
+Cria a estrutura da work area EW5
 @type function
 @version 1.00
 @author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
@@ -1316,7 +1316,6 @@ Static Function LerDados(cINTCSV)
 					Else
 						lSeekSW3	:= .T.
 					EndIf
-				
 				EndIf
 			Else
 				lSeekSW3	:= .T.
@@ -1846,7 +1845,7 @@ Static Function CMV01ValCapa() // Valida capa para layouts <> 1 E <> 5
 Return lRet
 
 /*/{Protheus.doc} CMV01GravaInv
-descriptionGravação da tabela EW5
+Gravação da tabela EW5
 @type function
 @version 1.00
 @author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
@@ -2930,10 +2929,10 @@ Soma a EW5 para um determinado PO, Produto, SI e Posicao
 @author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
 @since 20/12/2018
 @version 1.00
-@param cPO     , string, Numero do PO
-@param cProduto, string, Codigo do Produto
-@param cSI     , string, Numero do SI
-@param cPosicao, string, Posicao do Item no PO
+@param cPO     , character, Numero do PO
+@param cProduto, character, Codigo do Produto
+@param cSI     , character, Numero do SI
+@param cPosicao, character, Posicao do Item no PO
 @history 09/01/2025, Luiz Alves Felizardo, Corrigido método da pesquisa para melhorar desempenho
 @return numeric , Quantidade total na EW5
 /*/
@@ -2970,7 +2969,7 @@ Static Function QtdEW5(cPO, cProduto, cSI, cPosicao)
 Return(nRet)
 
 /*/{Protheus.doc} CMVEI01D
-description Exemplo de programa MVC sem uso de dicionario de dados
+Exemplo de programa MVC sem uso de dicionario de dados
 @type function
 @version 1.00
 @author Juliane Venteu
@@ -3370,7 +3369,7 @@ Return
 	Função para validar a quantidade de cada item encontrada no arquivo com a 
 	quantidade cadastrada no Protheus.
 
-	@type  Static Function
+	@type  Function
 	@author Reinaldo Rabelo
 	@since 06/06/2022
 	@version 1.0
@@ -3425,7 +3424,7 @@ Return nRet
 	Função para validar a quantidade de cada item encontrada no arquivo com a 
 	quantidade cadastrada no Protheus.
 
-	@type  Static Function
+	@type  Function
 	@author Reinaldo Rabelo
 	@since 06/06/2022
 	@version 1.0
@@ -3604,7 +3603,6 @@ Static Function fSaldoW5(cPO, cProduto, cSeq)
 	cQuery += "        SW5.W5_FILIAL  = '" + xFilial("SW5") + "' "
 	cQuery += "    AND SW5.W5_PO_NUM  = '" + cPO            + "' "
 	cQuery += "    AND SW5.W5_COD_I   = '" + cProduto       + "' "
-	cQuery += "    AND SW5.W5_SEQ     = '" + cSeq           + "' "
 	cQuery += "    AND SW5.D_E_L_E_T_ = ' ' "
 	cQuery := ChangeQuery(cQuery)
 
