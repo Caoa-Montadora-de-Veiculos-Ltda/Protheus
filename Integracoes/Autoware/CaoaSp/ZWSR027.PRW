@@ -229,7 +229,8 @@ Local qryNF   := ' '
 
 		If Empty(cXmlNf)
 //          cXmlNf:= fConsXml((qryNF)->F2_DOC, (qryNF)->F2_SERIE, (qryNF)->F2_EMISSAO, (qryNF)->A1_CGC)
-            cXmlNf:= U_ZCCRXML((qryNF)->F2_DOC, (qryNF)->F2_SERIE,lCCor)
+            ZEnvCarta(_cAlias, _nRegSF2, 0, _cTexto)
+            cXmlNf:= U_ZCCRXML((qryNF)->F2_DOC, (qryNF)->F2_SERIE, (qryNF)->RECF2, lCCor)
 		EndIF
 
         //U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim((qryNF)->F2_DOC+(qryNF)->F2_SERIE) ,'0',cSoap ,(qryNF)->RECF2)

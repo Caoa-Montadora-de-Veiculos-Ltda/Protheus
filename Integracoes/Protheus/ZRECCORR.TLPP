@@ -408,7 +408,7 @@ Begin Sequence
 		oWS:cHORAVERAOCCE	:= "2"
 		oWS:cHORARIOCCE		:= "2"
 		oWS:_URL       		:= AllTrim(cURL)+"/SpedCfgNfe.apw"
-		aCfgCCe := getCfgCCe(@cError, cIdEnt)
+		aCfgCCe 			:= getCfgCCe(@cError, cIdEnt)
 		//lOk:= empty(cError)
 		If !Empty(cError)
 			U_ZRETMsgJson("carta","Problemas nao conseguiu conexão para envio Carta de Correcao"  )
@@ -841,6 +841,12 @@ Default _cEmpFil	:= ""
 Return Nil
 
 
+/*
+User Function ZENVCCF2(_cAlias, _nRegSF2, 0, _cTexto)
+Local _lRet		As Logical
+	_lRet := ZEnvCarta(_cAlias, _nRegSF2, 0, _cTexto)
+Return _lRet
+*/
 
 /*/{Protheus.doc} ZRESTCCOMsg
 //Carrega Numero do Erro para retorno
@@ -860,9 +866,6 @@ Layout que será recebido da Autoware:
 /*/
 
 
-
-
-
 Static Function ZPRCTeste()
 Local _cNota 	:= "000627089"								As Character
 Local _cSerie	:= "5  "									As Character
@@ -873,3 +876,7 @@ ZRECCORLNF(_cNota, _cSerie, @_nRegSF2)
 ZMNTCARTA( _nRegSF2, _cTexto  )
 
 Return Nil
+
+
+
+

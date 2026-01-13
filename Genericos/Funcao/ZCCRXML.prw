@@ -12,22 +12,29 @@ Funcao generica de consulta XML no TSS e TOTVSColoboracao
 @Obs Validador XML https://jsonformatter.org/xml-validator
 /*/
 
-User Function ZCCRXML(cDocumento, cSerie, lCCor)
+User Function ZCCRXML(cDocumento, cSerie, _nRegSF2, lCCor)
 Local cIdEnt    := ''                   As Character
 Local XmlNf     := ''                   As Character
 Local cError    := ''                   As Character
 Local _lJob		:= IsBlind()            As Logical 
-   
-Default lNfSaida   := .T.       // .T. = Saida - .F. = Entrada
-Default cDocumento := ''    
-Default cSerie     := ''    
+Local  lNfSaida := .T.              // .T. = Saida - .F. = Entrada
+
+Default cDocumento  := ''    
+Default cSerie      := ''    
+Default _nRegSF2    := 0
+Default lCCor       := .F.       // .T. = Carta de Correção - .F. = NF-e
 
 Begin Sequence 
     isConnTSS(@cError)
     If !Empty(cError)
         cError := "Conexão com TSS falhou "+cError
         Break 
-    Endif     
+    Endif    
+    If _nRegSF2 > 0
+        DbSelectArea("SF2")
+        SF2->(DbGoTo(_nRegSF2))
+        lNfSaida := Iif(SF2->F2_TIPO == "S", .T., .F.)       
+    Endif  
 	cIdEnt := getCfgEntidade(@cError)
     If !Empty(cError)
         cError := "ID Entrada falhou "+cError
@@ -39,9 +46,9 @@ Begin Sequence
         EndIF  
     EndIf
 End Sequence 
-    If _lJob .And. !Empty(cError)
-    	FWAlertError(cError, "ERROR")
-    Endif 
+If _lJob .And. !Empty(cError)
+    //FWAlertError(cError, "ERROR")
+Endif 
     
 Return(XmlNf)
 
@@ -106,20 +113,21 @@ Local cXmlRet	        As Character
 Private cVersao	        As Character
 
     DbSelectArea("SF2")
-    SF2->(DbSeek( xFilial("SF2") + cDocumento + cSerie ))
+    //SF2->(DbSeek( xFilial("SF2") + cDocumento + cSerie ))
 
     cURL := PadR(GetMv('MV_SPEDURL'), 250)
 
     oWebServ := WsSpedCfgNFe():New()
     oWebServ:cUSERTOKEN := 'TOTVS'
     oWebServ:cID_ENT    := GetCfgEntidade() 
-    oWebServ:cVersao    := '0.00'
+    //oWebServ:cVersao    := ''
     oWebServ:_URL       := AllTrim(cURL) + '/SPEDCFGNFe.apw'
 
-    //If(ExecWsRet(oWebServ, 'CFGVersao'))
-    //    cVersao := oWebServ:cCfgVersaoResult
-    cVersao := '1.00' 
-    //EndIf
+    If(ExecWsRet(oWebServ, 'CFGVersao'))
+        cVersao := oWebServ:cCfgVersaoResult
+    Else 
+        cVersao := '1.00' 
+    EndIf
 
     FreeObj(oWebServ)
 
@@ -128,14 +136,15 @@ Private cVersao	        As Character
     oWebServ:cID_ENT			:= GetCfgEntidade() 
     oWebServ:_URL				:= AllTrim(cURL) + '/NFeSBRA.apw'
     oWebServ:cTipo              := "1"   //para o metodo TSS: 0 - Todos (XML e PDF) / 1 - XML / 2 - PDF
-    oWebServ:cIdInicial			:= SF2->F2_SERIE + SF2->F2_DOC
-    oWebServ:cIdFinal			:= SF2->F2_SERIE + SF2->F2_DOC
-    oWebServ:dDataDe			:= SF2->F2_EMISSAO
-    oWebServ:dDataAte			:= SF2->F2_EMISSAO
-    oWebServ:cCNPJDESTInicial	:= Posicione('SA1', 1, xFilial('SA1') + SF2->F2_CLIENTE + SF2->F2_LOJA, 'A1_CGC')
-    oWebServ:cCNPJDESTFinal		:= Posicione('SA1', 1, xFilial('SA1') + SF2->F2_CLIENTE + SF2->F2_LOJA, 'A1_CGC')
-    oWebServ:CCHVINICIAL		:= Substr(SF2->F2_IDCCE,9,44)+"01"
-    oWebServ:CCHVFINAL			:= Substr(SF2->F2_IDCCE,9,44)+"01" 
+    //oWebServ:cIdInicial			:= SF2->F2_SERIE + SF2->F2_DOC
+    //oWebServ:cIdFinal			:= SF2->F2_SERIE + SF2->F2_DOC
+    //oWebServ:dDataDe			:= SF2->F2_EMISSAO
+    //oWebServ:dDataAte			:= SF2->F2_EMISSAO
+    //oWebServ:cCNPJDESTInicial	:= Posicione('SA1', 1, FWxFilial('SA1') + SF2->F2_CLIENTE + SF2->F2_LOJA, 'A1_CGC')
+    //oWebServ:cCNPJDESTFinal		:= Posicione('SA1', 1, FWxFilial('SA1') + SF2->F2_CLIENTE + SF2->F2_LOJA, 'A1_CGC')
+    //oWebServ:CCHVINICIAL		:= Substr(SF2->F2_IDCCE,9,44)+"01"
+    //oWebServ:CCHVFINAL			:= Substr(SF2->F2_IDCCE,9,44)+"01" 
+    oWebServ:CCHVNFE            := SF2->F2_CHVNFE
     oWebServ:nDiasparaExclusao	:= 0
 
     cXmlRet	:= ZCCARTAXML(oWebServ)
