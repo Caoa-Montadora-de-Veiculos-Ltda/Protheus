@@ -70,7 +70,7 @@ WSSTRUCT PedidoVenda
 	WSDATA PedItem  	AS ARRAY OF	ItemPedido
 END WSSTRUCT
 
-WSSERVICE CMVAUT01 DESCRIPTION "WebServices de Integrao Pedido Atacado Autoware"
+WSSERVICE CMVAUT01 DESCRIPTION "WebServices de Integracao Pedido Atacado Autoware"
 	WSDATA aDadosPed	As PedidoVenda
 	WSDATA aRetorno		As RetPedido
 	WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO	DESCRIPTION "Inclui um Pedido de Atacado"

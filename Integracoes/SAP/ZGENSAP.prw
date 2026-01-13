@@ -609,10 +609,14 @@ Local cAliasTrb := GetNextAlias()
 Local cPref     := ""
 
 
-IF AllTrim(FWCodEmp()) = '2010' 
+/*IF AllTrim(FWCodEmp()) = '2010' 
 	_cFilial := '2010022001'
 ELSEIF AllTrim(FWCodEmp()) = '2020' 
 	_cFilial := '2020012001'
+ENDIF*/
+
+IF AllTrim(FWCodFil()) $ '2010022001|2010033001' //CM - ANAPOLIS MATRIZ e CM - FRANCO DA ROCHA
+	_cFilial := AllTrim(FWCodFil()) 
 ENDIF
 
 
