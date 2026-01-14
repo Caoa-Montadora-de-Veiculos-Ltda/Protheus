@@ -42,8 +42,8 @@ WSMETHOD IncLancto WSRECEIVE WSDADOS WSSEND WSRETORNO WSSERVICE ZSAPF007
 	
 	Local bError 	:= ErrorBlock( { |oError| MyError( oError ) } )
 	Local aRetorno	:= {}
-	Local _cEmpresa := "02"
-	Local cxFilial	:= "2020012001"
+	Local _cEmpresa := "01"
+	Local cxFilial	:= "2010033001"
 	Private _cFilAtu	:= ::WSDADOS:cabecalho:FilialProtheus
 
 	BEGIN SEQUENCE
