@@ -42,7 +42,7 @@ Private _cCusto   := space(11)
 Private _cLocal   := space(03)
 Private _cLocliz  := space(15)
 Private _cOperac  := space(02)
-Private _cPerg    := "ZFATF005  "
+Private _cPerg    := If ( AllTrim(FWCodFil()) $ _cGrpPec, "ZFATF0051  ", "ZFATF005   ")
 Private _cTes     := space(03)
 Private _nPosCC   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CC' })
 Private _nPosCL   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CLVL' })
