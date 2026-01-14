@@ -45,7 +45,6 @@ Private _cCLVL    := space(11)
 Private _cItemcta := space(11)
 Private _cLocliz  := space(15)
 
-
 dbSelectArea( "SX1" )
 SX1->(dbSetOrder( 1 ))
 If !( DbSeek( _cPerg + '01'))
@@ -108,10 +107,12 @@ IF _cTipo <> 'SV' .AND. _cGrupo <> 'VEIA'
         zUpdCampo("C6_PRCVEN"	,_nPrcUnit		,n )		
     Endif
 
-    IF !Empty(_cLocliz) 
-        aCols[n][_nPosLiz] := _cLocliz
-        zUpdCampo("C6_LOCALIZ"	,_cLocliz		,n )		
-    EndIf  
+    If (!AllTrim(FWCodFil()) $ _cGrpPec)
+        IF !Empty(_cLocliz) 
+            aCols[n][_nPosLiz] := _cLocliz
+            zUpdCampo("C6_LOCALIZ"	,_cLocliz		,n )		
+        EndIf   
+    EndiF
 
     IF !Empty(_cOperac)    
         aCols[n][_nPosOper] := _cOperac
