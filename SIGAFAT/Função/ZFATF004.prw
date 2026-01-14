@@ -34,8 +34,9 @@ Local _nPosCC     := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CC' })
 Local _nPosCLVL   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CLVL' })
 Local _nPosItCt   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_ITEMCTA' })
 Local _nPosLiz    := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_LOCALIZ' })
+Local _cGrpPec    := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+Local _cPerg      := If ( AllTrim(FWCodFil()) $ _cGrpPec, "ZFATF0051  ", "ZFATF005   ")
 
-Local _cPerg      := "ZFATF005  "
 Private _cTes     := space(03)
 Private _cLocal   := space(03)
 Private _cOperac  := space(02)
@@ -43,6 +44,7 @@ Private _cCusto   := space(11)
 Private _cCLVL    := space(11)
 Private _cItemcta := space(11)
 Private _cLocliz  := space(15)
+
 
 dbSelectArea( "SX1" )
 SX1->(dbSetOrder( 1 ))
@@ -64,7 +66,7 @@ Else
         ENDIF
        SX1->(DBSKIP())
     End
-EndIF*/
+EndIF
  
 //旼컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴커
 //� Verifica se existe  Pedido de Vendas �
