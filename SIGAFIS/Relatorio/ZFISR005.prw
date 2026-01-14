@@ -416,11 +416,31 @@ Static Function ReportPrint(oReport)
             cMensNFS	:= AllTrim( SC5->C5_XMENSER )	
         EndIf
 
+        IF ( AllTrim((cAliasTMP)->D2_FILIAL) $ _cGrpMot ) //ANAPOLIS  
+            nVlrFrete 	:= (cAliasTMP)->D2_VALFRE   //pegar do item da NF de Saída
+            nVlrSeguro	:= (cAliasTMP)->D2_SEGURO   //pegar do item da NF de Saída
+            nVlrDesp	:= (cAliasTMP)->D2_DESPESA  //pegar do item da NF de Saída
+
+            if !lMvNFLeiZF
+                nTotal := ((cAliasTMP)->D2_TOTAL  + nDesconto + (cAliasTMP)->D2_DESCZFR ) - nDesVrIcms 
+            Else
+                nTotal := ((cAliasTMP)->D2_TOTAL  + nDesconto + (cAliasTMP)->D2_DESCZFR ) - ( (cAliasTMP)->D2_DESCZFP + (cAliasTMP)->D2_DESCZFC + nDesVrIcms )  //--Valor Total Item
+            EndIF
+            nVlrDesc := nDesconto
+        ENDIF
+
+        nDesconto   := (cAliasTMP)->D2_DESCON   //pegar do item da NF de Saída
+        nDesVrIcms  := 0
+
+		If  (cAliasTMP)->D2_VRDICMS > 0  .and. nDesconto >= (cAliasTMP)->D2_VRDICMS 
+			nDesVrIcms := (cAliasTMP)->D2_VRDICMS
+		EndIF
+
         nVlIPIRegi := 0
         nVlIPIPres := 0
         //-- Retorna Valor de IPI regional e presumido
         zRel0003(@nVlIPIRegi, @nVlIPIPres, (cAliasTMP)->F2_ESPECIE, (cAliasTMP)->F2_DOC, (cAliasTMP)->F2_SERIE,;
-                (cAliasTMP)->D2_CLIENTE, (cAliasTMP)->D2_LOJA, (cAliasTMP)->D2_ITEM )	
+                (cAliasTMP)->D2_CLIENTE, (cAliasTMP)->D2_LOJA, (cAliasTMP)->D2_ITEM )
 
         oSection:Cell( "CgcCpf"      ):SetValue( cCgcCpf                            ) //--Cnpj/Cpf
         oSection:Cell( "CGCLocEnt"   ):SetValue( cCGCLocEnt                         ) //--CNPJ Loc. Entr.
@@ -436,13 +456,7 @@ Static Function ReportPrint(oReport)
         oSection:Cell( "VRK_OPCION"  ):SetValue( AllTrim( (cAliasTMP)->VRK_OPCION ) ) //--Opcional
         oSection:Cell( "B1_GRUPO"    ):SetValue( AllTrim( (cAliasTMP)->B1_GRUPO   ) ) //--Grupo\Linha
         oSection:Cell( "BM_DESC"     ):SetValue( AllTrim( Posicione("SBM",1,xFilial("SBM")+(cAliasTMP)->B1_GRUPO,"BM_DESC") ) ) //--Descrição do Grupo
-       
-        nDesconto   := (cAliasTMP)->D2_DESCON
-        nDesVrIcms  := 0
-		If  (cAliasTMP)->D2_VRDICMS > 0  .and. nDesconto >= (cAliasTMP)->D2_VRDICMS 
-			nDesVrIcms := (cAliasTMP)->D2_VRDICMS
-		EndIF
-        
+            
         oSection:Cell( "D2_TOTAL"    ):SetValue( iif(!lMvNFLeiZF,((cAliasTMP)->D2_TOTAL ) + nDesconto + (cAliasTMP)->D2_DESCZFR - nDesVrIcms ,;
                                                                  ((cAliasTMP)->D2_TOTAL ) + nDesconto + (cAliasTMP)->D2_DESCZFR )-((cAliasTMP)->D2_DESCZFP+(cAliasTMP)->D2_DESCZFC+nDesVrIcms))  //--Valor Total Item
         oSection:Cell( "D2_CF"       ):SetValue( (cAliasTMP)->D2_CF      ) //--Cfop
