@@ -3,8 +3,9 @@
 User Function OF560VX5()
 
 	Local _xRet 	
+	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 		_xRet := zFMontadora()
     Else
         //Retorna os valores padrões quando Barueri

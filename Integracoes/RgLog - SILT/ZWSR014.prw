@@ -20,6 +20,8 @@ Local _aEmpWis      := {}
 Local _nX           := 0
 Local _lJob         := IsBlind()
 Local _aRetJson     := { .F. } 
+Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
+
 Private oJson       := JsonObject():New()
 
 Default _cCodigo    := ""
@@ -32,10 +34,10 @@ Default _cLoja      := ""
     EndIf
 
 
-    If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+    //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   	If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
         AADD(_aEmpWis, "1002" )
         AADD(_aEmpWis, "1006" )
-    ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
         AADD(_aEmpWis, "1008" )
     EndIf
     
@@ -66,7 +68,7 @@ Default _cLoja      := ""
 
         While (_cAlsSA2)->( !Eof() )
 
-            If !( (_cAlsSA2)->A2_XINTEG == 'N') //Só realiza a integração para fornecedores permitidos.
+            If !( (_cAlsSA2)->A2_XINTEG == 'N') //SÃ³ realiza a integração para fornecedores permitidos.
 
                 For _nX := 1 to Len(_aEmpWis)
 
@@ -102,10 +104,11 @@ Default _cLoja      := ""
                     oJson['cd_registro'         ] := ""
                     oJson['id_procesado'        ] := "N"
                     
-	                If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+	                //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   	                If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 		                oJson['cd_deposito'         ] := IiF( _aEmpWis[_nX] == "1002" ,"PREP" ,"RGLOG" )
-                    ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-                        oJson['cd_deposito'         ] := "RGLOG"
+                    //ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+                    //    oJson['cd_deposito'         ] := "RGLOG"
                     EndIf
                     
                     oJson['cd_fornecedor_erp'   ] := "9" + AllTrim( (_cAlsSA2)->A2_COD ) + AllTrim( (_cAlsSA2)->A2_LOJA )
@@ -140,9 +143,9 @@ Default _cLoja      := ""
                 Next _nX
             Else
                 If _lJob
-                    Conout("ZWSR014 - Fornecedor está cadastrado para não enviar integração para a RgLog - "+DtoC(date())+" "+Time())
+                    Conout("ZWSR014 - Fornecedor estão cadastrado para não enviar integração para a RgLog - "+DtoC(date())+" "+Time())
                 Else
-                    MsgInfo("Fornecedor está cadastrado para não enviar integração para a RgLog", "ZWSR014")
+                    MsgInfo("Fornecedor estão cadastrado para não enviar integração para a RgLog", "ZWSR014")
                 EndIf
             EndIf
             (_cAlsSA2)->(DbSkip())
@@ -175,7 +178,7 @@ Historico:
 Static Function zEnviaJson(oJson)
 
 Local _cUrl         := Alltrim(Getmv("CMV_WSR011")) + Alltrim(Getmv("CMV_WSR008")) 
-Local _cUsuario     := Alltrim(Getmv("CMV_WSR009")) // Usuário
+Local _cUsuario     := Alltrim(Getmv("CMV_WSR009")) // Usuãorio
 Local _cSenha       := Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
 Local _cEntidade    := "fornecedor"
 Local _aHeader      := {"Content-Type: application/json; charset=utf-8"} //"Content-Type: application/json" 

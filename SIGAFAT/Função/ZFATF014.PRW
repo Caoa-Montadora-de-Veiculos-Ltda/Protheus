@@ -6,14 +6,14 @@
 Programa.:              ZFATF014
 Autor....:              CAOA - Evandro A Mariano dos Santos 
 Data.....:              28/07/2022
-Descricao / Objetivo:   Ajusta os limites de Cr√©dito
+Descricao / Objetivo:   Ajusta os limites de Credito
 Doc. Origem:            
 Solicitante:            Faturamento/Pecas
 Uso......:              V.03
 Obs......:              
 @history    DAC Denilso - 06/04/2023	        
-            GRUPO CAOA GAP FIN108 - Revitaliza√ß√£o Credito [ Montadora ]
-            Unifica√ß√£o Pe√ßas com Montadora
+            GRUPO CAOA GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
+            UnificaÁ„o PeÁas com Montadora
 =====================================================================================
 */
 
@@ -24,12 +24,12 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 	Local _nValAbe 		:= 0
 	Local _nValBo 		:= 0
 	Local _nValPed 		:= 0
-	Local _nValCred		:= 0   //implementar para NCC como cr√©dito
+	Local _nValCred		:= 0   //implementar para NCC como credito
 	Local _cRet			:= ""
-	Local _cPgNAval		:= AllTrim(SuperGetMV( "MV_CPNCLC" 	,,"")) 	//condi√ß√£o de pagamento n√£o ser√° avaliado LC
-	Local _cPgFP 		:= AllTrim(SuperGetMV( "CMV_PEC018" ,,""))  //condi√ß√£o de pagamento Forplan = 005
-	Local _cPgCAOA		:= AllTrim(SuperGetMV( "CMV_FAT007" ,,"")) 	//condi√ß√£o de pagamento CAOA
-	Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,""))  //Tipos de Opera√ß√£o para analise do cr√©dito - CAOA   54;91;90;67;82;93
+	Local _cPgNAval		:= AllTrim(SuperGetMV( "MV_CPNCLC" 	,,"")) 	//condiÁ„o de pagamento n„o ser· avaliado LC
+	Local _cPgFP 		:= AllTrim(SuperGetMV( "CMV_PEC018" ,,""))  //condiÁ„o de pagamento Forplan = 005
+	Local _cPgCAOA		:= AllTrim(SuperGetMV( "CMV_FAT007" ,,"")) 	//condiÁ„o de pagamento CAOA
+	Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,""))  //Tipos de OperaÁ„o para analise do credito - CAOA   54;91;90;67;82;93
 
 	//Ajustes referentes ao GAP096 -----
 	Local _cChaveLock 	:= ""
@@ -41,6 +41,8 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 	Local _aRet 		:= {}
 	Local _aNaoProc 	:= {}
 
+	Local _cFilLc		:= ""
+
 	Default _cCliFat 	:= ""
 	Default _cLoja 		:= ""
 	Default _cTpCred	:= ""
@@ -49,9 +51,9 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 	_cChaveLock := "ZFATF014" + _cFilial + alltrim(str(_nRecno))
 
 	//Garantir que o processamento seja unico
-	If !LockByName(_cChaveLock ,.T.,.T.) //Entra se n√£o conseguir lockar (j√° lockado)
-		//Abre tela de processamento e aguarda a outra improta√ß√£o terminar.
-		FWMsgRun(,{||_lRet := zProcessaLock(_cChaveLock)} , "Processando", "Outra importa√ß√£o em andamento, por favor aguarde...")
+	If !LockByName(_cChaveLock ,.T.,.T.) //Entra se n„o conseguir lockar (j· lockado)
+		//Abre tela de processamento e aguarda a outra improtaÁ„o terminar.
+		FWMsgRun(,{||_lRet := zProcessaLock(_cChaveLock)} , "Processando", "Outra atualizaÁ„o em andamento, por favor aguarde...")
 	Else
 		_lRet := .T.
 	EndIf
@@ -63,11 +65,11 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 			IF ZF014VCLI(_cCliFat)
 				//Tem que vir informando o Cliente
 				If Empty(_cCliFat)
-					//quando n√£o informar o cliente faturamento avaliar todos os clientes
-					ZFAT014GER(/*_cCliFat*/ ,/* _cLoja */)  //quando geral n√£o enviar a loja
+					//quando n„o informar o cliente faturamento avaliar todos os clientes
+					ZFAT014GER(/*_cCliFat*/ ,/* _cLoja */)  //quando geral n„o enviar a loja
 					Break
 				Endif
-				//Caso n√£o venha a loja informado localizo a principal que deve ter a referencias do cr√©dito DAC 28/03/2023
+				//Caso n„o venha a loja informado localizo a principal que deve ter a referencias do credito DAC 28/03/2023
 				If Empty(_cLoja) .or. Empty(_cTpCred)
 					_cLoja	:= ZFATF014LJ( _cCliFat, _cLoja, @_cTpCred)
 				Endif
@@ -75,28 +77,51 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 				If Empty(_cLoja) .or. Empty(_cTpCred)
 					Break
 				Endif
-				_nValAtr 	:= ZFATF14TAT(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Titulos Em Atraso a mais de 3 dias.
-				_nValAbe 	:= ZFATF14TAB(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Titulos Em Aberto
-				//Na quest√£o BO foi necessario separar pois √© verificado VS1 para pe√ßas e SC6 para Fabrica
-				//para Fabrica
-				//In√≠cio - OneGate001 - nova empresa 90 | HMB
-				If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-					_nValBo  	:= ZFATF14TBF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Bo
-					_nValPed 	:= ZFATF14TPF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Reserva/Em Faturamento/Em Separa√ß√£o
-					//Para Pe√ßas
-				ElseIf ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-					_nValBo  	:= ZFATF14TBP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Bo
-					_nValPed 	:= ZFATF14TPP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Reserva/Em Faturamento/Em Separa√ß√£o
+
+				SA1->(dbSetOrder(1))
+				If SA1->(dbSeek(xFilial("SA1")+_cCliFat+_cLoja))
+					_cFilLc := SA1->A1_XLCFIL
+				EndIf
+
+				If Empty(_cFilLc)
+					Break
 				Endif
-				//Fim - OneGate001 - nova empresa 90 | HMB
-				/*  Caso incluam credito avaliar se tem NCC para retornar cr√©dito, Financeiro CAOA informou que atualmente n√£o calcula o cr√©dito para L.C.
+
+				_nValAtr 	:= ZFATF14TAT(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA, _cFilLc) //Verifica os Titulos Em Atraso a mais de 3 dias.
+				_nValAbe 	:= ZFATF14TAB(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA, _cFilLc) //Verifica os Titulos Em Aberto
+	
+				If _cFilLc == "1" // ANAPOLIS
+		
+					_nValBo  	:= ZFATF14TBF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Bo
+					_nValPed 	:= ZFATF14TPF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Reserva/Em Faturamento/Em SeparaÁ„o
+		
+				ElseIf _cFilLc == "2" // FRANCO DA ROCHA
+		
+					_nValBo  	:= ZFATF14TBP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Bo
+					_nValPed 	:= ZFATF14TPP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Reserva/Em Faturamento/Em SeparaÁ„o
+
+				Else
+					
+					_nValBo  	+= ZFATF14TBF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Bo
+					_nValPed 	+= ZFATF14TPF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Reserva/Em Faturamento/Em SeparaÁ„o
+					
+					_nValBo  	+= ZFATF14TBP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Bo
+					_nValPed 	+= ZFATF14TPP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Reserva/Em Faturamento/Em SeparaÁ„o
+
+				Endif
+
+
+				
+				/*  Caso incluam credito avaliar se tem NCC para retornar credito, Financeiro CAOA informou que atualmente n„o calcula o credito para L.C.
 				_nValCred 	:= ZProc040(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA)
 				*/
 				_cRet := ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nValPed, _nValCred, _cLoja) //Grava os Dados na SA1
-				//Zera todas as lojas que est√£o com tipo de limite igual a 0=n√£o tem
+				//Zera todas as lojas que est„o com tipo de limite igual a 0=n„o tem
+
 				If _lZera
 					ZF014ZERLC( _cCliFat , _cLoja, _cTpCred)
 				EndIf
+
 			Else
 				_nValAtr  := 0
 				_nValAbe  := 0
@@ -107,26 +132,26 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 		
 		End Sequence
 		  
-		//MsgInfo("Rotina lockada") //Retirar essa linha antes de subir em produ√ß√£o.
+		//MsgInfo("Rotina lockada") //Retirar essa linha antes de subir em produÁ„o.
 
 		AADD(_aRet, _cRet    )
 		AADD(_aRet, _nValAtr )
 		AADD(_aRet, _nValAbe )
-		AADD(_aRet, 0 /*_nValBo*/) //BO n√£o faz parte do calculo do limite disponivel
+		AADD(_aRet, 0 /*_nValBo*/) //BO n„o faz parte do calculo do limite disponivel
 		AADD(_aRet, _nValPed )
 		AADD(_aRet, _nValCred)
 		//EndSequence
 		UnLockByName(_cChaveLock ,.T.,.T.)
 	Else
 		If !_lJob
-			MsgStop("Rotina n√£o pode ser conclu√≠da." + CRLF + "J√° existe um processo em andamento.","Erro",1,0,1)
+			MsgStop("Rotina n„o pode ser concluÌ≠da." + CRLF + "J· existe um processo em andamento.","Erro",1,0,1)
 			//MsgStop("O cliente: " + _cCliFat + " esta sendo processado por outra rotina, ")
 
 			_lRet := .F.
 			_aRet := Nil
 			//Return _lRet
 		Else
-			Conout("[ZFATF014] Integra√ß√£o n√£o pode ser conclu√≠do, j√° existe um processo em andamento.")
+			Conout("[ZFATF014] IntegraÁ„o n„o pode ser concluÌ≠do, j· existe um processo em andamento.")
 			_aRet := Nil
 			//Return Nil
 		ENDIF
@@ -140,247 +165,155 @@ Return(_aRet)
 
 /*/{Protheus.doc} ZFATF014TA
 Verifica os Titulos Em Atraso a mais de 3 dias.
-@param     	_cCliFat	,c√≥digo cliente
-			_cTpCred	,tipo de cr√©dito utilizado 
-			_cTpOper	,tipo de opera√ß√£o a ser utilizada
-			_cPgNAval	,condi√ß√£o de pgto a vista 	
-			_cPgFP		,condi√ß√£o de pagamento Forplan  
-			_cPgCAOA,	,condi√ß√£o de pagamento CAO
+@param     	_cCliFat	,cÌ≥digo cliente
+			_cTpCred	,tipo de credito utilizado 
+			_cTpOper	,tipo de operaÁ„o a ser utilizada
+			_cPgNAval	,condiÁ„o de pgto a vista 	
+			_cPgFP		,condiÁ„o de pagamento Forplan  
+			_cPgCAOA,	,condiÁ„o de pagamento CAO
 @return		_nValAtraso	,Valores em atraso
 @author     CAOA - Evandro A Mariano dos Santos 
 @version    12.1.17 / Superior
 @project	GRUPO CAOA 
 @since      28/07/2022
-@history 	28/03/2023	,GAP FIN108 - Revitaliz√ß√£o Credito [ Montadora ]
+@history 	28/03/2023	,GAP FIN108 - RevitalizÁ„o Credito [ Montadora ]
 						 Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
 /*/
-Static Function ZFATF14TAT(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA)
+Static Function ZFATF14TAT(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA, _cFilLc)
 
 	Local _cAliasPesq  	:= GetNextAlias()
 	Local _nValAtraso  	:= 0
 	Local _nDiasAtraso	:= SuperGetMV( "CMV_PEC027"  ,,3 )
 	Local _DtAtraso		:= Date()
-	Local _cWhereSF2	:= ""
-	Local _cWhereSE1	:= ""
+	Local _cFilAnapolis := AllTrim(SuperGetMV("CMP_FIL201 ",,"2010022001"))
+	Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001"))
+	Local _cWhereFil	:= " " 
+
+	If _cFilLc == "1"
+		_cWhereFil := " AND SE1.E1_FILIAL = '" + Substring(_cFilAnapolis,1,6) + "' "	//MONTADORA
+	ElseIf _cFilLc == "2"
+		_cWhereFil := " AND SE1.E1_FILIAL = '" + Substring(_cFilFRocha,1,6) + "' "		//FRANCO
+	Else
+		_cWhereFil := " AND SE1.E1_FILIAL IN ('" + Substring(_cFilAnapolis,1,6) + "','" + Substring(_cFilFRocha,1,6) + "') "	//MONTADORA E FRANCO
+	EndIf
+	_cWhereFil := "%"+_cWhereFil+"%"
 
 	Begin Sequence
-		_DtAtraso := ( _DtAtraso - _nDiasAtraso )
-		//condi√á√£oo de pagamento Forplan = 005
-		If _cTpCred == '1' .And. !Empty(_cPgFP)
-			_cWhereSF2 += " 	AND SF2.F2_COND IN "+ FormatIn(_cPgFP,";")
-			//condi√ß√£o de pagamento CAOA
-		ElseIf _cTpCred == '2' .And. !Empty(_cPgCAOA)
-			_cWhereSF2 += " 	AND SF2.F2_COND IN "+ FormatIn(_cPgCAOA,";")
-		EndIf
-		//Caso esteja informado condi√ß√£o de pgto a vista n√£o computar nos valores DAC 07/03/2023
-		If !Empty(_cPgNAval) //Cond. de pagto. p/ venda a vista sem limite Credit
-			_cWhereSF2 += " 	AND SF2.F2_COND NOT IN  "+ FormatIn(_cPgNAval,";")
-		Endif
-		//verificar pelo tipo de opera√ß√£o utilizado em Anapolis
-		//OneGate001 - nova empresa 90 | HMB
-		If !Empty(_cTpOper) .and. ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-			_cWhereSE1 += " AND SE1.E1_PEDIDO = (SELECT C6_NUM "
-			_cWhereSE1 += "						FROM "+ RetSQLName('SC6') +" SC6 "
-			_cWhereSE1 += "						WHERE  	SC6.C6_FILIAL 	= '"+FwXFilial("SC6")+"' "
-			_cWhereSE1 += "							AND SC6.C6_NUM 		= SE1.E1_PEDIDO "
-			_cWhereSE1 += "							AND SC6.C6_CLI      = SE1.E1_CLIENTE "
-			_cWhereSE1 += "							AND SC6.C6_LOJA     = SE1.E1_LOJA "
-			_cWhereSE1 += "							AND SC6.C6_OPER IN "+ FormatIn(_cTpOper,";") + " "
-			_cWhereSE1 += "							AND SC6.D_E_L_E_T_ 	= ' '
-			_cWhereSE1 += "							GROUP BY SC6.C6_NUM )"
-		//OneGate001 - nova empresa 90 | HMB
-		ElseIf !Empty(_cTpOper) .and. ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-			_cWhereSF2 += " AND SF2.F2_DOC 	= ( SELECT VS1.VS1_NUMNFI "
-			_cWhereSF2 += "						FROM "+ RetSQLName('VS1') +" VS1 "
-			_cWhereSF2 += "						JOIN "+ RetSQLName('VS3') +" VS3 "
-			_cWhereSF2 += "							ON 	VS3.VS3_FILIAL 	= '"+FwXFilial("VS3")+"' "
-			_cWhereSF2 += "							AND VS3.VS3_NUMORC 	= VS1.VS1_NUMORC
-			_cWhereSF2 += "							AND VS3.VS3_OPER IN "+ FormatIn(_cTpOper,";") + " "
-			_cWhereSF2 += "							AND VS3.D_E_L_E_T_ 	= ' '
-			_cWhereSF2 += "						WHERE	VS1.VS1_FILIAL 	= '"+FwXFilial("VS1")+"' "
-			_cWhereSF2 += "							AND VS1.VS1_NUMNFI	= SF2.F2_DOC "
-			_cWhereSF2 += "							AND VS1.VS1_SERNFI	= SF2.F2_SERIE "
-			_cWhereSF2 += "							AND VS1.D_E_L_E_T_ 	= ' '
-			_cWhereSF2 += "							GROUP BY VS1.VS1_NUMNFI )"
-		Endif
 
-		_cWhereSF2 := "%"+_cWhereSF2+"%"
-		_cWhereSE1 := "%"+_cWhereSE1+"%"
-/*
-		//Procura os titulos em aberto no financeiro.
-		BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio
-		SELECT SE1.E1_CLIENTE, SUM(SE1.E1_SALDO) AS TIT_VENCIDO 
-		FROM %table:SE1% SE1 
-		JOIN  %Table:SF2% SF2  												
-			ON 	SF2.F2_FILIAL 	= %XFilial:SF2%										
-			AND SF2.F2_DOC 		= SE1.E1_NUM 
-			AND SF2.F2_SERIE 	= SE1.E1_PREFIXO 
-			AND SF2.F2_CLIENTE 	= SE1.E1_CLIENTE
-			AND SF2.F2_LOJA 	= SE1.E1_LOJA
-			AND SF2.F2_EMISSAO 	= SE1.E1_EMISSAO 
-			AND SF2.F2_COND 	<> ' ' 
-			AND SF2.%notDel%
-			%Exp:_cWhereSF2%
-		WHERE SE1.%notDel%																
-			AND SE1.E1_FILIAL 	= %XFilial:SE1%
-			AND SE1.E1_CLIENTE 	=  %Exp:_cCliFat%	
-			AND SE1.E1_VENCREA  < %Exp:Dtos(_DtAtraso)%
-			AND SE1.E1_SALDO 	> 0 	
-			AND SE1.E1_TIPO NOT IN ('NCC','_RA')
-			%Exp:_cWhereSE1%
-		GROUP BY SE1.E1_CLIENTE 
-		ORDER BY SE1.E1_CLIENTE 
-		EndSql*/
-		BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio
-		SELECT SE1.E1_CLIENTE, SUM(SE1.E1_SALDO) AS TIT_VENCIDO 
-		FROM %table:SE1% SE1 
-		WHERE SE1.%notDel%																
-			AND SE1.E1_FILIAL 	= %XFilial:SE1%
-			AND SE1.E1_CLIENTE 	= %Exp:_cCliFat%	
-			AND SE1.E1_VENCREA  < %Exp:Dtos(_DtAtraso)%
-			AND SE1.E1_SALDO 	> 0 	
-			AND SE1.E1_TIPO NOT IN ('NCC','_RA')
-		GROUP BY SE1.E1_CLIENTE 
-		ORDER BY SE1.E1_CLIENTE 
+		_DtAtraso := ( _DtAtraso - _nDiasAtraso )
+		
+		BeginSql Alias _cAliasPesq //Define o nome do alias tempor·rio
+		
+			SELECT SE1.E1_CLIENTE, SUM(SE1.E1_SALDO) AS TIT_VENCIDO 
+			FROM %table:SE1% SE1 
+			WHERE SE1.%notDel%																
+				AND SE1.E1_CLIENTE 	= %Exp:_cCliFat%	
+				//AND SE1.E1_VENCREA  < %Exp:Dtos(_DtAtraso)% -- 15/01/2026, Juliana solicitou a troca do vencto real com vencto original
+				AND SE1.E1_VENCTO  < %Exp:Dtos(_DtAtraso)%
+				AND SE1.E1_SALDO 	> 0 	
+				AND SE1.E1_TIPO NOT IN ('NCC','RA')
+				%Exp:_cWhereFil%
+			GROUP BY SE1.E1_CLIENTE 
+			ORDER BY SE1.E1_CLIENTE 
+
 		EndSql
+		
 		If (_cAliasPesq)->(Eof()) .or. (_cAliasPesq)->TIT_VENCIDO == 0
 			Break
 		EndIf
+
 		_nValAtraso := (_cAliasPesq)->TIT_VENCIDO
+
 	End Sequence
+
 	If Select((_cAliasPesq)) <> 0
 		(_cAliasPesq)->(DbCloseArea())
 		Ferase(_cAliasPesq+GetDBExtension())
 	Endif
+
 Return(_nValAtraso)
 
 
 /*/{Protheus.doc} ZFATF14TAB
 Verifica os Titulos Em Aberto
-@param     	_cCliFat	,c√≥digo cliente
-			_cTpCred	,tipo de cr√©dito utilizado 
-			_cTpOper	,tipo de opera√ß√£o a ser utilizada
-			_cPgNAval	,condi√ß√£o de pgto a vista 	
-			_cPgFP		,condi√ß√£o de pagamento Forplan  
-			_cPgCAOA,	,condi√ß√£o de pagamento CAO
+@param     	_cCliFat	,cÌ≥digo cliente
+			_cTpCred	,tipo de credito utilizado 
+			_cTpOper	,tipo de operaÁ„o a ser utilizada
+			_cPgNAval	,condiÁ„o de pgto a vista 	
+			_cPgFP		,condiÁ„o de pagamento Forplan  
+			_cPgCAOA,	,condiÁ„o de pagamento CAO
 @return		_nValAberto	,Valores em aberto
 @author     CAOA - Evandro A Mariano dos Santos 
 @version    12.1.17 / Superior
 @project	GRUPO CAOA 
 @since      28/07/2022
-@history 	28/03/2023	,GAP FIN108 - Revitaliza√ß√£o Credito [ Montadora ]
+@history 	28/03/2023	,GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
 						 Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
 /*/
-Static Function ZFATF14TAB(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA)
+Static Function ZFATF14TAB(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA, _cFilLc)
 
 	Local _cAliasPesq  	:= GetNextAlias()
 	Local _nValAberto  	:= 0
-	Local _cWhereSF2	:= ""
-	Local _cWhereSE1	:= ""
+	Local _cFilAnapolis := AllTrim(SuperGetMV("CMP_FIL201 ",,"2010022001"))
+	Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001"))
+	Local _cWhereFil	:= " " 
 
+	If _cFilLc == "1"
+		_cWhereFil := " AND SE1.E1_FILIAL = '" + Substring(_cFilAnapolis,1,6) + "' "	//MONTADORA
+	ElseIf _cFilLc == "2"
+		_cWhereFil := " AND SE1.E1_FILIAL = '" + Substring(_cFilFRocha,1,6) + "' "		//FRANCO
+	Else
+		_cWhereFil := " AND SE1.E1_FILIAL IN ('" + Substring(_cFilAnapolis,1,6) + "','" + Substring(_cFilFRocha,1,6) + "') "	//MONTADORA E FRANCO
+	EndIf
+
+	_cWhereFil := "%"+_cWhereFil+"%"	
+	
 	Begin Sequence
-		//condi√ß√£o de pagamento Forplan = 005
-		If _cTpCred == '1' .And. !Empty(_cPgFP)
-			_cWhereSF2 += " 	AND SF2.F2_COND IN "+ FormatIn(_cPgFP,";")
-			//condi√ß√£o de pagamento CAOA
-		ElseIf _cTpCred == '2'  .And. !Empty(_cPgCAOA)
-			_cWhereSF2 += " 	AND SF2.F2_COND IN "+ FormatIn(_cPgCAOA,";")
-		EndIf
-		//Caso esteja informado condi√ß√£o de pgto a vista n√£o computar nos valores DAC 07/03/2023
-		If !Empty(_cPgNAval) //Cond. de pagto. p/ venda a vista sem limite Credit
-			_cWhereSF2 += " 	AND SF2.F2_COND NOT IN  "+ FormatIn(_cPgNAval,";")
-		Endif
-		//verificar pelo tipo de opera√ß√£o utilizado em Anapolis
-		//OneGate001 - nova empresa 90 | HMB
-		If !Empty(_cTpOper) .and. ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-			_cWhereSE1 += " AND SE1.E1_PEDIDO = (SELECT C6_NUM "
-			_cWhereSE1 += "						FROM "+ RetSQLName('SC6') +" SC6 "
-			_cWhereSE1 += "						WHERE  	SC6.C6_FILIAL 	= '"+FwXFilial("SC6")+"' "
-			_cWhereSE1 += "							AND SC6.C6_NUM 		= SE1.E1_PEDIDO "
-			_cWhereSE1 += "							AND SC6.C6_CLI      = SE1.E1_CLIENTE "
-			_cWhereSE1 += "							AND SC6.C6_LOJA     = SE1.E1_LOJA "
-			_cWhereSE1 += "							AND SC6.C6_OPER IN "+ FormatIn(_cTpOper,";") + " "
-			_cWhereSE1 += "							AND SC6.D_E_L_E_T_ 	= ' '
-			_cWhereSE1 += "							GROUP BY SC6.C6_NUM )"
-		//OneGate001 - nova empresa 90 | HMB
-		ElseIf !Empty(_cTpOper) .and. ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-			_cWhereSF2 += " AND SF2.F2_DOC 	= ( SELECT VS1.VS1_NUMNFI "
-			_cWhereSF2 += "						FROM "+ RetSQLName('VS1') +" VS1 "
-			_cWhereSF2 += "						JOIN "+ RetSQLName('VS3') +" VS3 "
-			_cWhereSF2 += "							ON 	VS3.VS3_FILIAL 	= '"+FwXFilial("VS3")+"' "
-			_cWhereSF2 += "							AND VS3.VS3_NUMORC 	= VS1.VS1_NUMORC
-			_cWhereSF2 += "							AND VS3.VS3_OPER IN "+ FormatIn(_cTpOper,";") + " "
-			_cWhereSF2 += "							AND VS3.D_E_L_E_T_ 	= ' '
-			_cWhereSF2 += "						WHERE	VS1.VS1_FILIAL 	= '"+FwXFilial("VS1")+"' "
-			_cWhereSF2 += "							AND VS1.VS1_NUMNFI	= SF2.F2_DOC "
-			_cWhereSF2 += "							AND VS1.VS1_SERNFI	= SF2.F2_SERIE "
-			_cWhereSF2 += "							AND VS1.D_E_L_E_T_ 	= ' '
-			_cWhereSF2 += "							GROUP BY VS1.VS1_NUMNFI )"
-		Endif
-		_cWhereSF2 := "%"+_cWhereSF2+"%"
-		_cWhereSE1 := "%"+_cWhereSE1+"%"
-/*
-		//Procura os titulos em aberto no financeiro.
-		BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio
-		SELECT SE1.E1_CLIENTE, SUM(SE1.E1_SALDO) AS TIT_ABERTO 
-		FROM %table:SE1% SE1 
-		JOIN  %Table:SF2% SF2  												
-			ON 	SF2.F2_FILIAL 	= %XFilial:SF2%										
-			AND SF2.F2_DOC 		= SE1.E1_NUM 
-			AND SF2.F2_SERIE 	= SE1.E1_PREFIXO 
-			AND SF2.F2_CLIENTE 	= SE1.E1_CLIENTE
-			AND SF2.F2_LOJA 	= SE1.E1_LOJA
-			AND SF2.F2_EMISSAO 	= SE1.E1_EMISSAO 
-			AND SF2.F2_COND 	<> ' ' 
-			AND SF2.%notDel%
-			%Exp:_cWhereSF2%
-		WHERE SE1.%notDel%																
-			AND SE1.E1_FILIAL 	= %XFilial:SE1%
-			AND SE1.E1_CLIENTE 	=  %Exp:_cCliFat%	
-			AND SE1.E1_SALDO 	> 0 	
-			AND SE1.E1_TIPO NOT IN ('NCC','_RA')
-			%Exp:_cWhereSE1%
-		GROUP BY SE1.E1_CLIENTE 
-		ORDER BY SE1.E1_CLIENTE 
-		EndSql*/
-		BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio
+
+
+		BeginSql Alias _cAliasPesq //Define o nome do alias tempor·rio
 		SELECT SE1.E1_CLIENTE, SUM(SE1.E1_SALDO) AS TIT_ABERTO 
 		FROM %table:SE1% SE1 
 		WHERE SE1.%notDel%																
-			AND SE1.E1_FILIAL 	= %XFilial:SE1%
 			AND SE1.E1_CLIENTE 	=  %Exp:_cCliFat%	
 			AND SE1.E1_SALDO 	> 0 	
-			AND SE1.E1_TIPO NOT IN ('NCC','_RA')
+			AND SE1.E1_TIPO NOT IN ('NCC','RA')
+			%Exp:_cWhereFil%
 		GROUP BY SE1.E1_CLIENTE 
 		ORDER BY SE1.E1_CLIENTE 
 		EndSql
+
 		If (_cAliasPesq)->(Eof()) .or. (_cAliasPesq)->TIT_ABERTO == 0
 			Break
 		EndIf
+
 		_nValAberto := (_cAliasPesq)->TIT_ABERTO
+
 	End Sequence
+	
 	If Select((_cAliasPesq)) <> 0
 		(_cAliasPesq)->(DbCloseArea())
 		Ferase(_cAliasPesq+GetDBExtension())
 	Endif
+
 Return(_nValAberto)
 
 
 
 /*/{Protheus.doc} ZFATF14TBP
 Verifica os Pedidos Em Bo
-@param     	_cCliFat	,c√≥digo cliente
-			_cTpCred	,tipo de cr√©dito utilizado 
-			_cTpOper	,tipo de opera√ß√£o a ser utilizada
-			_cPgNAval	,condi√ß√£o de pgto a vista 	
-			_cPgFP		,condi√ß√£o de pagamento Forplan  
-			_cPgCAOA,	,condi√ß√£o de pagamento CAO
+@param     	_cCliFat	,cÌ≥digo cliente
+			_cTpCred	,tipo de credito utilizado 
+			_cTpOper	,tipo de operaÁ„o a ser utilizada
+			_cPgNAval	,condiÁ„o de pgto a vista 	
+			_cPgFP		,condiÁ„o de pagamento Forplan  
+			_cPgCAOA,	,condiÁ„o de pagamento CAO
 @return		_nValBO		,Pedidos em aberto
 @author     CAOA - Evandro A Mariano dos Santos 
 @version    12.1.17 / Superior
 @project	GRUPO CAOA 
 @since      28/07/2022
-@history 	28/03/2023	,GAP FIN108 - Revitaliza√ß√£o Credito [ Montadora ]
+@history 	28/03/2023	,GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
 						 Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
 /*/
 Static Function ZFATF14TBP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA)
@@ -388,29 +321,30 @@ Static Function ZFATF14TBP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 	Local _nFatorRed    := SuperGetMV("CMV_PEC035",,0)
 	Local _nValBO  		:= 0
 	Local _cWhereVS1	:= ""
+	Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001"))
 
 	Begin Sequence
-		//condi√ß√£o de pagamento Forplan = 005
+		//condiÁ„o de pagamento Forplan = 005
 		If _cTpCred == '1' .And. !Empty(_cPgFP)
 			_cWhereVS1 += " 	AND VS1.VS1_FORPAG  IN "+ FormatIn(_cPgFP,";")
-			//condi√ß√£o de pagamento CAOA
+			//condiÁ„o de pagamento CAOA
 		ElseIf _cTpCred == '2'  .And. !Empty(_cPgCAOA)
 			_cWhereVS1 += " 	AND VS1.VS1_FORPAG  IN "+ FormatIn(_cPgCAOA,";")
 		EndIf
-		//Caso esteja informado condi√ß√£o de pgto a vista n√£o computar nos valores DAC 07/03/2023
+		//Caso esteja informado condiÁ„o de pgto a vista n„o computar nos valores DAC 07/03/2023
 		If !Empty(_cPgNAval) //Cond. de pagto. p/ venda a vista sem limite Credit
 			_cWhereVS1 += " 	AND VS1.VS1_FORPAG  NOT IN  "+ FormatIn(_cPgNAval,";")
 		Endif
-		//verificar pelo tipo de opera√ß√£o utilizado em Anapolis
+		//verificar pelo tipo de operaÁ„o utilizado em Anapolis
 		_cWhereVS1 += " AND VS1.VS1_NUMORC 	= ( SELECT VS3.VS3_NUMORC "
 		_cWhereVS1 += "						FROM "+ RetSQLName('VS3') +" VS3 "
 		_cWhereVS1 += " 					JOIN " + RetSQLName('SF4') + " SF4  "
-		_cWhereVS1 += " 						ON  SF4.F4_FILIAL  = '" + FwXFilial("SF4") + "' "
+		_cWhereVS1 += " 						ON  SF4.F4_FILIAL  = '" + Substring(_cFilFRocha,1,6) + "' "
     	_cWhereVS1 += " 						AND SF4.F4_CODIGO  = VS3.VS3_CODTES "
 		_cWhereVS1 += " 						AND SF4.F4_DUPLIC  = 'S' "
     	_cWhereVS1 += " 						AND SF4.D_E_L_E_T_ = ' ' "
 		_cWhereVS1 += "						WHERE VS3.D_E_L_E_T_ 	= ' ' "
-		_cWhereVS1 += "							AND	VS3.VS3_FILIAL 	= '"+FwXFilial("VS3")+"' "
+		_cWhereVS1 += "							AND	VS3.VS3_FILIAL 	= '"+_cFilFRocha+"' "
 		_cWhereVS1 += "							AND VS3.VS3_NUMORC 	= VS1.VS1_NUMORC
 		If !Empty(_cTpOper)
 			_cWhereVS1 += "							AND VS3.VS3_OPER IN "+ FormatIn(_cTpOper,";") + " "
@@ -419,21 +353,24 @@ Static Function ZFATF14TBP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 		_cWhereVS1 := "%"+_cWhereVS1+"%"
 
 		//Procura os titulos em aberto no financeiro.
-		BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio
-		SELECT NVL(SUM(VS1.VS1_VTOTNF),0) AS TIT_VS1BO
-		FROM %table:VS1% VS1 
-		WHERE VS1.%notDel%																
-			AND VS1.VS1_FILIAL 	= %XFilial:VS1%
-			AND VS1.VS1_CLIFAT 	=  %Exp:_cCliFat%	
-			AND VS1.VS1_FORPAG  <> ' '
-			AND VS1.VS1_STATUS IN ('0','3')
-			%Exp:_cWhereVS1%
+		BeginSql Alias _cAliasPesq //Define o nome do alias tempor·rio
+
+			SELECT NVL(SUM(VS1.VS1_VTOTNF),0) AS TIT_VS1BO
+			FROM %table:VS1% VS1 
+			WHERE VS1.%notDel%																
+				AND VS1.VS1_FILIAL 	= %Exp:_cFilFRocha%
+				AND VS1.VS1_CLIFAT 	=  %Exp:_cCliFat%	
+				AND VS1.VS1_FORPAG  <> ' '
+				AND VS1.VS1_STATUS IN ('0','3')
+				%Exp:_cWhereVS1%
 		EndSql
+
 		If (_cAliasPesq)->(Eof()) .or. (_cAliasPesq)->TIT_VS1BO == 0
 			Break
 		EndIf
+
 		If _nFatorRed > 0
-			//para garantir que execute somente at√© 100 %
+			//para garantir que execute somente ate 100 %
 			If _nFatorRed > 100
 				_nFatorRed := 100
 			Endif
@@ -441,29 +378,32 @@ Static Function ZFATF14TBP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 		Else
 			_nValBO := (_cAliasPesq)->TIT_VS1BO
 		Endif
+
 	End Sequence
+
 	If Select((_cAliasPesq)) <> 0
 		(_cAliasPesq)->(DbCloseArea())
 		Ferase(_cAliasPesq+GetDBExtension())
 	Endif
+
 Return(_nValBO)
 
 
 
 /*/{Protheus.doc} ZFATF14TBF
 Verifica os Pedidos Em Bo
-@param     	_cCliFat	,c√≥digo cliente
-			_cTpCred	,tipo de cr√©dito utilizado 
-			_cTpOper	,tipo de opera√ß√£o a ser utilizada
-			_cPgNAval	,condi√ß√£o de pgto a vista 	
-			_cPgFP		,condi√ß√£o de pagamento Forplan  
-			_cPgCAOA,	,condi√ß√£o de pagamento CAO
+@param     	_cCliFat	,cÌ≥digo cliente
+			_cTpCred	,tipo de credito utilizado 
+			_cTpOper	,tipo de operaÁ„o a ser utilizada
+			_cPgNAval	,condiÁ„o de pgto a vista 	
+			_cPgFP		,condiÁ„o de pagamento Forplan  
+			_cPgCAOA,	,condiÁ„o de pagamento CAO
 @return		_nValBO		,Pedidos em aberto
 @author     CAOA - Evandro A Mariano dos Santos 
 @version    12.1.17 / Superior
 @project	GRUPO CAOA 
 @since      28/07/2022
-@history 	28/03/2023	,GAP FIN108 - Revitaliza√ß√£o Credito [ Montadora ]
+@history 	28/03/2023	,GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
 						 Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
 /*/
 Static Function ZFATF14TBF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA)
@@ -472,20 +412,22 @@ Static Function ZFATF14TBF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 	Local _nValBO  		:= 0
 	Local _cWhereSC5	:= ""
 	Local _cWhereSC6	:= ""
+	Local _cFilAnapolis := AllTrim(SuperGetMV("CMP_FIL201 ",,"2010022001"))
+
 
 	Begin Sequence
-		//condi√ß√£o de pagamento Forplan = 005
+		//condiÁ„o de pagamento Forplan = 005
 		If _cTpCred == '1' .And. !Empty(_cPgFP)
 			_cWhereSC5 += " 	AND SC5.C5_CONDPAG  IN "+ FormatIn(_cPgFP,";")
-			//condi√ß√£o de pagamento CAOA
+			//condiÁ„o de pagamento CAOA
 		ElseIf _cTpCred == '2'  .And. !Empty(_cPgCAOA)
 			_cWhereSC5 += " 	AND SC5.C5_CONDPAG  IN "+ FormatIn(_cPgCAOA,";")
 		EndIf
-		//Caso esteja informado condi√ß√£o de pgto a vista n√£o computar nos valores DAC 07/03/2023
+		//Caso esteja informado condiÁ„o de pgto a vista n„o computar nos valores DAC 07/03/2023
 		If !Empty(_cPgNAval) //Cond. de pagto. p/ venda a vista sem limite Credit
 			_cWhereSC5 += " 	AND SC5.C5_CONDPAG  NOT IN  "+ FormatIn(_cPgNAval,";")
 		Endif
-		//verificar pelo tipo de opera√ß√£o utilizado em Anapolis
+		//verificar pelo tipo de operaÁ„o utilizado em Anapolis
 		If !Empty(_cTpOper)
 			_cWhereSC6 += " AND SC6.C6_OPER IN "+ FormatIn(_cTpOper,";") + " "
 		Endif
@@ -493,11 +435,11 @@ Static Function ZFATF14TBF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 		_cWhereSC6 := "%"+_cWhereSC6+"%"
 
 		//Procura os titulos em aberto no financeiro.
-		BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio
+		BeginSql Alias _cAliasPesq //Define o nome do alias tempor·rio
 		SELECT NVL(SUM(SC6.C6_VALOR),0) AS TIT_SC6BO  
 		FROM %Table:SC6% SC6  		
 		JOIN %Table:SC5% SC5  		
-			ON 	SC5.C5_FILIAL 	= %XFilial:SC5%
+			ON 	SC5.C5_FILIAL 	= SC6.C6_FILIAL
 			AND SC5.C5_NUM		= SC6.C6_NUM	
 			AND SC5.C5_CLIENTE  = SC6.C6_CLI
 			AND SC5.C5_LOJACLI  = SC6.C6_LOJA	
@@ -506,11 +448,11 @@ Static Function ZFATF14TBF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 			AND SC5.%notDel%
 			%Exp:_cWhereSC5%
 		JOIN %Table:SF4% SF4 
-			ON  SF4.F4_FILIAL =  %XFilial:SF4%
+			ON  SF4.F4_FILIAL = %Exp:Substring(_cFilAnapolis,1,6)%
     		AND SF4.F4_CODIGO = SC6.C6_TES
 			AND SF4.F4_DUPLIC = 'S'
     		AND SF4.%notDel%
-		WHERE SC6.C6_FILIAL 	= %XFilial:SC6%
+		WHERE SC6.C6_FILIAL 	= %Exp:_cFilAnapolis%
 			AND SC6.C6_CLI     	= %Exp:_cCliFat%	
 			AND SC6.%notDel%
 			%Exp:_cWhereSC6%
@@ -519,8 +461,9 @@ Static Function ZFATF14TBF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 		If (_cAliasPesq)->(Eof())  .Or. (_cAliasPesq)->TIT_SC6BO == 0
 			Break
 		EndIf
+
 		If _nFatorRed > 0
-			//para garantir que execute somente at√© 100 %
+			//para garantir que execute somente ate 100 %
 			If _nFatorRed > 100
 				_nFatorRed := 100
 			Endif
@@ -528,7 +471,9 @@ Static Function ZFATF14TBF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 		Else
 			_nValBO := (_cAliasPesq)->TIT_SC6BO
 		Endif
+
 	End Sequence
+
 	If Select((_cAliasPesq)) <> 0
 		(_cAliasPesq)->(DbCloseArea())
 		Ferase(_cAliasPesq+GetDBExtension())
@@ -538,48 +483,53 @@ Return(_nValBO)
 
 
 /*/{Protheus.doc} ZFATF14TPP
-Verifica os Pedidos Em Reserva/Em Faturamento/Em Separa√ß√£o Pe√ßas
-@param     	_cCliFat	,c√≥digo cliente
-			_cTpCred	,tipo de cr√©dito utilizado 
-			_cTpOper	,tipo de opera√ß√£o a ser utilizada
-			_cPgNAval	,condi√ß√£o de pgto a vista 	
-			_cPgFP		,condi√ß√£o de pagamento Forplan  
-			_cPgCAOA,	,condi√ß√£o de pagamento CAO
+Verifica os Pedidos Em Reserva/Em Faturamento/Em SeparaÁ„o PeÁas
+@param     	_cCliFat	,cÌ≥digo cliente
+			_cTpCred	,tipo de credito utilizado 
+			_cTpOper	,tipo de operaÁ„o a ser utilizada
+			_cPgNAval	,condiÁ„o de pgto a vista 	
+			_cPgFP		,condiÁ„o de pagamento Forplan  
+			_cPgCAOA,	,condiÁ„o de pagamento CAO
 @return		_nValPed	,Pedidos faturados
 @author     CAOA - Evandro A Mariano dos Santos 
 @version    12.1.17 / Superior
 @project	GRUPO CAOA 
 @since      28/07/2022
-@history 	28/03/2023	,GAP FIN108 - Revitaliza√ß√£o Credito [ Montadora ]
+@history 	28/03/2023	,GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
 						 Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
 /*/
 Static Function ZFATF14TPP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA)
 	Local _cAliasPesq  	:= GetNextAlias()
 	Local _nValPed 		:= 0
 	Local _cWhereVS1	:= ""
+	Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001"))
+
 
 	Begin Sequence
-		//condi√ß√£o de pagamento Forplan = 005
+
+		//condiÁ„o de pagamento Forplan = 005
 		If _cTpCred == '1' .And. !Empty(_cPgFP)
 			_cWhereVS1 += " 	AND VS1.VS1_FORPAG  IN "+ FormatIn(_cPgFP,";")
-			//condi√ß√£o de pagamento CAOA
+			//condiÁ„o de pagamento CAOA
 		ElseIf _cTpCred == '2'  .And. !Empty(_cPgCAOA)
 			_cWhereVS1 += " 	AND VS1.VS1_FORPAG  IN "+ FormatIn(_cPgCAOA,";")
 		EndIf
-		//Caso esteja informado condi√ß√£o de pgto a vista n√£o computar nos valores DAC 07/03/2023
+
+		//Caso esteja informado condiÁ„o de pgto a vista n„o computar nos valores DAC 07/03/2023
 		If !Empty(_cPgNAval) //Cond. de pagto. p/ venda a vista sem limite Credit
 			_cWhereVS1 += " 	AND VS1.VS1_FORPAG  NOT IN  "+ FormatIn(_cPgNAval,";")
 		Endif
-		//verificar pelo tipo de opera√ß√£o utilizado em Anapolis
+	
+		//verificar pelo tipo de operaÁ„o utilizado em Anapolis
 		_cWhereVS1 += " AND VS1.VS1_NUMORC 	= ( SELECT VS3.VS3_NUMORC "
 		_cWhereVS1 += "						FROM " + RetSQLName('VS3') + " VS3 "
 		_cWhereVS1 += " 					JOIN " + RetSQLName('SF4') + " SF4  "
-		_cWhereVS1 += " 						ON  SF4.F4_FILIAL  = '" + FwXFilial("SF4") + "' "
+		_cWhereVS1 += " 						ON  SF4.F4_FILIAL  = '" + Substring(_cFilFRocha,1,6) + "' "
     	_cWhereVS1 += " 						AND SF4.F4_CODIGO  = VS3.VS3_CODTES "
 		_cWhereVS1 += " 						AND SF4.F4_DUPLIC  = 'S' "
     	_cWhereVS1 += " 						AND SF4.D_E_L_E_T_ = ' ' "
 		_cWhereVS1 += " 					WHERE VS3.D_E_L_E_T_ 	= ' ' " "
-		_cWhereVS1 += "							AND	VS3.VS3_FILIAL 	= '"+FwXFilial("VS3")+"' "
+		_cWhereVS1 += "							AND	VS3.VS3_FILIAL 	= '"+_cFilFRocha+"' "
 		_cWhereVS1 += "							AND VS3.VS3_NUMORC 	= VS1.VS1_NUMORC
 		If !Empty(_cTpOper)
 			_cWhereVS1 += "							AND VS3.VS3_OPER IN "+ FormatIn(_cTpOper,";") + " "
@@ -588,42 +538,49 @@ Static Function ZFATF14TPP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 		_cWhereVS1 := "%" + _cWhereVS1 + "%"
 
 		//Procura os titulos em aberto no financeiro.
-		BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio
-		SELECT NVL(SUM(VS1.VS1_VTOTNF),0) AS TIT_PEDIDO
-		FROM %table:VS1% VS1 
-		WHERE VS1.VS1_FILIAL 	= %XFilial:VS1%
-			AND VS1.VS1_CLIFAT 	=  %Exp:_cCliFat%	
-			AND VS1.VS1_FORPAG  <> ' '
-			AND VS1.VS1_STATUS IN ('R','F','4')
-			AND VS1.%notDel% 
-			%Exp:_cWhereVS1%
+		BeginSql Alias _cAliasPesq //Define o nome do alias tempor·rio
+
+			SELECT NVL(SUM(VS1.VS1_VTOTNF),0) AS TIT_PEDIDO
+			FROM %table:VS1% VS1 
+			WHERE VS1.VS1_FILIAL 	= %Exp:_cFilFRocha%
+				AND VS1.VS1_CLIFAT 	=  %Exp:_cCliFat%	
+				AND VS1.VS1_FORPAG  <> ' '
+				AND VS1.VS1_STATUS IN ('R','F','4')
+				AND VS1.%notDel% 
+				%Exp:_cWhereVS1%
+
 		EndSql
+
 		If (_cAliasPesq)->(Eof()) .or. (_cAliasPesq)->TIT_PEDIDO == 0
 			Break
 		EndIf
+
 		_nValPed := (_cAliasPesq)->TIT_PEDIDO
+
 	End Sequence
+
 	If Select((_cAliasPesq)) <> 0
 		(_cAliasPesq)->(DbCloseArea())
 		Ferase(_cAliasPesq+GetDBExtension())
 	Endif
+
 Return(_nValPed)
 
 
 /*/{Protheus.doc} ZFATF14TPF
-Verifica os Pedidos Em Reserva/Em Faturamento/Em Separa√ß√£o Pe√ßas
-@param     	_cCliFat	,c√≥digo cliente
-			_cTpCred	,tipo de cr√©dito utilizado 
-			_cTpOper	,tipo de opera√ß√£o a ser utilizada
-			_cPgNAval	,condi√ß√£o de pgto a vista 	
-			_cPgFP		,condi√ß√£o de pagamento Forplan  
-			_cPgCAOA,	,condi√ß√£o de pagamento CAO
+Verifica os Pedidos Em Reserva/Em Faturamento/Em SeparaÁ„o PeÁas
+@param     	_cCliFat	,cÌ≥digo cliente
+			_cTpCred	,tipo de credito utilizado 
+			_cTpOper	,tipo de operaÁ„o a ser utilizada
+			_cPgNAval	,condiÁ„o de pgto a vista 	
+			_cPgFP		,condiÁ„o de pagamento Forplan  
+			_cPgCAOA,	,condiÁ„o de pagamento CAO
 @return		_nValBO		,Pedidos em aberto
 @author     CAOA - Evandro A Mariano dos Santos 
 @version    12.1.17 / Superior
 @project	GRUPO CAOA 
 @since      28/07/2022
-@history 	28/03/2023	,GAP FIN108 - Revitaliza√ß√£o Credito [ Montadora ]
+@history 	28/03/2023	,GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
 						 Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
 /*/
 
@@ -632,32 +589,36 @@ Static Function ZFATF14TPF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 	Local _nValPed  	:= 0
 	Local _cWhereSC5	:= ""
 	Local _cWhereSC6	:= ""
+	Local _cFilAnapolis := AllTrim(SuperGetMV("CMP_FIL201 ",,"2010022001"))
 
 	Begin Sequence
-		//condi√ß√£o de pagamento Forplan = 005
+		//condiÁ„o de pagamento Forplan = 005
 		If _cTpCred == '1' .And. !Empty(_cPgFP)
 			_cWhereSC5 += " 	AND SC5.C5_CONDPAG  IN "+ FormatIn(_cPgFP,";")
-			//condi√ß√£o de pagamento CAOA
+			//condiÁ„o de pagamento CAOA
 		ElseIf _cTpCred == '2'  .And. !Empty(_cPgCAOA)
 			_cWhereSC5 += " 	AND SC5.C5_CONDPAG  IN "+ FormatIn(_cPgCAOA,";")
 		EndIf
-		//Caso esteja informado condi√ß√£o de pgto a vista n√£o computar nos valores DAC 07/03/2023
+
+		//Caso esteja informado condiÁ„o de pgto a vista n„o computar nos valores DAC 07/03/2023
 		If !Empty(_cPgNAval) //Cond. de pagto. p/ venda a vista sem limite Credit
 			_cWhereSC5 += " 	AND SC5.C5_CONDPAG  NOT IN  "+ FormatIn(_cPgNAval,";")
 		Endif
-		//verificar pelo tipo de opera√ß√£o utilizado em Anapolis
+
+		//verificar pelo tipo de operaÁ„o utilizado em Anapolis
 		If !Empty(_cTpOper)
 			_cWhereSC6 += " AND SC6.C6_OPER IN "+ FormatIn(_cTpOper,";") + " "
 		Endif
+
 		_cWhereSC5 := "%"+_cWhereSC5+"%"
 		_cWhereSC6 := "%"+_cWhereSC6+"%"
 
 		//Procura os titulos em aberto no financeiro.
-		BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio
+		BeginSql Alias _cAliasPesq //Define o nome do alias tempor·rio
 		SELECT NVL(SUM(SC6.C6_VALOR),0) AS TIT_PEDIDO  
 		FROM %Table:SC6% SC6  		
 		JOIN %Table:SC5% SC5  		
-			ON 	SC5.C5_FILIAL 	= %XFilial:SC5%
+			ON 	SC5.C5_FILIAL 	= SC6.C6_FILIAL
 			AND SC5.C5_NUM		= SC6.C6_NUM	
 			AND SC5.C5_NOTA     = ' '
 			AND SC5.C5_BLQ		= ' '
@@ -666,54 +627,41 @@ Static Function ZFATF14TPF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 			AND SC5.%notDel%
 			%Exp:_cWhereSC5%
 		JOIN %Table:SF4% SF4 
-			ON  SF4.F4_FILIAL =  %XFilial:SF4%
+			ON  SF4.F4_FILIAL =  %Exp:Substring(_cFilAnapolis,1,6)%
     		AND SF4.F4_CODIGO = SC6.C6_TES
 			AND SF4.F4_DUPLIC = 'S'
     		AND SF4.%notDel%
-		WHERE SC6.C6_FILIAL  = %XFilial:SC6%
+		WHERE SC6.C6_FILIAL  = %Exp:_cFilAnapolis%
 			AND SC6.C6_CLI   = %Exp:_cCliFat%	
 			AND SC6.%notDel%
 			%Exp:_cWhereSC6%
 		EndSql
-		//		AND SC5.C5_BLQ		= ' '
-	/* caso seja necess√°rio validar item
-			SELECT
-				C9_OK,
-				C9_PEDIDO,
-				C9_CLIENTE,
-				C9_LOJA,
-				C9_BLEST
-			FROM %Table:SC9% SC9
-			WHERE
-					SC9.%NotDel%
-				AND SC9.C9_FILIAL = %xFilial:SC9%
-				AND %Exp:cWhere%
-				AND SC9.C9_NFISCAL = ' '
-			GROUP BY
-				C9_OK,C9_PEDIDO,C9_CLIENTE,C9_LOJA,C9_BLEST
-		*/
 
 		If (_cAliasPesq)->(Eof()) .or. (_cAliasPesq)->TIT_PEDIDO == 0
 			Break
 		EndIf
+
 		_nValPed := (_cAliasPesq)->TIT_PEDIDO
+
 	End Sequence
+
 	If Select((_cAliasPesq)) <> 0
 		(_cAliasPesq)->(DbCloseArea())
 		Ferase(_cAliasPesq+GetDBExtension())
 	Endif
+
 Return(_nValPed)
 
 
 /*/{Protheus.doc} ZFATF14SA1
-Grava os Dados do Limite de Cr√©dito na SA1
+Grava os Dados do Limite de Credito na SA1
 @param      _cCliFat 	- Codigo do cliente  
 @return     _cLoja
 @author     CAOA - Evandro A Mariano dos Santos
 @version    12.1.17 / Superior
 @project	GRUPO CAOA 
 @since      28/07/2022
-@history 	28/03/2023	,GAP FIN108 - Revitaliza√ß√£o Credito [ Montadora ]
+@history 	28/03/2023	,GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
 						 Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
 /*/
 Static Function ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nValPed, _nValCred, _cLoja)
@@ -724,15 +672,16 @@ Static Function ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nVa
 	Local _cAliasPesq 	:= GetNextAlias()
 	Local _aGrvLog		:= {}
 	//Local _nPos
+	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 
 	Begin Sequence
-		//No caso de n√£o estar informada a loja
+		//No caso de n„o estar informada a loja
 		If !Empty(_cLoja)
 			_cWhere := "AND SA1.A1_LOJA =  '"+_cLoja+"'"
 		Endif
 		_cWhere := "%"+_cWhere+"%"
 
-		BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio
+		BeginSql Alias _cAliasPesq //Define o nome do alias tempor·rio
 		SELECT 	ISNULL(SA1.R_E_C_N_O_,0) NREGSA1
 		FROM  %Table:SA1% SA1
 		WHERE SA1.A1_FILIAL 	= %XFilial:SA1%
@@ -744,7 +693,7 @@ Static Function ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nVa
 		If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGSA1 == 0
 			Break
 		EndIf
-		//conforme definido s√≥ pode existir um tipo de cr√©dito  o select deve retornar somente 1 registro
+		//conforme definido sÌ≥ pode existir um tipo de credito  o select deve retornar somente 1 registro
 
 		(_cAliasPesq)->(DbGoTop())
 		While (_cAliasPesq)->(!Eof())
@@ -778,7 +727,7 @@ Static Function ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nVa
 
 			Else
 				//OneGate001 - nova empresa 90 | HMB
-				If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+				If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 					_nSaldo := ( SA1->A1_XLC - ( _nValAbe  ) )
 				Else
 					_nSaldo := ( SA1->A1_XLC - ( _nValAbe  + _nValPed ) ) //_nSaldo := ( SA1->A1_XLC - ( _nValAbe + _nValBo + _nValPed ) )
@@ -818,7 +767,7 @@ Static Function ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nVa
 
 			SA1->(MsUnlock())
 			//caso exista log para gravar
-			//n√£o gravar alinhado com Evandro e Aline - DAC 17/05/2023
+			//n„o gravar alinhado com Evandro e Aline - DAC 17/05/2023
 			//If Len(_aGrvLog) > 0
 			//	For _nPos := 1 To Len(_aGrvLog)
 			//		U_ZGENLZA2(_aGrvLog[_nPos,1], _aGrvLog[_nPos,2], _aGrvLog[_nPos,3], /*_cTitulo*/, "AVALIACAO L.C.",/*_cUserSol*/)
@@ -835,13 +784,13 @@ Static Function ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nVa
 Return(_cRet)
 //----------------------------------------------------------------------------------------------------------
 //DAC - 13/04/2023
-//Retornar o valor a ser gravado ref L.C. e separar para grava√ß√£o do Log
+//Retornar o valor a ser gravado ref L.C. e separar para gravaÁ„o do Log
 Static Function ZFATF14DIF(_nValSa1, _nValCalc,_cCampo, _aGrvLog)
 	Local _nValRet := Round(_nValSa1,2)
 	Begin Sequence
 		If Round(_nValSa1,2) <> Round(_nValCalc,2)
 			_nValRet := Round(IiF(_nValCalc >= 0, _nValCalc	, 0),2)
-			//Se esta zerado  o resultado da avalia√ß√£o com o que j√° esta gravado n√£o gravo log
+			//Se esta zerado  o resultado da avaliaÁ„o com o que j· esta gravado n„o gravo log
 			If _nValSa1 == 0 .And. _nValRet == 0
 				Break
 			Endif
@@ -851,12 +800,12 @@ Static Function ZFATF14DIF(_nValSa1, _nValCalc,_cCampo, _aGrvLog)
 Return _nValRet
 
 /*/{Protheus.doc} ZFATF014LJ
-Localizar a loja para processamento respon√°vel pelo Limite de cr√©dito
+Localizar a loja para processamento respon·vel pelo Limite de credito
 @param      _cCliFat 	- Codigo do cliente  
 @return     _cLoja
 @author     DAC Denilso
 @version    12.1.17 / Superior
-@project	GRUPO CAOA - GAP FIN108 - Revitaliza√ß√£o Credito [ Montadora ]
+@project	GRUPO CAOA - GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
 @since      28/03/2023
 @history 	
 /*/
@@ -873,7 +822,7 @@ Static Function ZFATF014LJ(_cCliFat, _cLoja, _cTpCred)
 		Endif
 		_cWhere := "%"+_cWhere+"%"
 
-		BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio
+		BeginSql Alias _cAliasPesq //Define o nome do alias tempor·rio
 		SELECT 	ISNULL(SA1.R_E_C_N_O_,0) NREGSA1
 				FROM  %Table:SA1% SA1
 				WHERE SA1.%notDel% 	
@@ -900,17 +849,17 @@ Return _cLoja
 
 
 
-//UTILIZADOS PELO DICION√ùRIO
+//UTILIZADOS PELO DICIONÌùRIO
 /*/{Protheus.doc} ZF014VTC
-Valida√ß√£o criado para ajustar valor do limite de cr√©dito quando da opera√ß√£o altera√ß√£o inclus√£o
-Esta funcionalidade deve ser utilizada na valia√ß√£o do campo A1_XTPCRED em X3_VALID 
+ValidaÁ„o criado para ajustar valor do limite de credito quando da operaÁ„o alteraÁ„o inclus„o
+Esta funcionalidade deve ser utilizada na valiaÁ„o do campo A1_XTPCRED em X3_VALID 
 @param      _cCodCli 	- Codigo do cliente  
 			_cLoja 		- Loja do Cliente 
-			_cXtpCred	- Tipo de cr√©dito do Cliente
+			_cXtpCred	- Tipo de credito do Cliente
 @return     Logico
 @author     DAC Denilso
 @version    12.1.17 / Superior
-@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitaliza√ß√£o Limite de cr√©dito)
+@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (RevitalizaÁ„o Limite de credito)
 @since      27/02/2023
 /*/
 User Function ZF014VTC( _cCodCli, _cLoja, _cXtpCred)
@@ -926,14 +875,14 @@ User Function ZF014VTC( _cCodCli, _cLoja, _cXtpCred)
 	Default _cXtpCred	:= If(Type("M->A1_XTPCRED")	== "C",M->A1_XTPCRED,"")
 
 	Begin Sequence
-		//somente inclus√≥o e atera√ß√£o
+		//somente inclusÌ≥o e ateraÁ„o
 		If !INCLUI .And. !ALTERA
 			Break
 		EndIf
 		If Empty(_cCodCli) .Or. Empty(_cLoja) .Or. Empty(_cXtpCred)
 			Break
 		Endif
-		//Caso n√£o tenha limite zerar
+		//Caso n„o tenha limite zerar
 		If _cXtpCred == "0"
 			M->A1_XLC	:= 0
 			M->A1_XDTLC	:= CtoD(Space(08))
@@ -941,10 +890,10 @@ User Function ZF014VTC( _cCodCli, _cLoja, _cXtpCred)
 		Endif
 
 		If !ZF014VDUPL(_cCodCli, _cXtpCred, _cLoja)
-			_cMsg := "Cliente ja possui registro com tipo de de cr√©dito em outra loja, n√£o podendo existir mais de um tipo de cr√©dito por Cliente ! "
-			Conout("[ZFAT014 - ZF014VTC]  Usu√°rio "+RetCodUsr()+ CRLF + _cMsg + CRLF)
+			_cMsg := "Cliente ja possui registro com tipo de de credito em outra loja, n„o podendo existir mais de um tipo de credito por Cliente ! "
+			Conout("[ZFAT014 - ZF014VTC]  Usu·rio "+RetCodUsr()+ CRLF + _cMsg + CRLF)
 			If !_lJob
-				MSGINFO( _cMsg, "[ZF014VTC] - Aten√ß√£o" )
+				MSGINFO( _cMsg, "[ZF014VTC] - AtenÁ„o" )
 			Endif
 			M->A1_XTPCRED	:= "0"
 			M->A1_XLC		:= 0
@@ -952,8 +901,8 @@ User Function ZF014VTC( _cCodCli, _cLoja, _cXtpCred)
 			_lRet := .F.
 			Break
 		Endif
-		//Verificar se existe outro registro com tipo de cr√©dito
-		BeginSql Alias _cAliasQry //Define o nome do alias tempor√°rio
+		//Verificar se existe outro registro com tipo de credito
+		BeginSql Alias _cAliasQry //Define o nome do alias tempor·rio
 		SELECT 	ISNULL(SA1.R_E_C_N_O_,0) NREGSA1
 		FROM  %Table:SA1% SA1 
 		WHERE 	SA1.A1_FILIAL 	= %xFilial:SA1% 
@@ -965,21 +914,21 @@ User Function ZF014VTC( _cCodCli, _cLoja, _cXtpCred)
 		If (_cAliasQry)->(!Eof()) .And. (_cAliasQry)->NREGSA1 > 0
 			_nRegTab := (_cAliasQry)->NREGSA1
 		Endif
-		//Caso n√£o exista nenhum outro registro com esta op√ß√£o de cr√©dito posso sair
+		//Caso n„o exista nenhum outro registro com esta opÁ„o de credito posso sair
 		If _nRegTab == 0
 			Break
 		Endif
-		//caso exista outro registro com este tipo de cr√©dito pego os valores do mesmo paa o atual e informo em mensagem
-		//somente mostro msg para o Usu√°rio para saber sobre mais de um registro com defini√ß√£o de cr√©dito
+		//caso exista outro registro com este tipo de credito pego os valores do mesmo paa o atual e informo em mensagem
+		//somente mostro msg para o Usu·rio para saber sobre mais de um registro com definiÁ„o de credito
 		SA1->(DbGoto( _nRegTab ))
-		_cMsg := "Cliente j√° possui registro com este tipo de de cr√©dito na loja "+SA1->A1_LOJA+ " em rela√ß√£o a loja Atual "+M->A1_LOJA+" ! "
-		Conout("[ZFAT014 - ZF014VTC]  Usu√°rio "+RetCodUsr()+ CRLF + _cMsg + CRLF)
+		_cMsg := "Cliente j· possui registro com este tipo de de credito na loja "+SA1->A1_LOJA+ " em relaÁ„o a loja Atual "+M->A1_LOJA+" ! "
+		Conout("[ZFAT014 - ZF014VTC]  Usu·rio "+RetCodUsr()+ CRLF + _cMsg + CRLF)
 		If !_lJob
-			_lRet 	:= MsgYesNo(_cMsg + CRLF + "DESEJA TROCAR A LOJA DENTENTORA DO cr√©dito ? ")
+			_lRet 	:= MsgYesNo(_cMsg + CRLF + "DESEJA TROCAR A LOJA DENTENTORA DO credito ? ")
 		Else
 			_lRet	:= .T.
 		Endif
-		//Verificar se existe rotina rodando em JOB caso exista ser√° necess√≥rio ajustar as variaveis de mem√≥ria para tabela
+		//Verificar se existe rotina rodando em JOB caso exista ser· necessÌ≥rio ajustar as variaveis de memÌ≥ria para tabela
 		//Caso aceitou a troca da loja
 		If _lRet
 			M->A1_XTPCRED	:= _cXtpCred
@@ -992,10 +941,10 @@ User Function ZF014VTC( _cCodCli, _cLoja, _cXtpCred)
 			M->A1_XPEDFP 	:= SA1->A1_XPEDFP
 			M->A1_XVALBO 	:= SA1->A1_XVALBO
 			M->A1_XBLQLC 	:= SA1->A1_XBLQLC
-			//M->A1_XMOTBLO	:= SA1->A1_XMOTBLO   //n√£o alterar o motivo pois existe hist√≥rico para cada cliente conforme Aline
+			//M->A1_XMOTBLO	:= SA1->A1_XMOTBLO   //n„o alterar o motivo pois existe histÌ≥rico para cada cliente conforme Aline
 			M->A1_XFPSAL 	:= SA1->A1_XFPSAL
 			M->A1_XBLQVEN	:= SA1->A1_XBLQVEN
-			//Caso n√£o aceitou volto o tipo de cr√©dito
+			//Caso n„o aceitou volto o tipo de credito
 		Else
 			M->A1_XTPCRED	:= "0"
 			M->A1_XLC		:= 0
@@ -1029,15 +978,15 @@ User Function ZF014VTC( _cCodCli, _cLoja, _cXtpCred)
 Return _lRet
 
 /*/{Protheus.doc} ZF014VDUPL
-Fun√ß√£o respons√≥vel por verificar se existe outro tipo de credito cadastrado
-caso exista retornar√° .F. Falso
+FunÁ„o responsÌ≥vel por verificar se existe outro tipo de credito cadastrado
+caso exista retornar· .F. Falso
 @param      _cCliFat 	- Codigo do cliente  
-			_cTpCred	- Tipo de cr√©dito do Cliente
+			_cTpCred	- Tipo de credito do Cliente
 			_cLoja 		- Loja do Cliente 
 @return     Logico
 @author     DAC Denilso
 @version    12.1.17 / Superior
-@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitaliza√ß√£o Limite de cr√©dito)
+@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (RevitalizaÁ„o Limite de credito)
 @since      02/03/2023
 /*/
 Static Function ZF014VDUPL(_cCodCli, _cTpCred, _cLoja)
@@ -1045,7 +994,7 @@ Static Function ZF014VDUPL(_cCodCli, _cTpCred, _cLoja)
 	Local _cAliasPesq 	:= GetNextAlias()
 
 	Begin Sequence
-		BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio
+		BeginSql Alias _cAliasPesq //Define o nome do alias tempor·rio
 		SELECT COUNT(SA1.R_E_C_N_O_) AS SA1TOTREG
 		FROM  %Table:SA1% SA1
 		WHERE SA1.A1_FILIAL 	= %XFilial:SA1%
@@ -1070,14 +1019,14 @@ Return _lRet
 
 
 /*/{Protheus.doc} ZFAT014GER
-Fun√ß√£o respons√°vel por verificar se existe outro tipo de credito cadastrado
-caso exista retornar√° .F. Falso
+FunÁ„o respons·vel por verificar se existe outro tipo de credito cadastrado
+caso exista retornar· .F. Falso
 @param      _cCliFat 	- Codigo do cliente  
 			_cLoja 		- Loja do Cliente 
 @return     Logico
 @author     DAC Denilso
 @version    12.1.17 / Superior
-@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitaliza√ß√£o Limite de cr√©dito)
+@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (RevitalizaÁ„o Limite de credito)
 @since      02/03/2023
 /*/
 Static Function ZFAT014GER(_cCliFat, _cLoja)
@@ -1097,7 +1046,7 @@ Static Function ZFAT014GER(_cCliFat, _cLoja)
 		Endif
 		_cWhere := "%"+_cWhere+"%"
 
-		BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio
+		BeginSql Alias _cAliasPesq //Define o nome do alias tempor·rio
 		SELECT ISNULL(SA1.R_E_C_N_O_,0) NREGSA1
 		FROM  %Table:SA1% SA1
 		WHERE SA1.A1_FILIAL 	= %XFilial:SA1%
@@ -1113,10 +1062,10 @@ Static Function ZFAT014GER(_cCliFat, _cLoja)
 		While (_cAliasPesq)->(!Eof())
 			SA1->(DbGoto((_cAliasPesq)->NREGSA1))
 			
-			//In√≠cio dos ajustes referentes ao GAP096
+			//InÌ≠cio dos ajustes referentes ao GAP096
 			_aRet := U_ZFATF014(SA1->A1_COD, SA1->A1_XTPCRED, SA1->A1_LOJA, .T. )
 			
-			If (_aRet == Nil) .or. (!Len(_aRet) > 0) //Se passar, fun√ß√£o estava lockada, cr√©dito n√£o calculado.
+			If (_aRet == Nil) .or. (!Len(_aRet) > 0) //Se passar, funÁ„o estava lockada, credito n„o calculado.
 				AADD(_aNaoProc, { (_cAliasPesq)->NREGSA1, SA1->A1_COD, SA1->A1_XTPCRED, SA1->A1_LOJA, .T. })
 			EndIf
 
@@ -1127,8 +1076,8 @@ Static Function ZFAT014GER(_cCliFat, _cLoja)
 		EndDo
 	End Sequence
 
-	//In√≠cio dos ajustes referentes ao GAP096
-	If	Len(_aNaoProc) > 0 //Se houveram erros, calcula cr√©dito novamente.
+	//InÌ≠cio dos ajustes referentes ao GAP096
+	If	Len(_aNaoProc) > 0 //Se houveram erros, calcula credito novamente.
 		zReprocessa(_aNaoProc)
 	EndIF
 	//Fim dos ajustes referentes ao GAP096
@@ -1141,7 +1090,7 @@ Return _lRet
 
 
 /*/{Protheus.doc} ZF014ZERLC
-Funcao para atualiar os valores de limite de credito dos clientes que n√£o utilizam limite
+Funcao para atualiar os valores de limite de credito dos clientes que n„o utilizam limite
 pesquisando pelo codigo e avaliando as lojas zerara os valores e dadas do limite de credito
 @author DAC
 @since 03/04/2023
@@ -1224,8 +1173,8 @@ Return _lRet
 
 //Ajustes Referente ao GAP096 ----------------------------------------------------
 /*/{Protheus.doc} zReprocessa
-Funcao para recalcular o limite de cr√©dito utilizando a ZFATF014 com os par√¢metros dos
-clientes que n√£o foram calculados devido a conflitos de execu√ß√£o barrados pelo LockByName.
+Funcao para recalcular o limite de credito utilizando a ZFATF014 com os parÌ¢metros dos
+clientes que n„o foram calculados devido a conflitos de execuÁ„o barrados pelo LockByName.
 @author Nicolas Lima
 @since 28/11/2023
 @version 1.0
@@ -1241,9 +1190,9 @@ Static Function zReprocessa(_aNaoProc)
 		Local _lJob 		:= If( IsBlind(),.T.,.F.)
 
 		If !_lJob
-			_lContinua := MsgYesNo("O limite de cr√©dito de " + AllTrim(Str(Len(_aNaoProc))) + " cliente(s) n√£o foi recalculado." + CRLF + "Deseja tentar novamente?","Aten√ß√£o")
+			_lContinua := MsgYesNo("O limite de credito de " + AllTrim(Str(Len(_aNaoProc))) + " cliente(s) n„o foi recalculado." + CRLF + "Deseja tentar novamente?","AtenÁ„o")
 		Else
-			Conout("[ZFATF014] O registro deste cliente esta lockado, o limite de cr√©dito n√£o foi recalculado, ser√£o realizadas mais 3 tentativas.")
+			Conout("[ZFATF014] O registro deste cliente esta lockado, o limite de credito n„o foi recalculado, ser„o realizadas mais 3 tentativas.")
 			_lContinua := .T.
 		EndIf
 
@@ -1288,7 +1237,7 @@ Default _cCodCli := " "
 
 if !Empty(_cCodCli)
 
-	BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio
+	BeginSql Alias _cAliasPesq //Define o nome do alias tempor·rio
 		SELECT SA1.A1_XTPCRED
 		FROM  %Table:SA1% SA1
 		WHERE SA1.A1_FILIAL 	= %XFilial:SA1%

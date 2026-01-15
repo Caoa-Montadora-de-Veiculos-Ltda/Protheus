@@ -857,16 +857,14 @@ Uso.................: CAOA
 */
 
 User Function xCMVREP()
-
-    Local cAlias 		:= oBrowse:Alias()
-    Local nRec			:= (cAlias)->RECSZ7
+Local cAlias 		:= oBrowse:Alias()
+Local nRec			:= (cAlias)->RECSZ7
+Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
     While !Eof() 
-
         If (cAlias)->Z7_OK <> ' '
-
             nRec   := (cAlias)->RECSZ7
-
             dbSelectArea("SZ7")
             SZ7->(dbSetOrder(0))
             SZ7->(dbGoto(nRec))
@@ -882,7 +880,9 @@ User Function xCMVREP()
                 (cAlias)->(Z7_OK)	:= iIf( Empty((cAlias)->Z7_OK ) , oBrowse:Mark() , " ")
                 (cAlias)->(MsUnlock())
 
-                If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+                //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+                //MONTADORA - ATUAL 2010   
+                If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474
                     If (cAlias)->Z7_XTABELA == "SA1"
                         //U_CMVSAP02( nil , nil , nRec )
                         U_CMVSAP02( { { cEmpAnt , cFilAnt , nRec } } )
@@ -914,7 +914,9 @@ User Function xCMVREP()
                         Help("",1,"Reprocessamento",,"Tipo não contemplado no reprocessamento",1,0)
                         return nil
                     EndIf
-                ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+                //ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
+                //FRANCO - ATUAL 2020
+                ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
                     If (cAlias)->Z7_XTABELA == "SA1"
                         //U_ZSAPF002( nil , nil , nRec )
                         U_ZSAPF002( { { cEmpAnt , cFilAnt , nRec } } )

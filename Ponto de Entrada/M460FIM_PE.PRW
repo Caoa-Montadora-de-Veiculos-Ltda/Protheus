@@ -13,20 +13,21 @@ Ponto de Entrada Depois da Gravacao da Nota Fiscal
 //------------------------------------------------------------------------------------------
 
 User Function M460FIM()
-    Local _cProcessa    := GetMV("CMV_FAT012",,.T.)
-    Local _cQuery       := ""
-    Local _cTmpAlias    := GetNextAlias()
-    Local aArea         := GetArea()
-    Local aAreaSF2      := SF2->(GetArea())
-    Local aAreaVV0      := VV0->(GetArea())
-    Local aAreaVV9      := VV9->(GetArea())
-    Local aAreaSD2      := SD2->(GetArea())
-    Local aAreaSC5      := SC5->(GetArea())
-    Local aAreaSE1      := SE1->(GetArea())
-    Local aAreaSA1      := SA1->(GetArea())
+Local _cProcessa    := GetMV("CMV_FAT012",,.T.)
+Local _cQuery       := ""
+Local _cTmpAlias    := GetNextAlias()
+Local aArea         := GetArea()
+Local aAreaSF2      := SF2->(GetArea())
+Local aAreaVV0      := VV0->(GetArea())
+Local aAreaVV9      := VV9->(GetArea())
+Local aAreaSD2      := SD2->(GetArea())
+Local aAreaSC5      := SC5->(GetArea())
+Local aAreaSE1      := SE1->(GetArea())
+Local aAreaSA1      := SA1->(GetArea())
+Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 
-	If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-
+	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474	
         _cQuery := ""
         _cQuery += " SELECT * "
         _cQuery += " FROM "+RetSqlName("VV0")+" VV0"

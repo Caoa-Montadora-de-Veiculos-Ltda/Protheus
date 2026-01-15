@@ -8,11 +8,11 @@ Local  _cCodItem    := ""                        // Substr(M->VS3_CODITE,1,23)
 //Local  _cAliasPesq	:= GetNextAlias()   
 //Local  _cAtivo		:= '1'
 Local  _nRet        := 0 //IF(INCLUI, M->VS3_VALPEC, VS3->VS3_VALPEC)
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
-IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-
-	IF (Upper(FunName()) <> "OFIOC520")
-		
+//IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
+	IF (Upper(FunName()) <> "OFIOC520")		
 		IF !EMPTY(M->VS3_CODITE)
 
 			_cCodItem := Substr(M->VS3_CODITE,1,23)
