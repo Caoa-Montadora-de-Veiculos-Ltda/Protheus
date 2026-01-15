@@ -12,7 +12,7 @@ User Function ZFISR020()
     
 	oReport:= TReport():New("ZFISR020",;
                             "Saidas",;
-                            "ZFISR020R2",;  //Pergunte
+                            "ZFISR001R2",;  //Pergunte
                             {|oReport|  ReportPrint(oReport)},;
                             "Este relatorio efetua a impressão das notas fiscais de saida-Consolidado")
 	oReport:HideParamPage()     // Desabilita a impressao da pagina de parametros.
@@ -209,7 +209,7 @@ Static Function ReportPrint(oReport)
 	Local nVlIPIPres	:= 0
 	Local nDesconto     := 0
     Local nDesVrIcms    := 0
-    Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))             //Montadora
+    //Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))             //Montadora
     Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001,2020044001"))  //Peças   
     //Monta Tmp
     zTmpRadio3()
@@ -617,6 +617,7 @@ Static Function zTmpRadio3()
     cQuery += CRLF + "        SFT.R_E_C_N_O_ SFT_RECNO, "
 	cQuery += CRLF + "        D2_BASIMP6, D2_ALQIMP6, D2_VALIMP6, "
 	cQuery += CRLF + "        D2_BASIMP5, D2_ALQIMP5, D2_VALIMP5, "
+    cQuery += CRLF + "        D2_DESPESA, D2_SEGURO , D2_VALFRE , D2_DESCON , "
 	cQuery += CRLF + "        FT_BASEPIS, FT_ALIQPIS, FT_VALPIS , F2_TOTFED , F2_TOTEST, "
 	cQuery += CRLF + "        FT_BASECOF, FT_ALIQCOF, FT_VALCOF , FT_BASECF3, FT_ALIQCF3, FT_VALCF3 , FT_BASEPS3, FT_ALIQPS3, FT_VALPS3, "
 	cQuery += CRLF + "        FT_BASEIRR, FT_ALIQIRR, FT_VALIRR , F3_OUTRIPI, F3_ISENIPI, F3_OUTRICM, F3_ISENICM, "
@@ -697,7 +698,7 @@ Static Function zTmpRadio3()
 
 	//cQuery += CRLF + " WHERE    SD2.D2_FILIAL  BETWEEN '" + MV_PAR01 + "' AND '" + MV_PAR02 + "' "
  	cQuery += CRLF + " WHERE "    
-	cQuery += CRLF + " 	     SD2.D2_DOC     BETWEEN '" + MV_PAR05 + "' AND '" + MV_PAR06 + "' "
+	cQuery += CRLF + " 	    SD2.D2_DOC         BETWEEN '" + MV_PAR05 + "' AND '" + MV_PAR06 + "' "
 	cQuery += CRLF + " 	    AND SD2.D2_SERIE   BETWEEN '" + MV_PAR07 + "' AND '" + MV_PAR08 + "' "
 	cQuery += CRLF + " 	    AND SD2.D2_CLIENTE BETWEEN '" + MV_PAR09 + "' AND '" + MV_PAR10 + "' "
 	cQuery += CRLF + " 	    AND SD2.D2_EMISSAO BETWEEN '" + DToS(MV_PAR11) + "' AND '" + DToS(MV_PAR12) + "' "
