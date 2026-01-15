@@ -14,7 +14,9 @@ User Function ZFISF004()
                             "Relatório Notas Fiscais de Entrada Canceladas",;
                             "Relatório Notas Fiscais de Saida"             ,;
 						    "Relatório Notas Fiscais de Saida Canceladas"  ,;
-                            "Relatório Notas Fiscais de Saida - Consolidado";                        
+                            "Relatório Notas Fiscais de Saida - Consolidado",;    
+                            "Relatório Notas Fiscais de Saida Canceladas - Consolidado",;   
+                            "Relatório Notas Fiscais de Entrada Canceladas - Consolidado";                                                 
     }
 	   
 	DEFINE MSDIALOG oDlg TITLE "Relatórios de Conferência" FROM 100,000 TO 350,400 PIXEL of oMainWnd STYLE DS_MODALFRAME
@@ -68,5 +70,10 @@ Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001,2020044001"))
             EndIf
         Case nRadio == 5 //--Nfs de saida Consolidado
 	        FWMsgRun( ,{|| U_ZFISR020() } ,"Carregando tela de impressão Treport de Nfs de saida-Consolidado!" ,"Por favor aguarde...")
+        Case nRadio == 6 //--Nfs de saida cancelada Consolidado
+	        FWMsgRun( ,{|| U_ZFISR021() } ,"Carregando tela de impressão Treport de Nfs de saida cancelada-Consolidado!" ,"Por favor aguarde...") 
+       Case nRadio == 7 //--Nfs de entrada cancelada Consolidado
+	        FWMsgRun( ,{|| U_ZFISR021() } ,"Carregando tela de impressão Treport de Nfs de entrada cancelada-Consolidado!" ,"Por favor aguarde...") 
+
     EndCase
 Return

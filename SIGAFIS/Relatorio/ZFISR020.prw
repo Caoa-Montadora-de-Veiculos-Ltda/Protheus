@@ -12,7 +12,7 @@ User Function ZFISR020()
     
 	oReport:= TReport():New("ZFISR020",;
                             "Saidas",;
-                            "ZFISR001R2",;  //Pergunte
+                            "ZFISR020R1",;  //Pergunte
                             {|oReport|  ReportPrint(oReport)},;
                             "Este relatorio efetua a impressão das notas fiscais de saida-Consolidado")
 	oReport:HideParamPage()     // Desabilita a impressao da pagina de parametros.
@@ -44,7 +44,7 @@ User Function ZFISR020()
     TRCell():New( oSection  ,"B1_GRUPO"    ,cAliasTMP  ,"Grupo\Linha"					)
     TRCell():New( oSection  ,"BM_DESC"     ,cAliasTMP  ,"Descrição do Grupo"			)
     TRCell():New( oSection  ,"B1_GRTRIB"   ,cAliasTMP  ,"Grp Tribut"					)
-    TRCell():New( oSection  ,"B1_XGRPBEM"  ,cAliasTMP  ,"Grp Bem"            			)
+    //TRCell():New( oSection  ,"B1_XGRPBEM"  ,cAliasTMP  ,"Grp Bem"            			)
     TRCell():New( oSection  ,"D2_TOTAL"    ,cAliasTMP  ,"Valor Total Item"				)
     TRCell():New( oSection  ,"D2_CF"       ,cAliasTMP  ,"Cfop"							)
     TRCell():New( oSection  ,"FT_VALCONT"  ,cAliasTMP  ,"Valor Contábil"				)
@@ -451,7 +451,7 @@ Static Function ReportPrint(oReport)
         oSection:Cell( "B1_GRUPO"    ):SetValue( AllTrim( (cAliasTMP)->B1_GRUPO   ) ) //--Grupo\Linha
         oSection:Cell( "BM_DESC"     ):SetValue( AllTrim( Posicione("SBM",1,xFilial("SBM")+(cAliasTMP)->B1_GRUPO,"BM_DESC") ) ) //--Descrição do Grupo
         oSection:Cell( "B1_GRTRIB"   ):SetValue( AllTrim( (cAliasTMP)->B1_GRTRIB  ) ) //--Grp Tribut
-        oSection:Cell( "B1_XGRPBEM"  ):SetValue( AllTrim( (cAliasTMP)->B1_XGRPBEM ) ) //--Grp Bem      
+        //oSection:Cell( "B1_XGRPBEM"  ):SetValue( AllTrim( (cAliasTMP)->B1_XGRPBEM ) ) //--Grp Bem      
 
         nDesconto   := (cAliasTMP)->D2_DESCON
         nDesVrIcms  := 0
@@ -607,17 +607,17 @@ Return
 Static Function zTmpRadio3()
     Local cQuery    := ""
 
-    If MV_PAR22 == 1
+    If MV_PAR20 == 1
 	  zSelNfs5()
     EndIf	
     
 	If Select( cAliasTMP ) > 0
 		(cAliasTMP)->(DbCloseArea())
 	EndIf
-
+    //B1_XGRPBEM,
     cQuery += CRLF + " SELECT D2_FILIAL , D2_COD    , D2_DOC    , D2_SERIE  , D2_TES    , D2_CF    , D2_CLIENTE, D2_LOJA    , D2_EMISSAO , D2_ITEMPV, "
 	cQuery += CRLF + "        F4_FINALID, F4_TEXTO  , FT_CTIPI  , FT_CSTPIS , FT_CSTCOF , F4_ICM   , F4_IPI    , F4_CREDICM , F4_CREDIPI , F4_DUPLIC, "
-	cQuery += CRLF + "        B1_DESC   , B1_XDESCL1, B1_GRUPO  , B1_POSIPI , B1_CEST   , B1_ORIGEM, B1_EX_NCM , B1_EX_NBM  , D2_ITEM    , "
+	cQuery += CRLF + "        B1_DESC   , B1_XDESCL1, B1_GRUPO  , B1_POSIPI , B1_CEST   , B1_ORIGEM, B1_EX_NCM , B1_EX_NBM  , D2_ITEM    , B1_GRTRIB,  "
 	cQuery += CRLF + "        F2_ESPECIE, F2_CODNFE , F2_MENNOTA, F2_USERLGI,F2_USERLGA , F2_TIPO  , FT_CHVNFE , F2_DOC     , F2_SERIE   , F2_FIMP,  "
 	cQuery += CRLF + "        FT_VALCONT, FT_DESCONT, F2_FORMUL , D2_CONTA  , D2_NFORI  , D2_SERIORI, D2_PRUNIT, D2_TOTAL  , "
 	cQuery += CRLF + "        D2_DESC   , D2_DESCON , FT_CLASFIS, D2_DESCZFP, D2_DESCZFC, D2_TIPO, "
@@ -644,7 +644,7 @@ Static Function zTmpRadio3()
 	cQuery += CRLF + "		AND SD2.D2_CLIENTE = SF2.F2_CLIENTE "
 	cQuery += CRLF + "		AND SD2.D2_LOJA    = SF2.F2_LOJA  "
 	cQuery += CRLF + "		AND SD2.D2_EMISSAO = SF2.F2_EMISSAO "
-	cQuery += CRLF + "		AND SF2.F2_ESPECIE BETWEEN '" + MV_PAR03 + "' AND '" + MV_PAR04 + "' "
+	cQuery += CRLF + "		AND SF2.F2_ESPECIE BETWEEN '" + MV_PAR01 + "' AND '" + MV_PAR02 + "' "
 	cQuery += CRLF + "		AND SF2.D_E_L_E_T_ = ' ' "
 
 
@@ -708,48 +708,48 @@ Static Function zTmpRadio3()
 
 	//cQuery += CRLF + " WHERE    SD2.D2_FILIAL  BETWEEN '" + MV_PAR01 + "' AND '" + MV_PAR02 + "' "
  	cQuery += CRLF + " WHERE "    
-	cQuery += CRLF + " 	    SD2.D2_DOC         BETWEEN '" + MV_PAR05 + "' AND '" + MV_PAR06 + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_SERIE   BETWEEN '" + MV_PAR07 + "' AND '" + MV_PAR08 + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_CLIENTE BETWEEN '" + MV_PAR09 + "' AND '" + MV_PAR10 + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_EMISSAO BETWEEN '" + DToS(MV_PAR11) + "' AND '" + DToS(MV_PAR12) + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_COD     BETWEEN '" + MV_PAR13 + "' AND '" + MV_PAR14 + "' "
+	cQuery += CRLF + " 	    SD2.D2_DOC         BETWEEN '" + MV_PAR03 + "' AND '" + MV_PAR04 + "' "
+	cQuery += CRLF + " 	    AND SD2.D2_SERIE   BETWEEN '" + MV_PAR05 + "' AND '" + MV_PAR06 + "' "
+	cQuery += CRLF + " 	    AND SD2.D2_CLIENTE BETWEEN '" + MV_PAR07 + "' AND '" + MV_PAR08 + "' "
+	cQuery += CRLF + " 	    AND SD2.D2_EMISSAO BETWEEN '" + DToS(MV_PAR09) + "' AND '" + DToS(MV_PAR10) + "' "
+	cQuery += CRLF + " 	    AND SD2.D2_COD     BETWEEN '" + MV_PAR11 + "' AND '" + MV_PAR12 + "' "
 	cQuery += CRLF + " 	    AND SD2.D_E_L_E_T_ = ' ' "
 
-	If !Empty( MV_PAR15 )
-		cQuery += CRLF + " 	AND SD2.D2_TES = '" + MV_PAR15 + "' "
+	If !Empty( MV_PAR13 )
+		cQuery += CRLF + " 	AND SD2.D2_TES = '" + MV_PAR13 + "' "
 	EndIf
 
-	If !Empty( MV_PAR16 )
-		cQuery += CRLF + " 	AND SD2.D2_CF = '" + MV_PAR16 + "' "
+	If !Empty( MV_PAR14 )
+		cQuery += CRLF + " 	AND SD2.D2_CF = '" + MV_PAR14 + "' "
 	EndIf  
 
     If !Empty( __cSelNfs )
 		cQuery += " AND SD2.D2_DOC IN " + FormatIn(__cSelNfs, ";")   	+ CRLF
     Else
-    	cQuery += " 	AND SD2.D2_DOC     BETWEEN '" +       MV_PAR05   + "' AND '" +       MV_PAR06   + "' " 												
+    	cQuery += " 	AND SD2.D2_DOC     BETWEEN '" +       MV_PAR03   + "' AND '" +       MV_PAR04   + "' " 												
 	EndIf
 
 
 	If !Empty( MV_PAR17 )
-		cQuery += CRLF + " 	AND SF2.F2_EST = '" + MV_PAR17 + "' "
+		cQuery += CRLF + " 	AND SF2.F2_EST = '" + MV_PAR15 + "' "
 	EndIf
 
 	If !Empty( MV_PAR18 )
-		cQuery += CRLF + " 	AND SB1.B1_GRUPO = '" + MV_PAR18 + "' "
+		cQuery += CRLF + " 	AND SB1.B1_GRUPO = '" + MV_PAR16 + "' "
 	EndIf
 
-	If !Empty( MV_PAR19 )
-		cQuery += CRLF + " 	AND SB1.B1_POSIPI = '" + MV_PAR19 + "' "
+	If !Empty( MV_PAR17 )
+		cQuery += CRLF + " 	AND SB1.B1_POSIPI = '" + MV_PAR17 + "' "
 	EndIf
 
 
-    If !Empty( alltrim(MV_PAR20) ) .OR. !Empty( alltrim(MV_PAR21))
-	   cQuery += CRLF + " 	AND SD2.D2_NUMSERI  BETWEEN '" + MV_PAR20 + "' AND '" + MV_PAR21 + "' "
+    If !Empty( alltrim(MV_PAR18) ) .OR. !Empty( alltrim(MV_PAR19))
+	   cQuery += CRLF + " 	AND SD2.D2_NUMSERI  BETWEEN '" + MV_PAR18 + "' AND '" + MV_PAR19 + "' "
     Endif
-
+    //B1_XGRPBEM,
 	cQuery += CRLF + " GROUP BY D2_FILIAL , D2_COD    , D2_DOC    , D2_SERIE  , D2_TES    , D2_CF    , D2_CLIENTE, D2_LOJA   , D2_EMISSAO, D2_ITEMPV, "
 	cQuery += CRLF + "          F4_FINALID, F4_TEXTO  , FT_CTIPI  , FT_CSTPIS , FT_CSTCOF , F4_ICM   , F4_IPI    , F4_CREDICM, F4_CREDIPI, F4_DUPLIC, "
-	cQuery += CRLF + "          B1_DESC   , B1_XDESCL1, B1_GRUPO  , B1_POSIPI , B1_CEST   , B1_ORIGEM, B1_EX_NCM , B1_EX_NBM , D2_ITEM   , "
+	cQuery += CRLF + "          B1_DESC   , B1_XDESCL1, B1_GRUPO  , B1_POSIPI , B1_CEST   , B1_ORIGEM, B1_EX_NCM , B1_EX_NBM , D2_ITEM   , B1_GRTRIB,  "
 	cQuery += CRLF + "          F2_ESPECIE, F2_CODNFE , F2_MENNOTA, F2_USERLGI, F2_USERLGA, F2_TIPO  , FT_CHVNFE , F2_DOC    , F2_SERIE  , F2_FIMP,  "
 	cQuery += CRLF + "          FT_VALCONT, FT_DESCONT, F2_FORMUL , D2_CONTA  , D2_NFORI  , D2_SERIORI, D2_PRUNIT, D2_TOTAL  , "
 	cQuery += CRLF + "          D2_DESC   , D2_DESCON , FT_CLASFIS, D2_DESCZFP, D2_DESCZFC, D2_TIPO   ,"
@@ -907,12 +907,12 @@ Descricao / Objetivo:   Filtra notas fiscais
 Static Function zFilNf5()
 	Local cFiltro := ""
 
-	cFiltro  +=  "      F3_FILIAL  BETWEEN  '" + MV_PAR01         + "'  AND '" + MV_PAR02        + "' " + CRLF
-	cFiltro  +=  "  AND F3_ESPECIE BETWEEN  '" + MV_PAR03         + "'  AND '" + MV_PAR04        + "' " + CRLF
-   	cFiltro  +=  "  AND F3_NFISCAL     BETWEEN  '" + MV_PAR05         + "'  AND '" + MV_PAR06        + "' " + CRLF
-	cFiltro  +=  "  AND F3_SERIE   BETWEEN  '" + MV_PAR07         + "'  AND '" + MV_PAR08        + "' " + CRLF
-	cFiltro  +=  "  AND F3_CLIEFOR BETWEEN  '" + MV_PAR09         + "'  AND '" + MV_PAR10        + "' " + CRLF
-	cFiltro  +=  "	AND F3_EMISSAO BETWEEN '" + DToS( MV_PAR11 )  + "' AND '" + DToS( MV_PAR12 )  + "' " +CRLF
+	//cFiltro  +=  "      F3_FILIAL  BETWEEN  '" + MV_PAR01         + "'  AND '" + MV_PAR02        + "' " + CRLF
+	cFiltro  +=  "  AND F3_ESPECIE BETWEEN  '" + MV_PAR01         + "'  AND '" + MV_PAR02        + "' " + CRLF
+   	cFiltro  +=  "  AND F3_NFISCAL BETWEEN  '" + MV_PAR03         + "'  AND '" + MV_PAR04        + "' " + CRLF
+	cFiltro  +=  "  AND F3_SERIE   BETWEEN  '" + MV_PAR05         + "'  AND '" + MV_PAR06        + "' " + CRLF
+	cFiltro  +=  "  AND F3_CLIEFOR BETWEEN  '" + MV_PAR07         + "'  AND '" + MV_PAR08        + "' " + CRLF
+	cFiltro  +=  "	AND F3_EMISSAO BETWEEN  '" + DToS( MV_PAR09 ) + "'  AND '" + DToS( MV_PAR10 )+ "' " + CRLF
  	cFiltro  +=  "	AND D_E_L_E_T_ = ' ' " + CRLF
 
 Return cFiltro
