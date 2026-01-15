@@ -17,7 +17,7 @@ User Function ZFISF004()
                             "Relatório Notas Fiscais de Saida - Consolidado";                        
     }
 	   
-	DEFINE MSDIALOG oDlg TITLE "Relatórios de Conferência" FROM 100,000 TO 400,400 PIXEL of oMainWnd STYLE DS_MODALFRAME
+	DEFINE MSDIALOG oDlg TITLE "Relatórios de Conferência" FROM 100,000 TO 350,400 PIXEL of oMainWnd STYLE DS_MODALFRAME
         oRadio1 := tRadMenu():New(010, 010, aOpcRadio,{|u| iif(PCount() > 0, nRadio:=u, nRadio)}, oDlg,,,,,,,, 290, 050,,,, .T.)
         oBotao2 := tButton():New(070, 030, "Confirmar",oDlg, {|| zOpc(nRadio), oDlg:End()}, 050, 011,,,, .T.)
         oBotao1 := tButton():New(070, 120, "Fechar"   ,oDlg, {|| oDlg:End()}			  , 050, 011,,,, .T.)
