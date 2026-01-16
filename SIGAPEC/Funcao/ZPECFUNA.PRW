@@ -1146,7 +1146,7 @@ Responsavel por verificar a Fase que esta sendo enviada analisando a mesma
 			Tambem passara para a fase 3 ou 2 api³s a validacao e assim por diante 
 			Tem que estar posicionado no VS1
 /*/
-User Function XFASEORC(_cFase, _cGrupo, _cCodPro, _nLimAvalia)
+User Function XFASEORC(_cFase, _cGrupo, _cCodPro, _nLimAvalia, lIncluiPC)
 	Local _cMsg			:= ""
 	Local _cTpOperPed   := ""
 	Local _aMsg			:= {}
@@ -1158,6 +1158,7 @@ User Function XFASEORC(_cFase, _cGrupo, _cCodPro, _nLimAvalia)
 	Default _cGrupo 	:= ""
 	Default _cCodPro	:= ""
 	Default _nLimAvalia	:= 0
+	Default lIncluiPC	:= .F.
 
 	Begin Sequence
 		//esta variavel e utilizada em algumas funciµes caso seja funcao que nao preve a mesma criara para nao dar erro
@@ -1197,7 +1198,7 @@ User Function XFASEORC(_cFase, _cGrupo, _cCodPro, _nLimAvalia)
 		If _cFase == "3" // LIMITE DE CREDITO
 			//Encontrar tipo de operacao
 			_cTpOperPed := XLOCTPOPPE("VS3", VS1->VS1_NUMORC)  	
-			_cFaseRet := U_XFASLIMCRE( "VS1", VS1->VS1_CLIFAT, VS1->VS1_NUMORC, VS1->VS1_VTOTNF, _cTpOperPed, VS1->VS1_FORPAG, VS1->VS1_STATUS, @_nLimAvalia, @_aMsg)
+			_cFaseRet := U_XFASLIMCRE( "VS1", VS1->VS1_CLIFAT, VS1->VS1_NUMORC, VS1->VS1_VTOTNF, _cTpOperPed, VS1->VS1_FORPAG, VS1->VS1_STATUS, @_nLimAvalia, @_aMsg, lIncluiPC)
 			If Len(_aMsg) > 0
 				_cMsg	:= ""
 				For _nPos := 1 To Len(_aMsg)
@@ -1524,15 +1525,15 @@ Responsavel por validar a Limite de Credito FASE 3
 			Alteracao incluindo tipo de pgto diferenciado que nao ira verificar limite de credito solicitacao Aline, DAC - 13/03/2023
 /*/
 
-User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed, _cCondPgtoPed, _cStatusPed, _nLimAvalia, _aMsg)
-	Local _aAreaSA1   	:= SA1->(GetArea())
-	Local _aArea	   	:= GetArea()
-	Local _cFaseRet		:= ""
-	Local _cTpPgtoVista	:= AllTrim(GetMv("MV_CPNCLC")) //Cond. de pagto. p/ venda a vista sem limite Credit
-	Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039"  ,,"" ))  //Condicao de Pagamento a qual liberara sem avaliacao do Limite de Credito
-	Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,""))  //Tipos de Operacao para analise do credito - CAOA   54;91;90;67;82;93
-	Local _cLoja		:= ""  
-	Local _lAvaliaPecas := .T.
+User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed, _cCondPgtoPed, _cStatusPed, _nLimAvalia, _aMsg, lIncluiPC)
+	Local   _aAreaSA1   	:= SA1->(GetArea())
+	Local   _aArea	   	    := GetArea()
+	Local   _cFaseRet		:= ""
+	Local   _cTpPgtoVista	:= AllTrim(GetMv("MV_CPNCLC")) //Cond. de pagto. p/ venda a vista sem limite Credit
+	Local   _cTpPgtoEsp	    := AllTrim(SuperGetMV( "CMV_PEC039"  ,,"" ))  //Condicao de Pagamento a qual liberara sem avaliacao do Limite de Credito
+	Local   _cTpOper        := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,""))  //Tipos de Operacao para analise do credito - CAOA   54;91;90;67;82;93
+	Local   _cLoja		    := ""  
+	Local   _lAvaliaPecas   := .T.
 
 	Default _cTabPed		:= ""
 	Default _cCliente		:= ""
@@ -1543,6 +1544,7 @@ User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed
 	Default _cStatusPed 	:= ""
 	Default _nLimAvalia 	:= 0
 	Default _aMsg			:= {}
+	Default lIncluiPC		:= .F. //Parametro para incluir pecas no orcamento
 
 	Begin Sequence
 		If Empty(_cCliente) .Or. Empty(_cTabPed) .Or. Empty(_cPedido) .or. _nValTotPed <= 0 
@@ -1640,22 +1642,26 @@ Responsavel por verificar limite de credito Floor Plan
             Revitalicao processo limite de credito, ajuste na informacao de LOJA anteriormente estava fixo
 
 /*/
-Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotPed, _cCondPgtoPed, _cFaseRet, _nLimAvalia, _aMsg)
-	Local _nLcUsado  	:= 0
-	Local _aRetLc		:= {}
-	Local _nFatorRed    := SuperGetMV( "CMV_PEC035" ,, 0 )					//Fator de reducao para calculo do Limite de Credito	
-	Local _cForplan		:= AllTrim( SuperGetMV( 'CMV_PEC018' ,, "" ) ) 	//condicao de pagamento Forplan = 005
-	Local _cTpPgtoEsp	:= AllTrim( SuperGetMV( "CMV_PEC039" ,, "" ) ) 	//Condicao de Pagamento a qual liberara sem avaliacao do Limite de Credito
-	Local _nSalDiposnivel := 0
+Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotPed, _cCondPgtoPed, _cFaseRet, _nLimAvalia, _aMsg, lIncluiPC)
+	Local   _nLcUsado  	    := 0
+	Local   _aRetLc		    := {}
+	Local   _nFatorRed      := SuperGetMV( "CMV_PEC035" ,, 0 )				//Fator de reducao para calculo do Limite de Credito	
+	Local   _cForplan		:= AllTrim( SuperGetMV( 'CMV_PEC018' ,, "" ) ) 	//condicao de pagamento Forplan = 005
+	Local   _cTpPgtoEsp	    := AllTrim( SuperGetMV( "CMV_PEC039" ,, "" ) ) 	//Condicao de Pagamento a qual liberara sem avaliacao do Limite de Credito
+	Local   _nSalDiposnivel := 0
+	Local   _nValPedReduz 	:= 0
+
+	Default lIncluiPC	    := .F.
 
 	Begin Sequence
-		//nao deixar ultrapassar 100 %
-		If _nFatorRed > 100
+		//nao deixar ultrapassar 100 %		
+		If _nFatorRed > 100 .OR. _nFatorRed = 0
 			_nFatorRed := 100
 		Endif
 
-		_nFatorRed  := _nFatorRed / 100
-		_nLimAvalia := 0   
+		_nFatorRed    := _nFatorRed / 100
+		_nValPedReduz := Round(_nValTotPed * _nFatorRed, TamSX3("A1_XLC")[2])
+		_nLimAvalia   := 0
 		//Alterado para procurar por limite de credito DAC 20/03/2023
 		If EmpTy(_cLoja) .Or. SA1->A1_COD <> _cCliente .Or. SA1->A1_LOJA <> _cLoja
 			_cLoja := U_XLJLCREDito(_cCliente)
@@ -1689,10 +1695,9 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 			EndIf
 		EndIf
 		Aadd(_aMsg,"Avaliando Limite de Credito para o cliente "+_cCliente+" loja "+_cLoja+" - Matriz")
-		_nLimAvalia := 0   //Zero a avaliacao de credito onde constara o limite a ser utilizado
-		_aRetLc := U_ZFATF014(_cCliente, SA1->A1_XTPCRED, _cLoja)
-		
-		_nSalDiposnivel := SA1->A1_XFPSAL - (_nValTotPed * _nFatorRed)
+		_nLimAvalia     := 0   //Zero a avaliacao de credito onde constara o limite a ser utilizado
+		_aRetLc         := U_ZFATF014(_cCliente, SA1->A1_XTPCRED, _cLoja)
+		_nSalDiposnivel := SA1->A1_XFPSAL - _nValPedReduz
 
 		//GAP096  Nic CAOA 21/11/2023
 		//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado                                         
@@ -1709,7 +1714,7 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 			If ( _cFaseRet == "0" .OR. _cFaseRet == "3" ) //VS1->VS1_XBO == 'S' //BO e Em analise consomem limite de credito 12/2022
 				//_nLimAvalia += _nValTotPed
 				//neste caso deduzo o limite para que possa avaliar, pois na somati³rio dos BO's o mesmo foi somado DAC 21/03/2023
-				_nLimAvalia +=  ( _nValTotPed * _nFatorRed)
+				_nLimAvalia +=  _nValPedReduz
 			EndIf
 			Aadd(_aMsg, "Cliente nao possui limite de credito disponi­vel Status [2]")
 			_cFaseRet 	:= "3" 
@@ -1729,32 +1734,33 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 		EndIf
 		//_nValDup := ( Titulos em Aberto + Pedidos em Bo + (Em Reserva + Em faturamento + Em Separacao))
 		//Alterado conforme alinhamento com Ze e Reinaldo feito revitalizacao para validar somente quando for na Onda DAC 21/03/2023
-		//_nLcUsado := ( _aRetLc[03] + _aRetLc[04]  + _aRetLc[05] ) + (VS1->VS1_VTOTNF * (_nRedBO/100)) //************************************************ verificar avaliacao
-		_nLcUsado := ( _aRetLc[03] + _aRetLc[04] + _aRetLc[05]) - _aRetLc[06] //retirar NCC caso exista pois e credito cliente DAC 05/04/2023 
-		//DAC 06/12/2022
-		_nLimAvalia := SA1->A1_XLC - _nLcUsado 
+		_nLcUsado   := ( _aRetLc[03] + _aRetLc[04] + _aRetLc[05]) - _aRetLc[06] //retirar NCC caso exista pois e credito cliente DAC 05/04/2023 
+        _nLimAvalia := SA1->A1_XLC - _nLcUsado 
 		//Quando for B.o. deduzu o valor pois ja somou no acumulado de B.o.
 		// nao utilizar no momento/* nao deduzir ja esta na somati³ria dos BOs com fator de reducao validar com o orcamento em questao DAC 21/03/2023
 
 		If ( _cFaseRet == "0" .OR. _cFaseRet == "3" ) //.And. VS1->VS1_XBO == 'S'
-			_nLcUsado 	:= _nLcUsado - ( _nValTotPed * _nFatorRed) 
-			//somo o valor novamente pois estara na somati³ria dos BO's e necessitarei utilizar o valor do mesmo para compor a diferenca DAC 15/12
+			_nLcUsado 	:= _nLcUsado - _nValPedReduz //Só subtrai do usado se o pedido estiver em alteracao
 			_nLimAvalia +=  ( _nValTotPed * _nFatorRed) 
 		EndIf
 
 		//Esta opcao e somente para avaliacao pecas DAC 05/04/2023
-		If _lAvaliaPecas .and. (_nLcUsado > SA1->A1_XLC )  //.Or. SA1->A1_XDTLC < DATE())
-			//Faco a gravacao com a loja originada do VS1 para garantir integridade das bases DAC 24/05/2022	
-			If !XFLPESQVSW(_cPedido, _cCliente, _cLoja, Iif(SA1->A1_XTPCRED=="1",.T.,.F.),  @_aMsg)  //caso passe  nao tem bloqueios
-				//_cFaseRet := XFLCREVSWG( VS1->VS1_NUMORC, VS1->VS1_CLIFAT, VS1->VS1_LOJA, "BLOQUEIO FORPLAN", @_aMsg )  //inclui registro de liberacao Forplan, verifica se ja possui liberacao para mudanca de status	
-				_cFaseRet 	:= "3"
+		If _lAvaliaPecas 
+			If (_nSalDiposnivel >= _nValPedReduz)  //.Or. SA1->A1_XDTLC < DATE())
+				//Faco a gravacao com a loja originada do VS1 para garantir integridade das bases DAC 24/05/2022	
+				If !XFLPESQVSW(_cPedido, _cCliente, _cLoja, Iif(SA1->A1_XTPCRED=="1",.T.,.F.),  @_aMsg)  //caso passe  nao tem bloqueios
+					Aadd(_aMsg, "Cliente nao possui limite de credito disponi­vel Status [2]")
+					_cFaseRet 	:= "3"
+					Break
+				EndIf
+			Else
+				Aadd(_aMsg, "Cliente nao possui limite de credito disponi­vel Status [2]")
+				_cFaseRet := "3" 
 				Break
 			EndIf	
-		//EndIf
-		//DAC 20/03/2023
 		//neste caso tenho que somar o titulo para que tenha o valor do limite de credito correto se passou pela linha acima existe valores ainda no limite que podem ou nao ser utilizados
 		//tenho que somar todo o processo pois tem que retornar como bloqueado fase 3 para verificar se pode utilizar parcial
-		ElseIf _nSalDiposnivel < 0//(_nLcUsado + _nValTotPed) > SA1->A1_XLC   
+		ElseIf _nSalDiposnivel < 0
 			_cFaseRet 	:= "3"
 			Break
 		ElseIf !_lAvaliaPecas .AND. (_nValTotPed > _nLimAvalia)
