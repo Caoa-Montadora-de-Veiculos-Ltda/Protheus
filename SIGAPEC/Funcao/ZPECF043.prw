@@ -389,65 +389,65 @@ Begin Sequence
 
         // WITH para MESxx: soma dos itens novos e similares agrupados pelo produto final
         cQrySugMes += "    " + cNomeCampo + " AS ( "                                                						+ CRLF 
-        cQrySugMes += "        SELECT B1_COD, "																				+ CRLF
-        cQrySugMes += "        SUM(VS3_QTDITE) AS QTD "																		+ CRLF
+        cQrySugMes += "        SELECT PROD_COD AS B1_COD, "																	+ CRLF
+        cQrySugMes += "        SUM(QTD) AS VS3_QTDITE "																		+ CRLF
         cQrySugMes += "        FROM ( "																						+ CRLF
         cQrySugMes += "            SELECT " 																				+ CRLF
-        cQrySugMes += "                VS3.VS3_CODITE               AS B1_COD, "											+ CRLF
-        cQrySugMes += "                SUM(NVL(VS3.VS3_QTDITE, 0))  AS VS3_QTDITE "											+ CRLF
+        cQrySugMes += "                VS3.VS3_CODITE               AS PROD_COD, "											+ CRLF
+        cQrySugMes += "                SUM(NVL(VS3.VS3_QTDITE, 0))  AS QTD "												+ CRLF
         cQrySugMes += "            FROM " + RetSqlName('VS1') + " VS1 " 													+ CRLF
         cQrySugMes += "                INNER JOIN " + RetSqlName('VS3') + " VS3 "											+ CRLF
         cQrySugMes += "                    ON VS3.VS3_FILIAL = VS1.VS1_FILIAL " 											+ CRLF
-        cQrySugMes += "                   AND VS3.VS3_NUMORC = VS1.VS1_NUMORC "												+ CRLF
-        cQrySugMes += "                   AND VS3.D_E_L_E_T_ = ' ' " 														+ CRLF
-        cQrySugMes += "                LEFT JOIN " + RetSqlName('SA1') + " SA1 "											+ CRLF
+        cQrySugMes += "                    AND VS3.VS3_NUMORC = VS1.VS1_NUMORC "											+ CRLF
+        cQrySugMes += "                    AND VS3.D_E_L_E_T_ = ' ' " 														+ CRLF
+        cQrySugMes += "                INNER JOIN " + RetSqlName('SA1') + " SA1 "											+ CRLF
         cQrySugMes += "                    ON SA1.A1_FILIAL = '" + FwXFilial("SA1") + "' "   								+ CRLF
-        cQrySugMes += "                   AND SA1.A1_COD = VS1.VS1_CLIFAT " 												+ CRLF
-        cQrySugMes += "                   AND SA1.A1_LOJA = VS1.VS1_LOJA " 													+ CRLF
-        cQrySugMes += "                   AND SA1.D_E_L_E_T_ = ' ' " 														+ CRLF
+        cQrySugMes += "                    AND SA1.A1_COD = VS1.VS1_CLIFAT " 												+ CRLF
+        cQrySugMes += "                    AND SA1.A1_LOJA = VS1.VS1_LOJA " 												+ CRLF
+		cQrySugMes += "                    AND SA1.A1_CGC NOT IN (" + cCGC + ") " 											+ CRLF
+        cQrySugMes += "                    AND SA1.D_E_L_E_T_ = ' ' " 														+ CRLF
         cQrySugMes += "            WHERE VS1.VS1_FILIAL = '" + FwXFilial("VS1") + "' " 										+ CRLF
         cQrySugMes += "                AND VS1.VS1_XDTIMP BETWEEN '" + DtoS(dEnd) + "' AND '" + DtoS(dStart) + "' " 		+ CRLF
         cQrySugMes += "                AND VS1.VS1_XTPPED NOT IN (" + cTpPedidos + ") " 									+ CRLF
         cQrySugMes += "                AND VS1.VS1_STATUS <> " + cStatus + " " 												+ CRLF
-        cQrySugMes += "                AND SA1.A1_CGC NOT IN (" + cCGC + ") " 												+ CRLF
         cQrySugMes += "                AND VS1.D_E_L_E_T_ = ' ' " 															+ CRLF
         cQrySugMes += "            GROUP BY VS3.VS3_CODITE " 																+ CRLF
         cQrySugMes += "            UNION ALL "																				+ CRLF
         cQrySugMes += "            SELECT "																					+ CRLF
-        cQrySugMes += "                SIMILAR.VPD_COD              AS B1_COD, "											+ CRLF
-        cQrySugMes += "                SUM(NVL(VS3.VS3_QTDITE, 0))  AS VS3_QTDITE "											+ CRLF
+        cQrySugMes += "                SIMILAR.VPD_COD              AS PROD_COD, "											+ CRLF
+        cQrySugMes += "                SUM(NVL(VS3.VS3_QTDITE, 0))  AS QTD "												+ CRLF
         cQrySugMes += "            FROM SIMILAR "																			+ CRLF
-        cQrySugMes += "                LEFT JOIN " + RetSqlName('VS3') + " VS3 "											+ CRLF
+        cQrySugMes += "                INNER JOIN " + RetSqlName('VS3') + " VS3 "											+ CRLF
         cQrySugMes += "                    ON VS3.VS3_FILIAL = '" + FwXFilial("VS3") + "' "									+ CRLF
         cQrySugMes += "                    AND VS3.VS3_CODITE = SIMILAR.VPD_CODREL "										+ CRLF
         cQrySugMes += "                    AND VS3.D_E_L_E_T_ = ' ' "														+ CRLF
-        cQrySugMes += "                LEFT JOIN " + RetSqlName('VS1') + " VS1 "											+ CRLF
+        cQrySugMes += "                INNER JOIN " + RetSqlName('VS1') + " VS1 "											+ CRLF
         cQrySugMes += "                    ON VS1.VS1_FILIAL = '" + FwXFilial("VS1") + "' "									+ CRLF
-        cQrySugMes += "                   AND VS1.VS1_NUMORC = VS3.VS3_NUMORC "												+ CRLF
-        cQrySugMes += "                   AND VS1.VS1_XDTIMP BETWEEN '" + DtoS(dEnd) + "' AND '" + DtoS(dStart) + "' "		+ CRLF
-        cQrySugMes += "                   AND VS1.VS1_XTPPED NOT IN (" + cTpPedidos + ") "									+ CRLF
-        cQrySugMes += "                   AND VS1.VS1_STATUS <> " + cStatus + " "											+ CRLF
-        cQrySugMes += "                   AND VS1.D_E_L_E_T_ = ' ' "														+ CRLF
-        cQrySugMes += "                LEFT JOIN " + RetSqlName('SA1') + " SA1 "											+ CRLF
+        cQrySugMes += "                    AND VS1.VS1_NUMORC = VS3.VS3_NUMORC "											+ CRLF
+        cQrySugMes += "                    AND VS1.VS1_XDTIMP BETWEEN '" + DtoS(dEnd) + "' AND '" + DtoS(dStart) + "' "		+ CRLF
+        cQrySugMes += "                    AND VS1.VS1_XTPPED NOT IN (" + cTpPedidos + ") "									+ CRLF
+        cQrySugMes += "                    AND VS1.VS1_STATUS <> " + cStatus + " "											+ CRLF
+        cQrySugMes += "                    AND VS1.D_E_L_E_T_ = ' ' "														+ CRLF
+        cQrySugMes += "                INNER JOIN " + RetSqlName('SA1') + " SA1 "											+ CRLF
         cQrySugMes += "                    ON SA1.A1_FILIAL = '" + FwXFilial("SA1") + "' "									+ CRLF
-        cQrySugMes += "                   AND SA1.A1_COD = VS1.VS1_CLIFAT "													+ CRLF
-        cQrySugMes += "                   AND SA1.A1_LOJA = VS1.VS1_LOJA "													+ CRLF
-        cQrySugMes += "                   AND SA1.D_E_L_E_T_ = ' ' " 														+ CRLF
-        cQrySugMes += "            WHERE SA1.A1_CGC NOT IN (" + cCGC + ") " 												+ CRLF
+        cQrySugMes += "                    AND SA1.A1_COD = VS1.VS1_CLIFAT "												+ CRLF
+        cQrySugMes += "                    AND SA1.A1_LOJA = VS1.VS1_LOJA "													+ CRLF
+		cQrySugMes += "                    AND SA1.A1_CGC NOT IN (" + cCGC + ") " 											+ CRLF
+        cQrySugMes += "                    AND SA1.D_E_L_E_T_ = ' ' " 														+ CRLF
         cQrySugMes += "            GROUP BY SIMILAR.VPD_COD " 																+ CRLF
         cQrySugMes += "        ) X "																						+ CRLF
-        cQrySugMes += "        GROUP BY B1_COD "																			+ CRLF
+        cQrySugMes += "        GROUP BY PROD_COD "																			+ CRLF
         cQrySugMes += "    ), "																								+ CRLF
 
         // SELECT principal: campo MESxx
-        cQrySlct += "    , " + cNomeCampo + ".QTD AS " + cNomeCampo + " "			+ CRLF
+        cQrySlct += "    , NVL(" + cNomeCampo + ".VS3_QTDITE,0) AS " + cNomeCampo + " "			+ CRLF
 
         // JOIN
-        cQryJoin += "    LEFT JOIN " + cNomeCampo + " "								+ CRLF
-        cQryJoin += "        ON " + cNomeCampo + ".B1_COD = PRODUTO.B1_COD "		+ CRLF
+        cQryJoin += "    LEFT JOIN " + cNomeCampo + " "											+ CRLF
+        cQryJoin += "        ON " + cNomeCampo + ".B1_COD = PRODUTO.B1_COD "					+ CRLF
 
         // GROUP BY
-        cQryGroup += "    , " + cNomeCampo + ".QTD "								+ CRLF
+        cQryGroup += "    , " + cNomeCampo + ".VS3_QTDITE "										+ CRLF
 
 		// Ajusta o inicio da proxima janela (1 dia antes do inicio da atual)
     	dStart := dEnd - 1
@@ -548,12 +548,12 @@ Begin Sequence
 	cQrySug += "                ON SA1.A1_FILIAL = '" + FwXFilial("SA1") + "' "   								+ CRLF
 	cQrySug += "                AND SA1.A1_COD = VS1.VS1_CLIFAT "												+ CRLF
 	cQrySug += "                AND SA1.A1_LOJA = VS1.VS1_LOJA "												+ CRLF
+	cQrySug += "            	AND SA1.A1_CGC NOT IN (" + cCGC + ") "											+ CRLF
 	cQrySug += "                AND SA1.D_E_L_E_T_ = ' ' "														+ CRLF
 	cQrySug += "        WHERE VS1_FILIAL = '" + FwXFilial("VS1") + "' "											+ CRLF
 	cQrySug += "            AND VS1.VS1_XDTIMP >= '" + DtoS(dEnd) + "' "										+ CRLF
 	cQrySug += "            AND VS1.VS1_XTPPED NOT IN (" + cTpPedidos + ") "									+ CRLF
 	cQrySug += "            AND VS1.VS1_STATUS <> " + cStatus + " "												+ CRLF
-	cQrySug += "            AND SA1.A1_CGC NOT IN (" + cCGC + ") "												+ CRLF
 	cQrySug += "            AND VS1.D_E_L_E_T_ = ' ' "															+ CRLF
 	cQrySug += "        GROUP BY VS3.VS3_CODITE "																+ CRLF
 	cQrySug += "    ), "																						+ CRLF
@@ -577,8 +577,8 @@ Begin Sequence
 	cQrySug += "                ON SA1.A1_FILIAL = '" + FwXFilial("SA1") + "' "									+ CRLF
 	cQrySug += "               AND SA1.A1_COD = VS1.VS1_CLIFAT "												+ CRLF
 	cQrySug += "               AND SA1.A1_LOJA = VS1.VS1_LOJA "													+ CRLF
+	cQrySug += "               AND SA1.A1_CGC NOT IN (" + cCGC + ") "											+ CRLF
 	cQrySug += "               AND SA1.D_E_L_E_T_ = ' ' "														+ CRLF
-	cQrySug += "        WHERE SA1.A1_CGC NOT IN (" + cCGC + ") "												+ CRLF
 	cQrySug += "        GROUP BY SIMILAR.VPD_COD "																+ CRLF
 	cQrySug += "    ), "																						+ CRLF
 	// Consulta as Saidas Por Mes - SAIDAMES
@@ -890,7 +890,7 @@ Begin Sequence
 	cQrySug += "        ) >= 1 ) " 																																		+ CRLF
 	cQrySug += "        OR " 																																			+ CRLF
 	cQrySug += "        ( ( "																																			+ CRLF
-	cQrySug += "        NVL(MES01.QTD,0) + NVL(MES02.QTD,0) + NVL(MES03.QTD,0) "																						+ CRLF // GAP506 - Se houver movimentacao nos ultimos 3 meses tambem aparece na sugestao de compra, solicitado pelo BI para poder calcular o kanban
+	cQrySug += "        NVL(MES01.VS3_QTDITE,0) + NVL(MES02.VS3_QTDITE,0) + NVL(MES03.VS3_QTDITE,0) "																						+ CRLF // GAP506 - Se houver movimentacao nos ultimos 3 meses tambem aparece na sugestao de compra, solicitado pelo BI para poder calcular o kanban
 	cQrySug += "        ) >= 1 ) " 																																		+ CRLF
     // Order By
 	cQrySug += "ORDER BY "+cOrdem+" DESC "																																+ CRLF
