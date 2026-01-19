@@ -10,7 +10,7 @@ User Function ZFISR023()
 
 	oReport:= TReport():New("ZFISR023",;
                             "Entradas Canc.",;
-                            "ZFISR020R1",;
+                            "ZFISR020R3",;
                             {|oReport|  ReportPrint(oReport)},;
                             "Este relatorio efetua a impressão das notas fiscais de entrada canceladas - Consolidada")
 	oReport:HideParamPage()   // Desabilita a impressao da pagina de parametros.
@@ -90,7 +90,7 @@ Return
 Static Function zTmpRadio2()
     Local cQuery    	:= ""
 
-    If MV_PAR24 == 1
+    If MV_PAR22 == 1
 	  zSelNfs4()
     EndIf	
 
@@ -129,7 +129,7 @@ Static Function zTmpRadio2()
 
     //cQuery += " WHERE  SF3.F3_FILIAL BETWEEN '" + MV_PAR01 + "' AND '" + MV_PAR02 + "' "				+ CRLF
     cQuery += " WHERE                                                                    "				+ CRLF
-    cQuery += " 	AND SF3.F3_ESPECIE BETWEEN '" + MV_PAR01 + "' AND '" + MV_PAR02 + "' "				+ CRLF
+    cQuery += " 	SF3.F3_ESPECIE BETWEEN     '" + MV_PAR01 + "' AND '" + MV_PAR02 + "' "				+ CRLF
     cQuery += " 	AND SF3.F3_NFISCAL BETWEEN '" + MV_PAR03 + "' AND '" + MV_PAR04 + "' "				+ CRLF
     cQuery += " 	AND SF3.F3_SERIE BETWEEN   '" + MV_PAR05 + "' AND '" + MV_PAR05 + "' "				+ CRLF
     cQuery += " 	AND SF3.F3_CLIEFOR BETWEEN '" + MV_PAR07 + "' AND '" + MV_PAR08 + "' " 				+ CRLF
@@ -177,7 +177,7 @@ Static Function zTmpRadio2()
     cQuery := ChangeQuery(cQuery)
 
 	// Executa a consulta.
-	DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasTMP, .T., .T. )
+	DbUseArea( .T., "TOPCONN", TcGenQry(,,)cQuery, cAliasTMP, .T., .T. )
 
 Return
 

@@ -72,8 +72,11 @@ Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001,2020044001"))
 	        FWMsgRun( ,{|| U_ZFISR020() } ,"Carregando tela de impressão Treport de Nfs de saida-Consolidado!" ,"Por favor aguarde...")
         Case nRadio == 6 //--Nfs de saida cancelada Consolidado
 	        FWMsgRun( ,{|| U_ZFISR021() } ,"Carregando tela de impressão Treport de Nfs de saida cancelada-Consolidado!" ,"Por favor aguarde...") 
-       Case nRadio == 7 //--Nfs de entrada cancelada Consolidado
-	        FWMsgRun( ,{|| U_ZFISR021() } ,"Carregando tela de impressão Treport de Nfs de entrada cancelada-Consolidado!" ,"Por favor aguarde...") 
+        Case nRadio == 7 //--Nfs de entrada cancelada Consolidado
+	        FWMsgRun( ,{|| U_ZFISR022() } ,"Carregando tela de impressão Treport de Nfs de entrada-Consolidado!" ,"Por favor aguarde...") 
+         
+        Case nRadio == 8 //--Nfs de entrada cancelada Consolidado
+	        FWMsgRun( ,{|| U_ZFISR023() } ,"Carregando tela de impressão Treport de Nfs de entrada cancelada-Consolidado!" ,"Por favor aguarde...") 
 
     EndCase
 Return
