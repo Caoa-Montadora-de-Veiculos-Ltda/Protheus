@@ -223,7 +223,7 @@ If aRetP[07] // GAP521 - Incluir Changan
 
 EndIf
 
-_cQ += "SELECT"                                                                                                                                                     + CRLF //+ (Chr(13)+Chr(10))
+_cQ += "SELECT DISTINCT"                                                                                                                                                     + CRLF //+ (Chr(13)+Chr(10))
 _cQ += "		  VS1LEG.VS1_XMARCA      AS MARCA "                                                                                                                 + CRLF
 _cQ += "        , VS1LEG.VS1_XAGLU       AS ONDA"                                                                                                                   + CRLF
 _cQ += "        , VS1LEG.VS1_XPICKI      AS PICKING "       		                                                                                                + CRLF

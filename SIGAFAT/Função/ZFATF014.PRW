@@ -208,7 +208,8 @@ Static Function ZFATF14TAT(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 			FROM %table:SE1% SE1 
 			WHERE SE1.%notDel%																
 				AND SE1.E1_CLIENTE 	= %Exp:_cCliFat%	
-				AND SE1.E1_VENCREA  < %Exp:Dtos(_DtAtraso)%
+				//AND SE1.E1_VENCREA  < %Exp:Dtos(_DtAtraso)% -- 15/01/2026, Juliana solicitou a troca do vencto real com vencto original
+				AND SE1.E1_VENCTO  < %Exp:Dtos(_DtAtraso)%
 				AND SE1.E1_SALDO 	> 0 	
 				AND SE1.E1_TIPO NOT IN ('NCC','RA')
 				%Exp:_cWhereFil%
