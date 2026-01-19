@@ -15,14 +15,15 @@ User Function ZFISF004()
                             "Relatório Notas Fiscais de Saida"             ,;
 						    "Relatório Notas Fiscais de Saida Canceladas"  ,;
                             "Relatório Notas Fiscais de Saida - Consolidado",;    
-                            "Relatório Notas Fiscais de Saida Canceladas - Consolidado",;   
+                            "Relatório Notas Fiscais de Saida Canceladas - Consolidado",;
+                            "Relatório Notas Fiscais de Entrada - Consolidado",;
                             "Relatório Notas Fiscais de Entrada Canceladas - Consolidado";                                                 
     }
 	   
 	DEFINE MSDIALOG oDlg TITLE "Relatórios de Conferência" FROM 100,000 TO 350,400 PIXEL of oMainWnd STYLE DS_MODALFRAME
         oRadio1 := tRadMenu():New(010, 010, aOpcRadio,{|u| iif(PCount() > 0, nRadio:=u, nRadio)}, oDlg,,,,,,,, 290, 050,,,, .T.)
-        oBotao2 := tButton():New(070, 030, "Confirmar",oDlg, {|| zOpc(nRadio), oDlg:End()}, 050, 011,,,, .T.)
-        oBotao1 := tButton():New(070, 120, "Fechar"   ,oDlg, {|| oDlg:End()}			  , 050, 011,,,, .T.)
+        oBotao2 := tButton():New(090, 030, "Confirmar",oDlg, {|| zOpc(nRadio), oDlg:End()}, 050, 011,,,, .T.)
+        oBotao1 := tButton():New(090, 120, "Fechar"   ,oDlg, {|| oDlg:End()}			  , 050, 011,,,, .T.)
 	ACTIVATE MSDIALOG oDlg
 
 Return  
@@ -72,11 +73,9 @@ Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001,2020044001"))
 	        FWMsgRun( ,{|| U_ZFISR020() } ,"Carregando tela de impressão Treport de Nfs de saida-Consolidado!" ,"Por favor aguarde...")
         Case nRadio == 6 //--Nfs de saida cancelada Consolidado
 	        FWMsgRun( ,{|| U_ZFISR021() } ,"Carregando tela de impressão Treport de Nfs de saida cancelada-Consolidado!" ,"Por favor aguarde...") 
-        Case nRadio == 7 //--Nfs de entrada cancelada Consolidado
+        Case nRadio == 7 //--Nfs de entrada  Consolidado
 	        FWMsgRun( ,{|| U_ZFISR022() } ,"Carregando tela de impressão Treport de Nfs de entrada-Consolidado!" ,"Por favor aguarde...") 
-         
         Case nRadio == 8 //--Nfs de entrada cancelada Consolidado
 	        FWMsgRun( ,{|| U_ZFISR023() } ,"Carregando tela de impressão Treport de Nfs de entrada cancelada-Consolidado!" ,"Por favor aguarde...") 
-
     EndCase
 Return

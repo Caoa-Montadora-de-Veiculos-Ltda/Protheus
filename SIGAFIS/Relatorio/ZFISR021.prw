@@ -10,7 +10,7 @@ User Function ZFISR021()
 
 	oReport:= TReport():New("ZFISR021",;
                             "Saidas Canc.",;
-                            "ZFISR020R1",;
+                            "ZFISR020R2",;
                             {|oReport|  ReportPrint(oReport)},;
                             "Este relatorio efetua a impressão das notas fiscais de saida canceladas Consolidado")
 	oReport:HideParamPage()   // Desabilita a impressao da pagina de parametros.
