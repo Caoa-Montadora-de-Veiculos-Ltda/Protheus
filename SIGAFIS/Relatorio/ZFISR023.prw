@@ -176,8 +176,9 @@ Static Function zTmpRadio2()
 
     cQuery := ChangeQuery(cQuery)
 
-	// Executa a consulta.
-	DbUseArea( .T., "TOPCONN", TcGenQry(,,)cQuery, cAliasTMP, .T., .T. )
+	
+    // Executa a consulta.
+	DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasTMP, .T., .T. )
 
 Return
 

@@ -2,17 +2,17 @@
 #Include "Topconn.ch"
 
 //---------------------------------------------------------------------------
-User Function ZFISR022()
+User Function ZFISR004()
     Local oReport,  oSection
 
     Private cAliasTMP := GetNextAlias()
     Private __cSelNfs := ""
 
-	oReport:= TReport():New("ZFISR022",;
+	oReport:= TReport():New("ZFISR004",;
                             "Entradas Canc.",;
-                            "ZFISR020R1",;
+                            "ZFISR001R1",;
                             {|oReport|  ReportPrint(oReport)},;
-                            "Este relatorio efetua a impressão das notas fiscais de entrada canceladas - Consolidado")
+                            "Este relatorio efetua a impressão das notas fiscais de entrada canceladas")
 	oReport:HideParamPage()   // Desabilita a impressao da pagina de parametros.
     oReport:HideHeader() //--Define que não será impresso o cabeçalho padrão da página
     oReport:HideFooter() //--Define que não será impresso o rodapé padrão da página
@@ -90,7 +90,7 @@ Return
 Static Function zTmpRadio2()
     Local cQuery    	:= ""
 
-    If MV_PAR20 == 1
+    If MV_PAR24 == 1
 	  zSelNfs4()
     EndIf	
 
@@ -102,71 +102,71 @@ Static Function zTmpRadio2()
     cQuery += " F3_EMISSAO, F3_CHVNFE, F3_DESCRET, F3_ENTRADA, D1_CHASSI "											+ CRLF
     cQuery += " FROM " + RetSQLName( 'SF3' ) + " SF3 " 													+ CRLF
     cQuery += " INNER JOIN " + RetSQLName( 'SF1' ) + " SF1 "											+ CRLF
-    //cQuery += " 	ON SF1.F1_FILIAL = '" + FWxFilial('SF1') + "' "	 								    + CRLF
-    cQuery += " 	ON SF1.F1_DOC = SF3.F3_NFISCAL "													+ CRLF
+    cQuery += " 	ON SF1.F1_FILIAL = '" + FWxFilial('SF1') + "' "	 								    + CRLF
+    cQuery += " 	AND SF1.F1_DOC = SF3.F3_NFISCAL "													+ CRLF
     cQuery += " 	AND SF1.F1_SERIE = SF3.F3_SERIE "													+ CRLF
     cQuery += " 	AND SF1.F1_FORNECE = SF3.F3_CLIEFOR "												+ CRLF
     cQuery += " 	AND SF1.F1_LOJA = SF3.F3_LOJA "														+ CRLF
 
     cQuery += " INNER JOIN " + RetSQLName( 'SD1' ) + " SD1 "											+ CRLF
-    //cQuery += " 	ON SD1.D1_FILIAL = '" + FWxFilial('SD1') + "' "	 								    + CRLF
-    cQuery += " 	ON SD1.D1_DOC = SF3.F3_NFISCAL "													+ CRLF
+    cQuery += " 	ON SD1.D1_FILIAL = '" + FWxFilial('SD1') + "' "	 								    + CRLF
+    cQuery += " 	AND SD1.D1_DOC = SF3.F3_NFISCAL "													+ CRLF
     cQuery += " 	AND SD1.D1_SERIE = SF3.F3_SERIE "													+ CRLF
     cQuery += " 	AND SD1.D1_FORNECE = SF3.F3_CLIEFOR "												+ CRLF
     cQuery += " 	AND SD1.D1_LOJA = SF3.F3_LOJA "														+ CRLF
     cQuery += " 	AND SD1.D1_COD BETWEEN '" + MV_PAR15 + "' AND '" + MV_PAR16 + "' " 					+ CRLF
 
     cQuery += " INNER JOIN " + RetSQLName("SA2") + " SA2 " 												+ CRLF
-    //cQuery += "		ON SA2.A2_FILIAL = '" + FWxFilial('SA2') + "' "									    + CRLF
-    cQuery += "		ON SA2.A2_COD = SF3.F3_CLIEFOR  "	 												+ CRLF
+    cQuery += "		ON SA2.A2_FILIAL = '" + FWxFilial('SA2') + "' "									    + CRLF
+    cQuery += "		AND SA2.A2_COD = SF3.F3_CLIEFOR  "	 												+ CRLF
     cQuery += "		AND SA2.A2_LOJA = SF3.F3_LOJA "	 									    			+ CRLF    
     cQuery += "		AND SA2.D_E_L_E_T_ = ' ' " 															+ CRLF
 
 
     cQuery += " INNER JOIN " + RetSQLName("SB1") + " SB1 " 												+ CRLF
-    //cQuery += "		ON SB1.B1_FILIAL = '" + FWxFilial('SB1') + "' "									    + CRLF
-    cQuery += "		ON SB1.B1_COD = SD1.D1_COD   "	 													+ CRLF
+    cQuery += "		ON SB1.B1_FILIAL = '" + FWxFilial('SB1') + "' "									    + CRLF
+    cQuery += "		AND SB1.B1_COD = SD1.D1_COD   "	 													+ CRLF
     cQuery += "		AND SB1.D_E_L_E_T_ = ' ' " 															+ CRLF
 
     cQuery += " WHERE  SF3.F3_FILIAL BETWEEN '" + MV_PAR01 + "' AND '" + MV_PAR02 + "' "				+ CRLF
-    //cQuery += " 	AND SF3.F3_ESPECIE BETWEEN '" + MV_PAR01 + "' AND '" + MV_PAR02 + "' "				+ CRLF
-    cQuery += " 	ON SF3.F3_NFISCAL BETWEEN '" + MV_PAR03 + "' AND '" + MV_PAR04 + "' "				+ CRLF
-    cQuery += " 	AND SF3.F3_SERIE BETWEEN '" + MV_PAR05 + "' AND '" + MV_PAR06 + "' "				+ CRLF
-    cQuery += " 	AND SF3.F3_CLIEFOR BETWEEN '" + MV_PAR07 + "' AND '" + MV_PAR08+ "' " 				+ CRLF
-    cQuery += " 	AND SF3.F3_ENTRADA BETWEEN '" + DToS(MV_PAR09) + "' AND '" + DToS(MV_PAR10) + "' "	+ CRLF
-    cQuery += " 	AND SF3.F3_EMISSAO BETWEEN '" + DToS(MV_PAR11) + "' AND '" + DToS(MV_PAR12) + "' " 	+ CRLF
+    cQuery += " 	AND SF3.F3_ESPECIE BETWEEN '" + MV_PAR03 + "' AND '" + MV_PAR04 + "' "				+ CRLF
+    cQuery += " 	AND SF3.F3_NFISCAL BETWEEN '" + MV_PAR05 + "' AND '" + MV_PAR06 + "' "				+ CRLF
+    cQuery += " 	AND SF3.F3_SERIE BETWEEN '" + MV_PAR07 + "' AND '" + MV_PAR08 + "' "				+ CRLF
+    cQuery += " 	AND SF3.F3_CLIEFOR BETWEEN '" + MV_PAR09 + "' AND '" + MV_PAR10 + "' " 				+ CRLF
+    cQuery += " 	AND SF3.F3_ENTRADA BETWEEN '" + DToS(MV_PAR11) + "' AND '" + DToS(MV_PAR12) + "' "	+ CRLF
+    cQuery += " 	AND SF3.F3_EMISSAO BETWEEN '" + DToS(MV_PAR13) + "' AND '" + DToS(MV_PAR14) + "' " 	+ CRLF
     cQuery += " 	AND SF3.F3_DTCANC != ' ' " 															+ CRLF
     cQuery += " 	AND SF3.D_E_L_E_T_ = ' '   " 														+ CRLF
 
     If !Empty( MV_PAR17 )
-        cQuery += " 	AND SD1.D1_TES = '" + MV_PAR13 + "' " 											+ CRLF
+        cQuery += " 	AND SD1.D1_TES = '" + MV_PAR17 + "' " 											+ CRLF
     EndIf
 
     If !Empty( MV_PAR18 )
-        cQuery += " 	AND SD1.D1_CF = '" + MV_PAR14 + "' " 											+ CRLF
+        cQuery += " 	AND SD1.D1_CF = '" + MV_PAR18 + "' " 											+ CRLF
     EndIf
 
 
     If !Empty( MV_PAR19 )
-        cQuery += " 	AND SF1.F1_EST = '" + MV_PAR15 + "' " 											+ CRLF
+        cQuery += " 	AND SF1.F1_EST = '" + MV_PAR19 + "' " 											+ CRLF
     EndIf
 
     If !Empty( MV_PAR20 )
-        cQuery += " 	AND SB1.B1_GRUPO = '" + MV_PAR16 + "' "											+ CRLF
+        cQuery += " 	AND SB1.B1_GRUPO = '" + MV_PAR20 + "' "											+ CRLF
     EndIf
 
     If !Empty( MV_PAR21 )
-        cQuery += " 	AND SB1.B1_POSIPI = '" + MV_PAR17 + "' "										+ CRLF
+        cQuery += " 	AND SB1.B1_POSIPI = '" + MV_PAR21 + "' "										+ CRLF
     EndIf
 
     If !Empty( __cSelNfs )
 		cQuery += " AND SD1.D1_DOC IN " + FormatIn(__cSelNfs, ";")   	+ CRLF
     Else
-    	cQuery += " 	AND SD1.D1_DOC     BETWEEN '" +       MV_PAR03   + "' AND '" +       MV_PAR04   + "' " 												
+    	cQuery += " 	AND SD1.D1_DOC     BETWEEN '" +       MV_PAR05   + "' AND '" +       MV_PAR06   + "' " 												
 	EndIf
     
-    If !Empty( alltrim(MV_PAR18)) .OR. !Empty( alltrim(MV_PAR19) )
-       cQuery += " 	AND SD1.D1_CHASSI BETWEEN '" + MV_PAR18 + "' AND '" + MV_PAR19 + "' " 
+    If !Empty( alltrim(MV_PAR22)) .OR. !Empty( alltrim(MV_PAR23) )
+       cQuery += " 	AND SD1.D1_CHASSI BETWEEN '" + MV_PAR22 + "' AND '" + MV_PAR23 + "' " 
     ENDIF
 
     cQuery += " GROUP BY F3_FILIAL, F3_OBSERV, F3_ESPECIE, F3_NFISCAL, F3_SERIE, F3_CLIEFOR, F3_LOJA, A2_GRPTRIB ," + CRLF
