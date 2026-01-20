@@ -15,12 +15,14 @@
 User Function PEQRYACR()
     
 	Local aArea		        := GetArea()
+    Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
+    
     Private cAliasFiltro    := ""
     Private cQuery          := ""
     Private cCliente        := ""
     Private cLoja           := ""
 
-    If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+    If ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
 
         cQuery := U_ZPECF018()
     

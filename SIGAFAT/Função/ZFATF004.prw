@@ -34,8 +34,9 @@ Local _nPosCC     := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CC' })
 Local _nPosCLVL   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CLVL' })
 Local _nPosItCt   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_ITEMCTA' })
 Local _nPosLiz    := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_LOCALIZ' })
+Local _cGrpPec    := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+Local _cPerg      := If ( AllTrim(FWCodFil()) $ _cGrpPec, "ZFATF0051  ", "ZFATF005   ")
 
-Local _cPerg      := "ZFATF005  "
 Private _cTes     := space(03)
 Private _cLocal   := space(03)
 Private _cOperac  := space(02)
@@ -64,7 +65,7 @@ Else
         ENDIF
        SX1->(DBSKIP())
     End
-EndIF*/
+EndIF
  
 //旼컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴커
 //� Verifica se existe  Pedido de Vendas �
@@ -106,10 +107,12 @@ IF _cTipo <> 'SV' .AND. _cGrupo <> 'VEIA'
         zUpdCampo("C6_PRCVEN"	,_nPrcUnit		,n )		
     Endif
 
-    IF !Empty(_cLocliz) 
-        aCols[n][_nPosLiz] := _cLocliz
-        zUpdCampo("C6_LOCALIZ"	,_cLocliz		,n )		
-    EndIf  
+    If (!AllTrim(FWCodFil()) $ _cGrpPec)
+        IF !Empty(_cLocliz) 
+            aCols[n][_nPosLiz] := _cLocliz
+            zUpdCampo("C6_LOCALIZ"	,_cLocliz		,n )		
+        EndIf   
+    EndiF
 
     IF !Empty(_cOperac)    
         aCols[n][_nPosOper] := _cOperac

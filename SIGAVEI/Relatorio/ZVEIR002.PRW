@@ -80,7 +80,7 @@ User Function ZVEIR002()
 	oDMSBrwStru:SetBrwOwner(oBrwZVEI2)
 
 	oBrwZVEI2:SetTemporary(.T.)
-	//oBrwZVEI2:SetUseFilter( .F. ) 
+	//oBrwZVEI2:SetUseFilter( .F. )ÿ
 	oBrwZVEI2:SetDescription("Faturamento por Tipo - Caoa") // Faturamento por Tipo
 
 	oBrwZVEI2:SetWalkThru(.F.)
@@ -156,8 +156,8 @@ User Function ZVEIR2CB_ConfigBrowse(oDMSBrwStru)
 															{ 'cPicture' , '@!'                } ;
 														} ) )
 	oDMSBrwStru:AddField( "VRK_FABMOD" )
-	oDMSBrwStru:AddField( "F2_SERIE"   , "Série NF" ) // "Série NF"
-	oDMSBrwStru:AddField( "F2_DOC"     , "Número NF") // "Número NF"
+	oDMSBrwStru:AddField( "F2_SERIE"   , "S?rie NF" ) // "S?rie NF"
+	oDMSBrwStru:AddField( "F2_DOC"     , "N?mero NF") // "N?mero NF"
 	oDMSBrwStru:AddField( "F2_EMISSAO" )
 	oDMSBrwStru:AddField( "F2_CHVNFE"  )
 	oDMSBrwStru:AddField( "VRK_VALTAB" )
@@ -176,9 +176,26 @@ User Function ZVEIR2CB_ConfigBrowse(oDMSBrwStru)
 														} ) )
 	oDMSBrwStru:AddField( "A1_NOME"    )
 	oDMSBrwStru:AddField( "A1_NREDUZ"  )
+	
+	oDMSBrwStru:AddFieldManual( DMS_DataContainer():New({;
+															{ 'cIdField' , 'A1_XCNPJV'       },;
+															{ 'cTitulo' , RetTitle("A1_XCNPJV") },;
+															{ 'cTipo' , 'C'                  },;
+															{ 'nTamanho' , 14                },;
+															{ 'nDecimal' , 0                 },;
+															{ 'cPicture' , { || IIF(Len(Alltrim((oBrwZVEI2:GetAlias())->A1_XCNPJV)) == 11 , "@R 999.999.999-99","@R 99.999.999/9999-99") } } ;
+														} ) )
+	oDMSBrwStru:AddFieldManual( DMS_DataContainer():New({;
+															{ 'cIdField' , "XNREDUZ"         },;
+															{ 'cTitulo'  , "Rede Nomeada"    },;
+															{ 'cTipo'    , 'C'               },;
+															{ 'nTamanho' , 50                },;
+															{ 'nDecimal' , 0                 },;
+															{ 'cPicture' , "@!" } ;
+														} ) )
 	oDMSBrwStru:AddField( "CC2_MUN"    )
 	oDMSBrwStru:AddField( "A1_EST"     )
-
+	
 	oDMSBrwStru:AddField( "VRJ_CLIRET" )
 	oDMSBrwStru:AddField( "VRJ_LOJRET" )
 
@@ -258,12 +275,14 @@ Static Function ZVEIR2QR_Query()
 	"         , COALESCE( VRK.VRK_VALTAB , SC6.C6_XPRCTAB ) AS VRK_VALTAB" + CLRF + ;
 	"         , COALESCE( VRK.VRK_VALVDA , SC6.C6_XVLRVDA ) AS VRK_VALVDA" + CLRF + ;
 	"         , COALESCE( SA3.A3_COD     , '      '       ) AS C5_VEND1 " + CLRF + ;
-	"         , COALESCE( SA3.A3_NOME    , '            ' ) AS A3_NOME " + CLRF + ;
+	"         , COALESCE( SA3.A3_NOME    , '            ' ) AS A3_NOME " + CLRF + ; 
 	"         , SD2.D2_CLIENTE " + CLRF + ;
 	"         , SD2.D2_LOJA " + CLRF + ;
 	"         , SA1.A1_CGC " + CLRF + ;
 	"         , SA1.A1_NOME " + CLRF + ;
 	"         , SA1.A1_NREDUZ " + CLRF + ;
+	"         , SA1.A1_XCNPJV " + CLRF + ;
+	"         , COALESCE((Select A.A1_NOME FROM " + RetSqlName("SA1")+ " A WHERE A.A1_FILIAL = SA1.A1_FILIAL AND A.A1_CGC = SA1.A1_XCNPJV AND A.A1_CGC <> ' ' AND RowNum = 1 AND A.D_E_L_E_T_ = ' '),'  ') as XNREDUZ " + CLRF + ;
 	"         , CC2.CC2_MUN " + CLRF + ;
 	"         , SA1.A1_EST " + CLRF + ;
 	"         , SF2.F2_CLIRET " + CLRF + ;
@@ -366,7 +385,7 @@ Return cQuery
 Static Function MenuDef()
 
 	Local aRotina := {}
-	ADD OPTION aRotina TITLE "Parâmetros"     ACTION 'U_ZVEIR2PR_Param' OPERATION 3 ACCESS 0 // 'Parâmetros'
+	ADD OPTION aRotina TITLE "Par?metros"     ACTION 'U_ZVEIR2PR_Param' OPERATION 3 ACCESS 0 // 'Par?metros'
 	ADD OPTION aRotina TITLE "Gerar Planilha" ACTION 'U_ZVEIR2PO'       OPERATION 2 ACCESS 0 // 'Gerar Planilha'
 
 Return aRotina
@@ -408,7 +427,7 @@ User Function ZVEIR2PE_PlanilhaEstoque()
 						cTable , ;
 						oBrwZVEI2:GetColumn(nPosCol):GetTitle() , ;
 						IIf( cTipo == "N" , 3 , 1 ) , ; // Alinhamento da coluna ( 1-Left,2-Center,3-Right )
-						IIf( oBrwZVEI2:GetColumn(nPosCol):GetID() $ "VRK_VALVDA/VRK_VALTAB" , 2 , ( IIf(cTipo == "N" , 2 , 1 ) ) ) , ; // Codigo de formatação ( 1-General,2-Number,3-Monetário,4-DateTime )
+						IIf( oBrwZVEI2:GetColumn(nPosCol):GetID() $ "VRK_VALVDA/VRK_VALTAB" , 2 , ( IIf(cTipo == "N" , 2 , 1 ) ) ) , ; // Codigo de formata??o ( 1-General,2-Number,3-Monet?rio,4-DateTime )
 						lTotalizar )
 	Next nPosCol
 
@@ -436,7 +455,7 @@ User Function ZVEIR2PE_PlanilhaEstoque()
 
 		Next nPosCol
 
-		oExcel:AddRow(cSheet ,cTable,aAuxLinha) // Peças / Peças
+		oExcel:AddRow(cSheet ,cTable,aAuxLinha) // Pe?as / Pe?as
 		nX++
 		nY++
 		oBrwZVEI2:GoDown()
@@ -458,5 +477,9 @@ User Function ZVEIR2PE_PlanilhaEstoque()
 	oBrwZVEI2:GoTo( nCurrRec, .T. )
 
 	MsgInfo("Arquivo Gerado")
+	oExcelOp := MsExcel():New()          		// Abre uma nova conex?o com Excel.
+	oExcelOp:WorkBooks:Open(AllTrim(MV_PAR01))     // Abre uma planilha.
+	oExcelOp:SetVisible(.T.)              // Visualiza a planilha.
+	oExcelOp:Destroy()                    // Encerra o processo do gerenciador de tarefas.
 
 Return

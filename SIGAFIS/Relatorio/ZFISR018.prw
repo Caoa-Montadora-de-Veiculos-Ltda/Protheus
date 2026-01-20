@@ -1,20 +1,18 @@
 #Include "Protheus.ch"
 #Include "Topconn.ch"
 #Include "Totvs.ch"
-
 /*
 =====================================================================================
 Programa.:              ZFISR018
 Autor....:              CAOA - Sandro Ferreira
 Data.....:              09/08/2024
-Descricao / Objetivo:   Relatório de Cabeçalho NF de Entrada
+Descricao / Objetivo:   RelatÃ³rio de CabeÃ§alho NF de Entrada
 Doc. Origem:            
 Solicitante:            Micaellen Pereira Leal
 Uso......:              
 Obs......:
 =====================================================================================
 */
-
 
 User Function ZFISR018()
 
@@ -27,7 +25,7 @@ User Function ZFISR018()
 	Local cFornece := Space(TamSX3('F1_FORNECE')[1])
 
     Default cCodigo := " "
-    Default cLoja   := " "
+    Default cLoja   := "  "
 
     //Adicionando os parametros do ParamBox
     aAdd(aPergs, {1,"Emissao De"	  ,dDtEmiss	,/*Pict*/	,/*Valid*/	            ,/*F3*/     ,/*When*/   ,50 ,.F.})  //MV_PAR01
@@ -41,10 +39,13 @@ User Function ZFISR018()
     aAdd(aPergs, {1,"Serie"			  ,cSerieNF	,/*Pict*/	,/*Valid*/	            ,"_SF1SE"   ,/*When*/   ,50 ,.F.})  //MV_PAR07
     aAdd(aPergs, {1,"Fornecedor De"	  ,cFornece	,/*Pict*/	,/*Valid*/	            ,"SA2"      ,/*When*/   ,50 ,.F.})  //MV_PAR08
 	aAdd(aPergs, {1,"Fornecedor Ate"  ,cFornece	,/*Pict*/	,/*Valid*/	            ,"SA2"      ,/*When*/   ,50 ,.F.})  //MV_PAR09
+    aAdd(aPergs, {1,"Loja De"	      ,cLoja	,/*Pict*/	,/*Valid*/	            ,"SA2"      ,/*When*/   ,50 ,.F.})  //MV_PAR10
+	aAdd(aPergs, {1,"Loja Ate"        ,cLoja	,/*Pict*/	,/*Valid*/	            ,"SA2"      ,/*When*/   ,50 ,.F.})  //MV_PAR11
+
 //  aAdd(aPergs, {1, "Tipo Relat."    ,nTipoRel ,{"1=Excel XML", "2=Excel XLSX"}    ,80         ,".T."      ,.T.    })  //MV_PAR10
      
     //Se a pergunta for confirma, cria as definicoes do relatorio
-    If ParamBox(aPergs, "Informe os parâmetros para Nota Fiscal de entrada", , , , , , , , , .T., .T.)
+    If ParamBox(aPergs, "Informe os parÃ¢metros para Nota Fiscal de entrada", , , , , , , , , .T., .T.)
     //  MV_PAR08 := Val(cValToChar(MV_PAR08))
         Processa({|| fGeraExcel()})
     EndIf
@@ -75,6 +76,13 @@ Static Function fGeraExcel()
     Local cLogAlt    := ''
     Local aLog       := {}
     Local cKey       := ''
+    Local _cDoc      := ''
+    Local _cSer      := ''
+    Local _cFor      := ''
+    Local _cLoj      := '' 
+    Local _ImpCampo  := .F.
+    Local _nValPis   := 0    
+    Local _nValCof   := 0 
 
     Private cCGC  	 := ''  
     Private cCliFor	 := ''
@@ -97,8 +105,8 @@ Static Function fGeraExcel()
     cQryDad += "        SF1.F1_FILIAL     AS FILIAL "                           + CRLF
     cQryDad += "        , SA2.A2_CGC      AS CNPJ "                             + CRLF
     cQryDad += "        , SA2.A2_INSCR    AS INS_EST "                          + CRLF
-    cQryDad += "        , SA2.A2_COD      AS CODIGO "                           + CRLF  
-    cQryDad += "        , SA2.A2_LOJA     AS LOJA "                             + CRLF       
+    cQryDad += "        , SF3.F3_CLIEFOR  AS CODIGO "                           + CRLF  
+    cQryDad += "        , SF3.F3_LOJA     AS LOJA "                             + CRLF       
     cQryDad += "        , SA2.A2_NOME     AS FORNECEDOR "                       + CRLF
     cQryDad += "        , SF1.F1_EST      AS ESTADO "                           + CRLF
     cQryDad += "        , SF1.F1_DOC      AS NOTA_FISCAL "                      + CRLF 
@@ -110,12 +118,12 @@ Static Function fGeraExcel()
     cQryDad += "        , SF1.F1_CHVNFE   AS CHAVE "                            + CRLF
     cQryDad += "        , SF1.F1_USERLGI  AS UINCLUI " 		                    + CRLF
     cQryDad += "        , SF1.F1_USERLGA  AS UALTERA " 		                    + CRLF
-    cQryDad += "        , SF1.F1_VALIMP6 AS VALOR_PIS "                         + CRLF 
-    cQryDad += "        , SF1.F1_VALIMP5 AS VALOR_COF "                         + CRLF    
+    cQryDad += "        , (SF1.F1_BASIMP6*1.65)/100 AS VALOR_PIS "                         + CRLF 
+    cQryDad += "        , (SF1.F1_BASIMP5*7.60)/100 AS VALOR_COF "                         + CRLF    
  	cQryDad += "	    , SF1.F1_ESPECIE  AS ESPECIE "                          + CRLF 
 	cQryDad += "		, SF3.F3_CFO      AS CFOP "                             + CRLF 
 	cQryDad += "		, TO_DATE(SF3.F3_ENTRADA, 'YYYYMMDD')  AS DT_LANC "     + CRLF
-    cQryDad += "        , SF1.F1_VALMERC  AS VALOR_ITENS "                      + CRLF
+    cQryDad += "        , SF3.F3_BASEIPI  AS VALOR_ITENS "                      + CRLF
 	cQryDad += "		, SF3.F3_VALCONT  AS VALOR_CONTABIL "                   + CRLF 
 	cQryDad += "		, SF3.F3_BASEICM  AS BASE_ICMS "                        + CRLF
 	cQryDad += "		, SF3.F3_VALICM   AS VAL_ICMS "                         + CRLF 
@@ -158,11 +166,13 @@ Static Function fGeraExcel()
     //cQryDad += "    AND SFT.FT_CLIEFOR = SF1.F1_FORNECE"                        + CRLF
     //cQryDad += "    AND SFT.FT_LOJA	  = SF1.F1_LOJA"                            + CRLF
     //cQryDad += "    AND SFT.D_E_L_E_T_ = ' ' "	                                + CRLF
-    cQryDad += "LEFT JOIN "  + RetSQLName( 'SF3' ) + " SF3 "                    + CRLF //-- LIVROS FISCAIS CABEÇALHO
+    cQryDad += "LEFT JOIN "  + RetSQLName( 'SF3' ) + " SF3 "                    + CRLF //-- LIVROS FISCAIS CABEÃ‡ALHO
     cQryDad += "    ON SF3.F3_FILIAL   = '" + FWxFilial('SF3') + "' "           + CRLF 
     cQryDad += "    AND SF3.F3_NFISCAL = SF1.F1_DOC"                            + CRLF
     cQryDad += "    AND SF3.F3_SERIE   = SF1.F1_SERIE "                         + CRLF
     cQryDad += "    AND SF3.F3_EMISSAO = SF1.F1_EMISSAO"                        + CRLF
+    cQryDad += "    AND SF3.F3_CLIEFOR = SF1.F1_FORNECE"                        + CRLF
+    cQryDad += "    AND SF3.F3_LOJA    = SF1.F1_LOJA"                           + CRLF
 //    cQryDad += "    AND SF3.F3_CFO     = SD1.D1_CF  "                           + CRLF
     cQryDad += "    AND SF3.D_E_L_E_T_ = ' ' "	                                + CRLF
 
@@ -192,6 +202,10 @@ Static Function fGeraExcel()
 
     If !Empty(MV_PAR09) //FORNECEDOR
 		cQryDad += " AND SF1.F1_FORNECE BETWEEN '" + MV_PAR08 + "' AND '" + MV_PAR09 + "'"  + CRLF //--FORNECEDOR
+	EndIf
+
+  If !Empty(MV_PAR10) //LOJA
+		cQryDad += " AND SF1.F1_LOJA BETWEEN '" + MV_PAR10 + "' AND '" + MV_PAR11 + "'"  + CRLF //--LOJA
 	EndIf
 
     //cQryDad += "    AND SF1.F1_STATUS = 'A'   AND   SF1.F1_IDNF = ' ' " + CRLF
@@ -316,6 +330,20 @@ Static Function fGeraExcel()
     
     //Percorrendo os dados da query
     While !(QRY_DAD)->(EoF())
+
+        IF (_cDoc <> (QRY_DAD)->NOTA_FISCAL .OR. _cSer <> (QRY_DAD)->SERIE .OR. _cFor <> (QRY_DAD)->CODIGO .OR. _cLoj <> (QRY_DAD)->LOJA)
+            _ImpCampo := .T.
+            _cDoc     := (QRY_DAD)->NOTA_FISCAL
+            _cSer     := (QRY_DAD)->SERIE
+            _cFor     := (QRY_DAD)->CODIGO
+            _cLoj     := (QRY_DAD)->LOJA 
+            _nValPis  := (QRY_DAD)->VALOR_PIS    
+            _nValCof  := (QRY_DAD)->VALOR_COF    
+        ELSE
+            _ImpCampo := .F.
+            _nValPis  := 0    
+            _nValCof  := 0            
+        ENDIF
          
         //Incrementando a regua
    
@@ -323,13 +351,13 @@ Static Function fGeraExcel()
         IF Empty((QRY_DAD)->F3_DTCANC) 
          nAtual++
 
-         	// TRATAMENTO PARA BUSCAR O LOG DO USUÁRIO.
+         	// TRATAMENTO PARA BUSCAR O LOG DO USUÃRIO.
             cKey := (QRY_DAD)->FILIAL + (QRY_DAD)->NOTA_FISCAL + (QRY_DAD)->SERIE + (QRY_DAD)->CODIGO + (QRY_DAD)->LOJA + (QRY_DAD)->TIPO
             aLog := ConvUsr( cKey )
             cLogInc := aLog[1]
             cLogAlt := aLog[2]
 
-            If (QRY_DAD)->TIPO $ "B|D" // Benefeciamento ou devolução
+            If (QRY_DAD)->TIPO $ "B|D" // Benefeciamento ou devoluÃ§Ã£o
 
 				VerCli((QRY_DAD)->CODIGO , (QRY_DAD)->LOJA) // Buscar dados do Cliente
                 
@@ -382,10 +410,10 @@ Static Function fGeraExcel()
                      (QRY_DAD)->IPI_OUTROS   ,;
                      (QRY_DAD)->OUTRAS_DESPESAS,;
                      (QRY_DAD)->DESCONTO     ,;
-                     (QRY_DAD)->BASE_PIS     ,;					
-                     (QRY_DAD)->VALOR_PIS    ,;
+                     (QRY_DAD)->BASE_PIS     ,;
+                     _nValPis,;                  //(QRY_DAD)->VALOR_PIS    ,;
                      (QRY_DAD)->BASE_COF     ,;
-                     (QRY_DAD)->VALOR_COF    ,;
+                     _nValCof,;                  //(QRY_DAD)->VALOR_COF    ,;
                      (QRY_DAD)->CHAVE        ,;					
                      (QRY_DAD)->PIS_ST_ZFM   ,;
                      (QRY_DAD)->VAL_PISSTZFM ,;
@@ -460,7 +488,7 @@ Static Function fGeraExcel()
         IF !Empty((QRY_DAD)->F3_DTCANC) 
             nAtual++
 
-         	// TRATAMENTO PARA BUSCAR O LOG DO USUÁRIO.
+         	// TRATAMENTO PARA BUSCAR O LOG DO USUÃRIO.
             cKey := (QRY_DAD)->FILIAL + (QRY_DAD)->NOTA_FISCAL + (QRY_DAD)->SERIE + (QRY_DAD)->CODIGO + (QRY_DAD)->LOJA + (QRY_DAD)->TIPO
             aLog := ConvUsr( cKey )
             cLogInc := aLog[1]
@@ -529,14 +557,14 @@ Static Function fGeraExcel()
 Return
 
 /*/{Protheus.doc} ConvUsr
-    Função para conversão dos campos F1_USERLGI e F1_USERLGA
+    FunÃ§Ã£o para conversÃ£o dos campos F1_USERLGI e F1_USERLGA
     @type  Function
     @author Victor G. Matos
     @since 05/09/2024
     @version 1.0
-    @param cUser, Caractere, Usuário
-    @param cTipo, Caractere, Tipo 'I' (inclusão), ou 'A' (Alteração)
-    @return cRet, Caractere, Nome do usuário registrado
+    @param cUser, Caractere, UsuÃ¡rio
+    @param cTipo, Caractere, Tipo 'I' (inclusÃ£o), ou 'A' (AlteraÃ§Ã£o)
+    @return cRet, Caractere, Nome do usuÃ¡rio registrado
     @example
     (examples)
     @see (links_or_references)
@@ -566,7 +594,7 @@ Return aRet
 
 
 /*/{Protheus.doc} VerCli(cCliente,cLoja)
-    Função para Verificar se o Cliente esta cadastrado
+    FunÃ§Ã£o para Verificar se o Cliente esta cadastrado
     @type  Function
     @author A.Oliveira
     @since 05/09/2024

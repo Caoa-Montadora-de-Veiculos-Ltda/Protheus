@@ -16,29 +16,30 @@ Obs......:
  
 User Function AfterLogin()
 
-//Local cId	        := ParamIXB[1]
+Local cId	        := ParamIXB[1]
+Local cLibEmp2020   := "000000|000009|000034|000095|000148|000177|000308|000356|000626|001996|001997|002235|002336|002416|002541|000207|000213|000210|001028|002729|000977|001464|001303|001302|000981|001383|001386|002008|000976|001184|001607|001152|002165|001300|001344|002079|002080|001592|000958|002346|002728|000960|001154|001703|000968|000959|002700|001327|001028|002153|002739|002007|002288|002420|000210|001852|000213|000212|000157|000154|000158|001219"   
+Local cLibFiliais   := "000000|000009|000034|000095|000148|000177|000308|000356|000626|001996|001997|002235|002336|"   
 //Local cNome         := ParamIXB[2]
 
 	If !( IsBlind() ) //interface com o usuário
 
-        /*If FwCodEmp() == "2020" //GRUPO BARUERI
+        If FwCodEmp() == "2020" //Grupo Franco da Toc
 
-            If ( "_PRD" $ AllTrim(GetEnvServer()) .And. !( "SP" $ AllTrim(GetEnvServer()) ) )
+            If !( AllTrim(cId) $ AllTrim(cLibEmp2020) ) //Usuários autorizados
 
-                Final("Grupo Barueri acessar o ambiente ABDHDU_PRD_CAOASP")
-
-            EndIf
-            
-        ElseIf FwCodEmp() == "2010" //GRUPO MONTADORA
-
-            If ( "_PRD" $ AllTrim(GetEnvServer()) .And. "SP" $ AllTrim(GetEnvServer()) ) 
-                
-                Final("Grupo Montadora acessar o ambiente ABDHDU_PRD")
+                Final("Empresa 020 | Franco da Rocha bloqueado, permitido acesso somente a pessoas autorizadas.")
 
             EndIf
 
-        EndIf*/
-        
+        ElseIf !( AllTrim(FWCodFil()) $ "2010022001|2010022007|2010033001|2010044001" ) 
+
+            If !( AllTrim(cId) $ AllTrim(cLibFiliais) ) //Usuários autorizados
+
+                Final("Bloqueado acesso a essa filial.")
+
+            EndIf
+        EndIf
+       
         SetKey( K_SH_F2, {|| u_ZCFGF002() } )
         SetKey( K_SH_F3, {|| u_ZCFGF005() } )
             

@@ -30,25 +30,25 @@ ENDWSRESTFUL
 WSMETHOD GET WSRECEIVE ccNpJcpf, xTipo, cSearchKey, page, pageSize WSSERVICE ZWSR006
 */
 USER FUNCTION ZWSR006(_xTipo  ,cCodigo ,cLoja   ,cCGCClifor)        //_xTipo C/F o c?digo pode ser Cliente/Fornecedor
-Local cQuery     := ""
-Local cAlsQry    := GetNextAlias()
-Local _aEmpWis   := {}
-Local _nX        := 0
-Local FlagLoc    := .F.
-Local aResRg     := { .F. } 
+Local cQuery         := ""
+Local cAlsQry        := GetNextAlias()
+Local _aEmpWis       := {}
+Local _nX            := 0
+Local FlagLoc        := .F.
+Local aResRg         := { .F. } 
+Local _cFilFRocha    := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
 Default cCodigo      := ""
-Default cLoja      := ""
+Default cLoja        := ""
 Default cCGCClifor   := ""
 
-Conout("ZWSR006 - Integra?ao de envio de entidades para RGLOG - Inicio "+DtoC(date())+" "+Time())
+Conout("ZWSR006 - IntegraÁ„o de envio de entidades para RGLOG - Inicio "+DtoC(date())+" "+Time())
 
 If _xTipo = 'C'
-   
-   If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
       AADD(_aEmpWis, "1002" )
       AADD(_aEmpWis, "1006" )
-   ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
       AADD(_aEmpWis, "1008" )
    EndIf
 
@@ -129,10 +129,13 @@ If _xTipo = 'C'
             oJsEnt['cd_registro'      ] := ""
             oJsEnt['id_procesado'     ] := ""
             
-            If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+            //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+            If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 		         oJsEnt['cd_deposito'         ] := IiF( _aEmpWis[_nX] == "1002" ,"PREP" ,"RGLOG" )
+            /*
             ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
                oJsEnt['cd_deposito'         ] := "RGLOG"
+            */
             EndIf
 
             oJsEnt['cd_cliente_erp'] 	:= (cAlsQry)->cCGC// Alterado: ZWSR007 busca CNPJ nesta TAG -> Alltrim((cAlsQry)->cCod)+Alltrim((cAlsQry)->cLoja)
@@ -163,7 +166,7 @@ If _xTipo = 'C'
 
                EndDo
             Else
-               FWAlertWarning(aResRg[2], "Erro de Integraaao RGLog")
+               //FWAlertWarning(aResRg[2], "Erro de Integracao RGLog")
             EndIf
 
          Next _nX
@@ -174,7 +177,7 @@ If _xTipo = 'C'
 
    ENDIF
 
-Conout("ZWSR006 - Integra?ao de envio de entidades para RGLOG - Final "+DtoC(date())+" "+Time())
+Conout("ZWSR006 - Integracao de envio de entidades para RGLOG - Final "+DtoC(date())+" "+Time())
 
 ENDIF
 
@@ -222,13 +225,13 @@ While Valtype(cRes) = "U"
 EndDo
 
 if Valtype(cRes) = "U"
-    Return {.f., "N„o existe retorno do Host, excedido o numero de tentativas de conex„o"}
+    Return {.f., "N√£o existe retorno do Host, excedido o numero de tentativas de conex√£o"}
 EndIf
 
 oJsRet:FromJSON(cRes)
 
 if oJsRet:hasProperty("status") = .F.
-    Return { .F., "N„o retornou Status de Processamento:" + cRes}
+    Return { .F., "N√£o retornou Status de Processamento:" + cRes}
 Endif
 
 if  oJsRet["status"] = 201 
@@ -252,7 +255,7 @@ Static Function NotificaFalha(cMsgErr)  	// (cMailDestino	,cMailCopia	,cAssunto	
 Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WSR013")),  ";" )
 Local cMailDestino  := aMailDest[1]
 Local cMailCopia    := ""
-Local cAssunto	     := "Falha no envio do arquivo de integraÁ„o de Produto com RGLog"
+Local cAssunto	     := "Falha no envio do arquivo de integra√ß√£o de Produto com RGLog"
 Local cHtml         := ""
 Local aAttach       := ""
 Local lMsgErro      := .F.
@@ -264,9 +267,9 @@ Local cRotina       := "I/A Entidade"
     Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
     cHtml := "<h2>"                                                                       
-    cHtml +=    "  Ol· " + cMailCopia +                                              "<br/>" 
-    cHtml +=    "  Houve uma falha no envio dos arquivos de integraÁ„o com a RG.      <br/>" 
-    cHtml +=    "  Data da execuÁ„o: " + dtoc(date())  + " " + time() + "             <br/>" 
+    cHtml +=    "  Ol√° " + cMailCopia +                                              "<br/>" 
+    cHtml +=    "  Houve uma falha no envio dos arquivos de integra√ß√£o com a RG.      <br/>" 
+    cHtml +=    "  Data da execu√ß√£o: " + dtoc(date())  + " " + time() + "             <br/>" 
     cHtml +=   "  Por favor, informe ao setor de T.I.                                 <br/>" 
     cHtml +=    "  Detalhe do erro:                                                   <br/>" 
     cHtml +=    "</h2>"                                                                                                                                   

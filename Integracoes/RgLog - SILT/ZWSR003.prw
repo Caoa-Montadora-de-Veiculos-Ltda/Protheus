@@ -66,53 +66,55 @@ Descricao:  Efetua as tarefas da integração - RG LOG
 Obs......:  Alterações --> Fagner Barreto - CAOA
 ===================================================================================== */
 Static Function zProcessa(lJob)
-    Local oJson     := Nil
-    Local aRes      := Array(2)
-    Local aHeader   := {"Content-Type: application/json"} 
-    Local cpath     := ""
-    Local nDias     := SuperGetMV( "CMV_PEC014" ,,45)  //Quantidade de dias que serão considerados - Retroativos
-    Local cUrl      := SuperGetMV( "CMV_PEC015" ,,"http://www.rgtracking.com.br")  //Link onde o Json do romaneio será liberado
-    Local cUrl2     := SuperGetMV( "CMV_PEC016" ,,"/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=manifesto")  //Path do Arquivo Json
-    Local cUrl3     := SuperGetMV( "CMV_PEC021" ,,"/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=chave&valor=35220510213051001399570010005184801005184809")  //Path do Arquivo Json
-    Local oRest     := FwRest():New( cUrl )
-    Local dData1    := dtos(dDataBase-nDias)
-    Local dData2    := dtos(dDatabase-nDias)
-    Local x         := 0
-    Local y         := 0
-    Local _ctpoper  := ""
-    Local cAliasGW8 := ""
-    Local cAliasGU3 := ""
-    Local aChvNfs   := {}
-    Local aChvLoc   := {}
-    Local aDadosLoc := {}
-    Local cFracion  := "FRACIONADO|DEVOLU_906|DEVOLUCAO|FRACIO_906|TRANSFER|TRANSFER_SR|AERE"
-    Local cOperImp  := "CAOA_DI|DI_BARUERI"
-    Local nValBrut  := 0
-    Local aDadosRat := {}
-    Local cHrColeta := ""
-    Local nPos      := 0
-    Local nPesoB    := 0
-    local nPesoC    := 0
-    Local cCodMot   := ""
-    Local cCDTPVC   := ""   
-    Local cDirLog   := AllTrim( GetNewPar("CMV_LOGROM", "EDI/LOG/") )
-    Local lContinua := .T.
-    Local _cChaveCTE:= ""
-    Local _NroRom   := ""
-    local _tp_oper  := ""
-    Local _nContCmp := ""
-    Local aRomaneio := {}
-    Local aMunOper  := { {"2034-GUARUJA"   ,"GUARUJA_MA"},;
+Local oJson         := Nil
+Local aRes          := Array(2)
+Local aHeader       := {"Content-Type: application/json"} 
+Local cpath         := ""
+Local nDias         := SuperGetMV( "CMV_PEC014" ,,45)  //Quantidade de dias que serão considerados - Retroativos
+Local cUrl          := SuperGetMV( "CMV_PEC015" ,,"http://www.rgtracking.com.br")  //Link onde o Json do romaneio será liberado
+Local cUrl2         := SuperGetMV( "CMV_PEC016" ,,"/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=manifesto")  //Path do Arquivo Json
+Local cUrl3         := SuperGetMV( "CMV_PEC021" ,,"/rglog/edi/MinhasColetasJson.php?formato=json&op=3736&filtro=chave&valor=35220510213051001399570010005184801005184809")  //Path do Arquivo Json
+Local _cFilFRocha   := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
+
+Local oRest         := FwRest():New( cUrl )
+Local dData1        := dtos(dDataBase-nDias)
+Local dData2        := dtos(dDatabase-nDias)
+Local x             := 0
+Local y             := 0
+Local _ctpoper      := ""
+Local cAliasGW8     := ""
+Local cAliasGU3     := ""
+Local aChvNfs       := {}
+Local aChvLoc       := {}
+Local aDadosLoc     := {}
+Local cFracion      := "FRACIONADO|DEVOLU_906|DEVOLUCAO|FRACIO_906|TRANSFER|TRANSFER_SR|AERE"
+Local cOperImp      := "CAOA_DI|DI_BARUERI"
+Local nValBrut      := 0
+Local aDadosRat     := {}
+Local cHrColeta     := ""
+Local nPos          := 0
+Local nPesoB        := 0
+local nPesoC        := 0
+Local cCodMot       := ""
+Local cCDTPVC       := ""   
+Local cDirLog       := AllTrim( GetNewPar("CMV_LOGROM", "EDI/LOG/") )
+Local lContinua     := .T.
+Local _cChaveCTE    := ""
+Local _NroRom       := ""
+local _tp_oper      := ""
+Local _nContCmp     := ""
+Local aRomaneio     := {}
+Local aMunOper      := { {"2034-GUARUJA"   ,"GUARUJA_MA"},;
                          {"4577-SANTOS"    ,"SANTOS_MA" },;
                          {"2036-GUARULHOS" ,"GUARULH_AE"},;
                          {"951-CAMPINAS"   ,"VIRACOP_AE"}   }
 
-    Private __cArqLog   := ""
-    Private __cMsgLoc   := ""                         
-    Private __cArqOk   := ""
-    Private __cMsgOk   := ""
+Private __cArqLog   := ""
+Private __cMsgLoc   := ""                         
+Private __cArqOk   := ""
+Private __cMsgOk   := ""
     
-    Default lJob        := .F.
+Default lJob        := .F.
 
     if !lJob
         dData1 := Dtos(__dData)
@@ -327,7 +329,8 @@ Static Function zProcessa(lJob)
                 //Estiver preenchido, não deve gerar o romaneio, pois a Ana coloca manualmente
                 //Para ela ter o controle.
 
-                If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+                //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+	            If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
                     If _CnpjPag == "03471344000509" .And. _CnpjRem <> "03471344000509" .And. _CnpjDest <> "03471344000509"
                         _ctpoper := "TRIANGULA"
                     ElseIf _tp_oper $ cFracion
@@ -339,6 +342,7 @@ Static Function zProcessa(lJob)
                     Else
                         _ctpoper := _tp_oper
                     EndIf
+                /*    
                 ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
                         If _CnpjPag == "10394422000657" .And. _CnpjRem <> "10394422000657" .And. _CnpjDest <> "10394422000657"
                         _ctpoper := "TRIANGULA"
@@ -351,6 +355,7 @@ Static Function zProcessa(lJob)
                     Else
                         _ctpoper := _tp_oper
                     EndIf
+                */
                 EndIf
 
                 cMsgLogCte := "Coleta: " + _coleta + " | Chave CT-e : " + _cChaveCTE

@@ -32,6 +32,15 @@ Begin Sequence
 			aAdd(_aItem, {"C6_XORCVS3", VS3->VS3_NUMORC , Nil})
 		Endif
 	Endif
-End Sequence 
+	If SC6->(FieldPos("C6_OPER")) > 0 
+   		_nPosCpo 	:= Ascan(_aItem,{|x| AllTrim(x[1]) == "C6_OPER"} )
+ 		If _nPosCpo > 0
+    		_aItem[_nPosCpo,2] := VS3->VS3_OPER
+   		Else
+			aAdd(_aItem, {"C6_OPER", VS3->VS3_OPER , Nil})
+		Endif
+	Endif
+End Sequence
+
 Return _aItem
 

@@ -3,7 +3,7 @@
 #INCLUDE "FWMBROWSE.CH"
 #Include "FWMVCDEF.CH"
 #INCLUDE "TBICONN.CH"
-#Include "fw-tlpp-object.th"
+//#Include "fw-tlpp-object.th"
 
 #define CRLF chr(13) + chr(10)
 
@@ -35,7 +35,7 @@ Local _oBrowse										As OBJECT
 Begin Sequence
 	//Verificar liberação Usuário e se executa na Empresa/Filial
 	
-    _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF031" ,.T., .T.)   
+    _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF031" ,.T.)   
 	If !_lRet 
 		FWAlertWarning("Usuario "+RetCodUsr()+" e ou acesso ZFATF031, não possui permissão para Acesso Solicitação Remessa ZFATF031 !","ATENCAO")
 		Break

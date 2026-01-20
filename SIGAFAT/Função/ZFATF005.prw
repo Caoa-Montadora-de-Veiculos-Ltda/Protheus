@@ -27,16 +27,22 @@ Local _cTipo         := Space(2)
 Local _nLaco         := 0
 Local aPergs         := {}
 Local lEnder         := .T.
-Local _lWLocaliz     := IIf(AllTrim(FWCodEmp())=='2010','.T.','.F.')
-Local _lOLocaliz     := IIf(AllTrim(FWCodEmp())=='2010',.T.,.F.)
-Local _lOTpOper      := IIf(AllTrim(FWCodEmp())=='2010',.F.,.T.)
+//Ajuste GAP474
+Local _cFilAnapolis  := AllTrim(SuperGetMV("CMP_FIL201",,"2010022001"))
+Local _lFilAnapolis  := AllTrim(FWCodFil()) $ _cFilAnapolis 
+//Local _lWLocaliz     := IIf(AllTrim(FWCodEmp())=='2010','.T.','.F.')
+//Local _lOLocaliz     := IIf(AllTrim(FWCodEmp())=='2010',.T.,.F.)
+//Local _lOTpOper      := IIf(AllTrim(FWCodEmp())=='2010',.F.,.T.)
+Local _lWLocaliz     := IIf(_lFilAnapolis,'.T.','.F.')
+Local _lOLocaliz     := IIf(_lFilAnapolis,.T.,.F.)
+Local _lOTpOper      := IIf(_lFilAnapolis,.F.,.T.)
 
 Private _cCLVL    := space(11)
 Private _cCusto   := space(11)
 Private _cLocal   := space(03)
 Private _cLocliz  := space(15)
 Private _cOperac  := space(02)
-Private _cPerg    := "ZFATF005  "
+Private _cPerg    := If ( AllTrim(FWCodFil()) $ _cGrpPec, "ZFATF0051  ", "ZFATF005   ")
 Private _cTes     := space(03)
 Private _nPosCC   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CC' })
 Private _nPosCL   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CLVL' })
@@ -74,7 +80,8 @@ IF _cTipo <> 'SV' .AND. _cGrupo <> 'VEIA'
       ACTIVATE MSDIALOG oDlg CENTER
 
       //Validar o armazém com o endereço p/ dar continuidade
-      If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+      //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+      If (AllTrim(FWCodFil()) $ _cFilAnapolis) 
          lEnder   := VerArm()
       EndIf
 

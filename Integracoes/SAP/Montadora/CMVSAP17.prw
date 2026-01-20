@@ -185,8 +185,10 @@ while !(cAliasNF)->(Eof())
 	// titulos do sigavei com forma de pagamento boleto, devem ter os campos de banco informados	
 	// verificar todas as parcelas, pois se tiver alguma parcela que nao atende a condicao, o arquivo nao deve ser gerado
 	If (cAliasNF)->Z7_XOPESAP == 1 .and. Alltrim(SE1->E1_PREFORI) $ cPrefVei
-		cChaveTit := SE1->E1_FILIAL+SE1->E1_CLIENTE+SE1->E1_LOJA+SE1->E1_PREFIXO+SE1->E1_NUM
-		While SE1->(!Eof()) .and. cChaveTit == SE1->E1_FILIAL+SE1->E1_CLIENTE+SE1->E1_LOJA+SE1->E1_PREFIXO+SE1->E1_NUM
+		
+		cChaveTit := SE1->E1_FILIAL + SE1->E1_CLIENTE + SE1->E1_LOJA + SE1->E1_PREFIXO + SE1->E1_NUM + SE1->E1_XCHSAP
+		
+		While SE1->(!Eof()) .and. cChaveTit == SE1->E1_FILIAL + SE1->E1_CLIENTE + SE1->E1_LOJA + SE1->E1_PREFIXO + SE1->E1_NUM + SE1->E1_XCHSAP
 			If SE1->E1_TIPO $ MVPROVIS .and. Alltrim(SE1->E1_XFORMA) $ cFormaBol
 				If Empty(SE1->E1_PORTADO) .or. Empty(SE1->E1_NUMBCO)
 					lContinua := .F.
@@ -226,6 +228,7 @@ while !(cAliasNF)->(Eof())
 	Conout(" [SAP] [CMVSAP17] HTTP Method..................: " + "GET" 									)
 	Conout(" [SAP] [CMVSAP17] Status Http (200 a 299 ok)...: " + allTrim( str( nStatuHttp ) ) 			)
 	Conout(" [SAP] [CMVSAP17] Retorno......................: " + allTrim( xPostRet ) 					)
+	Conout(" [SAP] [CMVSAP17] Erro.........................: " + Alltrim(cHttpError)		            )
 	Conout(" [SAP] [CMVSAP17] * * * * * * * * * * * * * * * * * * * * "									)
 	
 	if nStatuHttp >= 200 .and. nStatuHttp <= 299
@@ -266,9 +269,9 @@ while !(cAliasNF)->(Eof())
 		EndIf
 		
 		If (cAliasNF)->Z7_XOPESAP <> 2
-			cChaveTit := SE1->E1_FILIAL+SE1->E1_CLIENTE+SE1->E1_LOJA+SE1->E1_PREFIXO+SE1->E1_NUM
+			cChaveTit := SE1->E1_FILIAL + SE1->E1_CLIENTE + SE1->E1_LOJA + SE1->E1_PREFIXO + SE1->E1_NUM + SE1->E1_XCHSAP
 
-			While SE1->(!Eof()) .and. cChaveTit == SE1->E1_FILIAL+SE1->E1_CLIENTE+SE1->E1_LOJA+SE1->E1_PREFIXO+SE1->E1_NUM
+			While SE1->(!Eof()) .and. cChaveTit == SE1->E1_FILIAL + SE1->E1_CLIENTE + SE1->E1_LOJA + SE1->E1_PREFIXO + SE1->E1_NUM + SE1->E1_XCHSAP
 				If SE1->E1_TIPO $ MVPROVIS .and. Alltrim(SE1->E1_PREFORI) $ cPrefVei 
 					If Empty(nRegSE1)
 						nRegSE1 := SE1->(Recno())
@@ -483,7 +486,7 @@ while !(cAliasNF)->(Eof())
 			SE1->(dbGoto(nRegSE1))
 			nNumAux := nNum
 			
-			While SE1->(!Eof()) .and. cChaveTit == SE1->E1_FILIAL+SE1->E1_CLIENTE+SE1->E1_LOJA+SE1->E1_PREFIXO+SE1->E1_NUM
+			While SE1->(!Eof()) .and. cChaveTit == SE1->E1_FILIAL + SE1->E1_CLIENTE + SE1->E1_LOJA + SE1->E1_PREFIXO + SE1->E1_NUM + SE1->E1_XCHSAP
 				If !lContinua
 					Exit
 				Endif

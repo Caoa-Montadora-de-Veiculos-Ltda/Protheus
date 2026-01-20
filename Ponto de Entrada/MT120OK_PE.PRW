@@ -16,17 +16,17 @@
 */
 User Function MT120OK()
 
-   Local _cEmp    := FWCodEmp()
-   Local _lRet	   := .T.
-   Local aArea	   := GetArea()
+   	Local _lRet	   := .T.
+   	Local aArea	   := GetArea()
+   	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 
-   If _cEmp == "2010" //Executa o p.e. Anapolis.
-      _lRet := zMontadora()
-   Else
-      _lRet := zCaoaSp() //Executa o p.e. CaoaSp
-   EndIf
+   	If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
+    	_lRet := zMontadora()
+   	Else
+      	_lRet := zCaoaSp() //Executa o p.e. CaoaSp
+   	EndIf
 
-   RestArea(aArea)
+   	RestArea(aArea)
 
 Return(_lRet)
 

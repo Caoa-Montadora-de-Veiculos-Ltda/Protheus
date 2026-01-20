@@ -207,9 +207,9 @@ User Function ZF05GENSAP(nOpc)
 Local aArea := {SZ7->(GetArea()),SE2->(GetArea()),SF1->(GetArea()),SF2->(GetArea()),GetArea()}
 Local cQ := ""
 Local aRet := {{},"",{},nOpc}
-Local lSF1 := IIf(CT2->CT2_LP $ "650/655",.T.,.F.)
+Local lSF1 := IIf(CT2->CT2_LP $ "650/655/640/642",.T.,.F.)
 Local lSF2 := IIf(CT2->CT2_LP $ "610/630",.T.,.F.)
-Local lCT2 := IIf(!CT2->CT2_LP $ "610/650/630/655/510/515/513/514/511/512",.T.,.F.) .and. !Subs(CT2->CT2_LP,1,1) == "5"
+Local lCT2 := IIf(!CT2->CT2_LP $ "610/640/642/650/630/655/510/515/513/514/511/512",.T.,.F.) .and. !Subs(CT2->CT2_LP,1,1) == "5"
 Local lSE2 := IIf(CT2->CT2_LP $ "510/515/513/514/511/512",.T.,.F.)
 Local cAliasTrb := GetNextAlias()
 Local lValidGnre := .T.
@@ -595,7 +595,7 @@ Return(lRet)
 Programa.:              ZF10GENSAP
 Autor....:              Evandro Mariano
 Data.....:              16/11/2022
-Descricao / Objetivo:   
+Descricao / Objetivo:   Gera??o de Envio de Cliente ou Fornecedor para o SAP
 ===================================================================================== */
 //User Function IncSZ7Cad(cTab,cChave,cCmpCodSap,nOper)
 User Function ZF10GENSAP(cTab,cChave,cCmpCodSap,nOper)
@@ -605,13 +605,20 @@ Local aArea     := {SZ7->(GetArea()),GetArea()}
 Local lContinua := .T.
 Local cQ        := ""
 Local cAliasTrb := GetNextAlias()
+//Local cAliasSe1 := GetNextAlias()
 Local cPref     := ""
 
-IF AllTrim(FWCodEmp()) = '2010' 
+
+/*IF AllTrim(FWCodEmp()) = '2010' 
 	_cFilial := '2010022001'
 ELSEIF AllTrim(FWCodEmp()) = '2020' 
 	_cFilial := '2020012001'
+ENDIF*/
+
+IF AllTrim(FWCodFil()) $ '2010022001|2010033001' //CM - ANAPOLIS MATRIZ e CM - FRANCO DA ROCHA
+	_cFilial := AllTrim(FWCodFil()) 
 ENDIF
+
 
 If Empty(cChave) // protecao para o caso do registro vir em eof() ou bof()
 	lContinua := .F.
@@ -669,9 +676,8 @@ If lContinua
 	If (cAliasTrb)->(!Eof())
 		lContinua := .F.
 	Endif
-	
 	(cAliasTrb)->(dbCloseArea())	
-
+	
 	If lContinua
         //Mandar a filial fixa, pois na rotina de retorno, ZSAPF006, para cliente e fornecedor a filial estah fixa no retorno, pois como os cadastros sao compartilhados por filial, estah sendo gravado uma filial apenas para o registro aparecer na consulta padrao, uma vez que a tabela sz7 eh exclusiva por filial
 
@@ -833,6 +839,15 @@ User Function ZF11GENSAP(cxFil,cTab,cIndice,cChave,nOperPro,nOperSAP,cXMLSZ7,cSt
                 SZ7->Z7_TIPONF := aDadosOri[7]
                 SZ7->Z7_CLIFOR := aDadosOri[9]
                 SZ7->Z7_LOJA := aDadosOri[10]
+                
+                if cTab == "SE1" .and. Empty(SZ7->Z7_DOCORI)
+                    SE1->(dbGoto(SZ7->Z7_RECORI))
+                    If SE1->(Recno()) == SZ7->Z7_RECORI .AND. !Empty(SE1->E1_XCHSAP)
+                        SZ7->Z7_DOCORI := Substr(SE1->E1_XCHSAP, 1,9)
+                        SZ7->Z7_SERORI := Substr(SE1->E1_XCHSAP,10,3)
+                    EndIf
+                EndIf
+
             Endif
             //SZ7->Z7_RECORI := CT2->(Recno()) // nao gravar, pois ct2 tem varios registros
         Endif
@@ -976,7 +991,7 @@ User Function ZF13GENSAP(cxFil,cTab,cChave,cSeq,cLoteInc,lEnvCanc,cDocOri,cSerOr
             SZ7->(dbSetOrder(1))
             If SZ7->(dbSeek(cxFil+cLoteInc))
                 //If !Empty(SZ7->Z7_XIDSAP)
-                If SZ7->Z7_XSTATUS == "O"
+                If SZ7->Z7_XSTATUS == "O" .or. (SZ7->Z7_XTABELA == 'SE1' .and. !Empty(SZ7->Z7_XIDSAP))
                     lRet := .T.
                 Else
                     cLotePendente := SZ7->Z7_XLOTE
@@ -1009,7 +1024,7 @@ User Function ZF13GENSAP(cxFil,cTab,cChave,cSeq,cLoteInc,lEnvCanc,cDocOri,cSerOr
                     //If !SZ7->Z7_XSTATUS $ "O/N/M" // ok/cancelado/acerto manual
                     //If SZ7->Z7_XSTATUS == "O" // ok
                     //If !Empty(SZ7->Z7_XIDSAP) // 09/10/19
-                    If SZ7->Z7_XSTATUS == "O"
+                    If SZ7->Z7_XSTATUS == "O" .or. SZ7->Z7_XTABELA == 'SE1'
                         lRet := .T.
                     Else
                         cLotePendente := SZ7->Z7_XLOTE
@@ -1080,7 +1095,7 @@ User Function ZF13GENSAP(cxFil,cTab,cChave,cSeq,cLoteInc,lEnvCanc,cDocOri,cSerOr
                 // ultimo envio de exclusao tem que estar nos status abaixo
                 //If !SZ7->Z7_XSTATUS $ "O/N/M" // ok/cancelado/acerto manual
                 //If !Empty(SZ7->Z7_XIDSAP) // 09/10/19
-                If SZ7->Z7_XSTATUS == "O"
+                If SZ7->Z7_XSTATUS == "O" .or. SZ7->Z7_XTABELA == 'SE1'
                     lRet := .T.
                 Else
                     cLotePendente := SZ7->Z7_XLOTE
@@ -1334,8 +1349,8 @@ User Function ZF16GENSAP(cxFil,cChave,cStatus,cIDSAP,cMsg,cTipo)
         cQ += " AND Z7_XTABELA = '"+cTab+"' "
         cQ += " AND Z7_XCHAVE = '"+cChave+"' "
     Endif
-    cQ += " AND Z7_XSTATUS IN ('A','E','O') " // processa status 'O' tb, pois no envio da exclusao, eh enviado o recno da sz7 da inclusao, e no retorno este registro jah foi processado
-    cQ += " AND Z7_XSTATUS NOT IN ('P','N','M') " // linha sem efeito, pois filtro eh feito na linha de cima
+    cQ += " AND Z7_XSTATUS IN ('A','E','O','P') " // processa status 'O' tb, pois no envio da exclusao, eh enviado o recno da sz7 da inclusao, e no retorno este registro jah foi processado
+    //cQ += " AND Z7_XSTATUS NOT IN ('P','N','M') " // linha sem efeito, pois filtro eh feito na linha de cima
     cQ += " AND SZ7.D_E_L_E_T_ = ' ' "
 
     //memoWrite( "C:\TEMP\xC99ART.txt",cQ)
@@ -1503,7 +1518,7 @@ User Function ZF16GENSAP(cxFil,cChave,cStatus,cIDSAP,cMsg,cTipo)
                         EndDo
                     Else
                         lContinua := .F.
-                        aRet := {"2","Retorno: Não foi Encontrado o Registro CT2 para a Filial: " + xFilial("CT2") + ", Chave: " + cChave }
+                        aRet := {"2","Retorno: Nao foi Encontrado o Registro CT2 para a Filial: " + xFilial("CT2") + ", Chave: " + cChave }
                     EndIf
                     (cAliasTrb)->(dbCloseArea())
                 EndIf
@@ -1540,7 +1555,7 @@ User Function ZF16GENSAP(cxFil,cChave,cStatus,cIDSAP,cMsg,cTipo)
 
         //(cNextAlias)->(dbSkip())
     Else
-        aRet := {"2","Retorno: Não foi Encontrado o Registro SZ7 para a Filial: " + xFilial("SZ7") + ", Chave: " + cChave }
+        aRet := {"2","Retorno: Nao foi Encontrado o Registro SZ7 para a Filial: " + xFilial("SZ7") + ", Chave: " + cChave }
     EndIf
 
     (cNextAlias)->(DbClosearea())

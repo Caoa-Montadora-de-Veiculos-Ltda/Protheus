@@ -30,6 +30,7 @@ WSSERVICE ZSAPF007 DESCRIPTION "Inclusão Lancto Contabil" NAMESPACE "http://www.
 	
 ENDWSSERVICE
 
+
 /*
 =====================================================================================
 Metodo:              	IncLancto
@@ -41,8 +42,8 @@ WSMETHOD IncLancto WSRECEIVE WSDADOS WSSEND WSRETORNO WSSERVICE ZSAPF007
 	
 	Local bError 	:= ErrorBlock( { |oError| MyError( oError ) } )
 	Local aRetorno	:= {}
-	Local _cEmpresa := "02"
-	Local cxFilial	:= "2020012001"
+	Local _cEmpresa := "01"
+	Local cxFilial	:= "2010033001"
 	Private _cFilAtu	:= ::WSDADOS:cabecalho:FilialProtheus
 
 	BEGIN SEQUENCE
@@ -92,6 +93,7 @@ Descricao / Objetivo:   Função que recebe/Trata as informações para chamada do E
 Static Function xIncCT2(oDados)
 
 	Local aRet		:= {}
+	Local lRet 		:= .T.
 	
 	Local cLote 	:= SUPERGETMV("CMV_LCTSAP", Nil, "009900")
 	Local cSubLote	:= "001"
@@ -120,113 +122,141 @@ Static Function xIncCT2(oDados)
 	private lAutoErrNoFile  := .T. // Precisa estar como .T. para GetAutoGRLog() retornar o array com erros
 	Private lSubLote 		:= Empty(cSubLote)
 
-	aCont := xValGer(oDados)//Validações para processeguir com o lançamento
 	
-	If Empty(aCont) //se a Função retornar um array em branco quer dizer que não encontrou nenhum erro
-	
-		//C050Next(dDataLanc,@cLote,@cSubLote,@cDoc,oLote,oSubLote,oDoc,@CTF_LOCK,3,1)//Função padrão para retornar SubLote e Documento
+	If !LockByName(oDados:cabecalho:LoteSAP,.T.,.T.)
+		cErro	+= "Lancto Contabil em excução aguarde um momento, Lote: " + Alltrim(oDados:cabecalho:LoteSAP) + CRLF 
+		lRet	:= .F.
+	endif
+
+	If lRet 
+		aCont := xValGer(oDados)//Validações para processeguir com o lançamento
 		
-		cDoc := U_GetCTFDoc(dDataLanc,cLote,cSubLote)
+		If Empty(aCont) //se a Função retornar um array em branco quer dizer que não encontrou nenhum erro
 		
-		//Dados Cabeçalho
-		AADD(aCab,{'DDATALANC' 	, dDataLanc 							,NIL})
-		AADD(aCab,{'CLOTE' 		, cLote 								,NIL})
-		AADD(aCab,{'CSUBLOTE' 	, cSubLote 								,NIL})
-		AADD(aCab,{'CDOC' 		, cDoc									,NIL})
-		AADD(aCab,{'CPADRAO' 	, '' 									,NIL})
-		AADD(aCab,{'NTOTINF' 	, 0 									,NIL})
-		AADD(aCab,{'NTOTINFLOT' , 0 									,NIL})		
-		
-		For nI := 1 to len( oDados:itens )
+			//C050Next(dDataLanc,@cLote,@cSubLote,@cDoc,oLote,oSubLote,oDoc,@CTF_LOCK,3,1)//Função padrão para retornar SubLote e Documento
 			
-			aItem := {}
+			cDoc := U_GetCTFDoc(dDataLanc,cLote,cSubLote)
 			
-			//AADD(aItem,{'CT2_FILIAL' 	 , oDados:cabecalho:FilialProtheus 						, NIL})
-			AADD(aItem,{'CT2_FILIAL' 	 , _cFilAtu             								, NIL})
-			AADD(aItem,{'CT2_LINHA'  	 , oDados:itens[nI]:Item 		   						, NIL})
-			AADD(aItem,{'CT2_DC'  	 	 , oDados:itens[nI]:TipoLancto	   						, NIL})
-			AADD(aItem,{'CT2_MOEDLC'	 ,'01' 							   						, NIL})
-			AADD(aItem,{'CT2_TPSALD'	 ,'1' 							   						, NIL})
-			AADD(aItem,{'CT2_VALOR'	  	 , oDados:itens[nI]:Valor	   			   				, NIL})
-			AADD(aItem,{'CT2_ORIGEM'  	 , "INTSAP - " + dToc(dDataBase) + " - " + Time()		, NIL})
-			AADD(aItem,{'CT2_XSAP' 	 	 , oDados:cabecalho:LoteSAP		 						, NIL})
-			AADD(aItem,{'CT2_XANOSA' 	 , Substr(AllTrim(oDados:cabecalho:DataLancto),1,4) 	, NIL})
-			AADD(aItem,{'CT2_HIST'  	 , SubStr(oDados:itens[nI]:Historico,1,nTamHis) 		, NIL})
+			//Dados Cabeçalho
+			AADD(aCab,{'DDATALANC' 	, dDataLanc 							,NIL})
+			AADD(aCab,{'CLOTE' 		, cLote 								,NIL})
+			AADD(aCab,{'CSUBLOTE' 	, cSubLote 								,NIL})
+			AADD(aCab,{'CDOC' 		, cDoc									,NIL})
+			AADD(aCab,{'CPADRAO' 	, '' 									,NIL})
+			AADD(aCab,{'NTOTINF' 	, 0 									,NIL})
+			AADD(aCab,{'NTOTINFLOT' , 0 									,NIL})		
 			
-			If !Empty(oDados:itens[nI]:ContaDebito)
-				AADD(aItem,{'CT2_DEBITO'  , oDados:itens[nI]:ContaDebito		   	, NIL})
+			For nI := 1 to len( oDados:itens )
 				
-				If !Empty(oDados:itens[nI]:CNPJCliForDebito)
-					AADD(aItem,{'CT2_AT01DB'  	 , xEncCod(Alltrim(oDados:itens[nI]:CNPJCliForDebito),Iif(SubStr(oDados:itens[nI]:ContaDebito,1,1) == "1","C","F"))	   , NIL})
+				aItem := {}
+				
+				//AADD(aItem,{'CT2_FILIAL' 	 , oDados:cabecalho:FilialProtheus 						, NIL})
+				AADD(aItem,{'CT2_FILIAL' 	 , _cFilAtu             								, NIL})
+				AADD(aItem,{'CT2_LINHA'  	 , oDados:itens[nI]:Item 		   						, NIL})
+				AADD(aItem,{'CT2_DC'  	 	 , oDados:itens[nI]:TipoLancto	   						, NIL})
+				AADD(aItem,{'CT2_MOEDLC'	 ,'01' 							   						, NIL})
+				AADD(aItem,{'CT2_TPSALD'	 ,'1' 							   						, NIL})
+				AADD(aItem,{'CT2_VALOR'	  	 , oDados:itens[nI]:Valor	   			   				, NIL})
+				AADD(aItem,{'CT2_ORIGEM'  	 , "INTSAP - " + dToc(dDataBase) + " - " + Time()		, NIL})
+				AADD(aItem,{'CT2_XSAP' 	 	 , oDados:cabecalho:LoteSAP		 						, NIL})
+				AADD(aItem,{'CT2_XANOSA' 	 , Substr(AllTrim(oDados:cabecalho:DataLancto),1,4) 	, NIL})
+				AADD(aItem,{'CT2_HIST'  	 , SubStr(oDados:itens[nI]:Historico,1,nTamHis) 		, NIL})
+				
+				If !Empty(oDados:itens[nI]:ContaDebito)
+					AADD(aItem,{'CT2_DEBITO'  , oDados:itens[nI]:ContaDebito		   	, NIL})
+					
+					If !Empty(oDados:itens[nI]:CNPJCliForDebito)
+						AADD(aItem,{'CT2_AT01DB'  	 , xEncCod(Alltrim(oDados:itens[nI]:CNPJCliForDebito),Iif(SubStr(oDados:itens[nI]:ContaDebito,1,1) == "1","C","F"))	   , NIL})
+					EndIf
 				EndIf
-			EndIf
-			
-			If !Empty(oDados:itens[nI]:ContaCredito)
-				AADD(aItem,{'CT2_CREDIT'  , oDados:itens[nI]:ContaCredito	   		, NIL})
 				
-				If !Empty(oDados:itens[nI]:CNPJCliForCredito)
-					AADD(aItem,{'CT2_AT01CR'  	 , xEncCod(Alltrim(oDados:itens[nI]:CNPJCliForCredito),Iif(SubStr(oDados:itens[nI]:ContaCredito,1,1) == "1","C","F"))	   , NIL})
-				EndIf				
-			EndIf
-			
-			If !Empty(oDados:itens[nI]:CentroCustoDebito)
-				AADD(aItem,{'CT2_CCD'	  , oDados:itens[nI]:CentroCustoDebito		, NIL})
-			EndIf
-			
-			If !Empty(oDados:itens[nI]:CentroCustoCredito)
-				AADD(aItem,{'CT2_CCC'	  , oDados:itens[nI]:CentroCustoCredito		, NIL})
-			EndIf
-			If !Empty(oDados:itens[nI]:ItemContaDebito)
-				AADD(aItem,{'CT2_ITEMD'   , oDados:itens[nI]:ItemContaDebito		, NIL})
-			EndIf
-			
-			If !Empty(oDados:itens[nI]:ItemContaCredito)
-				AADD(aItem,{'CT2_ITEMC'  	 , oDados:itens[nI]:ItemContaCredito	, NIL})
-			EndIf
-			
-			If !Empty(oDados:itens[nI]:ClasseValorDebito)
-				AADD(aItem,{'CT2_CLVLDB'  	 , oDados:itens[nI]:ClasseValorDebito	, NIL})
-			EndIf
-			
-			If !Empty(oDados:itens[nI]:ClasseValorCredito)
-				AADD(aItem,{'CT2_CLVLCR'  	 , oDados:itens[nI]:ClasseValorCredito	, NIL})
-			EndIf
-				
-			AADD(aItens,aItem)
+				If !Empty(oDados:itens[nI]:ContaCredito)
+					AADD(aItem,{'CT2_CREDIT'  , oDados:itens[nI]:ContaCredito	   		, NIL})
 					
-		Next nI
-	
-		MSExecAuto( {|X,Y,Z| CTBA102(X,Y,Z)} ,aCab ,aItens, 3)
-		If lMsErroAuto <> Nil 
-			If !lMsErroAuto
-				AADD(aRet, "1"	 )//Status
-				AADD(aRet, "Lancto Incluido com Sucesso" )//Msg
-			Else
-				aErro := GetAutoGRLog() // Retorna erro em array
-				cErro := ""
+					If !Empty(oDados:itens[nI]:CNPJCliForCredito)
+						AADD(aItem,{'CT2_AT01CR'  	 , xEncCod(Alltrim(oDados:itens[nI]:CNPJCliForCredito),Iif(SubStr(oDados:itens[nI]:ContaCredito,1,1) == "1","C","F"))	   , NIL})
+					EndIf				
+				EndIf
+				
+				If !Empty(oDados:itens[nI]:CentroCustoDebito)
+					AADD(aItem,{'CT2_CCD'	  , oDados:itens[nI]:CentroCustoDebito		, NIL})
+				EndIf
+				
+				If !Empty(oDados:itens[nI]:CentroCustoCredito)
+					AADD(aItem,{'CT2_CCC'	  , oDados:itens[nI]:CentroCustoCredito		, NIL})
+				EndIf
+				If !Empty(oDados:itens[nI]:ItemContaDebito)
+					AADD(aItem,{'CT2_ITEMD'   , oDados:itens[nI]:ItemContaDebito		, NIL})
+				EndIf
+				
+				If !Empty(oDados:itens[nI]:ItemContaCredito)
+					AADD(aItem,{'CT2_ITEMC'  	 , oDados:itens[nI]:ItemContaCredito	, NIL})
+				EndIf
+				
+				If !Empty(oDados:itens[nI]:ClasseValorDebito)
+					AADD(aItem,{'CT2_CLVLDB'  	 , oDados:itens[nI]:ClasseValorDebito	, NIL})
+				EndIf
+				
+				If !Empty(oDados:itens[nI]:ClasseValorCredito)
+					AADD(aItem,{'CT2_CLVLCR'  	 , oDados:itens[nI]:ClasseValorCredito	, NIL})
+				EndIf
+					
+				AADD(aItens,aItem)
+						
+			Next nI
 		
-				for nI := 1 to len(aErro)
-					cErro += aErro[ nI ] + CRLF
-					
-				next nI
-				
-				IF "AJUDA:" $ cErro
+			MSExecAuto( {|X,Y,Z| CTBA102(X,Y,Z)} ,aCab ,aItens, 3)
+			If lMsErroAuto <> Nil 
+				If !lMsErroAuto
 					AADD(aRet, "1"	 )//Status
 					AADD(aRet, "Lancto Incluido com Sucesso" )//Msg
-				ELSE
-					AADD(aRet, "2"	 )//Status
-					AADD(aRet, cErro )//Msg
+				Else
+					aErro := GetAutoGRLog() // Retorna erro em array
+					cErro := ""
+			
+					for nI := 1 to len(aErro)
+						cErro += aErro[ nI ] + CRLF
+						
+					next nI
+					
+					IF "AJUDA:" $ cErro
+						AADD(aRet, "1"	 )//Status
+						AADD(aRet, "Lancto Incluido com Sucesso" )//Msg
+					ELSE
+						AADD(aRet, "2"	 )//Status
+						AADD(aRet, cErro )//Msg
+					EndIf
+					Memowrite('\Data\' + cDoc + '_' + Dtos(Date()) + ".log",cErro )
+		
 				EndIf
-				Memowrite('\Data\' + cDoc + '_' + Dtos(Date()) + ".log",cErro )
-	
 			EndIf
+		Else
+			aRet := aCont
 		EndIf
 	Else
-		aRet := aCont
+		AADD(aRet, "2"	 )//Status
+		AADD(aRet, cErro )//Msg
+	EndIf
+
+	If lRet
+		UnLockByName(oDados:cabecalho:LoteSAP,.T.,.T.)
 	EndIf
 
 Return aRet
 
+
+  /*/{Protheus.doc} xValGer(oDados)
+	(long_description)
+	@type  Static Function
+	@author user
+	@since 27/10/2025
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
 Static Function xValGer(oDados)
 	
 	Local aArea 	:= GetArea()
@@ -275,7 +305,8 @@ Static Function xValGer(oDados)
 	EndIf
 
 	If lRet
-		If (CT2->(DbSeek( xFilial("CT2") + oDados:cabecalho:LoteSAP + Substr(AllTrim(oDados:cabecalho:DataLancto),1,4) )))
+		//If (CT2->(DbSeek( xFilial("CT2") + oDados:cabecalho:LoteSAP + Substr(AllTrim(oDados:cabecalho:DataLancto),1,4) )))
+		If fIDSAP(oDados:cabecalho:LoteSAP ,Substr(AllTrim(oDados:cabecalho:DataLancto),1,4) ) 
 			//cMsgErro += "Lancto Contabil Já existe na base, Lote: " + Alltrim(oDados:cabecalho:LoteSAP) + CRLF 
 			cMsgAviso += "Lancto Contabil Já existe na base, Lote: " + Alltrim(oDados:cabecalho:LoteSAP) + CRLF 
 			lRet	:= .F.
@@ -290,6 +321,7 @@ Static Function xValGer(oDados)
 		EndIf	
 	EndIf
 	
+	IF lRet
 	For nI := 1 to Len( oDados:itens )
 		
 		//Quantidade de Linhas
@@ -328,8 +360,8 @@ Static Function xValGer(oDados)
 			cContaDebito := fTamSx3(cContaDebito,"CT1_CONTA")
 			
 			CT1->(dbSetOrder(1))//CT1_FILIAL+CT1_CONTA
-			//If CT1->(dbSeek(xFilial('CT1') + oDados:itens[nI]:ContaDebito))
-			If CT1->(dbSeek(xFilial('CT1') + cContaDebito))
+			//If CT1->(dbSeek(xFilial("CT1") + oDados:itens[nI]:ContaDebito))
+			If CT1->(dbSeek(xFilial("CT1") + cContaDebito))
 				If CT1->CT1_BLOQ == "1"//Bloqueado
 					cMsgErro += "Conta Debito Esta Bloqueada Conta:" + Alltrim(oDados:itens[nI]:ContaDebito) + CRLF 
 					lRet	:= .F.							
@@ -402,8 +434,8 @@ Static Function xValGer(oDados)
 			cContaCredito := fTamSx3(cContaCredito,"CT1_CONTA")
 			
 			CT1->(dbSetOrder(1))//CT1_FILIAL+CT1_CONTA
-			//If CT1->(dbSeek(xFilial('CT1') + oDados:itens[nI]:ContaCredito))
-			If CT1->(dbSeek(xFilial('CT1') + cContaCredito))
+			//If CT1->(dbSeek(xFilial("CT1") + oDados:itens[nI]:ContaCredito))
+			If CT1->(dbSeek(xFilial("CT1") + cContaCredito))
 				If CT1->CT1_BLOQ == "1"//Bloqueado
 					cMsgErro 	+= "Conta Credito Esta Bloqueada Conta:" + Alltrim(oDados:itens[nI]:ContaCredito) + CRLF
 					lRet		:= .F.
@@ -476,8 +508,8 @@ Static Function xValGer(oDados)
 			cCustoDebito := fTamSx3(cCustoDebito,"CTT_CUSTO")
 
 			CTT->(dbSetOrder(1))//CTT_FILIAL+CTT_CUSTO
-			//If CTT->(dbSeek(xFilial('CTT') + oDados:itens[nI]:CentroCustoDebito))
-			If CTT->(dbSeek(xFilial('CTT') + cCustoDebito))
+			//If CTT->(dbSeek(xFilial("CTT") + oDados:itens[nI]:CentroCustoDebito))
+			If CTT->(dbSeek(xFilial("CTT") + cCustoDebito))
 				If CTT->CTT_BLOQ == "1"//Bloqueado
 					cMsgErro 	+= "Centro Custo Debito Esta Bloqueado CC:" + Alltrim(oDados:itens[nI]:CentroCustoDebito) + CRLF
 					lRet		:= .F.
@@ -495,8 +527,8 @@ Static Function xValGer(oDados)
 			cCustoCredito := fTamSx3(cCustoCredito,"CTT_CUSTO")
 
 			CTT->(dbSetOrder(1))//CTT_FILIAL+CTT_CUSTO
-			//If CTT->(dbSeek(xFilial('CTT') + oDados:itens[nI]:CentroCustoCredito))
-			If CTT->(dbSeek(xFilial('CTT') + cCustoCredito))
+			//If CTT->(dbSeek(xFilial("CTT") + oDados:itens[nI]:CentroCustoCredito))
+			If CTT->(dbSeek(xFilial("CTT") + cCustoCredito))
 				If CTT->CTT_BLOQ == "1"//Bloqueado
 					cMsgErro 	+= "Centro Custo Credito Esta Bloqueado CC:" + Alltrim(oDados:itens[nI]:CentroCustoCredito) + CRLF
 					lRet		:= .F.
@@ -515,7 +547,7 @@ Static Function xValGer(oDados)
 			
 			CTD->(dbSetOrder(1))//CTD_FILIAL+CTD_ITEM
 			//If CTD->( dbSeek(xFilial('CTD') + oDados:itens[nI]:ItemContaDebito ))
-			If CTD->( dbSeek(xFilial('CTD') + cItemDebito ))
+			If CTD->( dbSeek(xFilial("CTD") + cItemDebito ))
 				If CTD->CTD_BLOQ == "1"//Bloqueado
 					cMsgErro 	+= "Item Contabil Debito Esta Bloqueado Item:" + Alltrim(oDados:itens[nI]:ItemContaDebito) + CRLF
 					lRet		:= .F.
@@ -534,7 +566,7 @@ Static Function xValGer(oDados)
 
 			CTD->(dbSetOrder(1))//CTD_FILIAL+CTD_ITEM
 			//If CTD->(dbSeek(xFilial('CTD') + oDados:itens[nI]:ItemContaCredito))
-			If CTD->(dbSeek(xFilial('CTD') + cItemCredito))
+			If CTD->(dbSeek(xFilial("CTD") + cItemCredito))
 				If CTD->CTD_BLOQ == "1"//Bloqueado
 					cMsgErro 	+= "Item Contabil Credito Esta Bloqueado Item:" + Alltrim(oDados:itens[nI]:ItemContaCredito) + CRLF
 					lRet		:= .F.
@@ -553,7 +585,7 @@ Static Function xValGer(oDados)
 			
 			CTH->(dbSetOrder(1))//CTH_FILIAL+CTH_CLVL
 			//If CTH->(dbSeek(xFilial('CTH') + oDados:itens[nI]:ClasseValorDebito))
-			If CTH->(dbSeek(xFilial('CTH') + cCLVLDebito))
+			If CTH->(dbSeek(xFilial("CTH") + cCLVLDebito))
 				If CTH->CTH_BLOQ == "1"//Bloqueado
 					cMsgErro 	+= "Classe Valor Debito Esta Bloqueado Item:" + Alltrim(oDados:itens[nI]:ClasseValorDebito) + CRLF
 					lRet		:= .F.
@@ -572,7 +604,7 @@ Static Function xValGer(oDados)
 
 			CTH->(dbSetOrder(1))//CTH_FILIAL+CTH_CLVL
 			//If CTH->(dbSeek(xFilial('CTH') + oDados:itens[nI]:ClasseValorCredito))
-			If CTH->(dbSeek(xFilial('CTH') + cCLVLCredito))
+			If CTH->(dbSeek(xFilial("CTH") + cCLVLCredito))
 				If CTH->CTH_BLOQ == "1"//Bloqueado
 					cMsgErro 	+= "Classe Valor Credito Esta Bloqueado Classe:" + Alltrim(oDados:itens[nI]:ClasseValorCredito) + CRLF
 					lRet		:= .F.
@@ -600,6 +632,7 @@ Static Function xValGer(oDados)
 		cMsgErro 	+=  "Lançamento com mais de " + AllTrim(Str(nNumLin)) + " linhas" + CRLF
 		lRet		:= .F.		
 	Endif 
+	EndIf
 	
 	If !lRet
 		if lAviso
@@ -625,6 +658,18 @@ Data.....:           	20/02/2019
 Descricao / Objetivo:   Função que recebe Cnpj e Tipo (C=Cliente/F=Fornecedor), e descobre o código/loja correspondente (SA1/SA2) 
 ============================================================================================================================================
 */
+  /*/{Protheus.doc} xEncCod
+	Função que recebe Cnpj e Tipo (C=Cliente/F=Fornecedor), e descobre o código/loja correspondente (SA1/SA2) 
+	@type  Static Function
+	@author user
+	@since 20/02/2019
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
 Static Function xEncCod(cCgc,cTp)
 	
 	Local aArea 	:= GetArea()
@@ -659,6 +704,18 @@ Data.....:           	20/02/2019
 Descricao / Objetivo:   Função que retorna Error Log de rotina caso ocorra algum) 
 ==========================================================================================
 */
+  /*/{Protheus.doc} MyError
+	Função que retorna Error Log de rotina caso ocorra algum) 
+	@type  Static Function
+	@author user
+	@since 20/02/2019
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
 Static Function MyError(oError)
 	
 	Local nQtd := MLCount(oError:ERRORSTACK)
@@ -686,6 +743,19 @@ Descricao / Objetivo:   Função que retorna o Texto no tamanho do campo do Dicion
 						para auxiliar no Seek.
 ==========================================================================================
 */
+  /*/{Protheus.doc} fTamSx3
+	Função que retorna o Texto no tamanho do campo do Dicionario
+						para auxiliar no Seek.
+	@type  Static Function
+	@author user
+	@since 09/10/2022
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
 Static Function fTamSx3(cTexto,cCampo)
 Local cRet := ""
 Local nTam := 10//TAMSX3(cCampo)[1]
@@ -715,9 +785,21 @@ Return cRet
 
 
 //-----------------------------------------------------------------
-//Rotina para pegar o ultimo numero do documento 
+//
 //-----------------------------------------------------------------
 
+  /*/{Protheus.doc} nGetCTFDoc(_dData,_cLote,_cSubLote)
+	Rotina para pegar o ultimo numero do documento 
+	@type  Static Function
+	@author user
+	@since 27/10/2025
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
 
 User Function GetCTFDoc(_dData,_cLote,_cSubLote)
 Local cQuery := ""
@@ -757,3 +839,43 @@ If Select(cAlias) > 0
 EndIf
 
 Return cDoc
+
+
+  /*/{Protheus.doc} fIDSAP
+	(long_description)
+	@type  Static Function
+	@author RABELO
+	@since 21/11/2025
+	@version version
+	@param 	cIdSAP : Lote SAP
+			cAnoSAP: Ano do Lote SAP
+	@return Logico : Verdadeiro se achou
+/*/
+
+Static Function fIDSAP(cIdSAP,cAnoSAP)
+Local cAliasQry := GetNextAlias()
+Local lRet := .F.
+Default cIdSAP  := Space(10)
+Default cAnoSAP := SubStr(Dtos(Date()),1,4)
+
+	BeginSql Alias cAliasQry
+		SELECT COUNT(CT2.CT2_XSAP) CT2_XSAP
+   			FROM  %Table:CT2% CT2
+			WHERE   CT2.CT2_FILIAL = %xFilial:CT2%
+				AND CT2.CT2_XSAP   = %Exp:cIdSAP%
+				AND CT2.CT2_XANOSA = %Exp:cAnoSAP%
+				AND CT2.%NotDel%
+		GROUP BY CT2.CT2_XSAP
+   	EndSql
+	
+	If (cAliasQry)->(!Eof())
+		If (cAliasQry)->CT2_XSAP > 0
+			lRet := .T.
+		Else
+			lRet := .F.
+		EndIf
+	Else
+		lRet := .F.
+	EndIf
+
+Return lRet

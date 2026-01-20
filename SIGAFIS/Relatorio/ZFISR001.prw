@@ -54,14 +54,14 @@ Static Function zSelect(nRadio)
 
 	If nRadio == 1
 		If Pergunte( cPergR1	,.T.	)
-			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F., GETF_RETDIRECTORY + GETF_LOCALHARD)
+			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F., GETF_LOCALHARD)
 			If !Empty(cArquivo)
 				Processa({|| zRel0001(cArquivo)}	,"Gerando Relatório de Notas Fiscais de Entrada..."	)
 			EndIf
 		EndIf
 	Else
 		If Pergunte( cPergR2	,.T.	)
-			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F., GETF_RETDIRECTORY + GETF_LOCALHARD)
+			cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F., GETF_LOCALHARD)
 			If !Empty(cArquivo)
 				Processa({|| zRel0002(cArquivo)}	,"Gerando Relatório de Notas Fiscais de Saí­da..."	)
 			EndIf
@@ -963,22 +963,22 @@ Static Function zRel0001(cArquivo)
 
 		// Ativando o arquivo e gerando o xml.
 
-		//cXMLArq := "ZFISR001_" + DToS(dDataBase) + "_" + SubStr(Time(), ":", "") + ".XML"
-		cXMLArq := "zfisr001" + DToS(dDataBase) + "_" + StrTran(Time(), ":", "") + ".xml"
+		cXMLArq  := ExtractFile(cArquivo)
+		cXMLPath := ExtractPath(cArquivo)
+		If Empty(cXMLArq)
+			cXMLArq := "zfisr001" + DToS(dDataBase) + "_" + StrTran(Time(), ":", "") + ".xml"
+		EndIf
+		
 		oFWMsExcel:Activate()
 		oFWMsExcel:GetXMLFile("/system/" + cXMLArq)
 		oFWMsExcel:DeActivate()
 		FreeObj(oFWMsExcel)
 
-		If "\.xml" $ cArquivo
-			cArquivo := StrTran(cArquivo, ".xml", "")
-		EndIf
-
-		CpyS2T("/system/" + cXMLArq, cArquivo)
+		CpyS2T("/system/" + cXMLArq, cXMLPath)
 
 		// Abrindo o excel e abrindo o arquivo xml.
 		oExcel := MsExcel():New()          		// Abre uma nova conexão com Excel.
-			oExcel:WorkBooks:Open(cArquivo + cXMLArq)     // Abre uma planilha.
+			oExcel:WorkBooks:Open(cXMLPath + cXMLArq)     // Abre uma planilha.
 			oExcel:SetVisible(.T.)              // Visualiza a planilha.
 			oExcel:Destroy()                    // Encerra o processo do gerenciador de tarefas.
 
@@ -1861,26 +1861,24 @@ Static Function zRel0002(cArquivo)
 
 		EndIf
 		
-		// Ativando o arquivo e gerando o xml.
-		//cXMLArq := "ZFISR001_" + DToS(dDataBase) + "_" + SubStr(Time(), ":", "") + ".XML"
-		cXMLArq := "zfisr001" + DToS(dDataBase) + "_" + StrTran(Time(), ":", "") + ".xml"
+		cXMLArq  := ExtractFile(cArquivo)
+		cXMLPath := ExtractPath(cArquivo)
+		If Empty(cXMLArq)
+			cXMLArq := "zfisr001" + DToS(dDataBase) + "_" + StrTran(Time(), ":", "") + ".xml"
+		EndIf
+		
 		oFWMsExcel:Activate()
 		oFWMsExcel:GetXMLFile("/system/" + cXMLArq)
 		oFWMsExcel:DeActivate()
 		FreeObj(oFWMsExcel)
 
-		If "\.xml" $ cArquivo
-			cArquivo := StrTran(cArquivo, ".xml", "")
-		EndIf
-
-		CpyS2T("/system/" + cXMLArq, cArquivo)
+		CpyS2T("/system/" + cXMLArq, cXMLPath)
 
 		// Abrindo o excel e abrindo o arquivo xml.
 		oExcel := MsExcel():New()          		// Abre uma nova conexão com Excel.
-			oExcel:WorkBooks:Open(cArquivo + cXMLArq)     // Abre uma planilha.
+			oExcel:WorkBooks:Open(cXMLPath + cXMLArq)     // Abre uma planilha.
 			oExcel:SetVisible(.T.)              // Visualiza a planilha.
 			oExcel:Destroy()                    // Encerra o processo do gerenciador de tarefas.
-
 	Else
 		ApMsgAlert( "Não foi encontrado nenhuma nota fiscal com os parâmetros informados!!" )
 	EndIf

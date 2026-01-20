@@ -449,21 +449,9 @@ Begin Sequence
        	_cCdEmpWIS 	:= "1006"  //-- HYU SBR
 	ElseIf AllTrim(_cMarca) $ "CHE"  //1002 CHE
        	_cCdEmpWIS	:= "1002"  //-- HYU SBR
+	ElseIf AllTrim(_cMarca) $ "CGN"  //1002 CHE
+       	_cCdEmpWIS	:= "1008"  //-- HYU SBR
 	EndIf
-	/*
-    Else
-		//Não esta funcionando homologação pegar produção pois somente consulta	
-        //_cConectWis 		:= " WIS.V_ENDERECO_ESTOQUE@DBLINK_WISHML "
-		_cConectWis 		:= " WIS.V_ENDERECO_ESTOQUE@DBLINK_WISPROD "
-
-		//Conforme solicitação JC em reuni?o com Sidnei RG colocar validação de empresa relacionada a marca DAC 28/062022
-		If AllTrim(_cMarca) $ "HYU_SBR"
-        	_cCdEmpWIS 	:= "1006"  //-- HYU SBR
-		ElseIf AllTrim(_cMarca) $ "CHE"  //1002 CHE
-        	_cCdEmpWIS 	:= "1002"  //-- HYU SBR
-		EndIf
-    EndIf
-	*/
 	//_cConectWis := "%"+_cConectWis+"%"
 	//_cCdEmpresa := "%"+_cCdEmpresa+"%"
 	//CRIO O NUMERO DA AGLUTINAÇÃO E CONFIRMO PARA NÃO PERDER O PONTEIRO
@@ -512,7 +500,7 @@ Begin Sequence
 		FROM 	%Table:VS1% VS1
 		INNER JOIN %Table:VX5% VX5Z03
 			ON VX5Z03.%notDel%
-			AND VX5Z03.VX5_FILIAL = ' '
+			AND VX5Z03.VX5_FILIAL =  %xFilial:VX5% 
 			AND VX5Z03.VX5_CHAVE = 'Z03'
 			AND VX5Z03.VX5_CODIGO = VS1.VS1_XTPPED
         WHERE	VS1.%notDel%  					

@@ -17,25 +17,27 @@ Exemplo de Modelo 1 com tabela temporária
 Static _lZPECF030
 
 User Function ZPECF027(_cProduto)
-    Local aArea        := GetArea()
-    Local oBrowse
-    Local cFunBkp      := FunName()
-    Local afields      := {}
-    Local oDlg
-    Local nOpca        := 0
-    Local aSeek        := {}
-    Local aFieFilter   := {}
-    Local aPergs 	   := {}
-    Local cProd        := Space(23)
-    Local cInvice      := Space(30)
+Local aArea        := GetArea()
+Local oBrowse
+Local cFunBkp      := FunName()
+Local afields      := {}
+Local oDlg
+Local nOpca        := 0
+Local aSeek        := {}
+Local aFieFilter   := {}
+Local aPergs 	   := {}
+Local cProd        := Space(23)
+Local cInvice      := Space(30)
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
     
-    Private lRet       := .T.
-    Private aRetP 	   := {}
-    Private cAliasTmp  := "TMP"
-    Private cTitulo	   := "Gerenciamento de Invoices"
-    Private aRotina    := MenuDef() 
+Private lRet       := .T.
+Private aRetP 	   := {}
+Private cAliasTmp  := "TMP"
+Private cTitulo	   := "Gerenciamento de Invoices"
+Private aRotina    := MenuDef() 
 
-    IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+    //IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	If !( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
 	    RETURN Nil
 	ENDIF
 
