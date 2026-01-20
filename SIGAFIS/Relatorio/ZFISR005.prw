@@ -43,6 +43,7 @@ User Function ZFISR005()
     TRCell():New( oSection  ,"BM_DESC"     ,cAliasTMP  ,"Descrição do Grupo"			)
     TRCell():New( oSection  ,"D2_TOTAL"    ,cAliasTMP  ,"Valor Total Item"				)
     TRCell():New( oSection  ,"D2_CF"       ,cAliasTMP  ,"Cfop"							)
+    TRCell():New( oSection  ,"B1_GRTRIB"   ,cAliasTMP  ,"Grp Tribut"					)
     TRCell():New( oSection  ,"FT_VALCONT"  ,cAliasTMP  ,"Valor Contábil"				)
     TRCell():New( oSection  ,"FT_BASEICM"  ,cAliasTMP  ,"Base ICMS"					    )
     TRCell():New( oSection  ,"FT_ALIQICM"  ,cAliasTMP  ,"Aliq. ICMS"					)
@@ -487,6 +488,7 @@ Static Function ReportPrint(oReport)
         oSection:Cell( "D2_EMISSAO"  ):SetValue( IIF( Empty( SToD( (cAliasTMP)->D2_EMISSAO ) ), "", SToD( (cAliasTMP)->D2_EMISSAO ) ) ) //--Dt. de Emissão
         oSection:Cell( "D2_CLIENTE"  ):SetValue( (cAliasTMP)->D2_CLIENTE ) //--Cliente\Fornecedor
         oSection:Cell( "GRP_TRIB"   ):SetValue( cGRPTRIB                 ) //--Nome
+        oSection:Cell( "B1_GRTRIB"   ):SetValue( AllTrim( (cAliasTMP)->B1_GRTRIB  ) ) //--Grp Tribut
         oSection:Cell( "D2_LOJA"     ):SetValue( (cAliasTMP)->D2_LOJA    ) //--Loja
         oSection:Cell( "CliFor"      ):SetValue( cCliFor                 ) //--Nome
         oSection:Cell( "C6_CHASSI"   ):SetValue( AllTrim( (cAliasTMP)->C6_CHASSI ) ) //--Chassi
@@ -590,7 +592,7 @@ Static Function zTmpRadio3()
 
     cQuery += CRLF + " SELECT D2_FILIAL , D2_COD    , D2_DOC    , D2_SERIE  , D2_TES    , D2_CF    , D2_CLIENTE, D2_LOJA    , D2_EMISSAO , D2_ITEMPV, "
 	cQuery += CRLF + "        F4_FINALID, F4_TEXTO  , FT_CTIPI  , FT_CSTPIS , FT_CSTCOF , F4_ICM   , F4_IPI    , F4_CREDICM , F4_CREDIPI , F4_DUPLIC, "
-	cQuery += CRLF + "        B1_DESC   , B1_XDESCL1, B1_GRUPO  , B1_POSIPI , B1_CEST   , B1_ORIGEM, B1_EX_NCM , B1_EX_NBM  , D2_ITEM    , "
+	cQuery += CRLF + "        B1_DESC   , B1_XDESCL1, B1_GRUPO  , B1_POSIPI , B1_CEST   , B1_ORIGEM, B1_EX_NCM , B1_EX_NBM  , B1_GRTRIB  , D2_ITEM    , "
 	cQuery += CRLF + "        F2_ESPECIE, F2_CODNFE , F2_MENNOTA, F2_USERLGI,F2_USERLGA , F2_TIPO  , FT_CHVNFE , F2_DOC     , F2_SERIE   , F2_FIMP,  "
 	cQuery += CRLF + "        FT_VALCONT, FT_DESCONT, F2_FORMUL , D2_CONTA  , D2_NFORI  , D2_SERIORI, D2_PRUNIT, D2_TOTAL  , "
 	cQuery += CRLF + "        D2_DESC   , D2_DESCON , FT_CLASFIS, D2_DESCZFP, D2_DESCZFC, D2_TIPO, "
@@ -721,7 +723,7 @@ Static Function zTmpRadio3()
 
 	cQuery += CRLF + " GROUP BY D2_FILIAL , D2_COD    , D2_DOC    , D2_SERIE  , D2_TES    , D2_CF    , D2_CLIENTE, D2_LOJA   , D2_EMISSAO, D2_ITEMPV, "
 	cQuery += CRLF + "          F4_FINALID, F4_TEXTO  , FT_CTIPI  , FT_CSTPIS , FT_CSTCOF , F4_ICM   , F4_IPI    , F4_CREDICM, F4_CREDIPI, F4_DUPLIC, "
-	cQuery += CRLF + "          B1_DESC   , B1_XDESCL1, B1_GRUPO  , B1_POSIPI , B1_CEST   , B1_ORIGEM, B1_EX_NCM , B1_EX_NBM , D2_ITEM   , "
+	cQuery += CRLF + "          B1_DESC   , B1_XDESCL1, B1_GRUPO  , B1_POSIPI , B1_CEST   , B1_ORIGEM, B1_EX_NCM , B1_EX_NBM , D2_ITEM   , B1_GRTRIB, "
 	cQuery += CRLF + "          F2_ESPECIE, F2_CODNFE , F2_MENNOTA, F2_USERLGI, F2_USERLGA, F2_TIPO  , FT_CHVNFE , F2_DOC    , F2_SERIE  , F2_FIMP,  "
 	cQuery += CRLF + "          FT_VALCONT, FT_DESCONT, F2_FORMUL , D2_CONTA  , D2_NFORI  , D2_SERIORI, D2_PRUNIT, D2_TOTAL  , "
 	cQuery += CRLF + "          D2_DESC   , D2_DESCON , FT_CLASFIS, D2_DESCZFP, D2_DESCZFC, D2_TIPO   ,"
