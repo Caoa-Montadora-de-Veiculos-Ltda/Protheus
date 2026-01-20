@@ -1505,7 +1505,7 @@ Begin Sequence
 			For _nTentativas := 1 To 30
 				
 				If _nTentativas == 5 .Or. _nTentativas == 15
-					MsAguarde({|| Sleep(10000) }, "Meu Fatura.", "Aguarde... em instantes o faturamento será concluido.")	
+					MsAguarde({|| Sleep(10000) }, "Meu Fatura.", "Aguarde... faturamento em andamento.")	
 				EndIf
 				
 				If LockByName(_cChave+_cMarca,.T.,.T.)
