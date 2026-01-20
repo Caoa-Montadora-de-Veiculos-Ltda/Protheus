@@ -1,5 +1,6 @@
 #INCLUDE "TOTVS.CH"
 #INCLUDE "RESTFUL.CH"
+#Include "fw-tlpp-object.th"
   
 #define CRLF chr(13) + chr(10)
 
@@ -29,7 +30,7 @@ F 	- Função
 /*/
 
 User Function ZPECF011(_oJson)
-Local _aMsg		:= {}
+Local _aMsg		:= {}	As Array
 
 Begin Sequence
 	Conout("INICIANDO FUNCIONALIDADE ZPECF011 em "+DtoC(Date())+" as "+Time())
@@ -61,30 +62,28 @@ Recebe 		Json RG LOG PUT
 /*/
 Static Function ZPECF011PR( _oJson )
 
-Local _cAntEmp      := cEmpAnt
-Local _cAntFil      := cFilAnt
+Local _cAntEmp      := cEmpAnt			As Character 
+Local _cAntFil      := cFilAnt			As Character
 
 //OneGate001 - nova empresa 90 | HMB
-Local _cEmpresa     := Space(02)
-Local _cFilAtu      := Space(04)
-Local _cToken       := Space(08)
-Local _lRet			:= .F.
-Local _lDivergencia := .F.
-Local _lDivergeWis  := .F.
-Local _cMsgInconWis := ""
-Local _lCancela 	:= .F.
-Local _cFaseCancela := "0"
-Local _aMsg			:= {}
+Local _cEmpresa     := Space(02)		As Character
+Local _cFilAtu      := Space(04)		As Character
+Local _cToken       := Space(08)		As Character
+Local _lRet			:= .F.				As Logical
+Local _lDivergencia := .F.					As Logical
+Local _lDivergeWis  := .F.				As Logical
+Local _cMsgInconWis := ""				As Character	
+Local _lCancela 	:= .F.				As Logical
+Local _cFaseCancela := "0"				As Character
+Local _aMsg			:= {}				As Array
 
-Local _aRegVS1		:= {}
-Local _cQueryUPD
-Local _nPos
-Local _cPicking
-Local _cJson
+Local _aRegVS1		:= {}				As Array
+Local _cQueryUPD						As Character
+Local _nPos								As Numeric
+Local _cPicking							As Character
+Local _cJson							As Character	
 
 Begin Sequence
-
-
 	_aMsgCAOA 	:= {}
 	//OneGate001 - nova empresa 90 | HMB
 	_cEmpresa   := AllTrim(_oJson:GetJsonText("empresa"))
@@ -120,7 +119,6 @@ Begin Sequence
 
 	//Fim - OneGate001 - nova empresa 90 | HMB
 	If Empty ( _cUsuario ) .or. AllTrim(_cUsuario) <> "RGLOG.REST"
-
  		ZPEC11RMsg("_cUsuario", "Aplicação Web não esta autorizada a acessar os serviços Protheus (_cUsuario Failed) !")
          Break
  	EndIf
@@ -257,143 +255,143 @@ Realiza a atualização do piking recebido pela RG LOG
 
 /*/
 Static Function ZPEC11GPIK(_oJson, _cTipo, _aRegVS1, _lDivergencia )
-	Local _lRet			:= .F.
-	Local _cAlias 		:= GetNextAlias()
-	Local _cPicking		:= ""
-	Local _cFaseConf 	:= Alltrim(GetNewPar("MV_MIL0095","4")) // Fase de Conferencia e Separacao
-	Local _cFaseFat		:= "F"
-	Local _cObs			:= ""
-	Local _aMsgCAOA		:= {}
-	Local _aOrc			:= {}
-	Local _lFatAutomaTico  := SuperGetMV( "CMV_PEC045"  ,,.F.)  //"WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"
-	
-	//Local _lBloqInv := .F.
-	
-	Local _nPos
+Local _lRet			:= .F.										As Logical	
+Local _cAlias 		:= GetNextAlias()							As Character
+Local _cPicking		:= ""										As Character
+Local _cFaseConf 	:= Alltrim(GetNewPar("MV_MIL0095","4")) 	As Character // Fase de Conferencia e Separacao
+Local _cFaseFat		:= "F"										As Character // Fase de Faturamento
+Local _cObs			:= ""										As Character	
+Local _aMsgCAOA		:= {}										As Array
+Local _aOrc			:= {}										As Array
+Local _lFatAutomaTico  := SuperGetMV( "CMV_PEC045"  ,,.F.)  	As Logical //"WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"
+//Local _lBloqInv := .F.  As Logical
+Local _nPos														As Numeric
+Local _lProcessa 	:= .F.										As Logical
+Local _cChave		:= AllTrim(FWCodEmp()) + "ZPECF036"			As Character
+Local _nTentaivas	:= 0										As Numeric
 
-	Local _lProcessa := .F.
-	Local _cChave		:= AllTrim(FWCodEmp()) + "ZPECF036"
+Begin Sequence
+	//_nPos := _oJson["nu_pedidoorigem"][1]:GetJsonText("nu_pedido")
+	// numero do pedido
+	DbSelectArea("SZK")  
+	_cPicking 	:= AllTrim(_oJson["nu_pedidoorigem"][1]:GetJsonText("nu_pedido")) 
+	If !ZPEC11LPIK( _cPicking ) 
+		//GAP002 tratar alÃ©m de processado se esta bloqueado cancelado
+		//ZPEC11RMsg("nu_pedido","Pedido "+_cPicking+" ja consta no cadastro Picking como recebido, não sera processado !")
+		Break
+	EndIf
 
-	Begin Sequence
-		//_nPos := _oJson["nu_pedidoorigem"][1]:GetJsonText("nu_pedido")
-		// numero do pedido
-		DbSelectArea("SZK")
-		_cPicking 	:= AllTrim(_oJson["nu_pedidoorigem"][1]:GetJsonText("nu_pedido")) 
-		If !ZPEC11LPIK( _cPicking ) 
-			//GAP002 tratar alÃ©m de processado se esta bloqueado cancelado
-			//ZPEC11RMsg("nu_pedido","Pedido "+_cPicking+" ja consta no cadastro Picking como recebido, não sera processado !")
+	BeginSql Alias _cAlias
+		SELECT 	VS1.R_E_C_N_O_ NREGVS1
+		FROM %table:VS1% VS1
+		WHERE VS1.VS1_FILIAL  	= %XFilial:VS1%
+			AND VS1.VS1_XPICKI 	= %Exp:_cPicking%
+			AND VS1.%notDel%		  
+	EndSql      
+	If (_cAlias)->(Eof()) 	
+		ZPEC11RMsg("nexistepick","Pedido "+_cPicking+" não localizou itens !")
+		Break
+	Endif   
+	//GAP002  guardar oe orçamentos antes de processar
+	While (_cAlias)->(!Eof())
+		Aadd(_aRegVS1, (_cAlias)->NREGVS1)
+		(_cAlias)->(DbSkip())
+	EndDo
+	//Repito a passagem VS1 para que seja atualizado todos os orçamentos existentes no picking
+	For _nPos := 1 To Len(_aRegVS1)
+		VS1->(DbGoto(_aRegVS1[_nPos]))
+		//MESMO COM FASE DE CONFERÃŠNCIA Nao GRAVOU NO PICKING SZK DAC 08/06/2022
+		If VS1->VS1_STATUS  <> _cFaseConf
+			ZPEC11RMsg("nostatusorc","Item do Pedido "+_cPicking+" correspondente a numeração "+VS1->VS1_NUMORC+" com fase "+VS1->VS1_STATUS+", diferente de Separação, não sera processado !")
 			Break
 		EndIf
+	Next
 
-		BeginSql Alias _cAlias
-			SELECT 	VS1.R_E_C_N_O_ NREGVS1
-			FROM %table:VS1% VS1
-			WHERE VS1.VS1_FILIAL  	= %XFilial:VS1%
-				AND VS1.VS1_XPICKI 	= %Exp:_cPicking%
-				AND VS1.%notDel%		  
-		EndSql      
-		If (_cAlias)->(Eof()) 	
-			ZPEC11RMsg("nexistepick","Pedido "+_cPicking+" não localizou itens !")
-			Break
-		Endif   
-		//GAP002  guardar oe orçamentos antes de processar
-		While (_cAlias)->(!Eof())
-			Aadd(_aRegVS1, (_cAlias)->NREGVS1)
-			(_cAlias)->(DbSkip())
-		EndDo
-		//Repito a passagem VS1 para que seja atualizado todos os orçamentos existentes no picking
-		For _nPos := 1 To Len(_aRegVS1)
-			VS1->(DbGoto(_aRegVS1[_nPos]))
-			//MESMO COM FASE DE CONFERÃŠNCIA NÃƒO GRAVOU NO PICKING SZK DAC 08/06/2022
-			If VS1->VS1_STATUS  <> _cFaseConf
-				ZPEC11RMsg("nostatusorc","Item do Pedido "+_cPicking+" correspondente a numeração "+VS1->VS1_NUMORC+" com fase "+VS1->VS1_STATUS+", diferente de Separação, não sera processado !")
-				Break
-			EndIf
-		Next
-
-		//Controlar a gravação dos dados do orçamento caso tenha 
-		Begin Transaction 
-			_lRet := ZPEC11VWIS(_cPicking, @_lDivergencia)//, @_lBloqInv)
-			//DAC Selecionar processo VS5 e VS6 de carregamento e efetuar baixa
-			//SE NÃƒO TIVER PASSAR PARA PROXIMO REGISTRO
-			If _lRet 
-				For _nPos := 1 To Len(_aRegVS1)
-					VS1->(DbGoto(_aRegVS1[_nPos]))
-					_lRet := ZPEC11Separa(VS1->VS1_NUMORC, _cPicking)
-			
-					If ! _lRet
-						Exit  //sair do for
-					Endif
-					_cObs 	:= "Gravado a conferencia (VM5) para os itens de separação  corretamente no recebimento do REST, para o orçamento "+VS1->VS1_NUMORC 
-					Aadd(_aMsgCAOA, Upper(_cObs) )
-
-					//efetua a gravação da tabela para controle de picking obtenção de pesos e medidas para a nota
-					_lRet := U_ZPEC11GSZK(_oJson, /*_lGravaIni*/, _cPicking, /*_cObsMenNF*/, /*_cMarca*/, _lRet)
-					If ! _lRet
-						_cObs	:= "OCORREU PROBLEMAS NO RETORNO DE SEPARAÇÃO REFERENTE PEDIDO "+_cPicking+", PARA O ORÇAMENTO "+VS1->VS1_NUMORC+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)+" NÃƒO FOI GRAVADO" 
-						ZPEC11RMsg("divergencia",_cObs)  
-						ZPEC11EMAI({_cObs}, _cPicking ) //ENVIA EMAIL COM PROBLEMA
-						Exit  //sair do for
-					Endif
-					_cObs	:= "RETORNO DE SEPARAÇÃO REFERENTE PICKING "+_cPicking+", PARA O ORÇAMENTO "+VS1->VS1_NUMORC+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5) 
-					Aadd(_aMsgCAOA, Upper(_cObs) )
-
-					//Gravar como liberado para faturar
-					VS1->(RecLock("VS1",.F.))
-					VS1->VS1_STATUS := _cFaseFat
-					VS1->VS1_DATALT := Date()
-					VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
-					//VS1->VS1_OBSAGL	:= Upper(_cObs) +CRLF+ VS1->VS1_OBSAGL  //GAP002 sera gravado posteriormente _aMsgCAOA
-					VS1->(MsUnLock())
-
-					//Gravo dados necessario para o VS1 orçamento
-					//Atualiza TES Inteligente
-					If !U_ZPECREGFI(_cPicking, VS1->VS1_NUMORC) //cZK_XPICKI _cPicking
-						_cObs		:= 	"ERRO NA ATUALIZAÇÃO TES INTELIGENTE NO PICKING "+_cPicking+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)
-						ZPEC11EMAI({_cObs}, _cPicking )  //ENVIA E-MAIL
-						Aadd(_aMsgCAOA, Upper(_cObs) )  //GUARDA MENSAGEM  PARA GRAVAR NO ORÇAMENTO
-					EndIf
-				Next	 	 
-			Endif 
-			//Caso tenha dado problema abortar
-			If !_lRet	
-				Disarmtransaction()
-			Endif
-		End Transaction 
-		
-		While !_lProcessa
-            
-			If ! LockByName(_cChave ,.T.,.T.)
-				_lProcessa := .F. //Se entrar aqui, rotina ja lockada
-			else			
-				_lProcessa := .T. //Se entrar aqui, rotina locka a 1e vez
-			EndIf
-
-			If _lProcessa
-				//ApÃ³s receber tenho que tentar faturar, porÃ©m caso ocorra problemas os mesmos não retornarão para RGLOG pois ja foi recebido o picking
-				If _lRet  .And. _lFatAutomaTico //.And. !_lBloqInv 
-					_aOrc := {}
-					//a funcionalidade de faturamento somente recebe dados relativos ao numero de orçamento
-					For _nPos := 1 To Len(_aRegVS1)
-						VS1->(DbGoto(_aRegVS1[_nPos]))
-						Aadd(_aOrc,VS1->VS1_NUMORC)
-					Next 
-					StartJob("U_ZPECF036",GetEnvServer(),.F.,_aOrc, _cPicking, cEmpAnt, cFilAnt, /*ENVIA EMAIL*/, /*Indica transaction*/,/*indica job*/)
-					//U_ZPECF036(_aOrc, _cPicking, /*ENVIA EMAIL*/, /*Indica para não utilizar transaction*/)
+	//Controlar a gravação dos dados do orçamento caso tenha 
+	Begin Transaction 
+		_lRet := ZPEC11VWIS(_cPicking, @_lDivergencia)//, @_lBloqInv)
+		//DAC Selecionar processo VS5 e VS6 de carregamento e efetuar baixa
+		//SE Nao TIVER PASSAR PARA PROXIMO REGISTRO
+		If _lRet 
+			For _nPos := 1 To Len(_aRegVS1)
+				VS1->(DbGoto(_aRegVS1[_nPos]))
+				_lRet := ZPEC11Separa(VS1->VS1_NUMORC, _cPicking)
+				If ! _lRet
+					Exit  //sair do for
 				Endif
-				
-				UnLockByName(_cChave ,.T.,.T.)
-			EndIf
+				_cObs 	:= "Gravado a conferencia (VM5) para os itens de separação  corretamente no recebimento do REST, para o orçamento "+VS1->VS1_NUMORC 
+				Aadd(_aMsgCAOA, Upper(_cObs) )
+				//efetua a gravação da tabela para controle de picking obtenção de pesos e medidas para a nota
+				_lRet := U_ZPEC11GSZK(_oJson, /*_lGravaIni*/, _cPicking, /*_cObsMenNF*/, /*_cMarca*/, _lRet)
+				If ! _lRet
+					_cObs	:= "OCORREU PROBLEMAS NO RETORNO DE SEPARAÇÃO REFERENTE PEDIDO "+_cPicking+", PARA O ORÇAMENTO "+VS1->VS1_NUMORC+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)+" Nao FOI GRAVADO" 
+					ZPEC11RMsg("divergencia",_cObs)  
+					ZPEC11EMAI({_cObs}, _cPicking ) //ENVIA EMAIL COM PROBLEMA
+					Exit  //sair do for
+				Endif
+				_cObs	:= "RETORNO DE SEPARAÇÃO REFERENTE PICKING "+_cPicking+", PARA O ORÇAMENTO "+VS1->VS1_NUMORC+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5) 
+				Aadd(_aMsgCAOA, Upper(_cObs) )
 
-			Sleep( 10000 )//Para o processamento por 10 segundos
-        EndDo  
+				//Gravar como liberado para faturar
+				VS1->(RecLock("VS1",.F.))
+				VS1->VS1_STATUS := _cFaseFat
+				VS1->VS1_DATALT := Date()
+				VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
+				//VS1->VS1_OBSAGL	:= Upper(_cObs) +CRLF+ VS1->VS1_OBSAGL  //GAP002 sera gravado posteriormente _aMsgCAOA
+				VS1->(MsUnLock())
 
-	End Sequence
+				//Gravo dados necessario para o VS1 orçamento
+				//Atualiza TES Inteligente
+				If !U_ZPECREGFI(_cPicking, VS1->VS1_NUMORC) //cZK_XPICKI _cPicking
+					_cObs		:= 	"ERRO NA ATUALIZAÇÃO TES INTELIGENTE NO PICKING "+_cPicking+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)
+					ZPEC11EMAI({_cObs}, _cPicking )  //ENVIA E-MAIL
+					Aadd(_aMsgCAOA, Upper(_cObs) )  //GUARDA MENSAGEM  PARA GRAVAR NO ORÇAMENTO
+				EndIf
+			Next	 	 
+		Endif 
+		//Caso tenha dado problema abortar
+		If !_lRet	
+			Disarmtransaction()
+		Endif
+	End Transaction 
+	//MONTAR A CHAVE COM O NUMERO DO pICKING PARA LOCK
+	If !_lFatAutomaTico //.And. !_lBloqInv 
+		Break 
+	Endif 	
+	//Caso esteja com faturamento automatico iniciar o job de faturamento
+	_cChave		:= AllTrim(FWCodEmp()) + "ZPECF036"+_cPicking
+	_nTentaivas := 0
+	While ! _lProcessa
+		If ! LockByName(_cChave ,.T.,.T.)
+			_lProcessa := .F. //Se entrar aqui, rotina ja lockada
+		Else			
+			_lProcessa := .T. //Se entrar aqui, rotina locka a 1e vez
+		EndIf
+		If _lProcessa
+			//ApÃ³s receber tenho que tentar faturar, porÃ©m caso ocorra problemas os mesmos não retornarão para RGLOG pois ja foi recebido o picking
+			_aOrc := {}
+			//a funcionalidade de faturamento somente recebe dados relativos ao numero de orçamento
+			For _nPos := 1 To Len(_aRegVS1)
+				VS1->(DbGoto(_aRegVS1[_nPos]))
+				Aadd(_aOrc,VS1->VS1_NUMORC)
+			Next 
+			StartJob("U_ZPECF036",GetEnvServer(),.F.,_aOrc, _cPicking, cEmpAnt, cFilAnt, /*ENVIA EMAIL*/, /*Indica transaction*/,/*indica job*/)
+			//U_ZPECF036(_aOrc, _cPicking, /*ENVIA EMAIL*/, /*Indica para não utilizar transaction*/)
+		Endif
+		UnLockByName(_cChave ,.T.,.T.)
+		Sleep( 10000 )//Para o processamento por 10 segundos
+		If _nTentaivas >= 10  
+			Exit						
+		EndIf
+		_nTentaivas ++
+    EndDo  
 
-	If Select(_cAlias) <> 0
-		(_cAlias)->(DbCloseArea())
-		Ferase(_cAlias+GetDBExtension())
-	Endif  
+End Sequence
+
+If Select(_cAlias) <> 0
+	(_cAlias)->(DbCloseArea())
+	Ferase(_cAlias+GetDBExtension())
+Endif  
 Return _lRet
 
 
@@ -595,29 +593,29 @@ Return _lRet
 @Obs		
 /*/
 Static Function	ZPEC11VWIS(_cPicking, _lDivergencia)//, _lBloqInv)
-	Local _cAliasPesq		:= GetNextAlias()   
-	Local _nPedido			:= Val(_cPicking)  //Ã© numerico no WIS
-	Local _cConectDetWis   	:= AllTrim(SuperGetMV( "CMV_PEC044"  ,,""))  //"WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"
-	Local _cConectCabWis   	:= AllTrim(SuperGetMV( "CMV_PEC046"  ,,""))  //"WIS.T_CAB_PEDIDO_SAIDA@DBLINK_WISHML"
-	Local _lRet				:= .F.
-	Local _aDiverge			:= {}
-	Local _aStru			:= {}
-	//Local _aMsgRet 	       	:= {}
-	Local _aMsg				:= {}
-	Local _lAborta 			:= .F.
-	Local _lProcessa 		:= .F.
-	Local _cErro			:= "" 
-	Local _lQtdWIS			:= .F.
-	Local _lQtdPRT			:= .F.
-	Local _cMens
-	Local _nPos
-	Local _oTable
-	Local _cQuery
+Local _cAliasPesq		:= GetNextAlias()   						As Character		
+Local _nPedido			:= Val(_cPicking)  							As Numeric  	//Ã© numerico no WIS		
+Local _cConectDetWis   	:= AllTrim(SuperGetMV( "CMV_PEC044"  ,,"")) As Character	//"WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"
+Local _cConectCabWis   	:= AllTrim(SuperGetMV( "CMV_PEC046"  ,,"")) As Character 	//"WIS.T_CAB_PEDIDO_SAIDA@DBLINK_WISHML"
+Local _lRet				:= .F.										As Logical
+Local _aDiverge			:= {}										As Array
+Local _aStru			:= {}										As Array
+//Local _aMsgRet 	       	:= {}								As Array	
+Local _aMsg				:= {}										As Array
+Local _lAborta 			:= .F.										As Logical
+Local _lProcessa 		:= .F.										As Logical
+Local _cErro			:= "" 										As Character
+Local _lQtdWIS			:= .F.										As Logical
+Local _lQtdPRT			:= .F.										As Logical	
+Local _cMens														As Character
+Local _nPos															As Numeric
+Local _oTable														As object
+Local _cTable														As Character	
+Local _cQuery														As Character
+
 	//Local _lBloqInv 		:= .F. //Valida itens do Picking com bloqueio de inventario no armazem original -- se continuar .T. então todos itens estao bloqueados
 
 	Default _lDivergencia 	:= .F.
-
-
 	//	--CONSULTA DIVERGENCIA SEPARAÇÃO SIGAPEC X WIS --
 	Begin Sequence
 		If Empty(_cConectDetWis)
@@ -722,7 +720,8 @@ Static Function	ZPEC11VWIS(_cPicking, _lDivergencia)//, _lBloqInv)
 		_cQuery += "			AND DETWIS.NU_PEDIDO 	= "+ AllTrim(Str(_nPedido))      			+ CRLF	//--AND DETWIS.CD_PRODUTO = 'R-59122SC041'
 		//--VALIDAÇÃO DE PARIDADE DE LINHAS
 		_cQuery += "		UNION "																	+ CRLF	
-		_cQuery += "		SELECT LTRIM(VS3.VS3_XPICKI,0) PED_PROT, VS3.VS3_CODITE PROD_PROT "		+ CRLF
+		_cQuery += "		SELECT 	LTRIM(VS3.VS3_XPICKI,0) PED_PROT "								+ CRLF		
+		_cQuery += "				, VS3.VS3_CODITE PROD_PROT "									+ CRLF
 		_cQuery += "		FROM "+RetSqlName("VS3")+" VS3  "										+ CRLF
 		_cQuery += "		WHERE VS3.D_E_L_E_T_ 	= ' ' "											+ CRLF
 		_cQuery += "			AND VS3.VS3_FILIAL 	= '"+FwXFilial("VS3")+"' " 						+ CRLF
@@ -1105,7 +1104,7 @@ Begin Sequence
 			(_cAliasPesq)->(DbSkip())
 		EndDo 
 	Next
-	//cASO NÃƒO TENHA BACKORDER
+	//cASO Nao TENHA BACKORDER
 	If  Len(_aBak) == 0
 		_lRet := .T.
 	Endif 	
