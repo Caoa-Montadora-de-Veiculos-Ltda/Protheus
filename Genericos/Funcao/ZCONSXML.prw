@@ -17,8 +17,9 @@ Local cIdEnt    := ''                   As Character
 Local XmlNf     := ''                   As Character
 Local cError    := ''                   As Character
 Local _lJob		:= IsBlind()            As Logical 
-    
+   
 Default lNfSaida   := .T.       // .T. = Saida - .F. = Entrada
+Default lCCor      := .T.       // .T. = Carta de Correção
 Default cDocumento := ''    
 Default cSerie     := ''    
 
@@ -35,6 +36,9 @@ Begin Sequence
     Endif
     If lNfSaida
     	XmlNf := ZCONSXMLNS(cIdEnt, cDocumento, cSerie)
+        //IF !Empty(SF2->F2_IDCCE)  
+        //    XmlNf := ZCCEXML(cIdEnt, cDocumento, cSerie )               //Chamada para carta de correção xml
+        //EndIF  
     Else
         XmlNf := ZCONSXMLNE(cIdEnt, cDocumento, cSerie)
     EndIf

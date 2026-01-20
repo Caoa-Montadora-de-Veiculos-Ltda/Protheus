@@ -1,0 +1,882 @@
+#INCLUDE "RESTFUL.CH"
+#INCLUDE "SPEDNFE.ch"
+#INCLUDE "PROTHEUS.CH"
+#INCLUDE "APWIZARD.CH"
+#INCLUDE "FILEIO.CH"
+#INCLUDE "RPTDEF.CH"
+#INCLUDE "FWPrintSetup.ch"
+#INCLUDE "TOTVS.CH"
+#INCLUDE "PARMTYPE.CH"
+#INCLUDE "TOPCONN.CH"
+#INCLUDE "TBICONN.CH"
+
+#DEFINE TAMMAXXML  	GetNewPar("MV_XMLSIZE",400000) 
+//#DEFINE VBOX       	080
+//#DEFINE HMARGEM    	030
+#define CRLF 		chr(13) + chr(10)
+
+
+//static cTipoNfe		:= ""
+//static __cDocChv
+//static _lPEFilNFE	:= nil
+//static oQryBlq		:= nil
+//static aCfgCTe 	    :=  {}
+//static aGlbCache	:= {.F.}
+
+//Static _oQryInu		:= Nil
+
+
+/*/{Protheus.doc} ZRECCORR
+Serviço de integração Receber Carta de Correção 
+@author 	DAC - Denilso  
+@since 		09/10/2025
+@version 	1.0
+@param		nao utilizado
+@type 		User Function
+@client   	CAOA
+@return   	_aMsg - Array com retorno Json código e ocorrencia
+@project 	API Carta de Correção metodo POST
+			GAP441 - Criação de API Autoware - Carta Correção
+			https://tdn.totvs.com/display/tec/DecodeUTF8
+			https://jsonformatter.curiousconcept.com/  VERIFICAR SE JSON ESTA CORRETO
+			https://jsonlint.com/?code=   //VALIDAR JSON
+            https://jsoneditoronline.org/#left=local.sowavu  //estrutura do json
+/*/
+Function U_ZRECCORR( _oJson , _cEmpFil , _cResp, _oJsonRet )
+Local _aMsg 		:=	{}										As Array
+Local _cMsg 		:= ""										As Character 	
+Local _cHsIni		:= SubsTr( Time(),1,5)						As Character
+//Local _cMens 		:= ""										As Character
+//Local _cMsgError	:= ""										As Character
+Local _cNota		:= ""  										As Character
+Local _cSerie		:= ""  										As Character
+
+Local _lRet 		:= .T.										As Logical
+
+Local _dDataIni 	:= Date()									As Date
+
+Private _aRetMsg 												As Array
+Private _aMsgRet 												As Array
+Private _cStatus 	:= ""										As Character
+
+Default _cEmpFil 	:= ""
+Default _cResp   	:= ""
+
+Begin Sequence
+	_cMsg := "INICIADO FUNCIONALIDADE ZRECCORR EM " + DtoC(Date()) + " as " + Time() 
+	U_ZGenConOut( _cMsg, "ZRECCORR" )
+
+	_aRetMsg := ZRESTCCOMsg()   //Carregar tabela com erros
+	_aMsgRet := {}				//carregar msg de errp
+
+	// Processa o Json
+	If  ZRESTCCOVld( @_oJson , _cEmpFil , _cResp )
+		_lRet := .T.
+		//Realiza a consulta
+		If 	ZRESTCCOPrc( _oJson , @_oJsonRet ) 
+			//U_ZRETMsgJson("ok","" , _oJsonRet )
+			_aMsg := U_ZSetMsgJson()
+		Else
+			_aMsg := U_ZSetMsgJson()
+		Endif 
+	Endif 
+End Sequence
+IF Len( _aMsg ) == 0	//Prevensão forçar o envia da mensagem para o REST
+	_aMsg := U_ZSetMsgJson()
+EndIf
+//prepara dados para gravação de log
+_cNota		:= AllTrim(_oJson:GetJsonText("nota_fiscal"))  
+_cSerie		:= AllTrim(_oJson:GetJsonText("serie_nfe"))  
+//Gravar Log
+ZRESTPRVMonitor(If(_lRet,"1","0"), /*_cTab*/, _cNota+";"+_cSerie, /*_cMsgError*/, _dDataIni, _cHsIni, _oJson, /*_cMens*/, _cResp, _cEmpFil )
+
+_cMsg := "FINALIZADO FUNCIONALIDADE ZRECCORR EM " + DtoC(Date()) + " as " + Time() 
+U_ZGenConOut( _cMsg, "ZRECCORR" )
+Return _aMsg
+
+
+/*/{Protheus.doc} ZRESTCCOVld
+Recebe Json cliente GET 
+@author 	DAC- Denilso
+@since 		09/10/2025
+@version 	1.0
+@param 		oJson
+@type 		function
+@ Obs		Os paremetros de token, empresa e filial serão enviados no cabeçalho reader Json
+/*/
+Static Function ZRESTCCOVld( _oJson , _cEmpFil , _cResp )
+Local _cEmpresa												As Character
+Local _cFilAtu												As Character
+Local _lRet													As Logical
+Local _nPos													As numeric
+
+Begin Sequence
+	_cEmpresa	:= ""
+	_cFilAtu	:= ""
+	_lRet		:= .F.
+	_nPos 		:= At( "," , _cEmpFil )
+
+	If _nPos <= 0 
+		U_ZRETMsgJson( "empresa" , "nao informada tag empresa" )
+        Break
+    EndIf
+	
+	_cEmpresa := SubsTr( _cEmpFil , 1 , _nPos - 1 )
+	_cFilAtu  := SubsTr( _cEmpFil , _nPos + 1 )
+
+	If Empty( _cEmpresa )
+		U_ZRETMsgJson( "empresa" , "nao informada tag empresa" )
+        Break
+	Endif
+	
+	If Empty( _cFilAtu )
+		U_ZRETMsgJson( "filial" , "nao informada a filial na tag empresa" )
+        Break
+	Endif
+	
+	//Verifica a existencia empresa, para não ficar retornando erro 5, valida se a tabela esta abertar
+	If Select("SM0") > 0
+		SM0->(DbSetOrder(1))  // M0_CODIGO + M0_CODFIL
+		If !SM0->(DbSeek(_cEmpresa+_cFilAtu))
+			U_ZRETMsgJson( "empresa" , "Dados da empresa inconsistentes" )
+        	Break
+		Endif
+	Endif
+    
+	//Tratar abertura da empresa conforme enviado no parametro
+	If cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilAtu
+    	RpcClearEnv() 
+    	RPCSetType(3) 
+    	If !RpcSetEnv( _cEmpresa , _cFilAtu , , , , GetEnvServer() , { } )
+			U_ZRETMsgJson( "ambiente" , "Nao foi possivel acessar ambiente" )
+        	Break
+		Endif
+	EndIf
+	
+	//Verificar se existe cadastro fornecedor , o Genérico não sendo 
+	SA2->(DbSetOrder(3))  //FILIAL + CGC
+	
+	// Valida os dados do oJson
+	If !SA2->(DbSeek(FWxFilial("SA2")+_cResp))  //.And. _cResp <> STRZero(0,8)  //Deixar passar com tudo zero para validaçoes
+		U_ZRETMsgJson( "responsavel" , "Nao Autorizado, Falta Cadastro" )
+        Break
+	Endif 	
+	
+	_lRet := ValidOJson( @_oJson , )
+	
+End Sequence
+Return _lRet
+
+/*/{Protheus.doc} ZRESTCCOPrc
+Receber dados do oJson e Consultar Saldo
+@author DAC- Denilso
+@since 09/10/2025
+@version 1.0
+@param 
+@type function
+/*/
+Static Function ZRESTCCOPrc( _oJson , _oJsonRet )
+Local _cAliasPesq									As Character
+Local _nRegSF2 										As Numeric
+Local _cNota										As Character 
+Local _cSerie										As Character		
+Local _cChave										As Character		
+Local _cTexto										As Character		
+
+Local _lRet											As Logical
+
+Begin Sequence
+	//Função para retorno de códigos, verificar se estas informações estão fornecidas corretamente
+	If !ZRESTValida( _oJson, @_nRegSF2 )
+		_lRet := .F.
+		Break
+	Endif
+	_cNota		:= AllTrim(_oJson:GetJsonText("nota_fiscal"))  
+	_cSerie		:= AllTrim(_oJson:GetJsonText("serie_nfe"))  
+	_cChave		:= AllTrim(_oJson:GetJsonText("chave_nfe"))
+	_cTexto		:= AllTrim(_oJson:GetJsonText("texto_carta"))
+
+
+	_lRet := ZMNTCARTA( _nRegSF2, _cTexto )
+   	//_oJsonRet 					:= JsonObject():new()
+	//_oJsonRet["Ok"]	  			:= "ok"   
+	//_lRet := .T.
+
+End Sequence 
+If !Empty(_cAliasPesq) .And. Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+Return _lRet
+
+
+
+
+/*/{Protheus.doc} ValidOJson
+Valida os dados redebidos do Json
+@author DAC- Denilso
+@since 09/10/2025
+@version 1.0
+@param nCode, numeric, descricao
+@param cMsg, characters, descricao
+@type function
+/*/
+Static Function ZRESTValida( _oJson , _nRegSF2 )
+Local _lRet 		:= .F. 										As Logical
+Local _nTamTexto   	:= SuperGetMv("CAOA_CCNF1", .F., 15)		As Numeric
+Local _cNota 		:= ""										As Character	
+Local _cSerie 		:= ""										As Character	
+Local _xValor 
+
+Begin Sequence
+	//Validar para ver se cria array
+   	//_aCampos := _oJson:GetNames() // Retorna um array de strings com os nomes das propriedades
+ 
+	//Valida o código do modelo
+	_xValor		:= AllTrim(_oJson:GetJsonText("nota_fiscal"))
+	If Empty(_xValor)	
+		U_ZRETMsgJson("nota_fiscal","Tag não informada conteudo "+_xValor+", ou invalido: nota_fiscal"  )
+		Break
+	Endif 
+	_cNota 	:=  _xValor
+
+	_xValor		:= AllTrim(_oJson:GetJsonText("serie_nfe"))
+	If Empty(_xValor)	
+		U_ZRETMsgJson("serie_nfe","Tag não informada conteudo "+_xValor+", ou invalido: serie_nfe"  )
+		Break
+	Endif 
+	_cSerie	:= _xValor
+
+	_xValor		:= AllTrim(_oJson:GetJsonText("texto_carta"))
+	If Len(AllTrim(_xValor)) < _nTamTexto
+		U_ZRETMsgJson("texto_carta" ,"Conteudo da tag  texto_carta "+_xValor+", não pode ser vazio e deve ser maior que "+Str(AllTrim(_nTamTexto)))  
+		Break
+	Endif
+	If !ZRECCORLNF(_cNota, _cSerie, @_nRegSF2)  
+		U_ZRETMsgJson( "nota_fiscal" ,"Nota Fiscal "+_cSerie+"-"+_cNota+" não localizada ")  
+		Break
+	Endif 
+	_lRet := .T.
+End Sequence 
+Return _lRet
+
+
+/*/{Protheus.doc} VldMod
+Valida de o codigo de modelo recebido no Json é valido
+@type  Function
+@author Victor Matos
+@since 30/09/2024
+@version version
+@param param_name, param_type, param_descr
+@return return_var, return_type, return_description
+@example
+(examples)
+@see (links_or_references)
+/*/
+Static Function ZRECCORLNF(_cNota, _cSerie, _nRegSF2)
+Local _lRet			:= .F.				As Logical
+Local _cAliasPesq	:= GetNextAlias() 	As Character
+
+Begin Sequence 
+	//F2_FILIAL+F2_DOC+F2_SERIE+F2_CLIENTE+F2_LOJA+F2_FORMUL+F2_TIPO                                                                                                  
+	BeginSql Alias _cAliasPesq
+		SELECT 	NVL(SF2.R_E_C_N_O_, 0) NREGSF2 
+		FROM 	%Table:SF2% SF2
+		WHERE	SF2.%notDel%
+			AND SF2.F2_DOC		= %Exp:_cNota%  
+			AND SF2.F2_SERIE	= %Exp:_cSerie%  
+	EndSql      
+	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGSF2 == 0
+		Break 
+	Endif 
+	_nRegSF2 := (_cAliasPesq)->NREGSF2
+	_lRet	:= .T.
+End  Sequence 
+If !Empty(_cAliasPesq) .And. Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+Return _lRet
+
+/*/{Protheus.doc} ZMNTCARTA
+Valida os dados redebidos do Json
+@author DAC- Denilso
+@since 09/10/2025
+@version 1.0
+@param nCode, numeric, descricao
+@param cMsg, characters, descricao
+@type function
+/*/
+Static Function ZMNTCARTA( _nRegSF2, _cTexto )
+Local _cAlias	:= "SF2"
+Local _lRet 	:= .F. 
+
+Default _nRegSF2 	:= 0
+Default _cTexto		:= ""
+
+Begin Sequence 
+	If _nRegSF2 <= 0
+		U_ZRETMsgJson("nota_fiscal","Tag não localizada posicao zerada, conteudo "+_xValor+", ou invalido: nota_fiscal"  )
+		Break
+	Endif 
+
+	_lRet := ZEnvCarta(_cAlias, _nRegSF2, 0, _cTexto)
+
+End Sequence 
+
+Return _lRet
+
+
+//Função de envio da carta Correção
+Static Function ZEnvCarta(cAlias, nReg, nOpc, _cTexto)  //SpedCCeRemessa(cAlias,nReg,nOpc)
+local aCfgCCe		:= {}
+//Local cNfeDoc		:= IIf ((cAlias == "SF2"),Alltrim((cAlias)->F2_DOC) + " / " + SubStr((cAlias)->F2_SERIE,1,3), Alltrim((cAlias)->F1_DOC) + " / " + SubStr((cAlias)->F1_SERIE,1,3))
+Local nLimite		:= IIf ((cAlias == "SF2"),Val(Right(RTrim((cAlias)->F2_IDCCE),2)),Val(Right(RTrim((cAlias)->F1_IDCCE),2)))		//Limite do numero de eventos
+Local aNfe			:= {}
+Local cAmbiente		:= ""
+Local cVerLayout	:= "1.00"
+Local cVerLayEven	:= "1.00"
+Local cVerEven		:= "1.00"
+Local cVerCCe		:= "1.00"
+Local cHoraVeraoCCe	:= "2"	// Horario de verao: 1-Sim ### 2-Nao
+Local cHorarioCCe	:= "2"	// Horario: 1-Fernando de Noronha ### 2-Brasilia ### 3-Manaus
+Local cIdEnt		:= ""
+Local cURL			:= PadR(GetNewPar("MV_SPEDURL","http://"),250)
+local cError		:=  ""
+Local oWs
+Local lUsaColab 	:= UsaColaboracao("1")
+Local _lRet			:= .F.
+
+Default cAlias 		:= "SF2"
+Default nReg		:= 0
+Default nOpc		:= 0
+Default _cTexto		:= ""
+
+Private cModeloWS 	:= "1"
+
+Begin Sequence 	
+	If Empty(_cTexto)
+		U_ZRETMsgJson("carta","Problemas com a geracao Texto não informado ZEnvCarta "  )
+		Break 
+	Endif 		
+	SF2->(DbGoto(nReg))
+	// Verifica se a entidade foi configurada e o limite por eventos
+	//If IsReady(,,,lUsaColab) .And. nLimite < 20
+	If !SF2->(IsReady(,,,lUsaColab)) .Or. nLimite >= 20
+		U_ZRETMsgJson("carta","Problemas com a geracao Entidade para envio Carta de Correcao "  )
+		Break 
+	Endif 
+	// Dados da Nfe 
+	SF2->(DbGoto(nReg))
+	If cAlias == "SF2"
+		aNfe := {	(cAlias)->F2_CHVNFE		,; //01 - Chave da Nfe
+					(cAlias)->(Recno())		,; //02 - Recno
+					(cAlias)->F2_SERIE		,; //03 - Serie
+					(cAlias)->F2_DOC}		      //04 - Numero
+	Else
+		aNfe := {	(cAlias)->F1_CHVNFE		,;	//01-Chave da Nfe
+					(cAlias)->(Recno())		,; //02 - Recno
+					(cAlias)->F1_SERIE		,; //03 - Serie
+					(cAlias)->F1_DOC}		      //04 - Numero
+	EndIf
+	// Obtem o codigo da entidade
+	cIdEnt := SF2->(ZGetIdEnt(lUsaColab))
+
+	If Empty(cIdEnt)
+		U_ZRETMsgJson("carta","Problemas nao conseguiu montar ID para envio Carta de Correcao "  )
+		Break 
+	Endif 
+	if lUsaColab
+		cAmbiente		:= ColGetPar("MV_AMBIENT","")
+		cVerLayout		:= ColGetPar("MV_CCEVLAY","1.00")
+		cVerLayEven		:= ColGetPar("MV_EVENTOV","1.00")
+		cVerEven		:= ColGetPar("MV_LAYOUTV","1.00")
+		cVerCCe 		:= ColGetPar("MV_CCEVER","1.00")
+		cHoraVeraoCCe 	:= ColGetPar("MV_HRVERAO","")
+		cHorarioCCe 	:= ColGetPar("MV_HORARIO","")
+		//lOk				:= .T.
+	Else
+		// Obtem o ambiente da carta de correcao
+		oWS:=WsSpedCfgNfe():New()
+		oWS:cUSERTOKEN 	  	:= "TOTVS"
+		oWS:cID_ENT    		:= cIdEnt
+		oWS:nAMBIENTECCE	:= 0
+		oWS:cVERCCELAYOUT	:= "1.00"
+		oWS:cVERCCELAYEVEN	:= "1.00"
+		oWS:cVERCCEEVEN		:= "1.00"
+		oWS:cVERCCE			:= "1.00"
+		oWS:cHORAVERAOCCE	:= "2"
+		oWS:cHORARIOCCE		:= "2"
+		oWS:_URL       		:= AllTrim(cURL)+"/SpedCfgNfe.apw"
+		aCfgCCe 			:= getCfgCCe(@cError, cIdEnt)
+		//lOk:= empty(cError)
+		If !Empty(cError)
+			U_ZRETMsgJson("carta","Problemas nao conseguiu conexão para envio Carta de Correcao"  )
+			Break 
+		Endif 
+	Endif
+		
+	if !lUsaColab
+		// Ambiente
+		If Valtype(aCfgCCe[1]) <> "U"
+			cAmbiente := aCfgCCe[1]
+		Else
+			cAmbiente := STR0349	//"2-Homologacao"
+		EndIf
+		// Versao do leiaute
+		If ValType(aCfgCCe[8]) <> "U"
+			cVerLayout := aCfgCCe[8]
+		Else
+			cVerLayout := "1.00"
+		EndIF
+		// Versao do leiaute do evento
+		If ValType(aCfgCCe[7]) <> "U"
+			cVerLayEven := aCfgCCe[7]
+		Else
+			cVerLayEven := "1.00"
+		EndIF
+		// Versao do evento
+		If ValType(aCfgCCe[6]) <> "U"
+			cVerEven := aCfgCCe[6]
+		Else
+			cVerEven := "1.00"
+		EndIF
+		// Versao da carta de correcao
+		If ValType(aCfgCCe[5]) <> "U"
+			cVerCCe := aCfgCCe[5]
+		Else
+			cVerCCe := "1.00"
+		EndIF
+		// Horario de verao
+		If ValType(aCfgCCe[3]) <> "U"
+			cHoraVeraoCCe := aCfgCCe[3]
+		Else
+			cHoraVeraoCCe := "2"
+		EndIF
+		// Horario
+		If ValType(aCfgCCe[2]) <> "U"
+			cHorarioCCe := aCfgCCe[2]
+		Else
+			cHorarioCCe := "2"
+		EndIF
+	Endif
+	_lRet	:=  SpedCCeTrf(aNfe, _cTexto, cAlias)
+End Sequence
+Return _lRet
+
+
+
+//--------------------------------------------------------------------------------------------
+/*/{Protheus.doc} SpedCCeTrf
+Função que transmite a carta de correcao eletronica
+@author Sergio S. Fuzinaka
+@since 04.08.2011
+@version 1.00
+@param	Null
+/*/
+//--------------------------------------------------------------------------------------------
+Static Function SpedCCeTrf(aNfe, cTexto, cAlias)
+Local cXml      := ""
+Local cIdEven	:= ""
+Local cURL		:= PadR(GetNewPar("MV_SPEDURL","http://"),250)
+//Local dDataIni	:= Date()
+//Local cHoraIni	:= Time()
+Local cErro		:= ""
+Local nEnvio	:= 0
+Local nRegSF2	:= aNfe[2]
+Local _lRet 	:= .F.
+Local _cMens 	:= ""
+
+Private cModeloWS := "1"
+Private lSdoc     	:= TamSx3("F2_SERIE")[1] == 14
+Private aFilBrw     := {}
+Private aPergEvento := {}
+Private aRotina     := {}
+
+Private lUsaColab	:= UsaColaboracao("1")
+Private cUSACOLAB	:= GetNewPar("MV_SPEDCOL","N")
+Private cDOCSCOL	:= GetNewPar("MV_DOCSCOL","")
+
+Private cCondicao  	:= ""
+Private cCondQry   	:= ""
+Private cIdEnt		:= ""
+Private cCadastro  	:= ""
+Private cVersaoTSS	:= ""
+
+Begin Transaction
+	// Verifica se a entidade foi configurada e o limite por eventos
+	If !SF2->(IsReady(,,,lUsaColab))
+		U_ZRETMsgJson("envio","Problemas nao conseguiu acessar modulo de configuracao NFe para envio Carta de Correcao"  )
+		Break 
+	Endif 
+	// Obtem o codigo da entidade
+	cIdEnt 	:= SF2->(ZGetIdEnt(lUsaColab))
+	// Monta o Xml
+	cXml 	:= SpedCCeXml(aNfe,cTexto)
+
+	if lUsaColab
+		if !ColEnvEvento("CCE", aNfe, cXml, @cIdEven, @cErro)
+			U_ZRETMsgJson( "envio","Problemas nao conseguiu utilizar colaboracao para envio Carta de Correcao"+CRLF+AllTrim(cErro)  )
+			Break 
+		Endif 
+		SpedAtuEvento(1, nRegSF2, cIdEven, cAlias)
+		nEnvio 		++
+	Else
+		// Chamado do metodo e envio
+		oWs:= WsNFeSBra():New()
+		oWs:cUserToken	:= "TOTVS"
+		oWs:cID_ENT		:= cIdEnt
+		oWs:cXML_LOTE	:= cXml
+		oWS:_URL		:= AllTrim(cURL)+"/NFeSBRA.apw"
+		If oWs:NfeRemessaEvento()
+			If Type("oWS:oWsNfeRemessaEventoResult:cString[1]") <> "U"
+				cIdEven := oWS:oWsNfeRemessaEventoResult:cString[1]
+				If !Empty(cIdEven)
+					SpedAtuEvento(1,nRegSF2,cIdEven,cAlias)
+					nEnvio	++
+				Endif
+			Endif
+		Else
+			cErro		:= IIf(Empty(GetWscError(3)),GetWscError(1),GetWscError(3))
+			U_ZRETMsgJson( "envio","Problemas nao conseguiu gerar WS NFeSBRA para envio Carta de Correcao"+CRLF+AllTrim(cErro)  )
+			Break 
+		Endif
+	Endif
+
+	_cMens 	:= "Transmissao concluida com sucesso, Protheus para o Totvs Services SPED. "
+	_cMens  += "ID Evento : "+SF2->F2_IDCCE
+	//_cMens 	+= CRLF
+	//_cMens  += "Foi transmitido "+cValToChar(nEnvio)+" evento em "+IntToHora(SubtHoras(dDataIni,cHoraIni,Date(),Time()))
+	U_ZRETMsgJson( "ok", _cMens )
+	_lRet := .T. 
+End Transaction 
+Return _lRet
+
+
+
+//Retorna IF para processamento
+Static Function ZGetIdEnt(lUsaColab)
+local cIdEnt 	:= ""
+local cError 	:= ""
+
+Default lUsaColab := .F.
+
+Begin Sequence 
+	If !lUsaColab
+		cIdEnt := getCfgEntidade(@cError)
+		If	(empty(cIdEnt))
+			U_ZRETMsgJson( "ident", "SPED id identificação "+ cError )
+		EndIf
+	Else
+		If !( ColCheckUpd() )
+			cError	:= "TOTVS Colaboração 2.0 não aplicado. Desativado o uso do TOTVS Colaboração 2.0"
+			U_ZRETMsgJson( "ident", "SPED id identificação "+ cError )
+		Else
+			cIdEnt := "000000"
+		EndIf
+	EndIf
+End Sequence	
+Return(cIdEnt)
+
+
+//-----------------------------------------------------------------------
+/*/{Protheus.doc} SpedAtuEvento
+Função que atualiza a tabela SF2 e SF1 com o ID do evento
+
+@author Sergio S. Fuzinaka
+@since 04.08.2011
+@version 1.00
+@param	Null
+/*/
+//-----------------------------------------------------------------------
+Static Function SpedAtuEvento(nOpc,nRecno,cIdEven,cAlias,cEvento,lDesmarca)
+Default nOpc 			:= 1
+Default cIdEven			:= IIF (cAlias == "SF2",SF2->F2_IDCCE,SF1->F1_IDCCE)
+Default cEvento			:= "110110"
+Default lDesmarca 		:= .F.
+
+	If cAlias == "SF2"
+		SF2->(DbGoTo(nRecno))
+		SF2->(RecLock("SF2",.F.))
+		If cEvento == "110110"
+			If nOpc == 1				// Grava o ID da CCe
+				SF2->F2_IDCCE := cIdEven
+			Else
+				SF2->F2_EVENFLG	:= "1"	// Grava o flag de vinculo
+			Endif
+		ElseIf cEvento == "110999"
+			If nOpc = 1
+				SF2->F2_CODRGS	:= 'T'	// Transmitido
+				SF2->F2_IDRGS	:= cIdEven
+			ElseIf nOpc == 2
+				SF2->F2_CODRGS	:= 'S'	// Autorizado(NF vinculada)
+			ElseIf nOpc == 3
+				SF2->F2_CODRGS	:= 'N'	// Rejeitado
+			ElseIf nOpc == 4
+				SF2->F2_CODRGS := 'M'	// Cancelamento transmitido
+			ElseIF 	nOpc == 5
+				SF2->F2_CODRGS := 'R'	// Cancelamento rejeitado
+			ElseIF 	nOpc == 6
+				SF2->F2_CODRGS := 'C'	// Cancelamento autorizado
+			EndIf
+			If lDesmarca
+				SF2->F2_FLAGRGS := ''	// Limpa a Marca
+			EndIf
+		EndIf
+		SF2->(MsUnlock())
+	Else
+		SF1->(dbGoTo(nRecno))
+		SF1->(RecLock("SF1",.F.))
+		If cEvento == "110110"
+			If nOpc == 1				// Grava o ID da CCe
+				SF1->F1_IDCCE := cIdEven
+			Else
+				SF1->F1_EVENFLG	:= "1"	// Grava o flag de vinculo
+			Endif
+		ElseIf cEvento == "110999"
+			If nOpc = 1
+				SF1->F1_CODRGS	:= 'T'
+				SF1->F1_IDRGS	:= cIdEven
+			ElseIf nOpc == 2
+				SF1->F1_CODRGS	:= 'S'
+			ElseIf nOpc == 3
+				SF1->F1_CODRGS	:= 'N'
+			ElseIf nOpc == 4
+				SF1->F1_CODRGS := 'M'
+			ElseIF 	nOpc == 5
+				SF1->F1_CODRGS := 'R'
+			ElseIF 	nOpc == 6
+				SF1->F1_CODRGS := 'C'
+			EndIF
+			If lDesmarca
+				SF1->F1_FLAGRGS := '' // Limpa a Marca
+			EndIf
+		EndIf
+		SF1->(MsUnlock())
+	EndIf
+Return Nil
+
+
+
+
+
+
+
+//======================================================================================================================
+
+/*/{Protheus.doc} ValidOJson
+Valida os Itens do oJson
+@author DAC- Denilso
+@since 09/10/2025
+@version 1.0
+@param nCode, numeric, descricao
+@param cMsg, characters, descricao
+@type function
+/*/
+Static Function ValidOJson( _oJson , _cTipo )
+Local _lRet		As Logical
+Local _aMens 	As Array
+
+//Tem a função de validar os itens obrigatórios neste caso o vabeçalho ZWSRFUN.PRW
+_aMens	:= U_ZVLDOBRJ( _oJson , _aRetMsg , /*_lItem*/ , /*_lTodos*/ )
+_lRet	:= .T.
+If Len(_aMens) > 0
+  	_aMsgRet 	:= _aMens
+	_lRet		:= .F.	
+Endif
+
+Return _lRet
+
+
+//Prepara msg e código de retorno com informações para validação
+Static Function ZRESTCCOMsg()
+Local _aRet As Array
+
+Begin Sequence
+	_aRet := {}
+
+	//			{ Nr Ret , Tags Json	    , Item ,	Obrig ,	Descrição	
+	Aadd(_aRet, { 100    , "ok"			    , .F.  , .F.	  , "Processo realizado com sucesso"	} )
+
+	Aadd(_aRet, { 300	 , "empresa"	   	, .F.  , .F.   , "Empresa nao informada"				} )
+	Aadd(_aRet, { 301	 , "filial"		   	, .F.  , .F.   , "Filial nao informada"				} )
+	Aadd(_aRet, { 302	 , "token"		   	, .F.  , .F.   , "Token Invalido"					} )
+	Aadd(_aRet, { 303	 , "ambiente"	   	, .F.  , .F.   , "Nao foi possivel acessar ambiente" } )
+	Aadd(_aRet, { 304	 , "responsavel"   	, .F.  , .F.   , "Não Autorizado"					} )
+
+	Aadd(_aRet, { 400	 , "nota_fiscal"	, .F.  , .T.   , "Nota Fiscal possui inconsistencias"	} )
+	Aadd(_aRet, { 401	 , "serie_nfe"	   	, .F.  , .T.   , "Serie da Nota Fiscal possui inconsistencias" } )
+	Aadd(_aRet, { 402	 , "chave_nfe" 		, .F.  , .F.   , "Chave da Nota Fiscal Eletronica com inconsistencia"	} )
+	Aadd(_aRet, { 403	 , "texto_carta" 	, .F.  , .T.   , "Campo Texto da Carta de Correcao possui inconsistencia"	} )
+	Aadd(_aRet, { 404	 , "carta" 			, .F.  , .F.   , "Preparacao Carta de Correcao com inconsistencia"	} )
+	Aadd(_aRet, { 405	 , "envio" 			, .F.  , .F.   , "Envio Carta de Correcao com inconsistencia"	} )
+	Aadd(_aRet, { 405	 , "ident" 			, .F.  , .F.   , "ID identificacao com inconsistencia"	} )
+
+
+	Aadd(_aRet, { 500	,"conexao"			, .F.	, .T., 	"Problemas relativo a conexão"		})
+
+	Aadd(_aRet, { 600	,"erropad"			, .F.	, .T., 	"Nao foi possivel atualizar Cliente"})
+
+End Sequence
+
+Return _aRet
+
+
+
+/*
+=====================================================================================
+Programa.:              ZRESTPRVMonitor
+@param 					_cStatus   	= Status que será gerado no SZ1 1-OK 2-Divergência 
+						_cTab		= Tabela principal que esta sendo gravada na integração
+						_cDoc   	= Numero do Documento a ser gravado, ja contém a série 
+						_cErro    	= mensagem a ser gravada podendo ser de erro e ou exito 
+						_dDataIni	= data inicial da importação 
+						_cHsIni 	= hora inicial da importação 
+						_cJson    	= Json para importação
+						_nErro		= numero de retorno que ocasionou erro e ou exito
+Autor....:              CAOA - DAC Denilso 
+Data		            14/11/2022
+Descricao / Objetivo	Funcionalidade que efetuara a gravação de dados no monitor 
+Doc. Origem            	PEC020 - Monitor de Integrações WIS
+Solicitante            	CAOA
+Uso              		ZWSR012
+Obs                     Para executar esta função é necessário ter cadastro na tabela SZ2 com dódigo relativo a variavel _cProcesso abaixo
+                        Caso seja necessário também envio de e-mail cadatrar inofrmações na tabela SZ3
+@menu       			Nao Informado
+@menu       			Nao Informado
+@return					_lRet 		- Verdadeiro ou falso
+@history 				DAC - 	15/02/2023 
+								Implementação de envio de campos a serem gravados para SZ1	
+=====================================================================================
+*/
+
+Static Function	ZRESTPRVMonitor(_cSt, _cTab, _cDoc, _cErro, _dDataIni, _cHsIni, _xJson, _cMens, _cResp, _cEmpFil )	
+Local _cProcesso	:= "CCE"			As Character
+Local _cUserName 	:= RetCodUsr()		AS Character   
+Local _cIdJson		:= ""				As Character
+Local _cEmpresa 	:= ""				As Character
+Local _cFilAtu  	:= ""				As Character
+
+Local _aCampos	 	:= {}				AS Array
+
+Local _lJob			:= IsBlind()		As Logical
+
+Local _nPosCpo							As Numeric
+Local _nErro							As Numeric
+
+Default _cSt		:= ""
+Default _cTab 		:= "SF2"
+Default _cDoc 		:= ""
+Default _cErro 		:= ""
+Default _dDataIni	:= Date()
+Default _cHsIni		:= Time()
+Default _xJson		:= ""
+Default _cMens 		:= ""
+Default _cResp		:= ""
+Default _cEmpFil	:= ""
+
+	//Gravar informações recebidas 
+	If Len(_aMsgRet) > 0
+		_nErro		:= _aMsgRet[Len(_aMsgRet),1]
+		If _cSt == "1"   
+			_cErro  	:= "GERADO CARTA DE CORRECAO COM SUCESSO"
+			_cMens 		+= CRLF + _aMsgRet[Len(_aMsgRet),2]	
+		Else 
+			_cErro		+= CRLF + _aMsgRet[Len(_aMsgRet),2]
+		Endif 	
+	Else 
+		//Verifica se localiza alguma msg gravada caso exista
+		If Type("_cStatus") == "C" .aND. !Empty(_cStatus)
+			_nPosCpo 	:= Ascan(_aRetMsg,{|x| x[2] == _cStatus})
+			_nErro		:= _aRetMsg[_nPosCpo,1]
+			_cErro		:= _aRetMsg[_nPosCpo,2]
+		Else	//Caso não exista gravar fixo
+			_nErro		:= 600
+			_cErro		:= "Nao localizado erro no retorno processo. "
+		Endif 
+	Endif 
+
+	_cIdJson	:= "CCe_CAOA|"+_cDoc + "|"+ _cResp +"|"+AllTrim(Str(_nErro))+ "|"+ DtoS(Date())+SubsTr(Time(),1,2)+SubsTr(Time(),4,2) 
+	AAdd(_aCampos,{"Z1_IDJSON"	, _cIdJson 	, "id"   		})
+
+	//Se vir por job 
+	If _lJob
+		_cUserName := "CCe"+AllTrim(_cResp)
+		_nPosCpo 	:= At( "," , _cEmpFil )
+		If _nPosCpo <= 0 
+			//Verifica a existencia empresa, para não ficar retornando erro 5, valida se a tabela esta abertar
+			If Select("SM0") > 0
+				SM0->(DbSetOrder(1))  // M0_CODIGO + M0_CODFIL
+				SM0->(DbGotop())
+				_cEmpresa := SM0->M0_CODIGO
+				_cFilAtu  := SM0->M0_CODFIL
+			Endif
+		Else 
+			_cEmpresa := SubsTr( _cEmpFil , 1 , _nPosCpo - 1 )
+			_cFilAtu  := SubsTr( _cEmpFil , _nPosCpo + 1 )
+		Endif
+	Endif 
+
+	//Funcionalidade encontra-se em ZWSRFUN
+	StartJob("U_CAOAGRVM",;
+				GetEnvServer(),;
+				.F.,;
+				FwXfilial(_cTab),;			//Filail
+				_cSt,;						//Status
+				_cProcesso,;				//Código do Processo
+				/*cCodtpint*/,;				//Código do tipo
+				_cErro,;					//Mensagem de retorno
+				_cDoc,;						//Documento
+				_dDataIni,;					//Data Inicio
+				_cHsIni,;					//Hora Final
+				_xJson,;					//Json
+				/*_nRecno*/,; 				//Numero do Registro
+				_cUserName,;				//Nome do Usuário na inclusão
+				_nErro,;					//Retorno código
+				_aCampos,;					//Campos pré definidos para gravar no SZ1 
+				_cMens,; 					//Mensagens referente processo campo memo
+				_cEmpresa,;					//Empresa posicionada
+				_cFilAtu;					//Filial Posicionada
+			)
+Return Nil
+
+
+/*
+User Function ZENVCCF2(_cAlias, _nRegSF2, 0, _cTexto)
+Local _lRet		As Logical
+	_lRet := ZEnvCarta(_cAlias, _nRegSF2, 0, _cTexto)
+Return _lRet
+*/
+
+/*/{Protheus.doc} ZRESTCCOMsg
+//Carrega Numero do Erro para retorno
+@author DAC- Denilso
+@since 10/10/2025
+@version 1.0
+@param _aMsg , array , descrição
+@type function
+
+Layout que será recebido da Autoware:
+{
+   "nota_fiscal":"000000001",
+   "serie_nfe":"5",
+   "chave_nfe":"",
+   "texto_carta":"VALIDACAO CARTA DE CORRECAO VIA API"
+}
+/*/
+
+
+Static Function ZPRCTeste()
+Local _cNota 	:= "000627089"								As Character
+Local _cSerie	:= "5  "									As Character
+Local _nRegSF2	:= 0										As Numeric
+Local _cTexto	:= "VALIDAÇÃO CARTA DE CORREÇÃO PROTHEUS" 	As Character
+
+ZRECCORLNF(_cNota, _cSerie, @_nRegSF2)
+ZMNTCARTA( _nRegSF2, _cTexto  )
+
+Return Nil
+
+
+
+
