@@ -1500,7 +1500,7 @@ Static Function EmitDoc(cZK_XPICKI)
 				, SF2.F2_SERIE
 				, SF2.F2_CLIENTE
 				, SF2.F2_LOJA
-				, SF2.D2_PEDIDO 
+				, SD2.D2_PEDIDO 
 			FROM 
 				%table:SD2% SD2
 				INNER JOIN %table:SF2% SF2
@@ -1822,19 +1822,6 @@ Static Function EmitDoc(cZK_XPICKI)
 
 	End Transaction
 
-	fEndProc()
-
-	SZK->(dbGotop())
-	VS3->(DbGotop())
-	oBrowseLeft:SetFilterDefault(" VS3_FILIAL== '" + xFilial("VS3") + "' .And. VS3_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(xFilial("VS3"), SZK->ZK_XPICKI) )//"
-	oBrowseLeft:cOriginalFilter := " "
-	oBrowseUp:Refresh()
-	oBrowseLeft:Refresh()
-
-Return()
-
-Static Function fEndProc()
-
 	If _lControla 
 		UnLockByName(_cChave + _cMarca,.T.,.T.)
 	Endif
@@ -1856,8 +1843,14 @@ Static Function fEndProc()
 		Ferase(cAliasVS3+GetDBExtension())
 	Endif
 
-Return()
+	SZK->(dbGotop())
+	VS3->(DbGotop())
+	oBrowseLeft:SetFilterDefault(" VS3_FILIAL== '" + xFilial("VS3") + "' .And. VS3_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(xFilial("VS3"), SZK->ZK_XPICKI) )//"
+	oBrowseLeft:cOriginalFilter := " "
+	oBrowseUp:Refresh()
+	oBrowseLeft:Refresh()
 
+Return()
 
 /*
 ===============================================================================
