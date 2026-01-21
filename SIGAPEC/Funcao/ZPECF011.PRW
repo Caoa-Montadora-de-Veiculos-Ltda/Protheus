@@ -14,10 +14,10 @@ Atualização da separação dos orçamentos baixando conforme informaçção recebida
 @author 	DAC 
 @since 		17/12/2021
 @version 	V.03 
-@param		Não utilizado
+@param		nao utilizado
 @type 		User Function
 @client   	CAOA BARUERI
-@return   	_aMsg - Array com retorno Json cÃ³digo e ocorrencia
+@return   	_aMsg - Array com retorno Json Codigo e ocorrencia
 @project 	Interfaces_PortalV3_v2 x Protheus v2
 			https://tdn.totvs.com/display/tec/DecodeUTF8
 			https://jsonformatter.curiousconcept.com/  VERIFICAR SE JSON ESTA CORRETO
@@ -61,7 +61,6 @@ Recebe 		Json RG LOG PUT
 @ Obs		Os paremetros de token, empresa e filial serão enviados no cabeçalho reader Json
 /*/
 Static Function ZPECF011PR( _oJson )
-
 Local _cAntEmp      := cEmpAnt			As Character 
 Local _cAntFil      := cFilAnt			As Character
 
@@ -70,8 +69,9 @@ Local _cEmpresa     := Space(02)		As Character
 Local _cFilAtu      := Space(04)		As Character
 Local _cToken       := Space(08)		As Character
 Local _lRet			:= .F.				As Logical
-Local _lDivergencia := .F.					As Logical
+Local _lDivergencia := .F.				As Logical
 Local _lDivergeWis  := .F.				As Logical
+Local _lBloqueio   	:= .F.				As Logical
 Local _cMsgInconWis := ""				As Character	
 Local _lCancela 	:= .F.				As Logical
 Local _cFaseCancela := "0"				As Character
@@ -105,25 +105,23 @@ Begin Sequence
 
 	If "_PRD" $ AllTrim(GetEnvServer()) //CASO SEJA PRD, ENVIAR TOKER REFERENTE A PRD.
 		If Empty ( _cToken ) .or. AllTrim(_cToken) <> "PRD_RGLOGXTOTVS"
-			 ZPEC11RMsg("cToken", "Aplicação Web não esta autorizada a acessar os serviços Protheus (Token Failed) !")
-			_lRet := .F.
+			ZPEC11RMsg("cToken", "Aplicação Web nao esta autorizada a acessar os serviços Protheus (Token Failed) !")
          	Break
  		EndIf
 	Else
 		If Empty ( _cToken ) .or. AllTrim(_cToken) <> "HOM_RGLOGXTOTVS"
-			 ZPEC11RMsg("cToken", "Aplicação Web não esta autorizada a acessar os serviços Protheus (Token Failed) !")
-			_lRet := .F.
+			ZPEC11RMsg("cToken", "Aplicação Web nao esta autorizada a acessar os serviços Protheus (Token Failed) !")
          	Break
  		EndIf
 	EndIf
 
 	//Fim - OneGate001 - nova empresa 90 | HMB
 	If Empty ( _cUsuario ) .or. AllTrim(_cUsuario) <> "RGLOG.REST"
- 		ZPEC11RMsg("_cUsuario", "Aplicação Web não esta autorizada a acessar os serviços Protheus (_cUsuario Failed) !")
+ 		ZPEC11RMsg("_cUsuario", "Aplicação Web nao esta autorizada a acessar os serviços Protheus (_cUsuario Failed) !")
          Break
  	EndIf
     If Empty ( _cSenha ) .or. AllTrim(_cSenha) <> "CaOa!RgLogRest@2021"
- 		ZPEC11RMsg("_cSenha", "Aplicação Web não esta autorizada a acessar os serviços Protheus (_cUsuario Failed) !")
+ 		ZPEC11RMsg("_cSenha", "Aplicação Web nao esta autorizada a acessar os serviços Protheus (_cUsuario Failed) !")
          Break
  	EndIf
     //Tratar abertura da empresa conforme enviado no parametro
@@ -138,8 +136,8 @@ Begin Sequence
 	If !_lRet
 		Break
 	EndIf	
-	_lRet := .F.   //necessario pois estara com o ultimo que Ã© verdadeiro caso de erro no programa
-	_lRet := ZPEC11GPIK(@_oJson,"I", @_aRegVS1, @_lDivergencia)
+	//_lRet := .F.   //necessario pois estara com o ultimo que Ã© verdadeiro caso de erro no programa
+	_lRet := ZPEC11GPIK(@_oJson,"I", @_aRegVS1, @_lDivergencia, @_lBloqueio )
 	If !_lRet 
 		Break
 	EndIf
@@ -151,7 +149,7 @@ _cPicking 	:= AllTrim(_oJson["nu_pedidoorigem"][1]:GetJsonText("nu_pedido")) //"
 _cObs		:= "[ZPECF011] RETORNO DE SEPARAÇÃO RG LOG "+If(!_lRet,"APRESENTOU PROBLEMAS ","")+" REFERENTE PICKING "+_cPicking+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)+ CRLF		
 _cObs 		+= "Status " + CRLF
 For _nPos := 1 To Len(_aMsgRet)
-	//GAP002 quando posui divergencia com Wis tem que atualizar Picking e alterar cÃ³digo pois não possuem este cÃ³digo para retorno 800, passar para 615
+	//GAP002 quando posui divergencia com Wis tem que atualizar Picking e alterar Codigo pois nao possuem este Codigo para retorno 800, passar para 615
 	If _lDivergencia    
 		_lDivergeWis 	:= .T.
 		_cMsgInconWis	:= Upper(If(Len(_aMsgRet[_nPos,2]) > 100,SubsTr(_aMsgRet[_nPos,2],1,100),_aMsgRet[_nPos,2]))
@@ -171,14 +169,16 @@ Conout(_cObs)
 _cJson 	:= _oJson:toJSON()
 _cJson 	:= EncodeUTF8( _cJson )
 
-//GAP002 Caso possua divergencia na quantidade WIS maior não deixar utilizar picking alterar status para D=Divergencia WIS
+//GAP002 Caso possua divergencia na quantidade WIS maior nao deixar utilizar picking alterar status para D=Divergencia WIS
 If !_lRet .Or. _lDivergeWis
-	//Atualizar Status SZK, não sera mais atualizado este picking
+	//Atualizar Status SZK, nao sera mais atualizado este picking
 	_cQueryUPD := " UPDATE " + RetSqlName("SZK") + " SZK " + CRLF 
 	_cQueryUPD += " SET  SZK.ZK_XJSSTRE = '3' " + CRLF  //1=RECEBIDO;2=NAO RECEBIDO;3=INCONSISTENCIA
 	If _lDivergeWis
 		_cQueryUPD += " 	,SZK.ZK_STATUS 	= 'D'
 		_cQueryUPD += " 	,SZK.ZK_OBSCON  = '"+_cMsgInconWis+"' " + CRLF
+	ElseIf _lBloqueio
+		_cQueryUPD += " 	,SZK.ZK_STATUS 	= 'B' " + CRLF
 	Endif 
 	_cQueryUPD += " 	,SZK.ZK_XJSREC 	= RAWTOHEX('"+_cJson+ chr(13) + chr(10) +"' ||  NVL(UTL_RAW.CAST_TO_VARCHAR2(dbms_lob.substr(SZK.ZK_XJSREC 	, 2000, 1)),' ') )" + CRLF
 	//Campo informaçÃµes sobre processamento SZK
@@ -190,14 +190,14 @@ If !_lRet .Or. _lDivergeWis
 	_nStatus := TcSqlExec(_cQueryUPD)
 	if (_nStatus < 0)
 		_lRet := .F.
- 		ZPEC11RMsg("divergencia", "Não foi possivel gravar Status divergencia WIS")
- 		Conout( "[ZPECF011] Não foi possivel gravar Status divergencia WIS, ERRO UPD SZK "+TCSQLError())
+ 		ZPEC11RMsg("divergencia", "nao foi possivel gravar Status divergencia WIS")
+ 		Conout( "[ZPECF011] nao foi possivel gravar Status divergencia WIS, ERRO UPD SZK "+TCSQLError())
 	Endif
 	//Se estiver com divergencia cancelar picking
 	If _lDivergeWis
 		_lCancela := U_XAPAGAPicking(_cPicking, _cFaseCancela, .F. /*_lMsg*/, @_aMsg)
 		If !_lCancela
-			_cObs += "Não foi possivel cancelar o Picking "+_cPicking+" o mesmo estara com inciação de divergente (Status = D) verificar " 
+			_cObs += "nao foi possivel cancelar o Picking "+_cPicking+" o mesmo estara com inciação de divergente (Status = D) verificar " 
 		Endif
 	Endif 	 
 Endif
@@ -254,21 +254,25 @@ Realiza a atualização do piking recebido pela RG LOG
 					cStatConf := STR0053 // Reprovada
 
 /*/
-Static Function ZPEC11GPIK(_oJson, _cTipo, _aRegVS1, _lDivergencia )
-Local _lRet			:= .F.										As Logical	
-Local _cAlias 		:= GetNextAlias()							As Character
-Local _cPicking		:= ""										As Character
-Local _cFaseConf 	:= Alltrim(GetNewPar("MV_MIL0095","4")) 	As Character // Fase de Conferencia e Separacao
-Local _cFaseFat		:= "F"										As Character // Fase de Faturamento
-Local _cObs			:= ""										As Character	
-Local _aMsgCAOA		:= {}										As Array
-Local _aOrc			:= {}										As Array
-Local _lFatAutomaTico  := SuperGetMV( "CMV_PEC045"  ,,.F.)  	As Logical //"WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"
+Static Function ZPEC11GPIK(_oJson, _cTipo, _aRegVS1, _lDivergencia, _lBloqueio )
+Local _lRet				:= .F.										As Logical	
+Local _cAlias 			:= GetNextAlias()							As Character
+Local _cPicking			:= ""										As Character
+Local _cFaseFat			:= "F"										As Character // Fase de Faturamento
+Local _cObs				:= ""										As Character	
+Local _aMsgCAOA			:= {}										As Array
+Local _aOrc				:= {}										As Array
 //Local _lBloqInv := .F.  As Logical
-Local _nPos														As Numeric
-Local _lProcessa 	:= .F.										As Logical
-Local _cChave		:= AllTrim(FWCodEmp()) + "ZPECF036"			As Character
-Local _nTentaivas	:= 0										As Numeric
+Local _nPos															As Numeric
+Local _lProcessa 		:= .F.										As Logical
+Local _nTentaivas		:= 0										As Numeric
+Local _cChave		 												As Character
+Local _cFaseConf 		:= Alltrim(GetNewPar("MV_MIL0095","4")) 	As Character // Fase de Conferencia e Separacao
+Local _lFatAutomaTico  	:= SuperGetMV( "CMV_PEC045"  ,,.F.)  		As Logical  //Parametro que indica se o faturamento sera automatico	
+
+Default _aRegVS1 		:= {}
+Default _lDivergencia 	:= .F.
+Default _lBloqueio 		:= .F.
 
 Begin Sequence
 	//_nPos := _oJson["nu_pedidoorigem"][1]:GetJsonText("nu_pedido")
@@ -277,7 +281,7 @@ Begin Sequence
 	_cPicking 	:= AllTrim(_oJson["nu_pedidoorigem"][1]:GetJsonText("nu_pedido")) 
 	If !ZPEC11LPIK( _cPicking ) 
 		//GAP002 tratar alÃ©m de processado se esta bloqueado cancelado
-		//ZPEC11RMsg("nu_pedido","Pedido "+_cPicking+" ja consta no cadastro Picking como recebido, não sera processado !")
+		//ZPEC11RMsg("nu_pedido","Pedido "+_cPicking+" ja consta no cadastro Picking como recebido, nao sera processado !")
 		Break
 	EndIf
 
@@ -289,7 +293,8 @@ Begin Sequence
 			AND VS1.%notDel%		  
 	EndSql      
 	If (_cAlias)->(Eof()) 	
-		ZPEC11RMsg("nexistepick","Pedido "+_cPicking+" não localizou itens !")
+		ZPEC11RMsg("nexistepick","Picking "+_cPicking+" nao localizou itens !")
+		_lBloqueio := .T.
 		Break
 	Endif   
 	//GAP002  guardar oe orçamentos antes de processar
@@ -300,9 +305,12 @@ Begin Sequence
 	//Repito a passagem VS1 para que seja atualizado todos os orçamentos existentes no picking
 	For _nPos := 1 To Len(_aRegVS1)
 		VS1->(DbGoto(_aRegVS1[_nPos]))
-		//MESMO COM FASE DE CONFERÃŠNCIA Nao GRAVOU NO PICKING SZK DAC 08/06/2022
-		If VS1->VS1_STATUS  <> _cFaseConf
-			ZPEC11RMsg("nostatusorc","Item do Pedido "+_cPicking+" correspondente a numeração "+VS1->VS1_NUMORC+" com fase "+VS1->VS1_STATUS+", diferente de Separação, não sera processado !")
+		//MESMO COM FASE DE Conferencia Nao GRAVOU NO PICKING SZK DAC 08/06/2022
+		If VS1->VS1_STATUS  <> _cFaseConf 	
+			_cObs	:= 	"Picking "+_cPicking+" correspondente ao Orcamento "+VS1->VS1_NUMORC+" com fase "+VS1->VS1_STATUS+", diferente de Separação, nao sera processado !"			
+			ZPEC11RMsg("nostatusorc",_cObs)
+			ZPEC11EMAI({_cObs}, _cPicking )  //ENVIA E-MAIL
+			_lBloqueio := .T.
 			Break
 		EndIf
 	Next
@@ -317,6 +325,7 @@ Begin Sequence
 				VS1->(DbGoto(_aRegVS1[_nPos]))
 				_lRet := ZPEC11Separa(VS1->VS1_NUMORC, _cPicking)
 				If ! _lRet
+					_lBloqueio := .T.
 					Exit  //sair do for
 				Endif
 				_cObs 	:= "Gravado a conferencia (VM5) para os itens de separação  corretamente no recebimento do REST, para o orçamento "+VS1->VS1_NUMORC 
@@ -324,9 +333,10 @@ Begin Sequence
 				//efetua a gravação da tabela para controle de picking obtenção de pesos e medidas para a nota
 				_lRet := U_ZPEC11GSZK(_oJson, /*_lGravaIni*/, _cPicking, /*_cObsMenNF*/, /*_cMarca*/, _lRet)
 				If ! _lRet
-					_cObs	:= "OCORREU PROBLEMAS NO RETORNO DE SEPARAÇÃO REFERENTE PEDIDO "+_cPicking+", PARA O ORÇAMENTO "+VS1->VS1_NUMORC+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)+" Nao FOI GRAVADO" 
+					_cObs	:= "OCORREU PROBLEMAS NO RETORNO DE SEPARAÇÃO REFERENTE PICKING "+_cPicking+", PARA O ORÇAMENTO "+VS1->VS1_NUMORC+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)+" Nao FOI GRAVADO" 
 					ZPEC11RMsg("divergencia",_cObs)  
 					ZPEC11EMAI({_cObs}, _cPicking ) //ENVIA EMAIL COM PROBLEMA
+					_lBloqueio := .T.
 					Exit  //sair do for
 				Endif
 				_cObs	:= "RETORNO DE SEPARAÇÃO REFERENTE PICKING "+_cPicking+", PARA O ORÇAMENTO "+VS1->VS1_NUMORC+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5) 
@@ -355,11 +365,13 @@ Begin Sequence
 		Endif
 	End Transaction 
 	//MONTAR A CHAVE COM O NUMERO DO pICKING PARA LOCK
-	If !_lFatAutomaTico //.And. !_lBloqInv 
+	If !_lRet .Or. !_lFatAutomaTico //.And. !_lBloqInv 
 		Break 
 	Endif 	
+
 	//Caso esteja com faturamento automatico iniciar o job de faturamento
 	_cChave		:= AllTrim(FWCodEmp()) + "ZPECF036"+_cPicking
+	_lProcessa	:= .F.
 	_nTentaivas := 0
 	While ! _lProcessa
 		If ! LockByName(_cChave ,.T.,.T.)
@@ -368,7 +380,7 @@ Begin Sequence
 			_lProcessa := .T. //Se entrar aqui, rotina locka a 1e vez
 		EndIf
 		If _lProcessa
-			//ApÃ³s receber tenho que tentar faturar, porÃ©m caso ocorra problemas os mesmos não retornarão para RGLOG pois ja foi recebido o picking
+			//ApÃ³s receber tenho que tentar faturar, porÃ©m caso ocorra problemas os mesmos nao retornarão para RGLOG pois ja foi recebido o picking
 			_aOrc := {}
 			//a funcionalidade de faturamento somente recebe dados relativos ao numero de orçamento
 			For _nPos := 1 To Len(_aRegVS1)
@@ -376,18 +388,23 @@ Begin Sequence
 				Aadd(_aOrc,VS1->VS1_NUMORC)
 			Next 
 			StartJob("U_ZPECF036",GetEnvServer(),.F.,_aOrc, _cPicking, cEmpAnt, cFilAnt, /*ENVIA EMAIL*/, /*Indica transaction*/,/*indica job*/)
-			//U_ZPECF036(_aOrc, _cPicking, /*ENVIA EMAIL*/, /*Indica para não utilizar transaction*/)
+			//U_ZPECF036(_aOrc, _cPicking, /*ENVIA EMAIL*/, /*Indica para nao utilizar transaction*/)
 		Endif
 		UnLockByName(_cChave ,.T.,.T.)
-		Sleep( 10000 )//Para o processamento por 10 segundos
-		If _nTentaivas >= 10  
+		//Evitar que fique em loop infinito caso nao consiga desbloquear
+		_nTentaivas ++
+		If _nTentaivas >= 10
 			Exit						
 		EndIf
-		_nTentaivas ++
+		Sleep( 10000 )//Para o processamento por 10 segundos
     EndDo  
-
+	//GAP522 | FATURAMENTO PEÇAS AUTOMATICO
+	If _nTentaivas >= 10  .And. !_lProcessa
+		_cObs		:= 	"ERRO AO INICIAR JOB DE FATURAMENTO AUTOMATICO NO PICKING "+_cPicking+" CHAVE DE LOOK "+_cChave+" PICKING NAO FATURADO, LIBERADO PARA FATURAMENTO EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)
+		ZPEC11EMAI({_cObs}, _cPicking )  //ENVIA E-MAIL
+		Aadd(_aMsgCAOA, Upper(_cObs) )  //GUARDA MENSAGEM  PARA GRAVAR NO ORÇAMENTO
+	Endif 	
 End Sequence
-
 If Select(_cAlias) <> 0
 	(_cAlias)->(DbCloseArea())
 	Ferase(_cAlias+GetDBExtension())
@@ -416,7 +433,7 @@ Begin Sequence
 	_cNroConf := OX0020071_ExisteConferencia( _cNumOrc )
 	If !Empty(_cNroConf)
 		If !U_XAPAVM5VM6Carregamento(_cNumOrc)	
-			ZPEC11RMsg("nosepara", "Pedido "+_cPicking+" não foi possivel atualizar carregamento no Protheus, não sera processado !")
+			ZPEC11RMsg("nosepara", "Picking "+_cPicking+" nao foi possivel atualizar carregamento no Protheus, nao sera processado !")
 			_lRet := .F.
 			Break
 		EndIf	
@@ -424,7 +441,7 @@ Begin Sequence
 	_cNroConf := ""
 	_cNroConf := VS1->(OX0020041_GravaRegistroConferencia( _cNumOrc ))
 	If Empty(_cNroConf)
-		ZPEC11RMsg("nosepara", "Pedido "+_cPicking+" não foi possivel atualizar carregamento no Protheus, não sera processado !")
+		ZPEC11RMsg("nosepara", "Picking "+_cPicking+" nao foi possivel atualizar carregamento no Protheus, nao sera processado !")
 		_lRet := .F.
 		Break
 	EndIf
@@ -463,31 +480,31 @@ Begin Sequence
 		ORDER BY VS3.VS3_SEQUEN
 	EndSql      
 	
-	//Caso existam registros preenchidos não Ã© a carga inicial e não pode receber da RG
+	//Caso existam registros preenchidos nao Ã© a carga inicial e nao pode receber da RG
 	If (_cAliasPesq)->(Eof()) 
-		ZPEC11RMsg("noitens","Não localizado itens referente ao carregmento para o pedido "+_cPicking)
+		ZPEC11RMsg("noitens","nao localizado itens referente ao carregmento para o Picking "+_cPicking)
 		_lRet := .F.
 		Break
 	EndIf
 	//Localizando os registros validar de acordo com o Retorno
 	(_cAliasPesq)->(DbGoTop())
 	//Verifica o Status do Carregamento
-	//Garanto que não vai estar sem o carregamento
+	//Garanto que nao vai estar sem o carregamento
 	If (_cAliasPesq)->NREGVM5 == 0
-		ZPEC11RMsg("nosepara", "Pedido "+_cPicking+" não possui carregamento no Protheus, não sera processado !")
+		ZPEC11RMsg("nosepara", "Picking "+_cPicking+" nao possui carregamento no Protheus, nao sera processado !")
 		_lRet := .F.
 		Break
 	EndIf
 
 	VM5->(DbGoto( (_cAliasPesq)->NREGVM5 ))
 	If VM5->VM5_STATUS <> "1"
-		ZPEC11RMsg("nostatusconf","Pedido "+_cPicking+" com status "+VM5->VM5_STATUS+" divergente no carregamento Protheus para item ref "+_cNumOrc+", nao sera processado !")
+		ZPEC11RMsg("nostatusconf","Picking "+_cPicking+" com status "+VM5->VM5_STATUS+" divergente no carregamento Protheus para item ref "+_cNumOrc+", nao sera processado !")
 		_lRet := .F.
 		Break
 	EndIf
 	While (_cAliasPesq)->(!Eof())
 		If (_cAliasPesq)->NREGVM6 == 0  //Verificar se possui numero de registro DAC 04/02/2023
-			ZPEC11RMsg("noseparaVM6", "Pedido "+_cPicking+" com problemas na sequencia do carregamento, verificar VS3_SQCONF, não sera processado !")
+			ZPEC11RMsg("noseparaVM6", "Picking "+_cPicking+" com problemas na sequencia do carregamento, verificar VS3_SQCONF, nao sera processado !")
 			_lRet := .F.
 			Break
 		EndIf
@@ -500,7 +517,7 @@ Begin Sequence
 	//VM5->(DbGoto((_cAliasPesq)->NREGVM5))
 	VM5->(OX0020131_VerificaDivergencias( VM5->VM5_CODIGO ))
 	If VM5->VM5_DIVERG == "1"
-		ZPEC11RMsg("divergencia","Pedido "+_cPicking+" com divergencia na separação, não sera processado !")
+		ZPEC11RMsg("divergencia","Picking "+_cPicking+" com divergencia na separação, nao sera processado !")
 		_lRet := .F.
 		Break
 	EndIf
@@ -510,7 +527,7 @@ Begin Sequence
 			VM5->(OX0020121_GravaConbar( VM5->VM5_NUMORC ))
 			VM5->(OX0020061_StatusConferencia( VM5->VM5_CODIGO , "4" ))
 		Else
-			ZPEC11RMsg("liberacao","Pedido "+_cPicking+" não foi possivel fazer liberação na separação, não sera processado !")
+			ZPEC11RMsg("liberacao","Picking "+_cPicking+" nao foi possivel fazer liberação na separação, nao sera processado !")
 			_lRet := .F.
 			Break
 		EndIf	
@@ -548,25 +565,25 @@ Static Function ZPEC11LPIK(_cPicking )
 		//Alterado GAP002 28/03/2023
 		//		AND SZK.ZK_STREG	<> ' '
 		//If (_cAliasPesq)->(!Eof()) .or. (_cAliasPesq)->NREGSZK > 0
-		//Caso existam registros preenchidos não Ã© a carga inicial e não pode receber da RG
+		//Caso existam registros preenchidos nao Ã© a carga inicial e nao pode receber da RG
 		If (_cAliasPesq)->(Eof()) .or. (_cAliasPesq)->NREGSZK == 0
-			ZPEC11RMsg("nu_pedido","Pedido "+_cPicking+" Picking não localizado, não sera processado !")
+			ZPEC11RMsg("nu_pedido","Picking "+_cPicking+" nao localizado, nao sera processado !")
 			_lRet	:= .F.
 			Break
 		Endif
 		While (_cAliasPesq)->(!Eof())  
 			SZK->(DbGoto((_cAliasPesq)->NREGSZK)) 
-			//não processar faturado, bloqueado, Cancelado e Divergencia 
+			//nao processar faturado, bloqueado, Cancelado e Divergencia 
 			If !SZK->ZK_STATUS $ 'E_R'  //SZK->ZK_STATUS $ 'B_C_F_D'   //GAP002
 				_lRet	:= .F.
 				_cMens := If(SZK->ZK_STATUS == "B","Bloqueado",If(SZK->ZK_STATUS == "C","Cancelado",If(SZK->ZK_STATUS == "F","Faturado" ,If(SZK->ZK_STATUS == "D","Divergente WIS"," "+SZK->ZK_STATUS ))))
-				ZPEC11RMsg("nu_pedido","Pedido "+_cPicking+" com status "+_cMens+", não sera processado !")
+				ZPEC11RMsg("nu_pedido","Picking "+_cPicking+" com status "+_cMens+", nao sera processado !")
 				Break
 			Endif
 			//o STREG sÃ³ Ã© atuaiizado apÃ³s a recepção do registro
 			If !Empty(SZK->ZK_STREG)
 				_lRet	:= .F.
-				ZPEC11RMsg("nu_pedido","Pedido "+_cPicking+" ja consta no cadastro Picking como recebido, não sera processado !")
+				ZPEC11RMsg("nu_pedido","Picking "+_cPicking+" ja consta no cadastro Picking como recebido, nao sera processado !")
 				Break
 			Endif
 			(_cAliasPesq)->(DbSkip())
@@ -620,20 +637,20 @@ Local _cQuery														As Character
 	Begin Sequence
 		If Empty(_cConectDetWis)
 			_lRet	:= .F.
-			ZPEC11RMsg("conexaowis","Problemas conexão com WIS, não sera processado !")
+			ZPEC11RMsg("conexaowis","Problemas conexao com WIS, nao sera processado !")
 			//Enviar Email
-			ZPEC11EMAI({"ParÃ¢metro CMV_PEC044 de conexão WIS não informado"}, _cPicking )
+			ZPEC11EMAI({"Parametro CMV_PEC044 de conexao WIS nao informado"}, _cPicking )
 			Break
 		Endif
 		If Empty(_cConectCabWis)
 			_lRet	:= .F.
-			ZPEC11RMsg("conexaowis","Problemas conexão com WIS, não sera processado !")
+			ZPEC11RMsg("conexaowis","Problemas conexao com WIS, nao sera processado !")
 			//Enviar Email
-			ZPEC11EMAI({"ParÃ¢metro CMV_PEC046 de conexão WIS não informado"}, _cPicking )
+			ZPEC11EMAI({"Parametro CMV_PEC046 de conexao WIS nao informado"}, _cPicking )
 			Break
 		Endif
 
-		//Não reconhece BeginSQL
+		//nao reconhece BeginSQL
 		Aadd(_aStru, { "PED"		, TamSX3("ZK_XPICKI")[3]	, TamSX3("ZK_XPICKI")[1]	, TamSX3("ZK_XPICKI")[2]	, PesqPict("SZK","ZK_XPICKI")  })
 		Aadd(_aStru, { "PROD"		, TamSX3("VS3_CODITE")[3]	, TamSX3("VS3_CODITE")[1]	, TamSX3("VS3_CODITE")[2]	, PesqPict("VS3","VS3_CODITE") })
 		Aadd(_aStru, { "QT_PROT"	, TamSX3("VS3_QTDITE")[3]	, TamSX3("VS3_QTDITE")[1]	, TamSX3("VS3_QTDITE")[2]	, PesqPict("VS3","VS3_QTDITE") })
@@ -659,7 +676,7 @@ Local _cQuery														As Character
 		_cQuery := SubsTr(_cQuery,1,Len(_cQuery)-1)
 		_cQuery += " ) "+ CRLF
 	
-		//Alterado conforme Select enviado por ZÃ© em 31/08/2023 para ajuste de corte 
+		//Alterado conforme Select enviado por Ze em 31/08/2023 para ajuste de corte 
 		//--CONSULTA DIVERGENCIA SEPARAÇÃO SIGAPEC X WIS -- V2
 		//--SEPARAÇÃO_WIS
 		_cQuery += "		WITH SEP_WIS AS" 														+ CRLF
@@ -798,7 +815,7 @@ Local _cQuery														As Character
 		Endif
 		
 		(_cAliasPesq)->(DbGoTop())
-		//não existem inconsistencias	
+		//nao existem inconsistencias	
 		If (_cAliasPesq)->(Eof())
 			_lRet := .T.
 			Break	
@@ -815,19 +832,19 @@ Local _cQuery														As Character
 			_cErro		:= "" //Limpa var para avaliar prox item
 			_lLibera 	:= .F.
 			
-			//Caso a quantidade WIS e Protheus esteja igual a Zero não processar
+			//Caso a quantidade WIS e Protheus esteja igual a Zero nao processar
 			If  (_cAliasPesq)->QT_WIS  == 0 .And. (_cAliasPesq)->QT_PROT  == 0
 				_cErro := "divergencia"
-				_cMens := "Pedido " 			+ _cPicking +" | "
+				_cMens := "Picking " 			+ _cPicking +" | "
 				_cMens += "Produto " 		   	+ AllTrim((_cAliasPesq)->PROD)+" | "
 				_cMens += "Qtde Estoque WIS "	+ AllTrim(Str((_cAliasPesq)->QT_WIS) )+" | "
 				_cMens += "Qtde Estoque CAOA "	+ AllTrim(Str((_cAliasPesq)->QT_PROT))+" | "
 				_cMens += "Qtde zerado no WIS e Protheus"			
 				Aadd(_aMsgCAOA, Upper(_cMens) )
-			//No caso do Qtde WIS for maior que o Protheus não prosseguir 	
+			//No caso do Qtde WIS for maior que o Protheus nao prosseguir 	
 			ElseIf (_cAliasPesq)->QT_WIS > (_cAliasPesq)->QT_PROT
 				_cErro := "divergencia"
-				_cMens := "Pedido " 			+ _cPicking +" | "
+				_cMens := "Picking " 			+ _cPicking +" | "
 				_cMens += "Produto " 		   	+ AllTrim((_cAliasPesq)->PROD)+" | "
 				_cMens += "Qtde Estoque WIS "	+ AllTrim(Str((_cAliasPesq)->QT_WIS) )+" | "
 				_cMens += "Qtde Estoque CAOA "	+ AllTrim(Str((_cAliasPesq)->QT_PROT))+" | "
@@ -839,7 +856,7 @@ Local _cQuery														As Character
 			//No caso de a quantidade WIS for maior que a quantidade Protheus deixar Prosseguir 
 			ElseIf  (_cAliasPesq)->QT_WIS  == 0
 				_cErro := "divergewis"
-				_cMens := "Pedido " 			+ _cPicking +" | "
+				_cMens := "Picking " 			+ _cPicking +" | "
 				_cMens += "Produto " 		   	+ AllTrim((_cAliasPesq)->PROD)+" | "
 				_cMens += "Qtde Estoque WIS "	+ AllTrim(Str((_cAliasPesq)->QT_WIS) )+" | "
 				_cMens += "Qtde Estoque CAOA "	+ AllTrim(Str((_cAliasPesq)->QT_PROT))+" | "
@@ -847,10 +864,10 @@ Local _cQuery														As Character
 				AAdd(_aMsgCAOA, _cMens)
 				_lProcessa	:= .T.  //indico que irei processar pelo menos um registro
 				_lQtdPRT	:= .T.
-			//No caso de a quantidade Protheus for maior que a quantidade WIS não deixar Prosseguir 
+			//No caso de a quantidade Protheus for maior que a quantidade WIS nao deixar Prosseguir 
 			ElseIf  (_cAliasPesq)->QT_PROT  == 0
 				_cErro := "divergewis"   //abortar somente o item
-				_cMens := "Pedido " 			+ _cPicking +" | "
+				_cMens := "Picking " 			+ _cPicking +" | "
 				_cMens += "Produto " 		   	+ AllTrim((_cAliasPesq)->PROD)+" | "
 				_cMens += "Qtde Estoque WIS "	+ AllTrim(Str((_cAliasPesq)->QT_WIS) )+" | "
 				_cMens += "Qtde Estoque CAOA "	+ AllTrim(Str((_cAliasPesq)->QT_PROT))+" | "
@@ -860,7 +877,7 @@ Local _cQuery														As Character
 			//Caso seja maior do que no Protheus devo criar um backorder do processo
 			ElseIf  (_cAliasPesq)->QT_WIS > 0 .And. (_cAliasPesq)->QT_WIS < (_cAliasPesq)->QT_PROT
 				_cErro := "divergewis"
-				_cMens := "Pedido " 			+ _cPicking +" | "
+				_cMens := "Picking " 			+ _cPicking +" | "
 				_cMens += "Produto " 		   	+ AllTrim((_cAliasPesq)->PROD)+" | "
 				_cMens += "Qtde Estoque WIS "	+ AllTrim(Str((_cAliasPesq)->QT_WIS) )+" | "
 				_cMens += "Qtde Estoque CAOA "	+ AllTrim(Str((_cAliasPesq)->QT_PROT))+" | "
@@ -871,7 +888,7 @@ Local _cQuery														As Character
 			//Caso seja maior do que no Protheus devo criar um backorder do processo
 			ElseIf  (_cAliasPesq)->QT_PROT > 0 .And. (_cAliasPesq)->QT_PROT > (_cAliasPesq)->QT_WIS 
 				_cErro := "divergewis"
-				_cMens := "Pedido " 			+ _cPicking +" | "
+				_cMens := "Picking " 			+ _cPicking +" | "
 				_cMens += "Produto " 		   	+ AllTrim((_cAliasPesq)->PROD)+" | "
 				_cMens += "Qtde Estoque WIS "	+ AllTrim(Str((_cAliasPesq)->QT_WIS) )+" | "
 				_cMens += "Qtde Estoque CAOA "	+ AllTrim(Str((_cAliasPesq)->QT_PROT))+" | "
@@ -959,17 +976,17 @@ Local _cQuery														As Character
 		Endif 
 
 		If ! _lProcessa
-			_cMens		:= "Não foi possivel processar Pedido "+_cPicking
+			_cMens		:= "nao foi possivel processar Picking "+_cPicking
 			ZPEC11RMsg("divergewis",_cMens)  //divergewis devera ser utilizada esta tag somente se ocorrer este processo
 			_AAdd(aMsgCAOA, _cMens)  //posso gerar as demais mensagens pois sera enviado para RG
 			Break  //Deixar continuar pois estara gravado histÃ³rico em _aMsgCaoa
 		Endif
 
-		//Caso esteja preenchido pedidos divergentes
+		//Caso esteja preenchido Picking divergentes
 		If Len(_aDiverge) > 0
 			_lRet := ZPEC11BKOR( _aDiverge )
 			If ! _lRet
-				_cMens		:= "Não foi possivel desmembrar Pedido "+_cPicking
+				_cMens		:= "nao foi possivel desmembrar Picking "+_cPicking
 				ZPEC11RMsg("divergencia",_cMens)  //divergewis devera ser utilizada esta tag somente se ocorrer este processo
 				Break 
 			Endif 
@@ -998,7 +1015,7 @@ Return _lRet
 @param _aDiverge
 @type function
 @project	GAP002 | Integração da separação - Informar produto e quantidade da cubagem
-@Obs		Necessario fazer este ajuste pois os orçamentos são aglutinados para a geração do picking, podendo existir mais de um orçamento com o mesmo cÃ³digo
+@Obs		Necessario fazer este ajuste pois os orçamentos são aglutinados para a geração do picking, podendo existir mais de um orçamento com o mesmo Codigo
 /*/
 Static Function ZPEC11BKOR( _aDiverge )
 Local _lRet 		:= .F.
@@ -1044,15 +1061,15 @@ Begin Sequence
 				AND VS3.VS3_XPICKI = %Exp:_cPicking% 
 			ORDER BY VS3.VS3_NUMORC	
 		EndSql
-		//Caso não localize um produto no picking abortar toda a operação
+		//Caso nao localize um produto no picking abortar toda a operação
 		If (_cAliasPesq)->(Eof())
-			Aadd(_aMsgCAOA,"Nao localizado Pedido "+_cPicking+" para o Produto "+_cCodProd) //_aMsgCAOA[2] := "Atualizando produdo R-151000079AA orcamento" + str((_cAliasPesq)->VS3_NUMORC) + " Qtde Protheus " + (_cAliasPesq)->VS3_QTDITE + "Qtde WIS 0"
+			Aadd(_aMsgCAOA,"Nao localizado Picking "+_cPicking+" para o Produto "+_cCodProd) //_aMsgCAOA[2] := "Atualizando produdo R-151000079AA orcamento" + str((_cAliasPesq)->VS3_NUMORC) + " Qtde Protheus " + (_cAliasPesq)->VS3_QTDITE + "Qtde WIS 0"
 			Break
 		Endif	
 
 		//Processar podem existir mais de um orçamento pois o picking Ã© agrupamento de orçamentos
 		//Aadd(_aMsgCAOA, "Atualizando produdo "+AllTrim(_cCodProd)+" orcamento "+VS3->VS3_NUMORC+", Qtde Protheus "+AllTrim(STR(VS3->VS3_QTDITE))+" Qtde WIS "+AllTrim(STR(_nQtdeDivWiS)))
-		//Ajuste a pedido do JUAREZ, GAP098, Mensagem estava sendo grava com nÃºmero de orçamento sempre com a informação da primeira linha da tabela VS3. Nicolas Lima 
+		//Ajuste a pedido do JUAREZ, GAP098, Mensagem estava sendo grava com Numero de orçamento sempre com a informação da primeira linha da tabela VS3. Nicolas Lima 
 		Aadd(_aMsgCAOA, "Atualizando produdo " + AllTrim(_cCodProd) + " orcamento " + Alltrim((_cAliasPesq)->VS3_NUMORC) + " Qtde Protheus " + Alltrim(str((_cAliasPesq)->VS3_QTDITE)) + " Qtde WIS " + AllTrim(str(_nQtdeDivWiS)))
 		_nSaldoWis	:= _nQtdeDivWiS
 		_nSaldoProt := _nQtdeDivPRO
@@ -1073,8 +1090,8 @@ Begin Sequence
 				_cMsg   	:= "Item "+AllTrim(VS3->VS3_SEQUEN) +", Qtde Protheus "+AllTrim(STR(VS3->VS3_QTDITE))+" Qtde Restante  "+AllTrim(STR(_nSaldoWis)) + CRLF
 				_cObs   	+= _cMsg
 				Aadd(_aMsgCAOA, _cMsg)
-			//Caso o saldo wis seja menor que o orçamento o mesmo ficara não mecher somente abater da soma
-	   		//Caso seja o mesmo valor não fazer movimentação
+			//Caso o saldo wis seja menor que o orçamento o mesmo ficara nao mecher somente abater da soma
+	   		//Caso seja o mesmo valor nao fazer movimentação
 			ElseIf VS3->VS3_QTDITE <= _nSaldoWis 
 				_nQtde 		:= VS3->VS3_QTDITE
 				_lZera 		:= If(VS3->VS3_QTDITE < _nSaldoWis,.F.,.T.)
@@ -1136,7 +1153,7 @@ Begin Sequence
 			//Fazer a Clonagem do registro
 			_lRet := U_XOFUNCLO( _cNumOrc, /*_cGrupo*/, /*_cCodProd*/, /*_nQtdeItem*/, /*_lZera*/, /*_aVazioCpo*/, _aBackOrder)
 			If ! _lRet
-				_cMsg :=  "Ocorrerão problemas para clonar itens que não possuem status para carregamento aos quais passariam para backorder"
+				_cMsg :=  "Ocorrerão problemas para clonar itens que nao possuem status para carregamento aos quais passariam para backorder"
 				Aadd(_aMsgCAOA, _cMsg)
 				Break	
 			EndIf
@@ -1144,7 +1161,7 @@ Begin Sequence
 			Aadd(_aMsgCAOA, _cMsg)
 			//Ajustar as quantidades apÃ³s a Clonagem
 			ZPEC11BKAJ(_aBackOrder)//avaliar Reinaldo
-			//Faz a reserva novamente, apenas dos itens com saldo (itens do BO não são reservados).
+			//Faz a reserva novamente, apenas dos itens com saldo (itens do BO nao são reservados).
 			_lRet := ZPEC11BKRE( _cNumOrc, _cPicking, .T., /*_aRegVS3*/)  
 			If ! _lRet
 				_cMsg :=  "Problemas para criar as reservas orçamento "+_cNumOrc
@@ -1209,9 +1226,9 @@ Begin Sequence
 	_cDocto := OX001RESITE(_cNumOrc,_lReserva,_aSeqVS3 )
 	if Empty(_cDocto) .or. _cDocto == "NA"
 		If _lReserva
-			_cMsg := "Não foi possivel criar a reserva do item, orçamento "+_cNumOrc+" devido a Divergencia na qtde "
+			_cMsg := "nao foi possivel criar a reserva do item, orçamento "+_cNumOrc+" devido a Divergencia na qtde "
 		Else 
-			Aadd(_aMsgCAOA, "Não foi possivel retirar a reserva do item, alterado orçamento "+_cNumOrc+" devido a Divergencia na qtde")
+			Aadd(_aMsgCAOA, "nao foi possivel retirar a reserva do item, alterado orçamento "+_cNumOrc+" devido a Divergencia na qtde")
 		Endif 	
 		Aadd(_aMsgCAOA, _cMsg )
 		Break
@@ -1246,7 +1263,7 @@ DeFault _aRegVS3 		:= {}
 
 Begin Sequence 
 	For _nPos := 1 To Len(_aBackOrder)
-		//Ajustar somente os itens que não foram feitos backorder do seu total
+		//Ajustar somente os itens que nao foram feitos backorder do seu total
 		If !_aBackOrder[_nPos,6]  
 			VS3->(DbGoto(_aBackOrder[_nPos,1]))
 			VS3->(RecLock("VS3",.F.))
@@ -1316,7 +1333,7 @@ Begin Sequence
 		EndIf
 		If !_lRet
 			_nRet := _aRetMsg[_nPos,1] 
-			_cMsgRet := "Tag "+ _aRetMsg[_nPos,2]+" não esta preenchido !"	
+			_cMsgRet := "Tag "+ _aRetMsg[_nPos,2]+" nao esta preenchido !"	
 			If Len(_aRetMsg[_nPos]) >= 5 .and. ValType(_aRetMsg[_nPos,5]) == "C" .and. !Empty(_aRetMsg[_nPos,5])
 				_cMsgRet += " Ref. : "+_aRetMsg[_nPos,5]+" !" 
 			EndIf
@@ -1376,9 +1393,9 @@ Begin Sequence
 	Aadd(_aRet, {410,	"conexaowis"			, .F.	, .T., 	"Senha"})
 
 
-	Aadd(_aRet, {600,	"nu_pedido"				, .T.	, .T., 	"Numero do pedido"})
-	Aadd(_aRet, {601,	"cd_situacao"			, .T.	, .T., 	"CÃ³digo da situação do pedido"})
-	Aadd(_aRet, {602,	"vol_barcode"			, .T.	, .F., 	"CÃ³digo de barras volume"})
+	Aadd(_aRet, {600,	"nu_pedido"				, .T.	, .T., 	"Numero do Picking"})
+	Aadd(_aRet, {601,	"cd_situacao"			, .T.	, .T., 	"Codigo da situação do Picking"})
+	Aadd(_aRet, {602,	"vol_barcode"			, .T.	, .F., 	"Codigo de barras volume"})
 	Aadd(_aRet, {603,	"vol_sequencia"			, .T.	, .T., 	"Volume x de y"})
 	Aadd(_aRet, {604,	"vol_comprimento"		, .T.	, .T., 	"Comprimento do volume"})
 	Aadd(_aRet, {605,	"vol_largura"			, .T.	, .T., 	"Largura do volume"})
@@ -1386,17 +1403,17 @@ Begin Sequence
 	Aadd(_aRet, {607,	"vol_peso_liquido"		, .T.	, .T., 	"Peso liquido do volume"})
 	Aadd(_aRet, {608,	"ps_volume"				, .T.	, .T., 	"Peso bruto do volume"})
 	Aadd(_aRet, {609,	"vl_cubagem"			, .T.	, .T., 	"Valor da cubagem do volume"})
-	Aadd(_aRet, {610,	"nu_serie_produto"		, .T.	, .F., 	"NÃºmero de sÃ©rie"})
+	Aadd(_aRet, {610,	"nu_serie_produto"		, .T.	, .F., 	"Numero de sÃ©rie"})
 	Aadd(_aRet, {611,	"ds_observacao"			, .T.	, .F., 	"Obs conferente"})
-	Aadd(_aRet, {612,	"nexistepick"			, .F.	, .F., 	"Não localizado numero de Pedido"})
+	Aadd(_aRet, {612,	"nexistepick"			, .F.	, .F., 	"nao localizado numero de Picking"})
 	Aadd(_aRet, {613,	"nostatusconf"			, .F.	, .F., 	"Status Separação invalido para conferencia"})
-	Aadd(_aRet, {613,	"noseparaVM6"			, .F.	, .F., 	"Sequencia Separação invalida entre conferencia e PEdido"})
-	Aadd(_aRet, {614,	"nostatusorc"			, .F.	, .F., 	"Status Separação invalido para pedido"})
+	Aadd(_aRet, {613,	"noseparaVM6"			, .F.	, .F., 	"Sequencia Separação invalida entre conferencia e Picking"})
+	Aadd(_aRet, {614,	"nostatusorc"			, .F.	, .F., 	"Status Separação invalido para Picking"})
 	Aadd(_aRet, {615,	"divergencia"			, .F.	, .F., 	"Divergencia na separação"})
 
 	Aadd(_aRet, {616,	"liberacao"				, .F.	, .F., 	"Problemas com liberação na separação"})
-	Aadd(_aRet, {617,	"nosepara"				, .F.	, .F., 	"Não possui carregamento no Protheus"})
-	Aadd(_aRet, {618,	"noitens"				, .F.	, .F., 	"Não localizado itens para carregamento no Protheus"})
+	Aadd(_aRet, {617,	"nosepara"				, .F.	, .F., 	"nao possui carregamento no Protheus"})
+	Aadd(_aRet, {618,	"noitens"				, .F.	, .F., 	"nao localizado itens para carregamento no Protheus"})
 
 	Aadd(_aRet, {616,	"divergewis"			, .F.	, .F., 	"Divergencia na separação WIS"})
 
@@ -1405,9 +1422,9 @@ Return _aRet
 
 
 /*
-nu_pedido_origem		NÃºmero do pedido
-cd_situacao				CÃ³digo da situação do pedido
-vol_barcode				CÃ³digo de barras volume
+nu_pedido_origem		Numero do pedido
+cd_situacao				Codigo da situação do pedido
+vol_barcode				Codigo de barras volume
 vol_sequencia			Volume x de y
 vol_comprimento			Comprimento do volume
 vol_largura				Largura do volume
@@ -1415,7 +1432,7 @@ vol_altura				Altura do volume
 vol_peso_liquido		Peso liquido do volume
 ps_volume				Peso bruto do volume 
 vl_cubagem				Valor da cubagem do volume
-nu_serie_produto		NÃºmero de sÃ©rie
+nu_serie_produto		Numero de sÃ©rie
 ds_obs_conferente		Obs conferente 
 */
 
@@ -1434,9 +1451,9 @@ Local _cMsg  := ""
 Local _nPos
 
 Begin Sequence
-	If Len(_aMsgRet) == 0  //caso não venha com nenhuma msg
+	If Len(_aMsgRet) == 0  //caso nao venha com nenhuma msg
 		_nMsg	:= 999
-		_cMsg	:= "problemas na identificaçao do erro, não processado !"
+		_cMsg	:= "problemas na identificaçao do erro, nao processado !"
 	ElseIf	Len(_aMsgRet) > 1 //caso seja mais de uma msg enviar os erros aglupados nas msgs
 		_nMsg	:= 999
 		_cMsg	:= ""
@@ -1478,7 +1495,7 @@ Begin Sequence
 			AND SX5.X5_DESCRI 	<> ' '				
 	EndSql
 	If (_cAliasPesq)->(Eof())
-		Conout("[ZPECF011] - Não cadatrado email SX5 Tabela 2E, referente a problemas ocorridos no recebimento do Picking")
+		Conout("[ZPECF011] - nao cadatrado email SX5 Tabela 2E, referente a problemas ocorridos no recebimento do Picking")
 		Break
 	Endif 
 	While (_cAliasPesq)->(!Eof())
@@ -1486,7 +1503,12 @@ Begin Sequence
 		(_cAliasPesq)->(DbSkip())
 	EndDo
 	//Retirar ", do final"
-	_cEmail := SubsTr(_cEmail,1,Len(_cEmail)-1)
+	If ! "_PRD" $ AllTrim(GetEnvServer())
+		_cEmail := "denilso.carvalho@caoa.com.br"
+	Else
+		_cEmail := SubsTr(_cEmail,1,Len(_cEmail)-1)
+	Endif 
+
 	ZPCPF11ENV(_aMsg, _cPicking, _cCodProd, _cAssunto, _cEmail, /*_cEMailCopia*/, /*_aAnexos*/,  /*lSchedule*/)	
 End Sequence 
 
@@ -1503,7 +1525,7 @@ Programa.:              ZPCPF07EM
 						_cEMailCopia= Destinatarios em cÃ³pia 
 						_aAnexos 	= Localização e nome do arquivo anexo 
 						_cRotina    = Rotina que chamou o processo
-						lSchedule	= Esta rodando em job se verdadeiro não emitira msg em tela
+						lSchedule	= Esta rodando em job se verdadeiro nao emitira msg em tela
 Autor....:              CAOA - DAC Denilso 
 Data.....:              10/07/2020
 Descricao / Objetivo:   Funcao para processar o envio das notificacoes
@@ -1515,20 +1537,22 @@ Obs......:
 =====================================================================================
 */
 Static Function ZPCPF11ENV(_aMsg, _cPicking, _cCodProd, _cAssunto, _cEmails, _cEMailCopia, _aAnexos,  lSchedule)
-Local _cTexto   		:= ""
-Local _cEmailDest 		:= ""
-Local _lMsgOK			:= .T.
-Local _lMsgErro			:= .F.
-Local _cObsMail			:= ""
-Local _cReplyTo			:= ""
-Local _cCorItem			:= "FFFFFF"
-Local _lEnvia			:= .T.
-Local _cLogo  			:= 'https://tinyurl.com/logocaoa'  
-Local _cNomeUsu 		:= "RECEBIMENTO RETORNO PICKING RGLOG [ZPECF011]" //Upper(FwGetUserName(RetCodUsr())) //Retorna o nome completo do usuario  __cUserId
-Local _cCodUsu			:= "RGLOG_JS" //RetCodUsr()
-Local _cDescProd		:= ""
-Local _cRotina			:= "ZPECF011"
-Local _nPos
+Local _cTexto   		:= ""												As Character
+Local _cEmailDest 		:= ""												As Character
+Local _lMsgOK			:= .T.												As Logical		
+Local _lMsgErro			:= .F.												As Logical
+Local _cObsMail			:= ""												As Character
+Local _cReplyTo			:= ""												As Character	
+Local _cCorItem			:= "FFFFFF"											As Character
+Local _cMsgErro			:= ""												As Character
+Local _lEnvia			:= .T.												As Logical
+Local _cLogo  			:= 'https://tinyurl.com/logocaoa' 					As Character					 
+Local _cNomeUsu 		:= "RECEBIMENTO RETORNO PICKING RGLOG [ZPECF011]"  	As Character  //Upper(FwGetUserName(RetCodUsr())) //Retorna o nome completo do usuario  __cUserId
+Local _cCodUsu			:= "RGLOG_JS" 										As Character	//RetCodUsr()
+Local _cDescProd		:= ""												As Character	
+Local _cRotina			:= "ZPECF011"										As Character
+Local _nPos				:= 0												As Numeric
+Local _cHtml			:= ""												As Character
 
 Default _aMsg			:= {}
 Default _cPicking		:= ""
@@ -1542,7 +1566,7 @@ Default _lSchedule   	:= IsBlind()
 Begin Sequence 
 	_lMsgErro			:= IF( _lSchedule == .F., .T. , .F. )
 	If Empty(_cEmails)
-		_cTexto := "**** Erros referente ao processo de importação Retorno Picking função [ZPECF011] não possui e-mail cadastrado no SX5 Tabela 2E ****"
+		_cTexto := "**** Erros referente ao processo de importação Retorno Picking função [ZPECF011] nao possui e-mail cadastrado no SX5 Tabela 2E ****"
 		_cTexto += "     Os mesmos serão gravados no log do Sistema conforme informaçÃµes abaixo" 
 		Conout(_cTexto)
 		For _nPos := 1 To Len(_aMsg)
@@ -1559,7 +1583,7 @@ Begin Sequence
 		EndIf
 	Endif
 
-	_cEmailDest := _cEmails
+	_cEmailDest := _cEmails 
 	_cHtml := ""
 	_cHtml += "<html>"+ CRLF
 	_cHtml += "	<head>"+ CRLF
@@ -1612,6 +1636,12 @@ Begin Sequence
 	For _nPos := 1 To Len(_aMsg)
 		_cHtml += "									<tr> <!--while advpl-->"+ CRLF
 		_cMsgErro := _aMsg[_nPos]
+		If ValType(_cMsgErro) <> "C" 
+			_cCorItem := "FF0000" //Vermelho
+			_cMsgErro := "*** PROBLEMAS COM MSG RETORNO ***"
+		Else
+			_cCorItem := "FFFFFF" //Branco
+		EndIf
 		_cHtml += "										<td width='10%' height='16' align='left'	valign='middle' bgcolor='#"+_cCorItem+"' scope='col'><font size='1' face='Arial'>"+_cMsgErro+"</font></td>"+ CRLF
 		_cHtml += "									</tr>"+ CRLF
 	Next
@@ -1645,9 +1675,9 @@ Begin Sequence
 
 	If !_lEnvia
 		If lSchedule
-			ConOut("**** [ ZPCPF11EM ] - E-mail não enviado por problemas no envio função ZGENMAIL - Solicitar apoio do administrador! (Totvs Integração RETORNO PICKING) ****"+ CRLF)
+			ConOut("**** [ ZPCPF11EM ] - E-mail nao enviado por problemas no envio função ZGENMAIL - Solicitar apoio do administrador! (Totvs Integração RETORNO PICKING) ****"+ CRLF)
 		Else
-			ApMsgInfo("E-mail não enviado - Solicitar apoio do administrador!! (Totvs Integração RETORNO PICKING)","ERRO EMAIL")
+			ApMsgInfo("E-mail nao enviado - Solicitar apoio do administrador!! (Totvs Integração RETORNO PICKING)","ERRO EMAIL")
 		EndIf
 	EndIf
 End Sequence
@@ -1692,8 +1722,8 @@ Static Function CorteCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes,
 		Begin Transaction
 			//incluir itens VS3
 			//montar por numero de registro	
-			//_cDocumento := GetSxeNum("SD3","D3_DOC")  //não pode ser pelo SX
-			//Implementado pois em alguns casos não esta conseguindo localizar numeração
+			//_cDocumento := GetSxeNum("SD3","D3_DOC")  //nao pode ser pelo SX
+			//Implementado pois em alguns casos nao esta conseguindo localizar numeração
 			_cDocumento := ""
 			For _nPos := 1 To 10
 				_cDocumento  := Criavar("D3_DOC")
@@ -1703,7 +1733,7 @@ Static Function CorteCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes,
 				Endif 
 			Next 	
 			If Empty(_cDocumento)
-				_cMens := "não foi possivel montar numeração SD3, para gerar movimentação." 
+				_cMens := "nao foi possivel montar numeração SD3, para gerar movimentação." 
 				Aadd(_aMsg,_cErro)
 				_lRet := .F.
 				Disarmtransaction()
