@@ -1,18 +1,15 @@
-#Include 'Protheus.ch'
-#Include 'TopConn.ch'  
-#INCLUDE "TBICONN.CH"
+#include 'TopConn.ch'  
+#include "TBICONN.CH"
 #include "rwmake.ch"
 #include "TOTVS.ch"
-#INCLUDE "DIALOG.CH"
-#INCLUDE "FONT.CH"
-#INCLUDE "DBSTRUCT.CH"
-#INCLUDE "MSGRAPHI.CH"
-#INCLUDE "AvPrint.ch"
-#INCLUDE "FWBROWSE.CH"
-#INCLUDE "FWFILTER.CH"
-#Include "FWMVCDef.ch"
-
-#define CRLF chr(13) + chr(10)
+#include "DIALOG.CH"
+#include "FONT.CH"
+#include "DBSTRUCT.CH"
+#include "MSGRAPHI.CH"
+#include "AvPrint.ch"
+#include "FWBROWSE.CH"
+#include "FWFILTER.CH"
+#include "FWMVCDef.ch"
 
 /*/{Protheus.doc} ZPECF013
 @param  	
@@ -25,25 +22,20 @@
 @history    Seleciona Picking para faturamento.   
 /*/
 User Function ZPECF013(_cFilPicking, _cPicking)
-Local _lConsultaExt := FWIsInCallStack("U_ZPECF030")  //PEC044
 
-Default _cFilPicking := ""
-Default _cPicking	 := ""
+	Local   _lConsultaExt := FWIsInCallStack("U_ZPECF030")  //PEC044
 
-    If !_lConsultaExt  //PEC044 DAC 28/06/2023 somnte para consulta
+	Default _cFilPicking  := ""
+	Default _cPicking	  := ""
+
+    If !_lConsultaExt
 		//colocado controle de usuários DAC 23/05/2022
 		_lRet := U_ZGENUSER( RetCodUsr() ,"ZPECF013" ,.T.)	
 		If !_lRet
 			Return Nil
 		EndIf
-
-		//Início - OneGate001 - nova empresa 90 | HMB
-		//IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-		    //RETURN Nil
-		//ENDIF
-		//Fim - OneGate001 - nova empresa 90 | HMB
-
 	Endif
+
 	FWMsgRun( ,{|| TelaUnit(_cFilPicking, _cPicking, _lConsultaExt) } ,"Carregando dados..." ,"Por favor aguarde...")
 Return
 
@@ -58,161 +50,113 @@ Return
 @history    Tela de visualização e processamento da montagem de unitizadores    
 /*/
 Static Function TelaUnit(_cFilPicking, _cPicking, _lConsultaExt)
-	Local aCoors 		:= FWGetDialogSize( oMainWnd )
-	Local oPanelUp, oFWLayer, oPanelLeft, oRelacVS3 
-	//,oPanelRight , oBrowseLeft, oBrowseRight, oRelacZA5
-	//Local _cUsuario		:= AllTrim(SuperGetMV( "CMV_WSR015"  ,,"RG LOG" )) 
-    LOCAL nIDBlq := GETMV("CMV_PEC017")
-	
+
+	Local   aCoors 		:= FWGetDialogSize( oMainWnd )
+	Local   oPanelUp    := Nil
+	Local   oFWLayer    := Nil
+	Local   oPanelLeft  := Nil
+	Local   oRelacVS3   := Nil
+    LOCAL   nIDBlq      := SuperGetMV("CMV_PEC017", .F., "")
+
+    Private _oDlg		:= Nil
+	Private oBrowseUp	:= Nil
+	Private oBrowseLeft := Nil
 	Private cUserMov    := __cUserId
+	Private cPerg       := "ZPEC013"
 	Private aDadosUp    := {}
 	Private aDadosLf    := {}
 	Private aColsUnit 	:= {}
 	Private _aMensAglu	:= {}
-	Private lEditar	    := .T.
-	Private cPerg       := "ZPEC013"
-    Private _oDlg, oBrowseUp,oBrowseLeft
 	Private aFilBrw     := {}
-	//Private oSerialize := fwserialize:new()
-	DbSelectArea("SZK")
-	DbSelectArea("VS3")
+	Private lEditar	    := .T.
+
+	DBSelectArea("SZK")
+	DBSelectArea("VS3")
 
 	Define MsDialog oDlg Title 'Picking e Itens ' From aCoors[1], aCoors[2] To aCoors[3], aCoors[4] Pixel
 
-	//-- Cria o conteiner onde serão colocados os browses	
-	oFWLayer := FWLayer():New()
-	oFWLayer:Init( oDlg, .F., .T. )
+		//-- Cria o conteiner onde serão colocados os browses	
+		oFWLayer := FWLayer():New()
+		oFWLayer:Init( oDlg, .F., .T. )
 
-	//-- Define Painel Superior
-	oFWLayer:AddLine( 'UP', 50, .F. )
-	oFWLayer:AddCollumn( 'ALL', 100, .T., 'UP' )
-	oPanelUp := oFWLayer:GetColPanel( 'ALL', 'UP' )
-	
-	//-- Define Painel inferior
-	oFWLayer:AddLine( 'DOWN', 50, .F. )
-	oFWLayer:AddCollumn( 'ALL' , 100, .T., 'DOWN' )
-	//oFWLayer:AddCollumn( 'RIGHT', 50, .T., 'DOWN' )
-	oPanelLeft	:= oFWLayer:GetColPanel( 'ALL' , 'DOWN' )
-	//oPanelRight := oFWLayer:GetColPanel( 'RIGHT', 'DOWN' )
+		//-- Define Painel Superior
+		oFWLayer:AddLine( 'UP', 50, .F. )
+			oFWLayer:AddCollumn( 'ALL', 100, .T., 'UP' )
+			oPanelUp := oFWLayer:GetColPanel( 'ALL', 'UP' )
+		
+		//-- Define Painel inferior
+		oFWLayer:AddLine( 'DOWN', 50, .F. )
+			oFWLayer:AddCollumn( 'ALL' , 100, .T., 'DOWN' )
+			oPanelLeft	:= oFWLayer:GetColPanel( 'ALL' , 'DOWN' )
 
-	//Criação da pesquisa apresentada no browse
-	/*aAdd(aSeek  ,{"Picking"	,{{ ""  ,"C"    ,TamSX3("ZK_XPICKI")[1] ,0  ,"Picking" 	,"@!"   }},1 } )
-	aAdd(aSeek  ,{"Nota" 	,{{ ""  ,"C"    ,TamSX3("ZK_NF")[1]     ,0  ,"Nota" 	,"@!"   }},2 } )
-	
-	aAdd(aFieFilter    ,{"Filial"	,"Filial"	,"C"  ,TamSX3("ZK_FILIAL")[1] ,0 ,"@!" })
-	aAdd(aFieFilter    ,{"Picking"  ,"Picking"	,"C"  ,TamSX3("ZK_XPICKI")[1] ,0 ,"@!" })
-	aAdd(aFieFilter    ,{"Nota"     ,"Nota"     ,"C"  ,TamSX3("ZK_NF")[1]     ,0 ,"@!" })
-	aAdd(aFieFilter    ,{"Serie"  	,"Serie"    ,"C"  ,TamSX3("ZK_SERIE")[1]  ,0 ,"@!" })*/
+		oBrowseUp := FWMBrowse():New()
+			oBrowseUp:SetOwner( oPanelUp )
+			oBrowseUp:SetAlias("SZK")
+			oBrowseUp:SetMenuDef("")
+			oBrowseUp:SetDescription("Cabeçalho Picking")
 
-	oBrowseUp := FWMBrowse():New()
-	oBrowseUp:SetOwner( oPanelUp )
-	oBrowseUp:SetAlias("SZK")
-	oBrowseUp:SetMenuDef("")
-	oBrowseUp:SetDescription("Cabeçalho Picking")
-	//oBrowseUp:SetFixedBrowse(.T.)
-	//Acrescentado status e bloqueio DAC 04/07/2022 conforme solicitação JC
+		If SZK->(FieldPos("ZK_STATUS")) > 0 
+			oBrowseUp:AddLegend("SZK->ZK_STATUS=='C'"          												 , "RED"    , "Cancelado"      )
+			oBrowseUp:AddLegend("SZK->ZK_STATUS=='B'"         												 , "WHITE"  , "Bloqueado"      )
+			oBrowseUp:AddLegend("SZK->ZK_STATUS=='D'"         												 , "ORANGE" , "Divergência WIS")
+		EndIf
 
-	If SZK->(FieldPos("ZK_STATUS")) > 0 
- 		oBrowseUp:AddLegend("SZK->ZK_STATUS=='C'"          												,"RED"    ,"Cancelado")
-		oBrowseUp:AddLegend("SZK->ZK_STATUS=='B'"         												,"WHITE"  ,"Bloqueado")
-		//GAP002 DAC 28/07/2023
-		oBrowseUp:AddLegend("SZK->ZK_STATUS=='D'"         												,"ORANGE" ,"Divergência WIS")
-	EndIf
+		oBrowseUp:AddLegend("Empty(SZK->ZK_XPICKI)"   	                        							 , "GREEN" , "Sem Picking" )
+		oBrowseUp:AddLegend("!Empty(SZK->ZK_NF) .OR. SZK->ZK_STATUS =='F'"   		                     	 , "BLACK" , "Faturado"    )
+		oBrowseUp:AddLegend("Empty(SZK->ZK_NF) .AND. !SZK->ZK_STATUS $ 'B_C_F_D' .AND. !Empty(SZK->ZK_STREG)", "YELLOW", "A Faturar"   ) 	
+		oBrowseUp:AddLegend("Empty(SZK->ZK_NF) .AND. !SZK->ZK_STATUS $ 'B_C_F_D' .AND.  Empty(SZK->ZK_STREG)", "BLUE"  , "Em Separacao") 	
 
-	oBrowseUp:AddLegend("Empty(SZK->ZK_XPICKI)"   	                        							,"GREEN"  ,"Sem Picking")
-	oBrowseUp:AddLegend("!Empty(SZK->ZK_NF) .OR. SZK->ZK_STATUS =='F'"   		                     	,"BLACK"  ,"Faturado")
-
-	//GAP002 DAC 28/07/2023
-	//oBrowseUp:AddLegend("Empty(SZK->ZK_NF) .AND. !SZK->ZK_STATUS $ 'B_C_F' .AND. !Empty(SZK->ZK_STREG)"	,"YELLOW" ,"A Faturar") 	
-	//oBrowseUp:AddLegend("Empty(SZK->ZK_NF) .AND. !SZK->ZK_STATUS $ 'B_C_F' .AND.  Empty(SZK->ZK_STREG)" 	,"BLUE"   ,"Em Separacao") 	
-	oBrowseUp:AddLegend("Empty(SZK->ZK_NF) .AND. !SZK->ZK_STATUS $ 'B_C_F_D' .AND. !Empty(SZK->ZK_STREG)"	,"YELLOW" ,"A Faturar") 	
-	oBrowseUp:AddLegend("Empty(SZK->ZK_NF) .AND. !SZK->ZK_STATUS $ 'B_C_F_D' .AND.  Empty(SZK->ZK_STREG)" 	,"BLUE"   ,"Em Separacao") 	
-	//oBrowseUp:AddLegend("SZK->ZK_OBSCON = 'PEDIDO SEPARADO' .AND. Empty(SZK->ZK_NF) ","YELLOW" ,"A Faturar") 	
-	//DAC USUARIO DO RECEBIMENTO RG LOG
-	//oBrowseUp:AddLegend("Empty(SZK->ZK_NF) .AND. ALLTRIM(SZK->ZK_USURECP) = '"+_cUsuario+"' ","YELLOW" ,"A Faturar") 	
-
-    If !_lConsultaExt  //PEC044 DAC 28/06/2023 somnte para consulta
-		oBrowseUp:AddButton("Faturar"		      , {||EmitDoc(SZK->ZK_XPICKI)})
-	
-		IF !(cUserMov $ nIDBlq)
-	   	 	oBrowseUp:AddButton("Danfe"               , {||ZPECF13K()})
-			oBrowseUp:AddButton("Manut.Cabecalho"     , {||ZPECF13A(SZK->ZK_XPICKI)})
-	    	oBrowseUp:AddButton("Manut. Itens"        , {||ZPECF13C(SZK->ZK_XPICKI)})
-	    	oBrowseUp:AddButton("Cancelar Picking"    , {||ZPECF13H()})
-	    	oBrowseUp:AddButton("Bloquear Picking" 	  , {||ZPECF13I()})
-	    	oBrowseUp:AddButton("Desbloquear Picking" , {||ZPECF13J()})
+		If !_lConsultaExt  //PEC044 DAC 28/06/2023 somnte para consulta
+			oBrowseUp:AddButton("Faturar", {|| EmitDoc(SZK->ZK_XPICKI)})
+		
+			IF !(cUserMov $ nIDBlq)
+				oBrowseUp:AddButton("Danfe"              , {||ZPECF13K()              })
+				oBrowseUp:AddButton("Manut.Cabecalho"    , {||ZPECF13A(SZK->ZK_XPICKI)})
+				oBrowseUp:AddButton("Manut. Itens"       , {||ZPECF13C(SZK->ZK_XPICKI)})
+				oBrowseUp:AddButton("Cancelar Picking"   , {||ZPECF13H()              })
+				oBrowseUp:AddButton("Bloquear Picking" 	 , {||ZPECF13I()              })
+				oBrowseUp:AddButton("Desbloquear Picking", {||ZPECF13J()              })
+			Endif
 		Endif
-	Endif
 
-	oBrowseUp:AddButton("Fechar"			, { || oDlg:End() })
-	
-	//Caso tenha sido fornecido o numero do picking filtar PEC044 DAC 30/05/2023
-	//Adiciona um filtro ao browse
-	If _lConsultaExt .and. !Empty(_cPicking)
-		oBrowseUp:SetFilterDefault("@"+ZPECF13FIT(_cFilPicking, _cPicking) ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == 'A'"
-	Endif
+		oBrowseUp:AddButton("Fechar"			, { || oDlg:End() })
+		
+		//Caso tenha sido fornecido o numero do picking filtar PEC044 DAC 30/05/2023
+		//Adiciona um filtro ao browse
+		If _lConsultaExt .and. !Empty(_cPicking)
+			oBrowseUp:SetFilterDefault("@"+ZPECF13FIT(_cFilPicking, _cPicking) ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == 'A'"
+		Endif
 
-	//oBrowseUp:AddButton("Conferir Orca/tos"   , {||ZPECF13E(SZK->ZK_XPICKI)})  //Divergência
-	//oBrowseUp:SetAmbiente(.T.)
-	//oBrowseUp:SetTemporary()
-	//oBrowseUp:SetSeek(.T.,aSeek) //Habilita a utilização da pesquisa de registros no Browse
-	//oBrowseUp:SetFilterDefault("") //Indica o filtro padrão do Browse
-	//oBrowseUp:SetFieldFilter(aFieFilter)
-	oBrowseUp:SetProfileID( '1' )
-	//oBrowseUp:DisableReport()
-	oBrowseUp:DisableDetails()
+		oBrowseUp:SetProfileID( '1' )
+		oBrowseUp:DisableDetails()	
+		oBrowseUp:Activate()
 
-	/*aAdd(afields    ,{"Filial"    		,"Filial"	     ,"C"  ,010	,0 ,"@!" })
-	aAdd(afields    ,{"Picking"    		,"Picking"	     ,"C"  ,010	,0 ,"@!" })
-	aAdd(afields    ,{"Sequencia"  		,"Sequencia"	 ,"C"  ,010	,0 ,"@!" })
-	aAdd(afields    ,{"Grupo"		    ,"Grupo"	     ,"C"  ,010	,0 ,"@!" })
-	aAdd(afields    ,{"Codigo"  		,"Codigo"        ,"C"  ,010	,0 ,"@!" })
-	aAdd(afields    ,{"Orcamento"  		,"Orcamento"	 ,"C"  ,010	,0 ,"@!" })
-	aAdd(afields    ,{"Quantidde"  		,"Quantidde"	 ,"N"  ,015	,5 ,"@E 9,999,999.99999" })
-	aAdd(afields    ,{"Valor_Peca"  	,"Valor_Peca"	 ,"N"  ,015	,5 ,"@E 9,999,999.99999" })
-	aAdd(afields    ,{"Valor_Tota"		,"Valor_Tota"	 ,"N"  ,040	,5 ,"@E 9,999,999.99999" })*/
+		//-- Lado Esquerdo
+		oBrowseLeft:= FWMBrowse():New()
+		oBrowseLeft:SetOwner( oPanelLeft )
+		oBrowseLeft:SetDescription("Itens")
+		oBrowseLeft:SetMenuDef( '' )
 
-	//oBrowseUp:SetFields(afields)
-	
-	oBrowseUp:Activate()
+		If !_lConsultaExt //pec044
+			oBrowseLeft:DisableReport()
+		Endif	
 
-	//-- Lado Esquerdo
-	oBrowseLeft:= FWMBrowse():New()
-	oBrowseLeft:SetOwner( oPanelLeft )
-	oBrowseLeft:SetDescription("Itens")
-	oBrowseLeft:SetMenuDef( '' )
-	If !_lConsultaExt //pec044
-		oBrowseLeft:DisableReport()
-	Endif	
-	oBrowseLeft:DisableDetails()
-	oBrowseLeft:SetAlias('VS3')       
-	oBrowseLeft:SetProfileID( '2' )
-	oBrowseLeft:Activate()
-	
-	//oBrowseLeft:acolumns[13]:ledit:= lEditar //Habilita a coluna Percentual Desconto como editável
-	//oBrowseLeft:acolumns[14]:ledit:= lEditar //Habilita a coluna Desconto como editável
-    //oBrowseLeft:acolumns[22]:ledit:= lEditar //Habilita a coluna TES como editável
+		oBrowseLeft:DisableDetails()
+		oBrowseLeft:SetAlias('VS3')       
+		oBrowseLeft:SetProfileID( '2' )
+		oBrowseLeft:Activate()
 
-	//-- Relacionamento entre os Paineis
-	oRelacVS3:= FWBrwRelation():New()
-	oRelacVS3:AddRelation( oBrowseUp , oBrowseLeft , 	{;
-														{"VS3_FILIAL", 'xFilial("VS3")'},;
-														{"VS3_XPICKI","ZK_XPICKI"};
-														}	)
-	oRelacVS3:Activate()
+		//-- Relacionamento entre os Paineis
+		oRelacVS3:= FWBrwRelation():New()
+		oRelacVS3:AddRelation( oBrowseUp , oBrowseLeft , 	{;
+															{"VS3_FILIAL", 'xFilial("VS3")'},;
+															{"VS3_XPICKI","ZK_XPICKI"};
+															}	)
+		oRelacVS3:Activate()
 
-	oBrowseUp:Refresh()
-	oBrowseLeft:Refresh()
+		oBrowseUp:Refresh()
+		oBrowseLeft:Refresh()
 
-	/*oRelacZA5:= FWBrwRelation():New()
-	oRelacZA5:AddRelation( oBrowseLeft, oBrowseRight, 	{;
-														{"D0S_FILIAL",'xFilial("D0S")'},;
-														{"D0S_IDUNIT","D0R_IDUNIT"};
-														}	)
-	oRelacZA5:Activate()*/
-
-//oTimer := TTimer():New(8000, {|| aPedidos := MontaQ(2) }, oDlgPeds )
-//oTimer:Activate()
 	Activate MsDialog oDlg Center
 Return
 
@@ -223,10 +167,10 @@ Retorna Filtro para fwmbrowse  PEC044
 @version 2.0
 /*/
 Static Function ZPECF13FIT(_cFilPicking, _cPicking)
-Local _cFiltro := ""
-	_cFiltro  +=  " ZK_FILIAL = '"+_cFilPicking+"'"			+ CRLF
-	_cFiltro  +=  "	AND ZK_XPICKI = '" + _cPicking + "' " 	+ CRLF 
- 	_cFiltro  +=  "	AND D_E_L_E_T_ = ' ' " 					+ CRLF
+	Local _cFiltro := ""
+		  _cFiltro +=  " ZK_FILIAL = '"+_cFilPicking+"'"			+ CRLF
+		  _cFiltro +=  "	AND ZK_XPICKI = '" + _cPicking + "' " 	+ CRLF 
+		  _cFiltro +=  "	AND D_E_L_E_T_ = ' ' " 					+ CRLF
 Return _cFiltro
 
 
@@ -1313,142 +1257,133 @@ EndIf
 @history   	Emissão de NF agrupada    
 /*/
 Static Function EmitDoc(cZK_XPICKI)
-Local _cCliente 	:= " "
-Local _cLoja    	:= " "
-//Local _cQuery   	:= " "
-Local _cQuerup  	:= " "
-//Local _cQuerp   	:= " "
-Local _cDoc     	:= " "
-Local _cSerie   	:= " "
-Local _cTipPag		:= " "
-Local _cPedido		:= " "
 
-//Local cSeqSZK   := " "
-Local _aIntCab  	:= {}
-Local _aIntIte  	:= {}
-Local _aTotais  	:= {}
-Local _aPesos   	:= {}
-//Local aOrcs     := {}
-Local nCntFor   	:= 0 
-Local nValpec   	:= 0
-Local nPesol    	:= 0
-Local nPesob    	:= 0
-Local nPesos    	:= 0
-Local cAliasVEC 	:= GetNextAlias()
-Local cAliasVS3 	:= GetNextAlias()
-Local _cAliasPesq 	:= GetNextAlias()
-Local _cAliasNF		:= GetNextAlias()
+	Local   _cCliente 	     := " "
+	Local   _cLoja    	     := " "
+	Local   _cQuerup  	     := " "
+	Local   _cDoc     	     := " "
+	Local   _cSerie   	     := " "
+	Local   _cTipPag		 := " "
+	Local   _cPedido		 := " "
+	Local   _aIntCab  	     := {}
+	Local   _aIntIte  	     := {}
+	Local   _aTotais  	     := {}
+	Local   _aPesos   	     := {}
+	Local   nCntFor   	     := 0 
+	Local   nValpec   	     := 0
+	Local   nPesol    	     := 0
+	Local   nPesob    	     := 0
+	Local   nPesos    	     := 0
+	Local   _cStatus		 := "F"
+	Local   _nRegSZK		 := SZK->(Recno())
+	Local   _cUsuario		 := AllTrim(SuperGetMV("CMV_WSR015",,"RG LOG")) 
+	Local   _cChave   	     := "ZPEC013FAT"
+	Local   _lControla	     := SuperGetMV("CMV_PEC023", .F., .T.)   //Parâmetro para indicar se controlara o bloqueio de faturamento por outro usuario
+	Local   _cMarca   	     := ""
+	Local   _aRegVS1         := 0
+	Local   _nPos            := 0
+	Local   _nTentativas     := 0
+	Local   _cMens           := " "
+	Local   _cLike		     := "PEDIDO: " + cZK_XPICKI
+	Local   _cDtEpi		     := " "
+	Local   _cFilAtVS3	     := FWxFilial("VS3")
+	Local   _cFilAtVS1	     := FWxFilial("VS1")
+	Local   _cFilAtVEC 	     := FWxFilial("VEC")
+	Local   _cTabVEC         := RetSqlName("VEC")
+	Local   _cTabVS3         := RetSqlName("VS3")
 
-Local _cStatus		:= "F"
-Local _nRegSZK		:= SZK->(Recno())
-//Local _nRegvs3		:= VS3->(Recno())
-Local _cUsuario		:= AllTrim(SuperGetMV( "CMV_WSR015"  ,,"RG LOG" )) 
-Local _cChave   	:= "ZPEC013FAT"
-Local _lControla	:= SuperGetMV( "CMV_PEC023"  ,,.T. )   //Parâmetro para indicar se controlara o bloqueio de faturamento por outro usuario
-Local _cMarca   	:= ""
-Local _aRegVS1
-Local _nPos
-Local _nTentativas
-Local _cMens
-Local _cLike		:= "PEDIDO: "+cZK_XPICKI
-Local _cDtEpi		:= " "
+	Private cAliasVEC 	     := GetNextAlias()
+	Private cAliasVS3 	     := GetNextAlias()
+	Private _cAliasPesq      := GetNextAlias()
+	Private _cAliasNF		 := GetNextAlias()
+	Private nImprRoman 		 := 0
+	Private aHeaderP  		 := {}
+	Private _aVarVS3		 := {}
+	Private aOrcs			 := {}
+	Private _lPrcZPECF013 	 := .F.   //indica que processaraa fatura caso de um cancelamento na tela inicial não tem como saber a informação de processado sera colocada no PE OX004APV
+	Private _aReservaCAOA    := {}	// Variavel utilizada no PE OX001RES
 
-//Local _Tipo         := " "
-
-//Private TRBNF   //:= GetNextAlias()
-Private aHeaderP  		:= {}
-Private nImprRoman 		:= 0
-Private _aVarVS3		:= {}
-Private aOrcs			:= {}
-Private _lPrcZPECF013 	:= .F.   //indica que processaraa fatura caso de um cancelamento na tela inicial não tem como saber a informação de processado sera colocada no PE OX004APV
-
-Public nDesconto     := 0 
-Public nRegistro     := 0
-Public _Tipo         := ""
-
-/*
-//Verifica se existe o paramentro 2 da pergunta 
-If ( SX1->( DbSeek( PadR(cPerg , Len(SX1->X1_GRUPO) ) + "02" ) ) )
-	Pergunte(cPerg,.f.)
-	nImprRoman := MV_PAR02
-EndIf
-
-//
-CriaSX1()
-//
-
-Pergunte(cPerg,.T.) 
-*/
-Begin Sequence
-
-	If !LockByName(_cChave + cZK_XPICKI,.T.,.T.)  		
-			MsgInfo("Picking já esta em processo de faturamento, realize o faturamento de outro picking","Atenção") 
-			UnLockByName(_cChave + _cMarca,.T.,.T.)
-			Break
-	EndIf
+	Public  nDesconto        := 0 
+	Public  nRegistro        := 0
+	Public  _Tipo            := ""
 
 	If SZK->ZK_STATUS == "C"
-   		MSGINFO( "Picking Cancelado !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
+		MSGINFO( "Picking Cancelado !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
 		_lControla := .F.  //para não retirar controle ainda não acessou o mesmo
-		Break
+		Return
 	Endif	
 
 	If SZK->ZK_STATUS == "F"
-   		MSGINFO( "Já possui indicação de nota fiscal, não pode ser alterado !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
+		MSGINFO( "Já possui indicação de nota fiscal, não pode ser alterado !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
 		_lControla := .F.  //para não retirar controle ainda não acessou o mesmo
-		Break
+		Return
 	Endif	
 
 	If SZK->ZK_STATUS == "B"
-   		MSGINFO( "Picking Bloqueado !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
+		MSGINFO( "Picking Bloqueado !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
 		_lControla := .F.  //para não retirar controle ainda não acessou o mesmo
-		Break
+		Return
 	Endif	
-	//GAP002 DAC 28/03/2023
+
 	If SZK->ZK_STATUS == "D"
-   		MSGINFO( "Picking com Divergência WIS !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
+		MSGINFO( "Picking com Divergência WIS !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
 		_lControla := .F.  //para não retirar controle ainda não acessou o mesmo
-		Break
+		Return
 	Endif	
 
 	If !Empty(SZK->ZK_NF)
-   		MSGINFO( "Já possui nota fiscal, não pode ser alterado !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
+		MSGINFO( "Já possui nota fiscal, não pode ser alterado !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
 		_lControla := .F.  //para não retirar controle ainda não acessou o mesmo
-		Break
+		Return
 	Endif	
 
 	If !Empty(SZK->ZK_NF) 
-   		MSGINFO( "Picking ja possui Nota Fical !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
+		MSGINFO( "Picking ja possui Nota Fical !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
 		_lControla := .F.  //para não retirar controle ainda não acessou o mesmo
-		Break
+		Return
 	Endif	
 
 	If Empty(SZK->ZK_STREG) .or. AllTrim(SZK->ZK_USURECP) <> _cUsuario
-   		MSGINFO( "Ainda não foi realizada a Separação pela Logistica, não podendo ser faturado !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
+		MSGINFO( "Ainda não foi realizada a Separação pela Logistica, não podendo ser faturado !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
 		_lControla := .F.  //para não retirar controle ainda não acessou o mesmo
-		Break
+		Return
 	endIF
-	
+
+	If !LockByName(_cChave + cZK_XPICKI, .T., .T.)  		
+		MsgInfo("Picking já esta em processo de faturamento, realize o faturamento de outro picking","Atenção") 
+		UnLockByName(_cChave + _cMarca, .T., .T.)
+		Return
+	EndIf
+
 	//Verifica o tipo de pedido
 	_Tipo := U_zTpPed( VS1->VS1_XTPPED )
 
-	aAdd(_aIntCab, 	{"NUMERO"        , "C" , 60 , "@!"               }) // Número  ORÇAMENTO
-	aAdd(_aIntCab, 	{"TIPO"          , "C" , 60 , "@!"               }) // Tipo          "
-	aAdd(_aIntCab, 	{"DATA ABERTURA" , "D" , 50 , "@D"               }) // Data Abertura
-	aAdd(_aIntCab, 	{"VALOR TOTAL"   , "N" , 55 , "@E 999,999,999.99"}) // Valor Total
-	aAdd(_aTotais,	{"TOTAL GERAL",0,0})       // TOTAL GERAL
-	aAdd(_aTotais,	{"TOTAL SELECIONADO",0,0}) // TOTAL SELECIONADO
-
+	aAdd(_aIntCab, {"NUMERO"        , "C" , 60 , "@!"               }) // Número  ORÇAMENTO
+	aAdd(_aIntCab, {"TIPO"          , "C" , 60 , "@!"               }) // Tipo          "
+	aAdd(_aIntCab, {"DATA ABERTURA" , "D" , 50 , "@D"               }) // Data Abertura
+	aAdd(_aIntCab, {"VALOR TOTAL"   , "N" , 55 , "@E 999,999,999.99"}) // Valor Total
+	
+	aAdd(_aTotais, {"TOTAL GERAL"      , 0, 0}) // TOTAL GERAL
+	aAdd(_aTotais, {"TOTAL SELECIONADO", 0, 0}) // TOTAL SELECIONADO
 
 	BeginSql Alias _cAliasPesq
-		SELECT 	VS1_CLIFAT,VS1_LOJA,VS1_NCLIFT,VS1_NUMORC,VS1_TIPORC,VS1_DATORC, VS1_XMARCA
-  		FROM %table:VS1% VS1
-   		WHERE 	VS1.VS1_FILIAL  	= %XFilial:VS1%
-			AND VS1.VS1_XPICKI  	= %Exp:cZK_XPICKI%
-			AND VS1.VS1_TIPORC 		= '1' 
-			AND VS1.VS1_STATUS  	= %Exp:_cStatus%
-			AND VS1.VS1_NUMNFI		= ' '
-		  	AND VS1.%notDel%		  
+		SELECT 	
+			  VS1.VS1_CLIFAT
+			, VS1.VS1_LOJA
+			, VS1.VS1_NCLIFT
+			, VS1.VS1_NUMORC
+			, VS1.VS1_TIPORC
+			, VS1.VS1_DATORC
+			, VS1.VS1_XMARCA
+		FROM 
+			%table:VS1% VS1
+		WHERE 	
+				VS1.VS1_FILIAL = %XFilial:VS1%
+			AND VS1.VS1_XPICKI = %Exp:cZK_XPICKI%
+			AND VS1.VS1_TIPORC = '1' 
+			AND VS1.VS1_STATUS = %Exp:_cStatus%
+			AND VS1.VS1_NUMNFI = ' '
+			AND VS1.%notDel%		  
 	EndSql      
 
 	If (_cAliasPesq)->(Eof()) 
@@ -1457,32 +1392,38 @@ Begin Sequence
 		Break
 	EndIf	
 
-	aAdd(_aPesos,{"PESO LIQUIDO",0,0})                     
-	aAdd(_aPesos,{"PESO BRUTO  ",0,0})                     
-	aAdd(_aPesos,{"PESO CUBADO ",0,0})
+	aAdd(_aPesos,{"PESO LIQUIDO", 0, 0})
+	aAdd(_aPesos,{"PESO BRUTO  ", 0, 0})
+	aAdd(_aPesos,{"PESO CUBADO ", 0, 0})
+
+	VS3->(DBSetOrder(1))
 
 	While (_cAliasPesq)->(!Eof())
-    	nValpec 	:= 0
-		VS3->(dbSetOrder(1))
+		nValpec 	:= 0
 
-		If VS3->(dbSeek(xFilial("VS3")+(_cAliasPesq)->VS1_NUMORC))   //+cSequen
-       	 	Do While (VS3->(!EOF()) .AND. VS3->VS3_NUMORC == (_cAliasPesq)->VS1_NUMORC)
-	        	nValpec += VS3->VS3_VALPEC
+		If VS3->(DBSeek(_cFilAtVS3 + (_cAliasPesq)->VS1_NUMORC))
+			While (VS3->(!Eof());
+					.AND. VS3->VS3_FILIAL == _cFilAtVS3 ;
+					.AND. VS3->VS3_NUMORC == (_cAliasPesq)->VS1_NUMORC)
+				
+				nValpec += VS3->VS3_VALPEC
 
-	        	VS3->(dbSkip())
-			EndDo
+				VS3->(dbSkip())
+			End
 		EndIf
 
-		aAdd(	_aIntIte,{;
-				         	(_cAliasPesq)->VS1_NUMORC,;
-				         	(_cAliasPesq)->VS1_TIPORC,;
-				            StoD((_cAliasPesq)->VS1_DATORC),;
-				            STR(nValpec) ;
-						})      
+		aAdd(_aIntIte, {;
+							(_cAliasPesq)->VS1_NUMORC      ,;
+							(_cAliasPesq)->VS1_TIPORC      ,;
+							StoD((_cAliasPesq)->VS1_DATORC),;
+							STR(nValpec)                    ;
+						};
+		)      
 
- 		_aTotais[1,2] ++
+		_aTotais[1,2]++
 		_aTotais[1,3] := STR(nValpec)
-    	_aPesos[1,3]  += nPesol
+	
+		_aPesos[1,3]  += nPesol
 		_aPesos[2,3]  += nPesob
 		_aPesos[3,3]  += nPesos
 
@@ -1490,20 +1431,17 @@ Begin Sequence
 		If !Empty((_cAliasPesq)->VS1_XMARCA)
 			_cMarca := (_cAliasPesq)->VS1_XMARCA
 		EndIF	
-   		(_cAliasPesq)->(dbSkip())
-
-	EnDDo
+		
+		(_cAliasPesq)->(dbSkip())
+	End
 
 	//implementado marca para controlar faturamento caso esteja faturando esta marca não permitir que outro usuário fature DAC 01/06/2022
 	//Garantir que o processamento seja unico
 	If _lControla
-
 		If !LockByName(_cChave + _cMarca,.T.,.T.)  
-
 			_lControla := .F.
-			
-			For _nTentativas := 1 To 30
 				
+			For _nTentativas := 1 To 30
 				If _nTentativas == 5 .Or. _nTentativas == 15
 					MsAguarde({|| Sleep(10000) }, "Meu Fatura.", "Aguarde... em instantes o faturamento será concluido.")	
 				EndIf
@@ -1520,15 +1458,14 @@ Begin Sequence
 			EndIf
 
 		EndIf
-
 	EndIf	
+
 	SZK->(DbGoto(_nRegSZK))
-	
+		
 	//Para evitar que fature o mesmo pedido duas vezes, valido novamente se existe Documento de saida após a liberação do semaforo 
-	
 	If !Empty(SZK->ZK_NF) 
-   		MSGINFO( "Picking ja Faturado por outro Usuario, NF:" + SZK->ZK_NF + " !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
-		Break
+		MSGINFO( "Picking ja Faturado por outro Usuario, NF:" + SZK->ZK_NF + " !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
+		Return
 	Endif
 
 	For nCntFor := 1 to Len(_aIntIte)
@@ -1537,345 +1474,387 @@ Begin Sequence
 
 	if Len(aOrcs) <= 0
 		MsgInfo("Nenhum orçamentos selecionado para agrupar","Atenção") 
-		Break
+		Return
 	EndIf 
 
-	_aVarVS3 := Aclone(aOrcs)  //guardando dados esta processando somente um orçamento apesar de mandar mais de um DAC 17/02/2022
+	_aVarVS3   := Aclone(aOrcs)  //guardando dados esta processando somente um orçamento apesar de mandar mais de um DAC 17/02/2022
 	nVerParFat := 2
-	
-	//Atualiza TES Inteligente
-	if !(U_ZPECREGFI(cZK_XPICKI)) //cZK_XPICKI _cPedido
-		if !MsgYesNo("Erro na atualização da TES INTELIGENTE no Picking: " + cZK_XPICKI + " Deseja Faturar assim mesmo?")
-			lRet = .F.
-			Break
+
+	Begin Transaction	
+		//Atualiza TES Inteligente
+		if !(U_ZPECREGFI(cZK_XPICKI)) //cZK_XPICKI _cPedido
+			if !MsgYesNo("Erro na atualização da TES INTELIGENTE no Picking: " + cZK_XPICKI + " Deseja Faturar assim mesmo?")
+				lRet = .F.
+				DisarmTransaction()
+				Break
+			EndIf
 		EndIf
-	EndIf
 
-	//Bloqueio de Faturamento duplicado
-	_cDtEpi := VS1->VS1_XDTEPI
-	
-	BeginSql Alias _cAliasNF
-	
-		SELECT DISTINCT	F2_FILIAL, F2_DOC, F2_SERIE, F2_CLIENTE, F2_LOJA, D2_PEDIDO 
-  		FROM %table:SD2% SD2
-		INNER JOIN %table:SF2% SF2
-			ON SF2.%notDel%
-			AND SF2.F2_FILIAL = SD2.D2_FILIAL
-			AND SF2.F2_EMISSAO >= %exp:_cDtEpi%
-			AND SF2.F2_MENNOTA LIKE %exp:_cLike%
-		WHERE SD2.%notDel%	
-			AND SD2.D2_FILIAL  	= %XFilial:SD2%
-		  	AND SD2.D2_DOC = SF2.F2_DOC
-			AND SD2.D2_SERIE = SF2.F2_SERIE	  
-	
-	EndSql
+		//Bloqueio de Faturamento duplicado
+		_cDtEpi := VS1->VS1_XDTEPI
+		
+		BeginSql Alias _cAliasNF
+			SELECT DISTINCT	
+				  SF2.F2_FILIAL
+				, SF2.F2_DOC
+				, SF2.F2_SERIE
+				, SF2.F2_CLIENTE
+				, SF2.F2_LOJA
+				, SF2.D2_PEDIDO 
+			FROM 
+				%table:SD2% SD2
+				INNER JOIN %table:SF2% SF2
+					ON  SD2.D2_FILIAL  = SF2.F2_FILIAL
+					AND SD2.D2_DOC     = SF2.F2_DOC
+					AND SD2.D2_SERIE   = SF2.F2_SERIE	  
+					AND SD2.D2_CLIENTE = SF2.F2_CLIENTE
+					AND SD2.D2_LOJA    = SF2.F2_LOJA
+					AND SD2.%notDel%	
+			WHERE 
+					SF2.%notDel%
+				AND SF2.F2_FILIAL  =    %XFilial:SD2%
+				AND SF2.F2_EMISSAO >=   %exp:_cDtEpi%
+				AND SF2.F2_MENNOTA LIKE %exp:_cLike%
+		EndSql
 
-	If !Empty((_cAliasNF)->F2_DOC)
-	
-		MsgInfo("Já existe NF "+(_cAliasNF)->F2_DOC+" Serie: "+(_cAliasNF)->F2_SERIE+" emitida para o Picking "+cZK_XPICKI+" !","Atenção") 
-	
-		_cDoc     	:= (_cAliasNF)->F2_DOC
-        _cSerie   	:= (_cAliasNF)->F2_SERIE
-		_cCliente 	:= (_cAliasNF)->F2_CLIENTE
-        _cLoja    	:= (_cAliasNF)->F2_LOJA
-		_cTipPag	:= VS1->VS1_FORPAG
-		_cPedido	:= (_cAliasNF)->D2_PEDIDO
-		_lTransf	:= .T.
-		_lReserva   := .T.
+		If !Empty((_cAliasNF)->F2_DOC)
+		
+			MsgInfo("Já existe NF " + (_cAliasNF)->F2_DOC + " Serie: " + (_cAliasNF)->F2_SERIE + " emitida para o Picking " + cZK_XPICKI + " !","Atenção") 
+		
+			_cDoc     	:= (_cAliasNF)->F2_DOC
+			_cSerie   	:= (_cAliasNF)->F2_SERIE
+			_cCliente 	:= (_cAliasNF)->F2_CLIENTE
+			_cLoja    	:= (_cAliasNF)->F2_LOJA
+			_cTipPag	:= VS1->VS1_FORPAG
+			_cPedido	:= (_cAliasNF)->D2_PEDIDO
+			_lTransf	:= .T.
+			_lReserva   := .T.
+			
+			VS3->(DBsetOrder(1))
 
-		//For Next da desreserva 
-		For nCntFor := 1 to Len(aOrcs)
-			//retirar reserva 
-			If _lReserva
-				aResDel		:= {}
-				_aVS3Reg	:= {}
-				VS3->(DbsetOrder(1))
-	
-				If VS3->(MsSeek(XFilial("VS3")+aOrcs[nCntFor]))
-					While VS3->(!Eof()) .and.  VS3->VS3_FILIAL == XFilial("VS3") .and. VS3->VS3_NUMORC == aOrcs[nCntFor]
-						If !Empty(VS3->VS3_DOCSDB) //VS3->VS3_RESERV == "1"
+			//For Next da desreserva 
+			For nCntFor := 1 to Len(aOrcs)
+				//retirar reserva 
+				If _lReserva
+					aResDel		:= {}
+					_aVS3Reg	:= {}
+		
+					VS3->(MsSeek(_cFilAtVS3 + aOrcs[nCntFor]))
+					While VS3->(!Eof());
+						.AND. VS3->VS3_FILIAL == _cFilAtVS3;
+						.AND. VS3->VS3_NUMORC == aOrcs[nCntFor]
+
+						If !Empty(VS3->VS3_DOCSDB)
 							aAdd(aResDel,VS3->VS3_SEQUEN)
 							AAdd(_aVS3Reg, VS3->(Recno()))
 						EndIf	
+						
 						VS3->(DbSkip())
-					EndDo
-				Endif	
-				//retirar a reserva
-				If Len(aResDel) > 0
-	
-					Private _aReservaCAOA := {aOrcs[nCntFor],.F.,_aVS3Reg}	// Variavel utilizada no PE OX001RES
-					_cDocto := OX001RESITE(aOrcs[nCntFor], .F., aResDel)
-					//Alterado para utilizar reserva CAOA - DAC 16/08/2022
-					//_cDocto := U_XRESCAOAPEC(_cNumOrc, .F., aResDel)
-					If Empty(_cDocto) .or. _cDocto == "NA"
-						Msginfo("Não foi localizado reservas para retirar !")
-						_lRet := .F. 
-						Break
+					End
+
+					//retirar a reserva
+					If Len(aResDel) > 0
+						_aReservaCAOA := {aOrcs[nCntFor],.F.,_aVS3Reg}	// Variavel utilizada no PE OX001RES
+						_cDocto       := OX001RESITE(aOrcs[nCntFor], .F., aResDel)
+						//Alterado para utilizar reserva CAOA - DAC 16/08/2022
+						If Empty(_cDocto) .or. _cDocto == "NA"
+							Msginfo("Não foi localizado reservas para retirar !")
+							_lRet := .F. 
+							fEndProc()
+							Return
+						Else
+							//Msginfo("Reserva retirada com o numero do docto "+_cDocto+" !")
+							//Fazer transferencia Padrão
+							If _lTransf
+								//Reverte Fase do Orçamento
+								If !VS1->(OXI001REVF(aOrcs[nCntFor], "X" ))
+									Msginfo( "Não foi possivel reverter Status do orçamento !")
+									_lRet := .F.
+									DisarmTransaction()
+									Break
+								EndIf
+							EndIf	
+						EndIf
 					Else
-						//Msginfo("Reserva retirada com o numero do docto "+_cDocto+" !")
-						//Fazer transferencia Padrão
-						If _lTransf
-							//Reverte Fase do Orçamento
-							If !VS1->(OXI001REVF(aOrcs[nCntFor], "X" ))
-								Msginfo( "Não foi possivel reverter Status do orçamento !")
-								_lRet := .F.
-								Break
-							Else
-								//Msginfo("Realizado Transferência para reversão do orçamento !")
-							EndIf
-						EndIf	
+						Msginfo("Não existe reservas para retirar de acordo com VS3_DOCSDB !")
 					EndIf
-				Else
-					Msginfo("Não existe reservas para retirar de acordo com VS3_DOCSDB !")
-				EndIf
-			Endif
-		Next
-		_lPrcZPECF013 := .T.
-	Else
+				Endif
+			Next
+			_lPrcZPECF013 := .T.
+		Else
+			OFIXX004("VS1",3,aOrcs) 
 
-		
-		OFIXX004("VS1",3,aOrcs) 
-
-		//Retorno o percentual de desconto zerado acima
-		If nDesconto > 0 
-		   SA1->(DBGoTO(nRegistro))
- 		   RecLock("SA1",.F.)
-		   SA1->A1_DESC := 	nDesconto
-		   SA1->(MsUnlock())
-           nDesconto := 0
-		   nRegistro := 0
-    EndIf
-	Endif
-	
-	//indica que processaraa fatura caso de um cancelamento na tela inicial não tem como saber a informação de processado sera colocada no PE OX004APV
-	//DAC 20/02/2022
-	
-	If !_lPrcZPECF013
-		MsgInfo("Processo Cancelado !","Atenção") 
-		Break
-	EndIf
-	
-	lAchou := .f.
-	//DAC 16/02/2022
-	//Verifico se por algum problema não alterou os orçamentos enviados estava 
-	//faturando somente um orçamento os demais não faturava e retornava aorcs somente com o faturado
-
-	If Len(aOrcs) <> Len(_aVarVS3)
-		aOrcs := Aclone(_aVarVS3)
-	Endif	
-	
-	_aRegVS1 := {}
-	
-	For nCntFor := 1 to Len(aOrcs)
-	
-		dbSelectArea("VS1")
-		VS1->(dbSetOrder(1))
-		VS1->(dbSeek(xFilial("VS1")+aOrcs[nCntFor]))
-	
-		If VS1->VS1_STATUS == "X" .and. Empty(_cDoc)  // Orcamento Faturado, como as informações se repetem somente pego uma vez    
-			//Gravacao do Doc de Saida       
-   	     	_cDoc     	:= VS1->VS1_NUMNFI
-        	_cSerie   	:= VS1->VS1_SERNFI
-			_cCliente 	:= VS1->VS1_CLIFAT
-        	_cLoja    	:= VS1->VS1_LOJA
-			_cTipPag	:= VS1->VS1_FORPAG
-			_cPedido	:= VS1->VS1_NUMPED
-		EndIf
-		Aadd(_aRegVS1,VS1->(Recno()))
-	
-	Next  //interrompendo aqui pois como esta com problema de não processar multiplos orçamentos não ira ver todos somente achara em um orçamento DAC 17/02/2022
-	
-	//Caso o nr do documento esteja em branco não conseguiu faturar por algum erro
-	If Empty(_cDoc)
-		MsgInfo("Não existe numero de documento gerado para o(s) Orçamento(s) !","Atenção") 
-		Break
-	EndIf
-
-	For _nPos := 1 To Len(_aRegVS1)
-	
-		VS1->(DbGoto(_aRegVS1[_nPos])) //_nPos	
-		_cNumOrc	:= VS1->VS1_NUMORC
-		_cMens		:= ""
-			//dbSelectArea("SM0")
-		VS1->(RecLock("VS1",.F.))
-			VS1->VS1_OBSAGL		:= Upper(_cMens) + CRLF + AllTrim(VS1->VS1_OBSAGL)
-			SM0->(dbSetOrder(1))
-
-			If SM0->(dbSeek(cEmpAnt + VS1->VS1_FILIAL))  //FWSM0Util():setSM0PositionBycFilAnt()
-				VS1->VS1_XCGCEM := AllTrim(SM0->M0_CGC)
+			//Retorno o percentual de desconto zerado acima
+			If nDesconto > 0 
+				SA1->(DBGoTO(nRegistro))
+				RecLock("SA1",.F.)
+				SA1->A1_DESC := nDesconto
+				SA1->(MsUnlock())
+				nDesconto := 0
+				nRegistro := 0
 			EndIf
+		Endif
+		
+		//indica que processaraa fatura caso de um cancelamento na tela inicial não tem como saber a informação de processado sera colocada no PE OX004APV
+		//DAC 20/02/2022
+		
+		If !_lPrcZPECF013
+			MsgInfo("Processo Cancelado !","Atenção") 
+			DisarmTransaction()
+			Break
+		EndIf
+		
+		lAchou := .f.
+		//DAC 16/02/2022
+		//Verifico se por algum problema não alterou os orçamentos enviados estava 
+		//faturando somente um orçamento os demais não faturava e retornava aorcs somente com o faturado
+
+		If Len(aOrcs) <> Len(_aVarVS3)
+			aOrcs := Aclone(_aVarVS3)
+		Endif	
+		
+		_aRegVS1 := {}
+
+		DBSelectArea("VS1")
+		VS1->(DBSetOrder(1))
+
+		For nCntFor := 1 to Len(aOrcs)
+			If VS1->(!MsSeek(_cFilAtVS1 + aOrcs[nCntFor]))
+				Loop
+			EndIf
+
+			If VS1->VS1_STATUS == "X" .AND. Empty(_cDoc)  // Orcamento Faturado, como as informações se repetem somente pego uma vez    
+				//Gravacao do Doc de Saida       
+				_cDoc     	:= VS1->VS1_NUMNFI
+				_cSerie   	:= VS1->VS1_SERNFI
+				_cCliente 	:= VS1->VS1_CLIFAT
+				_cLoja    	:= VS1->VS1_LOJA
+				_cTipPag	:= VS1->VS1_FORPAG
+				_cPedido	:= VS1->VS1_NUMPED
+			EndIf
+
+			aAdd(_aRegVS1,VS1->(Recno()))
+		Next  //interrompendo aqui pois como esta com problema de não processar multiplos orçamentos não ira ver todos somente achara em um orçamento DAC 17/02/2022
+		
+		//Caso o nr do documento esteja em branco não conseguiu faturar por algum erro
+		If Empty(_cDoc)
+			MsgInfo("Não existe numero de documento gerado para o(s) Orçamento(s) !","Atenção") 
+			DisarmTransaction()
+			Break
+		EndIf
+
+		SM0->(dbSetOrder(1))
+		cCNPJFil := FWArrFilAtu(cEmpAnt, cFilAnt)[18]
+
+		For _nPos := 1 To Len(_aRegVS1)
+		
+			VS1->(DBGoto(_aRegVS1[_nPos])) //_nPos	
+			_cNumOrc	:= VS1->VS1_NUMORC
+			_cMens		:= ""
+
+			VS1->(RecLock("VS1",.F.))
+			VS1->VS1_OBSAGL	:= Upper(_cMens) + CRLF + AllTrim(VS1->VS1_OBSAGL)
+			VS1->VS1_XCGCEM := AllTrim(cCNPJFil)
 			VS1->VS1_DATALT := Date()
 			VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
-			//VS1->VS1_STATUS := "X"
-			//VS1->VS1_FORPAG := _cTipPag // Gravar o VS1_FORPAG em todos os Orcamentos
 			VS1->VS1_NUMPED := _cPedido
 			VS1->VS1_NUMNFI := _cDoc
 			VS1->VS1_SERNFI := _cSerie
 		
-			if VS1->(FieldPos("VS1_STARES")) > 0 
+			If VS1->(FieldPos("VS1_STARES")) > 0 
 				VS1->VS1_STARES := "3"
-			Endif
-		
+			EndIf
+			
 			_cMens := "Orçamento Faturado com fatura nr. " +_cDoc+ " Serie " +_cSerie+ " em " +DtoC(date()) + " as " + Time() + CRLF
-			VS1->VS1_OBSAGL		:= Upper(_cMens) + CRLF + AllTrim(VS1->VS1_OBSAGL)
-			//VS1->VS1_STARES 	:= U_XRCAOVS3(_cNumOrc)  //Retorna o Status
-		VS1->(MsUnLock()) 
+			VS1->VS1_OBSAGL := Upper(_cMens) + CRLF + AllTrim(VS1->VS1_OBSAGL)
+			VS1->(MsUnLock()) 
 
-		if !lAchou
-	
-			If Select(cAliasVEC) <> 0
-				(cAliasVEC)->(DbCloseArea())
-			Endif  
-			cQuery := "SELECT VEC.R_E_C_N_O_ VECRECNO "
-			cQuery += "FROM "
-			cQuery += RetSqlName( "VEC" ) + " VEC "
-			cQuery += "WHERE "
-			cQuery += "VEC.VEC_FILIAL='"+ xFilial("VEC")+ "' AND VEC.VEC_NUMNFI = '"+_cDoc+"' AND VEC.VEC_SERNFI = '"+VS1->VS1_SERNFI+"' AND "
-			cQuery += "VEC.D_E_L_E_T_=' '"
-			dbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasVEC, .T., .T. )
-	
-			Do While ( cAliasVEC )->( !Eof() )
-				VEC->(DBGoto(( cAliasVEC )->(VECRECNO)))
-				VEC->(RecLock("VEC",.T.))
-				VEC->VEC_NUMORC := " "
-				VEC->(MsUnLock())
-				lAchou := .t.
-				( cAliasVEC )->(dbSkip())
-			Enddo
-	
-		Endif
+			If !lAchou
+				If Select(cAliasVEC) <> 0
+					(cAliasVEC)->(DbCloseArea())
+				EndIf
 
-		If Select(cAliasVS3) <> 0
-			(cAliasVS3)->(DbCloseArea())
-		Endif  
+				cQuery  := "SELECT "
+				cQuery  += "   VEC.R_E_C_N_O_ VECRECNO "
+				cQuery  += "FROM "
+				cQuery  += "   " + _cTabVEC + " VEC "
+				cQuery  += "WHERE "
+				cQuery  += "       VEC.VEC_FILIAL = '" + _cFilAtVEC      + "' "
+				cQuery  += "   AND VEC.VEC_NUMNFI = '" + _cDoc           + "' "
+				cQuery  += "   AND VEC.VEC_SERNFI = '" + VS1->VS1_SERNFI + "' "
+				cQuery  += "   AND VEC.D_E_L_E_T_=' '"
+				cQuery  := ChangeQuery(cQuery)
+				MPSysOpenQuery(cQuery, cAliasVEC)
 
-		cQuery := "SELECT VS3.VS3_GRUITE , VS3.VS3_CODITE , VS3.VS3_QTDITE , VS3.VS3_VALTOT, VS3.R_E_C_N_O_ NREGVS3 "
-		cQuery += "FROM "
-		cQuery += RetSqlName( "VS3" ) + " VS3 "
-		cQuery += "WHERE "
-		cQuery += "VS3.VS3_FILIAL='"+ xFilial("VS3")+ "' AND VS3.VS3_NUMORC = '"+_cNumOrc+"' AND "
-		cQuery += "VS3.D_E_L_E_T_=' '"
-	
-		dbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasVS3, .T., .T. )
-	
-		Do While ( cAliasVS3 )->( !Eof() )
-	
-			cQuery := "SELECT VEC.R_E_C_N_O_ VECRECNO "
-			cQuery += "FROM "
-			cQuery += RetSqlName( "VEC" ) + " VEC "
-			cQuery += "WHERE "
-			cQuery += "VEC.VEC_FILIAL='"+ xFilial("VEC")+ "' AND VEC.VEC_NUMNFI = '"+VS1->VS1_NUMNFI+"' AND VEC.VEC_SERNFI = '"+VS1->VS1_SERNFI+"' AND "
-			cQuery += "VEC.VEC_GRUITE = '"+( cAliasVS3 )->VS3_GRUITE+"' AND VEC.VEC_CODITE = '"+( cAliasVS3 )->VS3_CODITE+"' AND VEC.VEC_QTDITE = "+Alltrim(str(( cAliasVS3 )->VS3_QTDITE))+" AND "
-			cQuery += "VEC.VEC_VALVDA = "+Alltrim(str(( cAliasVS3 )->VS3_VALTOT))+" AND VEC.VEC_NUMORC = ' ' AND "
-			cQuery += "VEC.D_E_L_E_T_=' '"
-			nRecno := FM_SQL(cQuery)
+				DBSelectArea(cAliasVEC)
 		
-			If nRecno > 0
-				VEC->(DBGoto(nRecno))     
-				VEC->(RecLock("VEC",.T.))
-				VEC->VEC_NUMORC := VS1->VS1_NUMORC
-				VEC->(MsUnLock())
-			Endif
-	
-			//implementado para gravar informações sobre reservas DAC 23/08/2022
-			VS3->(DbGoto(( cAliasVS3 )->NREGVS3))
-			VS3->(RecLock("VS3",.F.))
-			VS3->VS3_RESERV := "0"
-			VS3->VS3_QTDRES	:= 0
-			//não limpar
-			//VS3->VS3_DOCSDB
-			VS3->(MsUnlock())
-			( cAliasVS3 )->(dbSkip())
-	
-		Enddo
+				While (cAliasVEC)->(!Eof())
+					VEC->(DBGoto((cAliasVEC)->(VECRECNO)))
+					VEC->(RecLock("VEC",.T.))
+					VEC->VEC_NUMORC := " "
+					VEC->(MsUnLock())
 
-		dbSelectArea("VS1")
-		OX001CEV("F",VS1->VS1_NUMORC,VS1->VS1_TIPORC) // Gerar CEV na Finalizacao do Orcamento ( Pos-Venda )
-		UnlockByName( 'OFIXX001_' + VS1->VS1_NUMORC , .T., .F. ) // Destravar os ORCAMENTOS
-	Next
-	
-	nPesol 	:= 0
-	nPesob  := 0
-	nPesos 	:= 0
-	_cQuerup :=" "
-	//Implementado status DAC 05/07/2022
-	
-	If SZK->(FieldPos("ZK_STATUS")) > 0   //N=Nao Envidado;E=Enviado;F=Faturado;C=Cancelado
-		_cQuerup := " UPDATE " + RetSqlName("SZK") + " SZK " + " SET SZK.ZK_NF='" + _cDoc + "' , SZK.ZK_SERIE='" + _cSerie +"' , SZK.ZK_STATUS='F' "
-	Else
-		_cQuerup := " UPDATE " + RetSqlName("SZK") + " SZK " + " SET SZK.ZK_NF='" + _cDoc + "' , SZK.ZK_SERIE='" + _cSerie +"'"
-	EndIf
-	
-	_cQuerup += " WHERE ZK_XPICKI = '"+cZK_XPICKI+"' AND ZK_FILIAL='" + xfilial("SZK") + "'"
-	TcSqlExec(_cQuerup)
-	
-	//Fecho pois esta aberto
-	(_cAliasPesq)->(DbCloseArea())
-	BeginSql Alias _cAliasPesq
-	
-		SELECT SUM(ZK_PLIQUI) PLIQUI, SUM(ZK_PBRUTO) PBRUTO, SUM(ZK_XPESOC) XPESOC 
-       		FROM %table:SZK% SZK
-       		WHERE 	SZK.ZK_FILIAL  	= %XFilial:SZK%
-				AND SZK.ZK_XPICKI  	= %Exp:cZK_XPICKI%
-			  	AND SZK.%notDel%		  
-	EndSql      
-	
-	If (_cAliasPesq)->(!Eof()) 	
-		nPesol += (_cAliasPesq)->PLIQUI 
-		nPesob += (_cAliasPesq)->PBRUTO
-		nPesos += (_cAliasPesq)->XPESOC
-	EndIf
+					lAchou := .T.
+					
+					(cAliasVEC)->(DBSkip())
+				End
+			EndIf
 
+			If Select(cAliasVS3) <> 0
+				(cAliasVS3)->(DbCloseArea())
+			EndIf  
 
-	//--Ativa mais de uma area de trabalho
-	If !Empty(_cDoc)  									//pode não ter farurado
-		SF2->( DbSetOrder(1) ) 							// F2_FILIAL + F2_DOC + F2_SERIE + F2_CLIENTE + F2_LOJA  
-		SD2->( DbSetOrder(3) ) 							// D2_FILIAL + D2_DOC + D2_SERIE + D2_CLIENTE + D2_LOJA + D2_COD + D2_ITEM
+			cQuery := "SELECT "
+			cQuery += "     VS3.VS3_GRUITE "
+			cQuery += "   , VS3.VS3_CODITE "
+			cQuery += "   , VS3.VS3_QTDITE "
+			cQuery += "   , VS3.VS3_VALTOT "
+			cQuery += "   , VS3.R_E_C_N_O_ NREGVS3 "
+			cQuery += "FROM "
+			cQuery += "   " + _cTabVS3 + " VS3 "
+			cQuery += "WHERE "
+			cQuery += "       VS3.VS3_FILIAL = '" + _cFilAtVS3 + "' "
+			cQuery += "   AND VS3.VS3_NUMORC = '" + _cNumOrc   + "' "
+			cQuery += "   AND VS3.D_E_L_E_T_=' '"
+			cQuery := ChangeQuery(cQuery)
+			MPSysOpenQuery(cQuery, cAliasVS3)		
+
+			DBSelectArea(cAliasVS3)
+
+			While (cAliasVS3)->(!Eof())
 		
-		If SF2->( DbSeek( xFilial("SF2") + _cDoc + _cSerie + _cCliente + _cLoja ) )
-			RecLock("SF2",.F.)
-        	SF2->F2_PLIQUI := nPesol
-        	SF2->F2_PBRUTO := nPesob
-			SF2->F2_XPESOC := nPesos
-			SF2->(MsUnlock())
+				cQuery := "SELECT "
+				cQuery += "   VEC.R_E_C_N_O_ VECRECNO "
+				cQuery += "FROM "
+				cQuery += "   " + _cTabVEC + " VEC "
+				cQuery += "WHERE "
+				cQuery += "       VEC.VEC_FILIAL = '" + _cFilAtVEC                             + "' "
+				cQuery += "   AND VEC.VEC_NUMNFI = '" + VS1->VS1_NUMNFI                        + "' "
+				cQuery += "   AND VEC.VEC_SERNFI = '" + VS1->VS1_SERNFI                        + "' "
+				cQuery += "   AND VEC.VEC_GRUITE = '" + (cAliasVS3)->VS3_GRUITE                + "' "
+				cQuery += "   AND VEC.VEC_CODITE = '" + (cAliasVS3)->VS3_CODITE                + "' "
+				cQuery += "   AND VEC.VEC_QTDITE = " + Alltrim(str((cAliasVS3)->VS3_QTDITE))   + " "
+				cQuery += "   AND VEC.VEC_VALVDA = " + Alltrim(str(( cAliasVS3 )->VS3_VALTOT)) + " "
+				cQuery += "   AND VEC.VEC_NUMORC = ' ' "
+				cQuery += "   AND VEC.D_E_L_E_T_ = ' '"
+				nRecno := FM_SQL(cQuery)
+			
+				If nRecno > 0
+					VEC->(DBGoto(nRecno))     
+					VEC->(RecLock("VEC",.T.))
+					VEC->VEC_NUMORC := VS1->VS1_NUMORC
+					VEC->(MsUnLock())
+				Endif
+		
+				//implementado para gravar informações sobre reservas DAC 23/08/2022
+				VS3->(DBGoto(( cAliasVS3 )->NREGVS3))
+
+				VS3->(RecLock("VS3",.F.))
+				VS3->VS3_RESERV := "0"
+				VS3->VS3_QTDRES	:= 0
+				VS3->(MsUnlock())
+
+				(cAliasVS3)->(dbSkip())
+			End
+
+			DBSelectArea("VS1")
+			
+			OX001CEV("F",VS1->VS1_NUMORC,VS1->VS1_TIPORC) // Gerar CEV na Finalizacao do Orcamento ( Pos-Venda )
+			
+			UnlockByName( 'OFIXX001_' + VS1->VS1_NUMORC , .T., .F. ) // Destravar os ORCAMENTOS
+		Next
+		
+		nPesol 	:= 0
+		nPesob  := 0
+		nPesos 	:= 0
+		_cQuerup :=" "
+		//Implementado status DAC 05/07/2022
+		
+		If SZK->(FieldPos("ZK_STATUS")) > 0   //N=Nao Envidado;E=Enviado;F=Faturado;C=Cancelado
+			_cQuerup := " UPDATE " + RetSqlName("SZK") + " SZK " + " SET SZK.ZK_NF='" + _cDoc + "' , SZK.ZK_SERIE='" + _cSerie +"' , SZK.ZK_STATUS='F' "
+		Else
+			_cQuerup := " UPDATE " + RetSqlName("SZK") + " SZK " + " SET SZK.ZK_NF='" + _cDoc + "' , SZK.ZK_SERIE='" + _cSerie +"'"
+		EndIf
+		
+		_cQuerup += " WHERE ZK_XPICKI = '"+cZK_XPICKI+"' AND ZK_FILIAL='" + xfilial("SZK") + "'"
+		TcSqlExec(_cQuerup)
+		
+		//Fecho pois esta aberto
+		(_cAliasPesq)->(DbCloseArea())
+		BeginSql Alias _cAliasPesq
+			SELECT 
+				  SUM(ZK_PLIQUI) PLIQUI
+				, SUM(ZK_PBRUTO) PBRUTO
+				, SUM(ZK_XPESOC) XPESOC 
+			FROM 
+				%table:SZK% SZK
+			WHERE 	
+					SZK.ZK_FILIAL = %XFilial:SZK%
+				AND SZK.ZK_XPICKI = %Exp:cZK_XPICKI%
+				AND SZK.%notDel%		  
+		EndSql      
+		
+		If (_cAliasPesq)->(!Eof()) 	
+			nPesol += (_cAliasPesq)->PLIQUI 
+			nPesob += (_cAliasPesq)->PBRUTO
+			nPesos += (_cAliasPesq)->XPESOC
 		EndIf
 
-		//--Efetua a gravação dos pesos bruto e cubado na tabela GW8 - GFE
-		U_ZGFEF001(	_cDoc, _cSerie, _cCliente, _cLoja )
-		//--Efetua a gravação do campo GW1_XTPTRA - GFE
-		U_ZGFEF003()
+		//--Ativa mais de uma area de trabalho
+		If !Empty(_cDoc)  									//pode não ter farurado
+			SF2->( DbSetOrder(1) ) 							// F2_FILIAL + F2_DOC + F2_SERIE + F2_CLIENTE + F2_LOJA  
+			SD2->( DbSetOrder(3) ) 							// D2_FILIAL + D2_DOC + D2_SERIE + D2_CLIENTE + D2_LOJA + D2_COD + D2_ITEM
+			
+			If SF2->(MsSeek(FWxFilial("SF2") + _cDoc + _cSerie + _cCliente + _cLoja))
+				RecLock("SF2",.F.)
+				SF2->F2_PLIQUI := nPesol
+				SF2->F2_PBRUTO := nPesob
+				SF2->F2_XPESOC := nPesos
+				SF2->(MsUnlock())
+			EndIf
+
+			//--Efetua a gravação dos pesos bruto e cubado na tabela GW8 - GFE
+			U_ZGFEF001(	_cDoc, _cSerie, _cCliente, _cLoja )
+
+			//--Efetua a gravação do campo GW1_XTPTRA - GFE
+			U_ZGFEF003()
+		Endif
+
+	End Transaction
+
+	fEndProc()
+
+	SZK->(dbGotop())
+	VS3->(DbGotop())
+	oBrowseLeft:SetFilterDefault(" VS3_FILIAL== '" + xFilial("VS3") + "' .And. VS3_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(xFilial("VS3"), SZK->ZK_XPICKI) )//"
+	oBrowseLeft:cOriginalFilter := " "
+	oBrowseUp:Refresh()
+	oBrowseLeft:Refresh()
+
+Return()
+
+Static Function fEndProc()
+
+	If _lControla 
+		UnLockByName(_cChave + _cMarca,.T.,.T.)
 	Endif
 
-End Sequence
+	UnLockByName(_cChave + cZK_XPICKI,.T.,.T.)
 
-If _lControla 
-	UnLockByName(_cChave + _cMarca,.T.,.T.)
-Endif
+	If Select(_cAliasPesq) <> 0
+		(_cAliasPesq)->(DbCloseArea())
+		Ferase(_cAliasPesq+GetDBExtension())
+	Endif  
 
-UnLockByName(_cChave + cZK_XPICKI,.T.,.T.)
+	If Select(cAliasVEC) <> 0
+		(cAliasVEC)->(DbCloseArea())
+		Ferase(cAliasVEC+GetDBExtension())
+	Endif  
 
-If Select(_cAliasPesq) <> 0
-	(_cAliasPesq)->(DbCloseArea())
-	Ferase(_cAliasPesq+GetDBExtension())
-Endif  
-
-If Select(cAliasVEC) <> 0
-	(cAliasVEC)->(DbCloseArea())
-	Ferase(cAliasVEC+GetDBExtension())
-Endif  
-
-If Select(cAliasVS3) <> 0
-	(cAliasVS3)->(DbCloseArea())
-	Ferase(cAliasVS3+GetDBExtension())
-Endif  
-
-//SZK->(DbGoto(_nRegSZK))
-SZK->(dbGotop())
-VS3->(DbGotop())
-oBrowseLeft:SetFilterDefault(" VS3_FILIAL== '" + xFilial("VS3") + "' .And. VS3_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(xFilial("VS3"), SZK->ZK_XPICKI) )//"
-oBrowseLeft:cOriginalFilter := " "
-oBrowseUp:Refresh()
-oBrowseLeft:Refresh()
+	If Select(cAliasVS3) <> 0
+		(cAliasVS3)->(DbCloseArea())
+		Ferase(cAliasVS3+GetDBExtension())
+	Endif
 
 Return()
 
