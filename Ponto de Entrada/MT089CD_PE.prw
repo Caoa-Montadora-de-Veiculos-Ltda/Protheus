@@ -9,7 +9,7 @@ Descricao / Objetivo:
 Doc. Origem:
 Solicitante:            
 Uso......:              
-Obs......:              
+Obs......:
 -----------------------------------------------------------------------------------------------
 Historico:	
 15/07/2022 -- Reinaldo Rabelo -- Barueri
@@ -145,15 +145,15 @@ Static Function zFBarueri()
 			bSort     := {|x,y| x[11] > y[11]} 
 		endif
 	
-		bCond   := {||(!Empty((cAliasSFM)->FM_XORIGEM) .and. AllTrim(SB1->B1_ORIGEM ) == AllTrim((cAliasSFM)->FM_XORIGEM)) .or. Empty((cAliasSFM)->FM_XORIGEM)  } 
+		bCond   := {||((!Empty((cAliasSFM)->FM_XORIGEM) .and. AllTrim(SB1->B1_ORIGEM ) == AllTrim((cAliasSFM)->FM_XORIGEM)) .or. Empty((cAliasSFM)->FM_XORIGEM)) .and. EMPTY((cAliasSFM)->FM_DESREF)  } 
 		bAddTes := {||AADD(aTes[Len(aTes)],(cAliasSFM)->FM_XORIGEM)}
 	
 		//alterado pos no ZPECFUNA chama função para atualizar fiscal		
 		If FWIsInCallStack("U_ZPECF008") .or. FWIsInCallStack("U_ZPECFUNA")  
 		
-			If Posicione('SA1' ,1 ,xFilial('SA1') + VS1->VS1_CLIFAT + VS1->VS1_LOJA ,'A1_EST' ) $ "CE|SP" .And. !(VS1->VS1_XTPPED) $ '011' .AND. lInseProtocolo
+			If Posicione('SA1' ,1 ,xFilial('SA1') + VS1->VS1_CLIFAT + VS1->VS1_LOJA ,'A1_EST' ) $ AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' )) .And. !(VS1->VS1_XTPPED) $ '011' .AND. lInseProtocolo
 	
-				bCond     := {|| (AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' ) ) == AllTrim((cAliasSFM)->FM_DESREF)  ) } 
+				bCond     := {|| AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' ) ) $ AllTrim((cAliasSFM)->FM_DESREF)  } 
 				
 				//Acrescenta compo novo a regra, esse campo devera ser acrescentdo no X2_UNICO do SFM. 
 				if cTpOper $ _cTesInt
@@ -161,26 +161,26 @@ Static Function zFBarueri()
 				else
 					bSort     := {|x,y| x[11] > y[11]} 
 				endif
-				bIRWhile:= {||.T.}
-				bAddTes := {||aAdd(aTes[Len(aTes)],AllTrim((cAliasSFM)->FM_DESREF))}//Acrescento campo a ser considerado na TES Inteligente. 
+				bIRWhile:= {||.T. }				//bIRWhile:= {||.T.}
 			
 			EndIf
+			bAddTes := {||aAdd(aTes[Len(aTes)],AllTrim((cAliasSFM)->FM_DESREF))}//Acrescento campo a ser considerado na TES Inteligente. 
 		Else
-				
-			If Posicione('SA1' ,1 ,xFilial('SA1') + M->VS1_CLIFAT + M->VS1_LOJA ,'A1_EST' ) $ "CE|SP" .And. !(M->VS1_XTPPED) $ '011' .and. lInseProtocolo
+		
+			If Posicione('SA1' ,1 ,xFilial('SA1') + M->VS1_CLIFAT + M->VS1_LOJA ,'A1_EST' ) $ AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' )) .And. !(M->VS1_XTPPED) $ '011' .and. lInseProtocolo
 	
-				bCond := {|| (AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' ) ) == AllTrim((cAliasSFM)->FM_DESREF)  ) } 
-				
+				bCond     := {|| AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' ) ) $ AllTrim((cAliasSFM)->FM_DESREF)   }
+							
 				//Acrescenta compo novo a regra, esse campo devera ser acrescentdo no X2_UNICO do SFM. 
 				if cTpOper $ _cTesInt
 					bSort     := {|x,y| x[14] > y[14]} 
 				else
 					bSort     := {|x,y| x[11] > y[11]} 
 				endif 
-				bIRWhile:= {||.T.}
-				bAddTes := {||aAdd(aTes[Len(aTes)],AllTrim((cAliasSFM)->FM_DESREF))}//Acrescento campo a ser considerado na TES Inteligente. 
-			
+				bIRWhile:= {||.T. }
+					
 			EndIf
+			bAddTes := {||aAdd(aTes[Len(aTes)],AllTrim((cAliasSFM)->FM_DESREF))}//Acrescento campo a ser considerado na TES Inteligente. 
 		EndIf
 	ElseIf cTabela == "" .And. (FWIsInCallStack("U_ZPECF010") .or. FWIsInCallStack("U_ZPECFUNA") .or. FWIsInCallStack("U_ZPECF011") .or. FWIsInCallStack("U_ZPECF013") )
 		
@@ -190,21 +190,21 @@ Static Function zFBarueri()
 			bSort     := {|x,y| x[11] > y[11]} 
 		endif
 	
-		bCond   := {||(!Empty((cAliasSFM)->FM_XORIGEM) .and. AllTrim(SB1->B1_ORIGEM) == AllTrim((cAliasSFM)->FM_XORIGEM)) .or. Empty((cAliasSFM)->FM_XORIGEM)  } 
+		bCond   := {||((!Empty((cAliasSFM)->FM_XORIGEM) .and. AllTrim(SB1->B1_ORIGEM) == AllTrim((cAliasSFM)->FM_XORIGEM)) .or. Empty((cAliasSFM)->FM_XORIGEM)) .and.  EMPTY((cAliasSFM)->FM_DESREF) } 
 		bAddTes := {||AADD(aTes[Len(aTes)],(cAliasSFM)->FM_XORIGEM)}
 		
-		If Posicione('SA1' ,1 ,xFilial('SA1') + VS1->VS1_CLIFAT + VS1->VS1_LOJA ,'A1_EST' ) $ "CE|SP" .And. !(VS1->VS1_XTPPED) $ '011' .and. lInseProtocolo
+		If Posicione('SA1' ,1 ,xFilial('SA1') + VS1->VS1_CLIFAT + VS1->VS1_LOJA ,'A1_EST' ) $ AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' )) .And. !(VS1->VS1_XTPPED) $ '011' .and. lInseProtocolo
 			
-			bCond     := {|| (AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' ) ) == AllTrim((cAliasSFM)->FM_DESREF)  ) } 
+			bCond     := {|| AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' ) ) $ AllTrim((cAliasSFM)->FM_DESREF)  }
 			//Acrescenta compo novo a regra, esse campo devera ser acrescentdo no X2_UNICO do SFM. 
 			if cTpOper $ _cTesInt
 				bSort     := {|x,y| x[14] > y[14]} 
 			else
 				bSort     := {|x,y| x[11] > y[11]} 
 			endif 
-			bIRWhile:= {||.T.}
-			bAddTes := {||aAdd(aTes[Len(aTes)],AllTrim((cAliasSFM)->FM_DESREF))}//Acrescento campo a ser considerado na TES Inteligente. 
+			bIRWhile:= {||.T.}//bIRWhile:= {||.T.}
 		EndIf
+		bAddTes := {||aAdd(aTes[Len(aTes)],AllTrim((cAliasSFM)->FM_DESREF))}//Acrescento campo a ser considerado na TES Inteligente. 
 	
 	ElseIf cTabela == "" .And. FunName() == "U_ZPECF999"
 		
@@ -214,13 +214,12 @@ Static Function zFBarueri()
 			bSort     := {|x,y| x[11] > y[11]} 
 		endif 
 	
-		bCond   := {||(!Empty((cAliasSFM)->FM_XORIGEM) .and. AllTrim(SB1->B1_ORIGEM ) == AllTrim((cAliasSFM)->FM_XORIGEM)) .or. Empty((cAliasSFM)->FM_XORIGEM)  } 
+		bCond   := {||((!Empty((cAliasSFM)->FM_XORIGEM) .and. AllTrim(SB1->B1_ORIGEM ) == AllTrim((cAliasSFM)->FM_XORIGEM)) .or. Empty((cAliasSFM)->FM_XORIGEM) ).and. EMPTY((cAliasSFM)->FM_DESREF) } 
 		bAddTes := {||AADD(aTes[Len(aTes)],(cAliasSFM)->FM_XORIGEM)}
 		
-		If Posicione('SA1' ,1 ,xFilial('SA1') + z01PECF999 + z02PECF999 ,'A1_EST' ) $ "CE|SP" .AND. !EMTPY((cAliasSFM)->FM_EST) .and. lInseProtocolo
+		If Posicione('SA1' ,1 ,xFilial('SA1') + z01PECF999 + z02PECF999 ,'A1_EST' ) $ AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' )) .AND. !EMTPY((cAliasSFM)->FM_EST) .and. lInseProtocolo
 	
-			bCond     := {|| (AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' ) ) == AllTrim((cAliasSFM)->FM_DESREF)  ) } 
-			
+			bCond     := {|| AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' ) ) $ AllTrim((cAliasSFM)->FM_DESREF) }
 			//Acrescenta compo novo a regra, esse campo devera ser acrescentdo no X2_UNICO do SFM. 
 			if cTpOper $ _cTesInt
 				bSort     := {|x,y| x[14] > y[14]} 
@@ -228,14 +227,16 @@ Static Function zFBarueri()
 				bSort     := {|x,y| x[11] > y[11]} 
 			endif
 
-			bIRWhile:= {||.T.}
-			bAddTes := {||aAdd(aTes[Len(aTes)],AllTrim((cAliasSFM)->FM_DESREF))}//Acrescento campo a ser considerado na TES Inteligente. 
+			bIRWhile:= {||.T. }//bIRWhile:= {||.T.}
 			
 		EndIf
+		bAddTes := {||aAdd(aTes[Len(aTes)],AllTrim((cAliasSFM)->FM_DESREF))}//Acrescento campo a ser considerado na TES Inteligente. 
+	
 	ElseIf cTabela == 'SC6' .or. FWIsInCallStack("U_ZGENFTSE")
-		If !Empty(cTabela) .and. (Posicione('SA1' ,1 ,xFilial('SA1') + M->C5_CLIENTE + M->C5_LOJACLI ,'A1_EST' ) $ "CE|SP" .and. lInseProtocolo) /*.And. !(M->VS1_XTPPED) $ '011' */
+	
+		If !Empty(cTabela) .and. (Posicione('SA1' ,1 ,xFilial('SA1') + M->C5_CLIENTE + M->C5_LOJACLI ,'A1_EST' ) $ AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' )).and. lInseProtocolo) /*.And. !(M->VS1_XTPPED) $ '011' */
 				
-			bCond := {|| 	(AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' ) ) == AllTrim((cAliasSFM)->FM_DESREF)  ) .and.;
+			bCond := {|| 	(AllTrim( Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT' ) ) $ AllTrim((cAliasSFM)->FM_DESREF)  ) .and.;
 							(!Empty((cAliasSFM)->FM_XORIGEM) .and. AllTrim(SB1->B1_ORIGEM ) == AllTrim((cAliasSFM)->FM_XORIGEM)) .or. Empty((cAliasSFM)->FM_XORIGEM) ; 
 					 } 
 			
@@ -247,8 +248,9 @@ Static Function zFBarueri()
 				bSort     := {|x,y| x[11] > y[11]} 
 			endif 
 			bIRWhile:= {||.T.}
+			
 		Else
-			bCond := {|| (!Empty((cAliasSFM)->FM_XORIGEM) .and. AllTrim(SB1->B1_ORIGEM ) == AllTrim((cAliasSFM)->FM_XORIGEM)) .or. Empty((cAliasSFM)->FM_XORIGEM)  } 
+			bCond := {|| ((!Empty((cAliasSFM)->FM_XORIGEM) .and. AllTrim(SB1->B1_ORIGEM ) == AllTrim((cAliasSFM)->FM_XORIGEM)) .or. Empty((cAliasSFM)->FM_XORIGEM) ) .and. EMPTY((cAliasSFM)->FM_DESREF)} 
 			
 			bAddTes := {||AADD(aTes[Len(aTes)],(cAliasSFM)->FM_XORIGEM)}//Acrescento campo a ser considerado na TES Inteligente. 
 			
