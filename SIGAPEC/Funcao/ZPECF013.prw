@@ -238,7 +238,7 @@ Begin Sequence
 	Private cXTPTRA  := VS1->VS1_XTPTRA//SPACE(03)
 	Private cDesTP   := Posicione("VX5",1,xFilial("VX5")+"Z01"+AllTrim(cXTPTRA),"VX5_DESCRI")
 	Private oDesTP 
-	Private cXTPPAG  := aCombo[aScan(aCombo,{|x| Left(x,1)==VS1->VS1_PGTFRE})] //SPACE(25)
+	Private cXTPPAG  := Left(aCombo[aScan(aCombo,{|x| Left(x,1)==VS1->VS1_PGTFRE})], 1) //SPACE(25)
 	Private cDesPg   := ""
 	Private oDesPg
 	Private oCombo
@@ -1443,7 +1443,7 @@ Static Function EmitDoc(cZK_XPICKI)
 				
 			For _nTentativas := 1 To 30
 				If _nTentativas == 5 .Or. _nTentativas == 15
-					MsAguarde({|| Sleep(10000) }, "Meu Fatura.", "Aguarde... em instantes o faturamento será concluido.")	
+					MsAguarde({|| Sleep(10000) }, "Meu Fatura.", "Aguarde... faturamento em andamento.")	
 				EndIf
 				
 				If LockByName(_cChave+_cMarca,.T.,.T.)
