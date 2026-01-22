@@ -373,14 +373,14 @@ Begin Sequence
 	_cChave		:= AllTrim(FWCodEmp()) + "ZPECF036"+_cPicking
 	_lProcessa	:= .F.
 	_nTentaivas := 0
-	While ! _lProcessa
+	For _nTentaivas := 1 To 10
 		If ! LockByName(_cChave ,.T.,.T.)
 			_lProcessa := .F. //Se entrar aqui, rotina ja lockada
 		Else			
 			_lProcessa := .T. //Se entrar aqui, rotina locka a 1e vez
 		EndIf
 		If _lProcessa
-			//ApÃ³s receber tenho que tentar faturar, porÃ©m caso ocorra problemas os mesmos nao retornarão para RGLOG pois ja foi recebido o picking
+			//apos receber tenho que tentar faturar, porÃ©m caso ocorra problemas os mesmos nao retornarão para RGLOG pois ja foi recebido o picking
 			_aOrc := {}
 			//a funcionalidade de faturamento somente recebe dados relativos ao numero de orçamento
 			For _nPos := 1 To Len(_aRegVS1)
@@ -389,17 +389,15 @@ Begin Sequence
 			Next 
 			StartJob("U_ZPECF036",GetEnvServer(),.F.,_aOrc, _cPicking, cEmpAnt, cFilAnt, /*ENVIA EMAIL*/, /*Indica transaction*/,/*indica job*/)
 			//U_ZPECF036(_aOrc, _cPicking, /*ENVIA EMAIL*/, /*Indica para nao utilizar transaction*/)
+			UnLockByName(_cChave ,.T.,.T.)
+			Exit  //sair do loop
 		Endif
-		UnLockByName(_cChave ,.T.,.T.)
 		//Evitar que fique em loop infinito caso nao consiga desbloquear
-		_nTentaivas ++
-		If _nTentaivas >= 10
-			Exit						
-		EndIf
+		UnLockByName(_cChave ,.T.,.T.)
 		Sleep( 10000 )//Para o processamento por 10 segundos
-    EndDo  
+    Next  
 	//GAP522 | FATURAMENTO PEÇAS AUTOMATICO
-	If _nTentaivas >= 10  .And. !_lProcessa
+	If !_lProcessa
 		_cObs		:= 	"ERRO AO INICIAR JOB DE FATURAMENTO AUTOMATICO NO PICKING "+_cPicking+" CHAVE DE LOOK "+_cChave+" PICKING NAO FATURADO, LIBERADO PARA FATURAMENTO EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)
 		ZPEC11EMAI({_cObs}, _cPicking )  //ENVIA E-MAIL
 		Aadd(_aMsgCAOA, Upper(_cObs) )  //GUARDA MENSAGEM  PARA GRAVAR NO ORÇAMENTO
@@ -424,9 +422,9 @@ Recebe 		Verifica se os registros de separação estão informado e se estão de aco
 @history    DAC - 23/06/2022 - Modificada a forma de gravar informaçÃµes sobre o recebimento VM5, VM6 e VM2 verificando se existe e criando novo processo  
 /*/
 Static Function ZPEC11Separa( _cNumOrc, _cPicking )
-Local _lRet			:= .T.
-Local _cAliasPesq	:= GetNextAlias()
-Local _cNroConf		:= ""
+Local _lRet			:= .T.						As Logical
+Local _cAliasPesq	:= GetNextAlias()			As Character
+Local _cNroConf		:= ""						As Character
 
 Begin Sequence
 	//Verifica se foi gravado o numero de conferencia
@@ -513,7 +511,7 @@ Begin Sequence
 		VM5->(OX0020141_GravaQtdConferida( _nRegVM6 , VM6->VM6_QTORIG, "0", (_cAliasPesq)->NREGVS3 ))
 		(_cAliasPesq)->(DbSkip())
 	EndDo
-	//ApÃ³s a Gravação Verificar se existe divergencia
+	//apos a Gravação Verificar se existe divergencia
 	//VM5->(DbGoto((_cAliasPesq)->NREGVM5))
 	VM5->(OX0020131_VerificaDivergencias( VM5->VM5_CODIGO ))
 	If VM5->VM5_DIVERG == "1"
@@ -552,8 +550,8 @@ Recebe 		Verificar se ja existe picking processado na tabela SZK
 @history      
 /*/
 Static Function ZPEC11LPIK(_cPicking )
-	Local _lRet			:= .T.
-	Local _cAliasPesq	:= GetNextAlias()
+Local _lRet			:= .T.								As Logical
+Local _cAliasPesq	:= GetNextAlias()					As Character						
 	Begin Sequence
 		BeginSql Alias _cAliasPesq
 			SELECT 	SZK.R_E_C_N_O_ NREGSZK
@@ -580,7 +578,7 @@ Static Function ZPEC11LPIK(_cPicking )
 				ZPEC11RMsg("nu_pedido","Picking "+_cPicking+" com status "+_cMens+", nao sera processado !")
 				Break
 			Endif
-			//o STREG sÃ³ Ã© atuaiizado apÃ³s a recepção do registro
+			//o STREG sÃ³ Ã© atuaiizado apos a recepção do registro
 			If !Empty(SZK->ZK_STREG)
 				_lRet	:= .F.
 				ZPEC11RMsg("nu_pedido","Picking "+_cPicking+" ja consta no cadastro Picking como recebido, nao sera processado !")
@@ -1018,25 +1016,26 @@ Return _lRet
 @Obs		Necessario fazer este ajuste pois os orçamentos são aglutinados para a geração do picking, podendo existir mais de um orçamento com o mesmo Codigo
 /*/
 Static Function ZPEC11BKOR( _aDiverge )
-Local _lRet 		:= .F.
-Local _cAliasPesq	:= GetNextAlias()   
-Local _aBackOrder	:= {}
-Local _aRegVS3 		:= {}    		 //registros para reserva
-Local _aBak 		:= {}
-Local _cCodProd 
-Local _cPicking	
-Local _nQtdeDivWiS 
-Local _nQtdeDivPRO 
-Local _nSaldoWis
-Local _nSaldoProt
-Local _nPos 
-Local _lZera 
-Local _cNumOrc
-Local _nQtde
-Local _cMsg
+Local _lRet 		:= .F. 					As Logical																					
+Local _cAliasPesq	:= GetNextAlias()		As Character						   
+Local _aBackOrder	:= {}					As Array  
+Local _aRegVS3 		:= {}    		 		As Array  	//registros para reserva
+Local _aBak 		:= {}					As Array  
+Local _cObs 		:= " "					As Character
+Local _cCodProd 							As Character										
+Local _cPicking								As Character	
+Local _nQtdeDivWiS 							As Numeric
+Local _nQtdeDivPRO 							As Numeric			
+Local _nSaldoWis							As Numeric
+Local _nSaldoProt							As Numeric
+Local _nPos 								As Numeric
+Local _lZera 								As Logical
+Local _cNumOrc								As Character
+Local _nQtde								As Numeric
+Local _cMsg									As Character	
 
-Local _cOrcam := " "
-Local _aBakUnico := {}
+Local _cOrcam := " "						As Character
+Local _aBakUnico := {}						As Array
 
 Begin Sequence
 	For _nPos := 1 To Len(_aDiverge)
@@ -1159,7 +1158,7 @@ Begin Sequence
 			EndIf
 			_cMsg := "Criado Backorder para orçamento(s) "+ _cNumOrc +" diferença de qtde Protheus  em relação ao retorno Picking WIS"
 			Aadd(_aMsgCAOA, _cMsg)
-			//Ajustar as quantidades apÃ³s a Clonagem
+			//Ajustar as quantidades apos a Clonagem
 			ZPEC11BKAJ(_aBackOrder)//avaliar Reinaldo
 			//Faz a reserva novamente, apenas dos itens com saldo (itens do BO nao são reservados).
 			_lRet := ZPEC11BKRE( _cNumOrc, _cPicking, .T., /*_aRegVS3*/)  
@@ -1194,17 +1193,17 @@ Return _lRet
 @Obs		
 /*/
 Static Function ZPEC11BKRE(_cNumOrc, _cPicking, _lReserva, _aRegVS3)
-Local _lRet 		:= .F.
-Local _aSeqVS3 	
-Local _cDocto	
-Local _cMsg
-Local _nPos
+Local _lRet 		:= .F.					As Logical		
+Local _aSeqVS3 								As Array
+Local _cDocto								As Character	
+Local _cMsg									As Character
+Local _nPos									As Numeric
 
 DeFault _aRegVS3 		:= {}
 
-Private aHeaderP    	:= {} // Variavel ultilizada na OX001RESITE
-Private _aReservaCAOA	:= {}
-Private _aMsgCAOAAglu	:= {}
+Private aHeaderP    	:= {} 				As Array 	// Variavel ultilizada na OX001RESITE
+Private _aReservaCAOA	:= {}				As Array 	 
+Private _aMsgCAOAAglu	:= {}				As Array			
 
 Begin Sequence 
 
@@ -1256,8 +1255,8 @@ Return _lRet
 @Obs		
 /*/
 Static Function ZPEC11BKAJ(_aBackOrder)
-Local _lRet 		:= .F.
-Local _nPos
+Local _lRet 		:= .F.				As Logical
+Local _nPos								As Numeric	
 
 DeFault _aRegVS3 		:= {}
 
@@ -1286,9 +1285,9 @@ Valida os dados do oJson
 @type function
 /*/
 Static Function ValidOJson(_oJson, _cTipo)
-Local _lRet			:= .T.
-Begin Sequence
+Local _lRet			:= .T.			As Logical
 
+Begin Sequence
 	If !ZPEC11Obri(_oJson)  //Tem a função de validar os itens obrigatÃ³rios neste caso o vabeçalho
 		_lRet := .F.
 		Break
@@ -1307,11 +1306,11 @@ Return _lRet
 @type function
 /*/
 Static Function ZPEC11Obri(_oJson, _lItem, _lTodos)
-Local _lRet 	:= .T.
-Local _xVar
-Local _nPos
-Local _cMsgRet
-Local _nRet
+Local _lRet 	:= .T.			As Logical
+Local _xVar						//As Variant
+Local _nPos						As Numeric	
+Local _cMsgRet					As Character
+Local _nRet						As Numeric
 
 Default _lItem 	:= .F.  //identifica se lera item ou cabeçalho
 Default _lTodos	:= .F.	//determina se retornara todos os erros obrigatÃ³rios e ou somente o primeiro erro com obrigatÃ³rio
@@ -1356,8 +1355,8 @@ Return _lRet
 @type function
 /*/
 Static Function ZPEC11RMsg(_cRefMsg, _cMsgRet)
-Local _nRet := 999
-Local _nPos
+Local _nRet := 999						As Numeric
+Local _nPos								As Numeric
 
 Default _cMsgRet := ""
 
@@ -1383,8 +1382,9 @@ Return _nRet
 @type function
 /*/
 Static Function ZPEC11AMsg()
-Local _aRet := {}
-Begin Sequence
+Local _aRet := {}					As Array
+
+Begin Sequence						
 	//			Nr Ret	Tags Json				Item	Obrig	Descrição	
 	Aadd(_aRet, {100,	"ok"					, .F.	, .F., 	"Processo realizado com sucesso"})
 
@@ -1446,9 +1446,9 @@ Seta mensagem retorno de msg do rest
 @type function
 /*/
 Static function SetMsgRet() 
-Local _nMsg  := 999
-Local _cMsg  := ""
-Local _nPos
+Local _nMsg  := 999						As Numeric
+Local _cMsg  := ""						As Character
+Local _nPos								As Numeric	
 
 Begin Sequence
 	If Len(_aMsgRet) == 0  //caso nao venha com nenhuma msg
@@ -1482,8 +1482,8 @@ Funcionalidade Responsavel para enviar e-mail com divergencias ocorridas no proc
 @Obs		
 /*/
 Static Function ZPEC11EMAI(_aMsg, _cPicking, _cCodProd, _cAssunto)
-Local _cAliasPesq	:= GetNextAlias()   
-Local _cEmail		:= ""
+Local _cAliasPesq	:= GetNextAlias()   		As Character
+Local _cEmail		:= ""						As Character
 
 Begin Sequence 
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
@@ -1686,27 +1686,26 @@ Return nil
 
 
 Static Function CorteCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes, _lTela)
-		
-	Local _aAuto  		:= {}
-	Local _aItens 		:= {}
-	Local _aMsg			:= {}
-	Local _nOpcAuto     := 0
-	Local _cDocumento   := ""
-	Local _lRet 		:= .T.
-	Local _cMens
-	Local _nPos
+Local _aAuto  		:= {}				As Array
+Local _aItens 		:= {}				As Array
+Local _aMsg			:= {}				As Array
+Local _nOpcAuto     := 0				As Numeric
+Local _cDocumento   := ""				As Character
+Local _lRet 		:= .T.				As Logical
+Local _cMens		:= ""				As Character
+Local _nPos			:= 0				As Numeric
+Local aLogAuto 		:= {}				As Array
 
-	Local aLogAuto := {}
-	//Variaveis de controle do ExecAuto
-	Private lMSHelpAuto     := .T.
-	Private lAutoErrNoFile  := .T.
-	Private lMsErroAuto     := .F.
+//Variaveis de controle do ExecAuto
+Private lMSHelpAuto     := .T.			As Logical
+Private lAutoErrNoFile  := .T.			As Logical
+Private lMsErroAuto     := .F.			As Logical
 
-	Default _cNumOrc	:= ""
-	Default _cArmOrig  	:= ""    //'61' Codigo do Armazem de Pecas RESERVADAS    10080         
-	Default _cArmDes   	:= ""    //'65' ArmazÃ©m para Peças com divergencia                
-	Default _aRegVS3 	:= {}
-	Default _lTela		:= .F.
+Default _cNumOrc	:= ""
+Default _cArmOrig  	:= ""    //'61' Codigo do Armazem de Pecas RESERVADAS    10080         
+Default _cArmDes   	:= ""    //'65' ArmazÃ©m para Peças com divergencia                
+Default _aRegVS3 	:= {}
+Default _lTela		:= .F.
 	Default _lReserva	:= .T.
 
 	//Private cCodMov     := '501'

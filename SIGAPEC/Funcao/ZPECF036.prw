@@ -617,7 +617,8 @@ Static Function ZPECF036PV(_aOrcs, _cPicking, _cPedido, _aRegVS1, _aPicking, _aV
 
 		//Pego o ultimo orçamento par a referenciar no SC5 cabeçalho
 		VS1->(DbGoto(_nRegVS1))
-		ZPECFTONEG(@_aCabPV) // Carrega negociacao quando condicao de pagamento do tipo 9 ou A verifica VS9
+		//INCLUIDO NUMERO PICKING GAP522
+		ZPECFTONEG(@_aCabPV, _cPicking) // Carrega negociacao quando condicao de pagamento do tipo 9 ou A verifica VS9
 
 		// CHAMADA DO MATA410 COM OS DADOS DA INTEGRACAO #
 		Private lMsErroAuto 	:= .F.	// variável que define que o help deve ser gravado no arquivo de log e que as informações estão vindo à partir da rotina automática.
@@ -1587,13 +1588,14 @@ Funcao responsavel por montar as parcelas  no cabecalho do pedido de venda quand
 @version 1.0
 @param 
 /*/
-Static Function ZPECFTONEG(_aCabPV)
+Static Function ZPECFTONEG(_aCabPV, _cPicking)
 Local _cAliasPesq	:= GetNextAlias()
 Local _aVS9			:= {}
 Local _cParcela		:= ""
 Local _nPos
 Local _nPosSC5
-Local _nPicki 		:= _aCabPV[41][2] //Número do Picking utilizado na query da VS9 - GAP098 
+//INCLUIDO NUMERO PICKING GAP522
+Local _nPicki 		:= _cPicking  //_aCabPV[41][2] //Número do Picking utilizado na query da VS9 - GAP098 
 
 Begin Sequence
 	//If SE4->E4_TIPO == "9" .OR. SE4->E4_TIPO == "A"
