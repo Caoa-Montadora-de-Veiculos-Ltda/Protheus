@@ -80,7 +80,7 @@ User Function WMSQYSEP()
     If !Empty(cNumLote)
         cQuery +=  CRLF + "   AND D14.D14_NUMLOT = '"+cNumLote+"'"
     EndIf
-
+    cQuery +=  CRLF + "   AND D14.D14_ESTFIS = '000007' "
     cQuery +=  CRLF + "   AND (D14.D14_QTDEST-(D14.D14_QTDEMP+D14.D14_QTDBLQ)) > 0"
     cQuery +=  CRLF + "   AND D14.D_E_L_E_T_ = ' '"
 
