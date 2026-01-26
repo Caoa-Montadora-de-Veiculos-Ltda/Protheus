@@ -172,6 +172,9 @@ oSection := TRSection():New(oReport    ,"Colunas"    ,{cAliasTMP})
     TRCell():New( oSection  ,"F4_DUPLIC"    ,cAliasTMP  ,'Gera Duplicata'              )
     TRCell():New( oSection  ,"W9_TX_FOB"    ,cAliasTMP  ,'Taxa Cambial'                )
     TRCell():New( oSection  ,"SFT.R_E_C_N_O_",cAliasTMP ,'SFTREC'                      )
+    // --- CAMPO VIRTUAL (Posicionado) ---
+    // Vamos trazer a descrição do grupo (SBM)
+    TRCell():New( oSection , "V_OPER", "SC7", "Operacao", , 20)
     oReport:PrintDialog()
 
 Return 
@@ -400,6 +403,11 @@ Static Function  ReportPrint(oReport)
                 cTpNF	:= "Tipo não encontrado"
         EndCase
 
+
+        //Lógica do Campo Virtual (Virtual Field Logic)
+        cDescGrp := Posicione("SX5", 1, xFilial("SC7") + "DJ" + (cAliasTMP)->C7_OPER, "X5_DESCRI")
+        
+
         nVlIPIRegi := 0
         nVlIPIPres := 0
         //-- Retorna Valor de IPI regional e presumido
@@ -547,7 +555,8 @@ Static Function  ReportPrint(oReport)
          oSection:Cell( "F1_MUDESTR"):SetValue( (cAliasTMP)->F1_MUDESTR                                                                                     ) //--Mun. Dest. do Transporte	
          oSection:Cell( "F4_DUPLIC" ):SetValue( Alltrim( (cAliasTMP)->F4_DUPLIC )                                                                           ) //--Gera Duplicata
          oSection:Cell( "W9_TX_FOB" ):SetValue( (cAliasTMP)->W9_TX_FOB                                                                                      ) //-- Taxa Cambial'
-         oSection:Cell( "SFT.R_E_C_N_O_" ):SetValue( Alltrim( STR((cAliasTMP)->SFTREC) )                                                                           )
+         oSection:Cell( "SFT.R_E_C_N_O_" ):SetValue( Alltrim( STR((cAliasTMP)->SFTREC) )                                                                    )
+         oSection:Cell("V_OPER"):SetValue((cDescGrp)                                                                       )
          oSection:PrintLine()	
 
 	    (cAliasTMP)->(dbSkip() )
