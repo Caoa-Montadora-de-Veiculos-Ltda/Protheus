@@ -31,9 +31,10 @@ F 	- Função
 
 User Function ZPECF011(_oJson)
 Local _aMsg		:= {}	As Array
-
+Local _cMsg 	:= ""	As Character
 Begin Sequence
-	Conout("INICIANDO FUNCIONALIDADE ZPECF011 em "+DtoC(Date())+" as "+Time())
+	_cMsg := "INICIANDO FUNCIONALIDADE ZPECF011 em "+DtoC(Date())+" as "+Time()
+	U_ZGenConOut( _cMsg, "ZPECF011" )
 	_aMsgRet 	:= {}
     If ZPECF011PR( @_oJson )
 		ZPEC11RMsg("ok", "Atualizaçãoo realizada com Sucesso !")
@@ -46,8 +47,8 @@ End Sequence
 IF Len(_aMsg) == 0 		//Prevensão forçar o envia da mensagem para o REST
 	_aMsg := SetMsgRet()
 EndIf
-
-Conout("TERMINO FUNCIONALIDADE ZPECF011 em "+DtoC(Date())+" as "+Time())
+_cMsg := "TERMINO FUNCIONALIDADE ZPECF011 em "+DtoC(Date())+" as "+Time()
+U_ZGenConOut( _cMsg, "ZPECF011" )
 Return _aMsg
 
 
@@ -164,7 +165,7 @@ If Len(_aMsgCaoa) > 0
 	Next
 Endif 
 _cObs := Upper(_cObs)
-Conout(_cObs)
+U_ZGenConOut( _cObs, "ZPECF011PR" )
 
 _cJson 	:= _oJson:toJSON()
 _cJson 	:= EncodeUTF8( _cJson )
@@ -191,7 +192,8 @@ If !_lRet .Or. _lDivergeWis
 	if (_nStatus < 0)
 		_lRet := .F.
  		ZPEC11RMsg("divergencia", "nao foi possivel gravar Status divergencia WIS")
- 		Conout( "[ZPECF011] nao foi possivel gravar Status divergencia WIS, ERRO UPD SZK "+TCSQLError())
+		_cObs += "[ZPECF011] nao foi possivel gravar Status divergencia WIS, ERRO UPD SZK "+TCSQLError()
+		U_ZGenConOut( _cObs, "ZPECF011PR" )
 	Endif
 	//Se estiver com divergencia cancelar picking
 	If _lDivergeWis
@@ -260,14 +262,13 @@ Local _cAlias 			:= GetNextAlias()							As Character
 Local _cPicking			:= ""										As Character
 Local _cFaseFat			:= "F"										As Character // Fase de Faturamento
 Local _cObs				:= ""										As Character	
-Local _aMsgCAOA			:= {}										As Array
-Local _aOrc				:= {}										As Array
-//Local _lBloqInv := .F.  As Logical
-Local _nPos															As Numeric
-Local _lProcessa 		:= .F.										As Logical
-Local _nTentaivas		:= 0										As Numeric
-Local _cChave		 												As Character
 Local _cFaseConf 		:= Alltrim(GetNewPar("MV_MIL0095","4")) 	As Character // Fase de Conferencia e Separacao
+Local _cEmailFat		:= SuperGetMV("CMV_41PFAT",.F.,"denilso.carvalho@caoa.com,br")			As CharacTer  //DAC***
+
+Local _aMsgCAOA			:= {}										As Array
+
+Local _nPos															As Numeric
+
 Local _lFatAutomaTico  	:= SuperGetMV( "CMV_PEC045"  ,,.F.)  		As Logical  //Parametro que indica se o faturamento sera automatico	
 
 Default _aRegVS1 		:= {}
@@ -364,44 +365,14 @@ Begin Sequence
 			Disarmtransaction()
 		Endif
 	End Transaction 
-	//MONTAR A CHAVE COM O NUMERO DO pICKING PARA LOCK
-	If !_lRet .Or. !_lFatAutomaTico //.And. !_lBloqInv 
+	If !_lRet .Or. !_lFatAutomaTico  
 		Break 
 	Endif 	
 
 	//Caso esteja com faturamento automatico iniciar o job de faturamento
-	_cChave		:= AllTrim(FWCodEmp()) + "ZPECF036"+_cPicking
-	_lProcessa	:= .F.
-	_nTentaivas := 0
-	For _nTentaivas := 1 To 10
-		If ! LockByName(_cChave ,.T.,.T.)
-			_lProcessa := .F. //Se entrar aqui, rotina ja lockada
-		Else			
-			_lProcessa := .T. //Se entrar aqui, rotina locka a 1e vez
-		EndIf
-		If _lProcessa
-			//apos receber tenho que tentar faturar, porÃ©m caso ocorra problemas os mesmos nao retornarão para RGLOG pois ja foi recebido o picking
-			_aOrc := {}
-			//a funcionalidade de faturamento somente recebe dados relativos ao numero de orçamento
-			For _nPos := 1 To Len(_aRegVS1)
-				VS1->(DbGoto(_aRegVS1[_nPos]))
-				Aadd(_aOrc,VS1->VS1_NUMORC)
-			Next 
-			StartJob("U_ZPECF036",GetEnvServer(),.F.,_aOrc, _cPicking, cEmpAnt, cFilAnt, /*ENVIA EMAIL*/, /*Indica transaction*/,/*indica job*/)
-			//U_ZPECF036(_aOrc, _cPicking, /*ENVIA EMAIL*/, /*Indica para nao utilizar transaction*/)
-			UnLockByName(_cChave ,.T.,.T.)
-			Exit  //sair do loop
-		Endif
-		//Evitar que fique em loop infinito caso nao consiga desbloquear
-		UnLockByName(_cChave ,.T.,.T.)
-		Sleep( 10000 )//Para o processamento por 10 segundos
-    Next  
 	//GAP522 | FATURAMENTO PEÇAS AUTOMATICO
-	If !_lProcessa
-		_cObs		:= 	"ERRO AO INICIAR JOB DE FATURAMENTO AUTOMATICO NO PICKING "+_cPicking+" CHAVE DE LOOK "+_cChave+" PICKING NAO FATURADO, LIBERADO PARA FATURAMENTO EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)
-		ZPEC11EMAI({_cObs}, _cPicking )  //ENVIA E-MAIL
-		Aadd(_aMsgCAOA, Upper(_cObs) )  //GUARDA MENSAGEM  PARA GRAVAR NO ORÇAMENTO
-	Endif 	
+	Z4113GNF(_cPicking, cEmpAnt, cFilAnt, "Faturamento Picking "+_cPicking+" AUTOMATICO ", _cEmailFat, /*_lJob*/)
+
 End Sequence
 If Select(_cAlias) <> 0
 	(_cAlias)->(DbCloseArea())
@@ -749,65 +720,13 @@ Local _cQuery														As Character
 		_cQuery += "	ON LTRIM(RTRIM(SEP_PROT.PROD))=LTRIM(RTRIM(MRG_PED.PROD)) "					+ CRLF
 		//--WHERE NVL(SEP_WIS.CONF,'0') != NVL(SEP_PROT.QT,'0')
 		_cQuery += "ORDER BY MRG_PED.PED "															+ CRLF
-				
-		//Alterado conforme acima DAC 31/08/2023
-		/* 
-			_cQuery += "		WITH SEP_WIS AS " 												+ CRLF
-			_cQuery += "			(	"														+ CRLF
-			_cQuery += "				SELECT 	DETWIS.NU_PEDIDO PED "							+ CRLF
-			_cQuery += "					, 	CAST(DETWIS.CD_PRODUTO AS CHAR(27)) PROD "		+ CRLF
-			_cQuery += "					, 	CAST(DETWIS.QT_SEPARAR AS NUMBER(38,0)) QT "	+ CRLF	
-			//    _cQuery += "				FROM WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML DETWIS "		+ CRLF
-												
-			_cQuery += " 				FROM " + _cConectWis + " DETWIS "						+ CRLF
-			_cQuery += "				WHERE DETWIS.NU_PEDIDO = "+ AllTrim(Str(_nPedido))      + CRLF
-			_cQuery += "			) "															+ CRLF
-			_cQuery += "			, SEP_PROT AS "												+ CRLF
-			_cQuery += "			( "															+ CRLF
-			_cQuery += "				SELECT 	VS3.VS3_XPICKI PED "							+ CRLF
-			_cQuery += "					, 	VS3.VS3_CODITE PROD	"							+ CRLF						
-			_cQuery += "					, 	SUM(VS3.VS3_QTDITE) QT	"						+ CRLF
-			_cQuery += "	 			FROM "+RetSqlName("VS3")+" VS3  "						+ CRLF
-			_cQuery += "				INNER JOIN "+RetSqlName("VS1")+" VS1  " 				+ CRLF
-			_cQuery += "					ON	VS1.VS1_FILIAL = VS3.VS3_FILIAL "				+ CRLF
-			_cQuery += "					AND VS1.VS1_NUMORC = VS3.VS3_NUMORC "				+ CRLF
-			_cQuery += "					AND VS1.D_E_L_E_T_ = ' ' "							+ CRLF
-			_cQuery += "				WHERE VS3.D_E_L_E_T_ = ' ' " 							+ CRLF
-			_cQuery += "					AND VS3.VS3_FILIAL = '"+FwXFilial("VS3")+"' " 		+ CRLF
-			_cQuery += "					AND VS3.VS3_XPICKI = '"+_cPicking+"' " 				+ CRLF
-			_cQuery += "				GROUP BY VS3.VS3_XPICKI, VS3.VS3_CODITE	"				+ CRLF
-			_cQuery += "			) "															+ CRLF
-			_cQuery += "		SELECT MRG_PED.* "												+ CRLF
-			_cQuery += "				, NVL(SEP_WIS.QT,0) QT_WIS "							+ CRLF
-			_cQuery += "				, NVL(SEP_PROT.QT,0) QT_PROT "							+ CRLF
-			_cQuery += "		FROM ( "														+ CRLF
-			_cQuery += "				SELECT 	CAST(DETWIS.NU_PEDIDO AS VARCHAR(8)) PED "		+ CRLF		
-			_cQuery += "					, 	CAST(DETWIS.CD_PRODUTO AS CHAR(27)) PROD "		+ CRLF
-			//_cQuery += "				FROM WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML DETWIS "		+ CRLF
-			_cQuery += " 				FROM " + _cConectWis + " DETWIS "						+ CRLF
-
-			_cQuery += "				WHERE DETWIS.NU_PEDIDO = "+ AllTrim(Str(_nPedido))      + CRLF 
-			_cQuery += "				UNION "													+ CRLF		
-			_cQuery += "				SELECT LTRIM(VS3.VS3_XPICKI,0) PED_PROT	"				+ CRLF
-			_cQuery += "					, 	VS3.VS3_CODITE PROD_PROT "						+ CRLF
-			_cQuery += "				FROM "+RetSqlName("VS3")+" VS3  " 						+ CRLF
-			_cQuery += "				WHERE VS3.D_E_L_E_T_ = ' ' "							+ CRLF
-			_cQuery += "					AND VS3.VS3_FILIAL = '"+FwXFilial("VS3")+"' "		+ CRLF
-			_cQuery += "					AND VS3.VS3_XPICKI = '"+_cPicking+"' " 				+ CRLF
-			_cQuery += "				GROUP BY VS3.VS3_XPICKI, VS3.VS3_CODITE	"				+ CRLF
-			_cQuery += "	 		) MRG_PED "													+ CRLF
-			_cQuery += "		LEFT JOIN SEP_WIS "												+ CRLF
-			_cQuery += "			ON SEP_WIS.PROD	=	MRG_PED.PROD "							+ CRLF
-			_cQuery += "		LEFT JOIN SEP_PROT "											+ CRLF
-			_cQuery += "			ON SEP_PROT.PROD=MRG_PED.PROD "								+ CRLF
-			_cQuery += "		WHERE NVL(SEP_WIS.QT,0) != NVL(SEP_PROT.QT,0) "					+ CRLF  
-
-		*/
+			
 		nStatus := TCSqlExec(_cQuery)
 		If (nStatus < 0)
 			Aadd(_aMsgCAOA, Upper("[ZPECF011] Problemas na Seleção de dados, comunicar ADM SISTEMA"+ CRLF +TCSQLError()) )
 			_cMens := "[ZPEC11VWIS] Erro recebimento picking "+TCSQLError()
-			Conout(_cMens)
+			U_ZGenConOut( _cMens, "ZPEC11VWIS" )
+
 			ZPEC11EMAI({_cMens}, _cPicking)
 			Break    
 		Endif
@@ -954,7 +873,7 @@ Local _cQuery														As Character
 				//_aMsgCAOA	:= {_cMens}  //posso gerar as demais mensagens pois sera enviado para RG
 				ZPEC11RMsg("divergencia",_cMens)  //divergewis devera ser utilizada esta tag somente se ocorrer este processo
 				//AAdd(_aMsgCAOA,_cMens)  
-				//ZPEC11EMAI({_cMens}, _cPicking, (_cAliasPesq)->QT_PROT)  //Envio e-mail
+				//ZPEC11EMAI({_cMens}, _cPicking)  //Envio e-mail
 			Else 
 				_cMens		:= "Todos os itens estao com quantidades zeradas para WIS ou Protheus,  Picking nao sera processado e status dos orçamentos voltarão ao status inicial, Picking sera cancelado"
 				ZPEC11RMsg("divergewis",_cMens)  //divergewis devera ser utilizada esta tag somente se ocorrer este processo
@@ -993,7 +912,7 @@ Local _cQuery														As Character
 	End Sequence 
 
 	If Len(_aMsgCAOA) > 0
-		ZPEC11EMAI(_aMsgCAOA, _cPicking, /*_cCodProd*/)
+		ZPEC11EMAI(_aMsgCAOA, _cPicking)
 	Endif 
 
 	If Select((_cAliasPesq)) <> 0
@@ -1170,8 +1089,6 @@ Begin Sequence
 			_cNumOrc 	:= _aBak[_nPos,7] //--Comentado Nicolas Lima
 			_aBackOrder	:= {}
 		EndIf 
-			//Conout("ZPECF011")	
-		//Endif 
 	Next	
 	_lRet 	:= .T. 
 End Sequence
@@ -1369,7 +1286,7 @@ Begin Sequence
 		_cMsgRet := _aRetMsg[_nPos,5]+" !"
 	Endif	
 	Aadd(_aMsgRet, {_nRet,_cMsgRet})
-	Conout("ZWSR009 - [ZPECF011] "+_cMsgRet)
+	U_ZGenConOut( "ZWSR009 - [ZPECF011] "+_cMsgRet, "ZPECF011" )
 End Sequence
 Return _nRet
 
@@ -1481,38 +1398,43 @@ Funcionalidade Responsavel para enviar e-mail com divergencias ocorridas no proc
 @project	GAP002 | Integração da separação - Informar produto e quantidade da cubagem
 @Obs		
 /*/
-Static Function ZPEC11EMAI(_aMsg, _cPicking, _cCodProd, _cAssunto)
+Static Function ZPEC11EMAI(_aMsg, _cPicking, _cAssunto, _cEmail)
 Local _cAliasPesq	:= GetNextAlias()   		As Character
-Local _cEmail		:= ""						As Character
+Local _cCodEnvEmail	:= "2E"						As Character
+Local _lRet			:= .T. 						As Logical
+
+Default _aMsg		:= {}
+Default _cEmail		:= ""		
+Default _cPicking	:= ""		
+DeFault	_cAssunto   := ""		
 
 Begin Sequence 
-	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
-		SELECT SX5.X5_DESCRI
-		FROM %Table:SX5% SX5	
-		WHERE SX5.%notDel%
-			AND SX5.X5_FILIAL 	= %XFilial:SX5%
-			AND	SX5.X5_TABELA   = "2E"
-			AND SX5.X5_DESCRI 	<> ' '				
-	EndSql
-	If (_cAliasPesq)->(Eof())
-		Conout("[ZPECF011] - nao cadatrado email SX5 Tabela 2E, referente a problemas ocorridos no recebimento do Picking")
-		Break
-	Endif 
-	While (_cAliasPesq)->(!Eof())
-		_cEmail += AllTrim((_cAliasPesq)->X5_DESCRI)+","
-		(_cAliasPesq)->(DbSkip())
-	EndDo
-	//Retirar ", do final"
-	If ! "_PRD" $ AllTrim(GetEnvServer())
-		_cEmail := "denilso.carvalho@caoa.com.br"
-	Else
-		_cEmail := SubsTr(_cEmail,1,Len(_cEmail)-1)
-	Endif 
-
-	ZPCPF11ENV(_aMsg, _cPicking, _cCodProd, _cAssunto, _cEmail, /*_cEMailCopia*/, /*_aAnexos*/,  /*lSchedule*/)	
+	//Caso não tenha email informado 
+	If Empty(_cEmail)
+		BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
+			SELECT SX5.X5_DESCRI
+			FROM %Table:SX5% SX5	
+			WHERE SX5.%notDel%
+				AND SX5.X5_FILIAL 	= %XFilial:SX5%
+				AND	SX5.X5_TABELA   = %Exp:_cCodEnvEmail% 
+				AND SX5.X5_DESCRI 	<> ' '				
+		EndSql
+		If (_cAliasPesq)->(Eof())
+			U_ZGenConOut( "[ZPECF011] - nao cadatrado email SX5 Tabela 2E, referente a problemas ocorridos no recebimento do Picking", "ZPECF011" )
+			Break
+		Endif 
+		While (_cAliasPesq)->(!Eof())
+			_cEmail += AllTrim((_cAliasPesq)->X5_DESCRI)+","
+			(_cAliasPesq)->(DbSkip())
+		EndDo
+	Endif 	
+	_lRet := ZPCPF11ENV(_aMsg, _cPicking,  _cAssunto, _cEmail, /*_cEMailCopia*/, /*_aAnexos*/,  /*lSchedule*/)	
 End Sequence 
-
-Return Nil
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+Return _lRet
 
 
 
@@ -1536,7 +1458,7 @@ Obs......:
 
 =====================================================================================
 */
-Static Function ZPCPF11ENV(_aMsg, _cPicking, _cCodProd, _cAssunto, _cEmails, _cEMailCopia, _aAnexos,  lSchedule)
+Static Function ZPCPF11ENV(_aMsg, _cPicking, _cAssunto, _cEmails, _cEMailCopia, _aAnexos,  lSchedule)
 Local _cTexto   		:= ""												As Character
 Local _cEmailDest 		:= ""												As Character
 Local _lMsgOK			:= .T.												As Logical		
@@ -1549,14 +1471,13 @@ Local _lEnvia			:= .T.												As Logical
 Local _cLogo  			:= 'https://tinyurl.com/logocaoa' 					As Character					 
 Local _cNomeUsu 		:= "RECEBIMENTO RETORNO PICKING RGLOG [ZPECF011]"  	As Character  //Upper(FwGetUserName(RetCodUsr())) //Retorna o nome completo do usuario  __cUserId
 Local _cCodUsu			:= "RGLOG_JS" 										As Character	//RetCodUsr()
-Local _cDescProd		:= ""												As Character	
+//Local _cDescProd		:= ""												As Character	
 Local _cRotina			:= "ZPECF011"										As Character
 Local _nPos				:= 0												As Numeric
 Local _cHtml			:= ""												As Character
 
 Default _aMsg			:= {}
 Default _cPicking		:= ""
-Default _cCodProd		:= ""
 Default _cAssunto		:= Upper("Informacoes Retorno Picking "+AllTrim(_cPicking)+" [ZPECF011]") 
 Default _cEmails 		:= "evandro.mariano@caoa.com.br"  //E-mail para envio problemas integração  
 Default _cEMailCopia	:= ""
@@ -1568,20 +1489,12 @@ Begin Sequence
 	If Empty(_cEmails)
 		_cTexto := "**** Erros referente ao processo de importação Retorno Picking função [ZPECF011] nao possui e-mail cadastrado no SX5 Tabela 2E ****"
 		_cTexto += "     Os mesmos serão gravados no log do Sistema conforme informaçÃµes abaixo" 
-		Conout(_cTexto)
+		U_ZGenConOut( _cTexto, "ZPCPF011" )
 		For _nPos := 1 To Len(_aMsg)
-			Conout( _aMsg[_nPos])
+			U_ZGenConOut( _aMsg[_nPos], "ZPCPF11ENV" )
 		Next 
 		Break
 	EndIf	
-
-	//localizar o produto
-	If !Empty(_cCodProd)
-		SB1->(DbSetOrder(1))  //B1_FILIAL+B1_COD
-		If SB1->(DbSeek(XFilial("SB1") + _cCodProd))
-			_cDescProd := AllTrim(SB1->B1_DESC)
-		EndIf
-	Endif
 
 	_cEmailDest := _cEmails 
 	_cHtml := ""
@@ -1620,7 +1533,7 @@ Begin Sequence
 	_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cPicking +"</font></td>"+ CRLF
 	_cHtml += "									</tr>"+ CRLF
 	_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Produto:	</b></font></td>"+ CRLF
-	_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cCodProd + " - "+_cDescProd+"</font></td>"+ CRLF
+	//_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cCodProd + " - "+_cDescProd+"</font></td>"+ CRLF
 	_cHtml += "									</tr>"+ CRLF
 
 	_cHtml += "								</table>"+ CRLF
@@ -1675,16 +1588,17 @@ Begin Sequence
 
 	If !_lEnvia
 		If lSchedule
-			ConOut("**** [ ZPCPF11EM ] - E-mail nao enviado por problemas no envio função ZGENMAIL - Solicitar apoio do administrador! (Totvs Integração RETORNO PICKING) ****"+ CRLF)
+			_cTexto := "**** [ ZPCPF11EM ] - E-mail nao enviado por problemas no envio função ZGENMAIL - Solicitar apoio do administrador! (Totvs Integração RETORNO PICKING) ****"+ CRLF
+			U_ZGenConOut( _cTexto, "ZPCPF11ENV" )
 		Else
 			ApMsgInfo("E-mail nao enviado - Solicitar apoio do administrador!! (Totvs Integração RETORNO PICKING)","ERRO EMAIL")
 		EndIf
 	EndIf
 End Sequence
-Return nil
+Return _lEnvia
 
 
-
+/* Verificar não encontrado chamada DAC 23/01/2026
 Static Function CorteCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes, _lTela)
 Local _aAuto  		:= {}				As Array
 Local _aItens 		:= {}				As Array
@@ -1768,9 +1682,7 @@ Default _lTela		:= .F.
 	EndIf
 	
 Return _cDocumento
-
-
-
+*/
 
 /*
 { "usuario": "RGLOG.REST",
@@ -1792,4 +1704,67 @@ Return _cDocumento
 	}]
 }
 */
+
+
+
+
+
+
+
+////====================
+
+/*/{Protheus.doc} Z4113GNF
+Funcionalidade Responsavel para gerar Faturamento de picking recebido
+@author 	DAC-Denilso
+@since 		23/01/2026
+@version 	undefined
+@param 
+@type 		function
+@project	GAP552 - FATURAMENTO PEÇAS AUTOMATICO  
+@Obs		
+/*/
+//Static Function Z4113GNF(_cPicking, cEmpAnt, cFilAnt, _cAssunto, _cEmailFat, _lJob)
+Function U_FATPICK()
+Local _lControla	:= SuperGetMV( "CMV_PEC023"  ,,.T. )   			As Logical	//Parâmetro para indicar se controlara o bloqueio de faturamento por outro usuario
+Local _lProcessa 	:= .T.											As Logical
+Local _cPicking 	:= "01500072"									As Character
+Local _cChave														As Character 
+Local _cObs															As CharacTer
+Local _nTentaivas													As Numeric
+
+Begin Sequence 
+	_lProcessa := .T.
+	If _lControla
+		_cChave		:= AllTrim(FWCodEmp()) + "ZPECF036"+_cPicking
+		_lProcessa	:= .F.
+		_nTentaivas := 0
+		For _nTentaivas := 1 To 10
+			If ! LockByName(_cChave ,.T.,.T.)
+				_lProcessa := .F. //Se entrar aqui, rotina ja lockada
+			Else			
+				_lProcessa := .T. //Se entrar aqui, rotina locka a 1e vez
+			EndIf
+			If _lProcessa
+				Exit 
+			Endif 
+			Sleep( 10000 )//Para o processamento por 10 segundos
+		Next 
+	Endif 
+	If !_lProcessa
+		_cObs		:= 	"ERRO AO INICIAR JOB DE FATURAMENTO AUTOMATICO NO PICKING "+_cPicking+" CHAVE DE LOOK "+_cChave+" PICKING NAO FATURADO NAO FOI POSSIVEL FATURAMENTO EXCLUSIVO, LIBERADO PARA FATURAMENTO EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)
+		ZPEC11EMAI({_cObs}, _cPicking )  //ENVIA E-MAIL
+		Aadd(_aMsgCAOA, Upper(_cObs) )  //GUARDA MENSAGEM  PARA GRAVAR NO ORÇAMENTO
+		Break 
+	Endif 	
+	_aOrc := {}
+	Aadd(_aOrc,_cPicking)
+	StartJob("ZPECF036",GetEnvServer(),.F.,_aOrc, _cPicking, cEmpAnt, cFilAnt, .T./*Email*/, .T. /*Indica transaction*/,/*indica job*/)
+
+End Sequence 
+//Evitar que fique em loop infinito caso nao consiga desbloquear
+If _lControla
+	UnLockByName(_cChave ,.T.,.T.)
+Endif 
+Return Nil
+
 
