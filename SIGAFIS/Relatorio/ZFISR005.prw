@@ -97,13 +97,14 @@ User Function ZFISR005()
     TRCell():New( oSection  ,"D2_PRUNIT"   ,cAliasTMP  ,"Valor Unit. Item"				)
   //TRCell():New( oSection  ,"D2_DESC"     ,cAliasTMP  ,"Desconto Item"				    )
     //TRCell():New( oSection  ,"D2_DESCON"   ,cAliasTMP  ,"Desconto Item"				    )
-    TRCell():New( oSection  ,"FT_DESCONT"   ,cAliasTMP  ,"Desconto Item"				    )
+    TRCell():New( oSection  ,"FT_DESCONT"   ,cAliasTMP  ,"Desconto Item"				)
     TRCell():New( oSection  ,"VlrFrete"    ,cAliasTMP  ,"Frete"						    )
     TRCell():New( oSection  ,"VlrSeguro"   ,cAliasTMP  ,"Seguro"						)
     TRCell():New( oSection  ,"VlrDesp"     ,cAliasTMP  ,"Despesas"						)
     TRCell():New( oSection  ,"D2_CUSTO1"   ,cAliasTMP  ,"Custo"						    )
     TRCell():New( oSection  ,"D2_CONTA"    ,cAliasTMP  ,"Conta Contábil"				)
     TRCell():New( oSection  ,"CT1_DESC01"  ,cAliasTMP  ,"Desc.Conta Contábil"			)
+    TRCell():New( oSection  ,"D2_CCUSTO"    ,cAliasTMP  ,"Centro Custo"		     		)    
     TRCell():New( oSection  ,"D2_FILIAL"   ,cAliasTMP  ,"Empresa"						)
     TRCell():New( oSection  ,"Situacao"    ,cAliasTMP  ,"Situação"						)
     TRCell():New( oSection  ,"TpNF"        ,cAliasTMP  ,"Tipo Nota Fiscal"				)
@@ -508,6 +509,7 @@ Static Function ReportPrint(oReport)
         oSection:Cell( "D2_CUSTO1"   ):SetValue( (cAliasTMP)->D2_CUSTO1  ) //--Custo
         oSection:Cell( "D2_CONTA"    ):SetValue( (cAliasTMP)->D2_CONTA   ) //--Conta Contábil
         oSection:Cell( "CT1_DESC01"  ):SetValue( AllTrim( Posicione("CT1",1,xFilial("CT1")+(cAliasTMP)->D2_CONTA,"CT1_DESC01" ) ) ) //--Desc.Conta Contábil
+        oSection:Cell( "D2_CCUSTO"   ):SetValue( (cAliasTMP)->D2_CCUSTO  ) //--Centro Custo        
         oSection:Cell( "D2_FILIAL"   ):SetValue( AllTrim( (cAliasTMP)->D2_FILIAL ) ) //--Empresa
         oSection:Cell( "Situacao"    ):SetValue( cSituacao               ) //--Situação
         oSection:Cell( "TpNF"        ):SetValue( cTpNF                   ) //--Tipo Nota Fiscal
@@ -594,7 +596,7 @@ Static Function zTmpRadio3()
 	cQuery += CRLF + "        F4_FINALID, F4_TEXTO  , FT_CTIPI  , FT_CSTPIS , FT_CSTCOF , F4_ICM   , F4_IPI    , F4_CREDICM , F4_CREDIPI , F4_DUPLIC, "
 	cQuery += CRLF + "        B1_DESC   , B1_XDESCL1, B1_GRUPO  , B1_POSIPI , B1_CEST   , B1_ORIGEM, B1_EX_NCM , B1_EX_NBM  , B1_GRTRIB  , D2_ITEM    , "
 	cQuery += CRLF + "        F2_ESPECIE, F2_CODNFE , F2_MENNOTA, F2_USERLGI,F2_USERLGA , F2_TIPO  , FT_CHVNFE , F2_DOC     , F2_SERIE   , F2_FIMP,  "
-	cQuery += CRLF + "        FT_VALCONT, FT_DESCONT, F2_FORMUL , D2_CONTA  , D2_NFORI  , D2_SERIORI, D2_PRUNIT, D2_TOTAL  , "
+	cQuery += CRLF + "        FT_VALCONT, FT_DESCONT, F2_FORMUL , D2_CONTA  , D2_NFORI  , D2_SERIORI, D2_PRUNIT, D2_TOTAL   , "
 	cQuery += CRLF + "        D2_DESC   , D2_DESCON , FT_CLASFIS, D2_DESCZFP, D2_DESCZFC, D2_TIPO, "
 	cQuery += CRLF + "        FT_BASEICM, FT_ALIQICM, FT_VALICM , C6_CHASSI , "
 	cQuery += CRLF + "        FT_BASEIPI, FT_ALIQIPI, FT_VALIPI , FT_BRETPIS, FT_ARETPIS, FT_VRETPIS, FT_BRETCOF, FT_ARETCOF, FT_VRETCOF, "
@@ -606,7 +608,7 @@ Static Function zTmpRadio3()
 	cQuery += CRLF + "        FT_BASECOF, FT_ALIQCOF, FT_VALCOF , FT_BASECF3, FT_ALIQCF3, FT_VALCF3 , FT_BASEPS3, FT_ALIQPS3, FT_VALPS3, "
 	cQuery += CRLF + "        FT_BASEIRR, FT_ALIQIRR, FT_VALIRR , F3_OUTRIPI, F3_ISENIPI, F3_OUTRICM, F3_ISENICM, "
 	cQuery += CRLF + "        FT_BASEINS, FT_ALIQINS, D2_ABATINS, FT_VALINS , D2_UM     , D2_QUANT  , "
-	cQuery += CRLF + "        D2_BASEISS, D2_ALIQISS, D2_ABATISS, D2_ABATMAT, D2_VALISS , D2_ITEMCC , "
+	cQuery += CRLF + "        D2_BASEISS, D2_ALIQISS, D2_ABATISS, D2_ABATMAT, D2_VALISS , D2_ITEMCC , D2_CCUSTO  , "
 	cQuery += CRLF + "        FT_BASECSL, FT_ALIQCSL, FT_VALCSL , D2_CUSTO1 , VRK_CHASSI, VRJ_CODCLI, VRJ_LOJA  , C6_XVLCOM, "
 	cQuery += CRLF + "        C6_TNATREC, C6_NFORI, C6_FILIAL   , C6_NUM    , VV3_TIPVEN, VV3_DESCRI, VRJ_CLIRET, VRK_OPCION, D2_DESCZFR, D2_VRDICMS  "
 	cQuery += CRLF + " FROM   " + RetSQLName("SD2") + " SD2   "
@@ -736,7 +738,7 @@ Static Function zTmpRadio3()
 	cQuery += CRLF + "          FT_BASECOF, FT_ALIQCOF, FT_VALCOF , FT_BASECF3, FT_ALIQCF3, FT_VALCF3 , FT_BASEPS3, FT_ALIQPS3, FT_VALPS3, "
 	cQuery += CRLF + "          FT_BASEIRR, FT_ALIQIRR, FT_VALIRR , F3_OUTRIPI, F3_ISENIPI, F3_OUTRICM, F3_ISENICM, "
 	cQuery += CRLF + "          FT_BASEINS, FT_ALIQINS, D2_ABATINS, FT_VALINS , D2_UM     , D2_QUANT  , "
-	cQuery += CRLF + "          D2_BASEISS, D2_ALIQISS, D2_ABATISS, D2_ABATMAT, D2_VALISS , D2_ITEMCC , "
+	cQuery += CRLF + "          D2_BASEISS, D2_ALIQISS, D2_ABATISS, D2_ABATMAT, D2_VALISS , D2_ITEMCC , D2_CCUSTO , "
 	cQuery += CRLF + "          FT_BASECSL, FT_ALIQCSL, FT_VALCSL , D2_CUSTO1 , VRK_CHASSI, VRJ_CODCLI, VRJ_LOJA  , C6_XVLCOM , "
 	cQuery += CRLF + "          C6_TNATREC,  C6_NFORI , C6_FILIAL , C6_NUM    , VV3_TIPVEN, VV3_DESCRI, VRJ_CLIRET, VRK_OPCION, F2_VALBRUT ,D2_DESCZFR , D2_VRDICMS "
 
