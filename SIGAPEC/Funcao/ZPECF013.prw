@@ -30,6 +30,11 @@ Local _lConsultaExt := FWIsInCallStack("U_ZPECF030")  //PEC044
 Default _cFilPicking := ""
 Default _cPicking	 := ""
 
+_lDebug := .F. 
+If _lDebug 
+	U_FATPICK()
+Endif 
+
     If !_lConsultaExt  //PEC044 DAC 28/06/2023 somnte para consulta
 		//colocado controle de usuários DAC 23/05/2022
 		_lRet := U_ZGENUSER( RetCodUsr() ,"ZPECF013" ,.T.)	

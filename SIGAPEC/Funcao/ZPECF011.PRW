@@ -1543,7 +1543,7 @@ Begin Sequence
 	_cHtml += "							<td height='25' style='padding-top:1em;'>"+ CRLF
 	_cHtml += "								<table width='100%' height='100%' border='2' cellpadding='2' cellspacing='0' >"+ CRLF
 	_cHtml += "									<tr bgcolor='#4682B4'>"+ CRLF
-	_cHtml += "										<th width='10%' height='100%' align='center' valign='middle' scope='col'><font face='Arial' size='2'><b>Descrição		</b></font></th>"+ CRLF
+	_cHtml += "										<th width='10%' height='100%' align='center' valign='middle' scope='col'><font face='Arial' size='2'><b>Descricao		</b></font></th>"+ CRLF
 	_cHtml += "									</tr>"+ CRLF
 
 	For _nPos := 1 To Len(_aMsg)
@@ -1756,9 +1756,7 @@ Begin Sequence
 		Aadd(_aMsgCAOA, Upper(_cObs) )  //GUARDA MENSAGEM  PARA GRAVAR NO ORÇAMENTO
 		Break 
 	Endif 	
-	_aOrc := {}
-	Aadd(_aOrc,_cPicking)
-	StartJob("ZPECF036",GetEnvServer(),.F.,_aOrc, _cPicking, cEmpAnt, cFilAnt, .T./*Email*/, .T. /*Indica transaction*/,/*indica job*/)
+	StartJob("U_ZPECF036",GetEnvServer(),.T., _cPicking, cEmpAnt, cFilAnt, .T./*Email*/, .T. /*Indica transaction*/,/*indica job*/)
 
 End Sequence 
 //Evitar que fique em loop infinito caso nao consiga desbloquear

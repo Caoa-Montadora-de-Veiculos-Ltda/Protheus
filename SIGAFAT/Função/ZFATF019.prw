@@ -3419,7 +3419,7 @@ Local lRet    := .F.
     cQuery += CrLf + "  JOIN " + RetSqlName("VRK") + " VRK  "
     cQuery += CrLf + "      ON  VRK.VRK_FILIAL = '" + FWxFilial("VRK") + "'  "
     cQuery += CrLf + "      AND VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO     "
-    cQuery += CrLf + "      AND VRK.VRK_ITEPED = LPad(SC6.C6_ITEM,3,'0') "
+    cQuery += CrLf + "      AND VRK.VRK_ITEPED = (SC6.C6_ITEM,3,'0') "
     cQuery += CrLf + "      AND VRK.VRK_NUMTRA = ' ' "
     cQuery += CrLf + "      AND VRK.D_E_L_E_T_ = ' '  "
 
