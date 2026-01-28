@@ -1286,7 +1286,22 @@ Return _lRet
 			 GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC 23/01/2026
 			 Revitalizando para chamadas externas que utilizam picking para realizar faturamento
 /*/
-Static Function EmitDoc(cZK_XPICKI, _aMens)
+Static Function EmitDoc(_cPicking)
+
+	U_ZPECF036( _cPicking, , cEmpAnt, cFilAnt, .T./*Email*/, .T. /*Indica transaction*/,/*indica job*/)
+	DbSelectArea("VS1")
+	If Type("oBrowseUp") == "O"
+		oBrowseUp:SetFilterDefault(" VS1_FILIAL== '" + xFilial("VS1") + "' .And. VS1_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(xFilial("VS1"), SZK->ZK_XPICKI) )//"
+		oBrowseUp:cOriginalFilter := " "
+		oBrowseLeft:SetFilterDefault(" VS3_FILIAL== '" + xFilial("VS3") + "' .And. VS3_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(xFilial("VS3"), SZK->ZK_XPICKI) )//"
+		oBrowseLeft:cOriginalFilter := " "
+		oBrowseUp:Refresh()
+		oBrowseLeft:Refresh()
+	Endif
+Return Nil 
+
+
+/*
 Local cAliasVEC 	:= GetNextAlias()								As Character
 Local cAliasVS3 	:= GetNextAlias()								As Character
 Local _cCliente 	:= ""											As Character
@@ -1829,7 +1844,7 @@ If Type("oBrowseUp") == "O"
 	oBrowseLeft:Refresh()
 Endif
 Return Nil
-
+*/
 
 /*
 ===============================================================================
@@ -2312,7 +2327,7 @@ Begin Sequence
 
 	Endif 
 	//Geração de Fatura 
-	EmitDoc(_cPicking, @_aRet)
+	EmitDoc(_cPicking)
 	//Quando retornar Mensagem enviar E-mail
 End Sequence 	
 If Len(_aRet) > 0

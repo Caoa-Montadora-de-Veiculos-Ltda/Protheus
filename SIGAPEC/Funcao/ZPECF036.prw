@@ -11,40 +11,46 @@ geracao do Faturamento a partir do recebimento do Picking
 @since      20/08/2023
 @version    V.03 
 @obs        Esta funcionalidade poder√° ser utilizada para o faturamento do SIGAPEC
+@project 	GAP552 - FATURAMENTO PE«AS AUTOMATICO  DAC - 27/01/2026
+@history       
 /*/
+Function U_ZPECF036( _cPicking, _cEmpresa, _cFilial, _lEnviaEmail, _lTransaction, _lFatAutomaTico, _lJob)
+Local _lRet 		:= .F.											As Logical
+Local _lControla	:= .T.   										As Logical	//Par‚metro para indicar se controlara o bloqueio de faturamento por outro usuario
 
-Function U_ZPECF036( _cPicking, _cEmpresa, _cFilial, _lEnviaEmail, _lTransaction, _lJob)
-Local _lRet 		:= .F.				As CharacTer
-Local _aMsg 		:= {}				As Array
-Local _aOrcs		:= {}				As Array			
-Local _aVS9			:= {}				As Array
-Local _cNota		:= ""				As CharacTer
-Local _cSerie		:= ""				As CharacTer
-Local _cPedido  	:= ""				As CharacTer
-Local _cTitulo		:= ""				As CharacTer
-Local _nPos								As Numeric
-Local _nRegPicking						As Numeric
+Local _aMsg 		:= {}											As Array
+Local _aOrcs		:= {}											As Array			
+
+Local _cChave		:= ""											As CharacTer
+Local _cMsg			:= ""											As CharacTer
+
+Local _nPos															As Numeric
+Local _nRegPicking													As Numeric
+Local _oSay															As Object
+
+//Variavel utilizadas no fonte padr√£o TOTVS OX100VS9E1 
+Private cE1TIPOorig 	:= "" 										As CharacTer
+Private nCntSE1     	:= 0 										As Numeric
+Private nImprRoman 		:= 0										As Numeric	
+Private aVS9SE1     	:= {}   									As Array		// Contem os registros da VS9 quando for condicao negociada
+Private aTitSE1 		:= {}										As Array									
+Private aOrcs 			:= {}  										As Array 		//necessario para utilizar PE OX004APV
+Private aHeaderP  		:= {}										As Array
+Private aParcBRNF  		:= {}										As Array
+//Private _lPrcZPECF013 	:= .F.   									As Logical		//indica que processaraa fatura caso de um cancelamento na tela inicial n„o tem como saber a informaÁ„o de processado sera colocada no PE OX004APV
+
+Public nDesconto     	:= 0 										As Numeric
+Public nRegistro     	:= 0										As Numeric
+Public _Tipo         	:= ""										As Character
 
 Default _cPicking		:= ""
 Default _lEnviaEmail	:= .T.
 Default _lTransaction 	:= .T.  //pode vir de uma opera√ßao que ja esta em transaction
 Default _lJob			:= IsBlind()
+Default	_lFatAutomaTico	:= .F.
 //Default _cEmpresa       := ""  
 //Default _cFilial		:= ""
 
-
-Private aParcBRNF  	:= {}
-//Vari√°veis utilizadas no fonte padr√£o TOTVS OX100VS9E1 - Nicolas GAP098
-Private nCntSE1     := 0 
-Private cE1TIPOorig := "" 
-Private aVS9SE1     := {}   // Contem os registros da VS9 quando for condicao negociada
-Private aTitSE1 	:= {}
-Private aOrcs := {}  //necessario para utilizar PE OX004APV
-
-Public nDesconto     := 0 										As Numeric
-Public nRegistro     := 0										As Numeric
-Public _Tipo         := ""										As Character
- 
 Begin Sequence
 	//Tratar abertura da empresa conforme enviado no parametro
 	If _lJob
@@ -60,6 +66,20 @@ Begin Sequence
 			RpcSetEnv(_cEmpresa,_cFilial,,,,GetEnvServer(),{ })
 		Endif
 	Endif 
+	//parametro a ser aberto apÛs abertura de empreas
+	_lControla	:= SuperGetMV( "CMV_PEC023"  ,,.T. )  //Par‚metro para indicar se controlara o bloqueio de faturamento por outro usuario
+
+	//Caso seja obrigatorio colocar controle para rodar exclusivo 
+	If !ZPECF036Vld(_cPicking, @_nRegPicking, @_aOrcs, _lJob, @_aMsg)
+		Break 
+	Endif 
+	//Caso tenha bloqueio de funcionalidade para n„o permitir utilizar no pickuing e ou na Marca
+	If _lControla
+		_cChave := ZPECF036Lk( _cPicking, _aOrcs, _lJob,  @_aMsg )
+		If Empty(_cChave)
+			Break 
+		Endif 
+	Endif 	
 
 	If Empty(_cPicking)
 		Aadd(_aMsg,"Nao Informado Picing para processar Faturamento, verificar com ADM SISTEMAS ")
@@ -83,30 +103,23 @@ Begin Sequence
 
 	If _lTransaction
 		Begin Transaction
-			_lRet := ZPECF036PV(_aOrcs, _nRegPicking, @_cPedido, @_aVS9, @_aMsg)
-			If _lRet
-				_lRet := ZPECF036FT(_cPedido, _cPicking, @_cNota, @_cSerie, @_cTitulo, _aOrcs, _aVS9, @_aMsg)
-			Endif
-			If _lRet
-				_lRet := ZPECF036AT(_nRegPicking, _cPedido, _cNota, _cSerie, _cTitulo, _aOrcs, @_aMsg)
-			Endif
+			_lRet := ZPECF036Prc( _cPicking, _nRegPicking, _aOrcs, _lJob, @_aMsg, @_oSay) 
 			If !_lRet
 				Disarmtransaction()
 			Endif
 		End Transaction
-	Else
-		If !ZPECF036PV(_aOrcs, _nRegPicking, @_cPedido, @_aVS9, @_aMsg)
-			Break
-		Endif
-		If !ZPECF036FT(_cPedido, _cPicking, @_cNota, @_cSerie, @_cTitulo, _aOrcs, _aVS9, @_aMsg)
-			Break
-		Endif
-		If !ZPECF036AT(_nRegPicking, _cPedido, _cNota, _cSerie, _cTitulo, _aOrcs, @_aMsg)
+	Else 
+		If !ZPECF036Prc( _cPicking, _nRegPicking, _aOrcs, _lJob, @_aMsg, @_oSay) 
 			Break
 		Endif
 		_lRet := .T.
-	Endif
+	Endif 	
 End Sequence
+//Se estiver bloqueado desbloquear
+If !Empty(_cChave)
+	UnLockByName(_cChave,.T.,.F.)
+Endif 
+
 If Len(_aMsg) > 0
 	//Gravo Informa√ß√µes no Orcamento
 	If Len(_aOrcs) > 0
@@ -115,20 +128,57 @@ If Len(_aMsg) > 0
 			VS1->(RecLock("VS1",.f.))
 			VS1->VS1_OBSAGL	:= Upper(_aMsg[_nPos]) + CRLF + VS1->VS1_OBSAGL
 			VS1->(MsUnlock())
+			_cMsg += _aMsg[_nPos] + CRLF
 		Next
+		U_ZGenConOut(_cMsg,"ZPECF036")
+		If !_lJob
+			FWAlertInfo(_cMsg,"INFO")
+		Endif 
 	Endif
 	//Se enviar e-mail referente a problemas no faturamento
 	If _lEnviaEmail
-		ZPECF036EM(_aMsg, _cPedido, _cPicking, "Problemas no Faturamento")
+		ZPECF036EM(_aMsg, _cPicking, "Posicao Faturamento "+If(_lFatAutomaTico," AUTOMATICO","")+" Picking "+_cPicking )
 	Endif
 Endif
-
+DbSelectArea("VS1")
 Return _aMsg
 
+//Chama funcionalidades para o faturamento
+Static Function ZPECF036Prc( _cPicking, _nRegPicking, _aOrcs, _lJob, _aMsg, _oSay)
+Local _lRet			:= .F. 											As Logical
+Local _cNota		:= ""											As CharacTer
+Local _cSerie		:= ""											As CharacTer
+Local _cPedido  	:= ""											As CharacTer
+Local _cTitulo		:= ""											As CharacTer
+Local _aVS9			:= {}											As Array
+
+Begin Sequence 
+	If !_lJob
+		FwMsgRun(,{ |_oSay| _lRet := ZPECF036PV(_aOrcs, _nRegPicking, @_cPedido, @_aVS9, _lJob, @_aMsg, @_oSay) }, "Realizando Faturamento", "Aguarde...")  
+		If _lRet
+			FwMsgRun(,{ |_oSay| _lRet := ZPECF036FT(_cPedido, _cPicking, @_cNota, @_cSerie, @_cTitulo, _aOrcs, _aVS9, _lJob, @_aMsg, @_oSay) }, "Realizando Faturamento", "Aguarde...")  
+		Endif 
+		If _lRet
+			FwMsgRun(,{ |_oSay| _lRet := ZPECF036AT(_nRegPicking, _cPedido, _cNota, _cSerie, _cTitulo, _aOrcs, _lJob, @_aMsg, @_oSay) }, "Realizando Faturamento", "Aguarde...")  
+		Endif 
+	Else
+		If !ZPECF036PV(_aOrcs, _nRegPicking, @_cPedido, @_aVS9, _lJob, @_aMsg, @_oSay)
+			Break
+		Endif
+		If !ZPECF036FT(_cPedido, _cPicking, @_cNota, @_cSerie, @_cTitulo, _aOrcs, _aVS9, _lJob, @_aMsg, @_oSay)
+			Break
+		Endif
+		If !ZPECF036AT(_nRegPicking, _cPedido, _cNota, _cSerie, _cTitulo, _aOrcs, _lJob, @_aMsg, @_oSay)
+			Break
+		Endif
+		_lRet := .T.
+ 	Endif
+End Sequence
+Return _lRet
 
 ////////////////////
 //Gerar Pedido
-Static Function ZPECF036PV(_aOrcs, _nRegPicking, _cPedido, _aVS9, _aMsg)
+Static Function ZPECF036PV(_aOrcs, _nRegPicking, _cPedido, _aVS9, _lJob, _aMsg, _oSay)
 Local _cAliasPesq 	:= GetNextAlias()
 Local _lRet 		:= .F.
 Local _cNumSeq		:= StrZero(0,Len(SC6->C6_ITEM))
@@ -190,6 +240,10 @@ Default _aMsg       	:= {}
 Default _aVS9			:= {}
 
 Begin Sequence
+	If !_lJob
+		_oSay:SetText("Aguarde Preparando Pedidos ... Hora: "+Time() )
+		ProcessMessage()
+	Endif 	
 	If _nRegPicking == 0
 		Aadd(_aMsg,"Picking Nao informado, Nao sera gerado Nota Fiscal automatica, verificar com ADM SISTEMAS")
 		Break
@@ -407,16 +461,18 @@ Begin Sequence
 		
 	//Se gera Pedido de Venda, verifica se tem estoque disponivel  #
 	//para atender o pedido                                        #
-	/*  
-		GAP552 - FATURAMENTO PE«AS AUTOMATICO  27/01/2026
-		DAC - Verificar se existe prodiuto sem saldo esta funcionalidade da errolog se executada por aqui 
+	If !_lJob
+		_oSay:SetText("Aguarde Verificando orÁamento ... Hora: "+Time() )
+		ProcessMessage()
+	Endif 	
+
 	if GetMV("MV_ESTNEG") <> "S"
-		if OFXFA0034_AlgumaPecaSemSaldo(_aOrcs, .F.)
+		if OFXFA0034_AlgumaPecaSemSaldo(aOrcs, .F.)
 			Aadd(_aMsg,"Existem Orcamentos sem saldo para faturamento para o picking "+_cPicking)
 			Break
 		Endif
 	EndIf
-	*/
+
 	//Pego o ultimo Orcamento para referenciar no SC5 cabe√ßalho
 	VS1->(DbGoto(_nRegVS1))
 	//Carrega Cabe√ßalho
@@ -553,7 +609,6 @@ Begin Sequence
 			_aItePv		:= aItePv
 		Endif
 	Endif
-
 	//Grava VS9                                                                 #
 	nVS9Seq := 0
 	//OX0040035_CondicaoPagamento(cCond,nOpc
@@ -576,6 +631,11 @@ Begin Sequence
 	//INCLUIDO NUMERO PICKING GAP522  22/01/2026	DAC
 	ZPECFTONEG(@_aCabPV, _cPicking) // Carrega negociacao quando condicao de pagamento do tipo 9 ou A verifica VS9
 
+	If !_lJob
+		_oSay:SetText("Aguarde Gerando Pedidos ... Hora: "+Time() )
+		ProcessMessage()
+	Endif 	
+
 	// CHAMADA DO MATA410 COM OS DADOS DA INTEGRACAO #
 	Private lMsErroAuto 	:= .F.	// vari√°vel que define que o help deve ser gravado no arquivo de log e que as informa√ß√µes est√£o vindo √† partir da rotina autom√°tica.
 	//Private lMsHelpAuto 	:= .T.  // for√ßa a gravacao das informa√ß√µes de erro em array para manipula√ß√£o da gravacao ao inv√©s de gravar direto no arquivo tempor√°rio
@@ -595,6 +655,10 @@ Begin Sequence
 		Break
 	EndIf
 
+	If !_lJob
+		_oSay:SetText("Aguarde Liberando Pedidos ... Hora: "+Time() )
+		ProcessMessage()
+	Endif 
 	//Fazer a Liberacao dos Pedidos
 	_lCredito := .T.
 	_lEstoque := .T.
@@ -630,8 +694,8 @@ Begin Sequence
 
 End Sequence
 If Select((_cAliasPesq)) <> 0
-		(_cAliasPesq)->(DbCloseArea())
-		Ferase(_cAliasPesq+GetDBExtension())
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
 Endif
 //Garanto que tera um numero de picking para atualizar
 Return _lRet
@@ -639,7 +703,7 @@ Return _lRet
 
 
 //Gerar nota fiscal
-Static Function ZPECF036FT(_cPedido, _cPicking, _cNota, _cSerie, _cTitulo, _aOrcs, _aVS9, _aMsg)
+Static Function ZPECF036FT(_cPedido, _cPicking, _cNota, _cSerie, _cTitulo, _aOrcs, _aVS9, _lJob, _aMsg, _oSay)
 Local _cAliasPesq 	:= GetNextAlias()
 Local _lRet 		:= .F.
 Local _nPrcVen		:= 0
@@ -681,6 +745,11 @@ Default _cNota 	:= ""
 Default _cSerie	:= ""
 
 Begin Sequence
+	If !_lJob
+		_oSay:SetText("Aguarde Gerando Nota Fiscal ... Hora: "+Time() )
+		ProcessMessage()
+	Endif 
+
 	If Empty(_cPedido)
 		Aadd(_aMsg, "Pedido Nao informado para faturamento picking "+_cPicking+", comunicar ADM SISTEMAS")
 		Break
@@ -915,7 +984,7 @@ Begin Sequence
 
 	//# Geracao dos Titulos                                          #
 	VS1->(DbGoto(_nRegVS1))
-	_lFinanceiro :=  ZPEFF036FN(_cPicking, VS1->VS1_NUMNFI, VS1->VS1_SERNFI, _nRegSC5, _nRegSF2, _nRegSE4, _aOrcs, _aVS9, @_aMsg)
+	_lFinanceiro :=  ZPEFF036FN(_cPicking, VS1->VS1_NUMNFI, VS1->VS1_SERNFI, _nRegSC5, _nRegSF2, _nRegSE4, _aOrcs, _aVS9, _lJob, @_aMsg, @_oSay)
 	If !_lFinanceiro
 		_cMens := "Nao foi possivel gerar Financeiro para a Nota "+_cNota+" Serie "+_cSerie+" referente ao picking "+_cPicking
 		Aadd(_aMsg, _cMens)
@@ -979,7 +1048,7 @@ Funcao responsavel por gerar o Financeiro
 @since 29/11/2017
 @version 1.0
 /*/
-Static Function ZPEFF036FN(_cPicking, _cNota, _cSerie,  _nRegSC5, _nRegSF2, _nRegSE4, _aOrcs, _aVS9, _aMsg)
+Static Function ZPEFF036FN(_cPicking, _cNota, _cSerie,  _nRegSC5, _nRegSF2, _nRegSE4, _aOrcs, _aVS9, _lJob, _aMsg, _oSay)
 Local _lRet 		:= .F.
 Local _cAliasPesq 	:= GetNextAlias()
 Local _cNumPed		:= ""
@@ -1006,6 +1075,10 @@ Default _nRegSC5	:= 0
 Default _nRegSF2	:= 0
 
 Begin Sequence
+	If !_lJob
+		_oSay:SetText("Aguarde Gerando Financeiro ... Hora: "+Time() )
+		ProcessMessage()
+	Endif 
 	If Len(_aOrcs) == 0
 		Aadd(_aMsg,"Nao enviado Orcamentos para a geracao do Financeiro nota fiscal "+_cNota+" serie "+_cSerie+" picking "+_cPicking )
 		Break
@@ -1274,7 +1347,7 @@ Return _lRet
 
 
 //Atualizar dados
-Static Function ZPECF036AT(_nRegPicking, _cPedido, _cNota, _cSerie, _cTitulo, _aOrcs, _aMsg)
+Static Function ZPECF036AT(_nRegPicking, _cPedido, _cNota, _cSerie, _cTitulo, _aOrcs, _lJob, _aMsg,_oSay)
 Local _cAliasPesq 	:= GetNextAlias()
 Local _lRet  		:= .T.
 Local _cStatusAnt	:= ""
@@ -1496,7 +1569,7 @@ Return Nil
 
 
 //Enviar e-mail para enviar relativo ao Faturamento
-Static Function ZPECF036EM(_aMsg, _cPedido, _cPicking, _cAssunto )
+Static Function ZPECF036EM(_aMsg, _cPicking, _cAssunto )
 Local _cAliasPesq	:= GetNextAlias()
 Local _cEmail		:= ""
 
@@ -1519,7 +1592,12 @@ Begin Sequence
 	EndDo
 	//Retirar ", do final"
 	_cEmail := SubsTr(_cEmail,1,Len(_cEmail)-1)
-	ZPECF036EV(_aMsg, _cPedido, _cPicking, _cAssunto, _cEmail, /*_cEMailCopia*/, /*_aAnexos*/,  /*lSchedule*/)
+	//NO CASO DE VALIDA«’ES  APONTANDO PARA UM DETEMINADO EMAIL
+	If !"_PRD" $ AllTrim(GetEnvServer()) //CASO SEJA PRD, ENVIAR TOKER REFERENTE A PRD.
+		_cEmail := "denilso.carvalho@caoa.com.br"
+	EndIf
+
+	ZPECF036EV(_aMsg, _cPicking, _cAssunto, _cEmail, /*_cEMailCopia*/, /*_aAnexos*/,  /*lSchedule*/)
 End Sequence
 Return Nil
 
@@ -1545,7 +1623,7 @@ Obs......:
 
 =====================================================================================
 */
-Static Function ZPECF036EV(_aMsg, _cPedido, _cPicking, _cAssunto, _cEmails, _cEMailCopia, _aAnexos,  lSchedule)
+Static Function ZPECF036EV(_aMsg, _cPicking, _cAssunto, _cEmails, _cEMailCopia, _aAnexos,  lSchedule)
 Local _cTexto   		:= ""
 Local _cEmailDest 		:= ""
 Local _lMsgOK			:= .T.
@@ -1562,7 +1640,6 @@ Local _cRotina			:= "ZPECF036"
 Local _nPos
 
 Default _aMsg			:= {}
-Default _cPedido		:= ""
 Default _cPicking		:= ""
 Default _cAssunto		:= "Informacoes Retorno Picking Faturamento Automatico [ZPECF036]"
 Default _cEmails 		:= "evandro.mariano@caoa.com.br"  //E-mail para envio problemas integra√ß√£o
@@ -1620,8 +1697,8 @@ Begin Sequence
 	_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>" + _cCodUsu+"-"+_cNomeUsu + "</font></td>"+ CRLF
 	_cHtml += "									</tr>"+ CRLF
 	_cHtml += "									<tr>"+ CRLF
-	_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Pedido:	</b></font></td>"+ CRLF
-	_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cPedido +"</font></td>"+ CRLF
+	_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Picking:	</b></font></td>"+ CRLF
+	_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cPicking +"</font></td>"+ CRLF
 	_cHtml += "									</tr>"+ CRLF
 	_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Picking:	</b></font></td>"+ CRLF
 	_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+_cDescricao+"</font></td>"+ CRLF
@@ -1683,6 +1760,72 @@ Return nil
 
 
 
+
+//Valida e Inicializa processos
+Static Function ZPECF036Vld(_cPicking, _nRegPicking, _aOrcs, _lJob, _aMsg)
+Local _lRet 		:= .F. 							As Logical 
+
+Begin Sequence 
+	If Empty(_cPicking)
+		Aadd(_aMsg,"Nao Informado Picing para processar Faturamento, verificar com ADM SISTEMAS ")
+		Break
+	Endif 
+	//localizar picking
+	If SZK->ZK_XPICKI <> _cPicking
+		SZK->(DbSetOrder(1))
+		If !SZK->(DbSeek(FwXFilial("SZK")+_cPicking))
+			Aadd(_aMsg,"Picking "+_cPicking+" nao localizado, Nao sera gerado Nota Fiscal automatica")
+			Break
+		Endif
+	Endif
+	_nRegPicking 	:= SZK->(Recno())
+	_aOrcs 			:= ZPECF036OR(_cPicking)
+	If Len(_aOrcs) == 0
+		Aadd(_aMsg,"Nao localizado Orcamentos para Faturar, referente ao Picing "+_cPicking)
+		Break
+	Endif	
+	If SZK->ZK_STATUS == "C"
+		AAdd(_aMsg, "Picking j· encontra-se Cancelado, n„o pode ser faturado")
+		Break
+	Endif	
+	If SZK->ZK_STATUS == "F"
+		AAdd(_aMsg, "J· possui indicaÁ„o de nota fiscal, n„o pode ser alterado")
+		Break
+	Endif	
+	If SZK->ZK_STATUS == "B"
+		Aadd(_aMsg, "Picking Bloqueado, n„o pode ser faturado")
+		Break
+	Endif	
+	If SZK->ZK_STATUS == "D"
+		Aadd(_aMsg, "Picking com DivergÍncia, n„o pode ser faturado")
+		Break
+	Endif	
+	If !Empty(SZK->ZK_NF) 
+		Aadd(_aMsg, "Picking j· possui Nota Fical "+SZK->ZK_NF)
+		Break
+	Endif	
+	If Empty(SZK->ZK_STREG) 
+		AAdd(_aMsg, "Picking ainda nao foi realizada a SeparaÁ„o pela Logistica, n„o pode ser faturado")
+		Break
+	endIF
+	
+	//Verifica o tipo de pedido
+	_Tipo := U_zTpPed( VS1->VS1_XTPPED )
+	SZK->(DbGoto(_nRegPicking))
+
+	//Atualiza TES Inteligente
+	if ! _lJob .And. !(U_ZPECREGFI(_cPicking)) 
+		//Perguntar se deseja faturar mesmo com erro na atualizaÁ„o da TES INTELIGENTE
+		if !MsgYesNo("Erro na atualizaÁ„o da TES INTELIGENTE no Picking: " + cZK_XPICKI + " Deseja Faturar assim mesmo?")
+			Break
+		EndIf
+	EndIf
+	_lRet := .T.
+
+End Sequence 
+Return _lRet 
+
+
 //guardar numero de registros VS1
 Static Function ZPECF036OR(_cPicking)
 Local _cAlias 			:= GetNextAlias()						As Character
@@ -1702,9 +1845,9 @@ Begin Sequence
 	While (_cAlias)->(!Eof())
 		VS1->(DbGoto((_cAlias)->NREGVS1))
 		Aadd(_aRet	, (_cAlias)->NREGVS1)
-		AAdd( aOrcs	, VS1->VS1_NUMORC )
+		AAdd( aOrcs	, VS1->VS1_NUMORC )  //Variavel publica utilizado pelo Padr„o
 		//Verifica o tipo de pedido, carrega variavel publica
-		_Tipo := U_zTpPed( VS1->VS1_XTPPED )
+		_Tipo := U_zTpPed( VS1->VS1_XTPPED )	//carregar para validaÁ„o variavel publica
 		(_cAlias)->(DbSkip())
 	EndDo 
 End Sequence
@@ -1713,3 +1856,127 @@ If Select(_cAlias) <> 0
 	Ferase(_cAlias+GetDBExtension())
 Endif  
 Return _aRet
+
+
+
+//Faz o bloqueio da funcionalidade n„o deixando faturar caso esteja na mesma chave
+Static Function ZPECF036Lk(_cPicking, _aOrcs, _lJob, _aMsg)
+Local _cMarca 												As CharacTer
+Local _nTentativas											As Numeric
+Local _lControla											As Logical
+
+Default _aOrcs 	:= {} 
+
+Begin Sequence 
+	_cChave		:= "" 
+
+	If FWIsInCallStack("U_ZPECF013")  //somente tratar a marca 
+		VS1->(DbGoto(_aOrcs[1]))   //pegar o primeiro orÁamento para ajustar a marca
+		_cMarca 	:= VS1->VS1_XMARCA
+		_cChave   	:= "ZPEC036FAT"+_cMarca	
+	Else  //tratar o picking 
+		_cChave   	:= "ZPEC036FAT"	+ _cPicking
+	Endif 
+	_cChave += cFilAnt
+	_lControla		:= .F. 
+	For _nTentativas := 1 To 10000
+		If ! _lJob
+			MsAguarde({|| Sleep(3000) }, "Faturamento.", "Aguarde... Seu faturamento em breve ser· concluido.")	
+		Else
+			Sleep(3000)
+		Endif
+		If LockByName( _cChave ,.T.,.F.)
+			_lControla 	:= .T.
+			Exit
+		EndIf
+	Next
+	If !_lControla 
+		Aadd(_aMsg, "N„o foi possivel realizar o faturamento. Inicie o processo de faturamento novamente! Faturamente em uso por outro usu·rio.")
+		_cChave 	:= ""  //Deixar chave zerada pois n„o conseguiu  fazer o look
+		Break
+	EndIf	
+End Sequence 
+Return _cChave
+
+	/*
+	//N„o irei tratar  a quest„o  de exclus„o 
+Local _lControla	:= .F. 							As Logical  
+Local _cAliasNF		:= GetNextAlias()				As CharacTer
+Local _cLike										As CharacTer
+
+	//Bloqueio de Faturamento duplicado
+	_cDtEpi := VS1->VS1_XDTEPI
+	
+	BeginSql Alias _cAliasNF
+		SELECT DISTINCT	F2_FILIAL, F2_DOC, F2_SERIE, F2_CLIENTE, F2_LOJA, D2_PEDIDO 
+  		FROM %table:SD2% SD2
+		INNER JOIN %table:SF2% SF2
+			ON SF2.%notDel%
+			AND SF2.F2_FILIAL 	= 	SD2.D2_FILIAL
+			AND SF2.F2_EMISSAO >= 	%exp:_cDtEpi%
+			AND SF2.F2_MENNOTA LIKE %exp:_cLike%
+		WHERE SD2.%notDel%	
+			AND SD2.D2_FILIAL  	= %XFilial:SD2%
+		  	AND SD2.D2_DOC = SF2.F2_DOC
+			AND SD2.D2_SERIE = SF2.F2_SERIE	  
+	EndSql
+	If !Empty((_cAliasNF)->F2_DOC)
+		Aadd(_aMsg, "J· existe NF "+(_cAliasNF)->F2_DOC+" Serie: "+(_cAliasNF)->F2_SERIE+" emitida para o Picking "+cZK_XPICKI+" !")
+		_cDoc     	:= (_cAliasNF)->F2_DOC
+        _cSerie   	:= (_cAliasNF)->F2_SERIE
+		_cCliente 	:= (_cAliasNF)->F2_CLIENTE
+        _cLoja    	:= (_cAliasNF)->F2_LOJA
+		_cTipPag	:= VS1->VS1_FORPAG
+		_cPedido	:= (_cAliasNF)->D2_PEDIDO
+		_lTransf	:= .T.
+		_lReserva   := .T.
+
+		//For Next da desreserva 
+		For nCntFor := 1 to Len(aOrcs)
+			//retirar reserva 
+			If _lReserva
+				aResDel		:= {}
+				_aVS3Reg	:= {}
+				VS3->(DbsetOrder(1))
+	
+				If VS3->(MsSeek(XFilial("VS3")+aOrcs[nCntFor]))
+					While VS3->(!Eof()) .and.  VS3->VS3_FILIAL == XFilial("VS3") .and. VS3->VS3_NUMORC == aOrcs[nCntFor]
+						If !Empty(VS3->VS3_DOCSDB) //VS3->VS3_RESERV == "1"
+							aAdd(aResDel,VS3->VS3_SEQUEN)
+							AAdd(_aVS3Reg, VS3->(Recno()))
+						EndIf	
+						VS3->(DbSkip())
+					EndDo
+				Endif	
+				//retirar a reserva
+				If Len(aResDel) > 0
+					Private _aReservaCAOA := {aOrcs[nCntFor],.F.,_aVS3Reg}	// Variavel utilizada no PE OX001RES
+					_cDocto := OX001RESITE(aOrcs[nCntFor], .F., aResDel)
+					//Alterado para utilizar reserva CAOA - DAC 16/08/2022
+					//_cDocto := U_XRESCAOAPEC(_cNumOrc, .F., aResDel)
+					If Empty(_cDocto) .or. _cDocto == "NA"
+						Aadd(_aMsg, "N„o foi possivel retirar reservas do orÁamento "+aOrcs[nCntFor]+" para o Picking "+cZK_XPICKI+" !")
+						_lRet := .F. 
+						Break
+					Else
+						//Msginfo("Reserva retirada com o numero do docto "+_cDocto+" !")
+						//Fazer transferencia Padr„o
+						If _lTransf
+							//Reverte Fase do OrÁamento
+							If !VS1->(OXI001REVF(aOrcs[nCntFor], "X" ))
+								Aadd(_aMsg, "N„o foi possivel reverter Fase do orÁamento "+"para o Picking "+cZK_XPICKI+" !")
+								_lRet := .F.
+								Break
+							Else
+								//Msginfo("Realizado TransferÍncia para revers„o do orÁamento !")
+							EndIf
+						EndIf	
+					EndIf
+				Else
+					Aadd(_aMsg, "N„o existe reservas para retirar de acordo com VS3_DOCSDB" +"para o Picking "+cZK_XPICKI+" !")
+				EndIf
+			Endif
+		Next
+		_lPrcZPECF013 := .T.
+	*/
+

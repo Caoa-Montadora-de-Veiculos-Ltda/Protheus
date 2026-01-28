@@ -263,7 +263,7 @@ Local _cPicking			:= ""										As Character
 Local _cFaseFat			:= "F"										As Character // Fase de Faturamento
 Local _cObs				:= ""										As Character	
 Local _cFaseConf 		:= Alltrim(GetNewPar("MV_MIL0095","4")) 	As Character // Fase de Conferencia e Separacao
-Local _cEmailFat		:= SuperGetMV("CMV_41PFAT",.F.,"denilso.carvalho@caoa.com,br")			As CharacTer  //DAC***
+Local _cEmailFat		:= SuperGetMV("CMV_41PFAT",.F.,"")			As CharacTer 
 
 Local _aMsgCAOA			:= {}										As Array
 
