@@ -138,6 +138,7 @@ User Function ZFISR010()
     TRCell():New( oSection  ,"FT_ALIQINS"   ,cAliasTMP  ,'Aliq. Inss'                     )
     TRCell():New( oSection  ,"D1_ABATINS"   ,cAliasTMP  ,'Inss Recolhido'                 )
     TRCell():New( oSection  ,"FT_VALINS"    ,cAliasTMP  ,'Valor Inss'                     )
+    TRCell():New( oSection  ,"F1_ISS"       ,cAliasTMP  ,'ISS'                            )  
     TRCell():New( oSection  ,"D1_BASEISS"   ,cAliasTMP  ,'Base Iss'                       )
     TRCell():New( oSection  ,"D1_ALIQISS"   ,cAliasTMP  ,'Aliq. Iss'                      )
     TRCell():New( oSection  ,"D1_ABATISS"   ,cAliasTMP  ,'Iss Serviços'                   )
@@ -483,6 +484,7 @@ Static Function  ReportPrint(oReport)
          oSection:Cell( "D1_SEGURO" ):SetValue( (cAliasTMP)->D1_SEGURO ) //--Seguro
          oSection:Cell( "D1_VALACRS"):SetValue( (cAliasTMP)->D1_VALACRS ) //--Acrescimo
          oSection:Cell( "D1_CUSTO"  ):SetValue( (cAliasTMP)->D1_CUSTO ) //--Custo
+         oSection:Cell( "F1_ISS"    ):SetValue( (cAliasTMP)->F1_ISS   ) //--ISS 
          oSection:Cell( "FT_ICMSCOM"):SetValue( (cAliasTMP)->FT_ICMSCOM ) //--Valor do Dif. de Aliq.
          oSection:Cell( "YD_PER_II" ):SetValue( (cAliasTMP)->YD_PER_II ) //--Aliq. II
          oSection:Cell( "D1_II"     ):SetValue( (cAliasTMP)->D1_II ) //--Valor II
@@ -583,7 +585,7 @@ Static Function zTmpRadio1()
 	cQuery += "	        F1_ESPECIE, F1_CODNFE, F1_MENNOTA, F1_DOC, F1_SERIE, F1_STATUS, F1_TIPO, FT_CHVNFE, "								+ CRLF
 	cQuery += "         FT_VALCONT, D1_CONTA, D1_ITEMCTA, D1_NFORI, D1_SERIORI, D1_VUNIT, D1_TOTAL, "										+ CRLF
 	cQuery += "         D1_VALDESC, FT_CLASFIS, FT_BASERET, FT_ICMSRET, D1_DESCZFP, D1_DESCZFC,  "												+ CRLF
-	cQuery += "         F1_UFORITR, F1_MUORITR, F1_UFDESTR, F1_MUDESTR,  "																	+ CRLF
+	cQuery += "         F1_UFORITR, F1_MUORITR, F1_UFDESTR, F1_MUDESTR, F1_ISS, "																	+ CRLF
 	cQuery += "         FT_BASEICM, FT_ALIQICM, FT_VALICM, FT_BRETPIS, FT_ARETPIS, FT_VRETPIS, FT_BRETCOF, FT_ARETCOF, FT_VRETCOF, " 		+ CRLF
 	cQuery += "         FT_BASEIPI, FT_ALIQIPI, FT_VALIPI, " 																				+ CRLF
 	cQuery += "         D1_BASIMP6, D1_ALQIMP6, D1_VALIMP6, " 																				+ CRLF
@@ -725,7 +727,7 @@ Static Function zTmpRadio1()
 	cQuery += " GROUP BY 	D1_FILIAL, D1_COD, D1_DOC, D1_SERIE, D1_TES, D1_CF, D1_FORNECE, D1_LOJA, D1_EMISSAO, D1_DTDIGIT, " 		+ CRLF
 	cQuery += " D1_ITEM, F4_FINALID, F4_TEXTO, FT_CTIPI, FT_CSTPIS, FT_CSTCOF,  F4_ICM, F4_IPI, F4_CREDICM, F4_CREDIPI, F4_DUPLIC, "+ CRLF
 	cQuery += " B1_DESC, B1_XDESCL1, B1_GRUPO, B1_POSIPI, B1_CEST, B1_ORIGEM, B1_EX_NCM, B1_EX_NBM , SB1.B1_GRTRIB, "   			+ CRLF
-	cQuery += "	F1_ESPECIE, F1_CODNFE, F1_MENNOTA, F1_DOC, F1_SERIE, F1_STATUS, F1_TIPO, FT_CHVNFE,"								+ CRLF
+	cQuery += "	F1_ESPECIE, F1_CODNFE, F1_MENNOTA, F1_DOC, F1_SERIE, F1_STATUS, F1_TIPO, FT_CHVNFE , F1_ISS, "  					+ CRLF
 	cQuery += " FT_VALCONT, D1_CONTA, D1_ITEMCTA, D1_NFORI, D1_SERIORI, D1_VUNIT, D1_TOTAL, "										+ CRLF
 	cQuery += " D1_VALDESC, FT_CLASFIS, FT_BASERET, FT_ICMSRET, D1_DESCZFP, D1_DESCZFC,  "											+ CRLF
 	cQuery += " F1_UFORITR, F1_MUORITR, F1_UFDESTR, F1_MUDESTR,  "																	+ CRLF

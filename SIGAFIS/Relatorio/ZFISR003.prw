@@ -112,6 +112,7 @@ oSection := TRSection():New(oReport    ,"Colunas"    ,{cAliasTMP})
     TRCell():New( oSection  ,"D1_CONTA"     ,cAliasTMP  ,'Conta Contábil'              )
     TRCell():New( oSection  ,"CT1_DESC01"   ,cAliasTMP  ,'Desc.Conta Contábil'         )
     TRCell():New( oSection  ,"D1_CC"        ,cAliasTMP  ,'Centro de Custo'             )
+    TRCell():New( oSection  ,"F1_ISS"       ,cAliasTMP  ,'ISS'                         )    
     TRCell():New( oSection  ,"D1_FILIAL"    ,cAliasTMP  ,'Empresa'                     )
     TRCell():New( oSection  ,"Situacao"     ,cAliasTMP  ,'Situação'                    )
     TRCell():New( oSection  ,"TpNF"         ,cAliasTMP  ,'Tipo Nota Fiscal'            )
@@ -428,8 +429,8 @@ Static Function  ReportPrint(oReport)
          oSection:Cell( "B1_EX_NCM" ):SetValue( AllTrim( (cAliasTMP)->B1_EX_NCM )                                                                           ) //--Ex-NBM
          oSection:Cell( "ModVei"    ):SetValue( AllTrim( cModVei )                                                                                          ) //--Modelo Veículo
          oSection:Cell( "VRK_OPCION"):SetValue( AllTrim( (cAliasTMP)->VRK_OPCION )                                                                          ) //--Opcional
-         oSection:Cell( "B1_GRUPO"  ):SetValue( AllTrim( (cAliasTMP)->B1_GRUPO ) 
-         oSection:Cell( "B1_XGRPBEM"):SetValue( AllTrim( (cAliasTMP)->B1_XGRPBEM )                                                                                     ) //--Grupo\Linha
+         oSection:Cell( "B1_GRUPO"  ):SetValue( AllTrim( (cAliasTMP)->B1_GRUPO )                                                                            ) //--Grupo\Linha
+         oSection:Cell( "B1_XGRPBEM"):SetValue( AllTrim( (cAliasTMP)->B1_XGRPBEM )                                                                          ) //--Grupo Bem
          oSection:Cell( "BM_DESC"   ):SetValue( AllTrim( Posicione("SBM",1,xFilial("SBM")+(cAliasTMP)->B1_GRUPO,"BM_DESC") )                                ) //--Descrição do Grupo
          oSection:Cell( "D1_TOTAL"  ):SetValue( (cAliasTMP)->D1_TOTAL                                                                                       ) //--Valor Total Item
          oSection:Cell( "D1_CF"     ):SetValue( (cAliasTMP)->D1_CF                                                                                          ) //--Cfop
@@ -493,6 +494,7 @@ Static Function  ReportPrint(oReport)
          oSection:Cell( "D1_SEGURO" ):SetValue( (cAliasTMP)->D1_SEGURO                                                                                      ) //--Seguro
          oSection:Cell( "D1_VALACRS"):SetValue( (cAliasTMP)->D1_VALACRS                                                                                     ) //--Acrescimo
          oSection:Cell( "D1_CUSTO"  ):SetValue( (cAliasTMP)->D1_CUSTO                                                                                       ) //--Custo
+         oSection:Cell( "F1_ISS"    ):SetValue( (cAliasTMP)->F1_ISS                                                                                         ) //--ISS
          oSection:Cell( "FT_ICMSCOM"):SetValue( (cAliasTMP)->FT_ICMSCOM                                                                                     ) //--Valor do Dif. de Aliq.
          oSection:Cell( "YD_PER_II" ):SetValue( (cAliasTMP)->YD_PER_II                                                                                      ) //--Aliq. II
          oSection:Cell( "D1_II"     ):SetValue( (cAliasTMP)->D1_II                                                                                          ) //--Valor II
@@ -599,7 +601,7 @@ Static Function ZTmpRadio1()
     cQuery += "         SFT.FT_CLASFIS, SFT.FT_BASERET, SFT.FT_ICMSRET, SD1.D1_DESCZFP, SD1.D1_DESCZFC," + CRLF
     cQuery += "         SF1.F1_UFORITR, SF1.F1_MUORITR, SF1.F1_UFDESTR, SF1.F1_MUDESTR, " + CRLF
 	cQuery += "         SFT.FT_BASEICM, SFT.FT_ALIQICM, SFT.FT_VALICM , SFT.FT_BRETPIS, SFT.FT_ARETPIS, SFT.FT_VRETPIS, SFT.FT_BRETCOF, SFT.FT_ARETCOF, SFT.FT_VRETCOF, " + CRLF
-	cQuery += "         SFT.FT_BASEIPI, SFT.FT_ALIQIPI, SFT.FT_VALIPI , " + CRLF
+	cQuery += "         SFT.FT_BASEIPI, SFT.FT_ALIQIPI, SFT.FT_VALIPI , SF1.F1_ISS, " + CRLF
 	cQuery += "         SD1.D1_BASIMP6, SD1.D1_ALQIMP6, SD1.D1_VALIMP6, SD1.D1_BASIMP5, SD1.D1_ALQIMP5, SD1.D1_VALIMP5, " + CRLF
 	cQuery += "         SFT.FT_BASEPIS, SFT.FT_ALIQPIS, SFT.FT_VALPIS , SFT.FT_ALIQPS3, SFT.FT_VALPS3 , " + CRLF
 	cQuery += "         SFT.FT_BASECOF, SFT.FT_ALIQCOF, SFT.FT_VALCOF , SFT.FT_DIFAL  , SFT.FT_BASECF3, SFT.FT_ALIQCF3, SFT.FT_VALCF3 , SFT.FT_BASEPS3, " + CRLF
@@ -724,7 +726,7 @@ Static Function ZTmpRadio1()
 	cQuery += "             SD1.D1_BASEISS, SD1.D1_ALIQISS, SD1.D1_ABATISS, SD1.D1_ABATMAT, SD1.D1_VALISS , SFT.FT_CODBCC , SFT.FT_INDNTFR, SD1.D1_CONHEC , " + CRLF
 	cQuery += "             SD1.D1_VALFRE , SD1.D1_DESPESA, SD1.D1_CUSTO  , SD1.D1_VALACRS, SD1.D1_II     , SD1.D1_TNATREC, SD1.D1_CC     , " + CRLF
     cQuery += "	            SF1.F1_ESPECIE, SF1.F1_CODNFE , SF1.F1_MENNOTA, SF1.F1_DOC    , SF1.F1_SERIE  , SF1.F1_STATUS , SF1.F1_TIPO   , " + CRLF
-    cQuery += "             SF1.F1_UFORITR, SF1.F1_MUORITR, SF1.F1_UFDESTR, SF1.F1_MUDESTR, " + CRLF
+    cQuery += "             SF1.F1_UFORITR, SF1.F1_MUORITR, SF1.F1_UFDESTR, SF1.F1_MUDESTR,  SF1.F1_ISS   , " + CRLF
     cQuery += "             CASE "  + CRLF
     cQuery += "                 WHEN SF1.F1_DESCONT > 0 THEN "  + CRLF
     cQuery += "                     ROUND(((SD1.D1_TOTAL / SF1.F1_DESCONT) * SF1.F1_DESCONT),2)"  + CRLF

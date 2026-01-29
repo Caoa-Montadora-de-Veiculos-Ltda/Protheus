@@ -57,6 +57,8 @@ User Function ZFISR020()
     TRCell():New( oSection  ,"FT_VALIPI"   ,cAliasTMP  ,"Valor IPI"					    )
     TRCell():New( oSection  ,"VlIPIRegi"   ,cAliasTMP  ,"Credito_Regional IPI"			)
     TRCell():New( oSection  ,"VlIPIPres"   ,cAliasTMP  ,"Credito_Presumido IPI/Frete"	)
+    TRCell():New( oSection  ,"FT_TIPO"     ,cAliasTMP  ,"Tipo Ret"						)
+    TRCell():New( oSection  ,"FT_RECISS"   ,cAliasTMP  ,"Retenção"			    		)
     TRCell():New( oSection  ,"FT_BASERET"  ,cAliasTMP  ,"Base Subst"					)
     TRCell():New( oSection  ,"FT_ICMSRET"  ,cAliasTMP  ,"Valor Subst"					)
     TRCell():New( oSection  ,"FT_BASEPIS"  ,cAliasTMP  ,"Base Pis Apuração"			    )
@@ -480,6 +482,8 @@ Static Function ReportPrint(oReport)
         oSection:Cell( "FT_VALIPI"   ):SetValue( (cAliasTMP)->FT_VALIPI  ) //--Valor IPI
         oSection:Cell( "VlIPIRegi"   ):SetValue( nVlIPIRegi              ) //--Credito_Regional IPI
         oSection:Cell( "VlIPIPres"   ):SetValue( nVlIPIPres              ) //--Credito_Presumido IPI/Frete
+        oSection:Cell( "FT_TIPO"     ):SetValue( (cAliasTMP)->FT_TIPO    ) //--Tipo Ret
+        oSection:Cell( "FT_RECISS"   ):SetValue( (cAliasTMP)->FT_RECISS  ) //--Retenção
         oSection:Cell( "FT_BASERET"  ):SetValue( (cAliasTMP)->FT_BASERET ) //--Base Subst
         oSection:Cell( "FT_ICMSRET"  ):SetValue( (cAliasTMP)->FT_ICMSRET ) //--Valor Subst
         oSection:Cell( "FT_BASEPIS"  ):SetValue( (cAliasTMP)->FT_BASEPIS ) //--Base Pis Apuração
@@ -625,7 +629,7 @@ Static Function zTmpRadio3()
 	cQuery += CRLF + "        D2_DESC   , D2_DESCON , FT_CLASFIS, D2_DESCZFP, D2_DESCZFC, D2_TIPO, "
 	cQuery += CRLF + "        FT_BASEICM, FT_ALIQICM, FT_VALICM , C6_CHASSI , "
 	cQuery += CRLF + "        FT_BASEIPI, FT_ALIQIPI, FT_VALIPI , FT_BRETPIS, FT_ARETPIS, FT_VRETPIS, FT_BRETCOF, FT_ARETCOF, FT_VRETCOF, "
-	cQuery += CRLF + "        FT_BASERET, FT_ICMSRET, FT_DIFAL  , "
+	cQuery += CRLF + "        FT_BASERET, FT_ICMSRET, FT_DIFAL  , FT_TIPO   , FT_RECISS , "
     cQuery += CRLF + "        SFT.R_E_C_N_O_ SFT_RECNO, "
 	cQuery += CRLF + "        D2_BASIMP6, D2_ALQIMP6, D2_VALIMP6, "
 	cQuery += CRLF + "        D2_BASIMP5, D2_ALQIMP5, D2_VALIMP5, "
@@ -754,8 +758,8 @@ Static Function zTmpRadio3()
 	cQuery += CRLF + "          B1_DESC   , B1_XDESCL1, B1_GRUPO  , B1_POSIPI , B1_CEST   , B1_ORIGEM, B1_EX_NCM , B1_EX_NBM , D2_ITEM   , B1_GRTRIB,  "
 	cQuery += CRLF + "          F2_ESPECIE, F2_CODNFE , F2_MENNOTA, F2_USERLGI, F2_USERLGA, F2_TIPO  , FT_CHVNFE , F2_DOC    , F2_SERIE  , F2_FIMP,  "
 	cQuery += CRLF + "          FT_VALCONT, FT_DESCONT, F2_FORMUL , D2_CONTA  , D2_NFORI  , D2_SERIORI, D2_PRUNIT, D2_TOTAL  , "
-	cQuery += CRLF + "          D2_DESC   , D2_DESCON , FT_CLASFIS, D2_DESCZFP, D2_DESCZFC, D2_TIPO   ,"
-	cQuery += CRLF + "          FT_BASEICM, FT_ALIQICM, FT_VALICM , C6_CHASSI ,"
+	cQuery += CRLF + "          D2_DESC   , D2_DESCON , FT_CLASFIS, D2_DESCZFP, D2_DESCZFC, D2_TIPO   , "
+	cQuery += CRLF + "          FT_BASEICM, FT_ALIQICM, FT_VALICM , C6_CHASSI , FT_TIPO   , FT_RECISS , "
 	cQuery += CRLF + "          FT_BASEIPI, FT_ALIQIPI, FT_VALIPI , FT_BRETPIS, FT_ARETPIS, FT_VRETPIS, FT_BRETCOF, FT_ARETCOF, FT_VRETCOF, "
 	cQuery += CRLF + "          FT_BASERET, FT_ICMSRET, FT_DIFAL  , SFT.R_E_C_N_O_, "
  	cQuery += CRLF + "          D2_BASIMP6, D2_ALQIMP6, D2_VALIMP6, " 

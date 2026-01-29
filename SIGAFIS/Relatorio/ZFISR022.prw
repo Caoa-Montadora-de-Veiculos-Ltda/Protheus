@@ -111,7 +111,8 @@ oSection := TRSection():New(oReport    ,"Colunas"    ,{cAliasTMP})
     TRCell():New( oSection  ,"W6_DTREG_D"   ,cAliasTMP  ,'Data DI'                     )
     TRCell():New( oSection  ,"D1_CONTA"     ,cAliasTMP  ,'Conta Contábil'              )
     TRCell():New( oSection  ,"CT1_DESC01"   ,cAliasTMP  ,'Desc.Conta Contábil'         )
-    TRCell():New( oSection  ,"D2_CCUSTO"    ,cAliasTMP  ,'Centro Custo'                )    
+    TRCell():New( oSection  ,"D1_CC"        ,cAliasTMP  ,'Centro Custo'                )
+    TRCell():New( oSection  ,"F1_ISS"       ,cAliasTMP  ,'ISS'                         )          
     TRCell():New( oSection  ,"D1_FILIAL"    ,cAliasTMP  ,'Empresa'                     )
     TRCell():New( oSection  ,"Situacao"     ,cAliasTMP  ,'Situação'                    )
     TRCell():New( oSection  ,"TpNF"         ,cAliasTMP  ,'Tipo Nota Fiscal'            )
@@ -497,6 +498,7 @@ Static Function  ReportPrint(oReport)
          oSection:Cell( "D1_CONTA"  ):SetValue( (cAliasTMP)->D1_CONTA                                                                                       ) //--Conta Contábil
          oSection:Cell( "CT1_DESC01"):SetValue( AllTrim( Posicione("CT1",1,xFilial("CT1")+(cAliasTMP)->D1_CONTA,"CT1_DESC01") )                             ) //--Desc.Conta Contábil
          oSection:Cell( "D1_CC"     ):SetValue( AllTrim( (cAliasTMP)->D1_CC )                                                                               ) //--Centro Custo
+         oSection:Cell( "F1_ISS"    ):SetValue( (cAliasTMP)->F1_ISS                                                                                         ) //--ISS
          oSection:Cell( "D1_FILIAL" ):SetValue( AllTrim( (cAliasTMP)->D1_FILIAL )                                                                           ) //--Empresa
          oSection:Cell( "Situacao"  ):SetValue( cSituacao                                                                                                   ) //--Situação
          oSection:Cell( "TpNF"      ):SetValue( cTpNF                                                                                                       ) //--Tipo Nota Fiscal
@@ -582,7 +584,7 @@ Static Function ZTmpRadio1()
 	cQuery += " SELECT 	SD1.D1_FILIAL , SD1.D1_COD    , SD1.D1_DOC    , SD1.D1_SERIE  , SD1.D1_TES   , SD1.D1_CF     , SD1.D1_FORNECE, SD1.D1_LOJA  , SD1.D1_EMISSAO, SD1.D1_DTDIGIT, "	+ CRLF
 	cQuery += "         SD1.D1_ITEM   , SF4.F4_FINALID, SF4.F4_TEXTO  , SFT.FT_CTIPI  , SFT.FT_CSTPIS, SFT.FT_CSTCOF , SF4.F4_ICM    , SF4.F4_IPI   , SF4.F4_CREDICM, SF4.F4_CREDIPI, SF4.F4_DUPLIC, " + CRLF
 	cQuery += "	        SB1.B1_DESC   , SB1.B1_XDESCL1, SB1.B1_GRUPO  , SB1.B1_POSIPI , SB1.B1_CEST  , SB1.B1_ORIGEM , SB1.B1_EX_NCM , SB1.B1_EX_NBM, SB1.B1_GRTRIB, " + CRLF
-	cQuery += "	        SF1.F1_ESPECIE, SF1.F1_CODNFE , SF1.F1_MENNOTA, SF1.F1_DOC    , SF1.F1_SERIE , SF1.F1_STATUS , SF1.F1_TIPO   , SFT.FT_CHVNFE, " + CRLF
+	cQuery += "	        SF1.F1_ESPECIE, SF1.F1_CODNFE , SF1.F1_MENNOTA, SF1.F1_DOC    , SF1.F1_SERIE , SF1.F1_STATUS , SF1.F1_TIPO   , SF1.F1_ISS   , SFT.FT_CHVNFE, " + CRLF
 	cQuery += "         SFT.FT_VALCONT, SFT.FT_DESCONT, SD1.D1_CONTA  , SD1.D1_ITEMCTA, SD1.D1_NFORI , SD1.D1_SERIORI, SD1.D1_VUNIT  , SD1.D1_TOTAL , " + CRLF
 	cQuery += "         CASE " + CRLF
     cQuery += "             WHEN SF1.F1_DESCONT > 0 THEN " + CRLF
@@ -717,7 +719,7 @@ Static Function ZTmpRadio1()
 	cQuery += "             SD1.D1_BASIMP5, SD1.D1_ALQIMP5, SD1.D1_VALIMP5, SD1.D1_PESO   , SD1.D1_ABATINS, SD1.D1_AVLINSS, SD1.D1_ITEM   , SD1.D1_SEGURO , " + CRLF
 	cQuery += "             SD1.D1_BASEISS, SD1.D1_ALIQISS, SD1.D1_ABATISS, SD1.D1_ABATMAT, SD1.D1_VALISS , SFT.FT_CODBCC , SFT.FT_INDNTFR, SD1.D1_CONHEC , " + CRLF
 	cQuery += "             SD1.D1_VALFRE , SD1.D1_DESPESA, SD1.D1_CUSTO  , SD1.D1_VALACRS, SD1.D1_II     , SD1.D1_TNATREC, SD1.D1_CC     , " + CRLF
-    cQuery += "	            SF1.F1_ESPECIE, SF1.F1_CODNFE , SF1.F1_MENNOTA, SF1.F1_DOC    , SF1.F1_SERIE  , SF1.F1_STATUS , SF1.F1_TIPO   , " + CRLF
+    cQuery += "	            SF1.F1_ESPECIE, SF1.F1_CODNFE , SF1.F1_MENNOTA, SF1.F1_DOC    , SF1.F1_SERIE  , SF1.F1_STATUS , SF1.F1_TIPO   , SF1.F1_ISS    , " + CRLF
     cQuery += "             SF1.F1_UFORITR, SF1.F1_MUORITR, SF1.F1_UFDESTR, SF1.F1_MUDESTR, " + CRLF
     cQuery += "             CASE "  + CRLF
     cQuery += "                 WHEN SF1.F1_DESCONT > 0 THEN "  + CRLF
