@@ -186,7 +186,7 @@ If !_lRet .Or. _lDivergeWis
 	If SZK->(FieldPos("ZK_INFO")) > 0
 		_cQueryUPD += " 	,SZK.ZK_INFO 	= RAWTOHEX('"+_cObs+ chr(13) + chr(10) +"' ||  NVL(UTL_RAW.CAST_TO_VARCHAR2(dbms_lob.substr(SZK.ZK_INFO 	, 2000, 1)),' ') )" + CRLF
 	Endif
-	_cQueryUPD += " WHERE SZK.ZK_FILIAL='" + xfilial("SZK") + "' AND  SZK.ZK_XPICKI = '"+_cPicking+"' " + CRLF
+	_cQueryUPD += " WHERE SZK.ZK_FILIAL='" + FwxFilial("SZK") + "' AND  SZK.ZK_XPICKI = '"+_cPicking+"' " + CRLF
 
 	_nStatus := TcSqlExec(_cQueryUPD)
 	if (_nStatus < 0)
@@ -371,7 +371,8 @@ Begin Sequence
 
 	//Caso esteja com faturamento automatico iniciar o job de faturamento
 	//GAP522 | FATURAMENTO PEÇAS AUTOMATICO
-	Z4113GNF(_cPicking, cEmpAnt, cFilAnt, "Faturamento Picking "+_cPicking+" AUTOMATICO ", _cEmailFat, /*_lJob*/)
+	//Z4113GNF(_cPicking, cEmpAnt, cFilAnt, "Faturamento Picking "+_cPicking+" AUTOMATICO ", _cEmailFat, /*_lJob*/)
+	StartJob("U_ZPECF036",GetEnvServer(),.T., _cPicking, cEmpAnt, cFilAnt, _cEmailFat/*Email*/, .T. /*Indica transaction*/,.t./*indica Fat Automat*/,/*indica job*/)
 
 End Sequence
 If Select(_cAlias) <> 0
@@ -1399,9 +1400,11 @@ Funcionalidade Responsavel para enviar e-mail com divergencias ocorridas no proc
 @Obs		
 /*/
 Static Function ZPEC11EMAI(_aMsg, _cPicking, _cAssunto, _cEmail)
-Local _cAliasPesq	:= GetNextAlias()   		As Character
-Local _cCodEnvEmail	:= "2E"						As Character
-Local _lRet			:= .T. 						As Logical
+Local _cAliasPesq		:= GetNextAlias()   						As Character
+Local _cCodEnvEmail		:= "2E"										As Character
+Local _cEmailPicking	:= SuperGetMV("CMV_41PICK",.F.,"")			As CharacTer 
+
+Local _lRet			:= .T. 											As Logical
 
 Default _aMsg		:= {}
 Default _cEmail		:= ""		
@@ -1428,7 +1431,10 @@ Begin Sequence
 			(_cAliasPesq)->(DbSkip())
 		EndDo
 	Endif 	
-	_lRet := ZPCPF11ENV(_aMsg, _cPicking,  _cAssunto, _cEmail, /*_cEMailCopia*/, /*_aAnexos*/,  /*lSchedule*/)	
+	If Empty(_cEmail)
+		_cEmail := _cEmailPicking
+	Endif 	
+	_lRet := U_ZPF036EV(_aMsg, _cPicking,  _cAssunto, _cEmail, /*_cEMailCopia*/, /*_aAnexos*/,  /*lSchedule*/,"ZPECF011")	
 End Sequence 
 If Select((_cAliasPesq)) <> 0
 	(_cAliasPesq)->(DbCloseArea())
@@ -1436,166 +1442,6 @@ If Select((_cAliasPesq)) <> 0
 Endif 
 Return _lRet
 
-
-
-/*
-=====================================================================================
-Programa.:              ZPCPF07EM
-@param 					_aMens   	= Mensagens de erro 
-						_cAssunto   = Assunto do e-mail 
-						_cEmails    = Destinatario do e-mail 
-						_cEMailCopia= Destinatarios em cÃ³pia 
-						_aAnexos 	= Localização e nome do arquivo anexo 
-						_cRotina    = Rotina que chamou o processo
-						lSchedule	= Esta rodando em job se verdadeiro nao emitira msg em tela
-Autor....:              CAOA - DAC Denilso 
-Data.....:              10/07/2020
-Descricao / Objetivo:   Funcao para processar o envio das notificacoes
-Doc. Origem:            GAP COM027
-Solicitante:            Compras
-Uso......:              ZCOLF001
-Obs......:
-
-=====================================================================================
-*/
-Static Function ZPCPF11ENV(_aMsg, _cPicking, _cAssunto, _cEmails, _cEMailCopia, _aAnexos,  lSchedule)
-Local _cTexto   		:= ""												As Character
-Local _cEmailDest 		:= ""												As Character
-Local _lMsgOK			:= .T.												As Logical		
-Local _lMsgErro			:= .F.												As Logical
-Local _cObsMail			:= ""												As Character
-Local _cReplyTo			:= ""												As Character	
-Local _cCorItem			:= "FFFFFF"											As Character
-Local _cMsgErro			:= ""												As Character
-Local _lEnvia			:= .T.												As Logical
-Local _cLogo  			:= 'https://tinyurl.com/logocaoa' 					As Character					 
-Local _cNomeUsu 		:= "RECEBIMENTO RETORNO PICKING RGLOG [ZPECF011]"  	As Character  //Upper(FwGetUserName(RetCodUsr())) //Retorna o nome completo do usuario  __cUserId
-Local _cCodUsu			:= "RGLOG_JS" 										As Character	//RetCodUsr()
-//Local _cDescProd		:= ""												As Character	
-Local _cRotina			:= "ZPECF011"										As Character
-Local _nPos				:= 0												As Numeric
-Local _cHtml			:= ""												As Character
-
-Default _aMsg			:= {}
-Default _cPicking		:= ""
-Default _cAssunto		:= Upper("Informacoes Retorno Picking "+AllTrim(_cPicking)+" [ZPECF011]") 
-Default _cEmails 		:= "evandro.mariano@caoa.com.br"  //E-mail para envio problemas integração  
-Default _cEMailCopia	:= ""
-Default _aAnexos		:= {}
-Default _lSchedule   	:= IsBlind()
-
-Begin Sequence 
-	_lMsgErro			:= IF( _lSchedule == .F., .T. , .F. )
-	If Empty(_cEmails)
-		_cTexto := "**** Erros referente ao processo de importação Retorno Picking função [ZPECF011] nao possui e-mail cadastrado no SX5 Tabela 2E ****"
-		_cTexto += "     Os mesmos serão gravados no log do Sistema conforme informaçÃµes abaixo" 
-		U_ZGenConOut( _cTexto, "ZPCPF011" )
-		For _nPos := 1 To Len(_aMsg)
-			U_ZGenConOut( _aMsg[_nPos], "ZPCPF11ENV" )
-		Next 
-		Break
-	EndIf	
-
-	_cEmailDest := _cEmails 
-	_cHtml := ""
-	_cHtml += "<html>"+ CRLF
-	_cHtml += "	<head>"+ CRLF
-	_cHtml += "		<title>Processo de importação Retorno Picking [ZPECF011] InformaçÃµes/Erros</title>"+ CRLF
-	_cHtml += "	</head>"+ CRLF
-	_cHtml += "	<body leftmargin='0' topmargin='0' rightmargin='0' bottommargin='0'>"+ CRLF
-	_cHtml += "		<table width='100%' height='100%' border='0' cellpadding='0' cellspacing='0'>"+ CRLF
-	_cHtml += "			<tr>"+ CRLF
-	_cHtml += "				<th width='1200' height='100%' align='center' valign='top' scope='col'>"+ CRLF
-	_cHtml += "					<table width='90%' height='50%' border='0' cellpadding='0' cellspacing='0'>"+ CRLF
-	_cHtml += "						<tr>"+ CRLF
-	_cHtml += "							<th width='100%' height='100' scope='col'>"+ CRLF
-	_cHtml += "								<table width='100%' height='60%' border='3' cellpadding='0' cellspacing='0' >"+ CRLF
-	_cHtml += "									<tr>"+ CRLF
-	_cHtml += "										<th width='12%' height='0' scope='col'><img src='" + _cLogo + "' width='118' height='40'></th>"+ CRLF
-	_cHtml += "										<td width='67%' align='center' valign='middle' scope='col'><font face='Arial' size='+1'><b>Recebimento PICKING RGLOG InformaçÃµes</b></font></td>"+ CRLF
-	_cHtml += "									</tr>"+ CRLF
-	_cHtml += "								</table>"+ CRLF
-	_cHtml += "							</th>"+ CRLF
-	_cHtml += "						</tr>"+ CRLF
-	_cHtml += "						<tr>"+ CRLF
-	_cHtml += "							<th width='100' height='100' scope='col'>"+ CRLF
-	_cHtml += "								<table width='100%' height='100%' border='2' cellpadding='2' cellspacing='1' >"+ CRLF
-	_cHtml += "									<tr>"+ CRLF
-	_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Empresa:	</b></font></td>"+ CRLF
-	_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+AllTrim(FWFilialName(,SM0->M0_CODFIL))+"</font></td>"+ CRLF
-	_cHtml += "									</tr>"+ CRLF
-	_cHtml += "									<tr>"+ CRLF
-	_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Responsavel(is):	</b></font></td>"+ CRLF
-	_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>" + _cCodUsu+"-"+_cNomeUsu + "</font></td>"+ CRLF
-	_cHtml += "									</tr>"+ CRLF
-	_cHtml += "									<tr>"+ CRLF
-	_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Picking:	</b></font></td>"+ CRLF
-	_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cPicking +"</font></td>"+ CRLF
-	_cHtml += "									</tr>"+ CRLF
-	_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Produto:	</b></font></td>"+ CRLF
-	//_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cCodProd + " - "+_cDescProd+"</font></td>"+ CRLF
-	_cHtml += "									</tr>"+ CRLF
-
-	_cHtml += "								</table>"+ CRLF
-	_cHtml += "							</th>"+ CRLF
-	_cHtml += "						</tr>"+ CRLF
-	_cHtml += "						<tr >"+ CRLF
-	_cHtml += "							<td height='25' style='padding-top:1em;'>"+ CRLF
-	_cHtml += "								<table width='100%' height='100%' border='2' cellpadding='2' cellspacing='0' >"+ CRLF
-	_cHtml += "									<tr bgcolor='#4682B4'>"+ CRLF
-	_cHtml += "										<th width='10%' height='100%' align='center' valign='middle' scope='col'><font face='Arial' size='2'><b>Descricao		</b></font></th>"+ CRLF
-	_cHtml += "									</tr>"+ CRLF
-
-	For _nPos := 1 To Len(_aMsg)
-		_cHtml += "									<tr> <!--while advpl-->"+ CRLF
-		_cMsgErro := _aMsg[_nPos]
-		If ValType(_cMsgErro) <> "C" 
-			_cCorItem := "FF0000" //Vermelho
-			_cMsgErro := "*** PROBLEMAS COM MSG RETORNO ***"
-		Else
-			_cCorItem := "FFFFFF" //Branco
-		EndIf
-		_cHtml += "										<td width='10%' height='16' align='left'	valign='middle' bgcolor='#"+_cCorItem+"' scope='col'><font size='1' face='Arial'>"+_cMsgErro+"</font></td>"+ CRLF
-		_cHtml += "									</tr>"+ CRLF
-	Next
-	
-	_cHtml += "					</table>"+ CRLF
-	_cHtml += "				</th >"+ CRLF
-	_cHtml += "			</tr>"+ CRLF
-	_cHtml += "		</table >"+ CRLF
-	_cHtml += "	</body >"+ CRLF
-
-    _cHtml +=    "<br/> <br/> <br/> <br/>" 
-    _cHtml +=    " <h5>Esse email foi gerado pela rotina " + FunName() + " </h5>"       
-
-
-	/*
-	cMailDestino	- E-mail de Destino
-	cMailCopia		- E-mail de cÃ³pia
-	cAssunto		- Assunto do E-mail
-	cHtml			- Corpo do E-mail
-	aAnexos			- Anexos que sera enviado
-	lMsgErro		- .T. Exige msgn na tela - .F. Exibe somente por Conout
-	cReplyTo		- Responder para outra pessoa.
-	cRotina			- Rotina que esta sendo executada.
-	cObsMail		- Observação para Gravação do Log.
-	*/
-	If _lSchedule
-		_lEnvia := U_ZGENMAIL(_cEmailDest,_cEMailCopia,_cAssunto,_cHtml,_aAnexos,_lMsgErro,_lMsgOK,_cRotina,_cObsMail,_cReplyTo)
-	Else
-		MsgRun("Enviando e-mail de notificação. Aguarde!!!","CAOA",{|| _lEnvia := U_ZGENMAIL(_cEmailDest,_cEMailCopia,_cAssunto,_cHtml,_aAnexos,_lMsgErro,_lMsgOK,_cRotina,_cObsMail,_cReplyTo) })
-	EndIf
-
-	If !_lEnvia
-		If lSchedule
-			_cTexto := "**** [ ZPCPF11EM ] - E-mail nao enviado por problemas no envio função ZGENMAIL - Solicitar apoio do administrador! (Totvs Integração RETORNO PICKING) ****"+ CRLF
-			U_ZGenConOut( _cTexto, "ZPCPF11ENV" )
-		Else
-			ApMsgInfo("E-mail nao enviado - Solicitar apoio do administrador!! (Totvs Integração RETORNO PICKING)","ERRO EMAIL")
-		EndIf
-	EndIf
-End Sequence
-Return _lEnvia
 
 
 /* Verificar não encontrado chamada DAC 23/01/2026
@@ -1710,59 +1556,5 @@ Return _cDocumento
 
 
 
-
-////====================
-
-/*/{Protheus.doc} Z4113GNF
-Funcionalidade Responsavel para gerar Faturamento de picking recebido
-@author 	DAC-Denilso
-@since 		23/01/2026
-@version 	undefined
-@param 
-@type 		function
-@project	GAP552 - FATURAMENTO PEÇAS AUTOMATICO  
-@Obs		
-/*/
-//Static Function Z4113GNF(_cPicking, cEmpAnt, cFilAnt, _cAssunto, _cEmailFat, _lJob)
-Function U_FATPICK()
-Local _lControla	:= SuperGetMV( "CMV_PEC023"  ,,.T. )   			As Logical	//Parâmetro para indicar se controlara o bloqueio de faturamento por outro usuario
-Local _lProcessa 	:= .T.											As Logical
-Local _cPicking 	:= "01500072"									As Character
-Local _cChave														As Character 
-Local _cObs															As CharacTer
-Local _nTentaivas													As Numeric
-
-Begin Sequence 
-	_lProcessa := .T.
-	If _lControla
-		_cChave		:= AllTrim(FWCodEmp()) + "ZPECF036"+_cPicking
-		_lProcessa	:= .F.
-		_nTentaivas := 0
-		For _nTentaivas := 1 To 10
-			If ! LockByName(_cChave ,.T.,.T.)
-				_lProcessa := .F. //Se entrar aqui, rotina ja lockada
-			Else			
-				_lProcessa := .T. //Se entrar aqui, rotina locka a 1e vez
-			EndIf
-			If _lProcessa
-				Exit 
-			Endif 
-			Sleep( 10000 )//Para o processamento por 10 segundos
-		Next 
-	Endif 
-	If !_lProcessa
-		_cObs		:= 	"ERRO AO INICIAR JOB DE FATURAMENTO AUTOMATICO NO PICKING "+_cPicking+" CHAVE DE LOOK "+_cChave+" PICKING NAO FATURADO NAO FOI POSSIVEL FATURAMENTO EXCLUSIVO, LIBERADO PARA FATURAMENTO EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)
-		ZPEC11EMAI({_cObs}, _cPicking )  //ENVIA E-MAIL
-		Aadd(_aMsgCAOA, Upper(_cObs) )  //GUARDA MENSAGEM  PARA GRAVAR NO ORÇAMENTO
-		Break 
-	Endif 	
-	StartJob("U_ZPECF036",GetEnvServer(),.T., _cPicking, cEmpAnt, cFilAnt, .T./*Email*/, .T. /*Indica transaction*/,/*indica job*/)
-
-End Sequence 
-//Evitar que fique em loop infinito caso nao consiga desbloquear
-If _lControla
-	UnLockByName(_cChave ,.T.,.T.)
-Endif 
-Return Nil
 
 

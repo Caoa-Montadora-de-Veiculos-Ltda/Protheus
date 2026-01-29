@@ -201,7 +201,7 @@ Static Function TelaUnit(_cFilPicking, _cPicking, _lConsultaExt)
 	//-- Relacionamento entre os Paineis
 	oRelacVS3:= FWBrwRelation():New()
 	oRelacVS3:AddRelation( oBrowseUp , oBrowseLeft , 	{;
-														{"VS3_FILIAL", 'xFilial("VS3")'},;
+														{"VS3_FILIAL", 'FwxFilial("VS3")'},;
 														{"VS3_XPICKI","ZK_XPICKI"};
 														}	)
 	oRelacVS3:Activate()
@@ -211,7 +211,7 @@ Static Function TelaUnit(_cFilPicking, _cPicking, _lConsultaExt)
 
 	/*oRelacZA5:= FWBrwRelation():New()
 	oRelacZA5:AddRelation( oBrowseLeft, oBrowseRight, 	{;
-														{"D0S_FILIAL",'xFilial("D0S")'},;
+														{"D0S_FILIAL",'FwxFilial("D0S")'},;
 														{"D0S_IDUNIT","D0R_IDUNIT"};
 														}	)
 	oRelacZA5:Activate()*/
@@ -254,7 +254,7 @@ EndIf
 
 If !Empty(Alltrim(SZK->ZK_SERIE)) .And. !Empty(Alltrim(SZK->ZK_NF))
 	SF2->(DbSetOrder(1))
-	SF2->(DbSeek(xFilial("SF2")+SZK->ZK_NF+SZK->ZK_SERIE))
+	SF2->(DbSeek(FwxFilial("SF2")+SZK->ZK_NF+SZK->ZK_SERIE))
 	Pergunte("NFSIGW",.F.)
 	SpedDanfe()
 Else
@@ -284,7 +284,7 @@ Local lRet	    := .T.
 Local _nRegSZK  := SZK->(Recno())
 
 VS1->(dbSetOrder(11))
-VS1->(dbSeek(xFilial("VS1")+cXPICKI))
+VS1->(dbSeek(FwxFilial("VS1")+cXPICKI))
 
 Begin Sequence
 	If !Empty(SZK->ZK_NF)
@@ -294,10 +294,10 @@ Begin Sequence
 
 	Private aCombo := {"C=CIF","F=FOB","T=Por Conta Terceiro","R=Por Conta Remetente","D=Por Conta Destinatario","S=Sem Frete"}
 	Private cFORPAG  := VS1->VS1_FORPAG//SPACE(03)
-	Private cDesFP   := Posicione("SE4",1,xFilial("SE4")+AllTrim(cFORPAG),"E4_DESCRI")
+	Private cDesFP   := Posicione("SE4",1,FwxFilial("SE4")+AllTrim(cFORPAG),"E4_DESCRI")
 	Private oDesFP
 	Private cXTPTRA  := VS1->VS1_XTPTRA//SPACE(03)
-	Private cDesTP   := Posicione("VX5",1,xFilial("VX5")+"Z01"+AllTrim(cXTPTRA),"VX5_DESCRI")
+	Private cDesTP   := Posicione("VX5",1,FwxFilial("VX5")+"Z01"+AllTrim(cXTPTRA),"VX5_DESCRI")
 	Private oDesTP 
 	Private cXTPPAG  := aCombo[aScan(aCombo,{|x| Left(x,1)==VS1->VS1_PGTFRE})] //SPACE(25)
 	Private cDesPg   := ""
@@ -308,8 +308,8 @@ Begin Sequence
 
     dbSelectArea("VS1")
 	VS1->(dbSetOrder(11))
-	//VS1->(dbSeek(xFilial("VS1")+VS3->VS3_NUMORC))
-	If !VS1->(dbSeek(xFilial("VS1")+SZK->ZK_XPICKI))  //procurar direto pelo numero do picking //DAC 24/02/2022
+	//VS1->(dbSeek(FwxFilial("VS1")+VS3->VS3_NUMORC))
+	If !VS1->(dbSeek(FwxFilial("VS1")+SZK->ZK_XPICKI))  //procurar direto pelo numero do picking //DAC 24/02/2022
     	MSGINFO( "Não localizado orçamentos para este picking !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
 		Break
 	Endif
@@ -409,9 +409,9 @@ Local _aArea 		:= GetArea()
 Begin Sequence
 	dbSelectArea("VS1")
 	VS1->(dbSetOrder(11))
-	//VS1->(dbSeek(xFilial("VS1")+VS3->VS3_NUMORC))
+	//VS1->(dbSeek(FwxFilial("VS1")+VS3->VS3_NUMORC))
 	//DAC 24/02/2022
-	If !VS1->(dbSeek(xFilial("VS1")+SZK->ZK_XPICKI))  //procurar direto pelo numero do picking //DAC 24/02/2022
+	If !VS1->(dbSeek(FwxFilial("VS1")+SZK->ZK_XPICKI))  //procurar direto pelo numero do picking //DAC 24/02/2022
     	MSGINFO( "Não localizado orçamentos para gravar dados neste picking !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
 		lRet := .F.
 		Break
@@ -469,7 +469,7 @@ Begin Sequence
 		dbSelectArea("SZK")
 		dbSetorder(1)
 		SZK->(dbGotop())
-        SZK->(dbSeek(xFilial("SZK")+cXPICKI))
+        SZK->(dbSeek(FwxFilial("SZK")+cXPICKI))
 		While !Eof() .AND. SZK->ZK_XPICKI = cXPICKI
 		    SZK->(RecLock("SZK",.f.))
 	    	SZK->ZK_MENNOT := cXMENNOT
@@ -506,13 +506,13 @@ Local _nValDesc		:= 0
 
 Begin Sequence
 	VS3->(DbSetOrder(1))
-	If !VS3->(DbSeek(XFilial("VS3")+_cNumOrc))
+	If !VS3->(DbSeek(FwxFilial("VS3")+_cNumOrc))
     	MSGINFO( "Não localizado items para aplicar valores de descontos orçamento "+_cNumOrc+" !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
 		_lRet := .F.
 		Break
 	Endif
 	Begin Transaction
-		While VS3->(!Eof()) .and. VS3->VS3_FILIAL == XFilial("VS3") .and. VS3->VS3_NUMORC == _cNumOrc
+		While VS3->(!Eof()) .and. VS3->VS3_FILIAL == FwxFilial("VS3") .and. VS3->VS3_NUMORC == _cNumOrc
 			If VS3->VS3_PERDES <> _nPDesc
 				If !VS3->(RecLock("VS3",.f.))
     				MSGINFO( "Não foi possivel bloquear item com código "+VS3->VS3_CODITE+" para aplicar valores de descontos orçamento "+_cNumOrc+" não serão atualizados os valores de descontos neste orçamento !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
@@ -571,7 +571,7 @@ Begin Sequence
 	//Reposicionar VS1
 	If VS3->VS3_NUMORC <> VS1->VS1_NUMORC
 		VS1->(DbSetOrder(1))	
-		If !VS1->(DbSeek(XFILIAL("VS1")+VS3->VS3_NUMORC))
+		If !VS1->(DbSeek(FwxFilial("VS1")+VS3->VS3_NUMORC))
   			MSGINFO( "Não localizado Orçamento para este Item !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
 			Break
 		Endif
@@ -607,7 +607,7 @@ Begin Sequence
 	//Private _cApaga	:= "N"
 
     cCodIte := VS3->VS3_CODITEM
-	cDesc   := Posicione( "SB1", 1, xFilial("SB1") + cCodIte, "B1_DESC" )
+	cDesc   := Posicione( "SB1", 1, FwxFilial("SB1") + cCodIte, "B1_DESC" )
 	cSeq    := VS3->VS3_SEQUEN
 	cTES    := VS3->VS3_CODTES 
 	cPERDES := VS3->VS3_PERDES
@@ -688,7 +688,7 @@ Begin Sequence
 		Break
 	Endif
 	SF4->(DbSetOrder(1))
-	If !SF4->(DbSeek(XFilial("SF4")+cTES))
+	If !SF4->(DbSeek(FwxFilial("SF4")+cTES))
     	MSGINFO( "TES não cadastrada !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
 		_lRet := .F.
 		Break
@@ -786,7 +786,7 @@ Begin Sequence
 
 	If AllTrim(_cNumOrc) <> AllTrim(VS1->VS1_NUMORC)
 		VS1->(DbSetOrder(1))	
-		If !VS1->(DbSeek(XFILIAL("VS1"+_cNumOrc)))
+		If !VS1->(DbSeek(FwxFilial("VS1"+_cNumOrc)))
 			Aadd(_aMens, "Não localizado o orçamento "+AllTrim(_cNumOrc)+", não será atualizado divergencia comunicar o ADM do Sistema !!! ")
 			_lRet := .F.
 			Break
@@ -953,11 +953,11 @@ Local _cNumSeq
 Begin Sequence
 	_cNumSeq := StrZero(0,Len(VS3->VS3_SEQUEN))
 	VS3->(DbGoTop())
-	If !VS3->(MsSeek(XFilial("VS3")+_cNumOrc))
+	If !VS3->(MsSeek(FwxFilial("VS3")+_cNumOrc))
 		_lRet := .F.
 		Break
 	Endif		
-	While VS3->(!Eof()) .and. VS3->VS3_FILIAL == XFilial("VS3") .and. VS3->VS3_NUMORC == _cNumOrc
+	While VS3->(!Eof()) .and. VS3->VS3_FILIAL == FwxFilial("VS3") .and. VS3->VS3_NUMORC == _cNumOrc
 		_cNumSeq 	:= Soma1(_cNumSeq)
 		If ! RecLock("VS3",.F.)
 			_lRet := .F.
@@ -1003,7 +1003,7 @@ Begin Sequence
 	Private nOrig   := 0.00
 
     cCodIte := VS3->VS3_CODITEM
-	cDesc   := Posicione( "SB1", 1, xFilial("SB1") + cCodIte, "B1_DESC" )
+	cDesc   := Posicione( "SB1", 1, FwxFilial("SB1") + cCodIte, "B1_DESC" )
 	cGrupo  := VS3->VS3_GRUITE
 	nConf   := VS3->VS3_QTDITE
 	nOrig   := VS3->VS3_QTDITE 
@@ -1205,11 +1205,11 @@ Begin Sequence
 		SELECT 	ISNULL(SZK.R_E_C_N_O_,0) NREGSZK		
 				, (	SELECT 	COUNT(VS1.VS1_XPICKI)
 					FROM %table:VS1% VS1
-					WHERE 	VS1.VS1_FILIAL  	= %XFilial:VS1%
+					WHERE 	VS1.VS1_FILIAL  	= %xFilial:VS1%
 						AND VS1.VS1_XPICKI  	= %Exp:cZK_XPICKI%
 		  				AND VS1.%notDel% ) AS NCOUNTVS1	
 		FROM %table:SZK% SZK			
-		WHERE 	SZK.ZK_FILIAL  	= %XFilial:SZK%
+		WHERE 	SZK.ZK_FILIAL  	= %xFilial:SZK%
 			AND SZK.ZK_XPICKI  	= %Exp:cZK_XPICKI%
   			AND SZK.%notDel% 	
 	EndSql      
@@ -1262,7 +1262,7 @@ Local _lRet 		:= .F.
 BeginSql Alias _cAliasPesq
 	SELECT 	VS3.VS3_NUMORC
 	FROM %table:VS3% VS3
-	WHERE 	VS3.VS3_FILIAL  	= %XFilial:VS3%
+	WHERE 	VS3.VS3_FILIAL  	= %xFilial:VS3%
 		AND VS3.VS3_NUMORC  	= %Exp:_cNumOrc%
 		AND VS3.VS3_CODITE 	   <> %Exp:_cCodProd% 
 	  	AND VS3.%notDel%		  
@@ -1287,17 +1287,26 @@ Return _lRet
 			 Revitalizando para chamadas externas que utilizam picking para realizar faturamento
 /*/
 Static Function EmitDoc(_cPicking)
+Local _cEmailFat	:= SuperGetMV("CMV_41PFAT",.F.,"")			As CharacTer 
+Local _aMsg 		:= {}										As Array
 
-	U_ZPECF036( _cPicking, , cEmpAnt, cFilAnt, .T./*Email*/, .T. /*Indica transaction*/,/*indica job*/)
-	DbSelectArea("VS1")
-	If Type("oBrowseUp") == "O"
-		oBrowseUp:SetFilterDefault(" VS1_FILIAL== '" + xFilial("VS1") + "' .And. VS1_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(xFilial("VS1"), SZK->ZK_XPICKI) )//"
-		oBrowseUp:cOriginalFilter := " "
-		oBrowseLeft:SetFilterDefault(" VS3_FILIAL== '" + xFilial("VS3") + "' .And. VS3_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(xFilial("VS3"), SZK->ZK_XPICKI) )//"
-		oBrowseLeft:cOriginalFilter := " "
-		oBrowseUp:Refresh()
-		oBrowseLeft:Refresh()
-	Endif
+	_aMsg := U_ZPECF036( _cPicking, cEmpAnt, cFilAnt, _cEmailFat /*Email*/, .T. /*Indica transaction*/,.F./*indica Fat Automat*/,/*indica job*/)
+	//Caso tenha gravado nf no picking
+	If SZK->ZK_XPICKI == _cPicking .And. !Empty(SZK->ZK_NF)
+		SZK->(dbGotop())
+		/*
+		//VS1->(DbGotop())
+		//VS3->(DbGotop())
+		If Type("oBrowseUp") == "O"
+			oBrowseUp:SetFilterDefault(" VS1->VS1_FILIAL== '" + FwxFilial("VS1") + "' .And. VS1->VS1_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(FwxFilial("VS1"), SZK->ZK_XPICKI) )//"
+			oBrowseUp:cOriginalFilter := " "
+			oBrowseLeft:SetFilterDefault(" VS3->VS3_FILIAL== '" + FwxFilial("VS3") + "' .And. VS3->VS3_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(FwxFilial("VS3"), SZK->ZK_XPICKI) )//"
+			oBrowseLeft:cOriginalFilter := " "
+			oBrowseUp:Refresh()
+			oBrowseLeft:Refresh()
+		Endif
+		*/
+	Endif	
 Return Nil 
 
 
@@ -1433,7 +1442,7 @@ Begin Sequence
 	BeginSql Alias _cAliasPesq
 		SELECT 	VS1_CLIFAT,VS1_LOJA,VS1_NCLIFT,VS1_NUMORC,VS1_TIPORC,VS1_DATORC, VS1_XMARCA
   		FROM %table:VS1% VS1
-   		WHERE 	VS1.VS1_FILIAL  	= %XFilial:VS1%
+   		WHERE 	VS1.VS1_FILIAL  	= %FwxFilial:VS1%
 			AND VS1.VS1_XPICKI  	= %Exp:cZK_XPICKI%
 			AND VS1.VS1_TIPORC 		= '1' 
 			AND VS1.VS1_STATUS  	= %Exp:_cStatus%
@@ -1455,7 +1464,7 @@ Begin Sequence
 	VS3->(dbSetOrder(1))
 	While (_cAliasPesq)->(!Eof())
     	nValpec 	:= 0
-		If VS3->(dbSeek(xFilial("VS3")+(_cAliasPesq)->VS1_NUMORC))   //+cSequen
+		If VS3->(dbSeek(FwxFilial("VS3")+(_cAliasPesq)->VS1_NUMORC))   //+cSequen
        	 	Do While (VS3->(!EOF()) .AND. VS3->VS3_NUMORC == (_cAliasPesq)->VS1_NUMORC)
 	        	nValpec += VS3->VS3_VALPEC
 	        	VS3->(dbSkip())
@@ -1543,7 +1552,7 @@ Begin Sequence
 			AND SF2.F2_EMISSAO >= %exp:_cDtEpi%
 			AND SF2.F2_MENNOTA LIKE %exp:_cLike%
 		WHERE SD2.%notDel%	
-			AND SD2.D2_FILIAL  	= %XFilial:SD2%
+			AND SD2.D2_FILIAL  	= %FwxFilial:SD2%
 		  	AND SD2.D2_DOC = SF2.F2_DOC
 			AND SD2.D2_SERIE = SF2.F2_SERIE	  
 	EndSql
@@ -1566,8 +1575,8 @@ Begin Sequence
 				_aVS3Reg	:= {}
 				VS3->(DbsetOrder(1))
 	
-				If VS3->(MsSeek(XFilial("VS3")+aOrcs[nCntFor]))
-					While VS3->(!Eof()) .and.  VS3->VS3_FILIAL == XFilial("VS3") .and. VS3->VS3_NUMORC == aOrcs[nCntFor]
+				If VS3->(MsSeek(FwxFilial("VS3")+aOrcs[nCntFor]))
+					While VS3->(!Eof()) .and.  VS3->VS3_FILIAL == FwxFilial("VS3") .and. VS3->VS3_NUMORC == aOrcs[nCntFor]
 						If !Empty(VS3->VS3_DOCSDB) //VS3->VS3_RESERV == "1"
 							aAdd(aResDel,VS3->VS3_SEQUEN)
 							AAdd(_aVS3Reg, VS3->(Recno()))
@@ -1637,7 +1646,7 @@ Begin Sequence
 	For nCntFor := 1 to Len(aOrcs)
 		DbSelectArea("VS1")
 		VS1->(dbSetOrder(1))
-		VS1->(dbSeek(xFilial("VS1")+aOrcs[nCntFor]))
+		VS1->(dbSeek(FwxFilial("VS1")+aOrcs[nCntFor]))
 		If VS1->VS1_STATUS == "X" .and. Empty(_cDoc)  // Orcamento Faturado, como as informações se repetem somente pego uma vez    
 			//Gravacao do Doc de Saida       
    	     	_cDoc     	:= VS1->VS1_NUMNFI
@@ -1695,7 +1704,7 @@ Begin Sequence
 			cQuery += "FROM "
 			cQuery += RetSqlName( "VEC" ) + " VEC "
 			cQuery += "WHERE "
-			cQuery += "VEC.VEC_FILIAL='"+ xFilial("VEC")+ "' AND VEC.VEC_NUMNFI = '"+_cDoc+"' AND VEC.VEC_SERNFI = '"+VS1->VS1_SERNFI+"' AND "
+			cQuery += "VEC.VEC_FILIAL='"+ FwxFilial("VEC")+ "' AND VEC.VEC_NUMNFI = '"+_cDoc+"' AND VEC.VEC_SERNFI = '"+VS1->VS1_SERNFI+"' AND "
 			cQuery += "VEC.D_E_L_E_T_=' '"
 			DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasVEC, .T., .T. )
 	
@@ -1716,7 +1725,7 @@ Begin Sequence
 		cQuery += "FROM "
 		cQuery += RetSqlName( "VS3" ) + " VS3 "
 		cQuery += "WHERE "
-		cQuery += "VS3.VS3_FILIAL='"+ xFilial("VS3")+ "' AND VS3.VS3_NUMORC = '"+_cNumOrc+"' AND "
+		cQuery += "VS3.VS3_FILIAL='"+ FwxFilial("VS3")+ "' AND VS3.VS3_NUMORC = '"+_cNumOrc+"' AND "
 		cQuery += "VS3.D_E_L_E_T_=' '"
 		DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasVS3, .T., .T. )
 	
@@ -1725,7 +1734,7 @@ Begin Sequence
 			cQuery += "FROM "
 			cQuery += RetSqlName( "VEC" ) + " VEC "
 			cQuery += "WHERE "
-			cQuery += "VEC.VEC_FILIAL='"+ xFilial("VEC")+ "' AND VEC.VEC_NUMNFI = '"+VS1->VS1_NUMNFI+"' AND VEC.VEC_SERNFI = '"+VS1->VS1_SERNFI+"' AND "
+			cQuery += "VEC.VEC_FILIAL='"+ FwxFilial("VEC")+ "' AND VEC.VEC_NUMNFI = '"+VS1->VS1_NUMNFI+"' AND VEC.VEC_SERNFI = '"+VS1->VS1_SERNFI+"' AND "
 			cQuery += "VEC.VEC_GRUITE = '"+( cAliasVS3 )->VS3_GRUITE+"' AND VEC.VEC_CODITE = '"+( cAliasVS3 )->VS3_CODITE+"' AND VEC.VEC_QTDITE = "+Alltrim(str(( cAliasVS3 )->VS3_QTDITE))+" AND "
 			cQuery += "VEC.VEC_VALVDA = "+Alltrim(str(( cAliasVS3 )->VS3_VALTOT))+" AND VEC.VEC_NUMORC = ' ' AND "
 			cQuery += "VEC.D_E_L_E_T_=' '"
@@ -1765,7 +1774,7 @@ Begin Sequence
 	Else
 		_cQuerup := " UPDATE " + RetSqlName("SZK") + " SZK " + " SET SZK.ZK_NF='" + _cDoc + "' , SZK.ZK_SERIE='" + _cSerie +"'"
 	EndIf
-	_cQuerup += " WHERE ZK_XPICKI = '"+cZK_XPICKI+"' AND ZK_FILIAL='" + xfilial("SZK") + "'"
+	_cQuerup += " WHERE ZK_XPICKI = '"+cZK_XPICKI+"' AND ZK_FILIAL='" + FwxFilial("SZK") + "'"
 	TcSqlExec(_cQuerup)
 	
 	//Fecho pois esta aberto
@@ -1773,7 +1782,7 @@ Begin Sequence
 	BeginSql Alias _cAliasPesq
 		SELECT SUM(ZK_PLIQUI) PLIQUI, SUM(ZK_PBRUTO) PBRUTO, SUM(ZK_XPESOC) XPESOC 
        		FROM %table:SZK% SZK
-       		WHERE 	SZK.ZK_FILIAL  	= %XFilial:SZK%
+       		WHERE 	SZK.ZK_FILIAL  	= %FwxFilial:SZK%
 				AND SZK.ZK_XPICKI  	= %Exp:cZK_XPICKI%
 			  	AND SZK.%notDel%		  
 	EndSql      
@@ -1788,7 +1797,7 @@ Begin Sequence
 		SF2->( DbSetOrder(1) ) 							// F2_FILIAL + F2_DOC + F2_SERIE + F2_CLIENTE + F2_LOJA  
 		SD2->( DbSetOrder(3) ) 							// D2_FILIAL + D2_DOC + D2_SERIE + D2_CLIENTE + D2_LOJA + D2_COD + D2_ITEM
 		
-		If SF2->( DbSeek( xFilial("SF2") + _cDoc + _cSerie + _cCliente + _cLoja ) )
+		If SF2->( DbSeek( FwxFilial("SF2") + _cDoc + _cSerie + _cCliente + _cLoja ) )
 			RecLock("SF2",.F.)
         	SF2->F2_PLIQUI := nPesol
         	SF2->F2_PBRUTO := nPesob
@@ -1836,9 +1845,9 @@ VS3->(DbGotop())
 
 
 If Type("oBrowseUp") == "O"
-	oBrowseUp:SetFilterDefault(" VS1_FILIAL== '" + xFilial("VS1") + "' .And. VS1_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(xFilial("VS1"), SZK->ZK_XPICKI) )//"
+	oBrowseUp:SetFilterDefault(" VS1_FILIAL== '" + FwxFilial("VS1") + "' .And. VS1_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(FwxFilial("VS1"), SZK->ZK_XPICKI) )//"
 	oBrowseUp:cOriginalFilter := " "
-	oBrowseLeft:SetFilterDefault(" VS3_FILIAL== '" + xFilial("VS3") + "' .And. VS3_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(xFilial("VS3"), SZK->ZK_XPICKI) )//"
+	oBrowseLeft:SetFilterDefault(" VS3_FILIAL== '" + FwxFilial("VS3") + "' .And. VS3_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(FwxFilial("VS3"), SZK->ZK_XPICKI) )//"
 	oBrowseLeft:cOriginalFilter := " "
 	oBrowseUp:Refresh()
 	oBrowseLeft:Refresh()
@@ -1969,7 +1978,7 @@ Begin Sequence
 	//verifico se esta posicionado no cabeçalho VS1
 	If VS1->VS1_NUMORC <> _cNumOrc
 		VS1->(DbSetOrder(1))
-		If !VS1->( DbSeek(XFilial("VS1")+_cNumOrc ))
+		If !VS1->( DbSeek(FwxFilial("VS1")+_cNumOrc ))
     		MSGINFO( "Não localizado o Orçamento "+_cNumOrc+" !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
 			Break
 		EndIf
@@ -2074,7 +2083,7 @@ Begin Sequence
 	EndIf
 	_cQuery := 	" UPDATE " + RetSqlName("SZK") + " SZK " + ;
 				" SET 	SZK.ZK_STATUS = '"+_cStatus+"' "
-	_cQuery +=  " WHERE SZK.ZK_FILIAL = '" +XFilial("SZK")+ "' AND  SZK.ZK_XPICKI = '"+_cPicking + "'"
+	_cQuery +=  " WHERE SZK.ZK_FILIAL = '" +FwxFilial("SZK")+ "' AND  SZK.ZK_XPICKI = '"+_cPicking + "'"
 	_cQuery +=  "   AND SZK.ZK_NF = ' ' AND SZK.ZK_STATUS NOT IN ('F','C','B','D') " 	
   	_nStatus := TcSqlExec(_cQuery)
   	if (_nStatus < 0)
@@ -2138,7 +2147,7 @@ Begin Sequence
 
 	_cQuery := 	" UPDATE " + RetSqlName("SZK") + " SZK " + ;
 				" SET 	SZK.ZK_STATUS = '"+_cStatus+"' "
-	_cQuery += 	" WHERE SZK.ZK_FILIAL = '" +XFilial("SZK")+ "' AND  SZK.ZK_XPICKI = '"+_cPicking + "'"
+	_cQuery += 	" WHERE SZK.ZK_FILIAL = '" +FwxFilial("SZK")+ "' AND  SZK.ZK_XPICKI = '"+_cPicking + "'"
 	_cQuery +=  "  AND  SZK.ZK_STATUS = 'B' " 	
 
   	_nStatus := TcSqlExec(_cQuery)
@@ -2199,9 +2208,9 @@ Return _lRet
 Static Function xValDesc(cVar1,cVar2,oVar,nOpt)
 
 If nOpt == 1
-	cVar2 := Posicione("SE4",1,xFilial("SE4")+AllTrim(cVar1),"E4_DESCRI")
+	cVar2 := Posicione("SE4",1,FwxFilial("SE4")+AllTrim(cVar1),"E4_DESCRI")
 ElseIf nOpt == 2
-	cVar2 := Posicione("VX5",1,xFilial("VX5")+"Z01"+AllTrim(cVar1),"VX5_DESCRI")
+	cVar2 := Posicione("VX5",1,FwxFilial("VX5")+"Z01"+AllTrim(cVar1),"VX5_DESCRI")
 ENDIF
 
 oVar:Refresh()
