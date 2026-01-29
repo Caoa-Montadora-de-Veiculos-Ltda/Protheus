@@ -14,8 +14,8 @@
 @return SX1 pergunta "ZFATF005 "
 @obs
 @project
-@history carrega dados padrões para o acols do PV
-         Criado pesquisa no campo Tipo de Operação (L. 49) 31/03/23 - A.Carlos
+@history carrega dados padrï¿½es para o acols do PV
+         Criado pesquisa no campo Tipo de Operaï¿½ï¿½o (L. 49) 31/03/23 - A.Carlos
 /*/
 User Function ZFATF005()
 
@@ -42,7 +42,8 @@ Private _cCusto   := space(11)
 Private _cLocal   := space(03)
 Private _cLocliz  := space(15)
 Private _cOperac  := space(02)
-Private _cPerg    := "ZFATF005  "
+Private _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))    // inserida/alterado em 27/01/2026
+Private _cPerg    := If ( AllTrim(FWCodFil()) $ _cGrpPec, "ZFATF0051 ", "ZFATF005  ")  // alterado 27/01/2026
 Private _cTes     := space(03)
 Private _nPosCC   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CC' })
 Private _nPosCL   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CLVL' })
@@ -53,15 +54,15 @@ Private _nPosTes  := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_TES' })
 Private aRetP     := {}
 
 aadd(aPergs, {1, "TES "            , _cTes   , "@!", '.T.', "SF4", '.T.'      , 25, .F.         })
-aadd(aPergs, {1, "Armazém "        , _cLocal , "@!", '.T.', " "  , '.T.'      , 25, .T.         })
-aAdd(aPergs, {1 ,"Tipo Operação "  , Space(5), ""  , ""   , "DJ" ,  ""        , 10, _lOTpOper   })
+aadd(aPergs, {1, "Armazem "        , _cLocal , "@!", '.T.', " "  , '.T.'      , 25, .T.         })
+aAdd(aPergs, {1 ,"Tipo Operacao "  , Space(5), ""  , ""   , "DJ" ,  ""        , 10, _lOTpOper   })
 aadd(aPergs, {1, "Centro de Custo ", _cCusto , "@!", '.T.', "CTT", '.T.'      , 80, .T.         })
-aadd(aPergs, {1, "Endereço "       , _cLocliz, "@!", '.T.', "SBE", _lWLocaliz , 50, _lOLocaliz  })
+aadd(aPergs, {1, "Endereco "       , _cLocliz, "@!", '.T.', "SBE", _lWLocaliz , 50, _lOLocaliz  })
 
 
-//ÚÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿
-//³ Verifica se existe  Pedido de Vendas ³
-//ÀÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÙ
+//ÃšÃ„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Â¿
+//Â³ Verifica se existe  Pedido de Vendas Â³
+//Ã€Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã„Ã™
 _cPC    := M->C5_NUM
 _cTipo  := SB1->B1_TIPO
 _cGrupo := SB1->B1_GRUPO
@@ -70,16 +71,16 @@ IF _cTipo <> 'SV' .AND. _cGrupo <> 'VEIA'
 
    If ParamBox(aPergs, "Parametros ", aRetP, , , , , , , ,.F.,.F.)
 
-      DEFINE MSDIALOG oDlg FROM 96,9 TO 310,592 TITLE OemToAnsi("inclusão dados padrões no PV") PIXEL
+      DEFINE MSDIALOG oDlg FROM 96,9 TO 310,592 TITLE OemToAnsi("inclusao dados padroes no PV") PIXEL
       @ 18, 6 TO 66, 287 LABEL "" OF oDlg PIXEL
-      @ 29, 15 SAY OemToAnsi("Esta rotina realiza a inclusão de dados padrões no PV") SIZE 268, 8 OF oDlg PIXEL
+      @ 29, 15 SAY OemToAnsi("Esta rotina realiza a inclusao de dados padroes no PV") SIZE 268, 8 OF oDlg PIXEL
       @ 38, 15 SAY OemToAnsi("Da Caoa Montadora.") SIZE 268, 8 OF oDlg PIXEL
-      @ 48, 15 SAY OemToAnsi("Confirma Geração do Documento ? ") SIZE 268, 8 OF oDlg PIXEL
+      @ 48, 15 SAY OemToAnsi("Confirma Geracao do Documento ? ") SIZE 268, 8 OF oDlg PIXEL
       DEFINE SBUTTON FROM 80, 223 TYPE 1 ACTION (oDlg:End(),nOpca:=1) ENABLE OF oDlg
       DEFINE SBUTTON FROM 80, 250 TYPE 2 ACTION oDlg:End() ENABLE OF oDlg
       ACTIVATE MSDIALOG oDlg CENTER
 
-      //Validar o armazém com o endereço p/ dar continuidade
+      //Validar o armazï¿½m com o endereï¿½o p/ dar continuidade
       //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
       If (AllTrim(FWCodFil()) $ _cFilAnapolis) 
          lEnder   := VerArm()
@@ -152,7 +153,7 @@ Return()
 @return
 @obs indice (1) Filial + Local + Localiz (aRetP[2]+aRetP[5])
 @project
-@history Validar o armazém com o endereço
+@history Validar o armazï¿½m com o endereï¿½o
 /*/
 Static Function VerArm()
 	Local cQry   := " "
@@ -176,7 +177,7 @@ Static Function VerArm()
       _cLocliz := (cAlias)->BE_LOCALIZ
       lRet     := .T.
    ELSE
-      MsgInfo("Local incompatível com Endereço. " + aRetP[2] + " X " + aRetP[5] , " [ZFATF005]")
+      MsgInfo("Local incompatÃ­vel com EndereÃ§o. " + aRetP[2] + " X " + aRetP[5] , " [ZFATF005]")
       lRet     := .F.
    ENDIF
 

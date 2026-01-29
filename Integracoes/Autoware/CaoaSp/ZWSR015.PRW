@@ -245,7 +245,7 @@ Local qryNF   := ' '
 		EndIf
 
 		If Empty(cXmlNf)
-//          cXmlNf:= fConsXml((qryNF)->F2_DOC, (qryNF)->F2_SERIE, (qryNF)->F2_EMISSAO, (qryNF)->A1_CGC)
+            //cXmlNf:= fConsXml((qryNF)->F2_DOC, (qryNF)->F2_SERIE, (qryNF)->F2_EMISSAO, (qryNF)->A1_CGC)
             cXmlNf:= U_ZCONSXML((qryNF)->F2_DOC, (qryNF)->F2_SERIE)
 		EndIF
 

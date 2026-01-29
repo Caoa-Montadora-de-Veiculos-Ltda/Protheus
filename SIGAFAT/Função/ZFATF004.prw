@@ -12,7 +12,7 @@
 @author 	Antonio Oliveira
 @version  	P12.1.23
 @since  	20/03/20
-@return  	Preço Unitário no Pedido de Vendas (B2_CM1)
+@return  	Preco Unitario no Pedido de Vendas (B2_CM1)
 @obs       
 @project
 @history    usado como gatilho no acols do PV
@@ -22,20 +22,21 @@ Local _aArea      := GetArea()
 Local _cPC        := Space(6)
 Local _cTipo      := Space(2)
 Local _cGrupo     := Space(4)
-Local _nPrcUnit     := 0
+Local _nPrcUnit   := 0
 Local _nK         := 0
 Local _cColPR     := " "
 Local _nPosPr     := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_PRODUTO' })
-Local _nPosPU     := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_PRCVEN' })
-Local _nPosTes    := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_TES' })
-Local _nPosLoc    := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_LOCAL' })
-Local _nPosOper   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_OPER' })
-Local _nPosCC     := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CC' })
-Local _nPosCLVL   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CLVL' })
+Local _nPosPU     := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_PRCVEN'  })
+Local _nPosTes    := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_TES'     })
+Local _nPosLoc    := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_LOCAL'   })
+Local _nPosOper   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_OPER'    })
+Local _nPosCC     := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CC'      })
+Local _nPosCLVL   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CLVL'    })
 Local _nPosItCt   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_ITEMCTA' })
 Local _nPosLiz    := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_LOCALIZ' })
+Local _cGrpPec    := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+Local _cPerg      := If ( AllTrim(FWCodFil()) $ _cGrpPec, "ZFATF0051 ", "ZFATF005  ")   // alterado em 26/01/2026 - diminuir 01 caractere para total de 10
 
-Local _cPerg      := "ZFATF005  "
 Private _cTes     := space(03)
 Private _cLocal   := space(03)
 Private _cOperac  := space(02)
@@ -46,7 +47,7 @@ Private _cLocliz  := space(15)
 
 dbSelectArea( "SX1" )
 SX1->(dbSetOrder( 1 ))
-If !( DbSeek( _cPerg + '01'))
+If (SX1->(!DbSeek( _cPerg + '01')))     // alterado  26/01/2026 - SX1-> INSERIDO
     RestArea(_aArea)
     Return(_nPrcUnit)   
 Else
@@ -64,7 +65,7 @@ Else
         ENDIF
        SX1->(DBSKIP())
     End
-EndIF*/
+EndIF
  
 //ÚÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿
 //³ Verifica se existe  Pedido de Vendas ³
@@ -77,7 +78,7 @@ _cItemcta := ALLTRIM(SB1->B1_ITEMCC)
 
 IF _cTipo <> 'SV' .AND. _cGrupo <> 'VEIA'
     
-    If IsInCallStack("U_ZFAT002A")  //Função que chama o gatilho
+    If IsInCallStack("U_ZFAT002A")  //Funcao que chama o gatilho
        n := _nLinAc
     EndIf
     
@@ -86,7 +87,7 @@ IF _cTipo <> 'SV' .AND. _cGrupo <> 'VEIA'
        _cColLoc:= aColS[n][_nPosLoc]
     Next 
 
-    If !Empty( _cPC ) //Se não encontrar CM1 fica zero
+    If !Empty( _cPC ) //Se nao encontrar CM1 fica zero
 
        	_nPrcUnit := NoRound(U_ZGENCST(_cColPr),TamSx3("C6_PRCVEN")[02])
 		
@@ -99,17 +100,19 @@ IF _cTipo <> 'SV' .AND. _cGrupo <> 'VEIA'
         zUpdCampo("C6_LOCAL"	,_cLocal		,n )		
     EndIF
   
-    //Inclusão do If !IsInCallStack("U_PRCDOCIN"), por conta do programa
+    //Inclusao do If !IsInCallStack("U_PRCDOCIN"), por conta do programa
     // ZESTF004 que utiliza a qtde e custo da planilha de inventario
     If !IsInCallStack("U_PRCDOCIN")  
         aColS[n][_nPosPU] := _nPrcUnit
         zUpdCampo("C6_PRCVEN"	,_nPrcUnit		,n )		
     Endif
 
-    IF !Empty(_cLocliz) 
-        aCols[n][_nPosLiz] := _cLocliz
-        zUpdCampo("C6_LOCALIZ"	,_cLocliz		,n )		
-    EndIf  
+    If (!AllTrim(FWCodFil()) $ _cGrpPec)
+        IF !Empty(_cLocliz) 
+            aCols[n][_nPosLiz] := _cLocliz
+            zUpdCampo("C6_LOCALIZ"	,_cLocliz		,n )		
+        EndIf   
+    EndiF
 
     IF !Empty(_cOperac)    
         aCols[n][_nPosOper] := _cOperac
@@ -147,8 +150,8 @@ Return(_nPrcUnit)
 Funcao.........: zRunTrigger
 Descricao......: Roda as Trigger do Gatilho
 Autor..........: Evandro Mariano
-Criação........: 28/07/2023
-Alterações.....:
+Criacao........: 28/07/2023
+Alteracoes.....:
 ===============================================================================================
 */
 Static Function zUpdCampo(_cCampo, _xConteudo, _nPos)
@@ -159,20 +162,20 @@ Default _nPos			:= 0
 Default _cCampo			:= ""
 Default _xConteudo		:= " "
 
-//Altera o ReadVar da Memória
+//Altera o ReadVar da Memï¿½ria
 &("M->"+_cCampo) := _xConteudo
 __ReadVar := _cCampo
 
-//Chama as validações do sistema
+//Chama as validacoes do sistema
 _lValid := CheckSX3(_cCampo, _xConteudo)
 
-//Se deu tudo certo nas validações
+//Se deu tudo certo nas validacoes
 If _lValid
 	If ExistTrigger(_cCampo)
 	
 		RunTrigger( 2		,;  //nTipo (1=Enchoice; 2=GetDados; 3=F3)
 					_nPos	,;  //Linha atual da Grid quando for tipo 2
-					Nil		,;  //Não utilizado
+					Nil		,;  //Nao utilizado
 							,;  //Objeto quando for tipo 1
 					_cCampo	)   //Campo que dispara o gatilho
 	EndIf
