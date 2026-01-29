@@ -105,8 +105,20 @@ Private _cDesoper   := ""
 	//oRadio1 := tRadMenu():New(010, 010, aOpcRadio,{|u| iif(PCount() > 0, nRadio:=u, nRadio)}, _oDlgMark,,,,,,,, 290, 050,,,, .T.)
 	//oBotao2 := tButton():New(070, 030, "Confirmar",_oDlgMark, {|| zOpc(nRadio), _oDlgMark:End()}, 050, 011,,,, .T.)
 	//oBotao1 := tButton():New(070, 120, "Fechar"   ,_oDlgMark, {|| _oDlgMark:End()}			  , 050, 011,,,, .T.)
-	TButton():New( 050,100,"&Ok"       , _oDlgMark, {|| lOk := .T.  ,_oDlgMark:End() }, 38, 14,,, .F., .t., .F.,, .F.,,, .F. ) 
-	TButton():New( 050,140,"&Cancelar" , _oDlgMark, {|| lOk := .F. , _oDlgMark:End() }, 38, 14,,, .F., .t., .F.,, .F.,,, .F. ) 
+
+    
+	//TButton():New( 030,100,"&Ok"       , _oDlgMark, {|| lOk := .T.  ,_oDlgMark:End() }, 38, 14,,, .F., .t., .F.,, .F.,,, .F. ) 
+	//TButton():New( 030,140,"&Cancelar" , _oDlgMark, {|| lOk := .F. , _oDlgMark:End() }, 38, 14,,, .F., .t., .F.,, .F.,,, .F. ) 
+
+    //objeto1 - usando a classe TButton
+    nObjLinha := 35
+    nObjColun := 10
+    nObjLargu := 100
+    nObjAltur := 15
+    oBtnObj1  := TButton():New(nObjLinha, nObjColun, cBtnObj1, oDialogPvt, bBtnObj1, nObjLargu, nObjAltur, , oFontPadrao, , lDimPixels)
+    oBtnObj1:SetCSS("TButton { font: bold;     background-color: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,stop: 0 #3DAFCC, stop: 1 #0D9CBF);    color: #FFFFFF;     border-width: 1px;     border-style: solid;     border-radius: 3px;     border-color: #369CB5; }TButton:focus {    padding:0px; outline-width:1px; outline-style:solid; outline-color: #51DAFC; outline-radius:3px; border-color:#369CB5;}TButton:hover {    color: #FFFFFF;     background-color : qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,stop: 0 #3DAFCC, stop: 1 #1188A6);    border-width: 1px;     border-style: solid;     border-radius: 3px;     border-color: #369CB5; }TButton:pressed {    color: #FFF;     background-color : qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,stop: 0 #1188A6, stop: 1 #3DAFCC);    border-width: 1px;     border-style: solid;     border-radius: 3px;     border-color: #369CB5; }TButton:disabled {    color: #FFFFFF;     background-color: #4CA0B5; }")
+ 
+
 
 	_oTela:Activate( _oDlgMark, .F. )
 
