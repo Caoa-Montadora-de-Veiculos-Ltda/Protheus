@@ -1885,6 +1885,7 @@ Static Function ZPECF08CAR(_cNumOrc, _aBackOrder, _aSeqVS3, _nRegVS1, _aVS3Reg, 
 		If _lRet 
 			//AJUSTAR VALORES E IMPOSTOS
 			//U_ORCCALFIS(/*_cNumOrc*/,/*_lAtuaPreco*/)
+			VS1->(DbGoto(_nRegVS1))
 			If VS1->VS1_STATUS <> "3"  //deixo passar caso seja bloqueio
 				U_XFASEORC("4")
 				If VS1->VS1_STATUS <> "4" 

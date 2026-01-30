@@ -1214,6 +1214,7 @@ User Function XFASEORC(_cFase, _cGrupo, _cCodPro, _nLimAvalia, lIncluiPC)
 			Break
 		EndIf
 	End Sequence
+	VS1->(DbGoto(_nRegVS1))
 	If !Empty(_cFaseRet) .And. _cFaseRet <> VS1->VS1_STATUS  //adcionar nas msg
 		If VS1->(RecLock("VS1",.F.))	
 			VS1->VS1_STATUS := _cFaseRet
