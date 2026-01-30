@@ -694,11 +694,10 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 						EndIf	
 					Endif   //Fim tratamento por tipo pedido transferencia FDR
 					
-					//Atualiza fase para Separação e se necessário gera Backorder
-					//Retorno para o registro VS1 pode ter sido disposicionado DAC 20/06/2022
-					//Mesmo que esta bloqueado por limite de crédito deixo fazer o carregamento devido os arquivos em bakorder
+					//Atualiza fase para Separacao e se necessario gera Backorder
+					//Mesmo que esta bloqueado por limite de credito deixo fazer o carregamento devido os arquivos em bakorder
 					VS1->(DbGoto((_cAliasTRB)->NREGVS1))
-					If _lRet .and. !ZPECF08CAR(VS1->VS1_NUMORC, @_aBackOrder, @_aSeqVS3,(_cAliasTRB)->NREGVS1, @_aVS3Reg, _cLocal)
+					If _lRet .and. !ZPECF08CAR(VS1->VS1_NUMORC, @_aBackOrder, @_aSeqVS3,(_cAliasTRB)->NREGVS1, @_aVS3Reg, _cLocal, _cFaseRet)
 						_lRet := .F.
 						DisarmTransaction()
 						Return(.F.)
@@ -1760,12 +1759,13 @@ Return _lRet
 
 
 //Avaliar se pode realizar fechamnto
-Static Function ZPECF08CAR(_cNumOrc, _aBackOrder, _aSeqVS3, _nRegVS1, _aVS3Reg, _cLocal)
+Static Function ZPECF08CAR(_cNumOrc, _aBackOrder, _aSeqVS3, _nRegVS1, _aVS3Reg, _cLocal, _cFaseCarg)
 	Local _lRet 		:= .T.
 	Local _cNumSeq
 	//Garantir que esta posicionado no VS1 DAC 20/06/2022
 	Default _nRegVS1 	:= VS1->(Recno()) 
 	Default _cLocal	:= ""
+	Default _cFaseCarg	:= ""
 
 	Begin Sequence
 		//Montar novo orçamento caso tenha inconsistencias em itens DAC 08/02/2022
@@ -1816,7 +1816,8 @@ Static Function ZPECF08CAR(_cNumOrc, _aBackOrder, _aSeqVS3, _nRegVS1, _aVS3Reg, 
 		If _lRet 
 			//AJUSTAR VALORES E IMPOSTOS
 			//U_ORCCALFIS(/*_cNumOrc*/,/*_lAtuaPreco*/)
-			If VS1->VS1_STATUS <> "3"  //deixo passar caso seja bloqueio
+			VS1->(DbGoto(_nRegVS1))
+			If _cFaseCarg <> "3"  //deixo passar caso seja bloqueio
 				U_XFASEORC("4")
 				If VS1->VS1_STATUS <> "4" 
 					_lRet	:= .F.
