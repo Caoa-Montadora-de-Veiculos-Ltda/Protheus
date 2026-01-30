@@ -34,6 +34,7 @@ Local _nPosCC     := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CC'      })
 Local _nPosCLVL   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CLVL'    })
 Local _nPosItCt   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_ITEMCTA' })
 Local _nPosLiz    := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_LOCALIZ' })
+Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 Local _cGrpPec    := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 Local _cPerg      := If ( AllTrim(FWCodFil()) $ _cGrpPec, "ZFATF0051 ", "ZFATF005  ")   // alterado em 26/01/2026 - diminuir 01 caractere para total de 10
 
@@ -44,6 +45,12 @@ Private _cCusto   := space(11)
 Private _cCLVL    := space(11)
 Private _cItemcta := space(11)
 Private _cLocliz  := space(15)
+
+//Roda somente na empresa montadora.
+If !( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474      
+    RestArea(_aArea)
+   Return(_nPrcUnit)
+EndIf
 
 dbSelectArea( "SX1" )
 SX1->(dbSetOrder( 1 ))
