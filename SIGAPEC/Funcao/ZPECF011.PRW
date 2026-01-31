@@ -23,15 +23,16 @@ Atualização da separação dos orçamentos baixando conforme informaçção recebida
 			https://jsonformatter.curiousconcept.com/  VERIFICAR SE JSON ESTA CORRETO
 			https://jsonlint.com/?code=   //VALIDAR JSON
             https://jsoneditoronline.org/#left=local.sowavu  //estrutura do json
+@history 	GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
+@obs       
 Z	-Customizado
 PEC	- Modulo
 F 	- Função
 011 - Sequencial
 /*/
-
 User Function ZPECF011(_oJson)
-Local _aMsg		:= {}	As Array
-Local _cMsg 	:= ""	As Character
+Local _aMsg		:= {}				As Array
+Local _cMsg 	:= ""				As Character
 Begin Sequence
 	_cMsg := "INICIANDO FUNCIONALIDADE ZPECF011 em "+DtoC(Date())+" as "+Time()
 	U_ZGenConOut( _cMsg, "ZPECF011" )
@@ -60,6 +61,7 @@ Recebe 		Json RG LOG PUT
 @param 		oJson
 @type 		function
 @ Obs		Os paremetros de token, empresa e filial serão enviados no cabeçalho reader Json
+@history 	GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
 /*/
 Static Function ZPECF011PR( _oJson )
 Local _cAntEmp      := cEmpAnt			As Character 
@@ -166,6 +168,7 @@ If Len(_aMsgCaoa) > 0
 Endif 
 _cObs := Upper(_cObs)
 U_ZGenConOut( _cObs, "ZPECF011PR" )
+ZPEC11EMAI({_cObs}, _cPicking )  //ENVIA E-MAIL
 
 _cJson 	:= _oJson:toJSON()
 _cJson 	:= EncodeUTF8( _cJson )
@@ -233,7 +236,6 @@ RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
 Return _lRet
 
 
-
 /*/{Protheus.doc} ZPEC11GPIK
 Realiza a atualização do piking recebido pela RG LOG
 @author DAC Denilso 
@@ -243,6 +245,8 @@ Realiza a atualização do piking recebido pela RG LOG
 @param cMsg, characters, descricao
 @type function
 @history    DAC - 23/06/2022 - Refeita a funcionalidade para gravar  e ajustar carregamento  
+ 			GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
+
 @Obs
 				Case VM5->VM5_STATUS == "1"
 					cStatConf := STR0049 // Pendente
@@ -263,13 +267,14 @@ Local _cPicking			:= ""										As Character
 Local _cFaseFat			:= "F"										As Character // Fase de Faturamento
 Local _cObs				:= ""										As Character	
 Local _cFaseConf 		:= Alltrim(GetNewPar("MV_MIL0095","4")) 	As Character // Fase de Conferencia e Separacao
-Local _cEmailFat		:= SuperGetMV("CMV_41PFAT",.F.,"")			As CharacTer 
+Local _cEmailFat		:= ""										As Character // E-mail Responsáveis pelo Faturamento Faturamento
+Local _cCodEnvEmail		:= "2D"										As Character //E-mai para faturamento 
 
 Local _aMsgCAOA			:= {}										As Array
 
 Local _nPos															As Numeric
 
-Local _lFatAutomaTico  	:= SuperGetMV( "CMV_PEC045"  ,,.F.)  		As Logical  //Parametro que indica se o faturamento sera automatico	
+Local _lFatAutomaTico  	:= SuperGetMV( "CMV_41PFAU"  , ,.F.)  		As Logical  //Parametro que indica se o faturamento sera automatico	
 
 Default _aRegVS1 		:= {}
 Default _lDivergencia 	:= .F.
@@ -372,7 +377,9 @@ Begin Sequence
 	//Caso esteja com faturamento automatico iniciar o job de faturamento
 	//GAP522 | FATURAMENTO PEÇAS AUTOMATICO
 	//Z4113GNF(_cPicking, cEmpAnt, cFilAnt, "Faturamento Picking "+_cPicking+" AUTOMATICO ", _cEmailFat, /*_lJob*/)
-	StartJob("U_ZPECF036",GetEnvServer(),.T., _cPicking, cEmpAnt, cFilAnt, _cEmailFat/*Email*/, .T. /*Indica transaction*/,.t./*indica Fat Automat*/,/*indica job*/)
+
+	_cEmailFat := U_ZPEC11SEMA(_cCodEnvEmail, "2" /*Faturamento*/ , @_aMsg)
+	StartJob("U_ZPECF036",GetEnvServer(),.T., _cPicking, cEmpAnt, cFilAnt, _cEmailFat /*Email*/, .T. /*Indica transaction*/,.t./*indica Fat Automat*/,/*indica job*/)
 
 End Sequence
 If Select(_cAlias) <> 0
@@ -380,7 +387,6 @@ If Select(_cAlias) <> 0
 	Ferase(_cAlias+GetDBExtension())
 Endif  
 Return _lRet
-
 
 
 /*/{Protheus.doc} ZPEC11Separa
@@ -392,6 +398,8 @@ Recebe 		Verifica se os registros de separação estão informado e se estão de aco
 @type 		function
 @ Obs		Os paremetros de token, empresa e filial serão enviados no cabeçalho reader Json
 @history    DAC - 23/06/2022 - Modificada a forma de gravar informaçÃµes sobre o recebimento VM5, VM6 e VM2 verificando se existe e criando novo processo  
+ 			DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO  
+
 /*/
 Static Function ZPEC11Separa( _cNumOrc, _cPicking )
 Local _lRet			:= .T.						As Logical
@@ -510,7 +518,6 @@ Endif
 Return _lRet
 
 
-
 /*/{Protheus.doc} ZPEC11LPIK
 Recebe 		Verificar se ja existe picking processado na tabela SZK
 @author 	DAC
@@ -519,7 +526,7 @@ Recebe 		Verificar se ja existe picking processado na tabela SZK
 @param 		oJson
 @type 		function
 @ Obs		Os paremetros de token, empresa e filial serão enviados no cabeçalho reader Json
-@history      
+@history 	DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
 /*/
 Static Function ZPEC11LPIK(_cPicking )
 Local _lRet			:= .T.								As Logical
@@ -563,20 +570,18 @@ Local _cAliasPesq	:= GetNextAlias()					As Character
 		(_cAliasPesq)->(DbCloseArea())
 		Ferase(_cAliasPesq+GetDBExtension())
 	Endif 
-
 Return _lRet
-
-
 
 
 /*/{Protheus.doc} ZPEC11VWIS
 //Verificar se existem divergencias na Separação 
-@author DAC
-@since 25/07/2023
-@version undefined
-@param _cPicking 
-@type function
+@author 	DAC - Denilso CAOA
+@since 		25/07/2023
+@version 	undefined
+@param 		_cPicking 
+@type 		function
 @project	GAP002 | Integração da separação - Informar produto e quantidade da cubagem
+@history 	DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
 @Obs		
 /*/
 Static Function	ZPEC11VWIS(_cPicking, _lDivergencia)//, _lBloqInv)
@@ -924,15 +929,15 @@ Local _cQuery														As Character
 Return _lRet
 
 
-
 /*/{Protheus.doc} ZPEC11BKOR
 //Função para gerar BackOrder dos registros recebidos no Picking 
-@author DAC
+@author DAC - Denilso CAOA
 @since 28/07/2023
 @version undefined
 @param _aDiverge
 @type function
 @project	GAP002 | Integração da separação - Informar produto e quantidade da cubagem
+@history 	DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
 @Obs		Necessario fazer este ajuste pois os orçamentos são aglutinados para a geração do picking, podendo existir mais de um orçamento com o mesmo Codigo
 /*/
 Static Function ZPEC11BKOR( _aDiverge )
@@ -1100,28 +1105,30 @@ If Select((_cAliasPesq)) <> 0
 Endif 
 Return _lRet
 
+
 /*/{Protheus.doc} ZPEC11BKRE
 //Função para atualizar reserva e gerar BackOrder dos registros recebidos no Picking 
-@author DAC
+@author DAC - Denilso CAOA
 @since 28/07/2023
 @version undefined
 @param _cNumOrc, _cPicking, _lReserva, _aRegVS3
 @type function
 @project	GAP002 | Integração da separação - Informar produto e quantidade da cubagem
+@history 	DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
 @Obs		
 /*/
 Static Function ZPEC11BKRE(_cNumOrc, _cPicking, _lReserva, _aRegVS3)
-Local _lRet 		:= .F.					As Logical		
-Local _aSeqVS3 								As Array
-Local _cDocto								As Character	
-Local _cMsg									As Character
-Local _nPos									As Numeric
+Local _lRet 		:= .F.							As Logical		
+Local _aSeqVS3 										As Array
+Local _cDocto										As Character	
+Local _cMsg											As Character
+Local _nPos											As Numeric
 
 DeFault _aRegVS3 		:= {}
 
-Private aHeaderP    	:= {} 				As Array 	// Variavel ultilizada na OX001RESITE
-Private _aReservaCAOA	:= {}				As Array 	 
-Private _aMsgCAOAAglu	:= {}				As Array			
+Private aHeaderP    	:= {} 						As Array 	// Variavel ultilizada na OX001RESITE
+Private _aReservaCAOA	:= {}						As Array 	 
+Private _aMsgCAOAAglu	:= {}						As Array			
 
 Begin Sequence 
 
@@ -1161,20 +1168,20 @@ End Sequence
 Return _lRet
 
 
-
 /*/{Protheus.doc} ZPEC11BKAJ
 //Função para atualizar qtde de itens que sofreram backorder, abatndo do seu total existente 
-@author DAC
+@author DAC - Denilso CAOA
 @since 14/08/2023
 @version undefined
 @param _aBackOrder
 @type function
 @project	GAP002 | Integração da separação - Informar produto e quantidade da cubagem
+@history 	DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
 @Obs		
 /*/
 Static Function ZPEC11BKAJ(_aBackOrder)
-Local _lRet 		:= .F.				As Logical
-Local _nPos								As Numeric	
+Local _lRet 		:= .F.						As Logical
+Local _nPos										As Numeric	
 
 DeFault _aRegVS3 		:= {}
 
@@ -1196,14 +1203,14 @@ Return _lRet
 
 /*/{Protheus.doc} ValidOJson
 Valida os dados do oJson
-@author DAC - Denilso
+@author DAC - Denilso  CAOA
 @since 
 @version undefined
 @param _oJson, _cTipo
 @type function
 /*/
 Static Function ValidOJson(_oJson, _cTipo)
-Local _lRet			:= .T.			As Logical
+Local _lRet			:= .T.						As Logical
 
 Begin Sequence
 	If !ZPEC11Obri(_oJson)  //Tem a função de validar os itens obrigatÃ³rios neste caso o vabeçalho
@@ -1217,18 +1224,18 @@ Return _lRet
 
 /*/{Protheus.doc} ZPEC11Obri
 //Verifica informaçÃµes de campos obrigatÃ³rios 
-@author DAC
+@author DAC - Denilso CAOA
 @since 12/11/2021
 @version undefined
 @param _oJson, _lItem, _lTodos
 @type function
 /*/
 Static Function ZPEC11Obri(_oJson, _lItem, _lTodos)
-Local _lRet 	:= .T.			As Logical
-Local _xVar						//As Variant
-Local _nPos						As Numeric	
-Local _cMsgRet					As Character
-Local _nRet						As Numeric
+Local _lRet 	:= .T.										As Logical
+Local _xVar													//As Variant
+Local _nPos													As Numeric	
+Local _cMsgRet												As Character
+Local _nRet													As Numeric
 
 Default _lItem 	:= .F.  //identifica se lera item ou cabeçalho
 Default _lTodos	:= .F.	//determina se retornara todos os erros obrigatÃ³rios e ou somente o primeiro erro com obrigatÃ³rio
@@ -1266,15 +1273,15 @@ Return _lRet
 
 /*/{Protheus.doc} ZPEC11RMsg
 //Retorna Numero do Erro 
-@author DAC
+@author DAC - Denilso CAOA
 @since 12/11/2021
 @version undefined
 @param _cRefMsg, _cMsgRet
 @type function
 /*/
 Static Function ZPEC11RMsg(_cRefMsg, _cMsgRet)
-Local _nRet := 999						As Numeric
-Local _nPos								As Numeric
+Local _nRet := 999												As Numeric
+Local _nPos														As Numeric
 
 Default _cMsgRet := ""
 
@@ -1293,14 +1300,14 @@ Return _nRet
 
 /*/{Protheus.doc} ZPEC11AMsg
 //Carrega Numero do Erro para retorno
-@author DAC
-@since 12/11/2021
+@author DAC - Denilso CAOA
+@since 
 @version undefined
 @param _aMsg, array, descrição
 @type function
 /*/
 Static Function ZPEC11AMsg()
-Local _aRet := {}					As Array
+Local _aRet := {}									As Array
 
 Begin Sequence						
 	//			Nr Ret	Tags Json				Item	Obrig	Descrição	
@@ -1357,7 +1364,7 @@ ds_obs_conferente		Obs conferente
 
 /*/{Protheus.doc} SetMsgRet
 Seta mensagem retorno de msg do rest
-@author DAC
+@author DAC - Denilso CAOA
 @since 01/05/2021
 @version undefined
 @param 
@@ -1388,23 +1395,22 @@ Return {_nMsg,EncodeUtf8(_cMsg)}
 //Return {"Code":_nMsg,"detailedMessage": "","message":EncodeUtf8(_cMsg)}
 
 
-
 /*/{Protheus.doc} ZPEC11EMAI
 Funcionalidade Responsavel para enviar e-mail com divergencias ocorridas no processo
-@author DAC
+@author DAC - Denilso CAOA
 @since 08/07/2023
 @version undefined
 @param 
 @type function
 @project	GAP002 | Integração da separação - Informar produto e quantidade da cubagem
+@history 	DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
 @Obs		
 /*/
 Static Function ZPEC11EMAI(_aMsg, _cPicking, _cAssunto, _cEmail)
-Local _cAliasPesq		:= GetNextAlias()   						As Character
-Local _cCodEnvEmail		:= "2E"										As Character
-Local _cEmailPicking	:= SuperGetMV("CMV_41PICK",.F.,"")			As CharacTer 
+Local _cCodEnvEmail		:= "2E"										As Character  //Email para recebimento de Pickint
+Local _cEmailPicking	:= ""										As Character 
 
-Local _lRet			:= .T. 											As Logical
+Local _lRet				:= .F. 										As Logical
 
 Default _aMsg		:= {}
 Default _cEmail		:= ""		
@@ -1412,35 +1418,69 @@ Default _cPicking	:= ""
 DeFault	_cAssunto   := ""		
 
 Begin Sequence 
+
+	_cEmailPicking := U_ZPEC11SEMA( _cCodEnvEmail, "1" /*Picking*/, @_aMsg )  //localizar o Email
 	//Caso não tenha email informado 
-	If Empty(_cEmail)
-		BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
-			SELECT SX5.X5_DESCRI
-			FROM %Table:SX5% SX5	
-			WHERE SX5.%notDel%
-				AND SX5.X5_FILIAL 	= %XFilial:SX5%
-				AND	SX5.X5_TABELA   = %Exp:_cCodEnvEmail% 
-				AND SX5.X5_DESCRI 	<> ' '				
-		EndSql
-		If (_cAliasPesq)->(Eof())
-			U_ZGenConOut( "[ZPECF011] - nao cadatrado email SX5 Tabela 2E, referente a problemas ocorridos no recebimento do Picking", "ZPECF011" )
-			Break
-		Endif 
-		While (_cAliasPesq)->(!Eof())
-			_cEmail += AllTrim((_cAliasPesq)->X5_DESCRI)+","
-			(_cAliasPesq)->(DbSkip())
-		EndDo
-	Endif 	
 	If Empty(_cEmail)
 		_cEmail := _cEmailPicking
 	Endif 	
 	_lRet := U_ZPF036EV(_aMsg, _cPicking,  _cAssunto, _cEmail, /*_cEMailCopia*/, /*_aAnexos*/,  /*lSchedule*/,"ZPECF011")	
 End Sequence 
+Return _lRet
+
+
+/*/{Protheus.doc} ZPEC11EMAI
+Funcionalidade Responsavel para enviar e-mail com divergencias ocorridas no processo
+@author DAC - Denilso CAOA 
+@since 08/07/2023
+@version undefined
+@param 
+@type function
+@project	GAP002 | Integração da separação - Informar produto e quantidade da cubagem
+@history 	DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+@Obs		
+/*/
+Function U_ZPEC11SEMA(_cCodEnvEmail, _cTipo ,_aMens)
+Local _cAliasPesq		:= GetNextAlias()   						As Character
+Local _cRet				:= ""										As Character 
+Local _cMens														As Character
+
+Default _cCodEnvEmail	:= ""										
+Default _aMens 			:= ""
+Default _cTipo			:= "" 										//1=Recebimento Picking;2=Faturamento	
+
+Begin Sequence 
+	If Empty(_cCodEnvEmail)
+		_cMens	:= "[ZPECF011] - Nao informado o tipo para localização de e-mail SX5"
+		Break
+	Endif 
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
+		SELECT SX5.X5_DESCRI
+		FROM %Table:SX5% SX5	
+		WHERE SX5.%notDel%
+			AND SX5.X5_FILIAL 	= %XFilial:SX5%
+			AND	SX5.X5_TABELA   = %Exp:_cCodEnvEmail% 
+			AND SX5.X5_DESCRI 	<> ' '				
+	EndSql
+	If (_cAliasPesq)->(Eof())
+		_cMens	:= "[ZPECF011] - nao cadatrado email SX5 Tabela "+_cCodEnvEmail+" , "+If(_cTipo=="1","referente ao recebimento do Picking", "faturamento conforme Picking")
+		Break
+	Endif 
+	While (_cAliasPesq)->(!Eof())
+		_cRet += AllTrim((_cAliasPesq)->X5_DESCRI)+","
+		(_cAliasPesq)->(DbSkip())
+	EndDo
+End Sequence 
+If !Empty(_cMens)
+	Aadd( _aMens, _cMens )
+	U_ZGenConOut( _cMens, "ZPECF011"  )
+Endif
+
 If Select((_cAliasPesq)) <> 0
 	(_cAliasPesq)->(DbCloseArea())
 	Ferase(_cAliasPesq+GetDBExtension())
 Endif 
-Return _lRet
+Return _cRet
 
 
 

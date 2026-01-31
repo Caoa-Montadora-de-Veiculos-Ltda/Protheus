@@ -1283,29 +1283,32 @@ Return _lRet
 @obs         
 @project
 @history   	Emissão de NF agrupada    
-			 GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC 23/01/2026
+			 GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC - Denilso CAOA 23/01/2026
 			 Revitalizando para chamadas externas que utilizam picking para realizar faturamento
 /*/
 Static Function EmitDoc(_cPicking)
-Local _cEmailFat	:= SuperGetMV("CMV_41PFAT",.F.,"")			As CharacTer 
+Local _cEmailFat	:= ""										As CharacTer 
+Local _cCodEnvEmail	:= "2D"										As Character
+
 Local _aMsg 		:= {}										As Array
 
+	_cEmailFat := U_ZPEC11SEMA(_cCodEnvEmail, "2" /*Faturamento*/ , @_aMsg)
 	_aMsg := U_ZPECF036( _cPicking, cEmpAnt, cFilAnt, _cEmailFat /*Email*/, .T. /*Indica transaction*/,.F./*indica Fat Automat*/,/*indica job*/)
 	//Caso tenha gravado nf no picking
 	If SZK->ZK_XPICKI == _cPicking .And. !Empty(SZK->ZK_NF)
 		SZK->(dbGotop())
-		/*
-		//VS1->(DbGotop())
-		//VS3->(DbGotop())
+		VS1->(DbGotop())
+		VS3->(DbGotop())
+		
 		If Type("oBrowseUp") == "O"
-			oBrowseUp:SetFilterDefault(" VS1->VS1_FILIAL== '" + FwxFilial("VS1") + "' .And. VS1->VS1_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(FwxFilial("VS1"), SZK->ZK_XPICKI) )//"
-			oBrowseUp:cOriginalFilter := " "
-			oBrowseLeft:SetFilterDefault(" VS3->VS3_FILIAL== '" + FwxFilial("VS3") + "' .And. VS3->VS3_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(FwxFilial("VS3"), SZK->ZK_XPICKI) )//"
-			oBrowseLeft:cOriginalFilter := " "
+			//oBrowseUp:SetFilterDefault(" VS1->VS1_FILIAL== '" + FwxFilial("VS1") + "' .And. VS1->VS1_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(FwxFilial("VS1"), SZK->ZK_XPICKI) )//"
+			//oBrowseUp:cOriginalFilter := " "
+			//oBrowseLeft:SetFilterDefault(" VS3->VS3_FILIAL== '" + FwxFilial("VS3") + "' .And. VS3->VS3_XPICKI== '" + SZK->ZK_XPICKI + "'" )//"+ZPECF13FIT(FwxFilial("VS3"), SZK->ZK_XPICKI) )//"
+			//oBrowseLeft:cOriginalFilter := " "
 			oBrowseUp:Refresh()
 			oBrowseLeft:Refresh()
 		Endif
-		*/
+		
 	Endif	
 Return Nil 
 

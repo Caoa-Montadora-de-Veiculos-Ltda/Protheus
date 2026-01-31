@@ -5,31 +5,31 @@
 #Include "fw-tlpp-object.th"
 #define CRLF chr(13) + chr(10)
 
-/*/{Protheus.doc} ZPECF035
+/*/{Protheus.doc} U_ZPECF036
 geracao do Faturamento a partir do recebimento do Picking
 @author     DAC - Denilso 
 @since      20/08/2023
 @version    V.03 
 @obs        Esta funcionalidade poder√° ser utilizada para o faturamento do SIGAPEC
-@project 	GAP552 - FATURAMENTO PE«AS AUTOMATICO  DAC - 27/01/2026
+@project 	GAP552 - FATURAMENTO PE«AS AUTOMATICO  DAC - 19/01/2026
 @history       
 /*/
-Function U_ZPECF036( _cPicking, _cEmpresa, _cFilial, _cEmail, _lTransaction, _lFatAutomatico, _lJob)
+Function U_ZPECF036( _cPicking, _cEmpresa, _cFilial, _cEmailEnv, _lTransaction, _lFatAutomatico, _lJob)
 Local _lRet 		:= .F.											As Logical
 Local _lControla	:= .T.   										As Logical	//Par‚metro para indicar se controlara o bloqueio de faturamento por outro usuario
 Local _lEnviaEmail	:= .F. 
 Local _aMsg 		:= {}											As Array
 Local _aOrcs		:= {}											As Array			
 
-Local _cChave		:= ""											As CharacTer
-Local _cMsg			:= ""											As CharacTer
+Local _cChave		:= ""											As Character
+Local _cMsg			:= ""											As Character
 
 Local _nRegPicking := 0												As Numeric
 Local _nPos															As Numeric
 Local _oSay															As Object
 
 //Variavel utilizadas no fonte padr√£o TOTVS OX100VS9E1 
-Private cE1TIPOorig 	:= "" 										As CharacTer
+Private cE1TIPOorig 	:= "" 										As Character
 Private nCntSE1     	:= 0 										As Numeric
 Private nImprRoman 		:= 0										As Numeric	
 Private aVS9SE1     	:= {}   									As Array		// Contem os registros da VS9 quando for condicao negociada
@@ -44,10 +44,11 @@ Public nRegistro     	:= 0										As Numeric
 Public _Tipo         	:= ""										As Character
 
 Default _cPicking		:= ""
-Default _cEmail			:= ""
-Default _lTransaction 	:= .T.  //pode vir de uma opera√ßao que ja esta em transaction
-Default _lJob			:= IsBlind()
-Default	_lFatAutomatico	:= SuperGetMV( "CMV_PEC045"  ,,.F.)
+Default _cEmailEnv		:= ""
+Default _lTransaction 	:= .T.  									//pode vir de uma opera√ßao que ja esta em transaction
+Default	_lFatAutomatico	:= SuperGetMV( "CMV_41PFAU"  , ,.F.) 		//indica se o faturamento È automatico
+Default _lJob			:= IsBlind()								//indica se esta rodando em job
+
 //Default _cEmpresa       := ""  
 //Default _cFilial		:= ""
 
@@ -67,9 +68,9 @@ Begin Sequence
 		Endif
 	Endif 
 	//parametro a ser aberto apÛs abertura de empreas
-	_lControla	:= SuperGetMV( "CMV_PEC023"  ,,.T. )  //Par‚metro para indicar se controlara o bloqueio de faturamento por outro usuario
+	_lControla	:= SuperGetMV( "CMV_41PFBL"  ,,.T. )  //Par‚metro para indicar se controlara o bloqueio de faturamento por outro usuario
 	//Se tem e-mail informado e ou se È faturamento automatico enviar e_mail
-	If !Empty(_cEmail) .Or. _lFatAutomatico
+	If !Empty(_cEmailEnv) .Or. _lFatAutomatico
 		_lEnviaEmail := .T.
 	Endif
 	//Caso seja obrigatorio colocar controle para rodar exclusivo 
@@ -142,7 +143,7 @@ If Len(_aMsg) > 0
 	Endif
 	//Se enviar e-mail referente a problemas no faturamento
 	If _lEnviaEmail
-		ZPECF036EM(_aMsg, _cPicking, "Posicao Faturamento "+If(_lFatAutomatico," AUTOMATICO","")+" Picking "+_cPicking, _cEmail, _lFatAutomatico )
+		ZPECF036EM(_aMsg, _cPicking, "Posicao Faturamento "+If(_lFatAutomatico," AUTOMATICO","")+" Picking "+_cPicking, _cEmailEnv, _lFatAutomatico )
 	Endif
 Endif
 If _nRegPicking > 0
@@ -150,13 +151,22 @@ If _nRegPicking > 0
 Endif 
 Return _aMsg
 
-//Chama funcionalidades para o faturamento
+
+/*/{Protheus.doc} ZPECF036Prc
+Chama funcionalidades para o faturamento
+@author     DAC - Denilso CAOA
+@since      19/01/2026
+@version    V.03 
+@obs        
+@project 	GAP552 - FATURAMENTO PE«AS AUTOMATICO  DAC - 19/01/2026
+@history       
+/*/
 Static Function ZPECF036Prc( _cPicking, _nRegPicking, _aOrcs, _lJob, _lFatAutomatico, _aMsg, _oSay)
 Local _lRet			:= .F. 											As Logical
-Local _cNota		:= ""											As CharacTer
-Local _cSerie		:= ""											As CharacTer
-Local _cPedido  	:= ""											As CharacTer
-Local _cTitulo		:= ""											As CharacTer
+Local _cNota		:= ""											As Character
+Local _cSerie		:= ""											As Character
+Local _cPedido  	:= ""											As Character
+Local _cTitulo		:= ""											As Character
 Local _aVS9			:= {}											As Array
 
 Default _lFatAutomatico:= .F. 
@@ -193,62 +203,72 @@ If _lRet
 Endif 
 Return _lRet
 
-////////////////////
-//Gerar Pedido
+/*/{Protheus.doc} ZPECF036PV
+Gerar Pedido
+@author     DAC - Denilso CAOA
+@since      20/08/2023
+@version    V.03 
+@obs        
+@project 	GAP552 - FATURAMENTO PE«AS AUTOMATICO  DAC - 19/01/2026
+@history       
+/*/
 Static Function ZPECF036PV(_aOrcs, _nRegPicking, _cPedido, _aVS9, _lJob, _aMsg, _oSay)
-Local _cAliasPesq 	:= GetNextAlias()
-Local _lRet 		:= .F.
-Local _cNumSeq		:= StrZero(0,Len(SC6->C6_ITEM))
-Local _aIteTempPV	:= {}
-Local _aCabPV 		:= {}
-Local _aItePv		:= {}
-Local _aVendedores	:= {}
-Local _aObsVS1		:= {}
-Local _nDESACE 		:= 0
-Local _nVALFRE 		:= 0
-Local _nVALSEG 		:= 0
-Local _nPESOL 		:= 0
-Local _nPESOB 		:= 0
-Local _nVOL1 		:= 0
-Local _nVOL2 		:= 0
-Local _nVOL3 		:= 0
-Local _nVOL4 		:= 0
-Local _nValPis 		:= 0
-Local _nValCof 		:= 0
-Local _nValICM 		:= 0
-Local _nValDes 		:= 0
-Local _nValTot 		:= 0
-Local _nValDup 		:= 0
-Local _nValST  		:= 0
-Local _nValIPI 		:= 0
-Local _nVALPEC 		:= 0
-Local _nPERDES 		:= 0
-Local _nItVLDESC 	:= 0
-Local _nItVALTOT 	:= 0
-Local _cBanco      	:= ""
-Local _cObs			:= ""
-Local _lESTNEG     	:= GetMV("MV_ESTNEG") == "S"
-Local _cStPicking	:= 'B_C_F_D'
-Local _cErro
-Local _aError
-Local _nRegVS1
-Local _cDocto
-Local _nPos
-Local _nCount
-Local _lReserva
-Local _lExisteReserva 
-Local _nQtdLib
-Local _lCredito
-Local _lEstoque
-Local _lLiber
-Local _lTransf
-Local _cProduto 
-Local _cNatureza
-Local _cPicking
+Local _cAliasPesq 	:= GetNextAlias()							As Character
+Local _lRet 		:= .F.										As Logical 
+Local _cNumSeq		:= StrZero(0,Len(SC6->C6_ITEM))				As Character
+Local _cBanco      	:= ""										As Character
+Local _cObs			:= ""										As Character
+Local _cStPicking	:= 'B_C_F_D'								As Character
+Local _cErro													As Character
+Local _cProduto 												As Character
+Local _cNatureza												As Character
+Local _cPicking													As Character
+Local _cDocto													As Character
 
-Private aTitSE1 		:= {}  //necess√°rio cria pois na chamada da fun√ß√£o OX100VS9E1 adicionara  registros
-Private aHeaderP    	:= {} 							// Variavel ultilizada na OX001RESITE
-Private _aReservaCAOA 	:= {}	// Variavel utilizada no PE OX001RES
+Local _aIteTempPV	:= {}										As Array
+Local _aCabPV 		:= {}										As Array	
+Local _aItePv		:= {}										As Array
+Local _aVendedores	:= {}										As Array
+Local _aObsVS1		:= {}										As Array
+Local _aError													As Array
+
+Local _nDESACE 		:= 0										As Numeric
+Local _nVALFRE 		:= 0										As Numeric
+Local _nVALSEG 		:= 0										As Numeric
+Local _nPESOL 		:= 0										As Numeric
+Local _nPESOB 		:= 0										As Numeric
+Local _nVOL1 		:= 0										As Numeric
+Local _nVOL2 		:= 0										As Numeric
+Local _nVOL3 		:= 0										As Numeric
+Local _nVOL4 		:= 0										As Numeric
+Local _nValPis 		:= 0										As Numeric
+Local _nValCof 		:= 0										As Numeric
+Local _nValICM 		:= 0										As Numeric
+Local _nValDes 		:= 0										As Numeric
+Local _nValTot 		:= 0										As Numeric
+Local _nValDup 		:= 0										As Numeric
+Local _nValST  		:= 0										As Numeric
+Local _nValIPI 		:= 0										As Numeric
+Local _nVALPEC 		:= 0										As Numeric
+Local _nPERDES 		:= 0										As Numeric
+Local _nItVLDESC 	:= 0										As Numeric
+Local _nItVALTOT 	:= 0										As Numeric
+Local _nRegVS1													As Numeric	
+Local _nPos														As Numeric
+Local _nCount													As Numeric
+Local _nQtdLib													As Numeric
+
+Local _lESTNEG     	:= GetMV("MV_ESTNEG") == "S"				As Logical
+Local _lReserva													As Logical
+Local _lExisteReserva 											As Logical
+Local _lCredito													As Logical
+Local _lEstoque													As Logical
+Local _lLiber													As Logical
+Local _lTransf													As Logical
+
+Private aTitSE1 		:= {}  									As Array	//necess√°rio cria pois na chamada da fun√ß√£o OX100VS9E1 adicionara  registros
+Private aHeaderP    	:= {} 									As Array	// Variavel ultilizada na OX001RESITE
+Private _aReservaCAOA 	:= {}									As Array	// Variavel utilizada no PE OX001RES
 
 Default _aOrcs			:= {}
 Default _nRegPicking	:= 0
@@ -578,7 +598,7 @@ Begin Sequence
 		If !Empty(VS1->VS1_NATURE)
 			_cNatureza := VS1->VS1_NATURE
 		Else 
-			_cNatureza := AllTrim(SuperGetMV( "CMV_WSR005"  ,,"1201"))
+			_cNatureza := AllTrim(SuperGetMV( "CMV_WSR005"  ,,"1201"))  //Parametro Natureza Rede Caoa                      
 		Endif 
 		aAdd(_aCabPV,{"C5_NATUREZ" , _cNatureza ,Nil } ) // Natureza no Pedido
 	EndIf
@@ -765,43 +785,55 @@ Return _lRet
 
 
 
-//Gerar nota fiscal
+
+/*/{Protheus.doc} ZPECF036FT
+Gerar nota fiscal
+@author     DAC - Denilso CAOA
+@since      20/08/2023
+@version    V.03 
+@obs        
+@project 	GAP552 - FATURAMENTO PE«AS AUTOMATICO  DAC - 19/01/2026
+@history       
+/*/
 Static Function ZPECF036FT(_cPedido, _cPicking, _cNota, _cSerie, _cTitulo, _aOrcs, _aVS9, _lJob, _aMsg, _oSay)
-Local _cAliasPesq 	:= GetNextAlias()
-Local _lRet 		:= .F.
-Local _nPrcVen		:= 0
-Local _cCliente 	:= ""
-Local _cLoja		:= ""
-Local _cAtuGerFin	:= ""
-Local _nModBkp 		:= nModulo
-Local _cModBkp 		:= cModulo
-Local _cPrefBAL 	:= GetNewPar("MV_PREFBAL","BAL")
-Local _cTipPer     	:= Left(Alltrim(GetNewPar("MV_TIPPER","TP"))+space(3),Len(SE1->E1_TIPO)) // Tipo de Titulo Provisorio
-Local _aPvlNfs		:= {}
-Local _cSerieHYU 	:= Alltrim(SuperGetmv("ZCD_FAT001",.F.,"")) //Serie HYU (Franco)
-Local _cSerieCHE 	:= Alltrim(SuperGetmv("ZCD_FAT002",.F.,"")) //Serie Che (Franco)
-Local _cSerieSBR 	:= Alltrim(SuperGetmv("ZCD_FAT003",.F.,"")) //Serie SBR (Franco)
-Local _cSerieCGN 	:= Alltrim(SuperGetmv("ZCD_FAT011",.F.,"")) //Serie CGN (Franco)
-Local _c1DUPNAT     := GetMV("MV_1DUPNAT")
-Local _nRegVS1   	:= _aOrcs[1]  //posicionar no primeiro Orcamento
-Local _cNaturezaSA1:= ""
-Local _cPrefNF
-Local _lMostraCtb
-Local _lAglutCtb
-Local _lCtbOnLine
-Local _lCtbCusto
-Local _lReajuste
-Local _cPrefAnt
-Local _cMens
-Local _nPos
-Local _nRegSA1
-Local _cQuery
-Local _nStatus
-Local _lFinanceiro
-Local _nRegSC5
-Local _nRegSF2
-Local _nRegSE4
-Local _cFilFRocha  	:= AllTrim(SuperGetMV("CMP_FIL301",,  "2010033001"))
+Local _cAliasPesq 	:= GetNextAlias()										As Character
+Local _cCliente 	:= ""													As Character												
+Local _cLoja		:= ""													As Character
+Local _cAtuGerFin	:= ""													As Character
+Local _cModBkp 		:= cModulo												As Character
+Local _cPrefBAL 	:= GetNewPar("MV_PREFBAL","BAL")						As Character
+Local _cTipPer     	:= Left(Alltrim(GetNewPar("MV_TIPPER","TP"))+space(3),Len(SE1->E1_TIPO))   As Character  // Tipo de Titulo Provisorio
+Local _cSerieHYU 	:= Alltrim(SuperGetmv("ZCD_FAT001",.F.,"")) 			As Character	//Serie HYU (Franco)	
+Local _cSerieCHE 	:= Alltrim(SuperGetmv("ZCD_FAT002",.F.,"")) 			As Character	//Serie Che (Franco)	
+Local _cSerieSBR 	:= Alltrim(SuperGetmv("ZCD_FAT003",.F.,"")) 			As Character	//Serie SBR (Franco)	
+Local _cSerieCGN 	:= Alltrim(SuperGetmv("ZCD_FAT011",.F.,"")) 			As Character	//Serie CGN (Franco)	
+Local _c1DUPNAT     := GetMV("MV_1DUPNAT")									As Character
+Local _cFilFRocha  	:= AllTrim(SuperGetMV("CMP_FIL301",,  "2010033001"))	As Character
+Local _cNaturezaSA1	:= ""													As Character			
+Local _cPrefNF																As Character	
+Local _cPrefAnt																As Character
+Local _cMens																As Character
+Local _cQuery																As Character
+
+Local _nRegVS1   	:= _aOrcs[1]  											As Numeric 		//posicionar no primeiro Orcamento
+Local _nPrcVen		:= 0													As Numeric
+Local _nModBkp 		:= nModulo												As Numeric
+Local _nPos																	As Numeric	
+Local _nRegSA1																As Numeric
+Local _nStatus																As Numeric
+Local _nRegSC5																As Numeric						
+Local _nRegSF2																As Numeric
+Local _nRegSE4																As Numeric
+
+Local _lRet 		:= .F.													As Logical
+Local _lMostraCtb															As Logical
+Local _lAglutCtb															As Logical
+Local _lCtbOnLine															As Logical
+Local _lCtbCusto															As Logical
+Local _lReajuste															As Logical
+Local _lFinanceiro															As Logical
+
+Local _aPvlNfs		:= {}													As Array
 
 Default _cPedido:= ""
 Default _cNota 	:= ""
@@ -1127,32 +1159,37 @@ Return _lRet
 ///////////////////////////////////////////////////////
 /*/{Protheus.doc}  ZPEFF036FN
 Funcao responsavel por gerar o Financeiro 
-@author Manoel
-@since 29/11/2017
+@author 	DAC - Denilso CAOA
+@since 
 @version 1.0
 /*/
 Static Function ZPEFF036FN(_cPicking, _cNota, _cSerie,  _nRegSC5, _nRegSF2, _nRegSE4, _aOrcs, _aVS9, _lJob, _aMsg, _oSay)
-Local _lRet 		:= .F.
-Local _cAliasPesq 	:= GetNextAlias()
-Local _cNumPed		:= ""
-Local _cCodBco		:= ""
-Local _cPrefNF		:= ""
-Local _cTipCob		:= ""
-Local _cNumBord 	:= ""
-Local _dDatBord 	:= CtoD(Space(08))
-Local _cParcela		:= ""
-Local _cErro 		:= ""
-Local _cNumOrc		:= ""
-Local _nRecSA1		:= 0
-Local _nParcelas	:= 0
-Local _nValTit 		:= 0
-Local _aTitulo		:= {}
-Local _aError 		:= {}
-Local _cDupNat    	:= GetMV("MV_1DUPNAT")
-Local _nPos
+Local _cAliasPesq 	:= GetNextAlias()								As Character
+Local _cNumPed		:= ""											As Character
+Local _cCodBco		:= ""											As Character
+Local _cPrefNF		:= ""											As Character
+Local _cTipCob		:= ""											As Character
+Local _cNumBord 	:= ""											As Character
+Local _cDupNat    	:= GetMV("MV_1DUPNAT")							As Character
 
-Private lMsErroAuto 	:= .F.	//vari√°vel que define que o help deve ser gravado no arquivo de log e que as informa√ß√µes est√£o vindo √† partir da rotina autom√°tica.
-Private lAutoErrNoFile 	:= .T.  //variavel de Controle do GetAutoGRLog
+Local _cParcela		:= ""											As Character
+Local _cErro 		:= ""											As Character
+Local _cNumOrc		:= ""											As Character
+
+Local _nRecSA1		:= 0											As Numeric
+Local _nParcelas	:= 0											As Numeric
+Local _nValTit 		:= 0											As Numeric
+Local _nPos															As Numeric
+
+Local _dDatBord 	:= CtoD(Space(08))								As Date
+
+Local _aTitulo		:= {}											As Array
+Local _aError 		:= {}											As Array
+
+Local _lRet 		:= .F.											As Logical
+
+Private lMsErroAuto 	:= .F.										As Logistica	//vari√°vel que define que o help deve ser gravado no arquivo de log e que as informa√ß√µes est√£o vindo √† partir da rotina autom√°tica.
+Private lAutoErrNoFile 	:= .T.  									As Logical		//variavel de Controle do GetAutoGRLog
 
 Default _nRegSC5	:= 0
 Default _nRegSF2	:= 0
@@ -1366,18 +1403,24 @@ Return _lRet
 
 
 
-// #######################################
-// # BAIXA AUTOMATICA DO TITULO A VISTA  #
-// #######################################
+/*/{Protheus.doc} ZPECF036BX
+BAIXA AUTOMATICA DO TITULO A VISTA
+@author     DAC - Denilso CAOA
+@since      20/08/2023
+@version    V.03 
+@obs        
+@project 	GAP552 - FATURAMENTO PE«AS AUTOMATICO  DAC - 19/01/2026
+@history       
+/*/
 Static Function ZPECF036BX(_cNota, _aMsg, _lJob, _oSay )
-Local _lRet 		:= .F.
-Local _cAliasPesq 	:= GetNextAlias()
-Local _aBaixa		:= {}
-Local _aError		:= {}
-Local _cErro		:= ""
-Local _cPrefNF := &(GetNewPar("MV_1DUPREF","_cSerie"))
+Local _cAliasPesq 	:= GetNextAlias()									As Character	
+Local _cErro		:= ""												As Character
+Local _cPrefNF 		:= &(GetNewPar("MV_1DUPREF","_cSerie"))				As Character
+Local _aBaixa		:= {}												As Array
+Local _aError		:= {}												As Array
+Local _lRet 		:= .F.												As Logical
+Local _nPos																As Numeric
 
-Local _nPos
 Begin Sequence
 	if AllTrim(GetNewPar("MV_BXPEC","N")) <> "S"
 		_lRet := .T.
@@ -1448,22 +1491,32 @@ Endif
 Return _lRet
 
 
-//Atualizar dados
+/*/{Protheus.doc} ZPECF036AT
+Atualizar dados
+@author     DAC - Denilso CAOA
+@since      20/08/2023
+@version    V.03 
+@obs        
+@project 	GAP552 - FATURAMENTO PE«AS AUTOMATICO  DAC - 19/01/2026
+@history       
+/*/
 Static Function ZPECF036AT(_nRegPicking, _cPedido, _cNota, _cSerie, _cTitulo, _aOrcs, _lJob, _aMsg,_oSay)
-Local _cAliasPesq 	:= GetNextAlias()
-Local _lRet  		:= .T.
-Local _cStatusAnt	:= ""
-Local _cCliente 	:= ""
-Local _cLoja 		:= ""
-Local _cPicking		:= ""
-Local _nPesoL 		:= 0
-Local _nPesoB 		:= 0
-Local _nPesoS 		:= 0
-Local _nRegSF2      := 0
-Local _cQuery
-Local _nStatus
-Local _cObs
-Local _nPos
+Local _cAliasPesq 	:= GetNextAlias()									As Character
+Local _cStatusAnt	:= ""												As Character
+Local _cCliente 	:= ""												As Character
+Local _cLoja 		:= ""												As Character
+Local _cPicking		:= ""												As Character
+Local _cObs																As Character
+Local _cQuery															As Character
+
+Local _nPesoL 		:= 0												As Numeric
+Local _nPesoB 		:= 0												As Numeric
+Local _nPesoS 		:= 0												As Numeric
+Local _nRegSF2      := 0												As Numeric
+Local _nStatus															As Numeric	
+Local _nPos																As Numeric
+
+Local _lRet  		:= .T.												As Logical 
 
 Default _nRegPicking	:= 0
 Default _aMsg			:= {}
@@ -1612,16 +1665,18 @@ Return _lRet
 /*/{Protheus.doc} ZPECFTONEG
 Funcao responsavel por montar as parcelas  no cabecalho do pedido de venda quando utilizada uma condicao de pagamento do tipo '9'
 @author Rubens / Manoel
-@since 14/10/2016
+@since 
 @version 1.0
 @param 
 /*/
 Static Function ZPECFTONEG(_aCabPV, _cPicking)
-Local _cAliasPesq	:= GetNextAlias()
-Local _aVS9			:= {}
-Local _cParcela		:= ""
-Local _nPos
-Local _nPosSC5
+Local _cAliasPesq	:= GetNextAlias()						As Character
+Local _cParcela		:= ""									As Character
+
+Local _aVS9			:= {}									As Array
+
+Local _nPos													As Numeric	
+Local _nPosSC5												As Numeric
 //INCLUIDO NUMERO PICKING GAP522  22/01/2026	DAC
 //Local _nPicki 		:= _cPicking  //_aCabPV[41][2] //N√∫mero do Picking utilizado na query da VS9 - GAP098 
 
@@ -1670,21 +1725,28 @@ Return Nil
 
 
 
-//Enviar e-mail para enviar relativo ao Faturamento
-Static Function ZPECF036EM(_aMsg, _cPicking, _cAssunto, _cEmail, _lFatAutomatico )
-Local _cEmailFat		:= SuperGetMV("CMV_41PFAT",.F.,"")			As CharacTer 
+
+/*/{Protheus.doc} ZPECF036EM
+Enviar e-mail para enviar relativo ao Faturamento@author     DAC - Denilso CAOA
+@since      19/01/2026
+@version    V.03 
+@obs        
+@project 	GAP552 - FATURAMENTO PE«AS AUTOMATICO  DAC - 19/01/2026
+@history       
+/*/
+Static Function ZPECF036EM(_aMsg, _cPicking, _cAssunto, _cEmailEnv, _lFatAutomatico )
+Local _cEmailFat		:= ""										As Character 
+Local _cCodEnvEmail		:= "2D"										As Character //E-mai para faturamento 
 
 Default _cEmail		:= ""
 
 Begin Sequence
+	//para o caso de n„o terem informados os e_mail iniciais
+	_cEmailFat := U_ZPEC11SEMA(_cCodEnvEmail, "2" /*Faturamento*/ , @_aMsg)
 	If Empty(_cEmail)
-		_cEmail := _cEmailFat
+		_cEmailEnv := _cEmailFat
 	Endif 
-	//Temporario DAC***	
-	If !"_PRD" $ AllTrim(GetEnvServer()) //CASO SEJA PRD, ENVIAR TOKER REFERENTE A PRD.
-		_cEmail := "denilso.carvalho@caoa.com.br"
-	EndIf
-	U_ZPF036EV(_aMsg, _cPicking, _cAssunto, _cEmail, /*_cEMailCopia*/, /*_aAnexos*/,  /*lSchedule*/,"ZPECF036")
+	U_ZPF036EV(_aMsg, _cPicking, _cAssunto, _cEmailEnv, /*_cEMailCopia*/, /*_aAnexos*/,  /*lSchedule*/,"ZPECF036")
 End Sequence
 Return Nil
 
@@ -1704,25 +1766,25 @@ Descricao / Objetivo:   Funcao para processar o envio das notificacoes
 Doc. Origem:            GAP COM027
 Solicitante:            Compras
 Uso......:              ZCOLF001
-Obs......:
+Obs......:				GAP552 - FATURAMENTO PE«AS AUTOMATICO  DAC - 19/01/2026
 
 =====================================================================================
 */
 Function U_ZPF036EV(_aMsg, _cPicking, _cAssunto, _cEmails, _cEMailCopia, _aAnexos,  lSchedule, _cRotina)
-Local _cTexto   		:= ""
-Local _cEmailDest 		:= ""
-Local _lMsgOK			:= .T.
-Local _lMsgErro			:= .F.
-Local _cObsMail			:= ""
-Local _cReplyTo			:= ""
-Local _cCorItem			:= "FFFFFF"
-Local _lEnvia			:= .T.
-Local _cLogo  			:= 'https://tinyurl.com/logocaoa'
-Local _cNomeUsu 		:= "PROCESSO PICKING / FATURAMENTO RGLOG [ZPECF036]"  //Upper(FwGetUserName(RetCodUsr())) //Retorna o nome completo do usu√°rio  __cUserId
-Local _cCodUsu			:= "RGLOG_JS" //RetCodUsr()
-//Local _cDescricao		:= ""
-Local _cTitulo 			:= ""
-Local _nPos
+Local _cTexto   		:= ""													As Character
+Local _cEmailDest 		:= ""													As Character
+Local _lMsgOK			:= .T.													As Logical	
+Local _lMsgErro			:= .F.													As Logical		
+Local _cObsMail			:= ""													As Character
+Local _cReplyTo			:= ""													As Character
+Local _cCorItem			:= "FFFFFF"												As Character
+Local _lEnvia			:= .T.													As Logical
+Local _cLogo  			:= 'https://tinyurl.com/logocaoa'						As Character
+Local _cNomeUsu 		:= "PROCESSO PICKING / FATURAMENTO RGLOG [ZPECF036]"  	As Character			//Upper(FwGetUserName(RetCodUsr())) //Retorna o nome completo do usu√°rio  __cUserId
+Local _cCodUsu			:= "RGLOG_JS" 											As Character		//RetCodUsr()								
+//Local _cDescricao		:= ""													As Character
+Local _cTitulo 			:= ""													As Character
+Local _nPos																		As Numeric
 
 Default _aMsg			:= {}
 Default _cPicking		:= ""
@@ -1731,9 +1793,14 @@ Default _cEmails 		:= "evandro.mariano@caoa.com.br"  //E-mail para envio problem
 Default _cEMailCopia	:= ""
 Default _aAnexos		:= {}
 Default _lSchedule   	:= IsBlind()
-Default _cRotina		:= ""
+Default _cRotina		:= FunName()
 
 Begin Sequence
+	//Temporario DAC***	
+	If !"_PRD" $ AllTrim(GetEnvServer()) //CASO SEJA PRD
+		_cEmails := "denilso.carvalho@caoa.com.br"
+	EndIf
+
 	_lMsgErro			:= IF( _lSchedule == .F., .T. , .F. )
 	If Empty(_cEmails)
 		_cTexto := "**** Erros referente ao processo de importacao Retorno Picking funcao "+_cRotina+" Nao possui e-mail cadastrado no SX5 Tabela 2E ****"
@@ -1744,6 +1811,10 @@ Begin Sequence
 		Next
 		Break
 	EndIf
+
+	If Empty(_cAssunto)
+		_cAssunto		:= "Informacoes Faturamento e Picking [ZPECF036]"
+	Endif
 
 	_cTitulo := _cAssunto
 
@@ -1946,7 +2017,7 @@ Return _aRet
 
 //Faz o bloqueio da funcionalidade n„o deixando faturar caso esteja na mesma chave
 Static Function ZPECF036Lk(_cPicking, _aOrcs, _lJob, _lFatAutomatico, _aMsg)
-Local _cMarca 												As CharacTer
+Local _cMarca 												As Character
 Local _nTentativas											As Numeric
 Local _lControla											As Logical
 
@@ -1986,8 +2057,8 @@ Return _cChave
 	/*
 	//N„o irei tratar  a quest„o  de exclus„o 
 Local _lControla	:= .F. 							As Logical  
-Local _cAliasNF		:= GetNextAlias()				As CharacTer
-Local _cLike										As CharacTer
+Local _cAliasNF		:= GetNextAlias()				As Character
+Local _cLike										As Character
 
 	//Bloqueio de Faturamento duplicado
 	_cDtEpi := VS1->VS1_XDTEPI
