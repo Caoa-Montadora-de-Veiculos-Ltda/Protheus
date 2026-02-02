@@ -67,6 +67,7 @@ Local _cNCM         := ""
 Local _cPO          := ""
 Local oNCM
 Local oPO
+Local oRadio
 Local nRadio	    :=	1
 Local aOpcRadio	    := {;
 						  "Todos" ,;
