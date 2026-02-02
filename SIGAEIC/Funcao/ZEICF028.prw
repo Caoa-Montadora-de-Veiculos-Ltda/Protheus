@@ -33,8 +33,8 @@ User Function ZEICF028()
 						  "PO"     ;
                         }
     Local nLargPanel  := 0
-    Local nRegSW6     := SW6->(Recno())	
-    Local cHawb       := SW6->W6_HAWB 
+
+    Private _cHawb    := SW6->W6_HAWB 
     Private _cDesoper := ""
 
 
@@ -58,12 +58,10 @@ User Function ZEICF028()
 
     @ 30, 100 RADIO oRadio VAR _nOpcao ITEMS "Todos", "NCM", "PO" SIZE 60, 10 PIXEL
     oRadio := tRadMenu():New(030, 100, _aOpcRadio,{|u| iif(PCount() > 0, nRadio:=u, nRadio)}, oDlg,,,,,,,, 290, 050,,,, .T.)
-    //oPanCheck  := oFWLayer:GetColPanel("COLCHECK",   "CORPO")
-
 
   
     // Adiciona botões
-    @ 080, 40 BUTTON oBtnOk PROMPT "Confirmar" SIZE 40, 15 OF oDlg ACTION MsgInfo("Ok") PIXEL
+    @ 080, 40 BUTTON oBtnOk PROMPT "Confirmar" SIZE 40, 15 OF oDlg ACTION ZEICF28A(nRadio) PIXEL
     @ 080, 100 BUTTON oBtnCanc PROMPT "Fechar" SIZE 40, 15 OF oDlg ACTION oDlg:End() PIXEL
     
     // Ativa a dialog centralizada
@@ -72,20 +70,55 @@ User Function ZEICF028()
 Return Nil
 
 
-Static Function Popula()
+Static Function ZEICF28A(nRadio)
 DbSelectArea (EIJ)
 EIJ->(DbSetOrder(1))
-EIJ->(DbSeek(FWxFilial("EIJ")+cHawb))
+EIJ->(DbSeek(FWxFilial("EIJ")+_cHawb))
 
-		While  EIJ->(!Eof()) .And.  EIJ_HAWB == cHawb 
+    IF nRadio = 1
+
+		While  EIJ->(!Eof()) .And.  EIJ_HAWB == _cHawb 
    
             RecLock("EIJ",.F.)
-            EIJ->EIJ_HAWB := cHawb
+            EIJ->EIJ_OPERAC := _cOper
             EIJ->(MsUnlock())
   
             EIJ->(dbSkip())
 
 		EndDo
 
+    ELSEIF nRadio = 2
+
+ 		While  EIJ->(!Eof()) .And.  EIJ->EIJ_HAWB == _cHawb 
+
+            IF _cNCM = EIJ->EIJ_TEC
+   
+                RecLock("EIJ",.F.)
+                EIJ->EIJ_OPERAC := _cOper
+                EIJ->(MsUnlock())
+
+            ENDIF
+  
+            EIJ->(dbSkip())
+
+		EndDo
+
+    ELSEIF nRadio = 3
+
+ 		While  EIJ->(!Eof()) .And.  EIJ->EIJ_HAWB == _cHawb 
+
+            IF _cPO = EIJ->EIJ_PO_NUM
+   
+                RecLock("EIJ",.F.)
+                EIJ->EIJ_OPERAC := _cOper
+                EIJ->(MsUnlock())
+
+            ENDIF
+  
+            EIJ->(dbSkip())
+
+		EndDo
+
+    ENDIF
 
 RETURN()
