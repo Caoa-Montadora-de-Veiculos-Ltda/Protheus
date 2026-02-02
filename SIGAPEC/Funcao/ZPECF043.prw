@@ -118,10 +118,19 @@ Local _nPos			:= 1
 Local _dDia			:= ctod(Space(8))
 Local _lRet			:= .T.
 Local aOrdem		:= {'Em Pedido de Compras','Em Pedido de Venda','Sugestao de Compra Maritimo','Sugestao de Compra Aereo'} // Ordenacao da tabela
+Local nCampMes  	:= 0
+Local dStart     	:= Date()
+Local dEnd       	:= 0
 
 Static _aRet		:= {} // parametros retornados pelo FormBatch
 
 Begin Sequence
+
+	For nCampMes := 1 To 12
+		dEnd   := dStart - 30
+		// Ajusta o inicio da proxima janela (1 dia antes do inicio da atual)
+    	dStart := dEnd - 1
+    Next nCampMes
 
 	//Garantir que o processamento seja unico
 	_cChave	:= AllTrim(FWCodEmp())+"ZPECF043"
@@ -154,6 +163,7 @@ Begin Sequence
 
 	// Monta array de parametros para tela
 	_aParam	 := {}
+	//				{ Tipo, Descricao, Inicializador, Picture, Mascara, consulta F3, Validacao, Tamanho, Obrigatorio }
 	aAdd( _aParam,	{1	,OemToAnsi("Produto De")				,_cCodProdDe	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) // [1]
 	aAdd( _aParam,	{1	,OemToAnsi("Produto Ate")				,_cCodProdAte	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) // [2]
 	aAdd( _aParam,	{1	,OemToAnsi("Marca")						,_cMarca		,"@!"				,".T."	,"VE1"	,".T."	,100	,.F.	}	) // [3]
@@ -161,7 +171,8 @@ Begin Sequence
 	aAdd( _aParam,	{1	,OemToAnsi("Dias de Cobertura")			,nDDCober		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [5]
 	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Maritimo")		,nTTimeM		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [6]
 	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Aereo")		,nTTimeA		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [7]
-	aAdd( _aParam,	{1	,OemToAnsi("Retroagir Ate o dia")		,_dDia			,"@D"				,".T."	,	    ,".T."	,100	,.T.	}	) // [8]
+	//aAdd( _aParam,	{1	,OemToAnsi("Retroagir Ate o dia")		,_dDia			,"@D"				,".T."	,	    ,".F."	,100	,.T.	}	) // [8]
+	aAdd( _aParam,	{1	,OemToAnsi("Retroagir Ate o dia")		,DtoC(dEnd)		,""				    ,".T."	,	    ,".F."	,100	,.T.	}	) // [8]
 	aAdd( _aParam,	{2	,OemToAnsi("Media por DIAS ou MESES")	,cCombo			,{"DIAS","MESES"}	, 090	, ".T."	, .T.					}	) // [9]
 	aAdd( _aParam,	{2	,OemToAnsi("Ordena por")				,cCombo2		,aOrdem				, 090	, ".T."	, .T.					}	) // [10]
 
