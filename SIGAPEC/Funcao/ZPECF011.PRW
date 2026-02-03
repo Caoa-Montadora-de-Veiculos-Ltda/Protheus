@@ -66,25 +66,26 @@ Recebe 		Json RG LOG PUT
 Static Function ZPECF011PR( _oJson )
 Local _cAntEmp      := cEmpAnt			As Character 
 Local _cAntFil      := cFilAnt			As Character
-
-//OneGate001 - nova empresa 90 | HMB
 Local _cEmpresa     := Space(02)		As Character
 Local _cFilAtu      := Space(04)		As Character
 Local _cToken       := Space(08)		As Character
+Local _cMsgInconWis := ""				As Character	
+Local _cFaseCancela := "0"				As Character
+Local _cQueryUPD						As Character
+Local _cPicking							As Character
+Local _cJson							As Character	
+
 Local _lRet			:= .F.				As Logical
 Local _lDivergencia := .F.				As Logical
 Local _lDivergeWis  := .F.				As Logical
 Local _lBloqueio   	:= .F.				As Logical
-Local _cMsgInconWis := ""				As Character	
 Local _lCancela 	:= .F.				As Logical
-Local _cFaseCancela := "0"				As Character
-Local _aMsg			:= {}				As Array
 
+Local _aMsg			:= {}				As Array
 Local _aRegVS1		:= {}				As Array
-Local _cQueryUPD						As Character
+Local _aMsgEmail	:= {}				As Array
+
 Local _nPos								As Numeric
-Local _cPicking							As Character
-Local _cJson							As Character	
 
 Begin Sequence
 	_aMsgCAOA 	:= {}
@@ -148,9 +149,11 @@ End Sequence
 
 //neste caso deverei gravar as informaçÃµes dos erros em todos os orçamentos que confiveram erro
 _cPicking 	:= AllTrim(_oJson["nu_pedidoorigem"][1]:GetJsonText("nu_pedido")) //"00000510"
+_aMsgEmail := {}
 //Gravar observação
 _cObs		:= "[ZPECF011] RETORNO DE SEPARAÇÃO RG LOG "+If(!_lRet,"APRESENTOU PROBLEMAS ","")+" REFERENTE PICKING "+_cPicking+" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)+ CRLF		
 _cObs 		+= "Status " + CRLF
+Aadd(_aMsgEmail, _cObs)
 For _nPos := 1 To Len(_aMsgRet)
 	//GAP002 quando posui divergencia com Wis tem que atualizar Picking e alterar Codigo pois nao possuem este Codigo para retorno 800, passar para 615
 	If _lDivergencia    
@@ -159,16 +162,19 @@ For _nPos := 1 To Len(_aMsgRet)
 		//_aMsgRet[_nPos,1] := 615
 	Endif
 	_cObs += _aMsgRet[_nPos,2] + CRLF
+	Aadd(_aMsgEmail, _aMsgRet[_nPos,2])
+
 Next
 If Len(_aMsgCaoa) > 0 
 	_cObs += "Processo" + CRLF
 	For _nPos := 1 To Len(_aMsgCaoa)
 		_cObs += "[ZPECF011] "+_aMsgCaoa[_nPos] + CRLF
+		Aadd(_aMsgEmail, _aMsgCaoa[_nPos])
 	Next
 Endif 
 _cObs := Upper(_cObs)
 U_ZGenConOut( _cObs, "ZPECF011PR" )
-ZPEC11EMAI({_cObs}, _cPicking )  //ENVIA E-MAIL
+ZPEC11EMAI(_aMsgEmail, _cPicking )  //ENVIA E-MAIL
 
 _cJson 	:= _oJson:toJSON()
 _cJson 	:= EncodeUTF8( _cJson )
@@ -589,21 +595,25 @@ Local _cAliasPesq		:= GetNextAlias()   						As Character
 Local _nPedido			:= Val(_cPicking)  							As Numeric  	//Ã© numerico no WIS		
 Local _cConectDetWis   	:= AllTrim(SuperGetMV( "CMV_PEC044"  ,,"")) As Character	//"WIS.T_DET_PEDIDO_SAIDA@DBLINK_WISHML"
 Local _cConectCabWis   	:= AllTrim(SuperGetMV( "CMV_PEC046"  ,,"")) As Character 	//"WIS.T_CAB_PEDIDO_SAIDA@DBLINK_WISHML"
-Local _lRet				:= .F.										As Logical
-Local _aDiverge			:= {}										As Array
-Local _aStru			:= {}										As Array
-//Local _aMsgRet 	       	:= {}								As Array	
-Local _aMsg				:= {}										As Array
-Local _lAborta 			:= .F.										As Logical
-Local _lProcessa 		:= .F.										As Logical
 Local _cErro			:= "" 										As Character
-Local _lQtdWIS			:= .F.										As Logical
-Local _lQtdPRT			:= .F.										As Logical	
 Local _cMens														As Character
-Local _nPos															As Numeric
-Local _oTable														As object
 Local _cTable														As Character	
 Local _cQuery														As Character
+
+Local _aDiverge			:= {}										As Array
+Local _aStru			:= {}										As Array
+Local _aMsg				:= {}										As Array
+
+Local _lRet				:= .F.										As Logical
+Local _lQtdWIS			:= .F.										As Logical
+Local _lQtdPRT			:= .F.										As Logical	
+Local _lAborta 			:= .F.										As Logical
+Local _lProcessa 		:= .F.										As Logical
+Local _lAvaliaWis		:= SuperGetMV( "CMV_PEC024"  ,,.T. )  		As Logical  //Parametro para indicar se avaliara saldo wis DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+
+Local _nPos															As Numeric
+
+Local _oTable														As object
 
 	//Local _lBloqInv 		:= .F. //Valida itens do Picking com bloqueio de inventario no armazem original -- se continuar .T. então todos itens estao bloqueados
 
@@ -756,7 +766,9 @@ Local _cQuery														As Character
 			_lLibera 	:= .F.
 			
 			//Caso a quantidade WIS e Protheus esteja igual a Zero nao processar
-			If  (_cAliasPesq)->QT_WIS  == 0 .And. (_cAliasPesq)->QT_PROT  == 0
+			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//If  (_cAliasPesq)->QT_WIS  == 0 .And. (_cAliasPesq)->QT_PROT  == 0
+			If  If (_lAvaliaWis , (_cAliasPesq)->QT_WIS  == 0 .And. (_cAliasPesq)->QT_PROT  == 0, (_cAliasPesq)->QT_PROT  == 0)
 				_cErro := "divergencia"
 				_cMens := "Picking " 			+ _cPicking +" | "
 				_cMens += "Produto " 		   	+ AllTrim((_cAliasPesq)->PROD)+" | "
@@ -765,7 +777,9 @@ Local _cQuery														As Character
 				_cMens += "Qtde zerado no WIS e Protheus"			
 				Aadd(_aMsgCAOA, Upper(_cMens) )
 			//No caso do Qtde WIS for maior que o Protheus nao prosseguir 	
-			ElseIf (_cAliasPesq)->QT_WIS > (_cAliasPesq)->QT_PROT
+			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//ElseIf (_cAliasPesq)->QT_WIS > (_cAliasPesq)->QT_PROT
+			ElseIf _lAvaliaWis .And. (_cAliasPesq)->QT_WIS > (_cAliasPesq)->QT_PROT
 				_cErro := "divergencia"
 				_cMens := "Picking " 			+ _cPicking +" | "
 				_cMens += "Produto " 		   	+ AllTrim((_cAliasPesq)->PROD)+" | "
@@ -777,7 +791,9 @@ Local _cQuery														As Character
 				_lAborta 		:= .T.
 				Exit	
 			//No caso de a quantidade WIS for maior que a quantidade Protheus deixar Prosseguir 
-			ElseIf  (_cAliasPesq)->QT_WIS  == 0
+			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//ElseIf  (_cAliasPesq)->QT_WIS  == 0
+			ElseIf  _lAvaliaWis .And. (_cAliasPesq)->QT_WIS  == 0
 				_cErro := "divergewis"
 				_cMens := "Picking " 			+ _cPicking +" | "
 				_cMens += "Produto " 		   	+ AllTrim((_cAliasPesq)->PROD)+" | "
@@ -798,7 +814,9 @@ Local _cQuery														As Character
 				AAdd(_aMsgCAOA, _cMens)
 				_lQtdWIS 	:= .T. 
 			//Caso seja maior do que no Protheus devo criar um backorder do processo
-			ElseIf  (_cAliasPesq)->QT_WIS > 0 .And. (_cAliasPesq)->QT_WIS < (_cAliasPesq)->QT_PROT
+			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//ElseIf  (_cAliasPesq)->QT_WIS > 0 .And. (_cAliasPesq)->QT_WIS < (_cAliasPesq)->QT_PROT
+			ElseIf  _lAvaliaWis .And. (_cAliasPesq)->QT_WIS > 0 .And. (_cAliasPesq)->QT_WIS < (_cAliasPesq)->QT_PROT
 				_cErro := "divergewis"
 				_cMens := "Picking " 			+ _cPicking +" | "
 				_cMens += "Produto " 		   	+ AllTrim((_cAliasPesq)->PROD)+" | "
@@ -809,7 +827,7 @@ Local _cQuery														As Character
 				_lProcessa	:= .T.  //indico que irei processar pelo menos um registro
 				_lQtdWIS    := .T.
 			//Caso seja maior do que no Protheus devo criar um backorder do processo
-			ElseIf  (_cAliasPesq)->QT_PROT > 0 .And. (_cAliasPesq)->QT_PROT > (_cAliasPesq)->QT_WIS 
+			ElseIf  _lAvaliaWis .And. (_cAliasPesq)->QT_PROT > 0 .And. (_cAliasPesq)->QT_PROT > (_cAliasPesq)->QT_WIS 
 				_cErro := "divergewis"
 				_cMens := "Picking " 			+ _cPicking +" | "
 				_cMens += "Produto " 		   	+ AllTrim((_cAliasPesq)->PROD)+" | "
@@ -947,19 +965,22 @@ Local _aBackOrder	:= {}					As Array
 Local _aRegVS3 		:= {}    		 		As Array  	//registros para reserva
 Local _aBak 		:= {}					As Array  
 Local _cObs 		:= " "					As Character
+Local _cOrcam 		:= " "					As Character
 Local _cCodProd 							As Character										
 Local _cPicking								As Character	
+Local _cNumOrc								As Character
+Local _cMsg									As Character	
+
 Local _nQtdeDivWiS 							As Numeric
 Local _nQtdeDivPRO 							As Numeric			
 Local _nSaldoWis							As Numeric
 Local _nSaldoProt							As Numeric
 Local _nPos 								As Numeric
-Local _lZera 								As Logical
-Local _cNumOrc								As Character
 Local _nQtde								As Numeric
-Local _cMsg									As Character	
 
-Local _cOrcam := " "						As Character
+Local _lZera 								As Logical
+Local _lAvaliaWis	:= SuperGetMV( "CMV_PEC024"  ,,.T. )  As Logical  //Parametro para indicar se avaliara saldo wis DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+
 Local _aBakUnico := {}						As Array
 
 Begin Sequence
@@ -1003,23 +1024,45 @@ Begin Sequence
 			_cObs 	:= "Atualizacao de Divergencia Qtde Protheus X WIS , Picking "+_cPicking+" Valor correspondente a diferenca entre as Qtde  no produto, orcamento Principal "+VS1->VS1_NUMORC + CRLF
 			VS3->(DbGoto((_cAliasPesq)->NREGVS3))
 			//necessario retirar a reserva
-			If _nSaldoWis == 0 .Or. _nSaldoProt == 0
+			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//If _nSaldoWis == 0   .Or. _nSaldoProt == 0
+			If (_lAvaliaWis .And. _nSaldoWis == 0 )  .Or. _nSaldoProt == 0
 				_nQtde 		:= VS3->VS3_QTDITE
-				_lZera 	:= .T.
-				_cObs   += "Devido Qtde "+If(_nSaldoWis == 0,"WIS","Prothes")+" igual a zero" + CRLF
-				//Caso o orçamento seja maior que o Wis abater os valores
-			ElseIf VS3->VS3_QTDITE > _nSaldoWis
+				_lZera 		:= .T.
+				_cObs   	+= "Devido Qtde "+If(_nSaldoWis == 0,"WIS","Prothes")+" igual a zero" + CRLF
+			//Caso o orçamento seja maior que o Wis abater os valores
+			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//ElseIf  VS3->VS3_QTDITE > _nSaldoWis
+			ElseIf _lAvaliaWis .And. _nSaldoWis > 0 .And. VS3->VS3_QTDITE > _nSaldoWis
 				_nQtde 		:= _nSaldoWis
 				_lZera 		:= .F.
 				_cMsg   	:= "Item "+AllTrim(VS3->VS3_SEQUEN) +", Qtde Protheus "+AllTrim(STR(VS3->VS3_QTDITE))+" Qtde Restante  "+AllTrim(STR(_nSaldoWis)) + CRLF
 				_cObs   	+= _cMsg
 				Aadd(_aMsgCAOA, _cMsg)
+			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//avaliar pelo saldo Produto quando não tiver avaliação WIS 
+			ElseIf !_lAvaliaWis .And. _nSaldoProt > 0 .And. VS3->VS3_QTDITE > _nSaldoProt
+				_nQtde 		:= _nSaldoProt
+				_lZera 		:= .F.
+				_cMsg   	:= "Item "+AllTrim(VS3->VS3_SEQUEN) +", Qtde Protheus "+AllTrim(STR(VS3->VS3_QTDITE))+" Qtde Restante  "+AllTrim(STR(_nSaldoWis))+", parametro de avaliacao saldo WIS desabilitado" + CRLF
+				_cObs   	+= _cMsg
+				Aadd(_aMsgCAOA, _cMsg)
 			//Caso o saldo wis seja menor que o orçamento o mesmo ficara nao mecher somente abater da soma
-	   		//Caso seja o mesmo valor nao fazer movimentação
-			ElseIf VS3->VS3_QTDITE <= _nSaldoWis 
+	   		//Caso seja o mesmo valor nao fazer movimentação neste caso não sera necessário validar se avalia o WIS DAC - 19/01/2026
+			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//ElseIf VS3->VS3_QTDITE <= _nSaldoWis 
+			ElseIf _lAvaliaWis .And. _nSaldoWis > 0 .And. VS3->VS3_QTDITE <= _nSaldoWi 
 				_nQtde 		:= VS3->VS3_QTDITE
 				_lZera 		:= If(VS3->VS3_QTDITE < _nSaldoWis,.F.,.T.)
 				_cMsg		:= "Item "+ AllTrim(VS3->VS3_SEQUEN)+ ", Qtde Protheus "+AllTrim(STR(VS3->VS3_QTDITE))+" Qtde Restante  "+AllTrim(STR(_nSaldoWis)) + CRLF
+				_cObs   	+= _cMsg
+				Aadd(_aMsgCAOA,_cObs)
+			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//avaliar pelo saldo Produto quando não tiver avaliação WIS 
+			ElseIf !_lAvaliaWis .And. _nSaldoProt > 0 .And. VS3->VS3_QTDITE <= _nSaldoProt  
+				_nQtde 		:= VS3->VS3_QTDITE
+				_lZera 		:= If(VS3->VS3_QTDITE < _nSaldoProt,.F.,.T.)
+				_cMsg		:= "Item "+ AllTrim(VS3->VS3_SEQUEN)+ ", Qtde Protheus "+AllTrim(STR(VS3->VS3_QTDITE))+" Qtde Restante  "+AllTrim(STR(_nSaldoWis))+", parametro de avaliacao saldo WIS desabilitado" + CRLF
 				_cObs   	+= _cMsg
 				Aadd(_aMsgCAOA,_cObs)
 			Else  
@@ -1028,6 +1071,7 @@ Begin Sequence
 				_cObs   += "Devido Qtde divergencias de Qtde "+ AllTrim(Str(VS3->VS3_QTDITE)) + CRLF
 			Endif
 			_nSaldoWis	-= _nQtde
+			_nSaldoProt -= _nQtde
 			If _nQtde > 0
 				Aadd(_aBak,{	(_cAliasPesq)->NREGVS3,;
 								 _cCodProd,; 
@@ -1039,7 +1083,9 @@ Begin Sequence
 
 			Endif
 			//Caso ja utilizei as quantidades posso sair
-			If _nSaldoWis <= 0
+			//If _nSaldoWis <= 0
+			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			If (_lAvaliaWis .And. _nSaldoWis <= 0) .Or. _nSaldoProt <= 0
 				Exit
 			Endif
 			(_cAliasPesq)->(DbSkip())

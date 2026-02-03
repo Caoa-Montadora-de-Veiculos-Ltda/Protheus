@@ -67,8 +67,9 @@ Static Function TelaUnit(_cFilPicking, _cPicking, _lConsultaExt)
 	Local oPanelUp, oFWLayer, oPanelLeft, oRelacVS3 
 	//,oPanelRight , oBrowseLeft, oBrowseRight, oRelacZA5
 	//Local _cUsuario		:= AllTrim(SuperGetMV( "CMV_WSR015"  ,,"RG LOG" )) 
-    LOCAL nIDBlq := GETMV("CMV_PEC017")
-	
+    //LOCAL nIDBlq := GETMV("CMV_PEC017")
+	Local _cIdBlq		:= AllTrim(SuperGetMV( "CMV_PEC017"  ,,"" )) 
+
 	Private cUserMov    := __cUserId
 	Private aDadosUp    := {}
 	Private aDadosLf    := {}
@@ -138,8 +139,8 @@ Static Function TelaUnit(_cFilPicking, _cPicking, _lConsultaExt)
 
     If !_lConsultaExt  //PEC044 DAC 28/06/2023 somnte para consulta
 		oBrowseUp:AddButton("Faturar"		      , {||EmitDoc(SZK->ZK_XPICKI)})
-	
-		IF !(cUserMov $ nIDBlq)
+		//IF !(cUserMov $ nIDBlq)
+		If !Empty(_cIdBlq) .And. !(cUserMov $ _cIdBlq)  //V
 	   	 	oBrowseUp:AddButton("Danfe"               , {||ZPECF13K()})
 			oBrowseUp:AddButton("Manut.Cabecalho"     , {||ZPECF13A(SZK->ZK_XPICKI)})
 	    	oBrowseUp:AddButton("Manut. Itens"        , {||ZPECF13C(SZK->ZK_XPICKI)})

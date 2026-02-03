@@ -2017,23 +2017,15 @@ Return _aRet
 
 //Faz o bloqueio da funcionalidade não deixando faturar caso esteja na mesma chave
 Static Function ZPECF036Lk(_cPicking, _aOrcs, _lJob, _lFatAutomatico, _aMsg)
-Local _cMarca 												As Character
 Local _nTentativas											As Numeric
 Local _lControla											As Logical
 
 Default _aOrcs 	:= {} 
 
 Begin Sequence 
-	_cChave		:= "" 
 
-	If FWIsInCallStack("U_ZPECF013")  //somente tratar a marca 
-		VS1->(DbGoto(_aOrcs[1]))   //pegar o primeiro orçamento para ajustar a marca
-		_cMarca 	:= VS1->VS1_XMARCA
-		_cChave   	:= "ZPEC036FAT"+_cMarca	
-	Else  //tratar o picking 
-		_cChave   	:= "ZPEC036FAT"	+ _cPicking
-	Endif 
-	_cChave += cFilAnt
+	_cChave   	:= "ZPEC036FAT"	+ _cPicking 
+
 	_lControla		:= .F. 
 	For _nTentativas := 1 To 10000
 		If ! _lJob
