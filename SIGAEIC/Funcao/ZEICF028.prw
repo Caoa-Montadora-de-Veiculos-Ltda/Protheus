@@ -25,6 +25,8 @@ User Function ZEICF028()
     Local oPO
     Local oRadio
     Local oPanel
+    Local _cHabil     := .T.
+    Local _cHabil1    := .T.    
     Local _nOpcao     := 1 
     Local _nRadio	  := 1
     Local _aOpcRadio  := {;
@@ -54,24 +56,39 @@ User Function ZEICF028()
     @ 30, 100 RADIO oRadio VAR _nOpcao ITEMS _aOpcRadio SIZE 60, 10 PIXEL 
     oRadio := tRadMenu():New(030, 100, _aOpcRadio,{|u| iif(PCount() > 0, nRadio:=u, nRadio)}, oDlg,,,,,,,, 290, 050,,,, .T.)
 
+    //@ 30, 100 RADIOMENU oRadio VAR _nOpcao ITEMS _aOpcRadio SIZE 60, 10 OF oDlg PIXEL ;
+    //ON CHANGE IIF(nRadio == 2, (oGet:Disable(), oGet:Refresh()), (oGet:Enable(), oGet:Refresh()))
+
+    IF nRadio = 1
+        _cHabil  := .F.
+        _cHabil1 := .F. 
+    ELSEIF nRadio = 2
+        _cHabil1 := .F.	
+    Endif
+
     @ _nLinha	, _nCol+000 SAY   "NCM" OF oDlg PIXEL  
-	@ _nLinha   , _nCol+020 MSGET oNCM Var _cNCM  F3 "SYD1" VALID ExistCpo("SYD") SIZE 070,007 OF oDlg PIXEL
+	@ _nLinha   , _nCol+020 MSGET oNCM Var _cNCM  F3 "SYD1" VALID ExistCpo("SYD") SIZE 070,007 OF oDlg PIXEL WHEN _cHabil
+    
+    oNCM:Refresh()
+    
     _nLinha := _nLinha + 017
 
     @ _nLinha	, _nCol+000 SAY   "PO" 		OF oDlg PIXEL   
-	@ _nLinha   , _nCol+020 MSGET oPO Var _cPO  F3 "SW6PO" SIZE 070,007 OF oDlg PIXEL
+	@ _nLinha   , _nCol+020 MSGET oPO Var _cPO  F3 "SW6PO" SIZE 070,007 OF oDlg PIXEL WHEN _cHabil1
   
+    oPO:Refresh()
+
     // Adiciona botões
     @ 080, 40 BUTTON oBtnOk PROMPT "Confirmar" SIZE 40, 15 OF oDlg ACTION ZEICF28A(nRadio) PIXEL
     @ 080, 100 BUTTON oBtnCanc PROMPT "Fechar" SIZE 40, 15 OF oDlg ACTION oDlg:End() PIXEL
 
-    IF nRadio = 1
+    /*IF nRadio = 1
         oNCM:Disable()  
 	Endif 
 
     IF nRadio = 1 .or. nRadio = 2
         oPO:Disable()  
-    Endif 
+    Endif*/ 
     
     // Ativa a dialog centralizada
     ACTIVATE MSDIALOG oDlg CENTERED
