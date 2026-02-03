@@ -1294,7 +1294,7 @@ Local _cCodEnvEmail	:= "2D"										As Character
 Local _aMsg 		:= {}										As Array
 
 	_cEmailFat := U_ZPEC11SEMA(_cCodEnvEmail, "2" /*Faturamento*/ , @_aMsg)
-	_aMsg := U_ZPECF036( _cPicking, cEmpAnt, cFilAnt, _cEmailFat /*Email*/, .T. /*Indica transaction*/,.F./*indica Fat Automat*/,/*indica job*/)
+	_aMsg := U_ZPECF036( _cPicking, cEmpAnt, cFilAnt, _cEmailFat /*Email*/, .T. /*Indica transaction*/, .F./*indica Fat Automat*/,/*indica job*/)
 	//Caso tenha gravado nf no picking
 	If SZK->ZK_XPICKI == _cPicking .And. !Empty(SZK->ZK_NF)
 		SZK->(dbGotop())

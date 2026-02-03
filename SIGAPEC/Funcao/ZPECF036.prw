@@ -17,7 +17,8 @@ geracao do Faturamento a partir do recebimento do Picking
 Function U_ZPECF036( _cPicking, _cEmpresa, _cFilial, _cEmailEnv, _lTransaction, _lFatAutomatico, _lJob)
 Local _lRet 		:= .F.											As Logical
 Local _lControla	:= .T.   										As Logical	//Parâmetro para indicar se controlara o bloqueio de faturamento por outro usuario
-Local _lEnviaEmail	:= .F. 
+Local _lEnviaEmail	:= .F. 											As Logical
+
 Local _aMsg 		:= {}											As Array
 Local _aOrcs		:= {}											As Array			
 
@@ -77,6 +78,12 @@ Begin Sequence
 	If !ZPECF036Vld(_cPicking, @_nRegPicking, @_aOrcs, _lJob, _lFatAutomatico, @_aMsg)
 		Break 
 	Endif 
+
+	If Empty(_cPicking)
+		Aadd(_aMsg,"Nao Informado Picing para processar Faturamento, verificar com ADM SISTEMAS ")
+		Break
+	Endif 
+
 	//Caso tenha bloqueio de funcionalidade para não permitir utilizar no pickuing e ou na Marca
 	If _lControla
 		_cChave := ZPECF036Lk( _cPicking, _aOrcs, _lJob, _lFatAutomatico, @_aMsg )
@@ -85,10 +92,6 @@ Begin Sequence
 		Endif 
 	Endif 	
 
-	If Empty(_cPicking)
-		Aadd(_aMsg,"Nao Informado Picing para processar Faturamento, verificar com ADM SISTEMAS ")
-		Break
-	Endif 
 	//localizar picking
 	If SZK->ZK_XPICKI <> _cPicking
 		SZK->(DbSetOrder(1))
@@ -2017,6 +2020,7 @@ Return _aRet
 
 //Faz o bloqueio da funcionalidade não deixando faturar caso esteja na mesma chave
 Static Function ZPECF036Lk(_cPicking, _aOrcs, _lJob, _lFatAutomatico, _aMsg)
+Local _cChave		:= ""									As Character
 Local _nTentativas											As Numeric
 Local _lControla											As Logical
 
@@ -2027,7 +2031,7 @@ Begin Sequence
 	_cChave   	:= "ZPEC036FAT"	+ _cPicking 
 
 	_lControla		:= .F. 
-	For _nTentativas := 1 To 10000
+	For _nTentativas := 1 To 1000
 		If ! _lJob
 			MsAguarde({|| Sleep(3000) }, "Faturamento.", "Aguarde... Seu faturamento em breve será concluido.")	
 		Else

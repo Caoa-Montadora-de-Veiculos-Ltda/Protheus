@@ -383,9 +383,8 @@ Begin Sequence
 	//Caso esteja com faturamento automatico iniciar o job de faturamento
 	//GAP522 | FATURAMENTO PEÇAS AUTOMATICO
 	//Z4113GNF(_cPicking, cEmpAnt, cFilAnt, "Faturamento Picking "+_cPicking+" AUTOMATICO ", _cEmailFat, /*_lJob*/)
-
 	_cEmailFat := U_ZPEC11SEMA(_cCodEnvEmail, "2" /*Faturamento*/ , @_aMsg)
-	StartJob("U_ZPECF036",GetEnvServer(),.T., _cPicking, cEmpAnt, cFilAnt, _cEmailFat /*Email*/, .T. /*Indica transaction*/,.t./*indica Fat Automat*/,/*indica job*/)
+	StartJob("U_ZPECF036",GetEnvServer(),.T., _cPicking, cEmpAnt, cFilAnt, _cEmailFat /*Email*/, .T. /*Indica transaction*/, .T./*indica Fat Automat*/,/*indica job*/)
 
 End Sequence
 If Select(_cAlias) <> 0
