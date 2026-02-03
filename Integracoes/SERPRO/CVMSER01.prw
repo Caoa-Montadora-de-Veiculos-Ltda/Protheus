@@ -650,14 +650,14 @@ Local _cTipoMontgem		:= ""
 			cFornece := (cTmpAlias )->( D2_CLIENTE + D2_LOJA ) 
 			cNf := (cTmpAlias )->( D2_DOC + D2_SERIE + D2_CLIENTE + D2_LOJA ) 
 		Endif                                                                 
-		SD1->( DbSeek( xFilial("SD1") + VVF->VVF_NUMNFI + VVF->VVF_SERNFI + VVF->VVF_CODFOR + VVF->VVF_LOJA ) ) 
-		SW6->( DbSeek( xFilial("SW6") + SD1->D1_CONHEC ) )   //VVF->(VVF_CODCLI + VV0_LOJA) ) )
-		SA1->( DbSeek( xFilial("SA1") + cCliente ) )
-		SA2->( DbSeek( xFilial("SA2") + cCliente ) )
-		VVC->( DbSeek( xFilial("VVC") + VV1->(VV1_CODMAR + VV1_CORVEI) ) )
-		VVE->( DbSeek( xFilial("VVE") + VV2->VV2_ESPVEI ) )
-		VE1->( DbSeek( xFilial("VV1") + VV2->VV2_CODMAR ) )
-		SF2->(dbSeek(xFilial("SF2")+cNF ))
+		SD1->( DbSeek( FwXFilial("SD1") + VVF->VVF_NUMNFI + VVF->VVF_SERNFI + VVF->VVF_CODFOR + VVF->VVF_LOJA ) ) 
+		SW6->( DbSeek( FwXFilial("SW6") + SD1->D1_CONHEC ) )   //VVF->(VVF_CODCLI + VV0_LOJA) ) )
+		SA1->( DbSeek( FwXFilial("SA1") + cCliente ) )
+		SA2->( DbSeek( FwXFilial("SA2") + cCliente ) )
+		VVC->( DbSeek( FwXFilial("VVC") + VV1->(VV1_CODMAR + VV1_CORVEI) ) )
+		VVE->( DbSeek( FwXFilial("VVE") + VV2->VV2_ESPVEI ) )
+		VE1->( DbSeek( FwXFilial("VV1") + VV2->VV2_CODMAR ) )
+		SF2->(dbSeek(FwXFilial("SF2")+cNF ))
 		cRegVF1 := ""
 		cRegVF1 += "VF1" 										// 001 a 003: IDENTIFICAÇÃO DO REGISTRO <VF1>
 		cRegVF1 += PadR(VV1->VV1_CHASSI,17) 					// 004 a 020: IDENTIFICAÇÃO DO VEÝCULO <VIN (Número do Chassi)>

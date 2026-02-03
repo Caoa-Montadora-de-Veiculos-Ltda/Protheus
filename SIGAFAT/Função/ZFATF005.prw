@@ -43,6 +43,7 @@ Private _cLocal   := space(03)
 Private _cLocliz  := space(15)
 Private _cOperac  := space(02)
 Private _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))    // inserida/alterado em 27/01/2026
+Private _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 Private _cPerg    := If ( AllTrim(FWCodFil()) $ _cGrpPec, "ZFATF0051 ", "ZFATF005  ")  // alterado 27/01/2026
 Private _cTes     := space(03)
 Private _nPosCC   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CC' })
@@ -52,6 +53,12 @@ Private _nPosLoc  := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_LOCAL' })
 Private _nPosOper := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_OPER' })
 Private _nPosTes  := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_TES' })
 Private aRetP     := {}
+
+//Roda somente na empresa montadora.
+If !( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474      
+   RestArea(_aArea)
+   Return()
+EndIf
 
 aadd(aPergs, {1, "TES "            , _cTes   , "@!", '.T.', "SF4", '.T.'      , 25, .F.         })
 aadd(aPergs, {1, "Armazem "        , _cLocal , "@!", '.T.', " "  , '.T.'      , 25, .T.         })

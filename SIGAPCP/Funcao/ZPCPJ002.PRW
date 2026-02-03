@@ -1,4 +1,3 @@
-#Include "TOTVS.ch"
 #INCLUDE "PROTHEUS.CH"
 #INCLUDE 'XMLXFUN.CH'
 #INCLUDE "FWADAPTEREAI.CH"
@@ -162,14 +161,10 @@ Default _cFase := ""
 					If SZZ->(MsSeek(xFilial('SZZ')+_cOp))
 						_cEtapa := SZZ->ZZ_ETAPAPD
 					Else
-						U_zOpEstono() 
 						MsgInfo( "Essa Op nao existe para Apontamento","ATENCAO")
 						Return(.F.)
 					EndIf                                                                                                                             
-				Else
-					U_zOpEstono() 
-					MsgInfo( "Cancelado pelo Usuario" , "ATENCAO")
-					Return(.F.)
+
 				EndIf
 			Else
 				If MsgYesNo( "Processar o Backflush completo? " + CRLF + CRLF + " - (Sim) Processamento completo" + CRLF +" - (Nao) Processamento somente veiculos  " )
@@ -368,12 +363,10 @@ Default _cFase := ""
 
 	if _lJob
 		zWmsMonitor( _cServWMS )
-		U_zOpEstono()
 	else
 		if lEmpVeri 
 			Processa({||zWmsMonitor( _cServWMS )}, "Finalizando Processo...", "Aguarde ...." ) 
 		endIf
-		Processa({||U_zOpEstono()           }, "Verificando Custo para Finalizar Processo...","Aguarde ...." ) 
 	EndIf
 
 Return(_lRet)
@@ -756,7 +749,7 @@ Default _lZera		:= .T.
 
 				Aadd(_aMata681 ,	{"H6_OBSERVA"	,"TOTVSMES"  		,NIL})      
 
-				MSExecAuto({|x| Mata681(x)},_aMata681,3)  // inclusAo
+				MSExecAuto({|x| Mata681(x)},_aMata681)  // inclusAo
 
 				If lMsErroAuto
 					_aError := GetAutoGRLog()
@@ -2305,149 +2298,3 @@ _nStatus := TcSqlExec(cUpdate)
 
 
 Return 
-
-
-
-
-User Function zOpEstono(_cOp)
-
-Local nOpc   := 5 // estorno
-Local cOP    := ""
-Local aCabec := {}
-Local cAliasSH6 := GetNextAlias()
-
-Private lMsErroAuto :=.F.
-Private lMsHelpAuto :=.T.
-Default _cOp := ""
-cOp := _cOp
-IF fGetSH6(cAliasSH6,cOP)
-	DBSelectArea(cAliasSH6)
-	
-	While !(cAliasSH6)->(Eof())
-		
-		DBSelectArea("SH6")
-		SH6->(DBSetOrder(3))//H6_FILIAL, H6_PRODUTO, H6_OP, H6_OPERAC, H6_LOTECTL, H6_NUMLOTE, R_E_C_N_O_, D_E_L_E_T_
-		SH6->(MsSeek(FwxFilial("SH6") + (cAliasSH6)->H6_PRODUTO + (cAliasSH6)->H6_OP + (cAliasSH6)->H6_OPERAC + (cAliasSH6)->H6_LOTECTL ))
-		
-		aCabec := { {"H6_OP"     , SH6->H6_OP      , NIL},;
-					{"H6_PRODUTO", SH6->H6_PRODUTO , NIL},;
-					{"H6_OPERAC" , SH6->H6_OPERAC  , NIL},;
-					{"H6_RECURSO", SH6->H6_RECURSO , NIL},;
-					{"H6_DTAPONT", SH6->H6_DTAPONT , NIL},;
-					{"H6_DATAINI", SH6->H6_DATAINI , NIL},;
-					{"H6_HORAINI", SH6->H6_HORAINI , NIL},;
-					{"H6_DATAFIN", SH6->H6_DATAFIN , NIL},;
-					{"H6_HORAFIN", SH6->H6_HORAFIN , NIL},;
-					{"H6_PT"     , SH6->H6_PT      , NIL},;
-					{"H6_LOCAL"  , SH6->H6_LOCAL   , NIL},;
-					{"H6_LOTECTL", SH6->H6_LOTECTL , NIL},;
-					{"H6_QTDPROD", SH6->H6_QTDPROD , NIL},;
-					{"AUTRECNO"  , SH6->(Recno())  , Nil}}
-
-		Begin Transaction
-		
-			MsExecAuto({|x, y| MATA681(x, y)}, aCabec, nOpc)
-
-			If lMsErroAuto
-				If (!IsBlind())
-					MostraErro()
-				Else // EM ESTADO DE JOB
-					cError := MostraErro("/temp", "error.log") // ARMAZENA A MENSAGEM DE ERRO
-					conout(cError)
-				ENDIF
-				DisarmTransaction()	
-			Else
-				if !fSetSZZ((cAliasSH6)->D3_NUMSEQ)
-					DisarmTransaction()	
-				EndIf
-			EndIf
-			(cAliasSH6)->(DbSkip())
-		End Transaction
-	EndDo
-Endif
-
-Return
-
-Static Function fGetSH6(cAliasSH6,cOP)
-Local lRet := .T.
-Local cQuery := ""
-Local cDtFecha := DtoS(SuperGetMV('MV_ULMES'))
-Default cAliasSH6 := GetNextAlias()
-Default cOP := " "
-
-If Select(cAliasSH6) > 0
-	DbSelectArea(cAliasSH6)
-	(cAliasSH6)->(DbCloseArea())
-EndIf
-
-cQuery := " SELECT " 
-cQuery += "    H6.H6_OP     ,"
-cQuery += "    H6.H6_PRODUTO , "
-cQuery += "    H6.H6_OPERAC  , "
-cQuery += "    H6.H6_RECURSO , "
-cQuery += "    H6.H6_DTAPONT , "
-cQuery += "    H6.H6_DATAINI , "
-cQuery += "    H6.H6_HORAINI , "
-cQuery += "    H6.H6_DATAFIN , "
-cQuery += "    H6.H6_HORAFIN , "
-cQuery += "    H6.H6_PT      , "
-cQuery += "    H6.H6_LOCAL   , "
-cQuery += "    H6.H6_LOTECTL , "
-cQuery += "    H6.H6_QTDPROD , "
-cQuery += "    H6.R_E_C_N_O_ as Recno,  "
-cQuery += "    D3.D3_NUMSEQ "
-cQuery += " FROM " + RetSqlName("SD3") + " D3 "
-cQuery += "    INNER JOIN " + RetSqlName("SH6") + " H6 "
-cQuery += "        	ON  H6.H6_FILIAL  = '" + FwxFilial("SH6") + "' "
-cQuery += "        	AND H6.H6_IDENT   = D3.D3_IDENT "
-
-IF !Empty(cOP)
-	cQuery += " 		AND H6.H6_OP     = '" + cOP + "' "
-Endif
-
-cQuery += "       	AND H6.H6_PRODUTO = D3.D3_COD "
-cQuery += "        	AND H6.D_E_L_E_T_ = ' ' "
-cQuery += " WHERE  D3.D_E_L_E_T_ = ' ' "
-cQuery += "    AND D3.D3_FILIAL  = '" + FwxFilial("SH6") + "' "
-cQuery += "    AND D3.D3_ESTORNO <> 'S' "
-cQuery += "    AND D3.D3_COD     <> 'MANUTENCAO' "
-cQuery += "    AND D3.D3_CF      = 'PR0' "
-cQuery += "    AND D3.D3_EMISSAO > '" + cDtFecha + "'  "
-cQuery += "    AND D3.D3_CUSTO1  <= 0 "
-cQuery += " ORDER BY D3.R_E_C_N_O_ "
-
-DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasSH6, .T., .T. )
-
-If (cAliasSH6)->(EOF())
-	lRet := .F.
-Else
-	lRet := .T.
-EndIf
-
-Return lRet
-
-
-Static Function fSetSZZ(_cSeqSD3)
-
-Local cUpdate := " "
-Local lRet    := .T.
-
-cUpdate += " UPDATE SZZ010 ZZ "
-cUpdate += "	SET ZZ.ZZ_STATUS  = ' ', "
-cUpdate += "		ZZ.ZZ_USUAPON = ' ', "
-cUpdate += "		ZZ.ZZ_DTAPONT = ' ', "
-cUpdate += "		ZZ.ZZ_HRAPONT = ' ', "
-cUpdate += "		ZZ.ZZ_NSEQD3  = ' '  "
-cUpdate += "	WHERE "
-cUpdate += "			ZZ.ZZ_FILIAL = '" + FwxFilial() + "' "
-cUpdate += "		AND ZZ.ZZ_NSEQD3 = '" + _cSeqSD3    + "' "
-cUpdate += "		AND ZZ.D_E_L_E_T_ = ' ' "
-
-_nStatus := TcSqlExec(cUpdate)
-
-if _nStatus < 0 
-	conout("TCSQLError() " + TCSQLError())
-	lRet := .F.
-endif
-
-Return lRet
