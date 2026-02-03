@@ -171,8 +171,8 @@ Begin Sequence
 	aAdd( _aParam,	{1	,OemToAnsi("Dias de Cobertura")			,nDDCober		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [5]
 	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Maritimo")		,nTTimeM		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [6]
 	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Aereo")		,nTTimeA		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [7]
-	//aAdd( _aParam,	{1	,OemToAnsi("Retroagir Ate o dia")		,_dDia			,"@D"				,".T."	,	    ,".F."	,100	,.T.	}	) // [8]
-	aAdd( _aParam,	{1	,OemToAnsi("Retroagir Ate o dia")		,DtoC(dEnd)		,""				    ,".T."	,	    ,".F."	,100	,.T.	}	) // [8]
+	//aAdd( _aParam,	{1	,OemToAnsi("Retroagir Ate o dia")		,_dDia			,"@D"				,".T."	,	    ,".T."	,100	,.T.	}	) // [8]
+	aAdd( _aParam,	{1	,OemToAnsi("Retroagir Ate o dia")		,DtoC(dEnd)		,""				    ,".T."	,	    ,".F."	,050	,.T.	}	) // [8]
 	aAdd( _aParam,	{2	,OemToAnsi("Media por DIAS ou MESES")	,cCombo			,{"DIAS","MESES"}	, 090	, ".T."	, .T.					}	) // [9]
 	aAdd( _aParam,	{2	,OemToAnsi("Ordena por")				,cCombo2		,aOrdem				, 090	, ".T."	, .T.					}	) // [10]
 
@@ -206,7 +206,7 @@ Begin Sequence
 	_cCodProdAte	:= _aRet[2]
 	_cMarca			:= _aRet[3]
 	_cGrupo			:= _aRet[4]
-	_cMeses			:= DtoS(_aRet[8])
+	_cMeses			:= DToS(CToD(_aRet[8])) //DtoS(_aRet[8]) //
 
 	SB1->(DbSetOrder(1))
 	
@@ -288,7 +288,7 @@ Local _cGrupo		:= ""
 Local cCobM			:= ""	// Dias de Cobertura + Transit Time (Maritimo)
 Local cCobA			:= ""	// Dias de Cobertura + Transit Time (Aereo)
 Local cOrdem		:= ""
-Local nMeses		:= cValToChar(CalcMeses(_aRet[8]))	// Calculo dos meses	
+Local nMeses		:= cValToChar(CalcMeses(CToD(_aRet[8])))	// Calculo dos meses	//calcMeses(_aRet[8])
 Local dHoje     	:= Date()
 Local nCampMes  	:= 0 // Contador de meses para criar os campos dinamicamente
 //Local dMesRef   	:= dHoje
@@ -314,7 +314,7 @@ Begin Sequence
 	nDDCober		:= _aRet[5]
 	nTTimeM			:= _aRet[6]
 	nTTimeA			:= _aRet[7]
-	_cData			:= DtoS(_aRet[8])
+	_cData			:= DToS(CToD(_aRet[8])) //DtoS(_aRet[8]) //
 	_cMedidaTempo	:= _aRet[9]
 	cOrdem			:= _aRet[10]
 
@@ -331,7 +331,7 @@ Begin Sequence
 
 	If _cMedidaTempo == "DIAS"
 
-		_nPeriodo	:= cValToChar(CalcDias(_aRet[8]))	// Calculo dos dias uteis
+		_nPeriodo	:= cValToChar(CalcDias(CToD(_aRet[8])))	// Calculo dos dias uteis // CalcDias(_aRet[8])
 
 		// Mantem calculo em dias
     	cCobM := cValToChar(nDDCober + nTTimeM)	// Dias de Cobertura + Transit Time (Maritimo)
@@ -339,7 +339,7 @@ Begin Sequence
 
 	Else
 
-		_nPeriodo	:= cValToChar(CalcMeses(_aRet[8]))	// Calculo dos meses
+		_nPeriodo	:= cValToChar(CalcMeses(CToD(_aRet[8])))	// Calculo dos meses // CalcMeses(_aRet[8])
 		
 		// Converte dias para meses (aproximacao: 1 mes = 22 dias) // GAP424 - Alterado para 22 dias, considerar dias uteis apenas
     	cCobM := cValToChar((nDDCober + nTTimeM) / 22)	// Dias de Cobertura + Transit Time (Maritimo)
