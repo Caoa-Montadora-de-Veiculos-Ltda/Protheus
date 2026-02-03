@@ -47,17 +47,29 @@ User Function ZEICF028()
     
     @ _nLinha	, _nCol SAY  "OperaÁ„o"  OF oDlg PIXEL  
     @ _nLinha   , _nCol+25	MSGET _cOper F3 "SWX" PICTURE "@!"  SIZE 100,07 PIXEL OF oDlg      //SIZE 080,007	OF oDlg	PIXEL  F3 "SWX"
-    _nLinha := _nLinha + 020      
-	@ _nLinha	, _nCol+000 SAY   "NCM" OF oDlg PIXEL  
+    _nLinha := _nLinha + 020 
+
+    // @ Linha, Coluna RADIO oObjeto VAR variavel ITEMS "Opcao 1", "Opcao 2" SIZE ...  "Todos", "NCM", "PO"
+
+    @ 30, 100 RADIO oRadio VAR _nOpcao ITEMS _aOpcRadio SIZE 60, 10 PIXEL 
+    oRadio := tRadMenu():New(030, 100, _aOpcRadio,{|u| iif(PCount() > 0, nRadio:=u, nRadio)}, oDlg,,,,,,,, 290, 050,,,, .T.)
+
+
+    /*IF nRadio = 1
+        oNCM:Disable()  
+	Endif*/ 
+
+    @ _nLinha	, _nCol+000 SAY   "NCM" OF oDlg PIXEL  
 	@ _nLinha   , _nCol+020 MSGET oNCM Var _cNCM  F3 "SYD1" VALID ExistCpo("SYD") SIZE 070,007 OF oDlg PIXEL
-    _nLinha := _nLinha + 017   
+    _nLinha := _nLinha + 017
+
+    /*IF nRadio = 1 .or. nRadio = 2
+        oPO:Disable()  
+    Endif*/ 
+
     @ _nLinha	, _nCol+000 SAY   "PO" 		OF oDlg PIXEL   
 	@ _nLinha   , _nCol+020 MSGET oPO Var _cPO  F3 "SW6PO" SIZE 070,007 OF oDlg PIXEL
 
-    // @ Linha, Coluna RADIO oObjeto VAR variavel ITEMS "Opcao 1", "Opcao 2" SIZE ...
-
-    @ 30, 100 RADIO oRadio VAR _nOpcao ITEMS "Todos", "NCM", "PO" SIZE 60, 10 PIXEL
-    oRadio := tRadMenu():New(030, 100, _aOpcRadio,{|u| iif(PCount() > 0, nRadio:=u, nRadio)}, oDlg,,,,,,,, 290, 050,,,, .T.)
 
   
     // Adiciona bot√µes
