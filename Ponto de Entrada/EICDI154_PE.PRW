@@ -70,13 +70,13 @@ user function EICDI154
 				_lRet := .F. 
 			End  Sequence 
 
-			If !_lRet .AND. AllTrim(FwCodEmp()) == "2010" //Anápolis
+			If !_lRet .AND. (AllTrim(FWCodFil()) $ _cGrpMot)          // GAP474 - ANAPOLIS     //AllTrim(FwCodEmp()) == "2010" //Anápolis
 			    _cMens := "Documento passa do Prazo de 24 Horas da autorização, não é permitido seguir com o cancelamento !"
 				FWAlertWarning(_cMens, "ATENCAO")  //deixar help padrão
 				Break 
     		EndIf 
 
-			If !_lRet .AND. AllTrim(FwCodEmp()) <> "2010" //Anápolis
+			If !_lRet .AND. (AllTrim(FWCodFil()) $ _cGrpMot)          //AllTrim(FwCodEmp()) <> "2010" //Anápolis
                 IF _dDtLim > _nDias
 					_cMens := "Documento passa do Prazo de 24 Horas da autorização, não é permitido seguir com o cancelamento !"
 					FWAlertWarning(_cMens, "ATENCAO")  //deixar help padrão
