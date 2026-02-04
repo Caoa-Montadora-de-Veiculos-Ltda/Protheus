@@ -28,7 +28,6 @@ User Function ZEICF028()
     Local _cHabil     := .T.
     Local _cHabil1    := .T.    
     Local _nOpcao     := 1 
-    Local _nRadio	  := 1
     Local _aOpcRadio  := {;
 						  "Todos" ,;
 						  "NCM"   ,;
@@ -69,7 +68,7 @@ User Function ZEICF028()
 
     oNCM:Refresh()
     oPO:Refresh()
-    
+
     @ _nLinha	, _nCol+000 SAY   "NCM" OF oDlg PIXEL  
 	@ _nLinha   , _nCol+020 MSGET oNCM Var _cNCM  F3 "SYD1" VALID ExistCpo("SYD") SIZE 070,007 OF oDlg PIXEL WHEN _cHabil
     
