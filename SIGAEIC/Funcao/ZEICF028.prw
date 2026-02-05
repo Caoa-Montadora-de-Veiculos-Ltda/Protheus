@@ -32,9 +32,9 @@ Local _nLinha       := 010                                  As Numeric
 //Local _cNCM         := Space(TamSx3("YD_TEC")[1])       As Character
 //Local _cPO          := Space(TamSx3("W2_PO_NUM")[1])    As Character
 
-Local _nRadio                                               As Numeric
+Local _nRadio       := 1                                    As Numeric
 //  Local oPanel                        
-Local _nOpcao       := 1                                    As Numeric
+//Local _nOpcao       := 1                                    As Numeric
 Local _aOpcRadio    := {}                                   As Array 
 Local _nTanRad1                                             As Numeric
 Local _nTanRad2                                             As Numeric
@@ -54,6 +54,7 @@ Private _oPO                                                As Object
 Private _oSayPO                                             As Object
 Private _oOper                                              As Obkect
 
+    _nRadio       := 1
     //Adicionar opções
     Aadd(_aOpcRadio, "Todos")
     Aadd(_aOpcRadio, "NCM")
@@ -76,18 +77,19 @@ Private _oOper                                              As Obkect
 
     _nLinha := _nLinha + 020 
     // @ Linha, Coluna RADIO oObjeto VAR variavel ITEMS "Opcao 1", "Opcao 2" SIZE ...  "Todos", "NCM", "PO"
-    @ _nLinha, _nTanRad1 RADIO _oRadio VAR _nOpcao ITEMS _aOpcRadio SIZE 60, 10 PIXEL 
-    _oRadio := tRadMenu():New(_nTanRad1, _nTanRad2, _aOpcRadio,{|u| iif(PCount() > 0, _nRadio:=u, _nRadio)}, _oDlg,,,,,,,, _nTanRad3, _nTanRad4,,,, .T.)
+    //@ _nLinha, _nTanRad1 RADIO _oRadio VAR _nOpcao ITEMS _aOpcRadio SIZE 60, 10 PIXEL 
+    //iif(PCount() > 0, _nRadio:=u, _nRadio)
+    _oRadio := tRadMenu():New(_nTanRad1, _nTanRad2, _aOpcRadio,{|u| iif(PCount() > 0, _nRadio:=u , _nRadio)}, _oDlg,,,,,,,, _nTanRad3, _nTanRad4,,,, .T.)
     //@ 30,100 RADIO _aOpcRadio VAR _nOpcao Object _oRadio
     _oRadio:bChange := {|| ChgCtrl(_nRadio, @_oDlg, @_oNCM, @_oSayNCM, @_oPO, @_oSayPO)}
 
     @ _nLinha	, _nCol+050 SAY _oSayNCM PROMPT "NCM" OF _oDlg PIXEL  
-	@ _nLinha   , _nCol+080 MSGET _oNCM Var _cNCM  F3 "SYD1" VALID ZEICF28AV1(_cNCM) SIZE 070,010 OF _oDlg PIXEL  
+	@ _nLinha   , _nCol+080 MSGET _oNCM Var _cNCM  F3 "SYD1" VALID ZEICF28AV1(_cNCM) SIZE 070,010 WHEN _nRadio == 2 OF _oDlg PIXEL   
     
     //_nLinha := _nLinha + 015
 
     @ _nLinha	, _nCol+050 SAY _oSayPO PROMPT  "PO" 		OF _oDlg PIXEL   
-	@ _nLinha   , _nCol+080 MSGET _oPO Var _cPO  F3 "SW6PO" SIZE 070,010 OF _oDlg PIXEL 
+	@ _nLinha   , _nCol+080 MSGET _oPO Var _cPO  F3 "SW6PO" SIZE 070,010 WHEN _nRadio == 2 OF _oDlg PIXEL 
 
 
     // Adiciona botÃµes
@@ -178,7 +180,6 @@ aacItems
 Array de caracteres, opcional. Lista de opções.
 
 abSetGet
-
 Bloco de código, opcional. Bloco de código no formato {|u| if( Pcount( )>0, <var>:= u, <var> ) } que o controle utiliza para atualizar a variável <var>. <var> deve ser tipo  numérico.
 
 aoWnd
