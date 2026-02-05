@@ -112,7 +112,6 @@ oSection := TRSection():New(oReport    ,"Colunas"    ,{cAliasTMP})
     TRCell():New( oSection  ,"D1_CONTA"     ,cAliasTMP  ,'Conta Contábil'              )
     TRCell():New( oSection  ,"CT1_DESC01"   ,cAliasTMP  ,'Desc.Conta Contábil'         )
     TRCell():New( oSection  ,"D1_CC"        ,cAliasTMP  ,'Centro de Custo'             )
-    TRCell():New( oSection  ,"F1_ISS"       ,cAliasTMP  ,'ISS'                         )    
     TRCell():New( oSection  ,"D1_FILIAL"    ,cAliasTMP  ,'Empresa'                     )
     TRCell():New( oSection  ,"Situacao"     ,cAliasTMP  ,'Situação'                    )
     TRCell():New( oSection  ,"TpNF"         ,cAliasTMP  ,'Tipo Nota Fiscal'            )
@@ -137,6 +136,7 @@ oSection := TRSection():New(oReport    ,"Colunas"    ,{cAliasTMP})
     TRCell():New( oSection  ,"FT_ALIQINS"   ,cAliasTMP  ,'Aliq. Inss'                  )
     TRCell():New( oSection  ,"D1_ABATINS"   ,cAliasTMP  ,'Inss Recolhido'              )
     TRCell():New( oSection  ,"FT_VALINS"    ,cAliasTMP  ,'Valor Inss'                  )
+    TRCell():New( oSection  ,"F1_ISS"       ,cAliasTMP  ,'ISS Duplicata'               )   
     TRCell():New( oSection  ,"D1_BASEISS"   ,cAliasTMP  ,'Base Iss'                    )
     TRCell():New( oSection  ,"D1_ALIQISS"   ,cAliasTMP  ,'Aliq. Iss'                   )
     TRCell():New( oSection  ,"D1_ABATISS"   ,cAliasTMP  ,'Iss Serviços'                )
@@ -494,7 +494,6 @@ Static Function  ReportPrint(oReport)
          oSection:Cell( "D1_SEGURO" ):SetValue( (cAliasTMP)->D1_SEGURO                                                                                      ) //--Seguro
          oSection:Cell( "D1_VALACRS"):SetValue( (cAliasTMP)->D1_VALACRS                                                                                     ) //--Acrescimo
          oSection:Cell( "D1_CUSTO"  ):SetValue( (cAliasTMP)->D1_CUSTO                                                                                       ) //--Custo
-         oSection:Cell( "F1_ISS"    ):SetValue( (cAliasTMP)->F1_ISS                                                                                         ) //--ISS
          oSection:Cell( "FT_ICMSCOM"):SetValue( (cAliasTMP)->FT_ICMSCOM                                                                                     ) //--Valor do Dif. de Aliq.
          oSection:Cell( "YD_PER_II" ):SetValue( (cAliasTMP)->YD_PER_II                                                                                      ) //--Aliq. II
          oSection:Cell( "D1_II"     ):SetValue( (cAliasTMP)->D1_II                                                                                          ) //--Valor II
@@ -530,6 +529,7 @@ Static Function  ReportPrint(oReport)
          oSection:Cell( "D1_ABATISS"):SetValue( (cAliasTMP)->D1_ABATISS                                                                                     ) //--Iss Serviços
          oSection:Cell( "D1_ABATMAT"):SetValue( (cAliasTMP)->D1_ABATMAT                                                                                     ) //--Iss Materiais
          oSection:Cell( "D1_VALISS" ):SetValue( (cAliasTMP)->D1_VALISS                                                                                      ) //--Valor Iss
+         oSection:Cell( "F1_ISS"    ):SetValue( (cAliasTMP)->F1_ISS                                                                                         ) //--ISS
          oSection:Cell( "D1_AVLINSS"):SetValue( (cAliasTMP)->D1_AVLINSS                                                                                     ) //--Inss Serviços
          oSection:Cell( "FT_BASECSL"):SetValue( (cAliasTMP)->FT_BASECSL                                                                                     ) //--Base Csll
          oSection:Cell( "FT_ALIQCSL"):SetValue( (cAliasTMP)->FT_ALIQCSL                                                                                     ) //--Aliq. Csll
