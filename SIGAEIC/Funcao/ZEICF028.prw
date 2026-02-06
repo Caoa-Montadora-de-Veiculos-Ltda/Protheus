@@ -44,10 +44,19 @@ Local _oNCM                                                 As Object
 Local _oSayNCM                                              As Object 
 Local _oPO                                                  As Object
 Local _oSayPO                                               As Object
-Local _oOper                                                As Obkect
+Local _oOper                                                As Object
+Local _oSay                                                 As Object
 
 Private _nRadio                                             As Numeric
 
+Begin Sequence 
+    //Status Aguardando nota fiscal e DUIMP
+    //!Empty(SW6->W6_DT_DESE) .and. Empty(SW6->W6_DT_NF) .and. SW6->W6_TIPOREG == "2"    
+    If Empty(SW6->W6_DT_DESE) .Or. !Empty(SW6->W6_DT_NF) .Or. SW6->W6_TIPOREG <> "2"
+        FWAlertWarning("Registro não esta com Status para informação CFOP DUIMP !","ATENÇÃO")
+        Break
+    Endif 
+    //Guardo o numero da AWB 
     _cHawb      := SW6->W6_HAWB
     _nRadio       := 1
     //Adicionar opções
@@ -72,8 +81,8 @@ Private _nRadio                                             As Numeric
     DEFINE MSDIALOG _oDlg TITLE _cTitulo FROM 0, 0 TO _nPixelAlto, _nPixelLarg PIXEL
     
     @ _nLinha	, _nCol+50 SAY    "Operação"   SIZE 080, 020  OF _oDlg PIXEL  
-    @ _nLinha   , _nCol+80 MSGET  _oOper       Var _cOper F3 "SWZ" PICTURE "@!"  VALID ZEICF28OPE(_cOper, @_cDescOper) SIZE 070, 010 PIXEL OF _oDlg      //SIZE 080,007	OF _oDlg	PIXEL  F3 "SWX"
-    @ _nLinha   , _nCol+180 MSGET _oOperDesc   Var _cDescOper PICTURE "@!"  SIZE 070, 010 WHEN .F. PIXEL OF _oDlg      
+    @ _nLinha   , _nCol+80 MSGET  _oOper       Var _cOper F3 "SWZ" PICTURE "@!"  VALID ZEICF28OPE(_cOper, @_cDescOper, _cHawb) SIZE 070, 010 PIXEL OF _oDlg      //SIZE 080,007	OF _oDlg	PIXEL  F3 "SWX"
+    @ _nLinha   , _nCol+160 MSGET _oOperDesc   Var _cDescOper PICTURE "@!"  SIZE 130, 010 WHEN .F. PIXEL OF _oDlg      
 
     //    _cDesoper := Posicione("SWX", 1, FwFilial("SWX") + _cOper, "WX_DESC")
 
@@ -86,77 +95,63 @@ Private _nRadio                                             As Numeric
     _oRadio:bChange := {|| ChgCtrl( @_oDlg, @_oNCM, @_oSayNCM, @_oPO, @_oSayPO)}
 
     @ _nLinha	, _nCol+050 SAY _oSayNCM PROMPT "NCM" OF _oDlg PIXEL  
-	@ _nLinha   , _nCol+080 MSGET _oNCM Var _cNCM  F3 "SYD1" VALID ZEICF28NCM(_cNCM) SIZE 070,010 WHEN _nRadio == 2 OF _oDlg PIXEL   
+	@ _nLinha   , _nCol+080 MSGET _oNCM Var _cNCM  F3 "SYD1" VALID ZEICF28NCM(_cNCM, _cHawb) SIZE 070,010 WHEN _nRadio == 2 OF _oDlg PIXEL   
     
     //_nLinha := _nLinha + 015
 
     @ _nLinha	, _nCol+050 SAY _oSayPO PROMPT  "PO" 		OF _oDlg PIXEL   
-	@ _nLinha   , _nCol+080 MSGET _oPO Var _cPO  F3 "SW6PO" SIZE 070,010  WHEN _nRadio == 3 OF _oDlg PIXEL 
+	@ _nLinha   , _nCol+080 MSGET _oPO Var _cPO  F3 "SW6PO" VALID ZEICF28PO(_cPO, _cHawb) SIZE 070,010  WHEN _nRadio == 3 OF _oDlg PIXEL 
 
 
     // Adiciona botÃµes
-    @ 080, 40   BUTTON _oBtnOk   PROMPT "Confirmar"  SIZE 40, 15 OF _oDlg ACTION (ZEICF28Grv( _cHawb, _cOper, _cNCM, _cPO), _oDlg:End()) PIXEL
+    @ 080, 40   BUTTON _oBtnOk   PROMPT "Confirmar"  SIZE 40, 15 OF _oDlg ACTION (FwMsgRun(,{ | _oSay | ZEICF28Grv( _cHawb, _cOper, _cNCM, _cPO, @_oSay) }, "Atualizando Registros", "Aguarde..."), _oDlg:End()) PIXEL
     @ 080, 100  BUTTON _oBtnCanc PROMPT "Fechar"     SIZE 40, 15 OF _oDlg ACTION _oDlg:End() PIXEL
    
+   	  
+
     // Ativa a dialog centralizada
     ACTIVATE MSDIALOG _oDlg CENTERED
-    
+
+End Sequence     
 Return Nil
 
 
 //Gravar 
-Static Function ZEICF28Grv( _cHawb, _cOper, _cNCM, _cPO)
-//Local _nReg := EIJ->(Recno())
-Local _cAliasPesq   := GetNextAlias()           As Character
-Local _cWhere       := ""                       As Character        
-Local _nReg         := 0                        As Numeric
+Static Function ZEICF28Grv( _cHawb, _cOper, _cNCM, _cPO,_oSay)
+Local _nReg                                     As Numeric
+Local _nPos                                     As Numeric
+Local _aRet                                     As Array 
 
 Begin Sequence 
-    If !FWAlertYesNo( "Confirma a Atualização da CFOP", 'ZEICF028' )	
+
+    If !FWAlertYesNo( "Confirma a Atualização da CFOP para AWB "+ AllTrim(_cHawb), 'ZEICF028' )	
         Break 
     Endif 
-    If _nRadio == 2  //NCM
-		_cWhere := "AND EIJ.EIJ_TEC  	= '"+_cNCM+"' "
-    ElseIf _nRadio == 3  //PO
-		_cWhere := "AND EIJ.EIJ_PO_NUM  	= '"+_cPO+"' "
-	Endif 
-	_cWhere := "%"+_cWhere+"%"
 
-	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
-        %NoParser%
-        SELECT  EIJ->.R_E_C_N_O_ AS NREGEIJ
-        FROM    %Table:EIJ% EIJ   
-        WHERE   EIJ.EIJ_FILIAL 	=  %XFilial:EIJ%
-			AND EIJ.EIJ_HAWB    = %Exp:_cHawb%
-            AND	EIJ.%notDel%
-			%Exp:_cWhere%
-	EndSql
-
-    If (_cAliasPesq)->(Eof()) .And. (_cAliasPesq)->NREGEIJ == 0
-        FWAlertInfo("Não localizado registros com AWB "+_cHawb+" na tabela EIJ !","INFO")
-        Break 
-    Endif     
-    (_cAliasPesq)->(DbGotop())
-    While (_cAliasPesq)->(!Eof())
-        EIJ->(DbGoto((_cAliasPesq)->NREGEIJ))
+    _aRet := ZEICF28Vld( _cHawb, _cOper, _cNCM, _cPO, .T.)
+    If Len(_aRet) == 0
+        Break
+    Endif 
+    _nReg := 0 
+ 
+    For _nPos := 1 To Len(_aRet)
+        _nReg ++
+	    _oSay:SetText("Aguarde Processando registro : "+ AllTrim(Str(_nReg)))
+	    ProcessMessage()
+        EIJ->(DbGoto(_aRet[_nPos]))
         RecLock("EIJ",.F.)
         EIJ->EIJ_OPERAC     := _cOper
         EIJ->(MsUnlock())
-        _nReg ++
-        (_cAliasPesq)->(DbSkip())
-    EndDo
-    FWAlertInfo("Foram atualizado "+AllTrim(Str(_nReg))+" registro(s) referente  ao AWB "+_cHawb+" na tabela EIJ !","INFO")
+    Next _nPos
+
+    FWAlertInfo("Foram atualizado "+AllTrim(Str(_nReg))+" registro(s) referente  ao AWB "+AllTrim(_cHawb)+" na tabela EIJ !","INFO")
 
 End Sequence 
-If Select((_cAliasPesq)) <> 0
-	(_cAliasPesq)->(DbCloseArea())
-	Ferase(_cAliasPesq+GetDBExtension())
-Endif 
 Return Nil
 
 
 //Validar operação
-Static Function ZEICF28OPE(_cOper, _cDescOper)
+Static Function ZEICF28OPE(_cOper, _cDescOper, _cHawb)
 Local _lRet     := .F.      As Logical 
 
 Default _cOper   := ""      
@@ -166,18 +161,24 @@ Begin Sequence
         Break 
     Endif 
     SWZ->(DbSetOrder(2))    //WZ_FILIAL+WZ_OPERACA
-    If !FwSeek(FWxFilial("SWZ")+_cOper)  
+    If !SWZ->(MsSeek(FWxFilial("SWZ")+_cOper))  
         FWAlertWarning("Operacao "+_cOper+" não cadastrada na tabela de operações !","ATENÇÃO")
         Break
     Endif 
     _cDescOper := SWZ->WZ_DESC 
+    //Valida se existe registros para realiar processo
+    _aRet := ZEICF28Vld( _cHawb, /*_cOper*/, /*_cNCM*/, /*_cPO*/)
+    If Len(_aRet) == 0
+        Break 
+    Endif 
     _lRet     := .T.   //Caso não tenha erro atualizar retorno
 End Sequence    
 Return _lRet 
 
 //Validar Ncm
-Static Function ZEICF28NCM(_cNCM)
-Local _lRet     := .F.      As Logical 
+Static Function ZEICF28NCM(_cNCM, _cHawb)
+Local _lRet     := .F.                          As Logical 
+Local _aRet                                     As Array
 
 Default _cNCM   := ""       
 
@@ -186,40 +187,76 @@ Begin Sequence
         Break 
     Endif 
     SYD->(DbSetOrder(1))        //YD_FILIAL+YD_TEC+YD_EX_NCM+YD_EX_NBM+YD_DESTAQU                                                                                                                 
-    If !SYD->(DbSeek(FWxFilial("SYD")+_cNCM))
+    If !SYD->(MsSeek(FWxFilial("SYD")+_cNCM))
         FWAlertWarning("NCM "+_cNCM+" não cadastradO na tabela de Nomeclatura Mercosul !","ATENÇÃO")
     Endif    
+    //Verifica se existe movimentação para este processo
+    _aRet := ZEICF28Vld( _cHawb, /*_cOper*/, _cNCM, /*_cPO*/)
+    If Len(_aRet) == 0
+        Break 
+    Endif 
+
     //ExistCpo("SYD")
     _lRet     := .T.   //Caso não tenha erro atualizar retorno
 End Sequence    
 Return _lRet 
 
 
+//Validar se existe PO
+Static Function ZEICF28PO(_cPO, _cHawb)
+Local _lRet     := .F.                          As Logical 
+Local _aRet                                     As Array
+
+Default _cPO   := ""       
+
+Begin Sequence 
+    If Empty(_cPO)
+        Break 
+    Endif 
+    _aRet := ZEICF28Vld( _cHawb, /*_cOper*/, /*_cNCM*/, _cPO)
+    If Len(_aRet) == 0
+        Break 
+    Endif 
+    //ExistCpo("SYD")
+    _lRet     := .T.   //Caso não tenha erro atualizar retorno
+End Sequence    
+Return _lRet 
+
 
 //Gravar 
-Static Function ZEICF28Vl1( _cHawb, _cOper, _cNCM, _cPO, _lRetorno)
-//Local _nReg := EIJ->(Recno())
+Static Function ZEICF28Vld( _cHawb, _cOper, _cNCM, _cPO, _lRetorno)
 Local _cAliasPesq   := GetNextAlias()           As Character
 Local _cWhere       := ""                       As Character        
-Local _lRet         := .F.                      As Logical
 Local _cMens        := ""                       As Character 
 Local _aRet         := {}                       As Array
 
-Default _lRetorno   := .T.
+Default _cOper      := ""
+Default _cNCM       := ""
+Default _cPO        := ""
+Default _lRetorno   := .F.
 
 Begin Sequence 
-    If _nRadio == 2  //NCM
+    //qaundo for gravar e estiver informada condições obrigar 
+    If _lRetorno .And. _nRadio > 1 .And. Empty(_cNCM) .And. Empty(_cPO)
+        FWAlertInfo("Necessario informar  "+If(_nRadio==2,"NCM","PO"),"INFO")
+        Break 
+    Endif 
+    If _nRadio == 2  .And. !Empty(_cNCM)  //NCM
 		_cWhere := "AND EIJ.EIJ_TEC  	= '"+_cNCM+"' "
-        _cMens  := "COM NCM "+_cNCM
-    ElseIf _nRadio == 3  //PO
+        _cMens  += " COM NCM "+AllTrim(_cNCM)
+    ElseIf _nRadio == 3  .And. !Empty(_cPO)  //PO
 		_cWhere := "AND EIJ.EIJ_PO_NUM  	= '"+_cPO+"' "
-        _cMens  := "COM PO "+_cNCM
+        _cMens  += " COM PO "+AllTrim(_cPO)
 	Endif 
 	_cWhere := "%"+_cWhere+"%"
+    //incluir informação operação caso exista
+    If !Empty(_cOper)
+        _cMens  += " para incluir a Operação "+AllTrim(_cOper)
+    Endif 
 
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
         %NoParser%
-        SELECT  EIJ->.R_E_C_N_O_ AS NREGEIJ
+        SELECT  EIJ.R_E_C_N_O_ AS NREGEIJ
         FROM    %Table:EIJ% EIJ   
         WHERE   EIJ.EIJ_FILIAL 	=  %XFilial:EIJ%
 			AND EIJ.EIJ_HAWB    = %Exp:_cHawb%
@@ -228,11 +265,11 @@ Begin Sequence
 	EndSql
 
     If (_cAliasPesq)->(Eof()) .And. (_cAliasPesq)->NREGEIJ == 0
-        FWAlertInfo("Não localizado registros para Operação "+_cOper+", ref. AWB "+_cHawb+" "+_cMens,"INFO")
+        FWAlertInfo("Não localizado registros ref. AWB "+AllTrim(_cHawb)+", "+_cMens,"INFO")
         Break 
     Endif     
     If !_lRetorno
-        _lRet := .T. 
+        Aadd(_aRet,0)  //quando não for para retornar os registros somente retorno um numero para ser validado como preenchido 
        Break 
     Endif     
     
