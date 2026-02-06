@@ -18,7 +18,6 @@ Local _oBtnCanc                                             As Object
 Local _oRadio                                               As Object
 //Local _oOper                                            As Obkect
 
-
 Local _cTitulo      := "Selecione uma Opção"                As Character
 Local _nPixelAlto   := 200                                  As Numeric        // Altura em Pixels        
 Local _nPixelLarg   := 400                                  As Numeric        // Largura em Pixels
