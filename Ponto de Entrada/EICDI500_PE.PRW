@@ -24,9 +24,10 @@ Local cIntFin   := ""
 MV_PAR60 += TIME() + " " + cParam + " " + Char(13) + Char(10)
 
 If cParam == "AROTINA"
-    aAdd( aRotina, { '>>> CAOA - Integração ASIA', "U_ZEICF022()"   ,0 ,3 } )
-	aAdd( aRotina, { '>>> CAOA - Integração ASIA-FOLLOWUP', "U_ZEICF025()"   ,0 ,3 } )
-
+    aAdd( aRotina, { '>>> CAOA - Incluir CFOP DUIMP', "U_ZEICF028()"   		,0 ,3 } )			//GAP526 - Incluir CFOP Itens DUIMP  DAC - 06/02/2026
+    aAdd( aRotina, { '>>> CAOA - Integração ASIA', "U_ZEICF022()"   		,0 ,3 } )
+	aAdd( aRotina, { '>>> CAOA - Integração ASIA-FOLLOWUP', "U_ZEICF025()" 	,0 ,3 } )
+	aAdd( aRotina, { '>>> CAOA - Divergencia NCM (SW7,SW8)', "U_ZEICF034()"	,0 ,3 } )			//GAP395 - Criação de uma rotina que, no momento que o usuário fizer uma pesquisa no SIGAEIC
 ElseIf cParam == "DI500LOTES_ALT_CPOSENC"
 	//If FindFunction("U_CMVEIC02")
 	//	lRet := U_CMVEIC02()
