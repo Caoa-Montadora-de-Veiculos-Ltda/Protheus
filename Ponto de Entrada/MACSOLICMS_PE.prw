@@ -94,6 +94,8 @@ Local lDev 			:= .F.
 Local aDev 			:= {}
 Local _F4MKPSOL		:= ""
 Local lPortalFat    :=  Upper(Alltrim(FunName())) $ "ZFATF019|ZFATF020" 
+Local nPOs			:= 0
+
 Do Case
 Case FWIsInCallStack("MAPVLNFS") // rotina de documento de saida
 	//Conout(" MACSOLICMS - MAPVLNFS - C6_XBASST - " + SC6->C6_NUM + "-" + SC6->C6_ITEM + "-" + SC6->C6_PRODUTO + " - " +  cValToChar(SC6->C6_VALOR) + "-" + cValToChar(SC6->C6_XBASST))
@@ -116,6 +118,15 @@ Case FWIsInCallStack("MAPVLNFS") // rotina de documento de saida
 			Endif	
 			Return {nBaseSol,nAliqSol,nValsol}
 			*/
+	ElseIf isInCallStack("mata410") 
+		If   (SC5->C5_TIPO == "C" .And. SC6->C6_XBASST <> 0) .And. 	cOperacao == 'S' .And.	nItem > 0  
+							
+			nValIC   := MaFisRet(nItem,"IT_VALICM" )
+			if SC6->C6_XBASST > 0
+				nBaseSol := SC6->C6_XBASST //FWFldGet("C6_XBASST") //SC6->C6_XBASST
+			endif
+						
+		Endif
 	Endif
 
 Case FWIsInCallStack("VEIXX002") // rotina de atendimento sigavei
@@ -190,11 +201,14 @@ Case (FWIsInCallStack("VEIA060") .or. FWIsInCallStack("U_CMVAUT01") .Or. lPortal
 
 Case FWIsInCallStack("Ma410Impos") // rotina de planilha financeira do pedido de venda
 	//Conout(" MACSOLICMS - Ma410Impos - C6_XBASST - " + SC6->C6_NUM + "-" + SC6->C6_ITEM + "-" + SC6->C6_PRODUTO + " - " +  cValToChar(SC6->C6_VALOR) + "-" + cValToChar(SC6->C6_XBASST))
-	If Type("Inclui") != "U" .and. !Inclui .and. SC5->(!Eof()) .and. SC5->(!Bof()) .and. ;
+	If   SC5->(!Eof()) .and. SC5->(!Bof()) .and. ;//Type("Inclui") != "U" .and. Type("Altera") != "U".and. !Inclui .and. ;
 		cOperacao == 'S' .And.;
 		nItem > 0  
 			nValIC   := MaFisRet(nItem,"IT_VALICM" )
-			nBaseSol := SC6->C6_XBASST
+			nPos  := aScan(aHeader, {|x| Alltrim(x[2]) == "C6_XBASST"})
+			if nPos > 0
+				nBaseSol := aCols[n,nPos]
+			endif
 			//nBaseSolAnt := nBaseSol
 			lLog := .T.
 			lMata410 := .T.
@@ -205,7 +219,18 @@ Case FWIsInCallStack("Ma410Impos") // rotina de planilha financeira do pedido de
 			Return {nBaseSol,nAliqSol,nValsol}
 			*/
 	Endif
-
+Case FWIsInCallStack("Ma410PvNfs")
+	If   SC5->(!Eof()) .and. SC5->(!Bof()) .and. ;//Type("Inclui") != "U" .and. Type("Altera") != "U".and. !Inclui .and. ;
+		cOperacao == 'S' .And.;
+		nItem > 0  
+		IF FWFldGet("C6_XBASST") > 0			
+			nValIC   := MaFisRet(nItem,"IT_VALICM" )
+			nBaseSol := FWFldGet("C6_XBASST") //SC6->C6_XBASST
+			lLog     := .F.
+			lMata410 := .F.
+		EndIf
+			
+	Endif
 Case FWIsInCallStack("VEIXA002") // rotina de inclusao de nota de entrada de devolucao de venda do sigavei
 	//Conout(" MACSOLICMS - VEIXX002 - VVA_XBASST - " + cValToChar(M->VVA_XBASST))
 	If isInCallStack("VXA002DEV") .And. isInCallStack("VA002BVV0") .and. ;
