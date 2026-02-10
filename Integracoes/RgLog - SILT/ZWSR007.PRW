@@ -25,18 +25,18 @@ R  - resT OU W WebServer
 
 
 User Function ZWSR007(_cAglutina, _cPicking, _lDataEnv, _cEmpresa, _cFilial, _aMens)
-Local _oSay			:= Nil
-Local _lRet			:= .T.	
-Local _lJob			:= IsBlind()
-Local _nRegVS1		
-Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
+
+Local   _oSay       := Nil
+Local   _lRet       := .T.	
+Local   _lJob       := IsBlind()
+Local   _nRegVS1    := 0
+Local   _cFilFRocha := IIF(_lJob, "", AllTrim(SuperGetMV("CMP_FIL301",,"2010033001")))
 
 Default _cAglutina 	:= ""   
 Default _cPicking  	:= ""
 Default _lDataEnv	:= .F.
 Default _cEmpresa  	:= "02"
 Default _cFilial   	:= _cFilFRocha
-
 
 Private oJsRet		:= Nil
 Begin Sequence
@@ -50,7 +50,9 @@ Begin Sequence
     		RPCSetType(3) 
     		RpcSetEnv(_cEmpresa,_cFilial,,,,GetEnvServer(),{ })
 		EndIf
-		_lRet := ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv , _oSay, _lJob)
+		
+		_cFilFRocha := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
+		_lRet       := ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv , _oSay, _lJob)
 	Else
 		_nRegVS1	:= VS1->(Recno())
 		FwMsgRun(, {|_oSay| _lRet := ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv , _oSay)}, "Envio de separação", "Por favor aguarde...")
