@@ -24,6 +24,7 @@ Local cIntFin   := ""
 MV_PAR60 += TIME() + " " + cParam + " " + Char(13) + Char(10)
 
 If cParam == "AROTINA"
+    aAdd( aRotina, { '>>> CAOA - Incluir CFOP DUIMP', "U_ZEICF028()"   ,0 ,3 } )
     aAdd( aRotina, { '>>> CAOA - Integração ASIA', "U_ZEICF022()"   ,0 ,3 } )
 	aAdd( aRotina, { '>>> CAOA - Integração ASIA-FOLLOWUP', "U_ZEICF025()"   ,0 ,3 } )
 

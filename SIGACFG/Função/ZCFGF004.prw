@@ -220,7 +220,9 @@ aAdd(aSX6, { "CMV_WSR016"     , "C"   ,  .T.    , "caoa.totvs"                  
 aAdd(aSX6, { "CMV_WSR017"     , "C"   ,  .T.    , "CAgka2694X*"                                                                                                             ,  .T.      , "CAgka2694X*"                                                                                                             ,  .T.      , "CAgka2694X*"                                                                                                             } )
 aAdd(aSX6, { "CMV_WSR018"     , "C"   ,  .T.    , "interfacewis/entrada/recebimento"                                                                                        ,  .T.      , "interfacewis/entrada/recebimento"                                                                                        ,  .T.      , "interfacewis/entrada/recebimento"                                                                                        } )
 
-aAdd(aSX6, { "MV_INTGFE"      , "L"   ,  .T.    , ".F."                         ,  .T.      , ".F."                                ,  .T.      , ".T."            } )
+aAdd(aSX6, { "MV_INTGFE"      , "L"   ,  .T.    , ".T."                         ,  .T.      , ".T."                                ,  .T.      , ".T."            } )
+aAdd(aSX6, { "MV_XMLCSEC"     , "C"   ,  .T.    , " "                           ,  .T.      , ".F."                                ,  .T.      , ".T."            } )
+aAdd(aSX6, { "MV_INTGFE"      , "C"   ,  .T.    , " "                           ,  .T.      , ".F."                                ,  .T.      , ".T."            } )
 
 //Integração Asia Shipping
 aAdd(aSX6, { "CMV_EIC001"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , " "            } )
