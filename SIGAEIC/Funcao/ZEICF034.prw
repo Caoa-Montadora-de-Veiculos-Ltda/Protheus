@@ -244,11 +244,9 @@ Visualizar Locação WIS
 /*/
 Static Function ZEICF034BW(_cProcessoDe,  _cAliasPesq, _aBrwCab, _aSeek)
 Local _cTitulo      := ""                                       As Character    
-Local _oMarkBrw                                               As Object
-Local  _oSay                                                  As Object
-//Local oMarkBrowse                                               As Object
-//Local aColumns      := {}                                       As Array
-//Local _nPos                                                     As Numeric
+Local _oMarkBrw                                                 As Object
+Local  _oSay                                                    As Object
+Local _lRet                                                     As Logical
 
 Begin Sequence
     DbSelectArea(_cAliasPesq)
@@ -256,31 +254,6 @@ Begin Sequence
 	(_cAliasPesq)->(DbGotop())   
 
     _cTitulo := "Registros com NCM Divergente - Processo "+_cProcessoDe
-    /*
-    For _nPos := 1 To Len(_aBrwCab)
-         AAdd(aColumns,FWBrwColumn():New())
-        aColumns[Len(aColumns)]:SetData( &("{||"+_aBrwCab[_nPos,2]+"}") )
-        aColumns[Len(aColumns)]:SetTitle(_aBrwCab[_nPos,1])
-        aColumns[Len(aColumns)]:SetSize( _aBrwCab[_nPos,4])
-        aColumns[Len(aColumns)]:SetDecimal( _aBrwCab[_nPos,5])   
-    Next
-    
-    //Criando o FWMarkBrowse
-    oMarkBrowse := FWMarkBrowse():New()
-    oMarkBrowse:SetAlias(_cAliasPesq)                
-    //oMarkBrowse:SetFields(_aBrwCab)
-    oMarkBrowse:SetDescription('_cTitulo')
-    oMarkBrowse:DisableReport()
-    oMarkBrowse:SetFieldMark( 'SEL_OK' )    //Campo que será marcado/descmarcado
-    oMarkBrowse:SetTemporary(.T.)
-    oMarkBrowse:SetColumns(aColumns)
-         
-    //Inicializa com todos registros marcados
-    oMarkBrowse:AllMark() 
-        
-    //Ativando a janela
-    oMarkBrowse:Activate()
-    */
     
 	_oMarkBrw := FWMarkBrowse():New()
     _oMarkBrw:SetDescription(OemToAnsi( _cTitulo )) //Veículos | Bloqueio / Desbloqueio
@@ -309,10 +282,9 @@ Begin Sequence
     _oMarkBrw:AddLegend( "B1_POSIPI <> W7_NCM "                             , "BLUE"      , OemToAnsi("Divergente em DI ")  )  
     _oMarkBrw:AddLegend( "B1_POSIPI <> W8_TEC"                              , "YELLOW"    , OemToAnsi("Divergente em Invoice")  )  
 
-    _oMarkBrw:AddButton("Atualizar NCM" , { || FwMsgRun(,{ | _oSay | ZEICF034AT( @_oSay) }    , "Processando Registros "       , "Aguarde..."), _oMarkBrw:End()  },,,, .F., 2 )  
+    _oMarkBrw:AddButton("Atualizar NCM" , { || FwMsgRun(,{ | _oSay | _lRet := ZEICF034AT( @_oMarkBrw, _cAliasPesq, @_oSay) } , "Processando Registros "       , "Aguarde..."), If(_lRet,_oMarkBrw:End(),_oMarkBrw:Refresh())  },,,, .F., 2 )  
     _oMarkBrw:AddButton( "Sair", {|| If(FWAlertYesNo( "Sair da Seleção ?", 'ATENCAO' ),Self:End(),_oMarkBrw:Refresh())} )
 	_oMarkBrw:bAllMark := { || FwMsgRun(,{ |_oSay| If(SetMarkAll( _oMarkBrw, _cAliasPesq, @_oSay ), _oMarkBrw:Refresh(.T.),_oMarkBrw:Refresh()) }, "Selecionando Registros", "Aguarde..."), _oMarkBrw:Refresh(.T.)  }
-    //_oMarkBrw:AddButton("Atualizar NCM" 	    , { || FwMsgRun(,{ | _oSay | If(ZEICF034AT( @_oSay), _oMarkBrw:End(),_oMarkBrw:Refresh(.T.)) }    , "Processando Arquivo "       , "Aguarde...")  },,,, .F., 2 )  
     //_oMarkBrw:AddButton( "Sair", {|| Self:End()} )
     _oMarkBrw:Activate()
 
@@ -325,13 +297,20 @@ Static Function ZEICF034AT( _oMarkBrw, _cAliasPesq, _oSay)
 Local _lRet         := .T.                                              As Logical
 Local _nPocessado 	:= 0                                                As Numeric
 Local _nSelecionado	:= 0                                                As Numeric
-   
+
 Begin Sequence
+
+    If !FWAlertYesNo( "Processar registros Selecionados ?", 'ATENCAO' )
+        _lRet := .F.
+        Break
+    Endif
+
 	(_cAliasPesq)->(DbGotop())
 	_oSay:SetText("Registros Lidos : "+StrZero(_nPocessado,6)+" Campos Atualizados : "+ StrZero(_nSelecionado,6))
 	ProcessMessage()
 
 	While (_cAliasPesq)->(!Eof())
+        _nPocessado ++
 	    If _oMarkBrw:IsMark()  .And. !Empty((_cAliasPesq)->B1_POSIPI) 
             If AllTrim((_cAliasPesq)->B1_POSIPI) <> AllTrim((_cAliasPesq)->W7_NCM)  
 			    _nSelecionado ++
