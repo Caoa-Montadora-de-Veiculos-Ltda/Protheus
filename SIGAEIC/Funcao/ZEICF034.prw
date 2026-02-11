@@ -30,9 +30,10 @@ Local _aSays	    := {}                                                   As Arra
 Local _aButtons	    := {}                                                   As Array
 Local _aPar    	    := {}                                                   As Array
 Local _aRet    	    := {}                                                   As Array    
-
+Local _aRotinaAnt   := {}                                                   As Array
 Local _nRet			:= 0                                                    As Numeric
 Local _oSay			                                                        As Object
+
 
 Begin Sequence 
     aAdd(_aPar,{1,OemToAnsi("Informar Processo : ") ,_cProcessoDe			,/*"@!"*/	,".T."	,"SW6PO" 	,".T."	,100,.F.}) 
@@ -55,7 +56,9 @@ Begin Sequence
 
 	FwMsgRun(,{ |_oSay| ZEICF034PR(_aRet, @_oSay ) }, "Aguarde Analisando Registros ", "Aguarde...")  
 
+    aRotina := _aRotinaAnt
     RestArea(_aArea)
+
 End Sequence
 Return Nil
 
@@ -100,15 +103,15 @@ Begin Sequence
     Aadd( _aCpoCab, {"SB1", "B1_POSIPI" , TamSX3("B1_POSIPI")[03]   ,"NCM Produto" , TamSX3("B1_POSIPI")[01]    , TamSX3("B1_POSIPI")[02]   , PesqPict("SB1","B1_POSIPI")      ,.T.})	
     Aadd( _aCpoCab, {"SW7", "W7_NCM" 	, TamSX3("W7_NCM")[03]      ,"NCM Itens DI" , TamSX3("W7_NCM")[01]      , TamSX3("W7_NCM")[02]      , PesqPict("SW7","W7_NCM")      ,.T.})	
     Aadd( _aCpoCab, {"SW8", "W8_TEC" 	, TamSX3("W8_TEC")[03]      ,"NCM Invoice"  , TamSX3("W8_TEC")[01]      , TamSX3("W8_TEC")[02]      , PesqPict("SW8","W8_TEC")      ,.T.})	
-    Aadd( _aCpoCab, {"SW7", "W7_HAWB"  		,.T.}) 	
-    Aadd( _aCpoCab, {"SW7", "W7_EX_NCM" , TamSX3("W7_EX_NCM")[03]   ,"EX NCM DI"    , TamSX3("W7_EX_NCM")[01]   , TamSX3("W7_EX_NCM")[02]   , PesqPict("SW7","W7_EX_NCM")   ,.T.})	
-    Aadd( _aCpoCab, {"SW8", "W8_EX_NCM" , TamSX3("W8_EX_NCM")[03]   ,"EX NCM Invoi" , TamSX3("W8_EX_NCM")[01]   , TamSX3("W8_EX_NCM")[02]   , PesqPict("SW8","W8_EX_NCM")   ,.T.})	
+    Aadd( _aCpoCab, {"SW7", "W7_HAWB"  	,.T.}) 	
+    Aadd( _aCpoCab, {"SW7", "W7_EX_NCM" , TamSX3("W7_EX_NCM")[03]   ,"EX NCM DI"    , TamSX3("W7_EX_NCM")[01]   , TamSX3("W7_EX_NCM")[02]   , PesqPict("SW7","W7_EX_NCM")   ,.F.})	
+    Aadd( _aCpoCab, {"SW8", "W8_EX_NCM" , TamSX3("W8_EX_NCM")[03]   ,"EX NCM Invoi" , TamSX3("W8_EX_NCM")[01]   , TamSX3("W8_EX_NCM")[02]   , PesqPict("SW8","W8_EX_NCM")   ,.F.})	
     Aadd( _aCpoCab, {"SW7", "W7_PO_NUM" ,.T.}) 	
 
- 	aAdd( _aCpoCab, {"SB1","NRECSB1"     , "N","Recno Produto"      , 10, 0, "@!",.F. /*não ncluir no browse*/})
-	aAdd( _aCpoCab, {"SW7","NRECSW7"     , "N","Recno DI"           , 10, 0, "@!",.F. /*não ncluir no browse*/})
-	aAdd( _aCpoCab, {"SW8","NRECSW8"     , "N","Recno Invoice"      , 10, 0, "@!",.F. /*não ncluir no browse*/})
-	aAdd( _aCpoCab, {     ,"SEL_OK"      , "C","OK"                 , 02, 0, "@!",.F. /*não ncluir no browse*/})
+ 	aAdd( _aCpoCab, {"SB1","NRECSB1"     , "N","Recno Produto"      , 10, 0,    ,.F. /*não ncluir no browse*/})
+	aAdd( _aCpoCab, {"SW7","NRECSW7"     , "N","Recno DI"           , 10, 0,    ,.F. /*não ncluir no browse*/})
+	aAdd( _aCpoCab, {"SW8","NRECSW8"     , "N","Recno Invoice"      , 10, 0,    ,.F. /*não ncluir no browse*/})
+	aAdd( _aCpoCab, {     ,"SEL_OK"      , "C","OK"                 , 02, 0,    ,.F. /*não ncluir no browse*/})
 
     _aBrwCab    := {}
     _aStru      := {}  //Estrutura do Banco
@@ -134,19 +137,20 @@ Begin Sequence
                                 _aCpoCab[_nPos,6],;             //decimal
                                 _aCpoCab[_nPos,7];              //pict
                                 })
-            Endif
+             Endif
             Aadd(_aStru, { _aCpoCab[_nPos,02], _aCpoCab[_nPos,03], _aCpoCab[_nPos,05], _aCpoCab[_nPos,06] })
         Endif
     Next
 
+ 
     _oTable := FWTemporaryTable():New()
     _oTable:SetFields(_aStru)
     _oTable:AddIndex("INDEX1", {"B1_COD"    , "W7_PO_NUM"} )
     _oTable:AddIndex("INDEX2", {"W7_HAWB"   , "W7_PO_NUM"} )
     //Definir campos para pesquisa
     _aSeek := {}
-    aAdd(_aSeek,{"Cod Produto"	    ,{{"","C",TamSx3("B1_COD")[1],0,RetTitle("B1_COD"),PesqPict( "SB1", "B1_COD")}} } )
-    aAdd(_aSeek,{"AWB"	            ,{{"","C",TamSx3("W7_HAWB")[1],0,RetTitle("W7_HAWB"),PesqPict( "SW7", "W7_HAWB")}} } )
+    aAdd(_aSeek,{"Cod Produto"  ,{{"","C",TamSx3("B1_COD")[1],0,RetTitle("B1_COD"),PesqPict( "SB1", "B1_COD")}} } )
+    aAdd(_aSeek,{"Processo"	    ,{{"","C",TamSx3("W7_HAWB")[1],0,RetTitle("W7_HAWB"),PesqPict( "SW7", "W7_HAWB")}} } )
 
     _oTable:Create()
     _cAliasPesq := _oTable:GetAlias()
@@ -220,14 +224,14 @@ Begin Sequence
         FWAlertWarning(OemToAnsi(_cMens),"ATENÇÃO")      
         Break  
 	Endif
-
+    aRotina := {}
     ZEICF034BW(_cProcessoDe,  _cAliasPesq, _aBrwCab, _aSeek)
 
 End Sequence
 If Select((_cAliasPesq)) <> 0
 	(_cAliasPesq)->(DbCloseArea())
-	//Ferase(_cTable+GetDBExtension())
     _oTable:Delete()
+	Ferase(_cTable+GetDBExtension())
 Endif      
 Return Nil
 
@@ -239,46 +243,77 @@ Visualizar Locação WIS
 @obs        
 /*/
 Static Function ZEICF034BW(_cProcessoDe,  _cAliasPesq, _aBrwCab, _aSeek)
-Local _cTitulo      	:= ""                               As Character    
-Local _oMarkBrw                                             As Object
-Local  _oSay                                                As Object
+Local _cTitulo      := ""                                       As Character    
+Local _oMarkBrw                                               As Object
+Local  _oSay                                                  As Object
+//Local oMarkBrowse                                               As Object
+//Local aColumns      := {}                                       As Array
+//Local _nPos                                                     As Numeric
 
 Begin Sequence
     DbSelectArea(_cAliasPesq)
+    (_cAliasPesq)->(DbSetOrder(1))
+	(_cAliasPesq)->(DbGotop())   
 
     _cTitulo := "Registros com NCM Divergente - Processo "+_cProcessoDe
-
+    /*
+    For _nPos := 1 To Len(_aBrwCab)
+         AAdd(aColumns,FWBrwColumn():New())
+        aColumns[Len(aColumns)]:SetData( &("{||"+_aBrwCab[_nPos,2]+"}") )
+        aColumns[Len(aColumns)]:SetTitle(_aBrwCab[_nPos,1])
+        aColumns[Len(aColumns)]:SetSize( _aBrwCab[_nPos,4])
+        aColumns[Len(aColumns)]:SetDecimal( _aBrwCab[_nPos,5])   
+    Next
+    
+    //Criando o FWMarkBrowse
+    oMarkBrowse := FWMarkBrowse():New()
+    oMarkBrowse:SetAlias(_cAliasPesq)                
+    //oMarkBrowse:SetFields(_aBrwCab)
+    oMarkBrowse:SetDescription('_cTitulo')
+    oMarkBrowse:DisableReport()
+    oMarkBrowse:SetFieldMark( 'SEL_OK' )    //Campo que será marcado/descmarcado
+    oMarkBrowse:SetTemporary(.T.)
+    oMarkBrowse:SetColumns(aColumns)
+         
+    //Inicializa com todos registros marcados
+    oMarkBrowse:AllMark() 
+        
+    //Ativando a janela
+    oMarkBrowse:Activate()
+    */
+    
 	_oMarkBrw := FWMarkBrowse():New()
     _oMarkBrw:SetDescription(OemToAnsi( _cTitulo )) //Veículos | Bloqueio / Desbloqueio
 	_oMarkBrw:SetAlias( _cAliasPesq )       //Indica o alias da tabela que será utilizada no Browse
 	_oMarkBrw:SetTemporary(.T.)              //Indica que o Browse utiliza tabela temporária
     _oMarkBrw:SetFields(_aBrwCab)
     _oMarkBrw:SetFieldMark( 'SEL_OK' )      //Necessario criar este campo na tabela tamanho 2 caracter  não utilizado
+    //https://www.google.com/search?q=advpl+fwmarkbrowse+desabilitar+sele%C3%A7%C3%A3o+multiplos+registros&rlz=1C1GCEJ_enBR1057BR1057&sca_esv=be849326a0031e5c&biw=1366&bih=607&ei=f4WMafqkJP3Z5OUPiZu96A4&ved=0ahUKEwi64JiAx9GSAxX9LLkGHYlND-0Q4dUDCBE&uact=5&oq=advpl+fwmarkbrowse+desabilitar+sele%C3%A7%C3%A3o+multiplos+registros&gs_lp=Egxnd3Mtd2l6LXNlcnAiPGFkdnBsIGZ3bWFya2Jyb3dzZSBkZXNhYmlsaXRhciBzZWxlw6fDo28gbXVsdGlwbG9zIHJlZ2lzdHJvczIIEAAYgAQYogQyBRAAGO8FMgUQABjvBTIIEAAYgAQYogQyCBAAGIAEGKIESNKEAlCUCVjQggJwAngBkAEAmAHGAaAB4SuqAQQwLjQxuAEDyAEA-AEBmAIroAKULcICChAAGLADGNYEGEfCAgYQABgWGB7CAgUQIRigAcICBBAhGBWYAwCIBgGQBgiSBwYyLjM5LjKgB_x1sgcGMC4zOS4yuAeJLcIHBzAuMzIuMTHIB2uACAA&sclient=gws-wiz-serp
+    // 3. DESABILITAR SELEÇÃO MÚLTIPLA
+    // Define que o browse só permite marcar um registro por vez
+    //_oMarkBrw:SetSingleSelect(.T.) 
     //Cria botão sair caso não esteja previsto  
-    _oMarkBrw:ForceQuitButton()                  
-	_oMarkBrw:SetMenuDef('ZEICF034')        //funcionalidade corrente  // Nome do fonte onde esta a função MenuDef
+    //_oMarkBrw:ForceQuitButton()                  
+	_oMarkBrw:SetMenuDef('')            //funcionalidade corrente  // Nome do fonte onde esta a função MenuDef
     _oMarkBrw:SetAmbiente(.T.)              //Habilita a utilização da funcionalidade Ambiente no Browse
     _oMarkBrw:SetFixedBrowse(.T.)
     _oMarkBrw:SetWalkThru(.F.)              //Habilita a utilização da funcionalidade Walk-Thru no Browse
-	_oMarkBrw:SetTemporary(.T.)             //Indica que o Browse utiliza tabela temporária
 	_oMarkBrw:SetFilterDefault( "" )        //Exemplo de como inserir um filtro padrão >>> "TR_ST == 'A'"
 	_oMarkBrw:SetUseFilter(.T.)
 	_oMarkBrw:SetDBFFilter(.T.)
     _oMarkBrw:DisableDetails()
-	//_oMarkBrw:DisableReport()
+	_oMarkBrw:DisableReport()
     _oMarkBrw:SetSeek(.T., _aSeek)          //Habilita a utilização da pesquisa de registros no Browse
+    _oMarkBrw:AddLegend( "EMPTY(B1_POSIPI)  "                               , "RED"	      , OemToAnsi("Produto não cadastrado")  )  
+    _oMarkBrw:AddLegend( "B1_POSIPI <> W7_NCM .AND.  B1_POSIPI <> W8_TEC"   , "BLACK"     , OemToAnsi("Divergente em DI e Invoice")  )  
+    _oMarkBrw:AddLegend( "B1_POSIPI <> W7_NCM "                             , "BLUE"      , OemToAnsi("Divergente em DI ")  )  
+    _oMarkBrw:AddLegend( "B1_POSIPI <> W8_TEC"                              , "YELLOW"    , OemToAnsi("Divergente em Invoice")  )  
 
-    //_oMarkBrw:AddLegend( "B1_POSIPI =  W7_NCM AND B1_POSIPI == W8_TEC "      , "RED"	   , OemToAnsi("Produto não cadastrado")  )  
-    //_oMarkBrw:AddLegend( "B1_POSIPI <> W7_NCM OR  B1_POSIPI <> W8_TEC"       , "BLACK"     , OemToAnsi("Divergente em DI e Invoice")  )  
-    //_oMarkBrw:AddLegend( "B1_POSIPI <> W7_NCM "                              , "BLUE"      , OemToAnsi("Divergente em DI ")  )  
-    //_oMarkBrw:AddLegend( "B1_POSIPI <> W8_TEC"                               , "YELLOW"    , OemToAnsi("Divergente em Invoice")  )  
-
-    _oMarkBrw:AddButton("Atualizar NCM" 	    , { || FwMsgRun(,{ | _oSay | ZEICF034AT( @_oSay), _oMarkBrw:End() }    , "Processando Registros "       , "Aguarde...")  },,,, .F., 2 )  
+    _oMarkBrw:AddButton("Atualizar NCM" , { || FwMsgRun(,{ | _oSay | ZEICF034AT( @_oSay) }    , "Processando Registros "       , "Aguarde..."), _oMarkBrw:End()  },,,, .F., 2 )  
+    _oMarkBrw:AddButton( "Sair", {|| If(FWAlertYesNo( "Sair da Seleção ?", 'ATENCAO' ),Self:End(),_oMarkBrw:Refresh())} )
+	_oMarkBrw:bAllMark := { || FwMsgRun(,{ |_oSay| If(SetMarkAll( _oMarkBrw, _cAliasPesq, @_oSay ), _oMarkBrw:Refresh(.T.),_oMarkBrw:Refresh()) }, "Selecionando Registros", "Aguarde..."), _oMarkBrw:Refresh(.T.)  }
     //_oMarkBrw:AddButton("Atualizar NCM" 	    , { || FwMsgRun(,{ | _oSay | If(ZEICF034AT( @_oSay), _oMarkBrw:End(),_oMarkBrw:Refresh(.T.)) }    , "Processando Arquivo "       , "Aguarde...")  },,,, .F., 2 )  
-    _oMarkBrw:AddButton( "Sair", {|| Self:End()} )
-
-	//_oMarkBrw:bAllMark := { || FwMsgRun(,{ |_oSay| SetMarkAll( _cAliasPesq, @_oSay, _oMarkBrw:Mark() ), _oMarkBrw:Refresh(.T.) }, "Selecionando Registros", "Aguarde..."), _oMarkBrw:Refresh(.T.)  }
-
+    //_oMarkBrw:AddButton( "Sair", {|| Self:End()} )
     _oMarkBrw:Activate()
 
 End Sequence 
@@ -286,41 +321,75 @@ Return Nil
 
 
 //Processar os registros selecionados no browse
-Static Function ZEICF034AT( _oSay)
-Local _lRet := .T. 
+Static Function ZEICF034AT( _oMarkBrw, _cAliasPesq, _oSay)
+Local _lRet         := .T.                                              As Logical
+Local _nPocessado 	:= 0                                                As Numeric
+Local _nSelecionado	:= 0                                                As Numeric
+   
+Begin Sequence
+	(_cAliasPesq)->(DbGotop())
+	_oSay:SetText("Registros Lidos : "+StrZero(_nPocessado,6)+" Campos Atualizados : "+ StrZero(_nSelecionado,6))
+	ProcessMessage()
 
+	While (_cAliasPesq)->(!Eof())
+	    If _oMarkBrw:IsMark()  .And. !Empty((_cAliasPesq)->B1_POSIPI) 
+            If AllTrim((_cAliasPesq)->B1_POSIPI) <> AllTrim((_cAliasPesq)->W7_NCM)  
+			    _nSelecionado ++
+                SW7->(DbGoto((_cAliasPesq)->NRECSW7))
+                If RecLock( "SW7", .F. )
+                    SW7->W7_NCM := (_cAliasPesq)->B1_POSIPI
+                    SW7->(MsUnlock())
+                Endif
+            Endif     
+            If AllTrim((_cAliasPesq)->B1_POSIPI) <> AllTrim((_cAliasPesq)->W8_TEC)
+			    _nSelecionado ++
+                SW8->(DbGoto((_cAliasPesq)->NRECSW8))
+                If RecLock( "SW8", .F. )
+                    SW8->W8_TEC := (_cAliasPesq)->B1_POSIPI
+                    SW8->(MsUnlock())
+                Endif
+            Endif       
+        Endif
+		_oSay:SetText("Registros Lidos : "+StrZero(_nPocessado,6)+" Campos Atualizados : "+ StrZero(_nSelecionado,6))
+		ProcessMessage()
+        (_cAliasPesq)->(DbSkip())
+     EndDo
+End Sequence 
 Return _lRet 
 
 //Marcar Todos
-Static Function  SetMarkAll( _cAliasPesq, _oSay, _cMarca, _lMarcar )
-Local _nPocessado 	:= 0
-Local _nSelecionado	:= 0
+Static Function  SetMarkAll( _oMarkBrw, _cAliasPesq, _oSay  )
+Local _nPocessado 	:= 0                                        As Numeric      
+Local _nSelecionado	:= 0                                        As Numeric
+Local _cMark        := ""                                       As Character
+Local _lRet         := .T.                                      As Logical
+
+Begin Sequence 
+
+    _cMark := If(!_oMarkBrw:IsMark(), _oMarkBrw:Mark(),"")
+    If !FWAlertYesNo( "Deseja "+If(Empty(_cMark),"desmarcar","marcar") +" todos os registros com ?", 'ATENCAO' )
+        _lRet := .F.
+        Break 
+    Endif 
+	_oSay:SetText("Registros Lidos : "+StrZero(_nPocessado,6)+" Registros Atualizados : "+ StrZero(_nSelecionado,6))
+	ProcessMessage()
+
 	(_cAliasPesq)->(DbGotop())
 	While (_cAliasPesq)->(!Eof())
 		_nPocessado ++	
 		If (_cAliasPesq)->SEL_OK <> _cMarca  .And. RecLock( _cAliasPesq, .F. )
 			_nSelecionado ++
-			(_cAliasPesq)->SEL_OK	:= IIf( _lMarcar, _cMarca, '  ' )
+			(_cAliasPesq)->SEL_OK	:= _cMarca
 			(_cAliasPesq)->(MsUnlock())
 		Endif
-		_oSay:SetText("Registros Lidos: "+StrZero(_nPocessado,6)+" Registros Selecionados: "+ StrZero(_nSelecionado,6))
+		_oSay:SetText("Registros Lidos : "+StrZero(_nPocessado,6)+" Registros Atualizados : "+ StrZero(_nSelecionado,6))
 		ProcessMessage()
 		(_cAliasPesq)->(DbSkip())
 	Enddo
+End Sequence
 
-Return Nil
+Return _lRet
 
-
-/*/{Protheus.doc} ZEICF034
-Menudef
-@since 
-@version 1.0
-@Obs
-@History
-/*/
-Static Function MenuDef()
-Local _aRotina := {} 
-Return _aRotina
 
 
 
