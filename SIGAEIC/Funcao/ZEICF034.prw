@@ -13,9 +13,8 @@ Integração  Fução p/ verificar se o NCM da importação bate c/ do cadatro de prod
 @type 		User Function
 @client   	CAOA _NUM
 @return   	
-@project 	
-
-Z	-Customizado
+@project 	GAP395 - Criação de uma rotina que, no momento que o usuário fizer uma pesquisa no SIGAEIC, o sistema irá verificar se o NCM do item da importação bate com o NCM do cadastro de produto, caso haja divergência, o sistema irá mostrar uma tela com os itens divergentes.
+            DAC - Denilso - 08/02/2026 - Revitalizado  processo anteriormente estava gerando relatório agora irá mostrar os registros divergentes em um browse e dando a opção de atualizar o NCM do cadastro de produto ou não.
 EIC	- Modulo
 F 	- Função
 034 - Sequencial
@@ -246,7 +245,7 @@ Static Function ZEICF034BW(_cProcessoDe,  _cAliasPesq, _aBrwCab, _aSeek)
 Local _cTitulo      := ""                                       As Character    
 Local _oMarkBrw                                                 As Object
 Local  _oSay                                                    As Object
-Local _lRet                                                     As Logical
+Local _lRet                                                     As Logical 
 
 Begin Sequence
     DbSelectArea(_cAliasPesq)
@@ -277,15 +276,23 @@ Begin Sequence
     _oMarkBrw:DisableDetails()
 	_oMarkBrw:DisableReport()
     _oMarkBrw:SetSeek(.T., _aSeek)          //Habilita a utilização da pesquisa de registros no Browse
-    _oMarkBrw:AddLegend( "EMPTY(B1_POSIPI)  "                               , "RED"	      , OemToAnsi("Produto não cadastrado")  )  
-    _oMarkBrw:AddLegend( "B1_POSIPI <> W7_NCM .AND.  B1_POSIPI <> W8_TEC"   , "BLACK"     , OemToAnsi("Divergente em DI e Invoice")  )  
-    _oMarkBrw:AddLegend( "B1_POSIPI <> W7_NCM "                             , "BLUE"      , OemToAnsi("Divergente em DI ")  )  
-    _oMarkBrw:AddLegend( "B1_POSIPI <> W8_TEC"                              , "YELLOW"    , OemToAnsi("Divergente em Invoice")  )  
+    _oMarkBrw:AddLegend( "EMPTY(B1_POSIPI)  "                               , "WHITE"	  , OemToAnsi("Produto não cadastrado")  )  
+    _oMarkBrw:AddLegend( "B1_POSIPI <> W7_NCM .AND. B1_POSIPI <> W8_TEC"    , "RED"       , OemToAnsi("Divergente em DI e Invoice")  )  
+    _oMarkBrw:AddLegend( "B1_POSIPI <> W7_NCM .AND. B1_POSIPI == W8_TEC"    , "BLUE"      , OemToAnsi("Divergente em DI ")  )  
+    _oMarkBrw:AddLegend( "B1_POSIPI == W7_NCM .AND. B1_POSIPI <> W8_TEC"    , "YELLOW"    , OemToAnsi("Divergente em Invoice")  )  
 
-    _oMarkBrw:AddButton("Atualizar NCM" , { || FwMsgRun(,{ | _oSay | _lRet := ZEICF034AT( @_oMarkBrw, _cAliasPesq, @_oSay) } , "Processando Registros "       , "Aguarde..."), If(_lRet,_oMarkBrw:End(),_oMarkBrw:Refresh())  },,,, .F., 2 )  
-    _oMarkBrw:AddButton( "Sair", {|| If(FWAlertYesNo( "Sair da Seleção ?", 'ATENCAO' ),Self:End(),_oMarkBrw:Refresh())} )
 	_oMarkBrw:bAllMark := { || FwMsgRun(,{ |_oSay| If(SetMarkAll( _oMarkBrw, _cAliasPesq, @_oSay ), _oMarkBrw:Refresh(.T.),_oMarkBrw:Refresh()) }, "Selecionando Registros", "Aguarde..."), _oMarkBrw:Refresh(.T.)  }
+
+    //_oMarkBrw:AddButton("Atualizar NCM" , { || FwMsgRun(,{ | _oSay | _lRet := ZEICF034AT( @_oMarkBrw, _cAliasPesq, @_oSay) } , "Processando Registros "       , "Aguarde..."), If(_lRet,_oMarkBrw:End(),_oMarkBrw:Refresh())  },,,, .F., 2 )  
+    //_oMarkBrw:AddButton("Atualizar NCM" , { || FwMsgRun(,{ | _oSay | _lRet := ZEICF034AT( @_oMarkBrw, _cAliasPesq, @_oSay) } , "Processando Registros "       , "Aguarde..."), If(_lRet,_oMarkBrw:End(),_oMarkBrw:Refresh())  },,,, .F., 2 )  
+    ///_oMarkBrw:AddButton( "Sair"         , {|| If(FWAlertYesNo( "Sair da Seleção ?", 'ATENCAO' ),Self:End(),_oMarkBrw:Refresh())} )
     //_oMarkBrw:AddButton( "Sair", {|| Self:End()} )
+
+    _oMarkBrw:AddButton("Atualizar NCM" , { ||;
+	                                        FwMsgRun(,{ |_oSay| _lRet := ZEICF034AT( @_oMarkBrw, _cAliasPesq, @_oSay) }, "Aguarde Analisando Registros ", "Aguarde...") ,;
+                                            If(_lRet, Self:End(), _oMarkBrw:Refresh() ) } ) 
+    _oMarkBrw:AddButton( "Sair"         , {|| If(FWAlertYesNo( "Sair da Seleção ?", 'ATENCAO' ),Self:End(),_oMarkBrw:Refresh())} )
+
     _oMarkBrw:Activate()
 
 End Sequence 
@@ -299,6 +306,12 @@ Local _nPocessado 	:= 0                                                As Numeri
 Local _nSelecionado	:= 0                                                As Numeric
 
 Begin Sequence
+
+    If (_cAliasPesq)->(Eof())
+        _lRet := .F.
+        Break
+        FWAlertWarning("Não existe registros a serem selecionados.","ATENÇÃO")
+    Endif
 
     If !FWAlertYesNo( "Processar registros Selecionados ?", 'ATENCAO' )
         _lRet := .F.
@@ -315,7 +328,7 @@ Begin Sequence
             If AllTrim((_cAliasPesq)->B1_POSIPI) <> AllTrim((_cAliasPesq)->W7_NCM)  
 			    _nSelecionado ++
                 SW7->(DbGoto((_cAliasPesq)->NRECSW7))
-                If RecLock( "SW7", .F. )
+                If AllTrim(SW7->W7_NCM) <> AllTrim((_cAliasPesq)->B1_POSIPI) .AND. RecLock( "SW7", .F. )  //PODE SER CHAMADO NOVAMANETE NO MESMO REGISTROS DEVIDO A PROCURA DO SW8
                     SW7->W7_NCM := (_cAliasPesq)->B1_POSIPI
                     SW7->(MsUnlock())
                 Endif
@@ -323,7 +336,7 @@ Begin Sequence
             If AllTrim((_cAliasPesq)->B1_POSIPI) <> AllTrim((_cAliasPesq)->W8_TEC)
 			    _nSelecionado ++
                 SW8->(DbGoto((_cAliasPesq)->NRECSW8))
-                If RecLock( "SW8", .F. )
+                If AllTrim(SW8->W8_TEC) <> AllTrim((_cAliasPesq)->B1_POSIPI) .AND. RecLock( "SW8", .F. )
                     SW8->W8_TEC := (_cAliasPesq)->B1_POSIPI
                     SW8->(MsUnlock())
                 Endif
@@ -345,6 +358,11 @@ Local _lRet         := .T.                                      As Logical
 
 Begin Sequence 
 
+    If (_cAliasPesq)->(Eof())
+        _lRet := .F.
+        Break
+        FWAlertWarning("Não existe registros a serem selecionados.","ATENÇÃO")
+    Endif
     _cMark := If(!_oMarkBrw:IsMark(), _oMarkBrw:Mark(),"")
     If !FWAlertYesNo( "Deseja "+If(Empty(_cMark),"desmarcar","marcar") +" todos os registros com ?", 'ATENCAO' )
         _lRet := .F.
@@ -356,9 +374,9 @@ Begin Sequence
 	(_cAliasPesq)->(DbGotop())
 	While (_cAliasPesq)->(!Eof())
 		_nPocessado ++	
-		If (_cAliasPesq)->SEL_OK <> _cMarca  .And. RecLock( _cAliasPesq, .F. )
+		If (_cAliasPesq)->SEL_OK <> _cMark  .And. RecLock( _cAliasPesq, .F. )
 			_nSelecionado ++
-			(_cAliasPesq)->SEL_OK	:= _cMarca
+			(_cAliasPesq)->SEL_OK	:= _cMark
 			(_cAliasPesq)->(MsUnlock())
 		Endif
 		_oSay:SetText("Registros Lidos : "+StrZero(_nPocessado,6)+" Registros Atualizados : "+ StrZero(_nSelecionado,6))
