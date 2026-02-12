@@ -551,7 +551,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 				VS1->(DbGoto((_cAliasTRB)->NREGVS1))
 				If !Softlock("VS1") // Travar Registro do VS1
 					Help( , ,OemToAnsi(STR0028),,OemToAnsi("Não Foi poss?vel travar registro orçamento "+VS1->VS1_NUMORC+" para processamento a operação será abortada !"),4,1) //Atenção / "Não Foi ossivel travar registro para processamento a operação será abortada ! 
-					(VS1)->(DBCommit())
+					VS1->(DBCommit())
 					Return(.F.)
 				EndIf
 
@@ -626,14 +626,14 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 						If !ZPECF8TVS3(VS1->VS1_NUMORC, VS1->VS1_XMARCA, @_aBackOrder, _cConectWis, _cCdEmpWIS, _cLocal, _cTPedTransf)
 							_lRet 		 := .F.
 							_lInconSaldo := .T.
-							(VS1)->(DBCommit())
+							VS1->(DBCommit())
 							Return(.F.)
 						EndIf  
 					ElseIf _lRet
 						If !ZPECF08VS3(VS1->VS1_NUMORC, VS1->VS1_XMARCA, @_aBackOrder, _cConectWis, _cCdEmpWIS, _cLocal)
 							_lRet 		 := .F.
 							_lInconSaldo := .T.
-							(VS1)->(DBCommit())
+							VS1->(DBCommit())
 							Return(.F.)
 						EndIf  
 					
@@ -651,7 +651,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 									If Empty(_cFaseRet)  //quando retorna em branco não conseguiu definir limite de crédito
 										_lRet 		:= .F.   
 										_lValCred 	:= .F.
-										(VS1)->(DBCommit())
+										VS1->(DBCommit())
 										Return(.F.)
 									EndIf
 								Else
@@ -695,7 +695,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 								EndIf
 								If !_lRet
 									_lValCred := .F.
-									(VS1)->(DBCommit())
+									VS1->(DBCommit())
 									Return(.F.)
 								EndIf
 							EndIf	
@@ -707,14 +707,14 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 					VS1->(DbGoto((_cAliasTRB)->NREGVS1))
 					If _lRet .and. !ZPECF08CAR(VS1->VS1_NUMORC, @_aBackOrder, @_aSeqVS3,(_cAliasTRB)->NREGVS1, @_aVS3Reg, _cLocal, _cFaseRet)
 						_lRet := .F.
-						(VS1)->(DBCommit())
+						VS1->(DBCommit())
 						Return(.F.)
 					EndIf	
 					//Cria separação e faz reserva
 					If _lRet  .And. VS1->VS1_STATUS <> "3"  //somente deixar criar se não for bloqueio de credito
 						_lRet := U_XOFUNLIB(VS1->VS1_NUMORC, _aSeqVS3, _aVS3Reg) 
 						If !_lRet
-							(VS1)->(DBCommit())
+							VS1->(DBCommit())
 							Return(.F.)
 						EndIf	
 					Endif
