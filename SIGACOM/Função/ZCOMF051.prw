@@ -11,7 +11,7 @@
 @version P12.1.23
 @since 25/04/2023
 @return NIL
-@obs e chamdo pelo PE MA140BUT_PE cria opções: Importa Itens
+@obs e chamdo pelo PE MA140BUT_PE cria opcaos: Importa Itens
 @project
 @history Importar itens de pre-nota da planilha excel (CSV)
 /*/
@@ -22,7 +22,7 @@ User Function ZCOMF051()
 	Local cArqLog   := ""
 	Public _cFile051:= ""
 
-	////U_ZGENUSER( <ID User> , <"NOME DA FUNÇÃO"> , <.F.=Não Exibe Msg; .T.=Exibe Msg> )
+	////U_ZGENUSER( <ID User> , <"NOME DA FUNcaO"> , <.F.=Nao Exibe Msg; .T.=Exibe Msg> )
 	IF U_ZGENUSER( RetCodUsr() ,"ZCOMF051" ,.T.) = .F.
 		RETURN Nil
 	ENDIF
@@ -30,7 +30,7 @@ User Function ZCOMF051()
 	_cFile051 := cGetFile(cExtens,cTitulo1,,cMainPath,.T.)
 
 	If !File(_cFile051)
-		MsgAlert("Arquivo CSV: " + _cFile051 + " não localizado","[ZCOMF051] - Atenção")
+		MsgAlert("Arquivo CSV: " + _cFile051 + " nao localizado","[ZCOMF051] - Atencao")
 	Else
 
 		Processa({|| ZCOMF51B(_cFile051,@cArqLog)}, "[ZCOMF051] - Carga de Dados.", "Aguarde .... Realizando a carga dos registros...." )
@@ -47,7 +47,7 @@ Return Nil
 	@version P12.1.23
 	@since 25/04/2023
 	@return NIL
-	@obs e chamdo pelo PE MA140BUT_PE cria opções: Importa Itens
+	@obs e chamdo pelo PE MA140BUT_PE cria opcos: Importa Itens
 	@project
 	@history Importar itens de pre-nota da planilha excel (CSV)
 /*/
@@ -79,7 +79,7 @@ Static Function ZCOMF51B(_cFile051,cArqLog)
 	Local _nPosPU        := Ascan(aHeader,{|x| Alltrim(x[2]) == 'D1_VUNIT'  })
 	Local _nPosCase      := Ascan(aHeader,{|x| Alltrim(x[2]) == 'D1_XCASE'  })
 	//Local _nPos          := 0
-	Local nPosPesq       := 7 //Posição a pesquisar no Array
+	Local nPosPesq       := 7 //Posicao a pesquisar no Array
 	Local aItens         := {}
 
 	Private _cFil  	     := FWCodFil()
@@ -123,7 +123,7 @@ Static Function ZCOMF51B(_cFile051,cArqLog)
 
 	FT_FUSE()
 
-	lErroGer := CompacItem(aDadosli,nPosPesq,aItsoma)  //Somar itens idênticos + divisão 200
+	lErroGer := CompacItem(aDadosli,nPosPesq,aItsoma)  //Somar itens identicos + divisao 200
 
 	IF !lErroGer
 
@@ -133,6 +133,8 @@ Static Function ZCOMF51B(_cFile051,cArqLog)
 			cConhec   := PadR( AllTrim( aItsoma[n][03] ) , TamSX3( "D1_CONHEC" )[1]," ")
 			nQtdven   := VAL(aItsoma[n][02])
 			cCase     := PadR( AllTrim( aItsoma[n][04] ) , TamSX3( "D1_XCASE" )[1]," ")
+	//		_nPunit   := VAL(aItsoma[n][05])
+		
 			IF Empty(_cProduto)
 				LOOP
 			ENDIF
@@ -149,7 +151,7 @@ Static Function ZCOMF51B(_cFile051,cArqLog)
 			If Select( (_cAliasQry) ) > 0
 				(_cAliasQry)->(DbCloseArea())
 			EndIf
-
+/*
 			_cQry      := " SELECT SB2.B2_COD, SB2.B2_CM1 VAL"
 			_cQry      += " FROM " + RetSqlName("SB2") + " SB2 "
 			_cQry      += " WHERE SB2.D_E_L_E_T_ = ' ' "
@@ -163,6 +165,8 @@ Static Function ZCOMF51B(_cFile051,cArqLog)
 			EndIf
 
 			(_cAliasQry)->(dbCloseArea())
+*/
+			_nPunit   := VAL(aItsoma[n][06])   // inclui­do em 26/01/2026 - o campo de Preco Unitario pegando valor do arquivo CSV
 
 			IF n > 1
 				aadd(aCols   , aClone(aTemp))
@@ -274,7 +278,7 @@ Return()
 	@return NIL
 	@obs e chamdo pelo PE MA140BUT_PE
 	@project
-	@history Importar itens de pre-nota da planilha excel (CSV) agrupados por código de produto
+	@history Importar itens de pre-nota da planilha excel (CSV) agrupados por codigo de produto
 /*/
 Static Function CompacItem(aDadosli,nPosPesq,aItsoma)
 	Local cItemPesq := ""
@@ -288,17 +292,17 @@ Static Function CompacItem(aDadosli,nPosPesq,aItsoma)
 	cItemPesq := PadR( AllTrim( aDadosLi[1][nPosPesq] ) , TamSX3( "D1_COD" )[1]," ")
 
 	for _x := 1 to len(aDadosLi)
-		_lErro := Valida_CSV(_x)    //Validações
+		_lErro := Valida_CSV(_x)    //Validacos
 		_nPos := 0
 		If _lErro
 			Exit
 		EndIf
 		_nPos := ASCAN(aItsoma, {|x| x[5] == (aDadosLi[_x][7] + aDadosLi[_x][6]) })
 		IF _nPos <> 0 //:= ASCAN(aItsoma, {|x| x[5] == (aDadosLi[_x][7] + aDadosLi[_x][6]) })
-			_nSoma := Val(aItsoma[_nPos][2]) + Val(aDadosLi[_x][9])
+			_nSoma := Val(aItsoma[_nPos][2]) + Val(aDadosLi[_x][12])   //  era 9  incluÃ­do em 26/01/2026 aDadosLi[_x][12]
 			aItsoma[_nPos][2] := ALLTRIM(STR(_nSoma))        //aDadosLi[nAux][9]
 		else
-			AADD(aItsoma, {aDadosLi[_x][7], aDadosLi[_x][9], aDadosLi[_x][11],aDadosLi[_x][6],(aDadosLi[_x][7]+aDadosLi[_x][6])})
+			AADD(aItsoma, {aDadosLi[_x][7], aDadosLi[_x][9], aDadosLi[_x][11],aDadosLi[_x][6],(aDadosLi[_x][7]+aDadosLi[_x][6]),aDadosLi[_x][12]})   //  incluÃ­do em 26/01/2026 aDadosLi[_x][12]
 		endif
 	next _x
 
@@ -318,7 +322,7 @@ Return(_lErro)
 /*/
 
 User Function Inc_SZM()
-//Somar as quantidades de Produtos idênticos e com mesmo unitizador
+//Somar as quantidades de Produtos idanticos e com mesmo unitizador
 	Local K := 0
 	Local _cProd     := ""
 //Local _cFil  	 := FWCodFil()
@@ -466,7 +470,7 @@ Return(.T.)
 @return NIL
 @obs e chamdo pelo PE MA140BUT_PE 
 @project
-@history Função para validar a importação do CSV
+@history Funcao para validar a importacao do CSV
 /*/
 Static Function Valida_CSV(nX)
 Local _TProd  := Padr(aDadosLi[nX][07], TamSx3("ZM_PROD"   )[1], " ")
@@ -475,19 +479,19 @@ Local _TInvoi := Padr(aDadosLi[nX][01], TamSx3("ZM_INVOICE")[1], " ")
 
     SB1->( DbSetOrder( 1 ) )
     If !SB1->( DbSeek( xFilial( "SB1" ) + _TProd ) )
-        MsgInfo("[ZCOMF051] Produto: " + Alltrim(_TProd) + " não cadastrado, Linha: " + Str(nX) + " Corrigir e refazer.")
+        MsgInfo("[ZCOMF051] Produto: " + Alltrim(_TProd) + " nao cadastrado, Linha: " + Str(nX) + " Corrigir e refazer.")
         _lErro := .T.
     EndIf
 
     DbSelectArea("SZM")
     SZM->(dbSetOrder(2)) //ZM_FILIAL+ZM_INVOICE+ZM_SERIE              
-    If SZM->(dbSeek(_cFil + _TInvoi + "CKD")) //1° validação
-        MsgInfo("[ZCOMF051] INVOICE: " + Alltrim(_TInvoi) + " já existe na tabela SZM! Corrigir e refazer. " )
+    If SZM->(dbSeek(_cFil + _TInvoi + "CKD")) //1a validacao
+        MsgInfo("[ZCOMF051] INVOICE: " + Alltrim(_TInvoi) + " ja existe na tabela SZM! Corrigir e refazer. " )
         _lErro := .T.
     Endif
 
     If Empty(Alltrim(_TInvoi))  			   			//ERRO INVOICE EM BRANCO
-        MsgInfo("[ZCOMF051] Número da Invoice em branco! " + Alltrim(_TInvoi))
+        MsgInfo("[ZCOMF051] Numero da Invoice em branco! " + Alltrim(_TInvoi))
         _lErro := .T.
     EndIf
 
@@ -502,11 +506,11 @@ Return(_lErro)
 @return NIL
 @obs e chamdo pelo PE MA140BUT_PE 
 @project
-@history Função para remoção de caracteres especiais do unitizador
+@history Funcao para remocao de caracteres especiais do unitizador
 /*/
 
 Static Function zRetCarUni(cConteudo)
-	Local cCarEsp	:= "!@#$%¨&()+{}^~´`][;.>,<=/¢¬§ªº'?|"+'"'
+	Local cCarEsp	:= "!@#$%a&()+{}^~a`][;.>,<=/cacaa'?|"+'"'
 	Local nI		:= 0
 
 	For nI := 1 To Len(cCarEsp)
