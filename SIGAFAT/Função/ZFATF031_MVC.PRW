@@ -7,120 +7,90 @@
 
 #define CRLF chr(13) + chr(10)
 
-/*---------------------------------------------------------------------------------------
-{Protheus.doc} ZFATF031_MVC
-Rdmake 	responsavel pelo cadastro de autorização de Remessas
-@class    	Nao Informado
-@from       Nao Informado
-@param      Nao Informado
-@attrib    	Nao Informado
-@protected  Nao Informado
-@author     DAC Denilso 
-@single		02/07/2025
-@version    Nao Informado
-@since      Nao Informado  
-@return    	Logico
-@sample     Nao Informado
-@obs        
-@project    CAOA
-@menu       Nao Informado
-@history    
---------------------------------------------------------------------------------------*/
-
-/*Iniciando sua função*/ 
+/*/{Protheus.doc} U_ZFATF031_MVC
+cadastro de autorização de Remessas
+@type function
+@version 1.0
+@author DAC Denilso 
+@since 02/07/2025
+/*/
 Function U_ZFATF031_MVC()
-Local _aArea 		:= GetArea()					As ARRAY
-Local _oBrowse										As OBJECT
 
-Begin Sequence
-	//Verificar liberação Usuário e se executa na Empresa/Filial
-	
+	Local _oBrowse := Nil As OBJECT
+
     _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF031" ,.T.)   
 	If !_lRet 
-		FWAlertWarning("Usuario "+RetCodUsr()+" e ou acesso ZFATF031, não possui permissão para Acesso Solicitação Remessa ZFATF031 !","ATENCAO")
+		FWAlertWarning("Usuario " + RetCodUsr() + " e ou acesso ZFATF031, não possui permissão para Acesso Solicitação Remessa ZFATF031 !","ATENCAO")
 		Break
 	Endif 
-	INCLUI := .F.  //inicializar pois dicionario trata variavel
-  	DBSELECTAREA('ZZR')	// Cadastro solitação aprovação Remessa
- 	_oBrowse := FWMBrowse():New()
-	_oBrowse:SetMenuDef("ZFATF031_MVC")
-	//Definimos o título que será exibido como método SetDescription
-	_oBrowse:SetDescription("Solicitação de Remessa de Veículos")
-    //Definimos a tabela que será exibida na Browse utilizando o método SetAlias
-	_oBrowse:SetAlias("ZZR")
-//	//Legenda da grade, é obrigatório carregar antes de montar as colunas
-	//1=Aguardando Aporv;2=Aguardando NFS;3=Aguardando Dev;4=Devolvido;5=Em Atraso;6=Reprovado;7=Cancelado                                        
-	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='1'","ORANGE" 	   	,"Problemas Montagem Solicitação")
-	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='2'","WHITE"   	,"Em Aprovação")
-	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='3'","BLUE"   		,"Aguardando Nota Remessa")
-	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='4'","YELLOW"   	,"Aguardando Devolução")
-	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='5'","GREEN"   	,"Devolucao Realizada")
-	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='6'","RED"   		,"Em Atraso")
-	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='7'","BLACK"   	,"Rejeitado")
-	_oBrowse:AddLegend("ZZR->ZZR_STATUS=='8'","BR_CANCEL"   ,"Cancelado")
 
-	//_oBrowse:SetSeek(.T.,_aSeek)
-  	_oBrowse:SetUseFilter(.T.)
-    //_oBrowse:SetDBFFilter(.T.)
-    //_oBrowse:SetFilterDefault( "" ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == ‘A‘"
-    //_oBrowse:SetFieldFilter(_aFieFilter)
-	_oBrowse:SetLocate()
-	_oBrowse:DisableDetails()
-	_oBrowse:SetAmbiente(.F.)
-	_oBrowse:SetWalkThru(.F.)	
-	//Adiciona um filtro ao browse
-//	_oBrowse:SetFilterDefault( "ZDE_DTCOM = '"+Space(8)+"' " ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == 'A'"
-	//Desliga a exibição dos detalhes
-	_oBrowse:DisableDetails()
-    //Ativamos a classe
+	INCLUI := .T.
+
+  	DBSELECTAREA('ZZR')	// Cadastro solitação aprovação Remessa
+
+ 	_oBrowse := FWMBrowse():New()
+		_oBrowse:SetMenuDef("ZFATF031_MVC")
+		_oBrowse:SetDescription("Solicitação de Remessa de Veículos")
+		_oBrowse:SetAlias("ZZR")
+		_oBrowse:AddLegend("ZZR->ZZR_STATUS=='1'","ORANGE" 	   	,"Problemas Montagem Solicitação")
+		_oBrowse:AddLegend("ZZR->ZZR_STATUS=='2'","WHITE"   	,"Em Aprovação")
+		_oBrowse:AddLegend("ZZR->ZZR_STATUS=='3'","BLUE"   		,"Aguardando Nota Remessa")
+		_oBrowse:AddLegend("ZZR->ZZR_STATUS=='4'","YELLOW"   	,"Aguardando Devolução")
+		_oBrowse:AddLegend("ZZR->ZZR_STATUS=='5'","GREEN"   	,"Devolucao Realizada")
+		_oBrowse:AddLegend("ZZR->ZZR_STATUS=='6'","RED"   		,"Em Atraso")
+		_oBrowse:AddLegend("ZZR->ZZR_STATUS=='7'","BLACK"   	,"Rejeitado")
+		_oBrowse:AddLegend("ZZR->ZZR_STATUS=='8'","BR_CANCEL"   ,"Cancelado")
+		_oBrowse:SetUseFilter(.T.)
+		_oBrowse:SetLocate()
+		_oBrowse:DisableDetails()
+		_oBrowse:SetAmbiente(.F.)
+		_oBrowse:SetWalkThru(.F.)	
+		_oBrowse:DisableDetails()
 	_oBrowse:Activate()
-End Sequence
-RestArea(_aArea)
+
+	FreeObj(_oBrowse)
 Return Nil
 
-
-//-------------------------------------------------------------------
-// Montar o menu Funcional
-//-------------------------------------------------------------------
+/*/{Protheus.doc} MenuDef
+Define o Menu
+@type function
+@version 1.0
+@author DAC Denilso 
+@since 02/07/2025
+@return array, lista de opções do menu
+/*/
 Static Function MenuDef()
-Local _aRotina := {}
-Begin Sequence
-	//ADD OPTION _aRotina TITLE "Pesquisar"  	ACTION 'AxPesqui' 		  		OPERATION 1 ACCESS 0
-	//ADD OPTION _aRotina TITLE "Aprovar" 				ACTION "ZFATF031AP" 				OPERATION 1 ACCESS 0
+
+	Local _aRotina := {}
+
 	ADD OPTION _aRotina TITLE "Visualizar" 				ACTION "VIEWDEF.ZFATF031_MVC" 		OPERATION 2 ACCESS 0
 	ADD OPTION _aRotina TITLE "Incluir"    				ACTION "U_ZFT031SR" 				OPERATION 3 ACCESS 0
 	ADD OPTION _aRotina TITLE "Preparar Nota "    		ACTION "VIEWDEF.ZFATF031_MVC" 		OPERATION 4 ACCESS 0
-	//ADD OPTION _aRotina TITLE "Excluir"    	ACTION "VIEWDEF.ZFATF031_MVC" 	OPERATION 5 ACCESS 0
 	ADD OPTION _aRotina TITLE "Gerar Nota Remessa"   	ACTION "U_ZFT031NR" 				OPERATION 6 ACCESS 0
 	ADD OPTION _aRotina TITLE "Retornar Nota "   		ACTION "U_ZFT031RNF" 				OPERATION 6 ACCESS 0
 	ADD OPTION _aRotina TITLE "Alcadas"   				ACTION "U_ZFT031VA" 				OPERATION 6 ACCESS 0
 	ADD OPTION _aRotina TITLE "Cancelar" 				ACTION "U_ZFT031NC" 				OPERATION 6 ACCESS 0
 
-	//ADD OPTION _aRotina TITLE "Imprimir" 		ACTION "VIEWDEF.ZFATF031_MVC" 		OPERATION 9 ACCESS 0
-//	//ADD OPTION aRotina TITLE "Copiar" 		ACTION "VIEWDEF.ZFATF031_MVC" OPERATION 9 ACCESS 0
-//	ADD OPTION aRotina TITLE "Legenda" 	    	ACTION "U_QCB1LEG" 		  OPERATION 6 ACCESS 0
-End Sequence	
 Return _aRotina
 
-
-//-------------------------------------------------------------------
 /*/{Protheus.doc} ModelDef
 Definição do modelo de Dados
-@author DAC- Denilso
-@since 02/07/2025
+@type function
 @version 1.0
+@author DAC Denilso 
+@since 02/07/2025
+@return object, modelo do MVC
 /*/
-//-------------------------------------------------------------------
 Static Function ModelDef()
-Local _oModel																	As OBJECT															
-Local _oStr1		:= FWFormStruct( 1, 'ZZR', /*bAvalCampo*/,/*lViewUsado*/ ) 	As OBJECT 		// Construção de uma estrutura de dados
-Local _bVldPre 		:= { || .T. } 										As CODEBLOCK	// { || fValidPre() } 	//Antes de abrir a Tela 
-Local _bVldPos 		:= { || fValidOK()  } 										As CODEBLOCK	//Validação ao clicar no Confirmar	
-Local _bVldCommit 	:= { || fValidCommit() } 									As CODEBLOCK
-Local _bVldCan 		:= { || .T. }												As CODEBLOCK 			
-Local _bGatilho																	As CODEBLOCK
 
-Begin Sequence	
+	Local _oModel		:= Nil                                                      As OBJECT															
+	Local _oStr1		:= FWFormStruct( 1, 'ZZR', /*bAvalCampo*/,/*lViewUsado*/ ) 	As OBJECT
+	Local _bVldPre 		:= { || .T.            }                                    As CODEBLOCK
+	Local _bVldPos 		:= { || fValidOK()     }                                    As CODEBLOCK
+	Local _bVldCommit 	:= { || fValidCommit() }                                    As CODEBLOCK
+	Local _bVldCan 		:= { || fFechaTela() }								        As CODEBLOCK 			
+	Local _bGatilho     := Nil														As CODEBLOCK
+
 	_bGatilho := {|_oModel| ZFGatilho(_oModel, 'ZZR_LOJCLI')}
 	_oStr1:AddTrigger( 'ZZR_LOJCLI'	, 'ZZR_NOMCLI', { || .T. }	,_bGatilho )
 	_bGatilho := {|_oModel| ZFGatilho(_oModel, 'ZZR_PRODUT')}
@@ -136,7 +106,6 @@ Begin Sequence
 	_bGatilho := {|_oModel| ZFGatilho(_oModel, 'ZZR_CC')}
 	_oStr1:AddTrigger( 'ZZR_CC'  	, 'ZZR_DESCCC', { || .T. }	,_bGatilho )
 
-	//Cria o objeto do Modelo de Dados
 	_oModel := MPFormModel():New('Solicitação de Remessa de Veículos', _bVldPre, _bVldPos, _bVldCommit, _bVldCan) 
 
 	_oStr1:SetProperty("ZZR_CODCLI"	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
@@ -151,10 +120,8 @@ Begin Sequence
 	_oStr1:SetProperty("ZZR_OBS" 	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
 	_oStr1:SetProperty("ZZR_TRANSP" , MODEL_FIELD_VALID, {|x| fValidPre(x) } )
 	_oStr1:SetProperty("ZZR_CC" 	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
+    _oStr1:SetProperty('ZZR_NUM'    , MODEL_FIELD_INIT , {|| GetSXENum("ZZR", "ZZR_NUM")})
 
-    _oStr1:SetProperty('ZZR_NUM' , MODEL_FIELD_INIT,{||ZFNumZZR()} )
-
-	// Adiciona ao modelo uma estrutura de formulário de edição por campo
 	_oModel:addFields('ZZR_MASTER', /*cOwner*/ , _oStr1 ) ///*{|_oModel|zFuncao(_oModel)},,*/
 
 	_oModel:SetDescription('Solicitação de Remessa')
@@ -163,46 +130,35 @@ Begin Sequence
 	// Adiciona a descricao do Componente do Modelo de Dados
 	_oModel:getModel('ZZR_MASTER'):SetDescription('Solicitação Remessa de Veículos')
 	_oModel:SetVldActivate({ |_oModel| fPreVld(_oModel) })
-End Begin	
 Return _oModel
 
-//-------------------------------------------------------------------
 /*/{Protheus.doc} ViewDef
-Definição do interface
-@author DAC- Denilso
-@since 02/07/2025
+Define a interface de exibição dos dados
+@type function
 @version 1.0
+@author DAC Denilso 
+@since 02/07/2025
+@return object, Objeto de exibição do MVC
 /*/
-//-------------------------------------------------------------------
 Static Function ViewDef()
-Local _oView															As OBJECT
-Local _oModel 		:= ModelDef()										As OBJECT
-Local _oStr1		:= FWFormStruct(2, 'ZZR')							As OBJECT
-Local _cChaveMotivo	:= AllTrim(SuperGetMv('CAOA_NFR11',.F.,"SR"))	  	As CHARACTER
-Local _aRet																As ARRAY
 
-//Local _oStr1	:= FWFormStruct(2, 'ZZR',{|cCampo| AllTrim(cCampo) $ "ZZR_NUM|ZZR_CODCLI|ZZR_LOJCLI|ZZR_NOMCLI|ZZR_CODCLI|ZZR_ESTCLI|ZZR_PRODUT|ZZR_DESPRD"})
-//Local _nOpc 	:= _oModel:GetOperation()							As NUMERIC
+	Local _oView															As OBJECT
+	Local _oModel 		:= ModelDef()										As OBJECT
+	Local _oStr1		:= FWFormStruct(2, 'ZZR')							As OBJECT
+	Local _cChaveMotivo	:= AllTrim(SuperGetMv('CAOA_NFR11',.F.,"SR"))	  	As CHARACTER
+	Local _aRet																As ARRAY
 
-Begin Sequence	
-	// Cria o objeto de View
 	_oView := FWFormView():New()
-	// Define qual o Modelo de dados será utilizado
-	_oView:SetModel(_oModel)
-	//Adiciona no nosso View um controle do tipo FormFields(antiga enchoice)
-	_oView:AddField('Formulario' , _oStr1,'ZZR_MASTER' )
-    //Remove os campos que não irão aparecer	quando da inclusão somente no faturamento
-	//	_oStr1:RemoveField( 'ZZR_CHASSI' )
+		_oView:SetModel(_oModel)
+		_oView:AddField('Formulario' , _oStr1,'ZZR_MASTER' )
 
 	If FWIsInCallStack("U_ZFT031SR")  //QUANDO FOR INCLUSÃO RETIRAR ESTES CAMPOS
-		//_oStr1:RemoveField( 'ZZR_CHASSI' )
 		_oStr1:RemoveField( 'ZZR_VALOR' )
 		_oStr1:RemoveField( 'ZZR_TOTAL' )
 		_oStr1:RemoveField( 'ZZR_OPER' )
 		_oStr1:RemoveField( 'ZZR_TES' )
 		_oStr1:RemoveField( 'ZZR_CONDPG' )
 		_oStr1:RemoveField( 'ZZR_TPFRET' )
-		//_oStr1:RemoveField( 'ZZR_PESO' )
 		_oStr1:RemoveField( 'ZZR_CF' )
 		_oStr1:RemoveField( 'ZZR_USUAPR' )
 		_oStr1:RemoveField( 'ZZR_NOMAPR' )
@@ -229,7 +185,7 @@ Begin Sequence
 		_oStr1:RemoveField( 'ZZR_PEDIDO' )
 		_oStr1:RemoveField( 'ZZR_DTRFIS' ) 
 		_oStr1:RemoveField( 'ZZR_OBSMOV' ) 
-		//Constar mas não alterar
+
 		_oStr1:SetProperty('ZZR_PRODUT'	,MVC_VIEW_CANCHANGE,.F.)
 		_oStr1:SetProperty('ZZR_FABMOD'	,MVC_VIEW_CANCHANGE,.F.)
 	Else  //CASO NÃO FOR INCLUSÃO DESABILITAR ESTES CAMPOS 
@@ -248,25 +204,17 @@ Begin Sequence
 		_oStr1:SetProperty('ZZR_CC'		,MVC_VIEW_CANCHANGE,.F.)
 
 		_aRet := FWGetSX5( _cChaveMotivo, ZZR->ZZR_MOTIVO )  
-		//If Len(_aRet) > 0   //Localizou no _aRet[3] consta os campos a descrição é no aret[3,4]
-		//	_oModel:SetValue("ZZR_DESMOT",SubsTr(_aRet[1,4],1,TamSX3("ZZR_DESMOT")[1]) )  //Nome do Usuario
-		//Endif
 	Endif 
- 	// Criar um "box" horizontal para receber algum elemento da view
+
 	_oView:CreateHorizontalBox( 'PAI', 100)
-	// Relaciona o ID da View com o "box" para exibicao
+
 	_oView:SetOwnerView('Formulario','PAI')
 	_oView:EnableTitleView('Formulario' , 'Solicitação de Remessa de Veículos' )	
 	_oView:SetViewProperty('Formulario' , 'SETCOLUMNSEPARATOR', {10})
 
-    //_oView:addUserButton("Gerar Nota Remessa ",   "MAGIC_BMP", {|_oView| U_ZFT031NR(_oView)}, /*cToolTip*/, /*nShortCut*/, {MODEL_OPERATION_UPDATE},  /*lShowBar*/) 
-
-	//oView:SetViewCanActivate( QCP1VLD(oModel))
-	//Força o fechamento da janela na confirmação
 	_oView:SetCloseOnOk({||.T.})
 	_oView:EnableControlBar(.T.)
 	_oView:SetProgressBar(.T.)	
-End Begin	
 Return _oView
 
 
@@ -2284,5 +2232,9 @@ Endif
 
 Return _lRet
 
+Static Function fFechaTela()
 
+	RollBackSX8()
+
+Return(.T.)
 
