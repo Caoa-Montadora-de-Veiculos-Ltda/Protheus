@@ -120,7 +120,7 @@ Static Function ModelDef()
 	_oStr1:SetProperty("ZZR_OBS" 	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
 	_oStr1:SetProperty("ZZR_TRANSP" , MODEL_FIELD_VALID, {|x| fValidPre(x) } )
 	_oStr1:SetProperty("ZZR_CC" 	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
-    _oStr1:SetProperty('ZZR_NUM'    , MODEL_FIELD_INIT , {|| GetSXENum("ZZR", "ZZR_NUM")})
+    _oStr1:SetProperty('ZZR_NUM'    , MODEL_FIELD_INIT , {|| fNextNum()})
 
 	_oModel:addFields('ZZR_MASTER', /*cOwner*/ , _oStr1 ) ///*{|_oModel|zFuncao(_oModel)},,*/
 
@@ -2235,6 +2235,38 @@ Return _lRet
 Static Function fFechaTela()
 
 	RollBackSX8()
+
+Return(.T.)
+
+Static Function fNextNum()
+
+	Local cNextNum := GetSXENum("ZZR", "ZZR_NUM")
+
+	While fPesqNum(cNextNum)
+		ConfirmSx8()
+		cNextNum := GetSXENum("ZZR", "ZZR_NUM")
+	End
+
+Return(cNextNum)
+
+Static Function fPesqNum(cNum)
+
+	Local _cAliasPesq := GetNextAlias()	As CHARACTER
+
+	BeginSql Alias _cAliasPesq
+		SELECT 	
+			ZZR.ZZR_NUM
+		FROM
+			%Table:ZZR% ZZR
+		WHERE
+				ZZR.%notDel% 
+			AND ZZR.ZZR_FILIAL 	= %xFilial:ZZR%
+			AND ZZR.ZZR_NUM		= %Exp:cNum%
+	EndSql
+
+	if (_cAliasPesq)->(Eof())
+		Return(.F.)
+	Endif 
 
 Return(.T.)
 
