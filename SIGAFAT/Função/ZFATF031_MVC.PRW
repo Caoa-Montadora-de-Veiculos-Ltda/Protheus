@@ -120,7 +120,7 @@ Static Function ModelDef()
 	_oStr1:SetProperty("ZZR_OBS" 	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
 	_oStr1:SetProperty("ZZR_TRANSP" , MODEL_FIELD_VALID, {|x| fValidPre(x) } )
 	_oStr1:SetProperty("ZZR_CC" 	, MODEL_FIELD_VALID, {|x| fValidPre(x) } )
-    _oStr1:SetProperty('ZZR_NUM'    , MODEL_FIELD_INIT , {|| GetSXENum("ZZR", "ZZR_NUM")})
+    _oStr1:SetProperty('ZZR_NUM'    , MODEL_FIELD_INIT , {|| fNextNum()})
 
 	_oModel:addFields('ZZR_MASTER', /*cOwner*/ , _oStr1 ) ///*{|_oModel|zFuncao(_oModel)},,*/
 
@@ -2237,4 +2237,18 @@ Static Function fFechaTela()
 	RollBackSX8()
 
 Return(.T.)
+
+Static Function fNextNum()
+
+	Local cFilZZR  := FwxFilial("ZZR")
+	Local cNextNum := GetSXENum("ZZR", "ZZR_NUM")
+
+	ZZR->(DBSetOrder(1))
+
+	While ZZR->(MsSeek(cFilZZR + cNextNum))
+			ConfirmSx8()
+			cNextNum := GetSXENum("ZZR", "ZZR_NUM")
+	End
+
+Return(cNextNum)
 
