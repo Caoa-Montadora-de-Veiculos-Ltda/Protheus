@@ -2240,15 +2240,33 @@ Return(.T.)
 
 Static Function fNextNum()
 
-	Local cFilZZR  := FwxFilial("ZZR")
 	Local cNextNum := GetSXENum("ZZR", "ZZR_NUM")
 
-	ZZR->(DBSetOrder(1))
-
-	While ZZR->(MsSeek(cFilZZR + cNextNum))
-			ConfirmSx8()
-			cNextNum := GetSXENum("ZZR", "ZZR_NUM")
+	While fPesqNum(cNextNum)
+		ConfirmSx8()
+		cNextNum := GetSXENum("ZZR", "ZZR_NUM")
 	End
 
 Return(cNextNum)
+
+Static Function fPesqNum(cNum)
+
+	Local _cAliasPesq := GetNextAlias()	As CHARACTER
+
+	BeginSql Alias _cAliasPesq
+		SELECT 	
+			ZZR.ZZR_NUM
+		FROM
+			%Table:ZZR% ZZR
+		WHERE
+				ZZR.%notDel% 
+			AND ZZR.ZZR_FILIAL 	= %xFilial:ZZR%
+			AND ZZR.ZZR_NUM		= %Exp:cNum%
+	EndSql
+
+	if (_cAliasPesq)->(Eof())
+		Return(.F.)
+	Endif 
+
+Return(.T.)
 
