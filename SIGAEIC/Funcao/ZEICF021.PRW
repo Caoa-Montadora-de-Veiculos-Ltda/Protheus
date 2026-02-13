@@ -330,7 +330,7 @@ Static Function Val1Dados()
 			EndIf
 
 			if cTipo == "7" .or. ( cTipo == "1" .and. !empty( (cAliasW3)->W5_PGI_NUM ) )
-				nQtdSaldo := (cAliasW3)->W5_SALDO_Q
+				nQtdSaldo := (cAliasW3)->W5_SALDO
 				aadd( aSaldos, {;
 									cProduto                        ,;
 									aTotal[2]                       ,;
@@ -342,7 +342,7 @@ Static Function Val1Dados()
 								};
 				)
 			Else
-				nQtdSaldo := (cAliasW3)->W3_SALDO_Q
+				nQtdSaldo := (cAliasW3)->W3_SALDO
 				aadd( aSaldos, {;
 									cProduto                        ,;
 									aTotal[1]                       ,;
@@ -434,7 +434,6 @@ cQuery += eol +  " 		AND	SW5.W5_COD_I   = SW3.W3_COD_I "
 cQuery += eol +  " 		AND	SW5.W5_POSICAO = SW3.W3_POSICAO " 
 cQuery += eol +  " 		AND	SW5.D_E_L_E_T_ = ' ' " 
 cQuery += eol +  " 		AND SW5.W5_SALDO_Q > 0 "
-
 cQuery += eol +  "LEFT OUTER JOIN " + cTabEW5 + " EW5 " 
 cQuery += eol +  "		ON	EW5.EW5_FILIAL  = '" + cFilEW5 + "' "  
 cQuery += eol +  "		AND	EW5.EW5_PO_NUM  = SW3.W3_PO_NUM "
@@ -1289,6 +1288,51 @@ Static Function ProcessaSaldo(aTargetItem, aSourceSaldo, cTipo)
 
     aTargetItem[19] := .T.             // Marcado como processado
 Return Nil
+
+/*/{Protheus.doc} QtdEW5
+Soma a EW5 para um determinado PO, Produto, SI e Posicao
+@type function
+@author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
+@since 20/12/2018
+@version 1.00
+@param cPO     , character, Numero do PO
+@param cProduto, character, Codigo do Produto
+@param cSI     , character, Numero do SI
+@param cPosicao, character, Posicao do Item no PO
+@history 09/01/2025, Luiz Alves Felizardo, Corrigido método da pesquisa para melhorar desempenho
+@return numeric , Quantidade total na EW5
+/*/
+Static Function QtdEW5(cPO, cProduto, cSI, cPosicao)
+
+	Local cQ        := ""
+	Local aArea     := {GetArea()}
+	Local cAliasTrb := GetNextAlias()
+	Local nRet      := 0
+
+	cQ := " SELECT "
+	cQ += "    SUM(EW5.EW5_QTDE) EW5_QTDE "
+	cQ += " FROM "
+	cQ += "    " + RetSQLName("EW5") + " EW5 "
+	cQ += " WHERE "
+	cQ += "        EW5.EW5_FILIAL = '" + xFilial("EW5") + "' "
+	cQ += "    AND EW5.EW5_PO_NUM = '" + cPO            + "' "
+	cQ += "    AND EW5.EW5_COD_I  = '" + cProduto       + "' "
+	cQ += "    AND EW5.EW5_SI_NUM = '" + cSI            + "' "
+	cQ += "    AND EW5.EW5_POSICA = '" + cPosicao       + "' "
+	cQ += "    AND EW5.D_E_L_E_T_ = ' ' "
+	cQ := ChangeQuery(cQ)
+
+	MPSysOpenQuery(cQ, cAliasTrb)
+
+	If (cAliasTrb)->(!Eof())
+		nRet := (cAliasTrb)->EW5_QTDE
+	EndIf
+
+	(cAliasTrb)->(DBCloseArea())
+
+	aEval(aArea,{|x| RestArea(x)})
+
+Return(nRet)
 
 /*
 Layout == 1
