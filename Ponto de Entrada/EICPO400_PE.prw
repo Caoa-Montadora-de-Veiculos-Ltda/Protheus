@@ -2,6 +2,9 @@
 #include 'parmtype.ch'
 
 user function EICPO400 ()
+Local _cQuery   := ' '
+Local cAliasBO  := GetNextAlias()
+Local _aArea    := GetArea()
 
 	Do Case 
 
@@ -68,9 +71,26 @@ user function EICPO400 ()
 			
 			EndIf
 			
+			_cQuery := "SELECT A5_PRODUTO PRODUTO FROM "+RetSqlName("SA5") + " A5" 
+			_cQuery += "   WHERE A5_FORNECE    = '" + MFORN         + "'" 
+			_cQuery += "		AND A5_LOJA    = '" + MLOJA       + "'" 
+			_cQuery += "		AND A5_PRODUTO = '" + SW1->W1_COD_I + "'" 
+			_cQuery += " 		AND A5_MSBLQL  = '2' "
+			_cQuery += " 		AND ROWNUM     =  1  "
+
+			dbUseArea( .T., "TOPCONN", TcGenQry( ,, _cQuery ), cAliasBO, .T., .T. )
+
+        	(cAliasBO)->(DbGoTop())
+
+			IF (cAliasBO)->(!EOF())
+				RecLock("SW3",.F.)
+				SW3->W3_PART_N := cAliasBO->PRODUTO
+				SW3->(MsUnlock())
+			EndIf
 			
 	EndCase
 	
+RestArea(_aArea)	
 	
 return nil
 
