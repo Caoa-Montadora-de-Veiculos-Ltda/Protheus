@@ -15,21 +15,31 @@ Obs......:
 
 User Function SduLogin()
 
-Local cUsrLogin := ""
-Local cAutoriz  := ""
+Local cUsrLogin := RetCodUsr()
+Local cAutoriz  := "000000*000095*000356*001997" //administrador / evandro.mariano / antonio.poliveira / victor.gmatos
 Local lUserAut  := .F.
-Local lAdmin    := .F.
-Local cQry01	:= ""
-Local cTabSql   := ""
+Local lAdmin    := FwIsAdmin(RetCodUsr())
+//Local cQry01	:= ""
+//Local cTabSql   := GetNextAlias()
 //Local _cBancoD  := AllTrim(SuperGetMV( "CMV_CFG001" ,,"U_U_CXZLUY_PR"))        // Cintia - Banco de Dados era abdhdu_prot
 
-cUsrLogin   := RetCodUsr()
-cAutoriz    := "000000*000095*000009*000356*000390" //"evandro.mariano; fabio.giacomozzi; antonio.poliveira"
-lUserAut    := .F.
-lAdmin      := FwIsAdmin(RetCodUsr())
-cTabSql     := GetNextAlias()
+If lAdmin
+    If "_PRD" $ AllTrim(GetEnvServer())
+        If cUsrLogin $ cAutoriz
+            lUserAut := .T.
+        Else
+            ApMsgInfo( "Bloqueado o acesso ao APSDU em Produção" , "[ SDULOGIN_PE ] - Finalizado" )
+            lUserAut := .F.
+        EndIf
+    Else
+        lUserAut := .T. //ambientes de HML/DES/TST/PRJ
+    EndIf
+Else
+    ApMsgInfo( "Necessário pertencer ao Grupo 000000 Administradores" , "[ SDULOGIN_PE ] - Finalizado" )
+    lUserAut := .F.    
+EndIf
 
-
+/*
 If lAdmin
     If "_PRD" $ AllTrim(GetEnvServer()) .OR. AllTrim(GetEnvServer()) == "PRIME"
 
@@ -89,5 +99,6 @@ Else
   ApMsgInfo( "Você precisa pertencer ao Grupo de Administradores - 000000 " , "[ SDULOGIN_PE ] - Finalizado" )
   lUserAut := .F.
 EndIf
+*/
 
 Return(lUserAut)
