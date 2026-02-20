@@ -408,7 +408,7 @@ Begin Sequence
         cQrySugMes += "                    ON VS3.VS3_FILIAL = VS1.VS1_FILIAL "												+ CRLF
         cQrySugMes += "                    AND VS3.VS3_NUMORC = VS1.VS1_NUMORC "											+ CRLF
         cQrySugMes += "                    AND VS3.D_E_L_E_T_ = ' ' "														+ CRLF
-        cQrySugMes += "                LEFT JOIN " + RetSqlName('SA1') + " SA1 "											+ CRLF
+        cQrySugMes += "                INNER JOIN " + RetSqlName('SA1') + " SA1 "											+ CRLF
         cQrySugMes += "                    ON SA1.A1_FILIAL = '" + FwXFilial("SA1") + "' "   								+ CRLF
         cQrySugMes += "                    AND SA1.A1_COD = VS1.VS1_CLIFAT "												+ CRLF
         cQrySugMes += "                    AND SA1.A1_LOJA = VS1.VS1_LOJA "													+ CRLF
@@ -437,7 +437,7 @@ Begin Sequence
         cQrySugMes += "                    AND VS1.VS1_XTPPED NOT IN (" + cTpPedidos + ") "									+ CRLF
         cQrySugMes += "                    AND VS1.VS1_STATUS NOT IN  (" + cStatus + ") "									+ CRLF
         cQrySugMes += "                    AND VS1.D_E_L_E_T_ = ' ' "														+ CRLF
-        cQrySugMes += "                LEFT JOIN " + RetSqlName('SA1') + " SA1 "											+ CRLF
+        cQrySugMes += "                INNER JOIN " + RetSqlName('SA1') + " SA1 "											+ CRLF
         cQrySugMes += "                    ON SA1.A1_FILIAL = '" + FwXFilial("SA1") + "' "   								+ CRLF
         cQrySugMes += "                    AND SA1.A1_COD = VS1.VS1_CLIFAT "												+ CRLF
         cQrySugMes += "                    AND SA1.A1_LOJA = VS1.VS1_LOJA "													+ CRLF
@@ -611,7 +611,7 @@ Begin Sequence
 	cQrySug += "                ON VS3.VS3_FILIAL = VS1.VS1_FILIAL " 											+ CRLF
 	cQrySug += "                AND VS3.VS3_NUMORC = VS1.VS1_NUMORC "											+ CRLF
 	cQrySug += "                AND VS3.D_E_L_E_T_ = ' ' "														+ CRLF
-	cQrySug += "            LEFT JOIN " + RetSqlName('SA1') + " SA1 "											+ CRLF
+	cQrySug += "            INNER JOIN " + RetSqlName('SA1') + " SA1 "											+ CRLF
 	cQrySug += "                ON SA1.A1_FILIAL = '" + FwXFilial("SA1") + "' "   								+ CRLF
 	cQrySug += "                AND SA1.A1_COD = VS1.VS1_CLIFAT "												+ CRLF
 	cQrySug += "                AND SA1.A1_LOJA = VS1.VS1_LOJA "												+ CRLF
@@ -640,7 +640,7 @@ Begin Sequence
 	cQrySug += "               AND VS1.VS1_XTPPED NOT IN (" + cTpPedidos + ") "									+ CRLF
 	cQrySug += "               AND VS1.VS1_STATUS <> " + cStatus + " "											+ CRLF
 	cQrySug += "               AND VS1.D_E_L_E_T_ = ' ' "														+ CRLF
-	cQrySug += "            LEFT JOIN " + RetSqlName('SA1') + " SA1 "											+ CRLF
+	cQrySug += "            INNER JOIN " + RetSqlName('SA1') + " SA1 "											+ CRLF
 	cQrySug += "                ON SA1.A1_FILIAL = '" + FwXFilial("SA1") + "' "									+ CRLF
 	cQrySug += "               AND SA1.A1_COD = VS1.VS1_CLIFAT "												+ CRLF
 	cQrySug += "               AND SA1.A1_LOJA = VS1.VS1_LOJA "													+ CRLF
