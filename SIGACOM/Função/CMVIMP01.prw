@@ -86,6 +86,7 @@ User Function CMVIMP01()    // U_CMVIMP01()
 	aadd(aOpcoes,"Cadastro Produto x Fornecedor SA5")                      //22 SA5	 
 	aadd(aOpcoes,"Inventário SB7")                      				   //23 SB7
 	aadd(aOpcoes,"Custo Standart SB1 (B1_CUSTD)")          				   //24 SB1 (B1_CUSTD)
+	aadd(aOpcoes,"Cadastro Produto x Cliente SA7")                         //25 SA7	 	
 	
 	DEFINE MSDIALOG oDlg3 TITLE "Importação de Cadastros CAOA" FROM 000, 000  TO 480, 400 COLORS 0, 16777215 PIXEL
 	oRadMenu1:= tRadMenu():New(20,06,aOpcoes,{|u|if(PCount()>0,nRadMenu1:=u,nRadMenu1)}, oDlg3,,,,,,,,159,130,,,,.T.)
@@ -189,7 +190,8 @@ Static Function ImpCad
 									{'W2',{"SW2","SW3"} }  ,;   							//21 SW2/SW3
 									{'A5',{"SA5"} } ,;   									//22 SA5	
 									{'B7',{"SB7"} } ,;   									//23 SB7	
-									{'B1',{"SB1"} } }   									//24 SB1
+									{'B1',{"SB1"} } ,;   									//24 SB1
+									{'A7',{"SA7"} } }   									//25 SA7									
 	
 	Private lGrid	:= GetMv("CMV_IMP01F",,.F.) .And. nRadMenu1 <> 8			// Uso de grid de Processamento
 
@@ -402,7 +404,7 @@ Static Function ImpCad
 			ELSEIF ( SX3->X3_CONTEXT == "V" ) .And. !(AllTrim( SX3->X3_CAMPO ) $ "B1_VM_I|B1_VM_GI|B1_VM_P"	)//Incluída validação por conta do EIC
 				MsgAlert('Campo marcado na tabela como visual (X3_CONTEXT) :'+aTipoImp[nI]+' !!')
 				Return
-			ElseIf cTipo $ 'C1/C7/G1/C3/A5/' .OR. SUBSTR(cTipo,1,1) = "V"
+			ElseIf cTipo $ 'C1/C7/G1/C3/A5/A7/' .OR. SUBSTR(cTipo,1,1) = "V"
 				aAdd( aStru , { aTipoImp[nI] , SX3->X3_TIPO , SX3->X3_TAMANHO , SX3->X3_DECIMAL } )
 			ENDIF
 		Next nI
@@ -438,7 +440,7 @@ Static Function ImpCad
 		aTipoImpd  := Separa(cLinhad,";",.T.)
 		cTipod     := SUBSTR(aTipoImpd[1],1,2)
 
-		IF !(cTIPOd $('N3/C6/W3/A5'))
+		IF !(cTIPOd $('N3/C6/W3/A5/A7'))
 			MsgAlert('Não é possivel importar a tabela: '+cTipod+ '  !!')
 			Return
 		ENDIF
@@ -521,7 +523,7 @@ Static Function ImpCad
 	cHoraAux	:= Time()
 
 	// Detalhe - Montagem de Arquivo de Trabalho
-	If nRadMenu1 == 8 .Or. nRadMenu1 == 11 .Or. nRadMenu1 == 14 .Or. nRadMenu1 == 10  .Or. nRadMenu1 == 2 .or. nRadMenu1 == 17 /*.or. nRadMenu1 == 18*/ .or. nRadMenu1 == 21  .or. nRadMenu1 == 22
+	If nRadMenu1 == 8 .Or. nRadMenu1 == 11 .Or. nRadMenu1 == 14 .Or. nRadMenu1 == 10  .Or. nRadMenu1 == 2 .or. nRadMenu1 == 17 /*.or. nRadMenu1 == 18*/ .or. nRadMenu1 == 21 .or. nRadMenu1 == 22 .or. nRadMenu1 == 25
 	
 		cArqTRB := Criatrab(aStru,.T.)
 		//MsgStop("cArqTRB "+cArqTRB)
@@ -555,11 +557,13 @@ Static Function ImpCad
 			cIndTrb	:= IIF( TRB1->( FieldPos( "W3_FILIAL" ) ) > 0,"W3_FILIAL+","")+"W3_PO_NUM"
 		ElseIf nRadMenu1 == 22
 			cIndTrb	:= IIF( TRB1->( FieldPos( "A5_FILIAL" ) ) > 0,"A5_FILIAL+","")+"A5_PRODUTO+A5_FORNECE+A5_LOJA"
+		ElseIf nRadMenu1 == 25
+			cIndTrb	:= IIF( TRB1->( FieldPos( "A7_FILIAL" ) ) > 0,"A7_FILIAL+","")+"A7_PRODUTO+A7_CLIENTE+A7_LOJA"
 		EndIf
 
 		IndRegua( "TRB1", cArqTrb , cIndTrb , , , "Criando Índice ...")
 
-		If nRadMenu1 == 14 .Or. nRadMenu1 == 10 .Or. nRadMenu1 == 2 .or. nRadMenu1 == 17 .or. nRadMenu1 == 18 .or. nRadMenu1 == 22 
+		If nRadMenu1 == 14 .Or. nRadMenu1 == 10 .Or. nRadMenu1 == 2 .or. nRadMenu1 == 17 .or. nRadMenu1 == 18 .or. nRadMenu1 == 22 .or. nRadMenu1 == 25 
 			cArqd	:= cArq
 		EndIf
 
@@ -888,6 +892,16 @@ Static Function ImpCad
 				lVldReg := .T.
 			EndIf
 		EndIf
+	ElseIf nRadMenu1 == 25 // SA7- Amarracao Produto x Cliente
+		cCpoCab		:= "A7_FILIAL/A7_CLIENTE/A7_LOJA/A7_PRODUTO/"
+		nPosCod		:= aScan(aTipoImp,{|x| alltrim(x) == "A7_PRODUTO"})
+		nPosChv1	:= aScan(aTipoImp,{|x| alltrim(x) == "A7_PRODUTO"})
+		If nPosChv1 > 0
+			(aTabExclui[nRadMenu1][2][1])->( dbSetOrder(2) )
+			If (aTabExclui[nRadMenu1][2][1])->( dbSeek( xFilial((aTabExclui[nRadMenu1][2][1])) ) )
+				lVldReg := .T.
+			EndIf
+		EndIf
 	EndIf
 
 	cCpoCod	:= ""
@@ -1011,9 +1025,9 @@ Static Function ImpCad
 						TMPLOG->STATUS	:= "Erro"
 						TMPLOG->ERRO	:= "Falha em travar registro"
 					EndIf
-				Else
-					TMPLOG->STATUS	:= "Sucesso"
-					TMPLOG->ERRO	:= "Cadastro Existente"
+				////Else
+				//	TMPLOG->STATUS	:= "Sucesso"
+				//	TMPLOG->ERRO	:= "Cadastro Existente"
 				EndIf
 			ElseIf nRadMenu1 == 24
 				TMPLOG->STATUS	:= "Erro"
@@ -1236,13 +1250,13 @@ Static Function ImpCad
 							EndIf
 						ElSeIf !Empty( aDados[nCampos] )
 
-							If Upper(aCampos[nCampos]) $ "A3_COD/B1_COD/B1_LOCPAD/D3_COD/D3_LOCALIZ/D3_LOTECTL/N1_CBASE/N1_ITEM/C1_NUM/C5_NUM/C7_NUM/A1_COD/G1_COD/C3_NUM/B5_COD/Z9_ZCLIENT/W0__NUM/W2_PO_NUM/VRJ_PEDIDO/VV1_CHAINT/W3_PO_NUM/A5_PRODUTO/"
+							If Upper(aCampos[nCampos]) $ "A3_COD/B1_COD/B1_LOCPAD/D3_COD/D3_LOCALIZ/D3_LOTECTL/N1_CBASE/N1_ITEM/C1_NUM/C5_NUM/C7_NUM/A1_COD/G1_COD/C3_NUM/B5_COD/Z9_ZCLIENT/W0__NUM/W2_PO_NUM/VRJ_PEDIDO/VV1_CHAINT/W3_PO_NUM/A5_PRODUTO/A7_PRODUTO/"
 								xValor	:= Stuff( Space( TamSX3(Upper(aCampos[nCampos]))[1] ) , 1 , Len(aDados[nCampos]) , aDados[nCampos] )
 								If Upper(aCampos[nCampos]) == "G1_FIXVAR" .And. xValor == "F"
 									xValor := "V"
 								EndIf 
 								aAdd(aExecAuto ,{Upper(aCampos[nCampos]), 	xValor	, IIF(Upper(aCampos[nCampos]) == "B1_LOCPAD", ".T." , Nil ) })
-								If Upper(aCampos[nCampos]) $ "N1_CBASE/C1_NUM/C5_NUM/C7_NUM/A1_COD/G1_COD/C3_NUM/VV1_CHAINT/W2_PO_NUM/W3_PO_NUM/A5_PRODUTO/"
+								If Upper(aCampos[nCampos]) $ "N1_CBASE/C1_NUM/C5_NUM/C7_NUM/A1_COD/G1_COD/C3_NUM/VV1_CHAINT/W2_PO_NUM/W3_PO_NUM/A5_PRODUTO/A7_PRODUTO/"
 									cBemN1  := xValor
 								ElseIf Upper(aCampos[nCampos]) $ "N1_ITEM/"
 									cItemN1 := xValor
@@ -1266,7 +1280,7 @@ Static Function ImpCad
 
 			lCodBase	:= .T.
 
-			If nRadMenu1 == 8 .Or. nRadMenu1 == 11 .Or. nRadMenu1 == 14 .Or. nRadMenu1 == 10  .Or. nRadMenu1 == 2 .Or. nRadMenu1 == 17 /*.Or. nRadMenu1 == 18*/ .Or. nRadMenu1 == 21 .or. nRadMenu1 == 22
+			If nRadMenu1 == 8 .Or. nRadMenu1 == 11 .Or. nRadMenu1 == 14 .Or. nRadMenu1 == 10  .Or. nRadMenu1 == 2 .Or. nRadMenu1 == 17 /*.Or. nRadMenu1 == 18*/ .Or. nRadMenu1 == 21 .or. nRadMenu1 == 22 .or. nRadMenu1 == 25
 
 				If nRadMenu1 == 8
 					cChave	:= "TRB1->("+IIF( TRB1->( FieldPos( "N3_FILIAL" ) ) > 0,"N3_FILIAL+","")+"N3_CBASE+N3_ITEM)"
@@ -1324,6 +1338,11 @@ Static Function ImpCad
 					//cFilChv	:= IIF( TRB1->( FieldPos( "A5_FILIAL" ) ) > 0,cFilAnt,"") + cBemN1
 					cChave	:= "TRB1->("+IIF( TRB1->( FieldPos( "A5_FILIAL" ) ) > 0,"A5_FILIAL+","")+"A5_PRODUTO)"
 					cFilChv	:= IIF( TRB1->( FieldPos( "A5_FILIAL" ) ) > 0,xFilial("SA5"),"") + cBemN1
+				ElseIf nRadMenu1 == 25
+					//cChave	:= "TRB1->("+IIF( TRB1->( FieldPos( "A5_FILIAL" ) ) > 0,"A5_FILIAL+","")+"A5_PRODUTO+A5_FORNECE)"
+					//cFilChv	:= IIF( TRB1->( FieldPos( "A5_FILIAL" ) ) > 0,cFilAnt,"") + cBemN1
+					cChave	:= "TRB1->("+IIF( TRB1->( FieldPos( "A7_FILIAL" ) ) > 0,"A7_FILIAL+","")+"A7_PRODUTO)"
+					cFilChv	:= IIF( TRB1->( FieldPos( "A7_FILIAL" ) ) > 0,xFilial("SA7"),"") + cBemN1				
 				Else
 					cChave	:= ""
 					cFilChv	:= ""
@@ -1346,7 +1365,7 @@ Static Function ImpCad
 						aExecAutol	:= {}
 						TRB1->( dbSkip() )
 					EndDo
-                //EndIF
+                //EndIf
 /*
 				If nRadMenu1 == 8
 
@@ -2646,8 +2665,11 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 			SB8->(msUnlock())
 		EndIf
 
-
 		MSExecAuto({|x,y| MATA270(x,y)},aExecAuto,3) // SB7 Inventário
+
+	ElseIf nOpc == 25
+		
+		cErro := ImportMVC( "MATA700","MdFieldSA7",aExecAuto,"SA7","MdGridSA7",aExecAutod )  // MATA700 MVC SA7
 
 	Endif
 

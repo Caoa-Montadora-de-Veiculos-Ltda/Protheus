@@ -212,6 +212,7 @@ Static Function  ReportPrint(oReport)
 	Local cCodNatur		:= ""
 	Local cCodChassi	:= ""
 	Local nVlCom		:= 0
+    Local nValISS       := 0
 
     //Monta Tmp
     ZTmpRadio1()
@@ -376,6 +377,11 @@ Static Function  ReportPrint(oReport)
                     //--Posiciono no primeiro registro lógico porque mesmo que existam parcelas a natureza ira se repetir nos demais registros
                     //SE2->( DbGoTop() )
                     cCodNatur := SE2->E2_NATUREZ
+                    IF SE2->E2_TIPO = 'ISS'
+                        nValISS   := SE2->E2_VALOR
+                    ELSE
+                        nValISS := 0
+                    ENDIF
                 EndIf 
                 
             Else
@@ -532,8 +538,8 @@ Static Function  ReportPrint(oReport)
          oSection:Cell( "D1_ALIQISS"):SetValue( (cAliasTMP)->D1_ALIQISS                                                                                     ) //--Aliq. Iss
          oSection:Cell( "D1_ABATISS"):SetValue( (cAliasTMP)->D1_ABATISS                                                                                     ) //--Iss Serviços
          oSection:Cell( "D1_ABATMAT"):SetValue( (cAliasTMP)->D1_ABATMAT                                                                                     ) //--Iss Materiais
-         oSection:Cell( "D1_VALISS" ):SetValue( (cAliasTMP)->D1_VALISS                                                                                      ) //--Valor Iss
-         oSection:Cell( "E2_ISS"    ):SetValue( (cAliasTMP)->E2_VALOR                                                                                         ) //--ISS
+//         oSection:Cell( "D1_VALISS" ):SetValue( (cAliasTMP)->D1_VALISS                                                                                      ) //--Valor Iss
+         oSection:Cell( "E2_VALOR"  ):SetValue( nValISS                                                                                                     ) //--ISS
          oSection:Cell( "D1_AVLINSS"):SetValue( (cAliasTMP)->D1_AVLINSS                                                                                     ) //--Inss Serviços
          oSection:Cell( "FT_BASECSL"):SetValue( (cAliasTMP)->FT_BASECSL                                                                                     ) //--Base Csll
          oSection:Cell( "FT_ALIQCSL"):SetValue( (cAliasTMP)->FT_ALIQCSL                                                                                     ) //--Aliq. Csll
@@ -602,8 +608,7 @@ Static Function ZTmpRadio1()
     cQuery += "                 ROUND(((SD1.D1_TOTAL / SF1.F1_DESCONT) * SF1.F1_DESCONT),2)" + CRLF
     cQuery += "             WHEN SF1.F1_DESCONT = 0 THEN " + CRLF
     cQuery += "                 SF1.F1_DESCONT "           + CRLF
-    cQuery += "         END AS F1_DESCONT , CTT_XTPROC, "  + CRLF
-    cQuery += "         SE2.E2_TIPO, SE2.E2_VALOR , "      + CRLF
+    cQuery += "         END AS F1_DESCONT , CTT.CTT_XTPROC, "  + CRLF
     cQuery += "         SFT.FT_CLASFIS, SFT.FT_BASERET, SFT.FT_ICMSRET, SD1.D1_DESCZFP, SD1.D1_DESCZFC," + CRLF
     cQuery += "         SF1.F1_UFORITR, SF1.F1_MUORITR, SF1.F1_UFDESTR, SF1.F1_MUDESTR, " + CRLF
 	cQuery += "         SFT.FT_BASEICM, SFT.FT_ALIQICM, SFT.FT_VALICM , SFT.FT_BRETPIS, SFT.FT_ARETPIS, SFT.FT_VRETPIS, SFT.FT_BRETCOF, SFT.FT_ARETCOF, SFT.FT_VRETCOF, " + CRLF
@@ -634,14 +639,14 @@ Static Function ZTmpRadio1()
 	cQuery += " 	AND SF1.F1_FORNECE = SD1.D1_FORNECE " 																			+ CRLF
 	cQuery += " 	AND SF1.F1_LOJA    = SD1.D1_LOJA " 																				+ CRLF
 	cQuery += " 	AND SF1.D_E_L_E_T_ = ' ' " 																						+ CRLF	
-	cQuery += " INNER JOIN " + RetSQLName('SE2') + " SE2 "                                                                          + CRLF
-	cQuery += " 	ON Substr(SE2.E2_FILIAL,1,6) = Substr(D1.D1_FILIAL,1,6) "                                                       + CRLF
-	cQuery += " 	AND SE2.E2_NUM               = D1.D1_DOC                "                                                       + CRLF
-	cQuery += " 	AND SE2.E2_TIPO              = 'ISS'                    "                                                       + CRLF
-	cQuery += " 	AND SE2.D_E_L_E_T_           = ' '                      "                                                       + CRLF
-	cQuery += " INNER JOIN CTT" + RetSQLName('CTT') + " SE2 "                                                                       + CRLF
-	cQuery += " 	ON Substr(E2.E2_FILIAL,1,6) = Substr(D1.D1_FILIAL,1,6)  "                                                       + CRLF
-	cQuery += " 	AND CTT.CTT_CUSTO            = D1.D1_CC                 "                                                       + CRLF            
+	//cQuery += " INNER JOIN " + RetSQLName('SE2') + " SE2 "                                                                          + CRLF
+	//cQuery += " 	ON Substr(SE2.E2_FILIAL,1,6) = Substr(D1.D1_FILIAL,1,6) "                                                       + CRLF
+	//cQuery += " 	AND SE2.E2_NUM               = D1.D1_DOC                "                                                       + CRLF
+	//cQuery += " 	AND SE2.E2_TIPO              = 'ISS'                    "                                                       + CRLF
+	//cQuery += " 	AND SE2.D_E_L_E_T_           = ' '                      "                                                       + CRLF
+	cQuery += " LEFT JOIN " + RetSQLName("CTT") + " CTT "                                                                       + CRLF
+	cQuery += " 	ON Substr(CTT.CTT_FILIAL,1,6) = Substr(SD1.D1_FILIAL,1,6)  "                                                       + CRLF
+	cQuery += " 	AND CTT.CTT_CUSTO            = SD1.D1_CC                 "                                                       + CRLF            
 	cQuery += " 	AND CTT.D_E_L_E_T_          = ' '                       "                                                       + CRLF
 	cQuery += " LEFT JOIN " + RetSQLName("SB1") + " SB1  " 																		    + CRLF
 	cQuery += " 	ON  SB1.B1_FILIAL  = '" + FWxFilial('SB1') + "'  "															    + CRLF
@@ -748,7 +753,7 @@ Static Function ZTmpRadio1()
     cQuery += "                 WHEN SF1.F1_DESCONT = 0 THEN "  + CRLF
     cQuery += "                     SF1.F1_DESCONT "  + CRLF
     cQuery += "             END,  "  + CRLF
-    cQuery += "             SE2.E2_TIPO , SE2.E2_VALOR , CTT_XTPROC , " + CRLF
+    cQuery += "             CTT.CTT_XTPROC , "        + CRLF
     cQuery += "             SF3.F3_OUTRIPI, SF3.F3_ISENIPI, SF3.F3_OUTRICM, SF3.F3_ISENICM, "
     cQuery += "             SFT.FT_CLASFIS, SFT.FT_BASERET, SFT.FT_ICMSRET, SFT.FT_VRETPIS, SFT.FT_BRETCOF, SFT.FT_CHVNFE , SFT.FT_FORMUL , SFT.FT_MVALPIS , " + CRLF
 	cQuery += "             SFT.FT_BASEICM, SFT.FT_ALIQICM, SFT.FT_VALICM , SFT.FT_BRETPIS, SFT.FT_ARETPIS, SFT.FT_ARETCOF, SFT.FT_VRETCOF, SFT.FT_DESCONT , " + CRLF
@@ -763,7 +768,7 @@ Static Function ZTmpRadio1()
 
 	cQuery := ChangeQuery(cQuery)
 
-    MemoWrite("C:\TEMP\ZRel0003_SQL.txt", cQuery)
+    MemoWrite("C:\Users\antonio.poliveira\Downloads\ZRel0003_SQL.txt", cQuery)
 
 	// Executa a consulta.
 	MPSysOpenQuery(cQuery, cAliasTMP)
