@@ -250,6 +250,8 @@ user function EICDI154
 				Work1->(DBSkip())
 			End
 
+			cLogData := "Produto; Container; Caixa; Quantidade; Valor Unitário; Valor Total; Frete; Seguro; CIF; Despesa; Valor II; Base ICMS; ICMS; Desconto ICMS; Valor ICMS ST; Desconto ICMS ST; Valor IPI; Desconto IPI" + CRLF
+
 			For nT := 1 to Len(aLstWork1)
 				RecLock("Work1", .T.)
 				For nW := 1 To Len(aLstWork1[nT])
