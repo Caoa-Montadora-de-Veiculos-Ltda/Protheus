@@ -22,6 +22,7 @@ User Function ZWSR013()
     Local cDataEmis  := ""
 	Local cDataBase  := ""
 	Local __oJson
+	Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
 	Default cNota	 := ""
 	Default cSerie	 := ""
@@ -34,7 +35,8 @@ User Function ZWSR013()
 	Private __cArqTxt   := "\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
 
 	//--Filtra apenas por Barueri e hyundai
-	IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	//IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+   	If !( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 		Return
 	EndIf
 
@@ -106,7 +108,8 @@ User Function ZWSR013()
 
 			_cEmpWis := ""
 			_cDepWis := ""
-			If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+			//If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   			If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 				If AllTrim((_cAlias)->VS1_XMARCA) =="CHE"
 					_cEmpWis := "1002"
 					_cDepWis := "002"
@@ -116,9 +119,7 @@ User Function ZWSR013()
 				ElseIf AllTrim((_cAlias)->VS1_XMARCA) =="HYU"
 					_cEmpWis := "1006"
 					_cDepWis := "006"
-				EndIf
-			ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-				If AllTrim((_cAlias)->VS1_XMARCA) =="HYU"
+				ElseIf AllTrim((_cAlias)->VS1_XMARCA) =="CGN"
 					_cEmpWis := "1008"
 					_cDepWis := "006"
 				EndIf

@@ -37,6 +37,7 @@ Local _aEmpWis   := {}
 Local _nX        := 0
 Local FlagLoc    := .F.
 Local aResRg     := { .F. } 
+Local _cFilFRocha    := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
 Default cCodigo      := ""
 Default cLoja      := ""
@@ -44,17 +45,12 @@ Default cCGCClifor   := ""
 
 Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Inicio "+DtoC(date())+" "+Time())
 
-//If _xTipo = 'C'
-   
-   If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
-
+If _xTipo = 'C'
+   //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
       AADD(_aEmpWis, "1002" )
       AADD(_aEmpWis, "1006" )
-
-   ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-
       AADD(_aEmpWis, "1008" )
-
    EndIf
 
    cQuery := "SELECT"															      + CRLF
@@ -99,7 +95,7 @@ Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Inicio "+DtoC(da
 	dbSelectArea(cAlsQry)
 	(cAlsQry)->(dbGoTop())
 
-//   If (cAlsQry)->(!EOF())
+   If (cAlsQry)->(!EOF())
 
       While (cAlsQry)->( !Eof() )
 
@@ -137,14 +133,15 @@ Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Inicio "+DtoC(da
             oJsEnt['cd_registro']         := ""
             oJsEnt['id_procesado']        := ""
             
-            If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+            //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+            If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 
 		         oJsEnt['cd_deposito'         ] := IiF( _aEmpWis[_nX] == "1002" ,"PREP" ,"RGLOG" )
-
+            /*
             ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
 
                oJsEnt['cd_deposito'         ] := "RGLOG"
-
+            */
             EndIf
 
             oJsEnt['cd_cliente_erp'] 	:= Alltrim((cAlsQry)->cCGC) // tirar espacos em branco para PF // Alterado: ZWSR007 busca CNPJ nesta TAG -> Alltrim((cAlsQry)->cCod)+Alltrim((cAlsQry)->cLoja)
@@ -191,11 +188,11 @@ Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Inicio "+DtoC(da
 
 		ENDDO
 
-   //ENDIF
+   ENDIF
 
 Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Final "+DtoC(date())+" "+Time())
 
-//ENDIF
+ENDIF
 
 RETURN aResRg[1]
 
@@ -217,10 +214,10 @@ Local nCont		 := 0
 
 Private _cErrPost:=""
 
-//IF _xTipo = 'C'
+IF _xTipo = 'C'
    cUrl := cUrl+cPathUrC
    cEntidade := "cliente"
-//ENDIF
+ENDIF
 
 oJsonEnv:=JsonObject():New()
 

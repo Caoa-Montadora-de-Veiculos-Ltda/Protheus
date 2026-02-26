@@ -81,6 +81,14 @@ Static Function zMontadora()
         Processa({|| U_ZEICF033() }, 'EIC', 'Dados adicionais Doc Entrada (ICMS)')
     ENDIF
 
+	If findfunction("U_ZEICF033") .and. nConfirma = 1 .And. nOpcao <> 5 
+        Processa({|| U_ZEICF033() }, 'EIC', 'Dados adicionais Doc Entrada (ICMS)')
+    ENDIF
+	//GAP420  Alçada de emissao de nf no Protheu
+    If nOpcao == 5 .And. nConfirma == 1 .And. ExisteSX2("ZZR") .And. FindFunction("U_ZFATF031_MVC") 
+		Processa({||ZMT103FUMR()},'Solicitação Remessa','Atuaizando Solicitação de Remessa - CAOA')
+    Endif 
+
 	ConOut("MT103FIM - FIM")
 	RestArea(aArea)
 Return
@@ -100,6 +108,7 @@ Static Function zCaoaSp()
 	Local aArea			:= GetArea()
 	Local ctpImp        := ""
 //	Local _cEnvRgLog    := Alltrim(Getmv("CMV_WSR034")) // Envia para RgLog - S/N (SIM/NAO) // GAP331 - Devido ao novo sistema da RG Log, so sera enviado para eles as NF que possuirem Chave, e o envio sera via Job
+	//Local _cGrpPec  	:= AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 
 	ConOut("MT103FIM - INICIO")
 
@@ -163,3 +172,54 @@ Static Function zCaoaSp()
 	ConOut("MT103FIM - FIM")
 	RestArea(aArea)
 Return
+
+
+
+//DAC - Deniso 22/08/2025
+//GAP420  Alçada de emissao de nf no Protheu
+//função para verificar e cancelar a nota de saida
+Static Function ZMT103FUMR( )
+Local _cAliasPesq  	:= GetNextAlias()								As CHARACTER
+Local _cStatus		:= "4"											As CHARACTER  //Aguardando Devolução
+Local _cMsg			:= ""											As CHARACTER
+
+Begin Sequence
+	//Carregar Retorno 
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+        SELECT ISNULL( ZZR.R_E_C_N_O_, 0) 		AS  NREGZZR
+        FROM %Table:ZZR% ZZR
+       	WHERE ZZR.%NotDel% 
+            AND ZZR.ZZR_FILIAL 	= %xFilial:ZZR%
+            AND ZZR.ZZR_NFERET 	= %Exp:SF1->F1_DOC% 
+            AND ZZR.ZZR_NFESER 	= %Exp:SF1->F1_SERIE% 
+	EndSql
+	//Caso não localize não preciso interagir com ZZR
+	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGZZR == 0
+		Break
+	EndIf	
+	ZZR->(DbGoto((_cAliasPesq)->NREGZZR))
+	If ZZR->ZZR_STATUS  <> "5"  //Status de Retorno 
+		_cMsg 		:= "Solicitação "+ZZR->ZZR_NUM+" referente ao Cancelamento da Nota de Retorno  "+SF1->F1_SERIE+"-"+SF1->F1_DOC+" esta com Status Atual "+ZZR->ZZR_STATUS+" não será atualizado o Status, cerificar ADM SISTEMAS !"
+		_cStatus	:= ZZR->ZZR_STATUS   //Mantenho Status Atual
+		FWAlertWarning(_cMsg,"ATENCAO")
+	Else 	
+		_cMsg 		:= "Liberação Solicitação "+ZZR->ZZR_NUM+" referente Nota de Retorno "+SF1->F1_SERIE+"-"+SF1->F1_DOC+" cancelada, Status Atual "+ZZR->ZZR_STATUS+" Solicitacao !"
+	Endif 
+	//Atualiza 
+    RecLock('ZZR', .F.)
+	ZZR->ZZR_NFERET		:= ""
+	ZZR->ZZR_NFESER		:= ""
+ 	ZZR->ZZR_STATUS 	:= _cStatus 			//Status da operação Aguardando nota
+	ZZR->(MsUnLock())
+	//Gravar OBSMOV 
+	U_ZFT31GRVO( _cMsg )   //ZFAT31B
+End Sequence
+If !Empty(_cMsg)	
+    U_ZGenConOut("MT103FIM "+_cMsg,"ZMT103FUMR")
+Endif 
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+Return Nil
+

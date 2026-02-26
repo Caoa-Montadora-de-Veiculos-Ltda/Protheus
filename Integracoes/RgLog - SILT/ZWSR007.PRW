@@ -24,17 +24,18 @@ R  - resT OU W WebServer
 /*/
 
 User Function ZWSR007(_cAglutina, _cPicking, _lDataEnv, _cEmpresa, _cFilial, _aMens)
+Local _oSay			:= Nil
+Local _lRet			:= .T.	
+Local _lJob			:= IsBlind()
+Local _nRegVS1		
+Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
-	Local _oSay			:= Nil
-	Local _lRet			:= .T.	
-	Local _lJob			:= IsBlind()
-	Local _nRegVS1		
+Default _cAglutina 	:= ""   
+Default _cPicking  	:= ""
+Default _lDataEnv	:= .F.
+Default _cEmpresa  	:= "02"
+Default _cFilial   	:= _cFilFRocha
 
-	Default _cAglutina 	:= ""   
-	Default _cPicking  	:= ""
-	Default _lDataEnv	:= .F.
-	Default _cEmpresa  	:= "02"
-	Default _cFilial   	:= "2020012001"
 
 	Private oJsRet		:= Nil
 
@@ -82,9 +83,8 @@ User Function ZWSR007(_cAglutina, _cPicking, _lDataEnv, _cEmpresa, _cFilial, _aM
 
 Return _lRet
 
-//Processar aglutinaÃ§Ã£o para envio de picking
+//Processar aglutinação para envio de picking
 Static Function ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv, _oSay, _lJob)
-
 Local _cAlias 		:= GetNextAlias()
 Local _cUsuario		:= SuperGetMV( "CMV_WSR009"  ,,"caoa.totvs" )  //Alltrim(Getmv("CMV_WSR009"))  
 Local _cSenha	 	:= SuperGetMV( "CMV_WSR010"  ,,"CAgka2694X" )	//Alltrim(Getmv("CMV_WSR010"))  
@@ -93,6 +93,7 @@ Local _nSituacao	:= 64
 Local _aNumOrc		:= {}	
 Local _lRet			:= .T.
 Local _cWhere		:= ""
+Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 Local _oJson
 Local _cObs
 Local _lProcessou
@@ -106,7 +107,6 @@ Default _cPicking	:= ""
 Default _lDataEnv	:= .F.  //indicar se valida data de envio 
 
 Begin Sequence
-
 	If _lJob
 
 		Conout("ZWSR007 - Iniciando processamento envio "+DtoC(Date())+" as "+Time())
@@ -137,7 +137,6 @@ Begin Sequence
 	//EndIf
 
 	_cWhere := "%"+_cWhere+"%"
-
 	BeginSql Alias _cAlias
 
 		SELECT	VS1.R_E_C_N_O_ NREGVS1,
@@ -158,9 +157,7 @@ Begin Sequence
 			AND VS1.%notDel%		  
 
 		ORDER BY VS1.VS1_XPICKI, VS1.VS1_NUMORC
-
 	EndSql      
-
 		//	AND VS1.VS1_XAGLU   = %Exp:_cAglutina%
 		//VS1.VS1_XTPPED, VS1.VS1_XTPTRA, VS1.VS1_CLIFAT, VS1.VS1_LOJA, VS1.VS1_FORPAG, VS1_XDATOS, VS1_XHOROS
 		//GROUP BY A1.A1_CGC, VS1.VS1_FORPAG, VS1.VS1_XTPPED, VS1.VS1_XTPTRA, VS3.VS3_CODITE, VS3.VS3_QTDITE--, B2.B2_QATU -- TIPOS_MODAIS.TIPO_MODAL,
@@ -184,83 +181,62 @@ Begin Sequence
 	//_oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto
 	
 	While (_cAlias)->(!Eof())
-
 		VS1->(DbGoto((_cAlias)->NREGVS1))  
 		SA1->(DbGoto((_cAlias)->NREGSA1))
 		VE1->(DbSeek(XFilial("VE1")+VS1->VS1_CODMAR))
-
 		If Empty(VS1->VS1_XPICKI) .or. (_cAlias)->NREGVS1 == 0
-
 			(_cAlias)->(DbSkip())
-			Loop
-
-		EndIf	
-
+		  	Loop
+		EndIf	  	
 		If ! _lDataEnv .and. !Empty(VS1->VS1_XDTEPI)  
-
 			Aadd(_aMsgRet, {301,"Orçamento "+VS1->VS1_NUMORC+" com envio já informado ref, Picking "+_cPicking+" para envio Separação "}) 
 			_lRet	:= .F.
 			Break
-
 		EndIf	
-
 		_cPicking := VS1->VS1_XPICKI	
-
 		If !_lJob
-
 			_oSay:SetText("Processando para envio Picking " + _cPicking  )
-
 		EndIf	
-
 		SZK->(DbSetOrder(1))
 		SZK->(DbGotop())
-
 		If !SZK->(DbSeek(XFilial("SZK")+_cPicking))
-
 			Aadd(_aMsgRet, {301,"Problemas no envio RG LOG Não localizados registros Cabeçalho Picking "+_cPicking+" para envio Separação "}) 
 			_lRet	:= .F.
 			Break
-
-		Endif	
-
-		//Caso Não seja processamento em job chamo para liberar o processo de encio	
-		If !_lJob //Else
-
+		EndIf
+		//DAC Alterado o calculo para o retorno do carregamento , verificar com Zé 26/09/2022 ---DAC
+		//DAC verificar na revitalização se ira mudar a formula de calculo pois somente chamando em startjob ocasiona erro
+		//Antes de enviar recalcula os impostos DAC 21/07/2022, estava na gravação das obs do VS1 alterado para o inicio
+		//quando não for chamada pelo JOB, forço uma chamada
+		If _lJob
+			If !VS1->(U_ORCCALFIS(VS1->VS1_NUMORC /*_cNumOrc*/,/*_lAtuaPreco*/))
+				//Gravo informação no registro
+				Aadd(_aMsgRet, {303,"Problemas no envio RG LOG recalculo valores com registros relacionados aos itens para envio Separação Picking "+_cPicking}) 
+				_lRet	:= .F.
+				Break
+			Endif	
+		//Caso não seja processamento em job chamo para liberar o processo de encio	
+		Else
 			StartJob("U_XFUNIPOSTO",GetEnvServer(),.F.,VS1->VS1_NUMORC, cEmpAnt, cFilAnt, /*_nReprocessado*/, /*_oSay*/)
-
 		Endif
 
 		_cEmpWis := ""
 		_cDepWis := ""
-
-       	If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
-
-       		If AllTrim(VS1->VS1_XMARCA) =="CHE"
-
-               	_cEmpWis := "1002"
-		    	_cDepWis := "PREP"
-
-           	ElseIf AllTrim(VS1->VS1_XMARCA) =="SBR"
-
-               	_cEmpWis := "1006"
-		    	_cDepWis := "RGLOG"
-
-           	ElseIf AllTrim(VS1->VS1_XMARCA) =="HYU"
-
-               	_cEmpWis := "1006"
-		    	_cDepWis := "RGLOG"
-
-           	EndIf
-
-       	ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-
-           	If AllTrim(VS1->VS1_XMARCA) =="HYU"
-
-               	_cEmpWis := "1008"
-		    	_cDepWis := "RGLOG"
-
-           	EndIf
-
+        //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   		If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
+            If AllTrim(VS1->VS1_XMARCA) =="CHE"
+                _cEmpWis := "1002"
+			    _cDepWis := "PREP"
+            ElseIf AllTrim(VS1->VS1_XMARCA) =="SBR"
+                _cEmpWis := "1006"
+			    _cDepWis := "RGLOG"
+            ElseIf AllTrim(VS1->VS1_XMARCA) =="HYU"
+                _cEmpWis := "1006"
+			    _cDepWis := "RGLOG"            
+        	ElseIf AllTrim(VS1->VS1_XMARCA) =="CGN"
+                _cEmpWis := "1008"
+			    _cDepWis := "RGLOG"
+            EndIf
 		EndIf
 	
     	FreeObj(_oJson)

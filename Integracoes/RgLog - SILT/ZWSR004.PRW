@@ -98,6 +98,7 @@ http://abdhdu-des-protheus.totvscloud.com.br:45486/rest_des01/ZWSR004?cCodProd=8
 @since		07/12/2021
 @version	12.1.27
 */
+
 User Function ZWSR004(cCodProd,_lVisual)     //cEndPoint, oJson
 
 Local cQrySB1    := ""
@@ -105,6 +106,7 @@ Local _cAlsSB1 	 := GetNextAlias()
 Local FlagLoc    := .F.
 Local aErrRg     := {}
 Local aResRg     := { .F. } 
+Local _cFilFRocha   := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
 Private _cEmpWis := ""
 Private _cDepWis := "RGLOG"
@@ -136,12 +138,12 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
     If !Empty(cCodProd) 
    
         cQrySB1 += " 	AND	SB1.B1_COD   = '" + alltrim(cCodProd) + "'"		        + CRLF
-    
-    Elseif AllTrim(FwCodEmp()) <> "9010"
+        /*
+        Elseif AllTrim(FwCodEmp()) <> "9010"
 
-        //--Chamada via schedule
-        cQrySB1 += "    AND SB1.B1_COD LIKE 'R%' "  + CRLF 
-    
+            //--Chamada via schedule
+            cQrySB1 += "    AND SB1.B1_COD LIKE 'R%' "  + CRLF 
+        */
     EndIf
 
 	DbUseArea(.T.,"TOPCONN",TcGenQry(,,cQrySB1),_cAlsSB1,.T.,.F.)
@@ -152,35 +154,21 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
 
         _cEmpWis := ""
 		_cDepWis := ""
-
-        If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
-
+        //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+        If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
             If AllTrim((_cAlsSB1)->BM_CODMAR) =="CHE"
-
                 _cEmpWis := "1002"
 			    _cDepWis := "PREP"
-
             ElseIf AllTrim((_cAlsSB1)->BM_CODMAR) =="SBR"
-
                 _cEmpWis := "1006"
 			    _cDepWis := "RGLOG"
-
             ElseIf AllTrim((_cAlsSB1)->BM_CODMAR) =="HYU"
-
                 _cEmpWis := "1006"
 			    _cDepWis := "RGLOG"
-
-            EndIf
-
-        ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-
-            If AllTrim((_cAlsSB1)->BM_CODMAR) =="HYU"
-
+            ElseIf AllTrim((_cAlsSB1)->BM_CODMAR) =="CGN"
                 _cEmpWis := "1008"
 			    _cDepWis := "RGLOG"
-
             EndIf
-
 		EndIf
 
         oJsProd:=JsonObject():New()

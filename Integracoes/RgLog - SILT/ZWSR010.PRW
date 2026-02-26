@@ -48,6 +48,9 @@ Local _cHsIni		:= Time()  //PEC025
 Local _nRegSF1		:= 0
 Local _cDocOri      := ""
 Local _cDeposito	:= ""
+Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
+
+//Local _lError
 Local _nError
 Local _cStatus
 Local cEst			:= ""
@@ -67,10 +70,8 @@ DbSelectArea("SA1")
 DbSelectArea("SA2")
 
 //--Filtra apenas por Barueri e hyundai
-IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-
-	Return
-
+If !( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
+ 	Return
 EndIf
 
 cQry := " SELECT"													+ CRLF
@@ -90,18 +91,21 @@ cQry += " 	,F1_TIPO "												+ CRLF
 cQry += " 	,F1_EST  "												+ CRLF
 cQry += " 	,F1.R_E_C_N_O_   NREGSF1 "								+ CRLF 
 cQry += " 	,D1_LOCAL " 											+ CRLF
-If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+//If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   	If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 	cQry += " 	,CASE "												+ CRLF	
 	cQry += " 		WHEN TRIM(SBM.BM_CODMAR) = 'CHE' "				+ CRLF	
 	cQry += " 		THEN 'PREP' "									+ CRLF
 	cQry += " 		ELSE 'RGLOG' "									+ CRLF
 	cQry += " 	END	 AS DEPWIS " 					 				+ CRLF  //PEC069
+/*
 ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
 	cQry += " 	,CASE "												+ CRLF	
 	cQry += " 		WHEN TRIM(SBM.BM_CODMAR) = 'HYU' "				+ CRLF	
 	cQry += " 		THEN 'RGLOG' "									+ CRLF
 	cQry += " 		ELSE ' ' "										+ CRLF
 	cQry += " 	END	 AS DEPWIS " 					 				+ CRLF  //PEC069
+*/
 EndIf
 cQry += " 	,SBM.BM_CODMAR  "										+ CRLF
 cQry += " 	,SUM(D1_QUANT)     	AS D1_QUANT "						+ CRLF
@@ -227,31 +231,18 @@ If (_cAlias)->(!EOF())
 
 			_cEmpWis := ""
 
-			If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
-
-				If AllTrim((_cAlias)->BM_CODMAR) =="CHE"
-
-					_cEmpWis := "1002"
-
-				ElseIf AllTrim((_cAlias)->BM_CODMAR) =="SBR"
-
-					_cEmpWis := "1006"
-
-				ElseIf AllTrim((_cAlias)->BM_CODMAR) =="HYU"
-
-					_cEmpWis := "1006"
-
+			//If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
+   				If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
+					If AllTrim((_cAlias)->BM_CODMAR) =="CHE"
+						_cEmpWis := "1002"
+					ElseIf AllTrim((_cAlias)->BM_CODMAR) =="SBR"
+						_cEmpWis := "1006"
+					ElseIf AllTrim((_cAlias)->BM_CODMAR) =="HYU"
+						_cEmpWis := "1006"
+					ElseIf AllTrim((_cAlias)->BM_CODMAR) =="CGN"
+						_cEmpWis := "1008"
+					EndIf
 				EndIf
-
-			ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
-
-				If AllTrim((_cAlias)->BM_CODMAR) =="HYU"
-
-					_cEmpWis := "1008"
-
-				EndIf
-
-			EndIf
 
 			_nItem		:= 1
 
@@ -358,6 +349,9 @@ If (_cAlias)->(!EOF())
 			If lBotao
 
 				Do Case
+
+					Case Len(aResRg) == 2
+						Help(,, "[ ZWSR010 ]" ,, "Não foi possivel integrar a Nota Fiscal de Entrada com a RGLog. Erro: " + aResRg[2] ,1 ,0)
 
 					Case aResRg[3] == 201
 						Help(,, "[ ZWSR010 ]" ,, "Integração da Nota Fiscal de Entrada enviada com sucesso para RgLog." , 1 , 0)
