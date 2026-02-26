@@ -113,89 +113,166 @@ If Select( (cAliasTRB) ) > 0
 
 EndIf
 
-cQuery := " " + CRLF
-cQuery += "SELECT "																								+ CRLF
-cQuery += "    W8_PO_NUM                                                               AS NR_PO, "				+ CRLF
-cQuery += "    W9_MOE_FOB                                                              AS MOEDA_ORI, "			+ CRLF
-cQuery += "    W8_PRECO_R                                                              AS VALOR_MOEDA_ORI, "	+ CRLF
-cQuery += "    W8_COD_I                                                                AS COD_ITEM, "			+ CRLF
-cQuery += "    W8_QTDE                                                                 AS QTD, "				+ CRLF
-cQuery += "    W8_PGI_NUM                                                              AS NR_PLI, " 			+ CRLF // -- MOSTRAR SOMENTE OS QUE NÃO POSSUEM '*' NO INICIO E FIM DO REGISTRO. CASO TENHA '*' DEIXAR EM BRANCO
-cQuery += "    W6_HOUSE                                                                AS HAWB, "				+ CRLF
-cQuery += "    CASE "																							+ CRLF
-cQuery += "        WHEN SW6.W6_VIA_TRA = 'M' THEN 'Marítimo' "													+ CRLF
-cQuery += "        WHEN SW6.W6_VIA_TRA = 'A' THEN 'Aéreo' "														+ CRLF
-cQuery += "        ELSE ' ' "																					+ CRLF
-cQuery += "    END                                                                     AS MODAL, "				+ CRLF // -- SE 'M' Maritimo, SE 'A' Aereo
-cQuery += "    W6_ORIGEM                                                               AS ORIGEM, "				+ CRLF
-cQuery += "    W6_DEST                                                                 AS DESTINO, "			+ CRLF
-cQuery += "    TO_CHAR(TO_DATE(SW6.W6_DT_EMB,'YYYYMMDD'), 'DD/MM/YYYY')                AS DATA_EMBARQUE, "		+ CRLF // TRATAR PARA FORMATO DD/MM/AAAA
-cQuery += "    TO_CHAR(TO_DATE(SW6.W6_DTREG_D,'YYYYMMDD'), 'DD/MM/YYYY')               AS DATA_REG_DUIMP, "		+ CRLF // TRATAR PARA FORMATO DD/MM/AAAA
-cQuery += "    W6_DI_NUM                                                               AS NR_DUIMP, "			+ CRLF
-cQuery += "    W9_TX_FOB                                                               AS TX_CONV_MOEDA, "		+ CRLF
-cQuery += "    W9_INVOICE                                                              AS INVOICE, "			+ CRLF
-cQuery += "    TO_CHAR(TO_DATE(SW9.W9_DT_EMIS,'YYYYMMDD'), 'DD/MM/YYYY')               AS DATA_INVOICE, "		+ CRLF // TRATAR PARA FORMATO DD/MM/AAAA
-cQuery += "    TRIM(D1_DOC) || '/' || TRIM(D1_SERIE)                                   AS DOC_SERIE, "			+ CRLF
-cQuery += "    D1_TOTAL + D1_IPI + D1_VALICM + D1_VALIMP5 + D1_VALIMP6 + D1_DESPESA    AS VALOR_NF, "			+ CRLF
-cQuery += "    D1_VUNIT                                                                AS VALOR_PROD, "			+ CRLF
-cQuery += "    D1_VALICM                                                               AS ICMS, "				+ CRLF
-cQuery += "    D1_VALIPI                                                               AS IPI, "				+ CRLF
-cQuery += "    D1_II                                                                   AS II, "					+ CRLF
-cQuery += "    D1_VALIMP6                                                              AS PIS, "				+ CRLF
-cQuery += "    D1_VALIMP5                                                              AS COFINS, "				+ CRLF
-cQuery += "    WN_FRETE                                                                AS FRETE, "				+ CRLF
-cQuery += "    WN_CIF                                                                  AS CIF_FOB, "			+ CRLF
-cQuery += "    TO_CHAR(TO_DATE(SD1.D1_EMISSAO,'YYYYMMDD'), 'DD/MM/YYYY')               AS EMISSAO, "			+ CRLF //-- TRATAR PARA FORMATO DD/MM/AAAA
-cQuery += "    TO_CHAR(TO_DATE(SW6.W6_DT_ETA,'YYYYMMDD'), 'DD/MM/YYYY')                AS PREV_ENTREGA, "		+ CRLF //-- PREVISAO DE ENTREGA
-cQuery += "    TO_CHAR(TO_DATE(D1_DTDIGIT,'YYYYMMDD'), 'DD/MM/YYYY')                   AS DATA_ENTREGA "		+ CRLF //-- TRATAR PARA FORMATO DD/MM/AAAA
-cQuery += "FROM " +  RetSQLName("SD1") +" SD1 "																	+ CRLF
-cQuery += "    INNER JOIN " +  RetSQLName("SW8") +" SW8 "														+ CRLF
-cQuery += "        ON SW8.W8_FILIAL = SD1.D1_FILIAL "															+ CRLF
 If _cFilial $ _cGrpPec //FRANCO DA ROCHA
-	cQuery += "        AND SW8.W8_HAWB = SD1.D1_XCONHEC "														+ CRLF
-ElseIf _cFilial $ _cGrpMot //MONTADORA
-	cQuery += "        AND SW8.W8_HAWB = SD1.D1_CONHEC "														+ CRLF
+	
+	cQuery := " " + CRLF
+	cQuery += "SELECT "																								+ CRLF
+	cQuery += "    W8_PO_NUM                                                               AS NR_PO, "				+ CRLF
+	cQuery += "    W9_MOE_FOB                                                              AS MOEDA_ORI, "			+ CRLF
+	cQuery += "    W8_PRECO_R                                                              AS VALOR_MOEDA_ORI, "	+ CRLF
+	cQuery += "    W8_COD_I                                                                AS COD_ITEM, "			+ CRLF
+	cQuery += "    W8_QTDE                                                                 AS QTD, "				+ CRLF
+	cQuery += "    W8_PGI_NUM                                                              AS NR_PLI, " 			+ CRLF // -- MOSTRAR SOMENTE OS QUE NÃO POSSUEM '*' NO INICIO E FIM DO REGISTRO. CASO TENHA '*' DEIXAR EM BRANCO
+	cQuery += "    W6_HOUSE                                                                AS HAWB, "				+ CRLF
+	cQuery += "    CASE "																							+ CRLF
+	cQuery += "        WHEN SW6.W6_VIA_TRA = 'M' THEN 'Marítimo' "													+ CRLF
+	cQuery += "        WHEN SW6.W6_VIA_TRA = 'A' THEN 'Aéreo' "														+ CRLF
+	cQuery += "        ELSE ' ' "																					+ CRLF
+	cQuery += "    END                                                                     AS MODAL, "				+ CRLF // -- SE 'M' Maritimo, SE 'A' Aereo
+	cQuery += "    W6_ORIGEM                                                               AS ORIGEM, "				+ CRLF
+	cQuery += "    W6_DEST                                                                 AS DESTINO, "			+ CRLF
+	cQuery += "    TO_CHAR(TO_DATE(SW6.W6_DT_EMB,'YYYYMMDD'), 'DD/MM/YYYY')                AS DATA_EMBARQUE, "		+ CRLF // TRATAR PARA FORMATO DD/MM/AAAA
+	cQuery += "    TO_CHAR(TO_DATE(SW6.W6_DTREG_D,'YYYYMMDD'), 'DD/MM/YYYY')               AS DATA_REG_DUIMP, "		+ CRLF // TRATAR PARA FORMATO DD/MM/AAAA
+	cQuery += "    W6_DI_NUM                                                               AS NR_DUIMP, "			+ CRLF
+	cQuery += "    W9_TX_FOB                                                               AS TX_CONV_MOEDA, "		+ CRLF
+	cQuery += "    W9_INVOICE                                                              AS INVOICE, "			+ CRLF
+	cQuery += "    TO_CHAR(TO_DATE(SW9.W9_DT_EMIS,'YYYYMMDD'), 'DD/MM/YYYY')               AS DATA_INVOICE, "		+ CRLF // TRATAR PARA FORMATO DD/MM/AAAA
+	cQuery += "    TRIM(D1_DOC) || '/' || TRIM(D1_SERIE)                                   AS DOC_SERIE, "			+ CRLF
+	cQuery += "    D1_TOTAL + D1_IPI + D1_VALICM + D1_VALIMP5 + D1_VALIMP6 + D1_DESPESA    AS VALOR_NF, "			+ CRLF
+	cQuery += "    D1_VUNIT                                                                AS VALOR_PROD, "			+ CRLF
+	cQuery += "    D1_VALICM                                                               AS ICMS, "				+ CRLF
+	cQuery += "    D1_VALIPI                                                               AS IPI, "				+ CRLF
+	cQuery += "    D1_II                                                                   AS II, "					+ CRLF
+	cQuery += "    D1_VALIMP6                                                              AS PIS, "				+ CRLF
+	cQuery += "    D1_VALIMP5                                                              AS COFINS, "				+ CRLF
+	cQuery += "    WN_FRETE                                                                AS FRETE, "				+ CRLF
+	cQuery += "    WN_CIF                                                                  AS CIF_FOB, "			+ CRLF
+	cQuery += "    TO_CHAR(TO_DATE(SD1.D1_EMISSAO,'YYYYMMDD'), 'DD/MM/YYYY')               AS EMISSAO, "			+ CRLF //-- TRATAR PARA FORMATO DD/MM/AAAA
+	cQuery += "    TO_CHAR(TO_DATE(SW6.W6_DT_ETA,'YYYYMMDD'), 'DD/MM/YYYY')                AS PREV_ENTREGA, "		+ CRLF //-- PREVISAO DE ENTREGA
+	cQuery += "    TO_CHAR(TO_DATE(D1_DTDIGIT,'YYYYMMDD'), 'DD/MM/YYYY')                   AS DATA_ENTREGA "		+ CRLF //-- TRATAR PARA FORMATO DD/MM/AAAA
+	cQuery += "FROM " +  RetSQLName("SD1") +" SD1 "																	+ CRLF
+	cQuery += "    LEFT JOIN " +  RetSQLName("SW8") +" SW8 " 														+ CRLF
+	cQuery += "        ON SW8.W8_FILIAL = SD1.D1_FILIAL " 															+ CRLF
+	cQuery += "        AND SW8.W8_HAWB = SD1.D1_CONHEC "															+ CRLF
+	cQuery += "        AND SW8.W8_COD_I = SD1.D1_COD "																+ CRLF
+	cQuery += "        AND SW8.W8_XCASE = SD1.D1_XCASE "															+ CRLF
+	cQuery += "        AND SW8.W8_XCONT = SD1.D1_XCONT "															+ CRLF
+	cQuery += "        AND SW8.D_E_L_E_T_ = ' ' " 																	+ CRLF
+	cQuery += "    LEFT JOIN " +  RetSQLName("SZM") +" SZM " 														+ CRLF
+	cQuery += "        ON SZM.ZM_FILIAL = SD1.D1_FILIAL "															+ CRLF
+	cQuery += "        AND SZM.ZM_PROD = SD1.D1_COD "																+ CRLF
+	cQuery += "        AND SZM.ZM_CONT = SD1.D1_XCONT "																+ CRLF
+	cQuery += "        AND SZM.ZM_CASE = SD1.D1_XCASE " 															+ CRLF
+	cQuery += "        AND SZM.ZM_POSICAO = SD1.D1_ITEMPC "															+ CRLF
+	cQuery += "        AND SZM.D_E_L_E_T_ = ' ' "																	+ CRLF
+	cQuery += "    LEFT JOIN " +  RetSQLName("SW9") +" SW9 "														+ CRLF
+	cQuery += "        ON SW9.W9_FILIAL = SD1.D1_FILIAL "															+ CRLF
+	cQuery += "        AND SW9.W9_HAWB = SD1.D1_CONHEC "															+ CRLF
+	cQuery += "        AND SW9.W9_FORN = SD1.D1_FORNECE "															+ CRLF
+	cQuery += "        AND SW9.W9_FORLOJ = SD1.D1_LOJA "															+ CRLF
+	cQuery += "        AND SW9.D_E_L_E_T_ = ' ' "																	+ CRLF
+	cQuery += "    LEFT JOIN " +  RetSQLName("SW6") +" SW6 "														+ CRLF
+	cQuery += "        ON SW6.W6_FILIAL = SD1.D1_FILIAL "															+ CRLF
+	cQuery += "        AND SW6.W6_HAWB = SD1.D1_CONHEC "															+ CRLF
+	cQuery += "        AND SW6.D_E_L_E_T_ = ' ' "																	+ CRLF
+	cQuery += "    LEFT JOIN " +  RetSQLName("SWN") +" SWN "														+ CRLF
+	cQuery += "        ON SWN.WN_FILIAL = SD1.D1_FILIAL " 															+ CRLF
+	cQuery += "        AND SWN.WN_HAWB = SD1.D1_CONHEC " 															+ CRLF
+	cQuery += "        AND SWN.WN_XCONT = SD1.D1_XCONT " 															+ CRLF
+	cQuery += "        AND SWN.WN_DOC = SD1.D1_DOC " 																+ CRLF
+	cQuery += "        AND SWN.WN_SERIE = SD1.D1_SERIE " 															+ CRLF
+	cQuery += "        AND SWN.WN_ITEM = SD1.D1_ITEM " 																+ CRLF
+	cQuery += "        AND SWN.WN_PRODUTO = SD1.D1_COD " 															+ CRLF
+	cQuery += "WHERE   SD1.D1_FILIAL = '" + FWxFilial('SD1') + "' "													+ CRLF
+	cQuery += "    AND SD1.D1_DOC BETWEEN '" + aRet[1] + "' AND '" + aRet[2] + "' "									+ CRLF
+	If !Empty(aRet[3])
+		// Filtra por série da NF, caso os parâmetros tenham sido preenchidos.
+		cQuery += "    AND SD1.D1_SERIE = '" + aRet[3] + "' "														+ CRLF
+	EndIf
+	cQuery += "    AND SD1.D1_EMISSAO BETWEEN '" + DtoS(aRet[4]) + "' AND '" + DtoS(aRet[5]) + "' "					+ CRLF
+	cQuery += "    AND SD1.D1_CONHEC <> ' ' "																		+ CRLF // -- Só vai trazer NFs que possuem importação (Notas Filhas)
+	cQuery += "    AND SD1.D_E_L_E_T_ = ' ' "																		+ CRLF
+
+elseif _cFilial $ _cGrpMot //MONTADORA
+	
+	cQuery := " " + CRLF
+	cQuery += "SELECT " + CRLF
+	cQuery += "    W8_PO_NUM                                                               AS NR_PO, " + CRLF 
+	cQuery += "    W9_MOE_FOB                                                              AS MOEDA_ORI, " + CRLF
+	cQuery += "    W8_PRECO_R                                                              AS VALOR_MOEDA_ORI, " + CRLF
+	cQuery += "    W8_COD_I                                                                AS COD_ITEM, " + CRLF
+	cQuery += "    W8_QTDE                                                                 AS QTD, " + CRLF
+	cQuery += "    W8_PGI_NUM                                                              AS NR_PLI, " + CRLF
+	cQuery += "    W6_HOUSE                                                                AS HAWB, " + CRLF
+	cQuery += "    CASE " + CRLF
+	cQuery += "        WHEN SW6.W6_VIA_TRA = 'M' THEN 'Marítimo' " + CRLF
+	cQuery += "        WHEN SW6.W6_VIA_TRA = 'A' THEN 'Aéreo' " + CRLF
+	cQuery += "        ELSE ' ' " + CRLF
+	cQuery += "    END                                                                     AS MODAL, " + CRLF
+	cQuery += "    W6_ORIGEM                                                               AS ORIGEM, " + CRLF
+	cQuery += "    W6_DEST                                                                 AS DESTINO, " + CRLF
+	cQuery += "    TO_CHAR(TO_DATE(SW6.W6_DT_EMB,'YYYYMMDD'), 'DD/MM/YYYY')                AS DATA_EMBARQUE, " + CRLF
+	cQuery += "    TO_CHAR(TO_DATE(SW6.W6_DTREG_D,'YYYYMMDD'), 'DD/MM/YYYY')               AS DATA_REG_DUIMP, " + CRLF
+	cQuery += "    W6_DI_NUM                                                               AS NR_DUIMP, " + CRLF
+	cQuery += "    W9_TX_FOB                                                               AS TX_CONV_MOEDA, " + CRLF
+	cQuery += "    W9_INVOICE                                                              AS INVOICE, " + CRLF
+	cQuery += "    TO_CHAR(TO_DATE(SW9.W9_DT_EMIS,'YYYYMMDD'), 'DD/MM/YYYY')               AS DATA_INVOICE, " + CRLF
+	cQuery += "    TRIM(D1_DOC) || '/' || TRIM(D1_SERIE)                                   AS DOC_SERIE, " + CRLF
+	cQuery += "    D1_TOTAL + D1_IPI + D1_VALICM + D1_VALIMP5 + D1_VALIMP6 + D1_DESPESA    AS VALOR_NF, " + CRLF
+	cQuery += "    D1_VUNIT                                                                AS VALOR_PROD, " + CRLF
+	cQuery += "    D1_VALICM                                                               AS ICMS, " + CRLF
+	cQuery += "    D1_VALIPI                                                               AS IPI, " + CRLF
+	cQuery += "    D1_II                                                                   AS II, " + CRLF
+	cQuery += "    D1_VALIMP6                                                              AS PIS, " + CRLF
+	cQuery += "    D1_VALIMP5                                                              AS COFINS, " + CRLF
+	cQuery += "    WN_FRETE                                                                AS FRETE, " + CRLF
+	cQuery += "    WN_CIF                                                                  AS CIF_FOB, " + CRLF
+	cQuery += "    TO_CHAR(TO_DATE(SD1.D1_EMISSAO,'YYYYMMDD'), 'DD/MM/YYYY')               AS EMISSAO, " + CRLF
+	cQuery += "    TO_CHAR(TO_DATE(SW6.W6_DT_ETA,'YYYYMMDD'), 'DD/MM/YYYY')                AS PREV_ENTREGA, " + CRLF
+	cQuery += "    TO_CHAR(TO_DATE(D1_DTDIGIT,'YYYYMMDD'), 'DD/MM/YYYY')                   AS DATA_ENTREGA " + CRLF
+	cQuery += "FROM " +  RetSQLName("SD1") +" SD1 "+ CRLF
+	cQuery += "    LEFT JOIN " +  RetSQLName("SW8") +" SW8 " + CRLF
+	cQuery += "        ON SW8.W8_FILIAL = SD1.D1_FILIAL " + CRLF
+	cQuery += "        AND SW8.W8_HAWB = SD1.D1_CONHEC " + CRLF
+	cQuery += "        AND SW8.W8_COD_I = SD1.D1_COD " + CRLF
+	cQuery += "        AND SW8.W8_XCASE = SD1.D1_XCASE " + CRLF
+	cQuery += "        AND SW8.W8_XCONT = SD1.D1_XCONT " + CRLF
+	cQuery += "        AND SW8.D_E_L_E_T_ = ' ' " + CRLF
+	cQuery += "    LEFT JOIN " +  RetSQLName("SW9") +" SW9 " + CRLF
+	cQuery += "        ON SW9.W9_FILIAL = SD1.D1_FILIAL " + CRLF
+	cQuery += "        AND SW9.W9_HAWB = SD1.D1_CONHEC " + CRLF
+	cQuery += "        AND SW9.W9_FORN = SD1.D1_FORNECE " + CRLF
+	cQuery += "        AND SW9.W9_FORLOJ = SD1.D1_LOJA " + CRLF
+	cQuery += "        AND SW9.D_E_L_E_T_ = ' ' " + CRLF
+	cQuery += "    LEFT JOIN " +  RetSQLName("SW6") +" SW6 " + CRLF
+	cQuery += "        ON SW6.W6_FILIAL = SD1.D1_FILIAL " + CRLF
+	cQuery += "        AND SW6.W6_HAWB = SD1.D1_CONHEC " + CRLF
+	cQuery += "        AND SW6.D_E_L_E_T_ = ' ' " + CRLF
+	cQuery += "    LEFT JOIN " +  RetSQLName("SWN") +" SWN " + CRLF
+	cQuery += "        ON SWN.WN_FILIAL = SD1.D1_FILIAL " + CRLF
+	cQuery += "        AND SWN.WN_HAWB = SD1.D1_CONHEC " + CRLF
+	cQuery += "        AND SWN.WN_XCONT = SD1.D1_XCONT " + CRLF
+	cQuery += "        AND SWN.WN_DOC = SD1.D1_DOC " + CRLF
+	cQuery += "        AND SWN.WN_SERIE = SD1.D1_SERIE " + CRLF
+	cQuery += "        AND SWN.WN_ITEM = SD1.D1_ITEM " + CRLF
+	cQuery += "        AND SWN.WN_PRODUTO = SD1.D1_COD " + CRLF
+	cQuery += "        AND SWN.D_E_L_E_T_ = ' ' " + CRLF
+	cQuery += "WHERE   SD1.D1_FILIAL = '" + FWxFilial('SD1') + "' " + CRLF
+	cQuery += "    AND SD1.D1_DOC BETWEEN '" + aRet[1] + "' AND '" + aRet[2] + "' " + CRLF
+	If !Empty(aRet[3])
+		// Filtra por série da NF, caso os parâmetros tenham sido preenchidos.
+		cQuery += "    AND SD1.D1_SERIE = '" + aRet[3] + "' "														+ CRLF
+	EndIf
+	cQuery += "    AND SD1.D1_EMISSAO BETWEEN '" + DtoS(aRet[4]) + "' AND '" + DtoS(aRet[5]) + "' " + CRLF
+	cQuery += "    AND SD1.D1_CONHEC <> ' ' " + CRLF // -- Só vai trazer NFs que possuem importação (Notas Filhas)
+	cQuery += "    AND SD1.D_E_L_E_T_ = ' ' " + CRLF
+
+Else
+	
+	Alert("Filial não cadastrada para execução do relatório!")
+	return
+
 EndIf
-cQuery += "        AND SW8.W8_COD_I = SD1.D1_COD "																+ CRLF
-cQuery += "        AND SW8.D_E_L_E_T_ = ' ' "																	+ CRLF
-cQuery += "    INNER JOIN " +  RetSQLName("SW9") +" SW9 "														+ CRLF
-cQuery += "        ON SW9.W9_FILIAL = SD1.D1_FILIAL "															+ CRLF
-If _cFilial $ _cGrpPec //FRANCO DA ROCHA
-	cQuery += "        AND SW9.W9_HAWB = SD1.D1_XCONHEC "														+ CRLF
-ElseIf _cFilial $ _cGrpMot //MONTADORA
-	cQuery += "        AND SW9.W9_HAWB = SD1.D1_CONHEC "														+ CRLF
-EndIf
-cQuery += "        AND SW9.D_E_L_E_T_ = ' ' "																	+ CRLF
-cQuery += "    INNER JOIN " +  RetSQLName("SW6") +" SW6 "														+ CRLF
-cQuery += "        ON SW6.W6_FILIAL = SD1.D1_FILIAL "															+ CRLF
-If _cFilial $ _cGrpPec //FRANCO DA ROCHA
-	cQuery += "        AND SW6.W6_HAWB = SD1.D1_XCONHEC "														+ CRLF
-ElseIf _cFilial $ _cGrpMot //MONTADORA
-	cQuery += "        AND SW6.W6_HAWB = SD1.D1_CONHEC "														+ CRLF
-EndIf
-cQuery += "        AND SW6.D_E_L_E_T_ = ' ' "																	+ CRLF
-cQuery += "    INNER JOIN " +  RetSQLName("SWN") +" SWN "														+ CRLF
-cQuery += "        ON SWN.WN_FILIAL = SD1.D1_FILIAL "															+ CRLF
-If _cFilial $ _cGrpPec //FRANCO DA ROCHA
-	cQuery += "        AND SWN.WN_HAWB = SD1.D1_XCONHEC "														+ CRLF
-ElseIf _cFilial $ _cGrpMot //MONTADORA
-	cQuery += "        AND SWN.WN_HAWB = SD1.D1_CONHEC "														+ CRLF
-EndIf
-cQuery += "        AND SWN.WN_PRODUTO = SD1.D1_COD "															+ CRLF
-cQuery += "        AND SWN.D_E_L_E_T_ = ' ' "																	+ CRLF
-cQuery += "WHERE   SD1.D1_FILIAL = '" + FWxFilial('SD1') + "' "													+ CRLF
-cQuery += "    AND SD1.D1_DOC BETWEEN '" + aRet[1] + "' AND '" + aRet[2] + "' "									+ CRLF
-If !Empty(aRet[3])
-	// Filtra por série da NF, caso os parâmetros tenham sido preenchidos.
-	cQuery += "    AND SD1.D1_SERIE = '" + aRet[3] + "' "														+ CRLF
-EndIf
-cQuery += "    AND SD1.D1_EMISSAO BETWEEN '" + DtoS(aRet[4]) + "' AND '" + DtoS(aRet[5]) + "' "					+ CRLF
-If _cFilial $ _cGrpPec //FRANCO DA ROCHA
-	cQuery += "    AND SD1.D1_XCONHEC <> ' ' "																	+ CRLF // -- Só vai trazer NFs que possuem importação (Notas Filhas)
-ElseIf _cFilial $ _cGrpMot //MONTADORA
-	cQuery += "    AND SD1.D1_CONHEC <> ' ' "																	+ CRLF // -- Só vai trazer NFs que possuem importação (Notas Filhas)
-EndIf
-cQuery += "    AND SD1.D_E_L_E_T_ = ' ' "																		+ CRLF
 
 cQuery := ChangeQuery(cQuery)
 
