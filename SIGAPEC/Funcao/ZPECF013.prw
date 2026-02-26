@@ -311,7 +311,7 @@ Begin Sequence
 	Private oCombo
 	Private cXPERDES 	:= 0.00
 	Private cXMENNOT 	:= SPACE(60)
-	Private _cCodTransp := Space(TamSX3("VS1_TRANSP")[1]) 
+	Private _cCodTransp := Space(TamSX3("VS1_TRANSP")[1])   //GAP527 - Alteração Picking - Transport
 	Private _oTransp	
 
     dbSelectArea("VS1")
@@ -328,10 +328,15 @@ Begin Sequence
 
 	//NAÕ PRECISA DE WHILE POIS O PICKING É GERADO EM CHAVE COM FORMA DE PGTO TIPO TRANSP DAC  24/02/2024
 	//While ( !Eof() .And. VS1->VS1_NUMORC == VS3->VS3_NUMORC )
-	cFORPAG  := VS1->VS1_FORPAG 
-	cXTPTRA  := VS1->VS1_XTPTRA 
-	cXPERDES := VS1->VS1_PERDES 
-	cXMENNOT := SZK->ZK_MENNOT	//AllTrim(cXMENNOT)	+" "+AllTrim(VS1->VS1_MENNOT)  // SOMENTE ATUALIZAR AS MSGS DO SZK DAC 24/02/2022
+	cFORPAG  	:= VS1->VS1_FORPAG 
+	cXTPTRA  	:= VS1->VS1_XTPTRA 
+	cXPERDES 	:= VS1->VS1_PERDES 
+	cXMENNOT 	:= SZK->ZK_MENNOT	//AllTrim(cXMENNOT)	+" "+AllTrim(VS1->VS1_MENNOT)  // SOMENTE ATUALIZAR AS MSGS DO SZK DAC 24/02/2022
+	cXTPPAG 	:= SubsTr(cXTPPAG,1,1)		//Transformar para posição inicial DAC 26/02/2026
+
+	_cCodTransp := VS1->VS1_TRANSP  
+	//Carega o nome da transportadora
+	ZPEC013TRA(cXTPTRA, _cCodTransp, @_cTransp)	
 	//VS1->(DbSkip())
 	//End 
 	//cXMENNOT := SZK->ZK_MENNOT	//AllTrim(cXMENNOT)	+" "+AllTrim(VS1->VS1_MENNOT)  // SOMENTE ATUALIZAR AS MSGS DO SZK DAC 24/02/2022
@@ -392,6 +397,9 @@ Return(lRet)
 
 //validar transportadora
 Static Function ZPEC013TRA(cXTPTRA, _cCodTransp, _cTransp, _oTransp)
+Default _cCodTransp := " "
+Default _cTransp 	:= Space(TamSx3("A4_NOME")[1])
+
 	If cXTPPAG == "C" .And. Empty(_cCodTransp)
 		FWAlertWarning("Necessario informar o código do transportador.","ATENÇÃO")
 		Return .F.
@@ -403,10 +411,10 @@ Static Function ZPEC013TRA(cXTPTRA, _cCodTransp, _cTransp, _oTransp)
 			Return .f.
 		Endif
 		_cTransp := SA4->A4_NOME
-	Else
-		_cTransp := Space(TamSx3("A4_NOME")[1]) 
 	Endif 
-	_oTransp:refresh()
+	If ValType(_oTransp) == "O"
+		_oTransp:refresh()
+	Endif 	
 Return .t.
 
 
@@ -465,9 +473,9 @@ Begin Sequence
 		Break
 	Endif
 
-	If cXTPPAG == "C" .And. Empty(_cCodTransp)
-		FWAlertWarning("Necessario informar o código do transportador.","ATENÇÃO")
-		Return .F.
+	If !ZPEC013TRA(cXTPPAG, _cCodTransp)
+		lRet := .F.
+		Break
 	Endif
 
 	//While ( !Eof() .And. VS1->VS1_NUMORC == VS3->VS3_NUMORC )
