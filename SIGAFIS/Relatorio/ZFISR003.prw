@@ -645,9 +645,9 @@ Static Function ZTmpRadio1()
 	//cQuery += " 	AND SE2.E2_NUM               = D1.D1_DOC                "                                                       + CRLF
 	//cQuery += " 	AND SE2.E2_TIPO              = 'ISS'                    "                                                       + CRLF
 	//cQuery += " 	AND SE2.D_E_L_E_T_           = ' '                      "                                                       + CRLF
-	cQuery += " LEFT JOIN " + RetSQLName("CTT") + " CTT "                                                                       + CRLF
-	cQuery += " 	ON Substr(CTT.CTT_FILIAL,1,6) = Substr(SD1.D1_FILIAL,1,6)  "                                                       + CRLF
-	cQuery += " 	AND CTT.CTT_CUSTO            = SD1.D1_CC                 "                                                       + CRLF            
+	cQuery += " LEFT JOIN " + RetSQLName("CTT") + " CTT "                                                                           + CRLF
+	cQuery += " 	ON CTT.CTT_FILIAL  = '" + FWxFilial('CTT') + "'  "	                                                            + CRLF
+	cQuery += " 	AND CTT.CTT_CUSTO            = SD1.D1_CC                 "                                                      + CRLF            
 	cQuery += " 	AND CTT.D_E_L_E_T_          = ' '                       "                                                       + CRLF
 	cQuery += " LEFT JOIN " + RetSQLName("SB1") + " SB1  " 																		    + CRLF
 	cQuery += " 	ON  SB1.B1_FILIAL  = '" + FWxFilial('SB1') + "'  "															    + CRLF

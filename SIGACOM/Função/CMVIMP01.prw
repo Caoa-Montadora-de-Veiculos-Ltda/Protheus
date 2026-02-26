@@ -2668,15 +2668,8 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 		MSExecAuto({|x,y| MATA270(x,y)},aExecAuto,3) // SB7 Inventário
 
 	ElseIf nOpc == 25
- 
-        MSExecAuto({|x,y| MATA370(x,y)},aExecAuto,3) // SA7 Amarração Cliente x Produto
-		If lMsErroAuto
-			// DEU ERRO
-		    MostraErro()
-		Else
-			// SUCESSO
-		Endif
-		//cErro := ImportMVC( "MATA370","MdFieldSA7",aExecAuto,"SA7","MdGridSA7",aExecAutod )  // MATA700 MVC SA7
+
+		cErro := ImportMVC( "MATA370","SA7","MdFieldSA7",aExecAuto,"SA7","MdGridSA7",aExecAutod )  // MATA700 MVC SA7
 
 	Endif
 
@@ -2776,6 +2769,7 @@ Static Function xCriaTab()
 	EndIf
 
 Return
+ 
 
 Static Function ImportMVC( cModel,cAlias,cMaster,aCampos,cAliasD,cDetail,aCamposD )
 	Local oModel, oAux, oStruct

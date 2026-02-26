@@ -109,6 +109,7 @@ User Function ZFISR020()
     TRCell():New( oSection  ,"D2_CUSTO1"   ,cAliasTMP  ,"Custo"						    )
     TRCell():New( oSection  ,"D2_CONTA"    ,cAliasTMP  ,"Conta Contábil"				)
     TRCell():New( oSection  ,"CT1_DESC01"  ,cAliasTMP  ,"Desc.Conta Contábil"			)
+    TRCell():New( oSection  ,"CTT_XTPROC"  ,cAliasTMP  ,'Tp.Process CC'                 )
     TRCell():New( oSection  ,"D2_CCUSTO"   ,cAliasTMP  ,"Centro Custo"			        )
     TRCell():New( oSection  ,"D2_FILIAL"   ,cAliasTMP  ,"Empresa"						)
     TRCell():New( oSection  ,"Situacao"    ,cAliasTMP  ,"Situação"						)
@@ -535,6 +536,7 @@ Static Function ReportPrint(oReport)
         oSection:Cell( "D2_CONTA"    ):SetValue( (cAliasTMP)->D2_CONTA   ) //--Conta Contábil
         oSection:Cell( "CT1_DESC01"  ):SetValue( AllTrim( Posicione("CT1",1,xFilial("CT1")+(cAliasTMP)->D2_CONTA,"CT1_DESC01" ) ) ) //--Desc.Conta Contábil
         oSection:Cell( "D2_CCUSTO"   ):SetValue( (cAliasTMP)->D2_CCUSTO  ) //--Centro Custo
+        oSection:Cell( "CTT_XTPROC"  ):SetValue( (cAliasTMP)->CTT_XTPROC ) //--Tipo de Processo do Centro de Custos
         oSection:Cell( "D2_FILIAL"   ):SetValue( AllTrim( (cAliasTMP)->D2_FILIAL ) ) //--Empresa
         oSection:Cell( "Situacao"    ):SetValue( cSituacao               ) //--Situação
         oSection:Cell( "TpNF"        ):SetValue( cTpNF                   ) //--Tipo Nota Fiscal
@@ -630,7 +632,7 @@ Static Function zTmpRadio3()
 	cQuery += CRLF + "        FT_BASEICM, FT_ALIQICM, FT_VALICM , C6_CHASSI , "
 	cQuery += CRLF + "        FT_BASEIPI, FT_ALIQIPI, FT_VALIPI , FT_BRETPIS, FT_ARETPIS, FT_VRETPIS, FT_BRETCOF, FT_ARETCOF, FT_VRETCOF, "
 	cQuery += CRLF + "        FT_BASERET, FT_ICMSRET, FT_DIFAL  , FT_TIPO   , FT_RECISS , "
-    cQuery += CRLF + "        SFT.R_E_C_N_O_ SFT_RECNO, "
+    cQuery += CRLF + "        SFT.R_E_C_N_O_ SFT_RECNO, CTT.CTT_XTPROC, "
 	cQuery += CRLF + "        D2_BASIMP6, D2_ALQIMP6, D2_VALIMP6, "
 	cQuery += CRLF + "        D2_BASIMP5, D2_ALQIMP5, D2_VALIMP5, "
     cQuery += CRLF + "        D2_DESPESA, D2_SEGURO , D2_VALFRE , D2_DESCON , "
@@ -663,6 +665,11 @@ Static Function zTmpRadio3()
 	//cQuery += CRLF + "		ON  SF4.F4_FILIAL  = '" + FWxFilial('SF4') + "' "
 	cQuery += CRLF + "		ON SF4.F4_CODIGO  = SD2.D2_TES "
 	cQuery += CRLF + "      AND SF4.D_E_L_E_T_ = ' '  "
+
+    cQuery += CRLF + " LEFT JOIN " + RetSQLName("CTT") + " CTT "                                                                         
+	cQuery += CRLF + " 	ON CTT.CTT_FILIAL  = '" + FWxFilial('CTT') + "'  "	                                                            
+	cQuery += CRLF + " 	AND CTT.CTT_CUSTO            = SD2.D2_CCUSTO     "                                                                
+	cQuery += CRLF + " 	AND CTT.D_E_L_E_T_           = ' '               "                                                     
 	
 	cQuery += CRLF + " LEFT JOIN " + RetSQLName("SC6") + " SC6 "
 	//cQuery += CRLF + "		ON  SC6.C6_FILIAL  = '" + FWxFilial('SC6') + "' "
@@ -764,7 +771,7 @@ Static Function zTmpRadio3()
 	cQuery += CRLF + "          FT_BASERET, FT_ICMSRET, FT_DIFAL  , SFT.R_E_C_N_O_, "
  	cQuery += CRLF + "          D2_BASIMP6, D2_ALQIMP6, D2_VALIMP6, " 
  	cQuery += CRLF + "          D2_BASIMP5, D2_ALQIMP5, D2_VALIMP5, "
- 	cQuery += CRLF + "          D2_DESPESA, D2_SEGURO , D2_VALFRE , D2_DESCON ,"
+ 	cQuery += CRLF + "          D2_DESPESA, D2_SEGURO , D2_VALFRE , D2_DESCON , CTT.CTT_XTPROC,"
  	cQuery += CRLF + "          FT_BASEPIS, FT_ALIQPIS, FT_VALPIS , F2_TOTFED , F2_TOTEST , "
 	cQuery += CRLF + "          FT_BASECOF, FT_ALIQCOF, FT_VALCOF , FT_BASECF3, FT_ALIQCF3, FT_VALCF3 , FT_BASEPS3, FT_ALIQPS3, FT_VALPS3, "
 	cQuery += CRLF + "          FT_BASEIRR, FT_ALIQIRR, FT_VALIRR , F3_OUTRIPI, F3_ISENIPI, F3_OUTRICM, F3_ISENICM, "
