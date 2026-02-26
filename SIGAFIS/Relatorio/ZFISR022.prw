@@ -372,12 +372,12 @@ Static Function  ReportPrint(oReport)
                     //--Posiciono no primeiro registro lógico porque mesmo que existam parcelas a natureza ira se repetir nos demais registros
                     //SE2->( DbGoTop() )
                     cCodNatur := SE2->E2_NATUREZ
-                    IF SE2->E2_TIPO = 'ISS'
-                        nValISS := SE2->E2_VALOR
-                    ELSE
-                        nValISS := 0
-                    ENDIF
                 EndIf 
+                If SE2->( MsSeek( FWxFilial('SE2') + "01108 " + "00" + (cAliasTMP)->(D1_SERIE + D1_DOC) ) ) 
+                    IF SE2->E2_TIPO = 'ISS'
+                        nValISS   := SE2->E2_VALOR
+                    ENDIF
+                EndIf
                 
             Else
                 cCliFor		:= "FORNECEDOR NÃO ENCONTRADO NA BASE DE DADOS"

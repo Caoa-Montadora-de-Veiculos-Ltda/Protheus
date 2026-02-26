@@ -893,7 +893,7 @@ Static Function ImpCad
 			EndIf
 		EndIf
 	ElseIf nRadMenu1 == 25 // SA7- Amarracao Produto x Cliente
-		cCpoCab		:= "A7_FILIAL/A7_CLIENTE/A7_LOJA/A7_PRODUTO/"
+		cCpoCab		:= "A7_FILIAL/A7_PRODUTO/"    //A7_CLIENTE/A7_LOJA/
 		nPosCod		:= aScan(aTipoImp,{|x| alltrim(x) == "A7_PRODUTO"})
 		nPosChv1	:= aScan(aTipoImp,{|x| alltrim(x) == "A7_PRODUTO"})
 		If nPosChv1 > 0
@@ -1355,7 +1355,7 @@ Static Function ImpCad
 						For nCamposd := 1 to Len( aCamposd )
 							If IIF(Empty(cCpoCab) .Or. nRadMenu1 == 2,.T.,!aCamposd[nCamposd]+"/" $ cCpoCab )
 								If !Empty( &("TRB1->"+aCamposd[nCamposd]) )
-									aAdd( aExecAutol , { aCamposd[nCamposd] , &("TRB1->"+aCamposd[nCamposd]) , NIL } )
+									aAdd( aExecAutol , { aCamposd[nCamposd] , &(ALLTRIM("TRB1->"+aCamposd[nCamposd])) , NIL } )
 								ElseIf aCamposd[nCamposd] == "G1_QUANT"
 									aAdd( aExecAutol , { aCamposd[nCamposd] , 0.001 , NIL } )
 								EndIf
@@ -2668,8 +2668,15 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 		MSExecAuto({|x,y| MATA270(x,y)},aExecAuto,3) // SB7 Inventário
 
 	ElseIf nOpc == 25
-		
-		cErro := ImportMVC( "MATA700","MdFieldSA7",aExecAuto,"SA7","MdGridSA7",aExecAutod )  // MATA700 MVC SA7
+ 
+        MSExecAuto({|x,y| MATA370(x,y)},aExecAuto,3) // SA7 Amarração Cliente x Produto
+		If lMsErroAuto
+			// DEU ERRO
+		    MostraErro()
+		Else
+			// SUCESSO
+		Endif
+		//cErro := ImportMVC( "MATA370","MdFieldSA7",aExecAuto,"SA7","MdGridSA7",aExecAutod )  // MATA700 MVC SA7
 
 	Endif
 
