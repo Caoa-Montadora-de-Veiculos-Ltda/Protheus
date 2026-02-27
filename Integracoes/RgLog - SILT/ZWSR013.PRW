@@ -10,7 +10,7 @@ Data.....:
 Descricao / Objetivo:   Schedule de integração de faturamento para RGLOG
 ======================================================================================
 */
-User Function ZWSR013()
+User Function ZWSR013(cChave)
 	Local aErrRg     := {}
 	Local cQry       := '' 
 	Local _cUsua     := Alltrim(Getmv("CMV_WSR016")) // Usuário
@@ -28,6 +28,7 @@ User Function ZWSR013()
 	Default cSerie	 := ""
 	Default cForn	 := ""
 	Default cLoja	 := ""
+	Default cChave	 := ""
 
 	Private _cEmpWis		:= ""
 	Private _cDepWis		:= ""
@@ -79,7 +80,11 @@ User Function ZWSR013()
 	cQry += "   AND SZK.ZK_SERIE = VS1.VS1_SERNFI " + CRLF
 	cQry += "   AND SZK.D_E_L_E_T_ = ' ' " + CRLF
     cQry += " WHERE SF2.F2_FILIAL = '" + FWxFilial("SF2") + "' " + CRLF
-	cQry += "   	AND SF2.F2_CHVNFE <> ' ' "   + CRLF
+	If !Empty(cChave)
+		cQry += "   	AND SF2.F2_CHVNFE = '" + AllTrim(cChave) + "' "   + CRLF
+	Else
+		cQry += "   	AND SF2.F2_CHVNFE <> ' ' "   + CRLF
+	EndIf
 	cQry += "   	AND SF2.F2_XINTEG <> 'X' "   + CRLF
     cQry += "   	AND SF2.D_E_L_E_T_ = ' ' "   + CRLF
     cQry += " GROUP BY SF2.R_E_C_N_O_, F2_DOC, F2_SERIE, "   + CRLF
