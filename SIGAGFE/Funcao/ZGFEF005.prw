@@ -75,7 +75,7 @@ User Function ZGFEF005()
                     EndIf
 
 
-                    If VS1->VS1_XMARCA = "CGN"
+                    If VS1->VS1_XMARCA = "CHA"
                         cCusto := "46020509MA"    
                         Exit        
                     EndIf
@@ -113,7 +113,7 @@ User Function ZGFEF005()
                                             Exit        
                                         EndIf
 
-                                        If VS1->VS1_XMARCA = "CGN"
+                                        If VS1->VS1_XMARCA = "CHA"
                                             //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
                                             lAchou  := .T.
                                             cCusto    := "46020509MA"    
@@ -195,7 +195,7 @@ User Function ZGFEF005()
                                                     cCusto    := "53290509MA"    
                                                     Exit
 
-                                                ElseIf SBM->BM_CODMAR = "CGN"
+                                                ElseIf SBM->BM_CODMAR = "CHA"
                                                     //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
                                                     lAchou  := .T.
                                                     cCusto    := ""    
@@ -271,7 +271,7 @@ User Function ZGFEF005()
                                                 cCusto    := "53290509MA"    
                                                 Exit
 
-                                            ElseIf SBM->BM_CODMAR = "CGN"
+                                            ElseIf SBM->BM_CODMAR = "CHA"
                                                 //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
                                                 lAchou  := .T.
                                                 cCusto    := " "    

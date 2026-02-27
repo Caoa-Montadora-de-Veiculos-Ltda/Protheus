@@ -930,7 +930,7 @@ Default _cSerie	:= ""
 				_cSerie := AllTrim(_cSerieCHE)
 			ElseIf VS1->VS1_XMARCA $ "SBR"
 				_cSerie := AllTrim(_cSerieSBR)
-			ElseIf VS1->VS1_XMARCA $ "CGN"
+			ElseIf VS1->VS1_XMARCA $ "CHA"
 				_cSerie := AllTrim(_cSerieCGN)
 			Endif
 		//ElseIF ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | HMB Hyundai
