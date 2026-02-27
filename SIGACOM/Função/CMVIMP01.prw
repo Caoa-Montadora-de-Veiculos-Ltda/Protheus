@@ -2669,7 +2669,7 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 
 	ElseIf nOpc == 25
 
-		cErro := ImportMVC( "MATA370","SA7","MdFieldSA7",aExecAuto,"SA7","MdGridSA7",aExecAutod )  // MATA700 MVC SA7
+		cErro := ImportMVC( "MATA370","SA7","MdFieldSA7",aExecAuto,"SA7","SA7MASTER",aExecAutod )  // MATA700 MVC SA7
 
 	Endif
 
@@ -2771,7 +2771,8 @@ Static Function xCriaTab()
 Return
  
 
-Static Function ImportMVC( cModel,cAlias,cMaster,aCampos,cAliasD,cDetail,aCamposD )
+Static Function   ImportMVC( cModel   ,cAlias,cMaster    ,aCampos  ,cAliasD,cDetail    ,aCamposD   )
+               // ImportMVC( "MATA370","SA7" ,"SA7MASTER",aExecAuto,"SA7"  ,"SA7MASTER",aExecAutod )
 	Local oModel, oAux, oStruct
 	Local nI := 0
 	Local nJ := 0
@@ -2806,7 +2807,7 @@ Static Function ImportMVC( cModel,cAlias,cMaster,aCampos,cAliasD,cDetail,aCampos
 	oAux := oModel:GetModel( cMaster  )
 	// Obtemos a estrutura de dados do cabeçalho
 	oStruct := oAux:GetStruct()
-	aAux := oStruct:GetFields()
+	aAux := oStruct:GetFields()   //verificar campos
 	If lRet
 		For nI := 1 To Len( aCampos )
 			// Verifica se os campos passados existem na estrutura do cabeçalho

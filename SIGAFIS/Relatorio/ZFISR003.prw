@@ -291,6 +291,8 @@ Static Function  ReportPrint(oReport)
         cTpCliFor	:= ""
         cTpPessoa	:= ""
         cGRPTRIB    := ""
+        nValISS     := 0
+
         If (cAliasTMP)->F1_TIPO $ "B|D" // Benefeciamento ou devolução
             If SA1->(MsSeek( xFilial("SA1") + (cAliasTMP)->D1_FORNECE + (cAliasTMP)->D1_LOJA ))
                 cCliFor		:= SA1->A1_NOME
@@ -373,6 +375,7 @@ Static Function  ReportPrint(oReport)
 
                 //--Posiciono no titulo a pagar para pegar a natureza financeira
                 cCodNatur := ""
+                nValISS   := 0
                
                 If SE2->( MsSeek( FWxFilial('SE2') + (cAliasTMP)->( D1_FORNECE + D1_LOJA + D1_SERIE + D1_DOC  ) ) )
                     //--Posiciono no primeiro registro lógico porque mesmo que existam parcelas a natureza ira se repetir nos demais registros
