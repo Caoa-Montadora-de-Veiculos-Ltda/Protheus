@@ -26,14 +26,14 @@ Local aParamBox 	:= {}
 Private aRet 		:= {}
 
 aAdd(aParamBox,{ 1 , "Nota Fiscal De:"	, Space(TamSX3("D1_DOC")[1])	, "" , "" , "" , "" , 80 , .F. } ) // [1]
-aAdd(aParamBox,{ 1 , "Nota Fiscal Ate:"	, Space(TamSX3("D1_DOC")[1])	, "" , "" , "" , "" , 80 , .T. } ) // [2]
+aAdd(aParamBox,{ 1 , "Nota Fiscal Ate:"	, Space(TamSX3("D1_DOC")[1])	, "" , "" , "" , "" , 80 , .F. } ) // [2]
 aAdd(aParamBox,{ 1 , "Serie NF:"		, Space(TamSX3("D1_SERIE")[1])	, "" , "" , "" , "" , 80 , .F. } ) // [3]
 aAdd(aParamBox,{ 1 , "Emissao NF De:"	, Date() 						, "" , "" , "" , "" , 80 , .T. } ) // [4]
 aAdd(aParamBox,{ 1 , "Emissao NF Ate:"	, Date() 						, "" , "" , "" , "" , 80 , .T. } ) // [5]
 
 If ParamBox( aParamBox /*1*/,"ZCTBR001" /*2*/, aRet /*3*/,/*4*/,/*5*/,/*6*/,/*7*/,/*8*/,/*9*/,/*10*/, .T. /*11*/, .T. /*12*/ )
 
-   	cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F.,,) + ".xml"
+   	cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F.,,) + "ZCTBR001.xml"
 
 	If !Empty(cArquivo)
 
@@ -184,7 +184,9 @@ If _cFilial $ _cGrpPec //FRANCO DA ROCHA
 	cQuery += "        AND SWN.WN_ITEM = SD1.D1_ITEM " 																+ CRLF
 	cQuery += "        AND SWN.WN_PRODUTO = SD1.D1_COD " 															+ CRLF
 	cQuery += "WHERE   SD1.D1_FILIAL = '" + FWxFilial('SD1') + "' "													+ CRLF
-	cQuery += "    AND SD1.D1_DOC BETWEEN '" + aRet[1] + "' AND '" + aRet[2] + "' "									+ CRLF
+	If  !Empty(aRet[1]) .AND. !Empty(aRet[2])
+		cQuery += "    AND SD1.D1_DOC BETWEEN '" + aRet[1] + "' AND '" + aRet[2] + "' "								+ CRLF
+	EndIf
 	If !Empty(aRet[3])
 		// Filtra por série da NF, caso os parâmetros tenham sido preenchidos.
 		cQuery += "    AND SD1.D1_SERIE = '" + aRet[3] + "' "														+ CRLF
