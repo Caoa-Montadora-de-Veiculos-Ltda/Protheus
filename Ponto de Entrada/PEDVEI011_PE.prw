@@ -22,7 +22,8 @@ User Function PEDVEI011()
 	 
 	aAdd(aCabPV,  {"C5_XMENSER" ,E_MSMM(VV0->VV0_OBSMNF)   ,Nil}) 
 	aAdd(aCabPV,  {"C5_CLIREM"  , VV0->VV0_CLIRET 		   ,Nil}) 
-	aAdd(aCabPV,  {"C5_LOJAREM" , VV0->VV0_LOJRET 		   ,Nil}) 
+	aAdd(aCabPV,  {"C5_LOJAREM" , VV0->VV0_LOJRET 		   ,Nil})
+	aAdd(aCabPV,  {"C5_INDPRES" , VRJ->VRJ_INDPRE 		   ,Nil})
 	AADD(aIteTPv, {"C6_NUMSERI" , VVA->VVA_CHASSI          ,NIL})
 	AADD(aIteTPv, {"C6_XBASST"  , VVA->VVA_XBASST          ,NIL})
 	AADD(aIteTPv, {"C6_QTDLIB"  , 1                        ,NIL}) // Para correção de Erro do Padrão Protheus
