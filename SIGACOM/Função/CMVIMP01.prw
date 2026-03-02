@@ -643,27 +643,6 @@ Static Function ImpCad
 	aThrDat	:= {}
 	nI		:= 0
 
-
-
-	// 07/08/2019 - Atilio
-	// - Verifica se tabela de cadastro tem dados, nesse caso pergunta se deve validar registros de arquivo e desprezar itens existentes
-	// - Inicialmente aplicado a SB1
-/*
-	lVldReg := .F.
-	If aTabExclui[nRadMenu1][2][1] $ "SB1/SB5/"
-		// MsgStop("SB1")
-		dbSelectArea(aTabExclui[nRadMenu1][2][1])
-		dbSetOrder(1)
-		If dbSeek( xFilial(aTabExclui[nRadMenu1][2][1]) )
-			// MsgStop("SB1-Carga Anterior")
-			// If MsgYesNo("Deseja validar cada linha do arquivo e desconsiderar cadastros existentes? "+CRLF+CRLF+;
-			// 			"Obs: Validação implica em custo de processamento. Deve ser usado para arquivos que contém itens já incluidos no cadastro.","Tabela "+aTabExclui[nRadMenu1][2][1]+" não está vazia!")
-				lVldReg := .T.
-			// EndIf
-		EndIf
-	EndIf
-*/
-	
 	cCpoCab	:= ""
 	nPosCod	:= 0
 
@@ -1216,7 +1195,7 @@ Static Function ImpCad
 
 			nLinha	:= nI
 
-			For nCampos := 1 To Len(aCampos)
+			For nCampos := 1 To Len(aCamposd)  //alterado aCampos p/ a Camposd
 				If IIF(Empty(cCpoCab),.T.,AllTrim(Upper(aCampos[nCampos]))+"/"$cCpoCab)
 					IF  SUBSTR(Upper(aCampos[nCampos]),4,6)=='FILIAL' //.OR. SUBSTR(Upper(aCampos[nCampos]),5,6)=='FILIAL' //Por conta das VV
 						IF !Empty(aDados[nCampos])
@@ -1911,13 +1890,7 @@ Static Function ImpCad
 	cTxtProc 	+= "##### [CMVIMP01] - Processamento Terminado - Inicio: " + cHoraIni + " / Fim: " + cHoraFim + IIF(dDataIni==dDataFim," / Intervalo: "+ElapTime(cHoraIni,cHoraFim),"") + " #####)"+CRLF
 	cTxtProc	+= Replicate("-",80)+CRLF
 	aAdd( aTxtProc , { "    " , "Processamento Total" , cHoraIni , cHoraFim , IIF(dDataAux==dDataFim, ElapTime(cHoraIni,cHoraFim) ," " ) } )
-/*
-	aColunas := {"Etapa","Descrição","Inicio","Final","Intervalo"}
-	//aTxtProc	:= {{"0001","Linha 0001"},{"0002","Linha 0002"}}
-	cLogProc	:= "PROC_"+aTabExclui[nRadMenu1][1]+"-"+DTOS(Date())+StrTran(Time(),":")+".XML"
-	//cTxtProc	:= "CMVIMP01 Importacao "+aTabExclui[nRadMenu1][1] +" - " + DtoC( dDataIni ) + " - " + cHoraIni
-	U_zGeraExc(aColunas,aTxtProc,cLogProc,cLogDir,IIf(!Empty( cPatLoc ) .And. ":\" $ cPatLoc , cPatLoc , "" ),cTxtProc)
-*/
+
 	If Len(aTxtLog) > 0
 		MsgInfo("Fim de Processamento!!")
 
@@ -1933,29 +1906,6 @@ Static Function ImpCad
 	Else
 		MsgInfo("Não foi gerado log de carga!!"+CRLF+CRLF+"Verifique conteúdo do arquivo processado e logs do sistema.")
 	EndIf
-
-
-/*
-	If !Empty( aArqLog ) // .And. nRadMenu1 <> 1
-		If !Empty( cPatLoc ) .And. ":\" $ cPatLoc
-
-			For nX := 1 to Len(aArqLog)
-				CpyS2T(cLogDir+aArqLog[nX,1],cPatLoc)
-			Next nX
-
-			MsgAlert("LOG(S) de erros (IMP_"+aTabExclui[nRadMenu1][1]+"-*.LOG) copiado(s) para "+cPatLoc)
-		Else
-			MsgAlert("LOG(S) de erros (IMP_"+aTabExclui[nRadMenu1][1]+"-*.LOG) gerado(s) em "+cLogDir)
-		EndIf
-	Else //If nRadMenu1 <> 1
-		MsgInfo("Arquivo importado com sucesso!!")
-	//Else
-	//	MsgInfo("Fim de Processamento!!")
-	Endif
-*/
-
-
-
 
 Return
 
