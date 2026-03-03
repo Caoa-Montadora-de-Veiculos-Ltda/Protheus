@@ -622,7 +622,7 @@ Static Function ZTmpRadio1()
 	cQuery += "         SFT.FT_BASECOF, SFT.FT_ALIQCOF, SFT.FT_VALCOF , SFT.FT_DIFAL  , SFT.FT_BASECF3, SFT.FT_ALIQCF3, SFT.FT_VALCF3  , SFT.FT_BASEPS3, " + CRLF
 	cQuery += "         SFT.FT_BASEIRR, SFT.FT_ALIQIRR, SFT.FT_VALIRR , SF3.F3_OUTRIPI, SF3.F3_ISENIPI, SF3.F3_OUTRICM, SF3.F3_ISENICM , " + CRLF
 	cQuery += "         SFT.FT_BASECSL, SFT.FT_ALIQCSL, SFT.FT_VALCSL , SD1.D1_UM     , SD1.D1_QUANT  , SD1.D1_CHASSI , SD1.D1_CC      , " + CRLF
-	cQuery += "         SFT.FT_BASEINS, SFT.FT_ALIQINS, SD1.D1_ABATINS, SD1.D1_AVLINSS, SFT.FT_VALINS , SC7.C7_NUM    , SC7.C7_OPER    , SFT.FT_FORMUL  , " + CRLF
+	cQuery += "         SFT.FT_BASEINS, SFT.FT_ALIQINS, SD1.D1_ABATINS, SD1.D1_AVLINSS, SFT.FT_VALINS , SC7.C7_NUM    , SFT.FT_FORMUL  , " + CRLF
 	cQuery += "         SD1.D1_BASEISS, SD1.D1_ALIQISS, SD1.D1_ABATISS, SD1.D1_ABATMAT, SD1.D1_VALISS , SFT.FT_CODBCC , SFT.FT_INDNTFR , " + CRLF
 	cQuery += "         SD1.D1_VALFRE , SD1.D1_DESPESA, SD1.D1_CUSTO  , SD1.D1_SEGURO , SD1.D1_VALACRS, SD1.D1_II     , SFT.FT_ICMSCOM , SD1.D1_TNATREC, SD1.D1_CONHEC, " + CRLF
 	cQuery += "         SD1.D1_PESO   , SFT.FT_MVALPIS, SFT.FT_MVALCOF, SW6.W6_DTREG_D, SW6.W6_DI_NUM , SFT.R_E_C_N_O_ SFTREC, " + CRLF
@@ -645,11 +645,12 @@ Static Function ZTmpRadio1()
 	cQuery += " 	AND SF1.D_E_L_E_T_ = ' ' " 																						+ CRLF	
 	cQuery += " LEFT JOIN " + RetSQLName("SB1") + " SB1  " 																		+ CRLF
 	//cQuery += " 	ON  SB1.B1_FILIAL  = '" + FWxFilial('SB1') + "'  "															    + CRLF
-	cQuery += "		ON SB1.B1_COD     = SD1.D1_COD  "	 																				+ CRLF
+	cQuery += " 	ON  Substr(SB1.B1_FILIAL,1,6) = Substr(SD1.D1_FILIAL,1,6)"                                                      + CRLF
+    cQuery += "		AND SB1.B1_COD     = SD1.D1_COD  "	 																			+ CRLF
 	cQuery += "     AND SB1.D_E_L_E_T_ = ' '   " 																					+ CRLF
 	cQuery += " LEFT JOIN " + RetSQLName("SF4") + " SF4 " 																			+ CRLF
 	//cQuery += " 	ON  SF4.F4_FILIAL  = '" + FWxFilial('SF4') + "'  "															    + CRLF
-	cQuery += "		ON SF4.F4_CODIGO  = SD1.D1_TES  "	 																			+ CRLF
+	cQuery += "		ON Substr(SF4.F4_CODIGO,1,6)  = Substr(SD1.D1_TES,1,6)  "	 													+ CRLF
 	cQuery += "     AND SF4.D_E_L_E_T_ = ' '   " 																					+ CRLF
 	cQuery += " LEFT JOIN " + RetSQLName("CTT") + " CTT "                                                                       + CRLF
 	//cQuery += " 	ON Substr(E2.E2_FILIAL,1,6) = Substr(D1.D1_FILIAL,1,6)  "                                                       + CRLF
@@ -761,9 +762,13 @@ Static Function ZTmpRadio1()
 	cQuery += "             SFT.FT_BASECOF, SFT.FT_ALIQCOF, SFT.FT_VALCOF , SFT.FT_DIFAL  , SFT.FT_BASECF3, SFT.FT_ALIQCF3, SFT.FT_VALCF3 , SFT.FT_BASEPS3 , " + CRLF
 	cQuery += "             SFT.FT_BASEIRR, SFT.FT_ALIQIRR, SFT.FT_VALIRR , SFT.FT_BASECSL, SFT.FT_ALIQCSL, SFT.FT_VALCSL , SFT.FT_BASEINS, SFT.R_E_C_N_O_ , " + CRLF
 	cQuery += "             SF4.F4_FINALID, SF4.F4_TEXTO  , SF4.F4_ICM    , SF4.F4_IPI    , SF4.F4_CREDICM, SF4.F4_CREDIPI, SF4.F4_DUPLIC , SB1.B1_XGPBEM,   " + CRLF
-    cQuery += "             SW6.W6_DTREG_D, SW6.W6_DI_NUM , VRK.VRK_OPCION, SW9.W9_TX_FOB , SC7.C7_NUM,     SC7.C7_OPER   ,  " + CRLF
+    cQuery += "             SW6.W6_DTREG_D, SW6.W6_DI_NUM , VRK.VRK_OPCION, SW9.W9_TX_FOB , SC7.C7_NUM,     " + CRLF
 	cQuery += "             SB1.B1_DESC, SB1.B1_XDESCL1, SB1.B1_GRUPO, SB1.B1_POSIPI, SB1.B1_CEST, SB1.B1_ORIGEM, SB1.B1_EX_NCM, SB1.B1_EX_NBM, SB1.B1_GRTRIB " + CRLF
 	cQuery += " ORDER BY SD1.D1_FILIAL, SD1.D1_EMISSAO, SD1.D1_DOC, SD1.D1_SERIE, SD1.D1_ITEM, SD1.D1_FORNECE, SD1.D1_LOJA "		+ CRLF
+
+
+//SC7.C7_OPER   ,  SC7.C7_OPER    , 
+
 
 	cQuery := ChangeQuery(cQuery)
 
