@@ -209,6 +209,7 @@ Static Function  ReportPrint(oReport)
 	Local cCodChassi	:= ""
 	Local nVlCom		:= 0
     Local nValISS       := 0
+    Local cTpCC 		:= ""
 
     //Monta Tmp
     ZTmpRadio1()
@@ -225,6 +226,7 @@ Static Function  ReportPrint(oReport)
     SE1->( DbSetOrder(2) ) // E1_FILIAL+E1_CLIENTE+E1_LOJA+E1_PREFIXO+E1_NUM+E1_PARCELA+E1_TIPO
     SE2->( DbSetOrder(6) ) // E2_FILIAL+E2_FORNECE+E2_LOJA+E2_PREFIXO+E2_NUM+E2_PARCELA+E2_TIPO
     SC6->( DbSetOrder(4) ) // C6_FILIAL+C6_NOTA+C6_SERIE
+    CTT->( DbSetOrder(1) ) // CTT_FILIAL+CTT_CUSTO                                                                                                                                            
 
     DbSelectArea((cAliasTMP))
     (cAliasTMP)->(dbGoTop())
@@ -286,6 +288,7 @@ Static Function  ReportPrint(oReport)
         cTpCliFor	:= ""
         cTpPessoa	:= ""
         cGRPTRIB    := ""
+        cTpCC 		:= ""
         nValISS     := 0
 
         If (cAliasTMP)->F1_TIPO $ "B|D" // Benefeciamento ou devolução
@@ -369,6 +372,7 @@ Static Function  ReportPrint(oReport)
                 cTpPessoa := cDescTipo
 
                 //--Posiciono no titulo a pagar para pegar a natureza financeira
+                cTpCC 	  := ""
                 cCodNatur := ""
                 nValISS   := 0
                 If SE2->( MsSeek( FWxFilial('SE2') + (cAliasTMP)->( D1_FORNECE + D1_LOJA + D1_SERIE + D1_DOC  ) ) )
@@ -382,6 +386,8 @@ Static Function  ReportPrint(oReport)
                         nValISS   := SE2->E2_VALOR
                     ENDIF
                 EndIf
+
+                
 
             Else
                 cCliFor		:= "FORNECEDOR NÃO ENCONTRADO NA BASE DE DADOS"
