@@ -66,11 +66,13 @@ Local _aArea    := GetArea()
 				//lGravaPO := .F.
 			Else
 				lGravaPO := .T.
-				M->W2_XTIPIMP:= SW0->W0_TIPIMP
+				M->W2_XTIPIMP := SW0->W0_TIPIMP
 				M->W2_XCLAIMP := SW0->W0_XCLAIMP
 			
 			EndIf
-			
+			//Verifica se o produto tem bloqueio
+			ZFAtulizPO(MFORN, MLOJA, SW1->W1_COD_I)
+			/*
 			_cQuery := "SELECT A5_PRODUTO PRODUTO FROM "+RetSqlName("SA5") + " A5" 
 			_cQuery += "   WHERE A5_FORNECE    = '" + MFORN         + "'" 
 			_cQuery += "		AND A5_LOJA    = '" + MLOJA       + "'" 
@@ -87,7 +89,7 @@ Local _aArea    := GetArea()
 				SW3->W3_PART_N := cAliasBO->PRODUTO
 				SW3->(MsUnlock())
 			EndIf
-			
+			*/
 	EndCase
 	
 RestArea(_aArea)	
@@ -152,3 +154,53 @@ Next nMv
 RestArea(aArea)
 
 Return lRet
+
+
+
+/*/{Protheus.doc} ZFAtulizPO
+quando for incluir a Purchase Order (EICPO400), o campo a ser gravado no part number dos itens, precisará considerar o campo “bloqueio?” do cadastro Produto x Fornecedor
+@type  Static Function
+@author 	DAC - Denilso CAOA
+@since 		02/03/2026
+@version 	version
+@param 		param_name, param_type, param_descr
+@return 	return_var, return_type, return_description
+@example
+(examples)
+@see (links_or_references)
+/*/
+Static Function ZFAtulizPO(MFORN, MLOJA, _cW1CODI)
+Local _lRet 		:= .T.
+Local _cAliasPesq 	:= GetNextAlias()
+Local _cMsBlq 		:= '2'   //Nao
+
+Begin Sequence
+	BeginSql Alias _cAliasPesq
+		SELECT SA5.A5_PRODUTO PRODUTO		
+		FROM %table:SA5% SA5			
+		WHERE 	SA5.A5_FILIAL  	= %XFilial:SA5%
+			AND SA5.A5_FORNECE  = %Exp:MFORN%
+			AND SA5.A5_LOJA  	= %Exp:MLOJA%
+			AND SA5.A5_PRODUTO  = %Exp:_cW1CODI%
+			AND SA5.A5_MSBLQL  <> %Exp:_cMsBlq%
+			AND ROWNUM     		=  1
+  			AND SA5.%notDel% 	
+	EndSql      
+	//Caso não localize picking e ou
+	If (_cAliasPesq)->(Eof()) 
+		Break
+	Endif 	
+	
+//nAÕTERIA QUE PSSAR PELO SW1 ?
+SELECT *
+FROM SW1010
+where W1_SI_NUM = '001679' 
+
+
+	RecLock("SW3",.F.)
+	SW3->W3_PART_N := (_cAliasPesq)->PRODUTO
+	SW3->(MsUnlock())
+End Sequence 
+Return _lRet
+
+
