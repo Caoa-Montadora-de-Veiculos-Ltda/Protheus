@@ -2,8 +2,8 @@
 #include 'parmtype.ch'
 
 user function EICPO400 ()
-Local _cQuery   := ' '
-Local cAliasBO  := GetNextAlias()
+//Local _cQuery   := ' '
+//Local cAliasBO  := GetNextAlias()
 Local _aArea    := GetArea()
 
 	Do Case 
@@ -59,6 +59,9 @@ Local _aArea    := GetArea()
  			 
 			 SetKey (VK_F4,{||U_ZEICF020()})
 
+		Case Paramixb == "ANTES_GRAVA_PO" 
+			//Verifica se o produto tem bloqueio
+			//ZFAtulizPO(MFORN, MLOJA, SW1->W1_COD_I)
 		Case Paramixb == "VAL_GRAVA_PO"
 			
 			If EMPTY(SW0->W0_XCLAIMP) .OR. EMPTY(SW0->W0_TIPIMP)
@@ -71,7 +74,7 @@ Local _aArea    := GetArea()
 			
 			EndIf
 			//Verifica se o produto tem bloqueio
-			ZFAtulizPO(MFORN, MLOJA, SW1->W1_COD_I)
+			//ZFAtulizPO(MFORN, MLOJA, SW1->W1_COD_I)
 			/*
 			_cQuery := "SELECT A5_PRODUTO PRODUTO FROM "+RetSqlName("SA5") + " A5" 
 			_cQuery += "   WHERE A5_FORNECE    = '" + MFORN         + "'" 
@@ -165,6 +168,7 @@ quando for incluir a Purchase Order (EICPO400), o campo a ser gravado no part nu
 @version 	version
 @param 		param_name, param_type, param_descr
 @return 	return_var, return_type, return_description
+@historico	GAP492 - Ajuste na inclusao da P.O  DAC - 02/03/2026
 @example
 (examples)
 @see (links_or_references)
@@ -172,7 +176,7 @@ quando for incluir a Purchase Order (EICPO400), o campo a ser gravado no part nu
 Static Function ZFAtulizPO(MFORN, MLOJA, _cW1CODI)
 Local _lRet 		:= .T.
 Local _cAliasPesq 	:= GetNextAlias()
-Local _cMsBlq 		:= '2'   //Nao
+Local _cMsBlq 		:= '1'   //Sim
 
 Begin Sequence
 	BeginSql Alias _cAliasPesq
@@ -191,12 +195,6 @@ Begin Sequence
 		Break
 	Endif 	
 	
-//nAÕTERIA QUE PSSAR PELO SW1 ?
-SELECT *
-FROM SW1010
-where W1_SI_NUM = '001679' 
-
-
 	RecLock("SW3",.F.)
 	SW3->W3_PART_N := (_cAliasPesq)->PRODUTO
 	SW3->(MsUnlock())
