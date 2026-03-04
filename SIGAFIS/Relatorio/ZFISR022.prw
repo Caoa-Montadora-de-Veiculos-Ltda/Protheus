@@ -612,7 +612,7 @@ Static Function ZTmpRadio1()
     cQuery += "             WHEN SF1.F1_DESCONT = 0 THEN " + CRLF
     cQuery += "                 SF1.F1_DESCONT " + CRLF
     cQuery += "         END AS F1_DESCONT, " + CRLF
-    cQuery += "         CTT.CTT_XTPROC, "    + CRLF
+    cQuery += "         CTT.CTT_XTPROC, SC7.C7_OPER   ,  SC7.C7_OPER  , " + CRLF
     cQuery += "         SFT.FT_CLASFIS, SFT.FT_BASERET, SFT.FT_ICMSRET, SD1.D1_DESCZFP, SD1.D1_DESCZFC," + CRLF
     cQuery += "         SF1.F1_UFORITR, SF1.F1_MUORITR, SF1.F1_UFDESTR, SF1.F1_MUDESTR, " + CRLF
 	cQuery += "         SFT.FT_BASEICM, SFT.FT_ALIQICM, SFT.FT_VALICM , SFT.FT_BRETPIS, SFT.FT_ARETPIS, SFT.FT_VRETPIS, SFT.FT_BRETCOF, SFT.FT_ARETCOF, SFT.FT_VRETCOF, " + CRLF
@@ -753,7 +753,7 @@ Static Function ZTmpRadio1()
     cQuery += "                 WHEN SF1.F1_DESCONT = 0 THEN "  + CRLF
     cQuery += "                     SF1.F1_DESCONT "  + CRLF
     cQuery += "             END,  "            + CRLF
-    cQuery += "             CTT.CTT_XTPROC , " + CRLF
+    cQuery += "             CTT.CTT_XTPROC, SC7.C7_OPER   , SC7.C7_OPER   ,  " + CRLF
     cQuery += "             SF3.F3_OUTRIPI, SF3.F3_ISENIPI, SF3.F3_OUTRICM, SF3.F3_ISENICM, "
     cQuery += "             SFT.FT_CLASFIS, SFT.FT_BASERET, SFT.FT_ICMSRET, SFT.FT_VRETPIS, SFT.FT_BRETCOF, SFT.FT_CHVNFE , SFT.FT_FORMUL , SFT.FT_MVALPIS , " + CRLF
 	cQuery += "             SFT.FT_BASEICM, SFT.FT_ALIQICM, SFT.FT_VALICM , SFT.FT_BRETPIS, SFT.FT_ARETPIS, SFT.FT_ARETCOF, SFT.FT_VRETCOF, SFT.FT_DESCONT , " + CRLF
@@ -765,10 +765,6 @@ Static Function ZTmpRadio1()
     cQuery += "             SW6.W6_DTREG_D, SW6.W6_DI_NUM , VRK.VRK_OPCION, SW9.W9_TX_FOB , SC7.C7_NUM,     " + CRLF
 	cQuery += "             SB1.B1_DESC, SB1.B1_XDESCL1, SB1.B1_GRUPO, SB1.B1_POSIPI, SB1.B1_CEST, SB1.B1_ORIGEM, SB1.B1_EX_NCM, SB1.B1_EX_NBM, SB1.B1_GRTRIB " + CRLF
 	cQuery += " ORDER BY SD1.D1_FILIAL, SD1.D1_EMISSAO, SD1.D1_DOC, SD1.D1_SERIE, SD1.D1_ITEM, SD1.D1_FORNECE, SD1.D1_LOJA "		+ CRLF
-
-
-//SC7.C7_OPER   ,  SC7.C7_OPER    , 
-
 
 	cQuery := ChangeQuery(cQuery)
 
