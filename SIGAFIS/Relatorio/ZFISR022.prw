@@ -649,12 +649,12 @@ Static Function ZTmpRadio1()
     cQuery += "		AND SB1.B1_COD     = SD1.D1_COD  "	 																			+ CRLF
 	cQuery += "     AND SB1.D_E_L_E_T_ = ' '   " 																					+ CRLF
 	cQuery += " LEFT JOIN " + RetSQLName("SF4") + " SF4 " 																			+ CRLF
-	//cQuery += " 	ON  SF4.F4_FILIAL  = '" + FWxFilial('SF4') + "'  "															    + CRLF
-	cQuery += "		ON Substr(SF4.F4_CODIGO,1,6)  = Substr(SD1.D1_TES,1,6)  "	 													+ CRLF
+	cQuery += "		ON Substr(SF4.F4_FILIAL,1,6)  = Substr(SD1.D1_FILIAL,1,6)  "	 												+ CRLF
+	cQuery += " 	AND  SF4.F4_CODIGO  = SD1.D1_TES "	                														    + CRLF
 	cQuery += "     AND SF4.D_E_L_E_T_ = ' '   " 																					+ CRLF
 	cQuery += " LEFT JOIN " + RetSQLName("CTT") + " CTT "                                                                       + CRLF
-	//cQuery += " 	ON Substr(E2.E2_FILIAL,1,6) = Substr(D1.D1_FILIAL,1,6)  "                                                       + CRLF
-	cQuery += " 	ON CTT.CTT_CUSTO           = SD1.D1_CC                 "                                                        + CRLF            
+	cQuery += " 	ON Substr(CTT.CTT_FILIAL,1,6) = Substr(SD1.D1_FILIAL,1,6)  "                                                    + CRLF
+	cQuery += " 	AND CTT.CTT_CUSTO           = SD1.D1_CC                 "                                                       + CRLF            
 	cQuery += " 	AND CTT.D_E_L_E_T_          = ' '                       "                                                       + CRLF
 	cQuery += " LEFT JOIN " + RetSQLName("SW6") + " SW6  " 																			+ CRLF
 	//cQuery += " 	ON  SW6.W6_FILIAL  = '" + FWxFilial('SW6') + "' "																    + CRLF
@@ -768,7 +768,7 @@ Static Function ZTmpRadio1()
 
 	cQuery := ChangeQuery(cQuery)
 
-    MemoWrite("C:\Users\antonio.poliveira\Downloads\ZRel0003_SQL.txt", cQuery)
+    //MemoWrite("\SYSTEM\ZRel0003_SQL.txt", cQuery)
 
 	// Executa a consulta.
 	MPSysOpenQuery(cQuery, cAliasTMP)
