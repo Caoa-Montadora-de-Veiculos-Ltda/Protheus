@@ -24,6 +24,9 @@ Local nOpcao		:= ParamIxb[1]
 Local nConfirma		:= ParamIxb[2]
 Local aArea			:= GetArea()
 Local ctpImp        := ""
+Local _cTesG        := GetMv("CAOA_TESGAR")
+Local _cQuery       := ""
+Local _cUpdate      := ""
 	ConOut("MT103FIM - INICIO")
 	If FindFunction("U_CMVCOMVE") .And. nOpcao == 4 .And. nConfirma == 1 .And. MV_PAR17 == 2
 		ctpImp := Posicione("SW6", 1, SF1->F1_FILIAL + SF1->F1_HAWB, "W6_XTIPIMP")		
@@ -31,7 +34,31 @@ Local ctpImp        := ""
 			Processa({||U_CMVCOMVE(SF1->F1_FILIAL,SF1->F1_DOC,SF1->F1_SERIE,SF1->F1_FORNECE,SF1->F1_LOJA)},'Integrações','Concluindo Integrações - CAOA')
 		EndIf
 	EndIf
-	 
+
+	// tratamento para retorno em garantia
+    IF M->D1_TES $ _cTesG  
+        SA7->( DbSetOrder(1) ) // A7_FILIAL+A7_CLIENTE+A7_LOJA+A7_PRODUTO
+        _cQuery  := " SELECT A7_PRODUTO AS CODIGO, R_E_C_N_O_ AS RECNOSA7 "                         + CRLF
+        _cQuery  += " FROM "+RetSQLname("SA7") +  " SA7"                                            + CRLF
+        _cQuery  += " WHERE SA7.D_E_L_E_T_ = ' '     "                                              + CRLF
+        _cQuery  += " AND   SUBSTR(SA7.A7_FILIAL , 1 , 6) = '" + SUBSTR(M->D1_FILIAL , 1 , 6) + "'" + CRLF
+        _cQuery  += " AND   SA7.A7_CLIENTE = '"       + M->D1_FORNECE + "'"                         + CRLF
+        _cQuery  += " AND   SA7.A7_LOJA    = '"       + M->D1_LOJA    + "'"                         + CRLF
+        _cQuery  += " AND   SA7.A7_PRODUTO = '"       + M->D1_PRODUTO + "'"                         + CRLF
+        _cQuery  := ChangeQuery(_cQuery)
+        dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),"QRYSA7",.T.,.T.)
+        dbSelectArea("QRYSA7")
+        QRYSA7->(dbGoTop())
+
+        IF QRYSA7->(!EOF())
+            _cUpdate :=  ""
+            _cUpdate :=  " UPDATE " + RetSqlName("SA7")    + " SA7"                                   + CRLF
+            _cUpdate +=  " SET SA7.A7_CODCLI = " + M->D1_COD                                          + CRLF
+            _cUpdate +=  " WHERE SA7.R_E_C_N_O_ = "  + AllTrim( Str( QRYSA7->RECNOSA7 )) + " "        + CRLF
+        ENDIF
+
+	ENDIF
+
 	// tratamento para exclusao para o SAP
 	If Findfunction("U_CMVSAP14")
 		If PARAMIXB[1] == 5 .and. PARAMIXB[2] == 1 // exclusao e usuario confirmou a operacao
