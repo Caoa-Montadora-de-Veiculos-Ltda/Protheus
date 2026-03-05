@@ -43,7 +43,7 @@ Local _cCodigo      := ""
         _cQuery  := " SELECT A7_PRODUTO AS CODIGO, R_E_C_N_O_ AS RECNOSA7 "                         + CRLF
         _cQuery  += " FROM "+RetSQLname("SA7") +  " SA7"                                            + CRLF
         _cQuery  += " WHERE SA7.D_E_L_E_T_ = ' '     "                                              + CRLF
-        _cQuery  += " AND   SUBSTR(SA7.A7_FILIAL , 1 , 6) = '" + SUBSTR(M->D1_FILIAL , 1 , 6) + "'" + CRLF
+        _cQuery  += " AND   SUBSTR(SA7.A7_FILIAL , 1 , 6) = xFilial('SA7')"                         + CRLF
         _cQuery  += " AND   SA7.A7_CLIENTE = '"       + M->D1_FORNECE + "'"                         + CRLF
         _cQuery  += " AND   SA7.A7_LOJA    = '"       + M->D1_LOJA    + "'"                         + CRLF
         _cQuery  += " AND   SA7.A7_PRODUTO = '"       + M->D1_PRODUTO + "'"                         + CRLF
@@ -58,9 +58,9 @@ Local _cCodigo      := ""
 
         IF QRYSA7->(!EOF())
             _cUpdate :=  ""
-            _cUpdate :=  " UPDATE " + RetSqlName("SA7")    + " SA7"                                   + CRLF
-            _cUpdate +=  " SET SA7.A7_CODCLI = " + M->D1_COD                                          + CRLF
-            _cUpdate +=  " WHERE SA7.R_E_C_N_O_ = "  + AllTrim( Str( QRYSA7->RECNOSA7 )) + " "        + CRLF
+            _cUpdate :=  " UPDATE " + RetSqlName("SA7")    + " SA7"                                 + CRLF
+            _cUpdate +=  " SET SA7.A7_CODCLI = " + _cCodigo                                         + CRLF
+            _cUpdate +=  " WHERE SA7.R_E_C_N_O_ = "  + AllTrim( Str( QRYSA7->RECNOSA7 )) + " "      + CRLF
         ENDIF
 
 	ENDIF
