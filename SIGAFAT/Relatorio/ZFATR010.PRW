@@ -51,6 +51,7 @@ Private _aStruLog   := {}
     AADD(_aCelulas,{'DOC_ENT'         ,"A",04,'C',03,0})
     AADD(_aCelulas,{'ESTADO'          ,"A",04,'C',03,0})
     AADD(_aCelulas,{'VALOR'           ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'NATUREZA'        ,"A",04,'C',30,0})  
 
     AADD(_aStruLog,{"NF"               ,"C",060,0})
     AADD(_aStruLog,{"SER_NF"           ,"C",030,0})
@@ -65,6 +66,7 @@ Private _aStruLog   := {}
     AADD(_aStruLog,{"DOC_ENT"          ,"C",020,0})
     AADD(_aStruLog,{"ESTADO"           ,"C",020,0})
     AADD(_aStruLog,{"VALOR"            ,"C",020,0})
+    AADD(_aStruLog,{"NATUREZA"         ,"C",060,0})
 
     If Select(_cAlias) <> 0
         (_cAlias)->(DbCloseArea())
@@ -101,6 +103,7 @@ _cQuery += "       DS_CHAVENF AS CHAVE_NF," + CRLF
 _cQuery += "       F1_DOC AS DOC_ENT, " + CRLF
 _cQuery += "       DS_EST AS ESTADO, " + CRLF
 _cQuery += "       DS_TOTAL AS VALOR " + CRLF
+_cQuery += "       DS_NATUREZ AS NATUREZA " + CRLF
 _cQuery += "FROM " + RetSQLName("SDS") + " SDS " + CRLF
 _cQuery += "LEFT JOIN " + RetSQLName("SF1") + " SF1 " + CRLF
 _cQuery += "     ON SF1.F1_FILIAL  = '"+FwXFilial("SF1")+"' " + CRLF
@@ -192,7 +195,7 @@ Static Function ReportDef()
     AADD(_aCelulas,{'DOC_ENT'           ,"A",04,'C',03,0})
     AADD(_aCelulas,{'ESTADO'            ,"A",04,'C',03,0})
     AADD(_aCelulas,{'VALOR'             ,"A",04,'C',03,0})
-
+    AADD(_aCelulas,{'NATUREZA'          ,"A",04,'C',30,0})
     
 
     TRCell():New(oSection1,"NF"           ,"_cAlias","NF"           ,PesqPict("SDS","DS_DOC")     ,TamSX3("DS_DOC")[1],/*lPixel*/     ,{|| (_cAlias)->NF })
@@ -208,6 +211,7 @@ Static Function ReportDef()
     TRCell():New(oSection1,"DOC_ENT"      ,"_cAlias","DOC_ENT"      ,PesqPict("SF1","F1_DOC")     ,TamSX3("F1_DOC")[1],/*lPixel*/     ,{|| (_cAlias)->DOC_ENT })
     TRCell():New(oSection1,"ESTADO"       ,"_cAlias","ESTADO"       ,PesqPict("SDS","DS_EST")     ,TamSX3("DS_EST")[1],/*lPixel*/     ,{|| (_cAlias)->ESTADO })
     TRCell():New(oSection1,"VALOR"        ,"_cAlias","VALOR"        ,PesqPict("SDS","DS_TOTAL")   ,TamSX3("DS_TOTAL")[1],/*lPixel*/   ,{|| (_cAlias)->VALOR })
+    TRCell():New(oSection1,"NATUREZA"     ,"_cAlias","NATUREZA"     ,PesqPict("SDS","DS_NATUREZ") ,TamSX3("DS_NATUREZ")[1],/*lPixel*/ ,{|| (_cAlias)->NATUREZ })
 
 
     oSection1:Cell("NF")           :SetHeaderAlign("RIGHT")
@@ -221,6 +225,7 @@ Static Function ReportDef()
     oSection1:Cell("DOC_ENT")      :SetHeaderAlign("RIGHT")
     oSection1:Cell("ESTADO")       :SetHeaderAlign("RIGHT")
     oSection1:Cell("VALOR")        :SetHeaderAlign("RIGHT")
+    oSection1:Cell("NATUREZA")     :SetHeaderAlign("RIGHT")
 
     // --- Ajuste de fonte para todas as células ---
       oReport:PrintDialog()
