@@ -2,19 +2,20 @@
 #Include "Totvs.Ch"
 
 /*/{Protheus.doc} ZFATF033
-Função para a leitura do arquivo .txt "Retorno do Faturamento" (ENVIADO PELA SAFRA) - Projeto Floor Plan - CAOA
-@type user function
-@author Victor Gisoldi Matos
-@since 19/12/2025
-@version 1.0
-@param param_name, param_type, param_descr
-@return return_var, return_type, return_description
-@example
-    MMMM_DDMMAAAA_SSSSS_RET
-    MMMM = código da montadora no sistema Floor Plan
-    DDMMAAAA = data da posição de limite
-    SSSSS = número sequencial do lote
-@see Manual técnico Floor Plan
+    Função para a leitura do arquivo .txt "Retorno do Faturamento" (ENVIADO PELA SAFRA) - Projeto Floor Plan - CAOA
+    @type user function
+    @author Victor Gisoldi Matos
+    @since 19/12/2025
+    @version 1.0
+    @param param_name, param_type, param_descr
+    @return return_var, return_type, return_description
+    @example
+        MMMM_DDMMAAAA_SSSSS_RET
+        MMMM = código da montadora no sistema Floor Plan
+        DDMMAAAA = data da posição de limite
+        SSSSS = número sequencial do lote
+
+    @see Manual técnico Floor Plan
 /*/
 User Function ZFATF033(_lJob)
 
@@ -28,7 +29,7 @@ Local aHeader   := {}
 Local cDetalhes := ""
 Local aDetalhes := {}
 
-cLocalArq   := "C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
+cLocalArq   := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
 // MMMM_DDMMAAAA_SSSSS_RET
 cArq        := cLocalArq + cEmp +"_"+ StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" ) +"_"+ cNumSeq + "_RET.txt"   // Definir o nome completo do arquivo
 
@@ -38,12 +39,14 @@ oFile := FWFileReader():New(cArq) // Fazer ajuste para que o nome do arquivo mud
 If File(cArq) .AND. !_lJob
 
     FWAlertSuccess("Arquivo encontrado no diretório: "+cArq, "Arquivo localizado com sucesso!")
+    // Fazer tratamento para quando o arquivo for encontrado. Atualizar o status das NF conforme o arquivo lido
 
 Else
 
     If !_lJob
 
         FWAlertError("Arquivo não encontrado no diretório: "+cArq, "Erro ao localizar o arquivo!")
+        // Fazer tratamento para quando o arquivo não for encontrado, como por exemplo enviar um email para o responsável avisando que o arquivo não foi localizado
 
     EndIf
 

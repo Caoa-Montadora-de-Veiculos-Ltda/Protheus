@@ -7,7 +7,7 @@
 #Define CRLF Chr(13) + Chr(10)
 
 /*/{Protheus.doc} ZFATJ034
-Rotina para a consulta dos Arquivo de Liquidações Diárias (Floor Plan - CAOA)
+	Rotina para a consulta dos Arquivo de Liquidações Diárias (Floor Plan - CAOA)
 	@type		User Function
 	@author		Victor Gisoldi Matos
 	@since		19/12/2025

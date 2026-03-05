@@ -7,7 +7,7 @@
 #Define CRLF Chr(13) + Chr(10)
 
 /*/{Protheus.doc} ZFATJ033
-Rotina para a consulta dos arquivos de Retorno do Faturamento (Floor Plan - CAOA)
+	Rotina para a consulta dos arquivos de Retorno do Faturamento (Floor Plan - CAOA)
 	@type		User Function
 	@author		Victor Gisoldi Matos
 	@since		19/12/2025

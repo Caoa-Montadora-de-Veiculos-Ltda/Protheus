@@ -7,7 +7,7 @@
 #Define CRLF Chr(13) + Chr(10)
 
 /*/{Protheus.doc} ZFATJ035
-Rotina para o envio do Arquivo de Faturamento (CAOA - Floor Plan)
+	Rotina para o envio do Arquivo de Faturamento (CAOA - Floor Plan)
 	@type		User Function
 	@author		Victor Gisoldi Matos
 	@since		19/12/2025
