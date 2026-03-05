@@ -27,6 +27,7 @@ Local ctpImp        := ""
 Local _cTesG        := GetMv("CAOA_TESGAR")
 Local _cQuery       := ""
 Local _cUpdate      := ""
+Local _cCodigo      := ""
 	ConOut("MT103FIM - INICIO")
 	If FindFunction("U_CMVCOMVE") .And. nOpcao == 4 .And. nConfirma == 1 .And. MV_PAR17 == 2
 		ctpImp := Posicione("SW6", 1, SF1->F1_FILIAL + SF1->F1_HAWB, "W6_XTIPIMP")		
@@ -36,7 +37,8 @@ Local _cUpdate      := ""
 	EndIf
 
 	// tratamento para retorno em garantia
-    IF M->D1_TES $ _cTesG  
+    IF M->D1_TES $ _cTesG 
+
         SA7->( DbSetOrder(1) ) // A7_FILIAL+A7_CLIENTE+A7_LOJA+A7_PRODUTO
         _cQuery  := " SELECT A7_PRODUTO AS CODIGO, R_E_C_N_O_ AS RECNOSA7 "                         + CRLF
         _cQuery  += " FROM "+RetSQLname("SA7") +  " SA7"                                            + CRLF
@@ -49,6 +51,10 @@ Local _cUpdate      := ""
         dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),"QRYSA7",.T.,.T.)
         dbSelectArea("QRYSA7")
         QRYSA7->(dbGoTop())
+
+        IF Substr(M->D1_COD1,2) = "R-"
+		    _cCodigo := Substr(M->D1_COD,3,27)
+		ENDIF
 
         IF QRYSA7->(!EOF())
             _cUpdate :=  ""
