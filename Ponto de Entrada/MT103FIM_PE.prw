@@ -245,3 +245,38 @@ If Select((_cAliasPesq)) <> 0
 Endif 
 Return Nil
 
+
+
+Static Function ZMT103FUPD()
+Local _cUpdate	:= ""													As Character
+Local _cTesG    :=  AllTrim(SuperGetMv('CAOA_TESGAR',.F.,"2352"))		As Character  
+Local _cTESPesq	:= ""													As Character
+local _cQuebra  := ";"													As Character
+Local _aTes 	:= {}													As Array
+Local _nPos																As Numeric
+
+	_aTes 		:= StrTokArr( _cTesG,  _cQuebra )
+	_cTESPesq 	:= "("
+	For _nPos := 1 To Len(_aTes)
+		_cTESPesq 	+= _cTesG
+	Next
+	_cTESPesq 	+= ")"
+
+    _cUpdate :=  ""
+    _cUpdate +=  " UPDATE SET SA7.A7_CODCLI = SD1.D1_COD"                                           + CRLF
+	_cUpdate +=  " FROM " + RetSqlName("SA7")    + " SA7"                                   		+ CRLF
+	_cUpdate +=  " JOIN WHERE SD1.D_E_L_E_T_ = ' '	"												+ CRLF
+	_cUpdate +=  "     AND SD1.D1_FILIAL   = '"+ SF1->F1_FILIAL+ "' "										+ CRLF										
+	_cUpdate +=  "     AND SD1.D1_DOC      = '"+ SF1->F1_DOC+ "' " 											+ CRLF
+	_cUpdate +=  "     AND SD1.D1_SERIE    = '"+ SF1->F1_SERIE+ "' " 											+ CRLF
+	_cUpdate +=  "     AND SD1.D1_FORNECE  = '"+ SF1->F1_FORNEC+ "' " 										+ CRLF
+	_cUpdate +=  "     AND SD1.D1_LOJA     = '"+ SF1->F1_LOJA+ "' " 											+ CRLF
+	_cUpdate +=  "     AND SD1.D1_TES      IN "+_cTESPesq											+ CRLF
+
+	_cUpdate +=  " WHERE SA7.D_E_L_E_T_     = ' ' "													+ CRLF
+	_cUpdate +=  "		AND SA7.A7_FILIAL  	= '"+FwXFilial("SA7")+"' "								+ CRLF
+	_cUpdate +=  "    	AND SA7.A7_CLIENTE 	= SD1.D1_FORNECE "										+ CRLF
+	_cUpdate +=  "    	AND SA7.A7_LOJA    	= SD1.D1_LOJA "											+ CRLF
+	_cUpdate +=  "		AND SA7.A7_PRODUTO 	= SD1.D1_COD "											+ CRLF
+
+Return Nil
