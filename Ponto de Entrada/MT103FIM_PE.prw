@@ -1,15 +1,27 @@
 #include "totvs.ch"
 #include "protheus.ch"
 
+#define CRLF chr(13) + chr(10)
+
 User function MT103FIM()
-   Local aArea	  := GetArea()
-   If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-      zMontadora()
-   Else
-      zCaoaSp() //Executa o p.e. CaoaSp
-   EndIf
-   RestArea(aArea)
-Return()
+Local _nOpcao		:= ParamIxb[1]											As Numeric
+Local _nConfirma	:= ParamIxb[2]											As Numeric
+Local _aArea	  	:= GetArea()											As Array
+Local _cGrpMot  	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) 		As Character 	// GAP474 - ANAPOLIS
+Local _cGrpPec  	:= AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) 		As Character	// GAP474 - FRANCO DA ROCHA
+	//Caso não tenha sido confirmado ou não tenha opção
+ 	If _nConfirma <> 1 .Or. _nOpcao == 0
+		Return Nil
+	Endif  
+	U_ZGenConOut("INICIO MT103FIM","MT103FIM")
+	If ( AllTrim(FWCodFil()) $ _cGrpMot) 
+      	zMontadora(_nOpcao, _nConfirma, _cGrpMot, _cGrpPec)
+   	Else
+      	zCaoaSp(_nOpcao, _nConfirma, _cGrpMot, _cGrpPec) //Executa o p.e. CaoaSp
+   	EndIf
+	U_ZGenConOut("FINAL MT103FIM","MT103FIM")
+RestArea(_aArea)
+Return Nil
 
 /*
 ==============================================================================================
@@ -17,104 +29,67 @@ Programa.:              zMontadora
 Autor....:              Evandro Mariano
 Data.....:              08/11/2022
 Descricao / Objetivo:   Executa chamada Montadora
+@historico	GAP493 - Inclusao Automatica Produto x Fornecedor DAC - 05/03/2026
 ===============================================================================================
 */
-Static Function zMontadora()
-Local nOpcao		:= ParamIxb[1]
-Local nConfirma		:= ParamIxb[2]
-Local aArea			:= GetArea()
-Local ctpImp        := ""
-Local _cTesG        := GetMv("CAOA_TESGAR")
-Local _cQuery       := ""
-Local _cUpdate      := ""
-Local _cCodigo      := ""
-	ConOut("MT103FIM - INICIO")
-	If FindFunction("U_CMVCOMVE") .And. nOpcao == 4 .And. nConfirma == 1 .And. MV_PAR17 == 2
-		ctpImp := Posicione("SW6", 1, SF1->F1_FILIAL + SF1->F1_HAWB, "W6_XTIPIMP")		
-		If Posicione("ZZ8", 1, FwxFilial("ZZ8") + ctpImp, "ZZ8_TIPO") = "000005"
-			Processa({||U_CMVCOMVE(SF1->F1_FILIAL,SF1->F1_DOC,SF1->F1_SERIE,SF1->F1_FORNECE,SF1->F1_LOJA)},'Integrações','Concluindo Integrações - CAOA')
-		EndIf
-	EndIf
+Static Function zMontadora(_nOpcao, _nConfirma, _cGrpMot, _cGrpPec)
+Local _ctpImp        := ""										As Character
 
-	// tratamento para retorno em garantia
-    IF M->D1_TES $ _cTesG 
-
-        SA7->( DbSetOrder(1) ) // A7_FILIAL+A7_CLIENTE+A7_LOJA+A7_PRODUTO
-        _cQuery  := " SELECT A7_PRODUTO AS CODIGO, R_E_C_N_O_ AS RECNOSA7 "                         + CRLF
-        _cQuery  += " FROM "+RetSQLname("SA7") +  " SA7"                                            + CRLF
-        _cQuery  += " WHERE SA7.D_E_L_E_T_ = ' '     "                                              + CRLF
-        _cQuery  += " AND   SUBSTR(SA7.A7_FILIAL , 1 , 6) = xFilial('SA7')"                         + CRLF
-        _cQuery  += " AND   SA7.A7_CLIENTE = '"       + M->D1_FORNECE + "'"                         + CRLF
-        _cQuery  += " AND   SA7.A7_LOJA    = '"       + M->D1_LOJA    + "'"                         + CRLF
-        _cQuery  += " AND   SA7.A7_PRODUTO = '"       + M->D1_PRODUTO + "'"                         + CRLF
-        _cQuery  := ChangeQuery(_cQuery)
-        dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),"QRYSA7",.T.,.T.)
-        dbSelectArea("QRYSA7")
-        QRYSA7->(dbGoTop())
-
-        IF Substr(M->D1_COD1,2) = "R-"
-		    _cCodigo := Substr(M->D1_COD,3,27)
-		ENDIF
-
-        IF QRYSA7->(!EOF())
-            _cUpdate :=  ""
-            _cUpdate :=  " UPDATE " + RetSqlName("SA7")    + " SA7"                                 + CRLF
-            _cUpdate +=  " SET SA7.A7_CODCLI = " + _cCodigo                                         + CRLF
-            _cUpdate +=  " WHERE SA7.R_E_C_N_O_ = "  + AllTrim( Str( QRYSA7->RECNOSA7 )) + " "      + CRLF
-        ENDIF
-
-	ENDIF
-
-	// tratamento para exclusao para o SAP
-	If Findfunction("U_CMVSAP14")
-		If PARAMIXB[1] == 5 .and. PARAMIXB[2] == 1 // exclusao e usuario confirmou a operacao
+Begin Sequence 
+	//Se for Exclusão
+	If _nOpcao == 5 //PARAMIXB[1] == 5 .and. PARAMIXB[2] == 1 // exclusao e usuario confirmou a operacao
+		// tratamento para exclusao para o SAP
+		If Findfunction("U_CMVSAP14")
 			U_CMVSAP14("1")
 		Endif	
-	endif
+		//GAP420  Alçada de emissao de nf no Protheu
+    	If ExisteSX2("ZZR") .And. FindFunction("U_ZFATF031_MVC") 
+			Processa({||ZMT103FUMR()},'Solicitação Remessa','Atuaizando Solicitação de Remessa - CAOA')
+    	Endif 
+		//sair
+		Break
+	Endif
 
-	If Findfunction("U_CMVCOM01")
-		If (PARAMIXB[1] == 3 .or. PARAMIXB[1] == 4) .and. PARAMIXB[2] == 1 // (inclusao ou classificacao da nota) e usuario confirmou a operacao
+	//Caso seja alteraçao ou inclusão
+	If _nOpcao ==  3 .Or. _nOpcao == 4 
+		//somente para alteracãao
+		If _nOpcao == 4 .And. MV_PAR17 == 2 .And. FindFunction("U_CMVCOMVE")  
+			_ctpImp := Posicione("SW6", 1, SF1->F1_FILIAL + SF1->F1_HAWB, "W6_XTIPIMP")		
+			If Posicione("ZZ8", 1, FwxFilial("ZZ8") + _ctpImp, "ZZ8_TIPO") = "000005"
+				Processa({||U_CMVCOMVE(SF1->F1_FILIAL,SF1->F1_DOC,SF1->F1_SERIE,SF1->F1_FORNECE,SF1->F1_LOJA)},'Integrações','Concluindo Integrações - CAOA')
+			EndIf
+		EndIf
+
+		If Findfunction("U_CMVCOM01")
 			U_CMVCOM01()
 		Endif
-	Endif	
 
-	// tratamento para gravacao das entidades contabeis
-	If Findfunction("U_CMVSAP23")
-		If (PARAMIXB[1] == 3 .or. PARAMIXB[1] == 4) .and. PARAMIXB[2] == 1 // (inclusao ou classificacao da nota) e usuario confirmou a operacao
+		// tratamento para gravacao das entidades contabeis
+		If Findfunction("U_CMVSAP23")
 			U_CMVSAP23()
 		Endif
-	Endif	
 	
-	// Insere dados adicionais da nota de entrada quando for nota de importacao cbu
-	// EIC 108
-	If Findfunction("U_ZEICF009") .and. nConfirma = 1 .And. nOpcao <> 5
-		Processa({|| U_ZEICF009() }, 'EIC', 'Dados adicionais Doc Entrada (CD9)')		
-	Endif
+		// Insere dados adicionais da nota de entrada quando for nota de importacao cbu
+		// EIC 108
+		If Findfunction("U_ZEICF009") 
+			Processa({|| U_ZEICF009() }, 'EIC', 'Dados adicionais Doc Entrada (CD9)')		
+		Endif
 
-
-	// Insere dados adicionais da nota de entrada quando for nota DE CONTAINER "filha"
-	// EIC 108
-	If Vazio(SF1->F1_XMSGADI) = .F. .AND. nConfirma = 1
-		If Findfunction("U_ZEICF017") 
+		// Insere dados adicionais da nota de entrada quando for nota DE CONTAINER "filha"
+		// EIC 108
+		If Vazio(SF1->F1_XMSGADI) == .F. .And. Findfunction("U_ZEICF017") 
 			Processa({|| U_ZEICF017() }, 'EIC', 'Dados adicionais Doc Entrada (CD5)')		
 		Endif
-	Endif
 
-	If findfunction("U_ZEICF033") .and. nConfirma = 1 .And. nOpcao <> 5 
-        Processa({|| U_ZEICF033() }, 'EIC', 'Dados adicionais Doc Entrada (ICMS)')
-    ENDIF
+		If findfunction("U_ZEICF033")  
+        	Processa({|| U_ZEICF033() }, 'EIC', 'Dados adicionais Doc Entrada (ICMS)')
+		Endif
 
-	If findfunction("U_ZEICF033") .and. nConfirma = 1 .And. nOpcao <> 5 
-        Processa({|| U_ZEICF033() }, 'EIC', 'Dados adicionais Doc Entrada (ICMS)')
-    ENDIF
-	//GAP420  Alçada de emissao de nf no Protheu
-    If nOpcao == 5 .And. nConfirma == 1 .And. ExisteSX2("ZZR") .And. FindFunction("U_ZFATF031_MVC") 
-		Processa({||ZMT103FUMR()},'Solicitação Remessa','Atuaizando Solicitação de Remessa - CAOA')
-    Endif 
-
-	ConOut("MT103FIM - FIM")
-	RestArea(aArea)
-Return
+		//Atualizar Produto X Cliente
+		ZMT103FSA7()
+	Endif	
+End Sequence
+Return Nil
 
 /*
 ==============================================================================================
@@ -124,76 +99,62 @@ Data.....:              08/11/2022
 Descricao / Objetivo:   Executa chamada CaoaSp
 ===============================================================================================
 */
-Static Function zCaoaSp()
+Static Function zCaoaSp(_nOpcao, _nConfirma, _cGrpMot, _cGrpPec)
+Local _ctpImp       := ""													As Character
+Local _cEnvRgLog    := Alltrim(Getmv("CMV_WSR034")) 						As Character// Envia para RgLog - S/N (SIM/NAO)
+Local _cFilFRocha   := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))		As Character
 
-	Local nOpcao		:= ParamIxb[1]
-	Local nConfirma		:= ParamIxb[2]
-	Local aArea			:= GetArea()
-	Local ctpImp        := ""
-	Local _cEnvRgLog    := Alltrim(Getmv("CMV_WSR034")) // Envia para RgLog - S/N (SIM/NAO)
-	Local _cGrpPec  	:= AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
-
-	ConOut("MT103FIM - INICIO")
-
-	If FindFunction("U_CMVCOMVE") .And. nOpcao == 4 .And. nConfirma == 1 .And. MV_PAR17 == 2
-
-		ctpImp := Posicione("SW6", 1, SF1->F1_FILIAL + SF1->F1_HAWB, "W6_XTIPIMP")		
-
-		If Posicione("ZZ8", 1, FwxFilial("ZZ8") + ctpImp, "ZZ8_TIPO") = "000005"
-
-			Processa({||U_CMVCOMVE(SF1->F1_FILIAL,SF1->F1_DOC,SF1->F1_SERIE,SF1->F1_FORNECE,SF1->F1_LOJA)},'Integrações','Concluindo Integrações - CAOA')
+Begin Sequence 
+	//Exclusao
+	If _nOpcao == 5
+		// tratamento para exclusao para o SAP
+		//If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+		If ( AllTrim(FWCodFil()) $ _cFilFRocha) .And. FindFunction("U_ZSAPF014") ///Franco da Rocha 
+			U_ZSAPF014("1")
 		EndIf
-	EndIf
-	
-	// tratamento para exclusao para o SAP
-	If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-		If findfunction("U_ZSAPF014")
-			If PARAMIXB[1] == 5 .and. PARAMIXB[2] == 1 // exclusao e usuario confirmou a operacao
-				U_ZSAPF014("1")
-			Endif	
-		Endif
-	EndIf
 
-	If findfunction("U_CMVCOM01")
-		If (PARAMIXB[1] == 3 .or. PARAMIXB[1] == 4) .and. PARAMIXB[2] == 1 // (inclusao ou classificacao da nota) e usuario confirmou a operacao
+		Break
+	Endif
+
+	//Caso seja alteraçao ou inclusão
+	If _nOpcao ==  3 .Or. _nOpcao == 4 
+		//If FindFunction("U_CMVCOMVE") .And. _nOpcao == 4 .And. nConfirma == 1 .And. MV_PAR17 == 2
+		If FindFunction("U_CMVCOMVE") .And. _nOpcao == 4 .And. MV_PAR17 == 2
+			_ctpImp := Posicione("SW6", 1, SF1->F1_FILIAL + SF1->F1_HAWB, "W6_XTIPIMP")		
+			If Posicione("ZZ8", 1, FwxFilial("ZZ8") + _ctpImp, "ZZ8_TIPO") = "000005"
+				Processa({||U_CMVCOMVE(SF1->F1_FILIAL,SF1->F1_DOC,SF1->F1_SERIE,SF1->F1_FORNECE,SF1->F1_LOJA)},'Integrações','Concluindo Integrações - CAOA')
+			EndIf
+		EndIf
+	
+		If findfunction("U_CMVCOM01")
 			U_CMVCOM01()
 		Endif
-	Endif	
 
-	// tratamento para gravacao das entidades contabeis
-	If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-		If findfunction("U_ZSAPF023")
-			If (PARAMIXB[1] == 3 .or. PARAMIXB[1] == 4) .and. PARAMIXB[2] == 1 // (inclusao ou classificacao da nota) e usuario confirmou a operacao
-				U_ZSAPF023()
-			Endif
+		// tratamento para gravacao das entidades contabeis
+		//If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+		If ( AllTrim(FWCodFil()) $ _cFilFRocha) .And. FindFunction("U_ZSAPF023")
+			U_ZSAPF023()
 		Endif	
-	EndIf
 	
-	// Insere dados adicionais da nota de entrada quando for nota de importacao cbu
-	// EIC 108
-	If findfunction("U_ZEICF009") .and. nConfirma = 1 .And. nOpcao <> 5
-		Processa({|| U_ZEICF009() }, 'EIC', 'Dados adicionais Doc Entrada (CD9)')		
-	Endif
+		// Insere dados adicionais da nota de entrada quando for nota de importacao cbu
+		// EIC 108
+		If FindFunction("U_ZEICF009") 
+			Processa({|| U_ZEICF009() }, 'EIC', 'Dados adicionais Doc Entrada (CD9)')		
+		Endif
 
-
-	// Insere dados adicionais da nota de entrada quando for nota DE CONTAINER "filha"
-	// EIC 108
-	If Vazio(SF1->F1_XMSGADI) = .F. .AND. nConfirma = 1
-		If Findfunction("U_ZEICF017") 
+		// Insere dados adicionais da nota de entrada quando for nota DE CONTAINER "filha"
+		// EIC 108
+		If Vazio(SF1->F1_XMSGADI) == .F. .And. FindFunction("U_ZEICF017") 
 			Processa({|| U_ZEICF017() }, 'EIC', 'Dados adicionais Doc Entrada (CD5)')		
 		Endif
-	Endif
-
-	//If ( ( FwCodEmp() == "2020" .And. FwFilial() == "2001" ) .Or. ( FwCodEmp() == "9010" .And. FwFilial() == "HAD1" ) ) .And. nConfirma == 1 .And. _cEnvRgLog == "S" //Executa o p.e. somente para Barueri.
-	If ( AllTrim(FWCodFil()) $ _cGrpPec ) .And. nConfirma == 1 .And. _cEnvRgLog == "S" // GAP474 - FRANCO DA ROCHA
-    	If Findfunction("U_ZWSR010")
+		//If ( ( FwCodEmp() == "2020" .And. FwFilial() == "2001" ) .Or. ( FwCodEmp() == "9010" .And. FwFilial() == "HAD1" ) ) .And. nConfirma == 1 .And. _cEnvRgLog == "S" //Executa o p.e. somente para Barueri.
+		If ( AllTrim(FWCodFil()) $ _cFilFRocha ) .And. _cEnvRgLog == "S" .And. FindFunction("U_ZWSR010") // GAP474 - FRANCO DA ROCHA
 			Processa({|| U_ZWSR010(SF1->F1_DOC, SF1->F1_SERIE, SF1->F1_FORNECE, SF1->F1_LOJA, .F., SF1->F1_TIPO) }, 'Doc Entrada', 'Envia Integração RgLog')		
 		Endif
-	EndIf
 
-	ConOut("MT103FIM - FIM")
-	RestArea(aArea)
-Return
+	Endif
+End Sequence	
+Return Nil
 
 
 
@@ -201,9 +162,9 @@ Return
 //GAP420  Alçada de emissao de nf no Protheu
 //função para verificar e cancelar a nota de saida
 Static Function ZMT103FUMR( )
-Local _cAliasPesq  	:= GetNextAlias()								As CHARACTER
-Local _cStatus		:= "4"											As CHARACTER  //Aguardando Devolução
-Local _cMsg			:= ""											As CHARACTER
+Local _cAliasPesq  	:= GetNextAlias()								As Character
+Local _cStatus		:= "4"											As Character  //Aguardando Devolução
+Local _cMsg			:= ""											As Character
 
 Begin Sequence
 	//Carregar Retorno 
@@ -246,37 +207,74 @@ Endif
 Return Nil
 
 
+/*/{Protheus.doc} ZMT103FSA7
+Função responsavel por atualizr Amarração Produto x Cliente 
+@type function
+@author 	DAC- Denilso
+@since 		05/03/2026
+@version 	1.0
+@historico	GAP493 - Inclusao Automatica Produto x Fornecedor DAC - 05/03/2026
+/*/
 
-Static Function ZMT103FUPD()
-Local _cUpdate	:= ""													As Character
-Local _cTesG    :=  AllTrim(SuperGetMv('CAOA_TESGAR',.F.,"2352"))		As Character  
+Static Function ZMT103FSA7()
+Local _cAliasPesq  	:= GetNextAlias()									As Character
+Local _cTesG    :=  AllTrim(SuperGetMv('CAOA_TESGAR',.F.,"119"))		As Character  
 Local _cTESPesq	:= ""													As Character
 local _cQuebra  := ";"													As Character
 Local _aTes 	:= {}													As Array
 Local _nPos																As Numeric
-
+//Local _lJob 	:= IsBlind()											As Float 	
+Begin Sequence
+	If Empty(_cTesG)
+		Break
+	Endif
 	_aTes 		:= StrTokArr( _cTesG,  _cQuebra )
+
 	_cTESPesq 	:= "("
 	For _nPos := 1 To Len(_aTes)
-		_cTESPesq 	+= _cTesG
+		_cTESPesq 	+= "'"+_cTesG+"'"
+		If _nPos < Len(_aTes)
+			_cTESPesq 	+= ","
+		Endif
 	Next
 	_cTESPesq 	+= ")"
 
-    _cUpdate :=  ""
-    _cUpdate +=  " UPDATE SET SA7.A7_CODCLI = SD1.D1_COD"                                           + CRLF
-	_cUpdate +=  " FROM " + RetSqlName("SA7")    + " SA7"                                   		+ CRLF
-	_cUpdate +=  " JOIN WHERE SD1.D_E_L_E_T_ = ' '	"												+ CRLF
-	_cUpdate +=  "     AND SD1.D1_FILIAL   = '"+ SF1->F1_FILIAL+ "' "										+ CRLF										
-	_cUpdate +=  "     AND SD1.D1_DOC      = '"+ SF1->F1_DOC+ "' " 											+ CRLF
-	_cUpdate +=  "     AND SD1.D1_SERIE    = '"+ SF1->F1_SERIE+ "' " 											+ CRLF
-	_cUpdate +=  "     AND SD1.D1_FORNECE  = '"+ SF1->F1_FORNEC+ "' " 										+ CRLF
-	_cUpdate +=  "     AND SD1.D1_LOJA     = '"+ SF1->F1_LOJA+ "' " 											+ CRLF
-	_cUpdate +=  "     AND SD1.D1_TES      IN "+_cTESPesq											+ CRLF
-
-	_cUpdate +=  " WHERE SA7.D_E_L_E_T_     = ' ' "													+ CRLF
-	_cUpdate +=  "		AND SA7.A7_FILIAL  	= '"+FwXFilial("SA7")+"' "								+ CRLF
-	_cUpdate +=  "    	AND SA7.A7_CLIENTE 	= SD1.D1_FORNECE "										+ CRLF
-	_cUpdate +=  "    	AND SA7.A7_LOJA    	= SD1.D1_LOJA "											+ CRLF
-	_cUpdate +=  "		AND SA7.A7_PRODUTO 	= SD1.D1_COD "											+ CRLF
+	//Carregar Retorno 
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+        SELECT ISNULL( SA7.R_E_C_N_O_, 0) 		AS NREGSA7
+				,SD1.D1_COD						AS CODCLI
+        FROM %Table:SA7% SA7
+		JOIN  SD1.%NotDel%			
+		    AND SD1.D1_FILIAL   = %Exp:SF1->F1_FILIAL
+		    AND SD1.D1_DOC      = %Exp:SF1->F1_DOC
+		    AND SD1.D1_SERIE    = %Exp:SF1->F1_SERIE 
+		    AND SD1.D1_FORNECE  = %Exp:SF1->F1_FORNEC
+		    AND SD1.D1_LOJA     = %Exp:SF1->F1_LOJA 
+		    AND SD1.D1_TES      IN %Exp:_cTESPesq				
+       	WHERE SA7.%NotDel% 
+			AND SA7.A7_FILIAL  	= %xFilial:SA7%	
+			AND SA7.A7_CLIENTE 	= SD1.D1_FORNECE 			
+			AND SA7.A7_LOJA    	= SD1.D1_LOJA 			
+			AND SA7.A7_PRODUTO 	= SD1.D1_COD 				
+	EndSql
+	//Caso não localize não preciso interagir com SA7
+	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGSA7 == 0
+		Break
+	EndIf	
+	While (_cAliasPesq)->(!Eof())
+		SA7->(DbGoto((_cAliasPesq)->NREGSA7))
+		_cCodCli := (_cAliasPesq)->CODCLI
+		//caso tenha R
+		If SubsTr(_cCodCli,1,2) == 'R-'
+			_cCodCli := SubsTr(_cCodCli,3)
+		Endif
+		If AllTrim(_cCodCli) <> AllTrim(SA7.A7_CODCLI)
+	    	RecLock('SA7', .F.)
+			SA7->A7_CODCLI	:= _cCodCli
+			SA7->(MsUnLock())
+		Endif	
+		(_cAliasPesq)->(DbSkip())
+	EndDo
+End Sequence
 
 Return Nil
