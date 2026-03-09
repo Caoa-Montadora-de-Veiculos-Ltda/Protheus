@@ -6,7 +6,7 @@
 #define CRLF chr(13) + chr(10)
 	
 /*/{Protheus.doc} ZWSR006
-Servi?o de integra??o  para integra??o clientes, fornecedores e transportadoras com execauto
+Serviço de integração  para integração clientes, fornecedores e transportadoras com execauto
 @author 	   A.Carlos
 @since 		08/12/2021
 @version 	P12
@@ -16,7 +16,7 @@ Servi?o de integra??o  para integra??o clientes, fornecedores e transportadoras 
 @project 	
 /*/
 
-/*WSRESTFUL ZWSR006 DESCRIPTION "Servi?o para integra??o das Entidades (clientes/Fornecedores/Transportadoras)." FORMAT "application/json"
+/*WSRESTFUL ZWSR006 DESCRIPTION "Serviço para integração das Entidades (clientes/Fornecedores/Transportadoras)." FORMAT "application/json"
    WSDATA ccNpJcpf      As String
    WSDATA xTipo         AS String
   	WSDATA SearchKey    	AS STRING	OPTIONAL
@@ -225,13 +225,13 @@ While Valtype(cRes) = "U"
 EndDo
 
 if Valtype(cRes) = "U"
-    Return {.f., "NÃ£o existe retorno do Host, excedido o numero de tentativas de conexÃ£o"}
+    Return {.f., "Não existe retorno do Host, excedido o numero de tentativas de conexão"}
 EndIf
 
 oJsRet:FromJSON(cRes)
 
 if oJsRet:hasProperty("status") = .F.
-    Return { .F., "NÃ£o retornou Status de Processamento:" + cRes}
+    Return { .F., "Não retornou Status de Processamento:" + cRes}
 Endif
 
 if  oJsRet["status"] = 201 
@@ -255,7 +255,7 @@ Static Function NotificaFalha(cMsgErr)  	// (cMailDestino	,cMailCopia	,cAssunto	
 Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WSR013")),  ";" )
 Local cMailDestino  := aMailDest[1]
 Local cMailCopia    := ""
-Local cAssunto	     := "Falha no envio do arquivo de integraÃ§Ã£o de Produto com RGLog"
+Local cAssunto	     := "Falha no envio do arquivo de integração de Produto com RGLog"
 Local cHtml         := ""
 Local aAttach       := ""
 Local lMsgErro      := .F.
@@ -268,8 +268,8 @@ Local cRotina       := "I/A Entidade"
 
     cHtml := "<h2>"                                                                       
     cHtml +=    "  OlÃ¡ " + cMailCopia +                                              "<br/>" 
-    cHtml +=    "  Houve uma falha no envio dos arquivos de integraÃ§Ã£o com a RG.      <br/>" 
-    cHtml +=    "  Data da execuÃ§Ã£o: " + dtoc(date())  + " " + time() + "             <br/>" 
+    cHtml +=    "  Houve uma falha no envio dos arquivos de integração com a RG.      <br/>" 
+    cHtml +=    "  Data da execução: " + dtoc(date())  + " " + time() + "             <br/>" 
     cHtml +=   "  Por favor, informe ao setor de T.I.                                 <br/>" 
     cHtml +=    "  Detalhe do erro:                                                   <br/>" 
     cHtml +=    "</h2>"                                                                                                                                   
