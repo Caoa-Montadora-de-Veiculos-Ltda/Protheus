@@ -60,9 +60,9 @@ Begin Sequence
 			Aadd(_aMsg,"Problemas na informação de Empresa e Filial para executar ZPECF036, Faturamento Nao realizado para este Picking !")
 			Break
 		Endif
-		Conout("ZPECF036 - Iniciando JOB")
+		 U_ZGenConOut( "ZPECF036 - Iniciando JOB", "ZPECF036")
 		If Type("cEmpAnt") <> "C" .or. cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilial
-			Conout("ZPECF036 - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
+			U_ZGenConOut("ZPECF036 - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial,"ZPECF036")
 			RpcClearEnv()
 			RPCSetType(3)
 			RpcSetEnv(_cEmpresa,_cFilial,,,,GetEnvServer(),{ })
@@ -1519,7 +1519,7 @@ Local _nRegSF2      := 0												As Numeric
 Local _nStatus															As Numeric	
 Local _nPos																As Numeric
 
-Local _lRet  		:= .T.												As Logical 
+Local _lRet  		:= .F.												As Logical 
 
 Default _nRegPicking	:= 0
 Default _aMsg			:= {}
@@ -1562,6 +1562,9 @@ Begin Sequence
 		VS1->VS1_NUMPED := _cPedido
 		VS1->VS1_NUMNFI := _cNota
 		VS1->VS1_SERNFI := _cSerie
+
+		VS1->VS1_OBSAGL		:= Upper(_cObs) + CRLF + AllTrim(VS1->VS1_OBSAGL)
+
 		If VS1->(FieldPos("VS1_STARES")) > 0
 			VS1->VS1_STARES := "3"
 		Endif
@@ -1575,6 +1578,8 @@ Begin Sequence
 			VS1->VS1_DATALT := Date()
 			VS1->VS1_XHRALT := Time()
 		EndIf
+		VS1->(MsUnLock())
+
 		If ExistFunc("OA3700011_Grava_DTHR_Status_Orcamento")
 			OA3700011_Grava_DTHR_Status_Orcamento( VS1->VS1_NUMORC , VS1->VS1_STATUS , "Alterado Status anterior "+_cStatusAnt ) // Grava Data/Hora na Mudança de Status do Orcamento / Orcamento por Fases
 		EndIf
@@ -1584,6 +1589,7 @@ Begin Sequence
 		EndIF
 		// Gerar CEV na Finalizacao do Orcamento ( Pos-Venda )
 		OX001CEV("F",VS1->VS1_NUMORC,VS1->VS1_TIPORC)
+		VS1->(DbGoto(_aOrcs[_nPos]))
 		//Atualizar VS3
 		_cObs 	:= "Atualizado status de reserva para 0, faturamento nota fiscal "+_cNota+" serie "+_cSerie
 		_cQuery := "UPDATE " +RetSqlName("VS3")+ " VS3" + CRLF
@@ -1596,13 +1602,13 @@ Begin Sequence
 		_nStatus := TcSqlExec(_cQuery)
 		if (_nStatus < 0)
 			_cObs += "Nao foi possivel atualizar status da Reserva no VS3 - VS3_RESERV" + CRLF
+			Aadd(_aMsg, _cObs)
 		Endif
-		VS1->VS1_OBSAGL		:= Upper(_cObs) + CRLF + AllTrim(VS1->VS1_OBSAGL)
-		VS1->(MsUnLock())
 		//--Efetua a gravacao do campo GW1_XTPTRA - GFE
+		VS1->(DbGoto(_aOrcs[_nPos]))
 		U_ZGFEF003()  //tem que estar posicionado no VS1
 
-		Conout("[ZPECF036] "+ CRLF + _cObs )
+		U_ZGenConOut("[ZPECF036] "+ CRLF + _cObs, "ZPECF036")
 	Next _nPos
 
 	//Atualizando Status do Picking caso exista
@@ -1808,9 +1814,9 @@ Begin Sequence
 	If Empty(_cEmails)
 		_cTexto := "**** Erros referente ao processo de importacao Retorno Picking funcao "+_cRotina+" Nao possui e-mail cadastrado no SX5 Tabela 2E ****"
 		_cTexto += "     Os mesmos serão gravados no log do Sistema conforme informações abaixo"
-		Conout(_cTexto)
+		U_ZGenConOut(_cTexto,"ZPECF036")
 		For _nPos := 1 To Len(_aMsg)
-			Conout( _aMsg[_nPos])
+			U_ZGenConOut( _aMsg[_nPos],"ZPECF036")
 		Next
 		Break
 	EndIf
@@ -1907,15 +1913,13 @@ Begin Sequence
 
 	If !_lEnvia
 		If lSchedule
-			ConOut("**** [ ZPCPF11EM ] - E-mail Nao enviado por problemas no envio função ZGENMAIL - Solicitar apoio do administrador! (Totvs Integração RETORNO PICKING) ****"+ CRLF)
+			U_ZGenConOut("**** [ ZPCPF11EM ] - E-mail Nao enviado por problemas no envio função ZGENMAIL - Solicitar apoio do administrador! (Totvs Integração RETORNO PICKING) ****"+ CRLF, "ZPECF036")
 		Else
 			ApMsgInfo("E-mail Nao enviado - Solicitar apoio do administrador!! (Totvs Integração RETORNO PICKING)","ERRO EMAIL")
 		EndIf
 	EndIf
 	End Sequence
 Return nil
-
-
 
 
 //Valida e Inicializa processos
