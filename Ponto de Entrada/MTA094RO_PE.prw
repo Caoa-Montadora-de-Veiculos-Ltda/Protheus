@@ -55,7 +55,6 @@ Local _nPos 														As NUMERIC
  	SetKey (VK_F3,{||U_ZMTA094Dcto()})		//Visualizar Documento
 Return (_aRotina)
 
-
 //Acrescentar itens em sub menu
 Function U_ZMTA094CarArray(_aSubMenu)
 Local _aRet := {} 
@@ -138,14 +137,23 @@ Return Nil
 
 
 //Função responsável por mostrar dcumento gerado na Remessa
+//Caso seja necessario validar pela funcionalidade no local não podera carregar valores para não dar errolog
 Function U_ZMTA094Dcto()
-Local _cAliasPesq  	:= GetNextAlias()										As CHARACTER
-Local _cNumDoc		:= AllTrim(SCR->CR_NUM)									As CHARACTER
-Local _cTipodoc 	:= AllTrim(SCR->CR_TIPO)								As CHARACTER
-Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
+Local _cAliasPesq  	:= ""										As CHARACTER
+Local _cNumDoc		:= ""										As CHARACTER
+Local _cTipodoc 	:= ""										As CHARACTER
+Local _cTpdocPar   	:= ""										As CHARACTER
 
 Begin Sequence
-	If !_cTipodoc $ _cTpdocPar
+	iF !FWIsInCallStack("MATA094")
+		Break
+	Endif
+ 	_cAliasPesq  	:= GetNextAlias()										
+ 	_cNumDoc		:= AllTrim(SCR->CR_NUM)									
+ 	_cTipodoc 		:= AllTrim(SCR->CR_TIPO)								
+ 	_cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			
+
+	If !_cTipodoc $ _cTpdocPar 
 		Break
 	Endif 
 	
@@ -162,7 +170,7 @@ Begin Sequence
 	ZZR->(DbGoto((_cAliasPesq)->NREGZZR))
 	ZZR->(FWExecView('Aprovação Solicitacao de Remessa Veiculo','ZFATF031_MVC', MODEL_OPERATION_VIEW ))
 End Sequence
-If Select((_cAliasPesq)) <> 0
+If !Empty(_cAliasPesq) .And. Select((_cAliasPesq)) <> 0
 	(_cAliasPesq)->(DbCloseArea())
 	Ferase(_cAliasPesq+GetDBExtension())
 Endif 

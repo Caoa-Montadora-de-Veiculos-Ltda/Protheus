@@ -5,15 +5,21 @@
 
 /*/{Protheus.doc} ZGENALCA
 Tela que consulta os status de Aprovacoes dos Documentos.
-@author Jedielson Rodrigues
-@since 28/09/2024
-@history 
-@version P11,P12
-@database MSSQL
+@author 	Jedielson Rodrigues
+@since 		28/09/2024
+@history 	GAP584 -  Incluir informações na Solicitação de Remessa  DAC 07/03/2026
+@version 	P11,P12
+@database 	MSSQL
 @See 
 /*/
 
-Function U_ZGENALCA(cAlias , nReg, nOpcx, cTipoDoc, lResid)
+Function U_ZGENALCA(cAlias , nReg, nOpcx, cTipoDoc, lResid, _aRotAlca)
+	iF FWIsInCallStack("MATA094")  //GAP584 Separado para tratar somente nesta condição possui tecla de atalho e não é fechada automaticamente
+		ZGENALCATL(cAlias , nReg, nOpcx, cTipoDoc, lResid, _aRotAlca)
+	Endif
+Return Nil
+
+Static Function ZGENALCATL(cAlias , nReg, nOpcx, cTipoDoc, lResid, _aRotAlca)
 Local aArea			:= GetArea()
 Local cHelpApv		:= "Este documento nao possui controle de aprovacao ou deve ser aprovado pelo controle de alçadas." //OemToAnsi(STR0052) 
 Local cAliasSCR		:= GetNextAlias()
@@ -48,15 +54,16 @@ Local _aColsAnt		:= {}
 Local _aHeaderAnt   := {}
 Local _aRotinaAnt	:= {}
 Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			
-
 //Local nTotal 		:= 0
 //Local aCposPe 		:= {}
 //Local nP 			:= 0
 
-DEFAULT cTipoDoc := "PC"
-DEFAULT lResid   := .F.
-DEFAULT nOpcx    := 2
+DEFAULT cTipoDoc	:= "PC"
+DEFAULT lResid  	:= .F.
+DEFAULT nOpcx   	:= 2
+Default _aRotAlca	:=	{}
 
+Begin Sequence 
 	cFilSCR := FwxFilial("SCR")
 
 	If Type("aCols") == "A" .And. Len(aCols) > 0
@@ -69,15 +76,18 @@ DEFAULT nOpcx    := 2
 		_aRotinaAnt 	:= aRotina
 	Endif 
 
-Private aCols 	:= {}
-Private aHeader := {}
-Private N 		:= 1
-Private aRotina := {	{ "Marcar Todos" 	,"" 	, 0, 4},;
-    					{ "Desmarcar Todos" ,"" 	, 0, 4},;
-      					{ "Inverter Todos" 	,"" 	, 0, 4} }
+	If Len(_aRotAlca) == 0
+		_aRotAlca 		:= {	{ "Marcar Todos" 	,"" 	, 0, 4},;
+    							{ "Desmarcar Todos" ,"" 	, 0, 4},;
+      							{ "Inverter Todos" 	,"" 	, 0, 4} ;
+							}
+	EndIf
 
+	Private aCols 	:= {}
+	Private aHeader := {}
+	Private N 		:= 1
+	Private aRotina := _aRotAlca
 
-Begin Sequence 
 	dbSelectArea(cAlias)
 	MsGoto(nReg)
 
