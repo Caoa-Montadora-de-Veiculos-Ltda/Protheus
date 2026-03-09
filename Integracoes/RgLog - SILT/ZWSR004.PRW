@@ -113,7 +113,7 @@ Private _cDepWis    := "RGLOG"
 Default cCodProd    := ""
 Default _lVisual    := .F.
 
-Conout("WSR004 - Integra√ßao de envio de produto para RGLOG - Inicio "+DtoC(date())+" "+Time())
+Conout("WSR004 - IntegraÁ„o de envio de produto para RGLOG - Inicio "+DtoC(date())+" "+Time())
 
     SB1->( DbSetOrder(1) )
 
@@ -131,16 +131,11 @@ Conout("WSR004 - Integra√ßao de envio de produto para RGLOG - Inicio "+DtoC(date
 	cQrySB1 += " WHERE SB1.B1_FILIAL = '" + xFilial("SB1") + "'" 		                                                                + CRLF										
 	cQrySB1 += " 	AND	SB1.D_E_L_E_T_ = ' '"						                                                                    + CRLF
     cQrySB1 += " 	AND	SB1.B1_XINTEG = 'S'"	       				                                                                    + CRLF
-    cQrySB1 += " 	AND	SB1.B1_COD   = '" + alltrim(cCodProd) + "'"		        + CRLF
 
     If !Empty(cCodProd) 
    
-        cQrySB1 += " 	AND	SB1.B1_COD   = '" + alltrim(cCodProd) + "'"		        + CRLF
-    /*
-    Elseif AllTrim(FwCodEmp()) <> "9010"
-        //--Chamada via schedule
-        cQrySB1 += "    AND SB1.B1_COD LIKE 'R%' "  + CRLF 
-    */
+        cQrySB1 += " 	AND	SB1.B1_COD   = '" + alltrim(cCodProd) + "'"		                                                            + CRLF
+
     EndIf
 
 	DbUseArea(.T.,"TOPCONN",TcGenQry(,,cQrySB1),_cAlsSB1,.T.,.F.)
@@ -276,7 +271,7 @@ Conout("WSR004 - Integra√ßao de envio de produto para RGLOG - Inicio "+DtoC(date
 
     (_cAlsSB1)->(DBCLOSEAREA())
 
-    Conout("WSR004 - Integra√ßao de envio de produto para RGLOG - Final "+DtoC(date())+" "+Time())
+    Conout("WSR004 - IntegraÁ„o de envio de produto para RGLOG - Final "+DtoC(date())+" "+Time())
 
 RETURN aResRg[1]
 
@@ -307,13 +302,13 @@ While Valtype(cRes) = "U"
 EndDo
 
 if Valtype(cRes) = "U"
-    Return {.f., "N√£o existe retorno do Host, excedido o numero de tentativas de conex√£o"}
+    Return {.f., "N„o existe retorno do Host, excedido o numero de tentativas de conex„o"}
 EndIf
 
 oJsRet:FromJSON(cRes)
 
 if oJsRet:hasProperty("status") = .F.
-    Return { .F., "N√£o retornou Status de Processamento:" + cRes}
+    Return { .F., "N„o retornou Status de Processamento:" + cRes}
 Endif
 
 if  oJsRet["status"] = 201 
@@ -336,7 +331,7 @@ Static Function NotificaFalha(cMsgErr)  	// (cMailDestino	,cMailCopia	,cAssunto	
 Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WSR013")),  ";" )
 Local cMailDestino  := aMailDest[1]
 Local cMailCopia    := ""
-Local cAssunto	    := "Falha no envio do arquivo de integra√ß√£o de Produto com RGLog"
+Local cAssunto	    := "Falha no envio do arquivo de integraÁ„o de Produto com RGLog"
 Local cHtml         := ""
 Local aAttach       := ""
 Local lMsgErro      := .F.
@@ -349,8 +344,8 @@ Local cRotina       := "I/A Prod"
 
     cHtml := "<h2>"                                                                       
     cHtml +=    "  Ol√° " + cMailCopia +                                              "<br/>" 
-    cHtml +=    "  Houve uma falha no envio dos arquivos de integra√ß√£o com a RG.      <br/>" 
-    cHtml +=    "  Data da execu√ß√£o: " + dtoc(date())  + " " + time() + "             <br/>" 
+    cHtml +=    "  Houve uma falha no envio dos arquivos de integraÁ„o com a RG.      <br/>" 
+    cHtml +=    "  Data da execuÁ„o: " + dtoc(date())  + " " + time() + "             <br/>" 
     cHtml +=   "  Por favor, informe ao setor de T.I.                                 <br/>" 
     cHtml +=    "  Detalhe do erro:                                                   <br/>" 
     cHtml +=    "</h2>"                                                                                                                                   
