@@ -144,8 +144,8 @@ User Function VEIA060()
 				EndIf 
 			EndIf 
 			If cIdModel == "MODEL_VRK"
-				If Funname() == "VEIA060" .and. Empty(oObj:GetValue("VRK_OPER")) 
-					Help( Nil , Nil ,"TIPOPÈR" , , "Obrigatório o Preenchiemto do Tipo de Operação",1,0,Nil, Nil, Nil, Nil,Nil , {"Informar campo de Operação."} ) 
+				If Funname() == "VEIA060" .and. Empty(oObj:GetValue("VRK_OPER")) .AND. !AtIsRotina('VA0600013_CONSULTAMODELO')
+					Help( Nil , Nil ,"TIPOPER" , , "Obrigatório o Preenchiemto do Tipo de Operação",1,0,Nil, Nil, Nil, Nil,Nil , {"Informar campo de Operação."} ) 
 					Return .F. 
 				EndIf 
 			EndIf 
