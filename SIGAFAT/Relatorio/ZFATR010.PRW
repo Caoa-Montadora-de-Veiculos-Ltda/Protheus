@@ -7,7 +7,7 @@
 #Include "PROTHEUS.CH"
 #Include "FWMBROWSE.CH"
 
-/*/{Protheus.doc} ZEICF034
+/*/{Protheus.doc} ZFATR010
 Integração  Fução p/ verificar se o NCM da importação bate c/ do cadatro de produto
 @author 	A.Carlos
 @since 		04/08/2025
@@ -51,7 +51,8 @@ Private _aStruLog   := {}
     AADD(_aCelulas,{'DOC_ENT'         ,"A",04,'C',03,0})
     AADD(_aCelulas,{'ESTADO'          ,"A",04,'C',03,0})
     AADD(_aCelulas,{'VALOR'           ,"A",04,'C',03,0})
-    AADD(_aCelulas,{'NATUREZA'        ,"A",04,'C',30,0})  
+    AADD(_aCelulas,{'DESCRICAO'       ,"A",04,'C',30,0})
+    AADD(_aCelulas,{'TEXTO'           ,"A",04,'C',03,0})    
 
     AADD(_aStruLog,{"NF"               ,"C",060,0})
     AADD(_aStruLog,{"SER_NF"           ,"C",030,0})
@@ -66,7 +67,8 @@ Private _aStruLog   := {}
     AADD(_aStruLog,{"DOC_ENT"          ,"C",020,0})
     AADD(_aStruLog,{"ESTADO"           ,"C",020,0})
     AADD(_aStruLog,{"VALOR"            ,"C",020,0})
-    AADD(_aStruLog,{"NATUREZA"         ,"C",060,0})
+    AADD(_aStruLog,{"DESCRICAO"        ,"C",060,0})
+    AADD(_aStruLog,{"TEXTO"            ,"C",020,0})
 
     If Select(_cAlias) <> 0
         (_cAlias)->(DbCloseArea())
@@ -90,20 +92,21 @@ Private _aStruLog   := {}
             Return()
         EndIf
 
-_cQuery := "SELECT DS_DOC AS NF," + CRLF
-_cQuery += "       DS_SERIE AS SER_NF," + CRLF
-_cQuery += "       DS_TIPO AS TIPO_NF," + CRLF
-_cQuery += "       DS_FORNEC AS COD_FORN," + CRLF
-_cQuery += "       DS_LOJA AS LOJA_FORN," + CRLF
+_cQuery := "SELECT DS_DOC AS NF,"           + CRLF
+_cQuery += "       DS_SERIE AS SER_NF,"     + CRLF
+_cQuery += "       DS_TIPO AS TIPO_NF,"     + CRLF
+_cQuery += "       DS_FORNEC AS COD_FORN,"  + CRLF
+_cQuery += "       DS_LOJA AS LOJA_FORN,"   + CRLF
 _cQuery += "       TO_CHAR(TO_DATE(SDS.DS_EMISSA, 'YYYYMMDD'), 'DD/MM/YYYY') AS DATA_EMISSAO," + CRLF
 _cQuery += "       TRUNC(SYSDATE) - TO_DATE(SDS.DS_EMISSA,'YYYYMMDD') AS DIAS_EM_ABERTO," + CRLF
 _cQuery += "       A2_NOME AS NOME_FORNECEDOR," + CRLF
-_cQuery += "       DS_CNPJ AS CNPJ_FORN," + CRLF
+_cQuery += "       DS_CNPJ AS CNPJ_FORN,"   + CRLF
 _cQuery += "       DS_CHAVENF AS CHAVE_NF," + CRLF
-_cQuery += "       F1_DOC AS DOC_ENT, " + CRLF
-_cQuery += "       DS_EST AS ESTADO, " + CRLF
-_cQuery += "       DS_TOTAL AS VALOR " + CRLF
-_cQuery += "       DS_NATUREZ AS NATUREZA " + CRLF
+_cQuery += "       F1_DOC AS DOC_ENT, "     + CRLF
+_cQuery += "       DS_EST AS ESTADO, "      + CRLF
+_cQuery += "       DS_TOTAL AS VALOR, "     + CRLF
+_cQuery += "       F4_FINALID AS DESCRICAO," + CRLF
+_cQuery += "       F4_TEXTO AS TEXTO"       + CRLF
 _cQuery += "FROM " + RetSQLName("SDS") + " SDS " + CRLF
 _cQuery += "LEFT JOIN " + RetSQLName("SF1") + " SF1 " + CRLF
 _cQuery += "     ON SF1.F1_FILIAL  = '"+FwXFilial("SF1")+"' " + CRLF
@@ -111,11 +114,25 @@ _cQuery += "    AND SF1.F1_DOC     = SDS.DS_DOC " + CRLF
 _cQuery += "    AND SF1.F1_SERIE   = SDS.DS_SERIE " + CRLF
 _cQuery += "    AND SF1.F1_FORNECE = SDS.DS_FORNEC " + CRLF
 _cQuery += "    AND SF1.F1_LOJA    = SDS.DS_LOJA " + CRLF
-_cQuery += "    AND SF1.D_E_L_E_T_ = ' ' " + CRLF
+_cQuery += "    AND SF1.D_E_L_E_T_ = ' ' "  + CRLF
+_cQuery += "LEFT JOIN " + RetSQLName("SD1") + " SD1 " + CRLF
+_cQuery += "     ON SD1.D1_FILIAL  = '"+FwXFilial("SD1")+"' " + CRLF
+_cQuery += "    AND SD1.D1_DOC     = SDS.DS_DOC " + CRLF
+_cQuery += "    AND SD1.D1_SERIE   = SDS.DS_SERIE " + CRLF
+_cQuery += "    AND SD1.D1_FORNECE = SDS.DS_FORNEC " + CRLF
+_cQuery += "    AND SD1.D1_LOJA    = SDS.DS_LOJA " + CRLF
+_cQuery += "    AND SD1.D_E_L_E_T_ = ' ' "  + CRLF
+_cQuery += "LEFT JOIN " + RetSQLName("SF4") + " SF4 "+ CRLF
+_cQuery += "    ON Substr(SF4.F4_FILIAL,1,6) = Substr(SD1.D1_FILIAL,1,6)"+ CRLF
+_cQuery += "    AND SF4.F4_CODIGO = SD1.D1_TES"+ CRLF
+_cQuery += "    AND SF4.D_E_L_E_T_ = ' '"   + CRLF
 _cQuery += "LEFT JOIN " + RetSQLName("SA2") + " SA2 "+ CRLF
 _cQuery += "    ON SA2.A2_CGC = SDS.DS_CNPJ"+ CRLF
 _cQuery += "    AND SA2.D_E_L_E_T_ = ' '"+ CRLF
-_cQuery += "WHERE SDS.D_E_L_E_T_   = ' ' " + CRLF
+_cQuery += "LEFT JOIN " + RetSQLName("SED") + " SED "+ CRLF
+_cQuery += "    ON SED.ED_CODIGO = SF4.F4_NATOPER"  + CRLF
+_cQuery += "    AND SED.D_E_L_E_T_ = ' '"   + CRLF
+_cQuery += "WHERE SDS.D_E_L_E_T_   = ' ' "  + CRLF
 _cQuery += "  AND SDS.DS_FILIAL = '"+FwXFilial("SDS")+"'" + CRLF
 _cQuery += "  AND SDS.DS_USERIMP   = 'Importador XML' " + CRLF
 _cQuery += "  AND SDS.DS_EMISSA BETWEEN '" + DToS(_cProcde) + "' AND '" + DToS(_cProcate) + "' " + CRLF
@@ -195,23 +212,24 @@ Static Function ReportDef()
     AADD(_aCelulas,{'DOC_ENT'           ,"A",04,'C',03,0})
     AADD(_aCelulas,{'ESTADO'            ,"A",04,'C',03,0})
     AADD(_aCelulas,{'VALOR'             ,"A",04,'C',03,0})
-    AADD(_aCelulas,{'NATUREZA'          ,"A",04,'C',30,0})
-    
+    AADD(_aCelulas,{'DESCRICAO'         ,"A",04,'C',30,0})
+    AADD(_aCelulas,{'TEXTO'             ,"A",10,'C',10,0})
 
-    TRCell():New(oSection1,"NF"           ,"_cAlias","NF"           ,PesqPict("SDS","DS_DOC")     ,TamSX3("DS_DOC")[1],/*lPixel*/     ,{|| (_cAlias)->NF })
-    TRCell():New(oSection1,"SER_NF"       ,"_cAlias","SER_NF"       ,PesqPict("SDS","DS_SERIE")   ,TamSX3("DS_SERIE")[1],/*lPixel*/   ,{|| (_cAlias)->SER_NF })
-    TRCell():New(oSection1,"TIPO_NF"      ,"_cAlias","TIPO_NF"      ,PesqPict("SDS","DS_TIPO")    ,TamSX3("DS_TIPO")[1],/*lPixel*/    ,{|| (_cAlias)->TIPO_NF })
-    TRCell():New(oSection1,"COD_FORN"     ,"_cAlias","COD_FORN"     ,PesqPict("SDS","DS_FORNEC")  ,TamSX3("DS_FORNEC")[1],/*lPixel*/  ,{|| (_cAlias)->COD_FORN })
-    TRCell():New(oSection1,"LOJA_FORN"    ,"_cAlias","LOJA_FORN"    ,PesqPict("SDS","DS_LOJA")    ,TamSX3("DS_LOJA")[1],/*lPixel*/    ,{|| (_cAlias)->LOJA_FORN })
-    TRCell():New(oSection1,"DATA_EMISSAO" ,"_cAlias","DATA_EMISSAO" ,PesqPict("SDS","DS_EMISSA")  ,TamSX3("DS_EMISSA")[1],/*lPixel*/  ,{|| (_cAlias)->DATA_EMISSAO })
-    TRCell():New(oSection1,"DIAS_EM_ABERTO" ,"_cAlias","DIAS_EM_ABERTO" ,PesqPict("SDS","DS_EMISSA")  ,TamSX3("DS_EMISSA")[1],/*lPixel*/  ,{|| (_cAlias)->DIAS_EM_ABERTO })
-    TRCell():New(oSection1,"CNPJ_FORN"    ,"_cAlias","CNPJ_FORN"    ,PesqPict("SDS","DS_CNPJ")    ,TamSX3("DS_CNPJ")[1],/*lPixel*/    ,{|| (_cAlias)->CNPJ_FORN })
-    TRCell():New(oSection1,"NOME_FORNECEDOR"    ,"_cAlias","NOME_FORNECEDOR"    ,PesqPict("SA1","A2_NOME ")    ,TamSX3("DS_CNPJ")[1],/*lPixel*/    ,{|| (_cAlias)->NOME_FORNECEDOR })
-    TRCell():New(oSection1,"CHAVE_NF"     ,"_cAlias","CHAVE_NF"     ,PesqPict("SDS","DS_CHAVENF") ,TamSX3("DS_CHAVENF")[1],/*lPixel*/ ,{|| (_cAlias)->CHAVE_NF })
-    TRCell():New(oSection1,"DOC_ENT"      ,"_cAlias","DOC_ENT"      ,PesqPict("SF1","F1_DOC")     ,TamSX3("F1_DOC")[1],/*lPixel*/     ,{|| (_cAlias)->DOC_ENT })
-    TRCell():New(oSection1,"ESTADO"       ,"_cAlias","ESTADO"       ,PesqPict("SDS","DS_EST")     ,TamSX3("DS_EST")[1],/*lPixel*/     ,{|| (_cAlias)->ESTADO })
-    TRCell():New(oSection1,"VALOR"        ,"_cAlias","VALOR"        ,PesqPict("SDS","DS_TOTAL")   ,TamSX3("DS_TOTAL")[1],/*lPixel*/   ,{|| (_cAlias)->VALOR })
-    TRCell():New(oSection1,"NATUREZA"     ,"_cAlias","NATUREZA"     ,PesqPict("SDS","DS_NATUREZ") ,TamSX3("DS_NATUREZ")[1],/*lPixel*/ ,{|| (_cAlias)->NATUREZ })
+    TRCell():New(oSection1,"NF"              ,"_cAlias","NF"              ,PesqPict("SDS","DS_DOC")     ,TamSX3("DS_DOC")[1]    ,/*lPixel*/ ,{|| (_cAlias)->NF })
+    TRCell():New(oSection1,"SER_NF"          ,"_cAlias","SER_NF"          ,PesqPict("SDS","DS_SERIE")   ,TamSX3("DS_SERIE")[1]  ,/*lPixel*/ ,{|| (_cAlias)->SER_NF })
+    TRCell():New(oSection1,"TIPO_NF"         ,"_cAlias","TIPO_NF"         ,PesqPict("SDS","DS_TIPO")    ,TamSX3("DS_TIPO")[1]   ,/*lPixel*/ ,{|| (_cAlias)->TIPO_NF })
+    TRCell():New(oSection1,"COD_FORN"        ,"_cAlias","COD_FORN"        ,PesqPict("SDS","DS_FORNEC")  ,TamSX3("DS_FORNEC")[1] ,/*lPixel*/ ,{|| (_cAlias)->COD_FORN })
+    TRCell():New(oSection1,"LOJA_FORN"       ,"_cAlias","LOJA_FORN"       ,PesqPict("SDS","DS_LOJA")    ,TamSX3("DS_LOJA")[1]   ,/*lPixel*/ ,{|| (_cAlias)->LOJA_FORN })
+    TRCell():New(oSection1,"DATA_EMISSAO"    ,"_cAlias","DATA_EMISSAO"    ,PesqPict("SDS","DS_EMISSA")  ,TamSX3("DS_EMISSA")[1] ,/*lPixel*/ ,{|| (_cAlias)->DATA_EMISSAO })
+    TRCell():New(oSection1,"DIAS_EM_ABERTO"  ,"_cAlias","DIAS_EM_ABERTO"  ,PesqPict("SDS","DS_EMISSA")  ,TamSX3("DS_EMISSA")[1] ,/*lPixel*/ ,{|| (_cAlias)->DIAS_EM_ABERTO })
+    TRCell():New(oSection1,"CNPJ_FORN"       ,"_cAlias","CNPJ_FORN"       ,PesqPict("SDS","DS_CNPJ")    ,TamSX3("DS_CNPJ")[1]   ,/*lPixel*/ ,{|| (_cAlias)->CNPJ_FORN })
+    TRCell():New(oSection1,"NOME_FORNECEDOR" ,"_cAlias","NOME_FORNECEDOR" ,PesqPict("SA2","A2_NOME ")   ,TamSX3("DS_CNPJ")[1]   ,/*lPixel*/ ,{|| (_cAlias)->NOME_FORNECEDOR })
+    TRCell():New(oSection1,"CHAVE_NF"        ,"_cAlias","CHAVE_NF"        ,PesqPict("SDS","DS_CHAVENF") ,TamSX3("DS_CHAVENF")[1],/*lPixel*/ ,{|| (_cAlias)->CHAVE_NF })
+    TRCell():New(oSection1,"DOC_ENT"         ,"_cAlias","DOC_ENT"         ,PesqPict("SF1","F1_DOC")     ,TamSX3("F1_DOC")[1]    ,/*lPixel*/ ,{|| (_cAlias)->DOC_ENT })
+    TRCell():New(oSection1,"ESTADO"          ,"_cAlias","ESTADO"          ,PesqPict("SDS","DS_EST")     ,TamSX3("DS_EST")[1]    ,/*lPixel*/ ,{|| (_cAlias)->ESTADO })
+    TRCell():New(oSection1,"VALOR"           ,"_cAlias","VALOR"           ,PesqPict("SDS","DS_TOTAL")   ,TamSX3("DS_TOTAL")[1]  ,/*lPixel*/ ,{|| (_cAlias)->VALOR })
+    TRCell():New(oSection1,"DESCRICAO"       ,"_cAlias","DESCRICAO"       ,PesqPict("SF4","F4_FINALID") ,TamSX3("F4_FINALID")[1],/*lPixel*/ ,{|| (_cAlias)->DESCRICAO })
+    TRCell():New(oSection1,"TEXTO"           ,"_cAlias","TEXTO"           ,PesqPict("SF4","F4_TEXTO")   ,TamSX3("F4_TEXTO")[1]  ,/*lPixel*/ ,{|| (_cAlias)->TEXTO })
 
 
     oSection1:Cell("NF")           :SetHeaderAlign("RIGHT")
@@ -225,7 +243,8 @@ Static Function ReportDef()
     oSection1:Cell("DOC_ENT")      :SetHeaderAlign("RIGHT")
     oSection1:Cell("ESTADO")       :SetHeaderAlign("RIGHT")
     oSection1:Cell("VALOR")        :SetHeaderAlign("RIGHT")
-    oSection1:Cell("NATUREZA")     :SetHeaderAlign("RIGHT")
+    oSection1:Cell("DESCRICAO")    :SetHeaderAlign("RIGHT")
+    oSection1:Cell("TEXTO")        :SetHeaderAlign("RIGHT")
 
     // --- Ajuste de fonte para todas as células ---
       oReport:PrintDialog()
