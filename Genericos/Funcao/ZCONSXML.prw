@@ -101,9 +101,7 @@ Static Function ZCONSXMLNS(cIdEnt, cDocumento, cSerie )
         oWebServ:dDataDe			:= SF2->F2_EMISSAO
         oWebServ:dDataAte			:= SF2->F2_EMISSAO
         oWebServ:cCNPJDESTInicial	:= SA1->A1_CGC
-        oWebServ:cCNPJDESTFinal		:= SA1->A1_CGC
-        oWebServ:CCHVINICIAL		:= SF2->F2_CHVNFE
-        oWebServ:CCHVFINAL			:= SF2->F2_CHVNFE  
+        oWebServ:cCNPJDESTFinal		:= SA1->A1_CGC        
         oWebServ:nDiasparaExclusao	:= 0
 
     cXmlRet	:= ZCONSXMLPR(oWebServ)
@@ -181,8 +179,6 @@ Static Function ZCONSXMLNE(cIdEnt, cDocumento, cSerie )
         oWebServ:dDataAte			:= SF1->F1_EMISSAO
         oWebServ:cCNPJDESTInicial	:= SA1->A1_CGC
         oWebServ:cCNPJDESTFinal		:= SA1->A1_CGC
-        oWebServ:CCHVINICIAL		:= SF1->F1_CHVNFE
-        oWebServ:CCHVFINAL			:= SF1->F1_CHVNFE  
         oWebServ:nDiasparaExclusao	:= 0
 
     cXmlRet	:= ZCONSXMLPR(oWebServ)
@@ -207,7 +203,7 @@ Static Function ZCONSXMLPR(oWebServ)
     Local nI		as Numeric
 
     cXmlRet	:= ""
-    If(oWebServ:RETORNANOTAS())
+    If(oWebServ:RETORNAFX())
         oWsRet := oWebServ:oWsRetornaFxResult
         //GAP228 -Integração Faturamento Autoware - DAC 07/02/2024
         //Retornar em branco caso não tenha dados do XML, não colocar Tag, alterado  nfeProc para NFe
