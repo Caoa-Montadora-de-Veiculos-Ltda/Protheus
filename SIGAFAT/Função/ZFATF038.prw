@@ -26,6 +26,7 @@ Begin Sequence
     oBrowse := FWMBrowse():New()
 
 	// Configuracoes do browse principal
+	oBrowse:SetAlias("ZB1")
 	oBrowse:SetDescription(cTitulo)
 
 	// Configuracoes adicionais do browse
@@ -35,7 +36,7 @@ Begin Sequence
 	oBrowse:ForceQuitButton()    
 
 	// Botao para processar o calculo da Sugestao de compras
-	//oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestao de Compras", "Aguarde..."	)  },,,, .F., 2 )
+	//oBrowse:AddButton("Nf-e Sefaz"  	, { || FwMsgRun(,{ | _oSay | SPEDNFE() } , " ", "Aguarde..."	)  },,,, .F., 2 )
 
 	oBrowse:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 	oBrowse:Activate() 		// Exibe o browse

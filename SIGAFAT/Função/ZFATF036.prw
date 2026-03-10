@@ -26,6 +26,7 @@ Begin Sequence
     oBrowse := FWMBrowse():New()
 
 	// Configuracoes do browse principal
+	oBrowse:SetAlias("ZB0")
 	oBrowse:SetDescription(cTitulo)
 
 	// Configuracoes adicionais do browse
