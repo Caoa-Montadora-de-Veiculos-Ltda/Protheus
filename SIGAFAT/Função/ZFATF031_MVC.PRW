@@ -787,7 +787,7 @@ Função responsavel monstrar alçada
 Function U_ZFT031VA()
 	Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
 	DbSelectArea("ZZR")
-	U_ZGENALCA("ZZR", ZZR->(Recno()), 2 /*nOpcx*/, _cTpdocPar,  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)
+	U_ZGENALCA( 2 /*nOpcx*/, _cTpdocPar,  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)
 Return Nil
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////

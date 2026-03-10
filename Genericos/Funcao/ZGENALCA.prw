@@ -13,55 +13,58 @@ Tela que consulta os status de Aprovacoes dos Documentos.
 @See 
 /*/
 
-Function U_ZGENALCA(cAlias , nReg, nOpcx, cTipoDoc, lResid, _aRotAlca)
-	iF FWIsInCallStack("MATA094")  //GAP584 Separado para tratar somente nesta condição possui tecla de atalho e não é fechada automaticamente
-		ZGENALCATL(cAlias , nReg, nOpcx, cTipoDoc, lResid, _aRotAlca)
+Function U_ZGENALCA( _nOpcx, _cTipoDoc, _lResid, _aRotAlca )
+	if FWIsInCallStack("MATA094")  .Or. FWIsInCallStack("U_ZFATF031_MVC")//GAP584 Separado para tratar somente nesta condição possui tecla de atalho e não é fechada automaticamente
+		Default _nOpcx   	:= 2
+		Default _cTipoDoc	:= "PC"
+		Default _lResid		:= .F.
+		Default _aRotAlca	:= {}
+		ZGENALCATL( _nOpcx, _cTipoDoc, _lResid, _aRotAlca)
 	Endif
 Return Nil
 
-Static Function ZGENALCATL(cAlias , nReg, nOpcx, cTipoDoc, lResid, _aRotAlca)
-Local aArea			:= GetArea()
-Local cHelpApv		:= "Este documento nao possui controle de aprovacao ou deve ser aprovado pelo controle de alçadas." //OemToAnsi(STR0052) 
-Local cAliasSCR		:= GetNextAlias()
-Local cComprador	:= ""
-Local cSituaca  	:= ""
-Local cNumDoc		:= ""
-Local cStatus		:= "Documento aprovado" //STR0087 // "Documento aprovado"
-Local cTitle		:= ""
-Local cTitDoc		:= ""
-Local cAddHeader	:= ""
-Local cAprovador	:= ""
-Local nX   			:= 0
-Local oDlg			:= NIL
-Local oGet			:= NIL
-Local oBold			:= NIL
-Local lExAprov		:= SuperGetMV("MV_EXAPROV",.F.,.F.)
-Local lAprPCEC		:= SuperGetMV("MV_APRPCEC",.F.,.F.)
-Local lAprSAEC		:= SuperGetMV("MV_APRSAEC",.F.,.F.)
-Local lAprSCEC		:= SuperGetMV("MV_APRSCEC",.F.,.F.)
-Local lAprCTEC		:= SuperGetMV("MV_APRCTEC",.F.,0) <> 0
-Local cGrupo   		:= AllTrim(SuperGetMv("CAOA_NFR10", .F., "000010"))			As CHARACTER
-Local lAprMDEC		:= .T.
-//Local cAprIPPC		:= SuperGetMv("MV_APRIPPC",.F.,'2')
-Local lCtCorp		:= .F.
-//Local lMdCorp		:= .F.
-Local cQuery   		:= ""
-Local aStruSCR 		:= SCR->(dbStruct())
-Local cFilSCR 		:= ""
-Local lFluig		:= SuperGetMV("MV_APWFECM",.F.,"1") == "1" .And. !Empty(AllTrim(GetNewPar("MV_ECMURL",""))) .And. FWWFFluig()
-Local cDocRevis		:= ""
-Local _aColsAnt		:= {}
-Local _aHeaderAnt   := {}
-Local _aRotinaAnt	:= {}
-Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			
-//Local nTotal 		:= 0
-//Local aCposPe 		:= {}
-//Local nP 			:= 0
+Static Function ZGENALCATL( nOpcx, cTipoDoc, lResid, _aRotAlca)
+Local cAlias		:= "SCR"												As Character
+Local cHelpApv		:= "Este documento nao possui controle de aprovacao ou deve ser aprovado pelo controle de alçadas." As Character  	//OemToAnsi(STR0052) 
+Local cAliasSCR		:= GetNextAlias()										As Character
+Local cComprador	:= ""													As Character
+Local cSituaca  	:= ""													As Character
+Local cNumDoc		:= ""													As Character
+Local cStatus		:= "Documento aprovado" 								As Character	//STR0087 // "Documento aprovado"
+Local cTitle		:= ""													As Character
+Local cTitDoc		:= ""													As Character
+Local cAddHeader	:= ""													As Character
+Local cAprovador	:= ""													As Character
+Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As Character
+Local cQuery   		:= ""													As Character	
+Local cFilSCR 		:= ""													As Character
+Local cGrupo   		:= AllTrim(SuperGetMv("CAOA_NFR10", .F., "000010"))		As Character
+//Local cAprIPPC		:= SuperGetMv("MV_APRIPPC",.F.,'2')					As Character
+Local cDocRevis		:= ""													As Character
 
-DEFAULT cTipoDoc	:= "PC"
-DEFAULT lResid  	:= .F.
-DEFAULT nOpcx   	:= 2
-Default _aRotAlca	:=	{}
+
+Local lExAprov		:= SuperGetMV("MV_EXAPROV",.F.,.F.)						As Logical
+Local lAprPCEC		:= SuperGetMV("MV_APRPCEC",.F.,.F.)						As Logical
+Local lAprSAEC		:= SuperGetMV("MV_APRSAEC",.F.,.F.)						As Logical
+Local lAprSCEC		:= SuperGetMV("MV_APRSCEC",.F.,.F.)						As Logical
+Local lAprCTEC		:= SuperGetMV("MV_APRCTEC",.F.,0) <> 0					As Logical
+Local lAprMDEC		:= .T.													As Logical
+Local lCtCorp		:= .F.													As Logical
+//Local lMdCorp		:= .F.													As Logical
+Local lFluig		:= SuperGetMV("MV_APWFECM",.F.,"1") == "1" .And. !Empty(AllTrim(GetNewPar("MV_ECMURL",""))) .And. FWWFFluig() As Logical
+
+Local aArea			:= GetArea()											As Array
+Local aStruSCR 		:= SCR->(dbStruct())									As Array
+Local _aColsAnt		:= {}													As Array
+Local _aHeaderAnt   := {}													As Array
+Local _aRotinaAnt	:= {}													As Array
+
+Local nReg			:= SCR->(Recno())										As Numeric
+Local nX   			:= 0													As Numeric
+
+Local oDlg																	As Object
+Local oGet																	As Object
+Local oBold																	As Object
 
 Begin Sequence 
 	cFilSCR := FwxFilial("SCR")
