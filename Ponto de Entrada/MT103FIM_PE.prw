@@ -85,8 +85,6 @@ Begin Sequence
         	Processa({|| U_ZEICF033() }, 'EIC', 'Dados adicionais Doc Entrada (ICMS)')
 		Endif
 
-		//Atualizar Produto X Cliente
-		ZMT103FSA7()
 	Endif	
 End Sequence
 Return Nil
@@ -112,7 +110,6 @@ Begin Sequence
 		If ( AllTrim(FWCodFil()) $ _cFilFRocha) .And. FindFunction("U_ZSAPF014") ///Franco da Rocha 
 			U_ZSAPF014("1")
 		EndIf
-
 		Break
 	Endif
 
@@ -151,6 +148,8 @@ Begin Sequence
 		If ( AllTrim(FWCodFil()) $ _cFilFRocha ) .And. _cEnvRgLog == "S" .And. FindFunction("U_ZWSR010") // GAP474 - FRANCO DA ROCHA
 			Processa({|| U_ZWSR010(SF1->F1_DOC, SF1->F1_SERIE, SF1->F1_FORNECE, SF1->F1_LOJA, .F., SF1->F1_TIPO) }, 'Doc Entrada', 'Envia Integração RgLog')		
 		Endif
+		//Atualizar Produto X Cliente
+		ZMT103FSA7()
 
 	Endif
 End Sequence	
@@ -169,7 +168,7 @@ Local _cMsg			:= ""											As Character
 Begin Sequence
 	//Carregar Retorno 
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
-        SELECT ISNULL( ZZR.R_E_C_N_O_, 0) 		AS  NREGZZR
+        SELECT COALESCE( ZZR.R_E_C_N_O_, 0) 		AS  NREGZZR
         FROM %Table:ZZR% ZZR
        	WHERE ZZR.%NotDel% 
             AND ZZR.ZZR_FILIAL 	= %xFilial:ZZR%
@@ -238,19 +237,20 @@ Begin Sequence
 		Endif
 	Next
 	_cTESPesq 	+= ")"
-
+	_cTESPesq 	:= "%"+_cTESPesq+"%"
 	//Carregar Retorno 
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
-        SELECT ISNULL( SA7.R_E_C_N_O_, 0) 		AS NREGSA7
-				,SD1.D1_COD						AS CODCLI
+        SELECT COALESCE( SA7.R_E_C_N_O_, 0) 	AS NREGSA7
+				,SD1.D1_COD						AS CODSD1
         FROM %Table:SA7% SA7
-		JOIN  SD1.%NotDel%			
-		    AND SD1.D1_FILIAL   = %Exp:SF1->F1_FILIAL
-		    AND SD1.D1_DOC      = %Exp:SF1->F1_DOC
-		    AND SD1.D1_SERIE    = %Exp:SF1->F1_SERIE 
-		    AND SD1.D1_FORNECE  = %Exp:SF1->F1_FORNEC
-		    AND SD1.D1_LOJA     = %Exp:SF1->F1_LOJA 
-		    AND SD1.D1_TES      IN %Exp:_cTESPesq				
+		JOIN  %Table:SD1% SD1
+			ON  SD1.%NotDel%			
+		    AND SD1.D1_FILIAL   = %Exp:SF1->F1_FILIAL%
+		    AND SD1.D1_DOC      = %Exp:SF1->F1_DOC%
+		    AND SD1.D1_SERIE    = %Exp:SF1->F1_SERIE%
+		    AND SD1.D1_FORNECE  = %Exp:SF1->F1_FORNECE%
+		    AND SD1.D1_LOJA     = %Exp:SF1->F1_LOJA% 
+		    AND SD1.D1_TES      IN %Exp:_cTESPesq%				
        	WHERE SA7.%NotDel% 
 			AND SA7.A7_FILIAL  	= %xFilial:SA7%	
 			AND SA7.A7_CLIENTE 	= SD1.D1_FORNECE 			
@@ -263,12 +263,12 @@ Begin Sequence
 	EndIf	
 	While (_cAliasPesq)->(!Eof())
 		SA7->(DbGoto((_cAliasPesq)->NREGSA7))
-		_cCodCli := (_cAliasPesq)->CODCLI
+		_cCodCli := (_cAliasPesq)->CODSD1
 		//caso tenha R
 		If SubsTr(_cCodCli,1,2) == 'R-'
 			_cCodCli := SubsTr(_cCodCli,3)
 		Endif
-		If AllTrim(_cCodCli) <> AllTrim(SA7.A7_CODCLI)
+		If AllTrim(_cCodCli) <> AllTrim(SA7->A7_CODCLI)
 	    	RecLock('SA7', .F.)
 			SA7->A7_CODCLI	:= _cCodCli
 			SA7->(MsUnLock())
