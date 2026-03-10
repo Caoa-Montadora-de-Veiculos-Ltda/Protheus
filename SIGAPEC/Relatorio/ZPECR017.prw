@@ -61,6 +61,7 @@ Local cTxPis        := GETMV("MV_TXPIS")
 Local cTxCofins     := GETMV("MV_TXCOFIN")
 Local _cCFCompra    := AllTrim(SuperGetMV( "CMV_PEC048" , ,"" ))   ///Parâmetro para indicação CF de Compras, para controlar select da curva ABC para notas de Compras
 Local _cCFVenda     := AllTrim(SuperGetMV( "CMV_PEC047" , ,"" ))   //Parâmetro para indicação CF de Venda, para controlar select da curva ABC para notas de saida
+Local _cDescSub     := ""
 
 //Criando o objeto que irá gerar o conteúdo do Excel
     oFWMsExcel := FWMSExcel():New()
@@ -79,6 +80,7 @@ Local _cCFVenda     := AllTrim(SuperGetMV( "CMV_PEC047" , ,"" ))   //Parâmetro p
     oFWMsExcel:AddColumn("Relatorio","Planilha01","Custo"                		,3  ,3  ) 
     oFWMsExcel:AddColumn("Relatorio","Planilha01","Linha"                		,2  ,1  )
     oFWMsExcel:AddColumn("Relatorio","Planilha01","Sub Linha"                   ,1  ,1  )
+    oFWMsExcel:AddColumn("Relatorio","Planilha01","Desc_Sub_Linha"              ,1  ,1  )    
     oFWMsExcel:AddColumn("Relatorio","Planilha01","Marca"                       ,1  ,1  )
     oFWMsExcel:AddColumn("Relatorio","Planilha01","NCM"                         ,1  ,1  )
     oFWMsExcel:AddColumn("Relatorio","Planilha01","Ex NCM"                		,1  ,1  )
@@ -277,6 +279,16 @@ Local _cCFVenda     := AllTrim(SuperGetMV( "CMV_PEC047" , ,"" ))   //Parâmetro p
         // Incrementa a mensagem na régua.
         IncProc("Imprimindo: " + cValToChar(nProc) + " - " + cValToChar(nTotReg) + "...")
 
+        //Busca descrição da Sub_linha
+        SX5->(DbSetOrder(1))  //X5_FILIAL+X5_TABELA+X5_CHAVE    201003    0AFP                                                                                                                                    
+        SX5->(DbSeek(xFilial("SX5") + "0A" +(cAliasTRB)->B5_CODLIN))
+        IF !SX5->(EOF()) 
+            _cDescSub := Alltrim(SX5->X5_DESCRI)
+        Else
+            _cDescSub := ' '
+        Endif   
+
+
         oFWMsExcel:AddRow(	"Relatorio","Planilha01",{;
                                                         (cAliasTRB)->B1_FILIAL,;
                                                         (cAliasTRB)->B1_COD,;
@@ -285,6 +297,7 @@ Local _cCFVenda     := AllTrim(SuperGetMV( "CMV_PEC047" , ,"" ))   //Parâmetro p
                                                         NoRound(U_ZGENCST((cAliasTRB)->B1_COD),TamSx3("B2_CM1")[02]),; //(cAliasTRB)->CUSTO_MEDIO,;
                                                         (cAliasTRB)->B1_TIPO,;
                                                         (cAliasTRB)->B5_CODLIN,;
+                                                        _cDescSub,;
                                                         (cAliasTRB)->BM_CODMAR,;
                                                         (cAliasTRB)->B1_POSIPI,;
                                                         (cAliasTRB)->YD_EX_NCM,;
