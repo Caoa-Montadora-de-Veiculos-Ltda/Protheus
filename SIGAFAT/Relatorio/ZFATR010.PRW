@@ -51,6 +51,7 @@ Private _aStruLog   := {}
     AADD(_aCelulas,{'DOC_ENT'         ,"A",04,'C',03,0})
     AADD(_aCelulas,{'ESTADO'          ,"A",04,'C',03,0})
     AADD(_aCelulas,{'VALOR'           ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'CFOP'            ,"A",04,'C',23,0})     
     AADD(_aCelulas,{'DESCRICAO'       ,"A",04,'C',30,0})
     AADD(_aCelulas,{'TEXTO'           ,"A",04,'C',03,0})    
 
@@ -67,6 +68,7 @@ Private _aStruLog   := {}
     AADD(_aStruLog,{"DOC_ENT"          ,"C",020,0})
     AADD(_aStruLog,{"ESTADO"           ,"C",020,0})
     AADD(_aStruLog,{"VALOR"            ,"C",020,0})
+    AADD(_aStruLog,{"CFOP"             ,"C",030,0})    
     AADD(_aStruLog,{"DESCRICAO"        ,"C",060,0})
     AADD(_aStruLog,{"TEXTO"            ,"C",020,0})
 
@@ -105,6 +107,7 @@ _cQuery += "       DS_CHAVENF AS CHAVE_NF," + CRLF
 _cQuery += "       F1_DOC AS DOC_ENT, "     + CRLF
 _cQuery += "       DS_EST AS ESTADO, "      + CRLF
 _cQuery += "       DS_TOTAL AS VALOR, "     + CRLF
+_cQuery += "       D1_CF AS CFOP, "         + CRLF
 _cQuery += "       F4_FINALID AS DESCRICAO," + CRLF
 _cQuery += "       F4_TEXTO AS TEXTO"       + CRLF
 _cQuery += "FROM " + RetSQLName("SDS") + " SDS " + CRLF
@@ -212,6 +215,7 @@ Static Function ReportDef()
     AADD(_aCelulas,{'DOC_ENT'           ,"A",04,'C',03,0})
     AADD(_aCelulas,{'ESTADO'            ,"A",04,'C',03,0})
     AADD(_aCelulas,{'VALOR'             ,"A",04,'C',03,0})
+    AADD(_aCelulas,{'CFOP'              ,"A",04,'C',23,0})       
     AADD(_aCelulas,{'DESCRICAO'         ,"A",04,'C',30,0})
     AADD(_aCelulas,{'TEXTO'             ,"A",10,'C',10,0})
 
@@ -228,6 +232,7 @@ Static Function ReportDef()
     TRCell():New(oSection1,"DOC_ENT"         ,"_cAlias","DOC_ENT"         ,PesqPict("SF1","F1_DOC")     ,TamSX3("F1_DOC")[1]    ,/*lPixel*/ ,{|| (_cAlias)->DOC_ENT })
     TRCell():New(oSection1,"ESTADO"          ,"_cAlias","ESTADO"          ,PesqPict("SDS","DS_EST")     ,TamSX3("DS_EST")[1]    ,/*lPixel*/ ,{|| (_cAlias)->ESTADO })
     TRCell():New(oSection1,"VALOR"           ,"_cAlias","VALOR"           ,PesqPict("SDS","DS_TOTAL")   ,TamSX3("DS_TOTAL")[1]  ,/*lPixel*/ ,{|| (_cAlias)->VALOR })
+    TRCell():New(oSection1,"CFOP"            ,"_cAlias","CFOP"            ,PesqPict("SD1","D1_CF")      ,TamSX3("D1_CF")[1]     ,/*lPixel*/ ,{|| (_cAlias)->CFOP })
     TRCell():New(oSection1,"DESCRICAO"       ,"_cAlias","DESCRICAO"       ,PesqPict("SF4","F4_FINALID") ,TamSX3("F4_FINALID")[1],/*lPixel*/ ,{|| (_cAlias)->DESCRICAO })
     TRCell():New(oSection1,"TEXTO"           ,"_cAlias","TEXTO"           ,PesqPict("SF4","F4_TEXTO")   ,TamSX3("F4_TEXTO")[1]  ,/*lPixel*/ ,{|| (_cAlias)->TEXTO })
 
@@ -243,6 +248,7 @@ Static Function ReportDef()
     oSection1:Cell("DOC_ENT")      :SetHeaderAlign("RIGHT")
     oSection1:Cell("ESTADO")       :SetHeaderAlign("RIGHT")
     oSection1:Cell("VALOR")        :SetHeaderAlign("RIGHT")
+    oSection1:Cell("CFOP")         :SetHeaderAlign("RIGHT")
     oSection1:Cell("DESCRICAO")    :SetHeaderAlign("RIGHT")
     oSection1:Cell("TEXTO")        :SetHeaderAlign("RIGHT")
 
