@@ -143,7 +143,13 @@ User Function VEIA060()
 					Return .F. 
 				EndIf 
 			EndIf 
-
+			If cIdModel == "MODEL_VRK"
+				If Funname() == "VEIA060" .and. Empty(oObj:GetValue("VRK_OPER")) .AND. !AtIsRotina('VA0600013_CONSULTAMODELO')
+					Help( Nil , Nil ,"TIPOPER" , , "Obrigatório o Preenchiemto do Tipo de Operação",1,0,Nil, Nil, Nil, Nil,Nil , {"Informar campo de Operação."} ) 
+					Return .F. 
+				EndIf 
+			EndIf 
+			
 		Case cIdPonto == "FORMCOMMITTTSPOS"
 			If cIdModel == "MODEL_VRJ" 			// "VEIA060"
 				If FWIsInCallStack("VA0600183_IntegraVEIXX002") .And. !Empty( AllTrim( FWFldGet("VRJ_PEDCOM") ) )// INTEGRAÃƒâ€¡ÃƒÆ’O DO VEIA060 - AVANCAR PEDIDO.
