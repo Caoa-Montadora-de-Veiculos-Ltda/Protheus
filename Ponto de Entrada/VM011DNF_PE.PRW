@@ -20,6 +20,7 @@ Static Function GrvCD9()
 
 	If Upper(Alltrim(FunName())) <> "ZFATF019"
 		VV0->(dbSetOrder(4))
+		
 		If ! VV0->(dbSeek(xFilial( "VV0" ) + SF2->F2_DOC + SF2->F2_SERIE))
 			CONOUT("Atendimento nao encontrado")
 			RestArea(aArea)

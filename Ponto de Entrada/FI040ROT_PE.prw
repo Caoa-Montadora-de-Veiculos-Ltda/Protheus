@@ -9,6 +9,7 @@
 	Importante ressaltar que o ponto de entrada deve ser utilizado para inclusão 
 	de novos item e não para alterar as posições do menu original, 
 	pois esta deve ser mantida mesmo após um novo item ser adicionado.
+
 @author     Claudio Guidi 
 @since 		08/04/2025  
 @version 	1.0

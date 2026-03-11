@@ -13,7 +13,7 @@ Uso......:              V.03
 Obs......:              
 @history    DAC Denilso - 06/04/2023	        
             GRUPO CAOA GAP FIN108 - Revitalização Credito [ Montadora ]
-            Unificação Peças com Montadora
+            Unificacao Pecas com Montadora
 =====================================================================================
 */
 

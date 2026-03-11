@@ -10,7 +10,7 @@
 @version  
 @author Ronaldo Dantas
 @since 09/05/2025
-@return aBotao array com o bot�o novo 
+@return aBotao array com o botao novo 
 /*/
 User Function FA740BRW()
 	Local aBotao    :=	{} As Array

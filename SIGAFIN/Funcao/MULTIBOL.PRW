@@ -3,21 +3,21 @@
 #INCLUDE "RPTDEF.CH"
 #INCLUDE "FWPrintSetup.ch"
 /*/
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
-�������������������������������������������������������������������������Ŀ��
-���Programa  � MULTIBOL � Autor � Microsiga             � Data � 29/11/06 ���
-�������������������������������������������������������������������������Ĵ��
-���Descri��o � IMPRESSAO DO BOLETO BANCARIO COM CODIGO DE BARRAS          ���
-���          � Banco Santander                                            ���
-���          � Banco do Brasil                                            ���
-���          � Banco Bradesco                                             ���
-���          � Banco Itau                                                 ���
-�������������������������������������������������������������������������Ĵ��
-���Uso       � Generico                                                   ���
-��������������������������������������������������������������������������ٱ�
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
+#############################################################################
+#############################################################################
+#############################################################################
+###Programa  # MULTIBOL # Autor # Microsiga             # Data # 29/11/06 ###
+#############################################################################
+###Descri##o # IMPRESSAO DO BOLETO BANCARIO COM CODIGO DE BARRAS          ###
+###          # Banco Santander                                            ###
+###          # Banco do Brasil                                            ###
+###          # Banco Bradesco                                             ###
+###          # Banco Itau                                                 ###
+#############################################################################
+###Uso       # Generico                                                   ###
+#############################################################################
+#############################################################################
+#############################################################################
 /*/
 
 User Function MULTIBOL()
@@ -97,18 +97,18 @@ User Function MULTIBOL()
 Return Nil
 
 /*
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
-�������������������������������������������������������������������������ͻ��
-���Rotina    �MARCATODOS�Autor  � Ernani Forastieri  � Data �  27/09/04   ���
-�������������������������������������������������������������������������͹��
-���Descricao � Funcao Auxiliar para marcar/desmarcar todos os itens do    ���
-���          � ListBox ativo                                              ���
-�������������������������������������������������������������������������͹��
-���Uso       � Generico                                                   ���
-�������������������������������������������������������������������������ͼ��
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
+#############################################################################
+#############################################################################
+#############################################################################
+###Rotina    #MARCATODOS#Autor  # Ernani Forastieri  # Data #  27/09/04   ###
+#############################################################################
+###Descricao # Funcao Auxiliar para marcar/desmarcar todos os itens do    ###
+###          # ListBox ativo                                              ###
+#############################################################################
+###Uso       # Generico                                                   ###
+#############################################################################
+#############################################################################
+#############################################################################
 */
 User Function RF01BImp()
 	lExec := .T.
@@ -119,18 +119,18 @@ User Function RF01BImp()
 Return
 
 /*
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
-�������������������������������������������������������������������������ͻ��
-���Rotina    �MARCATODOS�Autor  � Ernani Forastieri  � Data �  27/09/04   ���
-�������������������������������������������������������������������������͹��
-���Descricao � Funcao Auxiliar para marcar/desmarcar todos os itens do    ���
-���          � ListBox ativo                                              ���
-�������������������������������������������������������������������������͹��
-���Uso       � Generico                                                   ���
-�������������������������������������������������������������������������ͼ��
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
+#############################################################################
+#############################################################################
+#############################################################################
+###Rotina    #MARCATODOS#Autor  # Ernani Forastieri  # Data #  27/09/04   ###
+#############################################################################
+###Descricao # Funcao Auxiliar para marcar/desmarcar todos os itens do    ###
+###          # ListBox ativo                                              ###
+#############################################################################
+###Uso       # Generico                                                   ###
+#############################################################################
+#############################################################################
+#############################################################################
 */
 User Function RF01BMarcaT( lMarkAll )
 
@@ -160,17 +160,17 @@ User Function RF01BMarcaT( lMarkAll )
 
 Return NIL
 /*/
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
-�������������������������������������������������������������������������Ŀ��
-���Programa  � RF01B062 � Autor �                       � Data � 29/11/06 ���
-�������������������������������������������������������������������������Ĵ��
-���Descri��o � IMPRESSAO DE BOLETO LASER                                  ���
-�������������������������������������������������������������������������Ĵ��
-���Uso       � Generico                                                   ���
-��������������������������������������������������������������������������ٱ�
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
+#############################################################################
+#############################################################################
+############################################################################
+###Programa  # RF01B062 # Autor #                       # Data # 29/11/06 ###
+############################################################################
+###Descri##o # IMPRESSAO DE BOLETO LASER                                  ###
+############################################################################
+###Uso       # Generico                                                   ###
+############################################################################
+#############################################################################
+#############################################################################
 /*/
 
 //Desta forma posso chamar direto da nota por exemplo, passando os parametros
@@ -223,12 +223,12 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 		lDisableSetup   := .F.
 	Endif
 
-	oPrint := FWMSPrinter():New(cArq, IMP_PDF, lAdjustToLegacy, , lDisableSetup)// Ordem obrig�toria de configura��o do relat�rio
+	oPrint := FWMSPrinter():New(cArq, IMP_PDF, lAdjustToLegacy, , lDisableSetup)// Ordem obrig#toria de configura##o do relat#rio
 	oPrint:SetResolution(72)
 	oPrint:SetPortrait()
 	oPrint:SetPaperSize(DMPAPER_LETTER)//DMPAPER_A4)
 	oPrint:SetMargin(5,5,5,5) // nEsquerda, nSuperior, nDireita, nInferior
-	oPrint:cPathPDF := "c:\temp\" // Caso seja utilizada impress�o em IMP_PDF
+	oPrint:cPathPDF := "c:\temp\" // Caso seja utilizada impress#o em IMP_PDF
 	
 	iF lsigVei
 		oPrint:SetViewPDF(.F.)
@@ -301,9 +301,9 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 			cSubct   := xSubCt
 		Endif
 
-		//�����������������������������Ŀ
-		//� Posiciona o SA6 (Bancos)    �
-		//�������������������������������
+		//##############################
+		//# Posiciona o SA6 (Bancos)    #
+		//###############################
 		DbSelectArea("SA6")
 		DbSetOrder(1)
 		If !DbSeek(xFilial("SA6")+cBanco+cAgencia+cConta)
@@ -313,9 +313,9 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 			Loop
 		EndIf
 
-		//���������������������������������������Ŀ
-		//� Posiciona na Arq de Parametros CNAB   �
-		//�����������������������������������������
+		//########################################
+		//# Posiciona na Arq de Parametros CNAB   #
+		//#########################################
 		DbSelectArea("SEE")
 		DbSetOrder(1)
 		If !DbSeek(xFilial("SEE")+cBanco+cAgencia+cConta+cSubCt)
@@ -327,9 +327,9 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 		
 		cNUmBco := U_fGetNUmBco()
 
-		//���������������������������������������Ŀ
-		//� Posiciona o SA1 (Cliente)             �
-		//�����������������������������������������
+		//########################################
+		//# Posiciona o SA1 (Cliente)             #
+		//#########################################
 		DbSelectArea("SA1")
 		SA1->(DbSetOrder(1))
 		SA1->(DbSeek(xFilial()+SE1->E1_CLIENTE+SE1->E1_LOJA,.T.))
@@ -346,9 +346,9 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 		
 		aDadosBanco  := {	SEE->EE_CODIGO  					,;	//	[1]	Numero do Banco
 							SUBSTR(Alltrim(SA6->A6_NOME), 1,15)	,;	//	[2]	Nome do Banco
-							SUBSTR(SEE->EE_AGENCIA      , 1, 4) ,;	//	[3]	Ag�ncia
+							SUBSTR(SEE->EE_AGENCIA      , 1, 4) ,;	//	[3]	Ag#ncia
 							SUBSTR(SA6->A6_NUMCON       , 1, 6) ,;	//	[4]	Conta Corrente
-							SUBSTR(SA6->A6_DVCTA        , 1, 1)	,;	//	[5]	D�gito da conta corrente
+							SUBSTR(SA6->A6_DVCTA        , 1, 1)	,;	//	[5]	D#gito da conta corrente
 							SUBSTR(SEE->EE_CODCART      , 1, 3) ,;
 							SUBSTR(SEE->EE_DVAGE        , 1, 1) ,;
 							AllTrim(SA6->A6_NUMCON)}
@@ -380,7 +380,7 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 							cmsg4 }  //[4] TEXTO 1
 
 		aDadosEmp	:= {	SM0->M0_NOMECOM															                 ,;	//	[1]	Nome da Empresa
-							SM0->M0_ENDCOB																             ,;	//	[2]	Endere�o
+							SM0->M0_ENDCOB																             ,;	//	[2]	Endere#o
 							AllTrim(SM0->M0_BAIRCOB)+", "+AllTrim(SM0->M0_CIDCOB)+", "+SM0->M0_ESTCOB                ,;	//	[3]	Complemento
 							"CEP: "+Subs(SM0->M0_CEPCOB,1,5)+"-"+Subs(SM0->M0_CEPCOB,6,3)			                 ,;	//	[4]	CEP
 							"PABX/FAX: "+SM0->M0_TEL													             ,;	//	[5]	Telefones
@@ -392,9 +392,9 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 
 
 		If Empty(SA1->A1_ENDCOB)
-			aDatSacado   := {	AllTrim(SA1->A1_NOME)				        	 	,;	//	[1]	Raz�o Social
-								AllTrim(SA1->A1_COD )+"-"+SA1->A1_LOJA			 	,;	//	[2]	C�digo
-								AllTrim(SA1->A1_END )+"-"+AllTrim(SA1->A1_BAIRRO)	,;	//	[3]	Endere�o
+			aDatSacado   := {	AllTrim(SA1->A1_NOME)				        	 	,;	//	[1]	Raz#o Social
+								AllTrim(SA1->A1_COD )+"-"+SA1->A1_LOJA			 	,;	//	[2]	C#digo
+								AllTrim(SA1->A1_END )+"-"+AllTrim(SA1->A1_BAIRRO)	,;	//	[3]	Endere#o
 								AllTrim(SA1->A1_MUN )								,;	//	[4]	Cidade
 								SA1->A1_EST											,;	//	[5]	Estado
 								SA1->A1_CEP											,;	//	[6]	CEP
@@ -402,9 +402,9 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 								SA1->A1_PESSOA										,;	//	[8]	PESSOA
 								SA1->A1_EMAIL								        }	//	[9]	E-mail
 		Else
-			aDatSacado   := {	AllTrim(SA1->A1_NOME)				                 ,;	//	[1]	Raz�o Social
-								AllTrim(SA1->A1_COD )+"-"+SA1->A1_LOJA				 ,;	//	[2]	C�digo
-								AllTrim(SA1->A1_ENDCOB)+"-"+AllTrim(SA1->A1_BAIRROC) ,;	//	[3]	Endere�o
+			aDatSacado   := {	AllTrim(SA1->A1_NOME)				                 ,;	//	[1]	Raz#o Social
+								AllTrim(SA1->A1_COD )+"-"+SA1->A1_LOJA				 ,;	//	[2]	C#digo
+								AllTrim(SA1->A1_ENDCOB)+"-"+AllTrim(SA1->A1_BAIRROC) ,;	//	[3]	Endere#o
 								AllTrim(SA1->A1_MUNC)						         ,;	//	[4]	Cidade
 								SA1->A1_ESTC										 ,;	//	[5]	Estado
 								SA1->A1_CEPC						         		 ,;	//	[6]	CEP
@@ -414,7 +414,7 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 		Endif
 
 		nVlrAbat := SomaAbat(SE1->E1_PREFIXO,SE1->E1_NUM,SE1->E1_PARCELA,"R",1,,SE1->E1_CLIENTE,SE1->E1_LOJA)
-		//Altera��o Carneiro 30/01/19  Abater o Rebate
+		//Altera##o Carneiro 30/01/19  Abater o Rebate
 		nVlrAbat := nVlrAbat + SE1->E1_DECRESC
 		cParcel  := If(Empty(SE1->E1_PARCELA),"00",SE1->E1_PARCELA)
 
@@ -424,7 +424,7 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 				cNroDoc	:= StrZero(Val(SE1->E1_NUMBCO),5)
 			ElseIf aDadosBanco[1] = "237"
 				//cNroDoc := StrZero(Val(SE1->E1_NUMBCO),11) //Elton
-				//cNroDoc := StrZero(Val(SE1->E1_NUMBCO),13) // Jos� Carlos - Nosso N�mero estava adicionando 2x digito, pois E1_NUMBCO j� o grava -> integra��o SAP
+				//cNroDoc := StrZero(Val(SE1->E1_NUMBCO),13) // Jos# Carlos - Nosso N#mero estava adicionando 2x digito, pois E1_NUMBCO j# o grava -> integra##o SAP
 				cNroDoc := StrZero(Val(Substr(SE1->E1_NUMBCO,1,11)),11)
 			ElseIf aDadosBanco[1] == "341"
 				cNroDoc := StrZero(Val(SE1->E1_NUMBCO),8)
@@ -466,12 +466,12 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 									SE1->E1_PARCELA							,;//Parcela
 									aDadosBanco[3])							  //Agencia Completa
 
-		aDadosTit := {	AllTrim(SE1->E1_NUM) + AllTrim(SE1->E1_PARCELA)	,;  //	[1]	N�mero do t�tulo
-						SE1->E1_EMISSAO									,;  //	[2]	Data da emiss�o do t�tulo
-						dDataBase										,;  //	[3]	Data da emiss�o do boleto
+		aDadosTit := {	AllTrim(SE1->E1_NUM) + AllTrim(SE1->E1_PARCELA)	,;  //	[1]	N#mero do t#tulo
+						SE1->E1_EMISSAO									,;  //	[2]	Data da emiss#o do t#tulo
+						dDataBase										,;  //	[3]	Data da emiss#o do boleto
 						SE1->E1_VENCTO									,;  //	[4]	Data do vencimento
-						(SE1->E1_SALDO - nVlrAbat)						,;  //	[5]	Valor do t�tulo
-						aCB_RN_NN[3]									,;  //	[6]	Nosso n�mero (Ver f�rmula para calculo)
+						(SE1->E1_SALDO - nVlrAbat)						,;  //	[5]	Valor do t#tulo
+						aCB_RN_NN[3]									,;  //	[6]	Nosso n#mero (Ver f#rmula para calculo)
 						SE1->E1_PREFIXO									,;  //	[7]	Prefixo da NF
 						SE1->E1_TIPO									,;  //	[8]	Tipo do Titulo
 						AllTrim(SE1->E1_NUM) + IIF(!Empty(SE1->E1_PARCELA)," - " + AllTrim(SE1->E1_PARCELA) ,"") }   //	[9]	Numero Titulo + - + Parcela
@@ -496,7 +496,7 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 
 	EndDo
 
-	oPrint:EndPage()     // Finaliza a p�gina
+	oPrint:EndPage()     // Finaliza a p#gina
 	//If MV_PAR20 == 1 //Nao manda por e-mail
 	
 	If !lsigVei
@@ -509,17 +509,17 @@ Return nil
 
 
 /*/
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
-�������������������������������������������������������������������������Ŀ��
-���Programa  � Modulo10 � Autor �                       � Data � 13/10/03 ���
-�������������������������������������������������������������������������Ĵ��
-���Descri��o � IMPRESSAO DO BOLETO LASE DO ITAU COM CODIGO DE BARRAS      ���
-�������������������������������������������������������������������������Ĵ��
-���Uso       � Especifico Del Valle                                       ���
-��������������������������������������������������������������������������ٱ�
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
+#############################################################################
+#############################################################################
+############################################################################
+###Programa  # Modulo10 # Autor #                       # Data # 13/10/03 ###
+############################################################################
+###Descri##o # IMPRESSAO DO BOLETO LASE DO ITAU COM CODIGO DE BARRAS      ###
+############################################################################
+###Uso       # Especifico Del Valle                                       ###
+############################################################################
+#############################################################################
+#############################################################################
 /*/
 
 Static Function Modulo10(cData)
@@ -555,17 +555,17 @@ Static Function Modulo10(cData)
 Return(D)
 
 /*/
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
-�������������������������������������������������������������������������Ŀ��
-���Programa  � Modulo11 � Autor �                       � Data � 29/11/06 ���
-�������������������������������������������������������������������������Ĵ��
-���Descri��o � IMPRESSAO DO BOLETO LASER                                  ���
-�������������������������������������������������������������������������Ĵ��
-���Uso       � Generico                                                   ���
-��������������������������������������������������������������������������ٱ�
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
+#############################################################################
+#############################################################################
+############################################################################
+###Programa  # Modulo11 # Autor #                       # Data # 29/11/06 ###
+############################################################################
+###Descri##o # IMPRESSAO DO BOLETO LASER                                  ###
+############################################################################
+###Uso       # Generico                                                   ###
+############################################################################
+#############################################################################
+#############################################################################
 /*/
 Static Function Modulo11(cData,cBanc)
 	Local L, D, P := 0
@@ -772,17 +772,17 @@ Static Function Modulo11(cData,cBanc)
 Return(D)
 
 /*/
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
-�������������������������������������������������������������������������Ŀ��
-���Programa  �Ret_cBarra� Autor �                       � Data � 29/11/06 ���
-�������������������������������������������������������������������������Ĵ��
-���Descri��o � IMPRESSAO DO BOLETO LASER                                  ���
-�������������������������������������������������������������������������Ĵ��
-���Uso       � Generico                                                   ���
-��������������������������������������������������������������������������ٱ�
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
+#############################################################################
+#############################################################################
+############################################################################
+###Programa  #Ret_cBarra# Autor #                       # Data # 29/11/06 ###
+############################################################################
+###Descri##o # IMPRESSAO DO BOLETO LASER                                  ###
+############################################################################
+###Uso       # Generico                                                   ###
+############################################################################
+#############################################################################
+#############################################################################
 /*/
 Static Function Ret_cBarra(cBanco,cAgencia,cConta,cDacCC,cCarteira,cNroDoc,nValor,dvencimento,cConvenio,cSequencial,_lTemDesc,_cParcela,_cAgCompleta,_NSOMA,_NDVCALC,_NmULT,_CNOSSONUM,_LGEROU,_AAREA)
 
@@ -844,23 +844,23 @@ Static Function Ret_cBarra(cBanco,cAgencia,cConta,cDacCC,cCarteira,cNroDoc,nValo
 		cNossoNum := "09"+cCarteira+ strzero(val(cSequencial),6) + "-" + modulo11(cAgencia+cNNumSDig,SubStr(cBanco,1,3))//Nosso Numero para impressao
 		cCpoLivre := cAgencia + cNNum + StrZero(Val(SubStr(cConvenio,1,9)),9)+Iif(_lTemDesc,"0","2")
 
-		//���������������������������������������������������������������������Ŀ
-		//�Composicao do Campo Livre (25 posi��es)                              �
-		//�                                                                     �
-		//�20 a 23 - (04) - Agencia cedente (sem o digito), completar com zeros �
-		//�                 a esquerda se necessario	                        �
-		//�24 a 25 - (02) - Carteira                                            �
-		//�26 a 36 - (11) - Nosso Numero (sem o digito verificador)             �
-		//�37 a 43 - (07) - Conta do cedente, sem o digito verificador, complete�
-		//�                 com zeros a esquerda, se necessario                 �
-		//�44 a 44 - (01) - Fixo "0"                                            �
-		//�                                                                     �
-		//�Composicao do Nosso N�mero                                           �
-		//�01 a 02 - (02) - N�mero da Carteira (SEE->EE_SUBCTA)                 �
-		//�                 06 para Sem Registro 19 para Com Registro           �
-		//�03 a 13 - (11) - Nosso N�mero (SEE->EE_FAXATU)                       �
-		//�04 a 14 - (01) - D�gito do Nosso N�mero (Modulo 11)                  �
-		//�����������������������������������������������������������������������
+		//######################################################################
+		//#Composicao do Campo Livre (25 posi##es)                              #
+		//#                                                                     #
+		//#20 a 23 - (04) - Agencia cedente (sem o digito), completar com zeros #
+		//#                 a esquerda se necessario	                        #
+		//#24 a 25 - (02) - Carteira                                            #
+		//#26 a 36 - (11) - Nosso Numero (sem o digito verificador)             #
+		//#37 a 43 - (07) - Conta do cedente, sem o digito verificador, complete#
+		//#                 com zeros a esquerda, se necessario                 #
+		//#44 a 44 - (01) - Fixo "0"                                            #
+		//#                                                                     #
+		//#Composicao do Nosso N#mero                                           #
+		//#01 a 02 - (02) - N#mero da Carteira (SEE->EE_SUBCTA)                 #
+		//#                 06 para Sem Registro 19 para Com Registro           #
+		//#03 a 13 - (11) - Nosso N#mero (SEE->EE_FAXATU)                       #
+		//#04 a 14 - (01) - D#gito do Nosso N#mero (Modulo 11)                  #
+		//#######################################################################
 
 	Case Substr(cBanco,1,3) == "237" // Banco bradesco
 
@@ -958,18 +958,18 @@ Static Function Ret_cBarra(cBanco,cAgencia,cConta,cDacCC,cCarteira,cNroDoc,nValo
 Return({cCodBarra,cLinDig,cNossoNum})
 
 /*/
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
-�������������������������������������������������������������������������ͻ��
-���Fun��o    �NumParcela� Autor �                    � Data �  30/11/06   ���
-�������������������������������������������������������������������������͹��
-���Descri��o � Ajusta a parcela.                                          ���
-���          �                                                            ���
-�������������������������������������������������������������������������͹��
-���Uso       � Generico                                                   ���
-�������������������������������������������������������������������������ͼ��
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
+#############################################################################
+#############################################################################
+#############################################################################
+###Fun##o    #NumParcela# Autor #                    # Data #  30/11/06   ###
+#############################################################################
+###Descri##o # Ajusta a parcela.                                          ###
+###          #                                                            ###
+#############################################################################
+###Uso       # Generico                                                   ###
+#############################################################################
+#############################################################################
+#############################################################################
 /*/
 
 Static Function NumParcela(_cParcela)
@@ -985,18 +985,18 @@ Return(_cRet)
 
 
 /*/
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
-�������������������������������������������������������������������������ͻ��
-���Fun��o    �VALIDPERG � Autor �                    � Data �  03/05/00   ���
-�������������������������������������������������������������������������͹��
-���Descri��o � Verifica a existencia das perguntas criando-as caso seja   ���
-���          � necessario (caso nao existam).                             ���
-�������������������������������������������������������������������������͹��
-���Uso       � Programa principal                                         ���
-�������������������������������������������������������������������������ͼ��
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
+#############################################################################
+#############################################################################
+#############################################################################
+###Fun##o    #VALIDPERG # Autor #                    # Data #  03/05/00   ###
+#############################################################################
+###Descri##o # Verifica a existencia das perguntas criando-as caso seja   ###
+###          # necessario (caso nao existam).                             ###
+#############################################################################
+###Uso       # Programa principal                                         ###
+#############################################################################
+#############################################################################
+#############################################################################
 /*/
 
 Static Function ValidPerg()
@@ -1053,17 +1053,17 @@ Return()
 
 
 /*/
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
-�������������������������������������������������������������������������Ŀ��
-���Programa  �  Impress � Autor �                       � Data � 29/11/06 ���
-�������������������������������������������������������������������������Ĵ��
-���Descri��o � IMPRESSAO DO BOLETO LASER                                  ���
-�������������������������������������������������������������������������Ĵ��
-���Uso       � Generico                                                   ���
-��������������������������������������������������������������������������ٱ�
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
+#############################################################################
+#############################################################################
+############################################################################
+###Programa  #  Impress # Autor #                       # Data # 29/11/06 ###
+############################################################################
+###Descri##o # IMPRESSAO DO BOLETO LASER                                  ###
+############################################################################
+###Uso       # Generico                                                   ###
+############################################################################
+#############################################################################
+#############################################################################
 /*/
 Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolText,aCB_RN_NN,aDadCaoa)
 
@@ -1105,7 +1105,7 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	oFont24  := TFont():New("Arial"      ,9,24,.T.,.T.,5,.T.,5,.T.,.F.)
 	oBrush1  := TBrush():New( , CLR_BLACK )
 
-	oPrint:StartPage()   // Inicia uma nova p�gina
+	oPrint:StartPage()   // Inicia uma nova p#gina
 
 	/******************/
 	/* PRIMEIRA PARTE */
@@ -1141,7 +1141,7 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	oPrint:Say( nRow1 + nTiLin1 + 0135,1830,"Comprovante de Entrega",oFont10)
 
 	If aDadosBanco[1] == "237" .or. aDadosBanco[1] == "341"
-		oPrint:Say( nRow1 + nTiLin1 + 0175,100 ,"Benefici�rio",oFont8)
+		oPrint:Say( nRow1 + nTiLin1 + 0175,100 ,"Benefici#rio",oFont8)
 	Else
 		oPrint:Say( nRow1 + nTiLin1 + 0175,100 ,"Cedente",oFont8)
 	EndIf
@@ -1149,9 +1149,9 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	oPrint:Say( nRow1 + nLin1 + 0200,100 ,aDadosEmp[1],oFont10)				//Nome + CNPJ
 
 	If aDadosBanco[1] == "237" .or. aDadosBanco[1] == "341"
-		oPrint:Say( nRow1 + nTiLin1 + 0175,1060,"Ag�ncia/C�digo Benefici�rio",oFont8)
+		oPrint:Say( nRow1 + nTiLin1 + 0175,1060,"Ag#ncia/C#digo Benefici#rio",oFont8)
 	Else
-		oPrint:Say( nRow1 + nTiLin1 + 0175,1060,"Ag�ncia/C�digo Cedente",oFont8)
+		oPrint:Say( nRow1 + nTiLin1 + 0175,1060,"Ag#ncia/C#digo Cedente",oFont8)
 	EndIf
 
 	// alterado em 16.09.2010 - incluido o digito da agencia para o banco do brasil
@@ -1179,8 +1179,8 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	oPrint:Say( nRow1 + nTiLin1 + 0270,1510,"Valor do Documento",oFont8)
 	oPrint:Say( nRow1 + nLin1 + 0300,1550,AllTrim(Transform(aDadosTit[5],"@E 999,999,999.99")),oFont10)
 
-	oPrint:Say( nRow1 + nTiLin1 + 0400,0100,"Recebi(emos) o bloqueto/t�tulo"	,oFont10 )
-	oPrint:Say( nRow1 + nTiLin1 + 0450,0100,"com as caracter�sticas acima."	    ,oFont10 )
+	oPrint:Say( nRow1 + nTiLin1 + 0400,0100,"Recebi(emos) o bloqueto/t#tulo"	,oFont10 )
+	oPrint:Say( nRow1 + nTiLin1 + 0450,0100,"com as caracter#sticas acima."	    ,oFont10 )
 	oPrint:Say( nRow1 + nTiLin1 + 0370,1060,"Data"								,oFont8  )
 	oPrint:Say( nRow1 + nTiLin1 + 0370,1410,"Assinatura"						,oFont8  )
 	oPrint:Say( nRow1 + nTiLin1 + 0470,1060,"Data"								,oFont8  )
@@ -1198,10 +1198,10 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 
 	oPrint:Say( nRow1 + nTiLin1 + 0185,1910,"(  )Mudou-se"					,oFont8 )
 	oPrint:Say( nRow1 + nTiLin1 + 0220,1910,"(  )Ausente"					,oFont8 )
-	oPrint:Say( nRow1 + nTiLin1 + 0255,1910,"(  )N�o existe n� indicado"	,oFont8 )
+	oPrint:Say( nRow1 + nTiLin1 + 0255,1910,"(  )N#o existe n# indicado"	,oFont8 )
 	oPrint:Say( nRow1 + nTiLin1 + 0290,1910,"(  )Recusado"					,oFont8 )
-	oPrint:Say( nRow1 + nTiLin1 + 0325,1910,"(  )N�o procurado"				,oFont8 )
-	oPrint:Say( nRow1 + nTiLin1 + 0360,1910,"(  )Endere�o insuficiente"		,oFont8 )
+	oPrint:Say( nRow1 + nTiLin1 + 0325,1910,"(  )N#o procurado"				,oFont8 )
+	oPrint:Say( nRow1 + nTiLin1 + 0360,1910,"(  )Endere#o insuficiente"		,oFont8 )
 	oPrint:Say( nRow1 + nTiLin1 + 0395,1910,"(  )Desconhecido"				,oFont8 )
 	oPrint:Say( nRow1 + nTiLin1 + 0430,1910,"(  )Falecido"					,oFont8 )
 	oPrint:Say( nRow1 + nTiLin1 + 0465,1910,"(  )Outros(anotar no verso)"	,oFont8 )
@@ -1262,15 +1262,15 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 
 	oPrint:Say( nRow2 + nTiLin2 +0725,100 ,"Local de Pagamento",oFont8)
 	If aDadosBanco[1] == "237"
-		oPrint:Say( nRow2 + nTiLin2 +0740,400 ,"Pag�vel preferencialmente nas agencias do Bradesco",oFont10)
+		oPrint:Say( nRow2 + nTiLin2 +0740,400 ,"Pag#vel preferencialmente nas agencias do Bradesco",oFont10)
 	Elseif aDadosBanco[1] == "341"
-		oPrint:Say( nRow2 + nTiLin2 + 0740,400 ,"At� o vencimento, preferencialmente no Ita�. Ap�s o vencimento, somente no Ita�.",oFont10)
+		oPrint:Say( nRow2 + nTiLin2 + 0740,400 ,"At# o vencimento, preferencialmente no Ita#. Ap#s o vencimento, somente no Ita#.",oFont10)
 		oPrint:Say( nRow2 + nLin2   + 0765,400 ," ",oFont10)
 	Elseif aDadosBanco[1] == "033"
-		oPrint:Say( nRow2 + nTiLin2 + 0740,400 ,"Pag�vel preferencialmente nas ag�ncias do Banco Santander.",oFont10)
+		oPrint:Say( nRow2 + nTiLin2 + 0740,400 ,"Pag#vel preferencialmente nas ag#ncias do Banco Santander.",oFont10)
 		oPrint:Say( nRow2 + nLin2   + 0765,400 ," ",oFont10)
 	else
-		oPrint:Say( nRow2 + nTiLin2 + 0740,400 ,"Pagav�l em qualquer Banco at� o vencimento",oFont10)
+		oPrint:Say( nRow2 + nTiLin2 + 0740,400 ,"Pagav#l em qualquer Banco at# o vencimento",oFont10)
 		oPrint:Say( nRow2 + nLin2   + 0765,400 ," ",oFont10)
 	EndIf
 
@@ -1280,7 +1280,7 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	oPrint:Say( nRow2 + nLin2 + 0750,nCol,cString,oFont11c)
 	
 	If aDadosBanco[1] == "341" .or. aDadosBanco[1] == "748" .or. aDadosBanco[1] == "237"
-		oPrint:Say( nRow2 + nTiLin2 +0825,100 ,"Benefici�rio",oFont8)
+		oPrint:Say( nRow2 + nTiLin2 +0825,100 ,"Benefici#rio",oFont8)
 		oPrint:Say( nRow2 + nLin2 +0850,100 ,alltrim(aDadosEmp[1])+"-"+alltrim(aDadosEmp[6]),oFont10) //Nome + CNPJ
 	Else
 		oPrint:Say( nRow2 + nTiLin2 +0825,100 ,"Cedente",oFont8)
@@ -1288,9 +1288,9 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	EndIf
 
 	If aDadosBanco[1] == "341" .or. aDadosBanco[1] == "748" .or. aDadosBanco[1] == "237"
-		oPrint:Say( nRow2 + nTiLin2 +0825,1810,"Ag�ncia/C�digo Benefici�rio",oFont8)
+		oPrint:Say( nRow2 + nTiLin2 +0825,1810,"Ag#ncia/C#digo Benefici#rio",oFont8)
 	Else
-		oPrint:Say( nRow2 + nTiLin2 +0825,1810,"Ag�ncia/C�digo Cedente",oFont8)
+		oPrint:Say( nRow2 + nTiLin2 +0825,1810,"Ag#ncia/C#digo Cedente",oFont8)
 	EndIf
 	cString := Alltrim(aDadosBanco[3]+"-"+aDadosBanco[7]+"/"+aDadosBanco[4]+"-"+aDadosBanco[5])
 
@@ -1303,7 +1303,7 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	oPrint:Say( nRow2 + nTiLin2 + 0925,505 ,"Nro.Documento",oFont8)
 	oPrint:Say( nRow2 + nLin2   + 0940,605 ,aDadosTit[7]+aDadosTit[1],oFont10) //Prefixo +Numero+Parcela
 
-	oPrint:Say( nRow2 + nTiLin2 + 0925,1005,"Esp�cie Doc.",oFont8)
+	oPrint:Say( nRow2 + nTiLin2 + 0925,1005,"Esp#cie Doc.",oFont8)
 	oPrint:Say( nRow2 + nLin2   + 0940,1050,"DM",oFont10) //Tipo do Titulo  ALTERADO EM 16.09.2010
 
 	oPrint:Say( nRow2 + nTiLin2 + 0925,1305,"Aceite",oFont8)
@@ -1312,7 +1312,7 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	oPrint:Say( nRow2 + nTiLin2 + 0925,1485,"Data do Processamento",oFont8)
 	oPrint:Say( nRow2 + nLin2   + 0940,1550,StrZero(Day(aDadosTit[3]),2) +"/"+ StrZero(Month(aDadosTit[3]),2) +"/"+ Right(Str(Year(aDadosTit[3])),4),oFont10) // Data impressao
 
-	oPrint:Say( nRow2 + nTiLin2 +0925,1810,"Nosso N�mero",oFont8)
+	oPrint:Say( nRow2 + nTiLin2 +0925,1810,"Nosso N#mero",oFont8)
 
 	If aDadosBanco[1] == "001"
 		cString := Alltrim(aCB_RN_NN[3])
@@ -1331,7 +1331,7 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 		oPrint:Say( nRow2 + nLin2 + 1010,555 ,aDadosBanco[6],oFont10)
 	endif
 
-	oPrint:Say( nRow2 + nTiLin2 + 0995,755 ,"Esp�cie"   ,oFont8)
+	oPrint:Say( nRow2 + nTiLin2 + 0995,755 ,"Esp#cie"   ,oFont8)
 	oPrint:Say( nRow2 + nTiLin2 + 1025,805 ,"R$"        ,oFont10)
 	oPrint:Say( nRow2 + nTiLin2 + 0995,1005,"Quantidade",oFont8)
 	oPrint:Say( nRow2 + nTiLin2 + 0995,1485,"Valor"     ,oFont8)
@@ -1342,10 +1342,10 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	oPrint:Say( nRow2 + nLin2 + 1010,nCol,cString ,oFont11c)
 
 	If aDadosBanco[1] == "341"
-		oPrint:Say( nRow2 + nTiLin2 +1065,100 ,"Instru��es de responsabilidade do BENEFICI�RIO. Qualquer duvida sobre este boleto, contade o BENEFICI�RIO",oFont8)
+		oPrint:Say( nRow2 + nTiLin2 +1065,100 ,"Instru##es de responsabilidade do BENEFICI#RIO. Qualquer duvida sobre este boleto, contade o BENEFICI#RIO",oFont8)
 	Elseif aDadosBanco[1] == "748" .or. aDadosBanco[1] == "237"
 
-		oPrint:Say( nRow2 + nTiLin2 +1065,100 ,"Instru��es (Todas informa��es deste bloqueto s�o de exclusiva responsabilidade do benefici�rio)",oFont8)
+		oPrint:Say( nRow2 + nTiLin2 +1065,100 ,"Instru##es (Todas informa##es deste bloqueto s#o de exclusiva responsabilidade do benefici#rio)",oFont8)
 
 		If !Empty(aDadCaoa)
 			oPrint:Say( nRow2 + nLin2 +1110,100 ,"Pedido: " + Alltrim(aDadosTit[9]) ,oFont8)
@@ -1356,7 +1356,7 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 			Next nz
 		EndIf
 	Else
-		oPrint:Say( nRow2 + nTiLin2 +1065,100 ,"Instru��es (Todas informa��es deste bloqueto s�o de exclusiva responsabilidade do cedente)",oFont8)
+		oPrint:Say( nRow2 + nTiLin2 +1065,100 ,"Instru##es (Todas informa##es deste bloqueto s#o de exclusiva responsabilidade do cedente)",oFont8)
 	EndIf
 
 	oPrint:Say( nRow2 + nLin2 + 1150 , 100 , aBolText[1] /*/+" "+AllTrim(Transform((aDadosTit[5]*0.02),"@E 99,999.99"))       /*/,oFont10)
@@ -1365,9 +1365,9 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	oPrint:Say( nRow2 + nLin2 + 1300 , 100 , aBolText[4],oFont10)
 
 	oPrint:Say( nRow2 + nTiLin2 + 1070 , 1825 , "(-)Desconto/Abatimento" , oFont8 )
-	oPrint:Say( nRow2 + nTiLin2 + 1140 , 1825 , "(-)Outras Dedu��es"     , oFont8 )
+	oPrint:Say( nRow2 + nTiLin2 + 1140 , 1825 , "(-)Outras Dedu##es"     , oFont8 )
 	oPrint:Say( nRow2 + nTiLin2 + 1210 , 1825 , "(+)Mora/Multa"          , oFont8 )
-	oPrint:Say( nRow2 + nTiLin2 + 1280 , 1825 , "(+)Outros Acr�scimos"   , oFont8 )
+	oPrint:Say( nRow2 + nTiLin2 + 1280 , 1825 , "(+)Outros Acr#scimos"   , oFont8 )
 	oPrint:Say( nRow2 + nTiLin2 + 1350 , 1825 , "(=)Valor Cobrado"       , oFont8 )
 
 	If aDadosBanco[1] == "237" .or. aDadosBanco[1] == "341"
@@ -1398,7 +1398,7 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 		oPrint:Say( nRow2 + nTiLin2 +1620,100 ,"Sacador/Avalista",oFont8)
 	EndIf
 
-	oPrint:Say( nRow2 + nTiLin2 +1655,1515,"Autentica��o Mec�nica",oFont8)
+	oPrint:Say( nRow2 + nTiLin2 +1655,1515,"Autentica##o Mec#nica",oFont8)
 
 	tms_Line(oPrint, nRow2 + 0710,1800,nRow2 + 1400 , 1800 )
 	tms_Line(oPrint, nRow2 + 1120,1800,nRow2 + 1120 , 2200 )
@@ -1460,15 +1460,15 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 
 	oPrint:Say( nRow3 + nTiLin3 +2000,100 ,"Local de Pagamento",oFont8)
 	If aDadosBanco[1] == "237"
-		oPrint:Say( nRow3 + nTiLin3 +2015,400 ,"Pag�vel preferencialmente nas agencias do Bradesco",oFont10)
+		oPrint:Say( nRow3 + nTiLin3 +2015,400 ,"Pag#vel preferencialmente nas agencias do Bradesco",oFont10)
 	Elseif aDadosBanco[1] == "341"
-		oPrint:Say( nRow3 + nTiLin3 +2015,400 ,"At� o vencimento, preferencialmente no Ita�. Ap�s o vencimento, somente no Ita�.",oFont10)
+		oPrint:Say( nRow3 + nTiLin3 +2015,400 ,"At# o vencimento, preferencialmente no Ita#. Ap#s o vencimento, somente no Ita#.",oFont10)
 		oPrint:Say( nRow3 + nLin3 +2055,400 ," ",oFont10)
 	Elseif aDadosBanco[1] == "033"
-		oPrint:Say( nRow3 + nTiLin3 +2015,400 ,"Pag�vel preferencialmente nas ag�ncias do Banco Santander.",oFont10)
+		oPrint:Say( nRow3 + nTiLin3 +2015,400 ,"Pag#vel preferencialmente nas ag#ncias do Banco Santander.",oFont10)
 		oPrint:Say( nRow3 + nLin3 +2055,400 ," ",oFont10)
 	else
-		oPrint:Say( nRow3 + nTiLin3 +2015,400 ,"Pagav�l em qualquer Banco at� o vencimento",oFont10)
+		oPrint:Say( nRow3 + nTiLin3 +2015,400 ,"Pagav#l em qualquer Banco at# o vencimento",oFont10)
 		oPrint:Say( nRow3 + nLin3 +2055,400 ," ",oFont10)
 	EndIf
 	
@@ -1480,7 +1480,7 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	oPrint:Say( nRow3 + nLin3 +2040,nCol,cString,oFont11c)
 	
 	If aDadosBanco[1] == "341" .or. aDadosBanco[1] == "748" .or. aDadosBanco[1] == "237"
-		oPrint:Say( nRow3 + nTiLin3 +2100,100 ,"Benefici�rio",oFont8)
+		oPrint:Say( nRow3 + nTiLin3 +2100,100 ,"Benefici#rio",oFont8)
 	Else
 		oPrint:Say( nRow3 + nTiLin3 +2100,100 ,"Cedente",oFont8)
 	EndIf
@@ -1488,9 +1488,9 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	oPrint:Say( nRow3 + nLin3 +2140,100 ,alltrim(aDadosEmp[1])+"-"+alltrim(aDadosEmp[6]),oFont10) //Nome + CNPJ
 
 	If aDadosBanco[1] == "341" .or. aDadosBanco[1] == "748" .or. aDadosBanco[1] == "237"
-		oPrint:Say( nRow3 + nTiLin3 +2100,1810,"Ag�ncia/C�digo Benefici�rio",oFont8)
+		oPrint:Say( nRow3 + nTiLin3 +2100,1810,"Ag#ncia/C#digo Benefici#rio",oFont8)
 	Else
-		oPrint:Say( nRow3 + nTiLin3 +2100,1810,"Ag�ncia/C�digo Cedente",oFont8)
+		oPrint:Say( nRow3 + nTiLin3 +2100,1810,"Ag#ncia/C#digo Cedente",oFont8)
 	EndIf
 
 	cString := Alltrim(aDadosBanco[3]+"-"+aDadosBanco[7]+"/"+aDadosBanco[4]+"-"+aDadosBanco[5])
@@ -1504,7 +1504,7 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	oPrint:Say( nRow3 + nTiLin3 + 2200,505 ,"Nro.Documento",oFont8)
 	oPrint:Say( nRow3 + nLin3   + 2230,605 ,aDadosTit[7]+aDadosTit[1],oFont10) //Prefixo +Numero+Parcela
 
-	oPrint:Say( nRow3 + nTiLin3 + 2200,1005,"Esp�cie Doc.",oFont8)
+	oPrint:Say( nRow3 + nTiLin3 + 2200,1005,"Esp#cie Doc.",oFont8)
 	oPrint:Say( nRow3 + nLin3   + 2230,1050,"DM",oFont10) //Tipo do Titulo  -- alterado em 16.09.2010
 
 	oPrint:Say( nRow3 + nTiLin3 + 2200,1305,"Aceite",oFont8)
@@ -1513,7 +1513,7 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	oPrint:Say( nRow3 + nTiLin3 + 2200,1485,"Data do Processamento",oFont8)
 	oPrint:Say( nRow3 + nLin3   + 2230,1550,StrZero(Day(aDadosTit[3]),2) +"/"+ StrZero(Month(aDadosTit[3]),2) +"/"+ Right(Str(Year(aDadosTit[3])),4) ,oFont10) // Data impressao
 
-	oPrint:Say( nRow3 + nTiLin3 + 2200,1810,"Nosso N�mero",oFont8)
+	oPrint:Say( nRow3 + nTiLin3 + 2200,1810,"Nosso N#mero",oFont8)
 
 	If aDadosBanco[1] == "001"
 		cString := Alltrim(aCB_RN_NN[3])
@@ -1533,7 +1533,7 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 		oPrint:Say( nRow3 + nLin3 + 2300,555 ,aDadosBanco[6],oFont10)
 	endif
 
-	oPrint:Say( nRow3 + nTiLin3 + 2270,755 ,"Esp�cie",oFont8)
+	oPrint:Say( nRow3 + nTiLin3 + 2270,755 ,"Esp#cie",oFont8)
 	oPrint:Say( nRow3 + nTiLin3 + 2300,805 ,"R$"     ,oFont10)
 
 	oPrint:Say( nRow3 + nTiLin3 + 2270,1005,"Quantidade",oFont8)
@@ -1546,11 +1546,11 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 
 	If aDadosBanco[1] == "341"
 	
-		oPrint:Say( nRow2 + nTiLin2 + 2340,100 ,"Instru��es de responsabilidade do BENEFICI�RIO. Qualquer duvida sobre este boleto, contade o BENEFICI�RIO",oFont8)
+		oPrint:Say( nRow2 + nTiLin2 + 2340,100 ,"Instru##es de responsabilidade do BENEFICI#RIO. Qualquer duvida sobre este boleto, contade o BENEFICI#RIO",oFont8)
 	
 	Elseif aDadosBanco[1] == "748" .or. aDadosBanco[1] == "237"
 	
-		oPrint:Say( nRow3 + nTiLin3 + 2340,100 ,"Instru��es (Todas informa��es deste bloqueto s�o de exclusiva responsabilidade do benefici�rio)",oFont8)
+		oPrint:Say( nRow3 + nTiLin3 + 2340,100 ,"Instru##es (Todas informa##es deste bloqueto s#o de exclusiva responsabilidade do benefici#rio)",oFont8)
 	
 		If !Empty(aDadCaoa)
 	
@@ -1563,7 +1563,7 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 		EndIf
 	
 	Else
-		oPrint:Say( nRow3 + nTiLin3 +2340,100 ,"Instru��es (Todas informa��es deste bloqueto s�o de exclusiva responsabilidade do cedente)",oFont8)
+		oPrint:Say( nRow3 + nTiLin3 +2340,100 ,"Instru##es (Todas informa##es deste bloqueto s#o de exclusiva responsabilidade do cedente)",oFont8)
 	Endif
 
 	oPrint:Say( nRow3 + nLin3 + 2440,100 ,aBolText[1] ,oFont10)
@@ -1572,9 +1572,9 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	oPrint:Say( nRow3 + nLin3 + 2590,100 ,aBolText[4] ,oFont10)
 
 	oPrint:Say( nRow3 + nTiLin3 + 2340,1810 , "(-)Desconto/Abatimento" , oFont8 )
-	oPrint:Say( nRow3 + nTiLin3 + 2410,1810 , "(-)Outras Dedu��es"     , oFont8 )
+	oPrint:Say( nRow3 + nTiLin3 + 2410,1810 , "(-)Outras Dedu##es"     , oFont8 )
 	oPrint:Say( nRow3 + nTiLin3 + 2480,1810 , "(+)Mora/Multa"          , oFont8 )
-	oPrint:Say( nRow3 + nTiLin3 + 2550,1810 , "(+)Outros Acr�scimos"   , oFont8 )
+	oPrint:Say( nRow3 + nTiLin3 + 2550,1810 , "(+)Outros Acr#scimos"   , oFont8 )
 	oPrint:Say( nRow3 + nTiLin3 + 2620,1810 , "(=)Valor Cobrado"       , oFont8 )
 
 	If aDadosBanco[1] == "237" .or. aDadosBanco[1] == "341"
@@ -1606,7 +1606,7 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 		oPrint:Say( nRow3 + nTiLin3 +2815,100 ,"Sacador/Avalista",oFont8)
 	EndIf
 
-	oPrint:Say( nRow3 + nTiLin3 +2855,1500,"Autentica��o Mec�nica - Ficha de Compensa��o",oFont8)
+	oPrint:Say( nRow3 + nTiLin3 +2855,1500,"Autentica##o Mec#nica - Ficha de Compensa##o",oFont8)
 
 	tms_Line(oPrint,nRow3 + 2000,1800,nRow3 + 2690, 1800)
 	tms_Line(oPrint,nRow3 + 2410,1800,nRow3 + 2410, 2200)
@@ -1641,7 +1641,7 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 		SE1->E1_CONTA   := cConta		  //Conta
 	SE1->(Msunlock()) 
 
-	oPrint:EndPage() // Finaliza a p�gina
+	oPrint:EndPage() // Finaliza a p#gina
 
 Return Nil
 
@@ -1658,22 +1658,22 @@ Static Function tms_Line(oPrint,n1,n2,n3,n4)
 Return (NIL)
 
 /*
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
-�������������������������������������������������������������������������Ŀ��
-���Programa  � sMod11   � Autor � Wanderley Monteiro    � Data � 01/08/02 ���
-�������������������������������������������������������������������������Ĵ��
-���Descri��o � Calcula o digito verificador com Modelo 11                 ���
-�������������������������������������������������������������������������Ĵ��
-���Uso       � Especifico para Clientes Microsiga                         ���
-��������������������������������������������������������������������������ٱ�
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
+#############################################################################
+#############################################################################
+############################################################################
+###Programa  # sMod11   # Autor # Wanderley Monteiro    # Data # 01/08/02 ###
+############################################################################
+###Descri##o # Calcula o digito verificador com Modelo 11                 ###
+############################################################################
+###Uso       # Especifico para Clientes Microsiga                         ###
+############################################################################
+#############################################################################
+#############################################################################
 */
-static function sMod11(cStr,nPeso1,nPeso2) // m�dulo 11, com pesos nPeso1 (inicial) a nPeso2 (final), que
-	local nTot := 0                     // ser�o utilizados no multiplicador dos d�gitos, apanhados da
-	local nMul := nPeso1                 // direita para a esquerda. Tal multiplicador ser� reciclado e
-	local i                              // voltar� para nPeso1, quando o limite (nPeso2) for atingido.
+static function sMod11(cStr,nPeso1,nPeso2) // m#dulo 11, com pesos nPeso1 (inicial) a nPeso2 (final), que
+	local nTot := 0                     // ser#o utilizados no multiplicador dos d#gitos, apanhados da
+	local nMul := nPeso1                 // direita para a esquerda. Tal multiplicador ser# reciclado e
+	local i                              // voltar# para nPeso1, quando o limite (nPeso2) for atingido.
 
 	for i := Len(cStr) to 1 step -1
 		nTot += Val(SubStr(cStr,i,1)) * nMul
@@ -1683,17 +1683,17 @@ static function sMod11(cStr,nPeso1,nPeso2) // m�dulo 11, com pesos nPeso1 (ini
 return if(nTot%11 < 2, "0", Str(11-(nTot%11),1))
 
 /*/
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
-�������������������������������������������������������������������������Ŀ��
-���Programa  � VerBco   � Autor �                       � Data �  Abr/2009���
-�������������������������������������������������������������������������Ĵ��
-���Descri��o � Verifica informacoes de banco.                             ���
-�������������������������������������������������������������������������Ĵ��
-���Uso       � Generico                                                   ���
-��������������������������������������������������������������������������ٱ�
-�����������������������������������������������������������������������������
-�����������������������������������������������������������������������������
+#############################################################################
+#############################################################################
+############################################################################
+###Programa  # VerBco   # Autor #                       # Data #  Abr/2009###
+############################################################################
+###Descri##o # Verifica informacoes de banco.                             ###
+############################################################################
+###Uso       # Generico                                                   ###
+############################################################################
+#############################################################################
+#############################################################################
 /*/
 
 Static Function VerBco(cBanco)
@@ -1726,20 +1726,20 @@ Static Function VerBco(cBanco)
 Return({cAg,cCta,cSubCta})
 
 /*
-������������������������������������������������������������������������������
-������������������������������������������������������������������������������
-��������������������������������������������������������������������������Ŀ��
-���Fun��o    �MontaQry  � Autor �       TOTVS           � Data � Abr/2009  ���
-��������������������������������������������������������������������������Ĵ��
-���Descri��o �Cria tabela temporaria com Select via query.                 ���
-��������������������������������������������������������������������������Ĵ��
-���Parametros� ExpA1: Varivel com a query desejada.                        ���
-���          � ExpA2: Nome da tabela temporaria a ser criada.              ���
-��������������������������������������������������������������������������Ĵ��
-���Retorno   � Numeros de registros retornados pela Select.                ���
-���������������������������������������������������������������������������ٱ�
-������������������������������������������������������������������������������
-������������������������������������������������������������������������������
+##############################################################################
+##############################################################################
+#############################################################################
+###Fun##o    #MontaQry  # Autor #       TOTVS           # Data # Abr/2009  ###
+#############################################################################
+###Descri##o #Cria tabela temporaria com Select via query.                 ###
+#############################################################################
+###Parametros# ExpA1: Varivel com a query desejada.                        ###
+###          # ExpA2: Nome da tabela temporaria a ser criada.              ###
+#############################################################################
+###Retorno   # Numeros de registros retornados pela Select.                ###
+#############################################################################
+##############################################################################
+##############################################################################
 Exemplo da chamada da funcao
 
 cQuery := "SELECT COUNT(*) "
@@ -1822,21 +1822,21 @@ Return
 
 
 /*/{Protheus.doc} User Function fGetNUmBco
-Trava a tabela SEE para evitar que se utlize a mesma numera��o de boletos em varios boletos diferentes
+Trava a tabela SEE para evitar que se utlize a mesma numera##o de boletos em varios boletos diferentes
 @type Function
 @author Rabelo
 @since 14/11/2025
 @see 
 @obs 
-     Fun��o MsUnlock
-    Par�metros
-        Fun��o n�o tem par�metros
+     Fun##o MsUnlock
+    Par#metros
+        Fun##o n#o tem par#metros
     Retorno
-        Fun��o n�o tem retorno
+        Fun##o n#o tem retorno
  
-    Fun��o SoftLock
-    Par�metros
-        + cAlias    , Caractere    , Indica o alias que ser� verificado
+    Fun##o SoftLock
+    Par#metros
+        + cAlias    , Caractere    , Indica o alias que ser# verificado
     Retorno
         Retorna .T. ou .F. se conseguiu encontrar e travar
  

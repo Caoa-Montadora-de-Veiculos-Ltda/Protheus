@@ -58,7 +58,7 @@ If cTipo $ "NIP" .And. Empty(cPrefOr)
 	aAreaSE1 := GetArea()
 	SE1->(DbSetOrder(2))
 	SE1->(DBGoTop())
-	
+	 
 	If SE1->(dbSeek(xFilial("SE1")+cCliente+cLoja+cSerie+cDoc))
 
 		While !Eof() ;
