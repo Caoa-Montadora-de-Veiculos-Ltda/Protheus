@@ -277,7 +277,7 @@ Local _cDescSub     := ""
     While !(cAliasTRB)->(EoF())
 
         // Incrementa a mensagem na régua.
-        IncProc("Imprimindo: " + cValToChar(nProc) + " - " + cValToChar(nTotReg) + "...")
+        IncProc("Imprimindo: " + cValToChar(nProc) + " - " + cValToChar(nTotReg) + " ...")
 
         //Busca descrição da Sub_linha
         SX5->(DbSetOrder(1))  //X5_FILIAL+X5_TABELA+X5_CHAVE    201003    0AFP                                                                                                                                    
