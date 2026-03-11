@@ -1740,8 +1740,9 @@ Begin Sequence
 	//17/09/2025 - ALTERAÇÃO CONFORME E-MAI AJUSTES VALORES VEÍCULOS
 	//funcionalidade traz o preço medio do SB2, caso informe o ano de Fabricação retorna o da tabela de Veículo
 	//Conforme levantado usavam estes valores anteriormentes funcionalidade em varias rotinas
-	_nValUnit := NoRound(U_ZGENCST( _cCodProd ),TamSx3("C6_PRCVEN")[02])  //RES: Solicitação de NF de rodagem e Transporte (Coast Down- Pirapora-MG)
-	//_nValUnit 	:= FBuscaTab(_cCodProd, _cFabMod) 		//SB2->B2_CM1
+	//GAP576 - Custo médio na rotina de Remessa de Veiculo (ZFATF031) DAC 27/02/2026
+	//_nValUnit := NoRound(U_ZGENCST( _cCodProd ),TamSx3("C6_PRCVEN")[02])  //RES: Solicitação de NF de rodagem e Transporte (Coast Down- Pirapora-MG)
+	_nValUnit 	:= FBuscaTab(_cCodProd, _cFabMod) 		//SB2->B2_CM1
 	If _nValUnit <= 0
 		_cMens :=  "Veiculo não possui valor cardastrado em tabela !"
 		Break
