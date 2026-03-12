@@ -356,29 +356,29 @@ Begin Sequence
 
     aCampos := {}
 	// Campos utilizados na consulta e no Browse
-	//			   { Alias	, Campo			, Tipo	, Titulo		 														, Tamanho	, Decimal	, Pict 				   	, Browse	}
-    Aadd( aCampos, { "SB1"	, "B1_COD"  	, "C"  	, "Produto"	 															, 23	  	, 0			, "@!" 				   	, .T.		})	// [1] Cod Produto
-    Aadd( aCampos, { "SB1"	, "B1_DESC"  	, "C"  	, "Descricao" 															, 60	  	, 0			, "@!" 				   	, .T.		})	// [2] Descri Produto
-    Aadd( aCampos, { "SB1"	, "B1_TIPO"  	, "C"  	, "Tipo"		 														, 2	   	  	, 0			, "@!" 				   	, .T.		})	// [3] Tipo Produto
-	Aadd( aCampos, { "SB1"	, "B1_GRUPO"	, "C"  	, "Grupo"	 															, 4	   	  	, 0			, "@!" 				   	, .T.		})	// [4] Grupo
-	Aadd( aCampos, { "SA2"  , "A2_NOME"		, "C"	, "Fornecedor"	 														, 50	   	, 0			, "@!" 				   	, .T.		})	// [5] Fornecedor
-	Aadd( aCampos, { "SZO"	, "ZO_MARCA"	, "C"  	, "Marca"	 															, 3	   	  	, 0			,					   	, .T. 		})	// [6] Marca
-	Aadd( aCampos, { "SZO"	, "ZO_CURVQTD"	, "C"  	, "Curva"	 															, 1	   	  	, 0			,					   	, .T.		})	// [7] Curva
-    Aadd( aCampos, { "SB1"	, "B1_UM"   	, "C"  	, "Unidade"	 															, 2	   	  	, 0			,					   	, .T. 		})	// [8] Unidade de Medida
-	Aadd( aCampos, { "SB1"	, "B1_XPRCFOB"	, "N"  	, "Preco FOB"															, 15	  	, 5			, "@E 999,999,999.99999", .T. 		})	// [9] Quantidade Atual
-	Aadd( aCampos, { ""	 	, "QTD_ATUAL"  	, "N"  	, "Saldo Atual"															, 13	  	, 0			, 						, .T. 		})	// [10] Quantidade Atual
-	Aadd( aCampos, { ""		, "SAIDAS"  	, "N"  	, "Saidas no Periodo" /*("+_nPeriodo+" "+Capital(_cMedidaTempo)+")"*/	, 13	  	, 0			, 						, .T. 		})	// [11] Quantidade Saida
-	Aadd( aCampos, { ""	 	, "MEDIA"  		, "N"  	, "Media Venda no Periodo ("+_nPeriodo+" "+Capital(_cMedidaTempo)+")"	, 13	  	, 0			, 						, .T. 		})	// [12] Media Diaria
-	Aadd( aCampos, { ""	 	, "DMD_MAR"		, "N"  	, "Projecao Estoque (Maritima) no Periodo"								, 13	  	, 0			, 						, .T. 		})	// [13] Demanda Maritimo
-	Aadd( aCampos, { ""	 	, "DMD_AERO"	, "N"  	, "Projecao Estoque (Aerea) no Periodo"									, 13	  	, 0			, 						, .T. 		})	// [14] Demanda Aereo
-	Aadd( aCampos, { ""	 	, "PEDCOM"		, "N"  	, "Em Pedido de Compras"												, 13	  	, 0			, 						, .T. 		})	// [15] Pedido de Compras
-	Aadd( aCampos, { ""	 	, "TRANSP"		, "N"  	, "Compra em Transporte"												, 13		, 0			, 						, .T. 		})	// [16] Compra em Transporte
-	Aadd( aCampos, { ""	 	, "PEDVEN"		, "N"  	, "B.O. Pedido de Venda"												, 13	  	, 0			, 						, .T. 		})	// [17] Pedido de Vendas
-	Aadd( aCampos, { ""		, "ESTMESES"	, "N"  	, "Dias de Estoque Atual (MOS)"											, 13	  	, 0			,						, .T. 		})	// [18] Meses de estoque com a quantidade atual -> (QTD ATUAL + PEDCOM) / (SAIDA / MESES) = MESES DE ESTOQUE
-	Aadd( aCampos, { ""  	, "SUGESMAR"	, "N"  	, "Sugestao de Compra Maritimo"											, 13	  	, 0			,						, .T. 		})	// [19] Sugestao Maritimo
-	Aadd( aCampos, { ""		, "VLRSGMAR"	, "N"	, "Valor da Sugestao de Compra Maritimo"								, 13		, 2			, "@E 9,999,999,999.99"	, .T.		})	// [20] soma dos valores - B1_XPRCFOB * SUGESMAR
-	Aadd( aCampos, { ""		, "SUGESAER"	, "N"  	, "Sugestao de Compra Aereo"											, 13	  	, 0			,						, .T. 		})	// [21] Sugestao Aereo
-	Aadd( aCampos, { ""		, "VLRSGAER"	, "N"	, "Valor da Sugestao de Compra Aereo"									, 13		, 2			, "@E 9,999,999,999.99"	, .T.		})	// [22] Aadd soma dos valores - B1_XPRCFOB * SUGESAER
+	//			   { Alias	, Campo			, Tipo						, Titulo		 														, Tamanho	, Decimal		, Pict 				   		, Browse	}
+    Aadd( aCampos, { "SB1"	, "B1_COD"  	, TamSX3("B1_COD")[3]		, "Produto"	 															, TamSX3("B1_COD")[1]		, TamSX3("B1_COD")[2]		, "@!" 				   	, .T.		})	// [1] Cod Produto
+    Aadd( aCampos, { "SB1"	, "B1_DESC"  	, TamSX3("B1_DESC")[3]		, "Descricao" 															, TamSX3("B1_DESC")[1]	  	, TamSX3("B1_DESC")[2]		, "@!" 				   	, .T.		})	// [2] Descri Produto
+    Aadd( aCampos, { "SB1"	, "B1_TIPO"  	, TamSX3("B1_TIPO")[3]		, "Tipo"		 														, TamSX3("B1_TIPO")[1]		, TamSX3("B1_TIPO")[2]		, "@!" 				   	, .T.		})	// [3] Tipo Produto
+	Aadd( aCampos, { "SB1"	, "B1_GRUPO"	, TamSX3("B1_GRUPO")[3]		, "Grupo"	 															, TamSX3("B1_GRUPO")[1]		, TamSX3("B1_GRUPO")[2]		, "@!" 				   	, .T.		})	// [4] Grupo
+	Aadd( aCampos, { "SA2"  , "A2_NOME"		, TamSX3("A2_NOME")[3]		, "Fornecedor"	 														, TamSX3("A2_NOME")[1]	   	, TamSX3("A2_NOME")[2]		, "@!" 				   	, .T.		})	// [5] Fornecedor
+	Aadd( aCampos, { "SZO"	, "ZO_MARCA"	, TamSX3("ZO_MARCA")[3]		, "Marca"	 															, TamSX3("ZO_MARCA")[1]		, TamSX3("ZO_MARCA")[2]		,					   	, .T. 		})	// [6] Marca
+	Aadd( aCampos, { "SZO"	, "ZO_CURVQTD"	, TamSX3("ZO_CURVQTD")[3]	, "Curva"	 															, TamSX3("ZO_CURVQTD")[1]	, TamSX3("ZO_CURVQTD")[2]	,					   	, .T.		})	// [7] Curva
+    Aadd( aCampos, { "SB1"	, "B1_UM"   	, TamSX3("B1_UM")[3]		, "Unidade"	 															, TamSX3("B1_UM")[1]		, TamSX3("B1_UM")[2]		,					   	, .T. 		})	// [8] Unidade de Medida
+	Aadd( aCampos, { "SB1"	, "B1_XPRCFOB"	, TamSX3("B1_XPRCFOB")[3]	, "Preco FOB"															, TamSX3("B1_XPRCFOB")[1]	, TamSX3("B1_XPRCFOB")[2]	, "@E 999,999,999.99999", .T. 		})	// [9] Quantidade Atual
+	Aadd( aCampos, { ""	 	, "QTD_ATUAL"  	, "N"  						, "Saldo Atual"															, 13	  					, 0							, 						, .T. 		})	// [10] Quantidade Atual
+	Aadd( aCampos, { ""		, "SAIDAS"  	, "N"  						, "Saidas no Periodo" /*("+_nPeriodo+" "+Capital(_cMedidaTempo)+")"*/	, 13	  					, 0							, 						, .T. 		})	// [11] Quantidade Saida
+	Aadd( aCampos, { ""	 	, "MEDIA"  		, "N"  						, "Media Venda no Periodo ("+_nPeriodo+" "+Capital(_cMedidaTempo)+")"	, 13	  					, 0							, 						, .T. 		})	// [12] Media Diaria
+	Aadd( aCampos, { ""	 	, "DMD_MAR"		, "N"  						, "Projecao Estoque (Maritima) no Periodo"								, 13	  					, 0							, 						, .T. 		})	// [13] Demanda Maritimo
+	Aadd( aCampos, { ""	 	, "DMD_AERO"	, "N"  						, "Projecao Estoque (Aerea) no Periodo"									, 13	  					, 0							, 						, .T. 		})	// [14] Demanda Aereo
+	Aadd( aCampos, { ""	 	, "PEDCOM"		, "N"  						, "Em Pedido de Compras"												, 13	  					, 0							, 						, .T. 		})	// [15] Pedido de Compras
+	Aadd( aCampos, { ""	 	, "TRANSP"		, "N"  						, "Compra em Transporte"												, 13						, 0							, 						, .T. 		})	// [16] Compra em Transporte
+	Aadd( aCampos, { ""	 	, "PEDVEN"		, "N"  						, "B.O. Pedido de Venda"												, 13	  					, 0							, 						, .T. 		})	// [17] Pedido de Vendas
+	Aadd( aCampos, { ""		, "ESTMESES"	, "N"  						, "Dias de Estoque Atual (MOS)"											, 13	  					, 0							,						, .T. 		})	// [18] Meses de estoque com a quantidade atual -> (QTD ATUAL + PEDCOM) / (SAIDA / MESES) = MESES DE ESTOQUE
+	Aadd( aCampos, { ""  	, "SUGESMAR"	, "N"  						, "Sugestao de Compra Maritimo"											, 13	  					, 0							,						, .T. 		})	// [19] Sugestao Maritimo
+	Aadd( aCampos, { ""		, "VLRSGMAR"	, "N"						, "Valor da Sugestao de Compra Maritimo"								, 13						, 2							, "@E 9,999,999,999.99"	, .T.		})	// [20] soma dos valores - B1_XPRCFOB * SUGESMAR
+	Aadd( aCampos, { ""		, "SUGESAER"	, "N"  						, "Sugestao de Compra Aereo"											, 13	  					, 0							,						, .T. 		})	// [21] Sugestao Aereo
+	Aadd( aCampos, { ""		, "VLRSGAER"	, "N"						, "Valor da Sugestao de Compra Aereo"									, 13						, 2							, "@E 9,999,999,999.99"	, .T.		})	// [22] Aadd soma dos valores - B1_XPRCFOB * SUGESAER
 
     dStart := dHoje
 
@@ -897,7 +897,7 @@ Begin Sequence
 	cQrySug += "        ) >= 1 ) " 																																		+ CRLF
 	cQrySug += "        OR " 																																			+ CRLF
 	cQrySug += "        ( ( "																																			+ CRLF
-	cQrySug += "        ( NVL(MES01_NOV.VS3_QTDITE,0) + NVL(MES01_SIM.VS3_QTDITE,0) ) + ( NVL(MES02_NOV.VS3_QTDITE,0) + NVL(MES02_SIM.VS3_QTDITE,0) ) + ( NVL(MES03_NOV.VS3_QTDITE,0) + NVL(MES03_SIM.VS3_QTDITE,0) ) "	+ CRLF // GAP506 - Se houver movimentacao nos ultimos 3 meses tambem aparece na sugestao de compra, solicitado pelo BI para poder calcular o kanban
+	cQrySug += "        NVL(SAIDA_NOV.VS3_QTDITE,0) + NVL(SAIDA_SIM.VS3_QTDITE,0) "																						+ CRLF // GAP585 - Se houver movimentacao nos ultimos 12 meses tambem aparece na sugestao de compra, solicitado pelo BI para poder calcular o kanban
 	cQrySug += "        ) >= 1 ) " 																																		+ CRLF
     // Order By
 	cQrySug += "ORDER BY "+cOrdem+" DESC "																																+ CRLF
