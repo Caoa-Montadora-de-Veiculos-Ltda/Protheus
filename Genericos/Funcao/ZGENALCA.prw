@@ -67,6 +67,10 @@ Local oGet																	As Object
 Local oBold																	As Object
 
 Begin Sequence 
+	If Type("aCols") == "A" .And. Len(aCols) == 0
+		Break
+	Endif
+
 	cFilSCR := FwxFilial("SCR")
 
 	If Type("aCols") == "A" .And. Len(aCols) > 0
@@ -104,8 +108,8 @@ Begin Sequence
 		cComprador	:= cGrupo + " - " + Posicione("SAL",1,xFilial("SAL")+cGrupo, "AL_DESC")
 	Else 
 		cTitle    	:= "Aprovação Solicitacao " // OemToAnsi(STR0076)//"Aprovação de Contrato"
-		cTitDoc   	:= "Solicitacao" //OemToAnsi(STR0077)//"Contratos"
-		cHelpApv  	:= "Este contrato não possui controle de aprovacao" //OemToAnsi(STR0078)//"Este contrato não possui controle de aprovação"
+		cTitDoc   	:= "Documento" //OemToAnsi(STR0077)//"Contratos"
+		cHelpApv  	:= "Este Documento não possui controle de aprovacao" //OemToAnsi(STR0078)//"Este contrato não possui controle de aprovação"
 		cAprovador	:= "Aprovadores" //OemToAnsi(STR0079)//"Aprovadores"
 		cDocRevis   := SCR->CR_NUM 
 		cNumDoc     := SCR->CR_NUM
@@ -167,7 +171,9 @@ Begin Sequence
 	EndIf
 	cQuery    += "SCR.CR_NUM = '"+cNumDoc+"' AND "
 	//cQuery    += "SCR.CR_TIPO IN ('CT','RV','ZR') "
-	cQuery    += "SCR.CR_TIPO IN ('ZR') "
+	//cQuery    += "SCR.CR_TIPO IN ('ZR') "
+	cQuery    += "SCR.CR_TIPO IN ('"+AllTrim(cTipoDoc)+"') "
+
 	cQuery    += "AND SCR.D_E_L_E_T_=' ' "
 	//EndIf
 	cQuery += "ORDER BY "+SqlOrder(SCR->(IndexKey()))
