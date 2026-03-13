@@ -25,12 +25,13 @@ Local cConteudo := ""
 Local cLocalArq := "" 
 Local oFile     := Nil
 Local cArq      := ""
-Local cDestino  := ""
+//Local cDestino  := ""
 Local cEmp      := "CAOA"   // Definir o código da empresa
 Local cHeader   := ""
 Local aHeader   := {}
 Local cDetalhes := ""
 Local aDetalhes := {}
+Local aLinha    := {}
 Local cData     := StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
 Local lSucesso  := .F.
 
@@ -59,48 +60,47 @@ EndIf
 
 //Se o arquivo pode ser aberto
 If (oFile:Open())
-//cConteudo  := oFile:FullRead()
-    //Se não for fim do arquivo
-    If ! (oFile:EoF())
+
+    //Enquanto houver linhas a serem lidas
+    While (oFile:HasLine())
+            
+        cHeader := DecodeUTF8(oFile:GetLine()) //Lendo o cabeçalho do arquivo
+        aLinha  := {}
+
+        aAdd(aLinha, { "TIPO_REGISTRO"     , Val(SubStr(cHeader,1,1))           } )
+        aAdd(aLinha, { "CNPJ_FIDC"         , SubStr(cHeader,2,14)               } )
+        aAdd(aLinha, { "FIDC"              , FWNoAccent(SubStr(cHeader,16,40))  } )
+        aAdd(aLinha, { "CNPJ_MONTADORA"    , SubStr(cHeader,56,14)              } )
+        aAdd(aLinha, { "MONTADORA"         , FWNoAccent(SubStr(cHeader,70,40))  } )
+        aAdd(aLinha, { "MOD_OPERACAO"      , Val(SubStr(cHeader,110,1))         } )
+        aAdd(aLinha, { "DATA_ARQUIVO"      , SubStr(cHeader,111,8)              } )
+
+        AAdd(aHeader, aLinha)
+        cConteudo += cHeader + CRLF
 
         //Enquanto houver linhas a serem lidas
         While (oFile:HasLine())
-            
-            cHeader := oFile:GetLine() //Lendo o cabeçalho do arquivo
-            aAdd(aHeader, { "TIPO_REGISTRO"     , Val(SubStr(cHeader,1,1))          ,;
-                            "CNPJ_FIDC"         , SubStr(cHeader,2,14)              ,;
-                            "FIDC"              , FWNoAccent(SubStr(cHeader,16,40)) ,;
-                            "CNPJ_MONTADORA"    , SubStr(cHeader,56,14)             ,;
-                            "MONTADORA"         , FWNoAccent(SubStr(cHeader,70,40)) ,;
-                            "MOD_OPERACAO"      , Val(SubStr(cHeader,110,1))        ,;
-                            "DATA_ARQUIVO"      , SubStr(cHeader,111,8)             ;
-            } )
-
-            cConteudo += cHeader + CRLF
-
-            //Enquanto houver linhas a serem lidas
-            While (oFile:HasLine())
                 
-                //Buscando o texto da linha atual
-                cDetalhes := oFile:GetLine() //Lendo os detalhes do arquivo
-                aAdd(aDetalhes, { "CNPJ_DEALER"     , SubStr(cDetalhes,1,14)                ,;
-                                "DEALER"            , FWNoAccent(SubStr(cDetalhes,15,40))   ,;
-                                "TIPO_PRODUTO"      , Val(SubStr(cDetalhes,55,1))           ,;
-                                "TIPO_LIMITE"       , Val(SubStr(cDetalhes,56,1))           ,;
-                                "DATA_INICIO"       , SubStr(cDetalhes,57,8)                ,;
-                                "DATA_VENC"         , SubStr(cDetalhes,65,8)                ,;
-                                "LIMITE_TOTAL"      , Val(SubStr(cDetalhes,73,12))          ,;
-                                "LIMITE_UTILIZADO"  , Val(SubStr(cDetalhes,85,12))          ,;
-                                "LIMITE_DISPONIVEL" , Val(SubStr(cDetalhes,97,12))          ;
-                } )
+            //Buscando o texto da linha atual
+            cDetalhes   := DecodeUTF8(oFile:GetLine()) //Lendo os detalhes do arquivo
+            aLinha      := {}
 
-                cConteudo += cDetalhes + CRLF
+            aAdd(aLinha, { "CNPJ_DEALER"         , SubStr(cDetalhes,1,14)                } )
+            aAdd(aLinha, { "DEALER"              , FWNoAccent(SubStr(cDetalhes,15,40))   } )
+            aAdd(aLinha, { "TIPO_PRODUTO"        , Val(SubStr(cDetalhes,55,1))           } )
+            aAdd(aLinha, { "TIPO_LIMITE"         , Val(SubStr(cDetalhes,56,1))           } )
+            aAdd(aLinha, { "DATA_INICIO"         , SubStr(cDetalhes,57,8)                } )
+            aAdd(aLinha, { "DATA_VENC"           , SubStr(cDetalhes,65,8)                } )
+            aAdd(aLinha, { "LIMITE_TOTAL"        , Val(SubStr(cDetalhes,73,12))          } )
+            aAdd(aLinha, { "LIMITE_UTILIZADO"    , Val(SubStr(cDetalhes,85,12))          } )
+            aAdd(aLinha, { "LIMITE_DISPONIVEL"   , Val(SubStr(cDetalhes,97,12))          } )
 
-            EndDo            
+            AAdd(aDetalhes, aLinha)
+            cConteudo += cDetalhes + CRLF
+
+        EndDo            
             
-        EndDo
-
-    EndIf
+    EndDo
 
     If !_lJob
 
@@ -111,7 +111,7 @@ If (oFile:Open())
     //Fecha o arquivo e finaliza o processamento
     oFile:Close()
 
-    If lSucesso // Se sucesso, mover o arquivo para uma pasta de processados e renomear o arquivo para indicar que ele já foi lido, adicionando um sufixo "_processado" ao nome do arquivo.
+    /*If lSucesso // Se sucesso, mover o arquivo para uma pasta de processados e renomear o arquivo para indicar que ele já foi lido, adicionando um sufixo "_processado" ao nome do arquivo.
     
         cDestino := cLocalArq + "Processados/" + "POSLIMITE_" + cEmp + "_" + cData + "_PROCESSADO.txt" // Arquivo de destino com o sufixo "_PROCESSADO"
 
@@ -121,7 +121,7 @@ If (oFile:Open())
 
         EndIf
 
-    EndIf
+    EndIf*/
 
 EndIf
 
