@@ -1,0 +1,18 @@
+INSERT INTO U_CXZLUY_PR.SX5010
+(
+    X5_FILIAL,
+    X5_TABELA,
+    X5_CHAVE,
+    X5_DESCRI,
+    D_E_L_E_T_,
+    R_E_C_N_O_
+)
+VALUES
+(
+    '201003',
+    '0B',
+    'B1RPG8',
+    'REVISAO / PECAS EM GERAL / CUSTO NIVEL 2',
+    ' ',
+    (SELECT MAX(R_E_C_N_O_) + 1 FROM U_CXZLUY_PR.SX5010)
+);
