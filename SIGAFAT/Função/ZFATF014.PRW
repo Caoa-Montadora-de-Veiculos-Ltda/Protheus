@@ -13,7 +13,7 @@ Uso......:              V.03
 Obs......:              
 @history    DAC Denilso - 06/04/2023	        
             GRUPO CAOA GAP FIN108 - Revitalização Credito [ Montadora ]
-            Unificação Peças com Montadora
+            Unificacao Pecas com Montadora
 =====================================================================================
 */
 
@@ -463,7 +463,7 @@ Static Function ZFATF14TBF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 		EndIf
 
 		If _nFatorRed > 0
-			//para garantir que execute somente ate 100 %
+			//para garantir que execute somente ate 100%
 			If _nFatorRed > 100
 				_nFatorRed := 100
 			Endif
