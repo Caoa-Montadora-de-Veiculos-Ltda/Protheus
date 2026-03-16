@@ -74,6 +74,12 @@ If aParam <> NIL
         EndIf
 
 
+        If SCR->CR_TIPO = 'ZR' 
+               xRet := { {'F2- Aprovadores', 'Visualizar Aprovadores'  ,    { || U_ZGENALCA( 2 /*nOpcx*/, '',  .F. /*lStatus*/, /*lResid*/, /*aRotina*/) } , 'F2' }, ;
+                      {'F3- Documento'  , 'Visualizar Documento'    ,    { || U_ZMTA094Dcto()     }                                                     , 'F3' }  ;
+                    }
+        EndIf
+
 
     ENDIF
 EndIf
