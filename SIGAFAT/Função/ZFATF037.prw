@@ -17,9 +17,17 @@
 /*/
 User Function ZFATF037()
 
-Local cTitulo		:= "Status de integração - Floor Plan" // Titulo do monitor
+Local cTitulo	:= "Status de integração - Floor Plan"								// Titulo do monitor
+Local _cGrpMot	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
 
 Begin Sequence
+
+	If !(FwxFilial("ZB2") $ _cGrpMot) // Verifica se o grupo de motivo é referente a Anápolis
+
+		FWAlertWarning("Filial não autorizada para essa rotina","ZFATF037")
+		Break
+		
+	EndIf
 
 	DbSelectarea("ZB2")
 	ZB2->(DbSetOrder(1))

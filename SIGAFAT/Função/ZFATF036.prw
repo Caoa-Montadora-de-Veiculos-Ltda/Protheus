@@ -13,13 +13,23 @@
     @param param_name, param_type, param_descr
     @return return_var, return_type, return_description
     @example
-    @see Manual técnico Floor Plan
+    @see 
+		Manual técnico Floor Plan
+		Configurações para Análise/Bloqueio de Crédito: https://tdn.totvs.com/pages/releaseview.action?pageId=225950030
 /*/
 User Function ZFATF036()
 
-Local cTitulo		:= "Monitor de Limite de Crédito" // Titulo do monitor
+Local cTitulo	:= "Monitor de Limite de Crédito" 									// Titulo do monitor
+Local _cGrpMot	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
 
 Begin Sequence
+
+	If !(FwxFilial("ZB0") $ _cGrpMot) // Verifica se o grupo de motivo é referente a Anápolis
+
+		FWAlertWarning("Filial não autorizada para essa rotina","ZFATF036")
+		Break
+
+	EndIf
 
 	DbSelectarea("ZB0")
 	ZB0->(DbSetOrder(1))
