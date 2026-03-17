@@ -565,9 +565,9 @@ while !(cAliasNF)->(Eof())
 				cQ += " AND CT2_LP = '610' "
 			Else
 				cQ += " CV3.CV3_RECORI IN "+FormatIn(cSD1,"/")+" "
-				cQ += " AND CV3.CV3_TABORI IN ('SD1','SF1') "
+				cQ += " AND CV3.CV3_TABORI = 'SD1' "
 				cQ += " AND CT2.CT2_TPSALD = '1' "
-				cQ += " AND CT2_LP in ('650','640','642') "
+				cQ += " AND CT2_LP in ('650','640') "
 			Endif
 			cQ += " AND SUBSTR(CT2_ORIGEM,1,7) NOT IN "+FormatIn(cOrigRet,"/")+" "
 
@@ -612,9 +612,9 @@ while !(cAliasNF)->(Eof())
 				cQ += " AND CT2_LP = '610' "
 			Else
 				cQ += " CV3.CV3_RECORI IN "+FormatIn(cSD1,"/")+" "
-				cQ += " AND CV3.CV3_TABORI IN ('SD1','SF1') "
+				cQ += " AND CV3.CV3_TABORI = 'SD1' "
 				cQ += " AND CT2.CT2_TPSALD = '1' "
-				cQ += " AND CT2_LP in ('650','640','642') "
+				cQ += " AND CT2_LP in ('650','640') "
 			Endif
 			cQ += " AND CT2_SEQUEN = '"+cSeq+"' "
 			cQ += " AND SUBSTR(CT2_ORIGEM,1,7) NOT IN "+FormatIn(cOrigRet,"/")+" "
@@ -801,7 +801,7 @@ while !(cAliasNF)->(Eof())
 				EndIf
 
 				nPos := aScan( aSimple, {|aVet| aVet[2] == "tipoDocumento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".DocumentHeader#1" } )
-				xRet := oWsdl:SetValue( aSimple[nPos][1],Alltrim(IIf(nCnt==1,SED->ED_XTIPO,"WS"))) 	//tipoDocumento
+				xRet := oWsdl:SetValue( aSimple[nPos][1],IIf(nCnt==1,SED->ED_XTIPO,"WS")) 	//tipoDocumento
 				If !xRet
 					U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","tipoDocumento Erro: " + oWsdl:cError)
 					lContinua := .F.
@@ -932,7 +932,7 @@ while !(cAliasNF)->(Eof())
 					ENDIF
 
 					nPos := aScan( aSimple, {|aVet| aVet[2] == "textoItem" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} )//textoItem
-					xRet := oWsdl:SetValue( aSimple[nPos][1], ALLTRIM(PADR((cAliasCtb)->CT2_HIST,50))) //Tamanho da Descricao no SAP é 50 caracteres
+					xRet := oWsdl:SetValue( aSimple[nPos][1], (cAliasCtb)->CT2_HIST )
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","textoItem Erro: " + oWsdl:cError)
 						lContinua := .F.
@@ -941,7 +941,7 @@ while !(cAliasNF)->(Eof())
 					EndIf
 
 					nPos := aScan( aSimple, {|aVet| aVet[2] == "tipoDocumento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} )//tipoDocumento Será herdado do cabeçalho ???
-					xRet := oWsdl:SetValue( aSimple[nPos][1],IIf(nCnt==1,Alltrim(SED->ED_XTIPO),"WS")) //Tamanho do Tipo de Documento no SAP é 2 caracteres
+					xRet := oWsdl:SetValue( aSimple[nPos][1],IIf(nCnt==1,SED->ED_XTIPO,"WS"))
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","tipoDocumento Erro: " + oWsdl:cError)
 						lContinua := .F.
@@ -1167,7 +1167,7 @@ while !(cAliasNF)->(Eof())
 
 				nPos := aScan( aSimple, {|aVet| aVet[2] == "textoDoItem" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )
 				//xRet := oWsdl:SetValue( aSimple[nPos][1], " ")
-				xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(!lDev," ","DEVOLUCAO REF. NF NUM: "+Alltrim(SF2->F2_DOC)+IIF(!Empty(SF2->F2_SERIE),"-"+Alltrim(SF2->F2_SERIE),"")+" DE "+dToc(SF2->F2_EMISSAO)))
+				xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(!lDev," ","DEVOLUÇÃO REF. NF NUM: "+Alltrim(SF2->F2_DOC)+IIF(!Empty(SF2->F2_SERIE),"-"+Alltrim(SF2->F2_SERIE),"")+" DE "+dToc(SF2->F2_EMISSAO)))
 				If !xRet
 					U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","textoDoItem Erro: " + oWsdl:cError)
 					lContinua := .F.
