@@ -44,7 +44,9 @@ Begin Sequence
 	oBrowse:ForceQuitButton()    
 
 	// Botao para processar o calculo da Sugestao de compras
-	//oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestao de Compras", "Aguarde..."	)  },,,, .F., 2 )
+	oBrowse:AddButton("Processar Limite de Crédito"  	, { || FwMsgRun(,{ | _oSay | U_ZFATF032( @_oSay) } , "Processando Limite de Crédito", "Aguarde..."	)  },,,, .F., 2 )
+	oBrowse:AddButton("Processar Retorno Faturamento"  	, { || FwMsgRun(,{ | _oSay | U_ZFATF033( @_oSay) } , "Processando Retorno de Faturamento", "Aguarde..."	)  },,,, .F., 2 )
+	oBrowse:AddButton("Processar Liquidações Diárias"  	, { || FwMsgRun(,{ | _oSay | U_ZFATF034( @_oSay) } , "Processando Liquidações Diárias", "Aguarde..."	)  },,,, .F., 2 )
 
 	oBrowse:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 	oBrowse:Activate() 		// Exibe o browse
