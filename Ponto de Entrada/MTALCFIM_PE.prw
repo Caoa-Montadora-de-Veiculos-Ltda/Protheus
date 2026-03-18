@@ -3,22 +3,12 @@
 
 /*---------------------------------------------------------------------------------------
 {Protheus.doc} MTALCFIM
-Ponto de Entrada MTALCFIM no final da função MaAlcDoc - Controla a alçada dos documentos.
-@class    	Nao Informado
-@from       Nao Informado
-@param      Nao Informado
-@attrib    	Nao Informado
-@protected  Nao Informado
+Ponto de Entrada MTALCFIM no final da função MaAlcDoc - Controla a alçada dos documentos.  CAOA - GAP420  Alçada de emissao de nf no Protheus
 @author     DAC Denilso  
-@single		02/07/2025
-@version    Nao Informado
-@since      Nao Informado  
-@return    	Logico
-@sample     Nao Informado
-@obs        
-@project    CAOA - GAP420  Alçada de emissao de nf no Protheus
-@menu       Nao Informado
-@history    
+@type function
+@version    1.00
+@since      02/07/2025
+@return    	Logical, Retorna .T. ou .F. para controle do processo
 @See        https://tdn.totvs.com/display/public/PROT/MTALCFIM
 --------------------------------------------------------------------------------------*/
 
@@ -34,7 +24,7 @@ Local _lRet         := .T.                                                  As L
 Local _cDocSF1      := ParamIXB[4]                                          As CHARACTER
 Local _cTipoSCR     := ""                                                   As CHARACTER          
 Local _cDoc         := ""                                                   As CHARACTER
-Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
+Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))		As CHARACTER
 Local _cGrupoApv   	:= AllTrim(SuperGetMv("CAOA_NFR10", .F., ""))		    As CHARACTER
 Local _cMens     
 
@@ -53,6 +43,7 @@ Begin Sequence
     Endif
     //Somente realizar este processo se for para Remessa
     If !Empty(_cTipoSCR) .And. !_cTipoSCR $ _cTpdocPar 
+        _lRet := .F.
         Break 
     Endif     
     _lRet := U_ZMTALCFIM(_nOper, _cTipoSCR, _aDocto, _cDocSF1, _dDataRef, _lResiduo)
