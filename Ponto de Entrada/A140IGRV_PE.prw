@@ -13,6 +13,11 @@ User Function A140IGRV()   //ExecBlock("A140IGRV",.F.,.F.,{cDoc,cSerie,cCodigo,c
     //cSerie   := PadR(oXML:_InfNfe:_Ide:_Serie:Text,SerieNfId("SF1",6,"F1_SERIE"))
     //SDS - Cabeçalho
     //SDT - Item
+
+Local aCab := PARAMIXB[1]
+Local aItens := PARAMIXB[2]
+Local aRet := {}
+    
     Local cAliasSD1 := PARAMIXB[1] // Alias temporário da tabela de itens (SD1)
     Local cProdFor  := PARAMIXB[2] // Código do Produto do Fornecedor
     Local aItemXML  := PARAMIXB[3] // Array com dados do item XML (pode variar conforme a versão)
