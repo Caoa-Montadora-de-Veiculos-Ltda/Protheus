@@ -22,8 +22,6 @@ User Function A140IGRV()   //ExecBlock("A140IGRV",.F.,.F.,{cDoc,cSerie,cCodigo,c
 
     // Exemplo: Se a NF for de Devolução, gravar a TES DEV
     If SD1->D1_TIPO == "D"
-       //	Consultar na SD2
-        //Agora monta o índice temporário
 
         IndRegua(cTabela, cIndTmp, cCampos) 
         dbSelectArea(cTabela)
