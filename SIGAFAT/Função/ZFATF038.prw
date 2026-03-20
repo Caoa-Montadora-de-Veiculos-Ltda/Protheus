@@ -68,6 +68,7 @@ Return
 Static Function nomeStaticFunction(param_name)
 
 Local _aStruct 		:= {}
+Local _nPos			:= 0
 
 ZB2->(DbSetOrder(1))
 ZB2->(DbGoTop())

@@ -24,16 +24,18 @@ User Function ZFATF032(_lJob)
 Local cConteudo := ""
 Local cLocalArq := "" 
 Local oFile     := Nil
-Local cArq      := ""
 //Local cDestino  := ""
-Local cEmp      := "CAOA"   // Definir o código da empresa
 Local cHeader   := ""
 Local aHeader   := {}
 Local cDetalhes := ""
 Local aDetalhes := {}
 Local aLinha    := {}
-Local cData     := "13032026"//StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
+Local cData     := "13032026" //StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
 Local lSucesso  := .T.
+
+Private cArq      := ""
+Private cEmp      := "CAOA" // Definir o código da empresa
+Private cErro     := ""     // Variável para armazenar mensagens de erro
 
 cLocalArq   := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
 cArq        := cLocalArq + "POSLIMITE_" + cEmp + "_" + cData + ".txt"   // Definir o nome completo do arquivo
@@ -47,13 +49,13 @@ Begin Sequence
 
         If !_lJob
 
-            FWAlertSuccess("Arquivo encontrado no diretório: "+cArq, "Arquivo localizado com sucesso!")
+            FWAlertSuccess( "Arquivo encontrado no diretório: " + cArq , "Arquivo localizado com sucesso!" )
             //lSucesso := .T.
             // Fazer tratamento para quando o arquivo for encontrado. Atualizar o limite de crédito dos dealers conforme o arquivo lido
         
         Else
             
-            U_ZGenConOut("Arquivo encontrado no diretório: "+cArq, "ZFATJ032")
+            U_ZGenConOut( "Arquivo encontrado no diretório: " + cArq , "ZFATJ032" )
             //lSucesso := .T.
             // Fazer tratamento para quando o arquivo for encontrado. Atualizar o limite de crédito dos dealers conforme o arquivo lido
 
@@ -63,13 +65,13 @@ Begin Sequence
 
         If !_lJob
 
-            FWAlertError("Arquivo não encontrado no diretório: "+cArq, "Erro ao localizar o arquivo!")
+            FWAlertError( "Arquivo não encontrado no diretório: " + cArq , "Erro ao localizar o arquivo!" )
             lSucesso := .F.
             Break
 
         Else
             
-            U_ZGenConOut("Arquivo não encontrado no diretório: "+cArq, "ZFATJ032")
+            U_ZGenConOut( "Arquivo não encontrado no diretório: " + cArq , "ZFATJ032" )
             lSucesso := .F.
             Break
 
@@ -86,13 +88,13 @@ Begin Sequence
             cHeader := DecodeUTF8(oFile:GetLine()) //Lendo o cabeçalho do arquivo
             aLinha  := {}
 
-            aAdd(aLinha, { "TIPO_REGISTRO"     , Val(SubStr(cHeader,1,1))           } )
-            aAdd(aLinha, { "CNPJ_FIDC"         , SubStr(cHeader,2,14)               } )
-            aAdd(aLinha, { "FIDC"              , FWNoAccent(SubStr(cHeader,16,40))  } )
-            aAdd(aLinha, { "CNPJ_MONTADORA"    , SubStr(cHeader,56,14)              } )
-            aAdd(aLinha, { "MONTADORA"         , FWNoAccent(SubStr(cHeader,70,40))  } )
-            aAdd(aLinha, { "MOD_OPERACAO"      , Val(SubStr(cHeader,110,1))         } )
-            aAdd(aLinha, { "DATA_ARQUIVO"      , SubStr(cHeader,111,8)              } )
+            aAdd( aLinha , { "TIPO_REGISTRO"    , Val(SubStr(cHeader,1,1))           } ) // [n][1][1]
+            aAdd( aLinha , { "CNPJ_FIDC"        , SubStr(cHeader,2,14)               } ) // [n][1][2]
+            aAdd( aLinha , { "FIDC"             , FWNoAccent(SubStr(cHeader,16,40))  } ) // [n][1][3] Fazer tratamento para retirar acentos caso necessário
+            aAdd( aLinha , { "CNPJ_MONTADORA"   , SubStr(cHeader,56,14)              } ) // [n][1][4]
+            aAdd( aLinha , { "MONTADORA"        , FWNoAccent(SubStr(cHeader,70,40))  } ) // [n][1][5] Fazer tratamento para retirar acentos caso necessário
+            aAdd( aLinha , { "MOD_OPERACAO"     , Val(SubStr(cHeader,110,1))         } ) // [n][1][6]
+            aAdd( aLinha , { "DATA_ARQUIVO"     , STOD(SubStr(cHeader,115,4) + SubStr(cHeader,113,2) + SubStr(cHeader,111,2)) } ) // [n][1][7]
 
             AAdd(aHeader, aLinha)
             cConteudo += cHeader + CRLF
@@ -104,15 +106,15 @@ Begin Sequence
                 cDetalhes   := DecodeUTF8(oFile:GetLine()) //Lendo os detalhes do arquivo
                 aLinha      := {}
 
-                aAdd(aLinha, { "CNPJ_DEALER"         , SubStr(cDetalhes,1,14)                } )
-                aAdd(aLinha, { "DEALER"              , FWNoAccent(SubStr(cDetalhes,15,40))   } )
-                aAdd(aLinha, { "TIPO_PRODUTO"        , Val(SubStr(cDetalhes,55,1))           } )
-                aAdd(aLinha, { "TIPO_LIMITE"         , Val(SubStr(cDetalhes,56,1))           } )
-                aAdd(aLinha, { "DATA_INICIO"         , SubStr(cDetalhes,57,8)                } )
-                aAdd(aLinha, { "DATA_VENC"           , SubStr(cDetalhes,65,8)                } )
-                aAdd(aLinha, { "LIMITE_TOTAL"        , Val(SubStr(cDetalhes,73,12))          } )
-                aAdd(aLinha, { "LIMITE_UTILIZADO"    , Val(SubStr(cDetalhes,85,12))          } )
-                aAdd(aLinha, { "LIMITE_DISPONIVEL"   , Val(SubStr(cDetalhes,97,12))          } )
+                aAdd( aLinha , { "CNPJ_DEALER"          , SubStr(cDetalhes,1,14)                } ) // [n][1][1]
+                aAdd( aLinha , { "DEALER"               , FWNoAccent(SubStr(cDetalhes,15,40))   } ) // [n][1][2]
+                aAdd( aLinha , { "TIPO_PRODUTO"         , Val(SubStr(cDetalhes,55,1))           } ) // [n][1][3]
+                aAdd( aLinha , { "TIPO_LIMITE"          , Val(SubStr(cDetalhes,56,1))           } ) // [n][1][4]
+                aAdd( aLinha , { "DATA_INICIO"          , STOD(SubStr(cDetalhes,61,4) + SubStr(cDetalhes,59,2) + SubStr(cDetalhes,57,2))                } ) // [n][1][5]
+                aAdd( aLinha , { "DATA_VENC"            , STOD(SubStr(cDetalhes,69,4) + SubStr(cDetalhes,67,2) + SubStr(cDetalhes,65,2))                } ) // [n][1][6]
+                aAdd( aLinha , { "LIMITE_TOTAL"         , Val(SubStr(cDetalhes,73,12))          } ) // [n][1][7]
+                aAdd( aLinha , { "LIMITE_UTILIZADO"     , Val(SubStr(cDetalhes,85,12))          } ) // [n][1][8]
+                aAdd( aLinha , { "LIMITE_DISPONIVEL"    , Val(SubStr(cDetalhes,97,12))          } ) // [n][1][9]
 
                 AAdd(aDetalhes, aLinha)
                 cConteudo += cDetalhes + CRLF
@@ -122,19 +124,33 @@ Begin Sequence
         EndDo
 
         // Atualiza a Posição de Limites
-        lSucesso := AtuPosLim(aHeader, aDetalhes)
+        lSucesso := AtuPosLim( aHeader , aDetalhes )
 
         If lSucesso
 
             If !_lJob
 
-                FWAlertSuccess(cConteudo,"Conteúdo do arquivo lido")
+                FWAlertSuccess( cConteudo , "Conteúdo do arquivo lido" )
 
             else
 
-                U_ZGenConOut("Arquivo processado com sucesso: "+cConteudo, "ZFATJ032")
+                U_ZGenConOut( "Arquivo processado com sucesso: " + cConteudo , "ZFATJ032" )
 
             EndIf
+        
+        Else
+
+            If !_lJob
+
+                FWAlertError( "Erro ao processar o arquivo: " + cErro , "ZFATJ032" )
+
+            else
+
+                U_ZGenConOut( "Erro ao processar o arquivo: " + cErro , "ZFATJ032" )
+
+            EndIf
+
+            NotificaFalha( cErro ) // Envia email de notificação de falha na leitura do arquivo
         
         EndIf
 
@@ -175,73 +191,129 @@ Static Function AtuPosLim(aHeader, aDetalhes)
 
 Local lRet          := .T.
 Local n             := 1
-Local cAliasSA1     := ""
-Local cCodDealer    := ""
-Local cLojDealer    := ""
 Local cCgcDealer    := ""
+
+//Faz validação dos CNPJ recebidos no arquivo
+For n := 1 To Len(aDetalhes)
+
+    cCgcDealer := aDetalhes[n][1][2]
+
+    // Busca se o cliente existe na tabela de clientes (SA1) 
+    DBSelectArea("SA1")
+    SA1->(DbSetOrder(3)) // Filial + CNPJ
+
+    If !DBSeek( FWxFilial("SA1") + cCgcDealer ) // Busca o registro do dealer pelo CNPJ
+
+        cErro += "Dealer com CNPJ " + cCgcDealer + " não encontrado no sistema! "
+        lRet := .F.
+
+    EndIf
+
+    If n == Len(aDetalhes) .and. lRet == .F.
+
+        Return lRet
+    
+    EndIf
+
+Next
 
 For n := 1 To Len(aDetalhes)
 
-    cAliasSA1 := GetNextAlias()
-    // busca cnpj do dealer
-    BeginSql Alias cAliasSA1 //Define o nome do alias temporário 
-        SELECT 
-            SA1.A1_COD,
-            SA1.A1_LOJA,
-            SA1.A1_CGC
-        FROM %Table:SA1% SA1
-        WHERE SA1.%notDel%
-            AND SA1.A1_CGC = %Exp:aDetalhes[n][1][2]%		
-	EndSql
+    cCgcDealer := aDetalhes[n][1][2]
 
-    If (cAliasSA1)->(!EOF()) 
-
-        cCodDealer := (cAliasSA1)->A1_COD
-        cLojDealer := (cAliasSA1)->A1_LOJA
-        cCgcDealer := (cAliasSA1)->A1_CGC
-
-    Else
-
-        lRet := .F. // Se não encontrar o dealer, seta lRet para .F. para indicar que houve um erro no processamento do arquivo
-
-        FWAlertError("Dealer não encontrado para o CNPJ: "+aDetalhes[n][1][2], "Erro ao atualizar posição de limites")
-
-    Endif
-
-    // atualiza limite de crédito do dealer conforme o arquivo
-    cAliasZB0 := GetNextAlias()
-    
+    // busca CNPJ do dealer na tabela ZB0 e atualiza limite de crédito do dealer conforme o arquivo
     DBSelectArea("ZB0")
-    (cAliasZB0)->(DbSetOrder(1))
+    ZB0->(DbSetOrder(1))
+
     If DBSeek( FWxFilial("ZB0") + cCgcDealer ) // Busca o registro do dealer pelo CNPJ
 
         RecLock( "ZB0" , .F. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
 
-		ZB0->ZB0_
-		ZB0->ZB0_
-		ZB0->ZB0_
-		ZB0->ZB0_
+		//ZB0->ZB0_TPPROD := aDetalhes[n][3][2] // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
+		//ZB0->ZB0_TPLIMI := aDetalhes[n][4][2] // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
+		ZB0->ZB0_DTLIMI := aDetalhes[n][5][2] // Data de início do limite
+		//ZB0->ZB0_DTVENC := aDetalhes[n][6][2] // Data de vencimento do limite
+        ZB0->ZB0_LIMITE := aDetalhes[n][7][2] // Limite total
+        ZB0->ZB0_FATURA := aDetalhes[n][8][2] // Limite utilizado
+        ZB0->ZB0_SALDO  := aDetalhes[n][9][2] // Limite disponível
 		
         ZB0->(MsUnlock())
 
     Else
 
-        RecLock( "ZB0" , .T. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
+        // Busca se o cliente existe na tabela de clientes (SA1) 
+        DBSelectArea("SA1")
+        SA1->(DbSetOrder(3)) // Filial + CNPJ
 
-		ZB0->ZB0_
-		ZB0->ZB0_
-		ZB0->ZB0_
-		ZB0->ZB0_
-		
-        ZB0->(MsUnlock())
+        If DBSeek( FWxFilial("SA1") + cCgcDealer ) // Busca o registro do dealer pelo CNPJ
+
+            RecLock( "ZB0" , .T. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
+
+            ZB0->ZB0_FILIAL := FWxFilial("ZB0")     // Filial
+            ZB0->ZB0_GRPMON := cCgcDealer           // CNPJ do Cliente
+            //ZB0->ZB0_CODCLI := SA1->A1_COD  // Código do cliente na tabela de clientes
+            //ZB0->ZB0_NOMCLI := SA1->A1_NOME // Razão social do cliente
+            //ZB0->ZB0_TPPROD := aDetalhes[n][3][2]   // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
+            //ZB0->ZB0_TPLIMI := aDetalhes[n][4][2]   // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
+            ZB0->ZB0_MONTAD := cEmp                 // Codigo Montadora no SAFRA 
+            ZB0->ZB0_DTLIMI := aDetalhes[n][5][2]   // Data de início do limite
+            //ZB0->ZB0_DTVENC := aDetalhes[n][6][2]   // Data de vencimento do limite
+            ZB0->ZB0_LIMITE := aDetalhes[n][7][2]   // Limite total
+            ZB0->ZB0_FATURA := aDetalhes[n][8][2]   // Limite utilizado
+            ZB0->ZB0_SALDO  := aDetalhes[n][9][2]   // Limite disponível
+            
+            ZB0->(MsUnlock())
+
+        EndIf
 
     EndIf
-
-    // se houver erro na atualização, seta lRet para .F.
 
 Next
 
 Return lRet
+
+/*/{Protheus.doc} NotificaFalha
+    (long_description)
+    @type  Static Function
+    @author Victor Gisoldi Matos
+    @since 20/03/2026
+    @version version
+    @param param_name, param_type, param_descr
+    @return return_var, return_type, return_description
+    @example
+    (examples)
+    @see (links_or_references)
+/*/
+Static Function NotificaFalha(cMsgErr)
+
+Local aMailDest     := StrTokArr( Alltrim("victor.gmatos@caoa.com.br") , ";" ) //StrTokArr( Alltrim(Getmv("CMV_")),  ";" ) //CRIAR PARAMETRO DE EMAIL PARA DESTINO DAS NOTIFICAÇÕES DE FALHA
+Local cMailDestino  := aMailDest[1]
+Local cMailCopia    := ""
+Local cAssunto	    := "Falha na leitura do arquivo Posição de Limites - Floor Plan"
+Local cHtml         := ""
+Local aAttach       := ""
+Local lMsgErro      := .F.
+Local lMsgOK        := .F.
+Local cObservacao   := ""
+Local cReplyTo	    := ""
+Local cRotina       := "ZFATF032"
+
+Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
+
+cHtml := "<h2>"                                                                       
+cHtml += "Olá " + cMailCopia +                                                      "<br/>" 
+cHtml += "Houve uma falha na leitura do arquivo de Posição de Limites - Floor Plan.  <br/>" 
+cHtml += "Nome do Arquivo: " + cArq + "                                              <br/>"
+cHtml += "Data da execução: " + dtoc(date())  + " " + time() + "                     <br/>" 
+cHtml += "Por favor, informe ao setor de T.I.                                        <br/>" 
+cHtml += "Detalhe do erro:                                                           <br/>" 
+cHtml += "</h2>"                                                                                                                                   
+cHtml += " " + cMsgErr + "                                                           <br/>" 
+cHtml += "<h5>Esse email foi gerado pela rotina " + FunName() + " no ambiente " + GetEnvServer() + " </h5>"       
+
+lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
+
+return
 
 /*
 
