@@ -175,10 +175,10 @@ Static Function AtuPosLim(aHeader, aDetalhes)
 
 Local lRet          := .T.
 Local n             := 1
-Local cAliasSA1    := ""
-Local cCodDealer   := ""
-Local cLojDealer   := ""
-Local cCgcDealer   := ""
+Local cAliasSA1     := ""
+Local cCodDealer    := ""
+Local cLojDealer    := ""
+Local cCgcDealer    := ""
 
 For n := 1 To Len(aDetalhes)
 
@@ -200,11 +200,58 @@ For n := 1 To Len(aDetalhes)
         cLojDealer := (cAliasSA1)->A1_LOJA
         cCgcDealer := (cAliasSA1)->A1_CGC
 
+    Else
+
+        lRet := .F. // Se não encontrar o dealer, seta lRet para .F. para indicar que houve um erro no processamento do arquivo
+
+        FWAlertError("Dealer não encontrado para o CNPJ: "+aDetalhes[n][1][2], "Erro ao atualizar posição de limites")
+
     Endif
 
     // atualiza limite de crédito do dealer conforme o arquivo
+    cAliasZB0 := GetNextAlias()
+    
+    DBSelectArea("ZB0")
+    (cAliasZB0)->(DbSetOrder(1))
+    If DBSeek( FWxFilial("ZB0") + cCgcDealer ) // Busca o registro do dealer pelo CNPJ
+
+        RecLock( "ZB0" , .F. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
+
+		ZB0->ZB0_
+		ZB0->ZB0_
+		ZB0->ZB0_
+		ZB0->ZB0_
+		
+        ZB0->(MsUnlock())
+
+    Else
+
+        RecLock( "ZB0" , .T. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
+
+		ZB0->ZB0_
+		ZB0->ZB0_
+		ZB0->ZB0_
+		ZB0->ZB0_
+		
+        ZB0->(MsUnlock())
+
+    EndIf
+
     // se houver erro na atualização, seta lRet para .F.
 
 Next
 
 Return lRet
+
+/*
+
+EXEMPLO DE CONTEÚDO DO ARQUIVO DE POSIÇÃO DE LIMITES (POSLIMITE_CAOA_13032026.txt):
+
+64542801000161CAOA FUNDO DE INVESTIMENTO EM DIREITO CR03471344000177CAOA MONTADORA DE VEÍCULOS LTDA         110032026
+06723468000190GUIMA VEICULOS LTDA                     110101202631122026000150000000000037428200000112571800
+30360447000132FABERGE PREMIUM DISTRIBUIDORA DE VEICULO112301202605102026000250000000000000000000000250000000
+43517097000117NISA AP COMERCIAL DE VEICULOS AUTOMOTORE112001202631122026000050000000000018524100000031475900
+42732097000258BASARI VEICULOS LTDA                    112301202605102026000100000000000000000000000100000000
+03471344000177COSTA COMERCIO DE VEICULOS LTDA         110101202631122026000150000000000020000000000130000000
+
+*/
