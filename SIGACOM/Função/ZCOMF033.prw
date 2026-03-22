@@ -25,9 +25,9 @@ Local aSeek         := {}
 Local aFieFilter    := {}
 Local cQuery		:= ""
 Local cAliasSQL		:= GetNextAlias()
-Local cFun          := ""
-Local cDrive        := "C:\"
-Local cDiretorio    := "Users\antonio.poliveira\Documents\Desenvolvimento\Tabelas\"
+//Local cFun          := ""
+//Local cDrive        := "C:\"
+//Local cDiretorio    := "Users\antonio.poliveira\Documents\Desenvolvimento\Tabelas\"
 Private cUser       := __cUserId
 Private oBrowse 	:= Nil
 Private cCadastro 	:= "Estorno de Recusa de Solicitação de Compras"
@@ -64,7 +64,7 @@ Private aCampos       := {}
         aAdd(aParamBox,{ 1, "Solicitação de " , Space(6), "!@", "", "SC1","", 25,.F.})
         aAdd(aParamBox,{ 1, "Solicitação até ", "ZZZZZZ", "!@", "", "SC1","", 25,.F.})
         aAdd(aParamBox,{ 1, "Tipo Documdento ", Space(6), "!@", "", ""   ,"", 25,.F.})
-        aAdd(aParamBox,{ 1, "Produto "        , Space(23),"!@", "", "SB1","", 50,.F.})
+        aAdd(aParamBox,{ 1, "Produto "        , Space(30),"!@", "", "SB1","", 50,.F.})
         aAdd(aParamBox,{ 1, "Solicitante "    , Space(6), "!@", "", ""   ,"", 25,.F.})   //Codigo do usuario
 
         If !ParamBox(aParamBox, "Parâmetros", @aRetPer )
@@ -101,7 +101,7 @@ Private aCampos       := {}
         AAdd(aCampos,{"TRE_OK"  	    ,"C",002,0}) //Este campo será usado para marcar/desmarcar
         AAdd(aCampos,{"TRE_SC"          ,"C",006,0})
         AAdd(aCampos,{"TRE_ITEM"        ,"C",004,0})
-        AAdd(aCampos,{"TRE_PROD"        ,"C",023,0})
+        AAdd(aCampos,{"TRE_PROD"        ,"C",030,0})
         AAdd(aCampos,{"TRE_DESCR"       ,"C",040,0})
         AAdd(aCampos,{"TRE_EMIS"        ,"D",008,0})
         AAdd(aCampos,{"TRE_SOLIC"       ,"C",025,0})

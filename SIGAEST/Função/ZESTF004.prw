@@ -108,7 +108,7 @@ Local aDadosLi      := {}
 Local nLoop         := 0
 Local nTotal        := 0
 Local cSepar        := ""
-Private cFILIAL     := "" 
+Private cFil        := "" 
 Private cTM         := ""     
 Private cCOD        := ""
 Private nQUANT      := 0
@@ -145,7 +145,7 @@ AADD(_aStruLog,{"STATUSL"    ,"C",010,0})
 AADD(_aStruLog,{"LOG"        ,"C",280,0})
 AADD(_aStruLog,{"FILIAL"     ,"C",010,0})
 AADD(_aStruLog,{"TM"         ,"C",003,0})
-AADD(_aStruLog,{"COD"        ,"C",023,0})
+AADD(_aStruLog,{"COD"        ,"C",030,0})
 AADD(_aStruLog,{"UM"         ,"C",002,0})
 AADD(_aStruLog,{"QUANT"      ,"N",012,2})
 AADD(_aStruLog,{"LOCALI"     ,"C",003,0})
@@ -256,7 +256,7 @@ For nLoop := 1 to Len(aDadosLi)
     nAtual++
 
     IncProc("Registro " + cValToChar(nAtual) + " de " + cValToChar(nTotal) + "...")
-    cFilial := Alltrim(aDadosLi[nLoop][01])
+    cFil    := Alltrim(aDadosLi[nLoop][01])
     cTM    := Alltrim(aDadosLi[nLoop][02])  
     cCOD   := Alltrim(aDadosLi[nLoop][03])   
     cUM    := Alltrim(aDadosLi[nLoop][04])    

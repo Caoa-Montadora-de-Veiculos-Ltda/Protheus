@@ -131,16 +131,13 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date
 	cQrySB1 += " WHERE SB1.B1_FILIAL = '" + xFilial("SB1") + "'" 		                                                                + CRLF										
 	cQrySB1 += " 	AND	SB1.D_E_L_E_T_ = ' '"						                                                                    + CRLF
     cQrySB1 += " 	AND	SB1.B1_XINTEG = 'S'"	       				                                                                    + CRLF
-    cQrySB1 += " 	AND	SB1.B1_COD   = '" + alltrim(cCodProd) + "'"		        + CRLF
-
+    //cQrySB1 += " 	AND SBM.BM_CODMAR = 'CHA' "					                                                                        + CRLF  
+    //cQrySB1 += " 	AND SUBSTR(SB1.B1_COD,1,2) <> 'R-' "                                                                                + CRLF
+   
     If !Empty(cCodProd) 
    
         cQrySB1 += " 	AND	SB1.B1_COD   = '" + alltrim(cCodProd) + "'"		        + CRLF
-    /*
-    Elseif AllTrim(FwCodEmp()) <> "9010"
-        //--Chamada via schedule
-        cQrySB1 += "    AND SB1.B1_COD LIKE 'R%' "  + CRLF 
-    */
+
     EndIf
 
 	DbUseArea(.T.,"TOPCONN",TcGenQry(,,cQrySB1),_cAlsSB1,.T.,.F.)
@@ -162,7 +159,7 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date
             ElseIf AllTrim((_cAlsSB1)->BM_CODMAR) =="HYU"
                 _cEmpWis := "1006"
 			    _cDepWis := "RGLOG"
-            ElseIf AllTrim((_cAlsSB1)->BM_CODMAR) =="CGN"
+            ElseIf AllTrim((_cAlsSB1)->BM_CODMAR) =="CHA"
                 _cEmpWis := "1008"
 			    _cDepWis := "RGLOG"
             EndIf
@@ -170,7 +167,7 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date
 
         oJsProd:=JsonObject():New()
 	    oJsProd["cd_empresa"]           := _cEmpWis
-		oJsProd["cd_produto"]           := Alltrim(SUBSTR((_cAlsSB1)->B1_COD,1,23))
+		oJsProd["cd_produto"]           := Alltrim(SUBSTR((_cAlsSB1)->B1_COD,1,30))
 		oJsProd["sg_produto"]           := Alltrim(SUBSTR((_cAlsSB1)->B1_COD,1,20))
 		oJsProd["ds_produto"]           := ALLTRIM((_cAlsSB1)->B1_DESC)
 		oJsProd["ds_reduzida"]          := Alltrim(SUBSTR((_cAlsSB1)->B1_COD,1,20))

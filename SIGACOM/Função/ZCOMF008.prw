@@ -79,7 +79,7 @@ EndIf
         
         //Criar a tabela temporária
         AAdd(aCampos,{"TR_OK"  	    ,"C",002,0}) //Este campo será usado para marcar/desmarcar
-        AAdd(aCampos,{"TR_COD" 	    ,"C",023,0})
+        AAdd(aCampos,{"TR_COD" 	    ,"C",030,0})
         AAdd(aCampos,{"TR_LOCAL"    ,"C",003,0})
         AAdd(aCampos,{"TR_QTDE"     ,"N",020,4})
         AAdd(aCampos,{"TR_DOC"      ,"C",009,0})
@@ -137,10 +137,10 @@ EndIf
         If TRB->(!Eof())
             
             //Irei criar a pesquisa que será apresentada na tela
-            aAdd(aSeek,{"Doc"	        ,{{ ""    ,"C"    ,023    ,000    ,"Produto"    ,"@!"   }} } )
+            aAdd(aSeek,{"Doc"	        ,{{ ""    ,"C"    ,030    ,000    ,"Produto"    ,"@!"   }} } )
                     
             //Campos que irão compor a tela de filtro
-            Aadd(aFieFilter,{"TR_COD"	,"Produto","C"    ,023    ,000    ,"@!"   })
+            Aadd(aFieFilter,{"TR_COD"	,"Produto","C"    ,030    ,000    ,"@!"   })
             
             //Agora iremos usar a classe FWMarkBrowse
             oBrowse:= FWMarkBrowse():New()
@@ -163,7 +163,7 @@ EndIf
             //oBrowse:AddLegend("TR_ST=='S'","RED"   	,"Usuários Bloqueados")
 
             //Adiciona uma coluna no Browse em tempo de execução
-            oBrowse:SetColumns(ZCOMF008T("TR_COD"	    ,"Produto"              ,02 ,"@!"   ,0,023,0))
+            oBrowse:SetColumns(ZCOMF008T("TR_COD"	    ,"Produto"              ,02 ,"@!"   ,0,030,0))
             oBrowse:SetColumns(ZCOMF008T("TR_LOCAL"	    ,"Local"		        ,03 ,"@!"   ,1,003,0))
             oBrowse:SetColumns(ZCOMF008T("TR_QTDE"      ,"Quantidade Acumulada" ,04 ,       ,1,020,0))
             //oBrowse:SetColumns(ZCOMF008T("TR_NFSAIDA"   ,"Nota Fiscal de Saida" ,08 ,"@!"   ,1,013,0))

@@ -192,10 +192,10 @@ Static Function FImpExcel()
 // Montagem das Celulas do Cabeçalho
 
     AADD(_aCelulas,{'FILIAL'    ,"A",02,'C',10,0})  //1
-    AADD(_aCelulas,{'COD'       ,"B",02,'C',23,0})  //2
+    AADD(_aCelulas,{'COD'       ,"B",02,'C',30,0})  //2
     AADD(_aCelulas,{'DESC'      ,"C",02,'C',60,0})  //3
     AADD(_aCelulas,{'TIPO'      ,"D",02,'C',02,0})  //4
-    AADD(_aCelulas,{'CODITE'    ,"E",02,'C',23,0})  //5    
+    AADD(_aCelulas,{'CODITE'    ,"E",02,'C',30,0})  //5    
     AADD(_aCelulas,{'UM'        ,"F",02,'C',02,7})  //6
     AADD(_aCelulas,{'LOCPAD'    ,"G",02,'C',02,0})  //7
     AADD(_aCelulas,{'GRUPO'     ,"H",02,'C',04,0})  //8 
@@ -249,7 +249,7 @@ Static Function FImpExcel()
     AADD(_aCelulas,{'MSBLQL'    ,"BG",2,'C',001,0})  //56
 
     AADD(_aStruLog,{"LOG","C",280,0})
-    AADD(_aStruLog,{"COD","C",023,0}) 
+    AADD(_aStruLog,{"COD","C",030,0}) 
 
     _cArqTRB   := Criatrab(_aStruLog,.T.)
 	_cIndice   := CriaTrab(Nil,.F.)

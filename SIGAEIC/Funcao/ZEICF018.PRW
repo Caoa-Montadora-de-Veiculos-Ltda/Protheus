@@ -838,9 +838,6 @@ Static Function zSpFun05(aDocPend)
         Aadd(aLn,{"D1_ITEM"  , (cQr)->D1_ITEM   , NIL })
         Aadd(aLn,{"D1_COD"   , (cQr)->D1_COD    , NIL })
         Aadd(aLn,{"D1_UM"    , (cQr)->D1_UM     , NIL })
-        IF alltrim((cQr)->D1_COD) == 'R-204001232AA'
-            conout('teste')
-        endif
         if cTpQuebra $ "1|2|3|5"
             Aadd(aLn,{"D1_PEDIDO" , (cQr)->D1_PEDIDO     , ".T."})
             Aadd(aLn,{"D1_ITEMPC" , (cQr)->D1_ITEMPC     , ".T. "})

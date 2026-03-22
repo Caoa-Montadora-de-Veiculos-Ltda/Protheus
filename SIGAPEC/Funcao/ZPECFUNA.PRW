@@ -3906,7 +3906,7 @@ Default _cArmazem	:= ""
 			cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
         ElseIf AllTrim(_cMarca) =="HYU"
             cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
-        ElseIf AllTrim(_cMarca) =="CGN"
+        ElseIf AllTrim(_cMarca) =="CHA"
         	cQryWis += " AND ESTWIS.CD_EMPRESA = 1008 "
         EndIf
 	EndIf

@@ -64,7 +64,7 @@ User Function ZESTF021()
     //Cria a tabela utilizada no processo (força o refresh na execução)
     //ChkFile(cTabela)
     //Irei criar a pesquisa que será apresentada na tela
-    aAdd(aSeek,{"Prod",{{ ""    ,"C"    ,023    ,000    ,"Produto"    ,"@!"   }} } )
+    aAdd(aSeek,{"Prod",{{ ""    ,"C"    ,030    ,000    ,"Produto"    ,"@!"   }} } )
     //Instânciando FWMBrowse - Somente com dicionário de dados
     oBrowse:= FWMBrowse():New()
 	oBrowse:SetTemporary(.T.)
@@ -142,7 +142,7 @@ Local aCampos1:= {}
  oStTMP:AddTable("TRE", {'Filial','Produto','Armazem','Lote'}, "Lote")
  //Adiciona os campos da estrutura
  AAdd( aCampos1, {"Filial"  ,"Filial"  ,"Filial"  , "C", 010,0, Nil, Nil, {}, .F.,  ,.F.,.F.,.F.})
- AAdd( aCampos1, {"Produto" ,"Produto" ,"Produto" , "C", 023,0, Nil, Nil, {}, .F.,  ,.F.,.F.,.F.})
+ AAdd( aCampos1, {"Produto" ,"Produto" ,"Produto" , "C", 030,0, Nil, Nil, {}, .F.,  ,.F.,.F.,.F.})
  AAdd( aCampos1, {"Armazem" ,"Armazem" ,"Armazem" , "C", 003,0, Nil, Nil, {}, .F.,  ,.F.,.F.,.F.})
  AAdd( aCampos1, {"Lote"    ,"Lote"    ,"Lote"    , "C", 030,0, Nil, {||.T.}, {}, .F.,  ,.F.,.T.,.F.})
  
@@ -419,7 +419,7 @@ Local _lRet     := .T.
        
         //Criar a tabela temporária
         AAdd(aCampos,{"TRE_FILIAL"     ,"C",010,0})
-        AAdd(aCampos,{"TRE_PROD"       ,"C",023,0})
+        AAdd(aCampos,{"TRE_PROD"       ,"C",030,0})
         AAdd(aCampos,{"TRE_ARM"        ,"C",003,0})
         AAdd(aCampos,{"TRE_LOTE"       ,"C",030,0})
         AAdd(aCampos,{"TRE_B8REG"      ,"N",010,0})        
@@ -472,7 +472,7 @@ Static Function fCriaCols()
     
     //Adicionando campos que serão mostrados na tela
     aAdd(aEstrut, { 'TRE_FILIAL', 'Filial' , 'C', 010, 0,"" })
-    aAdd(aEstrut, { 'TRE_PROD'  , 'Produto', 'C', 023, 0,"" })
+    aAdd(aEstrut, { 'TRE_PROD'  , 'Produto', 'C', 030, 0,"" })
     aAdd(aEstrut, { 'TRE_ARM'   , 'Local'  , 'C', 003, 0,"" })   
     aAdd(aEstrut, { 'TRE_LOTE'  , 'Lotectl', 'C', 030, 0,"" })
     aColunas    := {}

@@ -15,7 +15,7 @@ If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
 	IF (Upper(FunName()) <> "OFIOC520")		
 		IF !EMPTY(M->VS3_CODITE)
 
-			_cCodItem := Substr(M->VS3_CODITE,1,23)
+			_cCodItem := Substr(M->VS3_CODITE,1,30)
 			
 			IF INCLUI
 				_cCLi  := M->VS1_CLIFAT
@@ -60,7 +60,7 @@ If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
 			End Sequence*/
 
 		ELSE
-			_cCodItem := Space(23)
+			_cCodItem := Space(30)
 		ENDIF
 		
 		//If Select((_cAliasPesq)) <> 0

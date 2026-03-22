@@ -23,7 +23,7 @@ Local nOpca        := 0
 Local aSeek        := {}
 Local aFieFilter   := {}
 Local aPergs 	   := {}
-Local cProd        := Space(23)
+Local cProd        := Space(30)
 Local cBO          := Space(20)
 Local _cGrpPec     := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
@@ -83,7 +83,7 @@ Private aRotina    := MenuDef()
 
         //FWExecView (cTitulo, "ZPECF028", MODEL_OPERATION_VIEW ,/*oDlg*/ , {||.T.},/*bOk*/ ,/*nPercReducao*/ ,/*aEnableButtons*/ , /*bCancel*/ , /*cOperatId*/ ,/*cToolBar*/,/*oModelAct*/)
         //Irei criar a pesquisa que será apresentada na tela
-        aAdd(aSeek,{"Item"	    ,{{ ""  ,"C"    ,023    ,000    ,"Item"    ,"@!"   }} } )
+        aAdd(aSeek,{"Item"	    ,{{ ""  ,"C"    ,030    ,000    ,"Item"    ,"@!"   }} } )
         aAdd(aSeek,{"Ped_Web"	,{{ ""  ,"C"    ,008    ,000    ,"BO"      ,"@!"   }} } )
     
         //Campos que irão compor a tela de filtro
@@ -115,7 +115,7 @@ Private aRotina    := MenuDef()
         aAdd(afields, {"Filial"             ,"Filial"    ,"C"  ,010 ,0 ,"@!" }) 
         aAdd(afields, {"Emissao"            ,"Emissao"   ,"D"  ,010 ,0 ,"@D" })
         aAdd(afields, {"Marca"              ,"Marca"     ,"C"  ,003 ,0 ,"@!" })        
-        aAdd(afields, {"Item"               ,"Item"      ,"C"  ,023 ,0 ,"@!" })
+        aAdd(afields, {"Item"               ,"Item"      ,"C"  ,030 ,0 ,"@!" })
         aAdd(afields, {"Descricao"          ,"Descricao" ,"C"  ,060 ,0 ,"@!" })
 
         //aAdd(afields, {"Item Alternativo"   ,"Item_Simil" ,"C"  ,023 ,0 ,"@!" })
@@ -368,7 +368,7 @@ Static Function zTmpInv(lJob)
         aAdd(aCampos, {"Filial"         ,"C"  ,010 ,0  })
         aAdd(aCampos, {"Marca"          ,"C"  ,003 ,0  })
         aAdd(aCampos, {"Emissao"        ,"D"  ,010 ,0  })
-        aAdd(aCampos, {"Item"           ,"C"  ,023 ,0  })
+        aAdd(aCampos, {"Item"           ,"C"  ,030 ,0  })
         aAdd(aCampos, {"Descricao"      ,"C"  ,060 ,0  })
         //aAdd(aCampos, {"Item_Simil"     ,"C"  ,023 ,0  })
         //aAdd(aCampos, {"Desc_Simil"     ,"C"  ,060 ,0  })
@@ -498,7 +498,7 @@ Static Function ModelDef()
         aAdd(aCampos, {"Filial"     ,"Filial"     ,"Filial"      ,"C"  ,010 ,0 ,NIl ,Nil ,{} ,.F. ,"Filial"     , .T. , .F. , .F.  })
         aAdd(aCampos, {"Ped_Web"    ,"Ped_Web"    ,"Ped_Web"     ,"C"  ,020 ,0 ,NIl ,Nil ,{} ,.F. ,"Ped_Web"    , .T. , .F. , .F.  })
         aAdd(aCampos, {"Marca"      ,"Marca"      ,"Marca"       ,"C"  ,003 ,0 ,NIl ,Nil ,{} ,.F. ,"Marca"      , .T. , .F. , .F.  })
-        aAdd(aCampos, {"Item"       ,"Item"       ,"Item"        ,"C"  ,023 ,0 ,NIl ,Nil ,{} ,.F. ,"Item"       , .T. , .F. , .F.  })
+        aAdd(aCampos, {"Item"       ,"Item"       ,"Item"        ,"C"  ,030 ,0 ,NIl ,Nil ,{} ,.F. ,"Item"       , .T. , .F. , .F.  })
         aAdd(aCampos, {"Descricao"  ,"Descricao"  ,"Descricao"   ,"C"  ,060 ,0 ,NIl ,Nil ,{} ,.F. ,"Descricao"  , .T. , .F. , .F.  })
         //aAdd(aCampos, {"Item_Simil" ,"Item_Simil" ,"Item_Simil"  ,"C"  ,023 ,0 ,NIl ,Nil ,{} ,.F. ,"Item_Simil" , .T. , .F. , .F.  })
         //aAdd(aCampos, {"Desc_Simil" ,"Desc_Simil" ,"Desc_Simil"  ,"C"  ,060 ,0 ,NIl ,Nil ,{} ,.F. ,"Desc_Simil" , .T. , .F. , .F.  })

@@ -55,7 +55,7 @@ Private cItemCta  := space(11)
 Private cDescri   := ""
 Private cUm       := ""
 Private CFOP      := ""
-Private cProduto	:= space(23)
+Private cProduto	:= space(30)
 Private nQtdven 	:= 0
 Private _nPunit 	:= 0
 Private _cPerg    := "ZFATF008  "
@@ -187,7 +187,7 @@ AADD(_aStruLog,{"TIPO"       ,"C",001,0})
 AADD(_aStruLog,{"CLIENTE"    ,"C",006,0})
 AADD(_aStruLog,{"LOJA"       ,"C",002,0})
 AADD(_aStruLog,{"CONDPAG"    ,"C",003,0})
-AADD(_aStruLog,{"PRODUTO"    ,"C",023,0})
+AADD(_aStruLog,{"PRODUTO"    ,"C",030,0})
 AADD(_aStruLog,{"QTDE"       ,"N",014,2})    
 AADD(_aStruLog,{"VALUNIT"    ,"N",014,2})
 AADD(_aStruLog,{"CHASSI"     ,"C",025,0}) 

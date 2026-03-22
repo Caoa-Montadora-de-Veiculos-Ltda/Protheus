@@ -279,9 +279,9 @@ Begin Sequence
 	For _nPos := 1 To _nTam
 		_cCodProd := AllTrim(_oJson["itens"][_nPos]:GetJsonText("cdPeca"))
 		//Em Barueri esta utilizando R-
-		If SubsTr(_cCodProd,1,2) <> "R-"
+		/*If SubsTr(_cCodProd,1,2) <> "R-"
 			_cCodProd := "R-"+_cCodProd
-		EndIf
+		EndIf*/
 		If Len(_cCodProd) < Len(SB1->B1_COD)
 			_cCodProd := _cCodProd+Space(Len(SB1->B1_COD)-Len(_cCodProd))
 		EndIf	
@@ -445,7 +445,7 @@ Begin Sequence
 			_cCenCus := SUPERGETMV("CMV_WSR037" ,, "53290509MA")
 		ElseIf AllTrim(_cMarca) == "SBR"
 			_cCenCus := SUPERGETMV("CMV_WSR038" ,, "53110509MA")
-		ElseIf AllTrim(_cMarca) == "CGN"
+		ElseIf AllTrim(_cMarca) == "CHA"
 			_cCenCus := SUPERGETMV("CMV_WSR053" ,, "46020509MA")
 		EndIf
 	EndIf
@@ -654,9 +654,9 @@ Begin Sequence
 			_cCodProd := AllTrim(_oJson["itens"][_nPos]:GetJsonText("cdPeca"))
 			//_cTipoOper := U_zTpOper( SA1->A1_COD, SA1->A1_LOJA, AllTrim(_oJson:GetJsonText("cdTipoPedido")),_cCodProd	)	
 			//Em Barueri esta utilizando R-
-			If SubsTr(_cCodProd,1,2) <> "R-"
+			/*If SubsTr(_cCodProd,1,2) <> "R-"
 				_cCodProd := "R-"+_cCodProd
-			EndIf
+			EndIf*/
 			SB1->( DbSetOrder(1))
 			SB1->( DbSeek(XFilial("SB1")+_cCodProd) )
 			_cSitTrib 	:= ""

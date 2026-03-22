@@ -2073,7 +2073,7 @@ aAdd( aSX3, { ;
 	'07'																	, ; //X3_ORDEM
 	'ZZP_CODPRD'															, ; //X3_CAMPO
 	'C'																		, ; //X3_TIPO
-	23																		, ; //X3_TAMANHO
+	30																		, ; //X3_TAMANHO
 	0																		, ; //X3_DECIMAL
 	'Cod Produto'															, ; //X3_TITULO
 	'Cod Produto'															, ; //X3_TITSPA

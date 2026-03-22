@@ -65,7 +65,7 @@ Return(.T.)
 Static Function RetPosicao()
 	Local nLin       := 0
 	Local nCol       := 0
-	Local _cItem     := Space(23)
+	Local _cItem     := Space(30)
 	Local aParamBox  := {}
 	Private aRetPer  := {}
 	Private _cSI_NUM := SW1->W1_SI_NUM

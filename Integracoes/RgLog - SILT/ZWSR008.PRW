@@ -108,7 +108,7 @@ DbSelectArea("SD3")
 	WHILE (QRY_MVI->( !Eof() ))
         oJsMovI:=JsonObject():New()
 	    oJsMovI["cd_empresa"]           := "1"
-		oJsMovI["cd_produto"]           := Alltrim(SUBSTR(QRY_MVI->D3_COD,1,23))
+		oJsMovI["cd_produto"]           := Alltrim(SUBSTR(QRY_MVI->D3_COD,1,30))
 		oJsMovI["qt_movimento"]         := QRY_MVI->D3_QUANT
 		oJsMovI["dt_movimento"]         := QRY_MVI->D3_EMISSAO
 		oJsMovI["nu_movimento"]         := "11"

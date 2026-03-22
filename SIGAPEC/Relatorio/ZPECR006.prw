@@ -23,9 +23,9 @@ User Function ZPECR006()
     Local nOpca         := 1
     Local aPergs        := {}
     Local cCNPJ         := SPACE(14)
-    Local cPeca         := SPACE(23)
+    Local cPeca         := SPACE(30)
     Local cPortal       := SPACE(08)
-    Local _aCombo    	:= {"CHE", "HYU", "SBR","CGN","   "}
+    Local _aCombo    	:= {"CHE", "HYU", "SBR","CHA","   "}
     Private dDataI      := Date()
     Private dDataF      := Date()
     Private aRetP       := {}

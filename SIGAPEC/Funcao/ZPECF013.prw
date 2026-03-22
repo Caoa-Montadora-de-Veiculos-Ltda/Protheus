@@ -590,7 +590,7 @@ Begin Sequence
 	If !ZPECF13FAS(VS3->VS3_NUMORC)
 		Break
 	EndIf
-	Private cCodIte := SPACE(23)
+	Private cCodIte := SPACE(30)
     Private cDesc   := SPACE(40)
 	Private cTES    := SPACE(03)
 	Private cSeq    := SPACE(04)

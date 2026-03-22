@@ -60,12 +60,12 @@ User Function ZPECF037(oDlg,_nX,nOpcao,aPergs,cCaminho)
 
     // Montagem das Celulas do Cabeçalho
 
-    AADD(_aCelulas,{'COD'       ,"B",02,'C',23,0})  //2
+    AADD(_aCelulas,{'COD'       ,"B",02,'C',30,0})  //2
     AADD(_aCelulas,{'XPRCFOB'   ,"AP",2,'N',15,5})  //3
     AADD(_aCelulas,{'XMOEFOB'   ,"AQ",2,'C',01,0})  //4
 
     AADD(_aStruLog,{"LOG","C",280,0})
-    AADD(_aStruLog,{"COD","C",023,0}) 
+    AADD(_aStruLog,{"COD","C",030,0}) 
 
     _cArqTRB   := Criatrab(_aStruLog,.T.)
 	_cIndice   := CriaTrab(Nil,.F.)

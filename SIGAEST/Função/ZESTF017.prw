@@ -60,8 +60,8 @@ Obs......:
 Static Function zProcSaldo()
 
 Local cLocal    := ZZI->ZZI_LOCAL
-Local cProdDe   := Iif(Empty(ZZI->ZZI_PRODUT),Space(23)             , ZZI->ZZI_PRODUT )
-Local cProdAte  := Iif(Empty(ZZI->ZZI_PRODUT),Replicate("Z", 23)    , ZZI->ZZI_PRODUT ) 
+Local cProdDe   := Iif(Empty(ZZI->ZZI_PRODUT),Space(30)             , ZZI->ZZI_PRODUT )
+Local cProdAte  := Iif(Empty(ZZI->ZZI_PRODUT),Replicate("Z", 30)    , ZZI->ZZI_PRODUT ) 
 Local lJob      := .T.
 Private lMsErroAuto := .F.
 Private cPerg   := PadR ("MTA300", Len (SX1->X1_GRUPO))

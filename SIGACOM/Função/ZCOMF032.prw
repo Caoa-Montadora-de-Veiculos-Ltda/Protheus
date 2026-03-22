@@ -66,7 +66,7 @@ Private _cRot       := "ZCOMF032"
         aAdd(aParamBox,{ 1, "Solicitação de " , Space(6), "!@", "", "SC1","", 25,.F.})
         aAdd(aParamBox,{ 1, "Solicitação até ", "ZZZZZZ", "!@", "", "SC1","", 25,.F.})
         aAdd(aParamBox,{ 1, "Tipo Documento  ", Space(6), "!@", "", ""   ,"", 25,.F.})
-        aAdd(aParamBox,{ 1, "Produto "        , Space(23),"!@", "", "SB1","", 50,.F.})
+        aAdd(aParamBox,{ 1, "Produto "        , Space(30),"!@", "", "SB1","", 50,.F.})
         aAdd(aParamBox,{ 1, "Solicitante "    , Space(6), "!@", "", "SAI","", 25,.F.})   //Codigo do usuario
 
         If !ParamBox(aParamBox, "Parâmetros", @aRetPer )
@@ -101,7 +101,7 @@ Private _cRot       := "ZCOMF032"
         AAdd(aCampos,{"TR_OK"  	       ,"C",002,0}) //Este campo será usado para marcar/desmarcar
         AAdd(aCampos,{"TR_SC"          ,"C",006,0})
         AAdd(aCampos,{"TR_ITEM"        ,"C",004,0})
-        AAdd(aCampos,{"TR_PRODUTO"     ,"C",023,0})
+        AAdd(aCampos,{"TR_PRODUTO"     ,"C",030,0})
         AAdd(aCampos,{"TR_DESCR"       ,"C",040,0})
         AAdd(aCampos,{"TR_EMISSAO"     ,"D",008,0})
         AAdd(aCampos,{"TR_SOLICIT"     ,"C",025,0})
