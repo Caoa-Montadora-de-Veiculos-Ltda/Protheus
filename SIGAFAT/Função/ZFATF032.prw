@@ -112,9 +112,9 @@ Begin Sequence
                 aAdd( aLinha , { "TIPO_LIMITE"          , Val(SubStr(cDetalhes,56,1))           } ) // [n][1][4]
                 aAdd( aLinha , { "DATA_INICIO"          , STOD(SubStr(cDetalhes,61,4) + SubStr(cDetalhes,59,2) + SubStr(cDetalhes,57,2))                } ) // [n][1][5]
                 aAdd( aLinha , { "DATA_VENC"            , STOD(SubStr(cDetalhes,69,4) + SubStr(cDetalhes,67,2) + SubStr(cDetalhes,65,2))                } ) // [n][1][6]
-                aAdd( aLinha , { "LIMITE_TOTAL"         , Val(SubStr(cDetalhes,73,12))          } ) // [n][1][7]
-                aAdd( aLinha , { "LIMITE_UTILIZADO"     , Val(SubStr(cDetalhes,85,12))          } ) // [n][1][8]
-                aAdd( aLinha , { "LIMITE_DISPONIVEL"    , Val(SubStr(cDetalhes,97,12))          } ) // [n][1][9]
+                aAdd( aLinha , { "LIMITE_TOTAL"         , Val(SubStr(cDetalhes,73,12)) / (10 ^ 2)   } ) // [n][1][7]
+                aAdd( aLinha , { "LIMITE_UTILIZADO"     , Val(SubStr(cDetalhes,85,12)) / (10 ^ 2)   } ) // [n][1][8]
+                aAdd( aLinha , { "LIMITE_DISPONIVEL"    , Val(SubStr(cDetalhes,97,12)) / (10 ^ 2)   } ) // [n][1][9]
 
                 AAdd(aDetalhes, aLinha)
                 cConteudo += cDetalhes + CRLF
@@ -130,7 +130,7 @@ Begin Sequence
 
             If !_lJob
 
-                FWAlertSuccess( cConteudo , "Conteúdo do arquivo lido" )
+                FWAlertSuccess( "Arquivo processado com sucesso: " + cConteudo , "ZFATJ032" )
 
             else
 
@@ -225,7 +225,7 @@ For n := 1 To Len(aDetalhes)
     DBSelectArea("ZB0")
     ZB0->(DbSetOrder(1))
 
-    If DBSeek( FWxFilial("ZB0") + cCgcDealer ) // Busca o registro do dealer pelo CNPJ
+    If DBSeek( FWxFilial("ZB0") + SubStr(cCgcDealer,1,8) ) // Busca o registro do dealer pelo CNPJ
 
         RecLock( "ZB0" , .F. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
 
