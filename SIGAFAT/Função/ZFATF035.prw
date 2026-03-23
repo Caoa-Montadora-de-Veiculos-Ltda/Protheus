@@ -22,6 +22,14 @@
 /*/
 User Function ZFATF035(_lJob)
 
+// Busca NFs faturadas e transmitidas para a SEFAZ, mas que ainda não foram enviadas para a SAFRA
+
+// Busca o XML da NF-e
+
+// Gerar o arquivo .txt conforme layout definido pela SAFRA
+
+// Salvar o XML no mesmo diretório do arquivo .txt
+
 Return
 
 /*

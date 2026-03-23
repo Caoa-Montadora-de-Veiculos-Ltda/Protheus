@@ -225,14 +225,14 @@ For n := 1 To Len(aDetalhes)
     DBSelectArea("ZB0")
     ZB0->(DbSetOrder(1))
 
-    If DBSeek( FWxFilial("ZB0") + SubStr(cCgcDealer,1,8) ) // Busca o registro do dealer pelo CNPJ
+    If DBSeek( FWxFilial("ZB0") + cCgcDealer ) // Busca o registro do dealer pelo CNPJ
 
         RecLock( "ZB0" , .F. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
 
-		//ZB0->ZB0_TPPROD := aDetalhes[n][3][2] // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
-		//ZB0->ZB0_TPLIMI := aDetalhes[n][4][2] // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
+		ZB0->ZB0_TPPROD := aDetalhes[n][3][2] // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
+		ZB0->ZB0_TPLIMI := aDetalhes[n][4][2] // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
 		ZB0->ZB0_DTLIMI := aDetalhes[n][5][2] // Data de início do limite
-		//ZB0->ZB0_DTVENC := aDetalhes[n][6][2] // Data de vencimento do limite
+		ZB0->ZB0_DTVENC := aDetalhes[n][6][2] // Data de vencimento do limite
         ZB0->ZB0_LIMITE := aDetalhes[n][7][2] // Limite total
         ZB0->ZB0_FATURA := aDetalhes[n][8][2] // Limite utilizado
         ZB0->ZB0_SALDO  := aDetalhes[n][9][2] // Limite disponível
@@ -251,13 +251,13 @@ For n := 1 To Len(aDetalhes)
 
             ZB0->ZB0_FILIAL := FWxFilial("ZB0")     // Filial
             ZB0->ZB0_GRPMON := cCgcDealer           // CNPJ do Cliente
-            //ZB0->ZB0_CODCLI := SA1->A1_COD  // Código do cliente na tabela de clientes
-            //ZB0->ZB0_NOMCLI := SA1->A1_NOME // Razão social do cliente
-            //ZB0->ZB0_TPPROD := aDetalhes[n][3][2]   // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
-            //ZB0->ZB0_TPLIMI := aDetalhes[n][4][2]   // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
+            ZB0->ZB0_CODCLI := SA1->A1_COD  // Código do cliente na tabela de clientes
+            ZB0->ZB0_NOMCLI := SA1->A1_NOME // Razão social do cliente
+            ZB0->ZB0_TPPROD := aDetalhes[n][3][2]   // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
+            ZB0->ZB0_TPLIMI := aDetalhes[n][4][2]   // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
             ZB0->ZB0_MONTAD := cEmp                 // Codigo Montadora no SAFRA 
             ZB0->ZB0_DTLIMI := aDetalhes[n][5][2]   // Data de início do limite
-            //ZB0->ZB0_DTVENC := aDetalhes[n][6][2]   // Data de vencimento do limite
+            ZB0->ZB0_DTVENC := aDetalhes[n][6][2]   // Data de vencimento do limite
             ZB0->ZB0_LIMITE := aDetalhes[n][7][2]   // Limite total
             ZB0->ZB0_FATURA := aDetalhes[n][8][2]   // Limite utilizado
             ZB0->ZB0_SALDO  := aDetalhes[n][9][2]   // Limite disponível
