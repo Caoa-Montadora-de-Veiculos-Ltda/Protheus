@@ -4189,7 +4189,7 @@ User Function zTpOper(_cCliente, _cLoja, _cTipoPed)
 
 		(_cAliasSFM)->(dbGoTop())
 		If !(_cAliasSFM)->(EoF())
-			If EMPTY(SA1->A1_SUFRAMA)
+			If EMPTY(SA1->A1_SUFRAMA) .OR. SA1->A1_SUFRAMA = "0"
 				lZFDed := .F.
 			Else
 				lZFDed := .T.
