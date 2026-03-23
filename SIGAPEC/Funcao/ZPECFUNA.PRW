@@ -3909,6 +3909,10 @@ Default _cArmazem	:= ""
         ElseIf AllTrim(_cMarca) =="CHA"
         	cQryWis += " AND ESTWIS.CD_EMPRESA = 1008 "
         EndIf
+    ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+    	If AllTrim(_cMarca) =="HYU"
+        	cQryWis += " AND ESTWIS.CD_EMPRESA = 1008 "
+        EndIf		
 	EndIf
 	//Fim - OneGate001 - nova empresa 90 | HMB
 	
@@ -5343,7 +5347,18 @@ Local _lJob 		:= IsBlind()   //pode ser chamado por Json ou job GAP002 DAC 09/08
 Local _cWhere		:= ""
 Local _aArea 		:= GetArea()
 Local _nRegVS1 		:= VS1->(Recno())
-Local _aMens		:= {}
+Local _cGrupoSB1	:= " "
+Local _cGrpTrSB1	:= " "
+Local _aGrp         := {}
+Local _aOper        := {}
+Local nPosOp          := 0
+Local nPosGp          := 0
+Local cParamOp      := " "
+Local cParamGp      := " "
+Local cPaGTBTE      := " "
+Local cPaGTMTE      := " "
+Local cPaGTBAS      := " "
+Local cPaGTMON      := " "
 
 Default cZK_XPICKI	:= ""
 Default _cNumOrc	:= ""
@@ -5419,8 +5434,29 @@ Begin sequence  //Ajuste Select nao estava dentro do Begin GAP002  DAC 09/08/202
 			If _cXREGFI = "T"
 				cTES := VS3->VS3_CODTES
 			Else
-				cTES := Alltrim(MaTesInt(2, _cOperVS3, VS1->VS1_CLIFAT, VS1->VS1_LOJA,"C", _cCodIte))
+			    cTES := Alltrim(MaTesInt(2, _cOperVS3, VS1->VS1_CLIFAT, VS1->VS1_LOJA,"C", _cCodIte))
 			EndIf
+ 			cParamOp      := GetMV("CA_OPER")
+ 			cParamGp      := GetMV("CA_GRPTES")
+			cPaGTBAS	  := GetMV("CA_GTBAS")
+			cPaGTMON 	  := GetMV("CA_GTMON")
+			cPaGTBTE 	  := GetMV("CA_GTBTE")
+			cPaGTMTE 	  := GetMV("CA_GTMTE")
+			if !Empty(cParamOp) .and. !Empty(cParamGp)			      
+				_cGrupoSB1 	:= POSICIONE("SB1",1,XFILIAL("SB1")+VS3->VS3_CODITE,"B1_GRUPO")
+				_aGrp   	:= Strtokarr2( cParamGp, ";", .T.)
+				_aOper      := Strtokarr2( cParamOp, ";", .T.)
+				nPosOp 	   	:= aScan(_aOper, {|x| AllTrim(x) == AllTrim(_cOperVS3)})
+				nPosGp 	   	:= aScan(_aGrp, {|x| AllTrim(x) == AllTrim(_cGrupoSB1)})
+				if nPosOp > 0 .and. nPosGp > 0
+					_cGrpTrSB1 := POSICIONE("SB1",1,XFILIAL("SB1")+VS3->VS3_CODITE,"B1_GRTRIB")
+					if 	   _cGrpTrSB1 == cPaGTBAS 		//Básico
+						cTES := cPaGTBTE 				//526
+					elseif _cGrpTrSB1 == cPaGTMON		//Monofásico
+						cTES := cPaGTMTE 				//507
+					endif	
+				endif
+			endif			
 
 			If !Empty(cTES)  .and. _cTESVS3 <> cTES //(!(_cXREGFI = "T") .and. !(_cTESVS3 = cTES) .and. !Empty(cTES))
 				_cMens += "TES Inteligente: NumOrc: "+_cNumOrc+ "/ Cliente: "+VS1->VS1_CLIFAT+VS1->VS1_LOJA+"/ Produto " +_cCodIte+"/ Oper: "+_cOperVS3+"/ Regra: "+_cXREGFI+" / TES_ORC: " +_cTESVS3+ " / Tes Intelig: " +cTES +CRLF

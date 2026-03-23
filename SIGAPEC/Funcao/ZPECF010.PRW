@@ -388,6 +388,22 @@ Local cdTipoPedido  := ""
 Local cTabela		:= ""
 Local cTipoPedido   := ""
 
+
+//Rodrigo A. Tosin - Alteração para modificar TES dependendo do Grupo Tributário
+Local _cGrupoSB1	:= " "
+Local _cGrpTrSB1	:= " "
+Local _aGrp         := {}
+Local _aOper        := {}
+Local nPosOp          := 0
+Local nPosGp          := 0
+Local cParamOp      := " "
+Local cParamGp      := " "
+Local cPaGTBTE      := " "
+Local cPaGTMTE      := " "
+Local cPaGTBAS      := " "
+Local cPaGTMON      := " "
+//Rodrigo A. Tosin - Alteração para modificar TES dependendo do Grupo Tributário
+
 Begin Sequence
 
 	If Empty(_cUsuario)
@@ -672,7 +688,31 @@ Begin Sequence
 			_cSitTrib 	:= ""
 			_cCodTes 	:= FM_PRODSBZ(SB1->B1_COD,"SB1->B1_TS")
 			If Empty(_cCodTes)
-				_cCodTes := MaTesInt(2,_cTipoOper,VS1->VS1_CLIFAT,VS1->VS1_LOJA,"C",_cCodProd,/*"VS3_CODTES"*/)
+							cParamOp      := GetMV("CA_OPER")
+				cParamGp      := GetMV("CA_GRPTES")
+				cPaGTBAS	  := GetMV("CA_GTBAS")
+				cPaGTMON 	  := GetMV("CA_GTMON")
+				cPaGTBTE 	  := GetMV("CA_GTBTE")
+				cPaGTMTE 	  := GetMV("CA_GTMTE")
+				if !Empty(cParamOp) .and. !Empty(cParamGp)			      
+					_cGrupoSB1 	:= ALLTRIM(SB1->B1_GRUPO)
+					_aGrp   	:= Strtokarr2( cParamGp, ";", .T.)
+					_aOper      := Strtokarr2( cParamOp, ";", .T.)
+					nPosOp 	   	:= aScan(_aOper, {|x| AllTrim(x) == AllTrim(VS3->VS3_OPER)})
+					nPosGp 	   	:= aScan(_aGrp, {|x| AllTrim(x) == AllTrim(_cGrupoSB1)})
+					if nPosOp > 0 .and. nPosGp > 0
+						_cGrpTrSB1 := ALLTRIM(SB1->B1_GRTRIB)
+						if 	   _cGrpTrSB1 == cPaGTBAS 		//Básico
+							_cCodTes := cPaGTBTE 			//526
+						elseif _cGrpTrSB1 == cPaGTMON		//Monofásico
+							_cCodTes := cPaGTMTE 			//507
+						else
+							_cCodTes := MaTesInt(2,_cTipoOper,VS1->VS1_CLIFAT,VS1->VS1_LOJA,"C",_cCodProd,/*"VS3_CODTES"*/)
+						endif	
+					endif
+				else	
+					_cCodTes := MaTesInt(2,_cTipoOper,VS1->VS1_CLIFAT,VS1->VS1_LOJA,"C",_cCodProd,/*"VS3_CODTES"*/)
+				endif
 				//para não gerar erro na integração DAC 15/02/2022
 				//mesmo com a validação o precesso aborta  DAC 23/02/2022
 				If Valtype(_cCodTes) <> "C"
