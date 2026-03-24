@@ -384,7 +384,7 @@ user function EICDI154
 				Next
 
 				nTotItem := Len(aLstWork1[nT])
-				nPerItem := aLstWork1[nT, nTotItem, 2] / 100 
+				nPerItem := aLstWork1[nT, nTotItem, 2]// / 100 
 
 				cLog += Work1->WKCOD_I  + ";"
 				cLog += Work1->WV_XCONT + ";"
@@ -985,5 +985,9 @@ Static Function fRatValCp(cCpo, nPerc, aStru)
 		Return(nRet)
 	EndIf
 
-	nRet := Round(&("Work1->"+cCpo) * nPerc, aStru[nLoc, 4])
+	If nPerc = 100 .OR. nPerc = 0 
+		nRet := &("Work1->"+cCpo)
+	Else
+		nRet := Round(&("Work1->"+cCpo) * nPerc, aStru[nLoc, 4])
+	EndIf
 Return(nRet)
