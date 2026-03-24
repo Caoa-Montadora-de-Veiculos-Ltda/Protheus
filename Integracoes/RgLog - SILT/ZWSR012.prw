@@ -885,12 +885,13 @@ Private lAutoErrNoFile 	:= .T.
 				Return .F.
 			Else
 				ZD1->(DbSetOrder(1))
-				If !( ZD1->(DbSeek(FWxFilial("ZD1") + PadR(_cNfFor, TamSx3('ZD1_DOC') [1]) + PadR(_cSerFor, TamSx3('ZD1_SERIE') [1]) + PadR(_cFornec, TamSx3('ZD1_FORNEC') [1]) + PadR(_cLoja, TamSx3('ZD1_LOJA') [1]) + PadR(_cProduto , TamSx3('B2_COD') [1]) )))
+				If !( ZD1->(DbSeek(FWxFilial("ZD1") + PadR(_cNfFor, TamSx3('ZD1_DOC') [1]) + PadR(_cSerFor, TamSx3('ZD1_SERIE') [1]) + PadR(_cFornec, TamSx3('ZD1_FORNEC') [1]) + PadR(_cLoja, TamSx3('ZD1_LOJA') [1]) + PadR(_cProduto , TamSx3('B2_COD') [1]) + "1" )))
 					RecLock("ZD1", .T.)
 						ZD1->ZD1_FILIAL := FWxFilial("ZD1")
 						ZD1->ZD1_DOC	:= AllTrim(_cNfFor)
 						ZD1->ZD1_SERIE 	:= AllTrim(_cSerFor)
 						ZD1->ZD1_FORNEC	:= AllTrim(_cFornec)
+						ZD1->ZD1_ITEM   := "1"
 						ZD1->ZD1_LOJA	:= Alltrim(_cLoja)
 						ZD1->ZD1_COD	:= _cProduto
 						ZD1->ZD1_QUANT	:= _nQtdeConf
