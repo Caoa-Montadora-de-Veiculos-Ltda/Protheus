@@ -93,6 +93,7 @@ user function EICDI154
 			cSD1Table   := RetSqlName("SD1")
 			cSF1Table   := RetSqlName("SF1")
 			cSWNTable   := RetSqlName("SWN")
+			cSW7Table   := RetSqlName("SW7")
 			cF1Filial   := FWxFilial("SF1")
 			nW          := 0
 
@@ -129,6 +130,12 @@ user function EICDI154
 				cQuerySZM += "        AND SWN.WN_ITEM    = SD1.D1_ITEMPC " + CRLF
 				cQuerySZM += "        AND RTRIM(SWN.WN_HAWB) || RTRIM(SWN.WN_ITEM) = RTRIM(SD1.D1_XCONHEC) " + CRLF
 				cQuerySZM += "        AND SWN.D_E_L_E_T_ = ' ' " + CRLF
+				cQuerySZM += "     INNER JOIN " + cSW7Table + " SW7 (NOLOCK) " + CRLF
+				cQuerySZM += "        ON  SW7.W7_FILIAL  = SWN.WN_FILIAL " + CRLF
+				cQuerySZM += "        AND SW7.W7_PO_NUM  = SWN.WN_PO_EIC " + CRLF
+				cQuerySZM += "        AND SW7.W7_HAWB    = SWN.WN_HAWB " + CRLF
+				cQuerySZM += "        AND SW7.W7_POSICAO = SWN.WN_POSICAO " + CRLF
+				cQuerySZM += "        AND SW7.D_E_L_E_T_ = ' ' " + CRLF
 				cQuerySZM += " WHERE "  + CRLF
 				cQuerySZM += "        SD1.D1_FILIAL  = '" + cF1Filial + "' " + CRLF
 				cQuerySZM += "    AND SF1.F1_HAWB    = '" + SW6->W6_HAWB   + "' " + CRLF
@@ -182,7 +189,11 @@ user function EICDI154
 								Case aDBF_Stru[nW, 1] = "WKFRETE"
 									aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSWN)->WN_FRETE})	
 								Case aDBF_Stru[nW, 1] = "WKPESOL"
-									aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSWN)->WN_PESOL})
+									If lMV_NF_MAE .And. nTipoNF==NFE_FILHA
+										aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSWN)->W7_PESO})
+									Else
+										aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSWN)->WN_PESOL})
+									EndIf
 								Case aDBF_Stru[nW, 1] = "WKSEGURO"
 									aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSWN)->WN_SEGURO})	
 								Case aDBF_Stru[nW, 1] = "WKCIF"
@@ -250,7 +261,11 @@ user function EICDI154
 				Work1->(DBSkip())
 			End
 
-			cLogData := "Produto; Container; Caixa; Quantidade; Valor Unitário; Valor Total; Frete; Seguro; CIF; Despesa; Valor II; Base ICMS; ICMS; Desconto ICMS; Valor ICMS ST; Desconto ICMS ST; Valor IPI; Desconto IPI" + CRLF
+			cLogData := ""
+			For nT := 1 To Len(aDBF_Stru)
+				cLogData += aDBF_Stru[nT, 1] + ";"
+			End
+			cLogData += CRLF
 
 			For nT := 1 to Len(aLstWork1)
 				RecLock("Work1", .T.)
@@ -265,7 +280,36 @@ user function EICDI154
 				Work1->(MsUnlock())
 			Next
 
-			MemoWrite("C:\TEMP\EICDI154_LOG_SWN.csv", cLogData)
+			MemoWrite("C:\TEMP\EICDI154_QUEBRA_NOTA_FILHA_" + DToS(dDataBase) + "_" + StrTran(Time(),":", "") + ".csv", cLogData)
+
+			nFOB_R    := 0
+			nFreteNew := 0
+			nSEGURO   := 0
+			nCIFNew   := 0
+			MDI_OUTR  := 0
+			nNBM_II   := 0
+			nNBM_IPI  := 0
+			nNBM_ICMS := 0
+			nNBM_PIS  := 0
+			nNBM_COF  := 0
+
+			Work1->(DBGoTop())
+			While Work1->(!EOF())
+				nFOB_R   +=Work1->WKFOB_R
+				nFreteNew+=Work1->WKFRETE
+				nSEGURO  +=Work1->WKSEGURO
+				nCIFNew  +=Work1->WKCIF
+				MDI_OUTR +=Work1->WKOUT_DESP
+				nNBM_II  +=Work1->WKIIVAL
+				nNBM_IPI +=Work1->WKIPIVAL
+				nNBM_ICMS+=Work1->WKVL_ICM
+				nNBM_PIS +=Work1->WKVLRPIS
+				nNBM_COF +=Work1->WKVLRCOF
+
+				Work1->(DBSkip())
+			End
+
+			Work1->(DBSETORDER(7))
 
 			RestArea(aAreaSW8)
 			Work1->(DBGoTop())
@@ -372,7 +416,12 @@ user function EICDI154
 				Work1->(DBSkip())
 			End
 
-			cLog     := "Produto; Container Novo; Caixa Novo; Container Original; Caixa Original; Percentual; Percentual Novo; Valor Unitário; Valor II Atual; Valor II Novo; Quantidade; Quantidade Original; PO Num;IPI Original; IPI Novo" + CRLF
+			cLog := ""
+			For nT := 1 To Len(aDBF_Stru)
+				cLog += aDBF_Stru[nT, 1] + ";"
+			End
+			cLog += "QTDORI;PERCITEM;" + CRLF
+
 			For nT := 1 to Len(aLstWork1)
 				RecLock("Work1", .T.)
 				For nW := 1 To Len(aLstWork1[nT])
@@ -384,17 +433,7 @@ user function EICDI154
 				Next
 
 				nTotItem := Len(aLstWork1[nT])
-				nPerItem := aLstWork1[nT, nTotItem, 2]// / 100 
-
-				cLog += Work1->WKCOD_I  + ";"
-				cLog += Work1->WV_XCONT + ";"
-				cLog += Work1->WV_XCASE + ";"
-				cLog += cCaixa          + ";"
-				cLog += cCont           + ";"
-				cLog += cValToChar(aLstWork1[nT, nTotItem, 2]) + ";"
-				cLog += cValToChar(nPerItem) + ";"
-				cLog += cValToChar(Work1->WKVALMERC) + ";"
-				cLog += cValToChar(Work1->WKIIVAL) +  ";"
+				nPerItem := aLstWork1[nT, nTotItem, 2] / 100 
 
 				Work1->WKVL_ICM   := fRatValCp("WKVL_ICM"  , nPerItem, aDBF_Stru)
 				Work1->WKIPIVAL   := fRatValCp("WKIPIVAL"  , nPerItem, aDBF_Stru)
@@ -403,7 +442,11 @@ user function EICDI154
 				Work1->WKIIVAL    := fRatValCp("WKIIVAL"   , nPerItem, aDBF_Stru)
 				Work1->WKRATEIO   := fRatValCp("WKRATEIO"  , nPerItem, aDBF_Stru)
 				Work1->WKPESOL    := fRatValCp("WKPESOL"   , nPerItem, aDBF_Stru)
+				Work1->WKPESOBR   := fRatValCp("WKPESOBR"  , nPerItem, aDBF_Stru)
+				Work1->WKRATPESO  := fRatValCp("WKRATPESO" , nPerItem, aDBF_Stru)
 				Work1->WKSEGURO   := fRatValCp("WKSEGURO"  , nPerItem, aDBF_Stru)
+				Work1->WKRATPESO  := fRatValCp("WKRATPESO" , nPerItem, aDBF_Stru)
+				Work1->WKRATQTDE  := fRatValCp("WKRATQTDE" , nPerItem, aDBF_Stru)
 				Work1->WKCIF      := fRatValCp("WKCIF"     , nPerItem, aDBF_Stru)
 				Work1->WKOUT_DESP := fRatValCp("WKOUT_DESP", nPerItem, aDBF_Stru)
 				Work1->WKFRETE    := fRatValCp("WKFRETE"   , nPerItem, aDBF_Stru)
@@ -427,15 +470,16 @@ user function EICDI154
 
 				nColQOri := Len(aLstWork1[nT]) - 2
 
-				cLog += cValToChar(Work1->WKIIVAL) + ";"
-				cLog += cValToChar(aLstWork1[nT, nColQOri, 2]) +  ";"
-				cLog += cValToChar(Work1->WKQTDE) +  ";"
-				cLog += Work1->WKPO_NUM + ";"
-				cLog += StrTran(cValToChar(Work1->WKIPIVAL)                             , ".", ",") +  ";"
-				cLog += StrTran(cValToChar(fRatValCp("WKIPIVAL"  , nPerItem, aDBF_Stru)), ".", ",") +  ";"
-				cLog += CRLF
-
 				Work1->(MsUnlock())
+
+				For nW := 1 To Len(aDBF_Stru)
+					cLog += StrTran(cValToChar(&(aDBF_Stru[nW, 1])), ".", ",") + ";"
+				End
+				nColQOri := Len(aLstWork1[nT]) - 2
+				nColPerc := nColQOri + 2
+				cLog += StrTran(cValToChar(aLstWork1[nT, nColQOri, 2]), ".", ",") + ";"
+				cLog += StrTran(cValToChar(aLstWork1[nT, nColPerc, 2]), ".", ",") + ";"
+				cLog += CRLF				
 			Next
 
 			nFOB_R    := 0
