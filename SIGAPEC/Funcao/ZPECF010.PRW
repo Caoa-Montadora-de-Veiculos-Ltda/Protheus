@@ -160,6 +160,7 @@ Local _lRet			:= .T.
 Local _cCnpjCpf 	:= Space(Len(SA1->A1_CGC))
 Local _cPedido		:= Space(Len(VS1->VS1_XPVAW))
 Local _cAlias 		:= GetNextAlias()
+Local _cMarca		:= ""
 Local _xCampo
 Local _nTam
 Local _nPos
@@ -251,6 +252,7 @@ Begin Sequence
 			Break
 		EndIf
 	EndIf
+	_cMarca := Upper(AllTrim(_oJson:GetJsonText("cdMarca")))
 	//cdfrete código tipo de pgto frete
 	//C=CIF;F=FOB;T=Por Conta Terceiro;R=Por Conta Remetente;D=Por Conta Destinatario;S=Sem Frete	
 	_xCampo := Upper(AllTrim(_oJson:GetJsonText("cdFrete")))
@@ -278,10 +280,14 @@ Begin Sequence
 	SB1->( DbSetOrder(1))
 	For _nPos := 1 To _nTam
 		_cCodProd := AllTrim(_oJson["itens"][_nPos]:GetJsonText("cdPeca"))
+		
 		//Em Barueri esta utilizando R-
-		/*If SubsTr(_cCodProd,1,2) <> "R-"
-			_cCodProd := "R-"+_cCodProd
-		EndIf*/
+		If AllTrim(_cMarca) <> "CHA"
+			If SubsTr(_cCodProd,1,2) <> "R-"
+				_cCodProd := "R-"+_cCodProd
+			EndIf
+		EndIf
+
 		If Len(_cCodProd) < Len(SB1->B1_COD)
 			_cCodProd := _cCodProd+Space(Len(SB1->B1_COD)-Len(_cCodProd))
 		EndIf	
@@ -653,10 +659,14 @@ Begin Sequence
 			_nSeq ++
 			_cCodProd := AllTrim(_oJson["itens"][_nPos]:GetJsonText("cdPeca"))
 			//_cTipoOper := U_zTpOper( SA1->A1_COD, SA1->A1_LOJA, AllTrim(_oJson:GetJsonText("cdTipoPedido")),_cCodProd	)	
+			
 			//Em Barueri esta utilizando R-
-			/*If SubsTr(_cCodProd,1,2) <> "R-"
-				_cCodProd := "R-"+_cCodProd
-			EndIf*/
+			If AllTrim(_cMarca) <> "CHA"
+				If SubsTr(_cCodProd,1,2) <> "R-"
+					_cCodProd := "R-"+_cCodProd
+				EndIf
+			EndIf
+
 			SB1->( DbSetOrder(1))
 			SB1->( DbSeek(XFilial("SB1")+_cCodProd) )
 			_cSitTrib 	:= ""
