@@ -5436,12 +5436,12 @@ Begin sequence  //Ajuste Select nao estava dentro do Begin GAP002  DAC 09/08/202
 			Else
 			    cTES := Alltrim(MaTesInt(2, _cOperVS3, VS1->VS1_CLIFAT, VS1->VS1_LOJA,"C", _cCodIte))
 			EndIf
-			cParamOp      := SuperGetMV("CMV_OPER")
-			cParamGp      := SuperGetMV("CMV_GRPTES")
-			cPaGTBAS	  := SuperGetMV("CMV_GTBAS")
-			cPaGTMON 	  := SuperGetMV("CMV_GTMON")
-			cPaGTBTE 	  := SuperGetMV("CMV_GTBTE")
-			cPaGTMTE 	  := SuperGetMV("CMV_GTMTE")
+			cParamOp      := AllTrim(SuperGetMV("CMV_OPER"))
+			cParamGp      := AllTrim(SuperGetMV("CMV_GRPTES"))
+			cPaGTBAS	  := AllTrim(SuperGetMV("CMV_GTBAS"))
+			cPaGTMON 	  := AllTrim(SuperGetMV("CMV_GTMON"))
+			cPaGTBTE 	  := AllTrim(SuperGetMV("CMV_GTBTE"))
+			cPaGTMTE 	  := AllTrim(SuperGetMV("CMV_GTMTE"))
 			if !Empty(cParamOp) .and. !Empty(cParamGp)			      
 				_cGrupoSB1 	:= POSICIONE("SB1",1,XFILIAL("SB1")+VS3->VS3_CODITE,"B1_GRUPO")
 				_aGrp   	:= Strtokarr2( cParamGp, ";", .T.)
