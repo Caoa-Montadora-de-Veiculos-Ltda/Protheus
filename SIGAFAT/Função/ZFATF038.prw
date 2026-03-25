@@ -3,6 +3,7 @@
 #include 'parmtype.ch'
 #include "TBICONN.CH"
 #include 'TOPCONN.CH'
+#Include 'FWMVCDEF.CH'
 
 /*/{Protheus.doc} ZFATF038
     Monitor de Notas Fiscais - Projeto Floor Plan - CAOA
@@ -156,7 +157,7 @@ Begin Sequence
 
 	FwMsgRun(,{ |_oSay| ZFATF038QY(_aRet, @_oSay ) }, "Buscando Notas Fiscais", "Aguarde...")  
 
-	_oBrw:Refresh(.T.)
+	oBrowse:Refresh(.T.)
 
 End Sequence
 
@@ -181,17 +182,157 @@ Return
 	(examples)
 	@see (links_or_references)
 /*/
+Static Function ZFATF038QY()
+ 
+    Local aArea         := GetArea()
+    Local oTempTable := Nil
+    Local cTempTable := ""   
+    Local nIndice     := 0    
+    Local aColumns := {}    
+    Local oMarkBrowse
+     
+    //Constrói estrutura da temporária
+    cTempTable := fBuildTmp(@oTempTable) 
+     
+    DbSelectArea(cTempTable)
+    (cTempTable)->( DbSetOrder(1) )
+    (cTempTable)->( DbGoTop() )
+    lAcao := .T.
+    //Alimenta a tabela temporária para teste.        
+    For nIndice := 1 To 10                                
+        If( RecLock(cTempTable, lAcao) )            
+            (cTempTable)->ANO       := "2020"
+            (cTempTable)->PRODUTO := "PRODUTO - "+cValToChar(nIndice)
+            MsUnLock()
+        EndIf
+    Next
+     
+    //Constrói estrutura das colunas do FWMarkBrowse
+    aColumns := fBuildColumns()
+     
+    //Criando o FWMarkBrowse
+    oMarkBrowse := FWMarkBrowse():New()
+    oMarkBrowse:SetAlias(cTempTable)                
+    oMarkBrowse:SetDescription('Seleção Tabela Temporária')
+    oMarkBrowse:DisableReport()
+    oMarkBrowse:SetFieldMark( 'OK' )    //Campo que será marcado/descmarcado
+    oMarkBrowse:SetTemporary(.T.)
+    oMarkBrowse:SetColumns(aColumns)
+         
+    //Inicializa com todos registros marcados
+    oMarkBrowse:AllMark() 
+        
+    //Ativando a janela
+    oMarkBrowse:Activate()
+         
+    oTempTable:Delete()
+    oMarkBrowse:DeActivate()
+    FreeObj(oTempTable)
+    FreeObj(oMarkBrowse)
+    RestArea( aArea )
+Return 
+ 
+/*
+    Descrição: Constrói tabela temporária.
+    Data     : 26/05/2020
+    Param    : Object, Endereço do content da temporária
+    Return   : Character, nome da tabela criada.    
+*/
+Static Function fBuildTmp(oTempTable)
+ 
+    Local cAliasTemp := "ZMARC_"+FWTimeStamp(1)
+    Local aFields    := {}
+         
+    //Monta estrutura de campos da temporária
+    aAdd(aFields, { "OK"       , "C", 2, 0 })
+    aAdd(aFields, { "ANO"      , "C", 4, 0 })
+    aAdd(aFields, { "PRODUTO"  , GetSx3Cache("B1_COD","X3_TIPO"), GetSx3Cache("B1_COD","X3_TAMANHO"), GetSx3Cache("B1_COD","X3_DECIMAL")  })
+         
+    oTempTable:= FWTemporaryTable():New(cAliasTemp)
+    oTemptable:SetFields( aFields )
+    oTempTable:AddIndex("01", {"PRODUTO"} )    
+    oTempTable:Create()    
+ 
+Return oTempTable:GetAlias()
+ 
+/*
+    Descrição: Constrói estrutura das colunas que serão apresentadas na tela.
+    Data     : 26/05/2020
+    Return   : Nil        
+*/
+Static Function fBuildColumns()
+     
+    Local nX       := 0 
+    Local aColumns := {}
+    Local aStruct  := {}
+     
+    AAdd(aStruct, {"OK"           , "C", 2 , 0})
+    AAdd(aStruct, {"ANO"        , "C", 4 , 0})
+    AAdd(aStruct, {"PRODUTO"   , "C",20 , 0})
+             
+    For nX := 2 To Len(aStruct)    
+        AAdd(aColumns,FWBrwColumn():New())
+        aColumns[Len(aColumns)]:SetData( &("{||"+aStruct[nX][1]+"}") )
+        aColumns[Len(aColumns)]:SetTitle(aStruct[nX][1])
+        aColumns[Len(aColumns)]:SetSize(aStruct[nX][3])
+        aColumns[Len(aColumns)]:SetDecimal(aStruct[nX][4])              
+    Next nX
+Return aColumns
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/*/{Protheus.doc} ZFATF038QY
+	Busca NFs a serem selecionadas
+	@type  Static Function
+	@author user
+	@since 24/03/2026
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
+/*
 Static Function ZFATF038QY(_aRet, _oSay)
 
 Local _cTable 		:= RetSqlName("SZO")
 Local cCliente		:= _aRet[1]
 Local dEmissaoDe	:= _aRet[2]
 Local dEmissaoAte	:= _aRet[3]
+Local cMarca 		:= GetMark()
 Local cTmpAlias   	:= ""
 Local _aStruct 		:= {}	//SZO->(DbStruct())
 Local cQuery 		:= ""
 Local _nPos
 Local nCnt 			:= 0
+Local _oTable		:= FWTemporaryTable():New()
+Local oMB 			:= FWMarkBrowse():New()
 
 Begin Sequence
 
@@ -215,7 +356,6 @@ Begin Sequence
     Next
 
     //_cTable := GetNextAlias()
-    _oTable := FWTemporaryTable():New()
     _oTable:SetFields(_aStru)
     _oTable:AddIndex("INDEX1", {"F2_DOC"} )
     _oTable:Create()
@@ -230,21 +370,31 @@ Begin Sequence
    	    cQuery += ", "
     Next _nPos
     
-	//cQuery += " D_E_L_E_T_, R_E_C_N_O_ "   //campos que Nao aparecem no browse e devem ser preenchidos
+	cQuery += " D_E_L_E_T_, R_E_C_N_O_ "   //campos que Nao aparecem no browse e devem ser preenchidos
     cQuery += " ) "																				+ CRLF
 
-    cQuery += "SELECT "																			+ CRLF
-    cQuery += "    SF2.F2_DOC "																	+ CRLF
-    cQuery += "    ,SF2.F2_SERIE "																+ CRLF
-    cQuery += "    ,SF2.F2_CLIENTE "															+ CRLF
-    cQuery += "    ,SF2.F2_LOJA "																+ CRLF
-    cQuery += "    ,SF2.F2_EMISSAO "															+ CRLF
-    cQuery += "FROM "+RetSqlName("SF2")+" SF2 "													+ CRLF
-    cQuery += "WHERE  SF2.F2_FILIAL = '" + FwXFilial("SF2") + "' "								+ CRLF
-    cQuery += "AND SF2.F2_CLIENTE = '" + cCliente + "' "										+ CRLF
-    cQuery += "AND SF2.F2_EMISSAO BETWEEN " + DtoS(dEmissaoDe) + " " + DtoS(dEmissaoAte) + " "	+ CRLF
-    cQuery += "AND SF2.F2_FIMP = 'S' "															+ CRLF
-    cQuery += "AND SF2.D_E_L_E_T_ = ' ' " 														+ CRLF
+    cQuery += "SELECT "																				+ CRLF
+    cQuery += "    SF2.F2_DOC "																		+ CRLF
+    cQuery += "    ,SF2.F2_SERIE "																	+ CRLF
+    cQuery += "    ,SF2.F2_CLIENTE "																+ CRLF
+    cQuery += "    ,SF2.F2_LOJA "																	+ CRLF
+    cQuery += "    ,SF2.F2_EMISSAO "																+ CRLF
+	cQuery += "	   ,SF2.D_E_L_E_T_ "																+ CRLF
+	cQuery += "	   ,SF2.R_E_C_N_O_ "																+ CRLF
+    cQuery += "FROM "+RetSqlName("SF2")+" SF2 "														+ CRLF
+    cQuery += "WHERE  SF2.F2_FILIAL = '" + FwXFilial("SF2") + "' "									+ CRLF
+    If !Empty(cCliente)
+		cQuery += "AND SF2.F2_CLIENTE = '" + cCliente + "' "										+ CRLF
+    EndIf
+	cQuery += "AND SF2.F2_EMISSAO BETWEEN " + DtoS(dEmissaoDe) + " AND " + DtoS(dEmissaoAte) + " "	+ CRLF
+    cQuery += "AND SF2.F2_FIMP = 'S' "																+ CRLF
+    cQuery += "AND SF2.D_E_L_E_T_ = ' ' " 															+ CRLF
+
+	If TCSqlExec( cQuery ) < 0
+		MsgStop( "Erro ao montar lista de notas: " + TCSQLError(), "zSelNotas" )
+		_oTable:Delete()
+		Return
+	EndIf
 
 	If Select( cTmpAlias ) > 0
 		DbSelectArea( cTmpAlias )
@@ -257,146 +407,28 @@ Begin Sequence
 
 	If nCnt == 0
 		MsgInfo( "Nenhuma nota carregada na lista temporária (0 registros)." , "zSelNotas" )
-		oTemp:Delete()
+		_oTable:Delete()
 		Return
 	EndIf
+	/*
+	// Define colunas exibidas no MarkBrowse
+	aCols := { {'OK',"",'OK'}, {'F2_DOC',"",'Documento'}, {'F2_SERIE',"",'Série'}, {'F2_CLIENTE',"",'Cliente'}, {'F2_LOJA',"",'Loja'}, {'F2_EMISSAO',"",'Emissao'} }
 
-// Define colunas exibidas no MarkBrowse
-aCols := { {'OK',"",'OK'}, {'F2_DOC',"",'Documento'}, {'F2_SERIE',"",'Série'}, {'F2_CLIENTE',"",'Cliente'}, {'F2_LOJA',"",'Loja'}, {'F2_EMISSAO',"",'Emissao'} }
+	oMB:SetDescription("Selecionar Notas - ZB1")
+	oMB:SetAlias( _oTable:GetAlias() )
+	oMB:SetFieldMark( "OK" )
+	oMB:SetMark( cMarca, _oTable:GetAlias(), "OK" )
+	oMB:DisableReport()
+	// Exibir somente os campos que interessam no MarkBrowse
+	oMB:SetOnlyFields(aCols)
 
-oMB:SetDescription("Selecionar Notas - ZB1")
-oMB:SetAlias( oTemp:GetAlias() )
-oMB:SetFieldMark( "OK" )
-oMB:SetMark( cMarca, oTemp:GetAlias(), "OK" )
-oMB:DisableReport()
-// Exibir somente os campos que interessam no MarkBrowse
-oMB:SetOnlyFields(aCols)
-
-// Garante que a área da tabela temporária esteja selecionada antes de ativar o MarkBrowse
-DbSelectArea( oTemp:GetAlias() )
-oMB:AddButton("Enviar Selecionadas", { || SendMarkedToProcess( oTemp:GetAlias(), oTemp ) },,,, .F., 1 )
-oMB:AddButton("Sair", { || Self:End() },,,, .F., 2 )
-oMB:Activate()
-
+	// Garante que a área da tabela temporária esteja selecionada antes de ativar o MarkBrowse
+	DbSelectArea( _oTable:GetAlias() )
+	oMB:AddButton("Enviar Selecionadas", { || SendMarkedToProcess( _oTable:GetAlias(), _oTable ) },,,, .F., 1 )
+	oMB:AddButton("Sair", { || Self:End() },,,, .F., 2 )
+	oMB:Activate()
+	
 End Sequence
 
 return
-
-/*
-// Abre MarkBrowse sobre ZB1, monta array com chaves marcadas e chama ZFATF035(aNotas)
-Static Function zSelNotas()
-
-Local aCols := {}
-Local cMarca := GetMark()
-Local cQuery := ""
-Local aNotas := {}
-Local oTemp := FWTemporaryTable():New( "TMPZB1" )
-Local aCmp := {}
-// Abre o MarkBrowse (FWMarkBrowse) sobre a tabela temporária para permitir botões
-Local oMB := FWMarkBrowse():New()
-// Verifica se a tabela temporária recebeu registros (diagnóstico)
-Local cTmpAlias := ""
-Local nCnt := 0
-
-// Campos da tabela temporária: campo de marca + chaves necessárias
-aCmp := { {"OK","C",02,0}, {"ZB1_FILIAL","C",10,0}, {"ZB1_DOC","C",9,0}, {"ZB1_SERIE","C",3,0}, {"ZB1_CHVNFE","C",44,0} }
-oTemp:SetFields( aCmp )
-oTemp:AddIndex("01", {"ZB1_CHVNFE"})
-oTemp:Create()
-
-// Agora que a tabela temporária foi criada, obtemos o alias real
-cTmpAlias := oTemp:GetAlias()
-
-// Popula tabela temporária com os registros da ZB1
-cQuery := "INSERT INTO " + oTemp:GetRealName() + " (OK, ZB1_FILIAL, ZB1_DOC, ZB1_SERIE, ZB1_CHVNFE) "
-cQuery += "SELECT '  ', ZB1_FILIAL, ZB1_DOC, ZB1_SERIE, ZB1_CHVNFE FROM " + RetSQLName("ZB1") + " WHERE D_E_L_E_T_ = ' '"
-If TCSqlExec( cQuery ) < 0
-	MsgStop( "Erro ao montar lista de notas: " + TCSQLError(), "zSelNotas" )
-	oTemp:Delete()
-	Return
-EndIf
-
-If Select( cTmpAlias ) > 0
-	DbSelectArea( cTmpAlias )
-	( cTmpAlias )->( DbGoTop() )
-	While !( cTmpAlias )->( Eof() )
-		nCnt++
-		( cTmpAlias )->( DbSkip() )
-	EndDo
-EndIf
-
-If nCnt == 0
-	MsgInfo( "Nenhuma nota carregada na lista temporária (0 registros)." , "zSelNotas" )
-	oTemp:Delete()
-	Return
-EndIf
-
-// Define colunas exibidas no MarkBrowse
-aCols := { {'OK',"",'OK'}, {'ZB1_FILIAL',"",'Filial'}, {'ZB1_DOC',"",'Documento'}, {'ZB1_SERIE',"",'Série'}, {'ZB1_CHVNFE',"",'Chave'} }
-
-oMB:SetDescription("Selecionar Notas - ZB1")
-oMB:SetAlias( oTemp:GetAlias() )
-oMB:SetFieldMark( "OK" )
-oMB:SetMark( cMarca, oTemp:GetAlias(), "OK" )
-oMB:DisableReport()
-// Exibir somente os campos que interessam no MarkBrowse
-oMB:SetOnlyFields(aCols)
-
-// Garante que a área da tabela temporária esteja selecionada antes de ativar o MarkBrowse
-DbSelectArea( oTemp:GetAlias() )
-oMB:AddButton("Enviar Selecionadas", { || SendMarkedToProcess( oTemp:GetAlias(), oTemp ) },,,, .F., 1 )
-oMB:AddButton("Sair", { || Self:End() },,,, .F., 2 )
-oMB:Activate()
-
-// Após fechar o markbrowse, caso o usuário tenha fechado via botão Sair, não faz nada aqui
-
-// Fecha e deleta tabela temporária (se ainda aberta)
-If Select( oTemp:GetAlias() ) > 0
-	( oTemp:GetAlias() )->( DbCloseArea() )
-EndIf
-oTemp:Delete()
-
-If Len( aNotas ) > 0
-	// Chama rotina que processa as notas (recebe array)
-	U_ZFATF035( aNotas )
-Else
-	MsgInfo( "Nenhuma nota selecionada.", "zSelNotas" )
-EndIf
-
-Return
-
-// Botao do MarkBrowse: coleta marcados no alias informado e chama ZFATF035
-Static Function SendMarkedToProcess( cAlias, oTempTbl )
-Local aNotas := {}
-
-If Empty( cAlias )
-    Return
-EndIf
-
-DbSelectArea( cAlias )
-( cAlias )->( DbGoTop() )
-While !( cAlias )->( Eof() )
-    If AllTrim( ( cAlias )->( FieldGet( FieldPos("OK") ) ) ) == GetMark()
-        AAdd( aNotas, ( cAlias )->( FieldGet( FieldPos("ZB1_CHVNFE") ) ) )
-    EndIf
-    ( cAlias )->( DbSkip() )
-EndDo
-
-// Fecha a tabela temporária antes de processar
-If Select( cAlias ) > 0
-    ( cAlias )->( DbCloseArea() )
-EndIf
-
-If ValType( oTempTbl ) == "O"
-    oTempTbl:Delete()
-EndIf
-
-If Len( aNotas ) > 0
-	U_ZFATF035( aNotas )
-Else
-    MsgInfo( "Nenhuma nota marcada para envio.", "Enviar" )
-EndIf
-
-// Fecha janela do markbrowse (Self:End() já tratado pela ação do botão)
-Return
 */
