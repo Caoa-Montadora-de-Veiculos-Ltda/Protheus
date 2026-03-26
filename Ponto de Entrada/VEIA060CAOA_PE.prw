@@ -148,8 +148,21 @@ User Function VEIA060()
 					Help( Nil , Nil ,"TIPOPER" , , "Obrigatório o Preenchiemto do Tipo de Operação",1,0,Nil, Nil, Nil, Nil,Nil , {"Informar campo de Operação."} ) 
 					Return .F. 
 				EndIf 
+                If Funname() == "VEIA060" .and. oObj:GetValue("VRK_CODMAR")="CHE" .AND. AtIsRotina('VA0600013_CONSULTAMODELO')
+				    oObj:GetValue("VRJ_CODTRA") = '000005'
+					Return .T.
+                ELSEIf Funname() == "VEIA060" .and. oObj:GetValue("VRK_CODMAR")="CHA" .AND. AtIsRotina('VA0600013_CONSULTAMODELO')
+				    oObj:GetValue("VRJ_CODTRA") = '000024'
+					Return .T.
+                //ELSEIf Funname() == "VEIA060" .and. oObj:GetValue("VRK_CODMAR")<>"CHA" .AND. oObj:GetValue("VRK_CODMAR")<>"CHE" .AND. AtIsRotina('VA0600013_CONSULTAMODELO')
+				//	VRJ_CODTRA := '000024'
+				//	Return .T.						
+				EndIf 
+
+
+
 			EndIf 
-			
+
 		Case cIdPonto == "FORMCOMMITTTSPOS"
 			If cIdModel == "MODEL_VRJ" 			// "VEIA060"
 				If FWIsInCallStack("VA0600183_IntegraVEIXX002") .And. !Empty( AllTrim( FWFldGet("VRJ_PEDCOM") ) )// INTEGRAÃƒâ€¡ÃƒÆ’O DO VEIA060 - AVANCAR PEDIDO.
