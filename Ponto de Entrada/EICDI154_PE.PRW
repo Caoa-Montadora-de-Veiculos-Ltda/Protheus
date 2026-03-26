@@ -110,6 +110,7 @@ user function EICDI154
 				cQuerySZM += "   , SD1.D1_SERIE " + CRLF
 				cQuerySZM += "   , SD1.D1_XCASE " + CRLF
 				cQuerySZM += "   , SD1.D1_XCONT " + CRLF
+				cQuerySZM += "   , SW7.W7_PESO " + CRLF
 				cQuerySZM += "   , SWN.*" + CRLF
 				cQuerySZM += " FROM " + CRLF
 				cQuerySZM += "    " + cSD1Table + " SD1 (NOLOCK) " + CRLF
@@ -134,7 +135,8 @@ user function EICDI154
 				cQuerySZM += "        ON  SW7.W7_FILIAL  = SWN.WN_FILIAL " + CRLF
 				cQuerySZM += "        AND SW7.W7_PO_NUM  = SWN.WN_PO_EIC " + CRLF
 				cQuerySZM += "        AND SW7.W7_HAWB    = SWN.WN_HAWB " + CRLF
-				cQuerySZM += "        AND SW7.W7_POSICAO = SWN.WN_POSICAO " + CRLF
+				cQuerySZM += "        AND SW7.W7_COD_I   = SWN.WN_PRODUTO " + CRLF
+				cQuerySZM += "        AND RTRIM(SW7.W7_HAWB) || RTRIM(SW7.W7_POSICAO) = RTRIM(SD1.D1_XCONHEC)"
 				cQuerySZM += "        AND SW7.D_E_L_E_T_ = ' ' " + CRLF
 				cQuerySZM += " WHERE "  + CRLF
 				cQuerySZM += "        SD1.D1_FILIAL  = '" + cF1Filial + "' " + CRLF
@@ -189,7 +191,7 @@ user function EICDI154
 								Case aDBF_Stru[nW, 1] = "WKFRETE"
 									aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSWN)->WN_FRETE})	
 								Case aDBF_Stru[nW, 1] = "WKPESOL"
-									If lMV_NF_MAE .And. nTipoNF==NFE_FILHA
+									If lMV_NF_MAE .And. nTipoNF==6
 										aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSWN)->W7_PESO})
 									Else
 										aAdd(aLinTRB, {aDBF_Stru[nW, 1], (cAliSWN)->WN_PESOL})
@@ -662,7 +664,7 @@ user function EICDI154
 				lquebra_espe:= .t.
 			endif
 			
-		Case cParam == "QUEBROU_NF" .AND. nTipoNF == 5
+		Case cParam == "QUEBROU_NF" //.AND. nTipoNF == 5
 			WORK1->(dbSetOrder(7))
 
 			cArqLog := ""
