@@ -391,11 +391,11 @@ Local _cUpdate  := ""
 
 //Ajusta TimeOut no Grupo de Usuários
 _cUpdate := " "
-_cUpdate := " UPDATE U_CXZLUY_PR.SYS_GRP_GROUP SET GR__TIMEOUT = '60' "
+_cUpdate := " UPDATE U_CXZLUY_PR.SYS_GRP_GROUP SET GR__TIMEOUT = '0' "
 TcSqlExec(_cUpdate)
 
 _cUpdate := " "
-_cUpdate := " UPDATE U_CXZLUY_PR.SYS_USR SET USR_TIMEOUT = '60' "
+_cUpdate := " UPDATE U_CXZLUY_PR.SYS_USR SET USR_TIMEOUT = '0' "
 TcSqlExec(_cUpdate)
 
 Return()
