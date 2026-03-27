@@ -52,7 +52,7 @@ Static Function zRel0016()
 	Local cOrc          := SPACE(08)
 	Local cCod          := SPACE(23)
 	Local cTp_Ped       := space(03)
-	Local _aCombo    	:= {"CHE", "HYN", "SUB","CGN","   "}
+	Local _aCombo    	:= {"CHE", "HYN", "SUB","CHA","   "}
 	Local _aCmboSts  	:= {"NAO", "SIM"}
 	//Local _aST_Item   	:= {"EM ANALISE","BLOQUEADO POR CRÉDITO","B.O.","FATURADO","SEPARAÇÃO","CANCELADO","   "}
 	Local cCNPJ			:= SPACE(14)

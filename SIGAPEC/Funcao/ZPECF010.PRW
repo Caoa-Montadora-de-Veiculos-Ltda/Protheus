@@ -445,7 +445,7 @@ Begin Sequence
 			_cCenCus := SUPERGETMV("CMV_WSR037" ,, "53290509MA")
 		ElseIf AllTrim(_cMarca) == "SBR"
 			_cCenCus := SUPERGETMV("CMV_WSR038" ,, "53110509MA")
-		ElseIf AllTrim(_cMarca) == "CGN"
+		ElseIf AllTrim(_cMarca) == "CHA"
 			_cCenCus := SUPERGETMV("CMV_WSR053" ,, "46020509MA")
 		EndIf
 	EndIf
