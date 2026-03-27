@@ -11,7 +11,7 @@ geracao do Faturamento a partir do recebimento do Picking
 @since      20/08/2023
 @version    V.03 
 @obs        Esta funcionalidade poderÃ¡ ser utilizada para o faturamento do SIGAPEC
-@project 	GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
+@project 	GAP522 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026  |GAP552 - estava nteriormente correto GAP522
 @history       
 /*/
 Function U_ZPECF036( _cPicking, _cEmpresa, _cFilial, _cEmailEnv, _lTransaction, _lFatAutomatico, _lJob)
@@ -161,7 +161,7 @@ Chama funcionalidades para o faturamento
 @since      19/01/2026
 @version    V.03 
 @obs        
-@project 	GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
+@project 	GAP522 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
 @history       
 /*/
 Static Function ZPECF036Prc( _cPicking, _nRegPicking, _aOrcs, _lJob, _lFatAutomatico, _aMsg, _oSay)
@@ -212,7 +212,7 @@ Gerar Pedido
 @since      20/08/2023
 @version    V.03 
 @obs        
-@project 	GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
+@project 	GAP522 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
 @history       
 /*/
 Static Function ZPECF036PV(_aOrcs, _nRegPicking, _cPedido, _aVS9, _lJob, _aMsg, _oSay)
@@ -795,7 +795,7 @@ Gerar nota fiscal
 @since      20/08/2023
 @version    V.03 
 @obs        
-@project 	GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
+@project 	GAP522 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
 @history       
 /*/
 Static Function ZPECF036FT(_cPedido, _cPicking, _cNota, _cSerie, _cTitulo, _aOrcs, _aVS9, _lJob, _aMsg, _oSay)
@@ -1412,7 +1412,7 @@ BAIXA AUTOMATICA DO TITULO A VISTA
 @since      20/08/2023
 @version    V.03 
 @obs        
-@project 	GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
+@project 	GAP522 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
 @history       
 /*/
 Static Function ZPECF036BX(_cNota, _aMsg, _lJob, _oSay )
@@ -1500,7 +1500,7 @@ Atualizar dados
 @since      20/08/2023
 @version    V.03 
 @obs        
-@project 	GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
+@project 	GAP522 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
 @history       
 /*/
 Static Function ZPECF036AT(_nRegPicking, _cPedido, _cNota, _cSerie, _cTitulo, _aOrcs, _lJob, _aMsg,_oSay)
@@ -1740,7 +1740,7 @@ Enviar e-mail para enviar relativo ao Faturamento@author     DAC - Denilso CAOA
 @since      19/01/2026
 @version    V.03 
 @obs        
-@project 	GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
+@project 	GAP522 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
 @history       
 /*/
 Static Function ZPECF036EM(_aMsg, _cPicking, _cAssunto, _cEmailEnv, _lFatAutomatico )
@@ -1775,7 +1775,7 @@ Descricao / Objetivo:   Funcao para processar o envio das notificacoes
 Doc. Origem:            GAP COM027
 Solicitante:            Compras
 Uso......:              ZCOLF001
-Obs......:				GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
+Obs......:				GAP522 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
 
 =====================================================================================
 */

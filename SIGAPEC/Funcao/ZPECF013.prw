@@ -1284,7 +1284,7 @@ Return _lRet
 @obs         
 @project
 @history   	Emissão de NF agrupada    
-			 GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC - Denilso CAOA 23/01/2026
+			 GAP522 - FATURAMENTO PEÇAS AUTOMATICO  DAC - Denilso CAOA 23/01/2026 |GAP552 - estava nteriormente correto GAP522
 			 Revitalizando para chamadas externas que utilizam picking para realizar faturamento
 /*/
 Static Function EmitDoc(_cPicking)
@@ -1382,7 +1382,7 @@ Begin Sequence
 	Endif 
 
 	//Carregar variaveis do picking
-	//_cChave   	:= "ZPEC013FAT"	 //anteriomente era somente marca  GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC 23/01/2026
+	//_cChave   	:= "ZPEC013FAT"	 //anteriomente era somente marca  GAP522 - FATURAMENTO PEÇAS AUTOMATICO  DAC 23/01/2026
 	If FWIsInCallStack("U_ZPECF013")  //somente tratar a marca 
 		_cChave   	:= "ZPEC013FAT"	
 	Else  //tratar o picking 
@@ -2308,7 +2308,7 @@ Função utilizada para emitir o documento fiscal baseado no Picking processo MEUF
 @since  	23/01/2026
 @return  	NIL
 @obs         
-@project	GAP552 - FATURAMENTO PEÇAS AUTOMATICO  
+@project	GAP522 - FATURAMENTO PEÇAS AUTOMATICO  
 @history    Seleciona Picking para faturamento.   
 /*/
 Function U_Z4113GNF(_cPicking, _cCodEmp, _cCodFil, _cAssunto, _cEmail, _lJob)
@@ -2357,7 +2357,7 @@ Funcionalidade para abrir empresa e filial quando da chamada U_Z4113GNF for JOB
 @since  	23/01/2026
 @return  	NIL
 @obs         
-@project	GAP552 - FATURAMENTO PEÇAS AUTOMATICO  
+@project	GAP522 - FATURAMENTO PEÇAS AUTOMATICO  
 @history    Seleciona Picking para faturamento.   
 /*/
 Static Function Z4113GNFOpen(_cPicking, _cCodEmp, _cCodFil, _lJob)
@@ -2394,7 +2394,7 @@ Pesquisar Picking@param
 @since  	23/01/2026
 @return  	NIL
 @obs         
-@project	GAP552 - FATURAMENTO PEÇAS AUTOMATICO  
+@project	GAP522 - FATURAMENTO PEÇAS AUTOMATICO  
 @history    Seleciona Picking para faturamento.   
 /*/
 Static Function Z4113GPPick(_cPicking, _lJob)

@@ -23,7 +23,7 @@ Atualização da separação dos orçamentos baixando conforme informaçção recebida
 			https://jsonformatter.curiousconcept.com/  VERIFICAR SE JSON ESTA CORRETO
 			https://jsonlint.com/?code=   //VALIDAR JSON
             https://jsoneditoronline.org/#left=local.sowavu  //estrutura do json
-@history 	GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
+@history 	GAP522 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026  |GAP552 - estava nteriormente correto GAP522
 @obs       
 Z	-Customizado
 PEC	- Modulo
@@ -61,7 +61,7 @@ Recebe 		Json RG LOG PUT
 @param 		oJson
 @type 		function
 @ Obs		Os paremetros de token, empresa e filial serão enviados no cabeçalho reader Json
-@history 	GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
+@history 	GAP522 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
 /*/
 Static Function ZPECF011PR( _oJson )
 Local _cAntEmp      := cEmpAnt			As Character 
@@ -251,7 +251,7 @@ Realiza a atualização do piking recebido pela RG LOG
 @param cMsg, characters, descricao
 @type function
 @history    DAC - 23/06/2022 - Refeita a funcionalidade para gravar  e ajustar carregamento  
- 			GAP552 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
+ 			GAP522 - FATURAMENTO PEÇAS AUTOMATICO  DAC - 19/01/2026
 
 @Obs
 				Case VM5->VM5_STATUS == "1"
@@ -403,7 +403,7 @@ Recebe 		Verifica se os registros de separação estão informado e se estão de aco
 @type 		function
 @ Obs		Os paremetros de token, empresa e filial serão enviados no cabeçalho reader Json
 @history    DAC - 23/06/2022 - Modificada a forma de gravar informaçÃµes sobre o recebimento VM5, VM6 e VM2 verificando se existe e criando novo processo  
- 			DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO  
+ 			DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO  
 
 /*/
 Static Function ZPEC11Separa( _cNumOrc, _cPicking )
@@ -531,7 +531,7 @@ Recebe 		Verificar se ja existe picking processado na tabela SZK
 @param 		oJson
 @type 		function
 @ Obs		Os paremetros de token, empresa e filial serão enviados no cabeçalho reader Json
-@history 	DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+@history 	DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 /*/
 Static Function ZPEC11LPIK(_cPicking )
 Local _lRet			:= .T.								As Logical
@@ -586,7 +586,7 @@ Return _lRet
 @param 		_cPicking 
 @type 		function
 @project	GAP002 | Integração da separação - Informar produto e quantidade da cubagem
-@history 	DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+@history 	DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 @Obs		
 /*/
 Static Function	ZPEC11VWIS(_cPicking, _lDivergencia)//, _lBloqInv)
@@ -608,7 +608,7 @@ Local _lQtdWIS			:= .F.										As Logical
 Local _lQtdPRT			:= .F.										As Logical	
 Local _lAborta 			:= .F.										As Logical
 Local _lProcessa 		:= .F.										As Logical
-Local _lAvaliaWis		:= SuperGetMV( "CMV_PEC024"  ,,.T. )  		As Logical  //Parametro para indicar se avaliara saldo wis DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+Local _lAvaliaWis		:= SuperGetMV( "CMV_PEC024"  ,,.T. )  		As Logical  //Parametro para indicar se avaliara saldo wis DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 
 Local _nPos															As Numeric
 
@@ -765,7 +765,7 @@ Local _oTable														As object
 			_lLibera 	:= .F.
 			
 			//Caso a quantidade WIS e Protheus esteja igual a Zero nao processar
-			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 			//If  (_cAliasPesq)->QT_WIS  == 0 .And. (_cAliasPesq)->QT_PROT  == 0
 			If  If (_lAvaliaWis , (_cAliasPesq)->QT_WIS  == 0 .And. (_cAliasPesq)->QT_PROT  == 0, (_cAliasPesq)->QT_PROT  == 0)
 				_cErro := "divergencia"
@@ -776,7 +776,7 @@ Local _oTable														As object
 				_cMens += "Qtde zerado no WIS e Protheus"			
 				Aadd(_aMsgCAOA, Upper(_cMens) )
 			//No caso do Qtde WIS for maior que o Protheus nao prosseguir 	
-			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 			//ElseIf (_cAliasPesq)->QT_WIS > (_cAliasPesq)->QT_PROT
 			ElseIf _lAvaliaWis .And. (_cAliasPesq)->QT_WIS > (_cAliasPesq)->QT_PROT
 				_cErro := "divergencia"
@@ -790,7 +790,7 @@ Local _oTable														As object
 				_lAborta 		:= .T.
 				Exit	
 			//No caso de a quantidade WIS for maior que a quantidade Protheus deixar Prosseguir 
-			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 			//ElseIf  (_cAliasPesq)->QT_WIS  == 0
 			ElseIf  _lAvaliaWis .And. (_cAliasPesq)->QT_WIS  == 0
 				_cErro := "divergewis"
@@ -813,7 +813,7 @@ Local _oTable														As object
 				AAdd(_aMsgCAOA, _cMens)
 				_lQtdWIS 	:= .T. 
 			//Caso seja maior do que no Protheus devo criar um backorder do processo
-			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 			//ElseIf  (_cAliasPesq)->QT_WIS > 0 .And. (_cAliasPesq)->QT_WIS < (_cAliasPesq)->QT_PROT
 			ElseIf  _lAvaliaWis .And. (_cAliasPesq)->QT_WIS > 0 .And. (_cAliasPesq)->QT_WIS < (_cAliasPesq)->QT_PROT
 				_cErro := "divergewis"
@@ -954,7 +954,7 @@ Return _lRet
 @param _aDiverge
 @type function
 @project	GAP002 | Integração da separação - Informar produto e quantidade da cubagem
-@history 	DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+@history 	DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 @Obs		Necessario fazer este ajuste pois os orçamentos são aglutinados para a geração do picking, podendo existir mais de um orçamento com o mesmo Codigo
 /*/
 Static Function ZPEC11BKOR( _aDiverge )
@@ -978,7 +978,7 @@ Local _nPos 								As Numeric
 Local _nQtde								As Numeric
 
 Local _lZera 								As Logical
-Local _lAvaliaWis	:= SuperGetMV( "CMV_PEC024"  ,,.T. )  As Logical  //Parametro para indicar se avaliara saldo wis DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+Local _lAvaliaWis	:= SuperGetMV( "CMV_PEC024"  ,,.T. )  As Logical  //Parametro para indicar se avaliara saldo wis DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 
 Local _aBakUnico := {}						As Array
 
@@ -1023,14 +1023,14 @@ Begin Sequence
 			_cObs 	:= "Atualizacao de Divergencia Qtde Protheus X WIS , Picking "+_cPicking+" Valor correspondente a diferenca entre as Qtde  no produto, orcamento Principal "+VS1->VS1_NUMORC + CRLF
 			VS3->(DbGoto((_cAliasPesq)->NREGVS3))
 			//necessario retirar a reserva
-			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 			//If _nSaldoWis == 0   .Or. _nSaldoProt == 0
 			If (_lAvaliaWis .And. _nSaldoWis == 0 )  .Or. _nSaldoProt == 0
 				_nQtde 		:= VS3->VS3_QTDITE
 				_lZera 		:= .T.
 				_cObs   	+= "Devido Qtde "+If(_nSaldoWis == 0,"WIS","Prothes")+" igual a zero" + CRLF
 			//Caso o orçamento seja maior que o Wis abater os valores
-			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 			//ElseIf  VS3->VS3_QTDITE > _nSaldoWis
 			ElseIf _lAvaliaWis .And. _nSaldoWis > 0 .And. VS3->VS3_QTDITE > _nSaldoWis
 				_nQtde 		:= _nSaldoWis
@@ -1038,7 +1038,7 @@ Begin Sequence
 				_cMsg   	:= "Item "+AllTrim(VS3->VS3_SEQUEN) +", Qtde Protheus "+AllTrim(STR(VS3->VS3_QTDITE))+" Qtde Restante  "+AllTrim(STR(_nSaldoWis)) + CRLF
 				_cObs   	+= _cMsg
 				Aadd(_aMsgCAOA, _cMsg)
-			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 			//avaliar pelo saldo Produto quando não tiver avaliação WIS 
 			ElseIf !_lAvaliaWis .And. _nSaldoProt > 0 .And. VS3->VS3_QTDITE > _nSaldoProt
 				_nQtde 		:= _nSaldoProt
@@ -1048,7 +1048,7 @@ Begin Sequence
 				Aadd(_aMsgCAOA, _cMsg)
 			//Caso o saldo wis seja menor que o orçamento o mesmo ficara nao mecher somente abater da soma
 	   		//Caso seja o mesmo valor nao fazer movimentação neste caso não sera necessário validar se avalia o WIS DAC - 19/01/2026
-			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 			//ElseIf VS3->VS3_QTDITE <= _nSaldoWis 
 			ElseIf _lAvaliaWis .And. _nSaldoWis > 0 .And. VS3->VS3_QTDITE <= _nSaldoWi 
 				_nQtde 		:= VS3->VS3_QTDITE
@@ -1056,7 +1056,7 @@ Begin Sequence
 				_cMsg		:= "Item "+ AllTrim(VS3->VS3_SEQUEN)+ ", Qtde Protheus "+AllTrim(STR(VS3->VS3_QTDITE))+" Qtde Restante  "+AllTrim(STR(_nSaldoWis)) + CRLF
 				_cObs   	+= _cMsg
 				Aadd(_aMsgCAOA,_cObs)
-			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 			//avaliar pelo saldo Produto quando não tiver avaliação WIS 
 			ElseIf !_lAvaliaWis .And. _nSaldoProt > 0 .And. VS3->VS3_QTDITE <= _nSaldoProt  
 				_nQtde 		:= VS3->VS3_QTDITE
@@ -1083,7 +1083,7 @@ Begin Sequence
 			Endif
 			//Caso ja utilizei as quantidades posso sair
 			//If _nSaldoWis <= 0
-			//DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+			//DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 			If (_lAvaliaWis .And. _nSaldoWis <= 0) .Or. _nSaldoProt <= 0
 				Exit
 			Endif
@@ -1159,7 +1159,7 @@ Return _lRet
 @param _cNumOrc, _cPicking, _lReserva, _aRegVS3
 @type function
 @project	GAP002 | Integração da separação - Informar produto e quantidade da cubagem
-@history 	DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+@history 	DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 @Obs		
 /*/
 Static Function ZPEC11BKRE(_cNumOrc, _cPicking, _lReserva, _aRegVS3)
@@ -1221,7 +1221,7 @@ Return _lRet
 @param _aBackOrder
 @type function
 @project	GAP002 | Integração da separação - Informar produto e quantidade da cubagem
-@history 	DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+@history 	DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 @Obs		
 /*/
 Static Function ZPEC11BKAJ(_aBackOrder)
@@ -1448,7 +1448,7 @@ Funcionalidade Responsavel para enviar e-mail com divergencias ocorridas no proc
 @param 
 @type function
 @project	GAP002 | Integração da separação - Informar produto e quantidade da cubagem
-@history 	DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+@history 	DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 @Obs		
 /*/
 Static Function ZPEC11EMAI(_aMsg, _cPicking, _cAssunto, _cEmail)
@@ -1482,7 +1482,7 @@ Funcionalidade Responsavel para enviar e-mail com divergencias ocorridas no proc
 @param 
 @type function
 @project	GAP002 | Integração da separação - Informar produto e quantidade da cubagem
-@history 	DAC - 19/01/2026 - GAP552 - FATURAMENTO PEÇAS AUTOMATICO
+@history 	DAC - 19/01/2026 - GAP522 - FATURAMENTO PEÇAS AUTOMATICO
 @Obs		
 /*/
 Function U_ZPEC11SEMA(_cCodEnvEmail, _cTipo ,_aMens)
