@@ -171,9 +171,9 @@ User Function ZGFEF005()
 
                                         //--AcCustocenta o "R-" no inicio, se não houver, para realizar a busca do produto na SB1
                                         //--Foi definido que todos os produtos de Barueri serão cadastrados dessa forma
-                                        If SubStr( cCodProd, 1, 2 ) <> "R-"
+                                        /*If SubStr( cCodProd, 1, 2 ) <> "R-"
                                             cCodProd := "R-" + cCodProd  
-                                        EndIf
+                                        EndIf*/
 
                                         If SB1->( MsSeek( FWxFilial("SB1") + cCodProd ) )
 
@@ -247,9 +247,9 @@ User Function ZGFEF005()
 
                                     //--AcCustocenta o "R-" no inicio, se não houver, para realizar a busca do produto na SB1
                                     //--Foi definido que todos os produtos de Barueri serão cadastrados dessa forma
-                                    If SubStr( cCodProd, 1, 2 ) <> "R-"
+                                    /*If SubStr( cCodProd, 1, 2 ) <> "R-"
                                         cCodProd := "R-" + cCodProd  
-                                    EndIf
+                                    EndIf*/
 
                                     If SB1->( MsSeek( FWxFilial("SB1") + cCodProd ) )
 

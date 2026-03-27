@@ -488,7 +488,7 @@ Local _aAtribMultiVlr										As Array
 	For _nPos := 1 To Len(_aAtribPrd)
 		_cCodProd	:= _aAtribPrd[_nPos]
 		//Conforme passado peças tem o R no inicio da codificação
-		If _lPecas
+		/*If _lPecas
 			If SubsTr(_cCodProd,1,2) <> "R-"
 				Loop
 			Endif 
@@ -496,7 +496,7 @@ Local _aAtribMultiVlr										As Array
 			If SubsTr(_cCodProd,1,2) == "R-"
 				Loop
 			Endif 
-		Endif 
+		Endif */
 		AAdd( _aMsg, "* Validando Produto: "+_cCodProd+" NCM: "+_cNcm +" para Atributos" )                                                                                           
 		If Len(_aAtributo) > 0
 			//Avaliar, Gravar Atributos
