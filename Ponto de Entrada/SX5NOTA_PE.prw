@@ -55,7 +55,7 @@ If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
                 If Alltrim(_cChave) == AllTrim(_cSerie03)
                     _lRet  := .T.
                 EndIf
-            ElseIf VS1->VS1_XMARCA $ "CGN"
+            ElseIf VS1->VS1_XMARCA $ "CHA"
                 If Alltrim(_cChave) == AllTrim(_cSerie11)
                     _lRet  := .T.
                 EndIf
