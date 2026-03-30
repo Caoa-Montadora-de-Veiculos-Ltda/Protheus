@@ -119,7 +119,7 @@ Private __cArqTxt   := "\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
 				ElseIf AllTrim((_cAlias)->VS1_XMARCA) =="HYU"
 					_cEmpWis := "1006"
 					_cDepWis := "006"
-				ElseIf AllTrim((_cAlias)->VS1_XMARCA) =="CGN"
+				ElseIf AllTrim((_cAlias)->VS1_XMARCA) =="CHA"
 					_cEmpWis := "1008"
 					_cDepWis := "006"
 				EndIf
