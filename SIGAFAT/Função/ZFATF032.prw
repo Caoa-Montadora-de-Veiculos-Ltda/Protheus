@@ -32,6 +32,7 @@ Local aDetalhes := {}
 Local aLinha    := {}
 Local cData     := "13032026" //StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
 Local lSucesso  := .T.
+Local _cGrpMot	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
 
 Private cArq      := ""
 Private cEmp      := "CAOA" // Definir o código da empresa
@@ -44,6 +45,22 @@ cArq        := cLocalArq + "POSLIMITE_" + cEmp + "_" + cData + ".txt"   // Defin
 oFile := FWFileReader():New(cArq) // Fazer ajuste para que o nome do arquivo mude conforme a data atual e se necessario alterar o código da montadora
 
 Begin Sequence
+
+    If !(FwxFilial("ZB0") $ _cGrpMot) // Verifica se o grupo de motivo é referente a Anápolis
+
+        If !_lJob
+
+            FWAlertWarning("Filial não autorizada para essa rotina","ZFATF032")
+            Break
+        
+        Else
+            
+            U_ZGenConOut("Filial não autorizada para essa rotina","ZFATF032")
+            Break
+
+        EndIf
+
+	EndIf
 
     If File(cArq)
 
@@ -108,8 +125,8 @@ Begin Sequence
 
                 aAdd( aLinha , { "CNPJ_DEALER"          , SubStr(cDetalhes,1,14)                } ) // [n][1][1]
                 aAdd( aLinha , { "DEALER"               , FWNoAccent(SubStr(cDetalhes,15,40))   } ) // [n][1][2]
-                aAdd( aLinha , { "TIPO_PRODUTO"         , Val(SubStr(cDetalhes,55,1))           } ) // [n][1][3]
-                aAdd( aLinha , { "TIPO_LIMITE"          , Val(SubStr(cDetalhes,56,1))           } ) // [n][1][4]
+                aAdd( aLinha , { "TIPO_PRODUTO"         , SubStr(cDetalhes,55,1)           } ) // [n][1][3]
+                aAdd( aLinha , { "TIPO_LIMITE"          , SubStr(cDetalhes,56,1)           } ) // [n][1][4]
                 aAdd( aLinha , { "DATA_INICIO"          , STOD(SubStr(cDetalhes,61,4) + SubStr(cDetalhes,59,2) + SubStr(cDetalhes,57,2))                } ) // [n][1][5]
                 aAdd( aLinha , { "DATA_VENC"            , STOD(SubStr(cDetalhes,69,4) + SubStr(cDetalhes,67,2) + SubStr(cDetalhes,65,2))                } ) // [n][1][6]
                 aAdd( aLinha , { "LIMITE_TOTAL"         , Val(SubStr(cDetalhes,73,12)) / (10 ^ 2)   } ) // [n][1][7]
@@ -225,11 +242,11 @@ For n := 1 To Len(aDetalhes)
     DBSelectArea("ZB0")
     ZB0->(DbSetOrder(1))
 
-    If DBSeek( FWxFilial("ZB0") + cCgcDealer ) // Busca o registro do dealer pelo CNPJ
+    If DBSeek( FWxFilial("ZB0") + SubStr(cCgcDealer,1,8) ) // Busca o registro do dealer pelo Grupo Economico
 
         RecLock( "ZB0" , .F. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
 
-		ZB0->ZB0_TPPROD := aDetalhes[n][3][2] // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
+		ZB0->ZB0_TPPRD  := aDetalhes[n][3][2] // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
 		ZB0->ZB0_TPLIMI := aDetalhes[n][4][2] // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
 		ZB0->ZB0_DTLIMI := aDetalhes[n][5][2] // Data de início do limite
 		ZB0->ZB0_DTVENC := aDetalhes[n][6][2] // Data de vencimento do limite
@@ -249,18 +266,18 @@ For n := 1 To Len(aDetalhes)
 
             RecLock( "ZB0" , .T. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
 
-            ZB0->ZB0_FILIAL := FWxFilial("ZB0")     // Filial
-            ZB0->ZB0_GRPMON := cCgcDealer           // CNPJ do Cliente
-            ZB0->ZB0_CODCLI := SA1->A1_COD  // Código do cliente na tabela de clientes
-            ZB0->ZB0_NOMCLI := SA1->A1_NOME // Razão social do cliente
-            ZB0->ZB0_TPPROD := aDetalhes[n][3][2]   // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
-            ZB0->ZB0_TPLIMI := aDetalhes[n][4][2]   // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
-            ZB0->ZB0_MONTAD := cEmp                 // Codigo Montadora no SAFRA 
-            ZB0->ZB0_DTLIMI := aDetalhes[n][5][2]   // Data de início do limite
-            ZB0->ZB0_DTVENC := aDetalhes[n][6][2]   // Data de vencimento do limite
-            ZB0->ZB0_LIMITE := aDetalhes[n][7][2]   // Limite total
-            ZB0->ZB0_FATURA := aDetalhes[n][8][2]   // Limite utilizado
-            ZB0->ZB0_SALDO  := aDetalhes[n][9][2]   // Limite disponível
+            ZB0->ZB0_FILIAL := FWxFilial("ZB0")         // Filial
+            ZB0->ZB0_GRPMON := SubStr(cCgcDealer,1,8)   // Grupo Economico do Cliente
+            ZB0->ZB0_CODCLI := SA1->A1_COD              // Código do cliente na tabela de clientes
+            ZB0->ZB0_NOMCLI := SA1->A1_NOME             // Razão social do cliente
+            ZB0->ZB0_TPPRD  := aDetalhes[n][3][2]       // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
+            ZB0->ZB0_TPLIMI := aDetalhes[n][4][2]       // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
+            ZB0->ZB0_MONTAD := cEmp                     // Codigo Montadora no SAFRA 
+            ZB0->ZB0_DTLIMI := aDetalhes[n][5][2]       // Data de início do limite
+            ZB0->ZB0_DTVENC := aDetalhes[n][6][2]       // Data de vencimento do limite
+            ZB0->ZB0_LIMITE := aDetalhes[n][7][2]       // Limite total
+            ZB0->ZB0_FATURA := aDetalhes[n][8][2]       // Limite utilizado
+            ZB0->ZB0_SALDO  := aDetalhes[n][9][2]       // Limite disponível
             
             ZB0->(MsUnlock())
 

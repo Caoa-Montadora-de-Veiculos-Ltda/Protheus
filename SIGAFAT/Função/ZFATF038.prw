@@ -39,16 +39,10 @@ Static _cCheckXML	:= "N"*/
 Static _dDataIni	:= CtoD(Space(08))
 Static _dDataFim 	:= Date()
 Static _nTamArqCSV	:= 100
-Static _cNotaDe	 	:= Space(Len(SF2->F2_DOC))
-Static _cNotaAte 	:= Space(Len(SF2->F2_DOC))
-Static _cCodCli  	:= Space(Len(SF2->F2_CLIENTE))
-Static _cLojaCli 	:= Space(Len(SF2->F2_LOJA))
-Static _cCNPJCli 	:= Space(Len(SA1->A1_CGC))
-Static _cArqCSV		:= Space(_nTamArqCSV)
-
-Static _cEmailEsp	:= Space(200)
-Static _aMsgPrcEmail:= {}
-Static _aCboValor   := {"S=Sim","N=Não"}
+Static _cNotaDe	 	:= Space(TamSx3("F2_DOC")[1]) //Space(Len(SF2->F2_DOC)) //Space(TamSx3("F2_DOC")[1]) 
+Static _cNotaAte 	:= Space(TamSx3("F2_DOC")[1]) //Space(Len(SF2->F2_DOC)) //Space(TamSx3("F2_DOC")[1]) 
+Static _cCodCli  	:= Space(TamSx3("F2_CLIENTE")[1]) //Space(Len(SF2->F2_CLIENTE)) //Space(TamSx3("F2_CLIENTE")[1]) 
+Static _cCNPJCli 	:= Space(TamSx3("A1_CGC")[1]) //Space(Len(SA1->A1_CGC)) //Space(TamSx3("A1_CGC")[1]) 
 
 /*/{Protheus.doc} ZFATF038
     Monitor de Notas Fiscais - Projeto Floor Plan - CAOA
@@ -90,7 +84,7 @@ Begin Sequence
 	oBrowse:SetWalkThru(.F.)
     oBrowse:ForceQuitButton()    
  
-	oBrowse:AddButton("Enviar SAFRA"  	, { || FwMsgRun(,{ | _oSay | SelNotas( /*@_oSay*/ ) } , "Processando Curva ABC", "Aguarde...")  },,,, .F., 2 )  
+	oBrowse:AddButton("Enviar SAFRA"  	, { || FwMsgRun(,{ | _oSay | U_SelNotas() } , "Processando Curva ABC", "Aguarde...")  },,,, .F., 2 )  
 
 	oBrowse:Refresh(.T.)
     oBrowse:Activate()
@@ -101,7 +95,7 @@ Return
 
 /*/{Protheus.doc} SelNotas
 	Busca NFs a serem selecionadas
-	@type  Static Function
+	@type  User Function
 	@author Victor Gisoldi Matos
 	@since 24/03/2026
 	@version version
@@ -111,7 +105,7 @@ Return
 	(examples)
 	@see (links_or_references)
 /*/
-Static Function SelNotas()
+User Function SelNotas(cCodCli)
 
 Local _cIdCab
 Local _cIdGrid
@@ -127,12 +121,7 @@ Local _aColumns
 Local _aCampos
 Local cFiltro		:= ""
 
-//_lCheckCli	:= .F.
-//_lCheckTra 	:= .F.
-//_lCheckAll	:= .F.
-//_lCheckPDF	:= .F.
-//_lCheckXML	:= .F.
-//_lTodos     := .F.
+Default cCodCli := ""
 
 DbSelectArea("SF2")
 
@@ -181,8 +170,6 @@ _nCol   := _aObjSize[1,2] + 10
 _nLinha += 20
 @ _nLinha	, _nCol+1 	SAY   OemToAnsi("Cod. Cliente") SIZE 038,007 	OF _oPanelUp PIXEL
 @ _nLinha+6 , _nCol+1	MSGET _cCodCli SIZE 050,007	OF _oPanelUp  	F3 'SA1'	PIXEL WHEN .T. VALID ValidCli(_cCodCli)
-//@ _nLinha	, _nCol+80 	SAY   OemToAnsi("Loja Cliente") SIZE 038,007 	OF _oPanelUp PIXEL
-//@ _nLinha+6 , _nCol+80	MSGET _cLojaCli SIZE 050,007	OF _oPanelUp  				PIXEL WHEN .T. VALID ValidCli(_cCodCli, _cLojaCli)
 @ _nLinha	, _nCol+80 SAY   OemToAnsi("Grupo Economico") SIZE 038,007 	OF _oPanelUp PIXEL
 @ _nLinha+6 , _nCol+80	MSGET _cCNPJCli SIZE 050,007	OF _oPanelUp F3 'SA1CGC'	PIXEL WHEN .T. VALID ValidCli(/*_cCodCli*/, _cCNPJCli)
 
@@ -206,9 +193,14 @@ _oMark:SetAlias( "SF2" )
 _oMark:SetFields(_aColumns)
 _oMark:SetFontBrowse(_oFnt10) 
 _oMark:SetDescription("Selecionar Notas ")  
+
 // Filtra somente notas autorizadas na SEFAZ
-cFiltro  +=  " 	F2_FILIAL = '"+xFilial('SF2')+"' AND F2_FIMP = 'S' "
+cFiltro  +=  " F2_FILIAL = '"+xFilial('SF2')+"' AND F2_FIMP = 'S' "
+If !Empty(cCodCli)
+	cFiltro += " AND F2_CLIENTE = '" + cCodCli + "' "
+EndIf
 _oMark:SetFilterDefault("@"+cFiltro)
+
 //Indica o container onde sera criado o browse
 _oMark:SetOwner(_oPanelDown)
 //Indicador do campo que sofrerá o checklist
@@ -276,12 +268,6 @@ Endif
 If !Empty(_cCodCli) .And. Empty(_cCNPJCli)
 
 	_cFiltro  +=  "	AND F2_CLIENTE = '" + _cCodCli + "' "+ CRLF 
-
-	If !Empty(_cLojaCli)
-
-		_cFiltro  +=  "	AND F2_LOJA = '" + _cLojaCli + "' "+ CRLF 
-
-	Endif 
 
 Endif
 
