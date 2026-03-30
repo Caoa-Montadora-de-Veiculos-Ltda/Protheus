@@ -827,7 +827,12 @@ Static Function GeraTXT(cMsgFinal,oSay)
 	Private _nLimite := 5000
 	Private LDebug 	 := .F.
 
-	nHandle := FCREATE(cLocDest+cFileOut)
+	If cTab == "SAFX108" .Or. cTab == "SAFX109"
+		cFileOut := Lower(cFileOut)
+		nHandle := FCREATE("/system/"+cFileOut)
+	Else
+		nHandle := FCREATE(cLocDest+cFileOut)
+	Endif
 	n2Handle:= nHandle//FCREATE(cLocDest+"T"+cFileOut)
 	
 	If nHandle == -1 //.or. n2Handle == -1
@@ -839,8 +844,14 @@ Static Function GeraTXT(cMsgFinal,oSay)
 	//Ajustar o tamanho para seek
 
 	lGerou  := IIf( cTab == "SAFX108" .Or. cTab == "SAFX109", .T., SalvaTXT(aCab,aItens)  )
-
+	
 	FClose(nHandle)
+
+	//Gravar Arquivo para Local 
+	If cTab == "SAFX108" .Or. cTab == "SAFX109"
+		CpyS2T("/system/"+cFileOut, cLocDest)
+	Endif
+
 	IF lGerou .or. l2Gerou 
 
 		If !Empty(cMsgOK) .And. ( cTab == "SAFX108" .Or. cTab == "SAFX109")
@@ -1099,6 +1110,7 @@ Montagem do arquivo
 Static Function ExecQuery(cTab,aCab,aItens,oSay)
 
 	Private cQ := ""
+	Private cQuery := ""
 	Private nCnt     := 0
 	Private nBaseIcm := 0
 	Private nVlrIcms := 0 
@@ -4171,17 +4183,17 @@ Static Function fSAFX52()
 
 	cQ := CRLF + " SELECT SB9.R_E_C_N_O_ SB9_RECNO, SB1.R_E_C_N_O_ SB1_RECNO "
 	cQ += CRLF + " FROM " + RetSqlName("SB9") + " SB9 "
-	
 	cQ += CRLF + " 	INNER JOIN " + RetSqlName("SB1") + " SB1 "
-	cQ += CRLF + " 		ON  SB1.D_E_L_E_T_ = ' ' "
-//	cQ += CRLF + " 		AND SUBSTR(SB1.B1_FILIAL,1,6) = SUBSTR(SB9.B9_FILIAL,1,6) "
-	cQ += CRLF + " 		AND SB1.B1_COD   = SB9.B9_COD "
-	cQ += CRLF + " 		AND SB1.B1_TIPO <> 'SV' "
-	
+	cQ += CRLF + " 		ON  SB1.B1_TIPO   <> 'SV' "
+	cQ += CRLF + " 		AND SUBSTR(SB1.B1_FILIAL,1,6) = SUBSTR(SB9.B9_FILIAL,1,6) "
+	cQ += CRLF + " 		AND SB1.B1_COD     = SB9.B9_COD "
+	cQ += CRLF + " 		AND SB1.D_E_L_E_T_ = ' ' "
 	cQ += CRLF + " 	WHERE   SB9.D_E_L_E_T_ = ' ' "
-//	cQ += CRLF + " 		AND SB9.B9_FILIAL BETWEEN '" + cFilDe         + "' AND '" + cFilAte        + "' "
-	cQ += CRLF + " 		AND SB9.B9_DATA   BETWEEN '" + dTos(dDataIni) + "' AND '" + dTos(dDataFim) + "' "
-	cQ += CRLF + " 		AND SB9.B9_QINI > 0 "
+	cQ += CRLF + " 	    AND SB9.B9_FILIAL >= '" + cFilDe + "' "     
+	cQ += CRLF + "      AND SB9.B9_FILIAL <= '" + cFilAte + "' "
+	cQ += CRLF + " 		AND SB9.B9_DATA   >= '" + dTos(dDataIni) + "' "
+	cQ += CRLF + " 		AND SB9.B9_DATA   <= '" + dTos(dDataFim) + "' "
+	cQ += CRLF + " 		AND SB9.B9_QINI   > 0 "
 	cQ += CRLF + " 	ORDER BY SB9.B9_FILIAL,SB9.B9_COD "
 
 	If lDebug
@@ -4410,49 +4422,125 @@ Descricao / Objetivo:   Ordem de Produção
 
 Static Function fSAFX108(oSay)
 	
-	Local _n1 := 1 
-
- 	cQ :=        "SELECT * 
-	cQ += CRLF + "  FROM ( SELECT SC2.C2_FILIAL, SC2.C2_NUM, SC2.C2_ITEM, SC2.C2_SEQUEN, SC2.C2_EMISSAO, SC2.C2_PRODUTO, SC2.C2_QUANT, SC2.C2_QUJE, 
-	cQ += CRLF + "                SD3.D3_FILIAL, SD3.D3_COD, SD3.D3_TIPO, SD3.D3_UM, SD3.D3_CF, SD3.D3_OP,
-	cQ += CRLF + "                SUM(SD3.D3_QUANT ) D3_QUANT,         
-	cQ += CRLF + "                SUM(SD3.D3_CUSTO1) D3_CUSTO1, 
-	cQ += CRLF + "                (SELECT nvl(SUM(SD3T.D3_CUSTO1),0) * 100 AS  D3_CUSTO1   "
-	cQ += CRLF + "                   FROM " + RetSqlName( "SD3" ) + " SD3T   "
-	cQ += CRLF + "                  WHERE SD3T.D_E_L_E_T_ = ' '   "
-	cQ += CRLF + "                    AND SD3T.D3_FILIAL  = SC2.C2_FILIAL   "
-	cQ += CRLF + "                    AND SD3T.D3_OP      = SC2.C2_NUM||SC2.C2_ITEM||SC2.C2_SEQUEN  "
-	cQ += CRLF + "                    AND SD3T.D3_OP      <> ' '  "
-	cQ += CRLF + "                    AND SD3T.D3_CF     NOT IN  ('PR0','PR1' )  "
-	cQ += CRLF + "                    AND SD3T.D3_ESTORNO <> 'S' ) as D3_CUSTOT "
-
-	cQ += CRLF + "           FROM " + RetSqlName("SD3") + " SD3, " + RetSqlName( "SC2" ) + " SC2"
-	cQ += CRLF + "          WHERE SD3.D3_FILIAL   BETWEEN '" + cFilDe + "' AND '" + cFilAte + "' "      
-	cQ += CRLF + "            AND SD3.D3_ESTORNO  <> 'S'                           
-	cQ += CRLF + "            AND SD3.D3_EMISSAO  BETWEEN '" + dTos( dDataIni ) + "' AND '" + dTos( dDataFim ) + "' " 
-	cQ += CRLF + "            AND ((SD3.D3_CF     IN ('PR0','PR1' )      AND SD3.D3_TIPO IN  ('PA')) 
-	cQ += CRLF + "             OR  (SD3.D3_CF     IN ('PR0','PR1','RE1') AND SD3.D3_TIPO IN  ('PI')) )
-	cQ += CRLF + "            AND SD3.D_E_L_E_T_  = ' '           
-//	cQ += CRLF + "            AND SD3.D3_OP       IN ('55495301015') "//,'593033010001')
-	cQ += CRLF + "            AND SC2.C2_FILIAL   = SD3.D3_FILIAL      
-	cQ += CRLF + "            AND SC2.C2_NUM||SC2.C2_ITEM||SC2.C2_SEQUEN = SD3.D3_OP                            
-	cQ += CRLF + "            AND SC2.D_E_L_E_T_  = ' '          
-
-	cQ += CRLF + "          GROUP BY SC2.C2_FILIAL, SC2.C2_NUM, SC2.C2_ITEM, SC2.C2_SEQUEN, SC2.C2_EMISSAO, SC2.C2_PRODUTO, SC2.C2_QUANT, SC2.C2_QUJE,
-	cQ += CRLF + "                   SD3.D3_FILIAL, SD3.D3_COD, SD3.D3_TIPO, SD3.D3_UM, SD3.D3_CF, SD3.D3_OP
-	cQ += CRLF + "       ) TRB  
-
-	cQ += CRLF + " OUTER APPLY ( SELECT MIN(SD3A.D3_EMISSAO) C2_DATPRI, MAX(SD3A.D3_EMISSAO) C2_DATPRF
-	cQ += CRLF + "                FROM " + RetSqlName("SD3") + " SD3A
-	cQ += CRLF + "               WHERE SD3A.D3_FILIAL   = TRB.D3_FILIAL
-	cQ += CRLF + "                 AND SD3A.D3_OP       = TRB.D3_OP                  
-	cQ += CRLF + "                 AND SD3A.D3_COD      = TRB.D3_COD   
-	cQ += CRLF + "                 AND SD3A.D3_EMISSAO <= '" + dTos( dDataFim ) + "' " 
-	cQ += CRLF + "                 AND SD3A.D3_ESTORNO <> 'S'
-	cQ += CRLF + "                 AND SD3A.D_E_L_E_T_  = ' '               
-	cQ += CRLF + "             ) SC2A
-	cQ += CRLF + "  ORDER BY C2_FILIAL, C2_NUM, C2_ITEM, C2_SEQUEN
+	Local cFil         := ""
+	Local cIdx         := ""
+	Local cBuffer      := ""
+	Local cItem	       := ""
+	Local _n1          := 1 
+	Local _nLin        := 0
+	Local nD3CUSTO1    := 0
+	Local nQueryRet    := 0
+	Local nRegAtual    := 0	
+	Local nBufferLimit := 100000
 	
+	//VERIFICA SE O INDICE EXISTE PARA MELHORAR O DESEMPENHO DA CONSULTA
+	cQ := "SELECT NVL(INDEX_NAME,'') AS IDXOK "
+	cQ += "FROM USER_INDEXES "
+	cQ += "WHERE "
+	cQ += "TABLE_NAME = '"+RetSqlName("SD3")+"' "
+	cQ += "AND INDEX_NAME = 'IDX_SD3_SAFX108' "
+	cIdx:= MPSysExecScalar(cQ,"IDXOK")
+
+	If Alltrim(cIdx) == ""
+		cQ := "CREATE INDEX IDX_SD3_SAFX108 ON "+RetSqlName("SD3")+" (D3_FILIAL, D3_EMISSAO, D3_CF, D3_ESTORNO, D3_OP, D3_ORDEM, D3_TIPO, D_E_L_E_T_) "
+		nQueryRet := TcSQLExec(cQ)
+	 
+		If nQueryRet < 0
+			msgstop("ERRO NA QUERY: " + chr(10) + TCSQLError())
+			lErro := .T.
+		Endif
+	Endif
+
+
+	//REMOVE A VIEW SE JA EXISTIR
+	cQ := " DROP VIEW VI_SAFX108 "
+    TcSQLExec( cQ )
+
+	//CRIA A VIEW PARA MELHORAR O DESEMPENHO
+	cQ := "CREATE VIEW VI_SAFX108 AS "
+    cQ += CRLF + " 	SELECT  "    
+	cQ += CRLF + " 		D3_FILIAL, "     
+	cQ += CRLF + " 		D3_COD,    "  
+	cQ += CRLF + " 		D3_TIPO,   "   
+	cQ += CRLF + " 		D3_UM,     " 
+	cQ += CRLF + " 		D3_CF,     " 
+	cQ += CRLF + " 		D3_OP,     " 
+	cQ += CRLF + " 		D3_EMISSAO,"      
+	cQ += CRLF + " 		D3_QUANT,  "    
+	cQ += CRLF + " 		D3_CUSTO1, "     
+	cQ += CRLF + " 		D3_NUMSEQ, "     
+	cQ += CRLF + " 		D3_SEQCALC,"      
+	cQ += CRLF + " 		SUBSTR(D3_OP,1,6) AS C2_NUM,"      
+	cQ += CRLF + " 		SUBSTR(D3_OP,7,2) AS C2_ITEM,"      
+	cQ += CRLF + " 		SUBSTR(D3_OP,9,3) AS C2_SEQUEN"      
+	cQ += CRLF + " 	FROM " + RetSqlName("SD3") + "      
+	cQ += CRLF + " 	WHERE D3_FILIAL >= '" + cFilDe + "' "     
+	cQ += CRLF + "  AND D3_FILIAL   <= '" + cFilAte + "' "
+	cQ += CRLF + " 	AND D3_EMISSAO  >= '" + dTos( dDataIni ) + "'  "    
+	cQ += CRLF + " 	AND D3_EMISSAO  <= '" + dTos( dDataFim ) + "' "
+	cQ += CRLF + " 	AND D3_CF       = 'PR0' "     
+	cQ += CRLF + " 	AND D3_ESTORNO  <> 'S' "  
+	cQ += CRLF + " 	AND D3_OP       <> ' ' "  
+	cQ += CRLF + "  AND D3_ORDEM    = ' ' "
+	cQ += CRLF + "  AND D3_TIPO <> ' ' "
+	cQ += CRLF + " 	AND D_E_L_E_T_  = ' ' "
+	TcSqlExec(cQ)
+	
+	//executa a query principal
+	cQ :=        "SELECT "
+	cQ += CRLF + "	SD3.D3_FILIAL, "
+    cQ += CRLF + "	SD3.D3_COD, "
+    cQ += CRLF + "	SD3.D3_TIPO, "
+    cQ += CRLF + "	SD3.D3_UM, "
+    cQ += CRLF + "	SD3.D3_CF, "
+    cQ += CRLF + "	SD3.D3_OP, "
+    cQ += CRLF + "	SD3.D3_EMISSAO, "
+    cQ += CRLF + "	SC2.C2_PRODUTO, "
+    cQ += CRLF + "	SUM(SD3.D3_QUANT)  AS D3_QUANT, "
+    cQ += CRLF + "	SUM(SD3.D3_CUSTO1) AS D3_CUSTO, "
+    cQ += CRLF + "	SUM(SD3.D3_CUSTO1) / NULLIF(SUM(SD3.D3_QUANT),0) AS D3_CUSTO1, "
+    cQ += CRLF + "	SD3.D3_NUMSEQ, 
+    cQ += CRLF + "	SD3.D3_SEQCALC, "
+	cQ += CRLF + "	SD3.C2_NUM,    "
+    cQ += CRLF + "	SD3.C2_ITEM,   "
+    cQ += CRLF + "	SD3.C2_SEQUEN, "
+	cQ += CRLF + "  SC2.C2_EMISSAO, "
+	cQ += CRLF + "  SC2.C2_QUANT, "
+	cQ += CRLF + "  SC2.C2_QUJE, "
+	cQ += CRLF + "  SC2.C2_DATPRI, "
+	cQ += CRLF + "  SC2.C2_DATPRF, "
+	cQ += CRLF + "  0 as D3_CUSTOT "
+	cQ += CRLF + "	FROM VI_SAFX108 SD3 INNER JOIN " + RetSqlName("SC2") + " SC2 "
+	cQ += CRLF + "	  ON "
+	cQ += CRLF + "	     SC2.C2_FILIAL  = SD3.D3_FILIAL "
+	cQ += CRLF + "	 AND SC2.C2_NUM     = SD3.C2_NUM "
+	cQ += CRLF + "	 AND SC2.C2_ITEM    = SD3.C2_ITEM "
+	cQ += CRLF + "	 AND SC2.C2_SEQUEN  = SD3.C2_SEQUEN "
+	cQ += CRLF + "	 AND SC2.D_E_L_E_T_ = ' ' "
+	cQ += CRLF + "	GROUP BY "
+	cQ += CRLF + "		SD3.D3_FILIAL, "
+    cQ += CRLF + "		SD3.D3_COD, "
+    cQ += CRLF + "		SD3.D3_TIPO, "
+    cQ += CRLF + "		SD3.D3_UM, "
+    cQ += CRLF + "		SD3.D3_CF, "
+    cQ += CRLF + "		SD3.D3_OP, "
+    cQ += CRLF + "		SD3.D3_EMISSAO, "
+    cQ += CRLF + "		SC2.C2_PRODUTO, "
+    cQ += CRLF + "		SD3.D3_NUMSEQ, 
+    cQ += CRLF + "		SD3.D3_SEQCALC, "
+	cQ += CRLF + "		SD3.C2_NUM,    "
+    cQ += CRLF + "		SD3.C2_ITEM,   "
+    cQ += CRLF + "		SD3.C2_SEQUEN, "
+	cQ += CRLF + "      SC2.C2_EMISSAO, "
+	cQ += CRLF + "      SC2.C2_QUANT, "
+	cQ += CRLF + "      SC2.C2_QUJE, "
+	cQ += CRLF + "      SC2.C2_DATPRI, "
+	cQ += CRLF + "      SC2.C2_DATPRF "
+	cQ += CRLF + "	ORDER BY "
+	cQ += CRLF + "	    SD3.D3_FILIAL, "
+	cQ += CRLF + "	    SD3.D3_OP, "
+	cQ += CRLF + "	    SD3.D3_COD "
+
 	oSay:SetText("Buscando dados...")
 	ProcessMessage() 
 
@@ -4496,8 +4584,8 @@ Static Function fSAFX108(oSay)
 		FWrite(n2Handle, cCabec + CRLF)
 
 		While (cAliasTrb)->(!Eof())
-
-			oSay:SetText( "Processando Registros..."+cValToChar(++nRegAtual)+" de "+cValToChar(nRegTotal) )
+			_nLin++
+			oSay:SetText( "Processando Registros..."+cValToChar(++nRegAtual) +" de "+cValToChar(nRegTotal) )
 			ProcessMessage()
 
 			lContinua := .T.
@@ -4513,60 +4601,96 @@ Static Function fSAFX108(oSay)
 				
 				MS06GrvLog(cErro)
 			Endif	
-
+		
 			If lContinua	
-				MontaItens(aCab,@aItens, (cAliasTrb)->C2_FILIAL)
+			
+				If cFil <> (cAliasTrb)->D3_FILIAL	
+					MontaItens(aCab,@aItens, (cAliasTrb)->D3_FILIAL)
+					
+					cFil := (cAliasTrb)->D3_FILIAL
+
+					nPosCodemp  :=PosCabArray(aItens,"COD_EMPRESA")
+					nPosCodEstab:=PosCabArray(aItens,"COD_ESTAB")
+					nPosPerRef  :=PosCabArray(aItens,"PERIODO_REF")
+					nPosCodop   :=PosCabArray(aItens,"COD_OP")
+					nPosIndOp   :=PosCabArray(aItens,"IND_PRODUTO_OP")
+					nPosCodpOp  :=PosCabArray(aItens,"COD_PRODUTO_OP")
+					nPosDtini   :=PosCabArray(aItens,"DT_INI_OP")
+					nPosDtfim   :=PosCabArray(aItens,"DT_FIM_OP")
+					nPosCodunid :=PosCabArray(aItens,"COD_UND_PADRAO")
+					nPosQtdprod :=PosCabArray(aItens,"QTD_PRODUZIDO")
+					nPosIndCust :=PosCabArray(aItens,"IND_APUR_CUSTO")
+					nPosVlrtot  :=PosCabArray(aItens,"VLR_TOT_CUSTO")
+					nPosQtdtra  :=PosCabArray(aItens,"QTD_TRANSF")
+					nPosVlrTran :=PosCabArray(aItens,"VLR_TRANSF")
+					nPosIndtpOr :=PosCabArray(aItens,"IND_TP_ORDEM")
+					nPosQtdOri  :=PosCabArray(aItens,"QTD_ORIGEM")
+				
+				Endif
 							
 				// comeca gravar campos do layout
-				nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-				aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS", (cAliasTrb)->C2_FILIAL),3))
-				nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-				aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS", (cAliasTrb)->C2_FILIAL))
-				nPosCmpCab:=PosCabArray(aItens,"PERIODO_REF")
-				aItens[Len(aItens)][nPosCmpCab][2] := Substr( (cAliasTrb)->C2_EMISSAO , 5 , 2 ) + Substr( (cAliasTrb)->C2_EMISSAO , 1 , 4 )
-				nPosCmpCab:=PosCabArray(aItens,"COD_OP")
-				aItens[Len(aItens)][nPosCmpCab][2] := Alltrim( (cAliasTrb)->C2_NUM ) + Alltrim( (cAliasTrb)->C2_ITEM ) + Alltrim( (cAliasTrb)->C2_SEQUEN )
-				nPosCmpCab:=PosCabArray(aItens,"IND_PRODUTO_OP")
-				aItens[Len(aItens)][nPosCmpCab][2] := IND_PRODUTO("SB1")
-				nPosCmpCab:=PosCabArray(aItens,"COD_PRODUTO_OP")
-				aItens[Len(aItens)][nPosCmpCab][2] := Eval(bCmpZerado,"(cAliasTrb)->D3_COD")  //"(cAliasTrb)->C2_PRODUTO")
-				nPosCmpCab:=PosCabArray(aItens,"DT_INI_OP")
-				aItens[Len(aItens)][nPosCmpCab][2] :=  (cAliasTrb)->C2_DATPRI
-				nPosCmpCab:=PosCabArray(aItens,"DT_FIM_OP")
-				aItens[Len(aItens)][nPosCmpCab][2] :=  (cAliasTrb)->C2_DATPRF
-				nPosCmpCab:=PosCabArray(aItens,"COD_UND_PADRAO")
-				aItens[Len(aItens)][nPosCmpCab][2] := Eval(bCmpZerado,"SB1->B1_UM")
-				nPosCmpCab:=PosCabArray(aItens,"QTD_PRODUZIDO")
-				aItens[Len(aItens)][nPosCmpCab][2] := Eval(bCmpZerado,"(cAliasTrb)->D3_QUANT" )//Eval(bCmpZerado,"(cAliasTrb)->C2_QUANT")
-				nPosCmpCab:=PosCabArray(aItens,"IND_APUR_CUSTO")
-				aItens[Len(aItens)][nPosCmpCab][2] := "N"
-				nPosCmpCab:=PosCabArray(aItens,"VLR_TOT_CUSTO")
-				aItens[Len(aItens)][nPosCmpCab][2] := (cAliasTrb)->D3_CUSTO1*100 //VlrSD3(SD3->D3_FILIAL,SD3->D3_COD,SD3->D3_OP,"D3_CUSTO1")
-				nPosCmpCab:=PosCabArray(aItens,"QTD_TRANSF")
-				aItens[Len(aItens)][nPosCmpCab][2] := Eval(bCmpZerado,"(cAliasTrb)->D3_QUANT" )
-				nPosCmpCab:=PosCabArray(aItens,"VLR_TRANSF")
-				aItens[Len(aItens)][nPosCmpCab][2] :=  (cAliasTrb)->D3_CUSTOT*100 //VlrSD3(SD3->D3_FILIAL,SD3->D3_COD,SD3->D3_OP,"D3_CUSTO1")
-				nPosCmpCab:=PosCabArray(aItens,"IND_TP_ORDEM")
-				aItens[Len(aItens)][nPosCmpCab][2] := "1"
-				nPosCmpCab:=PosCabArray(aItens,"QTD_ORIGEM")
-				aItens[Len(aItens)][nPosCmpCab][2] := Eval(bCmpZerado,"(cAliasTrb)->C2_QUANT")
+				aItens[Len(aItens)][nPosCodemp][2]   := Alltrim(Padr(SZPMSaf("ZP_EMPMS", (cAliasTrb)->D3_FILIAL),3)) 
+				aItens[Len(aItens)][nPosCodEstab][2] := Alltrim(SZPMSaf("ZP_ESTMS", (cAliasTrb)->D3_FILIAL))
+				aItens[Len(aItens)][nPosPerRef][2]   := Substr( (cAliasTrb)->C2_EMISSAO , 5 , 2 ) + Substr( (cAliasTrb)->C2_EMISSAO , 1 , 4 )
+				aItens[Len(aItens)][nPosCodop][2]    := Alltrim( (cAliasTrb)->C2_NUM ) + Alltrim( (cAliasTrb)->C2_ITEM ) + Alltrim( (cAliasTrb)->C2_SEQUEN )
+				aItens[Len(aItens)][nPosIndOp][2]    := IND_PRODUTO("SB1")
+				
+				//nPosCmpCab:=PosCabArray(aItens,"COD_PRODUTO_OP")
+				aItens[Len(aItens)][nPosCodpOp][2]   := Iif(Empty((cAliasTrb)->D3_COD),'@', (cAliasTrb)->D3_COD)
+			
+				aItens[Len(aItens)][nPosDtini][2]    :=  (cAliasTrb)->C2_DATPRI
+				aItens[Len(aItens)][nPosDtfim][2]    :=  (cAliasTrb)->C2_DATPRF
+				aItens[Len(aItens)][nPosCodunid][2]  := SB1->B1_UM
+				aItens[Len(aItens)][nPosQtdprod][2]  := StrTran( AllTrim( Str((cAliasTrb)->D3_QUANT,30,6) ),'.','')
+				aItens[Len(aItens)][nPosIndCust][2]  := "N" 
+				aItens[Len(aItens)][nPosVlrtot][2]   := ROUND((cAliasTrb)->D3_CUSTO1,2)*100 
+				aItens[Len(aItens)][nPosQtdtra][2]   := StrTran( AllTrim( Str((cAliasTrb)->D3_QUANT,30,6) ),'.','')
+
+				cQuery := "SELECT nvl(SUM(SD3T.D3_CUSTO1),0) * 100 AS  D3_CUSTO1   FROM " + RetSqlName( "SD3" ) + " SD3T   "
+				cQuery += "WHERE SD3T.D_E_L_E_T_ = ' '   AND SD3T.D3_FILIAL  = '"+(cAliasTrb)->D3_FILIAL+"' "
+				cQuery += "AND SD3T.D3_OP = '"+(cAliasTrb)->D3_OP+"' AND  SD3T.D3_OP  <> ' '  AND SD3T.D3_ESTORNO <> 'S' "				
+				nD3CUSTO1:= MPSysExecScalar(cQuery,"D3_CUSTO1")
+
+				aItens[Len(aItens)][nPosVlrTran][2]  :=  ROUND(nD3CUSTO1,2)*100
+				aItens[Len(aItens)][nPosIndtpOr][2]  := "1" 
+				aItens[Len(aItens)][nPosQtdOri][2]   := (cAliasTrb)->C2_QUANT
 			Endif	
 			
 			(cAliasTrb)->(dbSkip())
 
 			cItem   := ""
-			aLinha := aItens[Len(aItens)]
+			aLinha  := aItens[Len(aItens)]
+
 			For _n1 := 1 to Len(aLinha)-1
-				cItem += Iif( Valtype(aLinha[_n1][2]) == "N", cValToChar(aLinha[_n1][2]), aLinha[_n1][2]) + Chr(9)
-				
+ 				If Valtype(aLinha[_n1][2]) == "N"
+					If _n1 == 11
+						nTam := Len(cValToChar(aLinha[_n1][2])) 
+						cVal := StrTran( AllTrim( Str(aLinha[_n1][2],30,6) ),'.','')
+					Else
+						cVal := cValToChar(aLinha[_n1][2])
+					EndIf
+				EndIf
+
+				cItem += Iif( Valtype(aLinha[_n1][2]) == "N", cVal , aLinha[_n1][2]) + Chr(9)
 			Next _n1
-			FWrite(n2Handle, cItem + CRLF)
+			
+			cBuffer += cItem + CRLF
+
+			If Len(cBuffer) >= nBufferLimit
+				FWrite(n2Handle, cBuffer)
+				cBuffer := ""
+			EndIf
 		Enddo
+
+		// grava resto do buffer
+		If !Empty(cBuffer)
+			FWrite(n2Handle, cBuffer + CRLF)
+		EndIf
 
 		cFimWhile := Time()
 		cMsgFim   += "While "+DtoC(dIniData)+" | "+cIniWhile + " -> "+DtoC(dDatabase)+" | "+ cFimWhile +", tempo: "+ElapTime(cIniWhile, cFimWhile) + CRLF
 
-		cMsgFim   += "Registros processados "+cValToChar(nRegTotal) + CRLF
+		cMsgFim   += "Registros processados "+cValToChar(nRegTotal /*nRegTotal*/) + CRLF
 
 		oSay:SetText("Processo finalizado SAFX108...")
 		ProcessMessage()
@@ -4588,22 +4712,105 @@ Descricao / Objetivo:   Item da Ordem de Produção
 
 Static Function fSAFX109(oSay)
  
-	Local _n1 := 1   
+	Local _n1  := 1   
+	Local cFil := ""
+	Local nRegAtual := 0
+	Local cBuffer := ""
+	Local nBufferLimit := 100000
+	
+	//APAGA VIEW CRIADA
+	cQ := " DROP VIEW VI_SAFX109"
+    TcSQLExec( cQ )
 
-	cQ :=        "SELECT SD3.D3_FILIAL, SD3.D3_COD, SD3.D3_TIPO, SD3.D3_UM, SD3.D3_CF, SD3.D3_OP, SD3.D3_EMISSAO, SC2.C2_PRODUTO,
-	cQ += CRLF + "       SUM(SD3.D3_QUANT ) D3_QUANT, SUM(SD3.D3_CUSTO1) D3_CUSTO, (SUM(SD3.D3_CUSTO1)/SUM(SD3.D3_QUANT)) D3_CUSTO1
-	cQ += CRLF + "  FROM " + RetSqlName("SD3") + " SD3, " + RetSqlName( "SC2" ) + " SC2"
-	cQ += CRLF + " WHERE SD3.D3_FILIAL   BETWEEN '" + cFilDe + "' AND '" + cFilAte + "' "      
-	cQ += CRLF + "   AND SD3.D3_ESTORNO  <> 'S'                           
-	cQ += CRLF + "   AND SD3.D3_EMISSAO  BETWEEN '" + dTos( dDataIni ) + "' AND '" + dTos( dDataFim ) + "' " 
-	cQ += CRLF + "   AND (SD3.D3_TIPO NOT  IN  ('PA','PI')  AND SD3.D3_CF IN ('PR0','PR1','RE1') )  
-	cQ += CRLF + "   AND SD3.D_E_L_E_T_  = ' '           
-//	cQ += CRLF + "   AND SD3.D3_OP       IN ('55495301015') "//,'593033010001')
-	cQ += CRLF + "   AND SC2.C2_FILIAL   = SD3.D3_FILIAL      
-	cQ += CRLF + "   AND SC2.C2_NUM||SC2.C2_ITEM||SC2.C2_SEQUEN = SD3.D3_OP                            
-	cQ += CRLF + "   AND SC2.D_E_L_E_T_  = ' '          
-	cQ += CRLF + " GROUP BY SD3.D3_FILIAL, SD3.D3_COD, SD3.D3_TIPO, SD3.D3_UM, SD3.D3_CF, SD3.D3_OP, SD3.D3_EMISSAO, SC2.C2_PRODUTO
-	cQ += CRLF + " ORDER BY  SD3.D3_FILIAL, SD3.D3_OP, SD3.D3_COD
+	//CRIA A VIEW PARA MELHORAR O DESEMPENHO
+	cQ := "CREATE VIEW VI_SAFX109 AS "
+    cQ += CRLF + " 	SELECT  "    
+	cQ += CRLF + " 		D3_FILIAL, "     
+	cQ += CRLF + " 		D3_COD,    "  
+	cQ += CRLF + " 		D3_TIPO,   "   
+	cQ += CRLF + " 		D3_UM,     " 
+	cQ += CRLF + " 		D3_CF,     " 
+	cQ += CRLF + " 		D3_OP,     " 
+	cQ += CRLF + " 		D3_EMISSAO,"      
+	cQ += CRLF + " 		D3_QUANT,  "    
+	cQ += CRLF + " 		D3_CUSTO1, "     
+	cQ += CRLF + " 		D3_NUMSEQ, "     
+	cQ += CRLF + " 		D3_SEQCALC,"      
+	cQ += CRLF + " 		SUBSTR(D3_OP,1,6) AS C2_NUM,"      
+	cQ += CRLF + " 		SUBSTR(D3_OP,7,2) AS C2_ITEM,"      
+	cQ += CRLF + " 		SUBSTR(D3_OP,9,3) AS C2_SEQUEN"      
+	cQ += CRLF + " 	FROM " + RetSqlName("SD3") + "      
+	cQ += CRLF + " 	WHERE D3_FILIAL >= '" + cFilDe + "' "     
+	cQ += CRLF + "  AND D3_FILIAL   <= '" + cFilAte + "' "
+	cQ += CRLF + " 	AND D3_EMISSAO  >= '" + dTos( dDataIni ) + "'  "    
+	cQ += CRLF + " 	AND D3_EMISSAO  <= '" + dTos( dDataFim ) + "' "    
+	cQ += CRLF + " 	AND D3_CF       <> 'PR0' " 
+	cQ += CRLF + " 	AND D3_ESTORNO  <> 'S' "
+	cQ += CRLF + " 	AND D3_OP       <> ' ' "
+	cQ += CRLF + "  AND D3_ORDEM    = ' ' "
+	cq += CRLF + " 	AND D3_TIPO    <> 'PI' "
+	cQ += CRLF + " 	AND D_E_L_E_T_  = ' ' "
+	TcSqlExec(cQ)
+
+	//executa a query principal
+	cQ :=        "SELECT "    
+	cQ += CRLF + "       * "     
+	cQ += CRLF + "       FROM(    "
+	cQ += CRLF + "       SELECT    "
+	cQ += CRLF + "       	SC2.C2_FILIAL,"
+	cQ += CRLF + "       	SC2.C2_NUM, "
+	cQ += CRLF + "       	SC2.C2_ITEM,    " 
+	cQ += CRLF + "       	SC2.C2_SEQUEN,  "   
+	cQ += CRLF + "       	SD3.D3_EMISSAO, "    
+	cQ += CRLF + "       	SC2.C2_PRODUTO, "    
+	cQ += CRLF + "       	SC2.C2_QUANT,   "  
+	cQ += CRLF + "       	SC2.C2_QUJE,    "                
+	cQ += CRLF + "       	SD3.D3_FILIAL,  "   
+	cQ += CRLF + "       	SD3.D3_COD,     "
+	cQ += CRLF + "       	SD3.D3_TIPO,    " 
+	cQ += CRLF + "       	SD3.D3_UM,     "
+	cQ += CRLF + "       	SD3.D3_CF,     "
+	cQ += CRLF + "       	SD3.D3_OP,    "
+	cQ += CRLF + "       	SD3.D3_SEQCALC, "    
+	cQ += CRLF + "          SD3.D3_NUMSEQ,  "
+	cQ += CRLF + "          SUM(SD3.D3_QUANT ) D3_QUANT, "
+	cQ += CRLF + "          SUM(SD3.D3_CUSTO1) D3_CUSTO1  "  
+	cQ += CRLF + "       FROM VI_SAFX109 SD3 INNER JOIN " + RetSqlName("SC2") + " SC2 "
+	cQ += CRLF + "         ON     "
+	cQ += CRLF + "            SC2.C2_FILIAL  = SD3.D3_FILIAL    "
+	cQ += CRLF + "        AND SC2.C2_NUM     = SD3.C2_NUM    "
+	cQ += CRLF + "        AND SC2.C2_ITEM    = SD3.C2_ITEM    "
+	cQ += CRLF + "        AND SC2.C2_SEQUEN  = SD3.C2_SEQUEN   "
+	cQ += CRLF + "        AND SC2.D_E_L_E_T_ = ' '    "
+	cQ += CRLF + "       GROUP BY    "
+	cQ += CRLF + "           SC2.C2_FILIAL,       "
+	cQ += CRLF + "       	SC2.C2_NUM,       "
+	cQ += CRLF + "       	SC2.C2_ITEM,       "
+	cQ += CRLF + "       	SC2.C2_SEQUEN,     "  
+	cQ += CRLF + "       	SD3.D3_EMISSAO,    "   
+	cQ += CRLF + "       	SC2.C2_PRODUTO,    "   
+	cQ += CRLF + "       	SC2.C2_QUANT,      " 
+	cQ += CRLF + "       	SC2.C2_QUJE,       "               
+	cQ += CRLF + "       	SD3.D3_FILIAL,     "  
+	cQ += CRLF + "       	SD3.D3_COD,       "
+	cQ += CRLF + "       	SD3.D3_TIPO,       "
+	cQ += CRLF + "       	SD3.D3_UM,       "
+	cQ += CRLF + "       	SD3.D3_CF,       "
+	cQ += CRLF + "       	SD3.D3_OP,     "
+	cQ += CRLF + "          SD3.D3_NUMSEQ,    "  
+	cQ += CRLF + "          SD3.D3_SEQCALC  ) TRB "     
+	cQ += CRLF + "        OUTER APPLY ( SELECT MIN(SD3A.D3_EMISSAO) C2_DATPRI, MAX(SD3A.D3_EMISSAO) C2_DATPRF  "   
+	cQ += CRLF + "                       FROM " + RetSqlName("SD3") + " SD3A     "
+	cQ += CRLF + "                      WHERE SD3A.D3_FILIAL   = TRB.D3_FILIAL    " 
+	cQ += CRLF + "                        AND SD3A.D3_OP       = TRB.D3_OP     "
+	cQ += CRLF + "                        AND SD3A.D3_COD      = TRB.D3_COD     "
+	cQ += CRLF + "                        AND SD3A.D3_EMISSAO <= '" + dTos( dDataFim ) + "'     "
+	cQ += CRLF + "       				  AND SD3A.D3_NUMSEQ   = TRB.D3_NUMSEQ    "
+	cQ += CRLF + "       				  AND SD3A.D3_SEQCALC  = TRB.D3_SEQCALC    "
+	cQ += CRLF + "       		          AND SD3A.D3_ESTORNO <> 'S'     "
+	cQ += CRLF + "                        AND SD3A.D_E_L_E_T_  = ' '     "
+	cQ += CRLF + "                    ) SC2A     "
+	cQ += CRLF + "       ORDER BY C2_FILIAL, C2_NUM, C2_ITEM, C2_SEQUEN    "
 
 	oSay:SetText("Buscando dados...")
 	ProcessMessage() 
@@ -4648,55 +4855,51 @@ Static Function fSAFX109(oSay)
 
 		While (cAliasTrb)->(!Eof())
 
-			oSay:SetText( "Processando Registros..."+cValToChar(++nRegAtual)+" de "+cValToChar(nRegTotal) )
-			ProcessMessage()
+			nRegAtual++
 
-			lContinua := .T.
-			
-			cFilSB1 := xFilial("SB1") // Padr(Subs( (cAliasTrb)->C2_FILIAL,1,6),TamSX3("B1_FILIAL")[1])
-			
-			// posiciona tabelas auxiliares
-			SB1->(dbSetOrder(1))
-			If SB1->(!dbSeek(cFilSB1 + (cAliasTrb)->C2_PRODUTO))
-				lContinua := .F.
-				cErro := cTab+": Não encontrado tabela: SB1, filial/produto: " + cFilSB1+"/" 
-				cErro += (cAliasTrb)->C2_PRODUTO + ", OP: "+ (cAliasTrb)->D3_OP + "."
-				
-				MS06GrvLog(cErro)
-			Endif	
+			If nRegAtual % 100 == 0
+				oSay:SetText( "Processando Registros..."+cValToChar(++nRegAtual)+" de "+cValToChar(nRegTotal) )
+				ProcessMessage()
+			Endif
 
-			If lContinua	
+			If cFil <> (cAliasTrb)->D3_FILIAL
+
 				MontaItens(aCab,@aItens, (cAliasTrb)->D3_FILIAL)
+				cFil := (cAliasTrb)->D3_FILIAL
+
+				nPosCodemp  :=PosCabArray(aItens,"COD_EMPRESA")
+				nPosCodEstab:=PosCabArray(aItens,"COD_ESTAB")
+				nPosPerRef  :=PosCabArray(aItens,"PERIODO_REF")
+				nPosCodop   :=PosCabArray(aItens,"COD_OP")
+				nPosIndprod :=PosCabArray(aItens,"IND_PRODUTO")
+				nPosDtsaida :=PosCabArray(aItens,"DT_SAIDA")
+				nPosCodunid :=PosCabArray(aItens,"COD_UND_PADRAO")
+				nPosQtdprod :=PosCabArray(aItens,"QTD_PRODUZIDO")
+				nPosVlrunit :=PosCabArray(aItens,"VLR_UNIT")
+				nPosIndOp   :=PosCabArray(aItens,"IND_PRODUTO_OP")
+				nPosCodpOp  :=PosCabArray(aItens,"COD_PRODUTO_OP")
+				nPosNumItem :=PosCabArray(aItens,"NUM_ITEM")
+			Endif
+			cItem   := ""
 							
-				// comeca gravar campos do layout
-				nPosCmpCab:=PosCabArray(aItens,"COD_EMPRESA")
-				aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(Padr(SZPMSaf("ZP_EMPMS",(cAliasTrb)->D3_FILIAL),3))
-				nPosCmpCab:=PosCabArray(aItens,"COD_ESTAB")
-				aItens[Len(aItens)][nPosCmpCab][2] := Alltrim(SZPMSaf("ZP_ESTMS",(cAliasTrb)->D3_FILIAL))
-				nPosCmpCab:=PosCabArray(aItens,"PERIODO_REF")
-				aItens[Len(aItens)][nPosCmpCab][2] := Subs( (cAliasTrb)->D3_EMISSAO , 5 , 2 ) + Subs( (cAliasTrb)->D3_EMISSAO , 1 , 4 )
-				nPosCmpCab:=PosCabArray(aItens,"COD_OP")
-				aItens[Len(aItens)][nPosCmpCab][2] := Alltrim( (cAliasTrb)->D3_OP )
-				nPosCmpCab:=PosCabArray(aItens,"IND_PRODUTO")
-				aItens[Len(aItens)][nPosCmpCab][2] := IND_PRODUTO("SB1")
-				nPosCmpCab:=PosCabArray(aItens,"COD_PRODUTO")
-				aItens[Len(aItens)][nPosCmpCab][2] := Eval(bCmpZerado,"(cAliasTrb)->D3_COD")
-				nPosCmpCab:=PosCabArray(aItens,"DT_SAIDA")
-				aItens[Len(aItens)][nPosCmpCab][2] := (cAliasTrb)->D3_EMISSAO
-				nPosCmpCab:=PosCabArray(aItens,"COD_UND_PADRAO")
-				aItens[Len(aItens)][nPosCmpCab][2] := Eval(bCmpZerado,"SB1->B1_UM")
-				nPosCmpCab:=PosCabArray(aItens,"QTD_PRODUZIDO")
-				aItens[Len(aItens)][nPosCmpCab][2] := Eval(bCmpZerado,"(cAliasTrb)->D3_QUANT")
-				nPosCmpCab:=PosCabArray(aItens,"VLR_UNIT")
-				aItens[Len(aItens)][nPosCmpCab][2] := (cAliasTrb)->D3_CUSTO1 ///(cAliasTrb)->D3_QUANT  //Eval(bCalZerado,(cAliasTrb)->D3_CUSTO1/(cAliasTrb)->D3_QUANT )
-				nPosCmpCab:=PosCabArray(aItens,"IND_PRODUTO_OP")
-				aItens[Len(aItens)][nPosCmpCab][2] := IND_PRODUTO("SB1")
-				nPosCmpCab:=PosCabArray(aItens,"COD_PRODUTO_OP")
-				aItens[Len(aItens)][nPosCmpCab][2] := Eval(bCmpZerado,"(cAliasTrb)->C2_PRODUTO")
-				nPosCmpCab:=PosCabArray(aItens,"NUM_ITEM")
-				aItens[Len(aItens)][nPosCmpCab][2] := Eval(bCmpZerado,"SUBSTR( (cAliasTrb)->D3_OP,7,2)")
-			Endif	
+			// comeca gravar campos do layout
+			aItens[Len(aItens)][nPosCodemp][2]  := Alltrim(Padr(SZPMSaf("ZP_EMPMS",(cAliasTrb)->D3_FILIAL),3)) + Chr(9)
+			aItens[Len(aItens)][nPosCodEstab][2]:= Alltrim(SZPMSaf("ZP_ESTMS",(cAliasTrb)->D3_FILIAL)) + Chr(9)
+			aItens[Len(aItens)][nPosPerRef][2]  := Subs( (cAliasTrb)->D3_EMISSAO , 5 , 2 ) + Subs( (cAliasTrb)->D3_EMISSAO , 1 , 4 ) + Chr(9)
+			aItens[Len(aItens)][nPosCodop][2]   := Alltrim( (cAliasTrb)->D3_OP ) + Chr(9)
+			aItens[Len(aItens)][nPosIndprod][2] := IND_PRODUTO("SB1") + Chr(9)
 			
+			nPosCmpCab:=PosCabArray(aItens,"COD_PRODUTO")
+			aItens[Len(aItens)][nPosCmpCab][2]  := (cAliasTrb)->D3_COD + Chr(9)
+			
+			aItens[Len(aItens)][nPosDtsaida][2] := (cAliasTrb)->D3_EMISSAO + Chr(9)
+			aItens[Len(aItens)][nPosCodunid][2] := SB1->B1_UM + Chr(9)
+			aItens[Len(aItens)][nPosQtdprod][2] := StrTran( AllTrim( Str((cAliasTrb)->D3_QUANT,30,6) ),'.','') + Chr(9)
+			aItens[Len(aItens)][nPosVlrunit][2] := StrTran( AllTrim( Str((cAliasTrb)->D3_CUSTO1,30,6) ),'.','') + Chr(9)
+			aItens[Len(aItens)][nPosIndOp][2]   := IND_PRODUTO("SB1") + Chr(9)
+			aItens[Len(aItens)][nPosCodpOp][2]  := (cAliasTrb)->C2_PRODUTO + Chr(9)
+			aItens[Len(aItens)][nPosNumItem][2] := SUBSTR( (cAliasTrb)->D3_OP,7,2) + Chr(9)
+						 
 			(cAliasTrb)->(dbSkip())
 
 			cItem   := ""
@@ -4714,10 +4917,20 @@ Static Function fSAFX109(oSay)
 
 				cItem += Iif( Valtype(aLinha[_n1][2]) == "N", cVal , aLinha[_n1][2]) + Chr(9)
 			Next _n1
-			FWrite(n2Handle, cItem + CRLF)
+			
+			cBuffer += cItem + CRLF
 
-			(cAliasTrb)->(dbSkip())
+			If Len(cBuffer) >= nBufferLimit
+				FWrite(n2Handle, cBuffer)
+				cBuffer := ""
+			EndIf
+
 		Enddo
+
+		// grava resto do buffer
+		If !Empty(cBuffer)
+			FWrite(n2Handle, cBuffer + CRLF)
+		EndIf
 
 		cFimWhile := Time()
 		cMsgFim   += "While "+DtoC(dIniData)+" | "+cIniWhile + " -> "+DtoC(dDatabase)+" | "+cFimWhile +", tempo: "+ElapTime(cIniWhile, cFimWhile) + CRLF

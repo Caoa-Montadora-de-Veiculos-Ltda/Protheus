@@ -75,7 +75,7 @@ User Function ZGFEF005()
                     EndIf
 
 
-                    If VS1->VS1_XMARCA = "CGN"
+                    If VS1->VS1_XMARCA = "CHA"
                         cCusto := "46020509MA"    
                         Exit        
                     EndIf
@@ -113,7 +113,7 @@ User Function ZGFEF005()
                                             Exit        
                                         EndIf
 
-                                        If VS1->VS1_XMARCA = "CGN"
+                                        If VS1->VS1_XMARCA = "CHA"
                                             //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
                                             lAchou  := .T.
                                             cCusto    := "46020509MA"    
@@ -171,9 +171,9 @@ User Function ZGFEF005()
 
                                         //--AcCustocenta o "R-" no inicio, se não houver, para realizar a busca do produto na SB1
                                         //--Foi definido que todos os produtos de Barueri serão cadastrados dessa forma
-                                        If SubStr( cCodProd, 1, 2 ) <> "R-"
+                                        /*If SubStr( cCodProd, 1, 2 ) <> "R-"
                                             cCodProd := "R-" + cCodProd  
-                                        EndIf
+                                        EndIf*/
 
                                         If SB1->( MsSeek( FWxFilial("SB1") + cCodProd ) )
 
@@ -195,7 +195,7 @@ User Function ZGFEF005()
                                                     cCusto    := "53290509MA"    
                                                     Exit
 
-                                                ElseIf SBM->BM_CODMAR = "CGN"
+                                                ElseIf SBM->BM_CODMAR = "CHA"
                                                     //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
                                                     lAchou  := .T.
                                                     cCusto    := ""    
@@ -247,9 +247,9 @@ User Function ZGFEF005()
 
                                     //--AcCustocenta o "R-" no inicio, se não houver, para realizar a busca do produto na SB1
                                     //--Foi definido que todos os produtos de Barueri serão cadastrados dessa forma
-                                    If SubStr( cCodProd, 1, 2 ) <> "R-"
+                                    /*If SubStr( cCodProd, 1, 2 ) <> "R-"
                                         cCodProd := "R-" + cCodProd  
-                                    EndIf
+                                    EndIf*/
 
                                     If SB1->( MsSeek( FWxFilial("SB1") + cCodProd ) )
 
@@ -271,7 +271,7 @@ User Function ZGFEF005()
                                                 cCusto    := "53290509MA"    
                                                 Exit
 
-                                            ElseIf SBM->BM_CODMAR = "CGN"
+                                            ElseIf SBM->BM_CODMAR = "CHA"
                                                 //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
                                                 lAchou  := .T.
                                                 cCusto    := " "    

@@ -3906,7 +3906,7 @@ Default _cArmazem	:= ""
 			cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
         ElseIf AllTrim(_cMarca) =="HYU"
             cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
-        ElseIf AllTrim(_cMarca) =="CGN"
+        ElseIf AllTrim(_cMarca) =="CHA"
         	cQryWis += " AND ESTWIS.CD_EMPRESA = 1008 "
         EndIf
 	EndIf
@@ -5343,7 +5343,7 @@ Local _lJob 		:= IsBlind()   //pode ser chamado por Json ou job GAP002 DAC 09/08
 Local _cWhere		:= ""
 Local _aArea 		:= GetArea()
 Local _nRegVS1 		:= VS1->(Recno())
-
+Local _aMens		:= {}
 
 Default cZK_XPICKI	:= ""
 Default _cNumOrc	:= ""
@@ -5406,6 +5406,7 @@ Begin sequence  //Ajuste Select nao estava dentro do Begin GAP002  DAC 09/08/202
 
 		VS1->(DbGoto((_cAliasPesq)->NREGVS1))
 
+		_cMens := "Avaliando TES Inteligente... NumOrc: " + _cNumOrc + "..." + CRLF + CRLF
 		While (_cAliasPesq)->(!Eof()) .and. (_cAliasPesq)->VS1_NUMORC == _cNumOrc
 			VS3->(DbGoto((_cAliasPesq)->NREGVS3))
 
@@ -5418,32 +5419,37 @@ Begin sequence  //Ajuste Select nao estava dentro do Begin GAP002  DAC 09/08/202
 			If _cXREGFI = "T"
 				cTES := VS3->VS3_CODTES
 			Else
-			cTES := Alltrim(MaTesInt(2, _cOperVS3, VS1->VS1_CLIFAT, VS1->VS1_LOJA,"C", _cCodIte))
+				cTES := Alltrim(MaTesInt(2, _cOperVS3, VS1->VS1_CLIFAT, VS1->VS1_LOJA,"C", _cCodIte))
 			EndIf
 
-			_cMens := "TES Inteligente: NumOrc: "+_cNumOrc+ "/ Cliente: "+VS1->VS1_CLIFAT+VS1->VS1_LOJA+"/ Produto " +_cCodIte+"/ Oper: "+_cOperVS3+"/ Regra: "+_cXREGFI+" / TES_ORC: " +_cTESVS3+ " / Tes Intelig: " +cTES +CRLF
-
-			If !Empty(cTES) //(!(_cXREGFI = "T") .and. !(_cTESVS3 = cTES) .and. !Empty(cTES))
+			If !Empty(cTES)  .and. _cTESVS3 <> cTES //(!(_cXREGFI = "T") .and. !(_cTESVS3 = cTES) .and. !Empty(cTES))
+				_cMens += "TES Inteligente: NumOrc: "+_cNumOrc+ "/ Cliente: "+VS1->VS1_CLIFAT+VS1->VS1_LOJA+"/ Produto " +_cCodIte+"/ Oper: "+_cOperVS3+"/ Regra: "+_cXREGFI+" / TES_ORC: " +_cTESVS3+ " / Tes Intelig: " +cTES +CRLF
 				_cMens += "O produto " +_cCodIte+ " teve a TES " +_cTESVS3+ " alterada para " +cTES+ " conforme Operaaao " +_cOperVS3+ " no momento do faturamento em " +DtoC(date()) + " as " + Time() + CRLF
-
-				VS1->(RecLock("VS1",.F.))
-				VS1->VS1_OBSAGL	:= Upper(_cMens) + CRLF + AllTrim(VS1->VS1_OBSAGL)
-				VS1->(MsUnlock())
-
+				
 				VS3->(RecLock("VS3",.F.))
 				VS3->VS3_CODTES := cTES
 				VS3->VS3_SITTRI := U_XFUNSITT(cTES, VS3->VS3_CODITE, VS3->VS3_GRUITE)
 				VS3->(MsUnlock())
-
+				aadd(_aMens,{.T.,_cMens})
 			Elseif Empty(cTES)
 				_cMens += "Erro no retorno da TES Inteligente -> Tes: "+cTES+" Oper: " +_cOperVS3+ " Cliente: "+VS1->VS1_CLIFAT+" Loja: "+VS1->VS1_LOJA+" Cod: "+_cCodIte+DtoC(date()) + " as " + Time() + CRLF
 				_lRet := .F.
+				aadd(_aMens,{_lRet,_cMens})
+			Else
+				_cMens += "O produto " +_cCodIte+ " com a TES " +_cTESVS3+ "  com a Operacao " +_cOperVS3+ " ...OK " + DtoC(date()) + " as " + Time() + CRLF
+				aadd(_aMens,{.T.,_cMens})
 			EndIf	
+			
+			VS1->(RecLock("VS1",.F.))
+				VS1->VS1_OBSAGL	:= Upper(_cMens) + CRLF + AllTrim(VS1->VS1_OBSAGL)
+			VS1->(MsUnlock())
+
 	       	(_cAliasPesq)->(DbSkip())
 		EndDo
 		If !_lRet 
+			_cMens := xGetMensgem(_aMens)
 			If !_lJob
-				MsgInfo(_cMens,"Atenaao") 
+				MsgInfo(_cMens,"Atencao") 
 			Endif 
 			Conout(_cMens) 
 		Endif 
@@ -5501,6 +5507,19 @@ VS1->(DbGoto(_nRegVS1))
 
 Return _lRet
 
+Static Function xGetMensgem(_aMens)
+Local x := 0
+Local _cMens := ""
+Default _aMens := {}
+
+For x := 1 to Len(_aMens)
+	If !(_aMens[x,1])
+		_cMens += _aMens[x,2]
+
+	EndIf
+Next x
+
+Return _cMens
 
 
 /*/{Protheus.doc} XFVERORC
@@ -5650,7 +5669,8 @@ Local cTexto := ""
 	_cQuery += CRLF + "         AND VS3.VS3_FILIAL = VS1.VS1_FILIAL "
 	_cQuery += CRLF + "         AND VS3.VS3_NUMORC = VS1.VS1_NUMORC "
 	_cQuery += CRLF + "     INNER JOIN  " + RetSqlName("SB1") + " B1 "
-	_cQuery += CRLF + "         ON  B1.B1_COD = VS3_CODITE "
+	_cQuery += CRLF + "         ON  B1.B1_FILIAL  = '" + xFilial('SB1') + "' "
+	_cQuery += CRLF + "         AND B1.B1_COD     = VS3_CODITE "
 	_cQuery += CRLF + "         AND B1.D_E_L_E_T_ = ' ' "
 	_cQuery += CRLF + "     LEFT JOIN " + RetSqlName("VE6") + " VE6 "
 	_cQuery += CRLF + "         ON  VE6.VE6_FILIAL = VS1_FILIAL "
@@ -5659,7 +5679,7 @@ Local cTexto := ""
 	_cQuery += CRLF + "         AND VE6.D_E_L_E_T_ = ' ' "
 	_cQuery += CRLF + " WHERE VS1.D_E_L_E_T_ = ' ' "
 	_cQuery += CRLF + "     AND VS1.VS1_FILIAL = '" + xFilial("VS1") + "' "
-	_cQuery += CRLF + "     AND VS1_XPICKI= '" + _cPicking + "' "
+	_cQuery += CRLF + "     AND VS1.VS1_XPICKI = '" + _cPicking + "' "
 	_cQuery += CRLF + " ORDER BY 8,6 "
 
 	dbUseArea( .T., "TOPCONN", TcGenQry(,,_cQuery), _cAliasVE6, .T., .T. )

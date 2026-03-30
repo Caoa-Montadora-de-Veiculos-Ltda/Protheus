@@ -272,7 +272,7 @@ Local _cFilFRocha  	:= AllTrim(SuperGetMV("CMP_FIL301",,  "2010033001"))
 				cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
 			ElseIf AllTrim(cMarca) =="HYU"
 				cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
-			ElseIf AllTrim(cMarca) =="CGN"
+			ElseIf AllTrim(cMarca) =="CHA"
 				cQryWis += " AND ESTWIS.CD_EMPRESA = 1008 "
 			EndIf
 		EndIf

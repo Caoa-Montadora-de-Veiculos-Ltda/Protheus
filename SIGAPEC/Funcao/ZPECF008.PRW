@@ -457,7 +457,7 @@ Begin Sequence
        	_cCdEmpWIS 	:= "1006"  //-- HYU SBR
 	ElseIf AllTrim(_cMarca) $ "CHE"  //1002 CHE
        	_cCdEmpWIS	:= "1002"  //-- HYU SBR
-	ElseIf AllTrim(_cMarca) $ "CGN"  //1002 CHE
+	ElseIf AllTrim(_cMarca) $ "CHA"  //1002 CHE
        	_cCdEmpWIS	:= "1008"  //-- HYU SBR
 	EndIf
 	//_cConectWis := "%"+_cConectWis+"%"
