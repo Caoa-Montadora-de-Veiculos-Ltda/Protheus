@@ -407,11 +407,11 @@ Static Function ImpCsv01(oSay)
 							LEFT JOIN %TABLE:SA5% SA5
 									ON SA5.%NOTDEL%
 								AND SA5.A5_FILIAL = %xFilial:SA5%
-								AND SA5.A5_PRODUTO = SB1.B1_COD
+								AND SA5.A5_CODPRF = SB1.B1_COD
 								AND SA5.A5_FORNECE = %Exp:cFornC1%
 								AND SA5.A5_LOJA = %Exp:cLojaC1%
 								AND SA5.A5_FABR <> ' '
-								%Exp:cA5Bloq%
+								AND SA5.A5_MSBLQL = '2'
 							LEFT JOIN %TABLE:VV2% VV2 
 									ON VV2.%NOTDEL%
 								AND VV2.VV2_FILIAL = %xFilial:VV2%
