@@ -5,7 +5,7 @@
 #include 'TOPCONN.CH'
 
 /*/{Protheus.doc} ZFATF037
-    Status de integração - Projeto Floor Plan - CAOA
+    Grava os logs e Status das integrações do SAFRA - Projeto Floor Plan - CAOA
     @type user function
     @author Victor Gisoldi Matos
     @since 06/03/2025

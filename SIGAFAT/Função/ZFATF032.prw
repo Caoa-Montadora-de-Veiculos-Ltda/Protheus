@@ -209,6 +209,8 @@ Static Function AtuPosLim(aHeader, aDetalhes)
 Local lRet          := .T.
 Local n             := 1
 Local cCgcDealer    := ""
+Local cTpProduto    := ""
+Local cTpLimite     := ""
 
 //Faz validação dos CNPJ recebidos no arquivo
 For n := 1 To Len(aDetalhes)
@@ -237,6 +239,25 @@ Next
 For n := 1 To Len(aDetalhes)
 
     cCgcDealer := aDetalhes[n][1][2]
+    Do Case
+        Case aDetalhes[n][3][2] == "1"
+            cTpProduto := "Novos"
+        Case aDetalhes[n][3][2] == "2"
+            cTpProduto := "Test Drive"
+        Case aDetalhes[n][3][2] == "3"
+            cTpProduto := "Peças"
+        Case aDetalhes[n][3][2] == "4"
+            cTpProduto := "Seminovos"
+    End Case
+
+    Do Case
+        Case aDetalhes[n][4][2] == "1"
+            cTpLimite := "Padrão"
+        Case aDetalhes[n][4][2] == "2"
+            cTpLimite := "Overlimit"
+        Case aDetalhes[n][4][2] == "3"
+            cTpLimite := "Fundão"
+    End Case
 
     // busca CNPJ do dealer na tabela ZB0 e atualiza limite de crédito do dealer conforme o arquivo
     DBSelectArea("ZB0")
@@ -247,7 +268,9 @@ For n := 1 To Len(aDetalhes)
         RecLock( "ZB0" , .F. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
 
 		ZB0->ZB0_TPPRD  := aDetalhes[n][3][2] // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
+        ZB0->ZB0_TPPRDD := cTpProduto         // Descrição Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
 		ZB0->ZB0_TPLIMI := aDetalhes[n][4][2] // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
+        ZB0->ZB0_TPLIMD := cTpLimite          // Descrição Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
 		ZB0->ZB0_DTLIMI := aDetalhes[n][5][2] // Data de início do limite
 		ZB0->ZB0_DTVENC := aDetalhes[n][6][2] // Data de vencimento do limite
         ZB0->ZB0_LIMITE := aDetalhes[n][7][2] // Limite total
@@ -268,10 +291,12 @@ For n := 1 To Len(aDetalhes)
 
             ZB0->ZB0_FILIAL := FWxFilial("ZB0")         // Filial
             ZB0->ZB0_GRPMON := SubStr(cCgcDealer,1,8)   // Grupo Economico do Cliente
-            ZB0->ZB0_CODCLI := SA1->A1_COD              // Código do cliente na tabela de clientes
+            //ZB0->ZB0_CODCLI := SA1->A1_COD              // Código do cliente na tabela de clientes | RETIRAR POIS EXISTEM CLIENTES DIFERENTES COM O MESMO GRUPO ECONOMICO
             ZB0->ZB0_NOMCLI := SA1->A1_NOME             // Razão social do cliente
-            ZB0->ZB0_TPPRD  := aDetalhes[n][3][2]       // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
-            ZB0->ZB0_TPLIMI := aDetalhes[n][4][2]       // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
+		    ZB0->ZB0_TPPRD  := aDetalhes[n][3][2]       // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
+            ZB0->ZB0_TPPRDD := cTpProduto               // Descrição Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
+		    ZB0->ZB0_TPLIMI := aDetalhes[n][4][2]       // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
+            ZB0->ZB0_TPLIMD := cTpLimite                // Descrição Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
             ZB0->ZB0_MONTAD := cEmp                     // Codigo Montadora no SAFRA 
             ZB0->ZB0_DTLIMI := aDetalhes[n][5][2]       // Data de início do limite
             ZB0->ZB0_DTVENC := aDetalhes[n][6][2]       // Data de vencimento do limite

@@ -47,7 +47,7 @@ Begin Sequence
 
 	// Botao para processar o calculo da Sugestao de compras
 	//oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestao de Compras", "Aguarde..."	)  },,,, .F., 2 )
-	oBrowse:AddButton("Enviar NF SAFRA"  	, { || FwMsgRun(,{ | _oSay | U_SelNotas( ZB0->ZB0_CODCLI ) } , "Localizando Notas Fiscais do Grupo Economico", "Aguarde..."	)  },,,, .F., 2 )
+	oBrowse:AddButton("Enviar NF SAFRA"  	, { || FwMsgRun(,{ | _oSay | U_SelNotas( ZB0->ZB0_GRPMON ) } , "Localizando Notas Fiscais do Grupo Economico", "Aguarde..."	)  },,,, .F., 2 )
 
 	oBrowse:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 	oBrowse:Activate() 		// Exibe o browse

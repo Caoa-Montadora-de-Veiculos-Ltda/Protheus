@@ -24,18 +24,6 @@ Static _oPanelUp
 Static _oTela
 Static _oPanelDown
 
-/*Static _lCheckCli   AS Logical
-Static _lCheckTra 	AS Logical
-Static _lCheckAll	AS Logical
-Static _lCheckPDF	AS Logical
-Static _lCheckXML	AS Logical
-
-Static _cCheckCli   := "N"
-Static _cCheckTra 	:= "N"
-Static _cCheckAll	:= "N"
-Static _cCheckPDF	:= "N"
-Static _cCheckXML	:= "N"*/
-
 Static _dDataIni	:= CtoD(Space(08))
 Static _dDataFim 	:= Date()
 Static _nTamArqCSV	:= 100
@@ -58,7 +46,6 @@ Static _cCNPJCli 	:= Space(TamSx3("A1_CGC")[1]) //Space(Len(SA1->A1_CGC)) //Spac
 User Function ZFATF038()
 
 Local _cGrpMot	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character
-//Local _oSay
 
 Static cTitulo := "Monitor de Notas Fiscais - Floor Plan"
 Static oBrowse := Nil
@@ -79,12 +66,18 @@ Begin Sequence
     oBrowse := FWMBrowse():New()
     oBrowse:SetAlias("ZB1")
     oBrowse:SetDescription(cTitulo)
-	oBrowse:DisableDetails()
+	//oBrowse:DisableDetails()
 	oBrowse:SetAmbiente(.F.)
 	oBrowse:SetWalkThru(.F.)
     oBrowse:ForceQuitButton()    
+
+	// CRIAR LEGENDA PARA O CAMPO ZB1_STATUS COM STATUS DE "TRANSMITIDOS" OU "NÃO TRANSMITIDOS" PARA O FLOOR PLAN
+	oBrowse:AddLegend( "ZB1->ZB1_STATUS == 0 "	, "BR_CINZA"	, OemToAnsi("NF Não Enviada ao SAFRA")	)  
+	oBrowse:AddLegend( "ZB1->ZB1_STATUS == 3 "	, "BR_AZUL"		, OemToAnsi("NF Enviada ao SAFRA")		)  
+	oBrowse:AddLegend( "ZB1->ZB1_STATUS == 2 "	, "DISABLE"		, OemToAnsi("NF Recusada pelo SAFRA")  	)  
+	oBrowse:AddLegend( "ZB1->ZB1_STATUS == 1 "	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA")  	)  
  
-	oBrowse:AddButton("Enviar SAFRA"  	, { || FwMsgRun(,{ | _oSay | U_SelNotas() } , "Processando Curva ABC", "Aguarde...")  },,,, .F., 2 )  
+	oBrowse:AddButton("Enviar SAFRA"  	, { || FwMsgRun(,{ | _oSay | U_SelNotas( ZB1->ZB1_CLIENT ) } , "Processando Curva ABC", "Aguarde...")  },,,, .F., 2 )  
 
 	oBrowse:Refresh(.T.)
     oBrowse:Activate()
@@ -120,8 +113,40 @@ Local _aRotina   	:= {}
 Local _aColumns
 Local _aCampos
 Local cFiltro		:= ""
+Local cAlias		:= GetNextAlias()
+Local cWhere		:= ""
+Local aCliente 		:= {}
 
 Default cCodCli := ""
+
+cWhere += " AND SA1.A1_CGC LIKE '" + cCodCli + "%' " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
+cWhere := "%"+cWhere+"%"
+
+    //Define o nome do alias temporário
+BeginSql Alias cAlias  
+    SELECT 
+		SA1.A1_COD	AS CODSA1
+		/*,SA1.A1_LOJA AS LOJASA1*/
+	FROM %Table:SA1% SA1
+	WHERE SA1.%notDel%
+		AND SA1.A1_FILIAL 	= %xFilial:SA1%
+		%Exp:cWhere%
+	GROUP BY(SA1.A1_COD/*, SA1.A1_LOJA*/)	
+EndSQL
+
+If (cAlias)->(Eof())
+
+	Break
+
+Endif
+
+While (_cAlias)->(!Eof())
+
+	aadd(aCliente, { (_cAlias)->CODSA1 /*+(_cAlias)->LOJASA1*/ }) 
+
+	(_cAlias)->(DbSkip()) 
+
+EndDo
 
 DbSelectArea("SF2")
 
@@ -170,11 +195,8 @@ _nCol   := _aObjSize[1,2] + 10
 _nLinha += 20
 @ _nLinha	, _nCol+1 	SAY   OemToAnsi("Cod. Cliente") SIZE 038,007 	OF _oPanelUp PIXEL
 @ _nLinha+6 , _nCol+1	MSGET _cCodCli SIZE 050,007	OF _oPanelUp  	F3 'SA1'	PIXEL WHEN .T. VALID ValidCli(_cCodCli)
-@ _nLinha	, _nCol+80 SAY   OemToAnsi("Grupo Economico") SIZE 038,007 	OF _oPanelUp PIXEL
-@ _nLinha+6 , _nCol+80	MSGET _cCNPJCli SIZE 050,007	OF _oPanelUp F3 'SA1CGC'	PIXEL WHEN .T. VALID ValidCli(/*_cCodCli*/, _cCNPJCli)
-
-_nLin1 := _nLinha+6
-_nLin2 := _nCol+240
+@ _nLinha	, _nCol+80 SAY   OemToAnsi("Grupo Economico") SIZE 045,007 	OF _oPanelUp PIXEL
+@ _nLinha+6 , _nCol+80	MSGET _cCNPJCli SIZE 060,007	OF _oPanelUp F3 'SA1CGC'	PIXEL WHEN .T. VALID ValidCli(/*_cCodCli*/, _cCNPJCli)
 
 //Preparar visualização de colunas   
 _aColumns := {}
@@ -197,7 +219,7 @@ _oMark:SetDescription("Selecionar Notas ")
 // Filtra somente notas autorizadas na SEFAZ
 cFiltro  +=  " F2_FILIAL = '"+xFilial('SF2')+"' AND F2_FIMP = 'S' "
 If !Empty(cCodCli)
-	cFiltro += " AND F2_CLIENTE = '" + cCodCli + "' "
+	cFiltro += " AND F2_CLIENTE = '" + cCodCli + "' " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
 EndIf
 _oMark:SetFilterDefault("@"+cFiltro)
 
@@ -210,20 +232,20 @@ _oMark:ForceQuitButton()
 _oMark:SetMenuDef( 'ZFATF038' )
 
 // CRIAR LEGENDA PARA O CAMPO F2_XFLOORP COM STATUS DE "TRANSMITIDOS" OU "NÃO TRANSMITIDOS" PARA O FLOOR PLAN
-_oMark:AddLegend( "F2_FIMP==' ' .AND. AllTrim(F2_ESPECIE)=='SPED'"  , "DISABLE" , OemToAnsi("NF não transmitida")  )  
-_oMark:AddLegend( "F2_FIMP=='S'"                                    , "ENABLE"  , OemToAnsi("NF Autorizada")  )  
-_oMark:AddLegend( "F2_FIMP=='T'"                                    , "BR_AZUL" , OemToAnsi("NF Transmitida")  )  
-_oMark:AddLegend( "F2_FIMP=='D'"                                    , "BR_CINZA" , OemToAnsi("NF Uso Denegado")  )  
-_oMark:AddLegend( "F2_FIMP=='N'"                                    , "BR_PRETO" , OemToAnsi("NF nao autorizada")  )  
+_oMark:AddLegend( "F2_XFLOORP ==' '"	, "DISABLE"	, OemToAnsi("NF Não Enviada ao SAFRA")	)  
+_oMark:AddLegend( "F2_XFLOORP =='X'"	, "ENABLE"		, OemToAnsi("NF Enviada ao SAFRA")		)  
+//_oMark:AddLegend( "F2_XFLOORP =='R'"	, "DISABLE"		, OemToAnsi("NF Recusada pelo SAFRA")  	)  
+//_oMark:AddLegend( "F2_XFLOORP =='A'"	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA")  	)  
+/*_oMark:AddLegend( "F2_FIMP=='T'"		, "BR_AZUL" , OemToAnsi("NF Transmitida")  			)  
+_oMark:AddLegend( "F2_FIMP=='D'"		, "BR_CINZA" , OemToAnsi("NF Uso Denegado")  		)  
+_oMark:AddLegend( "F2_FIMP=='N'"		, "BR_PRETO" , OemToAnsi("NF nao autorizada")  		)  */
 
-_oMark:AddButton("Envia Docto" 	    , { || FwMsgRun(,{ | _oSay | If(EnviaArquivos( @_oSay), _oDlgMark:End(),_oMark:Refresh(.T.)) }    , "Processando Arquivo "       , "Aguarde...")  },,,, .F., 2 )  
-_oMark:AddButton("Sel Parametros"	, { || FwMsgRun(,{ | _oSay | AtuFiltro( @_oSay), _oMark:Refresh(.T.) } , "Processando Arquivo "       , "Aguarde...")  },,,, .F., 2 )  
+_oMark:AddButton( "Envia NF Selecionada" , { || FwMsgRun(,{ | _oSay | If(EnviaArquivos( @_oSay), _oDlgMark:End(),_oMark:Refresh(.T.)) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
+_oMark:AddButton( "Aplica Filtro" 		 , { || FwMsgRun(,{ | _oSay | AtuFiltro( @_oSay), _oMark:Refresh(.T.) } 						, "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
 
 _oMark:DisableReport()
 _oMark:SetInvert(.F.)
-//_oMark:SetValid({||ZFISF09MRK()})
 _oMark:Activate()
-//_oMark:oBrowse:SetFocus() //Seta o foco na grade
 
 ACTIVATE MSDIALOG _oDlgMark CENTERED
 	
@@ -355,24 +377,16 @@ Return _lRet
 /*/
 Static Function EnviaArquivos( _oSay) 
 
-Local _cMarca   := _oMark:Mark()
+Local _cMark   := _oMark:Mark()
 Local _cPasta   := ""
 Local _cAlias 	:= GetNextAlias()
 Local _lRet 	:= .F.
-Local _cType 	:= OemToAnsi("Todos") + "(*.*) |*.*|"
-Local _nSelLimite 	:= SuperGetMV('CMV_ZFI9RS',,30)  //Controle de registros selecionados permite seleção até a quantidade informada neste parâmetro
-Local _nPos
+//Local _cType 	:= OemToAnsi("Todos") + "(*.*) |*.*|"
+//Local _nSelLimite 	:= SuperGetMV('CMV_ZFI9RS',,30)  //Controle de registros selecionados permite seleção até a quantidade informada neste parâmetro
+//Local _nPos
 Local _nRegSelect
 
 Begin Sequence
-
-	//verificar se foram selecionados os registros para envio
-	/*If !_lCheckPDF .And. !_lCheckXML 
-
-		MSGInfo("Informar se envia DANFE e XML  !","ATENCAO")
-		Break
-
-	Endif*/
  
     //Define o nome do alias temporário
 	BeginSql Alias _cAlias  
@@ -381,11 +395,11 @@ Begin Sequence
 		FROM %Table:SF2% SF2
 		WHERE SF2.%notDel%
 			AND SF2.F2_FILIAL 	= %xFilial:SF2%
-            AND SF2.F2_OK 		= %Exp:_cMarca%
+            AND SF2.F2_OK 		= %Exp:_cMark%
 		GROUP BY(SF2.R_E_C_N_O_)	
     EndSQL
 
-    If  (_cAlias)->(Eof()) .Or. (_cAlias)->NREGSF2 == 0
+    If (_cAlias)->(Eof()) .Or. (_cAlias)->NREGSF2 == 0
 
 		Break
 
@@ -395,6 +409,29 @@ Begin Sequence
 	Count To _nRegSelect	
 	(_cAlias)->(DbGotop())
 
+	// ANALISA O LIMITE DE CREDITO DOS CLIENTES SELECIONADOS PARA ENVIO
+	// JOGA NUM ARRAY OS CLIENTES E SEUS RESPECTIVOS SOMATORIOS DE VALOR DAS NOTAS PARA ANALISE DE LIMITE DE CREDITO
+    While (_cAlias)->(!Eof())
+
+        If SF2->F2_OK == _cMark
+
+			_oSay:SetText("Processando nota fisca: "+SF2->F2_DOC)
+			ProcessMessage()
+            //MProcDanfe(_cPasta, @_cArquivo)
+            _lRet := SF2->(MProcDanfe(_cPasta, @_oSay))
+			RecLock( "SF2", .F. )
+			SF2->F2_OK := '  ' 
+			SF2->(MsUnLock())
+
+        Endif 
+
+		(_cAlias)->(DbSkip()) 
+
+    EndDo
+
+
+
+/*
 	//Não permitir selecionar muitos registros
 	If _nRegSelect > _nSelLimite  
 
@@ -422,7 +459,7 @@ Begin Sequence
 
 		SF2->(DbGoto((_cAlias)->NREGSF2))
 
-        If SF2->F2_OK == _cMarca
+        If SF2->F2_OK == _cMark
 
 			_oSay:SetText("Processando nota fisca: "+SF2->F2_DOC)
 			ProcessMessage()
@@ -458,9 +495,9 @@ Begin Sequence
 		MsgInfo("Gerado arquivos conforme pasta "+_cPasta+" informada", "Atenção") 
 
 	Endif 	
-
+*/
     _oMark:Refresh(.T.)
-	_cArqCSV := Space(_nTamArqCSV)  //retirar informações do arquivo CSV caso existam 
+	//_cArqCSV := Space(_nTamArqCSV)  //retirar informações do arquivo CSV caso existam 
 
 End Sequence 
 
