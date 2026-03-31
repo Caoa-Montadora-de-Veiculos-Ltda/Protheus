@@ -5444,13 +5444,13 @@ Begin sequence  //Ajuste Select nao estava dentro do Begin GAP002  DAC 09/08/202
 			cPaGTBTE 	  := AllTrim(SuperGetMV("CMV_GTBTE"))
 			cPaGTMTE 	  := AllTrim(SuperGetMV("CMV_GTMTE"))
 			if !Empty(cParamOp) .and. !Empty(cParamGp)			      
-				_cGrupoSB1 	:= POSICIONE("SB1",1,XFILIAL("SB1")+VS3->VS3_CODITE,"B1_GRUPO")
+				_cGrupoSB1 	:= AllTrim(POSICIONE("SB1",1,XFILIAL("SB1")+VS3->VS3_CODITE,"B1_GRUPO"))
 				_aGrp   	:= Strtokarr2( cParamGp, ";", .T.)
 				_aOper      := Strtokarr2( cParamOp, ";", .T.)
 				nPosOp 	   	:= aScan(_aOper, {|x| AllTrim(x) == AllTrim(_cOperVS3)})
 				nPosGp 	   	:= aScan(_aGrp, {|x| AllTrim(x) == AllTrim(_cGrupoSB1)})
 				if nPosOp > 0 .and. nPosGp > 0
-					_cGrpTrSB1 := POSICIONE("SB1",1,XFILIAL("SB1")+VS3->VS3_CODITE,"B1_GRTRIB")
+					_cGrpTrSB1 := AllTrim(POSICIONE("SB1",1,XFILIAL("SB1")+VS3->VS3_CODITE,"B1_GRTRIB"))
 					if 	   _cGrpTrSB1 == cPaGTBAS 		//Básico
 						cTES := cPaGTBTE 				//526
 					elseif _cGrpTrSB1 == cPaGTMON		//Monofásico
