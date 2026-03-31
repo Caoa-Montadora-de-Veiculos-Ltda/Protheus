@@ -119,6 +119,8 @@ Local aCliente 		:= {}
 
 Default cCodCli := ""
 
+cCodCli := "29402622"
+
 cWhere += " AND SA1.A1_CGC LIKE '" + cCodCli + "%' " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
 cWhere := "%"+cWhere+"%"
 
@@ -140,13 +142,20 @@ If (cAlias)->(Eof())
 
 Endif
 
-While (_cAlias)->(!Eof())
+While (cAlias)->(!Eof())
 
-	aadd(aCliente, { (_cAlias)->CODSA1 /*+(_cAlias)->LOJASA1*/ }) 
+	aadd(aCliente, { (cAlias)->CODSA1 /*+(cAlias)->LOJASA1*/ }) 
 
-	(_cAlias)->(DbSkip()) 
+	(cAlias)->(DbSkip()) 
 
 EndDo
+
+If Select(cAlias) <> 0
+
+	(cAlias)->(DbCloseArea())
+	Ferase(cAlias+GetDBExtension())
+
+Endif 
 
 DbSelectArea("SF2")
 
@@ -218,8 +227,9 @@ _oMark:SetDescription("Selecionar Notas ")
 
 // Filtra somente notas autorizadas na SEFAZ
 cFiltro  +=  " F2_FILIAL = '"+xFilial('SF2')+"' AND F2_FIMP = 'S' "
+cCodCli := ArrTokStr(aCliente, ",") // Transformar array de clientes em string para filtro
 If !Empty(cCodCli)
-	cFiltro += " AND F2_CLIENTE = '" + cCodCli + "' " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
+	cFiltro += " AND F2_CLIENTE IN ('" + cCodCli + "') " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
 EndIf
 _oMark:SetFilterDefault("@"+cFiltro)
 
