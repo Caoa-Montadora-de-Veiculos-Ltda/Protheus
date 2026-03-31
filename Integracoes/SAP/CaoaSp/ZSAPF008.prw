@@ -166,10 +166,10 @@ user function ZSAPF008( aParam )
 		
 		// para lancamentos originados a partir de notas fiscais, verifica se estao autorizadas na sefaz
 		DBSELECTAREA('CT2')
-		CT2->(dbSetOrder(1))
-		
-		If CT2->(dbSeek(xFilial("CT2")+Subs((cAliasQry)->Z7_XCHAVE,1,8)+Subs((cAliasQry)->Z7_XCHAVE,9,TamSX3("CT2_LOTE")[1])+Subs((cAliasQry)->Z7_XCHAVE,15,TamSX3("CT2_SBLOTE")[1])+Subs((cAliasQry)->Z7_XCHAVE,18,TamSX3("CT2_DOC")[1])))
-			If CT2->CT2_LP $ "610/650" // lancamentos de faturamento e compras
+		CT2->(dbSetOrder(18))
+		                        //CT2_FILIAL+DTOS(CT2_DATA)+CT2_LOTE+CT2_SBLOTE+CT2_DOC+CT2_EMPORI+CT2_FILORI
+		If CT2->(dbSeek(xFilial("CT2")+Subs((cAliasQry)->Z7_XCHAVE,1,8)+Subs((cAliasQry)->Z7_XCHAVE,9,TamSX3("CT2_LOTE")[1])+Subs((cAliasQry)->Z7_XCHAVE,15,TamSX3("CT2_SBLOTE")[1])+Subs((cAliasQry)->Z7_XCHAVE,18,TamSX3("CT2_DOC")[1])+cEmpJob+(cAliasQry)->Z7_FILIAL ))
+			If CT2->CT2_LP $ "610/650/642" // lancamentos de faturamento e compras
 				// posicionar pela CV3, pois para notas de saida geradas pelo sigavei o campo ct2_key estah vindo em branco
 				// problema deverah ser corrigido, mas enquanto estah assim...
 				CV3->(dbSetOrder(1))
@@ -192,24 +192,39 @@ user function ZSAPF008( aParam )
 								Endif
 							Endif
 						Endif
-					Elseif CT2->CT2_LP $ "650"
+					Elseif CT2->CT2_LP $ "650|642"
 						//SF1->(dbSetOrder(1))
 						//If SF1->(dbSeek(Subs(CT2->CT2_KEY,1,TamSX3("F1_FILIAL")[1]+TamSX3("F1_DOC")[1]+TamSX3("F1_SERIE")[1]+TamSX3("F1_FORNECE")[1]+TamSX3("F1_LOJA")[1])))
-						SD1->(dbGoto(Val(CV3->CV3_RECORI)))
-						If SD1->(Recno()) == Val(CV3->CV3_RECORI)
+						(CV3->CV3_TABORI)->(dbGoto(Val(CV3->CV3_RECORI)))
+						If (CV3->CV3_TABORI)->(Recno()) == Val(CV3->CV3_RECORI)
+							IF CV3_TABORI == "SD1"
 							cNota := SD1->D1_DOC
 							cSerie := SD1->D1_SERIE
-						
 							If SD1->D1_FORMUL == "S"
 								SF1->(dbSetOrder(1))
 								If SF1->(dbSeek(SD1->D1_FILIAL+SD1->D1_DOC+SD1->D1_SERIE+SD1->D1_FORNECE+SD1->D1_LOJA))
+										If !U_ZF08GENSAP(SF1->F1_ESPECIE,SF1->F1_CHVNFE,SF1->F1_FIMP,SF1->F1_DOC,SF1->F1_SERIE)
+											U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","[CMVSAP08] - Envio movimento SAP, Nota Fiscal n?o autorizada na Sefaz. NF :"+Alltrim(SF1->F1_DOC)+"/"+Alltrim(SF1->F1_SERIE)," ")
+											(cAliasQry)->(dbSkip())
+											Loop
+										Endif
+									Endif	
+								Endif	
+							ElseIF CV3_TABORI == "SF1"
+								cNota := SF1->F1_DOC
+								cSerie := SF1->F1_SERIE
+								If SF1->F1_FORMUL == "S"
 									If !U_ZF08GENSAP(SF1->F1_ESPECIE,SF1->F1_CHVNFE,SF1->F1_FIMP,SF1->F1_DOC,SF1->F1_SERIE)
-										U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","[ZSAPF008] - Envio movimento SAP, Nota Fiscal não autorizada na Sefaz. NF :"+Alltrim(SF1->F1_DOC)+"/"+Alltrim(SF1->F1_SERIE)," ")
+										U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","[CMVSAP08] - Envio movimento SAP, Nota Fiscal n?o autorizada na Sefaz. NF :"+Alltrim(SF1->F1_DOC)+"/"+Alltrim(SF1->F1_SERIE)," ")
 										(cAliasQry)->(dbSkip())
 										Loop
 									Endif
-								Endif	
+									
+									SD1->(dbSetOrder(1))
+									SD1->(dbSeek(SF1->F1_FILIAL+SF1->F1_DOC+SF1->F1_SERIE+SF1->F1_FORNECE+SF1->F1_LOJA+StrZero(1,TamSX3("D1_ITEM")[1])))
+									
 							Endif	
+							EndIf
 						Endif
 					Endif
 				Endif	
