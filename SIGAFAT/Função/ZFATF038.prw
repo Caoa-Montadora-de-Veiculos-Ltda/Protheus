@@ -30,6 +30,7 @@ Static _nTamArqCSV	:= 100
 Static _cNotaDe	 	:= Space(TamSx3("F2_DOC")[1]) //Space(Len(SF2->F2_DOC)) //Space(TamSx3("F2_DOC")[1]) 
 Static _cNotaAte 	:= Space(TamSx3("F2_DOC")[1]) //Space(Len(SF2->F2_DOC)) //Space(TamSx3("F2_DOC")[1]) 
 Static _cCodCli  	:= Space(TamSx3("F2_CLIENTE")[1]) //Space(Len(SF2->F2_CLIENTE)) //Space(TamSx3("F2_CLIENTE")[1]) 
+Static cCodCli
 Static _cCNPJCli 	:= Space(TamSx3("A1_CGC")[1]) //Space(Len(SA1->A1_CGC)) //Space(TamSx3("A1_CGC")[1]) 
 
 /*/{Protheus.doc} ZFATF038
@@ -117,14 +118,10 @@ Local cAlias		:= GetNextAlias()
 Local cWhere		:= ""
 Local aCliente 		:= {}
 
-Default cCodCli := ""
-
-cCodCli := "29402622"
-
 cWhere += " AND SA1.A1_CGC LIKE '" + cCodCli + "%' " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
 cWhere := "%"+cWhere+"%"
 
-    //Define o nome do alias temporário
+// Vai buscar na SA1 os códigos dos clientes, de acordo com o Grupo Econômico informado
 BeginSql Alias cAlias  
     SELECT 
 		SA1.A1_COD	AS CODSA1
@@ -133,10 +130,10 @@ BeginSql Alias cAlias
 	WHERE SA1.%notDel%
 		AND SA1.A1_FILIAL 	= %xFilial:SA1%
 		%Exp:cWhere%
-	GROUP BY(SA1.A1_COD/*, SA1.A1_LOJA*/)	
+	GROUP BY(SA1.A1_COD)	
 EndSQL
 
-If (cAlias)->(Eof())
+If (cAlias)->(Eof()) // Caso não encontre clientes
 
 	Break
 
@@ -144,13 +141,13 @@ Endif
 
 While (cAlias)->(!Eof())
 
-	aadd(aCliente, { (cAlias)->CODSA1 /*+(cAlias)->LOJASA1*/ }) 
+	aadd(aCliente, "'" + (cAlias)->CODSA1 + "'" ) // Preenche o array de Clientes com os códigos encontrados
 
 	(cAlias)->(DbSkip()) 
 
 EndDo
 
-If Select(cAlias) <> 0
+If Select(cAlias) <> 0 // Fecha o alias utilizado para buscar os clientes
 
 	(cAlias)->(DbCloseArea())
 	Ferase(cAlias+GetDBExtension())
@@ -201,11 +198,11 @@ _nCol   := _aObjSize[1,2] + 10
 @ _nLinha	, _nCol+240 SAY   OemToAnsi("Nota Fiscal Até") SIZE 038,007 	OF _oPanelUp PIXEL
 @ _nLinha+6	, _nCol+240	MSGET _cNotaAte SIZE 010,007	OF _oPanelUp F3 'SF2' PIXEL WHEN .T. VALID .T.
 
-_nLinha += 20
-@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Cod. Cliente") SIZE 038,007 	OF _oPanelUp PIXEL
-@ _nLinha+6 , _nCol+1	MSGET _cCodCli SIZE 050,007	OF _oPanelUp  	F3 'SA1'	PIXEL WHEN .T. VALID ValidCli(_cCodCli)
-@ _nLinha	, _nCol+80 SAY   OemToAnsi("Grupo Economico") SIZE 045,007 	OF _oPanelUp PIXEL
-@ _nLinha+6 , _nCol+80	MSGET _cCNPJCli SIZE 060,007	OF _oPanelUp F3 'SA1CGC'	PIXEL WHEN .T. VALID ValidCli(/*_cCodCli*/, _cCNPJCli)
+//_nLinha += 20
+//@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Cod. Cliente") SIZE 038,007 	OF _oPanelUp PIXEL
+//@ _nLinha+6 , _nCol+1	MSGET _cCodCli SIZE 050,007	OF _oPanelUp  	F3 'SA1'	PIXEL WHEN .T. VALID ValidCli(_cCodCli)
+//@ _nLinha	, _nCol+80 SAY   OemToAnsi("Grupo Economico") SIZE 045,007 	OF _oPanelUp PIXEL
+//@ _nLinha+6 , _nCol+80	MSGET _cCNPJCli SIZE 060,007	OF _oPanelUp F3 'SA1CGC'	PIXEL WHEN .T. VALID ValidCli(/*_cCodCli*/, _cCNPJCli)
 
 //Preparar visualização de colunas   
 _aColumns := {}
@@ -229,7 +226,7 @@ _oMark:SetDescription("Selecionar Notas ")
 cFiltro  +=  " F2_FILIAL = '"+xFilial('SF2')+"' AND F2_FIMP = 'S' "
 cCodCli := ArrTokStr(aCliente, ",") // Transformar array de clientes em string para filtro
 If !Empty(cCodCli)
-	cFiltro += " AND F2_CLIENTE IN ('" + cCodCli + "') " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
+	cFiltro += " AND F2_CLIENTE IN (" + cCodCli + ") " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
 EndIf
 _oMark:SetFilterDefault("@"+cFiltro)
 
@@ -286,17 +283,23 @@ Static Function AtuFiltro(_oSay)
 
 Local _cFiltro 	:= ""
 
+_cCodCli := cCodCli
+
 DbSelectArea("SF2")
 
-_cFiltro  +=  " 	F2_FILIAL = '"+xFilial('SF2')+"'"
-_cFiltro  +=  " 	AND F2_FIMP = 'S' " // Trazer somente notas Autorizadas na SEFAZ
+// Filtra somente notas autorizadas na SEFAZ
+_cFiltro  +=  " F2_FILIAL = '"+xFilial('SF2')+"' AND F2_FIMP = 'S' "
+
+If !Empty(_cCodCli)
+	_cFiltro += " AND F2_CLIENTE IN (" + _cCodCli + ") " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
+EndIf
 
 If ! Empty(_cNotaAte)
 
 	_cFiltro  +=  "	AND F2_DOC BETWEEN '" + _cNotaDe + "' AND '" + _cNotaAte + "' "+ CRLF 
 
 Endif
-
+/*
 If !Empty(_cCodCli) .And. Empty(_cCNPJCli)
 
 	_cFiltro  +=  "	AND F2_CLIENTE = '" + _cCodCli + "' "+ CRLF 
@@ -314,7 +317,7 @@ If !Empty(_cCNPJCli)
 	Endif 
 
 Endif
-
+*/
 If !Empty(_dDataFim)
 
 	_cFiltro  +=  "	AND F2_EMISSAO BETWEEN '" + DtoS(_dDataIni) + "' AND   '"+DtoS(_dDataFim)+"' "+ CRLF 
