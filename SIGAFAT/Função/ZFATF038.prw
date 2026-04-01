@@ -32,6 +32,9 @@ Static _cNotaAte 	:= Space(TamSx3("F2_DOC")[1]) //Space(Len(SF2->F2_DOC)) //Spac
 Static _cCodCli  	:= Space(TamSx3("F2_CLIENTE")[1]) //Space(Len(SF2->F2_CLIENTE)) //Space(TamSx3("F2_CLIENTE")[1]) 
 Static cCodCli
 Static _cCNPJCli 	:= Space(TamSx3("A1_CGC")[1]) //Space(Len(SA1->A1_CGC)) //Space(TamSx3("A1_CGC")[1]) 
+Static nSaldo		:= 0
+Static cNomeCli		:= Space(TamSx3("ZB0_NOMCLI")[1]) //Space(Len(ZB0->ZB0_NOMCLI)) //Space(TamSx3("ZB0_NOMCLI")[1])
+Static nTotalSel	:= Space(TamSx3("F2_VALBRUT")[1]) //Space(Len(SF2->F2_VALTOT)) //Space(TamSx3("F2_VALTOT")[1])
 
 /*/{Protheus.doc} ZFATF038
     Monitor de Notas Fiscais - Projeto Floor Plan - CAOA
@@ -80,7 +83,7 @@ Begin Sequence
  
 	oBrowse:AddButton("Enviar SAFRA"  	, { || FwMsgRun(,{ | _oSay | U_SelNotas( ZB1->ZB1_CLIENT ) } , "Processando Curva ABC", "Aguarde...")  },,,, .F., 2 )  
 
-	oBrowse:Refresh(.T.)
+	oBrowse:Refresh(.F.)
     oBrowse:Activate()
 
 End Sequence
@@ -114,45 +117,11 @@ Local _aRotina   	:= {}
 Local _aColumns
 Local _aCampos
 Local cFiltro		:= ""
-Local cAlias		:= GetNextAlias()
-Local cWhere		:= ""
 Local aCliente 		:= {}
+Local cGrpEconomico	:= cCodCli
 
-cWhere += " AND SA1.A1_CGC LIKE '" + cCodCli + "%' " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
-cWhere := "%"+cWhere+"%"
-
-// Vai buscar na SA1 os códigos dos clientes, de acordo com o Grupo Econômico informado
-BeginSql Alias cAlias  
-    SELECT 
-		SA1.A1_COD	AS CODSA1
-		/*,SA1.A1_LOJA AS LOJASA1*/
-	FROM %Table:SA1% SA1
-	WHERE SA1.%notDel%
-		AND SA1.A1_FILIAL 	= %xFilial:SA1%
-		%Exp:cWhere%
-	GROUP BY(SA1.A1_COD)	
-EndSQL
-
-If (cAlias)->(Eof()) // Caso não encontre clientes
-
-	Break
-
-Endif
-
-While (cAlias)->(!Eof())
-
-	aadd(aCliente, "'" + (cAlias)->CODSA1 + "'" ) // Preenche o array de Clientes com os códigos encontrados
-
-	(cAlias)->(DbSkip()) 
-
-EndDo
-
-If Select(cAlias) <> 0 // Fecha o alias utilizado para buscar os clientes
-
-	(cAlias)->(DbCloseArea())
-	Ferase(cAlias+GetDBExtension())
-
-Endif 
+aCliente	:= BuscaClientes(cGrpEconomico) // Busca os clientes relacionados ao grupo econômico informado
+nSaldo 		:= BuscaSaldo(cGrpEconomico) // Busca o saldo disponível para o grupo econômico informado
 
 DbSelectArea("SF2")
 
@@ -198,11 +167,15 @@ _nCol   := _aObjSize[1,2] + 10
 @ _nLinha	, _nCol+240 SAY   OemToAnsi("Nota Fiscal Até") SIZE 038,007 	OF _oPanelUp PIXEL
 @ _nLinha+6	, _nCol+240	MSGET _cNotaAte SIZE 010,007	OF _oPanelUp F3 'SF2' PIXEL WHEN .T. VALID .T.
 
-//_nLinha += 20
-//@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Cod. Cliente") SIZE 038,007 	OF _oPanelUp PIXEL
-//@ _nLinha+6 , _nCol+1	MSGET _cCodCli SIZE 050,007	OF _oPanelUp  	F3 'SA1'	PIXEL WHEN .T. VALID ValidCli(_cCodCli)
-//@ _nLinha	, _nCol+80 SAY   OemToAnsi("Grupo Economico") SIZE 045,007 	OF _oPanelUp PIXEL
-//@ _nLinha+6 , _nCol+80	MSGET _cCNPJCli SIZE 060,007	OF _oPanelUp F3 'SA1CGC'	PIXEL WHEN .T. VALID ValidCli(/*_cCodCli*/, _cCNPJCli)
+_nLinha += 20
+@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Grupo Economico") SIZE 045,007 	OF _oPanelUp PIXEL
+@ _nLinha+6 , _nCol+1	MSGET cGrpEconomico SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+@ _nLinha	, _nCol+80 	SAY   OemToAnsi("Nome Grupo") SIZE 045,007 	OF _oPanelUp PIXEL
+@ _nLinha+6 , _nCol+80	MSGET cNomeCli SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+@ _nLinha	, _nCol+160 SAY   OemToAnsi("Saldo Disponível") SIZE 045,007 	OF _oPanelUp PIXEL
+@ _nLinha+6 , _nCol+160	MSGET nSaldo SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+@ _nLinha	, _nCol+240 SAY   OemToAnsi("Total Selecionado") SIZE 045,007 	OF _oPanelUp PIXEL
+@ _nLinha+6 , _nCol+240	MSGET nTotalSel SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
 
 //Preparar visualização de colunas   
 _aColumns := {}
@@ -243,12 +216,11 @@ _oMark:AddLegend( "F2_XFLOORP ==' '"	, "DISABLE"	, OemToAnsi("NF Não Enviada ao 
 _oMark:AddLegend( "F2_XFLOORP =='X'"	, "ENABLE"		, OemToAnsi("NF Enviada ao SAFRA")		)  
 //_oMark:AddLegend( "F2_XFLOORP =='R'"	, "DISABLE"		, OemToAnsi("NF Recusada pelo SAFRA")  	)  
 //_oMark:AddLegend( "F2_XFLOORP =='A'"	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA")  	)  
-/*_oMark:AddLegend( "F2_FIMP=='T'"		, "BR_AZUL" , OemToAnsi("NF Transmitida")  			)  
-_oMark:AddLegend( "F2_FIMP=='D'"		, "BR_CINZA" , OemToAnsi("NF Uso Denegado")  		)  
-_oMark:AddLegend( "F2_FIMP=='N'"		, "BR_PRETO" , OemToAnsi("NF nao autorizada")  		)  */
 
 _oMark:AddButton( "Envia NF Selecionada" , { || FwMsgRun(,{ | _oSay | If(EnviaArquivos( @_oSay), _oDlgMark:End(),_oMark:Refresh(.T.)) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
-_oMark:AddButton( "Aplica Filtro" 		 , { || FwMsgRun(,{ | _oSay | AtuFiltro( @_oSay), _oMark:Refresh(.T.) } 						, "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
+_oMark:AddButton( "Aplica Filtro" 		 , { || FwMsgRun(,{ | _oSay | AtuFiltro( @_oSay), _oMark:Refresh(.F.) } 						, "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
+
+_oMark:SetAfterMark( { || AtualizaTotal( @nTotalSel ) } )
 
 _oMark:DisableReport()
 _oMark:SetInvert(.F.)
@@ -327,7 +299,7 @@ Endif
 If !Empty(_cFiltro)
 
 	_oMark:SetFilterDefault("@"+_cFiltro)
-    _oMark:Refresh(.T.)
+    _oMark:Refresh(.F.)
 
 Endif	
 
@@ -509,7 +481,7 @@ Begin Sequence
 
 	Endif 	
 */
-    _oMark:Refresh(.T.)
+    _oMark:Refresh(.F.)
 	//_cArqCSV := Space(_nTamArqCSV)  //retirar informações do arquivo CSV caso existam 
 
 End Sequence 
@@ -522,3 +494,184 @@ If Select(_cAlias) <> 0
 Endif  
 
 Return _lRet
+
+/*/{Protheus.doc} AtualizaTotal
+	Atualiza o "Total Selecionado" conforme o usuário marcar ou desmarca as notas para envio
+	@type  Static Function
+	@author Victor Gisoldi Matos
+	@since 31/03/2026
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
+Static Function AtualizaTotal( nTotalSel )
+
+Local _cMark	:= _oMark:Mark()
+Local nSoma 	:= 0
+Local _cAlias	:= GetNextAlias()
+
+Begin Sequence
+ 
+    //Define o nome do alias temporário
+	BeginSql Alias _cAlias  
+        %NoParser%
+       	SELECT SF2.R_E_C_N_O_    AS  NREGSF2
+		FROM %Table:SF2% SF2
+		WHERE SF2.%notDel%
+			AND SF2.F2_FILIAL 	= %xFilial:SF2%
+            AND SF2.F2_OK 		= %Exp:_cMark%
+		GROUP BY(SF2.R_E_C_N_O_)	
+    EndSQL
+
+    If (_cAlias)->(Eof()) .Or. (_cAlias)->NREGSF2 == 0
+
+		Break
+
+    Endif
+
+	(_cAlias)->(DbGotop())
+
+	While (_cAlias)->(!Eof())
+
+		SF2->(DbGoto((_cAlias)->NREGSF2))
+
+	    If SF2->F2_OK == _cMark
+	        nSoma += SF2->F2_VALBRUT
+	    EndIf
+
+	    (_cAlias)->(DbSkip()) 
+	EndDo
+
+	nTotalSel := Transform(nSoma, "@E 999,999,999.99")
+
+	//_oMark:SetFocus() //Seta o foco na grade
+	_oMark:Refresh(.F.)
+
+	If nTotalSel > nSaldo
+
+		MsgInfo("Atenção, o total selecionado para envio é maior que o saldo disponível para o cliente!", "Atenção")
+		
+	EndIf
+
+	If Select(_cAlias) <> 0
+
+		(_cAlias)->(DbCloseArea())
+		Ferase(_cAlias+GetDBExtension())
+
+	Endif  
+
+End Sequence 
+
+Return
+
+/*/{Protheus.doc} BuscaClientes
+	Busca os códigos dos clientes relacionados ao grupo econômico informado
+	@type  Static Function
+	@author Victor Gisoldi Matos
+	@since 31/03/2026
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
+Static Function BuscaClientes(cCodCli)
+
+Local cAliasSA1		:= GetNextAlias()
+Local cWhere		:= ""
+Local aCliente 		:= {}
+Local cGrpEconomico	:= cCodCli
+
+cWhere += " AND SA1.A1_CGC LIKE '" + cGrpEconomico + "%' " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
+cWhere := "%"+cWhere+"%"
+
+// Vai buscar na SA1 os códigos dos clientes, de acordo com o Grupo Econômico informado
+BeginSql Alias cAliasSA1  
+    SELECT 
+		SA1.A1_COD	AS CODSA1
+		/*,SA1.A1_LOJA AS LOJASA1*/
+	FROM %Table:SA1% SA1
+	WHERE SA1.%notDel%
+		AND SA1.A1_FILIAL 	= %xFilial:SA1%
+		%Exp:cWhere%
+	GROUP BY(SA1.A1_COD)	
+EndSQL
+
+If (cAliasSA1)->(Eof()) // Caso não encontre clientes
+
+	Break
+
+Endif
+
+While (cAliasSA1)->(!Eof())
+
+	aadd(aCliente, "'" + (cAliasSA1)->CODSA1 + "'" ) // Preenche o array de Clientes com os códigos encontrados
+
+	(cAliasSA1)->(DbSkip()) 
+
+EndDo
+
+If Select(cAliasSA1) <> 0 // Fecha o alias utilizado para buscar os clientes
+
+	(cAliasSA1)->(DbCloseArea())
+	Ferase(cAliasSA1+GetDBExtension())
+
+Endif 
+
+Return aCliente
+
+/*/{Protheus.doc} BuscaSaldo
+	Busca o saldo disponível para o grupo econômico informado
+	@type  Static Function
+	@author Victor Gisoldi Matos
+	@since 31/03/2026
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
+Static Function BuscaSaldo(cCodCli)
+
+Local cAliasZB0		:= GetNextAlias()
+Local cWhere		:= ""
+Local nSaldo 		:= 0
+Local cGrpEconomico	:= cCodCli
+
+cWhere := "" // Resetar variável de filtro para buscar o saldo do cliente
+cWhere += " AND ZB0.ZB0_GRPMON = '" + cGrpEconomico + "' " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
+cWhere := "%"+cWhere+"%"
+
+// Vai buscar na SA1 os códigos dos clientes, de acordo com o Grupo Econômico informado
+BeginSql Alias cAliasZB0  
+    SELECT 
+		ZB0.ZB0_NOMCLI	AS NOMCLIZB0,
+		ZB0.ZB0_SALDO	AS SALDOZB0
+	FROM %Table:ZB0% ZB0
+	WHERE ZB0.%notDel%
+		AND ZB0.ZB0_FILIAL 	= %xFilial:ZB0%
+		%Exp:cWhere%
+EndSQL
+
+If (cAliasZB0)->(Eof()) // Caso não encontre clientes
+
+	Break
+
+Endif
+
+nSaldo := Transform((cAliasZB0)->SALDOZB0, "@E 999,999,999.99") // Preenche a variável de saldo disponível para o cliente
+cNomeCli := (cAliasZB0)->NOMCLIZB0 // Preenche a variável de nome do cliente para exibir no monitor
+
+If Select(cAliasZB0) <> 0 // Fecha o alias utilizado para buscar os clientes
+
+	(cAliasZB0)->(DbCloseArea())
+	Ferase(cAliasZB0+GetDBExtension())
+
+Endif 
+
+Return nSaldo
