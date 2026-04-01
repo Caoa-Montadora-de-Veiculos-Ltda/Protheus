@@ -43,7 +43,7 @@ Begin Sequence
     Endif
     //Somente realizar este processo se for para Remessa
     If !Empty(_cTipoSCR) .And. !_cTipoSCR $ _cTpdocPar 
-        _lRet := .F.
+        _lRet := IIF(FunName() = "MATA094", nil, .T.)
         Break 
     Endif     
     _lRet := U_ZMTALCFIM(_nOper, _cTipoSCR, _aDocto, _cDocSF1, _dDataRef, _lResiduo)
