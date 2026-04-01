@@ -20,19 +20,23 @@
         
     @see Manual técnico Floor Plan
 /*/
-User Function ZFATF035(aNotas) // Recebe array com as notas selecionadas para envio do arquivo de faturamento
+User Function ZFATF035(aNota) // Recebe array com as notas selecionadas para envio do arquivo de faturamento
+
+Local lRet  := .F.
 
 // Busca NFs faturadas e transmitidas para a SEFAZ, mas que ainda não foram enviadas para a SAFRA
 
 // Busca o XML da NF-e
 
 // Gerar o arquivo .txt conforme layout definido pela SAFRA
-GeraTXT()
+//GeraTXT()
+// Atualiza log na ZB1
+// Atualiza log na ZB2
 
 // Salvar o XML no mesmo diretório do arquivo .txt
-GeraXML()
+//GeraXML()
 
-Return
+Return lRet
 
 /*/{Protheus.doc} GeraXML
     Busca o XML da NF-e

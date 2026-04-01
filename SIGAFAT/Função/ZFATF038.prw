@@ -20,9 +20,9 @@ Static _oCheckTra	As Object
 Static _oCheckAll	As Object
 Static _oCheckPDF	As Object
 Static _oCheckXML	As Object
-Static _oPanelUp
-Static _oTela
-Static _oPanelDown
+Static _oPanelUp	As Object
+Static _oTela		As Object
+Static _oPanelDown	As Object
 
 Static _dDataIni	:= CtoD(Space(08))
 Static _dDataFim 	:= Date()
@@ -30,11 +30,13 @@ Static _nTamArqCSV	:= 100
 Static _cNotaDe	 	:= Space(TamSx3("F2_DOC")[1]) //Space(Len(SF2->F2_DOC)) //Space(TamSx3("F2_DOC")[1]) 
 Static _cNotaAte 	:= Space(TamSx3("F2_DOC")[1]) //Space(Len(SF2->F2_DOC)) //Space(TamSx3("F2_DOC")[1]) 
 Static _cCodCli  	:= Space(TamSx3("F2_CLIENTE")[1]) //Space(Len(SF2->F2_CLIENTE)) //Space(TamSx3("F2_CLIENTE")[1]) 
-Static cCodCli
+Static cCodCli		:= Space(TamSx3("F2_CLIENTE")[1]) //Space(Len(SF2->F2_CLIENTE)) //Space(TamSx3("F2_CLIENTE")[1])
 Static _cCNPJCli 	:= Space(TamSx3("A1_CGC")[1]) //Space(Len(SA1->A1_CGC)) //Space(TamSx3("A1_CGC")[1]) 
 Static nSaldo		:= 0
 Static cNomeCli		:= Space(TamSx3("ZB0_NOMCLI")[1]) //Space(Len(ZB0->ZB0_NOMCLI)) //Space(TamSx3("ZB0_NOMCLI")[1])
 Static nTotalSel	:= Space(TamSx3("F2_VALBRUT")[1]) //Space(Len(SF2->F2_VALTOT)) //Space(TamSx3("F2_VALTOT")[1])
+Static lLimite		:= .F. // Variável para controlar se o limite de seleção de notas foi atingido ou não | .T. = Atingido, .F. = Não atingido
+Static cFiltro		:= ""
 
 /*/{Protheus.doc} ZFATF038
     Monitor de Notas Fiscais - Projeto Floor Plan - CAOA
@@ -81,7 +83,7 @@ Begin Sequence
 	oBrowse:AddLegend( "ZB1->ZB1_STATUS == 2 "	, "DISABLE"		, OemToAnsi("NF Recusada pelo SAFRA")  	)  
 	oBrowse:AddLegend( "ZB1->ZB1_STATUS == 1 "	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA")  	)  
  
-	oBrowse:AddButton("Enviar SAFRA"  	, { || FwMsgRun(,{ | _oSay | U_SelNotas( ZB1->ZB1_CLIENT ) } , "Processando Curva ABC", "Aguarde...")  },,,, .F., 2 )  
+	oBrowse:AddButton("Enviar SAFRA"  	, { || FwMsgRun(,{ | _oSay | U_SelNotas( ZB1->ZB1_GRPMON ) } , "Buscando Notas Fiscais", "Aguarde...")  },,,, .F., 2 )  
 
 	oBrowse:Refresh(.F.)
     oBrowse:Activate()
@@ -113,25 +115,27 @@ Local _aInfoAdvSize	:= {}
 Local _aObjSize		:= {}
 Local _aObjCoords	:= {}
 Local _aArea 		:= GetArea()
-Local _aRotina   	:= {}
 Local _aColumns
 Local _aCampos
-Local cFiltro		:= ""
 Local aCliente 		:= {}
 Local cGrpEconomico	:= cCodCli
+Local cSaldoDisp	:= ""
+
+// Resetar variáveis de controle
+lLimite		:= .F.
+nTotalSel	:= Space(TamSx3("F2_VALBRUT")[1])
+cFiltro		:= ""
+_dDataIni	:= CtoD(Space(08))
+_dDataFim 	:= Date()
+_cNotaDe 	:= Space(TamSx3("F2_DOC")[1])
+_cNotaAte 	:= Space(TamSx3("F2_DOC")[1])
 
 aCliente	:= BuscaClientes(cGrpEconomico) // Busca os clientes relacionados ao grupo econômico informado
 nSaldo 		:= BuscaSaldo(cGrpEconomico) // Busca o saldo disponível para o grupo econômico informado
+cSaldoDisp	:= Transform(nSaldo, "@E 999,999,999.99")
 
 DbSelectArea("SF2")
 
-If Type("aRotina") == "A"	
-
-	_aRotina   	:= aRotina
-
-Endif	
-
-aRotina := {}
 _aAdvSize		:= MsAdvSize( )
 _aInfoAdvSize	:= { _aAdvSize[1] , _aAdvSize[2] , _aAdvSize[3] , _aAdvSize[4] , 5 , 15 }
 aAdd( _aObjCoords , { 000 , 000 , .T. , .T. } )
@@ -173,7 +177,7 @@ _nLinha += 20
 @ _nLinha	, _nCol+80 	SAY   OemToAnsi("Nome Grupo") SIZE 045,007 	OF _oPanelUp PIXEL
 @ _nLinha+6 , _nCol+80	MSGET cNomeCli SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
 @ _nLinha	, _nCol+160 SAY   OemToAnsi("Saldo Disponível") SIZE 045,007 	OF _oPanelUp PIXEL
-@ _nLinha+6 , _nCol+160	MSGET nSaldo SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+@ _nLinha+6 , _nCol+160	MSGET cSaldoDisp SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
 @ _nLinha	, _nCol+240 SAY   OemToAnsi("Total Selecionado") SIZE 045,007 	OF _oPanelUp PIXEL
 @ _nLinha+6 , _nCol+240	MSGET nTotalSel SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
 
@@ -217,7 +221,7 @@ _oMark:AddLegend( "F2_XFLOORP =='X'"	, "ENABLE"		, OemToAnsi("NF Enviada ao SAFR
 //_oMark:AddLegend( "F2_XFLOORP =='R'"	, "DISABLE"		, OemToAnsi("NF Recusada pelo SAFRA")  	)  
 //_oMark:AddLegend( "F2_XFLOORP =='A'"	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA")  	)  
 
-_oMark:AddButton( "Envia NF Selecionada" , { || FwMsgRun(,{ | _oSay | If(EnviaArquivos( @_oSay), _oDlgMark:End(),_oMark:Refresh(.T.)) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
+_oMark:AddButton( "Envia NF Selecionada" , { || FwMsgRun(,{ | _oSay | If(EnviaArquivos( @_oSay), _oDlgMark:End(),_oMark:Refresh(.F.)) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
 _oMark:AddButton( "Aplica Filtro" 		 , { || FwMsgRun(,{ | _oSay | AtuFiltro( @_oSay), _oMark:Refresh(.F.) } 						, "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
 
 _oMark:SetAfterMark( { || AtualizaTotal( @nTotalSel ) } )
@@ -227,13 +231,6 @@ _oMark:SetInvert(.F.)
 _oMark:Activate()
 
 ACTIVATE MSDIALOG _oDlgMark CENTERED
-	
-//Voltar menu anterior
-If Len(_aRotina) > 0
-
-	aRotina := _aRotina
-
-Endif
 
 RestArea(_aArea)
 
@@ -253,43 +250,18 @@ Return Nil
 /*/
 Static Function AtuFiltro(_oSay)
 
-Local _cFiltro 	:= ""
+Local _cFiltro 	:= cFiltro
 
 _cCodCli := cCodCli
 
 DbSelectArea("SF2")
-
-// Filtra somente notas autorizadas na SEFAZ
-_cFiltro  +=  " F2_FILIAL = '"+xFilial('SF2')+"' AND F2_FIMP = 'S' "
-
-If !Empty(_cCodCli)
-	_cFiltro += " AND F2_CLIENTE IN (" + _cCodCli + ") " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
-EndIf
 
 If ! Empty(_cNotaAte)
 
 	_cFiltro  +=  "	AND F2_DOC BETWEEN '" + _cNotaDe + "' AND '" + _cNotaAte + "' "+ CRLF 
 
 Endif
-/*
-If !Empty(_cCodCli) .And. Empty(_cCNPJCli)
 
-	_cFiltro  +=  "	AND F2_CLIENTE = '" + _cCodCli + "' "+ CRLF 
-
-Endif
-
-If !Empty(_cCNPJCli)
-
-	SA1->(DbSetOrder(3))
-
-	If SA1->(DbSeek(FWxFilial("SA1")+_cCNPJCli))
-
-		_cFiltro  +=  "	AND F2_CLIENTE = '" + SA1->A1_COD + "' AND F2_LOJA = '"+SA1->A1_LOJA+"' "+ CRLF 
-
-	Endif 
-
-Endif
-*/
 If !Empty(_dDataFim)
 
 	_cFiltro  +=  "	AND F2_EMISSAO BETWEEN '" + DtoS(_dDataIni) + "' AND   '"+DtoS(_dDataFim)+"' "+ CRLF 
@@ -362,17 +334,23 @@ Return _lRet
 /*/
 Static Function EnviaArquivos( _oSay) 
 
-Local _cMark   := _oMark:Mark()
-Local _cPasta   := ""
+Local _cMark    := _oMark:Mark()
 Local _cAlias 	:= GetNextAlias()
 Local _lRet 	:= .F.
-//Local _cType 	:= OemToAnsi("Todos") + "(*.*) |*.*|"
-//Local _nSelLimite 	:= SuperGetMV('CMV_ZFI9RS',,30)  //Controle de registros selecionados permite seleção até a quantidade informada neste parâmetro
-//Local _nPos
 Local _nRegSelect
+//Local aLinha	:= {}
+Local aNota		:= {} // Array para armazenar as notas selecionadas para envio ao Floor Plan
 
 Begin Sequence
- 
+
+	// ANALISA O LIMITE DE CREDITO DOS CLIENTES SELECIONADOS PARA ENVIO
+	If lLimite // F= Limite não atingido, T= Limite atingido
+
+		MsgAlert("Limite de Crédito atingido, arquivos não serão enviados!", "Atenção")
+		Break
+
+	EndIf
+
     //Define o nome do alias temporário
 	BeginSql Alias _cAlias  
         %NoParser%
@@ -394,65 +372,42 @@ Begin Sequence
 	Count To _nRegSelect	
 	(_cAlias)->(DbGotop())
 
-	// ANALISA O LIMITE DE CREDITO DOS CLIENTES SELECIONADOS PARA ENVIO
 	// JOGA NUM ARRAY OS CLIENTES E SEUS RESPECTIVOS SOMATORIOS DE VALOR DAS NOTAS PARA ANALISE DE LIMITE DE CREDITO
-    While (_cAlias)->(!Eof())
-
-        If SF2->F2_OK == _cMark
-
-			_oSay:SetText("Processando nota fisca: "+SF2->F2_DOC)
-			ProcessMessage()
-            //MProcDanfe(_cPasta, @_cArquivo)
-            _lRet := SF2->(MProcDanfe(_cPasta, @_oSay))
-			RecLock( "SF2", .F. )
-			SF2->F2_OK := '  ' 
-			SF2->(MsUnLock())
-
-        Endif 
-
-		(_cAlias)->(DbSkip()) 
-
-    EndDo
-
-
-
-/*
-	//Não permitir selecionar muitos registros
-	If _nRegSelect > _nSelLimite  
-
-		MSGInfo("Limite "+AllTrim(Str(_nSelLimite))+" de Seleção Registros atingido conforme parâmetro, não será gerado processo de envio  !","ATENCAO")
-		Break
-
-	Endif
-
-	//Selecionar pasta para geração
-	_cPasta := cGetFile(_cType, OemToAnsi("Selecione a Pasta "), 0,, .T.,GETF_LOCALFLOPPY + GETF_LOCALHARD + GETF_NETWORKDRIVE + GETF_RETDIRECTORY,)
-	//³ Parametro: GETF_LOCALFLOPPY - Inclui o floppy drive local.   ³
-	//³            GETF_LOCALHARD - Inclui o Harddisk local.         ³
-
-	If Empty(_cPasta)
-
-		MSGInfo("Necessário informar uma pasta para a geração do arquivo  !","ATENCAO")
-		Break
-
-	Endif
-
-	_lRet := .T.
-	_aMsgPrcEmail := {}  //Serão gravados todas as atividades e erros nesta matriz
-
     While (_cAlias)->(!Eof())
 
 		SF2->(DbGoto((_cAlias)->NREGSF2))
 
+		aNota	:= {}
+
         If SF2->F2_OK == _cMark
 
-			_oSay:SetText("Processando nota fisca: "+SF2->F2_DOC)
+			_oSay:SetText("Processando nota fiscal: "+SF2->F2_DOC)
 			ProcessMessage()
-            //MProcDanfe(_cPasta, @_cArquivo)
-            _lRet := SF2->(MProcDanfe(_cPasta, @_oSay))
-			RecLock( "SF2", .F. )
-			SF2->F2_OK := '  ' 
-			SF2->(MsUnLock())
+
+			// ADICIONA AS INFORMAÇÕES DAS NOTAS SELECIONADAS EM UM ARRAY PARA ENVIAR PARA A FUNCAO DE ENVIO DOS ARQUIVOS PARA O FLOOR PLAN | ZFATF035
+			aAdd( aNota , { "DOCUMENTO"	, SF2->F2_DOC   	} ) // [n][1][1]
+            aAdd( aNota , { "SERIE"		, SF2->F2_SERIE		} ) // [n][1][2]
+			aAdd( aNota , { "CLIENTE"	, SF2->F2_CLIENTE	} ) // [n][1][3]
+			aAdd( aNota , { "LOJA"		, SF2->F2_LOJA		} ) // [n][1][4]
+			aAdd( aNota , { "EMISSAO"	, SF2->F2_EMISSAO	} ) // [n][1][5]
+			aAdd( aNota , { "VALOR"		, SF2->F2_VALBRUT	} ) // [n][1][6]
+			aAdd( aNota , { "CHAVE"		, SF2->F2_CHVNFE	} ) // [n][1][7]
+
+            // CHAMA A FUNÇÃO DE ENVIO DOS ARQUIVOS PARA O FLOOR PLAN, PASSANDO O ARRAY DE NOTAS SELECIONADAS
+			_lRet := U_ZFATF035(aNota) // Função que gera e envia
+
+			If !_lRet
+
+				RecLock( "SF2", .F. )
+
+				SF2->F2_OK 		:= ' ' 
+				SF2->F2_XFLOORP := 'X' // Marca a nota como enviada para o Floor Plan
+
+				SF2->(MsUnLock())
+
+				AtualizaSaldo( SF2->F2_VALBRUT )	// Atualiza o saldo disponível para o cliente após o envio das notas selecionadas
+
+			EndIf
 
         Endif 
 
@@ -460,31 +415,9 @@ Begin Sequence
 
     EndDo
 
-	If Len(_aMsgPrcEmail) > 0
-
-		_cMens 	:= "Inconsistências no envio dos e-mails"+ CRLF
-
-		For _nPos := 1 To Len(_aMsgPrcEmail)
-
-			_cMens += _aMsgPrcEmail[_nPos]
-
-		Next
-
-		_lRet 	:= .F.
-		MsgInfo(_cMens, "Atenção")    
-
-	Endif
-
-	If _lRet 
-
-		MsgInfo("Gerado arquivos conforme pasta "+_cPasta+" informada", "Atenção") 
-
-	Endif 	
-*/
-    _oMark:Refresh(.F.)
-	//_cArqCSV := Space(_nTamArqCSV)  //retirar informações do arquivo CSV caso existam 
-
 End Sequence 
+
+_oMark:Refresh(.F.)
 
 If Select(_cAlias) <> 0
 
@@ -545,25 +478,29 @@ Begin Sequence
 	    (_cAlias)->(DbSkip()) 
 	EndDo
 
-	nTotalSel := Transform(nSoma, "@E 999,999,999.99")
+	If nSoma > nSaldo
 
-	//_oMark:SetFocus() //Seta o foco na grade
-	_oMark:Refresh(.F.)
-
-	If nTotalSel > nSaldo
-
-		MsgInfo("Atenção, o total selecionado para envio é maior que o saldo disponível para o cliente!", "Atenção")
+		MsgAlert("Atenção, o total selecionado para envio é maior que o saldo disponível para o cliente!", "Atenção")
+		lLimite := .T. // Seta a variável de controle de limite como verdadeira para indicar que o limite foi atingido
 		
+	Else
+
+		lLimite := .F. // Seta a variável de controle de limite como falsa para indicar que o limite não foi atingido
+
 	EndIf
 
-	If Select(_cAlias) <> 0
-
-		(_cAlias)->(DbCloseArea())
-		Ferase(_cAlias+GetDBExtension())
-
-	Endif  
-
 End Sequence 
+
+nTotalSel := Transform(nSoma, "@E 999,999,999.99")
+
+_oMark:Refresh()
+
+If Select(_cAlias) <> 0
+
+	(_cAlias)->(DbCloseArea())
+	Ferase(_cAlias+GetDBExtension())
+
+Endif  
 
 Return
 
@@ -586,34 +523,38 @@ Local cWhere		:= ""
 Local aCliente 		:= {}
 Local cGrpEconomico	:= cCodCli
 
-cWhere += " AND SA1.A1_CGC LIKE '" + cGrpEconomico + "%' " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
-cWhere := "%"+cWhere+"%"
+Begin Sequence
 
-// Vai buscar na SA1 os códigos dos clientes, de acordo com o Grupo Econômico informado
-BeginSql Alias cAliasSA1  
-    SELECT 
-		SA1.A1_COD	AS CODSA1
-		/*,SA1.A1_LOJA AS LOJASA1*/
-	FROM %Table:SA1% SA1
-	WHERE SA1.%notDel%
-		AND SA1.A1_FILIAL 	= %xFilial:SA1%
-		%Exp:cWhere%
-	GROUP BY(SA1.A1_COD)	
-EndSQL
+	cWhere += " AND SA1.A1_CGC LIKE '" + cGrpEconomico + "%' " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
+	cWhere := "%"+cWhere+"%"
 
-If (cAliasSA1)->(Eof()) // Caso não encontre clientes
+	// Vai buscar na SA1 os códigos dos clientes, de acordo com o Grupo Econômico informado
+	BeginSql Alias cAliasSA1  
+		SELECT 
+			SA1.A1_COD	AS CODSA1
+			/*,SA1.A1_LOJA AS LOJASA1*/
+		FROM %Table:SA1% SA1
+		WHERE SA1.%notDel%
+			AND SA1.A1_FILIAL 	= %xFilial:SA1%
+			%Exp:cWhere%
+		GROUP BY(SA1.A1_COD)	
+	EndSQL
 
-	Break
+	If (cAliasSA1)->(Eof()) // Caso não encontre clientes
 
-Endif
+		Break
 
-While (cAliasSA1)->(!Eof())
+	Endif
 
-	aadd(aCliente, "'" + (cAliasSA1)->CODSA1 + "'" ) // Preenche o array de Clientes com os códigos encontrados
+	While (cAliasSA1)->(!Eof())
 
-	(cAliasSA1)->(DbSkip()) 
+		aadd(aCliente, "'" + (cAliasSA1)->CODSA1 + "'" ) // Preenche o array de Clientes com os códigos encontrados
 
-EndDo
+		(cAliasSA1)->(DbSkip()) 
+
+	EndDo
+
+End Sequence
 
 If Select(cAliasSA1) <> 0 // Fecha o alias utilizado para buscar os clientes
 
@@ -640,32 +581,35 @@ Static Function BuscaSaldo(cCodCli)
 
 Local cAliasZB0		:= GetNextAlias()
 Local cWhere		:= ""
-Local nSaldo 		:= 0
 Local cGrpEconomico	:= cCodCli
 
-cWhere := "" // Resetar variável de filtro para buscar o saldo do cliente
-cWhere += " AND ZB0.ZB0_GRPMON = '" + cGrpEconomico + "' " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
-cWhere := "%"+cWhere+"%"
+Begin Sequence
 
-// Vai buscar na SA1 os códigos dos clientes, de acordo com o Grupo Econômico informado
-BeginSql Alias cAliasZB0  
-    SELECT 
-		ZB0.ZB0_NOMCLI	AS NOMCLIZB0,
-		ZB0.ZB0_SALDO	AS SALDOZB0
-	FROM %Table:ZB0% ZB0
-	WHERE ZB0.%notDel%
-		AND ZB0.ZB0_FILIAL 	= %xFilial:ZB0%
-		%Exp:cWhere%
-EndSQL
+	cWhere := "" // Resetar variável de filtro para buscar o saldo do cliente
+	cWhere += " AND ZB0.ZB0_GRPMON = '" + cGrpEconomico + "' " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
+	cWhere := "%"+cWhere+"%"
 
-If (cAliasZB0)->(Eof()) // Caso não encontre clientes
+	// Vai buscar na SA1 os códigos dos clientes, de acordo com o Grupo Econômico informado
+	BeginSql Alias cAliasZB0  
+		SELECT 
+			ZB0.ZB0_NOMCLI	AS NOMCLIZB0,
+			ZB0.ZB0_SALDO	AS SALDOZB0
+		FROM %Table:ZB0% ZB0
+		WHERE ZB0.%notDel%
+			AND ZB0.ZB0_FILIAL 	= %xFilial:ZB0%
+			%Exp:cWhere%
+	EndSQL
 
-	Break
+	If (cAliasZB0)->(Eof()) // Caso não encontre clientes
 
-Endif
+		Break
 
-nSaldo := Transform((cAliasZB0)->SALDOZB0, "@E 999,999,999.99") // Preenche a variável de saldo disponível para o cliente
-cNomeCli := (cAliasZB0)->NOMCLIZB0 // Preenche a variável de nome do cliente para exibir no monitor
+	Endif
+
+	nSaldo 		:= (cAliasZB0)->SALDOZB0 // Preenche a variável de saldo disponível para o cliente
+	cNomeCli	:= (cAliasZB0)->NOMCLIZB0 // Preenche a variável de nome do cliente para exibir no monitor
+
+End Sequence
 
 If Select(cAliasZB0) <> 0 // Fecha o alias utilizado para buscar os clientes
 
@@ -675,3 +619,70 @@ If Select(cAliasZB0) <> 0 // Fecha o alias utilizado para buscar os clientes
 Endif 
 
 Return nSaldo
+
+/*/{Protheus.doc} AtualizaSaldo
+	Atualiza o saldo disponível para o cliente após o envio das notas selecionadas
+	@type  Static Function
+	@author Victor Gisoldi Matos
+	@since 01/04/2026
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
+Static Function AtualizaSaldo( nValor )
+
+Local cAliasZB0		:= GetNextAlias()
+Local cWhere		:= ""
+Local cGrpEconomico	:= cCodCli
+
+Begin Sequence
+
+	cWhere := "" // Resetar variável de filtro para buscar o saldo do cliente
+	cWhere += " AND ZB0.ZB0_GRPMON = '" + cGrpEconomico + "' " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
+	cWhere := "%"+cWhere+"%"
+
+	// Vai buscar na SA1 os códigos dos clientes, de acordo com o Grupo Econômico informado
+	BeginSql Alias cAliasZB0  
+		SELECT 
+			ZB0.R_E_C_N_O_    AS  NREGZB0
+		FROM %Table:ZB0% ZB0
+		WHERE ZB0.%notDel%
+			AND ZB0.ZB0_FILIAL 	= %xFilial:ZB0%
+			%Exp:cWhere%
+		GROUP BY(ZB0.R_E_C_N_O_)
+	EndSQL
+
+	If (cAliasZB0)->(Eof()) // Caso não encontre clientes
+
+		Break
+
+	Endif
+
+	// Atualiza o saldo na tabela ZB0
+	(cAliasZB0)->(DbGoTop())
+
+	ZB0->(DbGoto((cAliasZB0)->NREGZB0)) // Busca o registro do grupo econômico na tabela ZB0
+
+	nSaldo := ZB0->ZB0_SALDO - nValor // Atualiza a variável de saldo disponível para o cliente subtraindo o valor das notas enviadas
+
+	RecLock("ZB0",.F.)
+
+	ZB0->ZB0_SALDO := nSaldo // Atualiza o campo de saldo com o novo valor
+		
+	ZB0->(MsUnLock())
+
+End Sequence
+
+_oMark:Refresh(.F.)
+
+If Select(cAliasZB0) <> 0 // Fecha o alias utilizado para buscar os clientes
+
+	(cAliasZB0)->(DbCloseArea())
+	Ferase(cAliasZB0+GetDBExtension())
+
+Endif 
+
+Return 

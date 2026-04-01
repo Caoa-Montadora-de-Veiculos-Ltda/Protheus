@@ -45,9 +45,13 @@ Begin Sequence
 	oBrowse:SetWalkThru(.F.)
 	oBrowse:ForceQuitButton()    
 
+	// CRIAR LEGENDA PARA BLOQUEIO DE CRÉDITO
+	oBrowse:AddLegend( "ZB0->ZB0_BLOQUE == '1' "	, "DISABLE"	, OemToAnsi("Bloqueado por Crédito")	)
+	oBrowse:AddLegend( "ZB0->ZB0_BLOQUE == '2' "	, "ENABLE"	, OemToAnsi("Saldo Disponível")  		)
+
 	// Botao para processar o calculo da Sugestao de compras
 	//oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestao de Compras", "Aguarde..."	)  },,,, .F., 2 )
-	oBrowse:AddButton("Enviar NF SAFRA"  	, { || FwMsgRun(,{ | _oSay | U_SelNotas( ZB0->ZB0_GRPMON ) } , "Localizando Notas Fiscais do Grupo Economico", "Aguarde..."	)  },,,, .F., 2 )
+	oBrowse:AddButton("Enviar NF SAFRA"  	, { || ValidaSelNotas() },,,, .F., 2 )
 
 	oBrowse:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 	oBrowse:Activate() 		// Exibe o browse
@@ -55,3 +59,19 @@ Begin Sequence
 End Sequence
 
 Return 
+
+Static Function ValidaSelNotas(  )
+
+Local cGrpMon := ZB0->ZB0_GRPMON
+
+// Garante que está na área correta
+DbSelectArea("ZB0")
+
+If ZB0->ZB0_BLOQUE == '1'
+    FWAlertWarning("Cliente bloqueado por crédito. Operação não permitida.", "Atenção")
+    Return
+EndIf
+
+FwMsgRun(, { || U_SelNotas(cGrpMon) }, "Localizando Notas Fiscais do Grupo Econômico", "Aguarde..." )
+
+Return
