@@ -4,10 +4,17 @@
 //----------------------------------------------------------
 User Function ZFISR011()
     Local oReport,  oSection
-
+    Local lJob          := IsBlind()
     Private cAliasTMP := GetNextAlias()
     Private lMvNFLeiZF := SuperGetMV("MV_NFLEIZF",,.F.)
-     Private __cSelNfs := ""
+    Private __cSelNfs := ""
+
+    If lJob     //-- via JOB
+        RpcSetType(3)
+	    //RpcSetEnv( cEmpJob , cFilJob )
+        __lCalcul  := .T.
+        Return zProcessa(lJob)
+    Else
 
 	  oReport:= TReport():New("ZFISR011",;
                             "Saidas",;
