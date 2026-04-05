@@ -50,7 +50,7 @@ Static Function zRel0016()
 	Local cNota         := SPACE(09)
 	Local cGupo         := SPACE(04)
 	Local cOrc          := SPACE(08)
-	Local cCod          := SPACE(23)
+	Local cCod          := SPACE(TamSx3("B1_COD")[1])
 	Local cTp_Ped       := space(03)
 	Local _aCombo    	:= {"CHE", "HYN", "SUB","CHA","   "}
 	Local _aCmboSts  	:= {"NAO", "SIM"}

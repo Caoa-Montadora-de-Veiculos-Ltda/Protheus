@@ -22,7 +22,7 @@ User Function ZPECR012()
 Local aAreaSB1      := SB1->( GetArea() )
 Local nOpca         := 1
 Local aPergs        := {}
-Local _cCodigo      := SPACE(23)
+Local _cCodigo      := SPACE(TamSx3("B1_COD")[1])
 Private cDescricao  := "Relação Produto com Complemento"
 Private MV_PAR01    := ""
 Private cDescProd   := ""
