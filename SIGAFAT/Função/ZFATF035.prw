@@ -22,24 +22,31 @@
 /*/
 User Function ZFATF035(aNota) // Recebe array com as notas selecionadas para envio do arquivo de faturamento
 
-Local lRet  := .F.
+Local lRet      := .F.
+Local _cDocNf   := ""
+Local _cSerieNf := ""
 
-// Busca NFs faturadas e transmitidas para a SEFAZ, mas que ainda não foram enviadas para a SAFRA
+_cDocNf     := AllTrim( aNota[1][2] )
+_cSerieNf   := AllTrim( aNota[2][2] )
 
-// Busca o XML da NF-e
-
-// Gerar o arquivo .txt conforme layout definido pela SAFRA
-//GeraTXT()
-// Atualiza log na ZB1
-// Atualiza log na ZB2
+// Busca o XML
+cXml := U_ZGENXML( _cDocNf, _cSerieNf ) // Funcao que consulta o XML
 
 // Salvar o XML no mesmo diretório do arquivo .txt
-//GeraXML()
+GeraXML( cXML , _cDocNf , _cSerieNf )
+
+// Gerar o arquivo .txt conforme layout definido pela SAFRA
+GeraTXT( _cDocNf, _cSerieNf )
+
+// Atualiza log na ZB1
+// AtualizaZB1()
+// Atualiza log na ZB2
+// AtualizaZB2()
 
 Return lRet
 
 /*/{Protheus.doc} GeraXML
-    Busca o XML da NF-e
+    Gerar o arquivo .XML
     @type  Static Function
     @author Victor Gisoldi Matos
     @since 23/03/2026
@@ -50,63 +57,45 @@ Return lRet
     (examples)
     @see (links_or_references)
 /*/
-Static Function GeraXML(param_name)
+Static Function GeraXML( cXML , _cDocNf , _cSerieNf )
 
-Local cAliasSF2	:= GetNextAlias()
-Local cXml			:= ""
-Local _lRet			:= .F.
-Local _cDocNf		:= ""
-Local _cSerieNf		:= ""
+Local aArea    := FWGetArea()
+Local oFWriter := Nil
+Local cLocalArq := ""   // Definir o local do arquivo
+Local cNomeXML  := ""   // Definir o nome completo do arquivo
 
-Begin Sequence
+If Empty(cXML)
 
-	If Select( (cAliasSF2) ) > 0
-
-		(cAliasSF2)->(DbCloseArea())
-
-	EndIf
-
-	// Query de busca das NFs que possuem a RG Log como transportadora
-	cQuery := "SELECT "                                             + CRLF
-    cQuery += "    SF2.R_E_C_N_O_ NREGSF2 "                         + CRLF
-	cQuery += "FROM "+ RetSQLname("SF2") + " SF2 "                  + CRLF
-	cQuery += "WHERE "                                              + CRLF
-    cQuery += "    SF2.F2_FILIAL = '" + FwXFilial("SC7") + "' "     + CRLF
-    cQuery += "    AND SF2.F2_CHVNFE = '" + cChave + "' "			+ CRLF  // Buscar pela chave da NFs transmitida
-    cQuery += "    AND SF2.F2_FIMP = 'S' "                          + CRLF  // Buscar apenas NFs que foram transmitidas para a SEFAZ
-	cQuery += "    AND SF2.F2_XFLOORP = 'S' "                       + CRLF  // Buscar apenas NFs que ainda não foram enviadas para a SAFRA
-    cQuery += "    AND SF2.D_E_L_E_T_ = ' ' "                       + CRLF
-    
-    cQuery := ChangeQuery(cQuery) 
-	
-    dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),cAliasSF2,.T.,.T.)
-
-	If (cAliasSF2)->(Eof())
-
-        U_ZGenConOut("Nenhum documento encontrado para envio do arquivo de Faturamento. Chave: " + cChave, "ZFATF035")
-		Break
-
-	EndIf
-
-	SF2->(DbGoto((cAliasSF2)->NREGSF2))
-
-	_cDocNf		:= AllTrim(SF2->F2_DOC)
-	_cSerieNf	:= AllTrim(SF2->F2_SERIE)
-
-	cXml := U_ZGENXML(_cDocNf, _cSerieNf ) // Funcao que consulta o XML
-	
-	_lRet := .T.
-
-End Sequence 
-
-If !Empty(cAliasSF2) .And. Select((cAliasSF2)) <> 0
-
-	(cAliasSF2)->(DbCloseArea())
-	Ferase(cAliasSF2+GetDBExtension())
+    cXML := _cDocNf + "_" + _cSerieNf
 
 Endif
 
-return _lRet
+cNomeXML    := _cDocNf + "_" + _cSerieNf + ".xml"
+
+cLocalArq   := "/floorplan/Envio/" // Definir o local do arquivo
+cArq        := cLocalArq + cNomeXML
+
+//Se o arquivo existir, irá apagar
+If File(cArq)
+
+    FErase(cArq)
+    
+EndIf
+
+//Cria o objeto do arquivo
+oFWriter := FWFileWriter():New(cArq, .T.)
+
+If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
+
+    oFWriter:Write( cXML ) // Escreve o conteúdo XML no arquivo
+
+EndIf
+
+oFWriter:Close() // Fecha o arquivo
+
+FWRestArea(aArea)
+
+Return
 
 /*/{Protheus.doc} GeraTXT
     Gerar o arquivo .txt conforme layout definido pela SAFRA
@@ -120,16 +109,138 @@ return _lRet
     (examples)
     @see (links_or_references)
 /*/
-Static Function GeraTXT()
+Static Function GeraTXT( _cDocNf, _cSerieNf )
 
-Local cLocalArq := ""       // Definir o local do arquivo
-Local cEmp      := "CAOA"   // Definir o código da empresa
-Local cLote     := ""       // Lote é um sequencial diário. A cada dia deve iniciar com 00001
+Local aArea    := FWGetArea()
+Local oFWriter := Nil
+Local cLocalArq := ""   // Definir o local do arquivo
+Local cArq      := ""   // Definir o nome completo do arquivo
+Local cEmp      := ""   // Definir o código da empresa
+Local cLote     := ""   // Lote é um sequencial diário. A cada dia deve iniciar com 00001
+Local cData     := ""   // Data no formato DDMMAAAA
+Local cDocNf     := AllTrim( _cDocNf )
+Local cSerieNf   := AllTrim( _cSerieNf )
+Local cHeader   := ""
+Local cDetalhes := ""
+
+// Dados do Arquivo
+Local cTpRegistro := "1" // Tipo de registro - Header
+Local cCNPJFIDC := AllTrim(SuperGetMV("CMV_FAT020",,"64542801000161")) //CNPJ_FIDC
+Local cNomeFIDC := AllTrim(SuperGetMV("CMV_FAT021",,"CAOA FUNDO DE INVESTIMENTO EM DIREITO CR")) //FIDC
+Local cCNPJMontad := AllTrim(SuperGetMV("CMV_FAT022",,"34713440001775")) // CNPJ_MONTADORA
+Local cMontadora := AllTrim(SuperGetMV("CMV_FAT023",,"CAOA MONTADORA DE VEICULOS LTDA")) // MONTADORA
+Local cModOperacao := "1" // MOD_OPERACAO | Pode considerar como “1”
+
+cEmp    := "CAOA"
+cData   := StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
+cLote   := GeraLote() //Busca o numero do lote (sequencial diário)
 
 cLocalArq   := "/floorplan/Envio/" // Definir o local do arquivo
 cArq        := cLocalArq + cEmp + "_" + cData + "_" + cLote + ".txt"   // MMMM_DDMMAAAA_SSSSS
 
+//Se o arquivo existir, irá apagar
+If File(cArq)
+
+    FErase(cArq)
+
+EndIf
+
+//Cria o arquivo
+oFWriter := FWFileWriter():New(cArq, .T.)
+
+If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
+
+    //Monta Header
+    cTpRegistro     // TIPO_REGISTRO
+    cCNPJFIDC       // CNPJ_FIDC
+    cNomeFIDC       // FIDC
+    cCNPJMontad     // CNPJ_MONTADORA
+    cMontadora      // MONTADORA
+    cModOperacao    // MOD_OPERACAO | Pode considerar como “1”
+    cData           // DATA_ARQUIVO
+    // QTD_BENS
+    // VALOR_TOTAL
+    // NUM_LOTE
+
+    cHeader := " "
+
+    //Insere Header no arquivo
+    oFWriter:Write(cHeader + CRLF)
+
+    //Monta Detalhes
+    //SF2 + SD2 | Busca as informações da nota fiscal para preencher o XML
+    DbSelectArea("SF2")
+    SF2->(DbSetOrder(1))
+
+    If VV0->( DbSeek( FWxFilial("VV0") + cDocNf + cSerieNf ) )
+
+        CNPJ_DEALER (CONCESSIONARIA)
+        DEALER (NOME CONCESSIONARIA)
+        TIPO_PRODUTO
+        NUM_NF
+        CHAVE_NF
+        DT_EMISSAO_NF
+        NUM_INTERNO // Pode ser o número da NF
+        TIPO_BEM
+        MARCA
+        MODELO
+        CHASSI
+        PLACA
+        ANO_FAB
+        ANO_MODELO
+        VALOR // valor da NF
+        NUM_SEQUENCIAL 
+
+        oFWriter:Write( "" ) // Escreve o conteúdo XML no arquivo
+    
+    EndIf
+
+EndIf
+
+oFWriter:Close() // Fecha o arquivo
+
+FWRestArea(aArea)
+
 Return 
+
+/*/{Protheus.doc} GeraLote
+    Gera o número do lote, que é um sequencial diário
+    @type  Static Function
+    @author Victor Gisoldi Matos
+    @since 06/04/2026
+    @version version
+    @param param_name, param_type, param_descr
+    @return return_var, return_type, return_description
+    @example
+    (examples)
+    @see (links_or_references)
+/*/
+Static Function GeraLote()
+
+Local cAliasZB2	    := GetNextAlias()
+Local dDataAtual    := Date()
+Local cLote         := ""
+
+BeginSql Alias cAliasZB2 
+	SELECT 
+		MAX(ZB2.ZB2_LOTE)    AS  LOTEZB2
+	FROM %Table:ZB2% ZB2
+	WHERE ZB2.%notDel%
+		AND ZB2.ZB2_FILIAL 	= %xFilial:ZB2%
+        AND ZB2.ZB2_DATA 	= %Exp:dDataAtual%
+EndSQL
+
+If Empty(LOTEZB2)
+
+    cLote := "00001"
+
+Else
+
+    cLote := Transform( Val(LoteZB2) + 1, "@R 99999")
+
+EndIf
+
+Return cLote
 
 /*
 

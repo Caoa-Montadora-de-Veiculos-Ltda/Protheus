@@ -124,6 +124,7 @@ Local cSaldoDisp	:= ""
 // Resetar variáveis de controle
 lLimite		:= .F.
 nTotalSel	:= Space(TamSx3("F2_VALBRUT")[1])
+cCondPgto 	:= AllTrim(SuperGetMV("CMV_FAT020",,"64542801000161")) criar variavel para condicao de pagamento especifica // CRIAR PARAMETRO CONDICAO DE PAGAMENTO F2_COND "005" cCondPgto
 cFiltro		:= ""
 _dDataIni	:= CtoD(Space(08))
 _dDataFim 	:= Date()
@@ -205,6 +206,9 @@ cCodCli := ArrTokStr(aCliente, ",") // Transformar array de clientes em string p
 If !Empty(cCodCli)
 	cFiltro += " AND F2_CLIENTE IN (" + cCodCli + ") " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
 EndIf
+If !Empty(cCondPgto)
+	cFiltro += " AND F2_COND = " + cCondPgto + " " // FILTRO POR CONDIÇÃO DE PAGAMENTO
+EndIf
 _oMark:SetFilterDefault("@"+cFiltro)
 
 //Indica o container onde sera criado o browse
@@ -216,13 +220,13 @@ _oMark:ForceQuitButton()
 _oMark:SetMenuDef( 'ZFATF038' )
 
 // CRIAR LEGENDA PARA O CAMPO F2_XFLOORP COM STATUS DE "TRANSMITIDOS" OU "NÃO TRANSMITIDOS" PARA O FLOOR PLAN
-_oMark:AddLegend( "F2_XFLOORP ==' '"	, "DISABLE"	, OemToAnsi("NF Não Enviada ao SAFRA")	)  
+_oMark:AddLegend( "F2_XFLOORP ==' '"	, "BR_CINZA"	, OemToAnsi("NF Não Enviada ao SAFRA")	)  
 _oMark:AddLegend( "F2_XFLOORP =='X'"	, "ENABLE"		, OemToAnsi("NF Enviada ao SAFRA")		)  
-//_oMark:AddLegend( "F2_XFLOORP =='R'"	, "DISABLE"		, OemToAnsi("NF Recusada pelo SAFRA")  	)  
+_oMark:AddLegend( "F2_XFLOORP =='R'"	, "DISABLE"		, OemToAnsi("NF Recusada pelo SAFRA")  	)  
 //_oMark:AddLegend( "F2_XFLOORP =='A'"	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA")  	)  
 
-_oMark:AddButton( "Envia NF Selecionada" , { || FwMsgRun(,{ | _oSay | If(EnviaArquivos( @_oSay), _oDlgMark:End(),_oMark:Refresh(.F.)) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
-_oMark:AddButton( "Aplica Filtro" 		 , { || FwMsgRun(,{ | _oSay | AtuFiltro( @_oSay), _oMark:Refresh(.F.) } 						, "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
+_oMark:AddButton( "Envia NFs Selecionadas" , { || FwMsgRun(,{ | _oSay | If(EnviaArquivos( @_oSay), _oDlgMark:End(),_oMark:Refresh(.F.)) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
+_oMark:AddButton( "Aplicar Filtro" 		 , { || FwMsgRun(,{ | _oSay | AtuFiltro( @_oSay), _oMark:Refresh(.F.) } 						, "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
 
 _oMark:SetAfterMark( { || AtualizaTotal( @nTotalSel ) } )
 
@@ -668,11 +672,13 @@ Begin Sequence
 
 	nSaldo := ZB0->ZB0_SALDO - nValor // Atualiza a variável de saldo disponível para o cliente subtraindo o valor das notas enviadas
 
-	RecLock("ZB0",.F.)
+	If RecLock("ZB0",.F.)
 
-	ZB0->ZB0_SALDO := nSaldo // Atualiza o campo de saldo com o novo valor
-		
-	ZB0->(MsUnLock())
+		ZB0->ZB0_SALDO := nSaldo // Atualiza o campo de saldo com o novo valor
+			
+		ZB0->(MsUnLock())
+
+	EndIf
 
 End Sequence
 

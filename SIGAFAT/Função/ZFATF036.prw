@@ -51,7 +51,7 @@ Begin Sequence
 
 	// Botao para processar o calculo da Sugestao de compras
 	//oBrowse:AddButton("Processar"  	, { || FwMsgRun(,{ | _oSay | ProcSuge( @_oSay) } , "Calculando Sugestao de Compras", "Aguarde..."	)  },,,, .F., 2 )
-	oBrowse:AddButton("Enviar NF SAFRA"  	, { || ValidaSelNotas() },,,, .F., 2 )
+	oBrowse:AddButton("Enviar NF SAFRA"  	, { || ValidaBlqCli() },,,, .F., 2 )
 
 	oBrowse:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 	oBrowse:Activate() 		// Exibe o browse
@@ -60,7 +60,20 @@ End Sequence
 
 Return 
 
-Static Function ValidaSelNotas(  )
+/*/{Protheus.doc} ValidaBlqCli
+    Valida se o cliente está bloqueado por crédito
+    @type user function
+    @author Victor Gisoldi Matos
+    @since 06/03/2025
+    @version 1.0
+    @param param_name, param_type, param_descr
+    @return return_var, return_type, return_description
+    @example
+    @see 
+		Manual técnico Floor Plan
+		Configurações para Análise/Bloqueio de Crédito: https://tdn.totvs.com/pages/releaseview.action?pageId=225950030
+/*/
+Static Function ValidaBlqCli()
 
 Local cGrpMon := ZB0->ZB0_GRPMON
 
