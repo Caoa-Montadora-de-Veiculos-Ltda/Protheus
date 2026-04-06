@@ -961,6 +961,7 @@ Local _cConta  																As CHARACTER
 Local _cCLVL    															As CHARACTER
 Local _cMsg 															   	As CHARACTER
 Local _cFabMod																As CHARACTER
+Local _cTipoCL																As CHARACTER
 
 Local _aError																As ARRAY	
 Local _aCabSC5		:= {}													As ARRAY
@@ -1002,6 +1003,12 @@ Begin Sequence
 		Endif
 	Endif
 
+	//Alterado por Felizardo 06/04/2026  - incluido lógica DAC-Denilso
+	_cTipoCL := SA1->A1_TIPO
+	If FieldPos("ZZR_TIPOC") > 0 .And. !Empty(ZZR->ZZR_TIPOC) 
+		_cTipoCL := ZZR->ZZR_TIPOC
+	Endif
+
 	_cNumPed 	:= "" //GetSxeNum("SC5","C5_NUM")
 	_nTotalPV	:= 0
 	_aCabSC5 	:= {}		
@@ -1012,7 +1019,10 @@ Begin Sequence
 	Aadd( _aCabSC5, { "C5_LOJACLI"	, SA1->A1_LOJA								, Nil } )         
 	Aadd( _aCabSC5, { "C5_CLIENT"	, SA1->A1_COD								, Nil } )         
 	Aadd( _aCabSC5, { "C5_LOJAENT"	, SA1->A1_LOJA								, Nil } )         
-	Aadd( _aCabSC5, { "C5_TIPOCLI"	, SA1->A1_TIPO   							, Nil } )         
+	//Alterado por Felizardo 06/04/2026
+	//Aadd( _aCabSC5, { "C5_TIPOCLI"	, SA1->A1_TIPO   							, Nil } )         
+	Aadd( _aCabSC5, { "C5_TIPOCLI"	, _cTipoCL   								, Nil } )         
+
 	Aadd( _aCabSC5, { "C5_EMISSAO"	, Date()									, Nil } )          
 	Aadd( _aCabSC5, { "C5_CONDPAG"	, ZZR->ZZR_CONDPG    						, Nil } )          
 	Aadd( _aCabSC5, { "C5_NATUREZ"	, _cNatureza   								, Nil } )         
