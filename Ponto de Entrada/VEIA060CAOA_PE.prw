@@ -26,6 +26,9 @@ User Function VEIA060()
 	Local cTpVdNaoPe := ""
 	Local _cPgNF     := AllTrim( GetMV('CMV_FAT011') )
 
+    Local _TCHA      := SuperGetMV('CMV_FAT020',,'000024')
+	Local _TCHE      := SuperGetMV('CMV_FAT021',,'000005')
+
 	Private _cParc   := ""
 	
 	if Type("_cDocRef") <> "C"
