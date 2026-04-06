@@ -26,9 +26,6 @@ User Function VEIA060()
 	Local cTpVdNaoPe := ""
 	Local _cPgNF     := AllTrim( GetMV('CMV_FAT011') )
 
-    Local _TCHA      := SuperGetMV('CMV_FAT020',,'000024')
-	Local _TCHE      := SuperGetMV('CMV_FAT021',,'000005')
-
 	Private _cParc   := ""
 	
 	if Type("_cDocRef") <> "C"
@@ -146,9 +143,7 @@ User Function VEIA060()
 					Return .F. 
 				EndIf 
 			EndIf 
-
 			If cIdModel == "MODEL_RESUMO"
-
 				oModel    := FWModelActive()
 				oModelVRJ := oModel:GetModel("MODEL_VRJ")
                 IF VV2->VV2_CODMAR="CHA"
@@ -156,29 +151,14 @@ User Function VEIA060()
                 ELSEIF VV2->VV2_CODMAR="CHE"
 				    oModelVRJ:SetValue("VRJ_CODTRA", _TCHE)					
                 ENDIF
-
 			ENDIF
-
 			If cIdModel == "MODEL_VRK"
 				If Funname() == "VEIA060" .and. Empty(oObj:GetValue("VRK_OPER")) .AND. !AtIsRotina('VA0600013_CONSULTAMODELO')
 					Help( Nil , Nil ,"TIPOPER" , , "Obrigatório o Preenchiemto do Tipo de Operação",1,0,Nil, Nil, Nil, Nil,Nil , {"Informar campo de Operação."} ) 
 					Return .F. 
 				EndIf 
-                //If Funname() == "VEIA060" .and. oObj:GetValue("VRK_CODMAR")="CHE" .AND. AtIsRotina('VA0600013_CONSULTAMODELO')
-				//    oObj:GetValue("VRJ_CODTRA") = '000005'
-				//	Return .T.
-                //ELSEIf Funname() == "VEIA060" .and. oObj:GetValue("VRK_CODMAR")="CHA" .AND. AtIsRotina('VA0600013_CONSULTAMODELO')
-				//    oObj:GetValue("VRJ_CODTRA") = '000024'
-				//	Return .T.
-                //ELSEIf Funname() == "VEIA060" .and. oObj:GetValue("VRK_CODMAR")<>"CHA" .AND. oObj:GetValue("VRK_CODMAR")<>"CHE" .AND. AtIsRotina('VA0600013_CONSULTAMODELO')
-				//	VRJ_CODTRA := '000024'
-				//	Return .T.						
-				//EndIf 
-
-
-
 			EndIf 
-
+			
 		Case cIdPonto == "FORMCOMMITTTSPOS"
 			If cIdModel == "MODEL_VRJ" 			// "VEIA060"
 				If FWIsInCallStack("VA0600183_IntegraVEIXX002") .And. !Empty( AllTrim( FWFldGet("VRJ_PEDCOM") ) )// INTEGRAÃƒâ€¡ÃƒÆ’O DO VEIA060 - AVANCAR PEDIDO.
