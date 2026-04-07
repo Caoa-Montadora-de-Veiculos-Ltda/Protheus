@@ -146,7 +146,7 @@ User Function VEIA060()
 					Return .F. 
 				EndIf 
 			EndIf 
-			If cIdModel == "MODEL_RESUMO"
+			If cIdModel == "MODEL_RESUMO" //Incluído por A.Carlos 07/04/26 p/ gatilhar a Transportadora no Orçamento
 				oModel    := FWModelActive()
 				oModelVRJ := oModel:GetModel("MODEL_VRJ")
                 IF VV2->VV2_CODMAR="CHA"
