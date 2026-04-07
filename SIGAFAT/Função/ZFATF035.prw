@@ -25,9 +25,13 @@ User Function ZFATF035(aNota) // Recebe array com as notas selecionadas para env
 Local lRet      := .F.
 Local _cDocNf   := ""
 Local _cSerieNf := ""
+Local cCliente  := ""
+Local cLoja     := ""
 
 _cDocNf     := AllTrim( aNota[1][2] )
 _cSerieNf   := AllTrim( aNota[2][2] )
+cCliente    := AllTrim( aNota[3][2] )
+cLoja       := AllTrim( aNota[4][2] )
 
 // Busca o XML
 cXml := U_ZGENXML( _cDocNf, _cSerieNf ) // Funcao que consulta o XML
@@ -36,7 +40,7 @@ cXml := U_ZGENXML( _cDocNf, _cSerieNf ) // Funcao que consulta o XML
 GeraXML( cXML , _cDocNf , _cSerieNf )
 
 // Gerar o arquivo .txt conforme layout definido pela SAFRA
-GeraTXT( _cDocNf, _cSerieNf )
+GeraTXT( _cDocNf, _cSerieNf, cCliente, cLoja )
 
 // Atualiza log na ZB1
 // AtualizaZB1()
@@ -109,7 +113,7 @@ Return
     (examples)
     @see (links_or_references)
 /*/
-Static Function GeraTXT( _cDocNf, _cSerieNf )
+Static Function GeraTXT( _cDocNf, _cSerieNf, cCliente, cLoja )
 
 Local aArea     := FWGetArea()
 Local oFWriter  := Nil
@@ -120,16 +124,19 @@ Local cLote     := ""   // Lote é um sequencial diário. A cada dia deve iniciar 
 Local cData     := ""   // Data no formato DDMMAAAA
 Local cDocNf    := AllTrim( _cDocNf )
 Local cSerieNf  := AllTrim( _cSerieNf )
+//Local cCliente  := AllTrim( cCliente )
+//Local cLoja     := AllTrim( cLoja )
 Local cHeader   := ""
 Local cDetalhes := ""
+Local _cAlias 	:= GetNextAlias()
 
 // Dados do Arquivo - Header
 Local cTpRegistro   := "1" // Tipo de registro - Header
 Local cCNPJFIDC     := AllTrim(SuperGetMV("CMV_FAT020",,"64542801000161")) //CNPJ_FIDC
 Local cNomeFIDC     := AllTrim(SuperGetMV("CMV_FAT021",,"CAOA FUNDO DE INVESTIMENTO EM DIREITO CR")) //FIDC
 Local cCNPJMontad   := AllTrim(SuperGetMV("CMV_FAT023",,"34713440001775")) // CNPJ_MONTADORA
-Local cMontad    := AllTrim(SuperGetMV("CMV_FAT024",,"CAOA MONTADORA DE VEICULOS LTDA")) // MONTADORA
-Local cModOper  := "1" // MOD_OPERACAO | Pode considerar como “1”
+Local cMontad       := AllTrim(SuperGetMV("CMV_FAT024",,"CAOA MONTADORA DE VEICULOS LTDA")) // MONTADORA
+Local cModOper      := "1" // MOD_OPERACAO | Pode considerar como “1”
 
 // Dados do Arquivo - Detalhes
 
@@ -152,52 +159,112 @@ oFWriter := FWFileWriter():New(cArq, .T.)
 
 If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
 
+    //Define o nome do alias temporário
+	BeginSql Alias _cAlias  
+        SELECT 
+            SF2.F2_FILIAL   AS FILIAL,
+            SF2.F2_DOC      AS DOC,
+            SF2.F2_SERIE    AS SERIE,
+            SF2.F2_CHVNFE   AS CHVNFE,   
+            SF2.F2_CLIENTE  AS CLIENTE,
+            SF2.F2_LOJA     AS LOJA,
+            SA1.A1_CGC      AS CGC,
+            SA1.A1_NOME     AS NOMECLI,
+            SF2.F2_EMISSAO  AS EMISSAO,
+            SF2.F2_VALBRUT  AS VALBRUT,
+            SD2.D2_ITEM     AS ITEM,
+            SD2.D2_COD      AS COD,
+            SB1.B1_DESC     AS DESCRICAO,
+            SD2.D2_NUMSERI  AS CHASSI,
+            VV1.VV1_CODMAR  AS MARCA,
+            VV1.VV1_FABMOD  AS ANOMODELO
+            //SD2.D2_QUANT,
+            //SD2.D2_TOTAL
+        FROM %Table:SF2% SF2
+        LEFT JOIN %Table:SD2% SD2
+            ON SD2.D2_FILIAL = SF2.F2_FILIAL
+            AND SD2.D2_DOC = SF2.F2_DOC
+            AND SD2.D2_SERIE = SF2.F2_SERIE
+            AND SD2.D2_CLIENTE = SF2.F2_CLIENTE
+            AND SD2.D2_LOJA = SF2.F2_LOJA
+            AND SD2.%notDel%
+        LEFT JOIN %Table:SB1% SB1
+            ON SB1.B1_FILIAL = %xFilial:SB1%
+            AND SB1.B1_COD = SD2.D2_COD
+            AND SB1.%notDel%
+        LEFT JOIN %Table:SA1% SA1
+            ON SA1.A1_FILIAL = %xFilial:SA1%
+            AND SA1.A1_COD = SF2.F2_CLIENTE
+            AND SA1.A1_LOJA = SF2.F2_LOJA
+            AND SA1.%notDel%
+        LEFT JOIN %Table:VV1% VV1
+            ON VV1.VV1_FILIAL = %xFilial:VV1%
+            AND VV1.VV1_CHASSI = SD2.D2_NUMSERI
+            AND VV1.%notDel%
+        WHERE SF2.F2_FILIAL = %xFilial:SF2%
+            AND SD2.D2_DOC = %Exp:cDocNf%
+            AND SD2.D2_SERIE = %Exp:cSerieNf%
+            AND SD2.D2_CLIENTE = %Exp:cCliente%
+            AND SD2.D2_LOJA = %Exp:cLoja%
+            AND SF2.%notDel%
+    EndSQL
+
+    If (_cAlias)->(Eof())
+
+		return
+
+    Endif
+
     //Monta Header
-    cTpRegistro := Substr( cTpRegistro , 1 , 1 )                // TIPO_REGISTRO (1 caracter)
-    cCNPJFIDC   := Substr( cCNPJFIDC , 1 , 14 )                 // CNPJ_FIDC (14 caracteres)
-    cNomeFIDC   := PadR( Substr( cNomeFIDC , 1 , 40 ) , 40 )    // FIDC (40 caracteres)
-    cCNPJMontad := Substr( cCNPJMontad , 1 , 14 )               // CNPJ_MONTADORA (14 caracteres)
-    cMontad     := PadR( Substr( cMontad , 1 , 40 ) , 40 )   // MONTADORA (40 caracteres)
-    cModOper    := Substr( cModOper , 1 , 1 )               // MOD_OPERACAO | Pode considerar como “1” (1 caracter)
+    cTpRegistro := Substr( cTpRegistro , 1 , 1 )                        // TIPO_REGISTRO (1 caracter)
+    cCNPJFIDC   := Substr( cCNPJFIDC , 1 , 14 )                         // CNPJ_FIDC (14 caracteres)
+    cNomeFIDC   := PadR( Substr( cNomeFIDC , 1 , 40 ) , 40 )            // FIDC (40 caracteres)
+    cCNPJMontad := Substr( cCNPJMontad , 1 , 14 )                       // CNPJ_MONTADORA (14 caracteres)
+    cMontad     := PadR( Substr( cMontad , 1 , 40 ) , 40 )              // MONTADORA (40 caracteres)
+    cModOper    := Substr( cModOper , 1 , 1 )                           // MOD_OPERACAO | Pode considerar como “1” (1 caracter)
     //cData | DATA_ARQUIVO (8 caracteres no formato DDMMAAAA)
-    cQtdItens // QTD_BENS // Quantidade de bens no lote | Verificar a quantidade de itens por nota (5 caracteres)
-    cVlrTot     := PadL(cVlrTot, 12, "0")                        // VALOR_TOTAL // Somatório das NF do Lote (12 caracteres)
+    cQtdItens   := "00001"                                              // QTD_BENS // Quantidade de bens no lote | Verificar a quantidade de itens por nota (5 caracteres)
+    cVlrTot     := PadL( StrTran( cValToChar( (_cAlias)->VALBRUT ) , "." , "") , 12 , "0" )  // VALOR_TOTAL // Somatório das NF do Lote (12 caracteres)
     //cLote | NUM_LOTE // Número sequencial do lote (5 caracteres)
 
     cHeader := cTpRegistro + cCNPJFIDC + cNomeFIDC + cCNPJMontad + cMontad + cModOper + cData + cQtdItens + cVlrTot + cLote
 
-    //Insere Header no arquivo
+    // Insere Header no arquivo
     oFWriter:Write( cHeader + CRLF )
 
-    //Monta Detalhes
-    //SF2 + SD2 | Busca as informações da nota fiscal para preencher o XML
-    DbSelectArea("SF2")
-    SF2->(DbSetOrder(1))
+    If (_cAlias)->MARCA == "CHE"
+        cMarca := "CHERY          " // MARCA | 15 caracteres
+    elseif (_cAlias)->MARCA =="SBR"
+        cMarca := "SUBARU          " // MARCA | 15 caracteres
+    elseif (_cAlias)->MARCA =="HYU"
+        cMarca := "HYUNDAI         " // MARCA | 15 caracteres
+    elseif (_cAlias)->MARCA =="CHA"
+        cMarca := "CHANGAN         " // MARCA | 15 caracteres
+    else
+        cMarca := PadR( Substr( (_cAlias)->MARCA , 1 , 15 ) , 15 ) // MARCA | 15 caracteres
+    Endif
 
-    If SF2->( DbSeek( FWxFilial("SF2") + cDocNf + cSerieNf ) )
+    cCnpjDealer := Substr( AllTrim( (_cAlias)->CGC ) , 1 , 14 )                             //CNPJ_DEALER (CONCESSIONARIA) | 14 Caracteres
+    cNomeDealer := PadR( Substr( AllTrim( (_cAlias)->NOMECLI ) , 1 , 40 ) , 40 )            //DEALER (NOME CONCESSIONARIA) | 40 caracteres
+    cTpProduto  := "1"                                                                      //TIPO_PRODUTO | verificar como identificar o tipo do produto | 1 Caracter
+    cNumNF      := PadL( AllTrim( (_cAlias)->DOC ) , 10 , "0" )                             //NUM_NF | 10 caracteres
+    cChaveNF    := (_cAlias)->CHVNFE                                                        //CHAVE_NF | 44 caracteres
+    cDtEmissao  := StrTran( DtoC( STOD( (_cAlias)->EMISSAO ) ), "/", "" )                   //DT_EMISSAO_NF | 8 caracteres no formato DDMMAAAA
+    cNumInt     := PadL( AllTrim( (_cAlias)->DOC ) , 10 , "0" )                             //NUM_INTERNO // Pode ser o número da NF | 10 caracteres
+    cTpBem      := "1"                                                                      //TIPO_BEM | verificar como identificar o tipo do produto | 1 Caracter
+    cMarca      := cMarca                                                                   //MARCA | 15 caracteres
+    cModelo     := (_cAlias)->DESCRICAO                                                     //MODELO | 60 caracteres
+    cChassi     := (_cAlias)->CHASSI                                                        //CHASSI | 20 caracteres
+    cPlaca      := "       "                                                                //PLACA | 7 caracteres (considerando que pode não ter placa)
+    cAnoFab     := Substr( AllTrim( (_cAlias)->ANOMODELO ) , 1 , 4 )                        //ANO_FAB | 4 caracteres
+    cAnoMod     := Substr( AllTrim( (_cAlias)->ANOMODELO ) , 5 , 8 )                        //ANO_MODELO | 4 caracteres
+    cVlrUnit    := PadL( StrTran( cValToChar( (_cAlias)->VALBRUT ) , "." , "") , 12 , "0" ) //VALOR // valor da NF | 12 caracteres
+    cNumSeq     := "00001"                                                                  //NUM_SEQUENCIAL | 5 caracteres
 
-        cCnpjDealer := cCnpjDealer //CNPJ_DEALER (CONCESSIONARIA)
-        cNomeDealer := cNomeDealer //DEALER (NOME CONCESSIONARIA)
-        cTpProduto  := cTpProduto  //TIPO_PRODUTO
-        cNumNF      := cNumNF      //NUM_NF
-        cChaveNF    := cChaveNF    //CHAVE_NF
-        cDtEmissao  := cDtEmissao  //DT_EMISSAO_NF
-        cNumInt     := cNumInt     //NUM_INTERNO // Pode ser o número da NF
-        cTpBem      := cTpBem      //TIPO_BEM
-        cMarca      := cMarca      //MARCA
-        cModelo     := cModelo     //MODELO
-        cChassi     := cChassi     //CHASSI
-        cPlaca      := cPlaca      //PLACA
-        cAnoFab     := cAnoFab     //ANO_FAB
-        cAnoMod     := cAnoMod     //ANO_MODELO
-        cVlrUnit    := cVlrUnit    //VALOR // valor da NF
-        cNumSeq     := cNumSeq     //NUM_SEQUENCIAL 
+    cDetalhes := cCnpjDealer + cNomeDealer + cTpProduto + cNumNF + cChaveNF + cDtEmissao + cNumInt + cTpBem + cMarca + cModelo + cChassi + cPlaca + cAnoFab + cAnoMod + cVlrUnit + cNumSeq
 
-        cDetalhes := cCnpjDealer + cNomeDealer + cTpProduto + cNumNF + cChaveNF + cDtEmissao + cNumInt + cTpBem + cMarca + cModelo + cChassi + cPlaca + cAnoFab + cAnoMod + cVlrUnit + cNumSeq
-
-        oFWriter:Write( cDetalhes , CRLF ) // Escreve o conteúdo XML no arquivo
-    
-    EndIf
+    // Insere Detalhes no arquivo
+    oFWriter:Write( cDetalhes + CRLF )
 
 EndIf
 
