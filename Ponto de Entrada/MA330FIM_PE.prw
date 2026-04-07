@@ -10,20 +10,30 @@ para zerar os valores para os produtos que ficarem sem quantidade no final do pe
 
 User Function MA330FIM()
 
-	Local cQuery := ""
+	Local cQuery   := ""
+	Local lLogProc := SuperGetMV("CAOA_LOGCUS", .F., .F.) //Ativa log de processo para monitoramento e auditoria 
 	
-	cQuery	+= "UPDATE " + RetSqlName("SB2") + " SET B2_VFIM1 = 0 " + CRLF
-	cQuery	+= "WHERE D_E_L_E_T_ = ' ' " + CRLF
-	cQuery	+= "AND B2_FILIAL = '" + FWxFilial("SB2") + "' " + CRLF
-	cQuery	+= "AND B2_QFIM = 0 " + CRLF
-	cQuery	+= "AND (B2_VFIM1 BETWEEN 0.01 AND 0.09 OR B2_VFIM1 BETWEEN -0.09 AND -0.01)" + CRLF
+	cQuery	+= " UPDATE " + CRLF
+	cQuery  += "    " + RetSqlName("SB2") + CRLF
+	cQuery  += " SET " + CRLF
+	cQuery  += "    B2_VFIM1 = 0 " + CRLF
+	cQuery	+= " WHERE " + CRLF
+	cQuery	+= "     D_E_L_E_T_ = ' ' " + CRLF
+	cQuery	+= " AND B2_FILIAL  = '" + FWxFilial("SB2") + "' " + CRLF
+	cQuery	+= " AND B2_QFIM    = 0 " + CRLF
+	cQuery	+= " AND (B2_VFIM1 BETWEEN 0.01 AND 0.09 OR B2_VFIM1 BETWEEN -0.09 AND -0.01)" + CRLF
 	
 	If (TcSqlExec(cQuery)) < 0
 		DisarmTransaction()
-		MemoWrite("\sql\MA330FIM_NaoExecutou.sql",cQuery) 
+		If lLogProc
+			MemoWrite("\sql\MA330FIM_NaoExecutou.sql",cQuery) 
+		EndIf
 	Else
 		TcSqlExec("Commit")
-		MemoWrite("\sql\MA330FIM_Executou.sql",cQuery) 
+		If lLogProc
+			MemoWrite("\sql\MA330FIM_Executou.sql",cQuery) 
+		EndIf
 	EndIf
 
+    //Ver se ainda é necessário
 Return

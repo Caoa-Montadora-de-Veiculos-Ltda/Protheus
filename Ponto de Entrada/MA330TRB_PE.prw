@@ -1,5 +1,4 @@
 #include "totvs.ch"
-#include "protheus.ch"
 #include "topconn.ch"
 #include "tbiconn.ch"
 #include "apwebsrv.ch"
@@ -17,31 +16,50 @@ Uso......:              CAOA
 ==========================================================================================================
 */
 User Function MA330TRB()
-Local aArea     := GetArea()
-Local aAreaTRB 	:= TRB->(GetArea())
-Local aAreaSD3  := SD3->(GetArea())
-Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+	
+	Local cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+	Local cQuery   := ""
+	Local cOpLst   := ""
+	Local lLogProc := SuperGetMV("CAOA_LOGCUS", .F., .F.) //Ativa log de processo para monitoramento e auditoria 
+	Local aAreaTRB := TRB->(GetArea())
 		
-	//If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-	If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
-		dbSelectArea("SD3")
-		TRB->(dbSetOrder(4))
-		TRB->(dbSeek(xFilial("SD3") + "SD3"))
-		
-		While !TRB->(EOF()) .And. TRB->TRB_ALIAS == "SD3"
-			SD3->(dbGoto(TRB->TRB_RECNO))
-			If !Empty(SD3->D3_OP) 
-				RecLock("SD3",.F.)
-					SD3->D3_DTLANC := CTOD("  /  /  ")
-				SD3->(MsUnLock())
-			EndIf
-			
-			TRB->(dbSkip())
-		EndDo
+	If !(AllTrim(FWCodFil()) $ cGrpPec)
+		RestArea(aAreaTRB)
+		Return()
 	EndIf
-RestArea(aAreaSD3)
-RestArea(aAreaTRB)
-RestArea(aArea)
+
+	While !TRB->(EOF());
+		.AND. TRB->TRB_ALIAS == "SD3"
+		
+		If !Empty(TRB->TRB_OP) 
+			cOpLst += "'" + TRB->TRB_OP + "',"
+		EndIf
+		
+		TRB->(dbSkip())
+	End	
+
+	If Empty(cOpLst)
+		RestArea(aAreaTRB)
+	Return()
+	
+	cQuery := " UPDATE "
+	cQuery += "    " + RetSqlName("SD3") 
+	cQuery += " SET "
+	cQuery += "    D3_DTLANC = ' ' "
+	cQuery += " WHERE 
+	cQuery += "	       D_E_L_E_T_ = ' ' "
+	cQuery += "    AND D3_FILIAL = '" + xFilial("SD3") + "' "
+	cQuery += "    AND D3_OP IN (" + Left(cOpLst, Len(cOpLst) - 1) + ") "
+	cQuery += "    AND D3_DTLANC <> ' ' " // Atualiza apenas quem precisa
+        
+    If TCSqlExec(cQuery) < 0
+		cMsg := "Erro ao atualizar SD3 - Erro: " + AllTrim(TCSqlError()) + " + DTOC(Date()) + " - " + Time()
+		If lLogProc
+			ConOut(cMsg)
+		Else
+			MsgAlert(cMsg, "Atenção")	
+		EndIf
+	EndIf
+
+	RestArea(aAreaTRB)
 Return
-
-

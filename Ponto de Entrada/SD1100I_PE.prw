@@ -1,5 +1,5 @@
-#Include "Totvs.ch"
-#Include "Protheus.ch"
+#include "totvs.ch"
+#include "protheus.ch"
 
 /*
 =======================================================================================
@@ -17,15 +17,14 @@ Obs......:              Este Ponto de entrada é executado durante a inclusão do 
 */
 
 User Function SD1100I()
-//ExecBlock("SD1100I",.F.,.F.,{lConFrete,lConImp,nOper})
 
-If Findfunction("U_CMVEST03")
-	U_CMVEST03()
-EndIf
+    If Findfunction("U_CMVEST03")
+        U_CMVEST03()
+    EndIf
 
-// Função para validar D1_NUMSEQ duplicado. Se Encontra no Fonte SD1140I_PE.PRW
-If Findfunction("U_fValiNUmSeq")
-    U_fValiNUmSeq()
-EndIf
+    // Função para validar D1_NUMSEQ duplicado. Se Encontra no Fonte SD1140I_PE.PRW
+    If Findfunction("U_fValiNUmSeq")
+        U_fValiNUmSeq()
+    EndIf
 
 Return()

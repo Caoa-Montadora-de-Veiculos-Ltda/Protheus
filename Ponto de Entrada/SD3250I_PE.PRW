@@ -1,35 +1,30 @@
-#INCLUDE 'PROTHEUS.CH'
+#include 'totvs.ch'
 
-/*---------------------------------------------------------------------------------------
-Rdmake 	Ponto de Entrada após Gravação SD3                                 |
-@class    	Nao Informado
-@from       Nao Informado
-@param      
-@attrib    	Nao Informado
-@protected  Nao Informado
+/*/{Protheus.doc} SD3250I
+Rdmake 	Ponto de Entrada após Gravação SD3
+@type function
 @author     DAC Denilso 
 @single		19/06/2020
 @version    Nao Informado
-@since      Nao Informado  
-@return    	Logico
-@sample     Nao Informado
-@obs        
+@since      00/00/0000
+@return    	Logical, True para sucesso e False para falha
 @project    CAOA - Automatizar o processo de apontamento
 @menu       Nao Informado
-@history    
-
 /*/
-
 User Function SD3250I()
-Local _aArea    := GetArea()
-Local _lRet		:= .T.
-Begin Sequence
+	
+	Local _aArea   := GetArea()
+	Local _lRet    := .T.
+	Local lLogProc := SuperGetMV("CAOA_LOGCUS", .F., .F.) //Ativa log de processo para monitoramento e auditoria 
+
 	//Ponto de Entrada com chamas de funções não executar as mesmas no PE para possibilitar novas influsões sem maiores danos
-	If _lRet .and. FindFunction("U_ZPCPF007")
-		ConOut("SD3250I - U_ZPCPF007 - "+DTOC(Date()) + " - " + Time())
+	If FindFunction("U_ZPCPF007")
+		If lLogProc
+			ConOut("SD3250I - U_ZPCPF007 - " + DTOC(Date()) + " - " + Time())
+		EndIf
 		_lRet := U_ZPCPF007()
 	Endif
-End Sequence
-RestArea(_aArea)
+
+	RestArea(_aArea)
 Return _lRet
 

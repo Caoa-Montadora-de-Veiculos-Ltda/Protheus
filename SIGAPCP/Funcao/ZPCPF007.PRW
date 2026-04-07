@@ -2,221 +2,261 @@
 #include "topconn.ch"
 #include "tbiconn.ch"
 #include "rwmake.ch"
-#Include 'FWMVCDef.ch'
-#Include "FWBROWSE.CH"   
+#include 'FWMVCDef.ch'
+#include "FWBROWSE.CH"   
 #include "ZPCPF007.ch"
-          
-/*---------------------------------------------------------------------------------------
-{Protheus.doc} ZPCPF007
-Rdmake 	Função chamada Ponto de Entrada SD3250I após apontamento de op, para geracao de VV1 de apontamento CPS                                 |
-@class    	Nao Informado
-@from       Nao Informado
-@param      
-@attrib    	Nao Informado
-@protected  Nao Informado
 
+Static  _lBKF681 := .T.
+
+/*/
+{Protheus.doc} ZPCPF007
+Rdmake Função chamada Ponto de Entrada SD3250I após apontamento de op, para geracao de VV1 de apontamento CPS
+@type       function
+@param      lJob, logical, Indica se a função deve realizar o processo de forma síncrona ou assíncrona, default é .T. para síncrono 
 @author     DAC Denilso 
-@single		19/06/2020
-@version    Nao Informado
-@since      Nao Informado  
-@return    	Logico
-@sample     Nao Informado
-@obs        
+@version    1.00
+@since      19/06/2020
+@return    	Logical, True para sucesso e False para falha
 @project    CAOA - Automatizar o processo de apontamento
-@menu       Nao Informado
-@history    Fonte remanejado o mesmo foi inicialmente montado por Wilker Marçal  17/12/19
+@history    17/12/19, Wilker Marçal, Fonte remanejado o mesmo foi inicialmente
 			Este programa tem por base a importação do MES
 			DAC - DENILSO 11/11/2020
 			Ajustes para Backflush versão 3 os controles não serão realizados ais pelo PE SD3250I pois as OPs poderão ser agrupadas gerando um unico movimento com vários veiculos novos
 
 /*/
-Static  _lBKF681 := .T.
-
 User Function ZPCPF007(_lJob)
-Local _aArea 		:= GetArea()
-Local _aMens		:= {}
-Local _lRet			:= .T.
-Local _lZPCPF007 	:= SuperGetMV( "CMV_PCP001"  ,,.T.)  			//parametro para habilitar/desabilitar funcionalidade
-Local _cLocPad		:= AllTrim(SuperGetMV( "CMV_PCP003"  ,,'VN'))  	//parametro Local padrão para veiculos novos
-Local _cGrpProd		:= AllTrim(SuperGetMV( "CMV_PCP004"  ,,'VEIA')) //parametro Grupo de produtos padrão para veiculos novos
-Local _cNumMotor	:= SZZ->ZZ_NUMMOT
-Local _cTexto		:= ""
-Local _lAchouVeic   := .F.
-Local _nPos
+	
+	Local   _aMens		:= {}
+	Local   _lRet		:= .T.
+	Local   _lZPCPF007 	:= SuperGetMV("CMV_PCP001",,.T.)  			//parametro para habilitar/desabilitar funcionalidade
+	Local   _cLocPad	:= AllTrim(SuperGetMV( "CMV_PCP003"  ,,'VN'))  	//parametro Local padrão para veiculos novos
+	Local   _cGrpProd	:= AllTrim(SuperGetMV( "CMV_PCP004"  ,,'VEIA')) //parametro Grupo de produtos padrão para veiculos novos
+	Local   _cNumMotor	:= SZZ->ZZ_NUMMOT
+	Local   _cTexto		:= ""
+	Local   _lAchouVeic := .F.
+	Local   _nPos       := 0
+	Local   cDate       := DToC(Date())
+	Local   aAreasRest  := {;
+								{"SB1", SB1->(GetArea())},;
+								{"SC2", SC2->(GetArea())},;
+								{"SD3", SD3->(GetArea())},;
+								{"VV2", VV2->(GetArea())},;
+								{"SZZ", SZZ->(GetArea())} ;
+	}
 
-Private _aRet		:= {}
-Private _cIDMES		:= ""
-Private _cChassi	:= SZZ->ZZ_CHASSI
+	Private _aRet		:= {}
+	Private _cIDMES		:= ""
+	Private _cChassi	:= SZZ->ZZ_CHASSI
 
-Default _lJob   	:= .T.  //Deixar como default Verdadeiro
+	Default _lJob   	:= .T.  //Deixar como default Verdadeiro
 
-Aadd(_aRet,{"IDMESINT000","Acesso ZPCPF007 PE SD3250I "+DtoC(Date())+" - "+Time()})   
-ConOut("ZPCPF007 - Acessou Backflush 3.0  "+DTOC(Date()) + " - " + Time())
+	aAdd(_aRet,{"IDMESINT000","Acesso ZPCPF007 PE SD3250I " + cDate + " - " + Time()}) 
+	fConOutMsg("ZPCPF007 - Acessou Backflush 3.0  " + cDate + " - " + Time())
 
-If !_lZPCPF007
-	ConOut("ZPCPF007 - Falta parametrizacao CMV_PCP001 "+DTOC(Date()) + " - " + Time())
-	Return
-Endif
+	If !_lZPCPF007
+		ConOut("ZPCPF007 - Falta parametrizacao CMV_PCP001 " + cDate + " - " + Time())
+		fRestAllArea(aAreasRest)
+		Return .F.
+	Endif
 
-//Verifica chamado pela integração do MES
-If FWIsInCallStack("MATI681")
-	_lBKF681 := .T.
-Else
-	_lBKF681 := .F.
-Endif
+	_lBKF681 := FWIsInCallStack("MATI681")
 
-//localizar o produto
-SB1->(DbSetOrder(1))  //B1_FILIAL+B1_COD
-If SB1->(!MSSeek(XFilial("SB1") + SD3->D3_COD))
-	Aadd(_aMens,{"IDMESINT003",OemToAnsi(STR0003)})  //Veículo não localizado no cadastro de Produtos
-	EnviaMsg(_aMens)
-	Return(.F.)
-EndIf
-
-//Posicionar Ordens de Produção            
-SC2->(dbSetOrder(1))  //C2_FILIAL+C2_NUM+C2_ITEM+C2_SEQUEN+C2_ITEMGRD
-If !SC2->(DbSeek(xFilial('SC2')+SD3->D3_OP))
-	Aadd(_aMens,{"IDMESINT002",OemToAnsi(STR0002)})   //Não localizada Ordem de Produção, o processo será realizado a mensagem é informativa
-	EnviaMsg(_aMens)
-	Return(.F.)
-Endif
-
-//para validar deve estar posicionado H6
-If _lBKF681  //Chamada SH6  
-    //Verifica se possui a informação do MES
-	_nPos := At("TOTVSMES",SD3->D3_OBSERVA)
-	If _nPos == 0
+	//localizar o produto
+	SB1->(DBSetOrder(1))  //B1_FILIAL+B1_COD
+	If SB1->(!MSSeek(XFilial("SB1") + SD3->D3_COD))
+		aAdd(_aMens, {"IDMESINT003", OemToAnsi(STR0003)})  //Veículo não localizado no cadastro de Produtos
 		EnviaMsg(_aMens)
+		fRestAllArea(aAreasRest)
 		Return(.F.)
-	EndIf	
-EndIf
-
-If SZZ->ZZ_OP <> SD3->D3_OP
-	Aadd(_aMens,{"IDMESINT001",OemToAnsi(STR0001)+" "+SZZ->ZZ_OP})   //Não esta posicionado tabela SH6 em relação a movimentação interna
-	EnviaMsg(_aMens)
-	Return(.F.)
-Endif
-	
-If SD3->D3_COD <> SZZ->ZZ_PRODUTO
-	Aadd(_aMens,{"IDMESINT001",OemToAnsi("Produto tab temporaria "+SZZ->ZZ_PRODUTO+" diferente do movimento "+SD3->D3_COD)})   
-	EnviaMsg(_aMens)
-	Return(.F.)
-Endif
-
-_cTexto := ""
-If SD3->D3_CF  == "PR0"   
-	RecLock( "SD3", .F.)
-	If  SD3->(FieldPos("D3_XCHASSI")) > 0
-		SD3->D3_XCHASSI := AllTrim(SZZ->ZZ_CHASSI)
-	EndIf
-	If  SD3->(FieldPos("D3_XIDMES ")) > 0
-		SD3->D3_XIDMES  := AllTrim(SZZ->ZZ_IDMES) 
 	EndIf
 
-	SD3->D3_OBSERVA := AllTrim(SD3->D3_OBSERVA)+" - EXECUTADO PELO ZPCPJ002" //_cTexto
-	SD3->(MsUnlocK())
-EndIf
+	//Posicionar Ordens de Produção            
+	SC2->(DBSetOrder(1))  //C2_FILIAL+C2_NUM+C2_ITEM+C2_SEQUEN+C2_ITEMGRD
+	If !SC2->(DbSeek(xFilial('SC2')+SD3->D3_OP))
+		aAdd(_aMens,{"IDMESINT002",OemToAnsi(STR0002)})   //Não localizada Ordem de Produção, o processo será realizado a mensagem é informativa
+		EnviaMsg(_aMens)
+		fRestAllArea(aAreasRest)
+		Return(.F.)
+	Endif
 
-//Neste Caso não deverá passar pelo processo o mesmo não faz referencia ao local e grupo do veiculo novo 
-If AllTrim(SD3->D3_LOCAL) <> _cLocPad .or. AllTrim(SD3->D3_GRUPO) <> _cGrpProd
-	EnviaMsg(_aMens)
-	Return(.F.)
-EndIf
+	//para validar deve estar posicionado H6
+	If _lBKF681  //Chamada SH6  
+		//Verifica se possui a informação do MES
+		_nPos := At("TOTVSMES", SD3->D3_OBSERVA)
+		If _nPos == 0
+			EnviaMsg(_aMens)
+			fRestAllArea(aAreasRest)
+			Return(.F.)
+		EndIf	
+	EndIf
 
-//Acrescentado validação do emprestimo veiculo pelo Backflush 3.0  DAC 03/02/2021
-//Se for Status de emprestimo não deverá gravar veiculo, movimentação 
-If SZZ->ZZ_STATUS == "L"
-	EnviaMsg(_aMens)
-	Return(.F.)
-EndIf
-
-//Validar se vem preenchido chassi e motor
-If Empty(SZZ->ZZ_CHASSI) .or. Empty(SZZ->ZZ_NUMMOT)
-	Aadd(_aMens,{"IDMESINT012",OemToAnsi(STR0012)})   //Informações de Chassi e Motor não estão completas verificar, o processo será realizado a mensagem é informativa
-	EnviaMsg(_aMens)
-	Return(.F.)
-EndIf
-
-//localizar a Marca
-VV2->(DbSetOrder(7))  //VV2_FILIAL+VV2_PRODUT
-VV2->(DbSeek(xFilial('VV2')+SB1->B1_COD))
-//Verificar se o veiculo esta cadastrado
-// retirar/Substituir StaticCall ->degrada 
-//_lAchouVeic := StaticCall(ZPCPF009,ZPCF009VEI,_cChassi, _cNumMotor, VV2->VV2_CODMAR, VV2->VV2_MODVEI, VV2->VV2_SEGMOD, @_aMens)
-_lAchouVeic := U_ZPCF009VEI(_cChassi, _cNumMotor, VV2->VV2_CODMAR, VV2->VV2_MODVEI, VV2->VV2_SEGMOD, @_aMens)
+	If SZZ->ZZ_OP <> SD3->D3_OP
+		aAdd(_aMens,{"IDMESINT001",OemToAnsi(STR0001)+" "+SZZ->ZZ_OP})   //Não esta posicionado tabela SH6 em relação a movimentação interna
+		EnviaMsg(_aMens)
+		fRestAllArea(aAreasRest)
+		Return(.F.)
+	Endif
 	
-If _lAchouVeic
+	If SD3->D3_COD <> SZZ->ZZ_PRODUTO
+		aAdd(_aMens,{"IDMESINT001",OemToAnsi("Produto tab temporaria "+SZZ->ZZ_PRODUTO+" diferente do movimento "+SD3->D3_COD)})   
+		EnviaMsg(_aMens)
+		fRestAllArea(aAreasRest)
+		Return(.F.)
+	Endif
+
+	_cTexto := ""
+	If SD3->D3_CF  == "PR0"   
+		RecLock( "SD3", .F.)
+		If  SD3->(FieldPos("D3_XCHASSI")) > 0
+			SD3->D3_XCHASSI := AllTrim(SZZ->ZZ_CHASSI)
+		EndIf
+
+		If  SD3->(FieldPos("D3_XIDMES ")) > 0
+			SD3->D3_XIDMES  := AllTrim(SZZ->ZZ_IDMES) 
+		EndIf
+
+		SD3->D3_OBSERVA := AllTrim(SD3->D3_OBSERVA)+" - EXECUTADO PELO ZPCPJ002" //_cTexto
+		SD3->(MsUnlocK())
+	EndIf
+
+	//Neste Caso não deverá passar pelo processo o mesmo não faz referencia ao local e grupo do veiculo novo 
+	If AllTrim(SD3->D3_LOCAL) <> _cLocPad .or. AllTrim(SD3->D3_GRUPO) <> _cGrpProd
+		EnviaMsg(_aMens)
+		fRestAllArea(aAreasRest)
+		Return(.F.)
+	EndIf
+
+	//Acrescentado validação do emprestimo veiculo pelo Backflush 3.0  DAC 03/02/2021
+	//Se for Status de emprestimo não deverá gravar veiculo, movimentação 
+	If SZZ->ZZ_STATUS == "L"
+		EnviaMsg(_aMens)
+		fRestAllArea(aAreasRest)
+		Return(.F.)
+	EndIf
+
+	//Validar se vem preenchido chassi e motor
+	If Empty(SZZ->ZZ_CHASSI) .or. Empty(SZZ->ZZ_NUMMOT)
+		aAdd(_aMens,{"IDMESINT012",OemToAnsi(STR0012)})   //Informações de Chassi e Motor não estão completas verificar, o processo será realizado a mensagem é informativa
+		EnviaMsg(_aMens)
+		fRestAllArea(aAreasRest)
+		Return(.F.)
+	EndIf
+
+	//localizar a Marca
+	VV2->(DbSetOrder(7))  //VV2_FILIAL+VV2_PRODUT
+	VV2->(DbSeek(xFilial('VV2')+SB1->B1_COD))
+	_lAchouVeic := U_ZPCF009VEI(_cChassi, _cNumMotor, VV2->VV2_CODMAR, VV2->VV2_MODVEI, VV2->VV2_SEGMOD, @_aMens)
+		
+	If _lAchouVeic
+		EnviaMsg(_aMens)
+		fRestAllArea(aAreasRest)
+		Return(.F.)
+	Endif
+
+	//Gravar Veículo e atualizar saldo do mesmo
+	If _lJob
+		_lRet := ZPCPF07GRV(_lJob,@_aMens)
+	Else
+		Processa({|| _lRet := ZPCPF07GRV(_lJob,@_aMens) },OemToAnsi(STR0099))   //Processando cadastro do veiculo...
+	Endif
+
 	EnviaMsg(_aMens)
-	Return(.F.)
-Endif
-
-//Gravar Veículo e atualizar saldo do mesmo
-If _lJob
-	_lRet := ZPCPF07GRV(_lJob,@_aMens)
-Else
-	Processa({|| _lRet := ZPCPF07GRV(_lJob,@_aMens) },OemToAnsi(STR0099))   //Processando cadastro do veiculo...
-Endif
-
-EnviaMsg(_aMens)
-RestArea(_aArea)
+	fRestAllArea(aAreasRest)
 
 Return _lRet
 
-//-------------------------------------------------------------------
+/*/{Protheus.doc} fConOutMsg
+Define se sera exibida mensagem no console ou não, para o processo
+@type function
+@version 1.00  
+@author Luiz Alves Felizardo
+@since 06/04/2026
+@param cMsg, character, Mensagem a ser exibida
+/*/
+Static Function fConOutMsg(cMsg as character)
+	
+	Local   lLogProc := SuperGetMV("CAOA_LOGCUS", .F., .F.) //Ativa log de processo para monitoramento e auditoria 
+
+	Default cMsg     := ""
+
+	If lLogProc
+		ConOut(OemToAnsi(cMsg))
+	EndIf
+Return
+
+/*/{Protheus.doc} fRestAllArea
+Restaura todas as áreas utilizadas no processo
+@type function
+@version 1.00
+@author Luiz Alves Felizardo
+@since 06/04/2026
+/*/
+Static Function fRestAllArea(aAreas as array)
+
+	Local nPos := 0
+
+	For nPos := 1 To Len(aAreas)
+		&("("+ aAreas[nPos, 1] + ")->RestArea(" + cValToChar(aAreas[nPos, 2]) + ")")
+	Next
+Return
+
 /*/{Protheus.doc} EnviaMsg
-Envio de Mensagem
+Envia mensagem
+@type function
+@version 1.00
 @author Leonardo Miranda
 @since 17/03/2021
-@version 1.0
+@param _aMens, array, Lista com as mensagens
+@return Logical, True se enviou a mensagem e False se não enviou
 /*/
-//-------------------------------------------------------------------
-Static Function EnviaMsg(_aMens)
+Static Function EnviaMsg(_aMens as array)
 
-Local _lRet := .T.
-Local _nPos := 1
+	Local _lRet := .T. as Logical
+	Local _nPos := 1   as Numeric
 
-Aadd(_aRet,{"IDMESINT000","Termino ZPCPF007 PE SD3250I "+DtoC(Date())+" - "+Time()})   
-//providenciar envio de e-mail
-If Len(_aMens)	> 0
-	//Guardar hora inicial e final
-	For _nPos := 1 To Len(_aRet)
-		Aadd(_aMens,_aRet[_nPos])
-	Next	
-	//Envia Email
-	U_ZPCPF07EM(_aMens, /*_aChave*/, /*_cAssunto*/, /*_cEmails*/, /*_cEMailCopia*/, /*_aAnexos*/, _cIDMES, _cChassi ,/*_cRotina*/, /*lSchedule*/)
-	_lRet := .F.
-EndIf
+	aAdd(_aRet,{"IDMESINT000","Termino ZPCPF007 PE SD3250I "+DtoC(Date())+" - "+Time()})   
+	//providenciar envio de e-mail
+	If Len(_aMens)	> 0
+		//Guardar hora inicial e final
+		For _nPos := 1 To Len(_aRet)
+			aAdd(_aMens,_aRet[_nPos])
+		Next	
+		//Envia Email
+		U_ZPCPF07EM(_aMens, /*_aChave*/, /*_cAssunto*/, /*_cEmails*/, /*_cEMailCopia*/, /*_aAnexos*/, _cIDMES, _cChassi ,/*_cRotina*/, /*lSchedule*/)
+		_lRet := .F.
+	EndIf
 
 Return(_lRet)
 
-//-------------------------------------------------------------------
 /*/{Protheus.doc} ZPCPF07GRV
 Endereçamento Automatico chassi   
+@type function
+@version 1.00 
 @author DAC denilso.carvalho
 @since 20/06/2020
-@version 1.0
+@param _lJob , Logical, Define se esta sendo rodado por JOB ou não
+@param _aMens, Array  , Lista de Mensagens para envio de email ao final do processo
+@return Logical, Retorna se gravou ou não o veículo
 /*/
-//-------------------------------------------------------------------
-Static Function ZPCPF07GRV(_lJob,_aMens)
-Local _lRet		:= .T.
-Local _aArea 	:= GetArea()
+Static Function ZPCPF07GRV(_lJob as Logical, _aMens as Array)
+	
+	Local _lRet		:= .T.
+	Local _aArea 	:= GetArea()
+	Local _nRegVV2	:= VV2->(Recno())
+	Local _nRegSB1	:= SB1->(Recno())
+	Local _nRegSC2	:= SC2->(Recno())
+	Local _nRegSC3	:= SD3->(Recno())
+	Local _nRegSH6	:= SH6->(Recno())
 
-//Garanto o posicionamento dos registros
-Local _nRegVV2	:= VV2->(Recno())
-Local _nRegSB1	:= SB1->(Recno())
-Local _nRegSC2	:= SC2->(Recno())
-Local _nRegSC3	:= SD3->(Recno())
-Local _nRegSH6	:= SH6->(Recno())
+	//Cria Veículo e atualiza relacionamento do mesmo
+	_lRet := ZPCPF07XVEI(_lJob, _nRegVV2, _nRegSB1, _nRegSC2, _nRegSC3, @_aMens)
 
-//Cria Veículo e atualiza relacionamento do mesmo
-_lRet := ZPCPF07XVEI(_lJob, _nRegVV2, _nRegSB1, _nRegSC2, _nRegSC3, @_aMens)
+	//Atualizar endereçamento
+	If _lRet  //Não fara o endereçamento se não criou o veículo
+		_lRet := ZPCPF07GSL(_lJob ,_nRegSB1 ,_nRegSH6 , _nRegSC3, @_aMens)
+	EndIf	
 
-//Atualizar endereçamento
-If _lRet  //Não fara o endereçamento se não criou o veículo
-	_lRet := ZPCPF07GSL(_lJob ,_nRegSB1 ,_nRegSH6 , _nRegSC3, @_aMens)
-EndIf	
-
-RestArea(_aArea)
+	RestArea(_aArea)
 
 Return _lRet
 
@@ -274,48 +314,48 @@ ConfirmSX8() // Confirmo o uso da Nuemração para evitar erro na geração de novo 
 //Caso ja esteja cadastrado o Veiculo
 VV1->(DbSetOrder(2))	//VV1_FILIAL+VV1_CHASSI
 If VV1->(DbSeek(xFilial('VV1')+_cChassi))
-	AAdd(_aMens,{"IDMESINT011",OemToAnsi(STR0011)})  //Veículo  já cadastrado, não serão gravados dados na impostação !
+	aAdd(_aMens,{"IDMESINT011",OemToAnsi(STR0011)})  //Veículo  já cadastrado, não serão gravados dados na impostação !
 	//Break
 	RETURN .F.
 EndIf
 
 CONOUT("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZPCPJ001] Trace002 - Inicio - Criacao VV1 - ZPCPF007 - IDMES: "+Alltrim(SZZ->ZZ_IDMES)+ If(!Empty(SZZ->ZZ_CHASSI)," Chassi: "+AllTrim(SZZ->ZZ_CHASSI)+".","."))
 
-Aadd(_aCab,{"VV1_CODMAR" ,VV2->VV2_CODMAR				 ,Nil})
-Aadd(_aCab,{"VV1_CHAINT" ,_cChaInt						 ,Nil})
-Aadd(_aCab,{"VV1_CHASSI" ,_cChassi						 ,Nil}) //Upper(SH6->H6_XCHASSI)
-Aadd(_aCab,{"VV1_MODVEI" ,VV2->VV2_MODVEI				 ,Nil})
-Aadd(_aCab,{"VV1_SEGMOD" ,VV2->VV2_SEGMOD				 ,Nil})
-Aadd(_aCab,{"VV1_FABMOD" ,SZZ->ZZ_FABMOD				 ,Nil})
-Aadd(_aCab,{"VV1_CARROC" ,""							 ,Nil})
-Aadd(_aCab,{"VV1_CORVEI" ,VV2->VV2_COREXT				 ,Nil})
-Aadd(_aCab,{"VV1_COMVEI" ,VV2->VV2_COMVEI				 ,Nil})
-Aadd(_aCab,{"VV1_CORVEI" ,VV2->VV2_COREXT				 ,Nil})
-Aadd(_aCab,{"VV1_CODORI" ,"0"							 ,Nil})	//Origem			= Fabrica
-Aadd(_aCab,{"VV1_PROVEI" ,"0"							 ,Nil})	//Procedencia 		= Nacional
-Aadd(_aCab,{"VV1_ESTVEI" ,"0"							 ,Nil})	//Estado do Veículo = Novo
-Aadd(_aCab,{"VV1_INDCAL" ,"0"							 ,Nil})	//Ind Calculo 		= Nacional
-Aadd(_aCab,{"VV1_VEIACO" ,"0"							 ,Nil})	//Acordo/Contr		= Veiculo NAO pertencente a Contrato
-Aadd(_aCab,{"VV1_LOCPAD" ,SB1->B1_LOCPAD				 ,Nil})
-Aadd(_aCab,{"VV1_PROATU" ,_cPropAtu						 ,Nil})	//Proprietario Atual
-Aadd(_aCab,{"VV1_LJPATU" ,_cPropLjAtu					 ,Nil})	//Loja Proprietario
-Aadd(_aCab,{"VV1_TIPVEI" ,"1"							 ,Nil})	//Tipo Veiculo		= Normal
-Aadd(_aCab,{"VV1_SITVEI" ,"0"							 ,Nil})	//Situacao    		= Estoque
-Aadd(_aCab,{"VV1_POSIPI" ,SB1->B1_POSIPI				 ,Nil})
-Aadd(_aCab,{"VV1_NUMMOT" ,Upper(SZZ->ZZ_NUMMOT )		 ,Nil})
-Aadd(_aCab,{"VV1_GRTRIB" ,SB1->B1_GRTRIB				 ,Nil})
-Aadd(_aCab,{"VV1_CHARED" ,""							 ,Nil})	//Chassi Reduz
-Aadd(_aCab,{"VV1_PESLIQ" ,0								 ,Nil})	//Peso Liquido
-Aadd(_aCab,{"VV1_PESBRU" ,SB1->B1_PESBRU				 ,Nil})		
-Aadd(_aCab,{"VV1_SERMOT" ,Alltrim(Substr(_cChassi,10,8)) ,Nil})	//Numero de Serie do Motor 
-Aadd(_aCab,{"VV1_FILENT" ,xFilial("VV1")				 ,Nil})
-Aadd(_aCab,{"VV1_ULTMOV" ,"E"							 ,Nil})	//Ultima Movimentacao    
-Aadd(_aCab,{"VV1_TRANSM" ,"0"							 ,Nil})	//Transmitido?		= Não
-Aadd(_aCab,{"VV1_IMOBI"  ,"0"							 ,Nil})	//Imobilizado 		= Não Ativo
-Aadd(_aCab,{"VV1_CHARED" ,SUBSTR(_cChassi,10,7)			 ,Nil})	//Chassis Reducido
-Aadd(_aCab,{"VV1_DOCIND" ,_aSM0[SM0_CGC]				 ,Nil})	//Docto Identificacao  
+aAdd(_aCab,{"VV1_CODMAR" ,VV2->VV2_CODMAR				 ,Nil})
+aAdd(_aCab,{"VV1_CHAINT" ,_cChaInt						 ,Nil})
+aAdd(_aCab,{"VV1_CHASSI" ,_cChassi						 ,Nil}) //Upper(SH6->H6_XCHASSI)
+aAdd(_aCab,{"VV1_MODVEI" ,VV2->VV2_MODVEI				 ,Nil})
+aAdd(_aCab,{"VV1_SEGMOD" ,VV2->VV2_SEGMOD				 ,Nil})
+aAdd(_aCab,{"VV1_FABMOD" ,SZZ->ZZ_FABMOD				 ,Nil})
+aAdd(_aCab,{"VV1_CARROC" ,""							 ,Nil})
+aAdd(_aCab,{"VV1_CORVEI" ,VV2->VV2_COREXT				 ,Nil})
+aAdd(_aCab,{"VV1_COMVEI" ,VV2->VV2_COMVEI				 ,Nil})
+aAdd(_aCab,{"VV1_CORVEI" ,VV2->VV2_COREXT				 ,Nil})
+aAdd(_aCab,{"VV1_CODORI" ,"0"							 ,Nil})	//Origem			= Fabrica
+aAdd(_aCab,{"VV1_PROVEI" ,"0"							 ,Nil})	//Procedencia 		= Nacional
+aAdd(_aCab,{"VV1_ESTVEI" ,"0"							 ,Nil})	//Estado do Veículo = Novo
+aAdd(_aCab,{"VV1_INDCAL" ,"0"							 ,Nil})	//Ind Calculo 		= Nacional
+aAdd(_aCab,{"VV1_VEIACO" ,"0"							 ,Nil})	//Acordo/Contr		= Veiculo NAO pertencente a Contrato
+aAdd(_aCab,{"VV1_LOCPAD" ,SB1->B1_LOCPAD				 ,Nil})
+aAdd(_aCab,{"VV1_PROATU" ,_cPropAtu						 ,Nil})	//Proprietario Atual
+aAdd(_aCab,{"VV1_LJPATU" ,_cPropLjAtu					 ,Nil})	//Loja Proprietario
+aAdd(_aCab,{"VV1_TIPVEI" ,"1"							 ,Nil})	//Tipo Veiculo		= Normal
+aAdd(_aCab,{"VV1_SITVEI" ,"0"							 ,Nil})	//Situacao    		= Estoque
+aAdd(_aCab,{"VV1_POSIPI" ,SB1->B1_POSIPI				 ,Nil})
+aAdd(_aCab,{"VV1_NUMMOT" ,Upper(SZZ->ZZ_NUMMOT )		 ,Nil})
+aAdd(_aCab,{"VV1_GRTRIB" ,SB1->B1_GRTRIB				 ,Nil})
+aAdd(_aCab,{"VV1_CHARED" ,""							 ,Nil})	//Chassi Reduz
+aAdd(_aCab,{"VV1_PESLIQ" ,0								 ,Nil})	//Peso Liquido
+aAdd(_aCab,{"VV1_PESBRU" ,SB1->B1_PESBRU				 ,Nil})		
+aAdd(_aCab,{"VV1_SERMOT" ,Alltrim(Substr(_cChassi,10,8)) ,Nil})	//Numero de Serie do Motor 
+aAdd(_aCab,{"VV1_FILENT" ,xFilial("VV1")				 ,Nil})
+aAdd(_aCab,{"VV1_ULTMOV" ,"E"							 ,Nil})	//Ultima Movimentacao    
+aAdd(_aCab,{"VV1_TRANSM" ,"0"							 ,Nil})	//Transmitido?		= Não
+aAdd(_aCab,{"VV1_IMOBI"  ,"0"							 ,Nil})	//Imobilizado 		= Não Ativo
+aAdd(_aCab,{"VV1_CHARED" ,SUBSTR(_cChassi,10,7)			 ,Nil})	//Chassis Reducido
+aAdd(_aCab,{"VV1_DOCIND" ,_aSM0[SM0_CGC]				 ,Nil})	//Docto Identificacao  
 If VV1->(FieldPos("VV1_XIDMES")) > 0
-	Aadd(_aCab,{"VV1_XIDMES",	SZZ->ZZ_IDMES	, nil})	//Docto Identificacao  
+	aAdd(_aCab,{"VV1_XIDMES",	SZZ->ZZ_IDMES	, nil})	//Docto Identificacao  
 EndIf
 
 lMsErroAuto 	:= .F.
@@ -339,7 +379,7 @@ If lMsErroAuto
 
 	_cTexto := OemToAnsi(STR0008)+CHR(13)+CHR(10)
 	_cTexto += cErro
-	Aadd(_aMens,{"IDMESINT008",cErro})		
+	aAdd(_aMens,{"IDMESINT008",cErro})		
 	EnviaMsg(_aMens)
 	Return(.F.)
 Endif
@@ -402,7 +442,7 @@ If SA2->(DbSeek(xFilial("SA2")+_cCnpjFor)) .or. SA2->(DbSeek(xFilial("SA2")+left
 	_cCodFor := SA2->A2_COD
 	_cLojFor := SA2->A2_LOJA
 Else
-	Aadd(_aMens,{"IDMESINT021",OemToAnsi(STR0021)+" - "+_cCnpjFor+"/"+_aSM0[SM0_CGC]})  //Não encontrado fornecedor para o CNPJ 
+	aAdd(_aMens,{"IDMESINT021",OemToAnsi(STR0021)+" - "+_cCnpjFor+"/"+_aSM0[SM0_CGC]})  //Não encontrado fornecedor para o CNPJ 
 EndIf
 
 _nCusFut := U_ZGENCST(SD3->D3_COD, SD3->D3_LOCAL, SZZ->ZZ_FABMOD , /*lMostramsg*/)  //Verifica em varias tabelas o custo para o veiculo programa ZGENCST
@@ -438,7 +478,7 @@ aAdd(_aItens,aClone(_aItCol))
 
 FGX_VV1SB1("CHAINT", VV1->VV1_CHAINT)  //Posiciona Grupo de Veiculo
 	
-//Aadd(_aMens,{"IDMESINT000","ExecAuto VEIXX000 VV1 "+Str(_nRegVV1)+" "+DtoC(Date())+" - "+Time()})  
+//aAdd(_aMens,{"IDMESINT000","ExecAuto VEIXX000 VV1 "+Str(_nRegVV1)+" "+DtoC(Date())+" - "+Time()})  
 SetFunName('VEIXA001')
 lMsErroAuto 	:= .F.
 lAutoErrNoFile 	:= .T.
@@ -449,7 +489,7 @@ If lMsErroAuto
 	For _nPos := 1 To Len(_aError)	
 		_cTexto	+= 	_aError[_nPos]+CHR(13)+CHR(10)	
 	Next _nPos			
-	Aadd(_aMens,{"IDMESINT010",_cTexto})
+	aAdd(_aMens,{"IDMESINT010",_cTexto})
 	EnviaMsg(_aMens)
 	Return(.F.)		
 Endif
@@ -469,7 +509,7 @@ VB0->VB0_MOTBLO := _cMotivo
 VB0->VB0_DATVAL := (Date() + _nPeriodo)
 VB0->VB0_HORVAL := val(left(time(), 2) + substr(time(), 4, 2))
 VB0->(MsUnlock())
-//Aadd(_aMens,{"IDMESINT000","Gravou Bloqueio Veiculo"})  
+//aAdd(_aMens,{"IDMESINT000","Gravou Bloqueio Veiculo"})  
 _lRet := .T.
 
 CONOUT("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZPCPJ001] Trace004 - FIM - Criacao VB0 - Bloq. Veiculo - ZPCPF007 - IDMES: "+Alltrim(SZZ->ZZ_IDMES)+ If(!Empty(SZZ->ZZ_CHASSI)," Chassi: "+AllTrim(SZZ->ZZ_CHASSI)+".","."))
@@ -517,7 +557,7 @@ _cChassi	:= Upper(SD3->D3_XCHASSI)
 _cLocPad	:= SB1->B1_LOCPAD  //	cEnderec:= SD3->D3_LOCALIZ
 
 If Empty(_cNumSeq)
-	Aadd(_aMens,{"IDMESINT020",OemToAnsi(STR0020)})  //Numero sequencia SD3 não preenchido, não sera atualizado Endereço (SDA)
+	aAdd(_aMens,{"IDMESINT020",OemToAnsi(STR0020)})  //Numero sequencia SD3 não preenchido, não sera atualizado Endereço (SDA)
 	EnviaMsg(_aMens)
 	Return(.F.)		
 EndIf
@@ -541,16 +581,16 @@ SDA->(DbSetOrder(1))  //DA_FILIAL+DA_PRODUTO+DA_LOCAL+DA_NUMSEQ+DA_DOC+DA_SERIE+
 	cQuery += " 	ORDER BY SDA.DA_CLIFOR
 //EndIf
 
-Aadd(aBind,xFilial("SDA")	)
-Aadd(aBind,_cProduto		)
-Aadd(aBind,_cLocPad			)
-Aadd(aBind,_cNumSeq			)
-Aadd(aBind,Space(1)			)
+aAdd(aBind,xFilial("SDA")	)
+aAdd(aBind,_cProduto		)
+aAdd(aBind,_cLocPad			)
+aAdd(aBind,_cNumSeq			)
+aAdd(aBind,Space(1)			)
 DbUseArea(.T., "TOPCONN", TCGenQry2(Nil, Nil, cQuery, aBind), _cAliasPesq, .F., .T.)
 
 //Não achou o endereçamento
 If (_cAliasPesq)->(Eof())
-	Aadd(_aMens,{"IDMESINT004",OemToAnsi(STR0004)})  //Não localizado endereço para endereçamento automático chassi
+	aAdd(_aMens,{"IDMESINT004",OemToAnsi(STR0004)})  //Não localizado endereço para endereçamento automático chassi
 	_lRet	:= .F.
 	EnviaMsg(_aMens)
 	
@@ -576,21 +616,21 @@ While (_cAliasPesq)->(!Eof())
 	_aItCol := {}
 	_aItens	:= {}
 
-	Aadd(_aCab,{"DA_FILIAL" , SDA->DA_FILIAL ,Nil})
-	Aadd(_aCab,{"DA_PRODUTO", _cProduto		 ,Nil})
-	Aadd(_aCab,{"DA_LOCAL"  , _cLocPad		 ,Nil})
-	Aadd(_aCab,{"DA_DOC"    , SDA->DA_DOC	 ,Nil})
-	Aadd(_aCab,{"DA_SERIE"  , SDA->DA_SERIE  ,Nil})
-	Aadd(_aCab,{"DA_NUMSEQ" , _cNumSeq		 ,Nil})
+	aAdd(_aCab,{"DA_FILIAL" , SDA->DA_FILIAL ,Nil})
+	aAdd(_aCab,{"DA_PRODUTO", _cProduto		 ,Nil})
+	aAdd(_aCab,{"DA_LOCAL"  , _cLocPad		 ,Nil})
+	aAdd(_aCab,{"DA_DOC"    , SDA->DA_DOC	 ,Nil})
+	aAdd(_aCab,{"DA_SERIE"  , SDA->DA_SERIE  ,Nil})
+	aAdd(_aCab,{"DA_NUMSEQ" , _cNumSeq		 ,Nil})
 
 	//SDB Movimentações Lote Custo FIFO 
-	Aadd(_aItCol,{"DB_ITEM"   	, StrZero(1,Len(SDB->DB_ITEM))	, Nil})
-	Aadd(_aItCol,{"DB_ESTORNO"  , CRIAVAR("DB_ESTORNO")  		, Nil})
-	Aadd(_aItCol,{"DB_LOCALIZ"  , _cEnder            			, Nil})
-	Aadd(_aItCol,{"DB_DATA"     , dDataBase	        			, Nil})
-	Aadd(_aItCol,{"DB_QUANT"    , SDA->DA_SALDO    				, Nil})
-	Aadd(_aItCol,{"DB_NUMSERI"  , _cChassi      		        , Nil})			
-	Aadd(_aItens, Aclone(_aItCol))
+	aAdd(_aItCol,{"DB_ITEM"   	, StrZero(1,Len(SDB->DB_ITEM))	, Nil})
+	aAdd(_aItCol,{"DB_ESTORNO"  , CRIAVAR("DB_ESTORNO")  		, Nil})
+	aAdd(_aItCol,{"DB_LOCALIZ"  , _cEnder            			, Nil})
+	aAdd(_aItCol,{"DB_DATA"     , dDataBase	        			, Nil})
+	aAdd(_aItCol,{"DB_QUANT"    , SDA->DA_SALDO    				, Nil})
+	aAdd(_aItCol,{"DB_NUMSERI"  , _cChassi      		        , Nil})			
+	aAdd(_aItens, Aclone(_aItCol))
 
 	lMsErroAuto 	:= .F.
    	lAutoErrNoFile 	:= .T.
@@ -602,7 +642,7 @@ While (_cAliasPesq)->(!Eof())
 		For _nPos := 1 To Len(_aError)	
 			_cTexto	+= 	_aError[_nPos]+CHR(13)+CHR(10)	
 		Next _nPos			
-		Aadd(_aMens,{"IDMESINT005",_cTexto})		
+		aAdd(_aMens,{"IDMESINT005",_cTexto})		
 		//somente gerar mensagens do While pois deverá gravar o veículo mesmo não alterando o saldo
 		_lRet := .F.
 		//Exit
