@@ -673,6 +673,7 @@ Begin Sequence
 		_nTam 	:= Len(_oJson["itens"])
 
 		cLog := "Gravação Itens do Pedido "+_cNumOrc+" - Total de Itens: "+AllTrim(Str(_nTam)) + CRLF
+		cLog += "Cliente : " + VS1->VS1_CLIFAT + " - Loja: " + VS1->VS1_LOJA + CRLF
 		
 		For _nPos := 1 To _nTam
 			_nSeq ++
@@ -691,7 +692,10 @@ Begin Sequence
 			_cSitTrib 	:= ""
 			_cCodTes 	:= FM_PRODSBZ(SB1->B1_COD,"SB1->B1_TS")
 		
-			cLog += " PRODUTO: "+_cCodProd+" - TES: "+_cCodTes+" - GRUPO: " + SB1->B1_GRUPO + CRLF
+			cLog += " PRODUTO: " + _cCodProd + CRLF
+			cLog += " TES: " + _cCodTes + CRLF
+			cLog += " GRUPO: " + SB1->B1_GRUPO + CRLF
+			cLog += " OPER: " + _cTipoOper + CRLF
 			If Empty(_cCodTes)
 				cParamOp      := AllTrim(SuperGetMV("CMV_OPER"))
 				cParamGp      := AllTrim(SuperGetMV("CMV_GRPTES"))
@@ -717,13 +721,18 @@ Begin Sequence
 						_cGrpTrSB1 := ALLTRIM(SB1->B1_GRTRIB)
 						if 	   _cGrpTrSB1 == cPaGTBAS 		//Básico
 							_cCodTes := cPaGTBTE 			//526
+							cLog     += "Usou TES Validacao" + CRLF
 						elseif _cGrpTrSB1 == cPaGTMON		//Monofásico
 							_cCodTes := cPaGTMTE 			//507
+							cLog     += "Usou TES Validacao" + CRLF
 						else
 							_cCodTes := MaTesInt(2,_cTipoOper,VS1->VS1_CLIFAT,VS1->VS1_LOJA,"C",_cCodProd,/*"VS3_CODTES"*/)
+							cLog     += "Usou TES Inteligente" + CRLF
 						endif	
+					Else
+						_cCodTes := MaTesInt(2,_cTipoOper,VS1->VS1_CLIFAT,VS1->VS1_LOJA,"C",_cCodProd,/*"VS3_CODTES"*/)
+						cLog     += "Usou TES Inteligente" + CRLF
 					endif
-					cLog     += "Usou TES Validacao" + CRLF
 				else	
 					_cCodTes := MaTesInt(2,_cTipoOper,VS1->VS1_CLIFAT,VS1->VS1_LOJA,"C",_cCodProd,/*"VS3_CODTES"*/)
 					cLog     += "Usou TES Inteligente" + CRLF
