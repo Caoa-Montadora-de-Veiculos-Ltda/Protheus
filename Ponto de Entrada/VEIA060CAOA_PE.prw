@@ -26,6 +26,9 @@ User Function VEIA060()
 	Local cTpVdNaoPe := ""
 	Local _cPgNF     := AllTrim( GetMV('CMV_FAT011') )
 
+    Local _TCHA      := SuperGetMV('CMV_FAT020',,'000024')
+	Local _TCHE      := SuperGetMV('CMV_FAT021',,'000005')
+
 	Private _cParc   := ""
 	
 	if Type("_cDocRef") <> "C"
@@ -143,6 +146,15 @@ User Function VEIA060()
 					Return .F. 
 				EndIf 
 			EndIf 
+			If cIdModel == "MODEL_RESUMO" //Incluído por A.Carlos 07/04/26 p/ gatilhar a Transportadora no Orçamento
+				oModel    := FWModelActive()
+				oModelVRJ := oModel:GetModel("MODEL_VRJ")
+                IF VV2->VV2_CODMAR="CHA"
+				    oModelVRJ:SetValue("VRJ_CODTRA", _TCHA)
+                ELSEIF VV2->VV2_CODMAR="CHE"
+				    oModelVRJ:SetValue("VRJ_CODTRA", _TCHE)					
+                ENDIF
+			ENDIF
 			If cIdModel == "MODEL_VRK"
 				If Funname() == "VEIA060" .and. Empty(oObj:GetValue("VRK_OPER")) .AND. !AtIsRotina('VA0600013_CONSULTAMODELO')
 					Help( Nil , Nil ,"TIPOPER" , , "Obrigatório o Preenchiemto do Tipo de Operação",1,0,Nil, Nil, Nil, Nil,Nil , {"Informar campo de Operação."} ) 
