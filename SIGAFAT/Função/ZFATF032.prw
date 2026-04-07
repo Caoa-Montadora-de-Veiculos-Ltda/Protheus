@@ -276,6 +276,7 @@ For n := 1 To Len(aDetalhes)
         ZB0->ZB0_LIMITE := aDetalhes[n][7][2] // Limite total
         ZB0->ZB0_FATURA := aDetalhes[n][8][2] // Limite utilizado
         ZB0->ZB0_SALDO  := aDetalhes[n][9][2] // Limite disponível
+        ZB0->ZB0_BLOQUE := IIF(aDetalhes[n][9][2] <= 0 .OR. aDetalhes[n][6][2] < Date() , "1", "2") // Bloqueia o cliente caso o limite disponível seja menor ou igual a zero, ou caso a data de vencimento do limite seja menor que a data atual
 		
         ZB0->(MsUnlock())
 
@@ -291,7 +292,6 @@ For n := 1 To Len(aDetalhes)
 
             ZB0->ZB0_FILIAL := FWxFilial("ZB0")         // Filial
             ZB0->ZB0_GRPMON := SubStr(cCgcDealer,1,8)   // Grupo Economico do Cliente
-            //ZB0->ZB0_CODCLI := SA1->A1_COD              // Código do cliente na tabela de clientes | RETIRAR POIS EXISTEM CLIENTES DIFERENTES COM O MESMO GRUPO ECONOMICO
             ZB0->ZB0_NOMCLI := SA1->A1_NOME             // Razão social do cliente
 		    ZB0->ZB0_TPPRD  := aDetalhes[n][3][2]       // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
             ZB0->ZB0_TPPRDD := cTpProduto               // Descrição Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
@@ -303,6 +303,7 @@ For n := 1 To Len(aDetalhes)
             ZB0->ZB0_LIMITE := aDetalhes[n][7][2]       // Limite total
             ZB0->ZB0_FATURA := aDetalhes[n][8][2]       // Limite utilizado
             ZB0->ZB0_SALDO  := aDetalhes[n][9][2]       // Limite disponível
+            ZB0->ZB0_BLOQUE := IIF(aDetalhes[n][9][2] <= 0 .OR. aDetalhes[n][6][2] < Date() , "1", "2") // Bloqueia o cliente caso o limite disponível seja menor ou igual a zero, ou caso a data de vencimento do limite seja menor que a data atual
             
             ZB0->(MsUnlock())
 

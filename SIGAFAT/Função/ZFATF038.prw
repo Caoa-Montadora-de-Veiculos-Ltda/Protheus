@@ -29,7 +29,7 @@ Static _dDataFim 	:= Date()
 Static _nTamArqCSV	:= 100
 Static _cNotaDe	 	:= Space(TamSx3("F2_DOC")[1]) //Space(Len(SF2->F2_DOC)) //Space(TamSx3("F2_DOC")[1]) 
 Static _cNotaAte 	:= Space(TamSx3("F2_DOC")[1]) //Space(Len(SF2->F2_DOC)) //Space(TamSx3("F2_DOC")[1]) 
-Static _cCodCli  	:= Space(TamSx3("F2_CLIENTE")[1]) //Space(Len(SF2->F2_CLIENTE)) //Space(TamSx3("F2_CLIENTE")[1]) 
+//Static _cCodCli  	:= Space(TamSx3("F2_CLIENTE")[1]) //Space(Len(SF2->F2_CLIENTE)) //Space(TamSx3("F2_CLIENTE")[1]) 
 Static cCodCli		:= Space(TamSx3("F2_CLIENTE")[1]) //Space(Len(SF2->F2_CLIENTE)) //Space(TamSx3("F2_CLIENTE")[1])
 Static _cCNPJCli 	:= Space(TamSx3("A1_CGC")[1]) //Space(Len(SA1->A1_CGC)) //Space(TamSx3("A1_CGC")[1]) 
 Static nSaldo		:= 0
@@ -83,7 +83,7 @@ Begin Sequence
 	oBrowse:AddLegend( "ZB1->ZB1_STATUS == 2 "	, "DISABLE"		, OemToAnsi("NF Recusada pelo SAFRA")  	)  
 	oBrowse:AddLegend( "ZB1->ZB1_STATUS == 1 "	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA")  	)  
  
-	oBrowse:AddButton("Enviar SAFRA"  	, { || FwMsgRun(,{ | _oSay | U_SelNotas( ZB1->ZB1_GRPMON ) } , "Buscando Notas Fiscais", "Aguarde...")  },,,, .F., 2 )  
+	oBrowse:AddButton("Enviar NF SAFRA"  	, { || FwMsgRun(,{ | _oSay | U_SelNotas( ZB1->ZB1_GRPMON ) } , "Buscando Notas Fiscais", "Aguarde...")  },,,, .F., 2 )  
 
 	oBrowse:Refresh(.F.)
     oBrowse:Activate()
@@ -106,17 +106,17 @@ Return
 /*/
 User Function SelNotas(cCodCli)
 
-Local _cIdCab
-Local _cIdGrid
-Local _oGroup
+Local _cIdCab		:= ""
+Local _cIdGrid		:= ""
+Local _oGroup		:= Nil
 Local _oFnt10    	:= TFont():New("Courier New",10,0)
 Local _aAdvSize		:= {}
 Local _aInfoAdvSize	:= {}
 Local _aObjSize		:= {}
 Local _aObjCoords	:= {}
 Local _aArea 		:= GetArea()
-Local _aColumns
-Local _aCampos
+Local _aColumns		:= {}
+Local _aCampos		:= {}
 Local aCliente 		:= {}
 Local cGrpEconomico	:= cCodCli
 Local cSaldoDisp	:= ""
@@ -124,7 +124,7 @@ Local cSaldoDisp	:= ""
 // Resetar variáveis de controle
 lLimite		:= .F.
 nTotalSel	:= Space(TamSx3("F2_VALBRUT")[1])
-cCondPgto 	:= AllTrim(SuperGetMV("CMV_FAT020",,"64542801000161")) criar variavel para condicao de pagamento especifica // CRIAR PARAMETRO CONDICAO DE PAGAMENTO F2_COND "005" cCondPgto
+cCondPgto 	:= AllTrim(SuperGetMV("CMV_FAT022",,"005")) //criar variavel para condicao de pagamento especifica // CRIAR PARAMETRO CONDICAO DE PAGAMENTO F2_COND "005" cCondPgto
 cFiltro		:= ""
 _dDataIni	:= CtoD(Space(08))
 _dDataFim 	:= Date()
@@ -256,7 +256,7 @@ Static Function AtuFiltro(_oSay)
 
 Local _cFiltro 	:= cFiltro
 
-_cCodCli := cCodCli
+//_cCodCli := cCodCli
 
 DbSelectArea("SF2")
 
