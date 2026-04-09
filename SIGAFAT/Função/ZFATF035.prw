@@ -117,7 +117,8 @@ Static Function GeraTXT( _cDocNf, _cSerieNf, cCliente, cLoja )
 
 Local aArea     := FWGetArea()
 Local oFWriter  := Nil
-Local cLocalArq := ""   // Definir o local do arquivo
+Local cLocal    := ""   // Definir o local do arquivo
+Local cArquivo  := ""   // Definir o nome completo do arquivo
 Local cArq      := ""   // Definir o nome completo do arquivo
 Local cEmp      := ""   // Definir o código da empresa
 Local cLote     := ""   // Lote é um sequencial diário. A cada dia deve iniciar com 00001
@@ -129,6 +130,7 @@ Local cSerieNf  := AllTrim( _cSerieNf )
 Local cHeader   := ""
 Local cDetalhes := ""
 Local _cAlias 	:= GetNextAlias()
+Local lOk       := .F.
 
 // Dados do Arquivo - Header
 Local cTpRegistro   := "1" // Tipo de registro - Header
@@ -144,8 +146,9 @@ cEmp    := "CAOA"
 cData   := StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
 cLote   := GeraLote() //Busca o numero do lote (sequencial diário)
 
-cLocalArq   := "/floorplan/Envio/" // Definir o local do arquivo
-cArq        := cLocalArq + cEmp + "_" + cData + "_" + cLote + ".txt"   // MMMM_DDMMAAAA_SSSSS
+cLocal      := "/floorplan/Envio/" // Definir o local do arquivo
+cArquivo    := cEmp + "_" + cData + "_" + cLote + ".txt"   // MMMM_DDMMAAAA_SSSSS
+cArq        := cLocal + cArquivo
 
 //Se o arquivo existir, irá apagar
 If File(cArq)
@@ -176,7 +179,8 @@ If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
             SD2.D2_COD      AS COD,
             SB1.B1_DESC     AS DESCRICAO,
             SD2.D2_NUMSERI  AS CHASSI,
-            VV1.VV1_CODMAR  AS MARCA,
+            //VV1.VV1_CODMAR  AS MARCA,
+            VE1.VE1_DESMAR  AS DESMARCA,
             VV1.VV1_FABMOD  AS ANOMODELO
             //SD2.D2_QUANT,
             //SD2.D2_TOTAL
@@ -201,6 +205,10 @@ If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
             ON VV1.VV1_FILIAL = %xFilial:VV1%
             AND VV1.VV1_CHASSI = SD2.D2_NUMSERI
             AND VV1.%notDel%
+        LEFT JOIN %Table:VE1% VE1
+            ON VE1.VE1_FILIAL = %xFilial:VE1%
+            AND VE1.VE1_CODMAR = VV1.VV1_CODMAR
+            AND VE1.%notDel%
         WHERE SF2.F2_FILIAL = %xFilial:SF2%
             AND SD2.D2_DOC = %Exp:cDocNf%
             AND SD2.D2_SERIE = %Exp:cSerieNf%
@@ -232,18 +240,6 @@ If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
     // Insere Header no arquivo
     oFWriter:Write( cHeader + CRLF )
 
-    If (_cAlias)->MARCA == "CHE"
-        cMarca := "CHERY          " // MARCA | 15 caracteres
-    elseif (_cAlias)->MARCA =="SBR"
-        cMarca := "SUBARU          " // MARCA | 15 caracteres
-    elseif (_cAlias)->MARCA =="HYU"
-        cMarca := "HYUNDAI         " // MARCA | 15 caracteres
-    elseif (_cAlias)->MARCA =="CHA"
-        cMarca := "CHANGAN         " // MARCA | 15 caracteres
-    else
-        cMarca := PadR( Substr( (_cAlias)->MARCA , 1 , 15 ) , 15 ) // MARCA | 15 caracteres
-    Endif
-
     cCnpjDealer := Substr( AllTrim( (_cAlias)->CGC ) , 1 , 14 )                             //CNPJ_DEALER (CONCESSIONARIA) | 14 Caracteres
     cNomeDealer := PadR( Substr( AllTrim( (_cAlias)->NOMECLI ) , 1 , 40 ) , 40 )            //DEALER (NOME CONCESSIONARIA) | 40 caracteres
     cTpProduto  := "1"                                                                      //TIPO_PRODUTO | verificar como identificar o tipo do produto | 1 Caracter
@@ -252,14 +248,14 @@ If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
     cDtEmissao  := StrTran( DtoC( STOD( (_cAlias)->EMISSAO ) ), "/", "" )                   //DT_EMISSAO_NF | 8 caracteres no formato DDMMAAAA
     cNumInt     := PadL( AllTrim( (_cAlias)->DOC ) , 10 , "0" )                             //NUM_INTERNO // Pode ser o número da NF | 10 caracteres
     cTpBem      := "1"                                                                      //TIPO_BEM | verificar como identificar o tipo do produto | 1 Caracter
-    cMarca      := cMarca                                                                   //MARCA | 15 caracteres
-    cModelo     := (_cAlias)->DESCRICAO                                                     //MODELO | 60 caracteres
-    cChassi     := (_cAlias)->CHASSI                                                        //CHASSI | 20 caracteres
+    cMarca      := PadR( Substr( AllTrim( (_cAlias)->DESMARCA ) , 1 , 15 ) , 15 )           //MARCA | 15 caracteres
+    cModelo     := PadR( Substr( AllTrim( (_cAlias)->DESCRICAO ) , 1 , 60 ) , 60 )          //MODELO | 60 caracteres
+    cChassi     := PadR( Substr( AllTrim( (_cAlias)->CHASSI ) , 1 , 20 ) , 20 )             //CHASSI | 20 caracteres
     cPlaca      := "       "                                                                //PLACA | 7 caracteres (considerando que pode não ter placa)
     cAnoFab     := Substr( AllTrim( (_cAlias)->ANOMODELO ) , 1 , 4 )                        //ANO_FAB | 4 caracteres
     cAnoMod     := Substr( AllTrim( (_cAlias)->ANOMODELO ) , 5 , 8 )                        //ANO_MODELO | 4 caracteres
     cVlrUnit    := PadL( StrTran( cValToChar( (_cAlias)->VALBRUT ) , "." , "") , 12 , "0" ) //VALOR // valor da NF | 12 caracteres
-    cNumSeq     := "00001"                                                                  //NUM_SEQUENCIAL | 5 caracteres
+    cNumSeq     := "00001"                                                                  //NUM_SEQUENCIAL | Número sequencial de identificação de NF dentro do lote. Como vamos mandar uma NF por lote, sempre será 00001 | 5 caracteres
 
     cDetalhes := cCnpjDealer + cNomeDealer + cTpProduto + cNumNF + cChaveNF + cDtEmissao + cNumInt + cTpBem + cMarca + cModelo + cChassi + cPlaca + cAnoFab + cAnoMod + cVlrUnit + cNumSeq
 
@@ -269,6 +265,79 @@ If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
 EndIf
 
 oFWriter:Close() // Fecha o arquivo
+
+//Se o arquivo existir, irá apagar
+If File(cArq)
+
+    lOk := .T.
+
+EndIf
+
+If lOk // SE OK NA GERACAO DO ARQUIVO
+
+    If RecLock( "ZB2", .T. )
+
+        ZB2->ZB2_FILIAL := FWXFilial("ZB2")
+        ZB2->ZB2_MONTAD := cEmp
+        ZB2->ZB2_ARQUIV := cArquivo
+        ZB2->ZB2_LOTE   := cLote
+        ZB2->ZB2_FONTE  := "ZFATF035"
+        ZB2->ZB2_DATA   := Date()
+        ZB2->ZB2_HORA   := Time()
+        ZB2->ZB2_STATUS := "Enviado" // E de Enviado
+        ZB2->ZB2_OBS    := "Arquivo enviado para SAFRA"
+        ZB2->ZB2_TIPO   := cTpRegistro
+        //registrar usuário que realizou o envio do arquivo
+        //ZB2->ZB2_USER  := FWUser()
+
+        ZB2->(MsUnLock())
+
+    EndIf
+
+    If RecLock( "ZB1", .T. )
+
+        ZB1->ZB1_FILIAL := FWXFilial("ZB1")
+        ZB1->ZB1_GRPMON := Substr( AllTrim( (_cAlias)->CGC ) , 1 , 8 )
+        ZB1->ZB1_MONTAD := cEmp
+        ZB1->ZB1_TIPO   := cTpRegistro // ALTERAR O CAMPO PARA CARACTERE
+        ZB1->ZB1_LOTE   := cLote
+        ZB1->ZB1_DTLOTE := Date() //CRIAR CAMPO PARA SALVAR A DATA DO ENVIO DO LOTE
+        ZB1->ZB1_DOC    := cDocNf
+        ZB1->ZB1_SERIE  := cSerieNf
+        ZB1->ZB1_CLIENT := cCliente
+        ZB1->ZB1_LOJA   := cLoja
+        ZB1->ZB1_EMISSA := (_cAlias)->EMISSAO
+        ZB1->ZB1_CHVNFE := cChaveNF
+        ZB1->ZB1_STATUS := "3" // ALTERAR O CAMPO PARA CARACTERE
+        ZB1->ZB1_MOTIVO := "" // ALTERAR CAMPO PARA CARACTERE
+        ZB1->ZB1_ARQUIV := cArquivo // CRIAR CAMPO
+
+        ZB1->(MsUnLock())
+
+    EndIf
+
+Else // SE TIVER ERRO NA GERACAO DO ARQUIVO
+
+    If RecLock( "ZB2", .T. )
+
+        ZB2->ZB2_FILIAL := FWXFilial("ZB2")
+        ZB2->ZB2_MONTAD := cEmp
+        ZB2->ZB2_ARQUIV := cArquivo
+        ZB2->ZB2_LOTE   := cLote
+        ZB2->ZB2_FONTE  := "ZFATF035"
+        ZB2->ZB2_DATA   := Date()
+        ZB2->ZB2_HORA   := Time()
+        ZB2->ZB2_STATUS := "Erro" // E de Enviado
+        ZB2->ZB2_OBS    := "Erro ao criar o arquivo para envio. Verificar o processo."
+        ZB2->ZB2_TIPO   := cTpRegistro
+        //registrar usuário que realizou o envio do arquivo
+        //ZB2->ZB2_USER  := FWUser()
+
+        ZB2->(MsUnLock())
+
+    EndIf
+
+EndIf
 
 FWRestArea(aArea)
 
@@ -307,7 +376,7 @@ If Empty(LOTEZB2)
 
 Else
 
-    cLote := Transform( Val(LoteZB2) + 1, "@R 99999")
+    cLote := PadL( cValToChar( Val(LoteZB2) + 1 ) , 5 , "0" )
 
 EndIf
 

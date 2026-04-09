@@ -373,6 +373,28 @@ Begin Sequence
     Endif
 
 	(_cAlias)->(DbGotop())
+
+	While (_cAlias)->(!Eof())
+
+		SF2->(DbGoto((_cAlias)->NREGSF2))
+
+		If SF2->F2_XFLOORP	== 'X' // Verifica se a nota já foi enviada para o Floor Plan, caso tenha sido enviada, não soma o valor da nota para o total selecionado
+
+			If !MsgYesNo("Atenção, existem notas selecionadas que já foram enviadas para o Floor Plan, deseja enviar novamente?", "Atenção")
+				
+				MsgInfo("Envio de arquivos cancelado!", "Atenção")
+				_lRet := .F.
+				Break
+
+			EndIf
+
+		EndIf
+
+		(_cAlias)->(DbSkip()) 
+
+    EndDo
+
+	(_cAlias)->(DbGotop())
 	Count To _nRegSelect	
 	(_cAlias)->(DbGotop())
 
@@ -402,12 +424,14 @@ Begin Sequence
 
 			If !_lRet
 
-				RecLock( "SF2", .F. )
+				If RecLock( "SF2", .F. )
 
-				SF2->F2_OK 		:= ' ' 
-				SF2->F2_XFLOORP := 'X' // Marca a nota como enviada para o Floor Plan
+					SF2->F2_OK 		:= ' ' 
+					SF2->F2_XFLOORP := 'X' // Marca a nota como enviada para o Floor Plan
 
-				SF2->(MsUnLock())
+					SF2->(MsUnLock())
+
+				EndIf
 
 				AtualizaSaldo( SF2->F2_VALBRUT )	// Atualiza o saldo disponível para o cliente após o envio das notas selecionadas
 
