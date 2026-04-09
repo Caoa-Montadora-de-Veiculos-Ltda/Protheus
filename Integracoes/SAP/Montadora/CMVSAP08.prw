@@ -223,7 +223,7 @@ user function CMVSAP08( aParam )
 						//If SF1->(dbSeek(Subs(CT2->CT2_KEY,1,TamSX3("F1_FILIAL")[1]+TamSX3("F1_DOC")[1]+TamSX3("F1_SERIE")[1]+TamSX3("F1_FORNECE")[1]+TamSX3("F1_LOJA")[1])))
 						(CV3->CV3_TABORI)->(dbGoto(Val(CV3->CV3_RECORI)))
 						If (CV3->CV3_TABORI)->(Recno()) == Val(CV3->CV3_RECORI)
-							IF CV3_TABORI == "SD1"
+							IF CV3->CV3_TABORI == "SD1"
 								cNota := SD1->D1_DOC
 								cSerie := SD1->D1_SERIE
 								If SD1->D1_FORMUL == "S"
@@ -236,7 +236,7 @@ user function CMVSAP08( aParam )
 										Endif
 									Endif	
 								Endif	
-							ElseIF CV3_TABORI == "SF1"
+							ElseIF CV3->CV3_TABORI == "SF1"
 								cNota := SF1->F1_DOC
 								cSerie := SF1->F1_SERIE
 								If SF1->F1_FORMUL == "S"

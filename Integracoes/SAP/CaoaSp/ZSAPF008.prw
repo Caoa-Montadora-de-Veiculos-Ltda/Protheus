@@ -197,7 +197,7 @@ user function ZSAPF008( aParam )
 						//If SF1->(dbSeek(Subs(CT2->CT2_KEY,1,TamSX3("F1_FILIAL")[1]+TamSX3("F1_DOC")[1]+TamSX3("F1_SERIE")[1]+TamSX3("F1_FORNECE")[1]+TamSX3("F1_LOJA")[1])))
 						(CV3->CV3_TABORI)->(dbGoto(Val(CV3->CV3_RECORI)))
 						If (CV3->CV3_TABORI)->(Recno()) == Val(CV3->CV3_RECORI)
-							IF CV3_TABORI == "SD1"
+							IF CV3->CV3_TABORI == "SD1"
 							cNota := SD1->D1_DOC
 							cSerie := SD1->D1_SERIE
 							If SD1->D1_FORMUL == "S"
@@ -210,7 +210,7 @@ user function ZSAPF008( aParam )
 										Endif
 									Endif	
 								Endif	
-							ElseIF CV3_TABORI == "SF1"
+							ElseIF CV3->CV3_TABORI == "SF1"
 								cNota := SF1->F1_DOC
 								cSerie := SF1->F1_SERIE
 								If SF1->F1_FORMUL == "S"
@@ -223,7 +223,7 @@ user function ZSAPF008( aParam )
 									SD1->(dbSetOrder(1))
 									SD1->(dbSeek(SF1->F1_FILIAL+SF1->F1_DOC+SF1->F1_SERIE+SF1->F1_FORNECE+SF1->F1_LOJA+StrZero(1,TamSX3("D1_ITEM")[1])))
 									
-							Endif	
+								Endif	
 							EndIf
 						Endif
 					Endif
