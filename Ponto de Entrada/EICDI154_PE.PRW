@@ -790,10 +790,10 @@ Funcao para Pegar o Aramzem no Cadastro de Produto
 @see 
 */
 Static Function fGetSC7(_cNum, _cItem)
-Local _cAlias  := GetNextAlias()
-Local _cRet    := ""
+Local _cAliasC7 := GetNextAlias()
+Local _cRet     := ""
 
-BeginSql Alias _cAlias 
+BeginSql Alias _cAliasC7
 
 SELECT SB1.B1_LOCREC, SC7.C7_NUM, SC7.C7_ITEM  
     FROM %Table:SC7% SC7
@@ -808,8 +808,12 @@ SELECT SB1.B1_LOCREC, SC7.C7_NUM, SC7.C7_ITEM
         AND SC7.%notDel% 
 EndSql
 
-If (_cAlias)->(!Eof())
-	_cRet := (_cAlias)->B1_LOCREC
+If (_cAliasC7)->(!Eof())
+	_cRet := (_cAliasC7)->B1_LOCREC
+EndIf
+
+if Select(_cAliasC7)>0
+	(_cAliasC7)->(DbCloseArea())
 EndIf
 
 Return _cRet
