@@ -5,9 +5,11 @@
 User Function ZFISR011()
     Local oReport,  oSection
     Local lJob          := IsBlind()
-    Private cAliasTMP := GetNextAlias()
-    Private lMvNFLeiZF := SuperGetMV("MV_NFLEIZF",,.F.)
-    Private __cSelNfs := ""
+    Private cAliasTMP   := GetNextAlias()
+    Private lMvNFLeiZF  := SuperGetMV("MV_NFLEIZF",,.F.)
+    Private __cSelNfs   := ""
+    //Private cEmpresa    := "01"
+    //Private cFilial     := "01"
 
     If lJob     //-- via JOB
         RpcSetType(3)
@@ -173,7 +175,7 @@ User Function ZFISR011()
     
     //TRPosition():New( oSection,"SA2",1,{|| xFilial("SA2")+DCX->DCX_FORNEC+DCX->DCX_LOJA})	
     oReport:PrintDialog()
-	                            	
+	Endif                            	
 Return
 
 //----------------------------------------------------------
@@ -703,12 +705,12 @@ Static Function zTmpRadio3()
 	cQuery += CRLF + "		AND SF3.F3_IDENTFT = SFT.FT_IDENTF3 "
 	cQuery += CRLF + "		AND SF3.D_E_L_E_T_ = ' ' "
 
-	cQuery += CRLF + " WHERE    SD2.D2_FILIAL  BETWEEN '" + MV_PAR01 + "' AND '" + MV_PAR02 + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_DOC     BETWEEN '" + MV_PAR05 + "' AND '" + MV_PAR06 + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_SERIE   BETWEEN '" + MV_PAR07 + "' AND '" + MV_PAR08 + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_CLIENTE BETWEEN '" + MV_PAR09 + "' AND '" + MV_PAR10 + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_EMISSAO BETWEEN '" + DToS(MV_PAR11) + "' AND '" + DToS(MV_PAR12) + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_COD     BETWEEN '" + MV_PAR13 + "' AND '" + MV_PAR14 + "' "
+	cQuery += CRLF + " WHERE    SD2.D2_FILIAL  BETWEEN '" + '      ' + "' AND '" + "ZZZZZZZZZZ" + "' "
+	cQuery += CRLF + " 	    AND SD2.D2_DOC     BETWEEN '" + '      ' + "' AND '" + "ZZZZZZZZZ" + "' "
+	cQuery += CRLF + " 	    AND SD2.D2_SERIE   BETWEEN '" + '      ' + "' AND '" + "ZZZ" + "' "
+	cQuery += CRLF + " 	    AND SD2.D2_CLIENTE BETWEEN '" + '      ' + "' AND '" + "ZZZZZZ" + "' "
+	cQuery += CRLF + " 	    AND SD2.D2_EMISSAO BETWEEN '" + DToS(Date()-1) + "' AND '" + DToS(Date()-1) + "' "
+	cQuery += CRLF + " 	    AND SD2.D2_COD     BETWEEN '" + '      ' + "' AND '" + "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ" + "' "
 	cQuery += CRLF + " 	    AND SD2.D_E_L_E_T_ = ' ' "
 
 	If !Empty( MV_PAR15 )
