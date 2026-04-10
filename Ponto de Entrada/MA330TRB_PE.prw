@@ -3,18 +3,17 @@
 #include "tbiconn.ch"
 #include "apwebsrv.ch"
 #include "apwebex.ch"
+
 #define CRLF chr(13) + chr(10)             
-/*
-==========================================================================================================
-Programa.:              MA330TRB
-Autor....:              Joni Lima         
-Data.....:              06/05/2019 
-Descricao / Objetivo:   Altera as movimentacoes na rotina do calculo do custo medio                         
-Doc. Origem:            http://tdn.totvs.com/pages/releaseview.action?pageId=6087642, http://tdn.totvs.com/display/public/mp/Ponto+de+Entrada+MA330TRB
-Solicitante:            Cliente
-Uso......:              CAOA
-==========================================================================================================
-*/
+
+/*/{Protheus.doc} MA330TRB
+Altera as movimentacoes na rotina do calculo do custo medio
+@type function
+@version 1.00
+@author Joni Lima
+@since 06/05/2019 
+@see http://tdn.totvs.com/pages/releaseview.action?pageId=6087642, http://tdn.totvs.com/display/public/mp/Ponto+de+Entrada+MA330TRB
+/*/
 User Function MA330TRB()
 	
 	Local cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
@@ -40,7 +39,8 @@ User Function MA330TRB()
 
 	If Empty(cOpLst)
 		RestArea(aAreaTRB)
-	Return()
+		Return()
+	EndIf
 	
 	cQuery := " UPDATE "
 	cQuery += "    " + RetSqlName("SD3") 

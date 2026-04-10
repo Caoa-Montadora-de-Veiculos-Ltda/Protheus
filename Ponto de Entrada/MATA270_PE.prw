@@ -1,15 +1,15 @@
-#Include "Protheus.Ch"
-#Include "Totvs.Ch"
+#include "Totvs.Ch"
 
 /*/{Protheus.doc} MTA270MNU
-P.E. - Adiciona botões na rotina de Digitação do Inventário.
+Adiciona botões na rotina de Digitação do Inventário.
+@type function
+@version 1.00
 @author FSW - DWC Consult
 @since 06/02/2019
-@version 1.0
-@type function
+@return array, Lista de botões a serem adicionados
 /*/
 User Function MTA270MNU()
 
-	Aadd(aRotina,{"Invent. CAOA","U_INVENTCA",0,3})
+	aAdd(aRotina,{"Invent. CAOA","U_INVENTCA",0,3})
 
-Return( aRotina )
+Return aRotina

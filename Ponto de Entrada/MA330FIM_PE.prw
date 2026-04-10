@@ -1,5 +1,5 @@
-#Include "Protheus.ch"
-#Include "TopConn.ch"
+#include "Protheus.ch"
+#include "TopConn.ch"
 
 /*/{Protheus.doc} MA330FIM
 Ponto de entrada MA330FIM, que ser√° executado ap√≥s todo o processamento do recalculo do custo m√©dio 
@@ -34,6 +34,4 @@ User Function MA330FIM()
 			MemoWrite("\sql\MA330FIM_Executou.sql",cQuery) 
 		EndIf
 	EndIf
-
-    //Ver se ainda È necess·rio
 Return
