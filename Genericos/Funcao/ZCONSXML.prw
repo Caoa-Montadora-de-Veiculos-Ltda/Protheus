@@ -172,7 +172,7 @@ Static Function ZCONSXMLNE(cIdEnt, cDocumento, cSerie )
     oWebServ := WSNFeSBRA():New()
         oWebServ:cUSERTOKEN			:= 'TOTVS'
         oWebServ:cID_ENT			:= GetCfgEntidade() 
-        oWebServ:_URL				:= AllTrim(cURL) + '/NFeSBRA.apw'
+        oWebServ:_URL				:= "http://caoamontadora193780.tss.cloudtotvs.com.br:10157/ws/nfesbra.apw"//AllTrim(cURL) + '/NFeSBRA.apw'
         oWebServ:cIdInicial			:= SF1->F1_SERIE + SF1->F1_DOC
         oWebServ:cIdFinal			:= SF1->F1_SERIE + SF1->F1_DOC
         oWebServ:dDataDe			:= SF1->F1_EMISSAO

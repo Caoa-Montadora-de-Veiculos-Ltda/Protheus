@@ -76,7 +76,11 @@ WSMETHOD POST WSSERVICE ZWSR015
 	If cEmpAnt <> AllTrim(oParseJSON:cdEmpresa) .or. cFilAnt <> AllTrim(oParseJSON:cdFilial)
     	RpcClearEnv() 
     	RPCSetType(3) 
-    	RpcSetEnv(AllTrim(oParseJSON:cdEmpresa),AllTrim(oParseJSON:cdFilial),,,,GetEnvServer(),{ })
+    	If !RpcSetEnv(AllTrim(oParseJSON:cdEmpresa),AllTrim(oParseJSON:cdFilial),,,,GetEnvServer(),{ })
+            cErro := "Nao foi possivel abrir a empresa e filial, por favor, verifique!"
+            SetRestFault(400, cErro)
+            Return .T.
+        EndIf
 	EndIf
 
     _cDoc     := oParseJSON:cdDocumento
