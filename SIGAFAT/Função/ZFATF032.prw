@@ -30,7 +30,7 @@ Local aHeader   := {}
 Local cDetalhes := ""
 Local aDetalhes := {}
 Local aLinha    := {}
-Local cData     := "13032026" //StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
+Local cData     := StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
 Local lSucesso  := .T.
 Local _cGrpMot	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
 
@@ -193,7 +193,7 @@ End Sequence
 Return
 
 /*/{Protheus.doc} AtuPosLim
-    Processa a atualização de limite de crédito dos dealers conforme o arquivo de posição de limites enviado pela Safra - Projeto Floor Plan - CAOA
+    Processa a atualização de limite de crédito dos dealers conforme o arquivo de posição de limites enviado pela Safra (ZB0), atualiza logs (ZB2) - Projeto Floor Plan - CAOA
     @type  Static Function
     @author Victor Gisoldi Matos
     @since 17/03/2026
@@ -310,6 +310,8 @@ For n := 1 To Len(aDetalhes)
         EndIf
 
     EndIf
+
+    atualiza logs (ZB2)
 
 Next
 

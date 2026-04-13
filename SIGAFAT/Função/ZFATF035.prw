@@ -36,16 +36,14 @@ cLoja       := AllTrim( aNota[4][2] )
 // Busca o XML
 cXml := U_ZGENXML( _cDocNf, _cSerieNf ) // Funcao que consulta o XML
 
-// Salvar o XML no mesmo diretório do arquivo .txt
-GeraXML( cXML , _cDocNf , _cSerieNf )
-
 // Gerar o arquivo .txt conforme layout definido pela SAFRA
-GeraTXT( _cDocNf, _cSerieNf, cCliente, cLoja )
+If GeraTXT( _cDocNf, _cSerieNf, cCliente, cLoja )
 
-// Atualiza log na ZB1
-// AtualizaZB1()
-// Atualiza log na ZB2
-// AtualizaZB2()
+    // Salvar o XML no mesmo diretório do arquivo .txt
+    GeraXML( cXML , _cDocNf , _cSerieNf )
+    lRet := .T.
+
+EndIf
 
 Return lRet
 
@@ -150,7 +148,7 @@ cLocal      := "/floorplan/Envio/" // Definir o local do arquivo
 cArquivo    := cEmp + "_" + cData + "_" + cLote + ".txt"   // MMMM_DDMMAAAA_SSSSS
 cArq        := cLocal + cArquivo
 
-//Se o arquivo existir, irá apagar
+//Se o arquivo existir, irá apagar para recriar
 If File(cArq)
 
     FErase(cArq)
@@ -162,7 +160,7 @@ oFWriter := FWFileWriter():New(cArq, .T.)
 
 If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
 
-    //Define o nome do alias temporário
+    // Busca informações da Notas Fiscais
 	BeginSql Alias _cAlias  
         SELECT 
             SF2.F2_FILIAL   AS FILIAL,
@@ -224,22 +222,21 @@ If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
     Endif
 
     //Monta Header
-    cTpRegistro := Substr( cTpRegistro , 1 , 1 )                        // TIPO_REGISTRO (1 caracter)
-    cCNPJFIDC   := Substr( cCNPJFIDC , 1 , 14 )                         // CNPJ_FIDC (14 caracteres)
-    cNomeFIDC   := PadR( Substr( cNomeFIDC , 1 , 40 ) , 40 )            // FIDC (40 caracteres)
-    cCNPJMontad := Substr( cCNPJMontad , 1 , 14 )                       // CNPJ_MONTADORA (14 caracteres)
-    cMontad     := PadR( Substr( cMontad , 1 , 40 ) , 40 )              // MONTADORA (40 caracteres)
-    cModOper    := Substr( cModOper , 1 , 1 )                           // MOD_OPERACAO | Pode considerar como “1” (1 caracter)
-    //cData | DATA_ARQUIVO (8 caracteres no formato DDMMAAAA)
-    cQtdItens   := "00001"                                              // QTD_BENS // Quantidade de bens no lote | Verificar a quantidade de itens por nota (5 caracteres)
-    cVlrTot     := PadL( StrTran( cValToChar( (_cAlias)->VALBRUT ) , "." , "") , 12 , "0" )  // VALOR_TOTAL // Somatório das NF do Lote (12 caracteres)
-    //cLote | NUM_LOTE // Número sequencial do lote (5 caracteres)
+    cTpRegistro := Substr( cTpRegistro , 1 , 1 )                                            // TIPO_REGISTRO (1 caracter)
+    cCNPJFIDC   := Substr( cCNPJFIDC , 1 , 14 )                                             // CNPJ_FIDC (14 caracteres)
+    cNomeFIDC   := PadR( Substr( cNomeFIDC , 1 , 40 ) , 40 )                                // FIDC (40 caracteres)
+    cCNPJMontad := Substr( cCNPJMontad , 1 , 14 )                                           // CNPJ_MONTADORA (14 caracteres)
+    cMontad     := PadR( Substr( cMontad , 1 , 40 ) , 40 )                                  // MONTADORA (40 caracteres)
+    cModOper    := Substr( cModOper , 1 , 1 )                                               // MOD_OPERACAO | Pode considerar como “1” (1 caracter)
+    cQtdItens   := "00001"                                                                  // QTD_BENS | Quantidade de bens no lote | Verificar a quantidade de itens por nota (5 caracteres)
+    cVlrTot     := PadL( StrTran( cValToChar( (_cAlias)->VALBRUT ) , "." , "") , 12 , "0" ) // VALOR_TOTAL | Somatório das NF do Lote (12 caracteres)
 
     cHeader := cTpRegistro + cCNPJFIDC + cNomeFIDC + cCNPJMontad + cMontad + cModOper + cData + cQtdItens + cVlrTot + cLote
 
     // Insere Header no arquivo
     oFWriter:Write( cHeader + CRLF )
 
+    // Monta Detalhes
     cCnpjDealer := Substr( AllTrim( (_cAlias)->CGC ) , 1 , 14 )                             //CNPJ_DEALER (CONCESSIONARIA) | 14 Caracteres
     cNomeDealer := PadR( Substr( AllTrim( (_cAlias)->NOMECLI ) , 1 , 40 ) , 40 )            //DEALER (NOME CONCESSIONARIA) | 40 caracteres
     cTpProduto  := "1"                                                                      //TIPO_PRODUTO | verificar como identificar o tipo do produto | 1 Caracter
@@ -266,14 +263,14 @@ EndIf
 
 oFWriter:Close() // Fecha o arquivo
 
-//Se o arquivo existir, irá apagar
+//Se o arquivo existir, marca OK
 If File(cArq)
 
     lOk := .T.
 
 EndIf
 
-If lOk // SE OK NA GERACAO DO ARQUIVO
+If lOk // Se OK na geração do arquivo
 
     If RecLock( "ZB2", .T. )
 
@@ -284,7 +281,7 @@ If lOk // SE OK NA GERACAO DO ARQUIVO
         ZB2->ZB2_FONTE  := "ZFATF035"
         ZB2->ZB2_DATA   := Date()
         ZB2->ZB2_HORA   := Time()
-        ZB2->ZB2_STATUS := "Enviado" // E de Enviado
+        ZB2->ZB2_STATUS := "Enviado"
         ZB2->ZB2_OBS    := "Arquivo enviado para SAFRA"
         ZB2->ZB2_TIPO   := cTpRegistro
         //registrar usuário que realizou o envio do arquivo
@@ -299,18 +296,18 @@ If lOk // SE OK NA GERACAO DO ARQUIVO
         ZB1->ZB1_FILIAL := FWXFilial("ZB1")
         ZB1->ZB1_GRPMON := Substr( AllTrim( (_cAlias)->CGC ) , 1 , 8 )
         ZB1->ZB1_MONTAD := cEmp
-        ZB1->ZB1_TIPO   := cTpRegistro // ALTERAR O CAMPO PARA CARACTERE
+        ZB1->ZB1_TIPO   := cTpRegistro 
         ZB1->ZB1_LOTE   := cLote
-        ZB1->ZB1_DTLOTE := Date() //CRIAR CAMPO PARA SALVAR A DATA DO ENVIO DO LOTE
+        ZB1->ZB1_DTLOTE := Date() 
         ZB1->ZB1_DOC    := cDocNf
         ZB1->ZB1_SERIE  := cSerieNf
         ZB1->ZB1_CLIENT := cCliente
         ZB1->ZB1_LOJA   := cLoja
-        ZB1->ZB1_EMISSA := (_cAlias)->EMISSAO
+        ZB1->ZB1_EMISSA := sToD((_cAlias)->EMISSAO)
         ZB1->ZB1_CHVNFE := cChaveNF
-        ZB1->ZB1_STATUS := "3" // ALTERAR O CAMPO PARA CARACTERE
-        ZB1->ZB1_MOTIVO := "" // ALTERAR CAMPO PARA CARACTERE
-        ZB1->ZB1_ARQUIV := cArquivo // CRIAR CAMPO
+        ZB1->ZB1_STATUS := "3" 
+        ZB1->ZB1_MOTIVO := "" 
+        ZB1->ZB1_ARQUIV := cArquivo 
 
         ZB1->(MsUnLock())
 
@@ -327,7 +324,7 @@ Else // SE TIVER ERRO NA GERACAO DO ARQUIVO
         ZB2->ZB2_FONTE  := "ZFATF035"
         ZB2->ZB2_DATA   := Date()
         ZB2->ZB2_HORA   := Time()
-        ZB2->ZB2_STATUS := "Erro" // E de Enviado
+        ZB2->ZB2_STATUS := "Erro"
         ZB2->ZB2_OBS    := "Erro ao criar o arquivo para envio. Verificar o processo."
         ZB2->ZB2_TIPO   := cTpRegistro
         //registrar usuário que realizou o envio do arquivo
@@ -341,7 +338,7 @@ EndIf
 
 FWRestArea(aArea)
 
-Return 
+Return lOk
 
 /*/{Protheus.doc} GeraLote
     Gera o número do lote, que é um sequencial diário
@@ -357,26 +354,26 @@ Return
 /*/
 Static Function GeraLote()
 
-Local cAliasZB2	    := GetNextAlias()
+Local cAliasZB1	    := GetNextAlias()
 Local dDataAtual    := Date()
 Local cLote         := ""
 
-BeginSql Alias cAliasZB2 
+BeginSql Alias cAliasZB1 // ALTERAR PARA ZB1
 	SELECT 
-		MAX(ZB2.ZB2_LOTE)    AS  LOTEZB2
-	FROM %Table:ZB2% ZB2
-	WHERE ZB2.%notDel%
-		AND ZB2.ZB2_FILIAL 	= %xFilial:ZB2%
-        AND ZB2.ZB2_DATA 	= %Exp:dDataAtual%
+		MAX(ZB1.ZB1_LOTE)    AS  LOTEZB1
+	FROM %Table:ZB1% ZB1
+	WHERE ZB1.%notDel%
+		AND ZB1.ZB1_FILIAL 	= %xFilial:ZB1%
+        AND ZB1.ZB1_DATA 	= %Exp:dDataAtual%
 EndSQL
 
-If Empty(LOTEZB2)
+If Empty(LOTEZB1)
 
     cLote := "00001"
 
 Else
 
-    cLote := PadL( cValToChar( Val(LoteZB2) + 1 ) , 5 , "0" )
+    cLote := PadL( cValToChar( Val(LOTEZB1) + 1 ) , 5 , "0" )
 
 EndIf
 

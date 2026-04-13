@@ -78,10 +78,10 @@ Begin Sequence
     oBrowse:ForceQuitButton()    
 
 	// CRIAR LEGENDA PARA O CAMPO ZB1_STATUS COM STATUS DE "TRANSMITIDOS" OU "NÃO TRANSMITIDOS" PARA O FLOOR PLAN
-	oBrowse:AddLegend( "ZB1->ZB1_STATUS == 0 "	, "BR_CINZA"	, OemToAnsi("NF Não Enviada ao SAFRA")	)  
-	oBrowse:AddLegend( "ZB1->ZB1_STATUS == 3 "	, "BR_AZUL"		, OemToAnsi("NF Enviada ao SAFRA")		)  
-	oBrowse:AddLegend( "ZB1->ZB1_STATUS == 2 "	, "DISABLE"		, OemToAnsi("NF Recusada pelo SAFRA")  	)  
-	oBrowse:AddLegend( "ZB1->ZB1_STATUS == 1 "	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA")  	)  
+	oBrowse:AddLegend( "ZB1->ZB1_STATUS == '0' "	, "BR_CINZA"	, OemToAnsi("NF Não Enviada ao SAFRA")	)  
+	oBrowse:AddLegend( "ZB1->ZB1_STATUS == '3' "	, "BR_AZUL"		, OemToAnsi("NF Enviada ao SAFRA")		)  
+	oBrowse:AddLegend( "ZB1->ZB1_STATUS == '2' "	, "DISABLE"		, OemToAnsi("NF Recusada pelo SAFRA")  	)  
+	oBrowse:AddLegend( "ZB1->ZB1_STATUS == '1' "	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA")  	)  
  
 	oBrowse:AddButton("Enviar NF SAFRA"  	, { || FwMsgRun(,{ | _oSay | U_SelNotas( ZB1->ZB1_GRPMON ) } , "Buscando Notas Fiscais", "Aguarde...")  },,,, .F., 2 )  
 
@@ -341,6 +341,7 @@ Static Function EnviaArquivos( _oSay)
 Local _cMark    := _oMark:Mark()
 Local _cAlias 	:= GetNextAlias()
 Local _lRet 	:= .F.
+Local lReenvia	:= .F.
 Local _nRegSelect
 //Local aLinha	:= {}
 Local aNota		:= {} // Array para armazenar as notas selecionadas para envio ao Floor Plan
@@ -380,19 +381,25 @@ Begin Sequence
 
 		If SF2->F2_XFLOORP	== 'X' // Verifica se a nota já foi enviada para o Floor Plan, caso tenha sido enviada, não soma o valor da nota para o total selecionado
 
-			If !MsgYesNo("Atenção, existem notas selecionadas que já foram enviadas para o Floor Plan, deseja enviar novamente?", "Atenção")
-				
-				MsgInfo("Envio de arquivos cancelado!", "Atenção")
-				_lRet := .F.
-				Break
-
-			EndIf
+			lReenvia := .T.
 
 		EndIf
 
 		(_cAlias)->(DbSkip()) 
 
     EndDo
+
+	If lReenvia
+
+		If !MsgYesNo("Atenção, existem notas selecionadas que já foram enviadas para o Floor Plan, deseja enviar novamente?", "Atenção")
+					
+			MsgInfo("Envio de arquivos cancelado!", "Atenção")
+			_lRet := .F.
+			Break
+
+		EndIf
+	
+	EndIf
 
 	(_cAlias)->(DbGotop())
 	Count To _nRegSelect	
@@ -434,6 +441,10 @@ Begin Sequence
 				EndIf
 
 				AtualizaSaldo( SF2->F2_VALBRUT )	// Atualiza o saldo disponível para o cliente após o envio das notas selecionadas
+
+			Else
+				
+				//MsgAlert("Erro ao processar a Nota Fiscal: " + SF2->F2_DOC + "-" + SF2->F2_SERIE + " ! Este arquivo não será gerado, tente novamente mais tarde!" ,"Atenção")
 
 			EndIf
 

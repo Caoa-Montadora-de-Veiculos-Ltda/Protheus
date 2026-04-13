@@ -25,135 +25,332 @@ User Function ZFATF033(_lJob)
 Local cConteudo := ""
 Local cLocalArq := "" 
 Local oFile     := Nil
-Local cArq      := ""
 //Local cDestino  := ""
-Local cEmp      := "CAOA"   // Definir o código da empresa
 Local cHeader   := ""
 Local aHeader   := {}
 Local cDetalhes := ""
 Local aDetalhes := {}
 Local aLinha    := {}
 Local cData     := StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
-Local lSucesso  := .F.
+Local lSucesso  := .T.
+Local _cGrpMot	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
+Local aLote     := {}
+Local cLote     := ""
+Local nPos
 
-cLocalArq   := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
-// MMMM_DDMMAAAA_SSSSS_RET
-cArq        := cLocalArq + cEmp +"_"+ cData +"_"+ cNumSeq + "_RET.txt"   // Definir o nome completo do arquivo
+Private cArq      := ""
+Private cEmp      := "CAOA" // Definir o código da empresa
+Private cErro     := ""     // Variável para armazenar mensagens de erro
 
-//Definindo o arquivo a ser lido
-oFile := FWFileReader():New(cArq) // Fazer ajuste para que o nome do arquivo mude conforme a data atual e se necessario alterar o código da montadora
+Begin Sequence
 
-If File(cArq) .AND. !_lJob
+    If !(FwxFilial("ZB0") $ _cGrpMot) // Verifica se o grupo de motivo é referente a Anápolis
 
-    FWAlertSuccess("Arquivo encontrado no diretório: "+cArq, "Arquivo localizado com sucesso!")
-    lSucesso := .T.
-    // Fazer tratamento para quando o arquivo for encontrado. Atualizar o status das NF conforme o arquivo lido
+        If !_lJob
 
-Else
-
-    If !_lJob
-
-        FWAlertError("Arquivo não encontrado no diretório: "+cArq, "Erro ao localizar o arquivo!")
-        // Fazer tratamento para quando o arquivo não for encontrado, como por exemplo enviar um email para o responsável avisando que o arquivo não foi localizado
-
-    EndIf
-
-EndIf
-
-//Se o arquivo pode ser aberto
-If (oFile:Open())
-
-    //Enquanto houver linhas a serem lidas
-    While (oFile:HasLine())
+            FWAlertWarning("Filial não autorizada para essa rotina","ZFATF032")
+            Break
+        
+        Else
             
-        cHeader := DecodeUTF8(oFile:GetLine()) //Lendo o cabeçalho do arquivo
-        aLinha  := {}
-
-        aAdd(aLinha, { "TIPO_REGISTRO"     , Val(SubStr(cHeader,1,1))      }  ) 
-        aAdd(aLinha, { "CNPJ_FIDC"         , SubStr(cHeader,2,14)          }  )
-        aAdd(aLinha, { "FIDC"              , SubStr(cHeader,16,40)         }  ) // Fazer tratamento para retirar acentos caso necessário
-        aAdd(aLinha, { "CNPJ_MONTADORA"    , SubStr(cHeader,56,14)         }  )
-        aAdd(aLinha, { "MONTADORA"         , SubStr(cHeader,70,40)         }  )
-        aAdd(aLinha, { "MOD_OPERACAO"      , Val(SubStr(cHeader,110,1))    }  )
-        aAdd(aLinha, { "DATA_ARQUIVO"      , Val(SubStr(cHeader,111,8))    }  )
-        aAdd(aLinha, { "QTD_BENS"          , Val(SubStr(cHeader,119,5))    }  )
-        aAdd(aLinha, { "VALOR_TOTAL"       , Val(SubStr(cHeader,124,12))   }  )
-        aAdd(aLinha, { "NUM_SEQUENCIAL"    , Val(SubStr(cHeader,136,5))    }  )
-
-        AAdd(aHeader, aLinha)
-        cConteudo += cHeader + CRLF
-
-        //Enquanto houver linhas a serem lidas
-        While (oFile:HasLine())
-                
-            //Buscando o texto da linha atual
-            cDetalhes   := DecodeUTF8(oFile:GetLine()) //Lendo os detalhes do arquivo
-            aLinha      := {}
-
-            aAdd(aLinha, { "CNPJ_DEALER"     , SubStr(cDetalhes,1,14)        }  )
-            aAdd(aLinha, { "DEALER"          , SubStr(cDetalhes,15,40)       }  )
-            aAdd(aLinha, { "TIPO_PRODUTO"    , Val(SubStr(cDetalhes,55,1))   }  )
-            aAdd(aLinha, { "NUM_NF"          , Val(SubStr(cDetalhes,56,10))  }  )
-            aAdd(aLinha, { "CHAVE_NF"        , SubStr(cDetalhes,66,44)       }  )
-            aAdd(aLinha, { "DT_EMISSAO_NF"   , Val(SubStr(cDetalhes,110,8))  }  )
-            aAdd(aLinha, { "NUM_INTERNO"     , Val(SubStr(cDetalhes,118,10)) }  )
-            aAdd(aLinha, { "TIPO_BEM"        , Val(SubStr(cDetalhes,133,1))  }  )
-            aAdd(aLinha, { "MARCA"           , SubStr(cDetalhes,134,15)      }  )
-            aAdd(aLinha, { "MODELO"          , SubStr(cDetalhes,149,60)      }  )
-            aAdd(aLinha, { "CHASSI"          , SubStr(cDetalhes,209,20)      }  )
-            aAdd(aLinha, { "PLACA"           , SubStr(cDetalhes,226,7)       }  )
-            aAdd(aLinha, { "ANO_FAB"         , Val(SubStr(cDetalhes,233,4))  }  )
-            aAdd(aLinha, { "ANO_MODELO"      , Val(SubStr(cDetalhes,237,4))  }  )
-            aAdd(aLinha, { "VALOR"           , Val(SubStr(cDetalhes,241,12)) }  )
-            aAdd(aLinha, { "NUM_SEQUENCIAL"  , Val(SubStr(cDetalhes,253,5))  }  )
-            aAdd(aLinha, { "STATUS"          , Val(SubStr(cDetalhes,258,1))  }  )
-            aAdd(aLinha, { "MOTIVO"          , Val(SubStr(cDetalhes,259,1))  }  )
-
-            AAdd(aDetalhes, aLinha)
-            cConteudo += cDetalhes + CRLF
-
-        EndDo            
-            
-    EndDo
-
-    If !_lJob
-
-        FWAlertSuccess(cConteudo,"Conteúdo do arquivo lido")
-    
-    EndIf
-     
-    //Fecha o arquivo e finaliza o processamento
-    oFile:Close()
-
-    /*If lSucesso // Se sucesso, mover o arquivo para uma pasta de processados e renomear o arquivo para indicar que ele já foi lido, adicionando um sufixo "_processado" ao nome do arquivo.
-    
-        cDestino := cLocalArq + "Processados/" + "POSLIMITE_" + cEmp + "_" + cData + "_PROCESSADO.txt" // Arquivo de destino com o sufixo "_PROCESSADO"
-
-        If __CopyFile( cArq , cDestino ) // Caso consiga Copiar o arquivo para a pasta de processados, apaga o arquivo original
-
-            FErase(cArq) // Apagar que ele não seja processado novamente
+            U_ZGenConOut("Filial não autorizada para essa rotina","ZFATF032")
+            Break
 
         EndIf
 
-    EndIf*/
+	EndIf
 
-EndIf
+    aLote   := BuscaLote() //Busca o numero do lote que foi enviado e está aguardando retorno
+
+    cLocalArq   := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
+
+    For nPos := 1 To Len(aLote)
+
+        cLote   := aLote[nPos]
+        
+        cArq    := cLocalArq + cEmp + "_" + cData + "_" + cLote + "_RET.txt"   // Definir o nome completo do arquivo
+
+        //Definindo o arquivo a ser lido
+        oFile := FWFileReader():New(cArq) // Fazer ajuste para que o nome do arquivo mude conforme a data atual e se necessario alterar o código da montadora
+
+        If File(cArq)
+
+            If !_lJob
+
+                FWAlertSuccess( "Arquivo encontrado no diretório: " + cArq , "Arquivo localizado com sucesso!" )
+                //lSucesso := .T.
+                // Fazer tratamento para quando o arquivo for encontrado. Atualizar o limite de crédito dos dealers conforme o arquivo lido
+            
+            Else
+                
+                U_ZGenConOut( "Arquivo encontrado no diretório: " + cArq , "ZFATJ033" )
+                //lSucesso := .T.
+                // Fazer tratamento para quando o arquivo for encontrado. Atualizar o limite de crédito dos dealers conforme o arquivo lido
+
+            EndIf
+
+        Else
+
+            If !_lJob
+
+                FWAlertError( "Arquivo não encontrado no diretório: " + cArq , "Erro ao localizar o arquivo!" )
+                lSucesso := .F.
+                Break
+
+            Else
+                
+                U_ZGenConOut( "Arquivo não encontrado no diretório: " + cArq , "ZFATJ033" )
+                lSucesso := .F.
+                Break
+
+            EndIf
+
+        EndIf
+
+        //Se o arquivo pode ser aberto
+        If (oFile:Open())
+
+            //Enquanto houver linhas a serem lidas
+            While (oFile:HasLine())
+                
+                cHeader := DecodeUTF8(oFile:GetLine()) //Lendo o cabeçalho do arquivo
+                aLinha  := {}
+
+                aAdd( aLinha , { "TIPO_REGISTRO"    , SubStr(cHeader,1,1)                                                           } ) // [n][1][1]
+                aAdd( aLinha , { "CNPJ_FIDC"        , SubStr(cHeader,2,14)                                                          } ) // [n][1][2]
+                aAdd( aLinha , { "FIDC"             , FWNoAccent(SubStr(cHeader,16,40))                                             } ) // [n][1][3] Fazer tratamento para retirar acentos caso necessário
+                aAdd( aLinha , { "CNPJ_MONTADORA"   , SubStr(cHeader,56,14)                                                         } ) // [n][1][4]
+                aAdd( aLinha , { "MONTADORA"        , FWNoAccent(SubStr(cHeader,70,40))                                             } ) // [n][1][5] Fazer tratamento para retirar acentos caso necessário
+                aAdd( aLinha , { "MOD_OPERACAO"     , SubStr(cHeader,110,1)                                                         } ) // [n][1][6]
+                aAdd( aLinha , { "DATA_ARQUIVO"     , STOD(SubStr(cHeader,115,4) + SubStr(cHeader,113,2) + SubStr(cHeader,111,2))   } ) // [n][1][7]
+                aAdd( aLinha , { "QTD_BENS"         , Substr(cHeader,119,5)                                                         } )
+                aAdd( aLinha , { "VALOR_TOTAL"      , Substr(cHeader,124,12)                                                        } )
+                aAdd( aLinha , { "NUM_SEQUENCIAL"   , Substr(cHeader,136,5)                                                         } )
+
+                AAdd(aHeader, aLinha)
+                cConteudo += cHeader + CRLF
+
+                //Enquanto houver linhas a serem lidas
+                While (oFile:HasLine())
+                    
+                    //Buscando o texto da linha atual
+                    cDetalhes   := DecodeUTF8(oFile:GetLine()) //Lendo os detalhes do arquivo
+                    aLinha      := {}
+
+                    aAdd( aLinha , { "CNPJ_DEALER"      , SubStr(cDetalhes,1,14)                                                                } ) // [n][1][1]
+                    aAdd( aLinha , { "DEALER"           , FWNoAccent(SubStr(cDetalhes,15,40))                                                   } ) // [n][1][2]
+                    aAdd( aLinha , { "TIPO_PRODUTO"     , SubStr(cDetalhes,55,1)                                                                } ) // [n][1][3]
+                    aAdd( aLinha , { "NUM_NF"           , SubStr(cDetalhes,56,10)                                                               } ) // [n][1][4]
+                    aAdd( aLinha , { "CHAVE_NF"         , SubStr(cDetalhes,66,44)                                                               } ) // [n][1][5]
+                    aAdd( aLinha , { "DT_EMISSAO_NF"    , STOD( SubStr(cDetalhes,114,4) + SubStr(cDetalhes,112,2) + SubStr(cDetalhes,110,2) )   } ) // [n][1][6]
+                    aAdd( aLinha , { "NUM_INTERNO"      , SubStr(cDetalhes,118,10)                                                              } ) // [n][1][7]
+                    aAdd( aLinha , { "TIPO_BEM"         , SubStr(cDetalhes,128,1)                                                               } ) // [n][1][8]
+                    aAdd( aLinha , { "MARCA"            , SubStr(cDetalhes,129,15)                                                              } ) // [n][1][9]
+                    aAdd( aLinha , { "MODELO"           , SubStr(cDetalhes,144,60)                                                              } ) // [n][1][10]
+                    aAdd( aLinha , { "CHASSI"           , SubStr(cDetalhes,204,20)                                                              } ) // [n][1][11]
+                    aAdd( aLinha , { "PLACA"            , SubStr(cDetalhes,224,7)                                                               } ) // [n][1][12]
+                    aAdd( aLinha , { "ANO_FAB"          , SubStr(cDetalhes,231,4)                                                               } ) // [n][1][13]
+                    aAdd( aLinha , { "ANO_MODELO"       , SubStr(cDetalhes,235,4)                                                               } ) // [n][1][14]
+                    aAdd( aLinha , { "VALOR"            , SubStr(cDetalhes,239,12)                                                              } ) // [n][1][15]
+                    aAdd( aLinha , { "NUM_SEQUENCIAL"   , SubStr(cDetalhes,251,5)                                                               } ) // [n][1][16]
+                    aAdd( aLinha , { "STATUS"           , SubStr(cDetalhes,256,1)                                                               } ) // [n][1][17]
+                    aAdd( aLinha , { "MOTIVO"           , SubStr(cDetalhes,257,1)                                                               } ) // [n][1][18]
+
+                    AAdd(aDetalhes, aLinha)
+                    cConteudo += cDetalhes + CRLF
+
+                EndDo            
+                    
+            EndDo
+
+            // Atualiza a Posição de Limites, caso a Nota enviada tenha sido recusada
+            lSucesso := AtuRetorno( aHeader , aDetalhes )
+
+            If lSucesso
+
+                If !_lJob
+
+                    FWAlertSuccess( "Arquivo processado com sucesso: " + cConteudo , "ZFATJ033" )
+
+                else
+
+                    U_ZGenConOut( "Arquivo processado com sucesso: " + cConteudo , "ZFATJ033" )
+
+                EndIf
+            
+            Else
+
+                If !_lJob
+
+                    FWAlertError( "Erro ao processar o arquivo: " + cErro , "ZFATJ033" )
+
+                else
+
+                    U_ZGenConOut( "Erro ao processar o arquivo: " + cErro , "ZFATJ033" )
+
+                EndIf
+
+                NotificaFalha( cErro ) // Envia email de notificação de falha na leitura do arquivo
+            
+            EndIf
+
+            //Fecha o arquivo e finaliza o processamento
+            oFile:Close()
+
+            /*If lSucesso // Se sucesso, mover o arquivo para uma pasta de processados e renomear o arquivo para indicar que ele já foi lido, adicionando um sufixo "_processado" ao nome do arquivo.
+            
+                cDestino := cLocalArq + "Processados/" + "POSLIMITE_" + cEmp + "_" + cData + "_PROCESSADO.txt" // Arquivo de destino com o sufixo "_PROCESSADO"
+
+                If __CopyFile( cArq , cDestino ) // Caso consiga Copiar o arquivo para a pasta de processados, apaga o arquivo original
+
+                    FErase(cArq) // Apagar que ele não seja processado novamente
+
+                EndIf
+
+            EndIf*/
+
+        EndIf
+
+    Next nPos
+
+End Sequence
 
 Return
 
+/*/{Protheus.doc} AtuRetorno
+    Atualiza o Saldo do cliente, caso a NF enviada tenha sido rejeitada (ZB0), atualiza o status da nota fiscal (ZB1), e atualiza log de integração (ZB2) - Projeto Floor Plan - CAOA
+    @type  Static Function
+    @author Victor Gisoldi Matos
+    @since 10/04/2026
+    @version version
+    @param param_name, param_type, param_descr
+    @return return_var, return_type, return_description
+    @example
+    (examples)
+    @see (links_or_references)
+/*/
+Static Function AtuRetorno(aHeader, aDetalhes)
+
+Local lRet          := .T.
+Local n             := 1
+Local cCgcDealer    := ""
+Local cTpProduto    := ""
+Local cTpLimite     := ""
+Local cStatus       := ""
+
+//For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBEREMOS 1 NF POR ARQUIVO DE RETORNO
+
+    cCgcDealer  := aDetalhes[1][1][2]
+    cStatus     := aDetalhes[1][1][17]
+
+    If cStatus == '2'
+
+        // Busca CNPJ do dealer na tabela ZB0 e atualiza limite de crédito do dealer conforme o arquivo
+        DBSelectArea("ZB0")
+        ZB0->(DbSetOrder(1))
+
+        If DBSeek( FWxFilial("ZB0") + SubStr(cCgcDealer,1,8) ) // Busca o registro do dealer pelo Grupo Economico
+
+            RecLock( "ZB0" , .F. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
+
+            ZB0->ZB0_SALDO  := ZB0->ZB0_SALDO + aDetalhes[1][9][2] // Limite disponível
+            
+            ZB0->(MsUnlock())
+
+        EndIf
+
+    Endif
+
+//Next
+
+Return lRet
+
+/*/{Protheus.doc} BuscaLote
+    Gera o número do lote, que é um sequencial diário
+    @type  Static Function
+    @author Victor Gisoldi Matos
+    @since 06/04/2026
+    @version version
+    @param param_name, param_type, param_descr
+    @return return_var, return_type, return_description
+    @example
+    (examples)
+    @see (links_or_references)
+/*/
+Static Function BuscaLote()
+
+Local cAliasZB1	    := GetNextAlias()
+Local dDataAtual    := Date()
+Local aLote         := {}
+
+BeginSql Alias cAliasZB1 
+	SELECT 
+	    ZB1.ZB1_LOTE    AS  LOTEZB1
+	FROM %Table:ZB1% ZB1
+	WHERE ZB1.%notDel%
+		AND ZB1.ZB1_FILIAL 	= %xFilial:ZB1%
+        AND ZB1.ZB1_DTLOTE 	= %Exp:dDataAtual%
+        AND ZB1.ZB1_STATUS  = '3'
+EndSQL
+
+While (cAliasZB1)->(!EOF())
+
+    aAdd( aLote , (cAliasZB1)->LOTEZB1 )
+
+    (cAliasZB1)->(dbSkip())
+
+EndDo
+
+Return aLote
+
+/*/{Protheus.doc} NotificaFalha
+    (long_description)
+    @type  Static Function
+    @author Victor Gisoldi Matos
+    @since 20/03/2026
+    @version version
+    @param param_name, param_type, param_descr
+    @return return_var, return_type, return_description
+    @example
+    (examples)
+    @see (links_or_references)
+/*/
+Static Function NotificaFalha(cMsgErr)
+
+Local aMailDest     := StrTokArr( Alltrim("victor.gmatos@caoa.com.br") , ";" ) //StrTokArr( Alltrim(Getmv("CMV_")),  ";" ) //CRIAR PARAMETRO DE EMAIL PARA DESTINO DAS NOTIFICAÇÕES DE FALHA
+Local cMailDestino  := aMailDest[1]
+Local cMailCopia    := ""
+Local cAssunto	    := "Falha na leitura do arquivo de Retorno de Faturamento - Floor Plan"
+Local cHtml         := ""
+Local aAttach       := ""
+Local lMsgErro      := .F.
+Local lMsgOK        := .F.
+Local cObservacao   := ""
+Local cReplyTo	    := ""
+Local cRotina       := "ZFATF032"
+
+Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
+
+cHtml := "<h2>"                                                                       
+cHtml += "Olá " + cMailCopia +                                                          "<br/>" 
+cHtml += "Houve uma falha na leitura do arquivo de Retorno de Faturamento - Floor Plan. <br/>" 
+cHtml += "Nome do Arquivo: " + cArq + "                                                 <br/>"
+cHtml += "Data da execução: " + dtoc(date())  + " " + time() + "                        <br/>" 
+cHtml += "Por favor, informe ao setor de T.I.                                           <br/>" 
+cHtml += "Detalhe do erro:                                                              <br/>" 
+cHtml += "</h2>"                                                                                                                                   
+cHtml += " " + cMsgErr + "                                                              <br/>" 
+cHtml += "<h5>Esse email foi gerado pela rotina " + FunName() + " no ambiente " + GetEnvServer() + " </h5>"       
+
+lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
+
+return
+
 /*
 
-EXEMPLO DE CONTEÚDO DO ARQUIVO DE POSIÇÃO DE LIMITES (POSLIMITE_CAOA_13032026.txt):
+EXEMPLO DE CONTEÚDO DO ARQUIVO DE RETORNO DE FATURAMENTO (CAOA_10042026_00001_RET.txt):
 
 164542801000161CAOA FUNDO DE INVESTIMENTO EM DIREITO CR03471344000177CAOA MONTADORA DE VEICULOS LTDA         4190320260000900015919100000001
-645428010001611CAOA FUNDO DE INVESTIMENTO EM DIREITO C03471344000177CAOA MONTADORA DE VEICULOS LTDA         49538652000173PRIMAVIA ELECTRIC CAR MINAS LTDA        100006704725225120347134400017755005000670421138446405619032026          1CAOA CHERY     TIGGO 7 SPORT                                               9BW057269TR678134          202620270000142990000000121
-645428010001611CAOA FUNDO DE INVESTIMENTO EM DIREITO C03471344000177CAOA MONTADORA DE VEICULOS LTDA         51796455000104TAIYUAN MOTORS VEICULOS LTDA            100006704705225120347134400017755005000670408114440455319032026          1CAOA CHERY     TIGGO 5X PRO                                                9BW73AT92TM357687          202620270000134990000000210
-645428010001611CAOA FUNDO DE INVESTIMENTO EM DIREITO C03471344000177CAOA MONTADORA DE VEICULOS LTDA         71583801000175AUTO TASTALDI VEICULOS LTDA             100006704695225120347134400017755005000670409162081906719032026          1CAOA CHERY     TIGGO 8 PRO                                                 9BW8KF280TR088976          202620270000226990000000310
-645428010001611CAOA FUNDO DE INVESTIMENTO EM DIREITO C03471344000177CAOA MONTADORA DE VEICULOS LTDA         26133510000120HM COMERCIO E SERVICOS DE AUTOMOVEIS    100006704685225120347134400017755005000670410131626042019032026          1CAOA CHERY     TIGGO 5X SPORT                                              9BWW3V2HXTY621095          202620270000119990000000410
-645428010001611CAOA FUNDO DE INVESTIMENTO EM DIREITO C03471344000177CAOA MONTADORA DE VEICULOS LTDA         61711683000180MMF COMERCIO DE VEICULOS LTDA           100006704675225120347134400017755005000670411129684074219032026          1CAOA CHERY     TIGGO 7 PRO MAX DRIVE                                       9BW5PGBG8TK486642          202620270000169990000000510
-645428010001611CAOA FUNDO DE INVESTIMENTO EM DIREITO C03471344000177CAOA MONTADORA DE VEICULOS LTDA         61711683000180MMF COMERCIO DE VEICULOS LTDA           100006704665225120347134400017755005000670412121538971619032026          1CAOA CHERY     TIGGO 7 PRO                                                 9BW4K1GKXTJ259012          202620270000226990000000610
-645428010001611CAOA FUNDO DE INVESTIMENTO EM DIREITO C03471344000177CAOA MONTADORA DE VEICULOS LTDA         61711683000180MMF COMERCIO DE VEICULOS LTDA           100006704655225120347134400017755005000670413132731641619032026          1CAOA CHERY     TIGGO 5X SPORT                                              9BW057269TR678134          202620270000119990000000721
-645428010001611CAOA FUNDO DE INVESTIMENTO EM DIREITO C03471344000177CAOA MONTADORA DE VEICULOS LTDA         49538652000173PRIMAVIA ELECTRIC CAR MINAS LTDA        100006704645225120347134400017755005000670414190015804419032026          1CAOA CHERY     TIGGO 8 PRO HYBRID                                          9BWCG2MD4TE483216          202620270000269990000000810
-645428010001611CAOA FUNDO DE INVESTIMENTO EM DIREITO C03471344000177CAOA MONTADORA DE VEICULOS LTDA         51796455000104TAIYUAN MOTORS VEICULOS LTDA            100006704635225120347134400017755005000670415125778046619032026          1CAOA CHERY     TIGGO 7 PRO HYBRID MAX DRIVE                                9BWC0A3E0TK801018          202620270000179990000000910
+49538652000173PRIMAVIA ELECTRIC CAR MINAS LTDA        100006704725225120347134400017755005000670421138446405619032026          1CAOA CHERY     TIGGO 7 SPORT                                               9BW057269TR678134          202620270000142990000000121
 
 */
