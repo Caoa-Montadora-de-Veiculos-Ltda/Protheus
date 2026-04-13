@@ -239,7 +239,7 @@ If (_cAlias)->(!EOF())
 						_cEmpWis := "1006"
 					ElseIf AllTrim((_cAlias)->BM_CODMAR) =="HYU"
 						_cEmpWis := "1006"
-					ElseIf AllTrim((_cAlias)->BM_CODMAR) =="CGN"
+					ElseIf AllTrim((_cAlias)->BM_CODMAR) =="CHA"
 						_cEmpWis := "1008"
 					EndIf
 				EndIf

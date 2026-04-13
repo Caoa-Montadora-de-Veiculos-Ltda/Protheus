@@ -31,16 +31,16 @@ WSMETHOD GET WSRECEIVE ccNpJcpf, xTipo, cSearchKey, page, pageSize WSSERVICE ZWS
 */
 USER FUNCTION ZWSR006(_xTipo  ,cCodigo ,cLoja   ,cCGCClifor)        //_xTipo C/F o código pode ser Cliente/Fornecedor
 
-Local cQuery     := ""
-Local cAlsQry    := GetNextAlias()
-Local _aEmpWis   := {}
-Local _nX        := 0
-Local FlagLoc    := .F.
-Local aResRg     := { .F. } 
+Local cQuery         := ""
+Local cAlsQry        := GetNextAlias()
+Local _aEmpWis       := {}
+Local _nX            := 0
+Local FlagLoc        := .F.
+Local aResRg         := { .F. } 
 Local _cFilFRocha    := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
 Default cCodigo      := ""
-Default cLoja      := ""
+Default cLoja        := ""
 Default cCGCClifor   := ""
 
 Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Inicio "+DtoC(date())+" "+Time())

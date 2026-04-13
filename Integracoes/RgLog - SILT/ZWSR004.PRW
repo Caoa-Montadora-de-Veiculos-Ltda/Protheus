@@ -101,18 +101,18 @@ http://abdhdu-des-protheus.totvscloud.com.br:45486/rest_des01/ZWSR004?cCodProd=8
 
 User Function ZWSR004(cCodProd,_lVisual)     //cEndPoint, oJson
 
-Local cQrySB1    := ""
-Local _cAlsSB1 	 := GetNextAlias()   
-Local FlagLoc    := .F.
-Local aErrRg     := {}
-Local aResRg     := { .F. } 
+Local cQrySB1       := ""
+Local _cAlsSB1 	    := GetNextAlias()   
+Local FlagLoc       := .F.
+Local aErrRg        := {}
+Local aResRg        := { .F. } 
 Local _cFilFRocha   := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
-Private _cEmpWis := ""
-Private _cDepWis := "RGLOG"
+Private _cEmpWis    := ""
+Private _cDepWis    := "RGLOG"
 
-Default cCodProd   := ""
-Default _lVisual   := .F.
+Default cCodProd    := ""
+Default _lVisual    := .F.
 
 Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date())+" "+Time())
 
@@ -165,7 +165,7 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date(
             ElseIf AllTrim((_cAlsSB1)->BM_CODMAR) =="HYU"
                 _cEmpWis := "1006"
 			    _cDepWis := "RGLOG"
-            ElseIf AllTrim((_cAlsSB1)->BM_CODMAR) =="CGN"
+            ElseIf AllTrim((_cAlsSB1)->BM_CODMAR) =="CHA"
                 _cEmpWis := "1008"
 			    _cDepWis := "RGLOG"
             EndIf

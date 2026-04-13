@@ -133,11 +133,11 @@ Default _cLoja      := ""
 
                     Else
                         
-                        //If _lJob
+                        If _lJob
                             Conout("ZWSR014 - Erro no envio do fornecedor retorno do Json: " + Alltrim(_aRetJson[2]) +" - "+DtoC(date())+" "+Time())
-                        //Else
-                        //    MsgInfo("Erro no envio do fornecedor retorno do Json: " + Alltrim(_aRetJson[2]), "ZWSR014")
-                        //EndIf
+                        Else
+                            MsgInfo("Erro no envio do fornecedor retorno do Json: " + Alltrim(_aRetJson[2]), "ZWSR014")
+                        EndIf
 
                     EndIf
                     
