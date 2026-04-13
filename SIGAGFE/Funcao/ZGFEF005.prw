@@ -75,8 +75,8 @@ User Function ZGFEF005()
                     EndIf
 
 
-                    If VS1->VS1_XMARCA = "CGN"
-                        cCusto := "46020509MA"    
+                    If VS1->VS1_XMARCA = "CHA"
+                        cCusto := "53430509MA"    
                         Exit        
                     EndIf
 
@@ -113,10 +113,10 @@ User Function ZGFEF005()
                                             Exit        
                                         EndIf
 
-                                        If VS1->VS1_XMARCA = "CGN"
+                                        If VS1->VS1_XMARCA = "CHA"
                                             //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
                                             lAchou  := .T.
-                                            cCusto    := "46020509MA"    
+                                            cCusto    := "53430509MA"    
                                             Exit        
                                         EndIf
 
@@ -151,7 +151,13 @@ User Function ZGFEF005()
                         cCusto := "53020509MA"    
                     ElseIf GW3->GW3_CDREM = '000006000'
                         lAchou  := .T.
-                        cCusto := "53290509MA"    
+                        cCusto := "53290509MA"  
+                    ElseIf GW3->GW3_CDREM = '140300468'
+                        lAchou  := .T.
+                        cCusto := "53430509MA"  
+                    ElseIf GW3->GW3_CDREM = '601601421'
+                        lAchou  := .T.
+                        cCusto := "53430509MA"   
                     EndIf 
 
                     //--Se não preencher, busca através dos produtos da nota
@@ -169,42 +175,43 @@ User Function ZGFEF005()
                                         
                                         cCodProd := GW8->GW8_ITEM
 
-                                        //--AcCustocenta o "R-" no inicio, se não houver, para realizar a busca do produto na SB1
-                                        //--Foi definido que todos os produtos de Barueri serão cadastrados dessa forma
-                                        If SubStr( cCodProd, 1, 2 ) <> "R-"
-                                            cCodProd := "R-" + cCodProd  
-                                        EndIf
-
-                                        If SB1->( MsSeek( FWxFilial("SB1") + cCodProd ) )
+                                        //Tenta encontrar o item como SBR ou CHE
+                                        If SB1->( MsSeek( FWxFilial("SB1") + "R-" + cCodProd  ) )
 
                                             If SBM->( MsSeek( FWxFilial("SBM") + SB1->B1_GRUPO ) )
 
-                                                If SBM->BM_CODMAR  = "HYU"
-                                                    //--Se encontrou Hyundai pode sair, pois pode ter Subaru junto, mas vai para o Centro de custo Hyundai
+                                                If SBM->BM_CODMAR = "SBR"
+                                                    
+                                                    //--Se encontrou Subaru continua procurando para ver se não tem Hyundai no mesmo doc frete
                                                     lAchou  := .T.
-                                                    cCusto    := "53020509MA"
+                                                    cCusto := "53110509MA"
                                                     Exit
 
-                                                ElseIf SBM->BM_CODMAR = "SBR"
-                                                    //--Se encontrou Subaru continua procurando para ver se não tem Hyundai no mesmo doc frete
-                                                    cCusto := "53110509MA"
-
                                                 ElseIf SBM->BM_CODMAR = "CHE"
+                                                    
                                                     //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
                                                     lAchou  := .T.
                                                     cCusto    := "53290509MA"    
                                                     Exit
 
-                                                ElseIf SBM->BM_CODMAR = "CGN"
+                                                EndIf          
+                                            EndIf
+                                        Endif
+                                        
+                                        //Tenta encontrar o item sem o R- para a marca CHA
+                                        If SB1->( MsSeek( FWxFilial("SB1") + cCodProd ) )
+
+                                            If SBM->( MsSeek( FWxFilial("SBM") + SB1->B1_GRUPO ) )
+
+                                                If SBM->BM_CODMAR = "CHA"
+                                                    
                                                     //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
                                                     lAchou  := .T.
-                                                    cCusto    := ""    
+                                                    cCusto  := "53430509MA"    
                                                     Exit
 
                                                 EndIf
-                                            
                                             EndIf
-
                                         EndIf
 
                                         GW8->( DbSkip() )
@@ -245,25 +252,16 @@ User Function ZGFEF005()
                                     
                                     cCodProd := GW8->GW8_ITEM
 
-                                    //--AcCustocenta o "R-" no inicio, se não houver, para realizar a busca do produto na SB1
-                                    //--Foi definido que todos os produtos de Barueri serão cadastrados dessa forma
-                                    If SubStr( cCodProd, 1, 2 ) <> "R-"
-                                        cCodProd := "R-" + cCodProd  
-                                    EndIf
-
-                                    If SB1->( MsSeek( FWxFilial("SB1") + cCodProd ) )
+                                    //Tenta encontrar o item como SBR ou CHE
+                                    If SB1->( MsSeek( FWxFilial("SB1") + "R-" + cCodProd  ) )
 
                                         If SBM->( MsSeek( FWxFilial("SBM") + SB1->B1_GRUPO ) )
 
-                                            If SBM->BM_CODMAR  = "HYU"
-                                                //--Se encontrou Hyundai pode sair, pois pode ter Subaru junto, mas vai para o Centro de custo Hyundai
-                                                lAchou  := .T.
-                                                cCusto    := "53020509MA"
-                                                Exit
-
-                                            ElseIf SBM->BM_CODMAR = "SBR"
+                                            If SBM->BM_CODMAR = "SBR"
                                                 //--Se encontrou Subaru continua procurando para ver se não tem Hyundai no mesmo doc frete
+                                                lAchou  := .T.
                                                 cCusto := "53110509MA"
+                                                Exit
 
                                             ElseIf SBM->BM_CODMAR = "CHE"
                                                 //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
@@ -271,16 +269,23 @@ User Function ZGFEF005()
                                                 cCusto    := "53290509MA"    
                                                 Exit
 
-                                            ElseIf SBM->BM_CODMAR = "CGN"
-                                                //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
-                                                lAchou  := .T.
-                                                cCusto    := " "    
-                                                Exit
-
-                                            EndIf
-                                        
+                                            EndIf          
                                         EndIf
+                                    Endif
+                                    
+                                    //Tenta encontrar o item sem o R- para a marca CHA
+                                    If SB1->( MsSeek( FWxFilial("SB1") + cCodProd ) )
 
+                                        If SBM->( MsSeek( FWxFilial("SBM") + SB1->B1_GRUPO ) )
+                                            
+                                            If SBM->BM_CODMAR = "CHA"
+                                                    //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
+                                                lAchou  := .T.
+                                                cCusto  := "53430509MA"    
+                                                Exit
+                                            EndIf
+
+                                        EndIf
                                     EndIf
 
                                     GW8->( DbSkip() )

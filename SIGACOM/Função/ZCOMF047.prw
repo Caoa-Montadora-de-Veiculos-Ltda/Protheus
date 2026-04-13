@@ -50,7 +50,7 @@ If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
     AADD(_aStruT1,{"NOTA"      ,"C",09,0})
     AADD(_aStruT1,{"SERIE"     ,"C",03,0}) 
     AADD(_aStruT1,{"TIPO"      ,"C",01,0})
-    AADD(_aStruT1,{"COD"       ,"C",23,0}) 
+    AADD(_aStruT1,{"COD"       ,"C",TamSx3("B1_COD")[1],0}) 
     AADD(_aStruT1,{"ITEM"      ,"C",04,0})    
     AADD(_aStruT1,{"QUANTIDADE","N",12,2}) 
     AADD(_aStruT1,{"CONFERIDA" ,"N",12,2})

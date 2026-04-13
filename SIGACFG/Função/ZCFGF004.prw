@@ -23,18 +23,18 @@ Local aPergs    := {}
 Local lUserAut  := .F.
 Private aRetP   := {}
 
-			//  U_ZGENUSER( <ID User> , <"NOME DA FUN√á√ÉO"> , <.F.=N√£o Exibe Msg; .T.=Exibe Msg> )
+			//  U_ZGENUSER( <ID User> , <"NOME DA FUNÌáÌO"> , <.F.=N„o Exibe Msg; .T.=Exibe Msg> )
 lUserAut := U_ZGENUSER( RetCodUsr() ,"ZCFGF004"	,.T.)
 
 If lUserAut
     If !( "_PRD" $ AllTrim(GetEnvServer()) .OR. AllTrim(GetEnvServer()) == "PRIME" )
 
-        aAdd(aPergs,    {2, "Limpa Tabelas"                , "SIM"      , {"SIM", "N√ÉO"}    ,     050, ".T.", .F.})
-        aAdd(aPergs,    {2, "Altera Parametro (SX6)"       , "SIM"      , {"SIM", "N√ÉO"}    ,     050, ".T.", .F.})
-        aAdd(aPergs,    {2, "Altera SOD - MES"             , "SIM"      , {"SIM", "N√ÉO"}    ,     050, ".T.", .F.})
-        aAdd(aPergs,    {2, "Altera CKP - Colab Saida"     , "SIM"      , {"SIM", "N√ÉO"}    ,     050, ".T.", .F.})
-        aAdd(aPergs,    {2, "Altera User Admin APSDU"      , "SIM"      , {"SIM", "N√ÉO"}    ,     050, ".T.", .F.})
-        aAdd(aPergs,    {2, "Update SA1|SA2|SA4-Email "     , "SIM"     , {"SIM", "N√ÉO"}    ,     050, ".T.", .F.})
+        aAdd(aPergs,    {2, "Limpa Tabelas"                , "SIM"      , {"SIM", "NÌO"}    ,     050, ".T.", .F.})
+        aAdd(aPergs,    {2, "Altera Parametro (SX6)"       , "SIM"      , {"SIM", "NÌO"}    ,     050, ".T.", .F.})
+        aAdd(aPergs,    {2, "Altera SOD - MES"             , "SIM"      , {"SIM", "NÌO"}    ,     050, ".T.", .F.})
+        aAdd(aPergs,    {2, "Altera CKP - Colab Saida"     , "SIM"      , {"SIM", "NÌO"}    ,     050, ".T.", .F.})
+        aAdd(aPergs,    {2, "Altera TimeOut Usu·rios"      , "SIM"      , {"SIM", "NÌO"}    ,     050, ".T.", .F.})
+        aAdd(aPergs,    {2, "Update SA1|SA2|SA4-Email "    , "SIM"      , {"SIM", "NÌO"}    ,     050, ".T.", .F.})
 
         If ParamBox(aPergs, "Parametros ", aRetP, , , , , , , , ,.T.) 
         
@@ -43,19 +43,19 @@ If lUserAut
             Endif
 
             If aRetP[2] == "SIM"
-                Processa({|| ZAltSX6() }, "[ZCFGF004] - Alterando", "Aguarde .... Alterando os par√¢metros...." )
+                Processa({|| ZAltSX6() }, "[ZCFGF004] - Alterando", "Aguarde .... Alterando os parÌ¢metros...." )
             EndIf
 
             If aRetP[3] == "SIM"
-                Processa({|| ZAltSOD() }, "[ZCFGF004] - Alterando", "Aguarde .... Alterando os par√¢metros do MES...." )
+                Processa({|| ZAltSOD() }, "[ZCFGF004] - Alterando", "Aguarde .... Alterando os parÌ¢metros do MES...." )
             EndIf
 
             If aRetP[4] == "SIM"
-                Processa({|| ZAltCKP() }, "[ZCFGF004] - Alterando", "Aguarde .... Alterando os par√¢metros do Colab Sa√≠da...." )
+                Processa({|| ZAltCKP() }, "[ZCFGF004] - Alterando", "Aguarde .... Alterando os parÌ¢metros do Colab SaÌ≠da...." )
             EndIf
 
             If aRetP[5] == "SIM"
-                Processa({|| ZAltUsr() }, "[ZCFGF004] - Alterando", "Aguarde .... Alterando os direitos de Apsdu dos users Admin...." )
+                Processa({|| ZAltTime() }, "[ZCFGF004] - Alterando", "Aguarde .... Alterando os direitos de Apsdu dos users Admin...." )
             EndIf
 
               If aRetP[6] == "SIM"
@@ -68,7 +68,7 @@ If lUserAut
 
     Else
             
-        ApMsgInfo( "Essa rotina n√£o pode ser executada em ambiente de Produ√ß√£o." , "[ ZCFGF004 ] - Finalizado" )
+        ApMsgInfo( "Essa rotina n„o pode ser executada em ambiente de ProduÁ„o." , "[ ZCFGF004 ] - Finalizado" )
 
     EndIf
 EndIf
@@ -93,7 +93,7 @@ Local aTabelas  := {}
 Local _cDelete  := " "
 Local nAtual    := 0
 
-//Adiciona as tabelas que ir√£o sofrer o pack
+//Adiciona as tabelas que ir„o sofrer o pack
 aAdd(aTabelas, "CKOCOL")
 aAdd(aTabelas, "SCHDTSK")
 aAdd(aTabelas, "XX0")
@@ -132,7 +132,7 @@ Static function ZAltSX6()
 Local aSX6      := {}
 Local nAtual    := 0
 
-// CAMPOS COM A OP√á√ÉO .F., N√ÉO REALIZA A ALTERA√á√ÉO NO AMBIENTE
+// CAMPOS COM A OPÌáÌO .F., NÌO REALIZA A ALTERAÌáÌO NO AMBIENTE
 
         // Paramentros        , TIPO  , Alt HML , Conteudo HML                                              , Alt TST   , Conteudo TST                                              , Alt DES   , Conteudo DES
 aAdd(aSX6, { "MV_AMBCTEC"     , "N"   ,  .T.    , 2                                                         , .T.       , 2                                                         , .T.       , 2                                 } )
@@ -168,7 +168,7 @@ aAdd(aSX6, { "MV_RELAUSR"     , "C"   ,  .T.    , "caoa_totvs_tst@caoa.com.br"  
 aAdd(aSX6, { "MV_RELFROM"     , "C"   ,  .T.    , "caoa_totvs_tst@caoa.com.br"                              , .T.       , "caoa_totvs_tst@caoa.com.br"                              , .T.       , "caoa_totvs_tst@caoa.com.br"      } )
 aAdd(aSX6, { "MV_RELPSW"      , "C"   ,  .T.    , "T0tvsC@0A*!"                                             , .T.       , "T0tvsC@0A*!"                                             , .T.       , "T0tvsC@0A*!"                     } )
 
-// INTEGRA√á√ÉO SAMPLE MANAGER
+// INTEGRAÌáÌO SAMPLE MANAGER
 aAdd(aSX6, { "CMV_WMS007"     , "C"   ,  .T.    , "http://172.16.33.168:56105/webitf"                           ,  .T.      , "http://172.16.33.168:56105/webitf"                           ,  .T.      , "http://172.16.33.168:56105/webitf"          } )
 
 //PARAMETROS SAP
@@ -224,7 +224,7 @@ aAdd(aSX6, { "MV_INTGFE"      , "L"   ,  .T.    , ".T."                         
 aAdd(aSX6, { "MV_XMLCSEC"     , "C"   ,  .T.    , " "                           ,  .T.      , ".F."                                ,  .T.      , ".T."            } )
 aAdd(aSX6, { "MV_INTGFE"      , "C"   ,  .T.    , " "                           ,  .T.      , ".F."                                ,  .T.      , ".T."            } )
 
-//Integra√ß√£o Asia Shipping
+//IntegraÁ„o Asia Shipping
 aAdd(aSX6, { "CMV_EIC001"     , "C"   ,  .T.    , " "                           ,  .T.      , " "                                  ,  .T.      , " "            } )
 
 ProcRegua(Len(aSX6))
@@ -323,7 +323,7 @@ Return()
 Programa.:              ZAltCKP()
 Autor....:              CAOA - Evandro A Mariano dos Santos 
 Data.....:              02/08/19
-Descricao / Objetivo:   Atualiza tabelas de transmiss√£o da nota fiscal
+Descricao / Objetivo:   Atualiza tabelas de transmiss„o da nota fiscal
 Doc. Origem:
 Solicitante:            Geral
 Uso......:              Geral
@@ -375,50 +375,28 @@ Return()
 
 /*
 =====================================================================================
-Programa.:              ZAltUsr()
+Programa.:              ZAltTime()
 Autor....:              CAOA - Evandro A Mariano dos Santos 
 Data.....:              02/08/19
-Descricao / Objetivo:   Altera os usu√°rios para ter acesso ao APSDU na Bases de Teste
+Descricao / Objetivo:   Altera os usuÌ°rios para ter acesso ao APSDU na Bases de Teste
 Doc. Origem:
 Solicitante:            Geral
 Uso......:              Geral
 Obs......:
 =====================================================================================
 */
-Static Function ZAltUsr()
+Static Function ZAltTime()
 
 Local _cUpdate  := ""
-Local cQry01	:= ""
-Local cTabSql   := GetNextAlias()
 
-If Select((cTabSql)) > 0
-    (cTabSql)->(DbCloseArea())
-EndIf
+//Ajusta TimeOut no Grupo de Usu·rios
+_cUpdate := " "
+_cUpdate := " UPDATE U_CXZLUY_PR.SYS_GRP_GROUP SET GR__TIMEOUT = '0' "
+TcSqlExec(_cUpdate)
 
-cQry01	:= ""
-cQry01	:= " SELECT USR_ID, USR_ACESSO FROM SYS_USR_ACCESS "    + CRLF  
-cQry01	+= " WHERE USR_CODACESSO = '173' "                      + CRLF 
-cQry01	+= " AND USR_ACESSO = 'F' "                             + CRLF  
-cQry01	+= " AND D_E_L_E_T_ = ' ' "                             + CRLF
-cQry01	+= " ORDER BY USR_ID "                                  + CRLF
-
-cQry01  := ChangeQuery(cQry01)
-dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQry01),cTabSql,.T.,.T.)
-
-DbSelectArea((cTabSql))
-(cTabSql)->(dbGoTop())
-While !(cTabSql)->(Eof())
-
-    //QUANDO O USU√ùRIO √â ADMIN, HABILITA ACESSO AO APSDU
-    If FwIsAdmin( (cTabSql)->USR_ID )
-        _cUpdate := " "
-        _cUpdate := " UPDATE SYS_USR_ACCESS SET USR_ACESSO = 'T' WHERE D_E_L_E_T_ = ' ' AND USR_ID = '" + (cTabSql)->USR_ID + "' AND USR_ACESSO = 'F' AND USR_CODACESSO = '173' "
-        TcSqlExec(_cUpdate)
-    EndIf
-
-    (cTabSql)->(DbSkip())
-EndDo
-(cTabSql)->(DbCloseArea())
+_cUpdate := " "
+_cUpdate := " UPDATE U_CXZLUY_PR.SYS_USR SET USR_TIMEOUT = '0' "
+TcSqlExec(_cUpdate)
 
 Return()
 
@@ -443,7 +421,7 @@ Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - A
 Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 
 If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
-    //Adiciona as tabelas que ir√£o sofrer o pack
+    //Adiciona as tabelas que ir„o sofrer o pack
     aAdd(aTabelas, "SA1010")
     aAdd(aTabelas, "SA2010")
     aAdd(aTabelas, "SA4010")

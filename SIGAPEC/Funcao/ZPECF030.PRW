@@ -1884,6 +1884,16 @@ Local _nRegSD2
 Local _lRetUsu
 Local _nPos
 
+//Veririfca qual tabela será padrão de venda pelo parametro 
+//informado pelo analista Juarez Vieira que sempre deve consultar o parametro abaixo
+//pois se trata da informação da Tabela de venda usada atual 16-03-26
+Local _xCtabPreco	:=	Alltrim(SuperGetMv("CMV_PECTPR",,""))
+
+If Empty(_xCtabPreco)
+	FWAlertInfo("O Conteúdo do Parametro CMV_PECTPR está em Branco e/ou não existe.", "ATENÇÃO")
+Endif
+
+
 Begin Sequence
 	//Verifico se possuo vendas dentro da estatistica de vendas ja foi selecionado
 	If Len(_aPrdEstVenda) > 0 .and. !Empty(_aPrdEstVenda[1,1]) 
@@ -1925,12 +1935,13 @@ Begin Sequence
             AND DA1.DA1_CODPRO = %Exp:_cCodProd%
             AND DA1.%NotDel%
         WHERE DA0.DA0_FILIAL = %xFilial:DA0%
-			AND DA0.DA0_ATIVO	= %Exp:_cAtivo%
+			AND DA0.DA0_ATIVO  = %Exp:_cAtivo%
+            AND DA0.DA0_CODTAB = %Exp:_xCtabPreco%
 			AND %Exp:_cData% BETWEEN DA0.DA0_DATDE AND DA0.DA0_DATATE
 			AND DA0.%notDel%
     EndSql
 
-	If (_cAliasPesq)->(!Eof()) .and. (_cAliasPesq)->NREGDA1 > 0
+	If (_cAliasPesq)->(!Eof()) .And. (_cAliasPesq)->NREGDA1 > 0
 		_nValTab 	:= (_cAliasPesq)->DA1_PRCVEN
 	Else	
 		_nValTab 	:= 0
