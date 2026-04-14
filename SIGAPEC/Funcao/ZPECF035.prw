@@ -150,7 +150,7 @@ Begin Sequence
     _cQuery += " ,CASE "+ CRLF
     _cQuery += "    WHEN ESTWIS.CD_EMPRESA = 1002 THEN 'CHE' "+ CRLF
     _cQuery += "    WHEN ESTWIS.CD_EMPRESA = 1006 THEN 'HYU/SBR' "+ CRLF
-    _cQuery += "    WHEN ESTWIS.CD_EMPRESA = 1008 THEN 'CGN' "+ CRLF
+    _cQuery += "    WHEN ESTWIS.CD_EMPRESA = 1008 THEN 'CHA' "+ CRLF
     _cQuery += "    ELSE 'CHE' "+ CRLF
     _cQuery += " END AS DESCRICAO_EMPRESA "+ CRLF
     EndIf
@@ -281,7 +281,7 @@ Begin Sequence
     _cQuery += "                                            ,CASE "                                                                                                     + CRLF
     _cQuery += "                                                WHEN ARMWIS.CD_EMPRESA = 1002 THEN 'CHE' "                                                              + CRLF
     _cQuery += "                                                WHEN ARMWIS.CD_EMPRESA = 1006 THEN 'HYU/SBR' "                                                          + CRLF
-    _cQuery += "                                                WHEN ARMWIS.CD_EMPRESA = 1008 THEN 'CGN' "                                                              + CRLF
+    _cQuery += "                                                WHEN ARMWIS.CD_EMPRESA = 1008 THEN 'CHA' "                                                              + CRLF
     _cQuery += "                                                ELSE 'CHE' "                                                                                            + CRLF
     _cQuery += "                                            END AS DESCRICAO "                                                                                          + CRLF
     EndIf           

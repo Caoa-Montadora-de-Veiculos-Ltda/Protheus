@@ -748,7 +748,7 @@ Local _aPvlNfs		:= {}
 Local _cSerieHYU 	:= Alltrim(SuperGetmv("ZCD_FAT001",.F.,"")) //Serie HYU (Franco)
 Local _cSerieCHE 	:= Alltrim(SuperGetmv("ZCD_FAT002",.F.,"")) //Serie Che (Franco)
 Local _cSerieSBR 	:= Alltrim(SuperGetmv("ZCD_FAT003",.F.,"")) //Serie SBR (Franco)
-Local _cSerieCGN 	:= Alltrim(SuperGetmv("ZCD_FAT011",.F.,"")) //Serie CGN (Franco)
+Local _cSerieCHA 	:= Alltrim(SuperGetmv("ZCD_FAT011",.F.,"")) //Serie CHA (Franco)
 Local _c1DUPNAT     := GetMV("MV_1DUPNAT")
 Local _nRegVS1   	:= _aRegVS1[1]  //posicionar no primeiro orçamento
 Local _cNaturezaSA1:= ""
@@ -930,8 +930,8 @@ Default _cSerie	:= ""
 				_cSerie := AllTrim(_cSerieCHE)
 			ElseIf VS1->VS1_XMARCA $ "SBR"
 				_cSerie := AllTrim(_cSerieSBR)
-			ElseIf VS1->VS1_XMARCA $ "CGN"
-				_cSerie := AllTrim(_cSerieCGN)
+			ElseIf VS1->VS1_XMARCA $ "CHA"
+				_cSerie := AllTrim(_cSerieCHA)
 			Endif
 		//ElseIF ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | HMB Hyundai
 		//	_cSerie := AllTrim(_cSerieHYU) //Apenas HYU

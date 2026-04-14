@@ -212,7 +212,7 @@ Begin Sequence
             ElseIf AllTrim(VS1->VS1_XMARCA) =="HYU"
                 _cEmpWis := "1006"
 			    _cDepWis := "RGLOG"            
-        	ElseIf AllTrim(VS1->VS1_XMARCA) =="CGN"
+        	ElseIf AllTrim(VS1->VS1_XMARCA) =="CHA"
                 _cEmpWis := "1008"
 			    _cDepWis := "RGLOG"
             EndIf

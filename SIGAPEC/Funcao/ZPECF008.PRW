@@ -403,7 +403,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 	If AllTrim(_cMarca) $ "HYU_SBR"
 		_cCdEmpWIS 	:= "1006"  //-- HYU SBR
 	ElseIf AllTrim(_cMarca) $ "CHE"  //1002 CHE
-		_cCdEmpWIS	:= "1002"  //-- HYU SBR
+       	_cCdEmpWIS	:= "1002"  //-- HYU SBR
 	ElseIf AllTrim(_cMarca) $ "CHA"  //1002 CHE
        	_cCdEmpWIS	:= "1008"  //-- HYU SBR
 	EndIf

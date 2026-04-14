@@ -17,7 +17,7 @@
 User Function ZEICF020()
 Local nLin       := 0
 Local nCol       := 0
-Local _cItem     := Space(23)
+Local _cItem     := Space(TamSx3("B1_COD")[1])
 Local aParamBox  := {}
 Private aRetPer  := {}  
 Private _cPO_NUM := SW3->W3_PO_NUM

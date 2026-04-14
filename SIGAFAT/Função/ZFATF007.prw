@@ -134,7 +134,7 @@ If Select("TRB1") > 0
 EndIf
 
 AADD(_aStruLog,{"LOG","C",280,0})
-AADD(_aStruLog,{"COD","C",023,0}) 
+AADD(_aStruLog,{"COD","C",TamSx3("B1_COD")[1],0}) 
 
 oTempTable := FWTemporaryTable():New( "TRB1" )
 oTemptable:SetFields( _aStruLog )
