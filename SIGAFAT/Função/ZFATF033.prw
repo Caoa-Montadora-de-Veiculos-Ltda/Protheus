@@ -237,13 +237,18 @@ Local cCgcDealer    := ""
 Local cTpProduto    := ""
 Local cTpLimite     := ""
 Local cStatus       := ""
+Local nValor        := 0
+Local cChaveNF      := ""
 
 //For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBEREMOS 1 NF POR ARQUIVO DE RETORNO
 
     cCgcDealer  := aDetalhes[1][1][2]
     cStatus     := aDetalhes[1][1][17]
+    nValor      := val(Substr(aDetalhes[1][9][2],1,10) + "." + Substr(aDetalhes[1][9][2],11,2))
+    cChaveNF    := aDetalhes[1][1][5]
+    cMotivo     := aDetalhes[1][1][18]
 
-    If cStatus == '2'
+    If cStatus == '2' // '1'=Aprovado,'2'=Reprovado
 
         // Busca CNPJ do dealer na tabela ZB0 e atualiza limite de crédito do dealer conforme o arquivo
         DBSelectArea("ZB0")
@@ -253,13 +258,45 @@ Local cStatus       := ""
 
             RecLock( "ZB0" , .F. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
 
-            ZB0->ZB0_SALDO  := ZB0->ZB0_SALDO + aDetalhes[1][9][2] // Limite disponível
+            ZB0->ZB0_SALDO  := ZB0->ZB0_SALDO + nValor // Limite disponível
             
             ZB0->(MsUnlock())
 
         EndIf
 
+        // Grava Status da NF
+        DbSelectArea("ZB1")
+        ZB1->(DbSetOrder(2)) //ZB1_FILIAL+LOTE+DTLOTE+ZB1_CHVNFE
+
+        If DbSeek( FWxFilial("ZB1") + cChaveNF )
+
+            RecLock( "ZB1" , .F. )
+
+            ZB1->ZB1_STATUS := cStatus
+            ZB1->ZB1_MOTIVO := cMotivo
+
+            ZB1->(MsUnlock())
+
+        EndIf
+
+    Else // caso seja aprovado
+
     Endif
+
+    // Grava Log da integração
+    DbSelectArea("ZB2")
+    ZB2->(DbSetOrder()) //ZB1_FILIAL+LOTE+DTLOTE+ZB1_CHVNFE
+
+    If DbSeek( FWxFilial("ZB2") + cChaveNF )
+
+        RecLock( "ZB2" , .T. )
+
+        ZB2->ZB1_STATUS := cStatus
+        ZB2->ZB1_MOTIVO := cMotivo
+
+        ZB2->(MsUnlock())
+
+    EndIf
 
 //Next
 
