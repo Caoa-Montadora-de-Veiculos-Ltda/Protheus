@@ -715,7 +715,7 @@ Begin Sequence
 					_cGrupoSB1 	:= ALLTRIM(SB1->B1_GRUPO)
 					_aGrp   	:= Strtokarr2( cParamGp, ";", .T.)
 					_aOper      := Strtokarr2( cParamOp, ";", .T.)
-					nPosOp 	   	:= aScan(_aOper, {|x| AllTrim(x) == AllTrim(VS3->VS3_OPER)})
+					nPosOp 	   	:= aScan(_aOper, {|x| AllTrim(x) == AllTrim(_cTipoOper)})
 					nPosGp 	   	:= aScan(_aGrp, {|x| AllTrim(x) == AllTrim(_cGrupoSB1)})
 					if nPosOp > 0 .and. nPosGp > 0
 						_cGrpTrSB1 := ALLTRIM(SB1->B1_GRTRIB)
