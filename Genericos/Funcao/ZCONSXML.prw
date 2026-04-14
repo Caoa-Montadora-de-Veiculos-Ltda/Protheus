@@ -95,14 +95,14 @@ Static Function ZCONSXMLNS(cIdEnt, cDocumento, cSerie )
     oWebServ := WSNFeSBRA():New()
         oWebServ:cUSERTOKEN			:= 'TOTVS'
         oWebServ:cID_ENT			:= GetCfgEntidade() 
-        oWebServ:_URL				:= AllTrim(cURL) + '/NFeSBRA.apw'
-        oWebServ:cIdInicial			:= SF2->F2_SERIE + SF2->F2_DOC
-        oWebServ:cIdFinal			:= SF2->F2_SERIE + SF2->F2_DOC
-        oWebServ:dDataDe			:= SF2->F2_EMISSAO
-        oWebServ:dDataAte			:= SF2->F2_EMISSAO
+        oWebServ:_URL				:= AllTrim(cURL) + '/NFESBRA.apw'
+        oWebServ:cIDINICIAL			:= SF2->F2_SERIE + SF2->F2_DOC
+        oWebServ:cIDFINAL			:= SF2->F2_SERIE + SF2->F2_DOC
+        oWebServ:dDATADE			:= SF2->F2_EMISSAO
+        oWebServ:dDATAATE			:= SF2->F2_EMISSAO
         oWebServ:cCNPJDESTInicial	:= SA1->A1_CGC
         oWebServ:cCNPJDESTFinal		:= SA1->A1_CGC        
-        oWebServ:nDiasparaExclusao	:= 0
+        oWebServ:nDIASPARAEXCLUSAO	:= 0
 
     cXmlRet	:= ZCONSXMLPR(oWebServ)
 
@@ -172,14 +172,14 @@ Static Function ZCONSXMLNE(cIdEnt, cDocumento, cSerie )
     oWebServ := WSNFeSBRA():New()
         oWebServ:cUSERTOKEN			:= 'TOTVS'
         oWebServ:cID_ENT			:= GetCfgEntidade() 
-        oWebServ:_URL				:= "http://caoamontadora193780.tss.cloudtotvs.com.br:10157/ws/nfesbra.apw"//AllTrim(cURL) + '/NFeSBRA.apw'
-        oWebServ:cIdInicial			:= SF1->F1_SERIE + SF1->F1_DOC
-        oWebServ:cIdFinal			:= SF1->F1_SERIE + SF1->F1_DOC
-        oWebServ:dDataDe			:= SF1->F1_EMISSAO
-        oWebServ:dDataAte			:= SF1->F1_EMISSAO
+        oWebServ:_URL				:= AllTrim(cURL) + '/NFESBRA.apw'
+        oWebServ:cIDINICIAL			:= SF1->F1_SERIE + SF1->F1_DOC
+        oWebServ:cIDFINAL			:= SF1->F1_SERIE + SF1->F1_DOC
+        oWebServ:dDATADE			:= SF1->F1_EMISSAO
+        oWebServ:dDATAATE			:= SF1->F1_EMISSAO
         oWebServ:cCNPJDESTInicial	:= SA1->A1_CGC
         oWebServ:cCNPJDESTFinal		:= SA1->A1_CGC
-        oWebServ:nDiasparaExclusao	:= 0
+        oWebServ:nDIASPARAEXCLUSAO	:= 0
 
     cXmlRet	:= ZCONSXMLPR(oWebServ)
 
@@ -203,8 +203,11 @@ Static Function ZCONSXMLPR(oWebServ)
     Local nI		as Numeric
 
     cXmlRet	:= ""
-    If(oWebServ:RETORNAFX())
-        oWsRet := oWebServ:oWsRetornaFxResult
+    lRet    := oWebServ:RETORNAFAIXA()//oWebServ:RETORNAFX()
+    If lRet == Nil .OR. !lRet
+        fGrvMsg("Erro ao consultar o XML: " + IIf(Empty(GetWscError(3)), GetWscError(1), GetWscError(3)) + "...")
+    Else
+        oWsRet := oWebServ:oWsRetornaFaixaResult
         //GAP228 -Integração Faturamento Autoware - DAC 07/02/2024
         //Retornar em branco caso não tenha dados do XML, não colocar Tag, alterado  nfeProc para NFe
         If Len(oWsRet:OWSNOTAS:OWSNFES3) > 0 
@@ -226,9 +229,8 @@ Static Function ZCONSXMLPR(oWebServ)
         If !Empty(cXmlRet) 
             cXmlRet	+= '</nfeProc>'
         Endif  
-    Else  
-        fGrvMsg("Erro ao consultar o XML: " + IIf(Empty(GetWscError(3)), GetWscError(1), GetWscError(3)) + "...")
     EndIf
+
     cXmlRet64 := cXmlRet
     FreeObj(oWebServ)
 
