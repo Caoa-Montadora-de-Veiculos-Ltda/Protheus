@@ -23,7 +23,8 @@
 User Function ZFATF033(_lJob)
 
 Local cConteudo := ""
-Local cLocalArq := "" 
+Local cLocal    := "" 
+Local cLocalArq := ""
 Local oFile     := Nil
 //Local cDestino  := ""
 Local cHeader   := ""
@@ -31,15 +32,15 @@ Local aHeader   := {}
 Local cDetalhes := ""
 Local aDetalhes := {}
 Local aLinha    := {}
-Local cData     := StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
+Local cData     := "10042026"//StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
 Local lSucesso  := .T.
 Local _cGrpMot	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
 Local aLote     := {}
-Local cLote     := ""
 Local nPos
 
 Private cArq      := ""
 Private cEmp      := "CAOA" // Definir o código da empresa
+Private cLote     := ""
 Private cErro     := ""     // Variável para armazenar mensagens de erro
 
 Begin Sequence
@@ -62,28 +63,30 @@ Begin Sequence
 
     aLote   := BuscaLote() //Busca o numero do lote que foi enviado e está aguardando retorno
 
-    cLocalArq   := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
+    cLocal   := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
 
     For nPos := 1 To Len(aLote)
 
         cLote   := aLote[nPos]
         
-        cArq    := cLocalArq + cEmp + "_" + cData + "_" + cLote + "_RET.txt"   // Definir o nome completo do arquivo
+        cArq    :=  cEmp + "_" + cData + "_" + cLote + "_RET.txt"   // Definir o nome completo do arquivo
+
+        cLocalArq := cLocal + cArq
 
         //Definindo o arquivo a ser lido
-        oFile := FWFileReader():New(cArq) // Fazer ajuste para que o nome do arquivo mude conforme a data atual e se necessario alterar o código da montadora
+        oFile := FWFileReader():New(cLocalArq) // Fazer ajuste para que o nome do arquivo mude conforme a data atual e se necessario alterar o código da montadora
 
-        If File(cArq)
+        If File(cLocalArq)
 
             If !_lJob
 
-                FWAlertSuccess( "Arquivo encontrado no diretório: " + cArq , "Arquivo localizado com sucesso!" )
+                FWAlertSuccess( "Arquivo encontrado no diretório: " + cLocalArq , "Arquivo localizado com sucesso!" )
                 //lSucesso := .T.
                 // Fazer tratamento para quando o arquivo for encontrado. Atualizar o limite de crédito dos dealers conforme o arquivo lido
             
             Else
                 
-                U_ZGenConOut( "Arquivo encontrado no diretório: " + cArq , "ZFATJ033" )
+                U_ZGenConOut( "Arquivo encontrado no diretório: " + cLocalArq , "ZFATJ033" )
                 //lSucesso := .T.
                 // Fazer tratamento para quando o arquivo for encontrado. Atualizar o limite de crédito dos dealers conforme o arquivo lido
 
@@ -93,13 +96,13 @@ Begin Sequence
 
             If !_lJob
 
-                FWAlertError( "Arquivo não encontrado no diretório: " + cArq , "Erro ao localizar o arquivo!" )
+                FWAlertError( "Arquivo não encontrado no diretório: " + cLocalArq , "Erro ao localizar o arquivo!" )
                 lSucesso := .F.
                 Break
 
             Else
                 
-                U_ZGenConOut( "Arquivo não encontrado no diretório: " + cArq , "ZFATJ033" )
+                U_ZGenConOut( "Arquivo não encontrado no diretório: " + cLocalArq , "ZFATJ033" )
                 lSucesso := .F.
                 Break
 
@@ -123,9 +126,9 @@ Begin Sequence
                 aAdd( aLinha , { "MONTADORA"        , FWNoAccent(SubStr(cHeader,70,40))                                             } ) // [n][1][5] Fazer tratamento para retirar acentos caso necessário
                 aAdd( aLinha , { "MOD_OPERACAO"     , SubStr(cHeader,110,1)                                                         } ) // [n][1][6]
                 aAdd( aLinha , { "DATA_ARQUIVO"     , STOD(SubStr(cHeader,115,4) + SubStr(cHeader,113,2) + SubStr(cHeader,111,2))   } ) // [n][1][7]
-                aAdd( aLinha , { "QTD_BENS"         , Substr(cHeader,119,5)                                                         } )
-                aAdd( aLinha , { "VALOR_TOTAL"      , Substr(cHeader,124,12)                                                        } )
-                aAdd( aLinha , { "NUM_SEQUENCIAL"   , Substr(cHeader,136,5)                                                         } )
+                aAdd( aLinha , { "QTD_BENS"         , Substr(cHeader,119,5)                                                         } ) // [n][1][8]
+                aAdd( aLinha , { "VALOR_TOTAL"      , Substr(cHeader,124,12)                                                        } ) // [n][1][9]
+                aAdd( aLinha , { "NUM_SEQUENCIAL"   , Substr(cHeader,136,5)                                                         } ) // [n][1][10]
 
                 AAdd(aHeader, aLinha)
                 cConteudo += cHeader + CRLF
@@ -201,9 +204,9 @@ Begin Sequence
             
                 cDestino := cLocalArq + "Processados/" + "POSLIMITE_" + cEmp + "_" + cData + "_PROCESSADO.txt" // Arquivo de destino com o sufixo "_PROCESSADO"
 
-                If __CopyFile( cArq , cDestino ) // Caso consiga Copiar o arquivo para a pasta de processados, apaga o arquivo original
+                If __CopyFile( cLocalArq , cDestino ) // Caso consiga Copiar o arquivo para a pasta de processados, apaga o arquivo original
 
-                    FErase(cArq) // Apagar que ele não seja processado novamente
+                    FErase(cLocalArq) // Apagar que ele não seja processado novamente
 
                 EndIf
 
@@ -232,10 +235,10 @@ Return
 Static Function AtuRetorno(aHeader, aDetalhes)
 
 Local lRet          := .T.
-Local n             := 1
+//Local n             := 1
 Local cCgcDealer    := ""
-Local cTpProduto    := ""
-Local cTpLimite     := ""
+//Local cTpProduto    := ""
+//Local cTpLimite     := ""
 Local cStatus       := ""
 Local nValor        := 0
 Local cChaveNF      := ""
@@ -243,10 +246,10 @@ Local cChaveNF      := ""
 //For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBEREMOS 1 NF POR ARQUIVO DE RETORNO
 
     cCgcDealer  := aDetalhes[1][1][2]
-    cStatus     := aDetalhes[1][1][17]
-    nValor      := val(Substr(aDetalhes[1][9][2],1,10) + "." + Substr(aDetalhes[1][9][2],11,2))
-    cChaveNF    := aDetalhes[1][1][5]
-    cMotivo     := aDetalhes[1][1][18]
+    cStatus     := aDetalhes[1][17][2]
+    nValor      := val(Substr(aDetalhes[1][15][2],1,10) + "." + Substr(aDetalhes[1][15][2],11,2))
+    cChaveNF    := aDetalhes[1][5][2]
+    cMotivo     := aDetalhes[1][18][2]
 
     If cStatus == '2' // '1'=Aprovado,'2'=Reprovado
 
@@ -266,9 +269,9 @@ Local cChaveNF      := ""
 
         // Grava Status da NF
         DbSelectArea("ZB1")
-        ZB1->(DbSetOrder(2)) //ZB1_FILIAL+LOTE+DTLOTE+ZB1_CHVNFE
+        ZB1->(DbSetOrder(2)) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE
 
-        If DbSeek( FWxFilial("ZB1") + cChaveNF )
+        If DbSeek( FWxFilial("ZB1") + cChaveNF ) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE
 
             RecLock( "ZB1" , .F. )
 
@@ -279,20 +282,25 @@ Local cChaveNF      := ""
 
         EndIf
 
-    Else // caso seja aprovado
+        //Else // caso seja aprovado
 
     Endif
 
     // Grava Log da integração
     DbSelectArea("ZB2")
-    ZB2->(DbSetOrder()) //ZB1_FILIAL+LOTE+DTLOTE+ZB1_CHVNFE
 
-    If DbSeek( FWxFilial("ZB2") + cChaveNF )
+    If RecLock( "ZB2" , .T. )
 
-        RecLock( "ZB2" , .T. )
-
-        ZB2->ZB1_STATUS := cStatus
-        ZB2->ZB1_MOTIVO := cMotivo
+        ZB2->ZB2_FILIAL := FWxFilial("ZB2")
+        ZB2->ZB2_MONTAD := "CAOA"
+        ZB2->ZB2_TIPO   := "2"
+        ZB2->ZB2_ARQUIV := cArq
+        ZB2->ZB2_LOTE   := cLote
+        ZB2->ZB2_FONTE  := FunName()
+        ZB2->ZB2_DATA   := Date()
+        ZB2->ZB2_HORA   := Time()
+        ZB2->ZB2_STATUS := cStatus
+        ZB2->ZB2_OBS    := cMotivo
 
         ZB2->(MsUnlock())
 
