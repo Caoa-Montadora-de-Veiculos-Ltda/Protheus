@@ -311,26 +311,21 @@ For n := 1 To Len(aDetalhes)
 
     EndIf
 
-    atualiza logs (ZB2)
-
-        // Grava Log da integração
+    // Grava Log da integração (ZB2)
     DbSelectArea("ZB2")
-    ZB2->(DbSetOrder()) //ZB1_FILIAL+LOTE+DTLOTE+ZB1_CHVNFE
 
-    If DbSeek( FWxFilial("ZB2") + cChaveNF )
-
-        RecLock( "ZB2" , .T. )
+    If RecLock( "ZB2" , .T. )
 
         ZB2->ZB2_FILIAL := FWxFilial("ZB2")
         ZB2->ZB2_MONTAD := "CAOA"
-        ZB2->ZB2_TIPO   := "2"
+        ZB2->ZB2_TIPO   := "3"
         ZB2->ZB2_ARQUIV := cArq
-        ZB2->ZB2_LOTE   := cLote
+        ZB2->ZB2_LOTE   := ""
         ZB2->ZB2_FONTE  := FunName()
         ZB2->ZB2_DATA   := Date()
         ZB2->ZB2_HORA   := Time()
-        ZB2->ZB2_STATUS := cStatus
-        ZB2->ZB2_OBS    := cMotivo
+        ZB2->ZB2_STATUS := "Recebido"
+        ZB2->ZB2_OBS    := "Arquivo processado com sucesso"
 
         ZB2->(MsUnlock())
 

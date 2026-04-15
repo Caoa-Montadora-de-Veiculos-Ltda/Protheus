@@ -32,7 +32,7 @@ Local aHeader   := {}
 Local cDetalhes := ""
 Local aDetalhes := {}
 Local aLinha    := {}
-Local cData     := "10042026"//StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
+Local cData     := "" //StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
 Local lSucesso  := .T.
 Local _cGrpMot	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
 Local aLote     := {}
@@ -67,7 +67,8 @@ Begin Sequence
 
     For nPos := 1 To Len(aLote)
 
-        cLote   := aLote[nPos]
+        cLote   := aLote[nPos][1][2]
+        cData   := StrTran(DtoC(stod(aLote[nPos][2][2])), "/", "")
         
         cArq    :=  cEmp + "_" + cData + "_" + cLote + "_RET.txt"   // Definir o nome completo do arquivo
 
@@ -242,6 +243,8 @@ Local cCgcDealer    := ""
 Local cStatus       := ""
 Local nValor        := 0
 Local cChaveNF      := ""
+Local cMotivo       := ""
+Local dDtlote       := "20260410" //Date()
 
 //For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBEREMOS 1 NF POR ARQUIVO DE RETORNO
 
@@ -269,9 +272,9 @@ Local cChaveNF      := ""
 
         // Grava Status da NF
         DbSelectArea("ZB1")
-        ZB1->(DbSetOrder(2)) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE
+        ZB1->(DbSetOrder(7)) // ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE
 
-        If DbSeek( FWxFilial("ZB1") + cChaveNF ) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE
+        If DbSeek( FWxFilial("ZB1") + cLote + dDtlote + cChaveNF ) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE
 
             RecLock( "ZB1" , .F. )
 
@@ -282,7 +285,22 @@ Local cChaveNF      := ""
 
         EndIf
 
-        //Else // caso seja aprovado
+    Else // caso seja aprovado
+
+        // Grava Status da NF
+        DbSelectArea("ZB1")
+        ZB1->(DbSetOrder(7)) // ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE
+
+        If DbSeek( FWxFilial("ZB1") + cLote + dDtlote + cChaveNF ) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE
+
+            RecLock( "ZB1" , .F. )
+
+            ZB1->ZB1_STATUS := cStatus
+            ZB1->ZB1_MOTIVO := cMotivo
+
+            ZB1->(MsUnlock())
+
+        EndIf
 
     Endif
 
@@ -325,22 +343,31 @@ Return lRet
 Static Function BuscaLote()
 
 Local cAliasZB1	    := GetNextAlias()
-Local dDataAtual    := Date()
+//Local dDataAtual    := Date()
 Local aLote         := {}
+Local aLinha        := {}
 
 BeginSql Alias cAliasZB1 
 	SELECT 
-	    ZB1.ZB1_LOTE    AS  LOTEZB1
+	    ZB1.ZB1_LOTE    AS  LOTEZB1,
+        ZB1.ZB1_DTLOTE  AS  DTLOTE,
+        ZB1.ZB1_ARQUIV  AS  ARQUIVO
 	FROM %Table:ZB1% ZB1
 	WHERE ZB1.%notDel%
 		AND ZB1.ZB1_FILIAL 	= %xFilial:ZB1%
-        AND ZB1.ZB1_DTLOTE 	= %Exp:dDataAtual%
+        //AND ZB1.ZB1_DTLOTE 	= %Exp:dDataAtual%
         AND ZB1.ZB1_STATUS  = '3'
 EndSQL
 
 While (cAliasZB1)->(!EOF())
 
-    aAdd( aLote , (cAliasZB1)->LOTEZB1 )
+    aLinha      := {}
+
+    aAdd( aLinha , { "LOTE"     , (cAliasZB1)->LOTEZB1 } )
+    aAdd( aLinha , { "DATA"     , (cAliasZB1)->DTLOTE  } )
+    aAdd( aLinha , { "ARQUIVO"  , AllTrim( (cAliasZB1)->ARQUIVO ) } )
+
+    aAdd( aLote , aLinha )
 
     (cAliasZB1)->(dbSkip())
 
