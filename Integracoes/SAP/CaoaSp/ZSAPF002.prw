@@ -478,7 +478,7 @@ user function ZSAPF002( aParam )
 			EndIf	
 
 			nPos := aScan( aSimple, {|aVet| aVet[2] == "nome1" } )
-			xRet := oWsdl:SetValue( aSimple[nPos][1], Substr(SA1->A1_NOME,1,35))	//nome1
+			xRet := oWsdl:SetValue( aSimple[nPos][1], Substr(SA1->A1_NOME,1,40))	//nome1
 			If !xRet
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
 				/*
@@ -497,7 +497,7 @@ user function ZSAPF002( aParam )
 			EndIf										
 
 			nPos := aScan( aSimple, {|aVet| aVet[2] == "nome2" } )
-			xRet := oWsdl:SetValue( aSimple[nPos][1], Substr(SA1->A1_NOME,36,(TamSX3("A1_NOME")[1]-35)))	//nome2
+			xRet := oWsdl:SetValue( aSimple[nPos][1], Substr(SA1->A1_NOME,41,(TamSX3("A1_NOME")[1]-40)))	//nome2
 			If !xRet
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
 				/*
