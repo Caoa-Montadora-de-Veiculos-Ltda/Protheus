@@ -17,7 +17,7 @@
 /*/
 User Function ZFATF037()
 
-Local cTitulo	:= "Status de integração - Floor Plan"								// Titulo do monitor
+Local cTitulo	:= "Logs de integração - Floor Plan"								// Titulo do monitor
 Local _cGrpMot	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
 
 Begin Sequence
