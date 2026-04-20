@@ -817,6 +817,7 @@ Local cTexto := ""
 						
 			if  cTipo == "7" .or. ( cTipo == "1" .and. !empty( aDados[nY,5,nX ,18]) )
 				if SW5->(DbSeek(cChave))
+					SW5->(DBGoTo(aDados[nY,5,nX ,14]))
 					cCC  	:= SW5->W5_CC
 					cSI  	:= SW5->W5_SI_NUM
 					cPO  	:= SW5->W5_PO_NUM
@@ -832,6 +833,7 @@ Local cTexto := ""
 				endif
 			else
 				if SW3->(DbSeek(cChave))
+					SW3->(DBGoTo(aDados[nY,5,nX ,14]))
 					cCC  	:= SW3->W3_CC
 					cSI  	:= SW3->W3_SI_NUM
 					cPO  	:= SW3->W3_PO_NUM
