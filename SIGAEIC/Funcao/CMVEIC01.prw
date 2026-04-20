@@ -1585,22 +1585,22 @@ Static Function LerDados(cINTCSV)
 				nPsLiq := SW3->W3_PESOL
 				
 				IF nLayout == 1
-					cChaveSZD := SUBSTR(cInvoice,1,TamSX3("EW4_INVOIC")[1])+SW3->(W3_CC+W3_Si_Num+W3_Po_Num+SW3->W3_POSICAO+W3_COD_I)+Alltrim(aCampos[01])+aCampos[10]
-					nPos := aScan( aSZD, { |x| x[1] ==  cChaveSZD } )
+					//cChaveSZD := SUBSTR(cInvoice,1,TamSX3("EW4_INVOIC")[1])+SW3->(W3_CC+W3_Si_Num+W3_Po_Num+SW3->W3_POSICAO+W3_COD_I)+Alltrim(aCampos[01])+aCampos[10]
+					//nPos := aScan( aSZD, { |x| x[1] ==  cChaveSZD } )
 		
-					IF nPos == 0
+					//IF nPos == 0
 						AAdd(aSZD, {cChaveSZD,SUBSTR(cInvoice,1,TamSX3("EW4_INVOIC")[1])+SW3->(W3_CC+W3_Si_Num+W3_Po_Num+SW3->W3_POSICAO+W3_COD_I),Alltrim(aCampos[01]), aCampos[10], aReg[nI,2]})
-					Else
-						aSZD[nPos,5] += aReg[nI,2]
-					EndIf
+					//Else
+					//	aSZD[nPos,5] += aReg[nI,2]
+					//EndIf
 							
-					If WKEW5->(dbSeek(SUBSTR(cInvoice,1,TamSX3("EW4_INVOIC")[1])+SW3->(W3_CC+W3_Si_Num+W3_Po_Num+SW3->W3_POSICAO+W3_COD_I)))
+					// If WKEW5->(dbSeek(SUBSTR(cInvoice,1,TamSX3("EW4_INVOIC")[1])+SW3->(W3_CC+W3_Si_Num+W3_Po_Num+SW3->W3_POSICAO+W3_COD_I)))
 
-						WKEW5->(RecLock("WKEW5",.F.))
-						WKEW5->EW5_QTDE		:=  WKEW5->EW5_QTDE + aReg[nI,2]
-						WKEW5->(MSUnlock())
-						Loop
-					EndIf
+					// 	WKEW5->(RecLock("WKEW5",.F.))
+					// 	WKEW5->EW5_QTDE		:=  WKEW5->EW5_QTDE + aReg[nI,2]
+					// 	WKEW5->(MSUnlock())
+					// 	Loop
+					// EndIf
 		
 					nQTDE     := aReg[nI,2]
 		
