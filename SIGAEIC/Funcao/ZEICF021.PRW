@@ -817,6 +817,7 @@ Local cTexto := ""
 						
 			if  cTipo == "7" .or. ( cTipo == "1" .and. !empty( aDados[nY,5,nX ,18]) )
 				if SW5->(DbSeek(cChave))
+					SW5->(DBGoTo(aDados[nY,5,nX ,14]))
 					cCC  	:= SW5->W5_CC
 					cSI  	:= SW5->W5_SI_NUM
 					cPO  	:= SW5->W5_PO_NUM
@@ -832,6 +833,7 @@ Local cTexto := ""
 				endif
 			else
 				if SW3->(DbSeek(cChave))
+					SW3->(DBGoTo(aDados[nY,5,nX ,14]))
 					cCC  	:= SW3->W3_CC
 					cSI  	:= SW3->W3_SI_NUM
 					cPO  	:= SW3->W3_PO_NUM
@@ -847,17 +849,17 @@ Local cTexto := ""
 				endif
 			EndIf
 
-			if !Empty(cChave )
+			//if !Empty(cChave )
 				cAuxChave := aDados[nY,1]+cPO+cProduto+cSI+cPOS
-			EndIf
+			//EndIf
 			cTexto += cChave + chr(13)+chr(10)
 			If lContinua
 				
-				if WKEW5->(DbSeek(cAuxChave ) )
-					lIncl := .F.
-				else
+				//if WKEW5->(DbSeek(cAuxChave ) )
+				//	lIncl := .F.
+				//else
 					lIncl := .T.
-				EndIf
+				//EndIf
 					
 				if aDados[nY,5,nX,16] <= aDados[nY,6] .and. nConsumido < aDados[nY,6]
 					if aDados[nY,5,nX,16] == 0 .or. nSaldo == 0
@@ -984,11 +986,11 @@ Begin Transaction
 
 		While cInvoice == WKEW5->EW5_INVOIC
 			
-			If EW5->(DbSeek(xFilial("EW5") + WKEW5->(EW5_PGI_NU + EW5_INVOIC + EW5_FORN + EW5_FORLOJ + EW5_PO_NUM + EW5_POSICA) ) )
-				EW5->( RecLock( "EW5" , .F. ) )
-					EW5->EW5_QTDE += WKEW5->EW5_QTDE
-				EW5->(MSUnlock())
-			Else
+			//If EW5->(DbSeek(xFilial("EW5") + WKEW5->(EW5_PGI_NU + EW5_INVOIC + EW5_FORN + EW5_FORLOJ + EW5_PO_NUM + EW5_POSICA) ) )
+			//	EW5->( RecLock( "EW5" , .F. ) )
+			///		EW5->EW5_QTDE += WKEW5->EW5_QTDE
+			//	EW5->(MSUnlock())
+			//Else
 				EW5->(RecLock("EW5",.T.))
 					EW5->EW5_FILIAL	:= xFilial("EW5")
 					EW5->EW5_INVOIC	:= WKEW5->EW5_INVOIC //cInvoice
@@ -1030,7 +1032,7 @@ Begin Transaction
 
 				EW5->(MSUnlock())
 				cSeqEW5 := Soma1(cSeqEW5)
-			endif
+			//endif
 
 			nTotalFOB := nTotalFOB + Round( WKEW5->EW5_QTDE * WKEW5->EW5_PRECO , 2 )
 	
