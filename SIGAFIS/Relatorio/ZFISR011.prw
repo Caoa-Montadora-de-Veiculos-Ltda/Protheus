@@ -1,5 +1,7 @@
 #Include "Protheus.ch"
 #Include "Topconn.ch"
+#Include "TOTVS.ch"
+#Include "REPORT.ch"
 
 //----------------------------------------------------------
 User Function ZFISR011()
@@ -169,7 +171,9 @@ User Function ZFISR011()
     
     //TRPosition():New( oSection,"SA2",1,{|| xFilial("SA2")+DCX->DCX_FORNEC+DCX->DCX_LOJA})	
     oReport:PrintDialog()
-	                            	
+
+    EnviarEmail() 
+
 Return
 
 //----------------------------------------------------------
@@ -584,7 +588,9 @@ Static Function ReportPrint(oReport)
         (cAliasTMP)->(DbSkip())
 
     EndDo
-    oSection:Finish()	
+    oSection:Finish()
+
+    //EnviarEmail()	
 
 Return
 
@@ -894,3 +900,40 @@ Static Function zFilNf11()
  	cFiltro  +=  "	AND D_E_L_E_T_ = ' ' " + CRLF
 
 Return cFiltro
+
+
+Static Functio EnviarEmail()
+Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_FIS006")),  ";" )  //Parâmetro p/emails do relatório
+Local cMailDestino  := aMailDest[1]
+Local cMailCopia    := ""
+Local cAssunto	    := "Relatorio NFs Saidas"
+Local cHtml         := ""
+Local aAttach       := ""
+Local lMsgErro      := .F.
+Local lMsgOK        := .F.
+Local cObservacao   := ""
+Local cReplyTo	    := ""
+Local cRotina       := "TReport Saidas"
+Local aAnexos       := {}
+Local _cPasta       := SuperGetMV( "CMV_FIS007" ,,"\temp\")  //Local de armazenamento do arquivo
+Local cArquivo	    := "C:\Users\antonio.poliveira\Downloads\" + 'NF_Saida.xml'   //_cPasta
+
+    //Ativando o arquivo e gerando o xml
+    //oFWMsExcel:Activate()
+    //oFWMsExcel:GetXMLFile(cArquivo)
+
+    //-- Inclui Planilha gerada como anexo
+    Aadd(aAnexos, cArquivo)
+
+    Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
+
+    cHtml := "<h2>"                                                                       
+    cHtml +=    "  Ola¡ " + cMailCopia +                                              "<br/>" 
+    cHtml +=    "  Relatorio de NFs de Saidas.                                         <br/>" 
+    cHtml +=    "  Data da execucao: " + dtoc(date())  + " " + time() + "              <br/>" 
+    cHtml +=    "</h2>"                                                                                                                                   
+    cHtml +=    " <h5>Esse email foi gerado pela rotina " + FunName() +              " </h5>"       
+
+    lRes := u_ZGENMAIL(cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,cRotina,	cObservacao	, cReplyTo	)
+
+Return()

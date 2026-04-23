@@ -1,6 +1,6 @@
 #Include "Protheus.ch"
 #Include "Topconn.ch"
-
+#include "rptdef.ch"
 //----------------------------------------------------------
 User Function ZFISR011(_lJob)
     Local oReport,  oSection
