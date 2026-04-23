@@ -21,46 +21,7 @@ cTabela	 -- Tabelas que será integrada, se ficar vazio integrará todas as Tabela
 			SA1, SA2, CT2, SE1, SE2, SF1, SF2
 u_ZJOBSAP01({{"01","2010022001","SA2"}})
 /*/
-User Function ZJOBSAP01(aParam)
-=======
-<<<<<<< Updated upstream
-    Rotina de Prepara as Threads para Integração do SAP
-    @type  Function
-    @author Reinaldo Rabelo 
-    @since 
-    @version 1.0
-  	u_ZJOBSAP01({{<cEmpresa>,<cFilial>,<cTabela>}})
-	cEmpresa -- Empresa cadastrada
-	cFilial  -- Filial que será executado
-	cTabela	 -- Tabelas que será integrada, se ficar vazio integrará todas as Tabelas
-				Tabelas validas 
-				SA1, SA2, CT2, SE1, SE2, SF1, SF2
-	u_ZJOBSAP01({{"01","2020012001",""}})
- /*/
-//**************************************************************************************************//
-
-User Function ZJOBSAP01(aParam)
-Local cEmpJob := ""
-Local cFilJob := ""
-Local cTabela := ""
-Private cAliasQry := ""
-=======
-Rotina de Prepara as Threads para Integração do SAP
-@type  Function
-@author Reinaldo Rabelo 
-@since  00/00/0000
-@version 1.0
-u_ZJOBSAP01({{<cEmpresa>,<cFilial>,<cTabela>}})
-cEmpresa -- Empresa cadastrada
-cFilial  -- Filial que será executado
-cTabela	 -- Tabelas que será integrada, se ficar vazio integrará todas as Tabelas
-			Tabelas validas 
-			SA1, SA2, CT2, SE1, SE2, SF1, SF2
-u_ZJOBSAP01({{"01","2010022001","SA2"}})
-/*/
 User Function ZJOBSAP01(aParam as array)
->>>>>>> Stashed changes
->>>>>>> Stashed changes
 
 	Local   cEmpJob   := ""
 	Local   cFilJob   := ""
@@ -78,20 +39,7 @@ User Function ZJOBSAP01(aParam as array)
 
 	ConOut(Replicate("*",80))
 	ConOut("[ZJOBSAP01] Iniciando Job:" + DTOC(Date()) + " - " + TIME())
-<<<<<<< Updated upstream
 
-	If !FWFilExist(cEmpJob , cFilJob)
-		Conout("[ZJOBSAP01] Filial(" + cFilJob + ") e grupo de empresa(" + cEmpJob + ") nao existe : " + DTOC(Date()) + " - " + TIME() )
-		RpcClearEnv()
-		Return
-	EndIf
-
-=======
-<<<<<<< Updated upstream
-=======
-
->>>>>>> Stashed changes
->>>>>>> Stashed changes
 	RpcSetType(3)
 	If !RpcSetEnv(cEmpJob , cFilJob)
 		Conout("[ZJOBSAP01] Erro na abertura da filial(" + cFilJob + ") e grupo de empresa(" + cEmpJob + ") : " + DTOC(Date()) + " - " + TIME() )

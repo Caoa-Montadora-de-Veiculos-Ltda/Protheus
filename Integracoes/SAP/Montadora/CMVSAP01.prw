@@ -17,7 +17,6 @@ user function CMVSAP01( aParam )
 	local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
 	local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
 	local cUrl			:= ""//allTrim( superGetMv( "CAOASAP01A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139") )
-	//local cUrl		:= allTrim( superGetMv( "CAOASAP01B"	, , "http://srvtvt05caoa.caoa.com.br:51400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139") )
 	local cHeadRet		:= ""
 	local cAutorizat	:= ""
 	local cTimeIni		:= ""
@@ -49,24 +48,24 @@ user function CMVSAP01( aParam )
 		If ValType(aParam[1][3] ) == "N"
 			nRecRep := aParam[1][3]
 		Endif
-	Endif		 
-	
-	IF lIsBlind
-		RpcSetType(3)
-		RpcSetEnv( cEmpJob , cFilJob )
 
-		IF nRecRep == 0
-			If !LockByName("CMVSAP01") 
-				Conout("JOB já em Execução : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
-				RpcClearEnv()
-				Return
-			Else
+		IF lIsBlind
+			RpcSetType(3)
+			RpcSetEnv( cEmpJob , cFilJob )
+
+			IF nRecRep == 0
+				If !LockByName("CMVSAP01") 
+					Conout("JOB já em Execução : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
+					RpcClearEnv()
+					Return
+				Else
+					Conout("Conexão realizada com sucesso : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
+				EndIf
+			ELSE
 				Conout("Conexão realizada com sucesso : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
-			EndIf
-		ELSE
-			Conout("Conexão realizada com sucesso : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
-		ENDIF
-	EndIF
+			ENDIF
+		EndIF
+	Endif		 
 
 	cUser		:= allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
 	cPass		:= allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
