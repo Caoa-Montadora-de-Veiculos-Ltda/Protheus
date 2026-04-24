@@ -155,7 +155,7 @@ If aParam <> NIL
 					SB1->B1_XDTULT := Date()
 				SB1->(MsUnlock())
 				UpdVS3VE6()
-		        U_ZWSR004(cCodProd)
+		        // U_ZWSR004(cCodProd) GAP331 - Retirar a integração (ZWSR004) dos pontos de entrada e deixar somente via Job
 			EndIf
 
 		EndIf
@@ -173,7 +173,7 @@ If aParam <> NIL
 	ElseIf cIdPonto == "BUTTONBAR"
 
             //Criar um botão na barra de botões da rotina
-			xRet := {{"Caoa-Integrar RgLog", "Caoa-Integrar RgLog", {||U_ZWSR004(M->B1_COD,_lVisual)}}}
+			//xRet := {{"Caoa-Integrar RgLog", "Caoa-Integrar RgLog", {||U_ZWSR004(M->B1_COD,_lVisual)}}} // GAP331 - Retirar a integração (ZWSR004) dos pontos de entrada e deixar somente via Job
 	
 	ElseIf cIdPonto =="FORMPRE" 
 		if cTipo == 'SETVALUE'

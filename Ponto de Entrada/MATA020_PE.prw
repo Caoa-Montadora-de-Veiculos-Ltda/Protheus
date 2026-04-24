@@ -86,7 +86,7 @@ Static Function zCaoaSp()
            	
         	IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
 			    U_ZF10GENSAP("SA2",M->A2_COD+M->A2_LOJA,"A2_XCDSAP",nOpcx)
-		        U_ZWSR014( M->A2_COD, M->A2_LOJA )
+		        //U_ZWSR014( M->A2_COD, M->A2_LOJA ) GAP331 - Retirar a integração (ZWSR014) dos pontos de entrada e deixar somente via Job
 			EndIf
 
 		ENDIF

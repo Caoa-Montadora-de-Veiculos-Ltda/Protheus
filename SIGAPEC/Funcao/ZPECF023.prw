@@ -139,7 +139,7 @@ User Function ZPECF023()
             SB1->(MsUnlock())
         NEXT
 
-        U_ZWSR004(,.T.)
+        // U_ZWSR004(,.T.) // GAP331 - Retirar a integração (ZWSR004) dos pontos de entrada e deixar somente via Job
     ENDIF
 
     Ferase(cINTCSV)
