@@ -194,7 +194,7 @@ Static Function ReportPrint(oReport)
 	Local cCodMun		:= ""
 	Local cTpCliFor		:= ""
 	Local cTpPessoa		:= ""
-    Local cGRPTRIB    := ""
+    Local cGRPTRIB      := ""
 	Local cTpNF			:= ""
 	Local cNumPed 		:= ""
 	Local cMenNota		:= ""
@@ -594,6 +594,7 @@ Static Function ReportPrint(oReport)
 
 Return
 
+
 //----------------------------------------------------------
 Static Function zTmpRadio3()
     Local cQuery    := ""
@@ -759,6 +760,7 @@ Static Function zTmpRadio3()
 
 Return
 
+
 /*
 =====================================================================================
 Programa.:              zRel0003
@@ -880,6 +882,7 @@ Static Function zSelNfs11()
 
 Return
 
+
 /*
 =======================================================================================
 Programa.:              zFilNf11
@@ -915,15 +918,15 @@ Local cObservacao   := ""
 Local cReplyTo	    := ""
 Local cRotina       := "TReport Saidas"
 Local aAnexos       := {}
-Local _cPasta       := SuperGetMV( "CMV_FIS007" ,,"\temp\")  //Local de armazenamento do arquivo
-Local cArquivo	    := "C:\Users\antonio.poliveira\Downloads\" + 'NF_Saida.xml'   //_cPasta
+Local _cPasta       := "\\treport\\"         //SuperGetMV( "CMV_FIS007" ,,"\temp\")  //Local de armazenamento do arquivo
+Local cArquivo	    := 'NF_Saida.xml'       //
 
     //Ativando o arquivo e gerando o xml
     //oFWMsExcel:Activate()
     //oFWMsExcel:GetXMLFile(cArquivo)
 
     //-- Inclui Planilha gerada como anexo
-    Aadd(aAnexos, cArquivo)
+    Aadd(aAnexos, _cPasta + cArquivo)
 
     Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
@@ -931,9 +934,9 @@ Local cArquivo	    := "C:\Users\antonio.poliveira\Downloads\" + 'NF_Saida.xml'  
     cHtml +=    "  Ola¡ " + cMailCopia +                                              "<br/>" 
     cHtml +=    "  Relatorio de NFs de Saidas.                                         <br/>" 
     cHtml +=    "  Data da execucao: " + dtoc(date())  + " " + time() + "              <br/>" 
-    cHtml +=    "</h2>"                                                                                                                                   
+    cHtml +=    "</h2>"                                                                                                                       
     cHtml +=    " <h5>Esse email foi gerado pela rotina " + FunName() +              " </h5>"       
 
-    lRes := u_ZGENMAIL(cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,cRotina,	cObservacao	, cReplyTo	)
+    lRes := u_ZGENMAIL(cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAnexos	,lMsgErro  ,lMsgOK		,cRotina,	cObservacao	, cReplyTo	)
 
 Return()
