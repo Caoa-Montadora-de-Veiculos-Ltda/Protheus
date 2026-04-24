@@ -67,8 +67,9 @@ WsMethod RetornoSAP WsReceive WSDADOS WsSend WSRETORNO WsService CMVSAP06
 
     AADD(_aMatriz,{"01","2010022001"}) //--Montadora
 	AADD(_aMatriz,{"01","2010033001"}) //--Barueri
+	AADD(_aMatriz,{"01","2010044001"}) //--Franco
 
-	IF ::WSDADOS:Interface $ "1|2|"
+	IF ::WSDADOS:Interface $ "1|2|3|"
 
 		FOR _nMat := 1 to Len(_aMatriz)
 
@@ -113,6 +114,9 @@ WsMethod RetornoSAP WsReceive WSDADOS WsSend WSRETORNO WsService CMVSAP06
 		ELSEIf ::WSDADOS:Divisao = '0509'   //CM - FRANCO DA ROCHA  
 			_cEmpresa := "01"
 			_cFilial  := "2010033001"
+		ELSEIf ::WSDADOS:Divisao = '0410'   //CM - RAPOSO
+			_cEmpresa := "01"
+			_cFilial  := "2010044001"
 		Endif
 
 		xAbrEmp(_cEmpresa,_cFilial) //Abertura de Empresa
