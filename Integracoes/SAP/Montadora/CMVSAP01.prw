@@ -4,39 +4,47 @@
 #include "tbiconn.ch"
 #include "xmlxfun.ch"
 
-/*
-Integracao de Fornecedores com SAP
-*/
-user function CMVSAP01( aParam )
-	local oWsdl
-	local cQry			:= ""
-	local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
-	local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
-	local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
-	local nPortProxy	:= ""//superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
-	local cUserProxy	:= ""//allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
-	local cPassProxy	:= ""//allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
-	local cUrl			:= ""//allTrim( superGetMv( "CAOASAP01A"	, , "http://10.120.40.140:51400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139") )
-	local cHeadRet		:= ""
-	local cAutorizat	:= ""
-	local cTimeIni		:= ""
-	local cTimeFin		:= ""
-	local cTimeProc		:= ""
-	local nStatuHttp	:= 0
-	local nTimeOut		:= 120
-	Local nDiasErro 	:= 0
-	Local nDiasAguar 	:= 0
-	local aOps			:= {}
-	local aHeadOut		:= {}
-	local xPostRet		:= nil
-																																																																																									
-	Local nRecRep 	  := 0
-	Local cEmpJob 	  := ""
-	Local cFilJob 	  := ""
-	Local cHttpError  := ""	
-	Local cMsgSoap    := ""
-	private cAliasQry := ""
-	private lIsBlind  := IsBlind() .OR. Type("__LocalDriver") == "U"
+/*/{Protheus.doc} CMVSAP01
+Integracao SAP
+@type function
+@version 1.00 
+@author desconhecido
+@since 00/00/0000
+@param aParam, array, [Empresa, Filial, Recno para Reprocessamento]
+/*/
+User Function CMVSAP01(aParam as Array)
+	
+	Local   oWsdl          := Nil
+	Local   cQry		   := ""
+	Local   cUser		   := ""
+	Local   cPass		   := ""
+	Local   cURLProxy	   := ""
+	Local   nPortProxy	   := ""
+	Local   cUserProxy	   := ""
+	Local   cPassProxy	   := ""
+	Local   cUrl		   := ""
+	Local   cHeadRet	   := ""
+	Local   cAutorizat	   := ""
+	Local   cTimeIni	   := ""
+	Local   cTimeFin	   := ""
+	Local   cTimeProc	   := ""
+	Local   nStatuHttp	   := 0
+	Local   nTimeOut	   := 120
+	Local   nDiasErro 	   := 0
+	Local   nDiasAguar 	   := 0
+	Local   aOps		   := {}
+	Local   aHeadOut	   := {}
+	Local   xPostRet	   := nil																																																																																									
+	Local   nRecRep 	   := 0
+	Local   cEmpJob 	   := ""
+	Local   cFilJob 	   := ""
+	Local   cHttpError     := ""	
+	Local   cMsgSoap       := ""
+
+	Private cAliasQry      := ""
+	Private lIsBlind       := IsBlind() .OR. Type("__LocalDriver") == "U"
+	Private lIsSAPJob      := FWIsInCallStack("U_ZJOBSAP01")
+	Private lMsgConOut     := SuperGetMv("CAOASAP01G", , .F.)
 	
 	If !Empty(aParam)
 		If ValType(aParam[1][1]) == "C"
@@ -49,60 +57,69 @@ user function CMVSAP01( aParam )
 			nRecRep := aParam[1][3]
 		Endif
 
-		IF lIsBlind
+		IF lIsBlind .AND. !lIsSAPJob
 			RpcSetType(3)
-			RpcSetEnv( cEmpJob , cFilJob )
+			If !RpcSetEnv( cEmpJob , cFilJob )
+				fMsgConOut("[ZJOBSAP01] Erro na abertura da filial(" + cFilJob + ") e grupo de empresa(" + cEmpJob + ") : " + DTOC(Date()) + " - " + TIME() )
+				RpcClearEnv()
+				Return
+			EndIf
 
 			IF nRecRep == 0
 				If !LockByName("CMVSAP01") 
-					Conout("JOB já em Execução : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
+					fMsgConOut("JOB já em Execução : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
 					RpcClearEnv()
 					Return
 				Else
-					Conout("Conexão realizada com sucesso : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
+					fMsgConOut("Conexão realizada com sucesso : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
 				EndIf
 			ELSE
-				Conout("Conexão realizada com sucesso : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
+				fMsgConOut("Conexão realizada com sucesso : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
 			ENDIF
 		EndIF
 	Endif		 
 
-	cUser		:= allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
-	cPass		:= allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
-	cURLProxy	:= allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
-	nPortProxy	:= superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
-	cUserProxy	:= allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
-	cPassProxy	:= allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
-	cUrl		:= allTrim( superGetMv( "CAOASAP01A"	, , "http://10.120.40.141:53400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139") )
-	nDiasErro	:= superGetMv( "CAOASAP01C"	, , 3 )  // qtde de dias para reprocessar registros com status de erro
-	nDiasAguar	:= superGetMv( "CAOASAP01D"	, , 3 )  // qtde de dias para reprocessar registros com status de aguardando
+	cUser		   := AllTrim(SuperGetMv("CAOASAPUSE", , "USER_TOTVS"		 ))	// Usuario para autenticacao no WS SAP
+	cPass		   := AllTrim(SuperGetMv("CAOASAPPAS", , "Assa@caoa1"		 ))	// Senha para autenticao no WS SAP
+	cURLProxy	   := AllTrim(SuperGetMv("CAOAPROXY" , , "proxy.caoa.Local"  ))	// Usuario Proxy da Rede Caoa
+	nPortProxy	   := SuperGetMv("CAOAPORT", , 8080)						    // Porta Proxy da Rede Caoa
+	cUserProxy	   := AllTrim(SuperGetMv("CAOAPROUSE", , "T-RODRIGO.SALOMAO" ))	// Usuario do Proxy
+	cPassProxy	   := AllTrim(SuperGetMv("CAOAPROPAS", , "caoa2019**"		 ))	// Senha do Proxy
+	cUrl		   := AllTrim(SuperGetMv("CAOASAP01A", , "http://10.120.40.141:53400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139"))
+	nDiasErro	   := SuperGetMv("CAOASAP01C", , 3)  // qtde de dias para reprocessar registros com status de erro
+	nDiasAguar	   := SuperGetMv("CAOASAP01D", , 3)  // qtde de dias para reprocessar registros com status de aguardando
+	cFilSA2        := FWxFilial("SA2")
+	lMsgConOut := SuperGetMv("CAOASAP01G", , .F.)
+	
+	SA2->(DBSetOrder(1))
 
-
-	cQry := "SELECT SZ7.*,SZ7.R_E_C_N_O_ SZ7_RECNO "
-	cQry += "FROM " + RetSqlName("SZ7") + " SZ7 "
-	cQry += "WHERE "
+	cQry := " SELECT SZ7.*,SZ7.R_E_C_N_O_ SZ7_RECNO "
+	cQry += " FROM " + RetSqlName("SZ7") + " SZ7 "
+	cQry += " WHERE "
 	cQry += "		SZ7.Z7_XTABELA = 'SA2' "
 	cQry += "	AND SZ7.D_E_L_E_T_ <> '*' "
 	
 	If nRecRep == 0
-		cQry += "	AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + dTos( dDataBase - nDiasErro ) + "')) "
+		cQry += " AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + dTos( dDataBase - nDiasErro ) + "')) "
 	Else
-		cQry += " 	AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E' ) "
+		cQry += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E' ) "
 	EndIf
 	
 	cAliasQry := GetNextAlias()
-	cQry := ChangeQuery(cQry)
-	
-	dbUseArea(.T., "TOPCONN", TCGenQry(,,cQry), cAliasQry, .F., .T.)
+	cQry      := ChangeQuery(cQry)
 
-	cAutorizat := encode64( allTrim( cUser ) + ":" + allTrim( cPass ) )
+	MPSysOpenQuery(cQry, cAliasQry)
 
-	aadd( aHeadOut	, 'Content-Type: text/xml; charset=UTF-8'								)
-	aadd( aHeadOut	, 'SOAPAction: http://sap.com/xi/WebService/soap1.1'					)
-	aadd( aHeadOut	, 'User-Agent: Mozilla/4.0 (compatible; Protheus ' + GetBuild() + ')'	)
-	aadd( aHeadOut	, 'Authorization: Basic ' + cAutorizat									)
+	DBSelectArea(cAliasQry)
 
-	while !(cAliasQry)->(Eof())
+	cAutorizat := encode64( AllTrim( cUser ) + ":" + AllTrim( cPass ) )
+
+	aAdd( aHeadOut	, 'Content-Type: text/xml; charset=UTF-8'								)
+	aAdd( aHeadOut	, 'SOAPAction: http://sap.com/xi/WebService/soap1.1'					)
+	aAdd( aHeadOut	, 'User-Agent: Mozilla/4.0 (compatible; Protheus ' + GetBuild() + ')'	)
+	aAdd( aHeadOut	, 'Authorization: Basic ' + cAutorizat									)
+
+	while (cAliasQry)->(!Eof())
 
 		cTimeIni 	:= time()
 		xPostRet	:= httpQuote( cUrl /*<cUrl>*/, "GET" /*<cMethod>*/, /*[cGETParms]*/, /*[cPOSTParms]*/, nTimeOut /*[nTimeOut]*/, aHeadOut /*[aHeadStr]*/, @cHeadRet /*[@cHeaderRet]*/ )
@@ -113,15 +130,15 @@ user function CMVSAP01( aParam )
 		cTimeFin	:= time()
 		cTimeProc	:= elapTime( cTimeIni, cTimeFin )
 
-		conout(" [SAP] [CMVSAP01] * * * * * Status da integracao * * * * *"									)
-		conout(" [SAP] [CMVSAP01] Inicio.......................: " + cTimeIni + " - " + dToC( dDataBase ) 	)
-		conout(" [SAP] [CMVSAP01] Fim..........................: " + cTimeFin + " - " + dToC( dDataBase ) 	)
-		conout(" [SAP] [CMVSAP01] Tempo de Processamento.......: " + cTimeProc 								)
-		conout(" [SAP] [CMVSAP01] URL..........................: " + cUrl									)
-		conout(" [SAP] [CMVSAP01] HTTP Method..................: " + "GET" 									)
-		conout(" [SAP] [CMVSAP01] Status Http (200 a 299 ok)...: " + allTrim( str( nStatuHttp ) ) 			)
-		conout(" [SAP] [CMVSAP01] Retorno......................: " + allTrim( xPostRet ) 					)
-		conout(" [SAP] [CMVSAP01] * * * * * * * * * * * * * * * * * * * * "									)
+		fMsgConOut(" [SAP] [CMVSAP01] * * * * * Status da integracao * * * * *"									)
+		fMsgConOut(" [SAP] [CMVSAP01] Inicio.......................: " + cTimeIni + " - " + dToC( dDataBase ) 	)
+		fMsgConOut(" [SAP] [CMVSAP01] Fim..........................: " + cTimeFin + " - " + dToC( dDataBase ) 	)
+		fMsgConOut(" [SAP] [CMVSAP01] Tempo de Processamento.......: " + cTimeProc 								)
+		fMsgConOut(" [SAP] [CMVSAP01] URL..........................: " + cUrl									)
+		fMsgConOut(" [SAP] [CMVSAP01] HTTP Method..................: " + "GET" 									)
+		fMsgConOut(" [SAP] [CMVSAP01] Status Http (200 a 299 ok)...: " + AllTrim( str( nStatuHttp ) ) 			)
+		fMsgConOut(" [SAP] [CMVSAP01] Retorno......................: " + AllTrim( xPostRet ) 					)
+		fMsgConOut(" [SAP] [CMVSAP01] * * * * * * * * * * * * * * * * * * * * "									)
 
 		if nStatuHttp >= 200 .and. nStatuHttp <= 299
 			memoWrite( "\" + funName() + ".wsdl", xPostRet )
@@ -134,61 +151,48 @@ user function CMVSAP01( aParam )
 			oWsdl:lCheckInput		:= .F.	// Define se vai verificar as ocorrências dos parâmetros de entrada da mensagem SOAP que será enviada, quando essa não for uma mensagem personalizada.
 			oWsdl:lUseNSPrefix		:= .T.	// Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
 			oWsdl:nTimeout          := 180
-			// Utilizar SetProxy / SetCredentials dentro da rede Caoa
-			/*oWsdl:SetProxy( cURLProxy, nPortProxy )
-			lOk := oWsdl:GetProxy( cURLProxy, nPortProxy )
-			if !lOk
-			MsgStop( oWsdl:cError , "GetProxy ERROR")
-			Return
-			endif
-
-			oWsdl:SetCredentials( cUserProxy, cPassProxy )
-			lOk := oWsdl:GetCredentials( cUserProxy, cPassProxy )
-			if !lOk
-			MsgStop( oWsdl:cError , "GetCredentials ERROR")
-			Return
-			endif*/
 
 			oWsdl:SetAuthentication( cUser, cPass )
+
 			lOk := oWsdl:GetAuthentication( cUser, cPass )
 			if !lOk
 				MsgStop( oWsdl:cError , "SetAuthentication ERROR" )
+				fCloseFun( cAliasQry )	
 				Return
 			endif
 
 			// Faz o parse de uma URL
-			//xRet := oWsdl:ParseFile("\WSDL\Fornecedor_OutService.wsdl" )
 			xRet := oWsdl:ParseFile( "\" + funName() + ".wsdl" )
 			If !xRet
-				conout( "Erro: " + oWsdl:cError )
+				fMsgConOut( "Erro: " + oWsdl:cError )
+				fCloseFun( cAliasQry )
 				Return
 			EndIf
 
 			aOps := oWsdl:ListOperations()
 			If Len( aOps ) == 0
-				conout( "Erro: " + oWsdl:cError )
+				fMsgConOut( "Erro: " + oWsdl:cError )
+				fCloseFun( cAliasQry )
 				Return
 			EndIf
-			//varinfo( "", aOps )
 
 			// Define a operação
 			xRet := oWsdl:SetOperation( aOps[3][1] ) // "CriaFornecedor"
 			If !xRet 
-				conout( "Erro: " + oWsdl:cError )
+				fMsgConOut( "Erro: " + oWsdl:cError )
+				fCloseFun( cAliasQry )
 				Return
 			EndIf
 
-			//oWsdl:cLocation := cURL//"http://srvtvt05caoa.caoa.com.br:51400/XISOAPAdapter/MessageServlet?channel=B2B_Partner:B2B_ERP:SOAPSenderFornecedor"
-
 			aComplex := oWsdl:NextComplex()
 			while ValType( aComplex ) == "A"
-				//varinfo( "aComplex", aComplex )
 
 				nOccurs := 1
 
 				xRet := oWsdl:SetComplexOccurs( aComplex[1], nOccurs )
 				If xRet == .F.
-					conout( "Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
+					fMsgConOut( "Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
+					fCloseFun( cAliasQry )
 					Return
 				EndIf
 
@@ -196,19 +200,16 @@ user function CMVSAP01( aParam )
 			EndDo
 
 			aSimple := oWsdl:SimpleInput()
-			//varinfo( "", aSimple )
 
 			// posiciona fornecedor
-			SA2->(dbSetOrder(1))
-			If SA2->(dbSeek(xFilial("SA2")+Alltrim((cAliasQry)->Z7_XCHAVE)))
+			If SA2->(MsSeek(cFilSA2+AllTrim((cAliasQry)->Z7_XCHAVE)))
 				If SA2->A2_MSBLQL == "1"
-					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Atenção, Fornecedor não esta bloqueado, código: " + alltrim((cAliasQry)->Z7_XCHAVE))
+					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Atenção, Fornecedor não esta bloqueado, código: " + AllTrim((cAliasQry)->Z7_XCHAVE))
 					(cAliasQry)->(dbSkip())
 					LOOP
 				Endif
 			Else
-				//U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Atenção, Fornecedor não encontrado, código: " + alltrim((cAliasQry)->Z7_XCHAVE))
-				U_ZF19GENSAP((cAliasQry)->Z7_XCHAVE,"N","Fornecedor excluído: " + alltrim((cAliasQry)->Z7_XCHAVE),"SA2")
+				U_ZF19GENSAP((cAliasQry)->Z7_XCHAVE,"N","Fornecedor excluído: " + AllTrim((cAliasQry)->Z7_XCHAVE),"SA2")
 				(cAliasQry)->(dbSkip())
 				LOOP
 			EndIf
@@ -218,17 +219,6 @@ user function CMVSAP01( aParam )
 			xRet := oWsdl:SetValue( aSimple[nPos][1], "TOTVS" )	//sistema
 			If !xRet
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-				/*
-				U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-							"SA2"			 										,;	// Tabela
-							"1"				 										,;	// Indice Utilizado
-							(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-							1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-							1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																					,;	// XML Envio
-							"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-							"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-				*/			
 				(cAliasQry)->(dbSkip())
 				LOOP
 			EndIf
@@ -237,17 +227,6 @@ user function CMVSAP01( aParam )
 			xRet := oWsdl:SetValue( aSimple[nPos][1], left( fwTimeStamp( 5 ) , 10 ) )	//data
 			If !xRet
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-				/*
-				U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-							"SA2"			 										,;	// Tabela
-							"1"				 										,;	// Indice Utilizado
-							(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-							1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-							1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																					,;	// XML Envio
-							"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-							"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-				*/				
 				(cAliasQry)->(dbSkip())
 				LOOP
 			EndIf
@@ -256,37 +235,14 @@ user function CMVSAP01( aParam )
 			xRet := oWsdl:SetValue( aSimple[nPos][1], Time() )	//hora
 			If !xRet
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-				/*
-				U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-							"SA2"			 										,;	// Tabela
-							"1"				 										,;	// Indice Utilizado
-							(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-							1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-							1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																					,;	// XML Envio
-							"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-							"Erro no campo: " + aSimple[nPos][2]  + "Erro: " + oWsdl:cError	)	// Retorno
-				*/			
 				(cAliasQry)->(dbSkip())
 				LOOP
 			EndIf
 
 			nPos := aScan( aSimple, {|aVet| aVet[2] == "idLote" } )
-			//xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(SA2->A2_COD) + AllTrim(SA2->A2_LOJA))	//idLote
-			xRet := oWsdl:SetValue( aSimple[nPos][1], Alltrim(Str(Val((cAliasQry)->Z7_XLOTE))))	//idLote
+			xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(Str(Val((cAliasQry)->Z7_XLOTE))))	//idLote
 			If !xRet
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-				/*
-				U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-							"SA2"			 										,;	// Tabela
-							"1"				 										,;	// Indice Utilizado
-							(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-							1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-							1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																					,;	// XML Envio
-							"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-							"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-				*/				
 				(cAliasQry)->(dbSkip())
 				LOOP
 			EndIf
@@ -295,17 +251,6 @@ user function CMVSAP01( aParam )
 			xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(SA2->A2_COD) + AllTrim(SA2->A2_LOJA) )	//codigoFornecedorParceiro
 			If !xRet
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-				/*
-				U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-							"SA2"			 										,;	// Tabela
-							"1"				 										,;	// Indice Utilizado
-							(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-							1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-							1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																					,;	// XML Envio
-							"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-							"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-				*/			
 				(cAliasQry)->(dbSkip())
 				LOOP
 			EndIf
@@ -316,17 +261,6 @@ user function CMVSAP01( aParam )
 					xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(SA2->A2_CGC) )	//CPFCNPJ
 					If !xRet
 						U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-						/*
-						U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-									"SA2"			 										,;	// Tabela
-									"1"				 										,;	// Indice Utilizado
-									(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-									1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-									1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																							,;	// XML Envio
-									"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-									"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-						*/			
 						(cAliasQry)->(dbSkip())
 						LOOP
 					EndIf
@@ -337,17 +271,6 @@ user function CMVSAP01( aParam )
 					xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(SA2->A2_NIFEX) )	//CPFCNPJ
 					If !xRet
 						U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-						/*
-						U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-									"SA2"			 										,;	// Tabela
-									"1"				 										,;	// Indice Utilizado
-									(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-									1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-									1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																							,;	// XML Envio
-									"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-									"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-						*/			
 						(cAliasQry)->(dbSkip())
 						LOOP
 					EndIf
@@ -360,17 +283,6 @@ user function CMVSAP01( aParam )
 				xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(Substr(SA2->A2_NOME, 1, 35)))	//nome1
 				If !xRet
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-					/*
-					U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-								"SA2"			 										,;	// Tabela
-								"1"				 										,;	// Indice Utilizado
-								(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-								1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-								1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																						,;	// XML Envio
-								"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-								"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-					*/			
 					(cAliasQry)->(dbSkip())
 					LOOP
 				EndIf
@@ -381,17 +293,6 @@ user function CMVSAP01( aParam )
 				xRet := oWsdl:SetValue( aSimple[nPos][1],  AllTrim(Substr(SA2->A2_NREDUZ, 1, 35)))//nome2
 				If !xRet
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-					/*
-					U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-								"SA2"			 										,;	// Tabela
-								"1"				 										,;	// Indice Utilizado
-								(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-								1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-								1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																						,;	// XML Envio
-								"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-								"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-					*/			
 					(cAliasQry)->(dbSkip())
 					LOOP
 				EndIf
@@ -402,17 +303,6 @@ user function CMVSAP01( aParam )
 				xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(SA2->A2_END) )	//endereco
 				If !xRet
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-					/*
-					U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-								"SA2"			 										,;	// Tabela
-								"1"				 										,;	// Indice Utilizado
-								(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-								1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-								1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																						,;	// XML Envio
-								"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-								"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-					*/			
 					(cAliasQry)->(dbSkip())
 					LOOP
 				EndIf
@@ -423,17 +313,6 @@ user function CMVSAP01( aParam )
 				xRet := oWsdl:SetValue( aSimple[nPos][1], SA2->A2_NR_END )//numero
 				If !xRet
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-					/*
-					U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-								"SA2"			 										,;	// Tabela
-								"1"				 										,;	// Indice Utilizado
-								(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-								1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-								1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																						,;	// XML Envio
-								"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-								"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-					*/			
 					(cAliasQry)->(dbSkip())
 					LOOP
 				EndIf
@@ -444,17 +323,6 @@ user function CMVSAP01( aParam )
 				xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(SA2->A2_BAIRRO) )	//bairro
 				If !xRet
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-					/*
-					U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-								"SA2"			 										,;	// Tabela
-								"1"				 										,;	// Indice Utilizado
-								(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-								1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-								1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																						,;	// XML Envio
-								"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-								"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-					*/			
 					(cAliasQry)->(dbSkip())
 					LOOP
 				EndIf
@@ -465,17 +333,6 @@ user function CMVSAP01( aParam )
 				xRet := oWsdl:SetValue( aSimple[nPos][1], TRANSFORM( SA2->A2_CEP , PesqPict( 'SA2' , 'A2_CEP' ) ) )	//CEP
 				If !xRet
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-					/*
-					U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-								"SA2"			 										,;	// Tabela
-								"1"				 										,;	// Indice Utilizado
-								(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-								1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-								1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																						,;	// XML Envio
-								"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-								"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-					*/			
 					(cAliasQry)->(dbSkip())
 					LOOP
 				EndIf
@@ -486,17 +343,6 @@ user function CMVSAP01( aParam )
 				xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(SA2->A2_MUN) )	//cidade
 				If !xRet
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-					/*
-					U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-								"SA2"			 										,;	// Tabela
-								"1"				 										,;	// Indice Utilizado
-								(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-								1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-								1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																						,;	// XML Envio
-								"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-								"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-					*/			
 					(cAliasQry)->(dbSkip())
 					LOOP
 				EndIf
@@ -507,17 +353,6 @@ user function CMVSAP01( aParam )
 				xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(SA2->A2_EST) )	//regiao
 				If !xRet
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-					/*
-					U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-								"SA2"			 										,;	// Tabela
-								"1"				 										,;	// Indice Utilizado
-								(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-								1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-								1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																						,;	// XML Envio
-								"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-								"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-					*/			
 					(cAliasQry)->(dbSkip())
 					LOOP
 				EndIf
@@ -528,17 +363,6 @@ user function CMVSAP01( aParam )
 				xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(SA2->A2_DDD) + AllTrim(SA2->A2_TEL) )	//telefoneFixo
 				If !xRet
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-					/*
-					U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-								"SA2"			 										,;	// Tabela
-								"1"				 										,;	// Indice Utilizado
-								(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-								1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-								1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																						,;	// XML Envio
-								"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-								"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-					*/			
 					(cAliasQry)->(dbSkip())
 					LOOP
 				EndIf
@@ -549,17 +373,6 @@ user function CMVSAP01( aParam )
 				xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(SA2->A2_DDD) + AllTrim(SA2->A2_FAX) )	//telefoneCelular
 				If !xRet
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-					/*	
-					U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-								"SA2"			 										,;	// Tabela
-								"1"				 										,;	// Indice Utilizado
-								(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-								1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-								1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																						,;	// XML Envio
-								"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-								"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-					*/			
 					(cAliasQry)->(dbSkip())
 					LOOP
 				EndIf
@@ -570,17 +383,6 @@ user function CMVSAP01( aParam )
 				xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(SA2->A2_EMAIL) )	//email
 				If !xRet
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-					/*
-					U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-								"SA2"			 										,;	// Tabela
-								"1"				 										,;	// Indice Utilizado
-								(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-								1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-								1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																						,;	// XML Envio
-								"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-								"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-					*/			
 					(cAliasQry)->(dbSkip())
 					LOOP
 				EndIf
@@ -596,17 +398,6 @@ user function CMVSAP01( aParam )
 
 			If !xRet
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-				/*
-				U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-							"SA2"			 										,;	// Tabela
-							"1"				 										,;	// Indice Utilizado
-							(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-							1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-							1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																					,;	// XML Envio
-							"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-							"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-				*/			
 				(cAliasQry)->(dbSkip())
 				LOOP
 			EndIf
@@ -622,17 +413,6 @@ user function CMVSAP01( aParam )
 
 				If !xRet
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-					/*
-					U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-								"SA2"			 										,;	// Tabela
-								"1"				 										,;	// Indice Utilizado
-								(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-								1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-								1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																						,;	// XML Envio
-								"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-								"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-					*/			
 					(cAliasQry)->(dbSkip())
 					LOOP
 				EndIf
@@ -647,29 +427,20 @@ user function CMVSAP01( aParam )
 				endif
 				If !xRet
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
-					/*
-					U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)								,;	// Filial
-								"SA2"			 										,;	// Tabela
-								"1"				 										,;	// Indice Utilizado
-								(cAliasQry)->(A2_COD + A2_LOJA)							,;	// Chave
-								1														,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-								1														,;	// Operação SAP 1=Inclusao;2=cancelamento
-																						,;	// XML Envio
-								"E"														,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-								"Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError	)	// Retorno
-					*/			
 					(cAliasQry)->(dbSkip())
 					LOOP
 				EndIf
 			EndIf
 
-			// Exibe a mensagem que será enviada
-			cMsgSoap := ""
-			cMsgSoap := oWsdl:GetSoapMsg()
+			If lMsgfMsgConOut
+				// Exibe a mensagem que será enviada
+				cMsgSoap := ""
+				cMsgSoap := oWsdl:GetSoapMsg()
 
-			memoWrite( "\cMsgSoap.txt", cMsgSoap )
+				memoWrite( "\cMsgSoap.txt", cMsgSoap )
+			EndIf
 
-			conout( cMsgSoap )
+			fMsgConOut( cMsgSoap )
 
 			cMsgSoap	:= strTran( cMsgSoap , '<marcacaoFornecedorPessoaFisica>*</marcacaoFornecedorPessoaFisica>' , '<marcacaoFornecedorPessoaFisica/>' )
 			cMsgSoap	:= fwNoAccent( cMsgSoap )
@@ -677,57 +448,76 @@ user function CMVSAP01( aParam )
 
 			// Envia a mensagem SOAP ao servidor
 			xRet := oWsdl:SendSoapMsg( cMsgSoap /*cMsg*/)
-			//xRet := oWsdl:SendSoapMsg( /*cMsg*/ )
 			if !xRet 
-				conout( "Erro: " + oWsdl:cError )
+				fMsgConOut( "Erro: " + oWsdl:cError )
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro: " + oWsdl:cError,cMsgSoap)
-				/*
-				U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)						,;	// Filial
-							"SA2"			 								,;	// Tabela
-							"1"				 								,;	// Indice Utilizado
-							(cAliasQry)->(A2_COD + A2_LOJA)					,;	// Chave
-							1												,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-							1												,;	// Operação SAP 1=Inclusao;2=cancelamento
-							cMsgSoap										,;	// XML Envio
-							"E"												,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-							"Erro: " + oWsdl:cError							)	// Retorno
-				*/			
 			else
-				// Recupera os elementos de retorno, já parseados
-				cResp := ""
-				cResp := oWsdl:GetParsedResponse()
-				memoWrite( "\response.txt", cResp )
-
-				//updSA2( (cAliasQry)->SA2RECNO )
+				If lMsgfMsgConOut
+					// Recupera os elementos de retorno, já parseados
+					cResp := ""
+					cResp := oWsdl:GetParsedResponse()
+					memoWrite( "\response.txt", cResp )
+				EndIf
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"A",cResp,cMsgSoap)
-				/*
-				U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)						,;	// Filial
-							"SA2"			 								,;	// Tabela
-							"1"				 								,;	// Indice Utilizado
-							(cAliasQry)->(A2_COD + A2_LOJA)					,;	// Chave
-							1												,;	// Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-							1												,;	// Operação SAP 1=Inclusao;2=cancelamento
-							cMsgSoap										,;	// XML Envio
-							"A"												,;	// Status - P=Pendente;A=Aguardando;O=OK;E=Erro
-							cResp											)	// Retorno
-				*/			
 			endif
 		Else
-			U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
+			U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +AllTrim( str( nStatuHttp )) + " -- " + AllTrim( cHttpError )  ,cMsgSoap)
 		endif
 		(cAliasQry)->(dbSkip())
 	EndDo
 	
-	IF lIsBlind
-		Conout("Conexão finalizada com sucesso : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
+	IF lIsBlind .AND. !lIsSAPJob
+		fMsgConOut("Conexão finalizada com sucesso : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
 		RpcClearEnv()
-	Endif	
-	
+	Endif
+
+	(cAliasQry)->(DBCloseArea())
 Return
 
-// chamada via job por arquivo .INI
-user function xCMVSA01(xParam1,xParam2,xParam3)
+/*/{Protheus.doc} fMsgConOut
+Exibe ou nao a mensagem no console, conforme configuração do MV CAOASAP01G
+@type function
+@version 1.00
+@author Luiz Alves Felizardo
+@since 23/04/2026
+@param cMsg, character, Mensagem a ser exibida no console
+/*/
+Static Function fMsgConOut(cMsg as Character)
+	If lMsgConOut
+		ConOut(cMsg)
+	EndIf
+Return
 
-U_CMVSAP01({{xParam1,xParam2,Val(xParam3)}})
+/*/{Protheus.doc} xCMVSA01
+chamada via job por arquivo .INI
+@type function
+@version 1.00 
+@author desconhecido
+@since 00/00/0000
+@param xParam1, character, Grupo de Empresa
+@param xParam2, character, Filial
+@param xParam3, character, Recno para Reprocessamento (0 para processar todos os registros pendentes e com erro dos últimos n dias, conforme configuração)
+/*/
+User Function xCMVSA01(xParam1 as character, xParam2 as character, xParam3 as character)
+
+	U_CMVSAP01({{xParam1,xParam2,Val(xParam3)}})
 
 Return()
+
+/*/{Protheus.doc} fCloseFun
+Fecha os alias e se necessario reseta conexao RPC
+@type function
+@type function
+@version 1.00 
+@author desconhecido
+@since 00/00/0000
+@param cAliasQry, character, Alias do cursor a ser fechado
+/*/
+Static Function fCloseFun(cAliasQry as character)
+
+	(cAliasQry)->(DBCloseArea())
+
+	If lIsBlind .AND. !lIsSapJob
+		RpcClearEnv()
+	EndIf
+Return
