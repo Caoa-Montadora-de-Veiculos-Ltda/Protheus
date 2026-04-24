@@ -1,35 +1,24 @@
 #Include "Protheus.ch"
 #Include "RestFul.ch"
-#include "topconn.ch"
+#Include "topconn.ch"
 #Include "tbiconn.ch"
-#include "fileio.ch"
-#define CRLF chr(13) + chr(10)
-	
+#Include "fileio.ch"
+
+#Define CRLF chr(13) + chr(10)
+
 /*/{Protheus.doc} ZWSR006
-Serviço de integração  para integração clientes, fornecedores e transportadoras com execauto
-@author 	   A.Carlos
-@since 		08/12/2021
-@version 	P12
-@param		
-@type class
-@client    
-@project 	
+   Serviço de integração  para integração clientes, fornecedores e transportadoras com execauto
+   @type  Static Function
+   @author A.Carlos
+   @since 08/12/2021
+   @version version
+   @param param_name, param_type, param_descr
+   @return return_var, return_type, return_description
+   @example
+   (examples)
+   @see (links_or_references)
 /*/
-
-/*WSRESTFUL ZWSR006 DESCRIPTION "Serviço para integração das Entidades (clientes/Fornecedores/Transportadoras)." FORMAT "application/json"
-   WSDATA ccNpJcpf      As String
-   WSDATA xTipo         AS String
-  	WSDATA SearchKey    	AS STRING	OPTIONAL
-	WSDATA Page		      AS INTEGER	OPTIONAL
-	WSDATA PageSize		AS INTEGER	OPTIONAL
-   WSDATA cSearchKey    AS STRING   OPTIONAL
-
-   WSMETHOD GET DESCRIPTION "Realiza a consulta Entidades, Informe o CNPJ." WSSYNTAX "/cCNPJ/Tipo"
-ENDWSRESTFUL
- 
-WSMETHOD GET WSRECEIVE ccNpJcpf, xTipo, cSearchKey, page, pageSize WSSERVICE ZWSR006
-*/
-USER FUNCTION ZWSR006(_xTipo  ,cCodigo ,cLoja   ,cCGCClifor)        //_xTipo C/F o código pode ser Cliente/Fornecedor
+User Function ZWSR006( _xTipo , cCodigo , cLoja , cCGCClifor)  //_xTipo C/F o código pode ser Cliente/Fornecedor
 
 Local cQuery         := ""
 Local cAlsQry        := GetNextAlias()
@@ -43,14 +32,17 @@ Default cCodigo      := ""
 Default cLoja        := ""
 Default cCGCClifor   := ""
 
-Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Inicio "+DtoC(date())+" "+Time())
+Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Inicio " + DtoC(date()) + " " + Time() )
 
 If _xTipo = 'C'
+
    //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
    If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
+
       AADD(_aEmpWis, "1002" )
       AADD(_aEmpWis, "1006" )
       AADD(_aEmpWis, "1008" )
+
    EndIf
 
    cQuery := "SELECT"															      + CRLF
@@ -196,10 +188,19 @@ ENDIF
 
 RETURN aResRg[1]
 
-
-//******************************************
+/*/{Protheus.doc} zPostRg
+   Realiza a ação POST na API
+   @type  Static Function
+   @author A.Carlos
+   @since 07/12/2021
+   @version version
+   @param param_name, param_type, param_descr
+   @return return_var, return_type, return_description
+   @example
+   (examples)
+   @see (links_or_references)
+/*/
 Static Function zPostRg(oJsEnt,_xTipo)
-//******************************************
 
 Local cUrl      := Alltrim(Getmv("CMV_WSR011"))  //"wmshomolog.rglog.com.br/" //
 Local cUsua     := Alltrim(Getmv("CMV_WSR009")) // Usuário
@@ -212,15 +213,16 @@ Local oJsRet    := JsonObject():New()
 Local cEntidade := ""
 Local nCont		 := 0
 
-Private _cErrPost:=""
+Private _cErrPost := ""
 
-IF _xTipo = 'C'
+IF _xTipo == 'C'
+
    cUrl := cUrl+cPathUrC
    cEntidade := "cliente"
-ENDIF
+
+EndIf
 
 oJsonEnv:=JsonObject():New()
-
 oJsonEnv["usuario"] := cUsua    // Usuário
 oJsonEnv["senha"]   := cSenha   // Senha encodada no Postman com o tipo Basic
 oJsonEnv[cEntidade] := oJsEnt
@@ -229,7 +231,7 @@ oJsonEnv[cEntidade] := oJsEnt
 //oRest:nTimeOut := 10
 _cErrPost:=oJsonEnv:toJson()
 
-While Valtype(cRes) = "U"
+While Valtype(cRes) == "U"
 
    nCont++
    cRes := HttpPost( cUrl, "", oJsonEnv:toJson(), 60, aheader, @cHeaderGet)
@@ -242,9 +244,9 @@ While Valtype(cRes) = "U"
 
 EndDo
 
-if Valtype(cRes) = "U"
+if Valtype(cRes) == "U"
 
-   Return {.f., "Não existe retorno do Host, excedido o numero de tentativas de conexão"}
+   Return { .F. , "Não existe retorno do Host, excedido o numero de tentativas de conexão" }
    
 EndIf
 
@@ -252,33 +254,43 @@ oJsRet:FromJSON(cRes)
 
 if oJsRet:hasProperty("status") = .F.
 
-   Return { .F., "Não retornou Status de Processamento:" + cRes}
+   Return { .F. , "Não retornou Status de Processamento:" + cRes }
 
 Endif
 
-if  oJsRet["status"] = 201 
+if oJsRet["status"] == 201 
 
-   Return { .T., "Ok, processado" + cRes}
+   Return { .T. , "Ok, processado" + cRes }
    
 EndIF
 
-if  oJsRet["status"] >= 500 .AND. oJsRet["status"] < 600 
+if oJsRet["status"] >= 500 .AND. oJsRet["status"] < 600 
 
-   Return { .F., "Erro interno do servidor RgLog" + cRes}
+   Return { .F. , "Erro interno do servidor RgLog" + cRes }
    
 EndIF
 
-if  oJsRet["status"] >= 400 .AND. oJsRet["status"] < 500 
+if oJsRet["status"] >= 400 .AND. oJsRet["status"] < 500 
 
-   Return { .F., "Erro no corpo" + cRes}
+   Return { .F. , "Erro no corpo" + cRes }
 
 EndIF
 
 Return 
 
-//******************************************
+/*/{Protheus.doc} NotificaFalha
+   Envia o Log de e-mail casa haja erro na execução
+   @type  Static Function
+   @author A.Carlos
+   @since 07/12/2021
+   @version version
+   @param param_name, param_type, param_descr
+   @return return_var, return_type, return_description
+   @example
+   (examples)
+   @see (links_or_references)
+/*/
 Static Function NotificaFalha(cMsgErr)  	// (cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,Rotina,	Observação	, cReplyTo	)Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WMS024")),  ";" )
-//******************************************
 
 Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WSR013")),  ";" )
 Local cMailDestino  := aMailDest[1]
@@ -293,18 +305,18 @@ Local cReplyTo	     := ""
 Local cRotina       := "I/A Entidade"
 Local cAmbiente	  := Alltrim(GetEnvServer()) // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
-    Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
+Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
-    cHtml := "<h2>"                                                                       
-    cHtml +=    "  Olá " + cMailCopia +                                              "<br/>" 
-    cHtml +=    "  Houve uma falha no envio dos arquivos de integração com a RG.      <br/>" 
-    cHtml +=    "  Data da execução: " + dtoc(date())  + " " + time() + "             <br/>" 
-    cHtml +=   "  Por favor, informe ao setor de T.I.                                 <br/>" 
-    cHtml +=    "  Detalhe do erro:                                                   <br/>" 
-    cHtml +=    "</h2>"                                                                                                                                   
-    cHtml +=    "" +  cMsgErr +                                                       "<br/>" 
-    cHtml +=    " <h5>Esse email foi gerado pela rotina " + FunName() + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
+cHtml := "<h2>"                                                                       
+cHtml +=    "  Olá " + cMailCopia +                                              "<br/>" 
+cHtml +=    "  Houve uma falha no envio dos arquivos de integração com a RG.      <br/>" 
+cHtml +=    "  Data da execução: " + dtoc(date())  + " " + time() + "             <br/>" 
+cHtml +=   "  Por favor, informe ao setor de T.I.                                 <br/>" 
+cHtml +=    "  Detalhe do erro:                                                   <br/>" 
+cHtml +=    "</h2>"                                                                                                                                   
+cHtml +=    "" +  cMsgErr +                                                       "<br/>" 
+cHtml +=    " <h5>Esse email foi gerado pela rotina " + FunName() + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
-    lRes := u_ZGENMAIL(cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,cRotina,	cObservacao	, cReplyTo	)
+lRes := u_ZGENMAIL(cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,cRotina,	cObservacao	, cReplyTo	)
     
-return
+Return
