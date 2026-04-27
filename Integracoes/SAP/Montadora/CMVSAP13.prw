@@ -3,9 +3,14 @@
 #include "tbiconn.ch"
 #include "xmlxfun.ch"
 
-/*
+/*/{Protheus.doc} CMVSAP13
 Integracao de Contas a Pagar com SAP ( GNRE sobre faturamento )
-*/
+@type function
+@version 1.00
+@author Indefinido
+@since 00/00/0000
+@param aParam, array, {cEmpresa, cFilial, nRecRep}
+/*/
 User Function CMVSAP13(aParam as array)
 	
 	Local oWsdl         := Nil
@@ -952,7 +957,7 @@ Exibe ou nao a mensagem no console, conforme configuração do MV CAOASAP01G
 /*/
 Static Function fMsgConOut(cMsg as Character)
 	If lMsgConOut
-		fMsgConOut(cMsg)
+		ConOut(cMsg)
 	EndIf
 Return
 
