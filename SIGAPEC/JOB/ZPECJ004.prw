@@ -99,12 +99,12 @@ Begin Sequence
 
     If !_lJob
 
-		FWMsgRun(,{|| U_ZWSR004(,_lJob) },,"Buscando produtos para integração, aguarde...")
+		FWMsgRun(,{|| U_ZWSR004( /*,_lJob*/ ) },,"Buscando produtos para integração, aguarde...")
 
 	Else
 
 		U_ZGenConOut("[" + Left(DtoC(Date()),5) + "][" + Left(Time(),5) + "][ ZPECJ004 ] Iniciado a integração de produtos para RG Log", "ZPECJ004")
-		U_ZWSR004(,_lJob)
+		U_ZWSR004( /*,_lJob*/ )
 
 	Endif
 

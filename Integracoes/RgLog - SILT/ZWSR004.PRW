@@ -19,7 +19,7 @@
     (examples)
     @see (links_or_references)
 /*/
-User Function ZWSR004(cCodProd,_lVisual)
+User Function ZWSR004( cCodProd /*,_lVisual*/ )
 
 Local cQrySB1       := ""
 Local _cAlsSB1 	    := GetNextAlias()   
@@ -32,7 +32,7 @@ Private _cEmpWis    := ""
 Private _cDepWis    := "RGLOG"
 
 Default cCodProd    := ""
-Default _lVisual    := .F.
+//Default _lVisual    := .F.
 
 Conout( "WSR004 - Integraçao de envio de produto para RGLOG - Inicio " + DtoC(date()) + " " + Time() )
 
