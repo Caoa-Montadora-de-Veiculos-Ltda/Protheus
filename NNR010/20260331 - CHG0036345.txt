@@ -1,0 +1,1 @@
+UPDATE  U_CXZLUY_PR.NNR010  SET D_E_L_E_T_ = '*' , R_E_C_D_E_L_ = 63 WHERE D_E_L_E_T_ = ' ' AND NNR_CODIGO = '902';

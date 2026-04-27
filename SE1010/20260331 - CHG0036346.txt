@@ -1,0 +1,1 @@
+UPDATE U_CXZLUY_PR.se1010 set E1_STATUS = 'A', E1_BAIXA = ' ', E1_MOVIMEN ' ', E1_SALDO = '3077.28' where R_E_C_N_O_ = 612600 ; 
