@@ -40,26 +40,26 @@ WSRESTFUL ZWSR015 DESCRIPTION "Integração Autoware XML - NF" FORMAT APPLICATION_
 	        WSSYNTAX "/ZWSR015"
 END WSRESTFUL 
 
-WSMETHOD POST                                                    WSSERVICE ZWSR015
-// WSMETHOD POST WSRECEIVE empresa, filial, token, cnpj, doc, serie WSSERVICE ZWSR015  // Retirado por erro de compilação - Cintia Araujo 02/04/2025 - INC0133368
+WSMETHOD POST WSSERVICE ZWSR015
 
-Local oJsonRet    := JsonObject():New()
-Local cJSON 	  := Self:GetContent()     // –> Pega a string do JSON
-Local oParseJSON  := Nil
-Local _cUsuario   := ""
-Local _cSenha     := ""
-Local _cAntEmp    := cEmpAnt
-Local _cAntFil    := cFilAnt
-Local _cFilFRocha := AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001"))
+    Local   oJsonRet    := JsonObject():New()
+    Local   cJSON 	   := Self:GetContent()     // –> Pega a string do JSON
+    Local   oParseJSON  := Nil
+    Local   _cUsuario   := ""
+    Local   _cSenha     := ""
+    Local   _cAntEmp    := cEmpAnt
+    Local   _cAntFil    := cFilAnt
+    Local   _cFilFRocha := AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001"))
 
+    Private aAuto	    := {}
+    Private _aRet	    := {}
+    Private _cDoc       := ""
+    Private _cSerie     := ""
+    Private _cCNPJ      := ""
+    Private _cToken     := ""
+    Private cXmlNf      := ""
 
-Private aAuto	  := {}
-Private _aRet	  := {}
-Private _cDoc     := ""
-Private _cSerie   := ""
-Private _cCNPJ    := ""
-Private _cToken   := ""
-Private cXmlNf    := ""
+    Public  cMsgTSS     := ""
     
     Conout("ZWSR015 - integracao XML de NF Autoware POST - Inicio "+DtoC(date())+" "+Time())
     ::SetContentType('application/json')
@@ -76,8 +76,11 @@ Private cXmlNf    := ""
 	If cEmpAnt <> AllTrim(oParseJSON:cdEmpresa) .or. cFilAnt <> AllTrim(oParseJSON:cdFilial)
     	RpcClearEnv() 
     	RPCSetType(3) 
-        //RpcSetEnv(_cEmpresa, cxFilial,,,,GetEnvServer(),{ })
-    	RpcSetEnv(AllTrim(oParseJSON:cdEmpresa),AllTrim(oParseJSON:cdFilial),,,,GetEnvServer(),{ })
+    	If !RpcSetEnv(AllTrim(oParseJSON:cdEmpresa),AllTrim(oParseJSON:cdFilial),,,,GetEnvServer(),{ })
+            cErro := "Nao foi possivel abrir a empresa e filial, por favor, verifique!"
+            SetRestFault(400, cErro)
+            Return .T.
+        EndIf
 	EndIf
 
     _cDoc     := oParseJSON:cdDocumento
@@ -122,7 +125,6 @@ Private cXmlNf    := ""
         Break
  	EndIf
 
-    //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Franco da Rocha | Caoa
     If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA  GAP474      
         If _cCNPJ <> '03471344000509' //CNPJ Caoa | Franco da Rocha
             oJsonRet['errorCode']	:= 400
@@ -130,21 +132,11 @@ Private cXmlNf    := ""
             ::SetResponse( oJsonRet:ToJson() )
             Break
  	    EndIf
-    /*    
-    ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //Empresa Franco da Rocha | HMB Hyundai
-        If _cCNPJ <> '10394422000657' //CNPJ HMB | Franco da Rocha
-            oJsonRet['errorCode']	:= 400
-            oJsonRet['errors']		:= 'CNPJ Nao pertencente a HMB | Franco da Rocha !'
-            ::SetResponse( oJsonRet:ToJson() )
-            Break
- 	    EndIf
-    */    
     EndIf
 
     _aRet := ValidOJson(cJson, _cDoc, _cSerie)     
 
     IF !Empty(cXmlNf)
-
         oJsonRet['xml']	:= cXmlNf
         oJsonRet['errorCode']	:= 200
         oJsonRet['Message'] 	:= "XML de NF recebida com sucesso!"
@@ -152,22 +144,9 @@ Private cXmlNf    := ""
         ::SetResponse( oJsonRet:ToJson() )
     Else
         oJsonRet['errorCode']	:= 400
-        oJsonRet['errors']		:= 'Não foi possivel gerar o  XML !'
+        oJsonRet['errors']		:= 'Nao foi possivel gerar o  XML !' + cMsgTSS
         ::SetResponse( oJsonRet:ToJson() )
     EndIF
-
-	//Erro no programa
-  	/*If Len(_aRet) == 0 
-		//SetRestFault(999,"Problemas em relação ao retorno Rest, verificar com administrador !")
-      
-        oJsonRet := JsonObject():new()
-        oJsonRet['errorCode']      := 999
-        oJsonRet['errorMessage']   := "Problemas em relação ao retorno Rest, verificar com administrador !"
-
-        ::SetResponse( oJsonRet:ToJson() )
-            
-        Break
-	EndIf*/
 
     Conout("ZWSR015 - Integracao XML de NF Autoware POST - Final "+DtoC(date())+" "+Time())
 
@@ -197,30 +176,15 @@ Local qryNF   := ' '
 
     qryNF := GetNextAlias()
 
-    //While ( Select(qryNF) <> 0 )
-    //    dbSelectArea(qryNF)
-    //    (qryNF)->(dbCloseArea())
-    //    qryNF := GetNextAlias()
-    //EndDo
+	_cQuery := " SELECT F2_FILIAL, F2_EMISSAO, F2_DOC, F2_SERIE, F2.R_E_C_N_O_ RECF2 "          + CRLF
+	_cQuery += " FROM "+ RetSQLname("SF2") +" F2 "                                              + CRLF    
+	_cQuery += "    WHERE F2.F2_DOC      = '" + _cDoc + "'  "                                   + CRLF
+    _cQuery += "    AND F2.F2_SERIE    = '" + _cSerie + "'  "                                   + CRLF
+	_cQuery += "    AND F2_CHVNFE      <> ' ' "                                                 + CRLF
+	_cQuery += "    AND F2_FIMP        = 'S' "                                                  + CRLF
+ 	_cQuery += "    AND F2.D_E_L_E_T_ = ' ' "                                                   + CRLF 
+	_cQuery += " ORDER BY F2.F2_EMISSAO DESC "                                                  + CRLF
 
-	_cQuery := "SELECT F2.*, F2.R_E_C_N_O_ RECF2, VS1_FILIAL, VS1_NUMNFI, VS1_SERNFI, VS1_CLIFAT, VS1_LOJA, VS1_XTPPED, VS1_NUMPED,A1_CGC" + CRLF
-	_cQuery += "FROM "+ RetSQLname("SF2") +" F2," + RetSQLname("VS1") +" VS1 " + CRLF    
-	_cQuery += "INNER JOIN "+ RetSQLname("SA1") +" A1 "
-    _cQuery += " ON VS1.VS1_CLIFAT  = A1.A1_COD "
-    _cQuery += " AND VS1.VS1_LOJA   = A1.A1_LOJA"
-    _cQuery += " AND A1.D_E_L_E_T_  =   ' '     "
-	_cQuery += "WHERE VS1.D_E_L_E_T_  = ' '     "                  + CRLF
-    _cQuery += "   AND VS1.VS1_FILIAL = '" + xfilial("VS1") + "'"  + CRLF
-	_cQuery += "   AND VS1.VS1_NUMNFI = '" + _cDoc          + "'"  + CRLF
-	_cQuery += "   AND VS1.VS1_SERNFI = '" + _cSerie        + "'"  + CRLF
-	_cQuery += "   AND F2.F2_CLIENTE  = VS1.VS1_CLIFAT   "         + CRLF
-	_cQuery += "   AND F2.F2_LOJA     = VS1.VS1_LOJA     "         + CRLF
-    _cQuery += "   AND F2.F2_DOC      = VS1.VS1_NUMNFI   "         + CRLF
-    _cQuery += "   AND F2.F2_SERIE    = VS1.VS1_SERNFI   "         + CRLF
-	_cQuery += "   AND F2_CHVNFE      <> ' '       "               + CRLF
-	_cQuery += "   AND F2_FIMP        = 'S'        "               + CRLF
- 	_cQuery += "   AND F2.D_E_L_E_T_ = ' '         "               + CRLF 
-	_cQuery += "  ORDER BY F2.F2_EMISSAO desc      "               + CRLF
 	_cQuery := ChangeQuery(_cQuery)
 	dbUseArea(.T.,"TOPCONN",TcGenQry(,,_cQuery),qryNF,.T.,.T.)
      
@@ -242,16 +206,14 @@ Local qryNF   := ' '
         IF (qryNF)->F2_EMISSAO <= '20241129'  // UsaColaboracao("1" )
 
 			cXmlNf:= XML_COL( (qryNF)->RECF2 )
+
 		EndIf
 
 		If Empty(cXmlNf)
-            //cXmlNf:= fConsXml((qryNF)->F2_DOC, (qryNF)->F2_SERIE, (qryNF)->F2_EMISSAO, (qryNF)->A1_CGC)
-            cXmlNf:= U_ZCONSXML((qryNF)->F2_DOC, (qryNF)->F2_SERIE)
+            cXmlNf := U_ZCONSXML((qryNF)->F2_DOC, (qryNF)->F2_SERIE)
 		EndIF
 
-        //U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim((qryNF)->F2_DOC+(qryNF)->F2_SERIE) ,'0',cSoap ,(qryNF)->RECF2)
         (qryNF)->(dbSkip())
-
 	EndDo
 
     If Select(qryNF) <> 0
