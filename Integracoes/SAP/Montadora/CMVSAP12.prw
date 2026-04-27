@@ -1569,13 +1569,20 @@ Static Function TagAccWT(lContinua,aSimple,oWsdl,nNumAux,cAliasNF,nZ,cImp,nBaseI
 
 Return()
 
-
-/*
+/*/{Protheus.doc} xDtSap
 Tratar data de AAAAMMDD para AAAA-MM-DD
-*/
-Static Function xDtSap(cData)
+@type function
+@version 1.00
+@author Indefinido
+@since 00/00/0000
+@param cData, character, Data no formato AAAAMMDD
+@return character, Data no formato AAAA-MM-DD
+/*/
+Static Function xDtSap(cData as character) as character
+	
 	cRet := SubStr(cData,1,4) + "-" + SubStr(cData,5,2) + "-" + SubStr(cData,7,2)
-return cRet
+
+Return cRet
 
 /*
 Encontra o CGC da Filial
@@ -1607,27 +1614,11 @@ Static Function xEncCGC(cxFil)
 
 return cRet
 
-
-// chamada via job por arquivo .INI
-user function xCMVSA12(xParam1,xParam2,xParam3)
-
-U_CMVSAP12({{xParam1,xParam2,Val(xParam3)}})
-
-Return()
-
-
-/*-------------------------------------------------------------------------------------
+/*/
 {Protheus.doc} NumAtribVeil 
 Rdmake 	responsavel pela inclusao/visualizacao de historicos
-@class    	Nao Informado
-@from       Nao Informado
 @param      nRecSF2=Reg SF2,cTipo =0-Pedido/1-Condicao
-@attrib    	Nao Informado
-@protected  Nao Informado
 @author     Glesele 
-@single		Nao Informado
-@version    Nao Informado
-@since      Nao Informado  
 @return    	cRet
 @sample     Nao Informado
 @obs        Chamado pelo Ponto de Entrada MT120OK,MT11TOK e via menu
@@ -1637,63 +1628,123 @@ Rdmake 	responsavel pela inclusao/visualizacao de historicos
 			VRK = Itens Ped. Venda Veic. Montad.
 			VV0 = Saidas de Veiculos            
 @history  	Alterado DAC-Denilso 01/06/2020 Chamado CAOA 406846 - Ajustado retorno quando nao localizar Pedido  
---------------------------------------------------------------------------------------*/
+/*/
 Static Function NumAtribVei(nRecSF2,cTipo)
-Local aArea 		:= {GetArea()}
-Local cRet 			:= ""
-Local cNextAlias 	:= GetNextAlias()
-Local cFilSF2 		:= xFilial("SF2")
-Local cNextAlia1 	:= GetNextAlias()
 
-BeginSql Alias cNextAlias
-	SELECT VRK_PEDIDO
-	FROM %Table:VRK% VRK, %Table:VV0% VV0, %Table:SF2% SF2
-	WHERE
-		VRK.%NotDel%
-		AND VV0.%NotDel%
-		AND SF2.%NotDel%
-		AND F2_FILIAL = %Exp:cFilSF2%
-		AND F2_FILIAL = VRK_FILIAL
-		AND F2_FILIAL = VV0_FILIAL
-		AND F2_DOC = VV0_NUMNFI
-		AND VV0_NUMTRA = VRK_NUMTRA
-		AND SF2.R_E_C_N_O_ = %Exp:nRecSF2%
-EndSql
+	Local aArea 		:= {GetArea()}
+	Local cRet 			:= ""
+	Local cNextAlias 	:= GetNextAlias()
+	Local cFilSF2 		:= xFilial("SF2")
+	Local cNextAlia1 	:= GetNextAlias()
 
-IF VRJ->(dbSeek(cFilSF2+(cNextAlias)->VRK_PEDIDO))
-  	IF VRJ->VRJ_TIPVEN <> '01'
-	  	If cTipo == "0"
-			cRet := (cNextAlias)->VRK_PEDIDO
-		Endif	
-	Else	      
-		BeginSql Alias cNextAlia1
-			SELECT VV0_NUMTRA
-			FROM %Table:VV0% VV0, %Table:SF2% SF2
-			WHERE
-				VV0.%NotDel%
+	BeginSql Alias cNextAlias
+		SELECT 
+			VRK.VRK_PEDIDO
+		FROM 
+			%Table:VRK% VRK
+			INNER JOIN %Table:SF2% SF2
+				ON  SF2.F2_FILIAL = VRK.VRK_FILIAL
 				AND SF2.%NotDel%
-				AND F2_FILIAL = %Exp:cFilSF2%
-				AND F2_FILIAL = VV0_FILIAL
-				AND F2_DOC = VV0_NUMNFI
-				AND SF2.R_E_C_N_O_ = %Exp:nRecSF2%
-		EndSql
-		
-		While (cNextAlia1)->(!Eof())
-			//cRet := (cNextAlia1)->VRK_PEDIDO
+			INNER JOIN %Table:VV0% VV0
+				ON  VV0.VV0_FILIAL = SF2.F2_FILIAL
+				AND VV0.VV0_NUMTRA = VRK.VRK_NUMTRA
+				AND VV0.VV0_NUMNFI = SF2.F2_DOC
+				AND VV0.%NotDel%
+		WHERE
+				VRK.%NotDel%
+			AND SF2.F2_FILIAL  = %Exp:cFilSF2%
+			AND SF2.R_E_C_N_O_ = %Exp:nRecSF2%
+	EndSql
+
+	IF VRJ->(MsSeek(cFilSF2+(cNextAlias)->VRK_PEDIDO))
+		IF VRJ->VRJ_TIPVEN <> '01'
 			If cTipo == "0"
-				cRet := (cNextAlia1)->VV0_NUMTRA
+				cRet := (cNextAlias)->VRK_PEDIDO
 			Endif	
-			Exit
-		EndDo
-		(cNextAlia1)->(DbClosearea())
+		Else	      
+			BeginSql Alias cNextAlia1
+				SELECT 
+					VV0.VV0_NUMTRA
+				FROM 
+					%Table:VV0% VV0
+					INNER JOIN %Table:SF2% SF2
+						AND SF2.F2_FILIAL = VV0.VV0_FILIAL
+						AND SF2.F2_DOC    = VV0.VV0_NUMNFI
+						AND SF2.%NotDel%
+				WHERE
+					    VV0.%NotDel%
+					AND SF2.F2_FILIAL  = %Exp:cFilSF2%
+					AND SF2.R_E_C_N_O_ = %Exp:nRecSF2%
+			EndSql
+			
+			While (cNextAlia1)->(!Eof())
+				If cTipo == "0"
+					cRet := (cNextAlia1)->VV0_NUMTRA
+				Endif	
+				Exit
+			EndDo
+			(cNextAlia1)->(DbClosearea())
+		EndIF
+		If cTipo == "1"
+			cRet := VRJ->VRJ_FORPAG
+		Endif	
 	EndIF
-	If cTipo == "1"
-		cRet := VRJ->VRJ_FORPAG
-	Endif	
-EndIF
 
-(cNextAlias)->(DbClosearea())
+	(cNextAlias)->(DbClosearea())
 
-aEval(aArea,{ |x| RestArea(x)})
-
+	aEval(aArea,{ |x| RestArea(x)})
 Return(cRet)
+
+/*/{Protheus.doc} xCMVSA12
+chamada via job por arquivo .INI
+@type function
+@version 1.00
+@author Indefinido
+@since 00/00/0000
+@param xParam1, character, Grupo de Empresa
+@param xParam2, character, Filial
+@param xParam3, character, Recno do registro a ser processado
+/*/
+User Function xCMVSA12(xParam1 as character, xParam2 as character, xParam3 as character)
+
+	Default xParam1 := '01'
+	Default xParam2 := '2010022001'
+	Default xParam3 := '1023159'
+
+	U_CMVSAP12({{xParam1,xParam2,Val(xParam3)}})
+
+Return()
+
+/*/{Protheus.doc} fMsgConOut
+Exibe ou nao a mensagem no console, conforme configuração do MV CAOASAP01G
+@type function
+@version 1.00
+@author Luiz Alves Felizardo
+@since 23/04/2026
+@param cMsg, character, Mensagem a ser exibida no console
+/*/
+Static Function fMsgConOut(cMsg as Character)
+	If lMsgConOut
+		fMsgConOut(cMsg)
+	EndIf
+Return
+
+/*/{Protheus.doc} fCloseFun
+Fecha os alias e se necessario reseta conexao RPC
+@type function
+@type function
+@version 1.00 
+@author desconhecido
+@since 00/00/0000
+@param cAliasQry, character, Alias do cursor a ser fechado
+/*/
+Static Function fCloseFun(cAliasQry as character)
+
+	If Select(cAliasQry) > 0
+		(cAliasQry)->(DBCloseArea())
+	EndIf
+	
+	If lIsBlind .AND. !lIsSapJob
+		RpcClearEnv()
+	EndIf
+Return

@@ -947,7 +947,6 @@ User Function CMVSAP03( aParam )
 							nOccurs := 0
 						Endif
 					ElseIf aComplex[2] == "AccountWT"
-						//nOccurs := len( aAccountWT )
 						If aComplex[5] == "ContasAPagar"+cRequest+"#1.documentos#1"
 							nOccurs := len( aAccountWT )
 						Else
@@ -1393,7 +1392,9 @@ Fecha os alias e se necessario reseta conexao RPC
 /*/
 Static Function fCloseFun(cAliasQry as character)
 
-	(cAliasQry)->(DBCloseArea())
+	If Select(cAliasQry) > 0
+		(cAliasQry)->(DBCloseArea())
+	EndIf
 
 	If lIsBlind .AND. !lIsSapJob
 		RpcClearEnv()

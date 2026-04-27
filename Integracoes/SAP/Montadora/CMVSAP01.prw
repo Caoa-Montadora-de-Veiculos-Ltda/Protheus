@@ -515,7 +515,9 @@ Fecha os alias e se necessario reseta conexao RPC
 /*/
 Static Function fCloseFun(cAliasQry as character)
 
-	(cAliasQry)->(DBCloseArea())
+	If Select(cAliasQry) > 0
+		(cAliasQry)->(DBCloseArea())
+	EndIf
 
 	If lIsBlind .AND. !lIsSapJob
 		RpcClearEnv()
