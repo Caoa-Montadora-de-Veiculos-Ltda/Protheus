@@ -278,10 +278,10 @@ Begin Sequence
 			AND SED.ED_CODIGO 	= %Exp:_cCodNatFin%
 	EndSql
 	//validacao verificando se foi enviado json
-	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGSED == 0 .And. _nOpc <> 3
+	If (_cAliasPesq)->(Eof()) .And. (_cAliasPesq)->NREGSED == 0 .And. _nOpc <> 3
 		 U_ZRETMsgJson("tpopcadnatfin","Tipo operacao invalida para natureza financeira, registro nao localizado")
 		Break
-	ElseIf _nOpc == 3 
+	ElseIf (_cAliasPesq)->(!Eof()) .And. _nOpc == 3 
 		 U_ZRETMsgJson("tpopcadnatfin","Tipo operacao inclusao invalida para natureza financeira, registro ja existente")
 		Break
 	Endif
@@ -415,34 +415,36 @@ Verifica campos alterados no REST caso seja alteracao
 @param 		
 @type function
 /*/
-Static Function ZRESTSEDArr(_aCampos,  _oJson,  _aSEDMod )
+Static Function ZRESTSEDArr(_aStruct,  _oJson,  _aSEDMod )
 Local _lRet 		:= .T.						As Logical
 Local _nPos		                              	As Numeric
 Local _cTipo									As Character
 Local _cCampo									As Character
 Local _aTamSx3									As Array	
+Local _aGrava									As Array
 Local _xConteudo	                            As Variant
 
 Begin Sequence 
-	For _nPos := 1 To Len(_aCampos)
+	_aGrava := {}
+	For _nPos := 1 To Len(_aStruct)
 		//Quaando for assim estes campos serõ somente para controles
 		_cTipo := ""
-		If _aCampos[_nPos,3] == "0"
+		If _aStruct[_nPos,3] == "0"
 			Loop
 		//Nese caso o ddo estara no json	
-		ElseIf _aCampos[_nPos,3] == "1"
+		ElseIf _aStruct[_nPos,3] == "1"
 			//caso nã0 exista
 			//If !_oJson:HasProperty(_cCampo)
 			//	Loop
 			//Endif
-			_cCampo := _aCampos[_nPos,1]
+			_cCampo := _aStruct[_nPos,1]
 			_xConteudo := _oJson:GetJsonText(_cCampo)  //Substr para retirar o prefixo do campo no model SA1 que ? A1_ e pegar o nome do campo no json
-			_aTamSx3 := TamSX3(_aCampos[_nPos,2])
+			_aTamSx3 := TamSX3(_aStruct[_nPos,2])
 			If Len(_aTamSx3) >= 3
 				_cTipo := _aTamSx3[3]
 			Endif
-		ElseIf _aCampos[_nPos,3] == "2"
-			_xConteudo := _aCampos[_nPos,1]
+		ElseIf _aStruct[_nPos,3] == "2"
+			_xConteudo := _aStruct[_nPos,1]
 		Endif
 
 		//Retiro os espacos quando caracter e acentos
@@ -462,8 +464,14 @@ Begin Sequence
 				_xConteudo := .F.
 			Endif 
 		Endif 	 
-		Aadd( _aSEDMod, {_aCampos[_nPos,2]	, _xConteudo	, Nil } )         
+		Aadd( _aGrava, {_aStruct[_nPos,2]	, _xConteudo	, Nil, _aStruct[_nPos,4]} )         
 	Next 
+	//organizo 
+	_aGrava := aSort(_aGrava,,,{|x,y| x[4] < y[4]})
+	For _nPos := 1 To Len(_aGrava)
+		Aadd(_aSEDMod, {_aGrava[_nPos,1], _aGrava[_nPos,2], _aGrava[_nPos,3]})
+	Next
+
 End Sequence
 
 Return _lRet
@@ -555,7 +563,7 @@ Return _aRet
 
 
 
-/*/{Protheus.doc} ZRESTSEDMsg
+/*/{Protheus.doc} ZRESTSEDStru
 //Carrega Numero do Erro para retorno
 @author 	DAC - Denilso
 @since 		12/11/2021
@@ -564,45 +572,80 @@ Return _aRet
 @type function
 /*/
 Static Function ZRESTSEDStru()
-Local _aStruct 	As 										Array
+Local _aStruct 										As Array
+Local _nPos											As Numeric
+
+	//oRGANIZER POR DICIONARIO
+	SX3->(DbSetOrder(2))  //CAMPO
 	_aStruct:= {}
 	//					Tag Json				CAMPO			//Tipo 0 - Não Implementar para execauto 1 - Campo do Json execauto; 2 - Funcionalidade; execauto 
-	AAdd(_aStruct, { 	FWXFilial("SED")    , "ED_FILIAL"  ,	"2"	  })
-	AAdd(_aStruct, { 	"ccodnatfin"		, "ED_CODIGO"  ,	"1"	  })
-	AAdd(_aStruct, { 	"cdescnatfin"		, "ED_DESCRIC" ,	"1"	  })
-	AAdd(_aStruct, { 	"ctiponatfin"		, "ED_TIPO"    ,	"1"	  })
-	AAdd(_aStruct, { 	"cpainatfin"		, "ED_PAI"     ,	"1"	  })
-	AAdd(_aStruct, { 	"ccondnatfin"		, "ED_COND"    ,	"1"	  })
-	AAdd(_aStruct, { 	"cmovbconatfin"		, "ED_MOVBCO"  ,	"1"	  })
-	AAdd(_aStruct, { 	"caluguelnatfin"	, "ED_ALUGUEL" ,	"1"	  })
-	AAdd(_aStruct, { 	"ccalcirfnatfin"	, "ED_CALCIRF" ,	"1"	  })
-	AAdd(_aStruct, { 	"ccalcissnatfin"	, "ED_CALCISS" ,	"1"	  })
-	AAdd(_aStruct, { 	"nperirfnatfin"		, "ED_PERCIRF" ,	"1"	  })
-	AAdd(_aStruct, { 	"ccalcinsnatfin"	, "ED_CALCINS" ,	"1"	  })
-	AAdd(_aStruct, { 	"nperinsnatfin"		, "ED_PERCINS" ,	"1"	  })
-	AAdd(_aStruct, { 	"ccalccslnatfin"	, "ED_CALCCSL" ,	"1"	  })
-	AAdd(_aStruct, { 	"ccalccofnatfin"	, "ED_CALCCOF" ,	"1"	  })
-	AAdd(_aStruct, { 	"ccalcpisnatfin"	, "ED_CALCPIS" ,	"1"	  })
-	AAdd(_aStruct, { 	"npercslnatfin"		, "ED_PERCCSL" ,	"1"	  })
-	AAdd(_aStruct, { 	"npercofnatfin"		, "ED_PERCCOF" ,	"1"	  })
-	AAdd(_aStruct, { 	"nperpisnatfin"		, "ED_PERCPIS" ,	"1"	  })
-	AAdd(_aStruct, { 	"cdedpisnatfin"		, "ED_DEDPIS"  ,	"1"	  })
-	AAdd(_aStruct, { 	"cdedcofnatfin"		, "ED_DEDCOF"  ,	"1"	  })
-	AAdd(_aStruct, { 	"nbaseinsnatfin"	, "ED_BASEINS" ,	"1"	  })
-	AAdd(_aStruct, { 	"cdeduzinsnatfin"	, "ED_DEDINSS" ,	"1"	  })
-	AAdd(_aStruct, { 	"nbaseirfnatfin"	, "ED_BASEIRF" ,	"1"	  })
-	AAdd(_aStruct, { 	"nbasecofnatfin"	, "ED_BASECOF" ,	"1"	  })
-	AAdd(_aStruct, { 	"nbasepisnatfin"	, "ED_BASEPIS" ,	"1"	  })
-	AAdd(_aStruct, { 	"ccstcofnatfin"		, "ED_CSTCOF"  ,	"1"	  })
-	AAdd(_aStruct, { 	"cstpisnatfin"		, "ED_CSTPIS"  ,	"1"	  })
-	AAdd(_aStruct, { 	"ctpregnatfin"		, "ED_TPREG"   ,	"1"	  })
-	AAdd(_aStruct, { 	"crecirfnatfin"		, "ED_RECIRRF" ,	"1"	  })
-	AAdd(_aStruct, { 	"ccodretnatfin"		, "ED_CODRET"  ,	"1"	  })
-	AAdd(_aStruct, { 	"ccdrecslnatfin"	, "ED_CDRECSL" ,	"1"	  })
-	AAdd(_aStruct, { 	"ctiponatfin"		, "ED_XTIPO"   ,	"1"	  })
-	AAdd(_aStruct, { 	"cmsblqnatfin"		, "ED_MSBLQL"  ,	"1"	  })
-	AAdd(_aStruct, { 	"tpopcadnatfin"		,   			,	"0"	  })	
+	AAdd(_aStruct, { 	FWXFilial("SED")    , "ED_FILIAL"  ,	"2"	  , "" })
+	AAdd(_aStruct, { 	"ccodnatfin"		, "ED_CODIGO"  ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"cdescnatfin"		, "ED_DESCRIC" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"ctiponatfin"		, "ED_TIPO"    ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"cpainatfin"		, "ED_PAI"     ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"ccondnatfin"		, "ED_COND"    ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"cmovbconatfin"		, "ED_MOVBCO"  ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"caluguelnatfin"	, "ED_ALUGUEL" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"ccalcirfnatfin"	, "ED_CALCIRF" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"ccalcissnatfin"	, "ED_CALCISS" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"nperirfnatfin"		, "ED_PERCIRF" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"ccalcinsnatfin"	, "ED_CALCINS" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"nperinsnatfin"		, "ED_PERCINS" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"ccalccslnatfin"	, "ED_CALCCSL" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"ccalccofnatfin"	, "ED_CALCCOF" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"ccalcpisnatfin"	, "ED_CALCPIS" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"npercslnatfin"		, "ED_PERCCSL" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"npercofnatfin"		, "ED_PERCCOF" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"nperpisnatfin"		, "ED_PERCPIS" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"cdedpisnatfin"		, "ED_DEDPIS"  ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"cdedcofnatfin"		, "ED_DEDCOF"  ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"nbaseinsnatfin"	, "ED_BASEINS" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"cdeduzinsnatfin"	, "ED_DEDINSS" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"nbaseirfnatfin"	, "ED_BASEIRF" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"nbasecofnatfin"	, "ED_BASECOF" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"nbasepisnatfin"	, "ED_BASEPIS" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"ccstcofnatfin"		, "ED_CSTCOF"  ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"cstpisnatfin"		, "ED_CSTPIS"  ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"ctpregnatfin"		, "ED_TPREG"   ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"crecirfnatfin"		, "ED_RECIRRF" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"ccodretnatfin"		, "ED_CODRET"  ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"ccdrecslnatfin"	, "ED_CDRECSL" ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"ctiponatfin"		, "ED_XTIPO"   ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"cmsblqnatfin"		, "ED_MSBLQL"  ,	"1"	  , "" })
+	AAdd(_aStruct, { 	"tpopcadnatfin"		,   			,	"0"	  , "" })	
+	//preencher a ordem
+	For _nPos := 1 To Len(_aStruct)
+		_aStruct[_nPos,4] := ZRESTSEDOrd(_aStruct, _nPos)
+	Next _nPos
+
 Return _aStruct
+
+
+/*/{Protheus.doc} ZRESTSEDOrd
+//retorna a posição no dicionario caso esteja cadastrado SX3, sempre pegando o ultimo registro e ou parametro informado
+@author 	DAC - Denilso
+@since 		12/11/2021
+@version 	undefined
+@param 		
+@type function
+/*/
+Static Function ZRESTSEDOrd( _aStruct, _nPos )
+Local _cOrd 									As Character
+
+Default _aStruct 	:= {}
+Default _nPos 		:= Len(_aStruct)
+
+Begin Sequence	
+	_cOrd := 'ZZ'
+	If _nPos == 0 .Or. _aStruct[_nPos,3] == "0"
+		Break
+	Endif
+	If SX3->(DbSeek(_aStruct[_nPos,2])) 
+		_cOrd := SX3->X3_ORDEM
+	Endif 	
+End Sequence
+Return _cOrd
 
 
 

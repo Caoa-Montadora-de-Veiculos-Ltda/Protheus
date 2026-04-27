@@ -59,7 +59,7 @@ Begin Sequence
  	U_ZGenConOut( _cMsg, "ZWSR028_POST")
 
     ::SetContentType('application/json')
-	_nOpc 			:= 3  // Inclusão
+	_nOpc 			:= 4  // Alteracao
 	_aRet			:= {}
 	_cResp			:= Self:GetHeader("Responsavel", .F.)
 	_cEmpFil 		:= Self:GetHeader("tenantid", .F.)
@@ -127,7 +127,7 @@ Begin Sequence
     U_ZGenConOut( _cMsg, "ZWSR028_PUT")
     ::SetContentType('application/json')
 	
-	_nOpc 			:= 4  // Alteração
+	_nOpc 			:= 3  // inclusao
 	_aRet			:= {}
 	_cResp			:= Self:GetHeader("Responsavel", .F.)
 	_cEmpFil 		:= Self:GetHeader("tenantid", .F.)
