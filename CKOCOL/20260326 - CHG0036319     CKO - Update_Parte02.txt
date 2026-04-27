@@ -1,0 +1,16 @@
+UPDATE U_CXZLUY_PR.CKOCOL CKO SET CKO.CKO_FLAG = '1'
+       WHERE CKO.R_E_C_N_O_ IN(
+        SELECT REC FROM (
+            SELECT DISTINCT CKO.R_E_C_N_O_ REC, RANK () OVER ( ORDER BY CKO.R_E_C_N_O_ ) LINHA 
+            FROM U_CXZLUY_PR.CKOCOL CKO
+                INNER JOIN U_CXZLUY_PR.SDS010 SDS
+                    ON SDS.DS_ARQUIVO = CKO.CKO_ARQUIV
+                    AND SDS.D_E_L_E_T_ = ' '
+            WHERE CKO.CKO_FLAG = '0'
+                AND CKO.CKO_CODEDI = '319'
+                AND CKO.D_E_L_E_T_ = ' '
+                ORDER BY 1
+        ) WHERE LINHA <= 10000
+    );
+	
+COMMIT;
