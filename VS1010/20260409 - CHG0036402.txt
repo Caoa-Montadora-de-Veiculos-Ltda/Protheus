@@ -1,0 +1,2 @@
+update u_cxzluy_pr.vs1010 set vs1_stares = '1', VS1_NUMNFI = ' ' ,
+VS1_SERNFI = ' ' , vs1_status = 'F', VS1_MENNOT = ' ' , where d_e_l_e_t_ in ' ' and R_E_C_N_O_ = ('376763','366633');
