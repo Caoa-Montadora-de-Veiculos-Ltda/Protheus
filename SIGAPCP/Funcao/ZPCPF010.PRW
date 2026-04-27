@@ -1,7 +1,6 @@
 #INCLUDE "PROTHEUS.CH"
 #INCLUDE "FWMBROWSE.CH"
 #INCLUDE "FWMVCDEF.CH"
-
 #include "Totvs.ch"
 #include "Topconn.ch"
 #Include "Rwmake.ch"
@@ -79,14 +78,18 @@ Local _aRotina 	:= {}
 Local _lZPCPF010PRC    	:= SuperGetMV( "CMV_PCP006"  ,,.T.)  //parametro para habilitar/desabilitar funcionalidade ZPCPF010
 
 Begin Sequence	
-		ADD OPTION _aRotina TITLE "Visualizar"	ACTION "U_Z1PCPF010VI()"  OPERATION 2 ACCESS 0
+	ADD OPTION _aRotina TITLE "Visualizar"	ACTION "U_Z1PCPF010VI()"  OPERATION 2 ACCESS 0
 	If _lZPCPF010PRC
-		ADD OPTION _aRotina TITLE "Processar"	ACTION "U_ZPCPJ002()"	  OPERATION 8 ACCESS 0
-		ADD OPTION _aRotina TITLE "Excluir"		ACTION "U_Z2PCPF010DE()"  OPERATION 1 ACCESS 0
+		ADD OPTION _aRotina TITLE "Processar"	        ACTION "U_ZPCPJ002()"	 	OPERATION 8 ACCESS 0
+		ADD OPTION _aRotina TITLE "Verifica Empr.Pend"	ACTION "U_ZPCPM010()"   	OPERATION 8 ACCESS 0
+		ADD OPTION _aRotina TITLE "Paga Emprestimo"  	ACTION "U_ZPCPPAG010()"     OPERATION 8 ACCESS 0
+		//ADD OPTION _aRotina TITLE "Verificar Custo"  	ACTION "U_ZPCPCUS010()"     OPERATION 8 ACCESS 0
+		ADD OPTION _aRotina TITLE "Excluir"		        ACTION "U_Z2PCPF010DE()" 	OPERATION 1 ACCESS 0
 	Endif
 	ADD OPTION _aRotina TITLE "Pesquisar"  		ACTION 'PesqBrw' 		  OPERATION 1 ACCESS 0
 End Sequence
 Return _aRotina
+
 
 
 //-------------------------------------------------------------------
@@ -219,3 +222,31 @@ Begin Sequence
 	EndIf	
 End Sequence
 Return Nil
+
+
+User Function ZPCPM010()
+	
+	If FindFunction("U_ZPCPJ003")
+		Processa({||  U_ZPCPJ003()}	,"Verificando Emprestimos pendente, aguarde...")
+	Else
+		MSGInfo( "Funcao U_ZPCPJ003() n?o compilada!","ATENCAO")
+	EndIf
+Return
+ 
+
+ User Function ZPCPPAG010()
+	
+	If FindFunction("U_zPCPPAGEMP")
+		Processa({||  U_zPCPPAGEMP(1)}	,"Realizando Pagamento do Emprestimo , aguarde...")
+	Else
+		MSGInfo( "Funcao U_zPCPPAGEMP n?o compilada!","ATENCAO")
+	EndIf
+Return
+
+User Function ZPCPCUS010()
+	If FindFunction("U_ZPCPJ004")
+		Processa({||  U_ZPCPJ004()}	,"Realizando Pagamento do Emprestimo , aguarde...")
+	Else
+		MSGInfo( "Funcao U_ZPCPJ004 nao compilada!","ATENCAO")
+	EndIf
+Return
