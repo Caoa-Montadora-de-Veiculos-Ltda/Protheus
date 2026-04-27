@@ -22,22 +22,22 @@ Importacao de planilha de Produtos
 /*/
 
 User Function ZPECF023()
-
-    LOCAL oDlg
-    LOCAL _nX         := 0
-    LOCAL nOpcao      := 0
-    Local aPergs 	  := {}
-    Local cCaminho    := Space(60)
+Local oDlg
+Local _nX         := 0
+Local nOpcao      := 0
+Local aPergs 	  := {}
+Local cCaminho    := Space(60)
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001,2020044001"))   //"2010033001,2020044001" Filiais
     
-    Private _cUser    := Substr(cUserName,1,20)
-    Private _cCdUser  := RetCodUsr()
-    Private _dData    := Dtoc(DATE())
-    Private _cTime    := Time()
-    Private cINTCSV   := ""          
-    Private cExt      := ".XLSX"
-    Private lRet      := .T.
-    Private cCOD      := (TamSX3( "B1_COD"     )[1])
-    Private cDESC     := (TamSX3( "B1_DESC"    )[1])
+Private _cUser    := Substr(cUserName,1,20)
+Private _cCdUser  := RetCodUsr()
+Private _dData    := Dtoc(DATE())
+Private _cTime    := Time()
+Private cINTCSV   := ""          
+Private cExt      := ".XLSX"
+Private lRet      := .T.
+Private cCOD      := (TamSX3( "B1_COD"     )[1])
+Private cDESC     := (TamSX3( "B1_DESC"    )[1])
     /*Private cFILIAL   := (TamSX3( "B1_FILIAL"  )[1])
     Private cTIPO     := (TamSX3( "B1_TIPO"    )[1])
     Private cCODITE   := (TamSX3( "B1_CODITE"  )[1])
@@ -75,79 +75,71 @@ User Function ZPECF023()
    // Private cVM_P     := (TamSX3( "B1_VM_P"    )[1])
     /*Private cXPRCFOB  := (TamSX3( "B1_XPRCFOB"  )[1])
     Private cXMOEFOB  := (TamSX3( "B1_XMOEFOB"  )[1])*/
-    Private cMSBLQL   := (TamSX3( "B1_MSBLQL"   )[1])
-    Private cXVLDINM  := Date()
-    Private cXDTULT   := Date()
-    Private cXAUDIT   := ""
-    Private cTexto    := ""
-    Private cCEME     := (TamSX3( "B5_CEME"    )[1]) 
-    Private cMARPEC   := (TamSX3( "B5_MARPEC"  )[1])
-    Private cPORTMS   := (TamSX3( "B5_PORTMS"  )[1])
-    Private cCOMPR    := (TamSX3( "B5_COMPR"   )[1])
-    Private cLARG     := (TamSX3( "B5_LARG"    )[1])
-    Private cALTURA   := (TamSX3( "B5_ALTURA"  )[1])
-    Private cCODLIN   := (TamSX3( "B5_CODLIN"  )[1])
-    Private cCODFAM   := (TamSX3( "B5_CODFAM"  )[1])
-    Private nQuant    := 0
-    Private cFornece  := (TamSX3( "A5_FORNECE" )[1])
-    Private cLolja    := (TamSX3( "A5_LOJA"    )[1])
-    Private cCodprf   := (TamSX3( "A5_CODPRF"  )[1])
-    Private cFabr     := (TamSX3( "A5_FABR"    )[1])
-    Private cFaloja   := (TamSX3( "A5_FALOJA"  )[1])
+Private cMSBLQL   := (TamSX3( "B1_MSBLQL"   )[1])
+Private cXVLDINM  := Date()
+Private cXDTULT   := Date()
+Private cXAUDIT   := ""
+Private cTexto    := ""
+Private cCEME     := (TamSX3( "B5_CEME"    )[1]) 
+Private cMARPEC   := (TamSX3( "B5_MARPEC"  )[1])
+Private cPORTMS   := (TamSX3( "B5_PORTMS"  )[1])
+Private cCOMPR    := (TamSX3( "B5_COMPR"   )[1])
+Private cLARG     := (TamSX3( "B5_LARG"    )[1])
+Private cALTURA   := (TamSX3( "B5_ALTURA"  )[1])
+Private cCODLIN   := (TamSX3( "B5_CODLIN"  )[1])
+Private cCODFAM   := (TamSX3( "B5_CODFAM"  )[1])
+Private nQuant    := 0
+Private cFornece  := (TamSX3( "A5_FORNECE" )[1])
+Private cLolja    := (TamSX3( "A5_LOJA"    )[1])
+Private cCodprf   := (TamSX3( "A5_CODPRF"  )[1])
+Private cFabr     := (TamSX3( "A5_FABR"    )[1])
+Private cFaloja   := (TamSX3( "A5_FALOJA"  )[1])
+Private aPrdInt   := {}
+Private aRetP 	  := {}
 
-    Private aPrdInt   := {}
+    //If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
+        aAdd( aPergs ,{6,"Diretorio do Arquivo ",cCaminho     ,"@!" ,     ,'.T.' ,80,.T.,"Arquivos .xls |*.xls " })
+        aAdd( aPergs ,{4,"Somente FOB ?",.F.,"Marque p/atualizar apenas FOB.",90,"",.F.})
+        
+        If ParamBox(aPergs, "Parametros ", aRetP, , , , , , , , ,.F.,.F.) //Não salvar os dados por usuário
+            DEFINE MSDIALOG oDlg FROM  96,9 TO 310,592 TITLE OemToAnsi("Importação Cadastro de Produtos") PIXEL
+            @ 18, 6 TO 66, 287 LABEL "" OF oDlg  PIXEL
+            @ 29, 15 SAY OemToAnsi("Esta rotina realiza a importação de Planilha Excel para Geração de Cadastro de Produtos") SIZE 268, 8 OF oDlg PIXEL
+            IF MV_PAR02 = .F.
+                @ 38, 15 SAY OemToAnsi("Da Caoa Montadora conforme Lay-Out pré definido.") SIZE 268, 8 OF oDlg PIXEL
+            ELSE
+                @ 38, 15 SAY OemToAnsi("Da Caoa Montadora conforme Lay-Out: Código, Val_FOB, MoedaFOB") SIZE 268, 8 OF oDlg PIXEL
+            ENDIF
+            @ 48, 15 SAY OemToAnsi("Confirma Geração da Documento?") SIZE 268, 8 OF oDlg PIXEL
+            DEFINE SBUTTON FROM 80, 223 TYPE 1 ACTION (oDlg:End(),nOpcao:=1) ENABLE OF oDlg
+            DEFINE SBUTTON FROM 80, 250 TYPE 2 ACTION oDlg:End() ENABLE OF oDlg
+            ACTIVATE MSDIALOG oDlg CENTER
 
-    Private aRetP 	  := {}
-
-    If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
-
-    aAdd( aPergs ,{6,"Diretorio do Arquivo ",cCaminho     ,"@!" ,     ,'.T.' ,80,.T.,"Arquivos .xls |*.xls " })
-    aAdd( aPergs ,{4,"Somente FOB ?",.F.,"Marque p/atualizar apenas FOB.",90,"",.F.})
-    
-    If ParamBox(aPergs, "Parametros ", aRetP, , , , , , , , ,.F.,.F.) //Não salvar os dados por usuário
-
-        DEFINE MSDIALOG oDlg FROM  96,9 TO 310,592 TITLE OemToAnsi("Importação Cadastro de Produtos") PIXEL
-        @ 18, 6 TO 66, 287 LABEL "" OF oDlg  PIXEL
-        @ 29, 15 SAY OemToAnsi("Esta rotina realiza a importação de Planilha Excel para Geração de Cadastro de Produtos") SIZE 268, 8 OF oDlg PIXEL
-        IF MV_PAR02 = .F.
-            @ 38, 15 SAY OemToAnsi("Da Caoa Montadora conforme Lay-Out pré definido.") SIZE 268, 8 OF oDlg PIXEL
-        ELSE
-            @ 38, 15 SAY OemToAnsi("Da Caoa Montadora conforme Lay-Out: Código, Val_FOB, MoedaFOB") SIZE 268, 8 OF oDlg PIXEL
-        ENDIF
-        @ 48, 15 SAY OemToAnsi("Confirma Geração da Documento?") SIZE 268, 8 OF oDlg PIXEL
-        DEFINE SBUTTON FROM 80, 223 TYPE 1 ACTION (oDlg:End(),nOpcao:=1) ENABLE OF oDlg
-        DEFINE SBUTTON FROM 80, 250 TYPE 2 ACTION oDlg:End() ENABLE OF oDlg
-        ACTIVATE MSDIALOG oDlg CENTER
-
-        If nOpcao == 1 .AND. MV_PAR02 = .F.
-            Processa ({|| FImpExcel()},"Aguarde! Efetuando Importação da Planilha "+"[ZPECF023]")
-        ElseIf nOpcao == 1 .AND. MV_PAR02 = .T.
-            Processa ({|| u_ZPECF037(oDlg,_nX,nOpcao,aPergs,cCaminho)},"Aguarde! Efetuando Importação da Planilha Custo FOB "+"[ZPECF037]")    //Chamar a função que importa apenas o FOB
-        ElseIf nOpcao == 0
-            lRet := .F.
+            If nOpcao == 1 .AND. MV_PAR02 = .F.
+                Processa ({|| FImpExcel()},"Aguarde! Efetuando Importação da Planilha "+"[ZPECF023]")
+            ElseIf nOpcao == 1 .AND. MV_PAR02 = .T.
+                Processa ({|| u_ZPECF037(oDlg,_nX,nOpcao,aPergs,cCaminho)},"Aguarde! Efetuando Importação da Planilha Custo FOB "+"[ZPECF037]")    //Chamar a função que importa apenas o FOB
+            ElseIf nOpcao == 0
+                lRet := .F.
+            Endif
         Endif
 
-    Endif
+        IF  !MV_PAR02 .AND. lRet
+            For _nX := 1 to Len(aPrdInt)
+                SB1->(dbSetOrder(1))
+                SB1->(dbGotop())
+                SB1->(DBSeek(xFilial("SB1")+aPrdInt[_nX][1]))
+                RecLock('SB1', .F.)
+                    SB1->B1_XINTEG := "S"
+                SB1->(MsUnlock())
+            NEXT
 
-    IF  !MV_PAR02 .AND. lRet
-        For _nX := 1 to Len(aPrdInt)
-            SB1->(dbSetOrder(1))
-            SB1->(dbGotop())
-            SB1->(DBSeek(xFilial("SB1")+aPrdInt[_nX][1]))
-            RecLock('SB1', .F.)
-                SB1->B1_XINTEG := "S"
-            SB1->(MsUnlock())
-        NEXT
-
-        // U_ZWSR004(,.T.) // GAP331 - Retirar a integração (ZWSR004) dos pontos de entrada e deixar somente via Job
-    ENDIF
-
-    Ferase(cINTCSV)
-
+            // U_ZWSR004(,.T.) // GAP331 - Retirar a integração (ZWSR004) dos pontos de entrada e deixar somente via Job
+        ENDIF
+        Ferase(cINTCSV)
     //LogExec()
-
     ENDIF
-
 Return()
 
 
@@ -200,10 +192,10 @@ Static Function FImpExcel()
 // Montagem das Celulas do Cabeçalho
 
     AADD(_aCelulas,{'FILIAL'    ,"A",02,'C',10,0})  //1
-    AADD(_aCelulas,{'COD'       ,"B",02,'C',23,0})  //2
+    AADD(_aCelulas,{'COD'       ,"B",02,'C',TamSx3("B1_COD")[1],0})  //2
     AADD(_aCelulas,{'DESC'      ,"C",02,'C',60,0})  //3
     AADD(_aCelulas,{'TIPO'      ,"D",02,'C',02,0})  //4
-    AADD(_aCelulas,{'CODITE'    ,"E",02,'C',23,0})  //5    
+    AADD(_aCelulas,{'CODITE'    ,"E",02,'C',TamSx3("B1_COD")[1],0})  //5    
     AADD(_aCelulas,{'UM'        ,"F",02,'C',02,7})  //6
     AADD(_aCelulas,{'LOCPAD'    ,"G",02,'C',02,0})  //7
     AADD(_aCelulas,{'GRUPO'     ,"H",02,'C',04,0})  //8 
@@ -257,7 +249,7 @@ Static Function FImpExcel()
     AADD(_aCelulas,{'MSBLQL'    ,"BG",2,'C',001,0})  //56
 
     AADD(_aStruLog,{"LOG","C",280,0})
-    AADD(_aStruLog,{"COD","C",023,0}) 
+    AADD(_aStruLog,{"COD","C",TamSx3("B1_COD")[1],0}) 
 
     _cArqTRB   := Criatrab(_aStruLog,.T.)
 	_cIndice   := CriaTrab(Nil,.F.)
@@ -615,9 +607,9 @@ Local _nItem     := 0
             IF Empty(aDados[15])        
                 aDados[15] := (_cQAlias)->B1_UM
             ENDIF
-            /*IF Empty(aDados[21])        
+            IF Empty(aDados[21])        
                 aDados[21]  := (_cQAlias)->B1_LOCPAD
-            ENDIF*/                                  //a pedido do Andre
+            ENDIF                                  //a pedido do Andre
             IF Empty(aDados[06])        
                 aDados[06] := (_cQAlias)->B1_GRUPO
             ENDIF
@@ -630,9 +622,9 @@ Local _nItem     := 0
             IF Empty(aDados[34])        
                 aDados[34] := (_cQAlias)->B1_RASTRO
             ENDIF
-            /*IF Empty(aDados[29])        
-                aDados[29] := (_cQAlias)->B1_LOCREC  //a pedido do Andre
-            ENDIF*/
+            IF Empty(aDados[29])        
+                aDados[29] := (_cQAlias)->B1_LOCREC  // GAP396 - descomentado a pedido do Andre
+            ENDIF
             IF Empty(aDados[23])        
                 aDados[23] := (_cQAlias)->B1_POSIPI
             ENDIF
@@ -789,14 +781,14 @@ Local _nItem     := 0
                 aAdd(aCab,{"B1_TIPO"	,aDados[05]     ,Nil})
                 aAdd(aCab,{"B1_CODITE"	,aDados[03]     ,Nil})
                 aAdd(aCab,{"B1_UM"	    ,aDados[15]     ,Nil})
-                //aAdd(aCab,{"B1_LOCPAD"	,aDados[21]     ,Nil})  //a pedido do Andre
+                aAdd(aCab,{"B1_LOCPAD"	,aDados[21]     ,Nil})  //a pedido do Andre
                 aAdd(aCab,{"B1_GRUPO"	,aDados[06]		,Nil})
                 aAdd(aCab,{"B1_SEGUM"	,aDados[30]     ,Nil})
                 aAdd(aCab,{"B1_XINTEG"	,aDados[39]     ,Nil})
                 aAdd(aCab,{"B1_CONV"	,aDados[31]     ,NIL})
                 aAdd(aCab,{"B1_TIPCONV"	,aDados[32]     ,Nil})
                 aAdd(aCab,{"B1_RASTRO"  ,aDados[34]     ,NIL})
-                //aAdd(aCab,{"B1_LOCREC"	,aDados[29]     ,NIL})  //a pedido do Andre
+                aAdd(aCab,{"B1_LOCREC"	,aDados[29]     ,NIL})  // GAP396 - descomentado a pedido do Andre
                 aAdd(aCab,{"B1_POSIPI"  ,aDados[23]     ,NIL})
                 aAdd(aCab,{"B1_GARANT"  ,aDados[33]     ,NIL})    
                 aAdd(aCab,{"B1_ORIGEM"  ,aDados[12]     ,NIL}) 
@@ -884,15 +876,15 @@ Local _nItem     := 0
             oModel:SetValue("SB1MASTER","B1_XVLDINM"    ,STOD(AllTrim( aDados[18] ) ) )
             oModel:SetValue("SB1MASTER","B1_XPRCFOB"    ,Val(AllTrim( aDados[19] ) )   )
             oModel:SetValue("SB1MASTER","B1_XMOEFOB"    ,AllTrim( aDados[20] ) )
-            //oModel:SetValue("SB1MASTER","B1_LOCPAD"     ,AllTrim( aDados[21] ))  //a pedido do Andre
+            oModel:SetValue("SB1MASTER","B1_LOCPAD"     ,AllTrim( aDados[21] ))  //a pedido do Andre
             oModel:SetValue("SB1MASTER","B1_PICM"       ,Val(AllTrim( aDados[22] ) ))
             oModel:SetValue("SB1MASTER","B1_POSIPI"     ,AllTrim( aDados[23] ))
             oModel:SetValue("SB1MASTER","B1_EX_NCM"     ,AllTrim( aDados[24] ) )
             oModel:SetValue("SB1MASTER","B1_IMPORT"     ,AllTrim( aDados[25] ) )
             oModel:SetValue("SB1MASTER","B1_GRTRIB"     ,AllTrim( aDados[26] ) )
             oModel:SetValue("SB1MASTER","B1_IMPZFRC"    ,AllTrim( aDados[27] ))
-            oModel:SetValue("SB1MASTER","B1_CEST"       ,StrTran((AllTrim( aDados[28] ) ), '.'))  //a pedido do Andre
-            //oModel:SetValue("SB1MASTER","B1_LOCREC"     ,AllTrim( aDados[29] ))
+            oModel:SetValue("SB1MASTER","B1_CEST"       ,StrTran((AllTrim( aDados[28] ) ), '.'))
+            oModel:SetValue("SB1MASTER","B1_LOCREC"     ,AllTrim( aDados[29] )) // GAP396 - descomentado a pedido do Andre
             oModel:SetValue("SB1MASTER","B1_SEGUM"      ,AllTrim( aDados[30] ))
             oModel:SetValue("SB1MASTER","B1_GARANT"     ,AllTrim( aDados[33] ) )
             oModel:SetValue("SB1MASTER","B1_RASTRO"     ,AllTrim( aDados[34] ))
@@ -1322,7 +1314,7 @@ oModel:SetValue("SB1MASTER","B1_XNUMINM"    ,AllTrim( aDados[17] )  )
 oModel:SetValue("SB1MASTER","B1_XVLDINM"    ,STOD(AllTrim( aDados[18] ) ) )
 oModel:SetValue("SB1MASTER","B1_XPRCFOB"    ,Val(AllTrim( aDados[19] ) )   )
 oModel:SetValue("SB1MASTER","B1_XMOEFOB"    ,AllTrim( aDados[20] ) )
-//oModel:SetValue("SB1MASTER","B1_LOCPAD"     ,AllTrim( aDados[21] ))  //a pedido do Andre
+oModel:SetValue("SB1MASTER","B1_LOCPAD"     ,AllTrim( aDados[21] ))  //a pedido do Andre
 oModel:SetValue("SB1MASTER","B1_PICM"       ,Val(AllTrim( aDados[22] ) ))
 oModel:SetValue("SB1MASTER","B1_POSIPI"     ,AllTrim( aDados[23] ))
 oModel:SetValue("SB1MASTER","B1_EX_NCM"     ,AllTrim( aDados[24] ) )
@@ -1330,7 +1322,7 @@ oModel:SetValue("SB1MASTER","B1_IMPORT"     ,AllTrim( aDados[25] ) )
 oModel:SetValue("SB1MASTER","B1_GRTRIB"     ,AllTrim( aDados[26] ) )
 oModel:SetValue("SB1MASTER","B1_IMPZFRC"    ,AllTrim( aDados[27] ))
 oModel:SetValue("SB1MASTER","B1_CEST"       ,StrTran((AllTrim( aDados[28] ) ), '.'))  
-//oModel:SetValue("SB1MASTER","B1_LOCREC"     ,AllTrim( aDados[29] ))  //a pedido do Andre
+oModel:SetValue("SB1MASTER","B1_LOCREC"     ,AllTrim( aDados[29] ))  // GAP396 - descomentado a pedido do Andre
 oModel:SetValue("SB1MASTER","B1_SEGUM"      ,AllTrim( aDados[30] ))
 oModel:SetValue("SB1MASTER","B1_GARANT"     ,AllTrim( aDados[33] ) )
 oModel:SetValue("SB1MASTER","B1_RASTRO"     ,AllTrim( aDados[34] ))

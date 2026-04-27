@@ -15,13 +15,16 @@ Obs.................:
 */
 
 User Function ITEM()
+Local _lRet	  := .T.
+Local aArea	  := GetArea()
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
-   Local _lRet	  := .T.
-   Local aArea	  := GetArea()
-
-   If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+   //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+	If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474	
       _lRet := zMontadora()
-   Else
+   //Else
+	ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
       _lRet := zCaoaSp() //Executa o p.e. CaoaSp
    EndIf
 
@@ -46,6 +49,8 @@ Local cIdPonto 	:= ""
 Local cIdModel 	:= ""
 Local cFilSilt 	:= Alltrim(SuperGetMV("CAOA_ST006",.T.,"2010072005"))
 Local cCodProd 	:= ""
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
  
 If aParam <> NIL
 
@@ -56,8 +61,8 @@ If aParam <> NIL
 
 	If cIdPonto == 'FORMCOMMITTTSPOS'
 	
-		IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) .AND. Substr(M->B1_COD,1,1) = "R" //somente Peças Barueri
-	
+		//IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) .AND. Substr(M->B1_COD,1,1) = "R" //somente Peças Barueri
+		If ( AllTrim(FWCodFil()) $ _cGrpPec ) .AND. Substr(M->B1_COD,1,1) = "R" //FRANCO DA ROCHA GAP474
 			If nOpcx == 3  .or.  nOpcx == 4  .or.  nOpcx == 5  //Inclusão ou Alteração ou Excluir
         		cCodProd := M->B1_COD
 		        U_WSR004(cCodProd)
@@ -83,9 +88,8 @@ If aParam <> NIL
 	   CAOA GAP FIS106
 	*/
 	If cIdPonto == 'FORMCOMMITTTSPRE'
-
-		IF ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-		
+		//IF ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+		If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474	
 			If FindFunction("U_ZCOMF021") .And. FunName() <> "EICA130"
     			U_ZCOMF021(oObj) // ataliza campos na SB1
         	Endif
@@ -125,6 +129,8 @@ Local oModel    := nil
 Local oModelSB5 := nil
 Local cMarPec	:= ""
 Local cDescMarc := ""
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
 If aParam <> NIL
 
@@ -146,23 +152,24 @@ If aParam <> NIL
 	nOpcx := oObj:GetOperation()
 
 	If cIdPonto == 'FORMCOMMITTTSPOS' 
-	
-		IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) .AND. Substr(M->B1_COD,1,1) = "R" .AND. !FWIsInCallStack("U_ZPECF023")//somente Peças Barueri
-	
+		If nOpcx == 4  //Inclusão ou Alteração ou Excluir
+        	UpdVS3VE6()
+		Endif
+		//IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) .AND. Substr(M->B1_COD,1,1) = "R" .AND. !FWIsInCallStack("U_ZPECF023")//somente Peças Barueri
+		If ( AllTrim(FWCodFil()) $ _cGrpPec ) .AND. Substr(M->B1_COD,1,1) = "R" .AND. !FWIsInCallStack("U_ZPECF023") //FRANCO DA ROCHA GAP474
 			If nOpcx == 3  .or.  nOpcx == 4  .or.  nOpcx == 5  //Inclusão ou Alteração ou Excluir
         		cCodProd := M->B1_COD
 				RecLock("SB1", .F.)
 					SB1->B1_XDTULT := Date()
 				SB1->(MsUnlock())
-				UpdVS3VE6()
 		        // U_ZWSR004(cCodProd) GAP331 - Retirar a integração (ZWSR004) dos pontos de entrada e deixar somente via Job
 			EndIf
 
 		EndIf
 
 	ElseIf cIdPonto == 'FORMCOMMITTTSPRE'
-
-		IF ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+		//IF ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+		If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474	
 		
 			If FindFunction("U_ZCOMF021") .And. FunName() <> "EICA130"
     			U_ZCOMF021(oObj) // ataliza campos na SB1
