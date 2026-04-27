@@ -270,13 +270,19 @@ Return(cXMLnf)
 
 //Modelo do JSon
 /*
-{
-"usuario": "caoa.totvs",/
-"senha": "CAgka2694X*",
-"Token":"AUTOWAREXTOTVS",
-"cdEmpresa":"02",
-"cdCNPJ":"13007583000124",
-"cdDocumento":"000000001",
-"cdSerie":"7  "
-}
+curl --location 'http://caoamontadora193777.protheus.cloudtotvs.com.br:10287/resthml01/ZWSR015' \
+--header 'tenantid: 01,2010033001' \
+--header 'Responsavel: USER_FLUIG' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: Basic ***' \
+--data '{
+    "usuario": "autoware.webservice",
+    "senha": "***",
+    "Token": "AUTOWAREXTOTVS",
+    "cdCNPJ": "03471344000509",
+    "cdEmpresa": "01",
+    "cdFilial": "2010033001",
+    "cdDocumento": "000276130",
+    "cdSerie": "9"
+}'
 */
