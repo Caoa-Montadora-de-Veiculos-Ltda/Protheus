@@ -27,6 +27,9 @@ Local _nX            := 0
 Local FlagLoc        := .F.
 Local aResRg         := { .F. } 
 Local _cFilFRocha    := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
+Local _lJob          := IsBlind()
+
+Private oJsEnt     := JsonObject():New()
 
 Default cCodigo      := ""
 Default cLoja        := ""
@@ -133,7 +136,7 @@ If (cAlsQry)->(!EOF())
          oJsEnt['cd_cliente_erp'] 	:= Alltrim((cAlsQry)->cCGC) // tirar espacos em branco para PF // Alterado: ZWSR007 busca CNPJ nesta TAG -> Alltrim((cAlsQry)->cCod)+Alltrim((cAlsQry)->cLoja)
          oJsEnt['nm_municipio'] 	  	:= Alltrim((cAlsQry)->cMun)
         
-         If IsBlind()
+         If _lJob
 
             aResRg := zPostRg(oJsEnt)
 
@@ -165,6 +168,24 @@ If (cAlsQry)->(!EOF())
                EndIf
 
             EndDo
+
+            /* Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar - COMENTAR DAQUI */
+            If !_lJob
+
+               ApMsgInfo("Cliente integrado a RgLog com Sucesso")
+
+            EndIf
+            // Comentar até aqui
+
+         Else // adicionar tratativa para log de falha e reprocessamento 
+
+            If !_lJob
+            
+               ApMsgInfo(aResRg[2]) // Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
+		      
+            EndIf
+            
+            NotificaFalha(aResRg[2])   // Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar   
 
          EndIf
 
@@ -290,21 +311,24 @@ Local lMsgErro      := .F.
 Local lMsgOK        := .F.
 Local cObservacao   := ""
 Local cReplyTo	     := ""
-Local cRotina       := "I/A Entidade"
+Local cRotina       := "ZWSR006"
 Local cAmbiente	  := Alltrim(GetEnvServer()) // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
 Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
-cHtml := "<h2>"                                                                       
-cHtml +=    "  Olá " + cMailCopia +                                              "<br/>" 
-cHtml +=    "  Houve uma falha no envio dos arquivos de integração com a RG.      <br/>" 
-cHtml +=    "  Data da execução: " + dtoc(date())  + " " + time() + "             <br/>" 
-cHtml +=   "  Por favor, informe ao setor de T.I.                                 <br/>" 
-cHtml +=    "  Detalhe do erro:                                                   <br/>" 
-cHtml +=    "</h2>"                                                                                                                                   
-cHtml +=    "" +  cMsgErr +                                                       "<br/>" 
-cHtml +=    " <h5>Esse email foi gerado pela rotina " + FunName() + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
+cHtml := "<h2>" 
+cHtml += "  Olá " + cMailCopia + "                                                        <br/>" 
+cHtml += "  Houve uma falha no envio do cadastro de Cliente na integração com a RG Log.   <br/>" 
+cHtml += "  Data da execução: " + dtoc(date())  + " " + time() + "                        <br/>" 
+cHtml += "  Por favor, informe ao setor de T.I.                                             <br/>" 
+cHtml += "<br/>"
+cHtml += "  Detalhe do erro:                                                                <br/>" 
+cHtml += "</h2>"                                                                                                                                   
+cHtml += "" + cMsgErr + "                                                                   <br/>" 
+cHtml += "<h2> Arquivo Enviado: </h2> " 
+cHtml += "" + oJsEnt:tojson() + "                                                            <br/>" 
+cHtml += "<h5> Este e-mail foi gerado pela rotina " + FunName() + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
-lRes := u_ZGENMAIL(cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,cRotina,	cObservacao	, cReplyTo	)
+lRes := U_ZGENMAIL( cMailDestino	, cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
     
 Return

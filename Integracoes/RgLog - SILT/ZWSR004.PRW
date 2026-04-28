@@ -27,9 +27,11 @@ Local FlagLoc       := .F.
 Local aErrRg        := {}
 Local aResRg        := { .F. } 
 Local _cFilFRocha   := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
+Local _lJob         := IsBlind()
 
 Private _cEmpWis    := ""
 Private _cDepWis    := "RGLOG"
+Private oJsProd     := JsonObject():New()
 
 Default cCodProd    := ""
 //Default _lVisual    := .F.
@@ -169,7 +171,7 @@ While ((_cAlsSB1)->( !Eof() ))
     oJsProd["id_controle_sequencia"]:= ""               
     oJsProd["ds_complemento"]       := "" 
 
-    If IsBlind()
+    If _lJob
 
         aResRg := zPostRg(oJsProd)
 
@@ -203,7 +205,7 @@ While ((_cAlsSB1)->( !Eof() ))
         EndDo
 
         /* Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar - COMENTAR DAQUI */
-        If !IsBlind()  .AND.  Funname() <> "ZPECF023"
+        If !_lJob  //.AND.  Funname() <> "ZPECF023" // GAP331 - Retirado o ponto de entrada do ZPECF023
 
             ApMsgInfo("Produto integrado a RgLog com Sucesso")
 
@@ -213,7 +215,13 @@ While ((_cAlsSB1)->( !Eof() ))
 	Else
 
     	Aadd(aErrRg, aResRg[2]) 
-        ApMsgInfo(aResRg[2])        // Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
+
+        If !_lJob
+
+            ApMsgInfo(aResRg[2])        // Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
+        
+        EndIf
+
 		NotificaFalha(aResRg[2])    // Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
             		
 	EndIf
@@ -326,22 +334,25 @@ Local lMsgErro      := .F.
 Local lMsgOK        := .F.
 Local cObservacao   := ""
 Local cReplyTo	    := ""
-Local cRotina       := "I/A Prod"
+Local cRotina       := "ZWSR004"
 Local cAmbiente		:= Alltrim(GetEnvServer()) // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
 Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
 cHtml := "<h2>"                                                                       
-cHtml += "  Olá " + cMailCopia +                                           "<br/>" 
-cHtml += "  Houve uma falha no envio dos arquivos de integração com a RG.   <br/>" 
-cHtml += "  Data da execução: " + dtoc(date())  + " " + time() + "          <br/>" 
-cHtml += "  Por favor, informe ao setor de T.I.                             <br/>" 
-cHtml += "  Detalhe do erro:                                                <br/>" 
+cHtml += "  Olá " + cMailCopia + "                                                          <br/>" 
+cHtml += "  Houve uma falha no envio do cadastro de Produto na integração com a RG Log.     <br/>" 
+cHtml += "  Data da execução: " + dtoc(date())  + " " + time() + "                          <br/>" 
+cHtml += "  Por favor, informe ao setor de T.I.                                             <br/>" 
+cHtml += "<br/>"
+cHtml += "  Detalhe do erro:                                                                <br/>" 
 cHtml += "</h2>"                                                                                                                                   
-cHtml += "" +  cMsgErr  + "                                                 <br/>" 
-cHtml += " <h5>Esse email foi gerado pela rotina " + FunName() + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
+cHtml += "" + cMsgErr + "                                                                   <br/>" 
+cHtml += "<h2> Arquivo Enviado: </h2> " 
+cHtml += "" + oJson:tojson() + "                                                            <br/>" 
+cHtml += "<h5> Este e-mail foi gerado pela rotina " + FunName() + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
-lRes := u_ZGENMAIL(cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,cRotina,	cObservacao	, cReplyTo	)
+lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
 
 Return
 

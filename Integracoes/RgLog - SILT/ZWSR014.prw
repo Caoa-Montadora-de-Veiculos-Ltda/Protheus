@@ -154,6 +154,8 @@ If (_cAlsSA2)->( !Eof() )
 
                     EndIf
 
+                    NotificaFalha(_aRetJson[2])   // Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
+
                 EndIf
                     
             Next _nX
@@ -275,5 +277,51 @@ If oJsRet["status"] >= 400 .AND. oJsRet["status"] < 500
     Return { .F. , "Erro no corpo" + _cRetRest}
 
 EndIf
+
+Return
+
+/*/{Protheus.doc} NotificaFalha
+   Envia o Log de e-mail casa haja erro na execução
+   @type  Static Function
+   @author A.Carlos
+   @since 07/12/2021
+   @version version
+   @param param_name, param_type, param_descr
+   @return return_var, return_type, return_description
+   @example
+   (examples)
+   @see (links_or_references)
+/*/
+Static Function NotificaFalha(cMsgErr)  	// (cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,Rotina,	Observação	, cReplyTo	)Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WMS024")),  ";" )
+
+Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WSR013")),  ";" )
+Local cMailDestino  := aMailDest[1]
+Local cMailCopia    := ""
+Local cAssunto	    := "Falha no envio do arquivo de integração de Fornecedor com RGLog"
+Local cHtml         := ""
+Local aAttach       := ""
+Local lMsgErro      := .F.
+Local lMsgOK        := .F.
+Local cObservacao   := ""
+Local cReplyTo	    := ""
+Local cRotina       := "ZWSR014"
+Local cAmbiente	    := Alltrim(GetEnvServer()) // GAP331 - Adicionado para melhorar a identificacao no e-mail
+
+Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
+
+cHtml := "<h2>"                                                                       
+cHtml += "  Olá " + cMailCopia + "                                                          <br/>" 
+cHtml += "  Houve uma falha no envio do cadastro de Fornecedor na integração com a RG Log.  <br/>" 
+cHtml += "  Data da execução: " + dtoc(date())  + " " + time() + "                          <br/>" 
+cHtml += "  Por favor, informe ao setor de T.I.                                             <br/>" 
+cHtml += "<br/>"
+cHtml += "  Detalhe do erro:                                                                <br/>" 
+cHtml += "</h2>"                                                                                                                                   
+cHtml += "" + cMsgErr + "                                                                   <br/>" 
+cHtml += "<h2> Arquivo Enviado: </h2> " 
+cHtml += "" + oJson:tojson() + "                                                            <br/>" 
+cHtml += "<h5> Este e-mail foi gerado pela rotina " + FunName() + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
+
+lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
 
 Return
