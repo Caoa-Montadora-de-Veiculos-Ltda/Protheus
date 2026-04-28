@@ -1,0 +1,2 @@
+update u_cxzluy_pr.szk010 set zk_nf = ' ' , zk_serie = ' ' , 
+zk_mennot = ' ' , zk_status = 'E' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ in ('564621','557597','557500'); 
