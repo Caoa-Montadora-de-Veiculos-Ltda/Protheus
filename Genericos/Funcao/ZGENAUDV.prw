@@ -84,7 +84,6 @@ Endif
 RestArea(_aArea)
 Return Nil
 
-
 /*/{Protheus.doc} ZGENAUDV01
 Abrir browse genérico para auditoria@author 	 
 @since 		
@@ -258,11 +257,12 @@ Local _lDeleted := .f.												As Logical
     _oBrWTab:SetAmbiente(.F.) 				//Habilita a utilização da funcionalidade Ambiente no Browse
     _oBrWTab:SetFixedBrowse(.T.)
 	_oBrWTab:SetCanSaveArea(.T.)			//abertura de mais de uma  browse
+	_oBrWTab:SetMenuDef("")				//Definimos a rotina que irá alimentar as opções do menu do Browse
 	_oBrWTab:lHeaderClick := .T.
 	_oBrWTab:AddButton("Fechar"		, { || MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
 	_oBrWTab:AddButton("Audit Trail", { || MsAguarde({|| U_ZGENAUDIT(_ctabela, (_ctabela)->(Recno()) ) },'Abrindo...')  },,2,,.F.)
 
-	_oBrWTab:AddLegend("!Deleted() "  	,"BLUE" 	   	,"ATIVO")
+	_oBrWTab:AddLegend("!Deleted() "  	,"GREEN" 	   	,"ATIVO")
 	_oBrWTab:AddLegend("Deleted()  "   	,"RED"   		,"APAGADO")
 
     _oBrWTab:Refresh(.T.)

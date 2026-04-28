@@ -14,7 +14,6 @@ Tela visualização Audit Trail
 @database 	ORACLE
 @See 
 /*/
-
 User Function ZGENAUDIT(_cTabela, _nRecno)
 Local _cTitulo 		:= "Visualização do Audit Trail"					As Character
 Local _cTable		:= ""												As Character
