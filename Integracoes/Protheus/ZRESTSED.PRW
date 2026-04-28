@@ -381,6 +381,7 @@ Begin Sequence
 		Endif
 	Endif
 
+	/*
 	_cdedcofnatfin := _oJson:GetJsonText("cdedcofnatfin")
 	If ValType(_cdedcofnatfin) == "C" .And. _cdedcofnatfin <> "NULL"  .And. _cdedcofnatfin <> "1"
 		U_ZRETMsgJson("cdedcofnatfin","Obrigatorio quando COFINS existir campo  Dedução do COFINS ser igaul 1=Sim  para natureza financeira "+_cCodNatFin+", registro nao localizado")
@@ -391,9 +392,7 @@ Begin Sequence
 		U_ZRETMsgJson("cdedpisnatfin","Obrigatorio quando PIS existir campo  Dedução do COFINS ser igaul 1=Sim  para natureza financeira "+_cCodNatFin+", registro nao localizado")
 		Break
 	Endif 
-
-
-
+	*/
 
 	_lRet := .T.
 End Sequence 
