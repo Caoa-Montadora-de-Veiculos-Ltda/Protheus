@@ -1,4 +1,4 @@
-#Include "Protheus.ch"
+#include "Protheus.ch"
 
 /*/{Protheus.doc} MT120OK_PE
 @author 	Evandro Mariano
@@ -12,13 +12,17 @@
  
 User Function MT241TOK()
 
-    Local _lRet     := .F.
+    Local _lRet     := .T.
     Local _aArea    := GetArea()
     Local lUserAut  := .F.
     Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+    local _cTM      := SuperGetMv('CMV_EST006',.F.,"502|503")
      
     If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
-        _lRet := .T.
+        If  cTM $ _cTM .and. Empty(cCC)
+	         Alert("Atenção!!! Para movimentos com a TM: " +cTM+ " é obrigatório informar o centro de custo:")  
+	        _lRet := .F.    
+        Endif
     Else
         lUserAut := U_ZGENUSER( RetCodUsr() ,"MT241TOK",.F.)
         If lUserAut 

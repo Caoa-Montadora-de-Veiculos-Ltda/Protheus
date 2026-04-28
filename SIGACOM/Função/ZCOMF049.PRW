@@ -107,7 +107,7 @@ If ParamBox(aParambox, "Filtro SLA - SC"	, @aRet, , , .T. /*lCentered*/, 0, 0, ,
 		//oBrowse:SetColumns(ZCOMF049T("TR_ST"          ," "           ,01 ,"@!"   ,0,001,0))		
 		oBrowse:SetColumns(ZCOMF049T("TR_SC"          ,"Solicitação" ,01 ,"@!"   ,0,006,0))
 		oBrowse:SetColumns(ZCOMF049T("TR_ITEM"	      ,"Item"		 ,02 ,"@!"   ,1,004,0))
-		oBrowse:SetColumns(ZCOMF049T("TR_PRODUTO"     ,"Produto"     ,03 ,"@!"   ,1,023,0))
+		oBrowse:SetColumns(ZCOMF049T("TR_PRODUTO"     ,"Produto"     ,03 ,"@!"   ,1,TamSx3("B1_COD")[1],0))
 		oBrowse:SetColumns(ZCOMF049T("TR_DESCR"       ,"Descrição"   ,04 ,"@!"   ,1,015,0))
 		oBrowse:SetColumns(ZCOMF049T("TR_EMISSAO"     ,"Emissão"     ,05 ,"D"    ,1,008,0))
 		oBrowse:SetColumns(ZCOMF049T("TR_PEDIDO"      ,"Pedido"      ,06 ,"@!"   ,1,006,0))		
@@ -176,7 +176,7 @@ Local cIndice1    := ""
 AAdd(aCampos,{"TR_ST"  	       ,"C",001,0}) //Este campo será usado para legenda
 AAdd(aCampos,{"TR_SC"  	       ,"C",006,0}) 
 AAdd(aCampos,{"TR_ITEM"        ,"C",004,0})
-AAdd(aCampos,{"TR_PRODUTO"     ,"C",023,0})
+AAdd(aCampos,{"TR_PRODUTO"     ,"C",TamSx3("B1_COD")[1],0})
 AAdd(aCampos,{"TR_DESCR"       ,"C",025,0})
 AAdd(aCampos,{"TR_EMISSAO"     ,"D",008,0})
 AAdd(aCampos,{"TR_TIPOSC"      ,"C",004,0})

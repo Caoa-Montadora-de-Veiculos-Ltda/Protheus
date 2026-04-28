@@ -787,7 +787,7 @@ Função responsavel monstrar alçada
 Function U_ZFT031VA()
 	Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
 	DbSelectArea("ZZR")
-	U_ZGENALCA("ZZR", ZZR->(Recno()), 2 /*nOpcx*/, _cTpdocPar,  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)
+	U_ZGENALCA( 2 /*nOpcx*/, _cTpdocPar,  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)
 Return Nil
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -961,6 +961,7 @@ Local _cConta  																As CHARACTER
 Local _cCLVL    															As CHARACTER
 Local _cMsg 															   	As CHARACTER
 Local _cFabMod																As CHARACTER
+Local _cTipoCL																As CHARACTER
 
 Local _aError																As ARRAY	
 Local _aCabSC5		:= {}													As ARRAY
@@ -1002,6 +1003,12 @@ Begin Sequence
 		Endif
 	Endif
 
+	//Alterado por Felizardo 06/04/2026  - incluido lógica DAC-Denilso
+	_cTipoCL := SA1->A1_TIPO
+	If FieldPos("ZZR_TIPOC") > 0 .And. !Empty(ZZR->ZZR_TIPOC) 
+		_cTipoCL := ZZR->ZZR_TIPOC
+	Endif
+
 	_cNumPed 	:= "" //GetSxeNum("SC5","C5_NUM")
 	_nTotalPV	:= 0
 	_aCabSC5 	:= {}		
@@ -1012,7 +1019,10 @@ Begin Sequence
 	Aadd( _aCabSC5, { "C5_LOJACLI"	, SA1->A1_LOJA								, Nil } )         
 	Aadd( _aCabSC5, { "C5_CLIENT"	, SA1->A1_COD								, Nil } )         
 	Aadd( _aCabSC5, { "C5_LOJAENT"	, SA1->A1_LOJA								, Nil } )         
-	Aadd( _aCabSC5, { "C5_TIPOCLI"	, SA1->A1_TIPO   							, Nil } )         
+	//Alterado por Felizardo 06/04/2026
+	//Aadd( _aCabSC5, { "C5_TIPOCLI"	, SA1->A1_TIPO   							, Nil } )         
+	Aadd( _aCabSC5, { "C5_TIPOCLI"	, _cTipoCL   								, Nil } )         
+
 	Aadd( _aCabSC5, { "C5_EMISSAO"	, Date()									, Nil } )          
 	Aadd( _aCabSC5, { "C5_CONDPAG"	, ZZR->ZZR_CONDPG    						, Nil } )          
 	Aadd( _aCabSC5, { "C5_NATUREZ"	, _cNatureza   								, Nil } )         
@@ -1740,8 +1750,9 @@ Begin Sequence
 	//17/09/2025 - ALTERAÇÃO CONFORME E-MAI AJUSTES VALORES VEÍCULOS
 	//funcionalidade traz o preço medio do SB2, caso informe o ano de Fabricação retorna o da tabela de Veículo
 	//Conforme levantado usavam estes valores anteriormentes funcionalidade em varias rotinas
-	_nValUnit := NoRound(U_ZGENCST( _cCodProd ),TamSx3("C6_PRCVEN")[02])  //RES: Solicitação de NF de rodagem e Transporte (Coast Down- Pirapora-MG)
-	//_nValUnit 	:= FBuscaTab(_cCodProd, _cFabMod) 		//SB2->B2_CM1
+	//GAP576 - Custo médio na rotina de Remessa de Veiculo (ZFATF031) DAC 27/02/2026
+	//_nValUnit := NoRound(U_ZGENCST( _cCodProd ),TamSx3("C6_PRCVEN")[02])  //RES: Solicitação de NF de rodagem e Transporte (Coast Down- Pirapora-MG)
+	_nValUnit 	:= FBuscaTab(_cCodProd, _cFabMod) 		//SB2->B2_CM1
 	If _nValUnit <= 0
 		_cMens :=  "Veiculo não possui valor cardastrado em tabela !"
 		Break

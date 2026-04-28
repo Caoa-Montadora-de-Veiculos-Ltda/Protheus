@@ -21,8 +21,8 @@ Private oSay        := Nil
 Private cArmazem    := "907"
 Private cEnderec    := "DCE01          "
 Private cEndeAte    := "DCE01          "
-Private cDoProd     := SPACE(23)
-Private cAteProd    := SPACE(23)
+Private cDoProd     := SPACE(TamSx3("B1_COD")[1])
+Private cAteProd    := SPACE(TamSx3("B1_COD")[1])
 Default oModel	     := Nil
 
 oDlg                := FWDialogModal():New()
