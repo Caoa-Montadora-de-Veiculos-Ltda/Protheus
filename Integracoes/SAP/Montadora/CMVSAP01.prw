@@ -79,16 +79,16 @@ User Function CMVSAP01(aParam as Array)
 		EndIF
 	Endif		 
 
-	cUser		   := AllTrim(SuperGetMv("CAOASAPUSE", , "USER_TOTVS"		 ))	// Usuario para autenticacao no WS SAP
-	cPass		   := AllTrim(SuperGetMv("CAOASAPPAS", , "Assa@caoa1"		 ))	// Senha para autenticao no WS SAP
-	cURLProxy	   := AllTrim(SuperGetMv("CAOAPROXY" , , "proxy.caoa.Local"  ))	// Usuario Proxy da Rede Caoa
-	nPortProxy	   := SuperGetMv("CAOAPORT", , 8080)						    // Porta Proxy da Rede Caoa
-	cUserProxy	   := AllTrim(SuperGetMv("CAOAPROUSE", , "T-RODRIGO.SALOMAO" ))	// Usuario do Proxy
-	cPassProxy	   := AllTrim(SuperGetMv("CAOAPROPAS", , "caoa2019**"		 ))	// Senha do Proxy
-	cUrl		   := AllTrim(SuperGetMv("CAOASAP01A", , "http://10.120.40.141:53400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139"))
-	nDiasErro	   := SuperGetMv("CAOASAP01C", , 3)  // qtde de dias para reprocessar registros com status de erro
-	nDiasAguar	   := SuperGetMv("CAOASAP01D", , 3)  // qtde de dias para reprocessar registros com status de aguardando
-	cFilSA2        := FWxFilial("SA2")
+	cUser	   := AllTrim(SuperGetMv("CAOASAPUSE", , "USER_TOTVS"		 ))	// Usuario para autenticacao no WS SAP
+	cPass	   := AllTrim(SuperGetMv("CAOASAPPAS", , "Assa@caoa1"		 ))	// Senha para autenticao no WS SAP
+	cURLProxy  := AllTrim(SuperGetMv("CAOAPROXY" , , "proxy.caoa.Local"  ))	// Usuario Proxy da Rede Caoa
+	nPortProxy := SuperGetMv("CAOAPORT", , 8080)						    // Porta Proxy da Rede Caoa
+	cUserProxy := AllTrim(SuperGetMv("CAOAPROUSE", , "T-RODRIGO.SALOMAO" ))	// Usuario do Proxy
+	cPassProxy := AllTrim(SuperGetMv("CAOAPROPAS", , "caoa2019**"		 ))	// Senha do Proxy
+	cUrl	   := AllTrim(SuperGetMv("CAOASAP01A", , "http://10.120.40.141:53400/dir/wsdl?p=ic/9f324344323d391792946bbd98bd4139"))
+	nDiasErro  := SuperGetMv("CAOASAP01C", , 3)  // qtde de dias para reprocessar registros com status de erro
+	nDiasAguar := SuperGetMv("CAOASAP01D", , 3)  // qtde de dias para reprocessar registros com status de aguardando
+	cFilSA2    := FWxFilial("SA2")
 	lMsgConOut := SuperGetMv("CAOASAP01G", , .F.)
 	
 	SA2->(DBSetOrder(1))
@@ -512,8 +512,14 @@ Fecha os alias e se necessario reseta conexao RPC
 @author desconhecido
 @since 00/00/0000
 @param cAliasQry, character, Alias do cursor a ser fechado
+@param cFilSav, character, Filial antes de processar a integracao
+@param cFilAtu, character, Filial atual
 /*/
-Static Function fCloseFun(cAliasQry as character)
+Static Function fCloseFun(cAliasQry as character, cFilSav as character, cFilAtu as character)
+
+	Default cAliasQry := ""
+	Default cFilAtu   := cFilAnt
+	Default cFilSav   := cFilAnt
 
 	If Select(cAliasQry) > 0
 		(cAliasQry)->(DBCloseArea())
@@ -521,5 +527,9 @@ Static Function fCloseFun(cAliasQry as character)
 
 	If lIsBlind .AND. !lIsSapJob
 		RpcClearEnv()
+	EndIf
+
+	If cFilSav != cFilAtu
+		OpenFile(cEmpAnt + cFilSav)
 	EndIf
 Return

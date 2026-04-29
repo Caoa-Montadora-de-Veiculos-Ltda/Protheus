@@ -74,27 +74,46 @@ user function CMVSAP02( aParam )
 		EndIF
 	Endif		 
 	
-	cUser		   := AllTrim( SuperGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
-	cPass		   := AllTrim( SuperGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
-	cURLProxy	   := AllTrim( SuperGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
-	nPortProxy	   := SuperGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
-	cUserProxy	   := AllTrim( SuperGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
-	cPassProxy	   := AllTrim( SuperGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
-	cUrl		   := AllTrim( SuperGetMv( "CAOASAP02A"	, , "http://10.120.40.141:53400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c") )
-	nDiasErro      := SuperGetMv( "CAOASAP01C"	, , 3 )  // qtde de dias para reprocessar registros com status de erro
-	nDiasAguar     := SuperGetMv( "CAOASAP01D"	, , 3 )  // qtde de dias para reprocessar registros com status de aguardando
-	cFilSA1        := FWxFilial("SA1")
+	cUser	   := AllTrim( SuperGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
+	cPass	   := AllTrim( SuperGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
+	cURLProxy  := AllTrim( SuperGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
+	nPortProxy := SuperGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
+	cUserProxy := AllTrim( SuperGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
+	cPassProxy := AllTrim( SuperGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
+	cUrl	   := AllTrim( SuperGetMv( "CAOASAP02A"	, , "http://10.120.40.141:53400/dir/wsdl?p=ic/97d120e0442d33278268b0eccac3643c") )
+	nDiasErro  := SuperGetMv( "CAOASAP01C"	, , 3 )  // qtde de dias para reprocessar registros com status de erro
+	nDiasAguar := SuperGetMv( "CAOASAP01D"	, , 3 )  // qtde de dias para reprocessar registros com status de aguardando
+	cFilSA1    := FWxFilial("SA1")
+	cFilSYA    := FWxFilial("SYA")
 	lMsgConOut := SuperGetMv("CAOASAP01G", , .F.)
 
-	cQry := "SELECT SZ7.*,SZ7.R_E_C_N_O_ SZ7_RECNO "
-	cQry += "FROM "+RetSqlName("SZ7")+" SZ7 "
-	cQry += "WHERE  SZ7.Z7_XTABELA = 'SA1' "
+	cQry := " SELECT "
+	cQry += "      SZ7.Z7_FILIAL "
+	cQry += "    , SZ7.Z7_CLIFOR"
+	cQry += "    , SZ7.Z7_DOCORI"
+	cQry += "    , SZ7.Z7_LOJA"
+	cQry += "    , SZ7.Z7_LOTEINC"
+	cQry += "    , SZ7.Z7_RECORI"
+	cQry += "    , SZ7.Z7_SERORI"
+	cQry += "    , SZ7.Z7_TIPONF"
+	cQry += "    , SZ7.Z7_XCHAVE"
+	cQry += "    , SZ7.Z7_XDTINC"
+	cQry += "    , SZ7.Z7_XLOTE"
+	cQry += "    , SZ7.Z7_XOPESAP"
+	cQry += "    , SZ7.Z7_XSEQUEN"
+	cQry += "    , SZ7.Z7_XSTATUS"
+	cQry += "    , SZ7.Z7_XTABELA"
+	cQry += "    , SZ7.R_E_C_N_O_ SZ7_RECNO "
+	cQry += " FROM "
+	cQry += "    " + RetSqlName("SZ7") + " SZ7 "
+	cQry += " WHERE "
+	cQry += "       SZ7.Z7_XTABELA = 'SA1' "
 	cQry += "	AND SZ7.D_E_L_E_T_ <> '*' "
 	
 	If nRecRep == 0
-		cQry += " AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"')) "
+		cQry += " AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + DToS(dDataBase - nDiasErro) + "')) "
 	Else
-		cQry += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
+		cQry += " AND SZ7.R_E_C_N_O_ = " + cValToChar(nRecRep) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
 	EndIf
 
 	cAliasQry := GetNextAlias()
@@ -104,20 +123,22 @@ user function CMVSAP02( aParam )
 
 	DBSelectArea(cAliasQry)
 
+	SYA->(dbSetOrder(1))
+	SA1->(dbSetOrder(1))
+
 	While (cAliasQry)->(!Eof())
+		
 		cAutorizat := encode64( AllTrim( cUser ) + ":" + AllTrim( cPass ) )
 
-		aAdd( aHeadOut	, 'Content-Type: text/xml; charset=UTF-8'								)
-		aAdd( aHeadOut	, 'SOAPAction: http://sap.com/xi/WebService/soap1.1'					)
-		aAdd( aHeadOut	, 'User-Agent: Mozilla/4.0 (compatible; Protheus ' + GetBuild() + ')'	)
-		aAdd( aHeadOut	, 'Authorization: Basic ' + cAutorizat									)
+		aAdd(aHeadOut, 'Content-Type: text/xml; charset=UTF-8'								)
+		aAdd(aHeadOut, 'SOAPAction: http://sap.com/xi/WebService/soap1.1'					)
+		aAdd(aHeadOut, 'User-Agent: Mozilla/4.0 (compatible; Protheus ' + GetBuild() + ')'	)
+		aAdd(aHeadOut, 'Authorization: Basic ' + cAutorizat									)
 
 		cTimeIni 	:= time()
 		xPostRet	:= httpQuote( cUrl /*<cUrl>*/, "GET" /*<cMethod>*/, /*[cGETParms]*/, /*[cPOSTParms]*/, nTimeOut /*[nTimeOut]*/, aHeadOut /*[aHeadStr]*/, @cHeadRet /*[@cHeaderRet]*/ )
-
 		nStatuHttp	:= 0
 		nStatuHttp	:= httpGetStatus(@cHttpError)
-
 		cTimeFin	:= time()
 		cTimeProc	:= elapTime( cTimeIni, cTimeFin )
 
@@ -136,17 +157,17 @@ user function CMVSAP02( aParam )
 
 			// Cria o objeto da classe TWsdlManager
 			oWsdl := TWsdlManager():New()
-			oWsdl:bNoCheckPeerCert  := .T.
-			oWsdl:lEnableOptAttr	:= .T.	// Habilita no comando SOAP de envio os atributos opcionais.
-			oWsdl:lCheckInput		:= .F.	// Define se vai verificar as ocorrências dos parâmetros de entrada da mensagem SOAP que será enviada, quando essa não for uma mensagem personalizada.
-			oWsdl:lUseNSPrefix		:= .T.	// Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
-			oWsdl:nTimeout          := 180
+				oWsdl:bNoCheckPeerCert  := .T.
+				oWsdl:lEnableOptAttr	:= .T.	// Habilita no comando SOAP de envio os atributos opcionais.
+				oWsdl:lCheckInput		:= .F.	// Define se vai verificar as ocorrências dos parâmetros de entrada da mensagem SOAP que será enviada, quando essa não for uma mensagem personalizada.
+				oWsdl:lUseNSPrefix		:= .T.	// Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
+				oWsdl:nTimeout          := 180
 
 			oWsdl:SetAuthentication( cUser, cPass )
 			lOk := oWsdl:GetAuthentication( cUser, cPass )
 			if !lOk
 				MsgStop( oWsdl:cError , "SetAuthentication ERROR" )
-				fCloseFun()
+				fCloseFun(cAliasQry)
 				Return
 			endif
 
@@ -154,14 +175,14 @@ user function CMVSAP02( aParam )
 			xRet := oWsdl:ParseFile( "\" + funName() + ".wsdl" )
 			If !xRet
 				fMsgConOut( "Erro: " + oWsdl:cError )
-				fCloseFun()
+				fCloseFun(cAliasQry)
 				Return
 			EndIf
 
 			aOps := oWsdl:ListOperations()
 			If Len( aOps ) == 0
 				fMsgConOut( "Erro: " + oWsdl:cError )
-				fCloseFun()
+				fCloseFun(cAliasQry)
 				Return
 			EndIf
 
@@ -169,7 +190,7 @@ user function CMVSAP02( aParam )
 			xRet := oWsdl:SetOperation( aOps[3][1] ) // "CriaCliente"
 			If !xRet 
 				fMsgConOut( "Erro: " + oWsdl:cError )
-				fCloseFun()
+				fCloseFun(cAliasQry)
 				Return
 			EndIf
 
@@ -181,7 +202,7 @@ user function CMVSAP02( aParam )
 				xRet := oWsdl:SetComplexOccurs( aComplex[1], nOccurs )
 				If xRet == .F.
 					fMsgConOut( "Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
-					fCloseFun()
+					fCloseFun(cAliasQry)
 					Return
 				EndIf
 
@@ -191,7 +212,6 @@ user function CMVSAP02( aParam )
 			aSimple := oWsdl:SimpleInput()
 
 			// posiciona cliente
-			SA1->(dbSetOrder(1))
 			If SA1->(MsSeek(cFilSA1+AllTrim((cAliasQry)->Z7_XCHAVE)))
 				If SA1->A1_MSBLQL == "1"
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Atenção, Cliente não esta bloqueado, código: " + AllTrim((cAliasQry)->Z7_XCHAVE))
@@ -204,8 +224,7 @@ user function CMVSAP02( aParam )
 				LOOP
 			EndIf
 			
-			SYA->(dbSetOrder(1))
-			SYA->(dbSeek(xFilial("SYA")+SA1->A1_PAIS))
+			SYA->(MsSeek(cFilSYA + SA1->A1_PAIS))
 			
 			// Define o valor de cada parâmeto necessário
 			nPos := aScan( aSimple, {|aVet| aVet[2] == "sistema" } )
@@ -549,10 +568,9 @@ user function CMVSAP02( aParam )
 
 	IF lIsBlind .AND. !lIsSapJob
 		fMsgConOut("Conexão finalizada com sucesso : CMVSAP02 " + DTOC(dDATABASE) + " - " + TIME() )
-		RpcClearEnv()
 	Endif	
 
-	(cAliasQry)->(DBCloseArea())
+	fCloseFun(cAliasQry)
 Return
 
 /*/{Protheus.doc} xNumRua
@@ -617,8 +635,14 @@ Fecha os alias e se necessario reseta conexao RPC
 @author desconhecido
 @since 00/00/0000
 @param cAliasQry, character, Alias do cursor a ser fechado
+@param cFilSav, character, Filial antes de processar a integracao
+@param cFilAtu, character, Filial atual
 /*/
-Static Function fCloseFun(cAliasQry as character)
+Static Function fCloseFun(cAliasQry as character, cFilSav as character, cFilAtu as character)
+
+	Default cAliasQry := ""
+	Default cFilAtu   := cFilAnt
+	Default cFilSav   := cFilAnt
 
 	If Select(cAliasQry) > 0
 		(cAliasQry)->(DBCloseArea())
@@ -626,5 +650,9 @@ Static Function fCloseFun(cAliasQry as character)
 
 	If lIsBlind .AND. !lIsSapJob
 		RpcClearEnv()
+	EndIf
+
+	If cFilSav != cFilAtu
+		OpenFile(cEmpAnt + cFilSav)
 	EndIf
 Return

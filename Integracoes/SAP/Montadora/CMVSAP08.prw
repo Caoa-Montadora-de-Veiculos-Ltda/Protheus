@@ -70,14 +70,14 @@ user function CMVSAP08( aParam )
 
 			IF nRecRep == 0
 				If !LockByName("CMVSAP08") 
-					Conout("JOB ja em Execucao : CMVSAP08 " + DTOC(dDATABASE) + " - " + TIME() )
+					fMsgConOut("JOB ja em Execucao : CMVSAP08 " + DTOC(dDATABASE) + " - " + TIME() )
 					RpcClearEnv()
 					Return
 				Else
-					Conout("Conexao realizada com sucesso : CMVSAP08 " + DTOC(dDATABASE) + " - " + TIME() )
+					fMsgConOut("Conexao realizada com sucesso : CMVSAP08 " + DTOC(dDATABASE) + " - " + TIME() )
 				EndIf
 			ELSE
-				Conout("Conexao realizada com sucesso : CMVSAP08 " + DTOC(dDATABASE) + " - " + TIME() )
+				fMsgConOut("Conexao realizada com sucesso : CMVSAP08 " + DTOC(dDATABASE) + " - " + TIME() )
 			ENDIF
 			DbSelectArea("SZ7")
 		EndIF
@@ -244,23 +244,21 @@ user function CMVSAP08( aParam )
 		
 		cTimeIni 	:= time()
 		xPostRet	:= httpQuote( cUrl /*<cUrl>*/, "GET" /*<cMethod>*/, /*[cGETParms]*/, /*[cPOSTParms]*/, nTimeOut /*[nTimeOut]*/, aHeadOut /*[aHeadStr]*/, @cHeadRet /*[@cHeaderRet]*/ )
-
 		nStatuHttp	:= 0
 		nStatuHttp	:= httpGetStatus(@cHttpError)
-
 		cTimeFin	:= time()
 		cTimeProc	:= elapTime( cTimeIni, cTimeFin )
 
-		Conout(" [SAP] [CMVSAP08] * * * * * Status da integracao * * * * *"									)
-		Conout(" [SAP] [CMVSAP08] Inicio.......................: " + cTimeIni + " - " + dToC( dDataBase ) 	)
-		Conout(" [SAP] [CMVSAP08] Fim..........................: " + cTimeFin + " - " + dToC( dDataBase ) 	)
-		Conout(" [SAP] [CMVSAP08] Tempo de Processamento.......: " + cTimeProc 								)
-		Conout(" [SAP] [CMVSAP08] URL..........................: " + cUrl									)
-		Conout(" [SAP] [CMVSAP08] HTTP Method..................: " + "GET" 									)
-		Conout(" [SAP] [CMVSAP08] Status Http (200 a 299 ok)...: " + allTrim( str( nStatuHttp ) ) 			)
-		Conout(" [SAP] [CMVSAP08] Retorno......................: " + allTrim( xPostRet ) 					)
-		Conout(" [SAP] [CMVSAP08] Erro.........................: " + allTrim( cHttpError ) 					)
-		Conout(" [SAP] [CMVSAP08] * * * * * * * * * * * * * * * * * * * * "									)
+		fMsgConOut(" [SAP] [CMVSAP08] * * * * * Status da integracao * * * * *"									)
+		fMsgConOut(" [SAP] [CMVSAP08] Inicio.......................: " + cTimeIni + " - " + dToC( dDataBase ) 	)
+		fMsgConOut(" [SAP] [CMVSAP08] Fim..........................: " + cTimeFin + " - " + dToC( dDataBase ) 	)
+		fMsgConOut(" [SAP] [CMVSAP08] Tempo de Processamento.......: " + cTimeProc 								)
+		fMsgConOut(" [SAP] [CMVSAP08] URL..........................: " + cUrl									)
+		fMsgConOut(" [SAP] [CMVSAP08] HTTP Method..................: " + "GET" 									)
+		fMsgConOut(" [SAP] [CMVSAP08] Status Http (200 a 299 ok)...: " + allTrim( str( nStatuHttp ) ) 			)
+		fMsgConOut(" [SAP] [CMVSAP08] Retorno......................: " + allTrim( xPostRet ) 					)
+		fMsgConOut(" [SAP] [CMVSAP08] Erro.........................: " + allTrim( cHttpError ) 					)
+		fMsgConOut(" [SAP] [CMVSAP08] * * * * * * * * * * * * * * * * * * * * "									)
 
 		if nStatuHttp >= 200 .and. nStatuHttp <= 299
 			memoWrite( "\" + funName() + ".wsdl", xPostRet )
@@ -270,11 +268,11 @@ user function CMVSAP08( aParam )
 				oWsdl:bNoCheckPeerCert 	:= .T.
 				oWsdl:lUseNSPrefix 		:= .T. //Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
 				oWsdl:nTimeout 			:= 180
-
-			oWsdl:SetAuthentication( cUser, cPass )
+				oWsdl:SetAuthentication( cUser, cPass )
+	
 			lOk := oWsdl:GetAuthentication( cUser, cPass )
 			if !lOk
-				Conout("SetAuthentication/GetAuthentication ERROR: "  + oWsdl:cError)
+				fMsgConOut("SetAuthentication/GetAuthentication ERROR: "  + oWsdl:cError)
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SetAuthentication/GetAuthentication Erro: " + oWsdl:cError,cMsgSoap)
 				fCloseFun(cAliasQry)
 				return
@@ -283,7 +281,7 @@ user function CMVSAP08( aParam )
 			// Faz o parse de uma URL
 			xRet := oWsdl:ParseFile( "\" + funName() + ".wsdl" )
 			If !xRet
-				Conout("ParseFile ERROR: "  + oWsdl:cError)
+				fMsgConOut("ParseFile ERROR: "  + oWsdl:cError)
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","ParseFile Erro: " + oWsdl:cError,cMsgSoap)
 				fCloseFun(cAliasQry)
 				return
@@ -291,7 +289,7 @@ user function CMVSAP08( aParam )
 
 			aOps := oWsdl:ListOperations()
 			If Len( aOps ) == 0
-				Conout("ListOperations ERROR: "  + oWsdl:cError)
+				fMsgConOut("ListOperations ERROR: "  + oWsdl:cError)
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","ListOperations Erro: " + oWsdl:cError,cMsgSoap)
 				fCloseFun(cAliasQry)
 				return
@@ -300,7 +298,7 @@ user function CMVSAP08( aParam )
 			// Define a operação
 			xRet := oWsdl:SetOperation( aOps[1][1] ) // "Contabil_Out"
 			If !xRet 
-				Conout("SetOperation ERROR: "  + oWsdl:cError)
+				fMsgConOut("SetOperation ERROR: "  + oWsdl:cError)
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SetOperation Erro: " + oWsdl:cError,cMsgSoap)
 				fCloseFun(cAliasQry)
 				return
@@ -321,7 +319,7 @@ user function CMVSAP08( aParam )
 						
 				xRet := oWsdl:SetComplexOccurs( aComplex[1], nOccurs )
 				If xRet == .F.
-					Conout( "Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
+					fMsgConOut( "Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
 					fCloseFun(cAliasQry)
 					return
@@ -585,7 +583,6 @@ user function CMVSAP08( aParam )
 						EndIf
 	
 						nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroAtribuicao" .and. aVet[5] == "ContabilRequest#1.documentos#1.AccountGL#" + Alltrim(Str(nz)) } )//numeroAtribuicao
-						//xRet := oWsdl:SetValue( aSimple[nPos][1], IIf((cAliasCT2)->CT2_LOTE $ "008810/008820",cNota+IIf(Empty(cSerie),"","/"+cSerie),(cAliasCT2)->(CT2_LOTE+CT2_SBLOTE+CT2_DOC)))
 						xRet := oWsdl:SetValue( aSimple[nPos][1], IIf((cAliasCT2)->CT2_LOTE $ "008810/008820",cNota+IIf(Empty(cSerie),"","/"+cSerie),Subs((cAliasCT2)->CT2_DATA,3,6)+(cAliasCT2)->CT2_LOTE+Right((cAliasCT2)->CT2_DOC,4)))
 						If !xRet
 							U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","numeroAtribuicao Erro: " + oWsdl:cError)
@@ -639,7 +636,7 @@ user function CMVSAP08( aParam )
 		Else
 			U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
 			If lIsBlind
-				Conout("Erro de Conexão CMVSAP08 Error Http: " +  alltrim(Str(nStatuHttp))  )
+				fMsgConOut("Erro de Conexão CMVSAP08 Error Http: " +  alltrim(Str(nStatuHttp))  )
 			Endif
 
 		EndIf
@@ -647,11 +644,10 @@ user function CMVSAP08( aParam )
 	EndDo
 	
 	IF lIsBlind .AND. !lIsSAPJob
-		RpcClearEnv()
-		Conout("Conexão finalizada com sucesso : CMVSAP08 " + DTOC(dDATABASE) + " - " + TIME() )
+		fMsgConOut("Conexão finalizada com sucesso : CMVSAP08 " + DTOC(dDATABASE) + " - " + TIME() )
 	Endif
 
-	(cAliasQry)->(DBCloseArea())
+	fCloseFun(cAliasQry)
 return
 
 /*/{Protheus.doc} xQryCt2
@@ -674,29 +670,30 @@ Static Function xQryCt2(cxFil,cxChav)
 
 	//Montagem da Query para Extração dos dados
 	cQry := " SELECT " + CRLF
-	cQry += " CT2.CT2_CCC    , " + CRLF
-	cQry += " CT2.CT2_CCD    , " + CRLF
-	cQry += " CT2.CT2_CLVLCR , " + CRLF
-	cQry += " CT2.CT2_CLVLDB , " + CRLF
-	cQry += " CT2.CT2_CREDIT , " + CRLF
-	cQry += " CT2.CT2_DATA   , " + CRLF
-	cQry += " CT2.CT2_DC     , " + CRLF
-	cQry += " CT2.CT2_DEBITO , " + CRLF
-	cQry += " CT2.CT2_DOC    , " + CRLF
-	cQry += " CT2.CT2_FILIAL , " + CRLF
-	cQry += " CT2.CT2_FILORI , " + CRLF
-	cQry += " CT2.CT2_HIST   , " + CRLF
-	cQry += " CT2.CT2_LINHA  , " + CRLF
-	cQry += " CT2.CT2_LOTE   , " + CRLF
-	cQry += " CT2.CT2_SBLOTE , " + CRLF
-	cQry += " CT2.CT2_VALOR  , " + CRLF
-	cQry += " CT2.CT2_XNOME  , " + CRLF
-	cQry += " CT2.CT2_KEY  	 , " + CRLF
-	cQry += " CT2.CT2_ORIGEM , " + CRLF
-	cQry += " CT2.CT2_USERGI   " + CRLF
-	cQry += " FROM " + RetSqlName("CT2") + " CT2  " + CRLF
+	cQry += "    CT2.CT2_CCC    , " + CRLF
+	cQry += "    CT2.CT2_CCD    , " + CRLF
+	cQry += "    CT2.CT2_CLVLCR , " + CRLF
+	cQry += "    CT2.CT2_CLVLDB , " + CRLF
+	cQry += "    CT2.CT2_CREDIT , " + CRLF
+	cQry += "    CT2.CT2_DATA   , " + CRLF
+	cQry += "    CT2.CT2_DC     , " + CRLF
+	cQry += "    CT2.CT2_DEBITO , " + CRLF
+	cQry += "    CT2.CT2_DOC    , " + CRLF
+	cQry += "    CT2.CT2_FILIAL , " + CRLF
+	cQry += "    CT2.CT2_FILORI , " + CRLF
+	cQry += "    CT2.CT2_HIST   , " + CRLF
+	cQry += "    CT2.CT2_LINHA  , " + CRLF
+	cQry += "    CT2.CT2_LOTE   , " + CRLF
+	cQry += "    CT2.CT2_SBLOTE , " + CRLF
+	cQry += "    CT2.CT2_VALOR  , " + CRLF
+	cQry += "    CT2.CT2_XNOME  , " + CRLF
+	cQry += "    CT2.CT2_KEY  	, " + CRLF
+	cQry += "    CT2.CT2_ORIGEM , " + CRLF
+	cQry += "    CT2.CT2_USERGI   " + CRLF
+	cQry += " FROM "
+	cQry += "    " + RetSqlName("CT2") + " CT2  " + CRLF
 	cQry += " WHERE  " + CRLF
-	cQry += " CT2.D_E_L_E_T_ = ' ' " + CRLF
+	cQry += "       CT2.D_E_L_E_T_ = ' ' " + CRLF
 	cQry += " 	AND CT2.CT2_FILORI = '" + cxFil + "' "
 	cQry += "	AND CT2.CT2_DATA 	= '" + _cData   + "' " + CRLF
 	cQry += "	AND CT2.CT2_LOTE 	= '" + _cLote   + "' " + CRLF
@@ -823,8 +820,14 @@ Fecha os alias e se necessario reseta conexao RPC
 @author desconhecido
 @since 00/00/0000
 @param cAliasQry, character, Alias do cursor a ser fechado
+@param cFilSav, character, Filial antes de processar a integracao
+@param cFilAtu, character, Filial atual
 /*/
-Static Function fCloseFun(cAliasQry as character)
+Static Function fCloseFun(cAliasQry as character, cFilSav as character, cFilAtu as character)
+
+	Default cAliasQry := ""
+	Default cFilAtu   := cFilAnt
+	Default cFilSav   := cFilAnt
 
 	If Select(cAliasQry) > 0
 		(cAliasQry)->(DBCloseArea())
@@ -832,5 +835,9 @@ Static Function fCloseFun(cAliasQry as character)
 
 	If lIsBlind .AND. !lIsSapJob
 		RpcClearEnv()
+	EndIf
+
+	If cFilSav != cFilAtu
+		OpenFile(cEmpAnt + cFilSav)
 	EndIf
 Return

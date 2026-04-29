@@ -89,7 +89,7 @@ User Function CMVSAP03( aParam )
 	Private cAliasQry1	     := ""
 	Private lIsBlind	     := (IsBlind() .OR. Type("__LocalDriver") == "U") .and. type('httpheadin->main') == 'U'  //IsBlind() .OR. Type("__LocalDriver") == "U"
 	Private lIsSAPJob        := FWIsInCallStack("U_ZJOBSAP01")
-	Private lMsgConOut      := .F.
+	Private lMsgConOut       := .F.
 
 	If !Empty(aParam)
 		If ValType(aParam[1][1]) == "C"
@@ -112,25 +112,18 @@ User Function CMVSAP03( aParam )
 			
 			IF nRecRep == 0
 				If !LockByName("CMVSAP03") 
-					Conout("JOB já em Execução : CMVSAP03 " + DTOC(dDATABASE) + " - " + TIME() )
+					fMsgConOut("JOB já em Execução : CMVSAP03 " + DTOC(dDATABASE) + " - " + TIME() )
 					RpcClearEnv()
 					Return
 				Else
-					Conout("Conexão realizada com sucesso : CMVSAP03 " + DTOC(dDATABASE) + " - " + TIME() )
+					fMsgConOut("Conexão realizada com sucesso : CMVSAP03 " + DTOC(dDATABASE) + " - " + TIME() )
 				EndIf
 			ELSE
-				Conout("Conexão realizada com sucesso : CMVSAP03 " + DTOC(dDATABASE) + " - " + TIME() )
+				fMsgConOut("Conexão realizada com sucesso : CMVSAP03 " + DTOC(dDATABASE) + " - " + TIME() )
 			ENDIF
 		EndIF
 	Endif
 
-	cFilSA2        := FWxFilial("SA2")
-	cFilSE2		   := FWxFilial("SE2")
-	cFilSD1		   := FWxFilial("SD1")
-	cFilSC6	       := FWxFilial("SC6")
-	cFilSED		   := FWxFilial("SED")
-	cFilSD2		   := FWxFilial("SD2")
-	cFilSZ7        := FWxFilial("SZ7")
 	cUser		   := AllTrim( SuperGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
 	cPass		   := AllTrim( SuperGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
 	cURLProxy	   := AllTrim( SuperGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
@@ -142,12 +135,32 @@ User Function CMVSAP03( aParam )
 	cFrete		   := AllTrim( SuperGetMv( "CAOASAP03C"	, , "CTE") )
 	cAliasQry	   := GetNextAlias()
 	cAliasQry1	   := GetNextAlias()
-	nDiasErro	   := SuperGetMv( "CAOASAP01C"	, , 3 )  // qtde de dias para reprocessar registros com status de erro
-	nDiasAguar	   := SuperGetMv( "CAOASAP01D"	, , 3 )  // qtde de dias para reprocessar registros com status de aguardando
+	nDiasErro	   := SuperGetMv("CAOASAP01C", , 3  )  // qtde de dias para reprocessar registros com status de erro
+	nDiasAguar	   := SuperGetMv("CAOASAP01D", , 3  )  // qtde de dias para reprocessar registros com status de aguardando
 	lMsgConOut     := SuperGetMv("CAOASAP01G", , .F.)
+	cTabSE2        := RetSQLName("SE2")
+	cTabSZ7        := RetSqlName("SZ7")
+	cTabCT2        := RetSqlName("CT2")
+	cTabCV3		   := RetSqlName("CV3")
 
-	cQ := " SELECT SZ7.*,SZ7.R_E_C_N_O_ SZ7_RECNO "
-	cQ += " FROM " + RetSqlName("SZ7") + " SZ7 "
+	cQ := " SELECT "
+	cQ += "     SZ7.Z7_FILIAL "
+	cQ += "   , SZ7.Z7_CLIFOR"
+	cQ += "   , SZ7.Z7_DOCORI"
+	cQ += "   , SZ7.Z7_LOJA"
+	cQ += "   , SZ7.Z7_LOTEINC"
+	cQ += "   , SZ7.Z7_RECORI"
+	cQ += "   , SZ7.Z7_SERORI"
+	cQ += "   , SZ7.Z7_TIPONF"
+	cQ += "   , SZ7.Z7_XCHAVE"
+	cQ += "   , SZ7.Z7_XDTINC"
+	cQ += "   , SZ7.Z7_XLOTE"
+	cQ += "   , SZ7.Z7_XOPESAP"
+	cQ += "   , SZ7.Z7_XSEQUEN"
+	cQ += "   , SZ7.Z7_XSTATUS"
+	cQ += "   , SZ7.Z7_XTABELA"
+	cQ += "   , SZ7.R_E_C_N_O_ SZ7_RECNO "
+	cQ += " FROM " + cTabSZ7 + " SZ7 "
 	cQ += " WHERE D_E_L_E_T_ <> '*' "
 	cQ += "		AND ( "
 	cQ += "				(SZ7.Z7_XTABELA = 'SF1' AND SZ7.Z7_TIPONF NOT IN ('B','D')) "
@@ -162,7 +175,7 @@ User Function CMVSAP03( aParam )
 		cQ += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
 	EndIf
 
-	cQ += " ORDER BY SZ7.R_E_C_N_O_ "
+	cQ += " ORDER BY SZ7.Z7_FILIAL, SZ7.R_E_C_N_O_ "
 
 	cAliasQry := GetNextAlias()
 	cQ        := ChangeQuery(cQ)
@@ -187,10 +200,20 @@ User Function CMVSAP03( aParam )
 	SC6->(DBSetOrder(1))
 	SED->(DBSetOrder(1))
 
-	While (cAliasQry)->(!EOF())
+	While (cAliasQry)->(!Eof())
 
-		cFilAnt		:= (cAliasQry)->Z7_FILIAL
+		If cFilAnt != (cAliasQry)->Z7_FILIAL
+			cFilAnt := (cAliasQry)->Z7_FILIAL
+			OpenFile(cEmpAnt + cFilAnt)
+		EndIf
 
+		cFilSA2     := FWxFilial("SA2")
+		cFilSE2		:= FWxFilial("SE2")
+		cFilSD1		:= FWxFilial("SD1")
+		cFilSC6	    := FWxFilial("SC6")
+		cFilSED		:= FWxFilial("SED")
+		cFilSD2		:= FWxFilial("SD2")
+		cFilSZ7     := FWxFilial("SZ7")
 		cSD1		:= ""
 		cSD2		:= ""
 		cSeq		:= ""
@@ -209,7 +232,13 @@ User Function CMVSAP03( aParam )
 		lInvSinal	:= .F.
 		lContinua	:= .F.
 		lDev		:= .F.
-	
+		cMVTX       := SuperGetMv("CAOASAP03E",,"2305")
+		cMVISS      := SuperGetMv("CAOASAP03F",,"2304")
+		cMVINS      := SuperGetMv("CAOASAP03G",,"2306")
+		cMVPIS      := SuperGetMv("CAOASAP03H",,"2301")
+		cMVCOF      := SuperGetMv("CAOASAP03I",,"2302")
+		cMVCSLL     := SuperGetMv("CAOASAP03J",,"2303")
+
 		// verifica se trata-se de nota de devolucao de compras
 		If (cAliasQry)->Z7_XTABELA == "SF2" .and. (cAliasQry)->Z7_TIPONF == "D"
 			lDev := .T.
@@ -301,17 +330,19 @@ User Function CMVSAP03( aParam )
 			If !Empty(SF1->F1_DUPL)
 				aAreaSE2 := SE2->(GetArea())
 				// usar query, pois registro pode estar deletado na se2
-				cQ := "SELECT MAX(SE2.R_E_C_N_O_) SE2_RECNO "
-				cQ += "FROM "+retSQLName("SE2")+" SE2 "
-				cQ += "WHERE "
-				cQ += "    E2_FILORIG = '"+SF1->F1_FILIAL+"' "
-				cQ += "AND E2_FORNECE = '"+SF1->F1_FORNECE+"' "
-				cQ += "AND E2_LOJA    = '"+SF1->F1_LOJA+"' "
-				cQ += "AND E2_PREFIXO = '"+SF1->F1_SERIE+"' "
-				cQ += "AND E2_NUM     = '"+SF1->F1_DUPL+"' "
-				cQ += "AND E2_TIPO    = '"+MVNOTAFIS+"' "
+				cQ := " SELECT "
+				cQ += "    MAX(SE2.R_E_C_N_O_) SE2_RECNO "
+				cQ += " FROM "
+				cQ += "    " + cTabSE2 + " SE2 "
+				cQ += " WHERE "
+				cQ += "        SE2.E2_FILORIG = '" + SF1->F1_FILIAL  + "' "
+				cQ += "    AND SE2.E2_FORNECE = '" + SF1->F1_FORNECE + "' "
+				cQ += "    AND SE2.E2_LOJA    = '" + SF1->F1_LOJA    + "' "
+				cQ += "    AND SE2.E2_PREFIXO = '" + SF1->F1_SERIE   + "' "
+				cQ += "    AND SE2.E2_NUM     = '" + SF1->F1_DUPL    + "' "
+				cQ += "    AND SE2.E2_TIPO    = '" + MVNOTAFIS       + "' "
 				if (cAliasQry)->Z7_XOPESAP == 2 //Se for exclusao, deve considerar somente os deletados
-					cQ += "AND D_E_L_E_T_ = '*' "
+					cQ += "AND SE2.D_E_L_E_T_ = '*' "
 				endif
 				
 				cAliasQry1 := GetNextAlias()
@@ -329,6 +360,7 @@ User Function CMVSAP03( aParam )
 				Endif
 				
 				(cAliasQry1)->(dbCloseArea())
+
 				SE2->(RestArea(aAreaSE2))
 			Endif
 		Endif
@@ -345,22 +377,20 @@ User Function CMVSAP03( aParam )
 		
 		cUrl 		:= IIf((!lDev .and. !lSE2 .and. (AllTrim(SF1->F1_ESPECIE) $ cFrete .or. !Empty(nValRet))),AllTrim(SuperGetMv("CAOASAP03D")),AllTrim( SuperGetMv( "CAOASAP03A", , "http://10.120.40.141:53400/dir/wsdl?p=ic/7e57f79630be3849a4ebcfa108259ed4")))
 		xPostRet	:= httpQuote( cUrl /*<cUrl>*/, "GET" /*<cMethod>*/, /*[cGETParms]*/, /*[cPOSTParms]*/, nTimeOut /*[nTimeOut]*/, aHeadOut /*[aHeadStr]*/, @cHeadRet /*[@cHeaderRet]*/ )
-		
 		nStatuHttp	:= 0
-		nStatuHttp	:= httpGetStatus(@cHttpError)
-		
-		cTimeFin	:= time()
-		cTimeProc	:= elapTime( cTimeIni, cTimeFin )
+		nStatuHttp	:= HttpGetStatus(@cHttpError)
+		cTimeFin	:= Time()
+		cTimeProc	:= ElapTime( cTimeIni, cTimeFin )
 	
-		conout(" [SAP] [CMVSAP03] * * * * * Status da integracao * * * * *"									)
-		conout(" [SAP] [CMVSAP03] Inicio.......................: " + cTimeIni + " - " + dToC( dDataBase ) 	)
-		conout(" [SAP] [CMVSAP03] Fim..........................: " + cTimeFin + " - " + dToC( dDataBase ) 	)
-		conout(" [SAP] [CMVSAP03] Tempo de Processamento.......: " + cTimeProc 								)
-		conout(" [SAP] [CMVSAP03] URL..........................: " + cUrl									)
-		conout(" [SAP] [CMVSAP03] HTTP Method..................: " + "GET" 									)
-		conout(" [SAP] [CMVSAP03] Status Http (200 a 299 ok)...: " + AllTrim( str( nStatuHttp ) ) 			)
-		conout(" [SAP] [CMVSAP03] Retorno......................: " + AllTrim( xPostRet ) 					)
-		conout(" [SAP] [CMVSAP03] * * * * * * * * * * * * * * * * * * * * "									)
+		fMsgConOut(" [SAP] [CMVSAP03] * * * * * Status da integracao * * * * *"									)
+		fMsgConOut(" [SAP] [CMVSAP03] Inicio.......................: " + cTimeIni + " - " + dToC( dDataBase ) 	)
+		fMsgConOut(" [SAP] [CMVSAP03] Fim..........................: " + cTimeFin + " - " + dToC( dDataBase ) 	)
+		fMsgConOut(" [SAP] [CMVSAP03] Tempo de Processamento.......: " + cTimeProc 								)
+		fMsgConOut(" [SAP] [CMVSAP03] URL..........................: " + cUrl									)
+		fMsgConOut(" [SAP] [CMVSAP03] HTTP Method..................: " + "GET" 									)
+		fMsgConOut(" [SAP] [CMVSAP03] Status Http (200 a 299 ok)...: " + AllTrim( str( nStatuHttp ) ) 			)
+		fMsgConOut(" [SAP] [CMVSAP03] Retorno......................: " + AllTrim( xPostRet ) 					)
+		fMsgConOut(" [SAP] [CMVSAP03] * * * * * * * * * * * * * * * * * * * * "									)
 		
 		if nStatuHttp >= 200 .and. nStatuHttp <= 299
 			memoWrite( "\" + funName() + ".wsdl", xPostRet )
@@ -378,15 +408,15 @@ User Function CMVSAP03( aParam )
 			lOk := oWsdl:GetAuthentication( cUser, cPass )
 			if !lOk
 				MsgStop( oWsdl:cError , "SetAuthentication ERROR" )
-				fCloseFun(cAliasQry)
+				fCloseFun(cAliasQry, cFilAntSav, cFilAnt)
 				Return
 			Endif
 			
 			// Faz o parse de uma URL
 			xRet := oWsdl:ParseFile( "\" + funName() + ".wsdl" )
 			If !xRet
-				conout( "Erro: " + oWsdl:cError )
-				fCloseFun(cAliasQry)
+				fMsgConOut( "Erro: " + oWsdl:cError )
+				fCloseFun(cAliasQry, cFilAntSav, cFilAnt)
 				Return
 			EndIf
 			
@@ -397,16 +427,16 @@ User Function CMVSAP03( aParam )
 			
 			aOps := oWsdl:ListOperations()
 			If Len( aOps ) == 0
-				conout( "Erro: " + oWsdl:cError )
-				fCloseFun(cAliasQry)
+				fMsgConOut( "Erro: " + oWsdl:cError )
+				fCloseFun(cAliasQry, cFilAntSav, cFilAnt)
 				Return
 			EndIf
 		
 			// Define a operação
 			xRet := oWsdl:SetOperation( IIf((!lDev .and. (AllTrim(SF1->F1_ESPECIE) $ cFrete .or. !Empty(nValRet))),aOps[1][1],aOps[3][1])) // "CriaDocumento"
 			If !xRet
-				conout( "Erro: " + oWsdl:cError )
-				fCloseFun(cAliasQry)
+				fMsgConOut( "Erro: " + oWsdl:cError )
+				fCloseFun(cAliasQry, cFilAntSav, cFilAnt)
 				Return
 			EndIf
 			
@@ -419,7 +449,6 @@ User Function CMVSAP03( aParam )
 								While SE2->(!Eof()) .and. cFilSE2+SF1->F1_FORNECE+SF1->F1_LOJA+SF1->F1_SERIE+SF1->F1_DUPL == ;
 									SE2->E2_FILIAL+SE2->E2_FORNECE+SE2->E2_LOJA+SE2->E2_PREFIXO+SE2->E2_NUM
 									If SE2->E2_TIPO == MVNOTAFIS
-										//If AllTrim(SE2->E2_TIPO) $ cTiposFin
 										lContinua := .T.
 										if !(AllTrim(SF1->F1_ESPECIE) $ "SPED/NFE")
 											nValRet += SE2->E2_IRRF+SE2->E2_ISS+SE2->E2_INSS+SE2->E2_PIS+SE2->E2_COFINS+SE2->E2_CSLL
@@ -544,22 +573,21 @@ User Function CMVSAP03( aParam )
 				// posiciona natureza
 				SED->(MsSeek(cFilSED+SE2->E2_NATUREZ))
 				
-				cIDLote		:= (cAliasQry)->Z7_XLOTE
-				
-				aAux		:= {}
-				aDocHeader	:= {} // tag DocumentHeader
-				aAccountGL	:= {} // tag AccountGL
-				aAccPayabl	:= {} // tag AccountPayable
-				aAccountWT	:= {} // tag AccountWT -> Sera preenchido apenas em casos de retencao
+				cIDLote		  := (cAliasQry)->Z7_XLOTE				
+				aAux		  := {}
+				aDocHeader	  := {} // tag DocumentHeader
+				aAccountGL	  := {} // tag AccountGL
+				aAccPayabl	  := {} // tag AccountPayable
+				aAccountWT	  := {} // tag AccountWT -> Sera preenchido apenas em casos de retencao
 				aAccountEstGL := {}
 				
 				If !lSE2
 					If !lDev
-						cDocSAP := U_ZF07GENSAP(IIf(!Empty(SD1->D1_PEDIDO),SD1->D1_PEDIDO,SF1->F1_DOC))
-						cRefSAP := U_ZF07GENSAP(SF1->F1_DOC)
+						cDocSAP    := U_ZF07GENSAP(IIf(!Empty(SD1->D1_PEDIDO),SD1->D1_PEDIDO,SF1->F1_DOC))
+						cRefSAP    := U_ZF07GENSAP(SF1->F1_DOC)
 					Else
-						cDocSAP := U_ZF07GENSAP(SD2->D2_NFORI)
-						cRefSAP := cDocSAP
+						cDocSAP    := U_ZF07GENSAP(SD2->D2_NFORI)
+						cRefSAP    := cDocSAP
 						cDocSAPDev := U_ZF07GENSAP(SF2->F2_DOC) //FormatDocSAP(SF2->F2_DOC)
 					Endif
 				Else
@@ -585,40 +613,40 @@ User Function CMVSAP03( aParam )
 				
 				aadd( aDocHeader , aAux )
 				
-				cUltimoCT2	:= ""
+				cUltimoCT2 := ""
+				nNum       := 0
+				nNumEst    := 0
 				
-				nNum := 0
-				nNumEst := 0
-				
-				//If !lSE2
 				If !lAdt
-					cQ := " SELECT MAX(CT2_SEQUEN) CT2_SEQUEN "
-					cQ += " FROM " + RetSqlName("CT2") + " CT2 " + CRLF
-					cQ += " INNER JOIN " + RetSqlName("CV3") + " CV3 " + CRLF
-					cQ += " ON TRIM(CV3.CV3_RECDES) = TRIM(CT2.R_E_C_N_O_) "
-					cQ += " AND CV3.D_E_L_E_T_ <> '*' "
-					cQ += " AND CT2.D_E_L_E_T_ <> '*' " + CRLF
+					cQ := " SELECT "
+					cQ += "    MAX(CT2.CT2_SEQUEN) CT2_SEQUEN "
+					cQ += " FROM "
+					cQ += "    " + cTabCT2 + " CT2 " + CRLF
+					cQ += "    INNER JOIN " + cTabCV3 + " CV3 " + CRLF
+					cQ += "    ON  TRIM(CV3.CV3_RECDES) = TRIM(CT2.R_E_C_N_O_) "
+					cQ += "    AND CV3.D_E_L_E_T_ <> '*' "
+					cQ += "    AND CT2.D_E_L_E_T_ <> '*' " + CRLF
 					cQ += " WHERE " + CRLF
 					If !lSE2
 						If !lDev
-							cQ += " CV3.CV3_KEY LIKE '" + cSD1 + "%'  "
+							cQ += "     CV3.CV3_KEY LIKE '" + cSD1 + "%'  "
 							cQ += " AND CV3.CV3_TABORI = 'SD1' "
 							cQ += " AND CT2.CT2_TPSALD = '1' "
-							cQ += " AND CT2_LP = '650' "
+							cQ += " AND CT2.CT2_LP = '650' "
 						Else
-							cQ += " CV3.CV3_KEY LIKE '" + cSD2 + "%'  "
+							cQ += "     CV3.CV3_KEY LIKE '" + cSD2 + "%'  "
 							cQ += " AND CV3.CV3_TABORI = 'SD2' "
 							cQ += " AND CT2.CT2_TPSALD = '1' "
 							cQ += " AND CT2_LP = '610' "
 						Endif
 					Else
-						cQ += " CV3.CV3_RECORI = '"+AllTrim(Str(SE2->(Recno())))+"' "
+						cQ += "     CV3.CV3_RECORI = '" + cValToChar(SE2->(Recno())) + "' "
 						cQ += " AND CV3.CV3_TABORI = 'SE2' "
 						cQ += " AND CT2.CT2_TPSALD = '1' "
-						cQ += " AND CT2_LP IN ('510','511') "
+						cQ += " AND CT2.CT2_LP IN ('510','511') "
 					Endif
 					If !lSE2
-						cQ += " AND SUBSTR(CT2_ORIGEM,1,7) NOT IN "+FormatIn(cOrigRet,"/")+" "
+						cQ += " AND SUBSTR(CT2.CT2_ORIGEM,1,7) NOT IN " + FormatIn(cOrigRet, "/") + " "
 					Endif
 
 					cAliasQry := GetNextAlias()
@@ -635,49 +663,50 @@ User Function CMVSAP03( aParam )
 					(cAliasQry1)->(dbCloseArea())
 					
 					cQ := " SELECT DISTINCT " + CRLF
-					cQ += " CT2.CT2_LINHA				, " + CRLF
-					cQ += " CT2.CT2_DC					, " + CRLF
-					cQ += " CT2.CT2_DEBITO				, " + CRLF
-					cQ += " CT2.CT2_CREDIT				, " + CRLF
-					cQ += " CT2.CT2_HIST 				, " + CRLF
-					cQ += " CT2.CT2_CLVLDB				, " + CRLF
-					cQ += " CT2.CT2_CLVLCR				, " + CRLF
-					cQ += " CT2.CT2_VALOR				, " + CRLF
-					cQ += " CT2.CT2_HIST 				, " + CRLF
-					cQ += " CT2.CT2_CCC  				, " + CRLF
-					cQ += " CT2.CT2_CCD  				, " + CRLF
-					cQ += " CT2.CT2_ORIGEM				, " + CRLF
-					cQ += " CT2.CT2_AT01CR				, " + CRLF
-					cQ += " CT2.CT2_AT01DB				  " + CRLF
-					cQ += " FROM " + RetSqlName("CT2") + " CT2 " + CRLF
-					cQ += " INNER JOIN " + RetSqlName("CV3") + " CV3 " + CRLF
-					cQ += " ON TRIM(CV3.CV3_RECDES) = TRIM(CT2.R_E_C_N_O_) "
-					cQ += " AND CV3.D_E_L_E_T_ <> '*' "
-					cQ += " AND CT2.D_E_L_E_T_ <> '*' " + CRLF
+					cQ += "    CT2.CT2_LINHA , " + CRLF
+					cQ += "    CT2.CT2_DC	 , " + CRLF
+					cQ += "    CT2.CT2_DEBITO, " + CRLF
+					cQ += "    CT2.CT2_CREDIT, " + CRLF
+					cQ += "    CT2.CT2_HIST  , " + CRLF
+					cQ += "    CT2.CT2_CLVLDB, " + CRLF
+					cQ += "    CT2.CT2_CLVLCR, " + CRLF
+					cQ += "    CT2.CT2_VALOR , " + CRLF
+					cQ += "    CT2.CT2_HIST  , " + CRLF
+					cQ += "    CT2.CT2_CCC   , " + CRLF
+					cQ += "    CT2.CT2_CCD   , " + CRLF
+					cQ += "    CT2.CT2_ORIGEM, " + CRLF
+					cQ += "    CT2.CT2_AT01CR, " + CRLF
+					cQ += "    CT2.CT2_AT01DB  " + CRLF
+					cQ += " FROM " 
+					cq += "    " + cTabCT2 + " CT2 " + CRLF
+					cQ += "    INNER JOIN " + cTabCV3 + " CV3 " + CRLF
+					cQ += "       ON TRIM(CV3.CV3_RECDES) = TRIM(CT2.R_E_C_N_O_) "
+					cQ += "       AND CV3.D_E_L_E_T_ <> '*' "
+					cQ += "       AND CT2.D_E_L_E_T_ <> '*' " + CRLF
 					cQ += " WHERE " + CRLF
 					If !lSE2
 						If !lDev
-							cQ += " CV3.CV3_KEY LIKE '" + cSD1 + "%'  "
+							cQ += "     CV3.CV3_KEY LIKE '" + cSD1 + "%'  "
 							cQ += " AND CV3.CV3_TABORI = 'SD1' "
 							cQ += " AND CT2.CT2_TPSALD = '1' "
-							cQ += " AND CT2_LP = '650' "
+							cQ += " AND CT2.CT2_LP = '650' "
 						Else
-							cQ += " CV3.CV3_KEY LIKE '" + cSD2 + "%'  "
+							cQ += "     CV3.CV3_KEY LIKE '" + cSD2 + "%'  "
 							cQ += " AND CV3.CV3_TABORI = 'SD2' "
 							cQ += " AND CT2.CT2_TPSALD = '1' "
-							cQ += " AND CT2_LP = '610' "
+							cQ += " AND CT2.CT2_LP = '610' "
 						Endif
 					Else
-						cQ += " CV3.CV3_RECORI = '"+AllTrim(Str(SE2->(Recno())))+"' "
+						cQ += "     CV3.CV3_RECORI = '" + cValToChar(SE2->(Recno())) + "' "
 						cQ += " AND CV3.CV3_TABORI = 'SE2' "
 						cQ += " AND CT2.CT2_TPSALD = '1' "
-						cQ += " AND CT2_LP IN ('510','511') "
+						cQ += " AND CT2.CT2_LP IN ('510','511') "
 					Endif
-					cQ += " AND CT2_SEQUEN = '"+cSeq+"' "
+					cQ += " AND CT2.CT2_SEQUEN = '" + cSeq + "' "
 					If !lSE2
-						cQ += " AND SUBSTR(CT2_ORIGEM,1,7) NOT IN "+FormatIn(cOrigRet,"/")+" "
+						cQ += " AND SUBSTR(CT2.CT2_ORIGEM, 1, 7) NOT IN " + FormatIn(cOrigRet, "/") + " "
 					Endif
-					cQ += " ORDER BY CT2_LINHA "
+					cQ += " ORDER BY CT2.CT2_LINHA "
 					
 					cAliasQry := GetNextAlias()
 					cQ        := ChangeQuery(cQ)
@@ -878,6 +907,7 @@ User Function CMVSAP03( aParam )
 						else
 							aadd( aAux , { "centroLucro"		, " " } )
 						endif
+
 					Endif
 					
 					aadd( aAccPayabl , aAux )
@@ -887,27 +917,27 @@ User Function CMVSAP03( aParam )
 					
 					// AccountWT
 					IF !Empty(SE2->E2_IRRF)
-						TagAccWT(nNum,"TX ",SE2->E2_BASEIRF,SE2->E2_IRRF,@aAccountWT,GetMv("CAOASAP03E",,"2305"),lSE2)
+						TagAccWT(nNum,"TX ",SE2->E2_BASEIRF,SE2->E2_IRRF,@aAccountWT, cMVTX,lSE2)
 					Endif
 					
 					IF !Empty(SE2->E2_ISS)
-						TagAccWT(nNum,"ISS",SE2->E2_BASEISS,SE2->E2_ISS,@aAccountWT,GetMv("CAOASAP03F",,"2304"),lSE2)
+						TagAccWT(nNum,"ISS",SE2->E2_BASEISS,SE2->E2_ISS,@aAccountWT, cMVISS,lSE2)
 					Endif
 					
 					IF !Empty(SE2->E2_INSS)
-						TagAccWT(nNum,"INS",SE2->E2_BASEINS,SE2->E2_INSS,@aAccountWT,GetMv("CAOASAP03G",,"2306"),lSE2)
+						TagAccWT(nNum,"INS",SE2->E2_BASEINS,SE2->E2_INSS,@aAccountWT, cMVINS,lSE2)
 					Endif
 					
 					IF !Empty(SE2->E2_PIS)
-						TagAccWT(nNum,"TX ",SE2->E2_BASEPIS,SE2->E2_PIS,@aAccountWT,GetMv("CAOASAP03H",,"2301"),lSE2)
+						TagAccWT(nNum,"TX ",SE2->E2_BASEPIS,SE2->E2_PIS,@aAccountWT, cMVPIS,lSE2)
 					Endif
 					
 					IF !Empty(SE2->E2_COFINS)
-						TagAccWT(nNum,"TX ",SE2->E2_BASECOF,SE2->E2_COFINS,@aAccountWT,GetMv("CAOASAP03I",,"2302"),lSE2)
+						TagAccWT(nNum,"TX ",SE2->E2_BASECOF,SE2->E2_COFINS,@aAccountWT, cMVCOF,lSE2)
 					Endif
 					
 					IF !Empty(SE2->E2_CSLL)
-						TagAccWT(nNum,"TX ",SE2->E2_BASECSL,SE2->E2_CSLL,@aAccountWT,GetMv("CAOASAP03J",,"2303"),lSE2)
+						TagAccWT(nNum,"TX ",SE2->E2_BASECSL,SE2->E2_CSLL,@aAccountWT, cMVCSLL,lSE2)
 					Endif
 
 					If lSE2 // para titulo, considerar somente a parcela que estah gerada na sz7
@@ -956,7 +986,7 @@ User Function CMVSAP03( aParam )
 					
 					xRet := oWsdl:SetComplexOccurs( aComplex[1], nOccurs )
 					If xRet == .F.
-						conout( "Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
+						fMsgConOut( "Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
 						Return
 					EndIf
 					
@@ -978,9 +1008,9 @@ User Function CMVSAP03( aParam )
 							Endif
 							nPos := 0
 							If nCnt == 1
-								nPos := aScan( aSimple, {|aVet| aVet[2] == aDocHeader[ nI , nJ, 1 ] .and. aVet[5] == "ContasAPagar"+cRequest+"#1.documentos#1.DocumentHeader#" + AllTrim( str( nI ) ) } )
+								nPos := aScan( aSimple, {|aVet| aVet[2] == aDocHeader[ nI , nJ, 1 ] .and. aVet[5] == "ContasAPagar"+cRequest+"#1.documentos#1.DocumentHeader#" + cValToChar( nI )})
 							Else
-								nPos := aScan( aSimple, {|aVet| aVet[2] == aDocHeader[ nI , nJ, 1 ] .and. aVet[5] == "ContasAPagar"+cRequest+"#1.documentos#2.DocumentHeader#" + AllTrim( str( nI ) ) } )
+								nPos := aScan( aSimple, {|aVet| aVet[2] == aDocHeader[ nI , nJ, 1 ] .and. aVet[5] == "ContasAPagar"+cRequest+"#1.documentos#2.DocumentHeader#" + cValToChar( nI )})
 							Endif
 							if nPos > 0
 								xRet := oWsdl:SetValue( aSimple[nPos][1], aDocHeader[ nI , nJ, 2 ] )
@@ -1021,9 +1051,9 @@ User Function CMVSAP03( aParam )
 								Endif
 								nPos := 0
 								If nCnt == 1
-									nPos := aScan( aSimple, {|aVet| aVet[2] == aAccountGL[ nI , nJ, 1 ] .and. aVet[5] == "ContasAPagar"+cRequest+"#1.documentos#1.AccountGL#" + AllTrim( str( nI ) ) } )
+									nPos := aScan( aSimple, {|aVet| aVet[2] == aAccountGL[ nI , nJ, 1 ] .and. aVet[5] == "ContasAPagar"+cRequest+"#1.documentos#1.AccountGL#" + cValToChar( nI )} )
 								Else
-									nPos := aScan( aSimple, {|aVet| aVet[2] == aAccountGL[ nI , nJ, 1 ] .and. aVet[5] == "ContasAPagar"+cRequest+"#1.documentos#2.AccountGL#" + AllTrim( str( nI ) ) } )
+									nPos := aScan( aSimple, {|aVet| aVet[2] == aAccountGL[ nI , nJ, 1 ] .and. aVet[5] == "ContasAPagar"+cRequest+"#1.documentos#2.AccountGL#" + cValToChar( nI )} )
 								Endif
 								if nPos > 0
 									xRet := oWsdl:SetValue( aSimple[nPos][1], aAccountGL[ nI , nJ, 2 ] )
@@ -1055,7 +1085,7 @@ User Function CMVSAP03( aParam )
 				for nI := 1 to len( aAccPayabl )
 					for nJ := 1 to len( aAccPayabl[ nI ] )
 						nPos := 0
-						nPos := aScan( aSimple, {|aVet| aVet[2] == aAccPayabl[ nI , nJ, 1 ] .and. aVet[5] == "ContasAPagar"+cRequest+"#1.documentos#1.AccountPayable#" + AllTrim( str( nI ) ) } )
+						nPos := aScan( aSimple, {|aVet| aVet[2] == aAccPayabl[ nI , nJ, 1 ] .and. aVet[5] == "ContasAPagar"+cRequest+"#1.documentos#1.AccountPayable#" + cValToChar( nI )} )
 						
 						if nPos > 0
 							xRet := oWsdl:SetValue( aSimple[nPos][1], aAccPayabl[ nI , nJ, 2 ] )
@@ -1082,7 +1112,7 @@ User Function CMVSAP03( aParam )
 				for nI := 1 to len( aAccountWT )
 					for nJ := 1 to len( aAccountWT[ nI ] )
 						nPos := 0
-						nPos := aScan( aSimple, {|aVet| aVet[2] == aAccountWT[ nI , nJ, 1 ] .and. aVet[5] == "ContasAPagar"+cRequest+"#1.documentos#1.AccountWT#" + AllTrim( str( nI ) ) } )
+						nPos := aScan( aSimple, {|aVet| aVet[2] == aAccountWT[ nI , nJ, 1 ] .and. aVet[5] == "ContasAPagar"+cRequest+"#1.documentos#1.AccountWT#" + cValToChar( nI )} )
 						if nPos > 0
 							xRet := oWsdl:SetValue( aSimple[nPos][1], aAccountWT[ nI , nJ, 2 ] )
 							
@@ -1190,14 +1220,14 @@ User Function CMVSAP03( aParam )
 				
 			Endif
 			
-			conout( cMsgSoap )
+			fMsgConOut( cMsgSoap )
 			
 			If !Empty(cMsgSoap)
 				
 				// Envia a mensagem SOAP ao servidor
 				xRet := oWsdl:SendSoapMsg( cMsgSoap /*cMsg*/)
 				if !xRet
-					conout( "Erro: " + oWsdl:cError )
+					fMsgConOut( "Erro: " + oWsdl:cError )
 					
 					U_ZF12GENSAP(	cZ7Filial		,;	// Filial
 					cZ7Tabela		,;	// Tabela
@@ -1210,7 +1240,10 @@ User Function CMVSAP03( aParam )
 					// Recupera os elementos de retorno, já parseados
 					cResp := ""
 					cResp := oWsdl:GetParsedResponse()
-					memoWrite( "\response.txt", cResp )
+
+					If lMsgConOut
+						MemoWrite( "\response.txt", cResp )
+					EndIf
 					
 					U_ZF12GENSAP(	cZ7Filial	,;	// Filial
 					cZ7Tabela	,;	// Tabela
@@ -1227,22 +1260,20 @@ User Function CMVSAP03( aParam )
 					Endif
 				endif
 			Endif
-		else
+		Else
 			U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +AllTrim( str( nStatuHttp )) + " -- " + AllTrim( cHttpError )  ,cMsgSoap)
-		endif
+		Endif
+		
 		(cAliasQry)->(DBSkip())
-	Enddo
-
-	cFilAnt := cFilAntSav
+	End
 
 	IF lIsBlind .AND. lIsSAPJob
-		Conout("Conexão finalizada com sucesso : CMVSAP03 " + DTOC(dDATABASE) + " - " + TIME() )
+		fMsgConOut("Conexão finalizada com sucesso : CMVSAP03 " + DTOC(dDATABASE) + " - " + TIME() )
 		RpcClearEnv()
 	Endif
 
-	(cAliasQry)->(DbClosearea())
-
-return
+	fCloseFun(cAliasQry, cFilAntSav, cFilAnt)
+Return
 
 /*/{Protheus.doc} xEncCGC
 Busca a empresa com o mesmo código de filial e retorna o CGC para ser utilizado na geração do XML
@@ -1364,7 +1395,6 @@ Static Function TagAccWT(nNum,cImp,nBaseImp,nValImp,aAccountWT,cNat,lSE2)
 
 	SED->(RestArea(aAreaSED))
 	SE2->(RestArea(aAreaSE2))
-
 Return()
 
 /*/{Protheus.doc} fMsgConOut
@@ -1389,8 +1419,14 @@ Fecha os alias e se necessario reseta conexao RPC
 @author desconhecido
 @since 00/00/0000
 @param cAliasQry, character, Alias do cursor a ser fechado
+@param cFilSav, character, Filial antes de processar a integracao
+@param cFilAtu, character, Filial atual
 /*/
-Static Function fCloseFun(cAliasQry as character)
+Static Function fCloseFun(cAliasQry as character, cFilSav as character, cFilAtu as character)
+
+	Default cAliasQry := ""
+	Default cFilAtu   := cFilAnt
+	Default cFilSav   := cFilAnt
 
 	If Select(cAliasQry) > 0
 		(cAliasQry)->(DBCloseArea())
@@ -1398,5 +1434,9 @@ Static Function fCloseFun(cAliasQry as character)
 
 	If lIsBlind .AND. !lIsSapJob
 		RpcClearEnv()
+	EndIf
+
+	If cFilSav != cFilAtu
+		OpenFile(cEmpAnt + cFilSav)
 	EndIf
 Return

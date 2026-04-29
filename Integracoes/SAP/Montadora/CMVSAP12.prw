@@ -94,59 +94,60 @@ User Function CMVSAP12( aParam as array)
 		IF lIsBlind .AND. !lIsSAPJob
 			RpcSetType(3)
 			If !RpcSetEnv( cEmpJob , cFilJob )
-				fMsgfMsgConOut("[CMVSAP12] Erro na abertura da filial(" + cFilJob + ") e grupo de empresa(" + cEmpJob + ") : " + DTOC(Date()) + " - " + TIME() )
+				fMsgConOut("[CMVSAP12] Erro na abertura da filial(" + cFilJob + ") e grupo de empresa(" + cEmpJob + ") : " + DTOC(Date()) + " - " + TIME() )
 				RpcClearEnv()
 				Return
 			EndIf
 
 			IF nRecRep == 0
 				If !LockByName("CMVSAP12") 
-					fMsgConOut("JOB ja em Execucao : CMVSAP12 " + DTOC(dDATABASE) + " - " + TIME() )
+					fMsgConOut("JOB ja em Execucao : CMVSAP12 " + DTOC(Date()) + " - " + TIME() )
 					RpcClearEnv()
 					Return
 				Else
-					fMsgConOut("Conexao realizada com sucesso : CMVSAP12 " + DTOC(dDATABASE) + " - " + TIME() )
+					fMsgConOut("Conexao realizada com sucesso : CMVSAP12 " + DTOC(Date()) + " - " + TIME() )
 				EndIf
 			ELSE
-				fMsgConOut("Conexao realizada com sucesso : CMVSAP12 " + DTOC(dDATABASE) + " - " + TIME() )
+				fMsgConOut("Conexao realizada com sucesso : CMVSAP12 " + DTOC(Date()) + " - " + TIME() )
 			ENDIF
 		EndIF
 	Endif		 
 
-	cUser		:= allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
-	cPass		:= allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
-	cURLProxy	:= allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
-	nPortProxy	:= superGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
-	cUserProxy	:= allTrim( superGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
-	cPassProxy	:= allTrim( superGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
-	cUrl		:= allTrim( superGetMv( "CAOASAP12A"	, , "http://10.120.40.141:53400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375") )
-	nDiasErro	:= superGetMv( "CAOASAP01C"	, , 3 )  // qtde de dias para reprocessar registros com status de erro
-	nDiasAguar	:= superGetMv( "CAOASAP01D"	, , 3 )  // qtde de dias para reprocessar registros com status de aguardando
-	cTiposFin 	:= SuperGetMv("CAOASAP12D",,"NF/DP")
-	cPrefVei 	:= superGetMv( "CAOASAP17A"	, , "OFI/VEI" )  // prefixos de titulos originados no sigavei
-	lMsgConOut  := SuperGetMv("CAOASAP01G", , .F.)
-
-	If Select("cAliasNF") > 0
-		(cAliasNF)->(DBCLOSEAREA())
-	endif
-
-	VRJ->(DBSetOrder(1))
-
-	cQ := "SELECT SZ7.*,SZ7.R_E_C_N_O_ SZ7_RECNO "
-	cQ += "	FROM " + RetSqlName("SZ7") + " SZ7 "
-	cQ += "	WHERE SZ7.D_E_L_E_T_ <> '*' "
-	cQ += "		AND (  (SZ7.Z7_XTABELA = 'SF2' AND SZ7.Z7_TIPONF NOT IN ('B','D')) "
-	cQ += "			OR (SZ7.Z7_XTABELA = 'SF1' AND SZ7.Z7_TIPONF = 'D')) "  
+	cQ := " SELECT "
+	cQ += "     SZ7.Z7_FILIAL "
+	cQ += "   , SZ7.Z7_CLIFOR"
+	cQ += "   , SZ7.Z7_DOCORI"
+	cQ += "   , SZ7.Z7_LOJA"
+	cQ += "   , SZ7.Z7_LOTEINC"
+	cQ += "   , SZ7.Z7_RECORI"
+	cQ += "   , SZ7.Z7_SERORI"
+	cQ += "   , SZ7.Z7_TIPONF"
+	cQ += "   , SZ7.Z7_XCHAVE"
+	cQ += "   , SZ7.Z7_XDTINC"
+	cQ += "   , SZ7.Z7_XLOTE"
+	cQ += "   , SZ7.Z7_XOPESAP"
+	cQ += "   , SZ7.Z7_XSEQUEN"
+	cQ += "   , SZ7.Z7_XSTATUS"
+	cQ += "   , SZ7.Z7_XTABELA"
+	cQ += "   , SZ7.R_E_C_N_O_ SZ7_RECNO "
+	cQ += "	FROM " 
+	cQ += "    " + RetSqlName("SZ7") + " SZ7 "
+	cQ += "	WHERE "
+	cQ += "         SZ7.D_E_L_E_T_ <> '*' "
+	cQ += "		AND ( "
+	cQ += "            (SZ7.Z7_XTABELA = 'SF2' AND SZ7.Z7_TIPONF NOT IN ('B','D')) "
+	cQ += "			OR (SZ7.Z7_XTABELA = 'SF1' AND SZ7.Z7_TIPONF = 'D'           )"
+	cQ += "     ) "  
 
 	If nRecRep == 0
 		cQ += " 	AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + dTos( dDataBase - nDiasErro ) + "')) "
 	Else
-		cQ += " 	AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
+		cQ += " 	AND SZ7.R_E_C_N_O_ = " + cValToChar(nRecRep) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
 	EndIf
 
 	cQ += " ORDER BY SZ7.R_E_C_N_O_ "
 
-	cAliasNF := GetNextAlias()
+	cAliasNF  := GetNextAlias()
 	cQ        := ChangeQuery(cQ)
 
 	MPSysOpenQuery(cQ, cAliasNF)
@@ -155,18 +156,36 @@ User Function CMVSAP12( aParam as array)
 
 	cFilAntSav := cFilAnt
 
-	SE1->(dbSetOrder(2))
-	SA1->(dbSetOrder(1))			
-	SED->(dbSetOrder(1))
-	SF2->(dbSetOrder(1))
-	SD1->(dbSetOrder(1))
-	SC6->(dbSetOrder(1))
-	SA3->(dbSetOrder(1))
-	SD2->(dbSetOrder(3))
+	VRJ->(DBSetOrder(1))
+	SE1->(DBSetOrder(2))
+	SA1->(DBSetOrder(1))			
+	SED->(DBSetOrder(1))
+	SF2->(DBSetOrder(1))
+	SD1->(DBSetOrder(1))
+	SC6->(DBSetOrder(1))
+	SA3->(DBSetOrder(1))
+	SD2->(DBSetOrder(3))
 
 	while (cAliasNF)->(!Eof())
+		
+		If cFilAnt != (cAliasQry)->Z7_FILIAL
+			cFilAnt := (cAliasQry)->Z7_FILIAL
+			OpenFile(cEmpAnt + cFilAnt)
+		EndIf
+
+		cUser		:= AllTrim( SuperGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
+		cPass		:= AllTrim( SuperGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
+		cURLProxy	:= AllTrim( SuperGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
+		nPortProxy	:= SuperGetMv( "CAOAPORT"	, , 8080 )								// Porta Proxy da Rede Caoa
+		cUserProxy	:= AllTrim( SuperGetMv( "CAOAPROUSE"	, , "T-RODRIGO.SALOMAO"	) )	// Usuario do Proxy
+		cPassProxy	:= AllTrim( SuperGetMv( "CAOAPROPAS"	, , "caoa2019**"		) )	// Senha do Proxy
+		cUrl		:= AllTrim( SuperGetMv( "CAOASAP12A"	, , "http://10.120.40.141:53400/dir/wsdl?p=ic/67105a33fc843b8b843c892dae69f375") )
+		nDiasErro	:= SuperGetMv( "CAOASAP01C"	, , 3 )  // qtde de dias para reprocessar registros com status de erro
+		nDiasAguar	:= SuperGetMv( "CAOASAP01D"	, , 3 )  // qtde de dias para reprocessar registros com status de aguardando
+		cTiposFin 	:= SuperGetMv("CAOASAP12D",,"NF/DP")
+		cPrefVei 	:= SuperGetMv( "CAOASAP17A"	, , "OFI/VEI" )  // prefixos de titulos originados no sigavei
+		lMsgConOut  := SuperGetMv("CAOASAP01G", , .F.)
 		oWsdl 		:= Nil
-		cFilAnt 	:= (cAliasNF)->Z7_FILIAL
 		cSeq 		:= ""
 		cSD1 		:= ""
 		cSD2 		:= ""
@@ -245,7 +264,7 @@ User Function CMVSAP12( aParam as array)
 			LOOP
 		EndIf
 
-		cAutorizat := encode64( allTrim( cUser ) + ":" + allTrim( cPass ) )
+		cAutorizat := encode64( AllTrim( cUser ) + ":" + AllTrim( cPass ) )
 
 		aadd( aHeadOut	, 'Content-Type: text/xml; charset=UTF-8'								)
 		aadd( aHeadOut	, 'SOAPAction: http://sap.com/xi/WebService/soap1.1'					)
@@ -271,8 +290,8 @@ User Function CMVSAP12( aParam as array)
 		fMsgConOut(" [SAP] [CMVSAP12] Tempo de Processamento.......: " + cTimeProc 								)
 		fMsgConOut(" [SAP] [CMVSAP12] URL..........................: " + cUrl									)
 		fMsgConOut(" [SAP] [CMVSAP12] HTTP Method..................: " + "GET" 									)
-		fMsgConOut(" [SAP] [CMVSAP12] Status Http (200 a 299 ok)...: " + allTrim( str( nStatuHttp ) ) 			)
-		fMsgConOut(" [SAP] [CMVSAP12] Retorno......................: " + allTrim( xPostRet ) 					)
+		fMsgConOut(" [SAP] [CMVSAP12] Status Http (200 a 299 ok)...: " + AllTrim( str( nStatuHttp ) ) 			)
+		fMsgConOut(" [SAP] [CMVSAP12] Retorno......................: " + AllTrim( xPostRet ) 					)
 		fMsgConOut(" [SAP] [CMVSAP12] * * * * * * * * * * * * * * * * * * * * "									)
 
 		if nStatuHttp >= 200 .and. nStatuHttp <= 299
@@ -340,7 +359,7 @@ User Function CMVSAP12( aParam as array)
 							While 	SE1->(!Eof()) .and. xFilial("SE1")+SF2->F2_CLIENTE+SF2->F2_LOJA+SF2->F2_SERIE+SF2->F2_DUPL == ;
 									SE1->E1_FILIAL+SE1->E1_CLIENTE+SE1->E1_LOJA+SE1->E1_PREFIXO+SE1->E1_NUM
 
-								If Alltrim(SE1->E1_TIPO) $ cTiposFin
+								If AllTrim(SE1->E1_TIPO) $ cTiposFin
 									lContinua := .T.
 									If Empty(nRegSE1)
 										nRegSE1 := SE1->(Recno())
@@ -417,7 +436,7 @@ User Function CMVSAP12( aParam as array)
 					// posiciona itens da nota
 					If SD2->(MsSeek(xFilial("SD2")+SF2->F2_DOC+SF2->F2_SERIE+SF2->F2_CLIENTE+SF2->F2_LOJA))
 						While SD2->(!Eof()) .and. xFilial("SD2")+SF2->F2_DOC+SF2->F2_SERIE+SF2->F2_CLIENTE+SF2->F2_LOJA == SD2->D2_FILIAL+SD2->D2_DOC+SD2->D2_SERIE+SD2->D2_CLIENTE+SD2->D2_LOJA
-							cSD2 := cSD2+Alltrim(Str(SD2->(Recno())))+"/"
+							cSD2 := cSD2+AllTrim(Str(SD2->(Recno())))+"/"
 							SD2->(dbSkip())
 						Enddo
 						cSD2 := Subs(cSD2,1,Len(cSD2)-1)
@@ -498,7 +517,7 @@ User Function CMVSAP12( aParam as array)
 					If SD1->(MsSeek(xFilial("SD1")+SF1->F1_DOC+SF1->F1_SERIE+SF1->F1_FORNECE+SF1->F1_LOJA))
 						While 	SD1->(!Eof()) .and. xFilial("SD1")+SF1->F1_DOC+SF1->F1_SERIE+SF1->F1_FORNECE+SF1->F1_LOJA == ;
 								SD1->D1_FILIAL+SD1->D1_DOC+SD1->D1_SERIE+SD1->D1_FORNECE+SD1->D1_LOJA
-							cSD1 := cSD1+Alltrim(Str(SD1->(Recno())))+"/"
+							cSD1 := cSD1+AllTrim(Str(SD1->(Recno())))+"/"
 							SD1->(dbSkip())
 						Enddo
 						cSD1 := Subs(cSD1,1,Len(cSD1)-1)
@@ -508,13 +527,13 @@ User Function CMVSAP12( aParam as array)
 						// posiciona sd2 e sf2 de origem, pois algumas tags precisam de informacoes destes campos
 						SD2->(MsSeek(xFilial("SD2")+SD1->D1_NFORI+SD1->D1_SERIORI+SD1->D1_FORNECE+SD1->D1_LOJA+SD1->D1_COD+SD1->D1_ITEMORI))
 						If Empty(SD1->D1_NFORI) .or. SD2->(!Found())
-							Help("",1,"Envio movimento SAP",,"Nao foi localizada a nota de saida de origem. Serie: "+Alltrim(SD1->D1_SERIORI)+", Documento: "+Alltrim(SD1->D1_NFORI)+" .",1,0)
+							Help("",1,"Envio movimento SAP",,"Nao foi localizada a nota de saida de origem. Serie: "+AllTrim(SD1->D1_SERIORI)+", Documento: "+AllTrim(SD1->D1_NFORI)+" .",1,0)
 							(cAliasNF)->(dbSkip())
 							Loop
 						Else
 							SF2->(MsSeek(xFilial("SF2")+SD2->D2_DOC+SD2->D2_SERIE+SD2->D2_CLIENTE+SD2->D2_LOJA+SD2->D2_FORMUL+SD2->D2_TIPO))
 							If SF2->(!Found())
-								Help("",1,"Envio movimento SAP",,"Nao foi localizada a nota de saida de origem. Serie: "+Alltrim(SD1->D1_SERIORI)+", Documento: "+Alltrim(SD1->D1_NFORI)+" .",1,0)
+								Help("",1,"Envio movimento SAP",,"Nao foi localizada a nota de saida de origem. Serie: "+AllTrim(SD1->D1_SERIORI)+", Documento: "+AllTrim(SD1->D1_NFORI)+" .",1,0)
 								(cAliasNF)->(dbSkip())
 								Loop
 							Endif
@@ -709,7 +728,7 @@ User Function CMVSAP12( aParam as array)
 				EndIf
 
 				nPos := aScan( aSimple, {|aVet| aVet[2] == "idLote" } )
-				xRet := oWsdl:SetValue( aSimple[nPos][1], Alltrim(Str(Val((cAliasNF)->Z7_XLOTE))))	//idLote
+				xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(Str(Val((cAliasNF)->Z7_XLOTE))))	//idLote
 				If !xRet
 					U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","idLote Erro: " + oWsdl:cError)
 					(cAliasNF)->(dbSkip())
@@ -764,7 +783,7 @@ User Function CMVSAP12( aParam as array)
 					EndIf
 
 					nPos := aScan( aSimple, {|aVet| aVet[2] == "tipoDocumento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".DocumentHeader#1" } )
-					xRet := oWsdl:SetValue( aSimple[nPos][1],Alltrim(IIf(nCnt==1,SED->ED_XTIPO,"WS"))) 	//tipoDocumento
+					xRet := oWsdl:SetValue( aSimple[nPos][1],AllTrim(IIf(nCnt==1,SED->ED_XTIPO,"WS"))) 	//tipoDocumento
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","tipoDocumento Erro: " + oWsdl:cError)
 						lContinua := .F.
@@ -782,7 +801,7 @@ User Function CMVSAP12( aParam as array)
 					EndIf
 
 					nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroDocumentoReferencia" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".DocumentHeader#1" } )
-					xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(!lDev,Alltrim(SD2->D2_DOC)+IIf(!Empty(SD2->D2_SERIE),"/"+Alltrim(SD2->D2_SERIE),""),Alltrim(SD1->D1_DOC)+IIf(!Empty(SD1->D1_SERIE),"/"+Alltrim(SD1->D1_SERIE),"")))	//numeroDocumentoReferencia ???
+					xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(!lDev,AllTrim(SD2->D2_DOC)+IIf(!Empty(SD2->D2_SERIE),"/"+AllTrim(SD2->D2_SERIE),""),AllTrim(SD1->D1_DOC)+IIf(!Empty(SD1->D1_SERIE),"/"+AllTrim(SD1->D1_SERIE),"")))	//numeroDocumentoReferencia ???
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","numeroDocumentoReferencia Erro: " + oWsdl:cError)
 						lContinua := .F.
@@ -791,7 +810,7 @@ User Function CMVSAP12( aParam as array)
 					EndIf
 
 					nPos := aScan( aSimple, {|aVet| aVet[2] == "chaveCabecalho1" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".DocumentHeader#1" } )
-					xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(!lDev,IIf(Empty(SC6->C6_CHASSI),Alltrim(SD2->D2_DOC)+IIf(!Empty(SD2->D2_SERIE),"/"+Alltrim(SD2->D2_SERIE),""),Alltrim(SC6->C6_CHASSI)),IIf(Empty(SD1->D1_CHASSI),Alltrim(SD1->D1_DOC)+IIf(!Empty(SD1->D1_SERIE),"/"+Alltrim(SD1->D1_SERIE),""),Alltrim(SD1->D1_CHASSI))))	//chaveCabecalho1
+					xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(!lDev,IIf(Empty(SC6->C6_CHASSI),AllTrim(SD2->D2_DOC)+IIf(!Empty(SD2->D2_SERIE),"/"+AllTrim(SD2->D2_SERIE),""),AllTrim(SC6->C6_CHASSI)),IIf(Empty(SD1->D1_CHASSI),AllTrim(SD1->D1_DOC)+IIf(!Empty(SD1->D1_SERIE),"/"+AllTrim(SD1->D1_SERIE),""),AllTrim(SD1->D1_CHASSI))))	//chaveCabecalho1
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","chaveCabecalho1 Erro: " + oWsdl:cError)
 						lContinua := .F.
@@ -866,8 +885,8 @@ User Function CMVSAP12( aParam as array)
 							nNumAux := nNum
 						Endif
 
-						nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroItemDocumentoContabilidade" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz)) } )//numeroItemDocumentoContabilidade
-						xRet := oWsdl:SetValue( aSimple[nPos][1], ALLTRIM(STR(nNumAux)) )
+						nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroItemDocumentoContabilidade" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + AllTrim(Str(nz)) } )//numeroItemDocumentoContabilidade
+						xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(STR(nNumAux)) )
 						If !xRet
 							U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","numeroItemDocumentoContabilidade Erro: " + oWsdl:cError)
 							lContinua := .F.
@@ -876,8 +895,8 @@ User Function CMVSAP12( aParam as array)
 						EndIf
 
 						if (cAliasCtb)->CT2_DC=='1'
-							nPos := aScan( aSimple, {|aVet| aVet[2] == "contaRazaoContabilidadeGeral" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} )//contaRazaoContabilidadeGeral EM BRanco
-							xRet := oWsdl:SetValue( aSimple[nPos][1],alltrim((cAliasCtb)->CT2_DEBITO) )
+							nPos := aScan( aSimple, {|aVet| aVet[2] == "contaRazaoContabilidadeGeral" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + AllTrim(Str(nz))} )//contaRazaoContabilidadeGeral EM BRanco
+							xRet := oWsdl:SetValue( aSimple[nPos][1],AllTrim((cAliasCtb)->CT2_DEBITO) )
 							If !xRet
 								U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","contaRazaoContabilidadeGeral Erro: " + oWsdl:cError)
 								lContinua := .F.
@@ -885,8 +904,8 @@ User Function CMVSAP12( aParam as array)
 								Loop
 							EndIf
 						ELSE
-							nPos := aScan( aSimple, {|aVet| aVet[2] == "contaRazaoContabilidadeGeral" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz)) } )//contaRazaoContabilidadeGeral EM BRanco
-							xRet := oWsdl:SetValue( aSimple[nPos][1],alltrim((cAliasCtb)->CT2_CREDIT))
+							nPos := aScan( aSimple, {|aVet| aVet[2] == "contaRazaoContabilidadeGeral" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + AllTrim(Str(nz)) } )//contaRazaoContabilidadeGeral EM BRanco
+							xRet := oWsdl:SetValue( aSimple[nPos][1],AllTrim((cAliasCtb)->CT2_CREDIT))
 							If !xRet
 								U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","contaRazaoContabilidadeGeral Erro: " + oWsdl:cError)
 								lContinua := .F.
@@ -895,8 +914,8 @@ User Function CMVSAP12( aParam as array)
 							EndIf
 						ENDIF
 
-						nPos := aScan( aSimple, {|aVet| aVet[2] == "textoItem" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} )//textoItem
-						xRet := oWsdl:SetValue( aSimple[nPos][1], ALLTRIM(PADR((cAliasCtb)->CT2_HIST,50))) //Tamanho da Descricao no SAP ? 50 caracteres
+						nPos := aScan( aSimple, {|aVet| aVet[2] == "textoItem" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + AllTrim(Str(nz))} )//textoItem
+						xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(PADR((cAliasCtb)->CT2_HIST,50))) //Tamanho da Descricao no SAP ? 50 caracteres
 						If !xRet
 							U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","textoItem Erro: " + oWsdl:cError)
 							lContinua := .F.
@@ -904,8 +923,8 @@ User Function CMVSAP12( aParam as array)
 							Loop
 						EndIf
 
-						nPos := aScan( aSimple, {|aVet| aVet[2] == "tipoDocumento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} )//tipoDocumento Ser? herdado do cabecalho ???
-						xRet := oWsdl:SetValue( aSimple[nPos][1],IIf(nCnt==1,Alltrim(SED->ED_XTIPO),"WS")) //Tamanho do Tipo de Documento no SAP ? 2 caracteres
+						nPos := aScan( aSimple, {|aVet| aVet[2] == "tipoDocumento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + AllTrim(Str(nz))} )//tipoDocumento Ser? herdado do cabecalho ???
+						xRet := oWsdl:SetValue( aSimple[nPos][1],IIf(nCnt==1,AllTrim(SED->ED_XTIPO),"WS")) //Tamanho do Tipo de Documento no SAP ? 2 caracteres
 						If !xRet
 							U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","tipoDocumento Erro: " + oWsdl:cError)
 							lContinua := .F.
@@ -931,7 +950,7 @@ User Function CMVSAP12( aParam as array)
 							cNumAtrib := SF2->F2_DOC
 						Endif
 
-						nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroAtribuicao" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} )//N? atribuicao
+						nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroAtribuicao" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + AllTrim(Str(nz))} )//N? atribuicao
 						//xRet := oWsdl:SetValue( aSimple[nPos][1],IIf(!lDev,SD2->D2_PEDIDO,SD1->D1_PEDIDO))
 						xRet := oWsdl:SetValue( aSimple[nPos][1],cNumAtrib)
 						If !xRet
@@ -941,8 +960,8 @@ User Function CMVSAP12( aParam as array)
 							Loop
 						EndIf
 						If (cAliasCtb)->CT2_DC == "1"//Debito
-							nPos := aScan( aSimple, {|aVet| aVet[2] == "centroCusto" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} )//CentroCusto
-							xRet := oWsdl:SetValue( aSimple[nPos][1],IIf(!Empty((cAliasCtb)->CT2_CCD),Alltrim((cAliasCtb)->CT2_CCD)," "))
+							nPos := aScan( aSimple, {|aVet| aVet[2] == "centroCusto" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + AllTrim(Str(nz))} )//CentroCusto
+							xRet := oWsdl:SetValue( aSimple[nPos][1],IIf(!Empty((cAliasCtb)->CT2_CCD),AllTrim((cAliasCtb)->CT2_CCD)," "))
 							If !xRet
 								U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","centroCusto Erro: " + oWsdl:cError)
 								lContinua := .F.
@@ -950,9 +969,9 @@ User Function CMVSAP12( aParam as array)
 								Loop
 							EndIf
 
-							cLucro := Alltrim((cAliasCtb)->CT2_CLVLDB)
-							nPos := aScan( aSimple, {|aVet| aVet[2] == "centroLucro" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} ) //CentroLucro
-							xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(Empty((cAliasCtb)->CT2_CCD),Alltrim((cAliasCtb)->CT2_CLVLDB)," "))
+							cLucro := AllTrim((cAliasCtb)->CT2_CLVLDB)
+							nPos := aScan( aSimple, {|aVet| aVet[2] == "centroLucro" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + AllTrim(Str(nz))} ) //CentroLucro
+							xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(Empty((cAliasCtb)->CT2_CCD),AllTrim((cAliasCtb)->CT2_CLVLDB)," "))
 							If !xRet
 								U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","centroLucro Erro: " + oWsdl:cError)
 								lContinua := .F.
@@ -960,8 +979,8 @@ User Function CMVSAP12( aParam as array)
 								Loop
 							EndIf
 
-							nPos := aScan( aSimple, {|aVet| aVet[2] == "montanteMoedaPagamento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} )//montanteMoedaPagamento
-							xRet := oWsdl:SetValue( aSimple[nPos][1], ALLTRIM(STR((cAliasCtb)->CT2_VALOR)) )
+							nPos := aScan( aSimple, {|aVet| aVet[2] == "montanteMoedaPagamento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + AllTrim(Str(nz))} )//montanteMoedaPagamento
+							xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(STR((cAliasCtb)->CT2_VALOR)) )
 							If !xRet
 								U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","montanteMoedaPagamento Erro: " + oWsdl:cError)
 								lContinua := .F.
@@ -969,8 +988,8 @@ User Function CMVSAP12( aParam as array)
 								Loop
 							EndIf
 						ELSE
-							nPos := aScan( aSimple, {|aVet| aVet[2] == "centroCusto" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} )//CentroCusto
-							xRet := oWsdl:SetValue( aSimple[nPos][1],IIf(!Empty((cAliasCtb)->CT2_CCC),Alltrim((cAliasCtb)->CT2_CCC)," "))
+							nPos := aScan( aSimple, {|aVet| aVet[2] == "centroCusto" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + AllTrim(Str(nz))} )//CentroCusto
+							xRet := oWsdl:SetValue( aSimple[nPos][1],IIf(!Empty((cAliasCtb)->CT2_CCC),AllTrim((cAliasCtb)->CT2_CCC)," "))
 							If !xRet
 								U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","centroCusto Erro: " + oWsdl:cError)
 								lContinua := .F.
@@ -978,9 +997,9 @@ User Function CMVSAP12( aParam as array)
 								Loop
 							EndIf
 
-							cLucro := Alltrim((cAliasCtb)->CT2_CLVLCR)
-							nPos := aScan( aSimple, {|aVet| aVet[2] == "centroLucro" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} ) //CentroLucro
-							xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(Empty((cAliasCtb)->CT2_CCC),Alltrim((cAliasCtb)->CT2_CLVLCR)," "))
+							cLucro := AllTrim((cAliasCtb)->CT2_CLVLCR)
+							nPos := aScan( aSimple, {|aVet| aVet[2] == "centroLucro" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + AllTrim(Str(nz))} ) //CentroLucro
+							xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(Empty((cAliasCtb)->CT2_CCC),AllTrim((cAliasCtb)->CT2_CLVLCR)," "))
 							If !xRet
 								U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","centroLucro Erro: " + oWsdl:cError)
 								lContinua := .F.
@@ -988,8 +1007,8 @@ User Function CMVSAP12( aParam as array)
 								Loop
 							EndIf
 
-							nPos := aScan( aSimple, {|aVet| aVet[2] == "montanteMoedaPagamento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} )//montanteMoedaPagamento
-							xRet := oWsdl:SetValue( aSimple[nPos][1], ALLTRIM(STR((cAliasCtb)->CT2_VALOR * -1)) )
+							nPos := aScan( aSimple, {|aVet| aVet[2] == "montanteMoedaPagamento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + AllTrim(Str(nz))} )//montanteMoedaPagamento
+							xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(STR((cAliasCtb)->CT2_VALOR * -1)) )
 							If !xRet
 								U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","montanteMoedaPagamento Erro: " + oWsdl:cError)
 								lContinua := .F.
@@ -998,7 +1017,7 @@ User Function CMVSAP12( aParam as array)
 							EndIf
 						ENDIF
 
-						nPos := aScan( aSimple, {|aVet| aVet[2] == "montanteDescontoMoedaTipoMoeda" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} )//montanteMoedaPagamento
+						nPos := aScan( aSimple, {|aVet| aVet[2] == "montanteDescontoMoedaTipoMoeda" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + AllTrim(Str(nz))} )//montanteMoedaPagamento
 						xRet := oWsdl:SetValue( aSimple[nPos][1], "0.00")
 						If !xRet
 							U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","montanteDescontoMoedaTipoMoeda Erro: " + oWsdl:cError)
@@ -1023,15 +1042,15 @@ User Function CMVSAP12( aParam as array)
 						Exit
 					Endif
 
-					If !Alltrim(SE1->E1_TIPO) $ IIf(!lDev,cTiposFin,"NCC")
+					If !AllTrim(SE1->E1_TIPO) $ IIf(!lDev,cTiposFin,"NCC")
 						SE1->(dbSkip())
 						Loop
 					Endif
 
 					nNumAux++
 
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroItemDocumentoContabilidade" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )//numeroItemDocumentoContabilidade
-					xRet := oWsdl:SetValue( aSimple[nPos][1],ALLTRIM(STR(nNumAux)))
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroItemDocumentoContabilidade" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )//numeroItemDocumentoContabilidade
+					xRet := oWsdl:SetValue( aSimple[nPos][1],AllTrim(STR(nNumAux)))
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","numeroItemDocumentoContabilidade Erro: " + oWsdl:cError)
 						lContinua := .F.
@@ -1039,8 +1058,8 @@ User Function CMVSAP12( aParam as array)
 						Loop
 					EndIf
 
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroCliente" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )//numeroCliente
-					xRet := oWsdl:SetValue( aSimple[nPos][1], Alltrim(SA1->A1_CGC))
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroCliente" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )//numeroCliente
+					xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(SA1->A1_CGC))
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","numeroCliente Erro: " + oWsdl:cError)
 						lContinua := .F.
@@ -1048,8 +1067,8 @@ User Function CMVSAP12( aParam as array)
 						Loop
 					EndIf
 
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "chaveReferenciaParceiroNegocios1" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )//chaveReferenciaParceiroNegocios1
-					xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(Empty(SE1->E1_XPLACA)," ",Alltrim(SE1->E1_XPLACA)))
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "chaveReferenciaParceiroNegocios1" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )//chaveReferenciaParceiroNegocios1
+					xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(Empty(SE1->E1_XPLACA)," ",AllTrim(SE1->E1_XPLACA)))
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","chaveReferenciaParceiroNegocios1 Erro: " + oWsdl:cError)
 						lContinua := .F.
@@ -1057,7 +1076,7 @@ User Function CMVSAP12( aParam as array)
 						Loop
 					EndIf
 
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "chaveReferenciaParceiroNegocios2".and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )//chaveReferenciaParceiroNegocios2
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "chaveReferenciaParceiroNegocios2".and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )//chaveReferenciaParceiroNegocios2
 					xRet := oWsdl:SetValue( aSimple[nPos][1]," ")
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","chaveReferenciaParceiroNegocios2 Erro: " + oWsdl:cError)
@@ -1067,7 +1086,7 @@ User Function CMVSAP12( aParam as array)
 					EndIf
 
 					IF SUBSTR(SE1->E1_NATUREZ,1,2)=="11"
-						nPos := aScan( aSimple, {|aVet| aVet[2] == "chaveReferenciaItemDocumento".and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )//chaveReferenciaItemDocumento
+						nPos := aScan( aSimple, {|aVet| aVet[2] == "chaveReferenciaItemDocumento".and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )//chaveReferenciaItemDocumento
 						xRet := oWsdl:SetValue( aSimple[nPos][1], SE1->E1_NUMBCO)
 						If !xRet
 							U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","chaveReferenciaItemDocumento Erro: " + oWsdl:cError)
@@ -1076,7 +1095,7 @@ User Function CMVSAP12( aParam as array)
 							Loop
 						EndIf
 					ELSE
-						nPos := aScan( aSimple, {|aVet| aVet[2] == "chaveReferenciaItemDocumento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )//chaveReferenciaItemDocumento
+						nPos := aScan( aSimple, {|aVet| aVet[2] == "chaveReferenciaItemDocumento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )//chaveReferenciaItemDocumento
 						xRet := oWsdl:SetValue( aSimple[nPos][1], " ")
 						If !xRet
 							U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","chaveReferenciaItemDocumento Erro: " + oWsdl:cError)
@@ -1086,7 +1105,7 @@ User Function CMVSAP12( aParam as array)
 						EndIf
 					ENDIF
 
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "dataBaseParaCalculoVencimento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )//chaveReferenciaItemDocumento
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "dataBaseParaCalculoVencimento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )//chaveReferenciaItemDocumento
 					xRet := oWsdl:SetValue( aSimple[nPos][1], xDtSap(dTos(SE1->E1_EMISSAO)))
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","chaveReferenciaItemDocumento Erro: " + oWsdl:cError)
@@ -1095,8 +1114,8 @@ User Function CMVSAP12( aParam as array)
 						Loop
 					EndIf
 
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "diasDeDesconto1" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )//diasDesconto1
-					xRet := oWsdl:SetValue( aSimple[nPos][1], ALLTRIM(STR(SE1->E1_VENCTO - SE1->E1_EMISSAO)))
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "diasDeDesconto1" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )//diasDesconto1
+					xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(STR(SE1->E1_VENCTO - SE1->E1_EMISSAO)))
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","diasDesconto1 Erro: " + oWsdl:cError)
 						lContinua := .F.
@@ -1104,7 +1123,7 @@ User Function CMVSAP12( aParam as array)
 						Loop
 					EndIf
 
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "formaDePagamento".and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )//diasDesconto1
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "formaDePagamento".and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )//diasDesconto1
 					xRet := oWsdl:SetValue( aSimple[nPos][1], " ")
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","formaDePagamento Erro: " + oWsdl:cError)
@@ -1113,8 +1132,8 @@ User Function CMVSAP12( aParam as array)
 						Loop
 					EndIf
 
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroAtribuicao" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )
-					xRet := oWsdl:SetValue( aSimple[nPos][1],cNumAtrib+IIf(!Empty(SE1->E1_PARCELA),"/"+Alltrim(U_ZF03GENSAP(SE1->E1_PARCELA)),""))
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroAtribuicao" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )
+					xRet := oWsdl:SetValue( aSimple[nPos][1],cNumAtrib+IIf(!Empty(SE1->E1_PARCELA),"/"+AllTrim(U_ZF03GENSAP(SE1->E1_PARCELA)),""))
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","NumeroAtribuicao Erro: " + oWsdl:cError)
 						lContinua := .F.
@@ -1122,8 +1141,8 @@ User Function CMVSAP12( aParam as array)
 						Loop
 					EndIf
 
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "textoDoItem" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )
-					xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(!lDev," ","DEVOLUCAO REF. NF NUM: "+Alltrim(SF2->F2_DOC)+IIF(!Empty(SF2->F2_SERIE),"-"+Alltrim(SF2->F2_SERIE),"")+" DE "+dToc(SF2->F2_EMISSAO)))
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "textoDoItem" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )
+					xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(!lDev," ","DEVOLUCAO REF. NF NUM: "+AllTrim(SF2->F2_DOC)+IIF(!Empty(SF2->F2_SERIE),"-"+AllTrim(SF2->F2_SERIE),"")+" DE "+dToc(SF2->F2_EMISSAO)))
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","textoDoItem Erro: " + oWsdl:cError)
 						lContinua := .F.
@@ -1131,8 +1150,8 @@ User Function CMVSAP12( aParam as array)
 						Loop
 					EndIf
 
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "montanteMoedaPagamento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )
-					xRet := oWsdl:SetValue( aSimple[nPos][1], ALLTRIM(STR(IIf(lInvSinal,SE1->E1_VALOR * -1,SE1->E1_VALOR)))) //###LINHA ORIGINAL
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "montanteMoedaPagamento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )
+					xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(STR(IIf(lInvSinal,SE1->E1_VALOR * -1,SE1->E1_VALOR)))) //###LINHA ORIGINAL
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","montanteMoedaPagamento Erro: " + oWsdl:cError)
 						lContinua := .F.
@@ -1140,7 +1159,7 @@ User Function CMVSAP12( aParam as array)
 						Loop
 					EndIf
 
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "chaveBreveUmBancoDaEmpresa" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "chaveBreveUmBancoDaEmpresa" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )
 					xRet := oWsdl:SetValue( aSimple[nPos][1], SE1->E1_PORTADO)
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","chaveBreveUmBancoDaEmpresa Erro: " + oWsdl:cError)
@@ -1150,7 +1169,7 @@ User Function CMVSAP12( aParam as array)
 					EndIf
 
 					//SE FOR PEDIDO?????
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "codigoDoRazaoEspecial" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "codigoDoRazaoEspecial" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )
 					xRet := oWsdl:SetValue( aSimple[nPos][1], " ")
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","chaveBreveUmBancoDaEmpresa Erro: " + oWsdl:cError)
@@ -1159,7 +1178,7 @@ User Function CMVSAP12( aParam as array)
 						Loop
 					EndIf
 
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "centroLucro" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "centroLucro" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )
 					xRet := oWsdl:SetValue( aSimple[nPos][1], cLucro)
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","centroLucro Erro: " + oWsdl:cError)
@@ -1168,7 +1187,7 @@ User Function CMVSAP12( aParam as array)
 						Loop
 					EndIf
 
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "montanteDescontoMoedaTipoMoeda" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "montanteDescontoMoedaTipoMoeda" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )
 					xRet := oWsdl:SetValue( aSimple[nPos][1], "0.00")
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","montanteDescontoMoedaTipoMoeda Erro: " + oWsdl:cError)
@@ -1185,9 +1204,9 @@ User Function CMVSAP12( aParam as array)
 						cCondPag := SF2->F2_COND
 					Endif
 
-					//cForma := IIf(!Empty(SE1->E1_XFORMA),SE1->E1_XFORMA,IIf(!Empty(GetAdvFVal("SE4","E4_XFORMA",xFilial("SE4")+IIf(!lDev,SF2->F2_COND,SF1->F1_COND),1," ")),Alltrim(GetAdvFVal("SE4","E4_XFORMA",xFilial("SE4")+IIf(!lDev,SF2->F2_COND,SF1->F1_COND),1," "))," "))
-					cForma := IIf(!Empty(SE1->E1_XFORMA),SE1->E1_XFORMA,IIf(!Empty(GetAdvFVal("SE4","E4_XFORMA",xFilial("SE4")+IIf(!lDev,cCondPag,SF1->F1_COND),1," ")),Alltrim(GetAdvFVal("SE4","E4_XFORMA",xFilial("SE4")+IIf(!lDev,cCondPag,SF1->F1_COND),1," "))," "))
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "codigoBancoCentral" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )
+					//cForma := IIf(!Empty(SE1->E1_XFORMA),SE1->E1_XFORMA,IIf(!Empty(GetAdvFVal("SE4","E4_XFORMA",xFilial("SE4")+IIf(!lDev,SF2->F2_COND,SF1->F1_COND),1," ")),AllTrim(GetAdvFVal("SE4","E4_XFORMA",xFilial("SE4")+IIf(!lDev,SF2->F2_COND,SF1->F1_COND),1," "))," "))
+					cForma := IIf(!Empty(SE1->E1_XFORMA),SE1->E1_XFORMA,IIf(!Empty(GetAdvFVal("SE4","E4_XFORMA",xFilial("SE4")+IIf(!lDev,cCondPag,SF1->F1_COND),1," ")),AllTrim(GetAdvFVal("SE4","E4_XFORMA",xFilial("SE4")+IIf(!lDev,cCondPag,SF1->F1_COND),1," "))," "))
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "codigoBancoCentral" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )
 					xRet := oWsdl:SetValue( aSimple[nPos][1], cForma)
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","codigoBancoCentral Erro: " + oWsdl:cError)
@@ -1196,8 +1215,8 @@ User Function CMVSAP12( aParam as array)
 						Loop
 					EndIf
 
-					nPos := aScan( aSimple, {|aVet| aVet[2] == "idExterno" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )
-					xRet := oWsdl:SetValue( aSimple[nPos][1], "T"+allTrim(str((cAliasNF)->SZ7_RECNO))+IIf(!Empty(SE1->E1_PARCELA),"P"+Alltrim(StrZero(Val(SE1->E1_PARCELA),TamSX3("E1_PARCELA")[1])),"")) // mandar a parcela, pois se1 poderah ter mais de uma parcela e este campo nao pode se repetir
+					nPos := aScan( aSimple, {|aVet| aVet[2] == "idExterno" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + AllTrim(Str(nz))} )
+					xRet := oWsdl:SetValue( aSimple[nPos][1], "T"+AllTrim(str((cAliasNF)->SZ7_RECNO))+IIf(!Empty(SE1->E1_PARCELA),"P"+AllTrim(StrZero(Val(SE1->E1_PARCELA),TamSX3("E1_PARCELA")[1])),"")) // mandar a parcela, pois se1 poderah ter mais de uma parcela e este campo nao pode se repetir
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","idExterno Erro: " + oWsdl:cError)
 						lContinua := .F.
@@ -1292,7 +1311,7 @@ User Function CMVSAP12( aParam as array)
 				Endif
 			EndIf
 		Else
-			U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
+			U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Conxao Erro: " +AllTrim( str( nStatuHttp )) + " -- " + AllTrim( cHttpError )  ,cMsgSoap)
 		Endif
 
 		(cAliasNF)->(dbSkip())
@@ -1343,49 +1362,49 @@ Static Function TagAccWT(lContinua,aSimple,oWsdl,nNumAux,cAliasNF,nZ,cImp,nBaseI
 	Local aAreaSED := SED->(GetArea())
 	Local cChave   := SE1->E1_PREFIXO+SE1->E1_NUM+SE1->E1_PARCELA
 
-	SED->(dbSetOrder(1))
-	SE1->(dbSetOrder(1))
+	SED->(DBSetOrder(1))
+	SE1->(DBSetOrder(1))
 	If SE1->(MsSeek(xFilial("SE1")+cChave+cImp))
 		If SED->(MsSeek(xFilial("SED")+SE1->E1_NATUREZ))
 			nCountWT++
-			nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroItemDocumentoContabilidade" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountWT#" + Alltrim(Str(nCountWT))} )//numeroItemDocumentoContabilidade
-			xRet := oWsdl:SetValue( aSimple[nPos][1], ALLTRIM(STR(nNumAux)))
+			nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroItemDocumentoContabilidade" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountWT#" + AllTrim(Str(nCountWT))} )//numeroItemDocumentoContabilidade
+			xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(STR(nNumAux)))
 			If !xRet
 				U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","numeroItemDocumentoContabilidade Erro: " + oWsdl:cError)
 				lContinua := .F.
 			EndIf
 
-			nPos := aScan( aSimple, {|aVet| aVet[2] == "CodCategoriaImpostoRF" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountWT#" + Alltrim(Str(nCountWT))} )//CodCategoriaImpostoRF
+			nPos := aScan( aSimple, {|aVet| aVet[2] == "CodCategoriaImpostoRF" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountWT#" + AllTrim(Str(nCountWT))} )//CodCategoriaImpostoRF
 			If !cImp == "IR-"
 				xRet := oWsdl:SetValue( aSimple[nPos][1], SED->ED_XCATIM)
 			Else
-				xRet := oWsdl:SetValue( aSimple[nPos][1], allTrim(superGetMv("CAOASAP12B",,"IC")))
+				xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(SuperGetMv("CAOASAP12B",,"IC")))
 			Endif
 			If !xRet
 				U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","CodCategoriaImpostoRF Erro: " + oWsdl:cError)
 				lContinua := .F.
 			EndIf
 
-			nPos := aScan( aSimple, {|aVet| aVet[2] == "CodImpostoRF" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountWT#" + Alltrim(Str(nCountWT))} )//CodImpostoRF
+			nPos := aScan( aSimple, {|aVet| aVet[2] == "CodImpostoRF" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountWT#" + AllTrim(Str(nCountWT))} )//CodImpostoRF
 			If !cImp == "IR-"
 				xRet := oWsdl:SetValue( aSimple[nPos][1],SED->ED_XCODIM)
 			Else
-				xRet := oWsdl:SetValue( aSimple[nPos][1],allTrim(superGetMv("CAOASAP12C",,"S0")))
+				xRet := oWsdl:SetValue( aSimple[nPos][1],AllTrim(SuperGetMv("CAOASAP12C",,"S0")))
 			Endif
 			If !xRet
 				U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","CodImpostoRF Erro: " + oWsdl:cError)
 				lContinua := .F.
 			EndIf
 
-			nPos := aScan( aSimple, {|aVet| aVet[2] == "MontanteBaseIRF" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountWT#" + Alltrim(Str(nCountWT))} )//MontanteBaseIRF
-			xRet := oWsdl:SetValue( aSimple[nPos][1],alltrim(str(nBaseImp)))
+			nPos := aScan( aSimple, {|aVet| aVet[2] == "MontanteBaseIRF" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountWT#" + AllTrim(Str(nCountWT))} )//MontanteBaseIRF
+			xRet := oWsdl:SetValue( aSimple[nPos][1],AllTrim(str(nBaseImp)))
 			If !xRet
 				U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","MontanteBaseIRF Erro: " + oWsdl:cError)
 				lContinua := .F.
 			EndIf
 
-			nPos := aScan( aSimple, {|aVet| aVet[2] == "MontanteIRFManualmente" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountWT#" + Alltrim(Str(nCountWT))} )//MontanteIRFManualmente
-			xRet := oWsdl:SetValue( aSimple[nPos][1], Alltrim(Str(nValImp)))
+			nPos := aScan( aSimple, {|aVet| aVet[2] == "MontanteIRFManualmente" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountWT#" + AllTrim(Str(nCountWT))} )//MontanteIRFManualmente
+			xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(Str(nValImp)))
 			If !xRet
 				U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","MontanteIRFManualmente Erro: " + oWsdl:cError)
 				lContinua := .F.
@@ -1538,7 +1557,7 @@ User Function xCMVSA12(xParam1 as character, xParam2 as character, xParam3 as ch
 
 Return()
 
-/*/{Protheus.doc} fMsgfMsgConOut
+/*/{Protheus.doc} fMsgConOut
 Exibe ou nao a mensagem no console, conforme configuração do MV CAOASAP01G
 @type function
 @version 1.00
@@ -1546,7 +1565,7 @@ Exibe ou nao a mensagem no console, conforme configuração do MV CAOASAP01G
 @since 23/04/2026
 @param cMsg, character, Mensagem a ser exibida no console
 /*/
-Static Function fMsgfMsgConOut(cMsg as Character)
+Static Function fMsgConOut(cMsg as Character)
 	If lMsgConOut
 		ConOut(cMsg)
 	EndIf
@@ -1560,14 +1579,24 @@ Fecha os alias e se necessario reseta conexao RPC
 @author desconhecido
 @since 00/00/0000
 @param cAliasQry, character, Alias do cursor a ser fechado
+@param cFilSav, character, Filial antes de processar a integracao
+@param cFilAtu, character, Filial atual
 /*/
-Static Function fCloseFun(cAliasQry as character)
+Static Function fCloseFun(cAliasQry as character, cFilSav as character, cFilAtu as character)
+
+	Default cAliasQry := ""
+	Default cFilAtu   := cFilAnt
+	Default cFilSav   := cFilAnt
 
 	If Select(cAliasQry) > 0
 		(cAliasQry)->(DBCloseArea())
 	EndIf
-	
+
 	If lIsBlind .AND. !lIsSapJob
 		RpcClearEnv()
+	EndIf
+
+	If cFilSav != cFilAtu
+		OpenFile(cEmpAnt + cFilSav)
 	EndIf
 Return
