@@ -4,10 +4,15 @@
 #include "tbiconn.ch"
 #include "xmlxfun.ch"
 
-/*
+/*/{Protheus.doc} CMVSAP01
 Integracao de Clientes com SAP
-*/
-user function CMVSAP02( aParam )
+@type function
+@version 1.00 
+@author desconhecido
+@since 00/00/0000
+@param aParam, array, [Empresa, Filial, Recno para Reprocessamento]
+/*/
+user function CMVSAP02(aParam as array)
 	
 	Local   oWsdl              := ""
 	Local   cQry 	           := ""
@@ -536,7 +541,9 @@ user function CMVSAP02( aParam )
 				cMsgSoap := ""
 				cMsgSoap := oWsdl:GetSoapMsg()
 
-				memoWrite( "\cSoapSA1.txt", cMsgSoap )
+				if lMsgConOut
+					MemoWrite( "\cSoapSA1.txt", cMsgSoap )
+				EndIf
 			EndIf
 			fMsgConOut( cMsgSoap )
 
@@ -555,7 +562,10 @@ user function CMVSAP02( aParam )
 					// Recupera os elementos de retorno, já parseados
 					cResp := ""
 					cResp := oWsdl:GetParsedResponse()
-					memoWrite( "\response.txt", cResp )
+
+					If lMsgConOut
+						MemoWrite( "\response.txt", cResp )
+					EndIf
 				EndIf
 
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"A",cResp,cMsgSoap)

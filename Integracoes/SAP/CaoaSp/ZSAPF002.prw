@@ -568,7 +568,7 @@ User Function ZSAPF002( aParam as array)
 		(cAliasQry)->(dbSkip())	
 	EndDo
 
-	IF lIsBlind .AND. !lMsgConOut
+	IF lIsBlind .AND. !lIsSapJob
 		fMsgConOut("Conexão finalizada com sucesso : CMVSAP02 " + DTOC(dDATABASE) + " - " + TIME() )
 	Endif	
 

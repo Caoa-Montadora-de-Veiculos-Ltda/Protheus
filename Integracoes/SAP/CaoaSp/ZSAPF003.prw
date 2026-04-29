@@ -183,11 +183,11 @@ User Function ZSAPF003( aParam )
 	aadd( aHeadOut	, 'Authorization: Basic ' + cAutorizat									)
 
 	cFilAntSav := cFilAnt
-	SE2->(dbSetOrder(6))
+	SE2->(DBSetOrder(6))
 	SD1->(DBSetOrder(1))
 	SA2->(DBSetOrder(1))	
-	SED->(dbSetOrder(1))
-	SD2->(dbSetOrder(3))			
+	SED->(DBSetOrder(1))
+	SD2->(DBSetOrder(3))			
 
 	While !(cAliasQry)->(EOF())
 		
@@ -727,21 +727,13 @@ User Function ZSAPF003( aParam )
 				EndIf
 				
 				while !(cAliasQry1)->(EOF())
-					
-					//****************************************
 					// Inicio aAccountGL
-					//****************************************
 					aAux := {}
 					
 					// desconsidera esta linha/valor do accountgl pois deverah aparecer no aAccPayabl
-					//If IIf(!lDev,!Empty((cAliasQry1)->CT2_AT01CR),!Empty((cAliasQry1)->CT2_AT01DB))
 					If !Empty((cAliasQry1)->CT2_AT01CR) .or. !Empty((cAliasQry1)->CT2_AT01DB)
-						//nAtiv := (cAliasQry1)->CT2_VALOR+nValRet
 						If !Empty((cAliasQry1)->CT2_AT01CR)
 							lInvSinal := .T.
-							//nAtiv := (cAliasQry1)->CT2_VALOR * -1
-							//ElseIf !Empty((cAliasQry1)->CT2_AT01DB)
-							//nAtiv := (cAliasQry1)->CT2_VALOR
 						Endif
 						(cAliasQry1)->(DBSkip())
 						Loop
@@ -752,7 +744,7 @@ User Function ZSAPF003( aParam )
 					Else
 						nNumEst++
 					Endif
-					//aadd( aAux , { "numeroItemDocumentoContabilidade" , AllTrim( str( (cAliasQry1)->CT2RECNO ) ) } )	// numeroItemDocumentoContabilidade
+
 					aadd( aAux , { "numeroItemDocumentoContabilidade" , AllTrim(STR(IIf(!Subs((cAliasQry1)->CT2_ORIGEM,1,7) $ cOrigEst,nNum,nNumEst))) } )	// numeroItemDocumentoContabilidade
 					
 					if (cAliasQry1)->CT2_DC == "1"
@@ -763,13 +755,7 @@ User Function ZSAPF003( aParam )
 					
 					aadd( aAux , { "divisao"		, _cDivisao } )										// divisao
 					aadd( aAux , { "textoItem"	, (cAliasQry1)->CT2_HIST } )											// textoItem
-					
-					//if (!lDev .and. AllTrim( SF1->F1_ESPECIE ) $ cGeraPorNF) .or. lDev
-					//aadd( aAux , { "numeroAtribuicao"						, AllTrim(IIf(!lDev,SF1->F1_DOC,SF2->F2_DOC)) } )											//	numeroAtribuicao
 					aadd( aAux , { "numeroAtribuicao"						, AllTrim(cDocSAP) } )											//	numeroAtribuicao
-					//else
-					//	aadd( aAux , { "numeroAtribuicao"		, "" } )
-					//endif
 					
 					if (cAliasQry1)->CT2_DC == "1"
 						if !empty( (cAliasQry1)->CT2_CCD )
@@ -800,7 +786,6 @@ User Function ZSAPF003( aParam )
 					endif
 					
 					aadd( aAux , { "tipoDocumento"				, SED->ED_XTIPO } )														// tag TipoDocumento
-					
 					aadd( aAux , { "numeroOrdem"			, " " } )													// numeroOrdem
 					aadd( aAux , { "segmento"				, " " } )													// segmento
 					
@@ -815,10 +800,8 @@ User Function ZSAPF003( aParam )
 					Else
 						aadd( aAccountEstGL , aAux )
 					Endif
-					
-					//****************************************
+
 					// Fim aAccountGL
-					//****************************************
 					
 					cUltimoCT2 := (cAliasQry1)->CT2_LINHA
 					
@@ -835,18 +818,13 @@ User Function ZSAPF003( aParam )
 				EndIf
 				
 			Endif
-			
-			//nNum++ // 05/09/19
-			
-			//****************************************
+
 			// Inicio aAccPayabl
-			//****************************************
 			// reposiciona no 1 registro novamente
-			SE2->(dbSetOrder(6))
 			If !Empty(nRegSE2)
 				SE2->(dbGoto(nRegSE2))
 			Endif	
-			cChaveTit := IIf(lSE2,SE2->E2_FILIAL+SE2->E2_FORNECE+SE2->E2_LOJA+SE2->E2_PREFIXO+SE2->E2_NUM,IIf(!lDev,xFilial("SE2")+SF1->F1_FORNECE+SF1->F1_LOJA+SF1->F1_SERIE+SF1->F1_DUPL,xFilial("SE2")+SF2->F2_CLIENTE+SF2->F2_LOJA+SF2->F2_SERIE+SF2->F2_DUPL))
+			cChaveTit := IIf(lSE2,SE2->E2_FILIAL+SE2->E2_FORNECE+SE2->E2_LOJA+SE2->E2_PREFIXO+SE2->E2_NUM,IIf(!lDev, cFilSE2+SF1->F1_FORNECE+SF1->F1_LOJA+SF1->F1_SERIE+SF1->F1_DUPL, cFilSE2+SF2->F2_CLIENTE+SF2->F2_LOJA+SF2->F2_SERIE+SF2->F2_DUPL))
 			While SE2->(!Eof()) .and. cChaveTit == SE2->E2_FILIAL+SE2->E2_FORNECE+SE2->E2_LOJA+SE2->E2_PREFIXO+SE2->E2_NUM
 				If !lSE2 // para titulo nao precisa fazer a verificao abaixo, pois o registro a ser processado eh o que estah posicionado, nao serao todas as parcelas
 					If !SE2->E2_TIPO == IIf(!lDev,MVNOTAFIS,"NDF")
@@ -857,9 +835,7 @@ User Function ZSAPF003( aParam )
 			
 				nNum++
 				aAux := {}
-				//aadd( aAux , { "idExterno"								, "T"+(cAliasQry)->Z7_XTABELA+(cAliasQry)->Z7_TIPONF+SE2->E2_PARCELA+AllTrim(str(IIf(!lDev,SF1->(Recno()),SF2->(Recno()))))})
 				aadd( aAux , { "idExterno"								, "T"+AllTrim(str((cAliasQry)->SZ7_RECNO))})
-				//aadd( aAux , { "numeroItemDocumentoContabilidade"		, AllTrim( str( (cAliasQry)->CT2RECNO ) ) } )
 				aadd( aAux , { "numeroItemDocumentoContabilidade"		, AllTrim(STR(nNum)) } )
 				aadd( aAux , { "numeroContaFornecedor"					, AllTrim( SA2->A2_CGC ) } )
 				aadd( aAux , { "chaveReferenciaParceiroNegocios1"		, IIf(!lDev,IIf(!lSE2,SD1->D1_PLACA," ")," ") } )
@@ -873,7 +849,6 @@ User Function ZSAPF003( aParam )
 				aadd( aAux , { "chaveBloqueioPagamento"					, "A" } )																//	chaveBloqueioPagamento
 				
 				// tratamento para campo de parcela
-				//cParc := IIf(Empty(SE2->E2_PARCELA),"1",AllTrim(Str(Val(SE2->E2_PARCELA))))
 				If Empty(SE2->E2_PARCELA)
 					cParc := "1"
 				Else	
@@ -889,41 +864,21 @@ User Function ZSAPF003( aParam )
 						Endif	
 					Next
 				Endif	
-				
-				/*
-				If !lSE2
-					if (!lDev .and. !AllTrim( SF1->F1_ESPECIE ) $ cFrete) .or. lDev
-						//cDocSAP := U_ZF07GENSAP(IIf(!lDev,SD1->D1_PEDIDO,SD2->D2_PEDIDO))
-						//aadd( aAux , { "numeroAtribuicao"		, IIf(!lDev,SD1->D1_PEDIDO,SD2->D2_PEDIDO)+"-"+cParc } )
-						aadd( aAux , { "numeroAtribuicao"		, AllTrim(cDocSAP)+"-"+cParc } )
-						
-					else
-						//aadd( aAux , { "numeroAtribuicao"		, AllTrim(SF1->F1_DOC) } )
-						aadd( aAux , { "numeroAtribuicao"		, AllTrim(cDocSAP)+"-"+cParc } )
-					endif
-				Else
-					//aadd( aAux , { "numeroAtribuicao"		, AllTrim(SE2->E2_NUM) } )
-					aadd( aAux , { "numeroAtribuicao"		, AllTrim(cDocSAP)+"-"+cParc } )
-				Endif
-				*/
+
 				aadd( aAux , { "numeroAtribuicao"		, AllTrim(cDocSAP)+"-"+cParc } )
 				aadd( aAux , { "textoITem"								, " " } )																//	textoITem
 				aadd( aAux , { "filial"									, _cFilial/*right( AllTrim( IIf(!lDev,IIf(!lSE2,SF1->F1_FILIAL,SE2->E2_FILIAL),SF2->F2_FILIAL) ) , 4 )*/ } )				//	filial
 				
-				//If !lSE2
 				If !lAdt
 					if !lSE2 .and. AllTrim(SF1->F1_ESPECIE) $ "SPED/NFE"
 						aadd( aAux , { "montanteMoedaPagamento"	, AllTrim( str( IIf(lInvSinal,(SE2->E2_VALOR)*-1,SE2->E2_VALOR)) ) } )														//	montanteMoedaPagamento
 					else
-						//aadd( aAux , { "montanteMoedaPagamento"	, AllTrim( str( IIf(lInvSinal,nAtiv * -1,nAtiv)) ) } )														//	montanteMoedaPagamento
 						aadd( aAux , { "montanteMoedaPagamento"	, AllTrim( str( IIf(lInvSinal,(SE2->E2_VALOR+SE2->E2_IRRF+SE2->E2_ISS+SE2->E2_INSS+SE2->E2_PIS+SE2->E2_COFINS+SE2->E2_CSLL)*-1,(SE2->E2_VALOR+SE2->E2_IRRF+SE2->E2_ISS+SE2->E2_INSS+SE2->E2_PIS+SE2->E2_COFINS+SE2->E2_CSLL))) ) } )														//	montanteMoedaPagamento
 					endif
 				Else
-					//aadd( aAux , { "montanteMoedaPagamento"	, AllTrim( str( (SE2->E2_VALOR+nValRet) ) ) } )														//	montanteMoedaPagamento
 					aadd( aAux , { "montanteMoedaPagamento"	, AllTrim( str( (SE2->E2_VALOR+SE2->E2_IRRF+SE2->E2_ISS+SE2->E2_INSS+SE2->E2_PIS+SE2->E2_COFINS+SE2->E2_CSLL) ) ) } )														//	montanteMoedaPagamento
 				Endif
 				
-				//if lSE2 //AllTrim(SE2->E2_TIPO) == MVPAGANT
 				if lAdt
 					aadd( aAux , { "codigoRazaoEspecial"	, "F" } )																			//	codigoRazaoEspecial
 				else
@@ -944,33 +899,32 @@ User Function ZSAPF003( aParam )
 				Endif
 				
 				aadd( aAccPayabl , aAux )
-				//****************************************
+
 				// Fim aAccPayabl
-				//****************************************
 				
 				// AccountWT
 				IF !Empty(SE2->E2_IRRF)
-					TagAccWT(nNum,"TX ",SE2->E2_BASEIRF,SE2->E2_IRRF,@aAccountWT,GetMv("CAOASAP03E",,"2305"),lSE2)
+					TagAccWT(nNum,"TX ",SE2->E2_BASEIRF,SE2->E2_IRRF,@aAccountWT, cMVTX,lSE2)
 				Endif
 				
 				IF !Empty(SE2->E2_ISS)
-					TagAccWT(nNum,"ISS",SE2->E2_BASEISS,SE2->E2_ISS,@aAccountWT,GetMv("CAOASAP03F",,"2304"),lSE2)
+					TagAccWT(nNum,"ISS",SE2->E2_BASEISS,SE2->E2_ISS,@aAccountWT, cMVISS,lSE2)
 				Endif
 				
 				IF !Empty(SE2->E2_INSS)
-					TagAccWT(nNum,"INS",SE2->E2_BASEINS,SE2->E2_INSS,@aAccountWT,GetMv("CAOASAP03G",,"2306"),lSE2)
+					TagAccWT(nNum,"INS",SE2->E2_BASEINS,SE2->E2_INSS,@aAccountWT, cMVINS,lSE2)
 				Endif
 				
 				IF !Empty(SE2->E2_PIS)
-					TagAccWT(nNum,"TX ",SE2->E2_BASEPIS,SE2->E2_PIS,@aAccountWT,GetMv("CAOASAP03H",,"2301"),lSE2)
+					TagAccWT(nNum,"TX ",SE2->E2_BASEPIS,SE2->E2_PIS,@aAccountWT, cMVPIS,lSE2)
 				Endif
 				
 				IF !Empty(SE2->E2_COFINS)
-					TagAccWT(nNum,"TX ",SE2->E2_BASECOF,SE2->E2_COFINS,@aAccountWT,GetMv("CAOASAP03I",,"2302"),lSE2)
+					TagAccWT(nNum,"TX ",SE2->E2_BASECOF,SE2->E2_COFINS,@aAccountWT, cMVCOF,lSE2)
 				Endif
 				
 				IF !Empty(SE2->E2_CSLL)
-					TagAccWT(nNum,"TX ",SE2->E2_BASECSL,SE2->E2_CSLL,@aAccountWT,GetMv("CAOASAP03J",,"2303"),lSE2)
+					TagAccWT(nNum,"TX ",SE2->E2_BASECSL,SE2->E2_CSLL,@aAccountWT, cMVCSLL,lSE2)
 				Endif
 
 				If lSE2 // para titulo, considerar somente a parcela que estah gerada na sz7
@@ -983,8 +937,6 @@ User Function ZSAPF003( aParam )
 			
 			aComplex := oWsdl:NextComplex()
 			while ValType( aComplex ) == "A"
-				//varinfo( "aComplex", aComplex )
-				
 				nOccurs := 1
 				
 				If aComplex[2] == "documentos"
@@ -1012,7 +964,6 @@ User Function ZSAPF003( aParam )
 						nOccurs := 0
 					Endif
 				ElseIf aComplex[2] == "AccountWT"
-					//nOccurs := len( aAccountWT )
 					If aComplex[5] == "ContasAPagar"+cRequest+"#1.documentos#1"
 						nOccurs := len( aAccountWT )
 					Else
@@ -1030,16 +981,12 @@ User Function ZSAPF003( aParam )
 			EndDo
 			
 			aSimple := oWsdl:SimpleInput()
-			//varinfo( " ", aSimple )
 			
 			cMsgLogs	:= " "
-			
-			//cMsgLogs += varinfo( "aDocHeader"	, aDocHeader )
-			//cMsgLogs += varinfo( "aAccountGL"	, aAccountGL )
-			//cMsgLogs += varinfo( "aAccPayabl"	, aAccPayabl )
-			//cMsgLogs += varinfo( "aAccountWT"	, aAccountWT )
-			//cMsgLogs += varinfo( "aSimple"		, aSimple )
-			memoWrite( "\cMsgLogs.txt", cMsgLogs )
+
+			If lMsgConOut
+				MemoWrite( "\cMsgLogs.txt", cMsgLogs )
+			EndIf
 			
 			lContinua := .T.
 			
@@ -1077,17 +1024,11 @@ User Function ZSAPF003( aParam )
 				next
 			Next
 			
-			//cMsgSoap1 := " "
-			//cMsgSoap1 := oWsdl:GetSoapMsg()
-			
-			//memoWrite( "\cMsgSoap1.txt", cMsgSoap1 )
-			
 			If !lContinua
 				(cAliasQry)->(dbSkip())
 				LOOP
 			Endif
 			
-			//If !lSE2
 			If !lAdt
 				aAccountSavGL := aClone(aAccountGL)
 				For nCnt:=1 To nCount
@@ -1102,7 +1043,6 @@ User Function ZSAPF003( aParam )
 								Endif
 							Endif
 							nPos := 0
-							//nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroItemDocumentoContabilidade" .and. aVet[5] == "ContasAPagar"+cRequest+"#1.documentos#1.AccountGL#" + AllTrim( str( nI ) ) } )	// numeroItemDocumentoContabilidade
 							If nCnt == 1
 								nPos := aScan( aSimple, {|aVet| aVet[2] == aAccountGL[ nI , nJ, 1 ] .and. aVet[5] == "ContasAPagar"+cRequest+"#1.documentos#1.AccountGL#" + AllTrim( str( nI ) ) } )
 							Else
@@ -1135,23 +1075,12 @@ User Function ZSAPF003( aParam )
 				
 			Endif
 			
-			//cMsgSoap2 := " "
-			//cMsgSoap2 := oWsdl:GetSoapMsg()
-			
-			//memoWrite( "\cMsgSoap2.txt", cMsgSoap2 )
-			
 			for nI := 1 to len( aAccPayabl )
 				for nJ := 1 to len( aAccPayabl[ nI ] )
 					nPos := 0
 					nPos := aScan( aSimple, {|aVet| aVet[2] == aAccPayabl[ nI , nJ, 1 ] .and. aVet[5] == "ContasAPagar"+cRequest+"#1.documentos#1.AccountPayable#" + AllTrim( str( nI ) ) } )
 					
 					if nPos > 0
-						// Tratamento para a tag numeroItemDocumentoContabilidade do nó AccountPayable ficar na sequencia do nó AccountGL
-						//if aAccPayabl[ nI , nJ, 1 ] == "numeroItemDocumentoContabilidade"
-						//	cUltimoCT2 := soma1( cUltimoCT2 )
-						//	aAccPayabl[ nI , nJ, 2 ] := cUltimoCT2
-						//endif
-						
 						xRet := oWsdl:SetValue( aSimple[nPos][1], aAccPayabl[ nI , nJ, 2 ] )
 						If !xRet
 							U_ZF12GENSAP(	cZ7Filial		,;	// Filial
@@ -1199,11 +1128,6 @@ User Function ZSAPF003( aParam )
 				(cAliasQry)->(dbSkip())
 				LOOP
 			Endif
-			
-			//cMsgSoap3 := " "
-			//cMsgSoap3 := oWsdl:GetSoapMsg()
-			
-			//memoWrite( "\cMsgSoap3.txt", cMsgSoap3 )
 			
 			// Define o valor de cada parâmeto necessário
 			nPos := 0
@@ -1284,27 +1208,22 @@ User Function ZSAPF003( aParam )
 			// Exibe a mensagem que será enviada
 			cMsgSoap := ""
 			cMsgSoap := oWsdl:GetSoapMsg()
-			
-			//memoWrite( "\cMsgSoap.txt", cMsgSoap )
-			
-			//conout( cMsgSoap )
-			
-			cMsgSoap	:= fwNoAccent( cMsgSoap )
-			cMsgSoap	:= encodeUtf8( cMsgSoap )
+			cMsgSoap := fwNoAccent( cMsgSoap )
+			cMsgSoap := encodeUtf8( cMsgSoap )
 			
 		Endif
-		
-		memoWrite( "\cMsgSoap.txt", cMsgSoap )
-		
-		conout( cMsgSoap )
+
+		If lMsgConOut		
+			MemoWrite( "\cMsgSoap.txt", cMsgSoap )
+			fMsgConOut( cMsgSoap )
+		EndIf
 		
 		If !Empty(cMsgSoap)
 			
 			// Envia a mensagem SOAP ao servidor
 			xRet := oWsdl:SendSoapMsg( cMsgSoap /*cMsg*/)
-			//xRet := oWsdl:SendSoapMsg( /*cMsg*/ )
 			if !xRet
-				conout( "Erro: " + oWsdl:cError )
+				fMsgConOut( "Erro: " + oWsdl:cError )
 				
 				U_ZF12GENSAP(	cZ7Filial		,;	// Filial
 				cZ7Tabela		,;	// Tabela
@@ -1317,7 +1236,10 @@ User Function ZSAPF003( aParam )
 				// Recupera os elementos de retorno, já parseados
 				cResp := ""
 				cResp := oWsdl:GetParsedResponse()
-				memoWrite( "\response.txt", cResp )
+
+				If lMsgConOut
+					MemoWrite( "\response.txt", cResp )
+				EndIf
 				
 				U_ZF12GENSAP(	cZ7Filial	,;	// Filial
 				cZ7Tabela	,;	// Tabela
@@ -1338,16 +1260,16 @@ User Function ZSAPF003( aParam )
 		U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +AllTrim( str( nStatuHttp )) + " -- " + AllTrim( cHttpError )  ,cMsgSoap)
 	endif
 	(cAliasQry)->(DBSkip())
-Enddo
-(cAliasQry)->(DbClosearea())
+	End
+	(cAliasQry)->(DbClosearea())
 
-cFilAnt := cFilAntSav
+	cFilAnt := cFilAntSav
 
-IF lIsBlind
-	Conout("Conexão finalizada com sucesso : CMVSAP03 " + DTOC(dDATABASE) + " - " + TIME() )
-	RpcClearEnv()
-Endif
+	IF lIsBlind .AND. !lIsSapJob
+		fMsgConOut("Conexão finalizada com sucesso : CMVSAP03 " + DTOC(dDATABASE) + " - " + TIME() )
+	Endif
 
+	fCloseFun(cAliasQry, cFilAntSav, cFilAnt)
 return
 
 //-------------------------------------------------------------------

@@ -500,6 +500,10 @@ chamada via job por arquivo .INI
 /*/
 User Function xCMVSA01(xParam1 as character, xParam2 as character, xParam3 as character)
 
+	Default xParam1 := '01'
+	Default xParam2 := '2010022001'
+	Default xParam3 := '1023159'
+
 	U_CMVSAP01({{xParam1,xParam2,Val(xParam3)}})
 
 Return()

@@ -47,7 +47,7 @@ user function CMVSAP08( aParam )
 
 	Private lIsBlind	       := (IsBlind() .OR. Type("__LocalDriver") == "U") .and. type('httpheadin->main') == 'U' 
 	Private lIsSAPJob          := FWIsInCallStack("U_ZJOBSAP01")
-	Private lMsgConOut        := .F.
+	Private lMsgConOut         := .F.
 
 	If !Empty(aParam)
 		If ValType(aParam[1][1]) == "C"
@@ -198,7 +198,6 @@ user function CMVSAP08( aParam )
 						If SD2->(Recno()) == Val(CV3->CV3_RECORI)
 							cNota := SD2->D2_DOC
 							cSerie := SD2->D2_SERIE
-						
 							
 							If SF2->(MsSeek(SD2->D2_FILIAL+SD2->D2_DOC+SD2->D2_SERIE+SD2->D2_CLIENTE+SD2->D2_LOJA))
 								If !U_ZF09GENSAP(SF2->F2_ESPECIE,SF2->F2_CHVNFE,SF2->F2_FIMP,SF2->F2_DOC,SF2->F2_SERIE)

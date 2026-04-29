@@ -170,9 +170,9 @@ User Function CMVSAP03( aParam )
 	cQ += " AND NOT (SZ7.Z7_XCHAVE LIKE '%TX %' AND SZ7.Z7_XCHAVE LIKE '%EIC%') " //Não será integrado as TX vinda do EIC até o momento
 
 	If nRecRep == 0
-		cQ += " AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '"+dTos(dDataBase-nDiasErro)+"')) "
+		cQ += " AND (SZ7.Z7_XSTATUS = 'P' OR (SZ7.Z7_XSTATUS = 'E' AND SZ7.Z7_XDTINC >= '" + DToS(dDataBase - nDiasErro) + "')) "
 	Else
-		cQ += " AND SZ7.R_E_C_N_O_ = " + AllTrim(Str(nRecRep)) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
+		cQ += " AND SZ7.R_E_C_N_O_ = " + cValToChar(nRecRep) + " AND (SZ7.Z7_XSTATUS = 'P' OR SZ7.Z7_XSTATUS = 'E') "
 	EndIf
 
 	cQ += " ORDER BY SZ7.Z7_FILIAL, SZ7.R_E_C_N_O_ "
@@ -571,7 +571,7 @@ User Function CMVSAP03( aParam )
 				Endif
 				
 				// posiciona natureza
-				SED->(MsSeek(cFilSED+SE2->E2_NATUREZ))
+				SED->(MsSeek(cFilSED + SE2->E2_NATUREZ))
 				
 				cIDLote		  := (cAliasQry)->Z7_XLOTE				
 				aAux		  := {}
@@ -1269,7 +1269,6 @@ User Function CMVSAP03( aParam )
 
 	IF lIsBlind .AND. lIsSAPJob
 		fMsgConOut("Conexão finalizada com sucesso : CMVSAP03 " + DTOC(dDATABASE) + " - " + TIME() )
-		RpcClearEnv()
 	Endif
 
 	fCloseFun(cAliasQry, cFilAntSav, cFilAnt)
@@ -1360,23 +1359,23 @@ Static Function TagAccWT(nNum,cImp,nBaseImp,nValImp,aAccountWT,cNat,lSE2)
 		Return
 	endif
 
-	If cNat == GetMv("CAOASAP03E",,"2305") // ir
+	If cNat == cMVTX // ir
 		cParc := SE2->E2_PARCIR
-	Elseif cNat == GetMv("CAOASAP03F",,"2304") // iss
+	Elseif cNat == cMVISS // iss
 		cParc := SE2->E2_PARCISS
-	Elseif cNat == GetMv("CAOASAP03G",,"2306") // inss
+	Elseif cNat == cMVINS // inss
 		cParc := SE2->E2_PARCINS
-	Elseif cNat == GetMv("CAOASAP03H",,"2301") // pis
+	Elseif cNat == cMVPIS // pis
 		cParc := SE2->E2_PARCPIS
-	Elseif cNat == GetMv("CAOASAP03I",,"2302") // cofins
+	Elseif cNat == cMVCOF // cofins
 		cParc := SE2->E2_PARCCOF
-	Elseif cNat == GetMv("CAOASAP03J",,"2303") // csll
+	Elseif cNat == cMVCSLL // csll
 		cParc := SE2->E2_PARCSLL
 	Endif
 
 	SED->(DBSetOrder(1))
 	SE2->(DBSetOrder(1))
-	If SE2->(MsSeek(xFilial("SE2")+cChave+cParc))
+	If SE2->(MsSeek(cFilSE2+cChave+cParc))
 		While SE2->(!Eof()) .and. cFilSE2+cChave+cParc == SE2->E2_FILIAL+SE2->E2_PREFIXO+SE2->E2_NUM+SE2->E2_PARCELA
 			If SE2->E2_TIPO == cImp .and. AllTrim(SE2->E2_NATUREZ) == AllTrim(cNat) .and. Subs(SE2->E2_TITPAI,1,Len(cChavePai)) == cChavePai
 				If SED->(MsSeek(xFilial("SED")+SE2->E2_NATUREZ))
