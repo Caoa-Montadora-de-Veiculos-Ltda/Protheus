@@ -70,17 +70,8 @@ cQrySB1 += "        AND SBM.D_E_L_E_T_ = ' ' "                  + CRLF
 cQrySB1 += "WHERE SB1.B1_FILIAL = '" + xFilial("SB1") + "' "    + CRLF										
 cQrySB1 += "    AND	SB1.D_E_L_E_T_ = ' ' "                      + CRLF
 cQrySB1 += "    AND	SB1.B1_XINTEG = 'S' "                       + CRLF
-
 If !Empty(cCodProd) 
-   
     cQrySB1 += "    AND	SB1.B1_COD   = '" + alltrim(cCodProd) + "'"		        + CRLF
-
-    /*
-    Elseif AllTrim(FwCodEmp()) <> "9010"
-        //--Chamada via schedule
-        cQrySB1 += "    AND SB1.B1_COD LIKE 'R%' "  + CRLF 
-    */
-
 EndIf
 
 DbUseArea(.T.,"TOPCONN",TcGenQry(,,cQrySB1),_cAlsSB1,.T.,.F.)
