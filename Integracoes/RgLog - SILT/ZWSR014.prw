@@ -52,18 +52,35 @@ If Select( (_cAlsSA2) ) > 0
 
 EndIf
 
-_cQrySA2 := " "
-_cQrySA2 += "SELECT A2_CGC, A2_COD, A2_LOJA, A2_NOME, A2_NREDUZ, A2_END, A2_BAIRRO, A2_MUN, A2_EST, A2_TEL ,A2_CEP ,A2_CODPAIS "    + CRLF 
-_cQrySA2 += ",A2_INSCR, A2_NREDUZ, A2_TIPO, A2_COD_MUN, A2_MSBLQL, A2_XINTEG, R_E_C_N_O_  AS RECSA2 "                               + CRLF
-_cQrySA2 += " FROM " + RetSQLName("SA2") + " SA2 "                                                                                  + CRLF
-_cQrySA2 += " WHERE SA2.A2_FILIAL = '" + FwXFilial("SA2") + "' "                                                                    + CRLF
+_cQrySA2 := "SELECT "                                                       + CRLF 
+_cQrySA2 += "    SA2.A2_CGC, "                                              + CRLF 
+_cQrySA2 += "    SA2.A2_COD, "                                              + CRLF 
+_cQrySA2 += "    SA2.A2_LOJA, "                                             + CRLF 
+_cQrySA2 += "    SA2.A2_NOME, "                                             + CRLF 
+_cQrySA2 += "    SA2.A2_NREDUZ, "                                           + CRLF 
+_cQrySA2 += "    SA2.A2_END, "                                              + CRLF 
+_cQrySA2 += "    SA2.A2_BAIRRO, "                                           + CRLF 
+_cQrySA2 += "    SA2.A2_MUN, "                                              + CRLF 
+_cQrySA2 += "    SA2.A2_EST, "                                              + CRLF 
+_cQrySA2 += "    SA2.A2_TEL, "                                              + CRLF 
+_cQrySA2 += "    SA2.A2_CEP, "                                              + CRLF 
+_cQrySA2 += "    SA2.A2_CODPAIS, "                                          + CRLF 
+_cQrySA2 += "    SA2.A2_INSCR, "                                            + CRLF
+_cQrySA2 += "    SA2.A2_NREDUZ, "                                           + CRLF 
+_cQrySA2 += "    SA2.A2_TIPO, "                                             + CRLF 
+_cQrySA2 += "    SA2.A2_COD_MUN, "                                          + CRLF 
+_cQrySA2 += "    SA2.A2_MSBLQL, "                                           + CRLF 
+_cQrySA2 += "    SA2.A2_XINTEG, "                                           + CRLF 
+_cQrySA2 += "    SA2.R_E_C_N_O_  AS RECSA2 "                                + CRLF
+_cQrySA2 += "FROM " + RetSQLName("SA2") + " SA2 "                           + CRLF
+_cQrySA2 += "WHERE SA2.A2_FILIAL = '" + FwXFilial("SA2") + "' "             + CRLF
 If !Empty(_cCodigo)                                             
-    _cQrySA2 += " 	AND	SA2.A2_COD = '"  + AllTrim(_cCodigo ) + "' "                                                                + CRLF
-    _cQrySA2 += " 	AND	SA2.A2_LOJA = '"  + AllTrim(_cLoja ) + "' "                                                                 + CRLF
+    _cQrySA2 += "    AND	SA2.A2_COD = '"  + AllTrim(_cCodigo ) + "' "    + CRLF
+    _cQrySA2 += "    AND	SA2.A2_LOJA = '"  + AllTrim(_cLoja ) + "' "     + CRLF
 EndIf       
-_cQrySA2 += " AND SA2.A2_XINTEG NOT IN ('N', ' ', 'X') "                                                                            + CRLF
-_cQrySA2 += " AND SA2.D_E_L_E_T_ = ' ' "                                                                                            + CRLF
-_cQrySA2 += " ORDER BY SA2.A2_COD, A2_LOJA "                                                                                        + CRLF
+_cQrySA2 += "    AND SA2.A2_XINTEG NOT IN ('N', ' ', 'X') "                 + CRLF
+_cQrySA2 += "    AND SA2.D_E_L_E_T_ = ' ' "                                 + CRLF
+_cQrySA2 += "ORDER BY SA2.A2_COD, SA2.A2_LOJA "                             + CRLF
 
 DbUseArea( .T., "TOPCONN", TcGenQry(,,_cQrySA2), _cAlsSA2, .T., .T. )
 

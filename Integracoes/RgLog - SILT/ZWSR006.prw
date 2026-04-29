@@ -45,31 +45,31 @@ If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 
 EndIf
 
-cQuery := "SELECT"															      + CRLF
-cQuery += " A1_CGC         AS cCGC ,"										   + CRLF
-cQuery += " A1_COD         AS cCod ,"										   + CRLF
-cQuery += " A1_LOJA        AS cLoja,"										   + CRLF
-cQuery += " A1_NOME        AS cNome,"										   + CRLF
-cQuery += " A1_NREDUZ      AS cFantas,"   								   + CRLF
-cQuery += " A1_END         AS cEnder,"   								      + CRLF
-cQuery += " A1_BAIRRO      AS cBai,"	    								   + CRLF
-cQuery += " A1_MUN         AS cMun,"	    								   + CRLF
-cQuery += " A1_EST         AS cEst,"	    								   + CRLF
-cQuery += " A1_TEL         AS cTel,"	    								   + CRLF
-cQuery += " A1_CEP         AS cCep,"	    								   + CRLF
-cQuery += " A1_CODPAIS     AS cdPais,"	    							      + CRLF
-cQuery += " A1_INSCR       AS cInsc,"										   + CRLF
-cQuery += " A1_NREDUZ      AS cNRedz,"										   + CRLF
-cQuery += " SA1.R_E_C_N_O_ AS cRecno,"										   + CRLF
-cQuery += " A1_COD_MUN     AS cCodMun, "                             + CRLF
-cQuery += " A1_MSBLQL      AS MSBLQL "                               + CRLF
-cQuery += " FROM "	+ retSQLName("SA1") + " SA1"					      + CRLF
-cQuery += " WHERE SA1.A1_FILIAL = '" + xFilial("SA1") + "'" 	      + CRLF
-cQuery += " 	AND	SA1.A1_XINTEG NOT IN ('N', ' ', 'X')"	       	+ CRLF // GAP331 - So enviara clientes com o campo A1_XINTEG preenchidos com 'S'
-cQuery += " 	AND	SA1.D_E_L_E_T_ = ' '"						      	+ CRLF
+cQuery := "SELECT "															      + CRLF
+cQuery += "    SA1.A1_CGC      AS cCGC, "										+ CRLF
+cQuery += "    SA1.A1_COD      AS cCod, "										+ CRLF
+cQuery += "    SA1.A1_LOJA     AS cLoja, "									+ CRLF
+cQuery += "    SA1.A1_NOME     AS cNome, "									+ CRLF
+cQuery += "    SA1.A1_NREDUZ   AS cFantas, "   								+ CRLF
+cQuery += "    SA1.A1_END      AS cEnder, "   								+ CRLF
+cQuery += "    SA1.A1_BAIRRO   AS cBai, "	    								+ CRLF
+cQuery += "    SA1.A1_MUN      AS cMun, "	    								+ CRLF
+cQuery += "    SA1.A1_EST      AS cEst, "	    								+ CRLF
+cQuery += "    SA1.A1_TEL      AS cTel, "	    								+ CRLF
+cQuery += "    SA1.A1_CEP      AS cCep, "	    								+ CRLF
+cQuery += "    SA1.A1_CODPAIS  AS cdPais, "	    							+ CRLF
+cQuery += "    SA1.A1_INSCR    AS cInsc, "									+ CRLF
+cQuery += "    SA1.A1_NREDUZ   AS cNRedz, "									+ CRLF
+cQuery += "    SA1.R_E_C_N_O_  AS cRecno, "									+ CRLF
+cQuery += "    SA1.A1_COD_MUN  AS cCodMun, "                         + CRLF
+cQuery += "    SA1.A1_MSBLQL   AS MSBLQL "                           + CRLF
+cQuery += "FROM "	+ retSQLName("SA1") + " SA1 "					         + CRLF
+cQuery += "WHERE SA1.A1_FILIAL = '" + xFilial("SA1") + "' " 	      + CRLF
+cQuery += "    AND	SA1.A1_XINTEG NOT IN ('N', ' ', 'X') "	       	+ CRLF // GAP331 - So enviara clientes com o campo A1_XINTEG preenchidos com 'S'
+cQuery += "    AND	SA1.D_E_L_E_T_ = ' ' "						      	+ CRLF
 If !Empty(cCodigo)
-   cQuery += " 	AND	SA1.A1_COD = '"  + alltrim(cCodigo )  + "'"	+ CRLF
-   cQuery += " 	AND	SA1.A1_LOJA = '"  + alltrim(cLoja )  + "'"	+ CRLF
+   cQuery += "    AND	SA1.A1_COD = '"  + alltrim(cCodigo )  + "' " + CRLF
+   cQuery += "    AND	SA1.A1_LOJA = '"  + alltrim(cLoja )  + "' "  + CRLF
 EndIf
 
 If Select(cAlsQry) > 0

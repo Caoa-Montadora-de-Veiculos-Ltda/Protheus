@@ -46,20 +46,34 @@ If Select(_cAlsSB1) > 0
 
 EndIf
 
-cQrySB1 := "SELECT SB1.B1_FILIAL, SB1.B1_COD, SB1.B1_DESC, SB1.B1_TIPO, SB1.B1_UM, SB1.B1_PESO, SB1.B1_PESBRU, SB1.B1_FAMILIA"      + CRLF
-cQrySB1 += ", SB1.B1_CLASSE, SB1.B1_SITPROD, SB1.B1_GRUPO, SB1.B1_XNUMINM, SB1.B1_MSBLQL, SB1.R_E_C_N_O_ RECNO, SBM.BM_CODMAR "     + CRLF 
-cQrySB1 += " FROM "	+ RetSqlName("SB1") + " SB1 "					                                                                + CRLF
-cQrySB1 += " LEFT JOIN "+RetSqlName("SBM")+" SBM "						                                                            + CRLF
-cQrySB1 += " 		ON SBM.BM_FILIAL = SB1.B1_FILIAL "					                                                            + CRLF
-cQrySB1 += " 		AND SBM.BM_GRUPO = SB1.B1_GRUPO "					                                                            + CRLF
-cQrySB1 += " 		AND SBM.D_E_L_E_T_ = ' ' "                                                                                      + CRLF
-cQrySB1 += " WHERE SB1.B1_FILIAL = '" + xFilial("SB1") + "'" 		                                                                + CRLF										
-cQrySB1 += " 	AND	SB1.D_E_L_E_T_ = ' '"						                                                                    + CRLF
-cQrySB1 += " 	AND	SB1.B1_XINTEG = 'S'"	       				                                                                    + CRLF
+cQrySB1 := "SELECT "                                            + CRLF
+cQrySB1 += "    SB1.B1_FILIAL,  "                               + CRLF
+cQrySB1 += "    SB1.B1_COD, "                                   + CRLF
+cQrySB1 += "    SB1.B1_DESC, "                                  + CRLF
+cQrySB1 += "    SB1.B1_TIPO, "                                  + CRLF
+cQrySB1 += "    SB1.B1_UM, "                                    + CRLF
+cQrySB1 += "    SB1.B1_PESO, "                                  + CRLF
+cQrySB1 += "    SB1.B1_PESBRU, "                                + CRLF
+cQrySB1 += "    SB1.B1_FAMILIA, "                               + CRLF
+cQrySB1 += "    SB1.B1_CLASSE, "                                + CRLF
+cQrySB1 += "    SB1.B1_SITPROD, "                               + CRLF
+cQrySB1 += "    SB1.B1_GRUPO, "                                 + CRLF
+cQrySB1 += "    SB1.B1_XNUMINM, "                               + CRLF
+cQrySB1 += "    SB1.B1_MSBLQL, "                                + CRLF
+cQrySB1 += "    SB1.R_E_C_N_O_ RECNO, "                         + CRLF
+cQrySB1 += "    SBM.BM_CODMAR "                                 + CRLF 
+cQrySB1 += "FROM "	+ RetSqlName("SB1") + " SB1 "               + CRLF
+cQrySB1 += "    LEFT JOIN "+RetSqlName("SBM")+" SBM "           + CRLF
+cQrySB1 += "        ON SBM.BM_FILIAL = SB1.B1_FILIAL "          + CRLF
+cQrySB1 += "        AND SBM.BM_GRUPO = SB1.B1_GRUPO "           + CRLF
+cQrySB1 += "        AND SBM.D_E_L_E_T_ = ' ' "                  + CRLF
+cQrySB1 += "WHERE SB1.B1_FILIAL = '" + xFilial("SB1") + "' "    + CRLF										
+cQrySB1 += "    AND	SB1.D_E_L_E_T_ = ' ' "                      + CRLF
+cQrySB1 += "    AND	SB1.B1_XINTEG = 'S' "                       + CRLF
 
 If !Empty(cCodProd) 
    
-    cQrySB1 += " 	AND	SB1.B1_COD   = '" + alltrim(cCodProd) + "'"		        + CRLF
+    cQrySB1 += "    AND	SB1.B1_COD   = '" + alltrim(cCodProd) + "'"		        + CRLF
 
     /*
     Elseif AllTrim(FwCodEmp()) <> "9010"
