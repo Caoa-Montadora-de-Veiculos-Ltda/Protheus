@@ -4,180 +4,215 @@
 #Include "REPORT.ch"
 
 //----------------------------------------------------------
-User Function ZFISR011()
+User Function ZFISR011(_lJob)
     Local oReport,  oSection
+    Local cExtens   := "Arquivo PDF | *.PDF"
+	Local cTitulo	:= "Escolha o caminho para salvar o arquivo!"
+	Local cMainPath := "\"
+    Local cFileOpen := ""
+    
+    Private cPerg	  := "ZFISR001R2"
 
     Private cAliasTMP := GetNextAlias()
-    Private lMvNFLeiZF := SuperGetMV("MV_NFLEIZF",,.F.)
-     Private __cSelNfs := ""
+    Private lMvNFLeiZF:= SuperGetMV("MV_NFLEIZF",,.F.)
+    Private __cSelNfs := ""
+    Private cPathPDF  := ""
 
-	  oReport:= TReport():New("ZFISR011",;
-                            "Saidas",;
-                            "ZFISR001R2",;
-                            {|oReport|  ReportPrint(oReport)},;
-                            "Este relatorio efetua a impressão das notas fiscais de saida")
-	oReport:HideParamPage()     // Desabilita a impressao da pagina de parametros.
-    oReport:HideHeader()        //--Define que não será impresso o cabeçalho padrão da página
-    oReport:HideFooter()        //--Define que não será impresso o rodapé padrão da página
-    oReport:SetDevice(4)        //--Define o tipo de impressão selecionado. Opções: 1-Arquivo,2-Impressora,3-Email,4-Planilha, 5-Html e 6-PDF
-    oReport:SetPreview(.T.)     //--Define se será apresentada a visualização do relatório antes da impressão física
-    oReport:SetEnvironment(2)   //--Define o ambiente para impressão 	Ambiente: 1-Server e 2-Client
-    //oReport:SetEdit(.T.) 
-	
-	//Verifica os parâmetros selecionados via Pergunte
-    Pergunte(oReport:GetParam(),.F.)
-	
-	oSection := TRSection():New(oReport    ,"Colunas"    ,{cAliasTMP}) 
+    IF !_lJob
+        cFileOpen := cGetFile(cExtens,cTitulo,,cMainPath,.T.)
+        cPathPDF  := cFileOpen + DTOS(Date())
+    Else
+        //Salvar o arquivo no servidor
+        StartJob("ZFR011"+ DTOS(Date()), getEnvServer(), .T.)
+    ENDIF
 
-    TRCell():New( oSection  ,"CgcCpf"      ,cAliasTMP  ,"Cnpj/Cpf"						)
-    TRCell():New( oSection  ,"CGCLocEnt"   ,cAliasTMP  ,"CNPJ Loc. Entr."				)
-    TRCell():New( oSection  ,"IncEst"      ,cAliasTMP  ,"Insc.Estadual"				    )
-    TRCell():New( oSection  ,"TpPessoa"    ,cAliasTMP  ,"Pessoa Fisica/Juridica"		)
-    TRCell():New( oSection  ,"EstCli"      ,cAliasTMP  ,"UF"							)
-    TRCell():New( oSection  ,"D2_TES"      ,cAliasTMP  ,"Tes"							)
-    TRCell():New( oSection  ,"F4_FINALID"  ,cAliasTMP  ,"Finalidade TES"				)
-    TRCell():New( oSection  ,"B1_ORIGEM"   ,cAliasTMP  ,"Origem do Produto"			    )
-    TRCell():New( oSection  ,"B1_POSIPI"   ,cAliasTMP  ,"NCM"							)
-    TRCell():New( oSection  ,"B1_EX_NCM"   ,cAliasTMP  ,"Ex-NCM"						)
-    TRCell():New( oSection  ,"ModVei"      ,cAliasTMP  ,"Modelo Veículo"				)
-    TRCell():New( oSection  ,"VRK_OPCION"  ,cAliasTMP  ,"Opcional"						)
-    TRCell():New( oSection  ,"B1_GRUPO"    ,cAliasTMP  ,"Grupo\Linha"					)
-    TRCell():New( oSection  ,"BM_DESC"     ,cAliasTMP  ,"Descrição do Grupo"			)
-    TRCell():New( oSection  ,"D2_TOTAL"    ,cAliasTMP  ,"Valor Total Item"				)
-    TRCell():New( oSection  ,"D2_PRUNIT"   ,cAliasTMP  ,"Valor Unit. Item"				)
-    TRCell():New( oSection  ,"D2_DESCON"   ,cAliasTMP  ,"Valor Desc. Item"				)
-    TRCell():New( oSection  ,"B1_GRTRIB"   ,cAliasTMP  ,"Grp Tribut"					)
-    TRCell():New( oSection  ,"D2_CF"       ,cAliasTMP  ,"Cfop"							)
-    TRCell():New( oSection  ,"FT_VALCONT"  ,cAliasTMP  ,"Valor Contábil"				)
-    TRCell():New( oSection  ,"FT_BASEICM"  ,cAliasTMP  ,"Base ICMS"					    )
-    TRCell():New( oSection  ,"FT_ALIQICM"  ,cAliasTMP  ,"Aliq. ICMS"					)
-    TRCell():New( oSection  ,"FT_VALICM"   ,cAliasTMP  ,"Valor ICMS"					)
-    TRCell():New( oSection  ,"C6_XVLCOM"   ,cAliasTMP  ,"Comissão"						)
-    TRCell():New( oSection  ,"FT_BASEIPI"  ,cAliasTMP  ,"Base IPI"						)
-    TRCell():New( oSection  ,"FT_ALIQIPI"  ,cAliasTMP  ,"Aliq. IPI"					    )
-    TRCell():New( oSection  ,"FT_VALIPI"   ,cAliasTMP  ,"Valor IPI"					    )
-    TRCell():New( oSection  ,"VlIPIRegi"   ,cAliasTMP  ,"Credito_Regional IPI"			)
-    TRCell():New( oSection  ,"VlIPIPres"   ,cAliasTMP  ,"Credito_Presumido IPI/Frete"	)
-    TRCell():New( oSection  ,"FT_BASERET"  ,cAliasTMP  ,"Base Subst"					)
-    TRCell():New( oSection  ,"FT_ICMSRET"  ,cAliasTMP  ,"Valor Subst"					)
-    TRCell():New( oSection  ,"FT_BASEPIS"  ,cAliasTMP  ,"Base Pis Apuração"			    )
-    TRCell():New( oSection  ,"FT_ALIQPIS"  ,cAliasTMP  ,"Aliq. Pis Apuração"			)
-    TRCell():New( oSection  ,"FT_VALPIS"   ,cAliasTMP  ,"Valor Pis Apuração"			)
-    TRCell():New( oSection  ,"FT_BASECOF"  ,cAliasTMP  ,"Base Cofins Apuração"			)
-    TRCell():New( oSection  ,"FT_ALIQCOF"  ,cAliasTMP  ,"Aliq. Cofins Apuração"		    )
-    TRCell():New( oSection  ,"FT_VALCOF"   ,cAliasTMP  ,"Valor Cofins Apuração"		    )
-    TRCell():New( oSection  ,"FT_BASEPS3"  ,cAliasTMP  ,"Base PIS ST ZFM"				)
-    TRCell():New( oSection  ,"FT_ALIQPS3"  ,cAliasTMP  ,"Aliq. PIS ST ZFM"				)
-    TRCell():New( oSection  ,"FT_VALPS3"   ,cAliasTMP  ,"Vl. PIS ST ZFM"				)
-    TRCell():New( oSection  ,"FT_BASECF3"  ,cAliasTMP  ,"Base COF ST ZFM"				)
-    TRCell():New( oSection  ,"FT_ALIQCF3"  ,cAliasTMP  ,"Aliq. COF ST ZFM"				)
-    TRCell():New( oSection  ,"FT_VALCF3"   ,cAliasTMP  ,"Vl. COF ST ZFM"				)
-    TRCell():New( oSection  ,"FT_DIFAL"    ,cAliasTMP  ,"ICMS Difal"					)
-    TRCell():New( oSection  ,"FT_CLASFIS"  ,cAliasTMP  ,"CST ICMS"						)
-    TRCell():New( oSection  ,"FT_CTIPI"    ,cAliasTMP  ,"CST IPI"						)
-    TRCell():New( oSection  ,"FT_CSTPIS"   ,cAliasTMP  ,"CST PIS"						)
-    TRCell():New( oSection  ,"FT_CSTCOF"   ,cAliasTMP  ,"CST COFINS"					)
-    TRCell():New( oSection  ,"F4_ICM"      ,cAliasTMP  ,"Calcula ICMS"					)
-    TRCell():New( oSection  ,"F4_CREDICM"  ,cAliasTMP  ,"Credita ICMS"					)
-    TRCell():New( oSection  ,"F4_IPI"      ,cAliasTMP  ,"Calcula IPI"					)
-    TRCell():New( oSection  ,"F4_CREDIPI"  ,cAliasTMP  ,"Credita IPI"					)
-    TRCell():New( oSection  ,"D2_DOC"      ,cAliasTMP  ,"Nota Fiscal"					)
-    TRCell():New( oSection  ,"NfPref"      ,cAliasTMP  ,"Nf. Prefeitura"				)
-    TRCell():New( oSection  ,"D2_SERIE"    ,cAliasTMP  ,"Série"						    )
-    TRCell():New( oSection  ,"F2_ESPECIE"  ,cAliasTMP  ,"Espécie"						)
-    TRCell():New( oSection  ,"ModNot"      ,cAliasTMP  ,"Modelo"						)
-    TRCell():New( oSection  ,"D2_EMISSAO"  ,cAliasTMP  ,"Dt. de Emissão"				)
-    TRCell():New( oSection  ,"D2_CLIENTE"  ,cAliasTMP  ,"Cliente\Fornecedor"			)
-    TRCell():New( oSection  ,"GRP_TRIB"    ,cAliasTMP  ,'Grupo Tributario'             )    
-    TRCell():New( oSection  ,"D2_LOJA"     ,cAliasTMP  ,"Loja"							)
-    TRCell():New( oSection  ,"CliFor"      ,cAliasTMP  ,"Nome"							)
-    TRCell():New( oSection  ,"C6_CHASSI"   ,cAliasTMP  ,"Chassi"						)
-    TRCell():New( oSection  ,"D2_COD"      ,cAliasTMP  ,"Cód.Produto"					)
-    TRCell():New( oSection  ,"B1_DESC"     ,cAliasTMP  ,"Descrição do Produto"			)
-    TRCell():New( oSection  ,"B5_CEME"     ,cAliasTMP  ,"Descrição Científico"			)
-    TRCell():New( oSection  ,"B1_XDESCL1"  ,cAliasTMP  ,"Descrição Longa"				)
-    TRCell():New( oSection  ,"D2_UM"       ,cAliasTMP  ,"Un Medida"					    )
-    TRCell():New( oSection  ,"D2_QUANT"    ,cAliasTMP  ,"Quant."						)
-    TRCell():New( oSection  ,"VlrFrete"    ,cAliasTMP  ,"Frete"						    )
-    TRCell():New( oSection  ,"VlrSeguro"   ,cAliasTMP  ,"Seguro"						)
-    TRCell():New( oSection  ,"VlrDesp"     ,cAliasTMP  ,"Despesas"						)
-    TRCell():New( oSection  ,"D2_CUSTO1"   ,cAliasTMP  ,"Custo"						    )
-    TRCell():New( oSection  ,"D2_CONTA"    ,cAliasTMP  ,"Conta Contábil"				)
-    TRCell():New( oSection  ,"CT1_DESC01"  ,cAliasTMP  ,"Desc.Conta Contábil"			)
-    TRCell():New( oSection  ,"D2_FILIAL"   ,cAliasTMP  ,"Empresa"						)
-    TRCell():New( oSection  ,"Situacao"    ,cAliasTMP  ,"Situação"						)
-    TRCell():New( oSection  ,"TpNF"        ,cAliasTMP  ,"Tipo Nota Fiscal"				)
-    TRCell():New( oSection  ,"FT_CHVNFE"   ,cAliasTMP  ,"Chave Nota Fiscal"			    )
-    TRCell():New( oSection  ,"Protocolo"   ,cAliasTMP  ,"Protocolo"					    )
-    TRCell():New( oSection  ,"D2_NFORI"    ,cAliasTMP  ,"Nota Fiscal Origem"			)
-    TRCell():New( oSection  ,"DescTipo"    ,cAliasTMP  ,"Tipo Cli\For"					)
-    TRCell():New( oSection  ,"TpCliFor"    ,cAliasTMP  ,"Cli\For"						)
-    TRCell():New( oSection  ,"X5_DESCRI"   ,cAliasTMP  ,"Estado"						)
-    TRCell():New( oSection  ,"CC2_MUN"     ,cAliasTMP  ,"Município"					    )
-    TRCell():New( oSection  ,"B1_CEST"     ,cAliasTMP  ,"CEST"							)
-    TRCell():New( oSection  ,"DesMod"      ,cAliasTMP  ,"Descr. Modelo Veículo"		    )
-    TRCell():New( oSection  ,"ComVei"      ,cAliasTMP  ,"Combustível Veículo"			)
-    TRCell():New( oSection  ,"F4_TEXTO"    ,cAliasTMP  ,"Descrição CFOP"				)
-    TRCell():New( oSection  ,"F2_CODNFE"   ,cAliasTMP  ,"Cód.Verificação"				)
-    TRCell():New( oSection  ,"Ambiente"    ,cAliasTMP  ,"Ambiente"						)
-    TRCell():New( oSection  ,"FT_TIPO"     ,cAliasTMP  ,"Tipo Ret"						)
-    TRCell():New( oSection  ,"FT_RECISS"   ,cAliasTMP  ,"Retenção"			    		)
-    TRCell():New( oSection  ,"FT_BASEIRR"  ,cAliasTMP  ,"Base Irrf Retenção"			)
-    TRCell():New( oSection  ,"FT_ALIQIRR"  ,cAliasTMP  ,"Aliq. Irrf Retenção"			)
-    TRCell():New( oSection  ,"FT_VALIRR"   ,cAliasTMP  ,"Irrf Retenção"				    )
-    TRCell():New( oSection  ,"FT_BASEINS"  ,cAliasTMP  ,"Base Inss"					    )
-    TRCell():New( oSection  ,"FT_ALIQINS"  ,cAliasTMP  ,"Aliq. Inss"					)
-    TRCell():New( oSection  ,"D2_ABATINS"  ,cAliasTMP  ,"Inss Recolhido"				)
-    TRCell():New( oSection  ,"FT_VALINS"   ,cAliasTMP  ,"Valor Inss"					)
-    TRCell():New( oSection  ,"D2_BASEISS"  ,cAliasTMP  ,"Base Iss"						)
-    TRCell():New( oSection  ,"D2_ALIQISS"  ,cAliasTMP  ,"Aliq. Iss"					    )
-    TRCell():New( oSection  ,"D2_ABATISS"  ,cAliasTMP  ,"Iss Serviços"					)
-    TRCell():New( oSection  ,"D2_ABATMAT"  ,cAliasTMP  ,"Iss Materiais"				    )
-    TRCell():New( oSection  ,"D2_VALISS"   ,cAliasTMP  ,"Valor Iss"					    )
-    TRCell():New( oSection  ,"FT_BASECSL"  ,cAliasTMP  ,"Base Csll"					    )
-    TRCell():New( oSection  ,"FT_ALIQCSL"  ,cAliasTMP  ,"Aliq. Csll"					)
-    TRCell():New( oSection  ,"FT_VALCSL"   ,cAliasTMP  ,"Valor Csll"					)
-    TRCell():New( oSection  ,"FT_BRETPIS"  ,cAliasTMP  ,"Base Pis Retenção"			    )
-    TRCell():New( oSection  ,"FT_ARETPIS"  ,cAliasTMP  ,"Aliq. Pis Retenção"			)
-    TRCell():New( oSection  ,"FT_VRETPIS"  ,cAliasTMP  ,"Valor Pis Retenção"			)
-    TRCell():New( oSection  ,"FT_BRETCOF"  ,cAliasTMP  ,"Base Cofins Retenção"			)
-    TRCell():New( oSection  ,"FT_ARETCOF"  ,cAliasTMP  ,"Aliq. Cofins Retenção"		    )
-    TRCell():New( oSection  ,"FT_VRETCOF"  ,cAliasTMP  ,"Valor Cofins Retenção"		    )
-    TRCell():New( oSection  ,"LogInc"      ,cAliasTMP  ,"Log. de Inclusão"				)
-    TRCell():New( oSection  ,"LogAlt"      ,cAliasTMP  ,"Log. de Alteração"			    )
-    TRCell():New( oSection  ,"DtLogAlt"    ,cAliasTMP  ,"Dt. Log. de Alteração"		    )
-    TRCell():New( oSection  ,"VV3_TIPVEN"  ,cAliasTMP  ,"Tipo Venda"					)
-    TRCell():New( oSection  ,"VV3_DESCRI"  ,cAliasTMP  ,"Descr. Tipo Venda"			    )
-    TRCell():New( oSection  ,"NumPed"      ,cAliasTMP  ,"Num. Pedido"					)
-    TRCell():New( oSection  ,"Naturez"     ,cAliasTMP  ,"Natureza Financeira"			)
-    TRCell():New( oSection  ,"C6_TNATREC"  ,cAliasTMP  ,"Tab. Nat. Receita"			    )
-    TRCell():New( oSection  ,"D2_ITEMCC"   ,cAliasTMP  ,"Item Contabil"				    )
-    TRCell():New( oSection  ,"F3_ISENICM"  ,cAliasTMP  ,"ICMS Isento"					)
-    TRCell():New( oSection  ,"F3_OUTRICM"  ,cAliasTMP  ,"ICMS Outros"					)
-    TRCell():New( oSection  ,"F3_ISENIPI"  ,cAliasTMP  ,"IPI Isento"					)
-    TRCell():New( oSection  ,"F3_OUTRIPI"  ,cAliasTMP  ,"IPI Outros"					)
-    TRCell():New( oSection  ,"Transp"      ,cAliasTMP  ,"Cód. Transportadora"			)
-    TRCell():New( oSection  ,"VRJ_CLIRET"  ,cAliasTMP  ,"Cat. Local de Entrega"		    )
-    TRCell():New( oSection  ,"NomLocEnt"   ,cAliasTMP  ,"Nome Loc. Entr."				)
-    TRCell():New( oSection  ,"UFLocEnt"    ,cAliasTMP  ,"UF Loc. Entr."				    )
-    TRCell():New( oSection  ,"MsgSefaz"    ,cAliasTMP  ,"Msgn Sefaz"					)
-    TRCell():New( oSection  ,"F2_MENNOTA"  ,cAliasTMP  ,"Msgn Nota Fiscal"				)
-    TRCell():New( oSection  ,"MenNota"     ,cAliasTMP  ,"Mens.p/Nota"					)
-    TRCell():New( oSection  ,"MenPad"      ,cAliasTMP  ,"Mens. Padrão"					)
-    TRCell():New( oSection  ,"MensNFS"     ,cAliasTMP  ,"Mensagem NFS"					)
-    TRCell():New( oSection  ,"VlrTrib"     ,cAliasTMP  ,"Vlr. Aprox. dos Tributos"		)
-    TRCell():New( oSection  ,"F4_DUPLIC"   ,cAliasTMP  ,"Gera Duplicata"				)
-    TRCell():New( oSection  ,"FT_RECNO"    ,cAliasTMP  ,"Recno do SFT"		    		)
-    
-    //TRPosition():New( oSection,"SA2",1,{|| xFilial("SA2")+DCX->DCX_FORNEC+DCX->DCX_LOJA})	
-    oReport:PrintDialog()
+    Default _lJob 	  := If( IsBlind(),.T.,.F.)	
+//   Default _lJob := .F.
+                                  //.T.
+    // 1. Prepara o ambiente do Job
+    //RPCSetEnv("01", "2010033001") // Empresa/Filial
+
+    Begin Sequence 
+
+        If _lJob
+            U_ZGenConOut("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZFISJ001] Iniciado relatorio NFs de Saídas ")
+            If Pergunte(cPerg)
+                zTmpRadio3(_lJob)
+            EndIf
+            Break
+        Endif 
+
+        oReport:= TReport():New("ZFISR011",;
+                                "Saidas",;
+                                "ZFISR001R2",;
+                                {|oReport|  ReportPrint(oReport)},;
+                                "Este relatorio efetua a impressão das notas fiscais de saida")
+        oReport:HideParamPage()     // Desabilita a impressao da pagina de parametros.
+        oReport:HideHeader()        //--Define que não será impresso o cabeçalho padrão da página
+        oReport:HideFooter()        //--Define que não será impresso o rodapé padrão da página
+        oReport:SetDevice(4)        //--Define o tipo de impressão selecionado. Opções: 1-Arquivo,2-Impressora,3-Email,4-Planilha, 5-Html e 6-PDF
+        oReport:SetPreview(.F.)     //--Define se será apresentada a visualização do relatório antes da impressão física
+        oReport:SetEnvironment(2)   //--Define o ambiente para impressão 	Ambiente: 1-Server e 2-Client
+        oReport:SetFile(cPathPDF+".xls") 
+        oReport:lViewPDF := .F. 
+        
+        //Verifica os parâmetros selecionados via Pergunte
+        Pergunte(oReport:GetParam(),.F.)
+        
+        oSection := TRSection():New(oReport    ,"Colunas"    ,{cAliasTMP}) 
+
+        TRCell():New( oSection  ,"CgcCpf"      ,cAliasTMP  ,"Cnpj/Cpf"						)
+        TRCell():New( oSection  ,"CGCLocEnt"   ,cAliasTMP  ,"CNPJ Loc. Entr."				)
+        TRCell():New( oSection  ,"IncEst"      ,cAliasTMP  ,"Insc.Estadual"				    )
+        TRCell():New( oSection  ,"TpPessoa"    ,cAliasTMP  ,"Pessoa Fisica/Juridica"		)
+        TRCell():New( oSection  ,"EstCli"      ,cAliasTMP  ,"UF"							)
+        TRCell():New( oSection  ,"D2_TES"      ,cAliasTMP  ,"Tes"							)
+        TRCell():New( oSection  ,"F4_FINALID"  ,cAliasTMP  ,"Finalidade TES"				)
+        TRCell():New( oSection  ,"B1_ORIGEM"   ,cAliasTMP  ,"Origem do Produto"			    )
+        TRCell():New( oSection  ,"B1_POSIPI"   ,cAliasTMP  ,"NCM"							)
+        TRCell():New( oSection  ,"B1_EX_NCM"   ,cAliasTMP  ,"Ex-NCM"						)
+        TRCell():New( oSection  ,"ModVei"      ,cAliasTMP  ,"Modelo Veículo"				)
+        TRCell():New( oSection  ,"VRK_OPCION"  ,cAliasTMP  ,"Opcional"						)
+        TRCell():New( oSection  ,"B1_GRUPO"    ,cAliasTMP  ,"Grupo\Linha"					)
+        TRCell():New( oSection  ,"BM_DESC"     ,cAliasTMP  ,"Descrição do Grupo"			)
+        TRCell():New( oSection  ,"D2_TOTAL"    ,cAliasTMP  ,"Valor Total Item"				)
+        TRCell():New( oSection  ,"D2_PRUNIT"   ,cAliasTMP  ,"Valor Unit. Item"				)
+        TRCell():New( oSection  ,"D2_DESCON"   ,cAliasTMP  ,"Valor Desc. Item"				)
+        TRCell():New( oSection  ,"B1_GRTRIB"   ,cAliasTMP  ,"Grp Tribut"					)
+        TRCell():New( oSection  ,"D2_CF"       ,cAliasTMP  ,"Cfop"							)
+        TRCell():New( oSection  ,"FT_VALCONT"  ,cAliasTMP  ,"Valor Contábil"				)
+        TRCell():New( oSection  ,"FT_BASEICM"  ,cAliasTMP  ,"Base ICMS"					    )
+        TRCell():New( oSection  ,"FT_ALIQICM"  ,cAliasTMP  ,"Aliq. ICMS"					)
+        TRCell():New( oSection  ,"FT_VALICM"   ,cAliasTMP  ,"Valor ICMS"					)
+        TRCell():New( oSection  ,"C6_XVLCOM"   ,cAliasTMP  ,"Comissão"						)
+        TRCell():New( oSection  ,"FT_BASEIPI"  ,cAliasTMP  ,"Base IPI"						)
+        TRCell():New( oSection  ,"FT_ALIQIPI"  ,cAliasTMP  ,"Aliq. IPI"					    )
+        TRCell():New( oSection  ,"FT_VALIPI"   ,cAliasTMP  ,"Valor IPI"					    )
+        TRCell():New( oSection  ,"VlIPIRegi"   ,cAliasTMP  ,"Credito_Regional IPI"			)
+        TRCell():New( oSection  ,"VlIPIPres"   ,cAliasTMP  ,"Credito_Presumido IPI/Frete"	)
+        TRCell():New( oSection  ,"FT_BASERET"  ,cAliasTMP  ,"Base Subst"					)
+        TRCell():New( oSection  ,"FT_ICMSRET"  ,cAliasTMP  ,"Valor Subst"					)
+        TRCell():New( oSection  ,"FT_BASEPIS"  ,cAliasTMP  ,"Base Pis Apuração"			    )
+        TRCell():New( oSection  ,"FT_ALIQPIS"  ,cAliasTMP  ,"Aliq. Pis Apuração"			)
+        TRCell():New( oSection  ,"FT_VALPIS"   ,cAliasTMP  ,"Valor Pis Apuração"			)
+        TRCell():New( oSection  ,"FT_BASECOF"  ,cAliasTMP  ,"Base Cofins Apuração"			)
+        TRCell():New( oSection  ,"FT_ALIQCOF"  ,cAliasTMP  ,"Aliq. Cofins Apuração"		    )
+        TRCell():New( oSection  ,"FT_VALCOF"   ,cAliasTMP  ,"Valor Cofins Apuração"		    )
+        TRCell():New( oSection  ,"FT_BASEPS3"  ,cAliasTMP  ,"Base PIS ST ZFM"				)
+        TRCell():New( oSection  ,"FT_ALIQPS3"  ,cAliasTMP  ,"Aliq. PIS ST ZFM"				)
+        TRCell():New( oSection  ,"FT_VALPS3"   ,cAliasTMP  ,"Vl. PIS ST ZFM"				)
+        TRCell():New( oSection  ,"FT_BASECF3"  ,cAliasTMP  ,"Base COF ST ZFM"				)
+        TRCell():New( oSection  ,"FT_ALIQCF3"  ,cAliasTMP  ,"Aliq. COF ST ZFM"				)
+        TRCell():New( oSection  ,"FT_VALCF3"   ,cAliasTMP  ,"Vl. COF ST ZFM"				)
+        TRCell():New( oSection  ,"FT_DIFAL"    ,cAliasTMP  ,"ICMS Difal"					)
+        TRCell():New( oSection  ,"FT_CLASFIS"  ,cAliasTMP  ,"CST ICMS"						)
+        TRCell():New( oSection  ,"FT_CTIPI"    ,cAliasTMP  ,"CST IPI"						)
+        TRCell():New( oSection  ,"FT_CSTPIS"   ,cAliasTMP  ,"CST PIS"						)
+        TRCell():New( oSection  ,"FT_CSTCOF"   ,cAliasTMP  ,"CST COFINS"					)
+        TRCell():New( oSection  ,"F4_ICM"      ,cAliasTMP  ,"Calcula ICMS"					)
+        TRCell():New( oSection  ,"F4_CREDICM"  ,cAliasTMP  ,"Credita ICMS"					)
+        TRCell():New( oSection  ,"F4_IPI"      ,cAliasTMP  ,"Calcula IPI"					)
+        TRCell():New( oSection  ,"F4_CREDIPI"  ,cAliasTMP  ,"Credita IPI"					)
+        TRCell():New( oSection  ,"D2_DOC"      ,cAliasTMP  ,"Nota Fiscal"					)
+        TRCell():New( oSection  ,"NfPref"      ,cAliasTMP  ,"Nf. Prefeitura"				)
+        TRCell():New( oSection  ,"D2_SERIE"    ,cAliasTMP  ,"Série"						    )
+        TRCell():New( oSection  ,"F2_ESPECIE"  ,cAliasTMP  ,"Espécie"						)
+        TRCell():New( oSection  ,"ModNot"      ,cAliasTMP  ,"Modelo"						)
+        TRCell():New( oSection  ,"D2_EMISSAO"  ,cAliasTMP  ,"Dt. de Emissão"				)
+        TRCell():New( oSection  ,"D2_CLIENTE"  ,cAliasTMP  ,"Cliente\Fornecedor"			)
+        TRCell():New( oSection  ,"GRP_TRIB"    ,cAliasTMP  ,'Grupo Tributario'             )    
+        TRCell():New( oSection  ,"D2_LOJA"     ,cAliasTMP  ,"Loja"							)
+        TRCell():New( oSection  ,"CliFor"      ,cAliasTMP  ,"Nome"							)
+        TRCell():New( oSection  ,"C6_CHASSI"   ,cAliasTMP  ,"Chassi"						)
+        TRCell():New( oSection  ,"D2_COD"      ,cAliasTMP  ,"Cód.Produto"					)
+        TRCell():New( oSection  ,"B1_DESC"     ,cAliasTMP  ,"Descrição do Produto"			)
+        TRCell():New( oSection  ,"B5_CEME"     ,cAliasTMP  ,"Descrição Científico"			)
+        TRCell():New( oSection  ,"B1_XDESCL1"  ,cAliasTMP  ,"Descrição Longa"				)
+        TRCell():New( oSection  ,"D2_UM"       ,cAliasTMP  ,"Un Medida"					    )
+        TRCell():New( oSection  ,"D2_QUANT"    ,cAliasTMP  ,"Quant."						)
+        TRCell():New( oSection  ,"VlrFrete"    ,cAliasTMP  ,"Frete"						    )
+        TRCell():New( oSection  ,"VlrSeguro"   ,cAliasTMP  ,"Seguro"						)
+        TRCell():New( oSection  ,"VlrDesp"     ,cAliasTMP  ,"Despesas"						)
+        TRCell():New( oSection  ,"D2_CUSTO1"   ,cAliasTMP  ,"Custo"						    )
+        TRCell():New( oSection  ,"D2_CONTA"    ,cAliasTMP  ,"Conta Contábil"				)
+        TRCell():New( oSection  ,"CT1_DESC01"  ,cAliasTMP  ,"Desc.Conta Contábil"			)
+        TRCell():New( oSection  ,"D2_FILIAL"   ,cAliasTMP  ,"Empresa"						)
+        TRCell():New( oSection  ,"Situacao"    ,cAliasTMP  ,"Situação"						)
+        TRCell():New( oSection  ,"TpNF"        ,cAliasTMP  ,"Tipo Nota Fiscal"				)
+        TRCell():New( oSection  ,"FT_CHVNFE"   ,cAliasTMP  ,"Chave Nota Fiscal"			    )
+        TRCell():New( oSection  ,"Protocolo"   ,cAliasTMP  ,"Protocolo"					    )
+        TRCell():New( oSection  ,"D2_NFORI"    ,cAliasTMP  ,"Nota Fiscal Origem"			)
+        TRCell():New( oSection  ,"DescTipo"    ,cAliasTMP  ,"Tipo Cli\For"					)
+        TRCell():New( oSection  ,"TpCliFor"    ,cAliasTMP  ,"Cli\For"						)
+        TRCell():New( oSection  ,"X5_DESCRI"   ,cAliasTMP  ,"Estado"						)
+        TRCell():New( oSection  ,"CC2_MUN"     ,cAliasTMP  ,"Município"					    )
+        TRCell():New( oSection  ,"B1_CEST"     ,cAliasTMP  ,"CEST"							)
+        TRCell():New( oSection  ,"DesMod"      ,cAliasTMP  ,"Descr. Modelo Veículo"		    )
+        TRCell():New( oSection  ,"ComVei"      ,cAliasTMP  ,"Combustível Veículo"			)
+        TRCell():New( oSection  ,"F4_TEXTO"    ,cAliasTMP  ,"Descrição CFOP"				)
+        TRCell():New( oSection  ,"F2_CODNFE"   ,cAliasTMP  ,"Cód.Verificação"				)
+        TRCell():New( oSection  ,"Ambiente"    ,cAliasTMP  ,"Ambiente"						)
+        TRCell():New( oSection  ,"FT_TIPO"     ,cAliasTMP  ,"Tipo Ret"						)
+        TRCell():New( oSection  ,"FT_RECISS"   ,cAliasTMP  ,"Retenção"			    		)
+        TRCell():New( oSection  ,"FT_BASEIRR"  ,cAliasTMP  ,"Base Irrf Retenção"			)
+        TRCell():New( oSection  ,"FT_ALIQIRR"  ,cAliasTMP  ,"Aliq. Irrf Retenção"			)
+        TRCell():New( oSection  ,"FT_VALIRR"   ,cAliasTMP  ,"Irrf Retenção"				    )
+        TRCell():New( oSection  ,"FT_BASEINS"  ,cAliasTMP  ,"Base Inss"					    )
+        TRCell():New( oSection  ,"FT_ALIQINS"  ,cAliasTMP  ,"Aliq. Inss"					)
+        TRCell():New( oSection  ,"D2_ABATINS"  ,cAliasTMP  ,"Inss Recolhido"				)
+        TRCell():New( oSection  ,"FT_VALINS"   ,cAliasTMP  ,"Valor Inss"					)
+        TRCell():New( oSection  ,"D2_BASEISS"  ,cAliasTMP  ,"Base Iss"						)
+        TRCell():New( oSection  ,"D2_ALIQISS"  ,cAliasTMP  ,"Aliq. Iss"					    )
+        TRCell():New( oSection  ,"D2_ABATISS"  ,cAliasTMP  ,"Iss Serviços"					)
+        TRCell():New( oSection  ,"D2_ABATMAT"  ,cAliasTMP  ,"Iss Materiais"				    )
+        TRCell():New( oSection  ,"D2_VALISS"   ,cAliasTMP  ,"Valor Iss"					    )
+        TRCell():New( oSection  ,"FT_BASECSL"  ,cAliasTMP  ,"Base Csll"					    )
+        TRCell():New( oSection  ,"FT_ALIQCSL"  ,cAliasTMP  ,"Aliq. Csll"					)
+        TRCell():New( oSection  ,"FT_VALCSL"   ,cAliasTMP  ,"Valor Csll"					)
+        TRCell():New( oSection  ,"FT_BRETPIS"  ,cAliasTMP  ,"Base Pis Retenção"			    )
+        TRCell():New( oSection  ,"FT_ARETPIS"  ,cAliasTMP  ,"Aliq. Pis Retenção"			)
+        TRCell():New( oSection  ,"FT_VRETPIS"  ,cAliasTMP  ,"Valor Pis Retenção"			)
+        TRCell():New( oSection  ,"FT_BRETCOF"  ,cAliasTMP  ,"Base Cofins Retenção"			)
+        TRCell():New( oSection  ,"FT_ARETCOF"  ,cAliasTMP  ,"Aliq. Cofins Retenção"		    )
+        TRCell():New( oSection  ,"FT_VRETCOF"  ,cAliasTMP  ,"Valor Cofins Retenção"		    )
+        TRCell():New( oSection  ,"LogInc"      ,cAliasTMP  ,"Log. de Inclusão"				)
+        TRCell():New( oSection  ,"LogAlt"      ,cAliasTMP  ,"Log. de Alteração"			    )
+        TRCell():New( oSection  ,"DtLogAlt"    ,cAliasTMP  ,"Dt. Log. de Alteração"		    )
+        TRCell():New( oSection  ,"VV3_TIPVEN"  ,cAliasTMP  ,"Tipo Venda"					)
+        TRCell():New( oSection  ,"VV3_DESCRI"  ,cAliasTMP  ,"Descr. Tipo Venda"			    )
+        TRCell():New( oSection  ,"NumPed"      ,cAliasTMP  ,"Num. Pedido"					)
+        TRCell():New( oSection  ,"Naturez"     ,cAliasTMP  ,"Natureza Financeira"			)
+        TRCell():New( oSection  ,"C6_TNATREC"  ,cAliasTMP  ,"Tab. Nat. Receita"			    )
+        TRCell():New( oSection  ,"D2_ITEMCC"   ,cAliasTMP  ,"Item Contabil"				    )
+        TRCell():New( oSection  ,"F3_ISENICM"  ,cAliasTMP  ,"ICMS Isento"					)
+        TRCell():New( oSection  ,"F3_OUTRICM"  ,cAliasTMP  ,"ICMS Outros"					)
+        TRCell():New( oSection  ,"F3_ISENIPI"  ,cAliasTMP  ,"IPI Isento"					)
+        TRCell():New( oSection  ,"F3_OUTRIPI"  ,cAliasTMP  ,"IPI Outros"					)
+        TRCell():New( oSection  ,"Transp"      ,cAliasTMP  ,"Cód. Transportadora"			)
+        TRCell():New( oSection  ,"VRJ_CLIRET"  ,cAliasTMP  ,"Cat. Local de Entrega"		    )
+        TRCell():New( oSection  ,"NomLocEnt"   ,cAliasTMP  ,"Nome Loc. Entr."				)
+        TRCell():New( oSection  ,"UFLocEnt"    ,cAliasTMP  ,"UF Loc. Entr."				    )
+        TRCell():New( oSection  ,"MsgSefaz"    ,cAliasTMP  ,"Msgn Sefaz"					)
+        TRCell():New( oSection  ,"F2_MENNOTA"  ,cAliasTMP  ,"Msgn Nota Fiscal"				)
+        TRCell():New( oSection  ,"MenNota"     ,cAliasTMP  ,"Mens.p/Nota"					)
+        TRCell():New( oSection  ,"MenPad"      ,cAliasTMP  ,"Mens. Padrão"					)
+        TRCell():New( oSection  ,"MensNFS"     ,cAliasTMP  ,"Mensagem NFS"					)
+        TRCell():New( oSection  ,"VlrTrib"     ,cAliasTMP  ,"Vlr. Aprox. dos Tributos"		)
+        TRCell():New( oSection  ,"F4_DUPLIC"   ,cAliasTMP  ,"Gera Duplicata"				)
+        TRCell():New( oSection  ,"FT_RECNO"    ,cAliasTMP  ,"Recno do SFT"		    		)
+        
+        //TRPosition():New( oSection,"SA2",1,{|| xFilial("SA2")+DCX->DCX_FORNEC+DCX->DCX_LOJA})	
+        oReport:PrintDialog()
+
+    End Sequence
 
     EnviarEmail() 
-
-Return
+	                            	
+Return()
 
 //----------------------------------------------------------
-Static Function ReportPrint(oReport)
+Static Function ReportPrint(oReport,_ljOB)   
+
     Local oSection     := oReport:Section(1)
 	Local cDescTipo		:= ""
 	Local cLogInc 		:= ""
@@ -212,8 +247,11 @@ Static Function ReportPrint(oReport)
 	Local nVlIPIPres	:= 0
 	Local nDesconto     := 0
     Local nDesVrIcms    := 0
+    
+    Default _lJob 	  := If( IsBlind(),.T.,.F.)	
+
     //Monta Tmp
-    zTmpRadio3()
+    zTmpRadio3(_lJob)
 
 	oReport:SetMeter( Contar(cAliasTMP,"!Eof()") )
 	// Secção 1
@@ -233,7 +271,7 @@ Static Function ReportPrint(oReport)
         // Incrementa a mensagem na régua.
         oReport:IncMeter()
 
-        // TRATAMENTO PARA BUSCAR O LOG DO USU?RIO.
+        // TRATAMENTO PARA BUSCAR O LOG DO USUÁRIO.
         cLogInc 	:= ""
         cLogAlt 	:= ""
         cDtLogAlt	:= ""
@@ -590,18 +628,38 @@ Static Function ReportPrint(oReport)
     EndDo
     oSection:Finish()
 
-    //EnviarEmail()	
+    //If !Empty(cPathServer)   (cPathPDF+DTOS(Date())+"_"+StrTran(Time(),":")+".PDF")
+        if !File(oReport:cPathPDF+".xls")
+            oReport:Print()
+    //    Endif
+    //Else
+        ElseIf oReport:GetViewPDF()
+            oReport:Preview()	// VISUALIZAR DOCUMENTO GERADO
+        EndIf
+    //EndIf	
 
 Return
 
-
 //----------------------------------------------------------
-Static Function zTmpRadio3()
-    Local cQuery    := ""
+Static Function zTmpRadio3(_lJob)
+Local cQuery    := ""
+
+    //Default _lJob   := If( IsBlind(),.T.,.F.)
+
+    Default _aRet 	:= {}
+
+    Begin Sequence
 
     If MV_PAR22 == 1
 	  zSelNfs11()
-    EndIf	
+    EndIf
+
+    If 	_lJob
+
+        MV_PAR11 := Ctod("15/04/2026")    //Date()
+        MV_PAR12 := Date()
+
+    EndIf
     
 	If Select( cAliasTMP ) > 0
 		(cAliasTMP)->(DbCloseArea())
@@ -727,8 +785,8 @@ Static Function zTmpRadio3()
 
     If !Empty( __cSelNfs )
 		cQuery += " AND SD2.D2_DOC IN " + FormatIn(__cSelNfs, ";")   	+ CRLF
-    Else
-    	cQuery += " 	AND SD2.D2_DOC     BETWEEN '" +       MV_PAR05   + "' AND '" +       MV_PAR06   + "' " 												
+    //Else
+    //	cQuery += " 	AND SD2.D2_DOC     BETWEEN '" +       MV_PAR05   + "' AND '" +       MV_PAR06   + "' " 												
 	EndIf
 
 	cQuery += " GROUP BY D2_FILIAL, D2_COD, D2_DOC,D2_SERIE, D2_TES, D2_CF,D2_CLIENTE,D2_LOJA,D2_EMISSAO, D2_ITEMPV, "		+ CRLF
@@ -758,8 +816,12 @@ Static Function zTmpRadio3()
 	// Executa a consulta.
 	DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasTMP, .T., .T. )
 
-Return
+    End Sequence
 
+
+    //EnviarEmail()
+
+Return
 
 /*
 =====================================================================================
@@ -882,7 +944,6 @@ Static Function zSelNfs11()
 
 Return
 
-
 /*
 =======================================================================================
 Programa.:              zFilNf11
@@ -911,7 +972,6 @@ Local cMailDestino  := aMailDest[1]
 Local cMailCopia    := ""
 Local cAssunto	    := "Relatorio NFs Saidas"
 Local cHtml         := ""
-Local aAttach       := ""
 Local lMsgErro      := .F.
 Local lMsgOK        := .F.
 Local cObservacao   := ""
@@ -934,9 +994,29 @@ Local cArquivo	    := 'NF_Saida.xml'       //
     cHtml +=    "  Ola¡ " + cMailCopia +                                              "<br/>" 
     cHtml +=    "  Relatorio de NFs de Saidas.                                         <br/>" 
     cHtml +=    "  Data da execucao: " + dtoc(date())  + " " + time() + "              <br/>" 
-    cHtml +=    "</h2>"                                                                                                                       
+    cHtml +=    "</h2>"                                                                                                                                   
     cHtml +=    " <h5>Esse email foi gerado pela rotina " + FunName() +              " </h5>"       
 
     lRes := u_ZGENMAIL(cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAnexos	,lMsgErro  ,lMsgOK		,cRotina,	cObservacao	, cReplyTo	)
 
 Return()
+
+
+/*        MV_PAR03 := '   '
+        MV_PAR04 := 'ZZZ'  
+        MV_PAR17 := '  '
+        MV_PAR18 := '  '
+        MV_PAR19 := '       '
+        MV_PAR01 :=
+        MV_PAR02 :=
+        MV_PAR05 :=
+        MV_PAR06 :=
+        MV_PAR07 :=
+        MV_PAR08 :=
+        MV_PAR09 :=
+        MV_PAR10 :=
+        MV_PAR11 :=
+        MV_PAR12 :=
+        MV_PAR13 :=
+        MV_PAR14 :=
+*/
