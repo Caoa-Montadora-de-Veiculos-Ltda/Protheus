@@ -48,7 +48,7 @@ Begin Sequence
 	_cTitulo += " Registro : "+AllTrim(Str(_nRecno))
 	//Carrego aRotina para ser utilizada no menu do browse, verificando se a função foi chamada por uma rotina de inclusão, alteração ou exclusão, para exibir as opções de menu de acordo com a rotina.
 	_aRotAntT 		:= If(type("aRotina")=="A",aRotina,{}) //Armazena aRotina para ser utilizada no browse
-	//aRotina 		:= MenuDef()							//Define aRotina para ser utilizada no browse
+	aRotina 		:= {}							//Define aRotina para ser utilizada no browse
 	_cBkpFunName 	:= FunName()
 	SetFunName('ZGENAUDIT')
 
@@ -105,7 +105,7 @@ If !Empty(_cAliasPesq) .And. Select((_cAliasPesq)) <> 0
 Endif      
 
 If Len(_aRotAntT) > 0
-	_aRotina := _aRotAntT
+	aRotina := _aRotAntT
 Endif
  SetFunName(_cBkpFunName)
 

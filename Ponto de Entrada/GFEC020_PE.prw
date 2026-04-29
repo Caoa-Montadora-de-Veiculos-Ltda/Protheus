@@ -60,7 +60,7 @@ Begin Sequence
     	Case _cIdPonto == "FORMCOMMITTTSPRE"	//Chamada antes da gravação da tabela do formulário			
     	Case _cIdPonto == "FORMCOMMITTTSPOS"	//Chamada após a gravação da tabela do formulário			
     	Case _cIdPonto == "MODELCANCEL"		//Cancelamento			
-    	Case _cIdPonto == "BUTTONBSra de botões da rotina
+    	Case _cIdPonto == "BUTTONBAR"
 			_xRet := {}
 			Aadd( _xRet, {"Audit Trail Cidades"		, "Audit Trail Cidades"  , {| |  U_ZGENAUDIT("GU7", GU7->(Recno())) }})
 			//Aadd( _xRet, {"Audit Trail Emitentes"	, "Audit Trail Emitentes", {| |  U_ZGFC020A() }})

@@ -12,8 +12,6 @@ Ponto de Entrada menu Contas a Pagar, acrescenta dados no menu
 /*/
 
 User Function F050ROT()
-Local _aParam       := PARAMIXB[1]                                 As Array
-Local _aRotina      := _aParam
-    //AAdd(_aRotina, {"Audit Plano Contas" , "U_ZGENAUDIT('CT1',CT1->(Recno()))", 0, 2, 0, NIL})
+Local _aRotina       :=  AClone(PARAMIXB)   as Array //PARAMIXB[1]                                 As Array
 	ADD OPTION _aRotina TITLE 'Audit Trail'    	ACTION 'U_ZGENAUDIT("SE2",SE2->(Recno()))'	OPERATION 6 ACCESS 0
 Return _aRotina
