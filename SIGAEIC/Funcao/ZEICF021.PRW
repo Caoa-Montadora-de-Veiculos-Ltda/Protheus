@@ -849,17 +849,17 @@ Local cTexto := ""
 				endif
 			EndIf
 
-			//if !Empty(cChave )
+			if !Empty(cChave )
 				cAuxChave := aDados[nY,1]+cPO+cProduto+cSI+cPOS
-			//EndIf
+			EndIf
 			cTexto += cChave + chr(13)+chr(10)
 			If lContinua
 				
-				//if WKEW5->(DbSeek(cAuxChave ) )
-				//	lIncl := .F.
-				//else
+				if WKEW5->(DbSeek(cAuxChave ) )
+					lIncl := .F.
+				else
 					lIncl := .T.
-				//EndIf
+				EndIf
 					
 				if aDados[nY,5,nX,16] <= aDados[nY,6] .and. nConsumido < aDados[nY,6]
 					if aDados[nY,5,nX,16] == 0 .or. nSaldo == 0
@@ -943,14 +943,7 @@ Local cTexto := ""
 			EndIf
 		Next nY
 	Next nX				
-	//memowrite("C:\temp\cTexto.txt",cTexto)			
-
 Return 
-
-//----------------------------------------------------------------------------------
-
-
-//----------------------------------------------------------------------------------
 
 Static Function CMV01GravaInv()
   	Local nTotInv	:= 0
@@ -962,7 +955,6 @@ Static Function CMV01GravaInv()
 	Local cNavio 	:= ""
 	aBind := {}
 
-	//WKEW5->(dbSetOrder(2))
 	WKEW5->(DbGotop())
 	
 	
@@ -986,11 +978,11 @@ Begin Transaction
 
 		While cInvoice == WKEW5->EW5_INVOIC
 			
-			//If EW5->(DbSeek(xFilial("EW5") + WKEW5->(EW5_PGI_NU + EW5_INVOIC + EW5_FORN + EW5_FORLOJ + EW5_PO_NUM + EW5_POSICA) ) )
-			//	EW5->( RecLock( "EW5" , .F. ) )
-			///		EW5->EW5_QTDE += WKEW5->EW5_QTDE
-			//	EW5->(MSUnlock())
-			//Else
+			If EW5->(DbSeek(xFilial("EW5") + WKEW5->(EW5_PGI_NU + EW5_INVOIC + EW5_FORN + EW5_FORLOJ + EW5_PO_NUM + EW5_POSICA) ) )
+				EW5->( RecLock( "EW5" , .F. ) )
+				EW5->EW5_QTDE += WKEW5->EW5_QTDE
+				EW5->(MSUnlock())
+			Else
 				EW5->(RecLock("EW5",.T.))
 					EW5->EW5_FILIAL	:= xFilial("EW5")
 					EW5->EW5_INVOIC	:= WKEW5->EW5_INVOIC //cInvoice
@@ -1032,9 +1024,9 @@ Begin Transaction
 
 				EW5->(MSUnlock())
 				cSeqEW5 := Soma1(cSeqEW5)
-			//endif
+			Endif
 
-			nTotalFOB := nTotalFOB + Round( WKEW5->EW5_QTDE * WKEW5->EW5_PRECO , 2 )
+			TotalFOB := nTotalFOB + Round( WKEW5->EW5_QTDE * WKEW5->EW5_PRECO , 2 )
 	
 			IF aScan( aInvoice, { |x| x[1] ==  cInvoice } )== 0
 				AAdd(aInvoice, {cInvoice,cHouse,cNavio})
@@ -1101,7 +1093,6 @@ Begin Transaction
 				Else
 					EW4->EW4_XFLUXO := "2"
 				EndIF
-				//EW4->EW4_XTOTIT := nTotItens	|
 			EW4->(MSUnlock())
 
 			//Apagando a SZD
