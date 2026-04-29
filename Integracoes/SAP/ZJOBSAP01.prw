@@ -12,6 +12,7 @@ Rotina de Prepara as Threads para Integração do SAP
 @author Reinaldo Rabelo 
 @since  00/00/0000
 @version 1.0
+u_ZJOBSAP01({{<cEmpresa>,<cFilial>,<cTabela>}})
 cEmpresa -- Empresa cadastrada
 cFilial  -- Filial que será executado
 cTabela	 -- Tabelas que será integrada, se ficar vazio integrará todas as Tabelas
