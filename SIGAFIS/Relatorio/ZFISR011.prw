@@ -18,12 +18,11 @@ User Function ZFISR011(_lJob)
     Private __cSelNfs := ""
     Private cPathPDF  := ""
 
+
+
     IF !_lJob
         cFileOpen := cGetFile(cExtens,cTitulo,,cMainPath,.T.)
         cPathPDF  := cFileOpen + DTOS(Date())
-    Else
-        //Salvar o arquivo no servidor
-        StartJob("ZFR011"+ DTOS(Date()), getEnvServer(), .T.)
     ENDIF
 
     Default _lJob 	  := If( IsBlind(),.T.,.F.)	
@@ -52,7 +51,7 @@ User Function ZFISR011(_lJob)
         oReport:HideFooter()        //--Define que não será impresso o rodapé padrão da página
         oReport:SetDevice(4)        //--Define o tipo de impressão selecionado. Opções: 1-Arquivo,2-Impressora,3-Email,4-Planilha, 5-Html e 6-PDF
         oReport:SetPreview(.F.)     //--Define se será apresentada a visualização do relatório antes da impressão física
-        oReport:SetEnvironment(2)   //--Define o ambiente para impressão 	Ambiente: 1-Server e 2-Client
+        oReport:SetEnvironment(1)   //--Define o ambiente para impressão 	Ambiente: 1-Server e 2-Client
         oReport:SetFile(cPathPDF+".xls") 
         oReport:lViewPDF := .F. 
         

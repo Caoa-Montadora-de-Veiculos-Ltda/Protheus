@@ -23,6 +23,7 @@ JOB para processar Rel de NFs de Saídas - ZFISR011
 User Function ZFISJ001(_aParam)
 Local _lRet 		:= .T.
 Local _lJob         := IsBlind()
+Local _cEnv         := GetEnvServer()
 //Local _cChave		:= AllTrim(FWCodEmp())+"ZFISJ001"
 Local _nPos
 Private _cFilAtu 	:=  "2010033001"         //AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001"))
@@ -61,7 +62,8 @@ Begin Sequence
 	//EndIf
 	CONOUT("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZFISJ001] Iniciado processamento Relatório NFs de Saídas ")
 	If _lJob
-		U_ZFISR011(_lJob)  //Sem parametros processa todo
+        StartJob("U_ZFISR011(_lJob)", _cEnv, .T.)
+		//U_ZFISR011(_lJob)  //Sem parametros processa todo
 	Else
         FwMsgRun(,{ || U_ZFISR011(_lJob) }, 'NFs Saídas','Emitindo Relatório de NFs de Saídas, aguarde...') 
 	Endif
@@ -72,7 +74,7 @@ Return .T.
 
 Static Function ZFISJ01A()
 
-	CONOUT("["+_cFilAtu+"  "+_cEmpresa+"][ZFISJ001] Iniciando Relatório de NFs de Saídas ")
+	//CONOUT("["+_cFilAtu+"  "+_cEmpresa+"][ZFISJ001] Iniciando Relatório de NFs de Saídas ")
 
 	If Empty(_cEmpresa)
 		Return .f.
