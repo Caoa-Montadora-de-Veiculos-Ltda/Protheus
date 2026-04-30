@@ -11,8 +11,8 @@ user function CMVSAP08( aParam )
 
 	Local oWsdl
 	Local cQry			:= ""
-	Local cAliasQry		:= ""
-	Local cAliasCT2		:= ""
+	Local cAliasQry		:= Space(10)
+	Local cAliasCT2		:= Space(10)
 	Local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
 	Local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
 	Local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
@@ -88,6 +88,9 @@ user function CMVSAP08( aParam )
 	nDiasErro	:= superGetMv( "CAOASAP01C"	, , 3 )  // qtde de dias para reprocessar registros com status de erro, após tera que verificar manualnente
 	nDiasProces	:= superGetMv( "CAOASAP01D"	, , 3 )  // qtde de dias para reprocessar registros não processados
 		
+	//if Select(cAliasQry) > 0
+	//	(cAliasQry)->(DbCloseArea())
+	//endif	
 	//Montagem da Query para pegar Itens da Fila
 
 	//********************************************************************************************************************
@@ -291,6 +294,9 @@ user function CMVSAP08( aParam )
 			if !lOk
 				Conout("SetAuthentication/GetAuthentication ERROR: "  + oWsdl:cError)
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SetAuthentication/GetAuthentication Erro: " + oWsdl:cError,cMsgSoap)
+				if Select(cAliasQry) > 0
+					(cAliasQry)->(DbCloseArea())
+				endif
 				return
 			endif
 			
@@ -300,6 +306,9 @@ user function CMVSAP08( aParam )
 			If !xRet
 				Conout("ParseFile ERROR: "  + oWsdl:cError)
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","ParseFile Erro: " + oWsdl:cError,cMsgSoap)
+				if Select(cAliasQry) > 0
+					(cAliasQry)->(DbCloseArea())
+				endif
 				return
 			EndIf
 
@@ -307,6 +316,9 @@ user function CMVSAP08( aParam )
 			If Len( aOps ) == 0
 				Conout("ListOperations ERROR: "  + oWsdl:cError)
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","ListOperations Erro: " + oWsdl:cError,cMsgSoap)
+				if Select(cAliasQry) > 0
+					(cAliasQry)->(DbCloseArea())
+				endif
 				return
 			EndIf
 			//varinfo( "", aOps )
@@ -316,9 +328,14 @@ user function CMVSAP08( aParam )
 			If !xRet 
 				Conout("SetOperation ERROR: "  + oWsdl:cError)
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SetOperation Erro: " + oWsdl:cError,cMsgSoap)
+				if Select(cAliasQry) > 0
+					(cAliasQry)->(DbCloseArea())
+				endif
 				return
 			EndIf
-			
+			if Select(cAliasCT2) > 0
+				(cAliasCT2)->(DbCloseArea())
+			endif
 			//Realizar Query na CT2
 			cAliasCT2 := xQryCt2((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XCHAVE)
 			
@@ -338,6 +355,12 @@ user function CMVSAP08( aParam )
 				If xRet == .F.
 					Conout( "Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
+					if Select(cAliasQry) > 0
+						(cAliasQry)->(DbCloseArea())
+					endif
+					if Select(cAliasCT2) > 0
+						(cAliasCT2)->(DbCloseArea())
+					endif
 					Return
 				EndIf
 
@@ -616,13 +639,17 @@ user function CMVSAP08( aParam )
 						(cAliasCT2)->(dbSkip())
 					EndDo
 					
+					If Select(cAliasCT2) > 0
+						(cAliasCT2)->(DbCloseArea())
+					EndIf
+
 					If !lContCt2
 						(cAliasQry)->(dbSkip())
 						Loop
 					EndIf
 					//--------------------------------------------------------Fim Campos
 				Else
-					Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistencia.",1,0)	
+					//Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistencia.",1,0)	
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","[CMVSAP08] - Envio movimento SAP, Movimento contabilizado com inconsistência."," ")
 					(cAliasQry)->(dbSkip())
 					Loop
@@ -667,6 +694,14 @@ user function CMVSAP08( aParam )
 		EndIf
 		(cAliasQry)->(dbSkip())
 	EndDo
+	
+	if Select(cAliasCT2) > 0
+		(cAliasCT2)->(DbCloseArea())
+	endif
+	
+	if Select(cAliasQry) > 0
+		(cAliasQry)->(DbCloseArea())
+	endif
 	
 	IF lIsBlind
 		RpcClearEnv()
