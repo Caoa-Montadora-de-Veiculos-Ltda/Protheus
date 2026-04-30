@@ -6,7 +6,7 @@
 //----------------------------------------------------------
 User Function ZFISR011(_lJob)
     Local oReport,  oSection
-    Local cExtens   := "Arquivo PDF | *.PDF"
+    Local cExtens   := "Arquivo XLS | *.XLS"
 	Local cTitulo	:= "Escolha o caminho para salvar o arquivo!"
 	Local cMainPath := "\"
     Local cFileOpen := ""
@@ -22,7 +22,7 @@ User Function ZFISR011(_lJob)
 
     IF !_lJob
         cFileOpen := cGetFile(cExtens,cTitulo,,cMainPath,.T.)
-        cPathPDF  := cFileOpen + DTOS(Date())
+        cPathPDF  := "\\treport\\Rel011" + DTOS(Date())
     ENDIF
 
     Default _lJob 	  := If( IsBlind(),.T.,.F.)	
