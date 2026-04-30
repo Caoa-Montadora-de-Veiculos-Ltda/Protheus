@@ -26,14 +26,41 @@ Local cLoja   := SF2->F2_LOJA
 Local cTipo   := SF2->F2_TIPO
 Local cCodPag := Posicione("SE4",1,xFilial("SE4")+SF2->F2_COND,"E4_XFORMA")
 Local cPrefOr := SF2->F2_PREFORI
-Local aAreaSE1:= {}    
+Local aAreaSE1:= {}   
+Local cParabco:= AllTrim(SuperGetMv("CAOA_PRBCO", .F., ""))			//As CHARACTER
+Local ccONDOG := AllTrim(SuperGetMv("CAOA_CONOGD", .F., "002/008"))	//As CHARACTER //cONDIGCAO DE PAGAMENTO PARA GERACAO DE BOLETO PELO SIGAVEI E SIGAPEC
+
+Default	xBanco   := ""
+Default	xAgencia := ""
+Default	xConta   := ""
+Default	xSubCt   := ""
+Default lSetup   := .F.
+
+If !Empty(cParabco) 
+	aDadosBCO:= StrTokarr2( cParabco, ";")  //INFORMACOES DO: //1 - BANCO //2 - AGENCIA //3 - DIGITO AGENCIA //4 - CONTA //5 - DIGITO CONTA //6 - SUBCONTA
+	xBanco   := Padr(aDadosBCO[1], GetSx3Cache('EE_CODIGO'  , 'X3_TAMANHO') ) 
+	xAgencia := Padr(aDadosBCO[2], GetSx3Cache('EE_AGENCIA' , 'X3_TAMANHO') )
+	xConta   := Padr(aDadosBCO[4], GetSx3Cache('EE_CONTA'   , 'X3_TAMANHO') )
+	xSubCt   := Padr(aDadosBCO[6], GetSx3Cache('EE_SUBCTA'  , 'X3_TAMANHO') )
+	xCondPG  := Padr(aDadosBCO[7], GetSx3Cache('F2_COND'    , 'X3_TAMANHO') )
+Endif
+
+
+//Geração dos boletos para os títulos do tipo NIP, onde a forma de pagamento é definida na condição de pagamento do título.
+//Apenas se a função tiver sido chamada pelo SIGAVEI ou SIGAPEC.
+If (isInCallStack("VEIA060") .OR. isInCallStack("U_ZPECF013")) .And. xCondPG $ cCONDOG
+	U_RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cDoc,cDoc,cSerie,cCliente+cLoja+cSerie+cDoc,.T.)
+Endif
 
 If cTipo $ "NIP" .And. Empty(cPrefOr)   
+	
 	dbSelectArea("SE1")
 	aAreaSE1 := GetArea()
 	SE1->(DbSetOrder(2))
 	SE1->(DBGoTop())
+	
 	If SE1->(dbSeek(xFilial("SE1")+cCliente+cLoja+cSerie+cDoc))
+
 		While !Eof() ;
 			.And. SE1->(E1_FILIAL+E1_CLIENTE+E1_LOJA+E1_PREFIXO+E1_NUM) == xFilial("SE1")+cCliente+cLoja+cSerie+cDoc
 
