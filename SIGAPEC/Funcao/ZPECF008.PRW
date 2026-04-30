@@ -24,8 +24,8 @@ Respons?vel por Aglutinar e Separacao do orcamento passando pelas fases automati
 @history    DAC - 16/12/2022 PEC031 - Limite de Credito - Revitalizacao DAC
 @    		DAC -19/05/2023
             PEC042 - Controle de saldo e e-mail apos integracao de armazenagem - Imprimir sem passar pelo parametro chamada ZPECR007
-			GAP098 - Desmembrar itens bloqueados por invent?rio - Alteracao funcionalidade de verificacao saldo WIS e Protheus- DAC 08/11/2023
-			GAP610 - Tratativa para pedidos com status de erro "E" ou sem data de envio dac 0604/2026 - DAC 06/04/2026
+			GAP098 | Desmembrar itens bloqueados por invent?rio - Alteracao funcionalidade de verificacao saldo WIS e Protheus DAC 08/11/2023
+
 /*/
 User Function ZPECF008()
 	Local _aSays	    := {}
@@ -61,7 +61,6 @@ User Function ZPECF008()
 	Local _lJob   		:=	If( IsBlind(),.T.,.F.)
 	Local _oSay			:= Nil
 	Local _aOndaRel 	:= {}
-	Local _aDiverge		:= {}
 	Local _nPos
 	Local _cVar
     //Local _lLibera  := GetMV( "CMV_PEC053"  ,,.F.) //Se .T. nao pode usar
@@ -221,13 +220,13 @@ User Function ZPECF008()
 				NNR->(DbSetOrder(1)) //NNR_FILIAL+NNR_CODIGO                                                                                                                                           
 				NNR->(DbSeek(XFilial("NNR")+_aArmazem[_nPos]))
 				If _lJob
-					ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave, _aArmazem[_nPos], @_aOndaRel, @_aDiverge )
+					ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave, _aArmazem[_nPos], @_aOndaRel )
 				Else
-					FwMsgRun(,{ |_oSay| ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave, _aArmazem[_nPos], @_aOndaRel, @_aDiverge, @_oSay ) }, "Separacao orcamentos armazem "+_aArmazem[_nPos]+" - "+AllTrim(NNR->NNR_DESCRI)+", Aguarde...")  //Separacao orcamentos / Aguarde
+					FwMsgRun(,{ |_oSay| ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave, _aArmazem[_nPos], @_aOndaRel, @_oSay ) }, "Separacao orcamentos armazem "+_aArmazem[_nPos]+" - "+AllTrim(NNR->NNR_DESCRI)+", Aguarde...")  //Separacao orcamentos / Aguarde
 				Endif
 				
 			Next
-			ZPECF08RESumo(_aOndaRel, _aDiverge)
+			ZPECF08RESumo(_aOndaRel)
 			//Validadr aondarel se possui enviado
 			ZPECF08R07(_aOndaRel)
 		Else
@@ -271,7 +270,7 @@ Respons?vel pelo processamento Aglutinando e Separando do orcamento passando pel
 @return		Nulo
 @history    06/07/2022 DAC - Alterado select para onda inclu?do para nao trazer com picking preenchido ZK_XPICKI
 /*/
-Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel, _aDiverge, _oSay )
+Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel, _oSay )
 Local _cAliasTRB    	:= GetNextAlias()      
 Local _cAliasTP         := GetNextAlias() 
 Local _cCliFatDe 		:= _aRet[01]
@@ -778,7 +777,6 @@ Begin Sequence
 			EndIf	
 			//Retorno para o registro VS1 pode ter sido disposicionado DAC 20/06/2022
 			VS1->(DbGoto((_cAliasTRB)->NREGVS1))
-
 			//indicacao para preparar a separacao
 			//_cAglutina:=_cAglutina
 			If _lRet
@@ -786,6 +784,7 @@ Begin Sequence
 				_lSepara	:= .T.
 				_nGerado  	++
 			Endif
+
 			//gravar informa??es no VS1
 			_cObs := 	Upper("Aglutinado/Separacao "+ _cAglutina +" em "+ DtoC(Date()) +" "+ ;
 		  				SubsTr(Time(),1,5) +" hs." +If(_lRet," com sucesso "," nao realizado")) + CRLF
@@ -830,14 +829,6 @@ Begin Sequence
 					_cClienteBC += "'" + VS1->VS1_CLIFAT + "',"
 				EndIf	
 			VS1->(MsUnlock()) // Retirar SoftLock do VS1
-
-			//GAP610 - Tratativa para pedidos com status de erro "E" ou sem data de envio dac 0604/2026 	
-			If AllTrim(VS1->VS1_XBO) == "E"   //Se estiver marcado como E ou em branco nao considerar como BO, somente considerar como BO se estiver marcado com S
-				If AsCan((_cAliasTRB)->NREGVS1, _aDiverge) == 0
-					Aadd(_aDiverge, _cAliasTRB->NREGVS1)
-				Endif
-			EndIf	
-
 			(_cAliasTRB)->(DbSkip())
 			_oSay:SetText(StrZero(_nRegProcess,7)+" Registros - Reg. Lidos " + StrZero(_nProcessado,7)+ " Reg. Gerados "+StrZero(_nGerado,7)  )
 			ProcessMessage() 
@@ -863,10 +854,6 @@ Begin Sequence
 				For _nPos := 1 To Len(_aVS1)
 					VS1->(DbGoto(_aVS1[_nPos]))
 					U_XRETSTVS1(VS1->VS1_NUMORC, /*_lTela*/)
-					//GAP610 - Tratativa para pedidos com status de erro "E" ou sem data de envio dac 0604/2026 	
-					If AsCan((_cAliasTRB)->NREGVS1, _aDiverge) == 0
-						Aadd(_aDiverge, _cAliasTRB->NREGVS1)
-					Endif
 				Next
 				_lSepara	:= .F.
 				_nGerado  	--
@@ -3451,6 +3438,8 @@ Begin Sequence
 	aAdd( aRetP ,.F.)			//SBR - Subaru
 	aAdd( aRetP , Space(TamSx3("VS1_XPICKI")[1]))			//Pick Inicial
 	aAdd( aRetP , Repl("Z",TamSx3("VS1_XPICKI")[1]))			//Pick Final
+	aAdd( aRetP , Space(TamSx3("A1_COD")[1]))			//Cliente
+
 	U_ZPECR007(aRetP)	
 End Sequence
 
@@ -3458,7 +3447,7 @@ Return Nil
 
 
 //Tela final com resumo do processamento
-Static Function ZPECF08RESumo(_aOndaRel, _aDiverge)
+Static Function ZPECF08RESumo(_aOndaRel)
 Local oBrowse     := Nil
 Local oModal   := Nil
 Local aBrwData    := {}
@@ -3513,139 +3502,6 @@ Local _nPos
     oBrowse:SetFieldFilter(aBrwFil)
     oBrowse:SetOwner(oModal:GetPanelMain())
     oBrowse:Activate()
-    oModal:AddButton('Sair'    		, { || oModal:DeActivate() }, 'Sair',,.T.,.F.,.T.,)
-    oModal:AddButton('Divergentes'  , { || ZPECF08Divergentes(_aDiverge) }, 'Sair',,.T.,.F.,.T.,)
-
+    oModal:AddButton('Sair'    , { || oModal:DeActivate() }, 'Sair',,.T.,.F.,.T.,)
 	oModal:Activate()
 Return Nil	
-
-
-
-/*/{Protheus.doc} ZPECF08Divergentes
-Respons?vel por Gerar relatorio Relacao Carga  - Barueri
-@author 	DAC-Denilso
-@since 		07/04/2026
-@version 	undefined
-@param 		_aDiverge	   
-@project    //GAP610 - Tratativa para pedidos com status de erro "E" ou sem data de envio dac 0604/2026 	
-@type 		user function
-@obs 
-@menu       Nao Informado
-@return		  
-@history    /*/
-Static Function ZPECF08Divergentes(_aDiverge)
-Local _oBrW    	 								As Object
-Local _oColumn									As Object
-
-Local _nPos										As Numeric
-Local _nTam										As Numeric
-
-Local _aBrwData   								As Array
-Local _aBrwModel  								As Array
-//Local _aBrwCol    								As Array
-Local _aBrwFil    								As Array
-Local _aCampos									As Array
-Local _aTamSx3									As Array
-Local _aCoors      := FwGetDialogSize()			As Array
-Local _oModal									As Object		
-
-Local _cTitulo									As Character
-Begin Sequence
-	_cTitulo := "Divergencias"
-	_aCampos := {}	
-					//Campo  		//Inicializador
-	Aadd(_aCampos, { "VS1_XBO"		, } )
-	Aadd(_aCampos, { "VS1_XPVAW"	, } )
-	Aadd(_aCampos, { "VS1_TIPORC"	, RetSX3Box(GetSX3Cache("VS1_TIPORC", "X3_CBOX"),,,1)[1,1]} )
-	Aadd(_aCampos, { "VS1_NUMORC"	, } )
-	Aadd(_aCampos, { "VS1_DSSTAT"	, OA18DORCS(VS1->VS1_STATUS, VS1->VS1_TIPORC, VS1->VS1_GERFIN)  } )
-	Aadd(_aCampos, { "VS1_DTPSTP"	, X3CBOXDESC('VS1_PEDSTA', VS1->VS1_PEDSTA)  } )
-	Aadd(_aCampos, { "VS1_XMARCA"	, } )
-	Aadd(_aCampos, { "VS1_XPICKI"	, } )
-	Aadd(_aCampos, { "VS1_XDTEPI"	, } )
-	Aadd(_aCampos, { "VS1_XLOCAL"	, } )
-	Aadd(_aCampos, { "VS1_XAGLU"	, } )
-	Aadd(_aCampos, { "VS1_XNOPED"	, POSICIONE("VX5",1,xFilial("VX5")+"Z00"+VS1->VS1_XTPPED,"VX5_DESCRI") } )
-	Aadd(_aCampos, { "VS1_XNOTRA"	, POSICIONE("VX5",1,xFilial("VX5")+"Z01"+VS1->VS1_XTPTRA,"VX5_DESCRI") } )
-
-	Aadd(_aCampos, { "VS1_CLIFAT"	, } )
-	Aadd(_aCampos, { "VS1_LOJA"		, } )
-	Aadd(_aCampos, { "VS1_NCLIFT"	, POSICIONE("SA1",1,xFilial("SA1")+VS1->VS1_CLIFAT+VS1->VS1_LOJA,"A1_NOME") } )
-
-	Aadd(_aCampos, { "VS1_NUMNFI"	, } )
-	Aadd(_aCampos, { "VS1_SERNFI"	, } )
-					
-	//incluir Dados
-	If Len(_aDiverge) == 0
-		FWAlertWarning("Nao existem divergencias para exibir !","ATENÇÃO")
-		Break
-	Endif 	
-	_aBrwData := {}
-	For _nPos := 1 To Len(_aDiverge)
-    	VS1->(DbGoto(_aDiverge[_nPos]))	
-		_aGrava := {}
-		For _nTam := 1 To Len(_aCampos)
-			_xValor := VS1->(FieldGet(FieldPos(_aCampos[_nTam,1])))
-			If _aCampos[_nTam,2] <> Nil
-				_xValor := (_aCampos[_nTam,2])
-			Endif
-			If ValType(_xValor) == "D"
-				_xValor := DTOC(_xValor)
-			ElseIf ValType(_xValor) == "T"
-				_xValor := TTOC(_xValor)
-			ElseIf ValType(_xValor) == "N"
-				_xValor := AllTrim(Str(_xValor))
-			Endif			
-	   		Aadd( _aGrava, _xValor )
-		Next _nTam
-		Aadd(_aBrwData, _aGrava)
-	Next _nPos
-
-	_aBrwModel := {}
-	_aBrwFil := {}
-
-	_oModal := FwDialogModal():New()
-
-	_nFator1 := 2.7
-	_nFator2 := 2.9
-    _oModal:SetTitle('Orçamentos Divergentes')
-    _oModal:SetEscClose(.F.)
-    _oModal:SetSize(_aCoors[3] / _nFator1, _aCoors[4] / _nFator2)
-    _oModal:CreateDialog()
-
-    _oModal:EnableFormBar(.T.)
-    _oModal:CreateFormBar()
-
-	_oBrW := FWBrowse():New()
-	_oBrW:setOwner( _oModal:GetPanelMain() )
-	_oBrW:SetDataArray(.T.)
-	_oBrW:SetArray(_aBrwData)
-    //_oBrW:SetColumns(_aBrwCol)
-	_oBrW:DisableConfig(.T.)
-	//_oBrW:DisableReport(.T.)
-	//_oBrW:DisableLocate(.T.)
-	//_oBrW:DisableFilter(.T.)
-	
-	// Cria uma coluna de status
-	// Adiciona as colunas do Browse
-	For _nPos := 1 To Len(_aCampos)
-        _aTamSx3 := TamSX3(_aCampos[_nPos,1])
-    	//aAdd(_aBrwFil, {_aBrwModel[_nPos,1], _aBrwModel[_nPos,1], 'C', _aBrwModel[_nPos,3], _aBrwModel[_nPos,4], _aBrwModel[_nPos,2]} )
-		_oColumn := FWBrwColumn():New()
-		_oColumn:SetData( &('{ || _aBrwData[_oBrW:nAt,' + cValToChar(_nPos) + ']}') )
-		//_oColumn:SetData({||_aBrwData[_oBrW:nAt,_nPos]})
-		_oColumn:SetTitle(RetTitle(_aCampos[_nPos,1]))
-		_oColumn:SetPicture(PesqPict(_aCampos[_nPos,1],"VS1"))  
-		_oColumn:SetSize(_aTamSx3[01])
-		_oColumn:SetDecimal(_aTamSx3[02])
-		_oColumn:SetAlign( 1 )
-		_oBrW:SetColumns({_oColumn})
-	Next _nPos
-    _oBrW:Activate()
-
-    _oModal:AddButton('Sair'    		, { || _oModal:DeActivate() }, 'Sair',,.T.,.F.,.T.,)
-    _oModal:Activate()
-End Sequence
-Return Nil	
-
-
