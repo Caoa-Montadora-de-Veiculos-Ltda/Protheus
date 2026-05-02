@@ -964,9 +964,13 @@ user function ZSAPF002( aParam )
 		(cAliasQry)->(dbSkip())	
 	EndDo
 
+	if Select(cAliasQry) > 0
+		(cAliasQry)->(DbCloseArea())
+	EndIf
+
 	IF lIsBlind
-			Conout("Conexão finalizada com sucesso : CMVSAP02 " + DTOC(dDATABASE) + " - " + TIME() )
-			RpcClearEnv()
+		Conout("Conexão finalizada com sucesso : CMVSAP02 " + DTOC(dDATABASE) + " - " + TIME() )
+		RpcClearEnv()
 	Endif	
 
 Return

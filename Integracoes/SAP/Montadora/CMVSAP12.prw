@@ -300,6 +300,9 @@ while !(cAliasNF)->(Eof())
 		lOk := oWsdl:GetAuthentication( cUser, cPass )
 		if !lOk
 			Conout("SetAuthentication/GetAuthentication ERROR: "  + oWsdl:cError)
+			If Select(cAliasNF) > 0
+				(cAliasNF)->(dbCloseArea())
+			EndIf
 			return
 		endif
 
@@ -307,12 +310,18 @@ while !(cAliasNF)->(Eof())
 		xRet := oWsdl:ParseFile( "\" + funName() + ".wsdl" )
 		If !xRet
 			Conout("ParseFile ERROR: "  + oWsdl:cError)
+			If Select(cAliasNF) > 0
+				(cAliasNF)->(dbCloseArea())
+			EndIf
 			return
 		EndIf
 
 		aOps := oWsdl:ListOperations()
 		If Len( aOps ) == 0
 			Conout("ListOperations ERROR: "  + oWsdl:cError)
+			If Select(cAliasNF) > 0
+				(cAliasNF)->(dbCloseArea())
+			EndIf
 			return
 		EndIf
 		//varinfo( "", aOps )
@@ -321,10 +330,16 @@ while !(cAliasNF)->(Eof())
 		If Len(aOps) > 2
 			If !Len(aOps[3]) > 0
 				Conout("ListOperations ERROR: "  + oWsdl:cError)
+				If Select(cAliasNF) > 0
+					(cAliasNF)->(dbCloseArea())
+				EndIf
 				Return()
 			Endif
 		Else
 			Conout("ListOperations ERROR: "  + oWsdl:cError)
+			If Select(cAliasNF) > 0
+				(cAliasNF)->(dbCloseArea())
+			EndIf
 			Return()
 		Endif
 
@@ -332,6 +347,9 @@ while !(cAliasNF)->(Eof())
 		xRet := oWsdl:SetOperation( aOps[3][1] )
 		If !xRet
 			Conout("SetOperation ERROR: "  + oWsdl:cError)
+			If Select(cAliasNF) > 0
+				(cAliasNF)->(dbCloseArea())
+			EndIf
 			return
 		EndIf
 
@@ -707,7 +725,11 @@ while !(cAliasNF)->(Eof())
 				xRet := oWsdl:SetComplexOccurs( aComplex[1], nOccurs )
 				If xRet == .F.
 					Conout( "Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
+					If Select(cAliasNF) > 0
+						(cAliasNF)->(dbCloseArea())
+					EndIf
 					Return
+
 				EndIf
 
 				aComplex := oWsdl:NextComplex()

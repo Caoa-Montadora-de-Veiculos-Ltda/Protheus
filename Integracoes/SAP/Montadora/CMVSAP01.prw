@@ -719,6 +719,9 @@ user function CMVSAP01( aParam )
 		(cAliasQry)->(dbSkip())
 	EndDo
 	
+	If Select(cAliasQry) > 0
+		(cAliasQry)->(DbCloseArea())
+	EndIf
 	IF lIsBlind
 		Conout("Conexão finalizada com sucesso : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
 		RpcClearEnv()
