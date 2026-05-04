@@ -49,7 +49,7 @@ Endif
 //Geração dos boletos para os títulos do tipo NIP, onde a forma de pagamento é definida na condição de pagamento do título.
 //Apenas se a função tiver sido chamada pelo SIGAVEI ou SIGAPEC.
 If (isInCallStack("VEIA060") .OR. isInCallStack("U_ZPECF013")) .And. xCondPG $ cCONDOG
-	U_RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cDoc,cDoc,cSerie,cCliente+cLoja+cSerie+cDoc,.T.)
+	U_RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cDoc,cDoc,cSerie,xFilial("SE1")+cSerie+cDoc /*cCliente+cLoja+cSerie+cDoc*/,.T.)
 Endif
 
 If cTipo $ "NIP" .And. Empty(cPrefOr)   

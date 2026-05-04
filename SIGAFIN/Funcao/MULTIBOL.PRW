@@ -19,7 +19,7 @@
 ±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
 ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
 /*/
-
+ 
 User Function MULTIBOL()
 
 	//Local	aPergs     := {}
@@ -241,7 +241,7 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 		ProcRegua(RecCount())
 	EndIf
 
-	While SE1->(!EOF()) .AND. cChvTit == SE1->E1_CLIENTE+SE1->E1_LOJA+SE1->E1_PREFIXO+SE1->E1_NUM
+	While SE1->(!EOF()) .AND. cChvTit == SE1->E1_FILIAL + SE1->E1_PREFIXO + SE1->E1_NUM //SE1->E1_CLIENTE+SE1->E1_LOJA+SE1->E1_PREFIXO+SE1->E1_NUM
 
 		If IsInCallStack("U_xGBolVei") .or. IsInCallStack("U_GeraBol")    // IsInCallStack("U_xGBolVei")
 			If !(SE1->(E1_FILIAL + E1_PREFIXO + E1_NUM) == cChvTit) 
