@@ -13,7 +13,7 @@
 /*/{Protheus.doc} ZWSR015
 Serviço de integração  Autoware 
 Envio do XML da NF para Autoware
-@author 	   DAC 
+@author 	   
 @since 		13/05/2022
 @version 	undefined
 @param		Não utilizado
@@ -28,38 +28,30 @@ R  - resT OU W WebServer
 /*/
 
 WSRESTFUL ZWSR015 DESCRIPTION "Integração Autoware XML - NF" FORMAT APPLICATION_JSON 
-    WSDATA empresa 		As String
-	WSDATA filial 		As String
-	WSDATA token    	As String
-	WSDATA cnpj 		As String
-	WSDATA doc        	As String
-	WSDATA serie   		As String
-
 	WSMETHOD POST ; 
 	        DESCRIPTION "XML de NF enviada por Autoware";
 	        WSSYNTAX "/ZWSR015"
 END WSRESTFUL 
 
 WSMETHOD POST WSSERVICE ZWSR015
+Local   oJsonRet    := JsonObject():New()
+Local   cJSON 	   := Self:GetContent()     // –> Pega a string do JSON
+Local   oParseJSON  := Nil
+Local   _cUsuario   := ""
+Local   _cSenha     := ""
+Local   _cAntEmp    := cEmpAnt
+Local   _cAntFil    := cFilAnt
+Local   _cFilFRocha := AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001"))
 
-    Local   oJsonRet    := JsonObject():New()
-    Local   cJSON 	   := Self:GetContent()     // –> Pega a string do JSON
-    Local   oParseJSON  := Nil
-    Local   _cUsuario   := ""
-    Local   _cSenha     := ""
-    Local   _cAntEmp    := cEmpAnt
-    Local   _cAntFil    := cFilAnt
-    Local   _cFilFRocha := AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001"))
+Private aAuto	    := {}
+Private _aRet	    := {}
+Private _cDoc       := ""
+Private _cSerie     := ""
+Private _cCNPJ      := ""
+Private _cToken     := ""
+Private cXmlNf      := ""
 
-    Private aAuto	    := {}
-    Private _aRet	    := {}
-    Private _cDoc       := ""
-    Private _cSerie     := ""
-    Private _cCNPJ      := ""
-    Private _cToken     := ""
-    Private cXmlNf      := ""
-
-    Public  cMsgTSS     := ""
+Public  cMsgTSS     := ""
     
     Conout("ZWSR015 - integracao XML de NF Autoware POST - Inicio "+DtoC(date())+" "+Time())
     ::SetContentType('application/json')
@@ -90,39 +82,39 @@ WSMETHOD POST WSSERVICE ZWSR015
     _cUsuario := oParseJSON:usuario
     _cSenha   := oParseJSON:senha
 
-	If Empty(_cUsuario) .or. AllTrim(_cUsuario) <> "caoa.totvs"
+	If Empty(_cUsuario) .or. AllTrim(_cUsuario) <> "autoware.webservice"
         oJsonRet['errorCode']	:= 400
         oJsonRet['errors']		:= 'Usuario Nao esta autorizado a acessar os servicos Protheus!'
         ::SetResponse( oJsonRet:ToJson() )
-        Break
+        Return .T.
 	EndIf
 
-    If Empty(_cSenha) .or. AllTrim(_cSenha) <> "CAgka2694X*"
+    If Empty(_cSenha) .or. AllTrim(_cSenha) <> "hmlautoware"
         oJsonRet['errorCode']	:= 400
         oJsonRet['errors']		:= 'Senha invalida!'
         ::SetResponse( oJsonRet:ToJson() )
-        Break
+        Return .T.
  	EndIf
 
     If Empty(_cToken) .or. AllTrim(_cToken) <> "AUTOWAREXTOTVS"
         oJsonRet['errorCode']	:= 400
         oJsonRet['errors']		:= 'Aplicacao Web Nao esta autorizada a acessar os servicos Protheus (Token Failed) !'
         ::SetResponse( oJsonRet:ToJson() )
-        Break
+        Return .T.
  	EndIf
 
     If Empty(_cDoc) .or. Empty(_cSerie) 
         oJsonRet['errorCode']	:= 400
         oJsonRet['errors']		:= 'Documento ou Serie Nao preenchidos !'
         ::SetResponse( oJsonRet:ToJson() )
-        Break
+        Return .T.
  	EndIf
 
     If Empty(_cCNPJ) 
         oJsonRet['errorCode']	:= 400
         oJsonRet['errors']		:= 'CNPJ Nao preenchido !'
         ::SetResponse( oJsonRet:ToJson() )
-        Break
+        Return .T.
  	EndIf
 
     If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA  GAP474      
@@ -130,7 +122,7 @@ WSMETHOD POST WSSERVICE ZWSR015
             oJsonRet['errorCode']	:= 400
             oJsonRet['errors']		:= 'CNPJ Nao pertencente a Caoa | Franco da Rocha !'
             ::SetResponse( oJsonRet:ToJson() )
-            Break
+            Return .T.
  	    EndIf
     EndIf
 
@@ -163,7 +155,7 @@ Return .T.
 
 /*/{Protheus.doc} ValidOJson
 Valida os dados do oJson
-@author DAC - Denilso
+@author 
 @since 
 @version undefined
 @param _cDoc, _cSerie, _cCNPJ 
@@ -224,7 +216,7 @@ Local qryNF   := ' '
 Return(cXmlNf)
 
 
-**********************************************************************************************************
+//**********************************************************************************************************
 Static Function XML_COL(RECF2)
 Local _cQCol := ' '
 Local cqxml  := GetNextAlias()
@@ -266,7 +258,6 @@ Local cqxml  := GetNextAlias()
     Endif 
 
 Return(cXMLnf)
-
 
 //Modelo do JSon
 /*
