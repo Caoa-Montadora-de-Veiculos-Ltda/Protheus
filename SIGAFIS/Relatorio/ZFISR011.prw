@@ -22,7 +22,7 @@ User Function ZFISR011(_lJob)
 
     IF !_lJob
         cFileOpen := cGetFile(cExtens,cTitulo,,cMainPath,.T.)
-        cPathPDF  := "\\treport\\Rel011" + DTOS(Date())
+        cPathPDF  := "\\treport\\R11" 
     ENDIF
 
     Default _lJob 	  := If( IsBlind(),.T.,.F.)	
@@ -649,17 +649,19 @@ Local cQuery    := ""
 
     Begin Sequence
 
-    If MV_PAR22 == 1
-	  zSelNfs11()
-    EndIf
-
-    If 	_lJob
+    If _lJob
 
         MV_PAR11 := Ctod("15/04/2026")    //Date()
         MV_PAR12 := Date()
 
-    EndIf
-    
+    Else
+
+        If MV_PAR22 == 1
+            zSelNfs11()
+        EndIf
+
+    EndIf    
+
 	If Select( cAliasTMP ) > 0
 		(cAliasTMP)->(DbCloseArea())
 	EndIf
