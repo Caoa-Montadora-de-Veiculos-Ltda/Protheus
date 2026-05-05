@@ -20,7 +20,7 @@
 			
 /*/
 
-User Function ZRESTSED(_oJson, _cEmpFil, _nOpc,_cResp )
+User Function ZRESTSED(_oJson, _cEmpFil, _nOpc, _cResp, _aRet )
 Local _aMsg				:= {}									As Array
 Local _cMsg				:= ""									As Character
 //Local cMethod 			:= self:GetMethod()						As Character	
@@ -43,7 +43,7 @@ Begin Sequence
         Break
 	Endif 
 
-    If ZRESTSEDPR( @_oJson, _cEmpFil, _nOpc, _cResp )
+    If ZRESTSEDPR( @_oJson, _cEmpFil, _nOpc, _cResp, @_aRet )
 		U_ZRETMsgJson("ok", "Atualizacao realizada com Sucesso !")
 		_aMsg := U_ZSetMsgJson()
 	Else
@@ -56,7 +56,6 @@ IF Len(_aMsg) == 0 		//Prevens?o for?ar o envia da mensagem para o REST
 EndIf
 _cMsg := "ZRESTSED - Recebimento de dados para atualização de cadastro de cliente - REST - Final "+DtoC(Date())+" as "+Time()
 U_ZGenConOut( _cMsg, "ZRESTSED")
-
 Return _aMsg
 
 
@@ -69,7 +68,7 @@ Recebe 		Json CLIENTE POST
 @type 		function
 @ Obs		Os paremetros de token, empresa e filial ser?o enviados no cabe?alho reader Json
 /*/
-Static Function ZRESTSEDPR( _oJson, _cEmpFil, _nOpc,_cResp )
+Static Function ZRESTSEDPR( _oJson, _cEmpFil, _nOpc,_cResp, _aRet )
 Local _lRet			:= .F.											As Logical
 Local _cEmpresa     												As Character
 Local _cFilAtu      												As Character
@@ -125,12 +124,12 @@ Begin Sequence
 			Break
 		Endif
 	Endif 	
-	//Executar validaçõ de dados obrigatorios json 
-	If !ValidOJson(@_oJson, _nOpc)
+	//Executar validaçõ de dados obrigatorios json, para consulta não validar
+	If _nOpc <> 2 .And. !ValidOJson(@_oJson, _nOpc)
 		Break
 	EndIf
 	//processa json
-	_lRet := ZRESTSEDGR(_oJson, _cEmpresa, _cFilAtu, _nOpc, _cResp)
+	_lRet := ZRESTSEDGR(_oJson, _cEmpresa, _cFilAtu, _nOpc, _cResp, @_aRet)
 End Sequence
 Return _lRet
 
@@ -144,7 +143,7 @@ Gravar dados do oJson no Cliente
 @param 
 @type function
 /*/
-Static Function ZRESTSEDGR(_oJson, _cEmpresa, _cFilAtu, _nOpc, _cResp)
+Static Function ZRESTSEDGR(_oJson, _cEmpresa, _cFilAtu, _nOpc, _cResp, _aRet)
 Local _cCodNatFin														As Character
 Local _cMsg																As Character
 
@@ -159,7 +158,7 @@ Local _aError															As Array
 Begin Sequence 
 
 	//Fun??o para retorno de c?digos, verificar se existem pais estado e municipio, indiferente do cliente ser ou nao cadastrdos estas informa??es tem que estar fornecidas corretamente
-	If !ZRESTSEDValida(_oJson,_nOpc)
+	If !ZRESTSEDValida(_oJson, _nOpc)
 		Break
 	Endif
 
@@ -168,6 +167,12 @@ Begin Sequence
 	_aStruct := ZRESTSEDStru()
 	If Len(_aStruct) == 0 
 		U_ZRETMsgJson("jsonerro","Problemas na estrutura para a montagem do Json natureza financeira "+_cCodNatFin+", verificar com administrador")
+		Break
+	Endif 
+
+	If _nOpc == 2
+		_aRet 	:= ZRESTSEDGet( _aStruct)
+		_lRet 		:= .T.
 		Break
 	Endif 
 	//Monta array com estrutura para preenchimento do Json de retorno
@@ -284,8 +289,14 @@ Begin Sequence
 	ElseIf (_cAliasPesq)->(!Eof()) .And. _nOpc == 3 
 		 U_ZRETMsgJson("tpopcadnatfin","Tipo operacao inclusao invalida para natureza financeira, registro ja existente")
 		Break
+	ElseIf (_cAliasPesq)->(!Eof()) .And. _nOpc <> 3 
+		SED->(DbGoto((_cAliasPesq)->NREGSED))   //posicionar registro localizado
 	Endif
-
+	
+	If _nOpc == 2 
+		_lRet := .T.
+		Break
+	Endif
 	//Verificar se existe cadastro da natureza financeira validacao do pai da natureza financeira
 	_ctiponatfin 	:= Upper(AllTrim(_oJson:GetJsonText("ctiponatfin")))   
 	_cPaiNatFin 	:= Upper(AllTrim(_oJson:GetJsonText("cpainatfin")))   
@@ -406,7 +417,7 @@ Return _lRet
 
 
 
-/*/{Protheus.doc} ValidOJson
+/*/{Protheus.doc} ZRESTSEDArr
 Verifica campos alterados no REST caso seja alteracao
 @author 	DAC - Denilso
 @since 		12/04/2026
@@ -645,6 +656,28 @@ Begin Sequence
 	Endif 	
 End Sequence
 Return _cOrd
+
+
+//Gerar Json para retorno Get
+Static Function ZRESTSEDGet( _aStruct)
+Local _nPos 							As Numeric			
+Local _nPosCpo							As Numeric
+Local _aRet 							As Array
+
+	_aRet := {}
+	DbSelectArea("SED")
+	For _nPos := 1 To Len(_aStruct)
+		If Empty(_aStruct[_nPos,1]) .Or. _aStruct[_nPos,3] <> "1"
+			Loop
+		Endif
+		_nPosCpo := FieldPos(_aStruct[_nPos,2])
+		If _nPosCpo > 0 
+			Aadd( _aRet, { _aStruct[_nPos,1], SED->(FieldGet(_nPosCpo))})
+		Endif
+	Next 
+                    
+Return _aRet 
+
 
 
 

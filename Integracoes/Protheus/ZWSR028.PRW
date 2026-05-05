@@ -1,3 +1,4 @@
+#INCLUDE "PROTHEUS.CH"
 #INCLUDE "TOTVS.CH"
 #INCLUDE "RESTFUL.CH"
 
@@ -23,16 +24,22 @@ WS - Modulo
 R  - resT OU W WebServer
 010- Sequencial
 /*/
+//WSRESTFUL ZWSR028 DESCRIPTION "Integração Cadastro de Natureza Financeira !" FORMAT APPLICATION_JSON 
 
-WSRESTFUL ZWSR028 DESCRIPTION "Integração Cadastro de Natureza Financeira !" FORMAT APPLICATION_JSON 
+WSRESTFUL ZWSR028 DESCRIPTION "Integração Cadastro de Natureza Financeira !"  FORMAT APPLICATION_JSON 
+	WsData ccodnatfin  As String OPTIONAL
+	
 	WSMETHOD POST ; 
-	        DESCRIPTION "Incluir Natureza Financeira";
-	        WSSYNTAX "/ZWSR028"
+        DESCRIPTION "Incluir Natureza Financeira";
+        WSSYNTAX "/ZWSR028"
 
 	WSMETHOD PUT ;
-	        DESCRIPTION "Alterar Natureza Financeira";
-	        WSSYNTAX "/ZWSR028"
+        DESCRIPTION "Alterar Natureza Financeira";
+        WSSYNTAX "/ZWSR028"
 
+	WSMETHOD GET ;
+        DESCRIPTION "Consulta Natureza Financeira";
+        WSSYNTAX "/ZWSR028"
 END WSRESTFUL
 
 
@@ -112,7 +119,6 @@ Recebe 		Json CLIENTE PUT
 @type 		function
 @ Obs		
 /*/
-
 WSMETHOD PUT WSSERVICE ZWSR028
 Local _aRet													As ARRAY
 Local _oJsonRet 											As OBJECT
@@ -162,6 +168,72 @@ Begin Sequence
 		_oJsonRet['Message']	:= _aRet[2]
 		::SetResponse( _oJsonRet:ToJson() )
 	Endif
+End Sequence
+FreeObj(_oJson)
+FreeObj(_oJsonRet)
+_cMsg := "ZWSR028 - Integraçao Recebimento Cadastro de Natureza Financeira PUT REST - Final "+DtoC(date())+" "+Time()
+U_ZGenConOut( _cMsg, "ZWSR028_PUT")
+Return .T.
+
+
+
+/*/{Protheus.doc} ZWSR028 GET
+Recebe 		Json CLIENTE GET 
+@author 	DAC
+@since 		10/04/2026
+@version 	undefined
+@param 		oJson
+@type 		function
+@ Obs		
+/*/
+WSMETHOD GET  WSRECEIVE ccodnatfin WSSERVICE ZWSR028
+Local _aRet													As ARRAY
+Local _aRetJson												As ARRAY
+
+Local _oJsonRet 											As OBJECT
+Local _oJson												As OBJECT	
+Local _cEmpFil 												As CHARACTER
+Local _cResp												As CHARACTER	
+Local _cMsg													As CHARACTER	
+Local _nOpc													As Numeric
+Local _nPos													As Numeric
+
+Begin Sequence
+    _cMsg := "ZWSR028 - Integraçao Recebimento Cadastro de Natureza Financeira GET REST - Inicio "+DtoC(date())+" "+Time()
+    U_ZGenConOut( _cMsg, "ZWSR028_GET")
+    ::SetContentType('application/json')
+	
+	_nOpc 			:= 2  // Consulta
+	_aRet			:= {}
+	_cResp			:= Self:GetHeader("Responsavel", .F.)
+	_cEmpFil 		:= Self:GetHeader("tenantid", .F.)
+
+	If ValType(_cEmpFil) <> "C" .Or. Empty(_cEmpFil)
+		_aRet := {302,"Nao Autorizado [Parametros]"}
+	ElseIf ValType(_cResp) <> "C" .Or. Empty(_cResp)
+		_aRet := {302,"Nao Autorizado [Parametros]"}
+	Endif 
+
+	//_oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto
+	_oJson := JsonObject():new()
+	_oJson["ccodnatfin"] := ::ccodnatfin
+	_aRetJson 	:= {}
+	_aRet 		:= U_ZRESTSED(@_oJson, _cEmpFil, _nOpc, _cResp, @_aRetJson)
+	
+	If Len(_aRetJson) == 0   
+		//SetRestFault(999,"Problemas em relação ao retorno Rest, verificar com administrador !")
+		_oJsonRet := JsonObject():new()
+		_oJsonRet['Code'] 		:= 999
+		_oJsonRet['Message']	:= "Não localizado natureza "+::ccodnatfin
+		::SetResponse( _oJsonRet:ToJson() )
+		Break
+	Else 
+		_oJsonRet := JsonObject():new()
+		For _nPos := 1 To Len(_aRetJson)
+			_oJsonRet[_aRetJson[_nPos,1]] :=  _aRetJson[_nPos,2]
+		Next
+	EndIf
+	::SetResponse( _oJsonRet:ToJson() )
 End Sequence
 FreeObj(_oJson)
 FreeObj(_oJsonRet)
