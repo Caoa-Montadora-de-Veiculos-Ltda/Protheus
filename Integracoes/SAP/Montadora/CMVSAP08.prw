@@ -302,7 +302,9 @@ user function CMVSAP08( aParam )
 				fCloseFun(cAliasQry)
 				return
 			EndIf
-			
+			if Select(cAliasCT2) > 0
+				(cAliasCT2)->(DbCloseArea())
+			endif
 			//Realizar Query na CT2
 			cAliasCT2 := xQryCt2((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XCHAVE)
 			
@@ -592,13 +594,17 @@ user function CMVSAP08( aParam )
 						(cAliasCT2)->(dbSkip())
 					EndDo
 					
+					If Select(cAliasCT2) > 0
+						(cAliasCT2)->(DbCloseArea())
+					EndIf
+
 					If !lContCt2
 						(cAliasQry)->(dbSkip())
 						Loop
 					EndIf
 					//--------------------------------------------------------Fim Campos
 				Else
-					Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistencia.",1,0)	
+					//Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistencia.",1,0)	
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","[CMVSAP08] - Envio movimento SAP, Movimento contabilizado com inconsistência."," ")
 					(cAliasQry)->(dbSkip())
 					Loop

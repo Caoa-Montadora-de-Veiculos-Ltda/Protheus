@@ -202,6 +202,187 @@ User Function CMVSAP13(aParam as array)
 			EndIf
 		Else
 			If (cAliasQry)->Z7_XSEQUEN <> '001' .and. !U_ZF13GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,,.F.,(cAliasQry)->Z7_DOCORI,(cAliasQry)->Z7_SERORI,(cAliasQry)->Z7_TIPONF,(cAliasQry)->Z7_CLIFOR,(cAliasQry)->Z7_LOJA,(cAliasQry)->SZ7_RECNO)
+			(cAliasQry)->(dbSkip())
+			LOOP
+		Endif	
+	Endif
+	
+	cTimeIni 	:= time()
+	xPostRet	:= httpQuote( cUrl /*<cUrl>*/, "GET" /*<cMethod>*/, /*[cGETParms]*/, /*[cPOSTParms]*/, nTimeOut /*[nTimeOut]*/, aHeadOut /*[aHeadStr]*/, @cHeadRet /*[@cHeaderRet]*/ )
+	
+	nStatuHttp	:= 0
+	nStatuHttp	:= httpGetStatus(@cHttpError)
+	
+	cTimeFin	:= time()
+	cTimeProc	:= elapTime( cTimeIni, cTimeFin )
+	
+	conout(" [SAP] [CMVSAP13] * * * * * Status da integracao * * * * *"									)
+	conout(" [SAP] [CMVSAP13] Inicio.......................: " + cTimeIni + " - " + dToC( dDataBase ) 	)
+	conout(" [SAP] [CMVSAP13] Fim..........................: " + cTimeFin + " - " + dToC( dDataBase ) 	)
+	conout(" [SAP] [CMVSAP13] Tempo de Processamento.......: " + cTimeProc 								)
+	conout(" [SAP] [CMVSAP13] URL..........................: " + cUrl									)
+	conout(" [SAP] [CMVSAP13] HTTP Method..................: " + "GET" 									)
+	conout(" [SAP] [CMVSAP13] Status Http (200 a 299 ok)...: " + allTrim( str( nStatuHttp ) ) 			)
+	conout(" [SAP] [CMVSAP13] Retorno......................: " + allTrim( xPostRet ) 					)
+	conout(" [SAP] [CMVSAP13] * * * * * * * * * * * * * * * * * * * * "									)
+	
+	if nStatuHttp >= 200 .and. nStatuHttp <= 299
+		memoWrite( "\" + funName() + ".wsdl", xPostRet )
+		
+		// Cria o objeto da classe TWsdlManager
+		oWsdl := TWsdlManager():New()
+		oWsdl:bNoCheckPeerCert  := .T.
+		oWsdl:lEnableOptAttr	:= .T.	// Habilita no comando SOAP de envio os atributos opcionais.
+		oWsdl:lCheckInput		:= .F.	// Define se vai verificar as ocorrências dos parâmetros de entrada da mensagem SOAP que será enviada, quando essa não for uma mensagem personalizada.
+		oWsdl:lUseNSPrefix		:= .T.	// Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
+		oWsdl:nTimeout          := 180	
+		
+		oWsdl:SetAuthentication( cUser, cPass )
+		lOk := oWsdl:GetAuthentication( cUser, cPass )
+		if !lOk
+			MsgStop( oWsdl:cError , "SetAuthentication ERROR" )
+			If Select(cAliasQry) > 0
+				(cAliasQry)->(dbCloseArea())
+			EndIf
+			Return
+		endif
+		
+		// Faz o parse de uma URL
+		xRet := oWsdl:ParseFile( "\" + funName() + ".wsdl" )
+		If !xRet
+			conout( "Erro: " + oWsdl:cError )
+			If Select(cAliasQry) > 0
+				(cAliasQry)->(dbCloseArea())
+			EndIf
+			Return
+		EndIf
+		
+		aOps := oWsdl:ListOperations()
+		If Len( aOps ) == 0
+			conout( "Erro: " + oWsdl:cError )
+			If Select(cAliasQry) > 0
+				(cAliasQry)->(dbCloseArea())
+			EndIf
+			Return
+		EndIf
+		
+		// Define a operação
+		xRet := oWsdl:SetOperation( aOps[1][1]) // "CriaDocumento"
+		If !xRet
+			conout( "Erro: " + oWsdl:cError )
+			If Select(cAliasQry) > 0
+				(cAliasQry)->(dbCloseArea())
+			EndIf
+			Return
+		EndIf
+
+		cUltimoCT2	:= ""
+		cZ7Filial	:= (cAliasQry)->Z7_FILIAL
+		cZ7Tabela	:= (cAliasQry)->Z7_XTABELA
+		cZ7Chave	:= (cAliasQry)->Z7_XCHAVE
+		cZ7Sequen	:= (cAliasQry)->Z7_XSEQUEN
+		
+		If (cAliasQry)->Z7_XOPESAP <> 2
+			
+			cIDLote		:= (cAliasQry)->Z7_XLOTE
+			cFilAtu		:= SE2->E2_FILIAL
+			cCT2Atu		:= SE2->(E2_NUM+E2_PREFIXO+E2_FORNECE+E2_LOJA+E2_TIPO)
+			
+			aAux		:= {}
+			aDocHeader	:= {} // tag DocumentHeader
+			aAccountGL	:= {} // tag AccountGL
+			aAccPayabl	:= {} // tag AccountPayable
+			aAccountWT	:= {} // tag AccountWT -> Sera preenchido apenas em casos de retencao
+			aAccountEstGL := {}
+			
+			cDocSAP := U_ZF07GENSAP(SE2->E2_NUM)
+
+			aadd( aAux , { "empresa"					, left( allTrim( SE2->E2_FILIAL ) , 4 ) }  )				// tag empresa
+			aadd( aAux , { "divisao"					, cDivisao } )											// tag divisao
+			aadd( aAux , { "filial"						, right( allTrim( SE2->E2_FILIAL ) , 4 ) } )				// tag filial
+			aadd( aAux , { "dataDocumento"				, left( fwTimeStamp( 5 , SE2->E2_EMISSAO ) , 10 ) } )	// tag dataDocumento
+			aadd( aAux , { "tipoDocumento"				, SED->ED_XTIPO } )														// tag TipoDocumento
+			aadd( aAux , { "dataLancamentoDocumento"	, left( fwTimeStamp( 5 , SE2->E2_EMIS1 ) , 10 ) } )		// tag dataLancamentoDocumento
+			//aadd( aAux , { "numeroDocumentoReferencia"	, Alltrim(SE2->E2_NUM)+IIf(!Empty(SE2->E2_PREFIXO),"/"+Alltrim(SE2->E2_PREFIXO),"") } )							// tag numeroDocumentoReferencia
+			aadd( aAux , { "numeroDocumentoReferencia"	, Alltrim(cDocSAP)+IIf(!Empty(SE2->E2_PREFIXO),"/"+Alltrim(SE2->E2_PREFIXO),"") } )							// tag numeroDocumentoReferencia
+			aadd( aAux , { "chaveCabecalho1"			, " "/*(cAliasQry)->D1_CHASSI*/ } )											// tag chaveCabecalho1
+			aadd( aAux , { "chaveCabecalho2"			, " " } )																// tag chaveCabecalho2
+			aadd( aAux , { "textoCabecalhoDocumento"	, " " } )																// tag textoCabecalhoDocumento
+			aadd( aAux , { "motivoOperacao"				, "1" } )																// tag motivoOperacao
+			
+			if SE2->E2_MOEDA <> 1
+				aadd( aAux , { "dataconversao" , left( fwTimeStamp( 5 , SE2->E2_EMIS1 ) , 10 ) } )				// tag dataconversao
+			endif
+			
+			aadd( aDocHeader , aAux )
+			
+			nNum := 0
+			nNumEst := 0
+
+			cQ := " SELECT MAX(CT2_SEQUEN) CT2_SEQUEN "
+			cQ += " FROM " + RetSqlName("CT2") + " CT2 " + CRLF
+			cQ += " INNER JOIN " + RetSqlName("CV3") + " CV3 " + CRLF
+			cQ += " ON TRIM(CV3.CV3_RECDES) = TRIM(CT2.R_E_C_N_O_) "
+			cQ += " AND CV3.D_E_L_E_T_ <> '*' "
+			cQ += " AND CT2.D_E_L_E_T_ <> '*' " + CRLF
+			cQ += " WHERE " + CRLF
+			cQ += " CV3.CV3_RECORI = '"+ALLTRIM(STR(SE2->(Recno())))+"' "
+			cQ += " AND CV3.CV3_TABORI = 'SE2' "
+			cQ += " AND CT2.CT2_TPSALD = '1' "
+			//cQ += " AND CT2_LP IN ('510','513') " 
+			cQ += " AND CT2_LP IN ('510','511') "
+			
+			tcQuery cQ new Alias (cAliasQry1)
+			
+			If !(cAliasQry1)->(EOF()) .and. !Empty((cAliasQry1)->CT2_SEQUEN)
+				cSeq := (cAliasQry1)->CT2_SEQUEN
+			Endif
+			
+			(cAliasQry1)->(dbCloseArea())
+			
+			cQ := " SELECT DISTINCT " + CRLF
+			cQ += " CT2.CT2_LINHA				, " + CRLF
+			cQ += " CT2.CT2_DC					, " + CRLF
+			cQ += " CT2.CT2_DEBITO				, " + CRLF
+			cQ += " CT2.CT2_CREDIT				, " + CRLF
+			cQ += " CT2.CT2_HIST 				, " + CRLF
+			cQ += " CT2.CT2_CLVLDB				, " + CRLF
+			cQ += " CT2.CT2_CLVLCR				, " + CRLF
+			cQ += " CT2.CT2_VALOR				, " + CRLF
+			cQ += " CT2.CT2_HIST 				, " + CRLF
+			cQ += " CT2.CT2_CCC  				, " + CRLF
+			cQ += " CT2.CT2_CCD  				, " + CRLF
+			cQ += " CT2.CT2_ORIGEM				, " + CRLF
+			cQ += " CT2.CT2_AT01DB				, " + CRLF
+			cQ += " CT2.CT2_AT01CR				  " + CRLF
+			cQ += " FROM " + RetSqlName("CT2") + " CT2 " + CRLF
+			cQ += " INNER JOIN " + RetSqlName("CV3") + " CV3 " + CRLF
+			cQ += " ON TRIM(CV3.CV3_RECDES) = TRIM(CT2.R_E_C_N_O_) "
+			cQ += " AND CV3.D_E_L_E_T_ <> '*' "
+			cQ += " AND CT2.D_E_L_E_T_ <> '*' " + CRLF
+			cQ += " WHERE " + CRLF
+			cQ += " CV3.CV3_RECORI = '"+ALLTRIM(STR(SE2->(Recno())))+"' "
+			cQ += " AND CV3.CV3_TABORI = 'SE2' "
+			cQ += " AND CT2.CT2_TPSALD = '1' "
+			//cQ += " AND CT2_LP IN ('510','513') "
+			cQ += " AND CT2_LP IN ('510','511') "
+			cQ += " AND CT2_SEQUEN = '"+cSeq+"' "
+			cQ += " ORDER BY CT2_LINHA " 
+			
+			memoWrite( "C:\TEMP\CMVSAP13.TXT",cQ )
+			
+			tcQuery cQ new Alias (cAliasQry1)
+			
+			// se nao achar contabilizacao, nao prossegue
+			If (cAliasQry1)->(Eof())
+				(cAliasQry1)->(dbCloseArea())
+				//U_ZF12GENSAP(	cZ7Filial		,;	// Filial
+				//			cZ7Tabela		,;	// Tabela
+				//			cZ7Chave		,;	// Chave
+				//			cZ7Sequen		,;	// Sequencia
+				//			"E"				,;	// Status
+				//			"Não encontrado contabilização com saldo tipo 1 ( Real ), para este documento."+CRLF	,;	// Retorno
+				//			""		)	// XML Envio
 				(cAliasQry)->(dbSkip())
 				LOOP
 			EndIf
@@ -615,6 +796,14 @@ User Function CMVSAP13(aParam as array)
 				//****************************************
 				// Fim aAccPayabl
 				//****************************************
+				xRet := oWsdl:SetComplexOccurs( aComplex[1], nOccurs )
+				If xRet == .F.
+					conout( "Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
+					If Select(cAliasQry) > 0
+						(cAliasQry)->(dbCloseArea())
+					EndIf
+					Return
+				EndIf
 				
 				aComplex := oWsdl:NextComplex()
 				while ValType( aComplex ) == "A"
