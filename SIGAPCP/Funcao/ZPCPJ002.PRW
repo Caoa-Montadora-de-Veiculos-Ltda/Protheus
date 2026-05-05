@@ -1,8 +1,15 @@
+#Include "TOTVS.ch"
 #INCLUDE "PROTHEUS.CH"
 #INCLUDE 'XMLXFUN.CH'
 #INCLUDE "FWADAPTEREAI.CH"
 #INCLUDE "TBICONN.CH"
 #DEFINE _CEOL CHR(13)+CHR(10)  //final de linha
+
+#DEFINE WMSA33211 "WMSA33211"
+#DEFINE WMSA33216 "WMSA33216"
+#DEFINE WMSA33225 "WMSA33225"
+
+
 
 //#DEFINE CRLF chr(13) + chr(10)  //final de linha
 
@@ -90,13 +97,13 @@ Local nCont			:= 0									As Numeric
 Local _cHoraIni		:= SuperGetMV( "CMV_PCP101"  ,,'06:00')	As Character
 Local _cHoraFim		:= SuperGetMV( "CMV_PCP102"  ,,'23:50')	As Character
 Local _cHoraProc	:= ""  									As Character		//parametro para habilitar/desabilitar funcionalidade ZPCPF010
-Local _lPagEmp    	:= SuperGetMV( "CMV_PCP104"  ,,.F.)  	As Logical 			//Habilitar/desabilitar a funcionalidade de pagamento de emprestimo Backflush
+//Local _lPagEmp    	:= SuperGetMV( "CMV_PCP104"  ,,.F.)  	As Logical 			//Habilitar/desabilitar a funcionalidade de pagamento de emprestimo Backflush
 Local _lManual		:= .F.									As Logical
 Local aRet 			:= {}									As Array
 Local aParamBox 	:= {}									As Array
 Local _lZera 		:= .T.									As Logical
 Local _cServWMS     := '205'								As Character
-Local lEmpVeri 		:= .F.
+//Local lEmpVeri 		:= .F.
 
 Default _cFase := ""
 	DbSelectArea("SZI")
@@ -122,19 +129,14 @@ Default _cFase := ""
 	
 	if fVerEtapa("0000000" ,.T.)
 		if _lJob
-			zWmsMonitor( _cServWMS )
-		else
-			If MsgYesNo( "Deseja Verificar se existe Emprestimos Pendente?" )
-				lEmpVeri := .T.
-				Processa({||zWmsMonitor( _cServWMS )}, "Verificando Emprestimo pendente...", "Aguarde ...." ) 
-			EndIf
+			U_zWmsMonitor( _cServWMS )
 		EndIf
 		fVerEtapa("0000000" ,.F.)
 	Else
 		MsgInfo( "Outro Processo esta Verificando a existencia de Emprestimos pendente...","Aguarde...")
 		Return(.F.)
 	EndIf
-	
+	/*
 	If _lPagEmp
 		If _lJob
 			If lProcVei == .F.
@@ -146,7 +148,7 @@ Default _cFase := ""
 			EndIf
 		EndIf
 	EndIf
-	 	
+	*/ 	
 	If _lRet 
 		If !_lJob
 			If MsgYesNo( "Deseja Processar uma OP especifica ? ")
@@ -164,7 +166,9 @@ Default _cFase := ""
 						MsgInfo( "Essa Op nao existe para Apontamento","ATENCAO")
 						Return(.F.)
 					EndIf                                                                                                                             
-
+				Else
+					MsgInfo( "Cancelado pelo Usuario" , "ATENCAO")
+					Return(.F.)
 				EndIf
 			Else
 				If MsgYesNo( "Processar o Backflush completo? " + CRLF + CRLF + " - (Sim) Processamento completo" + CRLF +" - (Nao) Processamento somente veiculos  " )
@@ -303,8 +307,10 @@ Default _cFase := ""
 									If _lRet
 																					
 										If _lRet
-
-											_lRet := zProcEmpr(_aBackFlush[01][03],_nQtdApont, _aBackFlush[01][04],_cFase )
+											
+											IF (_cAliasSZE)->ZE_FEMPRE == '1'
+												_lRet := zProcEmpr(_aBackFlush[01][03],_nQtdApont, _aBackFlush[01][04],_cFase )
+											EndIf
 
 											If _lRet
 					
@@ -362,11 +368,8 @@ Default _cFase := ""
 	EndIf
 
 	if _lJob
-		zWmsMonitor( _cServWMS )
-	else
-		if lEmpVeri 
-			Processa({||zWmsMonitor( _cServWMS )}, "Finalizando Processo...", "Aguarde ...." ) 
-		endIf
+	//	U_zWmsMonitor( _cServWMS )
+	//	U_zOpEstono()
 	EndIf
 
 Return(_lRet)
@@ -566,9 +569,11 @@ Private lAutoErrNoFile 	:= .T.  						As Logical	//Variavel de Controle do GetAu
 
 			DbSelectArea("SD3")
 
-			_cDocSD3 	:= NextNumero("SD3",2,"D3_DOC",.T.)
+			_cDocSD3  := GetSxeNum("SD3","D3_DOC")
+			//_cDocSD3 := u_GetNUmSD3("SD3",2,"D3_DOC",.T., "c00000000")
+			//_cDocSD3    := U_CaoaNextNumero("SD3",2,"D3_DOC",.T., "c00000000")
 			_cOp		:= (_cAlias)->OP 		
-
+			_atotitem   := {}
 			_aCab	:= {}
 			_aCab 	:= {	{ "D3_DOC" 		, _cDocSD3		, NIL},;
         					{ "D3_TM" 		, __cTm			, NIL},;
@@ -613,7 +618,7 @@ Private lAutoErrNoFile 	:= .T.  						As Logical	//Variavel de Controle do GetAu
 			
 			EndDo
 			
-			cMsgLock := "Validando Locks na SB2"
+			cMsgLock := "Validando Locks na SB2 "
 			
 			if  .T.//!ZGENLOCK(cMsgLock ,"SB2" ,_aRecSB2)
 				//Realiza a requisicao do material perdido ou utilizado a mais que a estrutura para a Ordem de Producao
@@ -622,13 +627,13 @@ Private lAutoErrNoFile 	:= .T.  						As Logical	//Variavel de Controle do GetAu
 				Else
 					MsAguarde({|| MSExecAuto({|x,y,z| mata241(x,y,z)},_aCab,_atotitem,3) },"Incluindo...") //Inclusao
 				EndIf
-			
 
 				If lMsErroAuto
+					_cTexto := ""
 					_aError := GetAutoGRLog()
 					For _nPos := 1 To Len(_aError)
 						If !Empty((AllTrim(_aError[_nPos])))  	
-							_cTexto	+= 	Upper(AllTrim(_aError[_nPos])) + CRLF
+							_cTexto	:= 	Upper(AllTrim(_aError[_nPos])) + CRLF
 							Aadd(_aMensErro,_cTexto)
 						EndIf		
 					Next _nPos		
@@ -795,40 +800,10 @@ Static Function	zGrvSZI(_cOp, _cDocSD3, _cProdPai,_lCtrlWMS)
 Local _lRet 	:= .T.							As Logical
 Local _cAlias	:= GetNextAlias()				As Character
 Local _nErro    := 0							As Numeric
+Local _aRecSZI  := {}
+Local nX 		:= 1
 
 Begin Sequence
-
-	If _lCtrlWMS
-		_lRet  := zUpdDCF(_cDocSD3, "205", .T.) 
-		//_nErro := zFinOSWms( _cDocSD3, "205" )
-		_lRet := (_nErro := zFinOSWms( _cDocSD3, "205" )) == 0
-	EndIf
-
-	If !_lRet .Or. _nErro > 0
-		Break 
-	Endif 
-
-	/*
-	//Verificar se ira validar quantidade ja existente 
-	//no caso de validar avaliar se ira incluir novos registros, caso sim tera que apagr todos os registros existentes na tabela que possuam quantidade paga 
-
-	If Select( (_cAlias) ) > 0
-		(_cAlias)->(DbCloseArea())
-	EndIf
-	BeginSql Alias _cAlias //Define o nome do alias temporñrio 
-		SELECT SZI.R_E_C_N_O_ AS RECSZI 
-		FROM SZI 
-		WHERE 	SZI.%notDel%
-			AND SZI.ZI_FILIAL 	= %xFilial:SZI%
-			AND SZI.ZI_CODPRD 	= %Exp:(_cAlias)->D3_COD% 
-			AND SZI.ZI_LOCAL 	= %Exp:(_cAlias)->D3_LOCAL 
-			AND SZI.ZI_QTDPGEM	<> 0
-	EndSql
-	If (_cAlias)->(!Eof())
-		_lRet := .F. 
-		//Break 
-	Endif 	
-	*/
 
 	If Select( (_cAlias) ) > 0
 		(_cAlias)->(DbCloseArea())
@@ -844,72 +819,62 @@ Begin Sequence
 			AND SD3.D3_TM		= %Exp:AllTrim(__cTm)%
 		    ORDER BY SD3.D3_DOC, SD3.D3_COD 
 	EndSql
+	
 	If (_cAlias)->(Eof())
-		Aadd(_aMensErro, "Nóo localizado Movimentacao com numero de documento "+_cDocSD3)
+		Aadd(_aMensErro, "Nao localizado Movimentacao com numero de documento "+_cDocSD3)
 		_lRet := .F.
 		Break
-	Endif 
+	Endif
+
 	(_cAlias)->(DbGotop())
-	While (_cAlias)->(!Eof())
-		SD3->(DbGoto((_cAlias)->NREGSD3))
-		//GAP490  Novos campos
-		//Gerar os registros individualmente
-		SZI->(RecLock('SZI', .T. ))
-			SZI->ZI_FILIAL 		:= FwXFilial("SZI")
-			SZI->ZI_CODPRD 		:= SD3->D3_COD //_cProdPai
-			SZI->ZI_LOCAL  		:= SD3->D3_LOCAL
-			SZI->ZI_QTDEMPR		:= SD3->D3_QUANT
-			SZI->ZI_DOCEMPR 	:= _cDocSD3 
-			SZI->ZI_OPEMPR		:= _cOp//SD3->D3_OP  
-			SZI->ZI_DATEMP		:= SD3->D3_EMISSAO 
-			SZI->ZI_HOREMP		:= SubsTr(Time(),1,5)
-			SZI->ZI_STATUS		:= "1"				//Ç1=Nóo Pago;2= Pago Parcial;3=Pago Total			
-			SZI->ZI_SEQD3E		:= SD3->D3_NUMSEQ 
-		SZI->(MsUnlock())
-	/*GAP490  Revitaliza÷óo Pagamento Emprestimo Backflush
-	/* //GAP490 modificado formato select 
-		_cQry := ""
-		_cQry += " SELECT D3_COD, D3_LOCAL, D3_QUANT  FROM " + RetSQLName('SD3') + " SD3  " + CRLF
-		_cQry += " WHERE SD3.D3_FILIAL = '" + FWxFilial('SD3') + "' " + CRLF
-		_cQry += " AND SD3.D3_DOC = '" + _cDocSD3 + "' " + CRLF
-		_cQry += " AND SD3.D3_EMISSAO = '" + DToS(dDataBase) + "' " + CRLF
-		_cQry += " AND SD3.D3_TM = '" + __cTm + "' " + CRLF
-		_cQry += " AND SD3.D_E_L_E_T_ = ' ' " + CRLF
-		_cQry += " ORDER BY SD3.D3_DOC, SD3.D3_COD " + CRLF
-		DbUseArea( .T., "TOPCONN", TcGenQry(,,_cQry), _cAlias, .T., .T. )
-		DbSelectArea((_cAlias))
-		If Select( (_cAlsSZI) ) > 0
-			(_cAlsSZI)->(DbCloseArea())
-		EndIf
-		_cQrySZI := ""
-		_cQrySZI += " SELECT SZI.R_E_C_N_O_ AS RECSZI FROM " + RetSQLName('SZI') + " SZI  		" + CRLF
-		_cQrySZI += " WHERE SZI.ZI_FILIAL = '" + FWxFilial('SZI') + "' 							" + CRLF
-		_cQrySZI += " AND SZI.ZI_CODPRD = '" + (_cAlias)->D3_COD + "' 							" + CRLF
-		_cQrySZI += " AND SZI.ZI_LOCAL = '" + (_cAlias)->D3_LOCAL + "' 							" + CRLF
-		_cQrySZI += " AND SZI.D_E_L_E_T_ = ' ' 													" + CRLF
-		DbUseArea( .T., "TOPCONN", TcGenQry(,,_cQrySZI), _cAlsSZI, .T., .T. )
-		DbSelectArea((_cAlsSZI))
-		(_cAlsSZI)->(DbGotop())
-		If (_cAlsSZI)->(!EOF())
-					
-			SZI->( DbGoTo( (_cAlsSZI)->RECSZI ) )
-			SZI->(RecLock('SZI', .F. ))
-				SZI->ZI_QTDEMPR	:= ( SZI->ZI_QTDEMPR + (_cAlias)->D3_QUANT )
-			SZI->(MsUnlock())
-		Else
-			
+	//Begin Transaction
+		
+		While (_cAlias)->(!Eof())
+			SD3->(DbGoto((_cAlias)->NREGSD3))
+			//GAP490  Novos campos
+			//Gerar os registros individualmente
 			SZI->(RecLock('SZI', .T. ))
-				SZI->ZI_FILIAL 		:= 	XFilial("SZI")
-				SZI->ZI_CODPRD 		:= (_cAlias)->D3_COD
-				SZI->ZI_LOCAL  		:= (_cAlias)->D3_LOCAL
-				SZI->ZI_QTDEMPR		:= (_cAlias)->D3_QUANT
+				SZI->ZI_FILIAL 		:= FwXFilial("SZI")
+				SZI->ZI_CODPRD 		:= SD3->D3_COD //_cProdPai
+				SZI->ZI_LOCAL  		:= SD3->D3_LOCAL
+				SZI->ZI_QTDEMPR		:= SD3->D3_QUANT
+				SZI->ZI_DOCEMPR 	:= _cDocSD3 
+				SZI->ZI_OPEMPR		:= _cOp//SD3->D3_OP  
+				SZI->ZI_DATEMP		:= SD3->D3_EMISSAO 
+				SZI->ZI_HOREMP		:= SubsTr(Time(),1,5)
+				SZI->ZI_STATUS		:= "-"				// 1=Nao Pago;2= Pago Parcial;3=Pago Total; '-'=Processando
+				SZI->ZI_SEQD3E		:= SD3->D3_NUMSEQ 
 			SZI->(MsUnlock())
+			aadd(_aRecSZI,SZI->(Recno()))
+			(_cAlias)->(DbSkip())
+		EndDo
+		
+		If _lCtrlWMS
+			_lRet  := zUpdDCF(_cDocSD3, "205", .T.) 
+			//_nErro := zFinOSWms( _cDocSD3, "205" )
+			_lRet := (_nErro := zFinOSWms( _cDocSD3, "205" )) == 0
 		EndIf
-		*/
-		(_cAlias)->(DbSkip())
-	EndDo
+
+		If !_lRet .Or. _nErro > 0
+		//	DisarmTransaction()
+			Break 
+		Endif 
+
+		For nX := 1 to len(_aRecSZI)
+
+			SZI->(DbGoto(_aRecSZI[nX]))
+	
+			SZI->(RecLock('SZI', .F. ))
+				SZI->ZI_STATUS	:= "1"				// 1=Nao Pago;2= Pago Parcial;3=Pago Total; '-'=Processando
+			SZI->(MsUnlock())
+
+		Next nX
+	//End Transaction
+
 	(_cAlias)->(DbCloseArea())
+
 End Sequence
+
 Return _lRet
 
 /*/{Protheus.doc} zUpdDCF
@@ -1157,9 +1122,9 @@ Verifica se tem saldo para pagamento de emprestimo backflush
 @ Obs		
 /*/
 
-Static Function zPagEmpres()
+Static Function zPagEmpres(_cProd1,_cProd2)
 Local _lRet 		:= .T.						As Logical
-Local _cAlias   	:= GetNextAlias()			As Character 
+Local _cAliasZI   	:= GetNextAlias()			As Character 
 Local _cQry			:= ""						As Character 
 Local _cServWMS		:= "207"					As Character 
 Local _cDocSD3		:= " "						As Character 
@@ -1168,12 +1133,21 @@ Local _aItem 		:= {}						As Array
 Local _atotitem		:= {}						As Array
 Local _lCtrlWMS 	:= .F.						As Logical
 Local _nQtdPgto		:= 0						As Numeric
+Local _nTotItem     := 0
 Local nTotReg 		:= 0						As Numeric
 Local nCont			:= 0						As Numeric	
-		
+Local cProduto      := ""		
+Local nQtdPag    := 0 
 Private __cTm       := "556"					As Character 
+Default _cProd1 := Space(TamSx3("B1_COD")[1] ) 
+Default _cProd2 := Replicate( "Z" , TamSx3("B1_COD")[1] ) 
 
 	SB1->( DbSetOrder(1) )
+	
+	IF Select(_cAliasZI ) > 0
+		DbSelectArea(_cAliasZI)
+		(_cAliasZI)->(DbCloseArea())
+	EndIf
 
 	_cQry +=  CRLF + " SELECT   ZI_FILIAL, 
 	_cQry +=  CRLF + "			ZI_CODPRD, "
@@ -1187,7 +1161,8 @@ Private __cTm       := "556"					As Character
 	_cQry +=  CRLF + "			SALDO_SB2, "
 	_cQry +=  CRLF + "			NVL( D14_PAGBF  , 0 ) AS D14_PAGBF , "
 	_cQry +=  CRLF + "			NVL( D14_QTDEST , 0 ) AS D14_QTDEST , "
-	_cQry +=  CRLF + "			NVL( B8_SALDO   , 0 ) AS B8_SALDO "
+	_cQry +=  CRLF + "			NVL( B8_SALDO   , 0 ) AS B8_SALDO, "
+	_cQry +=  CRLF + "			RECSZI "
     _cQry +=  CRLF + "    FROM ( SELECT SZI.ZI_FILIAL, "
 	_cQry +=  CRLF + "					SZI.ZI_CODPRD, "
 	_cQry +=  CRLF + "					SZI.ZI_LOCAL,  "
@@ -1199,12 +1174,10 @@ Private __cTm       := "556"					As Character
 	_cQry +=  CRLF + "						ELSE '2' "
 	_cQry +=  CRLF + "					END	AS WMS, "
 	_cQry +=  CRLF + "					SZI.ZI_QTDEMPR, "
-	//DAC 30/11/2025 GAP490  Revitaliza÷óo Pagamento Emprestimo Backflush
-	//_cQry +=  CRLF + "					ZI_QTDPGEM,   "
-    //_cQry +=  CRLF + " 		         	( ZI_QTDEMPR - ZI_QTDPGEM ) AS SALDO_PAGAR, "
 	_cQry +=  CRLF + "					SUM( SZI.ZI_QTDPGEM )                  OVER (PARTITION BY SZI.ZI_CODPRD ORDER BY SZI.ZI_CODPRD) AS ZI_QTDPGEM,   "
     _cQry +=  CRLF + " 		         	SUM( SZI.ZI_QTDEMPR - SZI.ZI_QTDPGEM ) OVER (PARTITION BY SZI.ZI_CODPRD ORDER BY SZI.ZI_CODPRD) AS SALDO_PAGAR, "
-	_cQry +=  CRLF + "					( SB2.B2_QATU - SB2.B2_RESERVA - SB2.B2_QACLASS ) AS SALDO_SB2  "
+	_cQry +=  CRLF + "					( SB2.B2_QATU - SB2.B2_RESERVA - SB2.B2_QACLASS ) AS SALDO_SB2,  "
+	_cQry +=  CRLF + "					SZI.R_E_C_N_O_ as RECSZI "
     _cQry +=  CRLF + "            FROM " + RetSQLName('SZI') + " SZI     "
 
     _cQry +=  CRLF + "           INNER JOIN " + RetSQLName('SB1') + " SB1         
@@ -1221,12 +1194,10 @@ Private __cTm       := "556"					As Character
     _cQry +=  CRLF + "           INNER JOIN " + RetSQLName('SB5') + " SB5         
     _cQry +=  CRLF + "              ON SB5.B5_FILIAL  = '" + FWxFilial('SB5') + "' "
     _cQry +=  CRLF + "             AND SB5.B5_COD     = SB1.B1_COD     
-    //_cQry +=  CRLF + "             AND SB5.B5_CTRWMS  = '1'      
     _cQry +=  CRLF + "             AND SB5.D_E_L_E_T_ = ' '         
 
     _cQry +=  CRLF + "           WHERE SZI.D_E_L_E_T_ = ' '      
- 	//_cQry +=  CRLF + "	           AND SZI.ZI_CODPRD IN ('B01201C1001','B01450C1000')"
-    _cQry +=  CRLF + "             AND ( SZI.ZI_QTDEMPR - SZI.ZI_QTDPGEM ) > 0  and SZI.ZI_OPEMPR <> ' ' "
+    _cQry +=  CRLF + "             AND ( SZI.ZI_QTDEMPR - SZI.ZI_QTDPGEM ) > 0  " //and SZI.ZI_OPEMPR <> ' ' "
     _cQry +=  CRLF + "        ) TRB  
 
     _cQry +=  CRLF + "        OUTER APPLY ( SELECT D14_PRODUT, D14_LOCAL,  SUM(D14_PAGBF) D14_PAGBF, SUM(D14_QTDEST) D14_QTDEST, SUM(B8_SALDO) B8_SALDO   
@@ -1251,66 +1222,76 @@ Private __cTm       := "556"					As Character
     _cQry +=  CRLF + "                       GROUP BY D14_PRODUT, D14_LOCAL  
     _cQry +=  CRLF + "                    ) TR2  
 	_cQry +=  CRLF + "  WHERE (SALDO_SB2 <> 0 OR D14_PAGBF <> 0 OR D14_QTDEST <> 0 OR B8_SALDO <> 0)
- 	//_cQry +=  CRLF + "   and ZI_CODPRD = 'J425110213'  "
-    _cQry +=  CRLF + "  ORDER BY B1_RASTRO DESC, ZI_CODPRD "
+ 	_cQry +=  CRLF + "   	AND ZI_CODPRD BETWEEN '"+ _cProd1 + "' AND '" + _cProd2 + "'  "
+    _cQry +=  CRLF + "  ORDER BY B1_RASTRO DESC, ZI_CODPRD , RECSZI"
 
-	DbUseArea( .T., "TOPCONN", TcGenQry(,,_cQry), _cAlias, .T., .T. )
-
-	DbSelectArea((_cAlias))	
-	nTotReg := Contar(_cAlias,"!Eof()")
+	memowrite('C:\temp\pcp2.sql', _cQry)
+	DbUseArea( .T., "TOPCONN", TcGenQry(,,_cQry), _cAliasZI, .T., .T. )
+	DbSelectArea((_cAliasZI))	
+	nTotReg := Contar(_cAliasZI,"!Eof()")
 
 	If !_lJob
 		ProcRegua( nTotReg )
 	EndIf
 
-	(_cAlias)->(DbGotop())
-	If (_cAlias)->(EOF())
+	(_cAliasZI)->(DbGotop())
+	If (_cAliasZI)->(EOF())
 		If !_lJob
 			MsgAlert( 'Nao ha dados retornados pela query principal', 'Erro no processamento BackFlush')
 		EndIf
 	Else
 		
 		DbSelectArea("SD3")
-
-		While (_cAlias)->(!EOF())
+		cProduto  := ""
+		
+		While (_cAliasZI)->(!EOF())
+			
+			if cProduto <> (_cAliasZI)->ZI_CODPRD
+				cProduto  := (_cAliasZI)->ZI_CODPRD
+				_nTotItem := 0
+			EndIf
+			
 			_aErroPagto:= {}
+			_aItem     := {}
 			lOk        := .T.
 
-			If (_cAlias)->B1_RASTRO <> "L"
-				If (_cAlias)->WMS == "1"
-					_nQtdPgto := MIN((_cAlias)->SALDO_SB2,(_cAlias)->D14_PAGBF)
-					_nQtdPgto := MIN(_nQtdPgto,(_cAlias)->SALDO_PAGAR)
+			If (_cAliasZI)->B1_RASTRO <> "L"
+				If (_cAliasZI)->WMS == "1"
+					_nQtdPgto := MIN((_cAliasZI)->SALDO_SB2-_nTotItem,(_cAliasZI)->D14_PAGBF-_nTotItem)
+					_nQtdPgto := MIN(_nQtdPgto,(_cAliasZI)->ZI_QTDEMPR)
+					_nQtdPgto := MIN(_nQtdPgto,(_cAliasZI)->SALDO_PAGAR-_nTotItem)
 				Else
-					_nQtdPgto := MIN((_cAlias)->SALDO_SB2,(_cAlias)->SALDO_PAGAR)
+					_nQtdPgto := MIN((_cAliasZI)->SALDO_SB2 -_nTotItem,(_cAliasZI)->SALDO_PAGAR-_nTotItem)
+					_nQtdPgto := MIN(_nQtdPgto           ,(_cAliasZI)->ZI_QTDEMPR )
 				Endif
 			Else
-				If (_cAlias)->WMS == "1"
-					_nQtdPgto := MIN((_cAlias)->SALDO_SB2,(_cAlias)->D14_PAGBF)
-					_nQtdPgto := MIN(_nQtdPgto,(_cAlias)->B8_SALDO)
-					_nQtdPgto := MIN(_nQtdPgto,(_cAlias)->SALDO_PAGAR)
+				If (_cAliasZI)->WMS == "1"
+					_nQtdPgto := MIN((_cAliasZI)->SALDO_SB2 -_nTotItem,(_cAliasZI)->D14_PAGBF)
+					_nQtdPgto := MIN(_nQtdPgto,(_cAliasZI)->B8_SALDO)
+					_nQtdPgto := MIN(_nQtdPgto,(_cAliasZI)->SALDO_PAGAR-_nTotItem)
 				Else
-					_nQtdPgto := MIN((_cAlias)->SALDO_SB2,(_cAlias)->B8_SALDO)
-					_nQtdPgto := MIN(_nQtdPgto,(_cAlias)->SALDO_PAGAR)
+					_nQtdPgto := MIN((_cAliasZI)->SALDO_SB2 - _nTotItem,(_cAliasZI)->B8_SALDO)
+					_nQtdPgto := MIN(_nQtdPgto,(_cAliasZI)->SALDO_PAGAR -_nTotItem)
 				Endif
 			EndIf
 
-			//_nQtdPgto := Int(_nQtdPgto)
+			_nQtdPgto := Int(_nQtdPgto)
 			//_nQtdPgto := 200 // Cintia Tirar 
 
-			If _nQtdPgto > (_cAlias)->D14_PAGBF .And. (_cAlias)->WMS == "1"
-				//aadd(_aErroPagto, {'zPagEmpres', 'Prod : '+ AllTrim((_cAlias)->ZI_CODPRD) + ', Quantidade insuficiente para pagamento (CPD01), qtde : '+ cValToChar((_cAlias)->D14_PAGBF) })
+			If _nQtdPgto > (_cAliasZI)->D14_PAGBF .And. (_cAliasZI)->WMS == "1"
+				//aadd(_aErroPagto, {'zPagEmpres', 'Prod : '+ AllTrim((_cAliasZI)->ZI_CODPRD) + ', Quantidade insuficiente para pagamento (CPD01), qtde : '+ cValToChar((_cAlias)->D14_PAGBF) })
 				lOk := .F.
 			EndIf
 
 			If lOk == .T.
 				If _nQtdPgto <= 0	
-					//aadd(_aErroPagto, {'zPagEmpres', 'Prod : '+ AllTrim((_cAlias)->ZI_CODPRD) + ', Quantidade zerada' })
+					//aadd(_aErroPagto, {'zPagEmpres', 'Prod : '+ AllTrim((_cAliasZI)->ZI_CODPRD) + ', Quantidade zerada' })
 				Else
 					_lRet 		:= .T.	
 //					_lCtrlWMS	:= .T.
 					nCont++
 
-					If (_cAlias)->WMS == "1"
+					If (_cAliasZI)->WMS == "1"
 						_cServWMS 	:= "207"
 						_lCtrlWMS	:= .T.
 					Else 
@@ -1320,43 +1301,62 @@ Private __cTm       := "556"					As Character
 
 					// Incrementa a mensagem na regua.
 					If !_lJob
-						IncProc("Proc Produto: "+AllTrim((_cAlias)->ZI_CODPRD)+"- Item " + cValToChar(nCont) + " de " + cValToChar(nTotReg) + "...")
+						IncProc("Proc Produto: "+AllTrim((_cAliasZI)->ZI_CODPRD)+"- Item " + cValToChar(nCont) + " de " + cValToChar(nTotReg) + "...")
 					EndIf
 
-					If SB1->(!MsSeek(XFilial("SB1")+(_cAlias)->ZI_CODPRD ))  //posicionar o SB1
-						aadd(_aErroPagto, {'zPagEmpres', 'Prod : '+ AllTrim((_cAlias)->ZI_CODPRD) + ', Produto nao encontrado na SB1'})
+					If SB1->(!MsSeek(XFilial("SB1")+(_cAliasZI)->ZI_CODPRD ))  //posicionar o SB1
+						aadd(_aErroPagto, {'zPagEmpres', 'Prod : '+ AllTrim((_cAliasZI)->ZI_CODPRD) + ', Produto nao encontrado na SB1'})
 					Else
 
-						If (_cAlias)->B1_RASTRO == "L"
-							zBaixaLote( (_cAlias)->ZI_CODPRD, (_cAlias)->ZI_LOCAL, _nQtdPgto )
+						If (_cAliasZI)->B1_RASTRO == "L"
+							zBaixaLote( (_cAliasZI)->ZI_CODPRD, (_cAliasZI)->ZI_LOCAL, _nQtdPgto )
 						Else
-							_cDocSD3 := GetSxeNum("SD3","D3_DOC")
-							_aCab	 := {}
-							_aCab 	 := {	{ "D3_DOC" 		, _cDocSD3	                , NIL},;
-											{ "D3_TM" 		, __cTm		                , NIL},;
-											{ "D3_EMISSAO" 	, dDataBase	                , NIL}}	
-
-							_atotitem:= {}
-							_aItem	 := {	{ "D3_COD" 		, (_cAlias)->ZI_CODPRD		, NIL},;
-											{ "D3_UM" 		, SB1->B1_UM				, NIL},; 
-											{ "D3_QUANT" 	, Round(_nQtdPgto, 3)		, NIL},;
-											{ "D3_CONTA" 	, SB1->B1_CONTA 			, NIL},;
-											{ "D3_LOCAL" 	, (_cAlias)->ZI_LOCAL 		, NIL},;
-											{ "D3_GRUPO" 	, SB1->B1_GRUPO 			, NIL},;
-											{ "D3_LOTECTL" 	, CriaVar("D3_LOTECTL")		, NIL},;
-											{ "D3_LOCALIZ" 	, CriaVar("D3_LOCALIZ")		, NIL},;
-											{ "D3_SERVIC" 	, _cServWMS					, NIL}}
-							aAdd(_atotitem,_aitem)
-
 							Begin Transaction
+								_cDocSD3 := GetSxeNum("SD3","D3_DOC")
+								//_cDocSD3 := u_GetNUmSD3("SD3",2,"D3_DOC",.T., "c00000000")
+								//U_CaoaNextNumero("SD3",2,"D3_DOC",.T., "c00000000")
+								_aCab	 := {}
+								_aCab 	 := {	{ "D3_DOC" 		, _cDocSD3	                , NIL},;
+												{ "D3_TM" 		, __cTm		                , NIL},;
+												{ "D3_EMISSAO" 	, dDataBase	                , NIL}}	
+
+								_atotitem:= {}
+								_aItem	 := {	{ "D3_COD" 		, (_cAliasZI)->ZI_CODPRD	, NIL},;
+												{ "D3_UM" 		, SB1->B1_UM				, NIL},; 
+												{ "D3_QUANT" 	, Round(_nQtdPgto, 3)		, NIL},;
+												{ "D3_CONTA" 	, SB1->B1_CONTA 			, NIL},;
+												{ "D3_LOCAL" 	, (_cAliasZI)->ZI_LOCAL 	, NIL},;
+												{ "D3_GRUPO" 	, SB1->B1_GRUPO 			, NIL},;
+												{ "D3_LOTECTL" 	, CriaVar("D3_LOTECTL")		, NIL},;
+												{ "D3_LOCALIZ" 	, CriaVar("D3_LOCALIZ")		, NIL},;
+												{ "D3_SERVIC" 	, _cServWMS					, NIL}}
+								aAdd(_atotitem,_aitem)
+
 								If _lRet
+									//if cProduto <> (_cAlias)->ZI_CODPRD
 									_lRet := zGeraMov(_aCab, _atotitem, 3 ) //--Gera requisicao para baixa do emprestimo BackFlush
+										//cProduto  := (_cAlias)->ZI_CODPRD
+									//EndIf
 								EndIf
-
-								If _lRet .And. !( _lRet:= zPagSZI(_cDocSD3, _lCtrlWMS,_nQtdPgto, (_cAlias)->ZI_CODPRD, (_cAlias)->ZI_LOCAL) )
-									SD3->( RollBackSX8() )
+								
+								//if _nTotItem <= _nQtdPgto
+								//	_nTotItem += (_cAlias)->ZI_QTDEMPR
+									
+								//if(_cAlias)->ZI_QTDEMPR <= (_nQtdPgto - _nTotItem ) .OR. (_nQtdPgto - _nTotItem )  == 0
+								if(_cAliasZI)->ZI_QTDEMPR <= _nQtdPgto  
+									nQtdPag :=	 int((_cAliasZI)->ZI_QTDEMPR )
+								else
+									nQtdPag :=	 _nQtdPgto //- _nTotItem 
+								endif
+									
+								If _lRet 
+									if  !( _lRet:= zPagSZI(_cDocSD3, _lCtrlWMS,nQtdPag/*_nQtdPgto*/, (_cAliasZI)->ZI_CODPRD, (_cAliasZI)->ZI_LOCAL,(_cAliasZI)->RECSZI) )
+										SD3->( RollBackSX8() )
+									Else
+										_nTotItem += nQtdPag
+									endif
 								EndIf
-
+								
 							End Transaction
 						EndIf
 					EndIf
@@ -1374,12 +1374,13 @@ Private __cTm       := "556"					As Character
 				EndIf
 			EndIf
 						
-			(_cAlias)->(DbSkip())
+			(_cAliasZI)->(DbSkip())
+			
 		EndDo
 		SD3->( DbCloseArea() )
 	EndIf
 
-	(_cAlias)->(DbCloseArea())
+	(_cAliasZI)->(DbCloseArea())
 
 Return
 
@@ -1448,7 +1449,10 @@ Local _atotitem		:= {}								As Array
 
 				nQtdEmp  := Iif( (_cAlias)->D14_PAGBF < nSaldoPg, (_cAlias)->D14_PAGBF, nSaldoPg )
 
+				Begin Transaction
 				_cDocSD3 := GetSxeNum("SD3","D3_DOC")
+				//_cDocSD3 := u_GetNUmSD3("SD3",2,"D3_DOC",.T., "c00000000")
+				//_cDocSD3 := NextNumero("SD3",2,"D3_DOC",.T., "c00000000")
 				_aCab	 := {}
 				_aCab 	 := {{ "D3_DOC"    , _cDocSD3	           , NIL},;
 							{ "D3_TM"     , __cTm		           , NIL},;
@@ -1467,11 +1471,10 @@ Local _atotitem		:= {}								As Array
 
 				aAdd(_atotitem,_aitem)
 
-				Begin Transaction
 					_lRet := zGeraMov(_aCab, _atotitem, 3 ) //--Gera requisicao para baixa do emprestimo BackFlush
 
 					If _lRet .And. !( _lRet:= zPagSZI(_cDocSD3, .T.,nQtdEmp, (_cAlias)->B8_PRODUTO, (_cAlias)->B8_LOCAL))
-						SD3->( RollBackSX8() )
+						//SD3->( RollBackSX8() )
 					Else
 						nSaldoPg -= nQtdEmp
 					EndIf
@@ -1524,7 +1527,7 @@ Private lAutoErrNoFile 	:= .T.  				As Logical	//Variavel de Controle do GetAuto
 						_cTexto	+= 	Upper(AllTrim(_aError[_nPos])) + CRLF
 					EndIf		
 				Next _nPos		
-
+				memowrite("c:\temp\log" + SubStr(time(),4,2) +SubStr(time(),7,2)+ ".txt",_ctexto)
 				aadd(_aErroPagto, {'zGeraMov', _cTexto})
 			EndIf
 			_lRet := .F.	
@@ -1544,7 +1547,7 @@ Conclui e realiza o preenchimento dos dados de pagamento do emprestimo
 @ Obs		
 /*/
 
-Static Function	zPagSZI(_cDocSD3, _lCtrlWMS, _nQtdPgto, _cProduto, _cLocal)
+Static Function	zPagSZI(_cDocSD3, _lCtrlWMS, _nQtdPgto, _cProduto, _cLocal,_nSZIRec)
 Local _lRet 											As Logical
 Local cAliasQry		:= ""									As Character 
 Local _nErro    	:= 0									As Numeric
@@ -1552,8 +1555,11 @@ Local _nSaldo 		:= 0									As Numeric
 Local _nQtdePend	:= 0 									As Numeric
 Local _aStruct		:= {}									As Array
 Local _aSZI			:= {}									As Array		
+Local _aRecSZI  	:= {}									As Array
 Local _nPos 												As Numeric
 Local _nParcial												As Numeric
+Local _nX												As Numeric
+default _nSZIRec := 0
 
 Begin Sequence 
 	cAliasQry := GetNextAlias()
@@ -1584,24 +1590,34 @@ Begin Sequence
 
 	*/
 	//DAC 27/11/2025 GAP490  Revitaliza÷óo Pagamento Emprestimo Backflush
-	BeginSql Alias cAliasQry
-		SELECT SZI.R_E_C_N_O_ AS RECSZI
-		  FROM %Table:SZI% SZI
-		 WHERE SZI.ZI_FILIAL  = %xFilial:SZI%
-		   AND SZI.ZI_CODPRD  = %Exp:_cProduto%
-		   AND SZI.ZI_LOCAL   = %Exp:_cLocal%
-		   AND SZI.ZI_QTDEMPR <> SZI.ZI_QTDPGEM
-		   AND SZI.ZI_STATUS  <> '3'
-		   AND SZI.%NotDel%
-	EndSql
-	If (cAliasQry)->( Eof() )
-		_cTexto := "Nóo localizado dados para pagamento tabela SZI para o documento "+_cDocSD3
-		aadd(_aErroPagto, {'zPagSZI', _cTexto})
-		Break 
-	Endif 
+	if _nSZIRec == 0
+		BeginSql Alias cAliasQry
+			SELECT SZI.R_E_C_N_O_ AS RECSZI
+			FROM %Table:SZI% SZI
+			WHERE SZI.ZI_FILIAL  = %xFilial:SZI%
+			AND SZI.ZI_CODPRD  = %Exp:_cProduto%
+			AND SZI.ZI_LOCAL   = %Exp:_cLocal%
+			AND SZI.ZI_QTDEMPR <> SZI.ZI_QTDPGEM
+			AND SZI.ZI_STATUS  <> '3'
+			AND SZI.%NotDel%
+		EndSql
+		If (cAliasQry)->( Eof() )
+			_cTexto := "Nao localizado dados para pagamento tabela SZI para o documento "+_cDocSD3
+			aadd(_aErroPagto, {'zPagSZI', _cTexto})
+			Break 
+		Endif 
+		while (cAliasQry)->( !Eof() )
+			aadd(_aRecSZI,(cAliasQry)->RECSZI )
+			(cAliasQry)->(DbSkip())
+		EndDo
+	Else
+		aadd(_aRecSZI,_nSZIRec )
+	EndIf
+
 	_nSaldo 	:= _nQtdPgto			
-	While (cAliasQry)->( !Eof() )
-		SZI->( DbGoTo( (cAliasQry)->RECSZI ) )
+	//While (cAliasQry)->( !Eof() )
+	For _nX := 1 to Len(_aRecSZI)
+		SZI->( DbGoTo( _aRecSZI[ _nX ] ))//(cAliasQry)->RECSZI ) )
 		_nParcial 	:= 0 
 		//Abater a diferen÷a
 		_nQtdePend 	:= SZI->ZI_QTDEMPR - SZI->ZI_QTDPGEM
@@ -1622,8 +1638,8 @@ Begin Sequence
 			_nQtde 		:= SZI->ZI_QTDPGEM + _nQtdePend		//SZI->ZI_QTDEMPR
 			_nSaldo 	-= _nQtdePend		//SZI->ZI_QTDEMPR
 			_cStatus	:= "3"	//Pago Total
-		//Neste caso se nóo atualizou por algum motivo
-		ElseIf _nQtdePend == 0			//If SZI->ZI_QTDEMPR	< _nSaldo senten÷a tanto para menor como para maior  
+		//Neste caso se nao atualizou por algum motivo
+		ElseIf _nQtdePend == 0			//If SZI->ZI_QTDEMPR	< _nSaldo sentenca tanto para menor como para maior  
 			_nQtde 		:= 0		//SZI->ZI_QTDEMPR
 			_cStatus	:= "3"		//Pago Total
 
@@ -1631,8 +1647,8 @@ Begin Sequence
 			SZI->(RecLock('SZI', .F. ))
 				SZI->ZI_STATUS		:= _cStatus				//Ç1=Nóo Pago;2= Pago Parcial;3=Pago Total			
 			SZI->(MsUnlock())
-			(cAliasQry)->( DbSkip() )
-
+			//(cAliasQry)->( DbSkip() )
+			Loop
 		EndIf
 
 		//Caso seja pagamento com quantidade parcial devo incluir novo registro
@@ -1664,8 +1680,9 @@ Begin Sequence
 		If _nSaldo <= 0
 			Exit
 		EndIf
-		(cAliasQry)->( DbSkip() )
-	EndDo		
+		//(cAliasQry)->( DbSkip() )
+	//EndDo		
+	Next _nX
 	/*
 		If (cAliasQry)->( !EOF() )
 			SZI->( DbGoTo( (cAliasQry)->RECSZI ) )
@@ -1960,7 +1977,7 @@ Return lRet
 @ Obs		
 /*/
 
-Static Function zWmsMonitor( _cServWMS )
+User Function zWmsMonitor( _cServWMS )
 Local lRet       := .T.											As Logical
 Local lChkSepara := .T.											As Logical
 Local lContinua  := .T.											As Logical
@@ -1978,7 +1995,9 @@ Local oRegraConv := Nil											As object
 Local oMoviServ	 := WMSBCCMovimentoServico():New()				As object
 Local lExAuSpCp  := SuperGetMV("MV_WMSEASC",.F.,.F.)			As Logical
 Local aIDDcf	 := {}											As Array
-Local _cData     := DtoS(Date() - 7)
+Local _cData     := DtoS(MVUlmes())//DtoS(Date() - 7)
+
+Default _cServWMS := '205'
 
 	cAliasQry := GetNextAlias()
 	
@@ -2298,3 +2317,202 @@ _nStatus := TcSqlExec(cUpdate)
 
 
 Return 
+
+//***************************************************************************************************
+User Function fSetDCF(_cDocSD3, _cServWMS,lGanho)
+Return zUpdDCF(_cDocSD3, _cServWMS,lGanho)
+
+//****************************************************************************************************
+
+User Function fUpdD14(_cDocSD3)
+Return zUpdD14(_cDocSD3)
+
+//****************************************************************************************************
+
+User Function zPCPPAGEMP(nOpc)
+Local aParamBox := {}
+Local aRet      := {}
+Local _cProd1   := Space(TamSX3("B1_COD")[1])
+Local _cProd2   := Replicate("Z",TamSX3("B1_COD")[1])
+Local _nPos		:= 0
+Local lRet      := .T.
+Local _cLockByName := "zPagEmpres"
+Local _lLockByName := .F.													As Logical
+
+If !LockByName(_cLockByName,.T.,.T.)  
+	//tentar locar por 10 segundos caso n?o consiga n?o prosseguir
+	_lLockByName := .F.
+	For _nPos := 1 To 10
+		Sleep( 1000 ) // Para o processamento por 1 segundo
+		If LockByName(_cLockByName,.T.,.T.)
+			_lLockByName := .T.
+		EndIf
+	Next	
+
+	If !(_lLockByName)
+		MsgInfo("Pagamento de Emprestimo ja sendo executado aguarde", "aguarde!")
+		lRet := .F.
+	Else
+		lRet :=  .T.
+	EndIf
+EndIf		
+
+If lRet	
+	if nOpc == 1
+		aAdd(aParamBox,	{1, "Produto:" , _cProd1,"@!",""	,"SB1"	,""	 , 090, .F.}) // Tipo caractere
+		aAdd(aParamBox,	{1, "Produto:" , _cProd2,"@!",""	,"SB1"	,""	 , 090, .F.}) // Tipo caractere
+
+		If ParamBox(aParamBox,"Deseja Processar o Pagamento do Emprestimo.",@aRet)
+			_cProd1	:= aRet[01]
+			_cProd2	:= aRet[02]
+			
+		//If MsgYesNo( "Deseja Processar o Pagamento do Emprestimo ? " )
+			Processa({|| zPagEmpres(_cProd1,_cProd2)}	,"Processando Pagamento de Emprestimos, aguarde...")
+		Else
+			MsgInfo( "Cancelado pelo Usuario" , "ATENCAO")
+		EndIf
+	else
+		zPagEmpres()
+	endif
+EndIf
+
+UnLockByName(_cLockByName,.T.,.T.)
+	
+Return		
+
+//**************************************************************************************
+
+/*/
+±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
+±±ÚÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄ¿±±
+±±³Fun‡…o    ³ GetNUmSD3³ Autor ³ Rabelo                ³ Data ³ 27.03.26 ³±±
+±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄÄÄÄÄÁÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄÄÄÄÁÄÄÄÄÄÄÄÄÄÄ´±±
+±±³Descri‡…o ³ Retorna o proximo numero na sequencia do arquivo           ³±±
+±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
+±±³Sintaxe   ³ nExpr :=  U_GetNUmSD3(ExpC1,ExpN2,ExpC3,ExpL4,ExpC5)       ³±±
+±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
+±±³Parametros³ ExpC1 = Alias do Arquivo.                                  ³±±
+±±³          ³ ExpN2 = Ordem do Index para procura.                       ³±±
+±±³          ³ ExpC3 = Campo a ser verificado, somente Char               ³±±
+±±³          ³ ExpL4 = Se e' uma pesquisa (.F.) ou inicializacao (.T.)    ³±±
+±±³          ³ ExpC5 = Variavel a ser pesquisada se ExpL4 igual .F.       ³±±
+±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
+±±³ Uso      ³ Generico (Tratamento em Rede)                              ³±±
+±±ÀÄÄÄÄÄÄÄÄÄÄÁÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÙ±±
+±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
+ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
+/*/
+User Function GetNUmSD3(cAlias,nOrdem,cNomeCpo,lSomar,cVar)
+
+Local cAliasAnt:=Alias()
+Local nIndex:=IndexOrd()
+Local nPosReg:=Recno()
+Local cCampo
+Local ti
+Local nTamanho:=If(cNomeCpo == NIL .or. Empty(cNomeCpo),6,TamSX3(cNomeCpo)[1])
+
+dbSelectArea(cAlias)
+(cAlias)->(dbSeek(cFilial))
+IF (cAlias)->(Eof())
+	dbSelectArea(cAliasAnt)
+	Return(StrZero(1,nTamanho))
+Endif
+
+nOrdem:=IIF(nOrdem==NIL,1,nOrdem)
+dbSelectArea(cAlias)
+
+(cAlias)->(dbSetOrder(nOrdem))
+
+If lSomar
+
+   Set SoftSeek On
+   (cAlias)->(dbSeek(cFilial+'zz',.T.))
+   Set SoftSeek Off
+   (cAlias)->(dbSkip(-1))
+   IF  cFilial == &(PrefixoCpo(cAlias)+"_FILIAL") .and. (cAlias)->(!Bof())
+        cCampo:= &cNomeCpo
+   else
+        cCampo:= IIF(Empty(cCampo),"000000",cCampo)
+   Endif
+
+   cNumero  := Soma1(cCampo,nTamanho)
+
+Else
+   
+   (cAlias)->(dbSeek(cFilial+cVar))
+   If Found()
+
+      	Set SoftSeek On
+      	dbSeek(cFilial+'z')
+    	Set SoftSeek Off
+
+		IF (cAlias)->(!Bof())
+	    	(cAlias)->(dbSkip(-1))
+		Endif
+      	cCampo := &cNomeCpo.
+      	cCampo := IIF(Empty(cCampo),"000000",cCampo)
+      	cNumero := Soma1(cCampo,nTamanho)
+   Else
+      	cNumero := cVar
+   Endif
+
+Endif
+
+dbSelectArea(cAliasAnt)
+dbSetOrder(nIndex)
+dbGoTo(nPosReg)
+
+Return( cNumero )
+
+//*********************************************************************************
+
+Static Function SetMaxSD3()
+Local _cAlias   := GetNextAlias()
+Local dDataFech := MvUlMes()
+//Local cUltNum   := GetMv("CMV_MAXSD3",.F.,"00000000000")
+Local cDataFech := DToS(dDataFech)
+
+BeginSql Alias _cAlias
+
+    SELECT MAX(D3.D3_DOC) MAXDOC 
+    FROM %Table:SD3% D3
+    WHERE   D3.D3_FILIAL = %xFilial:sd3%
+        AND D3.D3_DOC BETWEEN '000000000' AND 'ZZZZZZZZZ' 
+        AND D3.D3_EMISSAO = %Exp:cDataFech%
+		AND D3.%notDel% 
+
+EndSql
+
+if (_cAlias)->(!Eof()) 
+
+	DBSelectArea("SX6")
+	SX6->(DbGoTop())
+	If (SX6->(DbSeek(xFilial("SX6")+"CMV_MAXSD3")))
+		
+		RecLock("SX6", .F.)
+			SX6->X6_CONTSPA := StrZero(month(dDataFech),2 ) + alltrim((_cAlias)->MAXDOC )
+			SX6->X6_CONTENG := StrZero(month(dDataFech),2 ) + alltrim((_cAlias)->MAXDOC )
+			SX6->X6_CONTEUD := StrZero(month(dDataFech),2 ) + alltrim((_cAlias)->MAXDOC )
+		SX6->(MsUnlock())
+
+	Else
+		RecLock("SX6", .T.)
+			SX6->X6_FIL     := xFilial("SX6")
+			SX6->X6_VAR     := "CMV_MAXSD3"
+			SX6->X6_TIPO    := "C"
+			SX6->X6_DESCRIC := "Ultima numeracao do campo D3_DOC na Data do       "
+			SX6->X6_DESC1   := "Ultimo Fechamento          "
+			SX6->X6_DESC2   := " "
+			SX6->X6_CONTEUD := StrZero(month(dDataFech),2 )+alltrim((_cAlias)->MAXDOC )
+			SX6->X6_CONTSPA := StrZero(month(dDataFech),2 )+alltrim((_cAlias)->MAXDOC )
+			SX6->X6_CONTENG := StrZero(month(dDataFech),2 )+alltrim((_cAlias)->MAXDOC )
+			SX6->X6_PROPRI  := "U"
+			SX6->X6_PYME    := " "
+			SX6->X6_EXPDEST := " "
+		SX6->(MsUnlock())
+	EndIf
+EndIf	
+
+Return 
+
+//SELECT DCF.DCF_ID,DCF.R_E_C_N_O_ RECNODCF,DCF.DCF_STSERV,DCF.DCF_DATA FROM DCF010 DCF WHERE  DCF.DCF_FILIAL = '2010022001' AND DCF.DCF_SERVIC = '207' AND DCF.DCF_DOCTO = 'c0000K2DF' AND DCF.DCF_STSERV IN ('1','2') AND DCF.DCF_DATA >= '20260319' AND DCF.D_E_L_E_T_= ' '"

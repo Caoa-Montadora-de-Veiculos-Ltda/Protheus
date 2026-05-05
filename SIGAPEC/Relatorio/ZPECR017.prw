@@ -62,7 +62,7 @@ Local cTxCofins     := GETMV("MV_TXCOFIN")
 Local _cCFCompra    := AllTrim(SuperGetMV( "CMV_PEC048" , ,"" ))   ///Parâmetro para indicação CF de Compras, para controlar select da curva ABC para notas de Compras
 Local _cCFVenda     := AllTrim(SuperGetMV( "CMV_PEC047" , ,"" ))   //Parâmetro para indicação CF de Venda, para controlar select da curva ABC para notas de saida
 Local _cDescSub     := ""
-
+Local _nCustoMedio  := 0
 //Criando o objeto que irá gerar o conteúdo do Excel
     oFWMsExcel := FWMSExcel():New()
 
@@ -197,30 +197,36 @@ Local _cDescSub     := ""
     cQuery += " 			AND SD2.D2_COD = SB1.B1_COD " + CRLF
     cQuery += " 			AND SD2.D_E_L_E_T_ = ' ' ) 		AS DT_PRI_VENDA " + CRLF
     cQuery += " FROM " +  RetSQLName("SB1") +" SB1 " + CRLF
+    
     cQuery += "     LEFT JOIN " +  RetSQLName("SB5") +" SB5 " + CRLF
     cQuery += "         ON SB5.B5_FILIAL = '" + FWxFilial('SB5') + "' " + CRLF
     cQuery += "         AND SB5.B5_COD = SB1.B1_COD " + CRLF
     cQuery += "         AND SB5.D_E_L_E_T_ = ' ' " + CRLF
+    
     cQuery += "     LEFT JOIN " +  RetSQLName("SA2") +" SA2 " + CRLF
     cQuery += "         ON SA2.A2_FILIAL = '" + FWxFilial('SA2') + "' " + CRLF
     cQuery += "         AND SA2.A2_COD  = SB1.B1_PROC " + CRLF
     cQuery += "         AND SA2.A2_LOJA = SB1.B1_LOJPROC " + CRLF
     cQuery += "         AND SA2.D_E_L_E_T_ = ' ' " + CRLF
+    
     cQuery += "     LEFT JOIN " +  RetSQLName("SYD") +" SYD " + CRLF
     cQuery += "         ON SYD.YD_FILIAL = '" + FWxFilial('SYD') + "' " + CRLF
     cQuery += "         AND SYD.YD_TEC     = SB1.B1_POSIPI " + CRLF
     cQuery += "         AND SYD.YD_EX_NCM  = SB1.B1_EX_NCM " + CRLF
     cQuery += "         AND SYD.YD_DESTAQU <> ' ' " + CRLF
     cQuery += "         AND SYD.D_E_L_E_T_ = ' ' " + CRLF
+    
     cQuery += "     LEFT JOIN " +  RetSQLName("SX5") +" SX5 " + CRLF
     cQuery += "         ON SX5.X5_FILIAL 	=  '" + FWxFilial('SX5') + "' " + CRLF
     cQuery += "         AND SX5.X5_TABELA 	=  'S0' " + CRLF
     cQuery += "         AND SX5.X5_CHAVE	=  SB1.B1_ORIGEM " + CRLF
     cQuery += "         AND SX5.D_E_L_E_T_ = ' ' " + CRLF
+    
     cQuery += "     LEFT JOIN " +  RetSQLName("SBM") +" SBM " + CRLF
     cQuery += "         ON SBM.BM_FILIAL = '" + FWxFilial('SBM') + "' " + CRLF
     cQuery += "         AND SBM.BM_GRUPO = SB1.B1_GRUPO " + CRLF
     cQuery += "         AND SBM.D_E_L_E_T_ = ' ' " + CRLF
+    
     cQuery += " 	LEFT JOIN ( " + CRLF
     cQuery += " 				SELECT B2_COD, " + CRLF
     cQuery += "                        CAST(SUM(NVL(B2_QATU,0)) AS NUMBER (8, 2)) AS SALDO, " + CRLF
@@ -236,6 +242,7 @@ Local _cDescSub     := ""
     //cQuery += " 				    AND B2_QATU <> 0 " + CRLF
     cQuery += " 				GROUP BY B2_COD " + CRLF
     cQuery += " 			) SB2SQL " + CRLF
+    
     cQuery += " 	ON SB1.B1_COD = SB2SQL.B2_COD " + CRLF
     cQuery += " WHERE SB1.B1_FILIAL = '" + FWxFilial('SB1') + "'  " + CRLF
     cQuery += " AND SB1.B1_MSBLQL = '2' " + CRLF
@@ -287,14 +294,19 @@ Local _cDescSub     := ""
         Else
             _cDescSub := ' '
         Endif   
-
-
+        
+        If  (cAliasTRB)->B1_FILIAL == '2010022001'
+            _nCustoMedio := NoRound(U_ZGENCST((cAliasTRB)->B1_COD),TamSx3("B2_CM1")[02])
+        Else
+            _nCustoMedio := NoRound((cAliasTRB)->CUSTO_MEDIO,TamSx3("B2_CM1")[02])
+        EndIf
+          
         oFWMsExcel:AddRow(	"Relatorio","Planilha01",{;
                                                         (cAliasTRB)->B1_FILIAL,;
                                                         (cAliasTRB)->B1_COD,;
                                                         (cAliasTRB)->B1_DESC,;
                                                         (cAliasTRB)->SALDO_ESTOQUE,;
-                                                        NoRound(U_ZGENCST((cAliasTRB)->B1_COD),TamSx3("B2_CM1")[02]),; //(cAliasTRB)->CUSTO_MEDIO,;
+                                                        _nCustoMedio ,;                //NoRound(U_ZGENCST((cAliasTRB)->B1_COD),TamSx3("B2_CM1")[02]),; //(cAliasTRB)->CUSTO_MEDIO,;
                                                         (cAliasTRB)->B1_TIPO,;
                                                         (cAliasTRB)->B5_CODLIN,;
                                                         _cDescSub,;

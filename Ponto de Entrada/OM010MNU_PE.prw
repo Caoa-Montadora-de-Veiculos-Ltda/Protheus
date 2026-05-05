@@ -15,10 +15,12 @@ Descricao / Objetivo:
 #Define eol chr(13)+chr(10)
 User Function OM010MNU()
     
-    aAdd(aRotina,{ "Caoa - Importar Tabela de Preços"  ,"U_ZPECF001()"  ,0 ,3 ,0 ,NIL })
-    aAdd(aRotina,{ "Caoa - Atualizar Preços por UF"    ,"U_ZPECF016()"  ,0 ,3 ,0 ,NIL })
-    aAdd(aRotina,{ "Caoa - Efetivar Tabela Peças"      ,"U_OMNORMAL()"  ,0 ,3 ,0 ,NIL })
-    aAdd(aRotina,{ "Caoa - Efetivar Tabela Garantia"   ,"U_OMGARANTIA()"  ,0 ,3 ,0 ,NIL })
+    aAdd(aRotina, { "Caoa - Importar Tabela de Preços"  , "U_ZPECF001()"                        ,0 ,3 ,0 , NIL })
+    aAdd(aRotina, { "Caoa - Atualizar Preços por UF"    , "U_ZPECF016()"                        ,0 ,3 ,0 , NIL })
+    aAdd(aRotina, { "Caoa - Efetivar Tabela Peças"      , "U_OMNORMAL()"                        ,0 ,3 ,0 , NIL })
+    aAdd(aRotina, { "Caoa - Efetivar Tabela Garantia"   , "U_OMGARANTIA()"                      ,0 ,3 ,0 , NIL })
+    AAdd(aRotina, { "Audit Trail"                       , "U_ZGENAUDIT('DA0',DA0->(Recno()))"   , 0, 0, 0, NIL})
+
 
 Return
 

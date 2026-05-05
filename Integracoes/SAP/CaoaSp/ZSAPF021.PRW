@@ -16,7 +16,7 @@ Obs......................:
 User Function ZSAPF021()
 
 Local oMBrowse := nil
-Local aAux := {}
+//Local aAux := {}
 
 oMBrowse := FWmBrowse():New()
 
@@ -46,7 +46,7 @@ Static Function ModelDef()
 
 Local oStruSZF := FWFormStruct( 1, 'SZF', /*bAvalCampo*/,/*lViewUsado*/ )
 Local oModel
-Local cHora := TIME()
+//Local cHora := TIME()
 
 oModel := FWModelActive()
 oModel := MPFormModel():New('XZSAPF021', /*bPreValidacao*/, /*bPosValidacao*/, /*bCommit*/, /*bCancel*/ )
@@ -68,7 +68,7 @@ Static Function ViewDef()
 Local oModel := FWLoadModel( 'ZSAPF021' )
 Local oStruSZF := FWFormStruct( 2, 'SZF' )
 Local oView
-Local cCampos := {}
+//Local cCampos := {}
 			
 oView := FWFormView():New()
 
