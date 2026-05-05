@@ -156,7 +156,7 @@ Begin Sequence
  	_aFilter	:= {}								
 	_aSeek		:= {}
 
-	_aCampos 	:= ZGENAUD03()
+	_aCampos 	:= ZGENAUD03(_cExtTable)
 	//montagem da estrutura e campos para o browse e tabela temporaria
 	For _nPos := 1 To Len(_aCampos)
         If _aCampos[_nPos,Len(_aCampos[_nPos])]  //Valida se a coluna irá para o Browse
@@ -316,7 +316,7 @@ Montar Campos de auditoria para popular tabela temporária do browse genérico
 (examples)
 @see (links_or_references)
 /*/
-Static Function ZGENAUD03()
+Static Function ZGENAUD03(_cExtTable)
 Local _aCampos	:= {} 								As Array
     //Campos que serao incluídos no browse mas criados na tabela
    	//aAdd( _aCampos, {"TTAT"	, "FILIAL" 			, "C","Filial"			, Len(Fwxfilial()), 000, 		,.F.})
@@ -331,6 +331,8 @@ Local _aCampos	:= {} 								As Array
 	aAdd( _aCampos, {"SX3"	, "TITULO" 			, "C","Titulo"			, 050, 000, 		,.T.})
 	aAdd( _aCampos, {"TTAT"	, "C_ANTIGO"		, "C","Conteudo Antigo"	, 150, 000, 		,.T.})
 	aAdd( _aCampos, {"TTAT"	, "C_NOVO"			, "C","Conteudo Novo"	, 150, 000, 		,.T.})
+	//Ajustar tamanhos de campos em alguns casos é maior
+	ZGENAUD05(@_aCampos,  _cExtTable)
 Return _aCampos
 
 
@@ -526,3 +528,29 @@ Return Nil
         + nOpca       , Numérico        , Retorna 1 se o usuário clicou em Confirmar ou 2 se foi em Cancelar ou 3 se houve alguma falha ao acionar a tela
 
 */
+
+
+Static Function ZGENAUD05(_aCampos,  _cExtTable)
+Local _cAliasTab 	:= GetNextAlias()					As Character
+Local _xVar												
+Local _nVar												As Numeric
+Begin Sequence
+	_cFrom := "%"+_cExtTable+"%"
+	BeginSql Alias _cAliasTab 
+		SELECT * 
+		FROM 	%Exp:_cFrom%
+		WHERE ROWNUM =  1   
+ 	EndSql
+	//	WHERE FETCH FIRST 1 ROW ONLY	
+	//caso não achou tabela voltar
+	//If (_cAliasTab)->(Eof()) 
+	//	Break
+	//Endif
+	For _nPos := 1 To Len(_aCampos)
+		_xVar := (_cAliasTab)->(fieldget(fieldpos("TTAT_COLD")))
+		_nVar := Len(_xVar)
+	Next	
+End Sequence
+Return Nil
+
+

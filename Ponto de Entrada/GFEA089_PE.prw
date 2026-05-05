@@ -64,9 +64,40 @@ Begin Sequence
             //Criar um botão na barra de botões da rotina
 			_xRet := {}
 	        Aadd( _xRet, {"Audit Trail C.Custo", "Audit Trail C.Custo"	, {| |  U_ZGENAUDIT("GUH", GUH->(Recno())) }})
-	        Aadd( _xRet, {"Audit Trail Cont"	, "Audit Trail Conta" 	, {| |  U_ZGENAUDIT("GUM", GUM->(Recno())) }})
+	        //Aadd( _xRet, {"Audit Trail Cont"	, "Audit Trail Conta" 	, {| |  U_ZGENAUDIT("GUM", GUM->(Recno())) }})
+	        Aadd( _xRet, {"Audit Trail Reg/Cidades"	, "Audit Trail	Região X Cidades"  	, {| |  U_ZGFEA089A("GUM" , /*GUM->(Recno())*/, _oObjeto) }})
+
     End Case
 
 End Sequence
 RestArea(_aArea)
 Return _xRet
+
+
+  
+Function U_ZGFEA089A(_cTabela, _nRecno , _oObj )
+Local _cFilial										As Character
+Local _cCCusto										As Character
+Local _cCtaCtb										As Character
+
+Default _cTabela := ""
+
+Begin Sequence
+	if _cTabela == "GUM"   //CIDADE
+		GUm->(DbSetOrder(1))//GUM_FILIAL+GUM_CCUSTO+GUM_CTACTB
+		_nPos 		:= 2
+		_nLinha		:= _OOBJ:AALLSUBMODELS[2]:NLINE	
+		_cFilial 	:= _OOBJ:AALLSUBMODELS[_nPos]:ADATAMODEL[_nLinha][1][1][1]
+		_cCCusto  	:= _OOBJ:AALLSUBMODELS[_nPos]:ADATAMODEL[_nLinha][1][1][2]
+		_cCtaCtb  	:= _OOBJ:AALLSUBMODELS[_nPos]:ADATAMODEL[_nLinha][1][1][3]
+		If Empty(_cCtaCtb)
+			Break
+		Endif
+		GUM->(DBSEEK(_cFilial+_cCCusto+_cCtaCtb))
+		_nRecno := GUM->(Recno())
+	Endif
+	U_ZGENAUDIT(_cTabela, _nRecno) 
+
+End Sequence
+
+Return Nil
