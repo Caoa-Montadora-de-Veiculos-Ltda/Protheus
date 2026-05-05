@@ -174,10 +174,22 @@ Static Function fQuery(cTabela)
 	
 	cQry += CRLF + " 				AND SZ7.D_E_L_E_T_ = ' ' "
 	cQry += CRLF + " ) TDD "
-	cQry += CRLF + " 	WHERE STATUS = ' ' OR (STATUS = 'E' AND  Z7_XDTINC >= '" + DToS(dDataBase - nDiasErro) + "' ) "
-	cQry += CRLF + " ORDER BY STATUS, SZ7_RECNO "
-
+	cQry += CRLF + " 	WHERE TDD.STATUS = ' ' OR (TDD.STATUS = 'E' AND  TDD.Z7_XDTINC >= '" + DToS(dDataBase - nDiasErro) + "' ) "
+	cQry += CRLF + "  ORDER BY "
+    cQry += CRLF + " CASE TDD.Z7_XTABELA "
+    cQry += CRLF + "     WHEN 'SA1' THEN 1 "
+    cQry += CRLF + "     WHEN 'SF2' THEN 2 "
+    cQry += CRLF + "     WHEN 'SE1' THEN 3 "
+    cQry += CRLF + "     WHEN 'SA2' THEN 4 "
+    cQry += CRLF + "     WHEN 'SF1' THEN 5 "
+    cQry += CRLF + "     WHEN 'SE2' THEN 6 "
+    cQry += CRLF + "     WHEN 'CT2' THEN 7 "
+    cQry += CRLF + "     ELSE 8 "
+    cQry += CRLF + " END "
+    cQry += CRLF + " ,TDD.STATUS, TDD.SZ7_RECNO "
+	
 	cQry := ChangeQuery(cQry)
+
 	MPSysOpenQuery(cQry, cAliasQry)
 
 	DbSelectArea(cAliasQry)
