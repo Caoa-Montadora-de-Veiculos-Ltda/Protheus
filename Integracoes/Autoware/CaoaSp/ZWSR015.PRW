@@ -176,24 +176,15 @@ Local qryNF   := ' '
 
     qryNF := GetNextAlias()
 
-	_cQuery := "SELECT F2.*, F2.R_E_C_N_O_ RECF2, VS1_FILIAL, VS1_NUMNFI, VS1_SERNFI, VS1_CLIFAT, VS1_LOJA, VS1_XTPPED, VS1_NUMPED,A1_CGC" + CRLF
-	_cQuery += "FROM "+ RetSQLname("SF2") +" F2," + RetSQLname("VS1") +" VS1 " + CRLF    
-	_cQuery += "INNER JOIN "+ RetSQLname("SA1") +" A1 "
-    _cQuery += " ON VS1.VS1_CLIFAT  = A1.A1_COD "
-    _cQuery += " AND VS1.VS1_LOJA   = A1.A1_LOJA"
-    _cQuery += " AND A1.D_E_L_E_T_  =   ' '     "
-	_cQuery += "WHERE VS1.D_E_L_E_T_  = ' '     "                  + CRLF
-    _cQuery += "   AND VS1.VS1_FILIAL = '" + xfilial("VS1") + "'"  + CRLF
-	_cQuery += "   AND VS1.VS1_NUMNFI = '" + _cDoc          + "'"  + CRLF
-	_cQuery += "   AND VS1.VS1_SERNFI = '" + _cSerie        + "'"  + CRLF
-	_cQuery += "   AND F2.F2_CLIENTE  = VS1.VS1_CLIFAT   "         + CRLF
-	_cQuery += "   AND F2.F2_LOJA     = VS1.VS1_LOJA     "         + CRLF
-    _cQuery += "   AND F2.F2_DOC      = VS1.VS1_NUMNFI   "         + CRLF
-    _cQuery += "   AND F2.F2_SERIE    = VS1.VS1_SERNFI   "         + CRLF
-	_cQuery += "   AND F2_CHVNFE      <> ' '       "               + CRLF
-	_cQuery += "   AND F2_FIMP        = 'S'        "               + CRLF
- 	_cQuery += "   AND F2.D_E_L_E_T_ = ' '         "               + CRLF 
-	_cQuery += "  ORDER BY F2.F2_EMISSAO desc      "               + CRLF
+	_cQuery := " SELECT F2_FILIAL, F2_EMISSAO, F2_DOC, F2_SERIE, F2.R_E_C_N_O_ RECF2 "          + CRLF
+	_cQuery += " FROM "+ RetSQLname("SF2") +" F2 "                                              + CRLF    
+	_cQuery += "    WHERE F2.F2_DOC      = '" + _cDoc + "'  "                                   + CRLF
+    _cQuery += "    AND F2.F2_SERIE    = '" + _cSerie + "'  "                                   + CRLF
+	_cQuery += "    AND F2_CHVNFE      <> ' ' "                                                 + CRLF
+	_cQuery += "    AND F2_FIMP        = 'S' "                                                  + CRLF
+ 	_cQuery += "    AND F2.D_E_L_E_T_ = ' ' "                                                   + CRLF 
+	_cQuery += " ORDER BY F2.F2_EMISSAO DESC "                                                  + CRLF
+
 	_cQuery := ChangeQuery(_cQuery)
 	dbUseArea(.T.,"TOPCONN",TcGenQry(,,_cQuery),qryNF,.T.,.T.)
      
@@ -215,6 +206,7 @@ Local qryNF   := ' '
         IF (qryNF)->F2_EMISSAO <= '20241129'  // UsaColaboracao("1" )
 
 			cXmlNf:= XML_COL( (qryNF)->RECF2 )
+
 		EndIf
 
 		If Empty(cXmlNf)
