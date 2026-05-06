@@ -38,7 +38,7 @@ User Function ZFISR011(_lJob)
             If Pergunte(cPerg)
                 zTmpRadio3(_lJob)
             EndIf
-            Break
+            //Break
         Endif 
 
         oReport:= TReport():New("ZFISR011",;
