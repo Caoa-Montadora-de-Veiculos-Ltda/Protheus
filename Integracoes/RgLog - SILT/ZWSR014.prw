@@ -337,7 +337,7 @@ cHtml += "</h2>"
 cHtml += "" + cMsgErr + "                                                                   <br/>" 
 cHtml += "<h2> Arquivo Enviado: </h2> " 
 cHtml += "" + oJson:tojson() + "                                                            <br/>" 
-cHtml += "<h5> Este e-mail foi gerado pela rotina " + FunName() + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
+cHtml += "<h5> Este e-mail foi gerado pela rotina " + cRotina + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
 lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
 

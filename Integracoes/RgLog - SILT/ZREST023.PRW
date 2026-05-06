@@ -370,6 +370,7 @@ Begin Sequence
 	Aadd(_aRet, { 401	 , "tipo_nf"		, .F.  , .T.	, "Tipo da NF com problemas"			} )
 
     Aadd(_aRet, { 600	 , "erronf"			, .F.  , .F.	, "Documento nao encontrado"			} )
+	//Aadd(_aRet, { 601	 , "erroxml"			, .F.  , .F.	, "XML nao Localizado"			} ) //Adicionar mensagens de erro específicas para NF não encontrada, ou sem XML disponível, etc.
 
 End Sequence
 

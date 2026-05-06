@@ -114,7 +114,7 @@ While ((_cAlsSB1)->( !Eof() ))
     oJsProd["cd_empresa"]           := _cEmpWis
 	oJsProd["cd_produto"]           := Alltrim(SUBSTR((_cAlsSB1)->B1_COD,1,23))
 	oJsProd["sg_produto"]           := Alltrim(SUBSTR((_cAlsSB1)->B1_COD,1,20))
-	oJsProd["ds_produto"]           := ALLTRIM((_cAlsSB1)->B1_DESC)
+	oJsProd["ds_produto"]           := FwNoAccent(Upper(ALLTRIM((_cAlsSB1)->B1_DESC)))
 	oJsProd["ds_reduzida"]          := Alltrim(SUBSTR((_cAlsSB1)->B1_COD,1,20))
 	oJsProd["cd_unidade_medida"]    := (_cAlsSB1)->B1_UM	
 	oJsProd["cd_familia_produto"]   := "H-09"             //(_cAlsSB1)->B1_FAMILIA Fixo pelo exemplo da RgLog
@@ -295,7 +295,7 @@ if oJsRet:hasProperty("status") = .F.
 
 Endif
 
-if  oJsRet["status"] == 201 
+if  oJsRet["status"] == 201 .OR. oJsRet["status"] == 200
 
     Return { .T. , "Ok, processado" + cRes }
 
@@ -355,7 +355,7 @@ cHtml += "</h2>"
 cHtml += "" + cMsgErr + "                                                                   <br/>" 
 cHtml += "<h2> Arquivo Enviado: </h2> " 
 cHtml += "" + oJsProd:tojson() + "                                                          <br/>" 
-cHtml += "<h5> Este e-mail foi gerado pela rotina " + FunName() + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
+cHtml += "<h5> Este e-mail foi gerado pela rotina " + cRotina + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
 lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
 

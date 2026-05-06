@@ -17,7 +17,7 @@
 	@example
 	@see 		
 /*/
-User Function ZPECJ014()
+User Function ZPECJ014(_aParam)
 
 Local _lJob 		:= If( IsBlind(),.T.,.F.)							As Logical
 Local _lAbre		:= .F.												As Logical
@@ -25,7 +25,7 @@ Local _lRet																As Logical
 Local _nPos																As Numeric 
 Local _cEmpresa															As Character	
 Local _cFilial															As Character
-Local _cGrpMot  	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character // GAP474 - ANAPOLIS
+//Local _cGrpMot  	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character // GAP474 - ANAPOLIS
 
 Begin Sequence
 
@@ -49,7 +49,7 @@ Begin Sequence
 		ElseIf Type("cFilAnt") <> "C"
 
 			_cEmpresa	:=	"01"
-			_cFilial	:=  _cGrpMot
+			_cFilial	:=  "2010033001"
 			U_ZGenConOut("INICIANDO EMPRESA "+_cEmpresa)
 			U_ZGenConOut("INICIANDO FILIAL "+_cFilial)
 			RpcClearEnv()

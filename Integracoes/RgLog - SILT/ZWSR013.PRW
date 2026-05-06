@@ -46,52 +46,52 @@ EndIf
 
 Conout("ZWSR013 - Integraçao de confirmacao de faturamento para RGLOG - Inicio "+DtoC(date())+" "+Time())
 
-cQry := " SELECT "  + CRLF 
-cQry += "   SF2.R_E_C_N_O_ AS RECSF2, "   + CRLF 
-cQry += "   F2_DOC, " + CRLF 
-cQry += "   F2_SERIE, " + CRLF 
-cQry += "   F2_CHVNFE, " + CRLF 
-cQry += "   F2_EMISSAO, " + CRLF
-cQry += "   A1_CGC, " + CRLF 
-cQry += "   VS1_XMARCA, " + CRLF 
-cQry += "   VS1_XPICKI, " + CRLF 
-cQry += "   VS1_XTPPED " + CRLF
-cQry += " FROM "       + RetSqlName("SF2") + " SF2 "    + CRLF
-cQry += " INNER JOIN " + RetSqlName("VS1") + " VS1 "    + CRLF
-cQry += "   ON VS1.VS1_FILIAL = '" + FWxFilial("VS1") + "' "    + CRLF
-cQry += "   AND VS1.VS1_NUMNFI = SF2.F2_DOC "   + CRLF
-cQry += "   AND VS1.VS1_SERNFI = SF2.F2_SERIE " + CRLF
-cQry += "   AND VS1.D_E_L_E_T_ = ' ' "  + CRLF
-cQry += " INNER JOIN " + RetSqlName("SA1") + " SA1 "    + CRLF
-cQry += "   ON SA1.A1_FILIAL = '" + FWxFilial("SA1") + "' "    + CRLF
-cQry += "   AND SA1.A1_COD = SF2.F2_CLIENTE "    + CRLF
-cQry += "   AND SA1.A1_LOJA = SF2.F2_LOJA "    + CRLF
-cQry += "   AND SA1.D_E_L_E_T_ = ' ' "    + CRLF
-cQry += " INNER JOIN " + RetSqlName("SF3") + " SF3 "    + CRLF
-cQry += "   ON SF3.F3_FILIAL = '" + FWxFilial("SF3") + "' " + CRLF
-cQry += "   AND SF3.F3_CLIEFOR = SF2.F2_CLIENTE "   + CRLF
-cQry += "   AND SF3.F3_LOJA = SF2.F2_LOJA "   + CRLF
-cQry += "   AND SF3.F3_NFISCAL = SF2.F2_DOC "   + CRLF
-cQry += "   AND SF3.F3_SERIE = SF2.F2_SERIE "   + CRLF
-cQry += "   AND SF3.F3_CODRSEF = '100' "   + CRLF //-- Autorizado o uso da NF-e
-cQry += "   AND SF3.F3_DTCANC = ' ' "   + CRLF
-cQry += "   AND SF3.D_E_L_E_T_ = ' ' "   + CRLF
-cQry += " INNER JOIN " + RetSqlName("SZK") + " SZK "    + CRLF
-cQry += "   ON SZK.ZK_FILIAL = '" + FWxFilial("SZK") + "' " + CRLF
-cQry += "   AND SZK.ZK_XPICKI = VS1.VS1_XPICKI " + CRLF
-cQry += "   AND SZK.ZK_NF = VS1.VS1_NUMNFI " + CRLF
-cQry += "   AND SZK.ZK_SERIE = VS1.VS1_SERNFI " + CRLF
-cQry += "   AND SZK.D_E_L_E_T_ = ' ' " + CRLF
-cQry += " WHERE SF2.F2_FILIAL = '" + FWxFilial("SF2") + "' " + CRLF
+cQry := " SELECT "  															+ CRLF 
+cQry += "   SF2.R_E_C_N_O_ AS RECSF2, "   										+ CRLF 
+cQry += "   F2_DOC, " 															+ CRLF 
+cQry += "   F2_SERIE, " 														+ CRLF 
+cQry += "   F2_CHVNFE, " 														+ CRLF 
+cQry += "   F2_EMISSAO, " 														+ CRLF
+cQry += "   A1_CGC, " 															+ CRLF 
+cQry += "   VS1_XMARCA, " 														+ CRLF 
+cQry += "   VS1_XPICKI, " 														+ CRLF 
+cQry += "   VS1_XTPPED " 														+ CRLF
+cQry += " FROM "       + RetSqlName("SF2") + " SF2 "    						+ CRLF
+cQry += " INNER JOIN " + RetSqlName("VS1") + " VS1 "    						+ CRLF
+cQry += "   ON VS1.VS1_FILIAL = '" + FWxFilial("VS1") + "' "    				+ CRLF
+cQry += "   AND VS1.VS1_NUMNFI = SF2.F2_DOC "   								+ CRLF
+cQry += "   AND VS1.VS1_SERNFI = SF2.F2_SERIE " 								+ CRLF
+cQry += "   AND VS1.D_E_L_E_T_ = ' ' "  										+ CRLF
+cQry += " INNER JOIN " + RetSqlName("SA1") + " SA1 "    						+ CRLF
+cQry += "   ON SA1.A1_FILIAL = '" + FWxFilial("SA1") + "' "    					+ CRLF
+cQry += "   AND SA1.A1_COD = SF2.F2_CLIENTE "    								+ CRLF
+cQry += "   AND SA1.A1_LOJA = SF2.F2_LOJA "    									+ CRLF
+cQry += "   AND SA1.D_E_L_E_T_ = ' ' "    										+ CRLF
+cQry += " INNER JOIN " + RetSqlName("SF3") + " SF3 "    						+ CRLF
+cQry += "   ON SF3.F3_FILIAL = '" + FWxFilial("SF3") + "' " 					+ CRLF
+cQry += "   AND SF3.F3_CLIEFOR = SF2.F2_CLIENTE "   							+ CRLF
+cQry += "   AND SF3.F3_LOJA = SF2.F2_LOJA "   									+ CRLF
+cQry += "   AND SF3.F3_NFISCAL = SF2.F2_DOC "   								+ CRLF
+cQry += "   AND SF3.F3_SERIE = SF2.F2_SERIE "   								+ CRLF
+cQry += "   AND SF3.F3_CODRSEF = '100' "   										+ CRLF //-- Autorizado o uso da NF-e
+cQry += "   AND SF3.F3_DTCANC = ' ' "   										+ CRLF
+cQry += "   AND SF3.D_E_L_E_T_ = ' ' "   										+ CRLF
+cQry += " INNER JOIN " + RetSqlName("SZK") + " SZK "    						+ CRLF
+cQry += "   ON SZK.ZK_FILIAL = '" + FWxFilial("SZK") + "' " 					+ CRLF
+cQry += "   AND SZK.ZK_XPICKI = VS1.VS1_XPICKI " 								+ CRLF
+cQry += "   AND SZK.ZK_NF = VS1.VS1_NUMNFI " 									+ CRLF
+cQry += "   AND SZK.ZK_SERIE = VS1.VS1_SERNFI " 								+ CRLF
+cQry += "   AND SZK.D_E_L_E_T_ = ' ' " 											+ CRLF
+cQry += " WHERE SF2.F2_FILIAL = '" + FWxFilial("SF2") + "' " 					+ CRLF
 If !Empty(cChave)
-	cQry += "   	AND SF2.F2_CHVNFE = '" + AllTrim(cChave) + "' "   + CRLF
+	cQry += "   	AND SF2.F2_CHVNFE = '" + AllTrim(cChave) + "' "   			+ CRLF
 Else
-	cQry += "   	AND SF2.F2_CHVNFE <> ' ' "   + CRLF
+	cQry += "   	AND SF2.F2_CHVNFE <> ' ' "   								+ CRLF
 EndIf
-cQry += "   	AND SF2.F2_XINTEG <> 'X' "   + CRLF
-cQry += "   	AND SF2.D_E_L_E_T_ = ' ' "   + CRLF
-cQry += " GROUP BY SF2.R_E_C_N_O_, F2_DOC, F2_SERIE, "   + CRLF
-cQry += "   F2_CHVNFE, F2_EMISSAO, A1_CGC, VS1_XMARCA, VS1_XPICKI, VS1_XTPPED "   + CRLF
+cQry += "   	AND SF2.F2_XINTEG NOT IN ('X', 'N') "   						+ CRLF // GAP331 - Status possiveis: 'X' = Integrado, 'N' = Notas antigas que nao vao pro e-ship
+cQry += "   	AND SF2.D_E_L_E_T_ = ' ' "   									+ CRLF
+cQry += " GROUP BY SF2.R_E_C_N_O_, F2_DOC, F2_SERIE, "   						+ CRLF
+cQry += "   F2_CHVNFE, F2_EMISSAO, A1_CGC, VS1_XMARCA, VS1_XPICKI, VS1_XTPPED "	+ CRLF
 
 If Select(_cAlias) > 0
 

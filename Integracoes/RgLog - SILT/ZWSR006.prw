@@ -93,18 +93,18 @@ If (cAlsQry)->(!EOF())
          oJsEnt := JsonObject():New()
          oJsEnt['cd_empresa']          := _aEmpWis[_nX]
          oJsEnt['cd_cliente']          := Alltrim( (cAlsQry)->cCod) + Alltrim( (cAlsQry)->cLoja)  // "92"       //Fixo pelo exemplo RgLog
-         oJsEnt['ds_cliente']          := Alltrim( (cAlsQry)->cNome)
+         oJsEnt['ds_cliente']          := FwNoAccent(Upper(Alltrim( (cAlsQry)->cNome)))
          oJsEnt['id_filial_cliente']   := "S"       //(cAlsQry)->cLoja   Fixo pelo exemplo RgLog
          oJsEnt['cd_rota']             := "2"       //Fixo pelo exemplo RgLog
          oJsEnt['ds_trato']            := ""
          oJsEnt['ds_nombre']           := ""
-         oJsEnt['ds_apellido']         := Alltrim((cAlsQry)->cFantas)
+         oJsEnt['ds_apellido']         := FwNoAccent(Upper(Alltrim((cAlsQry)->cFantas)))
          oJsEnt['ds_rubro']            := ""
          oJsEnt['cd_cargo']            := ""
          oJsEnt['ds_cargo']            := ""
          oJsEnt['ds_direccion']        := ""
          oJsEnt['cd_postal']           := ""       //Fixo pelo exemplo RgLog
-         oJsEnt['ds_bairro']           := Alltrim((cAlsQry)->cBai)
+         oJsEnt['ds_bairro']           := FwNoAccent(Upper(Alltrim((cAlsQry)->cBai)))
          oJsEnt['ds_localidad']        := Alltrim((cAlsQry)->cEst)
          oJsEnt['ds_ddd']              := "11"             //tem que existir
          oJsEnt['ds_telefono']         := "35097700"       //tem que existir
@@ -134,7 +134,7 @@ If (cAlsQry)->(!EOF())
          EndIf
 
          oJsEnt['cd_cliente_erp'] 	:= Alltrim((cAlsQry)->cCGC) // tirar espacos em branco para PF // Alterado: ZWSR007 busca CNPJ nesta TAG -> Alltrim((cAlsQry)->cCod)+Alltrim((cAlsQry)->cLoja)
-         oJsEnt['nm_municipio'] 	  	:= Alltrim((cAlsQry)->cMun)
+         oJsEnt['nm_municipio'] 	  	:= FwNoAccent(Upper(Alltrim((cAlsQry)->cMun)))
         
          If _lJob
 
@@ -327,7 +327,7 @@ cHtml += "</h2>"
 cHtml += "" + cMsgErr + "                                                                   <br/>" 
 cHtml += "<h2> Arquivo Enviado: </h2> " 
 cHtml += "" + oJsEnt:tojson() + "                                                            <br/>" 
-cHtml += "<h5> Este e-mail foi gerado pela rotina " + FunName() + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
+cHtml += "<h5> Este e-mail foi gerado pela rotina " + cRotina + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
 lRes := U_ZGENMAIL( cMailDestino	, cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
     
