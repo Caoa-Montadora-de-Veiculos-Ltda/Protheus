@@ -20,7 +20,7 @@ JOB para processar Rel de NFs de Saídas - ZFISR011
 @Obs        
 /*/
 
-User Function ZFISJ001(_aParam)
+User Function ZFISJ001()    //_aParam
 Local _lRet 		:= .T.
 Local _lJob         := IsBlind()
 //Local _cEnv         := "\\treport\\"      //GetEnvServer()  
