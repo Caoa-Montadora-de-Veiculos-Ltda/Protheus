@@ -63,7 +63,7 @@ Begin Sequence
     	Case _cIdPonto == "BUTTONBAR"		//Adicionar botao
             //Criar um botão na barra de botões da rotina
 			_xRet := {}
-			Aadd( _xRet, {"Audit Trail Regioes"		, "Audit Trail Regioes"  			, {| |  U_ZGFEA21C("GU9" , GU9->(Recno()), _oObjeto) }})
+			Aadd( _xRet, {"Audit Trail Regioes"		, "Audit Trail Regioes"  			, {| |  U_ZGENAUDIT("GU9" , GU9->(Recno()), _oObjeto) }})
 	        Aadd( _xRet, {"Audit Trail Reg/Cidades"	, "Audit Trail	Região X Cidades"  	, {| |  U_ZGFEA21C("GUA" , GUA->(Recno()), _oObjeto) }})
 
     End Case
@@ -79,25 +79,34 @@ Local _cNrReg 										As Character
 Local _cNrRcID 										As Character
 Local _cNrCEP										As Character
 Local _cRegiao										As Character
+Local _nReg											As Numeric
+Local _aArea		:= GetArea()					As Array	
 
 Default _cTabela := ""
 
 Begin Sequence
 	_cNrReg := ""
-	If _cTabela == "GU9"   //CIDADE
-		If Empty(GU9->GU9_NRREG) .Or. (!Empty(M->GU9_NRREG) .And. GU9->GU9_NRREG <> M->GU9_NRREG)
-			_cFilial	:= FwxFilial("GU9") 
-			_cNrReg 	:= M->GU9_NRREG 
-		ElseIf !Empty(M->GU9_NRREG) .And. GU9->GU9_NRREG == M->GU9_NRREG
-			_cFilial	:= FwxFilial("GU9") 
-			_cNrReg 	:= M->GU9_NRREG 
+	/*
+	If _cTabela == "GU9"   
+		_nReg := GU9->(Recno())
+		iF Type("M->GU9_NRREG") == "C" 
+			If Empty(GU9->GU9_NRREG) .Or. ( !Empty(M->GU9_NRREG) .And. GU9->GU9_NRREG <> M->GU9_NRREG)
+				_cFilial	:= FwxFilial("GU9") 
+				_cNrReg 	:= M->GU9_NRREG 
+			ElseIf !Empty(M->GU9_NRREG) .And. GU9->GU9_NRREG == M->GU9_NRREG
+				_cFilial	:= FwxFilial("GU9") 
+				_cNrReg 	:= M->GU9_NRREG 
+			Endif
+		Endif	
+		If !Empty(_cNrReg)
+			GU9->(DbSetOrder(1))  //GUH_FILIAL+GUH_CCUSTO 
+			GU9->(DbSeek(_cFilial+_cNrReg))
 		Endif
-		If Empty(_cNrReg)
-			Break
-		Endif
-		GU9->(DbSeek(_cFilial+_cNrReg))
 		_nRecno := GU9->(Recno())
-	ElseiF _cTabela == "GUA"   //CIDADE
+		GU9->(DbGoto(_nReg))
+	*/	
+	If _cTabela == "GUA"   //CIDADE
+		_nReg := GUA->(Recno())
 		GUA->(DbSetOrder(1))//GUA_FILIAL+GUA_NRREG+GUA_NRCID
 		_nPos 		:= 2
 		_nLinha		:= _OOBJ:AALLSUBMODELS[2]:NLINE	
@@ -109,8 +118,10 @@ Begin Sequence
 		Endif
 		GUA->(DBSEEK(_cFilial+_cNrReg+_cNrRcID))
 		_nRecno := GUA->(Recno())
+		GUA->(DbGoto(_nReg))
 
 	ElseIf _cTabela == "GUL"   //CEP
+		_nReg := GUL->(Recno())
 		GUL->(DbSetOrder(1)) //GUL_FILIAL+GUL_NRREG+GUL_CEPINI   	
 		_nPos 		:= 3
 		_nLinha		:= _OOBJ:AALLSUBMODELS[2]:NLINE 
@@ -122,7 +133,9 @@ Begin Sequence
 		Endif
 		GUL->(DbSeek(_cFilial+_cNrReg+_cNrCEP))
 		_nRecno := GUL->(Recno())
+		GUL->(DbGoto(_nReg))
 	ElseIf _cTabela == "GVR"   //CEP
+		_nReg := GVR->(Recno())
 		GVR->(DbSetOrder(1)) //GVR_FILIAL+GVR_NRREG+GVR_NRREGR    	
 		_nPos 		:= 4
 		_nLinha		:= _OOBJ:AALLSUBMODELS[2]:NLINE 
@@ -134,11 +147,13 @@ Begin Sequence
 		Endif
 		GVR->(DBSEEK(_cFilial+_cNrReg+_cNrRcID))
 		_nRecno := GVR->(Recno())
+		GVR->(DbGoto(_nReg))
+
 	Endif
 	U_ZGENAUDIT(_cTabela, _nRecno) 
 
 End Sequence
-
+RestArea(_aArea)
 Return Nil
 
 

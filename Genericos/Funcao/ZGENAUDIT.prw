@@ -14,7 +14,8 @@ Tela visualização Audit Trail
 @database 	ORACLE
 @See 
 /*/
-User Function ZGENAUDIT(_cTabela, _nRecno)
+User Function ZGENAUDIT(_cTabela, _nRegTab)
+Local _nRecno		:= 0												As Numeric
 Local _cTitulo 		:= "Visualização do Audit Trail"					As Character
 Local _cTable		:= ""												As Character
 Local _cBkpFunName	:= ""												As Character
@@ -32,13 +33,17 @@ Local _oSay																As Object
 Local _oTable															As Object
 //Local  _oDlg															As Object
 
+
 Default _cTabela := "" 		//Parametro para identificar a tabela que se deseja consultar a auditoria, ex: SX, SC, SD, etc... (3 primeiros caracteres do nome da tabela)
-Default _nRecno  := 0    	//Parametro para identificar o recno do registro que se deseja consultar a auditoria
+Default _nRegTab  := 0    	//Parametro para identificar o recno do registro que se deseja consultar a auditoria
 
 Private _cAliasPesq 	:= GetNextAlias()								As Character
 //Private _aRotina		:= {}											As Array
 
 Begin Sequence 
+	//Valido o Recno
+	_nRecno := ZGENAUDTabela( _cTabela, _nRegTab )
+
 	If Empty(_cTabela) .Or. _nRecno == 0
 		FWAlertWarning("Parâmetros inválidos para consulta de auditoria, tabela : "+_cTabela+" registro "+AllTrim(Str(_nRecno)), "ATENÇÃO")
 		Break
@@ -195,7 +200,7 @@ Begin Sequence
 	//prepara tabela temporaria
     _oTable := FWTemporaryTable():New(_cAliasPesq)
     _oTable:SetFields(_aStru)
-    _oTable:AddIndex("INDEX1", {"DATAINC"} )
+    _oTable:AddIndex("INDEX1", {"DATAINC","CAMPO"}, .F. )
     _oTable:AddIndex("INDEX2", {"ID"} )
     _oTable:AddIndex("INDEX3", {"USUARIO"} )
     _oTable:AddIndex("INDEX4", {"PROGRAMA"} )
@@ -231,12 +236,14 @@ Begin Sequence
         Break    
     Endif
 
-	//DbSelectArea(_cAliasPesq)
-    (_cAliasPesq)->(DbGoTop())
+	(_cAliasPesq)->(DbGoTop())
 	If (_cAliasPesq)->(Eof())
 		FWAlertWarning( "Não existe dados para auditoria Tabela "+_cTabela, "ATENÇÃO" )
 		Break
 	Endif
+	(_cAliasPesq)->(DbSetOrder(1))
+	OrdDescend( , , .T.)
+    (_cAliasPesq)->(DbGoTop())
 	//Atualizae retorno
 	_lRet := .T.	
  	
@@ -262,8 +269,10 @@ Montar query de auditoria para popular tabela temporária do browse genérico
 /*/
 Static Function ZGENAUD02(cTabela, nRecno,_cExtTable)
 Local _cQuery									As Character
+Local _nTamCpo									As Numeric
 //Local _cFilial := FwXFilial()					As Character
-	_cQuery := "SELECT"
+	_nTamCpo := 200
+	_cQuery := "SELECT"  + CRLF
 //	_cQuery += " 			'"+_cFilial+"' AS FILIAL " + CRLF
     _cQuery += "  			 SUBSTR(TO_CHAR(TTAT_DTIME, 'DD/MM/YYYY HH24:MI:SS'),01,10) AS DATAINC " 				+ CRLF
 	_cQuery += " 	        ,SUBSTR(TO_CHAR(TTAT_DTIME, 'DD/MM/YYYY HH24:MI:SS'),12,05) AS HORA " 					+ CRLF
@@ -283,8 +292,8 @@ Local _cQuery									As Character
 
 	_cQuery += " 	        ,TTAT_FIELD					AS CAMPO " 													+ CRLF
 	_cQuery += " 	        ,SX3.X3_TITULO 				AS TITULO " 												+ CRLF
-	_cQuery += " 	        ,TTAT_COLD					AS C_ANTIGO " 												+ CRLF
-	_cQuery += " 	        ,TTAT_CNEW  				AS C_NOVO " 												+ CRLF
+	_cQuery += " 	        ,SUBSTR(TTAT_COLD,1,"+StrZero(_nTamCpo,4)+")	AS C_ANTIGO " 												+ CRLF
+	_cQuery += " 	        ,SUBSTR(TTAT_CNEW,1,"+StrZero(_nTamCpo,4)+")  	AS C_NOVO " 												+ CRLF
 	//_cQuery += " 	        ,TTAT_COLD					AS CONTEUDO_ANTIGO " + CRLF
 	//_cQuery += " 	        ,TTAT_CNEW  				AS CONTEUDO_NOVO " + CRLF
     _cQuery += "        	,' '                		AS  D_E_L_E_T_ "											+ CRLF
@@ -318,21 +327,21 @@ Montar Campos de auditoria para popular tabela temporária do browse genérico
 /*/
 Static Function ZGENAUD03(_cExtTable)
 Local _aCampos	:= {} 								As Array
+Local _nTamCpo										As Numeric
+	_nTamCpo := 200
     //Campos que serao incluídos no browse mas criados na tabela
    	//aAdd( _aCampos, {"TTAT"	, "FILIAL" 			, "C","Filial"			, Len(Fwxfilial()), 000, 		,.F.})
-   	aAdd( _aCampos, {"TTAT"	, "DATAINC" 		, "C","Data"			, 010, 000, "@D"	,.T.})
-	aAdd( _aCampos, {"TTAT"	, "HORA" 			, "C","Hora"			, 005, 000, 		,.T.})
-	aAdd( _aCampos, {"TTAT"	, "ID" 				, "C","ID"				, 010, 000, 		,.T.})
-	aAdd( _aCampos, {"TTAT"	, "USUARIO" 		, "C","Usuario"			, 050, 000, 		,.T.})
-	aAdd( _aCampos, {"TTAT"	, "PROGRAMA" 		, "C","Programa"		, 020, 000, 		,.T.})
-	aAdd( _aCampos, {"TTAT"	, "OPERACAO"		, "C","Operacao"		, 020, 000, 		,.T.})
-	aAdd( _aCampos, {"TTAT"	, "OPER"			, "C","Operacao"		, 001, 000, 		,.F.})
-	aAdd( _aCampos, {"TTAT" , "CAMPO" 			, "C","Campo"			, 050, 000, 		,.T.})
-	aAdd( _aCampos, {"SX3"	, "TITULO" 			, "C","Titulo"			, 050, 000, 		,.T.})
-	aAdd( _aCampos, {"TTAT"	, "C_ANTIGO"		, "C","Conteudo Antigo"	, 150, 000, 		,.T.})
-	aAdd( _aCampos, {"TTAT"	, "C_NOVO"			, "C","Conteudo Novo"	, 150, 000, 		,.T.})
-	//Ajustar tamanhos de campos em alguns casos é maior
-	ZGENAUD05(@_aCampos,  _cExtTable)
+   	aAdd( _aCampos, {"TTAT"	, "DATAINC" 		, "C","Data"			, 010		, 000, "@D"	,.T.})
+	aAdd( _aCampos, {"TTAT"	, "HORA" 			, "C","Hora"			, 005		, 000, 		,.T.})
+	aAdd( _aCampos, {"TTAT"	, "ID" 				, "C","ID"				, 010		, 000, 		,.T.})
+	aAdd( _aCampos, {"TTAT"	, "USUARIO" 		, "C","Usuario"			, 050		, 000, 		,.T.})
+	aAdd( _aCampos, {"TTAT"	, "PROGRAMA" 		, "C","Programa"		, 020		, 000, 		,.T.})
+	aAdd( _aCampos, {"TTAT"	, "OPERACAO"		, "C","Operacao"		, 020		, 000, 		,.T.})
+	aAdd( _aCampos, {"TTAT"	, "OPER"			, "C","Operacao"		, 001		, 000, 		,.F.})
+	aAdd( _aCampos, {"TTAT" , "CAMPO" 			, "C","Campo"			, 050		, 000, 		,.T.})
+	aAdd( _aCampos, {"SX3"	, "TITULO" 			, "C","Titulo"			, 050		, 000, 		,.T.})
+	aAdd( _aCampos, {"TTAT"	, "C_ANTIGO"		, "C","Conteudo Antigo"	, _nTamCpo	, 000, 		,.T.})
+	aAdd( _aCampos, {"TTAT"	, "C_NOVO"			, "C","Conteudo Novo"	, _nTamCpo	, 000, 		,.T.})
 Return _aCampos
 
 
@@ -512,6 +521,74 @@ Default _nRecno 	:= 0
 					) 
 Return Nil 
 
+
+/*/{Protheus.doc} nomeStaticFunction
+@description Funcionalidade para verificar se existe auditoria em determinada tabela avaliando variaveis de memoria, pois as vezes não esta posicionando no registro )
+@type  		Static Function
+@author 	user
+@since 		05/05/2026
+@version 	
+@param 		param_name, param_type, param_descr
+@return 	return_var, return_type, return_description
+@history 	GAP588 - Inclusão da chamada do Audit  DAC 13/03/2026
+@example
+@see (links_or_references)
+/*/
+Static Function ZGENAUDTabela( _cTabela, _nRecno )
+Local _nReg											As Numeric
+Local _nRegTab										As Numeric
+Local _nPos 										As Numeric
+Local _aArea		:= GetArea()					As Array	
+Local _aCampos 		:= {}							As Array
+Local _cCampos		:= ""							As Character
+Local _cDelimitador	:= "+"							As Character
+
+Default _cTabela := ""
+Default _nRecno	 := 0
+
+Begin Sequence
+	_nReg := 0
+	If Empty(_cTabela)
+		Break
+	Endif 
+	DbSelectArea(_cTabela)
+	_cCampos 	:= (_cTabela)->(INDEXKEY(1))
+	If Valtype(_cCampos)  <> "C"
+		Break
+	Endif 
+	_aCampos 	:= StrTokArr(_cCampos, _cDelimitador)
+	_cChave		:= ""
+	For _nPos := 1 To Len(_aCampos)
+		_cCampos:= "M->"+_aCampos[_nPos]
+		_cType 	:= Type(_cCampos) 
+		If _cType == "U"
+			Break
+		ElseIf _cType == "C"
+			_cChave += &(_cCampos) 
+		ElseIf _cType == "N"
+			_cChave += AllTrim(Str(&(_cCampos))) 
+		ElseIf _cType == "D"
+			_cChave += DtoS(&(_cCampos)) 
+		Endif 
+	Next
+	If Empty(_cChave)
+		Break 
+	Endif 
+	_cChave 	:= SubsTr(_cChave,1,Len(_cChave)-1)  //retirar "+"
+	_nRegTab	:= (_cTabela)->(Recno()) 
+	(_cTabela)->(DbSetOrder(1))  //GUH_FILIAL+GUH_CCUSTO 
+	If (_cTabela)->(DbSeek(_cChave))
+		_nReg := (_cTabela)->(Recno())
+	Endif 
+	(_cTabela)->(DbGoto(_nRegTab))	
+	If _nReg > 0 
+		_nRecno := _nReg
+	Endif 
+End Sequence 
+RestArea(_aArea)
+Return _nRecno
+
+
 /*
   Função AxVisual
     Parâmetros
@@ -529,11 +606,13 @@ Return Nil
 
 */
 
-
+/*/
 Static Function ZGENAUD05(_aCampos,  _cExtTable)
 Local _cAliasTab 	:= GetNextAlias()					As Character
 Local _xVar												
 Local _nVar												As Numeric
+Local _nPos												As Numeric
+
 Begin Sequence
 	_cFrom := "%"+_cExtTable+"%"
 	BeginSql Alias _cAliasTab 
@@ -547,10 +626,15 @@ Begin Sequence
 	//	Break
 	//Endif
 	For _nPos := 1 To Len(_aCampos)
-		_xVar := (_cAliasTab)->(fieldget(fieldpos("TTAT_COLD")))
-		_nVar := Len(_xVar)
+		If _aCampos[_nPos, 5] == "C"
+			_xVar := (_cAliasTab)->(fieldget(fieldpos("TTAT_COLD")))
+			_nVar := Len(_xVar)
+			If _aCampos[_nPos, 5] <> _nVar
+				_aCampos[_nPos, 5] := _nVar 
+			Endif 			  
+		Endif 
 	Next	
 End Sequence
 Return Nil
-
+*/
 
