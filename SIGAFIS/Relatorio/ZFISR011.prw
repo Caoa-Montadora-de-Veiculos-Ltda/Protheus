@@ -204,8 +204,6 @@ User Function ZFISR011(_lJob)
         oReport:PrintDialog()
 
     End Sequence
-
-    EnviarEmail() 
 	                            	
 Return()
 
@@ -636,6 +634,8 @@ Static Function ReportPrint(oReport,_ljOB)
             oReport:Preview()	// VISUALIZAR DOCUMENTO GERADO
         EndIf
     //EndIf	
+
+    EnviarEmail() 
 
 Return
 
