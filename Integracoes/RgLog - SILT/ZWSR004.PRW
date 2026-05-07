@@ -112,10 +112,10 @@ While ((_cAlsSB1)->( !Eof() ))
 
     oJsProd:=JsonObject():New()
     oJsProd["cd_empresa"]           := _cEmpWis
-	oJsProd["cd_produto"]           := Alltrim(SUBSTR((_cAlsSB1)->B1_COD,1,23))
-	oJsProd["sg_produto"]           := Alltrim(SUBSTR((_cAlsSB1)->B1_COD,1,20))
-	oJsProd["ds_produto"]           := FwNoAccent(Upper(ALLTRIM((_cAlsSB1)->B1_DESC)))
-	oJsProd["ds_reduzida"]          := Alltrim(SUBSTR((_cAlsSB1)->B1_COD,1,20))
+	oJsProd["cd_produto"]           := Alltrim((_cAlsSB1)->B1_COD)
+	oJsProd["sg_produto"]           := Alltrim((_cAlsSB1)->B1_COD)
+	oJsProd["ds_produto"]           := Upper(FwNoAccent(ALLTRIM(U_ZGENESPC( (_cAlsSB1)->B1_DESC ))))
+	oJsProd["ds_reduzida"]          := Alltrim((_cAlsSB1)->B1_COD)
 	oJsProd["cd_unidade_medida"]    := (_cAlsSB1)->B1_UM	
 	oJsProd["cd_familia_produto"]   := "H-09"             //(_cAlsSB1)->B1_FAMILIA Fixo pelo exemplo da RgLog
 	oJsProd["cd_rotatividade"]      := ""                 //A definir
@@ -341,6 +341,7 @@ Local cObservacao   := ""
 Local cReplyTo	    := ""
 Local cRotina       := "ZWSR004"
 Local cAmbiente		:= Alltrim(GetEnvServer()) // GAP331 - Adicionado para melhorar a identificacao no e-mail
+//Local _cAlsSB1 	    := GetNextAlias()   
 
 Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
@@ -356,6 +357,9 @@ cHtml += "" + cMsgErr + "                                                       
 cHtml += "<h2> Arquivo Enviado: </h2> " 
 cHtml += "" + oJsProd:tojson() + "                                                          <br/>" 
 cHtml += "<h5> Este e-mail foi gerado pela rotina " + cRotina + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
+
+// PROCURA SE JA FOI ENVIADO E-MAIL PARA ESSE ERRO, PARA EVITAR ENVIAR VÁRIOS E-MAILS COM O MESMO ERRO NO MESMO DIA
+
 
 lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
 

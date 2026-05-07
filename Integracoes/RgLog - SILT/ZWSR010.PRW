@@ -369,7 +369,7 @@ If (_cAlias)->(!EOF())
 
 			EndIf
 
-			ZWSR010Monitor(_cStatus,"SF1", _cDocOri, "[ ZWSR010 ]"+_cErro, _dDataIni, _cHsIni, oJsEnt, _nError /*_nErro*/ , _cDeposito, _nRegSF1)	//PEC025
+			//ZWSR010Monitor(_cStatus,"SF1", _cDocOri, "[ ZWSR010 ]"+_cErro, _dDataIni, _cHsIni, oJsEnt, _nError /*_nErro*/ , _cDeposito, _nRegSF1)	//PEC025
 
 		ENDDO
 
@@ -383,7 +383,7 @@ If (_cAlias)->(!EOF())
 
 		EndIf
 
-		ZWSR010Monitor("2","SF1", _cDocOri, "[ ZWSR010 ]"+_cErro, _dDataIni, _cHsIni, /*_xJson*/, 400 /*_nErro*/, _cDeposito, _nRegSF1 )	//PEC025
+		//ZWSR010Monitor("2","SF1", _cDocOri, "[ ZWSR010 ]"+_cErro, _dDataIni, _cHsIni, /*_xJson*/, 400 /*_nErro*/, _cDeposito, _nRegSF1 )	//PEC025
 
 	EndIf
 
@@ -401,7 +401,7 @@ Else
 	EndIf
 
 	_cErro	:= "[ ZWSR010 ] Não foi possivel integrar a Nota Fiscal de Entrada com a RGLog verificar dados integração, classificação, TES"  //PEC025
-	ZWSR010Monitor("2","SF1", _cDocOri, _cErro, _dDataIni, _cHsIni, /*_xJson*/, 400 /*_nErro*/, _cDeposito, _nRegSF1 )	//PEC025
+	//ZWSR010Monitor("2","SF1", _cDocOri, _cErro, _dDataIni, _cHsIni, /*_xJson*/, 400 /*_nErro*/, _cDeposito, _nRegSF1 )	//PEC025
 
 ENDIF
 

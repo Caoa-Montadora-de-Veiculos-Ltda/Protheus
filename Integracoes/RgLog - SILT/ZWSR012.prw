@@ -95,7 +95,7 @@ Private _aJson		:= {}
 
 	If Empty ( _cEmpresa )
 		_cErro := "Necessario informar os parametros empresa, por favor, verifique!"
-		ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+		//ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
 		//SetRestFault(400, _cErro)
 		oJsonRet['errorCode'] 		:= 400
 		oJsonRet['errorMessage']	:= AllTrim(_cErro)
@@ -105,7 +105,7 @@ Private _aJson		:= {}
 
     If Empty ( _cFilAtu )
 		_cErro := "Necessario informar os parametros da filial, por favor, verifique!"
-		ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+		//ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
 		//SetRestFault(400, _cErro)
 		oJsonRet['errorCode'] 		:= 400
 		oJsonRet['errorMessage']	:= AllTrim(_cErro)
@@ -116,7 +116,7 @@ Private _aJson		:= {}
 	If "_PRD" $ AllTrim(GetEnvServer()) //CASO SEJA PRD, ENVIAR TOKER REFERENTE A PRD.
 		If Empty ( _cToken ) .or. AllTrim(_cToken) <> "PRD_RGLOGXTOTVS"
 			_cErro := "Necessario informar o token correto para o ambiente, por favor, verifique!"
-			ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+			//ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
 			//SetRestFault(400, _cErro)
 			oJsonRet['errorCode'] 		:= 400
 			oJsonRet['errorMessage']	:= AllTrim(_cErro)
@@ -126,7 +126,7 @@ Private _aJson		:= {}
 	Else
 		If Empty ( _cToken ) .or. AllTrim(_cToken) <> "HOM_RGLOGXTOTVS"
 			_cErro := "Necessario informar o token correto para o ambiente, por favor, verifique!"
-			ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+			//ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
 			//SetRestFault(400, _cErro)
 			oJsonRet['errorCode'] 		:= 400
 			oJsonRet['errorMessage']	:= AllTrim(_cErro)
@@ -137,7 +137,7 @@ Private _aJson		:= {}
 
     If Empty ( _cUsuario ) .or. AllTrim(_cUsuario) <> "RGLOG.REST"
  		_cErro := "Usuario nao esta autorizado a acessar os servicos Protheus!"
-		ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+		//ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
 		//SetRestFault(400, _cErro)
 		oJsonRet['errorCode'] 		:= 400
 		oJsonRet['errorMessage']	:= AllTrim(_cErro)
@@ -147,7 +147,7 @@ Private _aJson		:= {}
 
     If Empty ( _cSenha ) .or. AllTrim(_cSenha) <> "CaOa!RgLogRest@2021"
  		_cErro := "Senha invalida!"
-		ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+		//ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
 		//SetRestFault(400, _cErro)
 		oJsonRet['errorCode'] 		:= 400
 		oJsonRet['errorMessage']	:= AllTrim(_cErro)
@@ -181,7 +181,7 @@ Private _aJson		:= {}
 		Next		
 		If !_lRet
 			_cErro := "Esta sendo processada ONDA, nao sera confirmada Quantidade, verifique com ADM Sistema ! "
-			ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+			//ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
 			//SetRestFault(400, _cErro)
 			oJsonRet['errorCode'] 		:= 400
 			oJsonRet['errorMessage']	:= AllTrim(_cErro)
@@ -211,7 +211,7 @@ Private _aJson		:= {}
 
 	If Empty( _cNfFor )
  		_cErro := "Nota Fiscal nao informada"
-		ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+		//ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
 		//SetRestFault(400, _cErro)
 		oJsonRet['errorCode'] 		:= 400
 		oJsonRet['errorMessage']	:= AllTrim(_cErro)
@@ -225,7 +225,7 @@ Private _aJson		:= {}
 
 	If Empty( _cFornec )
  		_cErro := "Fornecedor nao informada"
-		ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+		//ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
 		//SetRestFault(400, _cErro)
 		oJsonRet['errorCode'] 		:= 400
 		oJsonRet['errorMessage']	:= AllTrim(_cErro)
@@ -242,7 +242,7 @@ Private _aJson		:= {}
 	//Alterado forma de chamada das funções DAC 09/06/2023
 	If _aItens == Nil  .Or. Len(_aItens) == 0
  		_cErro := "Nao informado itens"
-		ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+		//ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
 		//SetRestFault(400, _cErro)
 		oJsonRet['errorCode'] 		:= 400
 		oJsonRet['errorMessage']	:= AllTrim(_cErro)
@@ -281,13 +281,13 @@ Private _aJson		:= {}
 		oJsonRet['cod_fornecedor']	:= oParseJSON:cod_fornecedor
 		::SetResponse( oJsonRet:ToJson() )
 		//implementado para gravar o erro que retorna caso tenha
-		ZWSR012Monitor("1",_cTab, _cDoc, _cLog, _dDataIni, _cHsIni, cJson, 100 /*_nErro*/ )	
+		//ZWSR012Monitor("1",_cTab, _cDoc, _cLog, _dDataIni, _cHsIni, cJson, 100 /*_nErro*/ )	
 	Else
 		oJsonRet['errorCode'] 		:= 400
 		oJsonRet['errorMessage']	:= AllTrim(_cErro)
 		//_cErro ja foi informado em caso de problemas
 		::SetResponse( oJsonRet:ToJson() )
-		ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+		//ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
 	EndIf
 	Conout(_cLog)//Logs de Monitoramento
 	Conout("ZWSR012 - Integracao Confirmacao de mercadorias recebidas RGLOG PUT - Final "+DtoC(date())+" "+Time())
