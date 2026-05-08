@@ -208,6 +208,8 @@ user function CMVSAP08( aParam )
 							Endif
 						Endif
 					Elseif CT2->CT2_LP $ "650|642"
+						//SF1->(dbSetOrder(1))
+						//If SF1->(dbSeek(Subs(CT2->CT2_KEY,1,TamSX3("F1_FILIAL")[1]+TamSX3("F1_DOC")[1]+TamSX3("F1_SERIE")[1]+TamSX3("F1_FORNECE")[1]+TamSX3("F1_LOJA")[1])))
 						(CV3->CV3_TABORI)->(dbGoto(Val(CV3->CV3_RECORI)))
 						If (CV3->CV3_TABORI)->(Recno()) == Val(CV3->CV3_RECORI)
 							IF CV3->CV3_TABORI == "SD1"

@@ -125,7 +125,8 @@ Static Function zRel0001(cArquivo)
 //	EndIf
 
 	If MV_PAR25 == 1
-	  zSelNfs1()
+		__cSelNfs := ""
+	  	zSelNfs1()
     EndIf
 
 	If Select( (cAliasTRB) ) > 0
@@ -1060,7 +1061,8 @@ Static Function zRel0002(cArquivo)
 	//EndIf
 
 	If MV_PAR22 == 1
-	  zSelNfs1()
+		__cSelNfs := ""
+		zSelNfs1()
     EndIf
 
 	If Select( (cAliasTRB) ) > 0
@@ -1969,13 +1971,23 @@ Static Function zSelNfs1()
     Local cMark     := GetMark()
 	Local cAliasQry	:= GetNextAlias()
 
+	Local cFilter	:= ""
+
+	If nRadio == 1
+		cFilter += " (DTOS(F3_ENTRADA) >= '" + DTOS(MV_PAR11) + "' .And. DTOS(F3_ENTRADA) <= '" + DTOS(MV_PAR12) + "') "
+		cFilter += " .And. (DTOS(F3_EMISSAO) >= '" + DTOS(MV_PAR11) + "' .And. DTOS(F3_EMISSAO) <= '" + DTOS(MV_PAR12) + "') "
+	Else
+		cFilter += " (DTOS(F3_EMISSAO) >= '" + DTOS(MV_PAR11) + "' .And. DTOS(F3_EMISSAO) <= '" + DTOS(MV_PAR12) + "') "
+	Endif
+
     oMarkBrw := FWMarkBrowse():New()
     oMarkBrw:SetDescription("Selecionar Notas Fiscais")
     oMarkBrw:SetAlias("SF3")
     oMarkBrw:SetFieldMark( "F3_OK" )
     oMarkBrw:SetMark( cMark, "SF3", "F3_OK" )
     oMarkBrw:SetMenuDef('')
-	oMarkBrw:SetFilterDefault("@"+zFilNf1())
+	oMarkBrw:SetFilterDefault(cFilter)
+//	oMarkBrw:SetFilterDefault("@"+zFilNf1())
     oMarkBrw:DisableReport()
     oMarkBrw:AddButton( "Confirmar", {|| Self:End()} )
     oMarkBrw:Activate()
