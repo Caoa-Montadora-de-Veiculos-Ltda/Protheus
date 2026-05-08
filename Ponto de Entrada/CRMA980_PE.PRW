@@ -106,13 +106,13 @@ Local _cFilAnapolis := AllTrim(SuperGetMV("CMP_FIL201 ",,"2010022001"))
 		If _lPrcLog
 			//OneGate001 - nova empresa 90 | HMB
 			//Executa para 02 | Franco da Rocha e 90 | HMB
-			/* // GAP331 - Retirar a integraÁ„o (ZWSR006) dos pontos de entrada e deixar somente via Job
+			// GAP331 - Retirar a integraÁ„o (ZWSR006) dos pontos de entrada e deixar somente via Job
         	//If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
 			If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //ANAPOLIS  GAP474      
         		//Servi√ßo de integra√ß√£o  para integra√ß√£o clientes, fornecedores e transportadoras com execauto RGLOG
-				U_ZWSR006("C", _cCodCli , _cLoja )
+				U_ZWSR006(/*"C",*/ _cCodCli , _cLoja )
 				//ElseIf FWCodEmp() = '2010'
-			EndIf*/
+			EndIf
 			
 			//OneGate001 - nova empresa 90 | HMB
 			//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" )

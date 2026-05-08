@@ -29,7 +29,8 @@ Local aResRg         := { .F. }
 Local _cFilFRocha    := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 Local _lJob          := IsBlind()
 
-Private oJsEnt     := JsonObject():New()
+Private oJsEnt    := JsonObject():New()
+Private oJsonEnv  := JsonObject():New()
 
 Default cCodigo      := ""
 Default cLoja        := ""
@@ -93,18 +94,18 @@ If (cAlsQry)->(!EOF())
          oJsEnt := JsonObject():New()
          oJsEnt['cd_empresa']          := _aEmpWis[_nX]
          oJsEnt['cd_cliente']          := Alltrim( (cAlsQry)->cCod) + Alltrim( (cAlsQry)->cLoja)  // "92"       //Fixo pelo exemplo RgLog
-         oJsEnt['ds_cliente']          := FwNoAccent(Upper(Alltrim( (cAlsQry)->cNome)))
+         oJsEnt['ds_cliente']          := Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (cAlsQry)->cNome ) ) ) ) //FwNoAccent(Upper(Alltrim( (cAlsQry)->cNome))) //
          oJsEnt['id_filial_cliente']   := "S"       //(cAlsQry)->cLoja   Fixo pelo exemplo RgLog
          oJsEnt['cd_rota']             := "2"       //Fixo pelo exemplo RgLog
          oJsEnt['ds_trato']            := ""
          oJsEnt['ds_nombre']           := ""
-         oJsEnt['ds_apellido']         := FwNoAccent(Upper(Alltrim((cAlsQry)->cFantas)))
+         oJsEnt['ds_apellido']         := Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (cAlsQry)->cFantas ) ) ) ) //FwNoAccent(Upper(Alltrim((cAlsQry)->cFantas)))
          oJsEnt['ds_rubro']            := ""
          oJsEnt['cd_cargo']            := ""
          oJsEnt['ds_cargo']            := ""
          oJsEnt['ds_direccion']        := ""
          oJsEnt['cd_postal']           := ""       //Fixo pelo exemplo RgLog
-         oJsEnt['ds_bairro']           := FwNoAccent(Upper(Alltrim((cAlsQry)->cBai)))
+         oJsEnt['ds_bairro']           := Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (cAlsQry)->cBai ) ) ) ) //FwNoAccent(Upper(Alltrim((cAlsQry)->cBai)))
          oJsEnt['ds_localidad']        := Alltrim((cAlsQry)->cEst)
          oJsEnt['ds_ddd']              := "11"             //tem que existir
          oJsEnt['ds_telefono']         := "35097700"       //tem que existir
@@ -134,7 +135,7 @@ If (cAlsQry)->(!EOF())
          EndIf
 
          oJsEnt['cd_cliente_erp'] 	:= Alltrim((cAlsQry)->cCGC) // tirar espacos em branco para PF // Alterado: ZWSR007 busca CNPJ nesta TAG -> Alltrim((cAlsQry)->cCod)+Alltrim((cAlsQry)->cLoja)
-         oJsEnt['nm_municipio'] 	  	:= FwNoAccent(Upper(Alltrim((cAlsQry)->cMun)))
+         oJsEnt['nm_municipio'] 	  	:= Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (cAlsQry)->cMun ) ) ) ) //FwNoAccent(Upper(Alltrim((cAlsQry)->cMun)))
         
          If _lJob
 
@@ -326,7 +327,7 @@ cHtml += "  Detalhe do erro:                                                    
 cHtml += "</h2>"                                                                                                                                   
 cHtml += "" + cMsgErr + "                                                                   <br/>" 
 cHtml += "<h2> Arquivo Enviado: </h2> " 
-cHtml += "" + oJsEnt:tojson() + "                                                            <br/>" 
+cHtml += "" + oJsonEnv:tojson() + "                                                            <br/>" 
 cHtml += "<h5> Este e-mail foi gerado pela rotina " + cRotina + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
 lRes := U_ZGENMAIL( cMailDestino	, cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )

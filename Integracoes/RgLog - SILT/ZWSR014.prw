@@ -23,6 +23,7 @@ Local _aRetJson     := { .F. }
 Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
 Private oJson       := JsonObject():New()
+Private oJsonEnv    := JsonObject():New()
 
 Default _cCodigo    := ""
 Default _cLoja      := ""
@@ -100,12 +101,12 @@ If (_cAlsSA2)->( !Eof() )
                 oJson['cd_fornecedor'       ] := "9" + AllTrim( (_cAlsSA2)->A2_COD ) + AllTrim( (_cAlsSA2)->A2_LOJA )
                 oJson['cd_uf'               ] := (_cAlsSA2)->A2_EST
                 oJson['cd_municipio'        ] := AllTrim( U_zGENIBGEUF( AllTrim((_cAlsSA2)->A2_EST) ) + (_cAlsSA2)->A2_COD_MUN )
-                oJson['ds_municipio'        ] := AllTrim( (_cAlsSA2)->A2_MUN )
-                oJson['nm_municipio'        ] := AllTrim( (_cAlsSA2)->A2_MUN )
+                oJson['ds_municipio'        ] := Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (_cAlsSA2)->A2_MUN ) ) ) ) //AllTrim( (_cAlsSA2)->A2_MUN )
+                oJson['nm_municipio'        ] := Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (_cAlsSA2)->A2_MUN ) ) ) ) //AllTrim( (_cAlsSA2)->A2_MUN )
                 oJson['cd_cgc_fornecedor'   ] := IiF( AllTrim( (_cAlsSA2)->A2_TIPO ) == 'X', "9" + AllTrim( (_cAlsSA2)->A2_COD ) + AllTrim( (_cAlsSA2)->A2_LOJA ), AllTrim((_cAlsSA2)->A2_CGC) )
-                oJson['ds_razao_social'     ] := AllTrim( (_cAlsSA2)->A2_NOME )
-                oJson['ds_endereco'         ] := AllTrim( (_cAlsSA2)->A2_END )
-                oJson['ds_bairro'           ] := AllTrim( (_cAlsSA2)->A2_BAIRRO )
+                oJson['ds_razao_social'     ] := Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (_cAlsSA2)->A2_NOME ) ) ) ) //AllTrim( (_cAlsSA2)->A2_NOME )
+                oJson['ds_endereco'         ] := Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (_cAlsSA2)->A2_END ) ) ) ) //AllTrim( (_cAlsSA2)->A2_END )
+                oJson['ds_bairro'           ] := Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (_cAlsSA2)->A2_BAIRRO ) ) ) ) //AllTrim( (_cAlsSA2)->A2_BAIRRO )
                 oJson['nu_telefone'         ] := ""
                 oJson['nm_gerente'          ] := ""         //Buscar no cadastro de gerentes
                 oJson['nu_inscricao'        ] := AllTrim( (_cAlsSA2)->A2_INSCR )
@@ -115,7 +116,7 @@ If (_cAlsSA2)->( !Eof() )
                 oJson['cd_postal'           ] := ""
                 oJson['cd_pais'             ] := ""
                 oJson['cd_empresa_sap'      ] := ""
-                oJson['nm_fantasia'         ] := AllTrim( (_cAlsSA2)->A2_NREDUZ )
+                oJson['nm_fantasia'         ] := Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (_cAlsSA2)->A2_NREDUZ ) ) ) ) //AllTrim( (_cAlsSA2)->A2_NREDUZ )
                 oJson['cd_cep'              ] := AllTrim( (_cAlsSA2)->A2_CEP )
                 oJson['nu_fax'              ] := ""
                 oJson['nu_telefone2'        ] := ""
@@ -171,7 +172,7 @@ If (_cAlsSA2)->( !Eof() )
 
                     EndIf
 
-                    //NotificaFalha(_aRetJson[2])   // Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
+                    NotificaFalha(_aRetJson[2])   // Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
 
                 EndIf
                     
@@ -336,7 +337,7 @@ cHtml += "  Detalhe do erro:                                                    
 cHtml += "</h2>"                                                                                                                                   
 cHtml += "" + cMsgErr + "                                                                   <br/>" 
 cHtml += "<h2> Arquivo Enviado: </h2> " 
-cHtml += "" + oJson:tojson() + "                                                            <br/>" 
+cHtml += "" + oJsonEnv:tojson() + "                                                            <br/>" 
 cHtml += "<h5> Este e-mail foi gerado pela rotina " + cRotina + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
 lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
