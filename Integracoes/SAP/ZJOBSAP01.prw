@@ -271,6 +271,15 @@ User Function fProcTab(_cTabela, _cEmpresa, _cFilial, _nRecNo )
 	Default _cFilial  := '2010022001'
 	Default _nRecNo   := 0
 
+	If !(Select("SM0") > 0)
+		RpcSetType(3)
+		If !RpcSetEnv(_cEmpresa , _cFilial)
+			Conout("[ZJOBSAP01] Erro na abertura da filial(" + _cFilial + ") e grupo de empresa(" + _cEmpresa + ") : " + DTOC(Date()) + " - " + TIME() )
+			RpcClearEnv()
+			Return
+		EndIf
+	EndIf
+
 	If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474
 		Do Case
 			Case _cTabela  == "SA2"
