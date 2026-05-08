@@ -172,7 +172,7 @@ If (_cAlsSA2)->( !Eof() )
 
                     EndIf
 
-                    NotificaFalha(_aRetJson[2])   // Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
+                    //NotificaFalha(_aRetJson[2])   // GAP331 - Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
 
                 EndIf
                     
