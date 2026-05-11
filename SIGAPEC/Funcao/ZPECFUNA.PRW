@@ -2168,7 +2168,7 @@ User Function XGERPIK2(_aVS1 )
 				AAdd(_aMsg,"CRIADO PICKING "+ _cPicking +" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5))		
 				VS1->(ConfirmSx8())
 			Else
-				Disarmtransaction()
+				fRBKProc()
 			EndIf
 		End Transaction	
 	End Sequence
@@ -2981,7 +2981,7 @@ User Function XRETSTVS1(_cNumOrc, _lTela)
 				EndIF
 				//Caso ocorreu erro abortar processo
 				If !_lRet
-					DisarmTransaction()
+					fRBKProc()
 					Exit
 				EndIf
 			Next
@@ -2991,14 +2991,14 @@ User Function XRETSTVS1(_cNumOrc, _lTela)
 				If !SZK->(DbSeek(XFilial("SZK")+_cPicking))
 					Aadd( _aMsg, "nao localizado picking "+_cPicking+" !" )
 					_lRet 	:= .F.
-					DisarmTransaction()
+					fRBKProc()
 				EndIF
 				//apagar SZK
 				While _lRet .and. SZK->(!Eof()) .and. SZK->ZK_FILIAL ==  XFilial("SZK") .and. SZK->ZK_XPICKI == _cPicking
 					If !SZK->(RecLock("SZK",.f.))
 						Aadd( _aMsg, "nao foi possivel bloquear tabela de picking !" )
 						_lRet 	:= .F.
-						DisarmTransaction()
+						fRBKProc()
 						Exit
 					EndIf
 					SZK->(DbDelete())
@@ -3155,7 +3155,7 @@ User Function XAPAGAPicking(_cPicking, _cFase, _lMsg)
 					_cNumOrc := VS1->VS1_NUMORC
 					_lRet := XTRANSFRES(_cNumOrc, _cFase, .T. /*_lTransf*/, /*_lReserva*/, @_aMsg)
 					If !_lRet
-						DisarmTransaction()
+						fRBKProc()
 						Exit
 					EndIf
 					//retirar picking do VS1 e SZK
@@ -3164,7 +3164,7 @@ User Function XAPAGAPicking(_cPicking, _cFase, _lMsg)
 					EndIF
 					//Caso ocorreu erro abortar processo
 					If !_lRet
-						DisarmTransaction()
+						fRBKProc()
 						Exit
 					EndIf
 				Next   //skip esta na funcao  	XAPAZKPVS1Picking
@@ -4383,7 +4383,7 @@ User Function XRESCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes, _l
 				_cMens := "nao foi possivel montar numeracao SD3, para gerar movimentacao." 
 				Aadd(_aMsg,_cErro)
 				_lRet := .F.
-				Disarmtransaction()
+				fRBKProc()
 			Else
 				_cDocumento	:= A261RetINV(_cDocumento)
 			Endif 
@@ -4394,7 +4394,7 @@ User Function XRESCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes, _l
 				If Len(_aItens) == 0
 					AAdd(_aMsg,"Nao foi possivel fazer transferencias ref  orcamento " +_cNumOrc+ ", nao sera realizada a Reserva !!! ")
 					_lRet := .F.
-					Disarmtransaction()
+					fRBKProc()
 				EndIf
 			Endif	
 			If _lRet 		
@@ -4414,7 +4414,7 @@ User Function XRESCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes, _l
 					_lRet := .F.
 					
 					//MostraErro()
-					Disarmtransaction()
+					fRBKProc()
 				EndIf
 			Endif	
 		End Transaction
@@ -5718,3 +5718,23 @@ Local cTexto := ""
 	EndIf
 
 Return lRet
+
+/*/{Protheus.doc} fRBKProc
+Faz o rollback se o estiver fora do U_ZPECF008 ou se a variavel _lRollBack estiver verdadeira
+@type function
+@version 1.00
+@author Luiz Alves Felizardo
+@since 11/05/2026
+/*/
+Static Function fRBKProc()
+
+	If FWIsInCallStack("U_ZPECF008")
+		If _lRollBack
+			DisarmTransaction()
+		Else
+			_lRollBack := .T.
+		EndIf
+	Else
+		DisarmTransaction()
+	Endif
+Return
