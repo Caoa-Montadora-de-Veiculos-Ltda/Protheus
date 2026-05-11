@@ -225,8 +225,11 @@ Default _aAnexos		:= {}
 Default _lSchedule   	:= IsBlind()
 
 Begin Sequence 
-	_lMsgErro			:= IF( _lSchedule == .F., .T. , .F. )
-	
+	If FWIsInCallStack("MATA094")
+		_lMsgErro := .F. 
+	Else 	
+		_lMsgErro			:= IF( _lSchedule == .F., .T. , .F. )
+	Endif
 	If !Empty(_cUserApv)
 		_cCodUsu	:= _cUserApv
 		_cNomeUsu 	:= Upper(FwGetUserName(_cCodUsu)) //Retorna o nome completo do usuário  _cUserId

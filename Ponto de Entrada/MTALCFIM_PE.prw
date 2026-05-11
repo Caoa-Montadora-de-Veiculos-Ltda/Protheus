@@ -222,7 +222,8 @@ Begin Sequence
         EndCase
         If !Empty(SCR->CR_DATALIB)
             _dDataLib := SCR->CR_DATALIB
-            Aadd(_aObs, "Finalizado processo de Alcadas de Aprovacao " )
+            //Aadd(_aObs, "Finalizado processo de Alcadas de Aprovacao " )
+            Aadd(_aObs, "APROVADO COM SUCESSO " )
         Else
             _lPendente := .T.
         Endif  
@@ -235,7 +236,10 @@ Begin Sequence
     _nPos := Ascan( _aStatus,{|x| AllTrim(x[1]) == AllTrim(_cStatus)})
     _cStatusZZR     := _aStatus[ _nPos,1 ] //Somo mais um para não dar erro se estiver zerado
     _cDescStatus    := _aStatus[ _nPos,2 ] //Somo mais um para não dar erro se estiver zerado
-    Aadd(_aObs, "Status Atual "+_cStatusZZR+"-"+_cDescStatus+" Controle de Alçada" )
+    //Aadd(_aObs, "Status Atual "+_cStatusZZR+"-"+_cDescStatus+" Controle de Alçada" )
+    //Aadd(_aObs, "APROVADO COM SUCESSO " )
+  
+  
     Reclock("ZZR",.F.) 
     If !Empty(_dDataLib) .Or. _cStatus == "7"  //_nOper = 7
 	    ZZR->ZZR_DTAPRV		:= Date()

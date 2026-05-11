@@ -51,9 +51,9 @@ Private cFNumFluig  := Alltrim(PARAMIXB[1])  //Determina o processo se pedido ou
 Private cFMensagem  := "Pedido cancelado pelo Usuario Protheus"
  
    //Validar se For Remessa sair 
-   If cTipo == "ZR"
-      SetKey (VK_F2,{||})
-      SetKey (VK_F3,{||})
+     If cTipo == "ZR"
+      //SetKey (VK_F2,{||})  //não limpar pois voltara para o browse
+      //SetKey (VK_F3,{||})
       Return lOk
    Endif 
    If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
