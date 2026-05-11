@@ -154,6 +154,7 @@ Begin Sequence
  	_cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			
 
 	If !_cTipodoc $ _cTpdocPar 
+		A097Visual(,,2)
 		Break
 	Endif 
 	
