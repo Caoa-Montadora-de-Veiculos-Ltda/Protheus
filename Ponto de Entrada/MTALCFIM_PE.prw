@@ -260,8 +260,7 @@ Begin Sequence
     ZZR->(MsUnlock())
 
 	If _cStatus == "7" 
-		_cMotivo := U_ZMTALCFMotivo()
-        Aadd(_aObs, _cMotivo )
+		_cMotivo := U_ZMTALCFMotivo( @_aObs )
         If _nRegRejeita > 0 
             _nRegSCR    := SCR->(RecNo()) //não perder o ponteiro
             SCR->(DbGoto(_nRegRejeita))
@@ -343,7 +342,7 @@ Tela para informar o motivo de Rejeição.@type function
 @version 	1.0
 @obs		
 /*/
-Function U_ZMTALCFMotivo()
+Function U_ZMTALCFMotivo(_aObs)
 Local _cMotivo := Space(150)                                    As CHARACTER
 Local _llBtOk  := .F.                                           As LOGICAL
 Local _oDlg	                                                    As OBJECT
@@ -357,12 +356,19 @@ Local _olMot	                                                As OBJECT
     DEFINE SBUTTON FROM 050, 230 TYPE 2 ENABLE ACTION {|| _llBtOk := FWAlertNoYes("Deseja Sair sem informar a Rejeicao, referente Remessa", "Atencao"),If(_llBtOk == .T., _oDlg:End(),) } OF _oDlg
     Activate Dialog _oDlg Centered
 
-    _cRet := "Motivo da Rejeição por parte do Aprovador : "
+    //_cRet := "Motivo da Rejeição por parte do Aprovador : "
+    _cRet := "REJEITADO COM SUCESSO"  + CRLF + CRLF
+    _cRet += "MOTIVO : "
     If Empty(_cMotivo) 
-        _cRet += "Aprovador optou por não colocar Motivo"
+        _cRet       += " APROVADOR OPTOU POR NÃO COLOCAR MOTIVO"
+        _cMotivo    += " APROVADOR OPTOU POR NÃO COLOCAR MOTIVO"
     Else 
-        _cRet += AllTrim(_cMotivo)   
+        _cRet += Upper(AllTrim(_cMotivo))   
     Endif 
-Return (_cRet)
+    //msg tela
+    Aadd(_aObs, _cRet )
+    //msg banco
+    _cMotivo := "REJEITADO COM SUCESSO MOTIVO "+ Upper(AllTrim(_cMotivo))
+Return (_cMotivo)
 
 
