@@ -162,7 +162,7 @@ Conout("WSR004 - Integraçao de envio de produto para RGLOG - Inicio "+DtoC(date
             ElseIf AllTrim((_cAlsSB1)->BM_CODMAR) =="HYU"
                 _cEmpWis := "1006"
 			    _cDepWis := "RGLOG"
-            ElseIf AllTrim((_cAlsSB1)->BM_CODMAR) =="CGN"
+            ElseIf AllTrim((_cAlsSB1)->BM_CODMAR) =="CHA"
                 _cEmpWis := "1008"
 			    _cDepWis := "RGLOG"
             EndIf

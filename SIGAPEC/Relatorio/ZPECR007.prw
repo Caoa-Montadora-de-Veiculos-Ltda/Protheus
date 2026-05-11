@@ -66,7 +66,7 @@ aAdd( aPergs , { 9, "Marca.....:"         , 200      , 40   , .T. } )           
 //aAdd( aPergs , { 5, "HYU - Hyundai"       , .T.      , 90   , ""    ,.F. } )                        // 
 aAdd( aPergs , { 5, "CHE - Chery"         , .T.      , 90   , ""    ,.F. } )                        // aRetP[05]
 aAdd( aPergs , { 5, "SBR - Subaru"        , .T.      , 90   , ""    ,.F. } )                        // aRetP[06]
-aAdd( aPergs , { 5, "CGN - Changan"       , .T.      , 90   , ""    ,.F. } )                        // aRetP[07]    // GAP521 - Incluir Changan
+aAdd( aPergs , { 5, "CHA - Changan"       , .T.      , 90   , ""    ,.F. } )                        // aRetP[07]    // GAP521 - Incluir Changan
 aadd( aPergs , { 1, "Pick Inicial.....: " , cPickI   , "@!" ,       , ""    , ""    , 120 , .F. } ) // aRetP[08]
 aadd( aPergs , { 1, "Pick Final.....: "   , cPickF   , "@!" ,       , ""    , ""    , 120 , .T. } ) // aRetP[09]
 aAdd( aPergs , { 1, OemToAnsi("Cliente")  , cCliente , "@!"	, ".T."	, "SA1"	, ".T."	, 006 , .F.	} ) // aRetP[10]    // GAP521 - Incluir Cliente
@@ -219,7 +219,7 @@ If aRetP[07] // GAP521 - Incluir Changan
 
     EndIf
 
-    cInQry += "'CGN'" 
+    cInQry += "'CHA'" 
 
 EndIf
 

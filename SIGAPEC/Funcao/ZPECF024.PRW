@@ -1341,7 +1341,7 @@ Return aRotina
 Static Function RetPosPC()
 Local nLin       := 0
 Local nCol       := 0
-Local _cItem     := Space(23)
+Local _cItem     := Space(TamSx3("B1_COD")[1])
 Local aParamBox  := {}
 Local aRetPer    := {}
 Private _cPC_NUM   := SC7->C7_NUM

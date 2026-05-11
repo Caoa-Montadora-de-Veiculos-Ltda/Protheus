@@ -45,6 +45,7 @@ aAdd( aPergs ,{9," *Para devolução não selecionar Marca" ,200, 40,.F.})
 aAdd( aPergs ,{5,"HYU - Hyundai",.T.,90 ,"",.F.})
 aAdd( aPergs ,{5,"CHE - Chery"  ,.T.,90 ,"",.F.})
 aAdd( aPergs ,{5,"SBR - Subaru" ,.T.,90 ,"",.F.})
+aAdd( aPergs ,{5,"CHA - Changan" ,.T.,90 ,"",.F.})
 
 If ParamBox(aPergs, "Parâmetros p/ Relatório", aRetP, , , , , , , , ,.F.) 
 
@@ -135,6 +136,12 @@ If aRetP[09]
         cInQry += ","
     EndIf
     cInQry += "'SBR'"  
+EndIf
+If aRetP[10]
+    if !Empty(cInQry)
+        cInQry += ","
+    EndIf
+    cInQry += "'CHA'"  
 EndIf
 
 _cQ := "SELECT DISTINCT"

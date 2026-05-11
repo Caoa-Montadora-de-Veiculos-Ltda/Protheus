@@ -24,7 +24,8 @@ User Function WMSQYSEP()
     Local cEndPagto := SuperGetMV( "CMV_PCP199",,"") 
     Local cEndEmpre := SuperGetMV( "CMV_PCP103",,"BACKFLUSH")     
 
-    If !FWIsInCallStack("U_ZPCPJ002")  //--Executa somente se a chamada for do Backflush Caoa
+    IF !(FWIsInCallStack("U_ZPCPPAGEMP") .OR. FWIsInCallStack("U_ZPCPJ002") .or. FWIsInCallStack("WMSA150") )
+    //If !FWIsInCallStack("U_ZPCPJ002")  //--Executa somente se a chamada for do Backflush Caoa
         cAliasD14 := 0 //--Grava alias como numerico para forçar o desvio na rotina padrão
         Return cAliasD14
     EndIf 
@@ -96,3 +97,15 @@ User Function WMSQYSEP()
     TcSetField(cAliasD14,'D14_SALDO' ,'N',aTamSX3[1],aTamSX3[2])
     Sleep(5)
 Return cAliasD14
+
+/*
+"AUTO285970                    "
+"AUTO286024                    "
+"AUTO286055                    "
+"AUTO286057                    "
+"AUTO285970                    "
+"AUTO285970                    "
+
+
+
+*/

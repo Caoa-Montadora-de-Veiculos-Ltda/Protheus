@@ -358,7 +358,7 @@ user function CMVSAP01( aParam )
 
 			If !Empty(SA2->A2_NOME)
 				nPos := aScan( aSimple, {|aVet| aVet[2] == "nome1" } )
-				xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(SA2->A2_NOME) )	//nome1
+				xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(Substr(SA2->A2_NOME, 1, 35)))	//nome1
 				If !xRet
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
 					/*
@@ -379,7 +379,7 @@ user function CMVSAP01( aParam )
 
 			If !Empty(SA2->A2_NREDUZ)
 				nPos := aScan( aSimple, {|aVet| aVet[2] == "nome2" } )
-				xRet := oWsdl:SetValue( aSimple[nPos][1], AllTrim(SA2->A2_NREDUZ) )	//nome2
+				xRet := oWsdl:SetValue( aSimple[nPos][1],  AllTrim(Substr(SA2->A2_NREDUZ, 1, 35)))//nome2
 				If !xRet
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro no campo: " + aSimple[nPos][2] + "Erro: " + oWsdl:cError)
 					/*
@@ -719,6 +719,9 @@ user function CMVSAP01( aParam )
 		(cAliasQry)->(dbSkip())
 	EndDo
 	
+	If Select(cAliasQry) > 0
+		(cAliasQry)->(DbCloseArea())
+	EndIf
 	IF lIsBlind
 		Conout("Conexão finalizada com sucesso : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
 		RpcClearEnv()

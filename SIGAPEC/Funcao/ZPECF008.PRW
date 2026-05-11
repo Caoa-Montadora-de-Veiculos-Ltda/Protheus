@@ -457,7 +457,7 @@ Begin Sequence
        	_cCdEmpWIS 	:= "1006"  //-- HYU SBR
 	ElseIf AllTrim(_cMarca) $ "CHE"  //1002 CHE
        	_cCdEmpWIS	:= "1002"  //-- HYU SBR
-	ElseIf AllTrim(_cMarca) $ "CGN"  //1002 CHE
+	ElseIf AllTrim(_cMarca) $ "CHA"  //1002 CHE
        	_cCdEmpWIS	:= "1008"  //-- HYU SBR
 	EndIf
 	//_cConectWis := "%"+_cConectWis+"%"
@@ -3438,6 +3438,8 @@ Begin Sequence
 	aAdd( aRetP ,.F.)			//SBR - Subaru
 	aAdd( aRetP , Space(TamSx3("VS1_XPICKI")[1]))			//Pick Inicial
 	aAdd( aRetP , Repl("Z",TamSx3("VS1_XPICKI")[1]))			//Pick Final
+	aAdd( aRetP , Space(TamSx3("A1_COD")[1]))			//Cliente
+
 	U_ZPECR007(aRetP)	
 End Sequence
 
