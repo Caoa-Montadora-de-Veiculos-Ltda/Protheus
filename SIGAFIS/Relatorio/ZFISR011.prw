@@ -8,21 +8,21 @@ User Function ZFISR011(_lJob)
     Local oReport,  oSection
     Local cExtens   := "Arquivo XLS | *.XLS"
 	Local cTitulo	:= "Escolha o caminho para salvar o arquivo!"
-	Local cMainPath := "\"
+    Local _cEnv     := "\\spool\\"      //GetEnvServer()  
+	Local cMainPath := _cEnv
     Local cFileOpen := ""
-    
+
+  
     Private cPerg	  := "ZFISR001R2"
 
     Private cAliasTMP := GetNextAlias()
     Private lMvNFLeiZF:= SuperGetMV("MV_NFLEIZF",,.F.)
     Private __cSelNfs := ""
-    Private cPathPDF  := ""
-
+    Private cPathPDF  := cMainPath + DtoS(Date())+(SubsTr(Time(),1,2)+SubsTr(Time(),4,2))+".PDF"
 
 
     IF !_lJob
         cFileOpen := cGetFile(cExtens,cTitulo,,cMainPath,.T.)
-        cPathPDF  := "\\treport\\R11" 
     ENDIF
 
     Default _lJob 	  := If( IsBlind(),.T.,.F.)	
@@ -33,13 +33,13 @@ User Function ZFISR011(_lJob)
 
     Begin Sequence 
 
-        If _lJob
+       /* If _lJob
             U_ZGenConOut("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZFISJ001] Iniciado relatorio NFs de Saídas ")
             If Pergunte(cPerg)
                 zTmpRadio3(_lJob)
             EndIf
             //Break
-        Endif 
+        Endif */
 
         oReport:= TReport():New("ZFISR011",;
                                 "Saidas",;
@@ -51,9 +51,8 @@ User Function ZFISR011(_lJob)
         oReport:HideFooter()        //--Define que não será impresso o rodapé padrão da página
         oReport:SetDevice(4)        //--Define o tipo de impressão selecionado. Opções: 1-Arquivo,2-Impressora,3-Email,4-Planilha, 5-Html e 6-PDF
         oReport:SetPreview(.F.)     //--Define se será apresentada a visualização do relatório antes da impressão física
-        oReport:SetEnvironment(1)   //--Define o ambiente para impressão 	Ambiente: 1-Server e 2-Client
-        oReport:SetFile(cPathPDF+".xls") 
-        oReport:lViewPDF := .F. 
+        oReport:SetEnvironment(2)   //--Define o ambiente para impressão 	Ambiente: 1-Server e 2-Client
+        oReport:SetFile(cPathPDF) 
         
         //Verifica os parâmetros selecionados via Pergunte
         Pergunte(oReport:GetParam(),.F.)
@@ -626,13 +625,13 @@ Static Function ReportPrint(oReport,_ljOB)
     oSection:Finish()
 
     //If !Empty(cPathServer)   (cPathPDF+DTOS(Date())+"_"+StrTran(Time(),":")+".PDF")
-        if !File(oReport:cPathPDF+".xls")
-            oReport:Print()
+    //    if !File(oReport:cFile)
+    //       oReport:Print()
     //    Endif
     //Else
-        ElseIf oReport:GetViewPDF()
-            oReport:Preview()	// VISUALIZAR DOCUMENTO GERADO
-        EndIf
+    //    ElseIf oReport:GetViewPDF()
+    //        oReport:Preview()	// VISUALIZAR DOCUMENTO GERADO
+    //    EndIf
     //EndIf	
 
     EnviarEmail() 
@@ -651,8 +650,8 @@ Local cQuery    := ""
 
     If _lJob
 
-        MV_PAR11 := Ctod("15/04/2026")    //Date()
-        MV_PAR12 := Date()
+        MV_PAR11 := Ctod("06/05/2026")     //Ctod("15/04/2026")    //Date()
+        MV_PAR12 := Ctod("06/05/2026")     //Date()
 
     Else
 
@@ -971,6 +970,7 @@ Static Functio EnviarEmail()
 Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_FIS006")),  ";" )  //Parâmetro p/emails do relatório
 Local cMailDestino  := aMailDest[1]
 Local cMailCopia    := ""
+
 Local cAssunto	    := "Relatorio NFs Saidas"
 Local cHtml         := ""
 Local lMsgErro      := .F.
@@ -979,15 +979,14 @@ Local cObservacao   := ""
 Local cReplyTo	    := ""
 Local cRotina       := "TReport Saidas"
 Local aAnexos       := {}
-Local _cPasta       := "\\treport\\"         //SuperGetMV( "CMV_FIS007" ,,"\temp\")  //Local de armazenamento do arquivo
-Local cArquivo	    := 'NF_Saida.xml'       //
+
 
     //Ativando o arquivo e gerando o xml
     //oFWMsExcel:Activate()
     //oFWMsExcel:GetXMLFile(cArquivo)
 
     //-- Inclui Planilha gerada como anexo
-    Aadd(aAnexos, _cPasta + cArquivo)
+    Aadd(aAnexos, cPathPDF )
 
     Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
