@@ -16,7 +16,7 @@
 ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
 /*/
 
-User Function CMVFAT01()
+User Function CMVFAT01(xBanco, xAgencia, xConta, xSubCt, lSetup, xCondPG)
 
 Local aArea   := GetArea()	
 Local cDoc    := SF2->F2_DOC
@@ -24,31 +24,39 @@ Local cSerie  := SF2->F2_SERIE
 Local cCliente:= SF2->F2_CLIENTE
 Local cLoja   := SF2->F2_LOJA
 Local cTipo   := SF2->F2_TIPO
+Local cCond	  := SF2->F2_COND
 Local cCodPag := Posicione("SE4",1,xFilial("SE4")+SF2->F2_COND,"E4_XFORMA")
 Local cPrefOr := SF2->F2_PREFORI
 Local aAreaSE1:= {}   
 Local cParabco:= AllTrim(SuperGetMv("CAOA_PRBCO", .F., ""))			//As CHARACTER
-Local ccONDOG := AllTrim(SuperGetMv("CAOA_CONOGD", .F., "002/008"))	//As CHARACTER //cONDIGCAO DE PAGAMENTO PARA GERACAO DE BOLETO PELO SIGAVEI E SIGAPEC
-
+Local ccONDOG := AllTrim(SuperGetMv("CAOA_CONOG", .F., ""))	//As CHARACTER //cONDIGCAO DE PAGAMENTO PARA GERACAO DE BOLETO PELO SIGAVEI E SIGAPEC
+Local nPos    := 1
+Local aDados  := {}
+Local aDadosBCO := ""
 Default	xBanco   := ""
 Default	xAgencia := ""
 Default	xConta   := ""
 Default	xSubCt   := ""
 Default lSetup   := .F.
+Default xCondPG  := ""
+     
+aDadosBCO:= StrTokarr2( cParabco, "|") 
+aEval(aDadosBCO, {|x|   AAdd(aDados, StrTokArr2(x, ";")) })  
+nPos := aScan(aDados,{|x|x[7] == cCond })
 
-If !Empty(cParabco) 
-	aDadosBCO:= StrTokarr2( cParabco, ";")  //INFORMACOES DO: //1 - BANCO //2 - AGENCIA //3 - DIGITO AGENCIA //4 - CONTA //5 - DIGITO CONTA //6 - SUBCONTA
-	xBanco   := Padr(aDadosBCO[1], GetSx3Cache('EE_CODIGO'  , 'X3_TAMANHO') ) 
-	xAgencia := Padr(aDadosBCO[2], GetSx3Cache('EE_AGENCIA' , 'X3_TAMANHO') )
-	xConta   := Padr(aDadosBCO[4], GetSx3Cache('EE_CONTA'   , 'X3_TAMANHO') )
-	xSubCt   := Padr(aDadosBCO[6], GetSx3Cache('EE_SUBCTA'  , 'X3_TAMANHO') )
-	xCondPG  := Padr(aDadosBCO[7], GetSx3Cache('F2_COND'    , 'X3_TAMANHO') )
+If nPos > 0 //!Empty(cParabco) 
+	//aDadosBCO:= StrTokarr2( cParabco, ";")  //INFORMACOES DO: //1 - BANCO //2 - AGENCIA //3 - DIGITO AGENCIA //4 - CONTA //5 - DIGITO CONTA //6 - SUBCONTA
+	xBanco   := Padr(aDados[ nPos, 1 ], GetSx3Cache('EE_CODIGO'  , 'X3_TAMANHO') ) 
+	xAgencia := Padr(aDados[ nPos, 2 ], GetSx3Cache('EE_AGENCIA' , 'X3_TAMANHO') )
+	xConta   := Padr(aDados[ nPos, 4 ], GetSx3Cache('EE_CONTA'   , 'X3_TAMANHO') )
+	xSubCt   := Padr(aDados[ nPos, 6 ], GetSx3Cache('EE_SUBCTA'  , 'X3_TAMANHO') )
+	xCondPG  := Padr(aDados[ nPos, 7 ], GetSx3Cache('F2_COND'    , 'X3_TAMANHO') )
 Endif
 
 
 //Geração dos boletos para os títulos do tipo NIP, onde a forma de pagamento é definida na condição de pagamento do título.
 //Apenas se a função tiver sido chamada pelo SIGAVEI ou SIGAPEC.
-If (isInCallStack("VEIA060") .OR. isInCallStack("U_ZPECF013")) .And. xCondPG $ cCONDOG
+If (isInCallStack("VEIA060") .OR. isInCallStack("U_ZPECF013") .or.isInCallStack("MATA410")) .And. xCondPG $ cCONDOG
 	U_RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cDoc,cDoc,cSerie,xFilial("SE1")+cSerie+cDoc /*cCliente+cLoja+cSerie+cDoc*/,.T.)
 Endif
 
