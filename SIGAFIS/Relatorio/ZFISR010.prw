@@ -83,7 +83,8 @@ User Function ZFISR010()
     TRCell():New( oSection  ,"D1_DTDIGIT"   ,cAliasTMP  ,'Dt. de Entrada'                 )
     TRCell():New( oSection  ,"D1_EMISSAO"   ,cAliasTMP  ,'Dt. de Emissão'                 )
     TRCell():New( oSection  ,"D1_FORNECE"   ,cAliasTMP  ,'Fornecedor\Cliente'             )
-    TRCell():New( oSection  ,"GRP_TRIB"     ,cAliasTMP  ,'Grupo Tributario'            )
+    TRCell():New( oSection  ,"GRP_TRIB"     ,cAliasTMP  ,'Grupo Tributario'               )
+    TRCell():New( oSection  ,"F1_TIPIMP"    ,cAliasTMP  ,'Tp. Imp'                        )       
     TRCell():New( oSection  ,"D1_LOJA"      ,cAliasTMP  ,'Loja'                           )
     TRCell():New( oSection  ,"CliFor"       ,cAliasTMP  ,'Nome'                           )
     TRCell():New( oSection  ,"Chassi"       ,cAliasTMP  ,'Chassi'                         )
@@ -425,6 +426,7 @@ Static Function  ReportPrint(oReport)
          oSection:Cell( "BM_DESC"   ):SetValue( AllTrim( Posicione("SBM",1,xFilial("SBM")+(cAliasTMP)->B1_GRUPO,"BM_DESC") ) ) //--Descrição do Grupo
          oSection:Cell( "D1_TOTAL"  ):SetValue( (cAliasTMP)->D1_TOTAL ) //--Valor Total Item
          oSection:Cell( "D1_CF"     ):SetValue( (cAliasTMP)->D1_CF ) //--Cfop
+         oSection:Cell( "F1_TIPIMP" ):SetValue( AllTrim( (cAliasTMP)->F1_TIPIMP )                                                                           ) //--Tipo Importação
          oSection:Cell( "FT_VALCONT"):SetValue( (cAliasTMP)->FT_VALCONT ) //--Valor Contábil
          oSection:Cell( "FT_BASEICM"):SetValue( iif( Alltrim((cAliasTMP)->F1_ESPECIE) <> "RPS", (cAliasTMP)->FT_BASEICM , 0) ) //--Base ICMS
          oSection:Cell( "FT_ALIQICM"):SetValue( iif( Alltrim((cAliasTMP)->F1_ESPECIE) <> "RPS", (cAliasTMP)->FT_ALIQICM , 0) ) //--Aliq. ICMS
@@ -585,7 +587,7 @@ Static Function zTmpRadio1()
 	cQuery += "	        F1_ESPECIE, F1_CODNFE, F1_MENNOTA, F1_DOC, F1_SERIE, F1_STATUS, F1_TIPO, FT_CHVNFE, "								+ CRLF
 	cQuery += "         FT_VALCONT, D1_CONTA, D1_ITEMCTA, D1_NFORI, D1_SERIORI, D1_VUNIT, D1_TOTAL, "										+ CRLF
 	cQuery += "         D1_VALDESC, FT_CLASFIS, FT_BASERET, FT_ICMSRET, D1_DESCZFP, D1_DESCZFC,  "												+ CRLF
-	cQuery += "         F1_UFORITR, F1_MUORITR, F1_UFDESTR, F1_MUDESTR, F1_ISS, "																	+ CRLF
+	cQuery += "         F1_UFORITR, F1_MUORITR, F1_UFDESTR, F1_MUDESTR, F1_ISS, SF1.F1_TIPIMP ,"																	+ CRLF
 	cQuery += "         FT_BASEICM, FT_ALIQICM, FT_VALICM, FT_BRETPIS, FT_ARETPIS, FT_VRETPIS, FT_BRETCOF, FT_ARETCOF, FT_VRETCOF, " 		+ CRLF
 	cQuery += "         FT_BASEIPI, FT_ALIQIPI, FT_VALIPI, " 																				+ CRLF
 	cQuery += "         D1_BASIMP6, D1_ALQIMP6, D1_VALIMP6, " 																				+ CRLF
@@ -730,7 +732,7 @@ Static Function zTmpRadio1()
 	cQuery += "	F1_ESPECIE, F1_CODNFE, F1_MENNOTA, F1_DOC, F1_SERIE, F1_STATUS, F1_TIPO, FT_CHVNFE , F1_ISS, "  					+ CRLF
 	cQuery += " FT_VALCONT, D1_CONTA, D1_ITEMCTA, D1_NFORI, D1_SERIORI, D1_VUNIT, D1_TOTAL, "										+ CRLF
 	cQuery += " D1_VALDESC, FT_CLASFIS, FT_BASERET, FT_ICMSRET, D1_DESCZFP, D1_DESCZFC,  "											+ CRLF
-	cQuery += " F1_UFORITR, F1_MUORITR, F1_UFDESTR, F1_MUDESTR,  "																	+ CRLF
+	cQuery += " F1_UFORITR, F1_MUORITR, F1_UFDESTR, F1_MUDESTR, SF1.F1_TIPIMP , "																	+ CRLF
 	cQuery += " FT_BASEICM, FT_ALIQICM, FT_VALICM, FT_BRETPIS, FT_ARETPIS, FT_VRETPIS, FT_BRETCOF, FT_ARETCOF, FT_VRETCOF, "        + CRLF
 	cQuery += " FT_BASEIPI, FT_ALIQIPI, FT_VALIPI, SFT.R_E_C_N_O_, " 																				+ CRLF
 	cQuery += " D1_BASIMP6, D1_ALQIMP6, D1_VALIMP6, " 																				+ CRLF

@@ -84,6 +84,7 @@ oSection := TRSection():New(oReport    ,"Colunas"    ,{cAliasTMP})
     TRCell():New( oSection  ,"NfPref"       ,cAliasTMP  ,'Nf. Prefeitura'              )
     TRCell():New( oSection  ,"D1_SERIE"     ,cAliasTMP  ,'Série'                       )
     TRCell():New( oSection  ,"F1_ESPECIE"   ,cAliasTMP  ,'Espécie'                     )
+    TRCell():New( oSection  ,"F1_TIPIMP"    ,cAliasTMP  ,'Tp. Imp'                     )    
     TRCell():New( oSection  ,"ModNot"       ,cAliasTMP  ,'Modelo'                      )
     TRCell():New( oSection  ,"D1_DTDIGIT"   ,cAliasTMP  ,'Dt. de Entrada'              )
     TRCell():New( oSection  ,"D1_EMISSAO"   ,cAliasTMP  ,'Dt. de Emissão'              )
@@ -444,6 +445,7 @@ Static Function  ReportPrint(oReport)
          oSection:Cell( "B1_ORIGEM" ):SetValue( AllTrim( (cAliasTMP)->B1_ORIGEM )                                                                           ) //--Origem do Produto
          oSection:Cell( "B1_POSIPI" ):SetValue( AllTrim( (cAliasTMP)->B1_POSIPI )                                                                           ) //--NCM
          oSection:Cell( "B1_EX_NCM" ):SetValue( AllTrim( (cAliasTMP)->B1_EX_NCM )                                                                           ) //--Ex-NBM
+         oSection:Cell( "F1_TIPIMP" ):SetValue( AllTrim( (cAliasTMP)->F1_TIPIMP )                                                                           ) //--Tipo Importação
          oSection:Cell( "ModVei"    ):SetValue( AllTrim( cModVei )                                                                                          ) //--Modelo Veículo
          oSection:Cell( "F1_TIPIMP" ):SetValue( AllTrim( (cAliasTMP)->F1_TIPIMP )                                                                           ) //--Tipo Importação
          oSection:Cell( "VRK_OPCION"):SetValue( AllTrim( (cAliasTMP)->VRK_OPCION )                                                                          ) //--Opcional
