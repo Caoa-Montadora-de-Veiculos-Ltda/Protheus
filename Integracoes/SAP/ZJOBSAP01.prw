@@ -55,13 +55,16 @@ User Function ZJOBSAP01(aParam as array)
     	Conout("[ZJOBSAP01] Conexao realizada com sucesso : " + DTOC(Date()) + " - " + TIME() )
 	EndIf
 	
-    cSEMAFORO += cEmpAnt 
+    cSEMAFORO += cEmpAnt + cFilAnt
 	cAliasQry := GetNextAlias()
 	nLimTenta := SuperGetMV("CAOASAP01E", , 10)  // qtde de tentativas para acessar o semaforo
 	nLimIPC   := SuperGetMV("CAOASAP01F", , 10)  // qtde de threads para o semaforo
-    
+    lFirst    := .T.
+
     fQuery(cTabela)
-    
+
+	JobStatus('1')
+
     while (cAliasQry)->(!EOF())
 		lProc  := .T.
 		nTenta := 0
@@ -72,9 +75,12 @@ User Function ZJOBSAP01(aParam as array)
 				Exit
 			EndIf
 
-			nQtdIPC := IPCCount(cSEMAFORO)
-
-			If nQtdIPC < nLimIPC
+			If !lFirst
+				nQtdIPC := IPCCount(cSEMAFORO)
+				If nQtdIPC > 0
+					Exit
+				EndIf
+			Else
 				Exit
 			EndIf
 
@@ -83,6 +89,7 @@ User Function ZJOBSAP01(aParam as array)
 
 		If lProc
         	fProcJobSap()
+			lFirst := .F.
 		EndIf
 
         (cAliasQry)->(DbSkip())
@@ -218,7 +225,6 @@ Static FUNCTION fProcJobSap()
 	Local _nPos         := 0
 	Local nLimTenta     := SuperGetMV("CAOASAP01E", , 10)  // qtde de tentativas para acessar o semaforo
 
-	JobStatus('1')
 	_nProcessados	:= 0
 	_nLidos			:= 0
 	_aMsg			:= {}	
@@ -293,6 +299,8 @@ User Function fProcTab(_cTabela, _cEmpresa, _cFilial, _nRecNo )
 		EndIf
 	EndIf
 
+	conout("[ZJOBSAP01] Thread ["+cValToChar(ThreadID())+"] Empresa [" + _cEmpresa + "] Filial [" + _cFilial + "] executando ... ")
+
 	If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474
 		Do Case
 			Case _cTabela  == "SA2"
@@ -331,6 +339,8 @@ User Function fProcTab(_cTabela, _cEmpresa, _cFilial, _nRecNo )
 		EndCase
 
 	EndIf
+
+	conout("[ZJOBSAP01] Thread ["+cValToChar(ThreadID())+"] Empresa [" + _cEmpresa + "] Filial [" + _cFilial + "] ...finalizado.")
 
 Return(.T.)
 
