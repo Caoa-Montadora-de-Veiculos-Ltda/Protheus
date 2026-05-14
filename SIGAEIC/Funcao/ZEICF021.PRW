@@ -57,7 +57,7 @@ User Function ZEICF021(cINTCSV, cPoNum, nLayout)
 	DbSelectArea('SW2') //Capa de Purchase Order
 	SW2->(DbSetOrder(1))
 	
-	If !Empty(cPoNum) .and. !SW2->(DbSeek(FwXFilial('SW2')+cPoNum))
+	If !Empty(cPoNum) .and. !SW2->(MsSeek(FwXFilial('SW2')+cPoNum))
 		U_FCMVEIC0101("Numero da Purchase Order Nao Encontrado",,,,"R",cPoNum,,)
 		MsgInfo("Numero da Purchase Order " + Alltrim(cPoNum) + " Nao Encontrado" + CRLF +  "Para ver um log do resultado clique no botao 'Log' ")
 		Return(.F.)
@@ -127,7 +127,7 @@ User Function ZEICF021(cINTCSV, cPoNum, nLayout)
 
 		aLinha[11] := Padr(aLinha[11],TamSx3("W2_PO_NUM")[1], " ")
 		
-		If !SW2->(DbSeek(FwXFilial('SW2') + aLinha[11]))
+		If !SW2->(MsSeek(FwXFilial('SW2') + aLinha[11]))
 			U_FCMVEIC0101("Numero da Purchase Order Nao Encontrado",nLinha,,cFornecedor,cForloj,"R",aLinha[11],,cInvoice)
 			lRetorno := .F.
 		else
@@ -198,7 +198,7 @@ User Function ZEICF021(cINTCSV, cPoNum, nLayout)
 
 	cInvoice := Padr(aDados[1,1],  TamSX3("EW4_INVOIC")[1] )
 
-	If EW4->( dbSeek( xFilial("EW4") + cInvoice ) )
+	If EW4->( MsSeek( FWxFilial("EW4") + cInvoice ) )
 		conout('Invoice ja cadastrada anterioemnte')
 		U_FCMVEIC0101("Numero da Invoice ja existe!",nLinha,,EW4->EW4_FORN,EW4->EW4_FORLOJ,"R",AllTrim(aDados[1,8]),,cInvoice)
 		lRetorno := .F.
@@ -811,7 +811,7 @@ Static Function SetArea()
 			nLinha := Val(aDados[nY, 5, nX, 1])
 						
 			if  cTipo == "7" .or. ( cTipo == "1" .and. !Empty(aDados[nY, 5, nX, 18]))
-				if SW5->(DbSeek(cChave))
+				if SW5->(MsSeek(cChave))
 					SW5->(DBGoTo(aDados[nY, 5, nX, 14]))
 					cCC  	:= SW5->W5_CC
 					cSI  	:= SW5->W5_SI_NUM
@@ -827,7 +827,7 @@ Static Function SetArea()
 					lContinua := .F.
 				endif
 			else
-				if SW3->(DbSeek(cChave))
+				if SW3->(MsSeek(cChave))
 					SW3->(DBGoTo(aDados[nY, 5, nX, 14]))
 					cCC  	:= SW3->W3_CC
 					cSI  	:= SW3->W3_SI_NUM
@@ -1363,7 +1363,7 @@ Static Function MontaSZM()
 
 	dbselectArea("SX3")
 	SX3->(DBsetOrder(1))
-	dbSeek("SZM")
+	MsSeek("SZM")
 
 	While !SX3->(Eof()) .And. SX3->X3_ARQUIVO == "SZM"
 		If !(SX3->X3_CAMPO $ "ZM_FILIAL")
@@ -1433,16 +1433,15 @@ Static Function SetSZM(aLinha,cFornecedor,cForloj,cPedido)
 Return nRec 
 
 /*/{Protheus.doc} fUpdSZM
-description
+Atualiza as informacoees da SZM
 @type function
 @version 1.00
 @author Indefinido
 @since 00/00/0000
-@param nReg, numeric, param_description
-@param cPos, character, param_description
-@param cForn, character, param_description
-@param cLoja, character, param_description
-@return variant, return_description
+@param nReg, numeric, Numero do registro a ser atualizado
+@param cPos, character, Valor do POSICAO
+@param cForn, character, Codigo do fornecedor
+@param cLoja, character, Codigo da loja
 /*/
 Static Function fUpdSZM(nReg,cPos,cForn,cLoja)
 	
@@ -1466,26 +1465,28 @@ Static Function fUpdSZM(nReg,cPos,cForn,cLoja)
 	RestArea(aArea)
 Return
 
-//----------------------------------------------------------------------------------
-
-
-//----------------------------------------------------------------------------------
+/*/{Protheus.doc} zGrvArq
+Grava os dados do arquivo de remessa na tabela SZM, 
+garantindo que as informacoes sejam corretamente armazenadas para processamento posterior, 
+especialmente em casos onde o layout pode variar, como no caso de arquivos de remessa ou import
+@type function
+@version 1.00
+@author Indefinido
+@since 00/00/0000
+/*/
 Static Function zGrvArq()
-	Local lLimpaAnt:= .F.
-	Local cErr	:= ""
-	//Local _nStatus := 0
+
+	Local lLimpaAnt := .F.
+	Local cErr	    := ""
 	
 	DbSelectArea('WKSZM') 
 	WKSZM->(DBGOTOP())
-	//lLimpaAnt = .F. //Isso deve ser retirado.
 	
 	While WKSZM->(!Eof())
 	
 		If lLimpaAnt = .F. //Alterado conforme GAP 082 - SZM.R_E_C_D_E_L_ = SZM.R_E_C_N_O_ 
-			//TcSqlExec("DELETE FROM " + RetSqlName("SZM") + " WHERE D_E_L_E_T_ = '*' AND ZM_INVOICE = '" + WKSZM->ZM_INVOICE + "' "   )
 			TcSqlExec("UPDATE " + RetSqlName("SZM") + " SZM SET SZM.D_E_L_E_T_ = '*', SZM.R_E_C_D_E_L_ = SZM.R_E_C_N_O_  WHERE ZM_FILIAL = '" + FwXfilial("SZM") + "' AND ZM_INVOICE = '" + WKSZM->ZM_INVOICE+ "' ")
-		
-		lLimpaAnt = .T.
+			lLimpaAnt = .T.
 		EndIf
 
 		RecLock("SZM", .T.)
@@ -1521,41 +1522,47 @@ Static Function zGrvArq()
 	EndIF
 Return
 
-//----------------------------------------------------------------------------------
-
-
-//----------------------------------------------------------------------------------
-
+/*/{Protheus.doc} fAjuArr
+Ajusta o array de acordo com o layout, garantindo que os dados estejam organizados corretamente para processamento posterior, 
+especialmente em casos onde o layout pode variar, como no caso de arquivos de remessa ou importacao.
+@type function
+@version 1.00
+@author Indefinido
+@since 00/00/0000
+@param aLinha, array, Array com a linha
+@param nLayOut, numeric, Layout usado
+@return array, Array ajustado de acordo com o layout
+/*/
 Static Function fAjuArr(aLinha,nLayOut)
-Local aAux   := ARRAY(13)
-Local cProd  := " "
-Local cNCM   := " "
-Local cEXNCM := " "
+	Local aAux   := ARRAY(13)
+	Local cProd  := " "
+	Local cNCM   := " "
+	Local cEXNCM := " "
 
-Default nLayOut := 5
+	Default nLayOut := 5
 
-if nLayOut == 1
-	cProd  := PadR(StrTran(aLinha[05],'-'),TamSx3("B1_COD"    )[1], " ")
-	cNCM   := Posicione('SB1',1,xFilial('SB1') + cProd, "B1_POSIPI")
-	cEXNCM := Posicione('SB1',1,xFilial('SB1') + cProd, "B1_EX_NCM")
+	if nLayOut == 1
+		cProd  := PadR(StrTran(aLinha[05],'-'),TamSx3("B1_COD"    )[1], " ")
+		cNCM   := Posicione('SB1',1,xFilial('SB1') + cProd, "B1_POSIPI")
+		cEXNCM := Posicione('SB1',1,xFilial('SB1') + cProd, "B1_EX_NCM")
 
-	aAux[01] := aLinha[04] //SEQ
-	aAux[02] := aLinha[02] //INVOICE
-	aAux[03] := cNCM       //NCM 
-	aAux[04] := cEXNCM     //EX
-	aAux[05] := cProd      //CODIGO PRODUTO
-	aAux[06] := aLinha[06] //QUANTIDADE
-	aAux[07] := aLinha[07] //VALOR UNITARIO
-	aAux[08] := aLinha[09] //CONTAINER
-	aAux[09] := aLinha[10] //CAIXAS
-	aAux[10] := "0"        // PESO LIQUIDO
-	aAux[11] := aLinha[11] //NUMERO DA PURCHASE ORDER
-	aAux[12] := aLinha[03] //CONHECIMENTO EMBARQUE SW6
-	aAux[13] := aLinha[08] //NAVIO SW6
-	aadd(aAux,aLinha[01])
-Else
-	aAux := aClone(aLinha)
-endIf
+		aAux[01] := aLinha[04] //SEQ
+		aAux[02] := aLinha[02] //INVOICE
+		aAux[03] := cNCM       //NCM 
+		aAux[04] := cEXNCM     //EX
+		aAux[05] := cProd      //CODIGO PRODUTO
+		aAux[06] := aLinha[06] //QUANTIDADE
+		aAux[07] := aLinha[07] //VALOR UNITARIO
+		aAux[08] := aLinha[09] //CONTAINER
+		aAux[09] := aLinha[10] //CAIXAS
+		aAux[10] := "0"        // PESO LIQUIDO
+		aAux[11] := aLinha[11] //NUMERO DA PURCHASE ORDER
+		aAux[12] := aLinha[03] //CONHECIMENTO EMBARQUE SW6
+		aAux[13] := aLinha[08] //NAVIO SW6
+		aadd(aAux,aLinha[01])
+	Else
+		aAux := aClone(aLinha)
+	endIf
 
 Return aAux
 
