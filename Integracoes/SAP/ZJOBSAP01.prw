@@ -55,13 +55,16 @@ User Function ZJOBSAP01(aParam as array)
     	Conout("[ZJOBSAP01] Conexao realizada com sucesso : " + DTOC(Date()) + " - " + TIME() )
 	EndIf
 	
-    cSEMAFORO += cEmpAnt 
+    cSEMAFORO += cEmpAnt + cFilAnt
 	cAliasQry := GetNextAlias()
 	nLimTenta := SuperGetMV("CAOASAP01E", , 10)  // qtde de tentativas para acessar o semaforo
 	nLimIPC   := SuperGetMV("CAOASAP01F", , 10)  // qtde de threads para o semaforo
-    
+    lFirst    := .T.
+
     fQuery(cTabela)
-    
+
+	JobStatus('1')
+
     while (cAliasQry)->(!EOF())
 		lProc  := .T.
 		nTenta := 0
@@ -72,9 +75,12 @@ User Function ZJOBSAP01(aParam as array)
 				Exit
 			EndIf
 
-			nQtdIPC := IPCCount(cSEMAFORO)
-
-			If nQtdIPC < nLimIPC
+			If !lFirst
+				nQtdIPC := IPCCount(cSEMAFORO)
+				If nQtdIPC > 0
+					Exit
+				EndIf
+			Else
 				Exit
 			EndIf
 
@@ -83,6 +89,7 @@ User Function ZJOBSAP01(aParam as array)
 
 		If lProc
         	fProcJobSap()
+			lFirst := .F.
 		EndIf
 
         (cAliasQry)->(DbSkip())
@@ -174,10 +181,22 @@ Static Function fQuery(cTabela)
 	
 	cQry += CRLF + " 				AND SZ7.D_E_L_E_T_ = ' ' "
 	cQry += CRLF + " ) TDD "
-	cQry += CRLF + " 	WHERE STATUS = ' ' OR (STATUS = 'E' AND  Z7_XDTINC >= '" + DToS(dDataBase - nDiasErro) + "' ) "
-	cQry += CRLF + " ORDER BY STATUS, SZ7_RECNO "
-
+	cQry += CRLF + " 	WHERE TDD.STATUS = ' ' OR (TDD.STATUS = 'E' AND  TDD.Z7_XDTINC >= '" + DToS(dDataBase - nDiasErro) + "' ) "
+	cQry += CRLF + "  ORDER BY TDD.Z7_FILIAL "
+    cQry += CRLF + " ,CASE TDD.Z7_XTABELA "
+    cQry += CRLF + "     WHEN 'SA1' THEN 1 "
+    cQry += CRLF + "     WHEN 'SF2' THEN 2 "
+    cQry += CRLF + "     WHEN 'SE1' THEN 3 "
+    cQry += CRLF + "     WHEN 'SA2' THEN 4 "
+    cQry += CRLF + "     WHEN 'SF1' THEN 5 "
+    cQry += CRLF + "     WHEN 'SE2' THEN 6 "
+    cQry += CRLF + "     WHEN 'CT2' THEN 7 "
+    cQry += CRLF + "     ELSE 8 "
+    cQry += CRLF + " END "
+    cQry += CRLF + " ,TDD.STATUS, TDD.SZ7_RECNO "
+	
 	cQry := ChangeQuery(cQry)
+
 	MPSysOpenQuery(cQry, cAliasQry)
 
 	DbSelectArea(cAliasQry)
@@ -206,7 +225,6 @@ Static FUNCTION fProcJobSap()
 	Local _nPos         := 0
 	Local nLimTenta     := SuperGetMV("CAOASAP01E", , 10)  // qtde de tentativas para acessar o semaforo
 
-	JobStatus('1')
 	_nProcessados	:= 0
 	_nLidos			:= 0
 	_aMsg			:= {}	
@@ -272,6 +290,17 @@ User Function fProcTab(_cTabela, _cEmpresa, _cFilial, _nRecNo )
 	Default _cFilial  := '2010022001'
 	Default _nRecNo   := 0
 
+	If !(Select("SM0") > 0)
+		RpcSetType(3)
+		If !RpcSetEnv(_cEmpresa , _cFilial)
+			Conout("[ZJOBSAP01] Erro na abertura da filial(" + _cFilial + ") e grupo de empresa(" + _cEmpresa + ") : " + DTOC(Date()) + " - " + TIME() )
+			RpcClearEnv()
+			Return
+		EndIf
+	EndIf
+
+	conout("[ZJOBSAP01] Thread ["+cValToChar(ThreadID())+"] Empresa [" + _cEmpresa + "] Filial [" + _cFilial + "] executando ... ")
+
 	If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474
 		Do Case
 			Case _cTabela  == "SA2"
@@ -310,6 +339,8 @@ User Function fProcTab(_cTabela, _cEmpresa, _cFilial, _nRecNo )
 		EndCase
 
 	EndIf
+
+	conout("[ZJOBSAP01] Thread ["+cValToChar(ThreadID())+"] Empresa [" + _cEmpresa + "] Filial [" + _cFilial + "] ...finalizado.")
 
 Return(.T.)
 
