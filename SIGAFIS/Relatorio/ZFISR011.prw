@@ -18,7 +18,7 @@ User Function ZFISR011(_lJob)
     Private cAliasTMP := GetNextAlias()
     Private lMvNFLeiZF:= SuperGetMV("MV_NFLEIZF",,.F.)
     Private __cSelNfs := ""
-    Private cPathPDF  := cMainPath + DtoS(Date())+(SubsTr(Time(),1,2)+SubsTr(Time(),4,2))+".PDF"
+    Private cPathPDF  := cMainPath + DtoS(Date())+(SubsTr(Time(),1,2)+SubsTr(Time(),4,2))+".xls"
 
 
     IF !_lJob
@@ -51,8 +51,8 @@ User Function ZFISR011(_lJob)
         oReport:HideFooter()        //--Define que não será impresso o rodapé padrão da página
         oReport:SetDevice(4)        //--Define o tipo de impressão selecionado. Opções: 1-Arquivo,2-Impressora,3-Email,4-Planilha, 5-Html e 6-PDF
         oReport:SetPreview(.F.)     //--Define se será apresentada a visualização do relatório antes da impressão física
-        oReport:SetEnvironment(2)   //--Define o ambiente para impressão 	Ambiente: 1-Server e 2-Client
-        oReport:Print(.F.)
+        oReport:SetEnvironment(1)   //--Define o ambiente para impressão 	Ambiente: 1-Server e 2-Client
+        oReport:Print(.F.," ",.T.)
         oReport:SetFile(cPathPDF) 
         
         //Verifica os parâmetros selecionados via Pergunte
