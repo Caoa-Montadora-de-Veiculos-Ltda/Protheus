@@ -1266,7 +1266,7 @@ Static Function CMV01Capa()
 		@ 6.2 + nOffP12,nCo4	MSGet dDtInvoice VALID !Empty(dDtInvoice) SIZE 50,08 of oDlg2
 		@ 7.4 + nOffP12,nCo1	Say "Ok Agente:" SIZE 4,2 Of oDlg2
 		@ 7.4 + nOffP12,nCo2	Combobox lAgt_Ok ITEMS {"1-Sim", "2-Nao"} When .T. SIZE 40,12 Of oDlg2
-		@ 7.4 + nOffP12,nCo1 + nOffP12+15	Say "Data Liberacaao:"
+		@ 7.4 + nOffP12,nCo1 + nOffP12+15	Say "Data Liberacao:"
 		@ 7.4 + nOffP12,nCo2 + nOffP12+15	MsGet dAgt_Ok Picture "@E" When lAgt_Ok="1" SIZE 80,12 Of oDlg2
 		@ 8.6 + nOffP12,nCo1	Say "Ok Ship:" SIZE 4,2 Of oDlg2
 		@ 8.6 + nOffP12,nCo2	Combobox lOk_Shp ITEMS {"1-Sim", "2-Nao"} When .T. SIZE 40,12 Of oDlg2
@@ -1329,12 +1329,12 @@ Static Function CMV01ValCapa()
 	EndIF
 
 	If Empty(cFreInc)
-		MsgStop("Informe se frete é incluso!")
-		lRet := .F.
-	EndIF
+		MsgStop("Informe se frete e incluso!")
+			lRet := .F.
+		EndIF
 
 	If Empty(cSegInc)
-		MsgStop("Informe se seguro é incluso!")
+		MsgStop("Informe se seguro e incluso!")
 		lRet := .F.
 	EndIF
 
