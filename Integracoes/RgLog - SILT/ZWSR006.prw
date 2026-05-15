@@ -29,8 +29,9 @@ Local aResRg         := { .F. }
 Local _cFilFRocha    := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 Local _lJob          := IsBlind()
 
-Private oJsEnt    := JsonObject():New()
-Private oJsonEnv  := JsonObject():New()
+Private oJsEnt       := JsonObject():New()
+Private oJsonEnv     := JsonObject():New()
+Private cObservacao  := ""
 
 Default cCodigo      := ""
 Default cLoja        := ""
@@ -178,7 +179,7 @@ If (cAlsQry)->(!EOF())
             EndIf
             // Comentar até aqui
 
-         Else // adicionar tratativa para log de falha e reprocessamento 
+         Else
 
             If !_lJob
             
@@ -186,6 +187,7 @@ If (cAlsQry)->(!EOF())
 		      
             EndIf
             
+            cObservacao := Alltrim((cAlsQry)->cCGC) + "-" + _aEmpWis[_nX]
             NotificaFalha(aResRg[2])   // Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar   
 
          EndIf
@@ -302,34 +304,109 @@ Return
 /*/
 Static Function NotificaFalha(cMsgErr)  	// (cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,Rotina,	Observação	, cReplyTo	)Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WMS024")),  ";" )
 
-Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WSR013")),  ";" )
-Local cMailDestino  := aMailDest[1]
-Local cMailCopia    := ""
-Local cAssunto	     := "Falha no envio do arquivo de integração de Cliente com RGLog"
-Local cHtml         := ""
-Local aAttach       := ""
-Local lMsgErro      := .F.
-Local lMsgOK        := .F.
-Local cObservacao   := ""
-Local cReplyTo	     := ""
-Local cRotina       := "ZWSR006"
-Local cAmbiente	  := Alltrim(GetEnvServer()) // GAP331 - Adicionado para melhorar a identificacao no e-mail
+Local aMailDest      := StrTokArr( Alltrim(Getmv("CMV_WSR013")),  ";" )
+Local cMailDestino   := aMailDest[1]
+Local cMailCopia     := ""
+Local cAssunto	      := "Falha no envio do arquivo de integração de Cliente com RGLog"
+Local cHtml          := ""
+Local aAttach        := ""
+Local lMsgErro       := .F.
+Local lMsgOK         := .F.
+//Local cObservacao    := ""
+Local cReplyTo	      := ""
+Local cRotina        := "ZWSR006"
+Local cAmbiente	   := Alltrim(GetEnvServer()) // GAP331 - Adicionado para melhorar a identificacao no e-mail
+
+// GAP331 - Irá buscar se já enviou e-mail com o mesmo erro no mesmo dia
+Local cAliasSZU      := GetNextAlias() // GAP331 - Irá buscar se já enviou e-mail com o mesmo erro no mesmo dia
+Local cData          := DtoS(Date())
 
 Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
 cHtml := "<h2>" 
-cHtml += "  Olá " + cMailCopia + "                                                        <br/>" 
-cHtml += "  Houve uma falha no envio do cadastro de Cliente na integração com a RG Log.   <br/>" 
-cHtml += "  Data da execução: " + dtoc(date())  + " " + time() + "                        <br/>" 
-cHtml += "  Por favor, informe ao setor de T.I.                                             <br/>" 
+cHtml += "  Olá " + cMailCopia + "                                                              <br/>" 
+cHtml += "  Houve uma falha no envio do cadastro de Cliente na integração com a RG Log.         <br/>" 
+cHtml += "  Data da execução: " + cData  + " " + time() + "                                     <br/>" 
+cHtml += "  Por favor, informe ao setor de T.I.                                                 <br/>" 
 cHtml += "<br/>"
-cHtml += "  Detalhe do erro:                                                                <br/>" 
+cHtml += "  Detalhe do erro:                                                                    <br/>" 
 cHtml += "</h2>"                                                                                                                                   
-cHtml += "" + cMsgErr + "                                                                   <br/>" 
+cHtml += "" + cMsgErr + "                                                                       <br/>" 
 cHtml += "<h2> Arquivo Enviado: </h2> " 
-cHtml += "" + oJsonEnv:tojson() + "                                                            <br/>" 
+cHtml += "" + oJsonEnv:tojson() + "                                                             <br/>" 
 cHtml += "<h5> Este e-mail foi gerado pela rotina " + cRotina + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
-lRes := U_ZGENMAIL( cMailDestino	, cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
+Begin Sequence
+
+   // PROCURA SE JA FOI ENVIADO E-MAIL PARA ESSE ERRO, PARA EVITAR ENVIAR VÁRIOS E-MAILS COM O MESMO ERRO NO MESMO DIA | DDataBase + cRotina + cObservacao
+   BeginSql Alias cAliasSZU
+
+      SELECT 
+         SZU.R_E_C_N_O_ NREGSZU
+      FROM %table:SZU% SZU 
+      WHERE SZU.%notDel%
+      AND SZU.ZU_FILIAL = %XFilial:SZU%
+      AND SZU.ZU_DATA = %Exp:cData%
+      AND SZU.ZU_ROTINA = %Exp:cRotina%
+      AND SZU.ZU_OBSERV = %Exp:cObservacao%
+      AND SZU.%notDel%		  
+
+   EndSql 
+
+   If (cAliasSZU)->(Eof())
+
+      lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
+
+   Else
+
+      Break
+
+   EndIf
+
+End Sequence
     
 Return
+
+/* Exemplo de JSON de envio:
+
+{
+	"usuario": "caoa.totvs",
+	"senha": "rg_wms_homolog",
+	"cliente": {
+		"cd_empresa": "1002",
+		"cd_cliente": "00212501",
+		"ds_cliente": "JACKSON OLIVEIRA DE ARAUJO",
+		"id_filial_cliente": "S",
+		"cd_rota": "2",
+		"ds_trato": "",
+		"ds_nombre": "",
+		"ds_apellido": "VMS FEIRA DE SANTANA",
+		"ds_rubro": "",
+		"cd_cargo": "",
+		"ds_cargo": "",
+		"ds_direccion": "",
+		"cd_postal": "",
+		"ds_bairro": "CENTRO  BRAVO",
+		"ds_localidad": "BA",
+		"ds_ddd": "11",
+		"ds_telefono": "35097700",
+		"ds_fax": "",
+		"cd_cgc_cliente": "60614480582",
+		"nu_inscricao": "",
+		"cd_situacao": "15",
+		"dt_situacao": "",
+		"cd_uf": "BA",
+		"cd_municipio": "2930402",
+		"nu_prior_carga": "",
+		"dt_addrow": "",
+		"nu_interface": "",
+		"dt_procesado": "",
+		"cd_registro": "",
+		"id_procesado": "",
+		"cd_deposito": "PREP",
+		"cd_cliente_erp": "60614480582",
+		"nm_municipio": "SERRA PRETA"
+	}
+}
+
+*/

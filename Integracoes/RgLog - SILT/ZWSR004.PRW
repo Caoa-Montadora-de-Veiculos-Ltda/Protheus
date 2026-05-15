@@ -32,6 +32,7 @@ Local _lJob         := IsBlind()
 Private _cEmpWis    := ""
 Private _cDepWis    := "RGLOG"
 Private oJsProd     := JsonObject():New()
+Private cObservacao := ""
 
 Default cCodProd    := ""
 //Default _lVisual    := .F.
@@ -227,8 +228,9 @@ While ((_cAlsSB1)->( !Eof() ))
         
         EndIf
 
-		//NotificaFalha(aResRg[2])  // GAP331 - Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
-            		
+        cObservacao := Alltrim((_cAlsSB1)->B1_COD) // GAP331 - Grava o código do produto no campo de observação para usar como chave de identificação para não enviar o mesmo erro várias vezes no mesmo dia
+		NotificaFalha(aResRg[2])  // GAP331 - Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
+
 	EndIf
 
 	(_cAlsSB1)->(DbSkip())
@@ -337,18 +339,21 @@ Local cHtml         := ""
 Local aAttach       := ""
 Local lMsgErro      := .F.
 Local lMsgOK        := .F.
-Local cObservacao   := ""
+//Local cObservacao   := ""
 Local cReplyTo	    := ""
 Local cRotina       := "ZWSR004"
 Local cAmbiente		:= Alltrim(GetEnvServer()) // GAP331 - Adicionado para melhorar a identificacao no e-mail
-//Local _cAlsSB1 	    := GetNextAlias()   
+
+// GAP331 - Irá buscar se já enviou e-mail com o mesmo erro no mesmo dia
+Local cAliasSZU 	:= GetNextAlias() // GAP331 - Irá buscar se já enviou e-mail com o mesmo erro no mesmo dia
+Local cData         := DtoS(Date())
 
 Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
 cHtml := "<h2>"                                                                       
 cHtml += "  Olá " + cMailCopia + "                                                          <br/>" 
 cHtml += "  Houve uma falha no envio do cadastro de Produto na integração com a RG Log.     <br/>" 
-cHtml += "  Data da execução: " + dtoc(date())  + " " + time() + "                          <br/>" 
+cHtml += "  Data da execução: " + cData  + " " + time() + "                                 <br/>" 
 cHtml += "  Por favor, informe ao setor de T.I.                                             <br/>" 
 cHtml += "<br/>"
 cHtml += "  Detalhe do erro:                                                                <br/>" 
@@ -358,10 +363,34 @@ cHtml += "<h2> Arquivo Enviado: </h2> "
 cHtml += "" + oJsProd:tojson() + "                                                          <br/>" 
 cHtml += "<h5> Este e-mail foi gerado pela rotina " + cRotina + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
-// PROCURA SE JA FOI ENVIADO E-MAIL PARA ESSE ERRO, PARA EVITAR ENVIAR VÁRIOS E-MAILS COM O MESMO ERRO NO MESMO DIA
+Begin Sequence
 
+    // PROCURA SE JA FOI ENVIADO E-MAIL PARA ESSE ERRO, PARA EVITAR ENVIAR VÁRIOS E-MAILS COM O MESMO ERRO NO MESMO DIA | DDataBase + cRotina + cObservacao
+    BeginSql Alias cAliasSZU
 
-lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
+        SELECT 
+            SZU.R_E_C_N_O_ NREGSZU
+        FROM %table:SZU% SZU 
+        WHERE SZU.%notDel%
+        AND SZU.ZU_FILIAL = %XFilial:SZU%
+        AND SZU.ZU_DATA = %Exp:cData%
+        AND	SZU.ZU_ROTINA = %Exp:cRotina%
+        AND	SZU.ZU_OBSERV = %Exp:cObservacao%
+        AND SZU.%notDel%		  
+
+    EndSql 
+
+    If (cAliasSZU)->(Eof())
+
+        lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
+
+    Else
+
+        Break
+
+    EndIf
+
+End Sequence
 
 Return
 

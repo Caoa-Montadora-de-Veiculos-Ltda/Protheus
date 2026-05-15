@@ -24,6 +24,7 @@ Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
 Private oJson       := JsonObject():New()
 Private oJsonEnv    := JsonObject():New()
+Private cObservacao := ""
 
 Default _cCodigo    := ""
 Default _cLoja      := ""
@@ -172,7 +173,8 @@ If (_cAlsSA2)->( !Eof() )
 
                     EndIf
 
-                    //NotificaFalha(_aRetJson[2])   // GAP331 - Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
+                    cObservacao := Alltrim((cAlsSA2)->A2_CGC) + "-" + _aEmpWis[_nX]
+                    NotificaFalha(_aRetJson[2])   // GAP331 - Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
 
                 EndIf
                     
@@ -320,26 +322,103 @@ Local cHtml         := ""
 Local aAttach       := ""
 Local lMsgErro      := .F.
 Local lMsgOK        := .F.
-Local cObservacao   := ""
+//Local cObservacao   := ""
 Local cReplyTo	    := ""
 Local cRotina       := "ZWSR014"
 Local cAmbiente	    := Alltrim(GetEnvServer()) // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
+// GAP331 - Irá buscar se já enviou e-mail com o mesmo erro no mesmo dia
+Local cAliasSZU     := GetNextAlias() // GAP331 - Irá buscar se já enviou e-mail com o mesmo erro no mesmo dia
+Local cData         := DtoS(Date())
+
 Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
 cHtml := "<h2>"                                                                       
-cHtml += "  Olá " + cMailCopia + "                                                          <br/>" 
-cHtml += "  Houve uma falha no envio do cadastro de Fornecedor na integração com a RG Log.  <br/>" 
-cHtml += "  Data da execução: " + dtoc(date())  + " " + time() + "                          <br/>" 
-cHtml += "  Por favor, informe ao setor de T.I.                                             <br/>" 
+cHtml += "  Olá " + cMailCopia + "                                                              <br/>" 
+cHtml += "  Houve uma falha no envio do cadastro de Fornecedor na integração com a RG Log.      <br/>" 
+cHtml += "  Data da execução: " + cData  + " " + time() + "                                     <br/>" 
+cHtml += "  Por favor, informe ao setor de T.I.                                                 <br/>" 
 cHtml += "<br/>"
-cHtml += "  Detalhe do erro:                                                                <br/>" 
+cHtml += "  Detalhe do erro:                                                                    <br/>" 
 cHtml += "</h2>"                                                                                                                                   
-cHtml += "" + cMsgErr + "                                                                   <br/>" 
+cHtml += "" + cMsgErr + "                                                                       <br/>" 
 cHtml += "<h2> Arquivo Enviado: </h2> " 
-cHtml += "" + oJsonEnv:tojson() + "                                                            <br/>" 
+cHtml += "" + oJsonEnv:tojson() + "                                                             <br/>" 
 cHtml += "<h5> Este e-mail foi gerado pela rotina " + cRotina + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
-lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
+Begin Sequence
+
+    // PROCURA SE JA FOI ENVIADO E-MAIL PARA ESSE ERRO, PARA EVITAR ENVIAR VÁRIOS E-MAILS COM O MESMO ERRO NO MESMO DIA | DDataBase + cRotina + cObservacao
+    BeginSql Alias cAliasSZU
+
+        SELECT 
+            SZU.R_E_C_N_O_ NREGSZU
+        FROM %table:SZU% SZU 
+        WHERE SZU.%notDel%
+        AND SZU.ZU_FILIAL = %XFilial:SZU%
+        AND SZU.ZU_DATA = %Exp:cData%
+        AND SZU.ZU_ROTINA = %Exp:cRotina%
+        AND SZU.ZU_OBSERV = %Exp:cObservacao%
+        AND SZU.%notDel%		  
+
+    EndSql 
+
+    If (cAliasSZU)->(Eof())
+
+        lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
+
+    Else
+
+        Break
+
+    EndIf
+
+End Sequence
 
 Return
+
+/* Exemplo de JSON de envio:
+
+{
+	"usuario": "caoa.totvs",
+	"senha": "rg_wms_homolog",
+	"fornecedor": {
+		"cd_empresa": "1006",
+		"cd_fornecedor": "900638602",
+		"cd_uf": "EX",
+		"cd_municipio": "99999",
+		"ds_municipio": "EXTERIOR",
+		"nm_municipio": "EXTERIOR",
+		"cd_cgc_fornecedor": "900638602",
+		"ds_razao_social": "MOBITECH CO LTD",
+		"ds_endereco": "10 1 UNIT 2 BUILDING 1 53 GANGCHENG X",
+		"ds_bairro": "GANGCHENG XILU",
+		"nu_telefone": "",
+		"nm_gerente": "",
+		"nu_inscricao": "",
+		"fg_devolucao": "",
+		"cd_situacao": "15",
+		"dt_situacao": "",
+		"cd_postal": "",
+		"cd_pais": "",
+		"cd_empresa_sap": "",
+		"nm_fantasia": "MOBITECH CO LTD",
+		"cd_cep": "00000000",
+		"nu_fax": "",
+		"nu_telefone2": "",
+		"tp_fornecedor": "",
+		"dt_addrow": "11/05/2026 16:14:10",
+		"nu_interface": "",
+		"dt_procesado": "",
+		"cd_registro": "",
+		"id_procesado": "N",
+		"cd_deposito": "RGLOG",
+		"cd_fornecedor_erp": "900638602",
+		"id_nacional": "",
+		"cd_placa": "",
+		"cd_tipo_veiculo": "",
+		"id_proprio": ""
+	}
+}
+
+*/
