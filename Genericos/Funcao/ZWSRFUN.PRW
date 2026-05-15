@@ -656,10 +656,9 @@ Return _cTempo
 
 //Verificar ultimo numero do cadastro
 Static Function XProximoNr( _cNum )
-	Local _cAliasPesq	:= GetNextAlias()   				As Character
-	Local _cNumRet		:= "" 								As Character
-	Local _cFilial		:= ""								As Character
-	Local _nTam		    := TamSX3("Z1_ID")[1]				As Numeric
+Local _cAliasPesq	:= GetNextAlias()   				As Character
+Local _cNumRet		:= "" 								As Character
+Local _cFilial		:= ""								As Character
 
 	Begin Sequence
 		_cNumRet	:= _cNum  //guardo o numero que foi enviado

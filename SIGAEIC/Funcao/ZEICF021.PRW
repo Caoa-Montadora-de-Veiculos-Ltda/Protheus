@@ -71,7 +71,7 @@ User Function ZEICF021(cINTCSV, cPoNum, nLayout)
 		[04] EX
 		[05] CODIGO PRODUTO
 		[06] QUANTIDADE
-		[07] VALOR UNITARIO
+		[07] VALOR UNITÝRIO
 		[08] CONTAINER
 		[09] CAIXA
 		[10] PESO LIQUIDO
@@ -106,22 +106,22 @@ User Function ZEICF021(cINTCSV, cPoNum, nLayout)
 		
 		cInvoice := aLinha[02] //Num do invoice
 		
-		If !Empty(cPoNum) .and. alltrim(cPoNum) <> alltrim(aLinha[11]) //VALIDAcaO DE PO NUM
+		if !Empty(cPoNum) .and. alltrim(cPoNum) <> alltrim(aLinha[11]) //VALIDAcaO DE PO NUM
 			FT_FSkip()
 			loop
 		Endif
 	
 		If (Len(aLinha) <> 13 .and. nLay == 5) .or. (Len(aLinha) <> 12 .and. nLay == 1) //Valida o comprimento do array aLinha com o tipo de layout
-			U_FCMVEIC0101("Layout da linha invalido!",nLinha,,cFornecedor,cForloj,"R",,,cInvoice)
+			U_FCMVEIC0101("Layout da linha inválido!",nLinha,,cFornecedor,cForloj,"R",,,cInvoice)
 			lRetorno := .F.
 		EndIF
 		
 		If Empty(AllTrim(aLinha[5])) //Valida cod de produto preenchido
-			U_FCMVEIC0101("Codigo de produto em branco!",nLinha,,cFornecedor,cForloj,"R",AllTrim(cPoNum),,cInvoice)
+			U_FCMVEIC0101("Código de produto em branco!",nLinha,,cFornecedor,cForloj,"R",AllTrim(cPoNum),,cInvoice)
 			lRetorno := .F.
 		EndIf
 
-		If nLay <> 5
+		if nLay <> 5
 			aLinha := aClone( fAjuArr(aLinha,nLay) ) //Reposiciona array aLinha e obtem valores de: cod prod + NCM + ExNCM
 		EndIf
 
@@ -130,20 +130,19 @@ User Function ZEICF021(cINTCSV, cPoNum, nLayout)
 		If !SW2->(MsSeek(FwXFilial('SW2') + aLinha[11]))
 			U_FCMVEIC0101("Numero da Purchase Order Nao Encontrado",nLinha,,cFornecedor,cForloj,"R",aLinha[11],,cInvoice)
 			lRetorno := .F.
-		Else
+		else
 			cFornecedor	:= SW2->W2_FORN
 			cForloj		:= SW2->W2_FORLOJ
 			cPedido 	:= SW2->W2_PO_SIGA
-			
-			If (cFornecedor +cForloj) $  cLoteHyudai
+			if (cFornecedor +cForloj) $  cLoteHyudai
 				aLinha[09]	 := fAjutCaixa(aLinha[09])
-			Endif
+			endif
+			
 		EndIf
 
 		nRec := SetSZM(aLinha,cFornecedor,cForloj,cPedido) //Grava info na tab temp WKSZM
 		nPos := aScan(aDados, {|x| AllTrim(Upper(x[4])) == UPPER(ALLTRIM(aLinha[5])) .and. AllTrim(Upper(x[8])) == UPPER(ALLTRIM(aLinha[11]))})
-		aItem := {;
-					StrZero( Val( aLinha[01] ), 4 ),;					//Linha
+		aItem := {	StrZero( Val( aLinha[01] ), 4 ),;					//Linha
 					VAL(aLinha[06]),;									//Quantidade
 					VAL(StrTran(aLinha[07], ",", ".")),;				//Valor
 					aLinha[08],;										//Container
@@ -163,24 +162,22 @@ User Function ZEICF021(cINTCSV, cPoNum, nLayout)
 					"",;
 					.F.,;
 					iif( nLay == 1 , aLinha[14] , "" );
-		}
+				}
 		
-		If nPos == 0
-			Aadd(aDados, {;
-							PadR(aLInha[2], TamSx3("EW5_INVOIC")[1], " "),;		//Invoive
-							PadR(aLInha[3], TamSx3("YD_TEC"    )[1], " "),;		//NCM
-							PadR(aLInha[4], TamSx3("W3_EX_NCM" )[1], " "),;		//EX-NCM
-							PadR(aLInha[5], TamSx3("EW5_COD_I" )[1], " "),;		//Produto
-							{aItem},;			//Dados da Invoice
-							VAL(aLInha[6]),;
-							0,;
-							PadR(aLinha[11],TamSx3("EW5_PO_NUM")[1], " ");
-						};
-			)	//Total de Itens do Produto na Invoice
-		Else
+		if nPos == 0
+			Aadd(aDados,{PadR(aLInha[2], TamSx3("EW5_INVOIC")[1], " "),;		//Invoive
+						PadR(aLInha[3], TamSx3("YD_TEC"    )[1], " "),;		//NCM
+						PadR(aLInha[4], TamSx3("W3_EX_NCM" )[1], " "),;		//EX-NCM
+						PadR(aLInha[5], TamSx3("EW5_COD_I" )[1], " "),;		//Produto
+						{aItem},;			//Dados da Invoice
+						VAL(aLInha[6]),;
+						0,;
+						PadR(aLinha[11],TamSx3("EW5_PO_NUM")[1], " ")})	//Total de Itens do Produto na Invoice
+
+		else
 			Aadd(aDados[nPos,5],aItem)
 			aDados[nPos,6] += VAL(aLInha[6])
-		Endif
+		endif
 		
 		FT_FSkip()
 	End
@@ -343,16 +340,17 @@ Static Function ValDados()
 			(cAliasw3)->(DBSkip())
 		End
 
-		If aDados[nY,6] >aDados[nY,7]
+		if aDados[nY,6] >aDados[nY,7]
 			U_FCMVEIC0101("Nao ha saldo para o Item " + AllTrim(cProduto) + "  pedido : " + cPoNum ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
 			lErro := .T.
-		Endif
+		endif
 
 		If  Empty(GetAdvFVal("SYD", "YD_TEC", FwXFilial("SYD") + aDados[nY,2] + aDados[nY,3], 1, " ")) == .T.
 			U_FCMVEIC0101("NCM + Ex nao cadastrado: " + aDados[nY,2] + aDados[nY,3] + " nao encontrado no sistema!", nLinha,AllTrim(cProduto),cFornecedor,cForloj,"R",cPoNum,,cInvoice)
 			lErro := .T.
 		EndIF
-	Next
+
+	Next nY
 
 	lRet := !lErro
 
