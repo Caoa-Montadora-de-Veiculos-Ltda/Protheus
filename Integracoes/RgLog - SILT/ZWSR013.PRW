@@ -16,7 +16,6 @@ Local aErrRg     := {}
 Local cQry       := '' 
 Local _cUsua     := Alltrim(Getmv("CMV_WSR016")) // Usuário
 Local _cSenha    := Alltrim(Getmv("CMV_WSR017")) // Senha encodada no Postman com o tipo Basic
-Local oJsConFat
 Local _cAlias 	 := GetNextAlias()   
 Local aResRg	 := { .F. } 
 Local FlagLoc    := .F.
@@ -34,6 +33,7 @@ Default cChave	 := ""
 Private _cEmpWis		:= ""
 Private _cDepWis		:= ""
 Private oJsRet    := JsonObject():New()
+Private oJsConFat
 Private __cArqTxt   := "\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
 
 //--Filtra apenas por Barueri e hyundai
@@ -367,7 +367,7 @@ Local lMsgErro      := .F.
 Local lMsgOK        := .F.
 Local cObservacao   := ""
 Local cReplyTo	    := ""
-Local cRotina       := "E NF"
+Local cRotina       := "ZWSR013"
 Local cAmbiente	  	:= Alltrim(GetEnvServer()) // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
 If File(__cArqTxt) //--Verifica existencia do arquivo
@@ -379,14 +379,17 @@ EndIf
 Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
 cHtml := "<h2>"                                                                       
-cHtml += "  Olá " + cMailCopia +                                              "<br/>" 
-cHtml += "  Houve uma falha no envio dos arquivos de integração com a RG.      <br/>" 
-cHtml += "  Data da execução: " + dtoc(date())  + " " + time() + "             <br/>" 
-cHtml += "  Por favor, informe ao setor de T.I.                                 <br/>" 
-cHtml += "  Detalhe do erro:                                                   <br/>" 
+cHtml += "  Olá " + cMailCopia + "																<br/>" 
+cHtml += "  Houve uma falha no envio dos arquivos de Faturamento para RG Log.      				<br/>" 
+cHtml += "  Data da execução: " + dtoc(date())  + " " + time() + "             					<br/>" 
+cHtml += "  Por favor, informe ao setor de T.I.                                             	<br/>" 
+cHtml += "<br/>"
+cHtml += "  Detalhe do erro:                                                                	<br/>" 
 cHtml += "</h2>"                                                                                                                                   
-cHtml += "" +  cMsgErr  + "                                                    <br/>" 
-cHtml += " <h5>Esse email foi gerado pela rotina " + FunName() + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
+cHtml += "" + cMsgErr + "                                                                   	<br/>" 
+cHtml += "<h2> Arquivo Enviado: </h2> " 
+cHtml += "" + oJsConFat:toJson() + "                                                          	<br/>" 
+cHtml += "<h5> Este e-mail foi gerado pela rotina " + cRotina + " no Ambiente " + cAmbiente + "	</h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
 lRes := u_ZGENMAIL(cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,cRotina,	cObservacao	, cReplyTo	)
 

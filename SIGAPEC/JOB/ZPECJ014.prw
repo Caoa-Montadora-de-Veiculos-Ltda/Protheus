@@ -19,7 +19,7 @@
 /*/
 User Function ZPECJ014(_aParam)
 
-Local _lJob 		:= If( IsBlind(),.T.,.F.)							As Logical
+Local _lJob 		:= .T.												As Logical // IsBlind() GAP331 - CHUMBAR .T. PARA NÃO TRAVAR NA CARGA DE CADASTRO
 Local _lAbre		:= .F.												As Logical
 Local _lRet																As Logical
 Local _nPos																As Numeric 
