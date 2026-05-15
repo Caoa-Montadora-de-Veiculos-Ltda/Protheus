@@ -71,7 +71,7 @@ User Function ZEICF021(cINTCSV, cPoNum, nLayout)
 		[04] EX
 		[05] CODIGO PRODUTO
 		[06] QUANTIDADE
-		[07] VALOR UNIT√ùRIO
+		[07] VALOR UNITARIO
 		[08] CONTAINER
 		[09] CAIXA
 		[10] PESO LIQUIDO
@@ -106,22 +106,22 @@ User Function ZEICF021(cINTCSV, cPoNum, nLayout)
 		
 		cInvoice := aLinha[02] //Num do invoice
 		
-		if !Empty(cPoNum) .and. alltrim(cPoNum) <> alltrim(aLinha[11]) //VALIDAcaO DE PO NUM
+		If !Empty(cPoNum) .and. alltrim(cPoNum) <> alltrim(aLinha[11]) //VALIDAcaO DE PO NUM
 			FT_FSkip()
 			loop
 		Endif
 	
 		If (Len(aLinha) <> 13 .and. nLay == 5) .or. (Len(aLinha) <> 12 .and. nLay == 1) //Valida o comprimento do array aLinha com o tipo de layout
-			U_FCMVEIC0101("Layout da linha inv√°lido!",nLinha,,cFornecedor,cForloj,"R",,,cInvoice)
+			U_FCMVEIC0101("Layout da linha invalido!",nLinha,,cFornecedor,cForloj,"R",,,cInvoice)
 			lRetorno := .F.
 		EndIF
 		
 		If Empty(AllTrim(aLinha[5])) //Valida cod de produto preenchido
-			U_FCMVEIC0101("C√≥digo de produto em branco!",nLinha,,cFornecedor,cForloj,"R",AllTrim(cPoNum),,cInvoice)
+			U_FCMVEIC0101("Codigo de produto em branco!",nLinha,,cFornecedor,cForloj,"R",AllTrim(cPoNum),,cInvoice)
 			lRetorno := .F.
 		EndIf
 
-		if nLay <> 5
+		If nLay <> 5
 			aLinha := aClone( fAjuArr(aLinha,nLay) ) //Reposiciona array aLinha e obtem valores de: cod prod + NCM + ExNCM
 		EndIf
 
@@ -130,19 +130,23 @@ User Function ZEICF021(cINTCSV, cPoNum, nLayout)
 		If !SW2->(MsSeek(FwXFilial('SW2') + aLinha[11]))
 			U_FCMVEIC0101("Numero da Purchase Order Nao Encontrado",nLinha,,cFornecedor,cForloj,"R",aLinha[11],,cInvoice)
 			lRetorno := .F.
-		else
+		Else
 			cFornecedor	:= SW2->W2_FORN
 			cForloj		:= SW2->W2_FORLOJ
 			cPedido 	:= SW2->W2_PO_SIGA
-			if (cFornecedor +cForloj) $  cLoteHyudai
-				aLinha[09]	 := fAjutCaixa(aLinha[09])
-			endif
+
+
+
 			
+			If (cFornecedor +cForloj) $  cLoteHyudai
+				aLinha[09]	 := fAjutCaixa(aLinha[09])
+			Endif
 		EndIf
 
 		nRec := SetSZM(aLinha,cFornecedor,cForloj,cPedido) //Grava info na tab temp WKSZM
 		nPos := aScan(aDados, {|x| AllTrim(Upper(x[4])) == UPPER(ALLTRIM(aLinha[5])) .and. AllTrim(Upper(x[8])) == UPPER(ALLTRIM(aLinha[11]))})
-		aItem := {	StrZero( Val( aLinha[01] ), 4 ),;					//Linha
+		aItem := {;
+					StrZero( Val( aLinha[01] ), 4 ),;					//Linha
 					VAL(aLinha[06]),;									//Quantidade
 					VAL(StrTran(aLinha[07], ",", ".")),;				//Valor
 					aLinha[08],;										//Container
@@ -162,22 +166,24 @@ User Function ZEICF021(cINTCSV, cPoNum, nLayout)
 					"",;
 					.F.,;
 					iif( nLay == 1 , aLinha[14] , "" );
-				}
+		}
 		
-		if nPos == 0
-			Aadd(aDados,{PadR(aLInha[2], TamSx3("EW5_INVOIC")[1], " "),;		//Invoive
-						PadR(aLInha[3], TamSx3("YD_TEC"    )[1], " "),;		//NCM
-						PadR(aLInha[4], TamSx3("W3_EX_NCM" )[1], " "),;		//EX-NCM
-						PadR(aLInha[5], TamSx3("EW5_COD_I" )[1], " "),;		//Produto
-						{aItem},;			//Dados da Invoice
-						VAL(aLInha[6]),;
-						0,;
-						PadR(aLinha[11],TamSx3("EW5_PO_NUM")[1], " ")})	//Total de Itens do Produto na Invoice
-
-		else
+		If nPos == 0
+			Aadd(aDados, {;
+							PadR(aLInha[2], TamSx3("EW5_INVOIC")[1], " "),;		//Invoive
+							PadR(aLInha[3], TamSx3("YD_TEC"    )[1], " "),;		//NCM
+							PadR(aLInha[4], TamSx3("W3_EX_NCM" )[1], " "),;		//EX-NCM
+							PadR(aLInha[5], TamSx3("EW5_COD_I" )[1], " "),;		//Produto
+							{aItem},;			//Dados da Invoice
+							VAL(aLInha[6]),;
+							0,;
+							PadR(aLinha[11],TamSx3("EW5_PO_NUM")[1], " ");
+						};
+			)	//Total de Itens do Produto na Invoice
+		Else
 			Aadd(aDados[nPos,5],aItem)
 			aDados[nPos,6] += VAL(aLInha[6])
-		endif
+		Endif
 		
 		FT_FSkip()
 	End
@@ -235,8 +241,8 @@ User Function ZEICF021(cINTCSV, cPoNum, nLayout)
 Return(lRetorno)
 
 /*/{Protheus.doc} ValDados
-Valida os dados importados do arquivo .csv com as informaÁıes do sistema, verificando se o produto existe na PO, 
-se a quantidade È valida, se o NCM + EX existe cadastrado no sistema, entre outras validaÁıes.
+Valida os dados importados do arquivo .csv com as informaùùes do sistema, verificando se o produto existe na PO, 
+se a quantidade ù valida, se o NCM + EX existe cadastrado no sistema, entre outras validaùùes.
 @type function
 @version 1.00
 @author indefinido
@@ -340,25 +346,25 @@ Static Function ValDados()
 			(cAliasw3)->(DBSkip())
 		End
 
-		if aDados[nY,6] >aDados[nY,7]
+		If aDados[nY,6] >aDados[nY,7]
 			U_FCMVEIC0101("Nao ha saldo para o Item " + AllTrim(cProduto) + "  pedido : " + cPoNum ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
 			lErro := .T.
-		endif
+		Endif
 
 		If  Empty(GetAdvFVal("SYD", "YD_TEC", FwXFilial("SYD") + aDados[nY,2] + aDados[nY,3], 1, " ")) == .T.
 			U_FCMVEIC0101("NCM + Ex nao cadastrado: " + aDados[nY,2] + aDados[nY,3] + " nao encontrado no sistema!", nLinha,AllTrim(cProduto),cFornecedor,cForloj,"R",cPoNum,,cInvoice)
 			lErro := .T.
 		EndIF
+	Next
 
-	Next nY
 
 	lRet := !lErro
 
 Return lRet
 
 /*/{Protheus.doc} Val1Dados
-Valida os dados importados do arquivo .csv com as informaÁıes do sistema, verificando se o produto existe na PO,
-se a quantidade È valida, se o NCM + EX existe cadastrado no sistema, entre outras validaÁıes. Unificando os Layout da Montadora com Barueri
+Valida os dados importados do arquivo .csv com as informaùùes do sistema, verificando se o produto existe na PO,
+se a quantidade ù valida, se o NCM + EX existe cadastrado no sistema, entre outras validaùùes. Unificando os Layout da Montadora com Barueri
 @type function
 @version 1.00
 @author indefinido
@@ -617,7 +623,7 @@ Static Function Val1Dados()
 Return lRet
 
 /*/{Protheus.doc} QrySaldo
-Realiza a consulta do saldo disponÌvel para um determinado produto, considerando as tabelas SW3, SW5 e EW5, e retorna o saldo total encontrado.
+Realiza a consulta do saldo disponùvel para um determinado produto, considerando as tabelas SW3, SW5 e EW5, e retorna o saldo total encontrado.
 @type function
 @version 1.00
 @author indefinido
@@ -679,13 +685,13 @@ Return iif((cAliasSaldo)->(!eof()), {(cAliasSaldo)->W3_SALDO , (cAliasSaldo)->W5
 
 /*/{Protheus.doc} QrySW3
 cRealiza a consulta dos itens do pedido de compra nas tabelas SW3, SW5 e EW5, 
-retornando as informaÁıes de saldo, quantidade, posiÁ„o, entre outros dados relevantes para a validaÁ„o dos itens importados.
+retornando as informaùùes de saldo, quantidade, posiùùo, entre outros dados relevantes para a validaùùo dos itens importados.
 @type function
 @version 1.00
 @author indefinido
 @since 00/00/0000
 @param cAliasW3, character, Nome do Alias
-@param cProduto, character, CÛdigo do Produto
+@param cProduto, character, Cùdigo do Produto
 /*/
 Static Function QrySW3(cAliasW3, cProduto)
 
@@ -751,7 +757,7 @@ Return
 
 /*/{Protheus.doc} SetArea
 Le os dados e realiza a busca dos itens do pedido de compra nas tabelas SW3 e SW5, 
-preenchendo as informaÁıes de saldo, quantidade, posicao, entre outros dados relevantes 
+preenchendo as informaùùes de saldo, quantidade, posicao, entre outros dados relevantes 
 para a validacao dos itens importados. Unificando os Layout da Montadora com Barueri
 @type function
 @version 1.00
@@ -1133,7 +1139,7 @@ Static Function CMV01GravaInv()
 Return
 
 /*/{Protheus.doc} zAtuNcmW3
-atualiza o NCM e EX NCM na tabela SW3, garantindo que as informaÁıes estejam corretas para os itens do pedido de compra,
+atualiza o NCM e EX NCM na tabela SW3, garantindo que as informaùùes estejam corretas para os itens do pedido de compra,
 @type function
 @version 1.00
 @author Indefinido
@@ -1221,7 +1227,7 @@ Static Function CMV01Capa()
 	Local oDlg2
 	Local cDados := substr(cInvoice,1,20)
 	Local nCo1:=1, nCo2:=6, nCo3:=20 , nCo4:=26
-	Local nOffP12 :=3//@ticket 1247174 - T09025 - Rubens Torquette Junior ¬ñ Alteracaao por problema da ChoiceBar que foi para o topo da tela na P12
+	Local nOffP12 :=3//@ticket 1247174 - T09025 - Rubens Torquette Junior ? Alteracaao por problema da ChoiceBar que foi para o topo da tela na P12
 	Local nLarg := 100
 	Local nAlt  := 2
 	
@@ -1323,12 +1329,12 @@ Static Function CMV01ValCapa()
 	EndIF
 
 	If Empty(cFreInc)
-		MsgStop("Informe se frete √© incluso!")
+		MsgStop("Informe se frete È incluso!")
 		lRet := .F.
 	EndIF
 
 	If Empty(cSegInc)
-		MsgStop("Informe se seguro √© incluso!")
+		MsgStop("Informe se seguro È incluso!")
 		lRet := .F.
 	EndIF
 
@@ -1577,7 +1583,7 @@ para garantir a integridade dos dados em processos de importacao ou exportacao.
 @return variant, Texto tratado sem os caracteres especiais
 /*/
 Static Function zRetCarUni(cConteudo)
-	Local cCarEsp		:= "!@#$%¬®&()+{}^~¬¥`][;.>,<=/¬¢¬¨¬ß¬™¬∫'?|"+'"'
+	Local cCarEsp		:= "!@#$%®&()+{}^~¥`][;.>,<=/¢¨ß™∫'?|"+'"'
 	Local nI			:= 0
 
 	//Retirando caracteres
@@ -1632,7 +1638,7 @@ Layout == 5 e Geral
 	[04] EX
 	[05] CODIGO PRODUTO
 	[06] QUANTIDADE
-	[07] VALOR UNIT√ùRIO
+	[07] VALOR UNIT›RIO
 	[08] CONTAINER
 	[09] CAIXA
 	[10] PESO LIQUIDO
