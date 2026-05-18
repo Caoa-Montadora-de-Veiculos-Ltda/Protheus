@@ -18,7 +18,7 @@ Local _cQrySA2      := ""
 Local _cAlsSA2      := GetNextAlias()
 Local _aEmpWis      := {}
 Local _nX           := 0
-Local _lJob         := .T. // IsBlind() GAP331 - CHUMBAR .T. PARA NÃO TRAVAR NA CARGA DE CADASTRO
+Local _lJob         := IsBlind() //GAP331 - CHUMBAR .T. PARA NÃO TRAVAR NA CARGA DE CADASTRO
 Local _aRetJson     := { .F. } 
 Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 

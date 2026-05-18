@@ -210,12 +210,12 @@ While ((_cAlsSB1)->( !Eof() ))
 
         EndDo
 
-        /* GAP331 - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar - COMENTAR DAQUI 
+        // GAP331 - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar - COMENTAR DAQUI 
         If !_lJob  //.AND.  Funname() <> "ZPECF023" // GAP331 - Retirado o ponto de entrada do ZPECF023
 
             ApMsgInfo("Produto integrado a RgLog com Sucesso")
 
-        EndIf*/
+        EndIf
         // Comentar até aqui
 
 	Else
@@ -224,7 +224,7 @@ While ((_cAlsSB1)->( !Eof() ))
 
         If !_lJob
 
-            //ApMsgInfo(aResRg[2])  // GAP331 - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
+            ApMsgInfo(aResRg[2])  // GAP331 - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
         
         EndIf
 
