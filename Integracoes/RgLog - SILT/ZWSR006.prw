@@ -312,7 +312,6 @@ Local cHtml          := ""
 Local aAttach        := ""
 Local lMsgErro       := .F.
 Local lMsgOK         := .F.
-//Local cObservacao    := ""
 Local cReplyTo	      := ""
 Local cRotina        := "ZWSR006"
 Local cAmbiente	   := Alltrim(GetEnvServer()) // GAP331 - Adicionado para melhorar a identificacao no e-mail
