@@ -6,7 +6,6 @@
 #Include "fw-tlpp-object.th"
 
 #define CRLF chr(13) + chr(10)
-
 /*/{Protheus.doc} ZFATF31B
 Funcionalidades relacionadas a E-mail e Logs 
 @author 	DAC- Denilso

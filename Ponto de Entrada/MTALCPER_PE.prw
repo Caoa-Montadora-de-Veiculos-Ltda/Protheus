@@ -9,7 +9,6 @@ O ponto de entrada MTALCPER permite utilizar o controle de alçadas de forma cust
 @since 04/10/2024
 @return aAlc
 /*/
-
 Function U_MTALCPER()
 Local _cTpdocPar   	:= SuperGetMv("CAOA_NFR09", .F., "ZR")					As CHARACTER
 Local _aAlc     	:= {}

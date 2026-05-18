@@ -23,7 +23,6 @@
 @history    
 /*/ 
 //-------------------------------------------------------------------
-  
 User Function MATA094()
 Local aParam     := PARAMIXB                            As Array
 Local oObj                                              As Object

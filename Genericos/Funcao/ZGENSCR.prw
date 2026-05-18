@@ -175,6 +175,7 @@ FWRestArea(_aArea)
 Return _lRet 
 
 
+
 //Efetua gravação do novo registro SCR
 Function U_Z2GENSCRGrvFixo(_cAprovFixo, _aGrvSCR, _cDoc, _cTipoSCR, _cTpdocPar, _cObs)
 Local _cNivel														As CHARACTER

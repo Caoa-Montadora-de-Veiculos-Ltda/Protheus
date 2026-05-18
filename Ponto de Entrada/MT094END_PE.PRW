@@ -17,7 +17,6 @@ Obs......:
                         Ajustado para não validar tipo ligado a solicitação de Remessa tipo = ZR
 =======================================================================================================
 */
- 
 User Function MT094END()
 Local aArea	      := GetArea()
 Local cTipo       := PARAMIXB[2]

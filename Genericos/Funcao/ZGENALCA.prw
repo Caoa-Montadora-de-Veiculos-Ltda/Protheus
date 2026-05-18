@@ -12,7 +12,6 @@ Tela que consulta os status de Aprovacoes dos Documentos.
 @database 	MSSQL
 @See 
 /*/
-
 Function U_ZGENALCA( _nOpcx, _cTipoDoc, _lResid, _aRotAlca )
 	if FWIsInCallStack("MATA094")  .Or. FWIsInCallStack("U_ZFATF031_MVC")//GAP584 Separado para tratar somente nesta condição possui tecla de atalho e não é fechada automaticamente
 		Default _nOpcx   	:= 2

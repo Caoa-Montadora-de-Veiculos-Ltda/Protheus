@@ -15,7 +15,6 @@
 @history    CAOA - GAP420  Alçada de emissao de nf no Protheu  DAC - Denilso     29/09/2025
             Realizado separação de Chamadas, incluido validação Remessa
 /*/
-
 User Function MT094LOK() 
 Local _lRet := .T.   
 Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS 

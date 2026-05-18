@@ -17,7 +17,6 @@
 @project
 @history    carrega dados padrões para o acols do PV
 /*/
-
 User Function ZFATF003( _nOpc )
 Local _aArea   := GetArea()                                       As ARRAY
 Local _nLaco   := 0                                               As NUMERIC
