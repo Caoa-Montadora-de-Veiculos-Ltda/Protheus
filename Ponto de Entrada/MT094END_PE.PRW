@@ -155,7 +155,7 @@ Private cFMensagem  := "Pedido cancelado pelo Usuario Protheus"
          End Sequence
       EndIf
    EndIf
-
+	SCR->( MsUnLockAll() )
    RestArea(aArea)
 
 Return(lOk)
