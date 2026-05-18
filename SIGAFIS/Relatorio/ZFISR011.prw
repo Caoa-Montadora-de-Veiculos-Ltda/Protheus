@@ -11,7 +11,6 @@ User Function ZFISR011(_lJob)
     Local _cEnv     := "\\spool\\"      //GetEnvServer()  
 	Local cMainPath := _cEnv
     Local cFileOpen := ""
-
   
     Private cPerg	  := "ZFISR001R2"
 
@@ -52,7 +51,6 @@ User Function ZFISR011(_lJob)
         oReport:SetDevice(4)        //--Define o tipo de impressão selecionado. Opções: 1-Arquivo,2-Impressora,3-Email,4-Planilha, 5-Html e 6-PDF
         oReport:SetPreview(.F.)     //--Define se será apresentada a visualização do relatório antes da impressão física
         oReport:SetEnvironment(1)   //--Define o ambiente para impressão 	Ambiente: 1-Server e 2-Client
-        oReport:Print(.F.," ",.T.)
         oReport:SetFile(cPathPDF) 
         
         //Verifica os parâmetros selecionados via Pergunte
@@ -201,10 +199,10 @@ User Function ZFISR011(_lJob)
         TRCell():New( oSection  ,"FT_RECNO"    ,cAliasTMP  ,"Recno do SFT"		    		)
         
         //TRPosition():New( oSection,"SA2",1,{|| xFilial("SA2")+DCX->DCX_FORNEC+DCX->DCX_LOJA})	
-        If !lJob
+        If !_lJob
             oReport:PrintDialog()
-        Else
-
+        Else    
+            oReport:Print()
         EndIf
 
     End Sequence
