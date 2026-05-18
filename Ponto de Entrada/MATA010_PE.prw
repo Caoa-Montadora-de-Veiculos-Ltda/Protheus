@@ -129,9 +129,9 @@ Local oModelSB5 := nil
 Local cMarPec	:= ""
 Local cDescMarc := ""
 Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
-Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))     // AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
-If aParam <> NIL
+If aParam <> NIL 
 
     oObj     := aParam[1]
     cIdPonto := aParam[2]
