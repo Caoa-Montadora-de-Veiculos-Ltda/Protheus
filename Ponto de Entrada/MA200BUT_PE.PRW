@@ -12,7 +12,7 @@ P.E. - Adiciona botões na tela de manipulação PCP.
 USER FUNCTION MA200BUT()
 
     Local aRotina := PARAMIXB
-    Local aBtn    := {}
+    //Local aBtn    := {}
 
     // Exemplo: Adiciona um botao chamado "Minha Rotina"
     // Parametros: {"Nome Botao", "NomeFuncao", Descricao, {1|2|3}}
