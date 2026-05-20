@@ -16,7 +16,7 @@ Obs......................:
 User Function CMVSAP22()
 
 Local oMBrowse := nil
-Local aAux := {}
+//Local aAux := {}
 oMBrowse := FWmBrowse():New()
 
 oMBrowse:SetAlias("SZG")
@@ -45,7 +45,7 @@ Static Function ModelDef()
 
 Local oStruSZG := FWFormStruct( 1, 'SZG', /*bAvalCampo*/,/*lViewUsado*/ )
 Local oModel
-Local cHora := TIME()
+//Local cHora := TIME()
 
 oModel := FWModelActive()
 oModel := MPFormModel():New('XCMVSAP22', /*bPreValidacao*/, /*bPosValidacao*/, /*bCommit*/, /*bCancel*/ )
@@ -67,7 +67,7 @@ Static Function ViewDef()
 Local oModel := FWLoadModel( 'CMVSAP22' )
 Local oStruSZG := FWFormStruct( 2, 'SZG' )
 Local oView
-Local cCampos := {}
+//Local cCampos := {}
 			
 oView := FWFormView():New()
 

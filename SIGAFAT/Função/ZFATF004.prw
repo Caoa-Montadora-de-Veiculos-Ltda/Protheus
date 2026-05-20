@@ -59,17 +59,29 @@ If (SX1->(!DbSeek( _cPerg + '01')))     // alterado  26/01/2026 - SX1-> INSERIDO
     Return(_nPrcUnit)   
 Else
     While !EOF() .AND. SX1->X1_GRUPO = _cPerg
+        
         IF !Empty(SX1->X1_CNT01) .AND. SX1->X1_ORDEM = '01'
-           _cTes := ALLTRIM(SX1->X1_CNT01)
+       
+           _cTes := SUBSTR( SX1->X1_CNT01 , 1 , TAMSX3('C6_TES')[1]  )
+       
         ELSEIF !Empty(SX1->X1_CNT01) .AND. SX1->X1_ORDEM = '02'
-           _cLocal := ALLTRIM(SX1->X1_CNT01)
+       
+           _cLocal := SUBSTR( SX1->X1_CNT01 , 1 , TAMSX3('C6_LOCAL')[1] )
+       
         ELSEIF !Empty(SX1->X1_CNT01) .AND. SX1->X1_ORDEM = '03'    
-           _cOperac:= ALLTRIM(SX1->X1_CNT01)
+       
+           _cOperac:= SUBSTR( SX1->X1_CNT01 , 1 , TAMSX3('C6_OPER')[1]  )
+       
         ELSEIF !Empty(SX1->X1_CNT01) .AND. SX1->X1_ORDEM = '04'      
-           _cCusto := ALLTRIM(SX1->X1_CNT01)
+       
+           _cCusto := SUBSTR( SX1->X1_CNT01 , 1 , TAMSX3('C6_CC')[1] )
+       
         ELSEIF !Empty(SX1->X1_CNT01) .AND. SX1->X1_ORDEM = '05'      
-           _cLocliz:= ALLTRIM(SX1->X1_CNT01)   
+       
+           _cLocliz:= SUBSTR( SX1->X1_CNT01 , 1 , TAMSX3('C6_LOCALIZ')[1]  )
+       
         ENDIF
+       
        SX1->(DBSKIP())
     End
 EndIF

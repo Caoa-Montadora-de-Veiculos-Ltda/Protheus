@@ -306,6 +306,9 @@ while !(cAliasNF)->(Eof())
 		lOk := oWsdl:GetAuthentication( cUser, cPass )
 		if !lOk
 			Conout("SetAuthentication/GetAuthentication ERROR: "  + oWsdl:cError)
+			If Select(cAliasNF) > 0
+				(cAliasNF)->(dbCloseArea())
+			EndIf
 			return
 		endif
 
@@ -313,12 +316,18 @@ while !(cAliasNF)->(Eof())
 		xRet := oWsdl:ParseFile(cWSDLFile)
 		If !xRet
 			Conout("ParseFile ERROR: "  + oWsdl:cError)
+			If Select(cAliasNF) > 0
+				(cAliasNF)->(dbCloseArea())
+			EndIf
 			return
 		EndIf
 
 		aOps := oWsdl:ListOperations()
 		If Len( aOps ) == 0
 			Conout("ListOperations ERROR: "  + oWsdl:cError)
+			If Select(cAliasNF) > 0
+				(cAliasNF)->(dbCloseArea())
+			EndIf
 			return
 		EndIf
 		//varinfo( "", aOps )
@@ -327,10 +336,16 @@ while !(cAliasNF)->(Eof())
 		If Len(aOps) > 2
 			If !Len(aOps[3]) > 0
 				Conout("ListOperations ERROR: "  + oWsdl:cError)
+				If Select(cAliasNF) > 0
+					(cAliasNF)->(dbCloseArea())
+				EndIf
 				Return()
 			Endif
 		Else
 			Conout("ListOperations ERROR: "  + oWsdl:cError)
+			If Select(cAliasNF) > 0
+				(cAliasNF)->(dbCloseArea())
+			EndIf
 			Return()
 		Endif
 
@@ -338,6 +353,9 @@ while !(cAliasNF)->(Eof())
 		xRet := oWsdl:SetOperation( aOps[3][1] )
 		If !xRet
 			Conout("SetOperation ERROR: "  + oWsdl:cError)
+			If Select(cAliasNF) > 0
+				(cAliasNF)->(dbCloseArea())
+			EndIf
 			return
 		EndIf
 
@@ -571,9 +589,9 @@ while !(cAliasNF)->(Eof())
 				cQ += " AND CT2_LP = '610' "
 			Else
 				cQ += " CV3.CV3_RECORI IN "+FormatIn(cSD1,"/")+" "
-				cQ += " AND CV3.CV3_TABORI = 'SD1' "
+				cQ += " AND CV3.CV3_TABORI IN ('SD1','SF1') "
 				cQ += " AND CT2.CT2_TPSALD = '1' "
-				cQ += " AND CT2_LP in ('650','640') "
+				cQ += " AND CT2_LP in ('650','640','642') "
 			Endif
 			cQ += " AND SUBSTR(CT2_ORIGEM,1,7) NOT IN "+FormatIn(cOrigRet,"/")+" "
 
@@ -618,9 +636,9 @@ while !(cAliasNF)->(Eof())
 				cQ += " AND CT2_LP = '610' "
 			Else
 				cQ += " CV3.CV3_RECORI IN "+FormatIn(cSD1,"/")+" "
-				cQ += " AND CV3.CV3_TABORI = 'SD1' "
+				cQ += " AND CV3.CV3_TABORI IN ('SD1','SF1') "
 				cQ += " AND CT2.CT2_TPSALD = '1' "
-				cQ += " AND CT2_LP in ('650','640') "
+				cQ += " AND CT2_LP in ('650','640','642') "
 			Endif
 			cQ += " AND CT2_SEQUEN = '"+cSeq+"' "
 			cQ += " AND SUBSTR(CT2_ORIGEM,1,7) NOT IN "+FormatIn(cOrigRet,"/")+" "
@@ -713,7 +731,11 @@ while !(cAliasNF)->(Eof())
 				xRet := oWsdl:SetComplexOccurs( aComplex[1], nOccurs )
 				If xRet == .F.
 					Conout( "Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
+					If Select(cAliasNF) > 0
+						(cAliasNF)->(dbCloseArea())
+					EndIf
 					Return
+
 				EndIf
 
 				aComplex := oWsdl:NextComplex()
@@ -811,7 +833,7 @@ while !(cAliasNF)->(Eof())
 				EndIf
 
 				nPos := aScan( aSimple, {|aVet| aVet[2] == "tipoDocumento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".DocumentHeader#1" } )
-				xRet := oWsdl:SetValue( aSimple[nPos][1],IIf(nCnt==1,SED->ED_XTIPO,"WS")) 	//tipoDocumento
+				xRet := oWsdl:SetValue( aSimple[nPos][1],Alltrim(IIf(nCnt==1,SED->ED_XTIPO,"WS"))) 
 				If !xRet
 					U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","tipoDocumento Erro: " + oWsdl:cError)
 					lContinua := .F.
@@ -942,7 +964,7 @@ while !(cAliasNF)->(Eof())
 					ENDIF
 
 					nPos := aScan( aSimple, {|aVet| aVet[2] == "textoItem" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} )//textoItem
-					xRet := oWsdl:SetValue( aSimple[nPos][1], (cAliasCtb)->CT2_HIST )
+										xRet := oWsdl:SetValue( aSimple[nPos][1], ALLTRIM(PADR((cAliasCtb)->CT2_HIST,50))) //Tamanho da Descricao no SAP e 50 caracteres
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","textoItem Erro: " + oWsdl:cError)
 						lContinua := .F.
@@ -951,7 +973,7 @@ while !(cAliasNF)->(Eof())
 					EndIf
 
 					nPos := aScan( aSimple, {|aVet| aVet[2] == "tipoDocumento" .and. aVet[5] == "ContasAReceberRequest#1.documentos#"+cDoc+".AccountGL#" + Alltrim(Str(nz))} )//tipoDocumento Será herdado do cabeçalho ???
-					xRet := oWsdl:SetValue( aSimple[nPos][1],IIf(nCnt==1,SED->ED_XTIPO,"WS"))
+					xRet := oWsdl:SetValue( aSimple[nPos][1],IIf(nCnt==1,Alltrim(SED->ED_XTIPO),"WS")) //Tamanho do Tipo de Documento no SAP e 2 caracteres
 					If !xRet
 						U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","tipoDocumento Erro: " + oWsdl:cError)
 						lContinua := .F.
@@ -1117,7 +1139,7 @@ while !(cAliasNF)->(Eof())
 					Loop
 				EndIf
 
-				IF SUBSTR(SE1->E1_NATUREZ,1,2)=="11"
+				IF SUBSTR(SE1->E1_NATUREZ,1,2) $ "10|11|12|13"
 					nPos := aScan( aSimple, {|aVet| aVet[2] == "chaveReferenciaItemDocumento".and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )//chaveReferenciaItemDocumento
 					xRet := oWsdl:SetValue( aSimple[nPos][1], SE1->E1_NUMBCO)
 					If !xRet
@@ -1177,7 +1199,7 @@ while !(cAliasNF)->(Eof())
 
 				nPos := aScan( aSimple, {|aVet| aVet[2] == "textoDoItem" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )
 				//xRet := oWsdl:SetValue( aSimple[nPos][1], " ")
-				xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(!lDev," ","DEVOLUÇÃO REF. NF NUM: "+Alltrim(SF2->F2_DOC)+IIF(!Empty(SF2->F2_SERIE),"-"+Alltrim(SF2->F2_SERIE),"")+" DE "+dToc(SF2->F2_EMISSAO)))
+				xRet := oWsdl:SetValue( aSimple[nPos][1], IIf(!lDev," ","DEVOLUCAO REF. NF NUM: "+Alltrim(SF2->F2_DOC)+IIF(!Empty(SF2->F2_SERIE),"-"+Alltrim(SF2->F2_SERIE),"")+" DE "+dToc(SF2->F2_EMISSAO)))
 				If !xRet
 					U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","textoDoItem Erro: " + oWsdl:cError)
 					lContinua := .F.

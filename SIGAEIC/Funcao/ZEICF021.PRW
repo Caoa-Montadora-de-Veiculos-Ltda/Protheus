@@ -57,7 +57,7 @@ Private nVlrDesc	:= 0
 Private nVlOutD		:= 0
 Private cWKSZM      := 'WKSZM'
 Private nLay		:= 1
-Private lOk_Anu		:= "2-N„o"
+Private lOk_Anu		:= "2-N√£o"
 
 Default cPoNum     := ""
 Default nLayOut   := 5
@@ -68,12 +68,12 @@ cLoteHyudai := Alltrim(cLoteHyudai) + alltrim(cLote2Hyudai) + alltrim(cLote3Hyud
 
 If Empty(cINTCSV) //Verifica o caminho do arquivo
 	U_FCMVEIC0101("Caminho do arquivo em Branco!",,,,"R",,,)
-	MsgInfo("Caminho do arquivo em Branco!" + CRLF +  "Para ver um log do resultado clique no bot„o 'Log' ")
+	MsgInfo("Caminho do arquivo em Branco!" + CRLF +  "Para ver um log do resultado clique no bot√£o 'Log' ")
 	Return(.F.)
 EndIF
 
 //If Empty(cPoNum) 
-	//U_FCMVEIC0101("Numero da Purchase Order N„o informado",,,,"R",,,)
+	//U_FCMVEIC0101("Numero da Purchase Order N√£o informado",,,,"R",,,)
 	//Return(.F.)
 //EndIf
 
@@ -81,22 +81,22 @@ DbSelectArea('SW2') //Capa de Purchase Order
 SW2->(DbSetOrder(1))
  
 If !Empty(cPoNum) .and. !SW2->(DbSeek(FwXFilial('SW2')+cPoNum))
-	U_FCMVEIC0101("Numero da Purchase Order N„o Encontrado",,,,"R",cPoNum,,)
-	MsgInfo("Numero da Purchase Order " + Alltrim(cPoNum) + " N„o Encontrado" + CRLF +  "Para ver um log do resultado clique no bot„o 'Log' ")
+	U_FCMVEIC0101("Numero da Purchase Order N√£o Encontrado",,,,"R",cPoNum,,)
+	MsgInfo("Numero da Purchase Order " + Alltrim(cPoNum) + " N√£o Encontrado" + CRLF +  "Para ver um log do resultado clique no bot√£o 'Log' ")
 
 	Return(.F.)
 EndIf
 
 
 /*
-	Lay-out do arquivo de importaÁ„o
+	Lay-out do arquivo de importa√ß√£o
 	[01] SEQUENCIA DO ITEM
 	[02] NUMERO DA INVOICE
 	[03] NCM
 	[04] EX
 	[05] CODIGO PRODUTO
 	[06] QUANTIDADE
-	[07] VALOR UNIT¡RIO
+	[07] VALOR UNIT√ùRIO
 	[08] CONTAINER
 	[09] CAIXA
 	[10] PESO LIQUIDO
@@ -112,7 +112,7 @@ MontaSZM() //Monta tabela SZM
 
 While !FT_FEof() //Grava linha a linha as info na WKSZM
 	
-	cLinhaIT := FT_FReadLn() //Traz todas as informaÁıes da linha do arquivo
+	cLinhaIT := FT_FReadLn() //Traz todas as informa√ß√µes da linha do arquivo
 	lErro    := .F.
 	nLinha++
 
@@ -127,33 +127,33 @@ While !FT_FEof() //Grava linha a linha as info na WKSZM
     aLinha 	 := {}
 	cLinhaIT := StrTran(cLinhaIT,';;','; ;')
 	cLinhaIT := StrTran(cLinhaIT,';;','; ;')
-    aLinha   := StrTokArr(cLinhaIT, ";") //Distribui todas as informaÁıs da linha para cada posiÁ„o do array
+    aLinha   := StrTokArr(cLinhaIT, ";") //Distribui todas as informa√ß√µs da linha para cada posi√ß√£o do array
     
 	cInvoice := aLinha[02] //Num do invoice
 	
-	if !Empty(cPoNum) .and. alltrim(cPoNum) <> alltrim(aLinha[11]) //VALIDA«√O DE PO NUM
+	if !Empty(cPoNum) .and. alltrim(cPoNum) <> alltrim(aLinha[11]) //VALIDA√á√ÉO DE PO NUM
 		FT_FSkip()
 		loop
 	Endif
 	
 	If (Len(aLinha) <> 13 .and. nLay == 5) .or. (Len(aLinha) <> 12 .and. nLay == 1) //Valida o comprimento do array aLinha com o tipo de layout
- 		U_FCMVEIC0101("Layout da linha inv·lido!",nLinha,,cFornecedor,cForloj,"R",,,cInvoice)
+ 		U_FCMVEIC0101("Layout da linha inv√°lido!",nLinha,,cFornecedor,cForloj,"R",,,cInvoice)
 		lRetorno := .F.
 	EndIF
 	
 	If Empty(AllTrim(aLinha[5])) //Valida cod de produto preenchido
-		U_FCMVEIC0101("CÛdigo de produto em branco!",nLinha,,cFornecedor,cForloj,"R",AllTrim(cPoNum),,cInvoice)
+		U_FCMVEIC0101("C√≥digo de produto em branco!",nLinha,,cFornecedor,cForloj,"R",AllTrim(cPoNum),,cInvoice)
 		lRetorno := .F.
 	EndIf
 
 	if nLay <> 5
-		aLinha := aClone( fAjuArr(aLinha,nLay) ) //Reposiciona array aLinha e obtÈm valores de: cod prod + NCM + ExNCM
+		aLinha := aClone( fAjuArr(aLinha,nLay) ) //Reposiciona array aLinha e obt√©m valores de: cod prod + NCM + ExNCM
 	EndIf
 
 	aLinha[11] := Padr(aLinha[11],TamSx3("W2_PO_NUM")[1], " ")
 	
 	If !SW2->(DbSeek(FwXFilial('SW2') + aLinha[11]))
-		U_FCMVEIC0101("Numero da Purchase Order N„o Encontrado",nLinha,,cFornecedor,cForloj,"R",aLinha[11],,cInvoice)
+		U_FCMVEIC0101("Numero da Purchase Order N√£o Encontrado",nLinha,,cFornecedor,cForloj,"R",aLinha[11],,cInvoice)
 		lRetorno := .F.
 	else
 		cFornecedor	:= SW2->W2_FORN
@@ -178,7 +178,7 @@ While !FT_FEof() //Grava linha a linha as info na WKSZM
 				aLinha[12],;										//Conhecimento de Embarque
 				aLinha[13],;										//Navio
 				VAL(aLinha[06]),;									//Saldo
-				Round(VAL( alltrim(StrTran(aLinha[07], ",", ".")) )/VAL( Alltrim( aLinha[06] ) ), 5 ),;//PreÁo Unitario
+				Round(VAL( alltrim(StrTran(aLinha[07], ",", ".")) )/VAL( Alltrim( aLinha[06] ) ), 5 ),;//Pre√ßo Unitario
 				0 ,;
 				"",;						//RECSW3
 				0 ,;
@@ -213,7 +213,7 @@ FT_FUse()
 
 nY := 1
 If Len(aDados) == 0
-	U_FCMVEIC0101("Layout da linha inv·lido!",nLinha,,cFornecedor,cForloj,"R",,,cInvoice)
+	U_FCMVEIC0101("Layout da linha inv√°lido!",nLinha,,cFornecedor,cForloj,"R",,,cInvoice)
 	lRetorno := .F.
 EndIf
 
@@ -226,9 +226,9 @@ SA5->(dbSetOrder(2))
 cInvoice := Padr(aDados[1,1],  TamSX3("EW4_INVOIC")[1] )
 
 If EW4->( dbSeek( xFilial("EW4") + cInvoice ) )
-	conout('Invoice j· cadastrada anterioemnte')
-	U_FCMVEIC0101("N˙mero da Invoice j· existe!",nLinha,,EW4->EW4_FORN,EW4->EW4_FORLOJ,"R",AllTrim(aDados[1,8]),,cInvoice)
-	//MsgInfo("N˙mero da Invoice " + alltrim(aDados[1]) + " j· existe!" + CRLF +  "Para ver um log do resultado clique no bot„o 'Log' ")
+	conout('Invoice j√° cadastrada anterioemnte')
+	U_FCMVEIC0101("N√∫mero da Invoice j√° existe!",nLinha,,EW4->EW4_FORN,EW4->EW4_FORLOJ,"R",AllTrim(aDados[1,8]),,cInvoice)
+	//MsgInfo("N√∫mero da Invoice " + alltrim(aDados[1]) + " j√° existe!" + CRLF +  "Para ver um log do resultado clique no bot√£o 'Log' ")
 	lRetorno := .F.
 Endif
 lErro := !lRetorno 
@@ -252,12 +252,12 @@ If lCapaOK .and. !lErro //.T. and !.F.
 	if lOk
 		fRename(cINTCSV,Subs(cINTCSV,1,At(".CSV",Upper(cINTCSV))-1)+".OK")
 	endif
-	MsgInfo("IntegraÁ„o concluida com sucesso!" + CRLF +  "Para ver um log do resultado clique no bot„o 'Log' ")
+	MsgInfo("Integra√ß√£o concluida com sucesso!" + CRLF +  "Para ver um log do resultado clique no bot√£o 'Log' ")
 else
 	if lErro
-		MsgStop("IntegraÁ„o Cancelada Consulta Log!")	
+		MsgStop("Integra√ß√£o Cancelada Consulta Log!")	
 	else
-		MsgStop("IntegraÁ„o Cancelada pelo Usu·rio!")
+		MsgStop("Integra√ß√£o Cancelada pelo Usu√°rio!")
 	endif
 
 EndIf
@@ -371,25 +371,93 @@ Static Function Val1Dados()
 			aDados[nY, 7] += aSubItens[nX, 16]
 			nSaldo        += aSubItens[nX, 16] 
 		Next nX
-
-		For nZ := 1 To Len(aSaldos)
-			If aSaldos[nZ, 4] > 0
-				aNovoItem := ACLONE(aSubItens[1])
+		nLin := nX
+		For nX := nLin to len(aSaldos)//len(aDados[nY,5]) 
+			aSort( aSaldos , , , { |x,y| x[4] > y[4] } )
+			
+			If (nX > len(aDados[nY,5]) .and.  len(aDados[nY,5]) <= len(aSaldos)) .or. (nX < nLin .and. len(aDados[nY,5]) < nLin)//aDados[nY,5,nX,12] > 0
+				aItem := {	Space(4),;				//Linha
+							aDados[nY,5,1, 12] ,;				//Quantidade
+							aDados[nY,5,1 ,03] ,;				//Valor
+							aDados[nY,5,1 ,04] ,;				//Container
+							aDados[nY,5,1 ,05] ,;				//Caixa
+							aDados[nY,5,1 ,06] ,;				//Peso Liquido
+							aDados[nY,5,1 ,07] ,;				//PURCHASE ORDER
+							aDados[nY,5,1 ,08] ,;				//Conhecimento de Embarque
+							aDados[nY,5,1 ,09] ,;				//Navio
+							aDados[nY,5,1 ,10] ,;				//Saldo
+							aDados[nY,5,1 ,11] ,;				//Pre√ßo Unitario
+							0 ,;
+							"",;						//RECSW3
+							0 ,;
+							"",;
+							0 ,; 						//RECSW5
+							0 ,; 
+							"",;//Rec da Temporaria
+							.F.,;
+							aDados[nY,5, 1 ,20] ;
+						}
+				//aDados[nY,5,nX ,12] := 0
+				aadd(aDados[nY,5],aItem)
+			endif
+			nLin := Len(aDados[nY,5])
+			nZ := aScan(aSaldos,{|x| x[4] == aDados[nY,5,nLin,10] .and. x[4] > 0 })
 				
-				aNovoItem[19] := .F. 
-				aNovoItem[10] := 0  
-				
-				ProcessaSaldo(aNovoItem, aSaldos, cTipo)
-				
-				AAdd(aDados[nY, 5], aNovoItem)
-				aDados[nY, 7] += aNovoItem[16]
+			If nZ > 0
+				nSaldo += aSaldos[nZ,4]
+				aDados[nY,5,nLin,10] := aSaldos[nZ,4]
+				aDados[nY,5,nLin,12] := 0
+				aDados[nY,5,nLin,16] := aDados[nY,5,nLin,10]
+				aDados[nY,5,nLin,13] := cTipo
+				aDados[nY,5,nLin,14] := aSaldos[nZ,6] //Rec
+				aDados[nY,5,nLin,15] := aSaldos[nZ,5] //Chave
+				aDados[nY,5,nLin,18] := aSaldos[nZ,7] //cPGI_NUM
+				aDados[nY,5,nLin,19] := .T.
+				aSaldos[nZ,4] := 0
+				aDados[nY,7] += aDados[nY,5,nLin,16]
+				nQuant := 0
+				Loop
 			EndIf
-		Next nZ
-		
-		if aDados[nY,6] > aDados[nY,7] //.and. !lErro
-			U_FCMVEIC0101("N„o h· saldo para o Item " + AllTrim(cProduto) + "  pedido : " + cPoNum ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
-			lErro := .T.
-		endif
+			nZ := aScan(aSaldos,{|x| x[4] < aDados[nY,5,nLin,2] .and. x[4] > 0 })
+			if nZ > 0
+				nQuant := aDados[nY,5,nX,10]
+				nSaldo += aSaldos[nZ,4]
+				aDados[nY,5,nLin,10] := aSaldos[nZ,4]
+				aDados[nY,5,nLin,12] := nQuant - aSaldos[nZ,4] 
+				aDados[nY,5,nLin,16] := aDados[nY,5,nX,10]
+				aDados[nY,5,nLin,13] := cTipo
+				aDados[nY,5,nLin,14] := aSaldos[nZ,6] //Rec
+				aDados[nY,5,nLin,15] := aSaldos[nZ,5] //Chave
+				aDados[nY,5,nLin,18] := aSaldos[nZ,7] //cPGI_NUM
+				aDados[nY,5,nLin,19] := .T.
+				aSaldos[nZ,4] := 0
+				aDados[nY,7] += aDados[nY,5,nLin,16]
+				nQuant := 0
+			EndIf
+			nZ := aScan(aSaldos,{|x| x[4] > aDados[nY,5,nLin,2] .and. x[4] > 0 })
+			if nZ > 0
+				nQuant := aDados[nY,5,nX,10]
+				nSaldo += aSaldos[nZ,4]
+				aDados[nY,5,nLin,10] := nQuant
+				aDados[nY,5,nLin,12] := nQuant - aSaldos[nZ,4] 
+				aDados[nY,5,nLin,16] := aDados[nY,5,nX,10]
+				aDados[nY,5,nLin,13] := cTipo
+				aDados[nY,5,nLin,14] := aSaldos[nZ,6] //Rec
+				aDados[nY,5,nLin,15] := aSaldos[nZ,5] //Chave
+				aDados[nY,5,nLin,18] := aSaldos[nZ,7] //cPGI_NUM
+				aDados[nY,5,nLin,19] := .T.
+				aSaldos[nZ,4] := aSaldos[nZ,4] - nQuant
+				aDados[nY,7] += aDados[nY,5,nLin,16]
+				nQuant := 0
+			EndIf
+			//endIf 
+		Next nX
+	//EndIf
+	
+	if aDados[nY,6] > aDados[nY,7] //.and. !lErro
+		U_FCMVEIC0101("N√£o h√° saldo para o Item " + AllTrim(cProduto) + "  pedido : " + cPoNum ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
+		lErro := .T.
+	endif
 
 		If  /*!lErro .and.*/ Empty(GetAdvFVal("SYD", "YD_TEC", FwXFilial("SYD") + aDados[nY,2] + aDados[nY,3], 1, " ")) == .T.
 			U_FCMVEIC0101("NCM + Ex n„o cadastrado: " + aDados[nY,2] + aDados[nY,3] + " n„o encontrado no sistema!", nLinha,AllTrim(cProduto),cFornecedor,cForloj,"R",cPoNum,,cInvoice)
@@ -593,6 +661,7 @@ Local cTexto := ""
 						
 			if  cTipo == "7" .or. ( cTipo == "1" .and. !empty( aDados[nY,5,nX ,18]) )
 				if SW5->(DbSeek(cChave))
+					SW5->(DBGoTo(aDados[nY,5,nX ,14]))
 					cCC  	:= SW5->W5_CC
 					cSI  	:= SW5->W5_SI_NUM
 					cPO  	:= SW5->W5_PO_NUM
@@ -608,6 +677,7 @@ Local cTexto := ""
 				endif
 			else
 				if SW3->(DbSeek(cChave))
+					SW3->(DBGoTo(aDados[nY,5,nX ,14]))
 					cCC  	:= SW3->W3_CC
 					cSI  	:= SW3->W3_SI_NUM
 					cPO  	:= SW3->W3_PO_NUM
@@ -623,17 +693,17 @@ Local cTexto := ""
 				endif
 			EndIf
 
-			if !Empty(cChave )
+			//if !Empty(cChave )
 				cAuxChave := aDados[nY,1]+cPO+cProduto+cSI+cPOS
-			EndIf
+			//EndIf
 			cTexto += cChave + chr(13)+chr(10)
 			If lContinua
 				
-				if WKEW5->(DbSeek(cAuxChave ) )
-					lIncl := .F.
-				else
+				//if WKEW5->(DbSeek(cAuxChave ) )
+				//	lIncl := .F.
+				//else
 					lIncl := .T.
-				EndIf
+				//EndIf
 					
 				if aDados[nY,5,nX,16] <= aDados[nY,6] .and. nConsumido < aDados[nY,6]
 					if aDados[nY,5,nX,16] == 0 .or. nSaldo == 0
@@ -712,19 +782,12 @@ Local cTexto := ""
 					WKEW5->(MSUnlock())
 				EndIf
 			Else
-				U_FCMVEIC0101("Produto n„o encontrado " + AllTrim(cProduto) + " no pedido : " + cPoNum ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
+				U_FCMVEIC0101("Produto n√£o encontrado " + AllTrim(cProduto) + " no pedido : " + cPoNum ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
 				lErro := .T.
 			EndIf
 		Next nY
 	Next nX				
-	//memowrite("C:\temp\cTexto.txt",cTexto)			
-
 Return 
-
-//----------------------------------------------------------------------------------
-
-
-//----------------------------------------------------------------------------------
 
 Static Function CMV01GravaInv()
   	Local nTotInv	:= 0
@@ -736,7 +799,6 @@ Static Function CMV01GravaInv()
 	Local cNavio 	:= ""
 	aBind := {}
 
-	//WKEW5->(dbSetOrder(2))
 	WKEW5->(DbGotop())
 	
 	
@@ -762,7 +824,7 @@ Begin Transaction
 			
 			If EW5->(DbSeek(xFilial("EW5") + WKEW5->(EW5_PGI_NU + EW5_INVOIC + EW5_FORN + EW5_FORLOJ + EW5_PO_NUM + EW5_POSICA) ) )
 				EW5->( RecLock( "EW5" , .F. ) )
-					EW5->EW5_QTDE += WKEW5->EW5_QTDE
+				EW5->EW5_QTDE += WKEW5->EW5_QTDE
 				EW5->(MSUnlock())
 			Else
 				EW5->(RecLock("EW5",.T.))
@@ -806,7 +868,7 @@ Begin Transaction
 
 				EW5->(MSUnlock())
 				cSeqEW5 := Soma1(cSeqEW5)
-			endif
+			Endif
 
 			nTotalFOB := nTotalFOB + Round( WKEW5->EW5_QTDE * WKEW5->EW5_PRECO , 2 )
 	
@@ -839,7 +901,7 @@ Begin Transaction
 				EW4->EW4_DIAS_P	:=	SW2->W2_DIAS_PA
 				EW4->EW4_FREINC	:=	IIF(cFreInc == "Sim","1","2")
 				EW4->EW4_SEGINC	:=	IIF(cSegInc == "Sim","1","2")
-				EW4->EW4_RATPOR	:=	IIF(cRateado == "Peso","1",IIF(cRateado == "PreÁo","2","3"))
+				EW4->EW4_RATPOR	:=	IIF(cRateado == "Peso","1",IIF(cRateado == "Pre√ßo","2","3"))
 				EW4->EW4_FOBTOT	:=	nTotalFOB
 				EW4->EW4_FRETEI	:=	nVlrFre
 				EW4->EW4_SEGURO	:=	nVlrSeg
@@ -875,7 +937,6 @@ Begin Transaction
 				Else
 					EW4->EW4_XFLUXO := "2"
 				EndIF
-				//EW4->EW4_XTOTIT := nTotItens	|
 			EW4->(MSUnlock())
 
 			//Apagando a SZD
@@ -902,7 +963,7 @@ Begin Transaction
 		lOk := .T.
 		
 		if !lOk
-			MsgAlert("Existe inconsistencia de valores verifique o Logs", "AtenÁ„o")
+			MsgAlert("Existe inconsistencia de valores verifique o Logs", "Aten√ß√£o")
 		EndIf
 		
 	End Transaction
@@ -953,7 +1014,7 @@ Static Function CMV01AtulizaPLI()
 	SW3->(dbSetOrder(8))
 	
 	If SW3->(dbSeek(xFilial("SW3")+EW5->EW5_PO_NUM+EW5->EW5_POSICA))
-		//	If SW3->W3_FLUXO == "7"  // N„o anuentes = "7"
+		//	If SW3->W3_FLUXO == "7"  // N√£o anuentes = "7"
 		cPli := ""
 		
 		While eval(bSw3Valid)
@@ -990,7 +1051,7 @@ Static Function CMV01Capa()
 	Local oDlg2
 	Local cDados := substr(cInvoice,1,20)
 	Local nCo1:=1, nCo2:=6, nCo3:=20 , nCo4:=26
-	Local nOffP12 :=3//@ticket 1247174 - T09025 - Rubens Torquette Junior ñ AlteraÁ„o por problema da ChoiceBar que foi para o topo da tela na P12
+	Local nOffP12 :=3//@ticket 1247174 - T09025 - Rubens Torquette Junior ¬ñ Altera√ß√£o por problema da ChoiceBar que foi para o topo da tela na P12
 	Local nLarg := 100
 	Local nAlt  := 2
 	If Empty(cIncoterm)
@@ -1007,9 +1068,9 @@ Static Function CMV01Capa()
 		@ 0.2 + nOffP12,nCo3	Say "Incoterm:"
 		@ 0.2 + nOffP12,nCo4	MSGet cIncoterm F3 "SYJ" Picture "@!" VALID (ExistCPO("SYJ")) Of oDlg2
 		@ 1.4 + nOffP12,nCo1	Say "Frete Incl S/N?" SIZE 4,2 Of oDlg2
-		@ 1.4 + nOffP12,nCo2	Combobox cFreInc ITEMS {"Sim","N„o"} When .T. SIZE 40,12 Of oDlg2
+		@ 1.4 + nOffP12,nCo2	Combobox cFreInc ITEMS {"Sim","N√£o"} When .T. SIZE 40,12 Of oDlg2
 		@ 1.4 + nOffP12,nCo3	Say "Seg Incl S/N?" SIZE 4,2 Of oDlg2
-		@ 1.4 + nOffP12,nCo4	Combobox cSegInc ITEMS {"Sim","N„o"} When .T. SIZE 40,12 Of oDlg2
+		@ 1.4 + nOffP12,nCo4	Combobox cSegInc ITEMS {"Sim","N√£o"} When .T. SIZE 40,12 Of oDlg2
 		@ 2.6 + nOffP12,nCo1	Say "Vlr Frete:"
 		@ 2.6 + nOffP12,nCo2	MSGet nVlrFre Picture cPicVlr VALID (nVlrFre >= 0) Of oDlg2
 		@ 2.6 + nOffP12,nCo3	Say "Vlr Seguro:"
@@ -1023,15 +1084,15 @@ Static Function CMV01Capa()
 		@ 5.0 + nOffP12,nCo3	Say "Outras Desp:"
 		@ 5.0 + nOffP12,nCo4	MSGet nVlOutD Picture cPicVlr VALID (nVlOutD >= 0) of oDlg2
 		@ 6.2 + nOffP12,nCo1	Say "Rateado por:" SIZE 4,2 Of oDlg2
-		@ 6.2 + nOffP12,nCo2	Combobox cRateado ITEMS {"Peso","PreÁo","Quantidade"} When .T. SIZE 80,12 Of oDlg2
+		@ 6.2 + nOffP12,nCo2	Combobox cRateado ITEMS {"Peso","Pre√ßo","Quantidade"} When .T. SIZE 80,12 Of oDlg2
 		@ 6.2 + nOffP12,nCo3	Say "Data Invoice:"
 		@ 6.2 + nOffP12,nCo4	MSGet dDtInvoice VALID !Empty(dDtInvoice) SIZE 50,08 of oDlg2
 		@ 7.4 + nOffP12,nCo1	Say "Ok Agente:" SIZE 4,2 Of oDlg2
-		@ 7.4 + nOffP12,nCo2	Combobox lAgt_Ok ITEMS {"1-Sim", "2-N„o"} When .T. SIZE 40,12 Of oDlg2
-		@ 7.4 + nOffP12,nCo1 + nOffP12+15	Say "Data LiberaÁ„o:"
+		@ 7.4 + nOffP12,nCo2	Combobox lAgt_Ok ITEMS {"1-Sim", "2-N√£o"} When .T. SIZE 40,12 Of oDlg2
+		@ 7.4 + nOffP12,nCo1 + nOffP12+15	Say "Data Libera√ß√£o:"
 		@ 7.4 + nOffP12,nCo2 + nOffP12+15	MsGet dAgt_Ok Picture "@E" When lAgt_Ok="1" SIZE 80,12 Of oDlg2
 		@ 8.6 + nOffP12,nCo1	Say "Ok Ship:" SIZE 4,2 Of oDlg2
-		@ 8.6 + nOffP12,nCo2	Combobox lOk_Shp ITEMS {"1-Sim", "2-N„o"} When .T. SIZE 40,12 Of oDlg2
+		@ 8.6 + nOffP12,nCo2	Combobox lOk_Shp ITEMS {"1-Sim", "2-N√£o"} When .T. SIZE 40,12 Of oDlg2
 		@ 8.6 + nOffP12,nCo1 + nOffP12+15	Say "Ok Ship:"
 		@ 8.6 + nOffP12,nCo2 + nOffP12+15	MsGet	dOk_Shp Picture "@E" When lOk_Shp="1"  SIZE 80,12 Of oDlg2
 	    @ 9.6 + nOffP12,nCo1	Say "Itens Anuente:" SIZE 8,2 Of oDlg2
@@ -1058,42 +1119,42 @@ Static Function CMV01ValCapa()
 	EndIF
 
 	If nVlrFre < 0
-		MsgStop("Frete n„o pode ser negativo!")
+		MsgStop("Frete n√£o pode ser negativo!")
 		lRet := .F.
 	EndIF
 
 	If nVlrSeg < 0
-		MsgStop("Seguro n„o pode ser negativo!")
+		MsgStop("Seguro n√£o pode ser negativo!")
 		lRet := .F.
 	EndIF
 
 	If nVlrInland < 0
-		MsgStop("InLand n„o pode ser negativo!")
+		MsgStop("InLand n√£o pode ser negativo!")
 		lRet := .F.
 	EndIF
 
 	If nVlrPack < 0
-		MsgStop("Packing n„o pode ser negativo!")
+		MsgStop("Packing n√£o pode ser negativo!")
 		lRet := .F.
 	EndIF
 
 	If nVlrDesc  < 0
-		MsgStop("Desconto n„o pode ser negativo!")
+		MsgStop("Desconto n√£o pode ser negativo!")
 		lRet := .F.
 	EndIF
 
 	If nVlOutD < 0
-		MsgStop("Valor de Outras Despesas n„o pode ser negativo!")
+		MsgStop("Valor de Outras Despesas n√£o pode ser negativo!")
 		lRet := .F.
 	EndIF
 
 	If Empty(cFreInc)
-		MsgStop("Informe se frete È incluso!")
+		MsgStop("Informe se frete √© incluso!")
 		lRet := .F.
 	EndIF
 
 	If Empty(cSegInc)
-		MsgStop("Informe se seguro È incluso!")
+		MsgStop("Informe se seguro √© incluso!")
 		lRet := .F.
 	EndIF
 
@@ -1114,7 +1175,7 @@ Return lRet
 
 //----------------------------------------------------------------------------------
 
-Static Function MontaSZM() //Verificar se a tabela SZM existe e cria ela caso necess·rio.
+Static Function MontaSZM() //Verificar se a tabela SZM existe e cria ela caso necess√°rio.
 	Local aStrut1 := {}
 	Local nArea	  := Select()
 	Local cArqSZM_1 := soma1(cWKSZM)
@@ -1162,7 +1223,7 @@ Return
 
 //----------------------------------------------------------------------------------
 
-Static Function SetSZM(aLinha,cFornecedor,cForloj,cPedido) //Grava informaÁıes na SZM
+Static Function SetSZM(aLinha,cFornecedor,cForloj,cPedido) //Grava informa√ß√µes na SZM
 Local nRec := 0
 
 Default cFornecedor := ""
@@ -1318,7 +1379,7 @@ Return aAux
 
 
 Static Function zRetCarUni(cConteudo)
-	Local cCarEsp		:= "!@#$%®&()+{}^~¥`][;.>,<=/¢¨ß™∫'?|"+'"'
+	Local cCarEsp		:= "!@#$%¬®&()+{}^~¬¥`][;.>,<=/¬¢¬¨¬ß¬™¬∫'?|"+'"'
 	Local nI			:= 0
 
 	//Retirando caracteres
@@ -1392,14 +1453,14 @@ Layout == 1
 
 Layout == 5 e Geral
 
-	Lay-out do arquivo de importaÁ„o
+	Lay-out do arquivo de importa√ß√£o
 	[01] SEQUENCIA DO ITEM
 	[02] NUMERO DA INVOICE
 	[03] NCM
 	[04] EX
 	[05] CODIGO PRODUTO
 	[06] QUANTIDADE
-	[07] VALOR UNIT¡RIO
+	[07] VALOR UNIT√ùRIO
 	[08] CONTAINER
 	[09] CAIXA
 	[10] PESO LIQUIDO

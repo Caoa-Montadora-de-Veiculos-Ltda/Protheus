@@ -964,7 +964,7 @@ Pesquisa tabela cliente na DA1 por estado
 
 /*/
 User Function XOFUNVTB(_cCLi, _cLoja, _cCodItem, _lProcUF)
-	Local _cCodProd 	:= SubsTr(_cCodItem,1,Len(SB1->B1_COD))  //23
+	Local _cCodProd 	:= SubsTr(_cCodItem,1,TamSx3("B1_COD")[1])  //23
 	Local _nValTab		:= 0
 	Local _cAliasPesq	:= GetNextAlias()   
 	Local _cAtivo		:= '1'
@@ -3906,7 +3906,7 @@ Default _cArmazem	:= ""
 			cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
         ElseIf AllTrim(_cMarca) =="HYU"
             cQryWis += " AND ESTWIS.CD_EMPRESA = 1006 "
-        ElseIf AllTrim(_cMarca) =="CGN"
+        ElseIf AllTrim(_cMarca) =="CHA"
         	cQryWis += " AND ESTWIS.CD_EMPRESA = 1008 "
         EndIf
 	EndIf
