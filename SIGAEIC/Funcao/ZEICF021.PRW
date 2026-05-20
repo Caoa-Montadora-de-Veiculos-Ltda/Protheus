@@ -241,8 +241,8 @@ User Function ZEICF021(cINTCSV, cPoNum, nLayout)
 Return(lRetorno)
 
 /*/{Protheus.doc} ValDados
-Valida os dados importados do arquivo .csv com as informaùùes do sistema, verificando se o produto existe na PO, 
-se a quantidade ù valida, se o NCM + EX existe cadastrado no sistema, entre outras validaùùes.
+Valida os dados importados do arquivo .csv com as informacoes do sistema, verificando se o produto existe na PO, 
+se a quantidade e valida, se o NCM + EX existe cadastrado no sistema, entre outras validacoes.
 @type function
 @version 1.00
 @author indefinido
@@ -363,8 +363,8 @@ Static Function ValDados()
 Return lRet
 
 /*/{Protheus.doc} Val1Dados
-Valida os dados importados do arquivo .csv com as informaùùes do sistema, verificando se o produto existe na PO,
-se a quantidade ù valida, se o NCM + EX existe cadastrado no sistema, entre outras validaùùes. Unificando os Layout da Montadora com Barueri
+Valida os dados importados do arquivo .csv com as informacoes do sistema, verificando se o produto existe na PO,
+se a quantidade e valida, se o NCM + EX existe cadastrado no sistema, entre outras validacoes. Unificando os Layout da Montadora com Barueri
 @type function
 @version 1.00
 @author indefinido
@@ -623,7 +623,7 @@ Static Function Val1Dados()
 Return lRet
 
 /*/{Protheus.doc} QrySaldo
-Realiza a consulta do saldo disponùvel para um determinado produto, considerando as tabelas SW3, SW5 e EW5, e retorna o saldo total encontrado.
+Realiza a consulta do saldo disponevel para um determinado produto, considerando as tabelas SW3, SW5 e EW5, e retorna o saldo total encontrado.
 @type function
 @version 1.00
 @author indefinido
@@ -685,13 +685,13 @@ Return iif((cAliasSaldo)->(!eof()), {(cAliasSaldo)->W3_SALDO , (cAliasSaldo)->W5
 
 /*/{Protheus.doc} QrySW3
 cRealiza a consulta dos itens do pedido de compra nas tabelas SW3, SW5 e EW5, 
-retornando as informaùùes de saldo, quantidade, posiùùo, entre outros dados relevantes para a validaùùo dos itens importados.
+retornando as informacoes de saldo, quantidade, posicoo, entre outros dados relevantes para a validacoo dos itens importados.
 @type function
 @version 1.00
 @author indefinido
 @since 00/00/0000
 @param cAliasW3, character, Nome do Alias
-@param cProduto, character, Cùdigo do Produto
+@param cProduto, character, Cedigo do Produto
 /*/
 Static Function QrySW3(cAliasW3, cProduto)
 
@@ -757,7 +757,7 @@ Return
 
 /*/{Protheus.doc} SetArea
 Le os dados e realiza a busca dos itens do pedido de compra nas tabelas SW3 e SW5, 
-preenchendo as informaùùes de saldo, quantidade, posicao, entre outros dados relevantes 
+preenchendo as informacoes de saldo, quantidade, posicao, entre outros dados relevantes 
 para a validacao dos itens importados. Unificando os Layout da Montadora com Barueri
 @type function
 @version 1.00
@@ -1139,7 +1139,7 @@ Static Function CMV01GravaInv()
 Return
 
 /*/{Protheus.doc} zAtuNcmW3
-atualiza o NCM e EX NCM na tabela SW3, garantindo que as informaùùes estejam corretas para os itens do pedido de compra,
+atualiza o NCM e EX NCM na tabela SW3, garantindo que as informacoes estejam corretas para os itens do pedido de compra,
 @type function
 @version 1.00
 @author Indefinido
