@@ -13,22 +13,22 @@ Uso.................: CAOA
 Obs.................: 
 =====================================================================================
 */
-
 User Function ITEM()
-Local _lRet	  := .T.
-Local aArea	  := GetArea()
-Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+
+Local _lRet	  	:= .T.
+Local aArea	  	:= GetArea()
+Local _cGrpMot	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
-   //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-	If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474	
-      _lRet := zMontadora()
-   //Else
-	ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
-      _lRet := zCaoaSp() //Executa o p.e. CaoaSp
-   EndIf
+//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
+If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474	
+    _lRet := zMontadora()
+//Else
+ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
+    _lRet := zCaoaSp() //Executa o p.e. CaoaSp
+EndIf
 
-   RestArea(aArea)
+RestArea(aArea)
 
 Return(_lRet)
 
@@ -65,7 +65,7 @@ If aParam <> NIL
 		If ( AllTrim(FWCodFil()) $ _cGrpPec ) .AND. Substr(M->B1_COD,1,1) = "R" //FRANCO DA ROCHA GAP474
 			If nOpcx == 3  .or.  nOpcx == 4  .or.  nOpcx == 5  //Inclusão ou Alteração ou Excluir
         		cCodProd := M->B1_COD
-		        U_WSR004(cCodProd)
+		        U_ZWSR004(cCodProd)
 			EndIf
 	
 		Else
@@ -156,13 +156,21 @@ If aParam <> NIL
         	UpdVS3VE6()
 		Endif
 		//IF ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) .AND. Substr(M->B1_COD,1,1) = "R" .AND. !FWIsInCallStack("U_ZPECF023")//somente Peças Barueri
-		If ( AllTrim(FWCodFil()) $ _cGrpPec ) .AND. Substr(M->B1_COD,1,1) = "R" .AND. !FWIsInCallStack("U_ZPECF023") //FRANCO DA ROCHA GAP474
+		If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
+
 			If nOpcx == 3  .or.  nOpcx == 4  .or.  nOpcx == 5  //Inclusão ou Alteração ou Excluir
+
         		cCodProd := M->B1_COD
+
 				RecLock("SB1", .F.)
-					SB1->B1_XDTULT := Date()
+				SB1->B1_XDTULT := Date()
+				IF SB1->B1_XINTEG == "X" //GAP331 - Se tiver integrado, marca para re-integrar
+					SB1->B1_XINTEG := "S"
+				EndIf
 				SB1->(MsUnlock())
-		        // U_ZWSR004(cCodProd) GAP331 - Retirar a integração (ZWSR004) dos pontos de entrada e deixar somente via Job
+
+		        U_ZWSR004(cCodProd)
+
 			EndIf
 
 		EndIf
@@ -179,8 +187,8 @@ If aParam <> NIL
 
 	ElseIf cIdPonto == "BUTTONBAR"
 
-            //Criar um botão na barra de botões da rotina
-			//xRet := {{"Caoa-Integrar RgLog", "Caoa-Integrar RgLog", {||U_ZWSR004(M->B1_COD,_lVisual)}}} // GAP331 - Retirar a integração (ZWSR004) dos pontos de entrada e deixar somente via Job
+        //Criar um botão na barra de botões da rotina
+		xRet := { { "Caoa-Integrar RgLog", "Caoa-Integrar RgLog", {||U_ZWSR004(M->B1_COD) } } }
 	
 	ElseIf cIdPonto =="FORMPRE" 
 		if cTipo == 'SETVALUE'
