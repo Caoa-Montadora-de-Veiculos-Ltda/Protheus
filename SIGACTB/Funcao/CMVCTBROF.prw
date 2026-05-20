@@ -11,7 +11,8 @@ STATIC __lEnt07		:= CTQ->(ColumnPos("CTQ_E07ORI")) > 0
 STATIC __lEnt08		:= CTQ->(ColumnPos("CTQ_E08ORI")) > 0
 STATIC __lEnt09		:= CTQ->(ColumnPos("CTQ_E09ORI")) > 0
 
-User Function CMVCTBROF()
+
+User Function CMVCTBROF()  //05_05_2026
 	
 	Local cPerg 		:= "CMVCTBROF"
 	Local bProcess		:= {|oSelf| xProcRat(oSelf)}
@@ -50,14 +51,14 @@ Static Function xProcRat(oSelf)
 	Local nTotalReg := 0
 	Local nMaxLinhas := CtbLinMax(GetMv("MV_NUMLIN"))
 	Local nCount := 0
-	Local cDoc := Alltrim(MV_PAR04)
+	Local cDoc := Alltrim(MV_PAR05)  //4
 	Local lPassou := .F.
 	Local cPerg 		:= "CMVCTBROF"
 	
-	PRIVATE dDataLanc   := mv_par01
+	PRIVATE dDataLanc   := mv_par02  //1
 	Private aMen := {}
 
-	dDataIni := FirstDay(mv_par01)
+	dDataIni := FirstDay(mv_par01)   //1
 	
 	dbSelectArea("CTQ")
 	
@@ -71,13 +72,13 @@ Static Function xProcRat(oSelf)
 
 	// valida se lote jah existe	
 	CT2->(dbSetOrder(1))
-	If CT2->(dbSeek(xFilial("CT2")+dTos(mv_par01)+mv_par02+mv_par03+mv_par04))
+	If CT2->(dbSeek(xFilial("CT2")+dTos(mv_par02)+mv_par03+mv_par04+mv_par05))   //1, 2, 3, 4
 		lContinua := .F.
 		Help("",1,"Rateio Off-line",,"Lançamento contábil já existente. Exclua o lançamento contábil e executa novamente a rotina.",1,0)
 	Endif	
 
 	If lContinua
-		lContinua := _CT280RTOK( mv_par06 , mv_par07, oSelf )
+		lContinua := _CT280RTOK( mv_par07 , mv_par08, oSelf )    //6. 7
 	Endif	
 
 	If lContinua
@@ -89,7 +90,7 @@ Static Function xProcRat(oSelf)
 			SELECT *
 			FROM %Table:CTQ% CTQ
 			WHERE 		CTQ.CTQ_FILIAL = %Exp:cFilCTQ%
-					AND	CTQ.CTQ_RATEIO BETWEEN %Exp:MV_PAR06% AND %Exp:MV_PAR07%
+					AND	CTQ.CTQ_RATEIO BETWEEN %Exp:MV_PAR07% AND %Exp:MV_PAR08%    //6, 7
 					AND CTQ.%NotDel%
 					AND CTQ_MSBLQL IN ( ' ','2' )
 					AND CTQ_STATUS IN ( ' ','1' )
@@ -124,10 +125,10 @@ Static Function xProcRat(oSelf)
 			While (cNextAlias)->(!Eof()) .and. lContinua .and. nCount <= nMaxlinhas-2
 				//Cabeçalho
 				If lFirst
-					AADD(aCab,{'DDATALANC'	,MV_PAR01			,Nil})
-					AADD(aCab,{'CLOTE'		,Alltrim(MV_PAR02)	,Nil})
-					AADD(aCab,{'CSUBLOTE'	,Alltrim(MV_PAR03)	,Nil})
-					//AADD(aCab,{'CDOC'		,Alltrim(MV_PAR04)	,Nil})
+					AADD(aCab,{'DDATALANC'	,MV_PAR02			,Nil})    //1
+					AADD(aCab,{'CLOTE'		,Alltrim(MV_PAR03)	,Nil})    //2
+					AADD(aCab,{'CSUBLOTE'	,Alltrim(MV_PAR04)	,Nil})    //3
+					//AADD(aCab,{'CDOC'		,Alltrim(MV_PAR05)	,Nil})    //4
 					AADD(aCab,{'CDOC'		,Alltrim(cDoc)		,Nil})
 					AADD(aCab,{'CPADRAO'	,''					,Nil})
 					AADD(aCab,{'NTOTINF'	,0					,Nil})
@@ -152,7 +153,7 @@ Static Function xProcRat(oSelf)
 					
 					nValorLanc := Round( nValorLanc ,2 ) // faz o arredondamento para a gravação do lançamento						
 					
-					cHist := SubStr(xHisPd(Alltrim(MV_PAR05)) + "-" + Alltrim((cNextAlias)->CTQ_CTORI) + "-"  + Alltrim((cNextAlias)->CTQ_CCORI) + "-" + Alltrim((cNextAlias)->CTQ_ITORI) + "-" + Alltrim((cNextAlias)->CTQ_CLORI),1,40)
+					cHist := SubStr(xHisPd(Alltrim(MV_PAR06)) + "-" + Alltrim((cNextAlias)->CTQ_CTORI) + "-"  + Alltrim((cNextAlias)->CTQ_CCORI) + "-" + Alltrim((cNextAlias)->CTQ_ITORI) + "-" + Alltrim((cNextAlias)->CTQ_CLORI),1,40)  //5
 					
 					If nValorLanc < 0
 						
@@ -170,10 +171,10 @@ Static Function xProcRat(oSelf)
 								(cNextAlias)->CTQ_CCCPAR,; //Centro de Custo
 								(cNextAlias)->CTQ_ITCPAR,; //item Contabil
 								(cNextAlias)->CTQ_CLCPAR,; //Classe de Valor
-								MV_PAR05,; 				 //Historico padrao
-								cHist,;					 //Historico
-								'CMVCTBROF',;				 //Origem
-								nValorLanc,oSelf)				 // Valor do lancto
+								MV_PAR06,; 				   //Historico padrao  5
+								cHist,;					   //Historico
+								'CMVCTBROF',;			   //Origem
+								nValorLanc,oSelf)		   // Valor do lancto
 						
 						AADD(aItens,aLinha)
 						nCount++
@@ -188,7 +189,7 @@ Static Function xProcRat(oSelf)
 								(cNextAlias)->CTQ_CCPAR ,; //Centro de Custo
 								(cNextAlias)->CTQ_ITPAR ,; //item Contabil
 								(cNextAlias)->CTQ_CLPAR ,; //Classe de Valor
-								MV_PAR05,; 				 //Historico padrao
+								MV_PAR06,; 				 //Historico padrao 5
 								cHist,;					 //Historico
 								'CMVCTBROF',;				 //Origem
 								nValorLanc,oSelf)				 // Valor do lancto
@@ -210,7 +211,7 @@ Static Function xProcRat(oSelf)
 								(cNextAlias)->CTQ_CCPAR,; //Centro de Custo
 								(cNextAlias)->CTQ_ITPAR,; //item Contabil
 								(cNextAlias)->CTQ_CLPAR,; //Classe de Valor
-								MV_PAR05,; 				//Historico padrao
+								MV_PAR06,; 				//Historico padrao  5
 								cHist,;					//Historico
 								'CMVCTBROF',;				//Origem
 								nValorLanc,oSelf)				// Valor do lancto
@@ -228,7 +229,7 @@ Static Function xProcRat(oSelf)
 								(cNextAlias)->CTQ_CCCPAR ,; //Centro de Custo
 								(cNextAlias)->CTQ_ITCPAR ,; //item Contabil
 								(cNextAlias)->CTQ_CLCPAR ,; //Classe de Valor
-								MV_PAR05,; 				  //Historico padrao
+								MV_PAR06,; 				  //Historico padrao  5
 								cHist,;					  //Historico
 								'CMVCTBROF',;				  //Origem
 								nValorLanc,oSelf)				  // Valor do lancto
@@ -406,12 +407,12 @@ Static Function GetSldRat( dDataIni )
 	If Len(aEnt) > 4
 
 		If CTQ->CTQ_TIPO = "1" //Movimento Mês
-			aSaldoAux := CtbSldCubo(aEnt ,aEnt ,dDataIni ,mv_par01 ,"01" ,mv_par10 , , ,.T.)
+			aSaldoAux := CtbSldCubo(aEnt ,aEnt ,dDataIni ,mv_par02 ,"01" ,mv_par11 , , ,.T.)   //1, 10
 
 			nRet := aSaldoAux[1] - aSaldoAux[6]
 
 		Else  //Saldo Acumulado
-			nRet := CtbSldCubo(aEnt ,aEnt ,CToD("//") ,mv_par01 ,"01" ,mv_par10 , , ,.T.)[6]
+			nRet := CtbSldCubo(aEnt ,aEnt ,mv_par02 /*CToD("//")*/ ,mv_par03 /*mv_par02*/ ,"01" ,mv_par11 , , ,.T.)[6]    //1, 2, 1, 10
 
 		EndIf
 
@@ -420,47 +421,47 @@ Static Function GetSldRat( dDataIni )
 		If ! Empty(CTQ->CTQ_CLORI)
 
 			// Saldo da conta/centro de custo/Item/Classe de Valor
-			If CTQ->CTQ_TIPO = "1" //Movimento Mês
-				nRet := MovClass(CTQ->CTQ_CTORI ,CTQ->CTQ_CCORI ,CTQ->CTQ_ITORI ,CTQ->CTQ_CLORI ,dDataIni ,mv_par01 ,"01" ,mv_par10 , 3)
+			If CTQ->CTQ_TIPO = "1" //Movimento Mês   
+				nRet := MovClass(CTQ->CTQ_CTORI ,CTQ->CTQ_CCORI ,CTQ->CTQ_ITORI ,CTQ->CTQ_CLORI ,dDataIni ,mv_par02 ,"01" ,mv_par11 , 3)          //1, 10
 			Else //Saldo Acumulado
-				nRet := SaldoCTI(CTQ->CTQ_CTORI ,CTQ->CTQ_CCORI ,CTQ->CTQ_ITORI ,CTQ->CTQ_CLORI ,mv_par01 ,"01" ,mv_par10)[1]
+				nRet := SaldoCTI(CTQ->CTQ_CTORI ,CTQ->CTQ_CCORI ,CTQ->CTQ_ITORI ,CTQ->CTQ_CLORI ,mv_par02 ,"01" ,mv_par11)[1]                     //1, 10
 			Endif
 
 		ElseIf ! Empty(CTQ->CTQ_ITORI)
 
 			// Saldo da conta/centro de custo/Item
 			If CTQ->CTQ_TIPO = "1"
-				nRet := MovItem(CTQ->CTQ_CTORI,CTQ->CTQ_CCORI,CTQ->CTQ_ITORI,dDataIni,mv_par01,"01",mv_par10, 3)
+				nRet := MovItem(CTQ->CTQ_CTORI,CTQ->CTQ_CCORI,CTQ->CTQ_ITORI,dDataIni,mv_par02,"01",mv_par11, 3)    //1, 10
 			Else
-				nRet := SaldoCT4(CTQ->CTQ_CTORI,CTQ->CTQ_CCORI,CTQ->CTQ_ITORI,mv_par01,"01",mv_par10)[1]
+				nRet := SaldoCT4(CTQ->CTQ_CTORI,CTQ->CTQ_CCORI,CTQ->CTQ_ITORI,mv_par02,"01",mv_par11)[1]     //1, 10
 			Endif
 
 		ElseIf ! Empty(CTQ->CTQ_CCORI)
 
 			// Saldo da conta/centro de custo
 			If CTQ->CTQ_TIPO = "1"
-				nRet := MovCusto(CTQ->CTQ_CTORI,CTQ->CTQ_CCORI,dDataIni,mv_par01,"01",mv_par10, 3)
+				nRet := MovCusto(CTQ->CTQ_CTORI,CTQ->CTQ_CCORI,dDataIni,mv_par02,"01",mv_par11, 3)    //1, 10
 			Else
-				nRet := SaldoCT3(CTQ->CTQ_CTORI,CTQ->CTQ_CCORI,mv_par01,"01",mv_par10)[1]
+				nRet := SaldoCT3(CTQ->CTQ_CTORI,CTQ->CTQ_CCORI,mv_par02,"01",mv_par11)[1]             //1, 10
 			Endif
 
 		Else
 			// Saldo da conta
 			If CTQ->CTQ_TIPO = "1"
-				nRet := MovConta(CTQ->CTQ_CTORI,dDataIni,mv_par01,"01",mv_par10, 3)
+				nRet := MovConta(CTQ->CTQ_CTORI,dDataIni,mv_par02,"01",mv_par11, 3)                   //1, 10
 			Else
-				nRet := SaldoCT7(CTQ->CTQ_CTORI,mv_par01,"01",mv_par10)[1]
+				nRet := SaldoCT7(CTQ->CTQ_CTORI,mv_par02,"01",mv_par11)[1]                            //1, 10
 			Endif
 		EndIf
 
 	ElseIf 	!Empty(CTQ->CTQ_CLORI) // classe de valor
-		nRet := MovClass(CTQ->CTQ_CTORI,CTQ->CTQ_CCORI,CTQ->CTQ_ITORI,CTQ->CTQ_CLORI,dDataIni,mv_par01,"01",mv_par10, If(CTQ->CTQ_TIPO = "1", 3, 4))
+		nRet := MovClass(CTQ->CTQ_CTORI,CTQ->CTQ_CCORI,CTQ->CTQ_ITORI,CTQ->CTQ_CLORI,dDataIni,mv_par02,"01",mv_par11, If(CTQ->CTQ_TIPO = "1", 3, 4))   //1, 10
 		
 	ElseIf	!Empty(CTQ->CTQ_ITORI) // Item
-		nRet := MovItem(CTQ->CTQ_CTORI,CTQ->CTQ_CCORI,CTQ->CTQ_ITORI,dDataIni,mv_par01,"01",mv_par10,If(CTQ->CTQ_TIPO = "1", 3, 4))
+		nRet := MovItem(CTQ->CTQ_CTORI,CTQ->CTQ_CCORI,CTQ->CTQ_ITORI,dDataIni,mv_par02,"01",mv_par11,If(CTQ->CTQ_TIPO = "1", 3, 4))    //1, 10
 		
 	ElseIf 	!Empty(CTQ->CTQ_CCORI) // Centro de custo
-		nRet := MovCusto(CTQ->CTQ_CTORI,CTQ->CTQ_CCORI,dDataIni,mv_par01,"01",mv_par10, If(CTQ->CTQ_TIPO = "1", 3, 4))
+		nRet := MovCusto(CTQ->CTQ_CTORI,CTQ->CTQ_CCORI,dDataIni,mv_par02,"01",mv_par11, If(CTQ->CTQ_TIPO = "1", 3, 4))                 //1, 10
 
 	Endif
 
@@ -779,3 +780,252 @@ If ( Select ( cAliasRT ) <= 0 )
 Endif
 
 RETURN lRet
+
+
+/*
+CtbSldCubo
+MovConta
+MovClass
+MovItem
+MovCusto
+SaldoCTI
+SaldoCT3
+SaldoCT4
+SaldoCT7
+*/
+//-------------------------------------------------------------------
+
+/*/{Protheus.doc} CtbSldCubo
+ Saldo da Entidade
+ 
+ @param aEntdIni	Array Endidades Conta Inicial
+ @param aEntdFim	Array Endidades Conta Inicial
+ @param dDataIni	data Inicial *
+ @param dDataFim	data final   *
+ @param cMoeda		Moeda
+ @param cTpSald		Tipo de Saldo
+ @param aSelFil		Array de filiais
+ @param lMantemTmp  Logico .T. mantém arquivo Temporario Default .F.
+ @param lBuscaExata	Logico .T. Realiza busca exata       Default .F.
+ 
+ 
+@Obs	* Para Trazer o Saldo Acumulado
+				dDataIni := StoD('  /  /  ')
+				dDataFim := MV_PAR02        //1
+    	Caso lBuscaExata == .T. os arrays aEntdIni e aEntdFim devem ser iguais.
+
+@Return   Array[8]
+           [1] Saldo Atual (com sinal)
+           [2] Debito na Data
+           [3] Credito na Data
+           [4] Saldo Atual Devedor
+           [5] Saldo Atual Credor
+           [6] Saldo Anterior (com sinal)
+           [7] Saldo Anterior Devedor
+           [8] Saldo Anterior Credor
+
+/*/
+//-------------------------------------------------------------------
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} MovConta
+Devolve Movimentos Conta Contabil
+
+@param cConta		Codigo da Conta
+@param dDataIni		Data Inicial
+@param dDataFim		Data Final
+@param cMoeda		Moeda
+@param cTpSald		Tipo de Saldo
+@param nQualSaldo	Retorno Desejado
+@param nSint		Somente Sintetico passar 1
+@param nImpAntLP	Considera Lucros/Perdas Anterior passar 1
+@param dDataLP		Data Lucros/Perdas
+@param cSelFil		seleciona a Filial default a Logada
+
+@return cTotal  	Saldo da Conta
+
+/*/
+//-------------------------------------------------------------------
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} MovClass
+Devolve Movimentos do SIGACTB - Classe de Valor
+
+@param cConta 		Codigo da Conta
+@param cCusto		Codigo do Centro de Custo
+@param cItem		Codigo do Item
+@param dDataIni		Data Inicial
+@param dDataFim		Data Final
+@param cMoeda		Moeda
+@param cTpSald		Tipo de Saldo
+@param nQualSaldo	Retorno Desejado
+
+@Return Array[4]
+			[1] Movimento Devedor
+			[2] Movimento Credor
+			[3] Movimento do Mes
+			[4] Saldo Final
+@obs
+/*/
+//-------------------------------------------------------------------
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} MovItem
+Devolve Movimentos do SIGACTB - Item Contábil
+
+@param cConta 		Codigo da Conta
+@param cCusto		Codigo do Centro de Custo
+@param cItem		Codigo do Item
+@param dDataIni		Data Inicial
+@param dDataFim		Data Final
+@param cMoeda		Moeda
+@param cTpSald		Tipo de Saldo
+@param nQualSaldo	Retorno Desejado
+
+Redirecionada para a rotina SaldoCQ
+
+@Return Array[4]
+		[1] Movimento Devedor
+		[2] Movimento Credor
+		[3] Movimento do Mes
+		[4] Saldo Final
+@obs
+/*/
+//-------------------------------------------------------------------
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} MovCusto
+Devolve Movimentos do SIGACTB - Centro de Custo
+
+@param cConta 		Codigo da Conta
+@param cCusto		Codigo do Centro de Custo
+@param dDataIni		Data Inicial
+@param dDataFim		Data Final
+@param cMoeda		Moeda
+@param cTpSald		Tipo de Saldo
+@param nQualSaldo	Retorno Desejado
+
+@return  Array[4]
+			[1] Movimento Devedor
+			[2] Movimento Credor
+			[3] Movimento do Mes
+			[4] Saldo Final
+@obs
+/*/
+//-------------------------------------------------------------------
+
+//-------------------------------------------------------------------
+/*{Protheus.doc} SaldoCTI
+Saldo do Item Contabil
+
+@param cConta 		Conta Contábil
+@param cCCusto 		Centro de Custo
+@param cItem 		Item contábil
+@param cClasse 		Classe Contábil
+@param dData 		Data do Saldo
+@param cMoeda		Moeda                                            
+@param cTpSald 		Tipo de Saldo                       
+@param cRotina 		Reservado		           
+@param lImpAntLP 	Flag para indicar se imprime antes do Lucro/Perdas
+@param dDataLP 		Data de Lucro/Perdas                      
+@param cFilEsp   	Filial de busca
+
+@return  Array[8]
+			[1] Saldo Atual (com sinal)
+			[2] Debito na Data       
+			[3] Credito na Data       
+			[4] Saldo Atual Devedor       
+			[5] Saldo Atual Credor       
+			[6] Saldo Anterior (com sinal)
+			[7] Saldo Anterior Devedor       
+			[8] Saldo Anterior Credor       
+@obs	 
+*/
+//-------------------------------------------------------------------
+
+//-------------------------------------------------------------------
+/*{Protheus.doc} SaldoCT3
+Saldo do Centro de custo
+
+@param cConta 		Conta Contábil
+@param cCCusto 		Centro de Custo
+@param cItem 		Item contábil
+@param cClasse 		Classe Contábil
+@param dData 		Data do Saldo
+@param cMoeda		Moeda                                            
+@param cTpSald 		Tipo de Saldo                       
+@param cRotina 		Reservado		           
+@param lImpAntLP 	Flag para indicar se imprime antes do Lucro/Perdas
+@param dDataLP 		Data de Lucro/Perdas                      
+@param cFilEsp   	Filial de busca
+
+@return  Array[8]
+			[1] Saldo Atual (com sinal)
+			[2] Debito na Data       
+			[3] Credito na Data       
+			[4] Saldo Atual Devedor       
+			[5] Saldo Atual Credor       
+			[6] Saldo Anterior (com sinal)
+			[7] Saldo Anterior Devedor       
+			[8] Saldo Anterior Credor       
+@obs	 
+*/
+//-------------------------------------------------------------------
+
+//-------------------------------------------------------------------
+/*{Protheus.doc} SaldoCT4
+Saldo da Classe de Valor
+
+@param cConta 		Conta Contábil
+@param cCCusto 		Centro de Custo
+@param cItem 		Item contábil
+@param cClasse 		Classe Contábil
+@param dData 		Data do Saldo
+@param cMoeda		Moeda                                            
+@param cTpSald 		Tipo de Saldo                       
+@param cRotina 		Reservado		           
+@param lImpAntLP 	Flag para indicar se imprime antes do Lucro/Perdas
+@param dDataLP 		Data de Lucro/Perdas                      
+@param cFilEsp   	Filial de busca
+
+@return  Array[8]
+			[1] Saldo Atual (com sinal)
+			[2] Debito na Data       
+			[3] Credito na Data       
+			[4] Saldo Atual Devedor       
+			[5] Saldo Atual Credor       
+			[6] Saldo Anterior (com sinal)
+			[7] Saldo Anterior Devedor       
+			[8] Saldo Anterior Credor       
+@obs	 
+*/
+//-------------------------------------------------------------------
+
+//-------------------------------------------------------------------
+/*{Protheus.doc} SaldoCT7
+Saldo do Plano de Contas
+
+@param cConta 		Conta Contábil
+@param cCCusto 		Centro de Custo
+@param cItem 		Item contábil
+@param cClasse 		Classe Contábil
+@param dData 		Data do Saldo
+@param cMoeda		Moeda                                            
+@param cTpSald 		Tipo de Saldo                       
+@param cRotina 		Reservado		           
+@param lImpAntLP 	Flag para indicar se imprime antes do Lucro/Perdas
+@param dDataLP 		Data de Lucro/Perdas                      
+@param cFilEsp   	Filial de busca
+
+@return  Array[8]
+			[1] Saldo Atual (com sinal)
+			[2] Debito na Data       
+			[3] Credito na Data       
+			[4] Saldo Atual Devedor       
+			[5] Saldo Atual Credor       
+			[6] Saldo Anterior (com sinal)
+			[7] Saldo Anterior Devedor       
+			[8] Saldo Anterior Credor       
+@obs	 
+*/
+//-------------------------------------------------------------------
