@@ -1,6 +1,8 @@
 #INCLUDE 'TOTVS.CH'
 #INCLUDE 'PROTHEUS.CH'
 
+#define CRLF chr(13) + chr(10)
+
 /*---------------------------------------------------------------------------------------
 {Protheus.doc} MTALCFIM
 Ponto de Entrada MTALCFIM no final da função MaAlcDoc - Controla a alçada dos documentos.
@@ -22,7 +24,6 @@ Ponto de Entrada MTALCFIM no final da função MaAlcDoc - Controla a alçada dos do
 @See        https://tdn.totvs.com/display/public/PROT/MTALCFIM
 --------------------------------------------------------------------------------------*/
 
-#define CRLF chr(13) + chr(10)
 
 Function U_MTALCFIM()
 Local _aDocto       := ParamIXB[1]                                          As ARRAY

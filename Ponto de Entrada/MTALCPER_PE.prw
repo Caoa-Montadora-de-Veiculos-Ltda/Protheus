@@ -1,5 +1,6 @@
 #INCLUDE 'TOTVS.CH'
 #INCLUDE 'PROTHEUS.CH'
+
 /*/	{Protheus.doc} MTALCPER
 O ponto de entrada MTALCPER permite utilizar o controle de alçadas de forma customizada em documentos que não controlam alçada por padrão. 
 @See https://tdn.totvs.com/pages/releaseview.action?pageId=268571093

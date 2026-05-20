@@ -12,14 +12,15 @@ Tela que consulta os status de Aprovacoes dos Documentos.
 @database 	MSSQL
 @See 
 /*/
-
 Function U_ZGENALCA( _nOpcx, _cTipoDoc, _lResid, _aRotAlca )
 Local _nReg := 0
+
+Default _nOpcx   	:= 2
+Default _cTipoDoc	:= ""
+Default _lResid		:= .F.
+Default _aRotAlca	:= {}
+
 	if FWIsInCallStack("MATA094")  .Or. FWIsInCallStack("U_ZFATF031_MVC") //GAP584 Separado para tratar somente nesta condição possui tecla de atalho e não é fechada automaticamente
-		Default _nOpcx   	:= 2
-		Default _cTipoDoc	:= "PC"
-		Default _lResid		:= .F.
-		Default _aRotAlca	:= {}
 		_nReg := SCR->(Recno())
 		ZGENALCATL( _nOpcx, _cTipoDoc, _lResid, _aRotAlca)
 		SCR->(MsGoto(_nReg))
@@ -114,8 +115,8 @@ Begin Sequence
 		cTitDoc   	:= "Documento" //OemToAnsi(STR0077)//"Contratos"
 		cHelpApv  	:= "Este Documento não possui controle de aprovacao" //OemToAnsi(STR0078)//"Este contrato não possui controle de aprovação"
 		cAprovador	:= "Aprovadores" //OemToAnsi(STR0079)//"Aprovadores"
-		cDocRevis   := SCR->CR_NUM 
-		cNumDoc     := SCR->CR_NUM 
+		cDocRevis   := AllTrim(SCR->CR_NUM) 
+		cNumDoc     := AllTrim(SCR->CR_NUM) 
 		cTipoDoc 	:= SCR->CR_TIPO  
 		cComprador	:= cGrupo + " - " + Posicione("SAL",1,xFilial("SAL")+cGrupo, "AL_DESC")
 	EndIf

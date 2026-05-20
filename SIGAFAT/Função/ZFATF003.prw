@@ -53,17 +53,17 @@ Begin Sequence
             SX1->X1_CNT01 := _cTes
             SX1->(MsUnlock())
          CASE _nLaco = 2
-            DbSeek( _cPerg + '02')
+            SX1->(DbSeek( _cPerg + '02'))
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cLocal
-            MsUnlock()
+            SX1->(MsUnlock())
          CASE _nLaco = 3
-            DbSeek( _cPerg + '03')
+            SX1->(DbSeek( _cPerg + '03'))
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cOperac 
             SX1->(MsUnlock())
          CASE _nLaco = 4
-            DbSeek( _cPerg + '04')
+            SX1->(DbSeek( _cPerg + '04'))
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cCusto 
             SX1->(MsUnlock())
