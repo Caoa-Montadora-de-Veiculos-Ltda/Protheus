@@ -1359,9 +1359,6 @@ Verificar se a tabela SZM existe e cria ela caso necessario.
 /*/
 Static Function MontaSZM()
 	Local aStrut1 := {}
-	Local nArea	  := Select()
-	Local cArqSZM_1 := soma1(cWKSZM)
-	Local cArqSZM_2 := soma1(cArqSZM_1)
 
 	If Select(cWKSZM) > 0
 		(cWKSZM)->(dbCloseArea())
