@@ -12,6 +12,10 @@ Ponto de Entrada menu Contas a Receber, acrescenta dados no menu
 /*/
 
 User Function FI040ROT()
+   
 Local _aRotina       :=  AClone(PARAMIXB)   as Array //PARAMIXB[1]                                 As Array
+
 	ADD OPTION _aRotina TITLE 'Audit Trail'    	ACTION 'U_ZGENAUDIT("SE1",SE1->(Recno()))'	OPERATION 6 ACCESS 0
+	ADD OPTION _aRotina TITLE "Boletos - CAOA"  ACTION "U_MULTIBOL()"	                    OPERATION 6 ACCESS 0
+	
 Return _aRotina
