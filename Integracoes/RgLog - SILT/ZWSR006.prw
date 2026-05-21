@@ -67,7 +67,7 @@ cQuery += "    SA1.A1_COD_MUN  AS cCodMun, "                         + CRLF
 cQuery += "    SA1.A1_MSBLQL   AS MSBLQL "                           + CRLF
 cQuery += "FROM "	+ retSQLName("SA1") + " SA1 "					         + CRLF
 cQuery += "WHERE SA1.A1_FILIAL = '" + xFilial("SA1") + "' " 	      + CRLF
-cQuery += "    AND	SA1.A1_XINTEG NOT IN ('N', ' ', 'X') "	       	+ CRLF // GAP331 - So enviara clientes com o campo A1_XINTEG preenchidos com 'S'
+cQuery += "    AND	SA1.A1_XINTEG = 'S' "	       	               + CRLF // GAP331 - So enviara clientes com o campo A1_XINTEG preenchidos com 'S'
 cQuery += "    AND	SA1.D_E_L_E_T_ = ' ' "						      	+ CRLF
 If !Empty(cCodigo)
    cQuery += "    AND	SA1.A1_COD = '"  + alltrim(cCodigo )  + "' " + CRLF
@@ -218,9 +218,9 @@ Return aResRg[1]
 /*/
 Static Function zPostRg(oJsEnt)
 
-Local cUrl      := Alltrim(Getmv("CMV_WSR011"))  //"wmshomolog.rglog.com.br/" //
+Local cUrl      := /*CHUMANDANO A PRODUCAO PRA MANDAR CARGA*/"wms.rglog.com.br/" //Alltrim(Getmv("CMV_WSR011"))  //"wmshomolog.rglog.com.br/" //
 Local cUsua     := Alltrim(Getmv("CMV_WSR009")) // Usuário
-Local cSenha    := Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
+Local cSenha    := /*CHUMANDANO A PRODUCAO PRA MANDAR CARGA*/"CAgka2694X*" //Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
 Local cPathUrC  := Alltrim(Getmv("CMV_WSR012")) //"cliente" //
 Local aHeader   := {"Content-Type: application/json; charset=utf-8"} //"Content-Type: application/json" 
 Local cRes      := Nil
@@ -255,6 +255,8 @@ While Valtype(cRes) == "U"
    EndIf 
 
 EndDo
+
+cRes := DecodeUTF8(cRes)
 
 if Valtype(cRes) == "U"
 
