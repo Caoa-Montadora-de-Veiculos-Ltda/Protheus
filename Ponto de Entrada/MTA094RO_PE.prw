@@ -26,10 +26,10 @@ O Ponto de Entrada MTA094RO, localizado na rotina de Liberação de Documento, per
 --------------------------------------------------------------------------------------*/
 
 Function U_MTA094RO()
-Local _aMenu 		:= PARAMIXB[1]									As Array
-Local _aRotina 		:= {}											As Array
-Local _nPos 														As Numeric	
-//Local _nCount														As Numeric
+Local _aMenu 		:= PARAMIXB[1]									As ARRAY
+Local _aRotina 		:= {}											As ARRAY
+Local _nPos 														As NUMERIC	
+//Local _nCount														As NUMERIC
 
 	For _nPos := 1 To Len(_aMenu)
 		//3-rejeitar / 5 bloquear /6-Estornar
@@ -51,15 +51,16 @@ Local _nPos 														As Numeric
 		Endif	
 		Aadd(_aRotina, _aMenu[_nPos] )
 	Next	 	
- 	SetKey (VK_F2,{||U_ZGENALCA( 2 /*nOpcx*/, '',  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)})  //Aprovadores
+ 	SetKey (VK_F2,{||U_ZGENALCA('SCR', SCR->(Recno()), 2 /*nOpcx*/, '',  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)})  //Aprovadores
  	SetKey (VK_F3,{||U_ZMTA094Dcto()})		//Visualizar Documento
 Return (_aRotina)
 
+
 //Acrescentar itens em sub menu
 Function U_ZMTA094CarArray(_aSubMenu)
-Local _aRet := {} 								As Array
-Local _aVar := _aSubMenu[Len(_aSubMenu)]  		As Array //Guardo o ultimo registro do menu
-Local _nPos 									As Numeric
+Local _aRet := {} 
+Local _nPos 
+Local _aVar := _aSubMenu[Len(_aSubMenu)]  //Guardo o ultimo registro do menu
 
 	For _nPos := 1 To Len(_aSubMenu)
 		If "A097Visual" $ _aSubMenu[2,2]
@@ -74,15 +75,15 @@ Local _nPos 									As Numeric
 	Aadd(_aRet, Aclone(_aVar))
 	_nPos := Len(_aRet)
 	_aRet[_nPos,1]	:= "Aprovadores"
-	_aRet[_nPos,2]	:= "U_ZGENALCA( 2 /*nOpcx*/, '',  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)"
+	_aRet[_nPos,2]	:= "U_ZGENALCA('SCR', SCR->(Recno()), 2 /*nOpcx*/, '',  .F. /*lStatus*/, /*lResid*/, /*aRotina*/)"
 Return _aRet
 
 
 //Função que verificara se rejeitara pelo Padrão e ou customizado
 Function U_ZMTA094Rejeita()
-Local _cTpdocRemessa   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As Character
-Local _cNumDoc			:= AllTrim(SCR->CR_NUM)									As Character
-Local _cMens 																	As Character
+Local _cTpdocRemessa   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
+Local _cNumDoc			:= AllTrim(SCR->CR_NUM)									As CHARACTER
+Local _cMens 																	As CHARACTER
 	//Validar se for tipo de Remessa 
 	If SCR->CR_TIPO == _cTpdocRemessa
 		ZZR->(dbSetOrder(1))
@@ -108,8 +109,8 @@ Return Nil
 
 //Função que verificara se estornar pelo Padrão e ou customizado
 Function U_ZMTA094Estorna()
-Local _cTpdocRemessa   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As Character
-Local _cMens 																	As Character
+Local _cTpdocRemessa   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
+Local _cMens 																	As CHARACTER
 	//Validar se for tipo de Remessa 
 	If SCR->CR_TIPO == _cTpdocRemessa
 		_cMens := "Para Remessa de Veículo não e permitido Estorno, verifica ADM Sistemas !"
@@ -123,7 +124,7 @@ Return Nil
 
 //Função que verificara se estornar pelo Padrão e ou customizado
 Function U_ZMTA094Visual()
-Local _cTpdocRemessa   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As Character
+Local _cTpdocRemessa   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
 	//Validar se for tipo de Remessa 
 	If SCR->CR_TIPO == _cTpdocRemessa
 		U_ZMTA094Dcto()
@@ -137,23 +138,14 @@ Return Nil
 
 
 //Função responsável por mostrar dcumento gerado na Remessa
-//Caso seja necessario validar pela funcionalidade no local não podera carregar valores para não dar errolog
 Function U_ZMTA094Dcto()
-Local _cAliasPesq  	:= ""										As Character
-Local _cNumDoc		:= ""										As Character
-Local _cTipodoc 	:= ""										As Character
-Local _cTpdocPar   	:= ""										As Character
+Local _cAliasPesq  	:= GetNextAlias()										As CHARACTER
+Local _cNumDoc		:= AllTrim(SCR->CR_NUM)									As CHARACTER
+Local _cTipodoc 	:= AllTrim(SCR->CR_TIPO)								As CHARACTER
+Local _cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			As CHARACTER
 
 Begin Sequence
-	iF !FWIsInCallStack("MATA094")
-		Break
-	Endif
- 	_cAliasPesq  	:= GetNextAlias()										
- 	_cNumDoc		:= AllTrim(SCR->CR_NUM)									
- 	_cTipodoc 		:= AllTrim(SCR->CR_TIPO)								
- 	_cTpdocPar   	:= AllTrim(SuperGetMv("CAOA_NFR09", .F., "ZR"))			
-
-	If !_cTipodoc $ _cTpdocPar 
+	If !_cTipodoc $ _cTpdocPar
 		Break
 	Endif 
 	
@@ -170,7 +162,7 @@ Begin Sequence
 	ZZR->(DbGoto((_cAliasPesq)->NREGZZR))
 	ZZR->(FWExecView('Aprovação Solicitacao de Remessa Veiculo','ZFATF031_MVC', MODEL_OPERATION_VIEW ))
 End Sequence
-If !Empty(_cAliasPesq) .And. Select((_cAliasPesq)) <> 0
+If Select((_cAliasPesq)) <> 0
 	(_cAliasPesq)->(DbCloseArea())
 	Ferase(_cAliasPesq+GetDBExtension())
 Endif 

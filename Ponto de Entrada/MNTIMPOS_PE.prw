@@ -25,7 +25,7 @@ User Function MNTIMPOS()
     Private nOpRe   := 1
 
     // MNTA990 - Programação OS
-    If AllTrim( FunName() ) $ "MNTA291|MNTA400|MNTA420|MNTA435|MNTA902|MNTA120A"
+    If AllTrim( FunName() ) $ "MNTA291|MNTA400|MNTA420|MNTA435|MNTA902"
  
         Define MsDialog oDlgImp From 00,00 To 270,600 Title '[ P.E. - MNTIMPOS ] - Impressão da Ordem' Pixel
     
