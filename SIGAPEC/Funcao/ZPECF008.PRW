@@ -3438,6 +3438,8 @@ Begin Sequence
 	aAdd( aRetP ,.F.)			//SBR - Subaru
 	aAdd( aRetP , Space(TamSx3("VS1_XPICKI")[1]))			//Pick Inicial
 	aAdd( aRetP , Repl("Z",TamSx3("VS1_XPICKI")[1]))			//Pick Final
+	aAdd( aRetP , Space(TamSx3("A1_COD")[1]))			//Cliente
+
 	U_ZPECR007(aRetP)	
 End Sequence
 

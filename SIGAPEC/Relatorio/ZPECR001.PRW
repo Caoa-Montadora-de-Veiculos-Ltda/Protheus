@@ -112,12 +112,17 @@ Static Function zRel0001()
 
 				cQuery += " SELECT														" + CRLF
 				cQuery += " 		DA1.DA1_CODPRO,										" + CRLF
-				cQuery += " 		SB1.B1_DESC,										" + CRLF
-				cQuery += " 		SB1.B1_POSIPI,										" + CRLF
+//				cQuery += " 		SB1.B1_DESC,										" + CRLF
+//				cQuery += " 		SB1.B1_POSIPI,										" + CRLF
+				cQuery += " 		NVL(SB1.B1_DESC, '                                                            ')  AS B1_DESC,		" + CRLF
+				cQuery += " 		NVL(SB1.B1_POSIPI, '          ')  AS B1_POSIPI,		" + CRLF
 				cQuery += " 		DA1.DA1_CODTAB,										" + CRLF
-				cQuery += " 		SB1.B1_ORIGEM,										" + CRLF
-				cQuery += " 		SB1.B1_IPI,											" + CRLF
-				cQuery += " 		SBM.BM_CODMAR,										" + CRLF 
+//				cQuery += " 		SB1.B1_ORIGEM,										" + CRLF
+//				cQuery += " 		SB1.B1_IPI,											" + CRLF
+//				cQuery += " 		SBM.BM_CODMAR,										" + CRLF 
+				cQuery += " 		NVL(SB1.B1_ORIGEM, ' ')  AS B1_ORIGEM,				" + CRLF
+				cQuery += " 		NVL(SB1.B1_IPI, 0)  AS B1_IPI,			 			" + CRLF
+				cQuery += " 		NVL(SBM.BM_CODMAR, '   ')  AS BM_CODMAR,			" + CRLF 
 				cQuery += " 		DA1.DA1_PRCVEN,										" + CRLF
 				cQuery += " 		DA1.DA1_XACIMP,         							" + CRLF
 				cQuery += " 		DA1.DA1_XALIMP,										" + CRLF
@@ -146,32 +151,63 @@ Static Function zRel0001()
 				cQuery += " 		DA1.DA1_XSEIMP,										" + CRLF
 				cQuery += " 		DA1.DA1_XSPIMP,										" + CRLF
 				cQuery += " 		DA1.DA1_XTOIMP,										" + CRLF	
-				cQuery += " 		SB1.B1_GRTRIB,										" + CRLF
-				cQuery += " 		SB5.B5_CODFAM,										" + CRLF
-				cQuery += " 		SX5.X5_DESCRI										" + CRLF	
-				cQuery += " FROM " +  RetSQLName("DA0") +" DA0 							" + CRLF
-				cQuery += " 		INNER JOIN " +  RetSQLName("DA1") +" DA1			" + CRLF
+//				cQuery += " 		SB1.B1_GRTRIB,										" + CRLF
+				cQuery += " 		NVL(SB1.B1_GRTRIB, '      ')  AS B1_GRTRIB,			" + CRLF
+				cQuery += " 		NVL(SB5.B5_CODFAM, '      ')  AS B5_CODFAM,			" + CRLF
+				cQuery += " 		NVL(SX5.X5_DESCRI,'                                                      ')  AS X5_DESCRI " + CRLF
+//				cQuery += " 		SB5.B5_CODFAM,										" + CRLF
+//				cQuery += " 		SX5.X5_DESCRI 										" + CRLF
+/*				cQuery += " FROM " +  RetSQLName("DA0") +" DA0 							" + CRLF
+				cQuery += " 	INNER JOIN " +  RetSQLName("DA1") +" DA1				" + CRLF
 				cQuery += " 		ON DA1.DA1_FILIAL = DA0.DA0_FILIAL					" + CRLF 
 				cQuery += " 		AND DA1.DA1_CODTAB = DA0.DA0_CODTAB					" + CRLF  
+				cQuery += " 		AND DA1.DA1_XCDMAR <> '   '     					" + CRLF  	// SOLICITAÇÃO DO CLIENTE PARA NÃO TRAZER QDO ESTIVER EM BRANCO 10,04/26
 				cQuery += " 		AND DA1.D_E_L_E_T_ = ' '							" + CRLF
-				cQuery += " 	INNER JOIN " +  RetSQLName("SB1") +" SB1				" + CRLF
+				cQuery += " 	LEFT JOIN " +  RetSQLName("SB1") +" SB1				" + CRLF
 				cQuery += " 		ON SB1.B1_FILIAL = '" + FWxFilial('SB1') + "'		" + CRLF
 				cQuery += " 		AND SB1.B1_COD = DA1.DA1_CODPRO						" + CRLF
 				cQuery += " 		AND SB1.D_E_L_E_T_ = ' '							" + CRLF
-				cQuery += "     INNER JOIN " + RetSqlName("SBM") + " SBM                " + CRLF
-				cQuery += "         ON SBM.BM_FILIAL = SB1.B1_FILIAL                    " + CRLF
+				cQuery += "     LEFT JOIN " + RetSqlName("SBM") + " SBM                	" + CRLF	// SOLICITAÇÃO DO CLIENTE PARA NÃO TRAZER QDO ESTIVER EM BRANCO 10,04/26 COLOCANDO LEFT AO INVES DE INNER
+				cQuery += "         ON SBM.BM_FILIAL = '" + FWxFilial('SBM') + "'		" + CRLF
 				cQuery += "         AND SBM.BM_GRUPO = SB1.B1_GRUPO                     " + CRLF
 				cQuery += "         AND SBM.D_E_L_E_T_ = ' '                            " + CRLF
-				cQuery += "     INNER JOIN " + RetSqlName("SB5") + " SB5                " + CRLF
-				cQuery += "         ON SB5.B5_COD = DA1.DA1_CODPRO                   	" + CRLF
+				cQuery += "     LEFT JOIN " + RetSqlName("SB5") + " SB5                	" + CRLF	// SOLICITAÇÃO DO CLIENTE PARA NÃO TRAZER QDO ESTIVER EM BRANCO 10,04/26 COLOCANDO LEFT AO INVES DE INNER
+				cQuery += "         ON SB5.B5_FILIAL = '" + FWxFilial('SB5') + "'		" + CRLF
+				cQuery += "         AND SB5.B5_COD = DA1.DA1_CODPRO                   	" + CRLF
 				cQuery += "         AND SB5.D_E_L_E_T_ = ' '                            " + CRLF
-				cQuery += "     INNER JOIN " + RetSqlName("SX5") + " SX5                " + CRLF
-				cQuery += "         ON SX5.X5_TABELA  = '0B'                   			" + CRLF
+				cQuery += "     LEFT JOIN " + RetSqlName("SX5") + " SX5                	" + CRLF	// SOLICITAÇÃO DO CLIENTE PARA NÃO TRAZER QDO ESTIVER EM BRANCO 10,04/26 COLOCANDO LEFT AO INVES DE INNER
+				cQuery += " 		ON SX5.X5_FILIAL = '" + FWxFilial('SX5') + "'		" + CRLF
+				cQuery += "         AND SX5.X5_TABELA  = '0B'                   		" + CRLF
 				cQuery += "         AND SX5.X5_CHAVE  = SB5.B5_CODFAM                   " + CRLF
+				cQuery += "         AND SX5.D_E_L_E_T_ = ' '                            " + CRLF
 				cQuery += " WHERE DA0.DA0_FILIAL = '" + FWxFilial('DA0') + "'			" + CRLF
 				cQuery += " AND DA0.DA0_CODTAB = '" + aRet[1] + "'						" + CRLF
 				cQuery += " AND DA0.D_E_L_E_T_ = ' '									" + CRLF
 				cQuery += " ORDER BY DA0.DA0_FILIAL, DA1.DA1_CODPRO 					" + CRLF
+*/
+				cQuery += " FROM " +  RetSQLName("DA1") +" DA1 							" + CRLF
+				cQuery += " 	LEFT JOIN " +  RetSQLName("SB1") +" SB1					" + CRLF
+				cQuery += " 		ON SB1.B1_FILIAL = '" + FWxFilial('SB1') + "'		" + CRLF
+				cQuery += " 		AND SB1.B1_COD = DA1.DA1_CODPRO						" + CRLF
+				cQuery += " 		AND SB1.D_E_L_E_T_ = ' '							" + CRLF
+				cQuery += "     LEFT JOIN " + RetSqlName("SBM") + " SBM                	" + CRLF	// SOLICITAÇÃO DO CLIENTE PARA NÃO TRAZER QDO ESTIVER EM BRANCO 10,04/26 COLOCANDO LEFT AO INVES DE INNER
+				cQuery += "         ON SBM.BM_FILIAL = '" + FWxFilial('SBM') + "'		" + CRLF
+				cQuery += "         AND SBM.BM_GRUPO = SB1.B1_GRUPO                     " + CRLF
+				cQuery += "         AND SBM.D_E_L_E_T_ = ' '                            " + CRLF
+				cQuery += "     LEFT JOIN " + RetSqlName("SB5") + " SB5                	" + CRLF	// SOLICITAÇÃO DO CLIENTE PARA NÃO TRAZER QDO ESTIVER EM BRANCO 10,04/26 COLOCANDO LEFT AO INVES DE INNER
+				cQuery += "         ON SB5.B5_FILIAL = '" + FWxFilial('SB5') + "'		" + CRLF
+				cQuery += "         AND SB5.B5_COD = DA1.DA1_CODPRO                   	" + CRLF
+				cQuery += "         AND SB5.D_E_L_E_T_ = ' '                            " + CRLF
+				cQuery += "     LEFT JOIN " + RetSqlName("SX5") + " SX5                	" + CRLF	// SOLICITAÇÃO DO CLIENTE PARA NÃO TRAZER QDO ESTIVER EM BRANCO 10,04/26 COLOCANDO LEFT AO INVES DE INNER
+				cQuery += " 		ON SX5.X5_FILIAL = '" + FWxFilial('SX5') + "'		" + CRLF
+				cQuery += "         AND SX5.X5_TABELA  = '0B'                   		" + CRLF
+				cQuery += "         AND SX5.X5_CHAVE  = SB5.B5_CODFAM                   " + CRLF
+				cQuery += "         AND SX5.D_E_L_E_T_ = ' '                            " + CRLF
+				cQuery += " WHERE DA1.DA1_FILIAL = '" + FWxFilial('DA1') + "'			" + CRLF
+				cQuery += " AND DA1.DA1_CODTAB = '" + aRet[1] + "'						" + CRLF
+				cQuery += " AND DA1.DA1_XCDMAR <> '   '									" + CRLF
+				cQuery += " AND DA1.D_E_L_E_T_ = ' '									" + CRLF
+				cQuery += " ORDER BY DA1.DA1_FILIAL, DA1.DA1_CODPRO 					" + CRLF
 
 				cQuery := ChangeQuery(cQuery)
 

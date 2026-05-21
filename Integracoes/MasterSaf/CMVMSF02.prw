@@ -57,7 +57,7 @@ If nOpc == 1
 	aAdd(aParamBox,{1 ,"Filial :" ,cFilant,"","","","",50,.F.}) // Tipo caractere
 	aAdd(aParamBox,{1 ,"Data Inicial:" ,Date(),"","","","",50,.T.}) // Tipo caractere
 	aAdd(aParamBox,{1 ,"Data Final :" ,Date(),"","","","",50,.T.}) // Tipo caractere
-	aAdd(aParamBox,{1 ,"Produto :" ,SPACE(15),"","","","",80,.F.}) // Tipo caractere
+	aAdd(aParamBox,{1 ,"Produto :" ,SPACE(TamSx3("B1_COD")[1]),"","","","",80,.F.}) // Tipo caractere
 	aAdd(aParamBox,{1 ,"Local do Arquivo:" ,Space(65),"@S50","","","",100,.T.}) // Tipo caractere
 
 	If ParamBox(aParamBox,"Parametros para geração do Arquivo...",@aRet)

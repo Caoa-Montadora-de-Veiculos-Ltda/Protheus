@@ -17,7 +17,7 @@
 User Function ZEICF019()
 Local nLin       := 0
 Local nCol       := 0
-Local _cItem     := Space(23)
+Local _cItem     := Space(TamSx3("B1_COD")[1])
 Local aParamBox  := {}
 Private aRetPer  := {}
 Private _cSI_NUM := SW1->W1_SI_NUM

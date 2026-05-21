@@ -11,8 +11,8 @@ user function ZSAPF008( aParam )
 
 	Local oWsdl
 	Local cQry			:= ""
-	Local cAliasQry		:= ""
-	Local cAliasCT2		:= ""
+	Local cAliasQry		:= Space(10)
+	Local cAliasCT2		:= Space(10)
 	Local cUser			:= ""//allTrim( superGetMv( "CAOASAPUSE"	, , "USER_TOTVS"		) )	// Usuario para autenticacao no WS SAP
 	Local cPass			:= ""//allTrim( superGetMv( "CAOASAPPAS"	, , "Assa@caoa1"		) )	// Senha para autenticao no WS SAP
 	Local cURLProxy		:= ""//allTrim( superGetMv( "CAOAPROXY"	, , "proxy.caoa.local"		) )	// Usuario Proxy da Rede Caoa
@@ -49,7 +49,7 @@ user function ZSAPF008( aParam )
 	Local cXDiv	    	:= ""
 
 	Private lIsBlind	:= (IsBlind() .OR. Type("__LocalDriver") == "U") .and. type('httpheadin->main') == 'U' 
-	
+	//Para previnir erro quando for chamado via webservice valida se a variavel httpheadin->main existe 
 
 	If !Empty(aParam)
 		If ValType(aParam[1][1]) == "C"
@@ -169,7 +169,7 @@ user function ZSAPF008( aParam )
 		CT2->(dbSetOrder(18))
 		                        //CT2_FILIAL+DTOS(CT2_DATA)+CT2_LOTE+CT2_SBLOTE+CT2_DOC+CT2_EMPORI+CT2_FILORI
 		If CT2->(dbSeek(xFilial("CT2")+Subs((cAliasQry)->Z7_XCHAVE,1,8)+Subs((cAliasQry)->Z7_XCHAVE,9,TamSX3("CT2_LOTE")[1])+Subs((cAliasQry)->Z7_XCHAVE,15,TamSX3("CT2_SBLOTE")[1])+Subs((cAliasQry)->Z7_XCHAVE,18,TamSX3("CT2_DOC")[1])+cEmpJob+(cAliasQry)->Z7_FILIAL ))
-			If CT2->CT2_LP $ "610/650/642" // lancamentos de faturamento e compras
+			If CT2->CT2_LP $ "610/650/640/642" // lancamentos de faturamento e compras
 				// posicionar pela CV3, pois para notas de saida geradas pelo sigavei o campo ct2_key estah vindo em branco
 				// problema deverah ser corrigido, mas enquanto estah assim...
 				CV3->(dbSetOrder(1))
@@ -192,12 +192,12 @@ user function ZSAPF008( aParam )
 								Endif
 							Endif
 						Endif
-					Elseif CT2->CT2_LP $ "650|642"
+					Elseif CT2->CT2_LP $ "650|640|642"
 						//SF1->(dbSetOrder(1))
 						//If SF1->(dbSeek(Subs(CT2->CT2_KEY,1,TamSX3("F1_FILIAL")[1]+TamSX3("F1_DOC")[1]+TamSX3("F1_SERIE")[1]+TamSX3("F1_FORNECE")[1]+TamSX3("F1_LOJA")[1])))
 						(CV3->CV3_TABORI)->(dbGoto(Val(CV3->CV3_RECORI)))
 						If (CV3->CV3_TABORI)->(Recno()) == Val(CV3->CV3_RECORI)
-							IF CV3_TABORI == "SD1"
+							IF CV3->CV3_TABORI == "SD1"
 							cNota := SD1->D1_DOC
 							cSerie := SD1->D1_SERIE
 							If SD1->D1_FORMUL == "S"
@@ -210,7 +210,7 @@ user function ZSAPF008( aParam )
 										Endif
 									Endif	
 								Endif	
-							ElseIF CV3_TABORI == "SF1"
+							ElseIF CV3->CV3_TABORI == "SF1"
 								cNota := SF1->F1_DOC
 								cSerie := SF1->F1_SERIE
 								If SF1->F1_FORMUL == "S"
@@ -223,7 +223,7 @@ user function ZSAPF008( aParam )
 									SD1->(dbSetOrder(1))
 									SD1->(dbSeek(SF1->F1_FILIAL+SF1->F1_DOC+SF1->F1_SERIE+SF1->F1_FORNECE+SF1->F1_LOJA+StrZero(1,TamSX3("D1_ITEM")[1])))
 									
-							Endif	
+								Endif	
 							EndIf
 						Endif
 					Endif
@@ -265,6 +265,9 @@ user function ZSAPF008( aParam )
 			if !lOk
 				Conout("SetAuthentication/GetAuthentication ERROR: "  + oWsdl:cError)
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SetAuthentication/GetAuthentication Erro: " + oWsdl:cError,cMsgSoap)
+				if Select(cAliasQry) > 0
+					(cAliasQry)->(DbCloseArea())
+				endif
 				return
 			endif
 			
@@ -274,6 +277,9 @@ user function ZSAPF008( aParam )
 			If !xRet
 				Conout("ParseFile ERROR: "  + oWsdl:cError)
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","ParseFile Erro: " + oWsdl:cError,cMsgSoap)
+				if Select(cAliasQry) > 0
+					(cAliasQry)->(DbCloseArea())
+				endif
 				return
 			EndIf
 
@@ -281,6 +287,9 @@ user function ZSAPF008( aParam )
 			If Len( aOps ) == 0
 				Conout("ListOperations ERROR: "  + oWsdl:cError)
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","ListOperations Erro: " + oWsdl:cError,cMsgSoap)
+				if Select(cAliasQry) > 0
+					(cAliasQry)->(DbCloseArea())
+				endif
 				return
 			EndIf
 			//varinfo( "", aOps )
@@ -290,9 +299,14 @@ user function ZSAPF008( aParam )
 			If !xRet 
 				Conout("SetOperation ERROR: "  + oWsdl:cError)
 				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SetOperation Erro: " + oWsdl:cError,cMsgSoap)
+				if Select(cAliasQry) > 0
+					(cAliasQry)->(DbCloseArea())
+				endif
 				return
 			EndIf
-			
+			if Select(cAliasCT2) > 0
+				(cAliasCT2)->(DbCloseArea())
+			endif
 			//Realizar Query na CT2
 			cAliasCT2 := xQryCt2((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XCHAVE)
 			
@@ -312,6 +326,12 @@ user function ZSAPF008( aParam )
 				If xRet == .F.
 					Conout( "Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
 					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
+					if Select(cAliasQry) > 0
+						(cAliasQry)->(DbCloseArea())
+					endif
+					if Select(cAliasCT2) > 0
+						(cAliasCT2)->(DbCloseArea())
+					endif
 					Return
 				EndIf
 
@@ -590,6 +610,10 @@ user function ZSAPF008( aParam )
 						(cAliasCT2)->(dbSkip())
 					EndDo
 					
+					If Select(cAliasCT2) > 0
+						(cAliasCT2)->(DbCloseArea())
+					EndIf
+					
 					If !lContCt2
 						(cAliasQry)->(dbSkip())
 						Loop
@@ -641,6 +665,14 @@ user function ZSAPF008( aParam )
 		EndIf
 		(cAliasQry)->(dbSkip())
 	EndDo
+	
+	if Select(cAliasCT2) > 0
+		(cAliasCT2)->(DbCloseArea())
+	endif
+	
+	if Select(cAliasQry) > 0
+		(cAliasQry)->(DbCloseArea())
+	endif
 	
 	IF lIsBlind
 		RpcClearEnv()

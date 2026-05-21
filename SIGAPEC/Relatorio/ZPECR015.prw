@@ -29,7 +29,7 @@ Local _cTES         := SPACE(03)
 Local _cGrupo       := SPACE(04)
 Local _cCNPJ        := SPACE(14)
 Local _cUF          := SPACE(02)
-Local _cCódigo      := SPACE(23)
+Local _cCodigo      := SPACE(TamSx3("B1_COD")[1])
 Local cNota         := SPACE(09)
 Local _aCombo    	:= {"CHE", "HYU", "SUB","CHA","   "}
 Private cDescricao  := "Relação Resumida de Saidas"
@@ -51,7 +51,7 @@ aAdd( aPergs, {2 ,"Marca.........:" ,"Marca" ,_aCombo ,30 ,"" ,.F. })
 aAdd( aPergs ,{1,"Grupo..........: ",_cGrupo ,"@!", , "SBM",'.T.',10,.F.})
 aAdd( aPergs ,{1,"CNPJ...........: ",_cCNPJ  ,"@!", , "CLICGC",'.T.',60,.F.})
 aAdd( aPergs ,{1,"UF.............: ",_cUF    ,"@!", , "CLIUF",'.T.',10,.F.})
-aAdd( aPergs ,{1,"Código.........: ",_cCódigo,"@!", , "SB1",'.T.',80,.F.})
+aAdd( aPergs ,{1,"Código.........: ",_cCodigo,"@!", , "SB1",'.T.',80,.F.})
 
 If ParamBox(aPergs, "Parâmetros p/ Relatório", aRetP, , , , , , , , ,.T.) 
 

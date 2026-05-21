@@ -306,6 +306,9 @@ while !(cAliasNF)->(Eof())
 		lOk := oWsdl:GetAuthentication( cUser, cPass )
 		if !lOk
 			Conout("SetAuthentication/GetAuthentication ERROR: "  + oWsdl:cError)
+			If Select(cAliasNF) > 0
+				(cAliasNF)->(dbCloseArea())
+			EndIf
 			return
 		endif
 
@@ -313,12 +316,18 @@ while !(cAliasNF)->(Eof())
 		xRet := oWsdl:ParseFile(cWSDLFile)
 		If !xRet
 			Conout("ParseFile ERROR: "  + oWsdl:cError)
+			If Select(cAliasNF) > 0
+				(cAliasNF)->(dbCloseArea())
+			EndIf
 			return
 		EndIf
 
 		aOps := oWsdl:ListOperations()
 		If Len( aOps ) == 0
 			Conout("ListOperations ERROR: "  + oWsdl:cError)
+			If Select(cAliasNF) > 0
+				(cAliasNF)->(dbCloseArea())
+			EndIf
 			return
 		EndIf
 		//varinfo( "", aOps )
@@ -327,10 +336,16 @@ while !(cAliasNF)->(Eof())
 		If Len(aOps) > 2
 			If !Len(aOps[3]) > 0
 				Conout("ListOperations ERROR: "  + oWsdl:cError)
+				If Select(cAliasNF) > 0
+					(cAliasNF)->(dbCloseArea())
+				EndIf
 				Return()
 			Endif
 		Else
 			Conout("ListOperations ERROR: "  + oWsdl:cError)
+			If Select(cAliasNF) > 0
+				(cAliasNF)->(dbCloseArea())
+			EndIf
 			Return()
 		Endif
 
@@ -338,6 +353,9 @@ while !(cAliasNF)->(Eof())
 		xRet := oWsdl:SetOperation( aOps[3][1] )
 		If !xRet
 			Conout("SetOperation ERROR: "  + oWsdl:cError)
+			If Select(cAliasNF) > 0
+				(cAliasNF)->(dbCloseArea())
+			EndIf
 			return
 		EndIf
 
@@ -713,7 +731,11 @@ while !(cAliasNF)->(Eof())
 				xRet := oWsdl:SetComplexOccurs( aComplex[1], nOccurs )
 				If xRet == .F.
 					Conout( "Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
+					If Select(cAliasNF) > 0
+						(cAliasNF)->(dbCloseArea())
+					EndIf
 					Return
+
 				EndIf
 
 				aComplex := oWsdl:NextComplex()
@@ -1117,7 +1139,7 @@ while !(cAliasNF)->(Eof())
 					Loop
 				EndIf
 
-				IF SUBSTR(SE1->E1_NATUREZ,1,2)$"10|11|12"
+				IF SUBSTR(SE1->E1_NATUREZ,1,2) $ "10|11|12|13"
 					nPos := aScan( aSimple, {|aVet| aVet[2] == "chaveReferenciaItemDocumento".and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )//chaveReferenciaItemDocumento
 					xRet := oWsdl:SetValue( aSimple[nPos][1], SE1->E1_NUMBCO)
 					If !xRet

@@ -396,6 +396,7 @@ While !(cAliasQry)->(EOF())
 		lOk := oWsdl:GetAuthentication( cUser, cPass )
 		if !lOk
 			MsgStop( oWsdl:cError , "SetAuthentication ERROR" )
+			(cAliasQry)->(dbCloseArea())
 			Return
 		endif
 		
@@ -404,6 +405,7 @@ While !(cAliasQry)->(EOF())
 		xRet := oWsdl:ParseFile( "\" + funName() + ".wsdl" )
 		If !xRet
 			conout( "Erro: " + oWsdl:cError )
+			(cAliasQry)->(dbCloseArea())
 			Return
 		EndIf
 		
@@ -415,6 +417,7 @@ While !(cAliasQry)->(EOF())
 		aOps := oWsdl:ListOperations()
 		If Len( aOps ) == 0
 			conout( "Erro: " + oWsdl:cError )
+			(cAliasQry)->(dbCloseArea())
 			Return
 		EndIf
 		//varinfo( "", aOps )
@@ -423,6 +426,7 @@ While !(cAliasQry)->(EOF())
 		xRet := oWsdl:SetOperation( IIf((!lDev .and. (Alltrim(SF1->F1_ESPECIE) $ cFrete .or. !Empty(nValRet))),aOps[1][1],aOps[3][1])) // "CriaDocumento"
 		If !xRet
 			conout( "Erro: " + oWsdl:cError )
+			(cAliasQry)->(dbCloseArea())
 			Return
 		EndIf
 		
@@ -1090,6 +1094,7 @@ While !(cAliasQry)->(EOF())
 				xRet := oWsdl:SetComplexOccurs( aComplex[1], nOccurs )
 				If xRet == .F.
 					conout( "Erro ao definir elemento " + aComplex[2] + ", ID " + cValToChar( aComplex[1] ) + ", com " + cValToChar( nOccurs ) + " ocorrencias" )
+					(cAliasQry)->(dbCloseArea())
 					Return
 				EndIf
 				

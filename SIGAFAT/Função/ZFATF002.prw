@@ -78,6 +78,7 @@ Local _cProduto      	:= ""
 Local _nQtde       		:= 0
 Local _nPrcUnit       	:= 0
 Local _nX	        	:= 0
+Local _cItemPed			:= Replicate( "0" , TamSX3( "C6_ITEM" )[1] )
 Local _cDescricao       := ""
 Local _cUm           	:= ""
 Local _cConta        	:= ""
@@ -119,7 +120,6 @@ Public _nLinAc      	:= 0
 		For _nX	:= 1 To Len(_aDados)
 
 			IncProc("Importando registros...")
-		
 			_nLinAc		:= _nX
 			_cProduto	:= PadR( AllTrim( _aDados[_nX][01] ) , TamSX3( "C6_PRODUTO" )[1]," ") //Posição 01 do lay-out
 				
@@ -130,8 +130,9 @@ Public _nLinAc      	:= 0
 			EndIf
 
 			If AllTrim(SB1->B1_TIPO) <> 'SV' .AND. AllTrim(SB1->B1_GRUPO) <> 'VEIA'
+				_cItemPed := Soma1(_cItemPed)
 
-				_cItem   		:= PadL( AllTrim( Str(_nX) ) , TamSX3( "C6_ITEM" )[1],"0")
+				_cItem   		:= _cItemPed //PadL( AllTrim( Str(_nX) ) , TamSX3( "C6_ITEM" )[1],"0")
 				_cDescricao 	:= SB1->B1_DESC
 				_cUm     		:= SB1->B1_UM
 				_cConta  		:= SB1->B1_CONTA
@@ -141,7 +142,8 @@ Public _nLinAc      	:= 0
 				
 				//If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
 				If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
-					If At(".", AllTrim(_aDados[_nX][02])) > 0 .Or. At(",", AllTrim(_aDados[_nX][02])) > 0
+					//If At(".", AllTrim(_aDados[_nX][02])) > 0 .Or. At(",", AllTrim(_aDados[_nX][02])) > 0
+					If At(",", AllTrim(_aDados[_nX][02])) > 0
 						MsgInfo("Não é permitido quantidade com ponto ou virgula no arquivo de importação."+ CRLF + " Produto: " + _cProduto , " [ZFATF002]")
 						_lErroImp := .T.
 						Exit

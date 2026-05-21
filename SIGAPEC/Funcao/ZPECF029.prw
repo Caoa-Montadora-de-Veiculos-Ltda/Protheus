@@ -26,7 +26,7 @@ Local nOpca        := 0
 Local aSeek        := {}
 Local aFieFilter   := {}
 Local aPergs 	   := {}
-Local cProd        := Space(23)
+Local cProd        := Space(TamSx3("B1_COD")[1])
 Local cPO          := Space(20)
 Local _cGrpPec     := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
@@ -76,7 +76,7 @@ ZTmpInv()
 
 If lRet = .T.
     //Irei criar a pesquisa que será apresentada na tela
-    Aadd(aSeek,{"Item"	,{{ ""  ,"C"    ,023    ,000    ,"Item"    ,"@!"   }} })
+    Aadd(aSeek,{"Item"	,{{ ""  ,"C"    ,TamSx3("B1_COD")[1]    ,000    ,"Item"    ,"@!"   }} })
     Aadd(aSeek,{"PO"	,{{ ""  ,"C"    ,030    ,000    ,"PO"      ,"@!"   }} })
     
     //Campos que irão compor a tela de filtro
@@ -100,7 +100,7 @@ If lRet = .T.
     Aadd(afields, {"Filial"       ,"Filial"    ,"C"  ,010 ,0 ,"@!" })
     Aadd(afields, {"Processo"     ,"Processo"  ,"C"  ,030 ,0 ,"@!" }) 
     Aadd(afields, {"Emissao"      ,"Emissao"   ,"D"  ,008 ,0 ,"@D" })                 
-    Aadd(afields, {"Item"         ,"Item"      ,"C"  ,023 ,0 ,"@!" })
+    Aadd(afields, {"Item"         ,"Item"      ,"C"  ,TamSx3("B1_COD")[1] ,0 ,"@!" })
     Aadd(afields, {"Descricao"    ,"Descricao" ,"C"  ,040 ,0 ,"@!" })
     Aadd(afields, {"Qtde_Ped"     ,"Qtde_Ped"  ,"N"  ,010 ,2 ,"@!" })
     Aadd(afields, {"Transp"   	  ,"Transp"    ,"C"  ,015 ,0 ,"@!" })        
@@ -251,7 +251,7 @@ oTempInv := FWTemporaryTable():New(cAliasTmp)
 Aadd(aCampos, {"Status"       ,"C"    ,050    ,0  })
 Aadd(aCampos, {"Filial"       ,"C"    ,010    ,0  }) 
 Aadd(aCampos, {"Processo"     ,"C"    ,030    ,0  }) 
-Aadd(aCampos, {"Item"         ,"C"    ,023    ,0  })
+Aadd(aCampos, {"Item"         ,"C"    ,TamSx3("B1_COD")[1]    ,0  })
 Aadd(aCampos, {"Descricao"    ,"C"    ,040    ,0  })
 Aadd(aCampos, {"Qtde_Ped"     ,"N"    ,010    ,2  })
 Aadd(aCampos, {"Emissao"      ,"D"    ,008    ,0  })
@@ -500,7 +500,7 @@ oStTmp:AddField(;
     "Item",;                                                                            // [02] C ToolTip do campo
     "Item",;                                                                            // [03] C Id do Field
     "C",;                                                                               // [04] C Tipo do campo
-    23,;                                                                                // [05] N Tamanho do campo
+    TamSx3("B1_COD")[1],;                                                                                // [05] N Tamanho do campo
     0,;                                                                                 // [06] N Decimal do campo
     Nil,;                                                                               // [07] B Code-block de validação do campo
     Nil,;                                                                               // [08] B Code-block de validação When do campo
