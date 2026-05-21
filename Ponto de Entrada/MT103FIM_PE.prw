@@ -2,13 +2,17 @@
 #include "protheus.ch"
 
 User function MT103FIM()
-   Local aArea	  := GetArea()
-   If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-      zMontadora()
-   Else
-      zCaoaSp() //Executa o p.e. CaoaSp
-   EndIf
-   RestArea(aArea)
+	Local aArea	  := GetArea()
+	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+
+			
+	If ( AllTrim(FWCodFil()) $ _cGrpMot)    
+		zMontadora()
+	Else
+		zCaoaSp() //Executa o p.e. CaoaSp
+	EndIf
+
+	RestArea(aArea)
 Return()
 
 /*
