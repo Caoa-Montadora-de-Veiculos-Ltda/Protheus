@@ -282,7 +282,9 @@ While Valtype(cRes) == "U"
     EndIf 
 
 EndDo
- 
+
+cRes := DecodeUTF8(cRes) // GAP331 - Adicionado para evitar problemas com o retorno da API da RG Log
+
 if Valtype(cRes) == "U"
 
     Return { .F. , "Não existe retorno do Host, excedido o numero de tentativas de conexão" }
