@@ -54,7 +54,7 @@ Method New(cCodProd, cArmazem, cGrupo, cMarca) class SaldoCAOAPEC
 	::_cConectWIS   := AllTrim(SuperGetMV( "CMV_PEC031"  ,,"WIS.V_ENDERECO_ESTOQUE@DBLINK_WISPROD"))
 	::_lResIntegr   := SuperGetMV( "CMV_PEC040"  ,,.T.)
 	::_lVlLocWIS   	:= SuperGetMV( "CMV_PEC041"  ,,.T.)
-	::_lAvaliaWis   := SuperGetMV( "CMV_PEC024"  ,,.T. )   //Parâmetro para indicar se avaliara saldo wis
+	::_lAvaliaWis   := SuperGetMV( "CMV_PEC024"  ,,.F. )   //Parâmetro para indicar se avaliara saldo wis
 	::_nSaldoWIS 	:= 0	//Saldo WIS
 	::_nSaldoEST	:= 0  	//Saldo Protheus
 	::_nSaldoPEC    := 0	//Saldo a ser utilizado entre WIS e Protheus

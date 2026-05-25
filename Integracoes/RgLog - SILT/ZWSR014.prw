@@ -173,7 +173,7 @@ If (_cAlsSA2)->( !Eof() )
 
                     EndIf
 
-                    cObservacao := Alltrim((cAlsSA2)->A2_CGC) + "-" + _aEmpWis[_nX]
+                    cObservacao := Alltrim((_cAlsSA2)->A2_CGC) + "-" + _aEmpWis[_nX]
                     NotificaFalha(_aRetJson[2])   // GAP331 - Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
 
                 EndIf
