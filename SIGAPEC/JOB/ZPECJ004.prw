@@ -19,7 +19,7 @@
 /*/
 User Function ZPECJ004(_aParam)
 
-Local _lJob 		:= If( IsBlind(),.T.,.F.)							As Logical
+Local _lJob 		:= IsBlind()										As Logical
 Local _lAbre		:= .F.												As Logical
 Local _lRet																As Logical
 Local _nPos																As Numeric 

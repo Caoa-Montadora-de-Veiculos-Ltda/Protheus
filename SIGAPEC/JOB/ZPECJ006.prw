@@ -19,13 +19,12 @@
 /*/
 User Function ZPECJ006(_aParam)
 
-Local _lJob 		:= If( IsBlind(),.T.,.F.)							As Logical
+Local _lJob 		:= IsBlind()										As Logical
 Local _lAbre		:= .F.												As Logical
 Local _lRet																As Logical
 Local _nPos																As Numeric 
 Local _cEmpresa															As Character	
 Local _cFilial															As Character
-//Local _cGrpMot  	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character // GAP474 - ANAPOLIS
 
 Begin Sequence
 

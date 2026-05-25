@@ -19,13 +19,12 @@
 /*/
 User Function ZPECJ014(_aParam)
 
-Local _lJob 		:= .T.												As Logical // IsBlind() GAP331 - CHUMBAR .T. PARA NÃO TRAVAR NA CARGA DE CADASTRO
+Local _lJob 		:= IsBlind()										As Logical
 Local _lAbre		:= .F.												As Logical
 Local _lRet																As Logical
 Local _nPos																As Numeric 
 Local _cEmpresa															As Character	
 Local _cFilial															As Character
-//Local _cGrpMot  	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character // GAP474 - ANAPOLIS
 
 Begin Sequence
 

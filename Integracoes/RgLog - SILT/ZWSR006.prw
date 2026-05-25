@@ -27,7 +27,7 @@ Local _nX            := 0
 Local FlagLoc        := .F.
 Local aResRg         := { .F. } 
 Local _cFilFRocha    := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
-Local _lJob          := /*TESTE DE CARGA GAP331*/ .T. //IsBlind()
+Local _lJob          := IsBlind()
 
 Private oJsEnt       := JsonObject():New()
 Private oJsonEnv     := JsonObject():New()
@@ -171,19 +171,17 @@ If (cAlsQry)->(!EOF())
 
             EndDo
 
-            /* Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar - COMENTAR DAQUI */
             If !_lJob
 
-               ApMsgInfo("Cliente integrado a RgLog com Sucesso")
+               ApMsgInfo("Cliente integrado a RgLog com Sucesso") // Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
 
             EndIf
-            // Comentar até aqui
 
          Else
 
             If !_lJob
             
-               ApMsgInfo(aResRg[2]) // Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
+               ApMsgInfo(aResRg[2]) // Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
 		      
             EndIf
             
@@ -218,30 +216,24 @@ Return aResRg[1]
 /*/
 Static Function zPostRg(oJsEnt)
 
-Local cUrl      := /*TESTE DE CARGA GAP331*/ "wms.rglog.com.br/" //Alltrim(Getmv("CMV_WSR011"))  //"wmshomolog.rglog.com.br/" //
-Local cUsua     := Alltrim(Getmv("CMV_WSR009")) // Usuário
-Local cSenha    := /*TESTE DE CARGA GAP331*/ "CAgka2694X*" //Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
-Local cPathUrC  := Alltrim(Getmv("CMV_WSR012")) //"cliente" //
-Local aHeader   := {"Content-Type: application/json; charset=utf-8"} //"Content-Type: application/json" 
-Local cRes      := Nil
-Local cHeaderGet:= ""  
-Local oJsRet    := JsonObject():New()
-Local cEntidade := ""
-Local nCont		 := 0
+Local cUrl       := /*TESTE DE CARGA GAP331*/ "wms.rglog.com.br/" //Alltrim(Getmv("CMV_WSR011"))  //"wmshomolog.rglog.com.br/" //
+Local cUsua      := Alltrim(Getmv("CMV_WSR009")) // Usuário
+Local cSenha     := /*TESTE DE CARGA GAP331*/ "CAgka2694X*" //Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
+Local cPathUrC   := Alltrim(Getmv("CMV_WSR012")) //"cliente" //
+Local aHeader    := {"Content-Type: application/json; charset=utf-8"} //"Content-Type: application/json" 
+Local cRes       := Nil
+Local cHeaderGet := ""  
+Local oJsRet     := JsonObject():New()
+Local cEntidade  := ""
+Local nCont		  := 0
 
-Private _cErrPost := ""
-
-cUrl := cUrl+cPathUrC
+cUrl      := cUrl+cPathUrC
 cEntidade := "cliente"
 
 oJsonEnv:=JsonObject():New()
 oJsonEnv["usuario"] := cUsua    // Usuário
 oJsonEnv["senha"]   := cSenha   // Senha encodada no Postman com o tipo Basic
 oJsonEnv[cEntidade] := oJsEnt
-
-//oRest:SetPostParams( FWJsonSerialize(oJson) )
-//oRest:nTimeOut := 10
-_cErrPost:=oJsonEnv:toJson()
 
 While Valtype(cRes) == "U"
 
@@ -306,7 +298,7 @@ Return
 /*/
 Static Function NotificaFalha(cMsgErr)  	// (cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,Rotina,	Observação	, cReplyTo	)Local aMailDest     := StrTokArr( Alltrim(Getmv("CMV_WMS024")),  ";" )
 
-Local aMailDest      := /*TESTE DE CARGA GAP331*/ "victor.gmatos@caoa.com.br"// StrTokArr( Alltrim(Getmv("CMV_WSR013")),  ";" )
+Local aMailDest      := StrTokArr( Alltrim(Getmv("CMV_WSR013")),  ";" )
 Local cMailDestino   := aMailDest[1]
 Local cMailCopia     := ""
 Local cAssunto	      := "Falha no envio do arquivo de integração de Cliente com RGLog"

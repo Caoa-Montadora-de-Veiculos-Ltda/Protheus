@@ -257,7 +257,7 @@ Return aResRg[1]
 /*/
 Static Function zPostRg(oJsProd)
 
-Local cUrl          := Alltrim(Getmv("CMV_WSR007")) //"wmshomolog.rglog.com.br/produto" //
+Local cUrl          := /*TESTE DE CARGA GAP331*/ "wms.rglog.com.br/produto" //Alltrim(Getmv("CMV_WSR007")) //"wmshomolog.rglog.com.br/produto" //
 //Local cPathUrl  := Alltrim(Getmv("CMV_WMS023")) //Fora de uso, está tudo na URL
 Local oJsRet        := JsonObject():New()
 Local oJsonEnv      := JsonObject():New()  
@@ -267,7 +267,7 @@ Local cHeaderGet    := ""
 Local nCont         := 0
 
 oJsonEnv["usuario"] := Alltrim(Getmv("CMV_WSR009")) // Usuário
-oJsonEnv["senha"]   := Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
+oJsonEnv["senha"]   := /*TESTE DE CARGA GAP331*/ "CAgka2694X*" //Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
 oJsonEnv["produto"] := oJsProd
 
 While Valtype(cRes) == "U" 

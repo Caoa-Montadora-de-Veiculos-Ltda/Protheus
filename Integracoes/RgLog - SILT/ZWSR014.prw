@@ -80,7 +80,7 @@ If !Empty(_cCodigo)
     _cQrySA2 += "    AND	SA2.A2_COD = '"  + AllTrim(_cCodigo ) + "' "    + CRLF
     _cQrySA2 += "    AND	SA2.A2_LOJA = '"  + AllTrim(_cLoja ) + "' "     + CRLF
 EndIf       
-_cQrySA2 += "    AND SA2.A2_XINTEG NOT IN ('N', ' ', 'X') "                 + CRLF
+_cQrySA2 += "    AND SA2.A2_XINTEG = 'S' "                                  + CRLF // GAP331 - So enviara fornecedores com o campo A2_XINTEG preenchidos com 'S'
 _cQrySA2 += "    AND SA2.D_E_L_E_T_ = ' ' "                                 + CRLF
 _cQrySA2 += "ORDER BY SA2.A2_COD, SA2.A2_LOJA "                             + CRLF
 
@@ -233,9 +233,9 @@ Historico:
 */
 Static Function zEnviaJson(oJson)
 
-Local _cUrl         := Alltrim(Getmv("CMV_WSR011")) + Alltrim(Getmv("CMV_WSR008")) // "wmshomolog.rglog.com.br/fornecedor" //
+Local _cUrl         := /*TESTE DE CARGA GAP331*/ "wms.rglog.com.br/fornecedor" //Alltrim(Getmv("CMV_WSR011")) + Alltrim(Getmv("CMV_WSR008")) // "wmshomolog.rglog.com.br/fornecedor" //
 Local _cUsuario     := Alltrim(Getmv("CMV_WSR009")) // Usuário
-Local _cSenha       := Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
+Local _cSenha       := /*TESTE DE CARGA GAP331*/ "CAgka2694X*" //Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
 Local _cEntidade    := "fornecedor"
 Local _aHeader      := {"Content-Type: application/json; charset=utf-8"} //"Content-Type: application/json" 
 Local _cHeaderGet   := ""  
@@ -243,15 +243,11 @@ Local _cRetRest     := Nil
 Local _nCont		:= 0
 Local oJsRet        := JsonObject():New()
 
-Private _cErrPost   := ""
-
 oJsonEnv:=JsonObject():New()
 
 oJsonEnv["usuario"  ] := _cUsuario
 oJsonEnv["senha"    ] := _cSenha
 oJsonEnv[_cEntidade ] := oJson
-
-_cErrPost := oJsonEnv:toJson()
 
 While Valtype(_cRetRest) == "U"
 
@@ -265,6 +261,8 @@ While Valtype(_cRetRest) == "U"
     EndIf 
 
 EndDo
+
+_cRetRest := DecodeUTF8(_cRetRest) // GAP331 - Adicionado para evitar problemas com o retorno da API da RG Log
 
 If Valtype(_cRetRest) == "U"
 
