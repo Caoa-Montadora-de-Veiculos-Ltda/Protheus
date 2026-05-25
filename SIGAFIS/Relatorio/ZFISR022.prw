@@ -3,6 +3,7 @@
 
 //---------------------------------------------------------------------------
 User Function ZFISR022()
+
 Local oReport,  oSection
 Private cAliasTMP := GetNextAlias()
 Private __cSelNfs := ""
