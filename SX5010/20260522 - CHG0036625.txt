@@ -1,0 +1,3 @@
+ INSERT INTO U_CXZLUY_PR.SX5010  (X5_FILIAL, X5_TABELA, X5_CHAVE, X5_DESCRI, X5_DESCSPA, X5_DESCENG, D_E_L_E_T_, R_E_C_N_O_, R_E_C_D_E_L_)
+VALUES ('201003','21','600','Lubrifacantes Nao  Derivados Petroleo','Lubrifacantes Nao  Derivados Petroleo','Lubrifacantes Nao  Derivados Petroleo',' ','239788','0');
+    UPDATE U_CXZLUY_PR.Sx5010 SET X5_DESCRI = 'Lubrifacantes Derivados Petroleo' , X5_DESCSPA = 'Lubrifacantes Derivados Petroleo', X5_DESCENG = 'Lubrifacantes Derivados Petroleo' WHERE R_E_C_N_O_ =	25775	;
