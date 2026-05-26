@@ -12,7 +12,7 @@ Ponto de Entrada menu Classe Valor, Retorna dados para o menu
 /*/
 
 User Function CT060BUT()
-    If Type("aRotina") == "A"
-        AAdd(aRotina, {"Audit Trail" , "U_ZGENAUDIT('CTH',CTH->(Recno()))", 0, 2, 0, NIL})
-    Endif 
-Return Nil
+Local _aRotina       :=  AClone(PARAMIXB)   as Array //PARAMIXB[1]                                       As Array
+    AAdd(_aRotina, {"Audit Trail" , "U_ZGENAUDIT('CTH',CTH->(Recno()))", 0, 0, 0, NIL})
+Return _aRotina
+
