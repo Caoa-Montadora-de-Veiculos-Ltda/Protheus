@@ -595,7 +595,8 @@ Return
 //--------------------------
 Static Function ZTmpRadio1()
 //--------------------------
-
+    Local MV_PAR98      := "          "
+    Local MV_PAR99      := "ZZZZZZZZZZ"   
     Local cQuery    	:= ""
 
     If MV_PAR22 == 1
@@ -705,7 +706,7 @@ Static Function ZTmpRadio1()
 	cQuery += "		AND SF3.D_E_L_E_T_ = ' '             "																						+ CRLF
 	cQuery += " WHERE   "
     cQuery += " SD1.D_E_L_E_T_ = ' ' "	 																					+ CRLF
-    //cQuery += fMkSQLBt("SD1.D1_FILIAL" , MV_PAR01      , MV_PAR02      ) //SD1.D1_FILIAL  BETWEEN '" +       MV_PAR01   + "' AND '" +       MV_PAR02   + "' " 											+ CRLF
+    cQuery += fMkSQLBt("SD1.D1_FILIAL" , MV_PAR98      , MV_PAR99      ) //SD1.D1_FILIAL  BETWEEN '" +       MV_PAR01   + "' AND '" +       MV_PAR02   + "' " 											+ CRLF
 	cQuery += fMkSQLBt("SD1.D1_DOC"    , MV_PAR03      , MV_PAR04      ) //" 	AND SD1.D1_DOC     BETWEEN '" +       MV_PAR05   + "' AND '" +       MV_PAR06   + "' " 												+ CRLF
 	cQuery += fMkSQLBt("SD1.D1_SERIE"  , MV_PAR05      , MV_PAR06      ) //" 	AND SD1.D1_SERIE   BETWEEN '" +       MV_PAR07   + "' AND '" +       MV_PAR08   + "' " 											+ CRLF
 	cQuery += fMkSQLBt("SD1.D1_FORNECE", MV_PAR07      , MV_PAR08      ) //" 	AND SD1.D1_FORNECE BETWEEN '" +       MV_PAR09   + "' AND '" +       MV_PAR10   + "' " 											+ CRLF

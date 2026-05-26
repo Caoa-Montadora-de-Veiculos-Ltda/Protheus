@@ -613,6 +613,8 @@ Return
 //C6_OPER
 //C7_OPER não relacionado
 Static Function zTmpRadio3()
+    Local MV_PAR98  := "          "
+    Local MV_PAR99  := "ZZZZZZZZZZ" 
     Local cQuery    := ""
 
     If MV_PAR20 == 1
@@ -646,8 +648,8 @@ Static Function zTmpRadio3()
 	cQuery += CRLF + " FROM   " + RetSQLName("SD2") + " SD2   "
 
 	cQuery += CRLF + "	INNER JOIN " + RetSQLName("SF2") + " SF2 "
-	//cQuery += CRLF + "		ON SF2.F2_FILIAL   = '" + FWxFilial('SF2') + "' "
-	cQuery += CRLF + "		ON SD2.D2_DOC     = SF2.F2_DOC "
+	cQuery += CRLF + "		ON SF2.F2_FILIAL   = SD2.D2_FILIAL " 
+	cQuery += CRLF + "		AND SD2.D2_DOC     = SF2.F2_DOC "
 	cQuery += CRLF + "		AND SD2.D2_SERIE   = SF2.F2_SERIE "
 	cQuery += CRLF + "		AND SD2.D2_CLIENTE = SF2.F2_CLIENTE "
 	cQuery += CRLF + "		AND SD2.D2_LOJA    = SF2.F2_LOJA  "
@@ -655,14 +657,15 @@ Static Function zTmpRadio3()
 	cQuery += CRLF + "		AND SF2.F2_ESPECIE BETWEEN '" + MV_PAR01 + "' AND '" + MV_PAR02 + "' "
 	cQuery += CRLF + "		AND SF2.D_E_L_E_T_ = ' ' "
 
+//cQuery += CRLF + "		ON  SB1.B1_FILIAL  = SUBSTR(SF2.F2_FILIAL,1,"+StrZero(_nTamFil - _nTamFilSpace,2)+")"+"||'"+Space(_nTamFilSpace)+"' " 
 
 	cQuery += CRLF + " INNER JOIN " + RetSQLName("SB1") + " SB1 "
-	//cQuery += CRLF + "		ON  SB1.B1_FILIAL  = '" + FWxFilial('SB1') + "' "
-	cQuery += CRLF + "		ON SB1.B1_COD     = SD2.D2_COD "
+	cQuery += CRLF + "		ON Substr(SB1.B1_FILIAL,1,6) = Substr(SD2.D2_FILIAL,1,6) "
+	cQuery += CRLF + "		AND SB1.B1_COD     = SD2.D2_COD "
 	cQuery += CRLF + "		AND SB1.D_E_L_E_T_ = ' ' "
 
 	cQuery += CRLF + " INNER JOIN " + RetSQLName("SF4") + " SF4 "
-	//cQuery += CRLF + "		ON  SF4.F4_FILIAL  = '" + FWxFilial('SF4') + "' "
+	cQuery += CRLF + "		ON Substr(SF4.F4_FILIAL,1,6) = Substr(SD2.D2_FILIAL,1,6) "
 	cQuery += CRLF + "		ON SF4.F4_CODIGO  = SD2.D2_TES "
 	cQuery += CRLF + "      AND SF4.D_E_L_E_T_ = ' '  "
 
@@ -672,36 +675,36 @@ Static Function zTmpRadio3()
 	cQuery += CRLF + " 	AND CTT.D_E_L_E_T_           = ' '               "                                                     
 	
 	cQuery += CRLF + " LEFT JOIN " + RetSQLName("SC6") + " SC6 "
-	//cQuery += CRLF + "		ON  SC6.C6_FILIAL  = '" + FWxFilial('SC6') + "' "
-	cQuery += CRLF + "		ON SC6.C6_NUM     = SD2.D2_PEDIDO  "
-	cQuery += CRLF + "		AND SC6.C6_ITEM    = SD2.D2_ITEMPV  "
-	cQuery += CRLF + "		AND SC6.C6_PRODUTO = SD2.D2_COD "
-	cQuery += CRLF + "      AND SC6.D_E_L_E_T_ = ' '   "
+	cQuery += CRLF + "		ON SC6.C6_FILIAL  = SD2.D2_FILIAL  "
+	cQuery += CRLF + "		AND SC6.C6_NUM     = SD2.D2_PEDIDO "
+	cQuery += CRLF + "		AND SC6.C6_ITEM    = SD2.D2_ITEMPV "
+	cQuery += CRLF + "		AND SC6.C6_PRODUTO = SD2.D2_COD    "
+	cQuery += CRLF + "      AND SC6.D_E_L_E_T_ = ' '           "
 	
 	cQuery += CRLF + " LEFT JOIN " + RetSQLName("VV0") + " VV0 "
-	//cQuery += CRLF + "		ON  VV0.VV0_FILIAL = '" + FWxFilial('VV0') + "' "
-	cQuery += CRLF + "		ON VV0.VV0_NUMNFI = SF2.F2_DOC  "
+	cQuery += CRLF + "		ON VV0.VV0_FILIAL  = SD2.D2_FILIAL "
+	cQuery += CRLF + "		AND VV0.VV0_NUMNFI = SF2.F2_DOC    "
 	cQuery += CRLF + "		AND VV0.VV0_SERNFI = SF2.F2_SERIE  "
 	cQuery += CRLF + "      AND VV0.D_E_L_E_T_ = ' ' "
 	
 	cQuery += CRLF + " LEFT JOIN " + RetSQLName("VV3") + " VV3 "
-	//cQuery += CRLF + "		ON  VV3.VV3_FILIAL = '" + FWxFilial('VV3') + "' "
-	cQuery += CRLF + " 	    ON VV3.VV3_TIPVEN = VV0.VV0_TIPVEN  "
+	cQuery += CRLF + "		ON VV3.VV3_FILIAL = SD2.D2_FILIAL  "
+	cQuery += CRLF + " 	    AND VV3.VV3_TIPVEN = VV0.VV0_TIPVEN "
 	cQuery += CRLF + "      AND VV3.D_E_L_E_T_ = ' '   "
 
 	cQuery += CRLF + " LEFT JOIN " + RetSQLName("VRK") + " VRK "
-	//cQuery += CRLF + " 	    ON  VRK.VRK_FILIAL = '" + FWxFilial('VRK') + "' "
-	cQuery += CRLF + " 	    ON VRK.VRK_NUMTRA = VV0.VV0_NUMTRA  "
+	cQuery += CRLF + " 	    ON VRK.VRK_FILIAL = SD2.D2_FILIAL  "
+	cQuery += CRLF + " 	    AND VRK.VRK_NUMTRA = VV0.VV0_NUMTRA "
 	cQuery += CRLF + "      AND VRK.D_E_L_E_T_ = ' '   "
 
 	cQuery += CRLF + " LEFT JOIN " + RetSQLName("VRJ") + " VRJ "
-	//cQuery += CRLF + " 	    ON  VRJ.VRJ_FILIAL = '" + FWxFilial('VRJ') + "' "
-	cQuery += CRLF + " 	    ON VRJ.VRJ_PEDIDO = VRK.VRK_PEDIDO  "
+	cQuery += CRLF + " 	    ON  VRJ.VRJ_FILIAL = SD2.D2_FILIAL "
+	cQuery += CRLF + " 	    AND VRJ.VRJ_PEDIDO = VRK.VRK_PEDIDO "
 	cQuery += CRLF + "      AND VRJ.D_E_L_E_T_ = ' '   "
 
 	cQuery += CRLF + " INNER JOIN " + RetSQLName("SFT") + " SFT "
-	//cQuery += CRLF + "		ON  SFT.FT_FILIAL  = '" + FWxFilial('SFT') + "' "
-	cQuery += CRLF + "		ON SFT.FT_TIPOMOV = 'S' "
+	cQuery += CRLF + "		ON SFT.FT_FILIAL   = SD2.D2_FILIAL "
+	cQuery += CRLF + "		AND SFT.FT_TIPOMOV = 'S' "
 	cQuery += CRLF + "		AND SFT.FT_SERIE   = SD2.D2_SERIE "
 	cQuery += CRLF + " 	    AND SFT.FT_NFISCAL = SD2.D2_DOC "
 	cQuery += CRLF + "		AND SFT.FT_CLIEFOR = SD2.D2_CLIENTE "
@@ -711,22 +714,23 @@ Static Function zTmpRadio3()
 	cQuery += CRLF + "		AND SFT.D_E_L_E_T_ = ' ' "
 
 	cQuery += CRLF + " INNER JOIN " + RetSQLName("SF3") + " SF3 "
-	//cQuery += CRLF + "		ON SF3.F3_FILIAL   = '" + FWxFilial('SF3') + "' "
-	cQuery += CRLF + "		ON SF3.F3_SERIE   = SFT.FT_SERIE "
+	cQuery += CRLF + "		ON SF3.F3_FILIAL   = SD2.D2_FILIAL  "
+	cQuery += CRLF + "		AND SF3.F3_SERIE   = SFT.FT_SERIE   "
 	cQuery += CRLF + "		AND SF3.F3_NFISCAL = SFT.FT_NFISCAL "
 	cQuery += CRLF + " 	    AND SF3.F3_CLIEFOR = SFT.FT_CLIEFOR "
-	cQuery += CRLF + "		AND SF3.F3_LOJA    = SFT.FT_LOJA "
+	cQuery += CRLF + "		AND SF3.F3_LOJA    = SFT.FT_LOJA    "
 	cQuery += CRLF + "		AND SF3.F3_IDENTFT = SFT.FT_IDENTF3 "
 	cQuery += CRLF + "		AND SF3.D_E_L_E_T_ = ' ' "
 
-	//cQuery += CRLF + " WHERE    SD2.D2_FILIAL  BETWEEN '" + MV_PAR01 + "' AND '" + MV_PAR02 + "' "
- 	cQuery += CRLF + " WHERE "    
-	cQuery += CRLF + " 	    SD2.D2_DOC         BETWEEN '" + MV_PAR03 + "' AND '" + MV_PAR04 + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_SERIE   BETWEEN '" + MV_PAR05 + "' AND '" + MV_PAR06 + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_CLIENTE BETWEEN '" + MV_PAR07 + "' AND '" + MV_PAR08 + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_EMISSAO BETWEEN '" + DToS(MV_PAR09) + "' AND '" + DToS(MV_PAR10) + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_COD     BETWEEN '" + MV_PAR11 + "' AND '" + MV_PAR12 + "' "
-	cQuery += CRLF + " 	    AND SD2.D_E_L_E_T_ = ' ' "
+
+ 	cQuery += CRLF + " WHERE " 
+    cQuery += CRLF + " AND SD2.D_E_L_E_T_ = ' ' "
+    cQuery += CRLF + fMkSQLBt("SD2.D2_FILIAL  " , MV_PAR98      , MV_PAR99      ) //"      SD2.D2_FILIAL      BETWEEN '" + MV_PAR98 + "' AND '" + MV_PAR99 + "' "   
+	cQuery += CRLF + fMkSQLBt("SD2.D2_DOC     " , MV_PAR03      , MV_PAR04      ) //" 	    AND SD2.D2_DOC     BETWEEN '" + MV_PAR03 + "' AND '" + MV_PAR04 + "' "
+	cQuery += CRLF + fMkSQLBt("SD2.D2_SERIE   " , MV_PAR05      , MV_PAR06      ) //" 	    AND SD2.D2_SERIE   BETWEEN '" + MV_PAR05 + "' AND '" + MV_PAR06 + "' "
+	cQuery += CRLF + fMkSQLBt("SD2.D2_CLIENTE " , MV_PAR05      , MV_PAR06      ) //" " 	    AND SD2.D2_CLIENTE BETWEEN '" + MV_PAR07 + "' AND '" + MV_PAR08 + "' "
+	cQuery += CRLF + fMkSQLBt("SD2.D2_EMISSAO " , MV_PAR05      , MV_PAR06      ) //" " 	    AND SD2.D2_EMISSAO BETWEEN '" + DToS(MV_PAR09) + "' AND '" + DToS(MV_PAR10) + "' "
+	cQuery += CRLF + fMkSQLBt("SD2.D2_COD     " , MV_PAR05      , MV_PAR06      ) //" " 	    AND SD2.D2_COD     BETWEEN '" + MV_PAR11 + "' AND '" + MV_PAR12 + "' "
 
 	If !Empty( MV_PAR13 )
 		cQuery += CRLF + " 	AND SD2.D2_TES = '" + MV_PAR13 + "' "
@@ -739,8 +743,8 @@ Static Function zTmpRadio3()
     If !Empty( __cSelNfs )
 		cQuery += " AND SD2.D2_DOC IN " + FormatIn(__cSelNfs, ";")   	+ CRLF
     Else
-    	cQuery += " 	AND SD2.D2_DOC     BETWEEN '" +       MV_PAR03   + "' AND '" +       MV_PAR04   + "' " 												
-	EndIf
+	    cQuery += fMkSQLBt("SD2.D2_DOC  " , MV_PAR98      , MV_PAR99) //cQuery += " 	AND SD2.D2_DOC     BETWEEN '" +       MV_PAR03   + "' AND '" +       MV_PAR04   + "' "
+    EndIf
 
 
 	If !Empty( MV_PAR17 )
