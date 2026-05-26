@@ -12,27 +12,23 @@ Descricao / Objetivo:   Schedule de integração de faturamento para RGLOG
 */
 User Function ZWSR013(cChave)
 
-Local aErrRg     := {}
-Local cQry       := '' 
-Local _cUsua     := Alltrim(Getmv("CMV_WSR016")) // Usuário
-Local _cSenha    := Alltrim(Getmv("CMV_WSR017")) // Senha encodada no Postman com o tipo Basic
-Local _cAlias 	 := GetNextAlias()   
-Local aResRg	 := { .F. } 
-Local FlagLoc    := .F.
-Local cDataEmis  := ""
-Local cDataBase  := ""
+Local aErrRg     	:= {}
+Local cQry       	:= '' 
+Local _cUsua     	:= Alltrim(Getmv("CMV_WSR016")) // Usuário
+Local _cSenha    	:= Alltrim(Getmv("CMV_WSR017")) // Senha encodada no Postman com o tipo Basic
+Local _cAlias 	 	:= GetNextAlias()   
+Local aResRg	 	:= { .F. } 
+Local FlagLoc    	:= .F.
+Local cDataEmis  	:= ""
+Local cDataBase  	:= ""
 Local __oJson
-Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
+Local _cFilFRocha	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
-Default cNota	 := ""
-Default cSerie	 := ""
-Default cForn	 := ""
-Default cLoja	 := ""
-Default cChave	 := ""
+Default cChave	 	:= ""
 
-Private _cEmpWis		:= ""
-Private _cDepWis		:= ""
-Private oJsRet    := JsonObject():New()
+Private _cEmpWis	:= ""
+Private _cDepWis	:= ""
+Private oJsRet		:= JsonObject():New()
 Private oJsConFat
 Private __cArqTxt   := "\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
 

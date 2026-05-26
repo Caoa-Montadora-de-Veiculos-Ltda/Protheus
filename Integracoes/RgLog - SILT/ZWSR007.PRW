@@ -3,7 +3,7 @@
 
 #define CRLF chr(13) + chr(10)
 
-Static _aMsgRet := {}				//carregar msg de errp
+Static _aMsgRet := {} //carregar msg de errp
 
 /*/{Protheus.doc} ZWSR007
 Interface de Pedido a Separar Envio
@@ -22,8 +22,8 @@ WS - Modulo
 R  - resT OU W WebServer
 011- Sequencial
 /*/
-
 User Function ZWSR007(_cAglutina, _cPicking, _lDataEnv, _cEmpresa, _cFilial, _aMens)
+
 Local _oSay			:= Nil
 Local _lRet			:= .T.	
 Local _lJob			:= IsBlind()
@@ -36,55 +36,66 @@ Default _lDataEnv	:= .F.
 Default _cEmpresa  	:= "02"
 Default _cFilial   	:= _cFilFRocha
 
+Private oJsRet		:= Nil
 
-	Private oJsRet		:= Nil
+Begin Sequence
 
-	Begin Sequence
+	//se Não For pro JOB	
+	If _lJob 
 
-		//se Não For pro JOB	
-		If _lJob 
+		//Tratar abertura da empresa conforme enviado no parametro
+		Conout("ZWSR007 - Iniciando JOB")
 
-			//Tratar abertura da empresa conforme enviado no parametro
-			Conout("ZWSR007 - Iniciando JOB")
+		If Type("cEmpAnt") <> "C" .or. cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilial
 
-			If Type("cEmpAnt") <> "C" .or. cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilial
-
-				Conout("ZWSR007 - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
-				RpcClearEnv() 
-				RPCSetType(3) 
-				RpcSetEnv(_cEmpresa,_cFilial,,,,GetEnvServer(),{ })
-
-			EndIf
-
-			_lRet := ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv , _oSay, _lJob)
-
-		Else
-
-			_nRegVS1	:= VS1->(Recno())
-			FwMsgRun(, {|_oSay| _lRet := ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv , _oSay)}, "Envio de separação", "Por favor aguarde...")
-			VS1->(DbGoto(_nRegVS1))
+			Conout("ZWSR007 - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
+			RpcClearEnv() 
+			RPCSetType(3) 
+			RpcSetEnv(_cEmpresa,_cFilial,,,,GetEnvServer(),{ })
 
 		EndIf
 
-		//uma forma de retornar msg caso seja chamado por uma outra funcionalidade DAC 13/07/2022
-		If Valtype(_aMens) == "A"
+		_lRet := ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv , _oSay, _lJob)
 
-			_aMens := _aMsgRet
+	Else
 
-		Endif
+		_nRegVS1 := VS1->(Recno())
+		FwMsgRun(, {|_oSay| _lRet := ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv , _oSay)}, "Envio de separação", "Por favor aguarde...")
+		VS1->(DbGoto(_nRegVS1))
 
-	End Sequence
+	EndIf
 
-	If _lJob
+	//uma forma de retornar msg caso seja chamado por uma outra funcionalidade DAC 13/07/2022
+	If Valtype(_aMens) == "A"
 
-		Conout("ZWSR007 - Finalizando JOB")
+		_aMens := _aMsgRet
 
-	endif
+	Endif
+
+End Sequence
+
+If _lJob
+
+	Conout("ZWSR007 - Finalizando JOB")
+
+endif
 
 Return _lRet
 
-//Processar aglutinação para envio de picking
+/*/{Protheus.doc} ZWSR007PRC
+   Processar aglutinação para envio de picking
+   @type  Static Function
+   @author A.Carlos
+   @since 07/12/2021
+   @version version
+   @param param_name, param_type, param_descr
+   @return return_var, return_type, return_description
+   @example
+   (examples)
+   @see (links_or_references)
+/*/
 Static Function ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv, _oSay, _lJob)
+
 Local _cAlias 		:= GetNextAlias()
 Local _cUsuario		:= SuperGetMV( "CMV_WSR009"  ,,"caoa.totvs" )  //Alltrim(Getmv("CMV_WSR009"))  
 Local _cSenha	 	:= SuperGetMV( "CMV_WSR010"  ,,"CAgka2694X" )	//Alltrim(Getmv("CMV_WSR010"))  
@@ -107,6 +118,7 @@ Default _cPicking	:= ""
 Default _lDataEnv	:= .F.  //indicar se valida data de envio 
 
 Begin Sequence
+
 	If _lJob
 
 		Conout("ZWSR007 - Iniciando processamento envio "+DtoC(Date())+" as "+Time())
@@ -398,7 +410,18 @@ EndIf
 
 Return _lRet
 
-//Carregar o itens do envio
+/*/{Protheus.doc} ZWSR007ITE
+   Carregar o itens do envio
+   @type  Static Function
+   @author A.Carlos
+   @since 07/12/2021
+   @version version
+   @param param_name, param_type, param_descr
+   @return return_var, return_type, return_description
+   @example
+   (examples)
+   @see (links_or_references)
+/*/
 Static Function ZWSR007ITE( _oJson, _cPicking, _lRet, _aMsgRet)
 
 Local _aItens 		:= {}
@@ -504,7 +527,18 @@ Endif
 
 Return _aItens
 
-//Atualizar os Orçamentos com os numero do picking
+/*/{Protheus.doc} ZWSR007AOP
+   Atualizar os Orçamentos com os numero do picking
+   @type  Static Function
+   @author A.Carlos
+   @since 07/12/2021
+   @version version
+   @param param_name, param_type, param_descr
+   @return return_var, return_type, return_description
+   @example
+   (examples)
+   @see (links_or_references)
+/*/
 Static Function ZWSR007AOP(_aNumOrc, _cPicking, _lProcessado, _cObsMenNF, _oJson)
 
 Local _lRet	:= .T.
@@ -600,10 +634,19 @@ End Sequence
 
 Return _lRet
 
-// Envio do Picking para carregamento
-//******************************************
+/*/{Protheus.doc} ZWSRENVPOS
+   Envio do Picking para carregamento
+   @type  Static Function
+   @author A.Carlos
+   @since 07/12/2021
+   @version version
+   @param param_name, param_type, param_descr
+   @return return_var, return_type, return_description
+   @example
+   (examples)
+   @see (links_or_references)
+/*/
 Static Function ZWSRENVPOS( _oJson, _oSay, _lJob) //zPostRg(_oJson)  
-//******************************************
 
 local cUrl 		   	:= Alltrim(Getmv("CMV_WSR001"))  //"wmshomolog.rglog.com.br/"
 Local cPathUrl    	:= Alltrim(Getmv("CMV_WSR002"))  //pedido_saida
@@ -697,7 +740,18 @@ SetRestFault(_aMsgRet[1,1],_aMsgRet[1,2])
 
 Return _lRet
 
-//Reprocessar envio Separação para Orçamentos que Não gerarÃ£o picking - DAC 29/12/2021
+/*/{Protheus.doc} ZWSR007R
+   Reprocessar envio Separação para Orçamentos que Não gerarÃ£o picking - DAC 29/12/2021
+   @type  Static Function
+   @author A.Carlos
+   @since 07/12/2021
+   @version version
+   @param param_name, param_type, param_descr
+   @return return_var, return_type, return_description
+   @example
+   (examples)
+   @see (links_or_references)
+/*/
 User Function ZWSR007R()
 
 Local _cAliasPesq	:= GetNextAlias()   
@@ -841,7 +895,18 @@ Endif
 
 Return Nil
 
-//Reprocessar Orçamentos que Não gerarÃ£o picking
+/*/{Protheus.doc} ZWSR007REP
+   Reprocessar Orçamentos que Não gerarÃ£o picking
+   @type  Static Function
+   @author A.Carlos
+   @since 07/12/2021
+   @version version
+   @param param_name, param_type, param_descr
+   @return return_var, return_type, return_description
+   @example
+   (examples)
+   @see (links_or_references)
+/*/
 Static Function ZWSR007REP(_cAliasPesq, _lTodos, _lDataEnv)
 
 Local _lRet 	:= .T.
@@ -961,7 +1026,18 @@ EndIf
 
 Return _lRet
 
-//Busca o tipo de pedido de acordo com o De/Para RgLog
+/*/{Protheus.doc} zBuscaTp
+   Busca o tipo de pedido de acordo com o De/Para RgLog
+   @type  Static Function
+   @author A.Carlos
+   @since 07/12/2021
+   @version version
+   @param param_name, param_type, param_descr
+   @return return_var, return_type, return_description
+   @example
+   (examples)
+   @see (links_or_references)
+/*/
 Static Function zBuscaTp(_cTpPedido)
 
 Local _cRet		:= "C"
@@ -1354,7 +1430,18 @@ Return(_cRet)
 }
 */
 
-//Gravar Json no picking
+/*/{Protheus.doc} ZWSR007GRJ
+   Gravar Json no picking
+   @type  Static Function
+   @author A.Carlos
+   @since 07/12/2021
+   @version version
+   @param param_name, param_type, param_descr
+   @return return_var, return_type, return_description
+   @example
+   (examples)
+   @see (links_or_references)
+/*/
 Static Function ZWSR007GRJ(_cPicking, _oJson, _lProcessado, _cObs)
 
 Local _cAliasPesq	:= GetNextAlias()   

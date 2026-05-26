@@ -50,7 +50,6 @@ Local _cDocOri      := ""
 Local _cDeposito	:= ""
 Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
-//Local _lError
 Local _nError
 Local _cStatus
 Local cEst			:= ""
@@ -91,8 +90,7 @@ cQry += " 	,F1_TIPO "												+ CRLF
 cQry += " 	,F1_EST  "												+ CRLF
 cQry += " 	,F1.R_E_C_N_O_   NREGSF1 "								+ CRLF 
 cQry += " 	,D1_LOCAL " 											+ CRLF
-//If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
-   	If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
+If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 	cQry += " 	,CASE "												+ CRLF	
 	cQry += " 		WHEN TRIM(SBM.BM_CODMAR) = 'CHE' "				+ CRLF	
 	cQry += " 		THEN 'PREP' "									+ CRLF
@@ -231,8 +229,7 @@ If (_cAlias)->(!EOF())
 
 			_cEmpWis := ""
 
-			//If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
-   				If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
+			If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 					If AllTrim((_cAlias)->BM_CODMAR) =="CHE"
 						_cEmpWis := "1002"
 					ElseIf AllTrim((_cAlias)->BM_CODMAR) =="SBR"
@@ -242,7 +239,7 @@ If (_cAlias)->(!EOF())
 					ElseIf AllTrim((_cAlias)->BM_CODMAR) =="CHA"
 						_cEmpWis := "1008"
 					EndIf
-				EndIf
+			EndIf
 
 			_nItem		:= 1
 

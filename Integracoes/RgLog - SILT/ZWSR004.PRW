@@ -19,7 +19,7 @@
     (examples)
     @see (links_or_references)
 /*/
-User Function ZWSR004( cCodProd /*,_lVisual*/ )
+User Function ZWSR004( cCodProd )
 
 Local cQrySB1       := ""
 Local _cAlsSB1 	    := GetNextAlias()   
@@ -35,7 +35,6 @@ Private oJsProd     := JsonObject():New()
 Private cObservacao := ""
 
 Default cCodProd    := ""
-//Default _lVisual    := .F.
 
 Conout( "WSR004 - Integraçao de envio de produto para RGLOG - Inicio " + DtoC(date()) + " " + Time() )
 
@@ -84,7 +83,6 @@ While ((_cAlsSB1)->( !Eof() ))
     _cEmpWis := ""
 	_cDepWis := ""
 
-    //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
     If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 
         If AllTrim((_cAlsSB1)->BM_CODMAR) == "CHE"
@@ -112,70 +110,70 @@ While ((_cAlsSB1)->( !Eof() ))
     EndIf
 
     oJsProd:=JsonObject():New()
-    oJsProd["cd_empresa"]           := _cEmpWis
-	oJsProd["cd_produto"]           := Alltrim((_cAlsSB1)->B1_COD)
-	oJsProd["sg_produto"]           := Alltrim((_cAlsSB1)->B1_COD)
-	oJsProd["ds_produto"]           := Upper(FwNoAccent(ALLTRIM(U_ZGENESPC( (_cAlsSB1)->B1_DESC ))))
-	oJsProd["ds_reduzida"]          := Alltrim((_cAlsSB1)->B1_COD)
-	oJsProd["cd_unidade_medida"]    := (_cAlsSB1)->B1_UM	
-	oJsProd["cd_familia_produto"]   := "H-09"             //(_cAlsSB1)->B1_FAMILIA Fixo pelo exemplo da RgLog
-	oJsProd["cd_rotatividade"]      := ""                 //A definir
-	oJsProd["cd_classe"]            := "NC"               //Fixo pelo exemplo da RgLog
-    oJsProd["ps_liquido"]           := "0"
-    oJsProd["ps_bruto"]             := "0"
-    oJsProd["cd_unid_emb"]          := "CX"               //Fixo pelo exemplo da RgLog
-    oJsProd["qt_unid_emb"]          := "1"                //Fixo pelo exemplo da RgLog
-    oJsProd["cd_ean_basico"]        := "123456"           //Fixo pelo exemplo da RgLog
-    oJsProd["tp_produto"]           := "P"                //Fixo pelo exemplo da RgLog
-    oJsProd["id_pesagem"]           := ""                 //Fixo pelo exemplo da RgLog
-    oJsProd["ft_conversao"]         := "0"                //Fixo pelo exemplo da RgLog
-    oJsProd["vl_cubagem"]           := "0"                //Fixo pelo exemplo da RgLog
-    oJsProd["pr_venta"]             := "0"                //Fixo pelo exemplo da RgLog
-    oJsProd["pr_costo"]             := "0"                //Fixo pelo exemplo da RgLog
-    oJsProd["cd_situacao"]          := IiF( (_cAlsSB1)->B1_MSBLQL == "1", "16" , "15" )
-    oJsProd["dt_situacao"]          := "" 
-    oJsProd["qt_dias_validade"]     := "" 
-    oJsProd["qt_dias_duracao"]      := "" 
-    oJsProd["id_arred_validade"]    := "" 
-    oJsProd["tp_peso"]              := "" 
-    oJsProd["dif_peso"]             := "" 
-    oJsProd["vl_altura"]            := "0"                 //Fixo pelo exemplo da RgLog
-    oJsProd["vl_largura"]           := "0"                 //Fixo pelo exemplo da RgLog
-    oJsProd["vl_profundidade"]      := "0"                 //Fixo pelo exemplo da RgLog
-    oJsProd["dt_addrow"]            := "" 
-    oJsProd["nu_interface"]         := "" 
-    oJsProd["tp_armazenagem"]       := "" 
-    oJsProd["cd_produto_master"]    := ALLTRIM((_cAlsSB1)->B1_COD)
-   	oJsProd["qt_palete"]            := "" 
-    oJsProd["qt_pecas"]             := "" 
-    oJsProd["tp_palete"]            := "" 
-    oJsProd["id_linha"]             := "" 
-    oJsProd["dt_procesado"]         := "" 
-    oJsProd["qt_min_dias_validade"] := "" 
-    oJsProd["id_validade"]          := "" 
-    oJsProd["id_numero_serie"]      := ""                               
-    oJsProd["cd_registro"]          := AllTrim((_cAlsSB1)->B1_XNUMINM)  // Codigo do INMETRO 
-    oJsProd["cd_fornecedor"]        := "" 
-    oJsProd["cd_departamento"]      := "" 
-    oJsProd["cd_grupo"]             := "20"                 //Fixo pelo exemplo da RgLog
-	oJsProd["cd_linha"]             := "1"                  //Fixo pelo exemplo da RgLog
-    oJsProd["cd_grupo_4"]           := "" 
-    oJsProd["cd_grupo_5"]           := "" 
-    oJsProd["cd_deposito"]          := _cDepWis
-    oJsProd["ds_cor_produto"]       := "" 
-    oJsProd["cd_composicao"]        := "" 
-    oJsProd["ds_departamento"]      := "PECAS"              //Fixo pelo exemplo da RgLog
-    oJsProd["ds_grupo"]             := "LAPTOP"             //Definir De x Para
-    oJsProd["ds_linha"]             := "GAMER"              //Definir De x Para
-    oJsProd["ds_composicao"]        := "" 
-    oJsProd["cd_produto_antigo"]    := ""         
-    oJsProd["cd_produto_capta"]     := ""  
-    oJsProd["id_procesado"]         := "N"                  //Fixo pelo exemplo da RgLog
-    oJsProd["qt_lastro"]            := ""    
-    oJsProd["cd_cgc_fornecedor"]    := ""    
-    oJsProd["qt_altura_palete"]     := ""    
-    oJsProd["id_controle_sequencia"]:= ""               
-    oJsProd["ds_complemento"]       := "" 
+    oJsProd["cd_empresa"            ] := _cEmpWis
+	oJsProd["cd_produto"            ] := Alltrim((_cAlsSB1)->B1_COD)
+	oJsProd["sg_produto"            ] := Alltrim((_cAlsSB1)->B1_COD)
+	oJsProd["ds_produto"            ] := Upper(FwNoAccent(ALLTRIM(U_ZGENESPC( (_cAlsSB1)->B1_DESC ))))
+	oJsProd["ds_reduzida"           ] := Alltrim((_cAlsSB1)->B1_COD)
+	oJsProd["cd_unidade_medida"     ] := (_cAlsSB1)->B1_UM	
+	oJsProd["cd_familia_produto"    ] := "H-09"             //(_cAlsSB1)->B1_FAMILIA Fixo pelo exemplo da RgLog
+	oJsProd["cd_rotatividade"       ] := ""                 //A definir
+	oJsProd["cd_classe"             ] := "NC"               //Fixo pelo exemplo da RgLog
+    oJsProd["ps_liquido"            ] := "0"
+    oJsProd["ps_bruto"              ] := "0"
+    oJsProd["cd_unid_emb"           ] := "CX"               //Fixo pelo exemplo da RgLog
+    oJsProd["qt_unid_emb"           ] := "1"                //Fixo pelo exemplo da RgLog
+    oJsProd["cd_ean_basico"         ] := "123456"           //Fixo pelo exemplo da RgLog
+    oJsProd["tp_produto"            ] := "P"                //Fixo pelo exemplo da RgLog
+    oJsProd["id_pesagem"            ] := ""                 //Fixo pelo exemplo da RgLog
+    oJsProd["ft_conversao"          ] := "0"                //Fixo pelo exemplo da RgLog
+    oJsProd["vl_cubagem"            ] := "0"                //Fixo pelo exemplo da RgLog
+    oJsProd["pr_venta"              ] := "0"                //Fixo pelo exemplo da RgLog
+    oJsProd["pr_costo"              ] := "0"                //Fixo pelo exemplo da RgLog
+    oJsProd["cd_situacao"           ] := IiF( (_cAlsSB1)->B1_MSBLQL == "1", "16" , "15" )
+    oJsProd["dt_situacao"           ] := "" 
+    oJsProd["qt_dias_validade"      ] := "" 
+    oJsProd["qt_dias_duracao"       ] := "" 
+    oJsProd["id_arred_validade"     ] := "" 
+    oJsProd["tp_peso"               ] := "" 
+    oJsProd["dif_peso"              ] := "" 
+    oJsProd["vl_altura"             ] := "0"                 //Fixo pelo exemplo da RgLog
+    oJsProd["vl_largura"            ] := "0"                 //Fixo pelo exemplo da RgLog
+    oJsProd["vl_profundidade"       ] := "0"                 //Fixo pelo exemplo da RgLog
+    oJsProd["dt_addrow"             ] := "" 
+    oJsProd["nu_interface"          ] := "" 
+    oJsProd["tp_armazenagem"        ] := "" 
+    oJsProd["cd_produto_master"     ] := AllTrim((_cAlsSB1)->B1_COD)
+   	oJsProd["qt_palete"             ] := "" 
+    oJsProd["qt_pecas"              ] := "" 
+    oJsProd["tp_palete"             ] := "" 
+    oJsProd["id_linha"              ] := "" 
+    oJsProd["dt_procesado"          ] := "" 
+    oJsProd["qt_min_dias_validade"  ] := "" 
+    oJsProd["id_validade"           ] := "" 
+    oJsProd["id_numero_serie"       ] := ""                               
+    oJsProd["cd_registro"           ] := AllTrim((_cAlsSB1)->B1_XNUMINM)  // Codigo do INMETRO 
+    oJsProd["cd_fornecedor"         ] := "" 
+    oJsProd["cd_departamento"       ] := "" 
+    oJsProd["cd_grupo"              ] := "20"                 //Fixo pelo exemplo da RgLog
+	oJsProd["cd_linha"              ] := "1"                  //Fixo pelo exemplo da RgLog
+    oJsProd["cd_grupo_4"            ] := "" 
+    oJsProd["cd_grupo_5"            ] := "" 
+    oJsProd["cd_deposito"           ] := _cDepWis
+    oJsProd["ds_cor_produto"        ] := "" 
+    oJsProd["cd_composicao"         ] := "" 
+    oJsProd["ds_departamento"       ] := "PECAS"              //Fixo pelo exemplo da RgLog
+    oJsProd["ds_grupo"              ] := "LAPTOP"             //Definir De x Para
+    oJsProd["ds_linha"              ] := "GAMER"              //Definir De x Para
+    oJsProd["ds_composicao"         ] := "" 
+    oJsProd["cd_produto_antigo"     ] := ""         
+    oJsProd["cd_produto_capta"      ] := ""  
+    oJsProd["id_procesado"          ] := "N"                  //Fixo pelo exemplo da RgLog
+    oJsProd["qt_lastro"             ] := ""    
+    oJsProd["cd_cgc_fornecedor"     ] := ""    
+    oJsProd["qt_altura_palete"      ] := ""    
+    oJsProd["id_controle_sequencia" ] := ""               
+    oJsProd["ds_complemento"        ] := "" 
 
     If _lJob
 
@@ -258,7 +256,6 @@ Return aResRg[1]
 Static Function zPostRg(oJsProd)
 
 Local cUrl          := /*TESTE DE CARGA GAP331*/ "wms.rglog.com.br/produto" //Alltrim(Getmv("CMV_WSR007")) //"wmshomolog.rglog.com.br/produto" //
-//Local cPathUrl  := Alltrim(Getmv("CMV_WMS023")) //Fora de uso, está tudo na URL
 Local oJsRet        := JsonObject():New()
 Local oJsonEnv      := JsonObject():New()  
 Local aHeader       := {"Content-Type: application/json; charset=utf-8"}  //"Content-Type: application/json"
@@ -267,7 +264,7 @@ Local cHeaderGet    := ""
 Local nCont         := 0
 
 oJsonEnv["usuario"] := Alltrim(Getmv("CMV_WSR009")) // Usuário
-oJsonEnv["senha"]   := /*TESTE DE CARGA GAP331*/ "CAgka2694X*" //Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
+oJsonEnv["senha"  ] := /*TESTE DE CARGA GAP331*/ "CAgka2694X*" //Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
 oJsonEnv["produto"] := oJsProd
 
 While Valtype(cRes) == "U" 
@@ -352,16 +349,16 @@ Local cData         := DtoS(Date())
 Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
 cHtml := "<h2>"                                                                       
-cHtml += "  Olá " + cMailCopia + "                                                          <br/>" 
-cHtml += "  Houve uma falha no envio do cadastro de Produto na integração com a RG Log.     <br/>" 
-cHtml += "  Data da execução: " + cData  + " " + time() + "                                 <br/>" 
-cHtml += "  Por favor, informe ao setor de T.I.                                             <br/>" 
+cHtml += "  Olá " + cMailCopia + "                                                              <br/>" 
+cHtml += "  Houve uma falha no envio do cadastro de Produto na integração com a RG Log.         <br/>" 
+cHtml += "  Data da execução: " + cData  + " " + time() + "                                     <br/>" 
+cHtml += "  Por favor, informe ao setor de T.I.                                                 <br/>" 
 cHtml += "<br/>"
-cHtml += "  Detalhe do erro:                                                                <br/>" 
+cHtml += "  Detalhe do erro:                                                                    <br/>" 
 cHtml += "</h2>"                                                                                                                                   
-cHtml += "" + cMsgErr + "                                                                   <br/>" 
+cHtml += "" + cMsgErr + "                                                                       <br/>" 
 cHtml += "<h2> Arquivo Enviado: </h2> " 
-cHtml += "" + oJsProd:tojson() + "                                                          <br/>" 
+cHtml += "" + oJsProd:tojson() + "                                                              <br/>" 
 cHtml += "<h5> Este e-mail foi gerado pela rotina " + cRotina + " no Ambiente " + cAmbiente + " </h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
 Begin Sequence

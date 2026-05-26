@@ -28,6 +28,7 @@ Local FlagLoc        := .F.
 Local aResRg         := { .F. } 
 Local _cFilFRocha    := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 Local _lJob          := IsBlind()
+Local cFilMensFr     := ""
 
 Private oJsEnt       := JsonObject():New()
 Private oJsonEnv     := JsonObject():New()
@@ -38,7 +39,6 @@ Default cLoja        := ""
 
 Conout("ZWSR006 - Integraçao de envio de entidades para RGLOG - Inicio " + DtoC(date()) + " " + Time() )
 
-//If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
 If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 
    AADD(_aEmpWis, "1002" )
@@ -90,53 +90,50 @@ If (cAlsQry)->(!EOF())
 
    While (cAlsQry)->( !Eof() )
 
+      cFilMensFr   := ""
+
       For _nX := 1 to Len(_aEmpWis)
 
          oJsEnt := JsonObject():New()
-         oJsEnt['cd_empresa']          := _aEmpWis[_nX]
-         oJsEnt['cd_cliente']          := Alltrim( (cAlsQry)->cCod) + Alltrim( (cAlsQry)->cLoja)  // "92"       //Fixo pelo exemplo RgLog
-         oJsEnt['ds_cliente']          := Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (cAlsQry)->cNome ) ) ) ) //FwNoAccent(Upper(Alltrim( (cAlsQry)->cNome))) //
-         oJsEnt['id_filial_cliente']   := "S"       //(cAlsQry)->cLoja   Fixo pelo exemplo RgLog
-         oJsEnt['cd_rota']             := "2"       //Fixo pelo exemplo RgLog
-         oJsEnt['ds_trato']            := ""
-         oJsEnt['ds_nombre']           := ""
-         oJsEnt['ds_apellido']         := Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (cAlsQry)->cFantas ) ) ) ) //FwNoAccent(Upper(Alltrim((cAlsQry)->cFantas)))
-         oJsEnt['ds_rubro']            := ""
-         oJsEnt['cd_cargo']            := ""
-         oJsEnt['ds_cargo']            := ""
-         oJsEnt['ds_direccion']        := ""
-         oJsEnt['cd_postal']           := ""       //Fixo pelo exemplo RgLog
-         oJsEnt['ds_bairro']           := Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (cAlsQry)->cBai ) ) ) ) //FwNoAccent(Upper(Alltrim((cAlsQry)->cBai)))
-         oJsEnt['ds_localidad']        := Alltrim((cAlsQry)->cEst)
-         oJsEnt['ds_ddd']              := "11"             //tem que existir
-         oJsEnt['ds_telefono']         := "35097700"       //tem que existir
-         oJsEnt['ds_fax']              := ""
-         oJsEnt['cd_cgc_cliente']      := Alltrim((cAlsQry)->cCGC) // tirar espacos em branco para PF
-         oJsEnt['nu_inscricao']        := Alltrim((cAlsQry)->cInsc)
-         oJsEnt['cd_situacao']         := IiF( (cAlsQry)->MSBLQL == "1", "16" , "15" )
-         oJsEnt['dt_situacao']         := ""
-         oJsEnt['cd_uf']               := (cAlsQry)->cEst
-         oJsEnt['cd_municipio']        := AllTrim(U_zGENIBGEUF(AllTrim((cAlsQry)->cEst))+(cAlsQry)->cCodMun)       //08 CARACTERES buscar tabela de municipios IBGE   35001 SP
-         oJsEnt['nu_prior_carga']      := ""
-         oJsEnt['dt_addrow']           := ""               //dToC(date()) + Time()
-         oJsEnt['nu_interface']        := ""
-         oJsEnt['dt_procesado']        := ""               //dToC(date()) + Time()
-         oJsEnt['cd_registro']         := ""
-         oJsEnt['id_procesado']        := ""
+         oJsEnt['cd_empresa'        ] := _aEmpWis[_nX]
+         oJsEnt['cd_cliente'        ] := Alltrim( (cAlsQry)->cCod) + Alltrim( (cAlsQry)->cLoja)  // "92"       //Fixo pelo exemplo RgLog
+         oJsEnt['ds_cliente'        ] := Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (cAlsQry)->cNome ) ) ) ) //FwNoAccent(Upper(Alltrim( (cAlsQry)->cNome))) //
+         oJsEnt['id_filial_cliente' ] := "S" //(cAlsQry)->cLoja   Fixo pelo exemplo RgLog
+         oJsEnt['cd_rota'           ] := "2" //Fixo pelo exemplo RgLog
+         oJsEnt['ds_trato'          ] := ""
+         oJsEnt['ds_nombre'         ] := ""
+         oJsEnt['ds_apellido'       ] := Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (cAlsQry)->cFantas ) ) ) ) //FwNoAccent(Upper(Alltrim((cAlsQry)->cFantas)))
+         oJsEnt['ds_rubro'          ] := ""
+         oJsEnt['cd_cargo'          ] := ""
+         oJsEnt['ds_cargo'          ] := ""
+         oJsEnt['ds_direccion'      ] := ""
+         oJsEnt['cd_postal'         ] := "" //Fixo pelo exemplo RgLog
+         oJsEnt['ds_bairro'         ] := Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (cAlsQry)->cBai ) ) ) ) //FwNoAccent(Upper(Alltrim((cAlsQry)->cBai)))
+         oJsEnt['ds_localidad'      ] := Alltrim((cAlsQry)->cEst)
+         oJsEnt['ds_ddd'            ] := "11" //tem que existir
+         oJsEnt['ds_telefono'       ] := "35097700" //tem que existir
+         oJsEnt['ds_fax'            ] := ""
+         oJsEnt['cd_cgc_cliente'    ] := Alltrim((cAlsQry)->cCGC) // tirar espacos em branco para PF
+         oJsEnt['nu_inscricao'      ] := Alltrim((cAlsQry)->cInsc)
+         oJsEnt['cd_situacao'       ] := IiF( (cAlsQry)->MSBLQL == "1", "16" , "15" )
+         oJsEnt['dt_situacao'       ] := ""
+         oJsEnt['cd_uf'             ] := (cAlsQry)->cEst
+         oJsEnt['cd_municipio'      ] := AllTrim(U_zGENIBGEUF(AllTrim((cAlsQry)->cEst))+(cAlsQry)->cCodMun)       //08 CARACTERES buscar tabela de municipios IBGE   35001 SP
+         oJsEnt['nu_prior_carga'    ] := ""
+         oJsEnt['dt_addrow'         ] := "" //dToC(date()) + Time()
+         oJsEnt['nu_interface'      ] := ""
+         oJsEnt['dt_procesado'      ] := "" //dToC(date()) + Time()
+         oJsEnt['cd_registro'       ] := ""
+         oJsEnt['id_procesado'      ] := ""
             
-         //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
          If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
 
-	         oJsEnt['cd_deposito'         ] := IiF( _aEmpWis[_nX] == "1002" ,"PREP" ,"RGLOG" )
-            /*
-            ElseIf ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+	         oJsEnt['cd_deposito'    ] := IiF( _aEmpWis[_nX] == "1002" ,"PREP" ,"RGLOG" )
 
-               oJsEnt['cd_deposito'         ] := "RGLOG"
-            */
          EndIf
 
-         oJsEnt['cd_cliente_erp'] 	:= Alltrim((cAlsQry)->cCGC) // tirar espacos em branco para PF // Alterado: ZWSR007 busca CNPJ nesta TAG -> Alltrim((cAlsQry)->cCod)+Alltrim((cAlsQry)->cLoja)
-         oJsEnt['nm_municipio'] 	  	:= Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (cAlsQry)->cMun ) ) ) ) //FwNoAccent(Upper(Alltrim((cAlsQry)->cMun)))
+         oJsEnt['cd_cliente_erp'    ] := Alltrim((cAlsQry)->cCGC) // Alterado: ZWSR007 busca CNPJ nesta TAG -> Alltrim((cAlsQry)->cCod)+Alltrim((cAlsQry)->cLoja)
+         oJsEnt['nm_municipio'      ] := Upper( FwNoAccent( ALLTRIM( U_ZGENESPC( (cAlsQry)->cMun ) ) ) ) //FwNoAccent(Upper(Alltrim((cAlsQry)->cMun)))
         
          If _lJob
 
@@ -148,7 +145,7 @@ If (cAlsQry)->(!EOF())
 
          EndIf
 
-         FlagLoc := .F.  //--Reinicializa variavel
+         FlagLoc := .F. //--Reinicializa variavel
         
          If aResRg[1]
 
@@ -160,7 +157,7 @@ If (cAlsQry)->(!EOF())
 
                If FlagLoc
 
-                  SA1->A1_XINTEG := "X"   //-- X = Integrado RgLog
+                  SA1->A1_XINTEG := "X" //-- X = Integrado RgLog
                   SA1->( MsUnLock() )
 
                ELSE
@@ -179,11 +176,7 @@ If (cAlsQry)->(!EOF())
 
          Else
 
-            If !_lJob
-            
-               ApMsgInfo(aResRg[2]) // Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar
-		      
-            EndIf
+            cFilMensFr   += aResRg[2] + " Fil:" + _aEmpWis[_nX] + " Cli:" + (cAlsQry)->cCod + " " + (cAlsQry)->cLoja + CRLF
             
             cObservacao := Alltrim((cAlsQry)->cCGC) + "-" + _aEmpWis[_nX]
             NotificaFalha(aResRg[2])   // Envio de carga para RGLOG - Caso for enviar uma carga de produtos pelo configurador, comentar mensagens para executar sem parar   
@@ -192,6 +185,20 @@ If (cAlsQry)->(!EOF())
 
       Next _nX
 
+      If !Empty(cFilMensFr)
+
+         If _lJob
+
+            Conout("ZWSR006 - Erro de Integracao RGLog " + cFilMensFr + " " + DtoC(date())+" "+Time())
+               
+         Else
+                  
+            FWAlertWarning(cFilMensFr, "Erro de Integracao RGLog")
+               
+         Endif
+
+      Endif
+      
     	(cAlsQry)->(DbSkip())
 
 	EndDo
@@ -231,9 +238,9 @@ cUrl      := cUrl+cPathUrC
 cEntidade := "cliente"
 
 oJsonEnv:=JsonObject():New()
-oJsonEnv["usuario"] := cUsua    // Usuário
-oJsonEnv["senha"]   := cSenha   // Senha encodada no Postman com o tipo Basic
-oJsonEnv[cEntidade] := oJsEnt
+oJsonEnv["usuario"   ] := cUsua    // Usuário
+oJsonEnv["senha"     ] := cSenha   // Senha encodada no Postman com o tipo Basic
+oJsonEnv[cEntidade   ] := oJsEnt
 
 While Valtype(cRes) == "U"
 
