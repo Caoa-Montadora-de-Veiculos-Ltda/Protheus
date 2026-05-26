@@ -40,6 +40,7 @@ Private _aStruLog   := {}
     AADD(_aCelulas,{'NF'              ,"A",04,'C',30,0})
     AADD(_aCelulas,{'SER_NF'          ,"A",04,'C',23,0})    
     AADD(_aCelulas,{'TIPO_NF'         ,"A",04,'C',10,0})
+    AADD(_aCelulas,{'ESPECIE'         ,"A",04,'C',10,0})
     AADD(_aCelulas,{'COD_FORN'        ,"A",04,'C',03,0})
     AADD(_aCelulas,{'LOJA_FORN'       ,"A",04,'C',10,0})
     AADD(_aCelulas,{'DATA_EMISSAO'    ,"A",04,'C',03,0})
@@ -57,6 +58,7 @@ Private _aStruLog   := {}
     AADD(_aStruLog,{"NF"               ,"C",060,0})
     AADD(_aStruLog,{"SER_NF"           ,"C",030,0})
     AADD(_aStruLog,{"TIPO_NF"          ,"C",020,0})
+    AADD(_aStruLog,{"ESPECIE"          ,"C",020,0})
     AADD(_aStruLog,{"COD_FORN"         ,"C",020,0})
     AADD(_aStruLog,{"LOJA_FORN"        ,"C",020,0})
     AADD(_aStruLog,{"DATA_EMISSAO"     ,"C",020,0})
@@ -96,6 +98,7 @@ Private _aStruLog   := {}
 _cQuery := "SELECT DS_DOC AS NF,"           + CRLF
 _cQuery += "       DS_SERIE AS SER_NF,"     + CRLF
 _cQuery += "       DS_TIPO AS TIPO_NF,"     + CRLF
+_cQuery += "       F1_ESPECIE AS ESPECIE,"  + CRLF
 _cQuery += "       DS_FORNEC AS COD_FORN,"  + CRLF
 _cQuery += "       DS_LOJA AS LOJA_FORN,"   + CRLF
 _cQuery += "       TO_CHAR(TO_DATE(SDS.DS_EMISSA, 'YYYYMMDD'), 'DD/MM/YYYY') AS DATA_EMISSAO," + CRLF
@@ -204,6 +207,7 @@ Static Function ReportDef()
     AADD(_aCelulas,{'NF'                ,"A",04,'C',30,0})
     AADD(_aCelulas,{'SER_NF'            ,"A",04,'C',23,0})    
     AADD(_aCelulas,{'TIPO_NF'           ,"A",04,'C',10,0})
+    AADD(_aCelulas,{'ESPECIE'           ,"A",04,'C',10,0})
     AADD(_aCelulas,{'COD_FORN'          ,"A",04,'C',03,0})
     AADD(_aCelulas,{'LOJA_FORN'         ,"A",04,'C',10,0})
     AADD(_aCelulas,{'DATA_EMISSAO'      ,"D",10,'C',10,0})
@@ -221,6 +225,7 @@ Static Function ReportDef()
     TRCell():New(oSection1,"NF"              ,"_cAlias","NF"              ,PesqPict("SDS","DS_DOC")     ,TamSX3("DS_DOC")[1]    ,/*lPixel*/ ,{|| (_cAlias)->NF })
     TRCell():New(oSection1,"SER_NF"          ,"_cAlias","SER_NF"          ,PesqPict("SDS","DS_SERIE")   ,TamSX3("DS_SERIE")[1]  ,/*lPixel*/ ,{|| (_cAlias)->SER_NF })
     TRCell():New(oSection1,"TIPO_NF"         ,"_cAlias","TIPO_NF"         ,PesqPict("SDS","DS_TIPO")    ,TamSX3("DS_TIPO")[1]   ,/*lPixel*/ ,{|| (_cAlias)->TIPO_NF })
+    TRCell():New(oSection1,"TIPO_NF"         ,"_cAlias","ESPECIE"         ,PesqPict("SF1","F1_ESPECIE") ,TamSX3("F1_ESPECIE")[1],/*lPixel*/ ,{|| (_cAlias)->ESPECIE })
     TRCell():New(oSection1,"COD_FORN"        ,"_cAlias","COD_FORN"        ,PesqPict("SDS","DS_FORNEC")  ,TamSX3("DS_FORNEC")[1] ,/*lPixel*/ ,{|| (_cAlias)->COD_FORN })
     TRCell():New(oSection1,"LOJA_FORN"       ,"_cAlias","LOJA_FORN"       ,PesqPict("SDS","DS_LOJA")    ,TamSX3("DS_LOJA")[1]   ,/*lPixel*/ ,{|| (_cAlias)->LOJA_FORN })
     TRCell():New(oSection1,"DATA_EMISSAO"    ,"_cAlias","DATA_EMISSAO"    ,PesqPict("SDS","DS_EMISSA")  ,TamSX3("DS_EMISSA")[1] ,/*lPixel*/ ,{|| (_cAlias)->DATA_EMISSAO })
@@ -239,6 +244,7 @@ Static Function ReportDef()
     oSection1:Cell("NF")           :SetHeaderAlign("RIGHT")
     oSection1:Cell("SER_NF")       :SetHeaderAlign("RIGHT")
     oSection1:Cell("TIPO_NF")      :SetHeaderAlign("RIGHT")
+    oSection1:Cell("ESPECIE")      :SetHeaderAlign("RIGHT")
     oSection1:Cell("COD_FORN")     :SetHeaderAlign("RIGHT")
     oSection1:Cell("LOJA_FORN")    :SetHeaderAlign("RIGHT")
     oSection1:Cell("DATA_EMISSAO") :SetHeaderAlign("RIGHT")
