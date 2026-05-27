@@ -15,7 +15,11 @@ Importacao da invoice antecipada - Hyundai
 @history 15/07/2022, Reinaldo Rabelo, Importacao Barueri
 /*/
 User Function ZEICF021(cINTCSV, cPoNum, nLayout)	
-
+	
+	Local   aLinha		 := {}
+	Local   aItem 		 := {}
+	Local   lRetorno	 := .T.
+	Local   lRet 		 := .T.
 	Local   cLoteHyudai  := SUPERGETMV( "CMV_EICHYU",.F., "" )  //Ajuste no Lote da Invoice antecipada para Hyundai
 	Local   cLote2Hyudai := SUPERGETMV( "CMV_EICHY2",.F., "" )  //Ajuste no Lote da Invoice antecipada para Hyundai se necessario
 	Local   cLote3Hyudai := SUPERGETMV( "CMV_EICHY3",.F., "" )  //Ajuste no Lote da Invoice antecipada para Hyundai se necessario
@@ -37,6 +41,7 @@ User Function ZEICF021(cINTCSV, cPoNum, nLayout)
 	Private nVlrPack	 := 0
 	Private nVlrDesc	 := 0
 	Private nVlOutD		 := 0
+	Private nLinha       := 0
 	Private cWKSZM       := 'WKSZM'
 	Private nLay		 := 1
 	Private lOk_Anu		 := "2-Nao"
