@@ -30,22 +30,25 @@ WSRESTFUL ZWSR009 DESCRIPTION "Integração RG LOG Separação" FORMAT APPLICATION_J
 	        WSSYNTAX "/ZWSR009"
 END WSRESTFUL
 
-
 WSMETHOD PUT WSSERVICE ZWSR009
+
 Local _oJson
 //Local _cJson
 Local _aRet		:= {}
 Local oJsonRet := Nil
 
 Begin Sequence
+
     Conout("ZWSR009 - Integraçao Recebimento Separação RG LOG PUT - Inicio "+DtoC(date())+" "+Time())
     ::SetContentType('application/json')
     _oJson := JsonObject():new()
     _oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto
-//    _cJson       := Self:GetContent(,.T.)
+	//    _cJson       := Self:GetContent(,.T.)
 	_aRet := U_ZPECF011(@_oJson)
+
 	//Erro no programa
   	If ValType(_aRet) <> "A" .Or. Len(_aRet) == 0 
+
 		//SetRestFault(999,"Problemas em relação ao retorno Rest, verificar com administrador !")
 		oJsonRet := JsonObject():new()
 		oJsonRet['errorCode'] 		:= 999
@@ -53,8 +56,11 @@ Begin Sequence
 
 		::SetResponse( oJsonRet:ToJson() )
 		Break
+
 	EndIf
+
 	If _aRet[1] == 100
+
 		//SetRestFault(_aRet[1],_aRet[2])
 		//_cJSONRet := '{"Orçamento":"' + VS1->VS1_NUMORC + '"'+'}'
 		//::SetResponse( cJSONRet )
@@ -64,14 +70,18 @@ Begin Sequence
 		oJsonRet['errorMessage']	:= _aRet[2]
 
 		::SetResponse( oJsonRet:ToJson() )
+
 	Else
+
 		//SetRestFault(_aRet[1],_aRet[2])
 		oJsonRet := JsonObject():new()
 		oJsonRet['errorCode'] 		:= _aRet[1]
 		oJsonRet['errorMessage']	:= _aRet[2]
 
 		::SetResponse( oJsonRet:ToJson() )
+
 	Endif
+
 	/*
 	oJsonRet := Nil
 	oJsonRet := JsonObject():new()
@@ -80,9 +90,10 @@ Begin Sequence
    	oJsonRet['Propriedade3'] := .T.
 	::SetResponse(oJsonRet:toJSON())
 	*/
+
 End Sequence
+
 FreeObj(_oJson)
 Conout("ZWSR009 - Integraçao Recebimento Separação RG LOG PUT - Final "+DtoC(date())+" "+Time())
+
 Return .T.
-
-

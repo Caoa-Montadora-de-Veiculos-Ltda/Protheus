@@ -11,7 +11,7 @@ Descricao / Objetivo:   Função para remoção e substituição de caracteres especia
 */
 User Function ZGENESPC(cRet)
 
-Local cCaracEsp := "–ß€£™¦-!@#$%¨&*()+{}^~´`][;.>,<=/¢¬§ªº'?*|"+'"'
+Local cCaracEsp := "–ß€£™¦-!@#$%¨&*()+{}^~´`][;.>,<=/¢¬§ªº'?*|"+'"' // Caracteres a serem removidos
 Local nI        := 0
 
 cRet := AllTrim(cRet)
