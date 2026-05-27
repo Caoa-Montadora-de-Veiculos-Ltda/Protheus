@@ -22,7 +22,8 @@
 User Function ZFATF032(_lJob)
 
 Local cConteudo := ""
-Local cLocalArq := "" 
+Local cArq := "" 
+Local cLocal    := ""
 Local oFile     := Nil
 //Local cDestino  := ""
 Local cHeader   := ""
@@ -34,15 +35,17 @@ Local cData     := StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
 Local lSucesso  := .T.
 Local _cGrpMot	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
 
-Private cArq      := ""
+Private cLocalArq := ""
 Private cEmp      := "CAOA" // Definir o código da empresa
 Private cErro     := ""     // Variável para armazenar mensagens de erro
 
-cLocalArq   := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
-cArq        := cLocalArq + "POSLIMITE_" + cEmp + "_" + cData + ".txt"   // Definir o nome completo do arquivo
+cLocal   := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
+cArq     := "POSLIMITE_" + cEmp + "_" + cData + ".txt"   // Definir o nome completo do arquivo
+
+cLocalArq := cLocal + cArq
 
 //Definindo o arquivo a ser lido
-oFile := FWFileReader():New(cArq) // Fazer ajuste para que o nome do arquivo mude conforme a data atual e se necessario alterar o código da montadora
+oFile := FWFileReader():New(cLocalArq) // Fazer ajuste para que o nome do arquivo mude conforme a data atual e se necessario alterar o código da montadora
 
 Begin Sequence
 
@@ -62,17 +65,17 @@ Begin Sequence
 
 	EndIf
 
-    If File(cArq)
+    If File(cLocalArq)
 
         If !_lJob
 
-            FWAlertSuccess( "Arquivo encontrado no diretório: " + cArq , "Arquivo localizado com sucesso!" )
+            FWAlertSuccess( "Arquivo encontrado no diretório: " + cLocalArq , "Arquivo localizado com sucesso!" )
             //lSucesso := .T.
             // Fazer tratamento para quando o arquivo for encontrado. Atualizar o limite de crédito dos dealers conforme o arquivo lido
         
         Else
             
-            U_ZGenConOut( "Arquivo encontrado no diretório: " + cArq , "ZFATJ032" )
+            U_ZGenConOut( "Arquivo encontrado no diretório: " + cLocalArq , "ZFATJ032" )
             //lSucesso := .T.
             // Fazer tratamento para quando o arquivo for encontrado. Atualizar o limite de crédito dos dealers conforme o arquivo lido
 
@@ -82,13 +85,13 @@ Begin Sequence
 
         If !_lJob
 
-            FWAlertError( "Arquivo não encontrado no diretório: " + cArq , "Erro ao localizar o arquivo!" )
+            FWAlertError( "Arquivo não encontrado no diretório: " + cLocalArq , "Erro ao localizar o arquivo!" )
             lSucesso := .F.
             Break
 
         Else
             
-            U_ZGenConOut( "Arquivo não encontrado no diretório: " + cArq , "ZFATJ032" )
+            U_ZGenConOut( "Arquivo não encontrado no diretório: " + cLocalArq , "ZFATJ032" )
             lSucesso := .F.
             Break
 
@@ -268,9 +271,9 @@ For n := 1 To Len(aDetalhes)
         RecLock( "ZB0" , .F. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
 
 		ZB0->ZB0_TPPRD  := aDetalhes[n][3][2] // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
-        ZB0->ZB0_TPPRDD := cTpProduto         // Descrição Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
+        //ZB0->ZB0_TPPRDD := cTpProduto         // Descrição Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
 		ZB0->ZB0_TPLIMI := aDetalhes[n][4][2] // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
-        ZB0->ZB0_TPLIMD := cTpLimite          // Descrição Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
+        //ZB0->ZB0_TPLIMD := cTpLimite          // Descrição Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
 		ZB0->ZB0_DTLIMI := aDetalhes[n][5][2] // Data de início do limite
 		ZB0->ZB0_DTVENC := aDetalhes[n][6][2] // Data de vencimento do limite
         ZB0->ZB0_LIMITE := aDetalhes[n][7][2] // Limite total
@@ -294,9 +297,9 @@ For n := 1 To Len(aDetalhes)
             ZB0->ZB0_GRPMON := SubStr(cCgcDealer,1,8)   // Grupo Economico do Cliente
             ZB0->ZB0_NOMCLI := SA1->A1_NOME             // Razão social do cliente
 		    ZB0->ZB0_TPPRD  := aDetalhes[n][3][2]       // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
-            ZB0->ZB0_TPPRDD := cTpProduto               // Descrição Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
+            //ZB0->ZB0_TPPRDD := cTpProduto               // Descrição Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
 		    ZB0->ZB0_TPLIMI := aDetalhes[n][4][2]       // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
-            ZB0->ZB0_TPLIMD := cTpLimite                // Descrição Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
+            //ZB0->ZB0_TPLIMD := cTpLimite                // Descrição Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
             ZB0->ZB0_MONTAD := cEmp                     // Codigo Montadora no SAFRA 
             ZB0->ZB0_DTLIMI := aDetalhes[n][5][2]       // Data de início do limite
             ZB0->ZB0_DTVENC := aDetalhes[n][6][2]       // Data de vencimento do limite
@@ -319,7 +322,7 @@ For n := 1 To Len(aDetalhes)
         ZB2->ZB2_FILIAL := FWxFilial("ZB2")
         ZB2->ZB2_MONTAD := "CAOA"
         ZB2->ZB2_TIPO   := "3"
-        ZB2->ZB2_ARQUIV := cArq
+        ZB2->ZB2_ARQUIV := cLocalArq
         ZB2->ZB2_LOTE   := ""
         ZB2->ZB2_FONTE  := "ZFATF032"
         ZB2->ZB2_DATA   := Date()
@@ -366,7 +369,7 @@ Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 cHtml := "<h2>"                                                                       
 cHtml += "Olá " + cMailCopia +                                                      "<br/>" 
 cHtml += "Houve uma falha na leitura do arquivo de Posição de Limites - Floor Plan.  <br/>" 
-cHtml += "Nome do Arquivo: " + cArq + "                                              <br/>"
+cHtml += "Nome do Arquivo: " + cLocalArq + "                                              <br/>"
 cHtml += "Data da execução: " + dtoc(date())  + " " + time() + "                     <br/>" 
 cHtml += "Por favor, informe ao setor de T.I.                                        <br/>" 
 cHtml += "Detalhe do erro:                                                           <br/>" 
