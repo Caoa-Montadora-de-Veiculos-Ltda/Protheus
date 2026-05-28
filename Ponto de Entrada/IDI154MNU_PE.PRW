@@ -45,7 +45,12 @@ Local _cFilFRocha   := AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001"))
           cMsg := "Caixas"
           aadd(aSubMenu , {"Por Container", "U_ZEICF015(.F.)", 0 , 3})
           aadd(aSubMenu , {"Por Caixas"   , "U_ZEICF015(.T.)", 0 , 3})
-          aRes  := { {"Gerar NF filhas Container/Caixas (CAOA)", aSubMenu, 0 , 9} }
+          
+          //aRes  := { {"Gerar NF filhas Container/Caixas (CAOA) ", aSubMenu, 0 , 9} }
+          
+          aAdd(aRes, { "Gerar NF filhas Container/Caixas (CAOA) ", aSubMenu, 0 , 9 })
+          aAdd(aRes, { "Validar - Planilha X Campos do processo ", "U_ZEICF035(.T.)", 0 , 9 })
+
      Else
           aRes  := { {"Gerar NF filhas Container (CAOA)",  "U_ZEICF015(.F.)", 0 , 3} }
      EndIf
