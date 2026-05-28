@@ -321,6 +321,8 @@ if Valtype(cRes) = "U"
 
 EndIf
 
+cRes := DecodeUTF8(cRes) // GAP331 - Adicionado para evitar problemas com o retorno da API da RG Log
+
 oJsRet:FromJSON(cRes)
 
 if oJsRet:hasProperty("status") = .F.
@@ -329,21 +331,27 @@ if oJsRet:hasProperty("status") = .F.
 	
 Endif
 
-if  oJsRet["status"] = 201 
+if  oJsRet["status"] == 201 
 
 	Return { .T., "Ok, processado" + cRes}
+
+EndIF
+
+if  oJsRet["status"] == 400
+
+	Return { .F., "Pedido não existe, ou não está apto" + cRes}
+
+EndIF
+
+if  oJsRet["status"] >= 401 .AND. oJsRet["status"] < 500 
+
+	Return { .F., "Erro no corpo" + cRes}
 
 EndIF
 
 if  oJsRet["status"] >= 500 .AND. oJsRet["status"] < 600 
 
 	Return { .F., "Erro interno do servidor RgLog" + cRes}
-
-EndIF
-
-if  oJsRet["status"] >= 400 .AND. oJsRet["status"] < 500 
-
-	Return { .F., "Erro no corpo" + cRes}
 
 EndIF
 

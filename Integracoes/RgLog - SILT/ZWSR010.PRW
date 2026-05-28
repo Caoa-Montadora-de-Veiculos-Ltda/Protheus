@@ -648,6 +648,8 @@ if Valtype(cRes) = "U"
 
 EndIf
 
+cRes := DecodeUTF8(cRes) // GAP331 - Adicionado para evitar problemas com o retorno da API da RG Log
+
 oJsRet:FromJSON(cRes)
 
 if oJsRet:hasProperty("status") = .F.
