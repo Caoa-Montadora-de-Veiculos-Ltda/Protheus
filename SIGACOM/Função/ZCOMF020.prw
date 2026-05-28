@@ -12,7 +12,6 @@ Uso......:
 =====================================================================================
 */
 
-
 User Function ZCOMF020()
     Local cErr      := ""
     Local aCampos   := {"A2_COD", "A2_LOJA"}
@@ -20,10 +19,12 @@ User Function ZCOMF020()
     Local cVlCp     := PARAMIXB[6]
 
     If ASCAN(aCampos, cNmCp) > 0
+       /* GAP651 | Permitir o uso de conteúdo alfanumérico para Loja (cliente/fornecedor)
+        DAC 27/05/2026
         if isNumber(CVlCp) = .F.
             cErr += " - Campo " + GetSx3Cache(cNmCp, "X3_TITULO") + " deve conter caracteres numéricos apenas." + CRLF
         endif
-
+        */
         if Len(Alltrim(cVlCp)) <>  GetSx3Cache(cNmCp, "X3_TAMANHO")
             cErr += " - Campo " + GetSx3Cache(cNmCp, "X3_TITULO") + " deve conter " + CvalToChar(GetSx3Cache(cNmCp, "X3_TAMANHO")) + " caracteres. " + CRLF
         EndIf
