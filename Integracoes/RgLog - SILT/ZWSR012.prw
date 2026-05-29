@@ -887,28 +887,59 @@ Static function zGeraEntrada()
 				Return .F.
 			Else
 				ZD1->(DbSetOrder(1))
-				If !( ZD1->(MSSeek(FWxFilial("ZD1") + PadR(_cNfFor, TamSx3('ZD1_DOC') [1]) + PadR(_cSerFor, TamSx3('ZD1_SERIE') [1]) + PadR(_cFornec, TamSx3('ZD1_FORNEC') [1]) + PadR(_cLoja, TamSx3('ZD1_LOJA') [1]) + PadR(_cProduto , TamSx3('B2_COD') [1]) + "1" )))
-					RecLock("ZD1", .T.)
-						ZD1->ZD1_FILIAL := FWxFilial("ZD1")
-						ZD1->ZD1_DOC	:= AllTrim(_cNfFor)
-						ZD1->ZD1_SERIE 	:= AllTrim(_cSerFor)
-						ZD1->ZD1_FORNEC	:= AllTrim(_cFornec)
-						ZD1->ZD1_ITEM   := "1"
-						ZD1->ZD1_LOJA	:= Alltrim(_cLoja)
-						ZD1->ZD1_COD	:= _cProduto
-						ZD1->ZD1_QUANT	:= _nQtdeConf
-						ZD1->ZD1_QTCONF	:= _nQtdeConf
-					ZD1->( MsUnLock() )
-				Else
-					RecLock("ZD1", .F.)
-						ZD1->ZD1_QUANT	:= ZD1->ZD1_QUANT  + _nQtdeConf
-						ZD1->ZD1_QTCONF	:= ZD1->ZD1_QTCONF + _nQtdeConf
-					ZD1->( MsUnLock() )
-				EndIf
+				cItemZD1 := NextItZD1(FWxFilial("ZD1") + PadR(_cNfFor, TamSx3('ZD1_DOC') [1]) + PadR(_cSerFor, TamSx3('ZD1_SERIE') [1]) + PadR(_cFornec, TamSx3('ZD1_FORNEC') [1]) + PadR(_cLoja, TamSx3('ZD1_LOJA') [1]) + PadR(_cProduto , TamSx3('B2_COD') [1]))
+				
+				RecLock("ZD1", .T.)				
+				ZD1->ZD1_FILIAL := FWxFilial("ZD1")
+				ZD1->ZD1_DOC	:= AllTrim(_cNfFor)
+				ZD1->ZD1_SERIE 	:= AllTrim(_cSerFor)
+				ZD1->ZD1_FORNEC	:= AllTrim(_cFornec)
+				ZD1->ZD1_ITEM   := cAliZD1
+				ZD1->ZD1_LOJA	:= Alltrim(_cLoja)
+				ZD1->ZD1_COD	:= _cProduto
+				ZD1->ZD1_QUANT	:= _nQtdeConf
+				ZD1->ZD1_QTCONF	:= _nQtdeConf
+				ZD1->( MsUnLock() )
 			EndIf	
 		EndIf
 	Next
 Return(_lRet)
+
+/*/{Protheus.doc} NextItZD1
+Pesquisa o numero do proximo item a ser inserido na tabela ZD1
+@type function
+@version 1.00
+@author Luiz Alves Felizardo
+@since 5/28/2026
+@param cChave, character, Chave a ser pesquisada para retorno do proximo item
+@return character, Proximo item
+/*/
+Static Function NextItZD1(cChave as character) as character
+
+	Local   cAliItem := GetNextAlias()
+	Local   cRet     := ""
+
+	Default cChate   := ""
+
+	BeginSql Alias cAliItem
+		SELECT 	
+			MAX(ZD1.ZD1_ITEM) AS NITEM
+		FROM  
+			%Table:ZD1% ZD1			
+		WHERE 	
+				ZD1.ZD1_FILIAL || ZD1.ZD1_DOC || ZD1.ZD1_SERIE || ZD1.ZD1_FORNEC || ZD1.ZD1_LOJA || ZD1.ZD1_COD = %Exp:cChave%
+			AND ZD1.%notDel%
+	EndSQL
+
+	If (cAliItem)->(Eof()) .OR. IsNull((cAliItem)->NITEM)
+		cRet := "1"
+	Else
+		cRet := Soma1((cAliItem)->NITEM)
+	Endif
+
+	(cAliItem)->(DbCloseArea())
+
+Return cRet
 
 Static Function fSZ1Val(cId)
 

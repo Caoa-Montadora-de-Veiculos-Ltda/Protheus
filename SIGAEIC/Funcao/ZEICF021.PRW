@@ -24,19 +24,17 @@ User Function ZEICF021(cINTCSV,cPoNum,nLayout) //
 
 Local aLinha		:= {}
 Local aItem 		:= {}
-
 Local lRetorno		:= .T.
 Local lRet 			:= .T.
-
 Local nY 			:= 0
 Local nLinha		:= 0
 Local nPos			:= 0
 Local nRec 			:= 0 
-
 Local cLinhaIT		:= ""
 Local cLoteHyudai   := SUPERGETMV( "CMV_EICHYU",.F., "" )  //Ajuste no Lote da Invoice antecipada para Hyundai
 Local cLote2Hyudai	:= SUPERGETMV( "CMV_EICHY2",.F., "" )  //Ajuste no Lote da Invoice antecipada para Hyundai se necessario
 Local cLote3Hyudai	:= SUPERGETMV( "CMV_EICHY3",.F., "" )  //Ajuste no Lote da Invoice antecipada para Hyundai se necessario
+
 Private lErro		:= .F.	
 Private aDados		:= {}
 Private cFornecedor	:= ""
@@ -44,7 +42,6 @@ Private cForloj		:= ""
 Private cInvoice	:= ""
 Private cPedido 	:= ""
 Private lCapaOK     := .F.
-
 Private dDtInvoice	:= dDataBase //CTOD("  /  /  ")
 Private cIncoterm	:= ""
 Private cFreInc		:= ""
@@ -57,10 +54,11 @@ Private nVlrDesc	:= 0
 Private nVlOutD		:= 0
 Private cWKSZM      := 'WKSZM'
 Private nLay		:= 1
-Private lOk_Anu		:= "2-Não"
+Private lOk_Anu		:= "2-Nao"
 
-Default cPoNum     := ""
-Default nLayOut   := 5
+Default cPoNum      := ""
+Default nLayOut     := 5
+
 aInvoice := {}
 nLay := nLayOut //Tipo do Layout
  
@@ -68,35 +66,29 @@ cLoteHyudai := Alltrim(cLoteHyudai) + alltrim(cLote2Hyudai) + alltrim(cLote3Hyud
 
 If Empty(cINTCSV) //Verifica o caminho do arquivo
 	U_FCMVEIC0101("Caminho do arquivo em Branco!",,,,"R",,,)
-	MsgInfo("Caminho do arquivo em Branco!" + CRLF +  "Para ver um log do resultado clique no botão 'Log' ")
+	MsgInfo("Caminho do arquivo em Branco!" + CRLF +  "Para ver um log do resultado clique no botao 'Log' ")
 	Return(.F.)
 EndIF
-
-//If Empty(cPoNum) 
-	//U_FCMVEIC0101("Numero da Purchase Order Não informado",,,,"R",,,)
-	//Return(.F.)
-//EndIf
 
 DbSelectArea('SW2') //Capa de Purchase Order
 SW2->(DbSetOrder(1))
  
 If !Empty(cPoNum) .and. !SW2->(DbSeek(FwXFilial('SW2')+cPoNum))
-	U_FCMVEIC0101("Numero da Purchase Order Não Encontrado",,,,"R",cPoNum,,)
-	MsgInfo("Numero da Purchase Order " + Alltrim(cPoNum) + " Não Encontrado" + CRLF +  "Para ver um log do resultado clique no botão 'Log' ")
+	U_FCMVEIC0101("Numero da Purchase Order Nao Encontrado",,,,"R",cPoNum,,)
+	MsgInfo("Numero da Purchase Order " + Alltrim(cPoNum) + " Nao Encontrado" + CRLF +  "Para ver um log do resultado clique no botao 'Log' ")
 
 	Return(.F.)
 EndIf
 
-
 /*
-	Lay-out do arquivo de importação
+	Lay-out do arquivo de importacao
 	[01] SEQUENCIA DO ITEM
 	[02] NUMERO DA INVOICE
 	[03] NCM
 	[04] EX
 	[05] CODIGO PRODUTO
 	[06] QUANTIDADE
-	[07] VALOR UNITÝRIO
+	[07] VALOR UNITARIO
 	[08] CONTAINER
 	[09] CAIXA
 	[10] PESO LIQUIDO
@@ -112,7 +104,7 @@ MontaSZM() //Monta tabela SZM
 
 While !FT_FEof() //Grava linha a linha as info na WKSZM
 	
-	cLinhaIT := FT_FReadLn() //Traz todas as informações da linha do arquivo
+	cLinhaIT := FT_FReadLn() //Traz todas as informacoes da linha do arquivo
 	lErro    := .F.
 	nLinha++
 
@@ -127,22 +119,22 @@ While !FT_FEof() //Grava linha a linha as info na WKSZM
     aLinha 	 := {}
 	cLinhaIT := StrTran(cLinhaIT,';;','; ;')
 	cLinhaIT := StrTran(cLinhaIT,';;','; ;')
-    aLinha   := StrTokArr(cLinhaIT, ";") //Distribui todas as informaçõs da linha para cada posição do array
+    aLinha   := StrTokArr(cLinhaIT, ";") //Distribui todas as informacoes da linha para cada posicao do array
     
 	cInvoice := aLinha[02] //Num do invoice
 	
-	if !Empty(cPoNum) .and. alltrim(cPoNum) <> alltrim(aLinha[11]) //VALIDAÇÃO DE PO NUM
+	if !Empty(cPoNum) .and. alltrim(cPoNum) <> alltrim(aLinha[11]) //VALIDACAO DE PO NUM
 		FT_FSkip()
 		loop
 	Endif
 	
 	If (Len(aLinha) <> 13 .and. nLay == 5) .or. (Len(aLinha) <> 12 .and. nLay == 1) //Valida o comprimento do array aLinha com o tipo de layout
- 		U_FCMVEIC0101("Layout da linha inválido!",nLinha,,cFornecedor,cForloj,"R",,,cInvoice)
+ 		U_FCMVEIC0101("Layout da linha invalido!",nLinha,,cFornecedor,cForloj,"R",,,cInvoice)
 		lRetorno := .F.
 	EndIF
 	
 	If Empty(AllTrim(aLinha[5])) //Valida cod de produto preenchido
-		U_FCMVEIC0101("Código de produto em branco!",nLinha,,cFornecedor,cForloj,"R",AllTrim(cPoNum),,cInvoice)
+		U_FCMVEIC0101("Codigo de produto em branco!",nLinha,,cFornecedor,cForloj,"R",AllTrim(cPoNum),,cInvoice)
 		lRetorno := .F.
 	EndIf
 
@@ -153,7 +145,7 @@ While !FT_FEof() //Grava linha a linha as info na WKSZM
 	aLinha[11] := Padr(aLinha[11],TamSx3("W2_PO_NUM")[1], " ")
 	
 	If !SW2->(DbSeek(FwXFilial('SW2') + aLinha[11]))
-		U_FCMVEIC0101("Numero da Purchase Order Não Encontrado",nLinha,,cFornecedor,cForloj,"R",aLinha[11],,cInvoice)
+		U_FCMVEIC0101("Numero da Purchase Order Nao Encontrado",nLinha,,cFornecedor,cForloj,"R",aLinha[11],,cInvoice)
 		lRetorno := .F.
 	else
 		cFornecedor	:= SW2->W2_FORN
@@ -213,7 +205,7 @@ FT_FUse()
 
 nY := 1
 If Len(aDados) == 0
-	U_FCMVEIC0101("Layout da linha inválido!",nLinha,,cFornecedor,cForloj,"R",,,cInvoice)
+	U_FCMVEIC0101("Layout da linha invalido!",nLinha,,cFornecedor,cForloj,"R",,,cInvoice)
 	lRetorno := .F.
 EndIf
 
@@ -226,17 +218,15 @@ SA5->(dbSetOrder(2))
 cInvoice := Padr(aDados[1,1],  TamSX3("EW4_INVOIC")[1] )
 
 If EW4->( dbSeek( xFilial("EW4") + cInvoice ) )
-	conout('Invoice já cadastrada anterioemnte')
-	U_FCMVEIC0101("Número da Invoice já existe!",nLinha,,EW4->EW4_FORN,EW4->EW4_FORLOJ,"R",AllTrim(aDados[1,8]),,cInvoice)
-	//MsgInfo("Número da Invoice " + alltrim(aDados[1]) + " já existe!" + CRLF +  "Para ver um log do resultado clique no botão 'Log' ")
+	conout('Invoice ja cadastrada anterioemnte')
+	U_FCMVEIC0101("Numero da Invoice ja existe!",nLinha,,EW4->EW4_FORN,EW4->EW4_FORLOJ,"R",AllTrim(aDados[1,8]),,cInvoice)
 	lRetorno := .F.
 Endif
 lErro := !lRetorno 
-//If lRetorno
-	//if nLay == 1
-lRet := Val1Dados() // Unificando os Layout da Montadora com Barueri
-	//if lRet	
+lRet  := Val1Dados() // Unificando os Layout da Montadora com Barueri
+
 SetArea()
+
 If lRet 
 	CMV01Capa()
 Else
@@ -252,14 +242,13 @@ If lCapaOK .and. !lErro //.T. and !.F.
 	if lOk
 		fRename(cINTCSV,Subs(cINTCSV,1,At(".CSV",Upper(cINTCSV))-1)+".OK")
 	endif
-	MsgInfo("Integração concluida com sucesso!" + CRLF +  "Para ver um log do resultado clique no botão 'Log' ")
+	MsgInfo("Integracao concluida com sucesso!" + CRLF +  "Para ver um log do resultado clique no botao 'Log' ")
 else
 	if lErro
-		MsgStop("Integração Cancelada Consulta Log!")	
+		MsgStop("Integracao Cancelada Consulta Log!")	
 	else
-		MsgStop("Integração Cancelada pelo Usuário!")
+		MsgStop("Integracao Cancelada pelo Usuario!")
 	endif
-
 EndIf
 
 Return(lRetorno)
@@ -312,7 +301,7 @@ Static Function Val1Dados()
 		nLinha := nY
 
 		If (cAliasw3)->(eof())
-			U_FCMVEIC0101("Item " + AllTrim(cProduto) + " n�o existe no pedido " + AllTrim(cPoNum) ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
+			U_FCMVEIC0101("Item " + AllTrim(cProduto) + " nao existe no pedido " + AllTrim(cPoNum) ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
 			lErro := .T.
 		EndIf
 		
@@ -386,7 +375,7 @@ Static Function Val1Dados()
 							aDados[nY,5,1 ,08] ,;				//Conhecimento de Embarque
 							aDados[nY,5,1 ,09] ,;				//Navio
 							aDados[nY,5,1 ,10] ,;				//Saldo
-							aDados[nY,5,1 ,11] ,;				//Preço Unitario
+							aDados[nY,5,1 ,11] ,;				//Preco Unitario
 							0 ,;
 							"",;						//RECSW3
 							0 ,;
