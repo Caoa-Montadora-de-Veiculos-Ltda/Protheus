@@ -101,6 +101,7 @@ Private aRetP 	  := {}
 	If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
         aAdd( aPergs ,{6,"Diretorio do Arquivo ",cCaminho     ,"@!" ,     ,'.T.' ,80,.T.,"Arquivos .xls |*.xls " })
         aAdd( aPergs ,{4,"Somente FOB ?",.F.,"Marque p/atualizar apenas FOB.",90,"",.F.})
+        aAdd( aPergs ,{4,"Somente NCM ?",.F.,"Marque p/atualizar NCM e Grp_Trib .",90,"",.F.})
         
         If ParamBox(aPergs, "Parametros ", aRetP, , , , , , , , ,.F.,.F.) //Não salvar os dados por usuário
             DEFINE MSDIALOG oDlg FROM  96,9 TO 310,592 TITLE OemToAnsi("Importação Cadastro de Produtos") PIXEL
@@ -116,10 +117,12 @@ Private aRetP 	  := {}
             DEFINE SBUTTON FROM 80, 250 TYPE 2 ACTION oDlg:End() ENABLE OF oDlg
             ACTIVATE MSDIALOG oDlg CENTER
 
-            If nOpcao == 1 .AND. MV_PAR02 = .F.
+            If nOpcao == 1 .AND. MV_PAR02 = .F. .AND. MV_PAR03 = .F.
                 Processa ({|| FImpExcel()},"Aguarde! Efetuando Importação da Planilha "+"[ZPECF023]")
-            ElseIf nOpcao == 1 .AND. MV_PAR02 = .T.
+            ElseIf nOpcao == 1 .AND. MV_PAR02 = .T. .AND. MV_PAR03 = .F.
                 Processa ({|| u_ZPECF037(oDlg,_nX,nOpcao,aPergs,cCaminho)},"Aguarde! Efetuando Importação da Planilha Custo FOB "+"[ZPECF037]")    //Chamar a função que importa apenas o FOB
+            ElseIf nOpcao == 1 .AND. MV_PAR02 = .F. .AND. MV_PAR03 = .T.
+                Processa ({|| u_ZPECF044(oDlg,_nX,nOpcao,aPergs,cCaminho)},"Aguarde! Efetuando Importação da Planilha Grp_Trib "+"[ZPECF044]")    //Chamar a função que importa apenas o FOB
             ElseIf nOpcao == 0
                 lRet := .F.
             Endif
@@ -134,9 +137,10 @@ Private aRetP 	  := {}
                     SB1->B1_XINTEG := "S"
                 SB1->(MsUnlock())
             NEXT
-
+            //Envia dados para RgLog
             U_ZWSR004(,.T.)
         ENDIF
+        
         Ferase(cINTCSV)
     //LogExec()
     ENDIF
