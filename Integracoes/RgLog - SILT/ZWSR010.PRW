@@ -132,12 +132,10 @@ cQry += " 		AND SBM.BM_GRUPO = SB1.B1_GRUPO "					+ CRLF
 cQry += " 		AND SBM.D_E_L_E_T_ = ' ' "
 
 cQry += " WHERE F1.F1_FILIAL = '" + FWxFilial("SF1") + "'" 	    	+ CRLF
-If lBotao //lJob
-	cQry += " AND F1.F1_DOC =  '"  + alltrim(cNota)  + "'"   	        + CRLF
-	cQry += " AND F1.F1_SERIE =  '"  + alltrim(cSerie)  + "'"   	    + CRLF
-	cQry += " AND F1.F1_FORNECE =  '"  + alltrim(cForn)  + "'"   	   	+ CRLF
-	cQry += " AND F1.F1_LOJA =  '"  + alltrim(cLoja)  + "'"   	    	+ CRLF
-EndIf
+cQry += " AND F1.F1_DOC =  '"  + alltrim(cNota)  + "'"   	        + CRLF
+cQry += " AND F1.F1_SERIE =  '"  + alltrim(cSerie)  + "'"   	    + CRLF
+cQry += " AND F1.F1_FORNECE =  '"  + alltrim(cForn)  + "'"   	   	+ CRLF
+cQry += " AND F1.F1_LOJA =  '"  + alltrim(cLoja)  + "'"   	    	+ CRLF
 cQry += " AND F1.F1_CHVNFE <> ' ' "									+ CRLF // GAP331 - So envia para a RG Log se possuir chave de nota fiscal, para a consulta do XML
 cQry += " AND F1.F1_XINTEG = ' ' "       							+ CRLF // GAP331 - Status possiveis: 'X' = Integrado, 'N' = Notas antigas que nao vao pro e-ship, 'I' = Integrado com erro nos Itens, ' ' = Pendente de integração, 'E' = Erro na integração e retirada da fila do job
 cQry += " AND F1.F1_ESPECIE NOT IN('CTE','NFST') "					+ CRLF
@@ -704,7 +702,7 @@ Local lMsgErro      := .F.
 Local lMsgOK        := .F.
 Local cObservacao   := ""
 Local cReplyTo	    := ""
-Local cRotina       := "E NF"
+Local cRotina       := "ZWSR010"
 Local cAmbiente		:= Alltrim(GetEnvServer()) // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
 Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
