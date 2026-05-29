@@ -349,7 +349,6 @@ Static Function Val1Dados()
 		ASort(aSaldos, , , {|x, y| x[4] > y[4]})
 
 		aSubItens := aDados[nY, 5]
-
 		For nX := 1 To Len(aSubItens)
 			If aSubItens[nX, 19]
 				Loop
@@ -360,11 +359,11 @@ Static Function Val1Dados()
 			aDados[nY, 7] += aSubItens[nX, 16]
 			nSaldo        += aSubItens[nX, 16] 
 		Next nX
+
 		nLin := nX
-		For nX := nLin to len(aSaldos)//len(aDados[nY,5]) 
-			aSort( aSaldos , , , { |x,y| x[4] > y[4] } )
+		For nX := nLin to len(aSaldos)
 			
-			If (nX > len(aDados[nY,5]) .and.  len(aDados[nY,5]) <= len(aSaldos)) .or. (nX < nLin .and. len(aDados[nY,5]) < nLin)//aDados[nY,5,nX,12] > 0
+			If (nX > len(aDados[nY,5]) .and.  len(aDados[nY,5]) <= len(aSaldos)) .or. (nX < nLin .and. len(aDados[nY,5]) < nLin)
 				aItem := {	Space(4),;				//Linha
 							aDados[nY,5,1, 12] ,;				//Quantidade
 							aDados[nY,5,1 ,03] ,;				//Valor
@@ -771,7 +770,7 @@ Local cTexto := ""
 					WKEW5->(MSUnlock())
 				EndIf
 			Else
-				U_FCMVEIC0101("Produto não encontrado " + AllTrim(cProduto) + " no pedido : " + cPoNum ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
+				U_FCMVEIC0101("Produto nao encontrado " + AllTrim(cProduto) + " no pedido : " + cPoNum ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
 				lErro := .T.
 			EndIf
 		Next nY
@@ -1402,6 +1401,10 @@ Static Function ProcessaSaldo(aTargetItem, aSourceSaldo, cTipo)
 	Local nY             := 0
 
 	For nY := 1 To Len(aSourceSaldo)
+		If nQtdNecessaria <= 0
+			Exit
+		EndIf
+
 		aTargetItem[10] += aSourceSaldo[nY][4]
 		aTargetItem[12] -= aSourceSaldo[nY][4]
 
@@ -1413,6 +1416,7 @@ Static Function ProcessaSaldo(aTargetItem, aSourceSaldo, cTipo)
 			aSourceSaldo[nY][4] -= aSourceSaldo[nY][4]
 		EndIf		
 
+		nQtdNecessaria  -= aSourceSaldo[nY][4]
 		aTargetItem[16] := aTargetItem[10]
 		aTargetItem[13] := cTipo
 		aTargetItem[14] := aSourceSaldo[nY][6] // Rec
