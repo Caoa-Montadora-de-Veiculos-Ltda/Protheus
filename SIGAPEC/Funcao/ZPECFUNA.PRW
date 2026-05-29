@@ -5359,6 +5359,7 @@ Local cPaGTBTE      := " "
 Local cPaGTMTE      := " "
 Local cPaGTBAS      := " "
 Local cPaGTMON      := " "
+Local _aMens		:= {}
 
 Default cZK_XPICKI	:= ""
 Default _cNumOrc	:= ""
