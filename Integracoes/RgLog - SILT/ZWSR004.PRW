@@ -280,19 +280,19 @@ While Valtype(cRes) == "U"
 
 EndDo
 
-cRes := DecodeUTF8(cRes) // GAP331 - Adicionado para evitar problemas com o retorno da API da RG Log
-
 if Valtype(cRes) == "U"
 
     Return { .F. , "Não existe retorno do Host, excedido o numero de tentativas de conexão" }
 
 EndIf
 
+cRes := DecodeUTF8(cRes) // GAP331 - Adicionado para evitar problemas com o retorno da API da RG Log
+
 oJsRet:FromJSON(cRes)
 
 if oJsRet:hasProperty("status") = .F.
 
-    Return { .F. , "Não retornou Status de Processamento:" + cRes }
+    Return { .F. , "Não retornou Status de Processamento: " + cRes }
 
 Endif
 
@@ -302,7 +302,13 @@ if  oJsRet["status"] == 201 .OR. oJsRet["status"] == 200
 
 EndIF
 
-if  oJsRet["status"] >= 400 .AND. oJsRet["status"] < 500 
+if  oJsRet["status"] == 400
+
+    Return { .T. , "O Produto já está endereçado, não podendo ser alterado no eShip. " + cRes }
+
+EndIF
+
+if  oJsRet["status"] >= 401 .AND. oJsRet["status"] < 500 
 
     Return { .F. , "Erro no corpo" + cRes }
 
