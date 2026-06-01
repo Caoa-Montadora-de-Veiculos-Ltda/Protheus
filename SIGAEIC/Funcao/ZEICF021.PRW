@@ -24,19 +24,17 @@ User Function ZEICF021(cINTCSV,cPoNum,nLayout) //
 
 Local aLinha		:= {}
 Local aItem 		:= {}
-
 Local lRetorno		:= .T.
 Local lRet 			:= .T.
-
 Local nY 			:= 0
 Local nLinha		:= 0
 Local nPos			:= 0
 Local nRec 			:= 0 
-
 Local cLinhaIT		:= ""
 Local cLoteHyudai   := SUPERGETMV( "CMV_EICHYU",.F., "" )  //Ajuste no Lote da Invoice antecipada para Hyundai
 Local cLote2Hyudai	:= SUPERGETMV( "CMV_EICHY2",.F., "" )  //Ajuste no Lote da Invoice antecipada para Hyundai se necessario
 Local cLote3Hyudai	:= SUPERGETMV( "CMV_EICHY3",.F., "" )  //Ajuste no Lote da Invoice antecipada para Hyundai se necessario
+
 Private lErro		:= .F.	
 Private aDados		:= {}
 Private cFornecedor	:= ""
@@ -44,7 +42,6 @@ Private cForloj		:= ""
 Private cInvoice	:= ""
 Private cPedido 	:= ""
 Private lCapaOK     := .F.
-
 Private dDtInvoice	:= dDataBase //CTOD("  /  /  ")
 Private cIncoterm	:= ""
 Private cFreInc		:= ""
@@ -57,10 +54,11 @@ Private nVlrDesc	:= 0
 Private nVlOutD		:= 0
 Private cWKSZM      := 'WKSZM'
 Private nLay		:= 1
-Private lOk_Anu		:= "2-Não"
+Private lOk_Anu		:= "2-Nao"
 
-Default cPoNum     := ""
-Default nLayOut   := 5
+Default cPoNum      := ""
+Default nLayOut     := 5
+
 aInvoice := {}
 nLay := nLayOut //Tipo do Layout
  
@@ -68,35 +66,29 @@ cLoteHyudai := Alltrim(cLoteHyudai) + alltrim(cLote2Hyudai) + alltrim(cLote3Hyud
 
 If Empty(cINTCSV) //Verifica o caminho do arquivo
 	U_FCMVEIC0101("Caminho do arquivo em Branco!",,,,"R",,,)
-	MsgInfo("Caminho do arquivo em Branco!" + CRLF +  "Para ver um log do resultado clique no botão 'Log' ")
+	MsgInfo("Caminho do arquivo em Branco!" + CRLF +  "Para ver um log do resultado clique no botao 'Log' ")
 	Return(.F.)
 EndIF
-
-//If Empty(cPoNum) 
-	//U_FCMVEIC0101("Numero da Purchase Order Não informado",,,,"R",,,)
-	//Return(.F.)
-//EndIf
 
 DbSelectArea('SW2') //Capa de Purchase Order
 SW2->(DbSetOrder(1))
  
 If !Empty(cPoNum) .and. !SW2->(DbSeek(FwXFilial('SW2')+cPoNum))
-	U_FCMVEIC0101("Numero da Purchase Order Não Encontrado",,,,"R",cPoNum,,)
-	MsgInfo("Numero da Purchase Order " + Alltrim(cPoNum) + " Não Encontrado" + CRLF +  "Para ver um log do resultado clique no botão 'Log' ")
+	U_FCMVEIC0101("Numero da Purchase Order Nao Encontrado",,,,"R",cPoNum,,)
+	MsgInfo("Numero da Purchase Order " + Alltrim(cPoNum) + " Nao Encontrado" + CRLF +  "Para ver um log do resultado clique no botao 'Log' ")
 
 	Return(.F.)
 EndIf
 
-
 /*
-	Lay-out do arquivo de importação
+	Lay-out do arquivo de importacao
 	[01] SEQUENCIA DO ITEM
 	[02] NUMERO DA INVOICE
 	[03] NCM
 	[04] EX
 	[05] CODIGO PRODUTO
 	[06] QUANTIDADE
-	[07] VALOR UNITÁRIO
+	[07] VALOR UNITARIO
 	[08] CONTAINER
 	[09] CAIXA
 	[10] PESO LIQUIDO
@@ -112,7 +104,7 @@ MontaSZM() //Monta tabela SZM
 
 While !FT_FEof() //Grava linha a linha as info na WKSZM
 	
-	cLinhaIT := FT_FReadLn() //Traz todas as informações da linha do arquivo
+	cLinhaIT := FT_FReadLn() //Traz todas as informacoes da linha do arquivo
 	lErro    := .F.
 	nLinha++
 
@@ -127,22 +119,22 @@ While !FT_FEof() //Grava linha a linha as info na WKSZM
     aLinha 	 := {}
 	cLinhaIT := StrTran(cLinhaIT,';;','; ;')
 	cLinhaIT := StrTran(cLinhaIT,';;','; ;')
-    aLinha   := StrTokArr(cLinhaIT, ";") //Distribui todas as informaçõs da linha para cada posição do array
+    aLinha   := StrTokArr(cLinhaIT, ";") //Distribui todas as informacoes da linha para cada posicao do array
     
 	cInvoice := aLinha[02] //Num do invoice
 	
-	if !Empty(cPoNum) .and. alltrim(cPoNum) <> alltrim(aLinha[11]) //VALIDAÇÃO DE PO NUM
+	if !Empty(cPoNum) .and. alltrim(cPoNum) <> alltrim(aLinha[11]) //VALIDACAO DE PO NUM
 		FT_FSkip()
 		loop
 	Endif
 	
 	If (Len(aLinha) <> 13 .and. nLay == 5) .or. (Len(aLinha) <> 12 .and. nLay == 1) //Valida o comprimento do array aLinha com o tipo de layout
- 		U_FCMVEIC0101("Layout da linha inválido!",nLinha,,cFornecedor,cForloj,"R",,,cInvoice)
+ 		U_FCMVEIC0101("Layout da linha invalido!",nLinha,,cFornecedor,cForloj,"R",,,cInvoice)
 		lRetorno := .F.
 	EndIF
 	
 	If Empty(AllTrim(aLinha[5])) //Valida cod de produto preenchido
-		U_FCMVEIC0101("Código de produto em branco!",nLinha,,cFornecedor,cForloj,"R",AllTrim(cPoNum),,cInvoice)
+		U_FCMVEIC0101("Codigo de produto em branco!",nLinha,,cFornecedor,cForloj,"R",AllTrim(cPoNum),,cInvoice)
 		lRetorno := .F.
 	EndIf
 
@@ -153,7 +145,7 @@ While !FT_FEof() //Grava linha a linha as info na WKSZM
 	aLinha[11] := Padr(aLinha[11],TamSx3("W2_PO_NUM")[1], " ")
 	
 	If !SW2->(DbSeek(FwXFilial('SW2') + aLinha[11]))
-		U_FCMVEIC0101("Numero da Purchase Order Não Encontrado",nLinha,,cFornecedor,cForloj,"R",aLinha[11],,cInvoice)
+		U_FCMVEIC0101("Numero da Purchase Order Nao Encontrado",nLinha,,cFornecedor,cForloj,"R",aLinha[11],,cInvoice)
 		lRetorno := .F.
 	else
 		cFornecedor	:= SW2->W2_FORN
@@ -213,7 +205,7 @@ FT_FUse()
 
 nY := 1
 If Len(aDados) == 0
-	U_FCMVEIC0101("Layout da linha inválido!",nLinha,,cFornecedor,cForloj,"R",,,cInvoice)
+	U_FCMVEIC0101("Layout da linha invalido!",nLinha,,cFornecedor,cForloj,"R",,,cInvoice)
 	lRetorno := .F.
 EndIf
 
@@ -226,17 +218,15 @@ SA5->(dbSetOrder(2))
 cInvoice := Padr(aDados[1,1],  TamSX3("EW4_INVOIC")[1] )
 
 If EW4->( dbSeek( xFilial("EW4") + cInvoice ) )
-	conout('Invoice já cadastrada anterioemnte')
-	U_FCMVEIC0101("Número da Invoice já existe!",nLinha,,EW4->EW4_FORN,EW4->EW4_FORLOJ,"R",AllTrim(aDados[1,8]),,cInvoice)
-	//MsgInfo("Número da Invoice " + alltrim(aDados[1]) + " já existe!" + CRLF +  "Para ver um log do resultado clique no botão 'Log' ")
+	conout('Invoice ja cadastrada anterioemnte')
+	U_FCMVEIC0101("Numero da Invoice ja existe!",nLinha,,EW4->EW4_FORN,EW4->EW4_FORLOJ,"R",AllTrim(aDados[1,8]),,cInvoice)
 	lRetorno := .F.
 Endif
 lErro := !lRetorno 
-//If lRetorno
-	//if nLay == 1
-lRet := Val1Dados() // Unificando os Layout da Montadora com Barueri
-	//if lRet	
+lRet  := Val1Dados() // Unificando os Layout da Montadora com Barueri
+
 SetArea()
+
 If lRet 
 	CMV01Capa()
 Else
@@ -252,287 +242,128 @@ If lCapaOK .and. !lErro //.T. and !.F.
 	if lOk
 		fRename(cINTCSV,Subs(cINTCSV,1,At(".CSV",Upper(cINTCSV))-1)+".OK")
 	endif
-	MsgInfo("Integração concluida com sucesso!" + CRLF +  "Para ver um log do resultado clique no botão 'Log' ")
+	MsgInfo("Integracao concluida com sucesso!" + CRLF +  "Para ver um log do resultado clique no botao 'Log' ")
 else
 	if lErro
-		MsgStop("Integração Cancelada Consulta Log!")	
+		MsgStop("Integracao Cancelada Consulta Log!")	
 	else
-		MsgStop("Integração Cancelada pelo Usuário!")
+		MsgStop("Integracao Cancelada pelo Usuario!")
 	endif
-
 EndIf
 
 Return(lRetorno)
 
-
-//-------------------------------------------------------------------------------
-
-
-//-------------------------------------------------------------------------------
-Static Function ValDados()
-Local lRet 		:= .T.
-Local lErro 	:= .F.
-Local lAux 		:= .T.
-
-Local cAliasW3 	:= "TBLW3"
-Local cProduto 	:= ""
-Local cChave   	:= ""
-Local cTipo 	:= ""
-Local cPGI_NUM  := ""
-
-Local nX 		:= 1
-Local nY 		:= 1
-Local nTotal 	:= 0
-Local nSaldoAnt := 0
-Local nSaldo    := 0
-Local nRec		:= 0
-Local nQuant    := 0
-
-For nY := 1 to len(aDados)
-
-	nX        := 1
-	nTotal    := 0
-	nSaldo    := 0
-	nSaldoAnt := 0 
-	
-	cProduto := aDados[nY,4]
-	
-	//if Empty(cPoNum)
-	cPoNum   := aDados[nY,8]
-	//EndIf
-	
-	QrySW3(cAliasW3,cProduto)
-	nLinha := nY
-	If (cAliasw3)->(eof())
-		U_FCMVEIC0101("Item " + AllTrim(cProduto) + " não existe no pedido " + SW2->W2_PO_NUM ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
-		lErro := .T.
-	EndIf
-
-	While !(cAliasw3)->(eof())
-
-		iif (nX > 1, nX--, nX:=1)
-		lAux := .T.
-		
-		cTipo    := (cAliasW3)->W3_FLUXO
-		cPGI_NUM := (cAliasW3)->W5_PGI_NUM 
-
-		if cTipo == "7" .or. ( cTipo == "1" .and. !empty( (cAliasW3)->W5_PGI_NUM ) )
-			nTotal += (cAliasW3)->W5_SALDO_Q
-			nQuant := (cAliasW3)->W5_SALDO_Q
-			nSaldo := (cAliasW3)->W5_SALDO_Q + ABS(nSaldo)
-			cChave := SubStr((cAliasW3)->CHVW5,1,88)  //7
-			nRec   := (cAliasW3)->SW5REC
-		else
-			nTotal += (cAliasW3)->W3_SALDO_Q
-			nQuant := (cAliasW3)->W3_SALDO_Q
-			nSaldo := (cAliasW3)->W3_SALDO_Q + ABS(nSaldo)
-			cChave := SUBSTR((cAliasW3)->CHVW3,1,80)//1
-			nRec   := (cAliasW3)->SW3REC
-		EndIf						
-		
-		aDados[nY,7] := nTotal
-		nSaldoAnt := 0
-		While nX <= len(aDados[nY,5]) .and. lAux
-			if aDados[nY,5,nX,10] > 0
-				nSaldo := (aDados[nY,5,nX,10] + nSaldoAnt) - nSaldo
-				if nSaldo <= 0
-					aDados[nY,5,nX,10] := 0//aDados[nY,5,nX,2] - (cAliasW3)->W5_SALDO_Q
-					aDados[nY,5,nX,12] := nSaldo * (-1)  //(cAliasW3)->W5_SALDO_Q - aDados[nY,5,nX,2] 
-					nSaldoAnt := 0
-					aDados[nY,5,nX,18] := cPGI_NUM
-				else
-					aDados[nY,5,nX,10] := nSaldo
-					aDados[nY,5,nX,12] := 0
-					nSaldoAnt := nSaldo
-					nSaldo    := 0
-					aDados[nY,5,nX,18] := cPGI_NUM
-				Endif
-				if Empty(aDados[nY,5,nX,13]) .or. aDados[nY,5,nX,14] <> nRec
-					aDados[nY,5,nX,13] := cTipo
-					aDados[nY,5,nX,14] := nRec
-					aDados[nY,5,nX,15] := cChave
-					aDados[nY,5,nX,18] := cPGI_NUM
-				EndIf
-				aDados[nY,5,nX,16] := nQuant
-				
-				if aDados[nY,5,nX,10] <= 0 //.and. aDados[nY,5,nX,12] <= 0
-					lAux := .F.
-				EndIf
-			EndIF
-			nLinha := aDados[nY,5,nX,1]
-			nX ++
-		EndDo				
-				
-		(cAliasw3)->(dbSkip())
-	EndDo
-
-	if aDados[nY,6] >aDados[nY,7]
-		U_FCMVEIC0101("Não há saldo para o Item " + AllTrim(cProduto) + "  pedido : " + cPoNum ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
-		lErro := .T.
-	endif
-
-	If  Empty(GetAdvFVal("SYD", "YD_TEC", FwXFilial("SYD") + aDados[nY,2] + aDados[nY,3], 1, " ")) == .T.
-		U_FCMVEIC0101("NCM + Ex não cadastrado: " + aDados[nY,2] + aDados[nY,3] + " não encontrado no sistema!", nLinha,AllTrim(cProduto),cFornecedor,cForloj,"R",cPoNum,,cInvoice)
-		lErro := .T.
-	EndIF
-
-Next nY
-
-lRet := !lErro
-
-Return lRet
-
-//-------------------------------------------------------------------------------
-
-
-//-------------------------------------------------------------------------------
+/*/{Protheus.doc} Val1Dados
+Valida os dados de saldo dos itens da invoice
+@type function
+@version 1.00
+@author Luiz Alves Felizardo
+@since 1/12/2026
+@return logical, True - Processado com sucesso
+                 False - Erro no processamento
+/*/
 Static Function Val1Dados()
-Local lRet 		:= .T.
-Local lErro 	:= .F.
-Local lAux 		:= .F.
 
-Local cAliasW3 	  := "TBLW3"
-Local cAliasSaldo := "TBWS5"
-Local cProduto 	  := ""
-//Local cChave   	  := ""
-Local cTipo 	  := ""
-Local cPGI_NUM    := ""
+	Local lRet 		  := .T.
+	Local lErro 	  := .F.
+	Local lAux 		  := .F.
+	Local cAliasW3 	  := "TBLW3"
+	Local cAliasSaldo := "TBWS5"
+	Local cProduto 	  := ""
+	Local cTipo 	  := ""
+	Local cPGI_NUM    := ""
+	Local nX 		  := 1
+	Local nY 		  := 1
+	Local nZ		  := 1
+	Local nTotal 	  := 0
+	Local nSaldoAnt   := 0
+	Local nSaldo      := 0
+	Local nLin        := 0
+	Local aTotal      := {0,0}
+	Local aSaldos     := {}
 
-Local nX 		:= 1
-Local nY 		:= 1
-Local nZ		:= 1
-Local nTotal 	:= 0
-Local nSaldoAnt := 0
-Local nSaldo    := 0
-//Local nRec		:= 0
-Local nQuant    := 0
-Local nLin      := 0
-Local aTotal    := {0,0}
-//Local lCriaLin  := .F.
-Local aSaldos   := {}
+	For nY := 1 to len(aDados)
 
-For nY := 1 to len(aDados)
-
-	nX        := 1
-	nTotal    := 0
-	nSaldo    := 0
-	nSaldoAnt := 0 
-	aSaldos   := {}
-	lErro     := .F.
-	aSort( aDados[nY,5] , , , { |x,y| x[2] > y[2] } )
-	
-	cProduto := aDados[ nY , 4 ]
-	cPoNum   := aDados[ nY , 8 ]
-	nLin     := Len( aDados[ nY , 5 ] )
-	aTotal   := QrySaldo( cAliasSaldo , cProduto )
-
-	QrySW3(cAliasW3,cProduto)
-	nLinha := nY
-
-	If (cAliasw3)->(eof())
-		U_FCMVEIC0101("Item " + AllTrim(cProduto) + " não existe no pedido " + AllTrim(cPoNum) ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
-		lErro := .T.
-	EndIf
-	
-	While !(cAliasw3)->(eof())
+		nX        := 1
+		nTotal    := 0
+		nSaldo    := 0
+		nSaldoAnt := 0 
+		aSaldos   := {}
+		lErro     := .F.
+		aSort( aDados[nY,5] , , , { |x,y| x[2] > y[2] } )
 		
-		cTipo    := (cAliasW3)->W3_FLUXO 
-		cPGI_NUM := (cAliasW3)->W5_PGI_NUM
-		
-		IF (cAliasW3)->W5_SALDO_Q <= 0 .AND. (cAliasW3)->W3_SALDO_Q <= 0
-			(cAliasW3)->(DbSkip())
-			Loop
-		ENDIF
+		cProduto := aDados[ nY , 4 ]
+		cPoNum   := aDados[ nY , 8 ]
+		nLin     := Len( aDados[ nY , 5 ] )
+		aTotal   := QrySaldo( cAliasSaldo , cProduto )
 
-		if cTipo == "7" .or. ( cTipo == "1" .and. !empty( (cAliasW3)->W5_PGI_NUM ) )
-			aadd( aSaldos, {cProduto,;
-							aTotal[2],;
-							(cAliasW3)->W5_SALDO_Q,;
-							(cAliasW3)->W5_SALDO_Q ,;
-							SubStr((cAliasW3)->CHVW5,1,88),;
-							(cAliasW3)->SW5REC,;
-							(cAliasW3)->W5_PGI_NUM ;
-							})
-		else
-			aadd( aSaldos, {cProduto,;
-							aTotal[1],;
-							(cAliasW3)->W3_SALDO_Q,;
-							(cAliasW3)->W3_SALDO_Q ,;
-							SUBSTR((cAliasW3)->CHVW3,1,80),;
-							(cAliasW3)->SW3REC,;
-							"";
-							})
-			
+		QrySW3(cAliasW3,cProduto)
+		nLinha := nY
+
+		If (cAliasw3)->(eof())
+			U_FCMVEIC0101("Item " + AllTrim(cProduto) + " nao existe no pedido " + AllTrim(cPoNum) ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
+			lErro := .T.
 		EndIf
-		(cAliasW3)->(DbSkip())
-	ENDDO	
-	nZ := 0
-	//if  len(aDados[nY,5])  <= len(aSaldos)
-		For nX := 1 to  len(aDados[nY,5]) 
+		
+		While (cAliasw3)->(!Eof())
 			
-			if aDados[nY,5,nX,19] 
-				LOOP
-			EndIf
-			aSort( aSaldos , , , { |x,y| x[4] > y[4] } )
-
-			nZ := aScan(aSaldos,{|x| x[4] == aDados[nY,5,nX,10] .and. x[4] > 0 })
+			cTipo    := (cAliasW3)->W3_FLUXO 
+			cPGI_NUM := (cAliasW3)->W5_PGI_NUM
 			
-			If nZ > 0
-				nSaldo += aSaldos[nZ,4]
-				aDados[nY,5,nX,10] := aSaldos[nZ,4]
-				aDados[nY,5,nX,12] := 0
-				aDados[nY,5,nX,16] := aDados[nY,5,nX,10]
-				aDados[nY,5,nX,13] := cTipo
-				aDados[nY,5,nX,14] := aSaldos[nZ,6] //Rec
-				aDados[nY,5,nX,15] := aSaldos[nZ,5] //Chave
-				aDados[nY,5,nX,18] := aSaldos[nZ,7]  //cPGI_NUM
-				aDados[nY,5,nX,19] := .T.
-				aSaldos[nZ,4] := 0
-				aDados[nY,7] += aDados[nY,5,nX,16]
-				nQuant := 0
+			If (cAliasW3)->W5_SALDO_Q <= 0 .AND. (cAliasW3)->W3_SALDO_Q <= 0
+				(cAliasW3)->(DbSkip())
 				Loop
 			EndIf
 
-			nZ := aScan(aSaldos,{|x| x[4] < aDados[nY,5,nX,2] .and. x[4] > 0 })
-			if nZ > 0
-				nQuant := aDados[nY,5,nX,10]
-				nSaldo += aSaldos[nZ,4]
-				aDados[nY,5,nX,10] := aSaldos[nZ,4]
-				aDados[nY,5,nX,12] := nQuant - aSaldos[nZ,4] 
-				aDados[nY,5,nX,16] := aDados[nY,5,nX,10]
-				aDados[nY,5,nX,13] := cTipo
-				aDados[nY,5,nX,14] := aSaldos[nZ,6] //Rec
-				aDados[nY,5,nX,15] := aSaldos[nZ,5] //Chave
-				aDados[nY,5,nX,18] := aSaldos[nZ,7] //cPGI_NUM
-				aDados[nY,5,nX,19] := .T.
-				aSaldos[nZ,4] := 0
-				aDados[nY,7] += aDados[nY,5,nX,16]
-				nQuant := 0
-			EndIf
-			
-			nZ := aScan(aSaldos,{|x| x[4] > aDados[nY,5,nX,2] .and. x[4] > 0 })
-			if nZ > 0
-				nQuant := aDados[nY,5,nX,10]
-				nSaldo += aSaldos[nZ,4]
-				aDados[nY,5,nX,10] := aDados[nY,5,nX,10]
-				aDados[nY,5,nX,12] := 0//nQuant - aSaldos[nZ,4] 
-				aDados[nY,5,nX,16] := aDados[nY,5,nX,10]
-				aDados[nY,5,nX,13] := cTipo
-				aDados[nY,5,nX,14] := aSaldos[nZ,6] //Rec
-				aDados[nY,5,nX,15] := aSaldos[nZ,5] //Chave
-				aDados[nY,5,nX,18] := aSaldos[nZ,7] //cPGI_NUM
-				aDados[nY,5,nX,19] := .T.
-				aSaldos[nZ,4] := aSaldos[nZ,4] - nQuant
-				aDados[nY,7] += aDados[nY,5,nX,16]
-				nQuant := 0
+			if cTipo == "7" .or. ( cTipo == "1" .and. !empty( (cAliasW3)->W5_PGI_NUM ) )
+				nQtdSaldo := (cAliasW3)->W5_SALDO_Q
+				aadd( aSaldos, {;
+									cProduto                        ,;
+									aTotal[2]                       ,;
+									nQtdSaldo                       ,;
+									nQtdSaldo                       ,;
+									SubStr((cAliasW3)->CHVW5, 1, 88),;
+									(cAliasW3)->SW5REC              ,;
+									(cAliasW3)->W5_PGI_NUM           ;
+								};
+				)
+			Else
+				nQtdSaldo := (cAliasW3)->W3_SALDO_Q
+				aadd( aSaldos, {;
+									cProduto                        ,;
+									aTotal[1]                       ,;
+									nQtdSaldo                       ,;
+									nQtdSaldo                       ,;
+									SUBSTR((cAliasW3)->CHVW3, 1, 80),;
+									(cAliasW3)->SW3REC              ,;
+									""                               ;
+								};
+				)
 			EndIf
 
-		Next nX
-		nLin := nX
-		For nX := nLin to len(aSaldos)//len(aDados[nY,5]) 
-			aSort( aSaldos , , , { |x,y| x[4] > y[4] } )
+			(cAliasW3)->(DbSkip())
+		End
+		nZ := 0
+
+		// Ordena os saldos apenas uma vez antes de iniciar o processamento
+		ASort(aSaldos, , , {|x, y| x[4] > y[4]})
+
+		aSubItens := aDados[nY, 5]
+		For nX := 1 To Len(aSubItens)
+			If aSubItens[nX, 19]
+				Loop
+			EndIf
+
+			ProcessaSaldo(aSubItens[nX], aSaldos, cTipo)
 			
-			If (nX > len(aDados[nY,5]) .and.  len(aDados[nY,5]) <= len(aSaldos)) .or. (nX < nLin .and. len(aDados[nY,5]) < nLin)//aDados[nY,5,nX,12] > 0
+			aDados[nY, 7] += aSubItens[nX, 16]
+			nSaldo        += aSubItens[nX, 16] 
+		Next nX
+
+		nLin := nX
+		For nX := nLin to len(aSaldos)
+			
+			If (nX > len(aDados[nY,5]) .and.  len(aDados[nY,5]) <= len(aSaldos)) .or. (nX < nLin .and. len(aDados[nY,5]) < nLin)
 				aItem := {	Space(4),;				//Linha
 							aDados[nY,5,1, 12] ,;				//Quantidade
 							aDados[nY,5,1 ,03] ,;				//Valor
@@ -543,7 +374,7 @@ For nY := 1 to len(aDados)
 							aDados[nY,5,1 ,08] ,;				//Conhecimento de Embarque
 							aDados[nY,5,1 ,09] ,;				//Navio
 							aDados[nY,5,1 ,10] ,;				//Saldo
-							aDados[nY,5,1 ,11] ,;				//Preço Unitario
+							aDados[nY,5,1 ,11] ,;				//Preco Unitario
 							0 ,;
 							"",;						//RECSW3
 							0 ,;
@@ -616,16 +447,17 @@ For nY := 1 to len(aDados)
 		lErro := .T.
 	endif
 
-	If  /*!lErro .and.*/ Empty(GetAdvFVal("SYD", "YD_TEC", FwXFilial("SYD") + aDados[nY,2] + aDados[nY,3], 1, " ")) == .T.
-		U_FCMVEIC0101("NCM + Ex não cadastrado: " + aDados[nY,2] + aDados[nY,3] + " não encontrado no sistema!", nLinha,AllTrim(cProduto),cFornecedor,cForloj,"R",cPoNum,,cInvoice)
-		lErro := .T.
-	EndIF
-	if lErro
-		lAux := .T.
-	endif
-Next nY
-lErro := lAux
-lRet := !lErro
+		If  /*!lErro .and.*/ Empty(GetAdvFVal("SYD", "YD_TEC", FwXFilial("SYD") + aDados[nY,2] + aDados[nY,3], 1, " ")) == .T.
+			U_FCMVEIC0101("NCM + Ex n�o cadastrado: " + aDados[nY,2] + aDados[nY,3] + " n�o encontrado no sistema!", nLinha,AllTrim(cProduto),cFornecedor,cForloj,"R",cPoNum,,cInvoice)
+			lErro := .T.
+		EndIF
+		if lErro
+			lAux := .T.
+		endif
+	Next
+
+	lErro := lAux
+	lRet := !lErro
 
 Return lRet
 
@@ -938,7 +770,7 @@ Local cTexto := ""
 					WKEW5->(MSUnlock())
 				EndIf
 			Else
-				U_FCMVEIC0101("Produto não encontrado " + AllTrim(cProduto) + " no pedido : " + cPoNum ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
+				U_FCMVEIC0101("Produto nao encontrado " + AllTrim(cProduto) + " no pedido : " + cPoNum ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
 				lErro := .T.
 			EndIf
 		Next nY
@@ -1554,6 +1386,46 @@ endif
 
 Return cCase
 
+/*/{Protheus.doc} ProcessaSaldo
+Atualiza o saldo dos itens.
+@type function
+@version 1.00
+@author Luiz Alves Felizardo
+@since 12/01/2026
+@param aTargetItem, array, Array destino a ser atualizado
+@param aSourceSaldo, array, Array fonte do saldo
+@param cTipo, character, Tipo da movimenta��o (E ou S)
+/*/
+Static Function ProcessaSaldo(aTargetItem, aSourceSaldo, cTipo)
+    Local nQtdNecessaria := aTargetItem[10]
+	Local nY             := 0
+
+	For nY := 1 To Len(aSourceSaldo)
+		If nQtdNecessaria <= 0
+			Exit
+		EndIf
+
+		aTargetItem[10] += aSourceSaldo[nY][4]
+		aTargetItem[12] -= aSourceSaldo[nY][4]
+
+		If aSourceSaldo[nY][4] >= nQtdNecessaria
+			// Saldo supre a necessidade ou sobra
+			aSourceSaldo[nY][4] -= nQtdNecessaria
+		Else
+			// Saldo insuficiente, consome tudo que tem
+			aSourceSaldo[nY][4] -= aSourceSaldo[nY][4]
+		EndIf		
+
+		nQtdNecessaria  -= aSourceSaldo[nY][4]
+		aTargetItem[16] := aTargetItem[10]
+		aTargetItem[13] := cTipo
+		aTargetItem[14] := aSourceSaldo[nY][6] // Rec
+		aTargetItem[15] := aSourceSaldo[nY][5] // Chave
+		aTargetItem[18] := aSourceSaldo[nY][7] // cPGI_NUM
+	Next
+
+    aTargetItem[19] := .T.             // Marcado como processado
+Return Nil
 
 /*
 Layout == 1
@@ -1581,7 +1453,7 @@ Layout == 5 e Geral
 	[04] EX
 	[05] CODIGO PRODUTO
 	[06] QUANTIDADE
-	[07] VALOR UNITÁRIO
+	[07] VALOR UNITÝRIO
 	[08] CONTAINER
 	[09] CAIXA
 	[10] PESO LIQUIDO
