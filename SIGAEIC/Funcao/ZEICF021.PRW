@@ -507,7 +507,7 @@ cQuery += eol +  " 		AND SW3.W3_COD_I   = '" + cProduto    + "' "
 cQuery += eol +  " 		AND	SW3.D_E_L_E_T_ = ' ' " 
 cQuery += eol +  " ORDER BY W3_COD_I , W3_SALDO_Q DESC , SW5.W5_SALDO_Q DESC " 
 
-MemoWrite("C:\TEMP\"+FunName()+"1.SQL",cQuery)
+//MemoWrite("C:\TEMP\"+FunName()+"1.SQL",cQuery)
 //cQuery := ChangeQuery(cQuery)
 IF Select(cAliasSaldo) > 0
 	(cAliasSaldo)->(DbCloseArea())
@@ -577,7 +577,7 @@ cQuery += eol +  " 		AND SW3.W3_COD_I   = '" + cProduto    + "' "
 cQuery += eol +  " 		AND	SW3.D_E_L_E_T_ = ' ' " 
 cQuery += eol +  " ORDER BY W3_COD_I , W3_SALDO_Q DESC , SW5.W5_SALDO_Q DESC " 
 
-MemoWrite("C:\TEMP\"+FunName()+".SQL",cQuery)
+//MemoWrite("C:\TEMP\"+FunName()+".SQL",cQuery)
 //cQuery := ChangeQuery(cQuery)
 IF Select(cAliasW3) > 0
 	(cAliasW3)->(DbCloseArea())
@@ -687,12 +687,12 @@ Local cTexto := ""
 			cTexto += cChave + chr(13)+chr(10)
 			If lContinua
 				
-				//if WKEW5->(DbSeek(cAuxChave ) )
-				//	lIncl := .F.
-				//else
+				if WKEW5->(DbSeek(cAuxChave ) )
+					lIncl := .F.
+				else
 					lIncl := .T.
-				//EndIf
-					
+				EndIf
+				
 				if aDados[nY,5,nX,16] <= aDados[nY,6] .and. nConsumido < aDados[nY,6]
 					if aDados[nY,5,nX,16] == 0 .or. nSaldo == 0
 						nQtd :=  0 //aDados[nY,5,nX,2]
