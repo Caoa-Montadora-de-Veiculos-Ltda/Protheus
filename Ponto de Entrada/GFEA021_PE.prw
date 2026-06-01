@@ -63,64 +63,12 @@ Begin Sequence
     	Case _cIdPonto == "BUTTONBAR"		//Adicionar botao
             //Criar um botão na barra de botões da rotina
 			_xRet := {}
-			Aadd( _xRet, {"Audit Trail Regioes"		, "Audit Trail Regioes"  			, {| |  U_ZGENAUDIT("GU9", GU9->(Recno())) }})
-	        Aadd( _xRet, {"Audit Trail Reg/Cidades"	, "Audit Trail	Região X Cidades"  	, {| |  U_ZGFEA21A("GUA" , GU9->(Recno()), _oObjeto) }})
-
+			Aadd( _xRet, {"Audit Trail Regioes"		, "Audit Trail Regioes"  			, {| |  U_ZGFEA21C("GU9" , GU9->(Recno()), _oObjeto) }})
+	        Aadd( _xRet, {"Audit Trail Reg/Cidades"	, "Audit Trail	Região X Cidades"  	, {| |  U_ZGFEA21C("GUA" , GUA->(Recno()), _oObjeto) }})
 
     End Case
 
 End Sequence
 RestArea(_aArea)
 Return _xRet
-
-//
-Function U_ZGFEA21A(_cTabela, _nRecno , _oObj )
-Local _cFilial										As Character
-Local _cNrReg 										As Character
-Local _cNrRcID 										As Character
-Local _cNrCEP										As Character
-Local _cRegiao										As Character
-
-Default _cTabela := ""
-
-Begin Sequence
-	iF _cTabela == "GUA"   //CIDADE
-		GUA->(DbSetOrder(1))//GUA_FILIAL+GUA_NRREG+GUA_NRCID
-		_nPos 		:= 2
-		_nLinha		:= _OOBJ:AALLSUBMODELS[2]:NLINE	
-		_cFilial 	:= _OOBJ:AALLSUBMODELS[_nPos]:ADATAMODEL[_nLinha][1][1][1]
-		_cNrReg  	:= _OOBJ:AALLSUBMODELS[_nPos]:ADATAMODEL[_nLinha][1][1][2]
-		_cNrRcID  	:= _OOBJ:AALLSUBMODELS[_nPos]:ADATAMODEL[_nLinha][1][1][3]
-		If Empty(_cNrCEP)
-			Break
-		Endif
-		GUA->(DBSEEK(_cFilial+_cNrReg+_CnRcID))
-		_nRecno := GUA->(Recno())
-
-	ElseIf _cTabela == "GUL"   //CEP
-		GUL->(DbSetOrder(1)) //GUL_FILIAL+GUL_NRREG+GUL_CEPINI   	
-		_nPos 		:= 3
-		_nLinha		:= _OOBJ:AALLSUBMODELS[2]:NLINE 
-		_cFilial 	:= _OOBJ:AALLSUBMODELS[_nPos]:ADATAMODEL[_nLinha][1][1][1]
-		_cNrReg  	:= _OOBJ:AALLSUBMODELS[_nPos]:ADATAMODEL[_nLinha][1][1][3]
-		_cNrCEP  	:= _OOBJ:AALLSUBMODELS[_nPos]:ADATAMODEL[_nLinha][1][1][4]
-		If Empty(_cNrCEP)
-			Break
-		Endif
-		GUL->(DbSeek(_cFilial+_cNrReg+_cNrCEP))
-		_nRecno := GUL->(Recno())
-	ElseIf _cTabela == "GVR"   //CEP
-		GVR->(DbSetOrder(1)) //GVR_FILIAL+GVR_NRREG+GVR_NRREGR   	
-		_nPos 		:= 4
-		_nLinha		:= _OOBJ:AALLSUBMODELS[2]:NLINE 
-		_cFilial 	:= _OOBJ:AALLSUBMODELS[_nPos]:ADATAMODEL[_nLinha][1][1][1]
-		_cRegiao  	:= _OOBJ:AALLSUBMODELS[_nPos]:ADATAMODEL[_nLinha][1][1][4]	
-	
-	Endif
-	U_ZGENAUDIT(_cTabela, _nRecno) 
-
-End Sequence
-
-Return Nil
-
 

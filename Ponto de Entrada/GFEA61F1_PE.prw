@@ -14,5 +14,6 @@ Ponto de Entrada menu TARIFA DA TABELA DE FRETE, acrescenta dados no menu
 User Function GFEA61F1()
 Local _aRotUser := {}
     AAdd(_aRotUser , {"Audit Trail" , "U_ZGENAUDIT('GV6',GV6->(Recno()))", 0, 0, 0, NIL})
+    
 Return _aRotUser
 

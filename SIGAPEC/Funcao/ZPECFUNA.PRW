@@ -2639,9 +2639,9 @@ Static Function XCALCORCImposto(_nRegVS1, _lAtuaPreco)
 				   		EndIf
 				   ENDIF
 				Endif
-				if _nValorUnit > 0 .and. VS3->VS3_VALPEC > 0 
+				if (_nValorUnit > 0 .and. ( _nValorUnit <> VS3->VS3_VALPEC )) //VS3->VS3_VALPEC > 0 // NÃO ESTÁ ATUALIZANDO POIS O VALOR ESTÁ ZERADO ESTA LOGICA ESTÁ ERRADA VS3->VS3_VALPEC > 0 INC0157765 - Efetivação da Tabela não atualiza orçamento com valor zerado
 					//somente atualizar valores caso estejam diferentes // Retirado de lAtuaPreco para corrigir erros no Faturamento no VS3_VALTOT 
-					If (_nValorUnit > 0 .and. _nValorUnit <> VS3->VS3_VALPEC) .or. VS3->VS3_VALTOT <> ((VS3->VS3_VALPEC*VS3->VS3_QTDITE) - VS3->VS3_VALDES) //.and. VS3->(RecLock("VS3",.F.))
+					If (_nValorUnit > 0 .and. (_nValorUnit <> VS3->VS3_VALPEC)) .or. VS3->VS3_VALTOT <> ((VS3->VS3_VALPEC*VS3->VS3_QTDITE) - VS3->VS3_VALDES) //.and. VS3->(RecLock("VS3",.F.))
 						VS3->VS3_VALPEC 	:= _nValorUnit //_nPRC_TAB    //Val(_oJson["itens"][_nPos]:GetJsonText("vlPeca"))
 						_nValTotIt			:= VS3->VS3_VALPEC * VS3->VS3_QTDITE  //Round((_nPRC_TAB * VS3->VS3_QTDITE),2)        //Round((VS3->VS3_VALPEC * VS3->VS3_QTDITE),2)
 						If VS3->VS3_PERDES > 0
@@ -3775,7 +3775,7 @@ User Function XSLDCAOAEstoque(_cCodProd, _cArmazem, _cGrupo, _nSaldoSB2, _cMarca
 	Local _cCodProdRet 	:= _cCodProd
 	Local _cArmazemRet	:= _cArmazem
 	Local _cGrupoRet	:= _cGrupo
-	Local _lAvaliaWis	:= SuperGetMV( "CMV_PEC024"  ,,.T. )   //Parametro para indicar se avaliara saldo wis
+	Local _lAvaliaWis	:= SuperGetMV( "CMV_PEC024"  ,,.F. )   //Parametro para indicar se avaliara saldo wis
 
 	Local _nPos
 
