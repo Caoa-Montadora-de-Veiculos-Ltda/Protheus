@@ -1,48 +1,53 @@
-#include "totvs.ch"
-#include 'FWEditPanel.ch'
+#Include "Protheus.ch"
+#Include "TopConn.ch"
+#Include 'FWEditPanel.ch'
 
+/*
+=====================================================================================
+Programa.:              CMVEIC01
+Autor....:              Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
+Data.....:              20/12/2018 / 10/04/2019
+Descricao / Objetivo:   Inclus„o de bot√¥es adicionais na rotina EIVEV100
+Doc. Origem:            GAP
+Solicitante:            Cliente
+Uso......:              CAOA Montadora de Veiculos - GAP EIC004
+Obs......:              Chamado pelo PE EIVEV100
+Obs......:              - U_CMVEI01A() - importaÁ„o de Invoice
+
+------------  Verificar no VSCode se esta usando o Encode Windows 1252  -------------
+           ou equivalente para nao desconfigurar as String exibida em Tela
+
+===================================================================================== */
 Static nNumInte := 0
 Static aStIten  := {} 
 
-/*/{Protheus.doc} CMVEIC01
-Inclus„o de botoes adicionais na rotina EIVEV100
-@type function
-@version 1.00
-@author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
-@since 20/12/2018
-/*/
 User Function CMVEIC01()
+Private _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Private _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
-	Private _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
-	Private _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+	aAdd(aRotina,{"Importar Invoice",	"U_CMVEI01A",	0, 3 })
+	aAdd(aRotina,{"Invoice x Caixas",	"U_CMVEI01B",	0, 5 })
+	aAdd(aRotina,{"Limpar SZM"      ,   "U_ZEICF024",   0, 5 })
+	//	aAdd(aRotina,{"Invoice x Caixas MVC",	"U_CMVEI01D",	0, 5 })
 
-	aAdd(aRotina, {"Importar Invoice", "U_CMVEI01A", 0, 3})
-	aAdd(aRotina, {"Invoice x Caixas", "U_CMVEI01B", 0, 5})
-	aAdd(aRotina, {"Limpar SZM"      , "U_ZEICF024", 0, 5})
-
-	if (1 = 2)
+	if (1=2)
 		ViewDef()
 	EndIf
-Return
 
-/*/{Protheus.doc} CMVEI01A
-Importa Invoice Antecipada via arquivo CSV/TXT
-@type function
-@version 1.00
-@author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
-@since 20/12/2018
-@history 00/00/0000, indefinido, GAP474
-@history 00/00/0000, indefinido, GAP081
-/*/
+Return
+//----------------------------------------------------------------------------------
+
+
+//----------------------------------------------------------------------------------
 User Function CMVEI01A()
 
-	Local    oDLg
-	Local    nCo1       := 1
-	Local    nCo2       := 5
-	Local    nPos       := 0
-	Local    lConfirma  := .T.
-	Local    bGetDir    := Nil 
-	Local    _cGrpPec   := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+	Local oDLg
+	Local nCo1          := 1
+	Local nCo2          := 5
+	Local nPos          := 0
+	Local lConfirma     := .T.
+	Local bGetDir       := Nil 
+	Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 
 	Private cArqFalta
 	Private cFalta		:= ""
@@ -65,6 +70,7 @@ User Function CMVEI01A()
 	Private cContainer  := ""
 	Private cFORN   	:= ""
 	Private cInvoice	:= ""
+
 	Private nVlrFre		:= 0
 	Private nVlrSeg		:= 0
 	Private nVlrInland	:= 0
@@ -82,36 +88,45 @@ User Function CMVEI01A()
 	Private lCapaLog	:= .F.	//usada na funÁ„o CMVEIC0101
 	Private lAnuente 	:= .F.
 	Private lErroGer 	:= .F.
+
 	Private dAgt_Ok		:= dDataBase
 	Private dOk_Shp		:= dDataBase
-	Private dDtInvoice	:= dDataBase
+	Private dDtInvoice	:= dDataBase //CTOD("  /  /  ")
+
 	Private aInvoice 	:= {}
 	Private aSZD     	:= {}
 	Private aSINUM		:= {}
-	Private aLayout		:= {"CKD (CSV)","CBU - Hyundai (TXT)","CBU - Subaru (CSV)","CBU - Chery (CSV)", "Pecas (CSV)"}
+
+	Private aLayout		:= {"CKD (CSV)","CBU - Hyundai (TXT)","CBU - Subaru (CSV)","CBU - Chery (CSV)", "PeÁas (CSV)"}
 	Private aTipPreco   := {"Considerar o PreÁo da Invoice","Considerar o preÁo da P.O."}
+
 	Private cArquivo	:= Space(50)
 	Private cPoNUM		:= Space(100)
 	Private cTitulo		:= "Integracao de Invoice Antecipada"
 	Private cWKEW5		:= "WKEW5"
+
 	Private cDiretorio	:= GetMV("CMV_EIC01A",.T.,Space(100))
 	Private cDirInicial	:= GetMV("CMV_EIC01A",.T.,Space(100))
 	Private cFilInv	    := Getmv("CMV_EIC01B",.T.,"2010022001|2020012001")
+
 	Private cAnoFab		:= Str(Year(dDataBase), 4)
 	Private cAnoMod		:= Str(Year(dDataBase), 4)
+
 	Private cLayout		:= Iif( ( AllTrim(FWCodFil()) $ _cGrpPec ), aLayout[5], aLayout[1] )
 	Private cPicVlr 	:= "@E 999,999,999.99"
 	Private lAgt_Ok		:= "1"
 	Private lOk_Shp		:= "1"
+    //Private lOk_Anu		:= "2-nao"
+
 	Private _aPergs     := {}
 	Private _aRetP      := {}
 	Private _cTitulo    := "Informe o Numero da Invoice"
 	Private _cRet        
 	Private _cChave     := SPACE(TamSX3("EW4_INVOIC")[1])
+
 	Private _cChaveLock	:= ""	//GAP081
 	Private _cPoLock	:= ""	//GAP081
 	Private cFilExec    :=  AllTrim(FwCodEmp()) 
-	Private lMontadora  := ( AllTrim(FWCodFil()) $ _cGrpPec )
 
 	If (nPos:=RAt("\",cDirInicial)) > 0
 		cDirInicial := Subs(cDirInicial,1,nPos)
@@ -127,82 +142,82 @@ User Function CMVEI01A()
 
 	If Type("cDiretorio") <> "C"
 		cDiretorio := Space(100)
+
 	Else
 		cDiretorio := cDiretorio + Space(100-Len(cDiretorio))
+
 	EndIf
 
 	CHKFILE('SZD')
 	SZD->(dbSetOrder(1))
+	
 
-	Define MSDialog oDlg Title cTitulo From 0,0 TO 12,80 Of oMainWnd
-		@ 0.3,nCo1	Say "Arquivo:"
-		@ 0.2,nCo2	MSGet cDiretorio SIZE 200,8 Picture "@!"  Valid (Vazio() .OR. IIF(!File(AllTrim(cDiretorio)),(MsgStop("Arquivo Invalido!"),.F.),.T.)) When .F. Of oDlg
-		@ 2,240 BUTTON "..." SIZE 12,12 ACTION (Eval(bGetDir)) Pixel OF oDlg
-		@ 1.5,nCo1	Say "Layout:" SIZE 4,2 Of oDlg
-		if !lMontadora
-			@ 1.4,nCo2	Combobox cLayout ITEMS aLayout When .F. SIZE 80,12 Of oDlg
-		else
-			@ 1.4,nCo2	Combobox cLayout ITEMS aLayout When .T. SIZE 80,12 Of oDlg
-		EndIF
-		@ 1.5,nCo1+15	Say "Ano Fab:"
-		@ 1.4,nCo2+14	MSGet cAnoFab Picture "9999" When .F. /*aScan( aLayout , cLayout )=3*/ Of oDlg
-		@ 1.5,nCo1+22	Say "Ano Mod:"
-		@ 1.4,nCo2+21	MSGet cAnoMod Picture "9999" When .F. /*aScan( aLayout , cLayout )=3*/ Of oDlg
-		@ 2.7,nCo1 SAY "Proforma" Of oDlg
-		if !lMontadora
-			@ 2.6,nCo2 MsGet cPoNum F3 "SW2" Picture "@!" When .F./*aScan( aLayout , cLayout )<> 1*/ SIZE 60,08 Of oDlg
-		else
-			@ 2.6,nCo2 MsGet cPoNum F3 "SW2" Picture "@!" When aScan( aLayout , cLayout )<> 1 SIZE 60,08 Of oDlg
-		EndIf
-		@ 3.9,nCo1 Say "PreÁo:"
-		@ 3.8,nCo2	Combobox cTipPreco ITEMS aTipPreco When aScan( aLayout , cLayout )== 1  SIZE 100,12 Of oDlg
+		Define MSDialog oDlg Title cTitulo From 0,0 TO 12,80 Of oMainWnd
+			@ 0.3,nCo1	Say "Arquivo:"
+			@ 0.2,nCo2	MSGet cDiretorio SIZE 200,8 Picture "@!"  Valid (Vazio() .OR. IIF(!File(AllTrim(cDiretorio)),(MsgStop("Arquivo Invalido!"),.F.),.T.)) When .F. Of oDlg
+			@ 2,240 BUTTON "..." SIZE 12,12 ACTION (Eval(bGetDir)) Pixel OF oDlg
+			@ 1.5,nCo1	Say "Layout:" SIZE 4,2 Of oDlg
+			if ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
+				@ 1.4,nCo2	Combobox cLayout ITEMS aLayout When .F. SIZE 80,12 Of oDlg
+			else
+				@ 1.4,nCo2	Combobox cLayout ITEMS aLayout When .T. SIZE 80,12 Of oDlg
+			EndIF
+			@ 1.5,nCo1+15	Say "Ano Fab:"
+			@ 1.4,nCo2+14	MSGet cAnoFab Picture "9999" When .F. /*aScan( aLayout , cLayout )=3*/ Of oDlg
+			@ 1.5,nCo1+22	Say "Ano Mod:"
+			@ 1.4,nCo2+21	MSGet cAnoMod Picture "9999" When .F. /*aScan( aLayout , cLayout )=3*/ Of oDlg
+			@ 2.7,nCo1 SAY "Proforma" Of oDlg
+			if ( AllTrim(FWCodFil()) $ _cGrpPec ) // GAP474 - FRANCO DA ROCHA
+				@ 2.6,nCo2 MsGet cPoNum F3 "SW2" Picture "@!" When .F./*aScan( aLayout , cLayout )<> 1*/ SIZE 60,08 Of oDlg
+			else
+				@ 2.6,nCo2 MsGet cPoNum F3 "SW2" Picture "@!" When aScan( aLayout , cLayout )<> 1 SIZE 60,08 Of oDlg
+			EndIf
+			@ 3.9,nCo1 Say "PreÁo:"
+			@ 3.8,nCo2	Combobox cTipPreco ITEMS aTipPreco When aScan( aLayout , cLayout )== 1  SIZE 100,12 Of oDlg
 
-		@ 64,10   BUTTON "Integracao" SIZE 50,24 ACTION (IIF(ValidTela(),IntegraInv(),)) Pixel OF oDlg
+			@ 64,10   BUTTON "Integracao" SIZE 50,24 ACTION (IIF(ValidTela(),IntegraInv(),)) Pixel OF oDlg
 
-		@ 70,65   BUTTON "Log"        SIZE 50,12 ACTION (CMVEIC0102()               ) Pixel OF oDlg
-		@ 70,120  BUTTON "Relatorio"  SIZE 50,12 ACTION (CMVEIC0103()               ) Pixel OF oDlg
-		@ 70,262  BUTTON "Layouts"    SIZE 50,12 ACTION (zLayouts()                 ) Pixel OF oDlg
-		@ 02,262  BUTTON "Sair"       SIZE 50,12 ACTION (oDlg:End(),lConfirma := .F.) Pixel OF oDlg
+			@ 70,65   BUTTON "Log"        SIZE 50,12 ACTION (CMVEIC0102()               ) Pixel OF oDlg
+			@ 70,120  BUTTON "Relatorio"  SIZE 50,12 ACTION (CMVEIC0103()               ) Pixel OF oDlg
+			@ 70,262  BUTTON "Layouts"    SIZE 50,12 ACTION (zLayouts()                 ) Pixel OF oDlg
+			@ 02,262  BUTTON "Sair"       SIZE 50,12 ACTION (oDlg:End(),lConfirma := .F.) Pixel OF oDlg
 
-	Activate MSDialog oDlg Centered
+		Activate MSDialog oDlg Centered
+
+	//Enddo
 
 	If !Empty(cDiretorio)
-		PutMV("CMV_EIC01A", AllTrim(cDiretorio))
+		PutMV("CMV_EIC01A",AllTrim(cDiretorio))
 	EndIf
+
 Return
 
-/*/{Protheus.doc} ValidTela
-Validacao de todas as informacoes do CSV
-@type function
-@version 1.00
-@author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
-@since 20/12/2018
-@history 00/00/0000, indefinido, GAP023
-@history 00/00/0000, indefinido, GAP024
-@history 00/00/0000, indefinido, GAP081
-/*/
-Static Function ValidTela()
-	
-	Local lRet     := .T.
-	Local cExtAux  := ""
-	Local cINTCSV  := AllTrim(cDiretorio)
-	Local cLinhaIT := ""
-	Local _cGrpPec := AllTrim(SuperGetMV("CMP_GRPPEC",, "2010033001")) // GAP474 - FRANCO DA ROCHA
+//----------------------------------------------------------------------------------
+
+
+//----------------------------------------------------------------------------------
+
+Static Function ValidTela() //ValidaÁ„o de todas as informa√ß√µes do CSV
+	Local lRet := .T.
+	Local cExtAux := ""
+	Local cINTCSV   := AllTrim(cDiretorio)
+	Local cLinhaIT		:= ""
+	Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 
 	If !File(AllTrim(cDiretorio)) //Valida se o arquvio existe
 		MsgStop("Arquivo nao existe!")
-		Return .F.
+		lRet := .F.
 
 	ElseIf Empty(cLayout)
 		MsgStop("Selecionar Layout!")
-		Return .F.
+		lRet := .F.
 
 	Else
 		nLayout   := aScan( aLayout , cLayout )
 
 		If ( ( AllTrim(FWCodFil()) $ _cGrpPec ) .AND. nLayout < 5) .OR. ( !( AllTrim(FWCodFil()) $ _cGrpPec ) .AND. nLayout = 5) // GAP474 - FRANCO DA ROCHA
 			FWAlertError("O layout " + Alltrim(aLayout[nLayout]) + " nao pode ser usado nessa filial", "CMVEIC01")
-			Return .F.
+			Return
 		EndIf
 
 		nTipPreco := aScan( aTipPreco , cTipPreco )
@@ -210,7 +225,8 @@ Static Function ValidTela()
 
 		If !Upper(cExtAux) $ ".CSV/.TXT/"
 			MsgStop("Extensao do arquivo esta invalida!")
-			Return .F.
+			lRet := .F.
+
 		Else
 			cExt  	  := cExtAux
 			cArquivo  := RetFileName(cDiretorio) + cExt
@@ -219,10 +235,13 @@ Static Function ValidTela()
 			cArqFalta := StrTran(cArqFalta,".TXT")
 			cArqFalta += "-FALTA-"+DTOS(Date())+StrTran(Time(),":")+".CSV"
 			cFalta	  := ""
+
 		EndIf
+
 	EndIf
 
-	if  !lMontadora .AND. nLayout = 5
+    //Ajustes Referente ao GAP023
+	if  ( ( AllTrim(FWCodFil()) $ _cGrpPec ) .AND. nLayout = 5 .and. lRet) // GAP474 - FRANCO DA ROCHA
 		_aPergs     := {}
 	    _aRetP      := {}
 
@@ -237,15 +256,14 @@ Static Function ValidTela()
 
 		If Empty(_aRetP[1])
 		   MsgStop("Deve ser informado o Numero da Invoice para validacao com a planilha informada!")
-		   Return .F.
+		   lRet := .F.
 		else
 			FT_FUse(cINTCSV)	
 	        FT_FGotop()
 			cLinhaIT := FT_FReadLn()
 			If  Empty(cLinhaIT)                           
 				MsgStop("Planilha informada sem informacoes ou vazia!")
-				fclose(cINTCSV)
-				Return .F.
+				lRet := .F.
 			EndIF
 
 			aLinha := {}
@@ -254,36 +272,42 @@ Static Function ValidTela()
             cInvoice := aLinha[02]
 			If ( _aRetP[1] <> cInvoice )
 				MsgStop("O Numero da Invoice: " + alltrim(_aRetP[1]) + " nao foi localizada na Planilha informada!")
-				fclose(cINTCSV)
-				Return .F.
+				lRet := .F.
             Endif
 			fclose(cINTCSV)
 		EndIf
+
 	Endif
+	//Fim dos Ajustes do GAP023
 
-	FT_FUse(cINTCSV)	
-	FT_FGotop()
+	//Ajustes referente ao GAP024
+	//**************** Inicio da Rotina
+	If lRet
+		FT_FUse(cINTCSV)	
+		FT_FGotop()
 
-	While !FT_FEof()  //Roda o arquivo todo
-		
-		cLinhaIT := FT_FReadLn()
-		lErro    := .F.
-		//nLinha++
+		While !FT_FEof()  //Roda o arquivo todo
+			
+			cLinhaIT := FT_FReadLn()
+			lErro    := .F.
+			//nLinha++
 
-		If Empty(cLinhaIT)                           
-		   FT_FSkip()
-		   Loop
-		EndIf
+			If  Empty(cLinhaIT)                           
+				FT_FSkip()
+				Loop
+			EndIF
 
-		aLinha   := {}
-		cLinhaIT := StrTran(cLinhaIT,';;','; ;')
-		cLinhaIT := StrTran(cLinhaIT,';;','; ;')
-		aLinha   := StrTokArr(cLinhaIT, ";")
-		nQtdCol  := Len(aLinha)
+			aLinha := {}
+			cLinhaIT := StrTran(cLinhaIT,';;','; ;')
+			cLinhaIT := StrTran(cLinhaIT,';;','; ;')
+			aLinha   := StrTokArr(cLinhaIT, ";")
 
-		If nQtdCol > 0 .AND. (nQtdCol >= 10 .AND. nQtdCol <= 13) //Layout CKD, CBU Chery, CBU Subaru e Pecas
-			Do Case
-				Case nLayout == 1 // Layout CKD - Atrela aLinha nas variaveis e valida as variaveis
+			if cLinhaIT <> "; ; ; ; ; ; ; ; ; ; ; ;" .and.  ;//Layout Franco da Rocha com linhas em branco
+			   cLinhaIT <> "; ; ; ; ; ; ; ; ; ; ;"   .and.  ;//Layout CBU Chery  com linhas em branco
+			   cLinhaIT <> "; ; ; ; ; ; ; ; ; ;"            ;//Layout CBU Subaru com linhas em branco
+
+
+				If nLayout == 1 .and. lRet   // Layout CKD - Atrela aLinha nas vari√°veis e valida as vari√°veis
 					If len(aLinha) == 12
 						cLote         := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
 						cInvoice      := IF (!EMPTY(aLinha[02]),aLinha[02]," ")
@@ -352,8 +376,9 @@ Static Function ValidTela()
 						MsgStop("A Planilha " + cINTCSV + " contem erro na linha: " + cSeq + " Processamento abortado!" )
 						lRet := .F.					
 					Endif
+				Endif
 
-				Case nLayout == 2 // Layout CBU Hyundai
+				If nLayout == 2 .and. lRet   // Layout CBU Hyundai
 					cProforma	:= AllTrim(Subs(cLinhaIT,001,005)) // 001 a 005 - nro proforma <<< CONFIRMAR LAYOUT MIT044 COM 4 POSI√á√îES
 					cInvoice	:= AllTrim(Subs(cLinhaIT,054,016)) // 054 a 069 - nro da invoice
 					cModelo	    := AllTrim(Subs(cLinhaIT,070,013)) // AllTrim(Subs(cLinhaIT,070,013)) // 070 a 082 - codigo do modelo (retirar espacos em branco)
@@ -422,7 +447,9 @@ Static Function ValidTela()
 						lRet := .F.
 					Endif
 
-				Case nLayout == 3   // Layout CBU Subaru
+				Endif
+
+				If nLayout == 3 .and. lRet   // Layout CBU Subaru
 					If len(aLinha) == 11
 						cCase     := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
 						cModel    := IF (!EMPTY(aLinha[02]),aLinha[02]," ")
@@ -485,9 +512,10 @@ Static Function ValidTela()
 						MsgStop("A Planilha " + cINTCSV + " contem erro na linha: " + cSeq + " Processamento abortado!" )
 						lRet    := .F.	
 					ENDIF
-
-				Case nLayout == 4  // Layout CBU Chery
-					If len(aLinha) == 12
+				Endif
+ 
+				If nLayout == 4 .and. lRet  // Layout CBU Chery
+				    If len(aLinha) == 12
 						cSeq      := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
 						cModel    := IF (!EMPTY(aLinha[02]),aLinha[02]," ")
 						cChassi   := IF (!EMPTY(aLinha[03]),aLinha[03]," ")
@@ -550,8 +578,9 @@ Static Function ValidTela()
 						MsgStop("A Planilha " + cINTCSV + " contem erro na linha: " + cSeq + " Processamento abortado!" )
 						lRet    := .F.	
 					ENDIF
+				Endif
 
-				Case nLayout == 5    // Layout Empresa Franco da Rocha (antiga Barueri):
+				If nLayout == 5   .and. lRet    // Layout Empresa Franco da Rocha (antiga Barueri):
 					If len(aLinha) == 13
 						cSeq     := IF (!EMPTY(aLinha[01]),aLinha[01]," ")
 						cInvoice := IF (!EMPTY(aLinha[02]),aLinha[02]," ")
@@ -611,78 +640,84 @@ Static Function ValidTela()
 						MsgStop("A Planilha " + cINTCSV + " contem erro na linha: " + cSeq + " Processamento abortado!" )
 						lRet    := .F.	
 					ENDIF
-			EndCase
-		Else	
-			MsgStop("A Planilha " + cINTCSV + " contem linha(s) que estao em branco!")
-			lRet := .F.
-		Endif
-		
-		FT_FSkip()		
-	EndDo
+				Endif
+			Else	
+				MsgStop("A Planilha " + cINTCSV + " contem linha(s) que estao em branco!")
+				lRet := .F.
+			Endif
+			
+			FT_FSkip()
+			
+		EndDo
 
-	If (nLayout == 1 .or. nLayout == 5).and. lRet
-		_cPoLock := cPo
+		If (nLayout == 1 .or. nLayout == 5).and. lRet
+			_cPoLock := cPo //GAP081
+		EndIf
+		FT_FUse()
+
+		//Fim dos ajustes do GAP024
+
+
+		cInvNum	   := ""
+		cRateado   := ""
+		cFornecedor:= ""
+		cForLoj    := ""
+		cFORN      := ""
+		cSINUM	   := ""
+		cCC        := ""
+		cIncoterm  := ""
+		cFreInc	   := ""
+		cSegInc	   := ""
+		nVlrFre	   := 0
+		nVlrSeg	   := 0
+		nVlrInland := 0
+		nVlrPack   := 0
+		nVlrDesc   := 0
+		nVlOutD	   := 0
+		nRecW2	   := 0
+		nTotalFOB  := 0
+		nRecZZE    := 0  	//usada no funÁ„o CMVEIC0101
+		lCapaLog   := .F.	//usada na funÁ„o CMVEIC0101
+		aSINUM	   := {}
+
 	EndIf
-	FT_FUse()
 
-	cInvNum	   := ""
-	cRateado   := ""
-	cFornecedor:= ""
-	cForLoj    := ""
-	cFORN      := ""
-	cSINUM	   := ""
-	cCC        := ""
-	cIncoterm  := ""
-	cFreInc	   := ""
-	cSegInc	   := ""
-	nVlrFre	   := 0
-	nVlrSeg	   := 0
-	nVlrInland := 0
-	nVlrPack   := 0
-	nVlrDesc   := 0
-	nVlOutD	   := 0
-	nRecW2	   := 0
-	nTotalFOB  := 0
-	nRecZZE    := 0  	//usada no funÁ„o CMVEIC0101
-	lCapaLog   := .F.	//usada na funÁ„o CMVEIC0101
-	aSINUM	   := {}
+//ValidaÁ„o do Numero da Invoice Antecipada - Somente para Franco da Rocha
+
 Return lRet
 
-/*/{Protheus.doc} IntegraInv
-Validacao de todas as informacoes do CSV
-@type function
-@version 1.00
-@author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
-@since 20/12/2018
-@history 00/00/0000, Sem nome, GAP081 - Alteracao para evitar que dois processos de importacao sejam executados ao mesmo tempo
-/*/
+//----------------------------------------------------------------------------------
+
+
+//----------------------------------------------------------------------------------
+
 Static Function IntegraInv()
 	
-	Local   cINTCSV   	 := AllTrim(cDiretorio)
-	Local   _cFornLock 	 := ""   //GAP081
-	Local   _cForLojLock := ""	//GAP081
+	Local cINTCSV   	:= AllTrim(cDiretorio)
+	Local _cFornLock 	:= ""   //GAP081
+	Local _cForLojLock	:= ""	//GAP081
 
-	Private _lRet		 := .T. 	//GAP081
-	Private cItAcerto	 := ""
-	Private cMoedaP		 := ""
-	Private cArqFalta	 := Upper(AllTrim(cDiretorio))
-	Private lOk 		 := .T.
-	Private lCapaOK 	 := .F.
+	Private _lRet		:= .T. 	//GAP081
+	Private cItAcerto	:= ""
+	Private cMoedaP		:= ""
+	Private cArqFalta	:= Upper(AllTrim(cDiretorio))
+	Private lOk 		:= .T.
+	Private lCapaOK 	:= .F.
+	lErroGer	:= .F.
+	cArqFalta	:= StrTran(cArqFalta,".CSV")
+	cArqFalta	:= StrTran(cArqFalta,".TXT")
+	cArqFalta	+= "-FALTA-"+DTOS(Date())+StrTran(Time(),":")+".CSV"
+	cFalta		:= ""
 
-	lErroGer  := .F.
-	cArqFalta := StrTran(cArqFalta,".CSV")
-	cArqFalta := StrTran(cArqFalta,".TXT")
-	cArqFalta += "-FALTA-"+DTOS(Date())+StrTran(Time(),":")+".CSV"
-	cFalta    := ""
+	//Ajustes Referente ao GAP081 ----------------------------------------------------
 
 	DbSelectArea('SW2') //Capa de Purchase Order
-	SW2->(DBSetOrder(1))
-	If SW2->(DBSeek(FwXFilial('SW2') + (_cPoLock)))
-		_cFornLock 	 := AllTrim(SW2->W2_FORN)
-		_cForLojLock := AllTrim(SW2->W2_FORLOJ)
-		_cChaveLock  := "CMVEIC01" + _cFornLock + _cForLojLock
-	EndIf
-	SW2->(DBCloseArea())
+	SW2->(DbSetOrder(1))
+	SW2->(DbSeek(FwXFilial('SW2') + (_cPoLock)))
+	_cFornLock 			:= AllTrim(SW2->W2_FORN)
+	_cForLojLock 		:= AllTrim(SW2->W2_FORLOJ)
+	_cChaveLock 		:= "CMVEIC01" + _cFornLock + _cForLojLock
+	SW2->(DbCloseArea())
 	
 	If nLayout == 5 .or. nLayout == 1
 		_lRet := .F. 
@@ -711,6 +746,8 @@ Static Function IntegraInv()
 		MontaWork1()
 		Processa( {|| LerDados(cINTCSV)  }, "Lendo Arquivo de Integracao...", OemToAnsi("Lendo dados do arquivo..."),.F.)
 	EndIf
+
+	//Fim dos ajustes Referente ao GAP081 ----------------------------------------------------
 
 	If lErroGer
 		If !Empty(cFalta)
@@ -741,59 +778,60 @@ Static Function IntegraInv()
 	If Select(cWKEW5) > 0
 		(cWKEW5)->(dbCloseArea())
 		fErase(cArqEW5+GetDbExtension())
+
 	EndIf
 
 	cPoNUM		:= Space(Len(Sw2->W2_Po_Num))
 	cInvoice	:= ""
+
 Return
 
+//----------------------------------------------------------------------------------
 
-/*/{Protheus.doc} MontaWork1
-Cria a estrutura da work area EW5
-@type function
-@version 1.00
-@author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
-@since 20/12/2018
-@history 13/06/2024, Cintia Araujo, GAP195
-/*/
+
+//----------------------------------------------------------------------------------
+
 Static Function MontaWork1()
-	
 	Local aStrut1 := {}
 	Local nArea	  := Select()
 
 	If Select(cWKEW5) > 0
-		(cWKEW5)->(DBCloseArea())
+		(cWKEW5)->(dbCloseArea())
 	EndIf
 
-	DBselectArea("SX3")
-	SX3->(DBsetOrder(1))
-	SX3->(DBSeek("EW5"))
+	dbselectArea("SX3")
+	dbsetOrder(1)
+	dbSeek("EW5")
 
-	While SX3->(!Eof()) .AND. SX3->X3_ARQUIVO == "EW5"
-		If !(SX3->X3_CAMPO $ "EW5_FILIAL")
-			aAdd(aStrut1, {X3_CAMPO, X3_TIPO, X3_TAMANHO, X3_DECIMAL})
+	While !SX3->(Eof()) .And. SX3->X3_ARQUIVO == "EW5"
+		If !(SX3->X3_CAMPO $ "EW5_FILIAL")// .And. X3Uso(SX3->X3_USADO)
+			AADD(aStrut1, {X3_CAMPO, X3_TIPO, X3_TAMANHO, X3_DECIMAL})
 		EndIf
 		SX3->(DbSkip())
 	EndDo
 
 	// NCM e Ex para o layout de pecas
-	aAdd(aStrut1, {"EW5_NCM"   , "C", TamSx3("B1_POSIPI" )[1], 0})
-	aAdd(aStrut1, {"EW5_EXNCM" , "C", TamSx3("B1_EX_NCM" )[1], 0})
-	aAdd(aStrut1, {"EW5_XNAVIO", "C", TamSx3("EW4_XNAVIO")[1], 0})
-	aAdd(aStrut1, {"EW5_XHOUSE", "C", TamSx3("EW4_XHOUSE")[1], 0})
-	aAdd(aStrut1, {"EW5_XCHAV2", "C", 100                    , 0})
+	AADD(aStrut1, {"EW5_NCM"   , "C", TamSx3("B1_POSIPI" )[1], 0})
+	AADD(aStrut1, {"EW5_EXNCM" , "C", TamSx3("B1_EX_NCM" )[1], 0})
+	AADD(aStrut1, {"EW5_XNAVIO", "C", TamSx3("EW4_XNAVIO")[1], 0})
+	AADD(aStrut1, {"EW5_XHOUSE", "C", TamSx3("EW4_XHOUSE")[1], 0})
+	AADD(aStrut1, {"EW5_XCHAV2", "C", 100, 0})
 
+	//************* Inicio - Ajustes Referente ao GAP195 - Adicionado por Cintia Araujo em 13/06/24
 	oTempTable := FWTemporaryTable():New( cWKEW5 )
-		oTempTable:SetFields( aStrut1 )
-		oTempTable:AddIndex("indice1", {"EW5_INVOIC", "EW5_PO_NUM", "EW5_COD_I", "EW5_SI_NUM", "EW5_POSICA"}  )
-		oTempTable:AddIndex("indice2", {"EW5_INVOIC", "EW5_CC", "EW5_SI_NUM", "EW5_PO_NUM", "EW5_POSICA", "EW5_COD_I", "EW5_XCASE"} )
-		oTempTable:Create()
+	oTempTable:SetFields( aStrut1 )
+	oTempTable:AddIndex("indice1", {"EW5_INVOIC", "EW5_PO_NUM", "EW5_COD_I", "EW5_SI_NUM", "EW5_POSICA"}  )
+	oTempTable:AddIndex("indice2", {"EW5_INVOIC", "EW5_CC", "EW5_SI_NUM", "EW5_PO_NUM", "EW5_POSICA", "EW5_COD_I", "EW5_XCASE"} )
+	oTempTable:Create()
 
-	DBSelectArea(cWKEW5)
-	(cWKEW5)->(DBSetOrder(1))
+	DbSelectArea(cWKEW5)
+	(cWKEW5)->(dbSetOrder(1))
+	//************* Fim - Ajustes Referente ao GAP195 - Adicionado por Cintia Araujo em 13/06/24
 
-	DBSelectArea(nArea)
+	dbSelectArea(nArea)
 Return
+
+//----------------------------------------------------------------------------------
 
 
 //----------------------------------------------------------------------------------
@@ -1261,7 +1299,7 @@ Static Function LerDados(cINTCSV)
 		cCodProd := AllTrim(cCodProd)+AllTrim(cCodOpc)+AllTrim(cCorInt)+AllTrim(cCorExt)
 		cCodProd := PADR(cCodProd,TamSX3("W3_COD_I")[1])
 		
-		IF nLayout==1 .OR. nLayout==5
+		IF nLayout==1
 			nQuantArq := Val(aCampos[6])
 		ElseIF nLayout == 2 .OR. nLayout == 3 .OR. nLayout == 4
 			nQuantArq := 1
@@ -1284,10 +1322,8 @@ Static Function LerDados(cINTCSV)
 					
 						IF SW3->W3_SEQ == 0
 					
-							nQtdEW5   := QtdEW5(SW3->W3_PO_NUM,SW3->W3_COD_I,SW3->W3_SI_NUM,SW3->W3_POSICAO)
-							nQtdSW5   := fSaldoW5(SW3->W3_PO_NUM, SW3->W3_COD_I, SW3->W3_SEQ)
-							nQtdSaldo := iif(nQtdSW5 > 0, nQtdSW5, SW3->W3_QTDE)
-							nQtdSW3   := nQtdSaldo - nQtdEW5
+							nQtdEW5 := QtdEW5(SW3->W3_PO_NUM,SW3->W3_COD_I,SW3->W3_SI_NUM,SW3->W3_POSICAO)
+							nQtdSW3 := SW3->W3_QTDE-nQtdEW5
 					
 							If nQtdSW3 > 0
 								nPos := aScan( aPO , { |x| x[1] ==  SW2->W2_PO_NUM+SW3->W3_COD_I } )
@@ -1316,6 +1352,7 @@ Static Function LerDados(cINTCSV)
 					Else
 						lSeekSW3	:= .T.
 					EndIf
+				
 				EndIf
 			Else
 				lSeekSW3	:= .T.
@@ -1375,7 +1412,8 @@ Static Function LerDados(cINTCSV)
 		nTotPro := 0
 		If nLayout == 5
 			For nI := 1 To Len(aAux)
-				nTotPro      += aAux[nI][2]
+					
+				nTotPro += aAux[nI][2]
 				nQuantTotSW3 += aAux[nI][2]
 			Next nI
 
@@ -1844,15 +1882,12 @@ Static Function CMV01ValCapa() // Valida capa para layouts <> 1 E <> 5
 
 Return lRet
 
-/*/{Protheus.doc} CMV01GravaInv
-GravaÁ„o da tabela EW5
-@type function
-@version 1.00
-@author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
-@since 20/12/2018
-@history 00/00/0000, indefinido, GAP474
-/*/
-Static Function CMV01GravaInv()
+//----------------------------------------------------------------------------------
+
+
+//----------------------------------------------------------------------------------
+
+Static Function CMV01GravaInv() //GravaÁ„o da tabela EW5
 	
 	Local cQuery	:= ""
 	Local nTotInv	:= 0
@@ -2127,6 +2162,8 @@ Static Function CMV01GravaInv()
 	WKEW5->(dbSetOrder(1))
 
 Return
+
+//----------------------------------------------------------------------------------
 
 
 //----------------------------------------------------------------------------------
@@ -2612,11 +2649,10 @@ Static Function GeraRelatorio()
 	cQuery += MontaWhere()
 	cQuery += " ORDER BY ZZF_INVOIC, ZZF_PO_NUM, ZZF_COD_I, ZZF_STATUS" + CRLF
 
+	//MemoWrite("C:\TEMP\"+FunName()+".SQL",cQuery)
 	cQuery := ChangeQuery(cQuery)
 
-	MPSysOpenQuery(cQuery, "TMP1")
-
-	DBSelectArea("TMP1")
+	TCQUERY cQuery NEW ALIAS "TMP1"
 
 	If TMP1->(EOF())
 		TMP1->(dbCloseArea())
@@ -2626,8 +2662,8 @@ Static Function GeraRelatorio()
 	EndIf
 
 	oExcel := FWMSEXCEL():New()
-		oExcel:AddworkSheet(cTitulo)
-		oExcel:AddTable (cTitulo,cTitulo)
+	oExcel:AddworkSheet(cTitulo)
+	oExcel:AddTable (cTitulo,cTitulo)
 
 	If Empty(cInvoice)
 		aHead  := { "Invoice","Status Invoice","Status Item","Pedido","Posicao","Cod. Item","Descricao Item","Motivo"}
@@ -2708,23 +2744,30 @@ Static Function GeraRelatorio()
 		AADD(aAux, TMP1->ZZF_COD_I )
 		AADD(aAux, Posicione("SB1",1,xFilial("SB1")+TMP1->ZZF_COD_I,"B1_DESC"))
 		AADD(aAux, TMP1->ZZF_MOTIVO)
-	
 		oExcel:AddRow(cTitulo,cTitulo, aAux)
-	
 		TMP1->(dbSkip())
+
 	End
 
 	oExcel:Activate()
 	oExcel:GetXMLFile(cPath+cNome)
 	MsgInfo("Arquivo Gerado Com Sucesso, para ver os detalhes clique no botao de Log !")
 
+	/*If !ApOleClient("MSExcel")
+		MsgAlert("Microsoft Excel nao instalado!")
+		MsgAlert("O RelatÛrio se encontra na pasta:"+Chr(13)+Chr(10)+cPath+cNome)
+		TMP1->(dbCloseArea())
+		Return
+	EndIf*/
+
 	//Abre o Excel
-	oExcel2 := MsExcel():New()
-		oExcel2:WorkBooks:Open(cPath+cNome)
-		oExcel2:SetVisible(.T.)
-		oExcel2:Destroy()
+	oExcel2:= MsExcel():New()
+	oExcel2:WorkBooks:Open(cPath+cNome)
+	oExcel2:SetVisible(.T.)
+	oExcel2:Destroy()
 
 	TMP1->(dbCloseArea())
+
 Return
 
 //----------------------------------------------------------------------------------
@@ -2792,30 +2835,31 @@ Return cWhere
 
 User Function CMVEI01B
 
-	Local   cArqTrb     := ""
-	Local   abkRotina   := aRotina
-	Local   cbkCadastro := cCadastro
+	Local cArqTrb
+	Local abkRotina   := aRotina
+	Local cbkCadastro := cCadastro
 	
-	Private oBrowse     := Nil
-	Private cCadastro   := 'Caixas da Invoice : ' + Alltrim(EW4->EW4_INVOIC)
-	Private aRotina     := {}
-	Private aCampos	    := {}
-	Private aSeek       := {}
-	Private aDados      := {}
-	Private aValores    := {}
-	Private aFieFilter  := {}
+	Private oBrowse
+	Private cCadastro  := 'Caixas da Invoice : '+Alltrim(EW4->EW4_INVOIC)
+	Private aRotina    := {}
+	Private aCampos	   := {}
+	Private aSeek      := {}
+	Private aDados     := {}
+	Private aValores   := {}
+	Private aFieFilter := {}
 
 	AADD(aRotina, {"Visualizar" , "U_CMVEI01C"  , 0, 2, 0, .T. })
 
 	//Array contendo os campos da tabela tempor√°ria
-	AAdd(aCampos, {"TR_FILIAL", "C", TamSx3('EW5_FILIAL')[01], 0})
-	AAdd(aCampos, {"TR_PO"    , "C", TamSx3('EW5_PO_NUM')[01], 0})
-	AAdd(aCampos, {"TR_POS"   , "C", TamSx3('EW5_POSICA')[01], 0})
-	AAdd(aCampos, {"TR_COD"   , "C", TamSx3('EW5_COD_I ')[01], 0})
-	AAdd(aCampos, {"TR_QTD"   , "N", 11                      , 3})
-	AAdd(aCampos, {"TR_LOTE"  , "C", TamSx3('ZD_LOTE' )[01]  , 0})
-	AAdd(aCampos, {"TR_CAIXA" , "C", TamSx3('ZD_CAIXA')[01]  , 0})
-	AAdd(aCampos, {"TR_QTDE"  , "N", 11                      , 3})
+	AAdd(aCampos,{"TR_FILIAL","C" ,TamSx3('EW5_FILIAL')[01], 0})
+	AAdd(aCampos,{"TR_PO"  	 ,"C" ,TamSx3('EW5_PO_NUM')[01], 0})
+	AAdd(aCampos,{"TR_POS" 	 ,"C" ,TamSx3('EW5_POSICA')[01], 0})
+	//AAdd(aCampos,{"TR_SI"   ,"C" ,TamSx3('EW5_SI_NUM')[01], 0})
+	AAdd(aCampos,{"TR_COD"   ,"C" ,TamSx3('EW5_COD_I ')[01], 0})
+	AAdd(aCampos,{"TR_QTD"   ,"N" ,11, 3})
+	AAdd(aCampos,{"TR_LOTE"  ,"C" ,TamSx3('ZD_LOTE')[01], 0})
+	AAdd(aCampos,{"TR_CAIXA" ,"C" ,TamSx3('ZD_CAIXA')[01], 0})
+	AAdd(aCampos,{"TR_QTDE"  ,"N" ,11, 3})
 
 	//Antes de criar a tabela, verificar se a mesma ja foi aberta
 	If (Select("TRB") <> 0)
@@ -2827,15 +2871,14 @@ User Function CMVEI01B
 	cArqTrb   := CriaTrab(aCampos,.T.)
 
 	//Criar e abrir a tabela
-	DBUseArea(.T.,,cArqTrb,"TRB",Nil,.F.)
-	
+	dbUseArea(.T.,,cArqTrb,"TRB",Nil,.F.)
 
-	SZD->(DBSetOrder(1))
-	EW5->(DBSetOrder(1))
-	EW5->(DBSeek(EW4->EW4_FILIAL+EW4->EW4_INVOIC))
+	SZD->(dbSetOrder(1))
+	EW5->(dbSetOrder(1))
+	EW5->(dbSeek(EW4->EW4_FILIAL+EW4->EW4_INVOIC))
 
 	While !EW5->(Eof()) .And. EW4->EW4_FILIAL  ==  EW5->EW5_FILIAL .AND. EW4->EW4_INVOIC == EW5->EW5_INVOIC
-		SZD->(DBSeek(EW5->EW5_FILIAL+EW5->(EW5_INVOIC+EW5_CC+EW5_SI_NUM+EW5_PO_NUM+EW5_POSICA+EW5_COD_I)))
+		SZD->(dbSeek(EW5->EW5_FILIAL+EW5->(EW5_INVOIC+EW5_CC+EW5_SI_NUM+EW5_PO_NUM+EW5_POSICA+EW5_COD_I)))
 
 		While !SZD->(Eof()) .And. SZD->ZD_FILIAL  ==  EW5->EW5_FILIAL .AND.;
 				Alltrim(SZD->ZD_CHAVE) == Alltrim(EW5->(EW5_INVOIC+EW5_CC+EW5_SI_NUM+EW5_PO_NUM+EW5_POSICA+EW5_COD_I))
@@ -2860,20 +2903,21 @@ User Function CMVEI01B
 	TRB->(DbGoTop())
 
 	oBrowse := FWmBrowse():New()
-		oBrowse:SetAlias("TRB")
-		oBrowse:SetDescription(cCadastro)
-		oBrowse:SetTemporary(.T.)
-		oBrowse:SetUseFilter(.F.)
-		oBrowse:SetFilterDefault("")
-		oBrowse:DisableDetails()
-		oBrowse:SetColumns(MontaColunas("TR_PO"   , "No. do P.O." , 01, "@!"             , 0, 015, 0))
-		oBrowse:SetColumns(MontaColunas("TR_POS"  , "Posicao     ", 02, "@!"             , 1, 010, 0))
-		oBrowse:SetColumns(MontaColunas("TR_COD"  , "Codigo Item ", 04, "@!"             , 1, 020, 0))
-		oBrowse:SetColumns(MontaColunas("TR_QTD"  , "Qtde        ", 05, "@E 99999999.999", 1, 010, 0))
-		oBrowse:SetColumns(MontaColunas("TR_LOTE" , "Lote"	      , 06, ""               , 1, 010, 0))
-		oBrowse:SetColumns(MontaColunas("TR_CAIXA", "Caixa"       , 07, "@!"             , 1, 010, 0))
-		oBrowse:SetColumns(MontaColunas("TR_QTDE" , "Qtd Caixas"  , 08, "@E 99999999.999", 2, 010, 0))
-		oBrowse:Activate()
+	oBrowse:SetAlias( "TRB" )
+	oBrowse:SetDescription( cCadastro )
+	oBrowse:SetTemporary(.T.)
+	oBrowse:SetUseFilter(.F.)
+	oBrowse:SetFilterDefault( "" )
+	oBrowse:DisableDetails()
+
+	oBrowse:SetColumns(MontaColunas("TR_PO"   ,"No. do P.O."  ,01,"@!",0,015,0))
+	oBrowse:SetColumns(MontaColunas("TR_POS"  ,"Posicao     " ,02,"@!",1,010,0))
+	oBrowse:SetColumns(MontaColunas("TR_COD"  ,"Codigo Item " ,04,"@!",1,020,0))
+	oBrowse:SetColumns(MontaColunas("TR_QTD"  ,"Qtde        " ,05,"@E 99999999.999",1,010,0))
+	oBrowse:SetColumns(MontaColunas("TR_LOTE" ,"Lote"	      ,06,"",1,010,0))
+	oBrowse:SetColumns(MontaColunas("TR_CAIXA","Caixa"        ,07,"@!",1,010,0))
+	oBrowse:SetColumns(MontaColunas("TR_QTDE" ,"Qtd Caixas"	  ,08,"@E 99999999.999",2,10,0))
+	oBrowse:Activate()
 
 	If !Empty(cArqTrb)
 		Ferase(cArqTrb+GetDBExtension())
@@ -2886,7 +2930,13 @@ User Function CMVEI01B
 
 	aRotina   := abkRotina
 	cCadastro := cbkCadastro
+
 Return
+
+//----------------------------------------------------------------------------------
+
+
+//----------------------------------------------------------------------------------
 
 Static Function MontaColunas(cCampo,cTitulo,nArrData,cPicture,nAlign,nSize,nDecimal)
 	Local aColumn
@@ -2923,59 +2973,50 @@ User Function CMVEI01C
 
 Return
 
-/*/{Protheus.doc} QtdEW5
-Soma a EW5 para um determinado PO, Produto, SI e Posicao
-@type function
-@author Atilio Amarilla / Marcelo Haro Sanches / Marcelo Carneiro
-@since 20/12/2018
-@version 1.00
-@param cPO     , character, Numero do PO
-@param cProduto, character, Codigo do Produto
-@param cSI     , character, Numero do SI
-@param cPosicao, character, Posicao do Item no PO
-@history 09/01/2025, Luiz Alves Felizardo, Corrigido mÈtodo da pesquisa para melhorar desempenho
-@return numeric , Quantidade total na EW5
-/*/
-Static Function QtdEW5(cPO, cProduto, cSI, cPosicao)
+//----------------------------------------------------------------------------------
+
+
+//----------------------------------------------------------------------------------
+
+Static Function QtdEW5(cPO,cProduto,cSI,cPosicao)
 
 	Local cQ        := ""
 	Local aArea     := {GetArea()}
 	Local cAliasTrb := GetNextAlias()
 	Local nRet      := 0
 
-	cQ := " SELECT "
-	cQ += "    SUM(EW5.EW5_QTDE) EW5_QTDE "
-	cQ += " FROM "
-	cQ += "    " + RetSQLName("EW5") + " EW5 "
+	cQ := " SELECT SUM(EW5_QTDE) EW5_QTDE "
+	cQ += " FROM "+retSQLName("EW5")+" EW5 "
 	cQ += " WHERE "
-	cQ += "        EW5.EW5_FILIAL = '" + xFilial("EW5") + "' "
-	cQ += "    AND EW5.EW5_PO_NUM = '" + cPO            + "' "
-	cQ += "    AND EW5.EW5_COD_I  = '" + cProduto       + "' "
-	cQ += "    AND EW5.EW5_SI_NUM = '" + cSI            + "' "
-	cQ += "    AND EW5.EW5_POSICA = '" + cPosicao       + "' "
-	cQ += "    AND EW5.D_E_L_E_T_ = ' ' "
-	cQ := ChangeQuery(cQ)
+	cQ += " EW5_FILIAL = '"+xFilial("EW5")+"' "
+	cQ += " AND EW5_PO_NUM = '"+cPO+"' "
+	cQ += " AND EW5_COD_I = '"+cProduto+"' "
+	cQ += " AND EW5_SI_NUM = '"+cSI+"' "
+	cQ += " AND EW5_POSICA = '"+cPosicao+"' "
+	cQ += " AND EW5.D_E_L_E_T_ = ' ' "
 
-	MPSysOpenQuery(cQ, cAliasTrb)
+	dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQ),cAliasTrb,.T.,.T.)
 
-	If (cAliasTrb)->(!Eof())
+	While (cAliasTrb)->(!Eof())
 		nRet := (cAliasTrb)->EW5_QTDE
-	EndIf
+		Exit
+	Enddo
 
-	(cAliasTrb)->(DBCloseArea())
+	(cAliasTrb)->(dbCloseArea())
 
 	aEval(aArea,{|x| RestArea(x)})
 
 Return(nRet)
 
+//----------------------------------------------------------------------------------
 /*/{Protheus.doc} CMVEI01D
 Exemplo de programa MVC sem uso de dicionario de dados
-@type function
-@version 1.00
 @author Juliane Venteu
 @since 04/04/2017
 /*/
-User Function CMVEI01D()
+//----------------------------------------------------------------------------------
+
+User Function CMVEI01D
 
 	Local aCampos	:= {}
 
@@ -3034,6 +3075,11 @@ User Function CMVEI01D()
 	FWExecView("Titulo","CMVEI01D",4,,{|| .T.})
 
 Return
+
+//----------------------------------------------------------------------------------
+
+
+//----------------------------------------------------------------------------------
 
 Static Function ModelDef()
 
@@ -3369,7 +3415,7 @@ Return
 	FunÁ„o para validar a quantidade de cada item encontrada no arquivo com a 
 	quantidade cadastrada no Protheus.
 
-	@type  Function
+	@type  Static Function
 	@author Reinaldo Rabelo
 	@since 06/06/2022
 	@version 1.0
@@ -3424,7 +3470,7 @@ Return nRet
 	FunÁ„o para validar a quantidade de cada item encontrada no arquivo com a 
 	quantidade cadastrada no Protheus.
 
-	@type  Function
+	@type  Static Function
 	@author Reinaldo Rabelo
 	@since 06/06/2022
 	@version 1.0
@@ -3578,40 +3624,3 @@ Static Function ProcessaLock() //Verificar se o a chave esta lockada e libera no
 Return
 //Fim dos ajustes Referente ao GAP081 ----------------------------------------------------
 
-/*/{Protheus.doc} fSaldoW5
-Soma o saldo do item na tabela SW5
-@type function
-@version 1.00
-@author Luiz Alves Felizardo
-@since 09/01/2026
-@param cPO     , character, Numero da PO
-@param cProduto, character, Produto
-@param cSeq    , character, Sequencia da PO
-@return numeric, Saldo da SW5
-/*/
-Static Function fSaldoW5(cPO, cProduto, cSeq)
-
-	Local nRet    := 0
-	Local cQuery  := ""
-	Local cAliQry := ""
-
-	cQuery := " SELECT "
-	cQuery += "    SUM(SW5.W5_SALDO_Q) W5_SALDO_Q "
-	cQuery += " FROM "
-	cQuery += "    " + RetSQLName("SW5") + " SW5 "
-	cQuery += " WHERE "
-	cQuery += "        SW5.W5_FILIAL  = '" + xFilial("SW5") + "' "
-	cQuery += "    AND SW5.W5_PO_NUM  = '" + cPO            + "' "
-	cQuery += "    AND SW5.W5_COD_I   = '" + cProduto       + "' "
-	cQuery += "    AND SW5.D_E_L_E_T_ = ' ' "
-	cQuery := ChangeQuery(cQuery)
-
-	cAliQry := MPSysOpenQuery(cQuery, cAliasTrb)
-
-	If (cAliasTrb)->(!Eof())
-		nRet := (cAliasTrb)->W5_SALDO_Q
-	EndIf
-
-	(cAliasTrb)->(DBCloseArea())
-
-Return nRet
