@@ -31,6 +31,7 @@ Private _cDepWis	:= ""
 Private oJsRet		:= JsonObject():New()
 Private oJsConFat
 Private __cArqTxt   := "\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
+Private cObservacao := ""
 
 //--Filtra apenas por Barueri e hyundai
 //IF !( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
@@ -191,6 +192,7 @@ If (_cAlias)->(!EOF())
 			zCriaAnexo(__oJson) //--Cria TXT com o json para envio como anexo do e-mail de falha
 
 			Aadd(aErrRg, aResRg[2]) 
+			cObservacao := Alltrim( (_cAlias)->F2_CHVNFE )
 			NotificaFalha(aResRg[2])
 
         Else
@@ -369,10 +371,14 @@ Local cHtml         := ""
 Local aAttach       := ""
 Local lMsgErro      := .F.
 Local lMsgOK        := .F.
-Local cObservacao   := ""
+//Local cObservacao   := ""
 Local cReplyTo	    := ""
 Local cRotina       := "ZWSR013"
 Local cAmbiente	  	:= Alltrim(GetEnvServer()) // GAP331 - Adicionado para melhorar a identificacao no e-mail
+
+// GAP331 - Irá buscar se já enviou e-mail com o mesmo erro no mesmo dia
+Local cAliasSZU     := GetNextAlias() // GAP331 - Irá buscar se já enviou e-mail com o mesmo erro no mesmo dia
+Local cData         := DtoS(Date())
 
 If File(__cArqTxt) //--Verifica existencia do arquivo
 
@@ -395,7 +401,34 @@ cHtml += "<h2> Arquivo Enviado: </h2> "
 cHtml += "" + oJsConFat:toJson() + "                                                          	<br/>" 
 cHtml += "<h5> Este e-mail foi gerado pela rotina " + cRotina + " no Ambiente " + cAmbiente + "	</h5>" // GAP331 - Adicionado para melhorar a identificacao no e-mail
 
-lRes := u_ZGENMAIL(cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,cRotina,	cObservacao	, cReplyTo	)
+Begin Sequence
+
+    // PROCURA SE JA FOI ENVIADO E-MAIL PARA ESSE ERRO, PARA EVITAR ENVIAR VÁRIOS E-MAILS COM O MESMO ERRO NO MESMO DIA | DDataBase + cRotina + cObservacao
+    BeginSql Alias cAliasSZU
+
+        SELECT 
+            SZU.R_E_C_N_O_ NREGSZU
+        FROM %table:SZU% SZU 
+        WHERE SZU.%notDel%
+        AND SZU.ZU_FILIAL = %XFilial:SZU%
+        AND SZU.ZU_DATA = %Exp:cData%
+        AND SZU.ZU_ROTINA = %Exp:cRotina%
+        AND SZU.ZU_OBSERV = %Exp:cObservacao%
+        AND SZU.%notDel%		  
+
+    EndSql 
+
+    If (cAliasSZU)->(Eof())
+
+        lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
+
+    Else
+
+        Break
+
+    EndIf
+
+End Sequence
 
 If File(__cArqTxt) //--Verifica existencia do arquivo
 

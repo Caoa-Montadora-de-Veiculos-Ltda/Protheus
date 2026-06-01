@@ -1,7 +1,5 @@
-#INCLUDE "Protheus.ch"
-#INCLUDE "TopConn.ch"
-
-#DEFINE CRLF  Char(13) + Char(10)
+#include "totvs.ch"
+#include "topconn.ch"
 
 /* =====================================================================================
 Programa.:              ZEICF015
@@ -14,15 +12,15 @@ Uso......:              EIC - receb. Importacao
 ===================================================================================== */
 User Function ZEICF015(_lParam)
 
-Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+     Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 
-Default _lParam     := .F.
-     
-If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
-     zMontadora()
-Else
-     zCaoaSp(_lParam) //Executa o p.e. Barueri
-EndIf
+     Default _lParam     := .F.
+          
+     If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
+          zMontadora()
+     Else
+          zCaoaSp(_lParam) //Executa o p.e. Barueri
+     EndIf
 
 Return(.F.)
 
@@ -34,14 +32,16 @@ Descricao / Objetivo:   Usado na CaoaSp
 ===================================================================================== */
 Static Function zCaoaSp(lCaixa)
 
-     Local lOk      := .T.
-     Local aDoc     := {}
-     Local aCont    := {}
-     Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
-     Private cLabel  := "container"
-     Private cErr   := ""
-     Private cLog   := ""
-     Default lCaixa := .F.
+     Local   lOk      := .T.
+     Local   aDoc     := {}
+     Local   aCont    := {}
+     Local   _cGrpMot := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+     
+     Private cLabel   := "container"
+     Private cErr     := ""
+     Private cLog     := ""
+     
+     Default lCaixa   := .F.
      
      if lCaixa 
           lCaixa := .T.
