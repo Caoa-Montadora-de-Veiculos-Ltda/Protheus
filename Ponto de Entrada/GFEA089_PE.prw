@@ -63,10 +63,65 @@ Begin Sequence
     	Case _cIdPonto == "BUTTONBAR"		//Adicionar botao
             //Criar um botão na barra de botões da rotina
 			_xRet := {}
-	        Aadd( _xRet, {"Audit Trail C.Custo", "Audit Trail C.Custo"	, {| |  U_ZGENAUDIT("GUH", GUH->(Recno())) }})
-	        Aadd( _xRet, {"Audit Trail Cont"	, "Audit Trail Conta" 	, {| |  U_ZGENAUDIT("GUM", GUM->(Recno())) }})
+	        Aadd( _xRet, {"Audit Trail Reg/Cidades"	, "Audit Trail	Região X Cidades"  	, {| |  U_ZGENAUDIT("GUH" , /*GUH->(Recno())*/, _oObjeto) }})
+	        Aadd( _xRet, {"Audit Trail Reg/Cidades"	, "Audit Trail	Região X Cidades"  	, {| |  U_ZGFEA089A("GUM" , /*GUM->(Recno())*/, _oObjeto) }})
+
     End Case
 
 End Sequence
 RestArea(_aArea)
 Return _xRet
+
+//
+Function U_ZGFEA089A(_cTabela, _nRecno , _oObj )
+Local _cFilial										As Character
+Local _cCCusto 										As Character
+Local _cCtaCtb 										As Character
+Local _nReg											As Numeric
+Local _aArea		:= GetArea()					As Array	
+
+Default _cTabela := ""
+
+Begin Sequence
+	_cCCusto := ""
+	/*If _cTabela == "GUH"   //Centro custo
+		_nReg := GUH->(Recno())
+		If Type("M->GUH_CCUSTO") == "C"
+			If Empty(GUH->GUH_CCUSTO) .Or. ( !Empty(M->GUH_CCUSTO) .And. GUH->GUH_CCUSTO <> M->GUH_CCUSTO)
+				_cFilial	:= FwxFilial("GU9") 
+				_cCCusto 	:= M->GUH_CCUSTO 
+			ElseIf Type("M->GUH_CCUSTO") == "C" .And. !Empty(M->GUH_CCUSTO) .And. GUH->GUH_CCUSTO == M->GUH_CCUSTO
+				_cFilial	:= FwxFilial("GU9") 
+				_cCCusto 	:= M->GUH_CCUSTO 
+			Endif
+		Endif	
+		If !Empty(_cCCusto)
+			GUH->(DbSetOrder(1))  //GUH_FILIAL+GUH_CCUSTO 
+			GUH->(DbSeek(_cFilial+_cCCusto))
+		Endif
+		_nRecno := GUH->(Recno())
+		GUH->(DbGoto(_nReg))
+		*/
+		
+	If _cTabela == "GUM"   //CIDADE
+		_nReg := GUM->(Recno())
+		GUM->(DbSetOrder(1))//GUM_FILIAL+GUM_CCUSTO+GUM_CTACTB 
+		_nPos 		:= 2
+		_nLinha		:= _OOBJ:AALLSUBMODELS[2]:NLINE	
+		_cFilial 	:= _OOBJ:AALLSUBMODELS[_nPos]:ADATAMODEL[_nLinha][1][1][1]
+		_cCCusto  	:= _OOBJ:AALLSUBMODELS[_nPos]:ADATAMODEL[_nLinha][1][1][2]
+		_cCtaCtb  	:= _OOBJ:AALLSUBMODELS[_nPos]:ADATAMODEL[_nLinha][1][1][3]
+		If Empty(_cCtaCtb)
+			Break
+		Endif
+		GUM->(DBSEEK(_cFilial+_cCCusto+_cCtaCtb))
+		_nRecno :=  GUM->(Recno())
+		GUM->(DbGoto(_nReg))
+	Endif
+	U_ZGENAUDIT(_cTabela, _nRecno) 
+
+End Sequence
+RestArea(_aArea)
+Return Nil
+
+

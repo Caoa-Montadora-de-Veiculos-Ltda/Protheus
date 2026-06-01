@@ -1,7 +1,7 @@
 #INCLUDE "PROTHEUS.CH"
 #INCLUDE "FWMVCDEF.CH"
 
-/*/{Protheus.doc} MT061MN
+/*/{Protheus.doc} AF271TP
 Ponto de Entrada menu Grupo de Bens, acrescenta dados no menu 
 @author 	 
 @since 		

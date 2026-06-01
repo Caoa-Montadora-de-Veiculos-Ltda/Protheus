@@ -64,32 +64,9 @@ Begin Sequence
             //Criar um botão na barra de botões da rotina
 			_xRet := {}
 			Aadd( _xRet, {"Audit Trail Cidades"		, "Audit Trail Cidades"  , {| |  U_ZGENAUDIT("GU7", GU7->(Recno())) }})
-			//Aadd( _xRet, {"Audit Trail Emitentes"	, "Audit Trail Emitentes", {| |  U_ZGFE020A() }})
     End Case
 End Sequence
 RestArea(_aArea)
 Return _xRet
 
-
-/*/{Protheus.doc} ZGFE020A
-Auditoria 	GU3   
-@author 	 
-@since 		DAC - Deniso 23/03/2026
-@history 	GAP588 - Inclusão da chamada do Audit  DAC 15/03/2026
-			Implementado pois não possui PE no principal abrira quando visualizar, alterar
-@version 	P11,P12
-@database 	ORACLE
-@See 
-/*/
-Static Function U_ZGFE020A()
-//cAliasGUA, cAliasCli, cAliasFor, cAliasTrp
-Begin Sequence
-	GU3->(DbSetOrder(1))  //GU3_FILIAL+GU3_CDEMIT 
-	If !GU3->(DbSeek( FwXFilial("GU3")+(cAliasCli)->GU3_CDEMIT ))
-		FWAlertWarning( "Não Localizado Emitente "+(cAliasCli)->GU3_CDEMIT, "ATENÇÃO" )
-		Break
-	Endif 
-	U_ZGENAUDIT("GU3", GU3->(Recno()))
-End Sequence
-Return Nil
 

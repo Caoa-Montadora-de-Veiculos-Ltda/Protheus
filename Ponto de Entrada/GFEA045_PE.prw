@@ -62,9 +62,11 @@ Begin Sequence
     	Case _cIdPonto == "MODELCANCEL"		//Cancelamento			
     	Case _cIdPonto == "BUTTONBAR"		//Adicionar botao
             //Criar um botão na barra de botões da rotina
-	        _xRet := {{"Audit Trail"	, "Audit Trail"	, {| |  U_ZGENAUDIT("GV3", GV3->(Recno())) }}}
+	        _xRet := {{"Audit Trail"	, "Audit Trail"	, {| | U_ZGENAUDIT("GV3", GV3->(Recno())) }}}  //ZGENAUDIT
     End Case
 
 End Sequence
 RestArea(_aArea)
 Return _xRet
+
+

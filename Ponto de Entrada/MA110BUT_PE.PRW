@@ -27,10 +27,10 @@ USER FUNCTION MA110BUT
 	//Endif
     
     Aadd( aBotao,{"BTNPRTPC", {|| U_ZCOMF015("SC" /*DoC*/, nOpcX /*Novo Registro inclusao*/, .T./*indica se devve mostrar somente a tela*/,/*indica que esta sendo copiado*/)}, "Trilha Segurança"} )
-	aAdd(aBotao, {'BTNPRTP1'     ,{|| U_ZCOMF032()},  'Recusa de SC'   } )
-	aAdd(aBotao, {'BTNPRTP2'     ,{|| U_ZCOMF033()},  'Estorno da Recusa'  } )
-	aAdd(aBotao, {'BTNPRTP3'     ,{|| U_ZCOMF042()},  'Consulta Recusa'   } )
-
+	aAdd(aBotao, {'BTNPRTP1'   	,{|| U_ZCOMF032()},  'Recusa de SC'   } )
+	aAdd(aBotao, {'BTNPRTP2'   	,{|| U_ZCOMF033()},  'Estorno da Recusa'  } )
+	aAdd(aBotao, {'BTNPRTP3' 	,{|| U_ZCOMF042()},  'Consulta Recusa'   } )
+    AAdd(aBotao, {"BTNPRTP4"  	,{|| U_ZGENAUDIT('SC1',SC1->(Recno()))},  'Audit Trail'   } )
     //Aadd( aBotao, { "BTNPRTPC", {|| U_ZCOMF022()}, "Trilha Segurança"} )
 
 RETURN(aBotao)

@@ -12,8 +12,7 @@ Ponto de Entrada menu Grupo de Compras, acrescenta dados no menu
 /*/
 
 User Function MTA086MNU()
-Local _aParam       := PARAMIXB[1]                                 As Array
-Local _aRotina      := _aParam
+Local _aRotina       := PARAMIXB[1]                                 As Array
     //AAdd(_aRotina, {"Audit Plano Contas" , "U_ZGENAUDIT('SAJ',SAJ->(Recno()))", 0, 2, 0, NIL})
 	ADD OPTION _aRotina TITLE 'Audit Trail'    	ACTION 'U_ZGENAUDIT("SAJ",SAJ->(Recno()))'	OPERATION 6 ACCESS 0
 Return _aRotina
