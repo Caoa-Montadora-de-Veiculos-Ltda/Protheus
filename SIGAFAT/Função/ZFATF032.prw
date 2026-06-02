@@ -22,7 +22,7 @@
 User Function ZFATF032(_lJob)
 
 Local cConteudo := ""
-Local cArq := "" 
+Local cArq      := "" 
 Local cLocal    := ""
 Local oFile     := Nil
 //Local cDestino  := ""
@@ -34,6 +34,8 @@ Local aLinha    := {}
 Local cData     := StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
 Local lSucesso  := .T.
 Local _cGrpMot	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
+
+Default _lJob     := .F.
 
 Private cLocalArq := ""
 Private cEmp      := "CAOA" // Definir o código da empresa

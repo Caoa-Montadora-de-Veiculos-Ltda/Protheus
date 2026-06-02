@@ -364,7 +364,7 @@ BeginSql Alias cAliasZB1 // ALTERAR PARA ZB1
 	FROM %Table:ZB1% ZB1
 	WHERE ZB1.%notDel%
 		AND ZB1.ZB1_FILIAL 	= %xFilial:ZB1%
-        AND ZB1.ZB1_DATA 	= %Exp:dDataAtual%
+        AND ZB1.ZB1_DTLOTE 	= %Exp:dDataAtual%
 EndSQL
 
 If Empty(LOTEZB1)
