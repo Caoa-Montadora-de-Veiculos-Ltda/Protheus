@@ -85,7 +85,10 @@ If aParam <> NIL
 			If nOpcx == 3  .or.  nOpcx == 4  .or.  nOpcx == 5  //Inclusão ou Alteração ou Excluir
         		cCodProd := M->B1_COD
 				RecLock("SB1", .F.)
-					SB1->B1_XDTULT := Date()
+				SB1->B1_XDTULT := Date()
+				IF SB1->B1_XINTEG == "X" //GAP331 - Se tiver integrado, marca para re-integrar
+					SB1->B1_XINTEG := "S"
+				EndIf
 				SB1->(MsUnlock())
 		        U_ZWSR004(cCodProd)
 			EndIf
