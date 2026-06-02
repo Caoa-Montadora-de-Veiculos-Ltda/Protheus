@@ -22,6 +22,7 @@ EIC	- Modulo
 F 	- Função
 034 - Sequencial
 /*/
+
 User Function ZFATR010()
 Local _lRet			:= .F.
 Local _cQuery       := " "
