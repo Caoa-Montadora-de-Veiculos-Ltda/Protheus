@@ -55,35 +55,9 @@ Return Nil
 Static Function ZEICF035B(_cFile035,cArqLog)
 	Local cSeparador     := ";" // Separador do arquivo
 	Local aDados         := {} // Array dos dados da linha do laco
-	Local cItem          := ""
-	Local nQtdven        := 0
-	Local _nPunit        := 0
-	Local n              := 0
-	Local cDescri        := ""
-	Local cUm            := ""
-	Local cConta         := ""
-	Local cCC            := ""
-	Local cCLVL          := ""
-	Local cItemcta       := ""
-	Local cConhec        := ""
-	Local cCase 		 := ""
-	Local _cAliasQry     := GetNextAlias()
-/*	Private _cSerie      := cSerie
-	Private _cNFiscal    := cNFiscal
-	Private _cFornec     := CA100FOR
-	Private _cLoja       := cLoja
-	
-Local _nPosCod       := Ascan(aHeader,{|x| Alltrim(x[2]) == 'W8_COD_I'   })
-	Local _nPosTEC       := Ascan(aHeader,{|x| Alltrim(x[2]) == 'W8_TEC'     })
-	Local _nPosPerI      := Ascan(aHeader,{|x| Alltrim(x[2]) == 'YD_PER_IPI' })
-	Local _nPosAlICM     := Ascan(aHeader,{|x| Alltrim(x[2]) == 'WZ_AL_ICMS' })
-	Local _nPosPerPis    := Ascan(aHeader,{|x| Alltrim(x[2]) == 'YD_PER_PIS' })
-	Local _nPosPerCof    := Ascan(aHeader,{|x| Alltrim(x[2]) == 'YD_PER_COF' })
-	Local _nPosPeso      := Ascan(aHeader,{|x| Alltrim(x[2]) == 'W7_PESO'    })
-	Local _nPosPerII     := Ascan(aHeader,{|x| Alltrim(x[2]) == 'YD_PER_II'  })*/
+
 	//Local _nPos          := 0
 	Local nPosPesq       := 4 //Coluna de código na planilha
-	Local aItens         := {}
 
 	Private _cFil  	     := FWCodFil()
 	Private _cInvoice    := ""
@@ -237,10 +211,11 @@ Return(_lErro)
 
 User Function Val_Colunas()
 //Planilha X Campos do processo 
-	Local K := 0
-	Local _cProd := ""
-	Local _cQry  := ""
+	Local _nX        := 0
+	Local _cQry      := ""
 	Local _cAliasQry := GetNextAlias()
+	Local _cFilial   := SUBSTR(SW6->W6_FILIAL, 1, 6)
+	Local _cHawb     := SW6->W6_HAWB 
 
     ASort(aDadosLi)
 
@@ -248,7 +223,8 @@ User Function Val_Colunas()
 			(_cAliasQry)->(DbCloseArea())
 		EndIf
 			
-		_cQry := " Select W8_COD_I,W7_QTDE,W7_PESO,(W7_QTDE*W7_PESO),W8_TEC,EIB_PERII,EIB_PERIPI,EIB_PERPIS,EIB_PERCOF "
+		_cQry := " Select W8_COD_I,TO_CHAR(W7_QTDE,'999990.99'),TO_CHAR(W7_PESO,'999990.99'),TO_CHAR((W7_QTDE*W7_PESO),'999990.99'),W8_TEC,TO_CHAR(EIB_PERII,'999990.99'),TO_CHAR(EIB_PERIPI,'999990.99'),TO_CHAR(EIB_PERPIS,'999990.99'),TO_CHAR(EIB_PERCOF,'999990.99'), "
+		_cQry += " EIB.EIB_OPERA,EIB.EIB_CFO,TO_CHAR(YD_PER_IPI,'999990.99'),TO_CHAR(YD_PER_PIS,'999990.99'),TO_CHAR(YD_PER_COF,'999990.99'),TO_CHAR(YD_PER_II,'999990.99'),TO_CHAR(WZ_AL_ICMS,'999990.99') " 
 		_cQry += "		FROM " + RetSqlName("SW82") + " SW8 " 
 		_cQry += "		LEFT JOIN " + RetSqlName("SW7") + " SW7 "
 		_cQry += "		ON SW8.W8_FILIAL   = SW7.W7_FILIAL  "
@@ -266,47 +242,54 @@ User Function Val_Colunas()
 		_cQry += "		AND EIB.EIB_HAWB     = SW8.W8_HAWB   "
 		_cQry += "		AND EIB.EIB_POSIPI   = SW8.W8_TEC    "
 		_cQry += "		AND EIB.D_E_L_E_T_   = ' '           "
-		_cQry += "		WHERE SW8.D_E_L_E_T_ = ' '           "
-		_cQry += "			AND SW8.W8_HAWB   = " + 
-		_cQry += "			AND SYD.YD_FILIAL = 'FILIAL DO PROCESSO' "
+		_cQry += "		LEFT JOIN " + RetSqlName("SWZ") + " SWZ "
+		_cQry += "		ON SWZ.WZ_FILIAL     = SW8.W8_FILIAL    "
+		_cQry += "		AND SWZ.WZ_CFO       = EIB.EIB_CFO      "
+		_cQry += "		AND SWZ.WZ_OPERACA   = EIB.EIB_OPERA    "
+		_cQry += "		AND SWZ.D_E_L_E_T_   = ' '              "
+		_cQry += "		WHERE SW8.D_E_L_E_T_ = ' '              "  		
+		_cQry += "			AND SW8.W8_HAWB  = '" + _cHawb + "'"  
+		_cQry += "			AND SUBSTR(SYD.YD_FILIAL, 1, 6)  = '" + _cFilial + "'"   //Filial+cfpo+operação
 		_cQry += "		GROUP BY " 
-		_cQry += "		W8_COD_I,W7_QTDE,W7_PESO,(W7_QTDE*W7_PESO),W8_TEC,EIB_PERII,EIB_PERIPI,EIB_PERPIS,EIB_PERCOF "
+		_cQry += "		W8_COD_I,W7_QTDE,W7_PESO,(W7_QTDE*W7_PESO),W8_TEC,EIB_PERII,EIB_PERIPI,EIB_PERPIS,EIB_PERCOF, "
+		_cQry += "		EIB.EIB_OPERA,EIB.EIB_CFO,YD_PER_IPI,YD_PER_PIS,YD_PER_COF,YD_PER_II,WZ_AL_ICMS"
+		_cQry += "		ORDER BY W8_COD_I"
 	    _cQry := ChangeQuery(_cQry)
 		dbUseArea( .T., "TOPCONN", TcGenQry( ,, _cQry ), _cAliasQry, .F., .T. )
 
         While !(_cAliasQry)->(Eof())
 			
-			For K := 1 to Len(aDadosLi)
-				IF Alltrim(aDadosLi[_x][1]) <> (_cAliasQry)->W8_COD_I  
-					MsgInfo("Código difere com o da Invoice "+aDadosLi[_x][1],"Atenção")
+			For _nX := 1 to Len(aDadosLi)
+				IF Alltrim(aDadosLi[_nX][4]) <> (_cAliasQry)->W8_COD_I  
+					MsgInfo("Código difere com o da Invoice "+aDadosLi[_nX][4],"Atenção")
 				ENDIF
 
-
-
-				IF Alltrim(aDadosLi[_x][2]) <> (_cAliasQry)->W8_TEC  
-					MsgInfo("Código difere com o da Invoice "+aDadosLi[_x][2],"Atenção")
+				IF Alltrim(aDadosLi[_nX][6]) <> (_cAliasQry)->W8_TEC  
+					MsgInfo("NCM difere com o da Invoice "+aDadosLi[_nX][6],"Atenção")
 				ENDIF	
-				IF Alltrim(aDadosLi[_x][3]) <> (_cAliasQry)->YD_PER_IPI   
-					MsgInfo("Código difere com o da Mercosul "+aDadosLi[_x][3],"Atenção")
+
+				IF VAL(aDadosLi[_nX][16]) <> VAL((_cAliasQry)->YD_PER_IPI)   
+					MsgInfo("Per_IPI difere com o da Mercosul "+aDadosLi[_nX][16],"Atenção")
 				ENDIF
-				IF Alltrim(aDadosLi[_x][4]) <> (_cAliasQry)->WZ_AL_ICMS   
-					MsgInfo("Código difere com o da OperaÃ§Ã£o "+aDadosLi[_x][4],"Atenção")
+
+				IF VAL(aDadosLi[_nX][7]) <> (_cAliasQry)->WZ_AL_ICMS   
+					MsgInfo("Al_ICMs difere com o da OperaÃ§Ã£o "+aDadosLi[_nX][4],"Atenção")
 				ENDIF
-				IF Alltrim(aDadosLi[_x][5]) <> (_cAliasQry)->YD_PER_PIS   
-					MsgInfo("Código difere com o da Mercosul "+aDadosLi[_x][5],"Atenção")
+				IF VAL(aDadosLi[_nX][20]) <> (_cAliasQry)->YD_PER_PIS   
+					MsgInfo("Per_PIS difere com o da Mercosul "+aDadosLi[_nX][20],"Atenção")
 				ENDIF
-				IF Alltrim(aDadosLi[_x][6]) <> (_cAliasQry)->YD_PER_COF   
-					MsgInfo("Código difere com o da Mercosul "+aDadosLi[_x][6],"Atenção")
+				IF VAL(aDadosLi[_nX][22]) <> (_cAliasQry)->YD_PER_COF   
+					MsgInfo("Per_COF difere com o da Mercosul "+aDadosLi[_nX][22],"Atenção")
 				ENDIF
-				IF Alltrim(aDadosLi[_x][7]) <> (_cAliasQry)->W7_PESO   
-					MsgInfo("Código difere com o da DeclaraÃ§Ã£o de Importação "+aDadosLi[_x][7],"Atenção")
+				IF VAL(aDadosLi[_nX][32]) <> (_cAliasQry)->W7_PESO   
+					MsgInfo("Peso difere com o da DeclaraÃ§Ã£o de Importação "+aDadosLi[_nX][32],"Atenção")
 				ENDIF
-				IF Alltrim(aDadosLi[_x][8]) <> (_cAliasQry)->YD_PER_II   
-					MsgInfo("Código difere com o da Mercosul "+aDadosLi[_x][8],"Atenção")
+				IF VAL(aDadosLi[_nX][36]) <> (_cAliasQry)->YD_PER_II   
+					MsgInfo("Per_II difere com o da Mercosul "+aDadosLi[_nX][36],"Atenção")
 				ENDIF
 
 
-				IF Empty(Alltrim(aDadosLi[_x][1]))
+				IF Empty(Alltrim(aDadosLi[_nX][4]))
 					LOOP
 				ENDIF
 
