@@ -25,7 +25,7 @@ Local cConteudo := ""
 Local cLocalArq := "" 
 Local oFile     := Nil
 Local cArq      := ""
-Local cEmp      := "1006"   // Definir o código da empresa
+Local cEmp      := "1006" // Definir o código da empresa
 Local cHeader   := ""
 Local aHeader   := {}
 Local cDetalhes := ""
@@ -34,9 +34,9 @@ Local aLinha    := {}
 Local cData     := StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
 Local lSucesso  := .F.
 
-cLocalArq   := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
+cLocalArq := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\" // Definir o local do arquivo
 // LIBERACAOBIN_MMMM_DDMMAAAA
-cArq        := cLocalArq + "LIBERACAOBIN_" + cEmp + "_" + cData + ".txt"   // Definir o nome completo do arquivo
+cArq := cLocalArq + "LIBERACAOBIN_" + cEmp + "_" + cData + ".txt" // Definir o nome completo do arquivo
 
 //Definindo o arquivo a ser lido
 oFile := FWFileReader():New(cArq) // Fazer ajuste para que o nome do arquivo mude conforme a data atual e se necessario alterar o código da montadora

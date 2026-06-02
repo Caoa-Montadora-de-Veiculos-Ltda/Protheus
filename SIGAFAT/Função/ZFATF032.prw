@@ -21,25 +21,25 @@
 /*/
 User Function ZFATF032(_lJob)
 
-Local cConteudo := ""
-Local cArq      := "" 
-Local cLocal    := ""
-Local oFile     := Nil
-//Local cDestino  := ""
-Local cHeader   := ""
-Local aHeader   := {}
-Local cDetalhes := ""
-Local aDetalhes := {}
-Local aLinha    := {}
-Local cData     := StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
-Local lSucesso  := .T.
-Local _cGrpMot	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
+Local cConteudo     := ""
+Local cArq          := "" 
+Local cLocal        := ""
+Local oFile         := Nil
+//Local cDestino    := ""
+Local cHeader       := ""
+Local aHeader       := {}
+Local cDetalhes     := ""
+Local aDetalhes     := {}
+Local aLinha        := {}
+Local cData         := StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
+Local lSucesso      := .T.
+Local _cGrpMot	    := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
 
-Default _lJob     := .F.
+Default _lJob       := .F.
 
-Private cLocalArq := ""
-Private cEmp      := "CAOA" // Definir o código da empresa
-Private cErro     := ""     // Variável para armazenar mensagens de erro
+Private cLocalArq   := ""
+Private cEmp        := "CAOA" // Definir o código da empresa
+Private cErro       := ""     // Variável para armazenar mensagens de erro
 
 cLocal   := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
 cArq     := "POSLIMITE_" + cEmp + "_" + cData + ".txt"   // Definir o nome completo do arquivo
@@ -316,27 +316,27 @@ For n := 1 To Len(aDetalhes)
 
     EndIf
 
-    // Grava Log da integração (ZB2)
-    DbSelectArea("ZB2")
-
-    If RecLock( "ZB2" , .T. )
-
-        ZB2->ZB2_FILIAL := FWxFilial("ZB2")
-        ZB2->ZB2_MONTAD := "CAOA"
-        ZB2->ZB2_TIPO   := "3"
-        ZB2->ZB2_ARQUIV := cLocalArq
-        ZB2->ZB2_LOTE   := ""
-        ZB2->ZB2_FONTE  := "ZFATF032"
-        ZB2->ZB2_DATA   := Date()
-        ZB2->ZB2_HORA   := Time()
-        ZB2->ZB2_STATUS := "Recebido"
-        ZB2->ZB2_OBS    := "Arquivo processado com sucesso"
-
-        ZB2->(MsUnlock())
-
-    EndIf
-
 Next
+
+// Grava Log da integração (ZB2)
+DbSelectArea("ZB2")
+
+If RecLock( "ZB2" , .T. )
+
+    ZB2->ZB2_FILIAL := FWxFilial("ZB2")
+    ZB2->ZB2_MONTAD := "CAOA"
+    ZB2->ZB2_TIPO   := "3"
+    ZB2->ZB2_ARQUIV := cArq
+    ZB2->ZB2_LOTE   := ""
+    ZB2->ZB2_FONTE  := "ZFATF032"
+    ZB2->ZB2_DATA   := Date()
+    ZB2->ZB2_HORA   := Time()
+    ZB2->ZB2_STATUS := "Recebido"
+    ZB2->ZB2_OBS    := "Arquivo processado com sucesso"
+
+    ZB2->(MsUnlock())
+
+EndIf
 
 Return lRet
 

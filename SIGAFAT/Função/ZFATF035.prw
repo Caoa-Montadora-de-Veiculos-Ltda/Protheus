@@ -28,10 +28,10 @@ Local _cSerieNf := ""
 Local cCliente  := ""
 Local cLoja     := ""
 
-_cDocNf     := AllTrim( aNota[1][2] )
-_cSerieNf   := AllTrim( aNota[2][2] )
-cCliente    := AllTrim( aNota[3][2] )
-cLoja       := AllTrim( aNota[4][2] )
+_cDocNf   := AllTrim( aNota[1][2] )
+_cSerieNf := AllTrim( aNota[2][2] )
+cCliente  := AllTrim( aNota[3][2] )
+cLoja     := AllTrim( aNota[4][2] )
 
 // Busca o XML
 cXml := U_ZGENXML( _cDocNf, _cSerieNf ) // Funcao que consulta o XML
@@ -61,8 +61,8 @@ Return lRet
 /*/
 Static Function GeraXML( cXML , _cDocNf , _cSerieNf )
 
-Local aArea    := FWGetArea()
-Local oFWriter := Nil
+Local aArea     := FWGetArea()
+Local oFWriter  := Nil
 Local cLocalArq := ""   // Definir o local do arquivo
 Local cNomeXML  := ""   // Definir o nome completo do arquivo
 
@@ -72,10 +72,10 @@ If Empty(cXML)
 
 Endif
 
-cNomeXML    := _cDocNf + "_" + _cSerieNf + ".xml"
+cNomeXML  := _cDocNf + "_" + _cSerieNf + ".xml"
 
-cLocalArq   := "/floorplan/Envio/" // Definir o local do arquivo
-cArq        := cLocalArq + cNomeXML
+cLocalArq := "/floorplan/Envio/" // Definir o local do arquivo
+cArq      := cLocalArq + cNomeXML
 
 //Se o arquivo existir, irá apagar
 If File(cArq)
@@ -113,22 +113,22 @@ Return
 /*/
 Static Function GeraTXT( _cDocNf, _cSerieNf, cCliente, cLoja )
 
-Local aArea     := FWGetArea()
-Local oFWriter  := Nil
-Local cLocal    := ""   // Definir o local do arquivo
-Local cArquivo  := ""   // Definir o nome completo do arquivo
-Local cArq      := ""   // Definir o nome completo do arquivo
-Local cEmp      := ""   // Definir o código da empresa
-Local cLote     := ""   // Lote é um sequencial diário. A cada dia deve iniciar com 00001
-Local cData     := ""   // Data no formato DDMMAAAA
-Local cDocNf    := AllTrim( _cDocNf )
-Local cSerieNf  := AllTrim( _cSerieNf )
-//Local cCliente  := AllTrim( cCliente )
-//Local cLoja     := AllTrim( cLoja )
-Local cHeader   := ""
-Local cDetalhes := ""
-Local _cAlias 	:= GetNextAlias()
-Local lOk       := .F.
+Local aArea         := FWGetArea()
+Local oFWriter      := Nil
+Local cLocal        := ""   // Definir o local do arquivo
+Local cArquivo      := ""   // Definir o nome completo do arquivo
+Local cArq          := ""   // Definir o nome completo do arquivo
+Local cEmp          := ""   // Definir o código da empresa
+Local cLote         := ""   // Lote é um sequencial diário. A cada dia deve iniciar com 00001
+Local cData         := ""   // Data no formato DDMMAAAA
+Local cDocNf        := AllTrim( _cDocNf )
+Local cSerieNf      := AllTrim( _cSerieNf )
+//Local cCliente    := AllTrim( cCliente )
+//Local cLoja       := AllTrim( cLoja )
+Local cHeader       := ""
+Local cDetalhes     := ""
+Local _cAlias 	    := GetNextAlias()
+Local lOk           := .F.
 
 // Dados do Arquivo - Header
 Local cTpRegistro   := "1" // Tipo de registro - Header
@@ -140,13 +140,13 @@ Local cModOper      := "1" // MOD_OPERACAO | Pode considerar como “1”
 
 // Dados do Arquivo - Detalhes
 
-cEmp    := "CAOA"
-cData   := StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
-cLote   := GeraLote() //Busca o numero do lote (sequencial diário)
+cEmp  := "CAOA"
+cData := StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
+cLote := GeraLote() //Busca o numero do lote (sequencial diário)
 
-cLocal      := "/floorplan/Envio/" // Definir o local do arquivo
-cArquivo    := cEmp + "_" + cData + "_" + cLote + ".txt"   // MMMM_DDMMAAAA_SSSSS
-cArq        := cLocal + cArquivo
+cLocal   := "/floorplan/Envio/" // Definir o local do arquivo
+cArquivo := cEmp + "_" + cData + "_" + cLote + ".txt"   // MMMM_DDMMAAAA_SSSSS
+cArq     := cLocal + cArquivo
 
 //Se o arquivo existir, irá apagar para recriar
 If File(cArq)

@@ -36,12 +36,12 @@ Local cData     := "" //StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
 Local lSucesso  := .T.
 Local _cGrpMot	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
 Local aLote     := {}
-Local nPos
+Local nPos      := 0
 
-Private cArq      := ""
-Private cEmp      := "CAOA" // Definir o código da empresa
-Private cLote     := ""
-Private cErro     := ""     // Variável para armazenar mensagens de erro
+Private cArq    := ""
+Private cEmp    := "CAOA" // Definir o código da empresa
+Private cLote   := ""
+Private cErro   := ""     // Variável para armazenar mensagens de erro
 
 Begin Sequence
 
@@ -61,16 +61,16 @@ Begin Sequence
 
 	EndIf
 
-    aLote   := BuscaLote() //Busca o numero do lote que foi enviado e está aguardando retorno
+    aLote := BuscaLote() //Busca o numero do lote que foi enviado e está aguardando retorno
 
-    cLocal   := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
+    cLocal := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
 
     For nPos := 1 To Len(aLote)
 
-        cLote   := aLote[nPos][1][2]
-        cData   := StrTran(DtoC(stod(aLote[nPos][2][2])), "/", "")
+        cLote := aLote[nPos][1][2]
+        cData := StrTran(DtoC(stod(aLote[nPos][2][2])), "/", "")
         
-        cArq    :=  cEmp + "_" + cData + "_" + cLote + "_RET.txt"   // Definir o nome completo do arquivo
+        cArq := cEmp + "_" + cData + "_" + cLote + "_RET.txt"   // Definir o nome completo do arquivo
 
         cLocalArq := cLocal + cArq
 
