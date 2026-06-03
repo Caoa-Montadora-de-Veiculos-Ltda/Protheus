@@ -271,6 +271,13 @@ User Function Val_Colunas()
         While !(_cAliasQry)->(Eof())
 			
 			For _nX := 1 to Len(aDadosLi)
+                nPERIPI   := VAL(aDadosLi[_nX][16])
+                nALICMS   := VAL(aDadosLi[_nX][07])
+                nYDPERPIS := VAL(aDadosLi[_nX][20])
+                nYDPERCOF := VAL(aDadosLi[_nX][22])
+                nPESO     := VAL(aDadosLi[_nX][32])
+                nYDPERII  := VAL(aDadosLi[_nX][36])
+
 				IF Alltrim(aDadosLi[_nX][4]) <> (_cAliasQry)->W8_COD_I  
 					MsgInfo("Código difere com o da Invoice "+aDadosLi[_nX][4],"Atenção")
 				ENDIF
@@ -279,24 +286,24 @@ User Function Val_Colunas()
 					MsgInfo("NCM difere com o da Invoice "+aDadosLi[_nX][6],"Atenção")
 				ENDIF	
 
-				IF VAL(aDadosLi[_nX][16]) <> Val(Alltrim((_cAliasQry)->YDPERIPI))   
-					MsgInfo("Per_IPI difere com o da Mercosul "+aDadosLi[_nX][16],"Atenção")
+				IF nPERIPI <> Val(Alltrim((_cAliasQry)->YDPERIPI))   
+					MsgInfo("Per_IPI difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][16]),"999.99"),"Atenção")
 				ENDIF
 
-				IF VAL(aDadosLi[_nX][7]) <> Val(Alltrim((_cAliasQry)->ALICMS))   
-					MsgInfo("Al_ICMs difere com o da OperaÃ§Ã£o "+aDadosLi[_nX][4],"Atenção")
+				IF nALICMS <> Val(Alltrim((_cAliasQry)->ALICMS))   
+					MsgInfo("Al_ICMs difere com o da OperaÃ§Ã£o " + Transform(Val(aDadosLi[_nX][4]),"999.99"),"Atenção")
 				ENDIF
-				IF VAL(aDadosLi[_nX][20]) <> Val(Alltrim((_cAliasQry)->YDPERPIS))   
-					MsgInfo("Per_PIS difere com o da Mercosul "+aDadosLi[_nX][20],"Atenção")
+				IF nYDPERPIS <> Val(Alltrim((_cAliasQry)->YDPERPIS))   
+					MsgInfo("Per_PIS difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][20]),"999.99"),"Atenção")
 				ENDIF
-				IF VAL(aDadosLi[_nX][22]) <> Val(Alltrim((_cAliasQry)->YDPERCOF))   
-					MsgInfo("Per_COF difere com o da Mercosul "+aDadosLi[_nX][22],"Atenção")
+				IF nYDPERCOF <> Val(Alltrim((_cAliasQry)->YDPERCOF))   
+					MsgInfo("Per_COF difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][22]),"999.99"),"Atenção")
 				ENDIF
-				IF VAL(aDadosLi[_nX][32]) <> Val(Alltrim((_cAliasQry)->PESO))   
-					MsgInfo("Peso difere com o da DeclaraÃ§Ã£o de Importação "+aDadosLi[_nX][32],"Atenção")
+				IF nPESO <> Val(Alltrim((_cAliasQry)->PESO))   
+					MsgInfo("Peso difere com o da DeclaraÃ§Ã£o de Importação " + Transform(Val(aDadosLi[_nX][32]),"999.99"),"Atenção")
 				ENDIF
-				IF VAL(aDadosLi[_nX][36]) <> Val(Alltrim((_cAliasQry)->YDPERII))   
-					MsgInfo("Per_II difere com o da Mercosul "+aDadosLi[_nX][36],"Atenção")
+				IF nYDPERII <> Val(Alltrim((_cAliasQry)->YDPERII))   
+					MsgInfo("Per_II difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][36]),"999.99"),"Atenção")
 				ENDIF
 
 
