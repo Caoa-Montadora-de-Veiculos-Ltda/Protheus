@@ -10,7 +10,7 @@
     @param param_name, param_type, param_descr
     @return return_var, return_type, return_description
     @example
-        POSLIMITE_MMMM_DDMMAAAA
+        MMMM_DDMMAAAA_POSLIMITE
         MMMM = código da montadora no sistema Floor Plan
         DDMMAAAA = data da posição de limite
         
@@ -38,11 +38,11 @@ Local _cGrpMot	    := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Charact
 Default _lJob       := .F.
 
 Private cLocalArq   := ""
-Private cEmp        := "CAOA" // Definir o código da empresa
+Private cCodEmpFP   := AllTrim(SuperGetMV("CMV_FAT025",,"22557"))	As Character // Definir o código da montadora no sistema Floor Plan
 Private cErro       := ""     // Variável para armazenar mensagens de erro
 
 cLocal   := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
-cArq     := "POSLIMITE_" + cEmp + "_" + cData + ".txt"   // Definir o nome completo do arquivo
+cArq     := cCodEmpFP + "_" + cData + "_POSLIMITE.txt"   // Definir o nome completo do arquivo
 
 cLocalArq := cLocal + cArq
 
@@ -181,7 +181,7 @@ Begin Sequence
 
         /*If lSucesso // Se sucesso, mover o arquivo para uma pasta de processados e renomear o arquivo para indicar que ele já foi lido, adicionando um sufixo "_processado" ao nome do arquivo.
         
-            cDestino := cLocalArq + "Processados/" + "POSLIMITE_" + cEmp + "_" + cData + "_PROCESSADO.txt" // Arquivo de destino com o sufixo "_PROCESSADO"
+            cDestino := cLocalArq + "Processados/" + cCodEmpFP + "_" + cData + "_POSLIMITE_PROCESSADO.txt" // Arquivo de destino com o sufixo "_PROCESSADO"
 
             If __CopyFile( cArq , cDestino ) // Caso consiga Copiar o arquivo para a pasta de processados, apaga o arquivo original
 
@@ -302,7 +302,7 @@ For n := 1 To Len(aDetalhes)
             //ZB0->ZB0_TPPRDD := cTpProduto               // Descrição Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
 		    ZB0->ZB0_TPLIMI := aDetalhes[n][4][2]       // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
             //ZB0->ZB0_TPLIMD := cTpLimite                // Descrição Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
-            ZB0->ZB0_MONTAD := cEmp                     // Codigo Montadora no SAFRA 
+            ZB0->ZB0_MONTAD := cCodEmpFP                     // Codigo Montadora no SAFRA 
             ZB0->ZB0_DTLIMI := aDetalhes[n][5][2]       // Data de início do limite
             ZB0->ZB0_DTVENC := aDetalhes[n][6][2]       // Data de vencimento do limite
             ZB0->ZB0_LIMITE := aDetalhes[n][7][2]       // Limite total

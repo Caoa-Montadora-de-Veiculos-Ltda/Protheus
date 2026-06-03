@@ -39,7 +39,7 @@ Local aLote     := {}
 Local nPos      := 0
 
 Private cArq    := ""
-Private cEmp    := "CAOA" // Definir o código da empresa
+Private cCodEmpFP   := AllTrim(SuperGetMV("CMV_FAT025",,"22557"))	As Character // Definir o código da montadora no sistema Floor Plan
 Private cLote   := ""
 Private cErro   := ""     // Variável para armazenar mensagens de erro
 
@@ -70,7 +70,7 @@ Begin Sequence
         cLote := aLote[nPos][1][2]
         cData := StrTran(DtoC(stod(aLote[nPos][2][2])), "/", "")
         
-        cArq := cEmp + "_" + cData + "_" + cLote + "_RET.txt"   // Definir o nome completo do arquivo
+        cArq := cCodEmpFP + "_" + cData + "_" + cLote + "RET.txt"   // Definir o nome completo do arquivo
 
         cLocalArq := cLocal + cArq
 
@@ -203,7 +203,7 @@ Begin Sequence
 
             /*If lSucesso // Se sucesso, mover o arquivo para uma pasta de processados e renomear o arquivo para indicar que ele já foi lido, adicionando um sufixo "_processado" ao nome do arquivo.
             
-                cDestino := cLocalArq + "Processados/" + "POSLIMITE_" + cEmp + "_" + cData + "_PROCESSADO.txt" // Arquivo de destino com o sufixo "_PROCESSADO"
+                cDestino := cLocalArq + "Processados/" + "POSLIMITE_" + cCodEmpFP + "_" + cData + "_PROCESSADO.txt" // Arquivo de destino com o sufixo "_PROCESSADO"
 
                 If __CopyFile( cLocalArq , cDestino ) // Caso consiga Copiar o arquivo para a pasta de processados, apaga o arquivo original
 
