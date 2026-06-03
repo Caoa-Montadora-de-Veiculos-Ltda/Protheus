@@ -223,8 +223,19 @@ User Function Val_Colunas()
 			(_cAliasQry)->(DbCloseArea())
 		EndIf
 			
-		_cQry := " Select W8_COD_I,TO_CHAR(W7_QTDE,'999990.99'),TO_CHAR(W7_PESO,'999990.99'),TO_CHAR((W7_QTDE*W7_PESO),'999990.99'),W8_TEC,TO_CHAR(EIB_PERII,'999990.99'),TO_CHAR(EIB_PERIPI,'999990.99'),TO_CHAR(EIB_PERPIS,'999990.99'),TO_CHAR(EIB_PERCOF,'999990.99'), "
-		_cQry += " EIB.EIB_OPERA,EIB.EIB_CFO,TO_CHAR(YD_PER_IPI,'999990.99'),TO_CHAR(YD_PER_PIS,'999990.99'),TO_CHAR(YD_PER_COF,'999990.99'),TO_CHAR(YD_PER_II,'999990.99'),TO_CHAR(WZ_AL_ICMS,'999990.99') " 
+		_cQry := " Select W8_COD_I,TO_CHAR(W7_QTDE,'999990.99') QTDE, "
+		_cQry += " TO_CHAR(W7_PESO,'999990.99') PESO, "
+		_cQry += " TO_CHAR((W7_QTDE*W7_PESO),'999990.99') QTPESO, "
+		_cQry += " W8_TEC,TO_CHAR(EIB_PERII,'999990.99') PERII,   "
+		_cQry += " TO_CHAR(EIB_PERIPI,'999990.99') PERIPI, "
+		_cQry += " TO_CHAR(EIB_PERPIS,'999990.99') PERPIS, "
+		_cQry += " TO_CHAR(EIB_PERCOF,'999990.99') PERCOF, "
+		_cQry += " EIB.EIB_OPERA,EIB.EIB_CFO, "
+		_cQry += " TO_CHAR(YD_PER_IPI,'999990.99') YDPERIPI, "
+		_cQry += " TO_CHAR(YD_PER_PIS,'999990.99') YDPERPIS, "
+		_cQry += " TO_CHAR(YD_PER_COF,'999990.99') YDPERCOF, "
+		_cQry += " TO_CHAR(YD_PER_II,'999990.99') YDPERII,   "
+		_cQry += " TO_CHAR(WZ_AL_ICMS,'999990.99') ALICMS    " 
 		_cQry += "		FROM " + RetSqlName("SW82") + " SW8 " 
 		_cQry += "		LEFT JOIN " + RetSqlName("SW7") + " SW7 "
 		_cQry += "		ON SW8.W8_FILIAL   = SW7.W7_FILIAL  "
@@ -268,23 +279,23 @@ User Function Val_Colunas()
 					MsgInfo("NCM difere com o da Invoice "+aDadosLi[_nX][6],"Atenção")
 				ENDIF	
 
-				IF VAL(aDadosLi[_nX][16]) <> VAL((_cAliasQry)->YD_PER_IPI)   
+				IF VAL(aDadosLi[_nX][16]) <> Val(Alltrim((_cAliasQry)->YDPERIPI))   
 					MsgInfo("Per_IPI difere com o da Mercosul "+aDadosLi[_nX][16],"Atenção")
 				ENDIF
 
-				IF VAL(aDadosLi[_nX][7]) <> (_cAliasQry)->WZ_AL_ICMS   
+				IF VAL(aDadosLi[_nX][7]) <> Val(Alltrim((_cAliasQry)->ALICMS))   
 					MsgInfo("Al_ICMs difere com o da OperaÃ§Ã£o "+aDadosLi[_nX][4],"Atenção")
 				ENDIF
-				IF VAL(aDadosLi[_nX][20]) <> (_cAliasQry)->YD_PER_PIS   
+				IF VAL(aDadosLi[_nX][20]) <> Val(Alltrim((_cAliasQry)->YDPERPIS))   
 					MsgInfo("Per_PIS difere com o da Mercosul "+aDadosLi[_nX][20],"Atenção")
 				ENDIF
-				IF VAL(aDadosLi[_nX][22]) <> (_cAliasQry)->YD_PER_COF   
+				IF VAL(aDadosLi[_nX][22]) <> Val(Alltrim((_cAliasQry)->YDPERCOF))   
 					MsgInfo("Per_COF difere com o da Mercosul "+aDadosLi[_nX][22],"Atenção")
 				ENDIF
-				IF VAL(aDadosLi[_nX][32]) <> (_cAliasQry)->W7_PESO   
+				IF VAL(aDadosLi[_nX][32]) <> Val(Alltrim((_cAliasQry)->PESO))   
 					MsgInfo("Peso difere com o da DeclaraÃ§Ã£o de Importação "+aDadosLi[_nX][32],"Atenção")
 				ENDIF
-				IF VAL(aDadosLi[_nX][36]) <> (_cAliasQry)->YD_PER_II   
+				IF VAL(aDadosLi[_nX][36]) <> Val(Alltrim((_cAliasQry)->YDPERII))   
 					MsgInfo("Per_II difere com o da Mercosul "+aDadosLi[_nX][36],"Atenção")
 				ENDIF
 
