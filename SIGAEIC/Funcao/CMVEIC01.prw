@@ -785,7 +785,7 @@ Static Function MontaWork1()
 
 	oTempTable := FWTemporaryTable():New( cWKEW5 )
 		oTempTable:SetFields( aStrut1 )
-		oTempTable:AddIndex("indice1", {"EW5_INVOIC", "EW5_PO_NUM", "EW5_COD_I", "EW5_SI_NUM", "EW5_POSICA"}  )
+		oTempTable:AddIndex("indice1", {"EW5_INVOIC", "EW5_PO_NUM", "EW5_COD_I", "EW5_SI_NUM", "EW5_POSICA", "EW5_REG"})
 		oTempTable:AddIndex("indice2", {"EW5_INVOIC", "EW5_CC", "EW5_SI_NUM", "EW5_PO_NUM", "EW5_POSICA", "EW5_COD_I", "EW5_XCASE"} )
 		oTempTable:Create()
 
