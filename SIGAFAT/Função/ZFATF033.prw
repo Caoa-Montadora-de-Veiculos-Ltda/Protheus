@@ -310,7 +310,7 @@ Local dDtlote       := "20260410" //Date()
     If RecLock( "ZB2" , .T. )
 
         ZB2->ZB2_FILIAL := FWxFilial("ZB2")
-        ZB2->ZB2_MONTAD := "CAOA"
+        ZB2->ZB2_MONTAD := cCodEmpFP
         ZB2->ZB2_TIPO   := "2"
         ZB2->ZB2_ARQUIV := cArq
         ZB2->ZB2_LOTE   := cLote
@@ -343,7 +343,7 @@ Return lRet
 Static Function BuscaLote()
 
 Local cAliasZB1	    := GetNextAlias()
-//Local dDataAtual    := Date()
+Local dDataAtual    := Date()
 Local aLote         := {}
 Local aLinha        := {}
 
@@ -355,7 +355,7 @@ BeginSql Alias cAliasZB1
 	FROM %Table:ZB1% ZB1
 	WHERE ZB1.%notDel%
 		AND ZB1.ZB1_FILIAL 	= %xFilial:ZB1%
-        //AND ZB1.ZB1_DTLOTE 	= %Exp:dDataAtual%
+        AND ZB1.ZB1_DTLOTE 	= %Exp:dDataAtual%
         AND ZB1.ZB1_STATUS  = '3'
 EndSQL
 

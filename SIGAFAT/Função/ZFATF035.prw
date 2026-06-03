@@ -118,7 +118,6 @@ Local oFWriter      := Nil
 Local cLocal        := ""   // Definir o local do arquivo
 Local cArquivo      := ""   // Definir o nome completo do arquivo
 Local cArq          := ""   // Definir o nome completo do arquivo
-Local cEmp          := ""   // Definir o código da empresa
 Local cLote         := ""   // Lote é um sequencial diário. A cada dia deve iniciar com 00001
 Local cData         := ""   // Data no formato DDMMAAAA
 Local cDocNf        := AllTrim( _cDocNf )
@@ -138,14 +137,14 @@ Local cCNPJMontad   := AllTrim(SuperGetMV("CMV_FAT023",,"34713440001775")) // CN
 Local cMontad       := AllTrim(SuperGetMV("CMV_FAT024",,"CAOA MONTADORA DE VEICULOS LTDA")) // MONTADORA
 Local cModOper      := "1" // MOD_OPERACAO | Pode considerar como “1”
 
+Private cCodEmpFP   := AllTrim(SuperGetMV("CMV_FAT025",,"22557"))	As Character // Definir o código da montadora no sistema Floor Plan
 // Dados do Arquivo - Detalhes
 
-cEmp  := "CAOA"
 cData := StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
 cLote := GeraLote() //Busca o numero do lote (sequencial diário)
 
 cLocal   := "/floorplan/Envio/" // Definir o local do arquivo
-cArquivo := cEmp + "_" + cData + "_" + cLote + ".txt"   // MMMM_DDMMAAAA_SSSSS
+cArquivo := cCodEmpFP + "_" + cData + "_" + cLote + ".txt"   // MMMM_DDMMAAAA_SSSSS
 cArq     := cLocal + cArquivo
 
 //Se o arquivo existir, irá apagar para recriar
@@ -275,7 +274,7 @@ If lOk // Se OK na geração do arquivo
     If RecLock( "ZB2", .T. )
 
         ZB2->ZB2_FILIAL := FWXFilial("ZB2")
-        ZB2->ZB2_MONTAD := cEmp
+        ZB2->ZB2_MONTAD := cCodEmpFP
         ZB2->ZB2_ARQUIV := cArquivo
         ZB2->ZB2_LOTE   := cLote
         ZB2->ZB2_FONTE  := "ZFATF035"
@@ -295,7 +294,7 @@ If lOk // Se OK na geração do arquivo
 
         ZB1->ZB1_FILIAL := FWXFilial("ZB1")
         ZB1->ZB1_GRPMON := Substr( AllTrim( (_cAlias)->CGC ) , 1 , 8 )
-        ZB1->ZB1_MONTAD := cEmp
+        ZB1->ZB1_MONTAD := cCodEmpFP
         ZB1->ZB1_TIPO   := cTpRegistro 
         ZB1->ZB1_LOTE   := cLote
         ZB1->ZB1_DTLOTE := Date() 
@@ -318,7 +317,7 @@ Else // SE TIVER ERRO NA GERACAO DO ARQUIVO
     If RecLock( "ZB2", .T. )
 
         ZB2->ZB2_FILIAL := FWXFilial("ZB2")
-        ZB2->ZB2_MONTAD := cEmp
+        ZB2->ZB2_MONTAD := cCodEmpFP
         ZB2->ZB2_ARQUIV := cArquivo
         ZB2->ZB2_LOTE   := cLote
         ZB2->ZB2_FONTE  := "ZFATF035"

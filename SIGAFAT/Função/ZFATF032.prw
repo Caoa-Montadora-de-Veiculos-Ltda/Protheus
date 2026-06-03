@@ -324,7 +324,7 @@ DbSelectArea("ZB2")
 If RecLock( "ZB2" , .T. )
 
     ZB2->ZB2_FILIAL := FWxFilial("ZB2")
-    ZB2->ZB2_MONTAD := "CAOA"
+    ZB2->ZB2_MONTAD := cCodEmpFP
     ZB2->ZB2_TIPO   := "3"
     ZB2->ZB2_ARQUIV := cArq
     ZB2->ZB2_LOTE   := ""
