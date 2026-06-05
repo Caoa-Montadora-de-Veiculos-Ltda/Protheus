@@ -9,7 +9,7 @@ Class InvoiceAntecipada
 
 	Method New() Constructor
 	Method Quantidade()
-	Method Consome(nQuantidade, cItem)	
+	Method Consome(cProduto, nQuantidade, cItem, cFornecedor, cForloj, cPoNum, cInvoice)	
 EndClass
 
 Method New() Class InvoiceAntecipada
@@ -64,37 +64,20 @@ Method New() Class ItensInvoiceAntecipada
 	Self:nRec           := 0
 Return Self
 
-Class SaldoInvoice
-	Data cProduto  as String
-	Data aSaldos   as Array
-	Data aConsumo  as Array
-
-	Method New() Constructor
-	Method Total()
-EndClass
-
-Method New() Class SaldoInvoice
-	Self:cProduto := ""
-	Self:aSaldos  := {}
-	Self:aConsumo := {}
-Return Self
-
-Method Total() Class SaldoInvoice
+Method Consome(cProduto,nQuantidade, cItem, cFornecedor, cForloj, cPoNum, cInvoice) Class InvoiceAntecipada
 	
-	Local nTotal as Numeric
-	Local nX     as Numeric
-	
-	For nX := 1 To Len(aSaldos)
-		nTotal += aSaldos[nX,3]
-	Next
-Return nTotal
-
-Method Consome(nQuantidade, cItem) Class InvoiceAntecipada
-	
-	Local nX   as Numeric
-	Local lRet as Logical
+	Local nX        := 0   as Numeric
+	Local lRet      := .F. as Logical
+	Local nQtdBaixa := 0   as Numeric
+	Local lAchou    := .F. as Numeric
 
 	For nX := 1 To Len(Self:aSaldoW3W5)
+
+		If Self:aSaldoW3W5[nX]:cProduto <> cProduto
+			Loop
+		EndIf
+
+		lAchou := .T.
 
 		If nQuantidade <= 0
 			Exit
@@ -104,25 +87,41 @@ Method Consome(nQuantidade, cItem) Class InvoiceAntecipada
 			Loop
 		EndIf
 
-		Self:aSaldoW3W5[nX]:nSaldoAtu -= nQuantidade
+		If Self:aSaldoW3W5[nX]:nSaldoAtu >= nQuantidade
+			nQtdBaixa := nQuantidade
+		ElseIf Self:aSaldoW3W5[nX]:nSaldoAtu < nQuantidade
+			nQtdBaixa := Self:aSaldoW3W5[nX]:nSaldoAtu
+		EndIf
+
+		Self:aSaldoW3W5[nX]:nSaldoAtu -= nQtdBaixa
+		nQuantidade -= nQtdBaixa
 
 		oConsumo := Consumo():New()
 			oConsumo:nRecW3W5  := Self:aSaldoW3W5[nX]:nRecW3W5
-			oConsumo:nSaldoAtu := Self:aSaldoW3W5[nX]:nSaldoAtu
+			oConsumo:nQuant    := nQtdBaixa
 			oConsumo:nReg      := Self:aSaldoW3W5[nX]:nReg
 			oConsumo:cTipo     := Self:aSaldoW3W5[nX]:cTipo
 			oConsumo:cItem     := cItem
+			oConsumo:cProduto  := cProduto
 		aAdd(Self:aConsumo, oConsumo)
 
 		lRet := .T.
 	Next
 
+	If !lAchou
+		U_FCMVEIC0101("Produto nao localizado nos saldos SW3/SW5 " + cProduto, Val(cItem), AllTrim(cProduto), cFornecedor, cForloj, "R", AllTrim(cPoNum), , cInvoice)	
+		lRet := .F.
+	EndIf
+
 	If nQuantidade > 0
+		U_FCMVEIC0101("Nao ha saldo suficiente para o produto " + cProduto, Val(cItem), AllTrim(cProduto), cFornecedor, cForloj, "R", AllTrim(cPoNum), , cInvoice)	
 		lRet := .F.
 	EndIf
 Return lRet
 
 Class SaldoW3W5
+
+	Data cProduto   as Numeric
 	Data nRecW3W5   as Numeric
 	Data nSaldoOri  as Numeric
 	Data nSaldoAtu  as Numeric
@@ -134,6 +133,7 @@ Class SaldoW3W5
 EndClass
 
 Method New() Class SaldoW3W5
+	Self:cProduto  := ""
 	Self:nRecW3W5  := 0
 	Self:nSaldoOri := 0
 	Self:nSaldoAtu := 0
@@ -143,19 +143,23 @@ Method New() Class SaldoW3W5
 Return Self
 
 Class Consumo
+	Data cProduto   as Numeric
 	Data nRecW3W5   as Numeric
-	Data nSaldoAtu  as Numeric
+	Data nQuant     as Numeric
 	Data nReg       as Numeric
 	Data cTipo      as String	
+	Data cItem      as String
 
 	Method New() Constructor	
 EndClass
 
 Method New() Class Consumo
+	Self:cProduto  := ""
 	Self:nRecW3W5  := 0
-	Self:nSaldoAtu := 0
+	Self:nQuant    := 0
 	Self:nReg      := 0
 	Self:cTipo     := ""
+	Self:cItem     := ""
 Return Self
 
 /*/{Protheus.doc} ZEICF021
@@ -331,6 +335,8 @@ User Function ZEICF021(cINTCSV,cPoNum,nLayout) //
 			oItemAtu:cNavio         := aLinha[13]
 			oItemAtu:nRec           := nRec
 
+		cPoNum := aLinha[11]
+
 		aAdd(oInvAnt:aItens, oItemAtu)
 
 		FT_FSkip()	
@@ -352,10 +358,9 @@ User Function ZEICF021(cINTCSV,cPoNum,nLayout) //
 
 	cInvoice := Padr(oInvAnt:aItens[1]:cInvoice,  TamSX3("EW4_INVOIC")[1] )
 
-
 	If EW4->( MsSeek( xFilial("EW4") + cInvoice ) )
 		conout('Invoice ja cadastrada anterioemnte')
-		U_FCMVEIC0101("Numero da Invoice ja existe!",nLinha,,EW4->EW4_FORN,EW4->EW4_FORLOJ,"R",AllTrim(aDados[1,8]),,cInvoice)
+		U_FCMVEIC0101("Numero da Invoice ja existe!", nLinha,, EW4->EW4_FORN, EW4->EW4_FORLOJ, "R", AllTrim(cPoNum),,cInvoice)
 		lRetorno := .F.
 	Endif
 
@@ -421,6 +426,7 @@ Static Function Val1Dados()
 
 		IncProc("Validando saldo do item " + cValToChar(nY) + " de " + cValToChar(nTotLin) + " - Produto: " + oInvAnt:aItens[nY]:cCodigo)
 
+		cPoNum	 := oInvAnt:aItens[nY]:cPurchaseOrder
 		cProduto := oInvAnt:aItens[nY]:cCodigo
 		cNCM     := oInvAnt:aItens[nY]:cNCM
 		cEX      := oInvAnt:aItens[nY]:cEX
@@ -438,9 +444,6 @@ Static Function Val1Dados()
 			U_FCMVEIC0101("NCM + Ex nao cadastrado: " + cNCM + cEX + " nao encontrado no sistema!", nLinha,AllTrim(cProduto),cFornecedor,cForloj,"R",cPoNum,,cInvoice)
 			lErro := .T.
 		EndIf
-
-		oSaldo := SaldoInvoice():New()
-			oSaldo:cProduto := cProduto
 		
 		While (cAliasw3)->(!Eof())
 			
@@ -454,15 +457,16 @@ Static Function Val1Dados()
 
 			nLoc := aScan(aSaldos, {|x| x:nRecW3W5 == IIf(cTipo == "7", (cAliasW3)->W5_REG, (cAliasW3)->W3_REG)})
 			If nLoc == 0
-				oSaldo := oSaldoW3W5():New()
+				oSaldo := SaldoW3W5():New()
 					oSaldo:nRecW3W5  := IIf(cTipo == "7", (cAliasW3)->SW5REC    , (cAliasW3)->SW3REC    )
 					oSaldo:nSaldoOri := IIf(cTipo == "7", (cAliasW3)->W5_SALDO_Q, (cAliasW3)->W3_SALDO_Q)
 					oSaldo:nSaldoAtu := IIf(cTipo == "7", (cAliasW3)->W5_SALDO_Q, (cAliasW3)->W3_SALDO_Q)
 					oSaldo:nReg      := IIf(cTipo == "7", (cAliasW3)->W5_REG    , (cAliasW3)->W3_REG    )
 					oSaldo:cPGI_NUM  := cPGI_NUM
-					oSaldo:nTipo     := cTipo
+					oSaldo:cTipo     := cTipo
+					oSaldo:cProduto  := cProduto
 
-				aAdd(oInvAnt:aSaldos, oSaldo)
+				aAdd(oInvAnt:aSaldoW3W5, oSaldo)
 			EndIf
 
 			(cAliasW3)->(DbSkip())
@@ -569,6 +573,8 @@ cQuery += CRLF +  " 	SW3.W3_FLUXO, "
 cQuery += CRLF +  " 	SW3.W3_PO_NUM, " 
 cQuery += CRLF +  " 	SW3.W3_COD_I, " 
 cQuery += CRLF +  " 	SW3.W3_QTDE, " 
+cQuery += CRLF +  " 	SW5.W5_REG, "
+cQuery += CRLF +  " 	SW3.W3_REG, "
 cQuery += CRLF +  " 	NVL(SW5.W5_QTDE,SW3.W3_QTDE) AS W5_QTDE,  " 
 cQuery += CRLF +  " 	SW3.W3_SALDO_Q as SALDO_W3, " 
 cQuery += CRLF +  "  NVL(SW5.W5_SALDO_Q, 0 ) AS SALDO_W5 ,"
@@ -638,7 +644,6 @@ Static Function SetArea()
 	Local nX 	     := 1
 	Local nY 	     := 1
 	Local cPesoB     := 0
-	Local nLinha     := 0
 	Local cCC        := ""
 	Local cSI  	     := ""
 	Local cPO  	     := ""
@@ -660,15 +665,19 @@ Static Function SetArea()
 
 	SW5->(DBSetOrder(3))
 	SW3->(DBSetOrder(1))
-	
-	For nY := 1 To Len(oInvAnt:aItens)					
 
+	ProcRegua(Len(oInvAnt:aItens))
+	
+	For nY := 1 To Len(oInvAnt:aItens)	
+
+		IncProc("Processando saldo do item " + cValToChar(nY) + " de " + cValToChar(Len(oInvAnt:aItens)) + " - Produto: " + oInvAnt:aItens[nY]:cCodigo)				
+
+		cPoNum   := oInvAnt:aItens[nY]:cPurchaseOrder
 		cProduto := oInvAnt:aItens[nY]:cCodigo
 		nQuant   := oInvAnt:aItens[nY]:nQuantidade
 		cInvoice := oInvAnt:aItens[nY]:cInvoice		
 
-		If !oInvAnt:Consome( nQuant, oInvAnt:aItens[nY]:cItem)
-			U_FCMVEIC0101("Nao ha saldo para o Item " + AllTrim(cProduto) + "  pedido : " + cPoNum ,nLinha,AllTrim(cProduto) ,cFornecedor,cForloj,"R",AllTrim(cPoNum), , cInvoice)
+		If !oInvAnt:Consome(cProduto, nQuant, oInvAnt:aItens[nY]:cItem, cFornecedor, cForloj, AllTrim(cPoNum), cInvoice)
 			lErro := .T.			
 			Loop
 		EndIf
@@ -705,12 +714,12 @@ Static Function SetArea()
 			cAuxChave := cInvoice + cPO + cProduto + cSI + cPOS + cValToChar(cReg)
 			
 			WKEW5->(DBSetOrder(1))
-			lIncl := WKEW5->(MsSeek(cAuxChave))
+			lIncl := !WKEW5->(MsSeek(cAuxChave))
 
-			fUpdSZM(oInvAnt:aItens[nY], cPos, cFornecedor, cForloj)
+			fUpdSZM(oInvAnt:aItens[nY]:nRec, cPos, cFornecedor, cForloj)
 
 			WKEW5->(RecLock("WKEW5", lIncl))
-			WKEW5->EW5_QTDE += oConsumo[nX]:nQuantidade
+			WKEW5->EW5_QTDE += oInvAnt:aConsumo[nX]:nQuant
 
 			if lIncl
 				WKEW5->EW5_INVOIC	:=	cInvoice
@@ -781,9 +790,12 @@ Static Function CMV01GravaInv()
 
 Begin Transaction
 
-	ProcRegua(nTotLin) 
+	ProcRegua(nTotLin)
+	nLinha := 0 
 		
 	While !WKEW5->(EOF())
+
+		nLinha++
 
 		IncProc("Gravando Invoice " + WKEW5->EW5_INVOIC + " - " + WKEW5->EW5_COD_I + " (Linha " + cValToChar(nLinha) + " de " + cValToChar(nTotLin) + " )")
 
