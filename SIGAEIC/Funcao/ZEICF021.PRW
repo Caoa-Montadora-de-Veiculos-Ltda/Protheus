@@ -683,6 +683,11 @@ Static Function SetArea()
 		EndIf
 
 		For nX := 1 To Len(oInvAnt:aConsumo)
+
+			If oInvAnt:aConsumo[nX]:cProduto != cProduto .OR. oInvAnt:aConsumo[nX]:cItem != oInvAnt:aItens[nY]:cItem
+				Loop
+			EndIf
+
 			cTipo    := oInvAnt:aConsumo[nX]:cTipo
 	
 			if  cTipo == "7"
@@ -773,6 +778,8 @@ Static Function CMV01GravaInv()
 	Local cHouse 	:= ""
 	Local cNavio 	:= ""
 	Local nTotLin   := 0
+	Local cFilEW5   := FWxFilial("EW5")
+
 	aBind := {}
 
 	WKEW5->(DbGotop())
@@ -788,139 +795,154 @@ Static Function CMV01GravaInv()
 	dbSelectArea("EW5")
 	DbSetOrder(3)
 
-Begin Transaction
+	Begin Transaction
 
-	ProcRegua(nTotLin)
-	nLinha := 0 
-		
-	While !WKEW5->(EOF())
-
-		nLinha++
-
-		IncProc("Gravando Invoice " + WKEW5->EW5_INVOIC + " - " + WKEW5->EW5_COD_I + " (Linha " + cValToChar(nLinha) + " de " + cValToChar(nTotLin) + " )")
-
-		cInvoice := WKEW5->EW5_INVOIC
-		cHouse 	 := WKEW5->EW5_XHOUSE
-		cNavio 	 := WKEW5->EW5_XNAVIO
-		nTotalFOB := 0
-
-		While cInvoice == WKEW5->EW5_INVOIC
+		ProcRegua(nTotLin)
+		nLinha := 0 
 			
-			If EW5->(MsSeek(xFilial("EW5") + WKEW5->(EW5_PGI_NU + EW5_INVOIC + EW5_FORN + EW5_FORLOJ + EW5_PO_NUM + EW5_POSICA) ) )
-				EW5->( RecLock( "EW5" , .F. ) )
-				EW5->EW5_QTDE += WKEW5->EW5_QTDE
-				EW5->(MSUnlock())
-			Else
-				EW5->(RecLock("EW5",.T.))
-				EW5->EW5_FILIAL	:= xFilial("EW5")
-				EW5->EW5_INVOIC	:= WKEW5->EW5_INVOIC //cInvoice
-				EW5->EW5_FORN	:= WKEW5->EW5_FORN
-				EW5->EW5_FORLOJ	:= WKEW5->EW5_FORLOJ
-				EW5->EW5_CC		:= WKEW5->EW5_CC
-				EW5->EW5_SI_NUM	:= WKEW5->EW5_SI_NUM
-				EW5->EW5_PO_NUM	:= WKEW5->EW5_PO_NUM
-				EW5->EW5_POSICA	:= WKEW5->EW5_POSICA
-				EW5->EW5_PGI_NU	:= WKEW5->EW5_PGI_NU
-				EW5->EW5_COD_I	:= WKEW5->EW5_COD_I
-				EW5->EW5_QTDE 	:= WKEW5->EW5_QTDE
-				EW5->EW5_PRECO	:= WKEW5->EW5_PRECO
-				EW5->EW5_FABLOJ	:= WKEW5->EW5_FABLOJ
-				EW5->EW5_SEQ	:= WKEW5->EW5_SEQ
-				EW5->EW5_REG	:= WKEW5->EW5_REG
-				EW5->EW5_PESOL	:= WKEW5->EW5_PESOL
-				EW5->EW5_PESOB	:= WKEW5->EW5_PESOB
-				EW5->EW5_FABR	:= WKEW5->EW5_FABR
-				EW5->EW5_XLOTE	:= WKEW5->EW5_XLOTE
-				EW5->EW5_XCASE	:= WKEW5->EW5_XCASE
-				EW5->EW5_XCONT	:= WKEW5->EW5_XCONT
-				EW5->EW5_XVIN	:= WKEW5->EW5_XVIN
-				EW5->EW5_XMOTOR	:= WKEW5->EW5_XMOTOR
-				EW5->EW5_XCHAVE	:= WKEW5->EW5_XCHAVE
-				EW5->EW5_XOPC	:= WKEW5->EW5_XOPC
-				EW5->EW5_XANOFB	:= WKEW5->EW5_XANOFB
-				EW5->EW5_XANOMD	:= WKEW5->EW5_XANOMD
-				EW5->EW5_XCORIN	:= WKEW5->EW5_XCORIN
-				EW5->EW5_XCOREX	:= WKEW5->EW5_XCOREX
-				EW5->EW5_XSERMO	:= WKEW5->EW5_XSERMO
+		While !WKEW5->(EOF())
 
-				If WKEW5->EW5_XFLUXO == "1"
-					EW5->EW5_XFLUXO := "1"
-				Else
-					EW5->EW5_XFLUXO := "2"
-				EndIF
-				EW5->EW5_XITEW5 := cSeqEW5
+			nLinha++
 
-				EW5->(MSUnlock())
-				cSeqEW5 := Soma1(cSeqEW5)
-			Endif
+			IncProc("Gravando Invoice " + WKEW5->EW5_INVOIC + " - " + WKEW5->EW5_COD_I + " (Linha " + cValToChar(nLinha) + " de " + cValToChar(nTotLin) + " )")
 
-			nTotalFOB := nTotalFOB + Round( WKEW5->EW5_QTDE * WKEW5->EW5_PRECO , 2 )
-	
-			IF aScan( aInvoice, { |x| x[1] ==  cInvoice } )== 0
-				AAdd(aInvoice, {cInvoice,cHouse,cNavio})
-			EndIF
+			cInvoice := WKEW5->EW5_INVOIC
+			cHouse 	 := WKEW5->EW5_XHOUSE
+			cNavio 	 := WKEW5->EW5_XNAVIO
+			nTotalFOB := 0
+
+			While cInvoice == WKEW5->EW5_INVOIC
 				
-			if zAtuNcmW3() == .T.
-				U_FCMVEIC0101("Atualizado NCM + ExNCM na W3",, WKEW5->EW5_COD_I, WKEW5->EW5_FORN, WKEW5->EW5_FORLOJ, "A", WKEW5->EW5_PO_NUM, WKEW5->EW5_POSICA, cInvoice)
-			EndIF
-	
-			//atualiza a PLI
-			CMV01AtulizaPLI()
-			//EndIf
-			
-			WKEW5->(dbSkip())
-		EndDo
+				lAchou := .F.
 
+				If EW5->(MsSeek(cFilEW5 + WKEW5->(EW5_PGI_NU + EW5_INVOIC + EW5_FORN + EW5_FORLOJ + EW5_PO_NUM + EW5_POSICA) ) )
+					While EW5->(!Eof()) .AND.;
+						cFilEW5 +WKEW5->(EW5_PGI_NU + EW5_INVOIC + EW5_FORN + EW5_FORLOJ + EW5_PO_NUM + EW5_POSICA) == EW5->(EW5_FILIAL + EW5_PGI_NU + EW5_INVOIC + EW5_FORN + EW5_FORLOJ + EW5_PO_NUM + EW5_POSICA)
+
+						If WKEW5->EW5_REG != EW5->EW5_REG
+							Loop
+						EndIf
+
+						EW5->( RecLock( "EW5" , .F. ) )
+						EW5->EW5_QTDE += WKEW5->EW5_QTDE
+						EW5->(MSUnlock())
+
+						lAchou := .T.
+
+						EW5->(DBSkip())
+					End
+				EndIf
+				
+				If !lAchou
+					EW5->(RecLock("EW5",.T.))
+					EW5->EW5_FILIAL	:= cFilEW5
+					EW5->EW5_INVOIC	:= WKEW5->EW5_INVOIC //cInvoice
+					EW5->EW5_FORN	:= WKEW5->EW5_FORN
+					EW5->EW5_FORLOJ	:= WKEW5->EW5_FORLOJ
+					EW5->EW5_CC		:= WKEW5->EW5_CC
+					EW5->EW5_SI_NUM	:= WKEW5->EW5_SI_NUM
+					EW5->EW5_PO_NUM	:= WKEW5->EW5_PO_NUM
+					EW5->EW5_POSICA	:= WKEW5->EW5_POSICA
+					EW5->EW5_PGI_NU	:= WKEW5->EW5_PGI_NU
+					EW5->EW5_COD_I	:= WKEW5->EW5_COD_I
+					EW5->EW5_QTDE 	:= WKEW5->EW5_QTDE
+					EW5->EW5_PRECO	:= WKEW5->EW5_PRECO
+					EW5->EW5_FABLOJ	:= WKEW5->EW5_FABLOJ
+					EW5->EW5_SEQ	:= WKEW5->EW5_SEQ
+					EW5->EW5_REG	:= WKEW5->EW5_REG
+					EW5->EW5_PESOL	:= WKEW5->EW5_PESOL
+					EW5->EW5_PESOB	:= WKEW5->EW5_PESOB
+					EW5->EW5_FABR	:= WKEW5->EW5_FABR
+					EW5->EW5_XLOTE	:= WKEW5->EW5_XLOTE
+					EW5->EW5_XCASE	:= WKEW5->EW5_XCASE
+					EW5->EW5_XCONT	:= WKEW5->EW5_XCONT
+					EW5->EW5_XVIN	:= WKEW5->EW5_XVIN
+					EW5->EW5_XMOTOR	:= WKEW5->EW5_XMOTOR
+					EW5->EW5_XCHAVE	:= WKEW5->EW5_XCHAVE
+					EW5->EW5_XOPC	:= WKEW5->EW5_XOPC
+					EW5->EW5_XANOFB	:= WKEW5->EW5_XANOFB
+					EW5->EW5_XANOMD	:= WKEW5->EW5_XANOMD
+					EW5->EW5_XCORIN	:= WKEW5->EW5_XCORIN
+					EW5->EW5_XCOREX	:= WKEW5->EW5_XCOREX
+					EW5->EW5_XSERMO	:= WKEW5->EW5_XSERMO
+
+					If WKEW5->EW5_XFLUXO == "1"
+						EW5->EW5_XFLUXO := "1"
+					Else
+						EW5->EW5_XFLUXO := "2"
+					EndIF
+					EW5->EW5_XITEW5 := cSeqEW5
+
+					EW5->(MSUnlock())
+					cSeqEW5 := Soma1(cSeqEW5)
+				Endif
+
+				nTotalFOB := nTotalFOB + Round( WKEW5->EW5_QTDE * WKEW5->EW5_PRECO , 2 )
+		
+				IF aScan( aInvoice, { |x| x[1] ==  cInvoice } )== 0
+					AAdd(aInvoice, {cInvoice,cHouse,cNavio})
+				EndIF
+					
+				if zAtuNcmW3() == .T.
+					U_FCMVEIC0101("Atualizado NCM + ExNCM na W3",, WKEW5->EW5_COD_I, WKEW5->EW5_FORN, WKEW5->EW5_FORLOJ, "A", WKEW5->EW5_PO_NUM, WKEW5->EW5_POSICA, cInvoice)
+				EndIF
+		
+				//atualiza a PLI
+				CMV01AtulizaPLI()
+				//EndIf
+				
+				WKEW5->(dbSkip())
+			EndDo
 
 			nTotInv	:= nTotalFOB + IIF(cFreInc == "Sim",0,nVlrFre) + IIF(cSegInc == "Sim",0,nVlrSeg) + nVlrInland - nVlrDesc + nVlOutD + nVlrPack
 			EW4->(RecLock("EW4",.T.))
-				EW4->EW4_FILIAL	:=	xFilial("EW4")
-				EW4->EW4_INVOIC	:=	cInvoice
-				EW4->EW4_DT_EMI	:=	dDtInvoice
-				EW4->EW4_FORN	:=	SW2->W2_FORN
-				EW4->EW4_FORLOJ	:=	SW2->W2_FORLOJ
-				EW4->EW4_MOEDA	:=	SW2->W2_MOEDA
-				EW4->EW4_INCOTE	:=	cIncoterm
-				EW4->EW4_COND_P	:=	SW2->W2_COND_PA
-				EW4->EW4_DIAS_P	:=	SW2->W2_DIAS_PA
-				EW4->EW4_FREINC	:=	IIF(cFreInc == "Sim","1","2")
-				EW4->EW4_SEGINC	:=	IIF(cSegInc == "Sim","1","2")
-				EW4->EW4_RATPOR	:=	IIF(cRateado == "Peso","1",IIF(cRateado == "Preço","2","3"))
-				EW4->EW4_FOBTOT	:=	nTotalFOB
-				EW4->EW4_FRETEI	:=	nVlrFre
-				EW4->EW4_SEGURO	:=	nVlrSeg
-				EW4->EW4_INLAND	:=	nVlrInland
-				EW4->EW4_PACKIN	:=	nVlrPack
-				EW4->EW4_DESCON	:=	nVlrDesc
-				EW4->EW4_TOTINV	:=	nTotInv
-				EW4->EW4_OK_SHP	:= 	lOk_SHP
-				EW4->EW4_AGENTE	:= 	Sw2->W2_Agente
-				EW4->EW4_Usr_AU	:=	SubStr(cUsuario, 7, 15)
-				EW4->EW4_U_Ok_A	:=	SubStr(cUsuario, 7, 15)
-				
-				If lOk_Shp == "1"
-					EW4->EW4_DT_Lib	:=	dDataBase
-				EndIF
+			EW4->EW4_FILIAL	:=	xFilial("EW4")
+			EW4->EW4_INVOIC	:=	cInvoice
+			EW4->EW4_DT_EMI	:=	dDtInvoice
+			EW4->EW4_FORN	:=	SW2->W2_FORN
+			EW4->EW4_FORLOJ	:=	SW2->W2_FORLOJ
+			EW4->EW4_MOEDA	:=	SW2->W2_MOEDA
+			EW4->EW4_INCOTE	:=	cIncoterm
+			EW4->EW4_COND_P	:=	SW2->W2_COND_PA
+			EW4->EW4_DIAS_P	:=	SW2->W2_DIAS_PA
+			EW4->EW4_FREINC	:=	IIF(cFreInc == "Sim","1","2")
+			EW4->EW4_SEGINC	:=	IIF(cSegInc == "Sim","1","2")
+			EW4->EW4_RATPOR	:=	IIF(cRateado == "Peso","1",IIF(cRateado == "Preço","2","3"))
+			EW4->EW4_FOBTOT	:=	nTotalFOB
+			EW4->EW4_FRETEI	:=	nVlrFre
+			EW4->EW4_SEGURO	:=	nVlrSeg
+			EW4->EW4_INLAND	:=	nVlrInland
+			EW4->EW4_PACKIN	:=	nVlrPack
+			EW4->EW4_DESCON	:=	nVlrDesc
+			EW4->EW4_TOTINV	:=	nTotInv
+			EW4->EW4_OK_SHP	:= 	lOk_SHP
+			EW4->EW4_AGENTE	:= 	Sw2->W2_Agente
+			EW4->EW4_Usr_AU	:=	SubStr(cUsuario, 7, 15)
+			EW4->EW4_U_Ok_A	:=	SubStr(cUsuario, 7, 15)
+			
+			If lOk_Shp == "1"
+				EW4->EW4_DT_Lib	:=	dDataBase
+			EndIF
 
-				EW4->EW4_Agt_OK	:= 	lAgt_Ok
+			EW4->EW4_Agt_OK	:= 	lAgt_Ok
 
-				If lOk_Shp="1"
-					EW4->EW4_D_Ok_A	:=	dDataBase
-				EndIF
+			If lOk_Shp="1"
+				EW4->EW4_D_Ok_A	:=	dDataBase
+			EndIF
 
-				IF EW4->(FieldPos("EW4_XHOUSE")) > 0
-					EW4->EW4_XHOUSE :=  aInvoice[nI][02]
-				EndIF
+			IF EW4->(FieldPos("EW4_XHOUSE")) > 0
+				EW4->EW4_XHOUSE :=  aInvoice[nI][02]
+			EndIF
 
-				IF EW4->(FieldPos("EW4_XNAVIO")) > 0
-					EW4->EW4_XNAVIO :=  aInvoice[nI][03]
-				EndIF
+			IF EW4->(FieldPos("EW4_XNAVIO")) > 0
+				EW4->EW4_XNAVIO :=  aInvoice[nI][03]
+			EndIF
 
-				If lAnuente
-					EW4->EW4_XFLUXO := "1"
-				Else
-					EW4->EW4_XFLUXO := "2"
-				EndIF
+			If lAnuente
+				EW4->EW4_XFLUXO := "1"
+			Else
+				EW4->EW4_XFLUXO := "2"
+			EndIF
 			EW4->(MSUnlock())
 
 			//Apagando a SZD
@@ -931,7 +953,7 @@ Begin Transaction
 				SZD->(dbDelete())
 				SZD->(MsUnlock())
 				SZD->(MsSeek(xFilial("SZD")+cInvoice))
-			EndDo
+			End
 
 			//Gravando a SZD
 			For nI := 1 To Len(aSZD)
@@ -954,7 +976,6 @@ Begin Transaction
 	End Transaction
 
 	WKEW5->(dbSetOrder(1))
-
 Return
 
 
@@ -988,18 +1009,21 @@ Return lOk
 //----------------------------------------------------------------------------------
 
 Static Function CMV01AtulizaPLI()
+
+	Local cFilSW5  := FWxFilial("SW5")
+	Local cFilSW3  := FWxFilial("SW3")
 	LOCAL cOrdSw3  := SW3->(IndexOrd())
 	LOCAL nSw3Recno:= SW3->(Recno())
-	LOCAL bSw3Valid:= {|| 	SW3->(!EOF())	.And.;
-							SW3->W3_FILIAL  == xFilial("SW3")  .AND.;
-							SW3->W3_PO_NUM	== EW5->EW5_PO_NUM .AND.;
-							SW3->W3_FORN	==	EW5->EW5_FORN  .AND. IIF(EICLoja(),SW3->W3_FORLOJ == EW5->EW5_FORLOJ,.T.) .And. ;
-							SW3->W3_POSICAO ==	EW5->EW5_POSICA}
+	LOCAL bSw3Valid:= {|| 	SW3->(!EOF())	                                       .AND.;
+							SW3->W3_FILIAL  == cFilSW3                             .AND.;
+							SW3->W3_PO_NUM	== EW5->EW5_PO_NUM                     .AND.;
+							SW3->W3_FORN	== EW5->EW5_FORN                       .AND.;
+							IIF(EICLoja(), SW3->W3_FORLOJ == EW5->EW5_FORLOJ, .T.) .AND.;
+							SW3->W3_POSICAO == EW5->EW5_POSICA}
 	
-	SW3->(dbSetOrder(8))
+	SW3->(DBSetOrder(8))
 	
-	If SW3->(MsSeek(xFilial("SW3")+EW5->EW5_PO_NUM+EW5->EW5_POSICA))
-		//	If SW3->W3_FLUXO == "7"  // Não anuentes = "7"
+	If SW3->(MsSeek(cFilSW3+EW5->EW5_PO_NUM+EW5->EW5_POSICA))
 		cPli := ""
 		
 		While eval(bSw3Valid)
@@ -1007,30 +1031,23 @@ Static Function CMV01AtulizaPLI()
 			If SW3->W3_SEQ <> 1
 				SW3->(dbSkip())
 				Loop
-
 			EndIF
 
 			//EW5->EW5_PGI_NU := SW3->W3_PGI_NUM
 			SW5->(dbSetOrder(8))
-			If SW5->(MsSeek(xFilial("SW5")+EW5->EW5_PGI_NU+EW5->EW5_PO_NUM+EW5->EW5_POSICA))
+			If SW5->(MsSeek(cFilSW5+EW5->EW5_PGI_NU+EW5->EW5_PO_NUM+EW5->EW5_POSICA))
 				SW5->(RecLock("SW5"),.F.)
 				SW5->W5_INVANT := EW5->EW5_INVOIC
 				SW5->(MSUnlock())
-
 			EndIF
 
 			Exit
-
-		EndDo
-		//		EndIF
+		End
 	EndIF
 
-	SW3->(dbSetOrder(cOrdSw3))
-	SW3->(dbGoTo(nSw3Recno))
-
+	SW3->(DBSetOrder(cOrdSw3))
+	SW3->(DBGoTo(nSw3Recno))
 Return(.T.)
-
-
 
 Static Function CMV01Capa()
 	Local oDlg2
