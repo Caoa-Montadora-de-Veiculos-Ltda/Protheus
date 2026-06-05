@@ -220,10 +220,10 @@ _oMark:ForceQuitButton()
 _oMark:SetMenuDef( 'ZFATF038' )
 
 // CRIAR LEGENDA PARA O CAMPO F2_XFLOORP COM STATUS DE "TRANSMITIDOS" OU "NÃO TRANSMITIDOS" PARA O FLOOR PLAN
-_oMark:AddLegend( "F2_XFLOORP ==' '"	, "BR_CINZA"	, OemToAnsi("NF Não Enviada ao SAFRA")	)  
-_oMark:AddLegend( "F2_XFLOORP =='X'"	, "ENABLE"		, OemToAnsi("NF Enviada ao SAFRA")		)  
-_oMark:AddLegend( "F2_XFLOORP =='R'"	, "DISABLE"		, OemToAnsi("NF Recusada pelo SAFRA")  	)  
-//_oMark:AddLegend( "F2_XFLOORP =='A'"	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA")  	)  
+_oMark:AddLegend( "F2_XFLOORP == ' '"	, "BR_CINZA"	, OemToAnsi("NF Não Enviada ao SAFRA")	)  
+_oMark:AddLegend( "F2_XFLOORP == 'X'"	, "ENABLE"		, OemToAnsi("NF Enviada ao SAFRA")		)  
+//_oMark:AddLegend( "F2_XFLOORP == 'R'"	, "DISABLE"		, OemToAnsi("NF Recusada pelo SAFRA")  	)  
+//_oMark:AddLegend( "F2_XFLOORP == 'A'"	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA")  	)  
 
 _oMark:AddButton( "Envia NFs Selecionadas" , { || FwMsgRun(,{ | _oSay | If(EnviaArquivos( @_oSay), _oDlgMark:End(),_oMark:Refresh(.F.)) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
 _oMark:AddButton( "Aplicar Filtro" 		 , { || FwMsgRun(,{ | _oSay | AtuFiltro( @_oSay), _oMark:Refresh(.F.) } 						, "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
@@ -429,7 +429,7 @@ Begin Sequence
             // CHAMA A FUNÇÃO DE ENVIO DOS ARQUIVOS PARA O FLOOR PLAN, PASSANDO O ARRAY DE NOTAS SELECIONADAS
 			_lRet := U_ZFATF035(aNota) // Função que gera e envia
 
-			If !_lRet
+			If _lRet
 
 				If RecLock( "SF2", .F. )
 
@@ -440,7 +440,11 @@ Begin Sequence
 
 				EndIf
 
-				AtualizaSaldo( SF2->F2_VALBRUT )	// Atualiza o saldo disponível para o cliente após o envio das notas selecionadas
+				If !lReenvia // Se não for reenvio, atualiza o saldo disponível para o cliente subtraindo o valor das notas enviadas
+					
+					AtualizaSaldo( SF2->F2_VALBRUT )	// Atualiza o saldo disponível para o cliente após o envio das notas selecionadas
+
+				EndIf
 
 			Else
 				
@@ -495,6 +499,7 @@ Begin Sequence
 		WHERE SF2.%notDel%
 			AND SF2.F2_FILIAL 	= %xFilial:SF2%
             AND SF2.F2_OK 		= %Exp:_cMark%
+			AND SF2.F2_XFLOORP 	<> 'X' // Não soma o valor das notas que já foram enviadas para o Floor Plan
 		GROUP BY(SF2.R_E_C_N_O_)	
     EndSQL
 
