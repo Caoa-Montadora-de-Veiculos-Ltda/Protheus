@@ -2,17 +2,17 @@
 #include "protheus.ch"
 
 User function MT103FIM()
+	Local aArea	  := GetArea()
+	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 
-Local aArea	  := GetArea()
+			
+	If ( AllTrim(FWCodFil()) $ _cGrpMot)    
+		zMontadora()
+	Else
+		zCaoaSp() //Executa o p.e. CaoaSp
+	EndIf
 
-If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-    zMontadora()
-Else
-    zCaoaSp() //Executa o p.e. CaoaSp
-EndIf
-
-RestArea(aArea)
-
+	RestArea(aArea)
 Return()
 
 /*
@@ -38,7 +38,7 @@ If FindFunction("U_CMVCOMVE") .And. nOpcao == 4 .And. nConfirma == 1 .And. MV_PA
 
 	If Posicione("ZZ8", 1, FwxFilial("ZZ8") + ctpImp, "ZZ8_TIPO") = "000005"
 
-		Processa({||U_CMVCOMVE(SF1->F1_FILIAL,SF1->F1_DOC,SF1->F1_SERIE,SF1->F1_FORNECE,SF1->F1_LOJA)},'IntegraÁıes','Concluindo IntegraÁıes - CAOA')
+		Processa({||U_CMVCOMVE(SF1->F1_FILIAL,SF1->F1_DOC,SF1->F1_SERIE,SF1->F1_FORNECE,SF1->F1_LOJA)},'Integra√ß√µes','Concluindo Integra√ß√µes - CAOA')
 
 	EndIf
 
@@ -108,10 +108,10 @@ If findfunction("U_ZEICF033") .and. nConfirma = 1 .And. nOpcao <> 5
 
 ENDIF
 
-//GAP420  AlÁada de emissao de nf no Protheu
+//GAP420  Al√ßada de emissao de nf no Protheu
 If nOpcao == 5 .And. nConfirma == 1 .And. ExisteSX2("ZZR") .And. FindFunction("U_ZFATF031_MVC") 
 
-	Processa({||ZMT103FUMR()},'SolicitaÁ„o Remessa','Atuaizando SolicitaÁ„o de Remessa - CAOA')
+	Processa({||ZMT103FUMR()},'Solicita√ß√£o Remessa','Atuaizando Solicita√ß√£o de Remessa - CAOA')
 
 Endif 
 
@@ -145,7 +145,7 @@ If FindFunction("U_CMVCOMVE") .And. nOpcao == 4 .And. nConfirma == 1 .And. MV_PA
 
 	If Posicione("ZZ8", 1, FwxFilial("ZZ8") + ctpImp, "ZZ8_TIPO") = "000005"
 
-		Processa({||U_CMVCOMVE(SF1->F1_FILIAL,SF1->F1_DOC,SF1->F1_SERIE,SF1->F1_FORNECE,SF1->F1_LOJA)},'IntegraÁıes','Concluindo IntegraÁıes - CAOA')
+		Processa({||U_CMVCOMVE(SF1->F1_FILIAL,SF1->F1_DOC,SF1->F1_SERIE,SF1->F1_FORNECE,SF1->F1_LOJA)},'Integra√ß√µes','Concluindo Integra√ß√µes - CAOA')
 
 	EndIf
 
@@ -216,7 +216,7 @@ If ( AllTrim(FWCodFil()) $ _cGrpPec ) .And. nConfirma == 1 .And. _cEnvRgLog == "
 
    	If Findfunction("U_ZWSR010")
 
-		Processa({|| U_ZWSR010(SF1->F1_DOC, SF1->F1_SERIE, SF1->F1_FORNECE, SF1->F1_LOJA, .F., SF1->F1_TIPO) }, 'Doc Entrada', 'Envia IntegraÁ„o RgLog')		
+		Processa({|| U_ZWSR010(SF1->F1_DOC, SF1->F1_SERIE, SF1->F1_FORNECE, SF1->F1_LOJA, .F., SF1->F1_TIPO) }, 'Doc Entrada', 'Envia Integra√ß√£o RgLog')		
 
 	Endif
 
@@ -228,18 +228,18 @@ RestArea(aArea)
 Return
 
 //DAC - Deniso 22/08/2025
-//GAP420  AlÁada de emissao de nf no Protheu
-//funÁ„o para verificar e cancelar a nota de saida
+//GAP420  Al√ßada de emissao de nf no Protheu
+//fun√ß√£o para verificar e cancelar a nota de saida
 Static Function ZMT103FUMR( )
 
 Local _cAliasPesq  	:= GetNextAlias()								As CHARACTER
-Local _cStatus		:= "4"											As CHARACTER  //Aguardando DevoluÁ„o
+Local _cStatus		:= "4"											As CHARACTER  //Aguardando Devolu√ß√£o
 Local _cMsg			:= ""											As CHARACTER
 
 Begin Sequence
 
 	//Carregar Retorno 
-	BeginSql Alias _cAliasPesq //Define o nome do alias tempor·rio 
+	BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio 
         SELECT ISNULL( ZZR.R_E_C_N_O_, 0) 		AS  NREGZZR
         FROM %Table:ZZR% ZZR
        	WHERE ZZR.%NotDel% 
@@ -248,7 +248,7 @@ Begin Sequence
             AND ZZR.ZZR_NFESER 	= %Exp:SF1->F1_SERIE% 
 	EndSql
 
-	//Caso n„o localize n„o preciso interagir com ZZR
+	//Caso n√£o localize n√£o preciso interagir com ZZR
 	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGZZR == 0
 
 		Break
@@ -259,13 +259,13 @@ Begin Sequence
 
 	If ZZR->ZZR_STATUS  <> "5"  //Status de Retorno 
 
-		_cMsg 		:= "SolicitaÁ„o "+ZZR->ZZR_NUM+" referente ao Cancelamento da Nota de Retorno  "+SF1->F1_SERIE+"-"+SF1->F1_DOC+" esta com Status Atual "+ZZR->ZZR_STATUS+" n„o ser· atualizado o Status, cerificar ADM SISTEMAS !"
+		_cMsg 		:= "Solicita√ß√£o "+ZZR->ZZR_NUM+" referente ao Cancelamento da Nota de Retorno  "+SF1->F1_SERIE+"-"+SF1->F1_DOC+" esta com Status Atual "+ZZR->ZZR_STATUS+" n√£o ser√° atualizado o Status, cerificar ADM SISTEMAS !"
 		_cStatus	:= ZZR->ZZR_STATUS   //Mantenho Status Atual
 		FWAlertWarning(_cMsg,"ATENCAO")
 
 	Else 	
 
-		_cMsg 		:= "LiberaÁ„o SolicitaÁ„o "+ZZR->ZZR_NUM+" referente Nota de Retorno "+SF1->F1_SERIE+"-"+SF1->F1_DOC+" cancelada, Status Atual "+ZZR->ZZR_STATUS+" Solicitacao !"
+		_cMsg 		:= "Libera√ß√£o Solicita√ß√£o "+ZZR->ZZR_NUM+" referente Nota de Retorno "+SF1->F1_SERIE+"-"+SF1->F1_DOC+" cancelada, Status Atual "+ZZR->ZZR_STATUS+" Solicitacao !"
 
 	Endif 
 
@@ -273,7 +273,7 @@ Begin Sequence
     RecLock('ZZR', .F.)
 	ZZR->ZZR_NFERET		:= ""
 	ZZR->ZZR_NFESER		:= ""
- 	ZZR->ZZR_STATUS 	:= _cStatus 			//Status da operaÁ„o Aguardando nota
+ 	ZZR->ZZR_STATUS 	:= _cStatus 			//Status da opera√ß√£o Aguardando nota
 	ZZR->(MsUnLock())
 
 	//Gravar OBSMOV 
