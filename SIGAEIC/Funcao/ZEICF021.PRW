@@ -17,6 +17,7 @@ Method New() Class InvoiceAntecipada
 	Self:aSaldoW3W5 := {}
 	Self:aConsumo   := {}
 Return Self
+
 Method Quantidade() Class InvoiceAntecipada
 	
 	Local nX          as Numeric
