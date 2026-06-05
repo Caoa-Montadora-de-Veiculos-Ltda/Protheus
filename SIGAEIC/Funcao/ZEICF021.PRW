@@ -1032,8 +1032,6 @@ Static Function CMV01AtulizaPLI()
 				SW3->(dbSkip())
 				Loop
 			EndIF
-
-			//EW5->EW5_PGI_NU := SW3->W3_PGI_NUM
 			SW5->(dbSetOrder(8))
 			If SW5->(MsSeek(cFilSW5+EW5->EW5_PGI_NU+EW5->EW5_PO_NUM+EW5->EW5_POSICA))
 				SW5->(RecLock("SW5"),.F.)
