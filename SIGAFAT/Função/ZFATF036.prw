@@ -23,7 +23,9 @@ Local oBrowse 		:= Nil											   As Object
 Local cTitulo       := "Monitor de Limite de Crédito"                  As Character // Titulo do monitor
 Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) As Character // GAP474 - ANAPOLIS
 Local nTotalSaldo   := 0                                               As Numeric  	// Total do saldo disponível
-Local cTotalSaldo   := ""                                              As Character // Total formatado para exibição
+Local nTotalLimite  := 0    As Numeric
+Local nTotalFatura  := 0    As Numeric
+Local cCabecalho    := ""   As Character
 
 Begin Sequence
 
@@ -41,12 +43,16 @@ Begin Sequence
 
     While ZB0->(!EOF())
 
-        nTotalSaldo += ZB0->ZB0_SALDO
+        nTotalSaldo  += ZB0->ZB0_SALDO
+        nTotalLimite += ZB0->ZB0_LIMITE
+        nTotalFatura += ZB0->ZB0_FATURA
         ZB0->(DbSkip())
 
     EndDo
 
-    cTotalSaldo := "Total Saldo Disponível: R$" + Transform(nTotalSaldo, "@E 999,999,999.99")
+    cCabecalho :=	"Total Limite: R$ "   + Transform(nTotalLimite, "@E 999,999,999.99") + "  |  " + ;
+              		"Total Faturado: R$ " + Transform(nTotalFatura, "@E 999,999,999.99") + "  |  " + ;
+             		"Saldo Disponível: R$ " + Transform(nTotalSaldo, "@E 999,999,999.99")
 
 	ZB0->(DbGoTop())  // Reposiciona no primeiro registro para o browse
 
@@ -54,7 +60,7 @@ Begin Sequence
 
     // Configuracoes do browse principal
     oBrowse:SetAlias("ZB0")
-    oBrowse:SetDescription(cTitulo + "  |  " + cTotalSaldo)
+    oBrowse:SetDescription(cTitulo + "  |  " + cCabecalho)
 
     // Configuracoes adicionais do browse
     oBrowse:DisableDetails()
