@@ -21,25 +21,25 @@
 /*/
 User Function ZFATF032(_lJob)
 
-Local cConteudo     := ""
-Local cArq          := "" 
-Local cLocal        := ""
-Local oFile         := Nil
+Local cConteudo     := ""                                                       As Character 
+Local cArq          := ""                                                       As Character
+Local cLocal        := ""                                                       As Character
+Local oFile         := Nil                                                      As Object
 //Local cDestino    := ""
-Local cHeader       := ""
-Local aHeader       := {}
-Local cDetalhes     := ""
-Local aDetalhes     := {}
-Local aLinha        := {}
-Local cData         := StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
-Local lSucesso      := .T.
-Local _cGrpMot	    := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
+Local cHeader       := ""                                                       As Character
+Local aHeader       := {}                                                       As Array
+Local cDetalhes     := ""                                                       As Character
+Local aDetalhes     := {}                                                       As Array
+Local aLinha        := {}                                                       As Array
+Local cData         := StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )    As Character
+Local lSucesso      := .T.                                                      As Logical
+Local _cGrpMot	    := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	        As Character	// GAP474 - ANAPOLIS
 
 Default _lJob       := .F.
 
-Private cLocalArq   := ""
-Private cCodEmpFP   := AllTrim(SuperGetMV("CMV_FAT025",,"22557"))	As Character // Definir o código da montadora no sistema Floor Plan
-Private cErro       := ""     // Variável para armazenar mensagens de erro
+Private cLocalArq   := ""                                                       As Character
+Private cCodEmpFP   := AllTrim(SuperGetMV("CMV_FAT025",,"22557"))	            As Character // Definir o código da montadora no sistema Floor Plan
+Private cErro       := ""                                                       As Character // Variável para armazenar mensagens de erro
 
 cLocal   := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
 cArq     := cCodEmpFP + "_" + cData + "_POSLIMITE.txt"   // Definir o nome completo do arquivo
@@ -211,11 +211,11 @@ Return
 /*/
 Static Function AtuPosLim(aHeader, aDetalhes)
 
-Local lRet          := .T.
-Local n             := 1
-Local cCgcDealer    := ""
-Local cTpProduto    := ""
-Local cTpLimite     := ""
+Local lRet          := .T.  As Logical
+Local n             := 1    As Numeric
+Local cCgcDealer    := ""   As Character
+Local cTpProduto    := ""   As Character
+Local cTpLimite     := ""   As Character
 
 //Faz validação dos CNPJ recebidos no arquivo
 For n := 1 To Len(aDetalhes)

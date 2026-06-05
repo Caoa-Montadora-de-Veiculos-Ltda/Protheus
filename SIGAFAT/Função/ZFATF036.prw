@@ -19,11 +19,11 @@
 /*/
 User Function ZFATF036()
 
-Local oBrowse 		:= Nil
-Local cTitulo       := "Monitor de Limite de Crédito"                               // Titulo do monitor
+Local oBrowse 		:= Nil											   As Object
+Local cTitulo       := "Monitor de Limite de Crédito"                  As Character // Titulo do monitor
 Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) As Character // GAP474 - ANAPOLIS
-Local nTotalSaldo   := 0                                                            // Total do saldo disponível
-Local cTotalSaldo   := ""                                                           // Total formatado para exibição
+Local nTotalSaldo   := 0                                               As Numeric  	// Total do saldo disponível
+Local cTotalSaldo   := ""                                              As Character // Total formatado para exibição
 
 Begin Sequence
 
@@ -43,7 +43,7 @@ Begin Sequence
 
         nTotalSaldo += ZB0->ZB0_SALDO
         ZB0->(DbSkip())
-		
+
     EndDo
 
     cTotalSaldo := "Total Saldo Disponível: R$" + Transform(nTotalSaldo, "@E 999,999,999.99")
