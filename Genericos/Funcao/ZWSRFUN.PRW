@@ -6,8 +6,8 @@ Funcionalidades genéricar para o REST
 @author 	   DAC 
 @since 		25/04/2023
 @version 	undefined
-@param		Não utilizado
-@return     Não utilizado
+@param		nao utilizado
+@return     nao utilizado
 @type       Funções
 @client   	CAOA 
 @project 	Interfaces_PortalV3_v2 x Protheus v2
@@ -23,11 +23,11 @@ FUN- Funcionalidades genericas
 /*/
 
 /*/{Protheus.doc} ZPEC10Obri
-//Verifica informações de campos obrigatórios nos arquivos Json 
+//Verifica informacoes de campos obrigatorios nos arquivos Json 
 @author DAC - Denilso
 @since 12/11/2021
 @version undefined
-@param _aMsg, array, descrição
+@param _aMsg, array, descricao
 @type function
 /*/
 User Function ZVLDOBRJ(_oJson, _aRetMsg, _lItem, _lTodos)
@@ -42,17 +42,17 @@ Local _nRet							As Numeric
 
 Local _xVar							
 
-Default _lItem 		:= .F.  //identifica se lera item ou cabeçalho
-Default _lTodos		:= .F.	//determina se retornara todos os erros obrigatórios e ou somente o primeiro erro com obrigatório
+Default _lItem 		:= .F.  //identifica se lera item ou Cabecalho
+Default _lTodos		:= .F.	//determina se retornara todos os erros obrigatorios e ou somente o primeiro erro com obrigatorio
 Default _aRetMsg	:= {}
 
 Begin Sequence
 	If Len(_aRetMsg)  == 0
-		Aadd(_aMsgRet, {999,"Não esta configurado validações de campos, verificar com o ADM Sistemas !"})
+		Aadd(_aMsgRet, {999,"nao esta configurado validacoes de campos, verificar com o ADM Sistemas !"})
 		Break
 	Endif
 	For _nPos := 1 To Len(_aRetMsg)
-		//Caso seja obrigatório devo verificar se item ou cabeçalho  
+		//Caso seja obrigatorio devo verificar se item ou Cabecalho  
 		If _aRetMsg[_nPos,4] .And. ;
 			((!_lItem .And. !_aRetMsg[_nPos,3]) .Or. (_lItem .And. _aRetMsg[_nPos,3]))  
 			//armazeno em uma variavel para validar
@@ -67,12 +67,12 @@ Begin Sequence
 		EndIf
 		If !_lRet
 			_nRet := _aRetMsg[_nPos,1] 
-			_cMsgRet := "Tag "+ _aRetMsg[_nPos,2]+" não esta preenchido" + If(_lItem, " nos itens !"," !") 	
+			_cMsgRet := "Tag "+ _aRetMsg[_nPos,2]+" nao esta preenchido" + If(_lItem, " nos itens !"," !") 	
 			If Len(_aRetMsg[_nPos]) >= 5 .and. ValType(_aRetMsg[_nPos,5]) == "C" .and. !Empty(_aRetMsg[_nPos,5])
 				_cMsgRet += " Ref. : "+_aRetMsg[_nPos,5]+" !" 
 			EndIf
 			Aadd(_aMsgRet, {_nRet,_cMsgRet})
-			If !_lTodos  //verifica se lera todos os obrigatórios
+			If !_lTodos  //verifica se lera todos os obrigatorios
 				Break
 			EndIF
 		EndIf
@@ -86,7 +86,7 @@ Return _aMsgRet
 @author DAC
 @since 12/11/2021
 @version undefined
-@param _aMsg, array, descrição
+@param _aMsg, array, descricao
 @type function
 /*/
 User Function ZRETMsgJson(_cRefMsg, _cMsgRet, _oJsonRet)
@@ -123,7 +123,7 @@ Seta mensagem retorno de msg do rest
 @author DAC
 @since 01/05/2021
 @version undefined
-@param _aMsg, array, descrição
+@param _aMsg, array, descricao
 @type function
 /*/
 User function ZSetMsgJson() 
@@ -139,9 +139,9 @@ Begin Sequence
 		Private _aMsgRet := {}
 	EndIf
 
-	If Len(_aMsgRet) == 0  //caso não venha com nenhuma msg
+	If Len(_aMsgRet) == 0  //caso nao venha com nenhuma msg
 		_nMsg	:= 999
-		_cMsg	:= "problemas na identificaçao do erro, não processado entrar em contato com ADM Sistemas !"
+		_cMsg	:= "problemas na identificaçao do erro, nao processado entrar em contato com ADM Sistemas !"
 	ElseIf	Len(_aMsgRet) > 1 //caso seja mais de uma msg enviar os erros aglupados nas msgs
 		_nMsg	:= 999
 		_cMsg	:= ""
@@ -160,6 +160,62 @@ End Sequence
 Return {_nMsg,EncodeUtf8(_cMsg), _oJsonRet} 
 //Return {"Code":_nMsg,"detailedMessage": "","message":EncodeUtf8(_cMsg)}
 
+
+
+/*/{Protheus.doc} ZVldOCJS
+//Verifica informacoes de campos obrigatorios nos arquivos Json 
+@author DAC - Denilso
+@since 05/06/2026
+@version undefined
+@param _aMsg, array, descricao
+@type function
+/*/
+Function U_ZVldOCJS( _oStruct, _aDadosJson)
+Local _lObrigat      								As Logical
+
+Local _nPos             							As Numeric
+Local _cCampo        								As Character				
+
+Local _aCpoStruct 	 								As Array // Retorna a estrutura lida do SX3
+Local _aNoCpo		 								As Array
+
+Begin Sequence    
+	_aCpoStruct := _oStruct:GetFields() 		// Retorna a estrutura lida do SX3
+ 	_aNoCpo		:= {} 							
+
+    // Se o n� de dados estiver vazio, j� barra a requisi��o
+    If ValType(_aDadosJson) != "A" .Or. Len(_aDadosJson) == 0
+		_AAdd(aNoCpo, "Nao informado dados no Json. ")
+		Break
+    EndIf
+
+    // Varre todos os campos que existem na tabela pelo dicion�rio Protheus
+    For _nPos := 1 To Len(_aCpoStruct)
+        _cCampo   := Upper(_aCpoStruct[_nPos][3])  // Nome f�sico do campo (Ex: A2_NOME)
+        _lObrigat := _aCpoStruct[_nPos][10]         // Retorna .T. se o campo for obrigat�rio no SX3
+        // Se o campo for obrigat�rio no dicion�rio...
+        If _lObrigat
+            // 1. Verifica se a propriedade existe no JSON
+            // 2. Se existir, verifica se o conte�do n�o est� vazio (convertido para string para avaliar)
+            If !_aDadosJson[1]:HasProperty(_cCampo) .Or. Empty(cValToChar(_aDadosJson[1][_cCampo]))
+                // Se o campo obrigat�rio for a FILIAL, desconsideramos, pois o Protheus preenche sozinho
+                If Right(_cCampo, 6) == "_FILIAL"
+                    Loop
+                EndIf
+				Aadd(_aNoCpo, _cCampo )
+            EndIf
+        EndIf
+    Next _nPos
+	If Len(_aNoCpo) > 0
+		Break
+	Endif 
+End Sequence 	
+Return _aNoCpo
+
+
+
+
+
 /*
 =====================================================================================
 Programa.:              ZPCPF007EM
@@ -170,7 +226,7 @@ Programa.:              ZPCPF007EM
 						_cEMailCopia= Destinatarios em cópia 
 						_aAnexos 	= Localização e nome do arquivo anexo 
 						_cRotina    = Rotina que chamou o processo
-						lSchedule	= Esta rodando em job se verdadeiro não emitira msg em tela
+						lSchedule	= Esta rodando em job se verdadeiro nao emitira msg em tela
 Autor....:              CAOA - DAC Denilso 
 Data.....:              10/07/2020
 Descricao / Objetivo:   Funcao para processar o envio das notificacoes
@@ -212,12 +268,12 @@ Default _cRotina		:= "ZWSRFEMA"
 Begin Sequence
 	_lMsgErro			:= IF( _lSchedule == .F., .T. , .F. )
 	If Empty(_cEmails)
-		_cTexto := "**** Erros referente ao processo de importação MES função ZPCP007 não possui e-mail cadastrado no parâmetro CMV_PCP002****"
-		_cTexto += "     Os mesmos serão gravados no log do Sistema conforme informações abaixo" 
+		_cTexto := "**** Erros referente ao processo de importação MES função ZPCP007 nao possui e-mail cadastrado no parâmetro CMV_PCP002****"
+		_cTexto += "     Os mesmos serão gravados no log do Sistema conforme informacoes abaixo" 
 		Break
 	EndIf	
 
-    //Caso as informações não dependam do posicionamento das tabelas deverá ser enviado as mesmas dentro desta variavel
+    //Caso as informacoes nao dependam do posicionamento das tabelas deverá ser enviado as mesmas dentro desta variavel
 	If Len(_aChave) > 0
 		_cCodProd 	:= ZPCPF007EL(_aChave,"D3_COD")
  		_cNumOP		:= ZPCPF007EL(_aChave,"D3_OP")
@@ -237,7 +293,7 @@ Begin Sequence
 	_cHtml := ""
 	_cHtml += "<html>"+ CRLF
 	_cHtml += "	<head>"+ CRLF
-	_cHtml += "		<title>Processo de envio de e-mails Informações/Erros</title>"+ CRLF
+	_cHtml += "		<title>Processo de envio de e-mails informacoes/Erros</title>"+ CRLF
 	_cHtml += "	</head>"+ CRLF
 	_cHtml += "	<body leftmargin='0' topmargin='0' rightmargin='0' bottommargin='0'>"+ CRLF
 	_cHtml += "		<table width='100%' height='100%' border='0' cellpadding='0' cellspacing='0'>"+ CRLF
@@ -249,7 +305,7 @@ Begin Sequence
 	_cHtml += "								<table width='100%' height='60%' border='3' cellpadding='0' cellspacing='0' >"+ CRLF
 	_cHtml += "									<tr>"+ CRLF
 	_cHtml += "										<th width='12%' height='0' scope='col'><img src='" + _cLogo + "' width='118' height='40'></th>"+ CRLF
-	_cHtml += "										<td width='67%' align='center' valign='middle' scope='col'><font face='Arial' size='+1'><b>WF Importação MES Informações</b></font></td>"+ CRLF
+	_cHtml += "										<td width='67%' align='center' valign='middle' scope='col'><font face='Arial' size='+1'><b>WF Importação MES informacoes</b></font></td>"+ CRLF
 	_cHtml += "									</tr>"+ CRLF
 	_cHtml += "								</table>"+ CRLF
 	_cHtml += "							</th>"+ CRLF
@@ -258,7 +314,7 @@ Begin Sequence
 	_cHtml += "							<td height='25' style='padding-top:1em;'>"+ CRLF
 	_cHtml += "								<table width='100%' height='100%' border='2' cellpadding='2' cellspacing='0' >"+ CRLF
 	_cHtml += "									<tr bgcolor='#4682B4'>"+ CRLF
-	_cHtml += "										<th width='10%' height='100%' align='center' valign='middle' scope='col'><font face='Arial' size='2'><b>Descrição		</b></font></th>"+ CRLF
+	_cHtml += "										<th width='10%' height='100%' align='center' valign='middle' scope='col'><font face='Arial' size='2'><b>descricao		</b></font></th>"+ CRLF
 	_cHtml += "									</tr>"+ CRLF
 
 
@@ -290,10 +346,10 @@ Begin Sequence
 	EndIf
 	If !_lEnvia
 		If lSchedule
-			//ConOut("**** [ ZWSRFEMA ] - E-mail não cadastrado para envio - Solicitar apoio do administrador! (Totvs Integração MES) ****"+ CRLF)
-			U_ZGenConOut("**** [ ZWSRFEMA ] - E-mail não cadastrado para envio - Solicitar apoio do administrador! (Totvs Integração MES) ****"+ CRLF,"ZWSRFEMA")
+			//ConOut("**** [ ZWSRFEMA ] - E-mail nao cadastrado para envio - Solicitar apoio do administrador! (Totvs Integração MES) ****"+ CRLF)
+			U_ZGenConOut("**** [ ZWSRFEMA ] - E-mail nao cadastrado para envio - Solicitar apoio do administrador! (Totvs Integração MES) ****"+ CRLF,"ZWSRFEMA")
 		Else
-			ApMsgInfo("E-mail não cadastrado para envio - Solicitar apoio do administrador!! (Totvs Integração MES)","Cadastro")
+			ApMsgInfo("E-mail nao cadastrado para envio - Solicitar apoio do administrador!! (Totvs Integração MES)","Cadastro")
 		EndIf
 	EndIf
 End Sequence
@@ -416,7 +472,7 @@ Begin Sequence
  			_cSerie	:= SubsTr(_cDocori, _nPosCpo+1)
 		Endif 
 	Endif 
-	//caso não preencha o campo docto
+	//caso nao preencha o campo docto
 	If Empty(_cDoc)	
 		_cDoc	:= _cDocori
  		_cSerie	:= ""
@@ -491,7 +547,7 @@ Função generica para chamada de gravação de logs
 @author DAC Denilso
 @since 01/05/2021
 @version undefined
-@param _aMsg, array, descrição
+@param _aMsg, array, descricao
 @type function
 /*/
 User Function CAOAGRVM(_cFil, _cStatus, _cCodint, _cCodtpint, _cErro, _cDocori, _dDataIni, _cHoraIni, _cJSON, _nRecnoDoc, _cUserName, _xHTTP, _aCampos, _cMens, _cCodEmp, _cCodFil)
@@ -504,7 +560,7 @@ Default _cCodFil 	:= ""
 Begin Sequence
 	//se For pro JOB	
 	If _lJob
-		//Quando for job tem que ter a empresa, caso não tenha irei gravar diretamente na empresa 01 para a filial Anapolis  
+		//Quando for job tem que ter a empresa, caso nao tenha irei gravar diretamente na empresa 01 para a filial Anapolis  
 		If Empty(_cCodEmp) .And. Type("cEmpAnt") <> "C"
 			If Select("SM0") > 0
 				SM0->(DbSetOrder(1))  // M0_CODIGO + M0_CODFIL
@@ -536,7 +592,7 @@ Retornar a chave de Pesquisa conforme a tabela de dados DAC
 @author DAC Denilso
 @since 17/10/2022
 @version undefined
-@param _aMsg, array, descrição
+@param _aMsg, array, descricao
 @type function
 /*/
 Static Function XMontaChPesq( _cTab, _cChavePesq, _nReg )
@@ -563,7 +619,7 @@ Begin Sequence
 	_cChavePesq := AllTrim(_cChavePesq)
 	For _nPos := 1 To Len(_cChavePesq)
 		If SubsTr(_cChavePesq,_nPos,1) == _cSepara .Or. _nPos == Len(_cChavePesq)
-		    //por ser o ultimo registro incluo no nome do campo se não for ;
+		    //por ser o ultimo registro incluo no nome do campo se nao for ;
 			If _nPos == Len(_cChavePesq) .and. SubsTr(_cChavePesq,_nPos,1) <> _cSepara 
 				_cCampo +=  SuBsTr(_cChavePesq,_nPos,1)
 			EndIf
@@ -599,7 +655,7 @@ função para calcular tempo de acordo com a data inicial enviada
 @author DAC Denilso
 @since 17/10/2022
 @version undefined
-@param _aMsg, array, descrição
+@param _aMsg, array, descricao
 @type function
 /*/
 Static function CAOA_TIME( _dDataIni, _cHoraIni )
@@ -612,7 +668,7 @@ Local _nDias	:= 0						As Numeric
 Local _nPos									As Numeric
 
 Begin Sequence
-	If Len(_cHoraIni) < 5   //não deixar passar menor que 5 ou maior que 8 pois a função elaptyme esta dando erro com 5 posições
+	If Len(_cHoraIni) < 5   //nao deixar passar menor que 5 ou maior que 8 pois a função elaptyme esta dando erro com 5 posições
 		_cHoraIni := 	Time()   
 	ElseIf 	Len(_cHoraIni) < Len(_cHoraAtu)  
 		_cHoraIni := 	SubsTr(_cHoraIni,1,5)+":00"   
