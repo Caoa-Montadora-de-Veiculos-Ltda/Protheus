@@ -89,6 +89,8 @@ Return
 
 //----------------------------------------------------------
 Static Function zTmpRadio4()
+    Local MV_PAR98      := "          "
+    Local MV_PAR99      := "ZZZZZZZZZZ"   
     Local cQuery    	:= ""
 
     If MV_PAR20 == 1
@@ -103,41 +105,41 @@ Static Function zTmpRadio4()
     cQuery += " F3_EMISSAO, F3_CHVNFE, F3_DESCRET, F3_ENTRADA, C6_CHASSI "											+ CRLF
     cQuery += " FROM " + RetSQLName( 'SF3' ) + " SF3 " 													+ CRLF
     cQuery += " INNER JOIN " + RetSQLName( 'SF2' ) + " SF2 "											+ CRLF
-    //cQuery += " 	ON SF2.F2_FILIAL = '" + FWxFilial('SF2') + "' "	 								    + CRLF
-    cQuery += " 	ON SF2.F2_DOC = SF3.F3_NFISCAL "													+ CRLF
+    cQuery += " 	ON SF2.F2_FILIAL = '" + FWxFilial('SF3') + "' "	 								    + CRLF
+    cQuery += " 	AND SF2.F2_DOC = SF3.F3_NFISCAL "													+ CRLF
     cQuery += " 	AND SF2.F2_SERIE = SF3.F3_SERIE "													+ CRLF
     cQuery += " 	AND SF2.F2_CLIENTE = SF3.F3_CLIEFOR "												+ CRLF
     cQuery += " 	AND SF2.F2_LOJA = SF3.F3_LOJA "														+ CRLF
 
     cQuery += " INNER JOIN " + RetSQLName( 'SD2' ) + " SD2 "											+ CRLF
-    //cQuery += " 	ON SD2.D2_FILIAL = '" + FWxFilial('SD2') + "' "	 								    + CRLF
-    cQuery += " 	ON SD2.D2_DOC = SF3.F3_NFISCAL "													+ CRLF
+    cQuery += " 	ON SD2.D2_FILIAL = '" + FWxFilial('SF3') + "' "	 								    + CRLF
+    cQuery += " 	AND SD2.D2_DOC = SF3.F3_NFISCAL "													+ CRLF
     cQuery += " 	AND SD2.D2_SERIE = SF3.F3_SERIE "													+ CRLF
     cQuery += " 	AND SD2.D2_CLIENTE = SF3.F3_CLIEFOR "												+ CRLF
     cQuery += " 	AND SD2.D2_LOJA = SF3.F3_LOJA "														+ CRLF
     cQuery += " 	AND SD2.D2_COD BETWEEN '" + MV_PAR11 + "' AND '" + MV_PAR12 + "' " 					+ CRLF
 
 	cQuery += " LEFT JOIN " + RetSQLName("SC6") + " SC6 "																    + CRLF
-	//cQuery += "		ON SC6.C6_FILIAL = '" + FWxFilial('SC6') + "' "													        + CRLF
-	cQuery += "		ON SC6.C6_NUM = SD2.D2_PEDIDO  "																	    + CRLF
+	cQuery += "		ON SC6.C6_FILIAL = '" + FWxFilial('SF3') + "' "													        + CRLF
+	cQuery += "		AND SC6.C6_NUM = SD2.D2_PEDIDO  "																	    + CRLF
 	cQuery += "		AND SC6.C6_ITEM = SD2.D2_ITEMPV  "		 															    + CRLF
 	cQuery += "		AND SC6.C6_PRODUTO = SD2.D2_COD "		 															    + CRLF
 	cQuery += "     AND SC6.D_E_L_E_T_ = ' '   " 																		    + CRLF
 
     cQuery += " INNER JOIN " + RetSQLName("SA1") + " SA1 " 												+ CRLF
-    //cQuery += "		ON SA1.A1_FILIAL = '" + FWxFilial('SA1') + "' "									    + CRLF
-    cQuery += "		ON SA1.A1_COD = SF3.F3_CLIEFOR  "	 												+ CRLF
+    cQuery += "		ON SA1.A1_FILIAL = '" + FWxFilial('SA1') + "' "									    + CRLF
+    cQuery += "		AND SA1.A1_COD = SF3.F3_CLIEFOR  "	 												+ CRLF
     cQuery += "		AND SA1.A1_LOJA = SF3.F3_LOJA "	 									    			+ CRLF    
     cQuery += "		AND SA1.D_E_L_E_T_ = ' ' " 															+ CRLF
 
     cQuery += " INNER JOIN " + RetSQLName("SB1") + " SB1 " 												+ CRLF
-    //cQuery += "		ON SB1.B1_FILIAL = '" + FWxFilial('SB1') + "' "									    + CRLF
-    cQuery += "		ON SB1.B1_COD = SD2.D2_COD   "	 													+ CRLF
+	cQuery += " 	ON  Substr(SB1.B1_FILIAL,1,6) = Substr(SF3.F3_FILIAL,1,6)"                          + CRLF
+    cQuery += "		AND SB1.B1_COD = SD2.D2_COD   "	 													+ CRLF
     cQuery += "		AND SB1.D_E_L_E_T_ = ' ' " 															+ CRLF
 
-    //cQuery += " WHERE  SF3.F3_FILIAL BETWEEN '" + MV_PAR01 + "' AND '" + MV_PAR02 + "' "				+ CRLF
     cQuery += " WHERE                                                                    "				+ CRLF
-    cQuery += " 	SF3.F3_ESPECIE BETWEEN     '" + MV_PAR01 + "' AND '" + MV_PAR02 + "' "				+ CRLF
+    cQuery += fMkSQLBt("SF3.F3_FILIAL" , MV_PAR98      , MV_PAR99      ) //SD1.D1_FILIAL  BETWEEN '" +       MV_PAR01   + "' AND '" +       MV_PAR02   + "' " 											+ CRLF
+    cQuery += " 	AND SF3.F3_ESPECIE BETWEEN     '" + MV_PAR01 + "' AND '" + MV_PAR02 + "' "			+ CRLF
     cQuery += " 	AND SF3.F3_NFISCAL BETWEEN '" + MV_PAR03 + "' AND '" + MV_PAR04 + "' "				+ CRLF
     cQuery += " 	AND SF3.F3_SERIE BETWEEN   '" + MV_PAR05 + "' AND '" + MV_PAR06 + "' "				+ CRLF
     cQuery += " 	AND SF3.F3_CLIEFOR BETWEEN '" + MV_PAR07 + "' AND '" + MV_PAR08 + "' " 				+ CRLF
