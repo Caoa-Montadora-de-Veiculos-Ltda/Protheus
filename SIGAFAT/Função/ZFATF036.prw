@@ -104,8 +104,10 @@ Local cGrpMon := ZB0->ZB0_GRPMON
 DbSelectArea("ZB0")
 
 If ZB0->ZB0_BLOQUE == '1'
+
     FWAlertWarning("Cliente bloqueado por crédito. Operação não permitida.", "Atenção")
     Return
+    
 EndIf
 
 FwMsgRun(, { || U_SelNotas(cGrpMon) }, "Localizando Notas Fiscais do Grupo Econômico", "Aguarde..." )
