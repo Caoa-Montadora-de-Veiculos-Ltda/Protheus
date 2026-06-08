@@ -23,9 +23,9 @@ Local oBrowse 		:= Nil											   As Object
 Local cTitulo       := "Monitor de Limite de Crédito"                  As Character // Titulo do monitor
 Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) As Character // GAP474 - ANAPOLIS
 Local nTotalSaldo   := 0                                               As Numeric  	// Total do saldo disponível
-Local nTotalLimite  := 0    As Numeric
-Local nTotalFatura  := 0    As Numeric
-Local cCabecalho    := ""   As Character
+Local nTotalLimite  := 0                                               As Numeric
+Local nTotalFatura  := 0                                               As Numeric
+Local cCabecalho    := ""                                              As Character
 
 Begin Sequence
 
