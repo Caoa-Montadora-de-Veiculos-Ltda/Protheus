@@ -295,7 +295,9 @@ Begin Sequence
         EndDo
 
         _lRet := .T.
-	
+	Else
+		U_ZRETMsgJson("erronf","Tipo de documento invalido! Chave: " + cChave )
+		Break	
 	Endif
 
 End Sequence 

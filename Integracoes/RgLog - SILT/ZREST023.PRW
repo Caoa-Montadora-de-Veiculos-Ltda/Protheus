@@ -255,7 +255,10 @@ Begin Sequence
 		_oJsonRet["XML"]	:= cXml
 	
 		_lRet := .T.
-	
+
+	Else
+		U_ZRETMsgJson("erronf","Tipo do docimento invalido! Chave: " + cChave )
+		Break
 	Endif
 
 End Sequence 
