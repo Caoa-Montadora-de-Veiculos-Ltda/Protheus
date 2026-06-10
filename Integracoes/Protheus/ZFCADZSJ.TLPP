@@ -44,49 +44,12 @@ User Function MenuDef() as Array
   local _aRotina := {} as Array
     
 // CORREÇÃO DEFINITIVA: Passamos a função nativa FWModelActive() que captura o modelo da Thread
-    Add Option _aRotina Title "Incluir"    Action "caoa.custom.json.U_fIncCustom(FWModelActive())" Operation 3 Access 0 
+    Add Option _aRotina Title "Incluir"    Action "caoa.custom.json.U_ZJSIncRef(FWModelActive())" Operation 3 Access 0 
     Add Option _aRotina Title 'Visualizar' Action 'VIEWDEF'                                        Operation 2 Access 0
     Add Option _aRotina Title 'Alterar'    Action 'VIEWDEF'                                        Operation 4 Access 0
     Add Option _aRotina Title 'Excluir'    Action 'VIEWDEF'                                        Operation 5 Access 0
 Return _aRotina
 
-
-/*/{Protheus.doc} fIncCustom
-Função de inclusão customizada via caixa de diálogo
-/*/
-User Function fIncCustom(oModel as Object) as Logical // CORREÇÃO: Recebe o oModel direto
-    local oDlg      as Object
-    local cTabela   := Space(3) as Character
-    local lOk       := .F. as Logical
-    
-    // LINHA 75 CORRIGIDA: Não precisamos mais extrair o model da view, ele já está pronto aqui!
-    // Ativa o modelo em modo de Inclusão se ele já não estiver ativo
-    if oModel != nil .and. !oModel:IsActive()
-        oModel:SetOperation(3)
-        oModel:Activate()
-    endif
-
-    DEFINE MSDIALOG oDlg TITLE "Consulta Chassi Veiculo" FROM 0,0 TO 320,700 PIXEL
-        @ 020, 020 SAY "Digite o Nome da Tabela (SX3):" SIZE 100, 010 OF oDlg PIXEL
-        @ 035, 020 GET cTabela PICTURE "!!!" SIZE 060, 010 OF oDlg PIXEL VALID(!Empty(cTabela))
-        
-        @ 050, 040 BUTTON "Processar" SIZE 040, 012 OF oDlg PIXEL ACTION (lOk := .T., oDlg:End())
-        @ 050, 090 BUTTON "Cancelar"  SIZE 040, 012 OF oDlg PIXEL ACTION (lOk := .F., oDlg:End())
-    ACTIVATE MSDIALOG oDlg
-    
-    if lOk
-        cTabela := Upper(AllTrim(cTabela))
-        
-        if fProcessaSX3(cTabela, oModel)
-            if oModel:VldExcel() .and. oModel:CommitData()
-                Help(, , "Sucesso", , "Registros incluídos com sucesso com base na tabela " + cTabela, 1, 0)
-            else
-                //local aErro := oModel:GetErrorMessage() as Array
-                //Help(, , "Erro na Gravação", , aErro[2] + " - " + aErro[5], 1, 0)
-            endif
-        endif
-    endif
-Return .T.
 
 /*/{Protheus.doc} ModelDef
 Definição do modelo de dados
@@ -124,3 +87,57 @@ Return oView
 
 
 
+
+/*/{Protheus.doc} ZJSIncRef
+Função de inclusão customizada via caixa de diálogo
+/*/
+User Function ZJSIncRef(_oModel as Object) as Logical // CORREÇÃO: Recebe o oModel direto
+Local _aSays	    := {}                                                   As Array
+Local _aButtons	    := {}                                                   As Array       
+Local _cCadastro    := OemToAnsi("Tabela Referencia")                       As Character 
+Local _cTitle  	    := OemToAnsi("Inclusão de relacionamento para Json")    As Character
+Local _aPar    	    := {}                                                   As Array
+Local _aRet    	    := {}                                                   As Array
+Local _cCodRef	    := Space(TamSx3("ZJS_REFER")[1])                        As Character
+Local _nRet			:= 0                                                    As Numeric
+Local _nOpcao       := 3                                                               As Numeric                                                   As Numeric                            
+Local _oSay                                                                 As Object                                               
+
+Begin Sequence
+
+	aAdd(_aPar,{1,OemToAnsi("Codigo Referencia  : ") ,_cCodRef			,"@!"		,".T."	,"SX2" 	,".T."	,100,.F.}) 
+
+	// Monta Tela principal
+	aAdd(_aSays,OemToAnsi("Duncionalidade responsável por montar relacionamento entre o Json")) 
+	aAdd(_aSays,OemToAnsi("e o Dicionario Protheus, para ser utilizado em API's REST.")) 
+
+	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}})
+	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}})
+	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aPar,_cTitle,@_aRet,,,.T.,,,,"ZPECAJ1",.T.,.T.) 			}})
+
+	FormBatch( _cCadastro, _aSays, _aButtons )
+	If _nRet <> 1
+		Break
+	Endif
+	If Len(_aRet) == 0
+		Help( , ,OemToAnsi("Atenção"),,OemToAnsi("Necessário informar os parâmetros"),4,1)   
+		Break 
+	Endif
+	FwMsgRun(,{ |_oSay| ZJSMrkRef(_aRet[1], _nOpcao, @_oSay ) }, "Ajuste armazém de Recebimento ZD1", "Aguarde...")  //Separação Orçamentos / Aguarde
+End Sequence
+
+
+Return .T.
+
+
+Static Function ZJSMrkRef( _cTabela, _nOpcao, _oSay )  As Logical
+Local _oModel                        As Object
+    _oModel := FWModelActive()
+    // Ativa o modelo em modo de Inclusão se ele já não estiver ativo
+    if _oModel != nil .and. !_oModel:IsActive()
+        _oModel:SetOperation(3)
+        _oModel:Activate()
+    endif
+
+    U_ZJSProcessMark( _oModel, _cTabela )
+ return .T.
