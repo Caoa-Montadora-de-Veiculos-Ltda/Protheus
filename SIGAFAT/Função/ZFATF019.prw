@@ -6,7 +6,7 @@
 #include "TbiConn.CH"
 #include "tryexception.ch"
 
-Static cMarca 	 := GetMark()
+//Static cMarca 	 := GetMark()
 Static CrLf      := (Chr(13)+Chr(10))
 Static lDebug    :=  .F.
 /*
@@ -18,6 +18,10 @@ Descricao / Objetivo:   Portal Comercial
 =======================================================================================
 */
 User Function ZFATF019()
+    _lDebug := .f.
+    If _lDebug
+        caoa.custom.json.U_ZFCADZSJ()
+    Endif
 
     Private oSay    As Object
     Private oDlg01  As Dialog
