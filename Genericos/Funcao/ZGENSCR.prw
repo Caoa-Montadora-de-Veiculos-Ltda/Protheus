@@ -55,7 +55,7 @@ Default _cTipoSCR 	:= ""
 Default _cGrupo   	:= ""
 Default _cObs    	:= ""
 
-BeGin Sequence
+Begin Sequence
 	If Empty(_cDoc) .Or. Empty(_cTipoSCR) //.Or. Empty(_cGrupo)
 		Break 
 	Endif 

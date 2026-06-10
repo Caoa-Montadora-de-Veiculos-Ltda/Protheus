@@ -202,8 +202,8 @@ Obs......:
 Function U_ZFT31ENS( _cUserApv, _aMsg, _cDoc, _cCodProd, _cAssunto, _cEmails, _cEMailCopia, _aAnexos,  lSchedule)
 Local _cTexto   		:= ""
 Local _cEmailDest 		:= ""
-Local _lMsgOK			:= .T.
-Local _lMsgErro			:= .F.
+Local _lMsgOK			:= .F.
+Local _lMsgErro			:= .T.
 Local _cObsMail			:= ""
 Local _cReplyTo			:= ""
 //Local _cCorItem			:= "FFFFFF"
@@ -225,8 +225,11 @@ Default _aAnexos		:= {}
 Default _lSchedule   	:= IsBlind()
 
 Begin Sequence 
-	_lMsgErro			:= IF( _lSchedule == .F., .T. , .F. )
-	
+	If FWIsInCallStack("MATA094")
+		_lMsgErro := .F. 
+	Else 	
+		_lMsgErro			:= IF( _lSchedule == .F., .T. , .F. )
+	Endif
 	If !Empty(_cUserApv)
 		_cCodUsu	:= _cUserApv
 		_cNomeUsu 	:= Upper(FwGetUserName(_cCodUsu)) //Retorna o nome completo do usuário  _cUserId
