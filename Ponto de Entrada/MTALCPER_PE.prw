@@ -33,7 +33,7 @@ Local _cStatus 		:= ""
 					'ZZR->ZZR_NUM',;
 					{|| MTALCPERVT(AllTrim(SCR->CR_FILIAL+SCR->CR_NUM))},;
 					{|| U_ZFTSTZZR(FwXFilial("SCR"), SCR->CR_NUM, _cStatus, SCR->CR_USERLIB, SCR->CR_APROV)},;	//ZFAT031
-					{'ZZR->ZZR_STATUS', "2", "5", "7"}})
+					{'ZZR->ZZR_STATUS', , , }})
 	//Alterado 11/06/2026 conforme Felizardo YOTVS
 	/*	
 	Documentação do TDN tá errada
@@ -43,9 +43,8 @@ Local _cStatus 		:= ""
 	devolver o array quando fosse ZR. Ele adotava para o resto sempre que não tinha tipo ZR.
 	Quando aprovava primeiro o ZR, preenchia a variável que tem a lista de tipos customizados certo.
 	*/
-	ZZR->(DbSetOrder(1))
-	ZZR->(DBGoTop())
-
+	//ZZR->(DbSetOrder(1))
+	//ZZR->(DBGoTop())
 	FWRestArea(_aArea)
 	FWRestArea(_aAreaSCR)
 
