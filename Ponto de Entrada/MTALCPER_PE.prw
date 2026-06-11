@@ -8,6 +8,7 @@ O ponto de entrada MTALCPER permite utilizar o controle de alçadas de forma cust
 @author Jedielson Rodrigues
 @since 04/10/2024
 @return aAlc
+https://centraldeatendimento.totvs.com/hc/pt-br/articles/360053600534-Cross-Segmentos-Totvs-Backoffice-Protheus-SIGACOM-Pontos-de-Entrada-no-Controle-de-Al%C3%A7adas-MATXALC
 /*/
 
 Function U_MTALCPER()
@@ -34,22 +35,10 @@ Local _cStatus 		:= ""
 						{|| U_ZFTSTZZR(FwXFilial("SCR"), SCR->CR_NUM, _cStatus, SCR->CR_USERLIB, SCR->CR_APROV)},;	//ZFAT031
 						{'ZZR->ZZR_STATUS',,,}})
 	Endif
-
 FWRestArea(_aArea)
 FWRestArea(_aAreaSCR)
-
 Return(_aAlc)
 
-/*
-	    aAdd(_aAlc, {	SCR->CR_TIPO,;
-						'ZZR',;
-						1,;
-						'ZZR->ZZR_NUM',;
-						{|| MTALCPERVT(AllTrim(SCR->CR_FILIAL+SCR->CR_NUM))},;
-						{|| U_ZFTSTZZR(FwXFilial("SCR"), SCR->CR_NUM, _cStatus, SCR->CR_USERLIB, SCR->CR_APROV)},;	//ZFAT031
-						{'ZZR->ZZR_STATUS',,,}})
-
-*/
 
 /*----------------------------------------------------
 	Visualiza documento de Aprovação na tabela ZAD.
@@ -57,21 +46,23 @@ Return(_aAlc)
 Static function MTALCPERVT( _cChv )
 Local   _aArea     	:= FwGetArea()
 
-Private _cTela	  	:= "Solicitação Remessa de Veiculos "
-Private _cCadastro 	:= "Solicitação Remessa de Veiculos"
-
 Default _cChv := ''
 
 	iF Empty(_cChv)
-		Return Nil 
+		Return .F. 
 	Endif 	
+	Private _cTela	  	:= "Solicitação Remessa de Veiculos "
+	Private _cCadastro 	:= "Solicitação Remessa de Veiculos"
+
 	ZZR->(DbSetOrder(1))
-	If ZZR->(DbSeek( _cChv ))
-	 	AxVisual('ZZR',ZZR->(recno()),4)
-	Endif
+	If !ZZR->(DbSeek( _cChv ))
+		Return .F. 
+	Endif 
+
+ 	//AxVisual('ZZR',ZZR->(recno()),4)
 	RestArea(_aArea)
 
-Return Nil
+Return .T.
 
 
 

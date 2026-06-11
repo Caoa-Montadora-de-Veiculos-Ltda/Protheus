@@ -15,7 +15,6 @@ cadastro de autorização de Remessas
 @since 02/07/2025
 /*/
 Function U_ZFATF031_MVC()
-
 	Local _oBrowse := Nil As OBJECT
 
     _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF031" ,.T.)   
