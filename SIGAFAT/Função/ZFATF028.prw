@@ -45,6 +45,8 @@ Private _Emis       := ""
 Private _Ped        := ""
 Private _TpV        := ""
 
+Private _dDtIni     := ""
+Private _dDtFim     := ""
 Private _cAssu      := "Liberacao de Embarque " 
 Private _cRot       := "ZFATF028" 
 
@@ -481,6 +483,13 @@ ENDIF
 
 //Envia e-mail
 If lMail
+
+    //Chamada para gerar o relatório com os dados escolhidos = TRB
+
+    U_ZFATR010(_dDtIni,_dDtFim)  
+        
+
+
     For i := 1 to len(CENVMAIL)
 
         cObs    := ""
@@ -542,18 +551,52 @@ Static Function Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpV
     cHtml += "<body>"
     cHtml += "  <h2>Olá, tudo bem?</h2>"
     cHtml += "  <p>Este é um e-mail automático enviado pelo <b>Protheus - </b>" + cCadastro + ".</p>"
-    cHtml += "  <p>Confira a tabela de dados:</p>"
-    cHtml += "  <table>"
-    cHtml += "      <tr><th>Nota</th><th>Emissão</th><th>Pedido</th></tr>"
-    cHtml += "      <tr><td>" + cNota+cSerie + "</td><td>" + Dtoc(dEmis) + "</td><td>" + cPedido + "</td></tr>"    
-    cHtml += "      <tr><td>" + cTpVenda + "</td><td>" + cDescri + "</td><td>CNPJ " + cCHASSI + "</td></tr>"
-    cHtml += "      <tr><td>" + cNomeRed + "</td><td>" + cNome + "</td><td>" + nCNPJ + "</td></tr>"
-    cHtml += "  </table>"    
+    cHtml += "  <p>Confira a tabela em anexo.</p>"
+    //cHtml += "  <table>"
+    //cHtml += "      <tr><th>Nota</th><th>Emissão</th><th>Pedido</th></tr>"
+    //cHtml += "      <tr><td>" + cNota+cSerie + "</td><td>" + Dtoc(dEmis) + "</td><td>" + cPedido + "</td></tr>"    
+    //cHtml += "      <tr><td>" + cTpVenda + "</td><td>" + cDescri + "</td><td>CNPJ " + cCHASSI + "</td></tr>"
+    //cHtml += "      <tr><td>" + cNomeRed + "</td><td>" + cNome + "</td><td>" + nCNPJ + "</td></tr>"
+    //cHtml += "  </table>"    
     cHtml += "  <br>"
     cHtml += "  <p>Atenciosamente,<br><i>Setor de TI</i></p>"   
     cHtml += "</body>"
     cHtml += "</html>"
 
+    /*cHtml += "<html>"
+    cHtml += "<head>"
+    cHtml += "<meta charset='UTF-8'>"
+    cHtml += "<style>"
+    cHtml += "  table { border-collapse: collapse; width: 100%; font-family: Arial, sans-serif; }"
+    cHtml += "  th { background-color: #4CAF50; color: white; border: 1px solid #dddddd; text-align: left; padding: 8px; }"
+    cHtml += "  td { border: 1px solid #dddddd; text-align: left; padding: 8px; }"
+    cHtml += "  tr:nth-child(even) { background-color: #f2f2f2; }"
+    cHtml += "</style>"
+    cHtml += "</head>"
+    cHtml += "<body>"
+    cHtml += "<h2>RelatÃ³rio de Vendas</h2>"
+    cHtml += "<table>"
+    cHtml += "  <tr>"
+    cHtml += "    <th>CÃ³digo</th>"
+    cHtml += "    <th>Produto</th>"
+    cHtml += "    <th>Quantidade</th>"
+    cHtml += "    <th>Valor (R$)</th>"
+    cHtml += "  </tr>"
+    cHtml += "  <tr>"
+    cHtml += "    <td>001</td>"
+    cHtml += "    <td>Produto A</td>"
+    cHtml += "    <td>10</td>"
+    cHtml += "    <td align='right'>150,00</td>"
+    cHtml += "  </tr>"
+    cHtml += "  <tr>"
+    cHtml += "    <td>002</td>"
+    cHtml += "    <td>Produto B</td>"
+    cHtml += "    <td>5</td>"
+    cHtml += "    <td align='right'>300,00</td>"
+    cHtml += "  </tr>"
+    cHtml += "</table>"
+    cHtml += "</body>"
+    cHtml += "</html>"*/
 
     //if _Vez = 1
     //    cEMail +=  Chr(13) + Chr(10) + "<br/> Nota: " + cNota + " - " + cSerie + " " + cDescri + Chr(13) + Chr(10)
@@ -563,6 +606,6 @@ Static Function Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpV
 
     //_Vez ++
 
-    aadd(cEnvMail,{cEMail , _cAssu , _cAssu , cHtml , cSerie , dEmis , cPedido , cTpVenda , cNome, cNomeRed , nCNPJ})
+    aadd(cEnvMail,{cEMail , _cAssu , _cAssu , cHtml , cSerie , dEmis , cPedido , cTpVenda , cNome, cNomeRed , nCNPJ , cCHASSI})
 
 Return()
