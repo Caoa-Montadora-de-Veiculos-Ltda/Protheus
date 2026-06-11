@@ -405,6 +405,8 @@ Local cTPVenda      := ""
 Local y
 Local i 
 Local aSizeAut      := MsAdvSize(,.F.,400)
+Private __cArqTxt   := "SPOOL\ZFATR004.XLSX"         //"\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
+Private aAttach     := {}
 Private aRadio      := {}
 Private _aObsQ      := {}
 Private cEnvMail    := {}
@@ -495,7 +497,7 @@ If lMail
         cSC     := CENVMAIL[y][11] 
 
         //Dispara o email
-        U_ZGENMAIL(	cMail ,	, _cAssu, cHtml , , , , , _cRot, , ) 
+        U_ZGENMAIL(	cMail ,	, _cAssu, cHtml , aAttach , , , , _cRot, , )   //Parâmetro 05 = Anexos
 
     Next i
 Endif
@@ -521,6 +523,10 @@ Obs......:
 Static Function Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpVenda,cNome,cNomeRed,nCNPJ)
 
     AADD(_aObsQ,{cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpVenda,cNome,cNomeRed,nCNPJ})
+
+    If File(__cArqTxt) //--Verifica existencia do arquivo
+        AADD(aAttach, __cArqTxt)
+    EndIf
 
     // 1. Montagem do HTML
     cHtml += "<html>"
