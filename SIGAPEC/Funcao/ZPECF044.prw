@@ -38,7 +38,7 @@ User Function ZPECF044(oDlg,_nX,nOpcao,aPergs,cCaminho)
     Private cDESC      := (TamSX3( "B1_DESC"    )[1])
     Private cMSBLQL    := (TamSX3( "B1_MSBLQL"   )[1])
     Private cPOSIPI    := (TamSX3( "B1_POSIPI"   )[1])
-    Private cEX_NCM    := (TamSX3( "B1_EX_NCM"   )[1])
+    //Private cEX_NCM    := (TamSX3( "B1_EX_NCM"   )[1])
     Private cGRTRIB    := (TamSX3( "B1_GRTRIB"   )[1])
     Private cXVLDINM   := Date()
     Private cXDTULT    := Date()
@@ -70,7 +70,7 @@ User Function ZPECF044(oDlg,_nX,nOpcao,aPergs,cCaminho)
 
     AADD(_aCelulas,{'COD'      ,"A",02,'C',TamSx3("B1_COD")[1],0})     //1
     AADD(_aCelulas,{'POSIPI'   ,"B",02,'C',TamSx3("B1_POSIPI")[1],0})  //2
-    AADD(_aCelulas,{'EX_NCM'   ,"C",02,'C',TamSx3("B1_EX_NCM")[1],0})  //3
+    //AADD(_aCelulas,{'EX_NCM'   ,"C",02,'C',TamSx3("B1_EX_NCM")[1],0})  //3
     AADD(_aCelulas,{'GRTRIB'   ,"D",02,'C',TamSx3("B1_GRTRIB")[1],0})  //4    
 
     AADD(_aStruLog,{"LOG","C",280,0})
@@ -288,8 +288,8 @@ Local _nItem     := 0
         
         cCOD      := aDados[01] 
         cPOSIPI   := aDados[02]            //Val(AllTrim( aDados[02] ) )    //39 
-        cEX_NCM   := aDados[03]            //AllTrim( Substr(aDados[03],1,1) ) //40
-        cGRTRIB   := aDados[04] 
+        //cEX_NCM   := aDados[02]            //AllTrim( Substr(aDados[03],1,1) ) //40
+        cGRTRIB   := aDados[03] 
 
         IncProc("Montando dados de entrada...")
 
@@ -331,12 +331,12 @@ Local _nItem     := 0
                 aDados[02] := (_cQAlias)->B1_POSIPI          //Val(AllTrim( aDados[02] ) )    //39 
             ENDIF
 
-            IF Empty(aDados[03])           
-                aDados[03] := (_cQAlias)->B1_EX_NCM           //AllTrim( Substr(aDados[03],1,1) ) //40
-            ENDIF
+            //IF Empty(aDados[02])           
+            //    aDados[02] := (_cQAlias)->B1_EX_NCM           //AllTrim( Substr(aDados[03],1,1) ) //40
+            //ENDIF
 
-            IF Empty(aDados[04])  
-                aDados[04] := (_cQAlias)->B1_GRTRIB
+            IF Empty(aDados[03])  
+                aDados[03] := (_cQAlias)->B1_GRTRIB
             ENDIF
 
             cXaudit := B1_XAUDIT   //(_cQAlias)->
@@ -356,8 +356,8 @@ Local _nItem     := 0
             oModel:Activate()
             oModel:SetValue("SB1MASTER","B1_COD"       ,AllTrim( aDados[01] ) )
             oModel:SetValue("SB1MASTER","B1_POSIPI"    ,AllTrim( aDados[02] ) )
-            oModel:SetValue("SB1MASTER","B1_EX_NCM"    ,AllTrim( aDados[03] ) )
-            oModel:SetValue("SB1MASTER","B1_GRTRIB"    ,AllTrim( aDados[04] ) )
+            //oModel:SetValue("SB1MASTER","B1_EX_NCM"    ,AllTrim( aDados[02] ) )
+            oModel:SetValue("SB1MASTER","B1_GRTRIB"    ,AllTrim( aDados[03] ) )
 
             If oModel:VldData()
                 oModel:CommitData()
