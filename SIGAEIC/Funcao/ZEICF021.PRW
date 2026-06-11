@@ -1512,9 +1512,9 @@ Return lRet
 
 Static Function MontaSZM() //Verificar se a tabela SZM existe e cria ela caso necessário.
 	Local aStrut1 := {}
-	Local nArea	  := Select()
-	Local cArqSZM_1 := soma1(cWKSZM)
-	Local cArqSZM_2 := soma1(cArqSZM_1)
+	//Local nArea	  := Select()
+	//Local cArqSZM_1 := soma1(cWKSZM)
+	//Local cArqSZM_2 := soma1(cArqSZM_1)
 	If Select(cWKSZM) > 0
 		(cWKSZM)->(dbCloseArea())
 	EndIF
