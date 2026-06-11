@@ -50,16 +50,6 @@ Local _cStatus 		:= ""
 
 Return(_aAlc)
 
-/*
-	    aAdd(_aAlc, {	SCR->CR_TIPO,;
-						'ZZR',;
-						1,;
-						'ZZR->ZZR_NUM',;
-						{|| MTALCPERVT(AllTrim(SCR->CR_FILIAL+SCR->CR_NUM))},;
-						{|| U_ZFTSTZZR(FwXFilial("SCR"), SCR->CR_NUM, _cStatus, SCR->CR_USERLIB, SCR->CR_APROV)},;	//ZFAT031
-						{'ZZR->ZZR_STATUS',,,}})
-
-*/
 
 /*----------------------------------------------------
 	Visualiza documento de Aprovação na tabela ZAD.
