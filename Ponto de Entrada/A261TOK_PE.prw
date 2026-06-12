@@ -15,7 +15,8 @@ Local _lRet         := .F.
 Local _aArea        := GetArea()
 Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 //Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
-Local _cFilFR       := AllTrim(SuperGetMV("CMP_FIL301",,"2020012001"))                                                                                                                                                                                                                                                "
+Local _cFilFR       := AllTrim(SuperGetMV("CMP_FIL301",,"2010033003")) 
+Local _cFilRT       := AllTrim(SuperGetMV("CMP_FIL401",,"2010044001"))                                                                                                                                                                                                                                            "
      
     //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
     //MONTADORA - ATUAL 2010   
@@ -29,6 +30,8 @@ Local _cFilFR       := AllTrim(SuperGetMV("CMP_FIL301",,"2020012001"))          
         Else
             _lRet     := .T.
         EndIf
+   ElseIf ( AllTrim(FWCodFil()) $ _cFilRT )   //Raposo Tavares GAP474
+        _lRet := .T.
    EndIf
 RestArea(_aArea)
 Return(_lRet)
