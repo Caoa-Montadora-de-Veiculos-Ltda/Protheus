@@ -14,7 +14,7 @@ Uso......:
 Obs......:
 =====================================================================================
 */
-User Function ZFATR010(_dDtIni,_dDtFim) // u_ZFATR010()
+User Function ZFATR010(_dDtIni,_dDtFim,aEnvMail) // u_ZFATR010()
 	Local aPergs   		:= {}
     Local aCombo        := {"Em aberto", "Liquidados", "Ambos"}
     Local lRet          := .F.
@@ -56,7 +56,7 @@ User Function ZFATR010(_dDtIni,_dDtFim) // u_ZFATR010()
     If ParamBox( aPergs ,"Parametros ZFATR010" ,aRet )
     	cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F.)
 		If !Empty(cArquivo)
-            Processa({|| zRel0004(cArquivo)}	,"Gerando Relatório de Titulos Liquidados..."	)
+            Processa({|| zRel0010(cArquivo)}	,"Gerando Relatório de Titulos Liquidados..."	)
         EndIf
     EndIf
 
@@ -64,7 +64,7 @@ Return()
 
 /*
 =====================================================================================
-Programa.:              zRel0004
+Programa.:              zRel0010
 Autor....:              CAOA - Fagner Ferraz Barreto
 Data.....:              26/02/2020
 Descricao / Objetivo:   Gera Excel 
@@ -74,7 +74,7 @@ Uso......:              ZFATR010
 Obs......:
 =====================================================================================
 */
-Static Function zRel0004(cArquivo)
+Static Function zRel0010(cArquivo)
 
 	Local cQuery		:= ""
 	Local cAliasTRB		:= GetNextAlias()
@@ -83,6 +83,7 @@ Static Function zRel0004(cArquivo)
 	Local oFWMsExcel
 	Local oExcel
 	Local nTotReg		:= 0
+    Local nXY           := 0
 
     /*
 	If !ApOleClient( "MSExcel" )
@@ -155,9 +156,9 @@ Static Function zRel0004(cArquivo)
 		DbSelectArea((cAliasTRB))
 		(cAliasTRB)->(dbGoTop())
 		While (cAliasTRB)->(!EoF())
-
+            nXY++
 		    // Saltar chassis não flegados
-			nPos := aScan(cEnvMail, { |x| x[12] == (cAliasTRB)->VRK_CHASSI })
+			nPos := aScan(aEnvMail, { |x| AllTrim(x[12]) == Alltrim((cAliasTRB)->VRK_CHASSI) })
 			If nPos <= 0
 				(cAliasTRB)->(DbSkip())
 				LOOP
@@ -367,12 +368,13 @@ Static Function fQuery()
 	cQuery += CRLF + "	WHERE   SD2.D2_FILIAL    = '" + xFilial("SD2") + "' "
 	cQuery += CRLF + " 		AND SD2.D_E_L_E_T_   = ' ' "
 
-    aRet[1] := cTod(_dDtIni)  
-	aRet[2] := cTod(_dDtFim)    
+    aRet[1] := _dDtIni  
+	aRet[2] := _dDtFim 
+	aRet[5] := "Liquidados"   
 
 	If Empty( aRet[6] ) 
 		If  !Empty( aRet[1] )   
-			cQuery +=  CRLF + "		AND SE1.E1_EMISSAO BETWEEN '" + DToS( aRet[1] ) + "' AND '" + DToS( aRet[2] ) + "' "
+			cQuery +=  CRLF + "		AND SE1.E1_EMISSAO BETWEEN '" +  aRet[1]  + "' AND '" +  aRet[2]  + "' "
 		EndIf   
 	Else    
 		cQuery += CRLF + "		AND SE1.E1_NUM     = '" + aRet[6] + "' "

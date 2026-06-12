@@ -74,12 +74,14 @@ Private _cRot       := "ZFATF028"
     cQuery += "      	AND SA1.A1_LOJA    = SD2.D2_LOJA    "           + CRLF
     cQuery += "         AND SA1.D_E_L_E_T_ = ' '            "           + CRLF
     cQuery += "     LEFT JOIN SC5010 SC5                    "           + CRLF
-    cQuery += "         ON SC5.C5_FILIAL  = SD2.D2_FILIAL  "            + CRLF
-    cQuery += "         AND SC5.C5_NUM      = SD2.D2_PEDIDO  "          + CRLF
+    cQuery += "         ON SC5.C5_FILIAL   = SD2.D2_FILIAL  "           + CRLF
+    cQuery += "         AND SC5.C5_NUM     = SD2.D2_PEDIDO  "           + CRLF
     cQuery += "         AND SC5.D_E_L_E_T_ = ' '            "           + CRLF
     cQuery += "     LEFT JOIN SC6010 SC6                    "           + CRLF
-    cQuery += "      	ON SC6.C6_FILIAL  = SC5.C5_FILIAL  "            + CRLF
-    cQuery += "      	AND SC6.C6_NUM      = SC5.C5_NUM     "          + CRLF
+    cQuery += "      	ON SC6.C6_FILIAL   = SC5.C5_FILIAL  "           + CRLF
+    cQuery += "      	AND SC6.C6_NUM     = SC5.C5_NUM     "           + CRLF
+    cQuery += "      	AND SC6.C6_NOTA    = SD2.D2_DOC     "           + CRLF
+    cQuery += "      	AND SC6.C6_SERIE   = SD2.D2_SERIE   "           + CRLF
     cQuery += "      	AND SC6.D_E_L_E_T_ = ' '            "           + CRLF
     cQuery += " WHERE SD2.D2_FILIAL = '2010022001'          "           + CRLF
     cQuery += "         AND SUBSTR(SA1.A1_CGC,1,10) = '2940262200' "    + CRLF
@@ -411,7 +413,7 @@ Private __cArqTxt   := "SPOOL\ZFATR004.XLSX"         //"\spool\JSON_ZWSR013_" + 
 Private aAttach     := {}
 Private aRadio      := {}
 Private _aObsQ      := {}
-Private cEnvMail    := {}
+Private aEnvMail    := {}
 Private cEmail      := ""
 Private lMail       := .F.
 Private _aArea      := GetArea()
@@ -485,25 +487,26 @@ ENDIF
 If lMail
 
     //Chamada para gerar o relatório com os dados escolhidos = TRB
-
-    U_ZFATR010(_dDtIni,_dDtFim)  
+    _dDtIni := Dtos(MV_par01)
+    _dDtFim := Dtos(MV_par02)
+    U_ZFATR010(_dDtIni,_dDtFim,aEnvMail)  
         
 
 
-    For i := 1 to len(CENVMAIL)
+    For i := 1 to len(aEnvMail)
 
         cObs    := ""
-        cMail   := cEnvMail[i][1]
-        _cAssu  := cEnvMail[i][2]
-        cNota   := cEnvMail[i][4] + cEnvMail[i][5]
-        _DesMot := cEnvMail[i][9]
-        _cRot   := cEnvMail[i][10]
-        _Emis   := cEnvMail[i][6]
-        _Ped    := cEnvMail[i][7]
-        _TpV    := cEnvMail[i][8]
+        cMail   := aEnvMail[i][1]
+        _cAssu  := aEnvMail[i][2]
+        cNota   := aEnvMail[i][4] + aEnvMail[i][5]
+        _DesMot := aEnvMail[i][9]
+        _cRot   := aEnvMail[i][10]
+        _Emis   := aEnvMail[i][6]
+        _Ped    := aEnvMail[i][7]
+        _TpV    := aEnvMail[i][8]
         x       := i
         y       := i
-        cSC     := CENVMAIL[y][11] 
+        cSC     := aEnvMail[y][11] 
 
         //Dispara o email
         U_ZGENMAIL(	cMail ,	, _cAssu, cHtml , aAttach , , , , _cRot, , )   //Parâmetro 05 = Anexos
@@ -606,6 +609,6 @@ Static Function Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpV
 
     //_Vez ++
 
-    aadd(cEnvMail,{cEMail , _cAssu , _cAssu , cHtml , cSerie , dEmis , cPedido , cTpVenda , cNome, cNomeRed , nCNPJ , cCHASSI})
+    aadd(aEnvMail,{cEMail , _cAssu , _cAssu , cHtml , cSerie , dEmis , cPedido , cTpVenda , cNome, cNomeRed , nCNPJ , Alltrim(cCHASSI)})
 
 Return()
