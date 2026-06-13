@@ -24,7 +24,6 @@ WS - Modulo
 R  - resT OU W WebServer
 0010- Sequencial
 /*/
-
 WSRESTFUL ZWSRPTBD DESCRIPTION "API REST Dinamica trannsacao de tabelas"
     // Parâmetros recebidos na URL: /rest/ZWSRPTBD/{tabela}/{id}
     WSDATA referencia 	AS STRING OPTIONAL 

@@ -143,84 +143,110 @@ Static Function ZJSProcessMark(oModel, _cTabela) as Logical
 Local _cCodigo                                              As Character
 Local _nOperation                                           As Numeric
 Local _oMark                                                As Object
-Local _cAliasTmp                                            As Character
+Local _cAliasPesq                                           As Character
 Local _lRet         := .F.                                  As Logical   
-
+Local _aFields      := {}                                   As Array
+Local _cMens                                                As Character
+Local _oSay                                                 As Object
+Local _aCampos                                              As Array
+Local _nPos                                                 As Numeric
+Local _cTable                                               As Character
+Local _aSeek                                                As Array
 Default _cTabela    := ""
 
 Begin Sequence
-    _nOperation := oModel:GetOperation()
-    _oMark      := FWMarkBrowse():New()
-    _cAliasTmp  := "X3_TMP"
-    If _nOperation <> 3
-        _cCodigo    := oModel:GetValue("ZJS_MASTER", "ZJS_CODIGO")
-        _cTabela    := oModel:GetValue("ZJS_MASTER", "ZJS_REFER")
-    Else 
-        _cCodigo    := fNextNum()  //carregar depois com atualização procimo registro
-    Endif 
-
     If Empty(_cTabela)
         _cMens := "Não informada a referencia (Tabela)."
 		FWAlertWarning(OemToAnsi(_cMens), "ATENCAO")  
         Break
     Endif
 
-    // Query SQL que cruza o dicionário SX3 marcando o que já existe na ZJS para o par Código + Referência
-    BeginSQL Alias _cAliasTmp
-        SELECT 
-            CASE WHEN ZJS.ZJS_CPOSX3 IS NOT NULL THEN 'X' ELSE ' ' END AS OK, 
-            SX3.X3_CAMPO, 
-            SX3.X3_TIPO, 
-            SX3.X3_TITULO 
-        FROM 
-            %Table:SX3% SX3
-        LEFT JOIN 
-            %Table:ZJS% ZJS ON ZJS.ZJS_CODIGO   = %Exp:_cCodigo% 
-                           AND ZJS.ZJS_REFER    = %Exp:_cTabela% 
-                           AND ZJS.ZJS_CPOSX3   = SX3.X3_CAMPO
-                           AND ZJS.%notDel%
-        WHERE 
-            SX3.X3_ARQUIVO = %Exp:_cTabela%
-            AND SX3.%notDel%
-    EndSQL
+    _nOperation := oModel:GetOperation()
+    If _nOperation <> 3
+        _cCodigo    := oModel:GetValue("ZJS_MASTER", "ZJS_CODIGO")
+        _cTabela    := oModel:GetValue("ZJS_MASTER", "ZJS_REFER")
+    Else 
+        _cCodigo    := ""  //carregar depois com atualização procimo registro
+    Endif 
+
+    _cTable := ZJSMrkSelDados(@_cAliasPesq, @_aFields, @_aCampos, _cTabela, _cCodigo, _oSay)
     
-    if (_cAliasTmp)->(Eof())
-        Help("", 1, "ZJS_NOTABLE", Nil, "Nenhum campo encontrado no SX3 para a tabela: " + _cTabela, 1, 0)
-        (_cAliasTmp)->(DBCloseArea())
-        return .F.
+    if Empty(_cTable) .Or. (_cAliasPesq)->(Eof())
+        _cMens := "Nenhum campo encontrado no SX3 para a tabela: " + _cTabela
+		FWAlertWarning(OemToAnsi(_cMens), "ATENCAO")  //deixar help padrão
+        Break
     endif
     
-    _oMark:SetAlias(_cAliasTmp)
-    _oMark:SetMarkColumns("OK")
+    DbSelectArea(_cAliasPesq)
+    (_cAliasPesq)->(DbSetOrder(1)) //X3_CAMPO
+    _aSeek := {}
+    aAdd(_aSeek,{"Tag Json"	,{{"","C",TamSx3("ZJS_CPOJSO")[1],0,RetTitle("ZJS_CPOJSO"),PesqPict( "ZJS", "ZJS_CPOJSO")}} } )
+    aAdd(_aSeek,{"Campo"	,{{"","C",TamSx3("ZJS_CPOJSO")[1],0,RetTitle("ZJS_CPOJSO"),PesqPict( "ZJS", "ZJS_CPOJSO")}} } )
+   
+    _oMark:= FWMarkBrowse():New()
+    _oMark:SetAlias(_cAliasPesq)
+    //_oMark:SetMarkColumns("OK")
+    _oMark:SetFieldMark( "ZJS_OK" )
     _oMark:SetDescription("Campos Disponíveis no SX3 para " + _cTabela)
-    
-    _oMark:AddColumn({ "Campo",    {|| (cAliasTmp)->X3_CAMPO  }, "C", 10, 0, "@!" })
-    _oMark:AddColumn({ "Título",   {|| (cAliasTmp)->X3_TITULO }, "C", 30, 0, "@!" })
-    _oMark:AddColumn({ "Tipo",     {|| (cAliasTmp)->X3_TIPO   }, "C", 10, 0, "@!" })
-    
+	_oMark:SetMenuDef('') //funcionalidade corrente  // Nome do fonte onde esta a função MenuDef
+    _oMark:SetAmbiente(.T.) //Habilita a utilização da funcionalidade Ambiente no Browse
+    _oMark:SetFixedBrowse(.T.)
+    _oMark:SetWalkThru(.F.) //Habilita a utilização da funcionalidade Walk-Thru no Browse
+	_oMark:SetTemporary(.T.) //Indica que o Browse utiliza tabela temporária
+	_oMark:SetFilterDefault( "" ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == 'A'"
+	_oMark:SetUseFilter(.T.)
+	_oMark:SetDBFFilter(.T.)
+    _oMark:DisableDetails()
+	//_oMark:DisableReport()
+    _oMark:SetSeek(.T.,_aSeek) //Habilita a utilização da pesquisa de registros no Browse
+    _oMark:AddLegend( "ZJS_OK = 'X '"   , "GREEN"	    , OemToAnsi("Selecionado")  )  // "Selecionado"
+    _oMark:AddLegend( "ZJS_OK = '  '"   , "BLUE"      , OemToAnsi("Livre")  )  // "não selecionado"
+ 	//oBrowse:AddButton("Gera arquivo"  	, { || FWMsgRun(, {|_oSay| U_CVMSER2G( cFiltro ) }, "Gerar Arquivo", "Gerando Arquivo") 	},,,, .F., 1 )  
+    _oMark:AddButton( "Confirmar", {|| Self:End()} )
+
+    //_oMark:SetFields(_afields) 
+    // Monta as colunas do browse conforme os campos definidos para exibição
+    For _nPos := 1 To Len(_aCampos)
+        //Campos que não serão exibidos no browse
+        If !_aCampos[_nPos,Len(_aCampos[_nPos])]
+            Loop
+        Endif
+   		_oMark:SetColumns(MontaColunas( _aCampos[_nPos,2],;     //_cCampo
+   										_aCampos[_nPos,4],;     //_cTitulo
+   										_nPos,;                 //_nArrData
+   										_aCampos[_nPos,7],;     //_cPicture
+   										 ,;                     //_nAlign
+   										_aCampos[_nPos,5],;     //_nSize
+   										_aCampos[_nPos,6],;     //_nDecimal
+   										_aCampos[_nPos,3],;     //_cTipo
+                                        "",;                    //_cCombo
+                                        .F.))                   //Edita campo
+    Next   
+    _oMark:ForceQuitButton()                  
+    //_oMark:AddButton( "Confirmar", {|| Self:End()} )
     _oMark:Activate()
     
     // Se a operação for apenas Visualizar, encerra sem alterar banco de dados
     if _nOperation == 2
-        (_cAliasTmp)->(DBCloseArea())
+        (_cAliasPesq)->(DBCloseArea())
         return .T.
     endif
     
     // Processamento das marcações diretamente na tabela ZJS
     dbSelectArea("ZJS")
     ZJS->(dbSetOrder(1)) 
-    (_cAliasTmp)->(DBGoTop())
+    (_cAliasPesq)->(DBGoTop())
     
-    while ! (_cAliasTmp)->(Eof())
+    while ! (_cAliasPesq)->(Eof())
         if _oMark:IsMark()
             // Se marcou e não existia, INCLUI a linha na ZJS vinculando o código e a referência
-            if ! ZJS->(dbSeek(xFilial("ZJS") + _cCodigo + _cTabela)) .or. AllTrim(ZJS->ZJS_CPOSX3) != AllTrim((_cAliasTmp)->X3_CAMPO)
+            if ! ZJS->(dbSeek(xFilial("ZJS") + _cCodigo + _cTabela)) .or. AllTrim(ZJS->ZJS_CPOSX3) != AllTrim((_cAliasPesq)->X3_CAMPO)
                 RecLock("ZJS", .T.)
                     ZJS->ZJS_FILIAL := xFilial("ZJS")
                     ZJS->ZJS_CODIGO := _cCodigo
                     ZJS->ZJS_REFER  := _cTabela
-                    ZJS->ZJS_CPOSX3 := (_cAliasTmp)->X3_CAMPO
-                    ZJS->ZJS_CPOJSO := Lower((_cAliasTmp)->X3_CAMPO) 
+                    ZJS->ZJS_CPOSX3 := (_cAliasPesq)->X3_CAMPO
+                    ZJS->ZJS_CPOJSO := Lower((_cAliasPesq)->X3_CAMPO) 
                     ZJS->ZJS_ATIVO  := "1" 
                     ZJS->ZJS_OBRIG  := "2" 
                     ZJS->ZJS_DTCAD  := Date()
@@ -231,7 +257,7 @@ Begin Sequence
             // Se desmarcou e a linha existia na ZJS, EXCLUI ela
             if ZJS->(dbSeek(xFilial("ZJS") + _cCodigo + _cTabela))
                 while !ZJS->(Eof()) .and. ZJS->ZJS_CODIGO == _cCodigo .and. ZJS->ZJS_REFER == _cTabela
-                    if AllTrim(ZJS->ZJS_CPOSX3) == AllTrim((_cAliasTmp)->X3_CAMPO)
+                    if AllTrim(ZJS->ZJS_CPOSX3) == AllTrim((_cAliasPesq)->X3_CAMPO)
                         RecLock("ZJS", .F.)
                             ZJS->(dbDelete())
                         ZJS->(MsUnLock())
@@ -241,15 +267,245 @@ Begin Sequence
                 enddo
             endif
         endif
-        (_cAliasTmp)->(DBSkip())
+        (_cAliasPesq)->(DBSkip())
     Enddo
     (_cAliasTmp)->(DBCloseArea())
     _lRet := .T.
 End Sequence    
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+
 Return _lRet
 
-
+//RETORNAR PROXIMO NUMERO
 Static Function fNextNum() as Character
-Local _cNextNum as Character
-    Select NextValue for ZJS_CODIGO from ZJS where ZJS_FILIAL = xFilial() into _cNextNum
-    Return _cNextNum
+Local _cAliasPesq  	:= GetNextAlias()	                    As CHARACTER
+Local _cNextNum     := StrZero(0, TamSx3("ZJS_CODIGO")[1])                                          As Character
+ 
+ 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		SELECT 	COALESCE(MAX(ZJS.ZJS_CODIGO), "0") AS CCODIGO
+		FROM  	%Table:ZJS% ZJS
+		WHERE 	ZJS.%notDel% 
+			AND ZJS.ZJS_FILIAL 	= %xFilial:ZJS%
+	EndSql
+	if (_cAliasPesq)->(!Eof())
+        _cNextNum :=  StrZero(Val((_cAliasPesq)->CCODIGO), TamSx3("ZJS_CODIGO")[1]) 
+    Endif        
+    _cNextNum := Soma1(_cNextNum) // Incrementa o número para a próxima inclusão, garantindo unicidade mesmo em casos de concorrência
+
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+
+Return _cNextNum
+
+
+
+
+/*/{Protheus.doc} ZJSMrkSelDados
+Processa Seleciona dados 
+@author     DAC - Denilso 
+@since      11/06/2026
+@version    1.0
+/*/
+Static Function ZJSMrkSelDados(_cAliasPesq, _aFields, _aCampos, _cTabela, _cCodigo, _oSay) As Character
+Local _cQuery       := ""                           As Character
+Local _cTable       := ""                           As Character
+Local _aStru        := {}                           As Array
+Local _aTamSx3                                      As Array   
+Local _nPos                                         As Numeric  
+Local _oTable                                       As Object
+    
+Begin Sequence
+    _aCampos      := {}
+    //Campos que serao incluídos no browse mas criados na tabela
+   	aAdd( _aCampos, {"ZJS"  , "ZJS_TAG"     , "C", "Tag "           , 30, 0,            ,.T.})
+    Aadd( _aCampos, {"SX3"  , "X3_TITULO"   , "C", "Titulo "        , 15, 0, "@!"       ,.T.})
+    Aadd( _aCampos, {"SX3"  , "X3_CAMPO"    , "C", "Campo "         , 10, 0, "@!"       ,.T.})
+    Aadd( _aCampos, {"SX3"  , "X3_DESCRIC"  , "C", "Descrição "     , 30, 0, "@!"       ,.T.})
+    Aadd( _aCampos, {"SX3"  , "X3_TIPO"     , "C", "Tipo "          , 01, 0, "@!"       ,.T.})
+    Aadd( _aCampos, {"SX3"  , "X3_TAMANHO"  , "N", "Tamanho"        , 03, 0, "@E 999"   ,.T.})
+    Aadd( _aCampos, {"SX3"  , "X3_DECIMAL"  , "N", "Decimal"        , 02, 0, "@E 99"    ,.T.})
+    Aadd( _aCampos, {"SX3"  , "X3_OBRIGAT"  , "C", "Obrigatório"    , 08, 0, "@!"       ,.T.})
+   	aAdd( _aCampos, {"ZJS"  , "ZJS_OK"      , "C","Ok "             , 02, 0, "@!"       ,.F.})
+ 	aAdd( _aCampos, {"SX3"  , "RECNOSX3"    , "N","Recno SC3"       , 10, 0, "@!"       ,.F. /*não ncluir no browse*/})
+ 	aAdd( _aCampos, {"ZJS"  , "RECNOZJS"    , "N","Recno ZJS"       , 10, 0, "@!"       ,.F. /*não ncluir no browse*/})
+
+    _aFields    := {}
+    _aStru      := {}  //Estrutura do Banco
+    For _nPos := 1 To Len(_aCampos)
+        If Len(_aCampos[_nPos]) == 3
+            _aTamSx3 := TamSX3(_aCampos[_nPos,2])
+            If _aCampos[_nPos,Len(_aCampos[_nPos])]  //Valida se a coluna irá para o Browse
+                Aadd(_aFields,{ RetTitle(_aCampos[_nPos,2]),;    //titulo
+                                _aCampos[_nPos,2],;             //campo
+                                _aTamSx3[03],;                  //tipo
+                                _aTamSx3[01],;                  //tamanho
+                                _aTamSx3[02],;                  //decimal
+                             PesqPict(_aCampos[_nPos,1],_aCampos[_nPos,2]);  //pict
+                          })
+            Endif
+            Aadd(_aStru, {_aCampos[_nPos,02], _aTamSx3[03], _aTamSx3[01], _aTamSx3[02] })
+        Else  
+            If _aCampos[_nPos,Len(_aCampos[_nPos])]  //Valida se a coluna irá para o Browse
+                Aadd(_aFields,{ _aCampos[_nPos,4],;             //titulo
+                                _aCampos[_nPos,2],;             //campo
+                                _aCampos[_nPos,3],;             //tipo
+                                _aCampos[_nPos,5],;             //tamanho    
+                                _aCampos[_nPos,6],;             //decimal
+                                _aCampos[_nPos,7];              //pict
+                                })
+            Endif
+            Aadd(_aStru, { _aCampos[_nPos,02], _aCampos[_nPos,03], _aCampos[_nPos,05], _aCampos[_nPos,06] })
+        Endif
+    Next
+
+    _oTable := FWTemporaryTable():New()
+    _oTable:SetFields(_aStru)
+    _oTable:AddIndex("INDEX1", {"ZJS_TAG"} )
+    _oTable:AddIndex("INDEX2", {"X3_CAMPO"} )
+
+    _oTable:Create()
+    _cAliasPesq := _oTable:GetAlias()
+    _cTable     := _oTable:GetRealName()
+
+    _cQuery := " INSERT INTO "+_cTable+"                                                                                    "+(Chr(13)+Chr(10))
+    _cQuery += " ("
+    For _nPos := 01 To Len(_aStru)
+        _cQuery += _aStru[_nPos,1]
+        _cQuery += ", "
+    NEXT _nPos
+    _cQuery += " D_E_L_E_T_, R_E_C_N_O_ "  
+    _cQuery += " )"+ CRLF
+    _cQuery += "SELECT  "
+    //montar os campos que possuem no dicionário os demais que não estão no dicionário devem ser os ultimos e implemeentados conforme select
+    For _nPos := 1 To Len(_aCampos)   
+        If _aCampos[_nPos,2] == "ZJS_TAG"
+            _cQuery += "        CASE WHEN ZJS.ZJS_CPOJSO IS NOT NULL 
+            _cQuery += "        THEN ZJS.ZJS_CPOJSO 
+            _cQuery += "        ELSE LOWER(REGEXP_REPLACE(trim(SX3.X3_DESCRIC), '[^[:alpha:]]+', '')) AS ZJS_TAG, " 
+            _cQuery += "        END AS ZJS_OK, " + CRLF    
+        ElseIf _aCampos[_nPos,2] == "ZJS_OK"
+            _cQuery += "        CASE WHEN ZJS.ZJS_CPOSX3 IS NOT NULL THEN 'X' ELSE ' ' END AS ZJS_OK, " + CRLF    
+        ElseIf _aCampos[_nPos,2] == "RECNOSX3"
+            _cQuery += "        COALESCE(SX3.R_E_C_N_O_, 0)    AS  RECNOSX3, "  + CRLF
+        ElseIf _aCampos[_nPos,2] == "RECNOZJS"
+            _cQuery += "        COALESCE(ZJS.R_E_C_N_O_, 0)     AS  RECNOZJS, "  + CRLF
+        Else
+            _cQuery += "   "+_aCampos[_nPos,1] +"." +_aCampos[_nPos,2]+ " AS "+ _aCampos[_nPos,2]+", " +CRLF             
+        Endif
+    Next _nPos       
+    //Campos não normatizados pelo dicionário 
+    _cQuery += "        ' '                AS  D_E_L_E_T_ "         + CRLF
+    _cQuery += "        ,ROW_NUMBER() OVER (ORDER BY X3_CAMPO, X3_ORDEM)     AS  R_E_C_N_O_ "+ CRLF    
+
+	_cQuery += "FROM "+RetSqlName("SX3")+" SX3 "                    + CRLF
+
+    _cQuery += "LEFT JOIN "+RetSqlName("ZJS")+" ZJS "               + CRLF
+	_cQuery += "    ON  ZJS.D_E_L_E_T_  = ' ' "                     + CRLF
+	_cQuery += "	AND ZJS.ZJS_FILIAL  = '"+FwXFilial("SX3")+"' "  + CRLF
+
+    If !Empty(_cCodigo) 
+        _cQuery += "	AND ZJS.ZJS_CODIGO  = '"+_cCodigo+"' "      + CRLF
+    Endif
+    _cQuery += "    AND ZJS.ZJS_REFER   = SX3.X3_ARQUIVO "          + CRLF
+    _cQuery += "    AND ZJS.ZJS_CPOSX3  = SX3.X3_CAMPO "            + CRLF
+
+	_cQuery += "WHERE  SX3.D_E_L_E_T_   = ' ' "                     + CRLF
+    _cQuery += "    AND SX3.X3_ARQUIVO  = '"                        +_cTabela+"' "+ CRLF    
+    _cQuery += "ORDER BY ZJS_TAG "+ CRLF    
+
+	nStatus := TCSqlExec(_cQuery)
+    If (nStatus < 0)
+        MsgStop("TCSQLError() " + TCSQLError(), "Registros Cabeçalho")
+        Break    
+    Endif
+    
+    (_cAliasPesq)->(DbGoTop())
+	If (_cAliasPesq)->(Eof())
+		MSGINFO( "Não existe Orçamento pendente para este item", "Atenção" )
+		Break
+	Endif
+End Sequence
+Return _cTable
+
+
+
+/*---------------------------------------------------------------------------------------
+{Protheus.doc} MenuDef
+Responsavel montar campos nas colunas com sas respectivas caracteristica
+@author     DAC - Denilso Almeida Carvalho
+@single		29/04/2020
+@version    P.12
+@obs        
+@project    
+@menu       Nao Informado
+@history    
+---------------------------------------------------------------------------------------*/
+
+Static Function MontaColunas(_cCampo, _cTitulo, _nArrData, _cPicture, _nAlign, _nSize, _nDecimal, _cTipo, _cCombo,_lEdita)
+Local _aColumn
+Local _bData 	    := {||}
+Local _aCombo       := {}
+Local _cVar         := Nil
+Local _bFunction    := &("{||.T.}")
+Default _nAlign 	:= 1
+Default _nSize 	    := 20
+Default _nDecimal   := 0
+Default _nArrData   := 0
+Default _cTipo      := ""
+Default _cCombo     := ""
+Default _lEdita     := .F.
+Begin Sequence	
+	If _nArrData > 0
+		_bData := &("{||" + _cCampo +"}") //&("{||_oBrowse:DataArray[_oBrowse:At(),"+STR(nArrData)+"]}")
+        //Caso seja para editar mocar campo memoria
+        If _lEdita
+            _cVar := "M->"+_cCampo
+            _bFunction :=    &("{||DblClickBrow("+Str(_nArrData)+")}")  //{|| DblClickBrow()}
+        Endif
+    Endif
+	/* Array da coluna
+	[n][01] Título da coluna
+	[n][02] Code-Block de carga dos dados
+	[n][03] Tipo de dados
+	[n][04] Máscara
+	[n][05] Alinhamento (0=Centralizado, 1=Esquerda ou 2=Direita)
+	[n][06] Tamanho
+	[n][07] Decimal
+	[n][08] Indica se permite a edição
+	[n][09] Code-Block de validação da coluna após a edição
+	[n][10] Indica se exibe imagem
+	[n][11] Code-Block de execução do duplo clique
+	[n][12] Variável a ser utilizada na edição (ReadVar)
+	[n][13] Code-Block de execução do clique no header
+	[n][14] Indica se a coluna está deletada
+	[n][15] Indica se a coluna será exibida nos detalhes do Browse
+	[n][16] Opções de carga dos dados (Ex: 1=Sim, 2=Não)
+	*/
+    //Caso o campo tenha opções de combo informar
+    If !Empty(_cCombo)
+        _aCombo     := StrTokArr(_cCombo, ';')
+    Endif    
+	_aColumn := {   _cTitulo,   ;   //01 
+                    _bData,     ;   //02
+                    _cTipo,     ;   //03
+                    _cPicture,  ;   //04
+                    _nAlign,    ;   //05
+                    _nSize,     ;   //06
+                    _nDecimal,  ;   //07
+                    _lEdita,    ;   //08
+                    {||.T.},    ;   //09
+                    .F.,        ;   //10
+                    _bFunction,    ;   //11
+                    _cCampo,      ;   //12
+                    {||.T.},    ;   //13
+                    .F.,        ;   //14
+                    .F.,        ;   //15
+                    _aCombo}        //16
+End Sequence
+Return {_aColumn}
+

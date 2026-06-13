@@ -22,7 +22,6 @@
 			https://tdn.totvs.com/display/public/framework/Configurar+Embedded+Audit+Trail  Audit Trail
 			
 /*/
-
 Function U_ZJSTABDI( _oJson, _cEmpFil, _nOpc, _cResp,  _aRet )
 Local _aMsg				:= {}									As Array
 Local _cMsg				:= ""									As Character

@@ -20,7 +20,7 @@ Z  -Customizado
 WS - Modulo
 R  - resT OU W WebServer
 FUN- Funcionalidades genericas
-/*/
+/*/ 
 
 /*/{Protheus.doc} ZPEC10Obri
 //Verifica informacoes de campos obrigatorios nos arquivos Json 
