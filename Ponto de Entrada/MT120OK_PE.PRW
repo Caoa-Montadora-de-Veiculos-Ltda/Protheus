@@ -126,7 +126,11 @@ Begin Sequence
 		If INCLUI
 			_cMotivo := "Inclusão"
 		else
-			U_TelMotivo(@_cMotivo)
+			If _cFun == "EICPO400" // GAP656 - Mudando a chamada do motivo
+				_cMotivo := cMotivo // GAP656 - Mudando a chamada do motivo
+			Else
+				U_TelMotivo(@_cMotivo)
+			EndIf
 		Endif
 		StartJob("U_ZCOMF015",GetEnvServer(),.F.,"PC",_nOpc,,_cNum,_aHeadAux,_aColsAux,_lJobStart,_aEmpFil,_cFun,INCLUI,ALTERA,_cUsuario,_cMotivo )
 	EndIf
