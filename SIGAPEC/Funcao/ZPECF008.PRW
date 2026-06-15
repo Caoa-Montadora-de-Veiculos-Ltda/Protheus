@@ -528,9 +528,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 				_Arm02 := .F.
 				If (_cAliasTP)->(!Eof())
 					_Arm02 := .T.
-					Endif
-					(_cAliasTP)->(DbSkip())
-				EndDo	
+				Endif
 
 				If !_Arm02
 					_cObs += "PROCESSANDO ARMAZEM -> "+ _cLocal + " O tipo do pedido nao existe na tabela VX5 - ARMAZEM IGNORADO" + CRLF
@@ -989,8 +987,6 @@ Begin Sequence
 		If !Empty(_cProduto) .and. _cProduto <> _cCodProd
 			aAdd(_aMensAglu,"O Produto " + AllTrim(_cCodProd) + " nao foi informado nos parametros!")
 			aAdd(_aBak,{(	_cAliasPesq)->NREGVS3,;
-			aAdd(_aMensAglu,"O Produto " + AllTrim(_cCodProd) + " nao foi informado nos parametros!")
-			aAdd(_aBak,{(	_cAliasPesq)->NREGVS3,;
 							_cCodProd,;
 							(_cAliasPesq)->QTDE_TOTAL,;
 							_aMensAglu[Len(_aMensAglu)],; 
@@ -1003,8 +999,6 @@ Begin Sequence
 		//Verificar se esta bloqueado
 		//Tratamento de trasferencia para FDR por tipo de pedido DAC 08/02/2023
 		If (_cAliasPesq)->B1_MSBLQL == "1"  
-			aAdd(_aMensAglu,"Produto "+ AllTrim(_cCodProd) +" bloqueado nao sera permitido faturar !")
-			aAdd(_aBak,{(	_cAliasPesq)->NREGVS3,;
 			aAdd(_aMensAglu,"Produto "+ AllTrim(_cCodProd) +" bloqueado nao sera permitido faturar !")
 			aAdd(_aBak,{(	_cAliasPesq)->NREGVS3,;
 			 				_cCodProd,; 
@@ -1022,8 +1016,6 @@ Begin Sequence
 		If !Empty((_cAliasPesq)->B1_XNUMINM) .And. (_cAliasPesq)->B1_XVLDINM < DtOS(DATE())
 			aAdd(_aMensAglu,"Produto "+ AllTrim(_cCodProd) +" nao permitido faturar, restricao INMETRO !")
 			aAdd(_aBak,{(	_cAliasPesq)->NREGVS3,;
-			aAdd(_aMensAglu,"Produto "+ AllTrim(_cCodProd) +" nao permitido faturar, restricao INMETRO !")
-			aAdd(_aBak,{(	_cAliasPesq)->NREGVS3,;
 			 				_cCodProd,; 
 							(_cAliasPesq)->QTDE_TOTAL,;
 							_aMensAglu[Len(_aMensAglu)],; 
@@ -1038,8 +1030,6 @@ Begin Sequence
 		//GAP098 | Desmembrar itens bloqueados por invent?rio
 		//Verificar se esta em invent?rio DAC 07/11/2023
 		If !Empty((_cAliasPesq)->DATAINVENT)  
-			aAdd(_aMensAglu,"Produto "+ AllTrim(_cCodProd) +" bloqueado para invent?rio "+(_cAliasPesq)->DATAINVENT+" ! ZPECF008")
-			aAdd(_aBak,{(	_cAliasPesq)->NREGVS3,;
 			aAdd(_aMensAglu,"Produto "+ AllTrim(_cCodProd) +" bloqueado para invent?rio "+(_cAliasPesq)->DATAINVENT+" ! ZPECF008")
 			aAdd(_aBak,{(	_cAliasPesq)->NREGVS3,;
 				 			_cCodProd,; 
@@ -1062,7 +1052,6 @@ Begin Sequence
 					aAdd(_aMensAglu,_oSaldoPec:_aError[_nPos])
 					aAdd(_aMensAglu,_oSaldoPec:_aError[_nPos])
 				Next
-				aAdd(_aBak,{(	_cAliasPesq)->NREGVS3,;
 				aAdd(_aBak,{(	_cAliasPesq)->NREGVS3,;
 			 					_cCodProd,; 
 								(_cAliasPesq)->QTDE_TOTAL,;
@@ -1165,7 +1154,6 @@ Begin Sequence
 		Endif	 
 
 		_cObs := If(Len(_aBak) > 0,"","Nao possui Saldo total conforme parametrizacao  armazem "+_cArmazem) 
-		aAdd(_aBak,{	(_cAliasPesq)->NREGVS3,;
 		aAdd(_aBak,{	(_cAliasPesq)->NREGVS3,;
 						 _cCodProd,; 
 						_nQtdeItem,; 
@@ -1618,7 +1606,6 @@ Static Function	ZPECF8KITAvalia(_cTipo, _cNumOrc, _nQtdeItem, _cGrupoKit, _cCodK
 				_nQtde 		:= _nQtdePrd   			//diferen?a para backorder
 				_nQtdePrd	:= _nSaldoSB2
 				aAdd(_aBak,{ 	_cTipo,;			//01- Tipo VEH
-				aAdd(_aBak,{ 	_cTipo,;			//01- Tipo VEH
 								_cGrupoSubst,;		//02- Grupo do KIT a ser utilizado
 								_cCodSubst,; 		//03- Cod produto do KIT a ser utilizado
 								_nQtde,;			//04- Quantidade do KIT que sera usada para BakOrder
@@ -1640,7 +1627,6 @@ Static Function	ZPECF8KITAvalia(_cTipo, _cNumOrc, _nQtdeItem, _cGrupoKit, _cCodK
 				_nQtde 		:= _nQtdePrd - _nSaldoSB2  //diferen?a para backorder
 				_nQtdePrd	:= _nSaldoSB2
 				aAdd(_aBak,{ 	_cTipo,;			//01- Tipo VEH
-				aAdd(_aBak,{ 	_cTipo,;			//01- Tipo VEH
 								_cGrupoSubst,;		//02- Grupo do KIT a ser utilizado
 								_cCodSubst,; 		//03- Cod produto do KIT a ser utilizado
 								_nQtde,;			//04- Quantidade do KIT que sera usada para BakOrder
@@ -1653,7 +1639,6 @@ Static Function	ZPECF8KITAvalia(_cTipo, _cNumOrc, _nQtdeItem, _cGrupoKit, _cCodK
 			EndIf	
 			//Caso passe guardar no KIT
 			aAdd(_aKit,{_cNumOrc,; 
-			aAdd(_aKit,{_cNumOrc,; 
 						_cGrupoKit,;
 						_cCodItem,;
 						_cLocal,;
@@ -1665,9 +1650,7 @@ Static Function	ZPECF8KITAvalia(_cTipo, _cNumOrc, _nQtdeItem, _cGrupoKit, _cCodK
 
 			If Len(_oSaldoPec:_aMsg) > 0  //ocorreu problemas no calculo
 				aAdd(_aMensAglu,"KIT - Utilizado saldo do item KIT " +AllTrim(_cCodSubst)+ " para o produto " +AllTrim(_cCodKit)+" armazem "+_cLocal)	
-				aAdd(_aMensAglu,"KIT - Utilizado saldo do item KIT " +AllTrim(_cCodSubst)+ " para o produto " +AllTrim(_cCodKit)+" armazem "+_cLocal)	
 				For _nCount := 1 To Len(_oSaldoPec:_aMsg)
-					aAdd(_aMensAglu, _oSaldoPec:_aMsg[_nCount])
 					aAdd(_aMensAglu, _oSaldoPec:_aMsg[_nCount])
 				Next _nCount
 			Endif	
@@ -3303,7 +3286,6 @@ Begin Sequence
  	If (_cAliasPesq)->(Eof())  
 		_lRet := .F.
 		aAdd(_aMensAglu,"orcamento nao possui itens localizados !")
-		aAdd(_aMensAglu,"orcamento nao possui itens localizados !")
 		Break	
 	Endif
 	
@@ -3319,7 +3301,6 @@ Begin Sequence
 		//Conforme solicitacao JC e Fabio caso nao tenha TES Abortar o orcamento inteiro
 		If 	Empty((_cAliasPesq)->VS3_CODTES)
 			aAdd(_aMensAglu,"Produto "+ AllTrim(_cCodProd) +" com TES nao informado no item do orcamento !")
-			aAdd(_aMensAglu,"Produto "+ AllTrim(_cCodProd) +" com TES nao informado no item do orcamento !")
 			_lSepara	:= .F.  //indica se tera algum item que sera separado
 			_aBackOrder  := {}
 			Break	
@@ -3327,8 +3308,6 @@ Begin Sequence
 
 		//Nao deixar com armazem em branco	
 		If Empty((_cAliasPesq)->VS3_LOCAL)
-			aAdd(_aMensAglu,"Armazem do Produto "+ AllTrim(_cCodProd) +" nao informado no item do orcamento !")
-			aAdd(_aBak,{(	_cAliasPesq)->NREGVS3,;
 			aAdd(_aMensAglu,"Armazem do Produto "+ AllTrim(_cCodProd) +" nao informado no item do orcamento !")
 			aAdd(_aBak,{(	_cAliasPesq)->NREGVS3,;
 							_cCodProd,;
@@ -3343,8 +3322,6 @@ Begin Sequence
 		//Verificar se esta bloqueado
 		//Tratamento de trasferencia para FDR por tipo de pedido DAC 08/02/2023
 		If (_cAliasPesq)->B1_MSBLQL == "1"  
-			aAdd(_aMensAglu,"Produto "+ AllTrim(_cCodProd) +" bloqueado nao sera permitido faturar !")
-			aAdd(_aBak,{(	_cAliasPesq)->NREGVS3,;
 			aAdd(_aMensAglu,"Produto "+ AllTrim(_cCodProd) +" bloqueado nao sera permitido faturar !")
 			aAdd(_aBak,{(	_cAliasPesq)->NREGVS3,;
 			 				_cCodProd,; 
@@ -3364,7 +3341,6 @@ Begin Sequence
 				aAdd(_aMensAglu,_oSaldoPec:_aError[_nPos])
 			Next
 			aAdd(_aBak,{(	_cAliasPesq)->NREGVS3,;
-			aAdd(_aBak,{(	_cAliasPesq)->NREGVS3,;
 							_cCodProd,; 
 							(_cAliasPesq)->QTDE_TOTAL,;
 							_aMensAglu[Len(_aMensAglu)],; 
@@ -3382,7 +3358,6 @@ Begin Sequence
 			Loop
 		EndIf
 		//Verificar utilizacao do parcial
-		aAdd(_aMensAglu,"Produto "+AllTrim(_cCodProd)+" armazem "+_cArmazem+" nao possui saldo suficiente para faturamento, saldo atual " +AllTrim(Transform(_nSaldoSB2,"@E 999,999.999")))	
 		aAdd(_aMensAglu,"Produto "+AllTrim(_cCodProd)+" armazem "+_cArmazem+" nao possui saldo suficiente para faturamento, saldo atual " +AllTrim(Transform(_nSaldoSB2,"@E 999,999.999")))	
 		 _nQtdeParc := 0  
 		 _nQtdePrd  := 0
@@ -3415,7 +3390,6 @@ Begin Sequence
 		Else
 			_cObs := If(Len(_aBak) > 0,"","Nao possui Saldo  para a transfereria FDR conforme parametrizacao tipo de pedido "+_cTPedTransf+" armazem "+_cArmazem) 
 		Endif
-		aAdd(_aBak,{	(_cAliasPesq)->NREGVS3,;
 		aAdd(_aBak,{	(_cAliasPesq)->NREGVS3,;
 						 _cCodProd,; 
 						_nQtdeItem,; 
