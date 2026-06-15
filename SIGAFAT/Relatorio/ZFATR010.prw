@@ -1,7 +1,6 @@
 #Include 'Protheus.ch'
 #Include 'Topconn.ch'
 #Include "TOTVS.CH"
-
 /*
 =====================================================================================
 Programa.:              ZFATR010
@@ -82,8 +81,8 @@ Static Function zRel0010(cArquivo)
 	Local cTabela1		:= "Relação de Titulos Liquidados"
 	Local oFWMsExcel
 	Local oExcel
-	Local nTotReg		:= 0
     Local nXY           := 0
+	//Local nPos          := 0 
 
     /*
 	If !ApOleClient( "MSExcel" )
@@ -95,13 +94,27 @@ Static Function zRel0010(cArquivo)
 		(cAliasTRB)->(DbCloseArea())
 	EndIf
 
+    aRet[8] := ""
+
+	FOR nXY := 1 TO LEN(aEnvMail)
+
+		aRet[8] += Alltrim(aEnvMail[nXY][12])   //Carregar chassi em uma string
+		
+	NEXT
+
 	cQuery := fQuery()   //Gera o TRB
+
 	// Executa a consulta.
 	DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasTRB, .T., .T. )
 
 	DbSelectArea((cAliasTRB))
-	nTotReg := Contar(cAliasTRB,"!Eof()")
-	(cAliasTRB)->(dbGoTop())
+	
+	If (Select("TRB") <> 0)
+		dbSelectArea("TRB")
+		TRB->(dbCloseArea())
+	Endif
+
+ 	(cAliasTRB)->(dbGoTop())
 	If (cAliasTRB)->(!Eof())
 	
 		// Criando o objeto que ir· gerar o conte?do do Excel.
@@ -150,60 +163,45 @@ Static Function zRel0010(cArquivo)
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cód. Marca"                   ,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome Fantasia"                ,2	,1	,.F.	) // Center - Texto
 		
-		// Conta quantos registros existem, e seta no tamanho da rÈgua.
-		ProcRegua( nTotReg )
-
-		DbSelectArea((cAliasTRB))
-		(cAliasTRB)->(dbGoTop())
 		While (cAliasTRB)->(!EoF())
-            nXY++
-		    // Saltar chassis não flegados
-			nPos := aScan(aEnvMail, { |x| AllTrim(x[12]) == Alltrim((cAliasTRB)->VRK_CHASSI) })
-			If nPos <= 0
-				(cAliasTRB)->(DbSkip())
-				LOOP
-			EndIf
-
-			// Incrementa a mensagem na rÈgua.
-			IncProc("Exportando informaÁ?es para Excel...")
 
 			oFWMSExcel:AddRow( cAba1	,cTabela1	,{ 	IIF( !EMPTY((cAliasTRB)->VRJ_PEDIDO) , (cAliasTRB)->VRJ_PEDIDO , (cAliasTRB)->D2_PEDIDO ),;    //--Num. Pedido
-														(cAliasTRB)->VV3_DESCRI,;    //--Rede
-                                                        (cAliasTRB)->VRK_CHASSI,;    //--Chassi
-                                                        (cAliasTRB)->VV2_OPCION,;    //--Opcional	
-                                                        (cAliasTRB)->VX5_DESCRI,;    //--Descr. Opcional	
-                                                        (cAliasTRB)->COREXT,;    //--Descr. Cor Externa
-                                                        IIF(!Empty( (cAliasTRB)->VRK_MODVEI ) , (cAliasTRB)->VRK_MODVEI , (cAliasTRB)->C6_XMODVEI ) ,;    //--Modelo           
-                                                        IIF(!Empty( (cAliasTRB)->VRK_FABMOD ) , (cAliasTRB)->VRK_FABMOD , (cAliasTRB)->C6_XFABMOD ) ,;    //--Ano Fabr/Mod
-                                                        (cAliasTRB)->VV0_NUMNFI,;    //--Numero NF             
-                                                        (cAliasTRB)->VV0_SERNFI,;    //--Serie NF                
-                                                        IIF( Empty( SToD( (cAliasTRB)->VV0_DATEMI ) ), "", SToD( (cAliasTRB)->VV0_DATEMI ) ),;    //--Dt Emiss„o Pedido
-                                                        (cAliasTRB)->VRK_VALTAB,;    //--Vlr Tabela
-                                                        (cAliasTRB)->F2_VALFAT,;    //--Vlr Faturado
-                                                        (cAliasTRB)->F2_CHVNFE,;    //--Chave NF
-                                                        IIF( Empty( SToD( (cAliasTRB)->F2_EMISSAO ) ), "", SToD( (cAliasTRB)->F2_EMISSAO ) ),;  //--Dt Emiss„o Nota Fiscal
-                                                        (cAliasTRB)->VRJ_FORPAG,;
-                                                        (cAliasTRB)->E4_DESCRI,;
-														(cAliasTRB)->VRL_XFORPA,;
-														(cAliasTRB)->DESCRI,;                                                        
-                                                        IIF( Empty( SToD( (cAliasTRB)->E1_EMISSAO ) ), "", SToD( (cAliasTRB)->E1_EMISSAO ) ),;    //--Dt Emiss„o Tit.
-                                                        IIF( Empty( SToD( (cAliasTRB)->E1_VENCTO  ) ), "", SToD( (cAliasTRB)->E1_VENCTO  ) ),;    //--Dt Vencimento Tit.
-                                                        IIF( Empty( SToD( (cAliasTRB)->E1_BAIXA   ) ), "", SToD( (cAliasTRB)->E1_BAIXA   ) ),;    //--Dt Baixa Financeira  
-                                                        (cAliasTRB)->E1_VALOR,;    //--Valor Tit.
-                                                        (cAliasTRB)->E1_PARCELA,;    //--Parcela
-                                                        (cAliasTRB)->E1_SALDO,;    //--Saldo
-                                                        (cAliasTRB)->A1_CGC,;    //--CPF/CNPJ
-                                                        (cAliasTRB)->A1_NOME,;    //--Nome
-                                                        (cAliasTRB)->A1_MUN,;   //--Municipio
-                                                        (cAliasTRB)->A1_EST,;   //--Estado
-                                                        IIF( !Empty( (cAliasTRB)->D1_NFORI ), "Sim", "Não" ),;  //--DevoluÁ„o
-                                                        (cAliasTRB)->D1_DOC,;   //--NF Devolucao
-                                                        (cAliasTRB)->D1_SERIE,;  //--Serie NF Devolucao
-														IIF( Empty( SToD( (cAliasTRB)->D1_EMISSAO ) ), "", SToD( (cAliasTRB)->D1_EMISSAO ) ),;    //--Dt NF Devolucao
-														(cAliasTRB)->VV0_CODMAR,;  //--CÛd. Marca
-														(cAliasTRB)->A1_NREDUZ })  //--Nome Fantasia
+													(cAliasTRB)->VV3_DESCRI,;    //--Rede
+													(cAliasTRB)->VRK_CHASSI,;    //--Chassi
+													(cAliasTRB)->VV2_OPCION,;    //--Opcional	
+													(cAliasTRB)->VX5_DESCRI,;    //--Descr. Opcional	
+													(cAliasTRB)->COREXT,;    //--Descr. Cor Externa
+													IIF(!Empty( (cAliasTRB)->VRK_MODVEI ) , (cAliasTRB)->VRK_MODVEI , (cAliasTRB)->C6_XMODVEI ) ,;    //--Modelo           
+													IIF(!Empty( (cAliasTRB)->VRK_FABMOD ) , (cAliasTRB)->VRK_FABMOD , (cAliasTRB)->C6_XFABMOD ) ,;    //--Ano Fabr/Mod
+													(cAliasTRB)->VV0_NUMNFI,;    //--Numero NF             
+													(cAliasTRB)->VV0_SERNFI,;    //--Serie NF                
+													IIF( Empty( SToD( (cAliasTRB)->VV0_DATEMI ) ), "", SToD( (cAliasTRB)->VV0_DATEMI ) ),;    //--Dt Emiss„o Pedido
+													(cAliasTRB)->VRK_VALTAB,;    //--Vlr Tabela
+													(cAliasTRB)->F2_VALFAT,;    //--Vlr Faturado
+													(cAliasTRB)->F2_CHVNFE,;    //--Chave NF
+													IIF( Empty( SToD( (cAliasTRB)->F2_EMISSAO ) ), "", SToD( (cAliasTRB)->F2_EMISSAO ) ),;  //--Dt Emiss„o Nota Fiscal
+													(cAliasTRB)->VRJ_FORPAG,;
+													(cAliasTRB)->E4_DESCRI,;
+													(cAliasTRB)->VRL_XFORPA,;
+													(cAliasTRB)->DESCRI,;                                                        
+													IIF( Empty( SToD( (cAliasTRB)->E1_EMISSAO ) ), "", SToD( (cAliasTRB)->E1_EMISSAO ) ),;    //--Dt Emiss„o Tit.
+													IIF( Empty( SToD( (cAliasTRB)->E1_VENCTO  ) ), "", SToD( (cAliasTRB)->E1_VENCTO  ) ),;    //--Dt Vencimento Tit.
+													IIF( Empty( SToD( (cAliasTRB)->E1_BAIXA   ) ), "", SToD( (cAliasTRB)->E1_BAIXA   ) ),;    //--Dt Baixa Financeira  
+													(cAliasTRB)->E1_VALOR,;    //--Valor Tit.
+													(cAliasTRB)->E1_PARCELA,;    //--Parcela
+													(cAliasTRB)->E1_SALDO,;    //--Saldo
+													(cAliasTRB)->A1_CGC,;    //--CPF/CNPJ
+													(cAliasTRB)->A1_NOME,;    //--Nome
+													(cAliasTRB)->A1_MUN,;   //--Municipio
+													(cAliasTRB)->A1_EST,;   //--Estado
+													IIF( !Empty( (cAliasTRB)->D1_NFORI ), "Sim", "Não" ),;  //--DevoluÁ„o
+													(cAliasTRB)->D1_DOC,;   //--NF Devolucao
+													(cAliasTRB)->D1_SERIE,;  //--Serie NF Devolucao
+													IIF( Empty( SToD( (cAliasTRB)->D1_EMISSAO ) ), "", SToD( (cAliasTRB)->D1_EMISSAO ) ),;    //--Dt NF Devolucao
+													(cAliasTRB)->VV0_CODMAR,;  //--CÛd. Marca
+													(cAliasTRB)->A1_NREDUZ })  //--Nome Fantasia
 			(cAliasTRB)->(DbSkip())
-		EndDo
+		END
 
 		// Ativando o arquivo e gerando o xml.
 		oFWMsExcel:Activate()
@@ -225,13 +223,15 @@ Static Function zRel0010(cArquivo)
 	(cAliasTRB)->(DbCloseArea())
 
 Return()
+
+
 //-------------------------------------------------
 //--------------------------------------------------
 Static Function fQuery()
 	Local cQuery := ""	
 
 	cQuery += CRLF + " SELECT  DISTINCT "
-	cQuery += CRLF + " 			SD2.D2_FILIAL AS E1_FILIAL,   "
+	cQuery += CRLF + " 			SD2.D2_FILIAL AS E1_FILIAL,SD2.R_E_C_N_O_ D2REGIS, "
 	cQuery += CRLF + "          COALESCE(VRK.VRK_PEDIDO, '   ')  AS VRJ_PEDIDO, "
 	cQuery += CRLF + "          SD2.D2_PEDIDO ,  "
 	cQuery += CRLF + "          SF2.F2_COND AS VRJ_FORPAG,  "
@@ -397,6 +397,5 @@ Static Function fQuery()
     EndIf
 
 	cQuery += CRLF + " ORDER BY 1,2, 11,12 ,25 "
-
 
 Return cQuery

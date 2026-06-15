@@ -66,7 +66,7 @@ Private _cRot       := "ZFATF028"
         Return Nil
     EndIf
 
-    cQuery := " SELECT D2_FILIAL,D2_DOC NOTA,D2_SERIE SERIE,D2_EMISSAO EMISSAO,D2_NUMSERI CHASSI, " + CRLF
+    cQuery := " SELECT D2_FILIAL,D2_DOC NOTA,D2_SERIE SERIE,D2_EMISSAO EMISSAO,D2_NUMSERI CHASSI, SD2.R_E_C_N_O_ D2RECO," + CRLF
     cQuery += " SC6.C6_DESCRI DESCRI,D2_PEDIDO PEDIDO,C5_XTIPVEN TPVENDA,A1_NOME NOME,A1_NREDUZ NREDUZ,A1_CGC CNPJ "         + CRLF
     cQuery += " FROM " + RetSQLName('SD2') + " SD2 "                    + CRLF
     cQuery += "     LEFT JOIN " + RetSQLName('SA1') + " SA1 "           + CRLF
@@ -110,6 +110,7 @@ Private _cRot       := "ZFATF028"
         AAdd(aCampos,{"TR_NOME"        ,"C",040,0})
         AAdd(aCampos,{"TR_NREDUZ"      ,"C",020,0})
         AAdd(aCampos,{"TR_CNPJ"        ,"C",014,0})
+        AAdd(aCampos,{"TR_RECO"        ,"N",010,0})
 
         //Se o alias estiver aberto, fechar para evitar erros com alias aberto
         If (Select("TRB") <> 0)
@@ -149,6 +150,7 @@ Private _cRot       := "ZFATF028"
                 TRB->TR_NOME       := (cAliasSQL)->NOME 
                 TRB->TR_NREDUZ     := (cAliasSQL)->NREDUZ 
                 TRB->TR_CNPJ       := (cAliasSQL)->CNPJ 
+                TRB->TR_RECO       := (cAliasSQL)->D2RECO                
                 TRB->(MsUnLock())
             Endif
             (cAliasSQL)->(DbSkip())
@@ -233,7 +235,7 @@ Static Function Popular_Temporaria()
 Local cQuery	:= ""
 Local cAliasSQL := GetNextAlias()
 
-    cQuery := " SELECT D2_FILIAL,D2_DOC NOTA,D2_SERIE SERIE,D2_EMISSAO EMISSAO,D2_NUMSERI CHASSI, " + CRLF
+    cQuery := " SELECT D2_FILIAL,D2_DOC NOTA,D2_SERIE SERIE,D2_EMISSAO EMISSAO,D2_NUMSERI CHASSI,SD2.R_E_C_N_O_ D2RECO, " + CRLF
     cQuery += " SC6.C6_DESCRI DESCRI,D2_PEDIDO PEDIDO,C5_XTIPVEN TPVENDA,A1_NOME NOME,A1_NREDUZ NREDUZ,A1_CGC CNPJ "         + CRLF
     cQuery += " FROM " + RetSQLName('SD2') + " SD2 "                    + CRLF
     cQuery += "     LEFT JOIN " + RetSQLName('SA1') + " SA1 "           + CRLF
@@ -299,7 +301,8 @@ While (cAliasSQL)->(!Eof())
         TRB->TR_TPVENDA    := (cAliasSQL)->TPVENDA 
         TRB->TR_NOME       := (cAliasSQL)->NOME 
         TRB->TR_NREDUZ     := (cAliasSQL)->NREDUZ 
-        TRB->TR_CNPJ       := (cAliasSQL)->CNPJ 
+        TRB->TR_CNPJ       := (cAliasSQL)->CNPJ
+        TRB->TR_RECO       := (cAliasSQL)->D2RECO  
         TRB->(MsUnLock())
     Endif
     (cAliasSQL)->(DbSkip())
@@ -467,10 +470,11 @@ aPosGet := MsObjGetPos(aSizeAut[3]-aSizeAut[1],305,;
         cTpVenda  := TRB->TR_TPVENDA
         cNome     := TRB->TR_NOME   //Recusado por: " + _cCodUs + " - " + _cNomeUs + " Data: " + DTOC(Date()) + " Hora: " + Time()
         cNomeRed  := TRB->TR_NREDUZ
-        nCNPJ     := TRB->TR_CNPJ 
+        nCNPJ     := TRB->TR_CNPJ
+        ND2RECO   := TRB->TR_RECO
         
         IF lOk  .AND. !Empty(cEmail) 
-            Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpVenda,cNome,cNomeRed,nCNPJ)
+            Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpVenda,cNome,cNomeRed,nCNPJ,nD2RECO)
             lMail := .T.
         EndIf
     ENDIF
@@ -514,9 +518,9 @@ If lMail
     Next i
 Endif
 
-Popular_Temporaria()
-TRB->( dbGotop() )
-oBrowse:Refresh(.T.) 
+//Popular_Temporaria()
+//TRB->( dbGotop() )
+//oBrowse:Refresh(.T.) 
 Return()
 
 
@@ -532,7 +536,7 @@ Uso......:              U_ZFATF028
 Obs......:
 =====================================================================================
 */ 
-Static Function Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpVenda,cNome,cNomeRed,nCNPJ)
+Static Function Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpVenda,cNome,cNomeRed,nCNPJ,nD2RECO)
 
     AADD(_aObsQ,{cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpVenda,cNome,cNomeRed,nCNPJ})
 
@@ -609,6 +613,6 @@ Static Function Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpV
 
     //_Vez ++
 
-    aadd(aEnvMail,{cEMail , _cAssu , _cAssu , cHtml , cSerie , dEmis , cPedido , cTpVenda , cNome, cNomeRed , nCNPJ , Alltrim(cCHASSI)})
+    aadd(aEnvMail,{cEMail , _cAssu , _cAssu , cHtml , cSerie , dEmis , cPedido , cTpVenda , cNome, cNomeRed , nCNPJ , Alltrim(cCHASSI), nD2RECO})
 
 Return()
