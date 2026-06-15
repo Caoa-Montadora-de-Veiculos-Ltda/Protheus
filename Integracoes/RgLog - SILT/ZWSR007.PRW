@@ -28,7 +28,7 @@ Local _oSay			:= Nil
 Local _lRet			:= .T.	
 Local _lJob			:= IsBlind()
 Local _nRegVS1		
-Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
+Local _cFilFRocha 	:= ""
 
 Default _cAglutina 	:= ""   
 Default _cPicking  	:= ""
@@ -54,11 +54,11 @@ Begin Sequence
 			RpcSetEnv(_cEmpresa,_cFilial,,,,GetEnvServer(),{ })
 
 		EndIf
-
+		_cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 		_lRet := ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv , _oSay, _lJob)
 
 	Else
-
+		_cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 		_nRegVS1 := VS1->(Recno())
 		FwMsgRun(, {|_oSay| _lRet := ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv , _oSay)}, "Envio de separação", "Por favor aguarde...")
 		VS1->(DbGoto(_nRegVS1))
