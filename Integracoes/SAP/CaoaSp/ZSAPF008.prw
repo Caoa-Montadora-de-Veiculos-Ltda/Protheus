@@ -169,7 +169,7 @@ user function ZSAPF008( aParam )
 		CT2->(dbSetOrder(18))
 		                        //CT2_FILIAL+DTOS(CT2_DATA)+CT2_LOTE+CT2_SBLOTE+CT2_DOC+CT2_EMPORI+CT2_FILORI
 		If CT2->(dbSeek(xFilial("CT2")+Subs((cAliasQry)->Z7_XCHAVE,1,8)+Subs((cAliasQry)->Z7_XCHAVE,9,TamSX3("CT2_LOTE")[1])+Subs((cAliasQry)->Z7_XCHAVE,15,TamSX3("CT2_SBLOTE")[1])+Subs((cAliasQry)->Z7_XCHAVE,18,TamSX3("CT2_DOC")[1])+cEmpJob+(cAliasQry)->Z7_FILIAL ))
-			If CT2->CT2_LP $ "610/650/642" // lancamentos de faturamento e compras
+			If CT2->CT2_LP $ "610/650/640/642" // lancamentos de faturamento e compras
 				// posicionar pela CV3, pois para notas de saida geradas pelo sigavei o campo ct2_key estah vindo em branco
 				// problema deverah ser corrigido, mas enquanto estah assim...
 				CV3->(dbSetOrder(1))
@@ -192,7 +192,7 @@ user function ZSAPF008( aParam )
 								Endif
 							Endif
 						Endif
-					Elseif CT2->CT2_LP $ "650|642"
+					Elseif CT2->CT2_LP $ "650|640|642"
 						//SF1->(dbSetOrder(1))
 						//If SF1->(dbSeek(Subs(CT2->CT2_KEY,1,TamSX3("F1_FILIAL")[1]+TamSX3("F1_DOC")[1]+TamSX3("F1_SERIE")[1]+TamSX3("F1_FORNECE")[1]+TamSX3("F1_LOJA")[1])))
 						(CV3->CV3_TABORI)->(dbGoto(Val(CV3->CV3_RECORI)))

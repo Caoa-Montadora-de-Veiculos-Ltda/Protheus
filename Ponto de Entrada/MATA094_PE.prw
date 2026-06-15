@@ -10,6 +10,7 @@
 #Include "AvPrint.ch"
 #Include "FWBROWSE.CH"
 #Include "FWFILTER.CH"
+
 //-------------------------------------------------------------------
 /*/{Protheus.doc} MATA094
 @author     A.Carlos

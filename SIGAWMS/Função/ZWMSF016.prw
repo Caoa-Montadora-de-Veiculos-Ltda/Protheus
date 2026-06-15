@@ -231,7 +231,7 @@ Static Function TelaUnit(nOpc)
 			aAdd(afields    ,{"Invoice"    			,"Invoice"		,"C"  ,030	,0 ,"@!" })
 			aAdd(afields    ,{"Container"   		,"Container"	,"C"  ,020	,0 ,"@!" })
 			aAdd(afields    ,{"Unitizador"  		,"Unitizador"	,"C"  ,040	,0 ,"@!" })
-			aAdd(afields    ,{"Qtd por Unitz"		,"Qtd"			,"N"  ,013	,0 ,	 })
+			aAdd(afields    ,{"Qtd por Unitz"		,"Qtd"			,"N"  ,TamSX3("D14_QTDEST")[1]    ,TamSX3("D14_QTDEST")[2] ,"@E 999,999,999.999"	 })	//INC0162514
 			aAdd(afields    ,{"Serie"        		,"Serie"		,"N"  ,003	,0 ,"@!" })
 
 			oBrowseUp:SetFields(afields)
@@ -317,7 +317,7 @@ Static Function ProcUnit(lJob)
 	EndIf
     
 	aAdd(aPergs, {1 ,"Armazem Destino"  ,"907"								,""	  ,"" ,"" ,"" ,0  ,.T. })
-    aAdd(aPergs, {1 ,"Endereço Destino" ,Space( TamSX3('BE_LOCALIZ')[1] )	,"@!" ,"" ,"" ,"" ,60 ,.T. })
+    aAdd(aPergs, {1 ,"Endereco Destino" ,Space( TamSX3('BE_LOCALIZ')[1] )	,"@!" ,"" ,"" ,"" ,60 ,.T. })
 
 	//-- Salva estado dos parâmetros porque o parambox ira sobrescrever e isso afeta o browse da rotina
 	SaveInter() 
@@ -347,7 +347,7 @@ Static Function ProcUnit(lJob)
 		aAdd(aCampos, {"codpro" 		,"C"    ,TamSX3("D0Q_CODPRO")[1]    ,0  })
 		aAdd(aCampos, {"lotect"			,"C"    ,TamSX3("D0Q_LOTECT")[1]    ,0  })
 		aAdd(aCampos, {"numlot"			,"C"    ,TamSX3("D0Q_NUMLOT")[1]    ,0  })
-		aAdd(aCampos, {"qtdunitz"		,"N"    ,TamSX3("ZM_QTDE")[1]    	,0  })
+		aAdd(aCampos, {"qtdunitz"		,"N"    ,TamSX3("D14_QTDEST")[1]    ,TamSX3("D14_QTDEST")[2]  })
 		aAdd(aCampos, {"docto"			,"C"    ,TamSX3("D0Q_DOCTO")[1]    	,0  })
 		aAdd(aCampos, {"serie"			,"C"    ,TamSX3("D0Q_SERIE")[1]    	,0  })
 		aAdd(aCampos, {"clifor"			,"C"    ,TamSX3("D0Q_CLIFOR")[1]    ,0  })
@@ -1502,8 +1502,8 @@ Static Function zTmpInv(lJob)
 		aAdd(aCampos, {"BL"   		,"C"    ,030    ,0  })
 		aAdd(aCampos, {"Fornecedor" ,"C"    ,006    ,0  })
 		aAdd(aCampos, {"Loja"       ,"C"    ,002    ,0  })
-		aAdd(aCampos, {"Qtd"    	,"N"    ,010    ,0  }) 
-		aAdd(aCampos, {"QtdUni"    	,"N"    ,010    ,0  })
+		aAdd(aCampos, {"Qtd"    	,"N"    ,TamSX3("D14_QTDEST")[1]    ,TamSX3("D14_QTDEST")[2]  })	//INC0162514
+		aAdd(aCampos, {"QtdUni"    	,"N"    ,TamSX3("D14_QTDEST")[1]    ,TamSX3("D14_QTDEST")[2]  })	//INC0162514
 		aAdd(aCampos, {"Processo"  	,"C"    ,030    ,0  })		
 		aAdd(aCampos, {"MsgErro"	,"C"    ,240    ,0  })   
 
@@ -1609,7 +1609,7 @@ Static Function zTmpMnt()
 	aAdd(aCampos, {"Invoice"  		,"C"    ,030    ,0  })
 	aAdd(aCampos, {"Container"  	,"C"    ,020    ,0  })
 	aAdd(aCampos, {"Unitizador" 	,"C"    ,040    ,0  })
-	aAdd(aCampos, {"Qtd" 			,"N"    ,013    ,0  })
+	aAdd(aCampos, {"Qtd" 			,"N"    ,TamSX3("D14_QTDEST")[1]    ,TamSX3("D14_QTDEST")[2]  }) //INC0162514
 	aAdd(aCampos, {"Serie" 			,"C"    ,003    ,0  })
 	aAdd(aCampos, {"Finalizado"		,"L"    ,001    ,0  })
 	aAdd(aCampos, {"MsgErro"		,"C"    ,240    ,0  })
@@ -1636,7 +1636,7 @@ Static Function zTmpMnt()
 				(cTmpMnt)->Container 	:= AllTrim( (cAliasTmp)->ZM_CONT )
 				(cTmpMnt)->Unitizador 	:= AllTrim( (cAliasTmp)->ZM_UNIT )		
 				(cTmpMnt)->Qtd 			:= (cAliasTmp)->QTD
-				(cTmpMnt)->Serie 			:= (cAliasTmp)->ZM_SERIE
+				(cTmpMnt)->Serie 		:= (cAliasTmp)->ZM_SERIE
 				(cTmpMnt)->Finalizado	:= RetD0R( (cAliasTmp)->ZM_UNIT )
 				(cTmpMnt)->MsgErro		:= cMsgErro
 				(cTmpMnt)->(MsUnLock())
@@ -2046,6 +2046,7 @@ Static Function zVldMont(cIdUnit,cInvoice)
     EndSql
 
     If (cAliasQry)->( !Eof() )
+//        nQtdD14  := Round((cAliasQry)->QTDD14,TAMSX3('D14_QTDEST')[2])
         nQtdD14  := (cAliasQry)->QTDD14
     EndIf
 
@@ -2062,19 +2063,20 @@ Static Function zVldMont(cIdUnit,cInvoice)
     EndSql
 
     If (cAliasQry)->( !Eof() )
+//        nQtdSZM  := Round((cAliasQry)->QTDSZM,TAMSX3('D14_QTDEST')[2])
         nQtdSZM  := (cAliasQry)->QTDSZM
     EndIf
 
     (cAliasQry)->( DbCloseArea() )
-	
+
 	if nQtdD14 <> nQtdSZM
-		cErro := "Erro de Transferencia do Unitizador " + cIdUnit + " "	
-		cErro += eol + "Quantidade SZM.......:" + Transform(nQtdSZM , "@E 999,999.999")
-		cErro += eol + "Quantidade D14 ......:" + Transform(nQtdD14 , "@E 999,999.999")
-		cErro += eol + "Diferenca SZM - D14..:" + Transform(nQtdSZM - nQtdD14 , "@E 999,999.999")
+		cErro := "Erro de Transferencia do Unitizador " + cIdUnit + " "
+		cErro += eol + "Quantidade SZM.......:" + Transform(nQtdSZM , "@E 999,999,999.999")
+		cErro += eol + "Quantidade D14 ......:" + Transform(nQtdD14 , "@E 999,999,999.999")
+		cErro += eol + "Diferenca SZM - D14..:" + Transform(nQtdSZM - nQtdD14 , "@E 999,999,999.999")
 		cErro += eol + "Transferencia do Unitizador sera cancelada
 		Conout(cErro)
-		MsgAlert("Divergencia de Saldo do do Unitizador " + cIdUnit + " ") 
+		MsgAlert("Divergencia de Saldo do do Unitizador " + cIdUnit + eol + eol + cErro) 
 		zPegMont(cIdUnit, cInvoice)
 	EndIf
 

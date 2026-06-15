@@ -73,7 +73,7 @@ Begin Sequence
                While SCR->(!EOF()) .AND. SCR->CR_FILIAL = LIMPEZA->CR_FILIAL .AND. SCR->CR_NUM = LIMPEZA->CR_NUM
                   RecLock( ("SCR"), .F. )
                      SCR->CR_XVLLIB := 0
-                     MsUnlock()
+                     SCR->(MsUnlock())
                   SCR->(dbSkip())
                EndDo
             Endif
@@ -110,7 +110,7 @@ Begin Sequence
                While SCR->(!EOF()) .AND. SCR->CR_FILIAL = CONTRATO->C3_FILIAL .AND. SCR->CR_NUM = CONTRATO->C3_NUM
                   RecLock( ("SCR"), .F. )
                      SCR->CR_XVLLIB := cVLIBER->nTOTAL
-                  MsUnlock()
+                  SCR->(MsUnlock())
                   SCR->(dbSkip())
                EndDo
             Endif
