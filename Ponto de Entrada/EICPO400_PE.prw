@@ -13,13 +13,7 @@
 	@see (links_or_references)
 /*/
 User Function EICPO400()
-/*
-Local _nOpc      := 0
-Local _lJobStart := .T.
-Local _aEmpFil   := {cEmpAnt,cFilAnt}
-Local _cFun      := Alltrim(Funname())
-Local _cUsuario  := RETCODUSR()
-*/
+
 Local _cMotivo 	:= space(255)
 
 Public cMotivo	:= space(255)
@@ -110,18 +104,14 @@ Do Case
 			
 		EndIf
  
-    Case ParamIXB == "ANTES_ESTORNO_PO" ///////////////////////////////////////////////////////////////////////////////////// GAP656 - Mudando a chamada do motivo
+    Case ParamIXB == "ANTES_ESTORNO_PO" // GAP656 - Pega o motivo antes de confirmar o estorno
 
-        MsgInfo("Entrou no ponto de entrada '" + ParamIXB + "'.")
+        //MsgInfo("Entrou no ponto de entrada '" + ParamIXB + "'.") // GAP656 - Teste para saber se entrou no ponto de entrada
 		
 		If FindFunction("U_ZCOMF015")
 
-			U_TelMotivo(@_cMotivo) 
-			cMotivo := _cMotivo // GAP656 - Mudando a chamada do motivo
-			/*_nOpc := If(INCLUI,3, ;
-					 IF(ALTERA,4, ;
-					 5) )
-			StartJob("U_ZCOMF015",GetEnvServer(),.F.,"PC",_nOpc,,,,,_lJobStart,_aEmpFil,_cFun,INCLUI,ALTERA,_cUsuario,_cMotivo )*/
+			U_TelMotivo(@_cMotivo) // GAP656 - Pega o motivo antes de confirmar o estorno
+			cMotivo := _cMotivo 
 
 		EndIf
 
