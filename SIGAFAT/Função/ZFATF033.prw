@@ -63,6 +63,22 @@ Begin Sequence
 
     aLote := BuscaLote() //Busca o numero do lote que foi enviado e está aguardando retorno
 
+    If Empty(aLote)
+
+        If !_lJob
+
+            FWAlertWarning("Nenhum lote aguardando retorno encontrado. Verifique se o arquivo de retorno foi enviado pela Safra e se o número do lote corresponde ao que foi enviado.","ZFATF032")
+            Break
+        
+        Else
+            
+            U_ZGenConOut("Nenhum lote aguardando retorno encontrado. Verifique se o arquivo de retorno foi enviado pela Safra e se o número do lote corresponde ao que foi enviado.","ZFATF032")
+            Break
+
+        EndIf
+    
+    EndIf
+
     cLocal := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
 
     For nPos := 1 To Len(aLote)
@@ -238,13 +254,11 @@ Static Function AtuRetorno(aHeader, aDetalhes)
 Local lRet          := .T.
 //Local n             := 1
 Local cCgcDealer    := ""
-//Local cTpProduto    := ""
-//Local cTpLimite     := ""
 Local cStatus       := ""
 Local nValor        := 0
 Local cChaveNF      := ""
 Local cMotivo       := ""
-Local dDtlote       := "20260410" //Date()
+Local dDtlote       := Date()
 
 //For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBEREMOS 1 NF POR ARQUIVO DE RETORNO
 
@@ -282,6 +296,11 @@ Local dDtlote       := "20260410" //Date()
             ZB1->ZB1_MOTIVO := cMotivo
 
             ZB1->(MsUnlock())
+
+        Else // Caso não encontre o registro da NF na ZB1, significa o arquivo de retorno não corresponde a uma NF enviada. Nesse caso, registrar essa falha para análise.
+
+            lRet := .F.
+            cErro := "Registro da NF não encontrado para a Chave: " + cChaveNF + " no Lote: " + cLote + " e Data do Lote: " + dDtlote
 
         EndIf
 
@@ -389,7 +408,7 @@ Return aLote
 /*/
 Static Function NotificaFalha(cMsgErr)
 
-Local aMailDest     := StrTokArr( Alltrim("victor.gmatos@caoa.com.br") , ";" ) //StrTokArr( Alltrim(Getmv("CMV_")),  ";" ) //CRIAR PARAMETRO DE EMAIL PARA DESTINO DAS NOTIFICAÇÕES DE FALHA
+Local aMailDest     := StrTokArr( AllTrim(SuperGetMV("CMV_FAT026",,"victor.gmatos@caoa.com.br")),  ";" )
 Local cMailDestino  := aMailDest[1]
 Local cMailCopia    := ""
 Local cAssunto	    := "Falha na leitura do arquivo de Retorno de Faturamento - Floor Plan"
@@ -404,14 +423,14 @@ Local cRotina       := "ZFATF032"
 Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
 cHtml := "<h2>"                                                                       
-cHtml += "Olá " + cMailCopia +                                                          "<br/>" 
-cHtml += "Houve uma falha na leitura do arquivo de Retorno de Faturamento - Floor Plan. <br/>" 
-cHtml += "Nome do Arquivo: " + cArq + "                                                 <br/>"
-cHtml += "Data da execução: " + dtoc(date())  + " " + time() + "                        <br/>" 
-cHtml += "Por favor, informe ao setor de T.I.                                           <br/>" 
-cHtml += "Detalhe do erro:                                                              <br/>" 
+cHtml += "Olá " + cMailCopia +"                                                                      <br/>" 
+cHtml += "Houve uma falha na leitura do arquivo de Retorno de Faturamento - Floor Plan.              <br/>" 
+cHtml += "Nome do Arquivo: " + cArq + "                                                              <br/>"
+cHtml += "Data da execução: " + dtoc(date())  + " " + time() + "                                     <br/>" 
+cHtml += "Por favor, informe ao setor de T.I.                                                        <br/>" 
+cHtml += "Detalhe do erro:                                                                           <br/>" 
 cHtml += "</h2>"                                                                                                                                   
-cHtml += " " + cMsgErr + "                                                              <br/>" 
+cHtml += " " + cMsgErr + "                                                                           <br/>" 
 cHtml += "<h5>Esse email foi gerado pela rotina " + FunName() + " no ambiente " + GetEnvServer() + " </h5>"       
 
 lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )

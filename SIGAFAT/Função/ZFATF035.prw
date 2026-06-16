@@ -271,7 +271,7 @@ EndIf
 
 If lOk // Se OK na geração do arquivo
 
-    If RecLock( "ZB2", .T. )
+    If RecLock( "ZB2", .T. ) //Logs de integração - ZB2
 
         ZB2->ZB2_FILIAL := FWXFilial("ZB2")
         ZB2->ZB2_MONTAD := cCodEmpFP
@@ -290,7 +290,7 @@ If lOk // Se OK na geração do arquivo
 
     EndIf
 
-    If RecLock( "ZB1", .T. )
+    If RecLock( "ZB1", .T. ) // Logs de NF
 
         ZB1->ZB1_FILIAL := FWXFilial("ZB1")
         ZB1->ZB1_GRPMON := Substr( AllTrim( (_cAlias)->CGC ) , 1 , 8 )
@@ -304,6 +304,7 @@ If lOk // Se OK na geração do arquivo
         ZB1->ZB1_LOJA   := cLoja
         ZB1->ZB1_EMISSA := sToD((_cAlias)->EMISSAO)
         ZB1->ZB1_CHVNFE := cChaveNF
+        //ZB1->ZB1_CHASSI := cChassi //CRIAR CAMPO PARA SALVAR O CHASSI NA ZB1
         ZB1->ZB1_STATUS := "3" 
         ZB1->ZB1_MOTIVO := "" 
         ZB1->ZB1_ARQUIV := cArquivo 
