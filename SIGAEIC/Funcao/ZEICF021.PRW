@@ -209,15 +209,20 @@ User Function ZEICF021(cINTCSV,cPoNum,nLayout) //
 	Private nVlOutD		:= 0
 	Private nLay		:= 1
 	Private oInvAnt     := InvoiceAntecipada():New()
-	Private cFilEW5     := FwXFilial('EW5')
-	Private cFilSW5     := FwXFilial('SW5')
-	Private cFilSW3     := FwXFilial('SW3')
-	Private cFilEW4     := FwXFilial("EW4")
-	Private cFilSW2     := FwXFilial('SW2')
+	Private cFilEW5     := FWxFilial('EW5')
+	Private cFilSW5     := FWxFilial('SW5')
+	Private cFilSW3     := FWxFilial('SW3')
+	Private cFilEW4     := FWxFilial("EW4")
+	Private cFilSW2     := FWxFilial('SW2')
+	Private cFilSZD     := FWxFilial("SZD")
+	Private cFilSZM     := FWxFilial("SZM")
+	Private cFilSB1     := FWxFilial("SB1")
 	Private cTabEW5     := RetSqlName('EW5')
 	Private cTabSW5     := RetSqlName('SW5')
 	Private cTabSW3     := RetSqlName('SW3')
+	Private cTabSZN     := RetSqlName('SZM')
 	Private aTotQry     := {0, 0}
+	Private oTempTable  := nil
 
 	Default cPoNum      := ""
 	Default nLayOut     := 5
@@ -403,6 +408,8 @@ User Function ZEICF021(cINTCSV,cPoNum,nLayout) //
 		EndIf
 	EndIf
 
+	oTempTable:Delete()
+
 Return(lRetorno)
 
 /*/{Protheus.doc} Val1Dados
@@ -420,7 +427,6 @@ Static Function Val1Dados()
 	Local lErro 	  := .F.
 	Local lAux 		  := .F.
 	Local cAliasW3 	  := "TBLW3"
-	Local cAliasSaldo := "TBWS5"
 	Local cProduto 	  := ""
 	Local cTipo 	  := ""
 	Local cPGI_NUM    := ""
@@ -546,8 +552,8 @@ Static Function QrySW3(cAlias, cProduto)
 	cQuery += CRLF +  " 	W3_FILIAL || W3_PO_NUM || W3_CC || W3_SI_NUM || W3_COD_I || LPAD(TRIM(CAST(W3_REG AS VARCHAR(4))),4,' ') ||  LPAD(TRIM(CAST(W3_SEQ AS VARCHAR(2))),2,' ') AS CHVW3, " 
 	cQuery += CRLF +  "	    NVL(W5_FILIAL || W5_PO_NUM || W5_COD_I || LPAD(TRIM(CAST(W5_SEQ AS VARCHAR(2))),2,' ') || W5_SI_NUM||LPAD(TRIM(CAST(W5_REG AS VARCHAR(4))),4,' ')|| W5_CC||W5_FABR ||W5_FABLOJ, ' ') AS CHVW5 " 
 	cQuery += CRLF +  " FROM "
-	cQuery += CRLF +  "    " + RetSqlName("SW3") + " SW3 " 
-	cQuery += CRLF +  "    LEFT OUTER JOIN " + RetSqlName("SW5") + " SW5   " 
+	cQuery += CRLF +  "    " + cTabSW3 + " SW3 " 
+	cQuery += CRLF +  "    LEFT OUTER JOIN " + cTabSW5 + " SW5   " 
 	cQuery += CRLF +  "       ON  SW5.W5_FILIAL  = '" + cFilSW5 + "' " 
 	cQuery += CRLF +  " 	  AND SW5.W5_PO_NUM  = SW3.W3_PO_NUM " 
 	cQuery += CRLF +  " 	  AND SW5.W5_SI_NUM  = SW3.W3_SI_NUM " 
@@ -557,7 +563,7 @@ Static Function QrySW3(cAlias, cProduto)
 	cQuery += CRLF +  " 	  AND SW5.W5_POSICAO = SW3.W3_POSICAO " 
 	cQuery += CRLF +  " 	  AND SW5.D_E_L_E_T_ = ' ' " 
 	cQuery += CRLF +  " 	  AND SW5.W5_SALDO_Q > 0 "
-	cQuery += CRLF +  "   LEFT OUTER JOIN " + RetSqlName("EW5") + " EW5 " 
+	cQuery += CRLF +  "   LEFT OUTER JOIN " + cTabEW5 + " EW5 " 
 	cQuery += CRLF +  "		  ON  EW5.EW5_FILIAL = '" + cFilEW5 + "' "  
 	cQuery += CRLF +  "		  AND EW5.EW5_PO_NUM = SW3.W3_PO_NUM "
 	cQuery += CRLF +  "		  AND EW5.EW5_SI_NUM = SW3.W3_SI_NUM "
@@ -627,6 +633,7 @@ Static Function SetArea()
 
 	SW5->(DBSetOrder(3))
 	SW3->(DBSetOrder(1))
+	WKEW5->(DBSetOrder(1))
 
 	ProcRegua(Len(oInvAnt:aItens))
 	
@@ -679,9 +686,7 @@ Static Function SetArea()
 			EndIf
 
 			cAuxChave := cInvoice + cPO + cProduto + cSI + cPOS + cValToChar(cReg)
-			
-			WKEW5->(DBSetOrder(1))
-			lIncl := !WKEW5->(MsSeek(cAuxChave))
+			lIncl     := !WKEW5->(MsSeek(cAuxChave))
 
 			fUpdSZM(oInvAnt:aItens[nY]:nRec, cPos, cFornecedor, cForloj)
 
@@ -731,16 +736,23 @@ Static Function SetArea()
 	Next nX				
 Return 
 
+/*/{Protheus.doc} CMV01GravaInv
+Grava a invoice
+@type function
+@version 1.00
+@author Indefinido
+@since 00/00/0000
+/*/
 Static Function CMV01GravaInv()
-  	Local nTotInv	:= 0
+  	
+	Local nTotInv	:= 0
 	Local nI        := 1
 	Local cSeqEW5	:= StrZero(1,TamSX3("EW5_XITEW5")[1])
-	Local aBind     as array
+	Local aBind     := {}                                  as array
 	Local cInvoice  := ""
 	Local cHouse 	:= ""
 	Local cNavio 	:= ""
 	Local nTotLin   := 0
-	Local cFilEW5   := FWxFilial("EW5")
 
 	aBind := {}
 
@@ -748,14 +760,14 @@ Static Function CMV01GravaInv()
 	WKEW5->(DbEval({|| nTotLin++}))
 	WKEW5->(DbGotop())
 	
-	dbSelectAre('SW2')
+	DBSelectArea('SW2')
 	SW2->(dbSetOrder(1))
 	
-	dbSelectArea("EW4")
-	DbSetOrder(1)
+	DBSelectArea("EW4")
+	EW4->(DbSetOrder(1))
 
-	dbSelectArea("EW5")
-	DbSetOrder(3)
+	DBSelectArea("EW5")
+	EW5->(DbSetOrder(3))
 
 	Begin Transaction
 
@@ -768,9 +780,9 @@ Static Function CMV01GravaInv()
 
 			IncProc("Gravando Invoice " + WKEW5->EW5_INVOIC + " - " + WKEW5->EW5_COD_I + " (Linha " + cValToChar(nLinha) + " de " + cValToChar(nTotLin) + " )")
 
-			cInvoice := WKEW5->EW5_INVOIC
-			cHouse 	 := WKEW5->EW5_XHOUSE
-			cNavio 	 := WKEW5->EW5_XNAVIO
+			cInvoice  := WKEW5->EW5_INVOIC
+			cHouse 	  := WKEW5->EW5_XHOUSE
+			cNavio 	  := WKEW5->EW5_XNAVIO
 			nTotalFOB := 0
 
 			While cInvoice == WKEW5->EW5_INVOIC
@@ -908,19 +920,19 @@ Static Function CMV01GravaInv()
 			EW4->(MSUnlock())
 
 			//Apagando a SZD
-			SZD->(MsSeek(xFilial("SZD")+cInvoice))
+			SZD->(MsSeek(cFilSZD + cInvoice))
 
 			While SZD->(!EOF())
 				Reclock("SZD",.F.)
 				SZD->(dbDelete())
 				SZD->(MsUnlock())
-				SZD->(MsSeek(xFilial("SZD")+cInvoice))
+				SZD->(MsSeek(cFilSZD + cInvoice))
 			End
 
 			//Gravando a SZD
 			For nI := 1 To Len(aSZD)
 				SZD->(RecLock("SZD",.T.))
-				SZD->ZD_FILIAL	:= xFilial("SZD")
+				SZD->ZD_FILIAL	:= cFilSZD
 				SZD->ZD_CHAVE   := aSZD[nI,02]
 				SZD->ZD_LOTE    := aSZD[nI,03]
 				SZD->ZD_CAIXA   := aSZD[nI,04]
@@ -928,7 +940,8 @@ Static Function CMV01GravaInv()
 				SZD->(MSUnlock())
 			Next
 		
-		EndDo
+		End
+
 		lOk := .T.
 		
 		if !lOk
@@ -940,23 +953,27 @@ Static Function CMV01GravaInv()
 	WKEW5->(dbSetOrder(1))
 Return
 
-
-//----------------------------------------------------------------------------------
-
-
-//----------------------------------------------------------------------------------
-
+/*/{Protheus.doc} zAtuNcmW3
+Atualiza o NCM
+@type function
+@version 1.00
+@author Indefinido
+@since 00/00/0000
+@return logical, True - NCM atualizando com sucesso ou False - NCM nao localizado
+/*/
 Static Function zAtuNcmW3()
+
 	Local lOk := .T.
 	Local cmd := ""
 
-	cmd := CRLF + " UPDATE " + RetSqlName("SW3") + " SET "
-	cmd += CRLF + "	W3_TEC    = '" + WKEW5->EW5_NCM   + "', "
-	cmd += CRLF + "	W3_EX_NCM = '" + WKEW5->EW5_EXNCM + "' "
-	cmd += CRLF + " WHERE D_E_L_E_T_ = ' ' "
-	cmd += CRLF + " AND W3_FILIAL = '" + FwXfilial("SW3") + "' "
-	cmd += CRLF + " AND W3_PO_NUM = '" + WKEW5->EW5_PO_NUM + "' "
-	cmd += CRLF + " AND W3_COD_I  = '" + WKEW5->EW5_COD_I + "' "
+	cmd := CRLF + " UPDATE " + cTabSW3 + " SET "
+	cmd += CRLF + "    W3_TEC    = '" + WKEW5->EW5_NCM   + "', "
+	cmd += CRLF + "	   W3_EX_NCM = '" + WKEW5->EW5_EXNCM + "' "
+	cmd += CRLF + " WHERE 
+	cmd += CRLF + "        D_E_L_E_T_ = ' ' "
+	cmd += CRLF + "    AND W3_FILIAL  = '" + cFilSW3           + "' "
+	cmd += CRLF + "    AND W3_PO_NUM  = '" + WKEW5->EW5_PO_NUM + "' "
+	cmd += CRLF + "    AND W3_COD_I   = '" + WKEW5->EW5_COD_I  + "' "
 
 	If TcSQLExec(cmd) < 0
 		FWAlertError("Erro na rotina zAtuNcmW3(): " + TcSqlError(), "CMVEIC01" )
@@ -965,18 +982,19 @@ Static Function zAtuNcmW3()
 
 Return lOk
 
-//----------------------------------------------------------------------------------
-
-
-//----------------------------------------------------------------------------------
-
+/*/{Protheus.doc} CMV01AtulizaPLI
+Atualiza o PLI
+@type function
+@version 1.00
+@author Indefinido
+@since 00/00/0000
+@return logical, True - Atualizando com sucesso ou False - NCM nao localizado
+/*/
 Static Function CMV01AtulizaPLI()
 
-	Local cFilSW5  := FWxFilial("SW5")
-	Local cFilSW3  := FWxFilial("SW3")
-	LOCAL cOrdSw3  := SW3->(IndexOrd())
-	LOCAL nSw3Recno:= SW3->(Recno())
-	LOCAL bSw3Valid:= {|| 	SW3->(!EOF())	                                       .AND.;
+	Local aAreaSW3  := SW3->(GetArea())
+	Local aAreaSW5  := SW5->(GetArea())
+	LOCAL bSw3Valid := {|| 	SW3->(!EOF())	                                       .AND.;
 							SW3->W3_FILIAL  == cFilSW3                             .AND.;
 							SW3->W3_PO_NUM	== EW5->EW5_PO_NUM                     .AND.;
 							SW3->W3_FORN	== EW5->EW5_FORN                       .AND.;
@@ -984,8 +1002,9 @@ Static Function CMV01AtulizaPLI()
 							SW3->W3_POSICAO == EW5->EW5_POSICA}
 	
 	SW3->(DBSetOrder(8))
+	SW5->(dbSetOrder(8))
 	
-	If SW3->(MsSeek(cFilSW3+EW5->EW5_PO_NUM+EW5->EW5_POSICA))
+	If SW3->(MsSeek(cFilSW3 + EW5->EW5_PO_NUM + EW5->EW5_POSICA))
 		cPli := ""
 		
 		While eval(bSw3Valid)
@@ -994,8 +1013,8 @@ Static Function CMV01AtulizaPLI()
 				SW3->(dbSkip())
 				Loop
 			EndIF
-			SW5->(dbSetOrder(8))
-			If SW5->(MsSeek(cFilSW5+EW5->EW5_PGI_NU+EW5->EW5_PO_NUM+EW5->EW5_POSICA))
+
+			If SW5->(MsSeek(cFilSW5 + EW5->EW5_PGI_NU + EW5->EW5_PO_NUM + EW5->EW5_POSICA))
 				SW5->(RecLock("SW5"),.F.)
 				SW5->W5_INVANT := EW5->EW5_INVOIC
 				SW5->(MSUnlock())
@@ -1005,17 +1024,29 @@ Static Function CMV01AtulizaPLI()
 		End
 	EndIF
 
-	SW3->(DBSetOrder(cOrdSw3))
-	SW3->(DBGoTo(nSw3Recno))
+	RestArea(aAreaSW5)
+	RestArea(aAreaSW3)
 Return(.T.)
 
+/*/{Protheus.doc} CMV01Capa
+Apresenta a tela para informar dados da invoice
+@type function
+@version 1.00
+@author Indefinido
+@since 00/00/0000
+/*/
 Static Function CMV01Capa()
-	Local oDlg2
-	Local cDados := substr(cInvoice,1,20)
-	Local nCo1:=1, nCo2:=6, nCo3:=20 , nCo4:=26
-	Local nOffP12 :=3//@ticket 1247174 - T09025 - Rubens Torquette Junior  Alteração por problema da ChoiceBar que foi para o topo da tela na P12
-	Local nLarg := 100
-	Local nAlt  := 2
+	
+	Local oDlg2   := Nil
+	Local cDados  := substr(cInvoice,1,20)
+	Local nCo1    := 1
+	Local nCo2    := 6
+	Local nCo3    := 20
+	Local nCo4    := 26
+	Local nOffP12 := 3
+	Local nLarg   := 100
+	Local nAlt    := 2
+
 	If Empty(cIncoterm)
 		cIncoterm := Space(03)
 	EndIF
@@ -1030,9 +1061,9 @@ Static Function CMV01Capa()
 		@ 0.2 + nOffP12,nCo3	Say "Incoterm:"
 		@ 0.2 + nOffP12,nCo4	MSGet cIncoterm F3 "SYJ" Picture "@!" VALID (ExistCPO("SYJ")) Of oDlg2
 		@ 1.4 + nOffP12,nCo1	Say "Frete Incl S/N?" SIZE 4,2 Of oDlg2
-		@ 1.4 + nOffP12,nCo2	Combobox cFreInc ITEMS {"Sim","Não"} When .T. SIZE 40,12 Of oDlg2
+		@ 1.4 + nOffP12,nCo2	Combobox cFreInc ITEMS {"Sim","Nao"} When .T. SIZE 40,12 Of oDlg2
 		@ 1.4 + nOffP12,nCo3	Say "Seg Incl S/N?" SIZE 4,2 Of oDlg2
-		@ 1.4 + nOffP12,nCo4	Combobox cSegInc ITEMS {"Sim","Não"} When .T. SIZE 40,12 Of oDlg2
+		@ 1.4 + nOffP12,nCo4	Combobox cSegInc ITEMS {"Sim","Nao"} When .T. SIZE 40,12 Of oDlg2
 		@ 2.6 + nOffP12,nCo1	Say "Vlr Frete:"
 		@ 2.6 + nOffP12,nCo2	MSGet nVlrFre Picture cPicVlr VALID (nVlrFre >= 0) Of oDlg2
 		@ 2.6 + nOffP12,nCo3	Say "Vlr Seguro:"
@@ -1046,15 +1077,15 @@ Static Function CMV01Capa()
 		@ 5.0 + nOffP12,nCo3	Say "Outras Desp:"
 		@ 5.0 + nOffP12,nCo4	MSGet nVlOutD Picture cPicVlr VALID (nVlOutD >= 0) of oDlg2
 		@ 6.2 + nOffP12,nCo1	Say "Rateado por:" SIZE 4,2 Of oDlg2
-		@ 6.2 + nOffP12,nCo2	Combobox cRateado ITEMS {"Peso","Preço","Quantidade"} When .T. SIZE 80,12 Of oDlg2
+		@ 6.2 + nOffP12,nCo2	Combobox cRateado ITEMS {"Peso","Preco","Quantidade"} When .T. SIZE 80,12 Of oDlg2
 		@ 6.2 + nOffP12,nCo3	Say "Data Invoice:"
 		@ 6.2 + nOffP12,nCo4	MSGet dDtInvoice VALID !Empty(dDtInvoice) SIZE 50,08 of oDlg2
 		@ 7.4 + nOffP12,nCo1	Say "Ok Agente:" SIZE 4,2 Of oDlg2
-		@ 7.4 + nOffP12,nCo2	Combobox lAgt_Ok ITEMS {"1-Sim", "2-Não"} When .T. SIZE 40,12 Of oDlg2
-		@ 7.4 + nOffP12,nCo1 + nOffP12+15	Say "Data Liberação:"
+		@ 7.4 + nOffP12,nCo2	Combobox lAgt_Ok ITEMS {"1-Sim", "2-Nao"} When .T. SIZE 40,12 Of oDlg2
+		@ 7.4 + nOffP12,nCo1 + nOffP12+15	Say "Data Liberacao:"
 		@ 7.4 + nOffP12,nCo2 + nOffP12+15	MsGet dAgt_Ok Picture "@E" When lAgt_Ok="1" SIZE 80,12 Of oDlg2
 		@ 8.6 + nOffP12,nCo1	Say "Ok Ship:" SIZE 4,2 Of oDlg2
-		@ 8.6 + nOffP12,nCo2	Combobox lOk_Shp ITEMS {"1-Sim", "2-Não"} When .T. SIZE 40,12 Of oDlg2
+		@ 8.6 + nOffP12,nCo2	Combobox lOk_Shp ITEMS {"1-Sim", "2-Nao"} When .T. SIZE 40,12 Of oDlg2
 		@ 8.6 + nOffP12,nCo1 + nOffP12+15	Say "Ok Ship:"
 		@ 8.6 + nOffP12,nCo2 + nOffP12+15	MsGet	dOk_Shp Picture "@E" When lOk_Shp="1"  SIZE 80,12 Of oDlg2
 	    @ 9.6 + nOffP12,nCo1	Say "Itens Anuente:" SIZE 8,2 Of oDlg2
@@ -1063,11 +1094,14 @@ Static Function CMV01Capa()
 
 Return
 
-//----------------------------------------------------------------------------------
-
-
-//----------------------------------------------------------------------------------
-
+/*/{Protheus.doc} CMV01ValCapa
+Valida os dados da capa da invoice
+@type function
+@version 1.00
+@author Indefinido
+@since 00/00/0000
+@return logical, True - Validado ou False - Nao validado
+/*/
 Static Function CMV01ValCapa()
 	Local lRet := .T.
 
@@ -1081,42 +1115,42 @@ Static Function CMV01ValCapa()
 	EndIF
 
 	If nVlrFre < 0
-		MsgStop("Frete não pode ser negativo!")
+		MsgStop("Frete nao pode ser negativo!")
 		lRet := .F.
 	EndIF
 
 	If nVlrSeg < 0
-		MsgStop("Seguro não pode ser negativo!")
+		MsgStop("Seguro nao pode ser negativo!")
 		lRet := .F.
 	EndIF
 
 	If nVlrInland < 0
-		MsgStop("InLand não pode ser negativo!")
+		MsgStop("InLand nao pode ser negativo!")
 		lRet := .F.
 	EndIF
 
 	If nVlrPack < 0
-		MsgStop("Packing não pode ser negativo!")
+		MsgStop("Packing nao pode ser negativo!")
 		lRet := .F.
 	EndIF
 
 	If nVlrDesc  < 0
-		MsgStop("Desconto não pode ser negativo!")
+		MsgStop("Desconto nao pode ser negativo!")
 		lRet := .F.
 	EndIF
 
 	If nVlOutD < 0
-		MsgStop("Valor de Outras Despesas não pode ser negativo!")
+		MsgStop("Valor de Outras Despesas nao pode ser negativo!")
 		lRet := .F.
 	EndIF
 
 	If Empty(cFreInc)
-		MsgStop("Informe se frete é incluso!")
+		MsgStop("Informe se frete e incluso!")
 		lRet := .F.
 	EndIF
 
 	If Empty(cSegInc)
-		MsgStop("Informe se seguro é incluso!")
+		MsgStop("Informe se seguro e incluso!")
 		lRet := .F.
 	EndIF
 
@@ -1132,214 +1166,230 @@ Static Function CMV01ValCapa()
 
 Return lRet
 
-//----------------------------------------------------------------------------------
-
-
-//----------------------------------------------------------------------------------
-
-Static Function MontaSZM() //Verificar se a tabela SZM existe e cria ela caso necessário.
+/*/{Protheus.doc} MontaSZM
+Monta o temporario da SZM
+@type function
+@version 1.00
+@author Indefinido
+@since 00/00/0000
+/*/
+Static Function MontaSZM()
 	
-	Local aStrut1   := {}
-	Local nArea	    := Select()
-	Local cArqSZM_1 := soma1(cWKSZM)
-	Local cArqSZM_2 := soma1(cArqSZM_1)
+	Local aStrut1 := {}
+	Local index   := 0
 	
 	If Select(cWKSZM) > 0
 		(cWKSZM)->(dbCloseArea())
 	EndIF
 
-	dbselectArea("SX3")
-	dbsetOrder(1)
-	MsSeek("SZM")
+	aFields := FWSX3Util():GetAllFields('SZM')
+    For index := 01 To Len(aFields)
+        aAdd(aStrut1, FWSX3Util():GetFieldStruct(aFields[index]))
+    Next	
 
-	While !SX3->(Eof()) .And. SX3->X3_ARQUIVO == "SZM"
-		If !(SX3->X3_CAMPO $ "ZM_FILIAL")// .And. X3Uso(SX3->X3_USADO)
-			AADD(aStrut1, {X3_CAMPO, X3_TIPO, X3_TAMANHO, X3_DECIMAL})
-		EndIF
-		SX3->(DbSkip())
-	End
+	oTempTable := FWTemporaryTable(cWKSZM):New()
+		oTemptable:SetFields(aStrut1)
+		oTempTable:Create()
 
-	cArqSZM := CriaTrab(aStrut1, .T.)
-	
-	If File(cArqSZM_1+OrdBagExt())
-		fErase(cArqSZM_1+OrdBagExt())
-	EndIF
-	
-	If File(cArqSZM_2+OrdBagExt())
-		fErase(cArqSZM_2+OrdBagExt())
-	EndIF
-	
-	dbUseArea(.t.,,cArqSZM,cWKSZM,.T.,.F.)
-
-	dbSelectArea(nArea)
-
+	DBSelectArea(cWKSZM)
 Return
 
-//----------------------------------------------------------------------------------
+/*/{Protheus.doc} SetSZM
+Grava dados na WKSZM
+@type function
+@version 1.00
+@author Indefinido
+@since 00/00/0000
+@param aLinha, array, Linha atual
+@param cFornecedor, character, Codigo do Fornecedor
+@param cForloj, character, Loja do Fornecedor
+@param cPedido, character, Numero do Pedido
+@return numeric, Recno gerado
+/*/
+Static Function SetSZM(aLinha, cFornecedor, cForloj, cPedido)
+	
+	Local   nRec := 0
 
+	Default cFornecedor := ""
+	Default cForloj 	:= ""
+	Default cPedido     := ""
 
-//----------------------------------------------------------------------------------
-
-Static Function SetSZM(aLinha,cFornecedor,cForloj,cPedido) //Grava informações na SZM
-Local nRec := 0
-
-Default cFornecedor := ""
-Default cForloj 	:= ""
-Default cPedido := ""
-
-	RecLock('WKSZM',.T.)
-	WKSZM->ZM_FILIAL := FwXFilial('SZM')
-	WKSZM->ZM_INVOICE:= aLinha[02]
-	WKSZM->ZM_NAVIO  :=zRetCarUni(aLinha[13])
-	WKSZM->ZM_BL     :=aLinha[12]
-	WKSZM->ZM_CONT   :=zRetCarUni(aLinha[08])
-	WKSZM->ZM_LOTE   := iif(nLay == 1,zRetCarUni(Alltrim(aLinha[11])) ,' ' )
-	WKSZM->ZM_CASE   :=zRetCarUni(aLinha[09])
-	WKSZM->ZM_PROD   := aLinha[05]
-	WKSZM->ZM_DESCR  := Posicione("SB1", 1, FwxFilial("SB1") + Alltrim(aLinha[05]), "B1_DESC")
-	WKSZM->ZM_QTDE   := val(aLinha[06])
-	WKSZM->ZM_UNIT   := iif(nLay == 1 , zRetCarUni(Alltrim(aLinha[14])) + zRetCarUni(Alltrim(aLinha[09])),' ' )
-	WKSZM->ZM_DOC    := ""
-	WKSZM->ZM_SERIE  := ""
-	WKSZM->ZM_FORNEC := cFornecedor
-	WKSZM->ZM_LOJA   := cForloj
-	WKSZM->ZM_ITEM   := StrZero( Val( aLinha[01] ), 4 )
-	WKSZM->ZM_EMIS   := date()
-	WKSZM->ZM_CNPJ   := ""
-	WKSZM->ZM_PO_NUM := aLinha[11]
-	WKSZM->ZM_LOGERR := ""
-	WKSZM->ZM_POSICAO:= ""
-	WKSZM->ZM_PO_SIGA:= cPedido
-	//aLinha[07] //Valor Unitario
-	//aLinha[10] //Peso liquido
+	RecLock('WKSZM', .T.)
+	WKSZM->ZM_FILIAL  := cFilSZM
+	WKSZM->ZM_INVOICE := aLinha[02]
+	WKSZM->ZM_NAVIO   := zRetCarUni(aLinha[13])
+	WKSZM->ZM_BL      := aLinha[12]
+	WKSZM->ZM_CONT    := zRetCarUni(aLinha[08])
+	WKSZM->ZM_LOTE    := iif(nLay == 1,zRetCarUni(Alltrim(aLinha[11])) ,' ' )
+	WKSZM->ZM_CASE    := zRetCarUni(aLinha[09])
+	WKSZM->ZM_PROD    := aLinha[05]
+	WKSZM->ZM_DESCR   := Posicione("SB1", 1, FwxFilial("SB1") + Alltrim(aLinha[05]), "B1_DESC")
+	WKSZM->ZM_QTDE    := val(aLinha[06])
+	WKSZM->ZM_UNIT    := iif(nLay == 1 , zRetCarUni(Alltrim(aLinha[14])) + zRetCarUni(Alltrim(aLinha[09])),' ' )
+	WKSZM->ZM_DOC     := ""
+	WKSZM->ZM_SERIE   := ""
+	WKSZM->ZM_FORNEC  := cFornecedor
+	WKSZM->ZM_LOJA    := cForloj
+	WKSZM->ZM_ITEM    := StrZero( Val( aLinha[01] ), 4 )
+	WKSZM->ZM_EMIS    := date()
+	WKSZM->ZM_CNPJ    := ""
+	WKSZM->ZM_PO_NUM  := aLinha[11]
+	WKSZM->ZM_LOGERR  := ""
+	WKSZM->ZM_POSICAO := ""
+	WKSZM->ZM_PO_SIGA := cPedido
 	WKSZM->(MsUnlock())
 	
 	nRec := WKSZM->(RECNO())
 Return nRec 
 
-//----------------------------------------------------------------------------------
-
-
-//----------------------------------------------------------------------------------
-
+/*/{Protheus.doc} fUpdSZM
+Atualiza um registro especifico da WKSZM
+@type function
+@version 1.00
+@author Indefinido
+@since 00/00/0000
+@param nReg, numeric, RECNO do registro
+@param cPos, character, ZM_POSICAO
+@param cForn, character, Fornecedor
+@param cLoja, character, Loja do Fornecedor
+/*/
 Static Function fUpdSZM(nReg,cPos,cForn,cLoja)
+	
 	Local aArea := GetArea()
 
-	If nReg > 0
-
-		DbSelectArea('WKSZM')
-		WKSZM->(DbGoto(nReg))
-		RecLock('WKSZM', .F.)
-			WKSZM->ZM_POSICAO 	:= cPos
-			WKSZM->ZM_FORNEC	:= cForn
-			WKSZM->ZM_LOJA		:= cLoja	
-		WKSZM->(MsUnlock())
-
+	If nReg = 0
+		Return
 	EndIf
 
-	RestArea(aArea)
+	DBSelectArea('WKSZM')
 
+	WKSZM->(DbGoto(nReg))
+
+	RecLock('WKSZM', .F.)
+	WKSZM->ZM_POSICAO 	:= cPos
+	WKSZM->ZM_FORNEC	:= cForn
+	WKSZM->ZM_LOJA		:= cLoja	
+	WKSZM->(MsUnlock())
+
+	RestArea(aArea)
 Return
 
-//----------------------------------------------------------------------------------
-
-
-//----------------------------------------------------------------------------------
+/*/{Protheus.doc} zGrvArq
+Grava a SZM
+@type function
+@version 1.00
+@author Indefinido
+@since 00/00/0000
+/*/
 Static Function zGrvArq()
-	Local lLimpaAnt:= .F.
-	Local cErr	:= ""
-	//Local _nStatus := 0
+
+	Local cErr := ""
 	
 	DbSelectArea('WKSZM') 
 	WKSZM->(DBGOTOP())
-	//lLimpaAnt = .F. //Isso deve ser retirado.
 	
 	ProcRegua(WKSZM->(Reccount()))
+
+	nRet := TcSqlExec("UPDATE " + cTabSZM + " SZM SET SZM.D_E_L_E_T_ = '*', SZM.R_E_C_D_E_L_ = SZM.R_E_C_N_O_  WHERE ZM_FILIAL = '" + cFilSZM + "' AND ZM_INVOICE = '" + WKSZM->ZM_INVOICE+ "' ")
+	If nRet < 0
+		ApMsgStop("Erros encontrados: " + TCSQLError(), "CMVEIC01")
+		Return()
+	EndIf
 
 	While WKSZM->(!Eof())
 
 		IncProc("Gravando arquivo " + cWKSZM + " - Invoice: " + WKSZM->ZM_INVOICE + " (Linha " + cValToChar(WKSZM->(Recno())) + " de " + cValToChar(WKSZM->(Reccount())) + " )" )
-	
-		If lLimpaAnt = .F. //Alterado conforme GAP 082 - SZM.R_E_C_D_E_L_ = SZM.R_E_C_N_O_ 
-			//TcSqlExec("DELETE FROM " + RetSqlName("SZM") + " WHERE D_E_L_E_T_ = '*' AND ZM_INVOICE = '" + WKSZM->ZM_INVOICE + "' "   )
-			TcSqlExec("UPDATE " + RetSqlName("SZM") + " SZM SET SZM.D_E_L_E_T_ = '*', SZM.R_E_C_D_E_L_ = SZM.R_E_C_N_O_  WHERE ZM_FILIAL = '" + FwXfilial("SZM") + "' AND ZM_INVOICE = '" + WKSZM->ZM_INVOICE+ "' ")
-		
-		lLimpaAnt = .T.
-		EndIf
 
 		RecLock("SZM", .T.)
-			SZM->ZM_FILIAL := WKSZM->ZM_FILIAL 
-			SZM->ZM_INVOICE:= WKSZM->ZM_INVOICE
-			SZM->ZM_NAVIO  := WKSZM->ZM_NAVIO  
-			SZM->ZM_BL     := WKSZM->ZM_BL     
-			SZM->ZM_CONT   := WKSZM->ZM_CONT   
-			SZM->ZM_LOTE   := WKSZM->ZM_LOTE   
-			SZM->ZM_CASE   := WKSZM->ZM_CASE   
-			SZM->ZM_PROD   := WKSZM->ZM_PROD   
-			SZM->ZM_DESCR  := WKSZM->ZM_DESCR  
-			SZM->ZM_QTDE   := WKSZM->ZM_QTDE   
-			SZM->ZM_UNIT   := WKSZM->ZM_UNIT   
-			SZM->ZM_DOC    := WKSZM->ZM_DOC    
-			SZM->ZM_SERIE  := WKSZM->ZM_SERIE  
-			SZM->ZM_FORNEC := WKSZM->ZM_FORNEC 
-			SZM->ZM_LOJA   := WKSZM->ZM_LOJA   
-			SZM->ZM_ITEM   := WKSZM->ZM_ITEM   
-			SZM->ZM_EMIS   := WKSZM->ZM_EMIS   
-			SZM->ZM_CNPJ   := WKSZM->ZM_CNPJ   
-			SZM->ZM_PO_NUM := WKSZM->ZM_PO_NUM 
-			SZM->ZM_LOGERR := WKSZM->ZM_LOGERR 
-			SZM->ZM_POSICAO:= WKSZM->ZM_POSICAO
-			SZM->ZM_PO_SIGA:= WKSZM->ZM_PO_SIGA
+		SZM->ZM_FILIAL  := WKSZM->ZM_FILIAL 
+		SZM->ZM_INVOICE := WKSZM->ZM_INVOICE
+		SZM->ZM_NAVIO   := WKSZM->ZM_NAVIO  
+		SZM->ZM_BL      := WKSZM->ZM_BL     
+		SZM->ZM_CONT    := WKSZM->ZM_CONT   
+		SZM->ZM_LOTE    := WKSZM->ZM_LOTE   
+		SZM->ZM_CASE    := WKSZM->ZM_CASE   
+		SZM->ZM_PROD    := WKSZM->ZM_PROD   
+		SZM->ZM_DESCR   := WKSZM->ZM_DESCR  
+		SZM->ZM_QTDE    := WKSZM->ZM_QTDE   
+		SZM->ZM_UNIT    := WKSZM->ZM_UNIT   
+		SZM->ZM_DOC     := WKSZM->ZM_DOC    
+		SZM->ZM_SERIE   := WKSZM->ZM_SERIE  
+		SZM->ZM_FORNEC  := WKSZM->ZM_FORNEC 
+		SZM->ZM_LOJA    := WKSZM->ZM_LOJA   
+		SZM->ZM_ITEM    := WKSZM->ZM_ITEM   
+		SZM->ZM_EMIS    := WKSZM->ZM_EMIS   
+		SZM->ZM_CNPJ    := WKSZM->ZM_CNPJ   
+		SZM->ZM_PO_NUM  := WKSZM->ZM_PO_NUM 
+		SZM->ZM_LOGERR  := WKSZM->ZM_LOGERR 
+		SZM->ZM_POSICAO := WKSZM->ZM_POSICAO
+		SZM->ZM_PO_SIGA := WKSZM->ZM_PO_SIGA
 		SZM->(MsUnlock())
 		
-		WKSZM->(DBSKIP( ))
-	EndDo
+		WKSZM->(DBSkip())
+	End
 
 	If cErr <> ""
 		ApMsgStop("Erros encontrados: " + cErr, "CMVEIC01")
 	EndIF
 Return
 
-//----------------------------------------------------------------------------------
-
-
-//----------------------------------------------------------------------------------
-
+/*/{Protheus.doc} fAjuArr
+Ajusta o layout da linha atual
+@type function
+@version 1.00
+@author Indefinido
+@since 00/00/0000
+@param aLinha, array, Linha atual
+@param nLayOut, numeric, Layout
+@return array, Layout do array ajustado
+/*/
 Static Function fAjuArr(aLinha,nLayOut)
-Local aAux   := ARRAY(13)
-Local cProd  := " "
-Local cNCM   := " "
-Local cEXNCM := " "
+	
+	Local aAux   := ARRAY(13)
+	Local cProd  := " "
+	Local cNCM   := " "
+	Local cEXNCM := " "
 
-Default nLayOut := 5
+	Default nLayOut := 5
 
-if nLayOut == 1
-	cProd  := PadR(StrTran(aLinha[05],'-'),TamSx3("B1_COD"    )[1], " ")
-	cNCM   := Posicione('SB1',1,xFilial('SB1') + cProd, "B1_POSIPI")
-	cEXNCM := Posicione('SB1',1,xFilial('SB1') + cProd, "B1_EX_NCM")
+	if nLayOut == 1
+		SB1->(DBSelectArea(1))
+		lRet   := SB1->(MsSeek(cFilSB1 + cProd))
+		cProd  := PadR(StrTran(aLinha[05],'-'), TamSx3("B1_COD")[1], " ")
+		cNCM   := IIF(lRet, SB1->B1_POSIPI, Space(TamSx3("B1_POSIPI")[1]))
+		cEXNCM := IIF(lRet, SB1->B1_EX_NCM, Space(TamSx3("B1_EX_NCM")[1]))
 
-	aAux[01] := aLinha[04] //SEQ
-	aAux[02] := aLinha[02] //INVOICE
-	aAux[03] := cNCM       //NCM 
-	aAux[04] := cEXNCM     //EX
-	aAux[05] := cProd      //CODIGO PRODUTO
-	aAux[06] := aLinha[06] //QUANTIDADE
-	aAux[07] := aLinha[07] //VALOR UNITARIO
-	aAux[08] := aLinha[09] //CONTAINER
-	aAux[09] := aLinha[10] //CAIXAS
-	aAux[10] := "0"        // PESO LIQUIDO
-	aAux[11] := aLinha[11] //NUMERO DA PURCHASE ORDER
-	aAux[12] := aLinha[03] //CONHECIMENTO EMBARQUE SW6
-	aAux[13] := aLinha[08] //NAVIO SW6
-	aadd(aAux,aLinha[01])
-Else
-	aAux := aClone(aLinha)
-endIf
+		aAux[01] := aLinha[04] //SEQ
+		aAux[02] := aLinha[02] //INVOICE
+		aAux[03] := cNCM       //NCM 
+		aAux[04] := cEXNCM     //EX
+		aAux[05] := cProd      //CODIGO PRODUTO
+		aAux[06] := aLinha[06] //QUANTIDADE
+		aAux[07] := aLinha[07] //VALOR UNITARIO
+		aAux[08] := aLinha[09] //CONTAINER
+		aAux[09] := aLinha[10] //CAIXAS
+		aAux[10] := "0"        // PESO LIQUIDO
+		aAux[11] := aLinha[11] //NUMERO DA PURCHASE ORDER
+		aAux[12] := aLinha[03] //CONHECIMENTO EMBARQUE SW6
+		aAux[13] := aLinha[08] //NAVIO SW6
+		aadd(aAux,aLinha[01])
+	Else
+		aAux := aClone(aLinha)
+	endIf
 
 Return aAux
 
-
+/*/{Protheus.doc} zRetCarUni
+Remove caracteres especiais do texto
+@type function
+@version 1.00
+@author Indefinido
+@since 00/00/0000
+@param cConteudo, character, Texto e ser tratado
+@return character, Texto tratado
+/*/
 Static Function zRetCarUni(cConteudo)
+	
 	Local cCarEsp		:= "!@#$%¨&()+{}^~´`][;.>,<=/¢¬§ªº'?|"+'"'
 	Local nI			:= 0
 
@@ -1350,56 +1400,23 @@ Static Function zRetCarUni(cConteudo)
 
 Return cConteudo
 
-Static Function fAjutCaixa(cCase)
-
-cCase := alltrim(cCase)
-If Len(cCase) < 3 .and. Type(cCase) == "N"
-	cCase := strzero(val(cCase),3)
-endif
-
-Return cCase
-
-/*/{Protheus.doc} ProcessaSaldo
-Atualiza o saldo dos itens.
+/*/{Protheus.doc} fAjutCaixa
+Trata o texto da caixa
 @type function
 @version 1.00
-@author Luiz Alves Felizardo
-@since 12/01/2026
-@param aTargetItem, array, Array destino a ser atualizado
-@param aSourceSaldo, array, Array fonte do saldo
-@param cTipo, character, Tipo da movimenta��o (E ou S)
+@author Indefinido
+@since 00/00/0000
+@param cCase, character, Texto da caixa a ser tratado
+@return character, Texto da caixa tratado
 /*/
-Static Function ProcessaSaldo(aTargetItem, aSourceSaldo, cTipo)
-    
-	Local nQtdNecessaria := aTargetItem[10]
-	Local nY             := 0
+Static Function fAjutCaixa(cCase)
 
-	For nY := 1 To Len(aSourceSaldo)
-		If nQtdNecessaria <= 0
-			Exit
-		EndIf
+	cCase := Alltrim(cCase)
+	If Len(cCase) < 3 .and. Type(cCase) == "N"
+		cCase := StrZero(Val(cCase), 3)
+	endif
 
-		aTargetItem[10] += aSourceSaldo[nY][4]
-		aTargetItem[12] -= aSourceSaldo[nY][4]
-
-		If aSourceSaldo[nY][4] >= nQtdNecessaria
-			// Saldo supre a necessidade ou sobra
-			aSourceSaldo[nY][4] -= nQtdNecessaria
-		Else
-			// Saldo insuficiente, consome tudo que tem
-			aSourceSaldo[nY][4] -= aSourceSaldo[nY][4]
-		EndIf		
-
-		nQtdNecessaria  -= aSourceSaldo[nY][4]
-		aTargetItem[16] := aTargetItem[10]
-		aTargetItem[13] := cTipo
-		aTargetItem[14] := aSourceSaldo[nY][6] // Rec
-		aTargetItem[15] := aSourceSaldo[nY][5] // Chave
-		aTargetItem[18] := aSourceSaldo[nY][7] // cPGI_NUM
-	Next
-
-    aTargetItem[19] := .T.             // Marcado como processado
-Return Nil
+Return cCase
 
 /*
 Layout == 1
