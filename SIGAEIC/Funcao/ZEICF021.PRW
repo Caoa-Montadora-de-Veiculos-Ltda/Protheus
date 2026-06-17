@@ -181,7 +181,8 @@ User Function ZEICF021(cINTCSV,cPoNum,nLayout) //
 	Local nY 			:= 0
 	Local nLinha		:= 0
 	Local nPos			:= 0
-	Local nRec 			:= 0 
+	Local nRec 			:= 0
+	Local nX            := 0 
 	Local cLinhaIT		:= ""
 	Local cLoteHyudai   := SUPERGETMV( "CMV_EICHYU",.F., "" )  //Ajuste no Lote da Invoice antecipada para Hyundai
 	Local cLote2Hyudai	:= SUPERGETMV( "CMV_EICHY2",.F., "" )  //Ajuste no Lote da Invoice antecipada para Hyundai se necessario
@@ -208,6 +209,15 @@ User Function ZEICF021(cINTCSV,cPoNum,nLayout) //
 	Private nVlOutD		:= 0
 	Private nLay		:= 1
 	Private oInvAnt     := InvoiceAntecipada():New()
+	Private cFilEW5     := FwXFilial('EW5')
+	Private cFilSW5     := FwXFilial('SW5')
+	Private cFilSW3     := FwXFilial('SW3')
+	Private cFilEW4     := FwXFilial("EW4")
+	Private cFilSW2     := FwXFilial('SW2')
+	Private cTabEW5     := RetSqlName('EW5')
+	Private cTabSW5     := RetSqlName('SW5')
+	Private cTabSW3     := RetSqlName('SW3')
+	Private aTotQry     := {0, 0}
 
 	Default cPoNum      := ""
 	Default nLayOut     := 5
@@ -224,9 +234,15 @@ User Function ZEICF021(cINTCSV,cPoNum,nLayout) //
 	EndIF
 
 	DBSelectArea('SW2') //Capa de Purchase Order
-	SW2->(DbSetOrder(1))
+	SW2->(DBSetOrder(1))
+
+	DBSelectArea("EW4")
+	EW4->(DBSetOrder(1))
+		
+	DBSelectArea("SA5")
+	SA5->(DBSetOrder(2))
  
-	If !Empty(cPoNum) .and. !SW2->(MsSeek(FwXFilial('SW2')+cPoNum))
+	If !Empty(cPoNum) .and. !SW2->(MsSeek(cFilSW2 + cPoNum))
 		U_FCMVEIC0101("Numero da Purchase Order Nao Encontrado",,,,"R",cPoNum,,)
 		MsgInfo("Numero da Purchase Order " + Alltrim(cPoNum) + " Nao Encontrado" + CRLF +  "Para ver um log do resultado clique no botao 'Log' ")
 		Return(.F.)
@@ -249,20 +265,20 @@ User Function ZEICF021(cINTCSV,cPoNum,nLayout) //
 		[13] NAVIO
 	*/
 
-	FT_FUse(cINTCSV) //Abre o arquivo .csv
-	FT_FGotop()
+	oFile := FwFileReader():New(cINTCSV)
 
 	MontaSZM() //Monta tabela SZM
 
-	nTotLin := FT_FLastRec()
+	aLinArq := oFile:GetAllLines()
+	nTotLin := Len(aLinArq)
 
 	ProcRegua(nTotLin)
-	While !FT_FEof() //Grava linha a linha as info na WKSZM
+	For nX := 1 To nTotLin //Grava linha a linha as info na WKSZM
 		nLinha++
 		
 		IncProc("Importando linha do arquivo de inventario: " + cValToChar(nLinha) + "...")
 		
-		cLinhaIT := FT_FReadLn() //Traz todas as informacoes da linha do arquivo
+		cLinhaIT := aLinArq[nX] //Traz todas as informacoes da linha do arquivo
 		lErro    := .F.
 
 		If  Empty(cLinhaIT)                                      .Or. ; //Se a linha estiver vazia ou conter as info abaixo, pular linha
@@ -286,7 +302,7 @@ User Function ZEICF021(cINTCSV,cPoNum,nLayout) //
 		Endif
 	
 		If (Len(aLinha) <> 13 .and. nLay == 5) .or. (Len(aLinha) <> 12 .and. nLay == 1) //Valida o comprimento do array aLinha com o tipo de layout
-			U_FCMVEIC0101("Layout da linha invalido!",nLinha,,cFornecedor,cForloj,"R",,,cInvoice)
+			U_FCMVEIC0101("Layout da linha invalido!", nLinha,, cFornecedor, cForloj,"R",,,cInvoice)
 			lRetorno := .F.
 		EndIF
 		
@@ -311,7 +327,6 @@ User Function ZEICF021(cINTCSV,cPoNum,nLayout) //
 			if (cFornecedor +cForloj) $  cLoteHyudai
 				aLinha[09]	 := fAjutCaixa(aLinha[09])
 			endif
-			
 		EndIf
 
 		nRec     := SetSZM(aLinha, cFornecedor, cForloj, cPedido) //Grava info na tab temp WKSZM
@@ -320,6 +335,7 @@ User Function ZEICF021(cINTCSV,cPoNum,nLayout) //
 		nValor   := FormatCToN(aLinha[07])
 		nSaldo   := FormatCToN(aLinha[06])
 		nPesLiq  := FormatCToN(aLinha[10])
+
 		oItemAtu := ItensInvoiceAntecipada():New()
 			oItemAtu:cItem          := aLinha[1]
 			oItemAtu:cInvoice       := cInvoice
@@ -339,11 +355,9 @@ User Function ZEICF021(cINTCSV,cPoNum,nLayout) //
 		cPoNum := aLinha[11]
 
 		aAdd(oInvAnt:aItens, oItemAtu)
+	Next
 
-		FT_FSkip()	
-	End
-
-	FT_FUse()
+	oFile:Close()
 
 	nY := 1
 	If oInvAnt:Quantidade() == 0
@@ -351,15 +365,9 @@ User Function ZEICF021(cINTCSV,cPoNum,nLayout) //
 		lRetorno := .F.
 	EndIf
 
-	dbSelectArea("EW4")
-	EW4->(dbSetOrder(1))
-		
-	dbSelectArea("SA5")
-	SA5->(dbSetOrder(2))
-
 	cInvoice := Padr(oInvAnt:aItens[1]:cInvoice,  TamSX3("EW4_INVOIC")[1] )
 
-	If EW4->( MsSeek( xFilial("EW4") + cInvoice ) )
+	If EW4->(MsSeek(cFilEW4 + cInvoice))
 		conout('Invoice ja cadastrada anterioemnte')
 		U_FCMVEIC0101("Numero da Invoice ja existe!", nLinha,, EW4->EW4_FORN, EW4->EW4_FORLOJ, "R", AllTrim(cPoNum),,cInvoice)
 		lRetorno := .F.
@@ -431,8 +439,7 @@ Static Function Val1Dados()
 		cProduto := oInvAnt:aItens[nY]:cCodigo
 		cNCM     := oInvAnt:aItens[nY]:cNCM
 		cEX      := oInvAnt:aItens[nY]:cEX
-		aTotal   := QrySaldo( cAliasSaldo , cProduto)
-		QrySW3(cAliasW3, cProduto)
+		aTotal   := QrySW3(cAliasW3, cProduto)
 
 		nLinha := nY
 
@@ -502,134 +509,88 @@ Static Function FormatCToN(cValor as character) as numeric
 
 Return cRet
 
+/*/{Protheus.doc} QrySW3
+Monta a query de saldos
+@type function
+@version 1.00
+@author indefinido
+@since 17/06/2026
+@param cAlias, character, Alias a se usado
+@param cProduto, character, Produto a ser pesquisado
+@return array, {Saldo SW3, Saldo SW5}
+/*/
+Static Function QrySW3(cAlias, cProduto)
 
-//-------------------------------------------------------------------------------
+	Local cQuery   := ''
+	Local nSaldoN3 := 0
+	Local nSaldoN5 := 0
 
+	cQuery += CRLF +  " SELECT " 
+	cQuery += CRLF +  " 	SW3.W3_FILIAL,  " 
+	cQuery += CRLF +  " 	SW3.W3_FLUXO, " 
+	cQuery += CRLF +  " 	SW3.W3_PO_NUM, " 
+	cQuery += CRLF +  " 	SW3.W3_COD_I, " 
+	cQuery += CRLF +  " 	SW3.W3_QTDE, " 
+	cQuery += CRLF +  " 	SW5.W5_REG, "
+	cQuery += CRLF +  " 	SW3.W3_REG, "
+	cQuery += CRLF +  " 	NVL(SW5.W5_QTDE,SW3.W3_QTDE) AS W5_QTDE,  " 
+	cQuery += CRLF +  " 	SW3.W3_SALDO_Q as SALDO_W3, " 
+	cQuery += CRLF +  "     NVL(SW5.W5_SALDO_Q, 0 ) AS SALDO_W5 ,"
+	cQuery += CRLF +  "     NVL(EW5.EW5_QTDE  , 0 ) AS EW5_QTDE ,
+	cQuery += CRLF +  "     (SW3.W3_SALDO_Q - NVL(EW5.EW5_QTDE  , 0 )) AS W3_SALDO_Q ,
+	cQuery += CRLF +  "     (NVL(SW5.W5_QTDE  , 0 ) - NVL(EW5.EW5_QTDE  , 0 )) AS W5_SALDO_Q ,
+	cQuery += CRLF +  "     NVL(SW5.W5_POSICAO,' ') AS W5_POSICAO, 
+	cQuery += CRLF +  " 	NVL(SW5.W5_PGI_NUM,' ') as W5_PGI_NUM , " 
+	cQuery += CRLF +  " 	SW3.R_E_C_N_O_ as SW3REC, " 
+	cQuery += CRLF +  " 	SW5.R_E_C_N_O_ as SW5REC, " 
+	cQuery += CRLF +  " 	W3_FILIAL || W3_PO_NUM || W3_CC || W3_SI_NUM || W3_COD_I || LPAD(TRIM(CAST(W3_REG AS VARCHAR(4))),4,' ') ||  LPAD(TRIM(CAST(W3_SEQ AS VARCHAR(2))),2,' ') AS CHVW3, " 
+	cQuery += CRLF +  "	    NVL(W5_FILIAL || W5_PO_NUM || W5_COD_I || LPAD(TRIM(CAST(W5_SEQ AS VARCHAR(2))),2,' ') || W5_SI_NUM||LPAD(TRIM(CAST(W5_REG AS VARCHAR(4))),4,' ')|| W5_CC||W5_FABR ||W5_FABLOJ, ' ') AS CHVW5 " 
+	cQuery += CRLF +  " FROM "
+	cQuery += CRLF +  "    " + RetSqlName("SW3") + " SW3 " 
+	cQuery += CRLF +  "    LEFT OUTER JOIN " + RetSqlName("SW5") + " SW5   " 
+	cQuery += CRLF +  "       ON  SW5.W5_FILIAL  = '" + cFilSW5 + "' " 
+	cQuery += CRLF +  " 	  AND SW5.W5_PO_NUM  = SW3.W3_PO_NUM " 
+	cQuery += CRLF +  " 	  AND SW5.W5_SI_NUM  = SW3.W3_SI_NUM " 
+	cQuery += CRLF +  " 	  AND SW5.W5_FORN	 = SW3.W3_FORN " 
+	cQuery += CRLF +  " 	  AND SW5.W5_FORLOJ  = SW3.W3_FORLOJ " 
+	cQuery += CRLF +  " 	  AND SW5.W5_COD_I   = SW3.W3_COD_I " 
+	cQuery += CRLF +  " 	  AND SW5.W5_POSICAO = SW3.W3_POSICAO " 
+	cQuery += CRLF +  " 	  AND SW5.D_E_L_E_T_ = ' ' " 
+	cQuery += CRLF +  " 	  AND SW5.W5_SALDO_Q > 0 "
+	cQuery += CRLF +  "   LEFT OUTER JOIN " + RetSqlName("EW5") + " EW5 " 
+	cQuery += CRLF +  "		  ON  EW5.EW5_FILIAL = '" + cFilEW5 + "' "  
+	cQuery += CRLF +  "		  AND EW5.EW5_PO_NUM = SW3.W3_PO_NUM "
+	cQuery += CRLF +  "		  AND EW5.EW5_SI_NUM = SW3.W3_SI_NUM "
+	cQuery += CRLF +  "		  AND EW5.EW5_FORN	 = SW3.W3_FORN "
+	cQuery += CRLF +  "		  AND EW5.EW5_FORLOJ = SW3.W3_FORLOJ "
+	cQuery += CRLF +  "		  AND EW5.EW5_COD_I  = SW3.W3_COD_I "
+	cQuery += CRLF +  "		  AND EW5.EW5_POSICA = SW3.W3_POSICAO "
+	cQuery += CRLF +  "		  AND EW5.D_E_L_E_T_ = ' '  "
+	cQuery += CRLF +  " WHERE	"
+	cQuery += CRLF +  "         SW3.W3_FILIAL  = '" + cFilSW3 + "' " 
+	cQuery += CRLF +  "     AND SW3.W3_SEQ 	   = 0 " 
+	cQuery += CRLF +  "  	AND	SW3.W3_FORN	   = '" + cFornecedor + "' " 
+	cQuery += CRLF +  "  	AND	SW3.W3_FORLOJ  = '" + cForloj     + "' " 
+	cQuery += CRLF +  "  	AND	SW3.W3_PO_NUM  = '" + cPoNum      + "' " 
+	cQuery += CRLF +  " 	AND SW3.W3_COD_I   = '" + cProduto    + "' " 
+	cQuery += CRLF +  " 	AND	SW3.D_E_L_E_T_ = ' ' " 
+	cQuery += CRLF +  " ORDER BY W3_COD_I , W3_SALDO_Q DESC , SW5.W5_SALDO_Q DESC " 
+	cQuery := ChangeQuery(cQuery)
 
-//-------------------------------------------------------------------------------
-Static Function QrySaldo(cAliasSaldo,cProduto)
-Local cQuery := ''
+	IF Select(cAlias) > 0
+		(cAlias)->(DbCloseArea())
+		fErase(cAlias+GetDbExtension())
+	EndIf
 
-cQuery += CRLF +  " Select " 
-cQuery += CRLF +  "		sum(SW3.W3_SALDO_Q) as W3_SALDO_P, "
-cQuery += CRLF +  "		sum(NVL(SW5.W5_SALDO_Q, 0 ) ) as W5_SALDO_P , "
-cQuery += CRLF +  "      sum(NVL(EW5.EW5_QTDE  , 0 ) ) as EW5_QTDE, "
-cQuery += CRLF +  "      sum(SW3.W3_SALDO_Q - NVL(EW5.EW5_QTDE  , 0 ) ) as W3_SALDO,"
-cQuery += CRLF +  "      sum(NVL(SW5.W5_SALDO_Q, 0 ) - NVL(EW5.EW5_QTDE  , 0 )) as W5_SALDO "
-cQuery += CRLF +  " FROM " + RetSqlName("SW3") + " SW3 " 
+	MPSysOpenQuery(cQuery, cAlias)
 
-cQuery += CRLF +  " 	LEFT OUTER JOIN " + RetSqlName("SW5") + " SW5   " 
-cQuery += CRLF +  " 		ON	SW5.W5_FILIAL  = '" + FwXFilial('SW5') + "' " 
-cQuery += CRLF +  " 		AND	SW5.W5_PO_NUM  = SW3.W3_PO_NUM " 
-cQuery += CRLF +  " 		AND	SW5.W5_SI_NUM  = SW3.W3_SI_NUM " 
-cQuery += CRLF +  " 		AND	SW5.W5_FORN	   = SW3.W3_FORN " 
-cQuery += CRLF +  " 		AND	SW5.W5_FORLOJ  = SW3.W3_FORLOJ " 
-cQuery += CRLF +  " 		AND	SW5.W5_COD_I   = SW3.W3_COD_I " 
-cQuery += CRLF +  " 		AND	SW5.W5_POSICAO = SW3.W3_POSICAO " 
-cQuery += CRLF +  " 		AND	SW5.D_E_L_E_T_ = ' ' " 
-cQuery += CRLF +  " 		AND SW5.W5_SALDO_Q > 0 "
+	DBSelectArea(cAlias)
 
-cQuery += CRLF +  "LEFT OUTER JOIN " + RetSqlName("EW5") + " EW5 " 
-cQuery += CRLF +  "		ON	EW5.EW5_FILIAL  = '" + FwXFilial('EW5') + "' "  
-cQuery += CRLF +  "		AND	EW5.EW5_PO_NUM  = SW3.W3_PO_NUM "
-cQuery += CRLF +  "		AND	EW5.EW5_SI_NUM  = SW3.W3_SI_NUM "
-cQuery += CRLF +  "		AND	EW5.EW5_FORN	= SW3.W3_FORN "
-cQuery += CRLF +  "		AND	EW5.EW5_FORLOJ  = SW3.W3_FORLOJ "
-cQuery += CRLF +  "		AND	EW5.EW5_COD_I   = SW3.W3_COD_I "
-cQuery += CRLF +  "		AND	EW5.EW5_POSICA  = SW3.W3_POSICAO "
-cQuery += CRLF +  "		AND	EW5.D_E_L_E_T_ = ' '  "
+	(cAlias)->(DBGoTop())
+	(cAlias)->(DBEval({|| nSaldoN3 += (cAlias)->W3_SALDO_Q, nSaldoN5 += (cAlias)->W5_SALDO_Q}))
+	(cAlias)->(DBGoTop())
 
-cQuery += CRLF +  " WHERE	SW3.W3_FILIAL  = '" + FwXFilial('SW3') + "' " 
-cQuery += CRLF +  "     	AND SW3.W3_SEQ 	   = 0 " 
-cQuery += CRLF +  "  	AND	SW3.W3_FORN	   = '" + cFornecedor + "' " 
-cQuery += CRLF +  "  	AND	SW3.W3_FORLOJ  = '" + cForloj     + "' " 
-cQuery += CRLF +  "  	AND	SW3.W3_PO_NUM  = '" + cPoNum      + "' " 
-cQuery += CRLF +  " 		AND SW3.W3_COD_I   = '" + cProduto    + "' " 
-cQuery += CRLF +  " 		AND	SW3.D_E_L_E_T_ = ' ' " 
-cQuery += CRLF +  " ORDER BY W3_COD_I , W3_SALDO_Q DESC , SW5.W5_SALDO_Q DESC " 
-
-//MemoWrite("C:\TEMP\"+FunName()+"1.SQL",cQuery)
-//cQuery := ChangeQuery(cQuery)
-IF Select(cAliasSaldo) > 0
-	(cAliasSaldo)->(DbCloseArea())
-	fErase(cAliasSaldo+GetDbExtension())
-EndIf
-
-dbUseArea(.F.,"TOPCONN",TcGenQry(,,cQuery ),cAliasSaldo,.T.,.T.)
-
-
-Return iif((cAliasSaldo)->(!eof()), {(cAliasSaldo)->W3_SALDO , (cAliasSaldo)->W5_SALDO}, {0,0})
-
-
-//-------------------------------------------------------------------------------
-
-
-//-------------------------------------------------------------------------------
-Static Function QrySW3(cAliasW3,cProduto)
-Local cQuery := ''
-
-cQuery += CRLF +  " SELECT " 
-cQuery += CRLF +  " 	SW3.W3_FILIAL,  " 
-cQuery += CRLF +  " 	SW3.W3_FLUXO, " 
-cQuery += CRLF +  " 	SW3.W3_PO_NUM, " 
-cQuery += CRLF +  " 	SW3.W3_COD_I, " 
-cQuery += CRLF +  " 	SW3.W3_QTDE, " 
-cQuery += CRLF +  " 	SW5.W5_REG, "
-cQuery += CRLF +  " 	SW3.W3_REG, "
-cQuery += CRLF +  " 	NVL(SW5.W5_QTDE,SW3.W3_QTDE) AS W5_QTDE,  " 
-cQuery += CRLF +  " 	SW3.W3_SALDO_Q as SALDO_W3, " 
-cQuery += CRLF +  "  NVL(SW5.W5_SALDO_Q, 0 ) AS SALDO_W5 ,"
-cQuery += CRLF +  "  NVL(EW5.EW5_QTDE  , 0 ) AS EW5_QTDE ,
-cQuery += CRLF +  "  (SW3.W3_SALDO_Q - NVL(EW5.EW5_QTDE  , 0 )) AS W3_SALDO_Q ,
-cQuery += CRLF +  "  (NVL(SW5.W5_QTDE  , 0 ) - NVL(EW5.EW5_QTDE  , 0 )) AS W5_SALDO_Q ,
-cQuery += CRLF +  "  NVL(SW5.W5_POSICAO,' ') AS W5_POSICAO, 
-cQuery += CRLF +  " 	NVL(SW5.W5_PGI_NUM,' ') as W5_PGI_NUM , " 
-cQuery += CRLF +  " 	SW3.R_E_C_N_O_ as SW3REC, " 
-cQuery += CRLF +  " 	SW5.R_E_C_N_O_ as SW5REC, " 
-cQuery += CRLF +  " 	W3_FILIAL || W3_PO_NUM || W3_CC || W3_SI_NUM || W3_COD_I || LPAD(TRIM(CAST(W3_REG AS VARCHAR(4))),4,' ') ||  LPAD(TRIM(CAST(W3_SEQ AS VARCHAR(2))),2,' ') AS CHVW3, " 
-cQuery += CRLF +  "	NVL(W5_FILIAL || W5_PO_NUM || W5_COD_I || LPAD(TRIM(CAST(W5_SEQ AS VARCHAR(2))),2,' ') || W5_SI_NUM||LPAD(TRIM(CAST(W5_REG AS VARCHAR(4))),4,' ')|| W5_CC||W5_FABR ||W5_FABLOJ, ' ') AS CHVW5 " 
-cQuery += CRLF +  " FROM " + RetSqlName("SW3") + " SW3 " 
-
-cQuery += CRLF +  " 	LEFT OUTER JOIN " + RetSqlName("SW5") + " SW5   " 
-cQuery += CRLF +  " 		ON	SW5.W5_FILIAL  = '" + FwXFilial('SW5') + "' " 
-cQuery += CRLF +  " 		AND	SW5.W5_PO_NUM  = SW3.W3_PO_NUM " 
-cQuery += CRLF +  " 		AND	SW5.W5_SI_NUM  = SW3.W3_SI_NUM " 
-cQuery += CRLF +  " 		AND	SW5.W5_FORN	   = SW3.W3_FORN " 
-cQuery += CRLF +  " 		AND	SW5.W5_FORLOJ  = SW3.W3_FORLOJ " 
-cQuery += CRLF +  " 		AND	SW5.W5_COD_I   = SW3.W3_COD_I " 
-cQuery += CRLF +  " 		AND	SW5.W5_POSICAO = SW3.W3_POSICAO " 
-cQuery += CRLF +  " 		AND	SW5.D_E_L_E_T_ = ' ' " 
-cQuery += CRLF +  " 		AND SW5.W5_SALDO_Q > 0 "
-
-cQuery += CRLF +  "LEFT OUTER JOIN " + RetSqlName("EW5") + " EW5 " 
-cQuery += CRLF +  "		ON	EW5.EW5_FILIAL  = '" + FwXFilial('EW5') + "' "  
-cQuery += CRLF +  "		AND	EW5.EW5_PO_NUM  = SW3.W3_PO_NUM "
-cQuery += CRLF +  "		AND	EW5.EW5_SI_NUM  = SW3.W3_SI_NUM "
-cQuery += CRLF +  "		AND	EW5.EW5_FORN	= SW3.W3_FORN "
-cQuery += CRLF +  "		AND	EW5.EW5_FORLOJ  = SW3.W3_FORLOJ "
-cQuery += CRLF +  "		AND	EW5.EW5_COD_I   = SW3.W3_COD_I "
-cQuery += CRLF +  "		AND	EW5.EW5_POSICA  = SW3.W3_POSICAO "
-cQuery += CRLF +  "		AND	EW5.D_E_L_E_T_ = ' '  "
-
-cQuery += CRLF +  " WHERE	SW3.W3_FILIAL  = '" + FwXFilial('SW3') + "' " 
-cQuery += CRLF +  "     	AND SW3.W3_SEQ 	   = 0 " 
-cQuery += CRLF +  "  	AND	SW3.W3_FORN	   = '" + cFornecedor + "' " 
-cQuery += CRLF +  "  	AND	SW3.W3_FORLOJ  = '" + cForloj     + "' " 
-cQuery += CRLF +  "  	AND	SW3.W3_PO_NUM  = '" + cPoNum      + "' " 
-cQuery += CRLF +  " 		AND SW3.W3_COD_I   = '" + cProduto    + "' " 
-cQuery += CRLF +  " 		AND	SW3.D_E_L_E_T_ = ' ' " 
-cQuery += CRLF +  " ORDER BY W3_COD_I , W3_SALDO_Q DESC , SW5.W5_SALDO_Q DESC " 
-
-//MemoWrite("C:\TEMP\"+FunName()+".SQL",cQuery)
-//cQuery := ChangeQuery(cQuery)
-IF Select(cAliasW3) > 0
-	(cAliasW3)->(DbCloseArea())
-	fErase(cAliasW3+GetDbExtension())
-EndIf
-
-dbUseArea(.F.,"TOPCONN",TcGenQry(,,cQuery ),cAliasW3,.T.,.T.)
-
-Return
+Return {nSaldoN3, nSaldoN5}
 
 /*/{Protheus.doc} SetArea
 Processa os dados da invoice, 
