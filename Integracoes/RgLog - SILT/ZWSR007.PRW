@@ -1,636 +1,563 @@
 #INCLUDE "TOTVS.CH"
 #INCLUDE "RESTFUL.CH"
 
-#define CRLF chr(13) + chr(10)
-
 Static _aMsgRet := {} //carregar msg de errp
 
 /*/{Protheus.doc} ZWSR007
 Interface de Pedido a Separar Envio
-@author     DAC
-@since      07/12/2021
-@version    V.03 
-@param    
-@type       class
-@return   	lRet			, caracter, JSON com tabelas.
-@client   	CAOA BARUERI
-@project 	RGLOG-Senior API-WIS_Integra√ß√£o_Webservices RGLOG vs 40 REV004_ (002)
-			   Interface de Pedido a Separar - INT_E_CAB_PEDIDO_SAIDA / INT_E_DET_PEDIDO_SAIDA
-			   http://ipservidor:porta/interfacewis/entrada/pedido
-Z  -Customizado
-WS - Modulo
-R  - resT OU W WebServer
-011- Sequencial
+@type function
+@version V.03
+@author DAC
+@since 07/12/2021
+@param _cAglutina, character, Chave de aglutinacao
+@param _cPicking, character, Numero do picking list
+@param _lDataEnv, logical, True valida a data de envio, False nao valida
+@param _cEmpresa, character, Empresa a ser processada
+@param _cFilial, character, Filial a ser processada
+@param _aMens, array, Mensagens de erro
+@return logical, True se gerado com sucesso e False com erro.
+@obs RGLOG-Senior API-WIS_Integra√ß√£o_Webservices RGLOG vs 40 REV004_ (002)
+	Interface de Pedido a Separar - INT_E_CAB_PEDIDO_SAIDA / INT_E_DET_PEDIDO_SAIDA
+	http://ipservidor:porta/interfacewis/entrada/pedido
+	Z  -Customizado
+	WS - Modulo
+	R  - resT OU W WebServer
+	011- Sequencial
 /*/
 User Function ZWSR007(_cAglutina, _cPicking, _lDataEnv, _cEmpresa, _cFilial, _aMens)
 
-Local _oSay			:= Nil
-Local _lRet			:= .T.	
-Local _lJob			:= IsBlind()
-Local _nRegVS1		
-Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
+	Local   _oSay		:= Nil
+	Local   _lRet		:= .T.	
+	Local   _lJob		:= IsBlind()
+	Local   _nRegVS1	:= 0
+	Local   _cFilFRocha := IIF(_lJob, "2010033001", AllTrim(SuperGetMV("CMP_FIL301",, "2010033001")))
 
-Default _cAglutina 	:= ""   
-Default _cPicking  	:= ""
-Default _lDataEnv	:= .F.
-Default _cEmpresa  	:= "02"
-Default _cFilial   	:= _cFilFRocha
+	Default _cAglutina 	:= ""   
+	Default _cPicking  	:= ""
+	Default _lDataEnv	:= .F.
+	Default _cEmpresa  	:= "02"
+	Default _cFilial   	:= _cFilFRocha
 
-Private oJsRet		:= Nil
-
-Begin Sequence
+	Private oJsRet		:= Nil
 
 	//se N„o For pro JOB	
 	If _lJob 
-
 		//Tratar abertura da empresa conforme enviado no parametro
 		Conout("ZWSR007 - Iniciando JOB")
 
 		If Type("cEmpAnt") <> "C" .or. cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilial
+			Conout("ZWSR007 - Abrindo empresa " + _cEmpresa + " Filial " + _cFilial)
 
-			Conout("ZWSR007 - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
-			RpcClearEnv() 
+			RpcClearEnv()
 			RPCSetType(3) 
-			RpcSetEnv(_cEmpresa,_cFilial,,,,GetEnvServer(),{ })
-
+			If !RpcSetEnv(_cEmpresa,_cFilial,,,, GetEnvServer(), {})
+				Conout("ZWSR007 - Nao foi possivel abrir a empresa " + _cEmpresa + " Filial " + _cFilial)
+				Return(.F.)
+			EndIf
 		EndIf
-
+		
 		_lRet := ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv , _oSay, _lJob)
-
 	Else
-
-		_nRegVS1 := VS1->(Recno())
-		FwMsgRun(, {|_oSay| _lRet := ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv , _oSay)}, "Envio de separaÁ„o", "Por favor aguarde...")
+		_nRegVS1    := VS1->(Recno())
+		FwMsgRun(, {|_oSay| _lRet := ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv, _oSay)}, "Envio de separaÁ„o", "Por favor aguarde...")
 		VS1->(DbGoto(_nRegVS1))
-
 	EndIf
 
 	//uma forma de retornar msg caso seja chamado por uma outra funcionalidade DAC 13/07/2022
 	If Valtype(_aMens) == "A"
-
 		_aMens := _aMsgRet
+	EndIf
 
-	Endif
-
-End Sequence
-
-If _lJob
-
-	Conout("ZWSR007 - Finalizando JOB")
-
-endif
+	If _lJob
+		Conout("ZWSR007 - Finalizando JOB")
+		RpcClearEnv()
+	EndIf
 
 Return _lRet
 
 /*/{Protheus.doc} ZWSR007PRC
-   Processar aglutinaÁ„o para envio de picking
-   @type  Static Function
-   @author A.Carlos
-   @since 07/12/2021
-   @version version
-   @param param_name, param_type, param_descr
-   @return return_var, return_type, return_description
-   @example
-   (examples)
-   @see (links_or_references)
+Processar aglutinacao para envio de picking
+@type function
+@version V.03
+@author A.Carlos
+@since 07/12/2021
+@param _cAglutina, character, Chave de aglutinacao
+@param _cPicking, character, Numero do picking list
+@param _lDataEnv, logical, True valida a data de envio, False nao valida
+@param _cEmpresa, character, Empresa a ser processada
+@param _cFilial, character, Filial a ser processada
+@param _aMens, array, Mensagens de erro
+@return logical, True se gerado com sucesso e False com erro.
 /*/
 Static Function ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv, _oSay, _lJob)
 
-Local _cAlias 		:= GetNextAlias()
-Local _cUsuario		:= SuperGetMV( "CMV_WSR009"  ,,"caoa.totvs" )  //Alltrim(Getmv("CMV_WSR009"))  
-Local _cSenha	 	:= SuperGetMV( "CMV_WSR010"  ,,"CAgka2694X" )	//Alltrim(Getmv("CMV_WSR010"))  
-Local _cFaseConf 	:= Alltrim(GetNewPar("MV_MIL0095","4")) // Fase de Conferencia e Separacao
-Local _nSituacao	:= 64
-Local _aNumOrc		:= {}	
-Local _lRet			:= .T.
-Local _cWhere		:= ""
-Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
-Local _oJson
-Local _cObs
-Local _lProcessou
-Local _nPos
+	Local   _cAlias 	:= GetNextAlias()
+	Local   _cUsuario	:= SuperGetMV("CMV_WSR009",, "caoa.totvs")  //Alltrim(Getmv("CMV_WSR009"))  
+	Local   _cSenha	 	:= SuperGetMV("CMV_WSR010",, "CAgka2694X")	//Alltrim(Getmv("CMV_WSR010"))  
+	Local   _cFaseConf 	:= Alltrim(GetNewPar("MV_MIL0095", "4"))    //Fase de Conferencia e Separacao
+	Local   _nSituacao	:= 64
+	Local   _aNumOrc	:= {}
+	Local   _lRet		:= .T.
+	Local   _cWhere		:= ""
+	Local   _cFilFRocha := AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
+	Local   _oJson      := Nil
+	Local   _cObs       := ""
+	Local   cFilVEI     := FWxFilial("VE1")
+	Local   cFilSZK     := FWxFilial("SZK")
+	Local   _lProcessou := .F.
+	Local   _nPos       := 0
 
-Private _cEmpWis		:= ""
-Private _cDepWis		:= ""
+	Private _cEmpWis	:= ""
+	Private _cDepWis	:= ""
 
-Default _cAglutina	:= ""
-Default _cPicking	:= ""
-Default _lDataEnv	:= .F.  //indicar se valida data de envio 
+	Default _cAglutina	:= ""
+	Default _cPicking	:= ""
+	Default _lDataEnv	:= .F.  //indicar se valida data de envio 
 
-Begin Sequence
+	SZK->(DBSetOrder(1))
 
-	If _lJob
+	Begin Sequence
 
-		Conout("ZWSR007 - Iniciando processamento envio "+DtoC(Date())+" as "+Time())
+		If _lJob
+			Conout("ZWSR007 - Iniciando processamento envio "+DtoC(Date())+" as "+Time())
+		EndIf
 
-	EndIf
-	/*
-	If Empty(_cPicking) .and.  Empty(_cAglutina)
-		Aadd(_aMsgRet, {302,"N„o informado Picking e ou Onda para envio separaÁ„o "}) 
-		_lRet := .F.
-		Break
-	EndIf
-	*/
-	//Caso tenha sido informado o numero do picking 
-	//foi implementado para posterior reenvio do picking caso seja Necess·rio
-	//da forma em que esta o select exige ainda aglutina√ß√£o caso queira reenviar o picking mas √© possivel alterar para N„o estar atrelado a aglutina√ß√£o  
-	If !Empty(_cPicking)
-		_cWhere :=  " VS1.VS1_XPICKI = '"+_cPicking+"' "
-	Else
-		_cWhere :=  " VS1.VS1_XPICKI <> '"+Space(01)+"' "
-	EndIf
-	If !Empty(_cAglutina)
-		_cWhere +=  " AND VS1.VS1_XAGLU = '"+_cAglutina+"' " 
-	Else
-		_cWhere +=  " AND VS1.VS1_XAGLU <> '"+Space(01)+"' "
-	EndIf
-	//If ! _lDataEnv
-	//	_cWhere +=  " AND VS1.VS1_XDTEPI = '"+Space(01)+"' "
-	//EndIf
+		//Caso tenha sido informado o numero do picking 
+		//foi implementado para posterior reenvio do picking caso seja Necess·rio
+		//da forma em que esta o select exige ainda aglutina√ß√£o caso queira reenviar o picking mas √© possivel alterar para N„o estar atrelado a aglutina√ß√£o  
+		If !Empty(_cPicking)
+			_cWhere :=  " VS1.VS1_XPICKI = '" + _cPicking + "' "
+		Else
+			_cWhere :=  " VS1.VS1_XPICKI <> '" + Space(01) + "' "
+		EndIf
 
-	_cWhere := "%"+_cWhere+"%"
-	BeginSql Alias _cAlias
+		If !Empty(_cAglutina)
+			_cWhere +=  " AND VS1.VS1_XAGLU = '" + _cAglutina + "' " 
+		Else
+			_cWhere +=  " AND VS1.VS1_XAGLU <> '" + Space(01) + "' "
+		EndIf
 
-		SELECT	VS1.R_E_C_N_O_ NREGVS1,
+		_cWhere := "%"+_cWhere+"%"
+
+		BeginSql Alias _cAlias
+			SELECT	
+				VS1.R_E_C_N_O_ NREGVS1,
 				VS1.VS1_NUMORC,
 				VS1.VS1_XPICKI,
 				SA1.R_E_C_N_O_ NREGSA1
-		FROM %table:VS1% VS1
-			JOIN %table:SA1% SA1 
-				ON  SA1.A1_FILIAL = %XFilial:SA1%
-				AND SA1.A1_COD = VS1.VS1_CLIFAT
-				AND SA1.A1_LOJA = VS1.VS1_LOJA
-				AND SA1.%notDel%		  
-		WHERE	VS1.%notDel%
-			AND VS1.VS1_FILIAL = %XFilial:VS1%
-			AND VS1.VS1_STATUS = %Exp:_cFaseConf%
-			AND VS1.VS1_TIPORC = '1'
-			AND %Exp:_cWhere%
-			AND VS1.%notDel%		  
+			FROM 
+				%table:VS1% VS1
+				JOIN %table:SA1% SA1 
+					ON  SA1.A1_FILIAL = %XFilial:SA1%
+					AND SA1.A1_COD = VS1.VS1_CLIFAT
+					AND SA1.A1_LOJA = VS1.VS1_LOJA
+					AND SA1.%notDel%		  
+			WHERE	
+					VS1.%notDel%
+				AND VS1.VS1_FILIAL = %XFilial:VS1%
+				AND VS1.VS1_STATUS = %Exp:_cFaseConf%
+				AND VS1.VS1_TIPORC = '1'
+				AND %Exp:_cWhere%
+			ORDER BY 
+				VS1.VS1_XPICKI, 
+				VS1.VS1_NUMORC
+		EndSql      
 
-		ORDER BY VS1.VS1_XPICKI, VS1.VS1_NUMORC
-	EndSql      
-		//	AND VS1.VS1_XAGLU   = %Exp:_cAglutina%
-		//VS1.VS1_XTPPED, VS1.VS1_XTPTRA, VS1.VS1_CLIFAT, VS1.VS1_LOJA, VS1.VS1_FORPAG, VS1_XDATOS, VS1_XHOROS
-		//GROUP BY A1.A1_CGC, VS1.VS1_FORPAG, VS1.VS1_XTPPED, VS1.VS1_XTPTRA, VS3.VS3_CODITE, VS3.VS3_QTDITE--, B2.B2_QATU -- TIPOS_MODAIS.TIPO_MODAL,
-		//ORDER BY VS1.VS1_XTPPED, VS1.VS1_XTPTRA
-		/*
+		_lProcessou := .F.  //indica que passou pelo processamento e N„o ser√° tratado nas msg de erros acima
+		_aMsgRet 	:= {}
 
-		*/
-	_lProcessou := .F.  //indica que passou pelo processamento e N„o ser√° tratado nas msg de erros acima
-	_aMsgRet 	:= {}
-
-	If (_cAlias)->(Eof())
-
-		Aadd(_aMsgRet, {200,"N„o localizados registros para envio SeparaÁ„o "}) 
-		_lRet	:= .F.
-		Break
-
-	EndIf
-	//	ORDEM : TIPO FRETE+TIPO TRANSPORTE+CLIENTE+LOJA+forpag+DATA ORC+HORA ORC+COD PRODUTO
-	//::SetContentType('application/json')
-	//_oJson := JsonObject():new()
-	//_oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto
-	
-	While (_cAlias)->(!Eof())
-		VS1->(DbGoto((_cAlias)->NREGVS1))  
-		SA1->(DbGoto((_cAlias)->NREGSA1))
-		VE1->(DbSeek(XFilial("VE1")+VS1->VS1_CODMAR))
-		If Empty(VS1->VS1_XPICKI) .or. (_cAlias)->NREGVS1 == 0
-			(_cAlias)->(DbSkip())
-		  	Loop
-		EndIf	  	
-		If ! _lDataEnv .and. !Empty(VS1->VS1_XDTEPI)  
-			Aadd(_aMsgRet, {301,"OrÁamento "+VS1->VS1_NUMORC+" com envio j· informado ref, Picking "+_cPicking+" para envio SeparaÁ„o "}) 
-			_lRet	:= .F.
-			Break
-		EndIf	
-		_cPicking := VS1->VS1_XPICKI	
-		If !_lJob
-			_oSay:SetText("Processando para envio Picking " + _cPicking  )
-		EndIf	
-		SZK->(DbSetOrder(1))
-		SZK->(DbGotop())
-		If !SZK->(DbSeek(XFilial("SZK")+_cPicking))
-			Aadd(_aMsgRet, {301,"Problemas no envio RG LOG N„o localizados registros CabeÁalho Picking "+_cPicking+" para envio SeparaÁ„o "}) 
+		If (_cAlias)->(Eof())
+			Aadd(_aMsgRet, {200,"N„o localizados registros para envio SeparaÁ„o "}) 
 			_lRet	:= .F.
 			Break
 		EndIf
-		//DAC Alterado o calculo para o retorno do carregamento , verificar com ZÈ 26/09/2022 ---DAC
-		//DAC verificar na revitalizaÁ„o se ira mudar a formula de calculo pois somente chamando em startjob ocasiona erro
-		//Antes de enviar recalcula os impostos DAC 21/07/2022, estava na gravaÁ„o das obs do VS1 alterado para o inicio
-		//quando n„o for chamada pelo JOB, forÁo uma chamada
-		If _lJob
-			If !VS1->(U_ORCCALFIS(VS1->VS1_NUMORC /*_cNumOrc*/,/*_lAtuaPreco*/))
-				//Gravo informaÁ„o no registro
-				Aadd(_aMsgRet, {303,"Problemas no envio RG LOG recalculo valores com registros relacionados aos itens para envio SeparaÁ„o Picking "+_cPicking}) 
+		
+		While (_cAlias)->(!Eof())
+			
+			VS1->(DBGoto((_cAlias)->NREGVS1))  
+			
+			SA1->(DBGoto((_cAlias)->NREGSA1))
+			
+			VE1->(MsSeek(cFilVE1 + VS1->VS1_CODMAR))
+			
+			If Empty(VS1->VS1_XPICKI) .or. (_cAlias)->NREGVS1 == 0
+				(_cAlias)->(DbSkip())
+				Loop
+			EndIf	  	
+			
+			If ! _lDataEnv .and. !Empty(VS1->VS1_XDTEPI)  
+				Aadd(_aMsgRet, {301,"OrÁamento "+VS1->VS1_NUMORC+" com envio ja informado ref, Picking "+_cPicking+" para envio Separacao "}) 
 				_lRet	:= .F.
 				Break
-			Endif	
-		//Caso n„o seja processamento em job chamo para liberar o processo de encio	
-		Else
-			StartJob("U_XFUNIPOSTO",GetEnvServer(),.F.,VS1->VS1_NUMORC, cEmpAnt, cFilAnt, /*_nReprocessado*/, /*_oSay*/)
-		Endif
-
-		_cEmpWis := ""
-		_cDepWis := ""
-        //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
-   		If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
-            If AllTrim(VS1->VS1_XMARCA) =="CHE"
-                _cEmpWis := "1002"
-			    _cDepWis := "PREP"
-            ElseIf AllTrim(VS1->VS1_XMARCA) =="SBR"
-                _cEmpWis := "1006"
-			    _cDepWis := "RGLOG"
-            ElseIf AllTrim(VS1->VS1_XMARCA) =="HYU"
-                _cEmpWis := "1006"
-			    _cDepWis := "RGLOG"            
-        	ElseIf AllTrim(VS1->VS1_XMARCA) =="CHA"
-                _cEmpWis := "1008"
-			    _cDepWis := "RGLOG"
-            EndIf
-		EndIf
-	
-    	FreeObj(_oJson)
-   		_oJson 				:= JsonObject():new()
-		_oJson['usuario']	:= _cUsuario
-		_oJson['senha']		:= _cSenha
-   		_oJson['pedido'] 	:= JSonObject():New()
-		_oJson['pedido'] ['nu_pedido']				:= _cPicking
-		_oJson['pedido'] ['cd_cliente']				:= SA1->A1_CGC // Alteracao solicitada pela RG 14/02/25
-		_oJson['pedido'] ['cd_empresa']				:= _cEmpWis
-		_oJson['pedido'] ['cd_situacao']			:= _nSituacao
-		_oJson['pedido'] ['dt_addrow']				:= ""  	//DtoC(Date())+" "+SubsTr(time(),1,8)
-		_oJson['pedido'] ['id_processado']			:= "N"
-		_oJson['pedido'] ['cd_error']				:= ""
-		_oJson['pedido'] ['dt_processado']			:= ""		//DtoC(Date())+" "+SubsTr(time(),1,8)
-		_oJson['pedido'] ['tp_pedido']				:= zBuscaTp(AllTrim(VS1->VS1_XTPPED)) //"C" 		//AllTrim(VS1->VS1_XTPPED) precisar de uma tabela de /para Cirilo ira passar os c√≥digos DAC 21/12/2021
-		_oJson['pedido'] ['cd_rota']				:= "2"
-		_oJson['pedido'] ['ds_arquivo']				:= ""
-		_oJson['pedido'] ['referencia']				:= ""
-		_oJson['pedido'] ['cd_assunto']				:= ""
-		_oJson['pedido'] ['ds_assunto']				:= ""
-		_oJson['pedido'] ['cd_posto']				:= ""
-		_oJson['pedido'] ['descricao']				:= ""
-		_oJson['pedido'] ['nr_kit']					:= ""
-		_oJson['pedido'] ['cd_linha_montagem']		:= ""
-		_oJson['pedido'] ['nu_interface']			:= ""
-		_oJson['pedido'] ['cd_porta']				:= "1"      	//Verificar valor default sera definido Sidney
-		_oJson['pedido'] ['nu_pedido_origem']		:= _cPicking
-		_oJson['pedido'] ['cd_produto']				:= ""
-		_oJson['pedido'] ['cd_carga']				:= "1"
-		_oJson['pedido'] ['dt_faturamento']			:= ""
-		_oJson['pedido'] ['tp_frete']				:= ""
-		_oJson['pedido'] ['id_cliente_retira']		:= ""
-		_oJson['pedido'] ['cd_onda']				:= ""	
-		_oJson['pedido'] ['cd_transportador']		:= ""
-		_oJson['pedido'] ['ds_transportadora']		:= ""
-		_oJson['pedido'] ['cd_registro']			:= ""
-		_oJson['pedido'] ['ds_cliente']				:= AllTrim(SA1->A1_NOME)
-		_oJson['pedido'] ['nu_seq_entrega']			:= 0
-		_oJson['pedido'] ['qt_itens']				:= ""
-		_oJson['pedido'] ['id_cross_docking']		:= ""
-		_oJson['pedido'] ['cd_deposito']			:= _cDepWis
-		_oJson['pedido'] ['cd_roteiro']				:= ""
-		_oJson['pedido'] ['nu_agenda']				:= ""
-		_oJson['pedido'] ['ds_placa']				:= SA1->A1_EST	//"" alterado conforme solicita√ß√£o Sidnei RG LOG tem que ser UF do cliente  DAC 16/02/2022
-		_oJson['pedido'] ['cd_freteiro']			:= ""
-		_oJson['pedido'] ['nm_municipio']			:= ""
-		_oJson['pedido'] ['dt_liberacao_pedido']	:= ""
-		_oJson['pedido'] ['cd_cgc_cliente']			:= SA1->A1_CGC // Alteracao solicitada pela RG 14/02/25
-		_oJson['pedido'] ['nm_representante']		:= ""
-		_oJson['pedido'] ['cd_representante']		:= ""
-		_oJson['pedido'] ['ds_bairro']				:= AllTrim(SA1->A1_BAIRRO)
-		_oJson['pedido'] ['ds_cidade']				:= AllTrim(SA1->A1_MUN)
-		_oJson['pedido'] ['ds_endereco']			:= AllTrim(SA1->A1_END)
-		_oJson['pedido'] ['ds_estado']				:= AllTrim(SA1->A1_EST) // GAP331 - Solicitada inclusao pela RGLog
-		_oJson['pedido'] ['cd_cep']					:= AllTrim(SA1->A1_CEP)	// GAP331 - Solicitada inclusao pela RGLog
-		_oJson['pedido'] ['nm_solicitante']			:= ""
-		_oJson['pedido'] ['nm_destinatario']		:= ""
-		_oJson['pedido'] ['nu_picking']				:= _cPicking
-		_oJson['pedido'] ['nu_pedido_referencia']	:= ""
-		_oJson['pedido'] ['ds_meio_transp']			:= ""
-   		_oJson['pedido'] ['item']					:= ZWSR007ITE( _oJson, _cPicking, @_lRet, @_aMsgRet)
-
-		If !_lRet
-
-			_lRet := .F.
-			Break
-
-		EndIf
-
-		_aNumOrc := {}
-		//Guardo OrÁamentos para poder agrupar os produtos nos itens
-		//desta forma passo os OrÁamentos que ja foram enviados em ZWSR007ITE enviara somente VS3 nesta fun√ß√£o conforme numero do picking
-		_cObs := "Pick "+AllTrim(_cPicking)+" ref.orc.fases " 
-
-		While (_cAlias)->(!Eof()) .And. (_cAlias)->VS1_XPICKI == _cPicking 
-
-			_nPos := Ascan(_aNumOrc,{|x| x[1] == (_cAlias)->VS1_NUMORC})
-
-			If  _nPos == 0 .and. (_cAlias)->NREGVS1 > 0
-
-				Aadd(_aNumOrc,{(_cAlias)->VS1_NUMORC,(_cAlias)->NREGVS1})
-				//_cObs += AllTrim( (_cAlias)->VS1_NUMORC )+" "  //N„o sera Necess·rio mandar ser√° tratado no SC5 conforme alinhado com Z√© DAC  22/02/2022 
+			EndIf	
 			
+			_cPicking := VS1->VS1_XPICKI	
+			If !_lJob
+				_oSay:SetText("Processando para envio Picking " + _cPicking  )
+			EndIf	
+						
+			If !SZK->(MsSeek(cFilSZK + _cPicking))
+				Aadd(_aMsgRet, {301,"Problemas no envio RG LOG Nao localizados registros CabeÁalho Picking "+_cPicking+" para envio Separacao "}) 
+				_lRet	:= .F.
+				Break
+			EndIf
+			
+			//DAC Alterado o calculo para o retorno do carregamento , verificar com ZÈ 26/09/2022 ---DAC
+			//DAC verificar na revitalizaÁ„o se ira mudar a formula de calculo pois somente chamando em startjob ocasiona erro
+			//Antes de enviar recalcula os impostos DAC 21/07/2022, estava na gravaÁ„o das obs do VS1 alterado para o inicio
+			//quando n„o for chamada pelo JOB, forÁo uma chamada
+			If _lJob
+				If !VS1->(U_ORCCALFIS(VS1->VS1_NUMORC /*_cNumOrc*/,/*_lAtuaPreco*/))
+					//Gravo informaÁ„o no registro
+					Aadd(_aMsgRet, {303,"Problemas no envio RG LOG recalculo valores com registros relacionados aos itens para envio Separacao Picking "+_cPicking}) 
+					_lRet	:= .F.
+					Break
+				Endif	
+				//Caso n„o seja processamento em job chamo para liberar o processo de encio	
+			Else
+				StartJob("U_XFUNIPOSTO", GetEnvServer(), .F., VS1->VS1_NUMORC, cEmpAnt, cFilAnt, /*_nReprocessado*/, /*_oSay*/)
+			Endif
+
+			_cEmpWis := ""
+			_cDepWis := ""
+			If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
+				If AllTrim(VS1->VS1_XMARCA) =="CHE"
+					_cEmpWis := "1002"
+					_cDepWis := "PREP"
+				ElseIf AllTrim(VS1->VS1_XMARCA) =="SBR"
+					_cEmpWis := "1006"
+					_cDepWis := "RGLOG"
+				ElseIf AllTrim(VS1->VS1_XMARCA) =="HYU"
+					_cEmpWis := "1006"
+					_cDepWis := "RGLOG"            
+				ElseIf AllTrim(VS1->VS1_XMARCA) =="CHA"
+					_cEmpWis := "1008"
+					_cDepWis := "RGLOG"
+				EndIf
+			EndIf
+		
+			FreeObj(_oJson)
+			_oJson := JsonObject():new()
+				_oJson['usuario'] := _cUsuario
+				_oJson['senha'  ] := _cSenha
+				_oJson['pedido' ] := JSonObject():New()
+				_oJson['pedido' ] ['nu_pedido']				:= _cPicking
+				_oJson['pedido' ] ['cd_cliente']			:= SA1->A1_CGC
+				_oJson['pedido' ] ['cd_empresa']			:= _cEmpWis
+				_oJson['pedido' ] ['cd_situacao']			:= _nSituacao
+				_oJson['pedido' ] ['dt_addrow']				:= ""
+				_oJson['pedido' ] ['id_processado']			:= "N"
+				_oJson['pedido' ] ['cd_error']				:= ""
+				_oJson['pedido' ] ['dt_processado']			:= ""
+				_oJson['pedido' ] ['tp_pedido']				:= zBuscaTp(AllTrim(VS1->VS1_XTPPED))
+				_oJson['pedido' ] ['cd_rota']				:= "2"
+				_oJson['pedido' ] ['ds_arquivo']			:= ""
+				_oJson['pedido' ] ['referencia']			:= ""
+				_oJson['pedido' ] ['cd_assunto']			:= ""
+				_oJson['pedido' ] ['ds_assunto']			:= ""
+				_oJson['pedido' ] ['cd_posto']				:= ""
+				_oJson['pedido' ] ['descricao']				:= ""
+				_oJson['pedido' ] ['nr_kit']				:= ""
+				_oJson['pedido' ] ['cd_linha_montagem']		:= ""
+				_oJson['pedido' ] ['nu_interface']			:= ""
+				_oJson['pedido' ] ['cd_porta']				:= "1"
+				_oJson['pedido' ] ['nu_pedido_origem']		:= _cPicking
+				_oJson['pedido' ] ['cd_produto']			:= ""
+				_oJson['pedido' ] ['cd_carga']				:= "1"
+				_oJson['pedido' ] ['dt_faturamento']		:= ""
+				_oJson['pedido' ] ['tp_frete']				:= ""
+				_oJson['pedido' ] ['id_cliente_retira']		:= ""
+				_oJson['pedido' ] ['cd_onda']				:= ""	
+				_oJson['pedido' ] ['cd_transportador']		:= ""
+				_oJson['pedido' ] ['ds_transportadora']		:= ""
+				_oJson['pedido' ] ['cd_registro']			:= ""
+				_oJson['pedido' ] ['ds_cliente']			:= AllTrim(SA1->A1_NOME)
+				_oJson['pedido' ] ['nu_seq_entrega']		:= 0
+				_oJson['pedido' ] ['qt_itens']				:= ""
+				_oJson['pedido' ] ['id_cross_docking']		:= ""
+				_oJson['pedido' ] ['cd_deposito']			:= _cDepWis
+				_oJson['pedido' ] ['cd_roteiro']			:= ""
+				_oJson['pedido' ] ['nu_agenda']				:= ""
+				_oJson['pedido' ] ['ds_placa']				:= SA1->A1_EST
+				_oJson['pedido' ] ['cd_freteiro']			:= ""
+				_oJson['pedido' ] ['nm_municipio']			:= ""
+				_oJson['pedido' ] ['dt_liberacao_pedido']	:= ""
+				_oJson['pedido' ] ['cd_cgc_cliente']		:= SA1->A1_CGC
+				_oJson['pedido' ] ['nm_representante']		:= ""
+				_oJson['pedido' ] ['cd_representante']		:= ""
+				_oJson['pedido' ] ['ds_bairro']				:= AllTrim(SA1->A1_BAIRRO)
+				_oJson['pedido' ] ['ds_cidade']				:= AllTrim(SA1->A1_MUN)
+				_oJson['pedido' ] ['ds_endereco']			:= AllTrim(SA1->A1_END)
+				_oJson['pedido' ] ['ds_estado']				:= AllTrim(SA1->A1_EST)
+				_oJson['pedido' ] ['cd_cep']				:= AllTrim(SA1->A1_CEP)
+				_oJson['pedido' ] ['nm_solicitante']		:= ""
+				_oJson['pedido' ] ['nm_destinatario']		:= ""
+				_oJson['pedido' ] ['nu_picking']			:= _cPicking
+				_oJson['pedido' ] ['nu_pedido_referencia']	:= ""
+				_oJson['pedido' ] ['ds_meio_transp']		:= ""
+				_oJson['pedido' ] ['item']					:= ZWSR007ITE( _oJson, _cPicking, @_lRet, @_aMsgRet)
+
+			If !_lRet
+				_lRet := .F.
+				Break
 			EndIf
 
-			//-- Guardo recnos para grava√ß√£o do VS1_PICKI em todos os registros da VS1
-			//-- em caso de sucesso na integra√ß√£o do pedido - Fagner - 07/01/2021
-			//Aadd( aRecVS1, (_cAlias)->NREGVS1)  //Retirado N„o √© Necess·rio _aNumorc ja possui numero de registro DAC 03/02/2022
-			(_cAlias)->(DbSkip())
+			_aNumOrc := {}
+			
+			//Guardo OrÁamentos para poder agrupar os produtos nos itens
+			//desta forma passo os OrÁamentos que ja foram enviados em ZWSR007ITE enviara somente VS3 nesta fun√ß√£o conforme numero do picking
+			_cObs := "Pick " + AllTrim(_cPicking) + " ref.orc.fases " 
 
-		EndDo
+			While (_cAlias)->(!Eof()) .And. (_cAlias)->VS1_XPICKI == _cPicking 
 
-		_lProcessou := .T.  //indica que passou pelo processamento e N„o ser√° tratado nas msg de erros acima
-		_lRet := ZWSRENVPOS( _oJson, _oSay, _lJob)
-		ZWSR007AOP(_aNumOrc, _cPicking, _lRet, _cObs, _oJson )
-		//Caso ja tenha entrado sem informa√ß√£o do picking dever√° zerar o numero do picking para criar um sequencial
-		/*
-		If zPostRg(_oJson)
-			VS1->(ConfirmSx8())
+				_nPos := Ascan(_aNumOrc,{|x| x[1] == (_cAlias)->VS1_NUMORC})
+
+				If  _nPos == 0 .and. (_cAlias)->NREGVS1 > 0
+					Aadd(_aNumOrc,{(_cAlias)->VS1_NUMORC,(_cAlias)->NREGVS1})
+				EndIf
+
+				(_cAlias)->(DbSkip())
+			End
+
+			_lProcessou := .T.  //indica que passou pelo processamento e Nao sera tratado nas msg de erros acima
+			_lRet       := ZWSRENVPOS( _oJson, _oSay, _lJob)
+			ZWSR007AOP(_aNumOrc, _cPicking, _lRet, _cObs, _oJson )
+		End
+
+	End Sequence
+
+	If !_lProcessou .and. Len(_aMsgRet) > 0 
+
+		_cObs := "PROBLEMAS NO ENVIO RG LOG [ZWSR007], NAO ENVIADO PICKING " + _cPicking + " em " + DtoC(Date()) + SubsTr(Time(), 1, 5) +CRLF
+
+		If _aMsgRet[1,1] == 200  //Caso Nao tenha localizado registro
+			_cObs += " - " + _aMsgRet[1, 2] + CRLF
+			Conout(_cObs)
 		Else
-			RollBackSX8()	
-		Endif
-		*/
+			For _nPos := 1 To Len(_aMsgRet)
+				_cObs += " - " + _aMsgRet[_nPos, 2] + CRLF
+			Next _nPos
 
-	EndDo
+			(_cAlias)->(DbGotop())
 
-End Sequence
+			While (_cAlias)->(!Eof())
+				VS1->(DbGoto((_cAlias)->NREGVS1))  
+				//Gravo informacao no registro
+				VS1->(RecLock("VS1", .F. ))
+				VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGLU)
+				VS1->VS1_XBO	:= "E"  //Problemas na integracao
+				VS1->(MsUnlock())
+				(_cAlias)->(DbSkip())
+			EndDo
 
-If !_lProcessou .and. Len(_aMsgRet) > 0 
+			Conout(_cObs)
+		EndIf
+	Endif	
 
-	_cObs := "PROBLEMAS NO ENVIO RG LOG [ZWSR007], N√O ENVIADO PICKING "+ _cPicking + " em " + DtoC(Date())+ SubsTr(Time(),1,5) +CRLF
+	If Select((_cAlias)) <> 0
+		(_cAlias)->(DbCloseArea())
+		Ferase(_cAlias+GetDBExtension())
+	Endif 
 
-	If _aMsgRet[1,1] == 200  //Caso N„o tenha localizado registro
-
-		_cObs += " - "+_aMsgRet[1,2] + CRLF
-		Conout(_cObs)
-
-	Else
-
-		For _nPos := 1 To Len(_aMsgRet)
-
-			_cObs += " - "+_aMsgRet[_nPos,2]+ CRLF
-
-		Next _nPos
-
-		(_cAlias)->(DbGotop())
-
-		While (_cAlias)->(!Eof())
-
-			VS1->(DbGoto((_cAlias)->NREGVS1))  
-			//Gravo informa√ß√£o no registro
-			VS1->(RecLock("VS1", .F. ))
-			VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGLU)
-			VS1->VS1_XBO	:= "E"  //Problemas na integra√ß√£o
-			VS1->(MsUnlock())
-			(_cAlias)->(DbSkip())
-
-		EndDo
-
-		Conout(_cObs)
-
+	If _lJob
+		Conout("ZWSR007 - Finalizando processamento envio " + DtoC(Date()) + " as " + Time() + " com " + If(_lRet, "Sucesso", "Inconsistencia"))
 	EndIf
-
-Endif	
-
-If Select((_cAlias)) <> 0
-
-	(_cAlias)->(DbCloseArea())
-	Ferase(_cAlias+GetDBExtension())
-
-Endif 
-
-If _lJob
-
-	Conout("ZWSR007 - Finalizando processamento envio "+DtoC(Date())+" as "+Time()+" com "+If(_lRet,"Sucesso","Inconsist√™ncia"))
-
-EndIf
-
 Return _lRet
 
 /*/{Protheus.doc} ZWSR007ITE
-   Carregar o itens do envio
-   @type  Static Function
-   @author A.Carlos
-   @since 07/12/2021
-   @version version
-   @param param_name, param_type, param_descr
-   @return return_var, return_type, return_description
-   @example
-   (examples)
-   @see (links_or_references)
+Carregar o itens do envio
+@type function
+@version 1.00
+@author A.Carlos
+@since 07/12/2021
+@param _oJson, object, Json para adicionar os itens
+@param _cPicking, character, Numero do picking list
+@param _lRet, logical, Se continua ou nao
+@param _aMsgRet, array, Lista de mensagens
+@return array, Itens a compor o json
 /*/
 Static Function ZWSR007ITE( _oJson, _cPicking, _lRet, _aMsgRet)
 
-Local _aItens 		:= {}
-Local _cAliasPesq	:= GetNextAlias()   
-Local _nSituacao	:= 64
-Local _nPos
-Local _nSeq
+	Local _aItens 		:= {}
+	Local _cAliasPesq	:= GetNextAlias()   
+	Local _nSituacao	:= 64
+	Local _nPos         := 0
+	Local _nSeq         := 0
 
-Begin Sequence
+	Begin Sequence
 
-	//Fa√ßo um Select para agrupar por quantidade
-	//Ajustado GROUP BY N„o pode ser de item e sequencia
-	BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio 
-
-		SELECT	VS3.VS3_CODITE, 
+		//Fa√ßo um Select para agrupar por quantidade
+		//Ajustado GROUP BY N„o pode ser de item e sequencia
+		BeginSql Alias _cAliasPesq //Define o nome do alias tempor√°rio 
+			SELECT
+				VS3.VS3_CODITE, 
 				SUM(VS3.VS3_QTDITE) AS VS3_QTDITE,
 				SUM(VS3.VS3_VALTOT) AS VS3_VALTOT
-		FROM	%Table:VS3% VS3 
-		WHERE	VS3.VS3_FILIAL 	=  	%xFilial:VS3% 
-			AND VS3.VS3_XPICKI 	=	%Exp:_cPicking%
-			AND VS3.VS3_QTDITE 	>  0
-            AND VS3.%notDel%
-		GROUP BY VS3.VS3_CODITE
-		ORDER BY VS3.VS3_CODITE
+			FROM
+				%Table:VS3% VS3 
+			WHERE
+					VS3.VS3_FILIAL 	= %xFilial:VS3% 
+				AND VS3.VS3_XPICKI 	= %Exp:_cPicking%
+				AND VS3.VS3_QTDITE 	>  0
+				AND VS3.%notDel%
+			GROUP BY 
+				VS3.VS3_CODITE
+			ORDER BY 
+				VS3.VS3_CODITE
+		EndSql
 
-	EndSql
-
-	//VERIFICA SE LOCALIZOU ITENS
-	If (_cAliasPesq)->(Eof()) 
-
-    	//adiciono retorno em branco
-		Aadd(_aItens,JsonObject():new())
-		Aadd(_aMsgRet, {301,"Problemas envio RG LOG, N„o localizados registros relacionados aos itens para envio SeparaÁ„o "}) 
-		_lRet := .F.
-		Break	
-
-	Endif
-
-	While (_cAliasPesq)->(!Eof())
-
-		//Controlar 
-		If (_cAliasPesq)->VS3_VALTOT <= 0
-
-			Aadd(_aMsgRet, {302,"Problemas envio RG LOG, Valores referente ao total zerados, N„o ser√° enviado Picking ! "}) 
+		//VERIFICA SE LOCALIZOU ITENS
+		If (_cAliasPesq)->(Eof()) 
+			//adiciono retorno em branco
+			Aadd(_aItens,JsonObject():new())
+			Aadd(_aMsgRet, {301,"Problemas envio RG LOG, N„o localizados registros relacionados aos itens para envio SeparaÁ„o "}) 
 			_lRet := .F.
 			Break	
-
 		Endif
 
-    	Aadd(_aItens,JsonObject():new())
-    	_nPos := Len(_aItens)
-    	_nSeq := _nPos //Val((_cAliasPesq)->VS3_SEQUEN) //Len(_aItens)
+		While (_cAliasPesq)->(!Eof())
 
-    	_aItens[_nPos] ['nu_pedido'] 			:= _cPicking
-    	_aItens[_nPos] ['cd_cliente'] 			:= SA1->A1_CGC // GAP331 - Alteracao solicitada pela RG 14/02/25
-    	_aItens[_nPos] ['cd_empresa'] 			:= _cEmpWis //"1"
-		_aItens[_nPos] ['cd_produto'] 			:= AllTrim((_cAliasPesq)->VS3_CODITE)
-		_aItens[_nPos] ['cd_faixa'] 			:= ""
-		_aItens[_nPos] ['nu_seq_pedido'] 		:= _nSeq
-		_aItens[_nPos] ['qt_separar'] 			:= (_cAliasPesq)->VS3_QTDITE
-		_aItens[_nPos] ['ps_separar'] 			:= "" //AllTrim((_cAliasPesq)->VS3_CODITE)
-		_aItens[_nPos] ['qt_volumenes_separar']	:= "" //(_cAliasPesq)->VS3_QTDITE
-		_aItens[_nPos] ['qt_pallets_separar'] 	:= ""
-		_aItens[_nPos] ['vl_separar'] 			:= ""
-		_aItens[_nPos] ['cd_situacao'] 			:= _nSituacao
-		_aItens[_nPos] ['cd_carga'] 			:= 1
-		_aItens[_nPos] ['qt_pedido'] 			:= ""
-		_aItens[_nPos] ['ps_pedido'] 			:= ""
-		_aItens[_nPos] ['nu_pedido_origem'] 	:= _cPicking
-		_aItens[_nPos] ['nu_seq_corp'] 			:= _nSeq
-		_aItens[_nPos] ['cd_posto'] 			:= ""
-		_aItens[_nPos] ['nr_kit'] 				:= ""
-		_aItens[_nPos] ['cd_destino'] 			:= ""
-		_aItens[_nPos] ['nu_lote'] 				:= ""
-		_aItens[_nPos] ['nu_serie_produto'] 	:= ""
-		_aItens[_nPos] ['dt_addrow'] 			:= ""
-		_aItens[_nPos] ['nu_interface'] 		:= ""
-		_aItens[_nPos] ['dt_processado'] 		:= ""
-		_aItens[_nPos] ['id_busca_lote'] 		:= ""
-		_aItens[_nPos] ['cd_registro'] 			:= ""
-		_aItens[_nPos] ['id_processado'] 		:= "N"
-		_aItens[_nPos] ['nu_doc_erp'] 			:= ""
-		_aItens[_nPos] ['cd_deposito'] 			:= _cDepWis//If(VS1->VS1_XMARCA == "CHE","PREP", "RGLOG") //conforme solicita√ß√£o JC DAC 13/04/2022
-		_aItens[_nPos] ['cd_roteiro'] 			:= ""
-		_aItens[_nPos] ['nu_seq_entrega'] 		:= ""
-		_aItens[_nPos] ['nu_agenda'] 			:= ""
-		_aItens[_nPos] ['qt_cross_docking'] 	:= ""
-		_aItens[_nPos] ['qt_unidade_embalagem']	:= ""
-		_aItens[_nPos] ['nu_picking'] 			:= _cPicking
+			//Controlar 
+			If (_cAliasPesq)->VS3_VALTOT <= 0
+				Aadd(_aMsgRet, {302,"Problemas envio RG LOG, Valores referente ao total zerados, N„o ser√° enviado Picking ! "}) 
+				_lRet := .F.
+				Break	
+			Endif
 
-		(_cAliasPesq)->(DbSkip())
+			aAdd(_aItens, JsonObject():new())
+			
+			_nPos := Len(_aItens)
+			_nSeq := _nPos
 
-	EndDo     
+			_aItens[_nPos] ['nu_pedido'] 			:= _cPicking
+			_aItens[_nPos] ['cd_cliente'] 			:= SA1->A1_CGC
+			_aItens[_nPos] ['cd_empresa'] 			:= _cEmpWis
+			_aItens[_nPos] ['cd_produto'] 			:= AllTrim((_cAliasPesq)->VS3_CODITE)
+			_aItens[_nPos] ['cd_faixa'] 			:= ""
+			_aItens[_nPos] ['nu_seq_pedido'] 		:= _nSeq
+			_aItens[_nPos] ['qt_separar'] 			:= (_cAliasPesq)->VS3_QTDITE
+			_aItens[_nPos] ['ps_separar'] 			:= ""
+			_aItens[_nPos] ['qt_volumenes_separar']	:= ""
+			_aItens[_nPos] ['qt_pallets_separar'] 	:= ""
+			_aItens[_nPos] ['vl_separar'] 			:= ""
+			_aItens[_nPos] ['cd_situacao'] 			:= _nSituacao
+			_aItens[_nPos] ['cd_carga'] 			:= 1
+			_aItens[_nPos] ['qt_pedido'] 			:= ""
+			_aItens[_nPos] ['ps_pedido'] 			:= ""
+			_aItens[_nPos] ['nu_pedido_origem'] 	:= _cPicking
+			_aItens[_nPos] ['nu_seq_corp'] 			:= _nSeq
+			_aItens[_nPos] ['cd_posto'] 			:= ""
+			_aItens[_nPos] ['nr_kit'] 				:= ""
+			_aItens[_nPos] ['cd_destino'] 			:= ""
+			_aItens[_nPos] ['nu_lote'] 				:= ""
+			_aItens[_nPos] ['nu_serie_produto'] 	:= ""
+			_aItens[_nPos] ['dt_addrow'] 			:= ""
+			_aItens[_nPos] ['nu_interface'] 		:= ""
+			_aItens[_nPos] ['dt_processado'] 		:= ""
+			_aItens[_nPos] ['id_busca_lote'] 		:= ""
+			_aItens[_nPos] ['cd_registro'] 			:= ""
+			_aItens[_nPos] ['id_processado'] 		:= "N"
+			_aItens[_nPos] ['nu_doc_erp'] 			:= ""
+			_aItens[_nPos] ['cd_deposito'] 			:= _cDepWis
+			_aItens[_nPos] ['cd_roteiro'] 			:= ""
+			_aItens[_nPos] ['nu_seq_entrega'] 		:= ""
+			_aItens[_nPos] ['nu_agenda'] 			:= ""
+			_aItens[_nPos] ['qt_cross_docking'] 	:= ""
+			_aItens[_nPos] ['qt_unidade_embalagem']	:= ""
+			_aItens[_nPos] ['nu_picking'] 			:= _cPicking
 
-End Sequence
+			(_cAliasPesq)->(DbSkip())
+		End     
+	End Sequence
 
-If Select((_cAliasPesq)) <> 0
-
-	(_cAliasPesq)->(DbCloseArea())
-	Ferase(_cAliasPesq+GetDBExtension())
-
-Endif 
+	If Select((_cAliasPesq)) <> 0
+		(_cAliasPesq)->(DbCloseArea())
+		Ferase(_cAliasPesq+GetDBExtension())
+	Endif 
 
 Return _aItens
 
 /*/{Protheus.doc} ZWSR007AOP
-   Atualizar os OrÁamentos com os numero do picking
-   @type  Static Function
-   @author A.Carlos
-   @since 07/12/2021
-   @version version
-   @param param_name, param_type, param_descr
-   @return return_var, return_type, return_description
-   @example
-   (examples)
-   @see (links_or_references)
+Atualizar os OrÁamentos com os numero do picking
+@type function
+@version 1.00
+@author A.Carlos
+@since 07/12/2021
+@param _aNumOrc, array, Lista de orcamentos
+@param _cPicking, character, Numero do picking list
+@param _lProcessado, logical, Se processou
+@param _cObsMenNF, character, Observacao da NF
+@param _oJson, object, Objeto do Json principal
+@return logical, True se continua ou false para pausar
 /*/
 Static Function ZWSR007AOP(_aNumOrc, _cPicking, _lProcessado, _cObsMenNF, _oJson)
 
-Local _lRet	:= .T.
-Local _cObs	:= "[ZWSR007AOP] ENVIO SEPARA«√O PICKING "+ _cPicking +" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5)+ CRLF		
-Local _nPos
+	Local   _lRet	     := .T.
+	Local   _cObs	     := "[ZWSR007AOP] ENVIO SEPARACAO PICKING " + _cPicking + " EM " + DtoC(Date()) + " " + SubsTr(Time(), 1, 5) + CRLF		
+	Local   _nPos        := 0
+	Local   _cFilVS3     := FWxFilial("VS3")
 
-Default _lProcessado 	:= .F. 
-Default _cObsMenNF		:= ""
+	Default _lProcessado := .F. 
+	Default _cObsMenNF	 := ""
 
-Begin Sequence
+	VS3->(dbSetOrder(1))
 
-	//guardo primeiro a observa√ß√£o
-	//pega informa√ß√µes do retorno para gravar na obs
+	//guardo primeiro a observacao
+	//pega informacoes do retorno para gravar na obs
 	For _nPos := 1 To Len(_aMsgRet)
-
 		_cObs += _aMsgRet[_nPos,2] + CRLF
-
 	Next
 
 	If !Empty(_cObsMenNF)
-
 		_cObs 	+= _cObsMenNF
-
 	EndIf	
 
 	//Gravar no SZK o Json
 	ZWSR007GRJ(_cPicking, _oJson, _lProcessado, @_cObs)
-	//Gravo usuario e obs
 
+	//Gravo usuario e obs
 	For _nPos := 1 To Len(_aNumOrc) 
 
-		VS1->(DbGoto( _aNumOrc[_nPos,2] )) // //N.OrÁamento [1], N.do Registro na VS1 [2]
-
+		VS1->(DBGoto(_aNumOrc[_nPos, 2]))
 		If VS1->(RecLock("VS1",.F.))
-
 			If _lProcessado
-
-				//VS1->VS1_XPICKI := _cPicking  JA ESTA GRAVADO ANTERIORMENTE
 				VS1->VS1_XDTEPI	:= Date() 
 				VS1->VS1_XHSPIC := Time()
 				VS1->VS1_XUSUPI := RetCodUsr()
 				VS1->VS1_XBO	:= "I"  //foi integrado
-				VS1->VS1_OBSAGL	:=  Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL) 
-				//Gravar Picking e Aglutina√ß√£o no VS3 na VS3 - Itens
-				VS3->(dbSetOrder(1))
-				VS3->(dbSeek(xFilial("VS3")+VS1->VS1_NUMORC))  //_aNumOrc[_nPos,1]))
+				VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL) 
 
-       	    	Do While (!("VS3")->( Eof() ) .and. VS3->VS3_FILIAL ==  VS1->VS1_FILIAL .AND. VS3->VS3_NUMORC = VS1->VS1_NUMORC )//_aNumOrc[_nPos,1])
+				//Gravar Picking e Aglutinacao no VS3 na VS3 - Itens
+				VS3->(MsSeek(_cFilVS3 + VS1->VS1_NUMORC))
 
-                	VS3->(RecLock("VS3",.F.))
-			    	//VS3->VS3_XPICKI	:=	VS1->VS1_XPICKI JA ESTA GRAVADO ANTERIORMENTE
+				Do While VS3->(!Eof());
+					.AND. VS3->VS3_FILIAL == _cFilVS3;
+					.AND. VS3->VS3_NUMORC = VS1->VS1_NUMORC
+					
+					VS3->(RecLock("VS3",.F.))
 					VS3->VS3_XAGLU	:=	VS1->VS1_XAGLU  
 					VS3->VS3_XDTAGL	:=	VS1->VS1_XDTAGL
 					VS3->VS3_XHSAGL	:=	VS1->VS1_XHSAGL
 					VS3->VS3_XUSUGL	:=	VS1->VS1_XUSUGL
-		        	VS3->(MsUnlock())
-                	VS3->(dbSkip())
+					VS3->(MsUnlock())
 
-            	EndDo
-
-				//N√O GRAVAR INFORMA√á√ïES SERA ENVIADO NO RECEBIMENTO E NO MOMENTO DO SC5 DAC 22/02/2022
-				//VS1->VS1_MENNOT := AllTrim(VS1->VS1_NUMORC) //Upper(AllTrim(_cObsMenNF))
-				//EndIf
-
+					VS3->(dbSkip())
+				End
 			Else
-
-				//DAC Reverter o OrÁamento e o picking Avalidar com  JC se libera esta funcionalidade neste ponto
-				//U_XRETSTVS1(VS1->VS1_NUMORC, .F. /*_lTela*/)  //reverter OrÁamento caso N„o conseguiu enviar	
-				//N„o ira voltar para o status inicial ser√° implementado nova sigla de pendente no picking para aproveitar o ja processado, alinhado com Z√© e Rosangela DAC 06/06/2022
-				//VS1->VS1_XBO	:= "E"  //se for voltar a fase a 0 colocar xbo como erro
-				_cObs := "N√O FOI POSSIVEL INTEGRAR PICKING COM RGLOG"+ CRLF  +_cObs
-				VS1->VS1_OBSAGL	:=  Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL) 
+				_cObs := "NAO FOI POSSIVEL INTEGRAR PICKING COM RGLOG" + CRLF  +_cObs
+				
+				VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL) 
 				VS1->VS1_XDTEPI := CtoD(Space(08))
 				VS1->VS1_XHSPIC := Time()
 				VS1->VS1_XUSUPI := RetCodUsr()
-				VS1->VS1_XBO	:= "E"  //Problemas na integra√ß√£o
-
-			Endif
+				VS1->VS1_XBO	:= "E"  //Problemas na integracao
+			EndIf
 
 			VS1->(MsUnlock())
-			//Fazer o recalculo dos valores antes de enviar para a SeparaÁ„o conforme solicita√ß√£o JC TOTVS
-			//AJUSTADO PARA REFAZER O VALOR NO MOMENTO DE ATUALIZAR O REGISTRO DAC 06/06/2022
-
 		Else
-
 			ConOut("ZWSR007AOP - ERRO AO BLOQUEAR VS1 ")
-
 		EndIf	
-
 	Next	
-
-End Sequence
 
 Return _lRet
 
@@ -646,97 +573,77 @@ Return _lRet
    (examples)
    @see (links_or_references)
 /*/
+
+
+
 Static Function ZWSRENVPOS( _oJson, _oSay, _lJob) //zPostRg(_oJson)  
 
-local cUrl 		   	:= Alltrim(Getmv("CMV_WSR001"))  //"wmshomolog.rglog.com.br/"
-Local cPathUrl    	:= Alltrim(Getmv("CMV_WSR002"))  //pedido_saida
-Local aHeader     	:= {"Content-Type: application/json; charset=utf-8"}  //"Content-Type: application/json"
-Local cRes        	:= Nil
-Local cHeaderGet  	:= ""  
-Local _lRet			:= .T.
-Local nCont			:= 0
-Local cApi 			:= SubStr( cUrl, At("/", cUrl) )
-Local _nTempo		:= 3	//reduzido o tempo pois podera tentar enviar novamente ap√≥s o final do processamento ZPECF08
-Local _cJson 	   	
+	local cUrl 		   	:= Alltrim(Getmv("CMV_WSR001"))  //"wmshomolog.rglog.com.br/"
+	Local cPathUrl    	:= Alltrim(Getmv("CMV_WSR002"))  //pedido_saida
+	Local aHeader     	:= {"Content-Type: application/json; charset=utf-8"}  //"Content-Type: application/json"
+	Local cRes        	:= Nil
+	Local cHeaderGet  	:= ""  
+	Local _lRet			:= .T.
+	Local nCont			:= 0
+	Local cApi 			:= SubStr( cUrl, At("/", cUrl) )
+	Local _nTempo		:= 3	//reduzido o tempo pois podera tentar enviar novamente ap√≥s o final do processamento ZPECF08
+	Local _cJson 	   	
 
-oJsRet	:= JsonObject():New()
+	oJsRet := JsonObject():New()
+	cUrl  := cUrl + cPathUrl //"wmshomolog.rglog.com.br/pedido_saida"
 
-cUrl := cUrl+cPathUrl //"wmshomolog.rglog.com.br/pedido_saida"
+	Begin Sequence
 
-Begin Sequence
+		_cJson 	:= _oJson:toJSON()
+		_cJson 	:= EncodeUTF8( _cJson )
 
-	//oJsonEnv["usuario"] := Alltrim(Getmv("CMV_WSR009")) // Usu√°rio
-	//oJsonEnv["senha"]   := Alltrim(Getmv("CMV_WSR010")) // Senha encodada no Postman com o tipo Basic
-	//oJsonEnv["pedido"]  := _oJson
-	_cJson 	:= _oJson:toJSON()
-	_cJson 	:= EncodeUTF8( _cJson )
+		While Valtype(cRes) = "U"
 
-	While Valtype(cRes) = "U"
+			nCont++
 
-		nCont++
+			If !_lJob
+				_oSay:SetText("Conectando a API " + cApi + " - RGLog... " + "Tentativa " + cValToChar(nCont) + " de " + cValToChar(10)  )
+			EndIf
 
-		If !_lJob
+			cRes := HttpPost( cUrl, "", _cJson, 60, aheader, @cHeaderGet)
 
-			_oSay:SetText("Conectando a API " + cApi + " - RGLog... " + "Tentativa " + cValToChar(nCont) + " de " + cValToChar(10)  )
+			If Valtype(cRes) = "U"
+				Sleep(3000)
+			EndIf
 
+			If nCont == _nTempo  //10
+				Exit
+			EndIf 
+		End
+
+		if Valtype(cRes) = "U"
+			_lRet := .F.
+			Aadd(_aMsgRet,{999,"N„o existe retorno do Host, excedido o numero de tentativas de conex„o"})
+			Break
 		EndIf
 
-		cRes 	:= HttpPost( cUrl, "", _cJson, 60, aheader, @cHeaderGet)
+		oJsRet:FromJSON(cRes)
 
-		If Valtype(cRes) = "U"
+		if oJsRet:hasProperty("status") = .F.
+			_lRet := .F.
+			Aadd(_aMsgRet,{999,"N„o retornou Status de Processamento:" + cRes})
+			Break
+		Endif
 
-			Sleep(3000)
-
+		if  oJsRet["status"] = 200 .Or. oJsRet["status"] = 201 //Altera√ß√£o solicitada por Sidney via e-mail em 05/01/2021 -- Fagner  
+			Aadd(_aMsgRet,{oJsRet["status"],"Processado com Sucesso "+cRes})
+			Break
 		EndIf
 
-		If nCont == _nTempo  //10
+		if  oJsRet["status"] >= 400 .AND. oJsRet["status"] <= 500 
+			_lRet := .F.
+			Aadd(_aMsgRet,{oJsRet["status"],"Erro interno do servidor RgLog "+cRes})
+			Break
+		EndIf
 
-			Exit
+	End Sequence
 
-		EndIf 
-
-	EndDo
-
-	if Valtype(cRes) = "U"
-
-		_lRet := .F.
-		//Return {.f., "Sen retorno do Host"}
-		Aadd(_aMsgRet,{999,"N„o existe retorno do Host, excedido o numero de tentativas de conex„o"})
-		Break
-
-	EndIf
-
-	oJsRet:FromJSON(cRes)
-
-	if oJsRet:hasProperty("status") = .F.
-
-		_lRet := .F.
-		//Return { .F., "N„o retornou Status de Processamento:" + cRes}
-		Aadd(_aMsgRet,{999,"N„o retornou Status de Processamento:" + cRes})
-		Break
-
-	Endif
-
-	if  oJsRet["status"] = 200 .Or. oJsRet["status"] = 201 //Altera√ß√£o solicitada por Sidney via e-mail em 05/01/2021 -- Fagner  
-
-		Aadd(_aMsgRet,{oJsRet["status"],"Processado com Sucesso "+cRes})
-		//Return { .T., "Ok, processado" + cRes}
-		Break
-
-	EndIf
-
-	if  oJsRet["status"] >= 400 .AND. oJsRet["status"] <= 500 
-
-		_lRet := .F.
-		Aadd(_aMsgRet,{oJsRet["status"],"Erro interno do servidor RgLog "+cRes})
-		//Return { .F., "Erro interno do servidor RgLog" + cRes}
-		Break
-
-	EndIf
-
-End Sequence
-
-SetRestFault(_aMsgRet[1,1],_aMsgRet[1,2])
+	SetRestFault(_aMsgRet[1,1],_aMsgRet[1,2])
 
 Return _lRet
 
