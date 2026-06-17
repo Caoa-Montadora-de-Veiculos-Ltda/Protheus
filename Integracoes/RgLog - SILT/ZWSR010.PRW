@@ -502,27 +502,24 @@ Begin Sequence
 
 		_nItem++
 
-		//-- Grava tabela de conferencia RGLOG
-		If !( ZD1->( DbSeek( FWxFilial("ZD1") + cNota + cSerie + cCodFor + cLojaFor + cCodProd ) ) )
-
-			RecLock("ZD1", .T.)
-			ZD1->ZD1_FILIAL := FWxFilial("ZD1")
-			ZD1->ZD1_XCASE  := Alltrim((_cAlias)->D1_XCASE)
-			ZD1->ZD1_DOC	:= Alltrim(cNota)
-			ZD1->ZD1_SERIE 	:= Alltrim(cSerie)
-			ZD1->ZD1_FORNEC	:= cCodFor
-			ZD1->ZD1_LOJA	:= cLojaFor
-			ZD1->ZD1_COD	:= Alltrim((_cAlias)->D1_COD)
-			ZD1->ZD1_SLDIT	:= (_cAlias)->D1_QUANT
-			ZD1->ZD1_QUANT	:= (_cAlias)->D1_QUANT
-			ZD1->ZD1_LOCAL	:= (_cAlias)->D1_LOCAL
-			ZD1->( MsUnLock() )
-
-		EndIf
-
-		(_cAlias)->(DbSkip())
-
-	EndDo
+			//-- Grava tabela de conferencia RGLOG
+			If !( ZD1->( DbSeek( FWxFilial("ZD1") + cNota + cSerie + cCodFor + cLojaFor + cCodProd + cValToChar(_nItem)) ) )
+				RecLock("ZD1", .T.)
+				ZD1->ZD1_FILIAL := FWxFilial("ZD1")
+				ZD1->ZD1_XCASE  := Alltrim((_cAlias)->D1_XCASE)
+				ZD1->ZD1_DOC	:= Alltrim(cNota)
+				ZD1->ZD1_SERIE 	:= Alltrim(cSerie)
+				ZD1->ZD1_ITEM   := cValToChar(_nItem)
+				ZD1->ZD1_FORNEC	:= cCodFor
+				ZD1->ZD1_LOJA	:= cLojaFor
+				ZD1->ZD1_COD	:= Alltrim((_cAlias)->D1_COD)
+				ZD1->ZD1_SLDIT	:= (_cAlias)->D1_QUANT
+				ZD1->ZD1_QUANT	:= (_cAlias)->D1_QUANT
+				ZD1->ZD1_LOCAL	:= (_cAlias)->D1_LOCAL
+				ZD1->( MsUnLock() )
+			EndIf
+			(_cAlias)->(DbSkip())
+		EndDo
 
 End Sequence
 
