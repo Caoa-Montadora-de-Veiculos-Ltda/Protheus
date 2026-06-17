@@ -19,15 +19,7 @@ Method New() Class InvoiceAntecipada
 Return Self
 
 Method Quantidade() Class InvoiceAntecipada
-	
-	Local nX          as Numeric
-	Local nQuantidade as Numeric
-
-	For nX := 1 To Len(Self:aItens)
-		nQuantidade++
-	Next
-
-Return nQuantidade
+Return Len(Self:aItens)
 
 Class ItensInvoiceAntecipada
 	Data cItem          as String
@@ -70,11 +62,11 @@ Method Consome(cProduto,nQuantidade, cItem, cFornecedor, cForloj, cPoNum, cInvoi
 	Local nX        := 0   as Numeric
 	Local lRet      := .F. as Logical
 	Local nQtdBaixa := 0   as Numeric
-	Local lAchou    := .F. as Numeric
+	Local lAchou    := .F. as Logical
 
 	For nX := 1 To Len(Self:aSaldoW3W5)
 
-		If Self:aSaldoW3W5[nX]:cProduto <> cProduto
+		If AllTrim(Self:aSaldoW3W5[nX]:cProduto) <> AllTrim(cProduto)
 			Loop
 		EndIf
 
@@ -122,7 +114,7 @@ Return lRet
 
 Class SaldoW3W5
 
-	Data cProduto   as Numeric
+	Data cProduto   as String
 	Data nRecW3W5   as Numeric
 	Data nSaldoOri  as Numeric
 	Data nSaldoAtu  as Numeric
@@ -144,7 +136,7 @@ Method New() Class SaldoW3W5
 Return Self
 
 Class Consumo
-	Data cProduto   as Numeric
+	Data cProduto   as String
 	Data nRecW3W5   as Numeric
 	Data nQuant     as Numeric
 	Data nReg       as Numeric
@@ -379,7 +371,7 @@ User Function ZEICF021(cINTCSV,cPoNum,nLayout) //
 	Endif
 
 	lErro := !lRetorno 
-	
+
 	lRet  := Val1Dados() // Unificando os Layout da Montadora com Barueri
 
 	SetArea()
@@ -408,7 +400,9 @@ User Function ZEICF021(cINTCSV,cPoNum,nLayout) //
 		EndIf
 	EndIf
 
-	oTempTable:Delete()
+	if oTempTable <> nil
+		oTempTable:Delete()
+	endif
 
 Return(lRetorno)
 
@@ -469,7 +463,7 @@ Static Function Val1Dados()
 				Loop
 			EndIf
 
-			nLoc := aScan(aSaldos, {|x| x:nRecW3W5 == IIf(cTipo == "7", (cAliasW3)->W5_REG, (cAliasW3)->W3_REG)})
+			nLoc := aScan(oInvAnt:aSaldoW3W5, {|x| x:nRecW3W5 == IIf(cTipo == "7", (cAliasW3)->SW5REC, (cAliasW3)->SW3REC)})
 			If nLoc == 0
 				oSaldo := SaldoW3W5():New()
 					oSaldo:nRecW3W5  := IIf(cTipo == "7", (cAliasW3)->SW5REC    , (cAliasW3)->SW3REC    )
