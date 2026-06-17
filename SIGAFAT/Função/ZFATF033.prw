@@ -35,13 +35,13 @@ Local aLinha    := {}
 Local cData     := "" //StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
 Local lSucesso  := .T.
 Local _cGrpMot	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
-Local aLote     := {}
 Local nPos      := 0
 
 Private cArq    := ""
 Private cCodEmpFP   := AllTrim(SuperGetMV("CMV_FAT025",,"22557"))	As Character // Definir o código da montadora no sistema Floor Plan
 Private cLote   := ""
 Private cErro   := ""     // Variável para armazenar mensagens de erro
+Private aLote     := {}
 
 Begin Sequence
 
@@ -184,7 +184,7 @@ Begin Sequence
             EndDo
 
             // Atualiza a Posição de Limites, caso a Nota enviada tenha sido recusada
-            lSucesso := AtuRetorno( aHeader , aDetalhes )
+            lSucesso := AtuRetorno( aHeader , aDetalhes , nPos)
 
             If lSucesso
 
@@ -249,7 +249,7 @@ Return
     (examples)
     @see (links_or_references)
 /*/
-Static Function AtuRetorno(aHeader, aDetalhes)
+Static Function AtuRetorno(aHeader, aDetalhes, nPos)
 
 Local lRet          := .T.
 //Local n             := 1
@@ -258,7 +258,8 @@ Local cStatus       := ""
 Local nValor        := 0
 Local cChaveNF      := ""
 Local cMotivo       := ""
-Local dDtlote       := Date()
+Local nPosicao      := nPos
+Local dDtlote       := aLote[nPosicao][2][2]
 
 //For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBEREMOS 1 NF POR ARQUIVO DE RETORNO
 
@@ -319,6 +320,11 @@ Local dDtlote       := Date()
 
             ZB1->(MsUnlock())
 
+        Else // Caso não encontre o registro da NF na ZB1, significa o arquivo de retorno não corresponde a uma NF enviada. Nesse caso, registrar essa falha para análise.
+
+            lRet := .F.
+            cErro := "Registro da NF não encontrado para a Chave: " + cChaveNF + " no Lote: " + cLote + " e Data do Lote: " + dDtlote
+
         EndIf
 
     Endif
@@ -326,22 +332,58 @@ Local dDtlote       := Date()
     // Grava Log da integração
     DbSelectArea("ZB2")
 
-    If RecLock( "ZB2" , .T. )
+    If lRet
 
-        ZB2->ZB2_FILIAL := FWxFilial("ZB2")
-        ZB2->ZB2_MONTAD := cCodEmpFP
-        ZB2->ZB2_TIPO   := "2"
-        ZB2->ZB2_ARQUIV := cArq
-        ZB2->ZB2_LOTE   := cLote
-        ZB2->ZB2_FONTE  := "ZFATF033"
-        ZB2->ZB2_DATA   := Date()
-        ZB2->ZB2_HORA   := Time()
-        ZB2->ZB2_STATUS := cStatus
-        ZB2->ZB2_OBS    := cMotivo
+        If cStatus == '2' // '1'=Aprovado,'2'=Reprovado
 
-        ZB2->(MsUnlock())
+            cStatus := "Reprovado"
 
-    EndIf
+        Else
+
+            cStatus := "Aprovado"
+            
+        EndIf
+
+        If RecLock( "ZB2" , .T. )
+
+            ZB2->ZB2_FILIAL := FWxFilial("ZB2")
+            ZB2->ZB2_MONTAD := cCodEmpFP
+            ZB2->ZB2_TIPO   := "2"
+            ZB2->ZB2_ARQUIV := cArq
+            ZB2->ZB2_LOTE   := cLote
+            ZB2->ZB2_FONTE  := "ZFATF033"
+            ZB2->ZB2_DATA   := Date()
+            ZB2->ZB2_HORA   := Time()
+            ZB2->ZB2_STATUS := cStatus
+            ZB2->ZB2_OBS    := cMotivo
+
+            ZB2->(MsUnlock())
+
+        EndIf
+    
+    Else
+        
+        // Caso haja falha na atualização do status da NF, registrar o erro no log de integração para análise
+        cStatus := "Erro"
+
+        If RecLock( "ZB2" , .T. )
+
+            ZB2->ZB2_FILIAL := FWxFilial("ZB2")
+            ZB2->ZB2_MONTAD := cCodEmpFP
+            ZB2->ZB2_TIPO   := "2"
+            ZB2->ZB2_ARQUIV := cArq
+            ZB2->ZB2_LOTE   := cLote
+            ZB2->ZB2_FONTE  := "ZFATF033"
+            ZB2->ZB2_DATA   := Date()
+            ZB2->ZB2_HORA   := Time()
+            ZB2->ZB2_STATUS := cStatus
+            ZB2->ZB2_OBS    := cErro
+
+            ZB2->(MsUnlock())
+
+        EndIf
+    
+    Endif
 
 //Next
 
@@ -363,7 +405,7 @@ Static Function BuscaLote()
 
 Local cAliasZB1	    := GetNextAlias()
 Local dDataAtual    := Date()
-Local aLote         := {}
+Local aBuscaLote    := {}
 Local aLinha        := {}
 
 BeginSql Alias cAliasZB1 
@@ -386,13 +428,13 @@ While (cAliasZB1)->(!EOF())
     aAdd( aLinha , { "DATA"     , (cAliasZB1)->DTLOTE  } )
     aAdd( aLinha , { "ARQUIVO"  , AllTrim( (cAliasZB1)->ARQUIVO ) } )
 
-    aAdd( aLote , aLinha )
+    aAdd( aBuscaLote , aLinha )
 
     (cAliasZB1)->(dbSkip())
 
 EndDo
 
-Return aLote
+Return aBuscaLote
 
 /*/{Protheus.doc} NotificaFalha
     (long_description)
