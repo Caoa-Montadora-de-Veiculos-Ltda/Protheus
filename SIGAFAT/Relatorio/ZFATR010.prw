@@ -82,7 +82,6 @@ Static Function zRel0010(cArquivo)
 	Local oFWMsExcel
 	Local oExcel
     Local nXY           := 0
-	//Local nPos          := 0 
 
     /*
 	If !ApOleClient( "MSExcel" )
