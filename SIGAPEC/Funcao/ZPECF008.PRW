@@ -839,59 +839,23 @@ Begin Sequence
 					_lBloqCredito := .T.
 					_cClienteBC += "'" + VS1->VS1_CLIFAT + "',"
 				EndIf	
-			VS1->(MsUnlock()) // Retirar SoftLock do VS1
-			(_cAliasTRB)->(DbSkip())
-			_oSay:SetText(StrZero(_nRegProcess,7)+" Registros - Reg. Lidos " + StrZero(_nProcessado,7)+ " Reg. Gerados "+StrZero(_nGerado,7)  )
-			ProcessMessage() 
+				
+				VS1->(MsUnlock()) // Retirar SoftLock do VS1
+				(_cAliasTRB)->(DbSkip())
+				_oSay:SetText(StrZero(_nRegProcess,7)+" Registros - Reg. Lidos " + StrZero(_nProcessado,7)+ " Reg. Gerados "+StrZero(_nGerado,7)  )
+				ProcessMessage() 
 
 				//Verificar o tipo de orcamento na Vx5, para saber se aglutina ou nao 
 				_cTP := AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do or???amento (Venda/Transferencia/Remessa)
-
-			//Verifica se e para aglutina, caso nao seja para aglutina ele sai fora
-            If (_cAliasTRB)->(!Eof())  .And. (_cTipoPed 	= (_cAliasTRB)->VS1_XTPPED  .And. 	_cTipoModal	= (_cAliasTRB)->VS1_XTPTRA ;
-									   .And.  _cCliFat  	= (_cAliasTRB)->VS1_CLIFAT  .And. 	_cLoja 		= (_cAliasTRB)->VS1_LOJA ;
-									   .And.  _cFormaPgto   = (_cAliasTRB)->VS1_FORPAG) .and.   _cTP       =  (_cAliasTRB)->VS1_XTPPED  //sE ACHOU NA Z07
-               Exit
-			Endif
-
-    	EndDo
-		//Garantir que ira retirar o lock
-		VS1->(MsUnlock()) // Retirar SoftLock do VS1
-		If _lSepara
-			//Gera o numero do picking para envio RG LOG
-			_cPicking := U_XGERPIK2( _aVS1 )  //Enviar separacao para aglutinacao ZPECFUNA cria um numero de picking antes do envio para separacao
-			//Caso nao gere Picking retornar para status 0
-			If Empty(_cPicking)	
-				For _nPos := 1 To Len(_aVS1)
-					VS1->(DbGoto(_aVS1[_nPos]))
-					U_XRETSTVS1(VS1->VS1_NUMORC, /*_lTela*/)
-				Next
-				_lSepara	:= .F.
-				_nGerado  	--
-			//Envia o picking pata a RG LOG
-			Else
-				StartJob("U_ZWSR007",GetEnvServer(),.F.,_cAglutina, _cPicking, /*_lDataEnv*/, cEmpAnt, cFilAnt, /*_aMens*/)
-			EndIf
-		EndIf
-	EndDo
-	//Verifica se existe picking pendente ao qual nao foi enviado
-	_dFinal 	:= Date() 
-	_cHsFinal	:= Substr(Time(),1,5)
-	//GAP098 caso nao gerou processo nao verificar picking
-	If _nGerado > 0
-		Sleep(10000) //aguardar um momento para inicializar reprocesso assim nao causa sobreposicao	
-		//Funcao para reprocessar envio RGLOG
-		StartJob("U_XFUNPRRGlog",GetEnvServer(),.F.,_cAglutina, cEmpAnt, cFilAnt, /*_nReprocessado*/, /*_oSay*/)
-	Endif
-End Sequence
-//GAP098 caso nao gerou processo nao verificar picking
-_nEnviado 		:= 0 	/*Enviados*/ 
-_nEnviadoErr 	:= 0 	/*Problemas de Envio*/ 
+			
+				//GAP098 caso nao gerou processo nao verificar picking
+				_nEnviado 		:= 0 	/*Enviados*/ 
+				_nEnviadoErr 	:= 0 	/*Problemas de Envio*/ 
 				//Verifica se e para aglutina, caso nao seja para aglutina ele sai fora
 				If (_cAliasTRB)->(!Eof())  .And. (_cTipoPed 	= (_cAliasTRB)->VS1_XTPPED  .And. 	_cTipoModal	= (_cAliasTRB)->VS1_XTPTRA ;
 										.And.  _cCliFat  	= (_cAliasTRB)->VS1_CLIFAT  .And. 	_cLoja 		= (_cAliasTRB)->VS1_LOJA ;
 										.And.  _cFormaPgto   = (_cAliasTRB)->VS1_FORPAG) .and.   _cTP       =  (_cAliasTRB)->VS1_XTPPED  //sE ACHOU NA Z07
-				Exit
+					Exit
 				Endif
 			EndDo
 
