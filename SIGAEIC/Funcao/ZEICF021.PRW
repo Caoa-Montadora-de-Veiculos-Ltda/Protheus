@@ -426,7 +426,6 @@ Static Function Val1Dados()
 	Local cPGI_NUM    := ""
 	Local nY 		  := 1
 	Local aTotal      := {0,0}
-	Local aSaldos     := {}
 	Local nTotLin     := Len(oInvAnt:aItens)
 
 	ProcRegua(nTotLin)
