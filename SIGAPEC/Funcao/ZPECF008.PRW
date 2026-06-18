@@ -839,7 +839,7 @@ Begin Sequence
 					_lBloqCredito := .T.
 					_cClienteBC += "'" + VS1->VS1_CLIFAT + "',"
 				EndIf	
-				
+
 				VS1->(MsUnlock()) // Retirar SoftLock do VS1
 				(_cAliasTRB)->(DbSkip())
 				_oSay:SetText(StrZero(_nRegProcess,7)+" Registros - Reg. Lidos " + StrZero(_nProcessado,7)+ " Reg. Gerados "+StrZero(_nGerado,7)  )
@@ -3426,8 +3426,6 @@ Begin Sequence
 	_cOndaRel := SubsTr(_cOndaRel,1,Len(_cOndaRel)-1)
 	//passar parametros para a 
 	aAdd( aRetP , _cOndaRel)  	//Onda
-	aAdd( aRetP	, Date()) 		//Data Inicial
-	aAdd( aRetP	, Date()) 		//Data Final
 	aAdd( aRetP	, Date()) 		//Data Inicial
 	aAdd( aRetP	, Date()) 		//Data Final
 	aAdd( aRetP , Space(TamSx3("VS1_XMARCA")[1]))			//Marca
