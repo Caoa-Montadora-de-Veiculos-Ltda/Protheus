@@ -82,90 +82,37 @@ Private _cRot       := "ZFATF028"
         AAdd(aCampos,{"TR_EMISSAO"     ,"D",008,0})
         AAdd(aCampos,{"TR_CHASSI"      ,"C",030,0})
         AAdd(aCampos,{"TR_DESCRI"      ,"C",060,0})
-        AAdd(aCampos,{"TR_EMISPED"     ,"D",008,0})        ]
+        AAdd(aCampos,{"TR_EMISPED"     ,"D",008,0})       
         AAdd(aCampos,{"TR_PEDIDO"      ,"C",010,0})
         AAdd(aCampos,{"TR_TPVENDA"     ,"C",002,0})
         AAdd(aCampos,{"TR_NOME"        ,"C",040,0})
         AAdd(aCampos,{"TR_NREDUZ"      ,"C",020,0})
+        AAdd(aCampos,{"TR_CNPJ"        ,"C",015,0})
         AAdd(aCampos,{"TR_OPCION"      ,"C",006,0})
         AAdd(aCampos,{"TR_DESCOPC"     ,"C",040,0})
         AAdd(aCampos,{"TR_COREXT"      ,"C",040,0})
         AAdd(aCampos,{"TR_MODVEI"      ,"C",040,0})
         AAdd(aCampos,{"TR_FABMOD"      ,"C",040,0})
-        AAdd(aCampos,{"TR_VALTAB"      ,"N",010,2})
-        AAdd(aCampos,{"TR_VALFAT"      ,"N",010,2})
-        AAdd(aCampos,{"TR_CHVNFE"      ,"N",020,2})
+        AAdd(aCampos,{"TR_VALTAB"      ,"N",016,2})
+        AAdd(aCampos,{"TR_VALFAT"      ,"N",016,2})
+        AAdd(aCampos,{"TR_CHVNFE"      ,"C",044,2})
         AAdd(aCampos,{"TR_FORPAG"      ,"C",003,0})
         AAdd(aCampos,{"TR_DESCCP"      ,"C",040,0})
-        AAdd(aCampos,{"TR_FORPAG"      ,"C",040,0})
+        AAdd(aCampos,{"TR_XFORPAG"     ,"C",003,0})       
         AAdd(aCampos,{"TR_DESCTES"     ,"C",040,0}) 
-
-
-
-
-
-       IIF( Empty( SToD( TRB->E1_EMISSAO ) ), "", SToD( TRB->E1_EMISSAO ) ),;    //--Dt Emiss„o Tit.
-       IIF( Empty( SToD( TRB->E1_VENCTO  ) ), "", SToD( TRB->E1_VENCTO  ) ),;    //--Dt Vencimento Tit.
-       IIF( Empty( SToD( TRB->E1_BAIXA   ) ), "", SToD( TRB->E1_BAIXA   ) ),;    //--Dt Baixa Financeira 
-
-
-IIF( !EMPTY(TRB->VRJ_PEDIDO) , TRB->VRJ_PEDIDO , TRB->D2_PEDIDO ),;    //--Num. Pedido
-        TRB->VV3_DESCRI,;    //--Rede
-        TRB->VRK_CHASSI,;    //--Chassi
-        TRB->VV2_OPCION,;    //--Opcional	
-        TRB->VX5_DESCRI,;    //--Descr. Opcional	
-        TRB->COREXT,;    //--Descr. Cor Externa
-        IIF(!Empty( TRB->VRK_MODVEI ) , TRB->VRK_MODVEI , TRB->C6_XMODVEI ) ,;    //--Modelo           
-        IIF(!Empty( TRB->VRK_FABMOD ) , TRB->VRK_FABMOD , TRB->C6_XFABMOD ) ,;    //--Ano Fabr/Mod
-        TRB->VV0_NUMNFI,;    //--Numero NF             
-        TRB->VV0_SERNFI,;    //--Serie NF                
-        IIF( Empty( SToD( TRB->VV0_DATEMI ) ), "", SToD( TRB->VV0_DATEMI ) ),;    //--Dt Emiss„o Pedido
-        TRB->VRK_VALTAB,;    //--Vlr Tabela
-        TRB->F2_VALFAT,;    //--Vlr Faturado
-        TRB->F2_CHVNFE,;    //--Chave NF
-        IIF( Empty( SToD( TRB->F2_EMISSAO ) ), "", SToD( TRB->F2_EMISSAO ) ),;  //--Dt Emiss„o Nota Fiscal
-        TRB->VRJ_FORPAG,;
-        TRB->E4_DESCRI,;
-        TRB->VRL_XFORPA,;
-        TRB->DESCRI,;                                                        
-        IIF( Empty( SToD( TRB->E1_EMISSAO ) ), "", SToD( TRB->E1_EMISSAO ) ),;    //--Dt Emiss„o Tit.
-        IIF( Empty( SToD( TRB->E1_VENCTO  ) ), "", SToD( TRB->E1_VENCTO  ) ),;    //--Dt Vencimento Tit.
-        IIF( Empty( SToD( TRB->E1_BAIXA   ) ), "", SToD( TRB->E1_BAIXA   ) ),;    //--Dt Baixa Financeira  
-        TRB->E1_VALOR,;    //--Valor Tit.
-        TRB->E1_PARCELA,;    //--Parcela
-        TRB->E1_SALDO,;    //--Saldo
-        TRB->A1_CGC,;    //--CPF/CNPJ
-        TRB->A1_NOME,;    //--Nome
-        TRB->A1_MUN,;   //--Municipio
-        TRB->A1_EST,;   //--Estado
-        IIF( !Empty( TRB->D1_NFORI ), "Sim", "Não" ),;  //--DevoluÁ„o
-        TRB->D1_DOC,;   //--NF Devolucao
-        TRB->D1_SERIE,;  //--Serie NF Devolucao
-        IIF( Empty( SToD( TRB->D1_EMISSAO ) ), "", SToD( TRB->D1_EMISSAO ) ),;    //--Dt NF Devolucao
-        TRB->VV0_CODMAR,;  //--CÛd. Marca
-        TRB->A1_NREDUZ })        AAdd(aCampos,{"TR_CNPJ"        ,"C",014,0})
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+        AAdd(aCampos,{"TR_EMISTIT"     ,"D",008,0})
+        AAdd(aCampos,{"TR_VENCTIT"     ,"D",008,0})
+        AAdd(aCampos,{"TR_BAIXATT"     ,"D",008,0})
+        AAdd(aCampos,{"TR_VALTIT"      ,"N",020,2})
+        AAdd(aCampos,{"TR_VALPAR"      ,"C",002,0})
+        AAdd(aCampos,{"TR_SALDO"       ,"N",016,2})
+        AAdd(aCampos,{"TR_MUNIC"       ,"C",020,0})
+        AAdd(aCampos,{"TR_ESTADO"      ,"C",002,0})
+        AAdd(aCampos,{"TR_NFORI"       ,"C",003,0})
+        AAdd(aCampos,{"TR_DEVDOC"      ,"C",009,0})
+        AAdd(aCampos,{"TR_DEVSER"      ,"C",003,0})
+        AAdd(aCampos,{"TR_EMISDV"      ,"D",008,0}) 
+        AAdd(aCampos,{"TR_CODMAR"      ,"C",003,0})
         //AAdd(aCampos,{"TR_RECO"        ,"N",010,0})
 
         //Se o alias estiver aberto, fechar para evitar erros com alias aberto
@@ -193,7 +140,7 @@ IIF( !EMPTY(TRB->VRJ_PEDIDO) , TRB->VRJ_PEDIDO , TRB->D2_PEDIDO ),;    //--Num. 
         
         (cAliasSQL)->(dbGoTop())
         While (cAliasSQL)->(!Eof())
-            If RecLock("TRB",.t.)
+		    If RecLock("TRB",.t.)
                 TRB->TR_OK         := "  "
                 TRB->TR_FILIAL     := (cAliasSQL)->E1_FILIAL
                 TRB->TR_NOTA 	   := (cAliasSQL)->VV0_NUMNFI
@@ -201,11 +148,36 @@ IIF( !EMPTY(TRB->VRJ_PEDIDO) , TRB->VRJ_PEDIDO , TRB->D2_PEDIDO ),;    //--Num. 
                 TRB->TR_EMISSAO    := STOD((cAliasSQL)->E1_EMISSAO)
                 TRB->TR_CHASSI     := (cAliasSQL)->VRK_CHASSI
                 TRB->TR_DESCRI     := (cAliasSQL)->VX5_DESCRI
-                TRB->TR_PEDIDO     := (cAliasSQL)->D2_PEDIDO
+                TRB->TR_PEDIDO     := IIF( !EMPTY((cAliasSQL)->VRJ_PEDIDO) , (cAliasSQL)->VRJ_PEDIDO , (cAliasSQL)->D2_PEDIDO ) 
                 TRB->TR_TPVENDA    := (cAliasSQL)->TPVENDA 
                 TRB->TR_NOME       := (cAliasSQL)->A1_NOME 
                 TRB->TR_NREDUZ     := (cAliasSQL)->A1_NREDUZ 
                 TRB->TR_CNPJ       := (cAliasSQL)->A1_CGC 
+                TRB->TR_OPCION     := (cAliasSQL)->VV2_OPCION
+                TRB->TR_DESCOPC    := (cAliasSQL)->VX5_DESCRI
+                TRB->TR_COREXT     := (cAliasSQL)->COREXT
+                TRB->TR_MODVEI     := IIF(!Empty( (cAliasSQL)->VRK_MODVEI ) , (cAliasSQL)->VRK_MODVEI , (cAliasSQL)->C6_XMODVEI ) 
+                TRB->TR_FABMOD     := IIF(!Empty( (cAliasSQL)->VRK_FABMOD ) , (cAliasSQL)->VRK_FABMOD , (cAliasSQL)->C6_XFABMOD )
+                TRB->TR_VALTAB     := (cAliasSQL)->VRK_VALTAB 
+                TRB->TR_VALFAT     := (cAliasSQL)->F2_VALFAT
+                TRB->TR_CHVNFE     := (cAliasSQL)->F2_CHVNFE 
+                TRB->TR_FORPAG     := (cAliasSQL)->VRJ_FORPAG 
+                TRB->TR_DESCCP     := (cAliasSQL)->E4_DESCRI 
+                TRB->TR_XFORPAG    := (cAliasSQL)->VRL_XFORPA   
+                TRB->TR_DESCTES    := (cAliasSQL)->DESCRI 
+                TRB->TR_EMISTIT    := IIF( Empty( SToD( (cAliasSQL)->E1_EMISSAO ) ), SToD("  /  /    "), SToD( (cAliasSQL)->E1_EMISSAO ) )
+                TRB->TR_VENCTIT    := IIF( Empty( SToD( (cAliasSQL)->E1_VENCTO  ) ), SToD("  /  /    "), SToD( (cAliasSQL)->E1_VENCTO  ) ) 
+                TRB->TR_BAIXATT    := IIF( Empty( SToD( (cAliasSQL)->E1_BAIXA   ) ), SToD("  /  /    "), SToD( (cAliasSQL)->E1_BAIXA   ) ) 
+                TRB->TR_VALTIT     := (cAliasSQL)->E1_VALOR 
+                TRB->TR_VALPAR     := (cAliasSQL)->E1_PARCELA 
+                TRB->TR_SALDO      := (cAliasSQL)->E1_SALDO 
+                TRB->TR_MUNIC      := (cAliasSQL)->A1_MUN 
+                TRB->TR_ESTADO     := (cAliasSQL)->A1_EST 
+                TRB->TR_NFORI      := IIF( !Empty( (cAliasSQL)->D1_NFORI ), "Sim", "Não" )
+                TRB->TR_DEVDOC     := (cAliasSQL)->D1_DOC 
+                TRB->TR_DEVSER     := (cAliasSQL)->D1_SERIE 
+                TRB->TR_EMISDV     := IIF( Empty( SToD( (cAliasSQL)->D1_EMISSAO ) ), SToD("  /  /    "), SToD( (cAliasSQL)->D1_EMISSAO ) ) 
+                TRB->TR_CODMAR     := (cAliasSQL)->VV0_CODMAR 
                 //TRB->TR_RECO       := (cAliasSQL)->D2RECO                
                 TRB->(MsUnLock())
             Endif
@@ -238,11 +210,11 @@ IIF( !EMPTY(TRB->VRJ_PEDIDO) , TRB->VRJ_PEDIDO , TRB->D2_PEDIDO ),;    //--Num. 
 
             //Adiciona uma coluna no Browse em tempo de execução
             oBrowse:SetColumns(ZFATF028T("TR_NOTA"        ,"Nota"      ,02 ,"@!"   ,0,006,0))
-            oBrowse:SetColumns(ZFATF028T("TR_SERIE"	      ,"Serie"	   ,03 ,"@!"   ,1,004,0))
+            oBrowse:SetColumns(ZFATF028T("TR_SERIE"	      ,"Serie"	   ,03 ,"@!"   ,1,002,0))
             oBrowse:SetColumns(ZFATF028T("TR_EMISSAO"     ,"Emissão"   ,04 ,"D"    ,1,006,0))
-            oBrowse:SetColumns(ZFATF028T("TR_CHASSI"      ,"Chassi"    ,05 ,"@!"   ,1,020,0))
+            oBrowse:SetColumns(ZFATF028T("TR_CHASSI"      ,"Chassi"    ,05 ,"@!"   ,1,015,0))
             oBrowse:SetColumns(ZFATF028T("TR_DESCRI"      ,"Descrição" ,06 ,"@!"   ,1,008,0))
-            oBrowse:SetColumns(ZFATF028T("TR_PEDIDO"      ,"Pedido"    ,07 ,"@!"   ,1,006,0))
+            oBrowse:SetColumns(ZFATF028T("TR_PEDIDO"      ,"Pedido"    ,07 ,"@!"   ,1,004,0))
             oBrowse:SetColumns(ZFATF028T("TR_TPVENDA"     ,"TVENDA"    ,02 ,"@!"   ,0,006,0))
             oBrowse:SetColumns(ZFATF028T("TR_NOME"        ,"NOME"      ,02 ,"@!"   ,0,030,0))
             oBrowse:SetColumns(ZFATF028T("TR_NREDUZ"      ,"NREDUZ"    ,02 ,"@!"   ,0,006,0))
@@ -924,41 +896,41 @@ EndIf
 		
 		While TRB->(!EoF())
 
-			oFWMSExcel:AddRow( cAba1	,cTabela1	,{ 	IIF( !EMPTY(TRB->VRJ_PEDIDO) , TRB->VRJ_PEDIDO , TRB->D2_PEDIDO ),;    //--Num. Pedido
-													TRB->VV3_DESCRI,;    //--Rede
-													TRB->VRK_CHASSI,;    //--Chassi
-													TRB->VV2_OPCION,;    //--Opcional	
-													TRB->VX5_DESCRI,;    //--Descr. Opcional	
-													TRB->COREXT,;    //--Descr. Cor Externa
-													IIF(!Empty( TRB->VRK_MODVEI ) , TRB->VRK_MODVEI , TRB->C6_XMODVEI ) ,;    //--Modelo           
-													IIF(!Empty( TRB->VRK_FABMOD ) , TRB->VRK_FABMOD , TRB->C6_XFABMOD ) ,;    //--Ano Fabr/Mod
-													TRB->VV0_NUMNFI,;    //--Numero NF             
-													TRB->VV0_SERNFI,;    //--Serie NF                
-													IIF( Empty( SToD( TRB->VV0_DATEMI ) ), "", SToD( TRB->VV0_DATEMI ) ),;    //--Dt Emiss„o Pedido
-													TRB->VRK_VALTAB,;    //--Vlr Tabela
-													TRB->F2_VALFAT,;    //--Vlr Faturado
-													TRB->F2_CHVNFE,;    //--Chave NF
-													IIF( Empty( SToD( TRB->F2_EMISSAO ) ), "", SToD( TRB->F2_EMISSAO ) ),;  //--Dt Emiss„o Nota Fiscal
-													TRB->VRJ_FORPAG,;
-													TRB->E4_DESCRI,;
-													TRB->VRL_XFORPA,;
-													TRB->DESCRI,;                                                        
-													IIF( Empty( SToD( TRB->E1_EMISSAO ) ), "", SToD( TRB->E1_EMISSAO ) ),;    //--Dt Emiss„o Tit.
-													IIF( Empty( SToD( TRB->E1_VENCTO  ) ), "", SToD( TRB->E1_VENCTO  ) ),;    //--Dt Vencimento Tit.
-													IIF( Empty( SToD( TRB->E1_BAIXA   ) ), "", SToD( TRB->E1_BAIXA   ) ),;    //--Dt Baixa Financeira  
-													TRB->E1_VALOR,;    //--Valor Tit.
-													TRB->E1_PARCELA,;    //--Parcela
-													TRB->E1_SALDO,;    //--Saldo
-													TRB->A1_CGC,;    //--CPF/CNPJ
-													TRB->A1_NOME,;    //--Nome
-													TRB->A1_MUN,;   //--Municipio
-													TRB->A1_EST,;   //--Estado
-													IIF( !Empty( TRB->D1_NFORI ), "Sim", "Não" ),;  //--DevoluÁ„o
-													TRB->D1_DOC,;   //--NF Devolucao
-													TRB->D1_SERIE,;  //--Serie NF Devolucao
-													IIF( Empty( SToD( TRB->D1_EMISSAO ) ), "", SToD( TRB->D1_EMISSAO ) ),;    //--Dt NF Devolucao
-													TRB->VV0_CODMAR,;  //--CÛd. Marca
-													TRB->A1_NREDUZ })  //--Nome Fantasia
+			oFWMSExcel:AddRow( cAba1	,cTabela1,{ TR_PEDIDO,;    //--Num. Pedido
+													TR_DESCRI,;    //--Rede
+													TR_CHASSI,;    //--Chassi
+													TR_OPCION,;    //--Opcional	
+													TR_DESCOPC,;   //--Descr. Opcional	
+													TR_COREXT,;    //--Descr. Cor Externa
+													TR_MODVEI,;    //--Modelo           
+													TR_FABMOD,;    //--Ano Fabr/Mod
+													TR_NOTA,;      //--Numero NF             
+													TR_SERIE,;     //--Serie NF                
+													TR_EMISSAO,;   //--Dt Emiss„o Pedido
+													TR_VALTAB,;    //--Vlr Tabela
+													TR_VALFAT,;    //--Vlr Faturado
+													TR_CHVNFE,;    //--Chave NF
+													TR_EMISSAO,;   //--Dt Emiss„o Nota Fiscal
+													TR_FORPAG,;
+													TR_DESCCP,;
+													TR_XFORPAG,;
+													TR_DESCTES,;                                                        
+													TR_EMISTIT,;    //--Dt Emiss„o Tit.
+													TR_VENCTIT,;    //--Dt Vencimento Tit.
+													TR_BAIXATIT,;   //--Dt Baixa Financeira  
+													TR_VALTIT,;     //--Valor Tit.
+													TR_VALPAR,;     //--Parcela
+													TR_SALDO,;      //--Saldo
+													TR_CNPJ,;       //--CPF/CNPJ
+													TR_NOME,;       //--Nome
+													TR_MUNIC,;      //--Municipio
+													TR_ESTADO,;     //--Estado
+													TR_NFORI,;      //--DevoluÁ„o
+													TR_DEVDOC,;     //--NF Devolucao
+													TR_DEVSER,;     //--Serie NF Devolucao
+													TR_EMISDEV,;    //--Dt NF Devolucao
+													TR_CODMAR,;     //--CÛd. Marca
+													TR_NREDUZ })    //--Nome Fantasia
 			TRB->(DbSkip())
 		END
 
