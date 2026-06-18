@@ -11,6 +11,9 @@ Ponto de entrada DEPOIS DA GERACAO DA NOTA FISCAL
 
 User Function OX004DNF
 Begin Sequence
+	if Type('nDesconto') <> 'N'
+		Public nDesconto := 0
+	EndIf
 	//Retorno o percentual de desconto zerado acima
 	If nDesconto > 0  
 	   SA1->(DBGoTO(nRegistro))
