@@ -170,17 +170,16 @@ Return {_nMsg,EncodeUtf8(_cMsg), _oJsonRet}
 @param _aMsg, array, descricao
 @type function
 /*/
-Function U_ZVldOCJS( _oStruct, _aDadosJson)
-Local _lObrigat      								As Logical
+Function U_ZVldOCJS( _aStruRelac, _aDadosJson)
+Local _lObrigatorio    								As Logical
 
 Local _nPos             							As Numeric
 Local _cCampo        								As Character				
 
-Local _aCpoStruct 	 								As Array // Retorna a estrutura lida do SX3
 Local _aNoCpo		 								As Array
 
 Begin Sequence    
-	_aCpoStruct := _oStruct:GetFields() 		// Retorna a estrutura lida do SX3
+	//_aCpoStruct := _oStruct:GetFields() 		// Retorna a estrutura lida do SX3
  	_aNoCpo		:= {} 							
 
     // Se o nó de dados estiver vazio, já barra a requisição
@@ -190,11 +189,12 @@ Begin Sequence
     EndIf
 
     // Varre todos os campos que existem na tabela pelo dicionário Protheus
-    For _nPos := 1 To Len(_aCpoStruct)
-        _cCampo   := Upper(_aCpoStruct[_nPos][3])  // Nome físico do campo (Ex: A2_NOME)
-        _lObrigat := _aCpoStruct[_nPos][10]         // Retorna .T. se o campo for obrigatório no SX3
+    For _nPos := 1 To Len(_aStruRelac)
+        _cCampo   := AllTrim(Upper(_aStruRelac[_nPos][3]))  // Nome físico do campo (Ex: A2_NOME)
+    	//Verificr se os campos são obrigatorios
+        _lObrigatorio := X3Obrigat(_cCampo)
         // Se o campo for obrigatório no dicionário...
-        If _lObrigat
+        If _lObrigatorio
             // 1. Verifica se a propriedade existe no JSON
             // 2. Se existir, verifica se o conteúdo não está vazio (convertido para string para avaliar)
             If !_aDadosJson[1]:HasProperty(_cCampo) .Or. Empty(cValToChar(_aDadosJson[1][_cCampo]))

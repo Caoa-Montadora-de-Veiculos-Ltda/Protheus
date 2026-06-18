@@ -8,7 +8,16 @@
 //namespace caoa.custom.json
 
 /*/{Protheus.doc} ZFCADZSJ
-Função principal (Ponto de entrada)
+Cadastrar relacionamentos para importação Json
+@author     DAC - Denilso
+@since      01/06/2026
+@version    undefined
+@param		Não utilizado
+@return     lRet			, caracter, JSON com tabelas.
+@type       function
+@client   	CAOA 
+@project 	
+@Historico  
 /*/
 User Function ZFCADZSJ() 
 Local _oBrowse                              As Object
@@ -26,21 +35,39 @@ Return .T.
 
 /*/{Protheus.doc} MenuDef
 Retorna o menu da rotina - Mantida como User Function para o AppMap expor ao framework
+@author     DAC - Denilso
+@since      01/06/2026
+@param		Não utilizado
+@return     
+@type       function
+@client   	CAOA 
+@project 	
+@Historico  
 /*/
 Static Function MenuDef() 
 Local _aRotina := {} as Array
-    Add Option _aRotina Title "Incluir"    Action "U_ZJSIncRef"                 Operation 3 Access 0 
-    Add Option _aRotina Title 'Visualizar' Action 'VIEWDEF.ZFCADZSJ'            Operation 2 Access 0
-    Add Option _aRotina Title 'Alterar'    Action 'VIEWDEF.ZFCADZSJ'            Operation 4 Access 0
-    Add Option _aRotina Title 'Excluir'    Action 'VIEWDEF.ZFCADZSJ'            Operation 5 Access 0
-    Add Option _aRotina Title 'TAGs Json'  Action 'VIEWDEF.ZFCADZSJ'            Operation 5 Access 0
+    Add Option _aRotina Title "Incluir"         Action "U_ZJSIncRef"                Operation 3 Access 0 
+    Add Option _aRotina Title 'Visualizar'      Action 'VIEWDEF.ZFCADZSJ'           Operation 2 Access 0
+    Add Option _aRotina Title 'Alterar'         Action 'VIEWDEF.ZFCADZSJ'           Operation 4 Access 0
+    Add Option _aRotina Title 'Excluir'         Action 'VIEWDEF.ZFCADZSJ'           Operation 5 Access 0
+    Add Option _aRotina Title 'TAGs Json'       Action 'U_ZJSAltRef'                Operation 2 Access 0
+    Add Option _aRotina Title 'Deleta Layout'   Action "U_ZJSDelRef"                Operation 9 Access 0
 
+    
 
 Return _aRotina
 
 
 /*/{Protheus.doc} ModelDef
 Definição do modelo de dados
+@author     DAC - Denilso
+@since      01/06/2026
+@param		Não utilizado
+@return     
+@type       function
+@client   	CAOA 
+@project 	
+@Historico  
 /*/
 Static Function ModelDef() as Object
 Local _oModel      as Object
@@ -55,34 +82,61 @@ Local _bVldCan     := { || fFechaTela() }                       As CodeBlock
     _oModel:GetModel('ZJS_MASTER'):SetDescription('Relacionamento JSON')
     
     _oModel:SetPrimaryKey({'ZJS_FILIAL', 'ZJS_CODIGO', 'ZJS_REFER', 'ZJS_CPOSX3'})
-    _oStruct:SetProperty('ZJS_CODIGO', MODEL_FIELD_INIT, {|| fNextNum()})
+    //_oStruct:SetProperty('ZJS_CODIGO', MODEL_FIELD_INIT, {|| fNextNum()})
 Return _oModel
 
 /*/{Protheus.doc} ViewDef
 Definição da interface visual
+@author     DAC - Denilso
+@since      01/06/2026
+@param		Não utilizado
+@return     
+@type       function
+@client   	CAOA 
+@project 	
+@Historico  
 /*/
 Static Function ViewDef() as Object
-Local oView     := FWFormView():New()                           As Object
-Local _oModel 		:= ModelDef()								As Object
+Local _oView    := FWFormView():New()                           As Object
+Local _oModel 	:= ModelDef()								    As Object
 Local _oStruct  := FWFormStruct(2, 'ZJS')                       As Object
     
-    oView:SetModel(_oModel)
-    oView:AddField('VIEW_ZJS', _oStruct, 'ZJS_MASTER')
-    oView:CreateHorizontalBox('TELA', 100)
-    oView:SetOwnerView('VIEW_ZJS', 'TELA')
+    _oView:SetModel(_oModel)
+
+	_oStruct:SetProperty('ZJS_CODIGO'	,MVC_VIEW_CANCHANGE,.F.)
+	_oStruct:SetProperty('ZJS_REFER'	,MVC_VIEW_CANCHANGE,.F.)
+	_oStruct:SetProperty('ZJS_CPOSX3'	,MVC_VIEW_CANCHANGE,.F.)
+
+    _oView:AddField('VIEW_ZJS', _oStruct, 'ZJS_MASTER')
+    _oView:CreateHorizontalBox('TELA', 100)
+    _oView:SetOwnerView('VIEW_ZJS', 'TELA')
+   
+	_oView:SetCloseOnOk({||.T.})
+	_oView:EnableControlBar(.T.)
+	_oView:SetProgressBar(.T.)	
+   
 Return oView
 
 
 /*/{Protheus.doc} ZJSIncRef
 Função de inclusão customizada via caixa de diálogo
+@author     DAC - Denilso
+@since      01/06/2026
+@param		Não utilizado
+@return     
+@type       function
+@client   	CAOA 
+@project 	
+@Historico  
 /*/
-User Function ZJSIncRef() as Logical // CORREÇÃO: Recebe o _oModel direto
+User Function ZJSIncRef() as Logical 
 Local _aSays	    := {}                                                   As Array
 Local _aButtons	    := {}                                                   As Array       
 Local _cTitle  	    := OemToAnsi("Inclusão de relacionamento para Json")    As Character
 Local _aParam  	    := {}                                                   As Array
 Local _aRet    	    := {}                                                   As Array
-Local _cCodRef	    := Space(TamSx3("ZJS_REFER")[1])                        As Character
+Local _cCodRef	    := Space(TamSx3("ZJS_CODIGO")[1])                       As Character
+Local _cTabRef	    := Space(TamSx3("ZJS_REFER")[1])                        As Character
 Local _nRet			:= 0                                                    As Numeric
 Local _nOpcao		                                                        As Numeric
 Local _oSay                                                                 As Object  
@@ -91,13 +145,14 @@ Local _cMens                                                                As C
 
 Begin Sequence
     _nOpcao := 3
-	aAdd(_aParam,{1,OemToAnsi("Codigo Referencia  : ") ,_cCodRef			,"@!"		,".T."	,"SX21" 	,".T."	,100,.F.}) 
+	aAdd(_aParam,{1,OemToAnsi("Codigo Referencia  : ") ,_cCodRef			,"@!"		,".T."	, 	        ,".T."	,100,.F.}) 
+	aAdd(_aParam,{1,OemToAnsi("Codigo Referencia  : ") ,_cTabRef			,"@!"		,".T."	,"SX21" 	,".T."	,100,.F.}) 
 
 	// Monta Tela principal
-	// Monta Tela principal
-    _cTexto  := "Informe no parametro o código de referência que deseja relacionar os campos da tabela Dicionario."
+    _cTexto  := "Informe no parametro o código de referência e tabela referencia que deseja relacionar,"
     aAdd( _aSays,OemToAnsi( _cTexto ) ) 
-	//aAdd(_aSays,OemToAnsi("e o Dicionario Protheus, para ser utilizado em API's REST.."			)	) 
+    _cTexto  := "com os  campos da tabela Dicionario Protheus."
+    aAdd( _aSays,OemToAnsi( _cTexto ) ) 
 
 	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
 	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
@@ -114,74 +169,99 @@ Begin Sequence
 		FWAlertWarning(OemToAnsi(_cMens), "ATENCAO")  //deixar help padrão
 		Break 
 	Endif
-	FwMsgRun(,{ |_oSay| ZJSMrkRef(_aRet[1],  _nOpcao, @_oSay ) }, "Ajuste armazém de Recebimento ZD1", "Aguarde...")  //Separação Orçamentos / Aguarde
+	FwMsgRun(,{ |_oSay| ZJSProcessMark(_aRet[1], _aRet[2], _nOpcao, @_oSay ) }, "Inclusão de relacionamento para Json", "Aguarde...")  //Separação Orçamentos / Aguarde
 End Sequence
 Return .T.
 
 
-Static Function ZJSMrkRef( _cTabela, _nOpcao, _oSay )  As Logical
-Local _oModel 	:= ModelDef()									            As OBJECT		
-Local _cMens                                                    As Character           
+/*/{Protheus.doc} ZJSAltRef
+Função de inclusão customizada via caixa de diálogo
+@author     DAC - Denilso
+@since      01/06/2026
+@param		Não utilizado
+@return     
+@type       function
+@client   	CAOA 
+@project 	
+@Historico  
+/*/
+User Function ZJSAltRef() as Logical 
+Local _cCodigo    := ZJS->ZJS_CODIGO            As Character
+Local _cTabela    := ZJS->ZJS_REFER             As Character
+Local _nOpcao     := 2                          As Numeric
+Local _oSay                                     As Object
 
-Default _cTabela    := ""
-Default _nOpcao     := 0
+	FwMsgRun(,{ |_oSay| ZJSProcessMark(_cCodigo, _cTabela, _nOpcao, @_oSay ) }, "Relacionamento para Json", "Aguarde...")  //Separação Orçamentos / Aguarde
 
-    SX2->(DbSetOrder(1))  //"X2_CHAVE" 
-    If ! SX2->(DbSeek( _cTabela ))
-        _cMens := "Nenhum campo encontrado no Dicionario Tabela: " + _cTabela
-		FWAlertWarning(OemToAnsi(_cMens), "ATENCAO")  //deixar help padrão
-        Return .F.
-    Endif
-    //_oModel := FWModelActive()
-    // Ativa o modelo em modo de Inclusão se ele já não estiver ativo
-    if _oModel != nil .and. !_oModel:IsActive()
-        _oModel:SetOperation(_nOpcao)
-        _oModel:Activate()
-    Endif
-    ZJSProcessMark( _oModel, _cTabela )
-Return .T.
+Return .T.    
 
-
-Static Function ZJSProcessMark(_oModel, _cTabela) as Logical
+/*/{Protheus.doc} ZJSProcessMark
+Monta Markbrowse com campos do SX3 e ZJS, processa inclui altera e deleta registros com MVC
+@author     DAC - Denilso
+@since      01/06/2026
+@param		Não utilizado
+@return     
+@type       function
+@client   	CAOA 
+@project 	
+@Historico  
+/*/
+Static Function ZJSProcessMark(_cCodigo, _cTabela, _nOpcao, _oSay) as Logical
 Local _lRet         := .F.                                  As Logical   
 
 Local _aFields      := {}                                   As Array
 Local _aCampos                                              As Array
 Local _aSeek                                                As Array
 
-Local _cCodigo                                              As Character
 Local _cAliasPesq                                           As Character
 Local _cMens                                                As Character
 Local _cCombo                                               As Character
+Local _cMarca       := "XX"                                 As Character
 
 Local _oMark                                                As Object
-Local _oSay                                                 As Object
 Local _oTable                                               As Object
 
 Local _nPos                                                 As Numeric
 Local _nOperation                                           As Numeric
 Local _nAcao                                                As Numeric
 
-Default _oModel 	:= ModelDef()
+Default _cCodigo 	:= ""
 Default _cTabela    := ""
+Default _nOpcao     := 0
 
 Begin Sequence
     
-    _nOperation := _oModel:GetOperation()
-    If _nOperation <> 3
-        _cCodigo    := _oModel:GetValue("ZJS_MASTER", "ZJS_CODIGO")
-        _cTabela    := _oModel:GetValue("ZJS_MASTER", "ZJS_REFER")
-    Else 
-        _cCodigo    := ""  //carregar depois com atualização procimo registro
-    Endif 
-
     If Empty(_cTabela)
         _cMens := "Não informada a referencia (Tabela)."
 		FWAlertWarning(OemToAnsi(_cMens), "ATENCAO")  
         Break
     Endif
+    If Empty(_cCodigo)
+        _cMens := "Não informada a referencia (_cCodigo)."
+		FWAlertWarning(OemToAnsi(_cMens), "ATENCAO")  
+        Break
+    Endif
 
-    If !ZJSMrkSelDados(@_oTable, @_cAliasPesq, @_aFields, @_aCampos, _cTabela, _cCodigo, _oSay)
+    SX2->(DbSetOrder(1))  //"X2_CHAVE" 
+    If ! SX2->(DbSeek( _cTabela ))
+        _cMens := "Nenhum campo encontrado no Dicionario Tabela: " + _cTabela
+		FWAlertWarning(OemToAnsi(_cMens), "ATENCAO")  //deixar help padrão
+        Break 
+    Endif
+
+    ZJS->(DbSetOrder(1))
+    ZJS->(DbSeek(FwxFilial("ZJS")+_cCodigo+_cTabela))
+    If _nOpcao <> 3 .And. ZJS->(Eof())
+        _cMens := "Não encontrado Referencia com codigo: "+ _cCodigo+" tabela "+_cTabela
+	    FWAlertWarning(OemToAnsi(_cMens), "ATENCAO")  //deixar help padrão
+        Break 
+    ElseIf _nOpcao == 3 .And. ZJS->(!Eof())
+        _cMens := "Referencia ja cadastrada com codigo: "+ _cCodigo+" tabela "+_cTabela
+	    FWAlertWarning(OemToAnsi(_cMens), "ATENCAO")  //deixar help padrão
+        Break 
+    Endif 
+    //Seleciona os registros para markbrowse
+    If !ZJSMrkSelDados(@_oTable, @_cAliasPesq, @_aFields, @_aCampos, _cTabela, _cCodigo, _nOpcao, _cMarca, @_oSay)
         _cMens := "Nenhum campo encontrado no SX3 para a tabela: " + _cTabela
 		FWAlertWarning(OemToAnsi(_cMens), "ATENCAO")  //deixar help padrão
         Break
@@ -198,24 +278,25 @@ Begin Sequence
     _oMark:= FWMarkBrowse():New()
     _oMark:SetAlias(_cAliasPesq)
     //_oMark:SetMarkColumns("OK")
-    _oMark:SetFieldMark( "ZJS_OK" )
+    _oMark:SetFieldMark( "ZJS_OK", "XX" )
     _oMark:SetDescription("Campos Disponíveis no SX3 para " + _cTabela)
-	_oMark:SetMenuDef('') //funcionalidade corrente  // Nome do fonte onde esta a função MenuDef
-    _oMark:SetAmbiente(.T.) //Habilita a utilização da funcionalidade Ambiente no Browse
+	_oMark:SetMenuDef('')           //funcionalidade corrente  // Nome do fonte onde esta a função MenuDef
+    _oMark:SetAmbiente(.T.)         //Habilita a utilização da funcionalidade Ambiente no Browse
     _oMark:SetFixedBrowse(.T.)
-    _oMark:SetWalkThru(.F.) //Habilita a utilização da funcionalidade Walk-Thru no Browse
-	_oMark:SetTemporary(.T.) //Indica que o Browse utiliza tabela temporária
-	_oMark:SetFilterDefault( "" ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == 'A'"
+    _oMark:SetWalkThru(.F.)         //Habilita a utilização da funcionalidade Walk-Thru no Browse
+	_oMark:SetTemporary(.T.)        //Indica que o Browse utiliza tabela temporária
+	_oMark:SetFilterDefault( "" )   //Exemplo de como inserir um filtro padrão >>> "TR_ST == 'A'"
 	_oMark:SetUseFilter(.T.)
 	_oMark:SetDBFFilter(.T.)
+	//_oMark:SetValid({|| VldMrkBrw(_cAliasPesq, _cMarca, _oMark)})    
     _oMark:DisableDetails()
 	//_oMark:DisableReport()
-    _oMark:SetSeek(.T.,_aSeek) //Habilita a utilização da pesquisa de registros no Browse
-    _oMark:AddLegend( "ZJS_OK = 'X '"   , "GREEN"	    , OemToAnsi("Selecionado")  )  // "Selecionado"
-    _oMark:AddLegend( "ZJS_OK = '  '"   , "BLUE"      , OemToAnsi("Livre")  )  // "não selecionado"
+    _oMark:SetSeek(.T.,_aSeek)      //Habilita a utilização da pesquisa de registros no Browse
+    _oMark:AddLegend( "ZJS_OK =  '" +_cMarca+"'"   , "GREEN"	    , OemToAnsi("Selecionado")  )   // "Selecionado"
+    _oMark:AddLegend( "ZJS_OK <> '" +_cMarca+"'"   , "BLUE"        , OemToAnsi("Livre")  )         // "não selecionado"
  	//oBrowse:AddButton("Gera arquivo"  	, { || FWMsgRun(, {|_oSay| U_CVMSER2G( cFiltro ) }, "Gerar Arquivo", "Gerando Arquivo") 	},,,, .F., 1 )  
-    _oMark:AddButton( "Confirmar", {|| Self:End(), _nAcao := 1} )
-    _oMark:AddButton( "Sair", {|| Self:End(), _nAcao := 0} )
+    _oMark:AddButton( "Confirmar"   , {|| Self:End(), _nAcao := 1} )
+    _oMark:AddButton( "Sair"        , {|| Self:End(), _nAcao := 0} )
 
     //_oMark:SetFields(_afields) 
     // Monta as colunas do browse conforme os campos definidos para exibição
@@ -237,26 +318,27 @@ Begin Sequence
                                         _cCombo,;               //_cCombo
                                         .F.))                   //Edita campo
     Next   
-    _oMark:ForceQuitButton()                  
-    //_oMark:AddButton( "Confirmar", {|| Self:End()} )
+    _oMark:ForceQuitButton()     
+    //_oMark:bAllMark := { || ZCOMF032I(_oMark:Mark(),lMarcar := !lMarcar ), _oMark:Refresh(.T.)  }    
+    _oMark:SetCustomMarkRec( { || FMark( _oMark, _cMarca, _nOpcao ) } )   
+    _oMark:Refresh(.T.)
     _oMark:Activate()
-    
     // Se a operação for apenas Visualizar, encerra sem alterar banco de dados
-    if _nOperation == 2 .Or. _nAcao == 0
+    if _nAcao == 0              //_nOpcao == 2 .Or.
         _lRet := .T.
         Break
     Endif
-
     // Processamento das marcações diretamente na tabela ZJS
     DbSelectArea("ZJS")
+    (_cAliasPesq)->(DbGotop())
     While ! (_cAliasPesq)->(Eof())
         //Exclusão
         If _nOperation == 5
-            ZJSMrkDelReg( _cAliasPesq ) 
+            ZJSMrkDelReg( (_cAliasPesq)->RECNOZJS ) 
         //Inclusão    
-        ElseIf _oMark:IsMark()
+        ElseIf _oMark:IsMark(_cMarca)    //_oMark:IsMark(_cMarca) 
             If (_cAliasPesq)->RECNOZJS > 0
-                ZJS->(DbGoto((_cAliasPesq)->NREGZJS))
+                ZJS->(DbGoto((_cAliasPesq)->RECNOZJS))
                 _lNovo := .F.
             Else 
                 _lNovo := .T.
@@ -264,13 +346,13 @@ Begin Sequence
             ZJSMrkIncAlt( _cAliasPesq, _cCodigo, _cTabela, _lNovo )
         //Se não esta marcado apagar
         ElseIf (_cAliasPesq)->RECNOZJS > 0 
-            ZJSMrkDelReg( _cAliasPesq ) 
+            ZJSMrkDelReg( (_cAliasPesq)->RECNOZJS ) 
         Endif 
         (_cAliasPesq)->(DBSkip())
     Enddo
     _lRet := .T.
-End Sequence    
-If Select((_cAliasPesq)) <> 0
+End Sequence  
+If Valtype(_cAliasPesq) == "C" .And. Select((_cAliasPesq)) <> 0
 	(_cAliasPesq)->(DbCloseArea())
 	//Ferase(_cAliasPesq+GetDBExtension())
     _oTable:Delete()
@@ -278,10 +360,57 @@ Endif
 Return _lRet
 
 
-//Verifica se registro eta cadastrado na tabela
-Static Function ZJSMrkDelReg( _cAliasPesq )
-    If (_cAliasPesq)->RECNOZJS > 0
-        ZJS->(DbGoto((_cAliasPesq)->NREGZJS))
+
+/*/{Protheus.doc} ZJSDelRef
+Apagar Layout com todos os campos
+@author     DAC - Denilso
+@since      01/06/2026
+@param		Não utilizado
+@return     
+@type       function
+@client   	CAOA 
+@project 	
+@Historico  
+/*/
+User Function ZJSDelRef
+Local _cAliasPesq  	:= GetNextAlias()	                    As Character
+Local _cCodigo      := ZJS->ZJS_CODIGO                      As Character
+Local _cTabela      := ZJS->ZJS_REFER                       As Character
+    
+	If !FWAlertYesNo(OemToAnsi("Confirma a exclusão total do Layout "+ZJS->ZJS_CODIGO+" com Tabela "+_cTabela+" ?"),OemToAnsi("ATENÇÃO"))
+        Return Nil
+    Endif 
+ 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		SELECT 	COALESCE(ZJS.R_E_C_N_O_, 0) AS NREGZJS
+		FROM  	%Table:ZJS% ZJS
+		WHERE 	ZJS.%notDel% 
+			AND ZJS.ZJS_FILIAL 	= %xFilial:ZJS%
+            AND ZJS.ZJS_CODIGO  = %Exp:_cCodigo% 
+            AND ZJS.ZJS_REFER   = %Exp:_cTabela% 
+	EndSql
+    (_cAliasPesq)->(DbGoTop())
+    While (_cAliasPesq)->(!Eof())
+        ZJSMrkDelReg( (_cAliasPesq)->NREGZJS )
+        (_cAliasPesq)->(DbSkip())
+    EndDo 
+Return Nil 
+
+
+/*/{Protheus.doc} ZJSMrkDelReg
+Apaga registro quando da seleção
+@author     DAC - Denilso
+@since      01/06/2026
+@param		Não utilizado
+@return     
+@type       function
+@client   	CAOA 
+@project 	
+@obs        Quando o registro esta em alteração e foi desmarcado devera ser apagado
+@Historico  
+/*/
+Static Function ZJSMrkDelReg( _nRegZJS )
+    If _nRegZJS > 0
+        ZJS->(DbGoto(_nRegZJS))
         RecLock("ZJS", .F.)
             ZJS->(dbDelete())
         ZJS->(MsUnLock())
@@ -289,7 +418,18 @@ Static Function ZJSMrkDelReg( _cAliasPesq )
 Return Nil    
 
 
-//Verifica se registro eta cadastrado na tabela
+/*/{Protheus.doc} ZJSMrkIncAlt
+recebe valores para inclusao e ou alteracao
+@author     DAC - Denilso
+@since      01/06/2026
+@param		Não utilizado
+@return     
+@type       function
+@client   	CAOA 
+@project 	
+@obs        
+@Historico  
+/*/
 Static Function ZJSMrkIncAlt( _cAliasPesq, _cCodigo, _cTabela, _lNovo )
     RecLock("ZJS", _lNovo)
         ZJS->ZJS_FILIAL := xFilial("ZJS")
@@ -306,31 +446,27 @@ Static Function ZJSMrkIncAlt( _cAliasPesq, _cCodigo, _cTabela, _lNovo )
             ZJS->ZJS_USUCAD := RetCodUsr()
         Endif
     ZJS->(MsUnLock())
-            /*
-            // Insere YD_TEC alterado para o model
-            _oModel:setValue("ZJS_MASTER","ZJS_CODIGO"  , _cCodigo)
-            _oModel:setValue("ZJS_MASTER","ZJS_REFER"   , _cTabela)
-            _oModel:setValue("ZJS_MASTER","ZJS_CPOSX3"  , (_cAliasPesq)->X3_CAMPO)
-            _oModel:setValue("ZJS_MASTER","ZJS_CPOJSO"  , (_cAliasPesq)->ZJS_TAG)
-            _oModel:setValue("ZJS_MASTER","ZJS_ATIVO"   , (_cAliasPesq)->ZJS_ATIVO)
-            _oModel:setValue("ZJS_MASTER","ZJS_DTALT"   , Date())
-            _oModel:setValue("ZJS_MASTER","ZJS_USUALT"  , RetCodUsr())
-            */
 Return Nil 
 
 /*/{Protheus.doc} ZJSMrkSelDados
-Processa Seleciona dados 
-@author     DAC - Denilso 
+Processa Seleciona dados seleciona os registros respectivos do dicionario de acordo com a tabela
+@author     DAC - Denilso
 @since      11/06/2026
-@version    1.0
+@param		Não utilizado
+@return     
+@type       function
+@client   	CAOA 
+@project 	
+@obs        
+@Historico  
 /*/
-Static Function ZJSMrkSelDados(_oTable, _cAliasPesq, _aFields, _aCampos, _cTabela, _cCodigo, _oSay) As Logical
-Local _lRet         := .F.                          As Logical
-Local _cQuery       := ""                           As Character
-Local _cTable       := ""                           As Character
-Local _aStru        := {}                           As Array
-Local _aTamSx3                                      As Array   
-Local _nPos                                         As Numeric  
+Static Function ZJSMrkSelDados(_oTable, _cAliasPesq, _aFields, _aCampos, _cTabela, _cCodigo, _nOpcao, _cMarca, _oSay) As Logical
+Local _lRet     := .F.                                      As Logical
+Local _cQuery   := ""                                       As Character
+Local _cTable   := ""                                       As Character
+Local _aStru    := {}                                       As Array
+Local _aTamSx3                                              As Array   
+Local _nPos                                                 As Numeric  
     
 Begin Sequence
     _aCampos      := {}
@@ -407,7 +543,8 @@ Begin Sequence
         ElseIf _aCampos[_nPos,2] == "ZJS_OBRIG"
             _cQuery += "    ' '     AS  ZJS_OBRIG, "  + CRLF
         ElseIf _aCampos[_nPos,2] == "ZJS_OK"
-            _cQuery += "    CASE WHEN ZJS.ZJS_CPOSX3 IS NOT NULL THEN 'X' ELSE ' ' END AS ZJS_OK, " + CRLF    
+            //_cQuery += "    CASE WHEN ZJS.ZJS_CPOSX3 IS NOT NULL THEN 'X' ELSE ' ' END AS ZJS_OK, " + CRLF    
+            _cQuery += "    ' ' AS ZJS_OK, " + CRLF    
         ElseIf _aCampos[_nPos,2] == "RECNOSX3"
             _cQuery += "    COALESCE(SX3.R_E_C_N_O_, 0)     AS  RECNOSX3, "  + CRLF
         ElseIf _aCampos[_nPos,2] == "RECNOZJS"
@@ -425,10 +562,7 @@ Begin Sequence
     _cQuery += "LEFT JOIN "+RetSqlName("ZJS")+" ZJS "               + CRLF
 	_cQuery += "    ON  ZJS.D_E_L_E_T_  = ' ' "                     + CRLF
 	_cQuery += "	AND ZJS.ZJS_FILIAL  = '"+FwXFilial("SX3")+"' "  + CRLF
-
-    If !Empty(_cCodigo) 
-        _cQuery += "	AND ZJS.ZJS_CODIGO  = '"+_cCodigo+"' "      + CRLF
-    Endif
+    _cQuery += "	AND ZJS.ZJS_CODIGO  = '"+_cCodigo+"' "          + CRLF
     _cQuery += "    AND ZJS.ZJS_REFER   = SX3.X3_ARQUIVO "          + CRLF
     _cQuery += "    AND ZJS.ZJS_CPOSX3  = SX3.X3_CAMPO "            + CRLF
 
@@ -441,26 +575,52 @@ Begin Sequence
         MsgStop("TCSQLError() " + TCSQLError(), "Registros erro")
         Break    
     Endif
-    
     (_cAliasPesq)->(DbGoTop())
 	If (_cAliasPesq)->(Eof())
 		MSGINFO( "Não existe Orçamento pendente para este item", "Atenção" )
 		Break
 	Endif
-    While (_cAliasPesq)->(!Eof())
-        If RecLock(_cAliasPesq, .F.)
-            (_cAliasPesq)->ZJS_OBRIG := ValidObrig((_cAliasPesq)->X3_CAMPO)
-            (_cAliasPesq)->(MsUnlock())
-        Endif 
-        (_cAliasPesq)->(DbSkip())
-    EndDo
-    (_cAliasPesq)->(DbGoTop())
+    ZJSAjustaMrk(_cAliasPesq, _cMarca, _nOpcao)
     _lRet         := .T.                          
 End Sequence
 Return _lRet
 
 
-//Verificar se campo é obrigatorio
+//marcar dados obrigatorios
+
+Static Function ZJSAjustaMrk(_cAliasPesq, _cMarca, _nOpcao)
+Begin Sequence
+    (_cAliasPesq)->(DbGoTop())
+    While (_cAliasPesq)->(!Eof())
+        If RecLock(_cAliasPesq, .F.)
+            (_cAliasPesq)->ZJS_OBRIG := ValidObrig((_cAliasPesq)->X3_CAMPO)
+            If _nOpcao == 3  .And. (_cAliasPesq)->ZJS_OBRIG == "1"  //se for inclusão 
+                (_cAliasPesq)->ZJS_OK := _cMarca
+            //Se não for inclusão e estiver informado no 
+            ElseIf _nOpcao <> 3 .And. (_cAliasPesq)->RECNOZJS > 0
+                (_cAliasPesq)->ZJS_OK := _cMarca
+            Endif
+            (_cAliasPesq)->(MsUnlock())
+        Endif 
+        (_cAliasPesq)->(DbSkip())
+    EndDo
+    (_cAliasPesq)->(DbGoTop())
+End Sequence     
+Return Nil
+
+
+/*/{Protheus.doc} ValidObrig
+Verificar se campo é obrigatorio
+@author     DAC - Denilso
+@since      11/06/2026
+@param		Não utilizado
+@return     
+@type       function
+@client   	CAOA 
+@project 	
+@obs        
+@Historico  
+/*/
 Static Function ValidObrig(_cCampo)
 Local _cRet         := "2"              As Character
 Local _lObrigatorio                     As Logical
@@ -472,18 +632,18 @@ Local _lObrigatorio                     As Logical
 Return _cRet
 
 
-/*---------------------------------------------------------------------------------------
-{Protheus.doc} MenuDef
+/*/{Protheus.doc} MontaColunas
 Responsavel montar campos nas colunas com sas respectivas caracteristica
-@author     DAC - Denilso Almeida Carvalho
-@single		29/04/2020
-@version    P.12
+@author     DAC - Denilso
+@since      11/06/2026
+@param		Não utilizado
+@return     
+@type       function
+@client   	CAOA 
+@project 	
 @obs        
-@project    
-@menu       Nao Informado
-@history    
----------------------------------------------------------------------------------------*/
-
+@Historico  
+/*/
 Static Function MontaColunas(_cCampo, _cTitulo, _nArrData, _cPicture, _nAlign, _nSize, _nDecimal, _cTipo, _cCombo,_lEdita)
 Local _aColumn
 Local _bData 	    := {||}
@@ -560,43 +720,49 @@ Return {_aColumn}
 
 
 
-
-//RETORNAR PROXIMO NUMERO
-Static Function FNextNum() as Character
-Local _cAliasPesq  	:= GetNextAlias()	                    As CHARACTER
-Local _cNextNum     := StrZero(0, TamSx3("ZJS_CODIGO")[1])                                          As Character
- 
- 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
-		SELECT 	COALESCE(MAX(ZJS.ZJS_CODIGO), "0") AS CCODIGO
-		FROM  	%Table:ZJS% ZJS
-		WHERE 	ZJS.%notDel% 
-			AND ZJS.ZJS_FILIAL 	= %xFilial:ZJS%
-	EndSql
-	if (_cAliasPesq)->(!Eof())
-        _cNextNum :=  StrZero(Val((_cAliasPesq)->CCODIGO), TamSx3("ZJS_CODIGO")[1]) 
-    Endif        
-    _cNextNum := Soma1(_cNextNum) // Incrementa o número para a próxima inclusão, garantindo unicidade mesmo em casos de concorrência
-
-If Select((_cAliasPesq)) <> 0
-	(_cAliasPesq)->(DbCloseArea())
-	Ferase(_cAliasPesq+GetDBExtension())
-Endif 
-
-Return _cNextNum
-
-
+/*/{Protheus.doc} fValidPre
+Validacao Pre 
+@author     DAC - Denilso
+@since      11/06/2026
+@param		Não utilizado
+@return     
+@type       function
+@client   	CAOA 
+@project 	
+@obs        
+@Historico  
+/*/
 Static Function fValidPre()  
 Return .T.
 
+
+/*/{Protheus.doc} fValidOK
+Validacao se as informações estão ok
+@author     DAC - Denilso
+@since      11/06/2026
+@param		Não utilizado
+@return     
+@type       function
+@client   	CAOA 
+@project 	
+@obs        
+@Historico  
+/*/
 Static Function fValidOK() 
 Return .T.
 
-/*/{Protheus.doc} fValidCommit
+
+/*/{Protheus.doc} FValidCommit
 Função chamada após validar o ok da rotina para os dados serem salvos
-@type function
-@author 	DAC- Denilso
-@since 		04/05/2025
-@version 	1.0
+@author     DAC - Denilso
+@since      11/06/2026
+@param		Não utilizado
+@return     
+@type       function
+@client   	CAOA 
+@project 	
+@obs        
+@Historico  
 /*/
 Static Function FValidCommit()
 Local _oModel 		:= FWModelActive() 											As OBJECT
@@ -621,6 +787,32 @@ Static Function fFechaTela()
 Return .T.
 
 
+/*/{Protheus.doc} FMark
+Validar marcação
+@author     DAC - Denilso
+@since      11/06/2026
+@param		Não utilizado
+@return     
+@type       function
+@client   	CAOA 
+@project 	
+@obs        
+@Historico  
+/*/
+Static function FMark(_oMark, _cMark, _nOpcao) As Logical
+Local _cAlias	:=	_oMark:Alias()                  As Character
+Local _lGrava   := .T.                              As Logical
+    //verifica se esta obrigatorio
+    If ( _cAlias )->ZJS_OK == _cMark .And. ( _cAlias )->ZJS_OBRIG == "1"
+	    If !FWAlertYesNo(OemToAnsi("Campo obrigatorio, deseja desmarcar ?"),OemToAnsi("ATENÇÃO"))
+            _lGrava := .F. 
+        Endif     
+    Endif     
+    If _lGrava .And. RecLock( _cAlias, .F. )
+        ( _cAlias )->ZJS_OK := Iif( ( _cAlias )->ZJS_OK == _cMark, "  ", _cMark )
+	    ( _cAlias )->( MsUnlock() )
+    Endif             
+Return  .T. 
 
 
 

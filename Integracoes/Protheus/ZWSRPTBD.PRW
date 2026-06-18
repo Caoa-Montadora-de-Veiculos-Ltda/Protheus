@@ -26,10 +26,10 @@ R  - resT OU W WebServer
 /*/
 WSRESTFUL ZWSRPTBD DESCRIPTION "API REST Dinamica trannsacao de tabelas"
     // Parâmetros recebidos na URL: /rest/ZWSRPTBD/{tabela}/{id}
-    WSDATA referencia 	AS STRING OPTIONAL 
-    WSDATA id     		AS STRING OPTIONAL 
+    //WSDATA referencia 	AS STRING OPTIONAL 
+    //WSDATA id     		AS STRING OPTIONAL 
 
-    WSMETHOD GET    DESCRIPTION "Retorna dados da tabela (Lista ou por ID)" WSSYNTAX "/ZWSRPTBD/{tabela} || /ZWSRPTBD/{tabela}/{id}"
+    WSMETHOD GET    DESCRIPTION "Retorna dados da tabela (Lista ou por ID)" WSSYNTAX "/ZWSRPTBD"
     WSMETHOD POST   DESCRIPTION "Insere um registro validando Tabela"       WSSYNTAX "/ZWSRPTBD/{tabela}"
     WSMETHOD PUT    DESCRIPTION "Altera um registro existente pelo ID"     	WSSYNTAX "/ZWSRPTBD/{tabela}/{id}"
     WSMETHOD DELETE DESCRIPTION "Exclui um registro existente pelo ID"     	WSSYNTAX "/ZWSRPTBD/{tabela}/{id}"
@@ -43,26 +43,26 @@ Recebe 		Json CLIENTE GET
 @version 	undefined
 @param 		oJson
 @type 		function
-@ Obs		
+@ Obs		http://caoamontadora193777.protheus.cloudtotvs.com.br:10289/resthml02/ZWSRPTBD?referencia=SA2&codigodofornecedor=000001&lojadofornecedor=01
 /*/
 //WSMETHOD GET  WSRECEIVE ccodnatfin WSSERVICE ZWSRPTBD
 WSMETHOD GET WSSERVICE ZWSRPTBD
 Local _oJsonRet 											As Object
 Local _oJson												As Object
-Local _cJson												As Character
 Local _cEmpFil 												As Character
 Local _cResp												As Character	
 Local _nOpc													As Numeric
 
 Begin Sequence
     ::SetContentType('application/json')
+	//Self:aQueryString
 	_nOpc 			:= 2  // Consulta
 	_cResp			:= Self:GetHeader("Responsavel", .F.)
 	_cEmpFil 		:= Self:GetHeader("tenantid", .F.)
-    _cJson     		:= ::GetContent()
     _oJson     		:= JsonObject():New()
+    _oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto  //_oJson:FromJson(_cJson)
 
-	_oJsonRet := ZWSRPTBDExec("GET", _oJson, _nOpc, _cEmpFil, _cResp)
+	_oJsonRet := ZWSRPTBDExec("GET", _oJson, _nOpc, _cEmpFil, _cResp, Self:aQueryString)
 	::SetResponse( _oJsonRet:ToJson() )
 
 End Sequence
@@ -83,7 +83,6 @@ Recebe 		Json CLIENTE POST
 WSMETHOD POST WSSERVICE ZWSRPTBD
 Local _oJsonRet 											As Object
 Local _oJson												As Object
-Local _cJson												As Character
 Local _cEmpFil 												As Character
 Local _cResp												As Character	
 Local _nOpc													As Numeric
@@ -93,10 +92,10 @@ Begin Sequence
 	_nOpc 			:= 4  // Alteracao
 	_cResp			:= Self:GetHeader("Responsavel", .F.)
 	_cEmpFil 		:= Self:GetHeader("tenantid", .F.)
-    _cJson     		:= ::GetContent()
     _oJson     		:= JsonObject():New()
+    _oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto  //_oJson:FromJson(_cJson)
 
-	_oJsonRet := ZWSRPTBDExec("POST", _oJson, _nOpc, _cEmpFil, _cResp)
+	_oJsonRet := ZWSRPTBDExec("POST", _oJson, _nOpc, _cEmpFil, _cResp, Self:aQueryString)
 	::SetResponse( _oJsonRet:ToJson() )
 
 End Sequence
@@ -117,7 +116,6 @@ Recebe 		Json CLIENTE PUT
 WSMETHOD PUT WSSERVICE ZWSRPTBD
 Local _oJsonRet 											As Object
 Local _oJson												As Object
-Local _cJson												As Character
 Local _cEmpFil 												As Character
 Local _cResp												As Character	
 Local _nOpc													As Numeric
@@ -127,10 +125,10 @@ Begin Sequence
 	_nOpc 			:= 3  // Inclusao
 	_cResp			:= Self:GetHeader("Responsavel", .F.)
 	_cEmpFil 		:= Self:GetHeader("tenantid", .F.)
-    _cJson     		:= ::GetContent()
     _oJson     		:= JsonObject():New()
+    _oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto  //_oJson:FromJson(_cJson)
 
-	_oJsonRet := ZWSRPTBDExec("PUT", _oJson, _nOpc, _cEmpFil, _cResp)
+	_oJsonRet := ZWSRPTBDExec("PUT", _oJson, _nOpc, _cEmpFil, _cResp, Self:aQueryString)
 	::SetResponse( _oJsonRet:ToJson() )
 
 End Sequence
@@ -152,7 +150,6 @@ Recebe 		Json CLIENTE PUT
 WSMETHOD DELETE WSSERVICE ZWSRPTBD
 Local _oJsonRet 											As Object
 Local _oJson												As Object
-Local _cJson												As Character
 Local _cEmpFil 												As Character
 Local _cResp												As Character	
 Local _nOpc													As Numeric
@@ -162,10 +159,10 @@ Begin Sequence
 	_nOpc 			:= 5  // Inclusao
 	_cResp			:= Self:GetHeader("Responsavel", .F.)
 	_cEmpFil 		:= Self:GetHeader("tenantid", .F.)
-    _cJson     		:= ::GetContent()
     _oJson     		:= JsonObject():New()
+    _oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto  //_oJson:FromJson(_cJson)
 
-	_oJsonRet := ZWSRPTBDExec("DELETE", _oJson, _nOpc, _cEmpFil, _cResp)
+	_oJsonRet := ZWSRPTBDExec("DELETE", _oJson, _nOpc, _cEmpFil, _cResp, Self:aQueryString)
 	::SetResponse( _oJsonRet:ToJson() )
 
 End Sequence
@@ -183,26 +180,34 @@ Executa processo recebidos pelos methodos
 @type 		function
 @ Obs		
 /*/
-Static Function ZWSRPTBDExec(_cMethodo, _oJson, _nOpc, _cEmpFil, _cResp)
+Static Function ZWSRPTBDExec(_cMethodo, _oJson, _nOpc, _cEmpFil, _cResp, _aParam)
 Local _aRetJson												As Array
 Local _oJsonRet 											As Object
-Local _cError	:= ""										As Character
 Local _cTabela 												As Character 
 Local _cMsg													As Character	
+Local _cError												As Character
 Local _nPos													As Numeric
 Local _lProcessado											As Logical
+
+Default _aParam		:= {}
 
 Begin Sequence 
 	_lProcessado	:= .F.
 	_aRetJson		:= {}
-    _cError    		:= _oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto  //_oJson:FromJson(_cJson)
 
-    _cMsg := "ZWSRPTBD - Integraçao REST  "+_cMethodo+" REST - Inicio "+DtoC(date())+" "+Time()
-    U_ZGenConOut( _cMsg, "ZWSRPTBD_"+_cMethodo)
-    If ValType(_cError) == "C" .And. !Empty(_cError) 
-		AAdd(_aRetJson , {400,"JSON inválido."})
-		Break
-	ElseIf ! _oJson:HasProperty("referencia") .Or. ValType(_oJson["referencia"]) <> "C"
+	If Upper(_cMethodo) == "GET"
+		_oJson 	:=  ZWSRPTBDMntGet(_aParam)
+		_cError	:= ""
+	Else 
+    	If ValType(_oJson) <> "J" //.And. !Empty(_cError) 
+			AAdd(_aRetJson , {400,"JSON inválido."})
+			Break
+		Endif
+    	//_cJson     		:= ::GetContent()
+    	//_oJson     		:= JsonObject():New()
+	Endif 
+
+	If ! _oJson:HasProperty("referencia") .Or. ValType(_oJson["referencia"]) <> "C"
 		AAdd(_aRetJson , {400,"JSON inválido referncia."})
 		Break
 	Endif 
@@ -246,4 +251,55 @@ Next
 _cMsg := "ZWSRPTBD - Integraçao "+_cMethodo+" tabela "+_cTabela+" POST REST - final "+DtoC(date())+" "+Time()
 U_ZGenConOut( _cMsg, "ZWSRPTBD_"+_cMethodo)
 Return _oJsonRet
+
+
+//transformar parametros em json compativel para validação
+Static Function ZWSRPTBDMntGet(_aParam)  
+Local _nPosCpo											As Numeric
+Begin Sequence
+    // Raiz do JSON    
+	_nPosCpo    := Ascan(_aParam,{| x | Lower(AllTrim(x[1])) ==  "referencia"     })
+	If _nPosCpo == 0
+		Break
+	Endif
+	oJsRet := JsonObject():new()
+	oJsRet["referencia"]    := Upper(AllTrim(_aParam[_nPosCpo,2]))
+	oJsRet['chave']         := ZWSRPTBDItGet(_aParam, _nPosCpo)
+	oJsRet['dados']         := ZWSRPTBDItGet()
+End Sequence
+Return oJsRet
+
+
+//montar itens dos parametros recebidos
+Static Function ZWSRPTBDItGet(_aParam, _nPosCpo)
+Local _nPos 											As Numeric
+Local _aItens 		:= {}								As Array
+Local _cVar												As Character
+Local _nPosIt											As Numeric
+Local _oJsGrv											As Object
+Local _xConteudo
+
+Default _aParam  	:= {}
+Default _nPosCpo  	:= 0
+
+Begin Sequence
+	If Len(_aParam) == 0
+		Aadd(_aItens,JsonObject():new())
+		Break
+	Endif	
+
+	Aadd(_aItens,JsonObject():new())
+	_nPosIt		:= 1 //Len(_aItens)  será somente uma posição
+	_oJsGrv 	:= JsonObject():new()
+	For _nPos := 1 To Len(_aParam)
+		If _nPosCpo == _nPos
+			Loop
+		Endif 
+		_cVar 			:= Lower(AllTrim(_aParam[_nPos,1]))
+		_xConteudo 		:= AllTrim(_aParam[_nPos,2])
+		_oJsGrv[_cVar] 	:= _xConteudo
+	Next
+	_aItens[_nPosIt]  	:= _oJsGrv
+End Sequence	
+Return _aItens		
 

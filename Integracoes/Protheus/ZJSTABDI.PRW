@@ -70,11 +70,14 @@ Recebe 		Json CLIENTE POST
 @type 		function
 @ Obs		Os paremetros de token, empresa e filial ser?o enviados no cabe?alho reader Json
 /*/
-Static Function ZJSTABDIIni( _oJson, _cEmpFil, _nOpc, _cResp, _aRet )
-Local _lRet			:= .F.											As Logical
-Local _cEmpresa     												As Character
-Local _cFilAtu      												As Character
-Local _nPos															As Numeric
+Static Function ZJSTABDIIni( _oJson, _cEmpFil, _nOpc, _cResp, _aRet ) As Logical
+Local _lRet			:= .F.														As Logical
+Local _cEmpresa     															As Character
+Local _cFilAtu      															As Character
+Local _nPos																		As Numeric
+Local _cCodTabPad   := AllTrim(SuperGetMv("CAOA_TJS01", .F., "GERAL"))			As CharacTer
+Local _cCodTabJS   	:= ""														As CharacTer
+
 
 Begin Sequence
 	_nPos := At(",", _cEmpFil)
@@ -125,9 +128,16 @@ Begin Sequence
 			U_ZRETMsgJson("responsavel","Nao Autorizado, Falta Cadastro")
 			Break
 		Endif
+		If !Empty(SA2->A2_XCODJSO)
+			_cCodTabJS := ""
+		Endif 
 	Endif 	
+	If Empty(_cCodTabJS)
+		_cCodTabJS	:= _cCodTabPad
+	Endif	
+
 	//processa json
-	_lRet := ZJSTABDIPrc(_oJson, _cEmpresa, _cFilAtu, _nOpc, _cResp, @_aRet)
+	_lRet := ZJSTABDIPrc(_oJson, _cEmpresa, _cFilAtu, _nOpc, _cResp, _cCodTabPad, @_aRet)
 End Sequence
 Return _lRet
 
@@ -141,37 +151,39 @@ Gravar dados do oJson no Cliente
 @param 
 @type function
 /*/
-Static Function ZJSTABDIPrc(_oJson, _cEmpresa, _cFilAtu, _nOpc,  _cResp, _aRet)
+Static Function ZJSTABDIPrc(_oJson, _cEmpresa, _cFilAtu, _nOpc,  _cResp, _cCodTabPad, _aRet)  As Logical
 Local _lRet 		:= .F.												As Logical
-Local _aStruct		:= {}												As Array
+Local _aStruRelac	:= {}												As Array
+
 Local _cTabela															As Character
-Local _oStruct															As Object
 
 Begin Sequence 
 	//Executar validaçao de dados obrigatorios json, para consulta não validar
 	_cTabela := Upper(_oJson["referencia"])
-	// Carrega a estrutura do dicionário da tabela em memória (SX3)
-	_oStruct := FWFormModelStruct():New()
-    _oStruct := FWFormStruct(1, _cTabela)	
+	//Traz a Estrutura cadastrada na tabela de relacionamento
+	_aStruRelac := ZJSTABDIRelac(_cTabela, _cCodTabPad)
+	If Len(_aStruRelac) == 0
+		 U_ZRETMsgJson("referencia","Não localizado relacionamento codigo "+_cCodTabPad+" tabela "+_cTabela)
+		Break
+	Endif 
+
 	//nao validar para consulta
-	If _nOpc <> 2 .And. ! ValidOJson(@_oJson, _cTabela, _oStruct)
+	If _nOpc <> 2 .And. ! ValidOJson(@_oJson, _cTabela, _aStruRelac)
 		Break
 	EndIf
 
-	//Funcao para retorno de c?digos, verificar se existem pais estado e municipio, indiferente do cliente ser ou nao cadastrdos estas informa??es tem que estar fornecidas corretamente
-	If !ZJSTABDIVld(_oJson, _nOpc, _cTabela)
+	//Funcao para retorno de codigos, verificar se existem pais estado e municipio, indiferente do cliente ser ou nao cadastrdos estas informa??es tem que estar fornecidas corretamente
+	If !ZJSTABDIVld(_oJson, _nOpc, _cTabela, _cCodTabPad, @_aStruRelac)
 		Break
 	Endif
-	// Retorna a estrutura lida do SX3 da tabela
-	_aStruct 	:= _oStruct:GetFields() 		
 	//Quando for Get retornar os campos diretamente
 	If _nOpc == 2
-		_aRet 	:= ZJSTABDIGet( _cTabela, _aStruct)
+		_aRet 	:= ZJSTABDIGet( _cTabela, _aStruRelac)
 		_lRet 	:= .T.
 		Break
 	Endif 
 
-	If 	ZJSTABDIMvc(_oJson, _cTabela, _oStruct, _nOpc)
+	If 	ZJSTABDIMvc(_oJson, _cTabela, _nOpc, _aStruRelac)
 		_lRet := .T.
 	Endif
 End Sequence
@@ -186,7 +198,7 @@ Return _lRet
 @param _aMsg, array, descricao
 @type function
 /*/
-Static Function ZJSTABDIVld(_oJson, _nOpc, _cTabela)
+Static Function ZJSTABDIVld(_oJson, _nOpc, _cTabela, _cCodTabPad, _aStruRelac)
 Local _cAliasPesq   	:= GetNextAlias()					As Character
 Local _lRet 			:= .F.								As Logical
 Local _cQuery												As Character
@@ -194,7 +206,11 @@ Local _cWhere												As Character
 
 Begin Sequence 
 	//Carregar dados referente ao where relacionados a chave no indice 01
-	_cWhere 	:=	ZJSTABDIWhere( _oJson, _nOpc, _cTabela ) 
+	_cWhere 	:=	ZJSTABDIWhere( _oJson, _nOpc, _cTabela, _aStruRelac ) 
+
+	If Empty(_cWhere)
+		Break
+	Endif 
 
 	_cQuery := " SELECT R_E_C_N_O_ AS NREGTAB "  			+ CRLF
 	_cQuery += " FROM "+RetSQLName(_cTabela) 				+ CRLF
@@ -205,14 +221,15 @@ Begin Sequence
 	(_cAliasPesq)->(Dbgotop())
 	//validacao verificando se foi enviado json
 	If (_cAliasPesq)->(Eof()) .And. (_cAliasPesq)->NREGTAB == 0 .And. _nOpc <> 3
-		 U_ZRETMsgJson("tpopcadnatfin","Tipo operacao invalida para natureza financeira, registro nao localizado")
+		 U_ZRETMsgJson("referencia","Tipo operacao invalida para natureza financeira, registro nao localizado")
 		Break
 	ElseIf (_cAliasPesq)->(!Eof()) .And. _nOpc == 3 
-		 U_ZRETMsgJson("tpopcadnatfin","Tipo operacao inclusao invalida para natureza financeira, registro ja existente")
+		 U_ZRETMsgJson("referencia","Tipo operacao inclusao invalida para natureza financeira, registro ja existente")
 		Break
 	ElseIf (_cAliasPesq)->(!Eof()) .And. _nOpc <> 3 
 		(_cTabela)->(DbGoto((_cAliasPesq)->NREGTAB))   //posicionar registro localizado
 	Endif
+
 	_lRet := .T.
 End Sequence 
 
@@ -223,7 +240,6 @@ Endif
 Return _lRet
 
 
-
 /*/{Protheus.doc} ZJSTABDIWhere
 Montar where a partir da chave
 @author DAC - Denilso 
@@ -232,15 +248,17 @@ Montar where a partir da chave
 @param _aMsg, array, descricao
 @type function
 /*/
-Static Function ZJSTABDIWhere( _oJson, _nOpc, _cTabela )
+Static Function ZJSTABDIWhere( _oJson, _nOpc, _cTabela, _aStruRelac )
 Local _cWhere 		:= ""																As Character															
 Local _cTab 		:= If(SubsTr(_cTabela,1,1)=="S", SubsTr(_cTabela,2,2), _cTabela )	As Character
 Local _cTpCpo																			As Character
+Local _cMens 																			As Character
 
 Local _nPos 																			As Numeric
 Local _nPosCpo																			As Numeric
 
 Local _aCampos																			As Array
+Local _aErro		:= {}																As Array 
 
 Local _oJsCampos 																		As Object
 
@@ -259,11 +277,19 @@ Begin Sequence
 	_cWhere += _cCampo   
 	_aChave := _aCampos[1]
     For _nPos := 1 To Len(_aCampos)
-        _cChave 	:= _aCampos[_nPos]       // Ex: "codigo", "nome", "endereco"...
+	    _nPosCpo    := ascan(_aStruRelac,{|x| AllTrim(x[4]) == AllTrim(_aCampos[_nPos]) })  //_aStruRelac [codigo, tabela, cposx3, cpojson]
+		If _nPosCpo == 0
+			Aadd(_aErro,AllTrim(_aCampos[_nPos]))
+			Loop
+		Endif 
+        _cCampo 	:= AllTrim(_aStruRelac[_nPosCpo,3])       // Ex: "codigo", "nome", "endereco"...
         _xValor 	:= _oJsCampos[1][_aCampos[_nPos]]     // Pega o valor correspondente de forma dinâmica
-		_cCampo 	:= Upper(_cTab+"_"+_cChave)
-		_nPosCpo 	:= (_cTabela)->(FielDPos(_cCampo)) 
-		_cTpCpo 	:= TamSx3(_cCampo)[3]
+		_nPosTipo 	:= (_cTabela)->(FielDPos(_cCampo)) 
+		If _nPosTipo > 0  //valido para não dar erro
+			_cTpCpo 	:= TamSx3(_cCampo)[3]
+		Else
+			_cTpCpo 	:= ""
+		Endif 		
 		//	If Right(_cCampo, 6) == "_FILIAL"
 		//Tem que existir no dicionario
 		If _nPosCpo > 0 .And. !Empty(_xValor)
@@ -275,8 +301,16 @@ Begin Sequence
 		Endif	
     Next _nPos
 End Sequence 
-Return _cWhere
 
+If Len(_aErro) > 0
+	_cMens := ""
+	For _nPos := 1 To Len(_aErro)
+		_cMens += _aErro[_nPos] +If(_nPos < Len(_aErro),", ","")
+	Next	
+	U_ZRETMsgJson("jsonerro","Tag(s) "+_cMens+" não encontrada(s) ( Chave).")
+	_cWhere := ""
+Endif 
+Return _cWhere
 
 
 /*/{Protheus.doc} ValidOJson
@@ -288,7 +322,7 @@ Valida os dados do oJson
 @param cMsg, characters, descricao
 @type function
 /*/
-Static Function ValidOJson(_oJson, _cTabela, _oStruct)
+Static Function ValidOJson(_oJson, _cTabela, _aStruRelac)
 Local _lRet			:= .F.									As Logical
 Local _aRetErro		:= {}									As Array
 Local _cMsg													As Character	
@@ -303,7 +337,7 @@ Begin Sequence
     EndIf
  	//Tem a funcao de validar os itens obrigat?rios neste caso o vabe?alho ZWSRFUN.PRW
 	//_aMens := U_ZVLDOBRJ(_oJson, _aRetMsg, /*_lItem*/, /*_lTodos*/)
-	_aRetErro := U_ZVldOCJS( _oStruct, _oJson["dados"])
+	_aRetErro := U_ZVldOCJS( _aStruRelac, _oJson["dados"])
 	If Len(_aRetErro) > 0
 		_cMsg := ""
 		For _nPos := 1 To Len(_aRetErro)
@@ -320,7 +354,34 @@ End Sequence
 Return _lRet
 
 
-//
+//Localizar a tabela relacionacionada co SX3 e Json retornando a Estrutura 
+Static  Function ZJSTABDIRelac(_cTabela, _cCodTabPad)   As Array
+Local _aRet := {}								As Array
+Local _cAliasPesq  	:= GetNextAlias()			As CHARACTER
+
+Begin Sequence
+ 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+		SELECT 	COALESCE(ZJS.R_E_C_N_O_, 0) AS NREGZJS
+		FROM  	%Table:ZJS% ZJS
+		WHERE 	ZJS.%notDel% 
+			AND ZJS.ZJS_FILIAL 	= %xFilial:ZJS%
+            AND ZJS.ZJS_CODIGO  = %Exp:_cCodTabPad% 
+            AND ZJS.ZJS_REFER   = %Exp:_cTabela% 
+	EndSql
+    (_cAliasPesq)->(DbGoTop())
+    While (_cAliasPesq)->(!Eof())
+		ZJS->(DbGoto((_cAliasPesq)->NREGZJS))
+		Aadd(_aRet, { 	ZJS->ZJS_CODIGO,; 
+						ZJS->ZJS_REFER,; 
+						ZJS->ZJS_CPOSX3,; 
+						ZJS->ZJS_CPOJSO })
+        (_cAliasPesq)->(DbSkip())
+    EndDo 
+
+End Sequence 
+Return _aRet 
+
+
 /*/{Protheus.doc} ZJSTABDIGet
 Gerar Json para retorno Get
 @author DAC - Denilso
@@ -330,20 +391,16 @@ Gerar Json para retorno Get
 @param cMsg, characters, descricao
 @type function
 /*/
-Static Function ZJSTABDIGet( _cTabela, _aStruct)
+Static Function ZJSTABDIGet( _cTabela, _aStruRelac)
 Local _nPos 							As Numeric			
 Local _nPosCpo							As Numeric
 Local _aRet 							As Array
 	_aRet := {}
 	DbSelectArea(_cTabela)
-	For _nPos := 1 To Len(_aStruct)
-		//Quando não for obrigatorio
-		If !_aStruct[_nPos,10] 
-			Loop
-		Endif
-		_nPosCpo := FieldPos(_aStruct[_nPos,3])
+	For _nPos := 1 To Len(_aStruRelac)
+		_nPosCpo := FieldPos(AllTrim(_aStruRelac[_nPos,3]))
 		If _nPosCpo > 0 
-			Aadd( _aRet, { _aStruct[_nPos,3], (_cTabela)->(FieldGet(_nPosCpo))})
+			Aadd( _aRet, { AllTrim(_aStruRelac[_nPos,3]), (_cTabela)->(FieldGet(_nPosCpo))})
 		Endif
 	Next 
 Return _aRet 
@@ -359,13 +416,15 @@ Centraliza a engine de gravação/validação do MVC do Protheus@author DAC - Denils
 @param cMsg, characters, descricao
 @type function
 /*/
-Static Function ZJSTABDIMvc(_oJson, _cTabela, _oStruct, _nOpcao)
+Static Function ZJSTABDIMvc(_oJson, _cTabela, _nOpcao, _aStruRelac)
 //Local oStruct       := FWFormModelStruct(1, _cTabela)
 Local _oModel        := FWFormModel():New("API_DINAMICA")		As Object
 Local _oJsCampos												As Object
+Local _oStruct													As Object
 
 Local _aCampos       											As Array
 Local _aErroMVC													As Array
+
 
 Local _cChave 													As Character
 Local _cCampo 													As Character
@@ -387,6 +446,12 @@ Begin Sequence
  	ElseIf _nOpc == 5	
 		DELETE := .T.
 	Endif 
+	// Carrega a estrutura do dicionário da tabela em memória (SX3)
+	_oStruct := FWFormModelStruct():New()
+    _oStruct := FWFormStruct(1, _cTabela)	
+	// Retorna a estrutura lida do SX3 da tabela
+	_aStruct 	:= _oStruct:GetFields() 		
+
 	//Caregar model
     _oModel:AddFields(_cTabela, , _oStruct)
     _oModel:SetOperation(_nOpcao)
@@ -395,6 +460,7 @@ Begin Sequence
 	//_aStruct 	:= _oStruct:GetFields() 		// Retorna a estrutura lida do SX3
 
 	// Retorna um Array com os nomes de todas as chaves presentes no JSON
+	_oJsCampos 	:= JsonObject():new()
 	_oJsCampos 	:= _oJson["dados"]
 	_aCampos 	:= _oJsCampos[1]:GetNames()
     // Varre a lista de campos que vieram no JSON
@@ -452,8 +518,8 @@ Begin Sequence
 	Aadd(_aRet, {403,	"responsavel"		, .F.	, .F., 	"Não Autorizado"})
 	Aadd(_aRet, {404,	"jsonerro"			, .F.	, .F., 	"Json enviado com formato invalido"})
 	Aadd(_aRet, {405,	"referencia"		, .F.	, .F., 	"Referencia invalida"})
-	Aadd(_aRet, {406,	"obrigatorio"		, .F.	, .F., 	"Referencia invalida"})
-	Aadd(_aRet, {407,	"errorexec"			, .F.	, .F., 	"Problemas com gravacao de ddos"})
+	Aadd(_aRet, {406,	"obrigatorio"		, .F.	, .F., 	"Referencia Obrigatorio"})
+	Aadd(_aRet, {407,	"errorexec"			, .F.	, .F., 	"Problemas com gravacao de dados"})
 
 	//Aadd(_aRet, {600,	"errorexec"			, .F.	, .F., 	"Problemas com ExecAuto"})
 
@@ -469,22 +535,22 @@ Json
    "referencia":"SA2",
    "chave":[
       {
-         "cod":"000001",
-         "lojs":"01",
-         "cgc":""
+         "codigodofornecedor":"000001",
+         "lojadofornecedor":"01",
+         "cnpjcpfdocliente":""
       }
    ],
    "dados":[
       {
-         "cod":"000001",
-         "lojs":"01",
-         "cgc":"99999999999",
-         "nome":"TESTE DE FORNECEDOR",
-         "end":"RUA 1,300",
-         "bairro":"CENTRO",
-         "nunicipio:":"SAO PAULO",
-         "UF":"SP"
+         "codigodofornecedor":"000001",
+         "lojadofornecedor":"01",
+         "cnpjcpfdocliente ":"99999999999",
+         "nomeourazaosocial":"TESTE DE FORNECEDOR",
+         "enderecodofornecedor":"RUA 1,300",
+         "bairrodofornecedor":"CENTRO",
+         "municipiodofornecedor":"SAO PAULO",
+         "sigladafederacao":"SP",
+				"codigodacontacontabil":""
       }
    ]
-}
-*/
+}*/
