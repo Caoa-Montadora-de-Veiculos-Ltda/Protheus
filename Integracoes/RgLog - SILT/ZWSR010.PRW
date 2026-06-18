@@ -670,13 +670,13 @@ EndIF
 
 if  oJsRet["status"] = 209 // GAP331 - Entrada Parcial ( Erro no(s) Iten(s) ) - Sai da fila, para NÃO ficar reenviando o XML para RG Log (F1_XINTEG = 'I')
 	//	   { Altera F1_XINTEG	, Mensagem de Erro						, Codigo de Erro	}
-	Return { .T.				, "NF integrada parcialmente: " + cRes	, oJsRet["status"]	} // GAP331 - Adicionado o codigo de retorno do status
+	Return { .F.				, "NF integrada parcialmente: " + cRes	, oJsRet["status"]	} // GAP331 - Adicionado o codigo de retorno do status
 
 EndIF
 
 if  oJsRet["status"] >= 400 .AND. oJsRet["status"] < 500 // GAP331 - Tira da fila de envio conforme solicitado pela RG Log
 	//	   { Altera F1_XINTEG	, Mensagem de Erro			, Codigo de Erro	}
-	Return { .T.				, "Erro no corpo " + cRes	, oJsRet["status"]	} // GAP331 - Adicionado o codigo de retorno do status
+	Return { .F.				, "Erro no corpo " + cRes	, oJsRet["status"]	} // GAP331 - Adicionado o codigo de retorno do status
 
 EndIF
 
