@@ -20,30 +20,35 @@
         
     @see Manual técnico Floor Plan
 /*/
-User Function ZFATF035(aNota) // Recebe array com as notas selecionadas para envio do arquivo de faturamento
+User Function ZFATF035(aLote) // Recebe array com as notas selecionadas para envio do arquivo de faturamento
 
 Local lRet      := .F.
-Local _cDocNf   := ""
-Local _cSerieNf := ""
+Local cDocNf   := ""
+Local cSerieNf := ""
 Local cCliente  := ""
 Local cLoja     := ""
+Local nPos      := 0
 
-_cDocNf   := AllTrim( aNota[1][2] )
-_cSerieNf := AllTrim( aNota[2][2] )
-cCliente  := AllTrim( aNota[3][2] )
-cLoja     := AllTrim( aNota[4][2] )
+For nPos := 1 To Len(aLote)
 
-// Busca o XML
-cXml := U_ZGENXML( _cDocNf, _cSerieNf ) // Funcao que consulta o XML
+    cDocNf   := AllTrim( aLote[nPos][1][2] )
+    cSerieNf := AllTrim( aLote[nPos][2][2] )
+    cCliente := AllTrim( aLote[nPos][3][2] )
+    cLoja    := AllTrim( aLote[nPos][4][2] )
 
-// Gerar o arquivo .txt conforme layout definido pela SAFRA
-If GeraTXT( _cDocNf, _cSerieNf, cCliente, cLoja )
+    // Busca o XML
+    cXml := U_ZGENXML( cDocNf, cSerieNf ) // Funcao que consulta o XML
 
-    // Salvar o XML no mesmo diretório do arquivo .txt
-    GeraXML( cXML , _cDocNf , _cSerieNf )
-    lRet := .T.
+    // Gerar o arquivo .txt conforme layout definido pela SAFRA
+    If GeraTXT( cDocNf, cSerieNf, cCliente, cLoja )
 
-EndIf
+        // Salvar o XML no mesmo diretório do arquivo .txt
+        GeraXML( cXML , cDocNf , cSerieNf )
+        lRet := .T.
+
+    EndIf
+
+Next nPos
 
 Return lRet
 
@@ -59,7 +64,7 @@ Return lRet
     (examples)
     @see (links_or_references)
 /*/
-Static Function GeraXML( cXML , _cDocNf , _cSerieNf )
+Static Function GeraXML( cXML , cDocNf , cSerieNf )
 
 Local aArea     := FWGetArea()
 Local oFWriter  := Nil
@@ -68,11 +73,11 @@ Local cNomeXML  := ""   // Definir o nome completo do arquivo
 
 If Empty(cXML)
 
-    cXML := _cDocNf + "_" + _cSerieNf
+    cXML := cDocNf + "_" + cSerieNf
 
 Endif
 
-cNomeXML  := _cDocNf + "_" + _cSerieNf + ".xml"
+cNomeXML  := cDocNf + "_" + cSerieNf + ".xml"
 
 cLocalArq := "/floorplan/Envio/" // Definir o local do arquivo
 cArq      := cLocalArq + cNomeXML
@@ -111,7 +116,7 @@ Return
     (examples)
     @see (links_or_references)
 /*/
-Static Function GeraTXT( _cDocNf, _cSerieNf, cCliente, cLoja )
+Static Function GeraTXT( cDocNf, cSerieNf, cCliente, cLoja )
 
 Local aArea         := FWGetArea()
 Local oFWriter      := Nil
@@ -120,8 +125,8 @@ Local cArquivo      := ""   // Definir o nome completo do arquivo
 Local cArq          := ""   // Definir o nome completo do arquivo
 Local cLote         := ""   // Lote é um sequencial diário. A cada dia deve iniciar com 00001
 Local cData         := ""   // Data no formato DDMMAAAA
-Local cDocNf        := AllTrim( _cDocNf )
-Local cSerieNf      := AllTrim( _cSerieNf )
+Local cDoc          := AllTrim( cDocNf )
+Local cSerie        := AllTrim( cSerieNf )
 //Local cCliente    := AllTrim( cCliente )
 //Local cLoja       := AllTrim( cLoja )
 Local cHeader       := ""
@@ -207,8 +212,8 @@ If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
             AND VE1.VE1_CODMAR = VV1.VV1_CODMAR
             AND VE1.%notDel%
         WHERE SF2.F2_FILIAL = %xFilial:SF2%
-            AND SD2.D2_DOC = %Exp:cDocNf%
-            AND SD2.D2_SERIE = %Exp:cSerieNf%
+            AND SD2.D2_DOC = %Exp:cDoc%
+            AND SD2.D2_SERIE = %Exp:cSerie%
             AND SD2.D2_CLIENTE = %Exp:cCliente%
             AND SD2.D2_LOJA = %Exp:cLoja%
             AND SF2.%notDel%
@@ -298,8 +303,8 @@ If lOk // Se OK na geração do arquivo
         ZB1->ZB1_TIPO   := cTpRegistro 
         ZB1->ZB1_LOTE   := cLote
         ZB1->ZB1_DTLOTE := Date() 
-        ZB1->ZB1_DOC    := cDocNf
-        ZB1->ZB1_SERIE  := cSerieNf
+        ZB1->ZB1_DOC    := cDoc
+        ZB1->ZB1_SERIE  := cSerie
         ZB1->ZB1_CLIENT := cCliente
         ZB1->ZB1_LOJA   := cLoja
         ZB1->ZB1_EMISSA := sToD((_cAlias)->EMISSAO)
@@ -384,5 +389,34 @@ Return cLote
 Exemplo de linha do arquivo de faturamento a ser enviado pela CAOA para a SAFRA:
 
 164542801000161CAOA FUNDO DE INVESTIMENTO EM DIREITO CR03471344000177CAOA MONTADORA DE VEÍCULOS LTDA         117032026000010000117110400000106723468000190GUIMA VEICULOS LTDA                     10006888825522603034713440001775500500068888214649514251603202600068888251CHERY          T17W5L4FPC708TRYGRB                                         95PBFK31DVB092961          2026202700001070693300001
+
+\/ CRIAR TABELA/LISTA DE NOTAS FISCAIS ENVIADAS NO LOTE \/
+
+<table>
+  <thead>
+    <tr>
+      <th>Nome</th>
+      <th>Idade</th>
+      <th>Profissão</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Ana</td>
+      <td>28</td>
+      <td>Engenheira</td>
+    </tr>
+    <tr>
+      <td>Bruno</td>
+      <td>34</td>
+      <td>Designer</td>
+    </tr>
+  </tbody>
+  <tfoot>
+    <tr>
+      <td colspan="3">Total de registros: 2</td>
+    </tr>
+  </tfoot>
+</table>
 
 */

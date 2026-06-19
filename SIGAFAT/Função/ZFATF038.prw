@@ -220,10 +220,10 @@ _oMark:ForceQuitButton()
 _oMark:SetMenuDef( 'ZFATF038' )
 
 // CRIAR LEGENDA PARA O CAMPO F2_XFLOORP COM STATUS DE "TRANSMITIDOS" OU "NÃO TRANSMITIDOS" PARA O FLOOR PLAN
-_oMark:AddLegend( "F2_XFLOORP == ' '"	, "BR_CINZA"	, OemToAnsi("NF Não Enviada ao SAFRA")	)  
-_oMark:AddLegend( "F2_XFLOORP == 'X'"	, "ENABLE"		, OemToAnsi("NF Enviada ao SAFRA")		)  
-//_oMark:AddLegend( "F2_XFLOORP == 'R'"	, "DISABLE"		, OemToAnsi("NF Recusada pelo SAFRA")  	)  
-//_oMark:AddLegend( "F2_XFLOORP == 'A'"	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA")  	)  
+_oMark:AddLegend( "F2_XFLOORP == ' '"	, "BR_CINZA"	, OemToAnsi("NF Não Enviada ao SAFRA"		)	)  
+_oMark:AddLegend( "F2_XFLOORP == 'X'"	, "DISABLE"		, OemToAnsi("NF Enviada ao SAFRA"			)	)  
+_oMark:AddLegend( "F2_XFLOORP == 'S'"	, "BR_AZUL"		, OemToAnsi("NF Na fila de Envio ao SAFRA"	)	)  
+//_oMark:AddLegend( "F2_XFLOORP == 'A'"	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA"		)  	)  
 
 _oMark:AddButton( "Envia NFs Selecionadas" , { || FwMsgRun(,{ | _oSay | If(EnviaArquivos( @_oSay), _oDlgMark:End(),_oMark:Refresh(.F.)) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
 _oMark:AddButton( "Aplicar Filtro" 		 , { || FwMsgRun(,{ | _oSay | AtuFiltro( @_oSay), _oMark:Refresh(.F.) } 						, "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
@@ -345,6 +345,7 @@ Local lReenvia	:= .F.
 Local _nRegSelect
 //Local aLinha	:= {}
 Local aNota		:= {} // Array para armazenar as notas selecionadas para envio ao Floor Plan
+Local aLote		:= {} // Array para armazenar o lote de notas selecionadas para envio ao Floor Plan
 
 Begin Sequence
 
@@ -426,37 +427,39 @@ Begin Sequence
 			aAdd( aNota , { "VALOR"		, SF2->F2_VALBRUT	} ) // [n][1][6]
 			aAdd( aNota , { "CHAVE"		, SF2->F2_CHVNFE	} ) // [n][1][7]
 
-            // CHAMA A FUNÇÃO DE ENVIO DOS ARQUIVOS PARA O FLOOR PLAN, PASSANDO O ARRAY DE NOTAS SELECIONADAS
-			_lRet := U_ZFATF035(aNota) // Função que gera e envia
-
-			If _lRet
-
-				If RecLock( "SF2", .F. )
-
-					SF2->F2_OK 		:= ' ' 
-					SF2->F2_XFLOORP := 'X' // Marca a nota como enviada para o Floor Plan
-
-					SF2->(MsUnLock())
-
-				EndIf
-
-				If !lReenvia // Se não for reenvio, atualiza o saldo disponível para o cliente subtraindo o valor das notas enviadas
-					
-					AtualizaSaldo( SF2->F2_VALBRUT )	// Atualiza o saldo disponível para o cliente após o envio das notas selecionadas
-
-				EndIf
-
-			Else
-				
-				//MsgAlert("Erro ao processar a Nota Fiscal: " + SF2->F2_DOC + "-" + SF2->F2_SERIE + " ! Este arquivo não será gerado, tente novamente mais tarde!" ,"Atenção")
-
-			EndIf
+			AAdd( aLote , aNota ) // Junta as notas em um unico lote
 
         Endif 
 
 		(_cAlias)->(DbSkip()) 
 
     EndDo
+
+    // CHAMA A FUNÇÃO DE ENVIO DOS ARQUIVOS PARA O FLOOR PLAN, PASSANDO O ARRAY DE NOTAS SELECIONADAS
+	_lRet := U_ZFATF035(aLote) // Função que gera e envia
+
+	If _lRet
+
+		If RecLock( "SF2", .F. )
+
+			SF2->F2_OK 		:= ' ' 
+			SF2->F2_XFLOORP := 'X' // Marca a nota como enviada para o Floor Plan
+
+			SF2->(MsUnLock())
+
+		EndIf
+
+		If !lReenvia // Se não for reenvio, atualiza o saldo disponível para o cliente subtraindo o valor das notas enviadas
+					
+			AtualizaSaldo( SF2->F2_VALBRUT )	// Atualiza o saldo disponível para o cliente após o envio das notas selecionadas
+
+		EndIf
+
+	Else
+				
+		//MsgAlert("Erro ao processar a Nota Fiscal: " + SF2->F2_DOC + "-" + SF2->F2_SERIE + " ! Este arquivo não será gerado, tente novamente mais tarde!" ,"Atenção")
+
+	EndIf
 
 End Sequence 
 
