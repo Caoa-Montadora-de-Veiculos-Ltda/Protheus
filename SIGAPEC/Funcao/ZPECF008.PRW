@@ -4,10 +4,57 @@
 #include "Topconn.ch"
 #include "ZPECF008.CH"
 
-#define CRLF chr(13) + chr(10)
-
 Static oZPEC08Peca  := DMS_Peca():New()
 Static _oSaldoPec	:= SaldoCAOAPEC():New()
+
+/*/{Protheus.doc} ZPECF008
+Respons?vel por Aglutinar e Separacao do orcamento passando pelas fases automaticamente
+@type 	function
+@author DAC-Denilso
+@since 	01/11/2021
+/*/
+User Function ZPECF008()
+
+	Local   bBlock    := ErrorBlock({|e| fErroBlock(e)})
+
+	Private _cChave42 := "ZPECF042"
+	Private _cChave08 := "ZPECF008"
+	Private _cMarca   := ""
+
+	Begin Sequence
+		
+		ZPECF008A()
+
+	End Sequence
+
+	ErrorBlock(bBlock)
+
+Return()
+
+/*/{Protheus.doc} fErroBlock
+Trata o erro caso ocorra liberando Lock e dando rollback
+@type function
+@version 1.00
+@author Luiz Alves Felizardo
+@since 1906/2026
+@param oError, object, Objeto com os dados de erro
+/*/
+Static Function fErroBlock(oError)
+
+	If oError:gencode > 0
+		If InTransact()
+			DisarmTransaction()
+		EndIf
+
+		If !Empty(cMarca)
+			UnlockByName(_cChave08 +_cMarca + cFilAnt + "_lock" , .T., .T. ) 	
+		EndIf
+
+		UnlockByName(_cChave08 + cFilAnt + "_lock" , .T., .T. ) 
+
+		Break
+	EndIf
+Return()
 
 /*/{Protheus.doc} ZPECF008
 Respons?vel por Aglutinar e Separacao do orcamento passando pelas fases automaticamente
@@ -20,7 +67,7 @@ Respons?vel por Aglutinar e Separacao do orcamento passando pelas fases automati
     		19/05/2023, DAC, PEC042 - Controle de saldo e e-mail apos integracao de armazenagem - Imprimir sem passar pelo parametro chamada ZPECR007
             08/11/2023, DAC, GAP098 - Desmembrar itens bloqueados por invent?rio - Alteracao funcionalidade de verificacao saldo WIS e Protheus
 /*/
-User Function ZPECF008()
+Static Function ZPECF008A()
 
 	Local   _aSays	      := {}
 	Local   _aButtons	  := {}
@@ -55,9 +102,6 @@ User Function ZPECF008()
 	Private _aMensAglu	  := {}
 	Private _dDtaOnda     := dDataBase
 	Private _cHoraOnda    := SubStr(Time(),1,5)
-	Private _cChave42	  := "ZPECF042"
-	Private _cChave08  	  := "ZPECF008"
-	Private _cMarca		  := ""
 	Private cFilAnt		  := xFilial("VS1")
 	
 	Public  _cProduto     := ""
@@ -217,13 +261,14 @@ User Function ZPECF008()
 			(_cAliasPesq)->(DbCloseArea())
 			Ferase(_cAliasPesq+GetDBExtension())
 		Endif  
-		
-		UnlockByName(_cChave08 +_cMarca + cFilAnt + "_lock" , .T., .T. ) 	
-		UnlockByName(_cChave08 + cFilAnt + "_lock" , .T., .T. ) 	
-	
+
 		fRBKProc()
 
 	End Transaction
+
+	UnlockByName(_cChave08 +_cMarca + cFilAnt + "_lock" , .T., .T. ) 	
+	UnlockByName(_cChave08 + cFilAnt + "_lock" , .T., .T. ) 
+
 Return Nil
 
 /*/{Protheus.doc} fRBKProc
@@ -386,7 +431,8 @@ Begin Sequence
 		_cWhere += "AND VS1.VS1_XBO = 'S' " + CRLF
 	ElseIf _nXBO == 2
 		_cWhere += "AND VS1.VS1_XBO <> 'S' " + CRLF
-
+	Else
+		_cWhere += "AND VS1.VS1_XDTEPI = '' "
 	EndIf
 	//verificar as fases ate o processamento da fase de conferencia
 	_cStatus := ""

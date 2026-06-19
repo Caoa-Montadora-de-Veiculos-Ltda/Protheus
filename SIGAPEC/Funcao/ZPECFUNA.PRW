@@ -2104,6 +2104,7 @@ Responsavel por Gerar numeracao de picking antes de enviar para RGLOG
 @history	14/06/2022 DAC 	- Alterado para receber os registros do VS1 e gravar após processamento do ZPECF008 nao ira esperar acumular     
 /*/
 User Function XGERPIK2(_aVS1 )
+
 	Local _lRet			:= .T.
 	Local _cMarca		:= ""
 	Local _cPicking     := ""
@@ -2125,7 +2126,9 @@ User Function XGERPIK2(_aVS1 )
 		//Prepara o numero do picking
 		//_cPicking 		:= GETSX8NUM("SZK","ZK_XPICKI")  //alinhado com JC no momento nao controlar para o SZK deixar como estava
 		_cPicking 	:= GETSX8NUM("VS1","VS1_XPICKI")
+		
 		VS1->(ConfirmSx8())
+		
 		_cPickNovo	:= U_XVERNUMeracao("SZK", "ZK_XPICKI", _cPicking )
 		If AllTrim(_cPicking) <> AllTrim(_cPickNovo)
 			AAdd(_aMsg,"ATENCAO [XGERPIK2]")
@@ -2133,19 +2136,22 @@ User Function XGERPIK2(_aVS1 )
 			AAdd(_aMsg,"- ASSUMIDO NUMERACAO PARA O PICKING "+_cPickNovo+" AJUSTAR NUMERACAO AUTOMATICA !")
 			_cPicking := _cPickNovo
 		Endif
+		
 		//Garatir que ira gravar todo agrupamento
 		Begin Transaction
 			For _nPos := 1 To Len(_aVS1)
 				VS1->(DbGoto(_aVS1[_nPos]))
 				_cObsMenNF	+=	AllTrim(VS1->VS1_MENNOT)
 				_cObsMenNF	+=  " "
+
 				//Gravar Picking na VS3 - Itens
 				VS3->(dbSetOrder(1))	//VS3_FILIAL+VS3_NUMORC+VS3_SEQUEN
 				If !VS3->(MsSeek(xFilial("VS3")+VS1->VS1_NUMORC))
-					AAdd(_aMsg,"NÃO LOCALIZADO ITENS (VS3) PARA O ORÇAMENTO "+VS1->VS1_NUMORC+", NÃO FOI GRAVADO PICKING ")
+					AAdd(_aMsg,"NAO LOCALIZADO ITENS (VS3) PARA O ORCAMENTO "+VS1->VS1_NUMORC+", NAO FOI GRAVADO PICKING ")
 					_lRet := .F.
 					Exit  //sair do loop
 				Endif	
+
 				//em caso de erro abortar o next
 				While VS3->( !Eof() ) .and. VS3->VS3_FILIAL ==  VS1->VS1_FILIAL .AND. VS3->VS3_NUMORC = VS1->VS1_NUMORC  //_aNumOrc[_nPos,1])
 					VS3->(RecLock("VS3",.F.))
@@ -2162,10 +2168,12 @@ User Function XGERPIK2(_aVS1 )
 					_cMarca := VS1->VS1_XMARCA
 				EndIf
 			Next _nPos
+
 			//Após Gravar VS1 criar um SZK
 			If _lRet .And. !U_ZPEC11GSZK( /*_oJson*/, .T., _cPicking, _cObsMenNF, _cMarca, /*_lIncon*/  )  //Gravar  registro inicial no SZK
 				_lRet := .F.			
 			EndIf
+
 			If _lRet 
 				AAdd(_aMsg,"CRIADO PICKING "+ _cPicking +" EM "+DtoC(Date())+" "+SubsTr(Time(),1,5))		
 				VS1->(ConfirmSx8())
@@ -2174,29 +2182,31 @@ User Function XGERPIK2(_aVS1 )
 			EndIf
 		End Transaction	
 	End Sequence
+	
 	//Gravo as informacões do VS1
-	_cObs := If( _lRet, "GERADO NUMERO PICKING ", "NÃO FOI GERADO PICKING ")+_cPicking 
+	_cObs := If( _lRet, "GERADO NUMERO PICKING ", "NAO FOI GERADO PICKING ")+_cPicking 
 	For _nPos := 1 To Len(_aMsg)
 		_cObs	+= _aMsg[_nPos] + CRLF  
 	Next
+
 	For _nPos := 1 To Len(_aVS1)
 		VS1->(DbGoto(_aVS1[_nPos]))
 		VS1->(RecLock("VS1",.F.))
 		VS1->VS1_XPICKI := _cPicking
-		VS1->VS1_OBSAGL	:=  _cObs + CRLF  + AllTrim(VS1->VS1_OBSAGL) 
+		VS1->VS1_OBSAGL	:= _cObs + CRLF  + AllTrim(VS1->VS1_OBSAGL) 
+
 		//nao gravar as data para ser gravada somente quando enviado na RGLOG
 		If Empty(VS1->VS1_XMARCA)
 			VS1->VS1_XMARCA := _cMarca
 		EndIf
 		VS1->(MsUnlock())
-		//VS1->VS1_XDTEPI	:= Date() 
-		//VS1->VS1_XHSPIC 	:= Time()
-		//VS1->VS1_XUSUPI 	:= RetCodUsr()
 	Next	
+
 	//ocorreu erro deixar picking zerado
 	If !_lRet 
 		_cPicking  := ""	
 	EndIf 	
+
 	VS1->(DbGoto(_nRegVS1))  //reposicionar VS1 DAC 20/06/2022	
 Return _cPicking 
 
