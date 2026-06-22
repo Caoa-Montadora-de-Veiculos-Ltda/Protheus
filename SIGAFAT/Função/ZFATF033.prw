@@ -1,5 +1,6 @@
 #Include "Protheus.Ch"
 #Include "Totvs.Ch"
+#Include "FWMBROWSE.CH"
 
 /*/{Protheus.doc} ZFATF033
     Função para a leitura do arquivo .txt "Retorno do Faturamento" (ENVIADO PELA SAFRA) - Projeto Floor Plan - CAOA
@@ -42,7 +43,6 @@ Local _aSays		:= {} // Mensagens exibidas na tela de parametros
 Local _aButtons		:= {} // Botoes da tela de parametros
 Local _cTitle  	    := OemToAnsi("Processa Retorno de Faturamento") 
 Local dData			:= ctod(Space(8)) 
-Local _aRet		    := {} // parametros retornados pelo FormBatch
 
 Default _lJob       := IsBlind()
 
@@ -51,6 +51,8 @@ Private cCodEmpFP   := AllTrim(SuperGetMV("CMV_FAT025",,"22557"))	As Character /
 Private cLote       := Space(TamSx3("ZB1_LOTE")[1])
 Private cErro       := ""     // Variável para armazenar mensagens de erro
 Private aLote       := {}
+
+Static _aRet        := {} // parametros retornados pelo FormBatch
 
 Begin Sequence
 
@@ -73,8 +75,8 @@ Begin Sequence
     //Acrescentar perguntas, para deixar a pessoa digitar o lote e data que deseja processar
     // Monta array de parametros para tela
 	_aParam	 := {}
-	aAdd( _aParam,	{1	,OemToAnsi("Lote")  ,cLote	,"@!"   ,".T."	,"SB1"	,".T."	,100	,.F.	}	) // [1]
-	aAdd( _aParam,	{1	,OemToAnsi("Data")  ,dData  ,"@D"   ,".T."	,	    ,".T."	,100	,.T.	}	) // [2]
+	aAdd( _aParam,	{1	,OemToAnsi("Lote")  ,cLote	,"@!"   ,".T."	,	    ,".T."	,100	,.F.	}	) // [1]
+	aAdd( _aParam,	{1	,OemToAnsi("Data")  ,dData  ,"@D"   ,".T."	,	    ,".T."	,100	,.F.	}	) // [2]
 
 	// Monta Tela principal
 	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo localizar os Retornos de Faturamento,"	    )	) 
@@ -88,14 +90,17 @@ Begin Sequence
 	// Exibe tela de parametros
 	FormBatch( _cTitle, _aSays, _aButtons )
 
+    cLote := _aRet[1]
+	dData := _aRet[2]
+
     If Empty(cLote) .AND. Empty(dData)
 
         aLote := BuscaLote() //Busca o numero do lote que foi enviado e está aguardando retorno
 
-    else
+    Else
         
         aAdd( aLinha , { "LOTE"     , cLote } )
-        aAdd( aLinha , { "DATA"     , dData  } )
+        aAdd( aLinha , { "DATA"     , DtoC(dData) } )
         //aAdd( aLinha , { "ARQUIVO"  , AllTrim( (cAliasZB1)->ARQUIVO ) } )
 
         aAdd( aLote , aLinha )
