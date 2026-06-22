@@ -82,11 +82,12 @@ Private _cRot       := "ZFATF028"
             oBrowse:DisableDetails()
 
             //Permite adicionar legendas no Browse
-            //oBrowse:AddLegend("TR_ST=='N'","GREEN" 	,"Usuários Liberados")
-            //oBrowse:AddLegend("TR_ST=='S'","RED"   	,"Usuários Bloqueados")
+            oBrowse:AddLegend("TR_ST=='S'","GREEN" 	,"Enviado")
+            oBrowse:AddLegend("TR_ST==' '","white"  ,"Liberado")
 
             //Adiciona uma coluna no Browse em tempo de execução
-            oBrowse:SetColumns(ZFATF028T("TR_NOTA"        ,"Nota"      ,02 ,"@!"   ,0,006,0))
+            //oBrowse:SetColumns(ZFATF028T("TR_ST"          ,"ST"        ,02 ,"@!"   ,0,002,0))
+            oBrowse:SetColumns(ZFATF028T("TR_NOTA"        ,"Nota"      ,02 ,"@!"   ,0,009,0))
             oBrowse:SetColumns(ZFATF028T("TR_SERIE"	      ,"Serie"	   ,03 ,"@!"   ,1,002,0))
             oBrowse:SetColumns(ZFATF028T("TR_EMISSAO"     ,"Emissão"   ,04 ,"D"    ,1,006,0))
             oBrowse:SetColumns(ZFATF028T("TR_CHASSI"      ,"Chassi"    ,05 ,"@!"   ,1,015,0))
@@ -131,6 +132,7 @@ Obs......:
 */
 Static Function Popular_Temporaria()
 Local cQuery	:= ""
+Local cStatus   := ""
 
     _dDtIni := Dtos(MV_par01)
     _dDtFim := Dtos(MV_par02)
@@ -179,6 +181,7 @@ Local cQuery	:= ""
 	cQuery += CRLF + "          SA1.A1_NREDUZ, "
 	cQuery += CRLF + "          COALESCE( SD1.D1_EMISSAO,'      ') AS D1_EMISSAO,  "
 	cQuery += CRLF + "          SD2.D2_COD,	"
+	cQuery += CRLF + "          SD2.D2_XDTEMA, "
 	cQuery += CRLF + "          COALESCE (VRL.VRL_XFORPA, '  ') AS VRL_XFORPA,  "
 	cQuery += CRLF + "          COALESCE ((SELECT E4.E4_DESCRI FROM " + RetSqlName( "SE4" ) + " E4 WHERE E4.E4_FILIAL = '" + xFilial("SE4") + "' AND  E4.E4_CODIGO = VRL.VRL_XFORPA AND E4.D_E_L_E_T_ = ' ' ), ' ') AS DESCRI  "
 	cQuery += CRLF + " FROM " + RetSqlName( "SD2" ) + " SD2 "
@@ -277,7 +280,8 @@ Local cQuery	:= ""
     If !(cAliasSQL)->(Eof())
         If nPasso = 0
             //Criar a tabela temporária
-            AAdd(aCampos,{"TR_OK"  	       ,"C",002,0}) //Este campo será usado para marcar/desmarcar
+            AAdd(aCampos,{"TR_ST"          ,"C",001,0})            
+            AAdd(aCampos,{"TR_OK"  	       ,"C",001,0}) //Este campo será usado para marcar/desmarcar
             AAdd(aCampos,{"TR_FILIAL"      ,"C",010,0})
             AAdd(aCampos,{"TR_NOTA"        ,"C",010,0})
             AAdd(aCampos,{"TR_SERIE"       ,"C",003,0})
@@ -315,7 +319,7 @@ Local cQuery	:= ""
             AAdd(aCampos,{"TR_DEVSER"      ,"C",003,0})
             AAdd(aCampos,{"TR_EMISDV"      ,"D",008,0}) 
             AAdd(aCampos,{"TR_CODMAR"      ,"C",003,0})
-            //AAdd(aCampos,{"TR_RECO"        ,"N",010,0})
+            AAdd(aCampos,{"TR_RECO"        ,"N",010,0})
         EndIf
         
         nPasso := nPasso+1
@@ -345,8 +349,14 @@ Local cQuery	:= ""
         
         (cAliasSQL)->(dbGoTop())
         While (cAliasSQL)->(!Eof())
+
 		    If RecLock("TRB",.t.)
-                TRB->TR_OK         := "  "
+                If !Empty((cAliasSQL)->D2_XDTEMA)
+                    TRB->TR_ST := "S"
+                Else
+                    TRB->TR_ST := " " 
+                EndIf
+                TRB->TR_OK         := " "
                 TRB->TR_FILIAL     := (cAliasSQL)->E1_FILIAL
                 TRB->TR_NOTA 	   := (cAliasSQL)->VV0_NUMNFI
                 TRB->TR_SERIE      := (cAliasSQL)->VV0_SERNFI 
@@ -383,7 +393,7 @@ Local cQuery	:= ""
                 TRB->TR_DEVSER     := (cAliasSQL)->D1_SERIE 
                 TRB->TR_EMISDV     := IIF( Empty( SToD( (cAliasSQL)->D1_EMISSAO ) ), SToD("  /  /    "), SToD( (cAliasSQL)->D1_EMISSAO ) ) 
                 TRB->TR_CODMAR     := (cAliasSQL)->VV0_CODMAR 
-                //TRB->TR_RECO       := (cAliasSQL)->D2RECO                
+                TRB->TR_RECO       := (cAliasSQL)->D2REGIS                
                 TRB->(MsUnLock())
             Endif
             (cAliasSQL)->(DbSkip())
@@ -493,10 +503,9 @@ Local cChassi       := ""
 Local cDescri       := ""
 Local cPedido       := ""
 Local cTPVenda      := "" 
-Local y
 Local i 
 Local aSizeAut      := MsAdvSize(,.F.,400)
-Private __cArqTxt   := "SPOOL\ZFATR004.XLSX"         //"\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
+Private __cArqTxt   := "SPOOL\TESTE05.XLSX"         //"\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
 Private aAttach     := {}
 Private aRadio      := {}
 Private _aObsQ      := {}
@@ -543,8 +552,9 @@ aPosGet := MsObjGetPos(aSizeAut[3]-aSizeAut[1],305,;
         
         RecLock( (cAliasSC), .F. )
         (cAliasSC)->TR_OK := '  '
+        (cAliasSC)->TR_ST := ' '        
         MsUnlock()
-        
+        //cStatus   := TRB->TR_ST            
         cNota     := TRB->TR_NOTA
         cSerie    := TRB->TR_SERIE
         cCHASSI   := TRB->TR_CHASSI
@@ -555,7 +565,7 @@ aPosGet := MsObjGetPos(aSizeAut[3]-aSizeAut[1],305,;
         cNome     := TRB->TR_NOME   //Recusado por: " + _cCodUs + " - " + _cNomeUs + " Data: " + DTOC(Date()) + " Hora: " + Time()
         cNomeRed  := TRB->TR_NREDUZ
         nCNPJ     := TRB->TR_CNPJ
-        //ND2RECO   := TRB->TR_RECO
+        ND2RECO   := TRB->TR_RECO
         
         IF lOk  .AND. !Empty(cEmail) 
             Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpVenda,cNome,cNomeRed,nCNPJ)
@@ -567,10 +577,6 @@ aPosGet := MsObjGetPos(aSizeAut[3]-aSizeAut[1],305,;
 
 EndDo
 
-IF lOk 
-   MsgInfo("Processamento realizado com sucesso!!")
-ENDIF
-
 //Envia e-mail
 If lMail
 
@@ -578,23 +584,32 @@ If lMail
     ZFATR028A()   
     For i := 1 to len(aEnvMail)
 
-        cObs    := ""
+        //cObs    := ""
         cMail   := aEnvMail[i][1]
-        //cCadastro  := aEnvMail[i][2]
-        cNota   := aEnvMail[i][4] + aEnvMail[i][5]
-        _DesMot := aEnvMail[i][9]
         _cRot   := aEnvMail[i][10]
+        /*cNota   := aEnvMail[i][4] + aEnvMail[i][5]
+        _DesMot := aEnvMail[i][9]
         _Emis   := aEnvMail[i][6]
         _Ped    := aEnvMail[i][7]
         _TpV    := aEnvMail[i][8]
         x       := i
         y       := i
-        cSC     := aEnvMail[y][11] 
+        cSC     := aEnvMail[y][11]*/ 
 
         //Dispara o email
         U_ZGENMAIL(	cMail ,	, cCadastro, cHtml , aAttach , , , , _cRot, , )   //Parâmetro 05 = Anexos
 
+        SD2->( DbGoTo( ND2RECO ) )
+        RecLock( "SD2", .F. )
+            SD2->D2_XDTEMA := DDataBase  
+        MsUnlock()
+
     Next i
+
+    IF lOk 
+    MsgInfo("Processamento realizado com sucesso!!")
+    ENDIF
+
 Endif
 
 Popular_Temporaria()
