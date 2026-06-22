@@ -83,7 +83,8 @@ Begin Sequence
 	oBrowse:AddLegend( "ZB1->ZB1_STATUS == '2' "	, "DISABLE"		, OemToAnsi("NF Recusada pelo SAFRA")  	)  
 	oBrowse:AddLegend( "ZB1->ZB1_STATUS == '1' "	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA")  	)  
  
-	oBrowse:AddButton("Enviar NF SAFRA"  	, { || FwMsgRun(,{ | _oSay | U_SelNotas( ZB1->ZB1_GRPMON ) } , "Buscando Notas Fiscais", "Aguarde...")  },,,, .F., 2 )  
+	oBrowse:AddButton("Enviar NF SAFRA"  			  , { || FwMsgRun(,{ | _oSay | U_SelNotas( ZB1->ZB1_GRPMON ) } , "Buscando Notas Fiscais", "Aguarde..." )  			  } ,,,, .F., 2 )
+	oBrowse:AddButton("Processar Retorno Faturamento" , { || FwMsgRun(,{ | _oSay | U_ZFATF033( /*@_oSay*/ ) 	 } , "Processando Retorno de Faturamento", "Aguarde..."	) } ,,,, .F., 2 )
 
 	oBrowse:Refresh(.F.)
     oBrowse:Activate()

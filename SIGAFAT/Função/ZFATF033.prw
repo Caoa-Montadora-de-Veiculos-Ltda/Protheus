@@ -22,26 +22,35 @@
 /*/
 User Function ZFATF033(_lJob)
 
-Local cConteudo := ""
-Local cLocal    := "" 
-Local cLocalArq := ""
-Local oFile     := Nil
-//Local cDestino  := ""
-Local cHeader   := ""
-Local aHeader   := {}
-Local cDetalhes := ""
-Local aDetalhes := {}
-Local aLinha    := {}
-Local cData     := "" //StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
-Local lSucesso  := .T.
-Local _cGrpMot	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
-Local nPos      := 0
+Local cConteudo     := ""
+Local cLocal        := "" 
+Local cLocalArq     := ""
+Local oFile         := Nil
+//Local cDestino    := ""
+Local cHeader       := ""
+Local aHeader       := {}
+Local cDetalhes     := ""
+Local aDetalhes     := {}
+Local aLinha        := {}
+Local cData         := "" //StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
+Local lSucesso      := .T.
+Local _cGrpMot	    := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
+Local nPos          := 0
+// Tela de parametros
+local _aParam       := {}
+Local _aSays		:= {} // Mensagens exibidas na tela de parametros
+Local _aButtons		:= {} // Botoes da tela de parametros
+Local _cTitle  	    := OemToAnsi("Processa Retorno de Faturamento") 
+Local dData			:= ctod(Space(8)) 
+Local _aRet		    := {} // parametros retornados pelo FormBatch
 
-Private cArq    := ""
+Default _lJob       := IsBlind()
+
+Private cArq        := ""
 Private cCodEmpFP   := AllTrim(SuperGetMV("CMV_FAT025",,"22557"))	As Character // Definir o código da montadora no sistema Floor Plan
-Private cLote   := ""
-Private cErro   := ""     // Variável para armazenar mensagens de erro
-Private aLote     := {}
+Private cLote       := Space(TamSx3("ZB1_LOTE")[1])
+Private cErro       := ""     // Variável para armazenar mensagens de erro
+Private aLote       := {}
 
 Begin Sequence
 
@@ -61,7 +70,37 @@ Begin Sequence
 
 	EndIf
 
-    aLote := BuscaLote() //Busca o numero do lote que foi enviado e está aguardando retorno
+    //Acrescentar perguntas, para deixar a pessoa digitar o lote e data que deseja processar
+    // Monta array de parametros para tela
+	_aParam	 := {}
+	aAdd( _aParam,	{1	,OemToAnsi("Lote")  ,cLote	,"@!"   ,".T."	,"SB1"	,".T."	,100	,.F.	}	) // [1]
+	aAdd( _aParam,	{1	,OemToAnsi("Data")  ,dData  ,"@D"   ,".T."	,	    ,".T."	,100	,.T.	}	) // [2]
+
+	// Monta Tela principal
+	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo localizar os Retornos de Faturamento,"	    )	) 
+	aAdd(_aSays,OemToAnsi("enviados ao Floor Plan."									                    )	) 
+    aAdd(_aSays,OemToAnsi("Caso deseje buscar um lote e/ou data específicos, preencha os parâmetros."   )	) 
+
+	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aParam,_cTitle,@_aRet,,,.T.,,,,"ZFATF033",.T.,.T.)	}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+
+	// Exibe tela de parametros
+	FormBatch( _cTitle, _aSays, _aButtons )
+
+    If Empty(cLote) .AND. Empty(dData)
+
+        aLote := BuscaLote() //Busca o numero do lote que foi enviado e está aguardando retorno
+
+    else
+        
+        aAdd( aLinha , { "LOTE"     , cLote } )
+        aAdd( aLinha , { "DATA"     , dData  } )
+        //aAdd( aLinha , { "ARQUIVO"  , AllTrim( (cAliasZB1)->ARQUIVO ) } )
+
+        aAdd( aLote , aLinha )
+    
+    EndIf
 
     If Empty(aLote)
 
