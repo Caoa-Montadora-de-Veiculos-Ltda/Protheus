@@ -1,0 +1,4 @@
+UPDATE ABDHDU_PROT.d12010  SET D12_status = '2' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '7610811';
+UPDATE ABDHDU_PROT.d12010  SET D12_status = '2'   where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '7610819';
+UPDATE ABDHDU_PROT.d12010  SET D12_status = '2'   where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '7610822';
+

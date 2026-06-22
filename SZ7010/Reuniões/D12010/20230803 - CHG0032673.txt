@@ -1,0 +1,3 @@
+update abdhdu_prot.d12010 set d12_doc = '000454882', d12_numseq = '9N0DHH' where r_e_c_n_o_ = 8472138;
+update abdhdu_prot.d12010 set d12_produt = '302000140AA', d12_prdori =  '302000140AA'  where r_e_c_n_o_ = 8472927;
+
