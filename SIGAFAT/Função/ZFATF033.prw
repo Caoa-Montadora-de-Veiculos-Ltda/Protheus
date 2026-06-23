@@ -90,17 +90,17 @@ Begin Sequence
 	// Exibe tela de parametros
 	FormBatch( _cTitle, _aSays, _aButtons )
 
-    cLote := _aRet[1]
-	dData := _aRet[2]
-
-    If Empty(cLote) .AND. Empty(dData)
+    If Empty(_aRet)
 
         aLote := BuscaLote() //Busca o numero do lote que foi enviado e está aguardando retorno
 
     Else
+
+        cLote := _aRet[1]
+	    dData := DtoS(_aRet[2])
         
         aAdd( aLinha , { "LOTE"     , cLote } )
-        aAdd( aLinha , { "DATA"     , DtoC(dData) } )
+        aAdd( aLinha , { "DATA"     , dData } )
         //aAdd( aLinha , { "ARQUIVO"  , AllTrim( (cAliasZB1)->ARQUIVO ) } )
 
         aAdd( aLote , aLinha )
@@ -147,7 +147,7 @@ Begin Sequence
             
             Else
                 
-                U_ZGenConOut( "Arquivo encontrado no diretório: " + cLocalArq , "ZFATJ033" )
+                U_ZGenConOut( "Arquivo encontrado no diretório: " + cLocalArq , "ZFATF033" )
                 //lSucesso := .T.
                 // Fazer tratamento para quando o arquivo for encontrado. Atualizar o limite de crédito dos dealers conforme o arquivo lido
 
@@ -163,7 +163,7 @@ Begin Sequence
 
             Else
                 
-                U_ZGenConOut( "Arquivo não encontrado no diretório: " + cLocalArq , "ZFATJ033" )
+                U_ZGenConOut( "Arquivo não encontrado no diretório: " + cLocalArq , "ZFATF033" )
                 lSucesso := .F.
                 Break
 
@@ -234,11 +234,11 @@ Begin Sequence
 
                 If !_lJob
 
-                    FWAlertSuccess( "Arquivo processado com sucesso: " + cConteudo , "ZFATJ033" )
+                    FWAlertSuccess( "Arquivo processado com sucesso: " + cConteudo , "ZFATF033" )
 
                 else
 
-                    U_ZGenConOut( "Arquivo processado com sucesso: " + cConteudo , "ZFATJ033" )
+                    U_ZGenConOut( "Arquivo processado com sucesso: " + cConteudo , "ZFATF033" )
 
                 EndIf
             
@@ -246,11 +246,11 @@ Begin Sequence
 
                 If !_lJob
 
-                    FWAlertError( "Erro ao processar o arquivo: " + cErro , "ZFATJ033" )
+                    FWAlertError( "Erro ao processar o arquivo: " + cErro , "ZFATF033" )
 
                 else
 
-                    U_ZGenConOut( "Erro ao processar o arquivo: " + cErro , "ZFATJ033" )
+                    U_ZGenConOut( "Erro ao processar o arquivo: " + cErro , "ZFATF033" )
 
                 EndIf
 
@@ -315,20 +315,6 @@ Local dDtlote       := aLote[nPosicao][2][2]
 
     If cStatus == '2' // '1'=Aprovado,'2'=Reprovado
 
-        // Busca CNPJ do dealer na tabela ZB0 e atualiza limite de crédito do dealer conforme o arquivo
-        DBSelectArea("ZB0")
-        ZB0->(DbSetOrder(1))
-
-        If DBSeek( FWxFilial("ZB0") + SubStr(cCgcDealer,1,8) ) // Busca o registro do dealer pelo Grupo Economico
-
-            RecLock( "ZB0" , .F. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
-
-            ZB0->ZB0_SALDO  := ZB0->ZB0_SALDO + nValor // Limite disponível
-            
-            ZB0->(MsUnlock())
-
-        EndIf
-
         // Grava Status da NF
         DbSelectArea("ZB1")
         ZB1->(DbSetOrder(7)) // ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE
@@ -342,10 +328,24 @@ Local dDtlote       := aLote[nPosicao][2][2]
 
             ZB1->(MsUnlock())
 
+            // Busca CNPJ do dealer na tabela ZB0 e atualiza limite de crédito do dealer conforme o arquivo
+            DBSelectArea("ZB0")
+            ZB0->(DbSetOrder(1))
+
+            If DBSeek( FWxFilial("ZB0") + SubStr(cCgcDealer,1,8) ) // Busca o registro do dealer pelo Grupo Economico
+
+                RecLock( "ZB0" , .F. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
+
+                ZB0->ZB0_SALDO  := ZB0->ZB0_SALDO + nValor // Limite disponível
+                
+                ZB0->(MsUnlock())
+
+            EndIf
+
         Else // Caso não encontre o registro da NF na ZB1, significa o arquivo de retorno não corresponde a uma NF enviada. Nesse caso, registrar essa falha para análise.
 
             lRet := .F.
-            cErro := "Registro da NF não encontrado para a Chave: " + cChaveNF + " no Lote: " + cLote + " e Data do Lote: " + dDtlote
+            cErro := "Registro da NF não encontrado para a Chave: " + cChaveNF + " no Lote: " + cLote + " e Data do Lote: " + dtoc(stod(dDtlote))
 
         EndIf
 
@@ -367,7 +367,7 @@ Local dDtlote       := aLote[nPosicao][2][2]
         Else // Caso não encontre o registro da NF na ZB1, significa o arquivo de retorno não corresponde a uma NF enviada. Nesse caso, registrar essa falha para análise.
 
             lRet := .F.
-            cErro := "Registro da NF não encontrado para a Chave: " + cChaveNF + " no Lote: " + cLote + " e Data do Lote: " + dDtlote
+            cErro := "Registro da NF não encontrado para a Chave: " + cChaveNF + " no Lote: " + cLote + " e Data do Lote: " + dtoc(stod(dDtlote))
 
         EndIf
 
@@ -504,20 +504,20 @@ Local lMsgErro      := .F.
 Local lMsgOK        := .F.
 Local cObservacao   := ""
 Local cReplyTo	    := ""
-Local cRotina       := "ZFATF032"
+Local cRotina       := "ZFATF033"
 
 Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
 cHtml := "<h2>"                                                                       
-cHtml += "Olá " + cMailCopia +"                                                                      <br/>" 
-cHtml += "Houve uma falha na leitura do arquivo de Retorno de Faturamento - Floor Plan.              <br/>" 
-cHtml += "Nome do Arquivo: " + cArq + "                                                              <br/>"
-cHtml += "Data da execução: " + dtoc(date())  + " " + time() + "                                     <br/>" 
-cHtml += "Por favor, informe ao setor de T.I.                                                        <br/>" 
-cHtml += "Detalhe do erro:                                                                           <br/>" 
+cHtml += "Olá " + cMailCopia +"                                                                    <br/>" 
+cHtml += "Houve uma falha na leitura do arquivo de Retorno de Faturamento - Floor Plan.            <br/>" 
+cHtml += "Nome do Arquivo: " + cArq + "                                                            <br/>"
+cHtml += "Data da execução: " + dtoc(date())  + " " + time() + "                                   <br/>" 
+cHtml += "Por favor, informe ao setor de T.I.                                                      <br/>" 
+cHtml += "Detalhe do erro:                                                                         <br/>" 
 cHtml += "</h2>"                                                                                                                                   
-cHtml += " " + cMsgErr + "                                                                           <br/>" 
-cHtml += "<h5>Esse email foi gerado pela rotina " + FunName() + " no ambiente " + GetEnvServer() + " </h5>"       
+cHtml += " " + cMsgErr + "                                                                         <br/>" 
+cHtml += "<h5>Esse email foi gerado pela rotina " + cRotina + " no ambiente " + GetEnvServer() + " </h5>"       
 
 lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
 
