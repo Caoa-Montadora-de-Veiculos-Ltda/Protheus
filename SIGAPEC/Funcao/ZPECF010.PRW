@@ -388,6 +388,22 @@ Local cdTipoPedido  := ""
 Local cTabela		:= ""
 Local cTipoPedido   := ""
 
+
+//Rodrigo A. Tosin - Alteração para modificar TES dependendo do Grupo Tributário
+Local _cGrupoSB1	:= " "
+Local _cGrpTrSB1	:= " "
+Local _aGrp         := {}
+Local _aOper        := {}
+Local nPosOp          := 0
+Local nPosGp          := 0
+Local cParamOp      := " "
+Local cParamGp      := " "
+Local cPaGTBTE      := " "
+Local cPaGTMTE      := " "
+Local cPaGTBAS      := " "
+Local cPaGTMON      := " "
+//Rodrigo A. Tosin - Alteração para modificar TES dependendo do Grupo Tributário
+
 Begin Sequence
 
 	If Empty(_cUsuario)
@@ -655,6 +671,10 @@ Begin Sequence
 		//Grava os itens
 		_nSeq := 0
 		_nTam 	:= Len(_oJson["itens"])
+
+		cLog := "Gravação Itens do Pedido "+_cNumOrc+" - Total de Itens: "+AllTrim(Str(_nTam)) + CRLF
+		cLog += "Cliente : " + VS1->VS1_CLIFAT + " - Loja: " + VS1->VS1_LOJA + CRLF
+		
 		For _nPos := 1 To _nTam
 			_nSeq ++
 			_cCodProd := AllTrim(_oJson["itens"][_nPos]:GetJsonText("cdPeca"))
@@ -671,14 +691,62 @@ Begin Sequence
 			SB1->( DbSeek(XFilial("SB1")+_cCodProd) )
 			_cSitTrib 	:= ""
 			_cCodTes 	:= FM_PRODSBZ(SB1->B1_COD,"SB1->B1_TS")
+		
+			cLog += " PRODUTO: " + _cCodProd + CRLF
+			cLog += " TES: " + _cCodTes + CRLF
+			cLog += " GRUPO: " + SB1->B1_GRUPO + CRLF
+			cLog += " OPER: " + _cTipoOper + CRLF
 			If Empty(_cCodTes)
-				_cCodTes := MaTesInt(2,_cTipoOper,VS1->VS1_CLIFAT,VS1->VS1_LOJA,"C",_cCodProd,/*"VS3_CODTES"*/)
+				cParamOp      := AllTrim(SuperGetMV("CMV_OPER"))
+				cParamGp      := AllTrim(SuperGetMV("CMV_GRPTES"))
+				cPaGTBAS	  := AllTrim(SuperGetMV("CMV_GTBAS"))
+				cPaGTMON 	  := AllTrim(SuperGetMV("CMV_GTMON"))
+				cPaGTBTE 	  := AllTrim(SuperGetMV("CMV_GTBTE"))
+				cPaGTMTE 	  := AllTrim(SuperGetMV("CMV_GTMTE"))
+
+				cLog += " CMV_OPER: "   + cParamOp + CRLF
+				cLog += " CMV_GRPTES: " + cParamGp + CRLF
+				cLog += " CMV_GTBAS: "  + cPaGTBAS + CRLF
+				cLog += " CMV_GTMON: "  + cPaGTMON + CRLF
+				cLog += " CMV_GTBTE: "  + cPaGTBTE + CRLF
+				cLog += " CMV_GTMTE: "  + cPaGTMTE + CRLF
+
+				if !Empty(cParamOp) .and. !Empty(cParamGp)			
+					_cGrupoSB1 	:= ALLTRIM(SB1->B1_GRUPO)
+					_aGrp   	:= Strtokarr2( cParamGp, ";", .T.)
+					_aOper      := Strtokarr2( cParamOp, ";", .T.)
+					nPosOp 	   	:= aScan(_aOper, {|x| AllTrim(x) == AllTrim(_cTipoOper)})
+					nPosGp 	   	:= aScan(_aGrp, {|x| AllTrim(x) == AllTrim(_cGrupoSB1)})
+					if nPosOp > 0 .and. nPosGp > 0
+						_cGrpTrSB1 := ALLTRIM(SB1->B1_GRTRIB)
+						if 	   _cGrpTrSB1 == cPaGTBAS 		//Básico
+							_cCodTes := cPaGTBTE 			//526
+							cLog     += "Usou TES Validacao" + CRLF
+						elseif _cGrpTrSB1 == cPaGTMON		//Monofásico
+							_cCodTes := cPaGTMTE 			//507
+							cLog     += "Usou TES Validacao" + CRLF
+						else
+							_cCodTes := MaTesInt(2,_cTipoOper,VS1->VS1_CLIFAT,VS1->VS1_LOJA,"C",_cCodProd,/*"VS3_CODTES"*/)
+							cLog     += "Usou TES Inteligente" + CRLF
+						endif	
+					Else
+						_cCodTes := MaTesInt(2,_cTipoOper,VS1->VS1_CLIFAT,VS1->VS1_LOJA,"C",_cCodProd,/*"VS3_CODTES"*/)
+						cLog     += "Usou TES Inteligente" + CRLF
+					endif
+				else	
+					_cCodTes := MaTesInt(2,_cTipoOper,VS1->VS1_CLIFAT,VS1->VS1_LOJA,"C",_cCodProd,/*"VS3_CODTES"*/)
+					cLog     += "Usou TES Inteligente" + CRLF
+				endif
+
+				cLog += " TES FINAL: "  + _cCodTes + CRLF
 				//para não gerar erro na integração DAC 15/02/2022
 				//mesmo com a validação o precesso aborta  DAC 23/02/2022
 				If Valtype(_cCodTes) <> "C"
 					_cCodTes := ""
 				EndIf
 			EndIf 
+
+			MemoWrite("\LOGS\Log_Orcamento_" + _cNumOrc +"_VS1_TES_INT_" + DToS(dDataBase) + "_" + StrTran(Time(), ":", "") + ".csv", cLog)
 			//DAC 16/03/2022
 			//Implementado conforme MIT044-Customização para MVA Barueri  V3.0(GAP-FAT005) 
 			//_cCodTesMVA := Iif(Findfunction("U_ZFISF008"),U_ZFISF008(),"")  //TES com InCidencia MVA
