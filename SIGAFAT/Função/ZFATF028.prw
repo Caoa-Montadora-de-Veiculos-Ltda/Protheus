@@ -548,7 +548,7 @@ aPosGet := MsObjGetPos(aSizeAut[3]-aSizeAut[1],305,;
     TRB->( DbGoTop() )
     While !TRB->(Eof())
 
-    If !Empty(TRB->TR_OK) //Se diferente de vazio, é porque foi marcado
+    If (!Empty(TRB->TR_OK) .AND. TRB->TR_ST==' ')     //Se diferente de vazio, é porque foi marcado
         
         RecLock( (cAliasSC), .F. )
         (cAliasSC)->TR_OK := '  '
