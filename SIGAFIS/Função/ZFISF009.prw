@@ -8,8 +8,6 @@
 #INCLUDE "TOTVS.CH"
 #INCLUDE "SHELL.CH"
 
-#define CRLF chr(13) + chr(10)  
-
 Static _oMark		As Object
 Static _oDlgMark	As Object
 Static _oCheckCli	As Object
