@@ -37,12 +37,6 @@ Local cData         := "" //StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" 
 Local lSucesso      := .T.
 Local _cGrpMot	    := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
 Local nPos          := 0
-// Tela de parametros
-local _aParam       := {}
-Local _aSays		:= {} // Mensagens exibidas na tela de parametros
-Local _aButtons		:= {} // Botoes da tela de parametros
-Local _cTitle  	    := OemToAnsi("Processa Retorno de Faturamento") 
-Local dData			:= ctod(Space(8)) 
 
 Default _lJob       := IsBlind()
 
@@ -72,60 +66,43 @@ Begin Sequence
 
 	EndIf
 
-    //Acrescentar perguntas, para deixar a pessoa digitar o lote e data que deseja processar
-    // Monta array de parametros para tela
-	_aParam	 := {}
-	aAdd( _aParam,	{1	,OemToAnsi("Lote")  ,cLote	,"@!"   ,".T."	,	    ,".T."	,100	,.F.	}	) // [1]
-	aAdd( _aParam,	{1	,OemToAnsi("Data")  ,dData  ,"@D"   ,".T."	,	    ,".T."	,100	,.F.	}	) // [2]
+    cLocal := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
 
-	// Monta Tela principal
-	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo localizar os Retornos de Faturamento,"	    )	) 
-	aAdd(_aSays,OemToAnsi("enviados ao Floor Plan."									                    )	) 
-    aAdd(_aSays,OemToAnsi("Caso deseje buscar um lote e/ou data específicos, preencha os parâmetros."   )	) 
+    aArq := Directory(cLocal+"/*RET.*","D")
 
-	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
-	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
-	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aParam,_cTitle,@_aRet,,,.T.,,,,"ZFATF033",.T.,.T.)	}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
-
-	// Exibe tela de parametros
-	FormBatch( _cTitle, _aSays, _aButtons )
-
-    If Empty(_aRet)
-
-        aLote := BuscaLote() //Busca o numero do lote que foi enviado e está aguardando retorno
-
-    Else
-
-        cLote := _aRet[1]
-	    dData := DtoS(_aRet[2])
-        
-        aAdd( aLinha , { "LOTE"     , cLote } )
-        aAdd( aLinha , { "DATA"     , dData } )
-        //aAdd( aLinha , { "ARQUIVO"  , AllTrim( (cAliasZB1)->ARQUIVO ) } )
-
-        aAdd( aLote , aLinha )
-    
-    EndIf
-
-    If Empty(aLote)
+    If Len(aArq) == 0
 
         If !_lJob
 
-            FWAlertWarning("Nenhum lote aguardando retorno encontrado. Verifique se o arquivo de retorno foi enviado pela Safra e se o número do lote corresponde ao que foi enviado.","ZFATF032")
+            FWAlertError( "Nenhum arquivo encontrado no diretório: " + cLocal , "ZFATF033" )
             Break
         
         Else
             
-            U_ZGenConOut("Nenhum lote aguardando retorno encontrado. Verifique se o arquivo de retorno foi enviado pela Safra e se o número do lote corresponde ao que foi enviado.","ZFATF032")
+            U_ZGenConOut( "Nenhum arquivo encontrado no diretório: " + cLocal , "ZFATF033" )
             Break
 
         EndIf
     
     EndIf
 
-    cLocal := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
+    For nPos := 1 To Len(aArq)
 
-    For nPos := 1 To Len(aLote)
+        cArq := aArq[nPos][1]
+
+        If !_lJob
+
+            FWAlertSuccess( "Arquivo encontrado no diretório: " + cLocal + cArq , "Arquivo localizado com sucesso!" )
+        
+        Else
+            
+            U_ZGenConOut( "Arquivo encontrado no diretório: " + cLocal + cArq , "ZFATF033" )
+
+        EndIf
+
+    Next nPos
+
+    /*For nPos := 1 To Len(aLote)
 
         cLote := aLote[nPos][1][2]
         cData := StrTran(DtoC(stod(aLote[nPos][2][2])), "/", "")
@@ -273,9 +250,9 @@ Begin Sequence
 
             EndIf*/
 
-        EndIf
+        /*EndIf
 
-    Next nPos
+    Next nPos*/
 
 End Sequence
 
@@ -296,7 +273,7 @@ Return
 Static Function AtuRetorno(aHeader, aDetalhes, nPos)
 
 Local lRet          := .T.
-//Local n             := 1
+Local n             := 1
 Local cCgcDealer    := ""
 Local cStatus       := ""
 Local nValor        := 0
@@ -305,7 +282,7 @@ Local cMotivo       := ""
 Local nPosicao      := nPos
 Local dDtlote       := aLote[nPosicao][2][2]
 
-//For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBEREMOS 1 NF POR ARQUIVO DE RETORNO
+For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBEREMOS 1 NF POR ARQUIVO DE RETORNO
 
     cCgcDealer  := aDetalhes[1][1][2]
     cStatus     := aDetalhes[1][17][2]
@@ -429,7 +406,7 @@ Local dDtlote       := aLote[nPosicao][2][2]
     
     Endif
 
-//Next
+Next n
 
 Return lRet
 
