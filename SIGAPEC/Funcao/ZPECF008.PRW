@@ -456,7 +456,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 		_cWhere += 	" AND VS1.VS1_LOJA   BETWEEN '" +_cLojaCFDe+ "'	AND '" +_cLojaCFAte+ "' " + CRLF
 		
 		If !Empty(_cClienteBC)
-			_cWhere += 	" AND VS1.VS1_CLIFAT NOT IN (" + substr(_cClienteBC,1,len(_cClienteBC)-1 ) + ")"
+			_cWhere += 	" AND VS1.VS1_CLIFAT || VS1.VS1_NUMORC NOT IN (" + substr(_cClienteBC,1,len(_cClienteBC)-1 ) + ")"
 		EndIf
 		
 		If !Empty(_cStatus)
@@ -858,16 +858,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 				VS1->VS1_OBSAGL		:= _cObs + CRLF  + AllTrim(VS1->VS1_OBSAGL)
 				VS1->VS1_DATALT 	:= Date()
 				VS1->VS1_XHRALT		:= SubsTr(Time(),1,5)
-				//caso tenha passado nao estar marcado como problema 
-				/*
-				If _lInconSaldo .and. VS1->VS1_XBO <> "S"
-					If _lRet 
-						VS1->VS1_XBO	:= "N"
-					ElseIf !_lRet 
-						VS1->VS1_XBO	:= "S"
-					EndIf
-				EndIf
-				*/
+
 				If _lZerado
 					VS1->VS1_XBO	:= "E"
 					VS1->VS1_STATUS := "0"
@@ -876,14 +867,14 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 					VS1->VS1_XBO	:= "N"
 					VS1->VS1_STATUS := "3"
 					_lBloqCredito    := .T.
-					_cClienteBC += "'" + VS1->VS1_CLIFAT + "',"
+					_cClienteBC += "'" + VS1->VS1_CLIFAT + VS1->VS1_NUMORC + "',"
 				ElseIf _lInconSaldo //.And. VS1->VS1_XBO <> "S" 
 					VS1->VS1_XBO	:= "S"
 					VS1->VS1_STATUS := "0"
-				ElseIf !_lInconSaldo .And. _lRet  //.And. _lRet .And. VS1->VS1_XBO == "S"
+				ElseIf !_lInconSaldo .And. _lRet
 					VS1->VS1_XBO	:= "N"
 					_lBloqCredito := .T.
-					_cClienteBC += "'" + VS1->VS1_CLIFAT + "',"
+					_cClienteBC += "'" + VS1->VS1_CLIFAT + VS1->VS1_NUMORC + "',"
 				EndIf	
 
 				VS1->(MsUnlock()) // Retirar SoftLock do VS1
