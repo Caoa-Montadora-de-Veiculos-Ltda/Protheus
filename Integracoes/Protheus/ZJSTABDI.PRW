@@ -22,7 +22,10 @@
 			https://tdn.totvs.com/display/public/framework/Configurar+Embedded+Audit+Trail  Audit Trail
 			
 /*/
-Function U_ZJSTABDI( _oJson, _cEmpFil, _nOpc, _cResp,  _aRet )
+
+Static _oJsonRet  As Object
+
+Function U_ZJSTABDI( _oJson, _cEmpFil, _nOpc, _cResp )
 Local _aMsg				:= {}									As Array
 Local _cMsg				:= ""									As Character
 //Local cMethod 			:= self:GetMethod()						As Character	
@@ -45,8 +48,8 @@ Begin Sequence
         Break
 	Endif 
 
-    If ZJSTABDIIni( @_oJson, _cEmpFil, _nOpc, _cResp, @_aRet )
-		U_ZRETMsgJson("ok", "Atualizacao realizada com Sucesso !")
+    If ZJSTABDIIni( @_oJson, _cEmpFil, _nOpc, _cResp )
+		U_ZRETMsgJson("ok", "Atualizacao realizada com Sucesso !", _oJsonRet)
 		_aMsg := U_ZSetMsgJson()
 	Else
 		_aMsg := U_ZSetMsgJson()
@@ -70,7 +73,7 @@ Recebe 		Json CLIENTE POST
 @type 		function
 @ Obs		Os paremetros de token, empresa e filial ser?o enviados no cabe?alho reader Json
 /*/
-Static Function ZJSTABDIIni( _oJson, _cEmpFil, _nOpc, _cResp, _aRet ) As Logical
+Static Function ZJSTABDIIni( _oJson, _cEmpFil, _nOpc, _cResp ) As Logical
 Local _lRet			:= .F.														As Logical
 Local _cEmpresa     															As Character
 Local _cFilAtu      															As Character
@@ -137,7 +140,7 @@ Begin Sequence
 	Endif	
 
 	//processa json
-	_lRet := ZJSTABDIPrc(_oJson, _cEmpresa, _cFilAtu, _nOpc, _cResp, _cCodTabPad, @_aRet)
+	_lRet := ZJSTABDIPrc(_oJson, _cEmpresa, _cFilAtu, _nOpc, _cResp, _cCodTabPad)
 End Sequence
 Return _lRet
 
@@ -151,10 +154,10 @@ Gravar dados do oJson no Cliente
 @param 
 @type function
 /*/
-Static Function ZJSTABDIPrc(_oJson, _cEmpresa, _cFilAtu, _nOpc,  _cResp, _cCodTabPad, _aRet)  As Logical
+Static Function ZJSTABDIPrc(_oJson, _cEmpresa, _cFilAtu, _nOpc,  _cResp, _cCodTabPad)  As Logical
 Local _lRet 		:= .F.												As Logical
-Local _aStruRelac	:= {}												As Array
-
+Local _aStruRelac														As Array
+Local _aRegTab 															As Array
 Local _cTabela															As Character
 
 Begin Sequence 
@@ -173,13 +176,16 @@ Begin Sequence
 	EndIf
 
 	//Funcao para retorno de codigos, verificar se existem pais estado e municipio, indiferente do cliente ser ou nao cadastrdos estas informa??es tem que estar fornecidas corretamente
-	If !ZJSTABDIVld(_oJson, _nOpc, _cTabela, _cCodTabPad, @_aStruRelac)
+	_aRegTab := ZJSTABDIVld(_oJson, _nOpc, _cTabela, _cCodTabPad, @_aStruRelac)
+	If Len(_aRegTab) == 0 
 		Break
 	Endif
+	//Deixo posicionado na 1 parte
+	(_cTabela)->(DbGoto(_aRegTab[1]))
+
 	//Quando for Get retornar os campos diretamente
 	If _nOpc == 2
-		_aRet 	:= ZJSTABDIGet( _cTabela, _aStruRelac)
-		_lRet 	:= .T.
+		_lRet 	:= ZJSTABDIGet( _cTabela, _aStruRelac, _aRegTab)
 		Break
 	Endif 
 
@@ -199,45 +205,57 @@ Return _lRet
 @type function
 /*/
 Static Function ZJSTABDIVld(_oJson, _nOpc, _cTabela, _cCodTabPad, _aStruRelac)
+Local _nTolera			:= 20								As Numeric
 Local _cAliasPesq   	:= GetNextAlias()					As Character
-Local _lRet 			:= .F.								As Logical
 Local _cQuery												As Character
 Local _cWhere												As Character
+Local _aRegTab												As Array
 
 Begin Sequence 
+	_aRegTab	:= {}
 	//Carregar dados referente ao where relacionados a chave no indice 01
 	_cWhere 	:=	ZJSTABDIWhere( _oJson, _nOpc, _cTabela, _aStruRelac ) 
-
 	If Empty(_cWhere)
 		Break
 	Endif 
-
 	_cQuery := " SELECT R_E_C_N_O_ AS NREGTAB "  			+ CRLF
+    _cQuery += " , COUNT(*) OVER() AS NTOTREG "				+ CRLF
 	_cQuery += " FROM "+RetSQLName(_cTabela) 				+ CRLF
 	_cQuery += " WHERE D_E_L_E_T_=' ' "						+ CRLF
 	_cQuery += "	"+_cWhere
-	
 	TcQuery _cQuery new alias (_cAliasPesq)
 	(_cAliasPesq)->(Dbgotop())
 	//validacao verificando se foi enviado json
 	If (_cAliasPesq)->(Eof()) .And. (_cAliasPesq)->NREGTAB == 0 .And. _nOpc <> 3
-		 U_ZRETMsgJson("referencia","Tipo operacao invalida para natureza financeira, registro nao localizado")
+		 U_ZRETMsgJson("referencia","Tipo operacao invalida, registro nao localizado")
 		Break
 	ElseIf (_cAliasPesq)->(!Eof()) .And. _nOpc == 3 
-		 U_ZRETMsgJson("referencia","Tipo operacao inclusao invalida para natureza financeira, registro ja existente")
+		 U_ZRETMsgJson("referencia","Tipo operacao inclusao invalida, registro ja existente")
 		Break
 	ElseIf (_cAliasPesq)->(!Eof()) .And. _nOpc <> 3 
 		(_cTabela)->(DbGoto((_cAliasPesq)->NREGTAB))   //posicionar registro localizado
 	Endif
-
-	_lRet := .T.
+	If (_cAliasPesq)->NTOTREG > _nTolera 
+		 U_ZRETMsgJson("referencia","Retorno de varias linhas, problema com o limite.")
+		Break
+	Endif 
+	//Quaando for inclusõ
+	If _nOpc == 3
+		AAdd(_aRegTab, 0)   //quando for inclusão gravo 0
+		Break
+	Endif 
+	(_cAliasPesq)->(DbGotop())
+	While (_cAliasPesq)->(!Eof())
+		AAdd(_aRegTab, (_cAliasPesq)->NREGTAB)   //quando for inclusão gravo 0
+		(_cAliasPesq)->(DbSkip())
+	EndDo
 End Sequence 
 
 If Select((_cAliasPesq)) <> 0
 	(_cAliasPesq)->(DbCloseArea())
 	Ferase(_cAliasPesq+GetDBExtension())
 Endif 
-Return _lRet
+Return _aRegTab
 
 
 /*/{Protheus.doc} ZJSTABDIWhere
@@ -261,12 +279,12 @@ Local _aCampos																			As Array
 Local _aErro		:= {}																As Array 
 
 Local _oJsCampos 																		As Object
-
+Local _xValor
 Begin Sequence 
 	DbSelectare(_cTabela)
 	// Retorna um Array com os nomes de todas as chaves presentes no JSON
 	_oJsCampos 	:= _oJson["chave"]
-	_aCampos 	:= _oJsCampos[1]:GetNames()
+	_aCampos 	:= _oJsCampos:GetNames()
     // Varre a lista de campos que vieram no JSON
 	If Len(_aCampos) == 0
 		U_ZRETMsgJson("jsonerro","Tag(s) obrigatoria(s) no no ( Chave).")
@@ -283,7 +301,7 @@ Begin Sequence
 			Loop
 		Endif 
         _cCampo 	:= AllTrim(_aStruRelac[_nPosCpo,3])       // Ex: "codigo", "nome", "endereco"...
-        _xValor 	:= _oJsCampos[1][_aCampos[_nPos]]     // Pega o valor correspondente de forma dinâmica
+        _xValor 	:= _oJsCampos[_aCampos[_nPos]]     // Pega o valor correspondente de forma dinâmica
 		_nPosTipo 	:= (_cTabela)->(FielDPos(_cCampo)) 
 		If _nPosTipo > 0  //valido para não dar erro
 			_cTpCpo 	:= TamSx3(_cCampo)[3]
@@ -374,7 +392,7 @@ Begin Sequence
 		Aadd(_aRet, { 	ZJS->ZJS_CODIGO,; 
 						ZJS->ZJS_REFER,; 
 						ZJS->ZJS_CPOSX3,; 
-						ZJS->ZJS_CPOJSO })
+						FwNoAccent(ZJS->ZJS_CPOJSO) })
         (_cAliasPesq)->(DbSkip())
     EndDo 
 
@@ -391,19 +409,56 @@ Gerar Json para retorno Get
 @param cMsg, characters, descricao
 @type function
 /*/
-Static Function ZJSTABDIGet( _cTabela, _aStruRelac)
-Local _nPos 							As Numeric			
-Local _nPosCpo							As Numeric
-Local _aRet 							As Array
-	_aRet := {}
+Static Function ZJSTABDIGet( _cTabela, _aStruRelac, _aRegTab)
+Local _nPos 								As Numeric			
+Local _nPosCpo								As Numeric
+Local _nCount 								As Numeric		
+Local _nPosItem								As Numeric	
+Local _aDados 								As Array
+Local _xVar									As Variavel
+
+Begin Sequence 
+	//ordeno
+	aSort( _aStruRelac , , , { |x,y| x[4] < y[4] } )
 	DbSelectArea(_cTabela)
-	For _nPos := 1 To Len(_aStruRelac)
-		_nPosCpo := FieldPos(AllTrim(_aStruRelac[_nPos,3]))
-		If _nPosCpo > 0 
-			Aadd( _aRet, { AllTrim(_aStruRelac[_nPos,3]), (_cTabela)->(FieldGet(_nPosCpo))})
+	(_cTabela)->(DbGotop())
+	_aDados := {}
+	
+	If Len(_aRegTab) == 0  
+		//adiciono retorno em branco
+		Aadd(_aDados,JsonObject():new())
+		Break	
+	Endif
+
+	//Verificar processamento caso tenha mais de um
+	For _nCount := 1 To Len(_aRegTab)  
+		If _aRegTab[_nCount] == 0
+			Loop
 		Endif
-	Next 
-Return _aRet 
+	 	(_cTabela)->(DbGoto(_aRegTab[_nCount]))
+		Aadd(_aDados, JsonObject():new())
+		_nPosItem 	:= Len(_aDados)
+		For _nPos := 1 To Len(_aStruRelac)
+			_nPosCpo := FieldPos(AllTrim(_aStruRelac[_nPos,3]))
+			_xVar := (_cTabela)->(FieldGet(_nPosCpo))
+			If ValType(_xVar)  == "L"
+				If _xVar
+					_xVar := "TRUE"
+				Else 
+					_xVar := "FALSE"
+				Endif 
+			ElseIf ValType(_xVar)  == "D"
+				_xVar := DtoS(_xVar)
+			ElseIf ValType(_xVar)  == "C"
+				_xVar := AllTrim(_xVar)
+			Endif 
+			_aDados[_nPosItem][FwNoAccent(AllTrim(_aStruRelac[_nPos,4]))] := _xVar
+		Next _nPos
+	Next _nCount 	 
+End Sequence 
+_oJsonRet := JsonObject():new()
+_oJsonRet["dados"]    := _aDados
+Return .T.
 
 
 
@@ -417,47 +472,44 @@ Centraliza a engine de gravação/validação do MVC do Protheus@author DAC - Denils
 @type function
 /*/
 Static Function ZJSTABDIMvc(_oJson, _cTabela, _nOpcao, _aStruRelac)
-//Local oStruct       := FWFormModelStruct(1, _cTabela)
-Local _oModel        := FWFormModel():New("API_DINAMICA")		As Object
+Local _oModel        											As Object
 Local _oJsCampos												As Object
 Local _oStruct													As Object
-
 Local _aCampos       											As Array
 Local _aErroMVC													As Array
-
-
 Local _cChave 													As Character
 Local _cCampo 													As Character
-Local _cTpCpo 													As Character											
-
+Local _cTpCpo 													As Character	
+Local _cMens													As CharacTer										
 Local _nPos          											As Numeric
 Local _nPosCpo													As Numeric
-
+Local _lRet 	:= .F.											As Logical
 Local _xValor 													As undefined
+
+/*
+// Blocos de código padrão exigidos na ordem exata pelo FWFormModel
+Local bPre      := { |oMdl| .T. }               				 	// 2º Parâmetro: Pré-validação
+Local bPost     := { |oMdl| .T. }               					// 3º Parâmetro: Pós-validação
+Local bCommit   := { |oMdl| FWFormCommit(oMdl) } 					// 4º Parâmetro: Gravação (Commit)
+Local bCancel   := { |oMdl| .T. }               					// 5º Parâmetro: Cancelamento
+*/
 
 Begin Sequence
     INCLUI := .F.
     ALTERA := .F.
 	DELETE := .T.
- 	If _nOpc == 3	
+ 	If _nOpcao == 3	
      	INCLUI :=.T.
- 	ElseIf _nOpc == 4	
+ 	ElseIf _nOpcao == 4	
      	ALTERA :=.T.
- 	ElseIf _nOpc == 5	
+ 	ElseIf _nOpcao == 5	
 		DELETE := .T.
 	Endif 
 	// Carrega a estrutura do dicionário da tabela em memória (SX3)
 	_oStruct := FWFormModelStruct():New()
     _oStruct := FWFormStruct(1, _cTabela)	
 	// Retorna a estrutura lida do SX3 da tabela
-	_aStruct 	:= _oStruct:GetFields() 		
-
-	//Caregar model
-    _oModel:AddFields(_cTabela, , _oStruct)
-    _oModel:SetOperation(_nOpcao)
-    _oModel:Activate()
-
-	//_aStruct 	:= _oStruct:GetFields() 		// Retorna a estrutura lida do SX3
+	_aStruct := _oStruct:GetFields() 		
 
 	// Retorna um Array com os nomes de todas as chaves presentes no JSON
 	_oJsCampos 	:= JsonObject():new()
@@ -470,32 +522,89 @@ Begin Sequence
 	Endif 
 
     // Se for inclusão ou alteração, alimenta os campos recebidos no JSON
-    If nOpcao == 3 .Or. nOpcao == 4
+	_aCposGrv := {}
+    If _nOpcao == 3 .Or. _nOpcao == 4
 		_aChave := _aCampos[1]
     	For _nPos := 1 To Len(_aCampos)
-    	    _cChave 	:= _aCampos[_nPos]       // Ex: "codigo", "nome", "endereco"...
+    	    _cChave 	:= AllTrim(_aCampos[_nPos])       // Ex: "codigo", "nome", "endereco"...
     	    _xValor 	:= _oJsCampos[1][_aCampos[_nPos]]     // Pega o valor correspondente de forma dinâmica
-			_cCampo 	:= Upper(_cTab+"_"+_cChave)
-			_nPosCpo 	:= (_cTabela)->(FielDPos(_cCampo)) 
-			_cTpCpo 	:= TamSx3(_cCampo)[3]
-    	    if oStruct:GetFieldOrder(_cCampo) > 0
-    	        _oModel:SetValue(_cTabela, _cCampo, _xValor)
-    	    EndIf
+			_nPosCpo    := ascan(_aStruRelac,{|x| AllTrim(x[4]) == _cChave })  //_aStruRelac [codigo, tabela, cposx3, cpojson]
+			If _nPosCpo == 0
+				Loop
+			Endif 
+			_cCampo := Upper(AllTrim(_aStruRelac[_nPosCpo,3]))
+			_cTpCpo := TamSx3(_cCampo)[3]
+			_xValor := RetValidCpo( _xValor, _cCampo)  //preparar varivel para gravacao
+			//Atualizar campo no model
+  	        //_oModel:SetValue(_cTabela, _cCampo, _xValor)
+			AAdd(_aCposGrv, { _cCampo, _xValor, Nil })
     	Next _nPos
 	Endif 	
 
-    // Valida as regras de negócio do Protheus (X3_VALID, Obrigatoriedade, etc)
-    If _oModel:VldData()
-        _oModel:CommitData()
-        _lRet := .T.
-    Else
-        _aErroMVC := oModel:GetErrorMessage()
-		U_ZRETMsgJson("errorexec","Erro validacao Protheus. "+ _aErroMVC[5] )
+	// 2. Instancia um novo modelo de dados genérico (Vazio)
+	//_oModel := FWFormModel():New("ZDYN_MODEL", bPre, bPost, bCommit, bCancel)
+    _oModel := MPFormModel():New("ZDYN_MODEL",/*bPre*/, /*bPos*/,/*bCommit*/,/*bCancel*/) 
+
+    // 3. Monta a estrutura do FormFields dinamicamente com base no dicionário da tabela (SX3)
+    // Parâmetro 1 indica que a estrutura é para o MODEL (1)
+    _oStruct := FWFormStruct(1, _cTabela)
+
+    // Adiciona a estrutura ao modelo de dados criado
+    _oModel:AddFields(_cTabela + "MASTER", /*cOwner*/, _oStruct)
+
+    // Define a operação como Inclusão (MODEL_OPERATION_INSERT = 3)
+    _oModel:SetOperation(_nOpcao)
+    
+    // Ativa o modelo carregado dinamicamente
+    If !_oModel:Activate()
+		U_ZRETMsgJson("errorexec","Problemas relacionados a base de destino.")
+		Break
+	Endif 
+        
+        // 4. Alimenta os campos mapeados no JSON
+    For _nPos := 1 To Len(_aCposGrv)
+        _cCampo := _aCposGrv[_nPos,1]
+        _xValor := _aCposGrv[_nPos,2]
+        
+        // Atribui o valor diretamente ao ID do componente que criamos dinamicamente
+        _oModel:SetValue(_cTabela + "MASTER", _cCampo, _xValor)
+    Next _nPos
+
+     // 5. Executa a validação e grava no banco de dados
+    If !_oModel:VldData() .Or. !_oModel:CommitData()
+		_aErroMVC 	:= _oModel:GetErrorMessage()		//_aErroMVC[6]
+		_cMens		:= "Problemas com a atualizacao dos dados. "+AllTrim(_aErroMVC[6])
+		U_ZRETMsgJson("errorexec", _cMens)
+		Break
     EndIf
+    // Desativa o modelo
+    _oModel:DeActivate()
+    _lRet := .T.
 End Sequence 	
-_oModel:DeActivate()
-_FreeObj(oModel)
 Return _lRet
+
+
+//retornar campo
+Static Function RetValidCpo( _xValor, _cCampo)
+Local _cTpCpo 	:= TamSx3(_cCampo)[3]  		As CharacTer
+Local _cTpCpoV	:= ValType(_xValor)			As CharacTer			
+Local _xRet 	:= _xValor					As Character 
+
+	If _cTpCpoV == "C" .And. _cTpCpo == "N"
+		_xRet	:= Val(_xValor) 
+	ElseIf _cTpCpoV == "C" .And. _cTpCpo == "D"
+		_xRet	:= DtoS(_xValor) 
+	ElseIf _cTpCpoV == "C" .And. _cTpCpo == "L" .And. AllTrim(_xValor) == "TRUE" 
+		_xRet := .T.
+	ElseIf _cTpCpoV == "C" .And. _cTpCpo == "L" .And. AllTrim(_xValor) == "FALSE" 
+		_xRet := .F.
+	Endif 
+Return _xRet
+
+
+
+
+
 
 
 /*/{Protheus.doc} ZJSTABDIMsg

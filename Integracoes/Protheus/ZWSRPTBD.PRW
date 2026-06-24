@@ -157,8 +157,8 @@ Local _nOpc													As Numeric
 Begin Sequence
     ::SetContentType('application/json')
 	_nOpc 			:= 5  // Inclusao
-	_cResp			:= Self:GetHeader("Responsavel", .F.)
-	_cEmpFil 		:= Self:GetHeader("tenantid", .F.)
+	_cResp			:= AllTrim(Self:GetHeader("Responsavel", .F.))
+	_cEmpFil 		:= AllTrim(Self:GetHeader("tenantid", .F.))
     _oJson     		:= JsonObject():New()
     _oJson:fromJson(DecodeUTF8(Self:GetContent(,.T.)))  //Correto  //_oJson:FromJson(_cJson)
 
@@ -182,19 +182,18 @@ Executa processo recebidos pelos methodos
 /*/
 Static Function ZWSRPTBDExec(_cMethodo, _oJson, _nOpc, _cEmpFil, _cResp, _aParam)
 Local _aRetJson												As Array
+Local _aRet													As Array
 Local _oJsonRet 											As Object
 Local _cTabela 												As Character 
 Local _cMsg													As Character	
 Local _cError												As Character
 Local _nPos													As Numeric
-Local _lProcessado											As Logical
 
 Default _aParam		:= {}
 
 Begin Sequence 
-	_lProcessado	:= .F.
 	_aRetJson		:= {}
-
+	_cTabela		:= ""
 	If Upper(_cMethodo) == "GET"
 		_oJson 	:=  ZWSRPTBDMntGet(_aParam)
 		_cError	:= ""
@@ -212,7 +211,7 @@ Begin Sequence
 		Break
 	Endif 
 
-	_cTabela := Upper(_oJson["referencia"])
+	_cTabela := AllTrim(Upper(_oJson["referencia"]))
     _cMsg := "ZWSRPTBD - Integraçao REST tabela "+_cTabela+" "+_cMethodo+" REST - Inicio "+DtoC(date())+" "+Time()
     U_ZGenConOut( _cMsg, "ZWSRPTBD_"+_cMethodo)
 
@@ -232,20 +231,24 @@ Begin Sequence
 		Aadd(_aRetJson, {402,"Nao habilitado para exclusao."})
 		Break
 	Endif
-	U_ZJSTABDI(@_oJson, _cEmpFil, _nOpc, _cResp, @_aRetJson)
-	If Len(_aRetJson) == 0   
+	_aRet := U_ZJSTABDI(@_oJson, _cEmpFil, _nOpc, _cResp)
+
+	If ValType(_aRet) <> "A" .Or. Len(_aRet) == 0	
 		Aadd(_aRetJson, {999,"Não localizado processo."})
 	Else 
-		_lProcessado := .T.
+		Aadd( _aRetJson, _aRet)
 	EndIf
 End Sequence
 _oJsonRet := JsonObject():new()
 For _nPos := 1 To Len(_aRetJson)
-	If _lProcessado
-		_oJsonRet[_aRetJson[_nPos,1]] :=  _aRetJson[_nPos,2]
-	Else 
-		_oJsonRet['Code'] 		:= _aRetJson[_nPos,1]
-		_oJsonRet['Message']	:= _aRetJson[_nPos,2]
+	//Somente carregar se for dados
+	If Len(_aRetJson[_nPos]) > 2 .And. Valtype(_aRetJson[_nPos,3]) == "J" .And. ;
+		_aRetJson[_nPos,3]:HasProperty("dados") .And. Len(_aRetJson[_nPos,3]["dados"]) > 0
+		_oJsonRet :=  _aRetJson[_nPos,3]
+	Else
+		_oJsonRet['resposta']				:=  JsonObject():new()
+		_oJsonRet['resposta']['Code'] 		:= _aRetJson[_nPos,1]
+		_oJsonRet['resposta']['Message']	:= _aRetJson[_nPos,2]
 	Endif 	
 Next
 _cMsg := "ZWSRPTBD - Integraçao "+_cMethodo+" tabela "+_cTabela+" POST REST - final "+DtoC(date())+" "+Time()
@@ -275,7 +278,7 @@ Static Function ZWSRPTBDItGet(_aParam, _nPosCpo)
 Local _nPos 											As Numeric
 Local _aItens 		:= {}								As Array
 Local _cVar												As Character
-Local _nPosIt											As Numeric
+Local _nPosItem											As Numeric
 Local _oJsGrv											As Object
 Local _xConteudo
 
@@ -289,7 +292,7 @@ Begin Sequence
 	Endif	
 
 	Aadd(_aItens,JsonObject():new())
-	_nPosIt		:= 1 //Len(_aItens)  será somente uma posição
+	_nPosItem		:= 1 //Len(_aItens)  será somente uma posição
 	_oJsGrv 	:= JsonObject():new()
 	For _nPos := 1 To Len(_aParam)
 		If _nPosCpo == _nPos
@@ -299,7 +302,7 @@ Begin Sequence
 		_xConteudo 		:= AllTrim(_aParam[_nPos,2])
 		_oJsGrv[_cVar] 	:= _xConteudo
 	Next
-	_aItens[_nPosIt]  	:= _oJsGrv
+	_aItens[_nPosItem]  	:= _oJsGrv
 End Sequence	
 Return _aItens		
 

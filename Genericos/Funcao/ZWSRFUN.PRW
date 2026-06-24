@@ -107,7 +107,7 @@ Begin Sequence
 	If Type("_cStatus") == "C"
 		_cStatus := _cRefMsg
 	Endif 
-  	_nPos := Ascan(_aRetMsg,{|x| x[2] == _cRefMsg})
+  	_nPos := Ascan(_aRetMsg,{|x| AllTrim(x[2]) == AllTrim(_cRefMsg)})
 	If _nPos > 0 
 		_nRet := _aRetMsg[_nPos,1]
 	EndIf	
@@ -157,7 +157,7 @@ Begin Sequence
 		Endif 
 	Endif
 End Sequence
-Return {_nMsg,EncodeUtf8(_cMsg), _oJsonRet} 
+Return {_nMsg,FwNoAccent(EncodeUtf8(_cMsg)), _oJsonRet} 
 //Return {"Code":_nMsg,"detailedMessage": "","message":EncodeUtf8(_cMsg)}
 
 
@@ -172,10 +172,10 @@ Return {_nMsg,EncodeUtf8(_cMsg), _oJsonRet}
 /*/
 Function U_ZVldOCJS( _aStruRelac, _aDadosJson)
 Local _lObrigatorio    								As Logical
-
 Local _nPos             							As Numeric
-Local _cCampo        								As Character				
-
+Local _nPosCpo										As Numeric
+Local _cCampo        								As Character		
+Local _cValid										As CharacTer
 Local _aNoCpo		 								As Array
 
 Begin Sequence    
@@ -191,18 +191,20 @@ Begin Sequence
     // Varre todos os campos que existem na tabela pelo dicionário Protheus
     For _nPos := 1 To Len(_aStruRelac)
         _cCampo   := AllTrim(Upper(_aStruRelac[_nPos][3]))  // Nome físico do campo (Ex: A2_NOME)
+        // Se o campo obrigatório for a FILIAL, desconsideramos, pois o Protheus preenche sozinho
+        If Right(_cCampo, 6) == "_FILIAL"
+            Loop
+        EndIf
     	//Verificr se os campos são obrigatorios
         _lObrigatorio := X3Obrigat(_cCampo)
         // Se o campo for obrigatório no dicionário...
         If _lObrigatorio
+  			_nPosCpo 	:= Ascan(_aStruRelac,{|x| AllTrim(x[3]) == _cCampo})
+			_cValid		:= AllTrim(_aStruRelac[_nPosCpo, 4]) 
             // 1. Verifica se a propriedade existe no JSON
             // 2. Se existir, verifica se o conteúdo não está vazio (convertido para string para avaliar)
-            If !_aDadosJson[1]:HasProperty(_cCampo) .Or. Empty(cValToChar(_aDadosJson[1][_cCampo]))
-                // Se o campo obrigatório for a FILIAL, desconsideramos, pois o Protheus preenche sozinho
-                If Right(_cCampo, 6) == "_FILIAL"
-                    Loop
-                EndIf
-				Aadd(_aNoCpo, _cCampo )
+            If !_aDadosJson[1]:HasProperty(_cValid) .Or. Empty(cValToChar(_aDadosJson[1][_cValid]))
+				Aadd(_aNoCpo, _cValid )
             EndIf
         EndIf
     Next _nPos
