@@ -4883,22 +4883,22 @@ Static Function fSAFX109(oSay)
 			cItem   := ""
 							
 			// comeca gravar campos do layout
-			aItens[Len(aItens)][nPosCodemp][2]  := Alltrim(Padr(SZPMSaf("ZP_EMPMS",(cAliasTrb)->D3_FILIAL),3)) + Chr(9)
-			aItens[Len(aItens)][nPosCodEstab][2]:= Alltrim(SZPMSaf("ZP_ESTMS",(cAliasTrb)->D3_FILIAL)) + Chr(9)
-			aItens[Len(aItens)][nPosPerRef][2]  := Subs( (cAliasTrb)->D3_EMISSAO , 5 , 2 ) + Subs( (cAliasTrb)->D3_EMISSAO , 1 , 4 ) + Chr(9)
-			aItens[Len(aItens)][nPosCodop][2]   := Alltrim( (cAliasTrb)->D3_OP ) + Chr(9)
-			aItens[Len(aItens)][nPosIndprod][2] := IND_PRODUTO("SB1") + Chr(9)
+			aItens[Len(aItens)][nPosCodemp][2]  := Alltrim(Padr(SZPMSaf("ZP_EMPMS",(cAliasTrb)->D3_FILIAL),3))// + Chr(9)
+			aItens[Len(aItens)][nPosCodEstab][2]:= Alltrim(SZPMSaf("ZP_ESTMS",(cAliasTrb)->D3_FILIAL))// + Chr(9)
+			aItens[Len(aItens)][nPosPerRef][2]  := Subs( (cAliasTrb)->D3_EMISSAO , 5 , 2 ) + Subs( (cAliasTrb)->D3_EMISSAO , 1 , 4 )// + Chr(9)
+			aItens[Len(aItens)][nPosCodop][2]   := Alltrim( (cAliasTrb)->D3_OP )// + Chr(9)
+			aItens[Len(aItens)][nPosIndprod][2] := IND_PRODUTO("SB1")// + Chr(9)
 			
 			nPosCmpCab:=PosCabArray(aItens,"COD_PRODUTO")
-			aItens[Len(aItens)][nPosCmpCab][2]  := (cAliasTrb)->D3_COD + Chr(9)
+			aItens[Len(aItens)][nPosCmpCab][2]  := (cAliasTrb)->D3_COD// + Chr(9)
 			
-			aItens[Len(aItens)][nPosDtsaida][2] := (cAliasTrb)->D3_EMISSAO + Chr(9)
-			aItens[Len(aItens)][nPosCodunid][2] := SB1->B1_UM + Chr(9)
-			aItens[Len(aItens)][nPosQtdprod][2] := StrTran( AllTrim( Str((cAliasTrb)->D3_QUANT,30,6) ),'.','') + Chr(9)
-			aItens[Len(aItens)][nPosVlrunit][2] := StrTran( AllTrim( Str((cAliasTrb)->D3_CUSTO1,30,6) ),'.','') + Chr(9)
-			aItens[Len(aItens)][nPosIndOp][2]   := IND_PRODUTO("SB1") + Chr(9)
-			aItens[Len(aItens)][nPosCodpOp][2]  := (cAliasTrb)->C2_PRODUTO + Chr(9)
-			aItens[Len(aItens)][nPosNumItem][2] := SUBSTR( (cAliasTrb)->D3_OP,7,2) + Chr(9)
+			aItens[Len(aItens)][nPosDtsaida][2] := (cAliasTrb)->D3_EMISSAO// + Chr(9)
+			aItens[Len(aItens)][nPosCodunid][2] := SB1->B1_UM// + Chr(9)
+			aItens[Len(aItens)][nPosQtdprod][2] := StrTran( AllTrim( Str((cAliasTrb)->D3_QUANT,30,6) ),'.','')// + Chr(9)
+			aItens[Len(aItens)][nPosVlrunit][2] := StrTran( AllTrim( Str((cAliasTrb)->D3_CUSTO1,30,6) ),'.','')// + Chr(9)
+			aItens[Len(aItens)][nPosIndOp][2]   := IND_PRODUTO("SB1")// + Chr(9)
+			aItens[Len(aItens)][nPosCodpOp][2]  := (cAliasTrb)->C2_PRODUTO// + Chr(9)
+			aItens[Len(aItens)][nPosNumItem][2] := SUBSTR( (cAliasTrb)->D3_OP,7,2)// + Chr(9)
 						 
 			(cAliasTrb)->(dbSkip())
 

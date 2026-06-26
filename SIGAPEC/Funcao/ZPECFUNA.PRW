@@ -184,7 +184,7 @@ User Function XOFUNCLO( _cNumOrc, _cGrupo, _cCodProd, _nQtdeItem, _lZera, _aCpoV
 			If AllTrim(_cNumOrc) <> AllTrim(VS1->VS1_NUMORC) 
 				VS1->(DbSetOrder(1))
 				If !VS1->(MsSeek(XFilial("VS1")+_cNumOrc))
-					Aadd(_aObs, "NÃO LOCALIZADO O ORaCAMENTO "+_cNumOrc+" PARA CLONAR !")
+					Aadd(_aObs, "NAO LOCALIZADO O ORCAMENTO "+_cNumOrc+" PARA CLONAR !")
 					_lRet := .F.
 					Break
 				EndIf
@@ -219,7 +219,7 @@ User Function XOFUNCLO( _cNumOrc, _cGrupo, _cCodProd, _nQtdeItem, _lZera, _aCpoV
 	VS1->(DbGoto(_nRegVS1))
 	If !_lRet .and. Len(_aObs) > 0
 		VS1->(RecLock("VS1",.F.))
-		_cObs 	:= "*** PROBLEMAS NA CLONAGEM DE ORÇAMENTO "+_cNumOrc+If( Type("_cAglutina") == "C" .and. !Empty(_cAglutina)," REFERENTE AO PROCESSO AGLUTINAÇÃO NR. "+_cAglutina,"") + CRLF
+		_cObs 	:= "*** PROBLEMAS NA CLONAGEM DE ORCAMENTO "+_cNumOrc+If( Type("_cAglutina") == "C" .and. !Empty(_cAglutina)," REFERENTE AO PROCESSO AGLUTINACAO NR. "+_cAglutina,"") + CRLF
 		For _nPos := 1 To Len(_aObs)
 			_cObs += Upper(_aObs[_nPos])+ CRLF
 		Next
@@ -466,14 +466,14 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 							"VS3_DOCSDB";
 							}	
 
-	Begin Sequence
+	//Begin Sequence
 		_aObrigatorio := XCLONAOBRigatorio(_aOrc )
 		If Len(_aObrigatorio) > 0
 			For _nPos  := 1 To Len(_aObrigatorio)
 				AAdd(_aObs, _aObrigatorio[_nPos] )
 			Next
 			_lRet := .F. 
-			Break
+			Return _lRet //Break
 		Endif
 		For _nCount := 1 To Len(_aOrc)
 			_aObsVS3 := Aclone({})
@@ -507,7 +507,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 			ElseIf VS1->(Eof())  //Valida se etiver no final de arquivo nao tratara abortar, tem que estar posicionado no orcamento original pelo menos
 				Aadd(_aObs, "nao informado o orcamento para clonagem  entrar em contato ADM Sistemas !")
 				_lRet := .F.
-				Break
+				Return _lRet  //Break
 			Endif
 			//Verifica se Esta posicionado no orcamento original
 			If !Empty(_cNumOrc) .and. VS1->VS1_NUMORC <> _cNumOrc
@@ -515,18 +515,18 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 				If !VS1->(DbSeek(XFILIAL("VS1")+_cNumOrc))
 					Aadd(_aObs, "nao Localizado o orcamento "+_cNumOrc+" para clonagem  entrar em contato ADM Sistemas !")
 					_lRet := .F.
-					Break
+					Return _lRet  //Break
 				Endif
 				_nRegVS1 := VS1->(Recno())
 			ElseIf Empty(_cNumOrc) 		
 				Aadd(_aObs, "nao informado o orcamento "+_cNumOrc+" para clonagem  entrar em contato ADM Sistemas !")
 				_lRet := .F.
-				Break
+				Return _lRet  //Break
 			Endif
 			If _nRegVS1 == 0
 				Aadd(_aObs, "nao localizado registro do orcamento "+_cNumOrc+" para clonagem  entrar em contato ADM Sistemas !")
 				_lRet := .F.
-				Break
+				Return _lRet  //Break
 			Endif	
 			If _nRegVS3 > 0
 				VS3->(DbGoto(_nRegVS3))
@@ -538,20 +538,20 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 				If !VS3->(DbSeek(XFilial("VS3")+_cNumOrc+_cGrupoItem+_cCodItem))                                                                                                          
 					Aadd(_aObs, "Nao Localizado item "+_cGrupoItem+"-"+AllTrim(_cCodItem)+" do orcamento "+_cNumOrc+" para clonagem  entrar em contato ADM Sistemas !")
 					_lRet := .F.
-					Break
+					Return _lRet  //Break
 				Endif	
 				_nRegVS3 := VS3->(Recno())
 			Endif
 			If _nRegVS3 == 0
 				Aadd(_aObs, "Nao Localizado registro do item "+_cGrupoItem+"-"+AllTrim(_cCodItem)+" do orcamento "+_cNumOrc+" para clonagem  entrar em contato ADM Sistemas !")
 				_lRet := .F.
-				Break
+				Return _lRet  //Break
 			Endif	
 			//totalizo pois necessitarei fazer algumas contas
 			If _nQtdeItem <= 0
 				Aadd(_aObs, "Qtde de item "+AllTrim(_cCodItem)+" esta zerada e ou menor que zero !")
 				_lRet := .F.
-				Break
+				Return _lRet  //Break
 			Endif
 			_nQtdeProd	:= _nQtdeItem
 			//CONFORME ALINHADO COM ZÉ SERA UTILIZADO PARA VALOR UNITARIO O DA TABELA DA1
@@ -573,7 +573,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 			If VS1->VS1_NUMORC <> _cNumOrc
 				Aadd(_aObs, "Orcamento para o item "+AllTrim(_cCodItem)+" esta com numeracao diferente, orcamento inicial "+_cNumOrc+" orcamento item "+VS3->VS3_NUMORC+" !")
 				_lRet := .F.
-				Break
+				Return _lRet  //Break
 			EndIf
 			If _lApagaIT 
 				Aadd(_aRegVS3Del,VS3->(Recno()))
@@ -715,7 +715,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 		If Len(_aVS3) == 0
 			Aadd(_aObs, "Nao carregado campos relativo aos itens para o orcamento "+_cNumOrc+" para efetuar clonagem,  entrar em contato ADM Sistemas !")
 			_lRet := .F.
-			Break
+			Return _lRet  //Break
 		Endif
 
 		//Preparar VS1
@@ -785,7 +785,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 		If Len(_aVS1) == 0
 			Aadd(_aObs, "Nao carregado para o orcamento "+_cNumOrc+" para efetuar clonagem,  entrar em contato ADM Sistemas !")
 			_lRet := .F.
-			Break
+			Return _lRet  //Break
 		Endif
 
 		//Atualizar as bases
@@ -813,18 +813,18 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 		//_lRet := VS1->(U_ORCCALFIS(_cOrcNovo,/*_lAtuaPreco*/))
 		//Alterado para chamar por startjob DAC 26/09/2022
 		
-		StartJob("U_XFUNIPOSTO",GetEnvServer(),lWait,_cOrcNovo, cEmpAnt, cFilAnt, .T. /*_lJob*/)
-		//U_XFUNIPOSTO(_cOrcNovo, cEmpAnt, cFilAnt, .T. /*_lJob*/)
+		//StartJob("U_XFUNIPOSTO",GetEnvServer(),lWait,_cOrcNovo, cEmpAnt, cFilAnt, .T. /*_lJob*/)
+		U_XFUNIPOSTO(_cOrcNovo, cEmpAnt, cFilAnt, .F. /*_lJob*/)
 		
 		
-	End Sequence
+	//End Sequence
 
 	If _nRegVS1 > 0
 		VS1->(DbGoto(_nRegVS1))  //retorno o VS1 posicionado na pesquisa anterior
 	ElseIf _nRegVS1Pos > 0  //caso nao localize reposiciona no VS1 ao entrar na funcionalidade
 		VS1->(DbGoto(_nRegVS1Pos))  //retorno o VS1 posicionado na pesquisa anterior
 	Else
-		_cObs 	:= "*** PROBLEMAS PARA CLONAGEM DE ORÇAMENTO "+_cNumOrc+If(!Empty(_cAglutina)," REFERENTE AO PROCESSO AGLUTINAÇÃO NR. "+_cAglutina,"") + CRLF
+		_cObs 	:= "*** PROBLEMAS PARA CLONAGEM DE ORÇAMENTO "+_cNumOrc+If(!Empty(_cAglutina)," REFERENTE AO PROCESSO AGLUTINACAO NR. "+_cAglutina,"") + CRLF
 		For _nPos := 1 To Len(_aObs)
 			_cObs += Upper(_aObs[_nPos])+ CRLF
 		Next
@@ -840,7 +840,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 		Aadd(_aObs, "BACKORDER ORC. " + _cOrcNovo +" FILIAL "+If(_lXBO .and. !Empty(_cFilTransf),_cFilTransf,_cFilAtual))  //VS1->VS1_NUMORC
 	Endif
 	VS1->(RecLock("VS1",.F.))
-		_cObs 	:= "*** CLONAGEM DE ORÇAMENTO "+_cNumOrc+If(!Empty(_cAglutina)," REFERENTE AO PROCESSO AGLUTINAÇÃO NR. "+_cAglutina,"") + CRLF
+		_cObs 	:= "*** CLONAGEM DE ORÇAMENTO "+_cNumOrc+If(!Empty(_cAglutina)," REFERENTE AO PROCESSO AGLUTINACAO NR. "+_cAglutina,"") + CRLF
 		For _nPos := 1 To Len(_aObs)
 			_cObs += Upper(_aObs[_nPos])+ CRLF
 		Next
@@ -852,7 +852,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 		For _nPos := 1 To Len(_aRegVS3Del)
 			VS3->(DbGoto(_aRegVS3Del[_nPos]))
 			VS3->(RecLock("VS3",.F.))
-			_cObs 	:= "REFERENTE AO PROCESSO AGLUTINAÇÃO NR. "+_cAglutina + CRLF
+			_cObs 	:= "REFERENTE AO PROCESSO AGLUTINACAO NR. "+_cAglutina + CRLF
 			_cObs	+= "REGISTRO EXCLUIDO NO PROCESSO DE CLONAGEM DO ITEM "+AllTrim(VS3->VS3_CODITE)+" EM "+DtoC(Date())+" "+Time()	
 			VS3->VS3_OBSAGL	:= Upper(_cObs) +CRLF+ VS3->VS3_OBSAGL
 			//nao zerar causara erros somente apagar
@@ -862,8 +862,8 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 	EndIf
 	//no final ajustar orcamento original
 	If _lRet
-		StartJob("U_XFUNIPOSTO",GetEnvServer(),lWait,VS1->VS1_NUMORC, cEmpAnt, cFilAnt, .T. /*_lJob*/)
-		//U_XFUNIPOSTO(VS1->VS1_NUMORC, cEmpAnt, cFilAnt, .T. /*_lJob*/)
+		//StartJob("U_XFUNIPOSTO",GetEnvServer(),lWait,VS1->VS1_NUMORC, cEmpAnt, cFilAnt, .T. /*_lJob*/)
+		U_XFUNIPOSTO(VS1->VS1_NUMORC, cEmpAnt, cFilAnt, .F. /*_lJob*/)
 	EndIf
 Return _lRet
 
@@ -899,7 +899,7 @@ Static Function XCLONAOBRigatorio(_aOrc, _aObrigatorio )
 									{"VS3_CODITE"	, .T.},;
 									{"VS3_QTDITE"	, .T.} }
 
-	Begin Sequence
+	//Begin Sequence
 		For _nPos := 1 To Len(_aOrc)
 			_lObriga := .F.
 			For _nCount := 1 To Len(_aOrc[_nPos])
@@ -939,11 +939,11 @@ Static Function XCLONAOBRigatorio(_aOrc, _aObrigatorio )
 						Aadd(_aObsRet, _cObs)
 					EndIf
 				Next _nCount	
-				Break	
+				Exit//Break	
 			Endif
 		Next _nPos
 
-	End Sequence
+	//End Sequence
 Return _aObsRet
 
 
@@ -1110,11 +1110,11 @@ User Function XOFUNVTB(_cCLi, _cLoja, _cCodItem, _lProcUF)
 				_nValTab 	:= DA1->DA1_PRCVEN	
 			EndIf	
 		Else
-			_nValTab 	:= iif( SB1->B1_CUSTD > 0 , SB1->B1_CUSTD , 0 )	
+			_nValTab 	:= 0//iif( SB1->B1_CUSTD > 0 , SB1->B1_CUSTD , 0 )	
 		EndIf
 
-		//ELSE
-		//	_nValTab 	:= iif( SB1->B1_CUSTD > 0 , SB1->B1_CUSTD , 1 )	
+		//if _nValTab == 0
+		//	_nValTab 	:= iif( SB1->B1_CUSTD > 0 , SB1->B1_CUSTD , 100 )	
 		//ENDIF
 	
 	End Sequence
@@ -1477,7 +1477,7 @@ Static Function XFASMARV67(_aVS3Margem, _lProbMargem, _lProbDesc)
 			VS1->VS1_DATALT := Date()
 			VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
 		VS1->(MsUnlock())
-	End Begin
+	End Sequence
 Return Nil	
 
 
@@ -1557,7 +1557,7 @@ User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed
 			AAdd(_aMsg, "Liberado, condicao de pagamento nao informada Parametro CAOA_TPLIM !")		
 			_cFaseRet 	:= "0"
 			Break
-		EndIf                                                                                                                                                                                                                                    
+		EndIf
 		//003;011;025       
 		If !Empty(_cTpPgtoVista)  //!Empty(GetNewPar("MV_CPNCLC","")) 
 			If !AllTrim(_cCondPgtoPed) $ _cTpPgtoVista  .And. _lAvaliaPecas //GetMv("MV_CPNCLC") 
@@ -1698,7 +1698,7 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 			Break
 		ElseIf _aRetLc[01] == "2"
 			//enviar o limite para ser avaliado DAC 14/11/2022
-			//			 					NCC			  ( Titulos em Aberto + Pedidos em Bo + (Em Reserva + Em faturamento + Em Separacao))
+			// NCC ( Titulos em Aberto + Pedidos em Bo + (Em Reserva + Em faturamento + Em Separacao))
 			_nLimAvalia := (SA1->A1_XLC +  _aRetLc[06]) - ( _aRetLc[03] + _aRetLc[04]  + _aRetLc[05] )  ////retirar NCC (06) caso exista pois é crédito cliente DAC 05/04/2023
 			//Quando for B.o. somo novamente ao saldo que tenho a utilizar  o valor pois ja somou no acumulado de B.o. e o mesmo é crédito ainda para utilizar
 			//Conforme revitalizacao sempre somar o que esta pendente sera sempre B.O. DAC 02/03/2023
@@ -1707,7 +1707,7 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 				//neste caso deduzo o limite para que possa avaliar, pois na somatório dos BO's o mesmo foi somado DAC 21/03/2023
 				_nLimAvalia +=  ( _nValTotPed * (If(_nFatorRed > 0,_nFatorRed/100,1)) )
 			EndIf
-			Aadd(_aMsg, "Cliente nao possui limite de crédito disponível Status [2]")
+			Aadd(_aMsg, "Cliente nao possui limite de credito disponível Status [2]")
 			_cFaseRet 	:= "3" 
 			Break
 		ElseIf _aRetLc[01] == "3" //.or. _aRetLc[02] > 0
@@ -1715,11 +1715,11 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 			_cFaseRet 	:= ""
 			Break
 		ElseIf _aRetLc[01] == "4"
-			Aadd(_aMsg, "Cliente possui limite de crédito vencido Status[4]")
+			Aadd(_aMsg, "Cliente possui limite de credito vencido Status[4]")
 			_cFaseRet 	:= ""
 			Break
 		ElseIf _aRetLc[01] == "5"
-			Aadd(_aMsg, "Cliente possui limite de crédito bloqueado Status[5]")
+			Aadd(_aMsg, "Cliente possui limite de credito bloqueado Status[5]")
 			_cFaseRet 	:= ""
 			Break
 		EndIf
@@ -1741,7 +1741,7 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 		//Esta opcao é somente para avaliacao pecas DAC 05/04/2023
 		If _lAvaliaPecas .and. (_nLcUsado > SA1->A1_XLC )  //.Or. SA1->A1_XDTLC < DATE())
 			//Faco a gravacao com a loja originada do VS1 para garantir integridade das bases DAC 24/05/2022	
-			If !XFLPESQVSW(_cPedido, _cCliente, _cLoja, Iif(SA1->A1_XTPCRED=="1",.T.,.F.),  @_aMsg)  //caso passe  nao tem bloqueios
+			If !XFLPESQVSW(_cPedido, _cCliente, _cLoja, Iif(SA1->A1_XTPCRED == "1",.T.,.F.),  @_aMsg)  //caso passe  nao tem bloqueios
 				//_cFaseRet := XFLCREVSWG( VS1->VS1_NUMORC, VS1->VS1_CLIFAT, VS1->VS1_LOJA, "BLOQUEIO FORPLAN", @_aMsg )  //inclui registro de liberacao Forplan, verifica se ja possui liberacao para mudanca de status	
 				_cFaseRet 	:= "3"
 				Break
@@ -1752,7 +1752,9 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 		//tenho que somar todo o processo pois tem que retornar como bloqueado fase 3 para verificar se pode utilizar parcial
 		ElseIf _nSalDiposnivel < 0//(_nLcUsado + _nValTotPed) > SA1->A1_XLC   
 			_cFaseRet 	:= "3"
+			_nLimAvalia := SA1->A1_XFPSAL //_nSalDiposnivel - _nLimAvalia
 			Break
+				
 		EndIf
 		//caso passe pela validacao do limite de crédito a fase é a inicial
 		_cFaseRet := "0"
@@ -2060,7 +2062,7 @@ Static Function XOEMERGACR()
 			_nValorUnit := 0
 			_nValorUnit	:= U_XOFUNVTB(VS1->VS1_CLIFAT, VS1->VS1_LOJA, VS3->VS3_CODITE)
 			If _nValorUnit <= 0
-				Aadd(_aMensAglu,"nao encontrado tabela de preco para o item " +VS3->VS3_CODITE+ " para efetuar acrescimo Emergencial, nao foi aplicado acréscimo !")
+				Aadd(_aMensAglu,"nao encontrado tabela de preco para o item " +VS3->VS3_CODITE+ " para efetuar acrescimo Emergencial, nao foi aplicado acrescimo !")
 				_lRet := .F.
 				Break
 			EndIf
@@ -2594,11 +2596,11 @@ Static Function XCALCORCImposto(_nRegVS1, _lAtuaPreco)
 			EndIf
 			_aVS3Reg := {}
 			While (_cAliasPesq)->(!Eof())
-				_nValorUnit := 0
 				VS3->(DbGoto((_cAliasPesq)->NREGVS3))
 				VS3->(RecLock("VS3",.f.))
 				//Conforme JC caso a TES nao esteja preenchida ajustar a TES, pois o fiscal pode necessitar de informar TES diferenciada DAC 21/07/2022
-				_cTipoOper := VS3->VS3_OPER 
+				_nValorUnit := VS3->VS3_VALPEC
+				_cTipoOper  := VS3->VS3_OPER 
 				If Empty(_cTipoOper)
 					_cTipoOper := U_zTpOper( VS1->VS1_CLIFAT, VS1->VS1_LOJA, VS1->VS1_XTPPED )
 					VS3->VS3_OPER	:= _cTipoOper
@@ -2623,25 +2625,26 @@ Static Function XCALCORCImposto(_nRegVS1, _lAtuaPreco)
 						_nValorUnit := VS3->VS3_VALPEC
 					EndIf
 				ELSE	
-		           	IF _lAtuaPreco .AND. VS1->VS1_XTPPED == _Tipo
-				   		_nValorUnit	:= U_XOFUNVTB(VS1->VS1_CLIFAT, VS1->VS1_LOJA, VS3->VS3_CODITE)
-					  	if _nValorUnit <= 0
-					  		SB2->(DbSetOrder(1))
-					  		if SB2->(dBseek(xFilial("SB2") + PadR(VS3->VS3_CODITE, tamsx3('B2_COD') [1]) + VS3->VS3_LOCAL))
-					    		_nValorUnit := Round( SB2->B2_CM1 , 2 )
-					  		Endif
-					  		if _nValorUnit <= 0
-								_nValorUnit	:= posicione("SB1",1,xFilial("SB1")+PadR(VS3->VS3_CODITE, tamsx3('B2_COD') [1]) ,"B1_CUSTD")
-					  		endif  
-					  		//if _nValorUnit <= 0
-					  		//	_nValorUnit := 1
-					  		//endif
-				   		EndIf
-				   ENDIF
+					IF _lAtuaPreco .AND. VS1->VS1_XTPPED == _Tipo
+						_nValorUnit	:= U_XOFUNVTB(VS1->VS1_CLIFAT, VS1->VS1_LOJA, VS3->VS3_CODITE)
+						if _nValorUnit <= 0
+							_nValorUnit := 0 
+							//SB2->(DbSetOrder(1))
+							//if SB2->(dBseek(xFilial("SB2") + PadR(VS3->VS3_CODITE, tamsx3('B2_COD') [1]) + VS3->VS3_LOCAL))
+							//	_nValorUnit := Round( SB2->B2_CM1 , 2 )
+							//Endif
+							//if _nValorUnit <= 0
+							//	_nValorUnit	:= posicione("SB1",1,xFilial("SB1")+PadR(VS3->VS3_CODITE, tamsx3('B2_COD') [1]) ,"B1_CUSTD")
+							//endif  
+							//if _nValorUnit <= 0
+							//	_nValorUnit := 1
+							//endif
+						EndIf
+					ENDIF
 				Endif
-				if _nValorUnit > 0 .and. VS3->VS3_VALPEC > 0 
+				if _nValorUnit > 0 //.and. VS3->VS3_VALPEC > 0 
 					//somente atualizar valores caso estejam diferentes // Retirado de lAtuaPreco para corrigir erros no Faturamento no VS3_VALTOT 
-					If (_nValorUnit > 0 .and. _nValorUnit <> VS3->VS3_VALPEC) .or. VS3->VS3_VALTOT <> ((VS3->VS3_VALPEC*VS3->VS3_QTDITE) - VS3->VS3_VALDES) //.and. VS3->(RecLock("VS3",.F.))
+					If ( _nValorUnit <> VS3->VS3_VALPEC ) .Or. ( VS3->VS3_VALTOT <> ( ( VS3->VS3_VALPEC * VS3->VS3_QTDITE ) - VS3->VS3_VALDES ) ) //.and. VS3->(RecLock("VS3",.F.))
 						VS3->VS3_VALPEC 	:= _nValorUnit //_nPRC_TAB    //Val(_oJson["itens"][_nPos]:GetJsonText("vlPeca"))
 						_nValTotIt			:= VS3->VS3_VALPEC * VS3->VS3_QTDITE  //Round((_nPRC_TAB * VS3->VS3_QTDITE),2)        //Round((VS3->VS3_VALPEC * VS3->VS3_QTDITE),2)
 						If VS3->VS3_PERDES > 0
@@ -2656,9 +2659,19 @@ Static Function XCALCORCImposto(_nRegVS1, _lAtuaPreco)
 						_nTotLiq 		:= Round(((VS3->VS3_VALPEC*VS3->VS3_QTDITE) - _nvaldes )/VS3->VS3_QTDITE,TamSx3("VS3_VALLIQ")[2])
 						VS3->VS3_VALLIQ := _nTotLiq //VS3->VS3_VALTOT / VS3->VS3_QTDITE
 					Endif
+				ElseIf IsBlind() .and. !_lAtuaPreco 
+					VS3->VS3_VALPEC := 0
+					VS3->VS3_VALDES := 0
+					VS3->VS3_VALTOT := 0
+					VS3->VS3_VALLIQ := 0
 				Else
+					VS3->VS3_VALPEC := 0
+					VS3->VS3_VALDES := 0
+					VS3->VS3_VALTOT := 0
+					VS3->VS3_VALLIQ := 0
+					Aadd(_aMensAglu,"Nao encontrado tabela de preco para o item " +AllTrim(VS3->VS3_CODITE)+ " , valor ficara zerado " + CRLF )
 					lRet := .F.
-					Break
+					//Break
 				EndIf
 				VS3->(MsUnLock())
 				_aIt 	:= {}	
@@ -2738,11 +2751,26 @@ Static Function XOX001RecFis(cReferencia, xValor, cChamadoPor, _nRegVS1, _aVS3Re
 	Private aCodErro 	:= {"",""}										// Variavel de Codigo de Erro na Importacao de OS
 	Private aItensNImp 	:= {}											// Variavel de retorno de importacao de pecas p/ O.S.
 	Private lJaPerg 	:= .t. 											// Variavel necessaria ao OFIOC040
-
+	
+	_lZerado := .F.
+	
 	Begin Sequence
 		VS1->(DbGoto(_nRegVS1))
 		RegToMemory("VS1",.F.,.F.,.F.)
-		MaFisIni(VS1->VS1_CLIFAT,VS1->VS1_LOJA,'C','N',IIF(!Empty(VS1->VS1_TIPCLI),VS1->VS1_TIPCLI,SA1->A1_TIPO),MaFisRelImp("OF110",{"VS1","VS3"}))
+		//MaFisIni(VS1->VS1_CLIFAT,VS1->VS1_LOJA,'C','N',IIF(!Empty(VS1->VS1_TIPCLI),VS1->VS1_TIPCLI,SA1->A1_TIPO),MaFisRelImp("OF110",{"VS1","VS3"}))
+		MaFisIni(;
+				VS1->VS1_CLIFAT,;                                           // 01 - Codigo Cliente/Fornecedor
+				VS1->VS1_LOJA,;                                             // 02 - Loja do Cliente/Fornecedor
+				'C',;														// 03 - C:Cliente , F:Fornecedor
+				'N',;														// 04 - Tipo da NF
+				IIF(!Empty(VS1->VS1_TIPCLI),VS1->VS1_TIPCLI,SA1->A1_TIPO),;	// 05 - Tipo do Cliente/Fornecedor
+				MaFisRelImp("MATA460", {"SF2","SD2"}),; 					// 06 - Relacao de Impostos que suportados no arquivo
+				,;                                       					// 07 - Tipo de complemento
+				,;                                       					// 08 - Permite Incluir Impostos no Rodape .T./.F.
+				"SB1",;                                  					// 09 - Alias do Cadastro de Produtos - ("SBI" P/ Front Loja)
+				"";  		                             					// 10 - Nome da rotina que esta utilizando a funcao
+			)
+		MaFisIniLoad(1)
 		If MaFisFound("NF").And. !(MaFisRet(,cReferencia)==xValor)
 			MaFisRef(cReferencia,,xValor)
 		EndIf
@@ -2782,12 +2810,12 @@ Static Function XOX001RecFis(cReferencia, xValor, cChamadoPor, _nRegVS1, _aVS3Re
 							SF4->(RecNo()),;	//IT_RECNOSF4
 							0 }) 				//IT_RECORI
 
-			MaFisLoad("IT_PRODUTO"	,SB1->B1_COD,n)
-			MaFisLoad("IT_QUANT"	,VS3->VS3_QTDITE,n) 	//oGetPecas:aCols[ny,FG_POSVAR("VS3_QTDITE"	,"aHeaderP")],n)
-			MaFisLoad("IT_TES"		,VS3->VS3_CODTES,n) 	//oGetPecas:aCols[ny,FG_POSVAR("VS3_CODTES"	,"aHeaderP")],n)
-			MaFisLoad("IT_PRCUNI"	,VS3->VS3_VALPEC,n)  	//oGetPecas:aCols[ny,FG_POSVAR("VS3_VALPEC"	,"aHeaderP")],n)
+			MaFisLoad("IT_PRODUTO"	,SB1->B1_COD    , n )
+			MaFisLoad("IT_QUANT"	,VS3->VS3_QTDITE, n ) 	//oGetPecas:aCols[ny,FG_POSVAR("VS3_QTDITE"	,"aHeaderP")],n)
+			MaFisLoad("IT_TES"		,VS3->VS3_CODTES, n ) 	//oGetPecas:aCols[ny,FG_POSVAR("VS3_CODTES"	,"aHeaderP")],n)
+			MaFisLoad("IT_PRCUNI"	,VS3->VS3_VALPEC, n )  	//oGetPecas:aCols[ny,FG_POSVAR("VS3_VALPEC"	,"aHeaderP")],n)
 			MaFisLoad("IT_VALMERC"	,Round(VS3->VS3_VALPEC * VS3->VS3_QTDITE, 2),n)  //oGetPecas:aCols[ny,FG_POSVAR("VS3_VALPEC","aHeaderP")]*oGetPecas:aCols[ny,FG_POSVAR("VS3_QTDITE","aHeaderP")],2),n)
-			MaFisLoad("IT_DESCONTO"	,VS3->VS3_VALDES,n)  	//oGetPecas:aCols[ny,FG_POSVAR("VS3_VALDES"	,"aHeaderP")],n)
+			MaFisLoad("IT_DESCONTO"	,VS3->VS3_VALDES, n )  	//oGetPecas:aCols[ny,FG_POSVAR("VS3_VALDES"	,"aHeaderP")],n)
 			MaFisRecal("",n)
 			MaFisEndLoad(n,1)
 
@@ -2806,17 +2834,17 @@ Static Function XOX001RecFis(cReferencia, xValor, cChamadoPor, _nRegVS1, _aVS3Re
 			MaFisRef("IT_DESCONTO"	,"VS300"	,M->VS3_VALDES)
 			OX001FisPec()
 
-			M->VS3_VALPIS := MaFisRet(n,"IT_VALPIS") + MaFisRet(n,"IT_VALPS2")
-			M->VS3_VALCOF := MaFisRet(n,"IT_VALCOF") + MaFisRet(n,"IT_VALCF2")
-			M->VS3_ICMCAL := MaFisRet(n,"IT_VALICM")
-			M->VS3_PICMSB := MaFisRet(n,"IT_ALIQSOL")
-			M->VS3_BICMSB := MaFisRet(n,"IT_BASESOL")
-			M->VS3_VICMSB := MaFisRet(n,"IT_VALSOL")
-			M->VS3_VALCMP := MaFisRet(n,"IT_VALCMP")
-			M->VS3_DIFAL  := MaFisRet(n,"IT_DIFAL")
+			M->VS3_VALPIS := MaFisRet(n,"IT_VALPIS"  ) + MaFisRet(n,"IT_VALPS2")
+			M->VS3_VALCOF := MaFisRet(n,"IT_VALCOF"  ) + MaFisRet(n,"IT_VALCF2")
+			M->VS3_ICMCAL := MaFisRet(n,"IT_VALICM"  )
+			M->VS3_PICMSB := MaFisRet(n,"IT_ALIQSOL" )
+			M->VS3_BICMSB := MaFisRet(n,"IT_BASESOL" )
+			M->VS3_VICMSB := MaFisRet(n,"IT_VALSOL"  )
+			M->VS3_VALCMP := MaFisRet(n,"IT_VALCMP"  )
+			M->VS3_DIFAL  := MaFisRet(n,"IT_DIFAL"   )
 			M->VS3_VALDES := MaFisRet(n,"IT_DESCONTO")
 			//M->VS3_PIPIFB := MaFisRet(n,"IT_ALIQIPI")
-			M->VS3_VIPIFB := MaFisRet(n,"IT_VALIPI")
+			M->VS3_VIPIFB := MaFisRet(n,"IT_VALIPI"  )
 			OX001FisPec()
 
 			VS3->(RecLock("VS3",.f.))
@@ -2830,24 +2858,29 @@ Static Function XOX001RecFis(cReferencia, xValor, cChamadoPor, _nRegVS1, _aVS3Re
 			VS3->VS3_DIFAL  := M->VS3_DIFAL
 			VS3->VS3_VALDES := M->VS3_VALDES
 			//VS3->VS3_PIPIFB := M->VS3_PIPIFB
-			//VS3->VS3_VIPIFB	:= M->VS3_VIPIFB
+			//VS3->VS3_VIPIFB := M->VS3_VIPIFB
 			VS3->VS3_SITTRI := M->VS3_SITTRI
-			
+
 			If Empty(VS3->VS3_CENCUS)
 				VS3->VS3_CENCUS := SB1->B1_CC
 			EndIf
+
 			If Empty(VS3->VS3_CONTA)
 				VS3->VS3_CONTA 	:= SB1->B1_CONTA
 			EndIf
+
 			If Empty(VS3->VS3_ITEMCT)
 				VS3->VS3_ITEMCT := SB1->B1_ITEMCC
 			EndIf
+
 			If Empty(VS3->VS3_CLVL)
 				VS3->VS3_CLVL 	:= SB1->B1_CLVL
 			EndIf
-			
-			VS3->(MsUnLock())
 
+			VS3->(MsUnLock())
+			if VS3->VS3_VALPEC <=0
+				_lZerado := .T.
+			endif
 			//If lAltValorPeca
 				//OX001PREPEC()
 			//Endif
@@ -2870,6 +2903,7 @@ Static Function XOX001RecFis(cReferencia, xValor, cChamadoPor, _nRegVS1, _aVS3Re
 		//Grava os campos definidos no dicionario utilizando matxfis
 		VS1->(DbGoto(_nRegVS1))
 		VS1->(RecLock("VS1",.f.))
+
 		If Len(_aCmpFis) > 0
 			For _nPos := 1 To Len(_aCmpFis)
 				_nPosRef := VS1->(FieldPos(_aCmpFis[_nPos,1]))
@@ -2891,19 +2925,28 @@ Static Function XOX001RecFis(cReferencia, xValor, cChamadoPor, _nRegVS1, _aVS3Re
 		VS1->VS1_DESACE	:= IIF( VS1->VS1_XPORAC > 0 , ( ( ( MaFisRet(,"NF_TOTAL") * VS1->VS1_XPORAC ) / 100 ) ), 0 )
 		VS1->VS1_VTOTNF := ( ( MaFisRet(,"NF_TOTAL") + VS1->VS1_DESACE ) - MaFisRet(,"NF_DESCZF" ) ) //OX001TOTPF("ON")
 		VS1->VS1_ICMRET := MaFisRet(,"NF_VALSOL") 
+
 		if VS1->(FieldPos("VS1_VALCMP")) > 0
 			VS1->VS1_VALCMP := MaFisRet(,"NF_VALCMP")
 		Endif
+
 		if VS1->(FieldPos("VS1_VALDUP")) > 0
 			VS1->VS1_VALDUP := MaFisRet(,"NF_BASEDUP")
 		Endif
+
 		VS1->VS1_DATALT := Date()
 		VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
-		VS1->VS1_OBSAGL := "ATUALIZAaaO IMPOSTOS (ORCCALFIS)" +CRLF+ AllTrim(VS1->VS1_OBSAGL)
+		VS1->VS1_OBSAGL := "ATUALIZACAO IMPOSTOS (ORCCALFIS)" +CRLF+ AllTrim(VS1->VS1_OBSAGL)
+		if _lZerado
+			VS1->VS1_XBO    := "E"
+			VS1->VS1_STATUS := "0"
+			VS1->VS1_OBSAGL := "EXISTE ITEM COM VALOR ZERADO(ORCCALFIS)" +CRLF+ AllTrim(VS1->VS1_OBSAGL)
+		endif
 		VS1->(MsUnlock())
 	End Sequence
 	MaFisEnd()
 	RestArea(aArea)
+
 Return _lRet
 
 
@@ -3775,7 +3818,7 @@ User Function XSLDCAOAEstoque(_cCodProd, _cArmazem, _cGrupo, _nSaldoSB2, _cMarca
 	Local _cCodProdRet 	:= _cCodProd
 	Local _cArmazemRet	:= _cArmazem
 	Local _cGrupoRet	:= _cGrupo
-	Local _lAvaliaWis	:= SuperGetMV( "CMV_PEC024"  ,,.T. )   //Parametro para indicar se avaliara saldo wis
+	Local _lAvaliaWis	:= SuperGetMV( "CMV_PEC024"  ,,.F. )   //Parametro para indicar se avaliara saldo wis
 
 	Local _nPos
 
@@ -3909,6 +3952,10 @@ Default _cArmazem	:= ""
         ElseIf AllTrim(_cMarca) =="CHA"
         	cQryWis += " AND ESTWIS.CD_EMPRESA = 1008 "
         EndIf
+    ElseIf( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) //90- HMB
+    	If AllTrim(_cMarca) =="HYU"
+        	cQryWis += " AND ESTWIS.CD_EMPRESA = 1008 "
+        EndIf
 	EndIf
 	//Fim - OneGate001 - nova empresa 90 | HMB
 	
@@ -4007,12 +4054,12 @@ User Function XVALIDPasta(_aDir,_lJob)
 							Aviso("ATENCAO","nao foi possivel cria a pasta "+_cVar +" [XVALIDPasta] !",{"Sair"})
 						Endif
 						Break
-					Endif				
+					Endif
 				Endif
 			Next
 		Next
 		_lRet := .T.
-	End Begin
+	End Sequence
 Return _lRet							
 
 
@@ -4185,7 +4232,7 @@ User Function zTpOper(_cCliente, _cLoja, _cTipoPed)
 
 		(_cAliasSFM)->(dbGoTop())
 		If !(_cAliasSFM)->(EoF())
-			If EMPTY(SA1->A1_SUFRAMA)
+			If EMPTY(SA1->A1_SUFRAMA) .OR. SA1->A1_SUFRAMA = "0"
 				lZFDed := .F.
 			Else
 				lZFDed := .T.
@@ -4954,10 +5001,10 @@ User Function XFUNIPOSTO(_cNumOrc, _cEmpresa, _cFilial, _lJob )
 	Default _cFilial   		:= "2010033001"
 	Default _lJob			:= IsBlind()
 
-	Begin Sequence
+	//Begin Sequence
 
 		If Empty(_cNumOrc)
-			Break
+			//Break
 		EndIf
 		//se nao For pro JOB	
 		If _lJob 
@@ -4973,7 +5020,7 @@ User Function XFUNIPOSTO(_cNumOrc, _cEmpresa, _cFilial, _lJob )
 		Else
 			_lRet :=  U_ORCCALFIS( _cNumOrc /*_cNumOrc*/,/*_lAtuaPreco*/)  
 		EndIf
-	End Sequence
+	//End Sequence
 	Conout("XFUNIPOSTO - Término JOB orcamento "+_cNumOrc)
 Return _lRet
 
@@ -5308,7 +5355,7 @@ Begin Sequence
 			_lRet := .T.
 		Endif
 	Endif
-End Begin
+End Sequence
 Return _lRet
 
 
@@ -5343,12 +5390,24 @@ Local _lJob 		:= IsBlind()   //pode ser chamado por Json ou job GAP002 DAC 09/08
 Local _cWhere		:= ""
 Local _aArea 		:= GetArea()
 Local _nRegVS1 		:= VS1->(Recno())
+Local _cGrupoSB1	:= " "
+Local _cGrpTrSB1	:= " "
+Local _aGrp         := {}
+Local _aOper        := {}
+Local nPosOp          := 0
+Local nPosGp          := 0
+Local cParamOp      := " "
+Local cParamGp      := " "
+Local cPaGTBTE      := " "
+Local cPaGTMTE      := " "
+Local cPaGTBAS      := " "
+Local cPaGTMON      := " "
 Local _aMens		:= {}
 
 Default cZK_XPICKI	:= ""
 Default _cNumOrc	:= ""
 
-Begin sequence  //Ajuste Select nao estava dentro do Begin GAP002  DAC 09/08/2023 
+Begin Sequence  //Ajuste Select nao estava dentro do Begin GAP002  DAC 09/08/2023 
 	If Empty(cZK_XPICKI) .and. Empty(_cNumOrc)
 		_cMens := "[ZPECREGFI] nao Informado Picking e ou orcamento !"
 		If !_lJob
@@ -5421,6 +5480,27 @@ Begin sequence  //Ajuste Select nao estava dentro do Begin GAP002  DAC 09/08/202
 			Else
 				cTES := Alltrim(MaTesInt(2, _cOperVS3, VS1->VS1_CLIFAT, VS1->VS1_LOJA,"C", _cCodIte))
 			EndIf
+			cParamOp      := AllTrim(SuperGetMV("CMV_OPER"))
+			cParamGp      := AllTrim(SuperGetMV("CMV_GRPTES"))
+			cPaGTBAS	  := AllTrim(SuperGetMV("CMV_GTBAS"))
+			cPaGTMON 	  := AllTrim(SuperGetMV("CMV_GTMON"))
+			cPaGTBTE 	  := AllTrim(SuperGetMV("CMV_GTBTE"))
+			cPaGTMTE 	  := AllTrim(SuperGetMV("CMV_GTMTE"))
+			if !Empty(cParamOp) .and. !Empty(cParamGp)			      
+				_cGrupoSB1 	:= AllTrim(POSICIONE("SB1",1,XFILIAL("SB1")+VS3->VS3_CODITE,"B1_GRUPO"))
+				_aGrp   	:= Strtokarr2( cParamGp, ";", .T.)
+				_aOper      := Strtokarr2( cParamOp, ";", .T.)
+				nPosOp 	   	:= aScan(_aOper, {|x| AllTrim(x) == AllTrim(_cOperVS3)})
+				nPosGp 	   	:= aScan(_aGrp, {|x| AllTrim(x) == AllTrim(_cGrupoSB1)})
+				if nPosOp > 0 .and. nPosGp > 0
+					_cGrpTrSB1 := AllTrim(POSICIONE("SB1",1,XFILIAL("SB1")+VS3->VS3_CODITE,"B1_GRTRIB"))
+					if 	   _cGrpTrSB1 == cPaGTBAS 		//B�sico
+						cTES := cPaGTBTE 				//526
+					elseif _cGrpTrSB1 == cPaGTMON		//Monof�sico
+						cTES := cPaGTMTE 				//507
+					endif	
+				endif
+			endif			
 
 			If !Empty(cTES)  .and. _cTESVS3 <> cTES //(!(_cXREGFI = "T") .and. !(_cTESVS3 = cTES) .and. !Empty(cTES))
 				_cMens += "TES Inteligente: NumOrc: "+_cNumOrc+ "/ Cliente: "+VS1->VS1_CLIFAT+VS1->VS1_LOJA+"/ Produto " +_cCodIte+"/ Oper: "+_cOperVS3+"/ Regra: "+_cXREGFI+" / TES_ORC: " +_cTESVS3+ " / Tes Intelig: " +cTES +CRLF
