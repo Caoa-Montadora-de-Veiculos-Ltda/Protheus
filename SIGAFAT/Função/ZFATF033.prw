@@ -23,7 +23,7 @@
 /*/
 User Function ZFATF033(_lJob)
 
-Local cConteudo     := ""
+//Local cConteudo     := ""
 Local cLocal        := "" 
 Local cLocalArq     := ""
 Local oFile         := Nil
@@ -33,7 +33,6 @@ Local aHeader       := {}
 Local cDetalhes     := ""
 Local aDetalhes     := {}
 Local aLinha        := {}
-Local cData         := "" //StrTran( Transform( Date(), "DD/MM/YYYY" ), "/", "" )
 Local lSucesso      := .T.
 Local _cGrpMot	    := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
 Local nPos          := 0
@@ -43,10 +42,8 @@ Default _lJob       := IsBlind()
 Private cArq        := ""
 Private cCodEmpFP   := AllTrim(SuperGetMV("CMV_FAT025",,"22557"))	As Character // Definir o código da montadora no sistema Floor Plan
 Private cLote       := Space(TamSx3("ZB1_LOTE")[1])
-Private cErro       := ""     // Variável para armazenar mensagens de erro
+//Private cErro       := ""     // Variável para armazenar mensagens de erro
 Private aLote       := {}
-
-Static _aRet        := {} // parametros retornados pelo FormBatch
 
 Begin Sequence
 
@@ -89,64 +86,13 @@ Begin Sequence
     For nPos := 1 To Len(aArq)
 
         cArq := aArq[nPos][1]
-
-        If !_lJob
-
-            FWAlertSuccess( "Arquivo encontrado no diretório: " + cLocal + cArq , "Arquivo localizado com sucesso!" )
-        
-        Else
-            
-            U_ZGenConOut( "Arquivo encontrado no diretório: " + cLocal + cArq , "ZFATF033" )
-
-        EndIf
-
-    Next nPos
-
-    /*For nPos := 1 To Len(aLote)
-
-        cLote := aLote[nPos][1][2]
-        cData := StrTran(DtoC(stod(aLote[nPos][2][2])), "/", "")
-        
-        cArq := cCodEmpFP + "_" + cData + "_" + cLote + "RET.txt"   // Definir o nome completo do arquivo
+        aHeader := {}
+        aDetalhes := {}
 
         cLocalArq := cLocal + cArq
 
         //Definindo o arquivo a ser lido
         oFile := FWFileReader():New(cLocalArq) // Fazer ajuste para que o nome do arquivo mude conforme a data atual e se necessario alterar o código da montadora
-
-        If File(cLocalArq)
-
-            If !_lJob
-
-                FWAlertSuccess( "Arquivo encontrado no diretório: " + cLocalArq , "Arquivo localizado com sucesso!" )
-                //lSucesso := .T.
-                // Fazer tratamento para quando o arquivo for encontrado. Atualizar o limite de crédito dos dealers conforme o arquivo lido
-            
-            Else
-                
-                U_ZGenConOut( "Arquivo encontrado no diretório: " + cLocalArq , "ZFATF033" )
-                //lSucesso := .T.
-                // Fazer tratamento para quando o arquivo for encontrado. Atualizar o limite de crédito dos dealers conforme o arquivo lido
-
-            EndIf
-
-        Else
-
-            If !_lJob
-
-                FWAlertError( "Arquivo não encontrado no diretório: " + cLocalArq , "Erro ao localizar o arquivo!" )
-                lSucesso := .F.
-                Break
-
-            Else
-                
-                U_ZGenConOut( "Arquivo não encontrado no diretório: " + cLocalArq , "ZFATF033" )
-                lSucesso := .F.
-                Break
-
-            EndIf
-
-        EndIf
 
         //Se o arquivo pode ser aberto
         If (oFile:Open())
@@ -169,7 +115,7 @@ Begin Sequence
                 aAdd( aLinha , { "NUM_SEQUENCIAL"   , Substr(cHeader,136,5)                                                         } ) // [n][1][10]
 
                 AAdd(aHeader, aLinha)
-                cConteudo += cHeader + CRLF
+                //cConteudo += cHeader + CRLF
 
                 //Enquanto houver linhas a serem lidas
                 While (oFile:HasLine())
@@ -198,61 +144,43 @@ Begin Sequence
                     aAdd( aLinha , { "MOTIVO"           , SubStr(cDetalhes,257,1)                                                               } ) // [n][1][18]
 
                     AAdd(aDetalhes, aLinha)
-                    cConteudo += cDetalhes + CRLF
+                    //cConteudo += cDetalhes + CRLF
 
                 EndDo            
                     
             EndDo
 
             // Atualiza a Posição de Limites, caso a Nota enviada tenha sido recusada
-            lSucesso := AtuRetorno( aHeader , aDetalhes , nPos)
-
-            If lSucesso
-
-                If !_lJob
-
-                    FWAlertSuccess( "Arquivo processado com sucesso: " + cConteudo , "ZFATF033" )
-
-                else
-
-                    U_ZGenConOut( "Arquivo processado com sucesso: " + cConteudo , "ZFATF033" )
-
-                EndIf
-            
-            Else
-
-                If !_lJob
-
-                    FWAlertError( "Erro ao processar o arquivo: " + cErro , "ZFATF033" )
-
-                else
-
-                    U_ZGenConOut( "Erro ao processar o arquivo: " + cErro , "ZFATF033" )
-
-                EndIf
-
-                NotificaFalha( cErro ) // Envia email de notificação de falha na leitura do arquivo
-            
-            EndIf
+            lSucesso := AtuRetorno( aHeader , aDetalhes )
 
             //Fecha o arquivo e finaliza o processamento
             oFile:Close()
 
-            /*If lSucesso // Se sucesso, mover o arquivo para uma pasta de processados e renomear o arquivo para indicar que ele já foi lido, adicionando um sufixo "_processado" ao nome do arquivo.
+            If lSucesso // Se sucesso, mover o arquivo para uma pasta de processados e renomear o arquivo para indicar que ele já foi lido, adicionando um sufixo "_processado" ao nome do arquivo.
             
-                cDestino := cLocalArq + "Processados/" + "POSLIMITE_" + cCodEmpFP + "_" + cData + "_PROCESSADO.txt" // Arquivo de destino com o sufixo "_PROCESSADO"
+                cDestino := cLocal + "Processados/" + cArq + "_PROCESSADO.txt" // Arquivo de destino com o sufixo "_PROCESSADO"
 
                 If __CopyFile( cLocalArq , cDestino ) // Caso consiga Copiar o arquivo para a pasta de processados, apaga o arquivo original
 
                     FErase(cLocalArq) // Apagar que ele não seja processado novamente
 
                 EndIf
+            
+            Else
 
-            EndIf*/
+                cDestino := cLocal + "Erro/" + cArq + "_ERRO.txt" // Arquivo de destino com o sufixo "_ERRO"
+    
+                If __CopyFile( cLocalArq , cDestino ) // Caso consiga Copiar o arquivo para a pasta de processados, apaga o arquivo original
 
-        /*EndIf
+                    FErase(cLocalArq) // Apagar que ele não seja processado novamente
 
-    Next nPos*/
+                EndIf
+
+            EndIf
+
+        EndIf
+
+    Next nPos
 
 End Sequence
 
@@ -270,7 +198,7 @@ Return
     (examples)
     @see (links_or_references)
 /*/
-Static Function AtuRetorno(aHeader, aDetalhes, nPos)
+Static Function AtuRetorno( aHeader, aDetalhes )
 
 Local lRet          := .T.
 Local n             := 1
@@ -279,16 +207,29 @@ Local cStatus       := ""
 Local nValor        := 0
 Local cChaveNF      := ""
 Local cMotivo       := ""
-Local nPosicao      := nPos
-Local dDtlote       := aLote[nPosicao][2][2]
+Local dDtlote       := 0
+Local cNota         := ""
+Local cChassi       := ""
+Local cErro         := ""
+Local aErroLinha    := {}
+Local aErro         := {}
+Local nQtdSucesso   := 0
+Local nQtdErro      := 0
 
 For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBEREMOS 1 NF POR ARQUIVO DE RETORNO
 
-    cCgcDealer  := aDetalhes[1][1][2]
-    cStatus     := aDetalhes[1][17][2]
-    nValor      := val(Substr(aDetalhes[1][15][2],1,10) + "." + Substr(aDetalhes[1][15][2],11,2))
-    cChaveNF    := aDetalhes[1][5][2]
-    cMotivo     := aDetalhes[1][18][2]
+    // HEADER
+    dDtlote     := DtoS(aHeader[1][7][2])
+    cLote       := aHeader[1][10][2]
+    // DETAHES
+    cCgcDealer  := aDetalhes[n][1][2]
+    cStatus     := aDetalhes[n][17][2]
+    nValor      := val(Substr(aDetalhes[n][15][2],1,10) + "." + Substr(aDetalhes[n][15][2],11,2))
+    cChaveNF    := aDetalhes[n][5][2]
+    cMotivo     := aDetalhes[n][18][2]
+    cNota       := aDetalhes[n][4][2]
+    cChassi     := aDetalhes[n][11][2]
+    cSequencial := aDetalhes[n][16][2]
 
     If cStatus == '2' // '1'=Aprovado,'2'=Reprovado
 
@@ -319,10 +260,30 @@ For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBE
 
             EndIf
 
+            nQtdSucesso ++
+
         Else // Caso não encontre o registro da NF na ZB1, significa o arquivo de retorno não corresponde a uma NF enviada. Nesse caso, registrar essa falha para análise.
 
-            lRet := .F.
-            cErro := "Registro da NF não encontrado para a Chave: " + cChaveNF + " no Lote: " + cLote + " e Data do Lote: " + dtoc(stod(dDtlote))
+            aErroLinha  := {}
+            lRet        := .F.
+            nQtdErro ++
+
+            aAdd( aErroLinha , { "LOTE"         , cLote         } ) // [n][1][1]
+            aAdd( aErroLinha , { "DATA_LOTE"    , dDtlote       } ) // [n][1][2]
+            aAdd( aErroLinha , { "SEQUENCIAL"   , cSequencial   } ) // [n][1][3]
+            aAdd( aErroLinha , { "NOTA_FISCAL"  , cNota         } ) // [n][1][4]
+            aAdd( aErroLinha , { "CHAVE"        , cChaveNF      } ) // [n][1][5]
+            aAdd( aErroLinha , { "CHASSI"       , cChassi       } ) // [n][1][6]
+
+            AAdd(aErro, aErroLinha)
+
+            cErro += "Registro não encontrado!"                         + Chr(13) + Chr(10) + ;
+                     "Sequencial: "             + cSequencial           + Chr(13) + Chr(10) + ;
+                     "Nota Fiscal: "            + cNota                 + Chr(13) + Chr(10) + ;
+                     "Chave: "                  + cChaveNF              + Chr(13) + Chr(10) + ;
+                     "Lote: "                   + cLote                 + Chr(13) + Chr(10) + ;
+                     "Chassi: "                 + cChassi               + Chr(13) + Chr(10) + ;
+                     "Data do Lote: "           + dtoc(stod(dDtlote))   + Chr(13) + Chr(10)
 
         EndIf
 
@@ -341,10 +302,30 @@ For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBE
 
             ZB1->(MsUnlock())
 
+            nQtdSucesso ++
+
         Else // Caso não encontre o registro da NF na ZB1, significa o arquivo de retorno não corresponde a uma NF enviada. Nesse caso, registrar essa falha para análise.
 
-            lRet := .F.
-            cErro := "Registro da NF não encontrado para a Chave: " + cChaveNF + " no Lote: " + cLote + " e Data do Lote: " + dtoc(stod(dDtlote))
+            aErroLinha  := {}
+            lRet  := .F.
+            nQtdErro ++
+
+            aAdd( aErroLinha , { "LOTE"         , cLote         } ) // [n][1][1]
+            aAdd( aErroLinha , { "DATA_LOTE"    , dDtlote       } ) // [n][1][2]
+            aAdd( aErroLinha , { "SEQUENCIAL"   , cSequencial   } ) // [n][1][3]
+            aAdd( aErroLinha , { "NOTA_FISCAL"  , cNota         } ) // [n][1][4]
+            aAdd( aErroLinha , { "CHAVE"        , cChaveNF      } ) // [n][1][5]
+            aAdd( aErroLinha , { "CHASSI"       , cChassi       } ) // [n][1][6]
+
+            AAdd(aErro, aErroLinha)
+
+            cErro += "Registro não encontrado!"                         + Chr(13) + Chr(10) + ;
+                     "Sequencial: "             + cSequencial           + Chr(13) + Chr(10) + ;
+                     "Nota Fiscal: "            + cNota                 + Chr(13) + Chr(10) + ;
+                     "Chave: "                  + cChaveNF              + Chr(13) + Chr(10) + ;
+                     "Lote: "                   + cLote                 + Chr(13) + Chr(10) + ;
+                     "Chassi: "                 + cChassi               + Chr(13) + Chr(10) + ;
+                     "Data do Lote: "           + dtoc(stod(dDtlote))   + Chr(13) + Chr(10)
 
         EndIf
 
@@ -408,6 +389,35 @@ For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBE
 
 Next n
 
+//Fazer um envio único de email caso haja mais de um erro, para não enviar vários emails para o mesmo arquivo
+If lRet
+
+    If !IsBlind()
+
+        FWAlertSuccess( "Arquivo processado com sucesso: " + cArq + " | Total: " + AllTrim( Str( n-1 ) ) + " | Sucesso: " + AllTrim( Str( nQtdSucesso ) ) + " | Erro: " + AllTrim( Str( nQtdErro ) ) , "ZFATF033" )
+
+    Else
+
+        U_ZGenConOut( "Arquivo processado com sucesso: " + cArq , "ZFATF033" )
+
+    EndIf
+
+Else
+
+    If !IsBlind()
+
+        FWAlertError( "Erro ao processar o arquivo: " + cArq + " | Total: " + AllTrim( Str( n-1 ) ) + " | Sucesso: " + AllTrim( Str( nQtdSucesso ) ) + " | Erro: " + AllTrim( Str( nQtdErro ) ) , "ZFATF033" )
+
+    Else
+
+        U_ZGenConOut( "Erro ao processar o arquivo: " + cArq + " - " + cErro , "ZFATF033" )
+
+    EndIf
+
+    NotificaFalha( aErro ) // Envia email de notificação de falha na leitura do arquivo
+
+EndIf
+
 Return lRet
 
 /*/{Protheus.doc} BuscaLote
@@ -469,7 +479,7 @@ Return aBuscaLote
     (examples)
     @see (links_or_references)
 /*/
-Static Function NotificaFalha(cMsgErr)
+Static Function NotificaFalha(aMsgErr)
 
 Local aMailDest     := StrTokArr( AllTrim(SuperGetMV("CMV_FAT026",,"victor.gmatos@caoa.com.br")),  ";" )
 Local cMailDestino  := aMailDest[1]
@@ -482,19 +492,46 @@ Local lMsgOK        := .F.
 Local cObservacao   := ""
 Local cReplyTo	    := ""
 Local cRotina       := "ZFATF033"
+Local nErr          := 0
 
 Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
-cHtml := "<h2>"                                                                       
-cHtml += "Olá " + cMailCopia +"                                                                    <br/>" 
-cHtml += "Houve uma falha na leitura do arquivo de Retorno de Faturamento - Floor Plan.            <br/>" 
-cHtml += "Nome do Arquivo: " + cArq + "                                                            <br/>"
-cHtml += "Data da execução: " + dtoc(date())  + " " + time() + "                                   <br/>" 
-cHtml += "Por favor, informe ao setor de T.I.                                                      <br/>" 
-cHtml += "Detalhe do erro:                                                                         <br/>" 
-cHtml += "</h2>"                                                                                                                                   
-cHtml += " " + cMsgErr + "                                                                         <br/>" 
-cHtml += "<h5>Esse email foi gerado pela rotina " + cRotina + " no ambiente " + GetEnvServer() + " </h5>"       
+cHtml := "<div style='font-family: Arial, sans-serif; font-size: 14px;'>"          
+cHtml += "<p> Olá, " + cMailCopia + "</p>"
+cHtml += "<p> Houve uma falha na leitura do arquivo de Retorno de Faturamento - Floor Plan.</p>"
+cHtml += "<p> <strong>Nome do Arquivo:</strong> " + cArq + "</p>"
+cHtml += "<p> <strong>Data da execução:</strong> " + dtoc(date()) + " " + time() + "</p>"
+cHtml += "<p> Por favor, informe ao setor de T.I.</p>"
+cHtml += "<p> <strong>Detalhe do erro:</strong></p>"
+cHtml += "</div>"
+
+cHtml += "<table style='border-collapse: collapse; width: 100%;'>" // Estilo da tabela
+cHtml += "<thead>" // Cabeçalho da tabela
+cHtml += "  <tr>"
+cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>LOTE</th>"
+cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>DATA_LOTE</th>"
+cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>SEQUENCIAL</th>"
+cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>NOTA_FISCAL</th>"
+cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>CHAVE</th>"
+cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>CHASSI</th>"
+cHtml += "  </tr>"
+cHtml += "</thead>"
+cHtml += "<tbody>" // Registros da tabela
+For nErr := 1 To Len(aMsgErr)
+
+    cHtml += "  <tr>"
+    cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][1][2] + " </td>"
+    cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][2][2] + " </td>"
+    cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][3][2] + " </td>"
+    cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][4][2] + " </td>"
+    cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][5][2] + " </td>"
+    cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][6][2] + " </td>"
+    cHtml += "  </tr>"
+
+Next nErr
+cHtml += "</tbody>"
+cHtml += "</table>"
+cHtml += "<h5>Esse email foi gerado pela rotina " + cRotina + " no ambiente " + GetEnvServer() + " </h5>"     
 
 lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
 
