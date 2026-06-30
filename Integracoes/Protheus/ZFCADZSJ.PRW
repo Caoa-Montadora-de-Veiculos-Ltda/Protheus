@@ -636,3 +636,6 @@ Static function FMark(_oMark, _cMark, _nOpcao) As Logical
         ( _cAlias )->( MsUnlock() )
     Endif             
 Return .T.
+
+
+

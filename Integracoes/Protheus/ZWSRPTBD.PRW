@@ -202,14 +202,25 @@ Begin Sequence
 			AAdd(_aRetJson , {400,"JSON inválido."})
 			Break
 		Endif
+
+		If ! _oJson:HasProperty("referencia") .Or. ValType(_oJson["referencia"]) <> "C"
+			AAdd(_aRetJson , {400,"JSON inválido referncia."})
+			Break
+		Endif 
+		/*
+		If ! _oJson:HasProperty("chave") .Or. ValType(_oJson["chave"]) <> "J"
+			AAdd(_aRetJson , {400,"JSON inválido chave."})
+			Break
+		Endif
+		*/ 
+		If ! _oJson:HasProperty("dados") .Or. ValType(_oJson["dados"]) <> "A"
+			AAdd(_aRetJson , {400,"JSON inválido dados."})
+			Break
+		Endif 
     	//_cJson     		:= ::GetContent()
     	//_oJson     		:= JsonObject():New()
 	Endif 
 
-	If ! _oJson:HasProperty("referencia") .Or. ValType(_oJson["referencia"]) <> "C"
-		AAdd(_aRetJson , {400,"JSON inválido referncia."})
-		Break
-	Endif 
 
 	_cTabela := AllTrim(Upper(_oJson["referencia"]))
     _cMsg := "ZWSRPTBD - Integraçao REST tabela "+_cTabela+" "+_cMethodo+" REST - Inicio "+DtoC(date())+" "+Time()
@@ -243,7 +254,7 @@ _oJsonRet := JsonObject():new()
 For _nPos := 1 To Len(_aRetJson)
 	//Somente carregar se for dados
 	If Len(_aRetJson[_nPos]) > 2 .And. Valtype(_aRetJson[_nPos,3]) == "J" .And. ;
-		_aRetJson[_nPos,3]:HasProperty("dados") .And. Len(_aRetJson[_nPos,3]["dados"]) > 0
+		_aRetJson[_nPos,3]:HasProperty("dados") .And. Len(_aRetJson[_nPos,3]["dados"]["tabela"]) > 0
 		_oJsonRet :=  _aRetJson[_nPos,3]
 	Else
 		_oJsonRet['resposta']				:=  JsonObject():new()
@@ -258,7 +269,10 @@ Return _oJsonRet
 
 //transformar parametros em json compativel para validação
 Static Function ZWSRPTBDMntGet(_aParam)  
+Local _aItens 		:= {}								As Array
+Local _aDados 		:= {}								As Array
 Local _nPosCpo											As Numeric
+
 Begin Sequence
     // Raiz do JSON    
 	_nPosCpo    := Ascan(_aParam,{| x | Lower(AllTrim(x[1])) ==  "referencia"     })
@@ -267,18 +281,21 @@ Begin Sequence
 	Endif
 	oJsRet := JsonObject():new()
 	oJsRet["referencia"]    := Upper(AllTrim(_aParam[_nPosCpo,2]))
-	oJsRet['chave']         := ZWSRPTBDItGet(_aParam, _nPosCpo)
-	oJsRet['dados']         := ZWSRPTBDItGet()
+	oJsRet['dados']         := JsonObject():New()
+	ZWSRPTBDItGet("chave" , @_aItens, _aParam, _nPosCpo)
+	ZWSRPTBDItGet("tabela", @_aItens)
+	Aadd(_aDados, _aItens)
+	oJsRet['dados']			:=  _aDados
+
 End Sequence
 Return oJsRet
 
 
 //montar itens dos parametros recebidos
-Static Function ZWSRPTBDItGet(_aParam, _nPosCpo)
+Static Function ZWSRPTBDItGet(_cTag, _aItens, _aParam, _nPosCpo)
 Local _nPos 											As Numeric
-Local _aItens 		:= {}								As Array
+Local _nPosItem 										As Numeric
 Local _cVar												As Character
-Local _nPosItem											As Numeric
 Local _oJsGrv											As Object
 Local _xConteudo
 
@@ -286,14 +303,11 @@ Default _aParam  	:= {}
 Default _nPosCpo  	:= 0
 
 Begin Sequence
-	If Len(_aParam) == 0
-		Aadd(_aItens,JsonObject():new())
-		Break
-	Endif	
-
 	Aadd(_aItens,JsonObject():new())
-	_nPosItem		:= 1 //Len(_aItens)  será somente uma posição
-	_oJsGrv 	:= JsonObject():new()
+	_oJsGrv 		:= JsonObject():new()
+	If Len(_aParam) == 0
+		Break
+	Endif 		
 	For _nPos := 1 To Len(_aParam)
 		If _nPosCpo == _nPos
 			Loop
@@ -302,7 +316,8 @@ Begin Sequence
 		_xConteudo 		:= AllTrim(_aParam[_nPos,2])
 		_oJsGrv[_cVar] 	:= _xConteudo
 	Next
-	_aItens[_nPosItem]  	:= _oJsGrv
 End Sequence	
+_nPosItem := Len(_aItens)
+_aItens[_nPosItem][_cTag]  	:= _oJsGrv
 Return _aItens		
 

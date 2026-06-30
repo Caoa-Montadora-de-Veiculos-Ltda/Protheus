@@ -162,62 +162,6 @@ Return {_nMsg,FwNoAccent(EncodeUtf8(_cMsg)), _oJsonRet}
 
 
 
-/*/{Protheus.doc} ZVldOCJS
-//Verifica informacoes de campos obrigatorios nos arquivos Json 
-@author DAC - Denilso
-@since 05/06/2026
-@version undefined
-@param _aMsg, array, descricao
-@type function
-/*/
-Function U_ZVldOCJS( _aStruRelac, _aDadosJson)
-Local _lObrigatorio    								As Logical
-Local _nPos             							As Numeric
-Local _nPosCpo										As Numeric
-Local _cCampo        								As Character		
-Local _cValid										As CharacTer
-Local _aNoCpo		 								As Array
-
-Begin Sequence    
-	//_aCpoStruct := _oStruct:GetFields() 		// Retorna a estrutura lida do SX3
- 	_aNoCpo		:= {} 							
-
-    // Se o nó de dados estiver vazio, já barra a requisição
-    If ValType(_aDadosJson) != "A" .Or. Len(_aDadosJson) == 0
-		_AAdd(aNoCpo, "Nao informado dados no Json. ")
-		Break
-    EndIf
-
-    // Varre todos os campos que existem na tabela pelo dicionário Protheus
-    For _nPos := 1 To Len(_aStruRelac)
-        _cCampo   := AllTrim(Upper(_aStruRelac[_nPos][3]))  // Nome físico do campo (Ex: A2_NOME)
-        // Se o campo obrigatório for a FILIAL, desconsideramos, pois o Protheus preenche sozinho
-        If Right(_cCampo, 6) == "_FILIAL"
-            Loop
-        EndIf
-    	//Verificr se os campos são obrigatorios
-        _lObrigatorio := X3Obrigat(_cCampo)
-        // Se o campo for obrigatório no dicionário...
-        If _lObrigatorio
-  			_nPosCpo 	:= Ascan(_aStruRelac,{|x| AllTrim(x[3]) == _cCampo})
-			_cValid		:= AllTrim(_aStruRelac[_nPosCpo, 4]) 
-            // 1. Verifica se a propriedade existe no JSON
-            // 2. Se existir, verifica se o conteúdo não está vazio (convertido para string para avaliar)
-            If !_aDadosJson[1]:HasProperty(_cValid) .Or. Empty(cValToChar(_aDadosJson[1][_cValid]))
-				Aadd(_aNoCpo, _cValid )
-            EndIf
-        EndIf
-    Next _nPos
-	If Len(_aNoCpo) > 0
-		Break
-	Endif 
-End Sequence 	
-Return _aNoCpo
-
-
-
-
-
 /*
 =====================================================================================
 Programa.:              ZPCPF007EM
