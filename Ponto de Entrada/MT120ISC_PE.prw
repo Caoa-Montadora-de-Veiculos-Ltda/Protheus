@@ -20,7 +20,8 @@ Return(NIL)
 Programa.:              zMontadora
 Autor....:              Evandro Mariano
 Data.....:              08/11/2022
-Descricao / Objetivo:   Executa chamada Montadora
+Descricao / Objetivo:   Executa chamada Montador
+Manutenção:             Incluído busca do campo XORDINT da solicitação p/ o Pedido
 ===============================================================================================
 */
 Static Function zMontadora()
@@ -41,6 +42,7 @@ Static Function zMontadora()
       aCols[n][gdFieldPos("C7_XTPPED")] := SC1->C1_XTPREQ
       cC7_XTPREQ                        := SC1->C1_XTPREQ
       cC7_XTPRE2                        := SC1->C1_XTPREQ
+      cC7_XORDINT                       := SC1->C1_XORDINT
 
    Endif
 

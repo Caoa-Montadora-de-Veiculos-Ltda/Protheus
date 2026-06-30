@@ -478,6 +478,13 @@ While !(cAliasQry)->(EOF())
 				// Inicio aAccountGL
 				//****************************************
 				aAux := {}
+
+				// posiciona no pedido de compras
+				SD1->(dbSetOrder(1))
+				SD1->(dbSeek(xFilial("SD1")+SE2->E2_NUM))				
+				
+				SC7->(dbSetOrder(1))
+				SC7->(dbSeek(xFilial("SC7")+SD1->D1_PEDIDO))
 				
 				// desconsidera esta linha/valor do accountgl pois deverah aparecer no aAccPayabl
 				If !Empty((cAliasQry1)->CT2_AT01CR) .or. !Empty((cAliasQry1)->CT2_AT01DB)
@@ -549,7 +556,7 @@ While !(cAliasQry)->(EOF())
 				
 				aadd( aAux , { "tipoDocumento"				, SED->ED_XTIPO } )														// tag TipoDocumento
 				
-				aadd( aAux , { "numeroOrdem"			, " " } )													// numeroOrdem
+				aadd( aAux , { "numeroOrdem"			, allTrim( SC7->C7_XORDINT )} )													// numeroOrdem
 				aadd( aAux , { "segmento"				, " " } )													// segmento
 				
 				if (cAliasQry1)->CT2_DC == "1"
