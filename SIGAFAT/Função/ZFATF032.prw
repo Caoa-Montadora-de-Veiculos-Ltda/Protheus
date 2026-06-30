@@ -22,7 +22,6 @@
 User Function ZFATF032(_lJob)
 
 Local cConteudo     := ""                                                       As Character 
-Local cArq          := ""                                                       As Character
 Local cLocal        := ""                                                       As Character
 Local oFile         := Nil                                                      As Object
 //Local cDestino    := ""
@@ -40,6 +39,7 @@ Default _lJob       := .F.
 Private cLocalArq   := ""                                                       As Character
 Private cCodEmpFP   := AllTrim(SuperGetMV("CMV_FAT025",,"22557"))	            As Character // Definir o código da montadora no sistema Floor Plan
 Private cErro       := ""                                                       As Character // Variável para armazenar mensagens de erro
+Private cArq        := ""                                                       As Character
 
 cLocal   := "/floorplan/Retorno/" //"C:\TOTVS_PROTHEUS\arquivos\"    // Definir o local do arquivo
 cArq     := cCodEmpFP + "_" + cData + "_POSLIMITE.txt"   // Definir o nome completo do arquivo
@@ -110,13 +110,13 @@ Begin Sequence
             cHeader := DecodeUTF8(oFile:GetLine()) //Lendo o cabeçalho do arquivo
             aLinha  := {}
 
-            aAdd( aLinha , { "TIPO_REGISTRO"    , Val(SubStr(cHeader,1,1))           } ) // [n][1][1]
-            aAdd( aLinha , { "CNPJ_FIDC"        , SubStr(cHeader,2,14)               } ) // [n][1][2]
-            aAdd( aLinha , { "FIDC"             , FWNoAccent(SubStr(cHeader,16,40))  } ) // [n][1][3] Fazer tratamento para retirar acentos caso necessário
-            aAdd( aLinha , { "CNPJ_MONTADORA"   , SubStr(cHeader,56,14)              } ) // [n][1][4]
-            aAdd( aLinha , { "MONTADORA"        , FWNoAccent(SubStr(cHeader,70,40))  } ) // [n][1][5] Fazer tratamento para retirar acentos caso necessário
-            aAdd( aLinha , { "MOD_OPERACAO"     , Val(SubStr(cHeader,110,1))         } ) // [n][1][6]
-            aAdd( aLinha , { "DATA_ARQUIVO"     , STOD(SubStr(cHeader,115,4) + SubStr(cHeader,113,2) + SubStr(cHeader,111,2)) } ) // [n][1][7]
+            aAdd( aLinha , { "TIPO_REGISTRO"    , Val(SubStr(cHeader,1,1))                                                      } ) // [n][1][1]
+            aAdd( aLinha , { "CNPJ_FIDC"        , SubStr(cHeader,2,14)                                                          } ) // [n][1][2]
+            aAdd( aLinha , { "FIDC"             , FWNoAccent(SubStr(cHeader,16,40))                                             } ) // [n][1][3] Fazer tratamento para retirar acentos caso necessário
+            aAdd( aLinha , { "CNPJ_MONTADORA"   , SubStr(cHeader,56,14)                                                         } ) // [n][1][4]
+            aAdd( aLinha , { "MONTADORA"        , FWNoAccent(SubStr(cHeader,70,40))                                             } ) // [n][1][5] Fazer tratamento para retirar acentos caso necessário
+            aAdd( aLinha , { "MOD_OPERACAO"     , Val(SubStr(cHeader,110,1))                                                    } ) // [n][1][6]
+            aAdd( aLinha , { "DATA_ARQUIVO"     , STOD(SubStr(cHeader,115,4) + SubStr(cHeader,113,2) + SubStr(cHeader,111,2))   } ) // [n][1][7]
 
             AAdd(aHeader, aLinha)
             cConteudo += cHeader + CRLF
@@ -128,18 +128,20 @@ Begin Sequence
                 cDetalhes   := DecodeUTF8(oFile:GetLine()) //Lendo os detalhes do arquivo
                 aLinha      := {}
 
-                aAdd( aLinha , { "CNPJ_DEALER"          , SubStr(cDetalhes,1,14)                } ) // [n][1][1]
-                aAdd( aLinha , { "DEALER"               , FWNoAccent(SubStr(cDetalhes,15,40))   } ) // [n][1][2]
-                aAdd( aLinha , { "TIPO_PRODUTO"         , SubStr(cDetalhes,55,1)           } ) // [n][1][3]
-                aAdd( aLinha , { "TIPO_LIMITE"          , SubStr(cDetalhes,56,1)           } ) // [n][1][4]
-                aAdd( aLinha , { "DATA_INICIO"          , STOD(SubStr(cDetalhes,61,4) + SubStr(cDetalhes,59,2) + SubStr(cDetalhes,57,2))                } ) // [n][1][5]
-                aAdd( aLinha , { "DATA_VENC"            , STOD(SubStr(cDetalhes,69,4) + SubStr(cDetalhes,67,2) + SubStr(cDetalhes,65,2))                } ) // [n][1][6]
-                aAdd( aLinha , { "LIMITE_TOTAL"         , Val(SubStr(cDetalhes,73,12)) / (10 ^ 2)   } ) // [n][1][7]
-                aAdd( aLinha , { "LIMITE_UTILIZADO"     , Val(SubStr(cDetalhes,85,12)) / (10 ^ 2)   } ) // [n][1][8]
-                aAdd( aLinha , { "LIMITE_DISPONIVEL"    , Val(SubStr(cDetalhes,97,12)) / (10 ^ 2)   } ) // [n][1][9]
+                aAdd( aLinha , { "CNPJ_DEALER"          , SubStr(cDetalhes,1,14)                                                            } ) // [n][1][1]
+                aAdd( aLinha , { "DEALER"               , FWNoAccent(SubStr(cDetalhes,15,40))                                               } ) // [n][1][2]
+                aAdd( aLinha , { "TIPO_PRODUTO"         , SubStr(cDetalhes,55,1)                                                            } ) // [n][1][3]
+                aAdd( aLinha , { "TIPO_LIMITE"          , SubStr(cDetalhes,56,1)                                                            } ) // [n][1][4]
+                aAdd( aLinha , { "DATA_INICIO"          , STOD(SubStr(cDetalhes,61,4) + SubStr(cDetalhes,59,2) + SubStr(cDetalhes,57,2))    } ) // [n][1][5]
+                aAdd( aLinha , { "DATA_VENC"            , STOD(SubStr(cDetalhes,69,4) + SubStr(cDetalhes,67,2) + SubStr(cDetalhes,65,2))    } ) // [n][1][6]
+                aAdd( aLinha , { "LIMITE_TOTAL"         , Val(SubStr(cDetalhes,73,12)) / (10 ^ 2)                                           } ) // [n][1][7]
+                aAdd( aLinha , { "LIMITE_UTILIZADO"     , Val(SubStr(cDetalhes,85,12)) / (10 ^ 2)                                           } ) // [n][1][8]
+                aAdd( aLinha , { "LIMITE_DISPONIVEL"    , Val(SubStr(cDetalhes,97,12)) / (10 ^ 2)                                           } ) // [n][1][9]
 
                 AAdd(aDetalhes, aLinha)
                 cConteudo += cDetalhes + CRLF
+
+                //FWAlertSuccess( "Passou por esse: " + cDetalhes , "LIDO!" )
 
             EndDo            
                 

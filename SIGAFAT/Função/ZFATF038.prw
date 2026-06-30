@@ -175,7 +175,7 @@ _nCol   := _aObjSize[1,2] + 10
 
 _nLinha += 20
 @ _nLinha	, _nCol+1 	SAY   OemToAnsi("Grupo Economico") SIZE 045,007 	OF _oPanelUp PIXEL
-@ _nLinha+6 , _nCol+1	MSGET cGrpEconomico SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+@ _nLinha+6 , _nCol+1	MSGET cGrpEconomico SIZE 060,007	OF _oPanelUp	PIXEL WHEN .T. VALID .T.
 @ _nLinha	, _nCol+80 	SAY   OemToAnsi("Nome Grupo") SIZE 045,007 	OF _oPanelUp PIXEL
 @ _nLinha+6 , _nCol+80	MSGET cNomeCli SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
 @ _nLinha	, _nCol+160 SAY   OemToAnsi("Saldo Disponível") SIZE 045,007 	OF _oPanelUp PIXEL
@@ -272,7 +272,13 @@ If !Empty(_dDataFim)
 	_cFiltro  +=  "	AND F2_EMISSAO BETWEEN '" + DtoS(_dDataIni) + "' AND   '"+DtoS(_dDataFim)+"' "+ CRLF 
 
 Endif
+/*
+If !Empty(_cCodCli)
 
+	_cFiltro  +=  "	AND F2_CLIENTE IN (" + _cCodCli + ") "+ CRLF
+
+EndIf
+*/
 If !Empty(_cFiltro)
 
 	_oMark:SetFilterDefault("@"+_cFiltro)
