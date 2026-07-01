@@ -84,7 +84,7 @@ Static Function ZEICF035B(_cFile035,cArqLog)
 		cLinha	:= FT_FREADLN()
 
 		aDados	:= Separa(cLinha,cSeparador)
-		If alltrim(aDados[1]) == "HAWB"
+		If UPPER(alltrim(aDados[4])) == "CÓDIGO" .OR. UPPER(alltrim(aDados[4])) == "CODIGO"
 			FT_FSKIP()
 			Loop
 		EndIf
@@ -171,9 +171,9 @@ Local qryIt  := GetNextAlias()
 
 	_cQryP   := "SELECT SB1.B1_COD FROM " + RetSqlName("SB1") + " SB1"
     _cQryP   += " WHERE " 
-    _cQryP   += "    SB1.B1_FILIAL = '" + xFilial("SB1") + "'" 
-    _cQryP   += "    AND SB1.B1_COD = '" + _TProd + "'"  
-    _cQryP   += "    AND SB1.D_E_L_E_T_ = ' ' "
+    _cQryP   += "    SB1.B1_FILIAL = '" + FWxFilial("SB1") + "'" 
+    _cQryP   += "    AND TRIM(SB1.B1_COD) = '" + _TProd  + "'"  
+    _cQryP   += "    AND SB1.D_E_L_E_T_   = ' ' "
 
     _cQryP := ChangeQuery(_cQryP)
     dbUseArea(.T.,"TOPCONN",TcGenQry(,,_cQryP),"qryIt",.T.,.T.)
