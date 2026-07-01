@@ -8,7 +8,7 @@ Static oZPEC08Peca  := DMS_Peca():New()
 Static _oSaldoPec	:= SaldoCAOAPEC():New()  //GAP098 | Desmembrar itens bloqueados por invent?rio - Alteracao funcionalidade de verificacao saldo WIS e Protheus DAC 08/11/2023
 
 /*/{Protheus.doc} ZPECF008
-Respons?vel por Aglutinar e Separacao do orcamento passando pelas fases automaticamente
+Responsavel por Aglutinar e Separacao do orcamento passando pelas fases automaticamente
 @type 	function
 @author DAC-Denilso
 @since 	01/11/2021
@@ -57,21 +57,17 @@ Static Function fErroBlock(oError)
 Return()
 
 /*/{Protheus.doc} ZPECF008
-Respons?vel por Aglutinar e Separacao do orcamento passando pelas fases automaticamente
+Responsavel por Aglutinar e Separacao do orcamento passando pelas fases automaticamente
 @type 		function
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	V.03 
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
-@type 		user function
-@obs 
+@type 		function
 @menu       Nao Informado
-@return		Nulo
-@history    DAC - 16/12/2022 PEC031 - Limite de Credito - Revitalizacao DAC
-@    		DAC -19/05/2023
-            PEC042 - Controle de saldo e e-mail apos integracao de armazenagem - Imprimir sem passar pelo parametro chamada ZPECR007
-			GAP098 | Desmembrar itens bloqueados por inventario - Alteracao funcionalidade de verificacao saldo WIS e Protheus DAC 08/11/2023
-
+@history    16/12/2022, DAC, PEC031 - Limite de Credito - Revitalizacao DAC
+@    		19/05/2023, DAC, PEC042 - Controle de saldo e e-mail apos integracao de armazenagem - Imprimir sem passar pelo parametro chamada ZPECR007
+			08/11/2023, DAC, GAP098 | Desmembrar itens bloqueados por inventario - Alteracao funcionalidade de verificacao saldo WIS e Protheus DAC 
 /*/
 Static Function ZPECF008A()
 
@@ -274,8 +270,7 @@ Static Function ZPECF008A()
 
 	UnlockByName(_cChave08 +_cMarca + cFilAnt + "_lock" , .T., .T. ) 	
 	UnlockByName(_cChave08 + cFilAnt + "_lock" , .T., .T. ) 
-
-Return Nil
+Return
 
 /*/{Protheus.doc} fRBKProc
 Faz rollback do processo de aglutina e separa orcamento caso o processo seja executado em modo Job e ocorra algum erro durante a execucao, para evitar que fique com orcamentos com a fase de aglutinacao sem ter sido gerada a onda ou orcamentos separados sem gerar a onda
@@ -299,7 +294,6 @@ Responsavel pelo processamento Aglutinando e Separando do orcamento passando pel
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	undefined
-@param 		
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
 @type 		function
 @history    06/07/2022, DAC, Alterado select para onda incluido para nao trazer com picking preenchido ZK_XPICKI
@@ -974,7 +968,7 @@ Responsavel por verificar se pode liberar o orcamento para carregamento
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	undefined
-@param 		_cNumOrc - Numero do orcamento 
+@param 		character, Numero do orcamento 
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
 @type 		user function
 @obs 

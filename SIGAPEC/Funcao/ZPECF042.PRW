@@ -1,4 +1,3 @@
-#Include 'Protheus.ch'
 #Include 'TopConn.ch'
 #INCLUDE "TBICONN.CH"
 #include "rwmake.ch"
