@@ -42,7 +42,7 @@ Static Function zMontadora()
       aCols[n][gdFieldPos("C7_XTPPED")] := SC1->C1_XTPREQ
       cC7_XTPREQ                        := SC1->C1_XTPREQ
       cC7_XTPRE2                        := SC1->C1_XTPREQ
-      cC7_XORDINT                       := SC1->C1_XORDINT
+      aCols[n][gdFieldPos("C7_XORDINT")]:= SC1->C1_XORDINT
 
    Endif
 
