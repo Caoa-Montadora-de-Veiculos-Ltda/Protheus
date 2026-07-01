@@ -51,7 +51,7 @@ ENDIF*/
 
 SW1->(dbSetOrder(1))
 
-AAdd( aParamBox,{1,"Número da SI" ,Space(tamSx3("W1_SI_NUM")[1]),"@!",,"SW1",,010,.F.})
+AAdd( aParamBox,{1,"Número da SI" ,Space(tamSx3("W1_SI_NUM")[1]),"@!",,"SW1B  ",,010,.F.})
 
 If ParamBox(aParambox, "EIC-PO"	, @aRet, , , .T. /*lCentered*/, 0, 0, , , .T. /*lCanSave*/, .T. /*lUserSave*/)
 
@@ -80,10 +80,10 @@ If ParamBox(aParambox, "EIC-PO"	, @aRet, , , .T. /*lCentered*/, 0, 0, , , .T. /*
 		//Adiciona uma coluna no Browse em tempo de execução
 		oBrowse:SetColumns(ZEICF034T("TR_PRODUTO"  ,"Produto"   ,01 ,"@!" ,0,006,0))
 		oBrowse:SetColumns(ZEICF034T("TR_CODPRF"   ,"Referencia",02 ,"@!" ,1,004,0))
-		oBrowse:SetColumns(ZEICF034T("TR_FORNECE"  ,"Fornecedor",03 ,"@!" ,1,023,0))
-		oBrowse:SetColumns(ZEICF034T("TR_LOJA"     ,"Loja"      ,04 ,"@!" ,1,015,0))
-		oBrowse:SetColumns(ZEICF034T("TR_FABR"     ,"Fabricante",05 ,"D"  ,1,008,0))
-		oBrowse:SetColumns(ZEICF034T("TR_FALOJA"   ,"LojaFabr"  ,06 ,"@!" ,1,006,0))		
+		oBrowse:SetColumns(ZEICF034T("TR_FORNECE"  ,"Fornecedor",03 ,"@!" ,1,006,0))
+		oBrowse:SetColumns(ZEICF034T("TR_LOJA"     ,"Loja"      ,04 ,"@!" ,1,002,0))
+		oBrowse:SetColumns(ZEICF034T("TR_FABR"     ,"Fabricante",05 ,"@!" ,1,006,0))
+		oBrowse:SetColumns(ZEICF034T("TR_FALOJA"   ,"LojaFabr"  ,06 ,"@!" ,1,002,0))		
 	
 		oBrowse:AddButton("Sair" , { || ZEICF034S()},,,, .F., 2 )
 					
@@ -189,8 +189,16 @@ While QRY_TRB1->(!Eof())
 		TRB->TR_CODPRF   := QRY_TRB1->A5_CODPRF
 		TRB->TR_FORNECE  := QRY_TRB1->A5_FORNECE
 		TRB->TR_LOJA     := QRY_TRB1->A5_LOJA
-		TRB->TR_FABR     := QRY_TRB1->A5_FABR
-		TRB->TR_FALOJA   := QRY_TRB1->A5_FALOJA
+		If Empty(QRY_TRB1->A5_LOJA)
+	        TRB->TR_FABR := 'Vazio'
+		Else
+	    	TRB->TR_FABR := QRY_TRB1->A5_FABR
+		EndIF
+		If Empty(QRY_TRB1->A5_LOJA)
+	        TRB->TR_FALOJA := 'Vazio'
+		Else
+	    	TRB->TR_FALOJA := QRY_TRB1->A5_FALOJA
+		EndIF
 		TRB->(MsUnLock())
     Endif
 
