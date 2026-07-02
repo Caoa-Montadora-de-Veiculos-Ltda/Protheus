@@ -553,8 +553,8 @@ While !(cAliasQry)->(EOF())
 				
 				aadd( aAux , { "tipoDocumento"				, SED->ED_XTIPO } )														// tag TipoDocumento
 				
-				aadd( aAux , { "numeroOrdem"			, " " } )													// numeroOrdem
-				aadd( aAux , { "segmento"				, " " } )													// segmento
+				aadd( aAux , { "numeroOrdem"			    , allTrim( SC7->C7_XORDINT ) } )													// numeroOrdem
+				aadd( aAux , { "segmento"				    , " " } )													// segmento
 				
 				if (cAliasQry1)->CT2_DC == "1"
 					aadd( aAux , { "montanteMoedaPagamento"	, allTrim( str( (cAliasQry1)->CT2_VALOR ) ) } )						// montanteMoedaPagamento
