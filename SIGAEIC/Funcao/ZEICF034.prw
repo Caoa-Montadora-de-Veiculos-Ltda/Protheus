@@ -136,6 +136,10 @@ Static Function ZEICF034B(_cFile034,cArqLog)
 				LOOP
 			ENDIF
 
+        Next n
+
+	EndIf
+
 	RestArea(aArea)
 
 Return()
@@ -236,28 +240,28 @@ User Function Val_Colunas()
 			
 			For K := 1 to Len(aDadosLi)
 				IF Alltrim(aDadosLi[_x][1]) <> (_cAliasQry)->W8_COD_I  
-					MsgInfo("Código difere com o da Invoice "+aDadosLi[_x][1]),"Atenção")
+					MsgInfo("Codigo difere com o da Invoice "+aDadosLi[_x][1],"Atencao")
 				ENDIF
 				IF Alltrim(aDadosLi[_x][2]) <> (_cAliasQry)->W8_TEC  
-					MsgInfo("Código difere com o da Invoice "+aDadosLi[_x][2]),"Atenção")
+					MsgInfo("Codigo difere com o da Invoice "+aDadosLi[_x][2],"Atencao")
 				ENDIF	
 				IF Alltrim(aDadosLi[_x][3]) <> (_cAliasQry)->YD_PER_IPI   
-					MsgInfo("Código difere com o da Mercosul "+aDadosLi[_x][3]),"Atenção")
+					MsgInfo("Codigo difere com o da Mercosul "+aDadosLi[_x][3],"Atencao")
 				ENDIF
 				IF Alltrim(aDadosLi[_x][4]) <> (_cAliasQry)->WZ_AL_ICMS   
-					MsgInfo("Código difere com o da Operação "+aDadosLi[_x][4]),"Atenção")
+					MsgInfo("Codigo difere com o da Operacao "+aDadosLi[_x][4],"Atencao")
 				ENDIF
 				IF Alltrim(aDadosLi[_x][5]) <> (_cAliasQry)->YD_PER_PIS   
-					MsgInfo("Código difere com o da Mercosul "+aDadosLi[_x][5]),"Atenção")
+					MsgInfo("Codigo difere com o da Mercosul "+aDadosLi[_x][5],"Atencao")
 				ENDIF
 				IF Alltrim(aDadosLi[_x][6]) <> (_cAliasQry)->YD_PER_COF   
-					MsgInfo("Código difere com o da Mercosul "+aDadosLi[_x][6]),"Atenção")
+					MsgInfo("Codigo difere com o da Mercosul "+aDadosLi[_x][6],"Atencao")
 				ENDIF
 				IF Alltrim(aDadosLi[_x][7]) <> (_cAliasQry)->W7_PESO   
-					MsgInfo("Código difere com o da Declaração de Importação "+aDadosLi[_x][7]),"Atenção")
+					MsgInfo("Codigo difere com o da Declaracao de Importacao "+aDadosLi[_x][7],"Atencao")
 				ENDIF
 				IF Alltrim(aDadosLi[_x][8]) <> (_cAliasQry)->YD_PER_II   
-					MsgInfo("Código difere com o da Mercosul "+aDadosLi[_x][8]),"Atenção")
+					MsgInfo("Codigo difere com o da Mercosul "+aDadosLi[_x][8],"Atencao")
 				ENDIF
 
 
