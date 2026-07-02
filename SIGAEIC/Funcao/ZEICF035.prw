@@ -171,7 +171,7 @@ Local qryIt  := GetNextAlias()
 
 	_cQryP   := "SELECT SB1.B1_COD FROM " + RetSqlName("SB1") + " SB1"
     _cQryP   += " WHERE " 
-    _cQryP   += "    SB1.B1_FILIAL = '" + FWxFilial("SB1") + "'" 
+    _cQryP   += "    SB1.B1_FILIAL        = '" + Substr(_cFil,1,6) + "'" 
     _cQryP   += "    AND TRIM(SB1.B1_COD) = '" + _TProd  + "'"  
     _cQryP   += "    AND SB1.D_E_L_E_T_   = ' ' "
 
