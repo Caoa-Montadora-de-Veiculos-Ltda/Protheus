@@ -1,7 +1,4 @@
-#include "FWMBROWSE.CH"
-#include "FWMVCDEF.CH"
-#include "Totvs.ch"   
-#include "Topconn.ch"
+#include "Totvs.ch"
 #include "ZPECF008.CH"
 
 Static oZPEC08Peca  := DMS_Peca():New()
@@ -968,13 +965,12 @@ Responsavel por verificar se pode liberar o orcamento para carregamento
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	undefined
-@param 		character, Numero do orcamento 
+@param 		cNumOrc, character, Numero do orcamento 
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
-@type 		user function
-@obs 
+@type 		function
 @menu       Nao Informado
-@return		_lRet	- Verdadeiro ou falso  
-@history    DAC - 28/12/2021
+@return		logical, Verdadeiro ou falso  
+@history    28/12/2021, DAC, Alterado para verificar se existe saldo em codigos alternativos (IT.REL/SUBST/CORRELATO) + Consulta WIS
 			GAP_PECCD01 - Controle de Validade de Produtos com Inm V1.
 			DAC - 02/02/2023
 			GAP 		- Incluido armazem para verificacao onda FDR
@@ -1284,19 +1280,18 @@ Responsavel por pesquisar item substituto
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	undefined
-@param 		_cNumOrc 	- Numero do orcamento 
-			_cGrupo 	- Grupo de produto
-			_cCodItem 	- Codigo produto
-			_cLocal 	- Armazem
-			_nQtdeItem	- Qtde de item a ser processada
+@param 		cNumOrc, character, Numero do orcamento 
+			cGrupo, character, Grupo de produto
+			cCodItem, character, Codigo produto
+			cLocal, character, Armazem
+			nQtdeItem, numeric, Qtde de item a ser processada
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
-@type 		user function
+@type 		function
 @obs 		NAO ESTOU UTILIZANDO Item Substituto (VB1) ESTOU UTILIZANDO VE9 ESTA ERRADO ? - menu cadastro/itens alternativos mas o odigo do principal esta livre
 			verificar a utilizacao do VB1 e nao VE9 seria somente a inforacao que utilizou o codigo alternativo ?
 			O CORRETO E UTILIZAR A TABELA VE9 ALINHADO COM ZE SIGAPEC
 @menu       Nao Informado
-@return		_lRet		- Verdadeiro ou falso
-@history    
+@return		logical, Verdadeiro ou falso
 /*/
 Static Function	ZPECF08SUB(_cNumOrc, _cGrupo, _cCodItem, _cLocal, _nQtdeItem, _cMarca)
 Local _lRet			:= .F.
@@ -1381,18 +1376,15 @@ Responsavel por pesquisar item Similar
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	undefined
-@param 		_cNumOrc 	- Numero do orcamento 
-			_cGrupo 	- Grupo de produto
-			_cCodItem 	- Codigo produto
-			_cLocal 	- Armazem
-			_nQtdeItem	- Qtde de item a ser processada
-			_cFormula	- Formula para calculo de tabela
+@param 		cNumOrc, character, Numero do orcamento 
+			cGrupo, character, Grupo de produto
+			cCodItem, character, Codigo produto
+			cLocal, character, Armazem
+			nQtdeItem, numeric, Qtde de item a ser processada
+			cFormula, character, Formula para calculo de tabela
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
-@type 		user function
-@obs 		
-@menu       Nao Informado
-@return		_lRet		- Verdadeiro ou falso
-@history    
+@type 		function
+@return		logical, Verdadeiro ou falso
 /*/
 Static Function ZPECF08SIM( _cNumOrc, _cGrupo, _cCodItem, _cLocal, _nQtdeItem, _cMarca)
 	Local _lRet 	:= .F.
@@ -1479,18 +1471,16 @@ Responsavel por pesquisar e verificar se existe KIT disponivel
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	undefined
-@param 		_cNumOrc 	- Numero do orcamento 
-			_cGrupo 	- Grupo de produto
-			_cCodItem 	- Codigo produto
-			_cLocal 	- Armazem
-			_nQtdeItem	- Qtde de item a ser processada
+@param 		cNumOrc, character, Numero do orcamento 
+			cGrupo, character, Grupo de produto
+			cCodItem, character, Codigo produto
+			cLocal, character, Armazem
+			nQtdeItem, numeric, Qtde de item a ser processada
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
-@type 		user function
-@obs 		
-@menu       Nao Informado
-@return		_lRet		- Verdadeiro ou falso
-@history    06/07/2022 DAC - JC solicitou alterar o tipo VEH_TIPO = 2 para VEH_TIPO = 1
-			21/07/2022 DAC - Alteracao na selecao do KIT ira verificar VEH_TIPO 1 e 2, onde 1 = MANDAtarIO e 2 = CORRELATO
+@type 		function
+@return		logical, Verdadeiro ou falso
+@history    06/07/2022, DAC, JC solicitou alterar o tipo VEH_TIPO = 2 para VEH_TIPO = 1
+			21/07/2022, DAC, Alteracao na selecao do KIT ira verificar VEH_TIPO 1 e 2, onde 1 = MANDAtarIO e 2 = CORRELATO
 /*/
 Static Function ZPECF08KIT( _cNumOrc, _cGrupo, _cCodItem, _cLocal, _nQtdeItem, _nRegVS3, _lParcial, _cMarca  )
 	//Local aRet := OFIOC040(_cGrupo,AllTrim(_cCodItem)+"KIT")
@@ -1962,22 +1952,19 @@ Responsavel por Alterar as quantidades do orcamento e criar nova linha
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	undefined
-@param 		_cNumOrc 	- Numero do orcamento 
-			_cGrupo 	- Grupo de produto
-			_cCodItem 	- Codigo produto
-			_cLocal 	- Armazem
-			_cCodSubst	- Codigo produto que substituira o original
-			_cGrupoSubst- Grupo do produto que substituira o original	
-			_nQtdeItem	- Qtde de item a ser processada
-			_nQtdePrd   - Qtde do produto a ser substituida
-			_nSaldoSB2  - Saldo atual do produto substituido
-			_cTpSub     - Tipo de operacao para subsititucao ex 0=Normal;1=Substituido;2=Similar;3=Kit
+@param 		cNumOrc, character, Numero do orcamento 
+			cGrupo, character, Grupo de produto
+			cCodItem, character, Codigo produto
+			cLocal, character, Armazem
+			cCodSubst, character, Codigo produto que substituira o original
+			cGrupoSubst, character, Grupo do produto que substituira o original
+			nQtdeItem, numeric, Qtde de item a ser processada
+			nQtdePrd, numeric, Qtde do produto a ser substituida
+			nSaldoSB2, numeric, Saldo atual do produto substituido
+			cTpSub, character, Tipo de operacao para subsititucao ex 0=Normal;1=Substituido;2=Similar;3=Kit
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
-@type 		user function
-@obs 		
-@menu       Nao Informado
-@return		_lRet		- Verdadeiro ou falso
-@history    
+@type 		function
+@return		logical, Verdadeiro ou falso
 /*/
 Static Function ZPECF08PARC( _cNumOrc, _cGrupo, _cCodItem, _cLocal, _cCodSubst, _cGrupoSubst, _nQtdeItem, _nQtdePrd, _nSaldoSB2, _cTpSub, _lEncKit, _cPecKit )
 	Local _lRet			:= .T.
@@ -2733,22 +2720,19 @@ Return _nEnviados
 
 /*/{Protheus.doc} ZPECF08LCC
 Liberacao de Limite de Credito Parcial
-@since      06/12/2022
-@param      _cNumOrc 	- Numero de orcamento
-			_nLimAvalia - Limite parcial para liberacao
-			_aBackOrder - Registros ja grvados para backorder caso os tenha
-@return     _lRet
-@author     DAC Denilso
-@version    12.1.17 / Superior
-@project	GRUPO CAOA - Liberacao de Limite de Credito Parcial
-@since      06/12/2022
-@ Obs		
-@history    06/12/2022 DAC	- PEC031 - Limite de Credito - Revitalizacao 
+@type function
+@version  1.00
+@author DAC Denilso
+@since  06/12/2022
+@param  cNumOrc, character, Numero de orcamento
+@param 	nLimAvalia, numeric, Limite parcial para liberacao
+@param 	aBackOrder, array, Registros ja grvados para backorder caso os tenha
+@return     logical, Verdadeiro ou falso	
+@history    06/12/2022,  DAC, PEC031 - Limite de Credito - Revitalizacao 
 			Tratar limite de credito Parcial avaliando se bloqueia e ou libera parcialment
 			21/03/2022 DAC	- GAP FIN100 - Revitalizacao Limite de Credito V2	
 			Inclu?do fator para calculo percentual do orcamento para liberacao de credito parcial
 /*/
-
 Static Function ZPECF08LCC(_cNumOrc,_nLimAvalia, _aBackOrder)
 Local _lAvaliaOrc   := SuperGetMV( "CMV_PEC032"  ,,.F. )   //Avalia limite de credito por orcamento na Onda baseado pelos valores mais baixos e pendentes     
 Local _lAvaliaItem  := SuperGetMV( "CMV_PEC033"  ,,.F. )   //Avalia limite de credito por itens orcamento Onda baseado pelos valores mais baixos e pendentes     
@@ -2818,23 +2802,21 @@ Return _lRet
 
 /*/{Protheus.doc} ZPECF8LCAO
 Avaliacao de limite de credito por orcamento
-@since      06/12/2022
-@param      _cNumOrc 	- Numero de orcamento
-			_nLimAvalia - Limite parcial para liberacao
-			_aBackOrder - Registros ja grvados para backorder caso os tenha
-@return     _lAvalia
-@author     DAC Denilso
-@version    12.1.17 / Superior
-@project	GRUPO CAOA - Liberacao de Limite de Credito Parcial
-@since      06/12/2022
+@type function
+@version 1.00
+@author DAC Denilso
+@since 06/12/2022
+@param _cNumOrc, character, Numero de orcamento
+@param _nLimAvalia, numeric, Limite parcial para liberacao
+@param _aBackOrder, array, Registros ja gravados para backorder caso os tenha
+@return logical, Verdadeiro ou falso
 @ Obs		Foi implementado o fator de calculo percentual para avaliar o limite nesta funcionalidade, 
 			pois a mesma tem que ser para todo o orcamento nao podendo ser utilizada na avaliacao de itens
-@history    06/12/2022 DAC	- PEC031 - Limite de Credito - Revitalizacao 
+@history    06/12/2022,  DAC, PEC031 - Limite de Credito - Revitalizacao 
 			Tratar limite de credito Parcial avaliando se bloqueia e ou libera parcialment
 			21/03/2022 DAC	- GAP FIN100 - Revitalizacao Limite de Credito V2	
 			Inclu?do fator para calculo percentual do orcamento para liberacao de credito parcial
 /*/
-
 Static Function ZPECF8LCAO(_cNumOrc, _nLimAvalia, _aBackOrder)
 Local _cAliasPesq   := GetNextAlias()
 Local _nRedBO       := SuperGetMV("CMV_PEC035",,100)
@@ -3309,7 +3291,7 @@ Responsavel por verificar se pode liberar o orcamento para carregamento que este
 @version 	undefined
 @param 		_cNumOrc - Numero do orcamento 
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
-@type 		user function
+@type 		function
 @obs 
 @menu       Nao Informado
 @return		_lRet	- Verdadeiro ou falso  
@@ -3529,7 +3511,7 @@ Responsavel por Gerar relatorio Relacao Carga  - Barueri
 @version 	undefined
 @param 		_aOndaRel	- Ondas geradas no processo  
 @project    PEC042 - Controle de saldo e e-mail apos integracao de armazenagem - Geracao do relatorio ZPECR007 no final de qualquer onda 
-@type 		user function
+@type 		function
 @obs 
 @menu       Nao Informado
 @return		Nil  
