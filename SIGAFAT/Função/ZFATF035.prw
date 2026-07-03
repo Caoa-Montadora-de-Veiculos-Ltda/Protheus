@@ -136,8 +136,8 @@ Local lOk           := .F.
 
 // Dados do Arquivo - Header
 Local cTpRegistro   := "1" // Tipo de registro - Header
-Local cCNPJFIDC     := AllTrim(SuperGetMV("CMV_FAT020",,"64542801000161")) //CNPJ_FIDC
-Local cNomeFIDC     := AllTrim(SuperGetMV("CMV_FAT021",,"CAOA FUNDO DE INVESTIMENTO EM DIREITO CR")) //FIDC
+Local cCNPJFIDC     := AllTrim(SuperGetMV("CMV_FAT027",,"64542801000161")) //CNPJ_FIDC
+Local cNomeFIDC     := AllTrim(SuperGetMV("CMV_FAT028",,"CAOA FUNDO DE INVESTIMENTO EM DIREITO CR")) //FIDC
 Local cCNPJMontad   := AllTrim(SuperGetMV("CMV_FAT023",,"03471344000177")) // CNPJ_MONTADORA
 Local cMontad       := AllTrim(SuperGetMV("CMV_FAT024",,"CAOA MONTADORA DE VEICULOS LTDA")) // MONTADORA
 Local cModOper      := "1" // MOD_OPERACAO | Pode considerar como “1”
@@ -289,7 +289,7 @@ If lOk // Se OK na geração do arquivo
         ZB2->ZB2_OBS    := "Arquivo enviado para SAFRA"
         ZB2->ZB2_TIPO   := cTpRegistro
         //registrar usuário que realizou o envio do arquivo
-        //ZB2->ZB2_USER  := FWUser()
+        ZB2->ZB2_USER  := FWUser()
 
         ZB2->(MsUnLock())
 
@@ -309,7 +309,7 @@ If lOk // Se OK na geração do arquivo
         ZB1->ZB1_LOJA   := cLoja
         ZB1->ZB1_EMISSA := sToD((_cAlias)->EMISSAO)
         ZB1->ZB1_CHVNFE := cChaveNF
-        //ZB1->ZB1_CHASSI := cChassi //CRIAR CAMPO PARA SALVAR O CHASSI NA ZB1
+        ZB1->ZB1_CHASSI := cChassi
         ZB1->ZB1_STATUS := "3" 
         ZB1->ZB1_MOTIVO := "" 
         ZB1->ZB1_ARQUIV := cArquivo 
@@ -333,7 +333,7 @@ Else // SE TIVER ERRO NA GERACAO DO ARQUIVO
         ZB2->ZB2_OBS    := "Erro ao criar o arquivo para envio. Verificar o processo."
         ZB2->ZB2_TIPO   := cTpRegistro
         //registrar usuário que realizou o envio do arquivo
-        //ZB2->ZB2_USER  := FWUser()
+        ZB2->ZB2_USER  := FWUser()
 
         ZB2->(MsUnLock())
 
