@@ -136,8 +136,8 @@ Local lOk           := .F.
 
 // Dados do Arquivo - Header
 Local cTpRegistro   := "1" // Tipo de registro - Header
-Local cCNPJFIDC     := AllTrim(SuperGetMV("CMV_FAT020",,"64542801000161")) //CNPJ_FIDC
-Local cNomeFIDC     := AllTrim(SuperGetMV("CMV_FAT021",,"CAOA FUNDO DE INVESTIMENTO EM DIREITO CR")) //FIDC
+Local cCNPJFIDC     := AllTrim(SuperGetMV("CMV_FAT027",,"64542801000161")) //CNPJ_FIDC
+Local cNomeFIDC     := AllTrim(SuperGetMV("CMV_FAT028",,"CAOA FUNDO DE INVESTIMENTO EM DIREITO CR")) //FIDC
 Local cCNPJMontad   := AllTrim(SuperGetMV("CMV_FAT023",,"34713440001775")) // CNPJ_MONTADORA
 Local cMontad       := AllTrim(SuperGetMV("CMV_FAT024",,"CAOA MONTADORA DE VEICULOS LTDA")) // MONTADORA
 Local cModOper      := "1" // MOD_OPERACAO | Pode considerar como “1”
