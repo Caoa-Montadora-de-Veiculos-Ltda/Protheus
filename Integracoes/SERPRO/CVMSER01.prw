@@ -760,7 +760,7 @@ Local _cTipoMontgem		:= ""
 		RestArea(aOriArea)
 		cRegVF1 += '7276001'// Fixo conforme orientação CAOA Substr(W6_LOCALN,1,7)// 114 a 120: CÓDIGO DA UNIDADE LOCAL DA SRF <Código da Unidade Local do Desembaraço Aduaneiro>
 		cRegVF1 += IIF(VV1->VV1_DISCAT=='0','N','S')             // 121 a 121: DISPENSA DE CAT <Indica se o veículo tem dispensa de Certificação de Adequação à Legislação de Trânsito. Em caso de dispensa, preencher com S. Caso contrario, preencher  N. > 
-		cRegVF1 += SPACE(20) //VV1->VV1_SIMRAV								// 122 a 141: SIMRAV ID <Código de Identificação SIMRAV> 
+		cRegVF1 += SPACE(20) //VV1->VV1_SIMRAV					// 122 a 141: SIMRAV ID <Código de Identificação SIMRAV> 
 		cRegVF1 += StrZero(VV2->VV2_LCVM,05)					// 142 a 146: LCVM <Número da Licença para Uso da Configuração de Veículo ou Motor. Campo não obrigatório.>
 		cRegVF1 += Space(12) 									// 147 a 153: ESPAÇO (FILLER) <Brancos>
 		cRegVF1 += cEnter
