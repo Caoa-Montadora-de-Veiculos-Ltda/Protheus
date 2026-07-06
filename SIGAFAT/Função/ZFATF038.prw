@@ -29,7 +29,7 @@ Static _dDataFim 	:= Date()
 Static _nTamArqCSV	:= 100
 Static _cNotaDe	 	:= Space(TamSx3("F2_DOC")[1]) //Space(Len(SF2->F2_DOC)) //Space(TamSx3("F2_DOC")[1]) 
 Static _cNotaAte 	:= Space(TamSx3("F2_DOC")[1]) //Space(Len(SF2->F2_DOC)) //Space(TamSx3("F2_DOC")[1]) 
-//Static _cCodCli  	:= Space(TamSx3("F2_CLIENTE")[1]) //Space(Len(SF2->F2_CLIENTE)) //Space(TamSx3("F2_CLIENTE")[1]) 
+Static _cCodCli  	:= Space(TamSx3("F2_CLIENTE")[1]) //Space(Len(SF2->F2_CLIENTE)) //Space(TamSx3("F2_CLIENTE")[1]) 
 Static cCodCli		:= Space(TamSx3("F2_CLIENTE")[1]) //Space(Len(SF2->F2_CLIENTE)) //Space(TamSx3("F2_CLIENTE")[1])
 Static _cCNPJCli 	:= Space(TamSx3("A1_CGC")[1]) //Space(Len(SA1->A1_CGC)) //Space(TamSx3("A1_CGC")[1]) 
 Static nSaldo		:= 0
@@ -83,7 +83,7 @@ Begin Sequence
 	oBrowse:AddLegend( "ZB1->ZB1_STATUS == '2' "	, "DISABLE"		, OemToAnsi("NF Recusada pelo SAFRA")  	)  
 	oBrowse:AddLegend( "ZB1->ZB1_STATUS == '1' "	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA")  	)  
  
-	oBrowse:AddButton("Montar Lote"  			  , { || FwMsgRun(,{ | _oSay | U_SelNotas( ZB1->ZB1_GRPMON ) } , "Buscando Notas Fiscais", "Aguarde..." )  			  } ,,,, .F., 2 )
+	oBrowse:AddButton("Montar Lote"  			  , { || FwMsgRun(,{ | _oSay | U_ZFATF039()/*U_SelNotas( ZB1->ZB1_GRPMON )*/ } , "Buscando Notas Fiscais", "Aguarde..." )  			  } ,,,, .F., 2 )
 	oBrowse:AddButton("Processar Retorno Faturamento" , { || FwMsgRun(,{ | _oSay | U_ZFATF033( /*@_oSay*/ ) 	 } , "Processando Retorno de Faturamento", "Aguarde..."	) } ,,,, .F., 2 )
 
 	oBrowse:Refresh(.F.)
@@ -105,7 +105,7 @@ Return
 	(examples)
 	@see (links_or_references)
 /*/
-User Function SelNotas(cCodCli)
+User Function SelNotas(/*cCodCli*/)
 
 Local _cIdCab		:= ""
 Local _cIdGrid		:= ""
@@ -118,9 +118,11 @@ Local _aObjCoords	:= {}
 Local _aArea 		:= GetArea()
 Local _aColumns		:= {}
 Local _aCampos		:= {}
-Local aCliente 		:= {}
-Local cGrpEconomico	:= cCodCli
+//Local aCliente 		:= {}
 Local cSaldoDisp	:= ""
+
+Static cGrpEconomico	:= Space(TamSx3("ZB0_GRPMON")[1]) //Local cGrpEconomico	:= cCodCli
+Static aSeleciodados	:= {}
 
 // Resetar variáveis de controle
 lLimite		:= .F.
@@ -132,8 +134,8 @@ _dDataFim 	:= Date()
 _cNotaDe 	:= Space(TamSx3("F2_DOC")[1])
 _cNotaAte 	:= Space(TamSx3("F2_DOC")[1])
 
-aCliente	:= BuscaClientes(cGrpEconomico) // Busca os clientes relacionados ao grupo econômico informado
-nSaldo 		:= BuscaSaldo(cGrpEconomico) // Busca o saldo disponível para o grupo econômico informado
+//aCliente	:= BuscaClientes(cGrpEconomico) // Busca os clientes relacionados ao grupo econômico informado
+//nSaldo 		:= BuscaSaldo(cGrpEconomico) // Busca o saldo disponível para o grupo econômico informado
 cSaldoDisp	:= Transform(nSaldo, "@E 999,999,999.99")
 
 DbSelectArea("SF2")
@@ -175,7 +177,7 @@ _nCol   := _aObjSize[1,2] + 10
 
 _nLinha += 20
 @ _nLinha	, _nCol+1 	SAY   OemToAnsi("Grupo Economico") SIZE 045,007 	OF _oPanelUp PIXEL
-@ _nLinha+6 , _nCol+1	MSGET cGrpEconomico SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+@ _nLinha+6 , _nCol+1	MSGET cGrpEconomico SIZE 060,007	OF _oPanelUp F3 'ZB0'	PIXEL WHEN .T. VALID .T.
 @ _nLinha	, _nCol+80 	SAY   OemToAnsi("Nome Grupo") SIZE 045,007 	OF _oPanelUp PIXEL
 @ _nLinha+6 , _nCol+80	MSGET cNomeCli SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
 @ _nLinha	, _nCol+160 SAY   OemToAnsi("Saldo Disponível") SIZE 045,007 	OF _oPanelUp PIXEL
@@ -203,7 +205,7 @@ _oMark:SetDescription("Selecionar Notas ")
 
 // Filtra somente notas autorizadas na SEFAZ
 cFiltro  +=  " F2_FILIAL = '"+xFilial('SF2')+"' AND F2_FIMP = 'S' "
-cCodCli := ArrTokStr(aCliente, ",") // Transformar array de clientes em string para filtro
+//cCodCli := ArrTokStr(aCliente, ",") // Transformar array de clientes em string para filtro
 If !Empty(cCodCli)
 	cFiltro += " AND F2_CLIENTE IN (" + cCodCli + ") " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
 EndIf
@@ -255,9 +257,14 @@ Return Nil
 /*/
 Static Function AtuFiltro(_oSay)
 
-Local _cFiltro 	:= cFiltro
+Local _cFiltro := cFiltro
+Local aCliente := {}
 
-//_cCodCli := cCodCli
+aCliente	:= BuscaClientes(cGrpEconomico) // Busca os clientes relacionados ao grupo econômico informado
+
+cCodCli := ArrTokStr(aCliente, ",") // Transformar array de clientes em string para filtro
+
+_cCodCli := cCodCli
 
 DbSelectArea("SF2")
 
@@ -272,13 +279,13 @@ If !Empty(_dDataFim)
 	_cFiltro  +=  "	AND F2_EMISSAO BETWEEN '" + DtoS(_dDataIni) + "' AND   '"+DtoS(_dDataFim)+"' "+ CRLF 
 
 Endif
-/*
+
 If !Empty(_cCodCli)
 
 	_cFiltro  +=  "	AND F2_CLIENTE IN (" + _cCodCli + ") "+ CRLF
 
 EndIf
-*/
+
 If !Empty(_cFiltro)
 
 	_oMark:SetFilterDefault("@"+_cFiltro)
