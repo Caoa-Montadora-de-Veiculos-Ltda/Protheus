@@ -893,58 +893,59 @@ Retorna NUM_DI
 Static Function ZLocDIEqui(_cChave, _cDINum )
 Local _cAliasPesq  	:= GetNextAlias()									As CharacTer
 Local _cRet 		:= ""												As CharacTer
+Local _cQuery       := ""
 
+	//BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+	_cQuery += CRLF + " 	WITH BASE AS "
+	_cQuery += CRLF + "			(    SELECT "
+    _cQuery += CRLF + "    				SW6.W6_DI_NUM, "
+    _cQuery += CRLF + "    				SW6.W6_HAWB, "
+    _cQuery += CRLF + "    				SUBSTR(SW6.W6_DI_NUM,1,2) || SUBSTR(REPLACE(SW6.W6_DI_NUM,'BR',''),6,7) AS DI_BASE "
+	_cQuery += CRLF + "    			FROM " + RetSqlName("SW6") + " SW6 " 
+	_cQuery += CRLF + "    			WHERE SW6.D_E_L_E_T_ = ' ' " 
+    _cQuery += CRLF + "  				AND SW6.W6_FILIAL   	= '" + xFilial("SW6") + "' "
+    _cQuery += CRLF + "  				AND SW6.W6_DI_NUM 		= '" + _cDINum + "' "
+    _cQuery += CRLF + "  				AND SW6.W6_HAWB NOT IN  '000000000012100' "
+	_cQuery += CRLF + "		)"
+	_cQuery += CRLF + "		SELECT "
+    _cQuery += CRLF + "  		W6_DI_NUM, "
+    _cQuery += CRLF + "  		W6_HAWB, "
+    _cQuery += CRLF + "  		DI_BASE || "
+    _cQuery += CRLF + "  				CASE "
+    _cQuery += CRLF + "       		WHEN MOD( "
+    _cQuery += CRLF + "            			  	TO_NUMBER(SUBSTR('2'||DI_BASE,1,1))*3 + "   
+    _cQuery += CRLF + "                			TO_NUMBER(SUBSTR('2'||DI_BASE,2,1))*2 + "
+    _cQuery += CRLF + "                			TO_NUMBER(SUBSTR('2'||DI_BASE,3,1))*9 + "
+    _cQuery += CRLF + "                			TO_NUMBER(SUBSTR('2'||DI_BASE,4,1))*8 + "
+    _cQuery += CRLF + "                			TO_NUMBER(SUBSTR('2'||DI_BASE,5,1))*7 + "
+    _cQuery += CRLF + "                			TO_NUMBER(SUBSTR('2'||DI_BASE,6,1))*6 + "
+    _cQuery += CRLF + "                			TO_NUMBER(SUBSTR('2'||DI_BASE,7,1))*5 + "
+    _cQuery += CRLF + "                			TO_NUMBER(SUBSTR('2'||DI_BASE,8,1))*4 + "
+    _cQuery += CRLF + "                			TO_NUMBER(SUBSTR('2'||DI_BASE,9,1))*3 + "
+    _cQuery += CRLF + "                			TO_NUMBER(SUBSTR('2'||DI_BASE,10,1))*2  "
+    _cQuery += CRLF + "               			,11 "
+    _cQuery += CRLF + "							) IN (0,1) "
+    _cQuery += CRLF + "        		THEN '0' "
+    _cQuery += CRLF + "        		ELSE TO_CHAR( "
+    _cQuery += CRLF + "               				11 - "
+    _cQuery += CRLF + "               				MOD( "
+    _cQuery += CRLF + "                   				TO_NUMBER(SUBSTR('2'||DI_BASE,1,1))*3 + "
+    _cQuery += CRLF + "                   				TO_NUMBER(SUBSTR('2'||DI_BASE,2,1))*2 + "
+    _cQuery += CRLF + "                  				TO_NUMBER(SUBSTR('2'||DI_BASE,3,1))*9 + "
+    _cQuery += CRLF + "                   				TO_NUMBER(SUBSTR('2'||DI_BASE,4,1))*8 + "
+    _cQuery += CRLF + "                   				TO_NUMBER(SUBSTR('2'||DI_BASE,5,1))*7 + "
+    _cQuery += CRLF + "                   				TO_NUMBER(SUBSTR('2'||DI_BASE,6,1))*6 + "
+    _cQuery += CRLF + "                   				TO_NUMBER(SUBSTR('2'||DI_BASE,7,1))*5 + "
+    _cQuery += CRLF + "                   				TO_NUMBER(SUBSTR('2'||DI_BASE,8,1))*4 + "
+    _cQuery += CRLF + "                   				TO_NUMBER(SUBSTR('2'||DI_BASE,9,1))*3 + "
+    _cQuery += CRLF + "                   				TO_NUMBER(SUBSTR('2'||DI_BASE,10,1))*2  "
+    _cQuery += CRLF + "               					,11) "
+    _cQuery += CRLF + "             				) "
+    _cQuery += CRLF + "   				END AS DI_EQUIVALENTE "
+	_cQuery += CRLF + "	FROM BASE "
+	//EndSql
 
-	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
-		WITH BASE AS
-			(    SELECT
-        				SW6.W6_DI_NUM,
-        				SW6.W6_HAWB,
-        				SUBSTR(SW6.W6_DI_NUM,1,2) || SUBSTR(REPLACE(SW6.W6_DI_NUM,'BR',''),6,7) AS DI_BASE
-    			FROM %Table:SW6% SW6 
-    			WHERE SW6.%notDel% 
-      				AND SW6.W6_FILIAL   	= %xFilial:SW6%
-      				AND SW6.W6_DI_NUM 		= %Exp:_cDINum%
-      				AND SW6.W6_HAWB NOT IN  '000000000012100'
-			)
-		SELECT
-       		W6_DI_NUM,
-       		W6_HAWB,
-       		DI_BASE ||
-       				CASE
-            		WHEN MOD(
-                 			  	TO_NUMBER(SUBSTR('2'||DI_BASE,1,1))*3 +
-                 			  	TO_NUMBER(SUBSTR('2'||DI_BASE,2,1))*2 +
-                 			  	TO_NUMBER(SUBSTR('2'||DI_BASE,3,1))*9 +
-                 			  	TO_NUMBER(SUBSTR('2'||DI_BASE,4,1))*8 +
-                 			  	TO_NUMBER(SUBSTR('2'||DI_BASE,5,1))*7 +
-                 			  	TO_NUMBER(SUBSTR('2'||DI_BASE,6,1))*6 +
-                 			  	TO_NUMBER(SUBSTR('2'||DI_BASE,7,1))*5 +
-                 			  	TO_NUMBER(SUBSTR('2'||DI_BASE,8,1))*4 +
-                 			  	TO_NUMBER(SUBSTR('2'||DI_BASE,9,1))*3 +
-                 			  	TO_NUMBER(SUBSTR('2'||DI_BASE,10,1))*2
-                 				,11
-							) IN (0,1)
-            		THEN '0'
-            		ELSE TO_CHAR(
-                   				11 -
-                   				MOD(
-                       				TO_NUMBER(SUBSTR('2'||DI_BASE,1,1))*3 +
-                       				TO_NUMBER(SUBSTR('2'||DI_BASE,2,1))*2 +
-                       				TO_NUMBER(SUBSTR('2'||DI_BASE,3,1))*9 +
-                       				TO_NUMBER(SUBSTR('2'||DI_BASE,4,1))*8 +
-                       				TO_NUMBER(SUBSTR('2'||DI_BASE,5,1))*7 +
-                       				TO_NUMBER(SUBSTR('2'||DI_BASE,6,1))*6 +
-                       				TO_NUMBER(SUBSTR('2'||DI_BASE,7,1))*5 +
-                       				TO_NUMBER(SUBSTR('2'||DI_BASE,8,1))*4 +
-                       				TO_NUMBER(SUBSTR('2'||DI_BASE,9,1))*3 +
-                       				TO_NUMBER(SUBSTR('2'||DI_BASE,10,1))*2
-                   					,11)
-                 				)
-       				END AS DI_EQUIVALENTE
-		FROM BASE
-	EndSql
-
+tcQuery _cQuery new Alias (_cAliasPesq)
 
 (_cAliasPesq)->(DbGoTop())
 //While (_cAliasPesq)->(!Eof())
