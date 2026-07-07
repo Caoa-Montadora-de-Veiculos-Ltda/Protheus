@@ -758,12 +758,12 @@ Local _cRet
 			//cRegVF1 += SUBSTR(DTOS(SW6->W6_DTREG_D),7,2)+SUBSTR(DTOS(SW6->W6_DTREG_D),5,2)+SUBSTR(DTOS(SW6->W6_DTREG_D),1,4)// 106 a 113: DATA DE DESEMBARAÃ‡O DA DI <Data de DesembaraÃ§o da DI, no formato DDMMAAAA, onde: DD = dia, MM = mÃªs, AAAA = ano.>
 
 		IF (cTmpAlias)->(!Eof()) .And. !Empty(Alltrim((cTmpAlias)->W6_DI_NUM))
-            _cAno    := '26'        //SUBSTR((cTmpAlias)->W6_DTREG_D,3,2)
+		    _cAno    := SUBSTR((cTmpAlias)->W6_DI_NUM,1,2)
 			_cChave  := _cAno+"BR"  //26BR
             IF SUBSTR((cTmpAlias)->W6_DI_NUM,1,4) = _cChave
 				_cRet := ZLocDIEqui(_cChave, (cTmpAlias)->W6_DI_NUM)   //GAP667 -  Alteração regra NUM_DI no SERPRO
 				If !Empty(_cRet)
-                	cRegVF1 += _cRet
+                	cRegVF1 += Alltrim(_cRet)
 				Else 
     				cRegVF1 += Substr((cTmpAlias)->W6_DI_NUM ,1,10)    	// 096 a 105: NUMERO DA DI <Numero da Declaracao de Importacao>
 				Endif 	
