@@ -217,7 +217,7 @@ _oMark:SetFilterDefault("@"+cFiltro)
 //Indica o container onde sera criado o browse
 _oMark:SetOwner(_oPanelDown)
 //Indicador do campo que sofrerá o checklist
-_oMark:SetFieldMark( 'F2_OK' )
+_oMark:SetFieldMark( 'F2_OK' ) // CRIAR CAMPO PARA MARK 
 //Cria botão sair caso não esteja previsto  
 _oMark:ForceQuitButton()                  
 _oMark:SetMenuDef( 'ZFATF038' )

@@ -159,7 +159,7 @@ Begin Sequence
     cTable := oTable:GetRealName()
 
 	// Carrega campos da tabela temporaria
-    cQryTmp := "INSERT INTO "+cTable+"	"                       + (Chr(13)+Chr(10))
+    cQryTmp := "INSERT INTO " + cTable + "	"                       + (Chr(13)+Chr(10))
     cQryTmp += "("
     For nPos := 01 To Len(aStru)
         cQryTmp += aStru[nPos,1]
@@ -205,6 +205,7 @@ Begin Sequence
     //cQryTmp += "    AND VE1.D_E_L_E_T_ = ' ' "                          + CRLF
     cQryTmp += "WHERE SF2.F2_FILIAL = '" + FwXFilial("SF2") + "' "      + CRLF
     cQryTmp += "    AND SF2.F2_XFLOORP NOT IN (' ', 'X', 'R', 'A')"     + CRLF // X= Integrado, R= Recusado, A= Aprovado
+    // CRIAR CAMPO DE MARKBROWSE
     //cQryTmp += "    AND SD2.D2_DOC = '" + %Exp:cDoc% + "' "             + CRLF
     //cQryTmp += "    AND SD2.D2_SERIE = '" + %Exp:cSerie% + "' "         + CRLF
     //cQryTmp += "    AND SD2.D2_CLIENTE = '" + %Exp:cCliente% + "' "     + CRLF
