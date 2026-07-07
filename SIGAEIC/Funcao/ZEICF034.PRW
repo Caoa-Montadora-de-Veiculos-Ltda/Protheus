@@ -130,8 +130,8 @@ AAdd(aCampos,{"TR_PRODUTO"  ,"C",030,0})
 AAdd(aCampos,{"TR_CODPRF"  	,"C",030,0}) 
 AAdd(aCampos,{"TR_FORNECE"  ,"C",006,0})
 AAdd(aCampos,{"TR_LOJA"     ,"C",002,0})
-AAdd(aCampos,{"TR_FABR"     ,"C",006,0})
-AAdd(aCampos,{"TR_FALOJA"   ,"C",002,0})
+AAdd(aCampos,{"TR_FABR"     ,"C",010,0})
+AAdd(aCampos,{"TR_FALOJA"   ,"C",006,0})
 
 //Se o alias estiver aberto, fechar para evitar erros com alias aberto
 If (Select("TRB") <> 0)
@@ -158,7 +158,7 @@ dbSetIndex(cIndice1+OrdBagExt())
 
 //Geração de dados via query
 aExcel := {}
-cQuery := " SELECT DISTINCT A5_PRODUTO,A5_CODPRF,A5_FORNECE,A5_LOJA,A5_FABR,A5_FALOJA"
+cQuery := " SELECT DISTINCT A5_PRODUTO,A5_CODPRF,A5_FORNECE,A5_LOJA,A5_FABR,A5_FALOJA,A5_MSBLQL"
 cQuery += " FROM "+ RetSQLname("SW1") + " W1"  
 cQuery += " LEFT JOIN " + RetSQLName('SA5') + " A5 "        
 cQuery += "     ON A5.A5_FORNECE  = W1.W1_FORN   "
@@ -169,7 +169,7 @@ cQuery += "     AND A5.A5_PRODUTO = W1.W1_COD_I  "
 cQuery += "     AND A5.D_E_L_E_T_ = ' '          "
 cQuery += " WHERE W1.W1_SI_NUM = '" + MV_PAR01 + "'"
 cQuery += "     AND W1.D_E_L_E_T_ = ' ' "
-cQuery += "     AND A5.A5_MSBLQL  = '1' "
+//cQuery += "     AND A5.A5_MSBLQL  = '1' " //Bloqueados já não pode entrar e sem bloqueio validar fabricante
 cQuery += "     AND Substr(A5.A5_FILIAL,1,6)  = '" + Substr(xFilial("SW1"),1,6) + "'"
 
 If Select("QRY_TRB1") > 0
@@ -185,20 +185,27 @@ QRY_TRB1->(dbGoTop())
 While QRY_TRB1->(!Eof())
 
     If RecLock("TRB",.t.)
+		If QRY_TRB1->A5_MSBLQL = "1" .OR. QRY_TRB1->A5_PRODUTO == NIL
+			QRY_TRB1->(DbSkip())
+		    LOOP
+		EndIf
+
 		TRB->TR_PRODUTO  := QRY_TRB1->A5_PRODUTO
 		TRB->TR_CODPRF   := QRY_TRB1->A5_CODPRF
 		TRB->TR_FORNECE  := QRY_TRB1->A5_FORNECE
 		TRB->TR_LOJA     := QRY_TRB1->A5_LOJA
-		If Empty(QRY_TRB1->A5_LOJA)
+
+		If QRY_TRB1->A5_FABR = '      '
 	        TRB->TR_FABR := 'Vazio'
 		Else
 	    	TRB->TR_FABR := QRY_TRB1->A5_FABR
 		EndIF
-		If Empty(QRY_TRB1->A5_LOJA)
-	        TRB->TR_FALOJA := 'Vazio'
+		If QRY_TRB1->A5_FALOJA = '  '
+	        TRB->TR_FALOJA := 'Vz'
 		Else
 	    	TRB->TR_FALOJA := QRY_TRB1->A5_FALOJA
 		EndIF
+
 		TRB->(MsUnLock())
     Endif
 
