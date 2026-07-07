@@ -109,13 +109,18 @@ Static Function ZEICF035B(_cFile035,cArqLog)
 		cLinha	:= FT_FREADLN()
 
 		aDados	:= Separa(cLinha,cSeparador)
-		If UPPER(alltrim(aDados[4])) == "CÓDIGO" .OR. UPPER(alltrim(aDados[4])) == "CODIGO"
-			FT_FSKIP()
-			Loop
-		Else
-            MsgInfo("[ZEICF035] Erro na estrutura do arquivo ")
-            _lErro := .T.		
-		EndIf
+		
+		IF _nLinAc = 0 
+			If UPPER(alltrim(aDados[4])) == "CÓDIGO" .OR. UPPER(alltrim(aDados[4])) == "CODIGO"
+				FT_FSKIP()
+				Loop
+			Else
+				MsgInfo("[ZEICF035] Erro na estrutura do arquivo ")
+				_lErro := .T.		
+			EndIf
+			_nLinAc++
+		ELSE
+		
 		aadd(aDadosLi, aClone(aDados))
 
 		FT_FSKIP(1)
@@ -223,6 +228,8 @@ Local qryIt  := GetNextAlias()
 	_lItem := .F. 
 
     U_Val_Colunas()
+
+	IMPEXC()
 
 Return(_lErro)
 
