@@ -82,9 +82,10 @@ If ParamBox(aParambox, "EIC-PO"	, @aRet, , , .T. /*lCentered*/, 0, 0, , , .T. /*
 		oBrowse:SetColumns(ZEICF034T("TR_CODPRF"   ,"Referencia",02 ,"@!" ,1,004,0))
 		oBrowse:SetColumns(ZEICF034T("TR_FORNECE"  ,"Fornecedor",03 ,"@!" ,1,006,0))
 		oBrowse:SetColumns(ZEICF034T("TR_LOJA"     ,"Loja"      ,04 ,"@!" ,1,002,0))
-		oBrowse:SetColumns(ZEICF034T("TR_FABR"     ,"Fabricante",05 ,"@!" ,1,006,0))
-		oBrowse:SetColumns(ZEICF034T("TR_FALOJA"   ,"LojaFabr"  ,06 ,"@!" ,1,002,0))		
-	
+		oBrowse:SetColumns(ZEICF034T("TR_FABR"     ,"Fabricante",05 ,"@!" ,1,015,0))
+		oBrowse:SetColumns(ZEICF034T("TR_FALOJA"   ,"LojaFabr"  ,06 ,"@!" ,1,010,0))		
+		oBrowse:SetColumns(ZEICF034T("TR_STATUS"   ,"Status"    ,06 ,"@!" ,1,020,0))
+
 		oBrowse:AddButton("Sair" , { || ZEICF034S()},,,, .F., 2 )
 					
 		oBrowse:Activate()
@@ -132,6 +133,7 @@ AAdd(aCampos,{"TR_FORNECE"  ,"C",006,0})
 AAdd(aCampos,{"TR_LOJA"     ,"C",002,0})
 AAdd(aCampos,{"TR_FABR"     ,"C",010,0})
 AAdd(aCampos,{"TR_FALOJA"   ,"C",006,0})
+AAdd(aCampos,{"TR_STATUS"   ,"C",020,0})
 
 //Se o alias estiver aberto, fechar para evitar erros com alias aberto
 If (Select("TRB") <> 0)
@@ -185,7 +187,7 @@ QRY_TRB1->(dbGoTop())
 While QRY_TRB1->(!Eof())
 
     If RecLock("TRB",.t.)
-		If QRY_TRB1->A5_MSBLQL = "1" .OR. QRY_TRB1->A5_PRODUTO == NIL
+		If QRY_TRB1->A5_PRODUTO == NIL
 			QRY_TRB1->(DbSkip())
 		    LOOP
 		EndIf
@@ -195,13 +197,19 @@ While QRY_TRB1->(!Eof())
 		TRB->TR_FORNECE  := QRY_TRB1->A5_FORNECE
 		TRB->TR_LOJA     := QRY_TRB1->A5_LOJA
 
-		If QRY_TRB1->A5_FABR = '      '
-	        TRB->TR_FABR := 'Vazio'
+		IF QRY_TRB1->A5_MSBLQL = "1" 
+            TRB->TR_STATUS := '** Bloqueado **'
 		Else
-	    	TRB->TR_FABR := QRY_TRB1->A5_FABR
-		EndIF
+            TRB->TR_STATUS := ' '		
+			If Empty(QRY_TRB1->A5_FABR) .AND. Empty(TRB->TR_FABR)
+				TRB->TR_FABR := '** Vazio **'
+			Else
+				TRB->TR_FABR := QRY_TRB1->A5_FABR
+			EndIF
+		EndIf
+
 		If QRY_TRB1->A5_FALOJA = '  '
-	        TRB->TR_FALOJA := 'Vz'
+	        TRB->TR_FALOJA := '** Vz **'
 		Else
 	    	TRB->TR_FALOJA := QRY_TRB1->A5_FALOJA
 		EndIF
