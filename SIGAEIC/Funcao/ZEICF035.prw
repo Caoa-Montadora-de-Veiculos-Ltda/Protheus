@@ -59,12 +59,10 @@ Static Function ZEICF035B(_cFile035,cArqLog)
 	Local aDados         := {} // Array dos dados da linha do laco
 
 	//Local _nPos          := 0
-	Local nPosPesq       := 4 //Coluna de código na planilha
 
 	Private _cFil  	     := FWCodFil()
 	Private _cInvoice    := ""
 	Private _cProduto    := ""
-	Private aItsoma      := {}
 	Private aArea        := GetArea()
 	Private nQtdent      := 0
 	Private nAchou       := 0
@@ -113,125 +111,31 @@ Static Function ZEICF035B(_cFile035,cArqLog)
 		IF _nLinAc = 0 
 			If UPPER(alltrim(aDados[4])) == "CÓDIGO" .OR. UPPER(alltrim(aDados[4])) == "CODIGO"
 				FT_FSKIP()
+				_nLinAc++
 				Loop
 			Else
 				MsgInfo("[ZEICF035] Erro na estrutura do arquivo ")
 				_lErro := .T.		
 			EndIf
-			_nLinAc++
 		ELSE
 		
-		aadd(aDadosLi, aClone(aDados))
+			aadd(aDadosLi, aClone(aDados))
 
-		FT_FSKIP(1)
-		IncProc()
+			FT_FSKIP(1)
+			IncProc()
+
+		ENDIF
 	EndDo
 
 	FT_FUSE()
 
-	lErroGer := CompacItem(aDadosli,nPosPesq,aItsoma)  //Somar itens identicos + divisao 200
+	lErroGer := Val_Colunas(aDadosli)  
+
+	IMPEXC()  //Imprime LOG
 
 	RestArea(aArea)
 
 Return()
-
-
-/*/
-	{Protheus.doc} ZEICF035
-	@param
-	@author Antonio Oliveira CompacItem
-	@version P12.1.23
-	@since 25/05/2026
-	@return NIL
-	@obs e chamdo pelo PE IDI154MNU_PE
-	@project
-	@history Importar itens da planilha excel (CSV) do despachante
-/*/
-Static Function CompacItem(aDadosli,nPosPesq,aItsoma)
-	Local _cItemPesq := ""
-    Local _TProd     := ""
-	Local _nPos      := 0
-	Local _nSoma     := 0
-	Local _nX        := 0
-	Private _lErro   := .F.
-
-	ASORT(aDadosli, , , { | x,y | x[nPosPesq] < y[nPosPesq] } )
-	_cItemPesq := PadR( AllTrim( aDadosLi[1][nPosPesq] ) , TamSX3( "W8_COD_I" )[1]," ")
-	
-	For _nX := 1 to len(aDadosLi)
-	    _TProd  := Alltrim(Padr(aDadosLi[_nX][04], TamSx3("W8_COD_I")[1], " "))
-	    If Empty(_TProd) .OR. Valtype(_TProd) <> 'C' ;
-		    .OR. _TProd = "0,000000"
-            Loop 
-		Endif
-		_lErro := Valida_CSV(_nX,_TProd)    //Validacos
-		_nPos  := 0
-		If _lErro
-			Exit
-		EndIf
-		_nPos := ASCAN(aItsoma, {|x| x[5] == (aDadosLi[_nX][7] + aDadosLi[_nX][6]) })
-		IF _nPos <> 0 //:= ASCAN(aItsoma, {|x| x[5] == (aDadosLi[_nX][7] + aDadosLi[_x][6]) })
-			_nSoma := Val(aItsoma[_nPos][2]) + Val(aDadosLi[_nX][12])   //  era 9  incluÃƒÂ­do em 26/01/2026 aDadosLi[_x][12]
-			aItsoma[_nPos][2] := ALLTRIM(STR(_nSoma))        //aDadosLi[nAux][9]
-		else
-			AADD(aItsoma, {aDadosLi[_nX][7], aDadosLi[_nX][9], aDadosLi[_nX][11],aDadosLi[_nX][6],(aDadosLi[_nX][7]+aDadosLi[_nX][6]),aDadosLi[_nX][12]})   //  incluÃƒÂ­do em 26/01/2026 aDadosLi[_x][12]
-		endif
-	next _nX
-
-Return(_lErro)
-
-
-/*/
-{Protheus.doc} ZCOMF051
-@param
-@author Antonio Oliveira Valida_CSV
-@version P12.1.23
-@since 27/04/2023
-@return NIL
-@obs e chamdo pelo PE IDI154MNU_PE 
-@project
-@history Funcao para validar a importacao do CSV
-/*/
-Static Function Valida_CSV(_nX,_TProd)
-Local _lItem := .F.
-Local _cQryP := " "
-Local qryIt  := GetNextAlias()
-
-    If (Select("qryIt") <> 0 )
-        dbSelectArea("qryIt")
-        dbCloseArea()
-    Endif
-
-	_cQryP   := "SELECT SB1.B1_COD FROM " + RetSqlName("SB1") + " SB1"
-    _cQryP   += " WHERE " 
-    _cQryP   += "    SB1.B1_FILIAL        = '" + Substr(_cFil,1,6) + "'" 
-    _cQryP   += "    AND TRIM(SB1.B1_COD) = '" + _TProd  + "'"  
-    _cQryP   += "    AND SB1.D_E_L_E_T_   = ' ' "
-
-    _cQryP := ChangeQuery(_cQryP)
-    dbUseArea(.T.,"TOPCONN",TcGenQry(,,_cQryP),"qryIt",.T.,.T.)
-    dbSelectArea("qryIt")    
-    qryIt->(dbGoTop())
-
-    While qryIt->(!Eof()) 
-        _lItem := .T. 
-        qryIt->(DbSkip()) 
-    ENDDO
-
-    If !_lItem
-	    _cLog := "[ZEICF035] Produto: " + Alltrim(_TProd) + "  nao cadastrado, Linha: " + Alltrim(Str(_nX)) + " Corrigir e refazer."
-        GERLOG()
-        // MsgInfo("[ZEICF035] Produto: " + Alltrim(_TProd) + "  nao cadastrado, Linha: " + Alltrim(Str(_nX)) + " Corrigir e refazer.")
-        _lErro := .T.
-    EndIf
-
-	_lItem := .F. 
-
-    U_Val_Colunas()
-
-	IMPEXC()
-
-Return(_lErro)
 
 
 /*/
@@ -250,124 +154,212 @@ User Function Val_Colunas()
 //Planilha X Campos do processo 
 	Local _nX        := 0
 	Local _cQry      := ""
+	Local _cQryP     := ""
+	Local _lItem     := .F.
+    Local qryIt      := GetNextAlias()
 	Local _cAliasQry := GetNextAlias()
 	Local _cFilial   := SUBSTR(SW6->W6_FILIAL, 1, 6)
-	Local _cHawb     := SW6->W6_HAWB 
+	Local _cHawb     := SW6->W6_HAWB
+    Local aCampos    := {}
+	Local cArqTrb
+    Local cIndice1   := ""
+
+	//Criar a tabela temporária
+	AAdd(aCampos,{"TR_PRODUTO"  ,"C",030,0}) 
+	AAdd(aCampos,{"TR_QTDE"  	,"C",011,0}) 
+	AAdd(aCampos,{"TR_PESO"     ,"C",011,0})
+	AAdd(aCampos,{"TR_QTPESO"   ,"C",011,0})
+	AAdd(aCampos,{"TR_PERII"    ,"C",011,0})
+	AAdd(aCampos,{"TR_PERIPI"   ,"C",011,0})	
+	AAdd(aCampos,{"TR_PERPIS"   ,"C",011,0})
+	AAdd(aCampos,{"TR_PERCOF"   ,"C",011,0})
+	AAdd(aCampos,{"TR_YDPIPI"   ,"C",011,0})
+	AAdd(aCampos,{"TR_YDPPIS"   ,"C",011,0})
+	AAdd(aCampos,{"TR_YDPCOF"   ,"C",011,0})
+	AAdd(aCampos,{"TR_YDRII"    ,"C",011,0})
+	AAdd(aCampos,{"TR_ALICMS"   ,"C",011,0})
+	AAdd(aCampos,{"TR_RECOSW8"  ,"C",011,0})
 
     ASort(aDadosLi)
 
-		If Select( (_cAliasQry) ) > 0
-			(_cAliasQry)->(DbCloseArea())
+	If Select( (_cAliasQry) ) > 0
+		(_cAliasQry)->(DbCloseArea())
+	EndIf
+
+	//Se o alias estiver aberto, fechar para evitar erros com alias aberto
+	If (Select("TRB") <> 0)
+		dbSelectArea("TRB")
+		TRB->(dbCloseArea())
+	Endif
+
+	cArqTrb  := CriaTrab(aCampos,.T.)
+	cIndice1 := Alltrim(CriaTrab(,.F.))
+	cIndice1 := Left(cIndice1,5) + Right(cIndice1,2) + "A"
+
+	If File(cIndice1+OrdBagExt())
+		FErase(cIndice1+OrdBagExt())
+	EndIf
+			
+	dbUseArea(.T.,,cArqTrb,"TRB",Nil,.F.)
+	IndRegua("TRB", cIndice1, "TR_PRODUTO" ,,, "Indice Produto...")
+
+	//Fecha todos os índices da área de trabalho corrente.
+	dbClearIndex()
+
+	//Acrescenta uma ou mais ordens de determinado índice de ordens ativas da área de trabalho.
+	dbSetIndex(cIndice1+OrdBagExt())
+
+	_cQry := " Select W8_COD_I Produto,TO_CHAR(W7_QTDE,'999990.99') QTDE, "
+	_cQry += " TO_CHAR(W7_PESO,'999990.99') PESO, "
+	_cQry += " TO_CHAR((W7_QTDE*W7_PESO),'999990.99') QTPESO, "
+	_cQry += " W8_TEC,TO_CHAR(EIB_PERII,'999990.99') PERII,   "
+	_cQry += " TO_CHAR(EIB_PERIPI,'999990.99') PERIPI, "
+	_cQry += " TO_CHAR(EIB_PERPIS,'999990.99') PERPIS, "
+	_cQry += " TO_CHAR(EIB_PERCOF,'999990.99') PERCOF, "
+	_cQry += " EIB.EIB_OPERA,EIB.EIB_CFO, "
+	_cQry += " TO_CHAR(YD_PER_IPI,'999990.99') YDPERIPI, "
+	_cQry += " TO_CHAR(YD_PER_PIS,'999990.99') YDPERPIS, "
+	_cQry += " TO_CHAR(YD_PER_COF,'999990.99') YDPERCOF, "
+	_cQry += " TO_CHAR(YD_PER_II,'999990.99') YDPERII,   "
+	_cQry += " TO_CHAR(WZ_AL_ICMS,'999990.99') ALICMS,   "
+	_cQry += " TO_CHAR(SW8.R_E_C_N_O_,'999990999') RECOSW8 "		 
+	_cQry += "		FROM " + RetSqlName("SW82") + " SW8 " 
+	_cQry += "		   LEFT JOIN " + RetSqlName("SW7") + " SW7 "
+	_cQry += "		      ON SW8.W8_FILIAL   = SW7.W7_FILIAL   "
+	_cQry += "		      AND SW8.W8_HAWB    = SW7.W7_HAWB     "
+	_cQry += "		      AND SW8.W8_COD_I   = SW7.W7_COD_I    "
+	_cQry += "		      AND SW8.W8_POSICAO = SW7.W7_POSICAO  "
+	_cQry += "		      AND SW8.W8_TEC     = SW7.W7_NCM      "
+	_cQry += "		      AND SW7.D_E_L_E_T_ = ' '             "
+	_cQry += "		   LEFT JOIN " + RetSqlName("SYD") + " SYD "
+	_cQry += "		      ON SW8.W8_TEC      = SYD.YD_TEC      "
+	_cQry += "		      AND SW8.W8_EX_NCM  = SYD.YD_EX_NCM   "
+	_cQry += "		      AND SYD.D_E_L_E_T_ = ' '             "
+	_cQry += "		   LEFT JOIN " + RetSqlName("EIB") + " EIB "
+	_cQry += "		      ON EIB.EIB_FILIAL    = SW8.W8_FILIAL "
+	_cQry += "		      AND EIB.EIB_HAWB     = SW8.W8_HAWB   "
+	_cQry += "		      AND EIB.EIB_POSIPI   = SW8.W8_TEC    "
+	_cQry += "		      AND EIB.D_E_L_E_T_   = ' '           "
+	_cQry += "		   LEFT JOIN " + RetSqlName("SWZ") + " SWZ "
+	_cQry += "		      ON SWZ.WZ_FILIAL     = SW8.W8_FILIAL "
+	_cQry += "		      AND SWZ.WZ_CFO       = EIB.EIB_CFO   "
+	_cQry += "		      AND SWZ.WZ_OPERACA   = EIB.EIB_OPERA "
+	_cQry += "		      AND SWZ.D_E_L_E_T_   = ' '           "
+	_cQry += "	WHERE SW8.D_E_L_E_T_ = ' '              "  		
+	_cQry += "		AND SW8.W8_HAWB  = '" + _cHawb + "'"  
+	_cQry += "		AND SUBSTR(SYD.YD_FILIAL, 1, 6)  = '" + _cFilial + "'"   //Filial+cfpo+operação
+	_cQry += "	GROUP BY " 
+	_cQry += "		W8_COD_I,W7_QTDE,W7_PESO,(W7_QTDE*W7_PESO),W8_TEC,EIB_PERII,EIB_PERIPI,EIB_PERPIS,EIB_PERCOF, "
+	_cQry += "		EIB.EIB_OPERA,EIB.EIB_CFO,YD_PER_IPI,YD_PER_PIS,YD_PER_COF,YD_PER_II,WZ_AL_ICMS,SW8.R_E_C_N_O_"
+	_cQry += "	ORDER BY W8_COD_I"
+	_cQry := ChangeQuery(_cQry)
+	dbUseArea( .T., "TOPCONN", TcGenQry( ,, _cQry ), _cAliasQry, .F., .T. )
+
+	While !(_cAliasQry)->(Eof())
+		If RecLock("TRB",.t.)
+			TR_PRODUTO  := (_cAliasQry)->Produto
+			TR_QTDE     := (_cAliasQry)->QTDE
+			TR_PESO     := (_cAliasQry)->PESO
+			TR_QTPESO   := (_cAliasQry)->QTPESO
+			TR_PERII    := (_cAliasQry)->PERII
+			TR_PERIPI   := (_cAliasQry)->PERIPI
+			TR_PERPIS   := (_cAliasQry)->PERPIS
+			TR_PERCOF   := (_cAliasQry)->PERCOF
+			TR_YDPERIPI := (_cAliasQry)->YDPERIPI
+			TR_YDPERPIS := (_cAliasQry)->YDPERPIS
+			TR_YDPERCOF := (_cAliasQry)->YDPERCOF
+			TR_YDPERII  := (_cAliasQry)->YDPERII
+			TR_ALICMS   := (_cAliasQry)->ALICMS				
+			TR_RECOSW8  := (_cAliasQry)->RECOSW8
+			TRB->(MsUnLock())
+		Endif
+
+		(_cAliasQry)->(dbSkip())
+	EndDo
+
+	For _nX := 1 to Len(aDadosLi)
+		_cCod     := aDadosLi[_nX][4]
+
+		If (Select("qryIt") <> 0 )
+			dbSelectArea("qryIt")
+			dbCloseArea()
+		Endif
+
+		_cQryP   := "SELECT SB1.B1_COD FROM " + RetSqlName("SB1") + " SB1"
+		_cQryP   += " WHERE " 
+		_cQryP   += "    SB1.B1_FILIAL        = '" + Substr(_cFil,1,6) + "'" 
+		_cQryP   += "    AND TRIM(SB1.B1_COD) = '" + _cCod + "'"  
+		_cQryP   += "    AND SB1.D_E_L_E_T_   = ' ' "
+
+		_cQryP := ChangeQuery(_cQryP)
+		dbUseArea(.T.,"TOPCONN",TcGenQry(,,_cQryP),"qryIt",.T.,.T.)
+		dbSelectArea("qryIt")    
+		qryIt->(dbGoTop())
+
+		While qryIt->(!Eof()) 
+			_lItem := .T. 
+			qryIt->(DbSkip()) 
+		ENDDO
+
+		If Empty(_cCod) .OR. Valtype(_cCod) <> 'C' ;
+			.OR. _cCod = "0,000000"
+			Loop 
+		Endif
+
+		//_lItem := .F.
+
+		//If !_lItem
+		//	_cLog := "[ZEICF035] Produto: " + Alltrim(_TProd) + "  nao cadastrado, Linha: " + Alltrim(Str(_nX)) + " Corrigir e refazer."
+		//	GERLOG()
+			// MsgInfo("[ZEICF035] Produto: " + Alltrim(_TProd) + "  nao cadastrado, Linha: " + Alltrim(Str(_nX)) + " Corrigir e refazer.")
+		//	_lErro := .T.
+		//EndIf
+
+		TRB->(DbSetOrder(1))
+		If (!TRB->(DbSeek(_cCod)) .OR. Empty(Alltrim(aDadosLi[_nX][4])))
+			MsgInfo("Código difere com o da Invoice "+aDadosLi[_nX][4],"Atenção")
+			GERLOG()
+			LOOP
 		EndIf
-			
-		_cQry := " Select W8_COD_I,TO_CHAR(W7_QTDE,'999990.99') QTDE, "
-		_cQry += " TO_CHAR(W7_PESO,'999990.99') PESO, "
-		_cQry += " TO_CHAR((W7_QTDE*W7_PESO),'999990.99') QTPESO, "
-		_cQry += " W8_TEC,TO_CHAR(EIB_PERII,'999990.99') PERII,   "
-		_cQry += " TO_CHAR(EIB_PERIPI,'999990.99') PERIPI, "
-		_cQry += " TO_CHAR(EIB_PERPIS,'999990.99') PERPIS, "
-		_cQry += " TO_CHAR(EIB_PERCOF,'999990.99') PERCOF, "
-		_cQry += " EIB.EIB_OPERA,EIB.EIB_CFO, "
-		_cQry += " TO_CHAR(YD_PER_IPI,'999990.99') YDPERIPI, "
-		_cQry += " TO_CHAR(YD_PER_PIS,'999990.99') YDPERPIS, "
-		_cQry += " TO_CHAR(YD_PER_COF,'999990.99') YDPERCOF, "
-		_cQry += " TO_CHAR(YD_PER_II,'999990.99') YDPERII,   "
-		_cQry += " TO_CHAR(WZ_AL_ICMS,'999990.99') ALICMS,   "
-		_cQry += " TO_CHAR(SW8.W8_RECNO,'999990999') RECOSW8 "		 
-		_cQry += "		FROM " + RetSqlName("SW82") + " SW8 " 
-		_cQry += "		LEFT JOIN " + RetSqlName("SW7") + " SW7 "
-		_cQry += "		ON SW8.W8_FILIAL   = SW7.W7_FILIAL  "
-		_cQry += "		AND SW8.W8_HAWB    = SW7.W7_HAWB    "
-		_cQry += "		AND SW8.W8_COD_I   = SW7.W7_COD_I   "
-		_cQry += "		AND SW8.W8_POSICAO = SW7.W7_POSICAO "
-		_cQry += "		AND SW8.W8_TEC     = SW7.W7_NCM     "
-		_cQry += "		AND SW7.D_E_L_E_T_ = ' '            "
-		_cQry += "		LEFT JOIN " + RetSqlName("SYD") + " SYD "
-		_cQry += "		ON SW8.W8_TEC      = SYD.YD_TEC     "
-		_cQry += "		AND SW8.W8_EX_NCM  = SYD.YD_EX_NCM  "
-		_cQry += "		AND SYD.D_E_L_E_T_ = ' '            "
-		_cQry += "		LEFT JOIN " + RetSqlName("EIB") + " EIB "
-		_cQry += "		ON EIB.EIB_FILIAL    = SW8.W8_FILIAL "
-		_cQry += "		AND EIB.EIB_HAWB     = SW8.W8_HAWB   "
-		_cQry += "		AND EIB.EIB_POSIPI   = SW8.W8_TEC    "
-		_cQry += "		AND EIB.D_E_L_E_T_   = ' '           "
-		_cQry += "		LEFT JOIN " + RetSqlName("SWZ") + " SWZ "
-		_cQry += "		ON SWZ.WZ_FILIAL     = SW8.W8_FILIAL    "
-		_cQry += "		AND SWZ.WZ_CFO       = EIB.EIB_CFO      "
-		_cQry += "		AND SWZ.WZ_OPERACA   = EIB.EIB_OPERA    "
-		_cQry += "		AND SWZ.D_E_L_E_T_   = ' '              "
-		_cQry += "		WHERE SW8.D_E_L_E_T_ = ' '              "  		
-		_cQry += "			AND SW8.W8_HAWB  = '" + _cHawb + "'"  
-		_cQry += "			AND SUBSTR(SYD.YD_FILIAL, 1, 6)  = '" + _cFilial + "'"   //Filial+cfpo+operação
-		_cQry += "		GROUP BY " 
-		_cQry += "		W8_COD_I,W7_QTDE,W7_PESO,(W7_QTDE*W7_PESO),W8_TEC,EIB_PERII,EIB_PERIPI,EIB_PERPIS,EIB_PERCOF, "
-		_cQry += "		EIB.EIB_OPERA,EIB.EIB_CFO,YD_PER_IPI,YD_PER_PIS,YD_PER_COF,YD_PER_II,WZ_AL_ICMS"
-		_cQry += "		ORDER BY W8_COD_I"
-	    _cQry := ChangeQuery(_cQry)
-		dbUseArea( .T., "TOPCONN", TcGenQry( ,, _cQry ), _cAliasQry, .F., .T. )
 
-        While !(_cAliasQry)->(Eof())
-			
-			For _nX := 1 to Len(aDadosLi)
-                nPERIPI   := VAL(aDadosLi[_nX][16])
-                nALICMS   := VAL(aDadosLi[_nX][07])
-                nYDPERPIS := VAL(aDadosLi[_nX][20])
-                nYDPERCOF := VAL(aDadosLi[_nX][22])
-                nPESO     := VAL(aDadosLi[_nX][32])
-                nYDPERII  := VAL(aDadosLi[_nX][36])
+		IF Alltrim(aDadosLi[_nX][6]) <> (_cAliasQry)->W8_TEC  
+			_cLog :=  Alltrim(_cCod)+" NCM difere com o da Invoice " + aDadosLi[_nX][6] + " Registro ALTERADO! " + (_cAliasQry)->RECOSW8
+			GERLOG()
+		ENDIF	
 
-				IF Alltrim(aDadosLi[_nX][4]) <> (_cAliasQry)->W8_COD_I  
-					MsgInfo("Código difere com o da Invoice "+aDadosLi[_nX][4],"Atenção")
-                    GERLOG()
-				ENDIF
+		IF VAL(aDadosLi[_nX][16]) <> Val(Alltrim((_cAliasQry)->YDPERIPI))   
+			//MsgInfo("Per_IPI difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][16]),"999.99"),"Atenção")
+			_cLog :=  Alltrim(_cCod)+" Per_IPI difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][16]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)->RECOSW8
+			GERLOG()				
+		ENDIF
 
-				IF Alltrim(aDadosLi[_nX][6]) <> (_cAliasQry)->W8_TEC  
-					_cLog := "[ZPECF044] - NCM difere com o da Invoice " + aDadosLi[_nX][6] + " Registro ALTERADO! " + (_cAliasQry)-RECOSW8
-                    GERLOG()
-				ENDIF	
-
-				IF nPERIPI <> Val(Alltrim((_cAliasQry)->YDPERIPI))   
-					//MsgInfo("Per_IPI difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][16]),"999.99"),"Atenção")
-					_cLog := "[ZPECF044] - Per_IPI difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][16]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)-RECOSW8
-                    GERLOG()				
-				ENDIF
-
-				IF nALICMS <> Val(Alltrim((_cAliasQry)->ALICMS))   
-					//MsgInfo("Al_ICMs difere com o da Operação " + Transform(Val(aDadosLi[_nX][4]),"999.99"),"Atenção")
-					_cLog := "[ZPECF044] - Al_ICMs difere com o da Operação " + Transform(Val(aDadosLi[_nX][4]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)-RECOSW8
-                    GERLOG()	
-				ENDIF
-				IF nYDPERPIS <> Val(Alltrim((_cAliasQry)->YDPERPIS))   
-					//MsgInfo("Per_PIS difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][20]),"999.99"),"Atenção")
-					_cLog := "[ZPECF044] - Per_PIS difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][20]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)-RECOSW8
-                    GERLOG()	
-				ENDIF
-				IF nYDPERCOF <> Val(Alltrim((_cAliasQry)->YDPERCOF))   
-					//MsgInfo("Per_COF difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][22]),"999.99"),"Atenção")
-					_cLog := "[ZPECF044] - Per_COF difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][22]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)-RECOSW8
-                    GERLOG()
-				ENDIF
-				IF nPESO <> Val(Alltrim((_cAliasQry)->PESO))   
-					//MsgInfo("Peso difere com o da Declaração de Importação " + Transform(Val(aDadosLi[_nX][32]),"999.99"),"Atenção")
-					_cLog := "[ZPECF044] - Peso difere com o da Declaração de Importação " + Transform(Val(aDadosLi[_nX][32]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)-RECOSW8
-                    GERLOG()
-				ENDIF
-				IF nYDPERII <> Val(Alltrim((_cAliasQry)->YDPERII))   
-					//MsgInfo("Per_II difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][36]),"999.99"),"Atenção")
-					_cLog := "[ZPECF044] - Per_II difere com o da Mercosul  " + Transform(Val(aDadosLi[_nX][36]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)-RECOSW8
-                    GERLOG()
-				ENDIF
-
-
-				IF Empty(Alltrim(aDadosLi[_nX][4]))
-					LOOP
-				ENDIF
-
-			Next
+		IF VAL(aDadosLi[_nX][07]) <> Val(Alltrim((_cAliasQry)->ALICMS))   
+			//MsgInfo("Al_ICMs difere com o da Operação " + Transform(Val(aDadosLi[_nX][4]),"999.99"),"Atenção")
+			_cLog :=  Alltrim(_cCod)+" Al_ICMs difere com o da Operação " + Transform(Val(aDadosLi[_nX][4]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)->RECOSW8
+			GERLOG()	
+		ENDIF
+		IF VAL(aDadosLi[_nX][20]) <> Val(Alltrim((_cAliasQry)->YDPERPIS))   
+			//MsgInfo("Per_PIS difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][20]),"999.99"),"Atenção")
+			_cLog :=  Alltrim(_cCod)+" Per_PIS difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][20]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)->RECOSW8
+			GERLOG()	
+		ENDIF
+		IF VAL(aDadosLi[_nX][22]) <> Val(Alltrim((_cAliasQry)->YDPERCOF))   
+			//MsgInfo("Per_COF difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][22]),"999.99"),"Atenção")
+			_cLog :=  Alltrim(_cCod)+" Per_COF difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][22]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)->RECOSW8
+			GERLOG()
+		ENDIF
+		IF VAL(aDadosLi[_nX][32]) <> Val(Alltrim((_cAliasQry)->PESO))   
+			//MsgInfo("Peso difere com o da Declaração de Importação " + Transform(Val(aDadosLi[_nX][32]),"999.99"),"Atenção")
+			_cLog :=  Alltrim(_cCod)+" Peso difere com o da Declaração de Importação " + Transform(Val(aDadosLi[_nX][32]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)->RECOSW8
+			GERLOG()
+		ENDIF
+		IF VAL(aDadosLi[_nX][36]) <> Val(Alltrim((_cAliasQry)->YDPERII))   
+			//MsgInfo("Per_II difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][36]),"999.99"),"Atenção")
+			_cLog :=  Alltrim(_cCod)+" Per_II difere com o da Mercosul  " + Transform(Val(aDadosLi[_nX][36]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)->RECOSW8
+			GERLOG()
+		ENDIF
+	Next
 		
-			(_cAliasQry)->(dbSkip())
-		EndDo
-
 Return()
 
 
@@ -386,8 +378,8 @@ Static Function GERLOG()
     dbSelectArea("TRB1")
     If !dbSeek(_cLog)
         RecLock("TRB1",.T.)
-        TRB1->COD          := _cCod
-        TRB1->LOG          := _cLog
+        TRB1->COD          := _cCod  
+        TRB1->LOG          := Alltrim(_cLog)
         TRB1->( msUnlock() )
     Endif
 
@@ -432,15 +424,15 @@ Static Function ReportDef()
     Local oReport
     Local oSection1
 
-    oReport := TReport():New("IMPEXC","Log",,{|oReport| PrintReport(oReport)},"Este relatorio irá imprimir Log")
+    oReport := TReport():New("ZEICF035","Log - ZEICF035",,{|oReport| PrintReport(oReport)},"Este relatorio irá imprimir Log")
 
-    oSection1 := TRSection():New(oReport,OemToAnsi("Log"),{"TRB"})
-
+    oSection1 := TRSection():New(oReport,OemToAnsi("Log - ZEICF035"),{"TRB"})
+    //oSection1 := TRSection():New(oReport,OemToAnsi("Cod"),{"TRB"})
     TRCell():New(oSection1,"LOG","TRB1","LOG","@!",280)
-    //TRCell():New(oSection1,"NOTA","TRB1","NOTA",PesqPict("LOG","NOTA"),TamSX3("F1_DOC")[1],/*lPixel,{|| (TRB1)->NOTA }*/)
+    //TRCell():New(oSection1,"Cod","TRB1","Cod","@!",060)
 
-    oSection1:Cell("LOG")  :SetHeaderAlign("RIGHT")
-    //oSection1:Cell("NOTA") :SetHeaderAlign("RIGHT")
+    oSection1:Cell("LOG")    :SetHeaderAlign("RIGHT")
+    //oSection1:Cell("Código") :SetHeaderAlign("RIGHT")
 
 Return oReport
 
