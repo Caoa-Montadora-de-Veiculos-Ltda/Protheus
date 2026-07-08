@@ -42,7 +42,8 @@ Local _cMens
 Begin Sequence                                                            
     //Tem que vir informado dcto
     If ValType(_aDocto) <> "A"
-        _lRet   := .F.
+        //_lRet   := .F.
+        _lRet := Nil    //Colocar NIL no retorno para na função MATXALC na execução do PE seja mantido a alçada Padrão, e não deixar o PC como liberado
         _cMens  := "Inconsistencia encontrada, não esta verificando documento, comunique o Administrador de Sistemas"
         FWAlertWarning(_cMens, "MTALCFIM")
         Break
@@ -54,6 +55,7 @@ Begin Sequence
     Endif
     //Somente realizar este processo se for para Remessa
     If !Empty(_cTipoSCR) .And. !_cTipoSCR $ _cTpdocPar 
+        _lRet := Nil    //Colocar NIL no retorno para na função MATXALC na execução do PE seja mantido a alçada Padrão, e não deixar o PC como liberado
         Break 
     Endif     
     _lRet := U_ZMTALCFIM(_nOper, _cTipoSCR, _aDocto, _cDocSF1, _dDataRef, _lResiduo)
