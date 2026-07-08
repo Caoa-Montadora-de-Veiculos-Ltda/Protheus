@@ -72,7 +72,7 @@ Begin Sequence
     oBrowse:AddLegend( "ZB0->ZB0_BLOQUE == '1' " , "DISABLE" , OemToAnsi("Bloqueado por Crédito") )
     oBrowse:AddLegend( "ZB0->ZB0_BLOQUE == '2' " , "ENABLE"  , OemToAnsi("Saldo Disponível")      )
 
-    oBrowse:AddButton("Montar Lote", { || ValidaBlqCli() },,,, .F., 2 )
+    oBrowse:AddButton("Montar Lote", { || U_ZFATF039( )/*ValidaBlqCli()*/ },,,, .F., 2 )
 
     oBrowse:Refresh(.T.)
     oBrowse:Activate()
