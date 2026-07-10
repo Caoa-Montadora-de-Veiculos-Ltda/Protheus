@@ -467,8 +467,16 @@ user function EICDI154
 				If nPosPed <> 0 .AND.  nPosItem <> 0  .AND. nPosLocal <> 0
 				
 					cSC7Local := fGetSC7(aItens[01,nPosPed,2] ,  aItens[01,nPosItem,2] )
-					aItens[01,nPosLocal,2] := cSC7Local
-				
+					If !Empty(cSC7Local)
+						aItens[01,nPosLocal,2] := cSC7Local
+					EndIF
+					
+					If EMPTY(aItens[01,nPosLocal,2])
+						SB1->(MsSeek(FWxFilial("SB1")+Work1->WKCOD_I))
+						cSC7Local 	          := Iif(Found(), SB1->B1_LOCREC, SPACE(TAMSX3('B1_LOCREC')[1]) )
+						aItens[01,nPosLocal,2]:= cSC7Local   //Testa se o Local está vindo em Branco e coloca o valor padrao do armazem recebeimento do produto (novo valor)
+					Endif
+
 				EndIF
 			
 			EndIF
