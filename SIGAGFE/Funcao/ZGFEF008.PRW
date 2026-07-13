@@ -29,6 +29,49 @@ User function ZGFEF008()
 
 	SetFunName("ZGFEF008")
 
+
+ 	_oBrowse := FWMBrowse():New()
+	SetFunName("ZGFEF008")
+
+	/*
+	_oBrowse:SetOnlyFields( {"ZDE_CODPRO"	,;//Cód Produto
+							"ZDE_DESCPR"	,;//Descrição Produto
+							"ZDE_EMBPR"	,;//Embalagem Primária
+							"ZDE_DESCEP"	,;//Descrição Emb Primária
+							"ZDE_SEQPRO"	,;//Sequência do produto
+							"ZDE_EMBAL"	,;//Embalagem
+							"ZDE_DESCEM"	,;//Descrição da Embalagem
+							"ZDE_SEQUE"	,;//Sequência de cálculo
+							"ZDE_QUANT"		;//Quantidade
+							 } )
+    */
+	//Definimos o título que será exibido como método SetDescription
+	_oBrowse:SetDescription("Cadastro de Integrações")
+    //Definimos a tabela que será exibida na Browse utilizando o método SetAlias
+	_oBrowse:SetAlias("SF2")
+
+	/*
+//	//Legenda da grade, é obrigatório carregar antes de montar as colunas
+	_oBrowse:AddLegend("SZ2->Z2_TPINTEG=='1'","BLUE" 	   	,"Envio")
+	_oBrowse:AddLegend("SZ2->Z2_TPINTEG<>'1'","GREEN"   	,"Recebimento")
+	_oBrowse:SetSeek(.T.,_aSeek)
+  	_oBrowse:SetUseFilter(.T.)
+    //_oBrowse:SetDBFFilter(.T.)
+    //_oBrowse:SetFilterDefault( "" ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == ‘A‘"
+    //_oBrowse:SetFieldFilter(_aFieFilter)
+	_oBrowse:SetLocate()
+	_oBrowse:DisableDetails()
+	_oBrowse:SetAmbiente(.F.)
+	_oBrowse:SetWalkThru(.F.)	
+	//Adiciona um filtro ao browse
+//	_oBrowse:SetFilterDefault( "ZDE_DTCOM = '"+Space(8)+"' " ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == 'A'"
+	//Desliga a exibição dos detalhes
+	_oBrowse:DisableDetails()
+    //Ativamos a classe*/
+	
+	_oBrowse:Activate()
+
+
 	SetFunName(cFunBkp)
 	RestArea(aArea)
 
