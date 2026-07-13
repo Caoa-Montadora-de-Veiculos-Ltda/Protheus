@@ -129,7 +129,8 @@ Static Function ZEICF035B(_cFile035,cArqLog)
 
 	FT_FUSE()
 
-	lErroGer := Val_Colunas(aDadosli)  
+	lErroGer := U_Val_Colunas()  
+
 
 	IMPEXC()  //Imprime LOG
 
@@ -222,7 +223,10 @@ User Function Val_Colunas()
 	_cQry += " TO_CHAR(YD_PER_COF,'999990.99') YDPERCOF, "
 	_cQry += " TO_CHAR(YD_PER_II,'999990.99') YDPERII,   "
 	_cQry += " TO_CHAR(WZ_AL_ICMS,'999990.99') ALICMS,   "
-	_cQry += " TO_CHAR(SW8.R_E_C_N_O_,'999990999') RECOSW8 "		 
+	_cQry += " TO_CHAR(SW8.R_E_C_N_O_,'999990999') RECOSW8, "
+	_cQry += " TO_CHAR(SYD.R_E_C_N_O_,'999990999') RECOSYD, "
+	_cQry += " TO_CHAR(SWZ.R_E_C_N_O_,'999990999') RECOSWZ, "
+	_cQry += " TO_CHAR(SW7.R_E_C_N_O_,'999990999') RECOSW7 "			 
 	_cQry += "		FROM " + RetSqlName("SW82") + " SW8 " 
 	_cQry += "		   LEFT JOIN " + RetSqlName("SW7") + " SW7 "
 	_cQry += "		      ON SW8.W8_FILIAL   = SW7.W7_FILIAL   "
@@ -250,7 +254,8 @@ User Function Val_Colunas()
 	_cQry += "		AND SUBSTR(SYD.YD_FILIAL, 1, 6)  = '" + _cFilial + "'"   //Filial+cfpo+operação
 	_cQry += "	GROUP BY " 
 	_cQry += "		W8_COD_I,W7_QTDE,W7_PESO,(W7_QTDE*W7_PESO),W8_TEC,EIB_PERII,EIB_PERIPI,EIB_PERPIS,EIB_PERCOF, "
-	_cQry += "		EIB.EIB_OPERA,EIB.EIB_CFO,YD_PER_IPI,YD_PER_PIS,YD_PER_COF,YD_PER_II,WZ_AL_ICMS,SW8.R_E_C_N_O_"
+	_cQry += "		EIB.EIB_OPERA,EIB.EIB_CFO,YD_PER_IPI,YD_PER_PIS,YD_PER_COF,YD_PER_II,WZ_AL_ICMS,SW8.R_E_C_N_O_,"
+	_cQry += "		SYD.R_E_C_N_O_, SWZ.R_E_C_N_O_, SW7.R_E_C_N_O_ "
 	_cQry += "	ORDER BY W8_COD_I"
 	_cQry := ChangeQuery(_cQry)
 	dbUseArea( .T., "TOPCONN", TcGenQry( ,, _cQry ), _cAliasQry, .F., .T. )
@@ -322,40 +327,71 @@ User Function Val_Colunas()
 			LOOP
 		EndIf
 
-		IF Alltrim(aDadosLi[_nX][6]) <> (_cAliasQry)->W8_TEC  
+		IF Alltrim(aDadosLi[_nX][6]) <> (_cAliasQry)->W8_TEC
+			
+			IF RecLock("SW8", .F.)
+				SW8->W8_TEC := Alltrim(aDadosLi[_nX][6])
+				SW8->( MsUnLock() )  
+			ENDIF
 			_cLog :=  Alltrim(_cCod)+" NCM difere com o da Invoice " + aDadosLi[_nX][6] + " Registro ALTERADO! " + (_cAliasQry)->RECOSW8
 			GERLOG()
 		ENDIF	
 
 		IF VAL(aDadosLi[_nX][16]) <> Val(Alltrim((_cAliasQry)->YDPERIPI))   
 			//MsgInfo("Per_IPI difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][16]),"999.99"),"Atenção")
+            ZYD->(DbGoto(RECOSYD))
+			IF RecLock("SYD", .F.)
+				SYD->YD_PER_IPI := VAL(aDadosLi[_nX][16])
+				SYD->( MsUnLock() )  
+			ENDIF
 			_cLog :=  Alltrim(_cCod)+" Per_IPI difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][16]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)->RECOSW8
 			GERLOG()				
 		ENDIF
-
-		IF VAL(aDadosLi[_nX][07]) <> Val(Alltrim((_cAliasQry)->ALICMS))   
-			//MsgInfo("Al_ICMs difere com o da Operação " + Transform(Val(aDadosLi[_nX][4]),"999.99"),"Atenção")
-			_cLog :=  Alltrim(_cCod)+" Al_ICMs difere com o da Operação " + Transform(Val(aDadosLi[_nX][4]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)->RECOSW8
-			GERLOG()	
-		ENDIF
-		IF VAL(aDadosLi[_nX][20]) <> Val(Alltrim((_cAliasQry)->YDPERPIS))   
+				IF VAL(aDadosLi[_nX][20]) <> Val(Alltrim((_cAliasQry)->YDPERPIS))   
 			//MsgInfo("Per_PIS difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][20]),"999.99"),"Atenção")
+			IF RecLock("SYD", .F.)
+				SYD->YD_PER_PIS := VAL(aDadosLi[_nX][20])
+				SYD->( MsUnLock() )  
+			ENDIF
 			_cLog :=  Alltrim(_cCod)+" Per_PIS difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][20]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)->RECOSW8
 			GERLOG()	
 		ENDIF
 		IF VAL(aDadosLi[_nX][22]) <> Val(Alltrim((_cAliasQry)->YDPERCOF))   
 			//MsgInfo("Per_COF difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][22]),"999.99"),"Atenção")
+			IF RecLock("SYD", .F.)
+				SYD->YD_PER_COF := VAL(aDadosLi[_nX][22])
+				SYD->( MsUnLock() )  
+			ENDIF
 			_cLog :=  Alltrim(_cCod)+" Per_COF difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][22]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)->RECOSW8
-			GERLOG()
-		ENDIF
-		IF VAL(aDadosLi[_nX][32]) <> Val(Alltrim((_cAliasQry)->PESO))   
-			//MsgInfo("Peso difere com o da Declaração de Importação " + Transform(Val(aDadosLi[_nX][32]),"999.99"),"Atenção")
-			_cLog :=  Alltrim(_cCod)+" Peso difere com o da Declaração de Importação " + Transform(Val(aDadosLi[_nX][32]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)->RECOSW8
 			GERLOG()
 		ENDIF
 		IF VAL(aDadosLi[_nX][36]) <> Val(Alltrim((_cAliasQry)->YDPERII))   
 			//MsgInfo("Per_II difere com o da Mercosul " + Transform(Val(aDadosLi[_nX][36]),"999.99"),"Atenção")
+			IF RecLock("SYD", .F.)
+				SYD->YD_PER_II := VAL(aDadosLi[_nX][36])
+				SYD->( MsUnLock() )  
+			ENDIF
 			_cLog :=  Alltrim(_cCod)+" Per_II difere com o da Mercosul  " + Transform(Val(aDadosLi[_nX][36]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)->RECOSW8
+			GERLOG()
+		ENDIF
+		IF VAL(aDadosLi[_nX][07]) <> Val(Alltrim((_cAliasQry)->ALICMS))   
+			//MsgInfo("Al_ICMs difere com o da Operação " + Transform(Val(aDadosLi[_nX][4]),"999.99"),"Atenção")
+            SWZ->(DbGoto(RECOSWZ))
+			IF RecLock("SWZ", .F.)
+				SWZ->WZ_AL_ICMS := VAL(aDadosLi[_nX][07])
+				SWZ->( MsUnLock() )  
+			ENDIF
+			_cLog :=  Alltrim(_cCod)+" Al_ICMs difere com o da Operação " + Transform(Val(aDadosLi[_nX][4]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)->RECOSW8
+			GERLOG()	
+		ENDIF
+        SW7->(DbGoto(RECOSW7))
+		IF VAL(aDadosLi[_nX][32]) <> Val(Alltrim((_cAliasQry)->PESO))   
+			//MsgInfo("Peso difere com o da Declaração de Importação " + Transform(Val(aDadosLi[_nX][32]),"999.99"),"Atenção")
+			IF RecLock("SW7", .F.)
+				SW7->W7_PESO := VAL(aDadosLi[_nX][32])
+				SW7->( MsUnLock() )  
+			ENDIF
+			_cLog :=  Alltrim(_cCod)+" Peso difere com o da Declaração de Importação " + Transform(Val(aDadosLi[_nX][32]),"999.99") + " Registro ALTERADO! " + (_cAliasQry)->RECOSW8
 			GERLOG()
 		ENDIF
 	Next
