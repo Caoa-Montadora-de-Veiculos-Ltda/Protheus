@@ -414,11 +414,7 @@ _oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(, { || TempLote( )  } , "P
 //_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(,{ | _oSay | If(EnviaArquivos( @_oSay), _oDlgMark:End(),_oMark:Refresh(.F.)) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
 _oMark:AddButton( "Aplicar Filtro" 	  , { || FwMsgRun(,{ |  | AtuFiltro( ), _oMark:Refresh(.F.) } 						, "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
 
-If !Empty(cGrpEconomico)
-
-	_oMark:SetAfterMark( { || AtualizaTotal( @nTotalSel ) } )
-
-EndIf
+_oMark:SetAfterMark( { || AtualizaTotal( @nTotalSel ) } )
 
 _oMark:DisableReport()
 _oMark:SetInvert(.F.)
