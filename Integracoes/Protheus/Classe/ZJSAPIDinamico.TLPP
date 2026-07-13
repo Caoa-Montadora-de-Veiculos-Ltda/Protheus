@@ -1,0 +1,265 @@
+#INCLUDE "tlpp-core.th"
+
+/* =========================================================================
+   CLASSE EM TL++: ZJSAPIDinamico (Centralizada em oLayoutDin)
+   ========================================================================= */
+class ZJSAPIDinamico
+    private data oWS         as object
+    private data cMethod     as character
+    private data nOpc        as numeric
+    private data cEmpFil     as character
+    private data cResp       as character
+    private data cTabela     as character
+
+    private data oJson       as object
+    private data oJsonRet    as object
+    private data oErrorMap   as object 
+    
+    public method New(oWSREST) as variant
+    public method ExecuteMethod(cMethod, nOpc) as Logical
+    
+    public method ProcessHeaders() as Logical
+    public method ProcessBody() as Logical
+    public method OpenEnvironment() as Logical
+    
+    private method ExecAdapter() as Logical
+    private method MntGetAdapter(aParamGet as array) as variant
+    private method ItGetAdapter(cTag, aItens, aParamGet, nPosCpo) as variant
+    private method FormatResponse(cTag, cCustomMsg) as variant
+
+endclass
+
+method New(oWSREST) class ZJSAPIDinamico
+    ::oWS       := oWSREST
+    ::oJson     := JsonObject():New()
+    ::oJsonRet  := JsonObject():New()
+    ::oErrorMap := ZJSErrorsMap():New() 
+return self
+
+/*
+    Fluxo de execução principal acionado pela API REST
+*/
+method ExecuteMethod(cMethod, nOpc) class ZJSAPIDinamico
+    local lRet          := .T.                                              As Logical
+    local aErrors       := {}                                               As Array     
+    local cCodTabPad    := AllTrim(SuperGetMv("CAOA_TJS01", .F., "GERAL"))  As Character
+    Local oMvcEngine                                                        As Object
+    
+    ::cMethod := Upper(cMethod)
+    ::nOpc    := nOpc
+    ::oWS:SetContentType('application/json')
+    
+    oLayoutDin := ZJSLayoutDinamico():New("", "")   //carrega a classe de layout dinamico para inicialment verificar erros
+    begin sequence
+        if !::ProcessHeaders()      ; break ; endif
+        if !::ProcessBody()         ; break ; endif
+        if !::ExecAdapter()         ; break ; endif
+        if !::OpenEnvironment()     ; break ; endif
+
+        oLayoutDin := ZJSLayoutDinamico():New(::cTabela, cCodTabPad)
+        aStruRelac := oLayoutDin:GetStruRelac()
+        if Len(aStruRelac) == 0
+            oLayoutDin:addError("referencia", "Não localizado relacionamento codigo " + cCodTabPad + " tabela " + ::cTabela)
+            break
+        endif 
+        // Instancia a Engine
+        oMvcEngine := ZJSMvcEngine():New(::oJson, cCodTabPad, ::cTabela, ::nOpc, oLayoutDin)
+        // Executa e já obtém o JSON exato esperado (Dados se GET, OK ou Erros se post/put/delete)
+        oJsonResult := oMvcEngine:ProcessBatch(::oWS:aQueryString)
+        // Exemplo de como devolver isso para a API (ajuste conforme seu método de envio de resposta)
+        // ::SetResponse(oJsonResult:ToJson())
+        //If oLayoutDin:hasErrors()
+        //    Break
+        //Endif
+    end sequence
+
+    if oLayoutDin:hasErrors()
+        aErrors := oLayoutDin:getErrors()
+        if Len(aErrors) > 0 .and. ValType(aErrors[1]) == "A"
+            ::oJsonRet := ::FormatResponse(aErrors[1][1], aErrors[1][2])
+        elseIf ValType(aErrors[1]) == "J"
+            ::oJsonRet := aErrors[1]
+        Else    
+            ::oJsonRet := ::FormatResponse("erropad", "")
+        endif
+    ElseIf nOpc == 2  //Sendo consulta (GET), devolve o JSON de dados
+        ::oJsonRet := oJsonResult
+    else
+        ::oJsonRet := ::FormatResponse("ok", "")
+    endif
+
+    ::oWS:SetResponse(::oJsonRet:ToJson())
+    FreeObj(::oJson)
+    oLayoutDin := nil
+return lRet
+
+method FormatResponse(cTag, cCustomMsg) class ZJSAPIDinamico
+return ::oErrorMap:GetErrorByTag(cTag, cCustomMsg)
+
+/*
+    Validação de Cabeçalhos populando oLayoutDin
+*/
+method ProcessHeaders() class ZJSAPIDinamico
+    ::cResp   := ::oWS:GetHeader("Responsavel", .F.)
+    ::cEmpFil := ::oWS:GetHeader("tenantid", .F.)
+    if Empty(::cEmpFil)
+        oLayoutDin:addError("empresa", "TenantID não enviado no header.")
+        return .F.
+    endif
+    if Empty(::cResp)
+        oLayoutDin:addError("responsavel", "Responsavel não enviado no header.")
+        return .F.
+    endif
+return .T.
+
+/*
+    Processamento e leitura do Body populando oLayoutDin
+*/
+method ProcessBody() class ZJSAPIDinamico
+    local cContent := ""
+    
+    if ::cMethod == "GET"
+        if Valtype(::oWS:aQueryString) <> "A" .or. Len(::oWS:aQueryString) == 0
+            oLayoutDin:addError("jsonerro", "QueryString vazia para o metodo GET.")
+            return .F.
+        endif
+        ::oJson := ::MntGetAdapter(::oWS:aQueryString)
+    else
+    
+    cContent := ::oWS:GetContent(,.T.)
+    if Empty(cContent)
+        oLayoutDin:addError("jsonerro", "Corpo da requisicao (body) vazio.")
+        return .F.
+    endif
+        ::oJson:fromJson(DecodeUTF8(cContent))
+    endif
+return .T.
+
+/*
+    Abertura de ambiente e validação de parâmetros populando oLayoutDin
+*/
+method OpenEnvironment() class ZJSAPIDinamico
+    local lRet        := .F.
+    local cEmpresa    := ""
+    local cFilAtu     := ""
+    local nPos        := 0
+    
+    begin sequence
+        nPos := At(",", ::cEmpFil)
+        if nPos <= 0 
+            oLayoutDin:addError("empresa", "Formato invalido esperado 'empresa,filial'.")
+            break
+        endif
+        cEmpresa := Substr(::cEmpFil, 1, nPos - 1)
+        cFilAtu  := Substr(::cEmpFil, nPos + 1)
+        if Empty(cEmpresa)
+            oLayoutDin:addError("empresa", "")
+            break
+        endif
+        if Empty(cFilAtu)
+            oLayoutDin:addError("filial", "")
+            break
+        endif
+        if Select("SM0") > 0
+            SM0->(DbSetOrder(1))
+            if !SM0->(DbSeek(cEmpresa + cFilAtu))
+                oLayoutDin:addError("ambiente", "Empresa/Filial nao cadastrados no SM0.")
+                break
+            endif
+        endif
+        lRet        := .T.
+        if cEmpAnt <> cEmpresa .or. cFilAnt <> cFilAtu .or. cModulo <> "FIN" 
+            RpcClearEnv() 
+            RPCSetType(3) 
+            if !RpcSetEnv(cEmpresa, cFilAtu, , , "FIN")
+                oLayoutDin:addError("ambiente", "Falha critica ao executar RpcSetEnv.")
+                break
+            endif
+        endif
+
+    end sequence
+return lRet
+
+/*
+    Centralizador de Execução
+*/
+method ExecAdapter() class ZJSAPIDinamico
+    local cTabela   := ""
+    Local _lRet     := .F. 
+    begin sequence
+        if ::cMethod <> "GET"
+            if ValType(::oJson) <> "J"
+                oLayoutDin:addError("jsonerro", "Formato de objeto JSON invalido.")
+                break
+            endif
+            if !(::oJson:HasProperty("referencia"))
+                oLayoutDin:addError("referencia", "")
+                break
+            endif 
+        endif
+        
+        cTabela := AllTrim(Upper(::oJson["referencia"]))
+        if Empty(cTabela) 
+            oLayoutDin:addError("referencia","Nao localizada referencia "+cTabela+" nao foi possivel montar estruturas")
+            break   
+        endif
+        ::cTabela := cTabela
+        if ::nOpc == 5
+            oLayoutDin:addError("responsavel", "Nao habilitado para exclusao activa.")
+            break
+        endif
+        _lRet := .T.
+    end sequence
+return _lRet
+
+/*
+    Mapeamentos auxiliares de montagem do GET
+*/
+method MntGetAdapter(aParam) class ZJSAPIDinamico
+    local nPosCpo := 0
+    local oJsRet  := JsonObject():New()
+    local aDados  := {}
+    local aItCh   := {}
+    local aItTb   := {}
+    
+    begin sequence
+        nPosCpo := Ascan(aParam, {|x| Lower(AllTrim(x[1])) == "referencia"})
+        if nPosCpo == 0
+            break
+        endif
+        oJsRet["referencia"] := Upper(AllTrim(aParam[nPosCpo, 2]))
+        
+        aItCh := ::ItGetAdapter("chave", aItCh, aParam, nPosCpo)
+        AAdd(aDados, aItCh[1])
+        
+        aItTb := ::ItGetAdapter("tabela", aItTb, {}, 0)
+        AAdd(aDados, aItTb[1])
+        
+        oJsRet['dados'] := aDados
+    end sequence
+return oJsRet
+
+method ItGetAdapter(cTag, aItens, aParam, nPosCpo) class ZJSAPIDinamico
+    local nPos     := 0
+    local nPosItem := 0
+    local cVar     := ""
+    local oJsGrv   := JsonObject():New()
+    local xConteudo
+    
+    begin sequence
+        if Len(aParam) > 0
+            for nPos := 1 to Len(aParam)
+                if nPosCpo == nPos
+                    loop
+                endif 
+                cVar          := Lower(AllTrim(aParam[nPos, 1]))
+                xConteudo     := AllTrim(aParam[nPos, 2])
+                oJsGrv[cVar]  := xConteudo
+            next
+        endif
+    end sequence    
+    
+    AAdd(aItens, JsonObject():New())
+    nPosItem := Len(aItens)
+    aItens[nPosItem][cTag] := oJsGrv
+return aItens

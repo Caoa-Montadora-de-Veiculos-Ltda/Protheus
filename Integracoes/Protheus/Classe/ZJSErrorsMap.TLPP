@@ -1,0 +1,81 @@
+#include "tlpp-core.th"
+
+/*/{Protheus.doc} ZJSErrorsMap
+    Classe utilitária para mapeamento de De/Para de erros pesquisados por Tag.
+    @author DAC
+    @since   10/04/2026
+/*/
+class ZJSErrorsMap
+    private data aMapTable as array
+
+    public method New() as variant
+    public method GetErrorByTag(cTag as character, cCustomMsg as character) as variant
+    private method InitializeMap() as variant
+endclass
+
+/*
+    Construtor e inicializador do Dicionário
+*/
+method New() class ZJSErrorsMap
+    ::InitializeMap()
+return self
+
+/*
+    Carga da tabela De/Para (Base de Conhecimento de Erros)
+*/
+method InitializeMap() class ZJSErrorsMap
+    ::aMapTable := {}
+    
+    //       { Nr Ret,  Tag Json,       Item,  Obrig,  Descricao Padrão }
+    AAdd(::aMapTable, { 100, "ok",          .F.,   .F.,   "Processo realizado com sucesso" })
+    AAdd(::aMapTable, { 400, "empresa",     .F.,   .F.,   "Empresa nao informada" })
+    AAdd(::aMapTable, { 401, "filial",      .F.,   .F.,   "Filial nao informada" })
+    AAdd(::aMapTable, { 402, "ambiente",    .F.,   .F.,   "Nao foi possivel acessar ambiente" })
+    AAdd(::aMapTable, { 403, "responsavel", .F.,   .F.,   "Não Autorizado" })
+    AAdd(::aMapTable, { 404, "jsonerro",    .F.,   .F.,   "Json enviado com formato invalido" })
+    AAdd(::aMapTable, { 405, "referencia",  .F.,   .F.,   "Referencia invalida" })
+    AAdd(::aMapTable, { 406, "obrigatorio", .F.,   .F.,   "Referencia Obrigatorio" })
+    AAdd(::aMapTable, { 407, "errorexec",   .F.,   .F.,   "Problemas com gravacao de dados" })
+    AAdd(::aMapTable, { 408, "avisorolagem",.F.,   .F.,   "Fim de registro rolagem" })
+    AAdd(::aMapTable, { 999, "erropad",     .F.,   .T.,   "Problemas nao identificados" })
+return
+
+/*/{Protheus.doc} GetErrorByTag
+    Busca a estrutura de erro baseada na String da Tag (Ex: "errorexec")
+    e retorna o JsonObject simplificado.
+/*/
+method GetErrorByTag(cTag, cCustomMsg) class ZJSErrorsMap
+    local oJsonRet := JsonObject():New()
+    local nPos     := 0
+    local nTarget  := 0
+    
+    // Normaliza a busca eliminando espaços e aplicando caixa baixa
+    cTag := Lower(AllTrim(cTag))
+    
+    if cCustomMsg == nil
+        cCustomMsg := ""
+    endif
+    
+    // Procura na coluna 2 (Tag Json) da tabela De/Para
+    nPos := AScan(::aMapTable, {|x| Lower(AllTrim(x[2])) == cTag})
+    
+    // Se a Tag não existir na tabela, assume o erro padrão 999 de fallback
+    if nPos == 0
+        nTarget := AScan(::aMapTable, {|x| x[1] == 999})
+    else
+        nTarget := nPos
+    endif
+
+    // Monta o JSON enxuto contendo apenas code, tag e message
+    oJsonRet['resposta']         := JsonObject():New()
+    oJsonRet['resposta']['code'] := ::aMapTable[nTarget, 1]
+    //oJsonRet['resposta']['tag']  := ::aMapTable[nTarget, 2]
+    
+    // Valida se cCustomMsg está vazia. Caso sim, assume a descrição padrão de aMapTable
+    if !Empty(AllTrim(cCustomMsg))
+        oJsonRet['resposta']['message'] := cCustomMsg
+    else
+        oJsonRet['resposta']['message'] := ::aMapTable[nTarget, 5]
+    endif
+
+return oJsonRet

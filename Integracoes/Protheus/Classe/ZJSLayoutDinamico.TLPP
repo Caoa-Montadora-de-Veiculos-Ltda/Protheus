@@ -1,0 +1,246 @@
+#include "tlpp-core.th"
+
+/*/{Protheus.doc} ZJSLayoutDinamico
+Classe responsável pelo gerenciamento de estruturas de tabela e validação de chaves JSON.
+/*/
+Class ZJSLayoutDinamico
+    private data _cTabela      as character
+    private data _cCodTabPad   as character
+    private data _aStruRelac   as array
+    private data _aErrors      as array
+    private data _aRegTab      as array // <-- NOVO: Armazena o array de registros na classe
+
+    public method new(_cTabela as character, _cCodTabPad as character) as object
+    public method getStruRelac() as array
+    public method prcChave(_oJsChave as json, _nOpcao as numeric) as logical
+    
+    public method hasErrors() as logical
+    public method getErrors() as array
+    public method getRegTab() as array // <-- NOVO: Método para retornar o array ao AdvPL
+    public method addError(_cCategory as character, _cMessage as character) 
+
+    private method getWhere(_oJsChave as json) as character
+EndClass
+
+Method new(_cTabela as character, _cCodTabPad as character) as object class ZJSLayoutDinamico
+    ::_cTabela    := _cTabela
+    ::_cCodTabPad := _cCodTabPad
+    ::_aStruRelac := {}
+    ::_aErrors    := {}
+    ::_aRegTab    := {} // <-- Inicializa o array vazio
+return self
+
+/*/{Protheus.doc} getRegTab
+Retorna o array de registros afetados/localizados para o fonte principal.
+/*/
+Method getRegTab() as array class ZJSLayoutDinamico
+return ::_aRegTab
+
+/*/{Protheus.doc} addError
+Registra internamente um erro estruturado no formato de JsonObject.
+/*/
+Method addError(_cCategory as character, _cMessage as character) class ZJSLayoutDinamico
+    local _oErr := JsonObject():New() as object
+    _oErr["categoria"] := _cCategory
+    _oErr["mensagem"]  := _cMessage
+    Aadd(::_aErrors, _oErr)
+return
+
+/*/{Protheus.doc} hasErrors
+Informa se a classe acumulou algum erro durante o processamento.
+/*/
+Method hasErrors() as logical class ZJSLayoutDinamico
+return (Len(::_aErrors) > 0)
+
+/*/{Protheus.doc} getErrors
+Retorna o array contendo todos os erros capturados.
+/*/
+Method getErrors() as array class ZJSLayoutDinamico
+return ::_aErrors
+
+/*/{Protheus.doc} getStruRelac
+Busca a estrutura de relacionamento retornando um Array de Objetos (JsonObject).
+/*/
+Method getStruRelac() As array class ZJSLayoutDinamico
+    local _aRet       := {}                             As array
+    local _cAliasPesq := GetNextAlias()                 As character
+    local _oRow                                         As object
+    local _cCodTabPad   := ::_cCodTabPad                As character
+    local _cTabela      := ::_cTabela                   As character
+    Local _cObrigat     := ""                           As character
+    begin sequence
+        BeginSql Alias _cAliasPesq
+            SELECT   COALESCE(ZJS.R_E_C_N_O_, 0) AS NREGZJS
+            FROM     %Table:ZJS% ZJS
+            WHERE    ZJS.%notDel% 
+                AND  ZJS.ZJS_FILIAL = %xFilial:ZJS%
+                AND  ZJS.ZJS_CODIGO = %Exp:_cCodTabPad% 
+                AND  ZJS.ZJS_REFER  = %Exp:_cTabela% 
+        EndSql
+
+        (_cAliasPesq)->(DbGoTop())
+        while (_cAliasPesq)->(!Eof())
+            ZJS->(DbGoto((_cAliasPesq)->NREGZJS))
+            _cObrigat := AllTrim(Upper(GetSX3Cache(AllTrim(ZJS->ZJS_CPOSX3), "X3_OBRIGAT")))
+
+            _oRow := JsonObject():New()
+            _oRow["Codigo"]     := ZJS->ZJS_CODIGO
+            //_oRow["referencia"] := AllTrim(ZJS->ZJS_REFER)
+            _oRow["campo"]      := AllTrim(ZJS->ZJS_CPOSX3)
+            _oRow["tag"]        := FwNoAccent(AllTrim(ZJS->ZJS_CPOJSO))
+            _oRow["funcao"]     := AllTrim(ZJS->ZJS_FUNVLD)
+            _oRow["ordem"]      := GetSX3Cache(ZJS->ZJS_CPOSX3, "X3_ordem")
+            _oRow["obrigZJS"]   := ZJS->ZJS_OBRIG
+            // Adiciona a propriedade "Obrigatorio" (Será 1 se o campo for obrigatório no Protheus)
+            _oRow["ObrigSX3"] := If(_cObrigat == "X","1","2")
+
+            Aadd(_aRet, _oRow)
+            (_cAliasPesq)->(DbSkip())
+        enddo 
+    end sequence 
+
+    ::_aStruRelac := _aRet
+return _aRet
+
+/*/{Protheus.doc} prcChave
+Valida a operação recebida e popula a propriedade interna de registros afetados.
+/*/
+Method prcChave(_oJsChave as json, _nOpcao as numeric) as logical class ZJSLayoutDinamico
+    local _lRet       := .T.            as logical 
+    local _nTolera    := 20             as numeric
+    local _cAliasPesq := GetNextAlias() as character
+    local _cRealTable := RetSQLName(::_cTabela) as character
+    local _cWhere     := ""             as character
+
+    begin sequence 
+        // Agora limpamos a propriedade interna da classe, sem usar asize externo
+        asize(::_aRegTab, 0)
+        
+        _cWhere := ::getWhere(_oJsChave) 
+        if Empty(_cWhere)
+            break
+        endif 
+        _cWhere     := "%"+_cWhere+"%"
+        _cRealTable := "%"+_cRealTable+"%"
+
+        BeginSql Alias _cAliasPesq
+            SELECT  COALESCE(R_E_C_N_O_, 0) AS NREGTAB
+                    ,COALESCE(COUNT(*) OVER(), 0) AS NTOTREG
+            FROM    %Exp:_cRealTable%
+            WHERE   D_E_L_E_T_ = ' ' 
+                    %Exp:_cWhere%
+        EndSql
+
+        (_cAliasPesq)->(DbGotop())
+
+        if (_cAliasPesq)->(Eof()) .and. (_cAliasPesq)->NREGTAB == 0 .and. _nOpcao <> 3
+            ::addError("referencia", "Tipo operacao invalida, registro nao localizado")
+            break
+        elseif (_cAliasPesq)->(!Eof()) .and. _nOpcao == 3 
+            ::addError("referencia", "Tipo operacao inclusao invalida, registro ja existente")
+            break
+        elseif (_cAliasPesq)->(!Eof()) .and. _nOpcao <> 3 
+            (::_cTabela)->(DbGoto((_cAliasPesq)->NREGTAB))
+        endif
+
+        if (_cAliasPesq)->NTOTREG > _nTolera 
+            ::addError("referencia", "Retorno de varias linhas, problema com o limite (" + cValToChar((_cAliasPesq)->NTOTREG) + " registros encontrados).")
+            break
+        endif 
+
+        if _nOpcao == 3
+            AAdd(::_aRegTab, 0) // Alimenta a propriedade da classe
+            break
+        endif 
+
+        (_cAliasPesq)->(DbGotop())
+        while (_cAliasPesq)->(!Eof())
+            AAdd(::_aRegTab, (_cAliasPesq)->NREGTAB) // Alimenta a propriedade da classe
+            (_cAliasPesq)->(DbSkip())
+        enddo
+    end sequence 
+
+    if Len(::_aRegTab) == 0 
+        _lRet := .F. 
+    else
+        (::_cTabela)->(DbGoto(::_aRegTab[1]))
+    endif
+    if Select((_cAliasPesq)) <> 0
+        (_cAliasPesq)->(DbCloseArea())
+    endif 
+return _lRet
+
+/*/{Protheus.doc} getWhere
+Monta a cláusula WHERE localizando as propriedades pelos nomes definidos.
+/*/
+Method getWhere(_oJsChave as json) as character class ZJSLayoutDinamico
+    local _cWhere      := ""                                                                as character
+    local _cTab        := iif(SubStr(::_cTabela,1,1)=="S", SubStr(::_cTabela,2,2), ::_cTabela) as character
+    local _cTpCpo      := ""                                                                as character
+    local _cMens       := ""                                                                as character
+    local _cChave      := ""                                                                as character
+    local _campo      := ""                                                                as character
+    local _nPos        := 0                                                                 as numeric
+    local _nPosCpo     := 0                                                                 as numeric
+    local _nPosTipo    := 0                                                                 as numeric
+    local _aChavesJson := {}                                                                as array
+    local _aErroTxt    := {}                                                                as array 
+    local _lRet        := .F.                                                               as logical
+    local _xValor                                                                           as variant
+
+    begin sequence
+        DbSelectArea(::_cTabela)
+        _aChavesJson := _oJsChave["chave"]:GetNames()
+        
+        _cWhere := " AND " + _cTab + "_FILIAL = '" + FwxFilial(::_cTabela) + "' "
+
+        for _nPos := 1 to Len(_aChavesJson)
+            _cChave := AllTrim(_aChavesJson[_nPos])
+            _xValor := _oJsChave["chave"][_aChavesJson[_nPos]]
+            
+            if _xValor == Nil .or. Empty(_xValor)
+                loop
+            endif
+
+            _nPosCpo := Ascan(::_aStruRelac, {|x| AllTrim(x["tag"]) == _cChave })
+            if _nPosCpo == 0
+                Aadd(_aErroTxt, "Tag " + AllTrim(_aChavesJson[_nPos]) + " nao existe no layout")
+                loop 
+            endif   
+
+            _campo   := ::_aStruRelac[_nPosCpo]["campo"]
+            _nPosTipo := (::_cTabela)->(FieldPos(_campo)) 
+            
+            if _nPosTipo > 0
+                _cTpCpo := TamSx3(_campo)[3]
+            else
+                _cTpCpo := ""
+            endif       
+            
+            _cWhere += " AND "
+            if ValType(_cTpCpo) <> "N"
+                _xValor := "'" + _xValor + "'"
+            endif 
+            
+            _cWhere += _campo + " = " + _xValor + " "
+            _lRet := .T.
+        next _nPos
+    end sequence 
+
+    if !_lRet .and. Len(_aErroTxt) == 0
+        Aadd(_aErroTxt, "Nao informado Tag para processo")
+    endif 
+
+    if Len(_aErroTxt) > 0 
+        _cMens := ""
+        for _nPos := 1 to Len(_aErroTxt)
+            _cMens += _aErroTxt[_nPos] + iif(_nPos < Len(_aErroTxt), ", ", "")
+        next    
+        
+        ::addError("jsonerro", "Problemas com a chave: " + _cMens)
+        _cWhere := ""
+    endif 
+return _cWhere
+
+
+

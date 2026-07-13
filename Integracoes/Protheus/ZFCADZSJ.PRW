@@ -125,7 +125,7 @@ User Function ZJSIncRef() as Logical
 
     Begin Sequence
         aAdd(_aParam,{1,OemToAnsi("Codigo Referencia  : ") ,_cCodRef ,"@!" ,".T." , ,".T." ,100,.F.}) 
-        aAdd(_aParam,{1,OemToAnsi("Codigo Referencia  : ") ,_cTabRef ,"@!" ,".T." ,"SX21" ,".T." ,100,.F.}) 
+        aAdd(_aParam,{1,OemToAnsi("Tabela Referencia  : ") ,_cTabRef ,"@!" ,".T." ,"SX21" ,".T." ,100,.F.}) 
 
         _cTexto  := "Informe no parametro o código de referência e tabela referencia que deseja relacionar,"
         aAdd( _aSSays,OemToAnsi( _cTexto ) ) 
@@ -171,25 +171,25 @@ Return .T.
 Monta Markbrowse com campos do SX3 e ZJS
 /*/
 Static Function ZJSProcessMark(_cCodigo, _cTabela, _nOpcao, _oSay) as Logical
-    Local _lRet        as Logical   
-    Local _aFields     as Array
-    Local _aCampos     as Array
-    Local _aSeek       as Array
-    Local _cAliasPesq  as Character
-    Local _cMens       as Character
-    Local _cCombo      as Character
-    Local _cMarca      as Character
-    Local _oMark       as Object
-    Local _oTable      as Object
-    Local _nPos        as Numeric
-    Local _nOperation  as Numeric
-    Local _nAcao       as Numeric
-    Local _lNovo       as Logical
+Local _lRet        as Logical   
+Local _aFields     as Array
+Local _aCampos     as Array
+Local _aSeek       as Array
+Local _cAliasPesq  as Character
+Local _cMens       as Character
+Local _cCombo      as Character
+Local _cMarca      as Character
+Local _oMark       as Object
+Local _oTable      as Object
+Local _nPos        as Numeric
+Local _nOperation  as Numeric
+Local _nAcao       as Numeric
+Local _lNovo       as Logical
     //Local nStatus      as Numeric
 
-    Default _cCodigo   := ""
-    Default _cTabela   := ""
-    Default _nOpcao    := 0
+Default _cCodigo   := ""
+Default _cTabela   := ""
+Default _nOpcao    := 0
 
     _lRet        := .F.   
     _aFields     := {}                                   

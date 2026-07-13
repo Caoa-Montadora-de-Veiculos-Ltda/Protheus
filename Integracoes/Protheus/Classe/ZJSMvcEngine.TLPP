@@ -1,0 +1,496 @@
+#include "tlpp-core.th"
+
+/* =========================================================================
+   CLASSE EM TL++: ZJSMvcEngine (Versão Otimizada de Alta Performance)
+   ========================================================================= */
+class ZJSMvcEngine
+    // Propriedades privadas controladas por escopo de instância
+    private data oJson       as object
+    private data oLayoutDin  as object
+    private data oModel      as object
+    private data oJsonRet    as object 
+    private data cCodTabPad  as character
+    private data cTabela     as character
+    private data nOpcao      as numeric
+    private data nIdxReg     as numeric
+    private data aStruRelac  as array
+
+    public method New(oJson as object, cCodTabPad as character, cTabela as character, nOpcao as numeric, oLayoutDin as object) as object
+    public method ProcessBatch(aParamGet as array) as object
+    public method MntGetLayoutJS(aRegTab as array) as logical
+
+    // Métodos internos adaptadores
+    private method ReadJsonToModel(oJsItem as object) as logical
+    private method ExecuteCustomRules() as logical
+    private method MntGetAdapter(aParamGet as array) as Variant
+    private method ItGetAdapter(cTag as character, aItens as array, aParam as array, nPosCpo as numeric) as array
+    private method RetGetCpo(_xValor as variant, _cCampo as character) as variant
+    private method RetValidCpo(_xValor as variant, _cCampo as character) as variant
+
+endclass
+
+/*
+    CONSTRUTOR: Centraliza o estado e dependências da operação na instância
+*/
+method New(oJson, cCodTabPad, cTabela, nOpcao, oLayoutDin) class ZJSMvcEngine
+    ::oJson      := oJson
+    ::cCodTabPad := cCodTabPad
+    ::cTabela    := cTabela
+    ::nOpcao     := nOpcao
+    ::oLayoutDin := oLayoutDin
+    ::nIdxReg    := 0
+    ::aStruRelac := {}
+    ::oJsonRet   := JsonObject():New()
+return self
+
+/*
+    PROCESSAMENTO PRINCIPAL: Processa o lote e retorna o Json correspondente
+*/
+method ProcessBatch(aParamGet) class ZJSMvcEngine
+    Local oResponse := JsonObject():New()           As object
+    Local oStruct   := nil                          As object 
+    Local aErroMVC  := {}                           As array
+    Local aRegTab   := {}                           As array
+    Local cMens     := ""                           As character                                     
+    Local nLimite   := 0                            As numeric
+    Local nOffset   := 0                            As numeric
+    Local nTotalReg := 0                            As numeric
+    Local nInicio   := 1                            As numeric
+    Local nFim      := 0                            As numeric
+    Local nPosChave := 0                            As numeric
+    Local nPosTab   := 0                            As numeric       
+    Local nPos     := 0                             As numeric   
+    Local nItem    := 0                             As numeric
+    Local oJsCampos                                 As variant  // Alterado de object para variant
+    Local oJsItem                                   As variant  // Modificado para array (pois cada item de 'dados' é um array [ {chave}, {tabela} ])
+    // Variáveis de controle de operação tipadas localmente
+    Local lIsGet    := (::nOpcao == 2)              As logical
+    Local lIsPost   := (::nOpcao == 3)              As logical // Incluir
+    Local lIsPut    := (::nOpcao == 4)              As logical // Alterar
+    //local lIsDelete  := (::nOpcao == 5)             As logical // Excluir
+
+Begin Sequence
+    ::aStruRelac := ::oLayoutDin:GetStruRelac()
+    If Len(::aStruRelac) == 0
+        ::oLayoutDin:addError("referencia", "Não localizado relacionamento codigo " + ::cCodTabPad + " tabela " + ::cTabela)
+        Break
+    Endif 
+    ASort(::aStruRelac, , , {|x, y| x["ordem"] < y["ordem"]})
+
+    oJsCampos := ::oJson["dados"]            
+    If ValType(oJsCampos) != "A" .or. Len(oJsCampos) == 0
+        ::oLayoutDin:addError("jsonerro", "A tag 'dados' deve ser um array preenchido.")
+        Break
+    Endif
+    nTotalReg := Len(oJsCampos) 
+        
+    // CORREÇÃO DA PAGINAÇÃO (L127-128): Cast forçado para garantir tipo numérico puro (N)
+    If ::oJson:HasProperty("limite")  
+        nLimite := if(ValType(::oJson["limite"]) == "C", Val(::oJson["limite"]), if(ValType(::oJson["limite"]) == "N", ::oJson["limite"], 0))
+    Endif
+    If ::oJson:HasProperty("offset")  
+        nOffset := if(ValType(::oJson["offset"]) == "C", Val(::oJson["offset"]), if(ValType(::oJson["offset"]) == "N", ::oJson["offset"], 0))
+    endif
+        
+    If nLimite > 0
+        nInicio := nOffset + 1
+        nFim    := nInicio + nLimite - 1
+        if nFim > nTotalReg ; nFim := nTotalReg ; endif
+    Else
+        nInicio := 1
+        nFim    := nTotalReg 
+    Endif
+        
+    if nInicio > nTotalReg   
+        ::oLayoutDin:addError("avisorolagem", "Fim dos registros para este lote de rolagem.")
+        Break
+    endif
+
+    // SE FOR GET (OPÇÃO 2) devo pegar os paarametros paara montar o retorno json pois faço as pesquisas com um json semelhante para todos
+    If lIsGet
+        If Valtype(aParamGet) <> "A" .or. Len(aParamGet) == 0
+            ::oLayoutDin:addError("jsonerro", "Parâmetro(s) inválido(s).")
+            Break
+        Endif     
+        //If ::oJson:HasProperty("referencia")
+        //    AAdd(aParamGet, {"referencia", ::oJson["referencia"]})
+        //Endif
+        oJsItem     := ::MntGetAdapter(aParamGet)
+        oJsCampos   := oJsItem["dados"]
+    Endif     
+
+    // PROCESSAMENTO DE GRAVAÇÃO (POST, PUT, DELETE)
+    For nPos := nInicio to nFim    //::nIdxReg := nInicio to nFim
+        ::nIdxReg := nPos  
+        oJsItem := oJsCampos[nPos]
+		If Valtype(oJsItem) <> "A" .Or. Len(oJsItem) < 2
+            _cMens      := "Erro no processo do registro " + cValToChar(::nIdxReg) + ": estrutura faltando" 
+            ::oLayoutDin:addError("jsonerro", _cMens)
+			Break
+		Endif 
+
+        //verificar em que momento esta o processamento
+        nPosChave := if(oJsItem[nPos]:HasProperty("chave"), 1, 2)
+        nPosTab   := if(nPosChave == 1, 2, 1)
+        // Executa o processamento/validação da chave recebida no JSON
+        If nPosChave == 1 .and. !(::oLayoutDin:PrcChave(oJsItem[nPosChave], ::nOpcao)) .or. ::oLayoutDin:HasErrors()
+            Break 
+        Else
+            aRegTab := ::oLayoutDin:GetRegTab()
+        Endif
+        //Caso seja GET, não precisa validar a tabela, apenas retornar os dados
+        If lIsGet
+            ::MntGetLayoutJS(aRegTab)
+            Break
+        Endif
+
+        For nItem  := 1 to Len(aRegTab)
+            (::cTabela)->(DbGoto(nItem))
+            // Regra de Negócio: Posicionamento e validação de existência por Operação
+            // Instanciação do Modelo MVC
+            ::oModel  := MPFormModel():New("ZDYN_MODEL") 
+            oStruct   := FWFormStruct(1, ::cTabela)
+            ::oModel:AddFields(::cTabela + "MASTER", , oStruct)
+            ::oModel:SetOperation(If(::nOpcao == 2,6,::nOpcao))  
+          
+            If !::oModel:Activate()
+                ::oLayoutDin:addError("errorexec", "Problemas ao ativar o modelo no registro " + cValToChar(::nIdxReg))
+                Break
+            Endif 
+            
+            If lIsPost .or. lIsPut
+                If !::ReadJsonToModel(oJsItem[nPosTab]) ; Break ;    Endif
+                If !::ExecuteCustomRules()     ; Break ;    Endif
+            Endif   
+            
+            If !::oModel:VldData() .or. !::oModel:CommitData()
+                aErroMVC := ::oModel:GetErrorMessage()        
+                cMens    := "Erro no processo do registro " + cValToChar(::nIdxReg) + ": " + AllTrim(aErroMVC[6])
+                ::oLayoutDin:addError("errorexec", cMens)
+                Break
+            endif
+            ::oModel:DeActivate()
+        Next nItem    
+    Next nPos
+End sequence
+// TRATATIVA DE ERROS CENTRALIZADA
+if ::oLayoutDin:HasErrors()
+    oResponse := JsonObject():New()
+    oResponse["status"] := "Error"
+    oResponse["errors"] := ::oLayoutDin:GetErrors() 
+Else 
+    // Se possuir estrutura gerada pelo MntGetLayoutJS, ela assume a resposta preferencial
+    if ::oJsonRet:HasProperty("dados")
+        oResponse := ::oJsonRet
+    Else
+        oResponse["status"]  := "OK"
+        oResponse["message"] := "Processamento executado com sucesso."
+    Endif
+Endif
+Return oResponse
+
+/*
+    MÉTODO INTERNO: Lê e de-serializa o nó da tabela direto no modelo instanciado
+*/
+method ReadJsonToModel(oJsItem) class ZJSMvcEngine
+    Local lRet        := .T.                                        as logical
+    Local _oModelForm := ::oModel:GetModel(::cTabela + "MASTER")    as object  
+    Local aCampos     := {}                                         as array   
+    Local nPos        := 0                                          as numeric 
+    Local nPosCpo     := 0                                          as numeric 
+    Local cChave      := ""                                         as character 
+    Local cCampo      := ""                                         as character 
+    Local cMens       := ""                                         as character         
+    Local xValor      := nil                                        as variant   
+    Local aErroMVC    := {}                                         as array       
+
+Begin Sequence
+    If Valtype(oJsItem["tabela"]) <> "J"
+         cMens := "Erro no processo do registro " + cValToChar(::nIdxReg) + ": estrutura nao json [tabela]" 
+        ::oLayoutDin:addError("jsonerro", cMens)
+        lRet := .F.
+        Break
+    Endif 
+
+    aCampos := oJsItem["tabela"]:GetNames()
+    For nPos := 1 to Len(aCampos)
+        cChave := AllTrim(aCampos[nPos])
+        If cChave == "chave"
+            Loop
+        Endif
+        xValor := oJsItem["tabela"][aCampos[nPos]]
+        nPosCpo := Ascan(::aStruRelac, {|x| AllTrim(x["tag"]) == cChave })
+        If nPosCpo == 0
+            cMens := "Erro no registro " + cValToChar(::nIdxReg) + " - tag [" + cChave + "]: nao existe no layout "
+             ::oLayoutDin:addError("errorexec", cMens)
+            lRet := .F.
+            Break
+        Endif 
+        cCampo  := Upper(AllTrim(::aStruRelac[nPosCpo]["campo"]))
+        xValor  := ::RetValidCpo(xValor, cCampo)
+        // lRet    := _oModelForm:SetValue(cCampo, xValor)
+		// O LoadValue força a entrada do dado diretamente na memória do campo do MVC
+        lRet := _oModelForm:LoadValue(cCampo, xValor)		//_oModelForm:SetValue(_cCampo, _xValor)
+        If !lRet
+            aErroMVC := ::oModel:GetErrorMessage()
+            cMens    := "Erro no registro " + cValToChar(::nIdxReg) + " - Campo [" + cCampo + "]: " + AllTrim(aErroMVC[6])
+            ::oLayoutDin:addError("errorexec", cMens)
+            Break
+        Endif
+    next nPos
+End Sequence
+Return lRet
+
+/*
+    MÉTODO INTERNO: Invoca o barramento dinâmico ZJSExecDinamico
+    Executar funcionalidades
+*/
+method ExecuteCustomRules() class ZJSMvcEngine
+    Local oService    := nil                                        As object  
+    Local aCampos     := {}                                         As array   
+    Local aServErrors := {}                                         As array   
+    Local oModelForm  := ::oModel:GetModel(::cTabela + "MASTER")    As object
+    Local nPos        := 0                                          As numeric 
+    Local cCampo      := ""                                         As character 
+    Local xValor      := nil                                        As variant   
+
+Begin Sequence
+    oService := ZJSExecDinamico():New()
+    aCampos  := oService:execFun(::aStruRelac, ::cTabela, ::oModel)
+    
+    aServErrors := oService:RetornaErros()
+    If Len(aServErrors) > 0
+        For nPos := 1 to Len(aServErrors)
+            ::oLayoutDin:addError("errovalidacao", aServErrors[nPos])
+        Next nPos
+        Break
+    Endif
+    If Len(aCampos) == 0
+        Break
+    Endif 
+    
+    For nPos := 1 to Len(aCampos)
+        cCampo := aCampos[nPos, 1]
+        xValor := aCampos[nPos, 2]
+         If !oModelForm:LoadValue(cCampo, xValor)
+             ::oLayoutDin:addError("errorexec", "Falha ao carregar o campo  [" + cCampo + "] no Model.")
+            Break
+        Endif
+    next nPos
+End Sequence 
+Return .T.
+
+/*
+    Mapeamentos auxiliares de montagem do GET
+*/
+
+//transformar parametros em json compativel para validação
+method MntGetAdapter(aParamGet as array) class ZJSMvcEngine
+    Local aItens 		:= {}								As Array
+    Local aDados 		:= {}								As Array
+    Local nPosCpo											As Numeric
+    Local oJsRet 											As Object
+
+Begin Sequence
+    // Raiz do JSON    
+	nPosCpo    := Ascan(aParamGet,{| x | Lower(AllTrim(x[1])) ==  "referencia"     })
+	If nPosCpo == 0
+		Break
+	Endif
+	oJsRet := JsonObject():new()
+	oJsRet["referencia"]    := Upper(AllTrim(aParamGet[nPosCpo,2]))
+	oJsRet['dados']         := JsonObject():New()
+	aItens := ::ItGetAdapter("chave" , aItens, aParamGet, nPosCpo)
+	aItens := ::ItGetAdapter("tabela", aItens, {}, 0)
+	Aadd(aDados, aItens)
+	oJsRet['dados']			:=  aDados
+End Sequence
+Return oJsRet
+
+
+
+//montar itens dos parametros recebidos
+method ItGetAdapter(cTag, aItens, aParamGet, nPosCpo) class ZJSMvcEngine
+    Local nPos 											As Numeric
+    Local nPosItem 										As Numeric
+    Local cVar												As Character
+    Local oJsGrv											As Object
+    Local xConteudo
+
+    Default _aParam  	:= {}
+    Default nPosCpo  	:= 0
+Begin Sequence
+	Aadd(aItens,JsonObject():new())
+	oJsGrv 		:= JsonObject():new()
+	If Len(aParamGet) == 0
+		Break
+	Endif 		
+	For nPos := 1 To Len(aParamGet)
+		If nPosCpo == nPos
+			Loop
+		Endif 
+		cVar 			:= Lower(AllTrim(aParamGet[nPos,1]))
+		xConteudo 		:= AllTrim(aParamGet[nPos,2])
+		oJsGrv[cVar] 	:= xConteudo
+	Next
+End Sequence	
+nPosItem := Len(aItens)
+aItens[nPosItem][cTag]  	:= oJsGrv
+Return aItens		
+
+
+
+/*/{Protheus.doc} MntGetLayoutJSLayoutBatch
+Monta o JSON de retorno no formato de Matriz de Dados baseado puramente em um Array de RecNos.
+Os campos e nós gerados baseiam-se estritamente na ordenação por 'tag' contida em ::aStruRelac.
+@author  Gemini
+@since   11/07/2026
+@param   aRecNos, array, Lista de RecNos do Protheus (Ex: { 1520, 1521 })
+@return  object, Objeto JsonObject estruturado
+/*/
+method MntGetLayoutJS(aRegTab) class ZJSMvcEngine
+    local oResponse   := JsonObject():New()         as object
+    local oJsChave    := nil                        as object
+    local oJsTabela   := nil                        as object
+    local oNodeChave  := nil                        as object
+    local oNodeTabela := nil                        as object
+    local aDadosMatriz:= {}                         as array
+    local aItemReg    := {}                         as array
+    local nItem       := 0                          as numeric
+    local nPos        := 0                          as numeric
+    local nPosCpo     := 0                          as numeric
+    local nRecNo      := 0                          as numeric
+    local cCampo      := ""                         as character
+    local cTag        := ""                         as character
+    local xValor      := nil                        as variant
+    local lIsChave    := .F.                        as logical
+
+    begin sequence
+        // 1. Define a referência base (Ex: "SA2")
+        oResponse["referencia"] := ::cTabela
+
+        // 2. Garante a ordenação rigorosa de ::aStruRelac pelo campo "tag"
+        if Len(::aStruRelac) > 0
+            ASort(::aStruRelac, , , {|x, y| AllTrim(x["tag"]) < AllTrim(y["tag"])})
+        endif
+
+        // 3. Varre todos os RecNos recebidos no lote
+        for nItem := 1 to Len(aRegTab)
+            nRecNo := aRegTab[nItem]
+
+            if ValType(nRecNo) != "N" .or. nRecNo <= 0
+                loop
+            endif
+
+            // Posiciona o banco de dados no registro físico
+            (::cTabela)->(DbGoto(nRecNo))
+
+            // Cria instâncias limpas para o registro corrente
+            oJsChave    := JsonObject():New()
+            oJsTabela   := JsonObject():New()
+            oNodeChave  := JsonObject():New()
+            oNodeTabela := JsonObject():New()
+            aItemReg    := {}
+
+            // 4. Varre a estrutura sequencial organizada por tag
+            for nPos := 1 to Len(::aStruRelac)
+                cCampo := AllTrim(::aStruRelac[nPos]["campo"])
+                cTag   := FwNoAccent(AllTrim(::aStruRelac[nPos]["tag"]))
+                
+                // Critério dinâmico: Identifica se o item é marcado como parte da chave estrutural
+                //lIsChave := ( ::aStruRelac[nPos]:HasProperty("chave") .and. ::aStruRelac[nPos]["chave"] == .T. ) .or. ;
+                //            ( cTag $ "codigodofornecedor|lojadofornecedor|cnpjcpfdocliente" )
+
+                nPosCpo := (::cTabela)->(FieldPos(cCampo))
+                if nPosCpo > 0
+                    xValor := (::cTabela)->(FieldGet(nPosCpo))
+                    // Formatação via tratador nativo do Protheus
+                    xValor := ::RetGetCpo(xValor, cCampo)
+                    
+                    // Distribui a propriedade respeitando a hierarquia do seu JSON de dados
+                    if lIsChave
+                        oJsChave[cTag] := xValor
+                    Endif
+                    oJsTabela[cTag] := xValor
+                endif
+            next nPos
+
+            // 5. Envelopa nos nós padrões da matriz
+            oNodeChave["chave"]   := oJsChave
+            oNodeTabela["tabela"] := oJsTabela
+
+            // 6. Alimenta o par [chave, tabela] mantendo a ordem sequencial no sub-array
+            AAdd(aItemReg, oNodeChave)
+            AAdd(aItemReg, oNodeTabela)
+
+            // Adiciona a linha estruturada à matriz principal
+            AAdd(aDadosMatriz, aItemReg)
+        next nItem
+        
+        // Aloca a matriz completa na propriedade "dados"
+        oResponse["dados"] := aDadosMatriz
+        ::oJsonRet := oResponse
+    end sequence
+return .T.
+
+
+
+/*/{Protheus.doc} RetGetCpo
+    (long_description)
+    @author user
+    @since 10/07/2026
+    @version version
+    @param param_name, param_type, param_descr
+    @return return_var, return_type, return_description
+    /*/
+Method RetGetCpo( _xValor, _cCampo) class ZJSMvcEngine
+Local _cTpCpo 	  		                    As CharacTer
+Local _cTpCpoV				                As CharacTer			
+Local _xRet						            As Variant 
+
+    _cTpCpo 	:= TamSx3(_cCampo)[3]
+    _cTpCpoV	:= ValType(_xValor)
+    _xRet 	    := _xValor
+
+	If _cTpCpoV == "N" .And. _cTpCpo == "N"
+		_xRet	:= _xValor 
+	ElseIf _cTpCpoV == "D" .And. _cTpCpo == "D"
+		_xRet	:= DtoS(_xValor) 
+	ElseIf _cTpCpoV == "L" .And. _cTpCpo == "L" .And. _xValor
+		_xRet := "TRUE"
+	ElseIf _cTpCpoV == "L" .And. _cTpCpo == "L" .And. !_xValor
+		_xRet := "FALSE"
+	ElseIf _cTpCpoV == "C" .And. _cTpCpo == "C" 
+		_xRet := AllTrim(_xRet)
+	Endif 
+Return _xRet
+
+
+
+/*/{Protheus.doc} RetValidCpo
+    retornar camp
+    @author user
+    @since 10/07/2026
+    @version version
+    @param param_name, param_type, param_descr
+    @return return_var, return_type, return_description
+    /*/
+Method RetValidCpo( _xValor, _cCampo) class ZJSMvcEngine
+Local _cTpCpo 	:= TamSx3(_cCampo)[3]  		As CharacTer
+Local _cTpCpoV	:= ValType(_xValor)			As CharacTer			
+Local _xRet 	:= _xValor					As Variant 
+
+	If _cTpCpoV == "C" .And. _cTpCpo == "N"
+		_xRet	:= Val(_xValor) 
+	ElseIf _cTpCpoV == "C" .And. _cTpCpo == "D"
+		_xRet	:= StoD(_xValor) 
+	ElseIf _cTpCpoV == "C" .And. _cTpCpo == "L" .And. Upper(AllTrim(_xValor)) == "TRUE" 
+		_xRet := .T.
+	ElseIf _cTpCpoV == "C" .And. _cTpCpo == "L" .And. Upper(AllTrim(_xValor)) == "FALSE" 
+		_xRet := .F.
+	Else 
+		_xRet := AllTrim(_xRet)
+	Endif 
+Return _xRet
+
+
