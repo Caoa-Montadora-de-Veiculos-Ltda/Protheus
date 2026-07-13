@@ -17,33 +17,29 @@
 /*/
 User Function ZFATF039()
 
-Local cTitulo := "Montar Lote - Floor Plan"
 Local cGrpMot := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 Local nPos    := 0
+Local cCabecalho    := ""                                              As Character
 
 Static aBrow     := {}
 Static cAliasTmp := ""
 Static oBrowse   := FWMBrowse():New()
+Static nTotalLote	:= 0                                               As Numeric
+Static cTitulo := "Montar Lote - Floor Plan"
 
 Static _oMark		As Object
 Static _oDlgMark	As Object
-Static _oCheckCli	As Object
-Static _oCheckTra	As Object
-Static _oCheckAll	As Object
-Static _oCheckPDF	As Object
-Static _oCheckXML	As Object
 Static _oPanelUp	As Object
 Static _oTela		As Object
 Static _oPanelDown	As Object
-
 Static _dDataIni	:= CtoD(Space(08))
 Static _dDataFim 	:= Date()
-Static _nTamArqCSV	:= 100
+
 Static _cNotaDe	 	:= Space(TamSx3("F2_DOC")[1]) //Space(Len(SF2->F2_DOC)) //Space(TamSx3("F2_DOC")[1]) 
 Static _cNotaAte 	:= Space(TamSx3("F2_DOC")[1]) //Space(Len(SF2->F2_DOC)) //Space(TamSx3("F2_DOC")[1]) 
 Static _cCodCli  	:= Space(TamSx3("F2_CLIENTE")[1]) //Space(Len(SF2->F2_CLIENTE)) //Space(TamSx3("F2_CLIENTE")[1]) 
 Static cCodCli		:= Space(TamSx3("F2_CLIENTE")[1]) //Space(Len(SF2->F2_CLIENTE)) //Space(TamSx3("F2_CLIENTE")[1])
-Static _cCNPJCli 	:= Space(TamSx3("A1_CGC")[1]) //Space(Len(SA1->A1_CGC)) //Space(TamSx3("A1_CGC")[1]) 
+//Static _cCNPJCli 	:= Space(TamSx3("A1_CGC")[1]) //Space(Len(SA1->A1_CGC)) //Space(TamSx3("A1_CGC")[1]) 
 Static nSaldo		:= 0
 Static cSaldoDisp	:= ""
 Static cNomeCli		:= Space(TamSx3("ZB0_NOMCLI")[1]) //Space(Len(ZB0->ZB0_NOMCLI)) //Space(TamSx3("ZB0_NOMCLI")[1])
@@ -70,9 +66,19 @@ Begin Sequence
 		// Seleciona a Area de trabalho da tabela temporaria
 		DbSelectArea(cAliasTmp)
 
+		/*While (cAliasTmp)->(!EOF())
+
+			nTotalLote += (cAliasTmp)->F2_VALBRUT
+			(cAliasTmp)->(DbSkip())
+
+		EndDo*/
+
+		cCabecalho := "Total Lote: R$ "   + Transform(nTotalLote, "@E 999,999,999.99") + " 
+
 		// Configuracoes do browse principal
 		oBrowse:SetAlias(cAliasTmp)
-		oBrowse:SetDescription(cTitulo)
+		//oBrowse:SetDescription(cTitulo)
+		oBrowse:SetDescription(cTitulo + "  |  " + cCabecalho)
 
 		// Cria as colunas do browse conforme estrutura definida em aBrow
 		For nPos := 1 To Len(aBrow)
@@ -130,6 +136,8 @@ Local cQryTmp := ""
 Local cTable  := ""
 Local oTable  := Nil
 Local nPos    := 0
+
+Static cMark  := GetMark()
 
 // Implementação da função
 Begin Sequence
@@ -230,10 +238,7 @@ Begin Sequence
     //cQryTmp += "    AND VE1.VE1_CODMAR = VV1.VV1_CODMAR "               + CRLF
     //cQryTmp += "    AND VE1.D_E_L_E_T_ = ' ' "                          + CRLF
     cQryTmp += "WHERE SF2.F2_FILIAL = '" + FwXFilial("SF2") + "' "      + CRLF
-    cQryTmp += "    AND SF2.F2_XFLOORP NOT IN (' ', 'X', 'R', 'A')"     + CRLF // X= Integrado, R= Recusado, A= Aprovado
-
-    // CRIAR CAMPO DE MARKBROWSE
-    
+    cQryTmp += "    AND SF2.F2_XMARKFP = '" + cMark + "' "     			+ CRLF // campo do markbrowse
     //cQryTmp += "    AND SD2.D2_DOC = '" + %Exp:cDoc% + "' "             + CRLF
     //cQryTmp += "    AND SD2.D2_SERIE = '" + %Exp:cSerie% + "' "         + CRLF
     //cQryTmp += "    AND SD2.D2_CLIENTE = '" + %Exp:cCliente% + "' "     + CRLF
@@ -249,6 +254,8 @@ Begin Sequence
 
     Endif
 
+	oBrowse:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
+	
     /*
     (cAliasTmp)->(DbGoTop())
 
@@ -290,9 +297,8 @@ Local _aArea 		:= GetArea()
 Local _aColumns		:= {}
 Local _aCampos		:= {}
 //Local aCliente 		:= {}
-//Local cMark         := GetMark()
 
-Static cGrpEconomico	:= Space(TamSx3("ZB0_GRPMON")[1]) //Local cGrpEconomico	:= cCodCli
+Static cGrpEconomico := Space(TamSx3("ZB0_GRPMON")[1]) //Local cGrpEconomico	:= cCodCli
 //Static aSeleciodados	:= {}
 
 // Resetar variáveis de controle
@@ -389,8 +395,8 @@ _oMark:SetFilterDefault("@"+cFiltro)
 //Indica o container onde sera criado o browse
 _oMark:SetOwner(_oPanelDown)
 //Indicador do campo que sofrerá o checklist
-_oMark:SetFieldMark( 'F2_OK' ) // CRIAR CAMPO PARA MARK 
-//_oMark:SetMark( cMark , "SF2", "F2_XMARKFP") //cMark, cAlias, cField 
+_oMark:SetFieldMark( 'F2_XMARKFP' ) // CRIAR CAMPO PARA MARK 
+_oMark:SetMark( cMark , "SF2", "F2_XMARKFP") //cMark, cAlias, cField 
 //Cria botão sair caso não esteja previsto  
 _oMark:ForceQuitButton()                  
 _oMark:SetMenuDef( 'ZFATF038' )
@@ -403,8 +409,9 @@ _oMark:AddLegend( "F2_XFLOORP == 'X'"	, "DISABLE"		, OemToAnsi("NF Enviada ao SA
 _oMark:AddLegend( "F2_XFLOORP == 'S'"	, "BR_AZUL"		, OemToAnsi("NF Na fila de Envio ao SAFRA"	)	)  
 //_oMark:AddLegend( "F2_XFLOORP == 'A'"	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA"		)  	)  
 
-_oMark:AddButton( "Envia NFs Selecionadas" , { || FwMsgRun(,{ | _oSay | If(EnviaArquivos( @_oSay), _oDlgMark:End(),_oMark:Refresh(.F.)) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
-_oMark:AddButton( "Aplicar Filtro" 		 , { || FwMsgRun(,{ |  | AtuFiltro( ), _oMark:Refresh(.F.) } 						, "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
+_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(, { || TempLote( )  } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )
+//_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(,{ | _oSay | If(EnviaArquivos( @_oSay), _oDlgMark:End(),_oMark:Refresh(.F.)) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
+_oMark:AddButton( "Aplicar Filtro" 	  , { || FwMsgRun(,{ |  | AtuFiltro( ), _oMark:Refresh(.F.) } 						, "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
 
 _oMark:SetAfterMark( { || AtualizaTotal( @nTotalSel ) } )
 
@@ -530,7 +537,7 @@ Return _lRet
 /*/
 Static Function EnviaArquivos( _oSay) 
 
-Local _cMark    := _oMark:Mark()
+//Local _cMark    := _oMark:Mark()
 Local _cAlias 	:= GetNextAlias()
 Local _lRet 	:= .F.
 Local lReenvia	:= .F.
