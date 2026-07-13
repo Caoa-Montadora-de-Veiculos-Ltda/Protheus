@@ -104,6 +104,7 @@ Begin Sequence
 
 		// Botao para processar
 		oBrowse:AddButton( "Selecionar Notas Fiscais" , { || FwMsgRun( , { | _oSay | U_SelNotas( ) } , "Localizando Notas Fiscais" , "Aguarde..." ) } , , , , .F. , 2 )
+		oBrowse:AddButton( "Transmitir" 			  , { || FwMsgRun( , { | _oSay | EnviaArquivos( @_oSay ) } , "Transmitindo Notas Fiscais" , "Aguarde..." ) } , , , , .F. , 2 )
 		oBrowse:AddButton( "Fechar"                   , { || MsAguarde( { || CloseBrowse( ) } , 'Encerrando...' ) } , , 2 , , .F. )
 
 		oBrowse:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
@@ -413,7 +414,11 @@ _oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(, { || TempLote( )  } , "P
 //_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(,{ | _oSay | If(EnviaArquivos( @_oSay), _oDlgMark:End(),_oMark:Refresh(.F.)) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
 _oMark:AddButton( "Aplicar Filtro" 	  , { || FwMsgRun(,{ |  | AtuFiltro( ), _oMark:Refresh(.F.) } 						, "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
 
-_oMark:SetAfterMark( { || AtualizaTotal( @nTotalSel ) } )
+If !Empty(cGrpEconomico)
+
+	_oMark:SetAfterMark( { || AtualizaTotal( @nTotalSel ) } )
+
+EndIf
 
 _oMark:DisableReport()
 _oMark:SetInvert(.F.)
@@ -563,7 +568,7 @@ Begin Sequence
 		FROM %Table:SF2% SF2
 		WHERE SF2.%notDel%
 			AND SF2.F2_FILIAL 	= %xFilial:SF2%
-            AND SF2.F2_OK 		= %Exp:_cMark%
+            AND SF2.F2_XMARKFP	= %Exp:cMark%
 		GROUP BY(SF2.R_E_C_N_O_)	
     EndSQL
 
@@ -612,7 +617,7 @@ Begin Sequence
 
 		aNota	:= {}
 
-        If SF2->F2_OK == _cMark
+        If SF2->F2_XMARKFP == cMark
 
 			_oSay:SetText("Processando nota fiscal: "+SF2->F2_DOC)
 			ProcessMessage()
@@ -641,7 +646,7 @@ Begin Sequence
 
 		If RecLock( "SF2", .F. )
 
-			SF2->F2_OK 		:= ' ' 
+			//SF2->F2_OK 		:= ' ' 
 			SF2->F2_XFLOORP := 'X' // Marca a nota como enviada para o Floor Plan
 
 			SF2->(MsUnLock())
@@ -687,7 +692,7 @@ Return _lRet
 /*/
 Static Function AtualizaTotal( nTotalSel )
 
-Local _cMark	:= _oMark:Mark()
+//Local _cMark	:= _oMark:Mark()
 Local nSoma 	:= 0
 Local _cAlias	:= GetNextAlias()
 
@@ -700,7 +705,7 @@ Begin Sequence
 		FROM %Table:SF2% SF2
 		WHERE SF2.%notDel%
 			AND SF2.F2_FILIAL 	= %xFilial:SF2%
-            AND SF2.F2_OK 		= %Exp:_cMark%
+            AND SF2.F2_XMARKFP	= %Exp:cMark%
 			AND SF2.F2_XFLOORP 	<> 'X' // Não soma o valor das notas que já foram enviadas para o Floor Plan
 		GROUP BY(SF2.R_E_C_N_O_)	
     EndSQL
@@ -717,7 +722,7 @@ Begin Sequence
 
 		SF2->(DbGoto((_cAlias)->NREGSF2))
 
-	    If SF2->F2_OK == _cMark
+	    If SF2->F2_XMARKFP == cMark
 	        nSoma += SF2->F2_VALBRUT
 	    EndIf
 
