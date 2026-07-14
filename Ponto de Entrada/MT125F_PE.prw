@@ -14,26 +14,27 @@ O Fluig será solicitado a cancelar a aprovacao caso retorne negativo os dados na
 */
 
 USER Function MT125F()
-	Local nA         := 0
-    Local _nOpc      := If(INCLUI,3, IF(ALTERA,4, 5) )
-	Local lOk        := .T.
-	Local cXML       := ""
-	Local cWSRetorno := ""
-	Local cResposta  := ""
-	Local oXML       := nil
-	Local cErro      := ""
-	Local cAviso     := ""
-	Local oWsdl      := TWsdlManager():New()
-	Local cURLFluig  := GetMV("ES_XFLUIG5",,"https://caoa-fluig.totvscloud.com.br/webdesk/ECMWorkflowEngineService?wsdl")
-    Local aArea	   	 := GetArea()
-	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+	Local nA         		:= 0
+    Local _nOpc      		:= If(INCLUI,3, IF(ALTERA,4, 5) )
+	Local lOk        		:= .T.
+	Local cXML       		:= ""
+	Local cWSRetorno 		:= ""
+	Local cResposta  		:= ""
+	Local oXML       		:= nil
+	Local cErro      		:= ""
+	Local cAviso     		:= ""
+	Local oWsdl      		:= TWsdlManager():New()
+	Local cURLFluig  		:= GetMV("ES_XFLUIG5",,"https://caoa-fluig.totvscloud.com.br/webdesk/ECMWorkflowEngineService?wsdl")
+    Local aArea	   	 		:= GetArea()
+	Local _cGrpMot  		:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+	Local _lEnviaFluig      := GetMV("FS_L015591", , .F.) 
 
-	Private cFUsuario   := GetMV("ES_XFLUIG1",,"integrador")
-	Private cFSenha     := GetMV("ES_XFLUIG2",,"integrador")
-	Private cFEmpresa   := GetMV("ES_XFLUIG4",,"1")
-	Private cFIdUsuario := GetMV("ES_XFLUIG3",,"integrador")
-	Private cFNumFluig  := Alltrim(SC3->C3_XFLUIG5)  //Determina o processo se pedido ou solicitacao.
-	Private cFMensagem  := "Pedido cancelado pelo Usuario Protheus"
+	Private cFUsuario   	:= GetMV("ES_XFLUIG1",,"integrador")
+	Private cFSenha     	:= GetMV("ES_XFLUIG2",,"integrador")
+	Private cFEmpresa   	:= GetMV("ES_XFLUIG4",,"1")
+	Private cFIdUsuario 	:= GetMV("ES_XFLUIG3",,"integrador")
+	Private cFNumFluig  	:= Alltrim(SC3->C3_XFLUIG5)  //Determina o processo se pedido ou solicitacao.
+	Private cFMensagem  	:= "Pedido cancelado pelo Usuario Protheus"
     Public  cCPY     
 	Public  cINC  
 
@@ -47,7 +48,7 @@ USER Function MT125F()
 		cCPY   := .T.
 	EndIf
 
-	If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
+	If _lEnviaFluig .And.( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 		Begin Sequence
 
 			//Linha nova
