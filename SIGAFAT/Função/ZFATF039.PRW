@@ -304,7 +304,10 @@ Local _aButtons		:= {} // Botoes da tela de parametros
 Local _aParam		:= {} // Parametros da tela de parametros
 
 Static cGrpEconomico := Space(TamSx3("ZB0_GRPMON")[1]) //Local cGrpEconomico	:= cCodCli
+Static _aRet		:= {} // parametros retornados pelo FormBatch
 //Static aSeleciodados	:= {}
+
+Begin Sequence
 
 	// Monta array de parametros para tela de seleção de clientes
 	_aParam	 := {}
@@ -317,7 +320,7 @@ Static cGrpEconomico := Space(TamSx3("ZB0_GRPMON")[1]) //Local cGrpEconomico	:= 
 
 	aAdd(_aButtons, { 1 , .T. , { |o| FechaBatch(),_nRet:=1											}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
 	aAdd(_aButtons, { 2 , .T. , { |o| FechaBatch()													}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
-	aAdd(_aButtons, { 5 , .T. , { |o| ParamBox(_aParam,cTitulo,@_aRet,,,.T.,,,,"ZPECF043",.T.,.F.)	}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd(_aButtons, { 5 , .T. , { |o| ParamBox(_aParam,cTitulo,@_aRet,,,.T.,,,,"ZFATF039",.T.,.F.)	}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
 
 	// Exibe tela de parametros
 	FormBatch( cTitulo, _aSays, _aButtons )
@@ -337,125 +340,129 @@ Static cGrpEconomico := Space(TamSx3("ZB0_GRPMON")[1]) //Local cGrpEconomico	:= 
 
 	Endif
 
-// Resetar variáveis de controle
-lLimite		:= .F.
-nTotalSel	:= Space(TamSx3("F2_VALBRUT")[1])
-cCondPgto 	:= AllTrim(SuperGetMV("CMV_FAT029",,"005")) //criar variavel para condicao de pagamento especifica // CRIAR PARAMETRO CONDICAO DE PAGAMENTO F2_COND "005" cCondPgto
-cFiltro		:= ""
-cCodCli     := ""
-_dDataIni	:= CtoD(Space(08))
-_dDataFim 	:= Date()
-_cNotaDe 	:= Space(TamSx3("F2_DOC")[1])
-_cNotaAte 	:= Space(TamSx3("F2_DOC")[1])
+	// Resetar variáveis de controle
+	lLimite		:= .F.
+	nTotalSel	:= nTotalSel
+	cCondPgto 	:= AllTrim(SuperGetMV("CMV_FAT029",,"005")) //criar variavel para condicao de pagamento especifica // CRIAR PARAMETRO CONDICAO DE PAGAMENTO F2_COND "005" cCondPgto
+	cFiltro		:= ""
+	cCodCli     := ""
+	_dDataIni	:= CtoD(Space(08))
+	_dDataFim 	:= Date()
+	_cNotaDe 	:= Space(TamSx3("F2_DOC")[1])
+	_cNotaAte 	:= Space(TamSx3("F2_DOC")[1])
 
-aCliente	:= BuscaClientes(cGrpEconomico) // Busca os clientes relacionados ao grupo econômico informado
-nSaldo 		:= BuscaSaldo(cGrpEconomico) // Busca o saldo disponível para o grupo econômico informado
-cSaldoDisp	:= Transform(nSaldo, "@E 999,999,999.99")
+	cGrpEconomico := AllTrim(_aRet[1]) // Recebe o grupo economico selecionado na tela de parametros
 
-DbSelectArea("SF2")
+	aCliente	:= BuscaClientes(cGrpEconomico) // Busca os clientes relacionados ao grupo econômico informado
+	nSaldo 		:= BuscaSaldo(cGrpEconomico) // Busca o saldo disponível para o grupo econômico informado
+	cSaldoDisp	:= Transform(nSaldo, "@E 999,999,999.99")
 
-_aAdvSize		:= MsAdvSize( )
-_aInfoAdvSize	:= { _aAdvSize[1] , _aAdvSize[2] , _aAdvSize[3] , _aAdvSize[4] , 5 , 15 }
-aAdd( _aObjCoords , { 000 , 000 , .T. , .T. } )
-_aObjSize		:= MsObjSize( _aInfoAdvSize , _aObjCoords )
-	
-Define MsDialog _oDlgMark From _aAdvSize[7],0 to _aAdvSize[6],_aAdvSize[5] Title "Seleção de Notas Fiscais a Transmitir" Pixel  
+	DbSelectArea("SF2")
 
-// Cria o conteiner onde serao colocados os paineis
-_oTela     	:= FWFormContainer():New( _oDlgMark )
-_cIdCab	  	:= _oTela:CreateHorizontalBox( 25 )
-_cIdGrid   	:= _oTela:CreateHorizontalBox( 70 )
+	_aAdvSize		:= MsAdvSize( )
+	_aInfoAdvSize	:= { _aAdvSize[1] , _aAdvSize[2] , _aAdvSize[3] , _aAdvSize[4] , 5 , 15 }
+	aAdd( _aObjCoords , { 000 , 000 , .T. , .T. } )
+	_aObjSize		:= MsObjSize( _aInfoAdvSize , _aObjCoords )
+		
+	Define MsDialog _oDlgMark From _aAdvSize[7],0 to _aAdvSize[6],_aAdvSize[5] Title "Seleção de Notas Fiscais a Transmitir" Pixel  
 
-_oTela:Activate( _oDlgMark, .F. )
+	// Cria o conteiner onde serao colocados os paineis
+	_oTela     	:= FWFormContainer():New( _oDlgMark )
+	_cIdCab	  	:= _oTela:CreateHorizontalBox( 25 )
+	_cIdGrid   	:= _oTela:CreateHorizontalBox( 70 )
 
-//Cria os paineis onde serao colocados os browses
-_oPanelUp  	:= _oTela:GeTPanel( _cIdCab )
-_oPanelDown	:= _oTela:GeTPanel( _cIdGrid )
- 	
-_nLinha 	:= _aObjSize[1,2]
-_nCol   	:= 70
-_nLinha2 	:= _aObjSize[1,4]
-@ 0 , _nLinha	GROUP _oGroup TO _nCol,_nLinha2  LABEL OemToAnsi("Parametros Pesquisa") OF _oPanelUp PIXEL	
-	
-_nLinha := _aObjSize[1,1]*0.2
-_nCol   := _aObjSize[1,2] + 10  
+	_oTela:Activate( _oDlgMark, .F. )
 
-@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Emissão De") SIZE 038,007 		OF _oPanelUp PIXEL
-@ _nLinha+6	, _nCol+1 	MSGET _dDataIni SIZE 040,007	OF _oPanelUp 		PIXEL WHEN .T. VALID .T.
-@ _nLinha	, _nCol+80 	SAY   OemToAnsi("Emissão Até") SIZE 038,007 			OF _oPanelUp PIXEL
-@ _nLinha+6	, _nCol+80	MSGET _dDataFim SIZE 040,007	OF _oPanelUp  		PIXEL WHEN .T. VALID !Empty(_dDataFim) .And. _dDataFim >= _dDataIni
-@ _nLinha	, _nCol+160 SAY   OemToAnsi("Nota Fiscal De") SIZE 038,007 		OF _oPanelUp PIXEL
-@ _nLinha+6	, _nCol+160 MSGET _cNotaDe SIZE 010,007		OF _oPanelUp F3 'SF2' PIXEL WHEN .T. VALID .T.
-@ _nLinha	, _nCol+240 SAY   OemToAnsi("Nota Fiscal Até") SIZE 038,007 	OF _oPanelUp PIXEL
-@ _nLinha+6	, _nCol+240	MSGET _cNotaAte SIZE 010,007	OF _oPanelUp F3 'SF2' PIXEL WHEN .T. VALID .T.
+	//Cria os paineis onde serao colocados os browses
+	_oPanelUp  	:= _oTela:GeTPanel( _cIdCab )
+	_oPanelDown	:= _oTela:GeTPanel( _cIdGrid )
+		
+	_nLinha 	:= _aObjSize[1,2]
+	_nCol   	:= 70
+	_nLinha2 	:= _aObjSize[1,4]
+	@ 0 , _nLinha	GROUP _oGroup TO _nCol,_nLinha2  LABEL OemToAnsi("Parametros Pesquisa") OF _oPanelUp PIXEL	
+		
+	_nLinha := _aObjSize[1,1]*0.2
+	_nCol   := _aObjSize[1,2] + 10  
 
-_nLinha += 20
-@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Grupo Economico") SIZE 045,007 	OF _oPanelUp PIXEL
-@ _nLinha+6 , _nCol+1	MSGET cGrpEconomico SIZE 060,007	OF _oPanelUp /*F3 'ZB0'*/	PIXEL WHEN .F. VALID .T.
-@ _nLinha	, _nCol+80 	SAY   OemToAnsi("Nome Grupo") SIZE 045,007 	OF _oPanelUp PIXEL
-@ _nLinha+6 , _nCol+80	MSGET cNomeCli SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
-@ _nLinha	, _nCol+160 SAY   OemToAnsi("Saldo Disponível") SIZE 045,007 	OF _oPanelUp PIXEL
-@ _nLinha+6 , _nCol+160	MSGET cSaldoDisp SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
-@ _nLinha	, _nCol+240 SAY   OemToAnsi("Total Selecionado") SIZE 045,007 	OF _oPanelUp PIXEL
-@ _nLinha+6 , _nCol+240	MSGET nTotalSel SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+	@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Emissão De") SIZE 038,007 		OF _oPanelUp PIXEL
+	@ _nLinha+6	, _nCol+1 	MSGET _dDataIni SIZE 040,007	OF _oPanelUp 		PIXEL WHEN .T. VALID .T.
+	@ _nLinha	, _nCol+80 	SAY   OemToAnsi("Emissão Até") SIZE 038,007 			OF _oPanelUp PIXEL
+	@ _nLinha+6	, _nCol+80	MSGET _dDataFim SIZE 040,007	OF _oPanelUp  		PIXEL WHEN .T. VALID !Empty(_dDataFim) .And. _dDataFim >= _dDataIni
+	@ _nLinha	, _nCol+160 SAY   OemToAnsi("Nota Fiscal De") SIZE 038,007 		OF _oPanelUp PIXEL
+	@ _nLinha+6	, _nCol+160 MSGET _cNotaDe SIZE 010,007		OF _oPanelUp F3 'SF2' PIXEL WHEN .T. VALID .T.
+	@ _nLinha	, _nCol+240 SAY   OemToAnsi("Nota Fiscal Até") SIZE 038,007 	OF _oPanelUp PIXEL
+	@ _nLinha+6	, _nCol+240	MSGET _cNotaAte SIZE 010,007	OF _oPanelUp F3 'SF2' PIXEL WHEN .T. VALID .T.
 
-//Preparar visualização de colunas   
-_aColumns := {}
-_aCampos  := {}
+	_nLinha += 20
+	@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Grupo Economico") SIZE 045,007 	OF _oPanelUp PIXEL
+	@ _nLinha+6 , _nCol+1	MSGET cGrpEconomico SIZE 060,007	OF _oPanelUp /*F3 'ZB0'*/	PIXEL WHEN .F. VALID .T.
+	@ _nLinha	, _nCol+80 	SAY   OemToAnsi("Nome Grupo") SIZE 045,007 	OF _oPanelUp PIXEL
+	@ _nLinha+6 , _nCol+80	MSGET cNomeCli SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+	@ _nLinha	, _nCol+160 SAY   OemToAnsi("Saldo Disponível") SIZE 045,007 	OF _oPanelUp PIXEL
+	@ _nLinha+6 , _nCol+160	MSGET cSaldoDisp SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+	@ _nLinha	, _nCol+240 SAY   OemToAnsi("Total Selecionado") SIZE 045,007 	OF _oPanelUp PIXEL
+	@ _nLinha+6 , _nCol+240	MSGET nTotalSel SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
 
-Aadd(_aCampos,{"F2_DOC"     , PesqPict("SF2","F2_DOC")}  ) 
-Aadd(_aCampos,{"F2_SERIE"   , PesqPict("SF2","F2_SERIE")} )  
-Aadd(_aCampos,{"F2_CLIENTE" , PesqPict("SF2","F2_CLIENTE")} )  
-Aadd(_aCampos,{"F2_LOJA"    , PesqPict("SF2","F2_LOJA")} )  
-Aadd(_aCampos,{"F2_EMISSAO" , PesqPict("SF2","F2_EMISSAO")} )  
-Aadd(_aCampos,{"F2_EST"     , PesqPict("SF2","F2_EST")} )  
-aEval(_aCampos, { |e| Aadd(_aColumns, { Posicione('SX3', 2, AllTrim(e[1]), 'X3Titulo()'), e[1], SX3->X3_TIPO, SX3->X3_TAMANHO, SX3->X3_DECIMAL,e[2]} ) } )
+	//Preparar visualização de colunas   
+	_aColumns := {}
+	_aCampos  := {}
 
-_oMark := FWMarkBrowse():New()
-_oMark:SetAlias( "SF2" )
-_oMark:SetFields(_aColumns)
-_oMark:SetFontBrowse(_oFnt10) 
-_oMark:SetDescription("Selecionar Notas ")  
+	Aadd(_aCampos,{"F2_DOC"     , PesqPict("SF2","F2_DOC")}  ) 
+	Aadd(_aCampos,{"F2_SERIE"   , PesqPict("SF2","F2_SERIE")} )  
+	Aadd(_aCampos,{"F2_CLIENTE" , PesqPict("SF2","F2_CLIENTE")} )  
+	Aadd(_aCampos,{"F2_LOJA"    , PesqPict("SF2","F2_LOJA")} )  
+	Aadd(_aCampos,{"F2_EMISSAO" , PesqPict("SF2","F2_EMISSAO")} )  
+	Aadd(_aCampos,{"F2_EST"     , PesqPict("SF2","F2_EST")} )  
+	aEval(_aCampos, { |e| Aadd(_aColumns, { Posicione('SX3', 2, AllTrim(e[1]), 'X3Titulo()'), e[1], SX3->X3_TIPO, SX3->X3_TAMANHO, SX3->X3_DECIMAL,e[2]} ) } )
 
-// Filtra somente notas autorizadas na SEFAZ
-cFiltro  +=  " F2_FILIAL = '"+xFilial('SF2')+"' AND F2_FIMP = 'S' "
-//cCodCli := ArrTokStr(aCliente, ",") // Transformar array de clientes em string para filtro
-If !Empty(cCodCli)
-	cFiltro += " AND F2_CLIENTE IN (" + cCodCli + ") " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
-EndIf
-If !Empty(cCondPgto)
-	cFiltro += " AND F2_COND = '" + cCondPgto + "' " // FILTRO POR CONDIÇÃO DE PAGAMENTO
-EndIf
-_oMark:SetFilterDefault("@"+cFiltro)
+	_oMark := FWMarkBrowse():New()
+	_oMark:SetAlias( "SF2" )
+	_oMark:SetFields(_aColumns)
+	_oMark:SetFontBrowse(_oFnt10) 
+	_oMark:SetDescription("Selecionar Notas ")  
 
-//Indica o container onde sera criado o browse
-_oMark:SetOwner(_oPanelDown)
-//Indicador do campo que sofrerá o checklist
-_oMark:SetFieldMark( 'F2_XMARKFP' ) // CRIAR CAMPO PARA MARK 
-_oMark:SetMark( cMark , "SF2", "F2_XMARKFP") //cMark, cAlias, cField 
-//Cria botão sair caso não esteja previsto  
-_oMark:ForceQuitButton()                  
-_oMark:SetMenuDef( 'ZFATF039' )
-//Semaforo pra nao permitir que dois usuarios selecionem a mesma nota
-_oMark:SetSemaphore(.T.)
+	// Filtra somente notas autorizadas na SEFAZ
+	cFiltro  +=  " F2_FILIAL = '"+xFilial('SF2')+"' AND F2_FIMP = 'S' "
+	cCodCli := ArrTokStr(aCliente, ",") // Transformar array de clientes em string para filtro
+	If !Empty(cCodCli)
+		cFiltro += " AND F2_CLIENTE IN (" + cCodCli + ") " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
+	EndIf
+	If !Empty(cCondPgto)
+		cFiltro += " AND F2_COND = '" + cCondPgto + "' " // FILTRO POR CONDIÇÃO DE PAGAMENTO
+	EndIf
+	_oMark:SetFilterDefault("@"+cFiltro)
 
-// CRIAR LEGENDA PARA O CAMPO F2_XFLOORP COM STATUS DE "TRANSMITIDOS" OU "NÃO TRANSMITIDOS" PARA O FLOOR PLAN
-_oMark:AddLegend( "F2_XFLOORP == ' '"	, "BR_CINZA"	, OemToAnsi("NF Não Enviada ao SAFRA"		)	)  
-_oMark:AddLegend( "F2_XFLOORP == 'X'"	, "DISABLE"		, OemToAnsi("NF Enviada ao SAFRA"			)	)  
-_oMark:AddLegend( "F2_XFLOORP == 'S'"	, "BR_AZUL"		, OemToAnsi("NF Na fila de Envio ao SAFRA"	)	)  
-//_oMark:AddLegend( "F2_XFLOORP == 'A'"	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA"		)  	)  
+	//Indica o container onde sera criado o browse
+	_oMark:SetOwner(_oPanelDown)
+	//Indicador do campo que sofrerá o checklist
+	_oMark:SetFieldMark( 'F2_XMARKFP' ) // CRIAR CAMPO PARA MARK 
+	_oMark:SetMark( cMark , "SF2", "F2_XMARKFP") //cMark, cAlias, cField 
+	//Cria botão sair caso não esteja previsto  
+	_oMark:ForceQuitButton()                  
+	_oMark:SetMenuDef( 'ZFATF039' )
+	//Semaforo pra nao permitir que dois usuarios selecionem a mesma nota
+	_oMark:SetSemaphore(.T.)
 
-_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(, { || TempLote( )  } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )
-//_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(,{ | _oSay | If(EnviaArquivos( @_oSay), _oDlgMark:End(),_oMark:Refresh(.F.)) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
-_oMark:AddButton( "Aplicar Filtro" 	  , { || FwMsgRun(,{ |  | AtuFiltro( ), _oMark:Refresh(.F.) } 						, "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
+	// CRIAR LEGENDA PARA O CAMPO F2_XFLOORP COM STATUS DE "TRANSMITIDOS" OU "NÃO TRANSMITIDOS" PARA O FLOOR PLAN
+	_oMark:AddLegend( "F2_XFLOORP == ' '"	, "BR_CINZA"	, OemToAnsi("NF Não Enviada ao SAFRA"		)	)  
+	_oMark:AddLegend( "F2_XFLOORP == 'X'"	, "DISABLE"		, OemToAnsi("NF Enviada ao SAFRA"			)	)  
+	_oMark:AddLegend( "F2_XFLOORP == 'S'"	, "BR_AZUL"		, OemToAnsi("NF Na fila de Envio ao SAFRA"	)	)  
+	//_oMark:AddLegend( "F2_XFLOORP == 'A'"	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA"		)  	)  
 
-_oMark:SetAfterMark( { || AtualizaTotal( @nTotalSel ) } )
+	_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(, { || TempLote( )  } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )
+	//_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(,{ | _oSay | If(EnviaArquivos( @_oSay), _oDlgMark:End(),_oMark:Refresh(.F.)) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
+	_oMark:AddButton( "Aplicar Filtro" 	  , { || FwMsgRun(,{ |  | AtuFiltro( ), _oMark:Refresh(.F.) } 						, "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
 
-_oMark:DisableReport()
-_oMark:SetInvert(.F.)
-_oMark:Activate()
+	_oMark:SetAfterMark( { || AtualizaTotal( @nTotalSel ) } )
 
-ACTIVATE MSDIALOG _oDlgMark CENTERED
+	_oMark:DisableReport()
+	_oMark:SetInvert(.F.)
+	_oMark:Activate()
+
+	ACTIVATE MSDIALOG _oDlgMark CENTERED
+
+End Sequence
 
 RestArea(_aArea)
 
