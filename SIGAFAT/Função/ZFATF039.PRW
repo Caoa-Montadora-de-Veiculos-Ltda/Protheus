@@ -301,6 +301,7 @@ Local _aCampos		:= {}
 Local _nRet := 0
 Local _aSays		:= {} // Mensagens exibidas na tela de parametros
 Local _aButtons		:= {} // Botoes da tela de parametros
+Local _aParam		:= {} // Parametros da tela de parametros
 
 Static cGrpEconomico := Space(TamSx3("ZB0_GRPMON")[1]) //Local cGrpEconomico	:= cCodCli
 //Static aSeleciodados	:= {}
@@ -314,9 +315,9 @@ Static cGrpEconomico := Space(TamSx3("ZB0_GRPMON")[1]) //Local cGrpEconomico	:= 
 	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo selecionar as Notas Fiscais,"	)	) 
 	aAdd(_aSays,OemToAnsi("a serem enviadas ao SAFRA, conforme Grupo Economico escolhido. "	)	) 
 
-	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
-	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
-	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aParam,cTitulo,@_aRet,,,.T.,,,,"ZPECF043",.T.,.F.)	}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd(_aButtons, { 1 , .T. , { |o| FechaBatch(),_nRet:=1											}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd(_aButtons, { 2 , .T. , { |o| FechaBatch()													}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd(_aButtons, { 5 , .T. , { |o| ParamBox(_aParam,cTitulo,@_aRet,,,.T.,,,,"ZPECF043",.T.,.F.)	}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
 
 	// Exibe tela de parametros
 	FormBatch( cTitulo, _aSays, _aButtons )
