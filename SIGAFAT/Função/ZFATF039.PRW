@@ -51,7 +51,7 @@ Begin Sequence
 
 	If !(FwxFilial("ZB1") $ cGrpMot) // Verifica se o grupo de motivo é referente a Anápolis
 
-		FWAlertWarning("Filial não autorizada para essa rotina","ZFATF038")
+		FWAlertWarning("Filial não autorizada para essa rotina","ZFATF039")
 		Break
 		
 	EndIf
@@ -103,8 +103,8 @@ Begin Sequence
 		oBrowse:ForceQuitButton()    
 
 		// Botao para processar
-		oBrowse:AddButton( "Selecionar Notas Fiscais" , { || FwMsgRun( , { | _oSay | U_SelNotas( ) } , "Localizando Notas Fiscais" , "Aguarde..." ) } , , , , .F. , 2 )
-		oBrowse:AddButton( "Transmitir" 			  , { || FwMsgRun( , { | _oSay | EnviaArquivos( @_oSay ) } , "Transmitindo Notas Fiscais" , "Aguarde..." ) } , , , , .F. , 2 )
+		oBrowse:AddButton( "Selecionar Notas Fiscais" , { || FwMsgRun( , { | /*_oSay*/ | U_SelNotas( ) } , "Localizando Notas Fiscais" , "Aguarde..." ) } , , , , .F. , 2 )
+		oBrowse:AddButton( "Transmitir" 			  , { || FwMsgRun( , { | /*_oSay*/ | EnviaArquivos( /*@_oSay*/ ) } , "Transmitindo Notas Fiscais" , "Aguarde..." ) } , , , , .F. , 2 )
 		oBrowse:AddButton( "Fechar"                   , { || MsAguarde( { || CloseBrowse( ) } , 'Encerrando...' ) } , , 2 , , .F. )
 
 		oBrowse:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
@@ -298,9 +298,43 @@ Local _aArea 		:= GetArea()
 Local _aColumns		:= {}
 Local _aCampos		:= {}
 //Local aCliente 		:= {}
+Local _nRet := 0
+Local _aSays		:= {} // Mensagens exibidas na tela de parametros
+Local _aButtons		:= {} // Botoes da tela de parametros
 
 Static cGrpEconomico := Space(TamSx3("ZB0_GRPMON")[1]) //Local cGrpEconomico	:= cCodCli
 //Static aSeleciodados	:= {}
+
+	// Monta array de parametros para tela de seleção de clientes
+	_aParam	 := {}
+	//				{ Tipo , Descricao					  , Inicializador , Picture , Mascara , consulta F3 , Validacao , Tamanho , Obrigatorio }
+	aAdd( _aParam,	{ 1	   , OemToAnsi("Grupo Economico") , cGrpEconomico , "@!"	, ".T."	  , "ZB0"	    , ".T."	    , 100	  , .T.	        }	) // [1]
+
+	// Monta Tela principal
+	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo selecionar as Notas Fiscais,"	)	) 
+	aAdd(_aSays,OemToAnsi("a serem enviadas ao SAFRA, conforme Grupo Economico escolhido. "	)	) 
+
+	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aParam,cTitulo,@_aRet,,,.T.,,,,"ZPECF043",.T.,.F.)	}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+
+	// Exibe tela de parametros
+	FormBatch( cTitulo, _aSays, _aButtons )
+
+	If _nRet <> 1
+
+		_lRet := .F.
+		Break
+
+	Endif
+
+	If Len(_aRet) == 0 // Caso nao tenha sido selecionado nenhum parametro (Necessario ao menos abrir a lista dos parametros e confirmar)
+
+		Help( , ,OemToAnsi("Atencao"),,OemToAnsi("Necessario selecionar um Grupo Economico"),4,1) 
+		_lRet := .F.  
+		Break 
+
+	Endif
 
 // Resetar variáveis de controle
 lLimite		:= .F.
@@ -313,8 +347,8 @@ _dDataFim 	:= Date()
 _cNotaDe 	:= Space(TamSx3("F2_DOC")[1])
 _cNotaAte 	:= Space(TamSx3("F2_DOC")[1])
 
-//aCliente	:= BuscaClientes(cGrpEconomico) // Busca os clientes relacionados ao grupo econômico informado
-//nSaldo 		:= BuscaSaldo(cGrpEconomico) // Busca o saldo disponível para o grupo econômico informado
+aCliente	:= BuscaClientes(cGrpEconomico) // Busca os clientes relacionados ao grupo econômico informado
+nSaldo 		:= BuscaSaldo(cGrpEconomico) // Busca o saldo disponível para o grupo econômico informado
 cSaldoDisp	:= Transform(nSaldo, "@E 999,999,999.99")
 
 DbSelectArea("SF2")
@@ -356,7 +390,7 @@ _nCol   := _aObjSize[1,2] + 10
 
 _nLinha += 20
 @ _nLinha	, _nCol+1 	SAY   OemToAnsi("Grupo Economico") SIZE 045,007 	OF _oPanelUp PIXEL
-@ _nLinha+6 , _nCol+1	MSGET cGrpEconomico SIZE 060,007	OF _oPanelUp F3 'ZB0'	PIXEL WHEN .T. VALID .T.
+@ _nLinha+6 , _nCol+1	MSGET cGrpEconomico SIZE 060,007	OF _oPanelUp /*F3 'ZB0'*/	PIXEL WHEN .F. VALID .T.
 @ _nLinha	, _nCol+80 	SAY   OemToAnsi("Nome Grupo") SIZE 045,007 	OF _oPanelUp PIXEL
 @ _nLinha+6 , _nCol+80	MSGET cNomeCli SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
 @ _nLinha	, _nCol+160 SAY   OemToAnsi("Saldo Disponível") SIZE 045,007 	OF _oPanelUp PIXEL
@@ -400,7 +434,7 @@ _oMark:SetFieldMark( 'F2_XMARKFP' ) // CRIAR CAMPO PARA MARK
 _oMark:SetMark( cMark , "SF2", "F2_XMARKFP") //cMark, cAlias, cField 
 //Cria botão sair caso não esteja previsto  
 _oMark:ForceQuitButton()                  
-_oMark:SetMenuDef( 'ZFATF038' )
+_oMark:SetMenuDef( 'ZFATF039' )
 //Semaforo pra nao permitir que dois usuarios selecionem a mesma nota
 _oMark:SetSemaphore(.T.)
 
@@ -445,8 +479,8 @@ Local aCliente := {}
 
 aCliente	:= BuscaClientes(cGrpEconomico) // Busca os clientes relacionados ao grupo econômico informado
 
-nSaldo 		:= BuscaSaldo(cGrpEconomico) // Busca o saldo disponível para o grupo econômico informado
-cSaldoDisp	:= Transform(nSaldo, "@E 999,999,999.99")
+//nSaldo 		:= BuscaSaldo(cGrpEconomico) // Busca o saldo disponível para o grupo econômico informado
+//cSaldoDisp	:= Transform(nSaldo, "@E 999,999,999.99")
 
 cCodCli := ArrTokStr(aCliente, ",") // Transformar array de clientes em string para filtro
 
@@ -536,7 +570,7 @@ Return _lRet
 	(examples)
 	@see (links_or_references)
 /*/
-Static Function EnviaArquivos( _oSay) 
+Static Function EnviaArquivos( /*_oSay*/ ) 
 
 //Local _cMark    := _oMark:Mark()
 Local _cAlias 	:= GetNextAlias()
@@ -615,8 +649,8 @@ Begin Sequence
 
         If SF2->F2_XMARKFP == cMark
 
-			_oSay:SetText("Processando nota fiscal: "+SF2->F2_DOC)
-			ProcessMessage()
+			//_oSay:SetText("Processando nota fiscal: "+SF2->F2_DOC)
+			//ProcessMessage()
 
 			// ADICIONA AS INFORMAÇÕES DAS NOTAS SELECIONADAS EM UM ARRAY PARA ENVIAR PARA A FUNCAO DE ENVIO DOS ARQUIVOS PARA O FLOOR PLAN | ZFATF035
 			aAdd( aNota , { "DOCUMENTO"	, SF2->F2_DOC   	} ) // [n][1][1]
