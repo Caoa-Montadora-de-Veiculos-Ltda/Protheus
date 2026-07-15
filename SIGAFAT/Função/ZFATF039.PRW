@@ -20,12 +20,13 @@ User Function ZFATF039()
 Local cGrpMot := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 Local nPos    := 0
 Local cCabecalho    := ""                                              As Character
+Local cLote	   := ""                                             As Character
 
 Static aBrow     := {}
 Static cAliasTmp := ""
 Static oBrowse   := FWMBrowse():New()
 Static nTotalLote	:= 0                                               As Numeric
-Static cTitulo := "Montar Lote - Floor Plan"
+Static cTitulo := "Montar Lote: "
 
 Static _oMark		As Object
 Static _oDlgMark	As Object
@@ -39,6 +40,7 @@ Static _cNotaDe	 	:= Space(TamSx3("F2_DOC")[1]) //Space(Len(SF2->F2_DOC)) //Spac
 Static _cNotaAte 	:= Space(TamSx3("F2_DOC")[1]) //Space(Len(SF2->F2_DOC)) //Space(TamSx3("F2_DOC")[1]) 
 Static _cCodCli  	:= Space(TamSx3("F2_CLIENTE")[1]) //Space(Len(SF2->F2_CLIENTE)) //Space(TamSx3("F2_CLIENTE")[1]) 
 Static cCodCli		:= Space(TamSx3("F2_CLIENTE")[1]) //Space(Len(SF2->F2_CLIENTE)) //Space(TamSx3("F2_CLIENTE")[1])
+Static cCondPgto	:= Space(TamSx3("F2_COND")[1]) //Space(Len(SF2->F2_COND)) //Space(TamSx3("F2_COND")[1])
 //Static _cCNPJCli 	:= Space(TamSx3("A1_CGC")[1]) //Space(Len(SA1->A1_CGC)) //Space(TamSx3("A1_CGC")[1]) 
 Static nSaldo		:= 0
 Static cSaldoDisp	:= ""
@@ -78,7 +80,8 @@ Begin Sequence
 		// Configuracoes do browse principal
 		oBrowse:SetAlias(cAliasTmp)
 		//oBrowse:SetDescription(cTitulo)
-		oBrowse:SetDescription(cTitulo + "  |  " + cCabecalho)
+		cLote := BuscaLote()
+		oBrowse:SetDescription(cTitulo + cLote + "  |  " + cCabecalho)
 
 		// Cria as colunas do browse conforme estrutura definida em aBrow
 		For nPos := 1 To Len(aBrow)
@@ -104,7 +107,7 @@ Begin Sequence
 
 		// Botao para processar
 		oBrowse:AddButton( "Selecionar Notas Fiscais" , { || FwMsgRun( , { | /*_oSay*/ | U_SelNotas( ) } , "Localizando Notas Fiscais" , "Aguarde..." ) } , , , , .F. , 2 )
-		oBrowse:AddButton( "Transmitir" 			  , { || FwMsgRun( , { | /*_oSay*/ | EnviaArquivos( /*@_oSay*/ ) } , "Transmitindo Notas Fiscais" , "Aguarde..." ) } , , , , .F. , 2 )
+		oBrowse:AddButton( "Enviar Lote Banco" 			  , { || FwMsgRun( , { | /*_oSay*/ | EnviaArquivos( /*@_oSay*/ ) } , "Transmitindo Notas Fiscais" , "Aguarde..." ) } , , , , .F. , 2 )
 		oBrowse:AddButton( "Fechar"                   , { || MsAguarde( { || CloseBrowse( ) } , 'Encerrando...' ) } , , 2 , , .F. )
 
 		oBrowse:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
@@ -157,6 +160,7 @@ Begin Sequence
     Aadd( aCampos, { ""	    , "ZB1_FILIAL"  , TamSX3("ZB1_FILIAL")[3] , "Filial"        , TamSX3("ZB1_FILIAL")[1] , TamSX3("ZB1_FILIAL")[2]	, "@!" 				   	 , .T.      })	// [01] Cod Produto
 	Aadd( aCampos, { ""	    , "ZB1_DOC"     , TamSX3("ZB1_DOC")[3]    , "Doc"	        , TamSX3("ZB1_DOC")[1]	  , TamSX3("ZB1_DOC")[2]	, 						 , .T.      })	// [02] Quantidade Saida
 	Aadd( aCampos, { ""	    , "ZB1_SERIE"   , TamSX3("ZB1_SERIE")[3]  , "Serie"         , TamSX3("ZB1_SERIE")[1]  , TamSX3("ZB1_SERIE")[2]	, 						 , .T.      })	// [03] Media Diaria
+	//adicionar nome do cliente
 	Aadd( aCampos, { ""	    , "ZB1_CLIENT"  , TamSX3("ZB1_CLIENT")[3] , "Cliente"       , TamSX3("ZB1_CLIENT")[1] , TamSX3("ZB1_CLIENT")[2]	, 						 , .T.      })	// [04] Demanda Maritimo
 	Aadd( aCampos, { ""	    , "ZB1_LOJA"    , TamSX3("ZB1_LOJA")[3]   , "Loja"          , TamSX3("ZB1_LOJA")[1]	  , TamSX3("ZB1_LOJA")[2]	, 						 , .T.      })	// [05] Demanda Aereo
 	Aadd( aCampos, { ""	    , "ZB1_CHVNFE"  , TamSX3("ZB1_CHVNFE")[3] , "Chave da Nota" , TamSX3("ZB1_CHVNFE")[1] , TamSX3("ZB1_CHVNFE")[2]	, 						 , .T.      })	// [06] Compra em Transporte
@@ -298,9 +302,9 @@ Local _aArea 		:= GetArea()
 Local _aColumns		:= {}
 Local _aCampos		:= {}
 //Local aCliente 		:= {}
-Local _nRet := 0
+/*Local _nRet := 0
 Local _aSays		:= {} // Mensagens exibidas na tela de parametros
-Local _aButtons		:= {} // Botoes da tela de parametros
+Local _aButtons		:= {} // Botoes da tela de parametros*/
 Local _aParam		:= {} // Parametros da tela de parametros
 
 Static cGrpEconomico := Space(TamSx3("ZB0_GRPMON")[1]) //Local cGrpEconomico	:= cCodCli
@@ -311,38 +315,24 @@ Begin Sequence
 
 	// Monta array de parametros para tela de seleção de clientes
 	_aParam	 := {}
+
 	//				{ Tipo , Descricao					  , Inicializador , Picture , Mascara , consulta F3 , Validacao , Tamanho , Obrigatorio }
 	aAdd( _aParam,	{ 1	   , OemToAnsi("Grupo Economico") , cGrpEconomico , "@!"	, ".T."	  , "ZB0"	    , ".T."	    , 100	  , .T.	        }	) // [1]
 
-	// Monta Tela principal
-	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo selecionar as Notas Fiscais,"	)	) 
-	aAdd(_aSays,OemToAnsi("a serem enviadas ao SAFRA, conforme Grupo Economico escolhido. "	)	) 
-
-	aAdd(_aButtons, { 1 , .T. , { |o| FechaBatch(),_nRet:=1											}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
-	aAdd(_aButtons, { 2 , .T. , { |o| FechaBatch()													}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
-	aAdd(_aButtons, { 5 , .T. , { |o| ParamBox(_aParam,cTitulo,@_aRet,,,.T.,,,,"ZFATF039",.T.,.F.)	}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
-
-	// Exibe tela de parametros
-	FormBatch( cTitulo, _aSays, _aButtons )
-
-	If _nRet <> 1
-
-		_lRet := .F.
-		Break
-
-	Endif
+	ParamBox(_aParam,cTitulo,@_aRet,,,.T.,,,,"ZFATF039",.T.,.F.)
 
 	If Len(_aRet) == 0 // Caso nao tenha sido selecionado nenhum parametro (Necessario ao menos abrir a lista dos parametros e confirmar)
 
-		Help( , ,OemToAnsi("Atencao"),,OemToAnsi("Necessario selecionar um Grupo Economico"),4,1) 
 		_lRet := .F.  
 		Break 
 
 	Endif
 
+	cGrpEconomico := AllTrim(_aRet[1]) // Recebe o grupo economico selecionado na tela de parametros
+
 	// Resetar variáveis de controle
 	lLimite		:= .F.
-	nTotalSel	:= nTotalSel
+	nTotalSel	:= AtualizaTotal( @nTotalSel )
 	cCondPgto 	:= AllTrim(SuperGetMV("CMV_FAT029",,"005")) //criar variavel para condicao de pagamento especifica // CRIAR PARAMETRO CONDICAO DE PAGAMENTO F2_COND "005" cCondPgto
 	cFiltro		:= ""
 	cCodCli     := ""
@@ -350,8 +340,6 @@ Begin Sequence
 	_dDataFim 	:= Date()
 	_cNotaDe 	:= Space(TamSx3("F2_DOC")[1])
 	_cNotaAte 	:= Space(TamSx3("F2_DOC")[1])
-
-	cGrpEconomico := AllTrim(_aRet[1]) // Recebe o grupo economico selecionado na tela de parametros
 
 	aCliente	:= BuscaClientes(cGrpEconomico) // Busca os clientes relacionados ao grupo econômico informado
 	nSaldo 		:= BuscaSaldo(cGrpEconomico) // Busca o saldo disponível para o grupo econômico informado
@@ -733,6 +721,11 @@ Static Function AtualizaTotal( nTotalSel )
 //Local _cMark	:= _oMark:Mark()
 Local nSoma 	:= 0
 Local _cAlias	:= GetNextAlias()
+Local cWhere	:= ""
+
+cWhere += "AND SF2.F2_CLIENTE IN ( " + cCodCli + " ) "
+cWhere += "AND SF2.F2_COND = '" + cCondPgto + "' "
+cWhere := "%"+cWhere+"%"
 
 Begin Sequence
  
@@ -745,6 +738,7 @@ Begin Sequence
 			AND SF2.F2_FILIAL 	= %xFilial:SF2%
             AND SF2.F2_XMARKFP	= %Exp:cMark%
 			AND SF2.F2_XFLOORP 	<> 'X' // Não soma o valor das notas que já foram enviadas para o Floor Plan
+			%Exp:cWhere%
 		GROUP BY(SF2.R_E_C_N_O_)	
     EndSQL
 
@@ -977,3 +971,59 @@ If Select(cAliasZB0) <> 0 // Fecha o alias utilizado para buscar os clientes
 Endif 
 
 Return 
+
+/*/{Protheus.doc} BuscaLote
+    Gera o número do lote, que é um sequencial diário
+    @type  Static Function
+    @author Victor Gisoldi Matos
+    @since 06/04/2026
+    @version version
+    @param param_name, param_type, param_descr
+    @return return_var, return_type, return_description
+    @example
+    (examples)
+    @see (links_or_references)
+/*/
+Static Function BuscaLote()
+
+Local cAliasZB1	    := GetNextAlias()
+Local dDataAtual    := Date()
+Local cBuscaLote    := ""
+//Local aLinha        := {}
+
+BeginSql Alias cAliasZB1 
+	SELECT 
+	    MAX(ZB1.ZB1_LOTE)    AS  LOTEZB1
+	FROM %Table:ZB1% ZB1
+	WHERE ZB1.%notDel%
+		AND ZB1.ZB1_FILIAL 	= %xFilial:ZB1%
+        AND ZB1.ZB1_DTLOTE 	= %Exp:dDataAtual%
+EndSQL
+
+If (cAliasZB1)->(Eof()) // Caso não encontre registros para o dia atual
+
+	cBuscaLote := "00000"
+
+Else
+
+	cBuscaLote := (cAliasZB1)->LOTEZB1
+
+Endif
+
+cBuscaLote := PadL( cValToChar( val( cBuscaLote ) + 1 ) , 5 , "0" ) // Incrementa o número do lote em 1 para gerar o próximo lote
+
+//While (cAliasZB1)->(!EOF())
+
+    //aLinha      := {}
+
+    //aAdd( aLinha , { "LOTE"     , (cAliasZB1)->LOTEZB1 } )
+    //aAdd( aLinha , { "DATA"     , (cAliasZB1)->DTLOTE  } )
+    //aAdd( aLinha , { "ARQUIVO"  , AllTrim( (cAliasZB1)->ARQUIVO ) } )
+
+    //aAdd( aBuscaLote , aLinha )
+
+    //(cAliasZB1)->(dbSkip())
+
+//EndDo
+
+Return cBuscaLote
