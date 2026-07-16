@@ -332,7 +332,7 @@ Begin Sequence
 
 	// Resetar variáveis de controle
 	lLimite		:= .F.
-	nTotalSel	:= AtualizaTotal( @nTotalSel )
+	nTotalSel	:= "0"
 	cCondPgto 	:= AllTrim(SuperGetMV("CMV_FAT029",,"005")) //criar variavel para condicao de pagamento especifica // CRIAR PARAMETRO CONDICAO DE PAGAMENTO F2_COND "005" cCondPgto
 	cFiltro		:= ""
 	cCodCli     := ""
