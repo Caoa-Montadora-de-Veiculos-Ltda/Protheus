@@ -4,16 +4,17 @@
    CLASSE EM TL++: ZJSAPIDinamico (Centralizada em oLayoutDin)
    ========================================================================= */
 class ZJSAPIDinamico
-    private data oWS         as object
-    private data cMethod     as character
-    private data nOpc        as numeric
-    private data cEmpFil     as character
-    private data cResp       as character
-    private data cTabela     as character
+    private data oWS            as object
+    private data cMethod        as character
+    private data nOpc           as numeric
+    private data cEmpFil        as character
+    private data cResp          as character
+    private data cTabela        as character
 
-    private data oJson       as object
-    private data oJsonRet    as object
-    private data oErrorMap   as object 
+    private data oJson          as object
+    private data oJsonRet       as object
+    private data oErrorMap      as object 
+    private data oLayoutDin     as object
     
     public method New(oWSREST) as variant
     public method ExecuteMethod(cMethod, nOpc) as Logical
@@ -34,6 +35,7 @@ method New(oWSREST) class ZJSAPIDinamico
     ::oJson     := JsonObject():New()
     ::oJsonRet  := JsonObject():New()
     ::oErrorMap := ZJSErrorsMap():New() 
+    ::oLayoutDin := nil // Inicializa vazio
 return self
 
 /*
@@ -49,21 +51,21 @@ method ExecuteMethod(cMethod, nOpc) class ZJSAPIDinamico
     ::nOpc    := nOpc
     ::oWS:SetContentType('application/json')
     
-    oLayoutDin := ZJSLayoutDinamico():New("", "")   //carrega a classe de layout dinamico para inicialment verificar erros
+    ::oLayoutDin := ZJSLayoutDinamico():New("", "")   //carrega a classe de layout dinamico para inicialment verificar erros
     begin sequence
         if !::ProcessHeaders()      ; break ; endif
         if !::ProcessBody()         ; break ; endif
         if !::ExecAdapter()         ; break ; endif
         if !::OpenEnvironment()     ; break ; endif
 
-        oLayoutDin := ZJSLayoutDinamico():New(::cTabela, cCodTabPad)
-        aStruRelac := oLayoutDin:GetStruRelac()
+        ::oLayoutDin := ZJSLayoutDinamico():New(::cTabela, cCodTabPad)
+        aStruRelac := ::oLayoutDin:GetStruRelac()
         if Len(aStruRelac) == 0
-            oLayoutDin:addError("referencia", "Não localizado relacionamento codigo " + cCodTabPad + " tabela " + ::cTabela)
+            ::oLayoutDin:addError("referencia", "Não localizado relacionamento codigo " + cCodTabPad + " tabela " + ::cTabela)
             break
         endif 
         // Instancia a Engine
-        oMvcEngine := ZJSMvcEngine():New(::oJson, cCodTabPad, ::cTabela, ::nOpc, oLayoutDin)
+        oMvcEngine := ZJSMvcEngine():New(::oJson, cCodTabPad, ::cTabela, ::nOpc, ::oLayoutDin)
         // Executa e já obtém o JSON exato esperado (Dados se GET, OK ou Erros se post/put/delete)
         oJsonResult := oMvcEngine:ProcessBatch(::oWS:aQueryString)
         // Exemplo de como devolver isso para a API (ajuste conforme seu método de envio de resposta)
@@ -73,8 +75,8 @@ method ExecuteMethod(cMethod, nOpc) class ZJSAPIDinamico
         //Endif
     end sequence
 
-    if oLayoutDin:hasErrors()
-        aErrors := oLayoutDin:getErrors()
+    if ::oLayoutDin:hasErrors()
+        aErrors := ::oLayoutDin:getErrors()
         if Len(aErrors) > 0 .and. ValType(aErrors[1]) == "A"
             ::oJsonRet := ::FormatResponse(aErrors[1][1], aErrors[1][2])
         elseIf ValType(aErrors[1]) == "J"
@@ -90,7 +92,7 @@ method ExecuteMethod(cMethod, nOpc) class ZJSAPIDinamico
 
     ::oWS:SetResponse(::oJsonRet:ToJson())
     FreeObj(::oJson)
-    oLayoutDin := nil
+    ::oLayoutDin := nil
 return lRet
 
 method FormatResponse(cTag, cCustomMsg) class ZJSAPIDinamico
@@ -103,11 +105,11 @@ method ProcessHeaders() class ZJSAPIDinamico
     ::cResp   := ::oWS:GetHeader("Responsavel", .F.)
     ::cEmpFil := ::oWS:GetHeader("tenantid", .F.)
     if Empty(::cEmpFil)
-        oLayoutDin:addError("empresa", "TenantID não enviado no header.")
+        ::oLayoutDin:addError("empresa", "TenantID não enviado no header.")
         return .F.
     endif
     if Empty(::cResp)
-        oLayoutDin:addError("responsavel", "Responsavel não enviado no header.")
+        ::oLayoutDin:addError("responsavel", "Responsavel não enviado no header.")
         return .F.
     endif
 return .T.
@@ -120,7 +122,7 @@ method ProcessBody() class ZJSAPIDinamico
     
     if ::cMethod == "GET"
         if Valtype(::oWS:aQueryString) <> "A" .or. Len(::oWS:aQueryString) == 0
-            oLayoutDin:addError("jsonerro", "QueryString vazia para o metodo GET.")
+            ::oLayoutDin:addError("jsonerro", "QueryString vazia para o metodo GET.")
             return .F.
         endif
         ::oJson := ::MntGetAdapter(::oWS:aQueryString)
@@ -128,7 +130,7 @@ method ProcessBody() class ZJSAPIDinamico
     
     cContent := ::oWS:GetContent(,.T.)
     if Empty(cContent)
-        oLayoutDin:addError("jsonerro", "Corpo da requisicao (body) vazio.")
+        ::oLayoutDin:addError("jsonerro", "Corpo da requisicao (body) vazio.")
         return .F.
     endif
         ::oJson:fromJson(DecodeUTF8(cContent))
@@ -147,32 +149,33 @@ method OpenEnvironment() class ZJSAPIDinamico
     begin sequence
         nPos := At(",", ::cEmpFil)
         if nPos <= 0 
-            oLayoutDin:addError("empresa", "Formato invalido esperado 'empresa,filial'.")
+            ::oLayoutDin:addError("empresa", "Formato invalido esperado 'empresa,filial'.")
             break
         endif
         cEmpresa := Substr(::cEmpFil, 1, nPos - 1)
         cFilAtu  := Substr(::cEmpFil, nPos + 1)
         if Empty(cEmpresa)
-            oLayoutDin:addError("empresa", "")
+            ::oLayoutDin:addError("empresa", "")
             break
         endif
         if Empty(cFilAtu)
-            oLayoutDin:addError("filial", "")
+            ::oLayoutDin:addError("filial", "")
             break
         endif
+        //If SM0->M0_CODIGO == FWGrpCompany() .and. SM0->M0_CODFIL >= cFilDe .and. SM0->M0_CODFIL <= cFilAte
         if Select("SM0") > 0
             SM0->(DbSetOrder(1))
             if !SM0->(DbSeek(cEmpresa + cFilAtu))
-                oLayoutDin:addError("ambiente", "Empresa/Filial nao cadastrados no SM0.")
+                ::oLayoutDin:addError("ambiente", "Empresa/Filial nao cadastrados no SM0.")
                 break
             endif
         endif
         lRet        := .T.
-        if cEmpAnt <> cEmpresa .or. cFilAnt <> cFilAtu .or. cModulo <> "FIN" 
+        if cEmpAnt <> cEmpresa .or. cFilAnt <> cFilAtu  
             RpcClearEnv() 
             RPCSetType(3) 
-            if !RpcSetEnv(cEmpresa, cFilAtu, , , "FIN")
-                oLayoutDin:addError("ambiente", "Falha critica ao executar RpcSetEnv.")
+            if !RpcSetEnv(cEmpresa, cFilAtu, , , )
+                ::oLayoutDin:addError("ambiente", "Falha critica ao executar RpcSetEnv.")
                 break
             endif
         endif
@@ -189,23 +192,23 @@ method ExecAdapter() class ZJSAPIDinamico
     begin sequence
         if ::cMethod <> "GET"
             if ValType(::oJson) <> "J"
-                oLayoutDin:addError("jsonerro", "Formato de objeto JSON invalido.")
+                ::oLayoutDin:addError("jsonerro", "Formato de objeto JSON invalido.")
                 break
             endif
             if !(::oJson:HasProperty("referencia"))
-                oLayoutDin:addError("referencia", "")
+                ::oLayoutDin:addError("referencia", "")
                 break
             endif 
         endif
         
         cTabela := AllTrim(Upper(::oJson["referencia"]))
         if Empty(cTabela) 
-            oLayoutDin:addError("referencia","Nao localizada referencia "+cTabela+" nao foi possivel montar estruturas")
+            ::oLayoutDin:addError("referencia","Nao localizada referencia "+cTabela+" nao foi possivel montar estruturas")
             break   
         endif
         ::cTabela := cTabela
         if ::nOpc == 5
-            oLayoutDin:addError("responsavel", "Nao habilitado para exclusao activa.")
+            ::oLayoutDin:addError("responsavel", "Nao habilitado para exclusao activa.")
             break
         endif
         _lRet := .T.

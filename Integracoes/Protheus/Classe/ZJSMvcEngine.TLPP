@@ -22,8 +22,8 @@ class ZJSMvcEngine
     // Métodos internos adaptadores
     private method ReadJsonToModel(oJsItem as object) as logical
     private method ExecuteCustomRules() as logical
-    private method MntGetAdapter(aParamGet as array) as Variant
-    private method ItGetAdapter(cTag as character, aItens as array, aParam as array, nPosCpo as numeric) as array
+    private method MntGeRetJson(aParamGet as array) as Variant
+    private method ItGetRetJson(cTag as character, aItens as array, aParam as array, nPosCpo as numeric) as array
     private method RetGetCpo(_xValor as variant, _cCampo as character) as variant
     private method RetValidCpo(_xValor as variant, _cCampo as character) as variant
 
@@ -33,6 +33,12 @@ endclass
     CONSTRUTOR: Centraliza o estado e dependências da operação na instância
 */
 method New(oJson, cCodTabPad, cTabela, nOpcao, oLayoutDin) class ZJSMvcEngine
+Default oJson       := JsonObject():New()
+Default cCodTabPad  := ""
+Default cTabela     := ""
+Default nOpcao      := 0 
+Default oLayoutDin  := ZJSLayoutDinamico():New("", "")
+
     ::oJson      := oJson
     ::cCodTabPad := cCodTabPad
     ::cTabela    := cTabela
@@ -115,7 +121,10 @@ Begin Sequence
         //If ::oJson:HasProperty("referencia")
         //    AAdd(aParamGet, {"referencia", ::oJson["referencia"]})
         //Endif
-        oJsItem     := ::MntGetAdapter(aParamGet)
+        oJsItem     := ::MntGeRetJson(aParamGet)
+        if ::oLayoutDin:HasErrors()
+            Break
+        Endif
         oJsCampos   := oJsItem["dados"]
     Endif     
 
@@ -131,7 +140,7 @@ Begin Sequence
 
         //verificar em que momento esta o processamento
         nPosChave := if(oJsItem[nPos]:HasProperty("chave"), 1, 2)
-        nPosTab   := if(nPosChave == 1, 2, 1)
+        nPosTab   := if(nPosChave == 1, 2, 1) 
         // Executa o processamento/validação da chave recebida no JSON
         If nPosChave == 1 .and. !(::oLayoutDin:PrcChave(oJsItem[nPosChave], ::nOpcao)) .or. ::oLayoutDin:HasErrors()
             Break 
@@ -173,6 +182,12 @@ Begin Sequence
         Next nItem    
     Next nPos
 End sequence
+//Garantir que omodel seja desativado
+If ValType(::oModel) == "O"
+    If ::oModel:LACTIVATE
+        ::oModel:DeActivate()
+    Endif
+Endif     
 // TRATATIVA DE ERROS CENTRALIZADA
 if ::oLayoutDin:HasErrors()
     oResponse := JsonObject():New()
@@ -285,23 +300,35 @@ Return .T.
 */
 
 //transformar parametros em json compativel para validação
-method MntGetAdapter(aParamGet as array) class ZJSMvcEngine
+method MntGeRetJson(aParamGet as array) class ZJSMvcEngine
     Local aItens 		:= {}								As Array
     Local aDados 		:= {}								As Array
     Local nPosCpo											As Numeric
+    Local _nPos                                             As Numeric
     Local oJsRet 											As Object
 
 Begin Sequence
     // Raiz do JSON    
 	nPosCpo    := Ascan(aParamGet,{| x | Lower(AllTrim(x[1])) ==  "referencia"     })
 	If nPosCpo == 0
+        ::oLayoutDin:addError("jsonerro", "A tag 'referencia' nao informada.")
 		Break
 	Endif
+    For _nPos := 1 To Len(aParamGet)
+        If Lower(AllTrim(aParamGet[_nPos, 1])) <>  "referencia" 
+            nPosCpo := Ascan(::aStruRelac, {|x| AllTrim(x["tag"]) == Lower(AllTrim(aParamGet[_nPos, 1])) })   
+            If nPosCpo == 0
+                ::oLayoutDin:addError("jsonerro", "A tag "+aParamGet[_nPos, 1]+" nao existe.")
+		        Break
+            Endif         
+        Endif 
+    Next 
+
 	oJsRet := JsonObject():new()
 	oJsRet["referencia"]    := Upper(AllTrim(aParamGet[nPosCpo,2]))
 	oJsRet['dados']         := JsonObject():New()
-	aItens := ::ItGetAdapter("chave" , aItens, aParamGet, nPosCpo)
-	aItens := ::ItGetAdapter("tabela", aItens, {}, 0)
+	aItens := ::ItGetRetJson("chave" , aItens, aParamGet, nPosCpo)
+	aItens := ::ItGetRetJson("tabela", aItens, {}, 0)
 	Aadd(aDados, aItens)
 	oJsRet['dados']			:=  aDados
 End Sequence
@@ -310,14 +337,14 @@ Return oJsRet
 
 
 //montar itens dos parametros recebidos
-method ItGetAdapter(cTag, aItens, aParamGet, nPosCpo) class ZJSMvcEngine
+method ItGetRetJson(cTag, aItens, aParamGet, nPosCpo) class ZJSMvcEngine
     Local nPos 											As Numeric
     Local nPosItem 										As Numeric
     Local cVar												As Character
     Local oJsGrv											As Object
     Local xConteudo
 
-    Default _aParam  	:= {}
+    Default aParamGet  	:= {}
     Default nPosCpo  	:= 0
 Begin Sequence
 	Aadd(aItens,JsonObject():new())

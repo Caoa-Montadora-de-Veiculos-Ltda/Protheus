@@ -16,7 +16,7 @@ Data _aRetDados		    As Array
     public method RegraSA2(oModel as object)     
 endclass
 
-Method New(_lReT As Logical, _aError As Array, _aRetDados As Array) class ZJSExecDinamico
+Method New(_lRet As Logical, _aError As Array, _aRetDados As Array) class ZJSExecDinamico
 Default _lReT 	    := .T.
 Default _aError		:= {}
 Default _aRetDados	:= {}
@@ -24,6 +24,43 @@ Default _aRetDados	:= {}
 	::_aError	    := _aError 
     ::_aRetDados    := _aRetDados      
 Return Self
+
+/*/{Protheus.doc} execFun
+Método interno da ZJSExecDinamico responsável por varrer a estrutura e rodar as fórmulas.
+/*/
+Method execFun(_aStruRelac as array, _cTabela as character, _oModel as object) as array class ZJSExecDinamico
+    local _lRet       := .T.            as logical
+    local _cExecFunc  := ""             as character
+    local _nPos       := 0              as numeric
+    local _aCampos    := {}             as array
+
+    begin sequence 
+        ::CarregaDinamico()
+        // Varre o array recebido buscando as funções mapeadas
+        for _nPos := 1 to Len(_aStruRelac)
+            _cExecFunc := AllTrim(_aStruRelac[_nPos]["funcao"])
+            if Empty(_cExecFunc)    
+                loop
+            endif   
+            // Invoca o método de validação existente na própria classe (Self)
+            _lRet := ::executarValidacao(_cExecFunc, _cTabela, _oModel)
+            if !_lRet
+                break   
+            endif   
+        next _nPos
+
+        if !_lRet
+            break
+        endif
+
+        // Coleta os dados gerados pelas funções executadas com sucesso
+        _aCampos := ::RetornaDados()  
+    end sequence 
+
+    // Nota: Como os erros pertencem ao escopo desta classe, o fonte principal 
+    // coletará a lista chamando o seu método nativo '::RetornaErros()' caso note falhas.
+return _aCampos
+
 
 // Note que adicionamos o parâmetro cMsgErro (que deverá ser passado com @ na chamada)
 method ExecutarValidacao(_cMetodoRegra As character, _cTabela As CharacTer, _oModel As object) class ZJSExecDinamico
@@ -37,8 +74,7 @@ Local _nPos                                             As Numeric
 //Local _lError      := .F.                               As logical         
 
 Begin Sequence 
-    ::CarregaDinamico()
-    
+    //::CarregaDinamico()
     if Empty(_cMetodoRegra)
         _cMsgErro := "Funcionalidade referente a Regra nao informda no cadastro."
         Aadd(::_aError, _cMsgErro )
@@ -65,8 +101,15 @@ Begin Sequence
     //_bErrorOld := ErrorBlock( { |_oErr| _lError := .T., _oError := _oErr, Break(_oErr) } )
     // Executa o método
     _lRet := Eval( _bBloco, Self, _cTabela, _oModel )
+
     // Restaura o bloco de erro original
     //ErrorBlock( _bErrorOld )
+    if ValType(_lRet) == "U"
+        _cMsgErro := "Funcionalidade "+AllTrim(_cMetodoRegra)+" não localizada no bloco de execucao."
+        Aadd(::_aError, _cMsgErro )
+        Break
+        _lRet := .F.
+    Endif 
     if !_lRet
         //_cMsgErro := "Erro ao executar o método '" + _cMetodoRegra + "': " + AllTrim(_oError:Description)
        // Aadd(::_aError, _cMsgErro )
@@ -74,68 +117,6 @@ Begin Sequence
     Endif
 End Sequence 
 Return _lRet
-
-
-// ====================================================================
-//  IMPLEMENTAÇÃO DAS REGRAS
-// ====================================================================
-Method RegraSA2(_cTabela As CharacTer, _oModel As Object) class ZJSExecDinamico
-Local _oModelForm   := _oModel:GetModel(_cTabela + "MASTER")    As Object
-Local _lValid       := .T.                                      As logical 
-Local _cAliasPesq   := GetNextAlias()                           As Character
-Local _cCGC         := ""                                       As CharacTer
-Local _cWhere       := ""                                       As CharacTer
-Local _cCodigo      := ""                                       As CharacTer
-Local _cLoja                                                    As CharacTer
-Local _nOper                                                    As Numeric
-Local _cCampo                                                   As CharacTer
-Local _aCpoGrv                                                  As Array
-
-Begin Sequence
-    _nOper          := _oModelForm:GetOperation() 
-    _cCGC           := AllTrim(_oModelForm:GetValue('A2_CGC'))
-    _cTipo          := _oModelForm:GetValue('A2_TIPO')
-    _cLoja          := "01"
-    _cCodigo        := ""
-    _cCampo         := ""
-    _aCpoGrv        := {}
-
-    If _nOper == 3 .And. !Empty(_cCGC)  .And. _cTipo == "J"
-        _cCGC := SubsTr(_cCGC,1,8)  //localizar pelo cgc
-        _cWhere := "AND SUBSTR(SA2.A2_CGC,1,8) = '"+_cCGC+"' "
-        _cWhere := "%"+_cWhere+"%"
-        //Necessrio realizar pois a seleçõ poe prtir de registros ja existentes mudando somente loja
-        BeginSql Alias _cAliasPesq
-            SELECT  COALESCE(MAX(SA2.A2_COD)    , '0')  AS NCODSA2
-                    ,COALESCE(MAX(SA2.A2_LOJA)  , '0')  AS NLOJASA2
-            FROM   %Table:SA2% SA2
-            WHERE  SA2.%notDel% 
-                AND SA2.A2_FILIAL  = %xFilial:SA2%
-                %Exp:_cWhere%
-        EndSql
-        If (_cAliasPesq)->NCODSA2 > 0
-            _cCodigo    := PadR((_cAliasPesq)->NCODSA2, TamSX3('A2_COD'))
-            _cLoja      := StrZero( Val((_cAliasPesq)->NCODSA2)+1,TamSX3('A2_LOJA')) 
-        Endif 
-        Aadd( _aCpoGrv ,{"A2_LOJA", _cLoja})
-        Aadd( _aCpoGrv ,{"A2_COD" , _cCodigo})
-
-
-    Endif 
-    
-End Sequence
-If Len(_aCpoGrv) > 0
-    ::_aRetDados := Aclone(_aCpoGrv)
-Endif 
-If Select((_cAliasPesq)) <> 0
-	(_cAliasPesq)->(DbCloseArea())
-	Ferase(_cAliasPesq+GetDBExtension())
-Endif 
-Return _lValid
-
-//Retorno p
-Method RetornaDados() Class ZJSExecDinamico
-Return ::_aRetDados
 
 Method RetornaErros() Class ZJSExecDinamico
 Return ::_aError
@@ -148,38 +129,77 @@ Method CarregaDinamico() Class ZJSExecDinamico
 Return .T.
 
 
-/*/{Protheus.doc} execFun
-Método interno da ZJSExecDinamico responsável por varrer a estrutura e rodar as fórmulas.
-/*/
-Method execFun(_aStruRelac as array, _cTabela as character, _oModel as object) as array class ZJSExecDinamico
-    local _lRet       := .T.            as logical
-    local _cExecFunc  := ""             as character
-    local _nPos       := 0              as numeric
-    local _aCampos    := {}             as array
+//Retorno p
+Method RetornaDados() Class ZJSExecDinamico
+Return ::_aRetDados
 
-    begin sequence 
-        // 1. Varre o array recebido buscando as funções mapeadas
-        for _nPos := 1 to Len(_aStruRelac)
-            _cExecFunc := AllTrim(_aStruRelac[_nPos]["Funcao"])
-            if Empty(_cExecFunc)    
-                loop
-            endif   
-            
-            // Invoca o método de validação existente na própria classe (Self)
-            _lRet := ::executarValidacao(_cExecFunc, _cTabela, _oModel)
-            if !_lRet
-                break   
-            endif   
-        next _nPos
 
-        if !_lRet
-            break
-        endif
 
-        // 2. Coleta os dados gerados pelas funções executadas com sucesso
-        _aCampos := ::RetornaDados()  
-    end sequence 
+// ====================================================================
+//  IMPLEMENTAÇÃO DAS REGRAS
+// ====================================================================
+Method RegraSA2(_cTabela As CharacTer, _oModel As Object) class ZJSExecDinamico
+Local _lValid       := .T.                                      As logical 
+Local _cAliasPesq   := GetNextAlias()                           As Character
+Local cCGC          := ""                                       As CharacTer
+Local _cWhere       := ""                                       As CharacTer
+Local cCodigo       := ""                                       As CharacTer
+Local cLoja                                                     As CharacTer
+Local cNextCod                                                  As CharacTer
+Local nOper                                                     As Numeric
+Local cCampo                                                    As CharacTer
+Local aCpoGrv                                                   As Array
+Local oModelForm                                                As Object
 
-    // Nota: Como os erros pertencem ao escopo desta classe, o fonte principal 
-    // coletará a lista chamando o seu método nativo '::RetornaErros()' caso note falhas.
-return _aCampos
+Begin Sequence
+    oModelForm  := _oModel:GetModel(_cTabela + "MASTER")   
+    nOper       := oModelForm:GetOperation()               
+    cCGC        := AllTrim(oModelForm:GetValue('A2_CGC'))     
+    cTipo       := oModelForm:GetValue('A2_TIPO')          
+    cLoja       := "01"                                     
+    cCodigo     := ""                                       
+    cCampo      := ""                                          
+    aCpoGrv     := {}                                       
+    cNextCod    := ""                                            
+
+    If nOper == 3 .And. !Empty(cCGC)  .And. Empty(oModelForm:GetValue('A2_COD'))   
+        If cTipo == "J"
+            cCGC := SubsTr(cCGC,1,8)  //localizar pelo cgc
+            _cWhere := "AND SUBSTR(SA2.A2_CGC,1,8) = '"+cCGC+"' "
+            _cWhere := "%"+_cWhere+"%"
+            //Necessrio realizar pois a seleçõ poe prtir de registros ja existentes mudando somente loja
+            BeginSql Alias _cAliasPesq
+                SELECT  COALESCE(MAX(SA2.A2_COD)    , '0')  AS NCODSA2
+                        ,COALESCE(MAX(SA2.A2_LOJA)  , '0')  AS NLOJASA2
+                FROM   %Table:SA2% SA2
+                WHERE  SA2.%notDel% 
+                    AND SA2.A2_FILIAL  = %xFilial:SA2%
+                    %Exp:_cWhere%
+            EndSql
+            //No caso de exisyir mais de uma loja pra o cliente
+            If (_cAliasPesq)->(!Eof()) .And. Val((_cAliasPesq)->NCODSA2) > 0
+                cCodigo    := PadR((_cAliasPesq)->NCODSA2   , TamSX3('A2_COD'))
+                cLoja      := Soma1((_cAliasPesq)->NLOJASA2)   //StrZero( Val((_cAliasPesq)->NCODSA2)+1,TamSX3('A2_LOJA')) 
+            Endif 
+        Endif    
+        //Na Inclusão tenho que voltar um codigo
+        If Empty(cCodigo)
+            // 2. Garante a geração do próximo código disponível (Evita conflito em concorrência)
+            cNextCod := GetSXENum("SA2", "A2_COD")          //Soma1(cCodigo) 
+            ConfirmSX8() // Confirma o número gerado no controle do dicionário
+            cCodigo    := cNextCod
+        Endif 
+        Aadd( aCpoGrv ,{"A2_LOJA", cLoja})
+        Aadd( aCpoGrv ,{"A2_COD" , cCodigo})
+    Endif 
+    
+End Sequence
+If Len(aCpoGrv) > 0
+    ::_aRetDados := Aclone(aCpoGrv)
+Endif 
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+Return _lValid
+

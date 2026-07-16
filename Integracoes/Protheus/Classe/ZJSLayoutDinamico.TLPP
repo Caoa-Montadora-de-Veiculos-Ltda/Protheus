@@ -134,7 +134,7 @@ Method prcChave(_oJsChave as json, _nOpcao as numeric) as logical class ZJSLayou
         (_cAliasPesq)->(DbGotop())
 
         if (_cAliasPesq)->(Eof()) .and. (_cAliasPesq)->NREGTAB == 0 .and. _nOpcao <> 3
-            ::addError("referencia", "Tipo operacao invalida, registro nao localizado")
+            ::addError("referencia", "Tipo operacao invalida, registro  nao localizado")
             break
         elseif (_cAliasPesq)->(!Eof()) .and. _nOpcao == 3 
             ::addError("referencia", "Tipo operacao inclusao invalida, registro ja existente")
