@@ -5,6 +5,8 @@
 #Include "FWMVCDEF.CH"
 #INCLUDE "TBICONN.CH"
 
+Static _cMark     := GetMark()
+
 /*/{Protheus.doc} ZFCADZSJ
 Cadastrar relacionamentos para importação Json
 @author     DAC - Denilso
@@ -178,7 +180,6 @@ Local _aSeek       as Array
 Local _cAliasPesq  as Character
 Local _cMens       as Character
 Local _cCombo      as Character
-Local _cMarca      as Character
 Local _oMark       as Object
 Local _oTable      as Object
 Local _nPos        as Numeric
@@ -193,7 +194,6 @@ Default _nOpcao    := 0
 
     _lRet        := .F.   
     _aFields     := {}                                   
-    _cMarca      := "XX" 
     _cAliasPesq  := ""
     _cMens       := ""
     _cCombo      := ""
@@ -230,7 +230,7 @@ Default _nOpcao    := 0
             Break 
         Endif 
 
-        If !ZJSMrkSelDados(@_oTable, @_cAliasPesq, @_aFields, @_aCampos, _cTabela, _cCodigo, _nOpcao, _cMarca, @_oSay)
+        If !ZJSMrkSelDados(@_oTable, @_cAliasPesq, @_aFields, @_aCampos, _cTabela, _cCodigo, _nOpcao, @_oSay)
             _cMens := "Nenhum campo encontrado no SX3 para a tabela: " + _cTabela
             FWAlertWarning(OemToAnsi(_cMens), "ATENCAO")
             Break
@@ -246,7 +246,8 @@ Default _nOpcao    := 0
        
         _oMark:= FWMarkBrowse():New()
         _oMark:SetAlias(_cAliasPesq)
-        _oMark:SetFieldMark( "ZJS_OK", "XX" )
+        _oMark:SetFieldMark( "ZJS_OK" )
+        _oMark:SetMark( _cMark, _cAliasPesq, "ZJS_OK" )
         _oMark:SetDescription("Campos Disponíveis no SX3 para " + _cTabela)
         _oMark:SetMenuDef('')
         _oMark:SetAmbiente(.T.)
@@ -258,8 +259,8 @@ Default _nOpcao    := 0
         _oMark:SetDBFFilter(.T.)
         _oMark:DisableDetails()
         _oMark:SetSeek(.T.,_aSeek)
-        _oMark:AddLegend( "ZJS_OK =  '" +_cMarca+"'" , "GREEN" , OemToAnsi("Selecionado") )
-        _oMark:AddLegend( "ZJS_OK <> '" +_cMarca+"'" , "BLUE"  , OemToAnsi("Livre") )
+        _oMark:AddLegend( "ZJS_OK =  '" +_cMark+"'" , "GREEN" , OemToAnsi("Selecionado") )
+        _oMark:AddLegend( "ZJS_OK <> '" +_cMark+"'" , "BLUE"  , OemToAnsi("Livre") )
         _oMark:AddButton( "Confirmar" , {|| Self:End(), _nAcao := 1} )
         _oMark:AddButton( "Sair"      , {|| Self:End(), _nAcao := 0} )
 
@@ -271,7 +272,7 @@ Default _nOpcao    := 0
             _oMark:SetColumns(MontaColunas( _aCampos[_nPos,2], _aCampos[_nPos,4], _nPos, _aCampos[_nPos,7], , _aCampos[_nPos,5], _aCampos[_nPos,6], _aCampos[_nPos,3], _cCombo, .F.))
         Next   
         _oMark:ForceQuitButton()     
-        _oMark:SetCustomMarkRec( { || FMark( _oMark, _cMarca, _nOpcao ) } )   
+        _oMark:SetCustomMarkRec( { || FMark( _oMark, _nOpcao ) } )   
         _oMark:Refresh(.T.)
         _oMark:Activate()
 
@@ -285,7 +286,7 @@ Default _nOpcao    := 0
         While !(_cAliasPesq)->(Eof())
             If _nOperation == 5
                 ZJSMrkDelReg( (_cAliasPesq)->RECNOZJS ) 
-            ElseIf _oMark:IsMark(_cMarca)
+            ElseIf _oMark:IsMark(_cMark)
                 If (_cAliasPesq)->RECNOZJS > 0
                     ZJS->(DbGoto((_cAliasPesq)->RECNOZJS))
                     _lNovo := .F.
@@ -375,7 +376,7 @@ Return Nil
 /*/{Protheus.doc} ZJSMrkSelDados
 Seleciona os registros respectivos do dicionario de acordo com a tabela
 /*/
-Static Function ZJSMrkSelDados(_oTable, _cAliasPesq, _aFields, _aCampos, _cTabela, _cCodigo, _nOpcao, _cMarca, _oSay) As Logical
+Static Function ZJSMrkSelDados(_oTable, _cAliasPesq, _aFields, _aCampos, _cTabela, _cCodigo, _nOpcao, _oSay) As Logical
     Local _lRet     as Logical
     Local _cQuery   as Character
     Local _cTable   as Character
@@ -449,7 +450,9 @@ Static Function ZJSMrkSelDados(_oTable, _cAliasPesq, _aFields, _aCampos, _cTabel
                 _cQuery += "    ELSE LOWER(REGEXP_REPLACE(trim(SX3.X3_DESCRIC), '[^[:alpha:]]+', '')) " 
                 _cQuery += "    END AS ZJS_TAG, " + CRLF    
             ElseIf _aCampos[_nPos,2] == "ZJS_OBRIG"
-                _cQuery += "    ' '     AS  ZJS_OBRIG, "  + CRLF
+                    _cQuery += "    ' '     AS  ZJS_OBRIG, "  + CRLF
+            ElseIf _aCampos[_nPos,2] == "ZJS_ATIVO" .And. _nOpcao == 3
+               _cQuery += "    '1'     AS  ZJS_ATIVO, "  + CRLF
             ElseIf _aCampos[_nPos,2] == "ZJS_OK"
                 _cQuery += "    ' ' AS ZJS_OK, " + CRLF    
             ElseIf _aCampos[_nPos,2] == "RECNOSX3"
@@ -484,7 +487,7 @@ Static Function ZJSMrkSelDados(_oTable, _cAliasPesq, _aFields, _aCampos, _cTabel
             MSGINFO( "Não existe Orçamento pendente para este item", "Atenção" )
             Break
         Endif
-        ZJSAjustaMrk(_cAliasPesq, _cMarca, _nOpcao)
+        ZJSAjustaMrk(_cAliasPesq, _nOpcao)
         _lRet := .T.
     End Sequence
 Return _lRet
@@ -492,16 +495,18 @@ Return _lRet
 /*/{Protheus.doc} ZJSAjustaMrk
 Marcar dados obrigatorios
 /*/
-Static Function ZJSAjustaMrk(_cAliasPesq, _cMarca, _nOpcao)
+Static Function ZJSAjustaMrk(_cAliasPesq, _nOpcao)
     Begin Sequence
         (_cAliasPesq)->(DbGoTop())
         While (_cAliasPesq)->(!Eof())
             If RecLock(_cAliasPesq, .F.)
-                (_cAliasPesq)->ZJS_OBRIG := ValidObrig((_cAliasPesq)->X3_CAMPO)
-                If _nOpcao == 3 .And. (_cAliasPesq)->ZJS_OBRIG == "1"
-                    (_cAliasPesq)->ZJS_OK := _cMarca
+                If _nOpcao == 3 
+                    (_cAliasPesq)->ZJS_OBRIG := ValidObrig((_cAliasPesq)->X3_CAMPO)
+                    If  (_cAliasPesq)->ZJS_OBRIG == "1"
+                        (_cAliasPesq)->ZJS_OK := _cMark
+                    Endif    
                 ElseIf _nOpcao <> 3 .And. (_cAliasPesq)->RECNOZJS > 0
-                    (_cAliasPesq)->ZJS_OK := _cMarca
+                    (_cAliasPesq)->ZJS_OK := _cMark
                 Endif
                 (_cAliasPesq)->(MsUnlock())
             Endif 
@@ -619,22 +624,27 @@ Return .T.
 /*/{Protheus.doc} FMark
 Validar marcação
 /*/
-Static function FMark(_oMark, _cMark, _nOpcao) As Logical
-    Local _cAlias as Character
-    Local _lGrava as Logical
+Static function FMark(_oMark, _nOpcao) As Logical
+    Local _cAlias                       As Character
+    Local _lGrava                       As Logical
+    Local _lObrigatorio                 As Logical
+    Local _lMarca                       As Logical
 
-    _cAlias := _oMark:Alias()
-    _lGrava := .T.
+    _cAlias         := _oMark:Alias()
+    _lGrava         := .T.
+    _lObrigatorio   := ValidObrig((_cAlias)->X3_CAMPO) == "1"
+    _lMarca         := _oMark:IsMark(_cMark) //IsMark("ZJS_OK", _cMark, .t.)
 
-    If ( _cAlias )->ZJS_OK == _cMark .And. ( _cAlias )->ZJS_OBRIG == "1"
-        If !FWAlertYesNo(OemToAnsi("Campo obrigatorio, deseja desmarcar ?"),OemToAnsi("ATENÇÃO"))
+    If _lMarca .and. _lObrigatorio //.And. ( _cAlias )->ZJS_OBRIG == "1"
+        If !FWAlertYesNo(OemToAnsi("Campo obrigatorio no dicionario , deseja desmarcar ?"),OemToAnsi("ATENÇÃO"))
             _lGrava := .F.
         Endif     
     Endif     
     If _lGrava .And. RecLock( _cAlias, .F. )
-        ( _cAlias )->ZJS_OK := Iif( ( _cAlias )->ZJS_OK == _cMark, "  ", _cMark )
+        ( _cAlias )->ZJS_OK := Iif( _lMarca, "  ", _cMark )
         ( _cAlias )->( MsUnlock() )
-    Endif             
+    Endif       
+    _oMark:Refresh()      
 Return .T.
 
 
