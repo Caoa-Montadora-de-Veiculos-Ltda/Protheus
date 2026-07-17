@@ -64,7 +64,7 @@ Return lRet
 /*/
 Static Function GeraXML( cXML , cDocNf , cSerieNf )
 
-Local aArea     := FWGetArea()
+//Local aArea     := FWGetArea()
 Local oFWriter  := Nil
 Local cLocalArq := ""   // Definir o local do arquivo
 Local cNomeXML  := ""   // Definir o nome completo do arquivo
@@ -98,7 +98,7 @@ EndIf
 
 oFWriter:Close() // Fecha o arquivo
 
-FWRestArea(aArea)
+//FWRestArea(aArea)
 
 Return
 
@@ -116,7 +116,7 @@ Return
 /*/
 Static Function GeraTXT( aLote )
 
-Local aArea         := FWGetArea()
+//Local aArea         := FWGetArea()
 Local oFWriter      := Nil
 Local cLocal        := ""   // Definir o local do arquivo
 Local cArquivo      := ""   // Definir o nome completo do arquivo
@@ -189,7 +189,7 @@ If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
     For n := 1 To Len(aDetalhesLote)
 
         cDoc        := AllTrim( aDetalhesLote[n][1][2] )
-        cSerie      := AllTrim( aDetalhesLote[n][1][2] )
+        cSerie      := AllTrim( aDetalhesLote[n][2][2] )
         cCliente    := AllTrim( aDetalhesLote[n][3][2] )
         cLoja       := AllTrim( aDetalhesLote[n][4][2] )
 
@@ -357,7 +357,7 @@ Else // SE TIVER ERRO NA GERACAO DO ARQUIVO
 
 EndIf
 
-FWRestArea(aArea)
+//FWRestArea(aArea)
 
 Return lOk
 
