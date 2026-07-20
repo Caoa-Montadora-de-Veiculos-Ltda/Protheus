@@ -29,7 +29,6 @@ User function ZGFEF008()
 
 	SetFunName("ZGFEF008")
 
-
  	_oBrowse := FWMBrowse():New()
 	SetFunName("ZGFEF008")
 
@@ -46,10 +45,10 @@ User function ZGFEF008()
 							 } )
     */
 	//Definimos o título que será exibido como método SetDescription
-	_oBrowse:SetDescription("Cadastro de Integrações")
+	_oBrowse:SetDescription("Cadastro de Notas com CC-e")
     //Definimos a tabela que será exibida na Browse utilizando o método SetAlias
 	_oBrowse:SetAlias("SF2")
-
+    _oBrowse:SetFilterDefault( "F2_IDCCE <> ' ' " ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == 'A'"
 	/*
 //	//Legenda da grade, é obrigatório carregar antes de montar as colunas
 	_oBrowse:AddLegend("SZ2->Z2_TPINTEG=='1'","BLUE" 	   	,"Envio")
@@ -64,13 +63,12 @@ User function ZGFEF008()
 	_oBrowse:SetAmbiente(.F.)
 	_oBrowse:SetWalkThru(.F.)	
 	//Adiciona um filtro ao browse
-//	_oBrowse:SetFilterDefault( "ZDE_DTCOM = '"+Space(8)+"' " ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == 'A'"
+	_oBrowse:SetFilterDefault( "ZDE_DTCOM = '"+Space(8)+"' " ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == 'A'"
 	//Desliga a exibição dos detalhes
 	_oBrowse:DisableDetails()
     //Ativamos a classe*/
 	
 	_oBrowse:Activate()
-
 
 	SetFunName(cFunBkp)
 	RestArea(aArea)
@@ -93,6 +91,7 @@ Static Function ModelDef()
 	Local oModel
 	Local oStruPai 	 := FWFormStruct(1, cTabPai)
 	Local oStruFilho := FWFormStruct(1, cTabFilho)
+
 	Local aRelation  := {}
 	Local bPre       := Nil //Antes de abrir o formulário.
 	Local bPos       := {|| u_fCommit() } //Ao clicar no confirmar, antes de salvar.
@@ -116,6 +115,8 @@ Static Function ModelDef()
 	oStruFilho:SetProperty('GW8_PESOR' 	, MODEL_FIELD_WHEN,{|| .F. })
 	oStruFilho:SetProperty('GW8_PESOC'  , MODEL_FIELD_WHEN,{|| .F. })
 	oStruFilho:SetProperty('GW8_VALOR' 	, MODEL_FIELD_WHEN,{|| .F. })
+	oStruFilho:SetProperty('GW1_TPFRET' , MODEL_FIELD_WHEN,{|| .F. })
+	oStruFilho:SetProperty('GWU_CDCLFR' , MODEL_FIELD_WHEN,{|| .F. })
 
 	//Cria o modelo de dados para cadastro
 	oModel := MPFormModel():New('ZGFEF08M', bPre, bPos, bCommit, bCancel)
@@ -137,24 +138,24 @@ Static Function ViewDef()
 
 	Local oModel     := FWLoadModel("ZGFEF008")
 	Local oStruPai   := FWFormStruct(2, cTabPai  , { |x| Alltrim(x) $ 'F2_DOC, F2_SERIE, F2_CLIENTE, F2_LOJA, F2_EMISSAO, F2_CHVNFE, F2_VALBRUT, F2_PBRUTO, F2_XPESOC '})
-	Local oStruFilho := FWFormStruct(2, cTabFilho, { |x| Alltrim(x) $ 'GW8_SEQ, GW8_ITEM, GW8_DSITEM, GW8_PESOR, GW8_PESOC, GW8_VALOR'})
+	Local oStruFilho := FWFormStruct(2, cTabFilho, { |x| Alltrim(x) $ 'GW8_SEQ, GW8_ITEM, GW8_DSITEM, GW8_PESOR, GW8_PESOC, GW8_VALOR, GW1_TPFRET, GWU_CDCLFR'})
 	Local oView 	 := Nil
 
 	//Cria a visualizacao de cadastro
 	oView := FWFormView():New()
 	oView:SetModel(oModel)
-	oView:AddField("VIEW_CAB",oStruPai  ,"SF2MASTER") 
+	oView:AddField("VIEW_CAB",oStruPai    ,"SF2MASTER") 
 	oView:AddGrid("VIEW_GRID",oStruFilho  ,"GW8GRID")
 
 	//Distribuição da tela
 	oView:CreateHorizontalBox("CABEC", 60)
 	oView:CreateHorizontalBox("GRID" , 40)
 
-	oView:SetOwnerView("VIEW_CAB", "CABEC")
+	oView:SetOwnerView("VIEW_CAB" , "CABEC")
 	oView:SetOwnerView("VIEW_GRID", "GRID")
 
 	//Título
-	oView:EnableTitleView("VIEW_CAB","Cabeçalho da Nota Fiscal")
+	oView:EnableTitleView("VIEW_CAB" ,"Cabeçalho da Nota Fiscal")
 	oView:EnableTitleView("VIEW_GRID","Itens da Nota Fiscal")
 	
 	oStruPai:RemoveField( 'F2_CLIENT' )
@@ -189,11 +190,15 @@ User Function fCommit()
 	Local nVlrTot 	 := SF2->F2_VALBRUT	//Valor Bruto Original 
 	Local nPBNovo 	 := oModelCad:GetValue('F2_PBRUTO')  //Peso Bruto Novo
 	Local nPCNovo 	 := oModelCad:GetValue('F2_XPESOC')  //Peso Cubado Novo
+	Local nTFNovo 	 := oModelCad:GetValue('GW1_TPFRET') //Tipo Frete Novo
+	Local nTMNovo 	 := oModelCad:GetValue('GWU_CDCLFR') //Tipo Modal Novo	
 	Local lRet 	  	 := .F.
 	Local cMsg    	 := " "
 	Local nLin  	 := 0
 	Local aPesoCub   := {}
 	Local aPesoBrt   := {}
+	Local aTipoFre   := {}
+	Local aTipoMod   := {}
 	Local nRec 		 := 0
 	Local cTpDoc 	 := " "
 	Local cDtEmiss 	 := " "
