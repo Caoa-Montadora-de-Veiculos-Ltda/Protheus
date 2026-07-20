@@ -188,6 +188,8 @@ User Function fCommit()
 	Local cPBOrig 	 := SF2->F2_PBRUTO 	//Peso Bruto Original
 	Local cPCOrig 	 := SF2->F2_XPESOC 	//Peso Cubado Original
 	Local nVlrTot 	 := SF2->F2_VALBRUT	//Valor Bruto Original 
+	Local cTFOrig 	 := GW1->GW1_TPFRET //Tipo Frete Original
+	Local cTMOrig 	 := GWU->GWU_CDCLFR //Tipo Frete Original
 	Local nPBNovo 	 := oModelCad:GetValue('F2_PBRUTO')  //Peso Bruto Novo
 	Local nPCNovo 	 := oModelCad:GetValue('F2_XPESOC')  //Peso Cubado Novo
 	Local nTFNovo 	 := oModelCad:GetValue('GW1_TPFRET') //Tipo Frete Novo
@@ -221,7 +223,11 @@ User Function fCommit()
 		cMsg += "Alterações: " + CRLF
 		cMsg += CRLF +  "Peso Cubado Total -> De: " + Alltrim(cValToChar(cPCOrig))  + " para: " + Alltrim(cValtoChar(nPCNovo)) + " " + CRLF
 		cMsg += 		"Peso Bruto Total  -> De: " + Alltrim(cValToChar(cPBOrig))  + " para: " + Alltrim(cValToChar(nPBNovo)) + " " + CRLF  
-		
+		cMsg += CRLF +  "Tipo de Frete     -> De: " + Alltrim(cValToChar(cTFOrig))  + " para: " + Alltrim(cValtoChar(nTFNovo)) + " " + CRLF
+		cMsg += 		"Tipo de Frete     -> De: " + Alltrim(cValToChar(cTMOrig))  + " para: " + Alltrim(cValToChar(nTMNovo)) + " " + CRLF  
+
+
+
 		cMsg += CRLF + "[ ATENÇÃO ] - O peso bruto será alterado apenas no rateio dos itens (GW8), não será alterado nas informações da nota (SF2)." + CRLF 
 		
 		If MsgYesNo(cMsg,"Deseja continuar?")
@@ -251,6 +257,8 @@ User Function fCommit()
 					//  aPesoCub ou aPesoBrt [4] == nRec := GW8->( Recno() )
 					AAdd(aPesoCub, {oModelGrid:GetValue("GW8_ITEM") ,oModelGrid:GetValue("GW8_PESOC"), oModelGrid:GetValue("GW8_VALOR"), nRec })
 					AAdd(aPesoBrt, {oModelGrid:GetValue("GW8_ITEM") ,oModelGrid:GetValue("GW8_PESOR"), oModelGrid:GetValue("GW8_VALOR"), nRec })
+					//AAdd(aPesoBrt, {oModelGrid:GetValue("GW8_ITEM") ,oModelGrid:GetValue("GW1_TPFRET"), nRec })
+
 				EndIf
 				
 			Next
