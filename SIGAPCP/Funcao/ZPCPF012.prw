@@ -1,5 +1,5 @@
 #INCLUDE "PROTHEUS.CH"
-
+/*
 @param  	
 @author   	Antonio Oliveira
 @version  	P12.1.33
