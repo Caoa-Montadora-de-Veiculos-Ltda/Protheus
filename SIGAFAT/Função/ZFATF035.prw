@@ -46,7 +46,6 @@ For nPos := 1 To Len(aLote)
 
     // Salvar o XML no mesmo diretório do arquivo .txt
     GeraXML( cXML , cDocNf , cSerieNf )
-    //lRet := .T.
 
 Next nPos
 
@@ -173,10 +172,9 @@ Return lRet
 /*/
 Static Function GeraXML( cXML , cDocNf , cSerieNf )
 
-//Local aArea     := FWGetArea()
 Local oFWriter  := Nil
-Local cLocalArq := ""   // Definir o local do arquivo
-Local cNomeXML  := ""   // Definir o nome completo do arquivo
+Local cLocalArq := ""   // local do arquivo
+Local cNomeXML  := ""   // nome completo do arquivo
 
 If Empty(cXML)
 
@@ -186,7 +184,7 @@ Endif
 
 cNomeXML  := cDocNf + "_" + cSerieNf + ".xml"
 
-cLocalArq := "/floorplan/Envio/" // Definir o local do arquivo
+cLocalArq := "/floorplan/Envio/" // local do arquivo
 cArq      := cLocalArq + cNomeXML
 
 //Se o arquivo existir, irá apagar
@@ -207,8 +205,6 @@ EndIf
 
 oFWriter:Close() // Fecha o arquivo
 
-//FWRestArea(aArea)
-
 Return
 
 /*/{Protheus.doc} GeraTXT
@@ -225,7 +221,6 @@ Return
 /*/
 Static Function GeraTXT( aDet , nTotal )
 
-//Local aArea         := FWGetArea()
 Local oFWriter      := Nil
 Local cLocal        := ""   // Definir o local do arquivo
 Local cArquivo      := ""   // Definir o nome completo do arquivo
@@ -279,14 +274,14 @@ If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
     cQtdItens := PadL( cValToChar( Len(aDetalhesLote) ) , 5 , "0" ) // QTD_BENS | Quantidade de bens no lote | Verificar a quantidade de itens por nota (5 caracteres)
 
     //Monta Header
-    cTpRegistro := Substr( cTpRegistro , 1 , 1 )                                // TIPO_REGISTRO (1 caracter)
-    cCNPJFIDC   := Substr( cCNPJFIDC , 1 , 14 )                                 // CNPJ_FIDC (14 caracteres)
-    cNomeFIDC   := PadR( Substr( cNomeFIDC , 1 , 40 ) , 40 )                    // FIDC (40 caracteres)
-    cCNPJMontad := Substr( cCNPJMontad , 1 , 14 )                               // CNPJ_MONTADORA (14 caracteres)
-    cMontad     := PadR( Substr( cMontad , 1 , 40 ) , 40 )                      // MONTADORA (40 caracteres)
-    cModOper    := Substr( cModOper , 1 , 1 )                                   // MOD_OPERACAO | Pode considerar como “1” (1 caracter)
-    cQtdItens   := cQtdItens                                                    // QTD_BENS | Quantidade de bens no lote | Verificar a quantidade de itens por nota (5 caracteres)
-    cVlrTot     := PadL( StrTran( cValToChar( nTotal ) , "." , "") , 12 , "0" ) // VALOR_TOTAL | Somatório das NF do Lote (12 caracteres)
+    cTpRegistro := Substr( cTpRegistro , 1 , 1 )                                // TIPO_REGISTRO                    | 1 caracter
+    cCNPJFIDC   := Substr( cCNPJFIDC , 1 , 14 )                                 // CNPJ_FIDC                        | 14 caracteres
+    cNomeFIDC   := PadR( Substr( cNomeFIDC , 1 , 40 ) , 40 )                    // FIDC                             | 40 caracteres
+    cCNPJMontad := Substr( cCNPJMontad , 1 , 14 )                               // CNPJ_MONTADORA                   | 14 caracteres
+    cMontad     := PadR( Substr( cMontad , 1 , 40 ) , 40 )                      // MONTADORA                        | 40 caracteres
+    cModOper    := Substr( cModOper , 1 , 1 )                                   // MOD_OPERACAO considerar como “1” | 1 caracter
+    cQtdItens   := cQtdItens                                                    // QTD_BENS                         | 5 caracteres
+    cVlrTot     := PadL( StrTran( cValToChar( nTotal ) , "." , "") , 12 , "0" ) // VALOR_TOTAL                      | 12 caracteres
 
     cHeader := cTpRegistro + cCNPJFIDC + cNomeFIDC + cCNPJMontad + cMontad + cModOper + cData + cQtdItens + cVlrTot + cLote
 
@@ -347,9 +342,9 @@ If lOk // Se OK na geração do arquivo
         ZB2->ZB2_TIPO   := cTpRegistro
         //registrar usuário que realizou o envio do arquivo
         ZB2->ZB2_USER   := __cUserID 
-        ZB2->ZB2_DOC    := cNumNF
-        ZB2->ZB2_SERIE  := cSerie
-        ZB2->ZB2_CHASSI := cChassi
+        //ZB2->ZB2_DOC    := cNumNF
+        //ZB2->ZB2_SERIE  := cSerie
+        //ZB2->ZB2_CHASSI := cChassi
 
         ZB2->(MsUnLock())
 
@@ -359,7 +354,7 @@ If lOk // Se OK na geração do arquivo
 
         ZB1->ZB1_FILIAL := FWXFilial("ZB1")
         ZB1->ZB1_GRPMON := Substr( AllTrim( cCnpjDealer ) , 1 , 8 )
-        ZB1->ZB1_MONTAD := cCodEmpFP
+        //ZB1->ZB1_MONTAD := cCodEmpFP
         ZB1->ZB1_TIPO   := cTpRegistro 
         ZB1->ZB1_LOTE   := cLote
         ZB1->ZB1_DTLOTE := Date() 
@@ -391,20 +386,18 @@ Else // SE TIVER ERRO NA GERACAO DO ARQUIVO
         ZB2->ZB2_HORA   := Time()
         ZB2->ZB2_STATUS := "Erro"
         ZB2->ZB2_OBS    := "Erro ao criar o arquivo para envio. Verificar o processo."
-        ZB2->ZB2_TIPO   := cTpRegistro
+        //ZB2->ZB2_TIPO   := cTpRegistro
         //registrar usuário que realizou o envio do arquivo
         ZB2->ZB2_USER  := __cUserID 
-        ZB2->ZB2_DOC    := cNumNF
-        ZB2->ZB2_SERIE  := cSerie
-        ZB2->ZB2_CHASSI := cChassi
+        //ZB2->ZB2_DOC    := cNumNF
+        //ZB2->ZB2_SERIE  := cSerie
+        //ZB2->ZB2_CHASSI := cChassi
 
         ZB2->(MsUnLock())
 
     EndIf
 
 EndIf
-
-//FWRestArea(aArea)
 
 Return lOk
 

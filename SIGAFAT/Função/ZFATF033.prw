@@ -336,54 +336,10 @@ For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBE
 
     If lRet
 
-        If cStatus == '2' // '1'=Aprovado,'2'=Reprovado
-
-            cStatus := "Reprovado"
-
-        Else
-
-            cStatus := "Aprovado"
-            
-        EndIf
-
-        If RecLock( "ZB2" , .T. )
-
-            ZB2->ZB2_FILIAL := FWxFilial("ZB2")
-            ZB2->ZB2_MONTAD := cCodEmpFP
-            ZB2->ZB2_TIPO   := "2"
-            ZB2->ZB2_ARQUIV := cArq
-            ZB2->ZB2_LOTE   := cLote
-            ZB2->ZB2_FONTE  := "ZFATF033"
-            ZB2->ZB2_DATA   := Date()
-            ZB2->ZB2_HORA   := Time()
-            ZB2->ZB2_STATUS := cStatus
-            ZB2->ZB2_OBS    := cMotivo
-
-            ZB2->(MsUnlock())
-
-        EndIf
     
     Else
         
-        // Caso haja falha na atualização do status da NF, registrar o erro no log de integração para análise
-        cStatus := "Erro"
 
-        If RecLock( "ZB2" , .T. )
-
-            ZB2->ZB2_FILIAL := FWxFilial("ZB2")
-            ZB2->ZB2_MONTAD := cCodEmpFP
-            ZB2->ZB2_TIPO   := "2"
-            ZB2->ZB2_ARQUIV := cArq
-            ZB2->ZB2_LOTE   := cLote
-            ZB2->ZB2_FONTE  := "ZFATF033"
-            ZB2->ZB2_DATA   := Date()
-            ZB2->ZB2_HORA   := Time()
-            ZB2->ZB2_STATUS := cStatus
-            ZB2->ZB2_OBS    := cErro
-
-            ZB2->(MsUnlock())
-
-        EndIf
     
     Endif
 
@@ -402,6 +358,28 @@ If lRet
 
     EndIf
 
+    // Grava Log da integração
+    DbSelectArea("ZB2")
+
+    If RecLock( "ZB2" , .T. )
+
+        ZB2->ZB2_FILIAL := FWxFilial("ZB2")
+        ZB2->ZB2_MONTAD := cCodEmpFP
+        ZB2->ZB2_TIPO   := "2"
+        ZB2->ZB2_ARQUIV := cArq
+        ZB2->ZB2_LOTE   := cLote
+        ZB2->ZB2_FONTE  := "ZFATF033"
+        ZB2->ZB2_DATA   := Date()
+        ZB2->ZB2_HORA   := Time()
+        ZB2->ZB2_STATUS := "Retorno"
+        ZB2->ZB2_OBS    := cMotivo
+        //registrar usuário que realizou o envio do arquivo
+        ZB2->ZB2_USER   := __cUserID 
+
+        ZB2->(MsUnlock())
+
+    EndIf
+
 Else
 
     If !IsBlind()
@@ -415,6 +393,28 @@ Else
     EndIf
 
     NotificaFalha( aErro ) // Envia email de notificação de falha na leitura do arquivo
+
+    // Grava Log da integração
+    DbSelectArea("ZB2")
+
+    If RecLock( "ZB2" , .T. )
+
+        ZB2->ZB2_FILIAL := FWxFilial("ZB2")
+        ZB2->ZB2_MONTAD := cCodEmpFP
+        ZB2->ZB2_TIPO   := "2"
+        ZB2->ZB2_ARQUIV := cArq
+        ZB2->ZB2_LOTE   := cLote
+        ZB2->ZB2_FONTE  := "ZFATF033"
+        ZB2->ZB2_DATA   := Date()
+        ZB2->ZB2_HORA   := Time()
+        ZB2->ZB2_STATUS := "Erro Ret."
+        ZB2->ZB2_OBS    := cErro
+        //registrar usuário que realizou o envio do arquivo
+        ZB2->ZB2_USER   := __cUserID 
+
+        ZB2->(MsUnlock())
+
+    EndIf
 
 EndIf
 
