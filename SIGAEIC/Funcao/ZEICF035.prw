@@ -115,7 +115,8 @@ Static Function ZEICF035B(_cFile035,cArqLog)
 				Loop
 			Else
 				MsgInfo("[ZEICF035] Erro na estrutura do arquivo ")
-				_lErro := .T.		
+				_lErro := .T.
+				Break		
 			EndIf
 		ELSE
 		
