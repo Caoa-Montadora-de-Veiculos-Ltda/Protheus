@@ -4252,17 +4252,16 @@ Default _aCampos    := { 	"VV1.VV1_FILIAL",;
     _cQuery += CrLf + "             AND SDB.DB_PRODUTO      = SBF.BF_PRODUTO"
     _cQuery += CrLf + "             AND SDB.D_E_L_E_T_      = ' ') DB_NUMSEQ,"
     _cQuery += CrLf + "             NVL((SELECT VB0_DATDES FROM " + RetSqlName("VB0") + "  VB0 "
-    _cQuery += CrLf + "                  WHERE VB0.VB0_DATBLO||VB0.VB0_HORBLO =( "
-    _cQuery += CrLf + "                                                     SELECT max(VB0A.VB0_DATBLO||VB0A.VB0_HORBLO) as DATBLOQ "
-    _cQuery += CrLf + "                                                     FROM " + RetSqlName("VB0") + "  VB0A "
-    _cQuery += CrLf + "                                                        WHERE VB0A.VB0_FILIAL = VB0.VB0_FILIAL "
-    _cQuery += CrLf + "                                                          AND VB0A.vb0_chaint = VB0.VB0_CHAINT "
-    _cQuery += CrLf + "                                                          AND VB0A.D_E_L_E_T_ = ' ') "
+    _cQuery += CrLf + "                  WHERE VB0.VB0_DATBLO||TRIM(TO_CHAR(VB0.VB0_HORBLO, '0000')) =( "
+    _cQuery += CrLf + "                          SELECT MAX( VB0A.VB0_DATBLO||TRIM(TO_CHAR(VB0A.VB0_HORBLO, '0000')) ) as DATBLOQ "
+    _cQuery += CrLf + "                                 FROM " + RetSqlName("VB0") + "  VB0A "
+    _cQuery += CrLf + "                                 WHERE VB0A.VB0_FILIAL = VB0.VB0_FILIAL "
+    _cQuery += CrLf + "                                 AND VB0A.VB0_CHAINT = VB0.VB0_CHAINT "
+    _cQuery += CrLf + "                                 AND VB0A.D_E_L_E_T_ = ' ') "
     _cQuery += CrLf + "                 AND VB0.VB0_FILIAL = '" + FWxFilial("VB0") + "' "
     _cQuery += CrLf + "                 AND VB0.VB0_CHAINT = VV1.VV1_CHAINT "
     _cQuery += CrLf + "                 AND VB0.D_E_L_E_T_ = ' '),'99999999') AS VB0_DATDES "
     _cQuery += CrLf + "     , NVL(VRK.VRK_CHASSI,'OK' ) AS CHASSI
-//    _cQuery += CrLf + "     , NVL(VV1.VV1_CHASSI,'OK' ) AS CHASSI
     _cQuery += CrLf + " FROM " + RetSqlName("VV1") + " VV1 "
     _cQuery += CrLf + "      INNER JOIN " + RetSqlName("SBF") + " SBF "
     _cQuery += CrLf + "          ON  SBF.BF_FILIAL  = '" + FWxFilial("SBF") + "'"
@@ -4270,8 +4269,6 @@ Default _aCampos    := { 	"VV1.VV1_FILIAL",;
     _cQuery += CrLf + "          AND SBF.D_E_L_E_T_ = VV1.D_E_L_E_T_ "
     _cQuery += CrLf + "          AND SBF.BF_QUANT   > 0 "
     _cQuery += CrLf + "          AND SBF.BF_EMPENHO = 0 "
-    //_cQuery += CrLf + "          AND SBF.BF_PRODUTO = '" + (cCabAlias)->C6_PRODUTO + "' "
-    //_cQuery += CrLf + "          AND SBF.BF_LOCAL   = '" + (cCabAlias)->C6_LOCAL   + "' "
 	If !Empty(_cProduto)
 		_cQuery += CrLf + "		    AND SBF.BF_PRODUTO = '" +_cProduto+"' "	
 	Endif	
@@ -4292,7 +4289,9 @@ Default _aCampos    := { 	"VV1.VV1_FILIAL",;
     _cQuery += CrLf + "          AND VV1.VV1_IMOBI       = '0' "
     _cQuery += CrLf + "          AND VV1.VV1_FABMOD      = '" + cFabMod + "' "
     _cQuery += CrLf + "          AND VV1.D_E_L_E_T_      = ' ') A "
-    _cQuery += CrLf + " WHERE A.VB0_DATDES > '        ' "
+//    _cQuery += CrLf + " WHERE A.VB0_DATDES > '        ' "
+    _cQuery += CrLf + " WHERE A.VB0_DATDES  <> ' '  "
+
     _cQuery += CrLf + "   AND A.CHASSI     = 'OK' " 
     _cQuery += CrLf + " ORDER BY A.VV1_FILIAL,A.BF_PRODUTO,A.DB_NUMSEQ,A.VV1_CHASSI "
 

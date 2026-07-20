@@ -293,9 +293,10 @@ Begin Sequence
 	FaMyBar(Self:oPanelDados, , , {{1, "Pedido de Compras"		, {||ZPECF30CMP()},"PEDIDO"}}	, 	, .F., .F.)	 
 	FaMyBar(Self:oPanelDados, , , {{2, "Listagem Entrada/Saida"	, {||ZPECF30KAR()},"FATIMG32"}}	, 	, .F., .F.)	 
 	FaMyBar(Self:oPanelDados, , , {{3, "Invoice"				, {||ZPECF30INV()},"AVIAO"}}	,  	, .F., .F.)	 				  
-  	FaMyBar(Self:oPanelDados, , , {{4, "Orçamento"				, {||ZPECF30ORC()},"PRECO"}} ,  	, .F., .F.)	 
+	FaMyBar(Self:oPanelDados, , , {{4, "Orçamento"				, {||ZPECF30ORC()},"PRECO"}} ,  	, .F., .F.)	 
 	FaMyBar(Self:oPanelDados, , , {{5, "Picking"				, {||ZPECF30PIK()},"TMSIMG32"}}	,   , .F., .F.)	 
-  	FaMyBar(Self:oPanelDados, , , {{6, "Saldo WIS"				, {||ZPECF30WIS()},"CONTAINR"}} ,  	, .F., .F.)	 
+//	FaMyBar(Self:oPanelDados, , , {{6, "Saldo WIS"				, {||ZPECF30WIS()},"CONTAINR"}} ,  	, .F., .F.)	 
+//	NÃO EXISTE  MAIS CONTRATO COM O WIS PARA SABE RO SALDO
 
 End Sequence
 Return
@@ -1993,14 +1994,15 @@ Begin Sequence
 
 	_nSaldoWis01 := 0
 	_nSaldoWis11 := 0
-
-	For _nPos := 1 To Len(_aArmazen)
-		If _aArmazen[_nPos] == "01"
-			_nSaldoWis01 += U_zSaldoWis(_cCodProd, _cMarca, _aArmazen[_nPos])
-		Else	
-			_nSaldoWis11 += U_zSaldoWis(_cCodProd, _cMarca, _aArmazen[_nPos])
-		Endif
-	Next
+	If .F. // O CONTRATO COM O WIS FOI CANCELADO NÃO HÁ CONSULTA
+		For _nPos := 1 To Len(_aArmazen)
+			If _aArmazen[_nPos] == "01"
+				_nSaldoWis01 += U_zSaldoWis(_cCodProd, _cMarca, _aArmazen[_nPos])
+			Else	
+				_nSaldoWis11 += U_zSaldoWis(_cCodProd, _cMarca, _aArmazen[_nPos])
+			Endif
+		Next
+	Endif
 
 	_aDetalhe 	:= {}
 	Aadd(_aDetalhe,{"Cod.  Produto"		, _cCodProd})
@@ -2169,6 +2171,8 @@ Return Nil
 /*/
 Static Function ZPECF30WIS
 Local _cCodProd     := MV_PAR01
-	FWMsgRun(, {|| U_ZPECF035(_cCodProd) }) 
+//	FWMsgRun(, {|| U_ZPECF035(_cCodProd) }) 
+    cMensagem := "No momento não temos Link para a Consulta de Saldo no E-ship. " + dToC(Date())
+    FWAlertError(cMensagem, "ERROR na Conexão")
 	MV_PAR01 		:= _cCodProd
 Return Nil
