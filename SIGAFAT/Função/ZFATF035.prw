@@ -23,11 +23,16 @@
 User Function ZFATF035(aLote) // Recebe array com as notas selecionadas para envio do arquivo de faturamento
 
 Local lRet      := .F.
+Local nPos      := 0
+Local cAliasNF 	:= ""
+Local aLinha    := {}
+Local aDet      := {}
+local nTotal    := 0
+
 Local cDocNf    := ""
 Local cSerieNf  := ""
 Local cCliente  := ""
 Local cLoja     := ""
-Local nPos      := 0
 
 For nPos := 1 To Len(aLote)
 
@@ -45,8 +50,112 @@ For nPos := 1 To Len(aLote)
 
 Next nPos
 
+For nPos := 1 To Len(aLote)
+
+    cAliasNF 	:= GetNextAlias()
+    aLinha      := {}
+
+    cDocNf   := AllTrim( aLote[nPos][1][2] )
+    cSerieNf := AllTrim( aLote[nPos][2][2] )
+    cCliente := AllTrim( aLote[nPos][3][2] )
+    cLoja    := AllTrim( aLote[nPos][4][2] )
+
+    // Busca informações da Notas Fiscais
+    BeginSql Alias cAliasNF  
+        SELECT 
+            SF2.F2_FILIAL   AS FILIAL,
+            SF2.F2_DOC      AS DOC,
+            SF2.F2_SERIE    AS SERIE,
+            SF2.F2_CHVNFE   AS CHVNFE,   
+            SF2.F2_CLIENTE  AS CLIENTE,
+            SF2.F2_LOJA     AS LOJA,
+            SA1.A1_CGC      AS CGC,
+            SA1.A1_NOME     AS NOMECLI,
+            SF2.F2_EMISSAO  AS EMISSAO,
+            SF2.F2_VALBRUT  AS VALBRUT,
+            SD2.D2_ITEM     AS ITEM,
+            SD2.D2_COD      AS COD,
+            SB1.B1_DESC     AS DESCRICAO,
+            SD2.D2_NUMSERI  AS CHASSI,
+            //VV1.VV1_CODMAR  AS MARCA,
+            VE1.VE1_DESMAR  AS DESMARCA,
+            VV1.VV1_FABMOD  AS ANOMODELO
+            //SD2.D2_QUANT,
+            //SD2.D2_TOTAL
+        FROM %Table:SF2% SF2
+        LEFT JOIN %Table:SD2% SD2
+            ON SD2.D2_FILIAL = SF2.F2_FILIAL
+            AND SD2.D2_DOC = SF2.F2_DOC
+            AND SD2.D2_SERIE = SF2.F2_SERIE
+            AND SD2.D2_CLIENTE = SF2.F2_CLIENTE
+            AND SD2.D2_LOJA = SF2.F2_LOJA
+            AND SD2.%notDel%
+        LEFT JOIN %Table:SB1% SB1
+            ON SB1.B1_FILIAL = %xFilial:SB1%
+            AND SB1.B1_COD = SD2.D2_COD
+            AND SB1.%notDel%
+        LEFT JOIN %Table:SA1% SA1
+            ON SA1.A1_FILIAL = %xFilial:SA1%
+            AND SA1.A1_COD = SF2.F2_CLIENTE
+            AND SA1.A1_LOJA = SF2.F2_LOJA
+            AND SA1.%notDel%
+        LEFT JOIN %Table:VV1% VV1
+            ON VV1.VV1_FILIAL = %xFilial:VV1%
+            AND VV1.VV1_CHASSI = SD2.D2_NUMSERI
+            AND VV1.%notDel%
+        LEFT JOIN %Table:VE1% VE1
+            ON VE1.VE1_FILIAL = %xFilial:VE1%
+            AND VE1.VE1_CODMAR = VV1.VV1_CODMAR
+            AND VE1.%notDel%
+        WHERE SF2.F2_FILIAL = %xFilial:SF2%
+            AND SD2.D2_DOC      = %Exp:cDocNf%
+            AND SD2.D2_SERIE    = %Exp:cSerieNf%
+            AND SD2.D2_CLIENTE  = %Exp:cCliente%
+            AND SD2.D2_LOJA     = %Exp:cLoja%
+            AND SF2.%notDel%
+    EndSQL
+
+    If (cAliasNF)->(Eof())
+
+        return
+
+    Endif
+
+    // Monta Detalhes
+    aAdd( aLinha , { "cCnpjDealer"    , Substr( AllTrim( (cAliasNF)->CGC ) , 1 , 14 )                                } ) // [n][1][01] //CNPJ_DEALER (CONCESSIONARIA) | 14 Caracteres
+    aAdd( aLinha , { "cNomeDealer"    , PadR( Substr( AllTrim( (cAliasNF)->NOMECLI ) , 1 , 40 ) , 40 )               } ) // [n][1][02] //DEALER (NOME CONCESSIONARIA) | 40 caracteres
+    aAdd( aLinha , { "cTpProduto"     , "1"                                                                          } ) // [n][1][03] //TIPO_PRODUTO | verificar como identificar o tipo do produto | 1 Caracter
+    aAdd( aLinha , { "cNumNF"         , PadL( AllTrim( (cAliasNF)->DOC ) , 10 , "0" )                                } ) // [n][1][04] //NUM_NF | 10 caracteres
+    aAdd( aLinha , { "cChaveNF"       , (cAliasNF)->CHVNFE                                                           } ) // [n][1][05] //CHAVE_NF | 44 caracteres
+    aAdd( aLinha , { "cDtEmissao"     , StrTran( DtoC( STOD( (cAliasNF)->EMISSAO ) ), "/", "" )                      } ) // [n][1][06] //DT_EMISSAO_NF | 8 caracteres no formato DDMMAAAA
+    aAdd( aLinha , { "cNumInt"        , PadL( AllTrim( (cAliasNF)->DOC ) , 10 , "0" )                                } ) // [n][1][07] //NUM_INTERNO // Pode ser o número da NF | 10 caracteres
+    aAdd( aLinha , { "cTpBem"         , "1"                                                                          } ) // [n][1][08] //TIPO_BEM | verificar como identificar o tipo do produto | 1 Caracter
+    aAdd( aLinha , { "cMarca"         , PadR( Substr( AllTrim( (cAliasNF)->DESMARCA ) , 1 , 15 ) , 15 )              } ) // [n][1][09] //MARCA | 15 caracteres
+    aAdd( aLinha , { "cModelo"        , PadR( Substr( AllTrim( (cAliasNF)->DESCRICAO ) , 1 , 60 ) , 60 )             } ) // [n][1][10] //MODELO | 60 caracteres
+    aAdd( aLinha , { "cChassi"        , PadR( Substr( AllTrim( (cAliasNF)->CHASSI ) , 1 , 20 ) , 20 )                } ) // [n][1][11] //CHASSI | 20 caracteres
+    aAdd( aLinha , { "cPlaca"         , "       "                                                                    } ) // [n][1][12] //PLACA | 7 caracteres (considerando que pode não ter placa)
+    aAdd( aLinha , { "cAnoFab"        , Substr( AllTrim( (cAliasNF)->ANOMODELO ) , 1 , 4 )                           } ) // [n][1][13] //ANO_FAB | 4 caracteres
+    aAdd( aLinha , { "cAnoMod"        , Substr( AllTrim( (cAliasNF)->ANOMODELO ) , 5 , 8 )                           } ) // [n][1][14] //ANO_MODELO | 4 caracteres
+    aAdd( aLinha , { "cVlrUnit"       , PadL( StrTran( cValToChar( (cAliasNF)->VALBRUT ) , "." , "") , 12 , "0" )    } ) // [n][1][15] //VALOR | valor da NF | 12 caracteres
+    aAdd( aLinha , { "cNumSeq"        , PadL( cValToChar( nPos ) , 5 , "0" )                                         } ) // [n][1][16] //NUM_SEQUENCIAL | Número sequencial de identificação de NF dentro do lote. Como vamos mandar uma NF por lote, sempre será 00001 | 5 caracteres
+
+    AAdd(aDet, aLinha)
+
+    nTotal += (cAliasNF)->VALBRUT
+
+    If Select(cAliasNF) <> 0
+
+		(cAliasNF)->(DbCloseArea())
+		Ferase(cAliasNF+GetDBExtension())
+
+	Endif  
+
+    GravaLogZB2
+
+Next
+
 // Gerar o arquivo .txt conforme layout definido pela SAFRA
-lRet := GeraTXT( aLote )
+lRet := GeraTXT( aDet , nTotal )
 
 Return lRet
 
@@ -114,7 +223,7 @@ Return
     (examples)
     @see (links_or_references)
 /*/
-Static Function GeraTXT( aLote )
+Static Function GeraTXT( aDet , nTotal )
 
 //Local aArea         := FWGetArea()
 Local oFWriter      := Nil
@@ -129,7 +238,6 @@ Local cSerie        := ""   // Série da Nota Fiscal
 //Local cLoja       := AllTrim( cLoja )
 Local cHeader       := ""
 Local cDetalhes     := ""
-Local _cAlias 	    := GetNextAlias()
 Local lOk           := .F.
 Local n             := 0
 Local aDetalhesLote := {}
@@ -166,20 +274,19 @@ oFWriter := FWFileWriter():New(cArq, .T.)
 
 If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
 
-    aDetalhesLote := aClone(aLote) // Clona o array de notas para manipulação
+    aDetalhesLote := aClone(aDet) // Clona o array de notas para manipulação
 
     cQtdItens := PadL( cValToChar( Len(aDetalhesLote) ) , 5 , "0" ) // QTD_BENS | Quantidade de bens no lote | Verificar a quantidade de itens por nota (5 caracteres)
-    //cVlrTot   := PadL( StrTran( cValToChar( Sum( aDetalhesLote , "VALBRUT" ) ) , "." , "") , 12 , "0" ) // VALOR_TOTAL | Somatório das NF do Lote (12 caracteres)
 
     //Monta Header
-    cTpRegistro := Substr( cTpRegistro , 1 , 1 )                                            // TIPO_REGISTRO (1 caracter)
-    cCNPJFIDC   := Substr( cCNPJFIDC , 1 , 14 )                                             // CNPJ_FIDC (14 caracteres)
-    cNomeFIDC   := PadR( Substr( cNomeFIDC , 1 , 40 ) , 40 )                                // FIDC (40 caracteres)
-    cCNPJMontad := Substr( cCNPJMontad , 1 , 14 )                                           // CNPJ_MONTADORA (14 caracteres)
-    cMontad     := PadR( Substr( cMontad , 1 , 40 ) , 40 )                                  // MONTADORA (40 caracteres)
-    cModOper    := Substr( cModOper , 1 , 1 )                                               // MOD_OPERACAO | Pode considerar como “1” (1 caracter)
-    cQtdItens   := cQtdItens                                                                // QTD_BENS | Quantidade de bens no lote | Verificar a quantidade de itens por nota (5 caracteres)
-    cVlrTot     := PadL( StrTran( cValToChar( (_cAlias)->VALBRUT ) , "." , "") , 12 , "0" ) // VALOR_TOTAL | Somatório das NF do Lote (12 caracteres)
+    cTpRegistro := Substr( cTpRegistro , 1 , 1 )                                // TIPO_REGISTRO (1 caracter)
+    cCNPJFIDC   := Substr( cCNPJFIDC , 1 , 14 )                                 // CNPJ_FIDC (14 caracteres)
+    cNomeFIDC   := PadR( Substr( cNomeFIDC , 1 , 40 ) , 40 )                    // FIDC (40 caracteres)
+    cCNPJMontad := Substr( cCNPJMontad , 1 , 14 )                               // CNPJ_MONTADORA (14 caracteres)
+    cMontad     := PadR( Substr( cMontad , 1 , 40 ) , 40 )                      // MONTADORA (40 caracteres)
+    cModOper    := Substr( cModOper , 1 , 1 )                                   // MOD_OPERACAO | Pode considerar como “1” (1 caracter)
+    cQtdItens   := cQtdItens                                                    // QTD_BENS | Quantidade de bens no lote | Verificar a quantidade de itens por nota (5 caracteres)
+    cVlrTot     := PadL( StrTran( cValToChar( nTotal ) , "." , "") , 12 , "0" ) // VALOR_TOTAL | Somatório das NF do Lote (12 caracteres)
 
     cHeader := cTpRegistro + cCNPJFIDC + cNomeFIDC + cCNPJMontad + cMontad + cModOper + cData + cQtdItens + cVlrTot + cLote
 
@@ -188,89 +295,23 @@ If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
 
     For n := 1 To Len(aDetalhesLote)
 
-        cDoc        := AllTrim( aDetalhesLote[n][1][2] )
-        cSerie      := AllTrim( aDetalhesLote[n][2][2] )
-        cCliente    := AllTrim( aDetalhesLote[n][3][2] )
-        cLoja       := AllTrim( aDetalhesLote[n][4][2] )
-
-        // Busca informações da Notas Fiscais
-        BeginSql Alias _cAlias  
-            SELECT 
-                SF2.F2_FILIAL   AS FILIAL,
-                SF2.F2_DOC      AS DOC,
-                SF2.F2_SERIE    AS SERIE,
-                SF2.F2_CHVNFE   AS CHVNFE,   
-                SF2.F2_CLIENTE  AS CLIENTE,
-                SF2.F2_LOJA     AS LOJA,
-                SA1.A1_CGC      AS CGC,
-                SA1.A1_NOME     AS NOMECLI,
-                SF2.F2_EMISSAO  AS EMISSAO,
-                SF2.F2_VALBRUT  AS VALBRUT,
-                SD2.D2_ITEM     AS ITEM,
-                SD2.D2_COD      AS COD,
-                SB1.B1_DESC     AS DESCRICAO,
-                SD2.D2_NUMSERI  AS CHASSI,
-                //VV1.VV1_CODMAR  AS MARCA,
-                VE1.VE1_DESMAR  AS DESMARCA,
-                VV1.VV1_FABMOD  AS ANOMODELO
-                //SD2.D2_QUANT,
-                //SD2.D2_TOTAL
-            FROM %Table:SF2% SF2
-            LEFT JOIN %Table:SD2% SD2
-                ON SD2.D2_FILIAL = SF2.F2_FILIAL
-                AND SD2.D2_DOC = SF2.F2_DOC
-                AND SD2.D2_SERIE = SF2.F2_SERIE
-                AND SD2.D2_CLIENTE = SF2.F2_CLIENTE
-                AND SD2.D2_LOJA = SF2.F2_LOJA
-                AND SD2.%notDel%
-            LEFT JOIN %Table:SB1% SB1
-                ON SB1.B1_FILIAL = %xFilial:SB1%
-                AND SB1.B1_COD = SD2.D2_COD
-                AND SB1.%notDel%
-            LEFT JOIN %Table:SA1% SA1
-                ON SA1.A1_FILIAL = %xFilial:SA1%
-                AND SA1.A1_COD = SF2.F2_CLIENTE
-                AND SA1.A1_LOJA = SF2.F2_LOJA
-                AND SA1.%notDel%
-            LEFT JOIN %Table:VV1% VV1
-                ON VV1.VV1_FILIAL = %xFilial:VV1%
-                AND VV1.VV1_CHASSI = SD2.D2_NUMSERI
-                AND VV1.%notDel%
-            LEFT JOIN %Table:VE1% VE1
-                ON VE1.VE1_FILIAL = %xFilial:VE1%
-                AND VE1.VE1_CODMAR = VV1.VV1_CODMAR
-                AND VE1.%notDel%
-            WHERE SF2.F2_FILIAL = %xFilial:SF2%
-                AND SD2.D2_DOC      = %Exp:cDoc%
-                AND SD2.D2_SERIE    = %Exp:cSerie%
-                AND SD2.D2_CLIENTE  = %Exp:cCliente%
-                AND SD2.D2_LOJA     = %Exp:cLoja%
-                AND SF2.%notDel%
-        EndSQL
-
-        If (_cAlias)->(Eof())
-
-            return
-
-        Endif
-
         // Monta Detalhes
-        cCnpjDealer := Substr( AllTrim( (_cAlias)->CGC ) , 1 , 14 )                             //CNPJ_DEALER (CONCESSIONARIA) | 14 Caracteres
-        cNomeDealer := PadR( Substr( AllTrim( (_cAlias)->NOMECLI ) , 1 , 40 ) , 40 )            //DEALER (NOME CONCESSIONARIA) | 40 caracteres
-        cTpProduto  := "1"                                                                      //TIPO_PRODUTO | verificar como identificar o tipo do produto | 1 Caracter
-        cNumNF      := PadL( AllTrim( (_cAlias)->DOC ) , 10 , "0" )                             //NUM_NF | 10 caracteres
-        cChaveNF    := (_cAlias)->CHVNFE                                                        //CHAVE_NF | 44 caracteres
-        cDtEmissao  := StrTran( DtoC( STOD( (_cAlias)->EMISSAO ) ), "/", "" )                   //DT_EMISSAO_NF | 8 caracteres no formato DDMMAAAA
-        cNumInt     := PadL( AllTrim( (_cAlias)->DOC ) , 10 , "0" )                             //NUM_INTERNO // Pode ser o número da NF | 10 caracteres
-        cTpBem      := "1"                                                                      //TIPO_BEM | verificar como identificar o tipo do produto | 1 Caracter
-        cMarca      := PadR( Substr( AllTrim( (_cAlias)->DESMARCA ) , 1 , 15 ) , 15 )           //MARCA | 15 caracteres
-        cModelo     := PadR( Substr( AllTrim( (_cAlias)->DESCRICAO ) , 1 , 60 ) , 60 )          //MODELO | 60 caracteres
-        cChassi     := PadR( Substr( AllTrim( (_cAlias)->CHASSI ) , 1 , 20 ) , 20 )             //CHASSI | 20 caracteres
-        cPlaca      := "       "                                                                //PLACA | 7 caracteres (considerando que pode não ter placa)
-        cAnoFab     := Substr( AllTrim( (_cAlias)->ANOMODELO ) , 1 , 4 )                        //ANO_FAB | 4 caracteres
-        cAnoMod     := Substr( AllTrim( (_cAlias)->ANOMODELO ) , 5 , 8 )                        //ANO_MODELO | 4 caracteres
-        cVlrUnit    := PadL( StrTran( cValToChar( (_cAlias)->VALBRUT ) , "." , "") , 12 , "0" ) //VALOR // valor da NF | 12 caracteres
-        cNumSeq     := PadL( cValToChar( n ) , 5 , "0" )                                        //NUM_SEQUENCIAL | Número sequencial de identificação de NF dentro do lote. Como vamos mandar uma NF por lote, sempre será 00001 | 5 caracteres
+        cCnpjDealer := aDetalhesLote[n][1][2]     //CNPJ_DEALER (CONCESSIONARIA)    | 14 Caracteres
+        cNomeDealer := aDetalhesLote[n][2][2]     //DEALER (NOME CONCESSIONARIA)    | 40 caracteres
+        cTpProduto  := aDetalhesLote[n][3][2]     //TIPO_PRODUTO                    | verificar como identificar o tipo do produto | 1 Caracter
+        cNumNF      := aDetalhesLote[n][4][2]     //NUM_NF                          | 10 caracteres
+        cChaveNF    := aDetalhesLote[n][5][2]     //CHAVE_NF                        | 44 caracteres
+        cDtEmissao  := aDetalhesLote[n][6][2]     //DT_EMISSAO_NF                   | 8 caracteres no formato DDMMAAAA
+        cNumInt     := aDetalhesLote[n][7][2]     //NUM_INTERNO número da NF        | 10 caracteres
+        cTpBem      := aDetalhesLote[n][8][2]     //TIPO_BEM                        | verificar como identificar o tipo do produto | 1 Caracter
+        cMarca      := aDetalhesLote[n][9][2]     //MARCA                           | 15 caracteres
+        cModelo     := aDetalhesLote[n][10][2]    //MODELO                          | 60 caracteres
+        cChassi     := aDetalhesLote[n][11][2]    //CHASSI                          | 20 caracteres
+        cPlaca      := aDetalhesLote[n][12][2]    //PLACA                           | 7 caracteres (considerando que pode não ter placa)
+        cAnoFab     := aDetalhesLote[n][13][2]    //ANO_FAB                         | 4 caracteres
+        cAnoMod     := aDetalhesLote[n][14][2]    //ANO_MODELO                      | 4 caracteres
+        cVlrUnit    := aDetalhesLote[n][15][2]    //VALOR // valor da NF            | 12 caracteres
+        cNumSeq     := aDetalhesLote[n][16][2]    //NUM_SEQUENCIAL                  | Número sequencial de identificação de NF dentro do lote. Como vamos mandar uma NF por lote, sempre será 00001 | 5 caracteres
 
         cDetalhes := cCnpjDealer + cNomeDealer + cTpProduto + cNumNF + cChaveNF + cDtEmissao + cNumInt + cTpBem + cMarca + cModelo + cChassi + cPlaca + cAnoFab + cAnoMod + cVlrUnit + cNumSeq
 
@@ -305,7 +346,10 @@ If lOk // Se OK na geração do arquivo
         ZB2->ZB2_OBS    := "Arquivo enviado para SAFRA"
         ZB2->ZB2_TIPO   := cTpRegistro
         //registrar usuário que realizou o envio do arquivo
-        ZB2->ZB2_USER  := FWUser()
+        ZB2->ZB2_USER   := __cUserID 
+        ZB2->ZB2_DOC    := cNumNF
+        ZB2->ZB2_SERIE  := cSerie
+        ZB2->ZB2_CHASSI := cChassi
 
         ZB2->(MsUnLock())
 
@@ -314,16 +358,16 @@ If lOk // Se OK na geração do arquivo
     If RecLock( "ZB1", .T. ) // Logs de NF
 
         ZB1->ZB1_FILIAL := FWXFilial("ZB1")
-        ZB1->ZB1_GRPMON := Substr( AllTrim( (_cAlias)->CGC ) , 1 , 8 )
+        ZB1->ZB1_GRPMON := Substr( AllTrim( cCnpjDealer ) , 1 , 8 )
         ZB1->ZB1_MONTAD := cCodEmpFP
         ZB1->ZB1_TIPO   := cTpRegistro 
         ZB1->ZB1_LOTE   := cLote
         ZB1->ZB1_DTLOTE := Date() 
-        ZB1->ZB1_DOC    := cDoc
+        ZB1->ZB1_DOC    := cNumNF
         ZB1->ZB1_SERIE  := cSerie
         ZB1->ZB1_CLIENT := cCliente
         ZB1->ZB1_LOJA   := cLoja
-        ZB1->ZB1_EMISSA := sToD((_cAlias)->EMISSAO)
+        ZB1->ZB1_EMISSA := sToD(cDtEmissao)
         ZB1->ZB1_CHVNFE := cChaveNF
         ZB1->ZB1_CHASSI := cChassi
         ZB1->ZB1_STATUS := "3" 
@@ -349,7 +393,10 @@ Else // SE TIVER ERRO NA GERACAO DO ARQUIVO
         ZB2->ZB2_OBS    := "Erro ao criar o arquivo para envio. Verificar o processo."
         ZB2->ZB2_TIPO   := cTpRegistro
         //registrar usuário que realizou o envio do arquivo
-        ZB2->ZB2_USER  := FWUser()
+        ZB2->ZB2_USER  := __cUserID 
+        ZB2->ZB2_DOC    := cNumNF
+        ZB2->ZB2_SERIE  := cSerie
+        ZB2->ZB2_CHASSI := cChassi
 
         ZB2->(MsUnLock())
 
@@ -375,11 +422,11 @@ Return lOk
 /*/
 Static Function GeraLote()
 
-Local cAliasZB1	    := GetNextAlias()
+Local cAliasNFZB1   := GetNextAlias()
 Local dDataAtual    := Date()
 Local cLote         := ""
 
-BeginSql Alias cAliasZB1 // ALTERAR PARA ZB1
+BeginSql Alias cAliasNFZB1 // ALTERAR PARA ZB1
 	SELECT 
 		MAX(ZB1.ZB1_LOTE)    AS  LOTEZB1
 	FROM %Table:ZB1% ZB1

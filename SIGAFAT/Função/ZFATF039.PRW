@@ -17,16 +17,16 @@
 /*/
 User Function ZFATF039()
 
-Local cGrpMot := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
-Local nPos    := 0
+Local cGrpMot 		:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Local nPos    		:= 0
 Local cCabecalho    := ""                                              As Character
-Local cLote	   := ""                                             As Character
+Local cLote	   		:= ""                                             As Character
 
-Static aBrow     := {}
-Static cAliasTmp := ""
-Static oBrowse   := FWMBrowse():New()
+Static aBrow     	:= {}
+Static cAliasTmp 	:= ""
+Static oBrowse   	:= FWMBrowse():New()
 Static nTotalLote	:= 0                                               As Numeric
-Static cTitulo := "Montar Lote: "
+Static cTitulo 		:= "Montar Lote: "
 
 Static _oMark		As Object
 Static _oDlgMark	As Object
@@ -569,7 +569,7 @@ Return _lRet
 Static Function EnviaArquivos( /*_oSay*/ ) 
 
 //Local _cMark    := _oMark:Mark()
-Local _cAlias 	:= GetNextAlias()
+Local cAliasEnv	:= GetNextAlias()
 Local _lRet 	:= .F.
 Local lReenvia	:= .F.
 Local _nRegSelect
@@ -588,7 +588,7 @@ Begin Sequence
 	EndIf
 
     //Define o nome do alias temporário
-	BeginSql Alias _cAlias  
+	BeginSql Alias cAliasEnv  
         %NoParser%
        	SELECT SF2.R_E_C_N_O_    AS  NREGSF2
 		FROM %Table:SF2% SF2
@@ -598,17 +598,17 @@ Begin Sequence
 		GROUP BY(SF2.R_E_C_N_O_)	
     EndSQL
 
-    If (_cAlias)->(Eof()) .Or. (_cAlias)->NREGSF2 == 0
+    If (cAliasEnv)->(Eof()) .Or. (cAliasEnv)->NREGSF2 == 0
 
 		Break
 
     Endif
 
-	(_cAlias)->(DbGotop())
+	(cAliasEnv)->(DbGotop())
 
-	While (_cAlias)->(!Eof())
+	While (cAliasEnv)->(!Eof())
 
-		SF2->(DbGoto((_cAlias)->NREGSF2))
+		SF2->(DbGoto((cAliasEnv)->NREGSF2))
 
 		If SF2->F2_XFLOORP	== 'X' // Verifica se a nota já foi enviada para o Floor Plan, caso tenha sido enviada, não soma o valor da nota para o total selecionado
 
@@ -616,7 +616,7 @@ Begin Sequence
 
 		EndIf
 
-		(_cAlias)->(DbSkip()) 
+		(cAliasEnv)->(DbSkip()) 
 
     EndDo
 
@@ -632,14 +632,14 @@ Begin Sequence
 	
 	EndIf
 
-	(_cAlias)->(DbGotop())
+	(cAliasEnv)->(DbGotop())
 	Count To _nRegSelect	
-	(_cAlias)->(DbGotop())
+	(cAliasEnv)->(DbGotop())
 
 	// JOGA NUM ARRAY OS CLIENTES E SEUS RESPECTIVOS SOMATORIOS DE VALOR DAS NOTAS PARA ANALISE DE LIMITE DE CREDITO
-    While (_cAlias)->(!Eof())
+    While (cAliasEnv)->(!Eof())
 
-		SF2->(DbGoto((_cAlias)->NREGSF2))
+		SF2->(DbGoto((cAliasEnv)->NREGSF2))
 
 		aNota	:= {}
 
@@ -661,9 +661,16 @@ Begin Sequence
 
         Endif 
 
-		(_cAlias)->(DbSkip()) 
+		(cAliasEnv)->(DbSkip()) 
 
     EndDo
+
+	If Select(cAliasEnv) <> 0
+
+		(cAliasEnv)->(DbCloseArea())
+		Ferase(cAliasEnv+GetDBExtension())
+
+	Endif  
 
     // CHAMA A FUNÇÃO DE ENVIO DOS ARQUIVOS PARA O FLOOR PLAN, PASSANDO O ARRAY DE NOTAS SELECIONADAS
 	_lRet := U_ZFATF035(aLote) // Função que gera e envia
@@ -695,13 +702,6 @@ End Sequence
 
 _oMark:Refresh(.F.)
 
-If Select(_cAlias) <> 0
-
-	(_cAlias)->(DbCloseArea())
-	Ferase(_cAlias+GetDBExtension())
-
-Endif  
-
 Return _lRet
 
 /*/{Protheus.doc} AtualizaTotal
@@ -720,7 +720,7 @@ Static Function AtualizaTotal( nTotalSel )
 
 //Local _cMark	:= _oMark:Mark()
 Local nSoma 	:= 0
-Local _cAlias	:= GetNextAlias()
+Local cAliasAtu	:= GetNextAlias()
 Local cWhere	:= ""
 
 cWhere += "AND SF2.F2_CLIENTE IN ( " + cCodCli + " ) "
@@ -730,7 +730,7 @@ cWhere := "%"+cWhere+"%"
 Begin Sequence
  
     //Define o nome do alias temporário
-	BeginSql Alias _cAlias  
+	BeginSql Alias cAliasAtu  
         %NoParser%
        	SELECT SF2.R_E_C_N_O_    AS  NREGSF2
 		FROM %Table:SF2% SF2
@@ -742,23 +742,23 @@ Begin Sequence
 		GROUP BY(SF2.R_E_C_N_O_)	
     EndSQL
 
-    If (_cAlias)->(Eof()) .Or. (_cAlias)->NREGSF2 == 0
+    If (cAliasAtu)->(Eof()) .Or. (cAliasAtu)->NREGSF2 == 0
 
 		Break
 
     Endif
 
-	(_cAlias)->(DbGotop())
+	(cAliasAtu)->(DbGotop())
 
-	While (_cAlias)->(!Eof())
+	While (cAliasAtu)->(!Eof())
 
-		SF2->(DbGoto((_cAlias)->NREGSF2))
+		SF2->(DbGoto((cAliasAtu)->NREGSF2))
 
 	    If SF2->F2_XMARKFP == cMark
 	        nSoma += SF2->F2_VALBRUT
 	    EndIf
 
-	    (_cAlias)->(DbSkip()) 
+	    (cAliasAtu)->(DbSkip()) 
 	EndDo
 
 	If nSoma > nSaldo
@@ -778,10 +778,10 @@ nTotalSel := Transform(nSoma, "@E 999,999,999.99")
 
 _oMark:Refresh()
 
-If Select(_cAlias) <> 0
+If Select(cAliasAtu) <> 0
 
-	(_cAlias)->(DbCloseArea())
-	Ferase(_cAlias+GetDBExtension())
+	(cAliasAtu)->(DbCloseArea())
+	Ferase(cAliasAtu+GetDBExtension())
 
 Endif  
 
