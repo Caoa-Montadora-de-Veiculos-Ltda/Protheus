@@ -19,7 +19,8 @@ Local _oObjeto                                                  As Object
 Local _cIdPonto                                                 As Character
 Local _cIdModel                                                 As Character
 Local _nOpc                                                     As Numeric
-Local _xRet      := .T.
+Local _xRet         := .T.
+Local _nLinha       := 0
 
 Begin Sequence
 
@@ -43,7 +44,8 @@ Begin Sequence
 		Case _cIdPonto == "MODELVLDACTIVE"	//Chamada na ativação do modelo			
     	Case _cIdPonto == "MODELPRE"			//Chamada antes da alteração de qualquer campo do modelo			
     	Case _cIdPonto == "MODELPOS"			//Chamada na validação total do modelo	
-    	Case _cIdPonto == "FORMPRE"			//Chamada antes da alteração de qualquer campo do formulário			
+    	Case _cIdPonto == "FORMPRE"			//Chamada antes da alteração de qualquer campo do formulário
+
     	Case _cIdPonto == "FORMPOS"			//Chamada na validação total do formulário
 		    /*
             If _cIdPonto == "XXXX"           //Verifica o Model
@@ -53,8 +55,15 @@ Begin Sequence
 			EndIf
             */
     	Case _cIdPonto == "FORMLINEPRE"		//Chamada na pré validação da linha do formulário			
-    	Case _cIdPonto == "FORMLINEPOS"		//Chamada na validação da linha do formulário		
-    	Case _cIdPonto == "FORMLINEPOS"		//Chamada na validação da linha do formulário		
+		    nLinha     := _aParam[4]         // Número da linha posicionada
+            cAction    := _aParam[5]          // Ação realizada ("DELETE", "INSERT", etc)
+            
+            // Se for exclusão de linha, não há necessidade de validar duplicidade
+            If cAction != "DELETE"
+                _xRet := ValidaDuplicidade(_oObjeto, _nLinha)
+            EndIf	
+	 
+    	Case _cIdPonto == "FORMLINEPOS"		//Chamada na validação da linha do formulário
     	Case _cIdPonto == "MODELCOMMITTTS"	//Chamada após a gravação total do modelo e dentro da transação			
     	Case _cIdPonto == "MODELCOMMITNTTS" 	//Após a gravação total do modelo e fora da transação.
     	Case _cIdPonto == "FORMCOMMITTTSPRE"	//Chamada antes da gravação da tabela do formulário			
@@ -111,3 +120,63 @@ Begin Sequence
 End Sequence
 
 Return Nil
+
+
+Static Function ValidaDuplicidade(oFormGrid, nLinha)
+    Local lRet       := .T.
+	Local nI         := 0
+    Local nTotalLin  := oFormGrid:Length() // Total de linhas na Grid
+    Local oModel     := oFormGrid:GetModel() // Resgata o modelo de dados ativo
+    Local cCodTab    := oModel:GetValue("DA0MASTER", "DA0_CODTAB") // Código da Tabela de Preço corrente (Cabeçalho)
+    Local cProduto   := oFormGrid:GetValue("DA1_CODPRO") // Código do Produto inserido na linha atual
+    Local cItem      := oFormGrid:GetValue("DA1_ITEM")
+    Local cQuery     := ""
+    Local cAliasTmp  := GetNextAlias()
+
+    // Valida apenas se o produto foi preenchido na linha
+    If !Empty(cProduto) .And. !Empty(cCodTab)
+        
+        // 1. Validação no Banco de Dados (Evita duplicados já gravados anteriormente)
+		cQuery := "	SELECT DA1_CODTAB AS TABELA, DA1_CODPRO AS CODIGO, COUNT(*) AS REGISTROS "
+		cQuery += "	FROM " + RetSQLName("DA1") + " DA1 "
+		cQuery += "	WHERE DA1.D_E_L_E_T_   = ' ' "
+		cQuery += "		AND DA1.DA1_FILIAL = '" + xFilial("DA1") + "' "
+		cQuery += "		AND DA1.DA1_CODTAB IN ('007') "
+		cQuery += "		AND DA1.DA1_CODPRO = '" + cProduto + "'"		
+		cQuery += "	GROUP BY DA1_CODTAB, DA1.DA1_CODPRO "
+		
+		
+		//cQuery += "	HAVING COUNT(*) > 1 "
+	    
+        // Se já tiver um número de item na linha, ignora ele próprio para permitir alteração de preço
+        //If !Empty(cItem)
+        //    cQuery += "AND DA1_ITEM <> '" + cItem + "' "
+        //EndIf
+
+        MPSysOpenQuery(cQuery, cAliasTmp)
+
+        If !(cAliasTmp)->(EOF())
+            MSGINFO("[OMSA010_DUPLIC produto]", + AllTrim(cProduto) + " já cadastrado inclua outro código.")
+            lRet := .F.
+        EndIf
+
+        (cAliasTmp)->(dbCloseArea())
+
+        // 2. Validação na própria GRID (Evita que o usuário insira o mesmo produto duas vezes em tela antes de salvar)
+        If lRet
+            For nI := 1 To nTotalLin
+                // Ignora a linha em que o usuário está posicionado no momento e linhas deletadas pelo usuário
+                If nI != nLinha .And. !oFormGrid:IsDeleted(nI)
+                    // Compara o produto da linha varrida com o produto da linha corrente
+                    If oFormGrid:GetValue("DA1_CODPRO", nI) == cProduto
+                        Help("", 1, "OMSA010_GRID_DUP", Nil, "O produto [" + AllTrim(cProduto) + "] já foi inserido na linha " + AllTrim(Str(nI)) + " desta mesma tela.", 1, 0, Nil, Nil, Nil, Nil, Nil, {"Remova ou altere um dos itens repetidos."})
+                        lRet := .F.
+                        Exit
+                    EndIf
+                EndIf
+            Next nI
+        EndIf
+
+    EndIf
+
+Return lRet
