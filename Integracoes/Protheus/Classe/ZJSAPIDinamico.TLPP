@@ -9,6 +9,7 @@ class ZJSAPIDinamico
     private data nOpc           as numeric
     private data cEmpFil        as character
     private data cResp          as character
+    private data cCodTabPad     as character
     private data cTabela        as character
 
     private data oJson          as object
@@ -48,20 +49,20 @@ method ExecuteMethod(cMethod, nOpc) class ZJSAPIDinamico
     Local oMvcEngine                                                        As Object
     
     ::cMethod := Upper(cMethod)
-    ::nOpc    := nOpc
+    ::nOpc          := nOpc
     ::oWS:SetContentType('application/json')
-    
     ::oLayoutDin := ZJSLayoutDinamico():New("", "")   //carrega a classe de layout dinamico para inicialment verificar erros
+    ::cCodTabPad := cCodTabPad
     begin sequence
         if !::ProcessHeaders()      ; break ; endif
         if !::ProcessBody()         ; break ; endif
         if !::ExecAdapter()         ; break ; endif
         if !::OpenEnvironment()     ; break ; endif
 
-        ::oLayoutDin := ZJSLayoutDinamico():New(::cTabela, cCodTabPad)
+        ::oLayoutDin := ZJSLayoutDinamico():New(::cTabela, ::cCodTabPad)
         aStruRelac := ::oLayoutDin:GetStruRelac()
         if Len(aStruRelac) == 0
-            ::oLayoutDin:addError("referencia", "Não localizado relacionamento codigo " + cCodTabPad + " tabela " + ::cTabela)
+            ::oLayoutDin:addError("referencia", "Não localizado relacionamento codigo " + ::cCodTabPad + " tabela " + ::cTabela)
             break
         endif 
         // Instancia a Engine
@@ -102,17 +103,54 @@ return ::oErrorMap:GetErrorByTag(cTag, cCustomMsg)
     Validação de Cabeçalhos populando oLayoutDin
 */
 method ProcessHeaders() class ZJSAPIDinamico
+Local _lRet := .F. as logical
+Local _cAliasPesq   := GetNextAlias()                           As Character
+Local _cResp                                                    As Character
+Local _cLoja                                                    As Character
+
+Begin sequence
     ::cResp   := ::oWS:GetHeader("Responsavel", .F.)
     ::cEmpFil := ::oWS:GetHeader("tenantid", .F.)
     if Empty(::cEmpFil)
         ::oLayoutDin:addError("empresa", "TenantID não enviado no header.")
-        return .F.
+        Break
     endif
     if Empty(::cResp)
         ::oLayoutDin:addError("responsavel", "Responsavel não enviado no header.")
-        return .F.
-    endif
-return .T.
+        Break
+    Endif
+    If Len(::cResp) < (TamSX3('A2_COD')[1] + TamSX3('A2_LOJA')[1])
+        ::oLayoutDin:addError("responsavel", "Responsavel enviado no header com formato invalido.")
+        Break
+    Endif    
+    _cResp := SubsTr(AllTrim(::cResp), 1                    , TamSX3('A2_COD'))
+    _cLoja := SubsTr(AllTrim(::cResp), TamSX3('A2_COD')+1   , TamSX3('A2_LOJA'))
+
+    BeginSql Alias _cAliasPesq
+        SELECT   COALESCE(SA2.R_E_C_N_O_, 0) AS NREGSA2
+        FROM     %Table:SA2% SA2
+        WHERE    SA2.%notDel% 
+            AND  SA2.A2_FILIAL = %xFilial:SA2%
+            AND  SA2.A2_COD = %Exp:_cResp% 
+            AND  SA2.A2_LOJA = %Exp:_cLoja% 
+
+    EndSql
+    If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGSA2 == 0
+		::oLayoutDin:addError("responsavel","Nao Autorizado, Falta Responsavel")
+		Break
+	Endif
+
+    SA2->(DbGoto((_cAliasPesq)->NREGSA2))
+    ::cCodTabPad := AllTrim(SA2->A2_XCODJSO)
+    
+    _lRet := .T.
+End Sequence
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+Return _lRet    
+
 
 /*
     Processamento e leitura do Body populando oLayoutDin

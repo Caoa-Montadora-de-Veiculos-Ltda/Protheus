@@ -62,12 +62,13 @@ return ::_aErrors
 Busca a estrutura de relacionamento retornando um Array de Objetos (JsonObject).
 /*/
 Method getStruRelac() As array class ZJSLayoutDinamico
-    local _aRet       := {}                             As array
-    local _cAliasPesq := GetNextAlias()                 As character
-    local _oRow                                         As object
-    local _cCodTabPad   := ::_cCodTabPad                As character
-    local _cTabela      := ::_cTabela                   As character
-    Local _cObrigat     := ""                           As character
+Local _aRet         := {}                               As array
+Local _cAliasPesq   := GetNextAlias()                   As character
+Local _cCodTabPad   := ::_cCodTabPad                    As character
+Local _cTabela      := ::_cTabela                       As character
+Local _cObrigat     := ""                               As character
+Local _oRow                                             As object
+
     begin sequence
         BeginSql Alias _cAliasPesq
             SELECT   COALESCE(ZJS.R_E_C_N_O_, 0) AS NREGZJS
@@ -92,14 +93,17 @@ Method getStruRelac() As array class ZJSLayoutDinamico
             _oRow["ordem"]      := GetSX3Cache(ZJS->ZJS_CPOSX3, "X3_ordem")
             _oRow["obrigZJS"]   := ZJS->ZJS_OBRIG
             // Adiciona a propriedade "Obrigatorio" (Será 1 se o campo for obrigatório no Protheus)
-            _oRow["ObrigSX3"] := If(_cObrigat == "X","1","2")
-
+            _oRow["ObrigSX3"]   := If(_cObrigat == "X","1","2")
+            _oRow["ativo"]      := If(AllTrim(ZJS->ZJS_ATIVO) <> "2", "1", "2")
             Aadd(_aRet, _oRow)
             (_cAliasPesq)->(DbSkip())
         enddo 
     end sequence 
-
-    ::_aStruRelac := _aRet
+::_aStruRelac := _aRet
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
 return _aRet
 
 /*/{Protheus.doc} prcChave

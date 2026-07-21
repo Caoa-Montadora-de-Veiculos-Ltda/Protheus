@@ -40,6 +40,7 @@ Static Function MenuDef()
     Add Option _aRotina Title 'Excluir'         Action 'VIEWDEF.ZFCADZSJ'           Operation 5 Access 0
     Add Option _aRotina Title 'TAGs Json'       Action 'U_ZJSAltRef'                Operation 2 Access 0
     Add Option _aRotina Title 'Deleta Layout'   Action "U_ZJSDelRef"                Operation 9 Access 0
+    Add Option _aRotina Title 'Copia Layout'    Action "U_ZJSCpyRef"                Operation 9 Access 0
 
 Return _aRotina
 
@@ -339,6 +340,41 @@ User Function ZJSDelRef()
         (_cAliasPesq)->(DbSkip())
     EndDo 
 Return Nil 
+
+
+
+/*/{Protheus.doc} ZJSDelRef
+Apagar Layout com todos os campos
+/*/
+Function U_ZJSCpyRef
+    Local _cAliasPesq as Character
+    Local _cCodigo    as Character
+    Local _cTabela    as Character
+    
+    _cAliasPesq := GetNextAlias()
+    _cCodigo    := ZJS->ZJS_CODIGO          
+    _cTabela    := ZJS->ZJS_REFER                       
+    
+    If !FWAlertYesNo(OemToAnsi("Confirma a exclusão total do Layout "+ZJS->ZJS_CODIGO+" com Tabela "+_cTabela+" ?"),OemToAnsi("ATENÇÃO"))
+        Return Nil
+    Endif 
+
+    BeginSql Alias _cAliasPesq 
+        SELECT  COALESCE(ZJS.R_E_C_N_O_, 0) AS NREGZJS
+        FROM    %Table:ZJS% ZJS
+        WHERE   ZJS.%notDel% 
+            AND ZJS.ZJS_FILIAL  = %xFilial:ZJS%
+            AND ZJS.ZJS_CODIGO  = %Exp:_cCodigo% 
+            AND ZJS.ZJS_REFER   = %Exp:_cTabela% 
+    EndSql
+
+    (_cAliasPesq)->(DbGoTop())
+    While (_cAliasPesq)->(!Eof())
+        ZJSMrkDelReg( (_cAliasPesq)->NREGZJS )
+        (_cAliasPesq)->(DbSkip())
+    EndDo 
+Return Nil 
+
 
 /*/{Protheus.doc} ZJSMrkDelReg
 Apaga registro quando da seleção

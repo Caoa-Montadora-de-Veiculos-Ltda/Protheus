@@ -154,7 +154,7 @@ Begin Sequence
         Endif
 
         For nItem  := 1 to Len(aRegTab)
-            (::cTabela)->(DbGoto(nItem))
+            (::cTabela)->(DbGoto(aRegTab[nItem]))
             // Regra de Negócio: Posicionamento e validação de existência por Operação
             // Instanciação do Modelo MVC
             ::oModel  := MPFormModel():New("ZDYN_MODEL") 
@@ -169,7 +169,7 @@ Begin Sequence
             
             If lIsPost .or. lIsPut
                 If !::ReadJsonToModel(oJsItem[nPosTab]) ; Break ;    Endif
-                If !::ExecuteCustomRules()     ; Break ;    Endif
+                If !::ExecuteCustomRules()              ; Break ;    Endif
             Endif   
             
             If !::oModel:VldData() .or. !::oModel:CommitData()
@@ -241,8 +241,18 @@ Begin Sequence
             lRet := .F.
             Break
         Endif 
+        //caso não esteja ativo, não processa o campo
+        If ::aStruRelac[nPosCpo]["ativo"] == "2"
+            Loop
+        Endif 
         cCampo  := Upper(AllTrim(::aStruRelac[nPosCpo]["campo"]))
         xValor  := ::RetValidCpo(xValor, cCampo)
+        If ::aStruRelac[nPosCpo]["obrigZJS"] == "1" .And. Empty(xValor)
+            cMens := "Erro no registro " + cValToChar(::nIdxReg) + " - campo [" + cCampo + "]: nao informado valor obrigatorio "
+             ::oLayoutDin:addError("errorexec", cMens)
+            lRet := .F.
+            Break
+        Endif
         // lRet    := _oModelForm:SetValue(cCampo, xValor)
 		// O LoadValue força a entrada do dado diretamente na memória do campo do MVC
         lRet := _oModelForm:LoadValue(cCampo, xValor)		//_oModelForm:SetValue(_cCampo, _xValor)
@@ -323,7 +333,7 @@ Begin Sequence
             Endif         
         Endif 
     Next 
-
+	nPosCpo    := Ascan(aParamGet,{| x | Lower(AllTrim(x[1])) ==  "referencia"     })
 	oJsRet := JsonObject():new()
 	oJsRet["referencia"]    := Upper(AllTrim(aParamGet[nPosCpo,2]))
 	oJsRet['dados']         := JsonObject():New()
