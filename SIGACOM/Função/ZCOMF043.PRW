@@ -298,7 +298,8 @@ Static Function PImpCsv()
 		 		Aadd( aCab,{"C1_XREQUIS"  , cRequis                           , Nil}) // Requisitante			 
  				Aadd( aCab,{"C1_XREQFON"  , cTel                              , Nil}) // Telefone do Solicitante			 
 		 		Aadd( aCab,{"C1_XREQMAI"  , cEmail                            , Nil}) // Email do Solicitante		 
- 				Aadd( aCab,{"C1_XOBSREQ"  , cObser                            , Nil}) // Observação da Solicitação			 
+ 				Aadd( aCab,{"C1_XOBSREQ"  , cObser                            , Nil}) // Observação da Solicitação
+			    Aadd( aCab,{"C1_XORDINT"  , cObser                            , Nil}) // Ordem Interna				 
 
 				aLinhas := oFile:GetAllLines()
 				procregua(LEN(aLINHAS))
@@ -319,6 +320,8 @@ Static Function PImpCsv()
 						dNecess   := aCPLN[4]
 						cCC       := aCPLN[5]
 						cObs      := aCPLN[6]
+                        cOrdint   := aCPLN[12]
+
 					Else
 						lValid   := .F.
 						Aadd(aErros,  {"Layout incorreto, verifique a quantidade de campos (4-Kits, 9-Veiculos)"})
@@ -377,6 +380,7 @@ Static Function PImpCsv()
 							Aadd( aCpImp, {"C1_DATPRF"  , CTOD(dNecess)                     , NIL})  // Data da Necessidade
 							Aadd( aCpImp, {"C1_CC"      , (cQRYB)->CTT_CUSTO                , NIL})  // Centro de Custos
 							Aadd( aCpImp, {"C1_XOBSITE" , cOBS                              , NIL})  // Centro de Custos
+							Aadd( aCpImp, {"C1_XORDINT" , cOrdint                           , NIL})  // Ordem Interna
 
 							Aadd( aItem, aCpImp)
 						EndIf
@@ -467,6 +471,7 @@ Static Function fGravaSC1(xFil, xSC)
 			C1_XREQFON   := cTel
 			C1_XREQMAI   := cEmail
 			C1_XOBSREQ   := cObser	
+			C1_XORDINT   := cOrdint
 		SC1->(MsUnlock())
         
 	    Sc1->( dbSkip() )
