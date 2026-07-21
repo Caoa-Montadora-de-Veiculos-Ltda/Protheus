@@ -746,7 +746,7 @@ Local cPaGTMON      := " "
 				EndIf
 			EndIf 
 
-			MemoWrite("\LOGS\Log_Orcamento_" + _cNumOrc +"_VS1_TES_INT_" + DToS(dDataBase) + "_" + StrTran(Time(), ":", "") + ".csv", cLog)
+			//MemoWrite("\LOGS\Log_Orcamento_" + _cNumOrc +"_VS1_TES_INT_" + DToS(dDataBase) + "_" + StrTran(Time(), ":", "") + ".csv", cLog)
 			//DAC 16/03/2022
 			//Implementado conforme MIT044-Customização para MVA Barueri  V3.0(GAP-FAT005) 
 			//_cCodTesMVA := Iif(Findfunction("U_ZFISF008"),U_ZFISF008(),"")  //TES com InCidencia MVA

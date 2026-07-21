@@ -34,9 +34,13 @@ Local _nPosCC     := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CC'      })
 Local _nPosCLVL   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_CLVL'    })
 Local _nPosItCt   := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_ITEMCTA' })
 Local _nPosLiz    := Ascan(aHeader,{|x| Alltrim(x[2]) == 'C6_LOCALIZ' })
-Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+
+Local _cGrpSer    := AllTrim(SuperGetMV("CMP_GRPSER",,"2010044001"))                    //  NOVO Parametro para determinar a Filial Raposo 
+
+Local _cGrpMot    := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 Local _cGrpPec    := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
-Local _cPerg      := If ( AllTrim(FWCodFil()) $ _cGrpPec, "ZFATF0051 ", "ZFATF005  ")   // alterado em 26/01/2026 - diminuir 01 caractere para total de 10
+
+Local _cPerg      := If ( AllTrim(FWCodFil()) $ _cGrpPec, "ZFATF0051 ", "ZFATF005  ")   //  Alterado em 26/01/2026 - diminuir 01 caractere para total de 10
 
 Private _cTes     := space(03)
 Private _cLocal   := space(03)
@@ -46,17 +50,26 @@ Private _cCLVL    := space(11)
 Private _cItemcta := space(11)
 Private _cLocliz  := space(15)
 
-//Roda somente na empresa montadora.
+//  Roda somente na empresa montadora.
+//  Necessário a definição da area de atuação da Filial Raposo para confirmar ações a serem adotadas
+//  em indagação Raposo não será vendas de peças assim como Franco da Rocha
+//  para isso criou novo parametro definindo Raposo como serviço CMP_GRPSER
+//  justamente por essa indefinição abaixo o valor do preco unitário é ZERADO pelo gatilho
 If !( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474      
     RestArea(_aArea)
-   Return(_nPrcUnit)
+    If ( AllTrim(FWCodFil()) $ _cGrpSer ) //Raposo  
+        If _nPosPU > 0
+            _nPrcUnit   :=  aColS[n][_nPosPU]  //  Traz o valor do preco unitário da tebla que se encontra na aCols
+        Endif
+    Endif
+    Return(_nPrcUnit)
 EndIf
 
 dbSelectArea( "SX1" )
 SX1->(dbSetOrder( 1 ))
 If (SX1->(!DbSeek( _cPerg + '01')))     // alterado  26/01/2026 - SX1-> INSERIDO
     RestArea(_aArea)
-    Return(_nPrcUnit)   
+    Return(_nPrcUnit)
 Else
     While !EOF() .AND. SX1->X1_GRUPO = _cPerg
         
