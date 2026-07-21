@@ -505,10 +505,10 @@ Static Function xCMVVLcto()
     Local aAreaCT2 		:= CT2->(GetArea())
     //local aOldRotina 	:= aRotina
     Local cAlias 		:= oBrowse:Alias()
-    Local cFilBkp 		:= cFilAnt
+    //Local cFilBkp 		:= cFilAnt
     Local nReg	  		:= 0
 
-    cFilAnt := (cAlias)->Z7_FILIAL
+    //cFilAnt := (cAlias)->Z7_FILIAL
 
     dbSelectArea("CT2")
     CT2->(DbSetOrder(1))//CT2_FILIAL+DTOS(CT2_DATA)+CT2_LOTE+CT2_SBLOTE+CT2_DOC+CT2_LINHA+CT2_TPSALD+CT2_EMPORI+CT2_FILORI+CT2_MOEDLC
@@ -542,7 +542,7 @@ Static Function xCMVVLcto()
     nReg := CT2->(Recno())
     Ctba102Cal("CT2",nReg,2)
 
-    cFilAnt := cFilBkp
+    //cFilAnt := cFilBkp
     //aRotina := aOldRotina
 
     RestArea(aAreaCT2)
@@ -567,10 +567,10 @@ Static Function xCMVVSai()
     Local aArea 		:= GetArea()
     Local aAreaSF2 		:= SF2->(GetArea())
     Local cAlias 		:= oBrowse:Alias()
-    Local cFilBkp 		:= cFilAnt
+    //Local cFilBkp 		:= cFilAnt
     Local nReg	  		:= 0
 
-    cFilAnt := (cAlias)->Z7_FILIAL
+    //cFilAnt := (cAlias)->Z7_FILIAL
 
     dbSelectArea("SF2")
     SF2->(DbSetOrder(0))
@@ -580,7 +580,7 @@ Static Function xCMVVSai()
     nReg := SF2->(Recno())
     Mc090Visual("SF2",nReg,2)
 
-    cFilAnt := cFilBkp
+    //cFilAnt := cFilBkp
 
     RestArea(aAreaSF2)
     RestArea(aArea)
@@ -604,7 +604,7 @@ Static Function xCMVVEnt()
     Local aArea 		:= GetArea()
     Local aAreaSF1 		:= SF1->(GetArea())
     Local cAlias 		:= oBrowse:Alias()
-    Local cFilBkp 		:= cFilAnt
+    //Local cFilBkp 		:= cFilAnt
     Local nReg	  		:= 0
 
     aRotina := {}
@@ -617,7 +617,7 @@ Static Function xCMVVEnt()
     aAdd(aRotina,{OemToAnsi("Tracker Contábil")	, "CTBC662"    , 0 , 7, 0, .F.})	    //"Tracker Contabil"
     aAdd(aRotina,{OemToAnsi("Legenda")			, "A103Legenda", 0 , 2, 0, .F.})		//"Legenda"
 
-    cFilAnt := (cAlias)->Z7_FILIAL
+    //cFilAnt := (cAlias)->Z7_FILIAL
 
     dbSelectArea("SF1")
     SF1->(DbSetOrder(0))
@@ -627,7 +627,7 @@ Static Function xCMVVEnt()
     nReg := SF1->(Recno())
     A103NFiscal("SF1",nReg,2)
 
-    cFilAnt := cFilBkp
+    //cFilAnt := cFilBkp
 
     RestArea(aAreaSF1)
     RestArea(aArea)
@@ -764,7 +764,7 @@ Static Function xCMVVSE1()
     Local aArea 		:= GetArea()
     Local aAreaSE1 		:= SE1->(GetArea())
     Local cAlias 		:= oBrowse:Alias()
-    Local cFilBkp 		:= cFilAnt
+    //Local cFilBkp 		:= cFilAnt
     Local nReg	  		:= 0
 
     dbSelectArea("SE1")
@@ -783,7 +783,7 @@ Static Function xCMVVSE1()
         U_CMVCFIN2()
     Endif
 
-    cFilAnt := cFilBkp
+    //cFilAnt := cFilBkp
 
     RestArea(aAreaSE1)
     RestArea(aArea)
