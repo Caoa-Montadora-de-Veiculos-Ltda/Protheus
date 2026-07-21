@@ -149,7 +149,7 @@ For nPos := 1 To Len(aLote)
 
 	Endif  
 
-    GravaLogZB2
+    //GravaLogZB2
 
 Next
 
@@ -227,7 +227,7 @@ Local cArquivo      := ""   // Definir o nome completo do arquivo
 Local cArq          := ""   // Definir o nome completo do arquivo
 Local cLote         := ""   // Lote é um sequencial diário. A cada dia deve iniciar com 00001
 Local cData         := ""   // Data no formato DDMMAAAA
-Local cDoc          := ""   // Número da Nota Fiscal
+//Local cDoc          := ""   // Número da Nota Fiscal
 Local cSerie        := ""   // Série da Nota Fiscal
 //Local cCliente    := AllTrim( cCliente )
 //Local cLoja       := AllTrim( cLoja )
