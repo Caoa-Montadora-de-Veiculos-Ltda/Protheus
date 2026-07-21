@@ -129,7 +129,7 @@ Static Function ValidaDuplicidade(oFormGrid, nLinha)
     Local oModel     := oFormGrid:GetModel() // Resgata o modelo de dados ativo
     Local cCodTab    := oModel:GetValue("DA0MASTER", "DA0_CODTAB") // Código da Tabela de Preço corrente (Cabeçalho)
     Local cProduto   := oFormGrid:GetValue("DA1_CODPRO") // Código do Produto inserido na linha atual
-    Local cItem      := oFormGrid:GetValue("DA1_ITEM")
+    //Local cItem      := oFormGrid:GetValue("DA1_ITEM")
     Local cQuery     := ""
     Local cAliasTmp  := GetNextAlias()
 
