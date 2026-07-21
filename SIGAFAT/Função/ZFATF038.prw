@@ -125,7 +125,7 @@ Local cSaldoDisp	:= ""
 // Resetar variáveis de controle
 lLimite		:= .F.
 nTotalSel	:= Space(TamSx3("F2_VALBRUT")[1])
-cCondPgto 	:= AllTrim(SuperGetMV("CMV_FAT029",,"005")) //criar variavel para condicao de pagamento especifica // CRIAR PARAMETRO CONDICAO DE PAGAMENTO F2_COND "005" cCondPgto
+cCondPgto 	:= AllTrim(SuperGetMV("CMV_FAT029",,"'005'")) //criar variavel para condicao de pagamento especifica // CRIAR PARAMETRO CONDICAO DE PAGAMENTO F2_COND "005" cCondPgto
 cFiltro		:= ""
 _dDataIni	:= CtoD(Space(08))
 _dDataFim 	:= Date()
@@ -208,7 +208,7 @@ If !Empty(cCodCli)
 	cFiltro += " AND F2_CLIENTE IN (" + cCodCli + ") " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
 EndIf
 If !Empty(cCondPgto)
-	cFiltro += " AND F2_COND = " + cCondPgto + " " // FILTRO POR CONDIÇÃO DE PAGAMENTO
+	cFiltro += " AND F2_COND IN (" + cCondPgto + ") " // FILTRO POR CONDIÇÃO DE PAGAMENTO
 EndIf
 _oMark:SetFilterDefault("@"+cFiltro)
 
