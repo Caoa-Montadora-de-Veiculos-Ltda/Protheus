@@ -391,21 +391,11 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 			Next
 			//ajustar para o Select 
 			If Len( _aWhereTra) > 0
-				_cWhere += " AND VS1.VS1_XTPTRA IN ("	 	
-				For _nPos := 1 To Len(_aWhereTra)
-					_cWhere += "'" +_aWhereTra[_nPos]+ "',"
-				Next
-				_cWhere := SubsTr(_cWhere,1,Len(_cWhere)-1)
-				_cWhere += ") "	 + CRLF	
+				_cWhere += " AND VS1.VS1_XTPTRA IN (" + FormatIn(_aWhereTra) + ") " + CRLF	 	
 			EndIf
 			//ajustar para o Select 
 			If Len( _aWherePed) > 0
-				_cWhere += " AND VS1.VS1_XTPPED IN("	 	
-				For _nPos := 1 To Len(_aWherePed)
-					_cWhere += "'" +_aWherePed[_nPos]+ "',"
-				Next
-				_cWhere := SubsTr(_cWhere,1,Len(_cWhere)-1)
-				_cWhere += ") "	+ CRLF 	
+				_cWhere += " AND VS1.VS1_XTPPED IN (" + FormatIn(_aWherePed) + ") " + CRLF
 			EndIf
 			//Verifico caso nao tenha selecionado todos tem que ter informa??es dos selecionados
 			If Empty(_cWhere)
@@ -416,12 +406,17 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 
 		//Verificar por codigo de produto conforme solicitado por Ze DAC 21/12/2021
 		If !Empty(_cCodProd)
-			_cWhere += "AND (SELECT VS3.VS3_NUMORC "
-			_cWhere += " 	FROM "+ RetSQLName('VS3') +" VS3 "
-			_cWhere += "		WHERE 	VS3.VS3_FILIAL = '"+ XFilial("VS3")  +"' "	
-			_cWhere += "			AND VS3.VS3_NUMORC = VS1.VS1_NUMORC  "	
-			_cWhere += "			AND VS3.VS3_CODITE = '"+ _cCodProd		 +"' "
-			_cWhere += "			AND VS3.D_E_L_E_T_ = ' ' ) = VS1.VS1_NUMORC  " + CRLF
+			_cWhere += " AND EXISTS ( "  + CRLF
+			_cWhere += "				SELECT "  + CRLF
+			_cWhere += "					VS3.VS3_NUMORC "  + CRLF
+			_cWhere += " 				FROM " + CRLF
+			_cWhere += "					" + RetSQLName('VS3') +" VS3 "  + CRLF
+			_cWhere += "				WHERE " + CRLF
+			_cWhere += "						VS3.VS3_FILIAL = '"+ XFilial("VS3") + "' "	 + CRLF
+			_cWhere += "					AND VS3.VS3_NUMORC = VS1.VS1_NUMORC  "	+ CRLF
+			_cWhere += "					AND VS3.VS3_CODITE = '"+ _cCodProd		+ "' "  + CRLF
+			_cWhere += "					AND VS3.D_E_L_E_T_ = ' ' "  + CRLF
+			_cWhere += " ) " + CRLF
 		EndIf
 
 		If _nXBO == 1
@@ -429,7 +424,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 		ElseIf _nXBO == 2
 			_cWhere += "AND VS1.VS1_XBO <> 'S' " + CRLF
 		Else
-			_cWhere += "AND VS1.VS1_XDTEPI = '' "
+			_cWhere += "AND VS1.VS1_XDTEPI = '' " + CRLF
 		EndIf
 
 		//verificar as fases ate o processamento da fase de conferencia
@@ -494,7 +489,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 		VS1->(ConfirmSx8())
 
 		//Caso o usuario informe a numeracao do orcamentono parametor inicial e final nao executar como bypass DAC 
-		If !Empty(_cNumOrcDe) .or.  !"Z" $ _cNumOrcAte
+		If !Empty(_cNumOrcDe) .or.  (!"Z" $ _cNumOrcAte .OR. _cNumOrcAte = Replicate("9",Len(_cNumOrcAte)))
 			_nByPass := 2
 		Endif	
 
