@@ -1,6 +1,8 @@
 #INCLUDE "rwMake.ch"
 #INCLUDE "PROTHEUS.CH"
 #INCLUDE "RPTDEF.CH"
+#INCLUDE "TOPCONN.CH"
+#INCLUDE "TBICONN.CH"
 #INCLUDE "FWPrintSetup.ch"
 /*/
 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
@@ -1844,26 +1846,80 @@ Trava a tabela SEE para evitar que se utlize a mesma numeracao de boletos em var
 /*/
  
 User Function fGetNUmBco()
-    Local aArea    := FWGetArea()
-	Local aAreaSEE := SEE->(FWGetArea())
-	Local cNUmBco  := ""  
-    Local nX       := 1
+
+    Local aArea    	:= FWGetArea()
+	Local aAreaSEE 	:= SEE->(FWGetArea())
+    Local nX       	:= 1
+
+	Local	nAno 	:=	Year(Date())
+	Local	cData	:=	''
+
+	Local	cNUmBco := Alltrim(SEE->EE_FAXATU) 
+	Local	cFaxIni	:= Alltrim(SEE->EE_FAXINI) 
+	Local	cFaxFim := Alltrim(SEE->EE_FAXFIM) 
+
 	DbSelectArea("SEE")
     SEE->(DbSetOrder(1))
-  
+
     While !LockByName("MULTIBOL", .T., .F.)
 		nX := Random(1000,2000)
 		Sleep(nX)
     EndDo
-        
+
+	//Informação do Rabelo para limitar a partir da data 01/01 sempre do ano corrente
+	//pois no banco o nosso numero não pode se repetir dentro do ano corrente
+	//pois eles usam duas carteiras diferentes, mas na numeração pode repetir
+	//pois estamos utilizando o campo EE_SUBCTA para identificar a carteira
+	nAno 	:=	Year(Date())
+	cData	:=	cValToChar(nAno) + '0101'
+
 	cNUmBco := Alltrim(SEE->EE_FAXATU) 
-		
-	RecLock("SEE", .F.)
-       	SEE->EE_FAXATU := StrZero(Val(SEE->EE_FAXATU) + 1,10) 
-    SEE->(MsUnlock())
-    
+	cFaxIni	:= Alltrim(SEE->EE_FAXINI) 
+	cFaxFim := Alltrim(SEE->EE_FAXFIM) 
+
+	Do While .T.
+
+		//Verifica na Sa1 se o CNPJ encontra-se Cadatrado
+		_cQrySe1 := "SELECT E1_NUMBCO "
+		_cQrySe1 += "FROM " + RetSqlName("SE1") + " SE1 "
+		_cQrySe1 += "WHERE SUBSTR(SE1.E1_NUMBCO,2,10) = '" + cNUmBco + "' AND SE1.E1_EMISSAO >= '" + cData + "' " 
+
+		If Select("SE1NBCO") > 0
+			SE1NBCO->(DbCloseArea())
+		EndIf
+
+   		TcQuery _cQrySe1 New Alias "SE1NBCO"
+
+   		DbSelectArea("SE1NBCO")
+   		DbGoTop() 
+
+		If !Eof()
+			cNUmBco := StrZero(Val(cNUmBco) + 1,10)  //ESTA NO FONTE MULTIBOL.PRW
+		Else
+			//OPCAO PARA VERIFICAR SE O NUMERO (E1_NUMBCO) GERADO É MAIOR QUE O DETERMINADO NA FAIXA NA TABELA SEE (EE_FAXFIM)
+			//CASO SEJA REINICIA A NUMERAÇÃO E VERFICA NOVAMENTE 
+			If !Empty(cFaxFim)		
+				If Val(cNUmBco) > Val(cFaxFim)
+					cNUmBco	:=	cFaxIni
+					Loop
+				Endif 
+			Endif
+
+			RecLock("SEE", .F.)
+       		SEE->EE_FAXATU := cNUmBco	//StrZero(Val(SEE->EE_FAXATU) + 1,10) 
+			SEE->(MsUnlock())
+			Exit
+		Endif
+	
+	Enddo
+
+	If Select("SE1NBCO") > 0
+		SE1NBCO->(DbCloseArea())
+	EndIf
+
 	UnLockByName("MULTIBOL", .T., .F.)
 
 	FWRestArea(aAreaSEE)
     FWRestArea(aArea)
+
 Return cNUmBco

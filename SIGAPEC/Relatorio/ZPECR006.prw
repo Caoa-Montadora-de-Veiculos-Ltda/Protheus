@@ -101,7 +101,7 @@ Static Function ReportDef()
     TRCell():New(oSection1,"ESTSOL80"      ,"cAliasTRB"	,'Estoque Solic. 80'          ,PesqPict("SB2","B2_QATU"   ) ,TamSx3("B2_QATU"   )[1] ,/*lPixel*/,/* {|| }*/)
     TRCell():New(oSection1,"ESTSOL90"      ,"cAliasTRB"	,'Estoque Solic. 90'          ,PesqPict("SB2","B2_QATU"   ) ,TamSx3("B2_QATU"   )[1] ,/*lPixel*/,/* {|| }*/)
     TRCell():New(oSection1,"ESTSOLOU"      ,"cAliasTRB"	,'Estoque Solic. Outros'      ,PesqPict("SB2","B2_QATU"   ) ,TamSx3("B2_QATU"   )[1] ,/*lPixel*/,/* {|| }*/) 
-    TRCell():New(oSection1,"ESTSOLWIS"     ,"cAliasTRB"	,'Estoque Solic. Wis'         ,PesqPict("SB2","B2_COD"   ) ,TamSx3("B2_COD"   )[1] ,/*lPixel*/,/* {|| }*/)
+//    TRCell():New(oSection1,"ESTSOLWIS"     ,"cAliasTRB"	,'Estoque Solic. Wis'         ,PesqPict("SB2","B2_COD"   ) ,TamSx3("B2_COD"   )[1] ,/*lPixel*/,/* {|| }*/)
     TRCell():New(oSection1,"PROD_ATEND"    ,"cAliasTRB"	,'Produto Atendido'           ,PesqPict("VS3","VS3_CODITE") ,TamSx3("VS3_CODITE")[1] ,/*lPixel*/,/* {|| }*/)
     TRCell():New(oSection1,"DESC_ATEND"    ,"cAliasTRB"	,'Descr. Prod. Atendido'      ,PesqPict("SB1","B1_DESC"   ) ,TamSx3("B1_DESC"   )[1] ,/*lPixel*/,/* {|| }*/)
     TRCell():New(oSection1,"ESTATE01"      ,"cAliasTRB"	,'Estoque Atendido 01'        ,PesqPict("SB2","B2_QATU"   ) ,TamSx3("B2_QATU"   )[1] ,/*lPixel*/,/* {|| }*/)
@@ -111,7 +111,7 @@ Static Function ReportDef()
     TRCell():New(oSection1,"ESTATE80"      ,"cAliasTRB"	,'Estoque Atendido 80'        ,PesqPict("SB2","B2_QATU"   ) ,TamSx3("B2_QATU"   )[1] ,/*lPixel*/,/* {|| }*/)
     TRCell():New(oSection1,"ESTATE90"      ,"cAliasTRB"	,'Estoque Atendido 90'        ,PesqPict("SB2","B2_QATU"   ) ,TamSx3("B2_QATU"   )[1] ,/*lPixel*/,/* {|| }*/)    
     TRCell():New(oSection1,"ESTATEOU"      ,"cAliasTRB"	,'Estoque Atendido Outros'    ,PesqPict("SB2","B2_QATU"   ) ,TamSx3("B2_QATU"   )[1] ,/*lPixel*/,/* {|| }*/)    
-    TRCell():New(oSection1,"ESTATEWIS"     ,"cAliasTRB"	,'Estoque Atendido Wis'       ,PesqPict("SB2","B2_COD"   ) ,TamSx3("B2_COD"   )[1] ,/*lPixel*/,/* {|| }*/)    
+//    TRCell():New(oSection1,"ESTATEWIS"     ,"cAliasTRB"	,'Estoque Atendido Wis'       ,PesqPict("SB2","B2_COD"   ) ,TamSx3("B2_COD"   )[1] ,/*lPixel*/,/* {|| }*/)    
     TRCell():New(oSection1,"QTDE_SOLICITADA"      ,"cAliasTRB"	,'Qtde Solicitada Pedido'     ,PesqPict("VS3","VS3_QTDINI") ,TamSx3("VS3_QTDINI")[1] ,/*lPixel*/,/* {|| }*/)
     TRCell():New(oSection1,"QTDE_ATENDIDA"        ,"cAliasTRB"	,'Qtde Atendida'              ,PesqPict("VS3","VS3_QTDITE") ,TamSx3("VS3_QTDITE")[1] ,/*lPixel*/,/* {|| }*/)
     TRCell():New(oSection1,"QTDE_ATENDER"         ,"cAliasTRB"	,'Qtde Atender'               ,PesqPict("VS3","VS3_QTDITE") ,TamSx3("VS3_QTDITE")[1] ,/*lPixel*/,/* {|| }*/)
@@ -146,7 +146,7 @@ Impressão do relatório BO
 Static Function ReportPrint(oReport)
 
     Local cQuery		:= ""
-    Local _cConectWis  := AllTrim(SuperGetMV( "CMV_PEC031"  ,,"WIS.V_ENDERECO_ESTOQUE@DBLINK_WISPROD")) 
+//    Local _cConectWis  := AllTrim(SuperGetMV( "CMV_PEC031"  ,,"WIS.V_ENDERECO_ESTOQUE@DBLINK_WISPROD")) 
 
     If Select( (cAliasTRB) ) > 0
 		(cAliasTRB)->(DbCloseArea())
@@ -175,7 +175,7 @@ Static Function ReportPrint(oReport)
     cQuery += CRLF + "		NVL(SB2SOL80.B2_QATU,0)			AS	ESTSOL80, "
     cQuery += CRLF + "		NVL(SB2SOL90.B2_QATU,0)			AS	ESTSOL90, "
     cQuery += CRLF + "		NVL(TMPSB2SOLOU.TOT,0)			AS  ESTSOLOU, "    
-    cQuery += CRLF + "		NVL(TMPWISSOL.QTDEWIS,0)		AS	ESTSOLWIS, "
+//    cQuery += CRLF + "		0		                        AS	ESTSOLWIS, "    // NVL(TMPWISSOL.QTDEWIS,0)		AS	ESTSOLWIS, "
     cQuery += CRLF + "		VS3.VS3_CODITE					AS	PROD_ATEND, "
     cQuery += CRLF + "		SB1ATEN.B1_DESC					AS	DESC_ATEND, "
     cQuery += CRLF + "		NVL(SB2ATEN01.B2_QATU-SB2ATEN01.B2_RESERVA,0)		AS	ESTATE01, "
@@ -185,7 +185,7 @@ Static Function ReportPrint(oReport)
     cQuery += CRLF + "		NVL(SB2ATEN80.B2_QATU,0)		AS	ESTATE80, "
     cQuery += CRLF + "		NVL(SB2ATEN90.B2_QATU,0)		AS	ESTATE90, "
     cQuery += CRLF + "		NVL(TMPSB2ATEOU.TOT,0)			AS  ESTATEOU, "     
-    cQuery += CRLF + "		NVL(TMPWISATEN.QTDEWIS,0)		AS	ESTATEWIS, "
+//    cQuery += CRLF + "		0                       		AS	ESTATEWIS, "    // NVL(TMPWISATEN.QTDEWIS,0)		AS	ESTATEWIS, "
     cQuery += CRLF + "		VS3.VS3_QTDINI					AS	QTDE_SOLICITADA, "
     cQuery += CRLF + "		NVL(TMPATE.VS3_QTDITE,0) 		AS 	QTDE_ATENDIDA, "
     cQuery += CRLF + "		NVL(VS3.VS3_QTDINI-NVL(TMPATE.VS3_QTDITE,0),0) AS QTDE_ATENDER, "
@@ -355,7 +355,7 @@ Static Function ReportPrint(oReport)
     cQuery += CRLF + "						GROUP BY SC7.C7_PRODUTO "
     cQuery += CRLF + "						) TMPPED "
     cQuery += CRLF + "			ON TMPPED.C7_PRODUTO = VS3.VS3_XITSUB "
-    cQuery += CRLF + "		LEFT JOIN 	( "
+/*    cQuery += CRLF + "		LEFT JOIN 	( "
     cQuery += CRLF + "					SELECT PROD, LISTAGG(SLD_WIS,'/') WITHIN GROUP (ORDER BY PROD) QTDEWIS FROM"
     cQuery += CRLF + "					(SELECT E.CD_PRODUTO PROD, E.ARMAZEM ||'='|| NVL(SUM(E.QT_ESTOQUE - E.QT_RESERVA_SAIDA - E.QT_TRANSITO_SAIDA),0) SLD_WIS"
     cQuery += CRLF + "	                FROM " + _cConectWis + " E "
@@ -370,7 +370,7 @@ Static Function ReportPrint(oReport)
     cQuery += CRLF + "					GROUP BY E.CD_PRODUTO, E.ARMAZEM HAVING SUM(E.QT_ESTOQUE - E.QT_RESERVA_SAIDA - E.QT_TRANSITO_SAIDA) > 0 "
     cQuery += CRLF + "					)GROUP BY PROD "
     cQuery += CRLF + "					) TMPWISATEN "
-    cQuery += CRLF + "				ON LTRIM(RTRIM(TMPWISATEN.PROD)) = LTRIM(RTRIM(VS3.VS3_CODITE)) "
+    cQuery += CRLF + "				ON LTRIM(RTRIM(TMPWISATEN.PROD)) = LTRIM(RTRIM(VS3.VS3_CODITE)) "*/
     cQuery += CRLF + "		LEFT JOIN ( "
     cQuery += CRLF + "					SELECT VS3BO.VS3_CODITE AS COD, SUM(VS3BO.VS3_QTDITE) AS TOT_BO "
     cQuery += CRLF + "					FROM " + RetSQLName( 'VS3' ) + " VS3BO "
@@ -393,20 +393,19 @@ Static Function ReportPrint(oReport)
     cQuery += CRLF + "						ORDER BY TMPZD1.SLDIT,W6_DT_ETA, W6.W6_HAWB) AS RANKING "
     cQuery += CRLF + "						FROM " + RetSQLName( 'SW8' ) + " W8 "
     cQuery += CRLF + "		INNER JOIN " + RetSQLName( 'SW6' ) + " W6 "
-    cQuery += CRLF + "				ON W6.D_E_L_E_T_ =' ' "
-    cQuery += CRLF + "				AND W6.W6_FILIAL = W8.W8_FILIAL "
+    cQuery += CRLF + "				ON W6.W6_FILIAL = W8.W8_FILIAL "
     cQuery += CRLF + "				AND W6.W6_HAWB = W8.W8_HAWB "
+    cQuery += CRLF + "				AND W6.D_E_L_E_T_ =' ' "
     cQuery += CRLF + "		LEFT JOIN " + RetSQLName( 'SW9' ) + " W9 "
-    cQuery += CRLF + "				ON W9.D_E_L_E_T_ = ' ' "
-    cQuery += CRLF + "				AND W9.W9_FILIAL = W6_FILIAL "
+    cQuery += CRLF + "				ON W9.W9_FILIAL = W6_FILIAL "
     cQuery += CRLF + "				AND W9.W9_HAWB = W6.W6_HAWB "
+    cQuery += CRLF + "				AND W9.D_E_L_E_T_ = ' ' "
     cQuery += CRLF + "		INNER JOIN ( "
     cQuery += CRLF + "					SELECT F1.F1_FILIAL FILIAL, F1.F1_XHAWB F1HAWB, D1.D1_XCONHEC D1HAWB "
     cQuery += CRLF + "							, D1.D1_DOC NF, D1.D1_SERIE SERIE, D1.D1_COD COD, (ZD1.ZD1_SLDIT) AS SLDIT "
     cQuery += CRLF + "					FROM " + RetSQLName( 'SF1' ) + " F1 "
     cQuery += CRLF + "						INNER JOIN " + RetSQLName( 'SD1' ) + " D1 " // " // -- NF COM MOV ESTOQUE CLASSIFICADAS "
-    cQuery += CRLF + "							ON D1.D_E_L_E_T_ = ' ' "
-    cQuery += CRLF + "							AND D1.D1_FILIAL = F1.F1_FILIAL "
+    cQuery += CRLF + "							ON D1.D1_FILIAL = F1.F1_FILIAL "
     cQuery += CRLF + "							AND D1.D1_DOC = F1.F1_DOC "
     cQuery += CRLF + "							AND D1.D1_SERIE = F1.F1_SERIE "
     cQuery += CRLF + "							AND D1.D1_FORNECE = F1.F1_FORNECE "
@@ -414,18 +413,19 @@ Static Function ReportPrint(oReport)
     cQuery += CRLF + "							AND D1.D1_QUANT != '0' "
     cQuery += CRLF + "							AND D1.D1_TESACLA <> ' ' "
     cQuery += CRLF + "							AND D1.D1_TES <> ' ' "
+    cQuery += CRLF + "							AND D1.D_E_L_E_T_ = ' ' "
     cQuery += CRLF + "						LEFT JOIN " + RetSQLName( 'SF4' ) + " F4 " // " // --TES COM ESTOQUE "
-    cQuery += CRLF + "							ON F4.D_E_L_E_T_ = ' ' "
-    cQuery += CRLF + "							AND F4.F4_CODIGO = D1.D1_TESACLA "
+    cQuery += CRLF + "							ON F4.F4_CODIGO = D1.D1_TESACLA "
     cQuery += CRLF + "							AND F4.F4_ESTOQUE = 'S' "
+    cQuery += CRLF + "							AND F4.D_E_L_E_T_ = ' ' "
     cQuery += CRLF + "						INNER JOIN " + RetSQLName( 'ZD1' ) + " ZD1 " // --COM SALDO A INTEGRAR WIS "
-    cQuery += CRLF + "							ON ZD1.D_E_L_E_T_ = ' ' "
-    cQuery += CRLF + "							AND ZD1.ZD1_FILIAL = D1.D1_FILIAL "
+    cQuery += CRLF + "							ON ZD1.ZD1_FILIAL = D1.D1_FILIAL "
     cQuery += CRLF + "							AND ZD1.ZD1_DOC = D1.D1_DOC "
     cQuery += CRLF + "							AND ZD1.ZD1_SERIE = D1.D1_SERIE "
     cQuery += CRLF + "							AND ZD1.ZD1_FORNEC = D1.D1_FORNECE "
     cQuery += CRLF + "							AND ZD1.ZD1_COD = D1.D1_COD "
     cQuery += CRLF + "							AND	ZD1.ZD1_SLDIT > '0' " // -- RESTRINGE PROCESSOS JÁ FINALIZADOS "
+    cQuery += CRLF + "							AND ZD1.D_E_L_E_T_ = ' ' "
     cQuery += CRLF + "					WHERE F1.D_E_L_E_T_ = ' ' "
     cQuery += CRLF + "						AND (F1.F1_XHAWB != ' ' OR F1.F1_HAWB != ' ' OR D1.D1_XCONHEC != ' ') "
     cQuery += CRLF + "					) TMPZD1 "
@@ -448,8 +448,7 @@ Static Function ReportPrint(oReport)
     cQuery += CRLF + "						ORDER BY ZD1B.ZD1_SLDIT DESC, F1B.F1_DOC) AS RANKING "
     cQuery += CRLF + "					FROM " + RetSQLName( 'SF1' ) + " F1B "
     cQuery += CRLF + "					INNER JOIN " + RetSQLName( 'SD1' ) + " D1B " //" // -- NF COM MOV ESTOQUE CLASSIFICADAS "
-    cQuery += CRLF + "						ON D1B.D_E_L_E_T_ = ' ' "
-    cQuery += CRLF + "						AND D1B.D1_FILIAL = F1B.F1_FILIAL "
+    cQuery += CRLF + "						ON D1B.D1_FILIAL = F1B.F1_FILIAL "
     cQuery += CRLF + "						AND D1B.D1_DOC = F1B.F1_DOC "
     cQuery += CRLF + "						AND D1B.D1_SERIE = F1B.F1_SERIE "
     cQuery += CRLF + "						AND D1B.D1_FORNECE = F1B.F1_FORNECE "
@@ -457,22 +456,23 @@ Static Function ReportPrint(oReport)
     cQuery += CRLF + "						AND D1B.D1_QUANT != '0' "
     cQuery += CRLF + "						AND D1B.D1_TESACLA <> ' ' "
     cQuery += CRLF + "						AND D1B.D1_TES <> ' ' "
+    cQuery += CRLF + "						AND D1B.D_E_L_E_T_ = ' ' "
     cQuery += CRLF + "					LEFT JOIN " + RetSQLName( 'SF4' ) + " F4B " // --TES COM ESTOQUE "
-    cQuery += CRLF + "						ON  F4B.D_E_L_E_T_ = ' ' "
-    cQuery += CRLF + "						AND F4B.F4_CODIGO = D1B.D1_TESACLA "
+    cQuery += CRLF + "						ON F4B.F4_CODIGO = D1B.D1_TESACLA "
     cQuery += CRLF + "						AND F4B.F4_ESTOQUE = 'S' "
+    cQuery += CRLF + "						AND F4B.D_E_L_E_T_ = ' ' "
     cQuery += CRLF + "					INNER JOIN " + RetSQLName( 'ZD1' ) + " ZD1B " // --COM SALDO A INTEGRAR WIS "
-    cQuery += CRLF + "						ON ZD1B.D_E_L_E_T_ = ' ' "
-    cQuery += CRLF + "						AND ZD1B.ZD1_FILIAL = D1B.D1_FILIAL "
+    cQuery += CRLF + "						ON ZD1B.ZD1_FILIAL = D1B.D1_FILIAL "
     cQuery += CRLF + "						AND ZD1B.ZD1_DOC = D1B.D1_DOC "
     cQuery += CRLF + "						AND ZD1B.ZD1_SERIE = D1B.D1_SERIE "
     cQuery += CRLF + "						AND ZD1B.ZD1_FORNEC = D1B.D1_FORNECE "
     cQuery += CRLF + "						AND ZD1B.ZD1_COD = D1B.D1_COD "
     cQuery += CRLF + "						AND ZD1B.ZD1_SLDIT > '0'" // -- RESTRINGE PROCESSOS JÁ FINALIZADOS "
-    cQuery += CRLF + "					WHERE F1B.D_E_L_E_T_ = ' ' "
-    cQuery += CRLF + "						AND F1B.F1_XHAWB = ' ' "
+    cQuery += CRLF + "						AND ZD1B.D_E_L_E_T_ = ' ' "
+    cQuery += CRLF + "					WHERE F1B.F1_XHAWB = ' ' "
     cQuery += CRLF + "						AND F1B.F1_HAWB = ' ' "
     cQuery += CRLF + "						AND D1B.D1_XCONHEC = ' ' "
+    cQuery += CRLF + "					    AND F1B.D_E_L_E_T_ = ' ' "    
     cQuery += CRLF + "						ORDER BY COD, RANKING) "
     cQuery += CRLF + "						WHERE RANKING = 1 "
     cQuery += CRLF + "			) TMPZD1B "
@@ -553,12 +553,12 @@ Static Function PQuery(cAliasTRB,oReport)
         oSection1:Cell("ESTATE80"             ):SetValue((cAliasTRB)->ESTATE80)
         oSection1:Cell("ESTATE90"             ):SetValue((cAliasTRB)->ESTATE90)
         oSection1:Cell("ESTATEOU"             ):SetValue((cAliasTRB)->ESTATEOU)                 
-        oSection1:Cell("ESTATEWIS"            ):SetValue((cAliasTRB)->ESTATEWIS)
+//        oSection1:Cell("ESTATEWIS"            ):SetValue((cAliasTRB)->ESTATEWIS)
         oSection1:Cell("QTDE_SOLICITADA"      ):SetValue((cAliasTRB)->QTDE_SOLICITADA)
         oSection1:Cell("QTDE_ATENDIDA"        ):SetValue((cAliasTRB)->QTDE_ATENDIDA)
         oSection1:Cell("QTDE_ATENDER"        ):SetValue((cAliasTRB)->QTDE_ATENDER)        
         oSection1:Cell("QTDE_PEDIDO_SOLIC"    ):SetValue((cAliasTRB)->QTDE_PEDIDO_SOLIC)
-        oSection1:Cell("ESTSOLWIS"            ):SetValue((cAliasTRB)->ESTSOLWIS)
+//        oSection1:Cell("ESTSOLWIS"            ):SetValue((cAliasTRB)->ESTSOLWIS)
         oSection1:Cell("BO_GERAL"             ):SetValue((cAliasTRB)->BO_GERAL)
         oSection1:Cell("CHASSIS"              ):SetValue((cAliasTRB)->CHASSIS)
         oSection1:Cell("COD_LINHA"            ):SetValue((cAliasTRB)->COD_LINHA)
