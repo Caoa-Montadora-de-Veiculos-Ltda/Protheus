@@ -12,7 +12,7 @@ Descricao / Objetivo:   ComunicaÃ§Ã£o dos arquivos de veÃ­culos com o sistema SE
 Doc. Origem:
 Solicitante:            CAOA - Matriz Anápolis
 Uso......:              Geral
-Obs......:
+Obs......:              Usar tabela CD9
 =====================================================================================
 {Protheus.doc} CVMSER01
 //TODO GeraÃ§Ã£o do arquivo para envio.
@@ -332,21 +332,36 @@ Local _nAtualizados 	:= 0
 	cSql001 += "  SELECT  SD2.D2_DOC, "
     cSql001 += "      	  SD2.D2_SERIE, "
     cSql001 += "      	  NVL(VV0.VV0_NUMPED,SD2.D2_PEDIDO) AS VV0_NUMPED, "
-    cSql001 += "      	  VV1.VV1_MODVEI AS VV0_MODVEI, "
-    cSql001 += "      	  VV1.VV1_FILIAL AS VV0_FILIAL, "
+    cSql001 += "      	  VV1.VV1_MODVEI, "
+    cSql001 += "      	  VV1.VV1_FILIAL, "
     cSql001 += "      	  NVL(VV0.VV0_OPEMOV,'0')AS VV0_OPEMOV, "
-    cSql001 += "      	  VV1.VV1_NUMTRA AS VVA_NUMTRA, "
-    cSql001 += "      	  VV1.VV1_CODMAR AS VVA_CODMAR, "
+    cSql001 += "      	  VV1.VV1_NUMTRA, "
+    cSql001 += "      	  VV1.VV1_CODMAR , "
     cSql001 += "      	  NVL(VVA.VVA_CHASSI,SD2.D2_NUMSERI) AS VVA_CHASSI, "
+    cSql001 += "      	  CD9.CD9_CHASSI, "
+
     cSql001 += "      	  VV1.VV1_FABMOD, "
     cSql001 += "      	  VV1.VV1_FABMOD, "
     cSql001 += "      	  VE1.VE1_DESMAR, "
     cSql001 += "      	  VV2.VV2_DESMOD, "
     cSql001 += "      	  SA1.A1_NOME "
 	cSql001 += "  FROM " + RetSqlName( "SD2" ) + " SD2  "
+	//inclui a tabela CD9010 para pegar o chassi do veiculo, caso nao tenha o chassi no SD2, estava pesquisando na VV) porém existem processos que não vão para VV0
+	//DAC 21/07/2026
+	cSql001 += "  JOIN " + RetSqlName( "CD9" ) + " CD9"
+	cSql001 += "	  ON  CD9.CD9_FILIAL 	= '"+FwXFilial("CD9")+"' "
+	cSql001 += "	  AND CD9.CD9_TPMOV 	= 'S' "
+	cSql001 += "	  AND CD9.CD9_SERIE 	= SD2.D2_SERIE "
+	cSql001 += "	  AND CD9.CD9_DOC 		= SD2.D2_DOC "
+	cSql001 += "	  AND CD9.CD9_CLIFOR 	= SD2.D2_CLIENTE "
+	cSql001 += "	  AND CD9.CD9_LOJA 		= SD2.D2_LOJA "
+	cSql001 += "	  AND CD9.CD9_ITEM 		= SD2.D2_ITEM "
+	cSql001 += "	  AND CD9.CD9_COD 		= SD2.D2_COD "
+    cSql001 += "      AND CD9.D_E_L_E_T_ = ' ' "
+
 	cSql001 += "  JOIN " + RetSqlName( "VV1" ) + " VV1  "
     cSql001 += "      ON  VV1.VV1_FILIAL = '"+FwXFilial("VV1")+"' "
-    cSql001 += "      AND VV1.VV1_CHASSI = SD2.D2_NUMSERI "
+    cSql001 += "      AND VV1.VV1_CHASSI = CD9.CD9_CHASSI "
     cSql001 += "      AND VV1.D_E_L_E_T_ = ' ' "
 	cSql001 += "  JOIN " + RetSqlName( "VE1" ) + " VE1  "
     cSql001 += "      ON  VE1.VE1_FILIAL = '"+FwXFilial("VE1")+"' "
@@ -401,7 +416,9 @@ Local _nAtualizados 	:= 0
 		ProcessMessage()
 
 		cChassi := " "
-		cChassi := PadR( (cAliasZ4)->VVA_CHASSI, TamSx3("Z4_CHASSI")[1] )
+		//cChassi := PadR( (cAliasZ4)->VVA_CHASSI, TamSx3("Z4_CHASSI")[1] )
+		cChassi := PadR( (cAliasZ4)->CD9_CHASSI, TamSx3("Z4_CHASSI")[1] )
+
 		If	AllTrim( cChassi ) == " "
 			(cAliasZ4)->( DbSkip() )
 			Loop
@@ -416,12 +433,12 @@ Local _nAtualizados 	:= 0
 		If If(!_lNovo,AllTrim(SZ4->Z4_CODRET) <> "OK",.T.)
 			RecLock("SZ4", _lNovo)
 			SZ4->Z4_FILIAL := xFilial("SZ4")
-			SZ4->Z4_CHASSI := (cAliasZ4)->VVA_CHASSI
-			SZ4->Z4_OPEMOV := Iif( (cAliasZ4)->VV0_OPEMOV == "2", "4", "0" )
+			SZ4->Z4_CHASSI := (cAliasZ4)->CD9_CHASSI	//VVA_CHASSI DAC 21/07/2026
+			SZ4->Z4_OPEMOV := Iif( (cAliasZ4)->VV0_OPEMOV == "2", "4", "0" )		//0=Venda;1=Simulacao;2=Transferencia;3=Remessa;4=Devolucao;5=Consignado;6=Ret Remessa;7=Ret Consignado;8=Venda Futura   
 			SZ4->Z4_VEIC   := (cAliasZ4)->VE1_DESMAR    //(cAliasZ4)->VV0_DESMAR
-			SZ4->Z4_MODELO := (cAliasZ4)->VV0_MODVEI
+			SZ4->Z4_MODELO := (cAliasZ4)->VV1_MODVEI	//VV0_MODVEI DAC 21/07/2026
 			SZ4->Z4_DESCRI := (cAliasZ4)->VV2_DESMOD    //(cAliasZ4)->VV0_DESMOD
-			SZ4->Z4_CODMAR := (cAliasZ4)->VVA_CODMAR
+			SZ4->Z4_CODMAR := (cAliasZ4)->VV1_CODMAR	//VVA_CODMAR DAC 21/07/2026
 			SZ4->Z4_ANOFAB := SubStr( (cAliasZ4)->VV1_FABMOD, 1, 4)   //SubStr( (cAliasZ4)->VV0_FABMOD, 1, 4) 
 			SZ4->Z4_ANOMOD := SubStr( (cAliasZ4)->VV1_FABMOD, 1, 4)   //SubStr( (cAliasZ4)->VV0_FABMOD, 5, 4)
 			SZ4->(MsUnlock())
