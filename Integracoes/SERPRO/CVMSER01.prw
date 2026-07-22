@@ -8,23 +8,23 @@
 Programa.:              CVMSER01    
 Autor....:              Alex Lima 
 Data.....:              29/09/2018
-Descricao / Objetivo:   Comunicação dos arquivos de veículos com o sistema SERPRO
+Descricao / Objetivo:   ComunicaÃ§Ã£o dos arquivos de veÃ­culos com o sistema SERPRO
 Doc. Origem:
-Solicitante:            CAOA - Matriz An�polis
+Solicitante:            CAOA - Matriz Anápolis
 Uso......:              Geral
-Obs......:
+Obs......:              Usar tabela CD9
 =====================================================================================
 {Protheus.doc} CVMSER01
-//TODO Geração do arquivo para envio.
+//TODO GeraÃ§Ã£o do arquivo para envio.
 @author 	Alex Lima
 @since 		28/10/2018
 @version 	P12
-@Obs 		Sem a variavel do Filtro trara diversos registos que possuem a marcação ok
-@History	GAP298 - Ajuste no marcar todos na geração do SERPRO DAC 27/11/2024
+@Obs 		Sem a variavel do Filtro trara diversos registos que possuem a marcaÃ§Ã£o ok
+@History	GAP298 - Ajuste no marcar todos na geraÃ§Ã£o do SERPRO DAC 27/11/2024
 					 Implementado Pesquisa com filtro utilizado no Browse
 					 Alterado para utilizar FWMarkBrowse
 					 Implementado Regua 
-					 Implementado retorno nas sub funções 
+					 Implementado retorno nas sub funÃ§Ãµes 
 					 Retirado MVC, Retirado Set Menu
 */
 
@@ -73,7 +73,7 @@ Private aDadosLi	:= {}
         		Next y
 	    		MsgInfo("Foram localizados: "+ cValToChar(Len(aDadosLi)) ,"Chassis")	
 			Else 
-	    		//MsgInfo("N�o Foram localizados Chassis")	
+	    		//MsgInfo("Não Foram localizados Chassis")	
 				Return nil
     		Endif
 		Endif 
@@ -82,7 +82,7 @@ Private aDadosLi	:= {}
 	// Instanciamento da Classe de Browse
 	oBrowse := FWMarkBrowse():New()
 	oBrowse:SetAlias('SZ4')
-	oBrowse:SetDescription(OemToAnsi(cCadastro))   //Vei�culos
+	oBrowse:SetDescription(OemToAnsi(cCadastro))   //Vei­culos
     oBrowse:SetFieldMark( 'Z4_MARKBR' )
     //oBrowse:SetValid({||U_ZVF2VLD()})
     oBrowse:DisableDetails()
@@ -110,17 +110,17 @@ Private aDadosLi	:= {}
 	/*
 	oBrowse := FWMarkBrowse():New()
 	oBrowse:SetAlias('SZ4')
-	oBrowse:SetDescription(OemToAnsi(cCadastro))   //Veículos
+	oBrowse:SetDescription(OemToAnsi(cCadastro))   //VeÃ­culos
     oBrowse:SetFieldMark( 'Z4_MARKBR' )
 //    oBrowse:SetValid({||U_ZVF2VLD()})
     oBrowse:DisableDetails()
 	oBrowse:DisableReport()
 
-	//Instanciando o FWMBrowse - Somente com dicionário de dados
+	//Instanciando o FWMBrowse - Somente com dicionÃ¡rio de dados
 	//oBrowse:= FWMBrowse():New()
 	//Setando a tabela de cadastro de chassis par envio SERPRO
 	//oBrowse:SetAlias('SZ4')
-	//Setando a descrição da rotina
+	//Setando a descriÃ§Ã£o da rotina
 	//oBrowse:SetDescription(cCadastro)
 	//Exibiando somente os campos referentes ao cadastro 
     oBrowse:SetOnlyFields({"Z4_MARKBR","Z4_LOTE","Z4_OPEMOV","Z4_VEIC","Z4_CHASSI","Z4_MODELO","Z4_DESCRI","Z4_ANOFAB","Z4_ANOMOD","Z4_ARQENV","Z4_DTAENV","Z4_ARQRET","Z4_DTARET","Z4_CODRET","Z4_DESCRET"})
@@ -129,7 +129,7 @@ Private aDadosLi	:= {}
 	oBrowse:SetFilterDefault( cFiltro )
 
 	//Legendas
-	oBrowse:AddLegend(" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)=='' ", "BR_BRANCO", "Nenhuma ação tomada")
+	oBrowse:AddLegend(" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)=='' ", "BR_BRANCO", "Nenhuma aÃ§Ã£o tomada")
 	oBrowse:AddLegend(" AllTrim(Z4_CODRET)==''   .And. AllTrim(Z4_ARQENV)<>'' ", "BR_AZUL"  , "Arquivos Gerados")
 	oBrowse:AddLegend(" AllTrim(Z4_CODRET)=='OK' .And. AllTrim(Z4_ARQRET)<>'' ", "BR_VERDE" , "Retorno com sucesso")
 	oBrowse:AddLegend(" AllTrim(Z4_CODRET)<>'OK' .And. AllTrim(Z4_ARQRET)<>'' ", "BR_VERMELHO", "Retorno com Falha")
@@ -161,14 +161,14 @@ Return Nil
 
 
 /*/{Protheus.doc} CVMSER2G
-//TODO Geração do arquivo para envio.
+//TODO GeraÃ§Ã£o do arquivo para envio.
 @author 	Alex Lima
 @since 		28/10/2018
 @version 	P12
-@Obs 		Sem a variavel do Filtro trara diversos registos que possuem a marcação ok
-@History	GAP298 - Ajuste no marcar todos na geração do SERPRO DAC 27/11/2024
+@Obs 		Sem a variavel do Filtro trara diversos registos que possuem a marcaÃ§Ã£o ok
+@History	GAP298 - Ajuste no marcar todos na geraÃ§Ã£o do SERPRO DAC 27/11/2024
 					 Implementado Pesquisa com filtro utilizado no Browse
-					 Retirar seleção	
+					 Retirar seleÃ§Ã£o	
 /*/
 User Function CVMSER2G(  _cFiltro )
 Local aArea 		:= GetArea()
@@ -184,7 +184,7 @@ Default _cFiltro := ""
 	Endif
 	_cWhere := "%"+_cWhere+"%"
 
-	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporÃ¡rio 
 		SELECT 	SZ4.R_E_C_N_O_ NREGSZ4
 		FROM  %Table:SZ4% SZ4 
 		WHERE 	SZ4.Z4_FILIAL 	=  %xFilial:SZ4% 
@@ -308,12 +308,12 @@ Return Nil
 
 
 /*/{Protheus.doc} CVMSER2P
-//Popula o arquivo de dados SZ4, de acordo com as informações do pergunte
+//Popula o arquivo de dados SZ4, de acordo com as informaÃ§Ãµes do pergunte
 @author 	Alex Lima
 @since 		29/10/2018
 @version 	P12
 @Obs		
-@History	GAP298 - Ajuste no marcar todos na geração do SERPRO DAC 27/11/2024
+@History	GAP298 - Ajuste no marcar todos na geraÃ§Ã£o do SERPRO DAC 27/11/2024
 					 Implementado Regua e variavel de tetorno
 /*/
 User Function CVMSER2P(_lRet , _oSay)
@@ -324,7 +324,7 @@ Local _lNovo 			:= .T.
 Local _nLidos 			:= 0
 Local _nAtualizados 	:= 0 
 
-	_lRet		:= .F.  //inicio retorno como falso caso não localizr 
+	_lRet		:= .F.  //inicio retorno como falso caso nÃ£o localizr 
 	
 	// Consulta principal
 	cAliasZ4 := GetNextAlias()
@@ -346,9 +346,9 @@ Local _nAtualizados 	:= 0
     cSql001 += "      	  VV2.VV2_DESMOD, "
     cSql001 += "      	  SA1.A1_NOME "
 	cSql001 += "  FROM " + RetSqlName( "SD2" ) + " SD2  "
-	//inclui a tabela CD9010 para pegar o chassi do veiculo, caso nao tenha o chassi no SD2, estava pesquisando na VV) por�m existem processos que n�o v�o para VV0
+	//inclui a tabela CD9010 para pegar o chassi do veiculo, caso nao tenha o chassi no SD2, estava pesquisando na VV) porém existem processos que não vão para VV0
 	//DAC 21/07/2026
-	cSql001 += "  JOIN CD9010 CD9"
+	cSql001 += "  JOIN " + RetSqlName( "CD9" ) + " CD9"
 	cSql001 += "	  ON  CD9.CD9_FILIAL 	= '"+FwXFilial("CD9")+"' "
 	cSql001 += "	  AND CD9.CD9_TPMOV 	= 'S' "
 	cSql001 += "	  AND CD9.CD9_SERIE 	= SD2.D2_SERIE "
@@ -361,9 +361,7 @@ Local _nAtualizados 	:= 0
 
 	cSql001 += "  JOIN " + RetSqlName( "VV1" ) + " VV1  "
     cSql001 += "      ON  VV1.VV1_FILIAL = '"+FwXFilial("VV1")+"' "
-    //cSql001 += "      AND VV1.VV1_CHASSI = SD2.D2_NUMSERI "
     cSql001 += "      AND VV1.VV1_CHASSI = CD9.CD9_CHASSI "
-
     cSql001 += "      AND VV1.D_E_L_E_T_ = ' ' "
 	cSql001 += "  JOIN " + RetSqlName( "VE1" ) + " VE1  "
     cSql001 += "      ON  VE1.VE1_FILIAL = '"+FwXFilial("VE1")+"' "
@@ -457,7 +455,7 @@ Return
 
 
 /*/{Protheus.doc} CriaSx1
-//TODO Cria grupo de perguntas, caso não exista.
+//TODO Cria grupo de perguntas, caso nÃ£o exista.
 //aAdd(aReg,{cPerg,"05","Modelo      ","mv_ch5","C", 03,0,0,"G","","mv_par05","","","","","","","","","","","","","","","VV2"})
 //aAdd(aReg,{cPerg,"06","Ano Fab/Modelo","mv_ch6","C", 09,0,0,"G","","mv_par06","","","","","","","","","","","","","","","","","","","@R 9999-9999"})
 
@@ -477,7 +475,7 @@ Local aReg 		:= {}
 	aAdd(aReg,{cPerg,"01","Data Inicial  ","mv_ch1","D", 08,0,0,"G","","mv_par01","","","","","","","","","","","","","","",""})
 	aAdd(aReg,{cPerg,"02","Data Final    ","mv_ch2","D", 08,0,0,"G","(mv_par02>=mv_par01)","mv_par02","","","","","","","","","","","","","","",""})
 	aAdd(aReg,{cPerg,"03","Marca         ","mv_ch3","C", 03,0,0,"G","","mv_par03","","","","","","","","","","","","","","","VE1_A"})
-	aAdd(aReg,{cPerg,"04","Importar CSV	 ","mv_ch4","N", 01,0,0,"C","","mv_par04","Sim","","","","","Não","","","","","","","","",""})
+	aAdd(aReg,{cPerg,"04","Importar CSV	 ","mv_ch4","N", 01,0,0,"C","","mv_par04","Sim","","","","","NÃ£o","","","","","","","","",""})
 	aAdd(aReg,{"X1_GRUPO","X1_ORDEM","X1_PERGUNT","X1_VARIAVL","X1_TIPO","X1_TAMANHO","X1_DECIMAL","X1_PRESEL","X1_GSC","X1_VALID","X1_VAR01","X1_DEF01","X1_CNT01","X1_VAR02","X1_DEF02","X1_CNT02","X1_VAR03","X1_DEF03","X1_CNT03","X1_VAR04","X1_DEF04","X1_CNT04","X1_VAR05","X1_DEF05","X1_CNT05","X1_F3","X1_PYME","X1_GRPSXG","X1_HELP","X1_PICTURE"})
 	
 	DbSelectArea("SX1")
@@ -500,7 +498,7 @@ Return Nil
 
 
 /*/{Protheus.doc} fGeraAux
-//TODO Executa a leitura dos itens selecionados e faz a geração do arquivo
+//TODO Executa a leitura dos itens selecionados e faz a geraÃ§Ã£o do arquivo
 @author 	Alex Lima
 @since 		28/10/2018
 @version 	P12
@@ -529,8 +527,8 @@ Local cTmpAlias			:= GetNextAlias()
 Local aOriArea			:= {}
 Local lVV0 				:= .T.
 //Local lVVA 				:= .T.
-Local _cTpVeiculo     	:= AllTrim(SuperGetMV( "CAOA_VEI02" , ,"23;14" ))   //Tipo de Veículos que são conjugados    GAP131  Tratamento no arquivo SERPRO para caminhões HR e HD    
-Local _cTipoCarroc     	:= AllTrim(SuperGetMV( "CAOA_VEI03" , ,"194" ))   //Tipo de carrocerias     GAP131  Tratamento no arquivo SERPRO para caminhões HR e HD    
+Local _cTpVeiculo     	:= AllTrim(SuperGetMV( "CAOA_VEI02" , ,"23;14" ))   //Tipo de VeÃ­culos que sÃ£o conjugados    GAP131  Tratamento no arquivo SERPRO para caminhÃµes HR e HD    
+Local _cTipoCarroc     	:= AllTrim(SuperGetMV( "CAOA_VEI03" , ,"194" ))   //Tipo de carrocerias     GAP131  Tratamento no arquivo SERPRO para caminhÃµes HR e HD    
 Local _cTipoMontgem		:= ""
 Local _cAno 	
 Local _cChave 
@@ -548,37 +546,37 @@ Local _cRet
 	OpenSm0( cEmpAnt, .T.)
 	cNumLot := GetSxeNum("SZ4", "Z4_LOTE", "Z4_LOTE" + Str( Year(dDataBase) ), 3 )
 	cArqName += "K3244.K29822" 		// K3244.K29822 = Constante indicando DSN de entrada
-	cArqName += cArqAmb 			// aa = ambiente de processamento: PR (produção) ou HO (homologação)
-	cArqName += "."+"M" 			// M = Fixo identificação do Código Cliente da Montadora
-	cArqName += "AN31" 				// cccc = código de cliente (valor tabelado*)
-	cArqName += "."+"L" 			// L = Fixo identificação de Lote
-	cArqName += cValToChar(cNumLot) // lllll = numero de lote (5 posições)
+	cArqName += cArqAmb 			// aa = ambiente de processamento: PR (produÃ§Ã£o) ou HO (homologaÃ§Ã£o)
+	cArqName += "."+"M" 			// M = Fixo identificaÃ§Ã£o do CÃ³digo Cliente da Montadora
+	cArqName += "AN31" 				// cccc = cÃ³digo de cliente (valor tabelado*)
+	cArqName += "."+"L" 			// L = Fixo identificaÃ§Ã£o de Lote
+	cArqName += cValToChar(cNumLot) // lllll = numero de lote (5 posiÃ§Ãµes)
 	cArqName += "."+"LE" 			// LE = constante indicando lote de entrada.
 	
 	nHandle := FCreate(cArqDir + cArqName)
 	If nHandle < 0
-		MSGINFO( "Nao foi possi�vel localizar o arquivo!!! ", "[CVMSER01] - Atencao" )
+		MSGINFO( "Nao foi possiï¿½vel localizar o arquivo!!! ", "[CVMSER01] - Atencao" )
 		lRet := .F.
 		Return lRet
 	EndIf
 	
 	// ITP - CABECALHO DO ARQUIVO (COM O LOTE)
 	cRegITP := ""
-	cRegITP += "ITP" 										// 001 a 003: IDENTIFICAÇÃO DO REGISTRO <ITP>
+	cRegITP += "ITP" 										// 001 a 003: IDENTIFICAÃÃO DO REGISTRO <ITP>
 	/* falta definicao de onde vem este campo*/
-	cRegITP += "000" 										// 004 a 006: NÚMERO DA TRASAÇÃO DE COMUNICAÇÃO <não definido>
-	cRegITP += "02" 										// 007 a 008: NÚMERO DA VERSÃO DO LAY-OUT <02 (Obrigatório)>
-	cRegITP += cNumLot 										// 009 a 013: NÚMERO DO LOTE <SZ4->Z4_LOTE> 
-	cRegITP += DToS(dDataBase) +""+ StrTran(Time(),":","") 	// 014 a 027: IDENTIFICAÇÃO DA GERAÇÃO DO MOVIMENTO <AAAAMMDDHHNNSS>
-	cRegITP += SM0->M0_CGC 									// 028 a 041: IDENTIFICAÇÃO DO TRANSMISSOR NA COMUNICAÇÃO
-	cRegITP += "33683111000107" 							// 042 a 055: IDENTIFICAÇÃO DO RECEPTOR NA COMUNICAÇÃO
+	cRegITP += "000" 										// 004 a 006: NÃMERO DA TRASAÃÃO DE COMUNICAÃÃO <nÃ£o definido>
+	cRegITP += "02" 										// 007 a 008: NÃMERO DA VERSÃO DO LAY-OUT <02 (ObrigatÃ³rio)>
+	cRegITP += cNumLot 										// 009 a 013: NÃMERO DO LOTE <SZ4->Z4_LOTE> 
+	cRegITP += DToS(dDataBase) +""+ StrTran(Time(),":","") 	// 014 a 027: IDENTIFICAÃÃO DA GERAÃÃO DO MOVIMENTO <AAAAMMDDHHNNSS>
+	cRegITP += SM0->M0_CGC 									// 028 a 041: IDENTIFICAÃÃO DO TRANSMISSOR NA COMUNICAÃÃO
+	cRegITP += "33683111000107" 							// 042 a 055: IDENTIFICAÃÃO DO RECEPTOR NA COMUNICAÃÃO
 	/* falta definicao de onde vem este campo*/
-	cRegITP += PadR("95P",06) 								// 056 a 061: CÓDIGO INTERNO DO TRANSMISSOR <Código da Montadora conforme tabela do DENATRAN >
+	cRegITP += PadR("95P",06) 								// 056 a 061: CÃDIGO INTERNO DO TRANSMISSOR <CÃ³digo da Montadora conforme tabela do DENATRAN >
 	/* falta definicao de onde vem este campo*/
-	cRegITP += Space(08) 									// 062 a 069: CÓDIGO INTERNO DO RECEPTOR (código do SERPRO no cliente)
+	cRegITP += Space(08) 									// 062 a 069: CÃDIGO INTERNO DO RECEPTOR (cÃ³digo do SERPRO no cliente)
 	/* falta definicao de onde vem este campo*/
-	cRegITP += PadR("AN31",04) 								// 070 a 073: CÓDIGO INTERNO DO CLIENTE < Código Cliente da Montadora, conforme tabela do DENATRAN (Obs. As Montadoras deverão solicitar este código ao DENATRAN) >
-	cRegITP += Space(80) 									// 074 a 153: ESPAÇO (FILLER) <Brancos>
+	cRegITP += PadR("AN31",04) 								// 070 a 073: CÃDIGO INTERNO DO CLIENTE < CÃ³digo Cliente da Montadora, conforme tabela do DENATRAN (Obs. As Montadoras deverÃ£o solicitar este cÃ³digo ao DENATRAN) >
+	cRegITP += Space(80) 									// 074 a 153: ESPAÃO (FILLER) <Brancos>
 	cRegITP += cEnter
 	nContReg += 1
 	FWrite(nHandle, cRegITP )
@@ -695,14 +693,14 @@ Local _cRet
 		VE1->( DbSeek( xFilial("VV1") + VV2->VV2_CODMAR ) )
 		SF2->(dbSeek(xFilial("SF2")+cNF ))
 		cRegVF1 := ""
-		cRegVF1 += "VF1" 										// 001 a 003: IDENTIFICAÇÃO DO REGISTRO <VF1>
-		cRegVF1 += PadR(VV1->VV1_CHASSI,17) 					// 004 a 020: IDENTIFICAÇÃO DO VEÝCULO <VIN (Número do Chassi)>
-		/*Quando n�o remarcado?*/
-		cRegVF1 += "N" 											// 021 a 021: CÓDIGO DE SITUAÇÃO DO VIN <N  Normal/ R  Remarcado>
-		/*Quando n�o exclusao?*/
+		cRegVF1 += "VF1" 										// 001 a 003: IDENTIFICAÃÃO DO REGISTRO <VF1>
+		cRegVF1 += PadR(VV1->VV1_CHASSI,17) 					// 004 a 020: IDENTIFICAÃÃO DO VEÃCULO <VIN (NÃºmero do Chassi)>
+		/*Quando não remarcado?*/
+		cRegVF1 += "N" 											// 021 a 021: CÃDIGO DE SITUAÃÃO DO VIN <N Â Normal/ R Â Remarcado>
+		/*Quando não exclusao?*/
 		cAltera := IIf( AllTrim(SZ4->Z4_ARQRET) == "", "1", "2") 
-		/*Quando n�o alteracao ou exclusao*/
-		cRegVF1 += PadR(cAltera,01)								// 022 a 022: CÓDIGO DE ATUALIZAÇÃO <1  Inclusão/ 2  Alteração/ 3  Exclusão>
+		/*Quando não alteracao ou exclusao*/
+		cRegVF1 += PadR(cAltera,01)								// 022 a 022: CÃDIGO DE ATUALIZAÃÃO <1 Â InclusÃ£o/ 2 Â AlteraÃ§Ã£o/ 3 Â ExclusÃ£o>
 		/*O que seria?*/
 		//GAP131  Tratamento no arquivo SERPRO para caminhoes HR e HD
 		If !Empty(VV2->VV2_TIPVEI)  .And. AllTrim(VV2->VV2_TIPVEI) $ _cTpVeiculo 
@@ -710,22 +708,22 @@ Local _cRet
 		Else
 			_cTipoMontgem := "1"
 		Endif	
-		//cRegVF1 += "1" 										// 023 a 023: TIPO DE MONTAGEM <1  Completa/ 2  Incompleta>
+		//cRegVF1 += "1" 										// 023 a 023: TIPO DE MONTAGEM <1 Â Completa/ 2 Â Incompleta>
 		//cModVei := Str( Val(VV2->VV2_TIPREN))
 		//cModVei += Str( Val(VE1->VE1_MAREDI))
 		//cModVei += Str( Val(VVE->VVE_ESPREN))
 		//cModVei += PadR(VV2->VV2_CARREN,03)'
 		//Campo COMVEI = 0=Gasolina;1=Alcohol;2=Diesel;3=Gas Natural;4=Alcool/Gasolina;5=Alcool/Gasolina/GNV;9=Sin Combustible                           
-		//cRegVF1 += PadR(VV1->VV1_COMVEI,02) 					// 057 a 058: CÓDIGO DO TIPO DE COMBUSTIVEL <Código do Combustível do veículo, conforme Tabela DENATRAN>
+		//cRegVF1 += PadR(VV1->VV1_COMVEI,02) 					// 057 a 058: CÃDIGO DO TIPO DE COMBUSTIVEL <CÃ³digo do CombustÃ­vel do veÃ­culo, conforme Tabela DENATRAN>
 
-		cRegVF1 += _cTipoMontgem 								// 023 a 023: TIPO DE MONTAGEM <1  Completa/ 2  Incompleta>
-		cRegVF1 += PadR(VVC->VVC_GRUCOR,02) 					// 024 a 025: CÓDIGO DA COR PREDOMINANTE <Código de Cor conforme Tabela DENATRAN>
-		cRegVF1 += PadR(VV2->VV2_TIPVEI,02) 					// 026 a 027: CÓDIGO DO TIPO DE VEÝCULO <Código de Tipo de Veículo conforme Tabela DENATRAN>
-		cRegVF1 += StrZero(Val(VVE->VVE_ESPREN),02) 			// 028 a 029: CÓDIGO DA ESPECIE DO VEÝCULO <Código da Espécie de Veículo conforme Tabela DENATRAN>
+		cRegVF1 += _cTipoMontgem 								// 023 a 023: TIPO DE MONTAGEM <1 Â Completa/ 2 Â Incompleta>
+		cRegVF1 += PadR(VVC->VVC_GRUCOR,02) 					// 024 a 025: CÃDIGO DA COR PREDOMINANTE <CÃ³digo de Cor conforme Tabela DENATRAN>
+		cRegVF1 += PadR(VV2->VV2_TIPVEI,02) 					// 026 a 027: CÃDIGO DO TIPO DE VEÃCULO <CÃ³digo de Tipo de VeÃ­culo conforme Tabela DENATRAN>
+		cRegVF1 += StrZero(Val(VVE->VVE_ESPREN),02) 			// 028 a 029: CÃDIGO DA ESPECIE DO VEÃCULO <CÃ³digo da EspÃ©cie de VeÃ­culo conforme Tabela DENATRAN>
 		cModVei := " "
 		cModVei := VV2->VV2_MODFAB
-		cRegVF1 += PadR(cModVei,06)//PadR(VV2_MODFAB,06) 		// 030 a 035: CÓDIGO DA MARCA/MODELO <Código da Marca /Modelo do Veículo conforme Tabela DENATRAN>  PadR(cModVei,06)
-		cRegVF1 += PadR(VV1->VV1_NUMMOT,21) 					// 036 a 056: NÚMERO DO MOTOR DO VEÝCULO <Número gravado no Motor do veículo>
+		cRegVF1 += PadR(cModVei,06)//PadR(VV2_MODFAB,06) 		// 030 a 035: CÃDIGO DA MARCA/MODELO <CÃ³digo da Marca /Modelo do VeÃ­culo conforme Tabela DENATRAN>  PadR(cModVei,06)
+		cRegVF1 += PadR(VV1->VV1_NUMMOT,21) 					// 036 a 056: NÃMERO DO MOTOR DO VEÃCULO <NÃºmero gravado no Motor do veÃ­culo>
 
 		DO CASE 
 		    Case VV1->VV1_COMVEI == '0'
@@ -748,18 +746,18 @@ Local _cRet
 				cRegVF1 += '19'
 		EndCase
 
-		cRegVF1 += PadR(SA1->A1_EST,02) 						// 059 a 060: CÓDIGO DO ESTADO DE DESTINO <Sigla da Unidade da Federação do faturado>
+		cRegVF1 += PadR(SA1->A1_EST,02) 						// 059 a 060: CÃDIGO DO ESTADO DE DESTINO <Sigla da Unidade da FederaÃ§Ã£o do faturado>
 		cCliTip := Iif( SA1->A1_PESSOA == "F", "1", "2" )
-		cRegVF1 += PadR(cCliTip,01) 							// 061 a 051: CÓDIGO DO TIPO DE CADASTRO DO FATURADO <1  CPF/ 2  CGC>
-		cRegVF1 += PadR(SA1->A1_CGC,14) 						// 062 a 075: NÚMERO DE CADASTRO DO FATURADO <Número do CPF ou CGC do Faturado>
-		cRegVF1 += StrZero(0,2) 								// 076 a 077: CÓDIGO RESTRIÇÃO SOBRE O VEÝCULO <Código de Restrição do veículo, conforme Tabela DENATRAN> "00" sem restrição 
-		cRegVF1 += PadR(SubStr(SUBSTR(DTOS(SF2->F2_EMISSAO),5,2),1,2),02) // VVF->VVF_DATFAB078 a 079: MÊS DE FABRICAÇÃO DO VEICULO <Mês de Fabricação do veículo>  VV1->VV1_FABMES
-		cRegVF1 += PadR(SubStr(VV1->VV1_FABMOD,1,4),04) 		// 080 a 083: ANO DE FABRICAÇÃO DO VEÝCULO <Ano de Fabricação do veículo>
-		cRegVF1 += PadR(SubStr(VV1->VV1_FABMOD,5,4),04) 		// 084 a 087: ANO/MODELO DO VEÝCULO <Ano/Modelo do veículo>
-		cRegVF1 += StrZero(VV2->VV2_POTMOT,03) 					// 088 a 090: QUANTIDADE DE POTÊNCIA <Potência do Motor>
-		cRegVF1 += PadR("C",01) 								// 091 a 091: UNIDADE DE POTÊNCIA <Unidade em que potência do veículo foi expressa (Hp/Cv)>
-		//cRegVF1 += StrZero(VV1->VV1_CILMOT,04) 				// 092 a 095: NÚMERO DE CILINDRADAS DO VEÝCULO <Número de Cilindradas de Ciclomotores, Motonetas, Motocicletas, Triciclos e Quadriciclos (Tipos de Veículo = 02, 03, 04, 05 e 21)
-		cRegVF1 += StrZero(VV2->VV2_CILMOT,04) 					// 092 a 095: NÚMERO DE CILINDRADAS DO VEÝCULO <Número de Cilindradas de Ciclomotores, Motonetas, Motocicletas, Triciclos e Quadriciclos (Tipos de Veículo = 02, 03, 04, 05 e 21)
+		cRegVF1 += PadR(cCliTip,01) 							// 061 a 051: CÃDIGO DO TIPO DE CADASTRO DO FATURADO <1 Â CPF/ 2 Â CGC>
+		cRegVF1 += PadR(SA1->A1_CGC,14) 						// 062 a 075: NÃMERO DE CADASTRO DO FATURADO <NÃºmero do CPF ou CGC do Faturado>
+		cRegVF1 += StrZero(0,2) 								// 076 a 077: CÃDIGO RESTRIÃÃO SOBRE O VEÃCULO <CÃ³digo de RestriÃ§Ã£o do veÃ­culo, conforme Tabela DENATRAN> "00" sem restriÃ§Ã£o 
+		cRegVF1 += PadR(SubStr(SUBSTR(DTOS(SF2->F2_EMISSAO),5,2),1,2),02) // VVF->VVF_DATFAB078 a 079: MÃS DE FABRICAÃÃO DO VEICULO <MÃªs de FabricaÃ§Ã£o do veÃ­culo>  VV1->VV1_FABMES
+		cRegVF1 += PadR(SubStr(VV1->VV1_FABMOD,1,4),04) 		// 080 a 083: ANO DE FABRICAÃÃO DO VEÃCULO <Ano de FabricaÃ§Ã£o do veÃ­culo>
+		cRegVF1 += PadR(SubStr(VV1->VV1_FABMOD,5,4),04) 		// 084 a 087: ANO/MODELO DO VEÃCULO <Ano/Modelo do veÃ­culo>
+		cRegVF1 += StrZero(VV2->VV2_POTMOT,03) 					// 088 a 090: QUANTIDADE DE POTÃNCIA <PotÃªncia do Motor>
+		cRegVF1 += PadR("C",01) 								// 091 a 091: UNIDADE DE POTÃNCIA <Unidade em que potÃªncia do veÃ­culo foi expressa (Hp/Cv)>
+		//cRegVF1 += StrZero(VV1->VV1_CILMOT,04) 				// 092 a 095: NÃMERO DE CILINDRADAS DO VEÃCULO <NÃºmero de Cilindradas de Ciclomotores, Motonetas, Motocicletas, Triciclos e Quadriciclos (Tipos de VeÃ­culo = 02, 03, 04, 05 e 21)
+		cRegVF1 += StrZero(VV2->VV2_CILMOT,04) 					// 092 a 095: NÃMERO DE CILINDRADAS DO VEÃCULO <NÃºmero de Cilindradas de Ciclomotores, Motonetas, Motocicletas, Triciclos e Quadriciclos (Tipos de VeÃ­culo = 02, 03, 04, 05 e 21)
 
 		aOriArea := GetArea()
 		cQuery := ""
@@ -782,19 +780,19 @@ Local _cRet
 		If Select(cTmpAlias) <> 0 ; (cTmpAlias)->(DbCloseArea()) ; EndIf
 		DbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),cTmpAlias,.F.,.T.)
         //IF !Empty(VV1->VV1_DI)
-			//cRegVF1 += StrZero(VAL(VV1->VV1_DI),10)				// 096 a 105: NÚMERO DA DI <Número da Declaração de Importação>
+			//cRegVF1 += StrZero(VAL(VV1->VV1_DI),10)				// 096 a 105: NÃMERO DA DI <NÃºmero da DeclaraÃ§Ã£o de ImportaÃ§Ã£o>
 			/*
-			cRegVF1 += VV1->VV1_DI                  				// 096 a 105: NÚMERO DA DI <Número da Declaração de Importação>
-			cRegVF1 += SUBSTR(DTOS(VV1->VV1_DTDI),7,2)+SUBSTR(DTOS(VV1->VV1_DTDI),5,2)+SUBSTR(DTOS(VV1->VV1_DTDI),1,4)// 106 a 113: DATA DE DESEMBARAÇO DA DI <Data de Desembaraço da DI, no formato DDMMAAAA, onde: DD = dia, MM = mês, AAAA = ano.>
+			cRegVF1 += VV1->VV1_DI                  				// 096 a 105: NÃMERO DA DI <NÃºmero da DeclaraÃ§Ã£o de ImportaÃ§Ã£o>
+			cRegVF1 += SUBSTR(DTOS(VV1->VV1_DTDI),7,2)+SUBSTR(DTOS(VV1->VV1_DTDI),5,2)+SUBSTR(DTOS(VV1->VV1_DTDI),1,4)// 106 a 113: DATA DE DESEMBARAÃO DA DI <Data de DesembaraÃ§o da DI, no formato DDMMAAAA, onde: DD = dia, MM = mÃªs, AAAA = ano.>
 			*/
-			//cRegVF1 += StrZero(VAL(SW6->W6_DI_NUM),10)				// 096 a 105: NÚMERO DA DI <Número da Declaração de Importação>
-			//cRegVF1 += SUBSTR(DTOS(SW6->W6_DTREG_D),7,2)+SUBSTR(DTOS(SW6->W6_DTREG_D),5,2)+SUBSTR(DTOS(SW6->W6_DTREG_D),1,4)// 106 a 113: DATA DE DESEMBARAÇO DA DI <Data de Desembaraço da DI, no formato DDMMAAAA, onde: DD = dia, MM = mês, AAAA = ano.>
+			//cRegVF1 += StrZero(VAL(SW6->W6_DI_NUM),10)				// 096 a 105: NÃMERO DA DI <NÃºmero da DeclaraÃ§Ã£o de ImportaÃ§Ã£o>
+			//cRegVF1 += SUBSTR(DTOS(SW6->W6_DTREG_D),7,2)+SUBSTR(DTOS(SW6->W6_DTREG_D),5,2)+SUBSTR(DTOS(SW6->W6_DTREG_D),1,4)// 106 a 113: DATA DE DESEMBARAÃO DA DI <Data de DesembaraÃ§o da DI, no formato DDMMAAAA, onde: DD = dia, MM = mÃªs, AAAA = ano.>
 
 		IF (cTmpAlias)->(!Eof()) .And. !Empty(Alltrim((cTmpAlias)->W6_DI_NUM))
 		    _cAno    := SUBSTR((cTmpAlias)->W6_DI_NUM,1,2)
 			_cChave  := _cAno+"BR"  //26BR
             IF SUBSTR((cTmpAlias)->W6_DI_NUM,1,4) = _cChave
-				_cRet := ZLocDIEqui(_cChave, (cTmpAlias)->W6_DI_NUM)   //GAP667 -  Altera��o regra NUM_DI no SERPRO
+				_cRet := ZLocDIEqui(_cChave, (cTmpAlias)->W6_DI_NUM)   //GAP667 -  Alteração regra NUM_DI no SERPRO
 				If !Empty(_cRet)
                 	cRegVF1 += Alltrim(_cRet)
 				Else 
@@ -804,50 +802,50 @@ Local _cRet
     			cRegVF1 += Substr((cTmpAlias)->W6_DI_NUM ,1,10)    	// 096 a 105: NUMERO DA DI <Numero da Declaracao de Importacao>
             EndIf
 
-			cRegVF1 += SUBSTR((cTmpAlias)->W6_DTREG_D,7,2)+SUBSTR((cTmpAlias)->W6_DTREG_D,5,2)+SUBSTR((cTmpAlias)->W6_DTREG_D,1,4)// 106 a 113: DATA DE DESEMBARAÇO DA DI <Data de Desembaraço da DI, no formato DDMMAAAA, onde: DD = dia, MM = mês, AAAA = ano.>
+			cRegVF1 += SUBSTR((cTmpAlias)->W6_DTREG_D,7,2)+SUBSTR((cTmpAlias)->W6_DTREG_D,5,2)+SUBSTR((cTmpAlias)->W6_DTREG_D,1,4)// 106 a 113: DATA DE DESEMBARAÃO DA DI <Data de DesembaraÃ§o da DI, no formato DDMMAAAA, onde: DD = dia, MM = mÃªs, AAAA = ano.>
         Else
 			cRegVF1 += '000000000000000000'
         EndIF
 		If Select(cTmpAlias) <> 0 ; (cTmpAlias)->(DbCloseArea()) ; EndIf
 		RestArea(aOriArea)
-		cRegVF1 += '7276001'// Fixo conforme orientacao CAOA Substr(W6_LOCALN,1,7)// 114 a 120: CODIGO DA UNIDADE LOCAL DA SRF <Código da Unidade Local do Desembaraço Aduaneiro>
-		cRegVF1 += IIF(VV1->VV1_DISCAT=='0','N','S')             // 121 a 121: DISPENSA DE CAT <Indica se o veículo tem dispensa de Certificação de Adequação à Legislação de Trânsito. Em caso de dispensa, preencher com S. Caso contrario, preencher  N. > 
-		cRegVF1 += SPACE(20) //VV1->VV1_SIMRAV					 // 122 a 141: SIMRAV ID <Código de Identificação SIMRAV> 
-		cRegVF1 += StrZero(VV2->VV2_LCVM,05)					// 142 a 146: LCVM <Número da Licença para Uso da Configuração de Veículo ou Motor. Campo não obrigatório.>
-		cRegVF1 += Space(12) 									// 147 a 153: ESPAÇO (FILLER) <Brancos>
+		cRegVF1 += '7276001'// Fixo conforme orientacao CAOA Substr(W6_LOCALN,1,7)// 114 a 120: CODIGO DA UNIDADE LOCAL DA SRF <CÃ³digo da Unidade Local do DesembaraÃ§o Aduaneiro>
+		cRegVF1 += IIF(VV1->VV1_DISCAT=='0','N','S')             // 121 a 121: DISPENSA DE CAT <Indica se o veÃ­culo tem dispensa de CertificaÃ§Ã£o de AdequaÃ§Ã£o Ã  LegislaÃ§Ã£o de TrÃ¢nsito. Em caso de dispensa, preencher com ÂSÂ. Caso contrario, preencher Â NÂ. > 
+		cRegVF1 += SPACE(20) //VV1->VV1_SIMRAV					 // 122 a 141: SIMRAV ID <CÃ³digo de IdentificaÃ§Ã£o SIMRAV> 
+		cRegVF1 += StrZero(VV2->VV2_LCVM,05)					// 142 a 146: LCVM <NÃºmero da LicenÃ§a para Uso da ConfiguraÃ§Ã£o de VeÃ­culo ou Motor. Campo nÃ£o obrigatÃ³rio.>
+		cRegVF1 += Space(12) 									// 147 a 153: ESPAÃO (FILLER) <Brancos>
 		cRegVF1 += cEnter
 		nContReg += 1
 		FWrite(nHandle, cRegVF1 )
 	
 		// VF2 - DETALHES DO VEICULO (PARTE 2)
-		//cRegVF2 += PadL(StrTran(Alltrim(STR(Round(VV2->VV2_CAPTRA/1000,2))),".",""),5,"0")					// 004 a 008: CAPACIDADE MAXIMA DE TRAÇÃO <Quantidade máxima de tração expressa em toneladas. Duas casas decimais: NNN,NN toneladas>
-		//cRegVF2 += PadL(StrTran(Alltrim(STR(Round(VV2->VV2_CAPTRA * 0.001,2))),".",""),5,"0")					// 004 a 008: CAPACIDADE MAXIMA DE TRAÇÃO <Quantidade máxima de tração expressa em toneladas. Duas casas decimais: NNN,NN toneladas>
-		/* falta definição de onde vem este campo*/
-		//GAP131  Tratamento no arquivo SERPRO para caminhões HR e HD
-		//cRegVF2 += PadR(VV2->VV2_CARREN,03) 					// 030 a 032: CÓDIGO DO TIPO DE CARROCERIA <Código de tipo de Carroceria conforme Tabela DENATRAN>
-		//cRegVF2 += PadL(StrTran(Alltrim(STR(Round(VV2->VV2_CAPTRA/1000,2))),".",""),5,"0") 	// 096 a 100: CAPACIDADE MAXIMA DE CARGA <Quantidade máxima de carga expressa em toneladas. Duas casas decimais: NNN,NN toneladas>
-		//cRegVF2 += PadL(StrTran(Alltrim(STR(Round(VV2->VV2_CAPCAR * 0.001,2))),".",""),5,"0") 	// 096 a 100: CAPACIDADE MAXIMA DE CARGA <Quantidade máxima de carga expressa em toneladas. Duas casas decimais: NNN,NN toneladas>
-		//cRegVF2 += PadL(StrTran(Alltrim(STR(Round(VV2->VV2_PESBRU/1000,2))),".",""),5,"0") 	// 101 a 105: PESO BRUTO TOTAL <Peso Bruto Total do veículo expresso em toneladas. Duas casas decimais: NNN,NN toneladas>
-		//cRegVF2 += PadL(StrTran(Alltrim(STR(Round(VV2->VV2_PESBRU * 0.001,2))),".",""),5,"0") 	// 101 a 105: PESO BRUTO TOTAL <Peso Bruto Total do veículo expresso em toneladas. Duas casas decimais: NNN,NN toneladas>
+		//cRegVF2 += PadL(StrTran(Alltrim(STR(Round(VV2->VV2_CAPTRA/1000,2))),".",""),5,"0")					// 004 a 008: CAPACIDADE MAXIMA DE TRAÃÃO <Quantidade mÃ¡xima de traÃ§Ã£o expressa em toneladas. Duas casas decimais: NNN,NN toneladas>
+		//cRegVF2 += PadL(StrTran(Alltrim(STR(Round(VV2->VV2_CAPTRA * 0.001,2))),".",""),5,"0")					// 004 a 008: CAPACIDADE MAXIMA DE TRAÃÃO <Quantidade mÃ¡xima de traÃ§Ã£o expressa em toneladas. Duas casas decimais: NNN,NN toneladas>
+		/* falta definiÃ§Ã£o de onde vem este campo*/
+		//GAP131  Tratamento no arquivo SERPRO para caminhÃµes HR e HD
+		//cRegVF2 += PadR(VV2->VV2_CARREN,03) 					// 030 a 032: CÃDIGO DO TIPO DE CARROCERIA <CÃ³digo de tipo de Carroceria conforme Tabela DENATRAN>
+		//cRegVF2 += PadL(StrTran(Alltrim(STR(Round(VV2->VV2_CAPTRA/1000,2))),".",""),5,"0") 	// 096 a 100: CAPACIDADE MAXIMA DE CARGA <Quantidade mÃ¡xima de carga expressa em toneladas. Duas casas decimais: NNN,NN toneladas>
+		//cRegVF2 += PadL(StrTran(Alltrim(STR(Round(VV2->VV2_CAPCAR * 0.001,2))),".",""),5,"0") 	// 096 a 100: CAPACIDADE MAXIMA DE CARGA <Quantidade mÃ¡xima de carga expressa em toneladas. Duas casas decimais: NNN,NN toneladas>
+		//cRegVF2 += PadL(StrTran(Alltrim(STR(Round(VV2->VV2_PESBRU/1000,2))),".",""),5,"0") 	// 101 a 105: PESO BRUTO TOTAL <Peso Bruto Total do veÃ­culo expresso em toneladas. Duas casas decimais: NNN,NN toneladas>
+		//cRegVF2 += PadL(StrTran(Alltrim(STR(Round(VV2->VV2_PESBRU * 0.001,2))),".",""),5,"0") 	// 101 a 105: PESO BRUTO TOTAL <Peso Bruto Total do veÃ­culo expresso em toneladas. Duas casas decimais: NNN,NN toneladas>
 
 		cRegVF2 := ""
-		cRegVF2 += "VF2"										// 001 a 003: IDENTIFICAÇÃO DO REGISTRO <VF2>
+		cRegVF2 += "VF2"										// 001 a 003: IDENTIFICAÃÃO DO REGISTRO <VF2>
 		cRegVF2 += PadL(StrTran(Alltrim(Transform(VV2->VV2_CAPTRA * 0.001, "@E 999.99")), ",", "" ), 5, "0")
-		cRegVF2 += PadR(VV1->VV1_NUMCMO,21)						// 009 a 029: NÚMERO DA CARROCERIA/CABINE <Número gravado na Caixa de Carroceria ou Cabine do Veículo.>
+		cRegVF2 += PadR(VV1->VV1_NUMCMO,21)						// 009 a 029: NÃMERO DA CARROCERIA/CABINE <NÃºmero gravado na Caixa de Carroceria ou Cabine do VeÃ­culo.>
 		If !Empty(VV2->VV2_TIPVEI)  .And. AllTrim(VV2->VV2_TIPVEI) $ _cTpVeiculo 
-			cRegVF2 += _cTipoCarroc 								// 030 a 032: CÓDIGO DO TIPO DE CARROCERIA <Código de tipo de Carroceria conforme Tabela DENATRAN>
+			cRegVF2 += _cTipoCarroc 								// 030 a 032: CÃDIGO DO TIPO DE CARROCERIA <CÃ³digo de tipo de Carroceria conforme Tabela DENATRAN>
 		Else 
-			cRegVF2 += PadR(VV2->VV2_CARREN,03) 								// 030 a 032: CÓDIGO DO TIPO DE CARROCERIA <Código de tipo de Carroceria conforme Tabela DENATRAN>
+			cRegVF2 += PadR(VV2->VV2_CARREN,03) 								// 030 a 032: CÃDIGO DO TIPO DE CARROCERIA <CÃ³digo de tipo de Carroceria conforme Tabela DENATRAN>
 		Endif
 		
-		cRegVF2 += PadR(VV1->VV1_CAMBIO,21)						// 033 a 053: NÚMERO DA CAIXA DE CAMBIO <Número gravado na Caixa de Câmbio do veículo>
-		cRegVF2 += PadR(VV1->VV1_NUMDIF,21)						// 054 a 074: NÚMERO DO EIXO TRASEIRO/DIFERENCIAL <Número gravado no Eixo Traseiro/Diferencial do veículo>
-		cRegVF2 += PadR(VV1->VV1_3EIXO,21)						// 075 a 095: NÚMERO DO TERCEIRO EIXO <Número gravado no Terceiro Eixo do veículo>
+		cRegVF2 += PadR(VV1->VV1_CAMBIO,21)						// 033 a 053: NÃMERO DA CAIXA DE CAMBIO <NÃºmero gravado na Caixa de CÃ¢mbio do veÃ­culo>
+		cRegVF2 += PadR(VV1->VV1_NUMDIF,21)						// 054 a 074: NÃMERO DO EIXO TRASEIRO/DIFERENCIAL <NÃºmero gravado no Eixo Traseiro/Diferencial do veÃ­culo>
+		cRegVF2 += PadR(VV1->VV1_3EIXO,21)						// 075 a 095: NÃMERO DO TERCEIRO EIXO <NÃºmero gravado no Terceiro Eixo do veÃ­culo>
 		cRegVF2 += PadL(StrTran(Alltrim(Transform(VV2->VV2_CAPCAR * 0.001, "@E 999.99")), ",", "" ), 5, "0")
 		cRegVF2 += PadL(StrTran(Alltrim(Transform(VV2->VV2_PESBRU * 0.001, "@E 999.99")), ",", "" ), 5, "0")
-		cRegVF2 += StrZero(VV2->VV2_QTDEIX,02) 					// 106 a 107: NÚMERO DE EIXOS <Quantidade de Eixos do veículo>
-		cRegVF2 += StrZero(VV2->VV2_QTDPAS,03) 					// 108 a 110: CAPACIDADE MÝXIMA DE LOTAÇÃO <Quantidade máxima permitida de passageiros sentados>
-		cRegVF2 += Space(43)									// 111 a 153: ESPAÇO (FILLER) <Brancos>
+		cRegVF2 += StrZero(VV2->VV2_QTDEIX,02) 					// 106 a 107: NÃMERO DE EIXOS <Quantidade de Eixos do veÃ­culo>
+		cRegVF2 += StrZero(VV2->VV2_QTDPAS,03) 					// 108 a 110: CAPACIDADE MÃXIMA DE LOTAÃÃO <Quantidade mÃ¡xima permitida de passageiros sentados>
+		cRegVF2 += Space(43)									// 111 a 153: ESPAÃO (FILLER) <Brancos>
 		cRegVF2 += cEnter
 		nContReg += 1
 		FWrite(nHandle, cRegVF2 )
@@ -870,10 +868,10 @@ Local _cRet
 	If nContReg > 1
 		nContReg += 1
 		cRegFTP := ""
-		cRegFTP += "FTP"										// 001 a 003: IDENTIFICAÇÃO DO REGISTRO <FTP>
-		cRegFTP += cNumLot										// 004 a 008: NÚMERO DO LOTE <Número do Lote conforme informado no registro de Identificação>
-		cRegFTP += StrZero(nContReg,9)							// 009 a 017: QUANTIDADE DE REGISTROS <Somatório dos Registros tipo ITP + VF1 + VF2 + FTP >
-		cRegFTP += SPACE(136)									// 018 a 153: ESPAÇO (FILLER) <Brancos>
+		cRegFTP += "FTP"										// 001 a 003: IDENTIFICAÃÃO DO REGISTRO <FTP>
+		cRegFTP += cNumLot										// 004 a 008: NÃMERO DO LOTE <NÃºmero do Lote conforme informado no registro de IdentificaÃ§Ã£o>
+		cRegFTP += StrZero(nContReg,9)							// 009 a 017: QUANTIDADE DE REGISTROS <SomatÃ³rio dos Registros tipo ITP + VF1 + VF2 + FTP >
+		cRegFTP += SPACE(136)									// 018 a 153: ESPAÃO (FILLER) <Brancos>
 		FWrite(nHandle, cRegFTP )
 		lRet := FClose(nHandle)
 		If lRet
@@ -920,7 +918,7 @@ Retorna NUM_DI
 @version 	undefined
 @param 		
 @type 		function
-@project 	AP667 -  Altera��o regra NUM_DI no SERPRO
+@project 	AP667 -  Alteração regra NUM_DI no SERPRO
 @ Obs		
 /*/
 Static Function ZLocDIEqui(_cChave, _cDINum )
@@ -928,7 +926,7 @@ Local _cAliasPesq  	:= GetNextAlias()									As CharacTer
 Local _cRet 		:= ""												As CharacTer
 Local _cQuery       := ""
 
-	//BeginSql Alias _cAliasPesq //Define o nome do alias tempor�rio 
+	//BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
 	_cQuery += CRLF + " 	WITH BASE AS "
 	_cQuery += CRLF + "			(    SELECT "
     _cQuery += CRLF + "    				SW6.W6_DI_NUM, "
@@ -996,7 +994,7 @@ Return _cRet
 
 /*
 Select original Walisson 
-	BeginSql Alias _cAliasPesq //Define o nome do alias tempor�rio 
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
 		WITH BASE AS
 			(    SELECT
         				SW6.W6_DI_NUM,
