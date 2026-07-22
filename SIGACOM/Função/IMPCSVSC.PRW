@@ -1,4 +1,3 @@
-
 /*
 Programa..: IMPCSVSC.PRW
 Objetivo..: GERAR SOLICITACAO DE COMPRAS A PARTIR DA INTEGRACAO DE ARQUIVO .CSV
@@ -7,11 +6,9 @@ Data/Hora.: 10/08/2021 AS 11:00
 Obs.......:
 */
 // #INCLUDE "TOTVS.Ch"
-#INCLUDE "Protheus.Ch"
 // #INCLUDE 'TOPCONN.CH'
-
+#INCLUDE "Protheus.Ch"
 // #DEFINE CRLF  CHAR(13) + CHAR(10)
-
 USER FUNCTION IMPCSV()
 	LOCAL oDLG,nBTOP,bOK,bCANCEL,aBUTTONS,cOALIAS,cPICTA,cPICTB,cPICTC,cPICTD,cPICTE,cPICTF,cPICTG,cPICTH,cMASK
 	Local nModOld := nModulo
@@ -70,13 +67,13 @@ USER FUNCTION IMPCSV()
 
 	If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 		cMsg	:=	"Os layouts possíveis são:" + Char(13) + Char(10) + Char(13) + Char(10)+;
-			"Kit: - 04 campos:" + Char(13) + Char(10)+;
+			"Kit: - 05 campos:" + Char(13) + Char(10)+;
 			"Cod Prod, Quant, Vl Und, Proforma" + Char(13) + Char(10) + Char(13) + Char(10)+;
 			"Carro - 09 campos:" + Char(13) + Char(10)+;
 			"Cod Base, Ano, Modelo, Opcional, Cor Int, Cor Ext, Quant, Vl Und, Proforma" + Char(13) + Char(10)
 	Else
 		cMsg	:=	"Os layouts possíveis são:" + CRLF + CRLF + ;
-			"Kit: - 04 campos:" + CRLF + ;
+			"Kit: - 05 campos:" + CRLF + ;
 			"Cod Prod, Quant, Vl Und, Proforma" + CRLF + CRLF + ;
 			"Carro - 09 campos:" + CRLF + ;
 			"Cod Base, Ano, Modelo, Opcional, Cor Int, Cor Ext, Quant, Vl Und, Proforma" + CRLF + ;
@@ -331,10 +328,11 @@ Static Function ImpCsv01(oSay)
 
 	cSep   := ";"
 	aERROS := {}
-	aRec := {}
+	aRec   := {}
+
 	FOR nA := 1 TO LEN(aArqArq)
-		aCpLn  := {}
-		cARQ   := ALLTRIM(aARQARQ[nA,2])
+		aCpLn := {}
+		cARQ  := ALLTRIM(aARQARQ[nA,2])
 		If aArqArq[nA,1] = .T. //PROCESSA SOMENTE ARQUIVO MARCADO
 			oFile  := FWFileReader():New(cArq)
 			If oFile:Open() = .T.
@@ -361,7 +359,7 @@ Static Function ImpCsv01(oSay)
 					aCPLN := Separa(aLinhas[nB], cSep)
 					nCP   := 9
 					If Len(aCpLn) < 9
-						nCp := 4
+						nCp := 5  //4
 					EndIf
 
 					If Len(aCpLn) < nCp .OR. WmsVlStr(aCpLn[nCp]) = .F.
