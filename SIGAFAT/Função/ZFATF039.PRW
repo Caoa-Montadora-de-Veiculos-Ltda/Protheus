@@ -19,33 +19,33 @@ User Function ZFATF039()
 
 Local cGrpMot 		:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 Local nPos    		:= 0
-Local cCabecalho    := ""                                              As Character
-Local cLote	   		:= ""                                             As Character
+Local cCabecalho    := ""
+Local cLote	   		:= ""
 
 Static aBrow     	:= {}
 Static cAliasTmp 	:= ""
 Static oBrowse   	:= FWMBrowse():New()
-Static nTotalLote	:= 0                                               As Numeric
+Static nTotalLote	:= 0
 Static cTitulo 		:= "Montar Lote: "
 
-Static _oMark		As Object
-Static _oDlgMark	As Object
-Static _oPanelUp	As Object
-Static _oTela		As Object
-Static _oPanelDown	As Object
+Static _oMark 		:= Nil
+Static _oDlgMark 	:= Nil
+Static _oPanelUp 	:= Nil
+Static _oTela 		:= Nil
+Static _oPanelDown 	:= Nil
 Static _dDataIni	:= CtoD(Space(08))
 Static _dDataFim 	:= Date()
 
-Static _cNotaDe	 	:= Space(TamSx3("F2_DOC")[1]) //Space(Len(SF2->F2_DOC)) //Space(TamSx3("F2_DOC")[1]) 
-Static _cNotaAte 	:= Space(TamSx3("F2_DOC")[1]) //Space(Len(SF2->F2_DOC)) //Space(TamSx3("F2_DOC")[1]) 
-Static _cCodCli  	:= Space(TamSx3("F2_CLIENTE")[1]) //Space(Len(SF2->F2_CLIENTE)) //Space(TamSx3("F2_CLIENTE")[1]) 
-Static cCodCli		:= Space(TamSx3("F2_CLIENTE")[1]) //Space(Len(SF2->F2_CLIENTE)) //Space(TamSx3("F2_CLIENTE")[1])
-Static cCondPgto	:= Space(TamSx3("F2_COND")[1]) //Space(Len(SF2->F2_COND)) //Space(TamSx3("F2_COND")[1])
-//Static _cCNPJCli 	:= Space(TamSx3("A1_CGC")[1]) //Space(Len(SA1->A1_CGC)) //Space(TamSx3("A1_CGC")[1]) 
+Static _cNotaDe	 	:= Space(TamSx3("F2_DOC")[1])
+Static _cNotaAte 	:= Space(TamSx3("F2_DOC")[1])
+Static _cCodCli  	:= Space(TamSx3("F2_CLIENTE")[1])
+Static cCodCli		:= Space(TamSx3("F2_CLIENTE")[1])
+Static cCondPgto	:= Space(TamSx3("F2_COND")[1])
+//Static _cCNPJCli 	:= Space(TamSx3("A1_CGC")[1])
 Static nSaldo		:= 0
 Static cSaldoDisp	:= ""
-Static cNomeCli		:= Space(TamSx3("ZB0_NOMCLI")[1]) //Space(Len(ZB0->ZB0_NOMCLI)) //Space(TamSx3("ZB0_NOMCLI")[1])
-Static nTotalSel	:= Space(TamSx3("F2_VALBRUT")[1]) //Space(Len(SF2->F2_VALTOT)) //Space(TamSx3("F2_VALTOT")[1])
+Static cNomeCli		:= Space(TamSx3("ZB0_NOMCLI")[1])
+Static nTotalSel	:= Space(TamSx3("F2_VALBRUT")[1])
 Static lLimite		:= .F. // Variável para controlar se o limite de seleção de notas foi atingido ou não | .T. = Atingido, .F. = Não atingido
 Static cFiltro		:= ""
 
@@ -59,7 +59,7 @@ Begin Sequence
 	EndIf
 
 	// Executa montagem da tela de lotes e tabela temporária
-	If !TempLote( )
+	If !TempLote()
 
 		Break // Sai do processamento caso usuario cancele ou haja erro
 
@@ -106,9 +106,9 @@ Begin Sequence
 		oBrowse:ForceQuitButton()    
 
 		// Botao para processar
-		oBrowse:AddButton( "Selecionar Notas Fiscais" , { || FwMsgRun( , { | /*_oSay*/ | U_SelNotas( ) } , "Localizando Notas Fiscais" , "Aguarde..." ) } , , , , .F. , 2 )
-		oBrowse:AddButton( "Enviar Lote Banco" 			  , { || FwMsgRun( , { | /*_oSay*/ | EnviaArquivos( /*@_oSay*/ ) } , "Transmitindo Notas Fiscais" , "Aguarde..." ) } , , , , .F. , 2 )
-		oBrowse:AddButton( "Fechar"                   , { || MsAguarde( { || CloseBrowse( ) } , 'Encerrando...' ) } , , 2 , , .F. )
+		oBrowse:AddButton( "Selecionar Notas Fiscais" , { || FwMsgRun( , { || U_SelNotas()    } , "Localizando Notas Fiscais"  , "Aguarde..." ) } , , , , .F. , 2 )
+		oBrowse:AddButton( "Enviar Lote Banco" 		  , { || FwMsgRun( , { || EnviaArquivos() } , "Transmitindo Notas Fiscais" , "Aguarde..." ) } , , , , .F. , 2 )
+		oBrowse:AddButton( "Fechar"                   , { || MsAguarde( { || CloseBrowse() } , 'Encerrando...' ) } , , 2 , , .F. )
 
 		oBrowse:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 		oBrowse:Activate() 		// Exibe o browse
@@ -131,7 +131,7 @@ Return
 	(examples)
 	@see (links_or_references)
 /*/
-Static Function TempLote( )
+Static Function TempLote()
 
 Local lErro   := .T.
 Local aStru   := {}
@@ -156,17 +156,17 @@ Begin Sequence
     aCampos := {}
 
 	// Campos utilizados na consulta e no Browse
-	//			   { Alias	, Campo         , Tipo					  , Titulo          , Tamanho	              , Decimal		            , Pict                   , Browse	}
-    Aadd( aCampos, { ""	    , "ZB1_FILIAL"  , TamSX3("ZB1_FILIAL")[3] , "Filial"        , TamSX3("ZB1_FILIAL")[1] , TamSX3("ZB1_FILIAL")[2]	, "@!" 				   	 , .T.      })	// [01] Cod Produto
-	Aadd( aCampos, { ""	    , "ZB1_DOC"     , TamSX3("ZB1_DOC")[3]    , "Doc"	        , TamSX3("ZB1_DOC")[1]	  , TamSX3("ZB1_DOC")[2]	, 						 , .T.      })	// [02] Quantidade Saida
-	Aadd( aCampos, { ""	    , "ZB1_SERIE"   , TamSX3("ZB1_SERIE")[3]  , "Serie"         , TamSX3("ZB1_SERIE")[1]  , TamSX3("ZB1_SERIE")[2]	, 						 , .T.      })	// [03] Media Diaria
+	//			   { Alias	, Campo         , Tipo					  , Titulo          , Tamanho	              , Decimal		            , Pict                , Browse }
+    Aadd( aCampos, { ""	    , "ZB1_FILIAL"  , TamSX3("ZB1_FILIAL")[3] , "Filial"        , TamSX3("ZB1_FILIAL")[1] , TamSX3("ZB1_FILIAL")[2]	, "@!" 				  , .T.    } )	// [01] Cod Produto
+	Aadd( aCampos, { ""	    , "ZB1_DOC"     , TamSX3("ZB1_DOC")[3]    , "Doc"	        , TamSX3("ZB1_DOC")[1]	  , TamSX3("ZB1_DOC")[2]	, 					  , .T.    } )	// [02] Quantidade Saida
+	Aadd( aCampos, { ""	    , "ZB1_SERIE"   , TamSX3("ZB1_SERIE")[3]  , "Serie"         , TamSX3("ZB1_SERIE")[1]  , TamSX3("ZB1_SERIE")[2]	, 					  , .T.    } )	// [03] Media Diaria
 	//adicionar nome do cliente
-	Aadd( aCampos, { ""	    , "ZB1_CLIENT"  , TamSX3("ZB1_CLIENT")[3] , "Cliente"       , TamSX3("ZB1_CLIENT")[1] , TamSX3("ZB1_CLIENT")[2]	, 						 , .T.      })	// [04] Demanda Maritimo
-	Aadd( aCampos, { ""	    , "ZB1_LOJA"    , TamSX3("ZB1_LOJA")[3]   , "Loja"          , TamSX3("ZB1_LOJA")[1]	  , TamSX3("ZB1_LOJA")[2]	, 						 , .T.      })	// [05] Demanda Aereo
-	Aadd( aCampos, { ""	    , "ZB1_CHVNFE"  , TamSX3("ZB1_CHVNFE")[3] , "Chave da Nota" , TamSX3("ZB1_CHVNFE")[1] , TamSX3("ZB1_CHVNFE")[2]	, 						 , .T.      })	// [06] Compra em Transporte
-	Aadd( aCampos, { ""	    , "ZB1_EMISSA"  , TamSX3("ZB1_EMISSA")[3] , "Emissao"       , TamSX3("ZB1_EMISSA")[1] , TamSX3("ZB1_EMISSA")[2]	, 						 , .T.      })	// [07] Pedido de Compras
-    Aadd( aCampos, { ""	    , "ZB1_CHASSI"  , TamSX3("ZB1_CHASSI")[3] , "Chassi"        , TamSX3("ZB1_CHASSI")[1] , TamSX3("ZB1_CHASSI")[2]	,					   	 , .T.      })	// [08] Unidade de Medida
-    Aadd( aCampos, { ""	    , "F2_VALBRUT"  , TamSX3("F2_VALBRUT")[3] , "Valor Bruto"   , TamSX3("F2_VALBRUT")[1] , TamSX3("F2_VALBRUT")[2]	, "@E 999,999,999.99"	 , .T.      })	// [09] Valor Bruto
+	Aadd( aCampos, { ""	    , "ZB1_CLIENT"  , TamSX3("ZB1_CLIENT")[3] , "Cliente"       , TamSX3("ZB1_CLIENT")[1] , TamSX3("ZB1_CLIENT")[2]	, 					  , .T.    } )	// [04] Demanda Maritimo
+	Aadd( aCampos, { ""	    , "ZB1_LOJA"    , TamSX3("ZB1_LOJA")[3]   , "Loja"          , TamSX3("ZB1_LOJA")[1]	  , TamSX3("ZB1_LOJA")[2]	, 					  , .T.    } )	// [05] Demanda Aereo
+	Aadd( aCampos, { ""	    , "ZB1_CHVNFE"  , TamSX3("ZB1_CHVNFE")[3] , "Chave da Nota" , TamSX3("ZB1_CHVNFE")[1] , TamSX3("ZB1_CHVNFE")[2]	, 					  , .T.    } )	// [06] Compra em Transporte
+	Aadd( aCampos, { ""	    , "ZB1_EMISSA"  , TamSX3("ZB1_EMISSA")[3] , "Emissao"       , TamSX3("ZB1_EMISSA")[1] , TamSX3("ZB1_EMISSA")[2]	, 					  , .T.    } )	// [07] Pedido de Compras
+    Aadd( aCampos, { ""	    , "ZB1_CHASSI"  , TamSX3("ZB1_CHASSI")[3] , "Chassi"        , TamSX3("ZB1_CHASSI")[1] , TamSX3("ZB1_CHASSI")[2]	,					  , .T.    } )	// [08] Unidade de Medida
+    Aadd( aCampos, { ""	    , "F2_VALBRUT"  , TamSX3("F2_VALBRUT")[3] , "Valor Bruto"   , TamSX3("F2_VALBRUT")[1] , TamSX3("F2_VALBRUT")[2]	, "@E 999,999,999.99" , .T.    } )	// [09] Valor Bruto
 
 	aBrow := {}	// Apresenta no Browse
     aStru := {}	// Estrutura do Banco
@@ -225,29 +225,8 @@ Begin Sequence
     cQryTmp += "    AND SD2.D2_CLIENTE = SF2.F2_CLIENTE "               + CRLF
     cQryTmp += "    AND SD2.D2_LOJA = SF2.F2_LOJA "                     + CRLF
     cQryTmp += "    AND SD2.D_E_L_E_T_ = ' ' "                          + CRLF
-    //cQryTmp += "LEFT JOIN " + RetSqlName('SB1') + " SB1 "               + CRLF
-    //cQryTmp += "    ON SB1.B1_FILIAL = '" + FwXFilial("SB1") + "' "     + CRLF
-    //cQryTmp += "    AND SB1.B1_COD = SD2.D2_COD "                       + CRLF
-    //cQryTmp += "    AND SB1.D_E_L_E_T_ = ' ' "                          + CRLF
-    //cQryTmp += "LEFT JOIN " + RetSqlName('SA1') + " SA1 "               + CRLF
-    //cQryTmp += "    ON SA1.A1_FILIAL = '" + FwXFilial("SA1") + "' "     + CRLF
-    //cQryTmp += "    AND SA1.A1_COD = SF2.F2_CLIENTE "                   + CRLF
-    //cQryTmp += "    AND SA1.A1_LOJA = SF2.F2_LOJA "                     + CRLF
-    //cQryTmp += "    AND SA1.D_E_L_E_T_ = ' ' "                          + CRLF
-    //cQryTmp += "LEFT JOIN " + RetSqlName('VV1') + " VV1 "               + CRLF
-    //cQryTmp += "    ON VV1.VV1_FILIAL = '" + FwXFilial("VV1") + "' "    + CRLF
-    //cQryTmp += "    AND VV1.VV1_CHASSI = SD2.D2_NUMSERI "               + CRLF
-    //cQryTmp += "    AND VV1.D_E_L_E_T_ = ' ' "                          + CRLF
-    //cQryTmp += "LEFT JOIN " + RetSqlName('VE1') + " VE1 "               + CRLF
-    //cQryTmp += "    ON VE1.VE1_FILIAL = '" + FwXFilial("VE1") + "' "    + CRLF
-    //cQryTmp += "    AND VE1.VE1_CODMAR = VV1.VV1_CODMAR "               + CRLF
-    //cQryTmp += "    AND VE1.D_E_L_E_T_ = ' ' "                          + CRLF
     cQryTmp += "WHERE SF2.F2_FILIAL = '" + FwXFilial("SF2") + "' "      + CRLF
     cQryTmp += "    AND SF2.F2_XMARKFP = '" + cMark + "' "     			+ CRLF // campo do markbrowse
-    //cQryTmp += "    AND SD2.D2_DOC = '" + %Exp:cDoc% + "' "             + CRLF
-    //cQryTmp += "    AND SD2.D2_SERIE = '" + %Exp:cSerie% + "' "         + CRLF
-    //cQryTmp += "    AND SD2.D2_CLIENTE = '" + %Exp:cCliente% + "' "     + CRLF
-    //cQryTmp += "    AND SD2.D2_LOJA = '" + %Exp:cLoja% + "' "           + CRLF
     cQryTmp += "    AND SF2.D_E_L_E_T_ = ' ' "                          + CRLF
 
     nStatus := TCSqlExec(cQryTmp)
@@ -288,7 +267,7 @@ Return lErro
 	(examples)
 	@see (links_or_references)
 /*/
-User Function SelNotas(/*cCodCli*/)
+User Function SelNotas()
 
 Local _cIdCab		:= ""
 Local _cIdGrid		:= ""
@@ -421,16 +400,14 @@ Begin Sequence
 	EndIf
 	_oMark:SetFilterDefault("@"+cFiltro)
 
-	//Indica o container onde sera criado o browse
-	_oMark:SetOwner(_oPanelDown)
+	_oMark:SetOwner(_oPanelDown) //Indica o container onde sera criado o browse
+
 	//Indicador do campo que sofrerá o checklist
 	_oMark:SetFieldMark( 'F2_XMARKFP' ) // CRIAR CAMPO PARA MARK 
 	_oMark:SetMark( cMark , "SF2", "F2_XMARKFP") //cMark, cAlias, cField 
-	//Cria botão sair caso não esteja previsto  
 	_oMark:ForceQuitButton()                  
 	_oMark:SetMenuDef( 'ZFATF039' )
-	//Semaforo pra nao permitir que dois usuarios selecionem a mesma nota
-	_oMark:SetSemaphore(.T.)
+	_oMark:SetSemaphore(.T.) //Semaforo pra nao permitir que dois usuarios selecionem a mesma nota
 
 	// CRIAR LEGENDA PARA O CAMPO F2_XFLOORP COM STATUS DE "TRANSMITIDOS" OU "NÃO TRANSMITIDOS" PARA O FLOOR PLAN
 	_oMark:AddLegend( "F2_XFLOORP == ' '"	, "BR_CINZA"	, OemToAnsi("NF Não Enviada ao SAFRA"		)	)  
@@ -438,9 +415,8 @@ Begin Sequence
 	_oMark:AddLegend( "F2_XFLOORP == 'S'"	, "BR_AZUL"		, OemToAnsi("NF Na fila de Envio ao SAFRA"	)	)  
 	//_oMark:AddLegend( "F2_XFLOORP == 'A'"	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA"		)  	)  
 
-	_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(, { || TempLote( )  } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )
-	//_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(,{ | _oSay | If(EnviaArquivos( @_oSay), _oDlgMark:End(),_oMark:Refresh(.F.)) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
-	_oMark:AddButton( "Aplicar Filtro" 	  , { || FwMsgRun(,{ |  | AtuFiltro( ), _oMark:Refresh(.F.) } 						, "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
+	_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(, { || TempLote()  } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )
+	_oMark:AddButton( "Aplicar Filtro" 	  , { || FwMsgRun(, { || AtuFiltro() , _oMark:Refresh(.F.) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
 
 	_oMark:SetAfterMark( { || AtualizaTotal( @nTotalSel ) } )
 
@@ -473,7 +449,7 @@ Static Function AtuFiltro()
 Local _cFiltro := cFiltro
 Local aCliente := {}
 
-aCliente	:= BuscaClientes(cGrpEconomico) // Busca os clientes relacionados ao grupo econômico informado
+aCliente := BuscaClientes( cGrpEconomico ) // Busca os clientes relacionados ao grupo econômico informado
 
 //nSaldo 		:= BuscaSaldo(cGrpEconomico) // Busca o saldo disponível para o grupo econômico informado
 //cSaldoDisp	:= Transform(nSaldo, "@E 999,999,999.99")
@@ -523,7 +499,7 @@ Return
 	(examples)
 	@see (links_or_references)
 /*/
-Static Function ValidCli(_cCod, _cCnpj)
+Static Function ValidCli( _cCod , _cCnpj )
 
 Local _lRet 	:= .T.
 Local _cChave	:= ""
@@ -566,16 +542,16 @@ Return _lRet
 	(examples)
 	@see (links_or_references)
 /*/
-Static Function EnviaArquivos( /*_oSay*/ ) 
+Static Function EnviaArquivos( ) 
 
 //Local _cMark    := _oMark:Mark()
-Local cAliasEnv	:= GetNextAlias()
-Local _lRet 	:= .F.
-Local lReenvia	:= .F.
+Local cAliasEnv	  := GetNextAlias()
+Local _lRet 	  := .F.
+Local lReenvia	  := .F.
 Local _nRegSelect
-//Local aLinha	:= {}
-Local aNota		:= {} // Array para armazenar as notas selecionadas para envio ao Floor Plan
-Local aLote		:= {} // Array para armazenar o lote de notas selecionadas para envio ao Floor Plan
+//Local aLinha	  := {}
+Local aNota		  := {} // Array para armazenar as notas selecionadas para envio ao Floor Plan
+Local aLote		  := {} // Array para armazenar o lote de notas selecionadas para envio ao Floor Plan
 
 Begin Sequence
 
@@ -799,7 +775,7 @@ Return
 	(examples)
 	@see (links_or_references)
 /*/
-Static Function BuscaClientes(cCodCli)
+Static Function BuscaClientes( cCodCli )
 
 Local cAliasSA1		:= GetNextAlias()
 Local cWhere		:= ""
@@ -889,8 +865,8 @@ Begin Sequence
 
 	Endif
 
-	nSaldo 		:= (cAliasZB0)->SALDOZB0 // Preenche a variável de saldo disponível para o cliente
-	cNomeCli	:= (cAliasZB0)->NOMCLIZB0 // Preenche a variável de nome do cliente para exibir no monitor
+	nSaldo 	 := (cAliasZB0)->SALDOZB0  // Preenche a variável de saldo disponível para o cliente
+	cNomeCli := (cAliasZB0)->NOMCLIZB0 // Preenche a variável de nome do cliente para exibir no monitor
 
 End Sequence
 
@@ -1011,19 +987,5 @@ Else
 Endif
 
 cBuscaLote := PadL( cValToChar( val( cBuscaLote ) + 1 ) , 5 , "0" ) // Incrementa o número do lote em 1 para gerar o próximo lote
-
-//While (cAliasZB1)->(!EOF())
-
-    //aLinha      := {}
-
-    //aAdd( aLinha , { "LOTE"     , (cAliasZB1)->LOTEZB1 } )
-    //aAdd( aLinha , { "DATA"     , (cAliasZB1)->DTLOTE  } )
-    //aAdd( aLinha , { "ARQUIVO"  , AllTrim( (cAliasZB1)->ARQUIVO ) } )
-
-    //aAdd( aBuscaLote , aLinha )
-
-    //(cAliasZB1)->(dbSkip())
-
-//EndDo
 
 Return cBuscaLote
