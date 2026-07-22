@@ -13,13 +13,12 @@ USER FUNCTION IMPCSV()
 	LOCAL oDLG,nBTOP,bOK,bCANCEL,aBUTTONS,cOALIAS,cPICTA,cPICTB,cPICTC,cPICTD,cPICTE,cPICTF,cPICTG,cPICTH,cMASK
 	Local nModOld := nModulo
 	Local cModOld := cModulo
-	PRIVATE cTipoImp,cClaImp,cDESCIMP,aTpNmImp,cFORNC1,cLOJAC1,cDESFOR,nQTDKIT,cUNIDREQ,cCODCOMPR,cMVTIPO,cMOEDAYF,nMOEDAC1,cCC,cMSG,cMARCA,lINVERTE,lMSErroAuto,aArqArq,;
+	PRIVATE cTipoImp,cClaImp,cOrdInt,cDESCIMP,aTpNmImp,cFORNC1,cLOJAC1,cDESFOR,nQTDKIT,cUNIDREQ,cCODCOMPR,cMVTIPO,cMOEDAYF,nMOEDAC1,cCC,cMSG,cMARCA,lINVERTE,lMSErroAuto,aArqArq,;
 		aScInc,oLISTBOX,oOK,oNO,lFIRST,cFILSC1,cSC1SOLIC,cFabr,cFabrLoj,cFILVX5,cxSCDe,cxSCAte
-
-	//Private _cEmp  	:= FWCodEmp()
-	PRIVATE _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
-	Private lAtuEst := SuperGetMV('CAOA_C1ES',.F.,.F.) //- PARÂMETRO RESPOSÁVEL POR INDICAR FORÇAR NÃO ATUALIZAR O ESTOQUE DEFAULT .F.
-	Private cMaskL  := "*.txt | *.txt"
+	//Private _cEmp  := FWCodEmp()
+	PRIVATE _cGrpMot := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+	Private lAtuEst  := SuperGetMV('CAOA_C1ES',.F.,.F.) //- PARÂMETRO RESPOSÁVEL POR INDICAR FORÇAR NÃO ATUALIZAR O ESTOQUE DEFAULT .F.
+	Private cMaskL   := "*.txt | *.txt"
 
 	//- força o ajuste de execução do módulo
 	nModulo := 2
@@ -59,6 +58,7 @@ USER FUNCTION IMPCSV()
 	cDESFOR   := SPACE(LEN(SA2->A2_NOME))
 	nQTDKIT   := 1
 	cUNIDREQ  := SPACE(LEN(SC1->C1_UNIDREQ))
+	cOrdInt   := SPACE(LEN(SC1->C1_XORDINT))
 	cCODCOMPR := FVAL("BUSCA_COMPRADOR")
 	cClaImp   := SPACE(LEN(ZZ8->ZZ8_TIPO))
 	aTpNmImp  := ""
@@ -308,10 +308,10 @@ Return nil
 	*--------------------------------------------------------------------
 Static Function ImpCsv01(oSay)
 	LOCAL nX,nA,nB,aCPLN,cSEP,oFile,cARQ,aLINHAS,nCP,aERROS,nCONT,aCAB,aITEM,cNumSc,lVALID,lKIT,cPRODUTO,cAnoFab,cAnoMod,cOpcion,cCorInt,cCorExt,nQuant,nVlUnit
-	LOCAL cProforma,cLErro,cQRYA,nTOTAL,nI,nQtdMsg,nTotMsg,cNumIt,aCpImp,cNewSc,cSimb,cTextoE
+	LOCAL cProforma,cOrdInt,cLErro,cQRYA,nTOTAL,nI,nQtdMsg,nTotMsg,cNumIt,aCpImp,cNewSc,cSimb,cTextoE
 	Local aRec := {}
-	Local nRec := 0
-	Local lLock := .F.
+	//Local nRec := 0
+	//Local lLock := .F.
 	Local cA5Bloq := ""
 	local aA5     := aClone(FWSX3Util():GetFieldStruct( "A5_MSBLQL" ) )
 	
@@ -349,8 +349,9 @@ Static Function ImpCsv01(oSay)
 				Aadd( aCab,{"C1_SOLICIT" , cSC1SOLIC            , Nil}) // Solicitante
 				Aadd( aCab,{"C1_UNIDREQ" , cUnidReq             , Nil}) // Unidade Requisitante
 				Aadd( aCab,{"C1_CODCOMP" , cCodCompr            , Nil}) // Comprador
-				Aadd( aCab,{"C1_XTPIMP"  , cTipoImp             , Nil})  // Class.Import
+				Aadd( aCab,{"C1_XTPIMP"  , cTipoImp             , Nil})  // Tipo Import
 				Aadd( aCab,{"C1_XCLAIMP" , cClaImp              , Nil})  // Class.Import
+				Aadd( aCab,{"C1_XORDINT" , cOrdInt              , Nil})  // Ordem Interna
 
 				aLinhas := oFile:GetAllLines()
 				procregua(LEN(aLINHAS))
@@ -368,13 +369,14 @@ Static Function ImpCsv01(oSay)
 					EndIf
 
 					lValid := .T.
-					If LEN(aCPLN) == 4  // Kits
+					If LEN(aCPLN) == 5  // Kits    // 4
 						lKit      := .T.
 						cProduto  := aCPLN[1]
 						cAnoFab   := cAnoMod := cOpcion := cCorInt := cCorExt  := ""
 						nQuant    := Val( StrTran(aCPLN[2],",",".") )
 						nVlUnit   := Val( StrTran(aCPLN[3],",",".") )
 						cProforma := aCPLN[4]
+						cOrdInt   := aCPLN[5]
 					ElseIf LEN(aCPLN) == 9
 						lKit      := .F.
 						nQtdKIT   := 1
@@ -425,7 +427,7 @@ Static Function ImpCsv01(oSay)
 						ENDIF
 						If !Empty((cQRYA)->A5_FABR)
 							cFabr	 := (cQRYA)->A5_FABR
-							cFabrLoj   := (cQRYA)->A5_FALOJA
+							cFabrLoj := (cQRYA)->A5_FALOJA
 						Else
 							lValid := .F.
 							Aadd(aErros,  {cLErro + AllTrim(cProduto) + " - Nao existe amarracao de fabricante ou o Produto esta Bloqueado . Fornecedor: " + cFornC1 +" - Loja: " + cLojaC1,AllTrim(cProduto)})
@@ -491,44 +493,48 @@ Static Function ImpCsv01(oSay)
 								nCont++
 								cNumIt := Strzero(nCont,4)
 								aCpImp   := {}
-								Aadd( aCpImp, {"C1_FILIAL"  , cFILSC1              		    , Nil}) // Filial
-								Aadd( aCpImp, {"C1_ITEM"    , cNumIt                            , NIL})  // Num. do Item
-								Aadd( aCpImp, {"C1_FORNECE" , cFornC1                           , NIL})  // Fornecedor
-								Aadd( aCpImp, {"C1_LOJA"    , cLojaC1                           , NIL})  // Loja
-								Aadd( aCpImp, {"C1_PRODUTO" , (cQRYA)->B1_COD                   , NIL})  // Produto
-								Aadd( aCpImp, {"C1_LOCAL"   , (cQRYA)->B1_LOCREC                , NIL})  // Armazem
-								Aadd( aCpImp, {"C1_QUANT"   , nQTde                             , NIL})  // Quantidade
-								Aadd( aCpImp, {"C1_FABR"    , cFabr                             , NIL})  // Fabricante
-								Aadd( aCpImp, {"C1_FABRLOJ" , cFabrLoj                          , NIL})  // Loja
-								Aadd( aCpImp, {"C1_XTPIMP"  , Alltrim(cTipoImp)                 , ".T."})  // Tp Import
-								Aadd( aCpImp, {"C1_XCLAIMP" , Alltrim(cClaImp)   	              , ".T."})  // Class.Import
-								Aadd( aCpImp, {"C1_XVLUNIT" , nVlUnit                           , NIL})  // VlUnd
-								Aadd( aCpImp, {"C1_OBS"     , "Sol. importada de arquivo csv."  , NIL})  // Observacao
-								Aadd( aCpImp, {"C1_ORIGEM"  , FunName()                         , NIL})  // Rotina Ger.
-								Aadd( aCpImp, {"C1_MOEDA"   , nMoedaC1                          , ".T."})  // Moeda
-								Aadd( aCpImp, {"C1_CC"      , cCC		                        , NIL})  // Centro de Custo
-								Aadd( aCpImp, {"C1_APROV"   , "B"		                        , NIL})  // Centro de Custo
+								Aadd( aCpImp, {"C1_FILIAL"  , cFILSC1              		      , Nil}) // Filial
+								Aadd( aCpImp, {"C1_ITEM"    , cNumIt                          , NIL})  // Num. do Item
+								Aadd( aCpImp, {"C1_FORNECE" , cFornC1                         , NIL})  // Fornecedor
+								Aadd( aCpImp, {"C1_LOJA"    , cLojaC1                         , NIL})  // Loja
+								Aadd( aCpImp, {"C1_PRODUTO" , (cQRYA)->B1_COD                 , NIL})  // Produto
+								Aadd( aCpImp, {"C1_LOCAL"   , (cQRYA)->B1_LOCREC              , NIL})  // Armazem
+								Aadd( aCpImp, {"C1_QUANT"   , nQTde                           , NIL})  // Quantidade
+								Aadd( aCpImp, {"C1_FABR"    , cFabr                           , NIL})  // Fabricante
+								Aadd( aCpImp, {"C1_FABRLOJ" , cFabrLoj                        , NIL})  // Loja
+								Aadd( aCpImp, {"C1_XTPIMP"  , Alltrim(cTipoImp)               , ".T."})  // Tp Import
+								Aadd( aCpImp, {"C1_XCLAIMP" , Alltrim(cClaImp)   	          , ".T."})  // Class.Import
+								Aadd( aCpImp, {"C1_XVLUNIT" , nVlUnit                         , NIL})  // VlUnd
+								Aadd( aCpImp, {"C1_OBS"     , "Sol. importada de arquivo csv.", NIL})  // Observacao
+								Aadd( aCpImp, {"C1_ORIGEM"  , FunName()                       , NIL})  // Rotina Ger.
+								Aadd( aCpImp, {"C1_MOEDA"   , nMoedaC1                        , ".T."})  // Moeda
+								Aadd( aCpImp, {"C1_CC"      , cCC		                      , NIL})  // Centro de Custo
+								Aadd( aCpImp, {"C1_APROV"   , "B"		                      , NIL})  // Centro de Custo
 								If !lAtuEst
-									Aadd( aCpImp, {"C1_ESTOQUE" , 'N'                           , NIL})  // Indica se havera atualização estoque
+									Aadd( aCpImp, {"C1_ESTOQUE" , 'N'                         , NIL})  // Indica se havera atualização estoque
 								EndIf
 								If !EMPTY(cAnoFab)
-									Aadd( aCpImp, {"C1_ANOFAB" , cAnoFab                        , NIL}) // Ano Fabricacao
+									Aadd( aCpImp, {"C1_ANOFAB" , cAnoFab                      , NIL}) // Ano Fabricacao
 								EndIf
 								If !EMPTY(cAnoMod)
-									Aadd( aCpImp, {"C1_ANOMOD" , cAnoMod                        , NIL}) // Ano Modelo
+									Aadd( aCpImp, {"C1_ANOMOD" , cAnoMod                      , NIL}) // Ano Modelo
 								EndIf
 								If !EMPTY(cOpcion)
-									Aadd( aCpImp, {"C1_OPCION" , cOpcion                        , NIL}) // Opcionais
+									Aadd( aCpImp, {"C1_OPCION" , cOpcion                      , NIL}) // Opcionais
 								EndIf
 								If !EMPTY(cCorInt)
-									Aadd( aCpImp, {"C1_CORINT" , cCorInt                        , NIL}) // Cor Interna
+									Aadd( aCpImp, {"C1_CORINT" , cCorInt                      , NIL}) // Cor Interna
 								EndIf
 								If !EMPTY(cCorExt)
-									Aadd( aCpImp, {"C1_COREXT" , cCorExt                        , NIL}) // Cor Externa
+									Aadd( aCpImp, {"C1_COREXT" , cCorExt                      , NIL}) // Cor Externa
 								EndIf
 								If !EMPTY(cProforma)
-									Aadd( aCpImp, {"C1_NR_PRO" , cProforma                      , NIL}) //Proforma
+									Aadd( aCpImp, {"C1_NR_PRO" , cProforma                    , NIL}) //Proforma
 								EndIf
+								If !EMPTY(cOrdInt)
+									Aadd( aCpImp, {"C1_XORDINT", cOrdInt                      , NIL}) //Proforma
+								EndIf
+
 								Aadd( aItem, aCpImp)
 
 								// adicionar aos recnos
@@ -623,7 +629,7 @@ RETURN(NIL)
 	*--------------------------------------------------------------------
 Static Function ImpCsv02(oSay)
 LOCAL nX,nA,nB,aCPLN,cSEP,oFile,cARQ,aLINHAS,aERROS,nCONT,aCAB,aITEM,cNumSc,lVALID,lKIT,cPRODUTO,cAnoFab,cAnoMod,cOpcion,cCorInt,cCorExt,nQuant,nVlUnit
-LOCAL cProforma,cLErro,cQRYA,nTOTAL,nI,nQtdMsg,nTotMsg,cNumIt,aCpImp,cNewSc,cSimb,cTextoE, dDtEntr
+LOCAL cProforma,cOrdInt,cLErro,cQRYA,nTOTAL,nI,nQtdMsg,nTotMsg,cNumIt,aCpImp,cNewSc,cSimb,cTextoE, dDtEntr
 Local aRec    		:= {}
 Local nRec    		:= 0
 Local cA5Bloq 		:= ""
@@ -664,8 +670,9 @@ Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 				Aadd( aCab,{"C1_SOLICIT" , cSC1SOLIC            , Nil}) // Solicitante
 				Aadd( aCab,{"C1_UNIDREQ" , cUnidReq             , Nil}) // Unidade Requisitante
 				Aadd( aCab,{"C1_CODCOMP" , cCodCompr            , Nil}) // Comprador
-				Aadd( aCab,{"C1_XTPIMP"  , cTipoImp             , Nil})  // Class.Import
-				Aadd( aCab,{"C1_XCLAIMP" , cClaImp              , Nil})  // Class.Import
+				Aadd( aCab,{"C1_XTPIMP"  , cTipoImp             , Nil}) // Tipo Import
+				Aadd( aCab,{"C1_XCLAIMP" , cClaImp              , Nil}) // Class.Import
+				Aadd( aCab,{"C1_XORDINT" , cOrdInt              , Nil}) // Ordem Interna
 
 				aLinhas := oFile:GetAllLines()
 				procregua(LEN(aLINHAS))
@@ -676,13 +683,14 @@ Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
 					lValid := .T.
 					//If LEN(aCPLN) == 4 .AND. AllTrim(FWCodEmp()) == '2001' // Kits
-					If LEN(aCPLN) == 4 .AND. ( AllTrim(FWCodFil()) $ _cGrpMot ) // Kits  //ANAPOLIS  GAP474  
+					If LEN(aCPLN) == 5 .AND. ( AllTrim(FWCodFil()) $ _cGrpMot ) // Kits  // 4      //ANAPOLIS  GAP474  
 						lKit      := .T.
 						cProduto  := aCPLN[1]
 						cAnoFab   := cAnoMod := cOpcion := cCorInt := cCorExt  := ""
 						nQuant    := Val( StrTran(aCPLN[2],",",".") )
 						nVlUnit   := Val( StrTran(aCPLN[3],",",".") )
 						cProforma := aCPLN[4]
+						cOrdInt   := aCPLN[5]
 					//ElseIf LEN(aCPLN) == 9 .AND. AllTrim(FWCodEmp()) == '2001'
 					ElseIf LEN(aCPLN) == 9 .AND. ( AllTrim(FWCodFil()) $ _cGrpMot ) // Kits  //ANAPOLIS  GAP474  
 						lKit      := .F.
@@ -955,6 +963,8 @@ Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 		EndIf
 	NEXT
 RETURN(NIL)
+
+
 	*--------------------------------------------------------------------
 /*/{Protheus.doc} fGravaSC1
 Função Auxiliar, utilizda para atualizar algumas informações na SC1 após sua inclusão. Força a atualização de algumas informações.
@@ -968,13 +978,13 @@ Função Auxiliar, utilizda para atualizar algumas informações na SC1 após sua inc
 Static Function fGravaSC1(cNum,nMoeda,cTipoImp,cClaImp)
 	Local cUpd		:= ''
 
-	cUpd := "UPDATE " + RetSQLName("SC1")  + " SC1 "           + CRLF
-	cUpd += " SET C1_MOEDA   = "  + Alltrim(Str(nMoeda)) + " " + CRLF
-	cUpd += " ,   C1_XTPIMP  = '" + Alltrim(cTipoImp)   + "' " + CRLF
-	cUpd += " ,   C1_XCLAIMP = '" + Alltrim(cClaImp)    + "' " + CRLF
-	cUpd += " WHERE " 								    + CRLF
-	cUpd += " SC1.D_E_L_E_T_ = ' ' AND "                       + CRLF
-	cUpd += " SC1.C1_FILIAL = '" + cFILSC1 + "' AND "          + CRLF
+	cUpd := "UPDATE " + RetSQLName("SC1")  + " SC1 "            + CRLF
+	cUpd += " SET C1_MOEDA   = "  + Alltrim(Str(nMoeda)) + " "  + CRLF
+	cUpd += " ,   C1_XTPIMP  = '" + Alltrim(cTipoImp)    + "' " + CRLF
+	cUpd += " ,   C1_XCLAIMP = '" + Alltrim(cClaImp)     + "' " + CRLF
+	cUpd += " WHERE " 								            + CRLF
+	cUpd += " SC1.D_E_L_E_T_ = ' ' AND "                        + CRLF
+	cUpd += " SC1.C1_FILIAL = '" + cFILSC1 + "' AND "           + CRLF
 	cUpd += " SC1.C1_NUM = '" + cNum + "' "
 
 	If TcSQLExec(cUpd) < 0
@@ -1093,8 +1103,7 @@ IF lTrace                                   //Variavel de controle para habilita
 				// TODO: your code here
 				// Finaliza o TCSqlReplay
 				TCSqlReplay(3, @cMessage)
-					
-					
+		
 			EndCase 
 		else
 			Conout("Parametro invalido ")
@@ -1103,6 +1112,7 @@ EndIf
   //TcUnlink()
    
 Return
+
 
 /*
 =====================================================================================
@@ -1117,7 +1127,6 @@ Obs......:
 =====================================================================================
 */
 
-
 Static Function GetLog(cLog)
 
 Local cArq := "ZPECF013_" + Dtos(Date()) +"_" + strtran( Time() , ":" )
@@ -1127,7 +1136,4 @@ IF lTrace            //Variavel de controle para habilitar o log
 	MemoWrite("\temp\" + cArq + "_log.Log", cLog)	
 EndIf
   
-   
 Return
-
-
