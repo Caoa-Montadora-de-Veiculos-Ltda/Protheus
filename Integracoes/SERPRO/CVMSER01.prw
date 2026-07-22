@@ -12,7 +12,7 @@ Descricao / Objetivo:   Comunicação dos arquivos de veículos com o sistema SE
 Doc. Origem:
 Solicitante:            CAOA - Matriz An�polis
 Uso......:              Geral
-Obs......:              Usar tabela CD9
+Obs......:
 =====================================================================================
 {Protheus.doc} CVMSER01
 //TODO Geração do arquivo para envio.
@@ -348,7 +348,7 @@ Local _nAtualizados 	:= 0
 	cSql001 += "  FROM " + RetSqlName( "SD2" ) + " SD2  "
 	//inclui a tabela CD9010 para pegar o chassi do veiculo, caso nao tenha o chassi no SD2, estava pesquisando na VV) por�m existem processos que n�o v�o para VV0
 	//DAC 21/07/2026
-	cSql001 += "  JOIN " + RetSqlName( "CD9" ) + " CD9"
+	cSql001 += "  JOIN CD9010 CD9"
 	cSql001 += "	  ON  CD9.CD9_FILIAL 	= '"+FwXFilial("CD9")+"' "
 	cSql001 += "	  AND CD9.CD9_TPMOV 	= 'S' "
 	cSql001 += "	  AND CD9.CD9_SERIE 	= SD2.D2_SERIE "
@@ -361,7 +361,9 @@ Local _nAtualizados 	:= 0
 
 	cSql001 += "  JOIN " + RetSqlName( "VV1" ) + " VV1  "
     cSql001 += "      ON  VV1.VV1_FILIAL = '"+FwXFilial("VV1")+"' "
+    //cSql001 += "      AND VV1.VV1_CHASSI = SD2.D2_NUMSERI "
     cSql001 += "      AND VV1.VV1_CHASSI = CD9.CD9_CHASSI "
+
     cSql001 += "      AND VV1.D_E_L_E_T_ = ' ' "
 	cSql001 += "  JOIN " + RetSqlName( "VE1" ) + " VE1  "
     cSql001 += "      ON  VE1.VE1_FILIAL = '"+FwXFilial("VE1")+"' "
@@ -526,7 +528,7 @@ Local cQuery 			:=	""
 Local cTmpAlias			:= GetNextAlias()
 Local aOriArea			:= {}
 Local lVV0 				:= .T.
-Local lVVA 				:= .T.
+//Local lVVA 				:= .T.
 Local _cTpVeiculo     	:= AllTrim(SuperGetMV( "CAOA_VEI02" , ,"23;14" ))   //Tipo de Veículos que são conjugados    GAP131  Tratamento no arquivo SERPRO para caminhões HR e HD    
 Local _cTipoCarroc     	:= AllTrim(SuperGetMV( "CAOA_VEI03" , ,"194" ))   //Tipo de carrocerias     GAP131  Tratamento no arquivo SERPRO para caminhões HR e HD    
 Local _cTipoMontgem		:= ""
@@ -624,10 +626,18 @@ Local _cRet
 	// VF1 - DETALHES DO VEICULO (PARTE 1)
 
 	For nXi := 1 To Len(aRegs)
+		/*
 		cQuery :=  " SELECT * FROM " + RetSqlName("SD2") 
         cQuery +=  " WHERE D_E_L_E_T_ = ' '
         cQuery +=  "   AND D2_FILIAL = '" 	+ xFilial("SD2") + "' "
         cQuery +=  "   AND D2_NUMSERI = '" 	+ aRegs[nXi][02] + "' "
+		*/
+		cQuery :=  " SELECT * FROM " + RetSqlName("CD9") + " CD9 "
+        cQuery +=  " WHERE CD9.D_E_L_E_T_ = ' '
+        cQuery +=  "   AND CD9.CD9_FILIAL = '" 	+ xFilial("CD9") + "' "
+        cQuery +=  "   AND CD9.CD9_CHASSI = '" 	+ AllTrim(aRegs[nXi][02]) + "' "
+
+
 		If Select( cTmpAlias ) <> 0 ; ( cTmpAlias )->( DbCloseArea() ) ; EndIf
 		DbUseArea(.T. , "TOPCONN" , TcGenQry( ,,cQuery ) , cTmpAlias , .F. , .T. )
 		//Atualizar status mesno que nao achou para nao retornar na proxima selecao DAC 23/02/2024
@@ -640,12 +650,14 @@ Local _cRet
 			EndIf
 			Loop
 		EndIf
+		/*
 		If !VVA->( DbSeek( xFilial("VVA") + aRegs[nXi][02] ) )
 			//Loop
 			lVVA := .F.
 		else
 			lVVA := .T.
 		EndIf
+		*/
 		If !VV1->( DbSeek( xFilial("VV1") + aRegs[nXi][02] ) )
 			Loop
 		EndIf
@@ -666,9 +678,13 @@ Local _cRet
 			cFornece := VV0->(VV0_CODCLI + VV0_LOJA)
 			cNf := VV0->VV0_NUMNFI + VV0->VV0_SERNFI + VV0->VV0_CODCLI + VV0->VV0_LOJA
 		else
-			cCliente := (cTmpAlias )->( D2_CLIENTE + D2_LOJA ) 
+			/*cCliente := (cTmpAlias )->( D2_CLIENTE + D2_LOJA ) 
 			cFornece := (cTmpAlias )->( D2_CLIENTE + D2_LOJA ) 
 			cNf := (cTmpAlias )->( D2_DOC + D2_SERIE + D2_CLIENTE + D2_LOJA ) 
+			*/
+			cCliente := (cTmpAlias )->( CD9_CLIFOR + CD9_LOJA ) 
+			cFornece := (cTmpAlias )->( CD9_CLIFOR + CD9_LOJA ) 
+			cNf := (cTmpAlias )->( CD9_DOC + CD9_SERIE + CD9_CLIFOR + CD9_LOJA ) 
 		Endif                                                                 
 		SD1->( DbSeek( xFilial("SD1") + VVF->VVF_NUMNFI + VVF->VVF_SERNFI + VVF->VVF_CODFOR + VVF->VVF_LOJA ) ) 
 		SW6->( DbSeek( xFilial("SW6") + SD1->D1_CONHEC ) )   //VVF->(VVF_CODCLI + VV0_LOJA) ) )
