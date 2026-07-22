@@ -51,22 +51,22 @@ Begin Sequence
          CASE _nLaco = 1
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cTes
-            SX1->(MsUnlock())
+            MsUnlock()
          CASE _nLaco = 2
-            SX1->(DbSeek( _cPerg + '02'))
+            DbSeek( _cPerg + '02')
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cLocal
-            SX1->(MsUnlock())
+            MsUnlock()
          CASE _nLaco = 3
-            SX1->(DbSeek( _cPerg + '03'))
+            DbSeek( _cPerg + '03')
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cOperac 
-            SX1->(MsUnlock())
+            MsUnlock()
          CASE _nLaco = 4
-            SX1->(DbSeek( _cPerg + '04'))
+            DbSeek( _cPerg + '04')
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cCusto 
-            SX1->(MsUnlock())
+            MsUnlock()
          ENDCASE
       Next
    EndIF
@@ -101,7 +101,7 @@ Begin Sequence
    Endif 
 
    //Somente para Anapolis   
-   If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
+   If !( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
       Break 
    Endif 
    //posso sair em algum momento deverá ser validado e preenchido estes campos
