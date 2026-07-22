@@ -447,12 +447,12 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 		//acrecentado validacoes gerais
 		_cWhere += 	" AND VS1.VS1_FILIAL = '" + FWxFilial("VS1")+ "' " + CRLF
 		//caso seja armazem Franco da Rocha nao pode tratar com o numero do orcamento somente com o numero de aglutinacao DAC 02/02/2023
-		_cWhere += 	" AND VS1.VS1_NUMORC BETWEEN '" + _cNumOrcDe + "' AND '" + _cNumOrcAte + "' " + CRLF 
+		_cWhere += 	fMontaSQL("VS1", "VS1_NUMORC", _cNumOrcDe, _cNumOrcAte)
 		_cWhere += 	" AND VS1.VS1_TIPORC = '1' " + CRLF
 		_cWhere += 	" AND VS1.VS1_XMARCA = '" + _cMarca + "' " + CRLF 
 		_cWhere += 	" AND VS1.VS1_XPICKI = ' ' " + CRLF
-		_cWhere += 	" AND VS1.VS1_CLIFAT BETWEEN '" +_cCliFatDe+ "'	AND '" +_cCliFatAte+ "' " + CRLF
-		_cWhere += 	" AND VS1.VS1_LOJA   BETWEEN '" +_cLojaCFDe+ "'	AND '" +_cLojaCFAte+ "' " + CRLF
+		_cWhere += 	fMontaSQL("VS1", "VS1_CLIFAT", _cCliFatDe, _cCliFatAte)
+		_cWhere += 	fMontaSQL("VS1", "VS1_LOJA"  , _cLojaCFDe, _cLojaCFAte)
 		
 		If !Empty(_cClienteBC)
 			_cWhere += 	" AND VS1.VS1_CLIFAT || VS1.VS1_NUMORC NOT IN (" + substr(_cClienteBC,1,len(_cClienteBC)-1 ) + ")"
@@ -461,7 +461,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 		If !Empty(_cStatus)
 			_cWhere += 	" AND VS1.VS1_STATUS IN  (" +_cStatus+ ") " + CRLF
 		EndIf
-		_cWhere += 	" AND VS1.VS1_XDTIMP BETWEEN '" +DtOS(_dDataIni)+ "'	AND '" +DtOS(_dDataFim)+   "' " + CRLF 
+		_cWhere += 	fMontaSQL("VS1", "VS1_XDTIMP", DtOS(_dDataIni), DtOS(_dDataFim))
 	
 		/*
 		VS1->VS1_STATUS == "0"  //Digitado
@@ -556,7 +556,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 				, VS1.VS1_FORPAG 
 		EndSql
 
-		MemoWrite("\logs\ZPECF008.LOG", GetLastQuery()[2])
+		//MemoWrite("\logs\ZPECF008.LOG", GetLastQuery()[2])
 
 		If (_cAliasTRB)->(Eof())  
 			Aviso("AVISO","Nao foram encontrados orcamentos ! ",{"Ok"})
@@ -1277,6 +1277,38 @@ If Select((_cAliasPesq)) <> 0
 Endif 
 
 Return _lSepara
+
+/*/{Protheus.doc} fMontaSQL
+Cria o criterio da forma correta para pesquisa na query
+@type function
+@version 1.00
+@author Luiz Alves Felizardo
+@since 21/07/2026
+@param cAlias, character, Nome da tabela a ser utilizada na pesquisa
+@param cCampo, character, Nome do campo a ser utilizado na pesquisa
+@param cValor1, character, Valor inicial para a pesquisa
+@param cValor2, character, Valor final para a pesquisa
+@return character, SQL query string
+/*/
+Static Function fMontaSQL(cAlias as character, cCampo as character, cValor1 as character, cValor2 as character) as character
+	
+	Local cSQL := ""
+	
+	If !Empty(cValor1) .and. !Empty(cValor2)
+		If cValor1 = cValor2
+			cSQL := " AND " + cAlias + "." + cCampo + " = '" + PadR(cValor1, TamSX3(cCampo)[1]) + "' " + CRLF
+		Else
+			cSQL := " AND " + cAlias + "." + cCampo + " BETWEEN '" + PadR(cValor1, TamSX3(cCampo)[1]) + "' AND '" + PadR(cValor2, TamSX3(cCampo)[1]) + "' " + CRLF
+		EndIf
+	ElseIf !Empty(cValor1) .and. Empty(cValor2)
+		cSQL := " AND " + cAlias + "." + cCampo + " >= '" + PadR(cValor1, TamSX3(cCampo)[1]) + "' " + CRLF
+	ElseIf !Empty(cValor2) .and. cValor2 = Replicate("Z", Len(cValor2))
+		cSQL := ""
+	ElseIf Empty(cValor1) .and. !Empty(cValor2)
+		cSQL := " AND " + cAlias + "." + cCampo + " <= '" + PadR(cValor2, TamSX3(cCampo)[1]) + "' " + CRLF
+	Endif
+
+Return(cSQL)
 
 /*/{Protheus.doc} ZPECF008
 Responsavel por pesquisar item substituto
