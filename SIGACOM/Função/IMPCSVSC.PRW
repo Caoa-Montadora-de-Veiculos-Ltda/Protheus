@@ -78,7 +78,7 @@ USER FUNCTION IMPCSV()
 			"Carro - 10 campos:" + CRLF + ;
 			"Cod Base, Ano, Modelo, Opcional, Cor Int, Cor Ext, Quant, Vl Und, Proforma, Ordem Interna" + CRLF + ;
 			"Peças Barueri - 07 campos:" + CRLF + ;
-			"[01] Código, [02] Descrição, [03] Quantidade, [04] Pç Unitário,[05] Valor Total, [06] Data Receb(dd/mm/aaaa), [07] Núm Pedido Fornecedor"
+			"[01] Código, [02] Descrição, [03] Quantidade, [04] Pç Unitário,[05] Valor Total, [06] Data Receb(dd/mm/aaaa), [07] Núm Pedido Fornecedor, Ordem Interna"
 	EndIf
 
 	cFabr := cFabrLoj := cxSCDe := cxSCAte := ""
@@ -714,6 +714,7 @@ Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 						nVlUnit   := Val( StrTran(aCPLN[4],",",".") )
 						dDtEntr   := Ctod(Alltrim(aCPLN[6]))
 						cProforma := aCPLN[7]
+						cOrdInt   := aCPLN[8]
 					Else
 						lValid   := .F.
 						Aadd(aErros,  {"Layout incorreto na linha " + PadL(nB, 5, "0") + " Verifique a quantidade de campos (4-Kits, 9-Veiculos, 7-Peças)", ""})
