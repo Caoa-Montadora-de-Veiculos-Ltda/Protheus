@@ -69,14 +69,14 @@ USER FUNCTION IMPCSV()
 		cMsg	:=	"Os layouts possíveis são:" + Char(13) + Char(10) + Char(13) + Char(10)+;
 			"Kit: - 05 campos:" + Char(13) + Char(10)+;
 			"Cod Prod, Quant, Vl Und, Proforma, Ordem Interna" + Char(13) + Char(10) + Char(13) + Char(10)+;
-			"Carro - 09 campos:" + Char(13) + Char(10)+;
-			"Cod Base, Ano, Modelo, Opcional, Cor Int, Cor Ext, Quant, Vl Und, Proforma" + Char(13) + Char(10)
+			"Carro - 10 campos:" + Char(13) + Char(10)+;
+			"Cod Base, Ano, Modelo, Opcional, Cor Int, Cor Ext, Quant, Vl Und, Proforma, Ordem Interna" + Char(13) + Char(10)
 	Else
 		cMsg	:=	"Os layouts possíveis são:" + CRLF + CRLF + ;
 			"Kit: - 05 campos:" + CRLF + ;
 			"Cod Prod, Quant, Vl Und, Proforma" + CRLF + CRLF + ;
-			"Carro - 09 campos:" + CRLF + ;
-			"Cod Base, Ano, Modelo, Opcional, Cor Int, Cor Ext, Quant, Vl Und, Proforma" + CRLF + ;
+			"Carro - 10 campos:" + CRLF + ;
+			"Cod Base, Ano, Modelo, Opcional, Cor Int, Cor Ext, Quant, Vl Und, Proforma, Ordem Interna" + CRLF + ;
 			"Peças Barueri - 07 campos:" + CRLF + ;
 			"[01] Código, [02] Descrição, [03] Quantidade, [04] Pç Unitário,[05] Valor Total, [06] Data Receb(dd/mm/aaaa), [07] Núm Pedido Fornecedor"
 	EndIf
@@ -377,7 +377,7 @@ Static Function ImpCsv01(oSay)
 						nVlUnit   := Val( StrTran(aCPLN[3],",",".") )
 						cProforma := aCPLN[4]
 						cOrdInt   := aCPLN[5]
-					ElseIf LEN(aCPLN) == 9
+					ElseIf LEN(aCPLN) == 10
 						lKit      := .F.
 						nQtdKIT   := 1
 						cProduto  := AllTrim(aCPLN[1])+AllTrim(aCPLN[4])+Alltrim(aCPLN[5])+AllTrim(aCPLN[6])
@@ -389,6 +389,7 @@ Static Function ImpCsv01(oSay)
 						nQuant    := Val( StrTran(aCPLN[7],",",".") )
 						nVlUnit   := Val( StrTran(aCPLN[8],",",".") )
 						cProforma := aCPLN[9]
+						cOrdInt   := aCPLN[10]
 					Else
 						lValid   := .F.
 						Aadd(aErros,  {"Layout incorreto, verifique a quantidade de campos (4-Kits, 9-Veiculos)",""})
@@ -692,7 +693,7 @@ Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 						cProforma := aCPLN[4]
 						cOrdInt   := aCPLN[5]
 					//ElseIf LEN(aCPLN) == 9 .AND. AllTrim(FWCodEmp()) == '2001'
-					ElseIf LEN(aCPLN) == 9 .AND. ( AllTrim(FWCodFil()) $ _cGrpMot ) // Kits  //ANAPOLIS  GAP474  
+					ElseIf LEN(aCPLN) == 10 .AND. ( AllTrim(FWCodFil()) $ _cGrpMot ) // Kits  //ANAPOLIS  GAP474  
 						lKit      := .F.
 						nQtdKIT   := 1
 						cProduto  := AllTrim(aCPLN[1])+AllTrim(aCPLN[4])+Alltrim(aCPLN[5])+AllTrim(aCPLN[6])
@@ -704,6 +705,7 @@ Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 						nQuant    := Val( StrTran(aCPLN[7],",",".") )
 						nVlUnit   := Val( StrTran(aCPLN[8],",",".") )
 						cProforma := aCPLN[9]
+						cOrdInt   := aCPLN[10]
 					//ElseIf LEN(aCPLN) == 7 .AND. ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
 					ElseIf LEN(aCPLN) == 7 .AND. ( AllTrim(FWCodFil()) $ _cGrpPec ) ////FRANCO DA ROCHA GAP474  
 						lKit      := .F.
@@ -866,9 +868,12 @@ Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 								If !EMPTY(cProforma)
 									Aadd( aCpImp, {"C1_NR_PRO" , cProforma                      , NIL}) //Proforma
 								EndIf
+								If !EMPTY(cOrdInt)
+									Aadd( aCpImp, {"C1_XORDINT", cOrdInt                        , NIL}) //Ordem Interna
+								EndIf
 
 								If !EMPTY(dDtEntr)
-									Aadd( aCpImp, {"C1_DATPRF", dDtEntr                         , NIL}) //Proforma
+									Aadd( aCpImp, {"C1_DATPRF", dDtEntr                         , NIL}) //Data Proforma
 								EndIf
 
 								Aadd( aItem, aCpImp)
