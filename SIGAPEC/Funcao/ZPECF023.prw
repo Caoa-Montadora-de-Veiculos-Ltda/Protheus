@@ -9,6 +9,7 @@
 #define CMD_ACTIVEWORKSHEET			3
 #define CMD_READCELL				4
 #define CRLF chr(13) + chr(10)  
+
 /*/{Protheus.doc} ZPECF023
 Importacao de planilha de Produtos
 @param  	
@@ -101,11 +102,12 @@ Private aRetP 	  := {}
 	If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
         aAdd( aPergs ,{6,"Diretorio do Arquivo ",cCaminho     ,"@!" ,     ,'.T.' ,80,.T.,"Arquivos .xls |*.xls " })
         aAdd( aPergs ,{4,"Somente FOB ?",.F.,"Marque p/atualizar apenas FOB.",90,"",.F.})
+        aAdd( aPergs ,{4,"Somente NCM ?",.F.,"Marque p/atualizar NCM e Grp_Trib .",90,"",.F.})
         
-        If ParamBox(aPergs, "Parametros ", aRetP, , , , , , , , ,.F.,.F.) //Não salvar os dados por usuário
+        If ParamBox(aPergs, "Parametros ", aRetP, , , , , , , , ,.F.,.F.) //Não salvar os dados por Usuário
             DEFINE MSDIALOG oDlg FROM  96,9 TO 310,592 TITLE OemToAnsi("Importação Cadastro de Produtos") PIXEL
             @ 18, 6 TO 66, 287 LABEL "" OF oDlg  PIXEL
-            @ 29, 15 SAY OemToAnsi("Esta rotina realiza a importação de Planilha Excel para Geração de Cadastro de Produtos") SIZE 268, 8 OF oDlg PIXEL
+            @ 29, 15 SAY OemToAnsi("Esta rotina realiza a Importação de Planilha Excel para Geração de Cadastro de Produtos") SIZE 268, 8 OF oDlg PIXEL
             IF MV_PAR02 = .F.
                 @ 38, 15 SAY OemToAnsi("Da Caoa Montadora conforme Lay-Out pré definido.") SIZE 268, 8 OF oDlg PIXEL
             ELSE
@@ -116,10 +118,12 @@ Private aRetP 	  := {}
             DEFINE SBUTTON FROM 80, 250 TYPE 2 ACTION oDlg:End() ENABLE OF oDlg
             ACTIVATE MSDIALOG oDlg CENTER
 
-            If nOpcao == 1 .AND. MV_PAR02 = .F.
+            If nOpcao == 1 .AND. MV_PAR02 = .F. .AND. MV_PAR03 = .F.
                 Processa ({|| FImpExcel()},"Aguarde! Efetuando Importação da Planilha "+"[ZPECF023]")
-            ElseIf nOpcao == 1 .AND. MV_PAR02 = .T.
+            ElseIf nOpcao == 1 .AND. MV_PAR02 = .T. .AND. MV_PAR03 = .F.
                 Processa ({|| u_ZPECF037(oDlg,_nX,nOpcao,aPergs,cCaminho)},"Aguarde! Efetuando Importação da Planilha Custo FOB "+"[ZPECF037]")    //Chamar a função que importa apenas o FOB
+            ElseIf nOpcao == 1 .AND. MV_PAR02 = .F. .AND. MV_PAR03 = .T.
+                Processa ({|| u_ZPECF045(oDlg,_nX,nOpcao,aPergs,cCaminho)},"Aguarde! Efetuando Importação da Planilha Grp_Trib "+"[ZPECF045]")    //Chamar a função que importa apenas o FOB
             ElseIf nOpcao == 0
                 lRet := .F.
             Endif
@@ -137,6 +141,7 @@ Private aRetP 	  := {}
 
             // U_ZWSR004(,.T.) // GAP331 - Retirar a integração (ZWSR004) dos pontos de entrada e deixar somente via Job
         ENDIF
+        
         Ferase(cINTCSV)
     //LogExec()
     ENDIF
@@ -269,7 +274,7 @@ Static Function FImpExcel()
 	dbSetOrder(1)
   
     If !File(AllTrim(cDir))
-   	   MsgStop("[ZPECF023] - "+"Arquivo não existe! ")
+   	   MsgStop("[ZPECF023] - "+"Arquivo Não existe! ")
 	   lRet := .F.
        Return()
     Else
@@ -282,7 +287,7 @@ Static Function FImpExcel()
 	   //cINTCSV := u_SV_XLS2CSV(AllTrim(cDiretorio), cExt)
 	   cINTCSV := GeraVBS( cFileOpen )
 	    While !File(cINTCSV)
-		    MsgInfo("Falha na conversão do Arquivo .xlsx"+ Chr(13) + Chr(10) + "Verifique se há janelas abertas do MSExcel com mensagens. "+"[ZPECF023]")
+		    MsgInfo("Falha na Conversão do Arquivo .xlsx"+ Chr(13) + Chr(10) + "Verifique se há janelas abertas do MSExcel com mensagens. "+"[ZPECF023]")
 		    If MsgYesNo("Deseja Tentar novamente ? "+"[ZPECF023]")
 			   //cINTCSV := u_SV_XLS2CSV(AllTrim(cDiretorio), cExt)
 			   cINTCSV := GeraVBS( cFileOpen )			
@@ -328,7 +333,7 @@ Static Function FImpExcel()
             ExecInDLLClose(nHdl)
         Endif
     Else
-        MsgStop('Nao foi possivel abrir o arquivo. '+"[ZPECF023]")
+        MsgStop('Nao foi possível abrir o arquivo. '+"[ZPECF023]")
     EndIf
     
     FCLOSE(nHdl)
@@ -446,8 +451,8 @@ Local _nItem     := 0
                 Endif
 
                 If _cTipo == 'D' // Data 21/01/2006
-                    _nPos02 := AT("/",_cRetorno)  //posição da primeira barra  até aqui é o mês  
-                    _nPos03 := AT("/",_cRetorno,_nPos02+1)  //posição da segunda barra  até aqui é o mês    
+                    _nPos02 := AT("/",_cRetorno)  //posição da primeira barra  até aqui Ã© o mÃªs  
+                    _nPos03 := AT("/",_cRetorno,_nPos02+1)  //posição da segunda barra  até aqui Ã© o mÃªs    
 
                     IF _nPos02 <> 0 .AND.  _nPos03 <> 0
                     
@@ -905,7 +910,7 @@ Local _nItem     := 0
                 U_Z023Compl(cCod,nOpca,aItens)
                 U_z023GeraB2(cCod, nQuant)
                 Z023Amar(nOpca,aAmar)
-                //Inibido a pedido do Andre para não bloquear o Produto
+                //Inibido a pedido do Andre para Não bloquear o Produto
                 //RecLock('SB1', .F.)
                 //    SB1->B1_MSBLQL := "1"
                 //SB1->(MsUnlock())
@@ -947,7 +952,7 @@ Return()
 
 
 /*/{Protheus.doc} Z023Compl
-Função que gera o complemento do produto (SB5) através do produto (SB1)
+função que gera o complemento do produto (SB5) atravÃ©s do produto (SB1)
 @author A.Carlos
 @since 19/07/2022
 @version 1.0
@@ -960,7 +965,7 @@ Return
  
 /*----------------------------------------------------------*
  | Func.: fProcessa                                         |
- | Desc.: Função de processamento para gravar o complemento |
+ | Desc.: função de processamento para gravar o complemento |
  *----------------------------------------------------------*/
 Static Function fProcessa(cCod,nOpca,aItens)
 Local aArea    := GetArea()
@@ -1066,7 +1071,7 @@ Return
 
 
 /*/{Protheus.doc} Z023Compl
-Função que gera a amarração de Produto x Fornecedor
+função que gera a Amarração de Produto x Fornecedor
 @author A.Carlos
 @since 28/07/2022
 @version 1.0
@@ -1169,11 +1174,11 @@ Return
 
 
 /*/{Protheus.doc} zGeraB2
-Função que gera saldo atual
+função que gera saldo atual
 @author A.Carlos
 @since 19/07/2022
 @version 1.0
-@param cCodProd, Caracter, Código do Produto, cLocal, Local, Código do armazém, nQtAtu, Numérico, Qtde_Atual
+@param cCodProd, Caracter, Código do Produto, cLocal, Local, Código do armazÃ©m, nQtAtu, NumÃ©rico, Qtde_Atual
 @example
 u_zGeraB2("00000001", "01", 3000)
 /*/
@@ -1255,7 +1260,7 @@ Return
 
 
 /*/{Protheus.doc} m010AltRa
-Função que altera dados do produto (SB1)
+função que altera dados do produto (SB1)
 @author A.Carlos
 @since 19/07/2022
 @version 1.0
@@ -1361,7 +1366,7 @@ Return Nil
 
 
 /*/{Protheus.doc} ZPECF023
-Log de execução da planilha cadastro de produtos
+Log de execuÃ§Ã£o da planilha cadastro de produtos
 @param  	
 @author 	A. Oliveira
 @version  	P12.1.25
@@ -1369,7 +1374,7 @@ Log de execução da planilha cadastro de produtos
 @return  	NIL
 @obs        Grava log das inconsistencias encontradas
 @project
-@history    , P.DT_PROCESSADO AS DT_RGLOG // _cQ += "   AND P.DT_PROCESSADO >= TO_DATE('2022-08-17','YYYY-MM-DD')"  removido p/ não acessar o WIS
+@history    , P.DT_PROCESSADO AS DT_RGLOG // _cQ += "   AND P.DT_PROCESSADO >= TO_DATE('2022-08-17','YYYY-MM-DD')"  removido p/ Não acessar o WIS
 /*/
 Static Function LogExec()
 Local _cQLOGE  := "LOGE"
@@ -1434,7 +1439,7 @@ Return()
 
 /*/{Protheus.doc} ZPECF023
 Importacao de planilha cadastro de produtos
-@param  	Numero Origem e Município Destino
+@param  	Numero Origem e Municipio Destino
 @author 	A. Oliveira
 @version  	P12.1.25
 @since  	15/07/2022
@@ -1491,12 +1496,12 @@ Return()
 
 /*/{Protheus.doc} ZPECF023
 Importacao de planilha cadastro produtos
-@param  	Numero Origem e Município Destino
+@param  	Numero Origem e Municipio Destino
 @author 	A. Oliveira
 @version  	P12.1.25
 @since  	15/07/2022
 @return  	NIL
-@obs        Impressão Log das Inconsistencias encontradas
+@obs        ImpressÃ£o Log das Inconsistencias encontradas
 @project
 @history
 /*/
@@ -1519,12 +1524,12 @@ Return oReport
 
 /*/{Protheus.doc} ZPECF023
 Importacao de planilha produtos
-@param  	Numero Origem e Município Destino
+@param  	Numero Origem e Municipio Destino
 @author 	A. Oliveira
 @version  	P12.1.25
 @since  	15/07/2022
 @return  	NIL
-@obs        Processo de Impressão Log das Inconsistencias encontradas
+@obs        Processo de ImpressÃ£o Log das Inconsistencias encontradas
 @project
 @history
 /*/
@@ -1532,7 +1537,7 @@ Static Function PrintReport(oReport)
 
     Local oSection1 := oReport:Section(1)
     oSection1:SetTotalInLine(.F.)
-    oSection1:SetTotalText("Total Geral  ")  // Imprime Titulo antes do Totalizador da Seção
+    oSection1:SetTotalText("Total Geral  ")  // Imprime Titulo antes do Totalizador da SeÃ§Ã£o
     oReport:OnPageBreak(,.T.)
 
 // Impressao da Primeira secao
@@ -1582,7 +1587,7 @@ Local cDrive     := ""
 Local cNome      := ""
 Local cExtensao  := ""
 
-// Somente prosseguir se o arquivo ainda não estiver no formato TXT Tab Delimited:
+// Somente prosseguir se o arquivo ainda Não estiver no formato TXT Tab Delimited:
 
 SplitPath( cArquivo, @cDrive, @cDiretorio, @cNome, @cExtensao )
 
@@ -1628,7 +1633,7 @@ Return(cDrive+cDiretorio+"t_"+cNome+cExtensao)
 
 
 /*/{Protheus.doc} ZPECF023
-@param  	Numero Origem e Município Destino
+@param  	Numero Origem e Municipio Destino
 @author 	A. Oliveira
 @version  	P12.1.25
 @since  	15/07/2022

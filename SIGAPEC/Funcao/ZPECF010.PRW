@@ -33,16 +33,16 @@ F 	- Função
 User Function ZPECF010(_oJson)
 Local _aMsg		:= {}
 
-Begin Sequence
+//// Begin Sequence
 	Private _aRetMsg := ZPEC10AMsg()   	//Carregar tabela com erros
 	Private _aMsgRet := {}				//carregar msg de errp
 
     If ZPECF010PR( @_oJson )
-		U_ZRETMsgJson("ok", "Atualização realizada com Sucesso !")
+		U_ZRETMsgJson("ok", "Atualizacao realizada com Sucesso !")
 	Endif
 	_aMsg := U_ZSetMsgJson()
 
-End Sequence
+//// End Sequence
 Return _aMsg
 
 
@@ -68,19 +68,19 @@ Local _lGrvJson  	:= SuperGetMV( "CMV_PEC025"  ,,.T.)  	    //Cód Usuario
 
 Local _cPedido
 
-Begin Sequence
+//// Begin Sequence
     _cEmpresa     := AllTrim(_oJson:GetJsonText("cEmpresa"))
     _cFilAtu      := _oJson:GetJsonText("cFilAtu")
     _cToken       := AllTrim(_oJson:GetJsonText("cToken"))
     If Empty ( _cEmpresa )
 		U_ZRETMsgJson("cEmpresa", "Campo cEmpresa: Empresa nao pode ser branco, favor verificar !")
 		_lRet := .F.
-        Break
+        Return .F. //Break
     EndIf
     If Empty ( _cFilAtu )
 		U_ZRETMsgJson("cFilAtu", "Campo cFilAtual: Filial nao pode ser branco, favor verificar !")
 		_lRet := .F.
-        Break
+        Return .F. //Break
  	EndIf
 
 	
@@ -88,13 +88,13 @@ Begin Sequence
 		If Empty ( _cToken ) .or. AllTrim(_cToken) <> "AUTOWAREXTOTVS"
 			 U_ZRETMsgJson("cToken", "Aplicação Web não está autorizada a acessar os serviços Protheus (Token Failed) !")
 			_lRet := .F.
-         	Break
+         	Return .F. //Break
  		EndIf
 	Else
 		If Empty ( _cToken ) .or. AllTrim(_cToken) <> "HOM_AUTOWAREXTOTVS"
 			 U_ZRETMsgJson("cToken", "Aplicação Web não está autorizada a acessar os serviços Protheus (Token Failed) !")
 			_lRet := .F.
-         	Break
+         	Return .F. //Break
  		EndIf
 	EndIf
 	//Necessario montar esta validação devido o código da filial vir sem espacos e no tenantid também tem que colocar como espaco
@@ -120,12 +120,12 @@ Begin Sequence
 
 	If !ValidOJson(_oJson,"I")
 		_lRet := .F.
-		Break
+		Return .F. //Break
 	EndIf	
 	// Realiza a gravação na tabela ZCA
 	If !GravaVS1(_oJson,"I")
 		_lRet := .F.
-		Break
+		Return .F. //Break
 	EndIf
 
 	//Gravar Json enviado
@@ -134,7 +134,7 @@ Begin Sequence
 	If _lGrvJson
   		XGRJSONVS1( _cPedido, _oJson ) 
 	EndIf
-End Sequence
+//// End Sequence
 
 cEmpAnt := _cAntEmp
 cFilAnt := _cAntFil
@@ -167,11 +167,11 @@ Local _nPos
 Local _cCodProd
 Local _nPerc
 
-Begin Sequence
+//// Begin Sequence
 
 	If !ZPEC10Obri(_oJson)  //Tem a função de validar os itens obrigatórios neste caso o Cabeçalho
 		_lRet := .F.
-		Break
+		Return .F. //Break
 	EndIf	
 	VS1->(DbSetOrder(4))  //VS1_FILIAL+VS1_CLIFAT+VS1_LOJA
 	// numero do pedido
@@ -195,11 +195,11 @@ Begin Sequence
 	If (_cAlias)->(!Eof()) 	.and. _cTipo == "I"
 		U_ZRETMsgJson("existeorc","Pedido "+_cPedido+" para o cliente com Cnpj e ou Cpf "+_cCnpjCpf+" ja enviado , o mesmo não pode ser incluído !")
 		_lRet := .F.
-		Break
+		Return .F. //Break
 	ElseIf (_cAlias)->(Eof()) 	.and. _cTipo == "A"
 		U_ZRETMsgJson("nexisteorc","Pedido "+_cPedido+" para o cliente com Cnpj e ou Cpf "+_cCnpjCpf+" não cadastrado, não será possicel alterado !")
 		_lRet := .F.
-		Break
+		Return .F. //Break
 	Endif   
 	//Validar condição de Pgto
 	_xCampo := _oJson:GetJsonText("cdCondicaoPagamento")   
@@ -207,7 +207,7 @@ Begin Sequence
 	If !SE4->(DbSeek(XFilial("SE4")+_xCampo))
 		U_ZRETMsgJson("cdCondicaoPagamento","Condição de pagamento "+_xCampo+" não existe no cadastro !")
 		_lRet := .F.
-		Break
+		Return .F. //Break
 	EndIf
 	
 	//Validar tipo de Pedido
@@ -215,7 +215,7 @@ Begin Sequence
 	If !PesqTipoX5("Z00", _xCampo)
 		U_ZRETMsgJson("cdTipoPedido","Tipo de Pedido "+_xCampo+" não existe no cadastro !")
 		_lRet := .F.
-		Break
+		Return .F. //Break
 	EndIf
 
 	//Validar tipo de transportes
@@ -223,13 +223,13 @@ Begin Sequence
 	If !PesqTipoX5("Z01", _xCampo)
 		U_ZRETMsgJson("cdTipoTransporte","Tipo de Transporte "+_xCampo+" não existe no cadastro !")
 		_lRet := .F.
-		Break
+		Return .F. //Break
 	EndIf
 
 	/*If !(_xCampo $ '001-002')
 		U_ZRETMsgJson("cdTipoTransporte","Tipo de Transporte "+_xCampo+" não existe no cadastro !")
 		_lRet := .F.
-		Break
+		Return .F. //Break
 	EndIf*/
 
 	//Validar código da Trasportadora
@@ -239,7 +239,7 @@ Begin Sequence
 		If !SA4->(DbSeek(XFilial("SA4")+_xCampo))
 			U_ZRETMsgJson("cdTransporte","CNPJ de Transportadora "+_xCampo+" não existe no cadastro !")
 			_lRet := .F.
-			Break
+			Return .F. //Break
 		EndIf	
 	EndIf
 	//validar marca
@@ -249,7 +249,7 @@ Begin Sequence
 		If !VE1->(DbSeek(XFilial("VE1")+_xCampo))
 			U_ZRETMsgJson("cdMarca","Código de Marca "+_xCampo+" não existe no cadastro !")
 			_lRet := .F.
-			Break
+			Return .F. //Break
 		EndIf
 	EndIf
 	_cMarca := Upper(AllTrim(_oJson:GetJsonText("cdMarca")))
@@ -260,7 +260,7 @@ Begin Sequence
 		If !_xCampo $ "C|F|T|R|D|S"
 			U_ZRETMsgJson("cdFrete","Código Tipo de Frete "+_xCampo+" não existe no cadastro !")
 			_lRet := .F.
-			Break
+			Return .F. //Break
 		EndIf
 	EndIf
 	//Validação de itens
@@ -268,13 +268,13 @@ Begin Sequence
 	If ValType(_nTam) <> "N" .or. _nTam == 0
 		U_ZRETMsgJson("noItensOrc","Não foram enviados itens no orçamento !")
 		_lRet := .F.
-		Break
+		Return .F. //Break
 	EndIf
 	//função de validar os itens obrigatórios 
 	For _nPos := 1 To _nTam
 		If !ZPEC10Obri(_oJson["itens"][_nPos],.T.)  
 			_lRet := .F.
-			Break
+			Return .F. //Break
 		EndIf	
 	Next _nPos
 	SB1->( DbSetOrder(1))
@@ -294,19 +294,19 @@ Begin Sequence
 		If !SB1->( DbSeek(XFilial("SB1")+_cCodProd) )
 			U_ZRETMsgJson("cdPeca","Código da peça "+AllTrim(_cCodProd)+" não cadastrado  !")
 			_lRet := .F.
-			Break  //abortar direto para manter numeração de erro senão pode existir mais de um erro e ai o retorno será 999 DAC 14/02/2022
+			Return .F. //Break  //abortar direto para manter numeração de erro senão pode existir mais de um erro e ai o retorno será 999 DAC 14/02/2022
 		EndIf
 		_nPerc := Val(_oJson["itens"][_nPos]:GetJsonText("perDes"))		
 		If _nPerc < 0 .or. _nPerc >= 100
 			U_ZRETMsgJson("vlDesconto","Código da peça "+AllTrim(_cCodProd)+" possui desconto "+AllTrim(Str(_nPerc))+" % invalido !")
 			_lRet := .F.
-			Break  //abortar direto para manter numeração de erro senão pode existir mais de um erro e ai o retorno será 999 DAC 14/02/2022
+			Return .F. //Break  //abortar direto para manter numeração de erro senão pode existir mais de um erro e ai o retorno será 999 DAC 14/02/2022
 		Endif		
 //		If !_lRet
-//			Break
+//			Return .F. //Break
 //		EndIf	
 	Next _nPos
-End Sequence
+//// End Sequence
 VS1->(DbSetOrder(1))  //VS1_FILIAL+VS1_NUMORC 
 If Select(_cAlias) <> 0
 	(_cAlias)->(DbCloseArea())
@@ -318,7 +318,7 @@ Return _lRet
 Static Function PesqTipoX5(_cChave, _xValor)
 Local _cAliasPesq   := GetNextAlias()      
 Local _lRet			:= .T.
-Begin Sequence
+// Begin Sequence
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
 		SELECT 	VX5.VX5_CHAVE,
 				VX5.VX5_CODIGO,
@@ -331,9 +331,9 @@ Begin Sequence
 	EndSql
 	If (_cAliasPesq)->(Eof()) 
 		_lRet := .F.
-		Break
+		Return .F. //Break
 	EndIf
-End Sequence
+// End Sequence
 Return _lRet
 
 
@@ -404,11 +404,11 @@ Local cPaGTBAS      := " "
 Local cPaGTMON      := " "
 //Rodrigo A. Tosin - Alteração para modificar TES dependendo do Grupo Tributário
 
-Begin Sequence
+// Begin Sequence
 
 	If Empty(_cUsuario)
 		U_ZRETMsgJson("usuario","Nao informado Usuário Autoware, verificar com Administrador do Sistema !")
-		Break
+		Return .F. //Break
 	EndIf
 	//posicionar o cliente
     //grava Pedido
@@ -416,7 +416,7 @@ Begin Sequence
 	_cCnpjCpf := AllTrim(_oJson:GetJsonText("cnpj"))
 	If !SA1->(DbSeek(XFilial("SA1")+_cCnpjCpf))
 			U_ZRETMsgJson("noksa1","Não localizado CNPJ/CPF Cliente "+_cCnpjCpf+", verificar !")
-			Break
+			Return .F. //Break
 	Else
 		_cTpCliente := SA1->A1_XTIPO
 	EndIf
@@ -438,7 +438,7 @@ Begin Sequence
 
 	If lInativo
 		U_ZRETMsgJson("noksa1","Clientes Bloqueados no sistema "+_cCnpjCpf+", verificar !")
-		Break
+		Return .F. //Break
 	EndIf
 	
 	//Conforme e-mail victor a transportadora é por CNPJ DAC 08/02/2022
@@ -447,7 +447,7 @@ Begin Sequence
 		SA4->(DbSetOrder(3))
 		If !SA4->(DbSeek(XFilial("SA4")+_cTransp))
 			U_ZRETMsgJson("cdTransporte","Não localizado CNPJ/CPF da Transportadora "+_cTransp+", verificar !")
-			Break
+			Return .F. //Break
 		EndIf
 		_cCodTransp := SA4->A4_COD
 	Else
@@ -527,7 +527,7 @@ Begin Sequence
 	_cOrcNovo	:= U_XVERNUMeracao("VS1", "VS1_NUMORC", _cNumOrc )
 	If AllTrim(_cOrcNovo) <> AllTrim(_cNumOrc)
 		U_ZRETMsgJson("cdPedidoCAOA","Problemas com numeração de docto CAOA, comunicar o ADM Sistemas CAOA !")
-		Break  //alinhado com Zé é um erro de comunicação conforme visto com Victor o mesmo solicitou somente para mudar o numero de retorno de 202 para 610 05/09/2022
+		Return .F. //Break  //alinhado com Zé é um erro de comunicação conforme visto com Victor o mesmo solicitou somente para mudar o numero de retorno de 202 para 610 05/09/2022
 	Endif
 			
 	Begin Transaction
@@ -726,7 +726,7 @@ Begin Sequence
 							_cCodTes := cPaGTMTE 			//507
 							cLog     += "Usou TES Validacao" + CRLF
 						else
-							_cCodTes := MaTesInt(2,_cTipoOper,VS1->VS1_CLIFAT,VS1->VS1_LOJA,"C",_cCodProd,/*"VS3_CODTES"*/)
+				_cCodTes := MaTesInt(2,_cTipoOper,VS1->VS1_CLIFAT,VS1->VS1_LOJA,"C",_cCodProd,/*"VS3_CODTES"*/)
 							cLog     += "Usou TES Inteligente" + CRLF
 						endif	
 					Else
@@ -746,7 +746,7 @@ Begin Sequence
 				EndIf
 			EndIf 
 
-			MemoWrite("\LOGS\Log_Orcamento_" + _cNumOrc +"_VS1_TES_INT_" + DToS(dDataBase) + "_" + StrTran(Time(), ":", "") + ".csv", cLog)
+			//MemoWrite("\LOGS\Log_Orcamento_" + _cNumOrc +"_VS1_TES_INT_" + DToS(dDataBase) + "_" + StrTran(Time(), ":", "") + ".csv", cLog)
 			//DAC 16/03/2022
 			//Implementado conforme MIT044-Customização para MVA Barueri  V3.0(GAP-FAT005) 
 			//_cCodTesMVA := Iif(Findfunction("U_ZFISF008"),U_ZFISF008(),"")  //TES com InCidencia MVA
@@ -813,13 +813,13 @@ Begin Sequence
 	End Transaction
 	If !_lRet
 		U_ZRETMsgJson("noGrava","Problemas com a gravação de dados em relação aos campos verificar com Administrador !")
-		Break
+		Return .F. //Break
 	Else
 		//substituido DAC 06/10/2022
-		StartJob("U_XFUNIPOSTO",GetEnvServer(),.F.,_cNumOrc, cEmpAnt, cFilAnt, /*_lJob*/)
-		//U_ORCCALFIS(/*_cNumOrc*/)
+		//StartJob("U_XFUNIPOSTO",GetEnvServer(),.F.,_cNumOrc, cEmpAnt, cFilAnt, /*_lJob*/)
+		U_XFUNIPOSTO(_cNumOrc, cEmpAnt, cFilAnt, .F. )//U_ORCCALFIS(/*_cNumOrc*/)
 	EndIf
-End Sequence
+// End Sequence
 Return _lRet
 
 /*/{Protheus.doc} zPercDesc
@@ -934,7 +934,7 @@ Local _nRet
 Default _lItem 	:= .F.  //identifica se lera item ou cabeçalho
 Default _lTodos	:= .F.	//determina se retornara todos os erros obrigatórios e ou somente o primeiro erro com obrigatório
 
-Begin Sequence
+// Begin Sequence
 	For _nPos := 1 To Len(_aRetMsg)
 		//Caso seja obrigatório devo verificar se item ou cabeçalho  
 		If _aRetMsg[_nPos,4] .And. ;
@@ -957,11 +957,11 @@ Begin Sequence
 			EndIf
 			Aadd(_aMsgRet, {_nRet,_cMsgRet})
 			If !_lTodos  //verifica se lera todos os obrigatórios
-				Break
+				Return .F. //Break
 			EndIF
 		EndIf
 	Next 			
-End Sequence
+// End Sequence
 Return _lRet
 
 
@@ -980,7 +980,7 @@ Local _nPos
 
 Default _cMsgRet := ""
 
-Begin Sequence
+// Begin Sequence
   	_nPos := Ascan(_aRetMsg,{|x| x[2] == _cRefMsg})
 	If _nPos > 0 
 		_nRet := _aRetMsg[_nPos,1]
@@ -989,7 +989,7 @@ Begin Sequence
 		_cMsgRet := _aRetMsg[_nPos,5]+" !"
 	Endif	
 	Aadd(_aMsgRet, {_nRet,_cMsgRet})
-End Sequence
+// End Sequence
 Return _nRet
 
 /*/{Protheus.doc} ZPEC10AMsg
@@ -1002,7 +1002,7 @@ Return _nRet
 /*/
 Static Function ZPEC10AMsg()
 Local _aRet := {}
-Begin Sequence
+// Begin Sequence
 
 /*
 * Exemplo: 
@@ -1066,7 +1066,7 @@ Erros no formato 4XX (Erros relativos a autenticação)
 	Aadd(_aRet, {704,	"cdTransporte"			, .F.	, .F., 	"Transportadora não cadastrada"})
 	Aadd(_aRet, {705,	"cdFrete"				, .F.	, .T., 	"Tipo de frete não Cadastrado"})
 	Aadd(_aRet, {706,	"cdTipoTransporte"		, .F.	, .T., 	"Tipo de Transportadora não cadastrada"})
-End Sequence
+// End Sequence
 Return _aRet
 
 /*---------------------------------------------------------------------------------------
@@ -1103,7 +1103,7 @@ Local _cArqAW
 
 Default _lJob	:= .T.
 
-Begin Sequence  
+// Begin Sequence  
 	If SubsTr(_cDir,1,1) <> "\"
 		_cDir := "\"+_cDir	
 	Endif
@@ -1113,12 +1113,12 @@ Begin Sequence
 
 	If !U_XVALIDPasta( {_cDirDocs+_cDir}, _lJob )
 		_cMsg := "ZPECF010 [XGRJSONVS1] - Não foi possivel criar pasta "+_cDirOri+" e nem recriar a mesmapara Json para o Pedido "+_cPedido
-		Break
+		Return .F. //Break
 	Endif	
 	_cDirOri := _cDirDocs+_cDir
 	If !ExistDir( _cDirOri )
 		_cMsg := "ZPECF010 [XGRJSONVS1] - Não foi possivel criar pasta "+_cDirOri+" para Json para o Pedido "+_cPedido
-		Break
+		Return .F. //Break
 	EndIf 
 	_cArqAW := _cPedido+_cRef+DtOS(Date())+SubsTr(Time(),1,2)+SubsTr(Time(),4,2)
 	If File(_cDirOri+_cArqAW)
@@ -1135,7 +1135,7 @@ Begin Sequence
 	If !_lRet 
 		_cMsg := "ZPECF010 [XGRJSONVS1] - Não foi possivel criar arquivo "+_cDirOri+_cArqAW+" para Json para o Pedido "+_cPedido
 		Conout(_cMsg)
-		Break
+		Return .F. //Break
 	EndIf
 	//Se for para gravar arquivo
 	_cArqAW := _cArqAW+_cExtenc
@@ -1143,7 +1143,7 @@ Begin Sequence
  	If _nHd1 == -1              
  		_cMsg := "ZPECF010 [XGRJSONVS1] - Nao foi possivel criar o arquivo de Log para arquivo "+_cDirOri+_cArqAW+". Verifique com ADM Sistema!"
 		Conout(_cMsg)
-  		Break
+  		Return .F. //Break
 	Endif
    	//Se pGravou arquivo popular o mesmo
 	_cJson 	:= _oJson:toJSON()
@@ -1153,7 +1153,7 @@ Begin Sequence
 		Conout(_cMsg)
 	Endif
 	Fclose(_nHd1)  //fecha o arquivo
-End Sequence
+// End Sequence
 Return _cMsg
 
 //=========================================
@@ -1186,14 +1186,14 @@ Local _lRet  	:= .F.
 
 Default _lJob 	:= .T.
 
-Begin Sequence
+// Begin Sequence
     If Len(_aDir) == 0               
     	If _lJob
     		Conout("[XVERPasta] Não existe pasta informadas nos parâmetros verificar")
 		Else
 			Aviso("ATENCAO","Não existe pasta informadas nos parâmetros verificar [XVERPasta] !",{"Sair"})
 		Endif
-		Break
+		Return .F. //Break
     Endif
 	For _nPos 	:= 1 To Len(_aDir) 
 		_cArq 	:= _aDir[_nPos] 
@@ -1215,7 +1215,7 @@ Begin Sequence
     		Else
 				Aviso("ATENCAO","Não existe pasta informadas nos parâmetros verificar [XVERPasta] !",{"Sair"})
 			Endif
-			Break
+			Return .F. //Break
 		Endif       
 		_cVar := ""
 		For _nCount := 1 To Len(_aPasta)
@@ -1234,13 +1234,13 @@ Begin Sequence
 					Else						
 						Aviso("ATENCAO","Não foi possivel cria a pasta "+_cVar +" [XVERPasta] !",{"Sair"})
 					Endif
-					Break
+					Return .F. //Break
 				Endif				
 			Endif
 		Next
 	Next
 	_lRet := .T.
-End Begin
+//End Begin
 Return _lRet							
 
 

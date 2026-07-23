@@ -37,8 +37,8 @@ user function CMVINT99()
     Private cTable  := ""
     Private oMark
 
-    aAdd(aParamBox,{1 ,"Filial de:",Space(TamSX3("Z7_FILIAL")[1]),"","","SM0","",50,.F.})
-    aAdd(aParamBox,{1 ,"Filial ate:",Space(TamSX3("Z7_FILIAL")[1]),"","","SM0","",50,.T.})
+//    aAdd(aParamBox,{1 ,"Filial de:",Space(TamSX3("Z7_FILIAL")[1]),"","","SM0","",50,.F.})
+//    aAdd(aParamBox,{1 ,"Filial ate:",Space(TamSX3("Z7_FILIAL")[1]),"","","SM0","",50,.F.})
     aAdd(aParamBox,{2 ,"Operacao:",6,{"1=Cad. Fornecedor","2=Cad. Clientes","3=Contas a Pagar","4=Contas a Receber","5=Lanc. Contabil","6=Todos"},80,"",.F.})
     aAdd(aParamBox,{1 ,"Data Inclusao de:",cTod(""),"","","","",50,.F.})
     aAdd(aParamBox,{1 ,"Data Inclusao ate:",cTod(""),"","","","",50,.T.})
@@ -257,39 +257,27 @@ Static Function xQryDads(cCampos)
     cQry +=  " R_E_C_N_O_ RECSZ7 "
     cQry +=  " FROM "+	RetSqlName("SZ7") + " SZ7 "
     cQry +=  " WHERE "
-    cQry +=  " 	SZ7.D_E_L_E_T_ = ' ' "
 
-    If !Empty(mv_par02) //Filial, mv_par01|mv_par02
-        cQry +=  " AND SZ7.Z7_FILIAL BETWEEN '" + mv_par01 + "' AND '" + mv_par02  + "'"
+    //Filtrar apenas a filial Logada
+    cQry +=  " SZ7.Z7_FILIAL = '" + FWxFilial("SZ7") + "'"
+
+    If cValToChar(mv_par01) != "6"  //"Operacao:"
+        cQry +=  " AND SZ7.Z7_OPERACA = '" +cValToChar(mv_par01)+ "' "
     EndIf
 
-    //If !Empty(mv_par04) //Tabela, mv_par03|mv_par04
-    //	cQry +=  " AND SZ7.Z7_XTABELA BETWEEN '" + mv_par03 + "' AND '" + mv_par04  + "'"
-    //EndIf
-    If cValToChar(mv_par03) != "6"  //Tabela, mv_par03|mv_par04
-        cQry +=  " AND SZ7.Z7_OPERACA = '" +cValToChar(mv_par03)+ "' "
+    If !Empty(mv_par03) //"Data Inclusao de:" "Data Inclusao de:"
+        cQry +=  " AND SZ7.Z7_XDTINC BETWEEN '" + DtoS(mv_par02) + "' AND '" + DtoS(mv_par03)  + "'"
     EndIf
 
-    //If !Empty(mv_par06) //Dt Inclusao, mv_par05|mv_par06
-    //	cQry +=  " AND SZ7.Z7_XDTINC BETWEEN '" + DtoS(mv_par05) + "' AND '" + DtoS(mv_par06)  + "'"
-    //EndIf
-    If !Empty(mv_par05) //Dt Inclusao, mv_par05|mv_par06
-        cQry +=  " AND SZ7.Z7_XDTINC BETWEEN '" + DtoS(mv_par04) + "' AND '" + DtoS(mv_par05)  + "'"
+    If !Empty(mv_par05) //"Data Envio de:" "Data Envio ate:"
+        cQry +=  " AND SZ7.Z7_XDTENV BETWEEN '" + DtoS(mv_par04) + "' AND '" + DtoS(mv_par05)  + "'"
     EndIf
 
-    //If !Empty(mv_par08) //Dt Envio, mv_par07|mv_par08
-    //	cQry +=  " AND SZ7.Z7_XDTENV BETWEEN '" + DtoS(mv_par07) + "' AND '" + DtoS(mv_par08)  + "'"
-    //EndIf
-    If !Empty(mv_par07) //Dt Envio, mv_par07|mv_par08
-        cQry +=  " AND SZ7.Z7_XDTENV BETWEEN '" + DtoS(mv_par06) + "' AND '" + DtoS(mv_par07)  + "'"
+    If !Empty(mv_par07) //"Data Retorno de:" "Data Retorno ate:"
+        cQry +=  " AND SZ7.Z7_XDTRET BETWEEN '" + DtoS(mv_par06) + "' AND '" + DtoS(mv_par07)  + "'"
     EndIf
 
-    //If !Empty(mv_par10) //Dt Retorno, mv_par09|mv_par10
-    //	cQry +=  " AND SZ7.Z7_XDTRET BETWEEN '" + DtoS(mv_par09) + "' AND '" + DtoS(mv_par10)  + "'"
-    //EndIf
-    If !Empty(mv_par09) //Dt Retorno, mv_par09|mv_par10
-        cQry +=  " AND SZ7.Z7_XDTRET BETWEEN '" + DtoS(mv_par08) + "' AND '" + DtoS(mv_par09)  + "'"
-    EndIf
+    cQry +=  " AND SZ7.D_E_L_E_T_ = ' ' "
 
 Return cQry
 
@@ -517,10 +505,10 @@ Static Function xCMVVLcto()
     Local aAreaCT2 		:= CT2->(GetArea())
     //local aOldRotina 	:= aRotina
     Local cAlias 		:= oBrowse:Alias()
-    Local cFilBkp 		:= cFilAnt
+    //Local cFilBkp 		:= cFilAnt
     Local nReg	  		:= 0
 
-    cFilAnt := (cAlias)->Z7_FILIAL
+    //cFilAnt := (cAlias)->Z7_FILIAL
 
     dbSelectArea("CT2")
     CT2->(DbSetOrder(1))//CT2_FILIAL+DTOS(CT2_DATA)+CT2_LOTE+CT2_SBLOTE+CT2_DOC+CT2_LINHA+CT2_TPSALD+CT2_EMPORI+CT2_FILORI+CT2_MOEDLC
@@ -554,7 +542,7 @@ Static Function xCMVVLcto()
     nReg := CT2->(Recno())
     Ctba102Cal("CT2",nReg,2)
 
-    cFilAnt := cFilBkp
+    //cFilAnt := cFilBkp
     //aRotina := aOldRotina
 
     RestArea(aAreaCT2)
@@ -579,10 +567,10 @@ Static Function xCMVVSai()
     Local aArea 		:= GetArea()
     Local aAreaSF2 		:= SF2->(GetArea())
     Local cAlias 		:= oBrowse:Alias()
-    Local cFilBkp 		:= cFilAnt
+    //Local cFilBkp 		:= cFilAnt
     Local nReg	  		:= 0
 
-    cFilAnt := (cAlias)->Z7_FILIAL
+    //cFilAnt := (cAlias)->Z7_FILIAL
 
     dbSelectArea("SF2")
     SF2->(DbSetOrder(0))
@@ -592,7 +580,7 @@ Static Function xCMVVSai()
     nReg := SF2->(Recno())
     Mc090Visual("SF2",nReg,2)
 
-    cFilAnt := cFilBkp
+    //cFilAnt := cFilBkp
 
     RestArea(aAreaSF2)
     RestArea(aArea)
@@ -616,7 +604,7 @@ Static Function xCMVVEnt()
     Local aArea 		:= GetArea()
     Local aAreaSF1 		:= SF1->(GetArea())
     Local cAlias 		:= oBrowse:Alias()
-    Local cFilBkp 		:= cFilAnt
+    //Local cFilBkp 		:= cFilAnt
     Local nReg	  		:= 0
 
     aRotina := {}
@@ -629,7 +617,7 @@ Static Function xCMVVEnt()
     aAdd(aRotina,{OemToAnsi("Tracker Contábil")	, "CTBC662"    , 0 , 7, 0, .F.})	    //"Tracker Contabil"
     aAdd(aRotina,{OemToAnsi("Legenda")			, "A103Legenda", 0 , 2, 0, .F.})		//"Legenda"
 
-    cFilAnt := (cAlias)->Z7_FILIAL
+    //cFilAnt := (cAlias)->Z7_FILIAL
 
     dbSelectArea("SF1")
     SF1->(DbSetOrder(0))
@@ -639,7 +627,7 @@ Static Function xCMVVEnt()
     nReg := SF1->(Recno())
     A103NFiscal("SF1",nReg,2)
 
-    cFilAnt := cFilBkp
+    //cFilAnt := cFilBkp
 
     RestArea(aAreaSF1)
     RestArea(aArea)
@@ -776,7 +764,7 @@ Static Function xCMVVSE1()
     Local aArea 		:= GetArea()
     Local aAreaSE1 		:= SE1->(GetArea())
     Local cAlias 		:= oBrowse:Alias()
-    Local cFilBkp 		:= cFilAnt
+    //Local cFilBkp 		:= cFilAnt
     Local nReg	  		:= 0
 
     dbSelectArea("SE1")
@@ -795,7 +783,7 @@ Static Function xCMVVSE1()
         U_CMVCFIN2()
     Endif
 
-    cFilAnt := cFilBkp
+    //cFilAnt := cFilBkp
 
     RestArea(aAreaSE1)
     RestArea(aArea)
