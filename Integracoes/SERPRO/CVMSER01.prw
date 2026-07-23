@@ -12,7 +12,7 @@ Descricao / Objetivo:   Comunicação dos arquivos de veículos com o sistema SE
 Doc. Origem:
 Solicitante:            CAOA - Matriz An�polis
 Uso......:              Geral
-Obs......:
+Obs......:              Nova regra DI
 =====================================================================================
 {Protheus.doc} CVMSER01
 //TODO Geração do arquivo para envio.
