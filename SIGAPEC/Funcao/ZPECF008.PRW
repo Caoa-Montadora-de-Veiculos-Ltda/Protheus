@@ -110,7 +110,9 @@ Static Function ZPECF008A()
 	Public  _lBloqCredito := .F.
 	Public  _lRollBack	  := .F.
 	Public  _cClienteBC   := ""
+	Public  _cOrcSaldoInc := ""
 	Public  _cLogProc     := ""
+	Public  aVS1Status    := {}
 
 	Begin Transaction
 		If !_lZPECF008                             
@@ -450,9 +452,8 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 		_cWhere += 	fMontaSQL("VS1", "VS1_LOJA"  , _cLojaCFDe, _cLojaCFAte)
 		
 		If !Empty(_cClienteBC)
-			_cWhere += 	" AND VS1.VS1_CLIFAT || VS1.VS1_NUMORC NOT IN (" + substr(_cClienteBC,1,len(_cClienteBC)-1 ) + ")"
-		EndIf
-		
+			_cWhere += 	" AND VS1.VS1_CLIFAT || VS1.VS1_NUMORC NOT IN (" + substr(_cClienteBC,1,len(_cClienteBC)-1 ) + ") "
+		EndIf	
 		If !Empty(_cStatus)
 			_cWhere += 	" AND VS1.VS1_STATUS IN  (" +_cStatus+ ") " + CRLF
 		EndIf
@@ -514,6 +515,10 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 		Else
 			_nTotByPass := 0	
 		EndIf	
+
+		If !Empty(_cOrcSaldoInc)
+			_cWhere := 	"AND (" + SubStr(AllTrim(_cWhere), 4) + ") OR VS1.VS1_CLIFAT || VS1.VS1_NUMORC IN (" + substr(_cOrcSaldoInc,1,len(_cOrcSaldoInc)-1 ) + ") " + CRLF
+		Endif
 
 		_dInicio 	:= Date()
 		_cHsInicio 	:= SubsTr(Time(),1,5)
@@ -657,6 +662,17 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 					(_cAliasTRB)->(DbSkip())
 					Loop
 				EndIf
+
+				nLoc := aScan(aVS1Status, {|x| x[1] == VS1->VS1_NUMORC } )
+				If nLoc > 0
+					If _Arm02
+						VS1->(RecLock("VS1",.F.))
+						VS1->VS1_STATUS	:= aVS1Status[nLoc, 2]
+						VS1->(MsUnlock())
+					EndIf
+				Else
+					aAdd(aVS1Status, {VS1->VS1_NUMORC, VS1->VS1_STATUS})
+				Endif
 
 				If !VS1->VS1_STATUS $ _cFasePrd
 					(_cAliasTRB)->(DbSkip())
@@ -867,10 +883,11 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 					ElseIf _lInconSaldo //.And. VS1->VS1_XBO <> "S" 
 						VS1->VS1_XBO	:= "S"
 						VS1->VS1_STATUS := "0"
+						_cOrcSaldoInc   += "'" + VS1->VS1_CLIFAT + VS1->VS1_NUMORC + "',"
 					ElseIf !_lInconSaldo .And. _lRet
-						VS1->VS1_XBO	:= "N"
+						VS1->VS1_XBO:= "N"
 						_lBloqCredito := .T.
-						_cClienteBC += "'" + VS1->VS1_CLIFAT + VS1->VS1_NUMORC + "',"
+						_cOrcSaldoInc += "'" + VS1->VS1_CLIFAT + VS1->VS1_NUMORC + "',"
 					EndIf	
 				VS1->(MsUnlock()) // Retirar SoftLock do VS1
 
