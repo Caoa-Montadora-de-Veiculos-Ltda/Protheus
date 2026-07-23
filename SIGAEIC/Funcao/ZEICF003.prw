@@ -120,7 +120,6 @@ Static Function zAtualizar()
     EndIf
 
     For i:= nLinIni to Len(aIt)
-
         // cada linha tem que ter 9 colunas
         If Len(aIt[i]) < 9
             Loop
@@ -131,14 +130,13 @@ Static Function zAtualizar()
         EndIf    
 
         nPosPrd := aScan(aAux, {|aIta|  aIta[1] == Upper(aIt[i, GetCp("codp")])})
-
     Next
 
     DbSelectArea("SW7")
-    DbSetOrder(1)
+    SW7->(DbSetOrder(1))
 
     DbSelectArea("SB1")
-    DbSetOrder(1)
+    SB1->(DbSetOrder(1))
 
     For i:= nLinIni to Len(aIt)
 
@@ -280,6 +278,15 @@ Static Function zAtualizar()
     EndIf
 
 Return
+
+Static Function ConvertXLSToCSV(cArqXLSX as character) as Array
+
+    Local aRet := {} as Array
+
+
+
+
+Return(aRet)
 
 /*
 Ratear os pesos dos produtos na W7
