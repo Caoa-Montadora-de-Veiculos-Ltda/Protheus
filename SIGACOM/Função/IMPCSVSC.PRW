@@ -68,7 +68,7 @@ USER FUNCTION IMPCSV()
 	If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 		cMsg	:=	"Os layouts possíveis são:" + Char(13) + Char(10) + Char(13) + Char(10)+;
 			"Kit: - 05 campos:" + Char(13) + Char(10)+;
-			"Cod Prod, Quant, Vl Und, Proforma" + Char(13) + Char(10) + Char(13) + Char(10)+;
+			"Cod Prod, Quant, Vl Und, Proforma, Ordem Interna" + Char(13) + Char(10) + Char(13) + Char(10)+;
 			"Carro - 09 campos:" + Char(13) + Char(10)+;
 			"Cod Base, Ano, Modelo, Opcional, Cor Int, Cor Ext, Quant, Vl Und, Proforma" + Char(13) + Char(10)
 	Else
