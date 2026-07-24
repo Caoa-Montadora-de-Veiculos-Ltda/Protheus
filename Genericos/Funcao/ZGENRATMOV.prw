@@ -177,7 +177,7 @@ Begin Sequence
 		Break
 	Endif
 
-    ZGenRatBrw(_cCodProd,  _cAliasPesq, _aBrwCab)
+    ZGenRatBrw(_nTipo,  _cAliasPesq, _aBrwCab)
 
 End Sequence
 If Select((_cAliasPesq)) <> 0
@@ -195,10 +195,36 @@ Visualizar Pedidos de Compras Pendentes
 @version    1.0
 @obs        
 /*/
-Static Function ZGenRatBrw(_cCodProd,  _cAliasPesq, _aBrwCab)
-Local _cTitulo      := "Rateios "
-Local _oBrw
+Static Function ZGenRatBrw(_nTipo,  _cAliasPesq, _aBrwCab)
+Local _cTitulo      := "Rateios "       As Character
+Local _aSeek        := {}               As Array
+Local _aFilter      := {}               As Array
+Local _nPos                             As Numeric
+Local _oBrw                             As Object
+
 Begin Sequence
+
+    For _nPos := 1 To Len(_aBrwCab)
+      	Aadd(_aFilter,{ _aBrwCab[_nPos,2],;     //campo
+			            _aBrwCab[_nPos,1],;     //titulo
+        	            _aBrwCab[_nPos,3],;     //tipo
+        	            _aBrwCab[_nPos,4],;     //tamanho    
+        	            _aBrwCab[_nPos,5],;     //decimal
+        	            _aBrwCab[_nPos,6];      //pict
+        	})
+
+		If _aBrwCab[_nPos,2] $ "CTA_MOVMES;CC_MOVMES"
+    		aAdd(_aSeek,{_aBrwCab[_nPos,1],;     //titulo	
+						    {{"",;
+						        _aBrwCab[_nPos,3],; //tipo
+						        _aBrwCab[_nPos,4],;	//tamanho
+						        _aBrwCab[_nPos,5],;	//decimal	
+						        _aBrwCab[_nPos,1],;	//titulo 
+						        _aBrwCab[_nPos,6];  //pict
+						    }}})
+        Endif
+    Next
+
 	DbSelectArea(_cAliasPesq)
  	_oBrw := FWMBrowse():New()
 	_oBrw:SetCanSaveArea(.T.)	//abertura de mais de uma  browse
@@ -206,24 +232,32 @@ Begin Sequence
     //_oBrw:SetOwner(_oTPanel01)
     _oBrw:SetAlias(_cAliasPesq)	
 	_ObrW:SetMenuDef('')
+	_oBrW:SetDescription(_cTitulo)		//Definimos o título que será exibido como método SetDescription
 	_ObrW:SetFields(_aBrwCab)
-    _ObrW:SetIgnoreARotina(.T.) // Indica que a mbrowse, ira ignorar a variavel private aRotina na construção das opções de menu.
+    _ObrW:SetIgnoreARotina(.T.)         // Indica que a mbrowse, ira ignorar a variavel private aRotina na construção das opções de menu.
     _ObrW:SetWalkThru(.F.)
-    _ObrW:DisableConfig() // Desabilita a utilização do Browse
-    _ObrW:SetAmbiente(.F.) //Habilita a utilização da funcionalidade Ambiente no Browse
+    _ObrW:DisableConfig()               // Desabilita a utilização do Browse
+    _ObrW:SetAmbiente(.F.)              //Habilita a utilização da funcionalidade Ambiente no Browse
     _ObrW:SetFixedBrowse(.T.)
 	_ObrW:DisableDetails()
-    //_ObrW:ForceQuitButton()     
-	//Definimos o título que será exibido como método SetDescription
-	_ObrW:SetDescription(_cTitulo)
-    //Definimos a tabela que será exibida na Browse utilizando o método SetAlias
+    _oBrW:SetAmbiente(.F.) 				//Habilita a utilização da funcionalidade Ambiente no Browse
+    _oBrW:SetFixedBrowse(.T.)
+    _oBrW:SetSeek(.T.,_aSeek) 			//Habilita a utilização da pesquisa de registros no Browse
+    _oBrW:SetUseFilter(.T.)
+	_oBrW:SetDBFFilter(.T.)
+	_oBrW:SetFilterDefault( "" ) 		//Exemplo de como inserir um filtro padrão >>> "TR_ST == 'A'"
+	_oBrW:SetFieldFilter(_aFilter)
+	_oBrW:SetCanSaveArea(.T.)			//abertura de mais de uma  browse
+    _ObrW:ForceQuitButton()     
     //Legenda da grade, é obrigatório carregar antes de montar as colunas
-	
-    //_ObrW:AddLegend("AllTrim(NAC_IMP) = 'IMP'  "  ,"BLUE" 	   	,"Importado")
-	//_ObrW:AddLegend("AllTrim(NAC_IMP) = 'NAC'    "  ,"GREEN"     ,"Nacional")
+    If _nTipo == 1
+        _ObrW:AddLegend("AllTrim(ST_REGRA) <> 'NOK'  "  ,"BLUE"     ,"Status OK")
+	    _ObrW:AddLegend("AllTrim(ST_REGRA) == 'NOK'  "  ,"GREEN"    ,"Status divergente")
+    Endif
+ 	_oBrW:lHeaderClick := .T.
 
-	//_ObrW:AddButton("Pedido de Compra" 	, { || FWMsgRun(, {|| ZPEC34PC(_cAliasPesq) }, "Pedido de Compra", "Localizando Pedido de Compra") },,,, .F., 2 )  //função no ZPECFUNA
-  
+  	_oBrW:AddButton("Fechar"		, { || MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
+
    //Ativamos a classe
     _ObrW:Refresh(.T.)
 	_ObrW:Activate()
@@ -410,7 +444,7 @@ Local _cQuery := ""
     _cQuery += "        END                                 AS SALDO_MES_RATEAR "                           + CRLF
     _cQuery += "        ,NVL(RATEIO.VALOR_DEBITO,0)         AS RATEADO_DEBITO "                             + CRLF
     _cQuery += "        ,NVL(RATEIO.VALOR_CREDITO,0)        AS RATEADO_CREDITO "                            + CRLF
-    _cQuery += "        ,RATEIO.CT2_HIST "                                                                  + CRLF
+    _cQuery += "        ,NVL(RATEIO.CT2_HIST,' ') "                                                         + CRLF
     _cQuery += "        ,' '                    AS  D_E_L_E_T_ "				                                        + CRLF       
     _cQuery += "        ,ROW_NUMBER() OVER (ORDER BY CTB_MOV.CONTA, CTB_MOV.CENTRO_CUSTO)     AS  R_E_C_N_O_ "			+ CRLF        
 
