@@ -125,18 +125,19 @@ For nPos := 1 To Len(aLote)
     aAdd( aLinha , { "cNomeDealer"    , PadR( Substr( AllTrim( (cAliasNF)->NOMECLI ) , 1 , 40 ) , 40 )               } ) // [n][1][02] //DEALER (NOME CONCESSIONARIA) | 40 caracteres
     aAdd( aLinha , { "cTpProduto"     , "1"                                                                          } ) // [n][1][03] //TIPO_PRODUTO | verificar como identificar o tipo do produto | 1 Caracter
     aAdd( aLinha , { "cNumNF"         , PadL( AllTrim( (cAliasNF)->DOC ) , 10 , "0" )                                } ) // [n][1][04] //NUM_NF | 10 caracteres
-    aAdd( aLinha , { "cChaveNF"       , (cAliasNF)->CHVNFE                                                           } ) // [n][1][05] //CHAVE_NF | 44 caracteres
-    aAdd( aLinha , { "cDtEmissao"     , StrTran( DtoC( STOD( (cAliasNF)->EMISSAO ) ), "/", "" )                      } ) // [n][1][06] //DT_EMISSAO_NF | 8 caracteres no formato DDMMAAAA
-    aAdd( aLinha , { "cNumInt"        , PadL( AllTrim( (cAliasNF)->DOC ) , 10 , "0" )                                } ) // [n][1][07] //NUM_INTERNO // Pode ser o número da NF | 10 caracteres
-    aAdd( aLinha , { "cTpBem"         , "1"                                                                          } ) // [n][1][08] //TIPO_BEM | verificar como identificar o tipo do produto | 1 Caracter
-    aAdd( aLinha , { "cMarca"         , PadR( Substr( AllTrim( (cAliasNF)->DESMARCA ) , 1 , 15 ) , 15 )              } ) // [n][1][09] //MARCA | 15 caracteres
-    aAdd( aLinha , { "cModelo"        , PadR( Substr( AllTrim( (cAliasNF)->DESCRICAO ) , 1 , 60 ) , 60 )             } ) // [n][1][10] //MODELO | 60 caracteres
-    aAdd( aLinha , { "cChassi"        , PadR( Substr( AllTrim( (cAliasNF)->CHASSI ) , 1 , 20 ) , 20 )                } ) // [n][1][11] //CHASSI | 20 caracteres
-    aAdd( aLinha , { "cPlaca"         , "       "                                                                    } ) // [n][1][12] //PLACA | 7 caracteres (considerando que pode não ter placa)
-    aAdd( aLinha , { "cAnoFab"        , Substr( AllTrim( (cAliasNF)->ANOMODELO ) , 1 , 4 )                           } ) // [n][1][13] //ANO_FAB | 4 caracteres
-    aAdd( aLinha , { "cAnoMod"        , Substr( AllTrim( (cAliasNF)->ANOMODELO ) , 5 , 8 )                           } ) // [n][1][14] //ANO_MODELO | 4 caracteres
-    aAdd( aLinha , { "cVlrUnit"       , PadL( StrTran( cValToChar( (cAliasNF)->VALBRUT ) , "." , "") , 12 , "0" )    } ) // [n][1][15] //VALOR | valor da NF | 12 caracteres
-    aAdd( aLinha , { "cNumSeq"        , PadL( cValToChar( nPos ) , 5 , "0" )                                         } ) // [n][1][16] //NUM_SEQUENCIAL | Número sequencial de identificação de NF dentro do lote. Como vamos mandar uma NF por lote, sempre será 00001 | 5 caracteres
+    aAdd( aLinha , { "cSerieNF"       , AllTrim( (cAliasNF)->SERIE )                                                 } ) // [n][1][05] //SERIE
+    aAdd( aLinha , { "cChaveNF"       , (cAliasNF)->CHVNFE                                                           } ) // [n][1][06] //CHAVE_NF | 44 caracteres
+    aAdd( aLinha , { "cDtEmissao"     , StrTran( DtoC( STOD( (cAliasNF)->EMISSAO ) ), "/", "" )                      } ) // [n][1][07] //DT_EMISSAO_NF | 8 caracteres no formato DDMMAAAA
+    aAdd( aLinha , { "cNumInt"        , PadL( AllTrim( (cAliasNF)->DOC ) , 10 , "0" )                                } ) // [n][1][08] //NUM_INTERNO // Pode ser o número da NF | 10 caracteres
+    aAdd( aLinha , { "cTpBem"         , "1"                                                                          } ) // [n][1][09] //TIPO_BEM | verificar como identificar o tipo do produto | 1 Caracter
+    aAdd( aLinha , { "cMarca"         , PadR( Substr( AllTrim( (cAliasNF)->DESMARCA ) , 1 , 15 ) , 15 )              } ) // [n][1][10] //MARCA | 15 caracteres
+    aAdd( aLinha , { "cModelo"        , PadR( Substr( AllTrim( (cAliasNF)->DESCRICAO ) , 1 , 60 ) , 60 )             } ) // [n][1][11] //MODELO | 60 caracteres
+    aAdd( aLinha , { "cChassi"        , PadR( Substr( AllTrim( (cAliasNF)->CHASSI ) , 1 , 20 ) , 20 )                } ) // [n][1][12] //CHASSI | 20 caracteres
+    aAdd( aLinha , { "cPlaca"         , "       "                                                                    } ) // [n][1][13] //PLACA | 7 caracteres (considerando que pode não ter placa)
+    aAdd( aLinha , { "cAnoFab"        , Substr( AllTrim( (cAliasNF)->ANOMODELO ) , 1 , 4 )                           } ) // [n][1][14] //ANO_FAB | 4 caracteres
+    aAdd( aLinha , { "cAnoMod"        , Substr( AllTrim( (cAliasNF)->ANOMODELO ) , 5 , 8 )                           } ) // [n][1][15] //ANO_MODELO | 4 caracteres
+    aAdd( aLinha , { "cVlrUnit"       , PadL( StrTran( cValToChar( (cAliasNF)->VALBRUT ) , "." , "") , 12 , "0" )    } ) // [n][1][16] //VALOR | valor da NF | 12 caracteres
+    aAdd( aLinha , { "cNumSeq"        , PadL( cValToChar( nPos ) , 5 , "0" )                                         } ) // [n][1][17] //NUM_SEQUENCIAL | Número sequencial de identificação de NF dentro do lote. Como vamos mandar uma NF por lote, sempre será 00001 | 5 caracteres
 
     AAdd(aDet, aLinha)
 
@@ -246,6 +247,22 @@ Local cMontad       := AllTrim(SuperGetMV("CMV_FAT024",,"CAOA MONTADORA DE VEICU
 Local cModOper      := "1"                                                                              // MOD_OPERACAO | Pode considerar como “1”
 
 // Dados do Arquivo - Detalhes
+Local cCnpjDealer   := ""
+Local cNomeDealer   := ""
+Local cTpProduto    := ""
+Local cNumNF        := ""
+Local cSerieNF      := ""
+Local cChaveNF      := ""
+Local cDtEmissao    := ""
+Local cNumInt       := ""
+Local cTpBem        := ""
+Local cMarca        := ""
+Local cModelo       := ""
+Local cChassi       := ""
+Local cPlaca        := ""
+Local cAnoFab       := ""
+Local cAnoMod       := ""
+Local cVlrUnit      := ""
 Local cNumSeq       := ""
 
 Private cCodEmpFP   := AllTrim(SuperGetMV("CMV_FAT025",,"22557"))   // Definir o código da montadora no sistema Floor Plan
@@ -295,23 +312,56 @@ If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
         cNomeDealer := aDetalhesLote[n][2][2]     //DEALER (NOME CONCESSIONARIA)    | 40 caracteres
         cTpProduto  := aDetalhesLote[n][3][2]     //TIPO_PRODUTO                    | verificar como identificar o tipo do produto | 1 Caracter
         cNumNF      := aDetalhesLote[n][4][2]     //NUM_NF                          | 10 caracteres
-        cChaveNF    := aDetalhesLote[n][5][2]     //CHAVE_NF                        | 44 caracteres
-        cDtEmissao  := aDetalhesLote[n][6][2]     //DT_EMISSAO_NF                   | 8 caracteres no formato DDMMAAAA
-        cNumInt     := aDetalhesLote[n][7][2]     //NUM_INTERNO número da NF        | 10 caracteres
-        cTpBem      := aDetalhesLote[n][8][2]     //TIPO_BEM                        | verificar como identificar o tipo do produto | 1 Caracter
-        cMarca      := aDetalhesLote[n][9][2]     //MARCA                           | 15 caracteres
-        cModelo     := aDetalhesLote[n][10][2]    //MODELO                          | 60 caracteres
-        cChassi     := aDetalhesLote[n][11][2]    //CHASSI                          | 20 caracteres
-        cPlaca      := aDetalhesLote[n][12][2]    //PLACA                           | 7 caracteres (considerando que pode não ter placa)
-        cAnoFab     := aDetalhesLote[n][13][2]    //ANO_FAB                         | 4 caracteres
-        cAnoMod     := aDetalhesLote[n][14][2]    //ANO_MODELO                      | 4 caracteres
-        cVlrUnit    := aDetalhesLote[n][15][2]    //VALOR // valor da NF            | 12 caracteres
-        cNumSeq     := aDetalhesLote[n][16][2]    //NUM_SEQUENCIAL                  | Número sequencial de identificação de NF dentro do lote. Como vamos mandar uma NF por lote, sempre será 00001 | 5 caracteres
+        cSerieNF    := aDetalhesLote[n][5][2]     //SERIE                           | 03 caracteres
+        cChaveNF    := aDetalhesLote[n][6][2]     //CHAVE_NF                        | 44 caracteres
+        cDtEmissao  := aDetalhesLote[n][7][2]     //DT_EMISSAO_NF                   | 8 caracteres no formato DDMMAAAA
+        cNumInt     := aDetalhesLote[n][8][2]     //NUM_INTERNO número da NF        | 10 caracteres
+        cTpBem      := aDetalhesLote[n][9][2]     //TIPO_BEM                        | verificar como identificar o tipo do produto | 1 Caracter
+        cMarca      := aDetalhesLote[n][10][2]    //MARCA                           | 15 caracteres
+        cModelo     := aDetalhesLote[n][11][2]    //MODELO                          | 60 caracteres
+        cChassi     := aDetalhesLote[n][12][2]    //CHASSI                          | 20 caracteres
+        cPlaca      := aDetalhesLote[n][13][2]    //PLACA                           | 7 caracteres (considerando que pode não ter placa)
+        cAnoFab     := aDetalhesLote[n][14][2]    //ANO_FAB                         | 4 caracteres
+        cAnoMod     := aDetalhesLote[n][15][2]    //ANO_MODELO                      | 4 caracteres
+        cVlrUnit    := aDetalhesLote[n][16][2]    //VALOR // valor da NF            | 12 caracteres
+        cNumSeq     := aDetalhesLote[n][17][2]    //NUM_SEQUENCIAL                  | Número sequencial de identificação de NF dentro do lote. Como vamos mandar uma NF por lote, sempre será 00001 | 5 caracteres
 
         cDetalhes := cCnpjDealer + cNomeDealer + cTpProduto + cNumNF + cChaveNF + cDtEmissao + cNumInt + cTpBem + cMarca + cModelo + cChassi + cPlaca + cAnoFab + cAnoMod + cVlrUnit + cNumSeq
 
         // Insere Detalhes no arquivo
         oFWriter:Write( cDetalhes + CRLF )
+
+        If RecLock( "ZB1", .T. ) // Logs de NF
+
+            ZB1->ZB1_FILIAL     := FWXFilial("ZB1") //                                                                             | 10 Caracteres
+            ZB1->ZB1_GRPMON     := cCnpjDealer      // cCnpjDealer := aDetalhesLote[n][1][2]     //CNPJ_DEALER (CONCESSIONARIA)    | 14 Caracteres
+            //ZB1->               := cNomeDealer      // cNomeDealer := aDetalhesLote[n][2][2]     //DEALER (NOME CONCESSIONARIA)    | 40 Caracteres
+            ZB1->ZB1_CLIENT     := cCliente         // cCliente                                                                    | 06 Caracteres
+            ZB1->ZB1_LOJA       := cLoja            // cLoja                                                                       | 02 Caracteres
+            ZB1->ZB1_TIPO       := cTpProduto       // cTpProduto  := aDetalhesLote[n][3][2]     //TIPO_PRODUTO                    | 01 Caracteres (verificar como identificar o tipo do produto)
+            ZB1->ZB1_LOTE       := cLote            // cLote                                                                       | 05 Caracteres
+            ZB1->ZB1_DTLOTE     := Date()           // data lote                                                                   | 08 Caracteres
+            ZB1->ZB1_STATUS     := "3"              // Status do envio do lote                                                     | 01 Caracteres
+            ZB1->ZB1_DOC        := cNumNF           // cNumNF      := aDetalhesLote[n][4][2]     //NUM_NF                          | 10 Caracteres
+            ZB1->ZB1_SERIE      := cSerieNF         // cSerieNF    := aDetalhesLote[n][5][2]     //SERIE                           | 03 Caracteres
+            ZB1->ZB1_CHVNFE     := cChaveNF         // cChaveNF    := aDetalhesLote[n][6][2]     //CHAVE_NF                        | 44 Caracteres
+            ZB1->ZB1_EMISSA     := cDtEmissao       // cDtEmissao  := aDetalhesLote[n][7][2]     //DT_EMISSAO_NF                   | 08 Caracteres no formato DDMMAAAA
+            //ZB1->               := cNumInt          // cNumInt     := aDetalhesLote[n][8][2]     //NUM_INTERNO número da NF        | 10 Caracteres
+            //ZB1->               := cTpBem           // cTpBem      := aDetalhesLote[n][9][2]     //TIPO_BEM                        | 01 Caracteres (verificar como identificar o tipo do produto)
+            //ZB1->               := cMarca           // cMarca      := aDetalhesLote[n][10][2]    //MARCA                           | 15 Caracteres
+            //ZB1->               := cModelo          // cModelo     := aDetalhesLote[n][11][2]    //MODELO                          | 60 Caracteres
+            ZB1->ZB1_CHASSI     := cChassi          // cChassi     := aDetalhesLote[n][12][2]    //CHASSI                          | 20 Caracteres
+            //ZB1->               := cPlaca           // cPlaca      := aDetalhesLote[n][13][2]    //PLACA                           | 07 Caracteres (considerando que pode não ter placa)
+            //ZB1->               := cAnoFab          // cAnoFab     := aDetalhesLote[n][14][2]    //ANO_FAB                         | 04 Caracteres
+            //ZB1->               := cAnoMod          // cAnoMod     := aDetalhesLote[n][15][2]    //ANO_MODELO                      | 04 Caracteres
+            //ZB1->               := cVlrUnit         // cVlrUnit    := aDetalhesLote[n][16][2]    //VALOR // valor da NF            | 12 Caracteres
+            //ZB1->               := cNumSeq          // cNumSeq     := aDetalhesLote[n][17][2]    //NUM_SEQUENCIAL                  | 05 Caracteres (Número sequencial de identificação de NF dentro do lote)
+            ZB1->ZB1_MOTIVO     := ""               //                                                                             | 01 Caracteres
+            ZB1->ZB1_ARQUIV     := cArquivo         //                                                                             | 30 Caracteres
+
+            ZB1->(MsUnLock())
+
+        EndIf
 
     Next
 
@@ -339,7 +389,7 @@ If lOk // Se OK na geração do arquivo
         ZB2->ZB2_HORA   := Time()
         ZB2->ZB2_STATUS := "Enviado"
         ZB2->ZB2_OBS    := "Arquivo enviado para SAFRA"
-        ZB2->ZB2_TIPO   := cTpRegistro
+        //ZB2->ZB2_TIPO   := cTpRegistro
         //registrar usuário que realizou o envio do arquivo
         ZB2->ZB2_USER   := __cUserID 
         //ZB2->ZB2_DOC    := cNumNF
@@ -347,29 +397,6 @@ If lOk // Se OK na geração do arquivo
         //ZB2->ZB2_CHASSI := cChassi
 
         ZB2->(MsUnLock())
-
-    EndIf
-
-    If RecLock( "ZB1", .T. ) // Logs de NF
-
-        ZB1->ZB1_FILIAL := FWXFilial("ZB1")
-        ZB1->ZB1_GRPMON := Substr( AllTrim( cCnpjDealer ) , 1 , 8 )
-        //ZB1->ZB1_MONTAD := cCodEmpFP
-        ZB1->ZB1_TIPO   := cTpRegistro 
-        ZB1->ZB1_LOTE   := cLote
-        ZB1->ZB1_DTLOTE := Date() 
-        ZB1->ZB1_DOC    := cNumNF
-        ZB1->ZB1_SERIE  := cSerie
-        ZB1->ZB1_CLIENT := cCliente
-        ZB1->ZB1_LOJA   := cLoja
-        ZB1->ZB1_EMISSA := sToD(cDtEmissao)
-        ZB1->ZB1_CHVNFE := cChaveNF
-        ZB1->ZB1_CHASSI := cChassi
-        ZB1->ZB1_STATUS := "3" 
-        ZB1->ZB1_MOTIVO := "" 
-        ZB1->ZB1_ARQUIV := cArquivo 
-
-        ZB1->(MsUnLock())
 
     EndIf
 
