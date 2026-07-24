@@ -251,8 +251,8 @@ Begin Sequence
     _ObrW:ForceQuitButton()     
     //Legenda da grade, é obrigatório carregar antes de montar as colunas
     If _nTipo == 1
-        _ObrW:AddLegend("AllTrim(ST_REGRA) <> 'NOK'  "  ,"BLUE"     ,"Status OK")
-	    _ObrW:AddLegend("AllTrim(ST_REGRA) == 'NOK'  "  ,"GREEN"    ,"Status divergente")
+        _ObrW:AddLegend("AllTrim(ANALISE) <> 'NOK'  "  ,"BLUE"     ,"OK")
+	    _ObrW:AddLegend("AllTrim(ANALISE) == 'NOK'  "  ,"GREEN"    ,"Divergente")
     Endif
  	_oBrW:lHeaderClick := .T.
 
