@@ -332,32 +332,32 @@ If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
         oFWriter:Write( cDetalhes + CRLF )
 
         If RecLock( "ZB1", .T. ) // Logs de NF
-
-            ZB1->ZB1_FILIAL     := FWXFilial("ZB1") //                                                                             | 10 Caracteres
-            ZB1->ZB1_GRPMON     := cCnpjDealer      // cCnpjDealer := aDetalhesLote[n][1][2]     //CNPJ_DEALER (CONCESSIONARIA)    | 14 Caracteres
-            //ZB1->               := cNomeDealer      // cNomeDealer := aDetalhesLote[n][2][2]     //DEALER (NOME CONCESSIONARIA)    | 40 Caracteres
-            ZB1->ZB1_CLIENT     := cCliente         // cCliente                                                                    | 06 Caracteres
-            ZB1->ZB1_LOJA       := cLoja            // cLoja                                                                       | 02 Caracteres
-            ZB1->ZB1_TIPO       := cTpProduto       // cTpProduto  := aDetalhesLote[n][3][2]     //TIPO_PRODUTO                    | 01 Caracteres (verificar como identificar o tipo do produto)
-            ZB1->ZB1_LOTE       := cLote            // cLote                                                                       | 05 Caracteres
-            ZB1->ZB1_DTLOTE     := Date()           // data lote                                                                   | 08 Caracteres
-            ZB1->ZB1_STATUS     := "3"              // Status do envio do lote                                                     | 01 Caracteres
-            ZB1->ZB1_DOC        := cNumNF           // cNumNF      := aDetalhesLote[n][4][2]     //NUM_NF                          | 10 Caracteres
-            ZB1->ZB1_SERIE      := cSerieNF         // cSerieNF    := aDetalhesLote[n][5][2]     //SERIE                           | 03 Caracteres
-            ZB1->ZB1_CHVNFE     := cChaveNF         // cChaveNF    := aDetalhesLote[n][6][2]     //CHAVE_NF                        | 44 Caracteres
-            ZB1->ZB1_EMISSA     := cDtEmissao       // cDtEmissao  := aDetalhesLote[n][7][2]     //DT_EMISSAO_NF                   | 08 Caracteres no formato DDMMAAAA
-            //ZB1->               := cNumInt          // cNumInt     := aDetalhesLote[n][8][2]     //NUM_INTERNO número da NF        | 10 Caracteres
-            //ZB1->               := cTpBem           // cTpBem      := aDetalhesLote[n][9][2]     //TIPO_BEM                        | 01 Caracteres (verificar como identificar o tipo do produto)
-            //ZB1->               := cMarca           // cMarca      := aDetalhesLote[n][10][2]    //MARCA                           | 15 Caracteres
-            //ZB1->               := cModelo          // cModelo     := aDetalhesLote[n][11][2]    //MODELO                          | 60 Caracteres
-            ZB1->ZB1_CHASSI     := cChassi          // cChassi     := aDetalhesLote[n][12][2]    //CHASSI                          | 20 Caracteres
-            //ZB1->               := cPlaca           // cPlaca      := aDetalhesLote[n][13][2]    //PLACA                           | 07 Caracteres (considerando que pode não ter placa)
-            //ZB1->               := cAnoFab          // cAnoFab     := aDetalhesLote[n][14][2]    //ANO_FAB                         | 04 Caracteres
-            //ZB1->               := cAnoMod          // cAnoMod     := aDetalhesLote[n][15][2]    //ANO_MODELO                      | 04 Caracteres
-            //ZB1->               := cVlrUnit         // cVlrUnit    := aDetalhesLote[n][16][2]    //VALOR // valor da NF            | 12 Caracteres
-            //ZB1->               := cNumSeq          // cNumSeq     := aDetalhesLote[n][17][2]    //NUM_SEQUENCIAL                  | 05 Caracteres (Número sequencial de identificação de NF dentro do lote)
-            ZB1->ZB1_MOTIVO     := ""               //                                                                             | 01 Caracteres
-            ZB1->ZB1_ARQUIV     := cArquivo         //                                                                             | 30 Caracteres
+                                                    // ID | CAMPO                           | TAMANHO
+            ZB1->ZB1_FILIAL     := FWXFilial("ZB1") // 01 | Filial                          | 10 Caracteres
+            ZB1->ZB1_CNPJCL     := cCnpjDealer      // 02 | CNPJ_DEALER (CONCESSIONARIA)    | 14 Caracteres
+            ZB1->ZB1_NOMCLI     := cNomeDealer      // 03 | DEALER (NOME CONCESSIONARIA)    | 40 Caracteres
+            ZB1->ZB1_CLIENT     := cCliente         // 04 | cCliente                        | 06 Caracteres
+            ZB1->ZB1_LOJA       := cLoja            // 05 | cLoja                           | 02 Caracteres
+            ZB1->ZB1_TIPO       := cTpProduto       // 06 | TIPO_PRODUTO                    | 01 Caracteres (verificar como identificar o tipo do produto)
+            ZB1->ZB1_LOTE       := cLote            // 07 | cLote                           | 05 Caracteres
+            ZB1->ZB1_DTLOTE     := Date()           // 08 | data lote                       | 08 Caracteres
+            ZB1->ZB1_STATUS     := "3"              // 09 | Status do envio do lote         | 01 Caracteres
+            ZB1->ZB1_DOC        := cNumNF           // 10 | NUM_NF                          | 10 Caracteres
+            ZB1->ZB1_SERIE      := cSerieNF         // 11 | SERIE                           | 03 Caracteres
+            ZB1->ZB1_CHVNFE     := cChaveNF         // 12 | CHAVE_NF                        | 44 Caracteres
+            ZB1->ZB1_EMISSA     := cDtEmissao       // 13 | DT_EMISSAO_NF                   | 08 Caracteres no formato DDMMAAAA
+            ZB1->ZB1_NUMINT     := cNumInt          // 14 | NUM_INTERNO número da NF        | 10 Caracteres
+            ZB1->ZB1_TPBEM      := cTpBem           // 15 | TIPO_BEM                        | 01 Caracteres (verificar como identificar o tipo do produto)
+            ZB1->ZB1_MARCA      := cMarca           // 16 | MARCA                           | 15 Caracteres
+            ZB1->ZB1_MODEL      := cModelo          // 17 | MODELO                          | 60 Caracteres
+            ZB1->ZB1_CHASSI     := cChassi          // 18 | CHASSI                          | 20 Caracteres
+            ZB1->ZB1_PLACA      := cPlaca           // 19 | PLACA                           | 07 Caracteres (considerando que pode não ter placa)
+            ZB1->ZB1_ANOFAB     := cAnoFab          // 20 | ANO_FAB                         | 04 Caracteres
+            ZB1->ZB1_ANOMOD     := cAnoMod          // 21 | ANO_MODELO                      | 04 Caracteres
+            ZB1->ZB1_VALOR      := cVlrUnit         // 22 | VALOR // valor da NF            | 12 Caracteres
+            ZB1->ZB1_NUMSEQ     := cNumSeq          // 23 | NUM_SEQUENCIAL                  | 05 Caracteres (Número sequencial de identificação de NF dentro do lote)
+            ZB1->ZB1_MOTIVO     := ""               // 24 | motivo (Retorno)                | 01 Caracteres
+            ZB1->ZB1_ARQUIV     := cArquivo         // 25 | arquvio                         | 30 Caracteres
 
             ZB1->(MsUnLock())
 
@@ -379,22 +379,24 @@ EndIf
 If lOk // Se OK na geração do arquivo
 
     If RecLock( "ZB2", .T. ) //Logs de integração - ZB2
-
-        ZB2->ZB2_FILIAL := FWXFilial("ZB2")
-        ZB2->ZB2_MONTAD := cCodEmpFP
-        ZB2->ZB2_ARQUIV := cArquivo
-        ZB2->ZB2_LOTE   := cLote
-        ZB2->ZB2_FONTE  := "ZFATF035"
-        ZB2->ZB2_DATA   := Date()
-        ZB2->ZB2_HORA   := Time()
-        ZB2->ZB2_STATUS := "Enviado"
-        ZB2->ZB2_OBS    := "Arquivo enviado para SAFRA"
-        //ZB2->ZB2_TIPO   := cTpRegistro
-        //registrar usuário que realizou o envio do arquivo
-        ZB2->ZB2_USER   := __cUserID 
-        //ZB2->ZB2_DOC    := cNumNF
-        //ZB2->ZB2_SERIE  := cSerie
-        //ZB2->ZB2_CHASSI := cChassi
+                                                        // ID | CAMPO                            | TAMANHO
+        ZB2->ZB2_FILIAL := FWXFilial("ZB2")             // 01 | filial                           | 10 Caracteres
+        ZB2->ZB2_TIPO   := cTpRegistro                  // 02 | TIPO_REGISTRO                    | 01 Caracteres
+        ZB2->ZB2_CNPJFI := cCNPJFIDC                    // 03 | CNPJ_FIDC                        | 14 Caracteres
+        ZB2->ZB2_FIDC   := cNomeFIDC                    // 04 | FIDC                             | 40 Caracteres
+        ZB2->ZB2_CNPJMO := cCNPJMontad                  // 05 | CNPJ_MONTADORA                   | 14 Caracteres
+        ZB2->ZB2_MONTAD := cMontad                      // 06 | MONTADORA                        | 40 Caracteres
+        ZB2->ZB2_MODOPE := cModOper                     // 07 | MOD_OPERACAO considerar como “1” | 01 Caracteres
+        ZB2->ZB2_DATA   := Date()                       // 08 | DATA                             | 08 Caracteres
+        ZB2->ZB2_QTDLT  := cQtdItens                    // 09 | QTD_BENS                         | 05 Caracteres
+        ZB2->ZB2_VLRLT  := cVlrTot                      // 10 | VALOR_TOTAL                      | 12 Caracteres
+        ZB2->ZB2_LOTE   := cLote                        // 11 | NUM_SEQUENCIAL                   | 05 Caracteres
+        ZB2->ZB2_HORA   := Time()                       // 12 | hora                             | 05 Caracteres
+        ZB2->ZB2_STATUS := "Enviado"                    // 13 | status                           | 10 Caracteres
+        ZB2->ZB2_OBS    := "Arquivo enviado para SAFRA" // 14 | Observacao                       | MEMO
+        ZB2->ZB2_USER   := __cUserID                    // 15 | ID usuario                       | 06 Caracteres
+        ZB2->ZB2_ARQUIV := cArquivo                     // 16 | nome do arquivo                  | 30 Caracteres
+        ZB2->ZB2_FONTE  := "ZFATF035"                   // 17 | fonte que gerou o arquivo        | 10 Caracteres
 
         ZB2->(MsUnLock())
 
@@ -403,22 +405,24 @@ If lOk // Se OK na geração do arquivo
 Else // SE TIVER ERRO NA GERACAO DO ARQUIVO
 
     If RecLock( "ZB2", .T. )
-
-        ZB2->ZB2_FILIAL := FWXFilial("ZB2")
-        ZB2->ZB2_MONTAD := cCodEmpFP
-        ZB2->ZB2_ARQUIV := cArquivo
-        ZB2->ZB2_LOTE   := cLote
-        ZB2->ZB2_FONTE  := "ZFATF035"
-        ZB2->ZB2_DATA   := Date()
-        ZB2->ZB2_HORA   := Time()
-        ZB2->ZB2_STATUS := "Erro"
-        ZB2->ZB2_OBS    := "Erro ao criar o arquivo para envio. Verificar o processo."
-        //ZB2->ZB2_TIPO   := cTpRegistro
-        //registrar usuário que realizou o envio do arquivo
-        ZB2->ZB2_USER  := __cUserID 
-        //ZB2->ZB2_DOC    := cNumNF
-        //ZB2->ZB2_SERIE  := cSerie
-        //ZB2->ZB2_CHASSI := cChassi
+                                                        // ID | CAMPO                            | TAMANHO
+        ZB2->ZB2_FILIAL := FWXFilial("ZB2")             // 01 | filial                           | 10 Caracteres
+        ZB2->ZB2_TIPO   := cTpRegistro                  // 02 | TIPO_REGISTRO                    | 01 Caracteres
+        ZB2->ZB2_CNPJFI := cCNPJFIDC                    // 03 | CNPJ_FIDC                        | 14 Caracteres
+        ZB2->ZB2_FIDC   := cNomeFIDC                    // 04 | FIDC                             | 40 Caracteres
+        ZB2->ZB2_CNPJMO := cCNPJMontad                  // 05 | CNPJ_MONTADORA                   | 14 Caracteres
+        ZB2->ZB2_MONTAD := cMontad                      // 06 | MONTADORA                        | 40 Caracteres
+        ZB2->ZB2_MODOPE := cModOper                     // 07 | MOD_OPERACAO considerar como “1” | 01 Caracteres
+        ZB2->ZB2_DATA   := Date()                       // 08 | DATA                             | 08 Caracteres
+        ZB2->ZB2_QTDLT  := cQtdItens                    // 09 | QTD_BENS                         | 05 Caracteres
+        ZB2->ZB2_VLRLT  := cVlrTot                      // 10 | VALOR_TOTAL                      | 12 Caracteres
+        ZB2->ZB2_LOTE   := cLote                        // 11 | NUM_SEQUENCIAL                   | 05 Caracteres
+        ZB2->ZB2_HORA   := Time()                       // 12 | hora                             | 05 Caracteres
+        ZB2->ZB2_STATUS := "Enviado"                    // 13 | status                           | 10 Caracteres
+        ZB2->ZB2_OBS    := "Arquivo enviado para SAFRA" // 14 | Observacao                       | MEMO
+        ZB2->ZB2_USER   := __cUserID                    // 15 | ID usuario                       | 06 Caracteres
+        ZB2->ZB2_ARQUIV := cArquivo                     // 16 | nome do arquivo                  | 30 Caracteres
+        ZB2->ZB2_FONTE  := "ZFATF035"                   // 17 | fonte que gerou o arquivo        | 10 Caracteres
 
         ZB2->(MsUnLock())
 
