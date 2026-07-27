@@ -9,12 +9,15 @@
 	Gap:EIC 108
 */
 User Function ZEICF009()
-	Local aStru    := {}
-     Local cAux     := ""
-	Local cQr      := getNextAlias() 
-	Local cmd      := "" 
-	Local i        := 1
-	Local cErr     := ""	
+	Local aStru        := {}
+     Local cAux        := ""
+	Local cQr          := getNextAlias() 
+	Local cmd          := "" 
+	Local i            := 1
+	Local cErr         := ""
+	Private _aStruLog  := {}
+    Private _aErro     := {}
+    Private _cLog 	   := ""
 
      If Vazio(SF1->F1_HAWB) = .T.
           Return
@@ -30,6 +33,26 @@ User Function ZEICF009()
 	If Alltrim(cAux) <> "000005" // nao é importacao de CBU (veiculos), então não precisa fazer nada 
 		Return
 	EndIf
+
+	AADD(_aStruLog,{"LOG","C",280,0})
+    AADD(_aStruLog,{"COD","C",023,0}) 
+
+    _cArqTRB   := Criatrab(_aStruLog,.T.)
+	_cIndice   := CriaTrab(Nil,.F.)
+    _cChaveInd := "COD"
+
+	If Select("TRB1") > 0
+		dbSelectArea("TRB1")
+		dbCloseArea()
+        TCDelFile(_cArqTRB)
+	EndIf
+
+    dbCreate( _cArqTRB , _aStruLog , "TOPCONN" )
+	dbUseArea( .T., __LocalDriver, _cArqTRB , "TRB1", .F., .F. )
+    dbCreateIndex( _cArqTRB ,_cChaveInd )
+
+    dbSelectArea( "TRB1" )
+	dbSetOrder(1)
 
 	cmd := CRLF + "SELECT SB1.B1_GRTRIB, SB1.B1_LOCPAD, SB1.B1_ORIGEM, SB1.B1_PESO, SB1.B1_POSIPI, SD1.D1_BASEICM, SD1.D1_BASEIPI, "
 	cmd += CRLF + "  SD1.D1_CHASSI, SD1.D1_CLASFIS, SD1.D1_FILIAL, SD1.D1_COD, SD1.D1_ITEM, SD1.D1_FILIAL, SD1.D1_ITEMPC, SD1.D1_LOCAL, "
@@ -67,7 +90,9 @@ User Function ZEICF009()
 	
 	If !Empty(cErr)
 		cErr := "Alguns campos necessários não estão preenchidos, solicite a correção antes de transmitir a nota fiscal." + CRLF + "Doc: " + SF1->F1_SERIE + "/" + SF1->F1_DOC + CRLF + cErr
-		FWAlertError(cErr, "ZEICF009")
+		//FWAlertError(cErr, "ZEICF009")
+		_cLog := "[ZEICF009] - Alguns campos necessários não estão preenchidos, solicite a correção antes de transmitir a nota fiscal! " + CRLF + "Doc: " + SF1->F1_SERIE + "/" + SF1->F1_DOC + CRLF + cErr
+        GERLOG()
 	EndIf
 
 	DbSelectArea("CD9")
@@ -152,3 +177,179 @@ Static Function DeParaComb( cCombVV1 )
 	EndCase 
 
 Return cRetorno
+
+
+/*/{Protheus.doc} ZEICF009
+@param  	 
+@author 	A. Oliveira
+@version  	P12.1.25
+@since  	12/09/2023
+@return  	NIL
+@obs        Grava log das inconsistencias encontradas
+@project
+@history
+/*/
+Static Function GERLOG()
+    dbSelectArea("TRB1")
+    If !dbSeek(_cLog)
+        RecLock("TRB1",.T.)
+        TRB1->COD          := cCod
+        TRB1->LOG          := _cLog
+        TRB1->( msUnlock() )
+    Endif
+
+Return()
+
+
+/*/{Protheus.doc} ZEICF009
+@param  	
+@author 	A. Oliveira
+@version  	P12.1.25
+@since  	12/09/2023
+@return  	NIL
+@obs        Imprime Log das Inconsistencias encontradas
+@project
+@history
+/*/
+Static Function IMPEXC()
+    Local oReport
+    Private _cQuebra := " "
+
+    If TRepInUse()	//verifica se relatorios personalizaveis esta disponivel
+        oReport := ReportDef()
+        oReport:SetTotalInLine(.F.)
+        oReport:PrintDialog()
+    EndIf
+
+Return()
+
+
+/*/{Protheus.doc} ZEICF009
+@param  	
+@author 	A. Oliveira
+@version  	P12.1.25
+@since  	12/09/2023
+@return  	NIL
+@obs        Impressão Log das Inconsistencias encontradas
+@project
+@history
+/*/
+Static Function ReportDef()
+    Local oReport
+    Local oSection1
+
+    oReport := TReport():New("IMPEXC","Log",,{|oReport| PrintReport(oReport)},"Este relatorio irá imprimir Log")
+    oSection1 := TRSection():New(oReport,OemToAnsi("Log"),{"TRB"})
+    TRCell():New(oSection1,"LOG","TRB1","LOG","@!",280)
+     oSection1:Cell("LOG")  :SetHeaderAlign("RIGHT")
+
+Return oReport
+
+
+/*/{Protheus.doc} ZEICF009
+@param  	 
+@author 	A. Oliveira
+@version  	P12.1.25
+@since  	12/09/2023
+@return  	NIL
+@obs        Processo de Impressão Log das Inconsistencias encontradas
+@project
+@history
+/*/
+Static Function PrintReport(oReport)
+
+    Local oSection1 := oReport:Section(1)
+    oSection1:SetTotalInLine(.F.)
+    oSection1:SetTotalText("Total Geral  ")  // Imprime Titulo antes do Totalizador da Seção
+    oReport:OnPageBreak(,.T.)
+
+// Impressao da Primeira secao
+    DbSelectArea("TRB1")
+    DbGoTop()
+
+    oReport:SetMeter(RecCount())
+    oSection1:Init()
+    While  !Eof()
+        If oReport:Cancel()
+            Exit
+        EndIf
+        oSection1:PrintLine()
+
+        DbSelectArea("TRB1")
+        DbSkip()
+        oReport:IncMeter()
+    EndDo
+    oSection1:Finish()
+
+Return
+
+
+/*---------------------------------------------------------------------------------------
+{Protheus.doc} GeraVBS
+Conversao do XLSX para TXT Tab Delimited via VBS na maquina do usuario
+
+@class		Nenhum
+@from 		Nenhum
+@param    	Nenhum
+@attrib    	Nenhum
+@protected  Nenhum
+@author     A. Oliveira
+@version    P.12
+@since      12/09/2023
+@return    	Nenhum
+@sample   	Nenhum
+@obs      	Nenhum
+@project    Nenhum
+@menu    	Nenhum
+@history    Nenhum
+---------------------------------------------------------------------------------------*/
+Static Function GeraVBS(cDiretorio) 
+Local cScript    := ""
+Local cArquivo   := cDiretorio
+Local cDrive     := ""
+Local cNome      := ""
+Local cExtensao  := ""
+
+// Somente prosseguir se o arquivo ainda não estiver no formato TXT Tab Delimited:
+
+SplitPath( cArquivo, @cDrive, @cDiretorio, @cNome, @cExtensao )
+
+cScript += 'if WScript.Arguments.Count < 2 Then'+Chr(13)
+cScript += '    WScript.Echo "Please specify the source and the destination files. Usage: ExcelToCsv <xls/xlsx source file> <csv destination file>"'+Chr(13)
+cScript += '    Wscript.Quit'+Chr(13)
+cScript += 'End If'+Chr(13)
+cScript += ''+Chr(13)
+cScript += 'txt_format = -4158'+Chr(13)
+cScript += ''+Chr(13)
+cScript += 'Set objFSO = CreateObject("Scripting.FileSystemObject")'+Chr(13)
+cScript += ''+Chr(13)
+cScript += 'src_file = objFSO.GetAbsolutePathName(Wscript.Arguments.Item(0))'+Chr(13)
+cScript += 'dest_file = objFSO.GetAbsolutePathName(WScript.Arguments.Item(1))'+Chr(13)
+cScript += ''+Chr(13)
+cScript += 'Dim oExcel'+Chr(13)
+cScript += 'Set oExcel = CreateObject("Excel.Application")'+Chr(13)
+cScript += ''+Chr(13)
+cScript += 'Dim oBook'+Chr(13)
+cScript += 'Set oBook = oExcel.Workbooks.Open(src_file)'+Chr(13)
+cScript += ''+Chr(13)
+cScript += 'oBook.SaveAs dest_file, txt_format'+Chr(13)
+cScript += ''+Chr(13)
+cScript += 'oBook.Close False'+Chr(13)
+cScript += 'oExcel.Quit'+Chr(13)
+
+MemoWrite( cDrive+cDiretorio+"xls2txt.vbs", cScript )
+
+cNome := StrTran(cNome," ","")
+
+__CopyFile( cArquivo, cDrive+cDiretorio+"p_"+cNome+cExtensao )
+
+shellExecute( "Open", cDrive+cDiretorio+"xls2txt.vbs", "p_"+cNome+cExtensao+" t_"+cNome+cExtensao, cDrive+cDiretorio, 1 )
+
+Sleep(4000) // esperar 4 segundos para o excel ser finalizado
+
+__CopyFile( cDrive+cDiretorio+cNome+cExtensao, cArquivo )
+
+Ferase(cDrive+cDiretorio+"p_"+cNome+cExtensao)
+Ferase(cDrive+cDiretorio+"xls2txt.vbs")
+
+Return(cDrive+cDiretorio+"t_"+cNome+cExtensao)
