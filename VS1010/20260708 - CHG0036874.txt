@@ -1,0 +1,4 @@
+update u_cxzluy_pr.VS1010 
+set vs1_xdtepi = '20260707' , vs1_xbo = 'I' , vs1_status = '4'
+where d_e_l_e_t_ = ' '
+and r_e_c_n_o_ = '430712';
