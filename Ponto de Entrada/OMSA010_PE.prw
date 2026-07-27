@@ -134,7 +134,7 @@ Static Function ValidaDuplicidade(oFormGrid, nLinha)
     Local cAliasTmp  := GetNextAlias()
 
     // Valida apenas se o produto foi preenchido na linha
-    If !Empty(cProduto) .And. !Empty(cCodTab)
+    If !Empty(cProduto) .And. !Empty(cCodTab) .And. cCodTab = '007'
         
         // 1. Validação no Banco de Dados (Evita duplicados já gravados anteriormente)
 		cQuery := "	SELECT DA1_CODTAB AS TABELA, DA1_CODPRO AS CODIGO, COUNT(*) AS REGISTROS "

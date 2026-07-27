@@ -17,7 +17,6 @@
 @project
 @history    carrega dados padrões para o acols do PV
 /*/
-
 User Function ZFATF003( _nOpc )
 Local _aArea   := GetArea()                                       As ARRAY
 Local _nLaco   := 0                                               As NUMERIC
@@ -51,22 +50,22 @@ Begin Sequence
          CASE _nLaco = 1
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cTes
-            SX1->(MsUnlock())
+            MsUnlock()
          CASE _nLaco = 2
-            SX1->(DbSeek( _cPerg + '02'))
+            DbSeek( _cPerg + '02')
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cLocal
-            SX1->(MsUnlock())
+            MsUnlock()
          CASE _nLaco = 3
-            SX1->(DbSeek( _cPerg + '03'))
+            DbSeek( _cPerg + '03')
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cOperac 
-            SX1->(MsUnlock())
+            MsUnlock()
          CASE _nLaco = 4
-            SX1->(DbSeek( _cPerg + '04'))
+            DbSeek( _cPerg + '04')
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cCusto 
-            SX1->(MsUnlock())
+            MsUnlock()
          ENDCASE
       Next
    EndIF
@@ -101,7 +100,7 @@ Begin Sequence
    Endif 
 
    //Somente para Anapolis   
-   If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
+   If !( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
       Break 
    Endif 
    //posso sair em algum momento deverá ser validado e preenchido estes campos
@@ -122,7 +121,8 @@ Begin Sequence
    _cMovto := VerMov(_cTes)
    If _cGrupo $ _cVeiculo .And. _cMovto == 'N'
       //Validar se pode executar programa na empresa e se esta liberdo para remessa
-      _lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF003" ,.T., .T.) 
+      //_lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF003" ,.T., .T.) 
+      lRet := .F.
       If !_lRet 
 		   FWAlertWarning("Usuário sem permissão p/ emitir Nota Fiscal de Veiculo sem Movimento Financeiro.!","ZFATF003")
          _lRet := .F.
