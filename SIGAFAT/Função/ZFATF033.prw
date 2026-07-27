@@ -291,9 +291,9 @@ For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBE
 
         // Grava Status da NF
         DbSelectArea("ZB1")
-        ZB1->(DbSetOrder(7)) // ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE
+        ZB1->(DbSetOrder(8)) // ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE+ZB1_CHASSI
 
-        If DbSeek( FWxFilial("ZB1") + cLote + dDtlote + cChaveNF ) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE
+        If DbSeek( FWxFilial("ZB1") + cLote + dDtlote + cChaveNF + cChassi ) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE+ZB1_CHASSI
 
             RecLock( "ZB1" , .F. )
 
@@ -331,18 +331,6 @@ For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBE
 
     Endif
 
-    // Grava Log da integração
-    DbSelectArea("ZB2")
-
-    If lRet
-
-    
-    Else
-        
-
-    
-    Endif
-
 Next n
 
 //Fazer um envio único de email caso haja mais de um erro, para não enviar vários emails para o mesmo arquivo
@@ -363,18 +351,24 @@ If lRet
 
     If RecLock( "ZB2" , .T. )
 
-        ZB2->ZB2_FILIAL := FWxFilial("ZB2")
-        ZB2->ZB2_MONTAD := cCodEmpFP
-        ZB2->ZB2_TIPO   := "2"
-        ZB2->ZB2_ARQUIV := cArq
-        ZB2->ZB2_LOTE   := cLote
-        ZB2->ZB2_FONTE  := "ZFATF033"
-        ZB2->ZB2_DATA   := Date()
-        ZB2->ZB2_HORA   := Time()
-        ZB2->ZB2_STATUS := "Retorno"
-        ZB2->ZB2_OBS    := cMotivo
-        //registrar usuário que realizou o envio do arquivo
-        ZB2->ZB2_USER   := __cUserID 
+        //                                                     ID | CAMPO                            | TAMANHO
+        ZB2->ZB2_FILIAL := FWXFilial("ZB2")                 // 01 | filial                           | 10 Caracteres
+        ZB2->ZB2_TIPO   := cTpRegistro                      // 02 | TIPO_REGISTRO                    | 01 Caracteres
+        ZB2->ZB2_CNPJFI := cCNPJFIDC                        // 03 | CNPJ_FIDC                        | 14 Caracteres
+        ZB2->ZB2_FIDC   := cNomeFIDC                        // 04 | FIDC                             | 40 Caracteres
+        ZB2->ZB2_CNPJMO := cCNPJMontad                      // 05 | CNPJ_MONTADORA                   | 14 Caracteres
+        ZB2->ZB2_MONTAD := cMontad                          // 06 | MONTADORA                        | 40 Caracteres
+        ZB2->ZB2_MODOPE := cModOper                         // 07 | MOD_OPERACAO considerar como “1” | 01 Caracteres
+        ZB2->ZB2_DATA   := Date()                           // 08 | DATA                             | 08 Caracteres
+        ZB2->ZB2_QTDLT  := cQtdItens                        // 09 | QTD_BENS                         | 05 Caracteres
+        ZB2->ZB2_VLRLT  := cVlrTot                          // 10 | VALOR_TOTAL                      | 12 Caracteres
+        ZB2->ZB2_LOTE   := cLote                            // 11 | NUM_SEQUENCIAL                   | 05 Caracteres
+        ZB2->ZB2_HORA   := Time()                           // 12 | hora                             | 05 Caracteres
+        ZB2->ZB2_STATUS := "Retorno"                        // 13 | status                           | 10 Caracteres
+        ZB2->ZB2_OBS    := "Arquivo recebido com sucesso"   // 14 | Observacao                       | MEMO
+        ZB2->ZB2_USER   := __cUserID                        // 15 | ID usuario                       | 06 Caracteres
+        ZB2->ZB2_ARQUIV := cArq                             // 16 | nome do arquivo                  | 30 Caracteres
+        ZB2->ZB2_FONTE  := "ZFATF033"                       // 17 | fonte que gerou o arquivo        | 10 Caracteres
 
         ZB2->(MsUnlock())
 
@@ -399,18 +393,24 @@ Else
 
     If RecLock( "ZB2" , .T. )
 
-        ZB2->ZB2_FILIAL := FWxFilial("ZB2")
-        ZB2->ZB2_MONTAD := cCodEmpFP
-        ZB2->ZB2_TIPO   := "2"
-        ZB2->ZB2_ARQUIV := cArq
-        ZB2->ZB2_LOTE   := cLote
-        ZB2->ZB2_FONTE  := "ZFATF033"
-        ZB2->ZB2_DATA   := Date()
-        ZB2->ZB2_HORA   := Time()
-        ZB2->ZB2_STATUS := "Erro Ret."
-        ZB2->ZB2_OBS    := cErro
-        //registrar usuário que realizou o envio do arquivo
-        ZB2->ZB2_USER   := __cUserID 
+        //                                     ID | CAMPO                            | TAMANHO
+        ZB2->ZB2_FILIAL := FWXFilial("ZB2") // 01 | filial                           | 10 Caracteres
+        ZB2->ZB2_TIPO   := cTpRegistro      // 02 | TIPO_REGISTRO                    | 01 Caracteres
+        ZB2->ZB2_CNPJFI := cCNPJFIDC        // 03 | CNPJ_FIDC                        | 14 Caracteres
+        ZB2->ZB2_FIDC   := cNomeFIDC        // 04 | FIDC                             | 40 Caracteres
+        ZB2->ZB2_CNPJMO := cCNPJMontad      // 05 | CNPJ_MONTADORA                   | 14 Caracteres
+        ZB2->ZB2_MONTAD := cMontad          // 06 | MONTADORA                        | 40 Caracteres
+        ZB2->ZB2_MODOPE := cModOper         // 07 | MOD_OPERACAO considerar como “1” | 01 Caracteres
+        ZB2->ZB2_DATA   := Date()           // 08 | DATA                             | 08 Caracteres
+        ZB2->ZB2_QTDLT  := cQtdItens        // 09 | QTD_BENS                         | 05 Caracteres
+        ZB2->ZB2_VLRLT  := cVlrTot          // 10 | VALOR_TOTAL                      | 12 Caracteres
+        ZB2->ZB2_LOTE   := cLote            // 11 | NUM_SEQUENCIAL                   | 05 Caracteres
+        ZB2->ZB2_HORA   := Time()           // 12 | hora                             | 05 Caracteres
+        ZB2->ZB2_STATUS := "Erro Ret."      // 13 | status                           | 10 Caracteres
+        ZB2->ZB2_OBS    := cErro            // 14 | Observacao                       | MEMO
+        ZB2->ZB2_USER   := __cUserID        // 15 | ID usuario                       | 06 Caracteres
+        ZB2->ZB2_ARQUIV := cArq             // 16 | nome do arquivo                  | 30 Caracteres
+        ZB2->ZB2_FONTE  := "ZFATF033"       // 17 | fonte que gerou o arquivo        | 10 Caracteres
 
         ZB2->(MsUnlock())
 

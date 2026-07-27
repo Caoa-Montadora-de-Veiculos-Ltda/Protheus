@@ -110,12 +110,12 @@ Begin Sequence
             cHeader := DecodeUTF8(oFile:GetLine()) //Lendo o cabeçalho do arquivo
             aLinha  := {}
 
-            aAdd( aLinha , { "TIPO_REGISTRO"    , Val(SubStr(cHeader,1,1))                                                      } ) // [n][1][1]
+            aAdd( aLinha , { "TIPO_REGISTRO"    , SubStr(cHeader,1,1)                                                           } ) // [n][1][1]
             aAdd( aLinha , { "CNPJ_FIDC"        , SubStr(cHeader,2,14)                                                          } ) // [n][1][2]
             aAdd( aLinha , { "FIDC"             , FWNoAccent(SubStr(cHeader,16,40))                                             } ) // [n][1][3] Fazer tratamento para retirar acentos caso necessário
             aAdd( aLinha , { "CNPJ_MONTADORA"   , SubStr(cHeader,56,14)                                                         } ) // [n][1][4]
             aAdd( aLinha , { "MONTADORA"        , FWNoAccent(SubStr(cHeader,70,40))                                             } ) // [n][1][5] Fazer tratamento para retirar acentos caso necessário
-            aAdd( aLinha , { "MOD_OPERACAO"     , Val(SubStr(cHeader,110,1))                                                    } ) // [n][1][6]
+            aAdd( aLinha , { "MOD_OPERACAO"     , SubStr(cHeader,110,1)                                                         } ) // [n][1][6]
             aAdd( aLinha , { "DATA_ARQUIVO"     , STOD(SubStr(cHeader,115,4) + SubStr(cHeader,113,2) + SubStr(cHeader,111,2))   } ) // [n][1][7]
 
             AAdd(aHeader, aLinha)
@@ -213,11 +213,21 @@ Return
 /*/
 Static Function AtuPosLim(aHeader, aDetalhes)
 
-Local lRet          := .T.  As Logical
-Local n             := 1    As Numeric
-Local cCgcDealer    := ""   As Character
-Local cTpProduto    := ""   As Character
-Local cTpLimite     := ""   As Character
+Local lRet          := .T.
+Local n             := 1  
+Local cCgcDealer    := "" 
+Local cTpProduto    := "" 
+Local cTpLimite     := "" 
+Local cTpRegistro   := ""
+Local cCNPJFIDC     := ""
+Local cNomeFIDC     := ""
+Local cModOper      := ""
+
+// campos do Header
+cTpRegistro := aHeader[1][1][2] // TIPO_REGISTRO
+cCNPJFIDC   := aHeader[1][2][2] // CNPJ_FIDC
+cNomeFIDC   := aHeader[1][3][2] // FIDC
+cModOper    := aHeader[1][6][2] // MOD_OPERACAO
 
 //Faz validação dos CNPJ recebidos no arquivo
 For n := 1 To Len(aDetalhes)
@@ -325,16 +335,24 @@ DbSelectArea("ZB2")
 
 If RecLock( "ZB2" , .T. )
 
-    ZB2->ZB2_FILIAL := FWxFilial("ZB2")
-    ZB2->ZB2_MONTAD := cCodEmpFP
-    ZB2->ZB2_TIPO   := "3"
-    ZB2->ZB2_ARQUIV := cArq
-    ZB2->ZB2_LOTE   := ""
-    ZB2->ZB2_FONTE  := "ZFATF032"
-    ZB2->ZB2_DATA   := Date()
-    ZB2->ZB2_HORA   := Time()
-    ZB2->ZB2_STATUS := "Recebido"
-    ZB2->ZB2_OBS    := "Arquivo processado com sucesso"
+    //                                                     ID | CAMPO                            | TAMANHO
+    ZB2->ZB2_FILIAL := FWXFilial("ZB2")                 // 01 | filial                           | 10 Caracteres
+    ZB2->ZB2_TIPO   := cTpRegistro                      // 02 | TIPO_REGISTRO                    | 01 Caracteres
+    ZB2->ZB2_CNPJFI := cCNPJFIDC                        // 03 | CNPJ_FIDC                        | 14 Caracteres
+    ZB2->ZB2_FIDC   := cNomeFIDC                        // 04 | FIDC                             | 40 Caracteres
+    //ZB2->ZB2_CNPJMO := cCNPJMontad                  // 05 | CNPJ_MONTADORA                   | 14 Caracteres
+    //ZB2->ZB2_MONTAD := cMontad                      // 06 | MONTADORA                        | 40 Caracteres
+    ZB2->ZB2_MODOPE := cModOper                         // 07 | MOD_OPERACAO considerar como “1” | 01 Caracteres
+    ZB2->ZB2_DATA   := Date()                           // 08 | DATA                             | 08 Caracteres
+    //ZB2->ZB2_QTDLT  := cQtdItens                    // 09 | QTD_BENS                         | 05 Caracteres
+    //ZB2->ZB2_VLRLT  := cVlrTot                      // 10 | VALOR_TOTAL                      | 12 Caracteres
+    //ZB2->ZB2_LOTE   := cLote                        // 11 | NUM_SEQUENCIAL                   | 05 Caracteres
+    ZB2->ZB2_HORA   := Time()                           // 12 | hora                             | 05 Caracteres
+    ZB2->ZB2_STATUS := "Retorno"                        // 13 | status                           | 10 Caracteres
+    ZB2->ZB2_OBS    := "Arquivo recebido com sucesso"   // 14 | Observacao                       | MEMO
+    ZB2->ZB2_USER   := __cUserID                        // 15 | ID usuario                       | 06 Caracteres
+    ZB2->ZB2_ARQUIV := cArq                             // 16 | nome do arquivo                  | 30 Caracteres
+    ZB2->ZB2_FONTE  := "ZFATF032"                       // 17 | fonte que gerou o arquivo        | 10 Caracteres
 
     ZB2->(MsUnlock())
 
