@@ -235,9 +235,9 @@ For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBE
 
         // Grava Status da NF
         DbSelectArea("ZB1")
-        ZB1->(DbSetOrder(7)) // ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE
+        ZB1->(DbSetOrder(8)) // ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE+ZB1_CHASSI
 
-        If DbSeek( FWxFilial("ZB1") + cLote + dDtlote + cChaveNF ) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE
+        If DbSeek( FWxFilial("ZB1") + cLote + dDtlote + cChaveNF + cChassi ) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE+ZB1_CHASSI
 
             RecLock( "ZB1" , .F. )
 
