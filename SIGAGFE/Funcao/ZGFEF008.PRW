@@ -7,7 +7,8 @@
 Static cTitulo      := "Ajuste de Peso - Notas Fiscas"
 Static cTabPai      := "SF2" //Cabeçalho de NF.
 Static cTabFilho    := "GW8" //Itens do documento de carga.
-
+Static cTabNeto     := "GW1" //Tipo Frete
+//Static cTabBis      := "GWU" //Modal
 /*
 =====================================================================================
 Programa.:              ZGFEF008.PRW
@@ -91,6 +92,8 @@ Static Function ModelDef()
 	Local oModel
 	Local oStruPai 	 := FWFormStruct(1, cTabPai)
 	Local oStruFilho := FWFormStruct(1, cTabFilho)
+	Local oStruNeto  := FWFormStruct(1, "GW1", {|cCampo| AllTrim(cCampo) $ "GW1_TPFRET"})
+	//Local oStruct3   := FWFormStruct(1, "GW1", {|cCampo| AllTrim(cCampo) $ "GW1_TPFRET"})
 
 	Local aRelation  := {}
 	Local bPre       := Nil //Antes de abrir o formulário.
@@ -115,20 +118,27 @@ Static Function ModelDef()
 	oStruFilho:SetProperty('GW8_PESOR' 	, MODEL_FIELD_WHEN,{|| .F. })
 	oStruFilho:SetProperty('GW8_PESOC'  , MODEL_FIELD_WHEN,{|| .F. })
 	oStruFilho:SetProperty('GW8_VALOR' 	, MODEL_FIELD_WHEN,{|| .F. })
-	oStruFilho:SetProperty('GW1_TPFRET' , MODEL_FIELD_WHEN,{|| .F. })
-	oStruFilho:SetProperty('GWU_CDCLFR' , MODEL_FIELD_WHEN,{|| .F. })
+	oStruNeto:SetProperty('GW1_TPFRET'  , MODEL_FIELD_WHEN,{|| .T. })
+	//oStruBis:SetProperty('GWU_CDCLFR'   , MODEL_FIELD_WHEN,{|| .F. })
 
 	//Cria o modelo de dados para cadastro
 	oModel := MPFormModel():New('ZGFEF08M', bPre, bPos, bCommit, bCancel)
 	oModel:AddFields("SF2MASTER", /*cOwner*/, oStruPai)
+	// 3. Terceira Tabela (GW1 - Frete)
+    oModel:AddFields("GW1DETAIL", "SF2MASTER", oStruNeto)
+    //oModel:SetRelation("GW1DETAIL", {{"GW1_FILIAL", "xFilial('GW1')"}, {"GW1_TPFRET", "GW1_TPFRET"}}, GW1->(IndexKey(1)))
+    //oModel:GetModel("GW1DETAIL"):SetDescription("Tipo do Frete")
 	oModel:AddGrid("GW8GRID","SF2MASTER", oStruFilho)
+	//oModel:AddGrid("GW1GRID","SF2MASTER", oStruNeto)	
 	oModel:SetDescription(" " + cTitulo)
 	oModel:GetModel("SF2MASTER"):SetDescription("Dados de - " + cTitulo)
 	oModel:GetModel("GW8GRID"  ):SetDescription("Grid de - "  + cTitulo)
 
 	//Fazendo o relacionamento (similar ao left join do sql)
 	aAdd(aRelation, {"GW8_FILIAL", "FWxFilial('GW8')"}) //Na esquerda é o filho e na direitra é o Pai.
-	aAdd(aRelation, {"GW8_NRDC", "F2_DOC"}) //Na esquerda é o filho e na direitra é o Pai.
+	aAdd(aRelation, {"GW8_NRDC"  , "F2_DOC"}) //Na esquerda é o filho e na direitra é o Pai.
+    oModel:SetRelation("SF2MASTER",{{"GW1_FILIAL","xFilial('GW1')"},{"GW1_CDTPDC","GW8_CDTPDC"},{"GW1_EMISDC","GW8_EMISDC"},{"GW1_SERDC","GW8_SERDC"},{"GW1_NRDC","GW8_NRDC"}},"GW1_FILIAL+GW1_CDTPDC+GW1_EMISDC+GW1_SERDC+GW1_NRDC")
+
 	oModel:SetRelation("GW8GRID", aRelation, GW8->(IndexKey(1)))
 	oModel:SetPrimaryKey({})
 
@@ -139,6 +149,7 @@ Static Function ViewDef()
 	Local oModel     := FWLoadModel("ZGFEF008")
 	Local oStruPai   := FWFormStruct(2, cTabPai  , { |x| Alltrim(x) $ 'F2_DOC, F2_SERIE, F2_CLIENTE, F2_LOJA, F2_EMISSAO, F2_CHVNFE, F2_VALBRUT, F2_PBRUTO, F2_XPESOC '})
 	Local oStruFilho := FWFormStruct(2, cTabFilho, { |x| Alltrim(x) $ 'GW8_SEQ, GW8_ITEM, GW8_DSITEM, GW8_PESOR, GW8_PESOC, GW8_VALOR, GW1_TPFRET, GWU_CDCLFR'})
+	Local oStruNeto  := FWFormStruct(2, cTabNeto , { |x| Alltrim(x) $ 'GW1_TPFRET'})
 	Local oView 	 := Nil
 
 	//Cria a visualizacao de cadastro
@@ -146,6 +157,7 @@ Static Function ViewDef()
 	oView:SetModel(oModel)
 	oView:AddField("VIEW_CAB",oStruPai    ,"SF2MASTER") 
 	oView:AddGrid("VIEW_GRID",oStruFilho  ,"GW8GRID")
+	oView:AddGrid("VIEW_GRID",oStruNeto   ,"GW1GRID")
 
 	//Distribuição da tela
 	oView:CreateHorizontalBox("CABEC", 60)
@@ -170,7 +182,7 @@ Static Function ViewDef()
 	oStruPai:SetProperty('F2_PBRUTO' 	, MVC_VIEW_ORDEM , '08')
 	oStruPai:SetProperty('F2_XPESOC' 	, MVC_VIEW_ORDEM , '09')
 	
-	
+
 	//Definindo que não irá usar o botão "Salvar e Criar Novo"
     oView:SetCloseOnOk({|| .T.})	
 
@@ -192,8 +204,8 @@ User Function fCommit()
 	Local cTMOrig 	 := GWU->GWU_CDCLFR //Tipo Frete Original
 	Local nPBNovo 	 := oModelCad:GetValue('F2_PBRUTO')  //Peso Bruto Novo
 	Local nPCNovo 	 := oModelCad:GetValue('F2_XPESOC')  //Peso Cubado Novo
-	Local nTFNovo 	 := oModelCad:GetValue('GW1_TPFRET') //Tipo Frete Novo
-	Local nTMNovo 	 := oModelCad:GetValue('GWU_CDCLFR') //Tipo Modal Novo	
+	//Local nTFNovo 	 := oModelCad:GetValue('GW1_TPFRET') //Tipo Frete Novo
+	//Local nTMNovo 	 := oModelCad:GetValue('GWU_CDCLFR') //Tipo Modal Novo	
 	Local lRet 	  	 := .F.
 	Local cMsg    	 := " "
 	Local nLin  	 := 0
