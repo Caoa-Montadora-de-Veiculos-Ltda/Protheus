@@ -216,11 +216,20 @@ Local aErro         := {}
 Local nQtdSucesso   := 0
 Local nQtdErro      := 0
 
+// HEADER
+dDtlote     := DtoS(aHeader[1][7][2])
+cLote       := aHeader[1][10][2]
+cTpRegistro :=
+cCNPJFIDC   :=
+cNomeFIDC   :=
+cCNPJMontad :=
+cMontad     :=
+cModOper    :=  
+cQtdItens   :=
+cVlrTot     :=
+
 For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBEREMOS 1 NF POR ARQUIVO DE RETORNO
 
-    // HEADER
-    dDtlote     := DtoS(aHeader[1][7][2])
-    cLote       := aHeader[1][10][2]
     // DETAHES
     cCgcDealer  := aDetalhes[n][1][2]
     cStatus     := aDetalhes[n][17][2]
