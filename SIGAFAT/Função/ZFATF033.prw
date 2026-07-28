@@ -216,17 +216,26 @@ Local aErro         := {}
 Local nQtdSucesso   := 0
 Local nQtdErro      := 0
 
+Local cTpRegistro   := ""
+Local cCNPJFIDC     := ""
+Local cNomeFIDC     := ""
+Local cCNPJMontad   := ""
+Local cMontad       := ""
+Local cModOper      := ""
+Local cQtdItens     := ""
+Local cVlrTot       := ""
+
 // HEADER
+cTpRegistro := aHeader[1][1][2]
+cCNPJFIDC   := aHeader[1][2][2]
+cNomeFIDC   := aHeader[1][3][2]
+cCNPJMontad := aHeader[1][4][2]
+cMontad     := aHeader[1][5][2]
+cModOper    := aHeader[1][6][2]
 dDtlote     := DtoS(aHeader[1][7][2])
+cQtdItens   := aHeader[1][8][2]
+cVlrTot     := aHeader[1][9][2]
 cLote       := aHeader[1][10][2]
-cTpRegistro :=
-cCNPJFIDC   :=
-cNomeFIDC   :=
-cCNPJMontad :=
-cMontad     :=
-cModOper    :=  
-cQtdItens   :=
-cVlrTot     :=
 
 For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBEREMOS 1 NF POR ARQUIVO DE RETORNO
 
@@ -360,7 +369,7 @@ If lRet
 
     If RecLock( "ZB2" , .T. )
 
-        //                                                     ID | CAMPO                            | TAMANHO
+        //                                                     ID | CAMPO ARQUIVO                    | TAMANHO       | CAMPO TABELA | TIPO | TAMANHO
         ZB2->ZB2_FILIAL := FWXFilial("ZB2")                 // 01 | filial                           | 10 Caracteres
         ZB2->ZB2_TIPO   := cTpRegistro                      // 02 | TIPO_REGISTRO                    | 01 Caracteres
         ZB2->ZB2_CNPJFI := cCNPJFIDC                        // 03 | CNPJ_FIDC                        | 14 Caracteres
