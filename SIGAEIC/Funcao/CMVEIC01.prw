@@ -392,6 +392,11 @@ Static Function ValidTela() //Validação de todas as informaÃ§Ãµes do CSV
 					cAno	    := AllTrim(Subs(cLinhaIT,210,004)) // 210 a 213 - ano fabricacao
 					aEspaco	    := AllTrim(Subs(cLinhaIT,214,046)) // 214 a 260 - Espaco
 
+					If aScan(aLinha, {|x| x[1] == cChassi}) > 0
+						MsgStop("A Planilha " + cINTCSV + ": Chassi '" + cChassi + "' já existe em outra linha da planilha.")
+						lRet := .F.
+					EndIf
+
 					if empty(cProforma)
 						MsgStop("A Planilha " + cINTCSV + " contem campos dos Numero das Proformas, que estao em branco!")
 						lRet := .F.
@@ -528,6 +533,11 @@ Static Function ValidTela() //Validação de todas as informaÃ§Ãµes do CSV
 						cInvoice  := IF (!EMPTY(aLinha[10]),aLinha[10]," ")
 						cAnof     := IF (!EMPTY(aLinha[11]),aLinha[11]," ")
 						cAnoM     := IF (!EMPTY(aLinha[12]),aLinha[12]," ")
+
+						If aScan(aLinha, {|x| x[1] == cChassi}) > 0
+							MsgStop("A Planilha " + cINTCSV + ": Chassi '" + cChassi + "' já existe em outra linha da planilha.")
+							lRet := .F.
+						EndIf
 					
 						if empty(cModel)
 							MsgStop("A Planilha " + cINTCSV + " contem campos dos Modelos, que estao em branco!")
@@ -3623,4 +3633,5 @@ Static Function ProcessaLock() //Verificar se o a chave esta lockada e libera no
 	EndDo
 Return
 //Fim dos ajustes Referente ao GAP081 ----------------------------------------------------
+
 
