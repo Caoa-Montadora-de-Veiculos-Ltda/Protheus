@@ -99,7 +99,7 @@ Begin Sequence
 
     If !_lJob
 
-		FWMsgRun(,{|| U_ZFATF033(_lJob) },,"Buscando arquivo de Retorno do Faturamento para leitura, aguarde...")
+		FWMsgRun(,{| _oSay | U_ZFATF033(_lJob) },,"Buscando arquivo de Retorno do Faturamento para leitura, aguarde...")
 
 	Else
 

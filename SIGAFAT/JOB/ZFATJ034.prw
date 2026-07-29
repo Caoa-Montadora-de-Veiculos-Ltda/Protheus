@@ -99,7 +99,7 @@ Begin Sequence
 
     If !_lJob
 
-		FWMsgRun(,{|| U_ZFATF034(_lJob) },,"Buscando arquivo de Liquidações Diárias para leitura, aguarde...")
+		FWMsgRun(,{| _oSay | U_ZFATF034(_lJob) },,"Buscando arquivo de Liquidações Diárias para leitura, aguarde...")
 
 	Else
 

@@ -396,7 +396,7 @@ Begin Sequence
 		cFiltro += " AND F2_CLIENTE IN (" + cCodCli + ") " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
 	EndIf
 	If !Empty(cCondPgto)
-		cFiltro += " AND F2_COND = '" + cCondPgto + "' " // FILTRO POR CONDIÇÃO DE PAGAMENTO
+		cFiltro += " AND F2_COND IN (" + cCondPgto + ") " // FILTRO POR CONDIÇÃO DE PAGAMENTO
 	EndIf
 	_oMark:SetFilterDefault("@"+cFiltro)
 
@@ -700,7 +700,7 @@ Local cAliasAtu	:= GetNextAlias()
 Local cWhere	:= ""
 
 cWhere += "AND SF2.F2_CLIENTE IN ( " + cCodCli + " ) "
-cWhere += "AND SF2.F2_COND = '" + cCondPgto + "' "
+cWhere += "AND SF2.F2_COND IN ( " + cCondPgto + " ) "
 cWhere := "%"+cWhere+"%"
 
 Begin Sequence

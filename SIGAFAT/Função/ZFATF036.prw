@@ -110,6 +110,6 @@ If ZB0->ZB0_BLOQUE == '1'
     
 EndIf
 
-FwMsgRun(, { || U_SelNotas(cGrpMon) }, "Localizando Notas Fiscais do Grupo Econômico", "Aguarde..." )
+FwMsgRun(, { | _oSay | U_SelNotas(cGrpMon) }, "Localizando Notas Fiscais do Grupo Econômico", "Aguarde..." )
 
 Return

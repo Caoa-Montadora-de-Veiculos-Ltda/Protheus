@@ -99,7 +99,7 @@ Begin Sequence
 
     If !_lJob
 
-		FWMsgRun(,{|| U_ZFATF035(_lJob) },,"Gerando arquivo de Faturamento para o envio, aguarde...")
+		FWMsgRun(,{| _oSay | U_ZFATF035(_lJob) },,"Gerando arquivo de Faturamento para o envio, aguarde...")
 
 	Else
 

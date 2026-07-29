@@ -99,7 +99,7 @@ Begin Sequence
 
     If !_lJob
 
-		FWMsgRun(,{|| U_ZFATF032(_lJob) },,"Buscando arquivo de Posicao de Limites para leitura, aguarde...")
+		FWMsgRun(,{| _oSay | U_ZFATF032(_lJob) },,"Buscando arquivo de Posicao de Limites para leitura, aguarde...")
 
 	Else
 
