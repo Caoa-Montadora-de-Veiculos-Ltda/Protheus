@@ -31,17 +31,19 @@ Data.....:              16/11/2022
 Descricao / Objetivo:   Função usada na Montadora
 ===================================================================================== */
 Static Function zMontadora()
-    Local cTpImp     := ""
-    Local aPergs     := {}
-    Local aRetP      := {}
-    Private bHawb    := {|| Iif(Vazio(GetAdvFVal("SW6", "W6_HAWB", FwXFilial("SF1") + MV_PAR01, 1, " ")) , ( FWAlertError(Alltrim(MV_PAR01) + " Embarque não existe.", ""), .F.), .T.) }
-    Private cTpQuebra:= 0
+    Local cTpImp       := ""
+    Local cTesxImp     := ""
+    Local aPergs       := {}
+    Local aRetP        := {}
+    Private aListaTES  := {}
+    Private bHawb      := {|| Iif(Vazio(GetAdvFVal("SW6", "W6_HAWB", FwXFilial("SF1") + MV_PAR01, 1, " ")) , ( FWAlertError(Alltrim(MV_PAR01) + " Embarque não existe.", ""), .F.), .T.) }
+    Private cTpQuebra  := 0
     Private aOpcQuebra := {"1-Quebra por item (99 itens)", "2-Quebra por container (Mães)", "3-Quebra por chassi (CBU)", "4-Quebra por container (Filhas)"}
-    Private cTes     := Space(TamSx3("F4_CODIGO")[1])
-    Private cHawb    := Space(TamSx3("W6_HAWB")[1])
-    Private nBloqMov := ""
-    Private cErr     := ""
-    Private nErros   := 0
+    Private cTes       := Space(TamSx3("F4_CODIGO")[1])
+    Private cHawb      := Space(TamSx3("W6_HAWB")[1])
+    Private nBloqMov   := ""
+    Private cErr       := ""
+    Private nErros     := 0
 
     Aadd(aPergs, {1, "No Embarque:" , Space(TamSX3("W7_HAWB")[1]) , "", 'Eval(bHawb)', "SW6", "", 100, .F.})
     Aadd(aPergs, {2, "Tipo de quebra: ", 1, aOpcQuebra, 120, ".T.", .T.})
@@ -83,9 +85,17 @@ Static Function zMontadora()
 
     If cTpQuebra <> "4"
 
-		cTpImp := GetAdvFVal("SW6", "W6_XTIPIMP", FwXFilial("SW6") + aRetP[1] , 1, " ")
-        cTpImp := GetAdvFVal("ZZ8", "ZZ8_TIPO", FwxFilial("ZZ8") + cTpImp, 1, " ")
+		cTpImp    := GetAdvFVal("SW6", "W6_XTIPIMP", FwXFilial("SW6") + aRetP[1] , 1, " ")
+        cTpImp    := GetAdvFVal("ZZ8", "ZZ8_TIPO", FwxFilial("ZZ8") + cTpImp, 1, " ")
         
+        IF SF1->F1_HAWB = SW6->W6_HAWB .AND. SW6->W6_XTIPIMP = ZZ8->ZZ8_CODIGO .AND. SW6->W6_XCLAIMP = ZZ8->ZZ8_TIPO 
+            cTesxImp  := GetAdvFVal("ZZ8", " ZZ8_TES", FwxFilial("ZZ8") + cTpImp, 1, " ")
+            aListaTES := StrTokArr2(cTipimp, ",")
+        Else
+            MSGINFO( "TES não corresponde ao Tipo de Importação corrente.", "Atenção" )
+			Break
+        EndIF
+
         zCmvFun01()
 
     Else 
@@ -303,19 +313,19 @@ Data.....:              16/11/2022
 Descricao / Objetivo:   Função usada na Montadora
 ===================================================================================== */
 Static Function zCmvFun05(aDocPend)
-    Local cDoc      := aDocPend[1]  
-    Local cSerie    := aDocPend[2]  
-    Local cForn     := aDocPend[4]  
-    Local cLoja     := aDocPend[5] 
-    Local cmd   := ""
-    Local lRes  := .T.
-    Local cQr   := GetNextAlias()
-    Local aCab  := {}
-    Local aLn   := {}
-    Local aItens:= {}
-    Local aSF1  := SF1->(GetArea())
-    Local aRecSB2 := {}
-    Local nCount := 0 
+    Local cDoc          := aDocPend[1]  
+    Local cSerie        := aDocPend[2]  
+    Local cForn         := aDocPend[4]  
+    Local cLoja         := aDocPend[5] 
+    Local cmd           := ""
+    Local lRes          := .T.
+    Local cQr           := GetNextAlias()
+    Local aCab          := {}
+    Local aLn           := {}
+    Local aItens        := {}
+    Local aSF1          := SF1->(GetArea())
+    Local aRecSB2       := {}
+    Local nCount        := 0 
     Private lMsErroAuto := .F.
 
     DbSelectArea("SF1")
@@ -328,15 +338,15 @@ Static Function zCmvFun05(aDocPend)
     cmd := " SELECT SD1.*, SB2.R_E_C_N_O_ AS RECSB2 " 
     cmd += " FROM " + RetSqlName("SD1") + " SD1"
     cmd += " LEFT JOIN " + RetSqlName("SB2") + " SB2 "
-    cmd += "    ON B2_FILIAL = '" + FWxFilial("SB2") + "' "
-    cmd += "    AND B2_COD = D1_COD "
-    cmd += "    AND B2_LOCAL = D1_LOCAL "
-    cmd += "    AND SB2.D_E_L_E_T_ = ' ' "
-    cmd += " WHERE D1_FILIAL = '" + FWxFilial("SD1") + "' "
-    cmd += "      AND D1_DOC = '" + SF1->F1_DOC     + "' "
-    cmd += "      AND D1_SERIE = '" + SF1->F1_SERIE   + "' " 
-    cmd += "      AND D1_FORNECE = '" + SF1->F1_FORNECE + "' "
-    cmd += "      AND D1_LOJA = '" + SF1->F1_LOJA    + "' " 
+    cmd += "    ON B2_FILIAL         = '" + FWxFilial("SB2") + "' "
+    cmd += "    AND B2_COD           = D1_COD "
+    cmd += "    AND B2_LOCAL         = D1_LOCAL "
+    cmd += "    AND SB2.D_E_L_E_T_   = ' ' "
+    cmd += " WHERE D1_FILIAL         = '" + FWxFilial("SD1") + "' "
+    cmd += "      AND D1_DOC         = '" + SF1->F1_DOC     + "' "
+    cmd += "      AND D1_SERIE       = '" + SF1->F1_SERIE   + "' " 
+    cmd += "      AND D1_FORNECE     = '" + SF1->F1_FORNECE + "' "
+    cmd += "      AND D1_LOJA        = '" + SF1->F1_LOJA    + "' " 
     cmd += "      AND SD1.D_E_L_E_T_ = ' ' " 
     cmd += " ORDER BY D1_ITEM " 
     
@@ -377,10 +387,15 @@ Static Function zCmvFun05(aDocPend)
         
         If (nBloqMov = 1 .AND. cTpQuebra $ "1|3|4") .OR. (nBloqMov = 2 .AND. cTpQuebra $ "2|3" )
             if Empty(cTes) 
-                cTes := (cQr)->D1_TESACLA
+                lExist := (aScan(aListaTES, {|x| AllTrim(x) == (cQr)->D1_TESACLA}) > 0)
+                iF lExist
+                   cTes := (cQr)->D1_TESACLA
+                endIF         
             endif
-            Aadd(aLn,{"D1_TES" , cTes           , NIL })
-
+            lExist := (aScan(aListaTES, {|x| AllTrim(x) == (cQr)->D1_TES}) > 0)
+            iF lExist
+                Aadd(aLn,{"D1_TES", cTes , NIL })
+            endIF
         EndIf    
 
         If nBloqMov = 2
