@@ -24,7 +24,7 @@ Local cLote	   		:= ""
 
 Static aBrow     	:= {}
 Static cAliasTmp 	:= ""
-Static oBrowse   	:= FWMBrowse():New()
+Static oBrwZFATF039   	:= FWMBrowse():New()
 Static nTotalLote	:= 0
 Static cTitulo 		:= "Montar Lote: "
 
@@ -78,10 +78,10 @@ Begin Sequence
 		cCabecalho := "Total Lote: R$ "   + Transform(nTotalLote, "@E 999,999,999.99") + " 
 
 		// Configuracoes do browse principal
-		oBrowse:SetAlias(cAliasTmp)
-		//oBrowse:SetDescription(cTitulo)
+		//oBrwZFATF039:SetAlias(cAliasTmp)
+		//oBrwZFATF039:SetDescription(cTitulo)
 		cLote := BuscaLote()
-		oBrowse:SetDescription(cTitulo + cLote + "  |  " + cCabecalho)
+		oBrwZFATF039:SetDescription(cTitulo + cLote + "  |  " + cCabecalho)
 
 		// Cria as colunas do browse conforme estrutura definida em aBrow
 		For nPos := 1 To Len(aBrow)
@@ -95,23 +95,23 @@ Begin Sequence
 			oColumn:SetPicture(aBrow[nPos,6])			// Mascara
 			oColumn:SetEdit(.F.)						// Permite edicao (se Necessario)
 			oColumn:nAlign := 0                         // Alinhamento (0 = Esquerda, 1 = Centro, 2 = Direita)
-			oBrowse:SetColumns({oColumn})
+			oBrwZFATF039:SetColumns({oColumn})
 
 		Next
 
 		// Configuracoes adicionais do browse
-		oBrowse:DisableDetails()
-		oBrowse:SetAmbiente(.F.)
-		oBrowse:SetWalkThru(.F.)
-		oBrowse:ForceQuitButton()    
+		oBrwZFATF039:DisableDetails()
+		oBrwZFATF039:SetAmbiente(.F.)
+		oBrwZFATF039:SetWalkThru(.F.)
+		oBrwZFATF039:ForceQuitButton()    
 
 		// Botao para processar
-		oBrowse:AddButton( "Selecionar Notas Fiscais" , { || FwMsgRun( , { || U_SelNotas()    } , "Localizando Notas Fiscais"  , "Aguarde..." ) } , , , , .F. , 2 )
-		oBrowse:AddButton( "Enviar Lote Banco" 		  , { || FwMsgRun( , { || EnviaArquivos() } , "Transmitindo Notas Fiscais" , "Aguarde..." ) } , , , , .F. , 2 )
-		oBrowse:AddButton( "Fechar"                   , { || MsAguarde( { || CloseBrowse() } , 'Encerrando...' ) } , , 2 , , .F. )
+		oBrwZFATF039:AddButton( "Selecionar Notas Fiscais" , { || FwMsgRun( , { || U_SelNotas()    } , "Localizando Notas Fiscais"  , "Aguarde..." ) } , , , , .F. , 2 )
+		oBrwZFATF039:AddButton( "Enviar Lote Banco" 		  , { || FwMsgRun( , { || EnviaArquivos() } , "Transmitindo Notas Fiscais" , "Aguarde..." ) } , , , , .F. , 2 )
+		oBrwZFATF039:AddButton( "Fechar"                   , { || MsAguarde( { || CloseBrowse() } , 'Encerrando...' ) } , , 2 , , .F. )
 
-		oBrowse:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
-		oBrowse:Activate() 		// Exibe o browse
+		oBrwZFATF039:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
+		oBrwZFATF039:Activate() 		// Exibe o browse
 		
 	EndIf
 
@@ -152,6 +152,8 @@ Begin Sequence
 		Ferase(cAliasTmp+GetDBExtension())
 
 	Endif
+
+	cAliasTmp := ""
 
     aCampos := {}
 
@@ -194,7 +196,7 @@ Begin Sequence
     oTable:SetFields(aStru)
     oTable:Create()
     cAliasTmp := oTable:GetAlias()
-	oBrowse:SetAlias(cAliasTmp)
+	oBrwZFATF039:SetAlias(cAliasTmp)
     cTable := oTable:GetRealName()
 
 	// Carrega campos da tabela temporaria
@@ -238,7 +240,7 @@ Begin Sequence
 
     Endif
 
-	oBrowse:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
+	oBrwZFATF039:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 	
     /*
     (cAliasTmp)->(DbGoTop())
@@ -415,7 +417,7 @@ Begin Sequence
 	_oMark:AddLegend( "F2_XFLOORP == 'S'"	, "BR_AZUL"		, OemToAnsi("NF Na fila de Envio ao SAFRA"	)	)  
 	//_oMark:AddLegend( "F2_XFLOORP == 'A'"	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA"		)  	)  
 
-	_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(, { || TempLote()  } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )
+	_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(, { || TempLote() , CloseBrowse()  } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )
 	_oMark:AddButton( "Aplicar Filtro" 	  , { || FwMsgRun(, { || AtuFiltro() , _oMark:Refresh(.F.) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
 
 	_oMark:SetAfterMark( { || AtualizaTotal( @nTotalSel ) } )
@@ -641,13 +643,6 @@ Begin Sequence
 
     EndDo
 
-	If Select(cAliasEnv) <> 0
-
-		(cAliasEnv)->(DbCloseArea())
-		Ferase(cAliasEnv+GetDBExtension())
-
-	Endif  
-
     // CHAMA A FUNÇÃO DE ENVIO DOS ARQUIVOS PARA O FLOOR PLAN, PASSANDO O ARRAY DE NOTAS SELECIONADAS
 	_lRet := U_ZFATF035(aLote) // Função que gera e envia
 
@@ -684,9 +679,16 @@ Begin Sequence
 
 	EndIf
 
+If Select(cAliasEnv) <> 0
+
+	(cAliasEnv)->(DbCloseArea())
+	Ferase(cAliasEnv+GetDBExtension())
+
+Endif  
+
 End Sequence 
 
-_oMark:Refresh(.F.)
+//_oMark:Refresh(.F.)
 
 Return _lRet
 

@@ -19,7 +19,7 @@
 /*/
 User Function ZFATF036()
 
-Local oBrowse 		:= Nil											   As Object
+Local oBrwZFATF036 		:= Nil											   As Object
 Local cTitulo       := "Monitor de Limite de Crédito"                  As Character // Titulo do monitor
 Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) As Character // GAP474 - ANAPOLIS
 Local nTotalSaldo   := 0                                               As Numeric  	// Total do saldo disponível
@@ -56,28 +56,28 @@ Begin Sequence
 
 	ZB0->(DbGoTop())  // Reposiciona no primeiro registro para o browse
 
-    oBrowse := FWMBrowse():New()
+    oBrwZFATF036 := FWMBrowse():New()
 
     // Configuracoes do browse principal
-    oBrowse:SetAlias("ZB0")
-    oBrowse:SetDescription(cTitulo + "  |  " + cCabecalho)
+    oBrwZFATF036:SetAlias("ZB0")
+    oBrwZFATF036:SetDescription(cTitulo + "  |  " + cCabecalho)
 
     // Configuracoes adicionais do browse
-    oBrowse:DisableDetails()
-    oBrowse:SetAmbiente(.F.)
-    oBrowse:SetWalkThru(.F.)
-    oBrowse:ForceQuitButton()
+    oBrwZFATF036:DisableDetails()
+    oBrwZFATF036:SetAmbiente(.F.)
+    oBrwZFATF036:SetWalkThru(.F.)
+    oBrwZFATF036:ForceQuitButton()
 
     // Legenda
-    oBrowse:AddLegend( "ZB0->ZB0_BLOQUE == '1' " , "DISABLE" , OemToAnsi("Bloqueado por Crédito") )
-    oBrowse:AddLegend( "ZB0->ZB0_BLOQUE == '2' " , "ENABLE"  , OemToAnsi("Saldo Disponível")      )
+    oBrwZFATF036:AddLegend( "ZB0->ZB0_BLOQUE == '1' " , "DISABLE" , OemToAnsi("Bloqueado por Crédito") )
+    oBrwZFATF036:AddLegend( "ZB0->ZB0_BLOQUE == '2' " , "ENABLE"  , OemToAnsi("Saldo Disponível")      )
 
-    oBrowse:AddButton("Montar Lote", { || U_ZFATF039( )/*ValidaBlqCli()*/ },,,, .F., 2 )
+    oBrwZFATF036:AddButton("Montar Lote", { || U_ZFATF039( )/*ValidaBlqCli()*/ },,,, .F., 2 )
 
-    oBrowse:Refresh(.T.)
-    oBrowse:Activate()
+    oBrwZFATF036:Refresh(.T.)
+    oBrwZFATF036:Activate()
 
-	FreeObj(oBrowse)
+	FreeObj(oBrwZFATF036)
 
 End Sequence
 

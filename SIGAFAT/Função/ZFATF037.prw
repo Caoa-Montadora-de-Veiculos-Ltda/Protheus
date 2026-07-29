@@ -19,6 +19,7 @@ User Function ZFATF037()
 
 Local cTitulo	:= "Logs de integração - Floor Plan"								// Titulo do monitor
 Local _cGrpMot	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character	// GAP474 - ANAPOLIS
+Local oBrwZFATF037 		:= Nil
 
 Begin Sequence
 
@@ -31,25 +32,25 @@ Begin Sequence
 
 	DbSelectarea("ZB2")
 	ZB2->(DbSetOrder(1))
-    oBrowse := FWMBrowse():New()
+    oBrwZFATF037 := FWMBrowse():New()
 
 	// Configuracoes do browse principal
-	oBrowse:SetAlias("ZB2")
-	oBrowse:SetDescription(cTitulo)
+	oBrwZFATF037:SetAlias("ZB2")
+	oBrwZFATF037:SetDescription(cTitulo)
 
 	// Configuracoes adicionais do browse
-	oBrowse:DisableDetails()
-	oBrowse:SetAmbiente(.F.)
-	oBrowse:SetWalkThru(.F.)
-	oBrowse:ForceQuitButton()    
+	oBrwZFATF037:DisableDetails()
+	oBrwZFATF037:SetAmbiente(.F.)
+	oBrwZFATF037:SetWalkThru(.F.)
+	oBrwZFATF037:ForceQuitButton()    
 
 	// Botao para processar o calculo da Sugestao de compras
-	oBrowse:AddButton("Processar Limite de Crédito"   , { || FwMsgRun( , { | _oSay | U_ZFATF032() , oBrowse:Refresh(.T.) } , "Processando Limite de Crédito", "Aguarde..."	   ) } ,,,, .F. , 2 )
-	oBrowse:AddButton("Processar Retorno Faturamento" , { || FwMsgRun( , { | _oSay | U_ZFATF033() , oBrowse:Refresh(.T.) } , "Processando Retorno de Faturamento", "Aguarde..." ) } ,,,, .F. , 2 )
-	oBrowse:AddButton("Processar Liquidações Diárias" , { || FwMsgRun( , { | _oSay | U_ZFATF034() , oBrowse:Refresh(.T.) } , "Processando Liquidações Diárias", "Aguarde..."	   ) } ,,,, .F. , 2 )
+	oBrwZFATF037:AddButton("Processar Limite de Crédito"   , { || FwMsgRun( , { | _oSay | U_ZFATF032() , oBrwZFATF037:Refresh(.T.) } , "Processando Limite de Crédito", "Aguarde..."	   ) } ,,,, .F. , 2 )
+	oBrwZFATF037:AddButton("Processar Retorno Faturamento" , { || FwMsgRun( , { | _oSay | U_ZFATF033() , oBrwZFATF037:Refresh(.T.) } , "Processando Retorno de Faturamento", "Aguarde..." ) } ,,,, .F. , 2 )
+	oBrwZFATF037:AddButton("Processar Liquidações Diárias" , { || FwMsgRun( , { | _oSay | U_ZFATF034() , oBrwZFATF037:Refresh(.T.) } , "Processando Liquidações Diárias", "Aguarde..."	   ) } ,,,, .F. , 2 )
 
-	oBrowse:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
-	oBrowse:Activate() 		// Exibe o browse
+	oBrwZFATF037:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
+	oBrwZFATF037:Activate() 		// Exibe o browse
 
 End Sequence
 
