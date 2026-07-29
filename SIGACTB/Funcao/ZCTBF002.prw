@@ -7,7 +7,7 @@
 
 #define CRLF chr(13) + chr(10)  
 
-/*/{Protheus.doc} ZGENRATMOV
+/*/{Protheus.doc} ZCTBF002
 GAP693  - Rateio - Movimentação x Rateio Realizado - Base Movimentação
 @author     DAC - Denilso 
 @since      22/07/2026
@@ -15,10 +15,10 @@ GAP693  - Rateio - Movimentação x Rateio Realizado - Base Movimentação
 @obs        
 
 /*/
-User Function ZGENRATMOV()
+User Function ZCTBF002()
 Local _aArea := GetArea()
-Local _dDataDe      := Date()
-Local _dDataAte     := Date()
+Local _cMes         := Space(02)
+Local _cAno         := Space(04)
 Local _cCadastro    := OemToAnsi("Data Movimento de / até")   
 Local _cTitle  	    := OemToAnsi("Data Movimento de / até")   
 Local _aSays	    := {}
@@ -32,8 +32,8 @@ Default _cCodProd   := Space(Len(SB1->B1_COD))
 Begin Sequence
 
 	aAdd(_aPar,{3,OemToAnsi("Tipo Analise"), 1 ,{"Movmto X Rateio","Regras X Rateio"}	,80,"",.T.})  //BY PASS / 1=Sim 2=Nao
-    aAdd(_aPar,{1,OemToAnsi("Data de  : ") ,_dDataDe	    ,"@D"		,".T."	,"" ,".T."	,100,.T.}) 
-    aAdd(_aPar,{1,OemToAnsi("Data ate : ") ,_dDataAte		,"@D"		,".T."	,""	,".T."	,100,.T.}) 
+    aAdd(_aPar,{1,OemToAnsi("Mes Ref. : ")  ,_cMes	    ,"@R 99"		    ,".T."	,"" ,".T."	,100,.T.}) 
+    aAdd(_aPar,{1,OemToAnsi("Ano Ref. : ")  ,_cAno		,"@R 9999"		    ,".T."	,""	,".T."	,100,.T.}) 
 
 	// Monta Tela principal
 	aAdd(_aSays,OemToAnsi("Este Programa tem  como objetivo demonstrar valores de Rateio")) 
@@ -41,8 +41,9 @@ Begin Sequence
 
 	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}})
 	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}})
-	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aPar,_cTitle,@_aRet,,,.T.,,,,"ZGENRATMOV",.T.,.T.) 	}})
+	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aPar,_cTitle,@_aRet,,,.T.,,,,"ZCTBF002",.T.,.T.) 	}})
 
+    //FormBatch(cTitulo, aMensagens, aBotões, bValid, nAltura, nLargura)
 	FormBatch( _cCadastro, _aSays, _aButtons )
 	If _nRet <> 1
 	    Break
@@ -52,7 +53,7 @@ Begin Sequence
     	Break 
     Endif
 
-	FwMsgRun(,{ |_oSay| ZGenRat01(_aRet, @_oSay ) }, OemToAnsi("Selecionando dados para a montagem de dados para analise"), OemToAnsi("Aguarde..."))  
+	FwMsgRun(,{ |_oSay| ZCTBRat01(_aRet, @_oSay ) }, OemToAnsi("Selecionando dados para a montagem de dados para analise"), OemToAnsi("Aguarde..."))  
 
     RestArea(_aArea)
 End Sequence
@@ -65,10 +66,12 @@ Processar Pedido de Compras Pendentes
 @version    1.0
 @obs        
 /*/
-Static Function ZGenRat01(_aRet, _oSay)
-Local _nTipo     := _aRet[1]     As Numeric
-Local _dDataDe   := _aRet[2]    As Date
-Local _dDataAte  := _aRet[3]    As Date
+Static Function ZCTBRat01(_aRet, _oSay)
+Local _nTipo    := _aRet[1]     As Numeric
+Local _cMes     := _aRet[2]     As Character
+Local _cAno     := _aRet[3]     As Character
+Local _dDataDe                  As Date
+Local _dDataAte                 As Date
 Local _cAliasPesq               As Character//:= GetNextAlias()
 Local _cWhere                   As Character
 Local _nPos                     As Numeric
@@ -80,10 +83,21 @@ Local _cQuery                   As Character
    
 Begin Sequence
 
-    If Empty(_nTipo) .Or. Empty(_dDataDe) .Or. Empty(_dDataAte)
-		FWAlertWarning("Necessário preencher todos os parâmetros", "ATENÇÃO")
+    If Empty(_nTipo) .Or. Empty(_cMes) .Or. Empty(_cAno) 
+		FWAlertWarning("Necessário preencher todos os parâmetros corretamente !", "ATENÇÃO")
         Break
     Endif
+
+    If Val(_cMes) <= 0 .Or. Val(_cMes) > 12
+		FWAlertWarning("Mes de referencia invalido !", "ATENÇÃO")
+        Break
+    Endif
+
+    If Val(_cAno) <= 0 .Or. Len(AllTrim(_cAno)) < 4  
+		FWAlertWarning("Ano de referencia invalido !", "ATENÇÃO")
+        Break
+    Endif
+
 
     _aCpoCab := {}
 
@@ -159,6 +173,10 @@ Begin Sequence
     NEXT _nPos
     _cQuery += " D_E_L_E_T_, R_E_C_N_O_ "  
     _cQuery += " )"+ CRLF
+
+    _dDataDe := StoD(StrZero(Val(_cAno),4)+StrZero(Val(_cMes),2)+"01")
+    _dDataAte := LastDate(_dDataDe)
+
     If _nTipo == 1
         _cQuery +=  ZMovRatMov(_dDataDe, _dDataAte)
     Else 
@@ -177,7 +195,7 @@ Begin Sequence
 		Break
 	Endif
 
-    ZGenRatBrw(_nTipo,  _cAliasPesq, _aBrwCab)
+    ZCTBRatBrw(_nTipo,  _cAliasPesq, _aBrwCab)
 
 End Sequence
 If Select((_cAliasPesq)) <> 0
@@ -195,7 +213,7 @@ Visualizar Pedidos de Compras Pendentes
 @version    1.0
 @obs        
 /*/
-Static Function ZGenRatBrw(_nTipo,  _cAliasPesq, _aBrwCab)
+Static Function ZCTBRatBrw(_nTipo,  _cAliasPesq, _aBrwCab)
 Local _cTitulo      := "Rateios "       As Character
 Local _aSeek        := {}               As Array
 Local _aFilter      := {}               As Array
@@ -240,7 +258,6 @@ Begin Sequence
     _ObrW:SetAmbiente(.F.)              //Habilita a utilização da funcionalidade Ambiente no Browse
     _ObrW:SetFixedBrowse(.T.)
 	_ObrW:DisableDetails()
-    _oBrW:SetAmbiente(.F.) 				//Habilita a utilização da funcionalidade Ambiente no Browse
     _oBrW:SetFixedBrowse(.T.)
     _oBrW:SetSeek(.T.,_aSeek) 			//Habilita a utilização da pesquisa de registros no Browse
     _oBrW:SetUseFilter(.T.)
