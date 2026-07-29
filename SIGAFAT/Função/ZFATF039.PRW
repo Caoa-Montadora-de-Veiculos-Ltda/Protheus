@@ -548,7 +548,7 @@ Static Function EnviaArquivos( )
 Local cAliasEnv	  := GetNextAlias()
 Local _lRet 	  := .F.
 Local lReenvia	  := .F.
-Local _nRegSelect
+//Local _nRegSelect
 //Local aLinha	  := {}
 Local aNota		  := {} // Array para armazenar as notas selecionadas para envio ao Floor Plan
 Local aLote		  := {} // Array para armazenar o lote de notas selecionadas para envio ao Floor Plan
@@ -608,8 +608,8 @@ Begin Sequence
 	
 	EndIf
 
-	(cAliasEnv)->(DbGotop())
-	Count To _nRegSelect	
+	//(cAliasEnv)->(DbGotop())
+	//Count To _nRegSelect	
 	(cAliasEnv)->(DbGotop())
 
 	// JOGA NUM ARRAY OS CLIENTES E SEUS RESPECTIVOS SOMATORIOS DE VALOR DAS NOTAS PARA ANALISE DE LIMITE DE CREDITO
@@ -653,20 +653,30 @@ Begin Sequence
 
 	If _lRet
 
-		If RecLock( "SF2", .F. )
+		(cAliasEnv)->(DbGotop())
 
-			//SF2->F2_OK 		:= ' ' 
-			SF2->F2_XFLOORP := 'X' // Marca a nota como enviada para o Floor Plan
+		// Atualiza campo de integração e saldo do Limite de Crédito
+		While (cAliasEnv)->(!Eof())
 
-			SF2->(MsUnLock())
+			SF2->(DbGoto((cAliasEnv)->NREGSF2))
 
-		EndIf
+			If Empty(SF2->F2_XFLOORP) // Verifica se a nota já foi enviada/aprovada/recusada para o Floor Plan, caso tenha sido, não soma o valor da nota para o total selecionado
 
-		If !lReenvia // Se não for reenvio, atualiza o saldo disponível para o cliente subtraindo o valor das notas enviadas
-					
-			AtualizaSaldo( SF2->F2_VALBRUT )	// Atualiza o saldo disponível para o cliente após o envio das notas selecionadas
+				If RecLock( "SF2", .F. )
+	
+					SF2->F2_XFLOORP := 'X' // Marca a nota como enviada para o Floor Plan
 
-		EndIf
+					SF2->(MsUnLock())
+
+				EndIf
+
+				AtualizaSaldo( SF2->F2_CLIENTE , SF2->F2_LOJA , SF2->F2_VALBRUT )	// Atualiza o saldo disponível para o cliente após o envio das notas selecionadas
+
+			EndIf
+
+			(cAliasEnv)->(DbSkip()) 
+
+    	EndDo
 
 	Else
 				
@@ -880,7 +890,7 @@ Endif
 Return nSaldo
 
 /*/{Protheus.doc} AtualizaSaldo
-	Atualiza o saldo disponível para o cliente após o envio das notas selecionadas
+	Atualiza o saldo disponível na ZB0 para o cliente após o envio das notas selecionadas
 	@type  Static Function
 	@author Victor Gisoldi Matos
 	@since 01/04/2026
@@ -891,16 +901,43 @@ Return nSaldo
 	(examples)
 	@see (links_or_references)
 /*/
-Static Function AtualizaSaldo( nValor )
+Static Function AtualizaSaldo( cCliente , cLoja , nValor )
 
 Local cAliasZB0		:= GetNextAlias()
 Local cWhere		:= ""
-Local cGrpEconomico	:= cCodCli
+Local cGrpEco		:= ""
+Local cAliasSA1		:= GetNextAlias()
 
 Begin Sequence
 
+	// Vai buscar na SA1 os códigos dos clientes, de acordo com o Grupo Econômico informado
+	BeginSql Alias cAliasSA1  
+		SELECT 
+			SA1.A1_CGC	AS CGCSA1
+		FROM %Table:SA1% SA1
+		WHERE SA1.%notDel%
+			AND SA1.A1_FILIAL 	= %xFilial:SA1%
+			AND SA1.A1_COD		= %Exp:cCliente%
+			AND SA1.A1_LOJA 	= %Exp:cLoja%	
+	EndSQL
+
+	If (cAliasSA1)->(Eof()) // Caso não encontre clientes
+
+		Break
+
+	Endif
+
+	cGrpEco := SubStr((cAliasSA1)->CGCSA1,1,8)
+
+	If Select(cAliasSA1) <> 0 // Fecha o alias utilizado para buscar os clientes
+
+		(cAliasSA1)->(DbCloseArea())
+		Ferase(cAliasSA1+GetDBExtension())
+
+	Endif 
+
 	cWhere := "" // Resetar variável de filtro para buscar o saldo do cliente
-	cWhere += " AND ZB0.ZB0_GRPMON = '" + cGrpEconomico + "' " // FILTRO POR CODIGO DE CLIENTE | TALVEZ ALTERAR PELO CNPJ
+	cWhere += " AND ZB0.ZB0_GRPMON = '" + cGrpEco + "' "
 	cWhere := "%"+cWhere+"%"
 
 	// Vai buscar na SA1 os códigos dos clientes, de acordo com o Grupo Econômico informado
@@ -937,7 +974,7 @@ Begin Sequence
 
 End Sequence
 
-_oMark:Refresh(.F.)
+//_oMark:Refresh(.F.)
 
 If Select(cAliasZB0) <> 0 // Fecha o alias utilizado para buscar os clientes
 

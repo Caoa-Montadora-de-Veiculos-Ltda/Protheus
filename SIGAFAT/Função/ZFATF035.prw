@@ -270,6 +270,8 @@ Local cAnoFab       := ""
 Local cAnoMod       := ""
 Local cVlrUnit      := ""
 Local nVlrUnit      := 0
+Local cVlrTot       := ""
+Local nVlrTot       := 0
 Local cNumSeq       := ""
 
 Local cCliente      := ""
@@ -309,6 +311,7 @@ If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
     cModOper    := Substr( cModOper , 1 , 1 )                                   // MOD_OPERACAO considerar como “1” | 1 caracter
     cQtdItens   := cQtdItens                                                    // QTD_BENS                         | 5 caracteres
     cVlrTot     := PadL( StrTran( cValToChar( nTotal ) , "." , "") , 12 , "0" ) // VALOR_TOTAL                      | 12 caracteres
+    nVlrTot     := val(cVlrTot) / 100
 
     cHeader := cTpRegistro + cCNPJFIDC + cNomeFIDC + cCNPJMontad + cMontad + cModOper + cData + cQtdItens + cVlrTot + cLote
 
@@ -409,7 +412,7 @@ If lOk // Se OK na geração do arquivo
         ZB2->ZB2_MODOPE := cModOper                     // 07 | MOD_OPERACAO considerar como “1” | 01 Caracteres | C       | 01         |
         ZB2->ZB2_DATA   := Date()                       // 08 | DATA                             | 08 Caracteres | D       | 08         |
         ZB2->ZB2_QTDLT  := cQtdItens                    // 09 | QTD_BENS                         | 05 Caracteres | C       | 05         |
-        ZB2->ZB2_VLRLT  := cVlrTot                      // 10 | VALOR_TOTAL                      | 12 Caracteres | N       | 14,2       |
+        ZB2->ZB2_VLRLT  := nVlrTot                      // 10 | VALOR_TOTAL                      | 12 Caracteres | N       | 14,2       |
         ZB2->ZB2_LOTE   := cLote                        // 11 | NUM_SEQUENCIAL                   | 05 Caracteres | C       | 05         |
         ZB2->ZB2_HORA   := Time()                       // 12 | hora                             | 05 Caracteres | C       | 05         |
         ZB2->ZB2_STATUS := "Enviado"                    // 13 | status                           | 10 Caracteres | C       | 10         |
@@ -436,7 +439,7 @@ Else // SE TIVER ERRO NA GERACAO DO ARQUIVO
         ZB2->ZB2_MODOPE := cModOper                     // 07 | MOD_OPERACAO considerar como “1” | 01 Caracteres | C       | 01         |
         ZB2->ZB2_DATA   := Date()                       // 08 | DATA                             | 08 Caracteres | D       | 08         |
         ZB2->ZB2_QTDLT  := cQtdItens                    // 09 | QTD_BENS                         | 05 Caracteres | C       | 05         |
-        ZB2->ZB2_VLRLT  := cVlrTot                      // 10 | VALOR_TOTAL                      | 12 Caracteres | N       | 14,2       |
+        ZB2->ZB2_VLRLT  := nVlrTot                      // 10 | VALOR_TOTAL                      | 12 Caracteres | N       | 14,2       |
         ZB2->ZB2_LOTE   := cLote                        // 11 | NUM_SEQUENCIAL                   | 05 Caracteres | C       | 05         |
         ZB2->ZB2_HORA   := Time()                       // 12 | hora                             | 05 Caracteres | C       | 05         |
         ZB2->ZB2_STATUS := "Erro"                       // 13 | status                           | 10 Caracteres | C       | 10         |
