@@ -198,11 +198,11 @@ Return
 //----------------------------------------------------------------------------------
 
 Static Function ValidTela() //Validação de todas as informaÃ§Ãµes do CSV
-	Local lRet := .T.
-	Local cExtAux := ""
-	Local cINTCSV   := AllTrim(cDiretorio)
-	Local cLinhaIT		:= ""
-	Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
+	Local lRet     := .T.
+	Local cExtAux  := ""
+	Local cINTCSV  := AllTrim(cDiretorio)
+	Local cLinhaIT := ""
+	Local _cGrpPec := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001")) // GAP474 - FRANCO DA ROCHA
 
 	If !File(AllTrim(cDiretorio)) //Valida se o arquvio existe
 		MsgStop("Arquivo nao existe!")
