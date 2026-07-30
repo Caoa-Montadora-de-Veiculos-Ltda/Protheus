@@ -1,405 +1,182 @@
-//Bibliotecas
-#Include "TOTVS.ch"
-#Include "PROTHEUS.ch"
-#Include "FWMVCDEF.ch"
+#INCLUDE 'PROTHEUS.CH'
+#include "TOTVS.ch"
+#INCLUDE 'FWMVCDEF.CH'
 
-//Variáveis estatisticas
-Static cTitulo      := "Ajuste de Peso - Notas Fiscas"
-Static cTabPai      := "SF2" //Cabeçalho de NF.
-Static cTabFilho    := "GW8" //Itens do documento de carga.
-Static cTabNeto     := "GW1" //Tipo Frete
-//Static cTabBis      := "GWU" //Modal
-/*
-=====================================================================================
-Programa.:              ZGFEF008.PRW
-Autor....:              CAOA - Nicolas C Lima Santos 
-Data.....:              05/01/24
-Descricao / Objetivo:   Tela para alterar peso cubado e peso bruto de NF emitida.
-Doc. Origem:            GAP032
-Solicitante:            Micaellen Leal
-Uso......:              Caoa            
-Obs......:              
-=====================================================================================
-*/
-User function ZGFEF008()
+/*/{Protheus.doc} ZGFEF008
+//Cadastro de Notas com CC-e (Conversão TL++)
+@author DAC denilso
+@since 23/07/2023
+@version 2.0
+@return Nil
+/*/
+Function U_ZGFEF008()
+    Local oBrowse
 
-	Local aArea     := GetArea()
-	Local cFunBkp   := FunName()
+	//Verificar se o Usuário está habilitado no padrão CAOA
+	If !U_ZGENUSER( RetCodUsr() ,"ZGFEF008" ,.T.)	
+		Return Nil
+	EndIf
 
-	Private aRotina := {}
+	GW1->(DbSetOrder(11))	//GW1_FILIAL+GW1_SERDC+GW1_NRDC
+	GW8->(DbSetOrder(01))	//GW8_FILIAL+GW8_CDTPDC+GW8_EMISDC+GW8_SERDC+GW8_NRDC+GW8_ITEM+GW8_UNINEG+GW8_INFO1 
+	GWU->(DbSetOrder(01))	//GWU_FILIAL+GWU_CDTPDC+GWU_EMISDC+GWU_SERDC+GWU_NRDC+GWU_SEQ 
 
-	SetFunName("ZGFEF008")
+    oBrowse := FWMBrowse():New()
+    oBrowse:SetAlias("SF2")
+    oBrowse:SetDescription("Cadastro de Notas com CC-e")
+    oBrowse:SetMenuDef("ZGFEF008")
+    // Filtro padrão na SF2
+    oBrowse:SetFilterDefault( "F2_FILIAL == '" + FwXFilial("SF2") + "' .And. F2_IDCCE <> ' ' " )
+    oBrowse:Activate()
 
- 	_oBrowse := FWMBrowse():New()
-	SetFunName("ZGFEF008")
+Return
 
-	/*
-	_oBrowse:SetOnlyFields( {"ZDE_CODPRO"	,;//Cód Produto
-							"ZDE_DESCPR"	,;//Descrição Produto
-							"ZDE_EMBPR"	,;//Embalagem Primária
-							"ZDE_DESCEP"	,;//Descrição Emb Primária
-							"ZDE_SEQPRO"	,;//Sequência do produto
-							"ZDE_EMBAL"	,;//Embalagem
-							"ZDE_DESCEM"	,;//Descrição da Embalagem
-							"ZDE_SEQUE"	,;//Sequência de cálculo
-							"ZDE_QUANT"		;//Quantidade
-							 } )
-    */
-	//Definimos o título que será exibido como método SetDescription
-	_oBrowse:SetDescription("Cadastro de Notas com CC-e")
-    //Definimos a tabela que será exibida na Browse utilizando o método SetAlias
-	_oBrowse:SetAlias("SF2")
-    _oBrowse:SetFilterDefault( "F2_IDCCE <> ' ' " ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == 'A'"
-	/*
-//	//Legenda da grade, é obrigatório carregar antes de montar as colunas
-	_oBrowse:AddLegend("SZ2->Z2_TPINTEG=='1'","BLUE" 	   	,"Envio")
-	_oBrowse:AddLegend("SZ2->Z2_TPINTEG<>'1'","GREEN"   	,"Recebimento")
-	_oBrowse:SetSeek(.T.,_aSeek)
-  	_oBrowse:SetUseFilter(.T.)
-    //_oBrowse:SetDBFFilter(.T.)
-    //_oBrowse:SetFilterDefault( "" ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == ‘A‘"
-    //_oBrowse:SetFieldFilter(_aFieFilter)
-	_oBrowse:SetLocate()
-	_oBrowse:DisableDetails()
-	_oBrowse:SetAmbiente(.F.)
-	_oBrowse:SetWalkThru(.F.)	
-	//Adiciona um filtro ao browse
-	_oBrowse:SetFilterDefault( "ZDE_DTCOM = '"+Space(8)+"' " ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == 'A'"
-	//Desliga a exibição dos detalhes
-	_oBrowse:DisableDetails()
-    //Ativamos a classe*/
-	
-	_oBrowse:Activate()
+/*/{Protheus.doc} MenuDef
+//Menu
+@author DAC denilso
+@since 23/07/2023
+@version 1.0
+@return array
+/*/
+Static Function MenuDef()
+Local _aRotina := {}        As Array
+    
+    ADD OPTION _aRotina TITLE 'Visualizar Frete' ACTION 'U_ZGFEF8MV(2)' OPERATION 2 ACCESS 0
+    ADD OPTION _aRotina TITLE 'Alterar Frete'    ACTION 'U_ZGFEF8MV(4)' OPERATION 4 ACCESS 0
+Return _aRotina
 
-	SetFunName(cFunBkp)
-	RestArea(aArea)
+/*/{Protheus.doc} ZGFEF8MV
+//Cria o modelo de dados para cadastro
+@author DAC denilso
+@since 23/07/2023
+@version 1.0
+@return object
+/*/
+Function U_ZGFEF8MV(nOpc)
+Local aArea     := GetArea()            As Array
+Local aAreaSF2  := SF2->(GetArea())     As Array
+Local cAliasQry := GetNextAlias()       As Character
+Local cFunOld   := FunName()            As Character    // Guarda o nome da rotina original (ZGFEF008)
+Local nRecGW1   := 0                    As Numeric
+
+    BeginSql Alias cAliasQry
+        SELECT NVL(GW1.R_E_C_N_O_,0) NREGGW1  
+        FROM %Table:GW1% GW1
+        WHERE GW1.GW1_FILIAL 	= %xFilial:GW1%
+            AND GW1.GW1_SERDC 	= %Exp:SF2->F2_SERIE%
+            AND GW1.GW1_NRDC 	= %Exp:SF2->F2_DOC%
+            AND GW1.%NotDel%
+    EndSql
+
+    If (cAliasQry)->(!Eof()) .And. (cAliasQry)->NREGGW1 > 0
+        nRecGW1 := (cAliasQry)->NREGGW1
+    EndIf 
+
+    (cAliasQry)->(DbCloseArea())
+
+    If nRecGW1 > 0
+        GW1->(DbGoto(nRecGW1))
+        SetFunName("ZGFEF008A")
+		If nOpc == 2
+			nOpc := 0
+		Endif
+        // Executa a View chamando as funções ModelDef/ViewDef do arquivo ZGFEF008
+        FWExecView("Documento de Frete", "ZGFEF008", nOpc, /*oDlg*/, {|| .T. })
+
+        // Restaura a rotina ativa para o Browse da SF2
+        SetFunName(cFunOld)
+    Else
+        MsgAlert("Não foi localizado um Documento de Frete (GW1) correspondente à Nota Fiscal " + AllTrim(SF2->F2_DOC) + ".", "Atenção")
+    EndIf
+
+    RestArea(aAreaSF2)
+    RestArea(aArea)
 
 Return Nil
 
-Static Function MenuDef()
-
-	Local aRotina := {}
-
-	//Adicionando opções de menu
-
-	ADD OPTION aRotina TITLE "Alterar"      ACTION "VIEWDEF.ZGFEF008" OPERATION 4 ACCESS 0
-
-Return aRotina
-
+/*/{Protheus.doc} ModelDef
 //Cria o modelo de dados para cadastro
+@author DAC denilso
+@since 23/07/2023
+@version 1.0
+@return object
+/*/
 Static Function ModelDef()
-	
-	Local oModel
-	Local oStruPai 	 := FWFormStruct(1, cTabPai)
-	Local oStruFilho := FWFormStruct(1, cTabFilho)
-	Local oStruNeto  := FWFormStruct(1, "GW1", {|cCampo| AllTrim(cCampo) $ "GW1_TPFRET"})
-	//Local oStruct3   := FWFormStruct(1, "GW1", {|cCampo| AllTrim(cCampo) $ "GW1_TPFRET"})
+Local oModel        As Object
+Local oStGW1 := FWFormStruct(1, "GW1", {|c| AllTrim(c) $ "GW1_FILIAL|GW1_CDTPDC|GW1_EMISDC|GW1_SERDC|GW1_NRDC|GW1_TPFRET"})                                                     As Object
+Local oStGW8 := FWFormStruct(1, "GW8", {|c| AllTrim(c) $ "GW8_FILIAL|GW8_CDTPDC|GW8_EMISDC|GW8_SERDC|GW8_NRDC|GW8_SEQ|GW8_ITEM|GW8_DSITEM|GW8_PESOR|GW8_PESOC|GW8_VALOR"})      As Object
+Local oStGWU := FWFormStruct(1, "GWU", {|c| AllTrim(c) $ "GWU_FILIAL|GWU_CDTPDC|GWU_EMISDC|GWU_SERDC|GWU_NRDC|GWU_SEQ|GWU_CDCLFR"})                                             As Object
 
-	Local aRelation  := {}
-	Local bPre       := Nil //Antes de abrir o formulário.
-	Local bPos       := {|| u_fCommit() } //Ao clicar no confirmar, antes de salvar.
-	Local bCommit    := Nil //Após fechar o formulário quando for salvar.
-	Local bCancel    := Nil //Quando o usuário cancelar o formulário
-	
-	//Bloqueia alteração no campo (deixa cinza).
-	oStruPai:SetProperty('F2_DOC'     , MODEL_FIELD_WHEN,{|| .F. })
-	oStruPai:SetProperty('F2_SERIE'   , MODEL_FIELD_WHEN,{|| .F. })
-	oStruPai:SetProperty('F2_CLIENTE' , MODEL_FIELD_WHEN,{|| .F. })
-	oStruPai:SetProperty('F2_LOJA'    , MODEL_FIELD_WHEN,{|| .F. })
-	oStruPai:SetProperty('F2_EMISSAO' , MODEL_FIELD_WHEN,{|| .F. })
-	oStruPai:SetProperty('F2_VALBRUT' , MODEL_FIELD_WHEN,{|| .F. })
-	oStruPai:SetProperty('F2_CHVNFE'  , MODEL_FIELD_WHEN,{|| .F. })
-	//oStruPai:SetProperty('F2_PBRUTO'  , MODEL_FIELD_WHEN,{|| .F. })
+    // Instancia o Modelo
+    oModel := MPFormModel():New("ZGFEFM008")
+    oModel:SetDescription("Manutenção de Frete via SF2")
 
-	//Bloqueia alteração no campo (deixa cinza).
-	oStruFilho:SetProperty('GW8_SEQ'  	, MODEL_FIELD_WHEN,{|| .F. })
-	oStruFilho:SetProperty('GW8_ITEM' 	, MODEL_FIELD_WHEN,{|| .F. })
-	oStruFilho:SetProperty('GW8_DSITEM' , MODEL_FIELD_WHEN,{|| .F. })
-	oStruFilho:SetProperty('GW8_PESOR' 	, MODEL_FIELD_WHEN,{|| .F. })
-	oStruFilho:SetProperty('GW8_PESOC'  , MODEL_FIELD_WHEN,{|| .F. })
-	oStruFilho:SetProperty('GW8_VALOR' 	, MODEL_FIELD_WHEN,{|| .F. })
-	oStruNeto:SetProperty('GW1_TPFRET'  , MODEL_FIELD_WHEN,{|| .T. })
-	//oStruBis:SetProperty('GWU_CDCLFR'   , MODEL_FIELD_WHEN,{|| .F. })
+    // Pai (GW1)
+    oModel:AddFields("GW1MASTER", /*cOwner*/, oStGW1)
 
-	//Cria o modelo de dados para cadastro
-	oModel := MPFormModel():New('ZGFEF08M', bPre, bPos, bCommit, bCancel)
-	oModel:AddFields("SF2MASTER", /*cOwner*/, oStruPai)
-	// 3. Terceira Tabela (GW1 - Frete)
-    oModel:AddFields("GW1DETAIL", "SF2MASTER", oStruNeto)
-    //oModel:SetRelation("GW1DETAIL", {{"GW1_FILIAL", "xFilial('GW1')"}, {"GW1_TPFRET", "GW1_TPFRET"}}, GW1->(IndexKey(1)))
-    //oModel:GetModel("GW1DETAIL"):SetDescription("Tipo do Frete")
-	oModel:AddGrid("GW8GRID","SF2MASTER", oStruFilho)
-	//oModel:AddGrid("GW1GRID","SF2MASTER", oStruNeto)	
-	oModel:SetDescription(" " + cTitulo)
-	oModel:GetModel("SF2MASTER"):SetDescription("Dados de - " + cTitulo)
-	oModel:GetModel("GW8GRID"  ):SetDescription("Grid de - "  + cTitulo)
+    oModel:AddGrid("GW8DETAIL", "GW1MASTER", oStGW8)
+    oModel:SetRelation("GW8DETAIL", { ;
+        								{"GW8_FILIAL", "GW1_FILIAL"}, ;
+        								{"GW8_CDTPDC", "GW1_CDTPDC"}, ;
+        								{"GW8_EMISDC", "GW1_EMISDC"}, ;
+        								{"GW8_SERDC",  "GW1_SERDC"}, ;
+        								{"GW8_NRDC",   "GW1_NRDC"} ;
+    								}, GW8->(IndexKey(1)))
+    oModel:GetModel("GW8DETAIL"):SetOptional(.T.)
+    oModel:GetModel("GW8DETAIL"):SetNoInsertLine(.T.)
+    oModel:GetModel("GW8DETAIL"):SetNoDeleteLine(.T.)
+    oModel:GetModel("GW8DETAIL"):SetOnlyView(.T.) // Transforma o submodelo apenas em visualização
 
-	//Fazendo o relacionamento (similar ao left join do sql)
-	aAdd(aRelation, {"GW8_FILIAL", "FWxFilial('GW8')"}) //Na esquerda é o filho e na direitra é o Pai.
-	aAdd(aRelation, {"GW8_NRDC"  , "F2_DOC"}) //Na esquerda é o filho e na direitra é o Pai.
-    oModel:SetRelation("SF2MASTER",{{"GW1_FILIAL","xFilial('GW1')"},{"GW1_CDTPDC","GW8_CDTPDC"},{"GW1_EMISDC","GW8_EMISDC"},{"GW1_SERDC","GW8_SERDC"},{"GW1_NRDC","GW8_NRDC"}},"GW1_FILIAL+GW1_CDTPDC+GW1_EMISDC+GW1_SERDC+GW1_NRDC")
+    oStGWU:SetProperty("GWU_SEQ"	,   MODEL_FIELD_WHEN, {|| .F.})
+    oStGWU:SetProperty("GWU_SERDC"	,   MODEL_FIELD_WHEN, {|| .F.})
+    oStGWU:SetProperty("GWU_NRDC"	,   MODEL_FIELD_WHEN, {|| .F.})
+    oStGWU:SetProperty("GWU_CDCLFR"	,   MODEL_FIELD_WHEN, {|| .T.})
+    oModel:AddGrid("GWUDETAIL", "GW8DETAIL", oStGWU)
+    oModel:SetRelation("GWUDETAIL", { ;
+        								{"GWU_FILIAL" 	,"GW8_FILIAL"}, ;
+        								{"GWU_CDTPDC" 	,"GW8_CDTPDC"}, ;
+        								{"GWU_EMISDC" 	,"GW8_EMISDC"}, ;
+        								{"GWU_SERDC"  	,"GW8_SERDC"}, ;
+        								{"GWU_NRDC"   	,"GW8_NRDC"}, ;
+        								{"GWU_SEQ"   	,"GW8_SEQ"} ;
+    								}, GWU->(IndexKey(1)))
+    oModel:GetModel("GWUDETAIL"):SetOptional(.T.)
+    oModel:GetModel("GWUDETAIL"):SetNoInsertLine(.T.)
+    oModel:GetModel("GWUDETAIL"):SetNoDeleteLine(.T.)
+    //oModel:GetModel("GWUDETAIL"):SetOnlyView(.T.) // Transforma o submodelo apenas em visualização
 
-	oModel:SetRelation("GW8GRID", aRelation, GW8->(IndexKey(1)))
-	oModel:SetPrimaryKey({})
-
+ 	//oModel:SetPrimaryKey({"GW1_FILIAL", "GW1_CDTPDC","GW1_EMISDC","GW1_SERDC","GW1_NRDC"})
 Return oModel
 
+/*/{Protheus.doc} ViewDef
+//Cria o view de dados para cadastro
+@author DAC denilso
+@since 23/07/2023
+@version 1.0
+@return object
+/*/
 Static Function ViewDef()
+Local oModel := FWLoadModel("ZGFEF008")                 As Object
+Local oView  := FWFormView():New()                      As Object
+Local oStGW1 := FWFormStruct(2, "GW1", {|c| AllTrim(c) $ "GW1_SERDC|GW1_NRDC|GW1_CDTPDC|GW1_TPFRET"})                       As Object
+Local oStGW8 := FWFormStruct(2, "GW8", {|c| AllTrim(c) $ "GW8_SEQ|GW8_ITEM|GW8_DSITEM|GW8_PESOR|GW8_PESOC|GW8_VALOR"})      As Object
+Local oStGWU := FWFormStruct(2, "GWU", {|c| AllTrim(c) $ "GWU_SEQ|GWU_SERDC|GWU_NRDC|GWU_CDCLFR"})                          As Object
 
-	Local oModel     := FWLoadModel("ZGFEF008")
-	Local oStruPai   := FWFormStruct(2, cTabPai  , { |x| Alltrim(x) $ 'F2_DOC, F2_SERIE, F2_CLIENTE, F2_LOJA, F2_EMISSAO, F2_CHVNFE, F2_VALBRUT, F2_PBRUTO, F2_XPESOC '})
-	Local oStruFilho := FWFormStruct(2, cTabFilho, { |x| Alltrim(x) $ 'GW8_SEQ, GW8_ITEM, GW8_DSITEM, GW8_PESOR, GW8_PESOC, GW8_VALOR, GW1_TPFRET, GWU_CDCLFR'})
-	Local oStruNeto  := FWFormStruct(2, cTabNeto , { |x| Alltrim(x) $ 'GW1_TPFRET'})
-	Local oView 	 := Nil
+    oView:SetModel(oModel)
+    oView:AddField("VIEW_GW1", oStGW1, "GW1MASTER")
+    oView:AddGrid("VIEW_GW8",  oStGW8, "GW8DETAIL")
+    oView:AddGrid("VIEW_GWU",  oStGWU, "GWUDETAIL")
 
-	//Cria a visualizacao de cadastro
-	oView := FWFormView():New()
-	oView:SetModel(oModel)
-	oView:AddField("VIEW_CAB",oStruPai    ,"SF2MASTER") 
-	oView:AddGrid("VIEW_GRID",oStruFilho  ,"GW8GRID")
-	oView:AddGrid("VIEW_GRID",oStruNeto   ,"GW1GRID")
+    oView:CreateHorizontalBox("CABEC"	, 030)
+    oView:CreateHorizontalBox("GRIDGW8"	, 035)
+    oView:CreateHorizontalBox("GRIDGWU"	, 035)
+    
+   	oView:SetOwnerView("VIEW_GW1", "CABEC")
+	oView:SetOwnerView("VIEW_GW8", "GRIDGW8")
+	oView:SetOwnerView("VIEW_GWU", "GRIDGWU")
 
-	//Distribuição da tela
-	oView:CreateHorizontalBox("CABEC", 60)
-	oView:CreateHorizontalBox("GRID" , 40)
-
-	oView:SetOwnerView("VIEW_CAB" , "CABEC")
-	oView:SetOwnerView("VIEW_GRID", "GRID")
-
-	//Título
-	oView:EnableTitleView("VIEW_CAB" ,"Cabeçalho da Nota Fiscal")
-	oView:EnableTitleView("VIEW_GRID","Itens da Nota Fiscal")
-	
-	oStruPai:RemoveField( 'F2_CLIENT' )
-
-	oStruPai:SetProperty('F2_DOC'  	    , MVC_VIEW_ORDEM , '01')
-	oStruPai:SetProperty('F2_SERIE' 	, MVC_VIEW_ORDEM , '02')
-	oStruPai:SetProperty('F2_CLIENTE'   , MVC_VIEW_ORDEM , '03')
-	oStruPai:SetProperty('F2_LOJA' 		, MVC_VIEW_ORDEM , '04')
-	oStruPai:SetProperty('F2_EMISSAO' 	, MVC_VIEW_ORDEM , '05')
-	oStruPai:SetProperty('F2_CHVNFE' 	, MVC_VIEW_ORDEM , '06')
-	oStruPai:SetProperty('F2_VALBRUT' 	, MVC_VIEW_ORDEM , '07')
-	oStruPai:SetProperty('F2_PBRUTO' 	, MVC_VIEW_ORDEM , '08')
-	oStruPai:SetProperty('F2_XPESOC' 	, MVC_VIEW_ORDEM , '09')
-	
-
-	//Definindo que não irá usar o botão "Salvar e Criar Novo"
-    oView:SetCloseOnOk({|| .T.})	
+    oView:EnableTitleView("VIEW_GW1", "Documento de Frete")
+    oView:EnableTitleView("VIEW_GW1", "Item de Frete")
+    oView:EnableTitleView("VIEW_GW1", "Unidade de Frete")
 
 Return oView
-
-//PE executado ao clicar no botão confirmar. 
-//Valida as informações inseridas e chama rotina de rateiro de peso bruto e cubado. 
-User Function fCommit()
-	Local aArea := GetArea()
-
-	//Pegando o modelo de dados MVC e pegando os campos
-	Local oModelAtiv := FWModelActive()
-	Local oModelCad  := oModelAtiv:GetModel('SF2MASTER')
-	Local oModelGrid := oModelAtiv:GetModel('GW8GRID')
-	Local cPBOrig 	 := SF2->F2_PBRUTO 	//Peso Bruto Original
-	Local cPCOrig 	 := SF2->F2_XPESOC 	//Peso Cubado Original
-	Local nVlrTot 	 := SF2->F2_VALBRUT	//Valor Bruto Original 
-	Local cTFOrig 	 := GW1->GW1_TPFRET //Tipo Frete Original
-	Local cTMOrig 	 := GWU->GWU_CDCLFR //Tipo Frete Original
-	Local nPBNovo 	 := oModelCad:GetValue('F2_PBRUTO')  //Peso Bruto Novo
-	Local nPCNovo 	 := oModelCad:GetValue('F2_XPESOC')  //Peso Cubado Novo
-	//Local nTFNovo 	 := oModelCad:GetValue('GW1_TPFRET') //Tipo Frete Novo
-	//Local nTMNovo 	 := oModelCad:GetValue('GWU_CDCLFR') //Tipo Modal Novo	
-	Local lRet 	  	 := .F.
-	Local cMsg    	 := " "
-	Local nLin  	 := 0
-	Local aPesoCub   := {}
-	Local aPesoBrt   := {}
-	Local aTipoFre   := {}
-	Local aTipoMod   := {}
-	Local nRec 		 := 0
-	Local cTpDoc 	 := " "
-	Local cDtEmiss 	 := " "
-	Local cSerDc 	 := " "
-	Local cNrDc 	 := " "
-	Local cSeq 		 := ""
-	local lok 		 := .F.
-
-	Begin Transaction
-		//O valor de peso bruto da SF2 não pode ser alterado.
-		lok := oModelCad:SetValue("F2_PBRUTO", cPBOrig)
-
-		If ! lok
-			lRet := lok	
-			FWAlertInfo("Problemas ao alterar peso bruto, contate ADM.", "Informações gravadas.")
-			Return lRet //Retirar isso
-			//Disarmtransaction()
-		EndIF
-
-		cMsg += "Alterações: " + CRLF
-		cMsg += CRLF +  "Peso Cubado Total -> De: " + Alltrim(cValToChar(cPCOrig))  + " para: " + Alltrim(cValtoChar(nPCNovo)) + " " + CRLF
-		cMsg += 		"Peso Bruto Total  -> De: " + Alltrim(cValToChar(cPBOrig))  + " para: " + Alltrim(cValToChar(nPBNovo)) + " " + CRLF  
-		cMsg += CRLF +  "Tipo de Frete     -> De: " + Alltrim(cValToChar(cTFOrig))  + " para: " + Alltrim(cValtoChar(nTFNovo)) + " " + CRLF
-		cMsg += 		"Tipo de Frete     -> De: " + Alltrim(cValToChar(cTMOrig))  + " para: " + Alltrim(cValToChar(nTMNovo)) + " " + CRLF  
-
-
-
-		cMsg += CRLF + "[ ATENÇÃO ] - O peso bruto será alterado apenas no rateio dos itens (GW8), não será alterado nas informações da nota (SF2)." + CRLF 
-		
-		If MsgYesNo(cMsg,"Deseja continuar?")
-			//Tratanto cada linha da grid.			
-			For nLin := 1 To oModelGrid:Length()
-				
-				//Posicionando na linha
-				oModelGrid:GoLine(nLin)
-
-				//Se a linha não estiver deletada
-				If ! oModelGrid:IsDeleted()
-					
-					cTpDoc 		:= oModelGrid:GetValue("GW8_CDTPDC")
-					cDtEmiss 	:= oModelGrid:GetValue("GW8_EMISDC")
-					cSerDc 		:= oModelGrid:GetValue("GW8_SERDC")
-					cNrDc 		:= oModelGrid:GetValue("GW8_NRDC")
-					cSeq 		:= oModelGrid:GetValue("GW8_SEQ")
-
-					DbSelectArea("GW8")
-					GW8->(DbSetOrder(2))  //GW8_FILIAL+GW8_CDTPDC+GW8_EMISDC+GW8_SERDC+GW8_NRDC+GW8_SEQ                                                                                                     
-					GW8->(DbSeek(FWxFilial("GW8") + cTpDoc + cDtEmiss + cSerDc + cNrDc + cSeq))                                                                         
-					nRec := GW8->( Recno() )
-
-					//  aPesoCub ou aPesoBrt [1] == Nome do item
-					//  aPesoCub ou aPesoBrt [2] == Peso CUBADO do item | Peso BRUTO do item
-					//  aPesoCub ou aPesoBrt [3] == Valor do item GW8
-					//  aPesoCub ou aPesoBrt [4] == nRec := GW8->( Recno() )
-					AAdd(aPesoCub, {oModelGrid:GetValue("GW8_ITEM") ,oModelGrid:GetValue("GW8_PESOC"), oModelGrid:GetValue("GW8_VALOR"), nRec })
-					AAdd(aPesoBrt, {oModelGrid:GetValue("GW8_ITEM") ,oModelGrid:GetValue("GW8_PESOR"), oModelGrid:GetValue("GW8_VALOR"), nRec })
-					//AAdd(aPesoBrt, {oModelGrid:GetValue("GW8_ITEM") ,oModelGrid:GetValue("GW1_TPFRET"), nRec })
-
-				EndIf
-				
-			Next
-
-			//Faz rateio do peso CUBADO.
-			If !(empty(aPesoCub))
-				//Distribui os valos de Peso Cubado na Grid e grava na GW8
-				lRet := fRateioPC(aPesoCub, nPCNovo, nVlrTot)
-				If lRet
-					cMsg += CRLF + "Rateio de peso cubado gravado com sucesso." + CRLF
-				else
-					cMsg += CRLF + "Rateio de peso cubado falhou, verifique com ADM sistemas." + CRLF
-				EndIf
-			EndIf
-			
-			//Faz rateiro do peso BRUTO -- SEM ALTERAR A SF2
-			If !(empty(aPesoBrt))
-				//Distribui os valos de Peso Cubado na Grid e grava na GW8
-				lRet := fRateioPB(aPesoBrt, nPBNovo, nVlrTot)
-				If lRet
-					cMsg += "Rateio de peso bruto gravado com sucesso." + CRLF
-				else
-					cMsg += "Rateio de peso bruto falhou, verifique com ADM sistemas." + CRLF
-				EndIf
-			EndIf
-			
-			cMsg += CRLF + "Usuário: " + Upper(FwGetUserName(RetCodUsr())) + CRLF 
-			cMsg += "Data: " + DtoC(Date()) + "" + CRLF
-			FWAlertInfo(cMsg, "Informações gravadas.")
-			
-		Else
-			lRet := .F.
-			Help("",1,"ZGFEF008",,"Dados não alterados.",1) 
-		EndIf
-
-	End Transaction
-	
-	RestArea(aArea)
-Return lRet
-
-//Distribui os valores de peso CUBADO na grid e grava na tabela GW8 via RecLock
-Static Function fRateioPC(aPesoCub, nPCNovo, nVlrTot)
-	Local nLin 		:= 0
-	Local nResult 	:= 0
-	Local nSomaPC	:= 0
-	Local lRet 		:= .F.
-	Local aPCItem	:= {}
-	Local nRec 		:= 0
-	
-	Default nVlrTot := 0
-	Default nPCNovo := 0
-
-	Begin transaction
-		For nLin := 1 To Len(aPesoCub)		
-			nResult :=  (nPCNovo / nVlrTot) * (aPesoCub[nLin][3])
-			Aadd(aPCItem, nResult)
-			nSomaPC := nSomaPC + nResult
-			nResult := 0
-		Next
-		
-		//Verificar o total dos novos valores da Grid
-		If (nSomaPC == nPCNovo) .and. ! empty(aPCItem)
-
-			//Grava as informações na tabela GW8 (grid)
-			For nLin := 1 To Len(aPesoCub)
-				nRec := aPesoCub[nLin][4]
-				DbSelectArea("GW8")
-				GW8->(DbGoTo(nRec))
-				
-				IF RecLock("GW8", .F.) // .T. ou .F. - Indica se é inclusão.
-					GW8->GW8_PESOC := aPCItem[nLin]
-					GW8->(MsUnLock())
-					lRet := .T.
-				EndIf
-			Next
-			
-		Else 
-			FWAlertError("Houve um problema ao calcular o novo peso, consulta ADM sistemas.", "Atenção")
-			lRet := .F.
-			Disarmtransaction()
-		EndIf	
-	End Transaction
-
-Return lRet
-
-//Alteração de peso bruto apenas da GW8, sem alterar a SF2
-//Distribui os valores de peso BRUTO na grid e grava na tabela GW8 via RecLock
-Static Function fRateioPB(aPesoBrt, nPBNovo, nVlrTot)
-	Local nLin 		:= 0
-	Local nResult 	:= 0
-	Local nSomaPB	:= 0
-	Local lRet 		:= .F.
-	Local aPBItem	:= {}
-	Local nRec 		:= 0
-	
-	Default nVlrTot := 0
-	Default nPBNovo := 0
-
-	Begin Transaction
-		For nLin := 1 To Len(aPesoBrt)		
-			nResult :=  (nPBNovo / nVlrTot) * (aPesoBrt[nLin][3])
-			Aadd(aPBItem, nResult)
-			nSomaPB := nSomaPB + nResult
-			nResult := 0
-		Next
-		
-		//Verificar o total dos novos valores da Grid
-		If (nSomaPB == nPBNovo) .and. ! empty(aPBItem)
-
-			//Grava as informações na tabela GW8 (grid)
-			For nLin := 1 To Len(aPesoBrt)
-				nRec := aPesoBrt[nLin][4]
-				DbSelectArea("GW8")
-				GW8->(DbGoTo(nRec))
-				
-				IF RecLock("GW8", .F.) // .T. ou .F. - Indica se é inclusão.
-					GW8->GW8_PESOR := aPBItem[nLin]
-					GW8->(MsUnLock())
-					lRet := .T.
-				EndIf
-			Next
-			
-		Else 
-			FWAlertError("Houve um problema ao calcular o novo peso, consulta ADM sistemas.", "Atenção")
-			lRet := .F.
-			Disarmtransaction()
-		EndIf	
-	
-	End transaction
-
-Return lRet
-
