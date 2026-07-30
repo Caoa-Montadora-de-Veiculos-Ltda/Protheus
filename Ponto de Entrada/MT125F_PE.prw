@@ -28,6 +28,7 @@ USER Function MT125F()
     Local aArea	   	 		:= GetArea()
 	Local _cGrpMot  		:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 	Local _lEnviaFluig      := GetMV("FS_L015591", , .F.) 
+	Local _lAbilitaFluig    := GetMv("MV_KBFLUIG", , .F.)
 
 	Private cFUsuario   	:= GetMV("ES_XFLUIG1",,"integrador")
 	Private cFSenha     	:= GetMV("ES_XFLUIG2",,"integrador")
@@ -37,97 +38,99 @@ USER Function MT125F()
 	Private cFMensagem  	:= "Pedido cancelado pelo Usuario Protheus"
     Public  cCPY     
 	Public  cINC  
+	
+	if 	_lAbilitaFluig .and. _lEnviaFluig //Desta Forma da para habilitar o Fluig e deixar desabilitado a Customiza??o
+		If  (Type("INCLUI") == "U")
+			INCLUI := .F.
+			cINC   := .T.
+		EndIf
+		
+		If  (Type("LCOPIA") == "U")
+			LCOPIA := .F.
+			cCPY   := .T.
+		EndIf
 
-	If  (Type("INCLUI") == "U")
-		INCLUI := .F.
-		cINC   := .T.
+		If _lEnviaFluig .And.( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
+			Begin Sequence
+
+				//Linha nova
+				oWsdl:lSSLInsecure := .T.
+
+				If  (_nOpc = 3 .or. _nOpc = 4  .Or. Empty(cFNumFluig) )
+					U_ZFLUIF03(cEmpAnt,cFilAnt,_nOpc, cFNumFluig )
+				EndIf
+
+				If  (_nOpc = 3)
+				Break  //Ignora na inclusao
+				Endif
+
+				If  (_nOpc = 4 .and.  Empty(cFNumFluig))
+				Break  //Ignora na inclusao
+				Endif
+
+				cXML := H_PE_MT110TOK() //Reaproveita o XML em solicitação.
+				ConOut(" ==>> cXML: ")
+				ConOut(cXML)
+
+				If  !( oWsdl:ParseURL(cURLFluig) )   
+					ConOut("MT125GRV: Problema para fazer o parse do WSDL!")
+					ConOut(oWsdl:cError)
+					Alert("Fluig nao cancelou a aprovacao do pedido!")
+					lOk := .F.
+					Break
+				EndIf
+
+				If  !( oWsdl:SetOperation( "cancelInstance" ) ) 
+					ConOut("MT125GRV: Problema para setar o metodo cancelInstance()!")
+					ConOut(oWsdl:cError)
+					Alert("Fluig nao cancelou a aprovacao do pedido!")
+					lOk := .F.
+					Break
+				EndIf
+
+				If  !( oWsdl:SendSoapMsg( cXML ) ) .And. !("Unknown element cancelInstanceResponse" $ oWsdl:cError) 
+					ConOut("MT125GRV: Problema na execucao do metodo cancelInstance()!")
+					ConOut(oWsdl:cError)
+					Alert("Fluig nao cancelou a aprovacao do pedido!")
+					lOk := .F.
+					Break
+				EndIf
+
+				// Pega a mensagem de resposta
+				
+				cWSRetorno := oWsdl:GetSoapResponse()
+
+				ConOut("cWSRetorno")
+				ConOut(cWSRetorno)
+
+				oXML := XMLParser(cWSRetorno,"_",@cErro,@cAviso)
+
+				If  !( Empty(cErro) )
+					ConOut( "MT125GRV: Erro no XML de retorno: " + cErro )
+					Alert("Fluig nao cancelou a aprovacao do pedido!")
+					lOk := .F.
+					Break
+				EndIf
+
+				cResposta := oXML:_Soap_Envelope:_Soap_Body:_ns1_cancelInstanceResponse:_Result:Text
+
+				If  (cResposta <> "OK") .And. !(("invalida" $ cResposta) .And. ("inativa" $ cResposta))
+				Alert("Fluig nao cancelou a aprovacao do pedido!")
+				lOk := .F.
+				Break
+				EndIf
+				
+				For nA := 1 to Len(aCols)
+						GDFieldPut("C3_XFLUIG1", "N"      , nA)
+						GDFieldPut("C3_XFLUIG3", "N"      , nA)
+						GDFieldPut("C3_XFLUIG5", "       ", nA)
+				Next nA
+
+
+			End Sequence
+		EndIf
 	EndIf
-	 
-	If  (Type("LCOPIA") == "U")
-		LCOPIA := .F.
-		cCPY   := .T.
-	EndIf
-
-	If _lEnviaFluig .And.( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
-		Begin Sequence
-
-			//Linha nova
-			oWsdl:lSSLInsecure := .T.
-
-			If  (_nOpc = 3 .or. _nOpc = 4  .Or. Empty(cFNumFluig) )
-				U_ZFLUIF03(cEmpAnt,cFilAnt,_nOpc, cFNumFluig )
-			EndIf
-
-			If  (_nOpc = 3)
-			Break  //Ignora na inclusao
-			Endif
-
-			If  (_nOpc = 4 .and.  Empty(cFNumFluig))
-			Break  //Ignora na inclusao
-			Endif
-
-			cXML := H_PE_MT110TOK() //Reaproveita o XML em solicitação.
-			ConOut(" ==>> cXML: ")
-			ConOut(cXML)
-
-			If  !( oWsdl:ParseURL(cURLFluig) )   
-				ConOut("MT125GRV: Problema para fazer o parse do WSDL!")
-				ConOut(oWsdl:cError)
-				Alert("Fluig nao cancelou a aprovacao do pedido!")
-				lOk := .F.
-				Break
-			EndIf
-
-			If  !( oWsdl:SetOperation( "cancelInstance" ) ) 
-				ConOut("MT125GRV: Problema para setar o metodo cancelInstance()!")
-				ConOut(oWsdl:cError)
-				Alert("Fluig nao cancelou a aprovacao do pedido!")
-				lOk := .F.
-				Break
-			EndIf
-
-			If  !( oWsdl:SendSoapMsg( cXML ) ) .And. !("Unknown element cancelInstanceResponse" $ oWsdl:cError) 
-				ConOut("MT125GRV: Problema na execucao do metodo cancelInstance()!")
-				ConOut(oWsdl:cError)
-				Alert("Fluig nao cancelou a aprovacao do pedido!")
-				lOk := .F.
-				Break
-			EndIf
-
-			// Pega a mensagem de resposta
-			
-			cWSRetorno := oWsdl:GetSoapResponse()
-
-			ConOut("cWSRetorno")
-			ConOut(cWSRetorno)
-
-			oXML := XMLParser(cWSRetorno,"_",@cErro,@cAviso)
-
-			If  !( Empty(cErro) )
-				ConOut( "MT125GRV: Erro no XML de retorno: " + cErro )
-				Alert("Fluig nao cancelou a aprovacao do pedido!")
-				lOk := .F.
-				Break
-			EndIf
-
-			cResposta := oXML:_Soap_Envelope:_Soap_Body:_ns1_cancelInstanceResponse:_Result:Text
-
-			If  (cResposta <> "OK") .And. !(("invalida" $ cResposta) .And. ("inativa" $ cResposta))
-			Alert("Fluig nao cancelou a aprovacao do pedido!")
-			lOk := .F.
-			Break
-			EndIf
-			
-			For nA := 1 to Len(aCols)
-					GDFieldPut("C3_XFLUIG1", "N"      , nA)
-					GDFieldPut("C3_XFLUIG3", "N"      , nA)
-					GDFieldPut("C3_XFLUIG5", "       ", nA)
-			Next nA
-
-
-		End Sequence
-	EndIf
-
+	
 	RestArea(aArea)
 
 Return lOk
