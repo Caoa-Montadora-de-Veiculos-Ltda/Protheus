@@ -635,10 +635,10 @@ Local _cRet
         cQuery +=  "   AND D2_NUMSERI = '" 	+ aRegs[nXi][02] + "' "
 		*/
 		cQuery :=  " SELECT * FROM " + RetSqlName("CD9") + " CD9 "
-        cQuery +=  " WHERE CD9.D_E_L_E_T_ = ' '
+        cQuery +=  " WHERE CD9.D_E_L_E_T_ = ' '"
         cQuery +=  "   AND CD9.CD9_FILIAL = '" 	+ xFilial("CD9") + "' "
         cQuery +=  "   AND CD9.CD9_CHASSI = '" 	+ AllTrim(aRegs[nXi][02]) + "' "
-
+        cQuery +=  "   AND CD9_TPMOV = 'S' "    //Incluido GAP699
 
 		If Select( cTmpAlias ) <> 0 ; ( cTmpAlias )->( DbCloseArea() ) ; EndIf
 		DbUseArea(.T. , "TOPCONN" , TcGenQry( ,,cQuery ) , cTmpAlias , .F. , .T. )
@@ -691,11 +691,13 @@ Local _cRet
 		SD1->( DbSeek( xFilial("SD1") + VVF->VVF_NUMNFI + VVF->VVF_SERNFI + VVF->VVF_CODFOR + VVF->VVF_LOJA ) ) 
 		SW6->( DbSeek( xFilial("SW6") + SD1->D1_CONHEC ) )   //VVF->(VVF_CODCLI + VV0_LOJA) ) )
 		SA1->( DbSeek( xFilial("SA1") + cCliente ) )
+		SA1->( DBSetOrder(1) )
 		SA2->( DbSeek( xFilial("SA2") + cCliente ) )
 		VVC->( DbSeek( xFilial("VVC") + VV1->(VV1_CODMAR + VV1_CORVEI) ) )
 		VVE->( DbSeek( xFilial("VVE") + VV2->VV2_ESPVEI ) )
 		VE1->( DbSeek( xFilial("VV1") + VV2->VV2_CODMAR ) )
-		SF2->(dbSeek(xFilial("SF2")+cNF ))
+		SF2->( dbSeek( xFilial("SF2") + cNF ))
+		SF2->( DBSetOrder(1) )
 		cRegVF1 := ""
 		cRegVF1 += "VF1" 										// 001 a 003: IDENTIFICAÇÃO DO REGISTRO <VF1>
 		cRegVF1 += PadR(VV1->VV1_CHASSI,17) 					// 004 a 020: IDENTIFICAÇÃO DO VEÝCULO <VIN (Número do Chassi)>
