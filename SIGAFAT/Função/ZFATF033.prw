@@ -103,15 +103,15 @@ Begin Sequence
                 cHeader := DecodeUTF8(oFile:GetLine()) //Lendo o cabeçalho do arquivo
                 aLinha  := {}
 
-                aAdd( aLinha , { "TIPO_REGISTRO"    , SubStr(cHeader,1,1)                                                           } ) // [n][1][1]
-                aAdd( aLinha , { "CNPJ_FIDC"        , SubStr(cHeader,2,14)                                                          } ) // [n][1][2]
-                aAdd( aLinha , { "FIDC"             , FWNoAccent(SubStr(cHeader,16,40))                                             } ) // [n][1][3] Fazer tratamento para retirar acentos caso necessário
-                aAdd( aLinha , { "CNPJ_MONTADORA"   , SubStr(cHeader,56,14)                                                         } ) // [n][1][4]
-                aAdd( aLinha , { "MONTADORA"        , FWNoAccent(SubStr(cHeader,70,40))                                             } ) // [n][1][5] Fazer tratamento para retirar acentos caso necessário
-                aAdd( aLinha , { "MOD_OPERACAO"     , SubStr(cHeader,110,1)                                                         } ) // [n][1][6]
-                aAdd( aLinha , { "DATA_ARQUIVO"     , STOD(SubStr(cHeader,115,4) + SubStr(cHeader,113,2) + SubStr(cHeader,111,2))   } ) // [n][1][7]
-                aAdd( aLinha , { "QTD_BENS"         , Substr(cHeader,119,5)                                                         } ) // [n][1][8]
-                aAdd( aLinha , { "VALOR_TOTAL"      , Substr(cHeader,124,12)                                                        } ) // [n][1][9]
+                aAdd( aLinha , { "TIPO_REGISTRO"    , SubStr(cHeader,1,1)                                                           } ) // [n][1][01]
+                aAdd( aLinha , { "CNPJ_FIDC"        , SubStr(cHeader,2,14)                                                          } ) // [n][1][02]
+                aAdd( aLinha , { "FIDC"             , FWNoAccent(SubStr(cHeader,16,40))                                             } ) // [n][1][03] Fazer tratamento para retirar acentos caso necessário
+                aAdd( aLinha , { "CNPJ_MONTADORA"   , SubStr(cHeader,56,14)                                                         } ) // [n][1][04]
+                aAdd( aLinha , { "MONTADORA"        , FWNoAccent(SubStr(cHeader,70,40))                                             } ) // [n][1][05] Fazer tratamento para retirar acentos caso necessário
+                aAdd( aLinha , { "MOD_OPERACAO"     , SubStr(cHeader,110,1)                                                         } ) // [n][1][06]
+                aAdd( aLinha , { "DATA_ARQUIVO"     , STOD(SubStr(cHeader,115,4) + SubStr(cHeader,113,2) + SubStr(cHeader,111,2))   } ) // [n][1][07]
+                aAdd( aLinha , { "QTD_BENS"         , Substr(cHeader,119,5)                                                         } ) // [n][1][08]
+                aAdd( aLinha , { "VALOR_TOTAL"      , Substr(cHeader,124,12)                                                        } ) // [n][1][09]
                 aAdd( aLinha , { "NUM_SEQUENCIAL"   , Substr(cHeader,136,5)                                                         } ) // [n][1][10]
 
                 AAdd(aHeader, aLinha)
@@ -124,15 +124,15 @@ Begin Sequence
                     cDetalhes   := DecodeUTF8(oFile:GetLine()) //Lendo os detalhes do arquivo
                     aLinha      := {}
 
-                    aAdd( aLinha , { "CNPJ_DEALER"      , SubStr(cDetalhes,1,14)                                                                } ) // [n][1][1]
-                    aAdd( aLinha , { "DEALER"           , FWNoAccent(SubStr(cDetalhes,15,40))                                                   } ) // [n][1][2]
-                    aAdd( aLinha , { "TIPO_PRODUTO"     , SubStr(cDetalhes,55,1)                                                                } ) // [n][1][3]
-                    aAdd( aLinha , { "NUM_NF"           , SubStr(cDetalhes,56,10)                                                               } ) // [n][1][4]
-                    aAdd( aLinha , { "CHAVE_NF"         , SubStr(cDetalhes,66,44)                                                               } ) // [n][1][5]
-                    aAdd( aLinha , { "DT_EMISSAO_NF"    , STOD( SubStr(cDetalhes,114,4) + SubStr(cDetalhes,112,2) + SubStr(cDetalhes,110,2) )   } ) // [n][1][6]
-                    aAdd( aLinha , { "NUM_INTERNO"      , SubStr(cDetalhes,118,10)                                                              } ) // [n][1][7]
-                    aAdd( aLinha , { "TIPO_BEM"         , SubStr(cDetalhes,128,1)                                                               } ) // [n][1][8]
-                    aAdd( aLinha , { "MARCA"            , SubStr(cDetalhes,129,15)                                                              } ) // [n][1][9]
+                    aAdd( aLinha , { "CNPJ_DEALER"      , SubStr(cDetalhes,1,14)                                                                } ) // [n][1][01]
+                    aAdd( aLinha , { "DEALER"           , FWNoAccent(SubStr(cDetalhes,15,40))                                                   } ) // [n][1][02]
+                    aAdd( aLinha , { "TIPO_PRODUTO"     , SubStr(cDetalhes,55,1)                                                                } ) // [n][1][03]
+                    aAdd( aLinha , { "NUM_NF"           , SubStr(cDetalhes,56,10)                                                               } ) // [n][1][04]
+                    aAdd( aLinha , { "CHAVE_NF"         , SubStr(cDetalhes,66,44)                                                               } ) // [n][1][05]
+                    aAdd( aLinha , { "DT_EMISSAO_NF"    , STOD( SubStr(cDetalhes,114,4) + SubStr(cDetalhes,112,2) + SubStr(cDetalhes,110,2) )   } ) // [n][1][06]
+                    aAdd( aLinha , { "NUM_INTERNO"      , SubStr(cDetalhes,118,10)                                                              } ) // [n][1][07]
+                    aAdd( aLinha , { "TIPO_BEM"         , SubStr(cDetalhes,128,1)                                                               } ) // [n][1][08]
+                    aAdd( aLinha , { "MARCA"            , SubStr(cDetalhes,129,15)                                                              } ) // [n][1][09]
                     aAdd( aLinha , { "MODELO"           , SubStr(cDetalhes,144,60)                                                              } ) // [n][1][10]
                     aAdd( aLinha , { "CHASSI"           , SubStr(cDetalhes,204,20)                                                              } ) // [n][1][11]
                     aAdd( aLinha , { "PLACA"            , SubStr(cDetalhes,224,7)                                                               } ) // [n][1][12]

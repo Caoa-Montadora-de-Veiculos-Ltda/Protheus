@@ -1,8 +1,8 @@
 #Include "Protheus.Ch"
 #Include "Totvs.Ch"
-#include 'parmtype.ch'
-#include "TBICONN.CH"
-#include 'TOPCONN.CH'
+#Include 'parmtype.ch'
+#Include "TBICONN.CH"
+#Include 'TOPCONN.CH'
 
 #Define CRLF Chr(13) + Chr(10)
 

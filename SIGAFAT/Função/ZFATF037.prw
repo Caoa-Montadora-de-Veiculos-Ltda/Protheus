@@ -1,8 +1,8 @@
 #Include "Protheus.Ch"
 #Include "Totvs.Ch"
-#include 'parmtype.ch'
-#include "TBICONN.CH"
-#include 'TOPCONN.CH'
+#Include 'parmtype.ch'
+#Include "TBICONN.CH"
+#Include 'TOPCONN.CH'
 
 /*/{Protheus.doc} ZFATF037
     Grava os logs e Status das integrações do SAFRA - Projeto Floor Plan - CAOA

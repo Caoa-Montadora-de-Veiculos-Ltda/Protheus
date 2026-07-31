@@ -1,8 +1,8 @@
 #Include "Protheus.Ch"
 #Include "Totvs.Ch"
-#include 'parmtype.ch'
-#include "TBICONN.CH"
-#include 'TOPCONN.CH'
+#Include 'parmtype.ch'
+#Include "TBICONN.CH"
+#Include 'TOPCONN.CH'
 
 /*/{Protheus.doc} ZFATF035
     Função para o envio do arquivo .txt "Arquivo de Faturamento" (ENVIADO PELA CAOA) - Projeto Floor Plan - CAOA
@@ -303,13 +303,13 @@ If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
     cQtdItens := PadL( cValToChar( Len(aDetalhesLote) ) , 5 , "0" ) // QTD_BENS | Quantidade de bens no lote | Verificar a quantidade de itens por nota (5 caracteres)
 
     //Monta Header
-    cTpRegistro := Substr( cTpRegistro , 1 , 1 )                                // TIPO_REGISTRO                    | 1 caracter
+    cTpRegistro := Substr( cTpRegistro , 1 , 1 )                                // TIPO_REGISTRO                    | 01 caracter
     cCNPJFIDC   := Substr( cCNPJFIDC , 1 , 14 )                                 // CNPJ_FIDC                        | 14 caracteres
     cNomeFIDC   := PadR( Substr( cNomeFIDC , 1 , 40 ) , 40 )                    // FIDC                             | 40 caracteres
     cCNPJMontad := Substr( cCNPJMontad , 1 , 14 )                               // CNPJ_MONTADORA                   | 14 caracteres
     cMontad     := PadR( Substr( cMontad , 1 , 40 ) , 40 )                      // MONTADORA                        | 40 caracteres
-    cModOper    := Substr( cModOper , 1 , 1 )                                   // MOD_OPERACAO considerar como “1” | 1 caracter
-    cQtdItens   := cQtdItens                                                    // QTD_BENS                         | 5 caracteres
+    cModOper    := Substr( cModOper , 1 , 1 )                                   // MOD_OPERACAO considerar como “1” | 01 caracter
+    cQtdItens   := cQtdItens                                                    // QTD_BENS                         | 05 caracteres
     cVlrTot     := PadL( StrTran( cValToChar( nTotal ) , "." , "") , 12 , "0" ) // VALOR_TOTAL                      | 12 caracteres
     nVlrTot     := val(cVlrTot) / 100
 

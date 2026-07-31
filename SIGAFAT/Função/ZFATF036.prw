@@ -1,8 +1,8 @@
 #Include "Protheus.Ch"
 #Include "Totvs.Ch"
-#include 'parmtype.ch'
-#include "TBICONN.CH"
-#include 'TOPCONN.CH'
+#Include 'parmtype.ch'
+#Include "TBICONN.CH"
+#Include 'TOPCONN.CH'
 
 /*/{Protheus.doc} ZFATF036
     Monitor de limite de crédito - Projeto Floor Plan - CAOA

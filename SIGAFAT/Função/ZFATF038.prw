@@ -1,15 +1,15 @@
 #Include "Protheus.Ch"
 #Include "Totvs.Ch"
-#include 'parmtype.ch'
-#include "TBICONN.CH"
-#include 'TOPCONN.CH'
+#Include 'parmtype.ch'
+#Include "TBICONN.CH"
+#Include 'TOPCONN.CH'
 #Include 'FWMVCDEF.CH'
-#INCLUDE "DBINFO.CH"
-#INCLUDE "FWBROWSE.CH"
+#Include "DBINFO.CH"
+#Include "FWBROWSE.CH"
 #Include "Colors.ch"
 #Include "RPTDef.ch"
 #Include "FWPrintSetup.ch"
-#INCLUDE "SHELL.CH"
+#Include "SHELL.CH"
 
 #define CRLF chr(13) + chr(10)  
 
@@ -52,10 +52,12 @@ Begin Sequence
     oBrwZFATF038:ForceQuitButton()    
 
 	// CRIAR LEGENDA PARA O CAMPO ZB1_STATUS COM STATUS DE "TRANSMITIDOS" OU "NÃO TRANSMITIDOS" PARA O FLOOR PLAN
-	oBrwZFATF038:AddLegend( "ZB1->ZB1_STATUS == '0' "	, "BR_CINZA"	, OemToAnsi("NF Não Enviada ao SAFRA")	)  
-	oBrwZFATF038:AddLegend( "ZB1->ZB1_STATUS == '3' "	, "BR_AZUL"		, OemToAnsi("NF Enviada ao SAFRA")		)  
-	oBrwZFATF038:AddLegend( "ZB1->ZB1_STATUS == '2' "	, "DISABLE"		, OemToAnsi("NF Recusada pelo SAFRA")  	)  
-	oBrwZFATF038:AddLegend( "ZB1->ZB1_STATUS == '1' "	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA")  	)  
+	//oBrwZFATF038:AddLegend( "ZB1->ZB1_STATUS == '0' "	, "BR_CINZA"		, OemToAnsi("NF Não Enviada ao SAFRA")	) 
+	oBrwZFATF038:AddLegend( "ZB1->ZB1_STATUS == '3' "	, "BR_AZUL_CLARO"	, OemToAnsi("NF Enviada ao SAFRA")		) 
+	oBrwZFATF038:AddLegend( "ZB1->ZB1_STATUS == '2' "	, "BR_PRETO"		, OemToAnsi("NF Recusada pelo SAFRA")  	) 
+	oBrwZFATF038:AddLegend( "ZB1->ZB1_STATUS == '1' "	, "BR_AMARELO"		, OemToAnsi("NF Aprovada pelo SAFRA")  	) 
+	//oBrwZFATF038:AddLegend( "ZB1->ZB1_STATUS == '4' "	, "DISABLE"			, OemToAnsi("Pagamento Reprovado")		) 
+	//oBrwZFATF038:AddLegend( "ZB1->ZB1_STATUS == '5' "	, "ENABLE"			, OemToAnsi("Pagamento Efetuado")  		) 
 
 	oBrwZFATF038:AddButton( "Fechar"                        , { || MsAguarde( { | _oSay | CloseBrowse() } , 'Encerrando...' ) } , , 2 , , .F. )
 	//oBrwZFATF038:AddButton( "Montar Lote"  			  	  , { || FwMsgRun(,{ | _oSay | U_ZFATF039()/*U_SelNotas( ZB1->ZB1_GRPMON )*/ } , "Buscando Notas Fiscais", "Aguarde..." )  			  } ,,,, .F., 2 )

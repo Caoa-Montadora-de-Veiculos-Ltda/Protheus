@@ -106,12 +106,12 @@ Begin Sequence
 		oBrwZFATF039:ForceQuitButton()    
 
 		// Botao para processar
-		oBrwZFATF039:AddButton( "Selecionar Notas Fiscais" , { || FwMsgRun( , { || U_SelNotas()    } , "Localizando Notas Fiscais"  , "Aguarde..." ) } , , , , .F. , 2 )
-		oBrwZFATF039:AddButton( "Enviar Lote Banco" 		  , { || FwMsgRun( , { || EnviaArquivos() } , "Transmitindo Notas Fiscais" , "Aguarde..." ) } , , , , .F. , 2 )
-		oBrwZFATF039:AddButton( "Fechar"                   , { || MsAguarde( { || CloseBrowse() } , 'Encerrando...' ) } , , 2 , , .F. )
+		oBrwZFATF039:AddButton( "Selecionar Notas Fiscais"	, { || FwMsgRun( , { || U_SelNotas()    } , "Localizando Notas Fiscais"  , "Aguarde..." ) },,,, .F. , 2 )
+		oBrwZFATF039:AddButton( "Enviar Lote Banco" 		, { || FwMsgRun( , { || EnviaArquivos() } , "Transmitindo Notas Fiscais" , "Aguarde..." ) },,,, .F. , 2 )
+		oBrwZFATF039:AddButton( "Fechar"                   	, { || MsAguarde( { || CloseBrowse() } , 'Encerrando...' ) } , , 2 , , .F. )
 
 		oBrwZFATF039:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
-		oBrwZFATF039:Activate() 		// Exibe o browse
+		oBrwZFATF039:Activate() 	// Exibe o browse
 		
 	EndIf
 
