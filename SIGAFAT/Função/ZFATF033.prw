@@ -237,6 +237,9 @@ cQtdItens   := aHeader[1][8][2]
 cVlrTot     := aHeader[1][9][2]
 cLote       := aHeader[1][10][2]
 
+//cVlrTot     := PadL( StrTran( cValToChar( nTotal ) , "." , "") , 12 , "0" ) // VALOR_TOTAL                      | 12 caracteres
+nVlrTot     := val(cVlrTot) / 100
+
 For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBEREMOS 1 NF POR ARQUIVO DE RETORNO
 
     // DETAHES
@@ -379,7 +382,7 @@ If lRet
         ZB2->ZB2_MODOPE := cModOper                         // 07 | MOD_OPERACAO considerar como “1” | 01 Caracteres | C       | 01
         ZB2->ZB2_DATA   := Date()                           // 08 | DATA                             | 08 Caracteres | D       | 08
         ZB2->ZB2_QTDLT  := cQtdItens                        // 09 | QTD_BENS                         | 05 Caracteres | C       | 05
-        ZB2->ZB2_VLRLT  := cVlrTot                          // 10 | VALOR_TOTAL                      | 12 Caracteres | N       | 14,2
+        ZB2->ZB2_VLRLT  := nVlrTot                          // 10 | VALOR_TOTAL                      | 12 Caracteres | N       | 14,2
         ZB2->ZB2_LOTE   := cLote                            // 11 | NUM_SEQUENCIAL                   | 05 Caracteres | C       | 05
         ZB2->ZB2_HORA   := Time()                           // 12 | hora                             | 05 Caracteres | C       | 05
         ZB2->ZB2_STATUS := "Retorno"                        // 13 | status                           | 10 Caracteres | C       | 10
@@ -421,7 +424,7 @@ Else
         ZB2->ZB2_MODOPE := cModOper         // 07 | MOD_OPERACAO considerar como “1” | 01 Caracteres | C       | 01         |
         ZB2->ZB2_DATA   := Date()           // 08 | DATA                             | 08 Caracteres | D       | 08         |
         ZB2->ZB2_QTDLT  := cQtdItens        // 09 | QTD_BENS                         | 05 Caracteres | C       | 05         |
-        ZB2->ZB2_VLRLT  := cVlrTot          // 10 | VALOR_TOTAL                      | 12 Caracteres | N       | 14,2       |
+        ZB2->ZB2_VLRLT  := nVlrTot          // 10 | VALOR_TOTAL                      | 12 Caracteres | N       | 14,2       |
         ZB2->ZB2_LOTE   := cLote            // 11 | NUM_SEQUENCIAL                   | 05 Caracteres | C       | 05         |
         ZB2->ZB2_HORA   := Time()           // 12 | hora                             | 05 Caracteres | C       | 05         |
         ZB2->ZB2_STATUS := "Erro Ret."      // 13 | status                           | 10 Caracteres | C       | 10         |

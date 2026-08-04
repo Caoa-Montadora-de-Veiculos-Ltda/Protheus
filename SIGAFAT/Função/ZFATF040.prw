@@ -109,7 +109,7 @@ Begin Sequence
                 aAdd( aLinha , { "CNPJ_MONTADORA"   , SubStr(cHeader,56,14)                                                         } ) // [n][1][04]
                 aAdd( aLinha , { "MONTADORA"        , FWNoAccent(SubStr(cHeader,70,40))                                             } ) // [n][1][05] Fazer tratamento para retirar acentos caso necessário
                 aAdd( aLinha , { "MOD_OPERACAO"     , SubStr(cHeader,110,1)                                                         } ) // [n][1][06]
-                aAdd( aLinha , { "DATA_ARQUIVO"     , STOD(SubStr(cHeader,115,4) + SubStr(cHeader,113,2) + SubStr(cHeader,111,2))   } ) // [n][1][07]
+                aAdd( aLinha , { "DATA_ARQUIVO"     , SToD(SubStr(cHeader,115,4) + SubStr(cHeader,113,2) + SubStr(cHeader,111,2))   } ) // [n][1][07] // Data do lote
                 //aAdd( aLinha , { "QTD_BENS"         , Substr(cHeader,119,5)                                                         } ) // [n][1][08]
                 //aAdd( aLinha , { "VALOR_TOTAL"      , Substr(cHeader,124,12)                                                        } ) // [n][1][09]
                 //aAdd( aLinha , { "NUM_SEQUENCIAL"   , Substr(cHeader,136,5)                                                         } ) // [n][1][10]
@@ -129,7 +129,7 @@ Begin Sequence
                     aAdd( aLinha , { "TIPO_PRODUTO"     , SubStr(cDetalhes,55,1)                                                                } ) // [n][1][03]
                     aAdd( aLinha , { "NUM_NF"           , SubStr(cDetalhes,56,10)                                                               } ) // [n][1][04]
                     aAdd( aLinha , { "CHAVE_NF"         , SubStr(cDetalhes,66,44)                                                               } ) // [n][1][05]
-                    aAdd( aLinha , { "DT_EMISSAO_NF"    , STOD( SubStr(cDetalhes,114,4) + SubStr(cDetalhes,112,2) + SubStr(cDetalhes,110,2) )   } ) // [n][1][06]
+                    aAdd( aLinha , { "DT_EMISSAO_NF"    , SToD( SubStr(cDetalhes,114,4) + SubStr(cDetalhes,112,2) + SubStr(cDetalhes,110,2) )   } ) // [n][1][06]
                     aAdd( aLinha , { "NUM_INTERNO"      , SubStr(cDetalhes,118,10)                                                              } ) // [n][1][07]
                     aAdd( aLinha , { "TIPO_BEM"         , SubStr(cDetalhes,128,1)                                                               } ) // [n][1][08]
                     aAdd( aLinha , { "MARCA"            , SubStr(cDetalhes,129,15)                                                              } ) // [n][1][09]
@@ -232,10 +232,10 @@ cNomeFIDC   := aHeader[1][3][2]
 cCNPJMontad := aHeader[1][4][2]
 cMontad     := aHeader[1][5][2]
 cModOper    := aHeader[1][6][2]
-dDtlote     := DtoS(aHeader[1][7][2])
-cQtdItens   := aHeader[1][8][2]
-cVlrTot     := aHeader[1][9][2]
-cLote       := aHeader[1][10][2]
+dDtlote     := SToD(aHeader[1][7][2])
+//cQtdItens   := aHeader[1][8][2]
+//cVlrTot     := aHeader[1][9][2]
+//cLote       := aHeader[1][10][2]
 
 For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBEREMOS 1 NF POR ARQUIVO DE RETORNO
 
@@ -248,6 +248,7 @@ For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBE
     cNota       := aDetalhes[n][4][2]
     cChassi     := aDetalhes[n][11][2]
     cSequencial := aDetalhes[n][16][2]
+    //cLote       := aHeader[1][10][2]
 
     If cStatus == '2' // '1'=Aprovado,'2'=Reprovado
 
@@ -301,7 +302,7 @@ For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBE
                      "Chave: "                  + cChaveNF              + Chr(13) + Chr(10) + ;
                      "Lote: "                   + cLote                 + Chr(13) + Chr(10) + ;
                      "Chassi: "                 + cChassi               + Chr(13) + Chr(10) + ;
-                     "Data do Lote: "           + dtoc(stod(dDtlote))   + Chr(13) + Chr(10)
+                     "Data do Lote: "           + DToC(SToD(dDtlote))   + Chr(13) + Chr(10)
 
         EndIf
 
@@ -343,7 +344,7 @@ For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBE
                      "Chave: "                  + cChaveNF              + Chr(13) + Chr(10) + ;
                      "Lote: "                   + cLote                 + Chr(13) + Chr(10) + ;
                      "Chassi: "                 + cChassi               + Chr(13) + Chr(10) + ;
-                     "Data do Lote: "           + dtoc(stod(dDtlote))   + Chr(13) + Chr(10)
+                     "Data do Lote: "           + DToC(SToD(dDtlote))   + Chr(13) + Chr(10)
 
         EndIf
 
@@ -518,7 +519,7 @@ cHtml := "<div style='font-family: Arial, sans-serif; font-size: 14px;'>"
 cHtml += "<p> Olá, " + cMailCopia + "</p>"
 cHtml += "<p> Houve uma falha na leitura do arquivo de Retorno de Faturamento - Floor Plan.</p>"
 cHtml += "<p> <strong>Nome do Arquivo:</strong> " + cArq + "</p>"
-cHtml += "<p> <strong>Data da execução:</strong> " + dtoc(date()) + " " + time() + "</p>"
+cHtml += "<p> <strong>Data da execução:</strong> " + DToC(Date()) + " " + time() + "</p>"
 cHtml += "<p> Por favor, informe ao setor de T.I.</p>"
 cHtml += "<p> <strong>Detalhe do erro:</strong></p>"
 cHtml += "</div>"
