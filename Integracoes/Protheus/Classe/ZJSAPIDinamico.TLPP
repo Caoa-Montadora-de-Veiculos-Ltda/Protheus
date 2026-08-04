@@ -123,8 +123,8 @@ Begin sequence
         ::oLayoutDin:addError("responsavel", "Responsavel enviado no header com formato invalido.")
         Break
     Endif    
-    _cResp := SubsTr(AllTrim(::cResp), 1                    , TamSX3('A2_COD'))
-    _cLoja := SubsTr(AllTrim(::cResp), TamSX3('A2_COD')+1   , TamSX3('A2_LOJA'))
+    _cResp := SubsTr(AllTrim(::cResp), 1                    , TamSX3('A2_COD')[1])
+    _cLoja := SubsTr(AllTrim(::cResp), TamSX3('A2_COD')[1] + 1   , TamSX3('A2_LOJA')[1])
 
     BeginSql Alias _cAliasPesq
         SELECT   COALESCE(SA2.R_E_C_N_O_, 0) AS NREGSA2
@@ -141,8 +141,9 @@ Begin sequence
 	Endif
 
     SA2->(DbGoto((_cAliasPesq)->NREGSA2))
-    ::cCodTabPad := AllTrim(SA2->A2_XCODJSO)
-    
+    If FieldPos("A2_XCODJSO") > 0
+        ::cCodTabPad := AllTrim(SA2->A2_XCODJSO)
+    Endif
     _lRet := .T.
 End Sequence
 If Select((_cAliasPesq)) <> 0
