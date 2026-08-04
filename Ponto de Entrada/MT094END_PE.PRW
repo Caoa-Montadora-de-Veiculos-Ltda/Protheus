@@ -44,7 +44,8 @@ Local oWsdl             := TWsdlManager():New()
 Local cURLFluig         := GetMV("ES_XFLUIG5",,"https://caoa-fluig.totvscloud.com.br/webdesk/ECMWorkflowEngineService?wsdl")
 Local _cGrpMot          := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 Local _lEnviaFluig      := GetMV("FS_L015591", , .F.) 
-	
+Local _lAbilitaFluig    := GetMv("MV_KBFLUIG", , .F.)	
+
 Private cFUsuario       := GetMV("ES_XFLUIG1",,"integrador")
 Private cFSenha         := GetMV("ES_XFLUIG2",,"integrador")
 Private cFEmpresa       := GetMV("ES_XFLUIG4",,"1")
@@ -52,6 +53,7 @@ Private cFIdUsuario     := GetMV("ES_XFLUIG3",,"integrador")
 Private cFNumFluig      := Alltrim(PARAMIXB[1])  //Determina o processo se pedido ou solicitacao.
 Private cFMensagem      := "Pedido cancelado pelo Usuario Protheus"
  
+If _lAbilitaFluig .and. _lEnviaFluig //Desta Forma da para habilitar o Fluig e deixar desabilitado a Customiza??o 
    //Validar se For Remessa sair 
    If cTipo == "ZR"
       //SetKey (VK_F2,{||})  //não limpar pois voltara para o browse
@@ -162,7 +164,8 @@ Private cFMensagem      := "Pedido cancelado pelo Usuario Protheus"
       EndIf
    EndIf
 	SCR->( MsUnLockAll() )
-   RestArea(aArea)
+EndIf
+RestArea(aArea)
 
 Return(lOk)
 
