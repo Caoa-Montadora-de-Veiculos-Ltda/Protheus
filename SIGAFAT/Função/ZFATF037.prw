@@ -46,7 +46,8 @@ Begin Sequence
 
 	// Botao para processar o calculo da Sugestao de compras
 	oBrwZFATF037:AddButton("Processar Limite de Crédito"   , { || FwMsgRun( , { | _oSay | U_ZFATF032() , oBrwZFATF037:Refresh(.T.) } , "Processando Limite de Crédito", "Aguarde..."	   ) } ,,,, .F. , 2 )
-	oBrwZFATF037:AddButton("Processar Retorno Faturamento" , { || FwMsgRun( , { | _oSay | U_ZFATF033() , oBrwZFATF037:Refresh(.T.) } , "Processando Retorno de Faturamento", "Aguarde..." ) } ,,,, .F. , 2 )
+	oBrwZFATF037:AddButton("Processar Retorno de Faturamento" , { || FwMsgRun( , { | _oSay | U_ZFATF033() , oBrwZFATF037:Refresh(.T.) } , "Processando Retorno de Faturamento", "Aguarde..." ) } ,,,, .F. , 2 )
+	oBrwZFATF037:AddButton("Processar Retorno de Pagamento" , { || FwMsgRun( , { | _oSay | U_ZFATF040() , oBrwZFATF037:Refresh(.T.) } , "Processando Retorno de Pagamento", "Aguarde..." ) } ,,,, .F. , 2 )
 	oBrwZFATF037:AddButton("Processar Liquidações Diárias" , { || FwMsgRun( , { | _oSay | U_ZFATF034() , oBrwZFATF037:Refresh(.T.) } , "Processando Liquidações Diárias", "Aguarde..."	   ) } ,,,, .F. , 2 )
 
 	oBrwZFATF037:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse

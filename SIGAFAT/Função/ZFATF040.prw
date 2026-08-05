@@ -41,7 +41,7 @@ Default _lJob       := IsBlind()
 
 Private cArq        := ""
 Private cCodEmpFP   := AllTrim(SuperGetMV("CMV_FAT025",,"22557"))	As Character // Definir o código da montadora no sistema Floor Plan
-Private cLote       := Space(TamSx3("ZB1_LOTE")[1])
+//Private cLote       := Space(TamSx3("ZB1_LOTE")[1])
 //Private cErro       := ""     // Variável para armazenar mensagens de erro
 Private aLote       := {}
 
@@ -222,8 +222,9 @@ Local cNomeFIDC     := ""
 Local cCNPJMontad   := ""
 Local cMontad       := ""
 Local cModOper      := ""
-Local cQtdItens     := ""
-Local cVlrTot       := ""
+//Local cQtdItens     := ""
+//Local cVlrTot       := ""
+Local cLote         := ""
 
 // HEADER
 cTpRegistro := aHeader[1][1][2]
@@ -232,7 +233,7 @@ cNomeFIDC   := aHeader[1][3][2]
 cCNPJMontad := aHeader[1][4][2]
 cMontad     := aHeader[1][5][2]
 cModOper    := aHeader[1][6][2]
-dDtlote     := SToD(aHeader[1][7][2])
+dDtlote     := aHeader[1][7][2]
 //cQtdItens   := aHeader[1][8][2]
 //cVlrTot     := aHeader[1][9][2]
 //cLote       := aHeader[1][10][2]
@@ -248,7 +249,7 @@ For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBE
     cNota       := aDetalhes[n][4][2]
     cChassi     := aDetalhes[n][11][2]
     cSequencial := aDetalhes[n][16][2]
-    //cLote       := aHeader[1][10][2]
+    cLote       := aDetalhes[n][18][2]
 
     If cStatus == '2' // '1'=Aprovado,'2'=Reprovado
 
@@ -379,8 +380,8 @@ If lRet
         ZB2->ZB2_MONTAD := cMontad                          // 06 | MONTADORA                        | 40 Caracteres | C       | 40
         ZB2->ZB2_MODOPE := cModOper                         // 07 | MOD_OPERACAO considerar como “1” | 01 Caracteres | C       | 01
         ZB2->ZB2_DATA   := Date()                           // 08 | DATA                             | 08 Caracteres | D       | 08
-        ZB2->ZB2_QTDLT  := cQtdItens                        // 09 | QTD_BENS                         | 05 Caracteres | C       | 05
-        ZB2->ZB2_VLRLT  := cVlrTot                          // 10 | VALOR_TOTAL                      | 12 Caracteres | N       | 14,2
+        //ZB2->ZB2_QTDLT  := cQtdItens                        // 09 | QTD_BENS                         | 05 Caracteres | C       | 05
+        //ZB2->ZB2_VLRLT  := cVlrTot                          // 10 | VALOR_TOTAL                      | 12 Caracteres | N       | 14,2
         ZB2->ZB2_LOTE   := cLote                            // 11 | NUM_SEQUENCIAL                   | 05 Caracteres | C       | 05
         ZB2->ZB2_HORA   := Time()                           // 12 | hora                             | 05 Caracteres | C       | 05
         ZB2->ZB2_STATUS := "Retorno"                        // 13 | status                           | 10 Caracteres | C       | 10
@@ -421,8 +422,8 @@ Else
         ZB2->ZB2_MONTAD := cMontad          // 06 | MONTADORA                        | 40 Caracteres | C       | 40         |
         ZB2->ZB2_MODOPE := cModOper         // 07 | MOD_OPERACAO considerar como “1” | 01 Caracteres | C       | 01         |
         ZB2->ZB2_DATA   := Date()           // 08 | DATA                             | 08 Caracteres | D       | 08         |
-        ZB2->ZB2_QTDLT  := cQtdItens        // 09 | QTD_BENS                         | 05 Caracteres | C       | 05         |
-        ZB2->ZB2_VLRLT  := cVlrTot          // 10 | VALOR_TOTAL                      | 12 Caracteres | N       | 14,2       |
+        //ZB2->ZB2_QTDLT  := cQtdItens        // 09 | QTD_BENS                         | 05 Caracteres | C       | 05         |
+        //ZB2->ZB2_VLRLT  := cVlrTot          // 10 | VALOR_TOTAL                      | 12 Caracteres | N       | 14,2       |
         ZB2->ZB2_LOTE   := cLote            // 11 | NUM_SEQUENCIAL                   | 05 Caracteres | C       | 05         |
         ZB2->ZB2_HORA   := Time()           // 12 | hora                             | 05 Caracteres | C       | 05         |
         ZB2->ZB2_STATUS := "Erro Ret."      // 13 | status                           | 10 Caracteres | C       | 10         |
@@ -474,9 +475,9 @@ While (cAliasZB1)->(!EOF())
 
     aLinha      := {}
 
-    aAdd( aLinha , { "LOTE"     , (cAliasZB1)->LOTEZB1 } )
-    aAdd( aLinha , { "DATA"     , (cAliasZB1)->DTLOTE  } )
-    aAdd( aLinha , { "ARQUIVO"  , AllTrim( (cAliasZB1)->ARQUIVO ) } )
+    aAdd( aLinha , { "LOTE"     , (cAliasZB1)->LOTEZB1              } )
+    aAdd( aLinha , { "DATA"     , (cAliasZB1)->DTLOTE               } )
+    aAdd( aLinha , { "ARQUIVO"  , AllTrim( (cAliasZB1)->ARQUIVO )   } )
 
     aAdd( aBuscaLote , aLinha )
 

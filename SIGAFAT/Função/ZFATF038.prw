@@ -61,7 +61,8 @@ Begin Sequence
 
 	oBrwZFATF038:AddButton( "Fechar"                        , { || MsAguarde( { | _oSay | CloseBrowse() } , 'Encerrando...' ) } , , 2 , , .F. )
 	//oBrwZFATF038:AddButton( "Montar Lote"  			  	  , { || FwMsgRun(,{ | _oSay | U_ZFATF039()/*U_SelNotas( ZB1->ZB1_GRPMON )*/ } , "Buscando Notas Fiscais", "Aguarde..." )  			  } ,,,, .F., 2 )
-	oBrwZFATF038:AddButton( "Processar Retorno Faturamento" , { || FwMsgRun(,{ | _oSay | U_ZFATF033( /*@_oSay*/ ) 	 } , "Processando Retorno de Faturamento", "Aguarde..."	) } ,,,, .F., 2 )
+	oBrwZFATF038:AddButton( "Processar Retorno de Faturamento"	, { || FwMsgRun(,{ | _oSay | U_ZFATF033( /*@_oSay*/ ) 	 } , "Processando Retorno de Faturamento", "Aguarde..."	) } ,,,, .F., 2 )
+	oBrwZFATF038:AddButton( "Processar Retorno de Pagamento" 	, { || FwMsgRun(,{ | _oSay | U_ZFATF040( /*@_oSay*/ ) 	 } , "Processando Retorno de Pagamento", "Aguarde..."	) } ,,,, .F., 2 )
 
 	oBrwZFATF038:Refresh(.F.)
     oBrwZFATF038:Activate()

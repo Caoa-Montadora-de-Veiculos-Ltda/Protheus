@@ -24,7 +24,7 @@ Local cLote	   		:= ""
 
 Static aBrow     	:= {}
 Static cAliasTmp 	:= ""
-Static oBrwZFATF039   	:= FWMBrowse():New()
+Static oBrwZFATF039	:= FWMBrowse():New()
 Static nTotalLote	:= 0
 Static cTitulo 		:= "Montar Lote: "
 
