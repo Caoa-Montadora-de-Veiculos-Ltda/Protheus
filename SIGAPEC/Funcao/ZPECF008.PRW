@@ -1021,6 +1021,7 @@ Static Function	ZPECF08VS3(_cNumOrc, _cMarca, _aBackOrder, _cConectWis, _cCdEmpW
 	Local   _cObs
 	Local   _nSAldo       := 0
 	Local   _aRet         := {}
+	Local   _aParc        := {}
 
 	Private _aSubsit      := {}
 	Private _aSimilar     := {}
@@ -1294,19 +1295,13 @@ Begin Sequence
 			Loop
 		EndIf
 
-		_lRet := ZPECF8PARC( _cNumOrc, _cGrupo, _cCodProd, _cArmazem, @_nQtdeItem, (_cAliasPesq)->NREGVS3, _lParcial, _cMarca )
-		//Caso consegui completar orcamento posso sair
-		If _lRet //.and. _nQtdeItem <= 0   //kit tem que ser tratado diferente na questao quantidade se retornar verdadeiro a quantidade do produto original ja foi zerada na funcionalidade
-			(_cAliasPesq)->(DbSkip())  //Devo verificar se existem outros itens
-			_lSepara := .T.   
-			Loop
-		EndIf
-
 		If _nQtdePrd > 0  //significa que utilizou parcial nao podendo zerar
 			_lZera := .F.
 		Else
 			_lZera := .T.
 		Endif	 
+
+		aAdd(_aParc, {_cCodProd, _nQtdeItem, _aMensAglu[Len(_aMensAglu)], .T., .T.})  //adiciona para gerar backorder caso nao consiga separar
 
 		_cObs := If(Len(_aBak) > 0,"","Nao possui Saldo total conforme parametrizacao armazem "+_cArmazem) 
 		Aadd(_aBak,{	(_cAliasPesq)->NREGVS3,;
@@ -1317,6 +1312,9 @@ Begin Sequence
 						_lZera /*indica se zera ou*/})
 	   (_cAliasPesq)->(DbSkip())
 	Enddo
+
+	ZPECF8PARC((_cAliasPesq)->NREGVS3, _aParc)
+
 End Sequence
 //no caso que conseguiu passar um item posso fazer backorder, caso nao, nao gerar backorder.
 If _lSepara .and. Len(_aBak) > 0
@@ -1933,8 +1931,6 @@ Static Function ZPECF8KITBakOrder( _aBak, _nRegVS3 )
 
 	Default _nRegVS3	:= 0
 
-	aAdd(aOrcArm02, _cOrcNovo)
-
 	Begin Sequence
 		If _nRegVS3 == 0
 			aAdd(_aMensAglu,"KIT - Problemas nas referencias para gravar itens para o kit  comunicar ADM SISTEMAS !")	
@@ -2001,107 +1997,82 @@ Static Function ZPECF8KITBakOrder( _aBak, _nRegVS3 )
 
 Return _lRet
 
-Static Function ZPECF8PARC(_cNumOrc, _cGrupo, _cCodItem, _cLocal, _nQtdeItem, _nRegVS3, _lParcial, _cMarca  )
-	//Local aRet := OFIOC040(_cGrupo,AllTrim(_cCodItem)+"KIT")
-	Local _cCodKit 		:= AllTrim(_cCodItem) //+"KIT"  	//verificar se o codigo do kit sera o mesmo codigo com final KIT - CONFORME ALINHADO COM Z? SERA INCLU?DO NO CADASTRO COM MESMO CODIGO DE PRODUTO ACRESCENTANDO NO FINAL KIT
-	Local _cGrupoKit	:= _cGrupo							//verificar se o grupo do kit sera o mesmo do grupo do produto normal - CONFORME ALINHADO COM Z? SIM DEVEraSER O MESMO GRUPO DO PRODUTO ORIGINAL	
-	Local _cTipo		:= "" //"1"  //tipo VEH = ITEM
-	Local _cWhere		:= ""
-	Local _cAliasPesq	:= GetNextAlias()
-	Local _lRet 		:= .T.
-	Local _aKit			:= {}
-	Local _aBak			:= {}
+Static Function ZPECF8PARC(_nRegVS3 as numeric, _aParc as array) as logical
+
+	Local _lRet 	  := .T.
+	Local _lApagaIT	  := .F.
+	Local _lXBO		  := .T.
+	Local _aOrc		  := {}
+	Local _aItem	  := {}
+	Local _aObs		  := {}
+	Local _aObsVS3	  := {}
+	Local _cOrcNovo   := ""
+	Local _nQtdeProd
+	Local _cNumOrc
+	Local _cCodItem
+	Local _nPos
+	Local _cCodKit
+	Local _nQtdeKitB
+	Local _nQtdeKitR 
+	Local _cObs
 
 	Default _nRegVS3	:= 0
+	Default _nQtdeItem  := 0
+
+	aAdd(aOrcArm02, _cOrcNovo)
 
 	Begin Sequence
-
 		If _nRegVS3 == 0
-			aAdd(_aMensAglu,"Problemas nas referencias para gravar itens para o kit  comunicar ADM SISTEMAS !")	
+			aAdd(_aMensAglu,"PARCIAL - Problemas nas referencias para gravar itens para o SALDO PARCIAL  comunicar ADM SISTEMAS !")	
 			_lRet := .F.
 			Break	
-		EndIf
+		EndIf		
 
-		_cWhere := ""
-		If VEH->(FieldPos("VEH_MSBLQL")) > 0
-			_cWhere +=   " AND VEH.VEH_MSBLQL <> '1' "
-		Endif
+		VS3->(DbGoto(_nRegVS3))
 
-		If !Empty(_cTipo)
-			_cWhere +=   " AND VEH.VEH_TIPO = '"+_cTipo+"'"
-		Endif
+		_cOrcNovo := VS1->(GetSXENum("VS1","VS1_NUMORC"))
+		//Gravar os itens do processo
+		For _nPos := 1 To Len(_aParc)
+			_aItem		:= Aclone({})
+			_cProduto 	:= _aParc[_nPos, 1]
+			_nQtdeProd  := _aParc[_nPos, 2]
+			_aObsVS3	:= _aParc[_nPos, 5]
+			_lXBO		:= _aParc[_nPos, 6]
+			_lApagaIT	:= _aParc[_nPos, 7]
 
-		_cWhere := "%"+_cWhere+"%"
+			aAdd(_aItem, {"VS1_CLIFAT" , VS1->VS1_CLIFAT})
+			aAdd(_aItem, {"VS1_LOJA"   , VS1->VS1_LOJA  })
+			aAdd(_aItem, {"VS1_NUMORC" , _cNumOrc       })
+			aAdd(_aItem, {"NUMORCNOVO" , _cOrcNovo      }) 
+			aAdd(_aItem, {"VS1_XAGLU"  , VS3->VS3_XAGLU })
+			aAdd(_aItem, {"VS3_QTDITE" , _nQtdeItem     }) 
+			aAdd(_aItem, {"VS3_PERDES" , VS3->VS3_PERDES}) 
+			aAdd(_aItem, {"VS3_OPER"   , VS3->VS3_OPER  }) 
+			aAdd(_aItem, {"VS3_CODTES" , VS3->VS3_CODTES})
+			aAdd(_aItem, {"VS1_XTPPED" , VS1->VS1_XTPPED})
+			aAdd(_aItem, {"VS3_XTPSUB" , VS3->VS3_XTPSUB})
+			aAdd(_aItem, {"VS3_XDTSUB" , Date()         })
+			aAdd(_aItem, {"VS3_XHRSUB" , Time()         })
+			aAdd(_aItem, {"VS3_XUSUGL" , RetCodUsr()    })
+			aAdd(_aItem, {"VS3_XOBSAGL", _aObsVS3       })
+			aAdd(_aItem, {"LXBO"       , _lXBO          })
+			aAdd(_aItem, {"LAPAGAIT"   , _lApagaIT      })
+			aAdd(_aItem, {"LBAKORDER"  , .T.            })
+			aAdd(_aItem, {"NREGVS3"    , _nRegVS3       })
+			aAdd(_aItem, {"NREGVS1"    , VS1->(Recno()) })
+			aAdd(_aOrc, _aItem)
+			//Gravar na observacao
+			_cObs := "Item " +AllTrim(_cCodItem)+ " "
+			_cObs += "qtde " +AllTrim(STR(_nQtdeProd))+ " "
+			_cObs += "Desmembramento por ausência de saldo "
+			_cObs += "item " +AllTrim(_cCodKit)+ " "
+			_cObs += "qtde " +AllTrim(STR(_nQtdeKitB))+ " "
+			_cObs += "utilizado "+AllTrim(StR(_nQtdeKitR))+ " "
+			aAdd(_aObs,_cObs)
+		Next _nPos
 
-		BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
-			SELECT 	ISNULL(VEH.R_E_C_N_O_,0) NREGVEH,
-					VEH.VEH_TIPO
-			FROM  	%Table:VEH% VEH
-			WHERE 	VEH.VEH_FILIAL 	= %xFilial:VEH%
-				AND VEH.VEH_GRUKIT 	= %Exp:_cGrupoKit%
-				AND VEH.VEH_CODKIT	= %Exp:_cCodKit%
-				AND VEH.%notDel%
-				%Exp:_cWhere%
-			ORDER BY VEH.VEH_TIPO	
-		EndSql
-	//			AND (VEH.VEH_TIPO	= '1' OR VEH.VEH_TIPO	= '2')
-
-		If (_cAliasPesq)->(Eof()) .or. (_cAliasPesq)->NREGVEH == 0
-			aAdd(_aMensAglu,"Nao existe kit para o produto " +AllTrim(_cCodItem))	
-			_lRet := .F.
-			Break	
-		EndIf	   
-
-		//Verificar os itens dos KITs para saber se tem algun zerado caso tenha nao ira utilizar o kit
-		While (_cAliasPesq)->(!Eof())
-			_cTipo 	:= (_cAliasPesq)->VEH_TIPO	
-			While (_cAliasPesq)->(!Eof()) .and. _cTipo == (_cAliasPesq)->VEH_TIPO
-				VEH->(DbGoto((_cAliasPesq)->NREGVEH))	
-				_cGrupoKit 	:= VEH->VEH_GRUKIT
-				_cCodKit	:= VEH->VEH_CODKIT
-				_aKit  	:= {}
-				_aBak	:= {}
-				_aRet 	:= ZPECF8KITAvalia(_cTipo, _cNumOrc, _nQtdeItem, _cGrupoKit, _cCodKit, _cCodItem, _cLocal, _nRegVS3, _cMarca, _cGrupo)
-				
-				If Len(_aRet) == 0 .or. Len(_aRet[1]) == 0  //sempre tem que ter um KIT
-					_lRet := .F.
-					Break	
-				EndIf
-				
-				If Len(_aRet[1]) > 0
-					_aKit :=  Aclone(_aRet[1])
-					
-					//Guardo os registros que gerarao Backorder dos KITs
-					If Len(_aRet[2]) > 0
-						_aBak :=  Aclone(_aRet[2])
-					Endif	
-					
-					//Processar KIT gravarano orc original os KITs Encontrados
-					If !ZPECF8KITProcessa(_aKit, _nQtdeItem, _nRegVS3, _lParcial)
-						_lRet := .F.
-						Break	
-					EndIf
-					
-					If Len(_aBak) > 0 .and. !ZPECF8KITBakOrder( _aBak, _nRegVS3 )		
-						_lRet := .F.
-						Break	
-					EndIf
-				EndIf
-				
-				//Se processou o kit posso sair
-				If Len(_aKit) > 0
-					Break
-				EndIf
-				
-				(_cAliasPesq)->(DbSkip())
-			EndDo
-		EndDo
+		_lRet := U_XCLONEOR( _aOrc, /*_aCpoVazio*/, /*_lXBO*/, /*_lApagaIT*/, _aObs)	
 	End Sequence
-
-	If Select((_cAliasPesq)) <> 0
-		(_cAliasPesq)->(DbCloseArea())
-		Ferase(_cAliasPesq+GetDBExtension())
-	Endif 
 Return _lRet
 
 
@@ -3461,8 +3432,7 @@ Static Function ZPECF8LCGR(_aBak, _nRegVS1)
 		aAdd(_aObs, Upper(_cObs))
 		
 	Next _nPos
-	
-	aAdd(aOrcArm02, _cOrcNovo)
+
 	_lRet := U_XCLONEOR( _aOrc, /*_aCpoVazio*/, /*_lXBO*/, /*_lApagaIT*/, _aObs)	
 
 	U_XFUNIPOSTO(_cOrcNovo, '02'/*cEmpAnt*/, cFilAnt, .F. /*_lJob*/)
