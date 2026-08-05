@@ -141,7 +141,7 @@ Begin Sequence
                     aAdd( aLinha , { "VALOR"            , SubStr(cDetalhes,239,12)                                                              } ) // [n][1][15]
                     aAdd( aLinha , { "NUM_SEQUENCIAL"   , SubStr(cDetalhes,251,5)                                                               } ) // [n][1][16]
                     aAdd( aLinha , { "STATUS"           , SubStr(cDetalhes,256,1)                                                               } ) // [n][1][17]
-                    aAdd( aLinha , { "LOTE"             , SubStr(cDetalhes,257,1)                                                               } ) // [n][1][18]
+                    aAdd( aLinha , { "LOTE"             , SubStr(cDetalhes,257,5)                                                               } ) // [n][1][18]
 
                     AAdd(aDetalhes, aLinha)
                     //cConteudo += cDetalhes + CRLF
@@ -224,6 +224,7 @@ Local cMontad       := ""
 Local cModOper      := ""
 //Local cQtdItens     := ""
 //Local cVlrTot       := ""
+Local cSequencial   := ""
 Local cLote         := ""
 
 // HEADER
@@ -238,120 +239,136 @@ dDtlote     := aHeader[1][7][2]
 //cVlrTot     := aHeader[1][9][2]
 //cLote       := aHeader[1][10][2]
 
-For n := 1 To Len(aDetalhes) // COMO ESTAMOS MANDANO 1 NF POR LOTE, ENTÃO RECEBEREMOS 1 NF POR ARQUIVO DE RETORNO
+If cTpRegistro != '5' // 1=Remessa | 2=Retorno | 3= Posição de Limites | 4= Liberação de BIN | 5 = Pagamentos efetivados
 
-    // DETAHES
-    cCgcDealer  := aDetalhes[n][1][2]
-    cStatus     := aDetalhes[n][17][2]
-    nValor      := val(Substr(aDetalhes[n][15][2],1,10) + "." + Substr(aDetalhes[n][15][2],11,2))
-    cChaveNF    := aDetalhes[n][5][2]
-    cMotivo     := aDetalhes[n][18][2]
-    cNota       := aDetalhes[n][4][2]
-    cChassi     := aDetalhes[n][11][2]
-    cSequencial := aDetalhes[n][16][2]
-    cLote       := aDetalhes[n][18][2]
+    //aErroLinha  := {}
+    lRet        := .F.
+    nQtdErro ++
 
-    If cStatus == '2' // '1'=Aprovado,'2'=Reprovado
+    //AAdd(aErro, aErroLinha)
 
-        // Grava Status da NF
-        DbSelectArea("ZB1")
-        ZB1->(DbSetOrder(8)) // ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE+ZB1_CHASSI
+    cErro += "Campo TIPO_REGISTRO que foi recebido é inválido para o tipo de arquivo!"
 
-        If DbSeek( FWxFilial("ZB1") + cLote + dDtlote + cChaveNF + cChassi ) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE+ZB1_CHASSI
+EndIf
 
-            RecLock( "ZB1" , .F. )
+If lRet // Caso o TIPO_REGISTRO dentro do arquivo de retorno não seja 5 (Pagamentos efetivados), não processar o arquivo e registrar a falha.
 
-            ZB1->ZB1_STATUS := cStatus
-            ZB1->ZB1_MOTIVO := cMotivo
+    For n := 1 To Len(aDetalhes) // O arquivo pode conter mais de um lote dentro
 
-            ZB1->(MsUnlock())
+        // DETAHES
+        cCgcDealer  := aDetalhes[n][1][2]
+        cStatus     := aDetalhes[n][17][2]
+        nValor      := val(Substr(aDetalhes[n][15][2],1,10) + "." + Substr(aDetalhes[n][15][2],11,2))
+        cChaveNF    := aDetalhes[n][5][2]
+        cMotivo     := aDetalhes[n][18][2]
+        cNota       := aDetalhes[n][4][2]
+        cChassi     := aDetalhes[n][11][2]
+        cSequencial := aDetalhes[n][16][2]
+        cLote       := aDetalhes[n][18][2]
 
-            // Busca CNPJ do dealer na tabela ZB0 e atualiza limite de crédito do dealer conforme o arquivo
-            DBSelectArea("ZB0")
-            ZB0->(DbSetOrder(1))
+        If cStatus == '2' // '1'=Aprovado,'2'=Reprovado
 
-            If DBSeek( FWxFilial("ZB0") + SubStr(cCgcDealer,1,8) ) // Busca o registro do dealer pelo Grupo Economico
+            // Grava Status da NF
+            DbSelectArea("ZB1")
+            ZB1->(DbSetOrder(8)) // ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE+ZB1_CHASSI
 
-                RecLock( "ZB0" , .F. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
+            If DbSeek( FWxFilial("ZB1") + cLote + dDtlote + cChaveNF + cChassi ) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE+ZB1_CHASSI
 
-                ZB0->ZB0_SALDO  := ZB0->ZB0_SALDO + nValor // Limite disponível
-                
-                ZB0->(MsUnlock())
+                RecLock( "ZB1" , .F. )
+
+                ZB1->ZB1_STATUS := cStatus
+                ZB1->ZB1_MOTIVO := cMotivo
+
+                ZB1->(MsUnlock())
+
+                // Busca CNPJ do dealer na tabela ZB0 e atualiza limite de crédito do dealer conforme o arquivo
+                DBSelectArea("ZB0")
+                ZB0->(DbSetOrder(1))
+
+                If DBSeek( FWxFilial("ZB0") + SubStr(cCgcDealer,1,8) ) // Busca o registro do dealer pelo Grupo Economico
+
+                    RecLock( "ZB0" , .F. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
+
+                    ZB0->ZB0_SALDO  := ZB0->ZB0_SALDO + nValor // Limite disponível
+                    
+                    ZB0->(MsUnlock())
+
+                EndIf
+
+                nQtdSucesso ++
+
+            Else // Caso não encontre o registro da NF na ZB1, significa o arquivo de retorno não corresponde a uma NF enviada. Nesse caso, registrar essa falha para análise.
+
+                aErroLinha  := {}
+                lRet        := .F.
+                nQtdErro ++
+
+                aAdd( aErroLinha , { "LOTE"         , cLote         } ) // [n][1][1]
+                aAdd( aErroLinha , { "DATA_LOTE"    , dDtlote       } ) // [n][1][2]
+                aAdd( aErroLinha , { "SEQUENCIAL"   , cSequencial   } ) // [n][1][3]
+                aAdd( aErroLinha , { "NOTA_FISCAL"  , cNota         } ) // [n][1][4]
+                aAdd( aErroLinha , { "CHAVE"        , cChaveNF      } ) // [n][1][5]
+                aAdd( aErroLinha , { "CHASSI"       , cChassi       } ) // [n][1][6]
+
+                AAdd(aErro, aErroLinha)
+
+                cErro += "Registro não encontrado!"                         + Chr(13) + Chr(10) + ;
+                         "Sequencial: "             + cSequencial           + Chr(13) + Chr(10) + ;
+                         "Nota Fiscal: "            + cNota                 + Chr(13) + Chr(10) + ;
+                         "Chave: "                  + cChaveNF              + Chr(13) + Chr(10) + ;
+                         "Lote: "                   + cLote                 + Chr(13) + Chr(10) + ;
+                         "Chassi: "                 + cChassi               + Chr(13) + Chr(10) + ;
+                         "Data do Lote: "           + DToC(SToD(dDtlote))   + Chr(13) + Chr(10)
 
             EndIf
 
-            nQtdSucesso ++
+        Else // caso seja aprovado
 
-        Else // Caso não encontre o registro da NF na ZB1, significa o arquivo de retorno não corresponde a uma NF enviada. Nesse caso, registrar essa falha para análise.
+            // Grava Status da NF
+            DbSelectArea("ZB1")
+            ZB1->(DbSetOrder(8)) // ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE+ZB1_CHASSI
 
-            aErroLinha  := {}
-            lRet        := .F.
-            nQtdErro ++
+            If DbSeek( FWxFilial("ZB1") + cLote + dDtlote + cChaveNF + cChassi ) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE+ZB1_CHASSI
 
-            aAdd( aErroLinha , { "LOTE"         , cLote         } ) // [n][1][1]
-            aAdd( aErroLinha , { "DATA_LOTE"    , dDtlote       } ) // [n][1][2]
-            aAdd( aErroLinha , { "SEQUENCIAL"   , cSequencial   } ) // [n][1][3]
-            aAdd( aErroLinha , { "NOTA_FISCAL"  , cNota         } ) // [n][1][4]
-            aAdd( aErroLinha , { "CHAVE"        , cChaveNF      } ) // [n][1][5]
-            aAdd( aErroLinha , { "CHASSI"       , cChassi       } ) // [n][1][6]
+                RecLock( "ZB1" , .F. )
 
-            AAdd(aErro, aErroLinha)
+                ZB1->ZB1_STATUS := cStatus
+                ZB1->ZB1_MOTIVO := cMotivo
 
-            cErro += "Registro não encontrado!"                         + Chr(13) + Chr(10) + ;
-                     "Sequencial: "             + cSequencial           + Chr(13) + Chr(10) + ;
-                     "Nota Fiscal: "            + cNota                 + Chr(13) + Chr(10) + ;
-                     "Chave: "                  + cChaveNF              + Chr(13) + Chr(10) + ;
-                     "Lote: "                   + cLote                 + Chr(13) + Chr(10) + ;
-                     "Chassi: "                 + cChassi               + Chr(13) + Chr(10) + ;
-                     "Data do Lote: "           + DToC(SToD(dDtlote))   + Chr(13) + Chr(10)
+                ZB1->(MsUnlock())
 
-        EndIf
+                nQtdSucesso ++
 
-    Else // caso seja aprovado
+            Else // Caso não encontre o registro da NF na ZB1, significa o arquivo de retorno não corresponde a uma NF enviada. Nesse caso, registrar essa falha para análise.
 
-        // Grava Status da NF
-        DbSelectArea("ZB1")
-        ZB1->(DbSetOrder(8)) // ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE+ZB1_CHASSI
+                aErroLinha  := {}
+                lRet  := .F.
+                nQtdErro ++
 
-        If DbSeek( FWxFilial("ZB1") + cLote + dDtlote + cChaveNF + cChassi ) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE+ZB1_CHASSI
+                aAdd( aErroLinha , { "LOTE"         , cLote         } ) // [n][1][1]
+                aAdd( aErroLinha , { "DATA_LOTE"    , dDtlote       } ) // [n][1][2]
+                aAdd( aErroLinha , { "SEQUENCIAL"   , cSequencial   } ) // [n][1][3]
+                aAdd( aErroLinha , { "NOTA_FISCAL"  , cNota         } ) // [n][1][4]
+                aAdd( aErroLinha , { "CHAVE"        , cChaveNF      } ) // [n][1][5]
+                aAdd( aErroLinha , { "CHASSI"       , cChassi       } ) // [n][1][6]
 
-            RecLock( "ZB1" , .F. )
+                AAdd(aErro, aErroLinha)
 
-            ZB1->ZB1_STATUS := cStatus
-            ZB1->ZB1_MOTIVO := cMotivo
+                cErro += "Registro não encontrado!"                         + Chr(13) + Chr(10) + ;
+                         "Sequencial: "             + cSequencial           + Chr(13) + Chr(10) + ;
+                         "Nota Fiscal: "            + cNota                 + Chr(13) + Chr(10) + ;
+                         "Chave: "                  + cChaveNF              + Chr(13) + Chr(10) + ;
+                         "Lote: "                   + cLote                 + Chr(13) + Chr(10) + ;
+                         "Chassi: "                 + cChassi               + Chr(13) + Chr(10) + ;
+                         "Data do Lote: "           + DToC(SToD(dDtlote))   + Chr(13) + Chr(10)
 
-            ZB1->(MsUnlock())
+            EndIf
 
-            nQtdSucesso ++
+        Endif
 
-        Else // Caso não encontre o registro da NF na ZB1, significa o arquivo de retorno não corresponde a uma NF enviada. Nesse caso, registrar essa falha para análise.
+    Next n
 
-            aErroLinha  := {}
-            lRet  := .F.
-            nQtdErro ++
-
-            aAdd( aErroLinha , { "LOTE"         , cLote         } ) // [n][1][1]
-            aAdd( aErroLinha , { "DATA_LOTE"    , dDtlote       } ) // [n][1][2]
-            aAdd( aErroLinha , { "SEQUENCIAL"   , cSequencial   } ) // [n][1][3]
-            aAdd( aErroLinha , { "NOTA_FISCAL"  , cNota         } ) // [n][1][4]
-            aAdd( aErroLinha , { "CHAVE"        , cChaveNF      } ) // [n][1][5]
-            aAdd( aErroLinha , { "CHASSI"       , cChassi       } ) // [n][1][6]
-
-            AAdd(aErro, aErroLinha)
-
-            cErro += "Registro não encontrado!"                         + Chr(13) + Chr(10) + ;
-                     "Sequencial: "             + cSequencial           + Chr(13) + Chr(10) + ;
-                     "Nota Fiscal: "            + cNota                 + Chr(13) + Chr(10) + ;
-                     "Chave: "                  + cChaveNF              + Chr(13) + Chr(10) + ;
-                     "Lote: "                   + cLote                 + Chr(13) + Chr(10) + ;
-                     "Chassi: "                 + cChassi               + Chr(13) + Chr(10) + ;
-                     "Data do Lote: "           + DToC(SToD(dDtlote))   + Chr(13) + Chr(10)
-
-        EndIf
-
-    Endif
-
-Next n
+EndIf
 
 //Fazer um envio único de email caso haja mais de um erro, para não enviar vários emails para o mesmo arquivo
 If lRet
@@ -406,7 +423,7 @@ Else
 
     EndIf
 
-    NotificaFalha( aErro ) // Envia email de notificação de falha na leitura do arquivo
+    NotificaFalha( aErro , cErro ) // Envia email de notificação de falha na leitura do arquivo
 
     // Grava Log da integração
     DbSelectArea("ZB2")
@@ -499,7 +516,7 @@ Return aBuscaLote
     (examples)
     @see (links_or_references)
 /*/
-Static Function NotificaFalha(aMsgErr)
+Static Function NotificaFalha(aMsgErr , cMsgErr)
 
 Local aMailDest     := StrTokArr( AllTrim(SuperGetMV("CMV_FAT026",,"victor.gmatos@caoa.com.br")),  ";" )
 Local cMailDestino  := aMailDest[1]
@@ -525,32 +542,41 @@ cHtml += "<p> Por favor, informe ao setor de T.I.</p>"
 cHtml += "<p> <strong>Detalhe do erro:</strong></p>"
 cHtml += "</div>"
 
-cHtml += "<table style='border-collapse: collapse; width: 100%;'>" // Estilo da tabela
-cHtml += "<thead>" // Cabeçalho da tabela
-cHtml += "  <tr>"
-cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>LOTE</th>"
-cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>DATA_LOTE</th>"
-cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>SEQUENCIAL</th>"
-cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>NOTA_FISCAL</th>"
-cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>CHAVE</th>"
-cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>CHASSI</th>"
-cHtml += "  </tr>"
-cHtml += "</thead>"
-cHtml += "<tbody>" // Registros da tabela
-For nErr := 1 To Len(aMsgErr)
+If !Empty(aMsgErr)
 
+    cHtml += "<table style='border-collapse: collapse; width: 100%;'>" // Estilo da tabela
+    cHtml += "<thead>" // Cabeçalho da tabela
     cHtml += "  <tr>"
-    cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][1][2] + " </td>"
-    cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][2][2] + " </td>"
-    cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][3][2] + " </td>"
-    cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][4][2] + " </td>"
-    cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][5][2] + " </td>"
-    cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][6][2] + " </td>"
+    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>LOTE</th>"
+    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>DATA_LOTE</th>"
+    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>SEQUENCIAL</th>"
+    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>NOTA_FISCAL</th>"
+    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>CHAVE</th>"
+    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>CHASSI</th>"
     cHtml += "  </tr>"
+    cHtml += "</thead>"
+    cHtml += "<tbody>" // Registros da tabela
+    For nErr := 1 To Len(aMsgErr)
 
-Next nErr
-cHtml += "</tbody>"
-cHtml += "</table>"
+        cHtml += "  <tr>"
+        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][1][2] + " </td>"
+        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][2][2] + " </td>"
+        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][3][2] + " </td>"
+        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][4][2] + " </td>"
+        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][5][2] + " </td>"
+        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aMsgErr[nErr][6][2] + " </td>"
+        cHtml += "  </tr>"
+
+    Next nErr
+    cHtml += "</tbody>"
+    cHtml += "</table>"
+
+Else
+
+    cHtml += " " + cMsgErr + " "
+
+EndIf
+
 cHtml += "<h5>Esse email foi gerado pela rotina " + cRotina + " no ambiente " + GetEnvServer() + " </h5>"     
 
 lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )

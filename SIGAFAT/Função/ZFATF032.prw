@@ -229,132 +229,178 @@ cCNPJFIDC   := aHeader[1][2][2] // CNPJ_FIDC
 cNomeFIDC   := aHeader[1][3][2] // FIDC
 cModOper    := aHeader[1][6][2] // MOD_OPERACAO
 
-//Faz validação dos CNPJ recebidos no arquivo
-For n := 1 To Len(aDetalhes)
+If cTpRegistro != '3' // 1=Remessa | 2=Retorno | 3= Posição de Limites | 4= Liberação de BIN | 5 = Pagamentos efetivados
 
-    cCgcDealer := aDetalhes[n][1][2]
+    //aErroLinha  := {}
+    lRet        := .F.
+    nQtdErro ++
 
-    // Busca se o cliente existe na tabela de clientes (SA1) 
-    DBSelectArea("SA1")
-    SA1->(DbSetOrder(3)) // Filial + CNPJ
+    //AAdd(aErro, aErroLinha)
 
-    If !DBSeek( FWxFilial("SA1") + cCgcDealer ) // Busca o registro do dealer pelo CNPJ
+    cErro := "Campo TIPO_REGISTRO que foi recebido é inválido para o tipo de arquivo!"
 
-        cErro += "Dealer com CNPJ " + cCgcDealer + " não encontrado no sistema! "
-        lRet := .F.
+EndIf
 
-    EndIf
+If lRet // Faz a validação do TIPO_REGISTRO do arquivo
 
-    If n == Len(aDetalhes) .and. lRet == .F.
+    //Faz validação dos CNPJ recebidos no arquivo
+    For n := 1 To Len(aDetalhes)
 
-        Return lRet
-    
-    EndIf
-
-Next
-
-For n := 1 To Len(aDetalhes)
-
-    cCgcDealer := aDetalhes[n][1][2]
-    Do Case
-        Case aDetalhes[n][3][2] == "1"
-            cTpProduto := "Novos"
-        Case aDetalhes[n][3][2] == "2"
-            cTpProduto := "Test Drive"
-        Case aDetalhes[n][3][2] == "3"
-            cTpProduto := "Peças"
-        Case aDetalhes[n][3][2] == "4"
-            cTpProduto := "Seminovos"
-    End Case
-
-    Do Case
-        Case aDetalhes[n][4][2] == "1"
-            cTpLimite := "Padrão"
-        Case aDetalhes[n][4][2] == "2"
-            cTpLimite := "Overlimit"
-        Case aDetalhes[n][4][2] == "3"
-            cTpLimite := "Fundão"
-    End Case
-
-    // busca CNPJ do dealer na tabela ZB0 e atualiza limite de crédito do dealer conforme o arquivo
-    DBSelectArea("ZB0")
-    ZB0->(DbSetOrder(1))
-
-    If DBSeek( FWxFilial("ZB0") + SubStr(cCgcDealer,1,8) ) // Busca o registro do dealer pelo Grupo Economico
-
-        RecLock( "ZB0" , .F. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
-
-		ZB0->ZB0_TPPRD  := aDetalhes[n][3][2] // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
-        //ZB0->ZB0_TPPRDD := cTpProduto         // Descrição Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
-		ZB0->ZB0_TPLIMI := aDetalhes[n][4][2] // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
-        //ZB0->ZB0_TPLIMD := cTpLimite          // Descrição Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
-		ZB0->ZB0_DTLIMI := aDetalhes[n][5][2] // Data de início do limite
-		ZB0->ZB0_DTVENC := aDetalhes[n][6][2] // Data de vencimento do limite
-        ZB0->ZB0_LIMITE := aDetalhes[n][7][2] // Limite total
-        ZB0->ZB0_FATURA := aDetalhes[n][8][2] // Limite utilizado
-        ZB0->ZB0_SALDO  := aDetalhes[n][9][2] // Limite disponível
-        ZB0->ZB0_BLOQUE := IIF(aDetalhes[n][9][2] <= 0 .OR. aDetalhes[n][6][2] < Date() , "1", "2") // Bloqueia o cliente caso o limite disponível seja menor ou igual a zero, ou caso a data de vencimento do limite seja menor que a data atual
-		
-        ZB0->(MsUnlock())
-
-    Else
+        cCgcDealer := aDetalhes[n][1][2]
 
         // Busca se o cliente existe na tabela de clientes (SA1) 
         DBSelectArea("SA1")
         SA1->(DbSetOrder(3)) // Filial + CNPJ
 
-        If DBSeek( FWxFilial("SA1") + cCgcDealer ) // Busca o registro do dealer pelo CNPJ
+        If !DBSeek( FWxFilial("SA1") + cCgcDealer ) // Busca o registro do dealer pelo CNPJ
 
-            RecLock( "ZB0" , .T. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
+            cErro += "Dealer com CNPJ " + cCgcDealer + " não encontrado no sistema! "
+            lRet := .F.
 
-            ZB0->ZB0_FILIAL := FWxFilial("ZB0")         // Filial
-            ZB0->ZB0_GRPMON := SubStr(cCgcDealer,1,8)   // Grupo Economico do Cliente
-            ZB0->ZB0_NOMCLI := SA1->A1_NOME             // Razão social do cliente
-		    ZB0->ZB0_TPPRD  := aDetalhes[n][3][2]       // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
-            //ZB0->ZB0_TPPRDD := cTpProduto               // Descrição Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
-		    ZB0->ZB0_TPLIMI := aDetalhes[n][4][2]       // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
-            //ZB0->ZB0_TPLIMD := cTpLimite                // Descrição Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
-            ZB0->ZB0_MONTAD := cCodEmpFP                     // Codigo Montadora no SAFRA 
-            ZB0->ZB0_DTLIMI := aDetalhes[n][5][2]       // Data de início do limite
-            ZB0->ZB0_DTVENC := aDetalhes[n][6][2]       // Data de vencimento do limite
-            ZB0->ZB0_LIMITE := aDetalhes[n][7][2]       // Limite total
-            ZB0->ZB0_FATURA := aDetalhes[n][8][2]       // Limite utilizado
-            ZB0->ZB0_SALDO  := aDetalhes[n][9][2]       // Limite disponível
+        EndIf
+
+        If n == Len(aDetalhes) .and. lRet == .F.
+
+            Return lRet
+        
+        EndIf
+
+    Next
+
+    For n := 1 To Len(aDetalhes)
+
+        cCgcDealer := aDetalhes[n][1][2]
+        Do Case
+            Case aDetalhes[n][3][2] == "1"
+                cTpProduto := "Novos"
+            Case aDetalhes[n][3][2] == "2"
+                cTpProduto := "Test Drive"
+            Case aDetalhes[n][3][2] == "3"
+                cTpProduto := "Peças"
+            Case aDetalhes[n][3][2] == "4"
+                cTpProduto := "Seminovos"
+        End Case
+
+        Do Case
+            Case aDetalhes[n][4][2] == "1"
+                cTpLimite := "Padrão"
+            Case aDetalhes[n][4][2] == "2"
+                cTpLimite := "Overlimit"
+            Case aDetalhes[n][4][2] == "3"
+                cTpLimite := "Fundão"
+        End Case
+
+        // busca CNPJ do dealer na tabela ZB0 e atualiza limite de crédito do dealer conforme o arquivo
+        DBSelectArea("ZB0")
+        ZB0->(DbSetOrder(1))
+
+        If DBSeek( FWxFilial("ZB0") + SubStr(cCgcDealer,1,8) ) // Busca o registro do dealer pelo Grupo Economico
+
+            RecLock( "ZB0" , .F. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
+
+            ZB0->ZB0_TPPRD  := aDetalhes[n][3][2] // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
+            ZB0->ZB0_TPLIMI := aDetalhes[n][4][2] // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
+            ZB0->ZB0_DTLIMI := aDetalhes[n][5][2] // Data de início do limite
+            ZB0->ZB0_DTVENC := aDetalhes[n][6][2] // Data de vencimento do limite
+            ZB0->ZB0_LIMITE := aDetalhes[n][7][2] // Limite total
+            ZB0->ZB0_FATURA := aDetalhes[n][8][2] // Limite utilizado
+            ZB0->ZB0_SALDO  := aDetalhes[n][9][2] // Limite disponível
             ZB0->ZB0_BLOQUE := IIF(aDetalhes[n][9][2] <= 0 .OR. aDetalhes[n][6][2] < Date() , "1", "2") // Bloqueia o cliente caso o limite disponível seja menor ou igual a zero, ou caso a data de vencimento do limite seja menor que a data atual
             
             ZB0->(MsUnlock())
 
+        Else
+
+            // Busca se o cliente existe na tabela de clientes (SA1) 
+            DBSelectArea("SA1")
+            SA1->(DbSetOrder(3)) // Filial + CNPJ
+
+            If DBSeek( FWxFilial("SA1") + cCgcDealer ) // Busca o registro do dealer pelo CNPJ
+
+                RecLock( "ZB0" , .T. ) // RecLock([Alias], [.T. = inclusão, .F. = manipulação])
+
+                ZB0->ZB0_FILIAL := FWxFilial("ZB0")         // Filial
+                ZB0->ZB0_GRPMON := SubStr(cCgcDealer,1,8)   // Grupo Economico do Cliente
+                ZB0->ZB0_NOMCLI := SA1->A1_NOME             // Razão social do cliente
+                ZB0->ZB0_TPPRD  := aDetalhes[n][3][2]       // Tipo de produto | 1= Novos, 2= Test Drive, 3= Peças, 4= Seminovos
+                ZB0->ZB0_TPLIMI := aDetalhes[n][4][2]       // Tipo de limite | 1= Padrão, 2= Overlimit, 3= Fundão
+                ZB0->ZB0_MONTAD := cCodEmpFP                     // Codigo Montadora no SAFRA 
+                ZB0->ZB0_DTLIMI := aDetalhes[n][5][2]       // Data de início do limite
+                ZB0->ZB0_DTVENC := aDetalhes[n][6][2]       // Data de vencimento do limite
+                ZB0->ZB0_LIMITE := aDetalhes[n][7][2]       // Limite total
+                ZB0->ZB0_FATURA := aDetalhes[n][8][2]       // Limite utilizado
+                ZB0->ZB0_SALDO  := aDetalhes[n][9][2]       // Limite disponível
+                ZB0->ZB0_BLOQUE := IIF(aDetalhes[n][9][2] <= 0 .OR. aDetalhes[n][6][2] < Date() , "1", "2") // Bloqueia o cliente caso o limite disponível seja menor ou igual a zero, ou caso a data de vencimento do limite seja menor que a data atual
+                
+                ZB0->(MsUnlock())
+
+            EndIf
+
         EndIf
+
+    Next
+
+EndIf
+
+If lRet
+
+    // Grava Log da integração (ZB2)
+    DbSelectArea("ZB2")
+
+    If RecLock( "ZB2" , .T. )
+
+        //                                                     ID | CAMPO ARQUIVO                    | TAMANHO       | TIPO X3 | TAMANHO X3 |
+        ZB2->ZB2_FILIAL := FWXFilial("ZB2")                 // 01 | filial                           | 10 Caracteres | C       | 10         |
+        ZB2->ZB2_TIPO   := cTpRegistro                      // 02 | TIPO_REGISTRO                    | 01 Caracteres | C       | 01         |
+        ZB2->ZB2_CNPJFI := cCNPJFIDC                        // 03 | CNPJ_FIDC                        | 14 Caracteres | C       | 14         |
+        ZB2->ZB2_FIDC   := cNomeFIDC                        // 04 | FIDC                             | 40 Caracteres | C       | 40         |
+        //ZB2->ZB2_CNPJMO := cCNPJMontad                    // 05 | CNPJ_MONTADORA                   | 14 Caracteres | C       | 14         |
+        //ZB2->ZB2_MONTAD := cMontad                        // 06 | MONTADORA                        | 40 Caracteres | C       | 40         |
+        ZB2->ZB2_MODOPE := cModOper                         // 07 | MOD_OPERACAO considerar como “1” | 01 Caracteres | C       | 01         |
+        ZB2->ZB2_DATA   := Date()                           // 08 | DATA                             | 08 Caracteres | D       | 08         |
+        //ZB2->ZB2_QTDLT  := cQtdItens                      // 09 | QTD_BENS                         | 05 Caracteres | C       | 05         |
+        //ZB2->ZB2_VLRLT  := cVlrTot                        // 10 | VALOR_TOTAL                      | 12 Caracteres | N       | 14,2       |
+        //ZB2->ZB2_LOTE   := cLote                          // 11 | NUM_SEQUENCIAL                   | 05 Caracteres | C       | 05         |
+        ZB2->ZB2_HORA   := Time()                           // 12 | hora                             | 05 Caracteres | C       | 05         |
+        ZB2->ZB2_STATUS := "Retorno"                        // 13 | status                           | 10 Caracteres | C       | 10         |
+        ZB2->ZB2_OBS    := "Arquivo recebido com sucesso"   // 14 | Observacao                       | MEMO          | MEMO    | MEMO       |
+        ZB2->ZB2_USER   := __cUserID                        // 15 | ID usuario                       | 06 Caracteres | C       | 06         |
+        ZB2->ZB2_ARQUIV := cArq                             // 16 | nome do arquivo                  | 30 Caracteres | C       | 30         |
+        ZB2->ZB2_FONTE  := "ZFATF032"                       // 17 | fonte que gerou o arquivo        | 10 Caracteres | C       | 10         |
+
+        ZB2->(MsUnlock())
 
     EndIf
 
-Next
+Else
 
-// Grava Log da integração (ZB2)
-DbSelectArea("ZB2")
+    // Grava Log da integração (ZB2)
+    DbSelectArea("ZB2")
 
-If RecLock( "ZB2" , .T. )
+    If RecLock( "ZB2" , .T. )
 
-    //                                                     ID | CAMPO ARQUIVO                    | TAMANHO       | TIPO X3 | TAMANHO X3 |
-    ZB2->ZB2_FILIAL := FWXFilial("ZB2")                 // 01 | filial                           | 10 Caracteres | C       | 10         |
-    ZB2->ZB2_TIPO   := cTpRegistro                      // 02 | TIPO_REGISTRO                    | 01 Caracteres | C       | 01         |
-    ZB2->ZB2_CNPJFI := cCNPJFIDC                        // 03 | CNPJ_FIDC                        | 14 Caracteres | C       | 14         |
-    ZB2->ZB2_FIDC   := cNomeFIDC                        // 04 | FIDC                             | 40 Caracteres | C       | 40         |
-    //ZB2->ZB2_CNPJMO := cCNPJMontad                    // 05 | CNPJ_MONTADORA                   | 14 Caracteres | C       | 14         |
-    //ZB2->ZB2_MONTAD := cMontad                        // 06 | MONTADORA                        | 40 Caracteres | C       | 40         |
-    ZB2->ZB2_MODOPE := cModOper                         // 07 | MOD_OPERACAO considerar como “1” | 01 Caracteres | C       | 01         |
-    ZB2->ZB2_DATA   := Date()                           // 08 | DATA                             | 08 Caracteres | D       | 08         |
-    //ZB2->ZB2_QTDLT  := cQtdItens                      // 09 | QTD_BENS                         | 05 Caracteres | C       | 05         |
-    //ZB2->ZB2_VLRLT  := cVlrTot                        // 10 | VALOR_TOTAL                      | 12 Caracteres | N       | 14,2       |
-    //ZB2->ZB2_LOTE   := cLote                          // 11 | NUM_SEQUENCIAL                   | 05 Caracteres | C       | 05         |
-    ZB2->ZB2_HORA   := Time()                           // 12 | hora                             | 05 Caracteres | C       | 05         |
-    ZB2->ZB2_STATUS := "Retorno"                        // 13 | status                           | 10 Caracteres | C       | 10         |
-    ZB2->ZB2_OBS    := "Arquivo recebido com sucesso"   // 14 | Observacao                       | MEMO          | MEMO    | MEMO       |
-    ZB2->ZB2_USER   := __cUserID                        // 15 | ID usuario                       | 06 Caracteres | C       | 06         |
-    ZB2->ZB2_ARQUIV := cArq                             // 16 | nome do arquivo                  | 30 Caracteres | C       | 30         |
-    ZB2->ZB2_FONTE  := "ZFATF032"                       // 17 | fonte que gerou o arquivo        | 10 Caracteres | C       | 10         |
+        //                                                     ID | CAMPO ARQUIVO                    | TAMANHO       | TIPO X3 | TAMANHO X3 |
+        ZB2->ZB2_FILIAL := FWXFilial("ZB2")                 // 01 | filial                           | 10 Caracteres | C       | 10         |
+        ZB2->ZB2_TIPO   := cTpRegistro                      // 02 | TIPO_REGISTRO                    | 01 Caracteres | C       | 01         |
+        ZB2->ZB2_CNPJFI := cCNPJFIDC                        // 03 | CNPJ_FIDC                        | 14 Caracteres | C       | 14         |
+        ZB2->ZB2_FIDC   := cNomeFIDC                        // 04 | FIDC                             | 40 Caracteres | C       | 40         |
+        //ZB2->ZB2_CNPJMO := cCNPJMontad                    // 05 | CNPJ_MONTADORA                   | 14 Caracteres | C       | 14         |
+        //ZB2->ZB2_MONTAD := cMontad                        // 06 | MONTADORA                        | 40 Caracteres | C       | 40         |
+        ZB2->ZB2_MODOPE := cModOper                         // 07 | MOD_OPERACAO considerar como “1” | 01 Caracteres | C       | 01         |
+        ZB2->ZB2_DATA   := Date()                           // 08 | DATA                             | 08 Caracteres | D       | 08         |
+        //ZB2->ZB2_QTDLT  := cQtdItens                      // 09 | QTD_BENS                         | 05 Caracteres | C       | 05         |
+        //ZB2->ZB2_VLRLT  := cVlrTot                        // 10 | VALOR_TOTAL                      | 12 Caracteres | N       | 14,2       |
+        //ZB2->ZB2_LOTE   := cLote                          // 11 | NUM_SEQUENCIAL                   | 05 Caracteres | C       | 05         |
+        ZB2->ZB2_HORA   := Time()                           // 12 | hora                             | 05 Caracteres | C       | 05         |
+        ZB2->ZB2_STATUS := "Erro Ret."                      // 13 | status                           | 10 Caracteres | C       | 10         |
+        ZB2->ZB2_OBS    := cErro                            // 14 | Observacao                       | MEMO          | MEMO    | MEMO       |
+        ZB2->ZB2_USER   := __cUserID                        // 15 | ID usuario                       | 06 Caracteres | C       | 06         |
+        ZB2->ZB2_ARQUIV := cArq                             // 16 | nome do arquivo                  | 30 Caracteres | C       | 30         |
+        ZB2->ZB2_FONTE  := "ZFATF032"                       // 17 | fonte que gerou o arquivo        | 10 Caracteres | C       | 10         |
 
-    ZB2->(MsUnlock())
+        ZB2->(MsUnlock())
+
+    EndIf
 
 EndIf
 
