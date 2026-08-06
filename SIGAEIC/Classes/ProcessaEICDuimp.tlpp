@@ -1,0 +1,260 @@
+#INCLUDE "TOTVS.CH"
+#INCLUDE "tlpp-core.th"
+#INCLUDE "fileio.ch"
+
+//Namespace custom.eic
+
+/*/{Protheus.doc} ProcessaEICDuimp
+Gerencia a selecao de arquivo, leitura de disco e construcao/exportacao do log Excel.
+/*/
+Class ProcessaEICDuimp
+    Public Data cFilePath   As Character
+    Public Data cMascara    As Character   
+    Public Data cDir        As Character
+    Private Data cHawb      As Character
+    Public Data oLogExcel   As Object
+    Public Data lTeveAlt    As Logical
+    Public Data aCabLay     As Array
+    Public Data aCpoExcel   As Array
+    Public Data oExcel      As Object
+
+    Public Method New() Constructor
+    Public Method Execute(aCabLay As Array)                     As Logical
+    Public Method SelecionarArquivo()                           As Logical
+    Public Method AbrirArquivo()                                As Logical
+    Public Method ZXLerXlsx()                                   As Logical
+    Public Method ProcessarRegistros(aCpoExcel  As Array)       As Logical
+    Public Method CarregarDadosQuery()                          As Array
+
+
+EndClass
+
+Method New() Class ProcessaEICDuimp
+    ::cFilePath := ""
+    ::cMascara  := ""
+    ::cDir      := ""
+    ::cHawb     := ""
+    ::aCpoExcel := {}
+    ::aCabLay   := {}
+    ::oExcel    := Nil
+Return Self
+
+Method Execute(cHawb, aCabLay) Class ProcessaEICDuimp
+Local  lRet     := .F.          As Logical
+
+Default aCabLay := {}         
+Default cHawb   := ""       
+
+Begin Sequence
+    ::cHawb := cHawb
+    If Empty(::cHawb)
+        MsgStop("Nenhuma HAWB posicionada na tabela SW6. Processo abortado.", "Erro")
+        Break
+    EndIf
+    ::aCabLay := aCabLay
+    If !::SelecionarArquivo()
+        Break
+    EndIf
+    If !::AbrirArquivo()
+        Break  
+    Endif 
+    
+     //Ler Excel e retornar dados 
+    ::ZXLerXlsx()
+
+    lRet := .T.
+End Sequence    
+Return lRet
+
+
+Method SelecionarArquivo(_cDir, _cMascara) Class ProcessaEICDuimp
+Default _cDir   := "c:\temp\"
+Default cMask   := cMask := "(*.xlsx)|*.XLSX|','(*.xls)|*.XLS|','(*.*)|*.*|'"
+    If Empty(::cMascara)
+        ::cMascara := cMask
+    Endif 
+    If Empty(::cDir)
+        ::cDir := _cDir
+    Endif 
+    ::cFilePath := cGetFile(cMask, "Selecione o tipo arquivo", 0, _cDir, .T., GETF_LOCALHARD + GETF_NETWORKDRIVE, .T., .T.) //"Relacionar documento"
+    If Empty(::cFilePath)
+        MsgStop("Selecao de arquivo cancelada.", "Aviso")
+        ::cFilePath := ""
+        Return .F.
+    EndIf
+Return .T.
+
+Method AbrirArquivo() Class ProcessaEICDuimp
+Local cFileSrv  := ""               As Character
+Local lRet     := .F.              As Logical
+Local nPos                          As Numeric
+ // Exemplo utilizando um script Python executado em background pelo servidor
+Begin Sequence 
+    If !File(::cFilePath)
+        MsgStop("Nao localizado arquivo " + ::cFilePath, "Erro")
+        Break 
+    Endif 
+    //Nome do arquivo sem prefixo
+    nPos := At(".",::cFilePath)
+    If nPos > 0 
+        cFileSrv := SubsTr(::cFilePath, 1, nPos - 1)
+    Endif 
+
+    cArqSel := ::cFilePath
+    ::oExcel	:= YExcel():new( ,cArqSel)  
+    If ValType(::oExcel) <> "O"
+        MsgStop("Nao foi possivel instanciar a classe YExcel. Verifique se o componente esta instalado corretamente.", "Erro")
+        Break
+    Endif
+    lRet := .T. 
+End Sequence    
+Return lRet
+
+Method ZXLerXlsx() Class ProcessaEICDuimp
+Local _lRet         := .T.          As Logical
+Local _aCpoExcel    := {}           As Array
+Local _nContP                       As Numeric 
+Local _nContL                       As Numeric    
+Local _nContC                       As Numeric
+
+    For _nContP:=1 to ::oExcel:LenPlanAt()					//Ler as Planilhas
+		::oExcel:SetPlanAt(_nContP)							//Informa qual a planilha atual
+		//ConOut("Planilha:"+::oExcel:GetPlanAt("2"))			//Nome da Planilha
+		_oFileExp	:= ::oExcel:LinTam() 					//Linha inicio e fim da linha
+		//Avaliando linha
+		For _nContL := _oFileExp[1] to _oFileExp[2]
+			_aTamCol	:= ::oExcel:ColTam(_nContL)          //Coluna inicio e fim
+			If _nContL ==  1 	//Cabeçalho
+				Loop 
+			Endif 	
+			If _aTamCol[1] == 0	            //Se a linha não tem algum valor
+				Loop
+			Endif 
+			_aCpoExcel	:= {}							
+			For _nContC :=_aTamCol[1] To _aTamCol[2]
+                _xCab   := ::oExcel:GetValue(1,_nContC)	//Cabeçalho
+                If _xCab == Nil .Or. Empty(AllTrim(_xCab))
+                    Loop
+                Endif
+                _nPosCpo := Ascan(::aCabLay,{|x| x[1] ==  AllTrim(UPPER(_xCab))})  //If( Len(::aCabLay) > 0,  Ascan(::aCabLay, _xCab), -1)  //Garanto que ira selecionar todos caso esteja vazio o vabeçalho
+				_xValor	:= ::oExcel:GetValue(_nContL,_nContC)	//Conteúdo 
+                If _nPosCpo == 0
+                    Loop
+                Endif 
+                Aadd(_aCpoExcel, {::aCabLay[_nPosCpo,3], ::aCabLay[_nPosCpo,2], _xValor, AllTrim(UPPER(_xCab))})    
+            Next
+            If Len(_aCpoExcel) > 0
+                ::ProcessarRegistros(_aCpoExcel)
+            Endif    
+            _aCpoExcel := {}  //zero registro
+		Next
+	Next
+	::oExcel:Close()
+Return _lRet   
+
+
+Method ProcessarRegistros(aCpoExcel) Class ProcessaEICDuimp
+Local _aReg         := {}               As Array
+Local _nPos                             As Numeric
+Local _lRet         := .T.              As Logical
+
+Default aCpoExcel   := {}               
+
+Begin Sequence 
+    If Len(aCpoExcel) == 0
+        Break
+    Endif 
+    _aReg := ::CarregarDadosQuery()
+    If Len(_aReg) == 0
+        Break   
+    Endif 
+    For _nPos := 1 To Len(_aReg)
+
+    Next 
+End Sequence  
+Return _lRet  
+  
+  
+Method CarregarDadosQuery() Class ProcessaEICDuimp
+Local _aReg         := {}                           As Array
+Local _cAliasPesq   := GetNextAlias()               As Character
+
+Begin Sequence 
+    If ValType(::cHawb) <> "C" .Or. Empty(::cHawb)
+        Break
+    Endif
+/*
+        SELECT W8_COD_I, W7_PESO, W8_TEC, EIJ_ALI_II, EIJ_ALAIPI, EIJ_ALAPIS, EIJ_ALACOF,
+               EIJ.R_E_C_N_O_ EIJ_RECNO, SWV.R_E_C_N_O_ SWV_RECNO, 
+               SW8.R_E_C_N_O_ SW8_RECNO, SW7.R_E_C_N_O_ SW7_RECNO
+*/
+    BeginSql alias _cAliasPesq
+        SELECT      W8_COD_I    
+                ,   EIJ.R_E_C_N_O_ EIJ_RECNO
+                ,   SWV.R_E_C_N_O_ SWV_RECNO
+                ,   SW8.R_E_C_N_O_ SW8_RECNO
+                ,   SW7.R_E_C_N_O_ SW7_RECNO
+        FROM %table:EIJ010% EIJ
+        INNER JOIN %table:SWV010% SWV
+            ON SWV.WV_FILIAL    = EIJ.EIJ_FILIAL
+            AND SWV.WV_HAWB     = EIJ.EIJ_HAWB
+            AND SWV.WV_ID       = EIJ.EIJ_IDWV
+            AND SWV.%notdel%
+        INNER JOIN %table:SW8010% SW8
+            ON SW8.W8_FILIAL    = SWV.WV_FILIAL
+            AND SW8.W8_HAWB     = SWV.WV_HAWB
+            AND SW8.W8_COD_I    = SWV.WV_COD_I
+            AND SW8.W8_PO_NUM   = SWV.WV_PO_NUM
+            AND SW8.W8_POSICAO  = SWV.WV_POSICAO
+            AND SW8.W8_SI_NUM   = SWV.WV_SI_NUM
+            AND SW8.%notdel%
+        INNER JOIN %table:SW7010% SW7
+            ON SW7.W7_FILIAL    = SW8.W8_FILIAL
+            AND SW7.W7_HAWB     = SW8.W8_HAWB
+            AND SW7.W7_COD_I    = SW8.W8_COD_I
+            AND SW7.W7_PO_NUM   = SW8.W8_PO_NUM
+            AND SW7.W7_POSICAO  = SW8.W8_POSICAO
+            AND SW7.W7_SI_NUM   = SW8.W8_SI_NUM
+            AND SW7.%notdel%
+        WHERE EIJ.%notdel%
+          AND EIJ.EIJ_HAWB = %exp:::cHawb%
+        ORDER BY W8_COD_I
+    EndSql
+
+    If (_cAliasPesq)->(!EoF())
+        Aadd( _aReg, (_cAliasPesq)->W8_COD_I)  
+        Aadd( _aReg, (_cAliasPesq)->EIJ_RECNO)
+        Aadd( _aReg, (_cAliasPesq)->SWV_RECNO)
+        Aadd( _aReg, (_cAliasPesq)->SW8_RECNO)
+        Aadd( _aReg, (_cAliasPesq)->SW7_RECNO)
+    EndIf
+
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cTable+GetDBExtension())
+Endif      
+
+End Sequence
+Return _aReg
+
+
+/*
+				If _cTipo == "N" .And. ValType(_xValor) <> "N" 
+					_xValor	:= Val(AllTrim(_xValor))
+				ElseIf _cTipo == "D" .And. ValType(_xValor) <> "D" 
+					_xValor	:= CtoD(_xValor)
+				ElseIf _cTipo == "L" .And. ValType(_xValor) <> "L" 
+					If Upper(AllTrim(_xValor)) == "S" .Or. Upper(AllTrim(_xValor)) == "T" .Or. Upper(AllTrim(_xValor)) == "TRUE" .Or. _xValor == "1"
+						_xValor	:= .T.
+					Else
+						_xValor	:= .F.
+					EndIf
+				Endif 
+				If !Empty(_cFunction)
+					_xValor	:= Eval(_cFunction+"("+cValToChar(_xValor)+")")
+				EndIf
+				AAdd(_aCampos, {_cCampo, _xValor})
+
+
+*/
+

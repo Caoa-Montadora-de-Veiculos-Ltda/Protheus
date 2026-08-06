@@ -1,0 +1,51 @@
+#INCLUDE "TOTVS.CH"
+#INCLUDE "tlpp-core.th"
+
+//Using Namespace custom.eic
+
+/*/{Protheus.doc} ZEICF034
+Instancia a classe de processamento e inicia a operacao
+/*/
+Function U_ZEICF034()
+Local _oProcessor                   As Object
+Local _aRet         := {}           As Array
+
+    DbSelectArea("SW6")
+    SW6->(DbSetOrder(1))
+    SW6->(DbGotop())
+
+    // Instancia a classe mapeada pelo namespace
+    _oProcessor := ProcessaEICDuimp():New()
+    If ValType(_oProcessor) != "O"
+        MsgStop("Nao foi possivel instanciar a classe ProcessaEICDuimp.", "Erro")
+        Return Nil
+    EndIf
+    CarregaSW8(@_aRet)
+    CarregaSW7(@_aRet)
+    CarregaSWV(@_aRet)
+    CarregaEIJ(@_aRet)
+
+    _oProcessor:Execute(EIJ->EIJ_HAWB, _aRet)
+
+Return Nil
+
+
+
+Static Function CarregaSW8(_aRet) 
+    Aadd(_aRet,{ "NCM", "W8_TEC", "SW8"})
+Return Nil 
+
+Static Function CarregaSW7(_aRet) 
+    Aadd(_aRet,{ "NCM", "W7_NCM", "SW7"})
+Return Nil 
+    
+Static Function CarregaSWV(_aRet) 
+    Aadd(_aRet,{ "NCM", "WV_NCM", "SWV"})
+Return Nil 
+
+Static Function CarregaEIJ(_aRet) 
+    Aadd(_aRet,{ "BASE CHEIA ICMS", "EIJ_ALI_II", "EIJ"})
+Return Nil 
+
+
+
