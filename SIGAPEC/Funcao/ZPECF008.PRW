@@ -1301,7 +1301,7 @@ Begin Sequence
 			_lZera := .T.
 		Endif	 
 
-		aAdd(_aParc, {_cCodProd, _nQtdeItem, _aMensAglu[Len(_aMensAglu)], .T., .T.})  //adiciona para gerar backorder caso nao consiga separar
+		aAdd(_aParc, {(_cAliasPesq)->NREGVS3, _cCodProd, _nQtdeItem, _aMensAglu[Len(_aMensAglu)], .T., .T.})  //adiciona para gerar backorder caso nao consiga separar
 
 		_cObs := If(Len(_aBak) > 0,"","Nao possui Saldo total conforme parametrizacao armazem "+_cArmazem) 
 		Aadd(_aBak,{	(_cAliasPesq)->NREGVS3,;
@@ -1313,7 +1313,7 @@ Begin Sequence
 	   (_cAliasPesq)->(DbSkip())
 	Enddo
 
-	ZPECF8PARC((_cAliasPesq)->NREGVS3, _aParc)
+	ZPECF8PARC(_aParc)
 
 End Sequence
 //no caso que conseguiu passar um item posso fazer backorder, caso nao, nao gerar backorder.
@@ -1997,55 +1997,79 @@ Static Function ZPECF8KITBakOrder( _aBak, _nRegVS3 )
 
 Return _lRet
 
-Static Function ZPECF8PARC(_nRegVS3 as numeric, _aParc as array) as logical
+Static Function ZPECF8PARC(_aParc as array) as logical
 
-	Local _lRet 	  := .T.
-	Local _lApagaIT	  := .F.
-	Local _lXBO		  := .T.
-	Local _aOrc		  := {}
-	Local _aItem	  := {}
-	Local _aObs		  := {}
-	Local _aObsVS3	  := {}
-	Local _cOrcNovo   := ""
-	Local _nQtdeProd
-	Local _cNumOrc
-	Local _cCodItem
-	Local _nPos
-	Local _cCodKit
-	Local _nQtdeKitB
-	Local _nQtdeKitR 
-	Local _cObs
-
-	Default _nRegVS3	:= 0
-	Default _nQtdeItem  := 0
-
-	aAdd(aOrcArm02, _cOrcNovo)
+	Local _lRet 	    := .T. as logical
+	Local _lApagaIT	    := .F. as logical
+	Local _lXBO		    := .T. as logical
+	Local _aNewOrc      := {}  as array
+	Local _aItem	    := {}  as array
+	Local _aObs		    := {}  as array
+	Local _aObsVS3	    := {}  as array
+	Local _nQtdeProd    := 0   as numeric
+	Local _nPos         := 0   as numeric
+	Local _nI           := 0   as numeric
+	Local _cOrcNovo     := ""  as character
+	Local _cNumOrc      := ""  as character
+	Local _cCodItem     := ""  as character
+	Local _cCodKit      := ""  as character
+	Local _cObs         := ""  as character
+	Local _cArmazem     := AllTrim(SuperGetMV( "CMV_PEC050"  ,,"" ))   //Parametro para indicacao de utilizacao do programa tendo como Default Verdadeiro, nao e necessario a criacao do mesmo
+	Local _aArmazem 	:= StrToArray(_cArmazem,";")
+	
+	Default _aParc	    := {}
 
 	Begin Sequence
-		If _nRegVS3 == 0
-			aAdd(_aMensAglu,"PARCIAL - Problemas nas referencias para gravar itens para o SALDO PARCIAL  comunicar ADM SISTEMAS !")	
-			_lRet := .F.
-			Break	
-		EndIf		
-
-		VS3->(DbGoto(_nRegVS3))
-
 		_cOrcNovo := VS1->(GetSXENum("VS1","VS1_NUMORC"))
+		aAdd(aOrcArm02, _cOrcNovo)
+
 		//Gravar os itens do processo
 		For _nPos := 1 To Len(_aParc)
-			_aItem		:= Aclone({})
-			_cProduto 	:= _aParc[_nPos, 1]
-			_nQtdeProd  := _aParc[_nPos, 2]
-			_aObsVS3	:= _aParc[_nPos, 5]
-			_lXBO		:= _aParc[_nPos, 6]
-			_lApagaIT	:= _aParc[_nPos, 7]
+			VS3->(DbGoto(_aParc[_nPos, 1]))
 
+			_aItem		:= Aclone({})
+			_nRegVS3    := _aParc[_nPos, 1]
+			_cProduto 	:= _aParc[_nPos, 2]
+			_nQtdeProd  := _aParc[_nPos, 3]
+			_aObsVS3	:= _aParc[_nPos, 4]
+			_lXBO		:= _aParc[_nPos, 5]
+			_lApagaIT	:= _aParc[_nPos, 6]
+			cArmSAldo   := ""
+
+			For _nI := 1 To Len(_aArmazem)
+				If VS3->VS3_LOCAL == _aArmazem[_nI]
+					Loop
+				Endif
+
+				SB2->(DBSetOrder(1))  //B2_FILIAL+B2_COD+B2_LOCAL
+				SB2->(MsSeek(FwXFilial("SB2")+_cProduto))
+
+				_nSaldoSB2 := SB2->(SaldoSB2())
+
+				_oSaldoPec:CarregaCAOAPEC(_cProduto, _aArmazem[_nI], VS3->VS3_GRUITE, _cMarca, _nSaldoSB2)
+				If Len(_oSaldoPec:_aError) > 0  //ocorreu problemas no calculo
+					Loop
+				Endif	
+				_nSaldoSB2 := _oSaldoPec:_nSaldoPEC			
+
+				If _nSaldoSB2 > 0
+					cArmSAldo := _aArmazem[_nI]	
+					Exit
+				EndIf
+			Next
+
+			If Empty(cArmSAldo)
+				aAdd(_aMensAglu, "PARCIAL - Nao existe saldo do item " +AllTrim(_cCodItem)+ " em outros armazens. ")	
+				Loop
+			EndIf
+			_aItem := {}
 			aAdd(_aItem, {"VS1_CLIFAT" , VS1->VS1_CLIFAT})
 			aAdd(_aItem, {"VS1_LOJA"   , VS1->VS1_LOJA  })
 			aAdd(_aItem, {"VS1_NUMORC" , _cNumOrc       })
 			aAdd(_aItem, {"NUMORCNOVO" , _cOrcNovo      }) 
 			aAdd(_aItem, {"VS1_XAGLU"  , VS3->VS3_XAGLU })
-			aAdd(_aItem, {"VS3_QTDITE" , _nQtdeItem     }) 
+			aAdd(_aItem, {"VS3_QTDITE" , _nQtdeProd     }) 
+			aAdd(_aItem, {"VS3_LOCAL"  , cArmSAldo      }) 
 			aAdd(_aItem, {"VS3_PERDES" , VS3->VS3_PERDES}) 
 			aAdd(_aItem, {"VS3_OPER"   , VS3->VS3_OPER  }) 
 			aAdd(_aItem, {"VS3_CODTES" , VS3->VS3_CODTES})
@@ -2056,22 +2080,24 @@ Static Function ZPECF8PARC(_nRegVS3 as numeric, _aParc as array) as logical
 			aAdd(_aItem, {"VS3_XUSUGL" , RetCodUsr()    })
 			aAdd(_aItem, {"VS3_XOBSAGL", _aObsVS3       })
 			aAdd(_aItem, {"LXBO"       , _lXBO          })
-			aAdd(_aItem, {"LAPAGAIT"   , _lApagaIT      })
+			aAdd(_aItem, {"LAPAGAIT"   , .T.            })
 			aAdd(_aItem, {"LBAKORDER"  , .T.            })
 			aAdd(_aItem, {"NREGVS3"    , _nRegVS3       })
 			aAdd(_aItem, {"NREGVS1"    , VS1->(Recno()) })
-			aAdd(_aOrc, _aItem)
+			aAdd(_aNewOrc, _aItem)
 			//Gravar na observacao
 			_cObs := "Item " +AllTrim(_cCodItem)+ " "
 			_cObs += "qtde " +AllTrim(STR(_nQtdeProd))+ " "
 			_cObs += "Desmembramento por ausência de saldo "
 			_cObs += "item " +AllTrim(_cCodKit)+ " "
-			_cObs += "qtde " +AllTrim(STR(_nQtdeKitB))+ " "
-			_cObs += "utilizado "+AllTrim(StR(_nQtdeKitR))+ " "
 			aAdd(_aObs,_cObs)
 		Next _nPos
 
-		_lRet := U_XCLONEOR( _aOrc, /*_aCpoVazio*/, /*_lXBO*/, /*_lApagaIT*/, _aObs)	
+		If Len(_aNewOrc) > 0
+			_lRet := U_XCLONEOR( _aNewOrc, /*_aCpoVazio*/, /*_lXBO*/, /*_lApagaIT*/, _aObs)	
+		Else
+			_lRet := .F.
+		EndIf
 	End Sequence
 Return _lRet
 
