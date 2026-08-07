@@ -51,7 +51,9 @@ Begin Sequence
 		Case _cIdPonto == "MODELPRE"			//Chamada antes da alteração de qualquer campo do modelo			
     	Case _cIdPonto == "MODELPOS"			//Chamada na validação total do modelo	
     	Case _cIdPonto == "FORMPRE"			//Chamada antes da alteração de qualquer campo do formulário
-
+			IF ( AllTrim(FWCodFil()) $ _cGrpPec ) .AND. DA1->DA1_CODTAB = '007'  //Alterado p/ Tabela 007 validar duplicidade (inclui/altera) FR
+    	        oModel:SetPrimaryKey({DA1->DA1_FILIAL, DA1->DA1_CODTAB, DA1->DA1_CODPRO})
+            ENDIF
     	Case _cIdPonto == "FORMPOS"			//Chamada na validação total do formulário
 		    /*
             If _cIdPonto == "XXXX"           //Verifica o Model
