@@ -1,0 +1,51 @@
+#include "tlpp-core.th"
+
+/*/{Protheus.doc} ZMntMsgJson
+    Classe utilitária para gravação de msgs retornando json.
+    @author DAC
+    @since   08/08/2026
+/*/
+class ZMntMsgJson
+    private data oMsgRetJson as array
+
+    public method New() Constructor
+    public method GetMsgByRef()     As array
+    public Method AddMsgByRef(_cRef, _cMsg, _nLinha, _xValorCpo, _XValorXls, _nReg) As variant
+endclass
+
+/*
+    Construtor e inicializador do Dicionário
+*/
+method New() class ZMntMsgJson
+    ::oMsgRetJson :=  {}
+return self
+
+
+/*/{Protheus.doc} AddMsgByRef
+Registra internamente uma msg estruturado no formato de JsonObject.
+/*/
+
+Method AddMsgByRef(_cRef, _cMsg, _nLinha, _xValorCpo, _XValorXls, _nReg) class ZMntMsgJson
+local _oMsg := JsonObject():New() as object
+
+Default _cRef       := ""
+Default _cMsg       := ""
+Default _nLinha     := 0
+Default _xValorCpo  := 0  
+Default _XValorXls  := 0 
+Default _nReg       := 0       
+
+    _oMsg["Refetencia"]     := _cRef
+    _oMsg["Descricao"]      := _cMsg
+    _oMsg["Posicao"]        := _nLinha
+    _oMsg["Vlr Original"]   := _xValorCpo
+    _oMsg["Vlr Planilha"]   := _XValorXls
+    _oMsg["Reg Ajustado"]   := _nReg
+    Aadd(::oMsgRetJson, _oMsg)
+return Nil 
+
+/*/{Protheus.doc} GetMsgByRef
+Retorna o array contendo todas as mensagens capturados.
+/*/
+Method GetMsgByRef() as array class ZMntMsgJson
+return ::oMsgRetJson

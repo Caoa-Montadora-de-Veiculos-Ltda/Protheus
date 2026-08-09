@@ -8,16 +8,17 @@
 Gerencia a selecao de arquivo, leitura de disco e construcao/exportacao do log Excel.
 /*/
 Class ProcessaEICDuimp
-    Public Data cFilePath   As Character
-    Public Data cMascara    As Character   
-    Public Data cDir        As Character
-    Private Data cHawb      As Character
-    Public Data oLogExcel   As Object
-    Public Data lTeveAlt    As Logical
-    Public Data aCabLay     As Array
-    Public Data aCpoExcel   As Array
-    Public Data aCpoDup     As Array
-    Public Data oExcel      As Object
+    Public Data cFilePath       As Character
+    Public Data cMascara        As Character   
+    Public Data cDir            As Character
+    Public Data oLogExcel       As Object
+    Public Data lTeveAlt        As Logical
+    Public Data aCabLay         As Array
+    Public Data aCpoExcel       As Array
+    Public Data aCpoDup         As Array
+    Public Data oExcel          As Object
+    Private Data cHawb          As Character
+    Private Data oMntMsgJson     As Object
 
     Public Method New() Constructor
     Public Method Execute(aCabLay As Array)                     As Logical
@@ -29,14 +30,15 @@ Class ProcessaEICDuimp
 EndClass
 
 Method New() Class ProcessaEICDuimp
-    ::cFilePath := ""
-    ::cMascara  := ""
-    ::cDir      := ""
-    ::cHawb     := ""
-    ::aCpoExcel := {}
-    ::aCabLay   := {}
-    ::aCpoDup   := {}
-    ::oExcel    := Nil
+    ::cFilePath     := ""
+    ::cMascara      := ""
+    ::cDir          := ""
+    ::cHawb         := ""
+    ::aCpoExcel     := {}
+    ::aCabLay       := {}
+    ::aCpoDup       := {}
+    ::oExcel        := Nil
+    ::oMntMsgJson   := Nil
 Return Self
 
 Method Execute(cHawb, aCabLay) Class ProcessaEICDuimp
@@ -48,6 +50,7 @@ Default aCabLay := {}
 Default cHawb   := ""       
 
 Begin Sequence
+    ::oMntMsgJson := ZMntMsgJson():New()
     ::cHawb := cHawb
     If Empty(::cHawb)
         MsgStop("Nenhuma HAWB posicionada na tabela SW6. Processo abortado.", "ATENCAO")
@@ -183,6 +186,8 @@ Begin Sequence
 
         //Ler todas as linhas da planilha e montar o array de dados, ja esta tomando como padrão as colunas _aCpoExcel
         ::aCpoDup   := {}       //Controlar registros duplicados com mesmo produto qtde e valor
+        ::oMntMsgJson:AddMsgByRef("Inicio","Usuario "+RetCodUser()+" "+DtoC(Date())+" "+Time())
+
 		For _nContL := _oFileExp[1] to _oFileExp[2]
             If _nContL == 1
                 Loop
@@ -201,7 +206,7 @@ Begin Sequence
             Next  
 
             If Len(::aCpoExcel) == 0
-                //log erro
+                ::oMntMsgJson:AddMsgByRef("Linha","linha "+ StrZero(_nContL,5)+" vazia")
                 Loop 
             Endif 
             //Verifica se a fatura existe na tabela SW6
@@ -222,6 +227,8 @@ Begin Sequence
     _lRet := .T.
 End Sequence
 ::oExcel:Close()
+::oMntMsgJson:AddMsgByRef("Termino","Usuario "+RetCodUser()+" "+DtoC(Date())+" "+Time())
+
 Return _lRet   
 
 
@@ -232,6 +239,7 @@ Local _cCodI        := ""                           As Character
 Local _cHawb        := ""                           As Character    
 Local _cCampo                                       As Character
 Local _cALias                                       As Character
+Local _cMsg                                         As Character
 Local _nPosCpo                                      As Numeric
 Local _nPos                                         As Numeric
 Local _nQtde                                        As Numeric
@@ -241,23 +249,28 @@ Local _nPesoL                                       As Numeric
 Local _nPesoB                                       As Numeric
 Local _nPosLista                                    As Numeric
 Local _nReg                                         As Numeric
+Local _nLinha                                       As Numeric
 Local _aCpoExcel                                    As Array
 Local _aCpoDup                                      As Array
 Local _xValor                                       As Variant
 Local _XValorTab                                    As Variant
 Local _lDuplicado                                   As Logical
-
+Local _lRet                                         As Logical
 Begin Sequence 
+    _lRet := .F.
     If ValType(::cHawb) <> "C" .Or. Empty(::cHawb)
         Break
     Endif
     _aCpoExcel  := ::aCpoExcel
     _aCpoDup    := ::aCpoDup
+    _nLinha     := _aCpoExcel[1,6]  //Linha lida
     _lDuplicado := .T.
 
     _nPosCpo    := Ascan(_aCpoExcel,{|x| AllTrim(UPPER(FwNoAccent(x[2]))) ==  "CODIGO"})
     If _nPosCpo == 0
-        MsgStop("Campo CODIGO nao localizado na planilha.", "Erro")
+        _cMsg   := "Campo CODIGO nao localizado na planilha, linha."
+        ::oMntMsgJson:AddMsgByRef("Campo", _cMsg, _nLinha)
+        MsgStop(_cMsg, "ATENCAO")
         Break
     Endif
     _cCodI      :=  _aCpoExcel[_nPosCpo,4]  //valor do campo na tabela
@@ -268,7 +281,9 @@ Begin Sequence
     //Necessário validar valores de QTDE e VL. UNIT, pois podem existir mais de um registro na planilha com o mesmo codigo, entao tenho que verificar se existe mais de um registro na tabela
     _nPosCpo    := Ascan(_aCpoExcel,{|x| AllTrim(UPPER(FwNoAccent(x[2]))) ==  "QTDE"})
     If _nPosCpo == 0
-        MsgStop("Campo QTDE nao localizado na planilha. Processo abortado.", "Erro")
+        _cMsg := "Campo QTDE nao localizado na planilha. Processo abortado, linha."
+        ::oMntMsgJson:AddMsgByRef("Campo", _cMsg, _nLinha)
+        MsgStop(_cMsg, "ATENCAO")
         Break
     Endif
     _nQtde      := _aCpoExcel[_nPosCpo,4]  //valor do campo na tabela
@@ -278,7 +293,9 @@ Begin Sequence
 
     _nPosCpo    := Ascan(_aCpoExcel,{|x| AllTrim(UPPER(FwNoAccent(x[2]))) ==  "VL. UNIT"})
     If _nPosCpo == 0
-        MsgStop("Campo VL. UNIT nao localizado na planilha. Processo abortado.", "Erro")
+        _cMsg := "Campo VL. UNIT nao localizado na planilha. Processo abortado."
+        ::oMntMsgJson:AddMsgByRef("Campo", _cMsg, _nLinha)
+        MsgStop(_cMsg, "ATENCAO")
         Break
     Endif
     _nValor     := _aCpoExcel[_nPosCpo,4]  //valor do campo na tabela
@@ -287,7 +304,6 @@ Begin Sequence
         _lRet := .T.   
         Break
     Endif 
-
     _cHawb  := ::cHawb
     BeginSql alias _cAliasPesq
         SELECT      W8_COD_I    
@@ -326,7 +342,8 @@ Begin Sequence
     EndSql
 
     If (_cAliasPesq)->(EoF()) .Or. (_cAliasPesq)->EIJ_RECNO == 0
-        //log erro
+        _cMsg := "Não localizado registros para alteração."
+        ::oMntMsgJson:AddMsgByRef("Atuaizacao", _cMsg, _nLinha)
         Break
     Endif
     While (_cAliasPesq)->(!EoF())
@@ -348,8 +365,9 @@ Begin Sequence
         _cCampo     := (_cALias+"_RECNO") 
         _nPosLista  := (_cAliasPesq)->(FieldPos(_cCampo))   
         _nReg       := (_cAliasPesq)->(FieldGet(_nPosLista))
-        If  _nReg == 0 
-            //log erro
+        If _nReg == 0 
+            _cMsg := "Registro não localizado para a tabela "+_cALias+"."
+            ::oMntMsgJson:AddMsgByRef("Atuaizacao", _cMsg, _nLinha)
             Loop 
         Endif 
         //posiciona arquivo
@@ -365,23 +383,26 @@ Begin Sequence
             _cALias     := _aCpoExcel[_nPos,5]
 
             If Empty(_xCab) .Or. Empty(_xValor)
-                //log erro
+                _cMsg := "Cabecalho ou valor do Campo nao informado na planilha."
+                ::oMntMsgJson:AddMsgByRef("Atuaizacao", _cMsg, _nLinha)
                 Loop 
             Endif 
             //apos podicionar com a tabela Padrao e validar
             _nPosCpo    := (_cALias)->(FieldPos(_xCab))
             _XValorTab  := (_cALias)->(FieldGet(_nPosCpo))
             If _XValorTab <> _xValor 
-                If (_cALias)->(RecLock(_cALias, .F.))
+                 If (_cALias)->(RecLock(_cALias, .F.))
                     (_cALias)->(FieldPut(_nPosCpo,_xValor))
                     (_cALias)->(MsUnlock())
+                    _cMsg := "Campo "+_xCab+" alterdo !" 
+                    ::oMntMsgJson:AddMsgByRef("Atuaizacao", _cMsg, _nLinha, _XValorTab, _xValor, _nReg)
                 Endif 
             Endif     
         Next
         //Log de alteracao
         (_cAliasPesq)->(DbSkip())
     EndDo        
-
+    _lRet := .T.   
 End Sequence
 
 If Select((_cAliasPesq)) <> 0
