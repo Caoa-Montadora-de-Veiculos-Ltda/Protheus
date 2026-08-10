@@ -31,7 +31,7 @@ Begin Sequence
 
 	_cMsg := "[ ZFATJ032 | ZFATF032 ] - Iniciando a leitura do arquivo de Posicao de Limites (Floor Plan - CAOA)"
 	//U_ZGenConOut( _cMsg, "ZFATJ032")
-	QOut(_cMsg)
+	QOut(_cMsg) // mensagem de Log no console.log
 
 	//sendo job testar parametros
 	If _lJob
