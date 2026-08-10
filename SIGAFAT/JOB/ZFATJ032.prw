@@ -25,7 +25,7 @@ Local _lRet																As Logical
 Local _nPos																As Numeric 
 Local _cEmpresa															As Character	
 Local _cFilial															As Character
-Local _cGrpMot  	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character // GAP474 - ANAPOLIS
+//Local _cGrpMot  	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))	As Character // GAP474 - ANAPOLIS
 
 Begin Sequence
 
@@ -49,7 +49,7 @@ Begin Sequence
 		ElseIf Type("cFilAnt") <> "C"
 
 			_cEmpresa	:=	"01"
-			_cFilial	:=  _cGrpMot
+			_cFilial	:=  "2010022001" //MONTADORA
 			U_ZGenConOut("INICIANDO EMPRESA "+_cEmpresa)
 			U_ZGenConOut("INICIANDO FILIAL "+_cFilial)
 			RpcClearEnv()
@@ -61,8 +61,8 @@ Begin Sequence
 
 	EndIF
 
-	U_ZGenConOut("INICIADA EMPRESA " + cEmpAnt)
-	U_ZGenConOut("INICIADA FILIAL "  + cFilAnt)
+	U_ZGenConOut("INICIADA EMPRESA " + _cEmpresa)
+	U_ZGenConOut("INICIADA FILIAL "  + _cFilial)
 
 	If !LockByName("ZFATJ032",.T.,.T.)  
 

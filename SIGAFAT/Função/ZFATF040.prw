@@ -206,7 +206,7 @@ Local cCgcDealer    := ""
 Local cStatus       := ""
 Local nValor        := 0
 Local cChaveNF      := ""
-Local cMotivo       := ""
+//Local cMotivo       := ""
 Local dDtlote       := 0
 Local cNota         := ""
 Local cChassi       := ""
@@ -260,7 +260,7 @@ If lRet // Caso o TIPO_REGISTRO dentro do arquivo de retorno não seja 5 (Pagamen
         cStatus     := aDetalhes[n][17][2]
         nValor      := val(Substr(aDetalhes[n][15][2],1,10) + "." + Substr(aDetalhes[n][15][2],11,2))
         cChaveNF    := aDetalhes[n][5][2]
-        cMotivo     := aDetalhes[n][18][2]
+        //cMotivo     := aDetalhes[n][18][2]
         cNota       := aDetalhes[n][4][2]
         cChassi     := aDetalhes[n][11][2]
         cSequencial := aDetalhes[n][16][2]
@@ -274,10 +274,12 @@ If lRet // Caso o TIPO_REGISTRO dentro do arquivo de retorno não seja 5 (Pagamen
 
             If DbSeek( FWxFilial("ZB1") + cLote + dDtlote + cChaveNF + cChassi ) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE+ZB1_CHASSI
 
+                cStatus := "5" // 5= Pagamento Aprovado | 6= Pagamento Reprovado
+
                 RecLock( "ZB1" , .F. )
 
                 ZB1->ZB1_STATUS := cStatus
-                ZB1->ZB1_MOTIVO := cMotivo
+                //ZB1->ZB1_MOTIVO := cMotivo
 
                 ZB1->(MsUnlock())
 
@@ -322,7 +324,7 @@ If lRet // Caso o TIPO_REGISTRO dentro do arquivo de retorno não seja 5 (Pagamen
 
             EndIf
 
-        Else // caso seja aprovado
+        Else // Caso seja reprovado | '1'=Aprovado,'2'=Reprovado
 
             // Grava Status da NF
             DbSelectArea("ZB1")
@@ -330,10 +332,12 @@ If lRet // Caso o TIPO_REGISTRO dentro do arquivo de retorno não seja 5 (Pagamen
 
             If DbSeek( FWxFilial("ZB1") + cLote + dDtlote + cChaveNF + cChassi ) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE+ZB1_CHASSI
 
+                cStatus := "6" // 5= Pagamento Aprovado | 6= Pagamento Reprovado
+
                 RecLock( "ZB1" , .F. )
 
                 ZB1->ZB1_STATUS := cStatus
-                ZB1->ZB1_MOTIVO := cMotivo
+                //ZB1->ZB1_MOTIVO := cMotivo
 
                 ZB1->(MsUnlock())
 
