@@ -4,11 +4,15 @@
 #INCLUDE "FWMVCDEF.CH"
 #INCLUDE "TOPCONN.CH"
 #INCLUDE 'FONT.CH'
+#INCLUDE "DIALOG.CH"
 #INCLUDE 'COLORS.CH'
 #INCLUDE "totvs.ch"
 #INCLUDE "rwmake.ch"
 #INCLUDE "TBICONN.CH"
 #Include "MSMGADD.CH"
+#INCLUDE "DBSTRUCT.CH"
+#INCLUDE "AvPrint.ch"
+#INCLUDE "FWFILTER.CH"
 
 /*/{Protheus.doc} ZFATF028
 @author A.Carlos
@@ -20,6 +24,9 @@
 @type function
 /*/
 User Function ZFATF028()
+Private aColumns   As Array    //Browse Columns
+Private aFilter    As Array    //Filter Array
+Private nOrder     As Numeric  //Order
 Private aCampos     := {}
 Private cArqTrb
 Private cIndice1    := ""
@@ -57,12 +64,96 @@ Private _cRot       := "ZFATF028"
     aAdd(aParamBox,{ 1, "Emissão de  " , Date(), "D", "", "","", 50,.F.})
     aAdd(aParamBox,{ 1, "Emissão até " , Date(), "D", "", "","", 50,.F.})
 
+    //Criar a tabela temporária
+    AAdd(aCampos,{"TR_ST"          ,"C",001,0})            
+    AAdd(aCampos,{"TR_OK"  	       ,"C",001,0}) //Este campo será usado para marcar/desmarcar
+    AAdd(aCampos,{"TR_FILIAL"      ,"C",010,0})
+    AAdd(aCampos,{"TR_NOTA"        ,"C",010,0})
+    AAdd(aCampos,{"TR_SERIE"       ,"C",003,0})
+    AAdd(aCampos,{"TR_EMISSAO"     ,"D",008,0})
+    AAdd(aCampos,{"TR_CHASSI"      ,"C",030,0})
+    AAdd(aCampos,{"TR_DESCRI"      ,"C",060,0})
+    AAdd(aCampos,{"TR_EMISPED"     ,"D",008,0})       
+    AAdd(aCampos,{"TR_PEDIDO"      ,"C",010,0})
+    AAdd(aCampos,{"TR_TPVENDA"     ,"C",002,0})
+    AAdd(aCampos,{"TR_NOME"        ,"C",040,0})
+    AAdd(aCampos,{"TR_NREDUZ"      ,"C",020,0})
+    AAdd(aCampos,{"TR_CNPJ"        ,"C",015,0})
+    AAdd(aCampos,{"TR_OPCION"      ,"C",006,0})
+    AAdd(aCampos,{"TR_DESCOPC"     ,"C",040,0})
+    AAdd(aCampos,{"TR_COREXT"      ,"C",040,0})
+    AAdd(aCampos,{"TR_MODVEI"      ,"C",040,0})
+    AAdd(aCampos,{"TR_FABMOD"      ,"C",040,0})
+    AAdd(aCampos,{"TR_VALTAB"      ,"N",016,2})
+    AAdd(aCampos,{"TR_VALFAT"      ,"N",016,2})
+    AAdd(aCampos,{"TR_CHVNFE"      ,"C",044,2})
+    AAdd(aCampos,{"TR_FORPAG"      ,"C",003,0})
+    AAdd(aCampos,{"TR_DESCCP"      ,"C",040,0})
+    AAdd(aCampos,{"TR_XFORPAG"     ,"C",003,0})       
+    AAdd(aCampos,{"TR_DESCTES"     ,"C",040,0}) 
+    AAdd(aCampos,{"TR_EMISTIT"     ,"D",008,0})
+    AAdd(aCampos,{"TR_VENCTIT"     ,"D",008,0})
+    AAdd(aCampos,{"TR_BAIXATT"     ,"D",008,0})
+    AAdd(aCampos,{"TR_VALTIT"      ,"N",020,2})
+    AAdd(aCampos,{"TR_VALPAR"      ,"C",002,0})
+    AAdd(aCampos,{"TR_SALDO"       ,"N",016,2})
+    AAdd(aCampos,{"TR_MUNIC"       ,"C",020,0})
+    AAdd(aCampos,{"TR_ESTADO"      ,"C",002,0})
+    AAdd(aCampos,{"TR_NFORI"       ,"C",003,0})
+    AAdd(aCampos,{"TR_DEVDOC"      ,"C",009,0})
+    AAdd(aCampos,{"TR_DEVSER"      ,"C",003,0})
+    AAdd(aCampos,{"TR_EMISDV"      ,"D",008,0}) 
+    AAdd(aCampos,{"TR_CODMAR"      ,"C",003,0})
+    AAdd(aCampos,{"TR_RECO"        ,"N",010,0})
+
+    //Set Columns
+    aColumns := {}
+    aFilter  := {}
+
+    //Instance of Temporary Table
+    oTempTable := FWTemporaryTable():New()
+    //Set Fields
+    oTempTable:SetFields(aCampos)
+    //Set Indexes
+    oTempTable:AddIndex("INDEX1", { "TR_PEDIDO", "TR_CHASSI" } )
+    //Create
+    oTempTable:Create()
+    cAliasSQL := oTemptable:GetAlias()
+
+    aHeadCols  :=  {}
+    oBrowse    :=  NIL
+    aAccounts  :=  {}
+
+    //Se o alias estiver aberto, fechar para evitar erros com alias aberto
+    If (Select("TRB") <> 0)
+        dbSelectArea("TRB")
+        TRB->(dbCloseArea())
+    Endif
+
+    cArqTrb  := CriaTrab(aCampos,.T.)
+    cIndice1 := Alltrim(CriaTrab(,.F.))
+    cIndice1 := Left(cIndice1,5) + Right(cIndice1,2) + "A"
+    
+    If File(cIndice1+OrdBagExt())
+        FErase(cIndice1+OrdBagExt())
+    EndIf
+                
+    dbUseArea(.T.,,cArqTrb,"TRB",Nil,.F.)
+    IndRegua("TRB", cIndice1, "TR_NOTA+TR_SERIE" ,,, "Indice Nota...")
+    
+    //Fecha todos os índices da área de trabalho corrente.
+    dbClearIndex()
+
+    //Acrescenta uma ou mais ordens de determinado índice de ordens ativas da área de trabalho.
+    dbSetIndex(cIndice1+OrdBagExt())
+
     If !ParamBox(aParamBox, "Parâmetros", @aRetPer )
         Return Nil
     EndIf
 
-	Popular_Temporaria()   //Gera o TRB
+    FwMsgRun(,{ |_oSay| Popular_Temporaria() }, "Selecionando dados referente aos parâmetros informados.", "Aguarde...")  
 
+    (cAliasSQL)->(dbGoTop())
     If !(cAliasSQL)->(Eof())
 
             aAdd(aSeek,{"NF"	        ,{{ ""    ,"C"    ,009    ,000    ,"NOTA"    ,"@!"   }} } )
@@ -73,6 +164,8 @@ Private _cRot       := "ZFATF028"
             oBrowse:oBrowse:SetDBFFilter(.T.)
             oBrowse:oBrowse:SetUseFilter(.T.) //Habilita a utilização do filtro no Browse
             oBrowse:oBrowse:SetFixedBrowse(.T.)
+            //oBrowse:OptionReport(.F.) //Disable Report Print
+            oBrowse:SetColumns(aCampos)
             oBrowse:SetWalkThru(.F.) //Habilita a utilização da funcionalidade Walk-Thru no Browse
             oBrowse:SetAmbiente(.T.) //Habilita a utilização da funcionalidade Ambiente no Browse
             oBrowse:SetTemporary(.T.) //Indica que o Browse utiliza tabela temporária
@@ -85,8 +178,10 @@ Private _cRot       := "ZFATF028"
             oBrowse:AddLegend("TR_ST=='S'","GREEN" 	,"Enviado")
             oBrowse:AddLegend("TR_ST==' '","white"  ,"Liberado")
 
+            oBrowse:SetProfileID( '1' )
+
             //Adiciona uma coluna no Browse em tempo de execução
-            //oBrowse:SetColumns(ZFATF028T("TR_ST"          ,"ST"        ,02 ,"@!"   ,0,002,0))
+            oBrowse:SetColumns(ZFATF028T("TR_ST"          ,"ST"        ,02 ,"@!"   ,0,002,0))
             oBrowse:SetColumns(ZFATF028T("TR_NOTA"        ,"Nota"      ,02 ,"@!"   ,0,009,0))
             oBrowse:SetColumns(ZFATF028T("TR_SERIE"	      ,"Serie"	   ,03 ,"@!"   ,1,002,0))
             oBrowse:SetColumns(ZFATF028T("TR_EMISSAO"     ,"Emissão"   ,04 ,"D"    ,1,006,0))
@@ -97,10 +192,10 @@ Private _cRot       := "ZFATF028"
             oBrowse:SetColumns(ZFATF028T("TR_NOME"        ,"NOME"      ,02 ,"@!"   ,0,030,0))
             oBrowse:SetColumns(ZFATF028T("TR_NREDUZ"      ,"NREDUZ"    ,02 ,"@!"   ,0,006,0))
             oBrowse:SetColumns(ZFATF028T("TR_CNPJ"        ,"CNPJ"      ,02 ,"@!"   ,0,010,0))
+            
             oBrowse:AddButton("Enviar por e-mail..."	  , { || ZFATF028G()},,,, .F., 2 )
             //oBrowse:bAllMark := { || ZFATF028I(oBrowse:Mark(),lMarcar := !lMarcar ), oBrowse:Refresh(.T.)  }
             oBrowse:Activate()
-
     Else
         Alert("Não existem solicitações para o processamento com os parâmetros informados, revise os parâmetros!.")
     EndIf
@@ -131,276 +226,264 @@ Obs......:
 =====================================================================================
 */
 Static Function Popular_Temporaria()
-Local cQuery	:= ""
-Local cStatus   := ""
+Local cFilialEmp := "          "
+Local cFilialSD2 := "2010022001"
+Local cFilialSE1 := "201002    "
+Local cFilialVX5 := "201002    "
+Local cFilialVRL := "2010      "
+Local cCgcPrefix := "2940262200"
 
     _dDtIni := Dtos(MV_par01)
     _dDtFim := Dtos(MV_par02)
     
+    IncProc("Efetuando a geracao dos dados.") 
+
     If Select( (cAliasSQL) ) > 0
        (cAliasSQL)->(DbCloseArea())
     EndIf
 
-	cQuery += CRLF + " SELECT  DISTINCT "
-	cQuery += CRLF + " 			SD2.D2_FILIAL AS E1_FILIAL,SD2.R_E_C_N_O_ D2REGIS, "
-	cQuery += CRLF + "          COALESCE(VRK.VRK_PEDIDO, '   ')  AS VRJ_PEDIDO, "
-	cQuery += CRLF + "          SD2.D2_PEDIDO ,  "
- 	cQuery += CRLF + "          C5_XTIPVEN TPVENDA,  "
-	cQuery += CRLF + "          SF2.F2_COND AS VRJ_FORPAG,  "
-	cQuery += CRLF + "          COALESCE(VV3.VV3_DESCRI,'  ' ) AS VV3_DESCRI,  "
-	cQuery += CRLF + "          SD2.D2_NUMSERI AS VRK_CHASSI,  "
-	cQuery += CRLF + "          COALESCE( VV2.VV2_OPCION, ' ') AS VV2_OPCION,   "
-	cQuery += CRLF + "          COALESCE( VX5.VX5_DESCRI, ' ') AS VX5_DESCRI,   "
-	cQuery += CRLF + "          COALESCE(VX5B.VX5_DESCRI, ' ') AS COREXT,  "
-	cQuery += CRLF + "          COALESCE(VRK.VRK_MODVEI,VV1.VV1_MODVEI,' ' ) AS VRK_MODVEI,   "
-	cQuery += CRLF + "          SC6.C6_XMODVEI,   "
-	cQuery += CRLF + "          COALESCE(VRK.VRK_FABMOD, VV1.VV1_FABMOD,' ') AS VRK_FABMOD,   "
-	cQuery += CRLF + "          SC6.C6_XFABMOD,   "
-	cQuery += CRLF + "          SF2.F2_DOC     AS VV0_NUMNFI,  "
-	cQuery += CRLF + "          SF2.F2_SERIE   AS VV0_SERNFI,  "
-	cQuery += CRLF + "          SF2.F2_EMISSAO AS VV0_DATEMI,   "
-	cQuery += CRLF + "          COALESCE(VRK.VRK_VALTAB, SC6.C6_XPRCTAB) AS VRK_VALTAB ,  "
-	cQuery += CRLF + "          SF2.F2_VALFAT,  "
-	cQuery += CRLF + "          SF2.F2_CHVNFE,  "
-	cQuery += CRLF + "          COALESCE(SE1.E1_EMISSAO,' ') AS E1_EMISSAO,  "
-	cQuery += CRLF + "          COALESCE(SE1.E1_VENCTO ,' ') AS E1_VENCTO,  "
-	cQuery += CRLF + "          COALESCE(SE1.E1_BAIXA  ,' ') AS E1_BAIXA,  "
-	cQuery += CRLF + "          COALESCE(SE1.E1_VALOR  , 0 ) AS E1_VALOR,  "
-	cQuery += CRLF + "          COALESCE(SE1.E1_PARCELA,' ') AS E1_PARCELA,   "
-	cQuery += CRLF + "          COALESCE(SE1.E1_SALDO  ,0  ) AS E1_SALDO,  "
-	cQuery += CRLF + "          SA1.A1_CGC, "
-	cQuery += CRLF + "          SA1.A1_NOME, "
-	cQuery += CRLF + "          SA1.A1_MUN, "
-	cQuery += CRLF + "          SA1.A1_EST, "
-	cQuery += CRLF + "          SE4.E4_DESCRI, "
-	cQuery += CRLF + "          COALESCE( SD1.D1_NFORI,'         ') AS D1_NFORI, "
-	cQuery += CRLF + "          COALESCE( SD1.D1_DOC  ,'         ') AS D1_DOC, "
-	cQuery += CRLF + "          COALESCE( SD1.D1_SERIE,'   '      ) AS D1_SERIE, "
-	cQuery += CRLF + "          SF2.F2_EMISSAO, "
-	cQuery += CRLF + "          COALESCE(VV1.VV1_CODMAR, SC6.C6_XCODMAR) AS VV0_CODMAR,  "
-	cQuery += CRLF + "          SA1.A1_NREDUZ, "
-	cQuery += CRLF + "          COALESCE( SD1.D1_EMISSAO,'      ') AS D1_EMISSAO,  "
-	cQuery += CRLF + "          SD2.D2_COD,	"
-	cQuery += CRLF + "          SD2.D2_XDTEMA, "
-	cQuery += CRLF + "          COALESCE (VRL.VRL_XFORPA, '  ') AS VRL_XFORPA,  "
-	cQuery += CRLF + "          COALESCE ((SELECT E4.E4_DESCRI FROM " + RetSqlName( "SE4" ) + " E4 WHERE E4.E4_FILIAL = '" + xFilial("SE4") + "' AND  E4.E4_CODIGO = VRL.VRL_XFORPA AND E4.D_E_L_E_T_ = ' ' ), ' ') AS DESCRI  "
-	cQuery += CRLF + " FROM " + RetSqlName( "SD2" ) + " SD2 "
-	cQuery += CRLF + "		JOIN " + RetSqlName( "SF2" ) + " SF2   "
-	cQuery += CRLF + "          ON  SF2.F2_FILIAL  = '" + xFilial("SF2") + "'   "
-	cQuery += CRLF + "          AND SF2.F2_DOC     = SD2.D2_DOC   "
-	cQuery += CRLF + "          AND SF2.F2_SERIE   = SD2.D2_SERIE "
-	cQuery += CRLF + "          AND SF2.F2_CLIENTE = SD2.D2_CLIENTE   "
-	cQuery += CRLF + "          AND SF2.F2_LOJA    = SD2.D2_LOJA   "
-	cQuery += CRLF + "          AND SF2.D_E_L_E_T_ = ' '  "
-	cQuery += CRLF + "		JOIN " + RetSqlName( "SC6" ) + " SC6   "
-	cQuery += CRLF + "  		ON  SC6.C6_FILIAL   = '" + xFilial("SC6") + "'  "
-	cQuery += CRLF + "  		AND SC6.C6_NUM      = SD2.D2_PEDIDO   "
-	cQuery += CRLF + "  		AND SC6.C6_ITEM     = SD2.D2_ITEMPV   "
-	cQuery += CRLF + "  		AND SC6.D_E_L_E_T_  = ' '   "
-	cQuery += CRLF + "		JOIN " + RetSqlName( "SC5" ) + " SC5   "
-	cQuery += CRLF + "          ON  SC5.C5_FILIAL  = '" + xFilial("SC5") + "'   "
-	cQuery += CRLF + "          AND SC5.C5_NUM     = SC6.C6_NUM  "
-	cQuery += CRLF + "          AND SC5.D_E_L_E_T_ = ' ' "
-	cQuery += CRLF + "		JOIN " + RetSqlName( "SA1" ) + " SA1   "
-	cQuery += CRLF + "         	ON  SA1.A1_FILIAL = '" + xFilial("SA1") + "'   "
-	cQuery += CRLF + "          AND SA1.A1_COD   = SD2.D2_CLIENTE  "
-	cQuery += CRLF + "          AND SA1.A1_LOJA  = SD2.D2_LOJA   "
-	cQuery += CRLF + "   	    AND SA1.D_E_L_E_T_ = ' '   "
-	cQuery += CRLF + " 		JOIN " + RetSqlName( "SE4" ) + " SE4   "
-	cQuery += CRLF + "         	ON  SE4.E4_FILIAL  = '" + xFilial("SE4") + "'   "
-	cQuery += CRLF + "         	AND SE4.E4_CODIGO  = SF2.F2_COND   "
-	cQuery += CRLF + "         	AND SE4.D_E_L_E_T_ = ' '   "
-	cQuery += CRLF + "		LEFT JOIN " + RetSqlName( "VV0" ) + " VV0   "
-	cQuery += CRLF + "         	ON  VV0.VV0_FILIAL = '" + xFilial("VV0") + "'   "
-	cQuery += CRLF + "         	AND VV0.VV0_CODCLI = SD2.D2_CLIENTE   "
-	cQuery += CRLF + "         	AND VV0.VV0_LOJA   = SD2.D2_LOJA   "
-	cQuery += CRLF + "         	AND VV0.VV0_SERNFI = SD2.D2_SERIE "
-	cQuery += CRLF + "         	AND VV0.VV0_NUMNFI = SD2.D2_DOC "
-	cQuery += CRLF + "         	AND VV0.D_E_L_E_T_ = ' '      "
-	cQuery += CRLF + "		LEFT JOIN " + RetSqlName( "VV1" ) + " VV1    "
-	cQuery += CRLF + "         	ON  VV1.VV1_FILIAL = '" + xFilial("VV1") + "'  "
-	cQuery += CRLF + "         	AND VV1.VV1_CHASSI = SD2.D2_NUMSERI   "
-	cQuery += CRLF + "         	AND VV1.D_E_L_E_T_ = ' '  "
-	cQuery += CRLF + " 		LEFT JOIN " + RetSqlName( "VV2" ) + " VV2     "
-	cQuery += CRLF + "         	ON  VV2.VV2_FILIAL = '" + xFilial("VV2") + "'  "
-	cQuery += CRLF + "         	AND VV2.VV2_CODMAR = VV1.VV1_CODMAR     "
-	cQuery += CRLF + "         	AND VV2.VV2_MODVEI = VV1.VV1_MODVEI    "
-	cQuery += CRLF + "         	AND VV2.VV2_SEGMOD = VV1.VV1_SEGMOD    "
-	cQuery += CRLF + "         	AND VV2.D_E_L_E_T_ = ' '   "
-	cQuery += CRLF + "   	LEFT JOIN " + RetSqlName( "VRK" ) + " VRK   "
-	cQuery += CRLF + "         	ON  VRK.VRK_FILIAL = '" + xFilial("VRK") + "' "
-	cQuery += CRLF + "         	AND VRK.VRK_NUMTRA = VV0.VV0_NUMTRA  "
-	cQuery += CRLF + "         	AND VRK.D_E_L_E_T_ = ' ' "
-	cQuery += CRLF + "   	LEFT JOIN " + RetSqlName( "VRJ" ) + " VRJ  "
-	cQuery += CRLF + "         	ON  VRJ.VRJ_FILIAL = VRK.VRK_FILIAL  "
-	cQuery += CRLF + "     		AND VRJ.VRJ_PEDIDO = VRK.VRK_PEDIDO  "
-	cQuery += CRLF + "         	AND VRJ.D_E_L_E_T_ = ' '   "
-	cQuery += CRLF + "		JOIN " + RetSqlName( "VV3" ) + " VV3   "
-	cQuery += CRLF + "         	ON  VV3.VV3_FILIAL  = '" + xFilial("VV3") + "'   "
-	cQuery += CRLF + "			AND VV3.D_E_L_E_T_  = ' ' "
-	cQuery += CRLF + "         	AND (VV3.VV3_TIPVEN = SC5.C5_XTIPVEN OR VV3.VV3_TIPVEN = VRJ.VRJ_TIPVEN) "
-	cQuery += CRLF + " 		LEFT JOIN " + RetSqlName( "SD1" ) + " SD1   "
-	cQuery += CRLF + "         	ON  SD1.D1_FILIAL  = '" + xFilial("SD1") + "'   "
-	cQuery += CRLF + "         	AND SD1.D1_TIPO    = 'D'   "
-	cQuery += CRLF + "         	AND SD1.D1_NFORI   = SF2.F2_DOC   "
-	cQuery += CRLF + "         	AND SD1.D1_SERIORI = SF2.F2_SERIE   "
-	cQuery += CRLF + "         	AND SD1.D_E_L_E_T_ = ' '   "
-	cQuery += CRLF + "   	LEFT JOIN " + RetSqlName( "VX5" ) + " VX5  ON  VX5.VX5_FILIAL = '" + xFilial("VX5") + "' AND  VX5.VX5_CHAVE = '068' AND  VX5.VX5_CODIGO = VV2.VV2_OPCION AND  VX5.D_E_L_E_T_ = ' ' "
-	cQuery += CRLF + "   	LEFT JOIN " + RetSqlName( "VX5" ) + " VX5B ON VX5B.VX5_FILIAL = '" + xFilial("VX5") + "' AND VX5B.VX5_CHAVE = '067' AND VX5B.VX5_CODIGO = VV2.VV2_COREXT AND VX5B.D_E_L_E_T_ = ' ' "
-	cQuery += CRLF + "		LEFT JOIN " + RetSqlName( "SE1" ) + " SE1   "
-	cQuery += CRLF + "          ON  SE1.E1_FILIAL  = '" + xFilial("SE1") + "'   "
-	cQuery += CRLF + "          AND SE1.E1_NUM     = SD2.D2_DOC   "
-	cQuery += CRLF + "          AND SE1.E1_PREFIXO = SD2.D2_SERIE   "
-	cQuery += CRLF + "          AND SE1.E1_CLIENTE = SD2.D2_CLIENTE   "
-	cQuery += CRLF + "          AND SE1.E1_LOJA    = SD2.D2_LOJA "
-	cQuery += CRLF + "		LEFT  JOIN " + RetSqlName( "VRL" ) + " VRL  "
-	cQuery += CRLF + "      	ON  VRL.VRL_FILIAL = '" + xFilial("VRL") + "' "
-	cQuery += CRLF + "          AND VRL.VRL_PEDIDO = VRK.VRK_PEDIDO "
-	cQuery += CRLF + "          AND VRL.VRL_ITEPED = VRK.VRK_ITEPED "
-	cQuery += CRLF + "          AND VRL.VRL_E1NUM  = VRK.VRK_PEDIDO "
-	cQuery += CRLF + "          AND VRL.VRL_E1PARC = SE1.E1_PARCELA"
-//	cQuery += CRLF + "          AND VRL.VRL_XFORMA = SE1.E1_XFORMA   "
-	cQuery += CRLF + "          AND VRL.VRL_E1PREF = 'PVM' "
-	cQuery += CRLF + "          AND VRL.D_E_L_E_T_ = ' '  "
-	cQuery += CRLF + "	WHERE   SD2.D2_FILIAL    = '" + xFilial("SD2") + "' "
-	cQuery += CRLF + " 		AND SD2.D_E_L_E_T_   = ' ' "
-    cQuery += CRLF + "      AND SC5.C5_XTIPVEN   = '01'" 
-    cQuery += CRLF + "      AND SUBSTR(SA1.A1_CGC,1,10) = '2940262200' "    
-    cQuery += CRLF + "      AND SD2.D2_DOC       <> ' '"
-    cQuery += CRLF + "      AND SD2.D2_NUMSERI   <> ' '"          
-    cQuery += CRLF + "	AND SE1.E1_EMISSAO BETWEEN '" + _dDtIni + "' AND '" + _dDtFim + "' "
-    cQuery += CRLF + "         AND SE1.E1_BAIXA <> ' ' "
-	cQuery += CRLF + " ORDER BY 1,2, 11,12 ,25 "
+    cQuery := " "
 
-    cQuery := ChangeQuery(cQuery)
-    DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasSQL, .T., .T. )
+	cQuery := " WITH CTE_SE1 AS ( " + CRLF
+    cQuery += "     SELECT /*+ MATERIALIZE */ " + CRLF
+    cQuery += "         E1_FILIAL, E1_NUM, E1_PREFIXO, E1_CLIENTE, E1_LOJA, " + CRLF
+    cQuery += "         E1_EMISSAO, E1_VENCTO, E1_BAIXA, E1_VALOR, E1_PARCELA, E1_SALDO " + CRLF
+    cQuery += "     FROM " + RetSqlName("SE1") + " SE1 "      + CRLF
+    cQuery += "     WHERE E1_FILIAL = '" + cFilialSE1 + "' "  + CRLF
+    cQuery += "	      AND SE1.E1_EMISSAO BETWEEN '" + _dDtIni + "' AND '" + _dDtFim + "' " + CRLF
+    cQuery += "       AND E1_BAIXA <> ' ' "  + CRLF
+    cQuery += "       AND D_E_L_E_T_ = ' ' " + CRLF
+    cQuery += " ), " + CRLF
+    cQuery += " CTE_SA1 AS ( " + CRLF
+    cQuery += "     SELECT /*+ MATERIALIZE */ " + CRLF
+    cQuery += "         A1_FILIAL, A1_COD, A1_LOJA, A1_CGC, A1_NOME, A1_MUN, A1_EST, A1_NREDUZ " + CRLF
+    cQuery += "     FROM " + RetSqlName("SA1") + " SA1 "       + CRLF
+    cQuery += "     WHERE A1_FILIAL = '" + cFilialEmp + "' "   + CRLF
+    cQuery += "       AND A1_CGC LIKE '" + cCgcPrefix + "%' "  + CRLF
+    cQuery += "       AND D_E_L_E_T_ = ' ' "                   + CRLF
+    cQuery += " ), " + CRLF
+    cQuery += " CTE_BASE AS ( " + CRLF
+    cQuery += "     SELECT /*+ MATERIALIZE */ " + CRLF
+    cQuery += "         SD2.D2_FILIAL, "             + CRLF
+    cQuery += "         SD2.R_E_C_N_O_ AS D2REGIS, " + CRLF
+    cQuery += "         SD2.D2_PEDIDO, "             + CRLF
+    cQuery += "         SD2.D2_NUMSERI, "            + CRLF
+    cQuery += "         SD2.D2_DOC, "                + CRLF
+    cQuery += "         SD2.D2_SERIE, "              + CRLF
+    cQuery += "         SD2.D2_CLIENTE, "            + CRLF
+    cQuery += "         SD2.D2_LOJA, "               + CRLF
+    cQuery += "         SD2.D2_ITEMPV, "             + CRLF
+    cQuery += "         SD2.D2_COD, "                + CRLF
+    cQuery += "         SD2.D2_XDTEMA, "             + CRLF
+    cQuery += "         E1.E1_EMISSAO, "             + CRLF
+    cQuery += "         E1.E1_VENCTO, "              + CRLF
+    cQuery += "         E1.E1_BAIXA, "               + CRLF
+    cQuery += "         E1.E1_VALOR, "               + CRLF
+    cQuery += "         E1.E1_PARCELA, "             + CRLF
+    cQuery += "         E1.E1_SALDO, "               + CRLF
+    cQuery += "         SA1.A1_CGC, "                + CRLF
+    cQuery += "         SA1.A1_NOME, "               + CRLF
+    cQuery += "         SA1.A1_MUN, "                + CRLF
+    cQuery += "         SA1.A1_EST, "                + CRLF
+    cQuery += "         SA1.A1_NREDUZ "              + CRLF
+    cQuery += "     FROM " + RetSqlName("SD2") + " SD2 "    + CRLF
+    cQuery += "     JOIN CTE_SE1 E1 "                       + CRLF
+    cQuery += "         ON E1.E1_NUM = SD2.D2_DOC "         + CRLF
+    cQuery += "        AND E1.E1_PREFIXO = SD2.D2_SERIE "   + CRLF
+    cQuery += "        AND E1.E1_CLIENTE = SD2.D2_CLIENTE " + CRLF
+    cQuery += "        AND E1.E1_LOJA = SD2.D2_LOJA "       + CRLF
+    cQuery += "     JOIN CTE_SA1 SA1 " + CRLF
+    cQuery += "         ON SA1.A1_COD = SD2.D2_CLIENTE "    + CRLF
+    cQuery += "        AND SA1.A1_LOJA = SD2.D2_LOJA "      + CRLF
+    cQuery += "     WHERE SD2.D2_FILIAL = '" + cFilialSD2 + "' " + CRLF
+    cQuery += "       AND SD2.D2_DOC <> ' ' "               + CRLF
+    cQuery += "       AND SD2.D2_NUMSERI <> ' ' "           + CRLF
+    cQuery += "       AND SD2.D2_XDTEMA = ' '  "            + CRLF
+    cQuery += "       AND SD2.D_E_L_E_T_ = ' ' "            + CRLF
+    cQuery += " ) " + CRLF
+    cQuery += " SELECT DISTINCT " + CRLF
+    cQuery += "     SD2.D2_FILIAL AS E1_FILIAL, "           + CRLF
+    cQuery += "     SD2.D2REGIS, "                          + CRLF
+    cQuery += "     COALESCE(VRK.VRK_PEDIDO, '   ') AS VRJ_PEDIDO, " + CRLF
+    cQuery += "     SD2.D2_PEDIDO, "                        + CRLF
+    cQuery += "     SC5.C5_XTIPVEN AS TPVENDA, "            + CRLF
+    cQuery += "     SF2.F2_COND AS VRJ_FORPAG, "            + CRLF
+    cQuery += "     COALESCE(VV3.VV3_DESCRI, '  ') AS VV3_DESCRI, " + CRLF
+    cQuery += "     SD2.D2_NUMSERI AS VRK_CHASSI, "         + CRLF
+    cQuery += "     COALESCE(VV2.VV2_OPCION, ' ') AS VV2_OPCION, " + CRLF
+    cQuery += "     COALESCE(VX5.VX5_DESCRI, ' ') AS VX5_DESCRI, " + CRLF
+    cQuery += "     COALESCE(VX5B.VX5_DESCRI, ' ') AS COREXT, "    + CRLF
+    cQuery += "     COALESCE(VRK.VRK_MODVEI, VV1.VV1_MODVEI, ' ') AS VRK_MODVEI, " + CRLF
+    cQuery += "     SC6.C6_XMODVEI, "                       + CRLF
+    cQuery += "     COALESCE(VRK.VRK_FABMOD, VV1.VV1_FABMOD, ' ') AS VRK_FABMOD, " + CRLF
+    cQuery += "     SC6.C6_XFABMOD, "                       + CRLF
+    cQuery += "     SF2.F2_DOC AS VV0_NUMNFI, "             + CRLF
+    cQuery += "     SF2.F2_SERIE AS VV0_SERNFI, "           + CRLF
+    cQuery += "     SF2.F2_EMISSAO AS VV0_DATEMI, "         + CRLF
+    cQuery += "     COALESCE(VRK.VRK_VALTAB, SC6.C6_XPRCTAB) AS VRK_VALTAB, " + CRLF
+    cQuery += "     SF2.F2_VALFAT, "                        + CRLF
+    cQuery += "     SF2.F2_CHVNFE, "                        + CRLF
+    cQuery += "     COALESCE(SD2.E1_EMISSAO, ' ') AS E1_EMISSAO, " + CRLF
+    cQuery += "     COALESCE(SD2.E1_VENCTO, ' ') AS E1_VENCTO, "   + CRLF
+    cQuery += "     COALESCE(SD2.E1_BAIXA, ' ') AS E1_BAIXA, "     + CRLF
+    cQuery += "     COALESCE(SD2.E1_VALOR, 0) AS E1_VALOR, "       + CRLF
+    cQuery += "     COALESCE(SD2.E1_PARCELA, ' ') AS E1_PARCELA, " + CRLF
+    cQuery += "     COALESCE(SD2.E1_SALDO, 0) AS E1_SALDO, "       + CRLF
+    cQuery += "     SD2.A1_CGC, "                                  + CRLF
+    cQuery += "     SD2.A1_NOME, "                                 + CRLF
+    cQuery += "     SD2.A1_MUN, "                                  + CRLF
+    cQuery += "     SD2.A1_EST, "                                  + CRLF
+    cQuery += "     SE4.E4_DESCRI, "                               + CRLF
+    cQuery += "     COALESCE(SD1.D1_NFORI, '         ') AS D1_NFORI, " + CRLF
+    cQuery += "     COALESCE(SD1.D1_DOC, '         ') AS D1_DOC, " + CRLF
+    cQuery += "     COALESCE(SD1.D1_SERIE, '   ') AS D1_SERIE, "   + CRLF
+    cQuery += "     SF2.F2_EMISSAO, "                              + CRLF
+    cQuery += "     COALESCE(VV1.VV1_CODMAR, SC6.C6_XCODMAR) AS VV0_CODMAR, " + CRLF
+    cQuery += "     SD2.A1_NREDUZ, "                               + CRLF
+    cQuery += "     COALESCE(SD1.D1_EMISSAO, '      ') AS D1_EMISSAO, " + CRLF
+    cQuery += "     SD2.D2_COD, "                                  + CRLF
+    cQuery += "     SD2.D2_XDTEMA, "                               + CRLF
+    cQuery += "     COALESCE(VRL.VRL_XFORPA, '  ') AS VRL_XFORPA, "+ CRLF
+    cQuery += "     COALESCE(SE4B.E4_DESCRI, ' ') AS DESCRI "      + CRLF
+    cQuery += " FROM CTE_BASE SD2 "                                + CRLF
+    cQuery += " JOIN " + RetSqlName("SF2") + " SF2 "               + CRLF
+    cQuery += "     ON SF2.F2_FILIAL = '" + cFilialSD2 + "' "      + CRLF
+    cQuery += "    AND SF2.F2_DOC = SD2.D2_DOC "                   + CRLF
+    cQuery += "    AND SF2.F2_SERIE = SD2.D2_SERIE "               + CRLF
+    cQuery += "    AND SF2.F2_CLIENTE = SD2.D2_CLIENTE "           + CRLF
+    cQuery += "    AND SF2.F2_LOJA = SD2.D2_LOJA "                 + CRLF
+    cQuery += "    AND SF2.D_E_L_E_T_ = ' ' "                      + CRLF
+    cQuery += " JOIN " + RetSqlName("SC6") + " SC6 "               + CRLF
+    cQuery += "     ON SC6.C6_FILIAL = '" + cFilialSD2 + "' "      + CRLF
+    cQuery += "    AND SC6.C6_NUM = SD2.D2_PEDIDO "                + CRLF
+    cQuery += "    AND SC6.C6_ITEM = SD2.D2_ITEMPV "               + CRLF
+    cQuery += "    AND SC6.D_E_L_E_T_ = ' ' "                      + CRLF
+    cQuery += " JOIN " + RetSqlName("SC5") + " SC5 "               + CRLF
+    cQuery += "     ON SC5.C5_FILIAL = '" + cFilialSD2 + "' "      + CRLF
+    cQuery += "    AND SC5.C5_NUM = SC6.C6_NUM "                   + CRLF
+    cQuery += "    AND SC5.C5_XTIPVEN = '01' "                     + CRLF
+    cQuery += "    AND SC5.D_E_L_E_T_ = ' ' "                      + CRLF
+    cQuery += " JOIN " + RetSqlName("SE4") + " SE4 "               + CRLF
+    cQuery += "     ON SE4.E4_FILIAL = '" + cFilialEmp + "' "      + CRLF
+    cQuery += "    AND SE4.E4_CODIGO = SF2.F2_COND "               + CRLF
+    cQuery += "    AND SE4.D_E_L_E_T_ = ' ' "                      + CRLF
+    cQuery += " LEFT JOIN " + RetSqlName("VV0") + " VV0 "          + CRLF
+    cQuery += "     ON VV0.VV0_FILIAL = '" + cFilialSD2 + "' "     + CRLF
+    cQuery += "    AND VV0.VV0_CODCLI = SD2.D2_CLIENTE "           + CRLF
+    cQuery += "    AND VV0.VV0_LOJA = SD2.D2_LOJA "                + CRLF
+    cQuery += "    AND VV0.VV0_SERNFI = SD2.D2_SERIE "             + CRLF
+    cQuery += "    AND VV0.VV0_NUMNFI = SD2.D2_DOC "               + CRLF
+    cQuery += "    AND VV0.D_E_L_E_T_ = ' ' "                      + CRLF
+    cQuery += " LEFT JOIN " + RetSqlName("VV1") + " VV1 "          + CRLF
+    cQuery += "     ON VV1.VV1_FILIAL = '" + cFilialEmp + "' "     + CRLF
+    cQuery += "    AND VV1.VV1_CHASSI = SD2.D2_NUMSERI "           + CRLF
+    cQuery += "    AND VV1.D_E_L_E_T_ = ' ' "                      + CRLF
+    cQuery += " LEFT JOIN " + RetSqlName("VV2") + " VV2 "          + CRLF
+    cQuery += "     ON VV2.VV2_FILIAL = '" + cFilialEmp + "' "     + CRLF
+    cQuery += "    AND VV2.VV2_CODMAR = VV1.VV1_CODMAR "           + CRLF
+    cQuery += "    AND VV2.VV2_MODVEI = VV1.VV1_MODVEI "           + CRLF
+    cQuery += "    AND VV2.VV2_SEGMOD = VV1.VV1_SEGMOD "           + CRLF
+    cQuery += "    AND VV2.D_E_L_E_T_ = ' ' "                      + CRLF
+    cQuery += " LEFT JOIN " + RetSqlName("VRK") + " VRK "          + CRLF
+    cQuery += "     ON VRK.VRK_FILIAL = '" + cFilialSD2 + "' "     + CRLF
+    cQuery += "    AND VRK.VRK_NUMTRA = VV0.VV0_NUMTRA "           + CRLF
+    cQuery += "    AND VRK.D_E_L_E_T_ = ' ' "                      + CRLF
+    cQuery += " LEFT JOIN " + RetSqlName("VRJ") + " VRJ "          + CRLF
+    cQuery += "     ON VRJ.VRJ_FILIAL = VRK.VRK_FILIAL "           + CRLF
+    cQuery += "    AND VRJ.VRJ_PEDIDO = VRK.VRK_PEDIDO "           + CRLF
+    cQuery += "    AND VRJ.D_E_L_E_T_ = ' ' "                      + CRLF
+    cQuery += " JOIN " + RetSqlName("VV3") + " VV3 "               + CRLF
+    cQuery += "     ON VV3.VV3_FILIAL = '" + cFilialSD2 + "' "     + CRLF
+    cQuery += "    AND VV3.VV3_TIPVEN = COALESCE(VRJ.VRJ_TIPVEN, SC5.C5_XTIPVEN) " + CRLF
+    cQuery += "    AND VV3.D_E_L_E_T_ = ' ' "                      + CRLF
+    cQuery += " LEFT JOIN " + RetSqlName("SD1") + " SD1 "          + CRLF
+    cQuery += "     ON SD1.D1_FILIAL = '" + cFilialSD2 + "' "      + CRLF
+    cQuery += "    AND SD1.D1_TIPO = 'D' "                         + CRLF
+    cQuery += "    AND SD1.D1_NFORI = SF2.F2_DOC "                 + CRLF
+    cQuery += "    AND SD1.D1_SERIORI = SF2.F2_SERIE "             + CRLF
+    cQuery += "    AND SD1.D_E_L_E_T_ = ' ' "                      + CRLF
+    cQuery += " LEFT JOIN " + RetSqlName("VX5") + " VX5 "          + CRLF
+    cQuery += "     ON VX5.VX5_FILIAL = '" + cFilialVX5 + "' "     + CRLF
+    cQuery += "    AND VX5.VX5_CHAVE = '068' "                     + CRLF
+    cQuery += "    AND VX5.VX5_CODIGO = VV2.VV2_OPCION "           + CRLF
+    cQuery += "    AND VX5.D_E_L_E_T_ = ' ' "                      + CRLF
+    cQuery += " LEFT JOIN " + RetSqlName("VX5") + " VX5B "         + CRLF
+    cQuery += "     ON VX5B.VX5_FILIAL = '" + cFilialVX5 + "' "    + CRLF
+    cQuery += "    AND VX5B.VX5_CHAVE = '067' "                    + CRLF
+    cQuery += "    AND VX5B.VX5_CODIGO = VV2.VV2_COREXT "          + CRLF
+    cQuery += "    AND VX5B.D_E_L_E_T_ = ' ' "                     + CRLF
+    cQuery += " LEFT JOIN " + RetSqlName("VRL") + " VRL "          + CRLF
+    cQuery += "     ON VRL.VRL_FILIAL = '" + cFilialVRL + "' "     + CRLF
+    cQuery += "    AND VRL.VRL_PEDIDO = VRK.VRK_PEDIDO "           + CRLF
+    cQuery += "    AND VRL.VRL_ITEPED = VRK.VRK_ITEPED "           + CRLF
+    cQuery += "    AND VRL.VRL_E1NUM = VRK.VRK_PEDIDO "            + CRLF
+    cQuery += "    AND VRL.VRL_E1PARC = SD2.E1_PARCELA "           + CRLF
+    cQuery += "    AND VRL.VRL_E1PREF = 'PVM' "                    + CRLF
+    cQuery += "    AND VRL.D_E_L_E_T_ = ' ' "                      + CRLF
+    cQuery += " LEFT JOIN " + RetSqlName("SE4") + " SE4B "         + CRLF
+    cQuery += "     ON SE4B.E4_FILIAL = '" + cFilialEmp + "' "     + CRLF
+    cQuery += "    AND SE4B.E4_CODIGO = VRL.VRL_XFORPA "           + CRLF
+    cQuery += "    AND SE4B.D_E_L_E_T_ = ' ' "                     + CRLF
+    cQuery += " ORDER BY 8 "                                       + CRLF
+    //1,2, 11,12 ,25
 
-    DbSelectArea((cAliasSQL))
+    //cQuery := ChangeQuery(cQuery)
+    //PlsQuery(cQuery, cAliasSQL)
+
+	DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasSQL, .T., .F. ) 
+    nOrder := 01
+	DbSelectArea((cAliasSQL))
     (cAliasSQL)->(dbGoTop())
-    If !(cAliasSQL)->(Eof())
-        If nPasso = 0
-            //Criar a tabela temporária
-            AAdd(aCampos,{"TR_ST"          ,"C",001,0})            
-            AAdd(aCampos,{"TR_OK"  	       ,"C",001,0}) //Este campo será usado para marcar/desmarcar
-            AAdd(aCampos,{"TR_FILIAL"      ,"C",010,0})
-            AAdd(aCampos,{"TR_NOTA"        ,"C",010,0})
-            AAdd(aCampos,{"TR_SERIE"       ,"C",003,0})
-            AAdd(aCampos,{"TR_EMISSAO"     ,"D",008,0})
-            AAdd(aCampos,{"TR_CHASSI"      ,"C",030,0})
-            AAdd(aCampos,{"TR_DESCRI"      ,"C",060,0})
-            AAdd(aCampos,{"TR_EMISPED"     ,"D",008,0})       
-            AAdd(aCampos,{"TR_PEDIDO"      ,"C",010,0})
-            AAdd(aCampos,{"TR_TPVENDA"     ,"C",002,0})
-            AAdd(aCampos,{"TR_NOME"        ,"C",040,0})
-            AAdd(aCampos,{"TR_NREDUZ"      ,"C",020,0})
-            AAdd(aCampos,{"TR_CNPJ"        ,"C",015,0})
-            AAdd(aCampos,{"TR_OPCION"      ,"C",006,0})
-            AAdd(aCampos,{"TR_DESCOPC"     ,"C",040,0})
-            AAdd(aCampos,{"TR_COREXT"      ,"C",040,0})
-            AAdd(aCampos,{"TR_MODVEI"      ,"C",040,0})
-            AAdd(aCampos,{"TR_FABMOD"      ,"C",040,0})
-            AAdd(aCampos,{"TR_VALTAB"      ,"N",016,2})
-            AAdd(aCampos,{"TR_VALFAT"      ,"N",016,2})
-            AAdd(aCampos,{"TR_CHVNFE"      ,"C",044,2})
-            AAdd(aCampos,{"TR_FORPAG"      ,"C",003,0})
-            AAdd(aCampos,{"TR_DESCCP"      ,"C",040,0})
-            AAdd(aCampos,{"TR_XFORPAG"     ,"C",003,0})       
-            AAdd(aCampos,{"TR_DESCTES"     ,"C",040,0}) 
-            AAdd(aCampos,{"TR_EMISTIT"     ,"D",008,0})
-            AAdd(aCampos,{"TR_VENCTIT"     ,"D",008,0})
-            AAdd(aCampos,{"TR_BAIXATT"     ,"D",008,0})
-            AAdd(aCampos,{"TR_VALTIT"      ,"N",020,2})
-            AAdd(aCampos,{"TR_VALPAR"      ,"C",002,0})
-            AAdd(aCampos,{"TR_SALDO"       ,"N",016,2})
-            AAdd(aCampos,{"TR_MUNIC"       ,"C",020,0})
-            AAdd(aCampos,{"TR_ESTADO"      ,"C",002,0})
-            AAdd(aCampos,{"TR_NFORI"       ,"C",003,0})
-            AAdd(aCampos,{"TR_DEVDOC"      ,"C",009,0})
-            AAdd(aCampos,{"TR_DEVSER"      ,"C",003,0})
-            AAdd(aCampos,{"TR_EMISDV"      ,"D",008,0}) 
-            AAdd(aCampos,{"TR_CODMAR"      ,"C",003,0})
-            AAdd(aCampos,{"TR_RECO"        ,"N",010,0})
-        EndIf
-        
-        nPasso := nPasso+1
+    Do While !(cAliasSQL)->(Eof())
 
-        //Se o alias estiver aberto, fechar para evitar erros com alias aberto
-        If (Select("TRB") <> 0)
-            dbSelectArea("TRB")
-            TRB->(dbCloseArea())
+        If RecLock("TRB",.t.)
+            If !Empty((cAliasSQL)->D2_XDTEMA)
+                TRB->TR_ST := "S"
+            Else
+                TRB->TR_ST := " " 
+            EndIf
+            TRB->TR_OK         := " "
+            TRB->TR_FILIAL     := (cAliasSQL)->E1_FILIAL
+            TRB->TR_NOTA 	   := (cAliasSQL)->VV0_NUMNFI
+            TRB->TR_SERIE      := (cAliasSQL)->VV0_SERNFI 
+            TRB->TR_EMISSAO    := SToD( (cAliasSQL)->E1_EMISSAO )
+            TRB->TR_CHASSI     := (cAliasSQL)->VRK_CHASSI
+            TRB->TR_DESCRI     := (cAliasSQL)->VX5_DESCRI
+            TRB->TR_PEDIDO     := IIF( !EMPTY((cAliasSQL)->VRJ_PEDIDO) , (cAliasSQL)->VRJ_PEDIDO , (cAliasSQL)->D2_PEDIDO ) 
+            TRB->TR_TPVENDA    := (cAliasSQL)->TPVENDA 
+            TRB->TR_NOME       := (cAliasSQL)->A1_NOME 
+            TRB->TR_NREDUZ     := (cAliasSQL)->A1_NREDUZ 
+            TRB->TR_CNPJ       := (cAliasSQL)->A1_CGC 
+            TRB->TR_OPCION     := (cAliasSQL)->VV2_OPCION
+            TRB->TR_DESCOPC    := (cAliasSQL)->VX5_DESCRI
+            TRB->TR_COREXT     := (cAliasSQL)->COREXT
+            TRB->TR_MODVEI     := IIF(!Empty( (cAliasSQL)->VRK_MODVEI ) , (cAliasSQL)->VRK_MODVEI , (cAliasSQL)->C6_XMODVEI ) 
+            TRB->TR_FABMOD     := IIF(!Empty( (cAliasSQL)->VRK_FABMOD ) , (cAliasSQL)->VRK_FABMOD , (cAliasSQL)->C6_XFABMOD )
+            TRB->TR_VALTAB     := (cAliasSQL)->VRK_VALTAB 
+            TRB->TR_VALFAT     := (cAliasSQL)->F2_VALFAT
+            TRB->TR_CHVNFE     := (cAliasSQL)->F2_CHVNFE 
+            TRB->TR_FORPAG     := (cAliasSQL)->VRJ_FORPAG 
+            TRB->TR_DESCCP     := (cAliasSQL)->E4_DESCRI 
+            TRB->TR_XFORPAG    := (cAliasSQL)->VRL_XFORPA   
+            TRB->TR_DESCTES    := (cAliasSQL)->DESCRI 
+            TRB->TR_EMISTIT    := IIF( Empty( SToD( (cAliasSQL)->E1_EMISSAO ) ), SToD("  /  /    "), SToD( (cAliasSQL)->E1_EMISSAO ) )
+            TRB->TR_VENCTIT    := IIF( Empty( SToD( (cAliasSQL)->E1_VENCTO  ) ), SToD("  /  /    "), SToD( (cAliasSQL)->E1_VENCTO  ) ) 
+            TRB->TR_BAIXATT    := IIF( Empty( SToD( (cAliasSQL)->E1_BAIXA   ) ), SToD("  /  /    "), SToD( (cAliasSQL)->E1_BAIXA   ) ) 
+            TRB->TR_VALTIT     := (cAliasSQL)->E1_VALOR 
+            TRB->TR_VALPAR     := (cAliasSQL)->E1_PARCELA 
+            TRB->TR_SALDO      := (cAliasSQL)->E1_SALDO 
+            TRB->TR_MUNIC      := (cAliasSQL)->A1_MUN 
+            TRB->TR_ESTADO     := (cAliasSQL)->A1_EST 
+            TRB->TR_NFORI      := IIF( !Empty( (cAliasSQL)->D1_NFORI ), "Sim", "Não" )
+            TRB->TR_DEVDOC     := (cAliasSQL)->D1_DOC 
+            TRB->TR_DEVSER     := (cAliasSQL)->D1_SERIE 
+            TRB->TR_EMISDV     := IIF( Empty( SToD( (cAliasSQL)->D1_EMISSAO ) ), SToD("  /  /    "), SToD( (cAliasSQL)->D1_EMISSAO ) ) 
+            TRB->TR_CODMAR     := (cAliasSQL)->VV0_CODMAR 
+            TRB->TR_RECO       := (cAliasSQL)->D2REGIS                
+            TRB->(MsUnLock())
         Endif
-
-        cArqTrb  := CriaTrab(aCampos,.T.)
-        cIndice1 := Alltrim(CriaTrab(,.F.))
-        cIndice1 := Left(cIndice1,5) + Right(cIndice1,2) + "A"
-        
-        If File(cIndice1+OrdBagExt())
-            FErase(cIndice1+OrdBagExt())
-        EndIf
-                    
-        dbUseArea(.T.,,cArqTrb,"TRB",Nil,.F.)
-        IndRegua("TRB", cIndice1, "TR_NOTA+TR_SERIE" ,,, "Indice Nota...")
-        
-        //Fecha todos os índices da área de trabalho corrente.
-        dbClearIndex()
-
-        //Acrescenta uma ou mais ordens de determinado índice de ordens ativas da área de trabalho.
-        dbSetIndex(cIndice1+OrdBagExt())
-        
-        (cAliasSQL)->(dbGoTop())
-        While (cAliasSQL)->(!Eof())
-
-		    If RecLock("TRB",.t.)
-                If !Empty((cAliasSQL)->D2_XDTEMA)
-                    TRB->TR_ST := "S"
-                Else
-                    TRB->TR_ST := " " 
-                EndIf
-                TRB->TR_OK         := " "
-                TRB->TR_FILIAL     := (cAliasSQL)->E1_FILIAL
-                TRB->TR_NOTA 	   := (cAliasSQL)->VV0_NUMNFI
-                TRB->TR_SERIE      := (cAliasSQL)->VV0_SERNFI 
-                TRB->TR_EMISSAO    := SToD( (cAliasSQL)->E1_EMISSAO )
-                TRB->TR_CHASSI     := (cAliasSQL)->VRK_CHASSI
-                TRB->TR_DESCRI     := (cAliasSQL)->VX5_DESCRI
-                TRB->TR_PEDIDO     := IIF( !EMPTY((cAliasSQL)->VRJ_PEDIDO) , (cAliasSQL)->VRJ_PEDIDO , (cAliasSQL)->D2_PEDIDO ) 
-                TRB->TR_TPVENDA    := (cAliasSQL)->TPVENDA 
-                TRB->TR_NOME       := (cAliasSQL)->A1_NOME 
-                TRB->TR_NREDUZ     := (cAliasSQL)->A1_NREDUZ 
-                TRB->TR_CNPJ       := (cAliasSQL)->A1_CGC 
-                TRB->TR_OPCION     := (cAliasSQL)->VV2_OPCION
-                TRB->TR_DESCOPC    := (cAliasSQL)->VX5_DESCRI
-                TRB->TR_COREXT     := (cAliasSQL)->COREXT
-                TRB->TR_MODVEI     := IIF(!Empty( (cAliasSQL)->VRK_MODVEI ) , (cAliasSQL)->VRK_MODVEI , (cAliasSQL)->C6_XMODVEI ) 
-                TRB->TR_FABMOD     := IIF(!Empty( (cAliasSQL)->VRK_FABMOD ) , (cAliasSQL)->VRK_FABMOD , (cAliasSQL)->C6_XFABMOD )
-                TRB->TR_VALTAB     := (cAliasSQL)->VRK_VALTAB 
-                TRB->TR_VALFAT     := (cAliasSQL)->F2_VALFAT
-                TRB->TR_CHVNFE     := (cAliasSQL)->F2_CHVNFE 
-                TRB->TR_FORPAG     := (cAliasSQL)->VRJ_FORPAG 
-                TRB->TR_DESCCP     := (cAliasSQL)->E4_DESCRI 
-                TRB->TR_XFORPAG    := (cAliasSQL)->VRL_XFORPA   
-                TRB->TR_DESCTES    := (cAliasSQL)->DESCRI 
-                TRB->TR_EMISTIT    := IIF( Empty( SToD( (cAliasSQL)->E1_EMISSAO ) ), SToD("  /  /    "), SToD( (cAliasSQL)->E1_EMISSAO ) )
-                TRB->TR_VENCTIT    := IIF( Empty( SToD( (cAliasSQL)->E1_VENCTO  ) ), SToD("  /  /    "), SToD( (cAliasSQL)->E1_VENCTO  ) ) 
-                TRB->TR_BAIXATT    := IIF( Empty( SToD( (cAliasSQL)->E1_BAIXA   ) ), SToD("  /  /    "), SToD( (cAliasSQL)->E1_BAIXA   ) ) 
-                TRB->TR_VALTIT     := (cAliasSQL)->E1_VALOR 
-                TRB->TR_VALPAR     := (cAliasSQL)->E1_PARCELA 
-                TRB->TR_SALDO      := (cAliasSQL)->E1_SALDO 
-                TRB->TR_MUNIC      := (cAliasSQL)->A1_MUN 
-                TRB->TR_ESTADO     := (cAliasSQL)->A1_EST 
-                TRB->TR_NFORI      := IIF( !Empty( (cAliasSQL)->D1_NFORI ), "Sim", "Não" )
-                TRB->TR_DEVDOC     := (cAliasSQL)->D1_DOC 
-                TRB->TR_DEVSER     := (cAliasSQL)->D1_SERIE 
-                TRB->TR_EMISDV     := IIF( Empty( SToD( (cAliasSQL)->D1_EMISSAO ) ), SToD("  /  /    "), SToD( (cAliasSQL)->D1_EMISSAO ) ) 
-                TRB->TR_CODMAR     := (cAliasSQL)->VV0_CODMAR 
-                TRB->TR_RECO       := (cAliasSQL)->D2REGIS                
-                TRB->(MsUnLock())
-            Endif
-            (cAliasSQL)->(DbSkip())
-        EndDo
-        (cAliasSQL)->(DbGoTop())
-
-    EndIf
+     (cAliasSQL)->(DbSkip())
+    EndDo
    
 Return() 
 
@@ -503,6 +586,7 @@ Local cChassi       := ""
 Local cDescri       := ""
 Local cPedido       := ""
 Local cTPVenda      := "" 
+Local cUpdate       := ""
 Local i 
 Local aSizeAut      := MsAdvSize(,.F.,400)
 Private __cArqTxt   := "SPOOL\TESTE05.XLSX"         //"\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
@@ -554,6 +638,7 @@ aPosGet := MsObjGetPos(aSizeAut[3]-aSizeAut[1],305,;
         (cAliasSC)->TR_OK := '  '
         (cAliasSC)->TR_ST := ' '        
         MsUnlock()
+
         //cStatus   := TRB->TR_ST            
         cNota     := TRB->TR_NOTA
         cSerie    := TRB->TR_SERIE
@@ -599,10 +684,15 @@ If lMail
         //Dispara o email
         U_ZGENMAIL(	cMail ,	, cCadastro, cHtml , aAttach , , , , _cRot, , )   //Parâmetro 05 = Anexos
 
-        SD2->( DbGoTo( ND2RECO ) )
-        RecLock( "SD2", .F. )
-            SD2->D2_XDTEMA := DDataBase  
-        MsUnlock()
+        //SD2->( DbGoTo( ND2RECO ) )
+        //RecLock( "SD2", .F. )
+        //    SD2->D2_XDTEMA := DDataBase  
+        //MsUnlock()
+
+        cUpdate := " UPDATE SD2010 SD2"
+        cUpdate += " SET D2_XDTEMA = '" + DDataBase + "' "
+        cUpdate += " WHERE "
+        cUpdate += " D2.R_E_C_N_O_ = '" + ND2RECO + "' "
 
     Next i
 
