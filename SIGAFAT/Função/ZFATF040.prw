@@ -234,7 +234,7 @@ cNomeFIDC   := aHeader[1][3][2]
 cCNPJMontad := aHeader[1][4][2]
 cMontad     := aHeader[1][5][2]
 cModOper    := aHeader[1][6][2]
-dDtlote     := aHeader[1][7][2]
+dDtlote     := DtoS(aHeader[1][7][2])
 //cQtdItens   := aHeader[1][8][2]
 //cVlrTot     := aHeader[1][9][2]
 //cLote       := aHeader[1][10][2]
@@ -274,7 +274,7 @@ If lRet // Caso o TIPO_REGISTRO dentro do arquivo de retorno não seja 5 (Pagamen
 
             If DbSeek( FWxFilial("ZB1") + cLote + dDtlote + cChaveNF + cChassi ) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE+ZB1_CHASSI
 
-                cStatus := "5" // 5= Pagamento Aprovado | 6= Pagamento Reprovado
+                cStatus := "6" // 5= Pagamento Aprovado | 6= Pagamento Reprovado
 
                 RecLock( "ZB1" , .F. )
 
@@ -305,12 +305,12 @@ If lRet // Caso o TIPO_REGISTRO dentro do arquivo de retorno não seja 5 (Pagamen
                 lRet        := .F.
                 nQtdErro ++
 
-                aAdd( aErroLinha , { "LOTE"         , cLote         } ) // [n][1][1]
-                aAdd( aErroLinha , { "DATA_LOTE"    , dDtlote       } ) // [n][1][2]
-                aAdd( aErroLinha , { "SEQUENCIAL"   , cSequencial   } ) // [n][1][3]
-                aAdd( aErroLinha , { "NOTA_FISCAL"  , cNota         } ) // [n][1][4]
-                aAdd( aErroLinha , { "CHAVE"        , cChaveNF      } ) // [n][1][5]
-                aAdd( aErroLinha , { "CHASSI"       , cChassi       } ) // [n][1][6]
+                aAdd( aErroLinha , { "LOTE"         , cLote                 } ) // [n][1][1]
+                aAdd( aErroLinha , { "DATA_LOTE"    , DToC(SToD(dDtlote))   } ) // [n][1][2]
+                aAdd( aErroLinha , { "SEQUENCIAL"   , cSequencial           } ) // [n][1][3]
+                aAdd( aErroLinha , { "NOTA_FISCAL"  , cNota                 } ) // [n][1][4]
+                aAdd( aErroLinha , { "CHAVE"        , cChaveNF              } ) // [n][1][5]
+                aAdd( aErroLinha , { "CHASSI"       , cChassi               } ) // [n][1][6]
 
                 AAdd(aErro, aErroLinha)
 
@@ -332,7 +332,7 @@ If lRet // Caso o TIPO_REGISTRO dentro do arquivo de retorno não seja 5 (Pagamen
 
             If DbSeek( FWxFilial("ZB1") + cLote + dDtlote + cChaveNF + cChassi ) // ALTERAR PARA ESSA CHAVE/INDICE -> ZB1_FILIAL+ZB1_LOTE+ZB1_DTLOTE+ZB1_CHVNFE+ZB1_CHASSI
 
-                cStatus := "6" // 5= Pagamento Aprovado | 6= Pagamento Reprovado
+                cStatus := "5" // 5= Pagamento Aprovado | 6= Pagamento Reprovado
 
                 RecLock( "ZB1" , .F. )
 
@@ -349,12 +349,12 @@ If lRet // Caso o TIPO_REGISTRO dentro do arquivo de retorno não seja 5 (Pagamen
                 lRet  := .F.
                 nQtdErro ++
 
-                aAdd( aErroLinha , { "LOTE"         , cLote         } ) // [n][1][1]
-                aAdd( aErroLinha , { "DATA_LOTE"    , dDtlote       } ) // [n][1][2]
-                aAdd( aErroLinha , { "SEQUENCIAL"   , cSequencial   } ) // [n][1][3]
-                aAdd( aErroLinha , { "NOTA_FISCAL"  , cNota         } ) // [n][1][4]
-                aAdd( aErroLinha , { "CHAVE"        , cChaveNF      } ) // [n][1][5]
-                aAdd( aErroLinha , { "CHASSI"       , cChassi       } ) // [n][1][6]
+                aAdd( aErroLinha , { "LOTE"         , cLote                 } ) // [n][1][1]
+                aAdd( aErroLinha , { "DATA_LOTE"    , DToC(SToD(dDtlote))   } ) // [n][1][2]
+                aAdd( aErroLinha , { "SEQUENCIAL"   , cSequencial           } ) // [n][1][3]
+                aAdd( aErroLinha , { "NOTA_FISCAL"  , cNota                 } ) // [n][1][4]
+                aAdd( aErroLinha , { "CHAVE"        , cChaveNF              } ) // [n][1][5]
+                aAdd( aErroLinha , { "CHASSI"       , cChassi               } ) // [n][1][6]
 
                 AAdd(aErro, aErroLinha)
 

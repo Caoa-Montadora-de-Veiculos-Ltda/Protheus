@@ -30,8 +30,7 @@ Local _cFilial															As Character
 Begin Sequence
 
 	_cMsg := "[ ZFATJ032 | ZFATF032 ] - Iniciando a leitura do arquivo de Posicao de Limites (Floor Plan - CAOA)"
-	//U_ZGenConOut( _cMsg, "ZFATJ032")
-	QOut(_cMsg) // mensagem de Log no console.log
+	U_ZGenConOut( _cMsg, "ZFATJ032")
 
 	//sendo job testar parametros
 	If _lJob
@@ -61,9 +60,6 @@ Begin Sequence
 		EndIf
 
 	EndIF
-
-	//U_ZGenConOut("INICIADA EMPRESA " + _cEmpresa)
-	//U_ZGenConOut("INICIADA FILIAL "  + _cFilial)
 
 	If !LockByName("ZFATJ032",.T.,.T.)  
 

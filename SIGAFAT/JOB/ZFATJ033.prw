@@ -61,9 +61,6 @@ Begin Sequence
 
 	EndIF
 
-	U_ZGenConOut("INICIADA EMPRESA " + cEmpAnt)
-	U_ZGenConOut("INICIADA FILIAL "  + cFilAnt)
-
 	If !LockByName("ZFATJ033",.T.,.T.)  
 
 		//tentar locar por 10 segundos caso não consiga não prosseguir

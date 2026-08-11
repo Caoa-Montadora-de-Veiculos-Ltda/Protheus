@@ -19,14 +19,14 @@ User Function ZFATF039()
 
 Local cGrpMot 		:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 Local nPos    		:= 0
-Local cCabecalho    := ""
-Local cLote	   		:= ""
 
 Static aBrow     	:= {}
 Static cAliasTmp 	:= ""
 Static oBrwZFATF039	:= FWMBrowse():New()
 Static nTotalLote	:= 0
 Static cTitulo 		:= "Montar Lote: "
+Static cLote	   	:= ""
+Static cCabecalho   := ""
 
 Static _oMark 		:= Nil
 Static _oDlgMark 	:= Nil
@@ -140,6 +140,7 @@ Local cQryTmp := ""
 Local cTable  := ""
 Local oTable  := Nil
 Local nPos    := 0
+Local cAliasTpLT := GetNextAlias()
 
 Static cMark  := GetMark()
 
@@ -239,6 +240,38 @@ Begin Sequence
         Break    
 
     Endif
+
+    //Define o nome do alias temporário
+	BeginSql Alias cAliasTpLT  
+        %NoParser%
+       	SELECT SF2.R_E_C_N_O_    AS  NREGSF2
+		FROM %Table:SF2% SF2
+		WHERE SF2.%notDel%
+			AND SF2.F2_FILIAL 	= %xFilial:SF2%
+            AND SF2.F2_XMARKFP	= %Exp:cMark%
+		GROUP BY(SF2.R_E_C_N_O_)	
+    EndSQL
+
+	    If (cAliasTpLT)->(Eof()) .Or. (cAliasTpLT)->NREGSF2 == 0
+
+		Break
+
+    Endif
+
+	(cAliasTpLT)->(DbGotop())
+
+	While (cAliasTpLT)->(!Eof())
+
+		SF2->(DbGoto((cAliasTpLT)->NREGSF2))
+
+		nTotalLote := SF2->F2_VALBRUT
+
+		(cAliasTpLT)->(DbSkip()) 
+
+    EndDo
+
+	cCabecalho := "Total Lote: R$ "   + Transform(nTotalLote, "@E 999,999,999.99") + " 
+	oBrwZFATF039:SetDescription(cTitulo + cLote + "  |  " + cCabecalho)
 
 	oBrwZFATF039:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 	
@@ -417,7 +450,7 @@ Begin Sequence
 	_oMark:AddLegend( "F2_XFLOORP == 'S'"	, "BR_AZUL"		, OemToAnsi("NF Na fila de Envio ao SAFRA"	)	)  
 	//_oMark:AddLegend( "F2_XFLOORP == 'A'"	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA"		)  	)  
 
-	_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(, { || TempLote() , CloseBrowse()  } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )
+	_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(, { || TempLote() } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )
 	_oMark:AddButton( "Aplicar Filtro" 	  , { || FwMsgRun(, { || AtuFiltro() , _oMark:Refresh(.F.) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
 
 	_oMark:SetAfterMark( { || AtualizaTotal( @nTotalSel ) } )
