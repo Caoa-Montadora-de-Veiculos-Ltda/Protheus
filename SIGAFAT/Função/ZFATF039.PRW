@@ -347,7 +347,7 @@ Begin Sequence
 	// Resetar variáveis de controle
 	lLimite		:= .F.
 	nTotalSel	:= "0"
-	cCondPgto 	:= AllTrim(SuperGetMV("CMV_FAT029",,"005")) //criar variavel para condicao de pagamento especifica // CRIAR PARAMETRO CONDICAO DE PAGAMENTO F2_COND "005" cCondPgto
+	cCondPgto 	:= AllTrim(SuperGetMV("CMV_FAT029",,"'005'")) 
 	cFiltro		:= ""
 	cCodCli     := ""
 	_dDataIni	:= CtoD(Space(08))
@@ -398,7 +398,7 @@ Begin Sequence
 
 	_nLinha += 20
 	@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Grupo Economico") SIZE 045,007 	OF _oPanelUp PIXEL
-	@ _nLinha+6 , _nCol+1	MSGET cGrpEconomico SIZE 060,007	OF _oPanelUp /*F3 'ZB0'*/	PIXEL WHEN .F. VALID .T.
+	@ _nLinha+6 , _nCol+1	MSGET cGrpEconomico SIZE 060,007	OF _oPanelUp /*F3 'ZB0'*/	PIXEL WHEN .T. VALID .T.
 	@ _nLinha	, _nCol+80 	SAY   OemToAnsi("Nome Grupo") SIZE 045,007 	OF _oPanelUp PIXEL
 	@ _nLinha+6 , _nCol+80	MSGET cNomeCli SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
 	@ _nLinha	, _nCol+160 SAY   OemToAnsi("Saldo Disponível") SIZE 045,007 	OF _oPanelUp PIXEL
