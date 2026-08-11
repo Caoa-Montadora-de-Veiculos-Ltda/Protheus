@@ -294,6 +294,17 @@ Static Function XAVLBACKOrder(_aBackOrder, _cNumOrc,  _cAglutina, _cOrcNovo, _aO
 			Else
 				_lApagaIT := .F.
 			EndIf
+
+			If Len(_aBackOrder[_nPos]) > 6 .and. Valtype(_aBackOrder[_nPos,7]) == "C"
+				_cNewLocal := _aBackOrder[_nPos,7]
+			Else
+				_cNewLocal := ""
+			EndIf
+
+			If Type("aOrcArm02") = "A"
+				aAdd(aOrcArm02, _cOrcNovo)
+			EndIF
+
 			Aadd(_aItem,{ "VS1_CLIFAT"	, VS1->VS1_CLIFAT})
 			Aadd(_aItem,{ "VS1_LOJA"	, VS1->VS1_LOJA})
 			Aadd(_aItem,{ "VS1_NUMORC"	,_cNumOrc})
@@ -307,6 +318,11 @@ Static Function XAVLBACKOrder(_aBackOrder, _cNumOrc,  _cAglutina, _cOrcNovo, _aO
 			Aadd(_aItem,{ "VS3_CODTES"	, VS3->VS3_CODTES})
 			Aadd(_aItem,{ "VS1_XTPPED"	, VS1->VS1_XTPPED})
 			Aadd(_aItem,{ "VS3_XOBSAGL"	, _aObsVS3})
+
+			If !Empty(_cNewLocal)
+				Aadd(_aItem,{ "VS3_LOCAL", _cNewLocal})
+			EndIf
+
 			Aadd(_aItem,{ "LXBO"		, _lXBO})
 			Aadd(_aItem,{ "LAPAGAIT"	, _lApagaIT})
 			Aadd(_aItem,{ "LBAKORDER"	, .T.})
@@ -467,7 +483,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 							}	
 
 	//Begin Sequence
-		_aObrigatorio := XCLONAOBRigatorio(_aOrc )
+		_aObrigatorio := CPOBRIG(_aOrc, {})
 		If Len(_aObrigatorio) > 0
 			For _nPos  := 1 To Len(_aObrigatorio)
 				AAdd(_aObs, _aObrigatorio[_nPos] )
@@ -647,7 +663,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 						_xValor	:= _cNumOrc
 					EndIf	
 				ElseIf _cCampo $ "VS3_OBSAGL"
-					_cObsGrv	:= "REFERENTE AO PROCESSO AGLUTINAÇÃO NR. "+_cAglutina + CRLF
+					_cObsGrv	:= "REFERENTE AO PROCESSO AGLUTINACAO NR. "+_cAglutina + CRLF
 					_cObsGrv	+= "REF. FILIAL/ORCAMENTO CLONADO " +cFilant+"/"+_cNumOrc+ " item " +AllTrim(_cCodItem)+ " em " +DtoC(Date())+" "+Time()+ CRLF
 					If Len(_aObsVS3) > 0
 						For _nPosCpo := 1 To Len(_aObsVS3)
@@ -868,7 +884,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 Return _lRet
 
 //retornar o campo obrigatório
-/*/{Protheus.doc} XCLONEOR
+/*/{Protheus.doc} CPOBRIG
 Funcionalidade responsavel retornar o campo obrigatório ao qual estao em Array verifica se sao ou nao obrigatórios
 @author 	DAC-Denilso
 @since 		27/07/2022
@@ -882,7 +898,7 @@ Funcionalidade responsavel retornar o campo obrigatório ao qual estao em Array 
 @return		_aObsRet 		- Array com campos que nao foram preenchidos caso obrigatório, nao tendo volta vazio
 @history    
 /*/
-Static Function XCLONAOBRigatorio(_aOrc, _aObrigatorio )
+Static Function CPOBRIG(_aOrc, _aObrigatorio )
 	Local _lRet		:= .T.
 	Local _aObsRet	:= {}
 	Local _nCount

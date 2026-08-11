@@ -539,10 +539,12 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 		_nTotByPass := 0	
 	EndIf	
 
-	If !Empty(_cOrcSaldoInc)
-		//_cWhere := 	"AND ((" + SubStr(AllTrim(_cWhere), 4) + ") OR VS1.VS1_CLIFAT || VS1.VS1_NUMORC IN (" + substr(_cOrcSaldoInc,1,len(_cOrcSaldoInc)-1 ) + ")) " + CRLF
-		_cWhere := 	"AND " + SubStr(AllTrim(_cWhere), 4) + " " + CRLF
+	If Len(aOrcArm02) > 0
+		cLista    := ArrTokStr(aOrcArm02, ",")
+		_cWhere   := "AND (1=1 " + _cWhere + ") OR (VS1.VS1_NUMORC IN " + FormatIn(cLista, ",") + ")"
 	Endif
+
+	
 
 	_dInicio 	:= Date()
 	_cHsInicio 	:= SubsTr(Time(),1,5)
@@ -1013,6 +1015,7 @@ Static Function	ZPECF08VS3(_cNumOrc, _cMarca, _aBackOrder, _cConectWis, _cCdEmpW
 	Local   _nPos
 	Local   _cGrupo
 	Local   _nSaldoSB2	  := 0
+	Local   _nI			  := 0
 	Local   _nQtdeItem 
 	Local   _cCodProd
 	Local   _nQtdePrd  
@@ -1022,17 +1025,13 @@ Static Function	ZPECF08VS3(_cNumOrc, _cMarca, _aBackOrder, _cConectWis, _cCdEmpW
 	Local   _nSAldo       := 0
 	Local   _aRet         := {}
 	Local   _aParc        := {}
+	Local _cListLocal     := AllTrim(SuperGetMV( "CMV_PEC050"  ,,"" ))   //Parametro para indicacao de utilizacao do programa tendo como Default Verdadeiro, nao e necessario a criacao do mesmo
+	Local _aArmazem 	:= StrToArray(_cListLocal,";")
 
 	Private _aSubsit      := {}
 	Private _aSimilar     := {}
 
-	nLoc := aScan(aOrcArm02, _cNumOrc)
-	If nLoc = 0
-		aAdd(aOrcArm02, _cNumOrc)
-	EndIf
-
-	cLista    := ArrTokStr(aOrcArm02, ",")
-	cWhereOrc := "% VS3.VS3_NUMORC IN " + FormatIn(cLista, ",") + " %"
+	cWhereOrc := "% VS3.VS3_NUMORC = '" + _cNumOrc + "' %"
 
 Begin Sequence
 	_cConectWis := "%"+_cConectWis+"%"
@@ -1301,19 +1300,48 @@ Begin Sequence
 			_lZera := .T.
 		Endif	 
 
-		aAdd(_aParc, {(_cAliasPesq)->NREGVS3, _cCodProd, _nQtdeItem, _aMensAglu[Len(_aMensAglu)], .T., .T.})  //adiciona para gerar backorder caso nao consiga separar
+		aAdd(_aParc, {(_cAliasPesq)->NREGVS3, _cCodProd, _nQtdeItem, _aMensAglu, .T., .T.})  //adiciona para gerar backorder caso nao consiga separar
 
-		_cObs := If(Len(_aBak) > 0,"","Nao possui Saldo total conforme parametrizacao armazem "+_cArmazem) 
-		Aadd(_aBak,{	(_cAliasPesq)->NREGVS3,;
-						 _cCodProd,; 
-						_nQtdeItem,; 
-						_cObs,;
-						.T.,;    ///*_LXBO*/
-						_lZera /*indica se zera ou*/})
+
+		cArmSAldo := (_cAliasPesq)->VS3_LOCAL
+		For _nI := 1 To Len(_aArmazem)
+			If AllTrim((_cAliasPesq)->VS3_LOCAL) == _aArmazem[_nI]
+				Loop
+			Endif
+
+			SB2->(DBSetOrder(1))  //B2_FILIAL+B2_COD+B2_LOCAL
+			SB2->(MsSeek(FwXFilial("SB2")+_cProduto))
+
+
+			_nSaldoSB2 := SB2->(SaldoSB2())
+
+			_oSaldoPec:CarregaCAOAPEC(_cCodProd, _aArmazem[_nI], (_cAliasPesq)->VS3_GRUITE, _cMarca, _nSaldoSB2)
+			If Len(_oSaldoPec:_aError) > 0  //ocorreu problemas no calculo
+				Loop
+			Endif	
+			_nSaldoSB2 := _oSaldoPec:_nSaldoPEC			
+
+			If _nSaldoSB2 > 0
+				cArmSAldo := _aArmazem[_nI]	
+				Exit
+			EndIf
+		Next
+
+		 _cObs := If(Len(_aBak) > 0,"","Nao possui Saldo total conforme parametrizacao armazem "+_cArmazem) 
+		aAdd(_aBak, {;	
+						(_cAliasPesq)->NREGVS3,;
+						_cCodProd             ,; 
+						_nQtdeItem            ,; 
+						_cObs                 ,;
+						.T.                   ,;
+						_lZera                ,;
+						cArmSAldo              ;             
+						};
+		)
 	   (_cAliasPesq)->(DbSkip())
 	Enddo
 
-	ZPECF8PARC(_aParc)
+	//ZPECF8PARC(_aParc)
 
 End Sequence
 //no caso que conseguiu passar um item posso fazer backorder, caso nao, nao gerar backorder.
@@ -2010,7 +2038,6 @@ Static Function ZPECF8PARC(_aParc as array) as logical
 	Local _nPos         := 0   as numeric
 	Local _nI           := 0   as numeric
 	Local _cOrcNovo     := ""  as character
-	Local _cNumOrc      := ""  as character
 	Local _cCodItem     := ""  as character
 	Local _cCodKit      := ""  as character
 	Local _cObs         := ""  as character
@@ -2044,6 +2071,7 @@ Static Function ZPECF8PARC(_aParc as array) as logical
 				SB2->(DBSetOrder(1))  //B2_FILIAL+B2_COD+B2_LOCAL
 				SB2->(MsSeek(FwXFilial("SB2")+_cProduto))
 
+
 				_nSaldoSB2 := SB2->(SaldoSB2())
 
 				_oSaldoPec:CarregaCAOAPEC(_cProduto, _aArmazem[_nI], VS3->VS3_GRUITE, _cMarca, _nSaldoSB2)
@@ -2065,7 +2093,7 @@ Static Function ZPECF8PARC(_aParc as array) as logical
 			_aItem := {}
 			aAdd(_aItem, {"VS1_CLIFAT" , VS1->VS1_CLIFAT})
 			aAdd(_aItem, {"VS1_LOJA"   , VS1->VS1_LOJA  })
-			aAdd(_aItem, {"VS1_NUMORC" , _cNumOrc       })
+			aAdd(_aItem, {"VS1_NUMORC" , VS3->VS3_NUMORC})
 			aAdd(_aItem, {"NUMORCNOVO" , _cOrcNovo      }) 
 			aAdd(_aItem, {"VS1_XAGLU"  , VS3->VS3_XAGLU })
 			aAdd(_aItem, {"VS3_QTDITE" , _nQtdeProd     }) 
@@ -2088,7 +2116,7 @@ Static Function ZPECF8PARC(_aParc as array) as logical
 			//Gravar na observacao
 			_cObs := "Item " +AllTrim(_cCodItem)+ " "
 			_cObs += "qtde " +AllTrim(STR(_nQtdeProd))+ " "
-			_cObs += "Desmembramento por ausência de saldo "
+			_cObs += "Desmembramento por ausencia de saldo "
 			_cObs += "item " +AllTrim(_cCodKit)+ " "
 			aAdd(_aObs,_cObs)
 		Next _nPos
@@ -3576,7 +3604,8 @@ Begin Sequence
 							(_cAliasPesq)->QTDE_TOTAL,;
 							_aMensAglu[Len(_aMensAglu)],; 
 							.T. ,;  					//_Lxbo
-							.T. })  					//_lZera
+							.T. ,;
+							""})  					//_lZera
    			(_cAliasPesq)->(DbSkip())  //Devo verificar se existem outros itens
 			Loop
 		Endif
@@ -3590,7 +3619,8 @@ Begin Sequence
 							(_cAliasPesq)->QTDE_TOTAL,;
 							_aMensAglu[Len(_aMensAglu)],; 
 							.T. ,;							//_Lxbo 
-							.T. })							//_lZera	
+							.T. ,;
+							""})							//_lZera	
 	   		(_cAliasPesq)->(DbSkip())  //Devo verificar se existem outros itens
 			Loop
 		EndIf		
@@ -3607,7 +3637,8 @@ Begin Sequence
 							(_cAliasPesq)->QTDE_TOTAL,;
 							_aMensAglu[Len(_aMensAglu)],; 
 							.T. ,;							//_Lxbo 
-							.T. })							//_lZera	
+							.T. ,;
+							""})							//_lZera	
 			(_cAliasPesq)->(DbSkip())  //Devo verificar se existem outros itens
 			Loop
 		EndIf
@@ -3658,8 +3689,9 @@ Begin Sequence
 						 _cCodProd,; 
 						_nQtdeItem,; 
 						_cObs,;
-						.T.,;    ///*_LXBO*/
-						_lZera /*indica se zera ou*/})
+						.T.,;   
+						_lZera,;
+						""})
 
 		If Len(_oSaldoPec:_aMsg) > 0	
 			For _nPos := 1 To Len(_oSaldoPec:_aMsg)
