@@ -3,7 +3,6 @@
 #include "parmtype.ch"
 
 //Namespace custom.integracao.duimp
-
 /*/{Protheus.doc} ProcessaEICDuimp
 Classe principal para leitura de planilha Excel, comparação e atualização 
 de campos indicados em U_ZEICF034.
@@ -23,8 +22,8 @@ Class ProcessaEICDuimp
     Public Method SelecionarArquivo(_cDir As Character, _cMask As Character)    As Logical
     Public  Method ExibirBrowseLogs()
   
-    Private Method ZXLerXlsx(_oSay)     As Logical
     Private Method ZVerificaFatura()    As Logical
+    Private Method ZXLerXlsx(_oSay As Object)          
     Private Method OrdenarDados()
     Private Method CarregarDadosBanco()
     Private Method AtualizaEIC()
@@ -51,7 +50,7 @@ Return self
 Method Processar(_cHawb, _aCabLay) Class ProcessaEICDuimp
 Local _cDir     := "c:\temp\"                               As Character
 Local _cMask    := "(*.xlsx)|*.XLSX|','(*.*)|*.*|'"         As Character
-Local _lRet                                                 As Logical
+//Local _lRet                                                 As Logical
 Local _oSay                                                 As Object
 
 Default _cHawb      := ""
@@ -67,15 +66,16 @@ Default _aCabLay    := {}
             Gravalog("ARQUIVO", "Não informado Processo.")
             Break
         Endif     
-        _cDir     := "c:\temp\"                               
-        _cMask    := "(*.xlsx)|*.XLSX|'"         
+        _cDir       := "c:\temp\"                               
+        _cMask      := "(*.xlsx)|*.XLSX|'"         
         ::aCabLay   := _aCabLay
         ::cHawb     := _cHawb
-        If !::SelecionarArquivo( /*_cDir. _cMask*/)
+        If !::SelecionarArquivo( _cDir. _cMask)
             Break 
         EndIf
-        FwMsgRun(,{ |_oSay| _lRet := ::ZXLerXlsx(_oSay) }, "Selecionando dados Referente Orçamento", "Aguarde...")  
-        If ! _lRet
+        //FwMsgRun(,{ |_oSay| ::ZXLerXlsx(_oSay) }, "Selecionando dados Referente Orçamento", "Aguarde...")  
+        ::ZXLerXlsx(_oSay)
+        If Len(::aDadosPlanilha)  == 0
             Break
         Endif
         // Ordenar objeto na ordem código e quantidade
@@ -171,10 +171,9 @@ Begin Sequence
         Endif 
 
         //Verificar referencia despachante existe na base de dados
-        If !ZVerificaFatura()
+        If !::ZVerificaFatura() 
             Break
         Endif 
-
         ::aDadosPlanilha    := {}
 		For _nLinha := _oFileExp[1] to _oFileExp[2]
 	        _oSay:SetText("Montando dados Planilha, linha "+ StrZero(_nLinha,6))
@@ -194,11 +193,14 @@ Begin Sequence
                 _xValor	:= ::ZRretornaValores(_xValor, _cTipo )	//Conteúdo esta naa 1. posição do array
                 _cCampo := ::aCabLay[_nPosCpo,2]
                 If Upper(AllTrim(::aCabLay[_nPosCpo,2])) == "W8_COD_I"
-                    Aadd(_aChave, {_xValor, "01"} )
+                    _xValor := Alltrim(_xValor)
+                    Aadd(_aChave, { _xValor, "01"} )
                 ElseIf Upper(AllTrim(::aCabLay[_nPosCpo,2])) == "W8_QTDE" 
-                    Aadd(_aChave, { AllTrim(cValToChar(_xValor)), "02"} )
+                    _xValor := AllTrim(StrTran(Transform(Val(_xValor), X3Picture(_cCampo)), ",", ""))
+                    Aadd(_aChave, { _xValor, "02"} )
                 ElseIf Upper(AllTrim(::aCabLay[_nPosCpo,2])) == "W8_PRECO" 
-                    Aadd(_aChave, { AllTrim(cValToChar(_xValor)), "03"} )
+                    _xValor := AllTrim(StrTran(Transform(Val(_xValor), X3Picture(_cCampo)), ",", ""))
+                    Aadd(_aChave, { _xValor, "03"} )
                 Endif    
                 _cAlias := If(SubsTr(_cCampo,3,1)=="_","S"+SubsTr(_cCampo,1,2),SubsTr(_cCampo,1,3))
                 AAdd(_aCampos,{_cCampo, _xValor, _cAlias, _cTipo, _nLinha}) 
@@ -313,10 +315,10 @@ Local _xValorAtu                As Variant
         _nLidos ++
         //Base de procura referente SW8
         SW8->(DbGoto((_cAliasPesq)->SW8_RECNO))  
-        _cChave := Upper(AllTrim(SW8->W8_COD_I))
-        _cChave += AllTrim(cValToChar(SW8->W8_QTDE))
-        _cChave += AllTrim(cValToChar(SW8->W8_PRECO))
-        _nPosCpo := Ascan(::aDadosPlanilha,{|x| AllTrim(UPPER(FwNoAccent(x[1]))) == _cChave })
+        _cChave := AllTrim(SW8->W8_COD_I)
+        _cChave += AllTrim(StrTran(Transform(SW8->W8_QTDE           , X3Picture("W8_QTDE")) , ",", ""))
+        _cChave += AllTrim(StrTran(Transform(SW8->W8_PRECO          , X3Picture("W8_PRECO")), ",", ""))
+        _nPosCpo := Ascan(::aDadosPlanilha,{|x| x[1] == _cChave })
         If _nPosCpo == 0
             _cMsg := "Registro não localizado na Planilha com chave. "
             Gravalog("ATUALIZACAO", _cMsg, /*_nLinha*/, /*_xValorCpo*/ , /*_XValorXls*/, (_cAliasPesq)->SW8_RECNO)
@@ -361,9 +363,9 @@ Local _xValorAtu                As Variant
                 _nAtualizados ++
                 //apago registro atualizado para diminuir contagem
                         // Apaga item 
-                aDel(::aDadosPlanilha, 1)  
+                aDel(::aDadosPlanilha[1,2], 1)  
                 // Reduz o tamanho do array 
-                aSize(::aDadosPlanilha, Len(::aDadosPlanilha) - 1)
+                aSize(::aDadosPlanilha[1,2], Len(::aDadosPlanilha[1,2]) - 1)
             Endif 
         Endif
 
@@ -440,8 +442,8 @@ Begin Sequence
         Gravalog("FATURA", _cMsg, _nLinha)
         Break
     Endif     
-    _xValor	:= ::oExcel:GetValue(_nLinha, _nPosCpo)
-    _xValor	:= ZRretornaValores(_xValor, TamSX3(::aCabLay[::nColFatura,_nPosCpo])[3] )	//Conteúdo esta naa 1. posição do array
+    _xValor	:= ::oExcel:GetValue(_nLinha, ::aCabLay[_nPosCpo,3])
+    _xValor	:= ::ZRretornaValores(_xValor, TamSX3(::aCabLay[ _nPosCpo,2])[3] )	//Conteúdo esta naa 1. posição do array
     _cFatura    := _xValor
     If Empty(_cFatura)
         _cMsg := "Nao localizado numero Ref.Despachante "+_cFatura+" na planilha. Processo abortado."
@@ -508,3 +510,5 @@ Local _xRet  := _xValor
 	Endif 
 
 ReTurn _xRet
+
+
