@@ -27,40 +27,38 @@ Local _aRet         := {}           As Array
     CarregaEIJ(@_aRet)
 
     //_oProcessor:Execute(EIJ->EIJ_HAWB, _aRet)
-    _oProcessor:Execute("000000000014316", _aRet)
+    _oProcessor:Processar("000000000014316", _aRet)
 
 Return Nil
 
 Static Function CarregaSW6(_aRet) 
-                //Planilha      //Campo Excel    //Atualiza  Registro  
-    Aadd(_aRet,{ "FATURA"       , "W6_REF_DES"  , .F.})
+                //Planilha      //Campo Excel    //Pos Layout   //Atualiza  Registro  
+    Aadd(_aRet,{ "FATURA"       , "W6_REF_DES"  , 0     , .F.})
 Return Nil 
 
 Static Function CarregaSW7(_aRet) 
-    Aadd(_aRet,{ "NCM"          , "W7_NCM"      , .T.})
-    Aadd(_aRet,{ "PESO LIQUIDO" , "W7_PESO"     , .T.})
+    Aadd(_aRet,{ "NCM"          , "W7_NCM"      , 0     , .T.})
+    Aadd(_aRet,{ "PESO LIQUIDO" , "W7_PESO"     , 0     , .T.})
 Return Nil 
 
 Static Function CarregaSW8(_aRet) 
-    Aadd(_aRet,{ "QTDE"         , "W8_QTDE"     , .F.})
-    Aadd(_aRet,{ "VL. UNIT"     , "W8_PRECO"    , .F.})
-    Aadd(_aRet,{ "CODIGO"       , "W8_COD_I"    , .F.})
-    Aadd(_aRet,{ "NCM"          , "W8_TEC"      , .T.})
-    Aadd(_aRet,{ "PESO BRUTO"   , "W8_PESO_BR"  , .T.})
-
+    Aadd(_aRet,{ "QTDE"         , "W8_QTDE"     , 0     , .F.})
+    Aadd(_aRet,{ "VL. UNIT"     , "W8_PRECO"    , 0     , .F.})
+    Aadd(_aRet,{ "CODIGO"       , "W8_COD_I"    , 0     , .F.})
+    Aadd(_aRet,{ "NCM"          , "W8_TEC"      , 0     , .T.})
+    Aadd(_aRet,{ "PESO BRUTO"   , "W8_PESO_BR"  , 0     , .T.})
 
 Return Nil 
 
 Static Function CarregaSWV(_aRet) 
-    Aadd(_aRet,{ "NCM"          , "WV_NCM"      , .T.})
+    Aadd(_aRet,{ "NCM"          , "WV_NCM"      , 0     , .T.})
 Return Nil 
 
 Static Function CarregaEIJ(_aRet) 
-    //Aadd(_aRet,{ "II"           , "EIJ_ALI_II"  , .T.})  //VALOR
-    Aadd(_aRet,{ "ALIQUOTA II"  , "EIJ_ALI_II"  , .T.})  //ALIQUOTA
-    Aadd(_aRet,{ "IPI"          , "EIJ_ALAIPI"  , .T.})
-    Aadd(_aRet,{ "PIS"          , "EIJ_ALAPIS"  , .T.})
-    Aadd(_aRet,{ "COFINS"       , "EIJ_ALACOF"  , .T.})
+    Aadd(_aRet,{ "ALIQUOTA II"  , "EIJ_ALI_II"  , 0     , .T.})  //ALIQUOTA
+    Aadd(_aRet,{ "IPI"          , "EIJ_ALAIPI"  , 0     , .T.})
+    Aadd(_aRet,{ "PIS"          , "EIJ_ALAPIS"  , 0     , .T.})
+    Aadd(_aRet,{ "COFINS"       , "EIJ_ALACOF"  , 0     , .T.})
 Return Nil 
 
 

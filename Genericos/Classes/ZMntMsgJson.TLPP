@@ -16,15 +16,13 @@ endclass
 /*
     Construtor e inicializador do Dicionário
 */
-method New() class ZMntMsgJson
+Method New() class ZMntMsgJson
     ::oMsgRetJson :=  {}
-return self
-
+Return self
 
 /*/{Protheus.doc} AddMsgByRef
 Registra internamente uma msg estruturado no formato de JsonObject.
 /*/
-
 Method AddMsgByRef(_cRef, _cMsg, _nLinha, _xValorCpo, _XValorXls, _nReg) class ZMntMsgJson
 local _oMsg := JsonObject():New() as object
 
@@ -42,10 +40,10 @@ Default _nReg       := 0
     _oMsg["Vlr Planilha"]   := _XValorXls
     _oMsg["Reg Ajustado"]   := _nReg
     Aadd(::oMsgRetJson, _oMsg)
-return Nil 
+Return Nil 
 
 /*/{Protheus.doc} GetMsgByRef
 Retorna o array contendo todas as mensagens capturados.
 /*/
 Method GetMsgByRef() as array class ZMntMsgJson
-return ::oMsgRetJson
+Return ::oMsgRetJson

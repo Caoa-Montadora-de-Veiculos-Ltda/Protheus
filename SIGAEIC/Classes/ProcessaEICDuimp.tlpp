@@ -1,323 +1,245 @@
-#INCLUDE "TOTVS.CH"
-#INCLUDE "tlpp-core.th"
-#INCLUDE "fileio.ch"
+#include "tlpp-core.th"
+#include "totvs.ch"
+#include "parmtype.ch"
 
-//Namespace custom.eic
+//Namespace custom.integracao.duimp
 
 /*/{Protheus.doc} ProcessaEICDuimp
-Gerencia a selecao de arquivo, leitura de disco e construcao/exportacao do log Excel.
+Classe principal para leitura de planilha Excel, comparação e atualização 
+de campos indicados em U_ZEICF034.
 /*/
 Class ProcessaEICDuimp
-    Public Data cFilePath       As Character
-    Public Data cMascara        As Character   
-    Public Data cDir            As Character
-    Public Data oLogExcel       As Object
-    Public Data lTeveAlt        As Logical
-    Public Data aCabLay         As Array
-    Public Data aCpoExcel       As Array
-    Public Data aCpoDup         As Array
-    Public Data oExcel          As Object
-    Private Data cHawb          As Character
-    Private Data oMntMsgJson     As Object
+    Private Data cArquivoPlan           As Character
+    Private Data cArquivoBco            As Character
+    Private Data cHawb                  As Character 
+    Private Data aDadosPlanilha         As Array
+    Private Data aCabLay                As Array
+    Private Data jDadosBanco            As Object // Dicionário (HashMap) para otimização
+    Private Data jLogs                  As Object // Acumulador de Logs em JSON
+    Private Data oExcel                 As Object
 
-    Public Method New() Constructor
-    Public Method Execute(aCabLay As Array)                     As Logical
-    Public Method SelecionarArquivo()                           As Logical
-    Public Method AbrirArquivo()                                As Logical
-    Public Method ZXLerXlsx()                                   As Logical
-    Public Method ProcessarRegistros()                          As Logical
-    Public Method ZVerificaFatura()                             As Logical
+    Public Method New()                 As Object
+    Public Method Processar(_cHawb As Character, _aCabLay As Array)             As Logical
+    Public Method SelecionarArquivo(_cDir As Character, _cMask As Character)    As Logical
+    Public  Method ExibirBrowseLogs()
+  
+    Private Method ZXLerXlsx(_oSay)     As Logical
+    Private Method ZVerificaFatura()    As Logical
+    Private Method OrdenarDados()
+    Private Method CarregarDadosBanco()
+    Private Method AtualizaEIC()
+    Private Method Gravalog(_cRef, _cMsgLog, _nLinha, _xValorCpo, _XValorXls, _nReg)
+    Private Method ZverDuplicidade(_cVarCab)
+    Private Method ZRretornaValores(_xValor, _cTipo) 
 EndClass
 
-Method New() Class ProcessaEICDuimp
-    ::cFilePath     := ""
-    ::cMascara      := ""
-    ::cDir          := ""
-    ::cHawb         := ""
-    ::aCpoExcel     := {}
-    ::aCabLay       := {}
-    ::aCpoDup       := {}
-    ::oExcel        := Nil
-    ::oMntMsgJson   := Nil
-Return Self
+// Construtor
+Method New() As Object Class ProcessaEICDuimp
+    ::cArquivoPlan      := ""
+    ::aDadosPlanilha    := {}
+    ::aCabLay           := {}
+    ::cHawb             := ""
+    ::oMntMsgJson       := ZMntMsgJson():New()
+    ::jPlanilhaXlsx     := JsonObject():New()
+    ::jDadosBanco       := JsonObject():New()
+    ::jLogs             := JsonObject():New()
+    ::jLogs['logs']     := {} // Inicializa o array de logs
+    ::cArquivoBco       := ""
+Return self
 
-Method Execute(cHawb, aCabLay) Class ProcessaEICDuimp
-Local  lRet     := .F.          As Logical
-Local _nPos                     As Numeric
-Local _aTamSX3                  As Array 
+// Método orquestrador
+Method Processar(_cHawb, _aCabLay) Class ProcessaEICDuimp
+Local _cDir     := "c:\temp\"                               As Character
+Local _cMask    := "(*.xlsx)|*.XLSX|','(*.*)|*.*|'"         As Character
+Local _lRet                                                 As Logical
+Local _oSay                                                 As Object
 
-Default aCabLay := {}         
-Default cHawb   := ""       
+Default _cHawb      := ""
+Default _aCabLay    := {}
 
-Begin Sequence
-    ::oMntMsgJson := ZMntMsgJson():New()
-    ::cHawb := cHawb
-    If Empty(::cHawb)
-        MsgStop("Nenhuma HAWB posicionada na tabela SW6. Processo abortado.", "ATENCAO")
-        Break
-    EndIf
-    ::aCabLay := aCabLay
-    If Len(::aCabLay) == 0 
-        MsgStop("Não informado campos para serem avaliados.", "ATENCAO")
-        Break
-    Endif
-    For _nPos := 1 To Len(::aCabLay)
-        _aTamSX3 := TamSX3(::aCabLay[_nPos,2])
-        If Len(_aTamSX3) == 0
-            MsgStop("Campo "+::aCabLay[_nPos,2]+" não localizaso no sixionario de dados.", "ATENCAO")
+    Begin Sequence
+        Gravalog("INICIO","Usuario "+RetCodUsr()+" "+DtoC(Date())+" "+Time())
+        If Len(_aCabLay) == 0
+            Gravalog("ARQUIVO", "Não localizado cabeçalho informado para leitura do arquivo Excel.")
+            Break
+        Endif     
+        If Len(_cHawb) == 0
+            Gravalog("ARQUIVO", "Não informado Processo.")
+            Break
+        Endif     
+        _cDir     := "c:\temp\"                               
+        _cMask    := "(*.xlsx)|*.XLSX|'"         
+        ::aCabLay   := _aCabLay
+        ::cHawb     := _cHawb
+        If !::SelecionarArquivo( /*_cDir. _cMask*/)
+            Break 
+        EndIf
+        FwMsgRun(,{ |_oSay| _lRet := ::ZXLerXlsx(_oSay) }, "Selecionando dados Referente Orçamento", "Aguarde...")  
+        If ! _lRet
+            Break
+        Endif
+        // Ordenar objeto na ordem código e quantidade
+        ::OrdenarDados()
+        //Buscar os dados no banco de forma otimizada (em lote)
+        ::CarregarDadosBanco()
+        If Empty(::cArquivoBco)
             Break
         Endif 
-    Next
-    If !::SelecionarArquivo()
-        Break
-    EndIf
-    If !::AbrirArquivo()
-        Break  
-    Endif 
-    
-     //Ler Excel e retornar dados 
-    lRet :=::ZXLerXlsx()
+        // Efetuar a conciliação (Planilha x Banco) e Gravar Logs/Atualizações
+        ::AtualizaEIC()  
+End Sequence     
+Gravalog("TERMINO","Usuario "+RetCodUsr()+" "+DtoC(Date())+" "+Time())
 
-End Sequence    
-Return lRet
+If !Empty(::cArquivoBco) .And. Select((::cArquivoBco)) <> 0
+	(::cArquivoBco)->(DbCloseArea())
+	Ferase(::cArquivoBco+GetDBExtension())
+Endif      
 
-
-
-Method SelecionarArquivo(_cDir, _cMascara) Class ProcessaEICDuimp
-Default _cDir   := "c:\temp\"
-Default cMask   := cMask := "(*.xlsx)|*.XLSX|','(*.xls)|*.XLS|','(*.*)|*.*|'"
-    If Empty(::cMascara)
-        ::cMascara := cMask
-    Endif 
-    If Empty(::cDir)
-        ::cDir := _cDir
-    Endif 
-    ::cFilePath := cGetFile(cMask, "Selecione o tipo arquivo", 0, _cDir, .T., GETF_LOCALHARD + GETF_NETWORKDRIVE, .T., .T.) //"Relacionar documento"
-    If Empty(::cFilePath)
-        MsgStop("Selecao de arquivo cancelada.", "Aviso")
-        ::cFilePath := ""
-        Return .F.
-    EndIf
+//::ExibirBrowseLogs()
 Return .T.
 
-Method AbrirArquivo() Class ProcessaEICDuimp
-Local cFileSrv  := ""               As Character
-Local lRet     := .F.              As Logical
-Local nPos                          As Numeric
- // Exemplo utilizando um script Python executado em background pelo servidor
-Begin Sequence 
-    If !File(::cFilePath)
-        MsgStop("Nao localizado arquivo " + ::cFilePath, "Erro")
-        Break 
-    Endif 
-    //Nome do arquivo sem prefixo
-    nPos := At(".",::cFilePath)
-    If nPos > 0 
-        cFileSrv := SubsTr(::cFilePath, 1, nPos - 1)
-    Endif 
+Method ZXLerXlsx(_oSay) Class ProcessaEICDuimp
+Local _lRet         := .F.          As Logical 
+Local _lLog                         As logical
 
-    cArqSel := ::cFilePath
-    ::oExcel	:= YExcel():new( ,cArqSel)  
+Local _nLinha                       As Numeric
+Local _nContCol                     As Numeric
+Local _nContPlan                    As Numeric
+Local _nPosCol                      As Numeric 
+Local _nPosCpo                      As Numeric
+Local _nXret                        As Numeric
+
+Local _aTamCol                      As Array 
+Local _oFileExp     := {}           As Array
+
+Begin Sequence 
+    If !File(::cArquivoPlan)
+        Gravalog("ARQUIVO", "Arquivo da planilha não foi encontrado no caminho especificado.")
+        Break 
+    EndIf
+
+    ::oExcel	:= YExcel():new( ,: :cArquivoPlan)  
     If ValType(::oExcel) <> "O"
-        MsgStop("Nao foi possivel instanciar a classe YExcel. Verifique se o componente esta instalado corretamente.", "Erro")
+        Gravalog("ARQUIVO", "Nao foi possivel instanciar a classe YExcel. Verifique se o componente esta instalado corretamente.")
         Break
     Endif
-    lRet := .T. 
-End Sequence    
-Return lRet
 
-Method ZXLerXlsx() Class ProcessaEICDuimp
-Local _lRet         := .F.          As Logical
-Local _lVerFatura   := .T.          As Logical    //Garantir que verificar somente uma vez
-Local _nContP                       As Numeric 
-Local _nContL                       As Numeric    
-Local _nContC                       As Numeric
-Local _oFileExp     := {}           As Array
-Local _aTamCol      := {}           As Array
-Local _aCpoExcel    := {}           As Array
-Local _xCab                         As Variant
-Local _xValor                       As Variant
-Local _nPosCpo                      As Numeric
-Local _nPosCol                      As Numeric
-Local _cNomArq                      As Character
-
-Begin Sequence
-    If Len(::aCabLay) == 0
-        MsgStop("Nenhum cabeçalho informado para leitura do arquivo Excel.", "ATENCAO")
-        Break
-    Endif     
-    For _nContP:=1 to ::oExcel:LenPlanAt()					//Ler as Planilhas
-		//ConOut("Planilha:"+::oExcel:GetPlanAt("2"))		//Nome da Planilha
-		::oExcel:SetPlanAt(_nContP)							//Informa qual a planilha atual
-        ::aCpoExcel	:= {}	
-        _aCpoExcel      := {}
-        _nPosCol        := Len(::aCabLay[1])                    //indicador se aaltera ou nção o registro
-		_oFileExp	    := ::oExcel:LinTam() 					//Linha inicio e fim da linha
-        _nContL         := _oFileExp[1]                         //Defino a primeira linha para ler o cabeçalho
-		_aTamCol	    := ::oExcel:ColTam(_nContL)             //Coluna inicio e fim
+    For _nContPlan :=1 to ::oExcel:LenPlanAt()					        //Ler as Planilhas
+		//ConOut("Planilha:"+::oExcel:GetPlanAt("2"))		            //Nome da Planilha
+        _nPosCol        := Len(::aCabLay[1])                            //indicador se aaltera ou nção o registro
+		::oExcel:SetPlanAt(_nContPlan)							        //Informa qual a planilha atual
+		_oFileExp	    := Aclone(::oExcel:LinTam())		            //Linha inicio e fim da linha
+		_aTamCol	    := Aclone(::oExcel:ColTam(_oFileExp[1]))        //Coluna inicio e fim
 		If _aTamCol[1] == 0	                                //Se a Coluna não tem algum valor
             //Erro 
             Break    
 		Endif 
-        //a primeira linha tem que vir com o numero d fatura 
-		For _nContC :=_aTamCol[1] To _aTamCol[2]
-            _xCab   := ::oExcel:GetValue(_nContL,_nContC)	//Cabeçalho
+        //Montar a posicao dos campos no Excel
+        _nLinha := 1
+		For _nContCol :=_aTamCol[1] To _aTamCol[2]
+            _xCab   := ::oExcel:GetValue(_nLinha,_nContCol)	//Cabeçalho
             If _xCab == Nil .Or. Empty(AllTrim(_xCab))
                 Loop
             Endif
+            //montar array referencia para não ter que repor _aCpoExcel
             _nPosCpo := Ascan(::aCabLay,{|x| AllTrim(UPPER(FwNoAccent(x[1]))) ==  AllTrim(UPPER(FwNoAccent(_xCab)))})
             If _nPosCpo > 0
-                _cNomArq := If(SubsTr(::aCabLay[_nPosCpo,2],3,1) =="_","S"+SubsTr(::aCabLay[_nPosCpo,2],1,2),SubsTr(::aCabLay[_nPosCpo,2],1,3))
-                Aadd(_aCpoExcel, {  _nContC ;                       //01- posicao da coluna na planilha
-                                    , ::aCabLay[_nPosCpo,1] ;       //02- nome do campo na planilha
-                                    , ::aCabLay[_nPosCpo,2] ;       //03- nome do campo na tabela
-                                    ,                       ;       //04- valor do campo na planilha
-                                    , _cNomArq              ;       //05- Tabela
-                                    , 0                     ;       //05- Linha da planilha
-                                    , 0                     ;       //06- posição do campo na tabela
-                                    , ::aCabLay[_nPosCpo,_nPosCol]}) //07- indicador se altera ou não o registro                          
+                ::aCabLay[_nPosCpo,3] := _nContCol
             Endif
-        Next
-        //Caso nao localize nenhum campo, nao processa a planilha
-        If Len(_aCpoExcel) == 0
-            MsgStop("Nenhum Item de cabeçalho existente para leitura do arquivo Excel.", "ATENCAO")
-            Break
-        Endif    
+        Next      
 
-        //Ler todas as linhas da planilha e montar o array de dados, ja esta tomando como padrão as colunas _aCpoExcel
-        ::aCpoDup   := {}       //Controlar registros duplicados com mesmo produto qtde e valor
-        ::oMntMsgJson:AddMsgByRef("Inicio","Usuario "+RetCodUser()+" "+DtoC(Date())+" "+Time())
-
-		For _nContL := _oFileExp[1] to _oFileExp[2]
-            If _nContL == 1
-                Loop
-            Endif
-		    _aTamCol	:= ::oExcel:ColTam(_nContL)             //Coluna inicio e fim
-		    If _aTamCol[1] == 0	                                //Se a Coluna não tem algum valor
-                Loop
-		    Endif 
-            //Ja possui os tamanhos do campo e o cabeçalho, agora leio os valores
-            ::aCpoExcel := _aCpoExcel
-            For _nContC := 1 To Len(::aCpoExcel)	
-                _xValor	:= ::oExcel:GetValue(_nContL,::aCpoExcel[_nContC,1])
-                _xValor	:= ZRretornaValores(_xValor, TamSX3(::aCpoExcel[_nContC,3])[3] )	//Conteúdo esta naa 1. posição do array
-                ::aCpoExcel[_nContC,4] := _xValor 
-                ::aCpoExcel[_nContC,6] := _nContL
-            Next  
-
-            If Len(::aCpoExcel) == 0
-                ::oMntMsgJson:AddMsgByRef("Linha","linha "+ StrZero(_nContL,5)+" vazia")
-                Loop 
-            Endif 
-            //Verifica se a fatura existe na tabela SW6
-            If _lVerFatura  
-                If !::ZVerificaFatura()
-                    Break
+        //Verificar se não faltou algum campo definido 
+        _lLog := .F.  
+        For _nPosCpo := 1 To Len(::aCabLay)
+            If Len(::aCabLay) < 3 .Or. ValType(::aCabLay[_nPosCpo,3]) <> "N" .Or. ::aCabLay[_nPosCpo,3] == 0
+                _nXret := 0
+                If ::aCabLay[_nPosCpo,3] == 0
+                    _nXret :=  ::ZverDuplicidade(::aCabLay[_nPosCpo,1])
+                    If _nXret > 0
+                        ::aCabLay[_nPosCpo,3] := _nXret
+                    Endif 
+                Endif    
+                If _nXret == 0
+                    Gravalog("LAYOUT", "Campo "+::aCabLay[_nPosCpo,3]+" ref layout pre definido não existente na planilha")                
+                    _lLog := .T.
                 Endif 
-                _lVerFatura := .F.    
-            Endif     
-            //seleciona os registro e grava
-            If !::ProcessarRegistros()
-                Break
             Endif
-            //Controle de Duplicados
-            ::aCpoDup := ::aCpoExcel
-		Next
+        Next 
+       
+        If _lLog
+            Break
+        Endif 
+
+        //Verificar referencia despachante existe na base de dados
+        If !ZVerificaFatura()
+            Break
+        Endif 
+
+        ::aDadosPlanilha    := {}
+		For _nLinha := _oFileExp[1] to _oFileExp[2]
+	        _oSay:SetText("Montando dados Planilha, linha "+ StrZero(_nLinha,6))
+	        ProcessMessage() 
+            //se for a primeira linha é cabeçalho
+            If _nLinha == 1
+                Loop
+            Endif
+            _aCampos    := {}
+            _aChave     := {}
+            For _nPosCpo := 1 To Len(::aCabLay)
+                _xValor	:= ::oExcel:GetValue(_nLinha, ::aCabLay[_nPosCpo,3])
+                If _xValor == Nil
+                    Loop
+                Endif
+                _cTipo  := TamSX3(::aCabLay[_nPosCpo,2])[3]
+                _xValor	:= ::ZRretornaValores(_xValor, _cTipo )	//Conteúdo esta naa 1. posição do array
+                _cCampo := ::aCabLay[_nPosCpo,2]
+                If Upper(AllTrim(::aCabLay[_nPosCpo,2])) == "W8_COD_I"
+                    Aadd(_aChave, {_xValor, "01"} )
+                ElseIf Upper(AllTrim(::aCabLay[_nPosCpo,2])) == "W8_QTDE" 
+                    Aadd(_aChave, { AllTrim(cValToChar(_xValor)), "02"} )
+                ElseIf Upper(AllTrim(::aCabLay[_nPosCpo,2])) == "W8_PRECO" 
+                    Aadd(_aChave, { AllTrim(cValToChar(_xValor)), "03"} )
+                Endif    
+                _cAlias := If(SubsTr(_cCampo,3,1)=="_","S"+SubsTr(_cCampo,1,2),SubsTr(_cCampo,1,3))
+                AAdd(_aCampos,{_cCampo, _xValor, _cAlias, _cTipo, _nLinha}) 
+            Next  
+            If Len(_aCampos) > 0
+                //organizar por ordem que sera montada a chave
+                aSort(_aChave, , , {|x, y| x[2] < y[2]})
+                _cChave := ""  
+                For _nPosCpo := 1 To Len(_aChave)  
+                    _cChave += _aChave[_nPosCpo,1]
+                Next 
+                AAdd(::aDadosPlanilha,{ _cChave, _aCampos} )
+            Endif    
+        Next 
 	Next
     _lRet := .T.
 End Sequence
 ::oExcel:Close()
-::oMntMsgJson:AddMsgByRef("Termino","Usuario "+RetCodUser()+" "+DtoC(Date())+" "+Time())
-
-Return _lRet   
-
-
+Gravalog("TERMINO","Usuario "+RetCodUsr()+" "+DtoC(Date())+" "+Time())
+Return _lRet
   
-Method ProcessarRegistros() Class ProcessaEICDuimp
-Local _cAliasPesq   := GetNextAlias()               As Character
-Local _cCodI        := ""                           As Character
-Local _cHawb        := ""                           As Character    
-Local _cCampo                                       As Character
-Local _cALias                                       As Character
-Local _cMsg                                         As Character
-Local _nPosCpo                                      As Numeric
-Local _nPos                                         As Numeric
-Local _nQtde                                        As Numeric
-Local _nValor                                       As Numeric
-Local _nPeso                                        As Numeric
-Local _nPesoL                                       As Numeric
-Local _nPesoB                                       As Numeric
-Local _nPosLista                                    As Numeric
-Local _nReg                                         As Numeric
-Local _nLinha                                       As Numeric
-Local _aCpoExcel                                    As Array
-Local _aCpoDup                                      As Array
-Local _xValor                                       As Variant
-Local _XValorTab                                    As Variant
-Local _lDuplicado                                   As Logical
-Local _lRet                                         As Logical
-Begin Sequence 
-    _lRet := .F.
-    If ValType(::cHawb) <> "C" .Or. Empty(::cHawb)
-        Break
-    Endif
-    _aCpoExcel  := ::aCpoExcel
-    _aCpoDup    := ::aCpoDup
-    _nLinha     := _aCpoExcel[1,6]  //Linha lida
-    _lDuplicado := .T.
+Method CarregarDadosBanco() Class ProcessaEICDuimp
+Local _cAliasPesq   := GetNextAlias()           As Character
+Local _cHawb                                    As Character 
+Local _cMsg                                     As Character
 
-    _nPosCpo    := Ascan(_aCpoExcel,{|x| AllTrim(UPPER(FwNoAccent(x[2]))) ==  "CODIGO"})
-    If _nPosCpo == 0
-        _cMsg   := "Campo CODIGO nao localizado na planilha, linha."
-        ::oMntMsgJson:AddMsgByRef("Campo", _cMsg, _nLinha)
-        MsgStop(_cMsg, "ATENCAO")
-        Break
-    Endif
-    _cCodI      :=  _aCpoExcel[_nPosCpo,4]  //valor do campo na tabela
-    If Len(_aCpoDup) == 0 .Or. _cCodI   <>  _aCpoDup[_nPosCpo,4]
-        _lDuplicado := .F.   //inda não  foi processado  
-    Endif 
-    
-    //Necessário validar valores de QTDE e VL. UNIT, pois podem existir mais de um registro na planilha com o mesmo codigo, entao tenho que verificar se existe mais de um registro na tabela
-    _nPosCpo    := Ascan(_aCpoExcel,{|x| AllTrim(UPPER(FwNoAccent(x[2]))) ==  "QTDE"})
-    If _nPosCpo == 0
-        _cMsg := "Campo QTDE nao localizado na planilha. Processo abortado, linha."
-        ::oMntMsgJson:AddMsgByRef("Campo", _cMsg, _nLinha)
-        MsgStop(_cMsg, "ATENCAO")
-        Break
-    Endif
-    _nQtde      := _aCpoExcel[_nPosCpo,4]  //valor do campo na tabela
-    If Len(_aCpoDup) == 0 .Or. _nQtde   <>  _aCpoDup[_nPosCpo,4]
-        _lDuplicado := .F.   //inda não  foi processado  
-    Endif 
-
-    _nPosCpo    := Ascan(_aCpoExcel,{|x| AllTrim(UPPER(FwNoAccent(x[2]))) ==  "VL. UNIT"})
-    If _nPosCpo == 0
-        _cMsg := "Campo VL. UNIT nao localizado na planilha. Processo abortado."
-        ::oMntMsgJson:AddMsgByRef("Campo", _cMsg, _nLinha)
-        MsgStop(_cMsg, "ATENCAO")
-        Break
-    Endif
-    _nValor     := _aCpoExcel[_nPosCpo,4]  //valor do campo na tabela
-    //Ja foi processado quando é executado o Select ja traz codigo e qtde pois podem existir na planilha varios registros iguais
-    If _lDuplicado
-        _lRet := .T.   
-        Break
-    Endif 
-    _cHawb  := ::cHawb
+    _cHawb      := ::cHawb
     BeginSql alias _cAliasPesq
         SELECT      W8_COD_I    
                 ,   COALESCE(EIJ.R_E_C_N_O_,0) AS EIJ_RECNO
                 ,   COALESCE(SWV.R_E_C_N_O_,0) AS SWV_RECNO
                 ,   COALESCE(SW8.R_E_C_N_O_,0) AS SW8_RECNO
                 ,   COALESCE(SW7.R_E_C_N_O_,0) AS SW7_RECNO
+                ,   "N" As USADO
+                ,   ROW_NUMBER() OVER (ORDER BY W8_COD_I)     AS  R_E_C_N_O_     
         FROM %table:EIJ010% EIJ
         JOIN %table:SWV010% SWV
             ON  SWV.%notdel%
             AND SWV.WV_FILIAL   = EIJ.EIJ_FILIAL
             AND SWV.WV_HAWB     = EIJ.EIJ_HAWB
             AND SWV.WV_ID       = EIJ.EIJ_IDWV
-            AND SWV.WV_COD_I    =  %exp:_cCodI%            
         LEFT JOIN %table:SW8010% SW8
             ON  SW8.%notdel%
             AND SW8.W8_FILIAL   = SWV.WV_FILIAL
@@ -326,7 +248,6 @@ Begin Sequence
             AND SW8.W8_PO_NUM   = SWV.WV_PO_NUM
             AND SW8.W8_POSICAO  = SWV.WV_POSICAO
             AND SW8.W8_SI_NUM   = SWV.WV_SI_NUM
-            AND SW8.W8_QTDE     = %exp:_nQtde%
         LEFT JOIN %table:SW7010% SW7
             ON  SW7.%notdel%
             AND SW7.W7_FILIAL   = SW8.W8_FILIAL
@@ -340,97 +261,195 @@ Begin Sequence
             AND EIJ.EIJ_HAWB    = %exp:_cHawb%
         ORDER BY SW8.W8_COD_I, SW8.R_E_C_N_O_
     EndSql
-
+    //             AND SWV.WV_COD_I    =  %exp:_cCodI%            
+    //             AND SW8.W8_QTDE     = %exp:_nQtde%
     If (_cAliasPesq)->(EoF()) .Or. (_cAliasPesq)->EIJ_RECNO == 0
-        _cMsg := "Não localizado registros para alteração."
-        ::oMntMsgJson:AddMsgByRef("Atuaizacao", _cMsg, _nLinha)
-        Break
+        _cMsg := "Não localizado registros para alteração total de linhas a ser avalida "+StrZero(_nTotLinhas,4)+"."
+        Gravalog("Atuaizacao", _cMsg )
+        ::cArquivoBco   := ""
+    Else     
+        ::cArquivoBco := _cAliasPesq
     Endif
-    While (_cAliasPesq)->(!EoF())
-        //Atualizar o Peso Bruto 
-        _nPosCpo        := Ascan(_aCpoExcel,{|x| AllTrim(UPPER(FwNoAccent(x[2]))) ==  "PESO BRUTO"})
-        _nPeso          := _aCpoExcel[_nPosCpo,4]  //posição do campo na tabela
-        _nPesoB         := _nPeso / _nQtde
-        //SW8->W8_PESO_BR := _nPesoB
-        _aCpoExcel[_nPosCpo,4] := _nPesoB
 
-        //Atualizar o Peso Liquido
-        _nPosCpo    := Ascan(_aCpoExcel,{|x| AllTrim(UPPER(FwNoAccent(x[2]))) ==  "PESO LIQUIDO"})
-        _nPeso      := _aCpoExcel[_nPosCpo,4]  //posição do campo na tabela
-        _nPesoL    := _nPeso / _nQtde
-        //SW7->W7_PESO := _nPesoLB
-        _aCpoExcel[_nPosCpo,4] := _nPesoL
-
-        //primeiro posicionar select com informações do campo 
-        _cCampo     := (_cALias+"_RECNO") 
-        _nPosLista  := (_cAliasPesq)->(FieldPos(_cCampo))   
-        _nReg       := (_cAliasPesq)->(FieldGet(_nPosLista))
-        If _nReg == 0 
-            _cMsg := "Registro não localizado para a tabela "+_cALias+"."
-            ::oMntMsgJson:AddMsgByRef("Atuaizacao", _cMsg, _nLinha)
-            Loop 
-        Endif 
-        //posiciona arquivo
-        (_cALias)->(DbGoto(_nReg))
-
-        For _nPos := 1 To Len(_aCpoExcel)
-            //Registros que não devem ser atualizados
-            If !_aCpoExcel[_nPos,Len(_aCpoExcel[_nPos])]
-                Loop
-            Endif     
-            _xCab       := _aCpoExcel[_nPos,3]
-            _xValor     := _aCpoExcel[_nPos,4]
-            _cALias     := _aCpoExcel[_nPos,5]
-
-            If Empty(_xCab) .Or. Empty(_xValor)
-                _cMsg := "Cabecalho ou valor do Campo nao informado na planilha."
-                ::oMntMsgJson:AddMsgByRef("Atuaizacao", _cMsg, _nLinha)
-                Loop 
-            Endif 
-            //apos podicionar com a tabela Padrao e validar
-            _nPosCpo    := (_cALias)->(FieldPos(_xCab))
-            _XValorTab  := (_cALias)->(FieldGet(_nPosCpo))
-            If _XValorTab <> _xValor 
-                 If (_cALias)->(RecLock(_cALias, .F.))
-                    (_cALias)->(FieldPut(_nPosCpo,_xValor))
-                    (_cALias)->(MsUnlock())
-                    _cMsg := "Campo "+_xCab+" alterdo !" 
-                    ::oMntMsgJson:AddMsgByRef("Atuaizacao", _cMsg, _nLinha, _XValorTab, _xValor, _nReg)
-                Endif 
-            Endif     
-        Next
-        //Log de alteracao
-        (_cAliasPesq)->(DbSkip())
-    EndDo        
-    _lRet := .T.   
-End Sequence
-
+/*
 If Select((_cAliasPesq)) <> 0
 	(_cAliasPesq)->(DbCloseArea())
-	Ferase(_cTable+GetDBExtension())
+	Ferase(_cAliasPesq+GetDBExtension())
 Endif      
+*/
+Return Nil
 
-Return _lRet
+
+Method OrdenarDados() Class ProcessaEICDuimp
+    // Ordena o array multidimensional priorizando Código (C) e Quantidade (N)
+    aSort(::aDadosPlanilha, , , {|x, y| x[1] < y[1]})
+Return
+
+Method AtualizaEIC() Class ProcessaEICDuimp
+Local _nPos                     As Numeric
+Local _nPosCpo                  As Numeric
+Local _nLinha                   As Numeric
+Local _nPosLista                As Numeric
+Local _nReg                     As Numeric
+Local _nRet                     As Numeric
+Local _nLidos                   As Numeric
+Local _nAtualizados             As Numeric
+Local _cChave                   As Character   
+Local _cAliasPesq               As Character 
+Local _cAlias                   As Character
+Local _cRecno                   As Character
+Local _cMsg                     As Character
+Local _cTipo                    As Character
+Local _cUpdate                  As Character
+Local _aGetExcel                As Array 
+Local _aCampo                   As Array   
+Local _xValor                   As Variant
+Local _xValorAtu                As Variant 
+
+    _cAliasPesq     := ::cArquivoBco 
+    _nLidos         := 0
+    _nAtualizados   := 0
+    While (_cAliasPesq)->(!EoF())
+        _nLidos ++
+        //Base de procura referente SW8
+        SW8->(DbGoto((_cAliasPesq)->SW8_RECNO))  
+        _cChave := Upper(AllTrim(SW8->W8_COD_I))
+        _cChave += AllTrim(cValToChar(SW8->W8_QTDE))
+        _cChave += AllTrim(cValToChar(SW8->W8_PRECO))
+        _nPosCpo := Ascan(::aDadosPlanilha,{|x| AllTrim(UPPER(FwNoAccent(x[1]))) == _cChave })
+        If _nPosCpo == 0
+            _cMsg := "Registro não localizado na Planilha com chave. "
+            Gravalog("ATUALIZACAO", _cMsg, /*_nLinha*/, /*_xValorCpo*/ , /*_XValorXls*/, (_cAliasPesq)->SW8_RECNO)
+            (_cAliasPesq)->(DbSkip())
+            Loop 
+        Endif 
+        _aGetExcel  := ::aDadosPlanilha[_nPosCpo]
+        _aCampo     := _aGetExcel[2]   //Sempre pegar primeira coluna
+        For _nPos   := 1 To Len(_aCampo)
+            _cAlias     := _aCampo[_nPos,3]
+            _cCampo     := _aCampo[_nPos,1]
+            _xValor     := Padr(cValToChar(_aCampo[_nPos,2]),TamSx3(_cCampo)[1])
+            _cTipo      := _aCampo[_nPos,4]
+            _nLinha     := _aCampo[_nPos,5]
+            _cRecno     := (_cALias+"_RECNO") 
+            _nPosLista  := (_cAliasPesq)->(FieldPos(_cRecno))   
+            _nReg       := (_cAliasPesq)->(FieldGet(_nPosLista))
+            If _nReg == 0 
+                _cMsg := "Registro não localizado para a tabela "+_cALias+"."
+                Gravalog("ATUALIZACAO", _cMsg, _nLinha)
+            Else 
+                Exit     
+            Endif
+        Next    
+        //Atualizando registro
+        (_cALias)->(DbGoto(_nReg))
+        _nPosLista  := (_cAlias)->(FieldPos(_cCampo))
+        _xValorAtu  := Padr(cValToChar((_cAlias)->(FieldGet(_nPosLista))),TamSx3(_cCampo)[1])
+        //Somente alterar se estiver errado
+        If _xValorAtu <> _xValor
+            //Update
+            _cUpdate    := " UPDATE " + RetSqlName(_cAlias) + " "
+            _cUpdate    += " SET "+_cCampo+ " = "+ AllTrim(cValToChar(_xValor))
+            _cUpdate    += " WHERE D_E_L_E_T_ = ' ' AND R_E_C_N_O_ = "+AllTrim(cValToChar(_nReg))
+            _nRet := TCSQLExec(_cUpdate)
+            If (_nRet < 0)        
+                _cMsg := "Não foi possivel atualizar campo "+_cCampo+" Registro "+AllTrim(Str(_nReg))+" da tabela."
+                Gravalog("NATUALIZACAO", _cMsg, _nLinha)
+            Else         
+                _cMsg := "Atualizado campo "+_cCampo+" Registro "+AllTrim(cValToChar(_nReg))+" da tabela, Valor Orignal "+AllTrim(_xValorAtu)+", valor atualizado "+AllTrim(_xValor)+"."
+                Gravalog("ATUALIZACAO", _cMsg, _nLinha, _xValorAtu, _xValor, _nReg)
+                _nAtualizados ++
+                //apago registro atualizado para diminuir contagem
+                        // Apaga item 
+                aDel(::aDadosPlanilha, 1)  
+                // Reduz o tamanho do array 
+                aSize(::aDadosPlanilha, Len(::aDadosPlanilha) - 1)
+            Endif 
+        Endif
+
+        (_cAliasPesq)->(DbSkip())
+    EndDo 
+Return Nil
+
+Method ExibirBrowseLogs() Class ProcessaEICDuimp
+    Local oBrowse
+    Local aCampos := {}
+    Local aBrowseData := {}
+    Local nI, jItemLog
+    
+    // Preparar os dados (Extraindo do JSON)
+    For nI := 1 To Len(::jLogs['logs'])
+        jItemLog := ::jLogs['logs'][nI]
+        Aadd(aBrowseData, { jItemLog['tipo'], jItemLog['codigo'], jItemLog['detalhe'] })
+    Next nI
+    
+    // Montagem da tela
+    oBrowse := FWmBrowse():New()
+    oBrowse:SetArray(aBrowseData)
+    
+    // Definindo as colunas
+    AAdd(aCampos, {"Tipo"    , "C", 20, 0, 1})
+    AAdd(aCampos, {"Código"  , "C", 15, 0, 2})
+    AAdd(aCampos, {"Detalhes", "C", 80, 0, 3})
+    
+    oBrowse:SetColumns(aCampos)
+    oBrowse:SetDescription("Log de Conciliação EIC Duimp")
+    oBrowse:Activate()
+Return
 
 
-Method ZVerificaFatura(_aCpoExcel) Class ProcessaEICDuimp
+
+/*/{Protheus.doc} SelecionarArquivo
+Seleciona leitura arquivo Excel .
+/*/
+Method SelecionarArquivo(_cDir, _cMask) Class ProcessaEICDuimp
+Default _cMask   := "(*.xlsx)|*.XLSX|','(*.xls)|*.XLS|','(*.*)|*.*|'"
+Default _cDir   := "c:/Temp/"
+    ::cArquivoPlan := cGetFile(_cMask, "Selecione o tipo arquivo", 0, _cDir, .T., GETF_LOCALHARD + GETF_NETWORKDRIVE, .T., .T.) //"Relacionar documento"
+    If Empty(::cArquivoPlan)
+        MsgStop("Selecao de arquivo cancelada.", "Aviso")
+        Return .F.
+    EndIf
+Return .T.
+
+/*/{Protheus.doc} Gravalog
+Seleciona leitura arquivo Excel .
+/*/
+Method Gravalog(_cRef, _cMsgLog, _nLinha, _xValorCpo, _XValorXls, _nReg) Class ProcessaEICDuimp
+    ::oMntMsgJson:AddMsgByRef(_cRef, _cMsgLog, _nLinha, _xValorCpo, _XValorXls, _nReg)
+Return Nil    
+
+/*/{Protheus.doc} ZVerificaFatura
+Verifica se existe a fatura antes de comecar a processar proxim linha
+/*/
+Method ZVerificaFatura() Class ProcessaEICDuimp
+Local _cAliasPesq   := GetNextAlias()               As Character
 Local _cHawb                                        As Character
 Local _cFatura                                      As Character
-Local _cAliasPesq   := GetNextAlias()               As Character
-Local _aCpoExcel                                    As Array
-Local _lRet     := .F.                              As Logical
-Local _nPosCpo                                      As Numeric   
+Local _cMsg                                         As Character
+Local _nLinha       := 2                            As Numeric
+Local _nPosCpo                                      As Numeric
+Local _lRet         := .F.                          As Logical
+Local _xValor                                       As Variant
 
 Begin Sequence
-    _aCpoExcel  := ::aCpoExcel
-    _nPosCpo    := Ascan(::aCpoExcel,{|x| AllTrim(UPPER(FwNoAccent(x[2]))) ==  "FATURA"})
-    _cFatura    := _aCpoExcel[_nPosCpo,4]
+
+    _nPosCpo := Ascan(::aCabLay,{|x| AllTrim(UPPER(FwNoAccent(x[1]))) ==  "FATURA"})
+    If _nPosCpo == 0
+        _cMsg := "Não localizado Tag Ref.Despachante ."
+        Gravalog("FATURA", _cMsg, _nLinha)
+        Break
+    Endif     
+    _xValor	:= ::oExcel:GetValue(_nLinha, _nPosCpo)
+    _xValor	:= ZRretornaValores(_xValor, TamSX3(::aCabLay[::nColFatura,_nPosCpo])[3] )	//Conteúdo esta naa 1. posição do array
+    _cFatura    := _xValor
     If Empty(_cFatura)
-        MsgStop("Nenhum numero de fatura localizado na planilha. Processo abortado.", "Erro")
+        _cMsg := "Nao localizado numero Ref.Despachante "+_cFatura+" na planilha. Processo abortado."
+        Gravalog("FATURA", _cMsg, _nLinha)
         Break
     Endif
-
     _cHawb  := ::cHawb
+
     BeginSql alias _cAliasPesq
         SELECT COALESCE(SW6.R_E_C_N_O_, 0) AS SW6_RECNO
         FROM %table:SW6010% SW6
@@ -441,20 +460,39 @@ Begin Sequence
     EndSql
 
     If (_cAliasPesq)->(EoF()) .Or. (_cAliasPesq)->SW6_RECNO == 0
-        MsgStop("Ref.Despachante " + _cFatura + " com Processo " + _cHawb + " não cadastrada na Capa Declaração de Importação.", "ATENCAO")
+        _cMsg := "Ref.Despachante " + _cFatura + " com Processo " + _cHawb + " não cadastrada na Capa Declaração de Importação."
+        Gravalog("FATURA", _cMsg, _nLinha)
         Break
     EndIf
     _lRet := .T.
 End Sequence   
 If Select((_cAliasPesq)) <> 0
 	(_cAliasPesq)->(DbCloseArea())
-	Ferase(_cTable+GetDBExtension())
+	Ferase(_cAliasPesq+GetDBExtension())
 Endif      
-
 Return _lRet    
 
 
-Static Function ZRretornaValores(_xValor, _cTipo)
+/*/{Protheus.doc} ZverDuplicidade
+Fução responsavel por localizar valores caso seja duplicado somente um é achado
+/*/
+Method ZverDuplicidade(_cVarCab) Class ProcessaEICDuimp
+Local _nPos                     As Numeric
+Local _nRet := 0                As Numeric
+
+    For _nPos := 1 To Len(::aCabLay)
+        If Upper(AllTrim(_cVarCab)) == Upper(AllTrim(::aCabLay[_nPos,1])) .And. ::aCabLay[_nPos,3] > 0
+            _nRet := ::aCabLay[_nPos,3]
+            Exit
+        Endif 
+    Next 
+Return _nRet    
+
+ 
+/*/{Protheus.doc} ZRretornaValores
+Ajusta valores recebidos pelo xlsx
+/*/
+Method ZRretornaValores(_xValor, _cTipo) Class ProcessaEICDuimp
 Local _xRet  := _xValor
     Default _cTipo := ""
 	If _cTipo == "N" .And. ValType(_xValor) <> "N" 
