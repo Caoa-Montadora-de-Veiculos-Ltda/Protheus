@@ -24,9 +24,13 @@
 @type function
 /*/
 User Function ZFATF028()
-Private aColumns   As Array    //Browse Columns
-Private aFilter    As Array    //Filter Array
-Private nOrder     As Numeric  //Order
+Local   _aBrwFil    := {}
+Local   _aStru      := {}  //Estrutura do Banco
+Local   _cQuery     := "" 
+Local   _nPos       := 0
+Private aColumns    As Array    //Browse Columns
+Private aFilter     As Array    //Filter Array
+Private nOrder      As Numeric  //Order
 Private aCampos     := {}
 Private cArqTrb
 Private cIndice1    := ""
@@ -51,7 +55,6 @@ Private _cMail      := ""
 Private _Emis       := ""
 Private _Ped        := ""
 Private _TpV        := ""
-
 Private _dDtIni     := ""
 Private _dDtFim     := ""
 Private _cRot       := "ZFATF028" 
@@ -63,89 +66,139 @@ Private _cRot       := "ZFATF028"
 
     aAdd(aParamBox,{ 1, "Emissão de  " , Date(), "D", "", "","", 50,.F.})
     aAdd(aParamBox,{ 1, "Emissão até " , Date(), "D", "", "","", 50,.F.})
-
     //Criar a tabela temporária
-    AAdd(aCampos,{"TR_ST"          ,"C",001,0})            
-    AAdd(aCampos,{"TR_OK"  	       ,"C",001,0}) //Este campo será usado para marcar/desmarcar
-    AAdd(aCampos,{"TR_FILIAL"      ,"C",010,0})
-    AAdd(aCampos,{"TR_NOTA"        ,"C",010,0})
-    AAdd(aCampos,{"TR_SERIE"       ,"C",003,0})
-    AAdd(aCampos,{"TR_EMISSAO"     ,"D",008,0})
-    AAdd(aCampos,{"TR_CHASSI"      ,"C",030,0})
-    AAdd(aCampos,{"TR_DESCRI"      ,"C",060,0})
-    AAdd(aCampos,{"TR_EMISPED"     ,"D",008,0})       
-    AAdd(aCampos,{"TR_PEDIDO"      ,"C",010,0})
-    AAdd(aCampos,{"TR_TPVENDA"     ,"C",002,0})
-    AAdd(aCampos,{"TR_NOME"        ,"C",040,0})
-    AAdd(aCampos,{"TR_NREDUZ"      ,"C",020,0})
-    AAdd(aCampos,{"TR_CNPJ"        ,"C",015,0})
-    AAdd(aCampos,{"TR_OPCION"      ,"C",006,0})
-    AAdd(aCampos,{"TR_DESCOPC"     ,"C",040,0})
-    AAdd(aCampos,{"TR_COREXT"      ,"C",040,0})
-    AAdd(aCampos,{"TR_MODVEI"      ,"C",040,0})
-    AAdd(aCampos,{"TR_FABMOD"      ,"C",040,0})
-    AAdd(aCampos,{"TR_VALTAB"      ,"N",016,2})
-    AAdd(aCampos,{"TR_VALFAT"      ,"N",016,2})
-    AAdd(aCampos,{"TR_CHVNFE"      ,"C",044,2})
-    AAdd(aCampos,{"TR_FORPAG"      ,"C",003,0})
-    AAdd(aCampos,{"TR_DESCCP"      ,"C",040,0})
-    AAdd(aCampos,{"TR_XFORPAG"     ,"C",003,0})       
-    AAdd(aCampos,{"TR_DESCTES"     ,"C",040,0}) 
-    AAdd(aCampos,{"TR_EMISTIT"     ,"D",008,0})
-    AAdd(aCampos,{"TR_VENCTIT"     ,"D",008,0})
-    AAdd(aCampos,{"TR_BAIXATT"     ,"D",008,0})
-    AAdd(aCampos,{"TR_VALTIT"      ,"N",020,2})
-    AAdd(aCampos,{"TR_VALPAR"      ,"C",002,0})
-    AAdd(aCampos,{"TR_SALDO"       ,"N",016,2})
-    AAdd(aCampos,{"TR_MUNIC"       ,"C",020,0})
-    AAdd(aCampos,{"TR_ESTADO"      ,"C",002,0})
-    AAdd(aCampos,{"TR_NFORI"       ,"C",003,0})
-    AAdd(aCampos,{"TR_DEVDOC"      ,"C",009,0})
-    AAdd(aCampos,{"TR_DEVSER"      ,"C",003,0})
-    AAdd(aCampos,{"TR_EMISDV"      ,"D",008,0}) 
-    AAdd(aCampos,{"TR_CODMAR"      ,"C",003,0})
-    AAdd(aCampos,{"TR_RECO"        ,"N",010,0})
+    //AAdd(aCampos,{"ST"        ,"C",001,,,})            
+    //AAdd(aCampos,{"OK"  	  ,"C",001,,,}) //Este campo será usado para marcar/desmarcar
+    AAdd(aCampos,{"SD2" , "D2_FILIAL"  , .T.})
+    AAdd(aCampos,{"SF2" , "F2_DOC"     , .T.})
+    AAdd(aCampos,{"SF2" , "F2_SERIE"   , .T.})
+    AAdd(aCampos,{"SF2" , "F2_EMISSAO" , .T.})
+    AAdd(aCampos,{"SD2" , "D2_NUMSERI" , .T.})
+    AAdd(aCampos,{"VX5" , "VX5_DESCRI" , .T.})
+    //AAdd(aCampos,{"TR_EMISPED"     ,"D",008,0,,})       
+    AAdd(aCampos,{"SD2" , "D2_PEDIDO"  , .T.})
+    AAdd(aCampos,{"SC5" , "C5_XTIPVEN" , .T.})
+    AAdd(aCampos,{"SA1" , "A1_NOME"    , .T.})
+    AAdd(aCampos,{"SA1" , "A1_NREDUZ"  , .T.})
+    AAdd(aCampos,{"SA1" , "A1_CGC"     , .T.})
+    AAdd(aCampos,{"VV2" , "VV2_OPCION" , .T.})
+    //AAdd(aCampos,{"VX5" , "VX5_DESCRI" , .T.})
+    //AAdd(aCampos,{"VX5" , "VX5_DESCRI" , .T.})
+    AAdd(aCampos,{"VRK" , "VRK_MODVEI" , .T.})
+    AAdd(aCampos,{"VRK" , "VRK_FABMOD" , .T.})
+    AAdd(aCampos,{"VRK" , "VRK_VALTAB" , .T.})
+    AAdd(aCampos,{"SF2" , "F2_VALFAT"  , .T.})
+    AAdd(aCampos,{"SF2" , "F2_CHVNFE"  , .T.})
+    AAdd(aCampos,{"VRJ" , "VRJ_FORPAG" , .T.})
+    AAdd(aCampos,{"SE4" , "E4_DESCRI"  , .T.})
+    AAdd(aCampos,{"VRL" , "VRL_XFORPA" , .T.})       
+    //AAdd(aCampos,{"TR_DESCTES"     ,"C",040,0, "@!" , .T.}) 
+    AAdd(aCampos,{"SE1" , "E1_EMISSAO" , .T.})
+    AAdd(aCampos,{"SE1" , "E1_VENCTO"  , .T.})
+    AAdd(aCampos,{"SE1" , "E1_BAIXA"   , .T.})
+    AAdd(aCampos,{"SE1" , "E1_VALOR"   , .T.})
+    AAdd(aCampos,{"SE1" , "E1_PARCELA" , .T.})
+    AAdd(aCampos,{"SE1" , "E1_SALDO"   , .T.})
+    AAdd(aCampos,{"SA1" , "A1_MUN"     , .T.})
+    AAdd(aCampos,{"SA1" , "A1_EST"     , .T.})
+    AAdd(aCampos,{"SD1" , "D1_NFORI"   , .T.})
+    AAdd(aCampos,{"SD1" , "D1_DOC"     , .T.})
+    AAdd(aCampos,{"SD1" , "D1_SERIE"   , .T.})
+    AAdd(aCampos,{"SD1" , "D1_EMISSAO" , .T.}) 
+    AAdd(aCampos,{"VV1" , "VV1_CODMAR" , .T.})
+    //AAdd(aCampos,{        "TR_RECO"   ,"N",               010, 0,     ,   })
 
     //Set Columns
     aColumns := {}
     aFilter  := {}
 
+    For _nPos := 1 To Len(aCampos)
+        If Len(aCampos[_nPos]) == 3
+            _aTamSx3 := TamSX3(aCampos[_nPos,2])
+            If aCampos[_nPos,Len(aCampos[_nPos])]  //Valida se a coluna irá para o Browse
+                Aadd(_aBrwFil,{ RetTitle(aCampos[_nPos,1]),;     //titulo
+                                aCampos[_nPos,2],;              //campo
+                                _aTamSx3[03],;                  //tipo
+                                _aTamSx3[01],;                  //tamanho
+                                _aTamSx3[02],;                  //decimal
+                                X3Picture(aCampos[_nPos,2]);    //pict
+                          })  //PesqPict(aCampos[_nPos,1],aCampos[_nPos,2]);  //pict  X3Picture(aCampos[_nPos,2])
+            Endif
+            
+            Aadd(_aStru, {aCampos[_nPos,02], _aTamSx3[03], _aTamSx3[01], _aTamSx3[02] })
+            //Aadd(_aStru, {aCampos[_nPos,01], _aTamSx3[02], _aTamSx3[01], _aTamSx3[02] })
+        Else  
+            If aCampos[_nPos,Len(aCampos[_nPos])]  //Valida se a coluna irá para o Browse
+                Aadd(_aBrwFil,{ aCampos[_nPos,1],;             //titulo
+                                aCampos[_nPos,2],;             //campo
+                                aCampos[_nPos,3],;             //tipo
+                                aCampos[_nPos,4],;             //tamanho  /  
+                                aCampos[_nPos,5],;             //decimal
+                                aCampos[_nPos,6];              //pict
+                                })
+            Endif
+            Aadd(_aStru, { aCampos[_nPos,01], aCampos[_nPos,02], aCampos[_nPos,03], aCampos[_nPos,04] })
+        Endif
+    Next
+
     //Instance of Temporary Table
     oTempTable := FWTemporaryTable():New()
     //Set Fields
-    oTempTable:SetFields(aCampos)
+    oTempTable:SetFields(_aStru)
     //Set Indexes
-    oTempTable:AddIndex("INDEX1", { "TR_PEDIDO", "TR_CHASSI" } )
+    oTempTable:AddIndex("INDEX1", { "F2_DOC", "F2_SERIE" } )
     //Create
     oTempTable:Create()
-    cAliasSQL := oTemptable:GetAlias()
-
+    cAliasSQL  := oTemptable:GetAlias()
+    _cTable    := oTemptable:GetRealName()
     aHeadCols  :=  {}
     oBrowse    :=  NIL
     aAccounts  :=  {}
 
-    //Se o alias estiver aberto, fechar para evitar erros com alias aberto
-    If (Select("TRB") <> 0)
-        dbSelectArea("TRB")
-        TRB->(dbCloseArea())
-    Endif
+    _cQuery := " INSERT INTO "+_cTable+"                                                                                    "+(Chr(13)+Chr(10))
+    _cQuery += " ("
+    For _nPos := 01 To Len(_aStru)
+        _cQuery += _aStru[_nPos,1]
+        _cQuery += ", "
+    NEXT _nPos
+    _cQuery += "D_E_L_E_T_, R_E_C_N_O_ "  
+    _cQuery += " )"+ CRLF
+    _cQuery += "SELECT  "
+    //montar os campos que possuem no dicionário os demais que não estão no dicionário devem ser os ultimos e implemeentados conforme select
+    _lInicio:= .T.
+    For _nPos := 1 To Len(aCampos)   
+        If Len(aCampos[_nPos]) == 3
+            If !_lInicio
+ 	            _cQuery +=  "   ,"+aCampos[_nPos,1] +"." +aCampos[_nPos,2]+ " AS "+ aCampos[_nPos,2] +CRLF
+            Else
+ 	            _cQuery +=  "    "+aCampos[_nPos,1] +"." +aCampos[_nPos,2]+ " AS "+ aCampos[_nPos,2] +CRLF
+                _lInicio:= .F.
+            Endif
+        Endif 
+    Next _nPos  
 
-    cArqTrb  := CriaTrab(aCampos,.T.)
-    cIndice1 := Alltrim(CriaTrab(,.F.))
-    cIndice1 := Left(cIndice1,5) + Right(cIndice1,2) + "A"
+    //Se o alias estiver aberto, fechar para evitar erros com alias aberto
+    //If (Select("TRB") <> 0)
+    ///    dbSelectArea("TRB")
+    //    TRB->(dbCloseArea())
+    //Endif
+
+    //cArqTrb  := CriaTrab(aCampos,.T.)
+    //cIndice1 := Alltrim(CriaTrab(,.F.))
+    //cIndice1 := Left(cIndice1,5) + Right(cIndice1,2) + "A"
     
-    If File(cIndice1+OrdBagExt())
-        FErase(cIndice1+OrdBagExt())
-    EndIf
+    //If File(cIndice1+OrdBagExt())
+    //    FErase(cIndice1+OrdBagExt())
+    //EndIf
                 
-    dbUseArea(.T.,,cArqTrb,"TRB",Nil,.F.)
-    IndRegua("TRB", cIndice1, "TR_NOTA+TR_SERIE" ,,, "Indice Nota...")
+    //dbUseArea(.T.,,cArqTrb,"TRB",Nil,.F.)
+    //IndRegua("TRB", cIndice1, "TR_NOTA+TR_SERIE" ,,, "Indice Nota...")
     
     //Fecha todos os índices da área de trabalho corrente.
-    dbClearIndex()
+    //dbClearIndex()
 
     //Acrescenta uma ou mais ordens de determinado índice de ordens ativas da área de trabalho.
-    dbSetIndex(cIndice1+OrdBagExt())
+    //dbSetIndex(cIndice1+OrdBagExt())
 
     If !ParamBox(aParamBox, "Parâmetros", @aRetPer )
         Return Nil
@@ -153,25 +206,24 @@ Private _cRot       := "ZFATF028"
 
     FwMsgRun(,{ |_oSay| Popular_Temporaria() }, "Selecionando dados referente aos parâmetros informados.", "Aguarde...")  
 
+    DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasSQL, .T., .F. )
     (cAliasSQL)->(dbGoTop())
     If !(cAliasSQL)->(Eof())
 
             aAdd(aSeek,{"NF"	        ,{{ ""    ,"C"    ,009    ,000    ,"NOTA"    ,"@!"   }} } )
             oBrowse:= FWMarkBrowse():New()
             oBrowse:SetDescription(cCadastro) //Titulo da Janela
-            oBrowse:SetAlias("TRB") //Indica o alias da tabela que será utilizada no Browse
+            oBrowse:SetAlias(cAliasSQL) //Indica o alias da tabela que será utilizada no Browse TRB
             oBrowse:SetFieldMark("TR_OK") //Indica o campo que deverá ser atualizado com a marca no registro
-            oBrowse:oBrowse:SetDBFFilter(.T.)
             oBrowse:oBrowse:SetUseFilter(.T.) //Habilita a utilização do filtro no Browse
             oBrowse:oBrowse:SetFixedBrowse(.T.)
             //oBrowse:OptionReport(.F.) //Disable Report Print
-            oBrowse:SetColumns(aCampos)
+            //oBrowse:SetColumns(aCampos)
             oBrowse:SetWalkThru(.F.) //Habilita a utilização da funcionalidade Walk-Thru no Browse
             oBrowse:SetAmbiente(.T.) //Habilita a utilização da funcionalidade Ambiente no Browse
             oBrowse:SetTemporary(.T.) //Indica que o Browse utiliza tabela temporária
-            oBrowse:oBrowse:SetSeek(.T.,aSeek) //Habilita a utilização da pesquisa de registros no Browse
+            //oBrowse:oBrowse:SetSeek(.T.,aSeek) //Habilita a utilização da pesquisa de registros no Browse
             oBrowse:oBrowse:SetFilterDefault("") //Indica o filtro padrão do Browse
-            oBrowse:oBrowse:SetFieldFilter(aFieFilter)
             oBrowse:DisableDetails()
 
             //Permite adicionar legendas no Browse
@@ -182,16 +234,16 @@ Private _cRot       := "ZFATF028"
 
             //Adiciona uma coluna no Browse em tempo de execução
             oBrowse:SetColumns(ZFATF028T("TR_ST"          ,"ST"        ,02 ,"@!"   ,0,002,0))
-            oBrowse:SetColumns(ZFATF028T("TR_NOTA"        ,"Nota"      ,02 ,"@!"   ,0,009,0))
-            oBrowse:SetColumns(ZFATF028T("TR_SERIE"	      ,"Serie"	   ,03 ,"@!"   ,1,002,0))
-            oBrowse:SetColumns(ZFATF028T("TR_EMISSAO"     ,"Emissão"   ,04 ,"D"    ,1,006,0))
-            oBrowse:SetColumns(ZFATF028T("TR_CHASSI"      ,"Chassi"    ,05 ,"@!"   ,1,012,0))
-            oBrowse:SetColumns(ZFATF028T("TR_DESCRI"      ,"Descrição" ,06 ,"@!"   ,1,008,0))
-            oBrowse:SetColumns(ZFATF028T("TR_PEDIDO"      ,"Pedido"    ,07 ,"@!"   ,1,004,0))
-            oBrowse:SetColumns(ZFATF028T("TR_TPVENDA"     ,"TVENDA"    ,02 ,"@!"   ,0,002,0))
-            oBrowse:SetColumns(ZFATF028T("TR_NOME"        ,"NOME"      ,02 ,"@!"   ,0,030,0))
-            oBrowse:SetColumns(ZFATF028T("TR_NREDUZ"      ,"NREDUZ"    ,02 ,"@!"   ,0,006,0))
-            oBrowse:SetColumns(ZFATF028T("TR_CNPJ"        ,"CNPJ"      ,02 ,"@!"   ,0,010,0))
+            oBrowse:SetColumns(ZFATF028T("TR_NOTA"        ,"Nota"      ,02 ,"@!"   ,1,009,0))
+            oBrowse:SetColumns(ZFATF028T("TR_SERIE"	      ,"Serie"	   ,03 ,"@!"   ,2,002,0))
+            oBrowse:SetColumns(ZFATF028T("TR_EMISSAO"     ,"Emissão"   ,04 ,"D"    ,3,006,0))
+            oBrowse:SetColumns(ZFATF028T("TR_CHASSI"      ,"Chassi"    ,05 ,"@!"   ,4,012,0))
+            oBrowse:SetColumns(ZFATF028T("TR_DESCRI"      ,"Descrição" ,06 ,"@!"   ,5,008,0))
+            oBrowse:SetColumns(ZFATF028T("TR_PEDIDO"      ,"Pedido"    ,07 ,"@!"   ,6,004,0))
+            oBrowse:SetColumns(ZFATF028T("TR_TPVENDA"     ,"TVENDA"    ,02 ,"@!"   ,7,002,0))
+            oBrowse:SetColumns(ZFATF028T("TR_NOME"        ,"NOME"      ,02 ,"@!"   ,8,030,0))
+            oBrowse:SetColumns(ZFATF028T("TR_NREDUZ"      ,"NREDUZ"    ,02 ,"@!"   ,9,006,0))
+            oBrowse:SetColumns(ZFATF028T("TR_CNPJ"        ,"CNPJ"      ,02 ,"@!"  ,10,010,0))
             
             oBrowse:AddButton("Enviar por e-mail..."	  , { || ZFATF028G()},,,, .F., 2 )
             //oBrowse:bAllMark := { || ZFATF028I(oBrowse:Mark(),lMarcar := !lMarcar ), oBrowse:Refresh(.T.)  }
@@ -285,7 +337,7 @@ Local cCgcPrefix := "2940262200"
     cQuery += "         SA1.A1_NOME, "               + CRLF
     cQuery += "         SA1.A1_MUN, "                + CRLF
     cQuery += "         SA1.A1_EST, "                + CRLF
-    cQuery += "         SA1.A1_NREDUZ "              + CRLF
+    cQuery += "         SD2.A1_NREDUZ "              + CRLF
     cQuery += "     FROM " + RetSqlName("SD2") + " SD2 "    + CRLF
     cQuery += "     JOIN CTE_SE1 E1 "                       + CRLF
     cQuery += "         ON E1.E1_NUM = SD2.D2_DOC "         + CRLF
@@ -304,7 +356,7 @@ Local cCgcPrefix := "2940262200"
     cQuery += " SELECT DISTINCT " + CRLF
     cQuery += "     SD2.D2_FILIAL AS E1_FILIAL, "           + CRLF
     cQuery += "     SD2.D2REGIS, "                          + CRLF
-    cQuery += "     COALESCE(VRK.VRK_PEDIDO, '   ') AS VRJ_PEDIDO, " + CRLF
+    cQuery += "     COALESCE(VRK.VRK_PEDIDO, '   ') AS VRK_PEDIDO, " + CRLF
     cQuery += "     SD2.D2_PEDIDO, "                        + CRLF
     cQuery += "     SC5.C5_XTIPVEN AS TPVENDA, "            + CRLF
     cQuery += "     SF2.F2_COND AS VRJ_FORPAG, "            + CRLF
@@ -323,23 +375,23 @@ Local cCgcPrefix := "2940262200"
     cQuery += "     COALESCE(VRK.VRK_VALTAB, SC6.C6_XPRCTAB) AS VRK_VALTAB, " + CRLF
     cQuery += "     SF2.F2_VALFAT, "                        + CRLF
     cQuery += "     SF2.F2_CHVNFE, "                        + CRLF
-    cQuery += "     COALESCE(SD2.E1_EMISSAO, ' ') AS E1_EMISSAO, " + CRLF
-    cQuery += "     COALESCE(SD2.E1_VENCTO, ' ') AS E1_VENCTO, "   + CRLF
-    cQuery += "     COALESCE(SD2.E1_BAIXA, ' ') AS E1_BAIXA, "     + CRLF
-    cQuery += "     COALESCE(SD2.E1_VALOR, 0) AS E1_VALOR, "       + CRLF
-    cQuery += "     COALESCE(SD2.E1_PARCELA, ' ') AS E1_PARCELA, " + CRLF
-    cQuery += "     COALESCE(SD2.E1_SALDO, 0) AS E1_SALDO, "       + CRLF
-    cQuery += "     SD2.A1_CGC, "                                  + CRLF
-    cQuery += "     SD2.A1_NOME, "                                 + CRLF
-    cQuery += "     SD2.A1_MUN, "                                  + CRLF
-    cQuery += "     SD2.A1_EST, "                                  + CRLF
+    cQuery += "     COALESCE(SD1.E1_EMISSAO, ' ') AS E1_EMISSAO, " + CRLF
+    cQuery += "     COALESCE(SD1.E1_VENCTO, ' ') AS E1_VENCTO, "   + CRLF
+    cQuery += "     COALESCE(SD1.E1_BAIXA, ' ') AS E1_BAIXA, "     + CRLF
+    cQuery += "     COALESCE(SD1.E1_VALOR, 0) AS E1_VALOR, "       + CRLF
+    cQuery += "     COALESCE(SD1.E1_PARCELA, ' ') AS E1_PARCELA, " + CRLF
+    cQuery += "     COALESCE(SD1.E1_SALDO, 0) AS E1_SALDO, "       + CRLF
+    cQuery += "     SA1.A1_CGC, "                                  + CRLF
+    cQuery += "     SA1.A1_NOME, "                                 + CRLF
+    cQuery += "     SA1.A1_MUN, "                                  + CRLF
+    cQuery += "     SA1.A1_EST, "                                  + CRLF
     cQuery += "     SE4.E4_DESCRI, "                               + CRLF
     cQuery += "     COALESCE(SD1.D1_NFORI, '         ') AS D1_NFORI, " + CRLF
     cQuery += "     COALESCE(SD1.D1_DOC, '         ') AS D1_DOC, " + CRLF
     cQuery += "     COALESCE(SD1.D1_SERIE, '   ') AS D1_SERIE, "   + CRLF
     cQuery += "     SF2.F2_EMISSAO, "                              + CRLF
-    cQuery += "     COALESCE(VV1.VV1_CODMAR, SC6.C6_XCODMAR) AS VV0_CODMAR, " + CRLF
-    cQuery += "     SD2.A1_NREDUZ, "                               + CRLF
+    cQuery += "     COALESCE(VV1.VV1_CODMAR, SC6.C6_XCODMAR) AS VV1_CODMAR, " + CRLF
+    cQuery += "     SA1.A1_NREDUZ, "                               + CRLF
     cQuery += "     COALESCE(SD1.D1_EMISSAO, '      ') AS D1_EMISSAO, " + CRLF
     cQuery += "     SD2.D2_COD, "                                  + CRLF
     cQuery += "     SD2.D2_XDTEMA, "                               + CRLF
@@ -430,7 +482,7 @@ Local cCgcPrefix := "2940262200"
     //cQuery := ChangeQuery(cQuery)
     //PlsQuery(cQuery, cAliasSQL)
 
-	DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasSQL, .T., .F. ) 
+	/*DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasSQL, .T., .F. ) 
     nOrder := 01
 	DbSelectArea((cAliasSQL))
     (cAliasSQL)->(dbGoTop())
@@ -483,7 +535,7 @@ Local cCgcPrefix := "2940262200"
             TRB->(MsUnLock())
         Endif
      (cAliasSQL)->(DbSkip())
-    EndDo
+    EndDo*/
    
 Return() 
 
@@ -589,7 +641,7 @@ Local cTPVenda      := ""
 Local cUpdate       := ""
 Local i 
 Local aSizeAut      := MsAdvSize(,.F.,400)
-Private __cArqTxt   := "SPOOL\TESTE05.XLSX"         //"\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
+Private __cArqTxt   := "SPOOL\TESTE05.XML"         //"\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
 Private aAttach     := {}
 Private aRadio      := {}
 Private _aObsQ      := {}
@@ -689,10 +741,14 @@ If lMail
         //    SD2->D2_XDTEMA := DDataBase  
         //MsUnlock()
 
-        cUpdate := " UPDATE SD2010 SD2"
-        cUpdate += " SET D2_XDTEMA = '" + DDataBase + "' "
-        cUpdate += " WHERE "
-        cUpdate += " D2.R_E_C_N_O_ = '" + ND2RECO + "' "
+        cUpdate := " UPDATE " + RetSqlName("SD2")
+        cUpdate += " SET D2_XDTEMA = '" + DToS(dDataBase) + "' "
+        cUpdate += " WHERE R_E_C_N_O_ = " + cValToChar(nD2Reco)
+
+        nStatus := TCSqlExec(cUpdate)
+        If nStatus < 0
+            UserException("Erro ao executar UPDATE: " + TCSqlError())
+        EndIf
 
     Next i
 
@@ -702,7 +758,7 @@ If lMail
 
 Endif
 
-Popular_Temporaria()
+//Popular_Temporaria()
 oBrowse:Refresh(.T.) 
 Return()
 
