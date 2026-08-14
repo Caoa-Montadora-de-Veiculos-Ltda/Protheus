@@ -26,7 +26,6 @@ Static oBrwZFATF039	:= FWMBrowse():New()
 Static nTotalLote	:= 0
 Static cTitulo 		:= "Montar Lote: "
 Static cLote	   	:= ""
-Static cCabecalho   := ""
 
 Static _oMark 		:= Nil
 Static _oDlgMark 	:= Nil
@@ -68,20 +67,11 @@ Begin Sequence
 		// Seleciona a Area de trabalho da tabela temporaria
 		DbSelectArea(cAliasTmp)
 
-		/*While (cAliasTmp)->(!EOF())
-
-			nTotalLote += (cAliasTmp)->F2_VALBRUT
-			(cAliasTmp)->(DbSkip())
-
-		EndDo*/
-
-		cCabecalho := "Total Lote: R$ "   + Transform(nTotalLote, "@E 999,999,999.99") + " 
-
 		// Configuracoes do browse principal
 		//oBrwZFATF039:SetAlias(cAliasTmp)
 		//oBrwZFATF039:SetDescription(cTitulo)
 		cLote := BuscaLote()
-		oBrwZFATF039:SetDescription(cTitulo + cLote + "  |  " + cCabecalho)
+		oBrwZFATF039:SetDescription(cTitulo + cLote)
 
 		// Cria as colunas do browse conforme estrutura definida em aBrow
 		For nPos := 1 To Len(aBrow)
@@ -109,6 +99,7 @@ Begin Sequence
 		oBrwZFATF039:AddButton( "Selecionar Notas Fiscais"	, { || FwMsgRun( , { || U_SelNotas()    } , "Localizando Notas Fiscais"  , "Aguarde..." ) },,,, .F. , 2 )
 		oBrwZFATF039:AddButton( "Enviar Lote Banco" 		, { || FwMsgRun( , { || EnviaArquivos() } , "Transmitindo Notas Fiscais" , "Aguarde..." ) },,,, .F. , 2 )
 		oBrwZFATF039:AddButton( "Fechar"                   	, { || MsAguarde( { || CloseBrowse() } , 'Encerrando...' ) } , , 2 , , .F. )
+		oBrwZFATF039:AddButton( "Planilha Financeira"		, { || FwMsgRun( , { || PlanFin()    } , "Calculando Planilha Financeira"  , "Aguarde..." ) },,,, .F. , 2 )
 
 		oBrwZFATF039:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 		oBrwZFATF039:Activate() 	// Exibe o browse
@@ -140,7 +131,6 @@ Local cQryTmp := ""
 Local cTable  := ""
 Local oTable  := Nil
 Local nPos    := 0
-Local cAliasTpLT := GetNextAlias()
 
 Static cMark  := GetMark()
 
@@ -240,38 +230,6 @@ Begin Sequence
         Break    
 
     Endif
-
-    //Define o nome do alias temporário
-	BeginSql Alias cAliasTpLT  
-        %NoParser%
-       	SELECT SF2.R_E_C_N_O_    AS  NREGSF2
-		FROM %Table:SF2% SF2
-		WHERE SF2.%notDel%
-			AND SF2.F2_FILIAL 	= %xFilial:SF2%
-            AND SF2.F2_XMARKFP	= %Exp:cMark%
-		GROUP BY(SF2.R_E_C_N_O_)	
-    EndSQL
-
-	    If (cAliasTpLT)->(Eof()) .Or. (cAliasTpLT)->NREGSF2 == 0
-
-		Break
-
-    Endif
-
-	(cAliasTpLT)->(DbGotop())
-
-	While (cAliasTpLT)->(!Eof())
-
-		SF2->(DbGoto((cAliasTpLT)->NREGSF2))
-
-		nTotalLote := SF2->F2_VALBRUT
-
-		(cAliasTpLT)->(DbSkip()) 
-
-    EndDo
-
-	cCabecalho := "Total Lote: R$ "   + Transform(nTotalLote, "@E 999,999,999.99") + " 
-	oBrwZFATF039:SetDescription(cTitulo + cLote + "  |  " + cCabecalho)
 
 	oBrwZFATF039:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 	
@@ -1061,3 +1019,236 @@ Endif
 cBuscaLote := PadL( cValToChar( val( cBuscaLote ) + 1 ) , 5 , "0" ) // Incrementa o número do lote em 1 para gerar o próximo lote
 
 Return cBuscaLote
+
+/*/{Protheus.doc} PlanFin
+	Planilha Financeira (Totalizador do Lote)
+	@type  Static Function
+	@author user
+	@since 11/08/2026
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+			Grupo Economico	| Total			
+			00000000		| 000000000000,00
+
+			Total Lote: R$ 000000000000,00
+	@see (links_or_references)
+/*/
+Static Function PlanFin()
+
+Local oTelaPlanFin	 := Nil
+Local oBrwPlanFin	 := FWMBrowse():New()
+Local oDlg 			 := Nil
+Local oTablePlanFin	 := Nil
+Local oColumnPlanFin := Nil
+
+Local aAdvSize		:= {}
+Local aInfoAdvSize	:= {}
+Local aObjCoords	:= {}
+Local aObjSize		:= {}
+Local aBrowPlanFin	:= {}
+Local aStruPlanFin	:= {}
+Local aCmpsPlanFin	:= {}
+
+Local cIdCabPlanFin	 := ""
+Local cIdGridPlanFin := ""
+Local cQryTmpPlanFin := ""
+Local cAliasPlanFin  := ""
+Local cAliasTotPL	 := GetNextAlias()
+
+Local oPUPPlanFin := Nil
+Local oPDnPlanFin := Nil
+
+Local nLinha 	:= 0
+Local nCol   	:= 0
+Local nPos		:= 0
+Local nSoma		:= 0
+Local nTotal	:= 0
+
+Begin Sequence
+
+	//Monta tela
+	aAdvSize		:= MsAdvSize( )
+	aInfoAdvSize	:= { aAdvSize[1] , aAdvSize[2] , aAdvSize[3] , aAdvSize[4] , 5 , 15 }
+	aAdd( aObjCoords , { 000 , 000 , .T. , .T. } )
+	aObjSize		:= MsObjSize( aInfoAdvSize , aObjCoords )
+		
+	Define MsDialog oDlg From aAdvSize[7],0 to aAdvSize[6],aAdvSize[5] Title "Planilha Financeira de Notas Fiscais a Transmitir" Pixel  
+
+	// Cria o conteiner onde serao colocados os paineis
+	oTelaPlanFin	:= FWFormContainer():New( oDlg )
+	cIdCabPlanFin	:= oTelaPlanFin:CreateHorizontalBox( 15 )
+	cIdGridPlanFin	:= oTelaPlanFin:CreateHorizontalBox( 70 )
+
+	oTelaPlanFin:Activate( oDlg, .F. )
+
+	//Cria os paineis onde serao colocados os browses
+	oPUPPlanFin	:= oTelaPlanFin:GeTPanel( cIdCabPlanFin )
+	oPDnPlanFin	:= oTelaPlanFin:GeTPanel( cIdGridPlanFin )
+
+	nLinha := aObjSize[1,1] * 0.2
+	nCol   := aObjSize[1,2] + 10  
+
+	/*TOTAL*/
+
+    //Define o nome do alias temporário
+	BeginSql Alias cAliasTotPL  
+       	SELECT 
+			SF2.R_E_C_N_O_    AS  NREGSF2
+		FROM %Table:SF2% SF2
+		WHERE SF2.%notDel%
+			AND SF2.F2_FILIAL 	= %xFilial:SF2%
+            AND SF2.F2_XMARKFP	= %Exp:cMark%
+		GROUP BY(SF2.R_E_C_N_O_)	
+    EndSQL
+
+    If !(cAliasTotPL)->(Eof()) .Or. !(cAliasTotPL)->NREGSF2 == 0
+
+		//FWAlertWarning("Não existem Notas Fiscais neste Lote","ZFATF039")
+		//oDlg:End()
+		//Break
+
+		(cAliasTotPL)->(DbGotop())
+
+		While (cAliasTotPL)->(!Eof())
+
+			SF2->(DbGoto((cAliasTotPL)->NREGSF2))
+
+	    	If SF2->F2_XMARKFP == cMark
+	        	nSoma += SF2->F2_VALBRUT
+	    	EndIf
+
+	    (cAliasTotPL)->(DbSkip()) 
+
+		EndDo
+
+		nTotal := Transform(nSoma, "@E 999,999,999.99")
+
+    Endif
+	/*TOTAL*/
+
+	If Empty(nTotal)
+
+		nTotal := "0,00"
+
+	EndIf
+
+	// Cabecalho do Browse
+	@ nLinha	, nCol+1 	SAY OemToAnsi("Valor Total Lote") SIZE 220, 012 OF oPUPPlanFin PIXEL
+	@ nLinha+6	, nCol+1 	SAY nTotal 					  	  SIZE 150, 012 OF oPUPPlanFin PIXEL
+
+	//Preparar visualização de colunas   
+    aCmpsPlanFin := {}
+
+	// Campos utilizados na consulta e no Browse
+	//			        { Alias , Campo        , Tipo					 , Titulo            , Tamanho	               , Decimal		          Pict                 , Browse }
+    Aadd( aCmpsPlanFin, { ""    , "ZB0_GRPMON" , TamSX3("ZB0_GRPMON")[3] , "Grupo Economico" , TamSX3("ZB0_GRPMON")[1] , TamSX3("ZB0_GRPMON")[2] , "@!" 			   , .T.    } )	// [01] Cod Produto
+	Aadd( aCmpsPlanFin, { ""    , "ZB0_NOMCLI" , TamSX3("ZB0_NOMCLI")[3] , "Nome do Cliente" , TamSX3("ZB0_NOMCLI")[1] , TamSX3("ZB0_NOMCLI")[2] ,      			   , .T.    } )	// [02] Quantidade Saida
+    Aadd( aCmpsPlanFin, { ""    , "F2_VALBRUT" , TamSX3("F2_VALBRUT")[3] , "Valor Bruto"     , TamSX3("F2_VALBRUT")[1] , TamSX3("F2_VALBRUT")[2] , "@E 999,999,999.99" , .T.    } )	// [09] Valor Bruto
+
+	aBrowPlanFin := {}	// Apresenta no Browse
+    aStruPlanFin := {}	// Estrutura do Banco
+
+    For nPos := 1 To Len(aCmpsPlanFin)
+
+		If aCmpsPlanFin[nPos,Len(aCmpsPlanFin[nPos])]	//Valida se a coluna ira para o Browse
+
+            Aadd( aBrowPlanFin , {	aCmpsPlanFin[nPos,4],;	//titulo
+                            		aCmpsPlanFin[nPos,2],;	//campo
+                            		aCmpsPlanFin[nPos,3],;	//tipo
+                            		aCmpsPlanFin[nPos,5],;	//tamanho    
+                            		aCmpsPlanFin[nPos,6],;	//decimal
+                            		aCmpsPlanFin[nPos,7],;	//pict
+                            		"";						//Combo
+                        		})
+
+        Endif
+
+        Aadd(aStruPlanFin, { aCmpsPlanFin[nPos,02], aCmpsPlanFin[nPos,03], aCmpsPlanFin[nPos,05], aCmpsPlanFin[nPos,06] })
+
+    Next
+
+	oTablePlanFin := FWTemporaryTable():New()
+    oTablePlanFin:SetFields(aStruPlanFin)
+    oTablePlanFin:Create()
+    cAliasPlanFin := oTablePlanFin:GetAlias()
+	oBrwPlanFin:SetAlias(cAliasPlanFin)
+    cTable := oTablePlanFin:GetRealName()
+
+	// Carrega campos da tabela temporaria
+    cQryTmpPlanFin := "INSERT INTO " + cTable + "	"                       + (Chr(13)+Chr(10))
+    cQryTmpPlanFin += "("
+    For nPos := 01 To Len(aStruPlanFin)
+        cQryTmpPlanFin += aStruPlanFin[nPos,1]
+		If nPos < Len(aStruPlanFin)
+			cQryTmpPlanFin += ", "
+		EndIf
+    NEXT nPos
+    cQryTmpPlanFin += ") "                                                  + CRLF
+    cQryTmpPlanFin += "SELECT "                                             + CRLF
+    cQryTmpPlanFin += "    SUBSTR(SA1.A1_CGC, 1, 8) AS A1_CGC, "      		+ CRLF
+    cQryTmpPlanFin += "    ZB0.ZB0_NOMCLI, "      							+ CRLF
+    cQryTmpPlanFin += "    SUM(SF2.F2_VALBRUT) "      						+ CRLF
+    cQryTmpPlanFin += "FROM " + RetSqlName('SF2') + " SF2 "      			+ CRLF
+    cQryTmpPlanFin += "LEFT JOIN " + RetSqlName('SA1') + " SA1 "      		+ CRLF
+    cQryTmpPlanFin += "    ON SA1.A1_FILIAL = '" + FwXFilial("SA1") + "' "  + CRLF
+    cQryTmpPlanFin += "    AND SA1.A1_COD = SF2.F2_CLIENTE "      			+ CRLF
+    cQryTmpPlanFin += "    AND SA1.A1_LOJA = SF2.F2_LOJA "      			+ CRLF
+    cQryTmpPlanFin += "    AND SA1.D_E_L_E_T_ = ' ' "      					+ CRLF
+    cQryTmpPlanFin += "LEFT JOIN " + RetSqlName('ZB0') + " ZB0 "      		+ CRLF
+    cQryTmpPlanFin += "    ON ZB0.ZB0_FILIAL = '" + FwXFilial("ZB0") + "' "	+ CRLF
+    cQryTmpPlanFin += "    AND ZB0.ZB0_GRPMON = SUBSTR(SA1.A1_CGC, 1, 8) "	+ CRLF
+    cQryTmpPlanFin += "    AND ZB0.D_E_L_E_T_ = ' ' "                       + CRLF
+    cQryTmpPlanFin += "WHERE SF2.F2_FILIAL = '" + FwXFilial("SF2") + "' "   + CRLF
+    cQryTmpPlanFin += "    AND SF2.F2_XMARKFP = '" + cMark + "' "     		+ CRLF // campo do markbrowse
+    cQryTmpPlanFin += "    AND SF2.D_E_L_E_T_ = ' ' "                       + CRLF
+    cQryTmpPlanFin += "GROUP BY SUBSTR(SA1.A1_CGC, 1, 8) , ZB0.ZB0_NOMCLI"	+ CRLF
+
+    nStatus := TCSqlExec(cQryTmpPlanFin)
+
+    If (nStatus < 0)
+
+        MsgStop("TCSQLError() " + TCSQLError(), "Registros Cabecalho")
+        Break    
+
+    Endif
+
+	//monta browse (painel Down)
+	oBrwPlanFin:SetAlias( cAliasPlanFin )
+	oBrwPlanFin:SetDescription("Planilha Financeira do Lote: " + cLote )
+
+	oBrwPlanFin:SetOwner(oPDnPlanFin) //Indica o container onde sera criado o browse
+
+	// Cria as colunas do browse conforme estrutura definida em aBrowPlanFin
+	For nPos := 1 To Len(aBrowPlanFin)
+
+		_xValor := aBrowPlanFin[nPos,2]                    // Nome do campo
+		oColumnPlanFin := FWBrwColumn():New()
+		oColumnPlanFin:SetData(&("{ ||" + _xValor + " }")) // Associa campo ao browse
+		oColumnPlanFin:SetTitle(aBrowPlanFin[nPos,1])				// Titulo da coluna
+		oColumnPlanFin:SetSize(aBrowPlanFin[nPos,4])				// Tamanho
+		oColumnPlanFin:SetDecimal(aBrowPlanFin[nPos,5])			// Casas decimais
+		oColumnPlanFin:SetPicture(aBrowPlanFin[nPos,6])			// Mascara
+		oColumnPlanFin:SetEdit(.F.)						// Permite edicao (se Necessario)
+		oColumnPlanFin:nAlign := 0                         // Alinhamento (0 = Esquerda, 1 = Centro, 2 = Direita)
+		oBrwPlanFin:SetColumns({oColumnPlanFin})
+
+	Next
+
+	// Configuracoes adicionais do browse
+	oBrwPlanFin:DisableDetails()
+	oBrwPlanFin:SetAmbiente(.F.)
+	oBrwPlanFin:SetWalkThru(.F.)
+	oBrwPlanFin:ForceQuitButton()  
+
+	oBrwPlanFin:AddButton( "Fechar" , { || oDlg:End() } , , 2 , , .F. )
+
+	oBrwPlanFin:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
+	oBrwPlanFin:Activate() 		// Exibe o browse
+
+	ACTIVATE MsDialog oDlg CENTERED
+
+End Sequence
+
+Return Nil
