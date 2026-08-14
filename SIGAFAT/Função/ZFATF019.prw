@@ -470,7 +470,7 @@ Static Function fAtuEmp(oSay,cCabAlias,cIteAlias,lOk)
     Endif
 
     _aPrevisao  := {}  //DAC Selecionar os registros que irao ser canceladoss conforme funcionalida fCanNotas
-    cCamPed     := "C5_NUM|C5_TIPO|C5_CLIENTE|C5_LOJACLI|C5_LOJAENT|C5_CONDPAG"
+    cCamPed     := "C5_NUM|C5_TIPO|C5_CLIENTE|C5_LOJACLI|C5_LOJAENT|C5_CONDPAG|C5_NATUREZ"
     nOPc        := 4
 
     (cCabAlias)->(DbGoTop())
@@ -611,8 +611,8 @@ Static Function fAtuEmp(oSay,cCabAlias,cIteAlias,lOk)
                 cQuery += "    ,C6_NUMSERI = '" + Criavar("C6_NUMSERI") + "' "
                 cQuery += " WHERE  C6_FILIAL = '"+FWxFilial("SC6")+"' "
                 cQuery += "    AND C6_NUM      = '" + (cCabAlias)->C6_NUM + "' "
-                cQuery += "    AND C6_NOTA     = '        ' "
-                cQuery += "    AND C6_SERIE    = '   ' "
+                cQuery += "    AND C6_NOTA     = '" + Space(TamSX3("C6_NOTA")[1])  + "' "
+                cQuery += "    AND C6_SERIE    = '" + Space(TamSX3("C6_SERIE")[1])  + "' "
                 cQuery += "    AND D_E_L_E_T_  = ' ' "
                 nStatus := TCSqlExec(cQuery)
                 
@@ -1728,11 +1728,19 @@ Static Function fGeraDocs(cCabAlias,cIteAlias,oSay,cIteTable)
     Local   _cXTrans    As Character
     Local   _cXTPfre    As Character
     Local   nxi         As Numeric
-    //Local   nxy         As Numeric
+
     Local   nPosCli     As Numeric
     Local   _cXcliente  As Character
+    Local   _cXlojClie  As Character
+    Local   _cXUfcli    As Character
     Local   _cXfat19tr  As Character
     Local   _cXTpFat19  As Character
+
+    Local   _cPxExclTr  As Character
+    Local   _aEx1Step   AS Array 
+    Local   _aEx2Step   AS Array 
+    Local   _cArcExUf   AS Array 
+    Local   _cXCliUf    As Character
 
     Private cSerie      As Character
     Private cNotaSer    As Character
@@ -1788,30 +1796,46 @@ Static Function fGeraDocs(cCabAlias,cIteAlias,oSay,cIteTable)
     _aDad1Step  :=  {} 
     _aDad2Step  :=  {}
     _cArrclTr   :=  {}
+    _cXClien    :=  ""   //Código do Cliente
+    _cXTrans    :=  ""   //Código da Transportadora
+    _cXTPfre    :=  ""  //Tipo do Frete. Caso nao localize traz tipo de Frete como CIF 
 
     If !Empty(_cPxcliTra)
         _aDad1Step := StrTokArr(_cPxcliTra,"|")
         If Len(_aDad1Step) > 0
             For nxi := 1 To Len(_aDad1Step)
                 _aDad2Step := StrTokArr(_aDad1Step[nxi],";")
-//                For nxy := 1 To Len(_aDad2Step)
                     _cXClien    :=  _aDad2Step[1]   //Código do Cliente
                     _cXTrans    :=  Iif(Len(_aDad2Step) > 1, _aDad2Step[2], Space(TamSX3("A4_COD")[1]))   //Código da Transportadora
                     _cXTPfre    :=  Upper(Iif(Len(_aDad2Step) > 2, _aDad2Step[3], "C"))  //Tipo do Frete. Caso nao localize traz tipo de Frete como CIF  
                     AADD(_cArrclTr,{ _cXClien, _cXTrans, _cXTPfre })    //  Adiciono para a Array o DE-PARA Clientes x Transportadora
-//                Next nxy
             Next nxi
         Endif
     Endif
 
-/*
-    Função WhatSepare
-    Parâmetros
-        Recebe o texto a ser analisado
-    Retorno
-        Retorna qual o caractere encontrado como separador no texto
+    //INC0167885 (Validar por região se existe uma transportadora diferente para esse cliente)
+    _cPxExclTr  := AllTrim(SuperGetMV( "CMV_XEXCTR" , ,"" ))   // Seguir esse modelo, exemplo, 'SP;999999;999999;C|RJ;999999;999999;C|' para definir Cliente e Transportadora e Tipo do Frete e UF ao novo cliente colocar o pipeline '|' para separar 'SP;000379;000025;C|'
+    _aEx1Step   :=  {} 
+    _aEx2Step   :=  {}
+    _cArcExUf   :=  {}
+    _cXCliUf    :=  ""   //UF Exceção
+    _cXClien    :=  ""   //Código do Cliente
+    _cXTrans    :=  ""   //Código da Transportadora
+    _cXTPfre    :=  ""  //Tipo do Frete. Caso nao localize traz tipo de Frete como CIF  
 
-*/
+    If !Empty(_cPxExclTr)
+        _aEx1Step := StrTokArr(_cPxExclTr,"|")
+        If Len(_aEx1Step) > 0
+            For nxi := 1 To Len(_aEx1Step)
+                _aEx2Step := StrTokArr(_aEx1Step[nxi],";")
+                    _cXCliUf    :=  _aEx2Step[1]   //UF Exceção
+                    _cXClien    :=  _aEx2Step[2]   //Código do Cliente
+                    _cXTrans    :=  Iif(Len(_aEx2Step) > 2, _aEx2Step[3], Space(TamSX3("A4_COD")[1]))   //Código da Transportadora
+                    _cXTPfre    :=  Upper(Iif(Len(_aEx2Step) > 3, _aEx2Step[4], "C"))  //Tipo do Frete. Caso nao localize traz tipo de Frete como CIF  
+                    AADD(_cArcExUf,{ _cXCliUf, _cXClien, _cXTrans, _cXTPfre })    //  Adiciono para a Array o DE-PARA Clientes x Transportadora
+            Next nxi
+        Endif
+    Endif
 
     (cCabAlias)->(DbGotop())
     While (cCabAlias)->(!Eof()) .And. lContinua
@@ -1823,6 +1847,8 @@ Static Function fGeraDocs(cCabAlias,cIteAlias,oSay,cIteTable)
         
             If SC5->(MsSeek(FWxFilial("SC5")+(cCabAlias)->C6_NUM))
                 _cXcliente  :=  SC5->C5_CLIENTE
+                _cXlojClie  :=  SC5->C5_LOJACLI
+
                 SC6->(DbSetOrder(RetOrder("SC6","C6_FILIAL+C6_NUM+C6_ITEM+C6_PRODUTO" )))
             
                 If SC6->(MsSeek(FWxFilial("SC6")+(cCabAlias)->C6_NUM+(cCabAlias)->C6_ITEM))
@@ -1888,6 +1914,19 @@ Static Function fGeraDocs(cCabAlias,cIteAlias,oSay,cIteTable)
                                 If .Not.Empty(_cArrclTr[nPosCli,2])
                                     _cTransp    :=  _cArrclTr[nPosCli,2]
                                     _cTpFre     :=  _cArrclTr[nPosCli,3]
+                                Endif
+
+                                //INC0167885 (Validar por região se existe uma transportadora diferente para esse cliente)
+                                //Inclusão de Nova Transportadora para o Cliente Changan SP  '000025'
+                                If Len(_cArcExUf) > 0
+                                    _cXUfcli    :=  Posicione("SA1",1,FWxFilial("SA1")+_cXcliente+_cXlojClie,"A1_EST")
+                                    nPosCli     :=  aScan(_cArcExUf, {|x| AllTrim(Upper(x[1]))+AllTrim(Upper(x[2])) == AllTrim(Upper(_cXUfcli))+AllTrim(Upper(_cXcliente)) }) // Pesquisa a Cliente
+                                    If nPosCli > 0
+                                        If .Not.Empty(_cArcExUf[nPosCli,3])
+                                            _cTransp    :=  _cArcExUf[nPosCli,3]
+                                            _cTpFre     :=  _cArcExUf[nPosCli,4]
+                                        Endif
+                                    Endif
                                 Endif
                             Endif
                         Endif
