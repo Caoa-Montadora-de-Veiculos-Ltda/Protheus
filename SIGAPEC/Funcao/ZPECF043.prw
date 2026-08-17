@@ -202,11 +202,11 @@ Begin Sequence
 
 	Endif
 
-	_cCodProdDe		:= _aRet[1]
-	_cCodProdAte	:= _aRet[2]
-	_cMarca			:= _aRet[3]
-	_cGrupo			:= _aRet[4]
-	_cMeses			:= DToS(CToD(_aRet[8])) //DtoS(_aRet[8]) //
+	_cCodProdDe		:= _aRet[01]
+	_cCodProdAte	:= _aRet[02]
+	_cMarca			:= _aRet[03]
+	_cGrupo			:= _aRet[04]
+	_cMeses			:= DToS(CToD(_aRet[08])) //DtoS(_aRet[8]) //
 
 	SB1->(DbSetOrder(1))
 	
@@ -297,9 +297,10 @@ Local cQrySugMes 	:= ""
 Local cQrySlct		:= ""
 Local cQryJoin		:= ""
 Local cQryGroup		:= ""
-Local cTpPedidos	:= " '010', '011' " 						// Não considerar como demanda pedidos do tipo: Baixa interna e simulação
-Local cStatus		:= " 'C' " 										// Não considerar como demanda pedidos com status cancelado
-Local cCGC 		    := " '03471344000410', '03471344000177' "	// Não considerar como demanda Motor shop: 03471344000410 | Fabrica: 03471344000177
+Local cTpPedidos	:= AllTrim(SuperGetMV("CMV_PEC054",," '010','011','013' "				  ) ) // Não considerar como demanda pedidos do tipo: Baixa interna e simulação
+Local cStatus		:= AllTrim(SuperGetMV("CMV_PEC055",," 'C' "								  ) ) // Não considerar como demanda pedidos com status cancelado
+Local cCGC 		    := AllTrim(SuperGetMV("CMV_PEC056",," '03471344000410','03471344000177' " ) ) // Não considerar como demanda Motor shop: 03471344000410 | Fabrica: 03471344000177
+Local cTpProdutos 	:= AllTrim(SuperGetMV("CMV_PEC057",," 'MC','SV','AI','SF','EM' "		  ) ) // Não considerar esses Tipos de Produto na Sugestao de Compras
 
 Static _nPeriodo		:= 0
 Static _cMedidaTempo	:= ""	// {"DIAS","MESES"}
@@ -307,15 +308,15 @@ Static _cMedidaTempo	:= ""	// {"DIAS","MESES"}
 Begin Sequence
 
 	// Atribui os parametros nas respectivas variaveis
-	_cCodProdDe		:= AllTrim(_aRet[1])
-	_cCodProdAte	:= AllTrim(_aRet[2])
-	_cMarca			:= _aRet[3]
-	_cGrupo			:= _aRet[4]
-	nDDCober		:= _aRet[5]
-	nTTimeM			:= _aRet[6]
-	nTTimeA			:= _aRet[7]
-	_cData			:= DToS(CToD(_aRet[8])) //DtoS(_aRet[8]) //
-	_cMedidaTempo	:= _aRet[9]
+	_cCodProdDe		:= AllTrim(_aRet[01])
+	_cCodProdAte	:= AllTrim(_aRet[02])
+	_cMarca			:= _aRet[03]
+	_cGrupo			:= _aRet[04]
+	nDDCober		:= _aRet[05]
+	nTTimeM			:= _aRet[06]
+	nTTimeA			:= _aRet[07]
+	_cData			:= DToS(CToD(_aRet[08])) //DtoS(_aRet[8]) //
+	_cMedidaTempo	:= _aRet[09]
 	cOrdem			:= _aRet[10]
 
 	Do Case
@@ -331,7 +332,7 @@ Begin Sequence
 
 	If _cMedidaTempo == "DIAS"
 
-		_nPeriodo	:= cValToChar(CalcDias(CToD(_aRet[8])))	// Calculo dos dias uteis // CalcDias(_aRet[8])
+		_nPeriodo	:= cValToChar(CalcDias(CToD(_aRet[08])))	// Calculo dos dias uteis // CalcDias(_aRet[8])
 
 		// Mantem calculo em dias
     	cCobM := cValToChar(nDDCober + nTTimeM)	// Dias de Cobertura + Transit Time (Maritimo)
@@ -339,7 +340,7 @@ Begin Sequence
 
 	Else
 
-		_nPeriodo	:= cValToChar(CalcMeses(CToD(_aRet[8])))	// Calculo dos meses // CalcMeses(_aRet[8])
+		_nPeriodo	:= cValToChar(CalcMeses(CToD(_aRet[08])))	// Calculo dos meses // CalcMeses(_aRet[8])
 		
 		// Converte dias para meses (aproximacao: 1 mes = 22 dias) // GAP424 - Alterado para 22 dias, considerar dias uteis apenas
     	cCobM := cValToChar((nDDCober + nTTimeM) / 22)	// Dias de Cobertura + Transit Time (Maritimo)
@@ -519,7 +520,7 @@ Begin Sequence
 	cQrySug += "				AND SA2.A2_LOJA	= SB1.B1_LOJPROC "												+ CRLF
 	cQrySug += "				AND SA2.D_E_L_E_T_ = ' ' "														+ CRLF
     cQrySug += "        WHERE   SB1.B1_FILIAL = '" + FwXFilial("SB1") + "' "									+ CRLF
-    cQrySug += "                AND SB1.B1_TIPO NOT IN ('MC','SV','AI','SF','EM') "								+ CRLF
+    cQrySug += "                AND SB1.B1_TIPO NOT IN (" + cTpProdutos + ") "									+ CRLF
 	cQrySug += "				AND SB1.B1_DESC NOT LIKE ('%(V)%') AND SB1.B1_DESC NOT LIKE ('%( V )%') AND SB1.B1_DESC NOT LIKE ('%( V)%') AND SB1.B1_DESC NOT LIKE ('%(V )%') "	+ CRLF // GAP424 - Excluir produtos com (V) na Descricao
 	// Se tiver o grupo preenchido no parametro
 	If !Empty(_cGrupo)
@@ -659,9 +660,9 @@ Begin Sequence
 	cQrySug += "            SUM(SC7.C7_QUANT) - SUM(SC7.C7_QUJE) AS C7_QUANT "									+ CRLF // GAP424 - Considerar apenas a quantidade que falta atender (C7_QUANT - C7_QUJE)
 	cQrySug += "        FROM " + RetSqlName('SC7') + " SC7 "													+ CRLF
 	cQrySug += "        WHERE SC7.C7_FILIAL   = '" + FwXFilial("SC7") + "' "									+ CRLF
-	cQrySug += "          AND SC7.C7_QUJE    <> SC7.C7_QUANT "													+ CRLF
-	cQrySug += "          AND SC7.C7_QTDACLA  = 0 "																+ CRLF
-	cQrySug += "          AND SC7.C7_CONAPRO <> 'B' "															+ CRLF
+	cQrySug += "          AND ( SC7.C7_QUANT - SC7.C7_QUJE ) > 0 "												+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
+	//cQrySug += "          AND SC7.C7_QTDACLA  = 0 "															+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
+	//cQrySug += "          AND SC7.C7_CONAPRO <> 'B' "															+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
 	cQrySug += "          AND SC7.C7_TIPO     = 1 "																+ CRLF
 	cQrySug += "          AND SC7.C7_RESIDUO  = ' ' "															+ CRLF
 	cQrySug += "          AND SC7.D_E_L_E_T_  = ' ' "															+ CRLF
@@ -676,9 +677,9 @@ Begin Sequence
 	cQrySug += "        LEFT JOIN " + RetSqlName('SC7') + " SC7 "												+ CRLF
 	cQrySug += "            ON SC7.C7_FILIAL   = '" + FwXFilial("SC7") + "' " 									+ CRLF
 	cQrySug += "            AND SC7.C7_PRODUTO = SIMILAR.VPD_CODREL "											+ CRLF
-	cQrySug += "            AND SC7.C7_QUJE    <> SC7.C7_QUANT "												+ CRLF
-	cQrySug += "            AND SC7.C7_QTDACLA  = 0 "															+ CRLF
-	cQrySug += "            AND SC7.C7_CONAPRO <> 'B' "															+ CRLF
+	cQrySug += "            AND ( SC7.C7_QUANT - SC7.C7_QUJE ) > 0 "											+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
+	//cQrySug += "            AND SC7.C7_QTDACLA  = 0 "															+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
+	//cQrySug += "            AND SC7.C7_CONAPRO <> 'B' "														+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
 	cQrySug += "            AND SC7.C7_TIPO     = 1 "															+ CRLF
 	cQrySug += "            AND SC7.C7_RESIDUO  = ' ' "															+ CRLF
 	cQrySug += "            AND SC7.D_E_L_E_T_  = ' ' "															+ CRLF
@@ -876,7 +877,7 @@ Begin Sequence
 	cQrySug += "        ON TRANS_NOV.D1_COD = PRODUTO.B1_COD "																											+ CRLF
 	cQrySug += "    LEFT JOIN TRANS_SIM "																																+ CRLF
 	cQrySug += "        ON TRANS_SIM.COD_NOVO = PRODUTO.B1_COD "																										+ CRLF
-    cQrySug += "    INNER JOIN MARCA_CURVA "																															+ CRLF
+    cQrySug += "    LEFT JOIN MARCA_CURVA "																																+ CRLF // GAP701 -- RITM0896396 ALTERADO DE INNER PARA LEFT JOIN -- SOLICITADO PARA QUE NÃO DEPENDA DA CURVA, PODE APARECER NA SUGESTAO SEM CURVA
     cQrySug += "        ON MARCA_CURVA.ZO_COD = PRODUTO.B1_COD "																										+ CRLF
     cQrySug += "    LEFT JOIN INV_45_DIAS "																																+ CRLF
 	cQrySug += "        ON INV_45_DIAS.PRODUTO = PRODUTO.B1_COD "																										+ CRLF
@@ -1133,9 +1134,9 @@ Begin Sequence
 //    cQryCom += "        AND EW4.EW4_HAWB = SW6.W6_HAWB "													+ CRLF
 //    cQryCom += "        AND EW4.D_E_L_E_T_ = ' ' "														+ CRLF
     cQryCom += "WHERE   SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "										+ CRLF
-    cQryCom += "    AND SC7.C7_QUJE <> SC7.C7_QUANT "														+ CRLF
-    cQryCom += "    AND SC7.C7_QTDACLA = 0 "																+ CRLF
-    cQryCom += "    AND SC7.C7_CONAPRO <> 'B' "																+ CRLF
+	cQryCom += "    AND ( SC7.C7_QUANT - SC7.C7_QUJE ) > 0 "												+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
+	//cQryCom += "    AND SC7.C7_QTDACLA  = 0 "																+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
+	//cQryCom += "    AND SC7.C7_CONAPRO <> 'B' "															+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
     cQryCom += "    AND SC7.C7_TIPO = 1 "																	+ CRLF
     cQryCom += "    AND SC7.C7_RESIDUO = ' ' "																+ CRLF
     cQryCom += "    AND SC7.C7_PRODUTO = '" + cPrdCom + "' "												+ CRLF
@@ -1340,9 +1341,9 @@ Begin Sequence
     cQryInv += "        AND EW4.EW4_HAWB = SW6.W6_HAWB "													+ CRLF
     cQryInv += "        AND EW4.D_E_L_E_T_ = ' ' "															+ CRLF
     cQryInv += "WHERE   SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "										+ CRLF
-    cQryInv += "    AND SC7.C7_QUJE <> SC7.C7_QUANT "														+ CRLF
-    cQryInv += "    AND SC7.C7_QTDACLA = 0 "																+ CRLF
-    cQryInv += "    AND SC7.C7_CONAPRO <> 'B' "																+ CRLF
+	cQryInv += "    AND ( SC7.C7_QUANT - SC7.C7_QUJE ) > 0 "												+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
+	//cQryInv += "    AND SC7.C7_QTDACLA  = 0 "																+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
+	//cQryInv += "    AND SC7.C7_CONAPRO <> 'B' "															+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
     cQryInv += "    AND SC7.C7_TIPO = 1 "																	+ CRLF
     cQryInv += "    AND SC7.C7_RESIDUO = ' ' "																+ CRLF
     cQryInv += "    AND SC7.C7_PRODUTO = '" + cPrdInv + "' "												+ CRLF
