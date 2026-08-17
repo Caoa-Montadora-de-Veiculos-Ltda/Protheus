@@ -13,22 +13,23 @@
 #INCLUDE 'TOTVS.CH'
 
 
-User function xlsxToArr(cArq, cIdPlan, cDelimiter)
+User function xlsxToArr(cArq, cIdPlan, cDelimiter, lSend2Srv as logical)
     Local oProcess  := nil
     Local aRes      := nil
     Local lEnd      := .F.
 
-    Default cIdPlan := "1"
-    Default cArq    := ""
+    Default cIdPlan    := "1"
+    Default cArq       := ""
     Default cDelimiter := ","
+    Default lSend2Srv  := .F.
 
-    oProcess := MsNewProcess():New({|lEnd| aRes:= Converter(cArq, cIdPlan, cDelimiter, @oProcess, @lEnd)  },"Extraindo dados da planilha XLSX","Efetuando a leitura do arquivo xlsx...", .T.)
+    oProcess := MsNewProcess():New({|lEnd| aRes:= Converter(cArq, cIdPlan, cDelimiter, @oProcess, @lEnd, lSend2Srv)  },"Extraindo dados da planilha XLSX","Efetuando a leitura do arquivo xlsx...", .T.)
 
     oProcess:Activate()
 
 Return aRes
 
-Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd)
+Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd, lSend2Srv as logical)
     Local i         := 1
     Local aLines    := {}
     Local oFile     := Nil
@@ -108,7 +109,7 @@ Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd)
             Return aRes
         EndIf
 
-        If nPassos = 50
+        If nPassos = 100
             ApMsgStop("A conversão excedeu o tempo limite para o arquivo" + cArq, cMsgHead)
             Return aRes
         EndIf
@@ -123,6 +124,16 @@ Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd)
         EndIf
 
     EndDo
+
+    If lSend2Srv
+        // Envia o arquivo CSV para o servidor
+        If CpyT2S(cArqCsv, "\system\", .F., .F.) = .F.
+            ApMsgStop('Não foi possível enviar o arquivo CSV para o servidor, em "\system\"' + cExe, cMsgHead)
+            Return aRes
+        EndIf
+
+        cArqCsv := "\system\" + zArqSemExt(cArq) + ".csv"
+    EndIf
 
     oFile := FWFileReader():New(cArqCsv)
 

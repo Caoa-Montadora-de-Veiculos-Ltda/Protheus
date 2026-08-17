@@ -13,9 +13,16 @@ Uso......:              EICOR100
 User Function  ZEICF003()
     Local aPergs    := {}
     Local aRetP     := {}
+
     Private bHawb   := {|| Iif(Vazio(Posicione("SW6", 1, Xfilial("SW6") + MV_PAR02, "W6_HAWB")) , ( MsgInfo(MV_PAR02 + " Hawb não existe.", ""), .F.), .T.) }
     Private aCampos := SetCampos()
     Private lUsuAlto:= .F.
+    Private cFilSW7 := FWxFilial("SW7")
+    Private cFilSA5 := FWxFilial("SA5")
+    Private cFilSYD := FWxFilial("SYD")
+    Private cFilSB1 := FWxFilial("SB1")
+    Private cTabSW7 := RetSqlname("SW7")
+    Private cTabEIJ := RetSqlname("EIJ")
 
     MostraMsg()
 
@@ -93,7 +100,7 @@ Static Function zAtualizar()
     Local cW7Si     := ""
     Local cHawb     := MV_PAR02
     Local cCodProd  := ""
-    Local aIt       := u_XlsxToArr(Alltrim(MV_PAR01), "1")
+    Local aIt       := u_XlsxToArr(Alltrim(MV_PAR01), "1", nil, .T.)
     Local cPesq     := ""
     Local aNCM      := {"",""}
     Local aPesoU    := {"",""}
@@ -140,9 +147,17 @@ Static Function zAtualizar()
     DbSelectArea("SB1")
     DbSetOrder(1)
 
-    For i:= nLinIni to Len(aIt)
+    DbSelectArea("SA5")
+    DbSetOrder(14)
 
-        IncProc( cValToChar(i) + " de " + cValToChar(Len(aIt))  )
+    DbSelectArea("SYD")
+    DbSetOrder(1)
+
+    nTotLin := Len(aIt)
+
+    For i:= nLinIni to nTotLin
+
+        IncProc(cValToChar(i) + " de " + cValToChar(nTotLin))
 
         If Len(aIt[i]) <  aCampos[Len(aCampos), 3]
             Aadd(aErr, " - Linha " + cValToChar(i) + " ERRO, quant campos linha: " + cValToChar(Len(aIt[i])) + " esperado " + cValToChar(aCampos[Len(aCampos), 3]) )
@@ -150,7 +165,7 @@ Static Function zAtualizar()
         EndIf
 
         // Pegar o codigo do Forn e o numero Pgi
-        If SW7->(DbSeek( Xfilial("SW7") + cHawb))
+        If SW7->(MsSeek(cFilSW7 + cHawb))
             cW7Forn := SW7->W7_FORN
             cW7Loj  := SW7->W7_FORLOJ
             cW7Pgi  := SW7->W7_PGI_NUM
@@ -166,14 +181,17 @@ Static Function zAtualizar()
         If Empty(aIt[i, GetCp("codp")]) = .T.
             Loop
         EndIf
-        cCodProd :=  (Posicione("SA5", 14, Xfilial("SA5") + cW7Forn + cW7Loj + Upper(aIt[i, GetCp("codp")]), "A5_PRODUTO"))
-        If Empty(cCodProd) = .T.
+
+        If SA5->(!MsSeek(cFilSA5 + cW7Forn + cW7Loj + Upper(aIt[i, GetCp("codp")])))
             Aadd(aErr, " - Linha " + cValToChar(i) + ", ERRO: Produto x Fornecedor está incoerente: " + aIt[i, GetCp("codp")]   )
             Loop
         EndIf
 
-        If Empty(Posicione("SYD",1, Xfilial("SYD") + xSohNum(aIt[i, GetCp("ncm")]), "YD_TEC") ) = .T.
+        cCodProd := SA5->A5_PRODUTO
+
+        If SYD->(!MsSeek(cFilSYD + xSohNum(aIt[i, GetCp("ncm")])))
             Aadd(aErr, " Linha " + cValToChar(i) + " AVISO: NCM não existe no cadastro NCM: " + aIt[i, GetCp("ncm")]   )
+            Loop
         EndIf
 
         If Val(aIt[i, GetCp("Tpeso")]) = 0
@@ -185,7 +203,6 @@ Static Function zAtualizar()
             Aadd(aErr, " - Linha " + cValToChar(i) + " Erro: Peso Bruto do produto zerado ")
             Loop
         EndIf
-
 
         // Remover do array dos produtos faltantes
         nPosPrd := aScan(aPrd, cCodProd)
@@ -204,7 +221,6 @@ Static Function zAtualizar()
         If MV_PAR04 = .T. 
             aPesoT[1] := Val(aIt[i, GetCp("Tpeso")])
             aPesoT[1] := NoRound(aPesoT[1], 5)
-
             aPesoU[1] := aPesoT[1] / Val(aIt[i, GetCp("qt")])
         EndIf    
 
@@ -247,7 +263,9 @@ Static Function zAtualizar()
             If Vazio(cAux) = .F.
                 Aadd(aErr, " - Linha " + cValToChar(i) + cAux)
             EndIf
-        EndIf            
+        EndIf  
+
+        fAtuEIJ(cHawb, aPesoU[1], cCodProd)       
 
         If ValType(MV_PAR06) == "L" 
             If MV_PAR06 = .T.
@@ -255,7 +273,7 @@ Static Function zAtualizar()
                 aDesc[1] := Strtran(aDesc[1], char(13), " ")
                 aDesc[1] := Strtran(aDesc[1], char(10), " ")
 
-                If SB1->(DbSeek(Xfilial("SB1") + cCodProd)) = .T.
+                If SB1->(MsSeek(cFilSB1 + cCodProd)) = .T.
                     Msmm(,TamSx3("B1_VM_GI")[1],, aDesc[1], 1, 100, .T.,"SB1","B1_DESC_GI")  //descrição Li
                 Else
                     Aadd(aErr, " - Linha " + cValToChar(i) + " Erro: Nao achei o produto no cadastro de produto SB1")
@@ -287,45 +305,51 @@ Ratear os pesos dos produtos na W7
 Static Function zRatPeso(cHawb, cW7Pgi, cW7Cc, cW7Si, cCod, aPsT, nQtTot)
     Local cTb      := GetNextAlias()
     Local cmd      := ""
+    Local cTabName := "%" + cTabSW7 + "%"
     Local nResiduo := aPsT[1]
    
-    cmd += CRLF + " SELECT R_E_C_N_O_ AS RECNO FROM  " + RetSqlName("SW7")
-    cmd += CRLF + " WHERE "
-    cmd += CRLF + "      D_E_L_E_T_ = ' ' "
-    cmd += CRLF + " AND W7_FILIAL = '" + Xfilial("SW7") + "' "    
-    cmd += CRLF + " AND W7_HAWB  = '" + cHawb + "' "
-    cmd += CRLF + " AND W7_COD_I = '" + cCod  + "' " 
+    BeginSQL Alias cTb
+        SELECT 
+            TAB.R_E_C_N_O_ AS RECNO 
+        FROM  
+            %Exp:cTabName% TAB
+        WHERE
+            TAB.%notDel%
+        AND TAB.W7_FILIAL  = %Exp:cFilSW7%
+        AND TAB.W7_HAWB    = %Exp:cHawb%
+        AND TAB.W7_COD_I   = %Exp:cCod%
+    EndSql
 
-    TcQuery cmd new alias (cTb)
+    DBSelectArea(cTb)
 
-    DbSelectArea("SW7")
-    SW7->(DbSetOrder(1))
-
-    If Vazio((cTb)->RECNO) = .T.
+    If (cTb)->(Eof())
         (cTb)->(DbCloseArea())
         Return " - Nao encontrado o item na SW7 para ratear o peso " + cCod
     EndIf
 
-    While (cTb)->(Eof()) = .F.
-        SW7->(DbGoTo((cTb)->RECNO))
+    While (cTb)->(!Eof())
+        cmd := " UPDATE " + cTabSW7 + " SET W7_XPESOD = " + cValToChar(NoRound(SW7->W7_QTDE * SW7->W7_PESO, 5))
+        cmd += " WHERE R_E_C_N_O_ = " + cValToChar((cTb)->RECNO)
 
-        RecLock("SW7", .F. )
+        if TCSqlExec( cmd ) < 0 
+            Alert("Erro de execucao:" + TCSQLError() )
+            Return()
+        EndIf
 
-        SW7->W7_XPESOD :=  NoRound(SW7->W7_QTDE * SW7->W7_PESO, 5)
-
-        SW7->(MsUnLock())
-
-        nRecNo := SW7->(RecNo())
-        nResiduo := nResiduo - SW7->W7_XPESOD
+        nResiduo := nResiduo - NoRound(SW7->W7_QTDE * SW7->W7_PESO, 5)
 
         (cTb)->(DbSkip())
     EndDo 
 
     // aplicar o residuo do rateio
     If nResiduo > 0
-        RecLock("SW7", .F. )
-        SW7->W7_XPESOD :=  SW7->W7_XPESOD + nResiduo
-        SW7->(MsUnLock())
+        cmd := " UPDATE " + cTabSW7 + " SET W7_XPESOD = " + cValToChar(NoRound(SW7->W7_XPESOD + nResiduo))
+        cmd += " WHERE R_E_C_N_O_ = " + cValToChar(SW7->(RECNO()))
+
+        if TCSqlExec( cmd ) < 0 
+            Alert("Erro de execucao:" + TCSQLError() )
+            Return()
+        EndIf        
     EndIF
 
     (cTb)->(DbCloseArea())
@@ -350,18 +374,21 @@ Static Function zAtuW578(i, cTb, cHawb, cProd, aCps, cProdPlan, aRecWx)
     Local cQr   := GetNextAlias() 
     Local cCampo := ""
     Local xValor := Nil
+    Local cTabX  := RetSqlname(cTb)
 
-    cmd += CRLF + " SELECT R_E_C_N_O_ AS RECNO "
-    cmd += CRLF + " FROM " + RetSqlName(cTb) 
+    cmd += CRLF + " SELECT TAB.R_E_C_N_O_ AS RECNO "
+    cmd += CRLF + " FROM " + cTabX + " TAB "
     cmd += CRLF + " WHERE 
     cmd += CRLF + "     D_E_L_E_T_ = ' ' 
-    cmd += CRLF + " AND W" + cAux + "_FILIAL  = '" + cFilAnt  + "' "
-    cmd += CRLF + " AND W" + cAux + "_HAWB    = '" + cHawb    + "' "
-    cmd += CRLF + " AND W" + cAux + "_COD_I   = '" + cProd    + "' "
+    cmd += CRLF + " AND TAB.W" + cAux + "_FILIAL  = '" + cFilAnt  + "' "
+    cmd += CRLF + " AND TAB.W" + cAux + "_HAWB    = '" + cHawb    + "' "
+    cmd += CRLF + " AND TAB.W" + cAux + "_COD_I   = '" + cProd    + "' "
     cmd += CRLF + " AND ROWNUM <= 1"
-    cmd += CRLF + " AND R_E_C_N_O_ NOT IN (" + zGetRecno(cProd, aRecWx) + ")"
+    cmd += CRLF + " AND TAB.R_E_C_N_O_ NOT IN (" + zGetRecno(cProd, aRecWx) + ")"
 
-    TcQuery cmd new alias (cQr)
+    MPSysOpenQuery(cmd, cQr)
+
+    DBSelectArea(cQr)
 
     (cQr)->(DbEval( {|| Aadd(aRecNo, (cQr)->RECNO), Aadd(aRecWx, { cProd, (cQr)->RECNO} ) }, {|| .T. } ))        
 
@@ -388,7 +415,7 @@ Static Function zAtuW578(i, cTb, cHawb, cProd, aCps, cProdPlan, aRecWx)
                 xValor := " '" + aCps[j,1] + "' "
             EndIf
 
-            cmd := " UPDATE " + RetSqlname(cTb) + " SET " + cCampo + " = " + xValor
+            cmd := " UPDATE " + cTabX + " SET " + cCampo + " = " + xValor
             cmd += " WHERE R_E_C_N_O_ = " + cValToChar(aRecno[idx])
 
             if TCSqlExec( cmd ) < 0 
@@ -448,15 +475,16 @@ Solicitante:            Evandro Mariano
 Uso......:              
 ===================================================================================== */
 Static Function GetItHawb(cHawb)
+    
     Local aRes := {}
-    DbSelectArea("SW7")
-    DbSetOrder(1)
 
-    SW7->(DbSeek(Xfilial("SW7") + cHawb ))
-    While Xfilial("SW7") + W7_HAWB == Xfilial("SW7") + cHawb
-        Aadd(aRes, SW7->W7_COD_I)
+    SW7->(MsSeek(cFilSW7 + cHawb ))
+    While SW7->W7_FILIAL + SW7->W7_HAWB == cFilSW7 + cHawb
+        aAdd(aRes, SW7->W7_COD_I)
+        
         SW7->(DbSkip())
-    EndDo
+    End
+
     SW7->(DbCloseArea())
 Return aRes
 
@@ -487,7 +515,47 @@ Static Function zGetRecno(cCod, aRecno)
 
 Return cRes
 
+Static Function fAtuEIJ(cHawb as character, nPeso as numeric, cCodProd as character)
+    
+    Local cAliQry := GetNextAlias() as character
 
+    BeginSql Alias cAliQry
+        SELECT 
+            EIJ.R_E_C_N_O_ AS RECEIJ
+        FROM 
+            EIJ010 EIJ
+                INNER JOIN SWV010 SWV
+                ON  SWV.WV_FILIAL = EIJ.EIJ_FILIAL
+                AND SWV.WV_HAWB   = EIJ.EIJ_HAWB
+                AND SWV.WV_ID     = EIJ.EIJ_IDWV
+                AND SWV.%notDel%
+                    INNER JOIN SW8010 SW8
+                        ON SW8.W8_FILIAL   = SWV.WV_FILIAL
+                        AND SW8.W8_HAWB    = SWV.WV_HAWB
+                        AND SW8.W8_COD_I   = SWV.WV_COD_I
+                        AND SW8.W8_PO_NUM  = SWV.WV_PO_NUM
+                        AND SW8.W8_POSICAO = SWV.WV_POSICAO
+                        AND SW8.W8_SI_NUM  = SWV.WV_SI_NUM
+                        AND SW8.%notDel%
+        WHERE 
+                EIJ.%notDel%
+            AND EIJ.EIJ_HAWB = %Exp:cHawb%
+    EndSql
+
+    While (cAliQry)->(Eof()) = .F.
+        cmd := " UPDATE " + cTabEIJ + " SET EIJ_PESOL = " + cValToChar(nPeso)
+        cmd += " WHERE R_E_C_N_O_ = " + cValToChar((cAliQry)->RECEIJ)
+
+        if TCSqlExec( cmd ) < 0 
+            Alert("Erro de execucao:" + TCSQLError() )
+            Return()
+        EndIf    
+
+        (cAliQry)->(DbSkip())
+    End
+
+    (cAliQry)->(DbCloseArea())
+Return()
 /* 
 Sub RemoveCarriageReturns()
     Dim MyRange As Range
