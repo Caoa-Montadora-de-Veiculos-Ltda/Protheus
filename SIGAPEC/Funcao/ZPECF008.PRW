@@ -427,7 +427,21 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 		//Verifico caso nao tenha selecionado todos tem que ter informa??es dos selecionados
 		If Empty(_cWhere)
 			Aviso("AVISO","Nao foram selecionados itens para verificacao e ou opcao [Todos] ! ",{"Ok"})
-			Break
+			aAdd(_aOndaRel, {;
+							_cAglutina  					       /*Num Aglutina*/      ;
+							, _cLocal    					       /*Armazem*/           ;
+							, NNR->NNR_DESCRI				       /*Desc Armazem*/      ;
+							, _nTotByPass+_nRegProcess 		       /*Total Registros*/   ;
+							, _nRegProcess 					       /*Selecionados*/      ;
+							, _nProcessado 					       /*Lidos*/             ;
+							, _nGerado 						       /*Gerados*/           ;
+							, _nEnviado 					       /*Enviados*/          ;
+							, _nEnviadoErr 					       /*Problemas de Envio*/;
+							, DToC(_dInicio) + " as " + _cHsInicio /*Iniciado em*/       ;
+							, DToC(_dFinal ) + " as " + _cHsFinal  /*Finalizado em*/     ;
+				};
+			)
+			Return
 		EndIf
 	EndIf
 
@@ -532,6 +546,20 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 		If !ZPEC08PROVisorio(_cAglutina, _cWhere, _cLocal, _cConectWis, _cCdEmpWIS)  //verificar se enviar somente BO, todos ou sem BO
 			Aviso("AVISO","Nao foi possivel atualizar os itens Provisorios ! ",{"Ok"})
 			_lRet := .F.
+			aAdd(_aOndaRel, {;
+							_cAglutina  					       /*Num Aglutina*/      ;
+							, _cLocal    					       /*Armazem*/           ;
+							, NNR->NNR_DESCRI				       /*Desc Armazem*/      ;
+							, _nTotByPass+_nRegProcess 		       /*Total Registros*/   ;
+							, _nRegProcess 					       /*Selecionados*/      ;
+							, _nProcessado 					       /*Lidos*/             ;
+							, _nGerado 						       /*Gerados*/           ;
+							, _nEnviado 					       /*Enviados*/          ;
+							, _nEnviadoErr 					       /*Problemas de Envio*/;
+							, DToC(_dInicio) + " as " + _cHsInicio /*Iniciado em*/       ;
+							, DToC(_dFinal ) + " as " + _cHsFinal  /*Finalizado em*/     ;
+				};
+			)			
 			REturn()	
 		EndIf
 		
@@ -589,6 +617,20 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 	If (_cAliasTRB)->(Eof())  
 		Aviso("AVISO","Nao foram encontrados orcamentos ! ",{"Ok"})
 		_lRet := .F.
+		aAdd(_aOndaRel, {;
+						_cAglutina  					       /*Num Aglutina*/      ;
+						, _cLocal    					       /*Armazem*/           ;
+						, NNR->NNR_DESCRI				       /*Desc Armazem*/      ;
+						, _nTotByPass+_nRegProcess 		       /*Total Registros*/   ;
+						, _nRegProcess 					       /*Selecionados*/      ;
+						, _nProcessado 					       /*Lidos*/             ;
+						, _nGerado 						       /*Gerados*/           ;
+						, _nEnviado 					       /*Enviados*/          ;
+						, _nEnviadoErr 					       /*Problemas de Envio*/;
+						, DToC(_dInicio) + " as " + _cHsInicio /*Iniciado em*/       ;
+						, DToC(_dFinal ) + " as " + _cHsFinal  /*Finalizado em*/     ;
+			};
+		)		
 		REturn()	
 	Endif
 
