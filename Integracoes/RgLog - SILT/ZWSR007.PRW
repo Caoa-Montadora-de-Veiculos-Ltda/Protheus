@@ -572,6 +572,10 @@ Begin Sequence
 
 		VS1->(DbGoto( _aNumOrc[_nPos,2] )) // //N.Orçamento [1], N.do Registro na VS1 [2]
 
+		If VS1->VS1_XBO == "I"
+			Loop
+		EndIf
+
 		If VS1->(RecLock("VS1",.F.))
 
 			If _lProcessado

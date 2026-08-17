@@ -416,11 +416,13 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 		Next
 		//ajustar para o Select 
 		If Len( _aWhereTra) > 0
-			_cWhere += " AND VS1.VS1_XTPTRA IN (" + FormatIn(_aWhereTra) + ") " + CRLF	 	
+			cLista  := ArrTokStr(_aWhereTra, ",")
+			_cWhere += " AND VS1.VS1_XTPTRA IN " + FormatIn(cLista, ",") + " " + CRLF	 	
 		EndIf
 		//ajustar para o Select 
 		If Len( _aWherePed) > 0
-			_cWhere += " AND VS1.VS1_XTPPED IN (" + FormatIn(_aWherePed) + ") " + CRLF
+			cLista  := ArrTokStr(_aWherePed, ",")
+			_cWhere += " AND VS1.VS1_XTPPED IN " + FormatIn(cLista, ",") + " " + CRLF
 		EndIf
 		//Verifico caso nao tenha selecionado todos tem que ter informa??es dos selecionados
 		If Empty(_cWhere)
@@ -847,7 +849,10 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 			VS1->(DbGoto((_cAliasTRB)->NREGVS1))
 			//indicacao para preparar a separacao
 			If _lRet
-				aAdd(_aVS1, (_cAliasTRB)->NREGVS1 )
+				nLoc := aScan(_aVS1, (_cAliasTRB)->NREGVS1)
+				If nLoc == 0
+					aAdd(_aVS1, (_cAliasTRB)->NREGVS1 )
+				EndIf
 				_lSepara	:= .T.
 				_nGerado  	++
 			Endif
