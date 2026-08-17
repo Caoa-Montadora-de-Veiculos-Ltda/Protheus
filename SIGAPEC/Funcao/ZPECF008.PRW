@@ -451,7 +451,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 	ElseIf _nXBO == 2
 		_cWhere += "AND VS1.VS1_XBO <> 'S' " + CRLF
 	Else
-		_cWhere += "AND VS1.VS1_XDTEPI = '' " + CRLF
+		_cWhere += "AND VS1.VS1_XDTEPI = '" + Space(TamSX3("VS1_XDTEPI")[1]) + "' " + CRLF
 	EndIf
 
 	//verificar as fases ate o processamento da fase de conferencia
@@ -472,7 +472,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 	_cWhere += 	fMontaSQL("VS1", "VS1_NUMORC", _cNumOrcDe, _cNumOrcAte)
 	_cWhere += 	" AND VS1.VS1_TIPORC = '1' " + CRLF
 	_cWhere += 	" AND VS1.VS1_XMARCA = '" + _cMarca + "' " + CRLF 
-	_cWhere += 	" AND VS1.VS1_XPICKI = ' ' " + CRLF
+	_cWhere += 	" AND VS1.VS1_XPICKI = '" + Space(TamSX3("VS1_XPICKI")[1]) + "' " + CRLF
 	_cWhere += 	fMontaSQL("VS1", "VS1_CLIFAT", _cCliFatDe, _cCliFatAte)
 	_cWhere += 	fMontaSQL("VS1", "VS1_LOJA"  , _cLojaCFDe, _cLojaCFAte)
 	
