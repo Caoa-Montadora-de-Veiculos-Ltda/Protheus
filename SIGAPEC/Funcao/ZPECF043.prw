@@ -163,26 +163,25 @@ Begin Sequence
 
 	// Monta array de parametros para tela
 	_aParam	 := {}
-	//				{ Tipo, Descricao, Inicializador, Picture, Mascara, consulta F3, Validacao, Tamanho, Obrigatorio }
-	aAdd( _aParam,	{1	,OemToAnsi("Produto De")				,_cCodProdDe	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) // [1]
-	aAdd( _aParam,	{1	,OemToAnsi("Produto Ate")				,_cCodProdAte	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) // [2]
-	aAdd( _aParam,	{1	,OemToAnsi("Marca")						,_cMarca		,"@!"				,".T."	,"VE1"	,".T."	,100	,.F.	}	) // [3]
-	aAdd( _aParam,	{1	,OemToAnsi("Grupo")						,_cGrupo		,"@!"				,".T."	,"SBM"	,".T."	,100	,.F.	}	) // [4]
-	aAdd( _aParam,	{1	,OemToAnsi("Dias de Cobertura")			,nDDCober		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [5]
-	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Maritimo")		,nTTimeM		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [6]
-	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Aereo")		,nTTimeA		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [7]
-	//aAdd( _aParam,	{1	,OemToAnsi("Retroagir Ate o dia")		,_dDia			,"@D"				,".T."	,	    ,".T."	,100	,.T.	}	) // [8] GAP517
-	aAdd( _aParam,	{1	,OemToAnsi("Retroagir Ate o dia")		,DtoC(dEnd)		,""				    ,".T."	,	    ,".F."	,050	,.T.	}	) // [8]
-	aAdd( _aParam,	{2	,OemToAnsi("Media por DIAS ou MESES")	,cCombo			,{"DIAS","MESES"}	, 090	, ".T."	, .T.					}	) // [9]
-	aAdd( _aParam,	{2	,OemToAnsi("Ordena por")				,cCombo2		,aOrdem				, 090	, ".T."	, .T.					}	) // [10]
+	//				{ Tipo , Descricao							  , Inicializador , Picture			 , Mascara , consulta F3 , Validacao , Tamanho , Obrigatorio }
+	aAdd( _aParam ,	{ 1	   , OemToAnsi("Produto De")			  , _cCodProdDe	  , "@!"			 , ".T."   , "SB1"	     , ".T."	 , 100	   , .F.	     } ) // [01]
+	aAdd( _aParam ,	{ 1	   , OemToAnsi("Produto Ate")			  , _cCodProdAte  , "@!"			 , ".T."   , "SB1"	     , ".T."	 , 100	   , .F.	     } ) // [02]
+	aAdd( _aParam ,	{ 1	   , OemToAnsi("Marca")					  , _cMarca		  , "@!"			 , ".T."   , "VE1"	     , ".T."	 , 100	   , .F.	     } ) // [03]
+	aAdd( _aParam ,	{ 1	   , OemToAnsi("Grupo")					  , _cGrupo		  , "@!"			 , ".T."   , "SBM"	     , ".T."	 , 100	   , .F.	     } ) // [04]
+	aAdd( _aParam ,	{ 1	   , OemToAnsi("Dias de Cobertura")		  , nDDCober	  , "@E 999"		 , ".T."   ,	         , ".T."	 , 020	   , .T.	     } ) // [05]
+	aAdd( _aParam ,	{ 1	   , OemToAnsi("Transit Time Maritimo")	  , nTTimeM		  , "@E 999"		 , ".T."   ,	         , ".T."	 , 020	   , .T.	     } ) // [06]
+	aAdd( _aParam ,	{ 1	   , OemToAnsi("Transit Time Aereo")	  , nTTimeA		  , "@E 999"		 , ".T."   ,	         , ".T."	 , 020	   , .T.	     } ) // [07]
+	aAdd( _aParam ,	{ 1	   , OemToAnsi("Retroagir Ate o dia")	  , DtoC(dEnd)	  , ""				 , ".T."   ,	         , ".F."	 , 050	   , .T.	     } ) // [08]
+	aAdd( _aParam ,	{ 2	   , OemToAnsi("Media por DIAS ou MESES") , cCombo		  , {"DIAS","MESES"} , 090	   , ".T."	     , .T.					             } ) // [09]
+	aAdd( _aParam ,	{ 2	   , OemToAnsi("Ordena por")			  , cCombo2		  , aOrdem			 , 090	   , ".T."	     , .T.					             } ) // [10]
 
 	// Monta Tela principal
-	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo o Cacular a Sugestao de Compras,"	)	) 
-	aAdd(_aSays,OemToAnsi("conforme definicao dos parametros."									)	) 
+	aAdd( _aSays , OemToAnsi("Este Programa tem como objetivo o Cacular a Sugestao de Compras,"	)	) 
+	aAdd( _aSays , OemToAnsi("conforme definicao dos parametros."								)	) 
 
-	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
-	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
-	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aParam,_cTitle,@_aRet,,,.T.,,,,"ZPECF043",.T.,.F.)	}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd( _aButtons , { 1 , .T. , {|o| FechaBatch(),_nRet:=1										} } ) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd( _aButtons , { 2 , .T. , {|o| FechaBatch()													} } ) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd( _aButtons , { 5 , .T. , {|o| ParamBox(_aParam,_cTitle,@_aRet,,,.T.,,,,"ZPECF043",.T.,.F.)	} } ) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
 
 	// Exibe tela de parametros
 	FormBatch( _cTitle, _aSays, _aButtons )
@@ -357,16 +356,16 @@ Begin Sequence
 
     aCampos := {}
 	// Campos utilizados na consulta e no Browse
-	//			   { Alias	, Campo			, Tipo						, Titulo		 														, Tamanho	, Decimal		, Pict 				   		, Browse	}
-    Aadd( aCampos, { "SB1"	, "B1_COD"  	, TamSX3("B1_COD")[3]		, "Produto"	 															, TamSX3("B1_COD")[1]		, TamSX3("B1_COD")[2]		, "@!" 				   	, .T.		})	// [1] Cod Produto
-    Aadd( aCampos, { "SB1"	, "B1_DESC"  	, TamSX3("B1_DESC")[3]		, "Descricao" 															, TamSX3("B1_DESC")[1]	  	, TamSX3("B1_DESC")[2]		, "@!" 				   	, .T.		})	// [2] Descri Produto
-    Aadd( aCampos, { "SB1"	, "B1_TIPO"  	, TamSX3("B1_TIPO")[3]		, "Tipo"		 														, TamSX3("B1_TIPO")[1]		, TamSX3("B1_TIPO")[2]		, "@!" 				   	, .T.		})	// [3] Tipo Produto
-	Aadd( aCampos, { "SB1"	, "B1_GRUPO"	, TamSX3("B1_GRUPO")[3]		, "Grupo"	 															, TamSX3("B1_GRUPO")[1]		, TamSX3("B1_GRUPO")[2]		, "@!" 				   	, .T.		})	// [4] Grupo
-	Aadd( aCampos, { "SA2"  , "A2_NOME"		, TamSX3("A2_NOME")[3]		, "Fornecedor"	 														, TamSX3("A2_NOME")[1]	   	, TamSX3("A2_NOME")[2]		, "@!" 				   	, .T.		})	// [5] Fornecedor
-	Aadd( aCampos, { "SZO"	, "ZO_MARCA"	, TamSX3("ZO_MARCA")[3]		, "Marca"	 															, TamSX3("ZO_MARCA")[1]		, TamSX3("ZO_MARCA")[2]		,					   	, .T. 		})	// [6] Marca
-	Aadd( aCampos, { "SZO"	, "ZO_CURVQTD"	, TamSX3("ZO_CURVQTD")[3]	, "Curva"	 															, TamSX3("ZO_CURVQTD")[1]	, TamSX3("ZO_CURVQTD")[2]	,					   	, .T.		})	// [7] Curva
-    Aadd( aCampos, { "SB1"	, "B1_UM"   	, TamSX3("B1_UM")[3]		, "Unidade"	 															, TamSX3("B1_UM")[1]		, TamSX3("B1_UM")[2]		,					   	, .T. 		})	// [8] Unidade de Medida
-	Aadd( aCampos, { "SB1"	, "B1_XPRCFOB"	, TamSX3("B1_XPRCFOB")[3]	, "Preco FOB"															, TamSX3("B1_XPRCFOB")[1]	, TamSX3("B1_XPRCFOB")[2]	, "@E 999,999,999.99999", .T. 		})	// [9] Quantidade Atual
+	//			   { Alias	, Campo			, Tipo						, Titulo		 														, Tamanho					, Decimal					, Pict 				   	, Browse	}
+    Aadd( aCampos, { "SB1"	, "B1_COD"  	, TamSX3("B1_COD")[3]		, "Produto"	 															, TamSX3("B1_COD")[1]		, TamSX3("B1_COD")[2]		, "@!" 				   	, .T.		})	// [01] Cod Produto
+    Aadd( aCampos, { "SB1"	, "B1_DESC"  	, TamSX3("B1_DESC")[3]		, "Descricao" 															, TamSX3("B1_DESC")[1]	  	, TamSX3("B1_DESC")[2]		, "@!" 				   	, .T.		})	// [02] Descri Produto
+    Aadd( aCampos, { "SB1"	, "B1_TIPO"  	, TamSX3("B1_TIPO")[3]		, "Tipo"		 														, TamSX3("B1_TIPO")[1]		, TamSX3("B1_TIPO")[2]		, "@!" 				   	, .T.		})	// [03] Tipo Produto
+	Aadd( aCampos, { "SB1"	, "B1_GRUPO"	, TamSX3("B1_GRUPO")[3]		, "Grupo"	 															, TamSX3("B1_GRUPO")[1]		, TamSX3("B1_GRUPO")[2]		, "@!" 				   	, .T.		})	// [04] Grupo
+	Aadd( aCampos, { "SA2"  , "A2_NOME"		, TamSX3("A2_NOME")[3]		, "Fornecedor"	 														, TamSX3("A2_NOME")[1]	   	, TamSX3("A2_NOME")[2]		, "@!" 				   	, .T.		})	// [05] Fornecedor
+	Aadd( aCampos, { "SZO"	, "ZO_MARCA"	, TamSX3("ZO_MARCA")[3]		, "Marca"	 															, TamSX3("ZO_MARCA")[1]		, TamSX3("ZO_MARCA")[2]		,					   	, .T. 		})	// [06] Marca
+	Aadd( aCampos, { "SZO"	, "ZO_CURVQTD"	, TamSX3("ZO_CURVQTD")[3]	, "Curva"	 															, TamSX3("ZO_CURVQTD")[1]	, TamSX3("ZO_CURVQTD")[2]	,					   	, .T.		})	// [07] Curva
+    Aadd( aCampos, { "SB1"	, "B1_UM"   	, TamSX3("B1_UM")[3]		, "Unidade"	 															, TamSX3("B1_UM")[1]		, TamSX3("B1_UM")[2]		,					   	, .T. 		})	// [08] Unidade de Medida
+	Aadd( aCampos, { "SB1"	, "B1_XPRCFOB"	, TamSX3("B1_XPRCFOB")[3]	, "Preco FOB"															, TamSX3("B1_XPRCFOB")[1]	, TamSX3("B1_XPRCFOB")[2]	, "@E 999,999,999.99999", .T. 		})	// [09] Quantidade Atual
 	Aadd( aCampos, { ""	 	, "QTD_ATUAL"  	, "N"  						, "Saldo Atual"															, 13	  					, 0							, 						, .T. 		})	// [10] Quantidade Atual
 	Aadd( aCampos, { ""		, "SAIDAS"  	, "N"  						, "Saidas no Periodo" /*("+_nPeriodo+" "+Capital(_cMedidaTempo)+")"*/	, 13	  					, 0							, 						, .T. 		})	// [11] Quantidade Saida
 	Aadd( aCampos, { ""	 	, "MEDIA"  		, "N"  						, "Media Venda no Periodo ("+_nPeriodo+" "+Capital(_cMedidaTempo)+")"	, 13	  					, 0							, 						, .T. 		})	// [12] Media Diaria
