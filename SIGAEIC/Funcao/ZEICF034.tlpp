@@ -1,65 +1,151 @@
-#INCLUDE "TOTVS.CH"
+#include 'totvs.ch'
 #INCLUDE "tlpp-core.th"
 
-//Using Namespace custom.eic
+Static _oJSLayoutanilha     As object
+
+//Using Namespace custom.caoa.integracao.duimp.ProcessaEICDuimp
 
 /*/{Protheus.doc} ZEICF034
-Instancia a classe de processamento e inicia a operacao
+DAC - Denilso 08/08/2026
+Função principal que orquestra a criação do JSON em formato de Array.
 /*/
 Function U_ZEICF034()
-Local _oProcessor                   As Object
-Local _aRet         := {}           As Array
+Local _oJSLayoutanilha  := JsonObject():New()       As Object
+local _oProcesso                                    As Object
+Local _aListaCampos     := {}                       As Array
+Local _cJsonGerado      := ""                       As Character
 
-    DbSelectArea("SW6")
-    SW6->(DbSetOrder(1))
-    SW6->(DbGotop())                //processo eic HAWB : 000000000014158
-
-    // Instancia a classe mapeada pelo namespace
-    _oProcessor := ProcessaEICDuimp():New()
-    If ValType(_oProcessor) != "O"
-        MsgStop("Nao foi possivel instanciar a classe ProcessaEICDuimp.", "Erro")
+    _oProcesso := ProcessaEICDuimp():New()
+    If ValType(_oProcesso) != "O"
+        FWAlertInfo("Nao foi possivel instanciar a classe ProcessaEICDuimp.", "ATENCAO")
         Return Nil
     EndIf
-    CarregaSW8(@_aRet)
-    CarregaSW7(@_aRet)
-    CarregaSW6(@_aRet)
-    CarregaSWV(@_aRet)
-    CarregaEIJ(@_aRet)
 
-    //_oProcessor:Execute(EIJ->EIJ_HAWB, _aRet)
-    _oProcessor:Processar("000000000014316", _aRet)
+    // 1. Passamos o array para ser alimentado (arrays passam por referência nativamente)
+    ZCarregaSW6(_aListaCampos)
+    ZCarregaSW7(_aListaCampos)
+    ZCarregaSW8(_aListaCampos)
+    ZCarregaSWV(_aListaCampos)
+    ZCarregaEIJ(_aListaCampos)
 
+    // 2. Anexamos o Array inteiro no nosso Objeto JSON raiz, na tag "campos"
+    _oJSLayoutanilha["campos"] := _aListaCampos
+    // Exibindo o JSON gerado em Log/Console
+    _cJsonGerado := _oJSLayoutanilha:ToJson()
+    //ConOut("=== JSON EM FORMATO DE ARRAY GERADO ===")
+    //ConOut(_cJsonGerado)
+    _oProcesso:ProcessarPlanilha("000000000014158", _oJSLayoutanilha)
+Return _oJSLayoutanilha
+
+/*/
+ FUNÇÕES DE CARGA (Alimentando o Array)
+/*/
+
+Static Function ZCarregaSW6(aLista)
+                        //Planilha          //Campo Excel   //Atualiza  Registro  
+    ZAddConfig(aLista, "FATURA"         , "W6_REF_DES"      , .F.)
+Return Nil 
+
+Static Function ZCarregaSW7(aLista)
+                        //Planilha      //Campo Excel       //Atualiza  Registro  
+    ZAddConfig(aLista, "NCM"            , "W7_NCM"          , .T.)
+    ZAddConfig(aLista, "PESO LIQUIDO"   , "W7_PESO"         , .T.)
+Return Nil 
+
+Static Function ZCarregaSW8(aLista)
+                        //Planilha          //Campo Excel   //Atualiza  Registro  
+    ZAddConfig(aLista, "QTDE"           , "W8_QTDE"         , .F.)
+    ZAddConfig(aLista, "VL. UNIT"       , "W8_PRECO"        , .F.)
+    ZAddConfig(aLista, "CODIGO"         , "W8_COD_I"        , .F.)
+    ZAddConfig(aLista, "NCM"            , "W8_TEC"          , .T.)
+    ZAddConfig(aLista, "PESO BRUTO"     , "W8_PESO_BR"      , .T.)
+Return Nil 
+
+Static Function ZCarregaSWV(aLista)
+    ZAddConfig(aLista, "NCM"            , "WV_NCM"          , .T.)
+Return Nil 
+
+Static Function ZCarregaEIJ(aLista)
+    ZAddConfig(aLista, "ALIQUOTA II"    , "EIJ_ALI_II"      , .T.)
+    ZAddConfig(aLista, "IPI"            , "EIJ_ALAIPI"      , .T.)
+    ZAddConfig(aLista, "PIS"            , "EIJ_ALAPIS"      , .T.)
+    ZAddConfig(aLista, "COFINS"         , "EIJ_ALACOF"      , .T.)
 Return Nil
 
-Static Function CarregaSW6(_aRet) 
-                //Planilha      //Campo Excel    //Pos Layout   //Atualiza  Registro  
-    Aadd(_aRet,{ "FATURA"       , "W6_REF_DES"  , 0     , .F.})
-Return Nil 
-
-Static Function CarregaSW7(_aRet) 
-    Aadd(_aRet,{ "NCM"          , "W7_NCM"      , 0     , .T.})
-    Aadd(_aRet,{ "PESO LIQUIDO" , "W7_PESO"     , 0     , .T.})
-Return Nil 
-
-Static Function CarregaSW8(_aRet) 
-    Aadd(_aRet,{ "QTDE"         , "W8_QTDE"     , 0     , .F.})
-    Aadd(_aRet,{ "VL. UNIT"     , "W8_PRECO"    , 0     , .F.})
-    Aadd(_aRet,{ "CODIGO"       , "W8_COD_I"    , 0     , .F.})
-    Aadd(_aRet,{ "NCM"          , "W8_TEC"      , 0     , .T.})
-    Aadd(_aRet,{ "PESO BRUTO"   , "W8_PESO_BR"  , 0     , .T.})
-
-Return Nil 
-
-Static Function CarregaSWV(_aRet) 
-    Aadd(_aRet,{ "NCM"          , "WV_NCM"      , 0     , .T.})
-Return Nil 
-
-Static Function CarregaEIJ(_aRet) 
-    Aadd(_aRet,{ "ALIQUOTA II"  , "EIJ_ALI_II"  , 0     , .T.})  //ALIQUOTA
-    Aadd(_aRet,{ "IPI"          , "EIJ_ALAIPI"  , 0     , .T.})
-    Aadd(_aRet,{ "PIS"          , "EIJ_ALAPIS"  , 0     , .T.})
-    Aadd(_aRet,{ "COFINS"       , "EIJ_ALACOF"  , 0     , .T.})
-Return Nil 
+/*/{Protheus.doc} ZAddConfig
+Cria o nó (objeto) contendo as 3 tags na mesma hierarquia e adiciona no Array
+/*/
+Static Function ZAddConfig(_aListaCampos, cCodExcel, cCodTabela, lGrava)
+    Local oNode := JsonObject():New()
+    // Todas as tags ficam no mesmo nível do objeto
+    oNode["planilha"] := cCodExcel
+    oNode["tabela"]   := cCodTabela
+    oNode["grava"]    := lGrava
+    // Insere este objeto como uma nova linha dentro do Array
+    aAdd(_aListaCampos, oNode)
+Return Nil
 
 
 
+
+/*/
+JSON
+{
+  "campos": [
+    {
+      "planilha": "QTDE",
+      "tabela": "W8_QTDE",
+      "grava": false
+    },
+    {
+      "planilha": "NCM",
+      "tabela": "W8_TEC",
+      "grava": true
+    },
+    {
+      "planilha": "NCM",
+      "tabela": "WV_NCM",
+      "grava": true
+    }
+  ]
+}
+
+/*/
+
+// ===================================================================================
+// FUNÇÃO PÚBLICA DE PESQUISA (Navegando no Array)
+// ===================================================================================
+
+    // 3. Simulando a pesquisa no novo formato
+    lGrava := U_BuscaNoJson(_oJSLayoutanilha, "NCM", "WV_NCM")
+    ConOut("NCM (WV_NCM) Grava? " + cValToChar(lGrava)) // Retorna .T.
+
+    lGrava := U_BuscaNoJson(_oJSLayoutanilha, "QTDE", "W8_QTDE")
+    ConOut("QTDE (W8_QTDE) Grava? " + cValToChar(lGrava)) // Retorna .F.
+
+/*/{Protheus.doc} U_BuscaNoJson
+Pesquisa no JSON varrendo o Array até achar a combinação de Planilha + Tabela
+/*/
+User Function BuscaNoJson(_oJSLayoutanilha, cCodExcel, cCodTabela)
+    Local lGrava       := .F. // Retorno padrão
+    Local _aListaCampos := {}
+    Local nI           := 0
+
+    // 1. Verifica se a propriedade "campos" existe no Json e se é um Array (ValType == "A")
+    If ValType(_oJSLayoutanilha["campos"]) == "A"
+        _aListaCampos := _oJSLayoutanilha["campos"]
+
+        // 2. Percorre o Array linha por linha
+        For nI := 1 To Len(_aListaCampos)
+            
+            // 3. Checa a combinação das tags "planilha" E "tabela"
+            If _aListaCampos[nI]["planilha"] == cCodExcel .And. _aListaCampos[nI]["tabela"] == cCodTabela
+                // Achou! Captura o valor da tag "grava" e encerra o loop de busca
+                lGrava := _aListaCampos[nI]["grava"]
+                Exit 
+            EndIf
+            
+        Next nI
+    EndIf
+
+Return lGrava

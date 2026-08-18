@@ -5,12 +5,18 @@
     @author DAC
     @since   08/08/2026
 /*/
+
+//Namespace custom.caoa.integracao.duimp
+
 class ZMntMsgJson
     private data oMsgRetJson as array
 
     public method New() Constructor
-    public method GetMsgByRef()     As array
+    public method GetMsgByRef()   As array
     public Method AddMsgByRef(_cRef, _cMsg, _nLinha, _xValorCpo, _XValorXls, _nReg) As variant
+    public Method ExibirBrowseLogs()
+    Method SalvarLogFisico() 
+
 endclass
 
 /*
@@ -47,3 +53,116 @@ Retorna o array contendo todas as mensagens capturados.
 /*/
 Method GetMsgByRef() as array class ZMntMsgJson
 Return ::oMsgRetJson
+
+
+/*/{Protheus.doc} ExibirBrowseLogs
+Abre os logs gerados em uma tela de FWMBrowse com suporte a impressão.
+@author DAC - Denilso
+@since 16/08/2026
+/*/
+Method ExibirBrowseLogs() class ZMntMsgJson
+    Local oBrowse
+    Local aCampos     := {}
+    Local aBrowseData := {}
+    Local nI
+    Local oLogMsg
+
+    // Verifica se existem mensagens gravadas no array JSON
+    If Len(::oMsgRetJson) == 0
+        MsgInfo("Não há logs gerados para exibição.", "Log de Processamento")
+        Return
+    EndIf
+
+    // Prepara os dados para o Browse lendo o array de JSONs gerado na execução
+    For nI := 1 To Len(::oMsgRetJson)
+        oLogMsg := ::oMsgRetJson[nI]
+        
+        // Adiciona a linha ao array do Browse. Convertendo para Caractere para exibição visual
+        Aadd(aBrowseData, { ;
+            cValToChar(oLogMsg["Refetencia"]), ;
+            cValToChar(oLogMsg["Descricao"]), ;
+            cValToChar(oLogMsg["Posicao"]), ;
+            cValToChar(oLogMsg["Vlr Original"]), ;
+            cValToChar(oLogMsg["Vlr Planilha"]), ;
+            cValToChar(oLogMsg["Reg Ajustado"]) ;
+        })
+    Next nI
+
+    // Definição das colunas do Browse
+    AAdd(aCampos, {"Referência"  , "C", 15, 0, 1})
+    AAdd(aCampos, {"Descrição"   , "C", 80, 0, 2})
+    AAdd(aCampos, {"Linha"       , "C", 08, 0, 3})
+    AAdd(aCampos, {"Vlr Original", "C", 20, 0, 4})
+    AAdd(aCampos, {"Vlr Planilha", "C", 20, 0, 5})
+    AAdd(aCampos, {"Reg Ajustado", "C", 12, 0, 6})
+
+    // Instancia e configura o FWMBrowse
+    oBrowse := FWmBrowse():New()
+    oBrowse:SetArray(aBrowseData)
+    oBrowse:SetColumns(aCampos)
+    oBrowse:SetDescription("Log de Divergências e Atualizações - Leitura de Planilha")
+    oBrowse:SetUseFilter(.T.)
+    
+    // Ativa o Browse (já inclui nativamente o botão de imprimir)
+    oBrowse:Activate()
+
+Return Nil
+
+
+/*/{Protheus.doc} ExibirBrowseLogs
+Exemplo de método que poderia existir dentro da sua classe
+@author DAC - Denilso
+@since 16/08/2026
+/*/
+
+Method SalvarLogFisico() Class ZMntMsgJson
+    Local cPathServer := "\system\logs_eic\"
+    Local cNomeArq    := "import_eic_" + DtoS(Date()) + "_" + StrTran(Time(), ":", "") + ".json"
+    Local cCaminhoCpl := cPathServer + cNomeArq
+    Local cStringJson := ""
+    
+    // 1. Cria a pasta no servidor caso ela ainda não exista
+    If !ExistDir(cPathServer)
+        MakeDir(cPathServer)
+    EndIf
+    
+    // 2. Converte o objeto JSON da memória em uma String de texto
+    // Assumindo que sua classe armazena os dados em um objeto Json (ex: ::oJsonLog)
+    cStringJson := FWJsonSerialize(::oJsonLog)
+    
+    // 3. Grava o arquivo físico no servidor
+    // MemoWrite é uma função nativa e rápida para gravar blocos de texto
+    If MemoWrite(cCaminhoCpl, cStringJson)
+        ConOut("Log EIC salvo com sucesso em: " + cCaminhoCpl)
+    Else
+        ConOut("Falha ao salvar o log EIC em: " + cCaminhoCpl)
+    EndIf
+    
+Return Nil
+
+
+
+/*
+method GerarLogExcel() class ZMntMsgJson
+    Local oFwExcel := FWMSExcel():New() 
+    Local cPasta   := GetTempPath()
+    Local cArqLog  := "Log_Divergencias_Imp_" + StrTran(Time(), ":", "") + ".xlsx"
+    Local nI
+
+    oFwExcel:AddworkSheet("Divergencias")
+    oFwExcel:AddTable("Divergencias", "Log")
+    
+    oFwExcel:AddColumn("Divergencias", "Log", "HAWB", 1, 1)
+    oFwExcel:AddColumn("Divergencias", "Log", "COD_ITEM", 1, 1)
+    oFwExcel:AddColumn("Divergencias", "Log", "DIVERGENCIAS CORRIGIDAS", 1, 1)
+
+    For nI := 1 To Len(::aLog)
+        oFwExcel:AddRow("Divergencias", "Log", { ::aLog[nI][1], ::aLog[nI][2], ::aLog[nI][3] })
+    Next nI
+
+    oFwExcel:Activate()
+    oFwExcel:GetXMLFile(cPasta + cArqLog)
+    
+    ShellExecute("Open", cPasta + cArqLog, "", "", 1)
+return .T.
+*/
