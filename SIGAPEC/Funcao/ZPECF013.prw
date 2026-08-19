@@ -1839,6 +1839,13 @@ Begin Sequence
 			SF2->F2_XPESOC := nPesos
 			SF2->(MsUnlock())
 		EndIf
+		If findfunction("U_CMVFAT01")
+			DbSelectArea("SE1")
+			SE1->(DbSetOrder(1))
+			SE1->(DbSeek(xFilial("SE1") + SF2->F2_SERIE +  SF2->F2_DOC  ))
+			U_CMVFAT01()
+		Endif
+	
 
 		//--Efetua a gravação dos pesos bruto e cubado na tabela GW8 - GFE
 		U_ZGFEF001(	_cDoc, _cSerie, _cCliente, _cLoja )
