@@ -26,8 +26,8 @@
 User Function ZFATF028()
 Local   _aBrwFil    := {}
 Local   _aStru      := {}  //Estrutura do Banco
-Local   _cQuery     := "" 
 Local   _nPos       := 0
+Local   nStatus     := 0
 Private aColumns    As Array    //Browse Columns
 Private aFilter     As Array    //Filter Array
 Private nOrder      As Numeric  //Order
@@ -37,7 +37,8 @@ Private cIndice1    := ""
 Private lMarcar  	:= .F.
 Private aSeek       := {}
 Private aFieFilter  := {}
-Private cQuery		:= ""
+Private cQuery      := " "
+Private _cQuery     := ""
 Private cAliasSQL	:= GetNextAlias()
 Private oBrowse 	:= Nil
 Private cCadastro 	:= "Liberacao de Embarque"
@@ -45,7 +46,6 @@ Private aParamBox   := {}
 Private aRetPer     := ""
 Private cAliasSC    := 'TRB'
 Private oDlg
-Private nPasso      := 0
 Private lRet        := .T.
 Private _cNomeUs    := cUserName
 Private _cCodUs     := __cUserId
@@ -58,6 +58,8 @@ Private _TpV        := ""
 Private _dDtIni     := ""
 Private _dDtFim     := ""
 Private _cRot       := "ZFATF028" 
+
+Static cMark  := GetMark()
 
     //Usuario = solicitante, cadastrado na tabela - DbSeek( xFilial("SZX") + cUser + UPPER(Alltrim(cRotina)) ), para não acessar
     //IF U_ZGENUSER( RetCodUsr() ,"ZFATF028" ,.T.) = .F. 
@@ -72,6 +74,7 @@ Private _cRot       := "ZFATF028"
     //AAdd(aCampos,{"VRK" , "VRK_PEDIDO" , .T.})
     //AAdd(aCampos,{"SC5" , "C5_XTIPVEN" , .T.}) 
 
+ 	//aAdd(aCampos,{"MARK", "D2_XMARKFP", "C", 01, 0, "@!" , .F. /*não ncluir no browse*/})
     AAdd(aCampos,{"SE1" , "E1_FILIAL"  , .T.})
     AAdd(aCampos,{"SD2" , "D2_PEDIDO"  , .T.})
     AAdd(aCampos,{"VRJ" , "VRJ_FORPAG" , .T.})
@@ -112,7 +115,6 @@ Private _cRot       := "ZFATF028"
     AAdd(aCampos,{"SD1" , "D1_EMISSAO" , .T.}) 
     AAdd(aCampos,{"VRL" , "VRL_XFORPA" , .T.})  
     //AAdd(aCampos,{"SD2" , "D2REGIS"    , .T.})    
- 	//aAdd(aCampos,{      , "TMP_OK "    , "C", 02, 0, "@!" , .F. /*não ncluir no browse*/})
     //AAdd(aCampos,{"SD2" , "D2_NUMSERI" , .T.})
     //AAdd(aCampos,{"TR_EMISPED"     ,"D",008,0,,})       
     //AAdd(aCampos,{"SD2" , "D2_PEDIDO"  , .T.})
@@ -151,6 +153,7 @@ Private _cRot       := "ZFATF028"
                                 })
             Endif
             Aadd(_aStru, { aCampos[_nPos,02], aCampos[_nPos,03], aCampos[_nPos,04], aCampos[_nPos,05] })
+
         Else
 
             MsgInfo("Erro na estrutura linha: " + Str(_nPos))      
@@ -178,9 +181,9 @@ Private _cRot       := "ZFATF028"
         _cQuery += _aStru[_nPos,1]
         _cQuery += ", "
     NEXT _nPos
-    _cQuery += "D_E_L_E_T_, D2REGIS "  
+    _cQuery += "D_E_L_E_T_ , D2REGIS " 
     _cQuery += " )"+ CRLF
-    _cQuery += "SELECT  "
+    _cQuery += "SELECT  " + CRLF
     //montar os campos que possuem no dicionário os demais que não estão no dicionário devem ser os ultimos e implemeentados conforme select
     _lInicio:= .T.
     For _nPos := 1 To Len(aCampos)   
@@ -200,14 +203,28 @@ Private _cRot       := "ZFATF028"
 
     FwMsgRun(,{ |_oSay| Popular_Temporaria() }, "Selecionando dados referente aos parâmetros informados.", "Aguarde...")  
 
-    DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasSQL, .T., .F. )
-    (cAliasSQL)->(dbGoTop())
+    nStatus := TCSqlExec(cQuery)
+
+    If (nStatus < 0)
+        MsgStop("TCSQLError() " + TCSQLError(), "Registros ")
+        Break    
+    Endif
+    
+    (cAliasSQL)->(DbGoTop())
+	If (cAliasSQL)->(Eof())
+		MSGINFO( "Não existe dados para esta solicitação", "Atenção" )
+		Break
+	Endif
+
+
+
     If !(cAliasSQL)->(Eof())
-            aAdd(aSeek,{"NF"	        ,{{ ""    ,"C"    ,009    ,000    ,"NOTA"    ,"@!"   }} } )
+            //aAdd(aSeek,{"NF"	        ,{{ ""    ,"C"    ,009    ,000    ,"NOTA"    ,"@!"   }} } )
             oBrowse:= FWMarkBrowse():New()
+            oBrowse:SetFieldMark( 'D2_XMARKFP' ) //Indica o campo que deverá ser atualizado com a marca no registro
+	        oBrowse:SetMark( cMark , "SD2", "D2_XMARKFP") //cMark, cAlias, cField 
             oBrowse:SetDescription(cCadastro) //Titulo da Janela
             oBrowse:SetAlias(cAliasSQL) //Indica o alias da tabela que será utilizada no Browse TRB
-            oBrowse:SetFieldMark("TR_OK") //Indica o campo que deverá ser atualizado com a marca no registro
             oBrowse:oBrowse:SetUseFilter(.T.) //Habilita a utilização do filtro no Browse
             oBrowse:oBrowse:SetFixedBrowse(.T.)
             //oBrowse:OptionReport(.F.) //Disable Report Print
@@ -224,7 +241,7 @@ Private _cRot       := "ZFATF028"
             //oBrowse:AddLegend("TR_ST==' '","white"  ,"Liberado")
           
             oBrowse:AddButton("Enviar por e-mail..."	  , { || ZFATF028G()},,,, .F., 2 )
-            //oBrowse:bAllMark := { || ZFATF028I(oBrowse:Mark(),lMarcar := !lMarcar ), oBrowse:Refresh(.T.)  }
+
             For _nPos := 1 To Len(_aBrwFil)
    	        	oBrowse:SetColumns(MontaColunas(_aBrwFil[_nPos,2],;     //_cCampo
    	        									_aBrwFil[_nPos,1],;     //_cTitulo
@@ -244,16 +261,6 @@ Private _cRot       := "ZFATF028"
         Alert("Não existem solicitações para o processamento com os parâmetros informados, revise os parâmetros!.")
     EndIf
     
-    //Limpar o arquivo temporário
-    If !Empty(cArqTrb) .And. File(cArqTrb)
-       If !Empty(cArqTrb)
-          Ferase(cArqTrb+GetDBExtension())
-          Ferase(cArqTrb+OrdBagExt())
-          cArqTrb := ""
-          TRB->(DbCloseArea())
-       Endif
-    Endif
-
 Return Nil  
 
 
@@ -285,8 +292,6 @@ Local cCgcPrefix := "2940262200"
     If Select( (cAliasSQL) ) > 0
        (cAliasSQL)->(DbCloseArea())
     EndIf
-
-    cQuery := "  "
 
 	cQuery := " WITH CTE_SE1 AS ( " + CRLF
     cQuery += "     SELECT /*+ MATERIALIZE */ " + CRLF
@@ -346,6 +351,7 @@ Local cCgcPrefix := "2940262200"
     cQuery += "       AND SD2.D_E_L_E_T_ = ' ' "            + CRLF
     cQuery += " ) " + CRLF
     cQuery += " SELECT DISTINCT " + CRLF
+    cQuery += "     ' ' AS D2_XMARKFP, "                    + CRLF
     cQuery += "     SD2.D2_FILIAL AS E1_FILIAL, "           + CRLF
     cQuery += "     SD2.D2_PEDIDO, "                        + CRLF
     cQuery += "     SF2.F2_COND AS VRJ_FORPAG, "            + CRLF
@@ -383,12 +389,8 @@ Local cCgcPrefix := "2940262200"
     cQuery += "     COALESCE(SD1.D1_DOC, '         ') AS D1_DOC, " + CRLF
     cQuery += "     COALESCE(SD1.D1_SERIE, '   ') AS D1_SERIE, "   + CRLF
     cQuery += "     COALESCE(SD1.D1_EMISSAO, '      ') AS D1_EMISSAO, " + CRLF
-    cQuery += "     COALESCE(VRL.VRL_XFORPA, '  ') AS VRL_XFORPA  "+ CRLF
-   // cQuery += "     SD2.D2REGIS, "                                 + CRLF
-   // cQuery += "     TMP_OK AS '  '                                "+ CRLF
-   // cQuery += "     ' ' AS D_E_L_E_T_ "                            + CRLF
-   //cQuery += "     COALESCE(VRK.VRK_PEDIDO, '   ') AS VRK_PEDIDO, " + CRLF
-   //cQuery += "     SC5.C5_XTIPVEN, "                       + CRLF
+    cQuery += "     COALESCE(VRL.VRL_XFORPA, '  ') AS VRL_XFORPA "+ CRLF
+    //cQuery += "     SD2.R_E_C_N_O_ AS D2REGIS "                   + CRLF 
     cQuery += " FROM CTE_BASE SD2 "                                + CRLF
     cQuery += " JOIN " + RetSqlName("SF2") + " SF2 "               + CRLF
     cQuery += "     ON SF2.F2_FILIAL = '" + cFilialSD2 + "' "      + CRLF
@@ -471,93 +473,12 @@ Local cCgcPrefix := "2940262200"
     //cQuery += " ORDER BY 7 "                                       + CRLF
     //1,2, 11,12 ,25
 
-    //cQuery := ChangeQuery(cQuery)
-    //PlsQuery(cQuery, cAliasSQL)
-
-	/*DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasSQL, .T., .F. ) 
-    nOrder := 01
-	DbSelectArea((cAliasSQL))
-    (cAliasSQL)->(dbGoTop())
-    Do While !(cAliasSQL)->(Eof())
-
-        If RecLock("TRB",.t.)
-            If !Empty((cAliasSQL)->D2_XDTEMA)
-                TRB->TR_ST := "S"
-            Else
-                TRB->TR_ST := " " 
-            EndIf
-            TRB->TR_OK         := " "
-            TRB->TR_FILIAL     := (cAliasSQL)->E1_FILIAL
-            TRB->TR_NOTA 	   := (cAliasSQL)->VV0_NUMNFI
-            TRB->TR_SERIE      := (cAliasSQL)->VV0_SERNFI 
-            TRB->TR_EMISSAO    := SToD( (cAliasSQL)->E1_EMISSAO )
-            TRB->TR_CHASSI     := (cAliasSQL)->VRK_CHASSI
-            TRB->TR_DESCRI     := (cAliasSQL)->VX5_DESCRI
-            TRB->TR_PEDIDO     := IIF( !EMPTY((cAliasSQL)->VRJ_PEDIDO) , (cAliasSQL)->VRJ_PEDIDO , (cAliasSQL)->D2_PEDIDO ) 
-            TRB->TR_TPVENDA    := (cAliasSQL)->TPVENDA 
-            TRB->TR_NOME       := (cAliasSQL)->A1_NOME 
-            TRB->TR_NREDUZ     := (cAliasSQL)->A1_NREDUZ 
-            TRB->TR_CNPJ       := (cAliasSQL)->A1_CGC 
-            TRB->TR_OPCION     := (cAliasSQL)->VV2_OPCION
-            TRB->TR_DESCOPC    := (cAliasSQL)->VX5_DESCRI
-            TRB->TR_COREXT     := (cAliasSQL)->COREXT
-            TRB->TR_MODVEI     := IIF(!Empty( (cAliasSQL)->VRK_MODVEI ) , (cAliasSQL)->VRK_MODVEI , (cAliasSQL)->C6_XMODVEI ) 
-            TRB->TR_FABMOD     := IIF(!Empty( (cAliasSQL)->VRK_FABMOD ) , (cAliasSQL)->VRK_FABMOD , (cAliasSQL)->C6_XFABMOD )
-            TRB->TR_VALTAB     := (cAliasSQL)->VRK_VALTAB 
-            TRB->TR_VALFAT     := (cAliasSQL)->F2_VALFAT
-            TRB->TR_CHVNFE     := (cAliasSQL)->F2_CHVNFE 
-            TRB->TR_FORPAG     := (cAliasSQL)->VRJ_FORPAG 
-            TRB->TR_DESCCP     := (cAliasSQL)->E4_DESCRI 
-            TRB->TR_XFORPAG    := (cAliasSQL)->VRL_XFORPA   
-            TRB->TR_DESCTES    := (cAliasSQL)->DESCRI 
-            TRB->TR_EMISTIT    := IIF( Empty( SToD( (cAliasSQL)->E1_EMISSAO ) ), SToD("  /  /    "), SToD( (cAliasSQL)->E1_EMISSAO ) )
-            TRB->TR_VENCTIT    := IIF( Empty( SToD( (cAliasSQL)->E1_VENCTO  ) ), SToD("  /  /    "), SToD( (cAliasSQL)->E1_VENCTO  ) ) 
-            TRB->TR_BAIXATT    := IIF( Empty( SToD( (cAliasSQL)->E1_BAIXA   ) ), SToD("  /  /    "), SToD( (cAliasSQL)->E1_BAIXA   ) ) 
-            TRB->TR_VALTIT     := (cAliasSQL)->E1_VALOR 
-            TRB->TR_VALPAR     := (cAliasSQL)->E1_PARCELA 
-            TRB->TR_SALDO      := (cAliasSQL)->E1_SALDO 
-            TRB->TR_MUNIC      := (cAliasSQL)->A1_MUN 
-            TRB->TR_ESTADO     := (cAliasSQL)->A1_EST 
-            TRB->TR_NFORI      := IIF( !Empty( (cAliasSQL)->D1_NFORI ), "Sim", "Não" )
-            TRB->TR_DEVDOC     := (cAliasSQL)->D1_DOC 
-            TRB->TR_DEVSER     := (cAliasSQL)->D1_SERIE 
-            TRB->TR_EMISDV     := IIF( Empty( SToD( (cAliasSQL)->D1_EMISSAO ) ), SToD("  /  /    "), SToD( (cAliasSQL)->D1_EMISSAO ) ) 
-            TRB->TR_CODMAR     := (cAliasSQL)->VV0_CODMAR 
-            TRB->TR_RECO       := (cAliasSQL)->D2REGIS                
-            TRB->(MsUnLock())
-        Endif
-     (cAliasSQL)->(DbSkip())
-    EndDo*/
-   
+   // cQuery += "     SD2.D2REGIS, "                                 + CRLF
+   // cQuery += "     ' ' AS D_E_L_E_T_ "                            + CRLF
+   //cQuery += "     COALESCE(VRK.VRK_PEDIDO, '   ') AS VRK_PEDIDO, " + CRLF
+   //cQuery += "     SC5.C5_XTIPVEN, "                       + CRLF
+  
 Return() 
-
-
-/*
-=====================================================================================
-Programa.:              ZFATF028I
-Autor....:              A. Oliveira
-Data.....:              03/06/2026
-Descricao / Objetivo:   Função para marcar/desmarcar todos os registros do grid
-Doc. Origem:                  
-Solicitante:            Faturamento
-Uso......:              U_ZFATF028
-Obs......:
-=====================================================================================
-*/
-Static Function ZFATF028I(cMarca,lMarcar)
-Local aAreaINV  := (cAliasSC)->( GetArea() )
-
-dbSelectArea(cAliasSC)
-(cAliasSC)->( dbGoTop() )
-While !(cAliasSC)->( Eof() )
-    RecLock( (cAliasSC), .F. )
-    (cAliasSC)->TR_OK := IIf( lMarcar, cMarca, '  ' )
-    MsUnlock()
-    (cAliasSC)->( dbSkip() )
-EndDo
-RestArea( aAreaINV )
-
-Return(.T.)
 
 
 /*
@@ -625,29 +546,30 @@ aPosGet := MsObjGetPos(aSizeAut[3]-aSizeAut[1],305,;
 
     ACTIVATE MSDIALOG oDlgSCt CENTERED
 
-    TRB->( DbSetOrder(1) )
-    TRB->( DbGoTop() )
-    While !TRB->(Eof())
+    (cAliasSQL)->( DbSetOrder(1) )
+    (cAliasSQL)->(dbGoTop())
+    While !(cAliasSQL)-->(Eof())
 
-    If (!Empty(TRB->TR_OK) .AND. TRB->TR_ST==' ')     //Se diferente de vazio, é porque foi marcado
+    If (!Empty((cAliasSQL)->TR_OK) .AND. (cAliasSQL)->TR_ST==' ')     //Se diferente de vazio, é porque foi marcado
         
-        RecLock( (cAliasSC), .F. )
-        (cAliasSC)->TR_OK := '  '
-        (cAliasSC)->TR_ST := ' '        
-        MsUnlock()
+        RecLock( cAliasSQL, .F. )
+        (cAliasSQL)->D2_XMARKFP := '  '
+         MsUnlock()
 
         //cStatus   := TRB->TR_ST            
-        cNota     := TRB->TR_NOTA
-        cSerie    := TRB->TR_SERIE
-        cCHASSI   := TRB->TR_CHASSI
-        cDescri   := TRB->TR_DESCRI
-        dEmis     := TRB->TR_EMISSAO
-        cPedido   := TRB->TR_PEDIDO
-        cTpVenda  := TRB->TR_TPVENDA
-        cNome     := TRB->TR_NOME   //Recusado por: " + _cCodUs + " - " + _cNomeUs + " Data: " + DTOC(Date()) + " Hora: " + Time()
-        cNomeRed  := TRB->TR_NREDUZ
-        nCNPJ     := TRB->TR_CNPJ
-        ND2RECO   := TRB->TR_RECO
+        cNota     := cAliasSQL->VV0_NUMNFI
+        cSerie    := cAliasSQL->VV0_SERNFI
+        cCHASSI   := cAliasSQL->VRK_CHASSI
+        cDescri   := cAliasSQL->VX5_DESCRI
+        dEmis     := cAliasSQL->VV0_DATEMI
+        cPedido   := cAliasSQL->D2_PEDIDO
+        //cTpVenda  := cAliasSQL->TR_TPVENDA
+        cNome     := cAliasSQL->A1_NOME   //Recusado por: " + _cCodUs + " - " + _cNomeUs + " Data: " + DTOC(Date()) + " Hora: " + Time()
+        cNomeRed  := cAliasSQL->A1_NREDUZ
+        nCNPJ     := cAliasSQL->A1_CGC
+        ND2RECO   := cAliasSQL->TR_RECO
+
+
         
         IF lOk  .AND. !Empty(cEmail) 
             Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpVenda,cNome,cNomeRed,nCNPJ)
@@ -705,6 +627,7 @@ Endif
 
 //Popular_Temporaria()
 oBrowse:Refresh(.T.) 
+oTempTable:Delete()
 Return()
 
 
