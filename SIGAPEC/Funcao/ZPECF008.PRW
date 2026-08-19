@@ -15,11 +15,12 @@ Responsavel por Aglutinar e Separacao do orcamento passando pelas fases automati
 /*/
 User Function ZPECF008()
 
-	Local   bBlock    := ErrorBlock({|e| fErroBlock(e)})
+	Local   bBlock     := ErrorBlock({|e| fErroBlock(e)})
 
-	Private _cChave42 := "ZPECF042"
-	Private _cChave08 := "ZPECF008"
-	Private _cMarca   := ""
+	Private _cChave42  := "ZPECF042"
+	Private _cChave08  := "ZPECF008"
+	Private _cMarca    := ""
+	Private _aRollBack := {}
 
 	Begin Sequence
 		
@@ -41,6 +42,8 @@ Trata o erro caso ocorra liberando Lock e dando rollback
 /*/
 Static Function fErroBlock(oError)
 
+	Local nZ := 0 as numeric
+
 	If oError:gencode > 0
 		DBUnlockAll()
 
@@ -54,11 +57,20 @@ Static Function fErroBlock(oError)
 
 		UnlockByName(_cChave08 + cFilAnt + "_lock" , .T., .T. )
 
-		MsgAlert("Erro durante a execucao do processo de aglutinacao e separacao do orcamento ! " + CRLF + ;
+		cErro := "Erro durante a execucao do processo de aglutinacao e separacao do orcamento ! " + CRLF + ;
 				"Erro: " + cValToChar(oError:gencode) + CRLF + ;
 				"Linha: " + cValToChar(oError:procline) + CRLF + ;
 				"Descricao: " + oError:description + CRLF + ;
-				"Pilha de execucao: " + oError:ERRORSTACK,	"Atencao")
+				"Pilha de execucao: " + oError:ERRORSTACK
+
+		MsgAlert(cErro,	"Atencao")
+
+		For nZ := 1 To Len(_aRollBack)
+			VS1->(DBGoTo(_aRollBack[nZ, 1]))
+			RecLock("VS1", .F.)
+			VS1->VS1_OBSAGL += cErro
+			VS1->(MsUnLock())
+		Next				
 	EndIf
 Return()
 
@@ -241,25 +253,27 @@ Static Function ZPECF008A()
 	_cFilNNR    := FWXFilial("NNR")
 
 	If LockByName(_cChave08 +_cMarca + cFilAnt + "_lock",.T.,.T.)
-		//Carregar processo
-		For nZ := 1 To Len(_aArmazem)
-			LockByName(_cChave08 + cFilAnt + "_lock", .T., .T., .T.)
-			
-			NNR->(DBSetOrder(1)) //NNR_FILIAL+NNR_CODIGO                                                                                                                                           
-			If NNR->(MsSeek(_cFilNNR+ _aArmazem[nZ]))
-				If _lJob
-					ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave, _aArmazem[nZ], @_aOndaRel )
+		Begin Transaction 
+			//Carregar processo
+			For nZ := 1 To Len(_aArmazem)
+				LockByName(_cChave08 + cFilAnt + "_lock", .T., .T., .T.)
+				
+				NNR->(DBSetOrder(1)) //NNR_FILIAL+NNR_CODIGO                                                                                                                                           
+				If NNR->(MsSeek(_cFilNNR+ _aArmazem[nZ]))
+					If _lJob
+						ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave, _aArmazem[nZ], @_aOndaRel )
+					Else
+						FwMsgRun(,{ |_oSay| ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave, _aArmazem[nZ], @_aOndaRel, @_oSay ) }, "Separacao orcamentos armazem "+_aArmazem[nZ]+" - "+AllTrim(NNR->NNR_DESCRI)+", Aguarde...")  //Separacao orcamentos / Aguarde
+					Endif
 				Else
-					FwMsgRun(,{ |_oSay| ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave, _aArmazem[nZ], @_aOndaRel, @_oSay ) }, "Separacao orcamentos armazem "+_aArmazem[nZ]+" - "+AllTrim(NNR->NNR_DESCRI)+", Aguarde...")  //Separacao orcamentos / Aguarde
-				Endif
-			Else
-				_cLogProc += "Nao encontrado armazem " + _aArmazem[nZ] + " na tabela NNR !" + CRLF
-			EndIf
-		Next
-		ZPECF08RESumo(_aOndaRel)
+					_cLogProc += "Nao encontrado armazem " + _aArmazem[nZ] + " na tabela NNR !" + CRLF
+				EndIf
+			Next
+			ZPECF08RESumo(_aOndaRel)
 
-		//Validadr aondarel se possui enviado
-		ZPECF08R07(_aOndaRel)
+			//Validadr aondarel se possui enviado
+			ZPECF08R07(_aOndaRel)
+		End Transaction
 	Else
 		MsgInfo("Nao e possivel realizar a Geracao da Onda." + CRLF + ;
 				" Onda sendo Gerada para a Marca . " + _cMarca + CRLF+;
@@ -709,6 +723,8 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 			.And. _cCliFat  	== (_cAliasTRB)->VS1_CLIFAT;
 			.And. _cLoja 		== (_cAliasTRB)->VS1_LOJA  ;
 			.And. _cFormaPgto 	== (_cAliasTRB)->VS1_FORPAG
+
+			aAdd(_aRollBack, (_cAliasTRB)->NREGVS1)
 
 			_lRet		 := .T.
 			_aMensAglu	 := {}
