@@ -50,13 +50,6 @@ Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd, lSend2Srv a
        cDelimiter := ","		
     EndIf
 
-    //Testar se existe excel instalado na maquina
-    /*
-    If ApOleClient("MsExcel") = .F.
-        ApMsgStop("Não detectei excel instalado na máquina:", cMsgHead)
-        Return aRes
-    EndIf
-    */
     // Se nao enviar cArq, abre dialogo para escolher o arquivo
     If Empty(cArq) = .T.
   
@@ -72,9 +65,11 @@ Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd, lSend2Srv a
     EndIf
 
     // Gere o nome do arquivo CSV temporario
-    cArqCsv := GetTempPath() + zArqSemExt(cArq) + ".csv"
-    cArqTmp := GetTempPath() + zArqSemExt(cArq) + ".tmp"
+    cArqXls := GetClientDir() + zArqSemExt(cArq) + "_" + DToS(Date()) + "_" + StrTran(TIME(), ":", "") + ".Xlsx"
+    cArqCsv := GetTempPath() + zArqSemExt(cArq) + "_" + DToS(Date()) + "_" + StrTran(TIME(), ":", "") + ".csv"
+    cArqTmp := GetTempPath() + zArqSemExt(cArq) + "_" + DToS(Date()) + "_" + StrTran(TIME(), ":", "") + ".tmp"
 
+    FErase(cArqXls)
     FErase(cArqCsv)
     FErase(cArqTmp)
 
@@ -83,6 +78,8 @@ Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd, lSend2Srv a
         ApMsgStop("Arquivo não encontrado:" + cArq, cMsgHead)
         Return aRes
     EndIf
+
+    __CopyFile(cArq, cArqXls)
 
     oProcess:SetRegua1(4)
     oProcess:SetRegua2(2)
@@ -99,7 +96,7 @@ Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd, lSend2Srv a
     oProcess:IncRegua1("2/4 Arq CSV temporario")
     oProcess:SetRegua2(20)
 
-    nShell := Shellexecute('open', '"' + GetClientDir() + cExe + '"', '"' + Alltrim(cArq) + '" "' + cIdPlan + '" "' + cDelimiter + '" ' , GetClientDir(), 0)
+    nShell := Shellexecute('open', '"' + GetClientDir() + cExe + '"', '"' + Alltrim(cArqXls) + '" "' + cIdPlan + '" "' + cDelimiter + '" ' , GetClientDir(), 0)
 
     While File(cArqCsv) = .F.
         nPassos += 1
@@ -110,8 +107,13 @@ Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd, lSend2Srv a
         EndIf
 
         If nPassos = 100
-            ApMsgStop("A conversão excedeu o tempo limite para o arquivo" + cArq, cMsgHead)
-            Return aRes
+            If File(cArqTmp) = .T.
+                FRename(cArqTmp, cArqCsv)
+                Exit
+            Else
+                ApMsgStop("A conversão excedeu o tempo limite para o arquivo" + cArq, cMsgHead)
+                Return aRes
+            EndIF
         EndIf
 
         oProcess:IncRegua2("Convertendo arquivo...")
@@ -132,7 +134,7 @@ Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd, lSend2Srv a
             Return aRes
         EndIf
 
-        cArqCsv := "\system\" + zArqSemExt(cArq) + ".csv"
+        cArqCsv := "\system\" + zArqSemExt(cArqCsv) + ".csv"
     EndIf
 
     oFile := FWFileReader():New(cArqCsv)
