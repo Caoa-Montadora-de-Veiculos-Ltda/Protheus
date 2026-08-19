@@ -38,7 +38,7 @@ Local _cTitulo                                      As Character
     //ConOut(_cJsonGerado)
     //_oProcesso:ProcessarPlanilha("000000000014158", _oJSLayoutanilha)
 
-    _cMens      := '<h1>Confirma?</h2><br>Tem certeza que deseja alterar os valores referente a importação ? <font color="#FF0000"><b>Serão alterados campos DUIMP Impostos como NCM, Aliquota como PIS, COFINS, este processo para este processo sera gravado log</b></font>. '
+    _cMens      := '<h1>Confirma?</h2><br>Tem certeza que deseja alterar os valores referente ao docto de importação importação ? <font color="#FF0000"><b>Serão alterados campos DUIMP Impostos como NCM, Aliquota como PIS, COFINS, este processo para este processo sera gravado log</b></font>. '
     _cTitulo    := '<font color="#FF0000"><b>IMPORTANTE</b></font>' 
 	If MsgYesNo( _cMens, _cTitulo )
         _oProcesso:ProcessarPlanilha(SW6->W6_HAWB, _oJSLayoutanilha)
