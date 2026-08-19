@@ -14,6 +14,8 @@ Local _oJSLayoutanilha  := JsonObject():New()       As Object
 local _oProcesso                                    As Object
 Local _aListaCampos     := {}                       As Array
 Local _cJsonGerado      := ""                       As Character
+Local _cMens                                        As Character
+Local _cTitulo                                      As Character
 
     _oProcesso := ProcessaEICDuimp():New()
     If ValType(_oProcesso) != "O"
@@ -34,8 +36,14 @@ Local _cJsonGerado      := ""                       As Character
     _cJsonGerado := _oJSLayoutanilha:ToJson()
     //ConOut("=== JSON EM FORMATO DE ARRAY GERADO ===")
     //ConOut(_cJsonGerado)
-    _oProcesso:ProcessarPlanilha("000000000014158", _oJSLayoutanilha)
-Return _oJSLayoutanilha
+    //_oProcesso:ProcessarPlanilha("000000000014158", _oJSLayoutanilha)
+
+    _cMens      := '<h1>Confirma?</h2><br>Tem certeza que deseja alterar os valores referente a importação ? <font color="#FF0000"><b>Serão alterados campos DUIMP Impostos como NCM, Aliquota como PIS, COFINS, este processo para este processo sera gravado log</b></font>. '
+    _cTitulo    := '<font color="#FF0000"><b>IMPORTANTE</b></font>' 
+	If MsgYesNo( _cMens, _cTitulo )
+        _oProcesso:ProcessarPlanilha(SW6->W6_HAWB, _oJSLayoutanilha)
+    Endif
+Return Nil
 
 /*/
  FUNÇÕES DE CARGA (Alimentando o Array)

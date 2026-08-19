@@ -61,52 +61,83 @@ Abre os logs gerados em uma tela de FWMBrowse com suporte a impressão.
 @since 16/08/2026
 /*/
 Method ExibirBrowseLogs() class ZMntMsgJson
-    Local oBrowse
-    Local aCampos     := {}
-    Local aBrowseData := {}
-    Local nI
-    Local oLogMsg
+    local oTempTable as object
+    local cAliasTemp as character
+    local oBrowse    as object
+    local aFields    as array
+    local nI         as numeric
+    local oItem      as object
 
-    // Verifica se existem mensagens gravadas no array JSON
-    If Len(::oMsgRetJson) == 0
-        MsgInfo("Não há logs gerados para exibição.", "Log de Processamento")
-        Return
-    EndIf
+    // Valida se existem logs na propriedade da própria classe
+    if ::oMsgRetJson == Nil .or. Len(::oMsgRetJson) == 0
+        MsgInfo("Não existem logs registrados para visualização.", "Atenção")
+        return Nil
+    endif
 
-    // Prepara os dados para o Browse lendo o array de JSONs gerado na execução
-    For nI := 1 To Len(::oMsgRetJson)
-        oLogMsg := ::oMsgRetJson[nI]
-        
-        // Adiciona a linha ao array do Browse. Convertendo para Caractere para exibição visual
-        Aadd(aBrowseData, { ;
-            cValToChar(oLogMsg["Refetencia"]), ;
-            cValToChar(oLogMsg["Descricao"]), ;
-            cValToChar(oLogMsg["Posicao"]), ;
-            cValToChar(oLogMsg["Vlr Original"]), ;
-            cValToChar(oLogMsg["Vlr Planilha"]), ;
-            cValToChar(oLogMsg["Reg Ajustado"]) ;
-        })
-    Next nI
+    cAliasTemp := GetNextAlias()
 
-    // Definição das colunas do Browse
-    AAdd(aCampos, {"Referência"  , "C", 15, 0, 1})
-    AAdd(aCampos, {"Descrição"   , "C", 80, 0, 2})
-    AAdd(aCampos, {"Linha"       , "C", 08, 0, 3})
-    AAdd(aCampos, {"Vlr Original", "C", 20, 0, 4})
-    AAdd(aCampos, {"Vlr Planilha", "C", 20, 0, 5})
-    AAdd(aCampos, {"Reg Ajustado", "C", 12, 0, 6})
+    // 1. Definição da Tabela Temporária
+    aFields := {}
+    AAdd(aFields, {"LOG_REF"    , "C", 50,  0})
+    AAdd(aFields, {"LOG_DESC"   , "C", 150, 0})
+    AAdd(aFields, {"LOG_POS"    , "N", 10,  0})
+    AAdd(aFields, {"LOG_VLRORI" , "C", 50,  0})
+    AAdd(aFields, {"LOG_VLRXLS" , "C", 50,  0})
+    AAdd(aFields, {"LOG_REG"    , "N", 10,  0})
 
-    // Instancia e configura o FWMBrowse
-    oBrowse := FWmBrowse():New()
-    oBrowse:SetArray(aBrowseData)
-    oBrowse:SetColumns(aCampos)
-    oBrowse:SetDescription("Log de Divergências e Atualizações - Leitura de Planilha")
-    oBrowse:SetUseFilter(.T.)
+    oTempTable := FWTemporaryTable():New(cAliasTemp)
+    oTempTable:SetFields(aFields)
     
-    // Ativa o Browse (já inclui nativamente o botão de imprimir)
+    //Não criar indices deixar vir na forma que foi gerada o log
+    // 2. Criação dos Índices para habilitar a Pesquisa  
+    // O usuário poderá pesquisar pela Referência (Ordem 1) ou pela Descrição (Ordem 2)
+    //oTempTable:AddIndex("01", {"LOG_REF"})
+    //oTempTable:AddIndex("02", {"LOG_DESC"})
+    
+    oTempTable:Create()
+
+    // 3. Populando a Tabela Temporária
+    for nI := 1 to Len(::oMsgRetJson)
+        oItem := ::oMsgRetJson[nI]
+
+        RecLock(cAliasTemp, .T.)
+            (cAliasTemp)->LOG_REF    := Padr(cValToChar(oItem["Refetencia"]),50)
+            (cAliasTemp)->LOG_DESC   := Padr(cValToChar(oItem["Descricao"]),150)
+            (cAliasTemp)->LOG_POS    := Val(cValToChar(oItem["Posicao"]))
+            (cAliasTemp)->LOG_VLRORI := cValToChar(oItem["Vlr Original"])
+            (cAliasTemp)->LOG_VLRXLS := cValToChar(oItem["Vlr Planilha"])
+            (cAliasTemp)->LOG_REG    := Val(cValToChar(oItem["Reg Ajustado"]))
+        (cAliasTemp)->(MsUnlock())
+    next nI
+
+    (cAliasTemp)->(DbGoTop())
+
+    // 4. Montagem do Browse para o Usuário
+    oBrowse := FWMBrowse():New()
+    oBrowse:SetAlias(cAliasTemp)
+    oBrowse:SetDescription("Visualização dos Logs de Processamento")
+    oBrowse:DisableDetails()
+    
+    // Habilita o botão de Filtro no menu para o usuário criar filtros dinâmicos
+    oBrowse:SetUseFilter(.T.)
+ 
+    // Colunas da Grade
+    oBrowse:AddColumn({"Referência",   {|| (cAliasTemp)->LOG_REF},    "C", "@!", 1, 15})
+    oBrowse:AddColumn({"Descrição",    {|| (cAliasTemp)->LOG_DESC},   "C", "@!", 1, 40})
+    oBrowse:AddColumn({"Posição/Linha",{|| (cAliasTemp)->LOG_POS},    "N", "999999", 2, 10})
+    oBrowse:AddColumn({"Vlr Original", {|| (cAliasTemp)->LOG_VLRORI}, "C", "@!", 1, 15})
+    oBrowse:AddColumn({"Vlr Planilha", {|| (cAliasTemp)->LOG_VLRXLS}, "C", "@!", 1, 15})
+    oBrowse:AddColumn({"Reg. Ajustado",{|| (cAliasTemp)->LOG_REG},    "N", "999999", 2, 10})
+    // Botão de Sair
+    //oBrowse:AddButton("Sair", {|| oBrowse:End()}, "Sair", "Fechar a visualização")
+	oBrowse:AddButton("Fechar"		, { || MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
+    // Exibe a tela
     oBrowse:Activate()
 
-Return Nil
+    // 5. Limpeza da Tabela Temporária ao Fechar
+    oTempTable:Delete()
+
+return Nil
 
 
 /*/{Protheus.doc} ExibirBrowseLogs

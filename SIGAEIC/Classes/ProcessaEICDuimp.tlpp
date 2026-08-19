@@ -32,14 +32,13 @@ Class ProcessaEICDuimp
     Public Method ProcessarPlanilha(_cHawb As Character, _oJLayouplanilha As Object)    As Logical
     Public Method SelecionarArquivo(_cDir As Character, _cMask As Character)            As Logical
     Public Method ZXLerXlsx(_oSay As Object)          
-    Public Method ExibirBrowseLogs()
-  
+    Public Method CarregarDadosBanco()
+
     Private Method ZVerificaFatura()                    As Logical
     Private Method ZRetornaValores(_xValor, _cTipo)     As Variant
     Private Method ZRetChaveNumeric(_xValor, _cCampo)   As Variant    
     Private Method ZincluiIndice(_aCabecLay)            As Logical
     Private Method ZCarregaDadosPlanilha(_nLinIni As Numeric, _nLinFim As Numeric) As Logical    
-    Private Method CarregarDadosBanco()
     Private Method AtualizaEIC()                        As Logical
     Private Method Gravalog(_cRef, _cMsgLog, _nLinha, _xValorCpo, _xValorXls, _nReg)
     Private Method ZverDuplicidade(_cVarCab)
@@ -65,9 +64,9 @@ Return self
 
 // Método orquestrador
 Method ProcessarPlanilha(_cHawb, _oJLayouplanilha) As Logical Class ProcessaEICDuimp
-Local _cDir     := "c:\temp\"                               As Character
+Local _cDir     := GetTempPath()                            As Character
 Local _cMask    := "(*.xlsx)|*.XLSX|','(*.*)|*.*|'"         As Character
-//Local _lRet                                                 As Logical
+Local _lRet     := .F.                                            As Logical
 Local _oSay                                                 As Object
 
 Default _cHawb              := ""
@@ -75,7 +74,7 @@ Default _oJLayouplanilha    := Nil
 
     Begin Sequence
         
-        ::Gravalog("INICIO","Usuario "+RetCodUsr()+" "+DtoC(Date())+" "+Time())
+        ::Gravalog("INICIO","Usuario "+Upper(AllTrim(UsrRetName(RetCodUsr())))+" "+DtoC(Date())+" "+Time())
         If Empty(_cHawb)
             ::Gravalog("ARQUIVO", "Não informado Processo.")
             Break
@@ -117,18 +116,18 @@ Default _oJLayouplanilha    := Nil
         Else 
             ::AtualizaEIC()
         Endif       
-        //Visualizar log
-        ::oMntMsgJson:ExibirBrowseLogs()
+        _lRet     := .T.
 End Sequence     
-::Gravalog("TERMINO","Usuario "+RetCodUsr()+" "+DtoC(Date())+" "+Time())
+::Gravalog("TERMINO","Usuario "+Upper(AllTrim(UsrRetName(RetCodUsr())))+" "+DtoC(Date())+" "+Time())
 
 If !Empty(::cArquivoBco) .And. Select((::cArquivoBco)) <> 0
 	(::cArquivoBco)->(DbCloseArea())
 	Ferase(::cArquivoBco+GetDBExtension())
 Endif      
 
-//::ExibirBrowseLogs()
-Return .T.
+//Visualizar log
+::oMntMsgJson:ExibirBrowseLogs()
+Return _lRet
 
 Method ZXLerXlsx(_oSay) Class ProcessaEICDuimp
 Local _lRet         := .F.          As Logical 
@@ -197,7 +196,6 @@ Begin Sequence
     _lRet := .T.
 End Sequence
 ::oExcel:Close()
-::Gravalog("TERMINO","Usuario "+RetCodUsr()+" "+DtoC(Date())+" "+Time())
 Return _lRet
   
 Method CarregarDadosBanco() Class ProcessaEICDuimp
@@ -246,7 +244,7 @@ Local _cMsg                                     As Character
     //             AND SWV.WV_COD_I    =  %exp:_cCodI%            
     //             AND SW8.W8_QTDE     = %exp:_nQtde%
     If (_cAliasPesq)->(EoF()) .Or. (_cAliasPesq)->EIJ_RECNO == 0
-        _cMsg := "Não localizado registros para alteração total de linhas a ser avalida, HAWB "+_cHawb
+        _cMsg := "Não localizado registros para alteração HAWB "+_cHawb
         ::Gravalog("Atuaizacao", _cMsg )
         ::cArquivoBco   := ""
     Else     
@@ -391,32 +389,6 @@ Local _xValorBase                           As Variant
     // No final gerar um log de quanto foi lido, quanto foi alterado e possíveis erros
     ::Gravalog("RESUMO", "Processamento Concluido. Lidos: " + cValToChar(_nLidos), "Alterados: " + cValToChar(_nAlterados) + " | Erros: " + cValToChar(_nErros), 0)
 Return .T.
-
-
-Method ExibirBrowseLogs() Class ProcessaEICDuimp
-Local _aCampos      := {}                       As Array
-Local _aBrowseData  := {}                       As Array
-Local _oBrowse                                  As Object
-Local _nPos                                     As Numeric                                   
-Local _ojItemLog                                As Object
-    
-    // Preparar os dados (Extraindo do JSON)
-    For _nPos := 1 To Len(::jLogs['logs'])
-        _ojItemLog := ::ojLogs['logs'][_nPos]
-        Aadd(aBrowseData, { _ojItemLog['tipo'], _ojItemLog['codigo'], _ojItemLog['detalhe'] })
-    Next _nPos
-    // Montagem da tela
-    _oBrowse := FWmBrowse():New()
-    _oBrowse:SetArray(_aBrowseData)
-    // Definindo as colunas
-    AAdd(_aCampos, {"Tipo"    , "C", 20, 0, 1})
-    AAdd(_aCampos, {"Código"  , "C", 15, 0, 2})
-    AAdd(_aCampos, {"Detalhes", "C", 80, 0, 3})
-    _oBrowse:SetColumns(_aCampos)
-    _oBrowse:SetDescription("Log de Conciliação EIC Duimp")
-    _oBrowse:Activate()
-Return Nil
-
 
 
 /*/{Protheus.doc} SelecionarArquivo
@@ -674,9 +646,9 @@ Local _oTempDados   := JsonObject():New()   As Object
         Next _nPos
         If _nQtde == 0  
             If Empty(_cCodigo)
-                ::Gravalog("ARQUIVO", "Valor zerado na quantidade linha: "+StrZero(_nLinha)+" Registro será desprezado")
+                ::Gravalog("ARQUIVO", "Valor zerado na quantidade linha: "+StrZero(_nLinha,6)+" Registro será desprezado")
             Else 
-                ::Gravalog("ARQUIVO", "Valor zerado na quantidade linha: "+StrZero(_nLinha)+" Processo abortado")
+                ::Gravalog("ARQUIVO", "Valor zerado na quantidade linha: "+StrZero(_nLinha,6)+" Processo abortado")
                 Return .F.
             Endif    
             Loop
