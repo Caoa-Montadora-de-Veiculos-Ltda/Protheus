@@ -76,6 +76,9 @@ Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd, lSend2Srv a
     // Valida se o arquivo informado existe
     If File(cArq,/*nWhere*/,.T.) = .F.
         ApMsgStop("Arquivo não encontrado:" + cArq, cMsgHead)
+        FErase(cArqXls)
+        FErase(cArqCsv)
+        FErase(cArqTmp)
         Return aRes
     EndIf
 
@@ -141,6 +144,9 @@ Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd, lSend2Srv a
 
     If oFile:Open() = .F.
         ApMsgStop("Não foi possível efetuar a leitura do arquivo." + cArq, cMsgHead)
+        FErase(cArqXls)
+        FErase(cArqCsv)
+        FErase(cArqTmp)
         Return aRes
     EndIf
 
@@ -148,9 +154,11 @@ Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd, lSend2Srv a
 
     if lEnd = .T.   //VERIFICAR SE NÃO CLICOU NO BOTAO CANCELAR
         ApMsgStop("Processo cancelado pelo usuário." + cArq, cMsgHead)
+        FErase(cArqXls)
+        FErase(cArqCsv)
+        FErase(cArqTmp)
         Return aRes
     EndIf
-
 
     oProcess:IncRegua1("3/4 Ler Arquivo CSV")
     oProcess:SetRegua2(Len(aLines))
@@ -185,6 +193,7 @@ Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd, lSend2Srv a
     oProcess:SetRegua2(1)
     oProcess:IncRegua2("")
 
+    FErase(cArqXls)
     FErase(cArqCsv)
     FErase(cArqTmp)
 
