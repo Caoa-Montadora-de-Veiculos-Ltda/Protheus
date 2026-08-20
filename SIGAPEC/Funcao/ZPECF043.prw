@@ -75,6 +75,8 @@ Begin Sequence
 		oBrowse:AddButton("Fechar",{|| MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
 		// Botao para produtos similares
 		//oBrowse:AddButton("Similares"  	, { || FWMsgRun(,{ | _oSay | ZPECF30ITS() 		}, "Itens Relacionados"	, "Localizando"				) },,,, .F., 2 )
+		// Botao para salvar sugestão
+		oBrowse:AddButton("Submeter Sugestão"  	, { || FWMsgRun(,{ | _oSay | ProcSubmSug() 	}, "Submetendo Sugestão"	, "Aguarde..."				) },,,, .F., 2 )
 
 		oBrowse:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 		oBrowse:Activate() 		// Exibe o browse
@@ -1400,6 +1402,108 @@ Begin Sequence
 
 	// Ativa o browse
 	oBrowseInv:Activate()
+
+End Sequence
+
+Return 
+
+/*/{Protheus.doc} ProcSubmSug
+	Atualiza a tabela ZZS com os produtos que foram submetidos para sugestão de compra.
+	@type  Static Function
+	@author user
+	@since 19/08/2026
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
+Static Function ProcSubmSug(cAliasSai)
+
+Local nRec       := 0
+Local nIncluidos := 0
+Local nAlterados := 0
+Local cCodigo    := ""
+Local cFilial    := FWxFilial("ZZS")
+Local cDelete    := ""
+
+Begin Sequence
+
+	cDelete := "DELETE FROM " + RetSqlName("ZZS")
+		
+	If TcSqlExec(cDelete) < 0
+
+		Help( ,, "Caoa",, TcSqlError() , 1, 0)
+		break
+
+	EndIf
+
+	DbSelectArea("ZZS")
+	DbSelectArea(cAliasSai)
+	(cAliasSai)->(DbGoTop())
+
+	While !(cAliasSai)->(Eof())
+
+		// Código do produto vindo da tabela temporária
+		cCodigo := AllTrim((cAliasSai)->B1_COD)
+
+		ZZS->(DbSetOrder(1))
+
+		// SE JÁ EXISTE -> ATUALIZA
+		If ZZS->(DbSeek(cFilial + cCodigo))
+
+			If RecLock("ZZS", .F.)
+
+				// Atualiza os campos desejados
+				ZZS->ZZS_FILIAL := cFilial
+				ZZS->ZZS_CODIGO := AllTrim((cAliasSai)->B1_COD)
+
+				// Aqui você poderá colocar outros campos
+				// que deverão receber a informação mais recente.
+				//
+				// Exemplo:
+				// ZZS->ZZS_CAMPO := (cAlias)->B1_CAMPO
+
+				MsUnlock()
+
+				nAlterados++
+
+			EndIf
+
+		// NÃO EXISTE -> INCLUI
+		Else
+
+			If RecLock("ZZS", .T.)
+
+				ZZS->ZZS_FILIAL := cFilial
+				ZZS->ZZS_CODIGO := cCodigo
+
+				// Outros campos da inclusão podem entrar aqui
+
+				MsUnlock()
+
+				nIncluidos++
+
+			EndIf
+
+		EndIf
+
+		// Volta para a tabela temporária
+		//DbSelectArea(cAliasSai)
+		(cAliasSai)->(DbSkip())
+
+		nRec++
+
+	EndDo
+
+	// Mensagem de resultado
+	MsgInfo( ;
+			"Processamento concluído!" + CRLF + CRLF + ;
+			"Registros analisados : " + cValToChar(nRec) + CRLF + ;
+			"Registros incluídos  : " + cValToChar(nIncluidos) + CRLF + ;
+			"Registros atualizados: " + cValToChar(nAlterados)
+	)
 
 End Sequence
 
