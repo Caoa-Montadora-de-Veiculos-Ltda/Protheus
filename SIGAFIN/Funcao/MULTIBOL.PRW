@@ -1934,7 +1934,7 @@ User Function fGetNUmBco()
 			Endif
 
 			RecLock("SEE", .F.)
-       		SEE->EE_FAXATU := cNUmBco	//StrZero(Val(SEE->EE_FAXATU) + 1,10) 
+       		SEE->EE_FAXATU := StrZero(Val(cNUmBco) + 1,10)  //Desta forma grava o Proximo Numero a ser utilizado na tabela SEE
 			SEE->(MsUnlock())
 			SEE->(DbCommit())
 			Exit
