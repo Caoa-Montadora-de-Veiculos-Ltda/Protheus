@@ -561,27 +561,48 @@ Static Function fAtuEIJ(cHawb as character, nPeso as numeric, cCodProd as charac
     Local cmd      := "" as character
 
     BeginSql Alias cAliQry
-        SELECT
+        SELECT 
             EIJ.R_E_C_N_O_ AS RECEIJ
-        FROM
-            EIJ010 EIJ
-                INNER JOIN SWV010 SWV
-                ON  SWV.WV_FILIAL = EIJ.EIJ_FILIAL
-                AND SWV.WV_HAWB   = EIJ.EIJ_HAWB
-                AND SWV.WV_ID     = EIJ.EIJ_IDWV
-                AND SWV.%notDel%
-                    INNER JOIN SW8010 SW8
-                        ON SW8.W8_FILIAL   = SWV.WV_FILIAL
-                        AND SW8.W8_HAWB    = SWV.WV_HAWB
-                        AND SW8.W8_COD_I   = SWV.WV_COD_I
-                        AND SW8.W8_PO_NUM  = SWV.WV_PO_NUM
-                        AND SW8.W8_POSICAO = SWV.WV_POSICAO
-                        AND SW8.W8_SI_NUM  = SWV.WV_SI_NUM
-                        AND SW8.%notDel%
-        WHERE
-                EIJ.%notDel%
-            AND EIJ.EIJ_HAWB  = %Exp:cHawb%
-            AND SWV.WV_COD_I  = %Exp:cCodProd%
+        FROM 
+            %Table:SWV% SWV
+            INNER JOIN %Table:SW7% SW7 
+                ON  SW7.W7_FILIAL  = SWV.WV_FILIAL 
+                AND SW7.W7_HAWB    = SWV.WV_HAWB 
+                AND SW7.W7_PGI_NUM = SWV.WV_PGI_NUM
+                AND SW7.W7_CC      = SWV.WV_CC
+                AND SW7.W7_SI_NUM  = SWV.WV_SI_NUM
+                AND SW7.W7_COD_I   = SWV.WV_COD_I
+                AND SW7.W7_POSICAO = SWV.WV_POSICAO
+                AND SW7.W7_FORN    = SWV.WV_FORN
+                AND SW7.W7_FORLOJ  = SWV.WV_FORLOJ
+                AND SW7.W7_PO_NUM  = SWV.WV_PO_NUM
+                AND SW7.%notDel%
+            INNER JOIN %Table:SW8% SW8 
+                ON  SW8.W8_FILIAL  = SW7.W7_FILIAL
+                AND SW8.W8_HAWB    = SW7.W7_HAWB
+                AND SW8.W8_PO_NUM  = SW7.W7_PO_NUM
+                AND SW8.W8_CC      = SW7.W7_CC
+                AND SW8.W8_FORN    = SW7.W7_FORN
+                AND SW8.W8_FORLOJ  = SW7.W7_FORLOJ
+                AND SW8.W8_SI_NUM  = SW7.W7_SI_NUM
+                AND SW8.W8_FABR    = SW7.W7_FABR
+                AND SW8.W8_FABLOJ  = SW7.W7_FABLOJ
+                AND SW8.W8_COD_I   = SW7.W7_COD_I
+                AND SW8.W8_POSICAO = SW7.W7_POSICAO
+                AND SW8.%notDel%
+            LEFT JOIN 
+                %Table:EIJ% EIJ 
+                ON  EIJ.EIJ_FILIAL = SWV.WV_FILIAL 
+                AND EIJ.EIJ_HAWB   = SWV.WV_HAWB 
+                AND EIJ.EIJ_PO_NUM = SWV.WV_PO_NUM
+                AND EIJ.EIJ_FORN   = SWV.WV_FORN
+                AND EIJ.EIJ_FORLOJ = SWV.WV_FORLOJ
+                AND EIJ.EIJ_IDWV   = SWV.WV_ID
+                AND EIJ.%notDel%
+            WHERE 
+                    EIJ.%notDel%
+                AND EIJ.EIJ_HAWB  = %Exp:cHawb%
+                AND SWV.WV_COD_I  = %Exp:cCodProd%          
     EndSql
 
     While (cAliQry)->(Eof()) = .F.
