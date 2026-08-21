@@ -543,45 +543,45 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 	VS1->(ConfirmSx8())
 
 	//Caso o usuario informe a numeracao do orcamentono parametor inicial e final nao executar como bypass DAC 
-	If !Empty(_cNumOrcDe) .or.  (!"Z" $ _cNumOrcAte .OR. _cNumOrcAte = Replicate("9",Len(_cNumOrcAte)))
+	If !Empty(_cNumOrcDe) .or.  (!"Z" $ _cNumOrcAte .OR. !_cNumOrcAte = Replicate("9",Len(_cNumOrcAte)))
 		_nByPass := 2
 	Endif	
 
 	//Separar os itens que nao serao lidos BY PASS 
 	//Verifica itens que nao posuem saldos no orcamento despresando no processamento, verifica saldo item principal, similar, substituto e KIT
-	If _nByPass == 1
-		If _nXBO == 2 
-			Aviso("AVISO","Nao  sera possivel processar Provisorio pois a indicacao de BO esta como nao para BO, "+;
-						"para processamento Provisorio somente leva em consideracao BOs ! ",{"Ok"})
-			_lRet := .F.
-			REturn()	
-		EndIf
+	// If _nByPass == 1
+	// 	If _nXBO == 2 
+	// 		Aviso("AVISO","Nao  sera possivel processar Provisorio pois a indicacao de BO esta como nao para BO, "+;
+	// 					"para processamento Provisorio somente leva em consideracao BOs ! ",{"Ok"})
+	// 		_lRet := .F.
+	// 		REturn()	
+	// 	EndIf
 
-		If !ZPEC08PROVisorio(_cAglutina, _cWhere, _cLocal, _cConectWis, _cCdEmpWIS)  //verificar se enviar somente BO, todos ou sem BO
-			Aviso("AVISO","Nao foi possivel atualizar os itens Provisorios ! ",{"Ok"})
-			_lRet := .F.
-			aAdd(_aOndaRel, {;
-							_cAglutina  					       /*Num Aglutina*/      ;
-							, _cLocal    					       /*Armazem*/           ;
-							, NNR->NNR_DESCRI				       /*Desc Armazem*/      ;
-							, _nTotByPass+_nRegProcess 		       /*Total Registros*/   ;
-							, _nRegProcess 					       /*Selecionados*/      ;
-							, _nProcessado 					       /*Lidos*/             ;
-							, _nGerado 						       /*Gerados*/           ;
-							, _nEnviado 					       /*Enviados*/          ;
-							, _nEnviadoErr 					       /*Problemas de Envio*/;
-							, DToC(_dInicio) + " as " + _cHsInicio /*Iniciado em*/       ;
-							, DToC(_dFinal ) + " as " + _cHsFinal  /*Finalizado em*/     ;
-				};
-			)			
-			REturn()	
-		EndIf
+	// 	If !ZPEC08PROVisorio(_cAglutina, _cWhere, _cLocal, _cConectWis, _cCdEmpWIS)  //verificar se enviar somente BO, todos ou sem BO
+	// 		Aviso("AVISO","Nao foi possivel atualizar os itens Provisorios ! ",{"Ok"})
+	// 		_lRet := .F.
+	// 		aAdd(_aOndaRel, {;
+	// 						_cAglutina  					       /*Num Aglutina*/      ;
+	// 						, _cLocal    					       /*Armazem*/           ;
+	// 						, NNR->NNR_DESCRI				       /*Desc Armazem*/      ;
+	// 						, _nTotByPass+_nRegProcess 		       /*Total Registros*/   ;
+	// 						, _nRegProcess 					       /*Selecionados*/      ;
+	// 						, _nProcessado 					       /*Lidos*/             ;
+	// 						, _nGerado 						       /*Gerados*/           ;
+	// 						, _nEnviado 					       /*Enviados*/          ;
+	// 						, _nEnviadoErr 					       /*Problemas de Envio*/;
+	// 						, DToC(_dInicio) + " as " + _cHsInicio /*Iniciado em*/       ;
+	// 						, DToC(_dFinal ) + " as " + _cHsFinal  /*Finalizado em*/     ;
+	// 			};
+	// 		)			
+	// 		REturn()	
+	// 	EndIf
 		
-		_cWhere += "AND VS1.VS1_XONDA <>  '"+_cAglutina+"'"
-		_nTotByPass := XCONTBYPAss( _cAglutina ) 
-	Else
+	// 	_cWhere += "AND VS1.VS1_XONDA <>  '"+_cAglutina+"'"
+	// 	_nTotByPass := XCONTBYPAss( _cAglutina ) 
+	// Else
 		_nTotByPass := 0	
-	EndIf	
+	// EndIf	
 
 	If Len(aOrcArm02) > 0
 		cLista    := ArrTokStr(aOrcArm02, ",")
