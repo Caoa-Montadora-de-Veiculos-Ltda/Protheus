@@ -1,6 +1,5 @@
 #include "totvs.ch"
 #include "protheus.ch"
-
 User function MT103FIM()
 	Local aArea	  := GetArea()
 	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
