@@ -45,11 +45,11 @@ Static Function fErroBlock(oError)
 	Local nZ := 0 as numeric
 
 	If oError:gencode > 0
-		DBUnlockAll()
-
 		If InTransact()
 			DisarmTransaction()
 		EndIf
+
+		DBUnlockAll()
 
 		If Type("cMarca") != "U" .and. !Empty(cMarca)
 			UnlockByName(_cChave08 +_cMarca + cFilAnt + "_lock" , .T., .T. ) 	
@@ -931,7 +931,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 			VS1->(RecLock("VS1",.F.))
 
 			For nI := 1 To Len(_aVS1Alt)
-				&("VS1->" + _aVS1Alt[nI, 1] + " := " + _aVS1Alt[nI, 2])
+				&("VS1->" + _aVS1Alt[nI, 1]):= _aVS1Alt[nI, 2]
 			End
 
 			VS1->VS1_XAGLU 	:= _cAglutina  //Gravar o numero da Aglutinacao
