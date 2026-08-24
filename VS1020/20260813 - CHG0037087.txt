@@ -1,0 +1,2 @@
+update u_cxzluy_pr.vs1010 set vs1_xbo = ' ' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '438396';
+update u_cxzluy_pr.vs1010 set vs1_xbo = ' ' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '439663';
