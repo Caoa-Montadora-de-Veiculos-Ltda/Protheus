@@ -1,0 +1,7 @@
+update u_cxzluy_pr.sdt010 set dt_cod = 'R-T1EJ-3501080' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '373219';
+update u_cxzluy_pr.sdt010 set dt_cod = 'R-501016684AADYJ' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '373220';
+update u_cxzluy_pr.sdt010 set dt_cod = 'R-501016684AADYJ' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '373221';
+update u_cxzluy_pr.sdt010 set dt_cod = 'R-502000852AADYJ' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '373223';
+update u_cxzluy_pr.sdt010 set dt_cod = 'R-502002815AADYJ' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '373224';
+update u_cxzluy_pr.sdt010 set dt_cod = 'R-502002815AADYJ' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '373225';
+update u_cxzluy_pr.sdt010 set dt_cod = 'R-403005337ABABK' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '373231';
