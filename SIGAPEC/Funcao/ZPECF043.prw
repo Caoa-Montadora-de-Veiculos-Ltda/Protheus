@@ -1424,8 +1424,7 @@ Static Function ProcSubmSug(cAliasSai)
 Local nRec       := 0
 Local nIncluidos := 0
 Local nAlterados := 0
-Local cCodigo    := ""
-Local cFilial    := FWxFilial("ZZS")
+//Local cCodigo    := ""
 Local cDelete    := ""
 
 Begin Sequence
@@ -1445,6 +1444,7 @@ Begin Sequence
 
 	While !(cAliasSai)->(Eof())
 
+		/*
 		// Código do produto vindo da tabela temporária
 		cCodigo := AllTrim((cAliasSai)->B1_COD)
 
@@ -1452,25 +1452,53 @@ Begin Sequence
 
 		// SE JÁ EXISTE -> ATUALIZA
 		If ZZS->(DbSeek(cFilial + cCodigo))
-
-			If RecLock("ZZS", .F.)
+		*/
+			If RecLock("ZZS", .T.)
 
 				// Atualiza os campos desejados
-				ZZS->ZZS_FILIAL := cFilial
-				ZZS->ZZS_CODIGO := AllTrim((cAliasSai)->B1_COD)
-
-				// Aqui você poderá colocar outros campos
-				// que deverão receber a informação mais recente.
-				//
-				// Exemplo:
-				// ZZS->ZZS_CAMPO := (cAlias)->B1_CAMPO
+				ZZS->ZZS_FILIAL	:= FWxFilial("ZZS")
+				ZZS->ZZS_COD 	:= AllTrim((cAliasSai)->B1_COD)
+				ZZS_DESC  		:= AllTrim((cAliasSai)->B1_DESC)
+				ZZS_TIPO  		:= AllTrim((cAliasSai)->B1_TIPO)
+				ZZS_GRUPO 		:= AllTrim((cAliasSai)->B1_GRUPO)
+				ZZS_NOME  		:= AllTrim((cAliasSai)->A2_NOME)
+				ZZS_MARCA 		:= AllTrim((cAliasSai)->ZO_MARCA)
+				ZZS_CURQTD		:= AllTrim((cAliasSai)->ZO_CURVQTD)
+				ZZS_UM    		:= AllTrim((cAliasSai)->B1_UM)
+				ZZS_PRCFOB		:= AllTrim((cAliasSai)->B1_XPRCFOB)
+				ZZS_QATU  		:= AllTrim((cAliasSai)->QTD_ATUAL)
+				ZZS_SAIDAS		:= AllTrim((cAliasSai)->SAIDAS)
+				ZZS_MEDIA		:= AllTrim((cAliasSai)->MEDIA)
+				ZZS_DMDMAR 		:= AllTrim((cAliasSai)->DMD_MAR)
+				ZZS_DMDAER		:= AllTrim((cAliasSai)->DMD_AERO)
+				ZZS_PEDCOM		:= AllTrim((cAliasSai)->PEDCOM)
+				ZZS_TRANSP		:= AllTrim((cAliasSai)->TRANSP)
+				ZZS_PEDVEN		:= AllTrim((cAliasSai)->PEDVEN)
+				ZZS_ESTMES		:= AllTrim((cAliasSai)->ESTMESES)
+				ZZS_SUGMAR		:= AllTrim((cAliasSai)->SUGESMAR)
+				ZZS_VLRMAR		:= AllTrim((cAliasSai)->VLRSGMAR)
+				ZZS_SUGAER		:= AllTrim((cAliasSai)->SUGESAER)
+				ZZS_VLRAER		:= AllTrim((cAliasSai)->VLRSGAER)
+				ZZS_DATA  		:= Date()
+				ZZS_HORA  		:= Time()
+				ZZS_USER  		:= cUserName
+				//ZZS_PCODDE		
+				//ZZS_PCODAT		
+				//ZZS_PMARCA		
+				//ZZS_PGRUPO		
+				//ZZS_PDDCOB		
+				//ZZS_PTTMAR		
+				//ZZS_PTTAER		
+				//ZZS_PRETRO		
+				//ZZS_PTEMPO	
+				//ZZS_PORDEM	
 
 				MsUnlock()
 
 				nAlterados++
 
 			EndIf
-
+		/*
 		// NÃO EXISTE -> INCLUI
 		Else
 
@@ -1486,8 +1514,8 @@ Begin Sequence
 				nIncluidos++
 
 			EndIf
-
-		EndIf
+		
+		EndIf*/
 
 		// Volta para a tabela temporária
 		//DbSelectArea(cAliasSai)
@@ -1502,8 +1530,8 @@ Begin Sequence
 			"Processamento concluído!" + CRLF + CRLF + ;
 			"Registros analisados : " + cValToChar(nRec) + CRLF + ;
 			"Registros incluídos  : " + cValToChar(nIncluidos) + CRLF + ;
-			"Registros atualizados: " + cValToChar(nAlterados)
-	)
+			"Registros atualizados: " + cValToChar(nAlterados);
+			)
 
 End Sequence
 
