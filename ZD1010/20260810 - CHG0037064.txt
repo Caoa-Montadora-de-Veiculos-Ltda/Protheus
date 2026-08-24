@@ -1,0 +1,1 @@
+update u_cxzluy_pr.zd1010 set zd1_qtconf = zd1_quant , zd1_sldit = '0' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '33492';
