@@ -253,7 +253,7 @@ Static Function ZPECF008A()
 	_cFilNNR    := FWXFilial("NNR")
 
 	If LockByName(_cChave08 +_cMarca + cFilAnt + "_lock",.T.,.T.)
-		Begin Transaction 
+		//Begin Transaction 
 			//Carregar processo
 			For nZ := 1 To Len(_aArmazem)
 				LockByName(_cChave08 + cFilAnt + "_lock", .T., .T., .T.)
@@ -269,11 +269,12 @@ Static Function ZPECF008A()
 					_cLogProc += "Nao encontrado armazem " + _aArmazem[nZ] + " na tabela NNR !" + CRLF
 				EndIf
 			Next
-			ZPECF08RESumo(_aOndaRel)
+		//End Transaction
 
-			//Validadr aondarel se possui enviado
-			ZPECF08R07(_aOndaRel)
-		End Transaction
+		ZPECF08RESumo(_aOndaRel)
+
+		//Validadr aondarel se possui enviado
+		ZPECF08R07(_aOndaRel)
 	Else
 		MsgInfo("Nao e possivel realizar a Geracao da Onda." + CRLF + ;
 				" Onda sendo Gerada para a Marca . " + _cMarca + CRLF+;
@@ -291,9 +292,9 @@ Static Function ZPECF008A()
 	UnlockByName(_cChave08 +_cMarca + cFilAnt + "_lock" , .T., .T. ) 	
 	UnlockByName(_cChave08 + cFilAnt + "_lock" , .T., .T. ) 
 
-	If InTransact()
-		DisarmTransaction()
-	EndIf	
+//	If InTransact()
+//		DisarmTransaction()
+//	EndIf	
 Return
 
 /*/{Protheus.doc} fRBKProc
@@ -751,6 +752,12 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 			EndIf
 
 			If !VS1->VS1_STATUS $ _cFasePrd
+				_cObs :="Orcamento "+ AllTrim(VS1->VS1_NUMORC) +" com status (" + VS1->VS1_STATUS + ") nao e permitido, somente "+ _cFasePrd + " - Onda "+_cAglutina+" !
+				VS1->(RecLock("VS1",.F.))
+				VS1->VS1_STATUS := "0"
+				VS1->VS1_XBO    := "E"
+				VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
+				VS1->(MsUnlock())			
 				(_cAliasTRB)->(DbSkip())
 				Loop
 			Endif		
@@ -973,16 +980,8 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 			//GAP098 caso nao gerou processo nao verificar picking
 			_nEnviado 		:= 0 	/*Enviados*/ 
 			_nEnviadoErr 	:= 0 	/*Problemas de Envio*/ 
-			//Verifica se e para aglutina, caso nao seja para aglutina ele sai fora
-			If (_cAliasTRB)->(!Eof())  .And. (_cTipoPed 	= (_cAliasTRB)->VS1_XTPPED  .And. 	_cTipoModal	= (_cAliasTRB)->VS1_XTPTRA ;
-									.And.  _cCliFat  	= (_cAliasTRB)->VS1_CLIFAT  .And. 	_cLoja 		= (_cAliasTRB)->VS1_LOJA ;
-									.And.  _cFormaPgto   = (_cAliasTRB)->VS1_FORPAG) .and.   _cTP       =  (_cAliasTRB)->VS1_XTPPED  //sE ACHOU NA Z07
-				Exit
-			Endif
 		End
 
-		//Garantir que ira retirar o lock
-		VS1->(MsUnlock()) // Retirar SoftLock do VS1
 		If _lSepara
 			//Gera o numero do picking para envio RG LOG
 			_cPicking := U_XGERPIK2( _aVS1 )  //Enviar separacao para aglutinacao ZPECFUNA cria um numero de picking antes do envio para separa?ao
