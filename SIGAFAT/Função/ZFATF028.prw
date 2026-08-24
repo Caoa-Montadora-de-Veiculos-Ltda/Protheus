@@ -410,10 +410,12 @@ Static cMark  := GetMark()
                                                 ))     //Edita campo
             Next   
 
-            oBrowse:Activate()
+        oBrowse:Activate()
     Else
         Alert("Não existem solicitações para o processamento com os parâmetros informados, revise os parâmetros!.")
     EndIf
+
+oBrowse:Refresh(.T.)
     
 Return Nil  
 
@@ -540,14 +542,6 @@ If lMail
         //Dispara o email
         U_ZGENMAIL(	cMail ,	, cCadastro, cHtml , aAttach , , , , _cRot, , )   //Parâmetro 05 = Anexos
 
-        //SD2->( DbGoTo( ND2RECO ) )
-        //RecLock( "SD2", .F. )
-        //    SD2->D2_XDTEMA := DDataBase  
-        //MsUnlock()
-
-        oBrowse:Refresh(.T.) 
-        oTempTable:Delete()
-
         cUpdate := " UPDATE " + RetSqlName("SD2")
         cUpdate += " SET D2_XDTEMA = '" + DToS(dDataBase) + "' "
         cUpdate += " WHERE R_E_C_N_O_ = " + cValToChar(nD2Reco)
@@ -561,6 +555,7 @@ If lMail
 
     IF lOk 
         MsgInfo("Processamento realizado com sucesso!!")
+        CloseBrowse()    
     ENDIF
 
 Endif
@@ -799,7 +794,7 @@ EndIf
 		ApMsgAlert( "Não foi encontrado nenhuma nota fiscal com os parametros informados!!" )
 	EndIf
 
-	(cAliasSQL)->(DbCloseArea())
+	//(cAliasSQL)->(DbCloseArea())
 
 Return()
 
