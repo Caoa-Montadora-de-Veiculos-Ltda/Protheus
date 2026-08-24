@@ -97,7 +97,7 @@ Static cMark  := GetMark()
     AAdd(aCampos,{"VRK" , "VRK_CHASSI" , .T.}) 
     AAdd(aCampos,{"VV1" , "VV1_CODMAR" , .T.})
     AAdd(aCampos,{"VX5" , "VX5_DESCRI" , .T.})
-    //AAdd(aCampos,{"COREXT" , "VX5_DESCRI" , "C", 10, 0, "@!",.T. })
+    AAdd(aCampos,{""  , "COREXT"     , "C","COR_EXTERNAI"   ,  10,  0, "@!",.T. })
     //AAdd(aCampos,{"VX5" , "COREXT"     , .T.})
     AAdd(aCampos,{"VRK" , "VRK_MODVEI" , .T.})
     AAdd(aCampos,{"SC6" , "C6_XMODVEI" , .T.})
@@ -253,6 +253,7 @@ Static cMark  := GetMark()
   	_cQuery += "    VRK_CHASSI , " + CRLF   
   	_cQuery += "    VV1_CODMAR , " + CRLF  
   	_cQuery += "    VX5_DESCRI , " + CRLF
+  	_cQuery += "    VX5_DESCRI AS COREXT, " + CRLF
   	_cQuery += "    VRK_MODVEI , " + CRLF   
   	_cQuery += "    C6_XMODVEI , " + CRLF   
   	_cQuery += "    VRK_FABMOD , " + CRLF    
@@ -415,7 +416,7 @@ Static cMark  := GetMark()
         Alert("Não existem solicitações para o processamento com os parâmetros informados, revise os parâmetros!.")
     EndIf
 
-oBrowse:Refresh(.T.)
+//oBrowse:Refresh(.T.)
     
 Return Nil  
 
