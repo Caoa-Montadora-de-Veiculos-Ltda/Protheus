@@ -203,8 +203,8 @@ User Function ZCF029PCGR()
     SC7->(DBSetOrder(1) )
     SC7->(MsSeek(cFilSC7 + cNumPC))
     While SC7->(!EOF());
-          .AND. cFilSC7 == SC7->C7_FILIAL;
-          .AND. cNumPC  == SC7->C7_NUM
+        .AND. cFilSC7 == SC7->C7_FILIAL;
+        .AND. cNumPC  == SC7->C7_NUM
 
         RecLock("SC7",.F.)
         SC7->C7_XFORMAI := UPPER(cC7_XFORMAI)
