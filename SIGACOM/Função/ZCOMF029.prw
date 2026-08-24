@@ -191,29 +191,30 @@ Descricao / Objetivo:   Chamada pelo PE MT120FIM para gravação dos e-mails de fo
 ==========================================================================================================
 */
 User Function ZCF029PCGR()
+    
     Local aAreaSC7  := SC7->( GetArea() )
     Local cNumPC    := SC7->C7_NUM
+    Local cFilSC7   := SC7->C7_FILIAL
 
+    If !(Type("cC7_XFORMAI") == "C" .and. !Empty(cC7_XFORMAI) .and. SC7->(FieldPos("C7_XFORMAI")) > 0)
+        Return()
+    EndIf
 
-    Begin Sequence
-        SC7->( DbSetOrder(1) )
-        If SC7->( DbSeek( FWxFilial("SC7") + cNumPC) )
-            While SC7->( !EOF() ) .And. cNumPC == SC7->C7_NUM
+    SC7->(DBSetOrder(1) )
+    SC7->(MsSeek(cFilSC7 + cNumPC))
+    While SC7->(!EOF());
+          .AND. cFilSC7 == SC7->C7_FILIAL;
+          .AND. cNumPC  == SC7->C7_NUM
 
-                RecLock("SC7",.F.)
-                If Type("cC7_XFORMAI") == "C" .and. !Empty(cC7_XFORMAI) .and. SC7->(FieldPos("C7_XFORMAI")) > 0
-                    SC7->C7_XFORMAI    := UPPER(cC7_XFORMAI)
-                    SC7->C7_XTPPED     := cC7_XTPREQ
-                Endif
-                SC7->( MsUnLock() )
-                
-                SC7->( DbSkip() )
-            EndDo
-        EndIf
-    End Sequence
+        RecLock("SC7",.F.)
+        SC7->C7_XFORMAI := UPPER(cC7_XFORMAI)
+        SC7->C7_XTPPED  := cC7_XTPREQ
+        SC7->(MsUnLock())
+        
+        SC7->(DBSkip())
+    End
 
     RestArea(aAreaSC7)
-
 Return Nil
 
 /*
