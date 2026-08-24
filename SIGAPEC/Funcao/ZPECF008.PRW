@@ -843,6 +843,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 							_lValCred 	:= .T.
 						Else
 							//AJUSTE PARA UTILIZAR LIMITE DE CR?DITO PARCIAL - RETIRADO CALCULO DAC 09/12/2022
+<<<<<<< Updated upstream
 							If "3" $ _cFaseOrc  //somente se estiver na fase do orcamento conforme alinhado com Ze 30/11/2021
 								_cFaseRet := U_XFASEORC("3" /*_cFase*/, /*_cGrupo*/, /*_cCodPro*/, @_nLimAvalia) //Verifica se passa pela Fase Limite de Credito
 								If Empty(_cFaseRet)  //quando retorna em branco nao conseguiu definir limite de credito
@@ -856,6 +857,35 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 									fSZ1Alt("VS1_STATUS", "0")
 									fSZ1Alt("VS1_DATALT", Date())
 									fSZ1Alt("VS1_XHRALT", SubsTr(Time(),1,5))
+=======
+								If "3" $ _cFaseOrc  //somente se estiver na fase do orcamento conforme alinhado com Ze 30/11/2021
+									_cFaseRet := U_XFASEORC("3" /*_cFase*/, /*_cGrupo*/, /*_cCodPro*/, @_nLimAvalia) //Verifica se passa pela Fase Limite de Credito
+									If Empty(_cFaseRet)  //quando retorna em branco nao conseguiu definir limite de credito
+										_lRet 		:= .F.   
+										_lValCred 	:= .F.
+										Disarmtransaction()
+									ElseIf _cFaseRet == "3"
+										_lRet 		:= .F.   
+										_lValCred 	:= .F.
+										VS1->(RecLock("VS1",.F.))
+											VS1->VS1_STATUS := "0"
+											VS1->VS1_XBO    := "N"
+											VS1->VS1_DATALT := Date()
+											VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
+										VS1->(MsUnlock())
+									EndIf
+								Else
+									//Conforme Jose TOTVS caso esteja nesta fase voltar para zero se nao 01/12/2021 
+									If VS1->VS1_STATUS == "3"
+										VS1->(RecLock("VS1",.F.))
+											VS1->VS1_STATUS := "0"
+											VS1->VS1_XBO    := "N"
+											VS1->VS1_DATALT := Date()
+											VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
+										VS1->(MsUnlock())
+										//_lRet	:= .F.  DEIXAR CONTINUAR
+									EndIf
+>>>>>>> Stashed changes
 								EndIf
 							EndIf
 						EndIf
