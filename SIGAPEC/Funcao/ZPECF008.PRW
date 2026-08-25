@@ -3281,6 +3281,7 @@ Begin Sequence
 		, 	VS3.VS3_CODTES 
 		, 	VS3.VS3_QTDITE  AS  QTDE_TOTAL 
 		, 	VS3.VS3_SEQUEN 
+		,   VS3.VS3_VALPEC
 		, 	SB1.B1_MSBLQL
 		, 	SB1.B1_XNUMINM 
 		, 	SB1.B1_XVLDINM 
@@ -3354,6 +3355,18 @@ Begin Sequence
    			(_cAliasPesq)->(DbSkip())  //Devo verificar se existem outros itens
 			Loop
 		Endif
+
+		If (_cAliasPesq)->VS3_VALPEC == 0 .or. (_cAliasPesq)->VS3_VALTOT == 0
+			Aadd(_aMensAglu,"Produto "+ AllTrim(_cCodProd) +" nao teve preco informado no item do orcamento !")
+			Aadd(_aBak,{(	_cAliasPesq)->NREGVS3,;
+							_cCodProd,;
+							(_cAliasPesq)->QTDE_TOTAL,;
+							_aMensAglu[Len(_aMensAglu)],; 
+							.T. ,;  					//_Lxbo
+							.T. })  					//_lZera
+   			(_cAliasPesq)->(DbSkip())  //Devo verificar se existem outros itens
+			Loop
+		Endif		
 		//GAP098 acrescentado nao deixar passar produto bloqueado DAC 24/11/2023
 		//Verificar se esta bloqueado
 		//Tratamento de trasferencia para FDR por tipo de pedido DAC 08/02/2023
