@@ -23,6 +23,11 @@ Local _cTitulo                                      As Character
         Return Nil
     EndIf
 
+    If !Empty(SW6->W6_DT_NF) 
+        FWAlertInfo("Processo ja possui nota fiscal", "ATENCAO")
+        Return Nil
+    Endif
+
     // 1. Passamos o array para ser alimentado (arrays passam por referência nativamente)
     ZCarregaSW6(_aListaCampos)
     ZCarregaSW7(_aListaCampos)
@@ -78,6 +83,8 @@ Static Function ZCarregaEIJ(aLista)
     ZAddConfig(aLista, "IPI"            , "EIJ_ALAIPI"      , .T.)
     ZAddConfig(aLista, "PIS"            , "EIJ_ALAPIS"      , .T.)
     ZAddConfig(aLista, "COFINS"         , "EIJ_ALACOF"      , .T.)
+    ZAddConfig(aLista, "PESO LIQUIDO"   , "EIJ_PESOL"       , .T.)
+
 Return Nil
 
 /*/{Protheus.doc} ZAddConfig

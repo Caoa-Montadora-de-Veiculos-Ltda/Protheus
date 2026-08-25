@@ -22,7 +22,7 @@ Local _cGrpPec := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 	ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
 		_aRes := zCaoaSp() //Executa o p.e. CaoaSp
 	EndIf
-	_aRes := { {"Grava dados Imposto Plan/base (CAOA)", "U_ZEICF034()", 0 , 3} }
+     _aRes := { {"Grava dados Imposto Plan/base (CAOA)", "U_ZEICF034()", 0 , 3} }
 	RestArea(aArea)
 
 Return(_aRes)
