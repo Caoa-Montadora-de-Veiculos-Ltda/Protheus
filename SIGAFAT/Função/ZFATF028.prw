@@ -85,7 +85,6 @@ Private _cRot       := "ZFATF028"
 Static cMark  := GetMark()
 	_oSay:SetText("Aguarde preparando consulta.")
 	ProcessMessage() 
-
  
     //Criar a tabela temporária
     //AAdd(aCampos,{"VRK" , "VRK_PEDIDO" , .T.})
@@ -98,7 +97,6 @@ Static cMark  := GetMark()
     AAdd(aCampos,{"VV1" , "VV1_CODMAR" , .T.})
     AAdd(aCampos,{"VX5" , "VX5_DESCRI" , .T.})
     AAdd(aCampos,{""  , "COREXT"     , "C","COR_EXTERNAI"   ,  10,  0, "@!",.T. })
-    //AAdd(aCampos,{"VX5" , "COREXT"     , .T.})
     AAdd(aCampos,{"VRK" , "VRK_MODVEI" , .T.})
     AAdd(aCampos,{"SC6" , "C6_XMODVEI" , .T.})
     AAdd(aCampos,{"VRK" , "VRK_FABMOD" , .T.}) 
@@ -123,6 +121,7 @@ Static cMark  := GetMark()
     AAdd(aCampos,{"SA1" , "A1_MUN"     , .T.})
     AAdd(aCampos,{"SA1" , "A1_EST"     , .T.})
     AAdd(aCampos,{"SA1" , "A1_NREDUZ"  , .T.})
+    AAdd(aCampos,{"SE4" , "E4_COND"    , .T.})
     AAdd(aCampos,{"SE4" , "E4_DESCRI"  , .T.})
     AAdd(aCampos,{"SD1" , "D1_NFORI"   , .T.})
     AAdd(aCampos,{"SD1" , "D1_DOC"     , .T.})
@@ -258,8 +257,8 @@ Static cMark  := GetMark()
   	_cQuery += "    C6_XMODVEI , " + CRLF   
   	_cQuery += "    VRK_FABMOD , " + CRLF    
   	_cQuery += "    C6_XFABMOD , " + CRLF    
-  	_cQuery += "    VV2_OPCION , " + CRLF      
-  	_cQuery += "    D2_COD     , " + CRLF   
+  	_cQuery += "    VV2_OPCION , " + CRLF 
+    _cQuery += "    D2_COD     , " + CRLF   
   	_cQuery += "    D2_XDTEMA  , " + CRLF
   	_cQuery += "    VV0_NUMNFI , " + CRLF    
   	_cQuery += "    VV0_SERNFI , " + CRLF   
@@ -277,7 +276,8 @@ Static cMark  := GetMark()
   	_cQuery += "    A1_NOME    , " + CRLF   
   	_cQuery += "    A1_MUN     , " + CRLF   
   	_cQuery += "    A1_EST     , " + CRLF   
-  	_cQuery += "    A1_NREDUZ  , " + CRLF      
+  	_cQuery += "    A1_NREDUZ  , " + CRLF
+  	_cQuery += "    E4_COND    , " + CRLF            
   	_cQuery += "    E4_DESCRI  , " + CRLF   
   	_cQuery += "    D1_NFORI   , " + CRLF   
   	_cQuery += "    D1_DOC     , " + CRLF   
@@ -350,8 +350,7 @@ Static cMark  := GetMark()
   	_cQuery += "    AND SD1.D1_NFORI   = SD2.D2_DOC          "  + CRLF
   	_cQuery += "    AND SD1.D1_SERIORI = SD2.D2_SERIE        "  + CRLF
   	_cQuery += "    AND SD1.D_E_L_E_T_ = ' '                 "  + CRLF
-
-    //_cQuery += " ORDER BY 7 "                                       + CRLF
+    _cQuery += " ORDER BY 5 "                                   + CRLF
     //1,2, 11,12 ,25
    //_cQuery += "     COALESCE(VRK.VRK_PEDIDO, '   ') AS VRK_PEDIDO, " + CRLF
  
@@ -706,7 +705,7 @@ EndIf
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Rede"				            ,2	,1	,.F.	) // Center - Texto
         oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chassi"			            ,2	,1	,.F.	) // Center - Texto
         oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Opcional"			            ,2	,1	,.F.	) // Center - Texto
-        
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descr. Cor Externa"           ,2	,1	,.F.	) // Center - Texto        
         oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Modelo"                       ,2	,1	,.F.	) // Center - Texto
         oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Ano Fabr/Mod"                 ,2	,1	,.F.	) // Center - Texto
         oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Numero NF"                    ,2	,1	,.F.	) // Center - Texto
@@ -717,7 +716,7 @@ EndIf
         oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chave NF"                     ,2	,1	,.F.	) // Center - Texto
         oFWMsExcel:AddColumn( cAba1 ,cTabela1   ,"Dt Emissão Nota Fiscal"       ,2	,4	,.F.	) // Center - Data
         oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cond. Pagto"                  ,2	,1	,.F.	) // Center - Texto
-        
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Desc. Cond. Pagto"            ,1	,1	,.F.	) // Center - Texto        
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Forma. Pagto"                 ,2	,1	,.F.	) // Center - Texto
         oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Desc. Forma. Pagto"           ,1	,1	,.F.	) // Center - Texto
         oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt Emissão Tit."              ,2	,4	,.F.	) // Center - Data
@@ -737,8 +736,6 @@ EndIf
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cód. Marca"                   ,2	,1	,.F.	) // Center - Texto
 		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome Fantasia"                ,2	,1	,.F.	) // Center - Texto
 //        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descr. Opcional"	            ,2	,1	,.F.	) // Center - Texto
-//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descr. Cor Externa"           ,2	,1	,.F.	) // Center - Texto
-//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Desc. Cond. Pagto"            ,1	,1	,.F.	) // Center - Texto
 		While (cAliasSQL)->(!EoF())
 
 			oFWMSExcel:AddRow( cAba1	,cTabela1,{ D2_PEDIDO,;     //--Num. Pedido
@@ -747,6 +744,7 @@ EndIf
 													VV2_OPCION,;    //--Opcional	
 													VRK_MODVEI,;    //--Modelo           
 													C6_XFABMOD,;    //--Ano Fabr/Mod
+													COREXT,;        //--Descr. Cor Externa
 													VV0_NUMNFI,;    //--Numero NF             
 													VV0_SERNFI,;    //--Serie NF                
 													VV0_DATEMI,;    //--Dt Emiss„o Pedido
@@ -754,9 +752,10 @@ EndIf
 													F2_VALFAT,;     //--Vlr Faturado
 													F2_CHVNFE,;     //--Chave NF
 													VV0_DATEMI,;    //--Dt Emiss„o Nota Fiscal
-													VRJ_FORPAG,;
-													E4_DESCRI,;
-													VRL_XFORPA,;
+													E4_COND,;       //--Cond Pgto
+													E4_DESCRI,;     //--Descricao Cond Pgto
+        											VRJ_FORPAG,;    //--Forma Pgto 
+													VRL_XFORPA,;    //--Descricao Forma Pgto
 													E1_EMISSAO,;    //--Dt Emiss„o Tit.
 													E1_VENCTO,;     //--Dt Vencimento Tit.
 													E1_BAIXA,;      //--Dt Baixa Financeira  
@@ -775,7 +774,6 @@ EndIf
 													A1_NREDUZ })    //--Nome Fantasia
 			(cAliasSQL)->(DbSkip())
 		END
-//													COREXT,;        //--Descr. Cor Externa
 													//TR_DESCTES,; 
 													//TR_DESCOPC,;   //--Descr. Opcional 
 		// Ativando o arquivo e gerando o xml.
