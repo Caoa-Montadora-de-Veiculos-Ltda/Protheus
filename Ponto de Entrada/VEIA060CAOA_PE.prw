@@ -607,6 +607,7 @@ If SE1->(dbSeek(xFilial("SE1") + cE1CLIENTE + cE1LOJA + cE1PREFIXO + cE1NUM + cE
 			SE1->E1_STATUS  := "B"
 			SE1->E1_HIST    := "CANCELADO"
 		MsUnLock()
+		U_ZFATF014(SE1->E1_CLIENTE, "", SE1->E1_LOJA)
 	EndIf
 	// Envia titulo ao SAP, como se fosse uma exclusao do titulo	
 	// isso se faz necessario, pois esta alteracao tem o efeito de uma exclusao no titulo, mas como o titulo nao serah
