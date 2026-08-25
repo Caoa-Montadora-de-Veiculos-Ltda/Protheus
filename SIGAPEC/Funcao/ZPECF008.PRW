@@ -853,7 +853,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 									_lRet 		:= .F.   
 									_lValCred 	:= .F.
 									VS1->(RecLock("VS1",.F.))
-										VS1->VS1_STATUS := "0"
+										VS1->VS1_STATUS := "3"
 										VS1->VS1_XBO    := "N"
 										VS1->VS1_DATALT := Date()
 										VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
@@ -914,7 +914,9 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 				If _lRet  .And. VS1->VS1_STATUS <> "3"  //somente deixar criar se nao for bloqueio de credito
 					_lRet := U_XOFUNLIB(VS1->VS1_NUMORC, _aSeqVS3, _aVS3Reg) 
 					If !_lRet
-						_aVS1Alt := {}
+						fSZ1Alt("VS1_STATUS", "0")
+						fSZ1Alt("VS1_DATALT", Date())
+						fSZ1Alt("VS1_XHRALT", SubsTr(Time(),1,5))
 					EndIf	
 				Endif
 			EndIf	
@@ -3695,6 +3697,18 @@ Begin Sequence
 	   		(_cAliasPesq)->(DbSkip())  //Devo verificar se existem outros itens
 			Loop
 		EndIf		
+
+		If (_cAliasPesq)->VS3_VALPEC == 0 .or. (_cAliasPesq)->VS3_VALTOT == 0
+			Aadd(_aMensAglu,"Produto "+ AllTrim(_cCodProd) +" nao teve preco informado no item do orcamento !")
+			Aadd(_aBak,{(	_cAliasPesq)->NREGVS3,;
+							_cCodProd,;
+							(_cAliasPesq)->QTDE_TOTAL,;
+							_aMensAglu[Len(_aMensAglu)],; 
+							.T. ,;  					//_Lxbo
+							.T. })  					//_lZera
+   			(_cAliasPesq)->(DbSkip())  //Devo verificar se existem outros itens
+			Loop
+		Endif
 
 		//GAP098 | Desmembrar itens bloqueados por inventario - Alteracao funcionalidade de verificacao saldo WIS e Protheus DAC 08/11/2023
 		//GAP098 | Desmembrar itens bloqueados por inventario - Alteracao funcionalidade de verificacao saldo WIS e Protheus DAC 08/11/2023
