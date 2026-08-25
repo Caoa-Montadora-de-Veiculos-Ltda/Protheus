@@ -121,7 +121,7 @@ Static cMark  := GetMark()
     AAdd(aCampos,{"SA1" , "A1_MUN"     , .T.})
     AAdd(aCampos,{"SA1" , "A1_EST"     , .T.})
     AAdd(aCampos,{"SA1" , "A1_NREDUZ"  , .T.})
-    AAdd(aCampos,{"SE4" , "E4_COND"    , .T.})
+    AAdd(aCampos,{"SF2" , "F2_COND"    , .T.})
     AAdd(aCampos,{"SE4" , "E4_DESCRI"  , .T.})
     AAdd(aCampos,{"SD1" , "D1_NFORI"   , .T.})
     AAdd(aCampos,{"SD1" , "D1_DOC"     , .T.})
@@ -277,7 +277,7 @@ Static cMark  := GetMark()
   	_cQuery += "    A1_MUN     , " + CRLF   
   	_cQuery += "    A1_EST     , " + CRLF   
   	_cQuery += "    A1_NREDUZ  , " + CRLF
-  	_cQuery += "    E4_COND    , " + CRLF            
+  	_cQuery += "    F2_COND    , " + CRLF            
   	_cQuery += "    E4_DESCRI  , " + CRLF   
   	_cQuery += "    D1_NFORI   , " + CRLF   
   	_cQuery += "    D1_DOC     , " + CRLF   
@@ -350,8 +350,7 @@ Static cMark  := GetMark()
   	_cQuery += "    AND SD1.D1_NFORI   = SD2.D2_DOC          "  + CRLF
   	_cQuery += "    AND SD1.D1_SERIORI = SD2.D2_SERIE        "  + CRLF
   	_cQuery += "    AND SD1.D_E_L_E_T_ = ' '                 "  + CRLF
-    _cQuery += " ORDER BY 5 "                                   + CRLF
-    //1,2, 11,12 ,25
+
    //_cQuery += "     COALESCE(VRK.VRK_PEDIDO, '   ') AS VRK_PEDIDO, " + CRLF
  
 	_oSay:SetText("Aguarde Selecionando dados...")
@@ -752,7 +751,7 @@ EndIf
 													F2_VALFAT,;     //--Vlr Faturado
 													F2_CHVNFE,;     //--Chave NF
 													VV0_DATEMI,;    //--Dt Emiss„o Nota Fiscal
-													E4_COND,;       //--Cond Pgto
+													F2_COND,;       //--Cond Pgto
 													E4_DESCRI,;     //--Descricao Cond Pgto
         											VRJ_FORPAG,;    //--Forma Pgto 
 													VRL_XFORPA,;    //--Descricao Forma Pgto
