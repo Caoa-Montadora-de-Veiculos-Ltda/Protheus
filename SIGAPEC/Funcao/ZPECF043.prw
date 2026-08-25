@@ -76,7 +76,7 @@ Begin Sequence
 		// Botao para produtos similares
 		//oBrowse:AddButton("Similares"  	, { || FWMsgRun(,{ | _oSay | ZPECF30ITS() 		}, "Itens Relacionados"	, "Localizando"				) },,,, .F., 2 )
 		// Botao para salvar sugestão
-		oBrowse:AddButton("Submeter Sugestão"  	, { || FWMsgRun(,{ | _oSay | ProcSubmSug() 	}, "Submetendo Sugestão"	, "Aguarde..."				) },,,, .F., 2 )
+		oBrowse:AddButton("Submeter Sugestão"  	, { || FWMsgRun(,{ | _oSay | ProcSubmSug(cAliasSai) 	}, "Submetendo Sugestão"	, "Aguarde..."				) },,,, .F., 2 )
 
 		oBrowse:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 		oBrowse:Activate() 		// Exibe o browse
@@ -1423,11 +1423,44 @@ Static Function ProcSubmSug(cAliasSai)
 
 Local nRec       := 0
 Local nIncluidos := 0
-Local nAlterados := 0
+//Local nAlterados := 0
 //Local cCodigo    := ""
 Local cDelete    := ""
+Local cPCodDe	:= ""
+Local cPCodAte := ""
+Local cPMarca	:= ""
+Local cPGrupo	:= ""
+Local nPDDCob	:= 0
+Local nPTTMar	:= 0
+Local nPTTAer	:= 0
+Local dPRetro	:= 0
+Local cPTempo	:= ""
+Local cPOrdem	:= ""
 
 Begin Sequence
+
+	// Atribui os parametros nas respectivas variaveis
+	cPCodDe		:= AllTrim(_aRet[01])
+	cPCodAte	:= AllTrim(_aRet[02])
+	cPMarca		:= AllTrim(_aRet[03])
+	cPGrupo		:= AllTrim(_aRet[04])
+	nPDDCob		:= _aRet[05]
+	nPTTMar		:= _aRet[06]
+	nPTTAer		:= _aRet[07]
+	dPRetro		:= CToD(_aRet[08])
+	cPTempo		:= AllTrim(_aRet[09])
+	cPOrdem		:= AllTrim(_aRet[10])
+
+	Do Case
+		Case cPOrdem == "Em Pedido de Compras"
+			cPOrdem := "ZZS_PEDCOM"
+		Case cPOrdem == "Em Pedido de Venda"
+			cPOrdem := "ZZS_PEDVEN"
+		Case cPOrdem == "Sugestao de Compra Maritimo"
+			cPOrdem := "ZZS_SUGMAR"
+		Case cPOrdem == "Sugestao de Compra Aereo"
+			cPOrdem := "ZZS_SUGAER"
+	EndCase
 
 	cDelete := "DELETE FROM " + RetSqlName("ZZS")
 		
@@ -1465,37 +1498,49 @@ Begin Sequence
 				ZZS_MARCA 		:= AllTrim((cAliasSai)->ZO_MARCA)
 				ZZS_CURQTD		:= AllTrim((cAliasSai)->ZO_CURVQTD)
 				ZZS_UM    		:= AllTrim((cAliasSai)->B1_UM)
-				ZZS_PRCFOB		:= AllTrim((cAliasSai)->B1_XPRCFOB)
-				ZZS_QATU  		:= AllTrim((cAliasSai)->QTD_ATUAL)
-				ZZS_SAIDAS		:= AllTrim((cAliasSai)->SAIDAS)
-				ZZS_MEDIA		:= AllTrim((cAliasSai)->MEDIA)
-				ZZS_DMDMAR 		:= AllTrim((cAliasSai)->DMD_MAR)
-				ZZS_DMDAER		:= AllTrim((cAliasSai)->DMD_AERO)
-				ZZS_PEDCOM		:= AllTrim((cAliasSai)->PEDCOM)
-				ZZS_TRANSP		:= AllTrim((cAliasSai)->TRANSP)
-				ZZS_PEDVEN		:= AllTrim((cAliasSai)->PEDVEN)
-				ZZS_ESTMES		:= AllTrim((cAliasSai)->ESTMESES)
-				ZZS_SUGMAR		:= AllTrim((cAliasSai)->SUGESMAR)
-				ZZS_VLRMAR		:= AllTrim((cAliasSai)->VLRSGMAR)
-				ZZS_SUGAER		:= AllTrim((cAliasSai)->SUGESAER)
-				ZZS_VLRAER		:= AllTrim((cAliasSai)->VLRSGAER)
+				ZZS_PRCFOB		:= (cAliasSai)->B1_XPRCFOB
+				ZZS_QATU  		:= (cAliasSai)->QTD_ATUAL
+				ZZS_SAIDAS		:= (cAliasSai)->SAIDAS
+				ZZS_MEDIA		:= (cAliasSai)->MEDIA
+				ZZS_DMDMAR 		:= (cAliasSai)->DMD_MAR
+				ZZS_DMDAER		:= (cAliasSai)->DMD_AERO
+				ZZS_PEDCOM		:= (cAliasSai)->PEDCOM
+				ZZS_TRANSP		:= (cAliasSai)->TRANSP
+				ZZS_PEDVEN		:= (cAliasSai)->PEDVEN
+				ZZS_ESTMES		:= (cAliasSai)->ESTMESES
+				ZZS_SUGMAR		:= (cAliasSai)->SUGESMAR
+				ZZS_VLRMAR		:= (cAliasSai)->VLRSGMAR
+				ZZS_SUGAER		:= (cAliasSai)->SUGESAER
+				ZZS_VLRAER		:= (cAliasSai)->VLRSGAER
+				ZZS_MES01		:= (cAliasSai)->MES01
+				ZZS_MES02		:= (cAliasSai)->MES02
+				ZZS_MES03		:= (cAliasSai)->MES03
+				ZZS_MES04		:= (cAliasSai)->MES04
+				ZZS_MES05		:= (cAliasSai)->MES05
+				ZZS_MES06		:= (cAliasSai)->MES06
+				ZZS_MES07		:= (cAliasSai)->MES07
+				ZZS_MES08		:= (cAliasSai)->MES08
+				ZZS_MES09		:= (cAliasSai)->MES09
+				ZZS_MES10		:= (cAliasSai)->MES10
+				ZZS_MES11		:= (cAliasSai)->MES11
+				ZZS_MES12		:= (cAliasSai)->MES12
 				ZZS_DATA  		:= Date()
 				ZZS_HORA  		:= Time()
-				ZZS_USER  		:= cUserName
-				//ZZS_PCODDE		
-				//ZZS_PCODAT		
-				//ZZS_PMARCA		
-				//ZZS_PGRUPO		
-				//ZZS_PDDCOB		
-				//ZZS_PTTMAR		
-				//ZZS_PTTAER		
-				//ZZS_PRETRO		
-				//ZZS_PTEMPO	
-				//ZZS_PORDEM	
+				ZZS_USER  		:= AllTrim(cUserName)
+				ZZS_PCODDE		:= AllTrim(cPCodDe)
+				ZZS_PCODAT		:= AllTrim(cPCodAte)
+				ZZS_PMARCA		:= AllTrim(cPMarca)
+				ZZS_PGRUPO		:= AllTrim(cPGrupo)
+				ZZS_PDDCOB		:= nPDDCob
+				ZZS_PTTMAR		:= nPTTMar
+				ZZS_PTTAER		:= nPTTAer
+				ZZS_PRETRO		:= dPRetro
+				ZZS_PTEMPO		:= AllTrim(cPTempo)
+				ZZS_PORDEM		:= AllTrim(cPOrdem)
 
 				MsUnlock()
 
-				nAlterados++
+				nIncluidos++
 
 			EndIf
 		/*
@@ -1529,9 +1574,8 @@ Begin Sequence
 	MsgInfo( ;
 			"Processamento concluído!" + CRLF + CRLF + ;
 			"Registros analisados : " + cValToChar(nRec) + CRLF + ;
-			"Registros incluídos  : " + cValToChar(nIncluidos) + CRLF + ;
-			"Registros atualizados: " + cValToChar(nAlterados);
-			)
+			"Registros incluídos  : " + cValToChar(nIncluidos) )
+			//"Registros atualizados: " + cValToChar(nAlterados);
 
 End Sequence
 
