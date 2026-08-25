@@ -194,6 +194,7 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 	Local nVlrAbat	  := 0
 	Local cNUmBco     := ''
 	Local cCondicao   := "SE1->(!Eof())"
+	Local lGravaSE1   := .F.
 
 	Private cBanco    := ""
 	Private cAgencia  := ""
@@ -333,8 +334,11 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 			dbSkip()
 			Loop
 		EndIf
-		
-		cNUmBco := U_fGetNUmBco()
+		if isInCallStack("U_ZPECF013")
+			lGravaSE1 := .T.
+		endif
+
+		cNUmBco := U_fGetNUmBco(lGravaSE1)
 
 		//u컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴커
 		//� Posiciona o SA1 (Cliente)             �
@@ -1868,7 +1872,7 @@ Trava a tabela SEE para evitar que se utlize a mesma numeracao de boletos em var
  
 /*/
  
-User Function fGetNUmBco()
+User Function fGetNUmBco(lGravaSE1)
 
     Local aArea    	:= FWGetArea()
 	Local aAreaSEE 	:= SEE->(FWGetArea())
@@ -1880,12 +1884,13 @@ User Function fGetNUmBco()
 	Local	cNUmBco := Alltrim(SEE->EE_FAXATU) 
 	Local	cFaxIni	:= Alltrim(SEE->EE_FAXINI) 
 	Local	cFaxFim := Alltrim(SEE->EE_FAXFIM) 
-
+	Default lGravaSE1 := .f.
+	
 	DbSelectArea("SEE")
     SEE->(DbSetOrder(1))
 
     While !LockByName("MULTIBOL", .T., .F.)
-		nX := Random(1000,3000)
+		nX := Random(3000,8000)
 		Sleep(nX)
     EndDo
 
@@ -1896,9 +1901,10 @@ User Function fGetNUmBco()
 	nAno 	:=	Year(Date())
 	cData	:=	cValToChar(nAno) + '0101'
 
-	cNUmBco := Alltrim(SEE->EE_FAXATU) 
-	cFaxIni	:= Alltrim(SEE->EE_FAXINI) 
-	cFaxFim := Alltrim(SEE->EE_FAXFIM) 
+	cNUmBco   := Alltrim(SEE->EE_FAXATU) 
+	cFaxIni	  := Alltrim(SEE->EE_FAXINI) 
+	cFaxFim   := Alltrim(SEE->EE_FAXFIM) 
+	cCarTeira := SubStr(EE_CODCART,2,2)
 
 	Do While .T.
 
@@ -1934,9 +1940,21 @@ User Function fGetNUmBco()
 			Endif
 
 			RecLock("SEE", .F.)
-       		SEE->EE_FAXATU := StrZero(Val(cNUmBco) + 1,10)  //Desta forma grava o Proximo Numero a ser utilizado na tabela SEE
+	       		SEE->EE_FAXATU := StrZero(Val(cNUmBco) + 1,10)  //Desta forma grava o Proximo Numero a ser utilizado na tabela SEE
 			SEE->(MsUnlock())
 			SEE->(DbCommit())
+			
+			If lGravaSE1 .and. Empty(SE1->E1_NUMBCO)
+
+				cNNumSDig := SubStr(cCarteira,2,2)+StrZero(Val(cNUmBco),11) 															//Nosso Numero sem digito
+				cNUmBco := cNNumSDig + AllTrim( modulo11( cNNumSDig ) )													//Nosso Numero
+				cNUmBco := substr(cNUmBco,2,11) + AllTrim( modulo11( substr(cNUmBco,3,10),SEE->EE_CODIGO ) )											//Nosso Numero sem carteira + digito
+				RecLock("SE1",.F.)
+					SE1->E1_NUMBCO := cNUmBco
+				SE1->(MsUnlock())
+				SE1->(DbCommit())
+
+			EndIf
 			Exit
 		Endif
 
