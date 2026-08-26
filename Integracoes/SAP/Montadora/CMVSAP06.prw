@@ -285,7 +285,7 @@ Static Function xBaixTit(cxFil,cChave,cInterface)
 										SE1->(msUnLock())
 									EndIf
 
-									U_ZFATF014(SE1->E1_CLIENTE, "", SE1->E1_LOJA)
+									U_ZFATF014(SE1->E1_CLIENTE, "", "")
 
 									U_ZF11GENSAP(	cxFil			 ,; //Filial
 													"SE1"			 ,;	//Tabela
@@ -315,7 +315,7 @@ Static Function xBaixTit(cxFil,cChave,cInterface)
 											SE1->E1_STATUS := "B"
 											SE1->(msUnLock())
 										EndIf
-										U_ZFATF014(SE1->E1_CLIENTE, "", SE1->E1_LOJA)
+										U_ZFATF014(SE1->E1_CLIENTE, "", "")
 									Else
 										// atualizacao de dados no sigavei, chamar esta rotina antes de alterar o tipo da SE1,
 										// pois o tipo atual eh campo chave para identificar o registro no sigavei
