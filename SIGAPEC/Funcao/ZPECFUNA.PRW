@@ -1162,7 +1162,7 @@ Responsavel por verificar a Fase que esta sendo enviada analisando a mesma
 			Também passara para a fase 3 ou 2 após a validacao e assim por diante 
 			Tem que estar posicionado no VS1
 /*/
-User Function XFASEORC(_cFase, _cGrupo, _cCodPro, _nLimAvalia)
+User Function XFASEORC(_cFase, _cGrupo, _cCodPro, _nLimAvalia, _nLimDesc)
 	Local _cMsg			:= ""
 	Local _cTpOperPed   := ""
 	Local _aMsg			:= {}
@@ -1174,6 +1174,7 @@ User Function XFASEORC(_cFase, _cGrupo, _cCodPro, _nLimAvalia)
 	Default _cGrupo 	:= ""
 	Default _cCodPro	:= ""
 	Default _nLimAvalia	:= 0
+	Default _nLimDesc   := 0
 
 	Begin Sequence
 		//esta variavel é utilizada em algumas funcões caso seja funcao que nao preve a mesma criara para nao dar erro
@@ -1213,7 +1214,7 @@ User Function XFASEORC(_cFase, _cGrupo, _cCodPro, _nLimAvalia)
 		If _cFase == "3" // LIMITE DE CREDITO
 			//Encontrar tipo de operacao
 			_cTpOperPed := XLOCTPOPPE("VS3", VS1->VS1_NUMORC)  	
-			_cFaseRet := U_XFASLIMCRE( "VS1", VS1->VS1_CLIFAT, VS1->VS1_NUMORC, VS1->VS1_VTOTNF, _cTpOperPed, VS1->VS1_FORPAG, VS1->VS1_STATUS, @_nLimAvalia, @_aMsg)
+			_cFaseRet := U_XFASLIMCRE( "VS1", VS1->VS1_CLIFAT, VS1->VS1_NUMORC, VS1->VS1_VTOTNF - _nLimDesc, _cTpOperPed, VS1->VS1_FORPAG, VS1->VS1_STATUS, @_nLimAvalia, @_aMsg)
 			If Len(_aMsg) > 0
 				_cMsg	:= ""
 				For _nPos := 1 To Len(_aMsg)
@@ -1620,7 +1621,7 @@ User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed
 		EndIf
 		//Avaliacao de Crédito
 		If SA1->A1_XTPCRED $ "1|2" // 1=FloorPlan 2=Caoa
-			_cFaseRet := XFLCREDITO( _lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotPed, _cCondPgtoPed, @_cFaseRet, @_nLimAvalia, @_aMsg )  //Avalia Credito FloorPlan e Caoa
+			_cFaseRet := XFLCREDITO( _lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotPed, _cCondPgtoPed, @_cFaseRet, @_nLimAvalia, @_aMsg)  //Avalia Credito FloorPlan e Caoa
 			Break 
 		Else
 			AAdd(_aMsg, "nao definido tipo de limite de crédito para o cliente com código "+_cCliente+" com a loja "+_cLoja	)
@@ -1661,6 +1662,7 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 	Local _cForplan		:= AllTrim( SuperGetMV( 'CMV_PEC018' ,, "" ) ) 	//condicao de pagamento Forplan = 005
 	Local _cTpPgtoEsp	:= AllTrim( SuperGetMV( "CMV_PEC039" ,, "" ) ) 	//Condicao de Pagamento a qual liberara sem avaliacao do Limite de Crédito
 	Local _nSalDiposnivel := 0
+
 	Begin Sequence
 		//nao deixar ultrapassar 100 %
 		If _nFatorRed > 100

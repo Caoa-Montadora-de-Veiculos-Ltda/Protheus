@@ -253,7 +253,7 @@ Static Function ZPECF008A()
 	_cFilNNR    := FWXFilial("NNR")
 
 	If LockByName(_cChave08 +_cMarca + cFilAnt + "_lock",.T.,.T.)
-		//Begin Transaction 
+		Begin Transaction 
 			//Carregar processo
 			For nZ := 1 To Len(_aArmazem)
 				LockByName(_cChave08 + cFilAnt + "_lock", .T., .T., .T.)
@@ -269,12 +269,14 @@ Static Function ZPECF008A()
 					_cLogProc += "Nao encontrado armazem " + _aArmazem[nZ] + " na tabela NNR !" + CRLF
 				EndIf
 			Next
-		//End Transaction
+		End Transaction
 
 		ZPECF08RESumo(_aOndaRel)
 
 		//Validadr aondarel se possui enviado
 		ZPECF08R07(_aOndaRel)
+
+		fAtuLimC(_aOndaRel)
 	Else
 		MsgInfo("Nao e possivel realizar a Geracao da Onda." + CRLF + ;
 				" Onda sendo Gerada para a Marca . " + _cMarca + CRLF+;
@@ -291,10 +293,6 @@ Static Function ZPECF008A()
 
 	UnlockByName(_cChave08 +_cMarca + cFilAnt + "_lock" , .T., .T. ) 	
 	UnlockByName(_cChave08 + cFilAnt + "_lock" , .T., .T. ) 
-
-//	If InTransact()
-//		DisarmTransaction()
-//	EndIf	
 Return
 
 /*/{Protheus.doc} fRBKProc
@@ -373,6 +371,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 	Local   _nEnviado 		:= 0
 	Local   _nEnviadoErr 	:= 0
 	Local   nI              := 0
+	Local   _nLimDesc       := 0
 	Local   _lInconSaldo		
 	Local   _cStatus
 	Local   _nPos
@@ -828,7 +827,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 						_aVS1Alt      := {}
 					EndIf  
 				ElseIf _lRet
-					If !ZPECF08VS3(VS1->VS1_NUMORC, VS1->VS1_XMARCA, @_aBackOrder, _cConectWis, _cCdEmpWIS, _cLocal)
+					If !ZPECF08VS3(VS1->VS1_NUMORC, VS1->VS1_XMARCA, @_aBackOrder, _cConectWis, _cCdEmpWIS, _cLocal, @_nLimDesc)
 						_lRet 		 := .F.
 						_lInconSaldo := .T.
 						_aVS1Alt      := {}
@@ -844,20 +843,11 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 						Else
 							//AJUSTE PARA UTILIZAR LIMITE DE CR?DITO PARCIAL - RETIRADO CALCULO DAC 09/12/2022
 							If "3" $ _cFaseOrc  //somente se estiver na fase do orcamento conforme alinhado com Ze 30/11/2021
-								_cFaseRet := U_XFASEORC("3" /*_cFase*/, /*_cGrupo*/, /*_cCodPro*/, @_nLimAvalia) //Verifica se passa pela Fase Limite de Credito
+								_cFaseRet := U_XFASEORC("3" /*_cFase*/, /*_cGrupo*/, /*_cCodPro*/, @_nLimAvalia, @_nLimDesc) //Verifica se passa pela Fase Limite de Credito
 								If Empty(_cFaseRet)  //quando retorna em branco nao conseguiu definir limite de credito
 									_lRet 		:= .F.   
 									_lValCred 	:= .F.
 									_aVS1Alt     := {}
-								ElseIf _cFaseRet == "3"
-									_lRet 		:= .F.   
-									_lValCred 	:= .F.
-									VS1->(RecLock("VS1",.F.))
-										VS1->VS1_STATUS := "3"
-										VS1->VS1_XBO    := "N"
-										VS1->VS1_DATALT := Date()
-										VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
-									VS1->(MsUnlock())
 								EndIf
 							Else
 								//Conforme Jose TOTVS caso esteja nesta fase voltar para zero se nao 01/12/2021 
@@ -898,6 +888,11 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 								_lValCred := .F.
 								_aVS1Alt   := {}
 							EndIf
+						ElseIf _cFaseRet == "3"
+							fSZ1Alt("VS1_STATUS", "3")
+							fSZ1Alt("VS1_XBO"   , "N")
+							fSZ1Alt("VS1_DATALT", Date())
+							fSZ1Alt("VS1_XHRALT", SubsTr(Time(),1,5))
 						EndIf	
 					EndIf	
 				Endif   //Fim tratamento por tipo pedido transferencia FDR
@@ -1076,7 +1071,7 @@ Responsavel por verificar se pode liberar o orcamento para carregamento
 			DAC 08/08/2023
 			GAP			- Incluindo validacao tipo de Pedido para transferEncia Barueri para FDR
 /*/
-Static Function	ZPECF08VS3(_cNumOrc, _cMarca, _aBackOrder, _cConectWis, _cCdEmpWIS, _cLocal)  
+Static Function	ZPECF08VS3(_cNumOrc, _cMarca, _aBackOrder, _cConectWis, _cCdEmpWIS, _cLocal, _nLimDesc)  
 
 	Local   _lRet 		  := .F.
 	Local   _lSepara	  := .F.
@@ -1104,6 +1099,8 @@ Static Function	ZPECF08VS3(_cNumOrc, _cMarca, _aBackOrder, _cConectWis, _cCdEmpW
 	Private _aSubsit      := {}
 	Private _aSimilar     := {}
 
+	Default _nLimDesc := 0
+
 	cWhereOrc := "% VS3.VS3_NUMORC = '" + _cNumOrc + "' %"
 
 Begin Sequence
@@ -1120,6 +1117,7 @@ Begin Sequence
 		, 	VS3.VS3_CODTES 
 		, 	VS3.VS3_QTDITE  AS  QTDE_TOTAL 
 		, 	VS3.VS3_SEQUEN 
+		,   VS3.VS3_VALTOT
 		, 	SB1.B1_MSBLQL
 		, 	SB1.B1_XNUMINM 
 		, 	SB1.B1_XVLDINM 
@@ -1149,6 +1147,7 @@ Begin Sequence
 				, SB1.B1_MSBLQL
 				, SB1.B1_XNUMINM 
 				, SB1.B1_XVLDINM 
+				, VS3.VS3_VALTOT
 		ORDER BY VS3.VS3_NUMORC, VS3.VS3_SEQUEN
 	EndSql
 //	TCSetField(_cAliasPesq,'VS3_CODITE','C',TamSx3("B2_COD")[1],0)
@@ -1400,7 +1399,8 @@ Begin Sequence
 			EndIf
 		Next
 
-		 _cObs := If(Len(_aBak) > 0,"","Nao possui Saldo total conforme parametrizacao armazem "+_cArmazem) 
+		_cObs     := If(Len(_aBak) > 0,"","Nao possui Saldo total conforme parametrizacao armazem "+_cArmazem) 
+		_nLimDesc := (_cAliasPesq)->VS3_VALTOT
 		aAdd(_aBak, {;	
 						(_cAliasPesq)->NREGVS3,;
 						_cCodProd             ,; 
@@ -3916,8 +3916,9 @@ Return Nil
 
 Static Function	fAtuLimC(_aOndaRel)
 
+	Local _nPos    := 0
 	Local cTabAtu  := GetNextAlias() as character
-	Local cLstAglu := FormatIn(ArrTokStr(_aOndaRel, ";"), ";")
+	Local cLstAglu := ""
 
 	If Len(_aOndaRel) == 0
 		Return

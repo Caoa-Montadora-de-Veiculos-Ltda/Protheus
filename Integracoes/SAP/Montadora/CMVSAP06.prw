@@ -1,4 +1,4 @@
-#Include "Protheus.ch"
+#Include "totvs.ch"
 #INCLUDE "APWEBSRV.CH"
 #INCLUDE "TOPCONN.CH"
 #INCLUDE "TBICONN.CH"
