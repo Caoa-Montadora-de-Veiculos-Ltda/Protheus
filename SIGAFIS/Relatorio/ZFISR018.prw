@@ -95,11 +95,6 @@ Static Function fGeraExcel()
 	EndIf
      
     //Montando consulta de dados
-//    cQryDad += "        , SF3.F3_VALIMP6 AS VALOR_PIS "                         + CRLF
-//    cQryDad += "        , SF3.F3_VALIMP5 AS VALOR_COF "                         + CRLF
-//    cQryDad += "        , SUM(FT_VALPIS)  AS VALOR_PIS "                        + CRLF
-//    cQryDad += "        , SUM(FT_VALCOF)  AS VALOR_COF "                        + CRLF    
- 
     cQryDad := " "                                                              + CRLF
     cQryDad += " SELECT "                                                       + CRLF
     cQryDad += "        SF1.F1_FILIAL     AS FILIAL "                           + CRLF
@@ -214,55 +209,6 @@ Static Function fGeraExcel()
     cQryDad += "     SF1.F1_DOC "               + CRLF 
     cQryDad += "   , SF1.F1_SERIE "             + CRLF
 
-
-
-/*    cQryDad += "GROUP BY "                      + CRLF 
-    cQryDad += "    SF1.F1_FILIAL "             + CRLF    
-    cQryDad += "    , SA2.A2_CGC "              + CRLF     
-	cQryDad += "    , SA2.A2_INSCR "            + CRLF  	   
-    cQryDad += "    , SA2.A2_COD "              + CRLF 
-    cQryDad += "    , SA2.A2_LOJA "             + CRLF
-    cQryDad += "    , SA2.A2_NOME "             + CRLF  
-    cQryDad += "    , SA2.A2_EST "              + CRLF  	   
-    cQryDad += "    , SF1.F1_DOC "              + CRLF 
-    cQryDad += "    , SF1.F1_SERIE "            + CRLF
-    cQryDad += "    , SF1.F1_TIPO "             + CRLF
-    cQryDad += "    , SF1.F1_FORMUL "           + CRLF
-    cQryDad += "    , SF1.F1_DTDIGIT "          + CRLF 
-    cQryDad += "    , SF1.F1_CHVNFE "           + CRLF        
-    cQryDad += "    , SF1.F1_USERLGI "          + CRLF
-    cQryDad += "    , SF1.F1_USERLGA "          + CRLF     
-    cQryDad += "    , SF1.F1_ESPECIE "          + CRLF
-    cQryDad += "    , SF3.F3_VALIMP6 "          + CRLF
-    cQryDad += "    , SF3.F3_VALIMP5 "          + CRLF
-	cQryDad += " 	, SF3.F3_CFO "              + CRLF 
-	cQryDad += " 	, SF3.F3_ENTRADA "          + CRLF
-    cQryDad += "    , SF1.F1_VALMERC "          + CRLF
-	cQryDad += " 	, SF3.F3_VALCONT "          + CRLF 
-	cQryDad += " 	, SF3.F3_BASEICM "          + CRLF 
-	cQryDad += " 	, SF3.F3_VALICM  "          + CRLF 
-	cQryDad += " 	, SF3.F3_ISENICM "          + CRLF 
-	cQryDad += " 	, SF3.F3_OUTRICM "          + CRLF
-    cQryDad += "    , SF3.F3_ICMSDIF "          + CRLF
-	cQryDad += " 	, SF3.F3_BASERET "          + CRLF 
-	cQryDad += " 	, SF3.F3_ICMSRET "          + CRLF 	  
-	cQryDad += " 	, SF3.F3_BASEIPI "          + CRLF 	 
-	cQryDad += " 	, SF3.F3_VALIPI  "          + CRLF 	
-	cQryDad += " 	, SF3.F3_ISENIPI "          + CRLF 
-	cQryDad += " 	, SF3.F3_OUTRIPI "          + CRLF 	
-	cQryDad += " 	, SF3.F3_DESPESA "          + CRLF 
-	cQryDad += " 	, SF3.F3_VALOBSE "          + CRLF 	 
-	cQryDad += " 	, SF1.F1_BASIMP6 "          + CRLF 
-	cQryDad += " 	, SF1.F1_BASIMP5 "          + CRLF
-	cQryDad += " 	, SF3.F3_BASEPS3 "          + CRLF 	
-	cQryDad += " 	, SF3.F3_VALPS3  "          + CRLF 	 
-	cQryDad += " 	, SF3.F3_BASECF3 "          + CRLF 	
-	cQryDad += " 	, SF3.F3_VALCF3  "          + CRLF    
-	cQryDad += " 	, SF3.F3_OBSERV  "          + CRLF 	
-	cQryDad += " 	, SF3.F3_DTCANC  "          + CRLF  */
-
-    //Executando consulta e setando o total da regua
-    //PlsQuery(cQryDad, "QRY_DAD")
     DbUseArea( .T., "TOPCONN", TcGenQry(,,cQryDad), QRY_DAD, .T., .T. )
     DbSelectArea(QRY_DAD)
      
@@ -351,7 +297,7 @@ Static Function fGeraExcel()
         IF Empty((QRY_DAD)->F3_DTCANC) 
          nAtual++
 
-         	// TRATAMENTO PARA BUSCAR O LOG DO USUÁRIO.
+         	// TRATAMENTO PARA BUSCAR O LOG DO USUÝRIO.
             cKey := (QRY_DAD)->FILIAL + (QRY_DAD)->NOTA_FISCAL + (QRY_DAD)->SERIE + (QRY_DAD)->CODIGO + (QRY_DAD)->LOJA + (QRY_DAD)->TIPO
             aLog := ConvUsr( cKey )
             cLogInc := aLog[1]
@@ -488,7 +434,7 @@ Static Function fGeraExcel()
         IF !Empty((QRY_DAD)->F3_DTCANC) 
             nAtual++
 
-         	// TRATAMENTO PARA BUSCAR O LOG DO USUÁRIO.
+         	// TRATAMENTO PARA BUSCAR O LOG DO USUÝRIO.
             cKey := (QRY_DAD)->FILIAL + (QRY_DAD)->NOTA_FISCAL + (QRY_DAD)->SERIE + (QRY_DAD)->CODIGO + (QRY_DAD)->LOJA + (QRY_DAD)->TIPO
             aLog := ConvUsr( cKey )
             cLogInc := aLog[1]
