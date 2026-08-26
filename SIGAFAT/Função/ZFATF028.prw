@@ -106,6 +106,7 @@ Static cMark  := GetMark()
     AAdd(aCampos,{"SD2" , "D2_XDTEMA"  , .T.})
     AAdd(aCampos,{"VV0" , "VV0_NUMNFI" , .T.}) 
     AAdd(aCampos,{"VV0" , "VV0_SERNFI" , .T.})
+    AAdd(aCampos,{"VV0" , "VV0_DATEMI" , .T.})    
     AAdd(aCampos,{"VRJ" , "VRJ_DATDIG" , .T.}) 
     AAdd(aCampos,{"VRK" , "VRK_VALTAB" , .T.})
     AAdd(aCampos,{"SF2" , "F2_VALFAT"  , .T.})
@@ -242,6 +243,8 @@ Static cMark  := GetMark()
   	_cQuery += "    WHERE SUBSTR(SE1.E1_FILIAL,1,06) = '201002' "  + CRLF  
   	_cQuery += "      AND SE1.E1_EMISSAO BETWEEN '" + _dDtIni + "'  AND '" + _dDtFim + "' " + CRLF
   	_cQuery += "      AND SE1.E1_BAIXA   <> ' '              "  + CRLF
+  	//_cQuery += "      AND SE1.E1_PEDIDO  =  SD2.D2_PEDIDO    "  + CRLF 
+  	//_cQuery += "      AND SD2.D2_XMARKFP <> ' '              "  + CRLF
   	_cQuery += "      AND SE1.D_E_L_E_T_  = ' '              "  + CRLF
     _cQuery += " )  "                                           + CRLF   
     _cQuery += " SELECT  "                                      + CRLF
@@ -261,7 +264,8 @@ Static cMark  := GetMark()
     _cQuery += "    D2_COD     , " + CRLF   
   	_cQuery += "    D2_XDTEMA  , " + CRLF
   	_cQuery += "    VV0_NUMNFI , " + CRLF    
-  	_cQuery += "    VV0_SERNFI , " + CRLF   
+  	_cQuery += "    VV0_SERNFI , " + CRLF
+  	_cQuery += "    VV0_DATEMI , " + CRLF       
   	_cQuery += "    VRJ_DATDIG , " + CRLF    
   	_cQuery += "    VRK_VALTAB , " + CRLF
   	_cQuery += "    CTE.F2_VALFAT, " + CRLF
@@ -496,7 +500,7 @@ aPosGet := MsObjGetPos(aSizeAut[3]-aSizeAut[1],305,;
             cSerie    := (cAliasSQL)->VV0_SERNFI
             cCHASSI   := (cAliasSQL)->VRK_CHASSI
             cDescri   := (cAliasSQL)->VX5_DESCRI
-            dEmis     := (cAliasSQL)->VV0_DATEMI
+            dEmis     := (cAliasSQL)->VRJ_DATDIG
             cPedido   := (cAliasSQL)->D2_PEDIDO
             //cTpVenda  := (cAliasSQL)->TR_TPVENDA
             cNome     := (cAliasSQL)->A1_NOME   //Recusado por: " + _cCodUs + " - " + _cNomeUs + " Data: " + DTOC(Date()) + " Hora: " + Time()
@@ -746,7 +750,7 @@ EndIf
 													COREXT,;        //--Descr. Cor Externa
 													VV0_NUMNFI,;    //--Numero NF             
 													VV0_SERNFI,;    //--Serie NF                
-													Dtoc(VV0_DATEMI),;//--Dt Emiss„o Pedido
+													Dtoc(VRJ_DATDIG),;//--Dt Emiss„o Pedido
 													VRK_VALTAB,;    //--Vlr Tabela
 													F2_VALFAT,;     //--Vlr Faturado
 													F2_CHVNFE,;     //--Chave NF
