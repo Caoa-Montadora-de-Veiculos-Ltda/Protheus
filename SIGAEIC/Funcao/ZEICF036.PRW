@@ -246,7 +246,6 @@ Return
 
 **********************************************************************************************************************************
 Static Function Gera_ArqExcel(nTipo,aPlanilha)
-
 Local aCabDados   := {}
 Local oFWMsExcel 
 Local nI          := 0
