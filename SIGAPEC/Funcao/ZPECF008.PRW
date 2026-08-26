@@ -3932,7 +3932,7 @@ Static Function	fAtuLimC(_aOndaRel)
     Next
 
 	cLstAglu := SubsTr(cLstAglu, 1, Len(cLstAglu) - 1)
-	cLstAglu := FormatIn(cLstAglu, ";")
+	cLstAglu := "%" + FormatIn(cLstAglu, ";") + "%"
 
 	BeginSQL Alias cTabAtu
 		SELECT
@@ -3942,7 +3942,7 @@ Static Function	fAtuLimC(_aOndaRel)
 			  %Table:VS1% VS1
 		WHERE 
 				VS1.VS1_FILIAL = %xFilial:VS1%
-			AND VS1.VS1_XAGLU IN (%Exp:cLstAglu%)
+			AND VS1.VS1_XAGLU IN %Exp:cLstAglu%
 		GROUP BY
 			  VS1.VS1_CLIFAT
 			, VS1.VS1_LOJA
@@ -3952,7 +3952,7 @@ Static Function	fAtuLimC(_aOndaRel)
 
 	WHile (cTabAtu)->(!Eof())
 		//Atualizar limite de credito
-		U_ZFATF014((cTabAtu)->VS1_CLIFAT, "", (cTabAtu)->VS1_LOJA)
+		U_ZFATF014((cTabAtu)->VS1_CLIFAT, "", "")
 		(cTabAtu)->(DbSkip())
 	End
 
