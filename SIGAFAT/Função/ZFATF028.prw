@@ -106,7 +106,7 @@ Static cMark  := GetMark()
     AAdd(aCampos,{"SD2" , "D2_XDTEMA"  , .T.})
     AAdd(aCampos,{"VV0" , "VV0_NUMNFI" , .T.}) 
     AAdd(aCampos,{"VV0" , "VV0_SERNFI" , .T.})
-    AAdd(aCampos,{"VV0" , "VV0_DATEMI" , .T.}) 
+    AAdd(aCampos,{"VRJ" , "VRJ_DATDIG" , .T.}) 
     AAdd(aCampos,{"VRK" , "VRK_VALTAB" , .T.})
     AAdd(aCampos,{"SF2" , "F2_VALFAT"  , .T.})
     AAdd(aCampos,{"SF2" , "F2_CHVNFE"  , .T.})
@@ -262,7 +262,7 @@ Static cMark  := GetMark()
   	_cQuery += "    D2_XDTEMA  , " + CRLF
   	_cQuery += "    VV0_NUMNFI , " + CRLF    
   	_cQuery += "    VV0_SERNFI , " + CRLF   
-  	_cQuery += "    VV0_DATEMI , " + CRLF    
+  	_cQuery += "    VRJ_DATDIG , " + CRLF    
   	_cQuery += "    VRK_VALTAB , " + CRLF
   	_cQuery += "    CTE.F2_VALFAT, " + CRLF
   	_cQuery += "    CTE.F2_CHVNFE, " + CRLF      
@@ -746,18 +746,18 @@ EndIf
 													COREXT,;        //--Descr. Cor Externa
 													VV0_NUMNFI,;    //--Numero NF             
 													VV0_SERNFI,;    //--Serie NF                
-													VV0_DATEMI,;    //--Dt Emiss„o Pedido
+													Dtoc(VV0_DATEMI),;//--Dt Emiss„o Pedido
 													VRK_VALTAB,;    //--Vlr Tabela
 													F2_VALFAT,;     //--Vlr Faturado
 													F2_CHVNFE,;     //--Chave NF
-													VV0_DATEMI,;    //--Dt Emiss„o Nota Fiscal
+													Dtoc(VV0_DATEMI),;//--Dt Emiss„o Nota Fiscal
 													F2_COND,;       //--Cond Pgto
 													E4_DESCRI,;     //--Descricao Cond Pgto
         											VRJ_FORPAG,;    //--Forma Pgto 
 													VRL_XFORPA,;    //--Descricao Forma Pgto
-													E1_EMISSAO,;    //--Dt Emiss„o Tit.
-													E1_VENCTO,;     //--Dt Vencimento Tit.
-													E1_BAIXA,;      //--Dt Baixa Financeira  
+													Dtoc(E1_EMISSAO),;//--Dt Emiss„o Tit.
+													Dtoc(E1_VENCTO),;//--Dt Vencimento Tit.
+													Dtoc(E1_BAIXA),;//--Dt Baixa Financeira  
 													E1_VALOR,;      //--Valor Tit.
 													E1_PARCELA,;    //--Parcela
 													E1_SALDO,;      //--Saldo
@@ -768,7 +768,7 @@ EndIf
 													D1_NFORI,;      //--DevoluÁ„o
 													D1_DOC,;        //--NF Devolucao
 													D1_SERIE,;      //--Serie NF Devolucao
-													D1_EMISSAO,;    //--Dt NF Devolucao
+													Dtoc(D1_EMISSAO),;    //--Dt NF Devolucao
 													VV1_CODMAR,;    //--CÛd. Marca
 													A1_NREDUZ })    //--Nome Fantasia
 			(cAliasSQL)->(DbSkip())
