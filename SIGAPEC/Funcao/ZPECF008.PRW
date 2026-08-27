@@ -253,7 +253,7 @@ Static Function ZPECF008A()
 	_cFilNNR    := FWXFilial("NNR")
 
 	If LockByName(_cChave08 +_cMarca + cFilAnt + "_lock",.T.,.T.)
-		Begin Transaction 
+		//Begin Transaction 
 			//Carregar processo
 			For nZ := 1 To Len(_aArmazem)
 				LockByName(_cChave08 + cFilAnt + "_lock", .T., .T., .T.)
@@ -269,7 +269,7 @@ Static Function ZPECF008A()
 					_cLogProc += "Nao encontrado armazem " + _aArmazem[nZ] + " na tabela NNR !" + CRLF
 				EndIf
 			Next
-		End Transaction
+		//End Transaction
 
 		ZPECF08RESumo(_aOndaRel)
 
@@ -817,7 +817,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 			//Verifica Saldos 
 			If _lRet
 				_aBackOrder 	:= {}
-				_lInconSaldo 	:= .F.  //inconsistencias com saldo serco as unicas que gravarao XBO = S conforme alinhado com Ze 04/02/2022  DAC 04/02/2022
+				_nLimDesc       := 0				
 				_lInconSaldo 	:= .F.  //inconsistencias com saldo serco as unicas que gravarao XBO = S conforme alinhado com Ze 04/02/2022  DAC 04/02/2022
 				//Caso esteja com bloqueio de limite verificar se e possivel utilizar o limite para os itens existentes em quanto o valor estiver atendendo a quantidade
 				If _lRet .and. !Empty(_cTPedTransf) .And. AllTrim(VS1->VS1_XTPPED) == _cTPedTransf
