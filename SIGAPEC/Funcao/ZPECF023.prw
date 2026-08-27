@@ -122,7 +122,7 @@ Private aRetP 	  := {}
             ElseIf nOpcao == 1 .AND. MV_PAR02 = .T. .AND. MV_PAR03 = .F.
                 Processa ({|| u_ZPECF037(oDlg,_nX,nOpcao,aPergs,cCaminho)},"Aguarde! Efetuando Importação da Planilha Custo FOB "+"[ZPECF037]")    //Chamar a função que importa apenas o FOB
             ElseIf nOpcao == 1 .AND. MV_PAR02 = .F. .AND. MV_PAR03 = .T.
-                Processa ({|| u_ZPECF044(oDlg,_nX,nOpcao,aPergs,cCaminho)},"Aguarde! Efetuando Importação da Planilha Grp_Trib "+"[ZPECF044]")    //Chamar a função que importa apenas o FOB
+                Processa ({|| u_ZPECF045(oDlg,_nX,nOpcao,aPergs,cCaminho,aPrdInt)},"Aguarde! Efetuando Importação da Planilha Grp_Trib "+"[ZPECF045]")    //Chamar a função que importa apenas o FOB
             ElseIf nOpcao == 0
                 lRet := .F.
             Endif
