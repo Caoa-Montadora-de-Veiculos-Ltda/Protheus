@@ -3569,13 +3569,13 @@ Return Nil
 Static Function	fAtuLimC(_aOndaRel)
 
 	Local cTabAtu  := GetNextAlias() as character
-	Local cLstAglu := FormatIn(ArrTokStr(_aOndaRel, ";"), ";")
+	Local cLstAglu := ""
+	LOcal _nPos    := 0
 
 	If Len(_aOndaRel) == 0
 		Return
 	EndIf
 
-	_cOndaRel := ""
 	For _nPos := 1 To Len(_aOndaRel)
 		If _aOndaRel[_nPos, 07] > 0  //Enviados
 			cLstAglu += (_aOndaRel[_nPos, 1]+";")
