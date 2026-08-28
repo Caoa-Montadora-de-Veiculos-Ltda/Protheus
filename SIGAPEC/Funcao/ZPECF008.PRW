@@ -229,6 +229,8 @@ User Function ZPECF008()
 			ZPECF08RESumo(_aOndaRel)
 			//Validadr aondarel se possui enviado
 			ZPECF08R07(_aOndaRel)
+
+			fAtuLimC(_aOndaRel)
 		Else
 			MsgInfo("Nao e possivel realizar a Geracao da Onda." + Char(13)+Char(10) + ;
 					" Onda sendo Gerada para a Marca . " + _cMarca + Char(13)+Char(10)+;
@@ -3563,3 +3565,47 @@ Local _nPos
     oModal:AddButton('Sair'    , { || oModal:DeActivate() }, 'Sair',,.T.,.F.,.T.,)
 	oModal:Activate()
 Return Nil	
+
+Static Function	fAtuLimC(_aOndaRel)
+
+	Local cTabAtu  := GetNextAlias() as character
+	Local cLstAglu := ""
+	LOcal _nPos    := 0
+
+	If Len(_aOndaRel) == 0
+		Return
+	EndIf
+
+	For _nPos := 1 To Len(_aOndaRel)
+		If _aOndaRel[_nPos, 07] > 0  //Enviados
+			cLstAglu += (_aOndaRel[_nPos, 1]+";")
+		Endif	
+    Next
+
+	cLstAglu := SubsTr(cLstAglu, 1, Len(cLstAglu) - 1)
+	cLstAglu := "%" + FormatIn(cLstAglu, ";") + "%"
+
+	BeginSQL Alias cTabAtu
+		SELECT
+			  VS1.VS1_CLIFAT
+			, VS1.VS1_LOJA
+		FROM
+			  %Table:VS1% VS1
+		WHERE 
+				VS1.VS1_FILIAL = %xFilial:VS1%
+			AND VS1.VS1_XAGLU IN %Exp:cLstAglu%
+		GROUP BY
+			  VS1.VS1_CLIFAT
+			, VS1.VS1_LOJA
+	EndSQL
+
+	DBSelectArea(cTabAtu)
+
+	WHile (cTabAtu)->(!Eof())
+		//Atualizar limite de credito
+		U_ZFATF014((cTabAtu)->VS1_CLIFAT, "", "")
+		(cTabAtu)->(DbSkip())
+	End
+
+	(cTabAtu)->(DbCloseArea())
+Return
