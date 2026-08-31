@@ -660,6 +660,10 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 	While (_cAliasTRB)->(!Eof())
 
 		If ( (_cAliasTRB)->VS1_XDTIMP + (_cAliasTRB)->VS1_XHSIMP ) > ( Dtos(_dDtaOnda) + _cHoraOnda )
+			_cObs += "ORCAMENTO IGNORADO DEVIDO A IMPORTACAO NO PROTHEUS SER POSTERIOR AO INICIO DA ONDA." + CRLF
+			VS1->(RecLock("VS1",.F.))
+			VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
+			VS1->(MsUnlock())		
 			(_cAliasTRB)->(DbSkip())
 			Loop
 		EndIf
@@ -698,6 +702,9 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 
 			If !_Arm02
 				_cObs += "PROCESSANDO ARMAZEM -> "+ _cLocal + " O tipo do pedido nao existe na tabela VX5 - ARMAZEM IGNORADO" + CRLF
+				VS1->(RecLock("VS1",.F.))
+				VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
+				VS1->(MsUnlock())
 				(_cAliasTRB)->(DbSkip())
 				Loop
 			Endif
@@ -773,13 +780,13 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 				Loop
 			Endif		
 
-			//Conforme e-mail Ze devido a problemas com o Padrao necessario voltar para o status "0" quando estiver com "3" 25/04/2022 
-			//Estamos com um problema no padrao conforme abaixo e, acredito que como paliativo, ate que seja feita essa correcao, o ideal seria que, todos Orc.Fases no status ?3? que estejam no parametro da rotina de Separacao, retornem para status ?0? antes da chamada da funcao de an?lise de credito do padrao evitando o bloqueio indevido dos mesmos.
-			If VS1->VS1_STATUS == "3"
-				fSZ1Alt("VS1_STATUS", "0"               )
-				fSZ1Alt("VS1_DATALT", Date()            )
-				fSZ1Alt("VS1_XHRALT", SubsTr(Time(),1,5))
-			EndIf
+			// //Conforme e-mail Ze devido a problemas com o Padrao necessario voltar para o status "0" quando estiver com "3" 25/04/2022 
+			// //Estamos com um problema no padrao conforme abaixo e, acredito que como paliativo, ate que seja feita essa correcao, o ideal seria que, todos Orc.Fases no status ?3? que estejam no parametro da rotina de Separacao, retornem para status ?0? antes da chamada da funcao de an?lise de credito do padrao evitando o bloqueio indevido dos mesmos.
+			// If VS1->VS1_STATUS == "3"
+			// 	fSZ1Alt("VS1_STATUS", "3"               )
+			// 	fSZ1Alt("VS1_DATALT", Date()            )
+			// 	fSZ1Alt("VS1_XHRALT", SubsTr(Time(),1,5))
+			// EndIf
 			
 			//somente validar se nao for transferEncia o tipo de pedido, esta transferEncia sera de Barueri para FDR DAC 08/02/2023
 			If Empty(_cTPedTransf) .Or. AllTrim(VS1->VS1_XTPPED) <> _cTPedTransf
@@ -807,6 +814,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 				Else
 					//Conforme Jose TOTVS caso esteja nesta fase voltar para zero se nao 01/12/2021 
 					If VS1->VS1_STATUS == "2"
+						aAdd(_aMensAglu,"Recuperado status 2 para 0!")
 						fSZ1Alt("VS1_STATUS", "0")
 						fSZ1Alt("VS1_DATALT", Date())
 						fSZ1Alt("VS1_XHRALT", SubsTr(Time(),1,5))
@@ -852,6 +860,9 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 							Else
 								//Conforme Jose TOTVS caso esteja nesta fase voltar para zero se nao 01/12/2021 
 								If VS1->VS1_STATUS == "3"
+									_cObs := "Nao foi possivel recalcular valores deste orcamento referente a Onda "+_cAglutina+" ! "
+									_cObs += CRLF + "Favor Verificar os valores dos itens  ! "
+									aAdd(_aMensAglu, _cObs)							
 									fSZ1Alt("VS1_STATUS", "0")
 									fSZ1Alt("VS1_DATALT", Date())
 									fSZ1Alt("VS1_XHRALT", SubsTr(Time(),1,5))
@@ -889,6 +900,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 								_aVS1Alt   := {}
 							EndIf
 						ElseIf _cFaseRet == "3"
+							aAdd(_aMensAglu, "Nao foi possivel realizar liberacao parcial!")							
 							fSZ1Alt("VS1_STATUS", "3")
 							fSZ1Alt("VS1_XBO"   , "N")
 							fSZ1Alt("VS1_DATALT", Date())
@@ -909,6 +921,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 				If _lRet  .And. VS1->VS1_STATUS <> "3"  //somente deixar criar se nao for bloqueio de credito
 					_lRet := U_XOFUNLIB(VS1->VS1_NUMORC, _aSeqVS3, _aVS3Reg) 
 					If !_lRet
+						aAdd(_aMensAglu, "Rollback devido ao orcamento nao estar disponivel para separacao!")
 						fSZ1Alt("VS1_STATUS", "0")
 						fSZ1Alt("VS1_DATALT", Date())
 						fSZ1Alt("VS1_XHRALT", SubsTr(Time(),1,5))
@@ -3930,6 +3943,10 @@ Static Function	fAtuLimC(_aOndaRel)
 			cLstAglu += (_aOndaRel[_nPos, 1]+";")
 		Endif	
     Next
+
+	If Empty(_cOndaRel)
+		Return
+	EndIf
 
 	cLstAglu := SubsTr(cLstAglu, 1, Len(cLstAglu) - 1)
 	cLstAglu := "%" + FormatIn(cLstAglu, ";") + "%"
