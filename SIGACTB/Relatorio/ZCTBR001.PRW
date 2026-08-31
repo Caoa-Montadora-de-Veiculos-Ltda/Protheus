@@ -187,7 +187,7 @@ If lNF // COM NF
 	cQuery += "    LEFT JOIN " +  RetSQLName("SWN") +" SWN " 																		+ CRLF
 	cQuery += "        ON SWN.WN_FILIAL = SD1.D1_FILIAL " 																			+ CRLF
 	cQuery += "        AND SWN.WN_HAWB = SD1.D1_CONHEC " 																			+ CRLF
-	cQuery += "        AND SWN.WN_XCONT = SD1.D1_XCONT " 																			+ CRLF
+	//cQuery += "        AND SWN.WN_XCONT = SD1.D1_XCONT " 																			+ CRLF // GAP570 - Quando a opção for COM NF, retira do JOIN com a SWN a relação AND SWN.WN_XCONT = SD1.D1_XCONT
 	cQuery += "        AND SWN.WN_DOC = SD1.D1_DOC " 																				+ CRLF
 	cQuery += "        AND SWN.WN_SERIE = SD1.D1_SERIE " 																			+ CRLF
 	cQuery += "        AND SWN.WN_ITEM = SD1.D1_ITEM " 																				+ CRLF
