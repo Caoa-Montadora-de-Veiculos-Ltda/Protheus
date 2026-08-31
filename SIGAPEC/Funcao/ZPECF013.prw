@@ -1839,21 +1839,38 @@ Begin Sequence
 			SF2->F2_XPESOC := nPesos
 			SF2->(MsUnlock())
 		EndIf
-		If findfunction("U_CMVFAT01")
-			DbSelectArea("SE1")
-			SE1->(DbSetOrder(1))
-			SE1->(DbSeek(xFilial("SE1") + SF2->F2_SERIE +  SF2->F2_DOC  ))
-			U_CMVFAT01()
-		Endif
-	
-
+		
 		//--Efetua a gravação dos pesos bruto e cubado na tabela GW8 - GFE
 		U_ZGFEF001(	_cDoc, _cSerie, _cCliente, _cLoja )
 		//--Efetua a gravação do campo GW1_XTPTRA - GFE
 		U_ZGFEF003()
+		
+	Endif
+End Sequence
+
+
+If !Empty(_cDoc)
+
+    While !LockByName("ZPECF013BOL", .T., .T.)
+		nX := 8000
+		Sleep(nX)
+    EndDo
+
+	If findfunction("U_CMVFAT01")
+		DbSelectArea("SE1")
+		SE1->(DbSetOrder(1))
+		SE1->(DbSeek(xFilial("SE1") + _cSerie + _cDoc  ))
+		U_CMVFAT01()
 	Endif
 
-End Sequence
+	UnLockByName("ZPECF013BOL",.T.,.T.)
+
+EndIf
+	
+
+
+//Verifica se h? duplicidade
+U_fGetNUmBco( .T. , .T. )
 
 If _lControla 
 	UnLockByName(_cChave + _cMarca,.T.,.T.)
@@ -1875,6 +1892,7 @@ If Select(cAliasVS3) <> 0
 	(cAliasVS3)->(DbCloseArea())
 	Ferase(cAliasVS3+GetDBExtension())
 Endif  
+
 
 //SZK->(DbGoto(_nRegSZK))
 SZK->(dbGotop())

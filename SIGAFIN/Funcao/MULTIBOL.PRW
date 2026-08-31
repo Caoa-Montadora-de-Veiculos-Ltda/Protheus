@@ -1872,25 +1872,28 @@ Trava a tabela SEE para evitar que se utlize a mesma numeracao de boletos em var
  
 /*/
  
-User Function fGetNUmBco(lGravaSE1)
+User Function fGetNUmBco(lGravaSE1,lDupli )
 
-    Local aArea    	:= FWGetArea()
-	Local aAreaSEE 	:= SEE->(FWGetArea())
-    Local nX       	:= 1
+    Local aArea    	 := FWGetArea()
+	Local aAreaSEE 	 := SEE->(FWGetArea())
+    Local nX       	 := 1
 
-	Local	nAno 	:=	Year(Date())
-	Local	cData	:=	''
+	Local	nAno 	 :=	Year(Date())
+	Local	cData	 :=	''
 
-	Local	cNUmBco := Alltrim(SEE->EE_FAXATU) 
-	Local	cFaxIni	:= Alltrim(SEE->EE_FAXINI) 
-	Local	cFaxFim := Alltrim(SEE->EE_FAXFIM) 
-	Default lGravaSE1 := .f.
-	
+	Local	cNUmBco  := Alltrim(SEE->EE_FAXATU) 
+	Local	cFaxIni	 := Alltrim(SEE->EE_FAXINI) 
+	Local	cFaxFim  := Alltrim(SEE->EE_FAXFIM) 
+	Local lDuplicado := .F.
+
+	Default lGravaSE1 	:= .f.
+	Default lDupli 		:= .f.
+
 	DbSelectArea("SEE")
     SEE->(DbSetOrder(1))
 
-    While !LockByName("MULTIBOL", .T., .F.)
-		nX := Random(3000,8000)
+    While !LockByName("MULTIBOL", .T., .T.)
+		nX := Random(6000,9000)
 		Sleep(nX)
     EndDo
 
@@ -1901,11 +1904,38 @@ User Function fGetNUmBco(lGravaSE1)
 	nAno 	:=	Year(Date())
 	cData	:=	cValToChar(nAno) + '0101'
 
-	cNUmBco   := Alltrim(SEE->EE_FAXATU) 
+	cNUmBco   := iif(lDupli , SUBSTR(SE1->E1_NUMBCO,2,10) , Alltrim(SEE->EE_FAXATU) )
 	cFaxIni	  := Alltrim(SEE->EE_FAXINI) 
 	cFaxFim   := Alltrim(SEE->EE_FAXFIM) 
-	cCarTeira := SubStr(EE_CODCART,2,2)
+	cCarTeira := SubStr(SEE->EE_CODCART,2,2)
 
+	IF lDupli
+			_cQrySe1 := "SELECT count(E1_NUMBCO) as QTDNUM "
+			_cQrySe1 += "FROM " + RetSqlName("SE1") + " SE1 "
+			_cQrySe1 += "WHERE SUBSTR(SE1.E1_NUMBCO,2,10) = '" + cNUmBco + "' "
+			_cQrySe1 += " 	AND SE1.E1_EMISSAO >= '" + cData           + "' "
+			_cQrySe1 += "	AND SE1.E1_FILORIG  = '" + SEE->EE_EXTFPRC + "' "
+			_cQrySe1 += "	AND SE1.E1_PORTADO  = '" + SEE->EE_CODIGO  + "' "
+			_cQrySe1 += " 	AND SE1.E1_AGEDEP   = '" + SEE->EE_AGENCIA + "' "
+			_cQrySe1 += "	AND SE1.E1_CONTA    = '" + SEE->EE_CONTA   + "' "
+
+			If Select("SE1NBCO") > 0
+				SE1NBCO->(DbCloseArea())
+			Endif
+			
+			TcQuery _cQrySe1 New Alias "SE1NBCO"
+	  		
+			DbSelectArea("SE1NBCO")
+			
+			IF SE1NBCO->(!Eof())
+				IF SE1NBCO->QTDNUM == 1
+					Return Space(10)
+				Else
+					lDuplicado := .T.
+				EndIf
+			Endif
+	Endif
+	
 	Do While .T.
 
 		//Verifica na Sa1 se o CNPJ encontra-se Cadatrado
@@ -1940,17 +1970,21 @@ User Function fGetNUmBco(lGravaSE1)
 			Endif
 
 			RecLock("SEE", .F.)
-	       		SEE->EE_FAXATU := StrZero(Val(cNUmBco) + 1,10)  //Desta forma grava o Proximo Numero a ser utilizado na tabela SEE
+				SEE->EE_FAXATU := StrZero(Val(cNUmBco) + 1,10)  //Desta forma grava o Proximo Numero a ser utilizado na tabela SEE
 			SEE->(MsUnlock())
 			SEE->(DbCommit())
 			
-			If lGravaSE1 .and. Empty(SE1->E1_NUMBCO)
+			If (lGravaSE1 .and. Empty(SE1->E1_NUMBCO)) .or. lDuplicado
 
-				cNNumSDig := SubStr(cCarteira,2,2)+StrZero(Val(cNUmBco),11) 															//Nosso Numero sem digito
-				cNUmBco := cNNumSDig + AllTrim( modulo11( cNNumSDig ) )													//Nosso Numero
-				cNUmBco := substr(cNUmBco,2,11) + AllTrim( modulo11( substr(cNUmBco,3,10),SEE->EE_CODIGO ) )											//Nosso Numero sem carteira + digito
+				cNNumSDig := cCarteira+StrZero(Val(cNUmBco),11) 															//Nosso Numero sem digito
+				cNUmBco   := cNNumSDig + AllTrim( modulo11( cNNumSDig,SEE->EE_CODIGO ) )													//Nosso Numero + Digito
+				cNUmBco   := substr(cNUmBco,3,12)                                                         //Nosso Numero sem carteira + digito
+				
 				RecLock("SE1",.F.)
-					SE1->E1_NUMBCO := cNUmBco
+					SE1->E1_NUMBCO  := cNUmBco			//Nosso Numero
+					SE1->E1_PORTADO := SEE->EE_CODIGO  	//Banco
+					SE1->E1_AGEDEP  := SEE->EE_AGENCIA	//Agencia
+					SE1->E1_CONTA   := SEE->EE_CONTA	//Conta
 				SE1->(MsUnlock())
 				SE1->(DbCommit())
 
@@ -1964,9 +1998,54 @@ User Function fGetNUmBco(lGravaSE1)
 		SE1NBCO->(DbCloseArea())
 	EndIf
 
-	UnLockByName("MULTIBOL", .T., .F.)
+	UnLockByName("MULTIBOL", .T., .T.)
 
 	FWRestArea(aAreaSEE)
+    FWRestArea(aArea)
+
+Return cNUmBco
+
+
+
+User Function fValNUmBco()
+
+	Local aArea    	:= FWGetArea()
+	Local cNUmBco   := SubStr(SE1->E1_NUMBCO,2,10)
+	Local cCarteira := ""
+
+	_cQuerySee += "	SELECT EE_EXTFPRC, EE_CODIGO, EE_AGENCIA, EE_DVAGE, EE_CONTA, EE_DVCTA, EE_SUBCTA, EE_FAXINI, EE_FAXFIM, EE_FAXATU,EE_CODCART "
+	_cQuerySee += "from" + RetSqlName("SEE") + " SEE "
+	_cQuerySee += "WHERE   EE_EXTFPRC =  '" + SE1->E1_FILORIG + "' "
+	_cQuerySee += "    AND EE_CODIGO  =  '" + SE1->E1_PORTADO + "' "
+	_cQuerySee += "    AND EE_AGENCIA =  '" + SE1->E1_AGEDEP  + "' "
+	_cQuerySee += "    AND EE_CONTA   =  '" + SE1->E1_CONTA   + "' "
+	_cQuerySee += "    AND EE_FAXINI  <= '" + cNUmBco + " '"
+	_cQuerySee += "    AND EE_FAXFIM  >= '" + cNUmBco + " '"
+
+	If Select("SEENBCO") > 0
+		SEENBCO->(DbCloseArea())
+	EndIf
+
+	TcQuery _cQuerySee New Alias "SEENBCO"
+	
+	cCarteira := SubStr(SEENBCO->EE_CODCART,2,2)
+		
+	cNNumSDig := cCarteira + StrZero(Val(cNUmBco),11) 															//Nosso Numero sem digito
+	cNUmBco   := cNNumSDig + AllTrim( modulo11( cNNumSDig,SEENBCO->EE_CODIGO ) )													//Nosso Numero + Digito
+	cNUmBco   := substr(cNUmBco,3,12)                                                         //Nosso Numero sem carteira + digito
+	
+	IF SE1->E1_NUMBCO <> cNUmBco
+		RecLock("SE1",.F.)
+			SE1->E1_NUMBCO := cNUmBco
+		SE1->(MsUnlock())
+		SE1->(DbCommit())
+	EndIF
+
+	
+	If Select("SEENBCO") > 0
+		SEENBCO->(DbCloseArea())
+	EndIf
+
     FWRestArea(aArea)
 
 Return cNUmBco
