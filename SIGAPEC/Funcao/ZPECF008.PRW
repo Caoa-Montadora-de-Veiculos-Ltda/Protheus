@@ -37,7 +37,7 @@ Trata o erro caso ocorra liberando Lock e dando rollback
 @type function
 @version 1.00
 @author Luiz Alves Felizardo
-@since 1906/2026
+@since 01/08/2026
 @param oError, object, Objeto com os dados de erro
 /*/
 Static Function fErroBlock(oError)
@@ -63,25 +63,26 @@ Static Function fErroBlock(oError)
 				"Descricao: " + oError:description + CRLF + ;
 				"Pilha de execucao: " + oError:ERRORSTACK
 
-		MsgAlert(cErro,	"Atencao")
+		FWLogMsg(cErro,	"Atencao")
 
 		For nZ := 1 To Len(_aRollBack)
-			VS1->(DBGoTo(_aRollBack[nZ, 1]))
+			VS1->(DBGoTo(_aRollBack[nZ]))
 			RecLock("VS1", .F.)
+			VS1->VS1_STATUS := "0"
+			VS1->VS1_XAGLU  := ""
 			VS1->VS1_OBSAGL += cErro
 			VS1->(MsUnLock())
 		Next				
 	EndIf
 Return()
 
-/*/{Protheus.doc} ZPECF008
+/*/{Protheus.doc} ZPECF008A
 Responsavel por Aglutinar e Separacao do orcamento passando pelas fases automaticamente
 @type 		function
 @author 	DAC-Denilso
 @since 		01/11/2021
-@version 	V.03 
+@version 	V.03
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
-@type 		function
 @menu       Nao Informado
 @history    16/12/2022, DAC, PEC031 - Limite de Credito - Revitalizacao DAC
 @    		19/05/2023, DAC, PEC042 - Controle de saldo e e-mail apos integracao de armazenagem - Imprimir sem passar pelo parametro chamada ZPECR007
@@ -134,7 +135,6 @@ Static Function ZPECF008A()
 	Public  aOrcArm02     := {}
 
 	If !_lZPECF008                             
-		fRBKProc()
 		Return()
 	Endif        
 
@@ -144,7 +144,6 @@ Static Function ZPECF008A()
 		MsgInfo("Nao e possivel realizar a Geracao da Onda." + Char(13)+Char(10) + ;
 				" Manutencao do Tipos de Pedidos em Andamento. " + Char(13)+Char(10),;
 				"Atencao")
-		fRBKProc()
 		Return()
 	Else
 		UnlockByName( _cChave42 + cFilAnt + "_lock" , .T., .T. ,.T.) 			
@@ -153,14 +152,12 @@ Static Function ZPECF008A()
 	If Empty(_cArmazem)
 		Help( , ,"Atencao",,"Nao informado parametro CMV_PEC050 de Armazem a ser avaliado na Onda !",4,1) //Atencao / 
 		_lRet := .F.
-		fRBKProc()
 		Return()
 	Endif 
 
 	If Len(_aArmazem) == 0
 		Help( , ,"Atencao",,"Verificar parametro CMV_PEC050 de Armazem a ser avaliado na Onda, com problemas !",4,1) //Atencao / 
 		_lRet := .F.
-		fRBKProc()
 		Return()
 	Endif
 
@@ -183,7 +180,6 @@ Static Function ZPECF008A()
 	If (_cAliasPesq)->(Eof())  
 		Help( , ,"Atencao",,"Nao foram encontrados Tipos de Pedidos e ou Tipos de Modal tabela VX5 !",4,1) //Atencao / Necessario informar os parametros 
 		_lRet := .F.
-		fRBKProc()
 		Return()
 	Endif
 	
@@ -234,13 +230,11 @@ Static Function ZPECF008A()
 	FormBatch( _cCadastro, _aSays, _aButtons )
 
 	If _nRet <> 1
-		fRBKProc()
 		Return()
 	Endif
 
 	If Len(_aRet) == 0
 		Help( , ,OemToAnsi(STR0028),,OemToAnsi(STR0027),4,1) //Atencao / Necessario informar os parametros 
-		fRBKProc()
 		Return()
 	Endif
 
@@ -253,7 +247,7 @@ Static Function ZPECF008A()
 	_cFilNNR    := FWXFilial("NNR")
 
 	If LockByName(_cChave08 +_cMarca + cFilAnt + "_lock",.T.,.T.)
-		//Begin Transaction 
+		Begin Transaction 
 			//Carregar processo
 			For nZ := 1 To Len(_aArmazem)
 				LockByName(_cChave08 + cFilAnt + "_lock", .T., .T., .T.)
@@ -269,7 +263,7 @@ Static Function ZPECF008A()
 					_cLogProc += "Nao encontrado armazem " + _aArmazem[nZ] + " na tabela NNR !" + CRLF
 				EndIf
 			Next
-		//End Transaction
+		End Transaction
 
 		ZPECF08RESumo(_aOndaRel)
 
@@ -295,23 +289,6 @@ Static Function ZPECF008A()
 	UnlockByName(_cChave08 + cFilAnt + "_lock" , .T., .T. ) 
 Return
 
-/*/{Protheus.doc} fRBKProc
-Faz rollback do processo de aglutina e separa orcamento caso o processo seja executado em modo Job e ocorra algum erro durante a execucao, para evitar que fique com orcamentos com a fase de aglutinacao sem ter sido gerada a onda ou orcamentos separados sem gerar a onda
-@type function
-@version 1.00  
-@author Luiz Alves Felizardo
-@since 11/05/2026
-/*/
-Static Function fRBKProc()
-
-	If _lRollBack
-		DisarmTransaction()
-		Return()
-	EndIf
-
-Return
-
-
 Static Function fSZ1Alt(cCampo as character, xValor)
 
 	Local nLoc := 0
@@ -326,7 +303,6 @@ Static Function fSZ1Alt(cCampo as character, xValor)
 Return
 
 /*/{Protheus.doc} ZPECF008
-Responsavel pelo processamento Aglutinando e Separando do orcamento passando pelas fases automaticamente
 Responsavel pelo processamento Aglutinando e Separando do orcamento passando pelas fases automaticamente
 @author 	DAC-Denilso
 @since 		01/11/2021
@@ -957,7 +933,9 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 			VS1->(RecLock("VS1",.F.))
 
 			For nI := 1 To Len(_aVS1Alt)
-				&("VS1->" + _aVS1Alt[nI, 1]):= _aVS1Alt[nI, 2]
+				If FieldPos(_aVS1Alt[nI, 1]) > 0
+					&("VS1->" + _aVS1Alt[nI, 1]):= _aVS1Alt[nI, 2]
+				EndIf
 			End
 
 			VS1->VS1_XAGLU 	:= _cAglutina  //Gravar o numero da Aglutinacao
@@ -2770,15 +2748,12 @@ Static Function XTRANSRERVA()
 			Aadd(_aPar,{1,OemToAnsi("Armazem Origem") 	, _cOrigem	,"@!"		,".T."	,"NNR" 	,".T."	,50,.T.}) 
 			Aadd(_aPar,{1,OemToAnsi("Armazem Destino") 	, _cDestino	,"@!"		,".T."	,"NNR" 	,".T."	,50,.T.}) 
 			
-			AADD(_aSays,OemToAnsi("Este Programa tem  como  Objetivo  realizar a transferEncia de Reservas")) 
-			AADD(_aSays,OemToAnsi("Permitindo que o Usuario realize ou retire a reserva de acordo com Armazem"))  
-			AADD(_aSays,OemToAnsi("Permitindo que o Usuario realize ou retire a reserva de acordo com Armazem"))  
-			AADD(_aSays,OemToAnsi("Verificando se o orcamento possui ou nao reserva")) 
+			AADD(_aSays,OemToAnsi("Este Programa tem  como  Objetivo  realizar a transferEncia de Reservas"))
+			AADD(_aSays,OemToAnsi("Permitindo que o Usuario realize ou retire a reserva de acordo com Armazem"))
+			AADD(_aSays,OemToAnsi("Verificando se o orcamento possui ou nao reserva"))
 			AADD(_aSays,OemToAnsi(""))
-			AADD(_aSays,OemToAnsi("Clique no botao Parametros para alterar as definicoes da rotina."))  
-			AADD(_aSays,OemToAnsi("Depois clique no Botao OK.")) 
-			AADD(_aSays,OemToAnsi("Clique no botao Parametros para alterar as definicoes da rotina."))  
-			AADD(_aSays,OemToAnsi("Depois clique no Botao OK.")) 
+			AADD(_aSays,OemToAnsi("Clique no botao Parametros para alterar as definicoes da rotina."))
+			AADD(_aSays,OemToAnsi("Depois clique no Botao OK."))
 			AADD(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}})
 			AADD(_aButtons, { 2,.T.,{|o| FechaBatch()													}})
 			AADD(_aButtons, { 5,.T.,{|o| ParamBox(_aPar,_cTitle,@_aRet,,,.T.,,,,"XTRANSRERVA",.T.,.T.) 	}})
@@ -2794,7 +2769,6 @@ Static Function XTRANSRERVA()
 			Endif
 	
 			_cMsg	:= ""
-			//quando for parcial deveraincluir o motivo para o ajuste parcial
 			//quando for parcial deveraincluir o motivo para o ajuste parcial
 			If !_lParcial
 				_nOpc := _aRet[3]
@@ -2986,7 +2960,6 @@ Return _lRet
 
 
 //funcao responsavel pela contagem de picking enviado para RGLOG
-//funcao responsavel pela contagem de picking enviado para RGLOG
 Static Function XCONTERGLog( _cAglutina )
 	Local _nEnviados 	:= 0
 	Local _cAliasPesq 	:= GetNextAlias()
@@ -3013,7 +2986,6 @@ Return _nEnviados
 
 
 //funcao responsavel pela contagem de picking nao enviado para RGLOG devido a algum problema
-//funcao responsavel pela contagem de picking nao enviado para RGLOG devido a algum problema
 Static Function XCONTIRGLog( _cAglutina )
 	Local _nCount 		:= 0
 	Local _cAliasPesq 	:= GetNextAlias()
@@ -3039,7 +3011,6 @@ Static Function XCONTIRGLog( _cAglutina )
 Return _nCount
 
 
-//funcao responsavel por retornar a quantidade dos registros bypass
 //funcao responsavel por retornar a quantidade dos registros bypass
 Static Function XCONTBYPAss (_cAglutina )
 	Local _nEnviados 	:= 0
@@ -3088,44 +3059,36 @@ Default _cNumOrc 	:= ""
 Default _nLimAvalia	:= 0
 Default _aBackOrder	:= {}
 	
-//Begin Sequence
-//Begin Sequence
 	//Se nao existe saldo nao validar processo
 	If _nLimAvalia <= 0
 		_lRet	:= .F.
-		Return _lRet //Break
-		Return _lRet //Break
+		Return _lRet
 	Endif
 
 	//Nao faz validacoes de limite de credito
-	//Nao faz validacoes de limite de credito
 	If !_lAvaliaOrc .And. !_lAvaliaItem
 		_lRet	:= .F.
-		Return _lRet //Break
-		Return _lRet //Break
+		Return _lRet
 	Endif
 	//Caso nao esteja bloqueao n?ao validar
 	If VS1->VS1_STATUS <> "3"
 		_lRet	:= .F.
-		Return _lRet //Break
-		Return _lRet //Break
+		Return _lRet
 	EndIf
 	//tem que informar o numero do orcamento senao e erro
 	If Empty(_cNumOrc)
 		aAdd(_aMensAglu,"[ZPECF08LCC] orcamento  nao Informado na validacao do limite de credito !")
 		_lRet := .F.
-		Return _lRet //Break
-		Return _lRet //Break
+		Return _lRet
 	EndIf
-	
+
 	//Reposicionar orcamento, caso nao localize aborta
 	If AllTrim(_cNumOrc) <> AllTrim(VS1->VS1_NUMORC)
 		VS1->(DbSetOrder(1))
 		If !VS1->(MsSeek(XFilial("VS1")+_cNumOrc))
 			aAdd(_aMensAglu,"[ZPECF08LCC] orcamento "+ AllTrim(_cNumOrc) +" nao localizado na calidacao do limite de credito !")
 			_lRet := .F.
-			Return _lRet //Break
-			Return _lRet //Break
+			Return _lRet
 		Endif
 	Endif
 	
@@ -3140,10 +3103,7 @@ Default _aBackOrder	:= {}
 	EndIf
 	If !_lRet
 		Aadd(_aMensAglu,"[ZPECF08LCC] Nao foi possivel utilizar credito parcial de "+AllTrim(STR(_nLimAvalia))+", nao se enquadrando aos valores existentes !")
-		//Break
-		//Break
 	EndIf
-//End Sequence
 Return _lRet
 
 /*/{Protheus.doc} ZPECF8LCAO
@@ -3173,7 +3133,6 @@ Local _nFatorLimite	:= 0
 
 Begin Sequence
 	_cObs 	:= "[ZPECF08LCC] OR?AMENTO COM LIMITE DE CR?DITO "+AllTrim(Transform(_nLimAvalia,PesqPict("VS1","VS1_VTOTNF ")))+" AVALIANDO LIBERA?ao POR LIMITE DE CR?DITO"
-	_cObs 	:= "[ZPECF08LCC] OR?AMENTO COM LIMITE DE CR?DITO "+AllTrim(Transform(_nLimAvalia,PesqPict("VS1","VS1_VTOTNF ")))+" AVALIANDO LIBERA?ao POR LIMITE DE CR?DITO"
 	_cObs 	+= CRLF
 	//Necessario fazer o select e avaliar se gerou orcamentos que atendam os limites
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
@@ -3202,15 +3161,7 @@ Begin Sequence
 			(_cAliasPesq)->(DbSkip())
 			Loop	
 		EndIf
-		if VS3->VS3_VALTOT <= 0 .OR. VS3->VS3_VALPEC <= 0 
-			_lAvalia := .F.
-			_lZerado := .T.
-			Break
-		endIf
-		//_nValPrd += VS3->VS3_VALTOT
-		//_nValPrd += VS3->VS3_VALTOT + VS3->VS3_VALPIS + VS3->VS3_VALCOF + VS3->VS3_ICMCAL//VS3->VS3_VALTOT
-		_nValPrd += VS3->VS3_VALTOT + VS3->VS3_VICMSB//VS3->VS3_VALTOT
-		if VS3->VS3_VALTOT <= 0 .OR. VS3->VS3_VALPEC <= 0 
+		if VS3->VS3_VALTOT <= 0 .OR. VS3->VS3_VALPEC <= 0
 			_lAvalia := .F.
 			_lZerado := .T.
 			Break
@@ -3227,8 +3178,6 @@ Begin Sequence
 	Endif	
 
 	//DAC 21/03/2023
-	//aplicado o percentual para verificar se poderaou nao utilizar o limite para o total da nota
-	//este fator foi criado tendo em consideracao que poderaliberar um orcamento que ja esteja parado baseado num percentua informado no parametro
 	//aplicado o percentual para verificar se poderaou nao utilizar o limite para o total da nota
 	//este fator foi criado tendo em consideracao que poderaliberar um orcamento que ja esteja parado baseado num percentua informado no parametro
 	//caso atinja este valor no limite existente para utilizacao de credito a nota sera liberada no seu valor total (maior que o fator) conforme alinhado equipe CAOA
@@ -3254,16 +3203,12 @@ _cObs 	+= CRLF
 _cObs	:= Upper(_cObs)
 Aadd(_aMensAglu,Upper(_cObs))
 //Gravo informacoes do processo
-//Gravo informacoes do processo
 VS1->(RecLock("VS1",.F.))
 	//Se o Status esta igual a 3 e liberei algum parcial atualizo o status para 0 Normal
 	If _lAvalia .And. VS1->VS1_STATUS == "3"
 		VS1->VS1_STATUS := "0"
 		if _lZerado
-			VS1->VS1_XBO := "E"	
-		endif
-		if _lZerado
-			VS1->VS1_XBO := "E"	
+			VS1->VS1_XBO := "E"
 		endif
 	Endif
 	VS1->VS1_DATALT := Date()
@@ -3284,8 +3229,7 @@ Avaliacao de limite de credito orcamento item a item
 @version    1.00
 @project	GRUPO CAOA - Liberacao de Limite de Credito Parcial
 @since      06/12/2022
-@ Obs		Esta funcao nao irautilizar fator de reducao para avaliar limite a mesma avalia item a item 
-@ Obs		Esta funcao nao irautilizar fator de reducao para avaliar limite a mesma avalia item a item 
+@ Obs		Esta funcao nao irautilizar fator de reducao para avaliar limite a mesma avalia item a item
 			para liberar limite parcial DAC 21/03/2023
 @history    06/12/2022,  DAC, PEC031 - Limite de Credito - Revitalizacao 
 			Tratar limite de credito Parcial avaliando se bloqueia e ou libera parcialment
@@ -3490,8 +3434,7 @@ Return _aRet
 
 /*
 				aAdd(_aBak,{	(_cAliasPesq)->NREGVS3,;
-				aAdd(_aBak,{	(_cAliasPesq)->NREGVS3,;
-						 		VS3->VS3_CODITE,; 
+						 		VS3->VS3_CODITE,;
 								VS3->VS3_QTDITE,; 
 								_aObs[Len(_aObs)],;
 								.T.,;    ///*_LXBO*/
@@ -3579,7 +3522,6 @@ Static Function ZPECF8LCGR(_aBak, _nRegVS1)
 Return _lRet
 
 /*/{Protheus.doc} ZPECF8TVS3
-Responsavel por verificar se pode liberar o orcamento para carregamento que esteja com tipo de pedido TransferEncia para FDR
 Responsavel por verificar se pode liberar o orcamento para carregamento que esteja com tipo de pedido TransferEncia para FDR
 @author 	DAC-Denilso
 @since 		07/02/2023
@@ -3724,7 +3666,6 @@ Begin Sequence
 		Endif
 
 		//GAP098 | Desmembrar itens bloqueados por inventario - Alteracao funcionalidade de verificacao saldo WIS e Protheus DAC 08/11/2023
-		//GAP098 | Desmembrar itens bloqueados por inventario - Alteracao funcionalidade de verificacao saldo WIS e Protheus DAC 08/11/2023
 		_oSaldoPec:CarregaCAOAPEC(_cCodProd, _cArmazem, _cGrupo, _cMarca, /*nSaldoSB2*/)
 		If Len(_oSaldoPec:_aError) > 0  //ocorreu problemas no calculo
 			For _nPos := 1 To Len(_oSaldoPec:_aError)
@@ -3759,7 +3700,6 @@ Begin Sequence
 			//quando possui saldo e o mesmo nao atende total montar parcial para este saldo
 			_nQtdePrd  := (_cAliasPesq)->QTDE_TOTAL- _nQtdeItem
 			_nQtdeParc := _nQtdePrd   //(_cAliasPesq)->QTDE_TOTAL
-			//ja ajusto com a quantidade parcial pois caso  nao faca nao ira faturar esta quantidade, o restante devraser avaliado e ou gerar backorder DAC 02/05/08
 			//ja ajusto com a quantidade parcial pois caso  nao faca nao ira faturar esta quantidade, o restante devraser avaliado e ou gerar backorder DAC 02/05/08
 			If !ALTERAITParcial( (_cAliasPesq)->NREGVS3, _cNumOrc, _cGrupo, _cCodProd, _cArmazem, _cCodProd, _cGrupo, _nQtdePrd, _nQtdePrd, _nSaldoSB2, "0" ,,@_nSaldo)
 				_lSepara := .F.
@@ -3815,7 +3755,6 @@ Return _lSepara
 
 //DAC Denilso 	19/05/2023 	-  
 /*/{Protheus.doc} ZPECF08R07
-Responsavel por Gerar relatorio Relacao Carga  - Barueri
 Responsavel por Gerar relatorio Relacao Carga  - Barueri
 @author 	DAC-Denilso
 @since 		19/05/2023
@@ -3940,7 +3879,7 @@ Static Function	fAtuLimC(_aOndaRel)
 	_cOndaRel := ""
 	For _nPos := 1 To Len(_aOndaRel)
 		If _aOndaRel[_nPos, 07] > 0  //Enviados
-			cLstAglu += (_aOndaRel[_nPos, 1]+";")
+		   _cOndaRel += (_aOndaRel[_nPos, 1]+";")
 		Endif	
     Next
 
@@ -3948,13 +3887,12 @@ Static Function	fAtuLimC(_aOndaRel)
 		Return
 	EndIf
 
-	cLstAglu := SubsTr(cLstAglu, 1, Len(cLstAglu) - 1)
-	cLstAglu := "%" + FormatIn(cLstAglu, ";") + "%"
+	_cOndaRel := SubsTr(_cOndaRel, 1, Len(_cOndaRel) - 1)
+	cLstAglu  := "%" + FormatIn(_cOndaRel, ";") + "%"
 
 	BeginSQL Alias cTabAtu
 		SELECT
 			  VS1.VS1_CLIFAT
-			, VS1.VS1_LOJA
 		FROM
 			  %Table:VS1% VS1
 		WHERE 
@@ -3962,7 +3900,6 @@ Static Function	fAtuLimC(_aOndaRel)
 			AND VS1.VS1_XAGLU IN %Exp:cLstAglu%
 		GROUP BY
 			  VS1.VS1_CLIFAT
-			, VS1.VS1_LOJA
 	EndSQL
 
 	DBSelectArea(cTabAtu)
