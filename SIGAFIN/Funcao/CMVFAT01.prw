@@ -53,14 +53,22 @@ If nPos > 0 //!Empty(cParabco)
 	xCondPG  := Padr(aDados[ nPos, 7 ], GetSx3Cache('F2_COND'    , 'X3_TAMANHO') )
 Endif
 
+DbSelectArea("SEE")
+SEE->(DbSetOrder(1))
 
-//Geração dos boletos para os títulos do tipo NIP, onde a forma de pagamento é definida na condição de pagamento do título.
-//Apenas se a função tiver sido chamada pelo SIGAVEI ou SIGAPEC.
-If (isInCallStack("VEIA060") .OR. isInCallStack("U_ZPECF013") .or.isInCallStack("MATA410")) .And. xCondPG $ cCONDOG
+If !DbSeek(xFilial("SEE")+xBanco+xAgencia+xConta+xSubCt)
 
-	U_RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cDoc,cDoc,cSerie,xFilial("SE1")+cSerie+cDoc /*cCliente+cLoja+cSerie+cDoc*/,.T.)
+	Aviso(OemToAnsi("ATENCAO"),OemToAnsi("Nao localizado os parametros do Banco, nao sera gerado o boleto "),{"OK"})
 
-Endif
+Else
+	//Geração dos boletos para os títulos do tipo NIP, onde a forma de pagamento é definida na condição de pagamento do título.
+	//Apenas se a função tiver sido chamada pelo SIGAVEI ou SIGAPEC.
+	//If (isInCallStack("VEIA060") .OR. /*isInCallStack("U_ZPECF013") .or.*/ isInCallStack("MATA410")) .And. xCondPG $ cCONDOG
+	If (isInCallStack("VEIA060") .OR. isInCallStack("MATA410")) .And. xCondPG $ cCONDOG
+		U_RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cDoc,cDoc,cSerie,xFilial("SE1")+cSerie+cDoc /*cCliente+cLoja+cSerie+cDoc*/,.T.)
+	Endif
+
+EndIf
 
 If cTipo $ "NIP" .And. Empty(cPrefOr)   
 	
@@ -69,9 +77,9 @@ If cTipo $ "NIP" .And. Empty(cPrefOr)
 	SE1->(DbSetOrder(2))
 	SE1->(DBGoTop())
 	
-	If SE1->(dbSeek(xFilial("SE1")+cCliente+cLoja+cSerie+cDoc))
+	If SE1->(MsSeek(xFilial("SE1")+cCliente+cLoja+cSerie+cDoc))
 
-		While !Eof() ;
+		While SE1->(!Eof()) ;
 			.And. SE1->(E1_FILIAL+E1_CLIENTE+E1_LOJA+E1_PREFIXO+E1_NUM) == xFilial("SE1")+cCliente+cLoja+cSerie+cDoc
 
 			If SE1->E1_PREFORI == "VEI"
@@ -79,7 +87,11 @@ If cTipo $ "NIP" .And. Empty(cPrefOr)
 				Loop
 			EndIf
 
-		 	RecLock("SE1",.F.)
+			If isInCallStack("U_ZPECF013") .And. xCondPG $ cCONDOG
+				U_fGetNUmBco(.T.,.F.)
+			EndIf
+		 	
+			RecLock("SE1",.F.)
 		 	SE1->E1_XFORMA := cCodPag	
 		 	SE1->(MsUnlock())
 			
