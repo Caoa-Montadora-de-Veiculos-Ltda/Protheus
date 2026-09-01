@@ -202,7 +202,7 @@ Local _cQuery    := ""
 Local _cQAlias   := "QSB1"
 Local _cQueryYD  := ""
 Local _cQAliasY  := "QSYD"
-Local oModel 
+//Local oModel 
 Local nLinTot    := 0
 Local _nItem     := 0
 
@@ -344,9 +344,9 @@ Begin Sequence  //Transaction
             cItens := Soma1(cItens,4)
             aTemp := {}
      
-            oModel  := FwLoadModel ("MATA010")
-            oModel:SetOperation(MODEL_OPERATION_UPDATE)
-            oModel:Activate()
+            //oModel  := FwLoadModel ("MATA010")
+            //oModel:SetOperation(MODEL_OPERATION_UPDATE)
+            //oModel:Activate()
             //oModel:SetValue("SB1MASTER","B1_COD"       , AllTrim( aDados[01] ) )
             //oModel:SetValue("SB1MASTER","B1_POSIPI"    , AllTrim( aDados[02] ) )
             //oModel:SetValue("SB1MASTER","B1_GRTRIB"    , AllTrim( aDados[03] ) )
@@ -355,26 +355,36 @@ Begin Sequence  //Transaction
                 SB1->B1_POSIPI := AllTrim( aDados[02] )
                 SB1->B1_GRTRIB := AllTrim( aDados[03] )
                 SB1->( MsUnLock() )
-            Endif
-
-            If oModel:VldData()
-               // oModel:CommitData()
-                _cLog := "[ZPECF045] - Registro Alterado com sucesso! " + cCod + "  Opcao: " + cOperacao
+                _cLog := "[ZPECF045] - Registro Alterado com sucesso! " + cCod + "  Opcao: " + cOperacao + " NCM: " + SB1->B1_POSIPI 
                 GERLOG()
             Else
-                aLog  := oModel:GetErrorMessage()
-                _cLog := ""
+                _cLog := "[ZPECF045] - Registro não alterado! " + cCod + "  Opcao: " + cOperacao
                 For _nI := 1 To Len(aLog)
                     If !Empty(aLog[_nI]) .AND. _nI = 6
                         _cLog += Alltrim(aLog[_nI]) + " Produto " + cCod + CRLF
                         GERLOG()
                     EndIf
-                Next
-            EndIf       
+                Next   
+            Endif
+
+            //If oModel:VldData()
+               // oModel:CommitData()
+               /// _cLog := "[ZPECF045] - Registro Alterado com sucesso! " + cCod + "  Opcao: " + cOperacao
+               // GERLOG()
+            //Else
+            //    aLog  := oModel:GetErrorMessage()
+            //    _cLog := ""
+            //    For _nI := 1 To Len(aLog)
+            //        If !Empty(aLog[_nI]) .AND. _nI = 6
+            //            _cLog += Alltrim(aLog[_nI]) + " Produto " + cCod + CRLF
+            //            GERLOG()
+            //        EndIf
+            //    Next
+            //EndIf       
                 
-            oModel:DeActivate()
-            oModel:Destroy()
-            oModel := NIL
+            //oModel:DeActivate()
+            //oModel:Destroy()
+            //oModel := NIL
         EndIf
         aCab := {}
         FT_FSKIP()
