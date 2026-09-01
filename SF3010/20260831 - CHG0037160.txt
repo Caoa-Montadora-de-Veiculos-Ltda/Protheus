@@ -1,0 +1,10 @@
+UPDATE U_CXZLUY_PR.SF3010 SET
+                    F3_PROTOC= '152260561274841',
+                    F3_VALCONT =1276192.13,
+                    F3_BASEICM=1276192.13, 
+                    F3_VALICM =242476.46,
+                    F3_BASEIPI =860750.7,
+                    F3_VALIPI =27974.36, 
+                    F3_DESPESA =46468.37,
+                    F3_BASFECP = 1276192.13
+                    WHERE R_E_C_N_O_ = 878541;
