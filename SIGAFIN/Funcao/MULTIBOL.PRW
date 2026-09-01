@@ -1904,12 +1904,12 @@ User Function fGetNUmBco(lGravaSE1,lDupli )
 	nAno 	:=	Year(Date())
 	cData	:=	cValToChar(nAno) + '0101'
 
-	cNUmBco   := iif(lDupli , SUBSTR(SE1->E1_NUMBCO,2,10) , Alltrim(SEE->EE_FAXATU) )
+	cNUmBco   := iif(lDupli .And. !Empty(SE1->E1_NUMBCO) , SUBSTR(SE1->E1_NUMBCO,2,10) , Alltrim(SEE->EE_FAXATU) )
 	cFaxIni	  := Alltrim(SEE->EE_FAXINI) 
 	cFaxFim   := Alltrim(SEE->EE_FAXFIM) 
 	cCarTeira := SubStr(SEE->EE_CODCART,2,2)
 
-	IF lDupli
+	IF lDupli .And. !Empty(SE1->E1_NUMBCO)
 			_cQrySe1 := "SELECT count(E1_NUMBCO) as QTDNUM "
 			_cQrySe1 += "FROM " + RetSqlName("SE1") + " SE1 "
 			_cQrySe1 += "WHERE SUBSTR(SE1.E1_NUMBCO,2,10) = '" + cNUmBco + "' "
@@ -1924,7 +1924,7 @@ User Function fGetNUmBco(lGravaSE1,lDupli )
 			Endif
 			
 			TcQuery _cQrySe1 New Alias "SE1NBCO"
-	  		
+
 			DbSelectArea("SE1NBCO")
 			
 			IF SE1NBCO->(!Eof())
@@ -1974,7 +1974,7 @@ User Function fGetNUmBco(lGravaSE1,lDupli )
 			SEE->(MsUnlock())
 			SEE->(DbCommit())
 			
-			If (lGravaSE1 .and. Empty(SE1->E1_NUMBCO)) .or. lDuplicado
+			If (lGravaSE1 .and. Empty(SE1->E1_NUMBCO)) .or. (lDuplicado .and. !Empty(SE1->E1_NUMBCO))
 
 				cNNumSDig := cCarteira+StrZero(Val(cNUmBco),11) 															//Nosso Numero sem digito
 				cNUmBco   := cNNumSDig + AllTrim( modulo11( cNNumSDig,SEE->EE_CODIGO ) )													//Nosso Numero + Digito
