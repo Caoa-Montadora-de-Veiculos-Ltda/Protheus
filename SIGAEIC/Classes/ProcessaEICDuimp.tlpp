@@ -364,10 +364,13 @@ Local _xValorBase                           As Variant
                             Otherwise
                                 _xValorNovo := _cConteudo
                         EndCase
+                        //Quando for sobre peso o mesmo estará no total ai deverá ser transformado para unitario
+                        iF Upper(AllTrim(_cCampo)) == "W8_PESO_BR" .Or. Upper(AllTrim(_cCampo)) == "W7_PESO"
+                            _xValorNovo := _xValorNovo / SW8->W8_QTDE  //transformar unitario 
+                        Endif 
                         // Avaliar registro se está igual ao campo. Caso divergente, alterar
                         // O uso do AllTrim ajuda a evitar divergências bobas de espaços em branco
                         If AllTrim(cValToChar(_xValorBase)) != AllTrim(cValToChar(_xValorNovo))
-                            
                             // Atentar para erros utilizando Try Catch para segurança no RecLock e FieldPut
                             Try
                                 RecLock(_cAlias, .F.)
@@ -805,6 +808,8 @@ Begin Sequence
     _cRet            := _cRetPrimario+_cRetDecimal            //monta a chave sem pontos e ou virgula
 End Sequence     
 Return _cRet
+
+
 
 /*/
 JSON
