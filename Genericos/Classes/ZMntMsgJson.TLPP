@@ -18,7 +18,7 @@ class ZMntMsgJson
     public method GetMsgByRef()             As array
     public Method ConfigParametros()        As Variant
 
-    public Method AddMsgByRef(_cRef, _cMsg, _nLinha,  _cDoc, _xValorCpo, _XValorXls, _nReg, _oJson) As variant
+    public Method AddMsgByRef(_cRef, _cMsg, _nLinha,  _cCampo, _xValorCpo, _XValorXls, _nReg, _cDoc, _oJson) As variant
     public Method ExibirBrowseLogs()
     public Method SalvarLogFisico() 
     public Method SalvarLogSZ1(_cRef, _cMsg, _nLinha, _cDoc, _xValorCpo, _XValorXls, _nReg) As Variant
@@ -38,23 +38,28 @@ Return self
 /*/{Protheus.doc} AddMsgByRef
 Registra internamente uma msg estruturado no formato de JsonObject.
 /*/
-Method AddMsgByRef(_cRef, _cMsg, _nLinha, _cDoc, _xValorCpo, _XValorXls, _nReg, _oJson) class ZMntMsgJson
+Method AddMsgByRef(_cRef, _cMsg, _nLinha,  _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson) class ZMntMsgJson
 local _oMsg := JsonObject():New() as object
 
 Default _cRef       := ""
 Default _cMsg       := ""
 Default _nLinha     := 0
+Default _cCampo     := ""
 Default _xValorCpo  := 0  
 Default _XValorXls  := 0 
 Default _nReg       := 0     
+Default _cDoc       := ""
 Default _oJson      := Nil
 
     _oMsg["Referencia"]     := _cRef
     _oMsg["Descricao"]      := _cMsg
-    _oMsg["Posicao"]        := _nLinha
-    _oMsg["Vlr Original"]   := _xValorCpo
-    _oMsg["Vlr Planilha"]   := _XValorXls
-    _oMsg["Reg Ajustado"]   := _nReg
+    _oMsg["Linha"]          := _nLinha
+    _oMsg["Campo"]          := _cCampo
+    _oMsg["Vlr_Original"]   := _xValorCpo
+    _oMsg["Vlr_Planilha"]   := _XValorXls
+    _oMsg["Reg_Ajustado"]   := _nReg
+    //_oMsg["Documento"]   := _cDoc
+
     Aadd(::oMsgRetJson, _oMsg)
 
     //NÃO SERA UTILIZADO JA ESTA GRAVANDO NO AUDIT TRAIL 
@@ -101,26 +106,27 @@ Local nI                            As numeric
     IncRegua()
     cAliasTemp := GetNextAlias()
 
-    // 1. Definição da Tabela Temporária
+    // Definição da Tabela Temporária
     aFields := {}
     AAdd(aFields, {"LOG_REF"    , "C", 02,  0})
     AAdd(aFields, {"LOG_DESC"   , "C", 150, 0})
-    AAdd(aFields, {"LOG_POS"    , "N", 10,  0})
+    AAdd(aFields, {"LOG_POS"    , "N", 15,  0})
+    AAdd(aFields, {"LOG_CPO"    , "C", 15,  0})
     AAdd(aFields, {"LOG_VLRORI" , "C", 50,  0})
     AAdd(aFields, {"LOG_VLRXLS" , "C", 50,  0})
-    AAdd(aFields, {"LOG_REG"    , "N", 10,  0})
+    AAdd(aFields, {"LOG_REG"    , "N", 15,  0})
+    //AAdd(aFields, {"LOG_DCTO"    , "N", 30,  0})
 
     oTempTable := FWTemporaryTable():New(cAliasTemp)
     oTempTable:SetFields(aFields)
     
     //Não criar indices deixar vir na forma que foi gerada o log
-    // 2. Criação dos Índices para habilitar a Pesquisa  
+    // Criação dos Índices para habilitar a Pesquisa  
     // O usuário poderá pesquisar pela Referência (Ordem 1) ou pela Descrição (Ordem 2)
     //oTempTable:AddIndex("01", {"LOG_REF"})
     //oTempTable:AddIndex("02", {"LOG_DESC"})
     
     oTempTable:Create()
-
     // 3. Populando a Tabela Temporária
     for nI := 1 to Len(::oMsgRetJson)
         oItem := ::oMsgRetJson[nI]
@@ -128,16 +134,19 @@ Local nI                            As numeric
         RecLock(cAliasTemp, .T.)
             (cAliasTemp)->LOG_REF    := Padr(cValToChar(oItem["Referencia"]),02)
             (cAliasTemp)->LOG_DESC   := Padr(cValToChar(oItem["Descricao"]),150)
-            (cAliasTemp)->LOG_POS    := Val(cValToChar(oItem["Posicao"]))
-            (cAliasTemp)->LOG_VLRORI := cValToChar(oItem["Vlr Original"])
-            (cAliasTemp)->LOG_VLRXLS := cValToChar(oItem["Vlr Planilha"])
-            (cAliasTemp)->LOG_REG    := Val(cValToChar(oItem["Reg Ajustado"]))
+            (cAliasTemp)->LOG_POS    := Val(cValToChar(oItem["Linha"]))
+            (cAliasTemp)->LOG_CPO    := Padr(cValToChar(oItem["Campo"]),15)
+            (cAliasTemp)->LOG_VLRORI := cValToChar(oItem["Vlr_Original"])
+            (cAliasTemp)->LOG_VLRXLS := cValToChar(oItem["Vlr_Planilha"])
+            (cAliasTemp)->LOG_REG    := Val(cValToChar(oItem["Reg_Ajustado"]))
+            //(cAliasTemp)->LOG_DCTO   := Val(cValToChar(oItem["Documento"]))
+
         (cAliasTemp)->(MsUnlock())
     next nI
 
     (cAliasTemp)->(DbGoTop())
 
-    // 4. Montagem do Browse para o Usuário
+    // Montagem do Browse para o Usuário
     oBrowse := FWMBrowse():New()
     oBrowse:SetAlias(cAliasTemp)
     oBrowse:SetDescription("Visualização dos Logs de Processamento")
@@ -163,11 +172,13 @@ Local nI                            As numeric
     oBrowse:AddLegend("LOG_REF == '99'", "BLACK"  , "Avaliacao de Credito")
     // Colunas da Grade
     //oBrowse:AddColumn({"Referência",   {|| (cAliasTemp)->LOG_REF},    "C", "@!"         , 1, 002})
-    oBrowse:AddColumn({"Descrição",    {|| (cAliasTemp)->LOG_DESC},   "C", "@!"         , 1, 150})
-    oBrowse:AddColumn({"Posição/Linha",{|| (cAliasTemp)->LOG_POS},    "N", "9999999999" , 2, 10})
-    oBrowse:AddColumn({"Vlr Original", {|| (cAliasTemp)->LOG_VLRORI}, "C", "@!"         , 1, 15})
-    oBrowse:AddColumn({"Vlr Planilha", {|| (cAliasTemp)->LOG_VLRXLS}, "C", "@!"         , 1, 15})
-    oBrowse:AddColumn({"Reg. Ajustado",{|| (cAliasTemp)->LOG_REG},    "N", "9999999999" , 2, 15})
+    oBrowse:AddColumn({"Descrição"      , {|| (cAliasTemp)->LOG_DESC}   , "C", "@!"         , 1, 150})
+    oBrowse:AddColumn({"Posição/Linha"  , {|| (cAliasTemp)->LOG_POS}    , "N", "9999999999" , 2, 10})
+    oBrowse:AddColumn({"Campo"          , {|| (cAliasTemp)->LOG_CPO}    , "C", "@!"         , 1, 15})
+    oBrowse:AddColumn({"Vlr Original"   , {|| (cAliasTemp)->LOG_VLRORI} , "C", "@!"         , 1, 15})
+    oBrowse:AddColumn({"Vlr Planilha"   , {|| (cAliasTemp)->LOG_VLRXLS} , "C", "@!"         , 1, 15})
+    oBrowse:AddColumn({"Reg. Ajustado"  , {|| (cAliasTemp)->LOG_REG}    , "N", "9999999999" , 2, 15})
+    oBrowse:AddColumn({"Status"         , {|| (cAliasTemp)->LOG_REF}    , "C", "@!"         , 1, 02})
 
     // Botão de Sair
     //oBrowse:AddButton("Sair", {|| oBrowse:End()}, "Sair", "Fechar a visualização")
@@ -175,7 +186,7 @@ Local nI                            As numeric
     // Exibe a tela
     oBrowse:Activate()
 
-    // 5. Limpeza da Tabela Temporária ao Fechar
+    // Limpeza da Tabela Temporária ao Fechar
     oTempTable:Delete()
 RestArea(aArea)
 aRotina := aRotinaBKP 
