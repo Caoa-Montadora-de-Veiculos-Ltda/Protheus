@@ -40,6 +40,7 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 	Local _nValAbe 		:= 0
 	Local _nValBo 		:= 0
 	Local _nValPed 		:= 0
+	Local _nValPCalc 	:= 0
 	Local _nValCred		:= 0   //implementar para NCC como credito
 	Local _cRet			:= ""
 	Local _cPgNAval		:= AllTrim(SuperGetMV( "MV_CPNCLC" 	,,"")) 	//condição de pagamento não será avaliado LC
@@ -110,12 +111,13 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 		
 					_nValBo  	:= ZFATF14TBF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Bo
 					_nValPed 	:= ZFATF14TPF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Reserva/Em Faturamento/Em Separação
+					_nValPCalc  := 0
 		
 				ElseIf _cFilLc == "2" // FRANCO DA ROCHA
 		
 					_nValBo  	:= ZFATF14TBP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Bo
 					_nValPed 	:= ZFATF14TPP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Reserva/Em Faturamento/Em Separação
-
+					_nValPCalc  := _nValPed
 				Else
 					
 					_nValBo  	+= ZFATF14TBF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Bo
@@ -123,7 +125,7 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 					
 					_nValBo  	+= ZFATF14TBP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Bo
 					_nValPed 	+= ZFATF14TPP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA) //Verifica os Pedidos Em Reserva/Em Faturamento/Em Separação
-
+					_nValPCalc  += _nValPed
 				Endif
 
 
@@ -131,7 +133,7 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 				/*  Caso incluam credito avaliar se tem NCC para retornar credito, Financeiro CAOA informou que atualmente não calcula o credito para L.C.
 				_nValCred 	:= ZProc040(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA)
 				*/
-				_cRet := ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nValPed, _nValCred, _cLoja) //Grava os Dados na SA1
+				_cRet := ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nValPed, _nValCred, _cLoja, _nValPCalc) //Grava os Dados na SA1
 				//Zera todas as lojas que estão com tipo de limite igual a 0=não tem
 
 				If _lZera
@@ -689,7 +691,7 @@ Grava os dados do limite de crédito na SA1 e define o status do crédito (A1_XSTA
 @return character, Status do crédito gravado em A1_XSTAFP ("1" a "5")
 @history 28/03/2023, GAP FIN108 - Revitalização Credito [ Montadora ] - Ajuste para utilizar LC na Montadora como em Barueri
 /*/
-Static Function ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nValPed, _nValCred, _cLoja)
+Static Function ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nValPed, _nValCred, _cLoja, _nValPCalc)
 
 	Local _cRet			:= ""
 	Local _cWhere		:= ""
@@ -752,11 +754,7 @@ Static Function ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nVa
 
 			Else
 				//OneGate001 - nova empresa 90 | HMB
-				If (SA1->A1_XLCFIL == "1") // GAP474 - ANAPOLIS
-					_nSaldo := ( SA1->A1_XLC - ( _nValAbe  ) )
-				Else
-					_nSaldo := ( SA1->A1_XLC - ( _nValAbe  + _nValPed ) ) //_nSaldo := ( SA1->A1_XLC - ( _nValAbe + _nValBo + _nValPed ) )
-				Endif
+				_nSaldo := ( SA1->A1_XLC - ( _nValAbe  + _nValPCalc ) )
 				SA1->A1_XFPATR	:= ZFATF14DIF(SA1->A1_XFPATR, _nValAtr, "A1_XFPATR", @_aGrvLog) //IiF(_nValAtr >= 0, _nValAtr	, 0)
 				SA1->A1_XLMUSA	:= ZFATF14DIF(SA1->A1_XLMUSA, _nValAbe, "A1_XLMUSA", @_aGrvLog) //IiF(_nValAbe >= 0, _nValAbe	, 0)
 				SA1->A1_XVALBO	:= ZFATF14DIF(SA1->A1_XVALBO, _nValBo , "A1_XVALBO", @_aGrvLog) //IiF(_nValBo  >= 0, _nValBo	, 0)
