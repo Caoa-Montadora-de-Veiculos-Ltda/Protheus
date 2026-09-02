@@ -1,4 +1,4 @@
-#INCLUDE 'PROTHEUS.CH'
+#include 'totvs.ch'
 
 /*
 =====================================================================================
@@ -14,28 +14,27 @@ Uso......:              mnta990.prx
 User Function ZMNTF003(cTbOsProg)
 
     Local aRet As Array
-    Local nPos As Numeric
+    Local cValAux As Character
     Local cTB2 aS Character
     
-    nPos  := 0
+    cValAux := ""
     cTB2  := cTbOsProg  //Carrega variáveis de Entrada e Saí­da
     aRet  := {}
 
     // tratamento para se nao houver nenhuma ordem a programar
-    If Type("aDscOrd") == "U" .OR. Type("aMntOrd") == "U"
+    If Type("oDscOrd") == "U" .OR. Type("oMntOrd") == "U"
         u_ZMNTF001()
     EndIf
 
     // parte da descrição da O.S
-    nPos := Ascan( aDscOrd, {|aIt| aIt[1] == (cTB2)->ORDEM} )
-    If nPos > 0
-        aadd(aRet, {"COMPDESC",aDscOrd[nPos, 2]})
+    If Type("oDscOrd") != "U" .And. HMGet(oDscOrd, (cTB2)->ORDEM, @cValAux)
+        aadd(aRet, {"COMPDESC", cValAux})
     EndIf
 
     // mantenedores
-    nPos := Ascan( aMntOrd, {|aIt| aIt[1] == (cTB2)->ORDEM} )
-    If nPos > 0
-        aadd(aRet, {"COMPMANU",aMntOrd[nPos, 2]})
+    cValAux := ""
+    If Type("oMntOrd") != "U" .And. HMGet(oMntOrd, (cTB2)->ORDEM, @cValAux)
+        aadd(aRet, {"COMPMANU", cValAux})
     EndIf
 
 Return(aRet)

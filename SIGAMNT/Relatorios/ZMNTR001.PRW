@@ -51,6 +51,7 @@ User Function ZMNTR001()
 	Private cCodOs		:= ""
 	Private lHabPerg	:= .F.
 	Private cPerg		:= "ZMNTR001"
+	Private cNgUnidT	:= AllTrim( GetNewPar( "MV_NGUNIDT" ) ) // lido 1x (evita GetNewPar em loop)
 
 	Private cTitulo		:= "ORDEM DE SERVIÇO DE MANUTENÇÃO"
 	Private cFilName	:=  AllTrim( SM0->M0_FILIAL )
@@ -125,7 +126,7 @@ Obs......:
 =====================================================================================
 */
 Static Function ZImpRel()
-	Local nQtRegs			:= 0
+	Local cFilStj			:= FWxFilial("STJ")
 	Local lAdjustToLegacy 	:= .F.
 	Local lDisableSetup		:= .T.
 	Local lViewPDF			:= .T.
@@ -154,8 +155,10 @@ Static Function ZImpRel()
 			cQuery := ""
 			cQuery += " SELECT * FROM " + RetSqlName("STJ") + " STJ "														+ CRLF
 			cQuery += " WHERE STJ.D_E_L_E_T_ = ' ' "																		+ CRLF
+			cQuery += " AND STJ.TJ_FILIAL = '" + cFilStj + "' "																+ CRLF
 			cQuery += " AND STJ.TJ_ORDEM IN ( 	SELECT TT2_ORDEM FROM " + RetSqlName("TT2") + " TT2 "						+ CRLF
 			cQuery += " 						WHERE TT2.D_E_L_E_T_ = ' ' "												+ CRLF
+			cQuery += " 						AND TT2.TT2_FILIAL = '" + FWxFilial("TT2") + "' "								+ CRLF
 			cQuery += " 						AND TT2.TT2_CODIGO BETWEEN '" + MV_PAR02 + "' AND '" + MV_PAR03 + "' "		+ CRLF
 			cQuery += " 						AND TT2.TT2_TIPO = '2' "													+ CRLF
 			cQuery += " 					) "																				+ CRLF
@@ -165,6 +168,7 @@ Static Function ZImpRel()
 			cQuery := ""
 			cQuery += " SELECT * FROM " + RetSqlName("STJ") + " STJ " 														+ CRLF
 			cQuery += " WHERE STJ.D_E_L_E_T_ = ' ' " 																		+ CRLF
+			cQuery += " AND STJ.TJ_FILIAL = '" + cFilStj + "' "																+ CRLF
 			cQuery += " AND STJ.TJ_ORDEM BETWEEN '" + MV_PAR02 + "' AND '" + MV_PAR03 + "' "								+ CRLF
 			cQuery += " AND STJ.TJ_DTORIGI BETWEEN '" + Dtos(MV_PAR04) + "' AND '" + Dtos(MV_PAR05) + "' "					+ CRLF
 		EndIf
@@ -172,6 +176,7 @@ Static Function ZImpRel()
 		cQuery := ""
 		cQuery += " SELECT * FROM " + RetSqlName("STJ") + " STJ " 															+ CRLF
 		cQuery += " WHERE STJ.D_E_L_E_T_ = ' ' " 																			+ CRLF
+		cQuery += " AND STJ.TJ_FILIAL = '" + cFilStj + "' " 																	+ CRLF
 		If AllTrim( FunName() ) $ "MNTA265|MNTA990"
 			cQuery += " AND STJ.TJ_ORDEM IN (" + cCodOs + ") "																+ CRLF
 		Else
@@ -181,12 +186,11 @@ Static Function ZImpRel()
 
 	cQuery := ChangeQuery(cQuery)
 	//Executa a consulta
-	DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasTRB, .T., .T. )
+	MPSysOpenQuery(cQuery, cAliasTRB)
 
 	DbSelectArea((cAliasTRB))
 
-	DbEval( {||nQtRegs++}, {||1=1} ) //conte quantos registro a consulta retornou
-	If nQtRegs = 0
+	If (cAliasTRB)->(Eof()) //consulta nao retornou registros
 		MsgStop("A consulta não retornou nenhum registro.", "ZMNTR001")
 		Return
 	EndIf
@@ -194,7 +198,7 @@ Static Function ZImpRel()
 	(cAliasTRB)->(dbGoTop())
 	If (cAliasTRB)->(!Eof())
 		While (cAliasTRB)->(!Eof())
-			If STJ->( DbSeek( (cAliasTRB)->TJ_FILIAL + (cAliasTRB)->TJ_ORDEM + (cAliasTRB)->TJ_PLANO  ) )
+			If STJ->( MsSeek( (cAliasTRB)->TJ_FILIAL + (cAliasTRB)->TJ_ORDEM + (cAliasTRB)->TJ_PLANO  ) )
 
 				oPrint:StartPage() 			// Inicia a Página
 
@@ -432,7 +436,7 @@ Static Function GetDtIniFim(cOrdem, dDtIni, dDtFim)
 	DbSelectArea("STL")
 	DbSetOrder(1)
 
-	If STL->(DbSeek(cFilAnt + cOrdem  ))
+	If STL->(MsSeek(cFilAnt + cOrdem  ))
 
 		While  STL->TL_FILIAL + STL->TL_ORDEM  ==  cFilAnt + cOrdem
 
@@ -470,9 +474,18 @@ Static Function zImpQdr02()
 	Local cDesQdr02	:= ""
 	Local cDescCod	:= ""
 	Local nTamLin	:= 0
+	Local cBemPai	:= NGBEMPAI( (cAliasTRB)->TJ_CODBEM ) // memoiza: usado varias vezes nesta secao
+	Local cNomBemPai:= ""
+	Local aAreaST9	:= {}
 
 	DbSelectArea("ST9")
 	ST9->(DbSetOrder(01))
+
+	If !Empty( AllTrim( cBemPai ) )
+		aAreaST9   := ST9->(GetArea())
+		cNomBemPai := AllTrim( NGSEEK('ST9', AllTrim( cBemPai ), 1, 'ST9->T9_NOME') )
+		ST9->(RestArea(aAreaST9))
+	EndIf
 
 	// Linha: OBSERVAÇÃO
 	oPrint:Line( ( nLinIni )		,( nColIni )		,( nLinIni )		,( nColFim )		,	,"+1"		)
@@ -481,7 +494,7 @@ Static Function zImpQdr02()
 
 	// Tratamento para buscar a Localização - BEM/LOCALIZAÇÃO
 
-	/*	If !Vazio(Posicione("TAF", 8, Xfilial("STJ") + (cAliasTRB)->TJ_CODBEM, "TAF_FILIAL")) */ 
+	/*	If !Vazio(Posicione("TAF", 8, FWxFilial("STJ") + (cAliasTRB)->TJ_CODBEM, "TAF_FILIAL")) */ 
 
 	If (cAliasTRB)->TJ_TIPOOS == "B"
 
@@ -489,7 +502,7 @@ Static Function zImpQdr02()
 		cLocaliz := NGLocComp((cAliasTRB)->TJ_CODBEM,'1') //Bem
 
 		If AllTrim( cLocaliz ) == AllTrim( (cAliasTRB)->TJ_CODBEM ) // NÃO cadastrado na arvore
-			cCodBemPai := NGBEMPAI((cAliasTRB)->TJ_CODBEM)
+			cCodBemPai := cBemPai
 
 			if Empty(cCodBemPai)
 				cLocaliz := "Localização não cadastrada"
@@ -542,7 +555,7 @@ EndIf
 
 	// Pai - BEM/LOCALIZAÇÃO
 	oPrint:Say( ( nLinIni + 011 )	,( nColIni + 005 )	,"PAI:"																	,oFont10N	)
-	oPrint:Say( ( nLinIni + 011 )	,( nColIni + 024 )	,If( !Empty( AllTrim( NGBEMPAI((cAliasTRB)->TJ_CODBEM))),AllTrim( NGBEMPAI( (cAliasTRB)->TJ_CODBEM) ) + " - " + AllTrim( NGSEEK('ST9',AllTrim( NGBEMPAI((cAliasTRB)->TJ_CODBEM) ),1,'ST9->T9_NOME') )," - ")	,oFont10	)
+	oPrint:Say( ( nLinIni + 011 )	,( nColIni + 024 )	,If( !Empty( AllTrim( cBemPai ) ), AllTrim( cBemPai ) + " - " + cNomBemPai, " - ")	,oFont10	)
 
 	// Centro de Custo - BEM/LOCALIZAÇÃO
 	oPrint:Say( ( nLinIni + 022 )	,( nColIni + 005 )	,"C.CUSTO:"																,oFont10N	)
@@ -594,7 +607,7 @@ Static Function zImpQdr03()
 
 	DbSelectArea("STL")
 	STL->(DbSetOrder(03))
-	If STL->( DbSeek(xFilial("STL") + (cAliasTRB)->TJ_ORDEM + (cAliasTRB)->TJ_PLANO + "0  " ) )
+	If STL->( MsSeek(FWxFilial("STL") + (cAliasTRB)->TJ_ORDEM + (cAliasTRB)->TJ_PLANO + "0  " ) )
 		While STL->(!Eof()) .And. (cAliasTRB)->TJ_ORDEM == STL->TL_ORDEM .And. (cAliasTRB)->TJ_PLANO == STL->TL_PLANO
 
 			If STL-> TL_TIPOREG $ "M|E" .And. STL->TL_REPFIM <> 'S'
@@ -692,7 +705,7 @@ Static Function zImpQdr04()
  	If (cAliasTRB)->TJ_TIPOOS == "B" .Or. (cAliasTRB)->TJ_TIPOOS == "L"
 			DbSelectArea("STF")
 			STF->(DbSetOrder(01))
-			If STF->( DbSeek( xFilial('STF') + (cAliasTRB)->TJ_CODBEM + (cAliasTRB)->TJ_SERVICO + (cAliasTRB)->TJ_SEQRELA )	)
+			If STF->( MsSeek( FWxFilial('STF') + (cAliasTRB)->TJ_CODBEM + (cAliasTRB)->TJ_SERVICO + (cAliasTRB)->TJ_SEQRELA )	)
 
 				For i:= 1 to Len(aPerMan)
 					If Alltrim(STF->TF_UNENMAN) = Substr(Alltrim(aPerMan[i]), 1, Len(Alltrim(STF->TF_UNENMAN)))
@@ -731,7 +744,7 @@ Static Function zImpQdr04()
 		Else
 			DbSelectArea("STF")
 			STF->(DbSetOrder(01))
-			If STF->( DbSeek( xFilial('STF') + (cAliasTRB)->TJ_CODBEM + (cAliasTRB)->TJ_SERVICO + (cAliasTRB)->TJ_SEQRELA )	)
+			If STF->( MsSeek( FWxFilial('STF') + (cAliasTRB)->TJ_CODBEM + (cAliasTRB)->TJ_SERVICO + (cAliasTRB)->TJ_SEQRELA )	)
 				// Nome da Manutenção - MANUTENÇÃO
 				oPrint:Say( ( nLinIni + 034 )	,( nColIni + 248 ), Substr(STF->TF_NOMEMAN,01,050)	,oFont10	)
 				oPrint:Say( ( nLinIni + 044 )	,( nColIni + 248 ), Substr(STF->TF_NOMEMAN,51,100)	,oFont10	)
@@ -747,7 +760,7 @@ Static Function zImpQdr04()
 		Else
 			DbSelectArea("STF")
 			STF->(DbSetOrder(01))
-			If STF->( DbSeek( xFilial('STF') + (cAliasTRB)->TJ_CODBEM + (cAliasTRB)->TJ_SERVICO + (cAliasTRB)->TJ_SEQRELA )	)
+			If STF->( MsSeek( FWxFilial('STF') + (cAliasTRB)->TJ_CODBEM + (cAliasTRB)->TJ_SERVICO + (cAliasTRB)->TJ_SEQRELA )	)
 				cDescManut := AllTrim(STF->TF_DESCRIC)
 			EndIf
 		EndIf
@@ -792,13 +805,13 @@ Static Function zImpQdr05()
 
 	DbSelectArea("STQ")
 	STQ->(DbSetOrder(01))
-	If STQ->( DbSeek( xFilial("STQ") + (cAliasTRB)->TJ_ORDEM + (cAliasTRB)->TJ_PLANO )	)
+	If STQ->( MsSeek( FWxFilial("STQ") + (cAliasTRB)->TJ_ORDEM + (cAliasTRB)->TJ_PLANO )	)
 		While !STQ->(EoF()) .And. STQ->TQ_FILIAL == (cAliasTRB)->TJ_FILIAL 	;
 				.And. STQ->TQ_ORDEM  == (cAliasTRB)->TJ_ORDEM 	;
 				.And. STQ->TQ_PLANO  == (cAliasTRB)->TJ_PLANO
 
 			If ( ( nLinIni + 011 ) + nTamLin ) <= nLinMax
-				If TPA->( DbSeek( xFilial("TPA") + STQ->TQ_ETAPA) )
+				If TPA->( MsSeek( FWxFilial("TPA") + STQ->TQ_ETAPA) )
 
 					// Conteúdo NOME
 					lImpEtapa := .T.
@@ -1360,11 +1373,10 @@ Obs......:
 */
 Static Function ZMNTConv(nQtde, cTipoHr)
 
-	Local cNgUnidt := AllTrim( GetNewPar( "MV_NGUNIDT" ) )
 	Local nRetHr   := 0.0
 
-	If cTipoHr != cNgUnidt
-		nRetHr := NGCONVERHORA( nQtde	,cTipoHr	,cNgUnidt	)
+	If cTipoHr != cNgUnidT
+		nRetHr := NGCONVERHORA( nQtde	,cTipoHr	,cNgUnidT	)
 	Else
 		nRetHr := nQtde
 	EndIf
