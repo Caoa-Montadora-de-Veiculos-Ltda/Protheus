@@ -62,7 +62,7 @@ Return Nil
 Static Function ZCarregaSW7(aLista)
                         //Planilha      //Campo Excel       //Atualiza  Registro  
     ZAddConfig(aLista, "NCM"            , "W7_NCM"          , .T.)
-    ZAddConfig(aLista, "PESO LIQUIDO"   , "W7_PESO"         , .T.)
+    ZAddConfig(aLista, "PESO LIQUIDO"   , "W7_PESO"         , .T.)  //Peso Liquido Unitario 
 Return Nil 
 
 Static Function ZCarregaSW8(aLista)
@@ -71,7 +71,7 @@ Static Function ZCarregaSW8(aLista)
     ZAddConfig(aLista, "VL. UNIT"       , "W8_PRECO"        , .F.)
     ZAddConfig(aLista, "CODIGO"         , "W8_COD_I"        , .F.)
     ZAddConfig(aLista, "NCM"            , "W8_TEC"          , .T.)
-    ZAddConfig(aLista, "PESO BRUTO"     , "W8_PESO_BR"      , .T.)
+    ZAddConfig(aLista, "PESO BRUTO"     , "W8_PESO_BR"      , .T.)  //Peso Bruto Unitario
 Return Nil 
 
 Static Function ZCarregaSWV(aLista)

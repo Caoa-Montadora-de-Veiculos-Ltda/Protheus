@@ -103,7 +103,9 @@ Local nI                            As numeric
         MsgInfo("Não existem logs registrados para visualização.", "Atenção")
         return Nil
     endif
-    IncRegua()
+    SetRegua(Len(::oMsgRetJson))
+
+    IncRegua("Preparando log ...")
     cAliasTemp := GetNextAlias()
 
     // Definição da Tabela Temporária
@@ -129,6 +131,7 @@ Local nI                            As numeric
     oTempTable:Create()
     // 3. Populando a Tabela Temporária
     for nI := 1 to Len(::oMsgRetJson)
+        IncRegua("Preparando log ...")
         oItem := ::oMsgRetJson[nI]
 
         RecLock(cAliasTemp, .T.)
@@ -163,13 +166,16 @@ Local nI                            As numeric
     // Habilita o botão de Filtro no menu para o usuário criar filtros dinâmicos
     oBrowse:SetUseFilter(.T.)
     oBrowse:AddLegend("LOG_REF == '00'", "WHITE"  , "Inicio")
-    oBrowse:AddLegend("LOG_REF == '01'", "RED"    , "Inconsistências")
+    oBrowse:AddLegend("LOG_REF == '01'", "RED"    , "Reg Tabela com Inconsistências")
     oBrowse:AddLegend("LOG_REF == '02'", "BLUE"   , "Excel Arquivo")
     oBrowse:AddLegend("LOG_REF == '03'", "GREEN"  , "Alterado Registro")
     oBrowse:AddLegend("LOG_REF == '04'", "YELLOW" , "Resumo")
     oBrowse:AddLegend("LOG_REF == '05'", "PINK"   , "Despachante Dat")
     oBrowse:AddLegend("LOG_REF == '06'", "ORANGE" , "Aviso")
-    oBrowse:AddLegend("LOG_REF == '99'", "BLACK"  , "Avaliacao de Credito")
+    //oBrowse:AddLegend("LOG_REF == '07'", "BROWN"   , "Reg Plan não utilizado")
+    oBrowse:AddLegend("LOG_REF == '07'", "BR_CANCEL"   , "Reg Planilha não utilizado")
+    oBrowse:AddLegend("LOG_REF == '99'", "BLACK"  , "Final")
+    
     // Colunas da Grade
     //oBrowse:AddColumn({"Referência",   {|| (cAliasTemp)->LOG_REF},    "C", "@!"         , 1, 002})
     oBrowse:AddColumn({"Descrição"      , {|| (cAliasTemp)->LOG_DESC}   , "C", "@!"         , 1, 150})
