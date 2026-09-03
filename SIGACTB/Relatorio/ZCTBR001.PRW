@@ -26,21 +26,32 @@ Local cMainPath     := "\"
 Local aParamBox 	:= {}
 Local lNF 			:= .T.	
 
+Local nOpc	:= 0
+Local cMsg	:= "O relatório será sobre importações:"
+
 Private aRet 		:= {}
 
-If MsgYesNo("O relatório será sobre importações que possuem Nota Fiscal?", "Mapa de Importação")
+// Pergunta
+nOpc := Aviso("Mapa de Importação", cMsg, {"Com NF", "Sem NF", "Sair"}, 1, "")
+
+If nOpc == 1
 
 	lNF := .T.
 
 	aAdd(aParamBox,{ 1 , "Emissao NF De:"	     , Date() , "" , "" , "" , "" , 80 , .T. } ) // [1]
 	aAdd(aParamBox,{ 1 , "Emissao NF Ate:"	     , Date() , "" , "" , "" , "" , 80 , .T. } ) // [2]
 
-Else
+ElseIf nOpc == 2
 
 	lNF := .F.
 
 	aAdd(aParamBox,{ 1 , "Data do Processo De:"  , Date() , "" , "" , "" , "" , 80 , .T. } ) // [1]
 	aAdd(aParamBox,{ 1 , "Data do Processo Ate:" , Date() , "" , "" , "" , "" , 80 , .T. } ) // [2]
+
+ElseIf nOpc == 3
+
+	RestArea(aArea)
+	return
 
 EndIf
 
