@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(xxd)",
+      "Bash(git checkout *)",
+      "PowerShell(& 'C:\\\\Users\\\\FELIZA~1.LUI\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-felizardo-luiz-Documents-GitHub-CAOA-PRJ\\\\6186ae45-9b9d-4b2a-8157-194240420bdd\\\\scratchpad\\\\fix_zmntf001.ps1')"
+    ]
+  }
+}

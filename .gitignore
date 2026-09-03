@@ -1,2 +1,6 @@
 # ignora quaisquer diretório vscod"
 .vscode/
+.claude/settings.json
+.claude/settings.json
+.claude/settings.json
+/.claude

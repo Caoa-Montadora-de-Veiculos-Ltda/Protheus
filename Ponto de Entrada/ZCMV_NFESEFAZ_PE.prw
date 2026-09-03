@@ -1,7 +1,18 @@
-#include "totvs.ch"  
+#include "totvs.ch"
 #include "protheus.ch"
 #include "Topconn.ch"
 
+/*/{Protheus.doc} ZCMV_NFESEFAZ
+	Ponto de entrada disparado pela rotina NFESEFAZ (SIGAFAT) para complementar
+	os dados da NF-e (mensagens ao cliente/fisco, dados de veiculo e dados de
+	importacao) antes da montagem/transmissao do XML para a SEFAZ.
+	Uso exclusivo CAOA Montadora de Veiculos (filiais do grupo CMV).
+@type function
+@author CAOA
+@since 15/11/2021
+@param aParam, array, {aProd,cMensCli,cMensFis,aDest,aNota,aInfoItem,aDupl,aTransp,aEntrega,aRetirada,aVeiculo,aReboque,aNfVincRur,aEspVol,aNfVinc,aDetPag,aObsCont}
+@return aRetorno, array, mesma estrutura recebida em PARAMIXB, com os complementos aplicados pela rotina
+/*/
 User Function ZCMV_NFESEFAZ()
 
 	Local aProd   		:= PARAMIXB[1]
@@ -9,11 +20,11 @@ User Function ZCMV_NFESEFAZ()
 	Local cMensFis		:= PARAMIXB[3]
 	Local aDest   		:= PARAMIXB[4]
 	Local aNota   		:= PARAMIXB[5]
-	Local aInfoItem	:= PARAMIXB[6]
-	Local aDupl	  	:= PARAMIXB[7]
+	Local aInfoItem	    := PARAMIXB[6]
+	Local aDupl	  	    := PARAMIXB[7]
 	Local aTransp		:= PARAMIXB[8]
 	Local aEntrega		:= PARAMIXB[9]
-	Local aRetirada	:= PARAMIXB[10]
+	Local aRetirada	    := PARAMIXB[10]
 	Local aVeiculo		:= PARAMIXB[11]
 	Local aReboque		:= PARAMIXB[12]
 	Local aNfVincRur    := PARAMIXB[13]
@@ -24,11 +35,10 @@ User Function ZCMV_NFESEFAZ()
 
 	Local aRetorno		:= {}
 	Local I             := 0
-	Local G             := 0
 	Local aArea         := GetArea()
 	Local cCodCli       := " "
 	Local cLoja         := " "
-	Local cGrupo        := GetMv("MV_GRUVEI")
+	Local cGrupo        := SuperGetMv("MV_GRUVEI")
 	Local cGrpPrd       := ""
 	Local cItem         := ""
 	Local nTamIt        := TamSX3("CD9_ITEM")[1]
@@ -43,13 +53,13 @@ User Function ZCMV_NFESEFAZ()
 	Local nPosPed       := 0
 	Local lVeic         := .F.
 	Local lAlpha        := .F.
-	Local T			:= 0
+	Local T			    := 0
 	Local cCondAlp      := SuperGetMv('CMV_CODALF',.F.," ")
 	Local nPass         := 0
 	Local aAreaSF2,aAreaSA2,aAreaSF1,aAreaSW6,aAreaEIH,aAreaSJF,aAreaSW9,aAreaSWV,aAreaSWD,aAreaSYB,aAreaVV0
 	Local cAlias		:= "F1HAWB"
-	Local cFilSF1		:= xFilial("SF1")
-	Local cFilSYP		:= xFilial("SYP")
+	Local cFilSF1		:= FWxFilial("SF1")
+	Local cFilSYP		:= FWxFilial("SYP")
 	Local aAreaCD9      := {}
 	Local aAreaSD2      := {}
 	Local aAreaSC6      := {}
@@ -65,61 +75,43 @@ User Function ZCMV_NFESEFAZ()
 	Local aChassi		:= {}
 	Local cVeiTes		:= SuperGetMv('CMV_VEITS1',.F.,"703/")
 	Local cQry          := GetNextAlias()
-	Local cCmd		:= ""
+	Local cCmd		    := ""
 	Local aCont         := {}
 	Local cContainer    := {}
+	Local cUserEnvio    := ""
+	Local cCaixas       := ""
+	Local cHawbImp      := ""
+	Local cFilSC6       := FWxFilial("SC6")
+	Local cFilVV1       := FWxFilial("VV1")
+	Local cFilVV2       := FWxFilial("VV2")
+	Local cFilVV8       := FWxFilial("VV8")
+	Local cFilVE1       := FWxFilial("VE1")
+	Local cFilVVE       := FWxFilial("VVE")
+	Local cFilVVC       := FWxFilial("VVC")
+	Local cFilSA1       := FWxFilial("SA1")
+	Local cFilSA2       := FWxFilial("SA2")
+	Local cFilVV0       := FWxFilial("VV0")
+	Local cFilSD2       := FWxFilial("SD2")
+	Local cFilSC5       := FWxFilial("SC5")
+	Local cFilSB1       := FWxFilial("SB1")
+	Local cFilCD9       := FWxFilial("CD9")
+	Local cFilVX5       := FWxFilial("VX5")
+	Local cFilSD1       := FWxFilial("SD1")
+	Local cFilSF2       := FWxFilial("SF2")
+	Local cFilSW6       := FWxFilial("SW6")
+	Local cFilEIH       := FWxFilial("EIH")
+	Local cFilSJF       := FWxFilial("SJF")
+	Local cFilSW9       := FWxFilial("SW9")
+	Local cFilSWD       := FWxFilial("SWD")
+	Local cFilSYB       := FWxFilial("SYB")
+	Local cFilZZ8       := FWxFilial("ZZ8")
+	Local cFilSF4       := FWxFilial("SF4")
+	Local cFilSM4       := FWxFilial("SM4")
 
-	ConOut("PE01NFESEFAZ - INICIO - NF: " + aNota[2] + " Serie: " + aNota[1] )
+	U_ZGenConOut("PE01NFESEFAZ - INICIO - NF: " + aNota[2] + " Serie: " + aNota[1], "ZCMV_NFESEFAZ")
 
-	G := 0
-
-	aadd(aEspVei,{"01","PASSAGEIRO"})
-	aadd(aEspVei,{"02","CARGA"})
-	aadd(aEspVei,{"03","MISTO"})
-	aadd(aEspVei,{"04","CORRIDA"})
-	aadd(aEspVei,{"05","TRACAO"})
-	aadd(aEspVei,{"06","ESPECIAL"})
-	aadd(aEspVei,{"07","COLECAO"})
-
-	/*aadd(aComb,{"01","ALCOOL"})
-	aadd(aComb,{"02","GASOLINA"})
-	aadd(aComb,{"03","DIESEL"})
-	aadd(aComb,{"04","GASOGENIO"})
-	aadd(aComb,{"05","GAS METANO"})
-	aadd(aComb,{"06","ELETRICO/FONTE INTERNA"})
-	aadd(aComb,{"07","ELETRICO/FONTE EXTERNA"})
-	aadd(aComb,{"08","GASOL/GAS NATURAL COMBUSTIVEL"})
-	aadd(aComb,{"09","ALCOOL/GAS NATURAL COMBUSTIVEL"})
-	aadd(aComb,{"10","DIESEL/GAS NATURAL COMBUSTIVEL"})
-	aadd(aComb,{"11","VIDE/CAMPO/OBSERVACAO"})
-	aadd(aComb,{"12","ALCOOL/GAS NATURAL VEICULAR"})
-	aadd(aComb,{"13","GASOLINA/GAS NATURAL VEICULAR"})
-	aadd(aComb,{"14","DIESEL/GAS NATURAL VEICULAR"})
-	aadd(aComb,{"15","GAS NATURAL VEICULAR"})
-	aadd(aComb,{"16","ALCOOL/GASOLINA"})
-	aadd(aComb,{"17","ALCOOL/GASOLINA/GAS NATURAL"})
-	aadd(aComb,{"18","GASOLINA/ELETRICO/ALCOOL/GAS NATURAL"})*/
-
-	aadd(aComb, {"01"	, "ALCOOL"})
-	aadd(aComb, {"02"	, "GASOLINA"})
-	aadd(aComb, {"03"	, "DIESEL"})
-	aadd(aComb, {"04"	, "GASOGENIO"})
-	aadd(aComb, {"05"	, "GAS METANO"})
-	aadd(aComb, {"06"	, "ELETRICO/FONTE INTERNA"})
-	aadd(aComb, {"07"	, "ELETRICO/FONTE EXTERNA"})
-	aadd(aComb, {"08"	, "GASOL/GAS NATURAL COMBUSTIVEL"})
-	aadd(aComb, {"09"	, "ALCOOL/GAS NATURAL COMBUSTIVEL"})
-	aadd(aComb, {"10"	, "DIESEL/GAS NATURAL COMBUSTIVEL"})
-	aadd(aComb, {"11"	, "VIDE/CAMPO/OBSERVACAO"})
-	aadd(aComb, {"12"	, "ALCOOL/GAS NATURAL VEICULAR"})
-	aadd(aComb, {"13"	, "GASOLINA/GAS NATURAL VEICULAR"})
-	aadd(aComb, {"14"	, "DIESEL/GAS NATURAL VEICULAR"})
-	aadd(aComb, {"15"	, "GAS NATURAL VEICULAR"})
-	aadd(aComb, {"16"	, "ALCOOL/GASOLINA"})
-	aadd(aComb, {"17"	, "ALCOOL/GASOLINA/GNV"})
-	aadd(aComb, {"18"	, "GASOLINA/ELETRICO"})
-	aadd(aComb, {"19"	, "GASOLINA/ALCOOL/ELETRICO"})
-	aadd(aComb, {""		, "SEM COMBUSTIVEL"})
+	aEspVei := zArrEspVei()
+	aComb   := zArrComb()
 
 	dbSelectArea("SF2")
 	aAreaSF2 := GetArea()
@@ -169,7 +161,7 @@ User Function ZCMV_NFESEFAZ()
 	aAreaVV2 := GetArea()
 	VV2->(DbSetOrder(1)) 
 
-// NFE Importação
+// NFE Importacao
 	dbSelectArea("SF1")
 	aAreaSF1 := GetArea()
 	SF1->(DbSetOrder(1)) // F1_FILIAL+F1_DOC+F1_SERIE+F1_FORNECE+F1_LOJA+F1_TIPO
@@ -204,13 +196,14 @@ User Function ZCMV_NFESEFAZ()
 
 	dbSelectArea("VV0")
 	aAreaVV0 := GetArea()
+	
 	VV0->(DbSetOrder(4)) // VV0_FILIAL+VV0_NUMNFI+VV0_SERNFI
 
-		If Alltrim(aNota[4]) == "1" .Or. (aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0")
-		cCodCli       := SF2->F2_CLIENT //Posicione("SA1",3,xFilial("SA1")+aDest[1],"A1_COD")
-		cLoja         := SF2->F2_LOJENT //Posicione("SA1",3,xFilial("SA1")+aDest[1],"A1_LOJA")
+	If Alltrim(aNota[4]) == "1" .Or. (aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0")
+		cCodCli       := SF2->F2_CLIENT //Posicione("SA1",3,FWxFilial("SA1")+aDest[1],"A1_COD")
+		cLoja         := SF2->F2_LOJENT //Posicione("SA1",3,FWxFilial("SA1")+aDest[1],"A1_LOJA")
 		SA1->(DbSetOrder(3))
-		If SA1->(DbSeek( XFilial("SA1") + PADR( aDest[1] , TAMSX3('A1_CGC')[1])   ))
+		If SA1->(MsSeek( cFilSA1 + PADR( aDest[1] , TAMSX3('A1_CGC')[1])   ))
 			While SA1->(!Eof()) .and. PADR( SA1->A1_CGC , TAMSX3('A1_CGC')[1] ) == PADR( aDest[1] , TAMSX3('A1_CGC')[1] )
 				
 				If SA1->A1_MSBLQL <> "1"
@@ -224,10 +217,10 @@ User Function ZCMV_NFESEFAZ()
 	
 	ElseIf aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999"
 		
-		cCodCli       := SF2->F2_CLIENT //Posicione("SA2",3,xFilial("SA2")+aDest[1],"A2_COD")
-		cLoja         := SF2->F2_LOJENT //Posicione("SA2",3,xFilial("SA2")+aDest[1],"A2_LOJA")
+		cCodCli       := SF2->F2_CLIENT //Posicione("SA2",3,FWxFilial("SA2")+aDest[1],"A2_COD")
+		cLoja         := SF2->F2_LOJENT //Posicione("SA2",3,FWxFilial("SA2")+aDest[1],"A2_LOJA")
 		SA2->(DbSetOrder(3))
-		If SA2->(DbSeek( XFilial("SA2") + PADR( aDest[1] , TAMSX3('A2_CGC')[1])   ))
+		If SA2->(MsSeek( cFilSA2 + PADR( aDest[1] , TAMSX3('A2_CGC')[1])   ))
 			While SA2->(!Eof()) .and. PADR( SA2->A2_CGC , TAMSX3('A2_CGC')[1] ) == PADR( aDest[1] , TAMSX3('A2_CGC')[1] )
 				
 				If SA2->A2_MSBLQL <> "1"
@@ -240,16 +233,15 @@ User Function ZCMV_NFESEFAZ()
 		EndIf
 	Endif
 
-//Verifica se é Nota de Veiculo SIGAVEI
-	VV0->(Dbgotop())
-	If VV0->(DbSeek(xFilial("VV0")+aNota[2]+aNota[1]))
+//Verifica se e Nota de Veiculo SIGAVEI
+	If VV0->(MsSeek(cFilVV0+aNota[2]+aNota[1]))
 		lVeic := .T.
 		If Substr(cCondAlp,1,3) $ VV0->VV0_FORPAG
 			lAlpha  := .T.
 		Endif
 	Else
-		IF SD2->(DbSeek(xFilial("SD2")+aNota[2]+aNota[1]+cCodCli+cLoja))
-			IF SC5->(DbSeek(xFilial("SC5")+SD2->D2_PEDIDO)) .And. SC5->C5_XTIPVEN == "01"
+		IF SD2->(MsSeek(cFilSD2 + aNota[2] + aNota[1] + cCodCli + cLoja))
+			IF SC5->(MsSeek(cFilSC5+SD2->D2_PEDIDO)) .And. SC5->C5_XTIPVEN == "01"
 				lVeic := .T.
 				If Substr(cCondAlp,1,3) $ SC5->C5_CONDPAG
 					lAlpha  := .T.
@@ -262,50 +254,59 @@ User Function ZCMV_NFESEFAZ()
 
 	If aNota[5] == "N" .And. lVeic
 		For I:= 1 to Len(aProd)
-			cGrpPrd := Posicione("SB1",1,xFilial("SB1")+aProd[I][2],"B1_GRUPO")
+			cGrpPrd := Posicione("SB1",1,cFilSB1+aProd[I][2],"B1_GRUPO")
 			cItem   := Strzero(aProd[I][1],2)
-			cCodM   := Posicione("VV2",7,xFilial("VV2")+aProd[I][2],"VV2_CODMAR")
-			cMarca  := Posicione("VE1",1,xFilial("VE1")+cCodM,"VE1_DESMAR")
-			nPass   := Posicione("VV2",7,xFilial("VV2")+aProd[I][2],"VV2_QTDPAS")
+
+			// Uma unica busca na VV2 (mesma chave) para os 3 campos usados neste item
+			VV2->(DbSetOrder(7))
+			If VV2->(MsSeek(cFilVV2+aProd[I][2]))
+				cCodM   := VV2->VV2_CODMAR
+				nPass   := VV2->VV2_QTDPAS
+				cCorInt := VV2->VV2_CORINT
+			Else
+				cCodM   := ""
+				nPass   := 0
+				cCorInt := ""
+			EndIf
+			VV2->(DbSetOrder(1))
+
+			cMarca  := Posicione("VE1",1,cFilVE1+cCodM,"VE1_DESMAR")
 
 
-//		Tratativa para colocar os dados abaixo em Informações adicionais do Produto
-//      e ser Impresso na DANFE, incluindo espaços na descrição para impressão da Danfe ficar colunado
-// 		Deixamos com 35 pois a Variavél na Impressão da DANFE MAXITEMC está com 35
+//		Tratativa para colocar os dados abaixo em Informacoes adicionais do Produto
+//      e ser Impresso na DANFE, incluindo espacos na descricao para impressao da Danfe ficar colunado
+// 		Deixamos com 35 pois a Variavel na Impressao da DANFE MAXITEMC esta com 35
 
 			If cGrpPrd $ cGrupo
-				CD9->(Dbgotop())
-				If CD9->(DbSeek(xFilial("CD9")+"S"+aNota[1]+aNota[2]+cCodCli+cLoja+cItem+space(nTamIt-2)+aProd[I][2]))
-					cAux1 := " Tipo: "+Alltrim(Posicione("VV8",1,xFilial("VV8")+CD9->CD9_TPVEIC,"VV8_DESCRI"))
-					cAux2 := " Marca: "+Alltrim(cMarca)
-					cAux3 := " Chassi: "+ Alltrim(CD9->CD9_CHASSI)
-					cAux4 := " Comb: " + Alltrim(aComb[aScan(aComb,{|x| Alltrim(x[1]) == Alltrim(CD9->CD9_TPCOMB)})][02])
-					cAux5 := " Motor: "+Alltrim(CD9->CD9_NMOTOR)
-					cAux6 := " Especie: "+Alltrim(aEspVei[aScan(aEspVei,{|x| x[1] == CD9->CD9_ESPVEI})][02])
-					cAux6 += " Potência: "+Alltrim(CD9->CD9_POTENC)
-					cAux7 := " Cor: "+Alltrim(CD9->CD9_DSCCOR)
-					cAux8 := " Renavam: "+Alltrim(CD9->CD9_CODMOD)
-					cAux9:= ""  //Ano Modelo
-					cAux10:= ""  //DI / Dt DI
+				If CD9->(MsSeek(cFilCD9+"S"+aNota[1]+aNota[2]+cCodCli+cLoja+cItem+space(nTamIt-2)+aProd[I][2]))
+					cAux1  := " Tipo: "    + Alltrim(Posicione("VV8", 1, cFilVV8+CD9->CD9_TPVEIC, "VV8_DESCRI"))
+					cAux2  := " Marca: "   + Alltrim(cMarca)
+					cAux3  := " Chassi: "  + Alltrim(CD9->CD9_CHASSI)
+					cAux4  := " Comb: "    + Alltrim(aComb[aScan(aComb,{|x| Alltrim(x[1]) == Alltrim(CD9->CD9_TPCOMB)})][02])
+					cAux5  := " Motor: "   + Alltrim(CD9->CD9_NMOTOR)
+					cAux6  := " Especie: " + Alltrim(aEspVei[aScan(aEspVei,{|x| x[1] == CD9->CD9_ESPVEI})][02])
+					cAux6  += " Potencia: "+ Alltrim(CD9->CD9_POTENC)
+					cAux7  := " Cor: "     + Alltrim(CD9->CD9_DSCCOR)
+					cAux8  := " Renavam: " + Alltrim(CD9->CD9_CODMOD)
+					cAux9  := ""  //Ano Modelo
+					cAux10 := ""  //DI / Dt DI
 
-					VV1->(Dbgotop())
-					If VV1->(DbSeek(xFilial("VV1")+CD9->CD9_CHASSI))
-						cAux9+= " Ano/Modelo: "+Alltrim(Substr(VV1->VV1_FABMOD,1,4))+"/"+Alltrim(Substr(VV1->VV1_FABMOD,5,4))
+					If VV1->(MsSeek(cFilVV1 + CD9->CD9_CHASSI))
+						cAux9 += " Ano/Modelo: " + Alltrim(Substr(VV1->VV1_FABMOD, 1, 4)) + "/" + Alltrim(Substr(VV1->VV1_FABMOD, 5, 4))
 						If !Empty(VV1->VV1_DI)
-							cAux10+= " DI: "+Alltrim(VV1->VV1_DI)
-							cAux10+= " Dt DI: "+DTOC(VV1->VV1_DTDI)
+							cAux10 += " DI: "    + Alltrim(VV1->VV1_DI)
+							cAux10 += " Dt DI: " + DTOC(VV1->VV1_DTDI)
 						EndIf
 					Endif
 
-					cAux9+= " Num. Pass: "+Alltrim(Str(nPass))
+					cAux9 += " Num. Pass: " + Alltrim(Str(nPass))
 
-
-					aProd[I][25] := cAux1+Space(35-Len(cAux1))+cAux2+Space(35-Len(cAux2))+cAux3+Space(35-Len(cAux3));
-						+cAux4+Space(35-Len(cAux4))+cAux5+Space(35-Len(cAux5))+cAux6+Space(35-Len(cAux6))+cAux7+Space(35-Len(cAux7));
-						+cAux8+Space(35-Len(cAux8))+cAux9+Space(35-Len(cAux9))//+cAux10+Space(35-Len(cAux10))
+					aProd[I][25] := cAux1 + Space(35 - Len(cAux1)) + cAux2 + Space(35 - Len(cAux2)) + cAux3 + Space(35 - Len(cAux3)) + ;
+						            cAux4 + Space(35 - Len(cAux4)) + cAux5 + Space(35 - Len(cAux5)) + cAux6 + Space(35 - Len(cAux6)) + ;
+									cAux7 + Space(35 - Len(cAux7)) + cAux8 + Space(35 - Len(cAux8)) + cAux9 + Space(35 - Len(cAux9))
 
 					If !Empty(cAux10)
-						aProd[I][25] := aProd[I][25] + cAux10+Space(35-Len(cAux10))
+						aProd[I][25] := aProd[I][25] + cAux10 + Space(35 - Len(cAux10))
 					Endif
 
 					If lAlpha
@@ -316,10 +317,16 @@ User Function ZCMV_NFESEFAZ()
 					Endif
 				Endif
 
-				cCorInt := Posicione("VV2",7,xFilial("VV2")+aProd[I][2],"VV2_CORINT")
-				aadd(aObsCont,{"corInterna",Alltrim(Posicione("VX5",1,xFilial("VX5")+"066"+cCorInt,"VX5_DESCRI"))})
-				aadd(aObsCont,{"UserEnvio", Iif( Empty(cUsername), UsrRetName("000000"), cUsername) }) 
-				aadd(aObsCont,{"Programa" ,"PROTHEUS"})
+				aAdd(aObsCont, {"corInterna", Alltrim(Posicione("VX5",1,cFilVX5+"066"+cCorInt,"VX5_DESCRI"))})
+
+				If Empty(cUsername)
+					cUserEnvio := UsrRetName("000000")
+				Else
+					cUserEnvio := cUsername
+				EndIf
+
+				aAdd(aObsCont, {"UserEnvio", cUserEnvio})
+				aAdd(aObsCont, {"Programa" , "PROTHEUS"})
 
 				If !Empty(VV0->VV0_OBSMNF)
 					//cMsgVV0	:= AllTrim(E_MSMM(VV0->VV0_OBSMNF))
@@ -349,7 +356,11 @@ User Function ZCMV_NFESEFAZ()
 					EndIf
 					cMsgVV0 := StrTran(cMsgVV0,"\13\10",CHR(13)+CHR(10))
 					If !cMsgVV0 $ cMensCli .And. !Empty(cMsgVV0)
-						cMensCli += IIF(!Empty(cMensCli)," ","") + cMsgVV0
+						If !Empty(cMensCli)
+							cMensCli += " " + cMsgVV0
+						Else
+							cMensCli += cMsgVV0
+						EndIf
 					EndIf
 				EndIf
 
@@ -358,134 +369,129 @@ User Function ZCMV_NFESEFAZ()
 		Next
 	Endif
 
-
-//Busca Mensagem no Pedido notas de saída
+	//Busca Mensagem no Pedido notas de saida
 	If aNota[5] $"N/B" .And. Alltrim(aNota[4]) == "1"
-		SD2->(Dbgotop())
-		If SD2->(dbSeek(xFilial("SD2")+aNota[2]+aNota[1]+cCodCli+cLoja))
-			While !SD2->(Eof()) .And. SD2->(D2_FILIAL+D2_DOC+D2_SERIE+D2_CLIENTE+D2_LOJA)== xFilial("SD2")+aNota[2]+aNota[1]+cCodCli+cLoja
+		
+		cChaveSD2 := FWxFilial("SD2") + aNota[2] + aNota[1] + cCodCli + cLoja
 
-				nPosPed := Ascan(aPedidos,SD2->D2_PEDIDO)  //Ascan(aPedidos,{|x| x[1] == SD2->D2_PEDIDO})
-				If nPosPed == 0
-					AADD(aPedidos,SD2->D2_PEDIDO)
-				Endif
+		SD2->(MsSeek(cChaveSD2))
+		While SD2->(!Eof()) .And. SD2->(D2_FILIAL + D2_DOC + D2_SERIE + D2_CLIENTE + D2_LOJA) == cChaveSD2
 
-				nPosTes := Ascan(aTes,SD2->D2_TES)  //Ascan(aTes,{|x| x[1] == SD2->D2_TES})
-				If nPosTes == 0
-					AADD(aTes,SD2->D2_TES)
-				Endif
+			nPosPed := aScan(aPedidos,SD2->D2_PEDIDO)
+			If nPosPed == 0
+				aAdd(aPedidos,SD2->D2_PEDIDO)
+			Endif
 
-				If SD2->D2_TES $ cVeiTes .And. !lVeic
-					If SC6->( dbSeek( xFilial("SC6")+SD2->(D2_PEDIDO+D2_ITEMPV+D2_COD) ) )
-						If !Empty(SC6->C6_CHASSI)
-							aAdd( aChassi , SC6->C6_CHASSI )
-						EndIf
+			nPosTes := aScan(aTes, SD2->D2_TES)
+			If nPosTes == 0
+				aAdd(aTes,SD2->D2_TES)
+			Endif
+
+			If SD2->D2_TES $ cVeiTes .And. !lVeic
+				If SC6->(MsSeek(cFilSC6 + SD2->(D2_PEDIDO + D2_ITEMPV + D2_COD)))
+					If !Empty(SC6->C6_CHASSI)
+						aAdd( aChassi , SC6->C6_CHASSI )
 					EndIf
 				EndIf
+			EndIf
 
-				SD2->(dbSkip())
-			Enddo
-		Endif
-/* 17/01/2020 - Gravação feita em NFESEFAZ.PRW	
-	If Len(aPedidos) > 0
-		For G:= 1 to Len(aPedidos)
-			SC5->(Dbgotop())
-			If SC5->(dbSeek(xFilial("SC5")+aPedidos[G]))
-				If !Empty(AllTrim(SC5->C5_XMENSER))
-					If !AllTrim(SC5->C5_XMENSER) $ cMensCli
-						cMensCli += IIF(!Empty(cMensCli)," ","") + AllTrim(SC5->C5_XMENSER) 
-					EndIf
-				EndIf
-			Endif	
-		Next 
-	Endif
-*/	
+			SD2->(dbSkip())
+		End
 
 		If Len(aTes) > 0
-			For T:= 1 to Len(aTes)
-				SF4->(Dbgotop())
-				If SF4->(dbSeek(xFilial("SF4")+aTes[T]))
-					If !Empty(SF4->F4_FORMULA)
-						SM4->(Dbgotop())
-						If SM4->(dbSeek(xFilial("SM4")+SF4->F4_FORMULA))
-							cMensFis := Alltrim(cMensFis)+IIF(!Empty(cMensFis)," ","")+SM4->M4_XMSG
-						Endif
-					Endif
+			For T := 1 to Len(aTes)
+				If SF4->(!MsSeek(cFilSF4 + aTes[T]))
+					Loop
+				EndIf
+
+				If Empty(SF4->F4_FORMULA)
+					Loop
+				EndIf
+
+				If SM4->(MsSeek(cFilSM4 + SF4->F4_FORMULA))
+					If !Empty(cMensFis)
+						cMensFis := Alltrim(cMensFis) + " " + SM4->M4_XMSG
+					Else
+						cMensFis := Alltrim(cMensFis) + SM4->M4_XMSG
+					EndIf
 				Endif
 			Next
 		Endif
 
 		If Len(aChassi) > 0
+			For T := 1 to Len(aChassi)
+				If VV1->(!MsSeek(cFilVV1 + aChassi[T]))
+					Loop
+				EndIf
 
-			For T:= 1 to Len(aChassi)
+				If VV2->(!MsSeek(cFilVV2 + VV1->( VV1_CODMAR + VV1_MODVEI + VV1_SEGMOD)))
+					Loop
+				EndIf
 
-				If VV1->(DbSeek(xFilial("VV1")+aChassi[T]))
-					If VV2->( DbSeek( xFilial("VV2") + VV1->( VV1_CODMAR + VV1_MODVEI + VV1_SEGMOD) ))
+				cAux1  := " Tipo: "       + Alltrim(Posicione("VV8",1,cFilVV8 +VV2->VV2_TIPVEI,"VV8_DESCRI"))
+				cAux2  := " Marca: "      + Alltrim(Posicione("VE1",1,cFilVE1+VV1->VV1_CODMAR,"VE1_DESMAR"))
+				cAux3  := " Chassi: "     + Alltrim(aChassi[T])
+				cAux4  := " Comb: "       + Alltrim(aComb[aScan(aComb,{|x| x[1] == DeParaComb( VV1->VV1_COMVEI )})][02])
+				cAux5  := " Motor: "      + Alltrim(VV1->VV1_NUMMOT)
+				cAux6  := " Especie: "    + Alltrim(aEspVei[aScan(aEspVei,{|x| x[1] == AllTrim( POSICIONE( "VVE", 1, cFilVVE + VV2->VV2_ESPVEI, "VVE_ESPREN") ) })][02])
+				cAux7  := " Potencia: "   + Alltrim(cValToChar( VV2->VV2_POTMOT ))
+				cAux8  := " Cor: "        + AllTrim(POSICIONE( "VVC", 1, cFilVVC + VV1->VV1_CODMAR + VV1->VV1_CORVEI, "VVC_DESCRI" ) )
+				cAux9  := " Renavam: "    + Alltrim(VV2->VV2_MODFAB)
+				cAux10 := ""  //Ano Modelo
+				cAux11 := ""  //DI / Dt DI
+				cAux10 += " Ano/Modelo: " + Alltrim(Substr(VV1->VV1_FABMOD, 1, 4)) + "/" + Alltrim(Substr(VV1->VV1_FABMOD, 5, 4))
 
-						cAux1 := " Tipo: "+Alltrim(Posicione("VV8",1,xFilial("VV8")+VV2->VV2_TIPVEI,"VV8_DESCRI"))
-						cAux2 := " Marca: "+Alltrim(Posicione("VE1",1,xFilial("VE1")+VV1->VV1_CODMAR,"VE1_DESMAR"))
-						cAux3 := " Chassi: "+ Alltrim(aChassi[T])
-						cAux4 := " Comb: "+Alltrim(aComb[aScan(aComb,{|x| x[1] == DeParaComb( VV1->VV1_COMVEI )})][02])
-						cAux5 := " Motor: "+Alltrim(VV1->VV1_NUMMOT)
-						cAux6 := " Especie: "+Alltrim(aEspVei[aScan(aEspVei,{|x| x[1] == AllTrim( POSICIONE( "VVE", 1, xFilial( "VVE" ) + VV2->VV2_ESPVEI, "VVE_ESPREN") ) })][02])
-						cAux7 := " Potência: "+Alltrim(cValToChar( VV2->VV2_POTMOT ))
-						cAux8 := " Cor: "+AllTrim( POSICIONE( "VVC", 1, xFilial( "VVC" ) + VV1->VV1_CODMAR + VV1->VV1_CORVEI, "VVC_DESCRI" ) )
-						cAux9 := " Renavam: "+Alltrim(VV2->VV2_MODFAB)
-						cAux10:= ""  //Ano Modelo
-						cAux11:= ""  //DI / Dt DI
+				If !Empty(VV1->VV1_DI)
+					cAux11+= " DI: "    + Alltrim(VV1->VV1_DI)
+					cAux11+= " Dt DI: " + DToC(VV1->VV1_DTDI)
+				EndIf
 
-						cAux10+= " Ano/Modelo: "+Alltrim(Substr(VV1->VV1_FABMOD,1,4))+"/"+Alltrim(Substr(VV1->VV1_FABMOD,5,4))
+				cAux10 += " Num. Pass: " + Alltrim(Str(VV2->VV2_QTDPAS))
 
-						If !Empty(VV1->VV1_DI)
-							cAux11+= " DI: "+Alltrim(VV1->VV1_DI)
-							cAux11+= " Dt DI: "+DTOC(VV1->VV1_DTDI)
-						EndIf
+				aProd[T][25] := cAux1 + Space(35 - Len(cAux1)) + cAux2 + Space(35 - Len(cAux2)) + cAux3  + Space(35 - Len(cAux3)) + ;
+						        cAux4 + Space(35 - Len(cAux4)) + cAux5 + Space(35 - Len(cAux5)) + cAux6  + Space(35 - Len(cAux6)) + cAux7 + Space(35 - Len(cAux7)) +;
+						        cAux8 + Space(35 - Len(cAux8)) + cAux9 + Space(35 - Len(cAux9)) + cAux10 + Space(35 - Len(cAux10))
 
-						cAux10+= " Num. Pass: "+Alltrim(Str(VV2->VV2_QTDPAS))
-
-						aProd[T][25] := cAux1+Space(35-Len(cAux1))+cAux2+Space(35-Len(cAux2))+cAux3+Space(35-Len(cAux3));
-							+cAux4+Space(35-Len(cAux4))+cAux5+Space(35-Len(cAux5))+cAux6+Space(35-Len(cAux6))+cAux7+Space(35-Len(cAux7));
-							+cAux8+Space(35-Len(cAux8))+cAux9+Space(35-Len(cAux9))+cAux10+Space(35-Len(cAux10))
-
-						If !Empty(cAux11)
-							aProd[T][25] += cAux11+Space(35-Len(cAux11))
-						Endif
-
-					EndIf
+				If !Empty(cAux11)
+					aProd[T][25] += cAux11+Space(35-Len(cAux11))
 				Endif
-
-			Next T
+			Next
 		EndIf
-
 	Endif
 
 	If Len(aEntrega) > 0
-		cMensCli := cMensCli +" Nome: "+Alltrim(aEntrega[09])+ " Local Entrega: "+Alltrim(aEntrega[02])+" "+Alltrim(aEntrega[03])+;
-			" Bairro: "+Alltrim(aEntrega[05])+" Município: "+Alltrim(aEntrega[07])+" Estado: "+Alltrim(aEntrega[08])
+		cMensCli += " Nome: "   + Alltrim(aEntrega[09]) + " Local Entrega: "+ Alltrim(aEntrega[02]) + " "         + Alltrim(aEntrega[03]) +;
+			        " Bairro: " + Alltrim(aEntrega[05]) + " Municipio: "    + Alltrim(aEntrega[07] )+ " Estado: " + Alltrim(aEntrega[08])
 	Endif
 
-
-// Busca os dados do chassi na Nota de Saída para fazer a entrada com Formulario Próprio SOMENTE NOTAS DE VEICULO
+	// Busca os dados do chassi na Nota de Saida para fazer a entrada com Formulario Proprio SOMENTE NOTAS DE VEICULO
 	If aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0" //--.And. lVeic
 
-		SD1->(Dbgotop())
-		If SD1->(dbSeek(xFilial("SD1")+aNota[2]+aNota[1]+cCodCli+cLoja))
+		If SD1->(MsSeek(cFilSD1+aNota[2]+aNota[1]+cCodCli+cLoja))
 			While !SD1->(Eof()) .And. SD1->(D1_FILIAL+D1_DOC+D1_SERIE+D1_FORNECE+D1_LOJA)==;
-					xFilial("SD1")+aNota[2]+aNota[1]+cCodCli+cLoja
+					cFilSD1+aNota[2]+aNota[1]+cCodCli+cLoja
 				If Alltrim(SD1->D1_GRUPO)== "VEIA"
-					cCodM   := Posicione("VV2",7,xFilial("VV2")+SD1->D1_COD,"VV2_CODMAR")
-					cMarca  := Posicione("VE1",1,xFilial("VE1")+cCodM,"VE1_DESMAR")
-					nPass   := Posicione("VV2",7,xFilial("VV2")+SD1->D1_COD,"VV2_QTDPAS")
+					// Uma unica busca na VV2 (mesma chave) para os 2 campos usados neste item
+					VV2->(DbSetOrder(7))
+					If VV2->(MsSeek(cFilVV2+SD1->D1_COD))
+						cCodM := VV2->VV2_CODMAR
+						nPass := VV2->VV2_QTDPAS
+					Else
+						cCodM := ""
+						nPass := 0
+					EndIf
+					VV2->(DbSetOrder(1))
 
-					CD9->(Dbgotop())
-					If CD9->(DbSeek(xFilial("CD9")+"S"+SD1->D1_SERIORI+SD1->D1_NFORI+cCodCli+cLoja+SD1->D1_ITEMORI+SD1->D1_COD))
-						cAux1 := " Tipo: "+Alltrim(Posicione("VV8",1,xFilial("VV8")+CD9->CD9_TPVEIC,"VV8_DESCRI"))
+					cMarca  := Posicione("VE1",1,cFilVE1+cCodM,"VE1_DESMAR")
+
+					If CD9->(MsSeek(cFilCD9+"S"+SD1->D1_SERIORI+SD1->D1_NFORI+cCodCli+cLoja+SD1->D1_ITEMORI+SD1->D1_COD))
+						cAux1 := " Tipo: "+Alltrim(Posicione("VV8",1,cFilVV8+CD9->CD9_TPVEIC,"VV8_DESCRI"))
 						cAux2 := " Marca: "+Alltrim(cMarca)
 						cAux3 := " Chassi: "+ Alltrim(CD9->CD9_CHASSI)
 						cAux4 := " Comb: "+Alltrim(aComb[aScan(aComb,{|x| x[1] == CD9->CD9_TPCOMB})][02])
 						cAux5 := " Motor: "+Alltrim(CD9->CD9_NMOTOR)
 						cAux6 := " Especie: "+Alltrim(aEspVei[aScan(aEspVei,{|x| x[1] == CD9->CD9_ESPVEI})][02])
-						cAux7 := " Potência: "+Alltrim(CD9->CD9_POTENC)
+						cAux7 := " Potencia: "+Alltrim(CD9->CD9_POTENC)
 						cAux8 := " Cor: "+Alltrim(CD9->CD9_DSCCOR)
 						cAux9 := " Renavam: "+Alltrim(CD9->CD9_CODMOD)
 						cAux10:= ""  //Ano Modelo
@@ -493,8 +499,7 @@ User Function ZCMV_NFESEFAZ()
 						cAux12:= ""	 // Numero Di
 						cAux13:= ""  // Data DI
 
-						VV1->(Dbgotop())
-						If VV1->(DbSeek(xFilial("VV1")+CD9->CD9_CHASSI))
+						If VV1->(MsSeek(cFilVV1+CD9->CD9_CHASSI))
 							cAux10:= " Ano/Modelo: "+Alltrim(Substr(VV1->VV1_FABMOD,1,4))+"/"+Alltrim(Substr(VV1->VV1_FABMOD,5,4))
 							cAux12:= " DI: "+Alltrim(VV1->VV1_DI)
 							cAux13:= " Dt DI: "+DTOC(VV1->VV1_DTDI)
@@ -520,13 +525,11 @@ User Function ZCMV_NFESEFAZ()
 					Endif
 					If !Empty(SD1->D1_NFORI)
 						//Quando Entrada
-						SF2->(Dbgotop())
-						If SF2->(DbSeek(xFilial("SF2")+SD1->D1_NFORI+SD1->D1_SERIORI+cCodCli+cLoja))
+						If SF2->(MsSeek(cFilSF2+SD1->D1_NFORI+SD1->D1_SERIORI+cCodCli+cLoja))
 							SA1->(dbSetOrder(1))
-							SA1->(Dbgotop())
-							If SA1->(dbSeek(xFilial("SA1")+SF2->F2_CLIENT+SF2->F2_LOJENT))
+							If SA1->(MsSeek(cFilSA1+SF2->F2_CLIENT+SF2->F2_LOJENT))
 								cMensCli := cMensCli + Alltrim(SA1->A1_NOME) + " Local Retirada "+Alltrim(SA1->A1_END) + ;
-									" Bairro "+Alltrim(SA1->A1_BAIRRO)+ " Município "+Alltrim(SA1->A1_MUN) + ;
+									" Bairro "+Alltrim(SA1->A1_BAIRRO)+ " Municipio "+Alltrim(SA1->A1_MUN) + ;
 									" Estado "+Alltrim(SA1->A1_EST)
 							Endif
 						Endif
@@ -538,10 +541,8 @@ User Function ZCMV_NFESEFAZ()
 
 	Endif
 
-// Monta mensagem específica para importação
-//ConOut('aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999"')
+// Monta mensagem especifica para importacao
 	If aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999" .And. !(cEicMsg2 $ cMensCli)
-		ConOut( ' entrou em: aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999" .And. !(cEicMsg2 $ cMensCli)')
 
 		If Select(cAlias) > 0
 			dbSelectArea(cAlias)
@@ -560,38 +561,54 @@ User Function ZCMV_NFESEFAZ()
 			AND SF1.F1_HAWB <> '      '
 		EndSql
 
-		// SF1 - Notas de Importação
-		ConOut("SF1 - Notas de Importação "  + SF1->F1_DOC + " SERIE: " + SF1->F1_SERIE )
+		// SF1 - Notas de Importacao
+		U_ZGenConOut("SF1 - Notas de Importacao " + SF1->F1_DOC + " Serie: " + SF1->F1_SERIE, "ZCMV_NFESEFAZ")
 		If !Empty( (cAlias)->F1_RECNO )
 			SF1->( dbGoTo( (cAlias)->F1_RECNO ) )
 			// SW6 - Capa DI
-			//ConOut("SW6 - Capa DI")
-			If SW6->(DbSeek(xFilial("SW6")+SF1->F1_HAWB))
-				While !SW6->(eof()) .And. SW6->(W6_FILIAL+W6_HAWB) == xFilial("SW6")+SF1->F1_HAWB
-					// N. DI.:   ; DT. DI.:
-					//cMensCli += Alltrim(cMensCli)+IIF(!Empty(cMensCli)," ","") + "N. DI.: " + SW6->W6_DI_NUM
-					//cMensCli += " DT. DI.: " + DTOC(SW6->W6_DTREG_D)
-					// EIH - Tipo de Embalagem
-					//ConOut("EIH - Tipo de Embalagem")
+			If SW6->(MsSeek(cFilSW6+SF1->F1_HAWB))
 
-					If EIH->(DbSeek(xFilial("EIH")+SW6->W6_HAWB))
-						If SJF->( dbSeek(xFilial("SJF")+EIH->EIH_CODIGO) )
+				// Valter Carvalho 19/10/2021
+				// Alteracao para mostrar somente o container da nota nas inofrmacoes complementares.
+				// A consulta so depende dos dados da propria SF1 (nao do registro SW6 corrente), entao
+				// e feita uma unica vez aqui fora, antes do laco do SW6 - evitando repetir a mesma
+				// consulta (e duplicar os containers em aCont) a cada Adicao/DI da mesma nota.
+				cCmd := CRLF + " SELECT DISTINCT D1_XCONT FROM " + RetSqlName("SD1")
+				cCmd += CRLF + " WHERE "
+				cCmd += CRLF + "     D_E_L_E_T_= ' ' "
+				cCmd += CRLF + " AND D1_FILIAL = '" + SF1->F1_FILIAL + "' "
+				cCmd += CRLF + " AND D1_XCONT <> ' ' "
+				cCmd += CRLF + " AND D1_SERIE  = '" + SF1->F1_SERIE  + "' "
+				cCmd += CRLF + " AND D1_DOC    = '" + SF1->F1_DOC    + "' "
+				cCmd += CRLF + " AND D1_FORNECE= '" + SF1->F1_FORNECE+ "' "
+				cCmd += CRLF + " AND D1_LOJA   = '" + SF1->F1_LOJA   + "' "
+
+				TcQuery cCmd new Alias (cQry)
+
+				(cQry)->(DbEval({|| aAdd(aCont, Alltrim((cQry)->D1_XCONT)) }, {|| .T.}))
+
+				(cQry)->(DbCloseArea())
+
+				If Len(aCont) > 0
+					cCmd := ""
+					aEval(aCont, {|it| cCmd +=   it + ", "})
+
+					cCmd := Substr(cCmd, 1, Len(cCmd) -2 )
+
+					cMensCli += " Container(s): " + cCmd + " "
+
+					cCmd := ""
+				EndIf
+
+				While !SW6->(eof()) .And. SW6->(W6_FILIAL+W6_HAWB) == cFilSW6+SF1->F1_HAWB
+					// EIH - Tipo de Embalagem
+					If EIH->(MsSeek(cFilEIH+SW6->W6_HAWB))
+						If SJF->( MsSeek(cFilSJF+EIH->EIH_CODIGO) )
 							cMensCli += " EMBALAGEM: " + ALLTRIM(SJF->JF_DESC)
 							cMensCli += " QUANTIDADE: " + ALLTRIM(TRANS(EIH->EIH_QTDADE,AVSX3("EIH_QTDADE",6)))
 						EndIf
 
 					EndIf
-					/* Suspense conforme solicitação Toninho comentar DAC - 31/03/2025
-					//GAP146.Ajuste.no.complemento.da.nota.fiscal.de.importacao
-					If EIH->(DbSeek(xFilial("EIH")+SF1->F1_HAWB))
-						While EIH->(!Eof()) .And. EIH->EIH_HAWB == SF1->F1_HAWB 
-							If SJF->( dbSeek(xFilial("SJF")+EIH->EIH_CODIGO) )
-								cMensCli += " EMBALAGEM: " + ALLTRIM(SJF->JF_DESC)
-								cMensCli += " QUANTIDADE: " + ALLTRIM(TRANS(EIH->EIH_QTDADE,AVSX3("EIH_QTDADE",6)))
-							EndIf
-						EndDo
-					EndIf
-					*/
 					cMensCli += " PESO BRUTO: " + ALLTRIM(TRANS(SW6->W6_PESO_BR,AVSX3("W6_PESO_BR",6)))
 					cMensCli += " PESO LIQUIDO: " + ALLTRIM(TRANS(SW6->W6_PESOL,AVSX3("W6_PESOL",6)))
 					If SW6->W6_TIPODOC == "3" .And. !Empty(SW6->W6_IDEMANI)
@@ -601,50 +618,15 @@ User Function ZCMV_NFESEFAZ()
 						cMensCli += " N BL.: " + ALLTRIM(SW6->W6_HOUSE)
 					EndIf
 					// SW9 - Capa de Invoices
-					//ConOut("SW9 - Capa de Invoices")
-					If SW9->(DbSeek(xFilial("SW9")+SF1->F1_HAWB))
+					If SW9->(MsSeek(cFilSW9+SF1->F1_HAWB))
 						cMensCli += " INVOICE: " + ALLTRIM(SW9->W9_INVOICE)
 					EndIf
 
-					// Valter Carvalho 19/10/2021
-					// Alteração para mostrar somente o container da nota nas inofrmacoes complementares.
-					// inicio
-					cCmd := CHAR(13) + CHAR(10) + " SELECT DISTINCT D1_XCONT FROM " + RetSqlName("SD1")
-					cCmd += CHAR(13) + CHAR(10) + " WHERE "
-					cCmd += CHAR(13) + CHAR(10) + "     D_E_L_E_T_= ' ' "
-					cCmd += CHAR(13) + CHAR(10) + " AND D1_FILIAL = '" + SF1->F1_FILIAL + "' "
-					cCmd += CHAR(13) + CHAR(10) + " AND D1_XCONT <> ' ' "
-					cCmd += CHAR(13) + CHAR(10) + " AND D1_SERIE  = '" + SF1->F1_SERIE  + "' "
-					cCmd += CHAR(13) + CHAR(10) + " AND D1_DOC    = '" + SF1->F1_DOC    + "' "
-					cCmd += CHAR(13) + CHAR(10) + " AND D1_FORNECE= '" + SF1->F1_FORNECE+ "' "
-					cCmd += CHAR(13) + CHAR(10) + " AND D1_LOJA   = '" + SF1->F1_LOJA   + "' "
-
-					TcQuery cCmd new Alias (cQry)
-
-					(cQry)->(DbEval({|| Aadd(aCont, Alltrim((cQry)->D1_XCONT)) }, {|| .T.}))
-
-					(cQry)->(DbCloseArea())
-
-					If Len(aCont) > 0
-						cCmd := ""
-						aEval(aCont, {|it| cCmd +=   it + ", "})
-
-						cCmd := Substr(cCmd, 1, Len(cCmd) -2 )
-
-						cMensCli += " Container(s): " + cCmd + " "
-
-						cCmd := ""
-					EndIf
-					// Valter Carvalho 19/10/2021
-					// Alteração para mostrar somente o container da nota nas inofrmacoes complementares.
-					// fim
-
-					// SWD - Despesas Declaração Importação
-					//ConOut("SWD - Despesas Declaração Importação")
-					If SWD->(DbSeek(xFilial("SWD")+SF1->F1_HAWB))
-						While !SWD->(eof()) .And. SWD->(WD_FILIAL+WD_HAWB) == xFilial("SWD")+SF1->F1_HAWB
+					// SWD - Despesas Declaracao Importacao
+					If SWD->(MsSeek(cFilSWD+SF1->F1_HAWB))
+						While !SWD->(eof()) .And. SWD->(WD_FILIAL+WD_HAWB) == cFilSWD+SF1->F1_HAWB
 							If !SWD->WD_DESPESA $ cEicMsg1
-								cMensCli += " " + AllTrim(GetAdvFVal("SYB","YB_DESCR",xFilial("SYB")+SWD->WD_DESPESA,1,"")) + ": " + ALLTRIM(TRANS(SWD->WD_VALOR_R,AVSX3("WD_VALOR_R",6)))
+								cMensCli += " " + AllTrim(GetAdvFVal("SYB","YB_DESCR",cFilSYB+SWD->WD_DESPESA,1,"")) + ": " + ALLTRIM(TRANS(SWD->WD_VALOR_R,AVSX3("WD_VALOR_R",6)))
 							EndIf
 							SWD->( dbSkip() )
 						EndDo
@@ -661,25 +643,25 @@ User Function ZCMV_NFESEFAZ()
 		(cAlias)->( dbCloseArea() )
 
 		// Valter Carvalho 14/06/2021 eic 108
-		// Se nota gerada por processo de importação do EIC, inserir as informações de PIS e COFINS
+		// Se nota gerada por processo de importacao do EIC, inserir as informacoes de PIS e COFINS
 		// inserir mensagen de formulas nas tes
 		if !Vazio(SF1->F1_HAWB)
-			cCmd := CHAR(13) + CHAR(10) + " SELECT DISTINCT CASE WHEN D1_TES = ' ' THEN D1_TESACLA ELSE D1_TES END AS D1_TES"
-			cCmd += CHAR(13) + CHAR(10) + " FROM " + RetSqlName("SD1") + " SD1"
-			cCmd += CHAR(13) + CHAR(10) + " WHERE  "
-			cCmd += CHAR(13) + CHAR(10) + "      D_E_L_E_T_ = ' ' "
-			cCmd += CHAR(13) + CHAR(10) + " AND  D1_FILIAL =  '" + SF1->F1_FILIAL   + "' "
-			cCmd += CHAR(13) + CHAR(10) + " AND  D1_DOC =     '" + SF1->F1_DOC      + "' "
-			cCmd += CHAR(13) + CHAR(10) + " AND  D1_SERIE =   '" + SF1->F1_SERIE    + "' "
-			cCmd += CHAR(13) + CHAR(10) + " AND  D1_FORNECE = '" + SF1->F1_FORNECE  + "' "
-			cCmd += CHAR(13) + CHAR(10) + " AND  D1_LOJA =    '" + SF1->F1_LOJA     + "' "
+			cCmd := CRLF + " SELECT DISTINCT CASE WHEN SD1.D1_TES = ' ' THEN SD1.D1_TESACLA ELSE SD1.D1_TES END AS SD1.D1_TES"
+			cCmd += CRLF + " FROM " + RetSqlName("SD1") + " SD1 "
+			cCmd += CRLF + " WHERE  "
+			cCmd += CRLF + "      SD1.D_E_L_E_T_ = ' ' "
+			cCmd += CRLF + " AND  SD1.D1_FILIAL =  '" + SF1->F1_FILIAL   + "' "
+			cCmd += CRLF + " AND  SD1.D1_DOC =     '" + SF1->F1_DOC      + "' "
+			cCmd += CRLF + " AND  SD1.D1_SERIE =   '" + SF1->F1_SERIE    + "' "
+			cCmd += CRLF + " AND  SD1.D1_FORNECE = '" + SF1->F1_FORNECE  + "' "
+			cCmd += CRLF + " AND  SD1.D1_LOJA =    '" + SF1->F1_LOJA     + "' "
 
 			TcQuery cCmd new alias (cQry)
 			While (cQry)->(Eof()) = .F.
 
-				cCmd := Posicione("SF4", 1, FwxFilial("SF4") + (cQry)->D1_TES, "F4_FORMULA")
+				cCmd := Posicione("SF4", 1, cFilSF4 + (cQry)->D1_TES, "F4_FORMULA")
 
-				cCmd := Posicione("SM4", 1, FwxFilial("SM4") + cCmd, "M4_XMSG")
+				cCmd := Posicione("SM4", 1, cFilSM4 + cCmd, "M4_XMSG")
 
 				cMensFis += Alltrim(cCmd)
 
@@ -691,13 +673,13 @@ User Function ZCMV_NFESEFAZ()
 			cMensFis += '; PIS: '    + Alltrim(Transform(SF1->F1_VALIMP6, X3Picture("F1_VALIMP6")))
 			cMensFis += '  COFINS: ' + Alltrim(Transform(SF1->F1_VALIMP5, X3Picture("F1_VALIMP5")))
 
-			//Se é importação de CBU, tem que preencher os dados da prod / infAdProd
+			//Se e importacao de CBU, tem que preencher os dados da prod / infAdProd
 
 			cCmd := Posicione("SW6", 1, SF1->F1_FILIAL + SF1->F1_HAWB, "W6_XTIPIMP")
 
-			If Posicione("ZZ8", 1, FwxFilial("ZZ8") + cCmd, "ZZ8_TIPO") = "000005"
+			If Posicione("ZZ8", 1, cFilZZ8 + cCmd, "ZZ8_TIPO") = "000005"
 
-				ConOut("SF1 - Notas de Importação "  + SF1->F1_DOC + " SERIE: " + SF1->F1_SERIE + " OBTER DADOS DA TAG INFADICIONAL VEICULO" )
+				U_ZGenConOut("SF1 - Notas de Importacao " + SF1->F1_DOC + " Serie: " + SF1->F1_SERIE + " - obter dados da tag infAdProd veiculo", "ZCMV_NFESEFAZ")
 
 				cCmd :=        " SELECT "
 				cCmd += CRLF + "   VE1.VE1_DESMAR,"
@@ -750,7 +732,7 @@ User Function ZCMV_NFESEFAZ()
 				cQry := GetNextAlias()
 				TcQuery cCmd new alias (cQry)
 				While (cQry)->(Eof()) = .F.
-					ConOut("SF1 - Notas de Importação "  + SF1->F1_DOC + " SERIE: " + SF1->F1_SERIE + " MONTAGEM DA TAG INFADICIONAL VEICULO" )
+					U_ZGenConOut("SF1 - Notas de Importacao " + SF1->F1_DOC + " Serie: " + SF1->F1_SERIE + " - montagem da tag infAdProd veiculo", "ZCMV_NFESEFAZ")
 
 					aProd[I, 25] := " Renavan: 0000000000"
 					aProd[I, 25] += " Marca:" + Alltrim( (cQry)->VE1_DESMAR )
@@ -775,31 +757,37 @@ User Function ZCMV_NFESEFAZ()
 	EndIf
 
 
-	If Vazio(GetAdvFVal("SF1", "F1_XMSGADI", xFilial("SF1") + SF1->F1_DOC + SF1->F1_SERIE + SF1->F1_FORNECE + SF1->F1_LOJA , 1, "")) = .F.
+	If Vazio(GetAdvFVal("SF1", "F1_XMSGADI", cFilSF1 + SF1->F1_DOC + SF1->F1_SERIE + SF1->F1_FORNECE + SF1->F1_LOJA , 1, "")) = .F.
 		SF1->(DbSetOrder(1))
-		SF1->(DbSeek(xFilial("SF1") + SF1->F1_DOC + SF1->F1_SERIE + SF1->F1_FORNECE + SF1->F1_LOJA))
+		SF1->(MsSeek(cFilSF1 + SF1->F1_DOC + SF1->F1_SERIE + SF1->F1_FORNECE + SF1->F1_LOJA))
 
 		SD1->(DbSetOrder(1))
-		SD1->(DbSeek(xFilial("SD1") + SF1->F1_DOC + SF1->F1_SERIE + SF1->F1_FORNECE + SF1->F1_LOJA))
+		SD1->(MsSeek(cFilSD1 + SF1->F1_DOC + SF1->F1_SERIE + SF1->F1_FORNECE + SF1->F1_LOJA))
 
 		cContainer := SD1->D1_XCONT
-		_cCaixas   := SD1->D1_XCASE
+		cCaixas    := SD1->D1_XCASE
+		cHawbImp   := SF1->F1_HAWB
 
-		cCmd := CRLF + " SELECT DISTINCT F1_SERIE, F1_DOC, ZM_INVOICE, W8_HAWB "
-		cCmd += CRLF + " FROM " + RetSqlName("SZM") + " SZM "
-		cCmd += CRLF + " LEFT JOIN " + RetSqlName("SW8") + " SW8 ON SW8.D_E_L_E_T_ = ' ' AND W8_INVOICE = ZM_INVOICE "
-		cCmd += CRLF + " LEFT JOIN " + RetSqlName("SF1") + " SF1 ON SF1.D_E_L_E_T_ = ' ' AND W8_FILIAL = F1_FILIAL AND W8_FORN = F1_FORNECE AND W8_FORLOJ = F1_LOJA AND F1_HAWB = W8_HAWB "
-		cCmd += CRLF + " WHERE "
-		cCmd += CRLF + " SZM.D_E_L_E_T_ = ' ' "
-		cCmd += CRLF + " AND ZM_CONT = '" + cContainer + "' "
-		cCmd += CRLF + " AND W8_HAWB = '" + (cQry)->W8_HAWB + "'"
-		cCmd += CRLF + " ORDER BY F1_DOC
+		If Select(cQry) > 0
+			(cQry)->( dbCloseArea() )
+		EndIf
 
-		TcQuery cCmd new alias (cQry)
-		(cQry)->(DbGoTop()) = .F.
+		BeginSql Alias cQry
+			SELECT DISTINCT F1_SERIE, F1_DOC, ZM_INVOICE, W8_HAWB
+			FROM %table:SZM% SZM
+			LEFT JOIN %table:SW8% SW8 ON SW8.%NotDel% AND SW8.W8_INVOICE = SZM.ZM_INVOICE
+			LEFT JOIN %table:SF1% SF1 ON SF1.%NotDel% AND SW8.W8_FILIAL = SF1.F1_FILIAL AND SW8.W8_FORN = SF1.F1_FORNECE AND SW8.W8_FORLOJ = SF1.F1_LOJA AND SF1.F1_HAWB = SW8.W8_HAWB
+			WHERE
+				SZM.%NotDel%
+				AND SZM.ZM_CONT = %Exp:cContainer%
+				AND SW8.W8_HAWB = %Exp:cHawbImp%
+			ORDER BY F1_DOC
+		EndSql
+
+		(cQry)->( dbGoTop() )
 
 		cMensCli += "  Desembarque: " + Alltrim((cQry)->W8_HAWB) + " Container: " + Alltrim(cContainer)
-		cMensCli += "  Caixa: " + Alltrim(_cCaixas) + " Impostos recolhidos na(s) Nota(s) fiscal(is) Ser/Doc: "
+		cMensCli += "  Caixa: " + Alltrim(cCaixas) + " Impostos recolhidos na(s) Nota(s) fiscal(is) Ser/Doc: "
 
 		While (cQry)->(Eof()) = .F.
 
@@ -826,23 +814,23 @@ User Function ZCMV_NFESEFAZ()
 
 	Endif
 
-	aadd(aRetorno,aProd)
-	aadd(aRetorno,cMensCli)
-	aadd(aRetorno,cMensFis)
-	aadd(aRetorno,aDest)
-	aadd(aRetorno,aNota)
-	aadd(aRetorno,aInfoItem)
-	aadd(aRetorno,aDupl)
-	aadd(aRetorno,aTransp)
-	aadd(aRetorno,aEntrega)
-	aadd(aRetorno,aRetirada)
-	aadd(aRetorno,aVeiculo)
-	aadd(aRetorno,aReboque)
-	aadd(aRetorno,aNfVincRur)
-	aadd(aRetorno,aEspVol) // 14
-	aadd(aRetorno,aNfVinc)
-	aadd(aRetorno,aDetPag)
-	aadd(aRetorno,aObsCont)
+	aAdd(aRetorno,aProd)
+	aAdd(aRetorno,cMensCli)
+	aAdd(aRetorno,cMensFis)
+	aAdd(aRetorno,aDest)
+	aAdd(aRetorno,aNota)
+	aAdd(aRetorno,aInfoItem)
+	aAdd(aRetorno,aDupl)
+	aAdd(aRetorno,aTransp)
+	aAdd(aRetorno,aEntrega)
+	aAdd(aRetorno,aRetirada)
+	aAdd(aRetorno,aVeiculo)
+	aAdd(aRetorno,aReboque)
+	aAdd(aRetorno,aNfVincRur)
+	aAdd(aRetorno,aEspVol) // 14
+	aAdd(aRetorno,aNfVinc)
+	aAdd(aRetorno,aDetPag)
+	aAdd(aRetorno,aObsCont)
 
 	RestArea(aAreaSF2)
 	RestArea(aAreaCD9)
@@ -856,7 +844,7 @@ User Function ZCMV_NFESEFAZ()
 	RestArea(aAreaSA2)
 	RestArea(aAreaVV1)
 	RestArea(aAreaVV2)
-// Importação
+// Importacao
 	RestArea(aAreaSF1)
 	RestArea(aAreaSW6)
 	RestArea(aAreaEIH)
@@ -870,17 +858,79 @@ User Function ZCMV_NFESEFAZ()
 	RestArea(aArea)
 
 
-	ConOut("PE01NFESEFAZ - INICIO - NF: " + aNota[2] + " Serie: " + aNota[1] )
+	U_ZGenConOut("PE01NFESEFAZ - FIM - NF: " + aNota[2] + " Serie: " + aNota[1], "ZCMV_NFESEFAZ")
 
 Return aRetorno
 
+/*/{Protheus.doc} zArrEspVei
+	Monta a tabela De-Para do codigo de especie de veiculo (tpVeic)
+	utilizada na tag infAdProd da NF-e.
+@type function
+@author CAOA
+@since 15/11/2021
+@return aEspVei, array, pares {codigo, descricao} de especie de veiculo
+/*/
+Static Function zArrEspVei()
+
+	Local aEspVei := {}
+
+	aAdd(aEspVei, {"01", "PASSAGEIRO"})
+	aAdd(aEspVei, {"02", "CARGA"})
+	aAdd(aEspVei, {"03", "MISTO"})
+	aAdd(aEspVei, {"04", "CORRIDA"})
+	aAdd(aEspVei, {"05", "TRACAO"})
+	aAdd(aEspVei, {"06", "ESPECIAL"})
+	aAdd(aEspVei, {"07", "COLECAO"})
+
+Return aEspVei
+
+/*/{Protheus.doc} zArrComb
+	Monta a tabela De-Para do codigo de combustivel do veiculo
+	utilizada na tag infAdProd da NF-e.
+@type function
+@author CAOA
+@since 15/11/2021
+@return aComb, array, pares {codigo, descricao} de combustivel
+/*/
+Static Function zArrComb()
+
+	Local aComb := {}
+
+	aAdd(aComb, {"01", "ALCOOL"})
+	aAdd(aComb, {"02", "GASOLINA"})
+	aAdd(aComb, {"03", "DIESEL"})
+	aAdd(aComb, {"04", "GASOGENIO"})
+	aAdd(aComb, {"05", "GAS METANO"})
+	aAdd(aComb, {"06", "ELETRICO/FONTE INTERNA"})
+	aAdd(aComb, {"07", "ELETRICO/FONTE EXTERNA"})
+	aAdd(aComb, {"08", "GASOL/GAS NATURAL COMBUSTIVEL"})
+	aAdd(aComb, {"09", "ALCOOL/GAS NATURAL COMBUSTIVEL"})
+	aAdd(aComb, {"10", "DIESEL/GAS NATURAL COMBUSTIVEL"})
+	aAdd(aComb, {"11", "VIDE/CAMPO/OBSERVACAO"})
+	aAdd(aComb, {"12", "ALCOOL/GAS NATURAL VEICULAR"})
+	aAdd(aComb, {"13", "GASOLINA/GAS NATURAL VEICULAR"})
+	aAdd(aComb, {"14", "DIESEL/GAS NATURAL VEICULAR"})
+	aAdd(aComb, {"15", "GAS NATURAL VEICULAR"})
+	aAdd(aComb, {"16", "ALCOOL/GASOLINA"})
+	aAdd(aComb, {"17", "ALCOOL/GASOLINA/GNV"})
+	aAdd(aComb, {"18", "GASOLINA/ELETRICO"})
+	aAdd(aComb, {"19", "GASOLINA/ALCOOL/ELETRICO"})
+	aAdd(aComb, {""  , "SEM COMBUSTIVEL"})
+
+Return aComb
+
+/*/{Protheus.doc} DeParaComb
+	Converte o codigo de combustivel do cadastro de veiculos (VV1_COMVEI/CD9_TPCOMB)
+	para o codigo de combustivel exigido no layout da NF-e (tag infAdProd).
+@type function
+@author CAOA
+@since 15/11/2021
+@param cCombVV1, character, codigo de combustivel de origem (VV1/CD9)
+@return cRetorno, character, codigo de combustivel no padrao SEFAZ
+/*/
 Static Function DeParaComb( cCombVV1 )
 
 	Local cRetorno := ""
-
-	Conout(" ")
-	Conout(" DeParaComb ")
-	Conout(" ")
 
 	Do Case
 	Case cCombVV1 == "0" ; cRetorno := "02" // Gasolina
