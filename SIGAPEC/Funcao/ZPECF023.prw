@@ -407,7 +407,7 @@ Local _nItem     := 0
 
         aDados  := Separa(cLinha,cSeparador)
 
-        IF LEN(aDados) < 4
+        IF LEN(aDados) < 3
             MSGINFO("Lay-Out do arquivo invalido! Verifique o Fleg p/ somente FOB. "+"[ZPECF023]")
             lRet := .F.
             Exit 
