@@ -1,7 +1,7 @@
 #INCLUDE "PROTHEUS.CH"
 
 /*
-ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
+ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ
 ฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑฑ
 ฑฑษออออออออออัออออออออออหอออออออัออออออออออออออออออออหออออออัอออออออออออออปฑฑ
 ฑฑบPrograma  ณSF2460I บAutor  ณRAFAEL GARCIA   บ Data ณ  25/02/2019   บฑฑ
@@ -16,13 +16,16 @@
 */
 User Function SF2460I()
 
-Local aArea := GetArea()
+//Local aArea := GetArea()
+//Remover o Fonte do RPO pois esse trecho foi movido para o ponto de entrada M460FIM_PE.prw
 
-	If findfunction("U_CMVFAT01")
-		U_CMVFAT01()
-	Endif
-		
-RestArea(aArea)
+//IF !isInCallStack("U_ZPECF013" ) 
+//	If findfunction("U_CMVFAT01")
+		//U_CMVFAT01()
+//	Endif
+//EndIf
+
+//RestArea(aArea)
 
 Return() 	
 	

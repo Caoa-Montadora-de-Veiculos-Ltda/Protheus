@@ -278,7 +278,7 @@ Local _nTamCpo									As Numeric
 	_cQuery += " 	        ,SUBSTR(TO_CHAR(TTAT_DTIME, 'DD/MM/YYYY HH24:MI:SS'),12,05) AS HORA " 					+ CRLF
 	_cQuery += " 	        ,TTAT_USERID				AS ID " 													+ CRLF
 	_cQuery += " 	        ,TTAT_USER					AS USUARIO " 												+ CRLF
-	_cQuery += " 	        ,TTAT_PROGRAM				AS PROGRAMA " 												+ CRLF
+	_cQuery += " 	        ,SUBSTR(TTAT_PROGRAM,1,40)				AS PROGRAMA " 									+ CRLF
 	_cQuery += " 	         ,CASE " 																				+ CRLF
  	_cQuery += " 	                    WHEN TTAT_OPERATI = 'I'								THEN 'INCLUSAO' " 		+ CRLF
  	_cQuery += " 	                    WHEN TTAT_OPERATI = 'X' AND TTAT_DELET = '*' 		THEN 'EXCLUSAO' " 		+ CRLF
@@ -335,7 +335,7 @@ Local _nTamCpo										As Numeric
 	aAdd( _aCampos, {"TTAT"	, "HORA" 			, "C","Hora"			, 005		, 000, 		,.T.})
 	aAdd( _aCampos, {"TTAT"	, "ID" 				, "C","ID"				, 010		, 000, 		,.T.})
 	aAdd( _aCampos, {"TTAT"	, "USUARIO" 		, "C","Usuario"			, 050		, 000, 		,.T.})
-	aAdd( _aCampos, {"TTAT"	, "PROGRAMA" 		, "C","Programa"		, 020		, 000, 		,.T.})
+	aAdd( _aCampos, {"TTAT"	, "PROGRAMA" 		, "C","Programa"		, 040		, 000, 		,.T.})
 	aAdd( _aCampos, {"TTAT"	, "OPERACAO"		, "C","Operacao"		, 020		, 000, 		,.T.})
 	aAdd( _aCampos, {"TTAT"	, "OPER"			, "C","Operacao"		, 001		, 000, 		,.F.})
 	aAdd( _aCampos, {"TTAT" , "CAMPO" 			, "C","Campo"			, 050		, 000, 		,.T.})

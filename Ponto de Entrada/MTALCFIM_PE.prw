@@ -1,6 +1,8 @@
 #INCLUDE 'TOTVS.CH'
 #INCLUDE 'PROTHEUS.CH'
 
+#define CRLF chr(13) + chr(10)
+
 /*---------------------------------------------------------------------------------------
 {Protheus.doc} MTALCFIM
 Ponto de Entrada MTALCFIM no final da função MaAlcDoc - Controla a alçada dos documentos.
@@ -22,7 +24,6 @@ Ponto de Entrada MTALCFIM no final da função MaAlcDoc - Controla a alçada dos do
 @See        https://tdn.totvs.com/display/public/PROT/MTALCFIM
 --------------------------------------------------------------------------------------*/
 
-#define CRLF chr(13) + chr(10)
 
 Function U_MTALCFIM()
 Local _aDocto       := ParamIXB[1]                                          As ARRAY
@@ -41,7 +42,8 @@ Local _cMens
 Begin Sequence                                                            
     //Tem que vir informado dcto
     If ValType(_aDocto) <> "A"
-        _lRet   := .F.
+        //_lRet   := .F.
+        _lRet := Nil    //Colocar NIL no retorno para na função MATXALC na execução do PE seja mantido a alçada Padrão, e não deixar o PC como liberado
         _cMens  := "Inconsistencia encontrada, não esta verificando documento, comunique o Administrador de Sistemas"
         FWAlertWarning(_cMens, "MTALCFIM")
         Break
@@ -53,6 +55,7 @@ Begin Sequence
     Endif
     //Somente realizar este processo se for para Remessa
     If !Empty(_cTipoSCR) .And. !_cTipoSCR $ _cTpdocPar 
+        _lRet := Nil    //Colocar NIL no retorno para na função MATXALC na execução do PE seja mantido a alçada Padrão, e não deixar o PC como liberado
         Break 
     Endif     
     _lRet := U_ZMTALCFIM(_nOper, _cTipoSCR, _aDocto, _cDocSF1, _dDataRef, _lResiduo)
@@ -222,7 +225,8 @@ Begin Sequence
         EndCase
         If !Empty(SCR->CR_DATALIB)
             _dDataLib := SCR->CR_DATALIB
-            Aadd(_aObs, "Finalizado processo de Alcadas de Aprovacao " )
+            //Aadd(_aObs, "Finalizado processo de Alcadas de Aprovacao " )
+            Aadd(_aObs, "APROVADO COM SUCESSO " )
         Else
             _lPendente := .T.
         Endif  
@@ -235,7 +239,10 @@ Begin Sequence
     _nPos := Ascan( _aStatus,{|x| AllTrim(x[1]) == AllTrim(_cStatus)})
     _cStatusZZR     := _aStatus[ _nPos,1 ] //Somo mais um para não dar erro se estiver zerado
     _cDescStatus    := _aStatus[ _nPos,2 ] //Somo mais um para não dar erro se estiver zerado
-    Aadd(_aObs, "Status Atual "+_cStatusZZR+"-"+_cDescStatus+" Controle de Alçada" )
+    //Aadd(_aObs, "Status Atual "+_cStatusZZR+"-"+_cDescStatus+" Controle de Alçada" )
+    //Aadd(_aObs, "APROVADO COM SUCESSO " )
+  
+  
     Reclock("ZZR",.F.) 
     If !Empty(_dDataLib) .Or. _cStatus == "7"  //_nOper = 7
 	    ZZR->ZZR_DTAPRV		:= Date()
@@ -256,8 +263,7 @@ Begin Sequence
     ZZR->(MsUnlock())
 
 	If _cStatus == "7" 
-		_cMotivo := U_ZMTALCFMotivo()
-        Aadd(_aObs, _cMotivo )
+		_cMotivo := U_ZMTALCFMotivo( @_aObs )
         If _nRegRejeita > 0 
             _nRegSCR    := SCR->(RecNo()) //não perder o ponteiro
             SCR->(DbGoto(_nRegRejeita))
@@ -339,7 +345,7 @@ Tela para informar o motivo de Rejeição.@type function
 @version 	1.0
 @obs		
 /*/
-Function U_ZMTALCFMotivo()
+Function U_ZMTALCFMotivo(_aObs)
 Local _cMotivo := Space(150)                                    As CHARACTER
 Local _llBtOk  := .F.                                           As LOGICAL
 Local _oDlg	                                                    As OBJECT
@@ -353,12 +359,19 @@ Local _olMot	                                                As OBJECT
     DEFINE SBUTTON FROM 050, 230 TYPE 2 ENABLE ACTION {|| _llBtOk := FWAlertNoYes("Deseja Sair sem informar a Rejeicao, referente Remessa", "Atencao"),If(_llBtOk == .T., _oDlg:End(),) } OF _oDlg
     Activate Dialog _oDlg Centered
 
-    _cRet := "Motivo da Rejeição por parte do Aprovador : "
+    //_cRet := "Motivo da Rejeição por parte do Aprovador : "
+    _cRet := "REJEITADO COM SUCESSO"  + CRLF + CRLF
+    _cRet += "MOTIVO : "
     If Empty(_cMotivo) 
-        _cRet += "Aprovador optou por não colocar Motivo"
+        _cRet       += " APROVADOR OPTOU POR NÃO COLOCAR MOTIVO"
+        _cMotivo    += " APROVADOR OPTOU POR NÃO COLOCAR MOTIVO"
     Else 
-        _cRet += AllTrim(_cMotivo)   
+        _cRet += Upper(AllTrim(_cMotivo))   
     Endif 
-Return (_cRet)
+    //msg tela
+    Aadd(_aObs, _cRet )
+    //msg banco
+    _cMotivo := "REJEITADO COM SUCESSO MOTIVO "+ Upper(AllTrim(_cMotivo))
+Return (_cMotivo)
 
 

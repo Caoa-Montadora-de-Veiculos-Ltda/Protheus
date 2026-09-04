@@ -12,10 +12,12 @@ Ponto de entrada para zerar os campos do fluig na copia dos pedidos de compras.
 */
 
 User Function WFW120P()
-	Local cPedido  :=  PARAMIXB
-	Local aArea	   := GetArea()
-	Local oWsdl      := TWsdlManager():New()
-	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+	Local cPedido  		:=  PARAMIXB
+	Local aArea	   		:= GetArea()
+	Local oWsdl      	:= TWsdlManager():New()
+	Local _cGrpMot  	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+	Local _lEnviaFluig  := GetMV("FS_L015591", , .F.) 
+	Local _lAbilitaFluig := GetMv("MV_KBFLUIG", , .F.)
 
 	Private cFUsuario   := GetMV("ES_XFLUIG1",,"integrador")
 	Private cFSenha     := GetMV("ES_XFLUIG2",,"integrador")
@@ -24,42 +26,42 @@ User Function WFW120P()
 	Private cFNumFluig  := Alltrim(SC7->C7_XFLUIG5)  //Determina o processo se pedido ou solicitacao.
 	Private cFMensagem  := "Pedido cancelado pelo Usuario Protheus"
 
-	If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
-		If INCLUI //.or. ALTERA
-			Begin Sequence
+	if _lEnviaFluig .and. _lAbilitaFluig  //Desta Forma da para habilitar o Fluig e deixar desabilitado a Customização
+		If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
+			If INCLUI //.or. ALTERA
+				Begin Sequence
 
-				//Linha nova
-				oWsdl:lSSLInsecure := .T.
+					//Linha nova
+					oWsdl:lSSLInsecure := .T.
 
-				U_ZFLUIF02(cEmpAnt,cFilAnt)
+					U_ZFLUIF02(cEmpAnt,cFilAnt)
 
-			End Sequence
-		Endif
+				End Sequence
+			Endif
 
+			IF cCPY .and. !INCLUI
+				dBselectArea('SC7')
+				dbSetOrder(1)
+				dbSeek(cPedido)
+				If cPedido == (SC7->C7_FILIAL + SC7->C7_NUM)
+					While !SC7->(Eof()) .and. cPedido == (SC7->C7_FILIAL + SC7->C7_NUM)
+						If  SC7->( DbRLock(Recno()) )
+							SC7->C7_XFLUIG1 := "N"
+							SC7->( MsUnLock() )
+						EndIf
+						SC7->(DbSkip())
+					End
+				ENDIF
 
+				Begin Sequence
 
-		IF cCPY .and. !INCLUI
-			dBselectArea('SC7')
-			dbSetOrder(1)
-			dbSeek(cPedido)
-			If cPedido == (SC7->C7_FILIAL + SC7->C7_NUM)
-				While !SC7->(Eof()) .and. cPedido == (SC7->C7_FILIAL + SC7->C7_NUM)
-					If  SC7->( DbRLock(Recno()) )
-						SC7->C7_XFLUIG1 := "N"
-						SC7->( MsUnLock() )
-					EndIf
-					SC7->(DbSkip())
-				End
-			ENDIF
+					oWsdl:lSSLInsecure := .T.
 
-			Begin Sequence
+					U_ZFLUIF02(cEmpAnt,cFilAnt)
 
-				oWsdl:lSSLInsecure := .T.
+				End Sequence
 
-				U_ZFLUIF02(cEmpAnt,cFilAnt)
-
-			End Sequence
-
+			Endif
 		Endif
 	EndIF
 	RestArea(aArea)

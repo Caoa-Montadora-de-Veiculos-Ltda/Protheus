@@ -534,7 +534,7 @@ while !(cAliasNF)->(Eof())
 					Loop
 				EndIf
 				
-				IF SUBSTR(SE1->E1_NATUREZ,1,2) $ "10|11|12|13"
+				IF !EMPTY(SE1->E1_NUMBCO)   //SUBSTR(SE1->E1_NATUREZ,1,2) $ "10|11|12|13"
 					nPos := aScan( aSimple, {|aVet| aVet[2] == "chaveReferenciaItemDocumento".and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )//chaveReferenciaItemDocumento
 					xRet := oWsdl:SetValue( aSimple[nPos][1], SE1->E1_NUMBCO)
 					If !xRet

@@ -16,7 +16,7 @@ Obs......:
 
 User Function ZPECR022()
 
-	Processa({|| U_RZPECR022()}	,"Aguarde... Geração do Relatório")
+	Processa({|| U_RZPECR022()}	,"Aguarde... Geracao do Relatorio")
 
 Return
 
@@ -42,9 +42,9 @@ User Function RZPECR022()
 	aAdd(aParamBox, {1 ,"Invoice:"		,Space(TamSX3("W9_INVOICE")[1])	,"@!","","SW9","", 80	,.F.}) // Tipo caractere
 	aAdd(aParamBox, {1 ,"Caixa:"		,Space(TamSX3("ZD1_XCASE" )[1])	,"@!","",""   ,"", 80	,.F.}) // Tipo caractere
 	aAdd(aParamBox, {1 ,"Container:"	,Space(TamSX3("D1_XCONT"  )[1])	,"@!","",""   ,"", 80	,.F.}) // Tipo caractere
-	AAdd(aParamBox, {2, "Situação"	    , aSituacao[1], aSituacao                        , 70, , .T.})
+	AAdd(aParamBox, {2, "Situacao"	    , aSituacao[1], aSituacao                        , 70, , .T.})
 
-	If ParamBox(aParamBox,"Parametros para geração do Arquivo...",@aRet)
+	If ParamBox(aParamBox,"Parametros para geracao do Arquivo...",@aRet)
 
 		//Criando o objeto que irá gerar o conteúdo do Excel
 		oFWMsExcel := FWMSExcel():New()
@@ -54,7 +54,7 @@ User Function RZPECR022()
 	
 		//Criando a Tabela
 
-		oFWMsExcel:AddTable( "Relatorio" ,"Planilha01")
+		oFWMsExcel:AddTable(  "Relatorio" ,"Planilha01")
 		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Produto"             , 1 )
 		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Descricao"           , 1 )
 		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Qtde NFiscal"        , 1 )
@@ -69,6 +69,8 @@ User Function RZPECR022()
 		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Container"           , 1 )
 		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Armaz Rec"           , 1 )
 		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Saldo Armaz Rec"     , 1 )
+		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "STATUS"              , 1 )
+		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "MSG"                 , 1 )
 
 		If Select( (cAliasTRB) ) > 0
 			(cAliasTRB)->(DbCloseArea())
@@ -88,6 +90,11 @@ User Function RZPECR022()
 		cQuery += " 		, NVL(D1.D1_XCONT,' ') 			AS CONT  				"
 		cQuery += " 		, ZD1.ZD1_LOCAL 				AS ARMZ_REC  			"	
 		cQuery += " 		, NVL(B2.B2_QATU,0) 			AS SLD_ARMZ_REC  		"
+		cQuery += " 		, CASE WHEN Z1.Z1_ERRO IS NOT NULL THEN  'ERRO DE ENDERE�AMENTO'                        "
+		cQuery += " 		      WHEN NVL(ZD1.ZD1_QUANT, 0) = NVL(ZD1.ZD1_SLDIT, 0) THEN 'AGUARDANDO RECEBIMENTO'  "
+		cQuery += " 		      WHEN NVL(ZD1.ZD1_QUANT, 0) <> NVL(ZD1.ZD1_SLDIT, 0) THEN 'RECEBIMENTO PARCIAL'    "
+		cQuery += " 		      ELSE  ' '  END AS STATUS                                                          "
+		cQuery += " 		, CASE WHEN Z1.Z1_ERRO IS NULL THEN ' ' ELSE  TRIM (Z1.Z1_ERRO) END AS MSG              "
 		cQuery += " FROM " +  RetSQLName("ZD1") +" ZD1 "
 		cQuery += " LEFT JOIN " +  RetSQLName("SD1") +" D1 "
 		cQuery += " 	ON  D1.D_E_L_E_T_ = ' ' "
@@ -107,6 +114,11 @@ User Function RZPECR022()
 		cQuery += " 	AND B2.B2_FILIAL  = ZD1.ZD1_FILIAL "
 		cQuery += " 	AND B2.B2_COD     = ZD1.ZD1_COD "
 		cQuery += " 	AND B2.B2_LOCAL   = ZD1.ZD1_LOCAL "
+		cQuery += " LEFT JOIN SZ1010  Z1                                     "
+		cQuery += " 	       ON Z1.D_E_L_E_T_ = ' '                        "
+		cQuery += " 	      AND Z1.Z1_FILIAL  = ZD1.ZD1_FILIAL             "
+		cQuery += " 	     AND Z1.Z1_COD     = ZD1.ZD1_COD                 "
+		cQuery += " 	      AND SUBSTR (Z1.Z1_ERRO,73,9)     = ZD1.ZD1_DOC "
 		cQuery += " WHERE ZD1.ZD1_FILIAL = '" + FWxFilial('SZM') + "' "
 		cQuery += "   AND ZD1.D_E_L_E_T_ = ' ' "
 		//cQuery += "   AND ZD1.ZD1_SLDIT  > 0 "
@@ -153,7 +165,7 @@ User Function RZPECR022()
 			cDescri := Posicione("SB1",1,FWxFilial('SB1') + (cAliasTRB)->COD,"B1_DESC")
 			// Incrementa a mensagem na régua.
 			nRegAtual++
-			IncProc("Exportando informações para Excel... Registo:" + alltrim(Str(nRegAtual)) + " de "+ alltrim(Str(nTotReg)) )
+			IncProc("Exportando informacoes para Excel... Registo: " + alltrim(Str(nRegAtual)) + " de "+ alltrim(Str(nTotReg)) )
 
 			oFWMsExcel:AddRow(	"Relatorio","Planilha01",{;
 								(cAliasTRB)->COD,;
@@ -169,7 +181,9 @@ User Function RZPECR022()
 								(cAliasTRB)->CAIXA,;
 								(cAliasTRB)->CONT,;
 								(cAliasTRB)->ARMZ_REC,;
-								(cAliasTRB)->SLD_ARMZ_REC})
+								(cAliasTRB)->SLD_ARMZ_REC,;
+								(cAliasTRB)->STATUS,;								
+								(cAliasTRB)->MSG})
 		
 			(cAliasTRB)->(DbSkip()) 
 		EndDo

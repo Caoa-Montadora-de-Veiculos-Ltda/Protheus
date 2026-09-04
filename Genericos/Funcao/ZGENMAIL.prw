@@ -17,36 +17,55 @@ User Function ZGENMAIL(	Param01		,Param02	,Param03	,Param04	,Param05	,Param06	,P
 	//		  		  (cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,Rotina,	Observação	, cReplyTo	)
 
 	Local oMailServer 	:= Nil
-	Local cRotina		:= Param08
-	Local nSMTPPort   	:= IIF(cRotina == "CFG10EGR", 0, GetMV("MV_PORSMTP"))   			// Porta SMTP.
-	Local cSMTPAddr   	:= IIF(cRotina == "CFG10EGR", "smtp.caoa.com.br:587", AllTrim( GetMV("MV_RELSERV") ))  	// Endereco SMTP.
-	Local cUserAut     	:= IIF(cRotina == "CFG10EGR", "caoa_totvs_prd@caoa.com.br", AllTrim( GetMV("MV_RELACNT") )) 	// Conta a ser utilizada no envio de E-Mail para os relatorios.
-	Local cPassAut     	:= IIF(cRotina == "CFG10EGR", "C@0AT0tvs*!", GetMV("MV_RELPSW"))  				// Senha da Conta de E-Mail para envio de relatorios.
-	Local lAutentica  	:= IIF(cRotina == "CFG10EGR", .T., GetMV("MV_RELAUTH")) 				// Servidor de EMAIL necessita de Autenticacao?
-	Local nSMTPTime	  	:= IIF(cRotina == "CFG10EGR", 120, GetMV("MV_RELTIME")) 				// Timeout no Envio de EMAIL.
-	Local lSSL        	:= IIF(cRotina == "CFG10EGR", .F., GetMV("MV_RELSSL"))  				// Define se o envio e recebimento de e-mails na rotina SPED utilizara conexao segura (SSL).
-	Local lTLS        	:= IIF(cRotina == "CFG10EGR", .F., GetMV("MV_RELTLS"))  				// Informe se o servidor de SMTP possui conexao do tipo segura ( SSL/TLS ).
+	Local cRotina		:= ""
+	Local nSMTPPort   	:= GetMV("MV_PORSMTP")   			// Porta SMTP.
+	Local cSMTPAddr   	:= AllTrim(GetMV("MV_RELSERV"))  	// Endereco SMTP.
+	Local cUserAut     	:= AllTrim(GetMV("MV_RELACNT")) 	// Conta a ser utilizada no envio de E-Mail para os relatorios.
+	Local cPassAut     	:= GetMV("MV_RELPSW")  				// Senha da Conta de E-Mail para envio de relatorios.
+	Local lAutentica  	:= GetMV("MV_RELAUTH") 				// Servidor de EMAIL necessita de Autenticacao?
+	Local nSMTPTime	  	:= GetMV("MV_RELTIME") 				// Timeout no Envio de EMAIL.
+	Local lSSL        	:= GetMV("MV_RELSSL")  				// Define se o envio e recebimento de e-mails na rotina SPED utilizara conexao segura (SSL).
+	Local lTLS        	:= GetMV("MV_RELTLS")  				// Informe se o servidor de SMTP possui conexao do tipo segura ( SSL/TLS ).
 	Local nError      	:= 0  								// Controle de Erro.
 	Local nPortAddSrv 	:= 0
 	Local nX          	:= 0
 	Local lRetorno    	:= .F.
 	Local xRet			:= .T.
-	Local lMsgErro		:= Param06
-	Local lMsgOk		:= Param07
+	Local lMsgErro		:= .F.
+	Local lMsgOk		:= .F.
 	Local cAnexos		:= ""
-	Local cObsMail		:= Param09
+	Local cObsMail		:= ""
 	Local cSendError	:= ""
 
-	Default	aAttach		:= {}
-	Default cFrom     	:= IIF(cRotina == "CFG10EGR", "caoa_totvs_prd@caoa.com.br", AllTrim( GetMV("MV_RELACNT",.F.,"") ))  	// E-mail utilizado no campo FROM no envio de relatorios por e-mail
-	Default cTo       	:= Param01
-	Default cCc       	:= Param02
-	Default cBcc      	:= ""
-	Default cSubject  	:= Param03
-	Default cBody     	:= Param04
-	Default cReplyTo  	:= Param10
-	Default cCodEnt   	:= ""
+	Local	cTo			:=	""
+	Local	cCc			:=	""
+	Local	cSubject	:=	""
+	Local	cBody		:=	""
+	Local	aAttach		:= 	{}
+	Local	cFrom     	:=	AllTrim(GetMV("MV_RELACNT",.F.,""))  	// E-mail utilizado no campo FROM no envio de relatorios por e-mail
+	Local	cBcc      	:= 	""
+	Local	cReplyTo	:=	""
+
+	Local	nxi 		:= 0
+	Local	nxj 		:= 0
+
 	Default lAuto     	:= .F.
+	Default cCodEnt   	:= ""
+	Default Param01		:=	""
+	Default Param02		:=	""
+	Default Param03		:=	""
+	Default Param04		:=	""
+	Default Param05		:=	{}
+	Default Param06		:=	.F.
+	Default Param07		:=	.F.
+	Default Param08		:=	""
+	Default Param09		:=	""
+	Default Param10		:=	""
+
+	cTo       			:= Param01
+	cCc       			:= Param02
+	cSubject  			:= Param03
+	cBody     			:= Param04
 
 	If ValType(Param05) == "C"
 		aAttach := STRTOKARR( Param05, "," )
@@ -54,16 +73,34 @@ User Function ZGENMAIL(	Param01		,Param02	,Param03	,Param04	,Param05	,Param06	,P
 		aAttach := Param05
 	EndIf
 
+	lMsgErro			:= Param06
+	lMsgOk				:= Param07
+
+	cRotina				:= Param08
+	nSMTPPort   		:= IIF(cRotina == "CFG10EGR", 0, GetMV("MV_PORSMTP"))   			// Porta SMTP.
+	cSMTPAddr   		:= IIF(cRotina == "CFG10EGR", "smtp.caoa.com.br:587", AllTrim( GetMV("MV_RELSERV") ))  	// Endereco SMTP.
+	cUserAut     		:= IIF(cRotina == "CFG10EGR", "caoa_totvs_prd@caoa.com.br", AllTrim( GetMV("MV_RELACNT") )) 	// Conta a ser utilizada no envio de E-Mail para os relatorios.
+	cPassAut     		:= IIF(cRotina == "CFG10EGR", "C@0AT0tvs*!", GetMV("MV_RELPSW"))  				// Senha da Conta de E-Mail para envio de relatorios.
+	lAutentica  		:= IIF(cRotina == "CFG10EGR", .T., GetMV("MV_RELAUTH")) 				// Servidor de EMAIL necessita de Autenticacao?
+	nSMTPTime	  		:= IIF(cRotina == "CFG10EGR", 120, GetMV("MV_RELTIME")) 				// Timeout no Envio de EMAIL.
+	lSSL        		:= IIF(cRotina == "CFG10EGR", .F., GetMV("MV_RELSSL"))  				// Define se o envio e recebimento de e-mails na rotina SPED utilizara conexao segura (SSL).
+	lTLS        		:= IIF(cRotina == "CFG10EGR", .F., GetMV("MV_RELTLS"))  				// Informe se o servidor de SMTP possui conexao do tipo segura ( SSL/TLS ).
+	cFrom     			:= IIF(cRotina == "CFG10EGR", "caoa_totvs_prd@caoa.com.br", AllTrim( GetMV("MV_RELACNT",.F.,"") ))  	// E-mail utilizado no campo FROM no envio de relatorios por e-mail
+
+	cObsMail			:= Param09
+
+	cReplyTo  			:= Param10
+
 	oMailServer := TMailManager():New()
 
-// Usa SSL, TLS ou nenhum na inicializacao
+	// Usa SSL, TLS ou nenhum na inicializacao
 	If lSSL
 		oMailServer:SetUseSSL(lSSL)
 	ElseIf lTLS
 		oMailServer:SetUseTLS(lTLS)
 	Endif
 
-// Inicializacao do objeto de Email
+	// Inicializacao do objeto de Email
 	If nError == 0
 		//Prioriza se a porta está no endereço correto
 		nPortAddSrv := AT(":",cSMTPAddr)
@@ -84,7 +121,7 @@ User Function ZGENMAIL(	Param01		,Param02	,Param03	,Param04	,Param05	,Param06	,P
 		EndIf
 	Endif
 
-// Define o Timeout SMTP
+	// Define o Timeout SMTP
 	If ( nError == 0 .And. oMailServer:SetSMTPTimeout(nSMTPTime) <> 0 )
 		cSendError := "[ZGENMAIL] Falha ao definir timeout"
 		nError := 1
@@ -95,7 +132,7 @@ User Function ZGENMAIL(	Param01		,Param02	,Param03	,Param04	,Param05	,Param06	,P
 		EndIf
 	EndIf
 
-// Conecta ao servidor
+	// Conecta ao servidor
 	If nError == 0
 		nError := oMailServer:SmtpConnect()
 		If nError <> 0
@@ -109,7 +146,7 @@ User Function ZGENMAIL(	Param01		,Param02	,Param03	,Param04	,Param05	,Param06	,P
 		EndIf
 	EndIf
 
-// Realiza autenticacao no servidor
+	// Realiza autenticacao no servidor
 	If nError == 0 .And. lAutentica
 		nError	:= oMailServer:SmtpAuth(cUserAut,cPassAut)
 		If nError <> 0
@@ -128,14 +165,83 @@ User Function ZGENMAIL(	Param01		,Param02	,Param03	,Param04	,Param05	,Param06	,P
 		oMessage := TMailMessage():New()
 		oMessage:Clear()
 
+		//Validação para retirar e-mail duplicados para envio oMessage:cTo
+		ArrcTo		:= 	{}
+		_cArrcTo	:=	{}
+		cToValid	:=	""
+		nPoscTo 	:=	0
+		_cXCto    	:=	""
+		nxi 		:= 0
+		nxj 		:= 0
+    	If !Empty(cTo)
+        	ArrcTo := StrTokArr(cTo,";")
+        	If Len(ArrcTo) > 0
+            	For nxi := 1 To Len(ArrcTo)
+					_cXCto    :=  ArrcTo[nxi]   //E-mail
+					nPoscTo 	:=	aScan(_cArrcTo, {|x| AllTrim(Upper(x[1])) == AllTrim(Upper(_cXCto)) }) // Pesquisa se e-mail existe;
+					If nPoscTo = 0 .And. !Empty(_cXCto)
+						AADD(_cArrcTo,{_cXCto})    //  Adiciono E-mail
+					Endif
+				Next nxi
+				If Len(_cArrcTo) > 0
+					For nxj := 1 To Len(_cArrcTo)
+						cToValid	+=	_cArrcTo[nxj][1] + ';'   //E-mail
+					Next nxj	
+				Endif
+				If Empty(cToValid)
+					Conout("[ZGENMAIL] Não há destinatarios " + cToValid + " informados!")
+				Else
+					cTo	:=	cToValid
+				Endif
+    	    Endif
+	    Endif
+
+
+		//Validação para retirar e-mail duplicados para envio oMessage:cCc
+		ArrcCc		:= 	{}
+		_cArrcCc	:=	{}
+		cCcValid	:=	""
+		nPoscCc 	:=	0
+		_cXcCc    	:=	""
+		nxi 		:= 0
+		nxj 		:= 0
+    	If !Empty(cCc)
+        	ArrcCc := StrTokArr(cCc,";")
+        	If Len(ArrcCc) > 0
+            	For nxi := 1 To Len(ArrcCc)
+					_cXcCc    :=  ArrcCc[nxi]   //E-mail
+					nPoscCc 	:=	aScan(_cArrcCc, {|x| AllTrim(Upper(x[1])) == AllTrim(Upper(_cXcCc)) }) // Pesquisa se e-mail existe;
+					nPoscTo 	:=	aScan(_cArrcTo, {|x| AllTrim(Upper(x[1])) == AllTrim(Upper(_cXcCc)) }) // Pesquisa se e-mail existe;
+					If nPoscCc = 0 .And. nPoscTo = 0 .And.!Empty(_cXcCc)
+						AADD(_cArrcCc,{_cXcCc})    //  Adiciono E-mail
+					Endif
+				Next nxi
+				If Len(_cArrcCc) > 0
+					For nxj := 1 To Len(_cArrcCc)
+						cCcValid	+=	_cArrcCc[nxj][1] + ';'   //E-mail
+					Next nxj	
+				Endif
+				If Empty(cCcValid)
+					Conout("[ZGENMAIL] Não há Destinatarios em Cópias " + cCcValid + " informados!")
+				Else
+					cCc	:=	cCcValid
+				Endif
+    	    Endif
+	    Endif
+
 		oMessage:cFrom    := cFrom
 		oMessage:cTo      := cTo
 		oMessage:cCc      := cCc
 		oMessage:cBcc     := cBcc
 		oMessage:cSubject := cSubject
 		oMessage:cBody    := cBody
+
 		If !Empty(cReplyTo)
-			oMessage:cReplyTo := cReplyTo
+			//VERIFICA SE O ENVIO DO EMAIL JÁ CONSTA NO cTo OU cCc, CASO ESTEJA NÃO NO REPLY
+			If ( AllTrim(UPPER(cReplyTo)) $ AllTrim(UPPER(cTo)) .Or. AllTrim(UPPER(cReplyTo)) $ AllTrim(UPPER(cCc)) )
+			Else
+				oMessage:cReplyTo := cReplyTo
+			Endif
 		EndIf
 
 		If Len(aAttach) > 0
@@ -177,7 +283,7 @@ User Function ZGENMAIL(	Param01		,Param02	,Param03	,Param04	,Param05	,Param06	,P
 		EndIf
 
 		oMailServer:SmtpDisconnect()
-
+ 
 		
 		//Grava Tabela de Log, envio de e-mail
 		RecLock("SZU",.T.)
