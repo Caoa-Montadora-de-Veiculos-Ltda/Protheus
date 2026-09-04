@@ -302,7 +302,7 @@ Static Function XAVLBACKOrder(_aBackOrder, _cNumOrc,  _cAglutina, _cOrcNovo, _aO
 			EndIf
 
 			If Type("aOrcArm02") = "A"
-				aAdd(aOrcArm02, _cOrcNovo)
+				aAdd(aOrcArm02, {_cOrcNovo, _cNewLocal})
 			EndIF
 
 			Aadd(_aItem,{ "VS1_CLIFAT"	, VS1->VS1_CLIFAT})
