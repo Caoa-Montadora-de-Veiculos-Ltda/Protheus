@@ -538,8 +538,9 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 	_nTotByPass := 0
 
 	If Len(aOrcArm02) > 0
-	 	aEval(aOrcArm02, {|x| aOrcArm02 += IIF(AllTrim(x[2]) == AllTrim(_cLocal), x[1] + ",", "")})
-		cLista  := SubStr(aOrcArm02, 1,Len(aOrcArm02) - 1)
+		cLista := ""
+	 	aEval(aOrcArm02, {|x| cLista += IIF(AllTrim(x[2]) == AllTrim(_cLocal), x[1] + ",", "")})
+		cLista  := SubStr(cLista, 1,Len(cLista) - 1)
 	 	_cWhere := "AND (1=1 " + _cWhere + ") OR (VS1.VS1_NUMORC IN " + FormatIn(cLista, ",") + ")"
 	Endif
 
