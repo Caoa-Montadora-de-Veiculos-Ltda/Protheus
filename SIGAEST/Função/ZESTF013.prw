@@ -2,7 +2,6 @@
 #Include 'FWMVCDef.ch'
 
 Static nOperation   := 0
-
 /*
 =====================================================================================
 Programa.:              ZESTF013
@@ -16,7 +15,7 @@ User Function ZESTF013() //--U_ZESTF013()
 
     oBrowse := FWMBrowse():New()
     oBrowse:SetAlias("ZZI")
-    oBrowse:SetDescription("Inventario Peças Caoa")
+    oBrowse:SetDescription("Inventario Produto Caoa")
     oBrowse:AddLegend("ZZI->ZZI_STATUS == '0' " ,"BLACK"    ,"0 | Não iniciado")
     oBrowse:AddLegend("ZZI->ZZI_STATUS == '1' " ,"YELLOW"   ,"1 | Quantidade Zeradas Incluidas")
     oBrowse:AddLegend("ZZI->ZZI_STATUS == '2' " ,"BLUE"     ,"2 | Contagem Importada")
@@ -68,13 +67,13 @@ Static Function ZESTF013A()
         oBrwCabec:AddButton(    "Importar Contagem" ,;
                             {   || nOperation := 3,; 
                                 IIF( ZZI->ZZI_STATUS != '3', zSelCSV(ZZI->ZZI_LOCAL, ZZI->ZZI_PRODUT,ZZI->ZZI_MESTRE) ,;
-                                MsgAlert("Este inventario esta com o status 'Transferido SB7' e não pode receber novas contagens!", "Inventario Pecas") ),;
+                                MsgAlert("Este inventario esta com o status 'Transferido SB7' e não pode receber novas contagens!", "Inventario Produto") ),;
                                 oBrwCabec:Refresh(.T.)	})
                                                             
         oBrwCabec:AddButton("Incluir Cont. Manual"  ,;
             { || nOperation := 3,;
             IIF( ZZI->ZZI_STATUS != '3', FWExecView("Incluir"    ,"ZESTF013",nOperation,,{|| .T.}),;
-            MsgAlert("Este inventario esta com o status 'Transferido SB7' e não pode receber novas contagens!", "Inventario Pecas") ),;
+            MsgAlert("Este inventario esta com o status 'Transferido SB7' e não pode receber novas contagens!", "Inventario Produto") ),;
             oBrwCabec:Refresh(.F.) })
                                                             
         oBrwCabec:AddButton("Gerenciar Contagem" ,;
@@ -88,7 +87,7 @@ Static Function ZESTF013A()
         oBrwCabec:Activate()
     
     Else
-        Help( ,, "Inventario Pecas",, 'Enquanto o status estiver "Não iniciado" não é possivel a inclusão de contagens.', 1, 0,,,,,,;
+        Help( ,, "Inventario Produto",, 'Enquanto o status estiver "Não iniciado" não é possivel a inclusão de contagens.', 1, 0,,,,,,;
                         {'Por favor, utilize o botão "Iniciar inventario" para liberação da inclusão de contagens.'} )
     EndIf
 
@@ -386,7 +385,7 @@ Static Function zValidMdl(oModel)
 
         For nI := 1 To oModelGrid:Length()
             If oModelGrid:IsDeleted(nI)
-                Help( ,, "Inventario Pecas",, 'Não é possivel a exclusão de registros com status "Transferido SB7"!', 1, 0 )
+                Help( ,, "Inventario Produto",, 'Não é possivel a exclusão de registros com status "Transferido SB7"!', 1, 0 )
                 lRet := .F.
                 Exit                
             EndIf
@@ -577,7 +576,7 @@ Static Function ValidProd(oModelGrid)
         If SB1->B1_RASTRO == 'L'
             
             lRet := .F.
-             Help( ,, "Inventario Pecas",, "Produto " + AllTrim(oModelGrid:GetValue("ZZK_PRODUT") ) +;
+             Help( ,, "Inventario Produto",, "Produto " + AllTrim(oModelGrid:GetValue("ZZK_PRODUT") ) +;
                                " possui controle de lote, por favor preencher o campo Lote!" , 1, 0 ) 
 
         EndIf
@@ -585,13 +584,13 @@ Static Function ValidProd(oModelGrid)
         //--Obriga o preenchimento do campo lote
         If SB1->B1_LOCALIZ == 'S'
            lRet := .F.
-           Help( ,, "Inventario Pecas",, "Produto " + AllTrim(oModelGrid:GetValue("ZZK_PRODUT") ) +;
+           Help( ,, "Inventario Produto",, "Produto " + AllTrim(oModelGrid:GetValue("ZZK_PRODUT") ) +;
                                     " possui controle de endereço, por favor preencher o campo Endereço!" , 1, 0 ) 
         EndIf
 
     Else
         lRet := .F.
-        Help( ,, "Inventario Pecas",, "Produto " + AllTrim(oModelGrid:GetValue("ZZK_PRODUT") ) +;
+        Help( ,, "Inventario Produto",, "Produto " + AllTrim(oModelGrid:GetValue("ZZK_PRODUT") ) +;
                             ", não foi localizado no cadastro de produtos!" , 1, 0 ) 
     EndIf
 
@@ -857,7 +856,7 @@ Static Function zImpCSV(cFileOpen, cLocal, cProduto, cMestre )
         If lErro
 
             If lGrvLog
-                MsgAlert("Falha na importação dos registros, por favor, consulte arquivo de log!", "Inventario Pecas")
+                MsgAlert("Falha na importação dos registros, por favor, consulte arquivo de log!", "Inventario Produto")
             EndIf
 
             //Disarmtransaction()
@@ -978,41 +977,43 @@ Static Function zGeraInv(cMestre, cLocal)
     Private lMsErroAuto     := .F.
     Private cAliasSB7       := GetNextAlias()
 
-    cQuery := " SELECT TMPZZJ.ZZJ_FILIAL, TMPZZJ.ZZJ_MESTRE, TMPZZJ.ZZJ_LOCAL, TMPZZJ.ZZJ_PRODUT, " + CRLF 
-    cQuery += " TMPZZJ.ZZJ_STATUS, TMPZZJ.RECZZJ, ZZK.ZZK_QTCONT, ZZK.ZZK_SEGUM, " + CRLF 
-    cQuery += " ZZK.ZZK_CONTAG, ZZK.R_E_C_N_O_ AS RECZZK, ZZK.ZZK_DATA " + CRLF 
+    cQuery := " SELECT  TMPZZJ.ZZJ_FILIAL, TMPZZJ.ZZJ_MESTRE, TMPZZJ.ZZJ_LOCAL, TMPZZJ.ZZJ_PRODUT, " + CRLF 
+    cQuery += "         TMPZZJ.ZZJ_STATUS, TMPZZJ.RECZZJ, ZZK.ZZK_QTCONT, ZZK.ZZK_SEGUM, " + CRLF 
+    cQuery += "         ZZK.ZZK_CONTAG, ZZK.R_E_C_N_O_ AS RECZZK, ZZK.ZZK_DATA " + CRLF 
+    cQuery += "         ZZK.ZZK_CONTAG, ZZK.R_E_C_N_O_ AS RECZZK, ZZK.ZZK_DATA " + CRLF 
+
     cQuery += " FROM ( " + CRLF 
-    cQuery += " SELECT ZZJ_FILIAL, ZZJ_MESTRE, ZZJ_LOCAL, " + CRLF 
-    cQuery += "  ZZJ_PRODUT, ZZJ_STATUS, ZZJ.R_E_C_N_O_ AS RECZZJ " + CRLF 
-    cQuery += "  FROM " + RetSQLName("ZZI") + " ZZI " + CRLF
-    cQuery += "  JOIN " + RetSQLName("ZZJ") + " ZZJ " + CRLF
-    cQuery += "   ON ZZJ.ZZJ_FILIAL = ZZI.ZZI_FILIAL " + CRLF
-    cQuery += "   AND ZZJ.ZZJ_MESTRE = ZZI.ZZI_MESTRE " + CRLF
-    cQuery += "   AND ZZJ.ZZJ_LOCAL = ZZI.ZZI_LOCAL " + CRLF
-    cQuery += "   AND ZZJ.ZZJ_STATUS = '2' " + CRLF
-    cQuery += "   AND ZZJ.D_E_L_E_T_ = ' ' " + CRLF
-    cQuery += "  WHERE ZZI.ZZI_FILIAL = '" + FWxFilial("ZZI") + "' " + CRLF
-    cQuery += "   AND ZZI.ZZI_STATUS IN('2','4') " + CRLF
-    cQuery += "  AND ZZI.ZZI_MESTRE = '" + cMestre + "' " + CRLF
-    cQuery += "  AND ZZI.ZZI_LOCAL = '" + cLocal + "' " + CRLF
-    cQuery += "   AND ZZI.D_E_L_E_T_ = ' ' " + CRLF
-    cQuery += "  GROUP BY ZZJ_FILIAL, ZZJ_MESTRE, ZZJ_LOCAL, " + CRLF
-    cQuery += "   ZZJ_PRODUT, ZZJ_STATUS, ZZJ.R_E_C_N_O_ " + CRLF
-    cQuery += "  ORDER BY ZZJ_FILIAL, ZZJ_MESTRE, ZZJ_LOCAL, " + CRLF
-    cQuery += "  ZZJ_PRODUT ) TMPZZJ " + CRLF
+    cQuery += "         SELECT  ZZJ_FILIAL, ZZJ_MESTRE, ZZJ_LOCAL, " + CRLF 
+    cQuery += "                 ZZJ_PRODUT, ZZJ_STATUS, ZZJ.R_E_C_N_O_ AS RECZZJ " + CRLF 
+    cQuery += "         FROM " + RetSQLName("ZZI") + " ZZI " + CRLF
+    cQuery += "         JOIN " + RetSQLName("ZZJ") + " ZZJ " + CRLF
+    cQuery += "             ON ZZJ.ZZJ_FILIAL = ZZI.ZZI_FILIAL " + CRLF
+    cQuery += "             AND ZZJ.ZZJ_MESTRE = ZZI.ZZI_MESTRE " + CRLF
+    cQuery += "             AND ZZJ.ZZJ_LOCAL = ZZI.ZZI_LOCAL " + CRLF
+    cQuery += "             AND ZZJ.ZZJ_STATUS = '2' " + CRLF
+    cQuery += "             AND ZZJ.D_E_L_E_T_ = ' ' " + CRLF
+    cQuery += "         WHERE ZZI.ZZI_FILIAL = '" + FWxFilial("ZZI") + "' " + CRLF
+    cQuery += "             AND ZZI.ZZI_STATUS IN('2','4') " + CRLF
+    cQuery += "             AND ZZI.ZZI_MESTRE = '" + cMestre + "' " + CRLF
+    cQuery += "             AND ZZI.ZZI_LOCAL = '" + cLocal + "' " + CRLF
+    cQuery += "             AND ZZI.D_E_L_E_T_ = ' ' " + CRLF
+    cQuery += "         GROUP BY    ZZJ_FILIAL, ZZJ_MESTRE, ZZJ_LOCAL, " + CRLF
+    cQuery += "                     ZZJ_PRODUT, ZZJ_STATUS, ZZJ.R_E_C_N_O_ " + CRLF
+    cQuery += "         ORDER BY ZZJ_FILIAL, ZZJ_MESTRE, ZZJ_LOCAL, " + CRLF
+    cQuery += "                     ZZJ_PRODUT ) TMPZZJ " + CRLF
     cQuery += " JOIN " + RetSQLName("ZZK") + " ZZK " + CRLF
-    cQuery += "   ON ZZK.ZZK_FILIAL = TMPZZJ.ZZJ_FILIAL " + CRLF
-    cQuery += "   AND ZZK.ZZK_MESTRE = TMPZZJ.ZZJ_MESTRE " + CRLF
-    cQuery += "   AND ZZK.ZZK_LOCAL = TMPZZJ.ZZJ_LOCAL " + CRLF
-    cQuery += "   AND ZZK.ZZK_PRODUT = TMPZZJ.ZZJ_PRODUT " + CRLF
-    cQuery += "   AND ZZK.ZZK_STATUS = '2' " + CRLF
-    cQuery += "   AND ZZK.ZZK_CONTAG = ( SELECT MAX(ZZK_CONTAG) " + CRLF 
-    cQuery += "                          FROM " + RetSQLName("ZZK") + " ZZKB " + CRLF
-    cQuery += "                          WHERE ZZKB.ZZK_FILIAL   = TMPZZJ.ZZJ_FILIAL " + CRLF
-    cQuery += "                              AND ZZKB.ZZK_MESTRE = TMPZZJ.ZZJ_MESTRE " + CRLF
-    cQuery += "                              AND ZZKB.ZZK_LOCAL  = TMPZZJ.ZZJ_LOCAL " + CRLF
-    cQuery += "                              AND ZZKB.ZZK_PRODUT = TMPZZJ.ZZJ_PRODUT " + CRLF
-    cQuery += "                              AND ZZKB.D_E_L_E_T_ = ' '  ) " + CRLF
+    cQuery += "     ON ZZK.ZZK_FILIAL = TMPZZJ.ZZJ_FILIAL " + CRLF
+    cQuery += "     AND ZZK.ZZK_MESTRE = TMPZZJ.ZZJ_MESTRE " + CRLF
+    cQuery += "     AND ZZK.ZZK_LOCAL = TMPZZJ.ZZJ_LOCAL " + CRLF
+    cQuery += "     AND ZZK.ZZK_PRODUT = TMPZZJ.ZZJ_PRODUT " + CRLF
+    cQuery += "     AND ZZK.ZZK_STATUS = '2' " + CRLF
+    cQuery += "     AND ZZK.ZZK_CONTAG = (  SELECT MAX(ZZK_CONTAG) " + CRLF 
+    cQuery += "                             FROM " + RetSQLName("ZZK") + " ZZKB " + CRLF
+    cQuery += "                             WHERE ZZKB.ZZK_FILIAL   = TMPZZJ.ZZJ_FILIAL " + CRLF
+    cQuery += "                                 AND ZZKB.ZZK_MESTRE = TMPZZJ.ZZJ_MESTRE " + CRLF
+    cQuery += "                                 AND ZZKB.ZZK_LOCAL  = TMPZZJ.ZZJ_LOCAL " + CRLF
+    cQuery += "                                 AND ZZKB.ZZK_PRODUT = TMPZZJ.ZZJ_PRODUT " + CRLF
+    cQuery += "                                 AND ZZKB.D_E_L_E_T_ = ' '  ) " + CRLF
 
     cQuery := ChangeQuery(cQuery)
 
@@ -1036,18 +1037,22 @@ Static Function zGeraInv(cMestre, cLocal)
                 SB1->( DbSetOrder(1) )
                 If SB1->( DbSeek( FWxFilial("SB1") + (cAliasQry)->ZZJ_PRODUT ) )
                     If SB1->B1_MSBLQL == '2' //Produto desbloqueado
-
+                        ZZK->(DbGoto((cAliasQry)->RECZZK))    
                         aInvent := 	{;
-                                    {"B7_FILIAL",	(cAliasQry)->ZZJ_FILIAL,		Nil},;
-                                    {"B7_COD",		(cAliasQry)->ZZJ_PRODUT,		Nil},;
-                                    {"B7_LOCAL",	(cAliasQry)->ZZJ_LOCAL,		    Nil},;
-                                    {"B7_DOC",		(cAliasQry)->ZZJ_MESTRE,		Nil},;
-                                    {"B7_DATA",		SToD((cAliasQry)->ZZK_DATA),	Nil},;
-                                    {"B7_QUANT",	(cAliasQry)->ZZK_QTCONT,		Nil},;
-                                    {"B7_QTSEGUM",	(cAliasQry)->ZZK_SEGUM,		    Nil},;
-                                    {"B7_CONTAGE",	(cAliasQry)->ZZK_CONTAG,		Nil},;
-                                    {"B7_ORIGEM",	"ZESTF013",					    Nil},;
-                                    {"B7_RECZZK",	(cAliasQry)->RECZZK,		    Nil} }
+                                    {"B7_FILIAL",	(cAliasQry)->ZZJ_FILIAL,		    Nil},;
+                                    {"B7_COD",		(cAliasQry)->ZZJ_PRODUT,		    Nil},;
+                                    {"B7_LOCAL",	(cAliasQry)->ZZJ_LOCAL,		        Nil},;
+                                    {"B7_DOC",		(cAliasQry)->ZZJ_MESTRE,		    Nil},;
+                                    {"B7_DATA",		SToD((cAliasQry)->ZZK_DATA),	    Nil},;
+                                    {"B7_QUANT",	(cAliasQry)->ZZK_QTCONT,		    Nil},;
+                                    {"B7_QTSEGUM",	(cAliasQry)->ZZK_SEGUM,		        Nil},;
+                                    {"B7_LOTECTL",	ZZK->ZZK_LOTE,		                Nil},;  //Incluído DAC 09/09/2026
+                                    {"B7_LOCALIZ",	ZZK->ZZK_ENDER,		                Nil},;  //Incluído DAC 09/09/2026
+                                    {"B7_CONTAGE",	(cAliasQry)->ZZK_CONTAG,		    Nil},;
+                                    {"B7_ORIGEM",	"ZESTF013",					        Nil},;
+                                    {"B7_IDUNIT",	ZZK->ZZK_IDUNIT,		            Nil},;  //Incluído DAC 09/09/2026
+                                    {"B7_RECZZK",	(cAliasQry)->RECZZK,		        Nil} }
+                                    
 
                         zQrySB7( (cAliasQry)->ZZJ_MESTRE, (cAliasQry)->ZZJ_LOCAL, (cAliasQry)->ZZJ_PRODUT )
                     
@@ -1114,20 +1119,20 @@ Static Function zGeraInv(cMestre, cLocal)
             EndDo
 
             If!Empty(cError)
-                Help( ,, "Inventario Pecas",,   "Falha na geração dos lancamentos do inventario: " + CRLF +;
+                Help( ,, "Inventario Produto",,   "Falha na geração dos lancamentos do inventario: " + CRLF +;
                                     "Qtd de registros processados: " + cValToChar(nGerou) + CRLF +;
                                     "Qtd de registros com erro: " + cValToChar(nFalhou) + CRLF +;
                                     "Por favor, consulte arquivo de log!", 1, 0 )
             Else
-                MsgInfo("Inventario preparado com sucesso!","Inventario Pecas")
+                MsgInfo("Inventario preparado com sucesso!","Inventario Produto")
             EndIf
 
         Else
-            Help( ,, "Inventario Pecas",, 'É necessario informar o local para gravação do log de erro para prosseguir com o processamento!', 1, 0 )
+            Help( ,, "Inventario Produto",, 'É necessario informar o local para gravação do log de erro para prosseguir com o processamento!', 1, 0 )
         EndIf
 
     Else
-        Help( ,, "Inventario Pecas",, 'Só é possivel a transferencia para SB7 quando o status estiver "Aguardando Transf. SB7" ou "Parcialmente Transferido SB7"!', 1, 0 )
+        Help( ,, "Inventario Produto",, 'Só é possivel a transferencia para SB7 quando o status estiver "Aguardando Transf. SB7" ou "Parcialmente Transferido SB7"!', 1, 0 )
     EndIf
 
     (cAliasQry)->(DbCloseArea())
@@ -1313,7 +1318,7 @@ Static Function zGeraAcerto(cMestre)
             (cAliasTMP)->( DbCloseArea() )
 
             If !Empty(cError)
-                Help( ,, "Inventario Pecas",,   "Falha na geração dos acertos de inventario: " + CRLF +;
+                Help( ,, "Inventario Produto",,   "Falha na geração dos acertos de inventario: " + CRLF +;
                                                 "Qtd de registros processados: " + cValToChar(nGerou) + CRLF +;
                                                 "Qtd de registros com erro: " + cValToChar(nFalhou) + CRLF +;
                                                 "Por favor, consulte arquivo de log!", 1, 0 )
@@ -1344,7 +1349,7 @@ Static Function zGeraAcerto(cMestre)
 
                     If TcSqlExec(cUpdate) < 0
                         lRet := .F.
-                        Help( ,, "Inventario Pecas",, TcSqlError() , 1, 0)
+                        Help( ,, "Inventario Produto",, TcSqlError() , 1, 0)
                     EndIf
 
                    //--Acerto de inventario concluido
@@ -1357,10 +1362,10 @@ Static Function zGeraAcerto(cMestre)
 
                     If TcSqlExec(cUpdate) < 0
                         lRet := .F.
-                        Help( ,, "Inventario Pecas",, TcSqlError() , 1, 0)
+                        Help( ,, "Inventario Produto",, TcSqlError() , 1, 0)
                     EndIf
 
-                    MsgInfo("Acerto de inventario finalizado com sucesso!","Inventario Pecas")
+                    MsgInfo("Acerto de inventario finalizado com sucesso!","Inventario Produto")
                 
                 Else
 
@@ -1378,18 +1383,18 @@ Static Function zGeraAcerto(cMestre)
                         ZZI->( MsUnlock() )
                     EndIf
                 
-                    MsgInfo("Acerto de inventario finalizado parcialmente, existem itens pendentes!","Inventario Pecas")
+                    MsgInfo("Acerto de inventario finalizado parcialmente, existem itens pendentes!","Inventario Produto")
 
                 EndIf
                 (cAliasZZK)->( DbCloseArea() )
             EndIf
 
         Else
-            Help( ,, "Inventario Pecas",, 'É necessario informar o local para gravação do log de erro para prosseguir com o processamento!', 1, 0 )
+            Help( ,, "Inventario Produto",, 'É necessario informar o local para gravação do log de erro para prosseguir com o processamento!', 1, 0 )
         EndIf
 
     Else
-        Help( ,, "Inventario Pecas",, 'Não existe digitação de inventário.', 1, 0 )
+        Help( ,, "Inventario Produto",, 'Não existe digitação de inventário.', 1, 0 )
     EndIf
 
 Return
@@ -1493,7 +1498,7 @@ Static Function zExec340(cMestre)
             (cAliasTMP)->( DbCloseArea() )
 
             If !Empty(cError)
-                Help( ,, "Inventario Pecas",,   "Falha na geração dos acertos de inventario: " + CRLF +;
+                Help( ,, "Inventario Produto",,   "Falha na geração dos acertos de inventario: " + CRLF +;
                                                 "Qtd de registros processados: " + cValToChar(_nGerou) + CRLF +;
                                                 "Qtd de registros com erro: " + cValToChar(_nFalhou) + CRLF +;
                                                 "Por favor, consulte arquivo de log!", 1, 0 )
@@ -1524,7 +1529,7 @@ Static Function zExec340(cMestre)
 
                     If TcSqlExec(cUpdate) < 0
                         lRet := .F.
-                        Help( ,, "Inventario Pecas",, TcSqlError() , 1, 0)
+                        Help( ,, "Inventario Produto",, TcSqlError() , 1, 0)
                     EndIf
 
                    //--Acerto de inventario concluido
@@ -1537,10 +1542,10 @@ Static Function zExec340(cMestre)
 
                     If TcSqlExec(cUpdate) < 0
                         lRet := .F.
-                        Help( ,, "Inventario Pecas",, TcSqlError() , 1, 0)
+                        Help( ,, "Inventario Produto",, TcSqlError() , 1, 0)
                     EndIf
 
-                    MsgInfo("Acerto de inventario finalizado com sucesso!","Inventario Pecas")
+                    MsgInfo("Acerto de inventario finalizado com sucesso!","Inventario Produto")
                 
                 Else
 
@@ -1558,16 +1563,16 @@ Static Function zExec340(cMestre)
                         ZZI->( MsUnlock() )
                     EndIf
                 
-                    MsgInfo("Acerto de inventario finalizado parcialmente, existem itens pendentes!","Inventario Pecas")
+                    MsgInfo("Acerto de inventario finalizado parcialmente, existem itens pendentes!","Inventario Produto")
 
                 EndIf
                 (cAliasZZK)->( DbCloseArea() )
             EndIf
         Else
-            Help( ,, "Inventario Pecas",, 'É necessario informar o local para gravação do log de erro para prosseguir com o processamento!', 1, 0 )
+            Help( ,, "Inventario Produto",, 'É necessario informar o local para gravação do log de erro para prosseguir com o processamento!', 1, 0 )
         EndIf
     Else
-        Help( ,, "Inventario Pecas",, 'Não existe digitação de inventário.', 1, 0 )
+        Help( ,, "Inventario Produto",, 'Não existe digitação de inventário.', 1, 0 )
     EndIf
 
         /*Else
@@ -1582,7 +1587,7 @@ Static Function zExec340(cMestre)
 
             If TcSqlExec(cUpdate) < 0
                 lRet := .F.
-                Help( ,, "Inventario Pecas",, TcSqlError() , 1, 0)
+                Help( ,, "Inventario Produto",, TcSqlError() , 1, 0)
             EndIf
 
             //--Acerto de inventario concluido
@@ -1595,10 +1600,10 @@ Static Function zExec340(cMestre)
 
             If TcSqlExec(cUpdate) < 0
                 lRet := .F.
-                Help( ,, "Inventario Pecas",, TcSqlError() , 1, 0)
+                Help( ,, "Inventario Produto",, TcSqlError() , 1, 0)
             EndIf
 
-            MsgInfo("Acerto de inventario finalizado com sucesso!","Inventario Pecas")
+            MsgInfo("Acerto de inventario finalizado com sucesso!","Inventario Produto")
 
         EndIf
     EndIf*/
@@ -1640,7 +1645,7 @@ Static Function zBloqArm()
 
             If nOpca == 1
                     
-                If MsgYesNo("Confirma o processamento ?", "Inventario Peças" )
+                If MsgYesNo("Confirma o processamento ?", "Inventario Produto" )
 
                     Processa({|| zProcBloq() }, "Carga de Dados.", "Aguarde .... Realizando o bloqueio e a carga dos registros zerados..." )
 
@@ -1649,7 +1654,7 @@ Static Function zBloqArm()
             EndIf
 
         Else
-            Help( ,, "Inventario Pecas",, 'É necessario o status "Não iniciado" para realização do bloqueio de movimentações estoque!', 1, 0 )
+            Help( ,, "Inventario Produto",, 'É necessario o status "Não iniciado" para realização do bloqueio de movimentações estoque!', 1, 0 )
         EndIf
 
     EndIf
@@ -2022,7 +2027,7 @@ Static Function zPosLinVal(oModelGrid)
             Next
             cError += "-----------------------------------------------" + CRLF
 
-            Help( ,, "Inventario Pecas",, cError, 1, 0 )
+            Help( ,, "Inventario Produto",, cError, 1, 0 )
         EndIf
     EndIf
 
@@ -2048,7 +2053,7 @@ Static Function zDelCont(cMestre, cLocal, cProd )
         //Se não estiver Transferido SB7 permite a deleção
         If !(ZZJ->ZZJ_STATUS == "3")
 
-            If MsgYesNo("Tem certeza que deseja excluir as contagens do inventario: " + cMestre + " Armazem: " + cLocal + " Produto: " + cProd, "Inventario Pecas" )
+            If MsgYesNo("Tem certeza que deseja excluir as contagens do inventario: " + cMestre + " Armazem: " + cLocal + " Produto: " + cProd, "Inventario Produto" )
 
                 Begin Transaction
                     RecLock("ZZJ", .F.)
@@ -2077,9 +2082,9 @@ Static Function zDelCont(cMestre, cLocal, cProd )
                             (cAliasRec)->( DbSkip() )
                         EndDo
 
-                        MsgInfo("Exclusão realizada com sucesso!", "Inventario Pecas")
+                        MsgInfo("Exclusão realizada com sucesso!", "Inventario Produto")
                     Else
-                        MsgAlert("Falha na exclusão das contagens, consulte o administrador do sistema!", "Inventario Pecas")
+                        MsgAlert("Falha na exclusão das contagens, consulte o administrador do sistema!", "Inventario Produto")
                         Disarmtransaction()
                     EndIf
 
@@ -2088,7 +2093,7 @@ Static Function zDelCont(cMestre, cLocal, cProd )
             EndIf
 
         Else
-            MsgAlert( "Não é possivel a exclusão das contagens, quando o status é 'Transferido SB7'", "Inventario Pecas" )
+            MsgAlert( "Não é possivel a exclusão das contagens, quando o status é 'Transferido SB7'", "Inventario Produto" )
         EndIf    
 
     EndIf
@@ -2172,7 +2177,7 @@ If _lLibera
 
     If TcSqlExec(_cUpdate) < 0
         _lRet := .F.
-        Help( ,, "Inventario Pecas",, TcSqlError() , 1, 0)
+        Help( ,, "Inventario Produto",, TcSqlError() , 1, 0)
     EndIf
 Else
     //--Grava data de bloqueio em todos produtos do armazem
@@ -2200,7 +2205,7 @@ Else
 
         If TcSqlExec(_cUpdate) < 0
             _lRet := .F.
-            Help( ,, "Inventario Pecas",, TcSqlError() , 1, 0)
+            Help( ,, "Inventario Produto",, TcSqlError() , 1, 0)
         EndIf
 
 EndIf
