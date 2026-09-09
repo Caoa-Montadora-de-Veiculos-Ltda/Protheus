@@ -1889,8 +1889,8 @@ User Function fGetNUmBco(lGravaSE1)
 	DbSelectArea("SEE")
     SEE->(DbSetOrder(1))
 
-    While !LockByName("MULTIBOL", .T., .F.)
-		nX := Random(3000,8000)
+    While !LockByName("MULTIBOL", .T., .T.)
+		nX := Random(1000,8000)
 		Sleep(nX)
     EndDo
 
@@ -1904,7 +1904,7 @@ User Function fGetNUmBco(lGravaSE1)
 	cNUmBco   := Alltrim(SEE->EE_FAXATU) 
 	cFaxIni	  := Alltrim(SEE->EE_FAXINI) 
 	cFaxFim   := Alltrim(SEE->EE_FAXFIM) 
-	cCarTeira := SubStr(EE_CODCART,2,2)
+	cCarTeira := SubStr(SEE->EE_CODCART,2,2)
 
 	Do While .T.
 
@@ -1940,17 +1940,21 @@ User Function fGetNUmBco(lGravaSE1)
 			Endif
 
 			RecLock("SEE", .F.)
-	       		SEE->EE_FAXATU := StrZero(Val(cNUmBco) + 1,10)  //Desta forma grava o Proximo Numero a ser utilizado na tabela SEE
+				SEE->EE_FAXATU := StrZero(Val(cNUmBco) + 1,10)  //Desta forma grava o Proximo Numero a ser utilizado na tabela SEE
 			SEE->(MsUnlock())
 			SEE->(DbCommit())
 			
-			If lGravaSE1 .and. Empty(SE1->E1_NUMBCO)
+			If (lGravaSE1 .and. Empty(SE1->E1_NUMBCO)) //.or. (lDuplicado .and. !Empty(SE1->E1_NUMBCO))
 
-				cNNumSDig := SubStr(cCarteira,2,2)+StrZero(Val(cNUmBco),11) 															//Nosso Numero sem digito
-				cNUmBco := cNNumSDig + AllTrim( modulo11( cNNumSDig ) )													//Nosso Numero
-				cNUmBco := substr(cNUmBco,2,11) + AllTrim( modulo11( substr(cNUmBco,3,10),SEE->EE_CODIGO ) )											//Nosso Numero sem carteira + digito
+				cNNumSDig := cCarteira+StrZero(Val(cNUmBco),11) 															//Nosso Numero sem digito
+				cNUmBco   := cNNumSDig + AllTrim( modulo11( cNNumSDig,SEE->EE_CODIGO ) )													//Nosso Numero + Digito
+				cNUmBco   := substr(cNUmBco,3,12)                                                         //Nosso Numero sem carteira + digito
+				
 				RecLock("SE1",.F.)
-					SE1->E1_NUMBCO := cNUmBco
+					SE1->E1_NUMBCO  := cNUmBco			//Nosso Numero
+					SE1->E1_PORTADO := SEE->EE_CODIGO  	//Banco
+					SE1->E1_AGEDEP  := SEE->EE_AGENCIA	//Agencia
+					SE1->E1_CONTA   := SEE->EE_CONTA	//Conta
 				SE1->(MsUnlock())
 				SE1->(DbCommit())
 
@@ -1964,7 +1968,7 @@ User Function fGetNUmBco(lGravaSE1)
 		SE1NBCO->(DbCloseArea())
 	EndIf
 
-	UnLockByName("MULTIBOL", .T., .F.)
+	UnLockByName("MULTIBOL", .T., .T.)
 
 	FWRestArea(aAreaSEE)
     FWRestArea(aArea)
