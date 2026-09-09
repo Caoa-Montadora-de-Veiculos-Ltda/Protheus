@@ -980,8 +980,7 @@ Static Function zGeraInv(cMestre, cLocal)
     cQuery := " SELECT  TMPZZJ.ZZJ_FILIAL, TMPZZJ.ZZJ_MESTRE, TMPZZJ.ZZJ_LOCAL, TMPZZJ.ZZJ_PRODUT, " + CRLF 
     cQuery += "         TMPZZJ.ZZJ_STATUS, TMPZZJ.RECZZJ, ZZK.ZZK_QTCONT, ZZK.ZZK_SEGUM, " + CRLF 
     cQuery += "         ZZK.ZZK_CONTAG, ZZK.R_E_C_N_O_ AS RECZZK, ZZK.ZZK_DATA " + CRLF 
-    cQuery += "         ZZK.ZZK_CONTAG, ZZK.R_E_C_N_O_ AS RECZZK, ZZK.ZZK_DATA " + CRLF 
-
+    //cQuery += "         ZZK.ZZK_CONTAG, ZZK.R_E_C_N_O_ AS RECZZK, ZZK.ZZK_DATA " + CRLF 
     cQuery += " FROM ( " + CRLF 
     cQuery += "         SELECT  ZZJ_FILIAL, ZZJ_MESTRE, ZZJ_LOCAL, " + CRLF 
     cQuery += "                 ZZJ_PRODUT, ZZJ_STATUS, ZZJ.R_E_C_N_O_ AS RECZZJ " + CRLF 
