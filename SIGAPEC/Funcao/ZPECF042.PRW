@@ -76,7 +76,7 @@ Private oBrowse 		:= FWMBrowse():New()
    AAdd( aStruct , { "AA3" , "AA3_STAANT" , "C"    , "Cod. Integração RGLOG" , TamSX3("AA3_STAANT")[01] , TamSX3("AA3_STAANT")[02] ,        , .T.    } ) //Codigo de Integração RGLOG
    AAdd( aStruct , { ""    , "PACRESC"    , "C"    , "% Acrescimo"           , 03                       , 00                       ,"999"   , .T.    } ) //Codigo de Integração RGLOG
    AAdd( aStruct , { ""    , "PDECRES"    , "C"    , "% Desconto"            , 03                       , 00                       ,"999"   , .T.    } ) //Codigo de Integração RGLOG
-   AAdd( aStruct , { ""    , "VLMINFAT"   , "N"    , "Val.Minimo"            , 06                       , 00                       ,"999999", .T.    } ) //Valor Mínimo para Faturamento
+   AAdd( aStruct , { ""    , "VALMIN"     , "N"    , "Val.Minimo Picking"    , 06                       , 00                       ,"999999", .T.    } ) //Valor Mínimo para Faturamento
 
    //Set Columns
 	aBrow	:= {}	// Apresenta no Brows
@@ -155,7 +155,7 @@ Private oBrowse 		:= FWMBrowse():New()
          //(cAliasTMP)->VX5_CHAVE  := (cAliasQry)->VX5_CHAVE
          (cAliasTMP)->VX5_CODIGO := (cAliasQry)->VX5_CODIGO  
    	   (cAliasTMP)->VX5_DESCRI := (cAliasQry)->VX5_DESCRI
-    	   (cAliasTMP)->VLMINFAT   := _nVLMINF       
+    	   (cAliasTMP)->VALMIN     := _nVLMINF       
   
          (cAliasTMP)->(MsUnlock())
       EndIf
@@ -279,6 +279,28 @@ Private oBrowse 		:= FWMBrowse():New()
 				(cAliasTMP)->AB8_LOCAL  := "Não"
 				(cAliasTMP)->(MsUnlock())
 			EndIf
+      ENDIF
+		//DBSelectArea(cAliasTMP)
+      (cAliasTMP)->(DBSkip())
+   EndDo
+
+   // valor mínimo para geração de Picking tabela Z07
+   (cAliasTMP)->(DbGoTop())
+ 
+   While !(cAliasTMP)->(Eof())
+		VX5->(DbSetOrder(1))
+		VX5->(DbGoTop())
+
+		If (VX5->(DbSeek(xFilial("VX5")+"Z07"+(cAliasTMP)->VX5_CODIGO)))
+			If (RecLock(cAliasTMP, .F.))
+				(cAliasTMP)->VALMIN := Z07->Z07_VALMIN
+				(cAliasTMP)->(MsUnlock())
+			EndIf
+      //Else
+      //  	If (RecLock(cAliasTMP, .F.))
+		//		(cAliasTMP)->AB8_LOCAL  := "Não"
+		//		(cAliasTMP)->(MsUnlock())
+	   //		EndIf
       ENDIF
 		//DBSelectArea(cAliasTMP)
       (cAliasTMP)->(DBSkip())
@@ -410,7 +432,7 @@ Local _lControla   := .F.
 Local cOpc         := ""
 
 Private aCombo    := {"VENDA","REMESSA","VENDA/USO","USO INTERNO","REFUGO","TRANSF/USO","REM/ARMZ","MUDANCA/FDR"}
-Private aCombo1   := Iif(AllTrim((cAliasTMP)->VS1_XPICKI) == "Não" , {"Não","Sim"} ,{"Sim","Não"} )
+Private aCombo1   := Iif(Empty((cAliasTMP)->VS1_XPICKI) , {"Não","Sim"},{"Sim","Não"} )
 Private aCombo2   := Iif(AllTrim((cAliasTMP)->AB8_LOCAL)  == "Não" , {"Não","Sim"} ,{"Sim","Não"} )
 Private cCodTotvs := Iif(_nOpcx == 1, strzero(_nUlt,3), (cAliasTMP)->VX5_CODIGO)
 // pRIVATE cCodTotvs1 := (cAliasTMP)->VX5_CODIGO
@@ -641,7 +663,7 @@ Local cQuery := ""
             Z07->Z07_PACRED := (cAliasTMP)->PACRESC 
             Z07->Z07_PACREA := (cAliasTMP)->PDECRES  
             Z07->Z07_PACRED := (cAliasTMP)->PDECRES
-//            Z07->Z07_VALMIN := (cAliasTMP)->    
+            Z07->Z07_VALMIN := (cAliasTMP)->VALMIN    
             Z07->(MsUnlock())
          EndIf
 
@@ -863,7 +885,7 @@ Local lRet := .T.
       //u_zAltPar(aParametros)
 
          If (RecLock("Z07", .T.)) 
-            Z07->Z07_FILIAL := FwXFilial("Z07")
+            Z07->Z07_FILIAL := cFilant  
             Z07->Z07_DATA   := date()
             Z07->Z07_OPERA  := "INCLUIU"
             Z07->Z07_USER   := RetCodUsr()
@@ -898,13 +920,13 @@ Local lRet := .T.
             (cAliasTMP)->VS1_XPICKI := cAgrupa
             (cAliasTMP)->PACRESC    := nAcres
             (cAliasTMP)->PDECRES    := nDecres  
-    	      (cAliasTMP)->VLMINFAT   := _nVLMINF                
+    	      (cAliasTMP)->VALMIN     := _nVLMINF                
             (cAliasTMP)->(MsUnlock())
          EndIf
 
          //Salvar conteúdo de parâmetro na SX6
-         aAdd(aPars,{ "CAOAFTMNOR", STR(_nVLMINF)} )  
-         zAltPar(aPars)         
+         //aAdd(aPars,{ "CAOAFTMNOR", STR(_nVLMINF)} )  
+         //zAltPar(aPars)         
 
          MsgInfo("Tipo de Pedido cadastrado com sucesso!")
      
@@ -1139,6 +1161,7 @@ Local _cPriorid1
 
       If lRet 
          If (RecLock("Z07", .T.)) 
+            Z07->Z07_FILIAL := cFilant         
             Z07->Z07_DATA   := date()
             Z07->Z07_OPERA  := "ALTEROU"
             Z07->Z07_USER   := RetCodUsr()
@@ -1159,7 +1182,7 @@ Local _cPriorid1
             Z07->Z07_PACRED := VAL(_nDesSeg)              
             Z07->Z07_PDECAN := VAL(nDecres)     
             Z07->Z07_DECDEP := VAL(_nAcrsEmer)
-
+    	      Z07->Z07_VALMIN := _nVLMINF 
             Z07->(MsUnlock())
          EndIf
 
@@ -1172,13 +1195,13 @@ Local _cPriorid1
             (cAliasTMP)->VS1_XPICKI := cAgrupa
             (cAliasTMP)->PACRESC    := nAcres
             (cAliasTMP)->PDECRES    := nDecres 
-            (cAliasTMP)->VLMINFAT   := _nVLMINF              
+            (cAliasTMP)->VALMIN     := _nVLMINF              
             (cAliasTMP)->(MsUnlock())
          EndIf
 
          //Salvar conteúdo de parâmetro na SX6
-         aAdd(aPars,{ "CAOAFTMNOR", STR(_nVLMINF)} )  
-         zAltPar(aPars) 
+         //aAdd(aPars,{ "CAOAFTMNOR", STR(_nVLMINF)} )  
+         //zAltPar(aPars) 
 
          MsgInfo("Tipo de Pedido alterado com sucesso!")
 
