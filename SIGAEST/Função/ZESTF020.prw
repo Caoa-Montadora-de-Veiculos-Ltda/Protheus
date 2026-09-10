@@ -76,16 +76,16 @@ Local aCabec        := {}
                         SB7->B7_QUANT   := Val(StrTran(aDados[02],",","."))
                         SB7->B7_DATA    :=ZZI->ZZI_DATA
                         //Ajustado para verificar se existe mais DAC 09/09/2026
-                        If Len(aDados) >= 3 .And. Ascan(_aCabec, "B7_LOCAL") == 3
+                        If Len(aDados) >= 3 .And. Ascan(aCabec, "B7_LOCAL") == 3
                             SB7->B7_LOCAL := Padr( aDados[03], TamSX3("B7_LOCAL")[1] )
                         Endif     
-                        If Len(aDados) >= 4 .And. Ascan(_aCabec, "B7_LOTECT") == 4
-                            SB7->B7_LOTECT := Padr( aDados[04], TamSX3("B7_LOTECT")[1] )
+                        If Len(aDados) >= 4 .And. Ascan(aCabec, "B7_LOTECTL") == 4
+                            SB7->B7_LOTECTL := Padr( aDados[04], TamSX3("B7_LOTECTL")[1] )
                         Endif     
-                        If Len(aDados) >= 5 .And. Ascan(_aCabec, "B7_LOCALIZ") == 5
+                        If Len(aDados) >= 5 .And. Ascan(aCabec, "B7_LOCALIZ") == 5
                             SB7->B7_LOCALIZ := Padr( aDados[05], TamSX3("B7_LOCALIZ")[1] )
                         Endif     
-                        If Len(aDados) >= 6 .And. Ascan(_aCabec, "B7_IDUNIT") == 6
+                        If Len(aDados) >= 6 .And. Ascan(aCabec, "B7_IDUNIT") == 6
                             SB7->B7_IDUNIT := Padr( aDados[06], TamSX3("B7_IDUNIT")[1] )
                         Endif     
                         //SB7->B7_LOTECTL := Padr( aDados[04], TamSX3("B7_LOTECTL")[1] )
@@ -117,7 +117,6 @@ Local aCabec        := {}
 
     //--Fecha arquivo
     FT_FUSE()
-
     If lGravou
         RecLock("ZZI", .F.)
             ZZI->ZZI_STATUS := '2' //"2 | Contagem Importada"
