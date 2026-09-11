@@ -337,9 +337,6 @@ Private oBrowse 		:= FWMBrowse():New()
       ENDIF
       //Verificar valor mínimo de Picking
       cMotivo := Alltrim((cAliasTMP)->VX5_CODIGO)
-      IF cMotivo = '024'
-         MSGINFO(cMotivo, "Atenção" )
-      ENDIF
       SX5->(MsSeek(FWxFilial("SX5") + 'ZL' + cMotivo))
       _nVLMINF := Alltrim(SX5->X5_DESCRI)
       If (RecLock(cAliasTMP, .F.))
@@ -350,7 +347,6 @@ Private oBrowse 		:= FWMBrowse():New()
 		//DBSelectArea(cAliasTMP)
       (cAliasTMP)->(DBSkip())
    EndDo
-
 
 
 
@@ -1180,7 +1176,7 @@ Local _cPriorid1
             Z07->Z07_PACRED := VAL(_nDesSeg)              
             Z07->Z07_PDECAN := VAL(nDecres)     
             Z07->Z07_DECDEP := VAL(_nAcrsEmer)
-    	      Z07->Z07_VALMIN := _nVLMINF 
+    	      Z07->Z07_VALMIN := VAL(_nVLMINF) 
             Z07->(MsUnlock())
          EndIf
 
