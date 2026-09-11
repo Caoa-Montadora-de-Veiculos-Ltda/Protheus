@@ -70,7 +70,7 @@ Begin Sequence
 
 			_cMotivo := "Inclusão"
 
-		else
+		/*else // GAP656 - retirada essa parte do código pois a função U_TelMotivo não é mais chamada nesse momento. Agora é chamado no EICPO400. 
 
 			If _cFun == "EICPO400" // GAP656 - Mudando a chamada do motivo
 
@@ -80,7 +80,7 @@ Begin Sequence
 
 				U_TelMotivo(@_cMotivo)
 
-			EndIf
+			EndIf*/
 
 		Endif
 
@@ -161,7 +161,7 @@ Begin Sequence
 
 			_cMotivo := "Inclusão"
 
-		else
+		/*else // GAP656 - retirada essa parte do código pois a função U_TelMotivo não é mais chamada nesse momento. Agora é chamado no EICPO400.
 
 			If _cFun == "EICPO400" // GAP656 - Mudando a chamada do motivo
 
@@ -171,7 +171,7 @@ Begin Sequence
 
 				U_TelMotivo(@_cMotivo)
 
-			EndIf
+			EndIf*/
 
 		Endif
 
