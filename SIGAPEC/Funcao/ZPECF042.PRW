@@ -37,8 +37,12 @@ Local aStruct    As Array //Fields Struct
 Local aBrow      As Array //Browse Columns
 Local aFilter    As Array //Filter Array
 Local nOrder     As Numeric //Order
-Local nUlt      := 0
+Local nUlt       := 0
 Local nPos       AS Numeric //Loop Control
+Local _cFilial   := cValToChar(cFilant)
+Local _cFilFR    := SUBSTR(_cFilial,1,6)+Space(04)
+Local _cCodTot   := ""
+
 //Local nX         As Numeric //Loop Control
 //Local lExecuta  := SuperGetMV( "CMV_PEC053"  ,,.F.) //Se .T. não pode usar
 
@@ -47,13 +51,13 @@ Local nPos       AS Numeric //Loop Control
 //Private _nDesSeg      := GetMV( "CMV_PEC012" )   //% a ser aplicado no desconto do Tipo Seguro
 //Private _nAcrsEmer    := GetMV( "CMV_PEC013" )   //% a ser aplicado no acréscimo do Tipo Emergencial
 
-Private _nVLMINF   := GetMV( "CAOAFTMNOR" )    //Valor numerico mi­nimo para faturamento
+Private _nVLMINF   := 0    //Valor numerico mi­nimo para faturamento GetMV( "CAOAFTMNOR" )
 Private _nDesSeg   := "0"
 Private _nAcrsEmer := "0"
 Private _cChave	 := "ZPECF042"
 Private _cChave008 := "ZPECF008"
 Private cFilAnt	 := xFilial("VS1")
-Private aPars      := {}
+Private cMotivo    := ""   //Chave da tabela SX5
 
 Private aParametro := {}
 
@@ -146,6 +150,7 @@ Private oBrowse 		:= FWMBrowse():New()
  
    nOrder := 01
 
+   // valor mínimo para geração de Picking tabela Z07
    DBSelectArea(cAliasTMP) // adicionado a seleção da área
    (cAliasQry)->(DbGoTop())
    While !(cAliasQry)->(Eof())
@@ -267,7 +272,7 @@ Private oBrowse 		:= FWMBrowse():New()
       //Add Temporary Table
 		//DbSelectArea("VX5")
 		VX5->(DbSetOrder(1))
-		VX5->(DbGoTop())
+		VX5->(DbGoTop())                                        
 
 		If (VX5->(DbSeek(xFilial("VX5")+"Z06"+(cAliasTMP)->VX5_CODIGO)))
 			If (RecLock(cAliasTMP, .F.))
@@ -284,27 +289,7 @@ Private oBrowse 		:= FWMBrowse():New()
       (cAliasTMP)->(DBSkip())
    EndDo
 
-   // valor mínimo para geração de Picking tabela Z07
-   (cAliasTMP)->(DbGoTop())
  
-   While !(cAliasTMP)->(Eof())
-		VX5->(DbSetOrder(1))
-		VX5->(DbGoTop())
-
-		If (VX5->(DbSeek(xFilial("VX5")+"Z07"+(cAliasTMP)->VX5_CODIGO)))
-			If (RecLock(cAliasTMP, .F.))
-				(cAliasTMP)->VALMIN := Z07->Z07_VALMIN
-				(cAliasTMP)->(MsUnlock())
-			EndIf
-      //Else
-      //  	If (RecLock(cAliasTMP, .F.))
-		//		(cAliasTMP)->AB8_LOCAL  := "Não"
-		//		(cAliasTMP)->(MsUnlock())
-	   //		EndIf
-      ENDIF
-		//DBSelectArea(cAliasTMP)
-      (cAliasTMP)->(DBSkip())
-   EndDo
 
    //Verificar Acréscimo e Decréscimo
    (cAliasTMP)->(DbGoTop())
@@ -330,7 +315,7 @@ Private oBrowse 		:= FWMBrowse():New()
       (cAliasTMP)->(DBSkip())
    EndDo
 
-      //Verificar Acréscimo e Decréscimo
+   //Verificar Acréscimo e Decréscimo
    (cAliasTMP)->(DbGoTop())
  
    While !(cAliasTMP)->(Eof())
@@ -350,9 +335,24 @@ Private oBrowse 		:= FWMBrowse():New()
 				(cAliasTMP)->(MsUnlock())
 			EndIf
       ENDIF
+      //Verificar valor mínimo de Picking
+      cMotivo := Alltrim((cAliasTMP)->VX5_CODIGO)
+      IF cMotivo = '024'
+         MSGINFO(cMotivo, "Atenção" )
+      ENDIF
+      SX5->(MsSeek(FWxFilial("SX5") + 'ZL' + cMotivo))
+      _nVLMINF := Alltrim(SX5->X5_DESCRI)
+      If (RecLock(cAliasTMP, .F.))
+         (cAliasTMP)->VALMIN := Val(_nVLMINF)
+         (cAliasTMP)->(MsUnlock())
+      EndIf
+
 		//DBSelectArea(cAliasTMP)
       (cAliasTMP)->(DBSkip())
    EndDo
+
+
+
 
    //DBSelectArea(cAliasTMP)
    (cAliasTMP)->(DbGoBottom())
@@ -885,7 +885,6 @@ Local lRet := .T.
       //u_zAltPar(aParametros)
 
          If (RecLock("Z07", .T.)) 
-            Z07->Z07_FILIAL := cFilant  
             Z07->Z07_DATA   := date()
             Z07->Z07_OPERA  := "INCLUIU"
             Z07->Z07_USER   := RetCodUsr()
@@ -924,9 +923,9 @@ Local lRet := .T.
             (cAliasTMP)->(MsUnlock())
          EndIf
 
-         //Salvar conteúdo de parâmetro na SX6
-         //aAdd(aPars,{ "CAOAFTMNOR", STR(_nVLMINF)} )  
-         //zAltPar(aPars)         
+         //Salvar conteúdo de parâmetro na SX5
+         cMotivo := cCodTotvs 
+         zAltPar(cMotivo)         
 
          MsgInfo("Tipo de Pedido cadastrado com sucesso!")
      
@@ -1161,7 +1160,6 @@ Local _cPriorid1
 
       If lRet 
          If (RecLock("Z07", .T.)) 
-            Z07->Z07_FILIAL := cFilant         
             Z07->Z07_DATA   := date()
             Z07->Z07_OPERA  := "ALTEROU"
             Z07->Z07_USER   := RetCodUsr()
@@ -1199,9 +1197,9 @@ Local _cPriorid1
             (cAliasTMP)->(MsUnlock())
          EndIf
 
-         //Salvar conteúdo de parâmetro na SX6
-         //aAdd(aPars,{ "CAOAFTMNOR", STR(_nVLMINF)} )  
-         //zAltPar(aPars) 
+         //Salvar conteúdo de parâmetro na SX5
+         cMotivo := cCodTotvs 
+         zAltPar(cMotivo)  
 
          MsgInfo("Tipo de Pedido alterado com sucesso!")
 
@@ -1218,7 +1216,7 @@ Return (cCodTotvs)
 
 
 /*/{Protheus.doc} zAltPar
-Função para alteração de parâmetros (SX6)
+Função para alteração de parâmetros (SX5)
 @type function
 @author RABELO
 @since 03/06/2025
@@ -1238,25 +1236,39 @@ Função para alteração de parâmetros (SX6)
         [03] - Descrição (ex.: "Parâmetro Teste")
         [04] - Conteúdo (ex.: "123;456;789")
 /*/
-Static Function zAltPar(aPars)
-    Local nAtual    := 0
+Static Function zAltPar(cMotivo)
     Local aArea     := GetArea()
-    Local aAreaX6   := SX6->(GetArea())
+    Local cTabela   := "ZL"                     // Código da tabela na SX5 (Exemplo: Z1)
+    Local cTextoPor := "DESCRICAO EM PORTUGUES" // Descrição em Português (X5_DESCRI)
+    Local cTextoSpa := "DESCRIPCION EN ESPANOL" // Descrição em Espanhol (X5_DESCSPA)
+    Local cTextoEng := "ENGLISH DESCRIPTION"   // Descrição em Inglês (X5_DESCENG)
+
+    If FWPutSX5(cTabela, cMotivo, cTextoPor, cTextoSpa, cTextoEng)
+        FWAlertSuccess("Item " + cMotivo + " da Tabela " + cTabela + " gravado com sucesso!", "Sucesso")
+    Else
+        FWAlertError("Não foi possível gravar o registro na SX5.", "Erro")
+    EndIf
+
+   /* Local nAtual    := 0
+    Local aArea     := GetArea()
+    Local aAreaX5   := SX5->(GetArea())
     //Default aPars   := {}
 
-    DbSelectArea("SX6")
-    SX6->(DbGoTop())
+    DbSelectArea("SX5")
+    SX5->(DbSetOrder(1))
+    SX5->(DbGoTop())
      
     For nAtual := 1 To Len(aPars)
-        If SX6->(DbSeek(cFilant+aPars[nAtual][1]))
-            RecLock("SX6",.F.)
-               SX6->X6_CONTEUD  := aPars[nAtual][2]
-               SX6->X6_CONTSPA  := aPars[nAtual][2]
-               SX6->X6_CONTENG  := aPars[nAtual][2]
-            SX6->(MsUnlock())
+        If SX5->(DbSeek(xFilial("SX5") + "SA"))         //(DbSeek(cFilant+aPars[nAtual][1]))
+            RecLock("SX5",.F.)
+               SX5->X5_CONTEUD  := aPars[nAtual][2]
+               SX5->X5_CONTSPA  := aPars[nAtual][2]
+               SX5->X5_CONTENG  := aPars[nAtual][2]
+            SX5->(MsUnlock())
         EndIf
     Next
      
-    RestArea(aAreaX6)
+    RestArea(aAreaX5)*/
+    
     RestArea(aArea)
 Return
