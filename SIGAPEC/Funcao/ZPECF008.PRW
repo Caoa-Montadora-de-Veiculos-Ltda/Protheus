@@ -567,7 +567,7 @@ Begin Sequence
     			VS1_VTOTNF,
     			LIMITE_SX5											
 		FROM DADOS													
-		WHERE VS1_XBO = 'S' .and. ( LIMITE_SX5 = 0 OR VS1_VTOTNF >= LIMITE_SX5 ) 		
+		WHERE VS1_XBO = 'S' AND ( LIMITE_SX5 = 0 OR VS1_VTOTNF >= LIMITE_SX5 ) 		
 		ORDER BY 	VX5_DESCRI 
     				, VS1_XTPTRA 
     				, VS1DTPESQ 
