@@ -431,8 +431,16 @@ Begin Sequence
 	If !Empty(_cStatus)
 		_cWhere += 	" AND VS1.VS1_STATUS IN  (" +_cStatus+ ") " + CRLF
 	EndIf
-	_cWhere += 	" AND VS1.VS1_XDTIMP BETWEEN '" +DtOS(_dDataIni)+ "'	AND '" +DtOS(_dDataFim)+   "' " + CRLF 
-	
+	//GAP728 - Onda de picking considere a data da OS para priorizacao
+	//Será validado conforme verificação de Datas  DAC 11/09/2026 retirado where abaixo
+	//_cWhere += 	" AND VS1.VS1_XDTIMP BETWEEN '" +DtOS(_dDataIni)+ "'	AND '" +DtOS(_dDataFim)+   "' " + CRLF 
+    _cWhere += 	" AND ( CASE  " + CRLF
+	_cWhere += 	"			WHEN VS1_XDATOS <> ' ' THEN VS1_XDATOS " + CRLF
+    _cWhere += 	"     		WHEN VS1_DATORC <> ' ' THEN VS1_DATORC " + CRLF
+    _cWhere += 	"         	ELSE VS1.VS1_XDTIMP 				   " + CRLF
+	_cWhere += 	"   	END) " + CRLF	
+	_cWhere += 	" BETWEEN '" +DtoS(_dDataIni)+ "'	AND '" +DtoS(_dDataFim)+   "' " + CRLF 
+
 	/*
 	VS1->VS1_STATUS == "0"  //Digitado
 	VS1->VS1_STATUS == "2"	//Margem Pendente
@@ -495,28 +503,86 @@ Begin Sequence
 
 	_dInicio 	:= Date()
 	_cHsInicio 	:= SubsTr(Time(),1,5)
-
-	_cWhere := "%"+_cWhere+"%"
+	_cWhere 	:= "%"+_cWhere+"%"
     //Popular tabela temporaria, irei colocar apenas um unico registro
 	BeginSql Alias _cAliasTRB //Define o nome do alias temporario 
-		SELECT  NVL(VS1.R_E_C_N_O_,0) NREGVS1
-				,VS1.VS1_XTPPED
-				,VS1.VS1_XTPTRA
-	 			,VS1.VS1_CLIFAT
-				,VS1.VS1_LOJA
-				,VS1.VS1_FORPAG
-				,VS1.VS1_XDTIMP
-				,VS1.VS1_XHSIMP
-		FROM 	%Table:VS1% VS1
-		INNER JOIN %Table:VX5% VX5Z03
-			ON VX5Z03.%notDel%
-			AND VX5Z03.VX5_FILIAL =  %xFilial:VX5% 
-			AND VX5Z03.VX5_CHAVE = 'Z03'
-			AND VX5Z03.VX5_CODIGO = VS1.VS1_XTPPED
-        WHERE	VS1.%notDel%  					
-				%Exp:_cWhere%
-  		ORDER BY VX5Z03.VX5_DESCRI, VS1.VS1_XTPTRA,VS1.VS1_XDTIMP, VS1.VS1_XHSIMP, VS1.VS1_CLIFAT, VS1.VS1_LOJA, VS1.VS1_FORPAG 
+		%NoParser%
+		WITH DADOS AS 	(
+    					SELECT NVL(VS1.R_E_C_N_O_, 0) AS NREGVS1 	
+        					, VS1.VS1_XTPPED 						
+        					, VS1.VS1_XTPTRA 						
+        					, VS1.VS1_CLIFAT 							
+        					, VS1.VS1_LOJA							
+        					, VS1.VS1_FORPAG						
+        					, VS1.VS1_VTOTNF						
+        					, CASE 									
+        					    	WHEN TRIM(VS1.VS1_XDATOS) IS NOT NULL THEN VS1.VS1_XDATOS 	
+        					    	WHEN TRIM(VS1.VS1_DATORC) IS NOT NULL THEN VS1.VS1_DATORC	
+        					    	ELSE VS1.VS1_XDTIMP 			
+        					  END AS VS1DTPESQ						
+        					, CASE 									
+        					    	WHEN NVL(VS1.VS1_HORTRI, 0) > 0 THEN SUBSTR(LPAD(TO_CHAR(VS1.VS1_HORTRI), 4, '0'), 1, 2) || ':' || SUBSTR(LPAD(TO_CHAR(VS1.VS1_HORTRI), 4, '0'), 3, 2)	
+        					    	WHEN NVL(VS1.VS1_HORORC, 0) > 0 THEN SUBSTR(LPAD(TO_CHAR(VS1.VS1_HORORC), 4, '0'), 1, 2) || ':' || SUBSTR(LPAD(TO_CHAR(VS1.VS1_HORORC), 4, '0'), 3, 2)	
+        					    	ELSE NVL(VS1.VS1_XHSIMP, ' ')	
+        					  END AS VS1HSPESQ						
+        					, VS1.VS1_XDATOS						
+        					, VS1.VS1_DATORC						
+        					, VS1.VS1_XDTIMP						
+        					, VS1.VS1_HORTRI						
+        					, VS1.VS1_HORORC						
+        					, VS1.VS1_XHSIMP						
+        					, VX5Z03.VX5_CODIGO						
+        					, VX5Z03.VX5_DESCRI		
+							, VS1.VS1_XBO				
+        					, NVL(TO_NUMBER(SX5.X5_DESCRI DEFAULT 0 ON CONVERSION ERROR), 0) AS LIMITE_SX5 	
+    					FROM %Table:VS1% VS1						
+    					INNER JOIN %Table:VX5% VX5Z03 				
+        					ON 	VX5Z03.%notDel%  					
+       						AND VX5Z03.VX5_FILIAL =  %xFilial:VX5% 	
+       						AND VX5Z03.VX5_CHAVE  = 'Z03' 			
+       						AND VX5Z03.VX5_CODIGO = VS1.VS1_XTPPED 	
+    					LEFT JOIN %Table:SX5% SX5 					
+        					ON 	SX5.%notDel% 						
+       						AND SX5.X5_FILIAL =  %xFilial:SX5% 		
+       						AND SX5.X5_TABELA  = 'ZL'				
+       						AND SX5.X5_CHAVE   = VX5Z03.VX5_CODIGO	
+    					WHERE VS1.%notDel%							
+							%Exp:_cWhere%							
+						)											
+		SELECT 	NREGVS1,
+    			VS1_XTPPED,
+    			VS1_XTPTRA,
+    			VS1_CLIFAT,
+    			VS1_LOJA,
+    			VS1_FORPAG,
+    			VS1DTPESQ,
+    			VS1HSPESQ,
+    			VS1_XDATOS,
+    			VS1_DATORC,
+    			VS1_XDTIMP,
+    			VS1_HORTRI,
+    			VS1_HORORC,
+    			VS1_XHSIMP,
+    			VX5_CODIGO,
+    			VS1_VTOTNF,
+    			LIMITE_SX5											
+		FROM DADOS													
+		WHERE VS1_XBO = 'S' .and. ( LIMITE_SX5 = 0 OR VS1_VTOTNF >= LIMITE_SX5 ) 		
+		ORDER BY 	VX5_DESCRI 
+    				, VS1_XTPTRA 
+    				, VS1DTPESQ 
+    				, VS1HSPESQ  
+    				, VS1_CLIFAT 
+    				, VS1_LOJA 
+    				, VS1_FORPAG
+
 	EndSql
+	//GAP728 - Onda de picking considere a data da OS para priorizacao
+	//Será validado conforme verificação de Datas  DAC 11/09/2026 retirado where acima
+	//			,VS1.VS1_XDTIMP
+	//			,VS1.VS1_XHSIMP
+  	//	ORDER BY VX5Z03.VX5_DESCRI, VS1.VS1_XTPTRA,VS1.VS1_XDTIMP, VS1.VS1_XHSIMP, VS1.VS1_CLIFAT, VS1.VS1_LOJA, VS1.VS1_FORPAG 
+
 
 //Alterado conforme solicitacao JC 20/20/2022, alterado ORDER BY e incluido INIER JOIN
 //   ORDER BY VS1.VS1_XTPPED, VS1.VS1_XTPTRA, VS1.VS1_CLIFAT, VS1.VS1_LOJA, VS1.VS1_FORPAG, VS1.VS1_XDTIMP, VS1.VS1_XHSIMP 
@@ -552,7 +618,8 @@ Begin Sequence
 			Loop
 		Endif	
 		*/
-		If ( (_cAliasTRB)->VS1_XDTIMP + (_cAliasTRB)->VS1_XHSIMP ) > ( Dtos(_dDtaOnda) + _cHoraOnda )
+		//If ( (_cAliasTRB)->VS1_XDTIMP + (_cAliasTRB)->VS1_XHSIMP ) > ( Dtos(_dDtaOnda) + _cHoraOnda )
+		If ( (_cAliasTRB)->VS1DTPESQ + (_cAliasTRB)->VS1HSPESQ ) > ( Dtos(_dDtaOnda) + _cHoraOnda )
 			(_cAliasTRB)->(DbSkip())
 			Loop
 		EndIf
