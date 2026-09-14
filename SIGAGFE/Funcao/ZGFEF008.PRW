@@ -1,7 +1,6 @@
 #INCLUDE 'PROTHEUS.CH'
 #include "TOTVS.ch"
 #INCLUDE 'FWMVCDEF.CH'
-
 /*/{Protheus.doc} ZGFEF008
 //Cadastro de Notas com CC-e (Conversão TL++)
 @author DAC denilso
@@ -11,16 +10,16 @@
 /*/
 Function U_ZGFEF008()
     Local oBrowse
-
+    Local aRotAnt := aRotina
 	//Verificar se o Usuário está habilitado no padrão CAOA
-	If !U_ZGENUSER( RetCodUsr() ,"ZGFEF008" ,.T.)	
-		Return Nil
-	EndIf
+	//If !U_ZGENUSER( RetCodUsr() ,"ZGFEF008" ,.T.)	
+	//	Return Nil
+	//EndIf
 
 	GW1->(DbSetOrder(11))	//GW1_FILIAL+GW1_SERDC+GW1_NRDC
 	GW8->(DbSetOrder(01))	//GW8_FILIAL+GW8_CDTPDC+GW8_EMISDC+GW8_SERDC+GW8_NRDC+GW8_ITEM+GW8_UNINEG+GW8_INFO1 
 	GWU->(DbSetOrder(01))	//GWU_FILIAL+GWU_CDTPDC+GWU_EMISDC+GWU_SERDC+GWU_NRDC+GWU_SEQ 
-
+    aRotina := {}
     oBrowse := FWMBrowse():New()
     oBrowse:SetAlias("SF2")
     oBrowse:SetDescription("Cadastro de Notas com CC-e")
@@ -28,7 +27,7 @@ Function U_ZGFEF008()
     // Filtro padrão na SF2
     oBrowse:SetFilterDefault( "F2_FILIAL == '" + FwXFilial("SF2") + "' .And. F2_IDCCE <> ' ' " )
     oBrowse:Activate()
-
+    aRotina := aRotAnt
 Return
 
 /*/{Protheus.doc} MenuDef
@@ -39,11 +38,11 @@ Return
 @return array
 /*/
 Static Function MenuDef()
-Local _aRotina := {}        As Array
+Local aRotina := {}        As Array
     
-    ADD OPTION _aRotina TITLE 'Visualizar Frete' ACTION 'U_ZGFEF8MV(2)' OPERATION 2 ACCESS 0
-    ADD OPTION _aRotina TITLE 'Alterar Frete'    ACTION 'U_ZGFEF8MV(4)' OPERATION 4 ACCESS 0
-Return _aRotina
+    ADD OPTION aRotina TITLE 'Visualizar Frete' ACTION 'U_ZGFEF8MV(2)' OPERATION 2 ACCESS 0
+    ADD OPTION aRotina TITLE 'Alterar Frete'    ACTION 'U_ZGFEF8MV(4)' OPERATION 4 ACCESS 0
+Return aRotina
 
 /*/{Protheus.doc} ZGFEF8MV
 //Cria o modelo de dados para cadastro
