@@ -412,3 +412,4 @@ oExcel:Destroy()						//Encerra o processo do gerenciador de tarefas
 (cAliasTRB)->(DbCloseArea())
 
 Return
+ 
