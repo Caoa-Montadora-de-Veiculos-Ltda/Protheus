@@ -598,13 +598,15 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 	Private lExisteDkn	:= FwAliasInDic('DKN') 
 	Private lRegB2580	:= .F.	// Resultado da regra B25-80 (Reforma Tributaria) calculado uma unica vez por nota
 
+	//************INICO Especifico Caoa ******************
 	If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 		lPe01Nfe := ExistBlock("ZCMV_NFESEFAZ")
 	Else
 		lPe01Nfe := ExistBlock("ZCSP_NFESEFAZ")
 	EndIf
+	//************FIM Especifico Caoa ******************
 
-	If FunName() == "SPEDNFSE"
+	If FunName() == "SPEDNFSE" .Or. IsInCallStack("U_VM011DNF") //************ Especifico Caoa
 		DEFAULT cTipo   := PARAMIXB[1]
 		DEFAULT cSerie  := PARAMIXB[3]
 		DEFAULT cNota   := PARAMIXB[4]
@@ -4059,7 +4061,10 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 							EndIf
 
 							/* PISST e COFINSST deixam de compor ICMSTot/vOutro NT 2020.005	*/
-							aTotal[01] += (cAliasSD2)->D2_DESPESA + nIcmsST + nCrdPres
+							//************INICO Especifico Caoa ******************
+							//aTotal[01] += (cAliasSD2)->D2_DESPESA + nIcmsST + nCrdPres 
+							aTotal[01] += (cAliasSD2)->D2_DESPESA + nIcmsST + nCrdPres + If(retNT2005(), 0, (cAliasSD2)->D2_VALPS3 + (cAliasSD2)->D2_VALCF3)
+							//************FIM Especifico Caoa ******************
 
 							If (cAliasSD2)->D2_TIPO == "I"
 								If (cAliasSD2)->D2_ICMSRET > 0
@@ -4077,6 +4082,12 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 								aTotal[02] += (cAliasSD2)->D2_VALBRUT
 							EndIf
 
+							// Tratamento para que o valor de PISST, COFINSST sejam somados ao valor total da nota.
+							//aTotal[03] += If( lSomaPISST, (cAliasSD2)->D2_VALPS3 , 0) + If( lSomaCOFINSST, (cAliasSD2)->D2_VALCF3, 0)
+							//lSomaPISST	  := .F.
+							//lSomaCOFINSST := .F.
+
+							//************INICO Especifico Caoa ******************
 							If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 								lSomaPISST	  := Len(aPISST[1]) >= 7 .And. aPISST[1,7] == "1" .And. !retNT2005()
 								lSomaCOFINSST := Len(aCOFINSST[1]) >= 7 .And. aCOFINSST[1,7] == "1" .And. !retNT2005()
@@ -4084,6 +4095,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 								lSomaPISST	  := Len(aPISST[1]) >= 7 .And. aPISST[1,7] == "1" .And. retNT2005()
 								lSomaCOFINSST := Len(aCOFINSST[1]) >= 7 .And. aCOFINSST[1,7] == "1" .And. retNT2005()
 							EndIf
+							//************FIM Especifico Caoa ******************
 
 							// Tratamento para que o valor de PISST, COFINSST sejam somados ao valor total da nota.
 							aTotal[03] += If( lSomaPISST, (cAliasSD2)->D2_VALPS3 , 0) + If( lSomaCOFINSST, (cAliasSD2)->D2_VALCF3, 0)
@@ -6223,7 +6235,9 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 						aAdi := aDI
 						// Se não o parâmetro de integração entre o SIGAEIC e o SIGAFAT estiver desabilitado,
 						//   procura as informações da importação da tabela CD5 (complemento de importação).
+					//************INICO Especifico Caoa ******************
 					ElseIf !lEasy .Or. (lEasy .AND. (cAliasSD1)->D1_TIPO $ "NDCPI")
+					//************FIM Especifico Caoa ******************						
 						DbSelectArea("CD5")
 						DbSetOrder(4)
 						// Procura algum registro na CD5 referente a nota que foi complementada
@@ -6873,6 +6887,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 						EndIf
 					EndIf
 				
+					//************ INICIO: Especifico Caoa ******************
 					/* PISST e COFINSST deixam de compor ICMSTot/vOutro NT 2020.005
 					*/
 					aTotal[01] += (cAliasSD1)->D1_DESPESA + nIcmsST + nCrdPres
