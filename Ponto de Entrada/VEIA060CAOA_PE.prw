@@ -26,8 +26,35 @@ User Function VEIA060()
 	Local cTpVdNaoPe := ""
 	Local _cPgNF     := AllTrim( GetMV('CMV_FAT011') )
 
-    Local _TCHA      := SuperGetMV('CMV_FAT020',,'000024')
-	Local _TCHE      := SuperGetMV('CMV_FAT021',,'000005')
+//  Local _TCHA      := SuperGetMV('CMV_FAT020',,'000024')
+// 	Local _TCHE      := SuperGetMV('CMV_FAT021',,'000005')
+
+    Local   _cTransp    As Character    
+    Local   _cTpFre     AS Character
+    Local   _aTransp    AS Array 
+
+    Local   _cPxcliTra  As Character
+    Local   _aDad1Step  AS Array 
+    Local   _aDad2Step  AS Array 
+    Local   _cArrclTr   AS Array 
+    Local   _cXClien    As Character
+    Local   _cXTrans    As Character
+    Local   _cXTPfre    As Character
+    Local   nxi         As Numeric
+
+    Local   nPosCli     As Numeric
+    Local   _cXcliente  As Character
+    Local   _cXlojClie  As Character
+    Local   _cXUfcli    As Character
+    Local   _cXfat19tr  As Character
+    Local   _cXTpFat19  As Character
+
+    Local   _cPxExclTr  As Character
+    Local   _aEx1Step   AS Array 
+    Local   _aEx2Step   AS Array 
+    Local   _cArcExUf   AS Array 
+    Local   _cXCliUf    As Character
+
 
 	Private _cParc   := ""
 	
@@ -40,21 +67,12 @@ User Function VEIA060()
 		cIdPonto  := aParam[2]
 		cIdModel  := aParam[3]
 
-	//	u_MVCLogPR(aParam)
-
 		Do Case
 		Case cIdPonto == "FORMLINEPRE"
 			If aParam[5] == "SETVALUE"
 				Do Case
 				Case cIdModel == "MODEL_VRK"
 					_cDocRef := FWFldGet("VRJ_PEDIDO") + FWFldGet("VRK_ITEPED")
-				//	ConOut(cIdModel + " - " + cIdPonto + " - " + aParam[5] + " - " + aParam[6])
-				//	VarInfo("aParam",aParam)
-				//	If aParam[6] == "VRK_VALTAB"
-				//		If oObj:GetValue("VRK_VALPRE") == 0
-				//			oObj:SetValue("VRK_VALPRE", FWFldGet("VRK_VALTAB"))
-				//		EndIf
-				//	EndIf
 
 				Case cIdModel == "MODEL_VRL"
 					If aParam[6] == "VRL_XFORPA"
@@ -76,16 +94,6 @@ User Function VEIA060()
 						EndIf
 					EndIf
 
-					// --> Incluso  CRISTIANO  14/12/2021   (*INICIO*) ----------------------- //
-					/*
-					Mensagem informativa para o preenchimento do campo "Chassi" (VRK_CHASSI) caso o mesmo esteja vazio ao digitar quaisquer um dos campos abaixo:
-						"Parcela"    (VRL_E1PARC)
-						"Tipo"       (VRL_E1TIPO)
-						"Natureza"   (VRL_E1NATU)
-						"Vlr.Titulo" (VRL_E1VALO)
-					Esta mensagem sÃ³ serÃ¡ exibida para os pedidos com o campo "Tipo Venda" (VRJ_TIPVEN) contido no conteÃºdo do NOVO parÃ¢metro denominado "MV_ZTPVDCH".
-					O conteÃºdo deste parÃ¢metro, a principio, estÃ¡ cadastrado com "03/05/"
-					*/
 					If aParam[6] == "VRL_E1PARC" 
 						cTpVdNaoPe := SuperGetMV("MV_ZTPVDCH" , .F. , "03/05/")	// --> Define Tipos de Vendas com obrigatoriedade de CHASSI para gerar financeiro.
 						cTpVdNaoPe := AllTrim(cTpVdNaoPe)
@@ -132,8 +140,6 @@ User Function VEIA060()
 							EndIf
 						EndIf
 					EndIf
-	// --> Incluso  CRISTIANO  14/12/2021   (*FINAL* ) ----------------------- //
-
 				EndCase
 
 			EndIf
@@ -146,15 +152,108 @@ User Function VEIA060()
 					Return .F. 
 				EndIf 
 			EndIf 
+
 			If cIdModel == "MODEL_RESUMO" //Incluído por A.Carlos 07/04/26 p/ gatilhar a Transportadora no Orçamento
+
+    			_cXfat19tr  := AllTrim(SuperGetMV( "MV_FAT19TR" , ,"" ))   //Pari¢metro para indicacao codigo transportadora e tipo de Frete
+    			_cXTpFat19  :=  ""
+    			_aTransp    :=  {}
+
+				//Para pegar a Transportadoora Padrão
+    			If !Empty(_cXfat19tr)
+        			_aTransp := StrTokArr(_cXfat19tr,";")
+        			If Len(_aTransp) > 0
+            			_cXfat19tr  :=  _aTransp[1]
+            			_cXTpFat19  :=  If(Len(_aTransp) > 1,_aTransp[2], "C")  //Caso nao localize trazer tipo de Frete como CIF  
+        			Endif 
+    			Endif
+
+                //INC0161904
+                _cPxcliTra  := AllTrim(SuperGetMV( "CMV_XCLTRA" , ,"" ))   // Seguir esse modelo, exemplo, '999999;999999;C|888888;888888;C|' para definir Cliente e Transportadora e Tipo do Frete e ao novo cliente colocar o pipeline '|' para separar
+                _aDad1Step  :=  {} 
+                _aDad2Step  :=  {}
+                _cArrclTr   :=  {}
+                _cXClien    :=  ""   //Código do Cliente
+                _cXTrans    :=  ""   //Código da Transportadora
+                _cXTPfre    :=  ""  //Tipo do Frete. Caso nao localize traz tipo de Frete como CIF 
+
+                //Para pegar a Transportadora para cliente Changan
+				If !Empty(_cPxcliTra)
+                    _aDad1Step := StrTokArr(_cPxcliTra,"|")
+        			If Len(_aDad1Step) > 0
+            			For nxi := 1 To Len(_aDad1Step)
+                			_aDad2Step := StrTokArr(_aDad1Step[nxi],";")
+                    		_cXClien    :=  _aDad2Step[1]   //Código do Cliente
+                    		_cXTrans    :=  Iif(Len(_aDad2Step) > 1, _aDad2Step[2], Space(TamSX3("A4_COD")[1]))   //Código da Transportadora
+                    		_cXTPfre    :=  Upper(Iif(Len(_aDad2Step) > 2, _aDad2Step[3], "C"))  //Tipo do Frete. Caso nao localize traz tipo de Frete como CIF  
+                    		AADD(_cArrclTr,{ _cXClien, _cXTrans, _cXTPfre })    //  Adiciono para a Array o DE-PARA Clientes x Transportadora
+            			Next nxi
+        			Endif
+    			Endif
+
+    			//INC0167885 (Validar por região se existe uma transportadora diferente para esse cliente)
+    			_cPxExclTr  := AllTrim(SuperGetMV( "CMV_XEXCTR" , ,"" ))   // Seguir esse modelo, exemplo, 'SP;999999;999999;C|RJ;999999;999999;C|' para definir Cliente e Transportadora e Tipo do Frete e UF ao novo cliente colocar o pipeline '|' para separar 'SP;000379;000025;C|'
+    			_aEx1Step   :=  {} 
+    			_aEx2Step   :=  {}
+    			_cArcExUf   :=  {}
+    			_cXCliUf    :=  ""   //UF Exceção
+    			_cXClien    :=  ""   //Código do Cliente
+    			_cXTrans    :=  ""   //Código da Transportadora
+    			_cXTPfre    :=  ""  //Tipo do Frete. Caso nao localize traz tipo de Frete como CIF  
+
+                //Para pegar a Transportadora para cliente Changan Por UF
+    			If !Empty(_cPxExclTr)
+        			_aEx1Step := StrTokArr(_cPxExclTr,"|")
+        			If Len(_aEx1Step) > 0
+            			For nxi := 1 To Len(_aEx1Step)
+                			_aEx2Step := StrTokArr(_aEx1Step[nxi],";")
+                    		_cXCliUf    :=  _aEx2Step[1]   //UF Exceção
+                    		_cXClien    :=  _aEx2Step[2]   //Código do Cliente
+                    		_cXTrans    :=  Iif(Len(_aEx2Step) > 2, _aEx2Step[3], Space(TamSX3("A4_COD")[1]))   //Código da Transportadora
+                    		_cXTPfre    :=  Upper(Iif(Len(_aEx2Step) > 3, _aEx2Step[4], "C"))  //Tipo do Frete. Caso nao localize traz tipo de Frete como CIF  
+                    		AADD(_cArcExUf,{ _cXCliUf, _cXClien, _cXTrans, _cXTPfre })    //  Adiciono para a Array o DE-PARA Clientes x Transportadora
+            			Next nxi
+        			Endif
+    			Endif
+
 				oModel    := FWModelActive()
 				oModelVRJ := oModel:GetModel("MODEL_VRJ")
-                IF VV2->VV2_CODMAR="CHA"
-				    oModelVRJ:SetValue("VRJ_CODTRA", _TCHA)
-                ELSEIF VV2->VV2_CODMAR="CHE"
-				    oModelVRJ:SetValue("VRJ_CODTRA", _TCHE)					
-                ENDIF
-			ENDIF
+
+                _cXcliente  :=  oModelVRJ:GetValue("VRJ_CODCLI")
+                _cXlojClie  :=  oModelVRJ:GetValue("VRJ_LOJA")
+
+                _cTransp    :=  _cXfat19tr
+                _cTpFre     :=  _cXTpFat19
+                
+				//INC0161904 
+                //Caso o cliente seja o relacionado no parametro CMV_XCLTRA traz a transpotadora  
+                If Len(_cArrclTr) > 0
+                	nPosCli := aScan(_cArrclTr, {|x| AllTrim(Upper(x[1])) == _cXcliente }) // Pesquisa a Cliente
+                    If nPosCli > 0
+                    	If .Not.Empty(_cArrclTr[nPosCli,2])
+                        	_cTransp    :=  _cArrclTr[nPosCli,2]
+                            _cTpFre     :=  _cArrclTr[nPosCli,3]
+                        Endif
+
+                        //INC0167885 (Validar por região se existe uma transportadora diferente para esse cliente)
+                        //Inclusão de Nova Transportadora para o Cliente Changan SP  '000025'
+                        If Len(_cArcExUf) > 0
+                        	_cXUfcli    :=  Posicione("SA1",1,FWxFilial("SA1")+_cXcliente+_cXlojClie,"A1_EST")
+                            nPosCli     :=  aScan(_cArcExUf, {|x| AllTrim(Upper(x[1]))+AllTrim(Upper(x[2])) == AllTrim(Upper(_cXUfcli))+AllTrim(Upper(_cXcliente)) }) // Pesquisa a Cliente
+                            If nPosCli > 0
+                            	If .Not.Empty(_cArcExUf[nPosCli,3])
+                                	_cTransp    :=  _cArcExUf[nPosCli,3]
+                                    _cTpFre     :=  _cArcExUf[nPosCli,4]
+                                Endif
+                            Endif
+                        Endif
+                    Endif
+                Endif
+
+				oModelVRJ:SetValue("VRJ_CODTRA", _cTransp)
+
+			Endif
+
 			If cIdModel == "MODEL_VRK"
 				If Funname() == "VEIA060" .and. Empty(oObj:GetValue("VRK_OPER")) .AND. !AtIsRotina('VA0600013_CONSULTAMODELO')
 					Help( Nil , Nil ,"TIPOPER" , , "Obrigatório o Preenchiemto do Tipo de Operação",1,0,Nil, Nil, Nil, Nil,Nil , {"Informar campo de Operação."} ) 
