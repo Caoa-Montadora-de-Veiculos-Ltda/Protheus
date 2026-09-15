@@ -3,11 +3,13 @@
 #INCLUDE 'FWMVCDEF.CH'
 /*/{Protheus.doc} ZGFEF008
 //Cadastro de Notas com CC-e (Conversão TL++)
+Altera Tipo de Frete e o Modal
 @author DAC denilso
 @since 23/07/2023
 @version 2.0
 @return Nil
 /*/
+
 Function U_ZGFEF008()
     Local oBrowse
     Local aRotAnt := aRotina
