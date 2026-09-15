@@ -33,8 +33,8 @@ Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
                 ElseIf cIdPonto == "BUTTONBAR"
                     // Estrutura do botão: {Título, Ícone/Ação, Code-block a ser executado, ToolTip, Habilitação}
-                    aBotao := { "Meu Botao", "Alterar Tipo Frete - GFE", {|| u_ZGFEF008() }, "Alterar Peso - GFE", , {MODEL_OPERATION_INSERT, MODEL_OPERATION_UPDATE} }
-                    
+                    aBotao := { "Meu Botao", "Alterar Tipo Frete - GFE", {|| u_ZGFEF008() }, "Alterar Tipo Frete - GFE", , {MODEL_OPERATION_INSERT, MODEL_OPERATION_UPDATE} }
+                    aBotao := { "Meu Botao", "Alterar Peso       - GFE", {|| u_ZGFEF009() }, "Alterar Peso       - GFE", , {MODEL_OPERATION_INSERT, MODEL_OPERATION_UPDATE} }
                     // Retorna o array de botões para o sistema adicionar
                     xRet := {aBotao}
                 EndIf
