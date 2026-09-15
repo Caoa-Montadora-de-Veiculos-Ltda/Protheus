@@ -17,7 +17,6 @@ User Function NFEMNUCC()
 
 	If FindFunction("U_ZGFEF008")
 		aAdd(aRet,{"Alterar Info Frete"   ,"U_ZGFEF008",	0, 2 })
-		aAdd(aRet,{"Alterar Peso no Frete","U_ZGFEF009",	0, 2 })		
 	EndIF
 
 Return aRet

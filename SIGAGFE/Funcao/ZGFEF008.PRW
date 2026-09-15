@@ -126,12 +126,26 @@ Local oStGWU := FWFormStruct(1, "GWU", {|c| AllTrim(c) $ "GWU_FILIAL|GWU_CDTPDC|
     oModel:GetModel("GW8DETAIL"):SetOptional(.T.)
     oModel:GetModel("GW8DETAIL"):SetNoInsertLine(.T.)
     oModel:GetModel("GW8DETAIL"):SetNoDeleteLine(.T.)
-    oModel:GetModel("GW8DETAIL"):SetOnlyView(.T.) // Transforma o submodelo apenas em visualização
+    //oModel:GetModel("GW8DETAIL"):SetOnlyView(.T.) // Transforma o submodelo apenas em visualização
 
     oStGWU:SetProperty("GWU_SEQ"	,   MODEL_FIELD_WHEN, {|| .F.})
     oStGWU:SetProperty("GWU_SERDC"	,   MODEL_FIELD_WHEN, {|| .F.})
     oStGWU:SetProperty("GWU_NRDC"	,   MODEL_FIELD_WHEN, {|| .F.})
     oStGWU:SetProperty("GWU_CDCLFR"	,   MODEL_FIELD_WHEN, {|| .T.})
+
+    // --- CONFIGURAÇÃO DA GW8 (ITENS) ---
+    // Regras de edição por campo para a GW8
+    oStGW8:SetProperty("GW8_SEQ"   , MODEL_FIELD_WHEN, {|| .F.})
+    oStGW8:SetProperty("GW8_ITEM"  , MODEL_FIELD_WHEN, {|| .F.})
+    oStGW8:SetProperty("GW8_DSITEM", MODEL_FIELD_WHEN, {|| .F.})
+    oStGW8:SetProperty("GW8_PESOR" , MODEL_FIELD_WHEN, {|| .F.})
+    oStGW8:SetProperty("GW8_VALOR" , MODEL_FIELD_WHEN, {|| .T.})
+
+    // Libera a edição do campo GW8_PESOC
+    oStGW8:SetProperty("GW8_PESOC" , MODEL_FIELD_WHEN, {|| .T.})
+ 
+    oModel:AddGrid("GW8DETAIL", "GW1MASTER", oStGW8)
+    
     oModel:AddGrid("GWUDETAIL", "GW8DETAIL", oStGWU)
     oModel:SetRelation("GWUDETAIL", { ;
         								{"GWU_FILIAL" 	,"GW8_FILIAL"}, ;
