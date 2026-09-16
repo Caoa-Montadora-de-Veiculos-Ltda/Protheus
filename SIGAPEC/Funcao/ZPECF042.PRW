@@ -42,7 +42,7 @@ Local nPos       AS Numeric //Loop Control
 Local _cFilial   := cValToChar(cFilant)
 Local _cFilFR    := SUBSTR(_cFilial,1,6)+Space(04)
 Local _cCodTot   := ""
-
+Local _aVlMin    := {}
 //Local nX         As Numeric //Loop Control
 //Local lExecuta  := SuperGetMV( "CMV_PEC053"  ,,.F.) //Se .T. não pode usar
 
@@ -57,7 +57,9 @@ Private _nAcrsEmer := "0"
 Private _cChave	 := "ZPECF042"
 Private _cChave008 := "ZPECF008"
 Private cFilAnt	 := xFilial("VS1")
-Private cMotivo    := ""   //Chave da tabela SX5
+Private cTabela   := "ZL"   // Código da tabela na SX5 (Exemplo: Z1)
+Private cMotivo    := ""    //Chave da tabela SX5
+Private cConteud   := ""    //Conteúdo da tabela SX5
 
 Private aParametro := {}
 
@@ -154,6 +156,11 @@ Private oBrowse 		:= FWMBrowse():New()
    DBSelectArea(cAliasTMP) // adicionado a seleção da área
    (cAliasQry)->(DbGoTop())
    While !(cAliasQry)->(Eof())
+      cMotivo := Alltrim((cAliasQry)->VX5_CODIGO) 
+      _aVlMin := FWGetSX5(cTabela,cMotivo) 
+      IF Len(_aVlMin) > 0
+         _nVLMINF := Val(_aVlMin[1][4])
+      ENDIF
       //Add Temporary Table
       If (RecLock(cAliasTMP, .T.))
          (cAliasTMP)->NUMREG      := nOrder
@@ -161,9 +168,10 @@ Private oBrowse 		:= FWMBrowse():New()
          (cAliasTMP)->VX5_CODIGO := (cAliasQry)->VX5_CODIGO  
    	   (cAliasTMP)->VX5_DESCRI := (cAliasQry)->VX5_DESCRI
     	   (cAliasTMP)->VALMIN     := _nVLMINF       
-  
          (cAliasTMP)->(MsUnlock())
       EndIf
+      _nVLMINF := 0
+      _aVlMin  := {}
       nOrder ++
       (cAliasQry)->(DBSkip())
    EndDo
@@ -336,13 +344,13 @@ Private oBrowse 		:= FWMBrowse():New()
 			EndIf
       ENDIF
       //Verificar valor mínimo de Picking
-      cMotivo := Alltrim((cAliasTMP)->VX5_CODIGO)
-      SX5->(MsSeek(FWxFilial("SX5") + 'ZL' + cMotivo))
-      _nVLMINF := Alltrim(SX5->X5_DESCRI)
-      If (RecLock(cAliasTMP, .F.))
-         (cAliasTMP)->VALMIN := Val(_nVLMINF)
-         (cAliasTMP)->(MsUnlock())
-      EndIf
+      //cMotivo := Alltrim((cAliasTMP)->VX5_CODIGO)
+      //SX5->(MsSeek(FWxFilial("SX5") + 'ZL' + cMotivo))
+      //_nVLMINF := Alltrim(SX5->X5_DESCRI)
+      //If (RecLock(cAliasTMP, .F.))
+      //   (cAliasTMP)->VALMIN := Val(_nVLMINF)
+      //   (cAliasTMP)->(MsUnlock())
+      //EndIf
 
 		//DBSelectArea(cAliasTMP)
       (cAliasTMP)->(DBSkip())
@@ -921,7 +929,8 @@ Local lRet := .T.
 
          //Salvar conteúdo de parâmetro na SX5
          cMotivo := cCodTotvs 
-         zAltPar(cMotivo)         
+         cConteud:= _nVLMINF
+         zAltPar(cMotivo,cConteud)         
 
          MsgInfo("Tipo de Pedido cadastrado com sucesso!")
      
@@ -1176,7 +1185,7 @@ Local _cPriorid1
             Z07->Z07_PACRED := VAL(_nDesSeg)              
             Z07->Z07_PDECAN := VAL(nDecres)     
             Z07->Z07_DECDEP := VAL(_nAcrsEmer)
-    	      Z07->Z07_VALMIN := VAL(_nVLMINF) 
+    	      Z07->Z07_VALMIN := _nVLMINF 
             Z07->(MsUnlock())
          EndIf
 
@@ -1195,7 +1204,8 @@ Local _cPriorid1
 
          //Salvar conteúdo de parâmetro na SX5
          cMotivo := cCodTotvs 
-         zAltPar(cMotivo)  
+         cConteud:= _nVLMINF
+         zAltPar(cMotivo,cConteud)  
 
          MsgInfo("Tipo de Pedido alterado com sucesso!")
 
@@ -1232,15 +1242,15 @@ Função para alteração de parâmetros (SX5)
         [03] - Descrição (ex.: "Parâmetro Teste")
         [04] - Conteúdo (ex.: "123;456;789")
 /*/
-Static Function zAltPar(cMotivo)
+Static Function zAltPar(cMotivo,cConteud)
     Local aArea     := GetArea()
-    Local cTabela   := "ZL"                     // Código da tabela na SX5 (Exemplo: Z1)
-    Local cTextoPor := "DESCRICAO EM PORTUGUES" // Descrição em Português (X5_DESCRI)
-    Local cTextoSpa := "DESCRIPCION EN ESPANOL" // Descrição em Espanhol (X5_DESCSPA)
-    Local cTextoEng := "ENGLISH DESCRIPTION"   // Descrição em Inglês (X5_DESCENG)
 
-    If FWPutSX5(cTabela, cMotivo, cTextoPor, cTextoSpa, cTextoEng)
-        FWAlertSuccess("Item " + cMotivo + " da Tabela " + cTabela + " gravado com sucesso!", "Sucesso")
+    Local cTextoPor := Alltrim(Str(cConteud))                 // Descrição em Português (X5_DESCRI)
+    Local cTextoSpa := Alltrim(Str(cConteud))                 // Descrição em Espanhol (X5_DESCSPA)
+    Local cTextoEng := Alltrim(Str(cConteud))                 // Descrição em Inglês (X5_DESCENG)
+
+    If FWPutSX5(,cTabela, Alltrim(cMotivo), cTextoPor, cTextoSpa, cTextoEng)
+        //FWAlertSuccess("Item " + cMotivo + " da Tabela " + cTabela + " gravado com sucesso!", "Sucesso")
     Else
         FWAlertError("Não foi possível gravar o registro na SX5.", "Erro")
     EndIf
@@ -1255,7 +1265,7 @@ Static Function zAltPar(cMotivo)
     SX5->(DbGoTop())
      
     For nAtual := 1 To Len(aPars)
-        If SX5->(DbSeek(xFilial("SX5") + "SA"))         //(DbSeek(cFilant+aPars[nAtual][1]))
+        If SX5->(DbSeek(xFilial("SX5") + cTabela))         //(DbSeek(cFilant+aPars[nAtual][1]))
             RecLock("SX5",.F.)
                SX5->X5_CONTEUD  := aPars[nAtual][2]
                SX5->X5_CONTSPA  := aPars[nAtual][2]
