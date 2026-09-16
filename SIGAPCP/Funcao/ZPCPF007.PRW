@@ -30,7 +30,8 @@ Rdmake 	Função chamada Ponto de Entrada SD3250I após apontamento de op, para ger
 			Ajustes para Backflush versão 3 os controles não serão realizados ais pelo PE SD3250I pois as OPs poderão ser agrupadas gerando um unico movimento com vários veiculos novos
 
 /*/
-Static  _lBKF681 := .T.
+Static  _lBKF681 	:= .T.
+Static  _cCRLF 		:= chr(13) + chr(10)   ////Não eta aceitando default DAC- Denilso 16/06/2026
 
 User Function ZPCPF007(_lJob)
 Local _aArea 		:= GetArea()
@@ -327,16 +328,19 @@ FWMVCRotAuto(oModel					,; //Model
 
 If lMsErroAuto            
 	_aError   := oModel:GetErrorMessage()
-	cErro +=  "Id do formulário de origem:" + ' [' + AllToChar( _aError[1]  ) + ']'+CRLF 
-	cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( _aError[2]  ) + ']'+CRLF
-	cErro +=  "Id do formulário de erro:  " + ' [' + AllToChar( _aError[3]  ) + ']'+CRLF
-	cErro +=  "Id do campo de erro:       " + ' [' + AllToChar( _aError[4]  ) + ']'+CRLF
-	cErro +=  "Id do erro:                " + ' [' + AllToChar( _aError[5]  ) + ']'+CRLF
-	cErro +=  "Mensagem do erro:          " + ' [' + AllToChar( _aError[6]  ) + ']'+CRLF
-	cErro +=  "Mensagem da solução:       " + ' [' + AllToChar( _aError[7]  ) + ']'+CRLF
-	cErro +=  "Valor atribuido:           " + ' [' + AllToChar( _aError[8]  ) + ']'+CRLF
-	cErro +=  "Valor anterior:            " + ' [' + AllToChar( _aError[9]  ) + ']'+CRLF
+	//Dac -Denilso Alterado para cValToChar  16/09/2026
+	//cErro +=  "Id do formulário de origem:" + ' [' + AllToChar( _aError[1]  ) + ']'+_cCRLF 
 
+	cErro :=  ""
+	cErro +=  "Id do formulário de origem:" + ' [' + cValToChar( _aError[1]  ) + ']'+_cCRLF 
+	cErro +=  "Id do campo de origem:     " + ' [' + cValToChar( _aError[2]  ) + ']'+_cCRLF
+	cErro +=  "Id do formulário de erro:  " + ' [' + cValToChar( _aError[3]  ) + ']'+_cCRLF
+	cErro +=  "Id do campo de erro:       " + ' [' + cValToChar( _aError[4]  ) + ']'+_cCRLF
+	cErro +=  "Id do erro:                " + ' [' + cValToChar( _aError[5]  ) + ']'+_cCRLF
+	cErro +=  "Mensagem do erro:          " + ' [' + cValToChar( _aError[6]  ) + ']'+_cCRLF
+	cErro +=  "Mensagem da solução:       " + ' [' + cValToChar( _aError[7]  ) + ']'+_cCRLF
+	cErro +=  "Valor atribuido:           " + ' [' + cValToChar( _aError[8]  ) + ']'+_cCRLF
+	cErro +=  "Valor anterior:            " + ' [' + cValToChar( _aError[9]  ) + ']'+_cCRLF
 	_cTexto := OemToAnsi(STR0008)+CHR(13)+CHR(10)
 	_cTexto += cErro
 	Aadd(_aMens,{"IDMESINT008",cErro})		
@@ -704,69 +708,69 @@ Endif
 
 _cEmailDest := _cEmails
 _cHtml := ""
-_cHtml += "<html>"+ CRLF
-_cHtml += "	<head>"+ CRLF
-_cHtml += "		<title>Processo de importação MES Informações/Erros</title>"+ CRLF
-_cHtml += "	</head>"+ CRLF
-_cHtml += "	<body leftmargin='0' topmargin='0' rightmargin='0' bottommargin='0'>"+ CRLF
-_cHtml += "		<table width='100%' height='100%' border='0' cellpadding='0' cellspacing='0'>"+ CRLF
-_cHtml += "			<tr>"+ CRLF
-_cHtml += "				<th width='1200' height='100%' align='center' valign='top' scope='col'>"+ CRLF
-_cHtml += "					<table width='90%' height='50%' border='0' cellpadding='0' cellspacing='0'>"+ CRLF
-_cHtml += "						<tr>"+ CRLF
-_cHtml += "							<th width='100%' height='100' scope='col'>"+ CRLF
-_cHtml += "								<table width='100%' height='60%' border='3' cellpadding='0' cellspacing='0' >"+ CRLF
-_cHtml += "									<tr>"+ CRLF
-_cHtml += "										<th width='12%' height='0' scope='col'><img src='" + _cLogo + "' width='118' height='40'></th>"+ CRLF
-_cHtml += "										<td width='67%' align='center' valign='middle' scope='col'><font face='Arial' size='+1'><b>WF Importação MES Informações</b></font></td>"+ CRLF
-_cHtml += "									</tr>"+ CRLF
-_cHtml += "								</table>"+ CRLF
-_cHtml += "							</th>"+ CRLF
-_cHtml += "						</tr>"+ CRLF
-_cHtml += "						<tr>"+ CRLF
-_cHtml += "							<th width='100' height='100' scope='col'>"+ CRLF
-_cHtml += "								<table width='100%' height='100%' border='2' cellpadding='2' cellspacing='1' >"+ CRLF
-_cHtml += "									<tr>"+ CRLF
-_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Empresa:	</b></font></td>"+ CRLF
-_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+AllTrim(FWFilialName(,SM0->M0_CODFIL))+"</font></td>"+ CRLF
-_cHtml += "									</tr>"+ CRLF
-_cHtml += "									<tr>"+ CRLF
-_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Responsável(is):	</b></font></td>"+ CRLF
-_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>" + _cCodUsu+"-"+_cNomeUsu + "</font></td>"+ CRLF
-_cHtml += "									</tr>"+ CRLF
-_cHtml += "									<tr>"+ CRLF
-_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Ordem de Produção:	</b></font></td>"+ CRLF
-_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cNumOP +"</font></td>"+ CRLF
-_cHtml += "									</tr>"+ CRLF
-_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Veiculo/Produto:	</b></font></td>"+ CRLF
-_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cCodProd + " - "+_cDescProd+"</font></td>"+ CRLF
-_cHtml += "									</tr>"+ CRLF
-_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Chassi:	</b></font></td>"+ CRLF
-_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cChassi +"</font></td>"+ CRLF
-_cHtml += "									</tr>"+ CRLF
-_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>ID:	</b></font></td>"+ CRLF
-_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cIDEnt +"</font></td>"+ CRLF
-_cHtml += "									</tr>"+ CRLF
-_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>ID MES:	</b></font></td>"+ CRLF
-_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cIDMES +"</font></td>"+ CRLF
-_cHtml += "									</tr>"+ CRLF
+_cHtml += "<html>"+ _cCRLF
+_cHtml += "	<head>"+ _cCRLF
+_cHtml += "		<title>Processo de importação MES Informações/Erros</title>"+ _cCRLF
+_cHtml += "	</head>"+ _cCRLF
+_cHtml += "	<body leftmargin='0' topmargin='0' rightmargin='0' bottommargin='0'>"+ _cCRLF
+_cHtml += "		<table width='100%' height='100%' border='0' cellpadding='0' cellspacing='0'>"+ _cCRLF
+_cHtml += "			<tr>"+ _cCRLF
+_cHtml += "				<th width='1200' height='100%' align='center' valign='top' scope='col'>"+ _cCRLF
+_cHtml += "					<table width='90%' height='50%' border='0' cellpadding='0' cellspacing='0'>"+ _cCRLF
+_cHtml += "						<tr>"+ _cCRLF
+_cHtml += "							<th width='100%' height='100' scope='col'>"+ _cCRLF
+_cHtml += "								<table width='100%' height='60%' border='3' cellpadding='0' cellspacing='0' >"+ _cCRLF
+_cHtml += "									<tr>"+ _cCRLF
+_cHtml += "										<th width='12%' height='0' scope='col'><img src='" + _cLogo + "' width='118' height='40'></th>"+ _cCRLF
+_cHtml += "										<td width='67%' align='center' valign='middle' scope='col'><font face='Arial' size='+1'><b>WF Importação MES Informações</b></font></td>"+ _cCRLF
+_cHtml += "									</tr>"+ _cCRLF
+_cHtml += "								</table>"+ _cCRLF
+_cHtml += "							</th>"+ _cCRLF
+_cHtml += "						</tr>"+ _cCRLF
+_cHtml += "						<tr>"+ _cCRLF
+_cHtml += "							<th width='100' height='100' scope='col'>"+ _cCRLF
+_cHtml += "								<table width='100%' height='100%' border='2' cellpadding='2' cellspacing='1' >"+ _cCRLF
+_cHtml += "									<tr>"+ _cCRLF
+_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Empresa:	</b></font></td>"+ _cCRLF
+_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+AllTrim(FWFilialName(,SM0->M0_CODFIL))+"</font></td>"+ _cCRLF
+_cHtml += "									</tr>"+ _cCRLF
+_cHtml += "									<tr>"+ _cCRLF
+_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Responsável(is):	</b></font></td>"+ _cCRLF
+_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>" + _cCodUsu+"-"+_cNomeUsu + "</font></td>"+ _cCRLF
+_cHtml += "									</tr>"+ _cCRLF
+_cHtml += "									<tr>"+ _cCRLF
+_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Ordem de Produção:	</b></font></td>"+ _cCRLF
+_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cNumOP +"</font></td>"+ _cCRLF
+_cHtml += "									</tr>"+ _cCRLF
+_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Veiculo/Produto:	</b></font></td>"+ _cCRLF
+_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cCodProd + " - "+_cDescProd+"</font></td>"+ _cCRLF
+_cHtml += "									</tr>"+ _cCRLF
+_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>Chassi:	</b></font></td>"+ _cCRLF
+_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cChassi +"</font></td>"+ _cCRLF
+_cHtml += "									</tr>"+ _cCRLF
+_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>ID:	</b></font></td>"+ _cCRLF
+_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cIDEnt +"</font></td>"+ _cCRLF
+_cHtml += "									</tr>"+ _cCRLF
+_cHtml += "										<td width='12%' height='16' align='left'  valign='middle' bgcolor='#D3D3D3' scope='col'><font size='2' face='Arial'><b>ID MES:	</b></font></td>"+ _cCRLF
+_cHtml += "										<td width='88%' height='16' align='left'  valign='middle' scope='col'><font size='2' face='Arial'>"+ _cIDMES +"</font></td>"+ _cCRLF
+_cHtml += "									</tr>"+ _cCRLF
 
-_cHtml += "								</table>"+ CRLF
-_cHtml += "							</th>"+ CRLF
-_cHtml += "						</tr>"+ CRLF
-_cHtml += "						<tr >"+ CRLF
-_cHtml += "							<td height='25' style='padding-top:1em;'>"+ CRLF
-_cHtml += "								<table width='100%' height='100%' border='2' cellpadding='2' cellspacing='0' >"+ CRLF
-_cHtml += "									<tr bgcolor='#4682B4'>"+ CRLF
-_cHtml += "										<th width='10%' height='100%' align='center' valign='middle' scope='col'><font face='Arial' size='2'><b>Descrição		</b></font></th>"+ CRLF
-_cHtml += "									</tr>"+ CRLF
+_cHtml += "								</table>"+ _cCRLF
+_cHtml += "							</th>"+ _cCRLF
+_cHtml += "						</tr>"+ _cCRLF
+_cHtml += "						<tr >"+ _cCRLF
+_cHtml += "							<td height='25' style='padding-top:1em;'>"+ _cCRLF
+_cHtml += "								<table width='100%' height='100%' border='2' cellpadding='2' cellspacing='0' >"+ _cCRLF
+_cHtml += "									<tr bgcolor='#4682B4'>"+ _cCRLF
+_cHtml += "										<th width='10%' height='100%' align='center' valign='middle' scope='col'><font face='Arial' size='2'><b>Descrição		</b></font></th>"+ _cCRLF
+_cHtml += "									</tr>"+ _cCRLF
 
 ConOut(_cAssunto)
 For _nPos := 1 To Len(_aMens)
-	_cHtml += "									<tr> <!--while advpl-->"+ CRLF
+	_cHtml += "									<tr> <!--while advpl-->"+ _cCRLF
 	_cMsgErro := _aMens[_nPos,1]+" - "+_aMens[_nPos,2]
-	_cHtml += "										<td width='10%' height='16' align='left'	valign='middle' bgcolor='#"+_cCorItem+"' scope='col'><font size='1' face='Arial'>"+_cMsgErro+"</font></td>"+ CRLF
-	_cHtml += "									</tr>"+ CRLF
+	_cHtml += "										<td width='10%' height='16' align='left'	valign='middle' bgcolor='#"+_cCorItem+"' scope='col'><font size='1' face='Arial'>"+_cMsgErro+"</font></td>"+ _cCRLF
+	_cHtml += "									</tr>"+ _cCRLF
 	ConOut(_aMens[_nPos,1]+" - "+_aMens[_nPos,2])
 Next
 	
@@ -789,7 +793,7 @@ EndIf
 
 If !_lEnvia
 	If lSchedule
-		ConOut("**** [ ZPCPF07EM ] - E-mail não cadastrado para envio - Solicitar apoio do administrador! (Totvs Integração MES) ****"+ CRLF)
+		ConOut("**** [ ZPCPF07EM ] - E-mail não cadastrado para envio - Solicitar apoio do administrador! (Totvs Integração MES) ****"+ _cCRLF)
 	Else
 		ApMsgInfo("E-mail não cadastrado para envio - Solicitar apoio do administrador!! (Totvs Integração MES)","Cadastro")
 	EndIf
