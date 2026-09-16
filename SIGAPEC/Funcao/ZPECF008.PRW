@@ -567,7 +567,6 @@ Begin Sequence
     			VS1_VTOTNF,
     			LIMITE_SX5											
 		FROM DADOS													
-		WHERE VS1_XBO = 'S' AND ( LIMITE_SX5 = 0 OR VS1_VTOTNF >= LIMITE_SX5 ) 		
 		ORDER BY 	VX5_DESCRI 
     				, VS1_XTPTRA 
     				, VS1DTPESQ 
@@ -583,6 +582,8 @@ Begin Sequence
 	//			,VS1.VS1_XHSIMP
   	//	ORDER BY VX5Z03.VX5_DESCRI, VS1.VS1_XTPTRA,VS1.VS1_XDTIMP, VS1.VS1_XHSIMP, VS1.VS1_CLIFAT, VS1.VS1_LOJA, VS1.VS1_FORPAG 
 
+	//Retirado gravar msg valor minimo na observação conforme solicitação DAC 16/09/2026
+	//	WHERE VS1_XBO = 'S' AND ( LIMITE_SX5 = 0 OR VS1_VTOTNF >= LIMITE_SX5 ) 		
 
 //Alterado conforme solicitacao JC 20/20/2022, alterado ORDER BY e incluido INIER JOIN
 //   ORDER BY VS1.VS1_XTPPED, VS1.VS1_XTPTRA, VS1.VS1_CLIFAT, VS1.VS1_LOJA, VS1.VS1_FORPAG, VS1.VS1_XDTIMP, VS1.VS1_XHSIMP 
@@ -705,7 +706,17 @@ Begin Sequence
 				VS1->(MsUnlock())
 				(_cAliasTRB)->(DbSkip())
 				Loop
-			Endif		
+			Endif
+			//Validar Valor Minimo
+			If (_cAliasTRB)->LIMITE_SX5 > 0 .And. (_cAliasTRB)->LIMITE_SX5 > VS1->VS1_VTOTNF 
+				VS1->(RecLock("VS1",.F.))
+				_cObs			:="Orcamento "+ AllTrim(VS1->VS1_NUMORC) +" com valor "+AllTrim(cValtoChar(VS1->VS1_VTOTNF))+", nao menor que o Valor Minimo"+AllTrim(cValtoChar((_cAliasTRB)->LIMITE_SX5))+" ref. onda "+_cAglutina+" !
+				VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
+				VS1->(MsUnlock())
+				(_cAliasTRB)->(DbSkip())
+				Loop
+			Endif 
+
 			//Conforme e-mail Ze devido a problemas com o Padrao necessario voltar para o status "0" quando estiver com "3" 25/04/2022 
 			//Estamos com um problema no padrao conforme abaixo e, acredito que como paliativo, ate que seja feita essa correcao, o ideal seria que, todos Orc.Fases no status ?3? que estejam no parametro da rotina de Separacao, retornem para status ?0? antes da chamada da funcao de an?lise de credito do padrao evitando o bloqueio indevido dos mesmos.
 			If VS1->VS1_STATUS == "3"
