@@ -144,7 +144,7 @@ endif
 
 VRJ->(dbSetOrder(1))
 
-cQ := "SELECT SZ7.*,SZ7.R_E_C_N_O_ SZ7_RECNO "
+cQ := "SELECT SZ7.* , SZ7.R_E_C_N_O_ SZ7_RECNO "
 cQ += "	FROM " + RetSqlName("SZ7") + " SZ7 "
 cQ += "	WHERE SZ7.D_E_L_E_T_ <> '*' "
 cQ += "		AND (  (SZ7.Z7_XTABELA = 'SF2' AND SZ7.Z7_TIPONF NOT IN ('B','D')) "
@@ -351,7 +351,7 @@ while !(cAliasNF)->(Eof())
 			return
 		EndIf
 
-		If (cAliasNF)->Z7_XOPESAP <> 2
+		If (cAliasNF)->Z7_XOPESAP <> 2	//Z7_XOPESAP = 1=Inclusao;2=Cancelamento;3=Baixa  e Z7_XOPEPRO = 1=Inclusao;2=Alteracao;3=Exclusao;4=Baixa 
 			lContinua := .F.
 
 			If !lDev
@@ -365,7 +365,16 @@ while !(cAliasNF)->(Eof())
 				If !Empty(SF2->F2_DUPL)
 					If SE1->(dbSeek(xFilial("SE1")+SF2->F2_CLIENTE+SF2->F2_LOJA+SF2->F2_SERIE+SF2->F2_DUPL))
 						While 	SE1->(!Eof()) .and. xFilial("SE1")+SF2->F2_CLIENTE+SF2->F2_LOJA+SF2->F2_SERIE+SF2->F2_DUPL == ;
-								                     SE1->E1_FILIAL+SE1->E1_CLIENTE+SE1->E1_LOJA+SE1->E1_PREFIXO+SE1->E1_NUM
+								SE1->E1_FILIAL+SE1->E1_CLIENTE+SE1->E1_LOJA+SE1->E1_PREFIXO+SE1->E1_NUM
+
+							//INC0170804
+							//ANteriormente nãoe estava sendo verificado se o titulo escontra-se CANCELADO, caso esteja o mesmo não será enviado
+							//Com isso, não será enviado titulo cancelado para o SAP
+							If ( (Empty(SE1->E1_BAIXA) .AND. Alltrim(SE1->E1_HIST) == 'CANCELADO') .AND. (cAliasNF)->Z7_XOPEPRO = 1 )
+								SE1->(Dbskip())
+								Loop
+							Endif
+
 							//If SE1->E1_TIPO == MVNOTAFIS
 							If Alltrim(SE1->E1_TIPO) $ cTiposFin
 								lContinua := .T.

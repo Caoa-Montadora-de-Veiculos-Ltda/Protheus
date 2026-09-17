@@ -265,7 +265,7 @@ Static Function xBaixTit(cxFil,cChave,cInterface)
 			
 						While SE1->(!Eof()) .and. SZ7->Z7_FILIAL+cCliFor+cLoja+cPref+cTit == ;
 							  SE1->E1_FILORIG+SE1->E1_CLIENTE+SE1->E1_LOJA+SE1->E1_PREFIXO+SE1->E1_NUM
-			
+				
 							If cParc == IIf(Empty(cParc),SE1->E1_PARCELA,StrZero(Val(SE1->E1_PARCELA),TamSX3("E1_PARCELA")[1]))
 							
 								//If SE1->E1_TIPO == MVNOTAFIS .or. SE1->E1_TIPO == "NCC" // .or. SE1->E1_TIPO $ MVPROVIS
@@ -308,7 +308,6 @@ Static Function xBaixTit(cxFil,cChave,cInterface)
 									Endif
 
 									If !Empty(SE1->E1_MOVIMEN)
-			
 										If RecLock("SE1", .F.)
 											SE1->E1_BAIXA  := dDataBase
 											SE1->E1_SALDO  := 0
@@ -317,15 +316,17 @@ Static Function xBaixTit(cxFil,cChave,cInterface)
 										EndIf
 										U_ZFATF014(SE1->E1_CLIENTE, "", "")
 									Else
+/*
 										// atualizacao de dados no sigavei, chamar esta rotina antes de alterar o tipo da SE1,
 										// pois o tipo atual eh campo chave para identificar o registro no sigavei
-										AtuVei()
-										If RecLock("SE1", .F.)
-											SE1->E1_MOVIMEN := dDataBase
-											SE1->E1_TIPO := "RA "
-											SE1->(msUnLock())
-										EndIf
-			
+										If AtuVei()
+											If RecLock("SE1", .F.)
+												SE1->E1_MOVIMEN := dDataBase
+												SE1->E1_TIPO := "RA "
+												SE1->(msUnLock())
+											EndIf
+										Endif
+*/
 									Endif
 
 									U_ZF11GENSAP(	cxFil			 ,; //Filial
@@ -538,6 +539,8 @@ Static Function AtuVei()
 	Local cQ := ""
 	Local cAliasTrb := GetNextAlias()
 
+	Local lRet	:=	 .F.
+
 	cQ := "SELECT VRL.R_E_C_N_O_ VRL_RECNO "
 	cQ += "FROM " 
 	cQ += 		RetSqlName("VRL") + " VRL, "
@@ -564,6 +567,7 @@ Static Function AtuVei()
 			VRL->(RecLock("VRL",.F.))
 			VRL->VRL_E1TIPO := "RA "
 			VRL->(msUnLock())
+			lRet	:=	 .T.
 		EndIf
 
 	Endif
@@ -572,4 +576,4 @@ Static Function AtuVei()
 
 	aEval(aArea,{|x| RestArea(x)})
 
-Return()
+Return lRet
