@@ -1120,7 +1120,7 @@ Local _cPriorid1
          Endif  
       ElseIf cAgrupa = "Não"   
          If (VX5->(DbSeek(xFilial("VX5")+"Z07"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
-            _cAgrupa := "Sim"
+            //_cAgrupa :=  "Sim"       //Estava SIM mas gravava trocado tem que ser não
             If (RecLock("VX5", .F.))
                VX5->(DbDelete())
                VX5->(MsUnlock())

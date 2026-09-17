@@ -593,6 +593,7 @@ Begin Sequence
 	 	_cCliFat		:= (_cAliasTRB)->VS1_CLIFAT
 		_cLoja 			:= (_cAliasTRB)->VS1_LOJA
 		_cFormaPgto 	:= (_cAliasTRB)->VS1_FORPAG
+		_cTP            := AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do or???amento (Venda/Transferencia/Remessa)
 		_aVS1			:= {}
 		_lSepara		:= .F.
 		_lValCred 		:= .T.
@@ -851,14 +852,18 @@ Begin Sequence
 			ProcessMessage() 
 
 			//Verificar o tipo de orcamento na Vx5, para saber se aglutina ou nao 
-            _cTP := AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do or???amento (Venda/Transferencia/Remessa)
+            /*_cTP := AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do or???amento (Venda/Transferencia/Remessa)
 
 			//Verifica se e para aglutina, caso nao seja para aglutina ele sai fora
             If (_cAliasTRB)->(!Eof())  .And. (_cTipoPed 	= (_cAliasTRB)->VS1_XTPPED  .And. 	_cTipoModal	= (_cAliasTRB)->VS1_XTPTRA ;
 									   .And.  _cCliFat  	= (_cAliasTRB)->VS1_CLIFAT  .And. 	_cLoja 		= (_cAliasTRB)->VS1_LOJA ;
 									   .And.  _cFormaPgto   = (_cAliasTRB)->VS1_FORPAG) .and.   _cTP       =  (_cAliasTRB)->VS1_XTPPED  //sE ACHOU NA Z07
                Exit
-			Endif
+			Endif*/
+
+            If Empty(_cTP)
+                Exit
+			EndIf
 
     	EndDo
 		//Garantir que ira retirar o lock
