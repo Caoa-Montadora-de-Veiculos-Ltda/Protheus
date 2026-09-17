@@ -42,6 +42,8 @@ Class ProcessaEICDuimp
     Private Method ZCarregaDadosPlanilha(_nLinIni As Numeric, _nLinFim As Numeric) As Logical    
     Private Method Gravalog(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
     Private Method ZverDuplicidade(_cVarCab)
+    Private Method ZVALIDCOFINS(_aItens, _xValorNovo, _xValorBase, _cCampo, _nLinha, _nRecnoAlias, _cDoc) As Variant 
+
 EndClass
 
 // Construtor
@@ -241,13 +243,13 @@ Local _cMsg                                     As Character
                 ,   COALESCE(SW7.R_E_C_N_O_,0) AS SW7_RECNO
                 ,   "N" As USADO
                 ,   ROW_NUMBER() OVER (ORDER BY W8_COD_I)     AS  R_E_C_N_O_     
-        FROM %table:EIJ010% EIJ
-        JOIN %table:SWV010% SWV
+        FROM %table:EIJ% EIJ
+        JOIN %table:SWV% SWV
             ON  SWV.%notdel%
             AND SWV.WV_FILIAL   = EIJ.EIJ_FILIAL
             AND SWV.WV_HAWB     = EIJ.EIJ_HAWB
             AND SWV.WV_ID       = EIJ.EIJ_IDWV
-        LEFT JOIN %table:SW8010% SW8
+        LEFT JOIN %table:SW8% SW8
             ON  SW8.%notdel%
             AND SW8.W8_FILIAL   = SWV.WV_FILIAL
             AND SW8.W8_HAWB     = SWV.WV_HAWB
@@ -255,7 +257,7 @@ Local _cMsg                                     As Character
             AND SW8.W8_PO_NUM   = SWV.WV_PO_NUM
             AND SW8.W8_POSICAO  = SWV.WV_POSICAO
             AND SW8.W8_SI_NUM   = SWV.WV_SI_NUM
-        LEFT JOIN %table:SW7010% SW7
+        LEFT JOIN %table:SW7% SW7
             ON  SW7.%notdel%
             AND SW7.W7_FILIAL   = SW8.W8_FILIAL
             AND SW7.W7_HAWB     = SW8.W8_HAWB
@@ -412,6 +414,8 @@ Local _xValorBase                           As Variant
                 _nPesoUnitario :=  _xConteudo / _nQtde   //Acahar o peso Unitario da planilha
                 _xValorNovo := ZRetornaValores( _nPesoUnitario, _cCampo)   //transformar unitario
                 //_xValorNovo := ZRetornaValores( _xConteudo / SW8->W8_QTDE, _cCampo)   //transformar unitario 
+            ElseIf Upper(AllTrim(_cCampo)) == "EIJ_ALACOF" 
+                ::ZVALIDCOFINS(_aItens, _xValorNovo, _xValorBase, _cCampo, _nLinha, _nRecnoAlias, _cDoc)
             Endif 
             // Avaliar registro se está igual ao campo. Caso divergente, alterar
             // O uso do AllTrim ajuda a evitar divergências bobas de espaços em branco
@@ -495,7 +499,7 @@ Begin Sequence
 
     BeginSql alias _cAliasPesq
         SELECT COALESCE(SW6.R_E_C_N_O_, 0) AS SW6_RECNO
-        FROM %table:SW6010% SW6
+        FROM %table:SW6% SW6
         WHERE SW6.%notdel%
             AND SW6.W6_FILIAL   = %xFilial:SW6%
             AND SW6.W6_HAWB     = %exp:_cHawb%
@@ -532,8 +536,6 @@ Local _nRet := 0                As Numeric
 Return _nRet    
 
  
-
-
 /*/{Protheus.doc} ZRetChaveNumeric
 Ajusta valores recebidos pelo xlsx
 /*/
@@ -908,6 +910,90 @@ Begin Sequence
 End Sequence     
 Return _cRet
 
+
+/*
+//Majoração 
+EIJ Tabela Adições Declaração Imp 
+SYD Nomenclatura Comum do Mercosul
+*/
+Method ZVALIDCOFINS(_aItens, _xValorNovo, _xValorBase, _cCampo, _nLinha, _nRecnoAlias, _cDoc) As Variant Class ProcessaEICDuimp
+Local _nAliq        := 0                            As Numeric
+Local _cAliasPesq   := GetNextAlias()               As Character
+Local _nPosNCM                                      As Numeric
+Local _cNCM                                         As Character
+Local _nPosProdut                                   As Numeric
+Local _cProduto                                     As Character
+Local _nPosAliq                                     As Numeric
+Local _nAliqExcel                                   As Numeric
+Local _cMsg                                         As Character
+
+Begin Sequence
+    _nPosNCM    := aScan(_aItens[1], {|oJson| oJson["campo"] == "W8_TEC" })
+    _cNCM       := _aItens[1][_nPosNCM]["conteudo"]
+
+    _nPosProdut := aScan(_aItens[1], {|oJson| oJson["campo"] == "W8_COD_I" })
+    _cProduto   := AllTrim(_aItens[1][_nPosProdut]["conteudo"])
+
+    _nPosAliq   := aScan(_aItens[1], {|oJson| oJson["campo"] == "EIJ_ALACOF" })
+    _nAliqExcel := _aItens[1][_nPosAliq]["conteudo"]
+
+    BeginSql alias _cAliasPesq
+        SELECT COALESCE(SYD.R_E_C_N_O_,0) AS SYD_RECNO
+        FROM %table:SYD% SYD
+        WHERE SYD.%notdel%
+            AND SYD.YD_FILIAL  = %xFilial:SYD%
+            AND SYD.YD_TEC     = %exp:_cNCM%
+    EndSql
+    //             AND SWV.WV_COD_I    =  %exp:_cCodI%            
+    //             AND SW8.W8_QTDE     = %exp:_nQtde%
+    If (_cAliasPesq)->(EoF()) .Or. (_cAliasPesq)->SYD_RECNO == 0
+        _cMsg := "NCM " + _cNCM + " do produto " + _cProduto + " não cadastrado na tabela SYD. Processo abortado."
+        ::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
+        Break
+    Endif
+
+    SYD->(Dbgoto((_cAliasPesq)->SYD_RECNO))
+    //Validação: Coluna W da planilha SEMPRE comparar com o conteúdo do campo YD_PER_COF, na tabela SYD.
+    //Condições: 
+    //- Verificar o conteúdo do campo EIJ_ALACOF. Se for igual a YD_PER_COF, não faz nada. E a coluna W se for igual a YD_PER_COF, não faz nada.
+    
+    //- Verificar o conteúdo do campo EIJ_ALACOF. Se for igual a YD_PER_COF, não faz nada. 
+    // Porém, se a coluna W for diferente de YD_PER_COF, fazer a subtração do conteúdo da planilha da coluna W 
+    // (menos) YD_PER_COF. O resultado que seria a majoração, preencher no campo EIJ_ALCOFM.
+    If EIJ->EIJ_ALACOF == SYD->YD_PER_COF .And.  _nAliqExcel <> SYD->YD_PER_COF
+        //Caso a subtração da coluna W com YD_PER_COF der negativo, não fazer a substituição de nada. 
+        //Apenas retornar no log de que a alíquota no cadastro de NCM está incompatível com o processo. 
+        //Isso fará com que o usuário verifique o cadastro e corrija, pois o que é mandatório para o processo de importação, é a alíquota que está na planilha.
+        If (_nAliqExcel - SYD->YD_PER_COF) < 0
+            _cMsg := "Alíquota do NCM " + _cNCM + " do produto " + _cProduto + " está incompatível com o processo gerando uma diferença negativa entre planilha e SYD."
+            ::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
+            Break
+        Endif
+        _nAliq := _nAliqExcel - SYD->YD_PER_COF
+        RecLock("EIJ", .F.)
+        EIJ->EIJ_ALCOFM  := _nAliq
+        EIJ->(MsUnlock())
+        _cMsg := "% Majorado Cofins "+ cValToChar(_nAliq) +" do "+ _cNCM + " do produto " + _cProduto + " alterado EIJ_ALCOFM."
+        ::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
+    // Verificar o conteúdo do campo EIJ_ALACOF. Se for diferente de YD_PER_COF, fazer a subtração do conteúdo da planilha 
+    // da coluna W (menos) YD_PER_COF. O resultado que seria a majoração, preencher no campo EIJ_ALCOFM e alterar 
+    // o campo EIJ_ALACOF com YD_PER_COF.
+    ElseIf EIJ->EIJ_ALACOF <> SYD->YD_PER_COF .And.  _nAliqExcel <> SYD->YD_PER_COF
+        _nAliq := _nAliqExcel - SYD->YD_PER_COF
+        RecLock("EIJ", .F.)
+        EIJ->EIJ_ALCOFM  := _nAliq
+        EIJ->EIJ_ALACOF  := SYD->YD_PER_COF
+        EIJ->(MsUnlock())
+        _cMsg := "% Majorado Cofins "+ cValToChar(_nAliq) +" do "+ _cNCM + " do produto " + _cProduto + " alterado EIJ_ALCOFM."
+        ::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
+    Endif
+
+End Sequence
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif      
+ReturN Nil
 
 
 /*/
