@@ -661,6 +661,7 @@ Begin Sequence
 	 	_cCliFat		:= (_cAliasTRB)->VS1_CLIFAT
 		_cLoja 			:= (_cAliasTRB)->VS1_LOJA
 		_cFormaPgto 	:= (_cAliasTRB)->VS1_FORPAG
+        _cTP 			:= AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do or???amento (Venda/Transferencia/Remessa) //Dac 17/09/2026 - desenvolveram a lógica para que se existir na Z07 AGRUPA SE NÃO EXISTIR NÃO AGRUPA - ISTO DEVERIA SER DEFINIDO EM TABELA CUSTOMIZADA
 		_aVS1			:= {}
 		_lSepara		:= .F.
 		_lValCred 		:= .T.
@@ -684,7 +685,7 @@ Begin Sequence
 			EndIf
 			
 			If VS1->VS1_VTOTNF == 0
-				_cObs :="Orcamento "+ AllTrim(VS1->VS1_NUMORC) +" com Total Zerado, nao sera separado  referente a Onda "+_cAglutina+" !
+				_cObs :="Orcamento "+ AllTrim(VS1->VS1_NUMORC) +" com Total Zerado, nao sera separado  referente a Onda "+_cAglutina+" ! "
 				VS1->(RecLock("VS1",.F.))
 					VS1->VS1_STATUS := "0"
 					VS1->VS1_XBO    := "E"
@@ -701,7 +702,7 @@ Begin Sequence
 			//No caso de ja possuir reserva aguardar
 			If VS1->VS1_STATUS $ "R_T"
 				VS1->(RecLock("VS1",.F.))
-				_cObs			:="Orcamento "+ AllTrim(VS1->VS1_NUMORC) +" esta com reserva, nao sera separado  referente a Onda "+_cAglutina+" !
+				_cObs			:="Orcamento "+ AllTrim(VS1->VS1_NUMORC) +" esta com reserva, nao sera separado  referente a Onda "+_cAglutina+" !"
 				VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
 				VS1->(MsUnlock())
 				(_cAliasTRB)->(DbSkip())
@@ -710,7 +711,7 @@ Begin Sequence
 			//Validar Valor Minimo
 			If (_cAliasTRB)->LIMITE_SX5 > 0 .And. (_cAliasTRB)->LIMITE_SX5 > VS1->VS1_VTOTNF 
 				VS1->(RecLock("VS1",.F.))
-				_cObs			:="Orcamento "+ AllTrim(VS1->VS1_NUMORC) +" com valor "+AllTrim(cValtoChar(VS1->VS1_VTOTNF))+", nao menor que o Valor Minimo"+AllTrim(cValtoChar((_cAliasTRB)->LIMITE_SX5))+" ref. onda "+_cAglutina+" !
+				_cObs			:="Orcamento "+ AllTrim(VS1->VS1_NUMORC) +" com valor "+AllTrim(cValtoChar(VS1->VS1_VTOTNF))+", menor que o Valor Minimo "+AllTrim(cValtoChar((_cAliasTRB)->LIMITE_SX5))+" ref. onda "+_cAglutina+" !"
 				VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
 				VS1->(MsUnlock())
 				(_cAliasTRB)->(DbSkip())
@@ -927,7 +928,7 @@ Begin Sequence
 			(_cAliasTRB)->(DbSkip())
 			_oSay:SetText(StrZero(_nRegProcess,7)+" Registros - Reg. Lidos " + StrZero(_nProcessado,7)+ " Reg. Gerados "+StrZero(_nGerado,7)  )
 			ProcessMessage() 
-
+			/* Alterado DAC 17/09/2026
 			//Verificar o tipo de orcamento na Vx5, para saber se aglutina ou nao 
             _cTP := AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do or???amento (Venda/Transferencia/Remessa)
 
@@ -937,7 +938,10 @@ Begin Sequence
 									   .And.  _cFormaPgto   = (_cAliasTRB)->VS1_FORPAG) .and.   _cTP       =  (_cAliasTRB)->VS1_XTPPED  //sE ACHOU NA Z07
                Exit
 			Endif
-
+			*/
+			If Empty(_cTP)
+				Exit
+			Endif 
     	EndDo
 		//Garantir que ira retirar o lock
 		VS1->(MsUnlock()) // Retirar SoftLock do VS1
