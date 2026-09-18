@@ -912,7 +912,7 @@ Return _cRet
 
 
 /*
-//Majoração 
+//Majoração  atualizar campo de majoração caso exista diferença entre aliquotas
 EIJ Tabela Adições Declaração Imp 
 SYD Nomenclatura Comum do Mercosul
 */
@@ -960,7 +960,7 @@ Begin Sequence
     //- Verificar o conteúdo do campo EIJ_ALACOF. Se for igual a YD_PER_COF, não faz nada. 
     // Porém, se a coluna W for diferente de YD_PER_COF, fazer a subtração do conteúdo da planilha da coluna W 
     // (menos) YD_PER_COF. O resultado que seria a majoração, preencher no campo EIJ_ALCOFM.
-    If EIJ->EIJ_ALACOF == SYD->YD_PER_COF .And.  _nAliqExcel <> SYD->YD_PER_COF
+    If _nAliqExcel <> SYD->YD_PER_COF  //EIJ->EIJ_ALACOF == SYD->YD_PER_COF .And.  _nAliqExcel <> SYD->YD_PER_COF
         //Caso a subtração da coluna W com YD_PER_COF der negativo, não fazer a substituição de nada. 
         //Apenas retornar no log de que a alíquota no cadastro de NCM está incompatível com o processo. 
         //Isso fará com que o usuário verifique o cadastro e corrija, pois o que é mandatório para o processo de importação, é a alíquota que está na planilha.
@@ -978,7 +978,7 @@ Begin Sequence
     // Verificar o conteúdo do campo EIJ_ALACOF. Se for diferente de YD_PER_COF, fazer a subtração do conteúdo da planilha 
     // da coluna W (menos) YD_PER_COF. O resultado que seria a majoração, preencher no campo EIJ_ALCOFM e alterar 
     // o campo EIJ_ALACOF com YD_PER_COF.
-    ElseIf EIJ->EIJ_ALACOF <> SYD->YD_PER_COF .And.  _nAliqExcel <> SYD->YD_PER_COF
+    ElseIf _nAliqExcel <> SYD->YD_PER_COF //EIJ->EIJ_ALACOF <> SYD->YD_PER_COF //.And.  _nAliqExcel <> SYD->YD_PER_COF
         _nAliq := _nAliqExcel - SYD->YD_PER_COF
         RecLock("EIJ", .F.)
         EIJ->EIJ_ALCOFM  := _nAliq
