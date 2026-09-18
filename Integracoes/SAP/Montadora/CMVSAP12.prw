@@ -1148,6 +1148,11 @@ while !(cAliasNF)->(Eof())
 					Loop
 				Endif
 
+				If ( (Empty(SE1->E1_BAIXA) .AND. Alltrim(SE1->E1_HIST) == 'CANCELADO') .AND. (cAliasNF)->Z7_XOPEPRO = 1 )
+					SE1->(Dbskip())
+					Loop
+				Endif
+
 				nNumAux++
 
 				nPos := aScan( aSimple, {|aVet| aVet[2] == "numeroItemDocumentoContabilidade" .and. aVet[5] == "ContasAReceberRequest#1.documentos#1.AccountReceivable#" + Alltrim(Str(nz))} )//numeroItemDocumentoContabilidade
