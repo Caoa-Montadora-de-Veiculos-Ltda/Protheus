@@ -420,7 +420,7 @@ User Function VA060CR()
 			
 			cNUmBco := U_fGetNUmBco() //ESTA NO FONTE MULTIBOL.PRW
 						
-			cNNumSDig := SubStr(EE_CODCART,2,2)+StrZero(Val(cNUmBco),11) 
+			cNNumSDig := SubStr(SEE->EE_CODCART,2,2)+StrZero(Val(cNUmBco),11)
 			
 			L := Len(cNNumSDig) 						// REGRA DIGITO DO NOSSO NUMERO PARA 237 BRADESCO (MODULO11)
 			D := 0
@@ -1042,7 +1042,7 @@ Local _cTmpAlias := GetNextAlias()
 local aKeySe1	 := {}
 Local _cParcela  := "Z0"
 Local x 		 := 1
-Local cChave     := ""
+Local cChaveZ7   := ""
 
 cQuery += CRLF + " select "
 cQuery += CRLF + "     SE1.E1_XFORMA, "
@@ -1170,8 +1170,8 @@ Begin Transaction
 
 		EndIf
 
-		If Empty(cChave)
-			cChave := (_cTmpAlias)->CHAVEZ7
+		If Empty(cChaveZ7)
+			cChaveZ7 := (_cTmpAlias)->CHAVEZ7
 		EndIf
 		
 		(_cTmpAlias)->(DbSkip())
@@ -1198,20 +1198,50 @@ Begin Transaction
 
 	Next x
 
-	U_ZF11GENSAP(xFilial("SZ7"),;   //Filial
-                 "SF2"	       ,;	//Tabela
-                 "1"		   ,;	//Indice Utilizado
-                 cChave		   ,;	//Chave
-                 3			   ,;	//Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-                 2				)	//Operação SAP 1=Inclusao;2=cancelamento
+	If !Empty(cChaveZ7)
+		cAliTRB := GetNextAlias()
 
-	U_ZF11GENSAP(xFilial("SZ7"),;   //Filial
-                 "SF2"	       ,;	//Tabela
-                 "1"		   ,;	//Indice Utilizado
-                 cChave		   ,;	//Chave
-                 1			   ,;	//Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-                 1				)	//Operação SAP 1=Inclusao;2=cancelamento
+		BeginSQL Alias cAliTRB
+			SELECT
+				SZ7.Z7_FILIAL
+			FROM
+				%Table:SZ7% SZ7
+			WHERE
+				    SZ7.Z7_FILIAL  = %xFilial:SZ7%
+				AND SZ7.Z7_CHAVE   = %exp:cChaveZ7%
+				AND SZ7.Z7_XTABELA = 'SF2'
+				AND SZ7.Z7_XINDICE = '1'
+				AND SZ7.%notDel%
+		EndSQL
 
+		lEnvSAP := .T.
+
+		DBSelectArea(cAliTRB)
+
+		If (cAliTRB)->(!Eof())
+			If !Empty((cAliTRB)->Z7_XXML) .OR. (cAliTRB)->Z7_XSTATUS != "P"
+				lEnvSAP := .F.
+			EndIf
+		EndIf
+
+		(cAliTRB)->(DbCloseArea())
+
+		If lEnvSAP
+			U_ZF11GENSAP(xFilial("SZ7"),;   //Filial
+						"SF2"	       ,;	//Tabela
+						"1"		       ,;	//Indice Utilizado
+						cChaveZ7	   ,;	//Chave
+						3			   ,;	//Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
+						2				)	//Operação SAP 1=Inclusao;2=cancelamento
+
+			U_ZF11GENSAP(xFilial("SZ7"),;   //Filial
+						"SF2"	       ,;	//Tabela
+						"1"		       ,;	//Indice Utilizado
+						cChaveZ7	   ,;	//Chave
+						1			   ,;	//Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
+						1				)	//Operação SAP 1=Inclusao;2=cancelamento
+		EndIf
+	EndIf
 End Transaction
 
 RestArea(aAreaVS9)
