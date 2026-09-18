@@ -661,7 +661,7 @@ Begin Sequence
 	 	_cCliFat		:= (_cAliasTRB)->VS1_CLIFAT
 		_cLoja 			:= (_cAliasTRB)->VS1_LOJA
 		_cFormaPgto 	:= (_cAliasTRB)->VS1_FORPAG
-        _cTP 			:= AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do or???amento (Venda/Transferencia/Remessa) //Dac 17/09/2026 - desenvolveram a lógica para que se existir na Z07 AGRUPA SE NÃO EXISTIR NÃO AGRUPA - ISTO DEVERIA SER DEFINIDO EM TABELA CUSTOMIZADA
+        _cTP 			:= AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do or???amento (Venda/Transferencia/Remessa) //Dac 17/09/2026 - desenvolveram a lógica para que se existir na Z07 AGRUPA SE NÃO EXISTIR NÃO AGRUPA - ISTO DEVERIA SER DEFINIDO EM TABELA CUSTOMIZADA .
 		_aVS1			:= {}
 		_lSepara		:= .F.
 		_lValCred 		:= .T.
