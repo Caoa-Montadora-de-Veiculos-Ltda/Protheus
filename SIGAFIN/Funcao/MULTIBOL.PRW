@@ -21,7 +21,7 @@
 ±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
 ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
 /*/
- 
+  
 User Function MULTIBOL()
 
 	//Local	aPergs     := {}
@@ -68,17 +68,17 @@ User Function MULTIBOL()
 	Endif
 	cIndexName	:= Criatrab(Nil,.F.)
 	cIndexKey	:= "E1_PORTADO+E1_CLIENTE+E1_PREFIXO+E1_NUM+E1_PARCELA+E1_TIPO+DTOS(E1_EMISSAO)"
-	cFilter		+= "E1_FILIAL=='"+xFilial("SE1")+"'.And.E1_SALDO>0.And."
-	cFilter		+= "E1_PREFIXO>='" + MV_PAR01 + "'.And.E1_PREFIXO<='" + MV_PAR02 + "'.And."
-	cFilter		+= "E1_NUM>='" + MV_PAR03 + "'.And.E1_NUM<='" + MV_PAR04 + "'.And."
-	cFilter		+= "E1_PARCELA>='" + MV_PAR05 + "'.And.E1_PARCELA<='" + MV_PAR06 + "'.And."
-	cFilter		+= "E1_PORTADO>='" + MV_PAR07 + "'.And.E1_PORTADO<='" + MV_PAR08 + "'.And."
-	cFilter		+= "E1_CLIENTE>='" + MV_PAR09 + "'.And.E1_CLIENTE<='" + MV_PAR10 + "'.And."
-	cFilter		+= "E1_LOJA>='" + MV_PAR11 + "'.And.E1_LOJA<='"+MV_PAR12+"'.And."
-	cFilter		+= "DTOS(E1_EMISSAO)>='"+DTOS(mv_par13)+"'.and.DTOS(E1_EMISSAO)<='"+DTOS(mv_par14)+"'.And."
-	cFilter		+= 'DTOS(E1_VENCREA)>="'+DTOS(mv_par15)+'".and.DTOS(E1_VENCREA)<="'+DTOS(mv_par16)+'".And.'
-	cFilter		+= "E1_NUMBOR>='" + MV_PAR17 + "'.And.E1_NUMBOR<='" + MV_PAR18 + "'.And."
-	cFilter      += "!(E1_TIPO$MVABATIM)"
+	cFilter		+= "E1_FILIAL == '" + xFilial("SE1") + "'.And. E1_SALDO > 0 .And."
+	cFilter		+= "E1_PREFIXO >= '" + MV_PAR01 + "'.And.E1_PREFIXO <='" + MV_PAR02 + "'.And."
+	cFilter		+= "E1_NUM >= '" + MV_PAR03 + "' .And. E1_NUM <= '" + MV_PAR04 + "' .And."
+	cFilter		+= "E1_PARCELA >= '" + MV_PAR05 + "'.And. E1_PARCELA <= '" + MV_PAR06 + "' .And. "
+	cFilter		+= "E1_PORTADO >= '" + MV_PAR07 + "'.And. E1_PORTADO <= '" + MV_PAR08 + "' .And. "
+	cFilter		+= "E1_CLIENTE >= '" + MV_PAR09 + "'.And. E1_CLIENTE <= '" + MV_PAR10 + "' .And. "
+	cFilter		+= "E1_LOJA >= '" + MV_PAR11 + "'.And. E1_LOJA <= '" + MV_PAR12 + "'.And."
+	cFilter		+= "DTOS(E1_EMISSAO) >= '" + DTOS(mv_par13) + "' .and. DTOS(E1_EMISSAO) <= '" + DTOS(mv_par14) + "'.And."
+	cFilter		+= 'DTOS(E1_VENCREA) >= "' + DTOS(mv_par15) + '" .and. DTOS(E1_VENCREA) <= "' + DTOS(mv_par16) + '".And.'
+	cFilter		+= "E1_NUMBOR >= '" + MV_PAR17 + "' .And. E1_NUMBOR <= '" + MV_PAR18 + "' .And. "
+	cFilter      += " !(E1_TIPO$MVABATIM) "
 	//cFilter		+= "E1_PORTADO<>'   '"
 
 	IndRegua("SE1", cIndexName, cIndexKey,, cFilter, "Aguarde selecionando registros....")
@@ -189,15 +189,17 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 	Local aBolText
 	Local aDadCaoa	:= {}
 
-	Local nI           := 1
-	Local aCB_RN_NN    := {}
-	Local nVlrAbat	   := 0
-	Local cNUmBco      := ''
-		
-	Private cBanco   := ""
-	Private cAgencia := ""
-	Private cConta   := ""
-	Private cSubCt   := ""
+	Local nI          := 1
+	Local aCB_RN_NN   := {}
+	Local nVlrAbat	  := 0
+	Local cNUmBco     := ''
+	Local cCondicao   := "SE1->(!Eof())"
+	Local lGravaSE1   := .F.
+
+	Private cBanco    := ""
+	Private cAgencia  := ""
+	Private cConta    := ""
+	Private cSubCt    := ""
 
 	Private aCabec  := {}
 	Private cArq    := SE1->E1_NUM + ".rel"
@@ -239,11 +241,17 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 	eNDIF
 
 	If !(IsInCallStack("U_xGBolVei") .or. IsInCallStack("U_GeraBol"))   //!IsInCallStack("U_xGBolVei")
-		dbGoTop()
 		ProcRegua(RecCount())
+		SE1->(dbGoTop())
+		cCondicao   := "SE1->(!Eof())"
 	EndIf
-
-	While SE1->(!EOF()) .AND. cChvTit == SE1->E1_FILIAL + SE1->E1_PREFIXO + SE1->E1_NUM //SE1->E1_CLIENTE+SE1->E1_LOJA+SE1->E1_PREFIXO+SE1->E1_NUM
+	
+	If isInCallStack("U_ZPECF013") .OR. isInCallStack("VEIA060") .OR. isInCallStack("MATA410")
+		SE1->(DbSeek(cChvTit))
+		cCondicao   := "SE1->(!Eof()) .AND. cChvTit == SE1->E1_FILIAL + SE1->E1_PREFIXO + SE1->E1_NUM "
+	endif
+		
+	While &cCondicao //SE1->(!EOF()) .AND. cChvTit == SE1->E1_FILIAL + SE1->E1_PREFIXO + SE1->E1_NUM //SE1->E1_CLIENTE+SE1->E1_LOJA+SE1->E1_PREFIXO+SE1->E1_NUM
 
 		If IsInCallStack("U_xGBolVei") .or. IsInCallStack("U_GeraBol")    // IsInCallStack("U_xGBolVei")
 			If !(SE1->(E1_FILIAL + E1_PREFIXO + E1_NUM) == cChvTit) 
@@ -326,8 +334,11 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 			dbSkip()
 			Loop
 		EndIf
-		
-		cNUmBco := U_fGetNUmBco()
+		if isInCallStack("U_ZPECF013")
+			lGravaSE1 := .T.
+		endif
+
+		cNUmBco := U_fGetNUmBco(lGravaSE1)
 
 		//uÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿
 		//³ Posiciona o SA1 (Cliente)             ³
@@ -448,7 +459,16 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 			EndIf
 			
 		Else
-			cNroDoc	:= StrZero(1,8)//STRZERO(VAL(SE1->E1_NUM),10)	// primeira vez
+			cNroDoc	:= StrZero(1,11)//STRZERO(VAL(SE1->E1_NUM),10)	// primeira vez
+			If aDadosBanco[1] == "001"
+				cNroDoc	:= StrZero(1,5)
+			ElseIf aDadosBanco[1] = "237"
+				cNroDoc := StrZero(1,11)
+			ElseIf aDadosBanco[1] == "341"
+				cNroDoc := StrZero(1,8)
+			ElseIf aDadosBanco[1] == "033"
+				cNroDoc := StrZero(1,12)
+			EndIf
 		EndIf
 
 		//cNroDoc	:= STRZERO(VAL(cNroDoc),10)
@@ -478,6 +498,32 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 						SE1->E1_TIPO									,;  //	[8]	Tipo do Titulo
 						AllTrim(SE1->E1_NUM) + IIF(!Empty(SE1->E1_PARCELA)," - " + AllTrim(SE1->E1_PARCELA) ,"") }   //	[9]	Numero Titulo + - + Parcela
 
+
+		//GRAVACAO DO NUMBCO COM DIGITO VERIFICADOR
+		DbSelectArea("SE1")
+
+		If aDadosBanco[1] == "001"
+			cNumBco := SubStr(Alltrim(aCB_RN_NN[3]),1,11)+SubStr(Alltrim(aCB_RN_NN[3]),13,1)
+		ElseIf aDadosBanco[1] == "237"
+			cNumBco := SubStr(Alltrim(aCB_RN_NN[3]),4,13) 
+		ElseIf aDadosBanco[1] == "341"
+			cNumBco := SubStr(aCB_RN_NN[3],5,8)
+		ElseIf aDadosBanco[1] == "033"
+			cNumBco := Right(aCB_RN_NN[3],12)
+		EndIf
+
+		RecLock("SE1",.f.)
+		If Empty(Alltrim(SE1->E1_NUMBCO))
+			SE1->E1_NUMBCO 	:= StrTran(cNumBco,"-","") //cNumBco
+		Endif
+
+			SE1->E1_PORTADO := aDadosBanco[1] //Banco
+			SE1->E1_AGEDEP  := cAgencia		  //Agencia
+			SE1->E1_CONTA   := cConta		  //Conta
+		SE1->(Msunlock()) 
+		SE1->(DbCommit())
+
+
 		//aDadCaoa := xChasTit(SE1->E1_FILIAL,SE1->E1_NUM)
 		aDadCaoa := xChasTit(SE1->E1_FILORIG,SE1->E1_NUM)
 
@@ -506,6 +552,7 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 	Endif
 	//EndIf
 
+	FwFreeObj(oPrint)
 
 Return nil
 
@@ -1109,6 +1156,8 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 
 	oPrint:StartPage()   // Inicia uma nova pagina
 
+
+
 	/******************/
 	/* PRIMEIRA PARTE */
 	/******************/
@@ -1622,28 +1671,6 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	oPrint:FWMSBAR("INT25" /*cTypeBar*/,61/*nRow*/ ,2/*nCol*/, aCB_RN_NN[1]/*cCode*/,oPrint/*oPrint*/,.T./*lCheck*/,/*Color*/,.T./*lHorz*/,0.0174/*74/*nWidth*/, 1/*nHeigth*/,.F./*lBanner*/,"Arial"/*cFont*/,NIL/*cMode*/,.F./*lPrint*/,1/*nPFWidth*/, 1/*nPFHeigth*/,.F./*lCmtr2Pix*/)
 	//oPrint:FWMsBar("INT25",nRow3 + 2690 ,5 ,aCB_RN_NN[1] , oPrint, .F.,,.T.,0.025, 1.1,.T.,"Arial",nil,.F.,1,1,.F.)
 
- 	DbSelectArea("SE1")
-
-	If aDadosBanco[1] == "001"
-		cNumBco := SubStr(Alltrim(aCB_RN_NN[3]),1,11)+SubStr(Alltrim(aCB_RN_NN[3]),13,1)
-	ElseIf aDadosBanco[1] == "237"
-		cNumBco := SubStr(Alltrim(aCB_RN_NN[3]),4,13) 
-	ElseIf aDadosBanco[1] == "341"
-		cNumBco := SubStr(aCB_RN_NN[3],5,8)
-	ElseIf aDadosBanco[1] == "033"
-		cNumBco := Right(aCB_RN_NN[3],12)
-	EndIf
-
-	RecLock("SE1",.f.)
-	If Empty(Alltrim(SE1->E1_NUMBCO))
-		SE1->E1_NUMBCO 	:= StrTran(cNumBco,"-","") //cNumBco
-	Endif
-
-		SE1->E1_PORTADO := aDadosBanco[1] //Banco
-		SE1->E1_AGEDEP  := cAgencia		  //Agencia
-		SE1->E1_CONTA   := cConta		  //Conta
-	SE1->(Msunlock()) 
-
 	oPrint:EndPage() // Finaliza a pagina
 
 Return Nil
@@ -1845,7 +1872,7 @@ Trava a tabela SEE para evitar que se utlize a mesma numeracao de boletos em var
  
 /*/
  
-User Function fGetNUmBco()
+User Function fGetNUmBco(lGravaSE1)
 
     Local aArea    	:= FWGetArea()
 	Local aAreaSEE 	:= SEE->(FWGetArea())
@@ -1857,12 +1884,13 @@ User Function fGetNUmBco()
 	Local	cNUmBco := Alltrim(SEE->EE_FAXATU) 
 	Local	cFaxIni	:= Alltrim(SEE->EE_FAXINI) 
 	Local	cFaxFim := Alltrim(SEE->EE_FAXFIM) 
-
+	Default lGravaSE1 := .f.
+	
 	DbSelectArea("SEE")
     SEE->(DbSetOrder(1))
 
-    While !LockByName("MULTIBOL", .T., .F.)
-		nX := Random(1000,2000)
+    While !LockByName("MULTIBOL", .T., .T.)
+		nX := Random(1000,8000)
 		Sleep(nX)
     EndDo
 
@@ -1873,16 +1901,22 @@ User Function fGetNUmBco()
 	nAno 	:=	Year(Date())
 	cData	:=	cValToChar(nAno) + '0101'
 
-	cNUmBco := Alltrim(SEE->EE_FAXATU) 
-	cFaxIni	:= Alltrim(SEE->EE_FAXINI) 
-	cFaxFim := Alltrim(SEE->EE_FAXFIM) 
+	cNUmBco   := Alltrim(SEE->EE_FAXATU) 
+	cFaxIni	  := Alltrim(SEE->EE_FAXINI) 
+	cFaxFim   := Alltrim(SEE->EE_FAXFIM) 
+	cCarTeira := SubStr(SEE->EE_CODCART,2,2)
 
 	Do While .T.
 
 		//Verifica na Sa1 se o CNPJ encontra-se Cadatrado
 		_cQrySe1 := "SELECT E1_NUMBCO "
 		_cQrySe1 += "FROM " + RetSqlName("SE1") + " SE1 "
-		_cQrySe1 += "WHERE SUBSTR(SE1.E1_NUMBCO,2,10) = '" + cNUmBco + "' AND SE1.E1_EMISSAO >= '" + cData + "' " 
+		_cQrySe1 += "WHERE SUBSTR(SE1.E1_NUMBCO,2,10) = '" + cNUmBco + "' "
+		_cQrySe1 += " 	AND SE1.E1_EMISSAO >= '" + cData           + "' "
+		_cQrySe1 += "	AND SE1.E1_FILORIG  = '" + SEE->EE_EXTFPRC + "' "
+		_cQrySe1 += "	AND SE1.E1_PORTADO  = '" + SEE->EE_CODIGO  + "' "
+		_cQrySe1 += " 	AND SE1.E1_AGEDEP   = '" + SEE->EE_AGENCIA + "' "
+		_cQrySe1 += "	AND SE1.E1_CONTA    = '" + SEE->EE_CONTA   + "' "
 
 		If Select("SE1NBCO") > 0
 			SE1NBCO->(DbCloseArea())
@@ -1906,18 +1940,35 @@ User Function fGetNUmBco()
 			Endif
 
 			RecLock("SEE", .F.)
-       		SEE->EE_FAXATU := cNUmBco	//StrZero(Val(SEE->EE_FAXATU) + 1,10) 
+				SEE->EE_FAXATU := StrZero(Val(cNUmBco) + 1,10)  //Desta forma grava o Proximo Numero a ser utilizado na tabela SEE
 			SEE->(MsUnlock())
+			SEE->(DbCommit())
+			
+			If (lGravaSE1 .and. Empty(SE1->E1_NUMBCO)) //.or. (lDuplicado .and. !Empty(SE1->E1_NUMBCO))
+
+				cNNumSDig := cCarteira+StrZero(Val(cNUmBco),11) 															//Nosso Numero sem digito
+				cNUmBco   := cNNumSDig + AllTrim( modulo11( cNNumSDig,SEE->EE_CODIGO ) )													//Nosso Numero + Digito
+				cNUmBco   := substr(cNUmBco,3,12)                                                         //Nosso Numero sem carteira + digito
+				
+				RecLock("SE1",.F.)
+					SE1->E1_NUMBCO  := cNUmBco			//Nosso Numero
+					SE1->E1_PORTADO := SEE->EE_CODIGO  	//Banco
+					SE1->E1_AGEDEP  := SEE->EE_AGENCIA	//Agencia
+					SE1->E1_CONTA   := SEE->EE_CONTA	//Conta
+				SE1->(MsUnlock())
+				SE1->(DbCommit())
+
+			EndIf
 			Exit
 		Endif
-	
+
 	Enddo
 
 	If Select("SE1NBCO") > 0
 		SE1NBCO->(DbCloseArea())
 	EndIf
 
-	UnLockByName("MULTIBOL", .T., .F.)
+	UnLockByName("MULTIBOL", .T., .T.)
 
 	FWRestArea(aAreaSEE)
     FWRestArea(aArea)
