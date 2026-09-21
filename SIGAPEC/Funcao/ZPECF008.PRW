@@ -940,9 +940,11 @@ Begin Sequence
                Exit
 			Endif
 			*/
+
 			If Empty(_cTP)  //Solicitado pelo Felipe 21/09/26
 				Exit
 			Endif 
+
     	EndDo
 		//Garantir que ira retirar o lock
 		VS1->(MsUnlock()) // Retirar SoftLock do VS1
