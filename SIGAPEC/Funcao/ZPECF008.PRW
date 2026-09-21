@@ -1350,7 +1350,7 @@ Begin Sequence
 		Ze solicitou validacao do KIT 03/02/2022 DAC */
 		_lRet := ZPECF08KIT( _cNumOrc, _cGrupo, _cCodProd, _cArmazem, @_nQtdeItem, (_cAliasPesq)->NREGVS3, _lParcial, _cMarca )
 		//Caso consegui completar orcamento posso sair
-		If _lRet //.and. _nQtdeItem <= 0   //kit tem que ser tratado diferente na questao quantidade se retornar verdadeiro a quantidade do produto original ja foi zerada na funcionalidade
+		If _lRet .and. _nQtdeItem <= 0   //kit tem que ser tratado diferente na questao quantidade se retornar verdadeiro a quantidade do produto original ja foi zerada na funcionalidade
 			(_cAliasPesq)->(DbSkip())  //Devo verificar se existem outros itens
 			_lSepara := .T.   
 			Loop
@@ -1363,7 +1363,6 @@ Begin Sequence
 		Endif	 
 
 		aAdd(_aParc, {(_cAliasPesq)->NREGVS3, _cCodProd, _nQtdeItem, _aMensAglu, .T., .T.})  //adiciona para gerar backorder caso nao consiga separar
-
 
 		cArmSAldo := (_cAliasPesq)->VS3_LOCAL
 		For _nI := 1 To Len(_aArmazem)
@@ -1388,6 +1387,12 @@ Begin Sequence
 				Exit
 			EndIf
 		Next
+
+		If cArmSAldo == (_cAliasPesq)->VS3_LOCAL
+			_lSepara := .F.
+		Else
+			_lSepara := .T.
+		EndIf
 
 		_cObs     := If(Len(_aBak) > 0,"","Nao possui Saldo total conforme parametrizacao armazem "+_cArmazem) 
 		_nLimDesc := (_cAliasPesq)->VS3_VALTOT
