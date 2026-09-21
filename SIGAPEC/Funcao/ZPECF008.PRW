@@ -686,6 +686,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 			.And. _cFormaPgto 	== (_cAliasTRB)->VS1_FORPAG
 
 			_lRet		 := .T.
+			_lZerado     := .F.
 			_aMensAglu	 := {}
 			_aVS1Alt     := {}
 			_lInconSaldo := .F.  //inconsistencias com saldo serao as unicas que gravarao XBO = S conforme alinhado com Ze 04/02/2022  DAC 04/02/2022
@@ -3060,7 +3061,9 @@ Begin Sequence
 		_cObs += "Nao localizado itens do orcamento "+_cNumOrc
 			_cObs 	+= CRLF
 		Break
-	EndIf 
+	EndIf
+
+	_lZerado := .F. 
 
 	While (_cAliasPesq)->(!Eof()) 
 		VS3->(DbGoto( (_cAliasPesq)->NREGVS3))
