@@ -928,6 +928,7 @@ Begin Sequence
 			(_cAliasTRB)->(DbSkip())
 			_oSay:SetText(StrZero(_nRegProcess,7)+" Registros - Reg. Lidos " + StrZero(_nProcessado,7)+ " Reg. Gerados "+StrZero(_nGerado,7)  )
 			ProcessMessage() 
+			
 			/* Alterado DAC 17/09/2026
 			//Verificar o tipo de orcamento na Vx5, para saber se aglutina ou nao 
             _cTP := AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do or???amento (Venda/Transferencia/Remessa)
