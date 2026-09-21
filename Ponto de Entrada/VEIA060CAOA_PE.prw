@@ -1214,25 +1214,29 @@ Begin Transaction
 				AND SZ7.%notDel%
 		EndSQL
 
-		lEnvSAP := .T.
+		lEnvSAP  := .T.
+		lEnvProc := .F.
 
 		DBSelectArea(cAliTRB)
 
 		If (cAliTRB)->(!Eof())
 			If !Empty((cAliTRB)->Z7_XXML) .OR. (cAliTRB)->Z7_XSTATUS != "P"
-				lEnvSAP := .F.
+				lEnvSAP  := .F.
+				lEnvProc := (cAliTRB)->Z7_XSTATUS = "P"
 			EndIf
 		EndIf
 
 		(cAliTRB)->(DbCloseArea())
 
 		If lEnvSAP
-			U_ZF11GENSAP(xFilial("SZ7"),;   //Filial
-						"SF2"	       ,;	//Tabela
-						"1"		       ,;	//Indice Utilizado
-						cChaveZ7	   ,;	//Chave
-						3			   ,;	//Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-						2				)	//Operação SAP 1=Inclusao;2=cancelamento
+			If lEnvProc
+				U_ZF11GENSAP(xFilial("SZ7"),;   //Filial
+							"SF2"	       ,;	//Tabela
+							"1"		       ,;	//Indice Utilizado
+							cChaveZ7	   ,;	//Chave
+							3			   ,;	//Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
+							2				)	//Operação SAP 1=Inclusao;2=cancelamento
+			EndIf
 
 			U_ZF11GENSAP(xFilial("SZ7"),;   //Filial
 						"SF2"	       ,;	//Tabela

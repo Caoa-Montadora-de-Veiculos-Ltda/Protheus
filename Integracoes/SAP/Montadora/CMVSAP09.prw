@@ -29,7 +29,7 @@ Endif
 
 // cancelamento de nota de saida e nota de entrada, geram a sz7 por outros pontos de entrada
 //If IsInCallStack("MATA520") .or. (IsInCallStack("MATA103") .and. !Inclui  .and. !Altera)
-If IsInCallStack("MATA520") .or. ((IsInCallStack("MATA103") .or. IsInCallStack("MATA140")) .and. !Inclui  .and. !Altera) // 15/10/19
+If IsInCallStack("MATA520") .or. ((IsInCallStack("MATA103") .or. IsInCallStack("MATA140")) .and. !Inclui  .and. !Altera) .OR. (IsInCallStack("VEIA060") .AND. INCLUI) // 15/10/19
   	Return()
 Endif 
 
