@@ -6,16 +6,14 @@
 Programa.:              ZFISR018
 Autor....:              CAOA - Sandro Ferreira
 Data.....:              09/08/2024
-Descricao / Objetivo:   Relatório de Cabeçalho NF de Entrada
+Descricao / Objetivo:   Relatorio de Cabecalho NF de Entrada
 Doc. Origem:            
 Solicitante:            Micaellen Pereira Leal
 Uso......:              
 Obs......:
 =====================================================================================
 */
-
 User Function ZFISR018()
-
     Local aArea    := FWGetArea()
     Local aPergs   := {}
 	Local dDtEmiss := Ctod(Space(8))
@@ -60,12 +58,11 @@ Criacao do arquivo Excel na funcao ZFISR018
 @version 1.0
 @type function
 /*/
-
 Static Function fGeraExcel()
     Local cQryDad    := ""
     Local oFWMsExcel
     Local oExcel
-    Local cArquivo   := GetTempPath() + "ZFISR018.xml"
+    Local cArquivo   := "C:\TEMP\ZFISR018.xml"                   //GetTempPath() + "ZFISR018.xml"
     Local cWorkSheet := "Notas Fiscais de Entrada"
     Local cWorkSh    := "Notas Fiscais de Entrada Canceladas"
     Local cTitulo    := "Notas Fiscais de Entrada"
@@ -247,13 +244,13 @@ Static Function fGeraExcel()
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "ICMS_OUTROS", 1, 1, .F.)
     oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "ICMS_DIFAL", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "BASE_SUBST ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, " VALOR_SUBST", 1, 1, .F.)
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VALOR_SUBST", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "BASE_IPI ", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VAL_IPI ", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "IPI_ISENTO ", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "IPI_OUTROS ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, " OUTRAS_DESPESAS", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, " DESCONTO", 1, 1, .F.)
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "OUTRAS_DESPESAS", 1, 1, .F.)
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "DESCONTO", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "BASE_PIS ", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VALOR_PIS ", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "BASE_COF ", 1, 1, .F.)
@@ -261,9 +258,9 @@ Static Function fGeraExcel()
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "CHAVE ", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "PIS_ST_ZFM ", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VAL_PISSTZFM ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, " COF_ST_ZFM", 1, 1, .F.)
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "COF_ST_ZFM", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VAL_COFST_ZFM ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, " OBSERVACAO", 1, 1, .F.)
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "OBSERVACAO", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "USERINC ", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "USERALT ", 1, 1, .F.) 
      
@@ -441,7 +438,7 @@ Static Function fGeraExcel()
             cLogAlt := aLog[2]
 
         //Adicionando uma nova linha
-       oFWMsExcel:AddRow(cWorkSh, cTitul, {      ;
+        oFWMsExcel:AddRow(cWorkSh, cTitul, {     ;
                      (QRY_DAD)->CNPJ            ,;
                      (QRY_DAD)->INS_EST         ,;
                      (QRY_DAD)->CODIGO          ,;
@@ -493,6 +490,9 @@ Static Function fGeraExcel()
     //Ativando o arquivo e gerando o xml
     oFWMsExcel:Activate()
     oFWMsExcel:GetXMLFile(cArquivo)
+
+    //oFWMsExcel:DeActivate()
+    //FreeObj(oFWMsExcel)
      
     //Abrindo o excel e abrindo o arquivo xml
     oExcel := MsExcel():New()
