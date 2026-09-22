@@ -33,7 +33,8 @@ Begin Sequence
 			_cMens := "Quantidade "+AllTrim(Str(aCols[_nPos][_nPosQtde]))+" invalida"
 			MsgStop(_cMens, "ATENCAO")
 			Break
-		Endif 
+		Endif
+		_lRet := .T. 
 	Next _nPos
 End Sequence 
 Return _lRet
