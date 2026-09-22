@@ -940,7 +940,6 @@ Begin Sequence
                Exit
 			Endif
 			*/
-
 			If Empty(_cTP)  //Solicitado pelo Felipe 21/09/26
 				Exit
 			Endif 
