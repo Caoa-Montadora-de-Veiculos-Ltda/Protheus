@@ -142,7 +142,7 @@ For nPos := 1 To Len(aLote)
     aAdd( aLinha , { "cPlaca"         , "       "                                                                    } ) // [n][1][13] //PLACA | 7 caracteres (considerando que pode não ter placa)
     aAdd( aLinha , { "cAnoFab"        , Substr( AllTrim( (cAliasNF)->ANOMODELO ) , 1 , 4 )                           } ) // [n][1][14] //ANO_FAB | 4 caracteres
     aAdd( aLinha , { "cAnoMod"        , Substr( AllTrim( (cAliasNF)->ANOMODELO ) , 5 , 8 )                           } ) // [n][1][15] //ANO_MODELO | 4 caracteres
-    aAdd( aLinha , { "cVlrUnit"       , PadL( StrTran( cValToChar( (cAliasNF)->VALBRUT ) , "." , "") , 12 , "0" )    } ) // [n][1][16] //VALOR | valor da NF | 12 caracteres
+    aAdd( aLinha , { "cVlrUnit"       , PadL( AllTrim( StrTran( Transform( (cAliasNF)->VALBRUT, "999999999.99" ), ".", "" ) ), 12, "0" )    } ) // [n][1][16] //VALOR | valor da NF | 12 caracteres
     aAdd( aLinha , { "cNumSeq"        , PadL( cValToChar( nPos ) , 5 , "0" )                                         } ) // [n][1][17] //NUM_SEQUENCIAL | Número sequencial de identificação de NF dentro do lote. Como vamos mandar uma NF por lote, sempre será 00001 | 5 caracteres
 
     aAdd( aLinha , { "cCliente"       , cCliente                                                                     } ) // [n][1][18] // Cliente
@@ -310,7 +310,7 @@ If oFWriter:Create() // se criar o arquivo preenche com as informações da Nota
     cMontad     := PadR( Substr( cMontad , 1 , 40 ) , 40 )                      // MONTADORA                        | 40 caracteres
     cModOper    := Substr( cModOper , 1 , 1 )                                   // MOD_OPERACAO considerar como “1” | 01 caracter
     cQtdItens   := cQtdItens                                                    // QTD_BENS                         | 05 caracteres
-    cVlrTot     := PadL( StrTran( cValToChar( nTotal ) , "." , "") , 12 , "0" ) // VALOR_TOTAL                      | 12 caracteres
+    cVlrTot     := PadL( AllTrim( StrTran( Transform( nTotal, "999999999.99" ), ".", "" ) ), 12, "0" ) //PadL( StrTran( cValToChar( nTotal ) , "." , "") , 12 , "0" ) // VALOR_TOTAL                      | 12 caracteres
     nVlrTot     := val(cVlrTot) / 100
 
     cHeader := cTpRegistro + cCNPJFIDC + cNomeFIDC + cCNPJMontad + cMontad + cModOper + cData + cQtdItens + cVlrTot + cLote
