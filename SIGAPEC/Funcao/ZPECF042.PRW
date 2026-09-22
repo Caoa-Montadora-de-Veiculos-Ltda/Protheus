@@ -39,9 +39,9 @@ Local aFilter    As Array //Filter Array
 Local nOrder     As Numeric //Order
 Local nUlt       := 0
 Local nPos       AS Numeric //Loop Control
-Local _cFilial   := cValToChar(cFilant)
-Local _cFilFR    := SUBSTR(_cFilial,1,6)+Space(04)
-Local _cCodTot   := ""
+//Local _cFilial   := cValToChar(cFilant)
+//Local _cFilFR    := SUBSTR(_cFilial,1,6)+Space(04)
+//Local _cCodTot   := ""
 Local _aVlMin    := {}
 //Local nX         As Numeric //Loop Control
 //Local lExecuta  := SuperGetMV( "CMV_PEC053"  ,,.F.) //Se .T. não pode usar
@@ -662,11 +662,11 @@ Local cQuery := ""
             Z07->Z07_ARMD   := (cAliasTMP)->AB8_LOCAL  
             Z07->Z07_RANKA  := (cAliasTMP)->CO3_RANK   
             Z07->Z07_RANKD  := (cAliasTMP)->CO3_RANK  
-            Z07->Z07_PACREA := (cAliasTMP)->PACRESC  
-            Z07->Z07_PACRED := (cAliasTMP)->PACRESC 
-            Z07->Z07_PACREA := (cAliasTMP)->PDECRES  
-            Z07->Z07_PACRED := (cAliasTMP)->PDECRES
-            Z07->Z07_VALMIN := (cAliasTMP)->VALMIN    
+            //Z07->Z07_PACREA := (cAliasTMP)->PACRESC  
+            //Z07->Z07_PACRED := (cAliasTMP)->PACRESC 
+            //Z07->Z07_PACREA := (cAliasTMP)->PDECRES  
+            //Z07->Z07_PACRED := (cAliasTMP)->PDECRES
+            //Z07->Z07_VALMIN := (cAliasTMP)->VALMIN    
             Z07->(MsUnlock())
          EndIf
 
@@ -904,11 +904,11 @@ Local lRet := .T.
             Z07->Z07_ARMD   := cArm02
             Z07->Z07_RANKA  := cPriorid1  
             Z07->Z07_RANKD  := cPriorid1
-            Z07->Z07_PACREA := VAL(_cPacrea) 
-            Z07->Z07_PACRED := VAL(nAcres) 
-            Z07->Z07_PDECAN := VAL(_cPdecan) 
-            Z07->Z07_DECDEP := VAL(nDecres) 
-            Z07->Z07_VALMIN := VAL(_nVLMINF)              
+            //Z07->Z07_PACREA := VAL(_cPacrea) 
+            //Z07->Z07_PACRED := VAL(nAcres) 
+            //Z07->Z07_PDECAN := VAL(_cPdecan) 
+            //Z07->Z07_DECDEP := VAL(nDecres) 
+            //Z07->Z07_VALMIN := VAL(_nVLMINF)              
             Z07->(MsUnlock())
          EndIf
          
@@ -1180,11 +1180,11 @@ Local _cPriorid1
             Z07->Z07_RGLOGD := cDePara1 
             Z07->Z07_ARMD   := cArm02
             Z07->Z07_RANKD  := cPriorid1  
-            Z07->Z07_PACREA := VAL(nAcres)   
-            Z07->Z07_PACRED := VAL(_nDesSeg)              
-            Z07->Z07_PDECAN := VAL(nDecres)     
-            Z07->Z07_DECDEP := VAL(_nAcrsEmer)
-    	      Z07->Z07_VALMIN := _nVLMINF 
+            //Z07->Z07_PACREA := VAL(nAcres)   
+            //Z07->Z07_PACRED := VAL(_nDesSeg)              
+            //Z07->Z07_PDECAN := VAL(nDecres)     
+            //Z07->Z07_DECDEP := VAL(_nAcrsEmer)
+    	      //Z07->Z07_VALMIN := _nVLMINF 
             Z07->(MsUnlock())
          EndIf
 
@@ -1251,7 +1251,7 @@ Static Function zAltPar(cMotivo,cConteud)
     If FWPutSX5(,cTabela, Alltrim(cMotivo), cTextoPor, cTextoSpa, cTextoEng)
         //FWAlertSuccess("Item " + cMotivo + " da Tabela " + cTabela + " gravado com sucesso!", "Sucesso")
     Else
-        FWAlertError("Não foi possível gravar o registro na SX5.", "Erro")
+        //FWAlertError("Não foi possível gravar o registro na SX5.", "Erro")   //Inibido por aparecer mesmo gravando
     EndIf
 
    /* Local nAtual    := 0
