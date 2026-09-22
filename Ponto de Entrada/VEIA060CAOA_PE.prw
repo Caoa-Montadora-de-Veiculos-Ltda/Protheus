@@ -1208,7 +1208,7 @@ Begin Transaction
 				%Table:SZ7% SZ7
 			WHERE
 				    SZ7.Z7_FILIAL  = %xFilial:SZ7%
-				AND SZ7.Z7_CHAVE   = %exp:cChaveZ7%
+				AND SZ7.Z7_XCHAVE  = %exp:cChaveZ7%
 				AND SZ7.Z7_XTABELA = 'SF2'
 				AND SZ7.Z7_XINDICE = '1'
 				AND SZ7.%notDel%

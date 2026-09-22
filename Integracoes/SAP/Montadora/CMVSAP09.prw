@@ -1,4 +1,4 @@
-#include 'protheus.ch'
+#include 'totvs.ch'
 #include 'parmtype.ch'
 
 /*
