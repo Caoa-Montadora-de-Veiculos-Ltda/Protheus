@@ -4,7 +4,7 @@
 Programa.:              NFEMNUCC 
 Autor....:              Joni Lima
 Data.....:              23/07/2019
-Descricao / Objetivo:   PE cria bot√£o na tela de carta de corre√ß√£o
+Descricao / Objetivo:   PE cria bot„oo na tela de carta de correÁ„o
 Doc. Origem:            GAP
 Solicitante:            Cliente
 Uso......:              CAOA Montadora de Veiculos - GAP 678

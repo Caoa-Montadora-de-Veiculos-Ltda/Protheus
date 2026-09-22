@@ -1,6 +1,6 @@
 #Include "TOTVS.ch"
 #Include "FWMVCDEF.ch"
-
+//Incluído botão altera peso
 User Function GFEA044()
 Local aArea     := GetArea()
 Local aParam    := PARAMIXB

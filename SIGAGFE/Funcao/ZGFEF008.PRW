@@ -2,7 +2,7 @@
 #include "TOTVS.ch"
 #INCLUDE 'FWMVCDEF.CH'
 /*/{Protheus.doc} ZGFEF008
-//Cadastro de Notas com CC-e (Conversão TL++)
+//Cadastro de Notas com CC-e (Conversão TL++) - Visualizar e alterar Frete
 Altera Tipo de Frete e o Modal
 @author DAC denilso
 @since 23/07/2023
