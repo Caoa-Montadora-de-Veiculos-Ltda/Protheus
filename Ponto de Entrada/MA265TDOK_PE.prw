@@ -34,6 +34,7 @@ Begin Sequence
 			MsgStop(_cMens, "ATENCAO")
 			Break
 		Endif 
+		_lRet := .T.
 	Next _nPos
 End Sequence 
 Return _lRet
