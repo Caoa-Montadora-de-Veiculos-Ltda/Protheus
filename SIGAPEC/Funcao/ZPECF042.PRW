@@ -20,7 +20,7 @@
 @version  	V.01
 @since  	11/12/2024
 @return  	NIL
-@obs         
+@obs        Tela chamda de Lousa 
 @project
 @history    Seleciona Tipos de Pedidos.   
 Z00 = Tipo de Pedido
@@ -230,7 +230,6 @@ Private oBrowse 		:= FWMBrowse():New()
       ENDIF
       (cAliasTMP)->(DBSkip())
    EndDo
-
 
    //Inicio do Rang do Picking
    //DBSelectArea(cAliasTMP)
