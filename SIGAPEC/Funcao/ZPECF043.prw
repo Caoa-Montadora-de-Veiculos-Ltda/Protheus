@@ -75,6 +75,8 @@ Begin Sequence
 		oBrowse:AddButton("Fechar",{|| MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
 		// Botao para produtos similares
 		//oBrowse:AddButton("Similares"  	, { || FWMsgRun(,{ | _oSay | ZPECF30ITS() 		}, "Itens Relacionados"	, "Localizando"				) },,,, .F., 2 )
+		// Botao para salvar sugestão
+		oBrowse:AddButton("Submeter Sugestão"  	, { || FWMsgRun(,{ | _oSay | ProcSubmSug(cAliasSai) 	}, "Submetendo Sugestão"	, "Aguarde..."				) },,,, .F., 2 )
 
 		oBrowse:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 		oBrowse:Activate() 		// Exibe o browse
@@ -163,26 +165,25 @@ Begin Sequence
 
 	// Monta array de parametros para tela
 	_aParam	 := {}
-	//				{ Tipo, Descricao, Inicializador, Picture, Mascara, consulta F3, Validacao, Tamanho, Obrigatorio }
-	aAdd( _aParam,	{1	,OemToAnsi("Produto De")				,_cCodProdDe	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) // [1]
-	aAdd( _aParam,	{1	,OemToAnsi("Produto Ate")				,_cCodProdAte	,"@!"				,".T."	,"SB1"	,".T."	,100	,.F.	}	) // [2]
-	aAdd( _aParam,	{1	,OemToAnsi("Marca")						,_cMarca		,"@!"				,".T."	,"VE1"	,".T."	,100	,.F.	}	) // [3]
-	aAdd( _aParam,	{1	,OemToAnsi("Grupo")						,_cGrupo		,"@!"				,".T."	,"SBM"	,".T."	,100	,.F.	}	) // [4]
-	aAdd( _aParam,	{1	,OemToAnsi("Dias de Cobertura")			,nDDCober		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [5]
-	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Maritimo")		,nTTimeM		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [6]
-	aAdd( _aParam,	{1	,OemToAnsi("Transit Time Aereo")		,nTTimeA		,"@E 999"			,".T."	,	    ,".T."	,020	,.T.	}	) // [7]
-	//aAdd( _aParam,	{1	,OemToAnsi("Retroagir Ate o dia")		,_dDia			,"@D"				,".T."	,	    ,".T."	,100	,.T.	}	) // [8] GAP517
-	aAdd( _aParam,	{1	,OemToAnsi("Retroagir Ate o dia")		,DtoC(dEnd)		,""				    ,".T."	,	    ,".F."	,050	,.T.	}	) // [8]
-	aAdd( _aParam,	{2	,OemToAnsi("Media por DIAS ou MESES")	,cCombo			,{"DIAS","MESES"}	, 090	, ".T."	, .T.					}	) // [9]
-	aAdd( _aParam,	{2	,OemToAnsi("Ordena por")				,cCombo2		,aOrdem				, 090	, ".T."	, .T.					}	) // [10]
+	//				{ Tipo , Descricao							  , Inicializador , Picture			 , Mascara , consulta F3 , Validacao , Tamanho , Obrigatorio }
+	aAdd( _aParam ,	{ 1	   , OemToAnsi("Produto De")			  , _cCodProdDe	  , "@!"			 , ".T."   , "SB1"	     , ".T."	 , 100	   , .F.	     } ) // [01]
+	aAdd( _aParam ,	{ 1	   , OemToAnsi("Produto Ate")			  , _cCodProdAte  , "@!"			 , ".T."   , "SB1"	     , ".T."	 , 100	   , .F.	     } ) // [02]
+	aAdd( _aParam ,	{ 1	   , OemToAnsi("Marca")					  , _cMarca		  , "@!"			 , ".T."   , "VE1"	     , ".T."	 , 100	   , .F.	     } ) // [03]
+	aAdd( _aParam ,	{ 1	   , OemToAnsi("Grupo")					  , _cGrupo		  , "@!"			 , ".T."   , "SBM"	     , ".T."	 , 100	   , .F.	     } ) // [04]
+	aAdd( _aParam ,	{ 1	   , OemToAnsi("Dias de Cobertura")		  , nDDCober	  , "@E 999"		 , ".T."   ,	         , ".T."	 , 020	   , .T.	     } ) // [05]
+	aAdd( _aParam ,	{ 1	   , OemToAnsi("Transit Time Maritimo")	  , nTTimeM		  , "@E 999"		 , ".T."   ,	         , ".T."	 , 020	   , .T.	     } ) // [06]
+	aAdd( _aParam ,	{ 1	   , OemToAnsi("Transit Time Aereo")	  , nTTimeA		  , "@E 999"		 , ".T."   ,	         , ".T."	 , 020	   , .T.	     } ) // [07]
+	aAdd( _aParam ,	{ 1	   , OemToAnsi("Retroagir Ate o dia")	  , DtoC(dEnd)	  , ""				 , ".T."   ,	         , ".F."	 , 050	   , .T.	     } ) // [08]
+	aAdd( _aParam ,	{ 2	   , OemToAnsi("Media por DIAS ou MESES") , cCombo		  , {"DIAS","MESES"} , 090	   , ".T."	     , .T.					             } ) // [09]
+	aAdd( _aParam ,	{ 2	   , OemToAnsi("Ordena por")			  , cCombo2		  , aOrdem			 , 090	   , ".T."	     , .T.					             } ) // [10]
 
 	// Monta Tela principal
-	aAdd(_aSays,OemToAnsi("Este Programa tem como objetivo o Cacular a Sugestao de Compras,"	)	) 
-	aAdd(_aSays,OemToAnsi("conforme definicao dos parametros."									)	) 
+	aAdd( _aSays , OemToAnsi("Este Programa tem como objetivo o Cacular a Sugestao de Compras,"	)	) 
+	aAdd( _aSays , OemToAnsi("conforme definicao dos parametros."								)	) 
 
-	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
-	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
-	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aParam,_cTitle,@_aRet,,,.T.,,,,"ZPECF043",.T.,.F.)	}	}	) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd( _aButtons , { 1 , .T. , {|o| FechaBatch(),_nRet:=1										} } ) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd( _aButtons , { 2 , .T. , {|o| FechaBatch()													} } ) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
+	aAdd( _aButtons , { 5 , .T. , {|o| ParamBox(_aParam,_cTitle,@_aRet,,,.T.,,,,"ZPECF043",.T.,.F.)	} } ) // 1- Ok / 2- Cancelar / 3- Excluir / 4- Incluir / 5- Param.
 
 	// Exibe tela de parametros
 	FormBatch( _cTitle, _aSays, _aButtons )
@@ -202,11 +203,11 @@ Begin Sequence
 
 	Endif
 
-	_cCodProdDe		:= _aRet[1]
-	_cCodProdAte	:= _aRet[2]
-	_cMarca			:= _aRet[3]
-	_cGrupo			:= _aRet[4]
-	_cMeses			:= DToS(CToD(_aRet[8])) //DtoS(_aRet[8]) //
+	_cCodProdDe		:= _aRet[01]
+	_cCodProdAte	:= _aRet[02]
+	_cMarca			:= _aRet[03]
+	_cGrupo			:= _aRet[04]
+	_cMeses			:= DToS(CToD(_aRet[08])) //DtoS(_aRet[8]) //
 
 	SB1->(DbSetOrder(1))
 	
@@ -297,9 +298,10 @@ Local cQrySugMes 	:= ""
 Local cQrySlct		:= ""
 Local cQryJoin		:= ""
 Local cQryGroup		:= ""
-Local cTpPedidos	:= " '010', '011' " 						// Não considerar como demanda pedidos do tipo: Baixa interna e simulação
-Local cStatus		:= " 'C' " 										// Não considerar como demanda pedidos com status cancelado
-Local cCGC 		    := " '03471344000410', '03471344000177' "	// Não considerar como demanda Motor shop: 03471344000410 | Fabrica: 03471344000177
+Local cTpPedidos	:= AllTrim(SuperGetMV("CMV_PEC054",," '010','011','013' "				  ) ) // Não considerar como demanda pedidos do tipo: Baixa interna e simulação
+Local cStatus		:= AllTrim(SuperGetMV("CMV_PEC055",," 'C' "								  ) ) // Não considerar como demanda pedidos com status cancelado
+Local cCGC 		    := AllTrim(SuperGetMV("CMV_PEC056",," '03471344000410','03471344000177' " ) ) // Não considerar como demanda Motor shop: 03471344000410 | Fabrica: 03471344000177
+Local cTpProdutos 	:= AllTrim(SuperGetMV("CMV_PEC057",," 'MC','SV','AI','SF','EM' "		  ) ) // Não considerar esses Tipos de Produto na Sugestao de Compras
 
 Static _nPeriodo		:= 0
 Static _cMedidaTempo	:= ""	// {"DIAS","MESES"}
@@ -307,15 +309,15 @@ Static _cMedidaTempo	:= ""	// {"DIAS","MESES"}
 Begin Sequence
 
 	// Atribui os parametros nas respectivas variaveis
-	_cCodProdDe		:= AllTrim(_aRet[1])
-	_cCodProdAte	:= AllTrim(_aRet[2])
-	_cMarca			:= _aRet[3]
-	_cGrupo			:= _aRet[4]
-	nDDCober		:= _aRet[5]
-	nTTimeM			:= _aRet[6]
-	nTTimeA			:= _aRet[7]
-	_cData			:= DToS(CToD(_aRet[8])) //DtoS(_aRet[8]) //
-	_cMedidaTempo	:= _aRet[9]
+	_cCodProdDe		:= AllTrim(_aRet[01])
+	_cCodProdAte	:= AllTrim(_aRet[02])
+	_cMarca			:= _aRet[03]
+	_cGrupo			:= _aRet[04]
+	nDDCober		:= _aRet[05]
+	nTTimeM			:= _aRet[06]
+	nTTimeA			:= _aRet[07]
+	_cData			:= DToS(CToD(_aRet[08])) //DtoS(_aRet[8]) //
+	_cMedidaTempo	:= _aRet[09]
 	cOrdem			:= _aRet[10]
 
 	Do Case
@@ -331,7 +333,7 @@ Begin Sequence
 
 	If _cMedidaTempo == "DIAS"
 
-		_nPeriodo	:= cValToChar(CalcDias(CToD(_aRet[8])))	// Calculo dos dias uteis // CalcDias(_aRet[8])
+		_nPeriodo	:= cValToChar(CalcDias(CToD(_aRet[08])))	// Calculo dos dias uteis // CalcDias(_aRet[8])
 
 		// Mantem calculo em dias
     	cCobM := cValToChar(nDDCober + nTTimeM)	// Dias de Cobertura + Transit Time (Maritimo)
@@ -339,7 +341,7 @@ Begin Sequence
 
 	Else
 
-		_nPeriodo	:= cValToChar(CalcMeses(CToD(_aRet[8])))	// Calculo dos meses // CalcMeses(_aRet[8])
+		_nPeriodo	:= cValToChar(CalcMeses(CToD(_aRet[08])))	// Calculo dos meses // CalcMeses(_aRet[8])
 		
 		// Converte dias para meses (aproximacao: 1 mes = 22 dias) // GAP424 - Alterado para 22 dias, considerar dias uteis apenas
     	cCobM := cValToChar((nDDCober + nTTimeM) / 22)	// Dias de Cobertura + Transit Time (Maritimo)
@@ -356,16 +358,16 @@ Begin Sequence
 
     aCampos := {}
 	// Campos utilizados na consulta e no Browse
-	//			   { Alias	, Campo			, Tipo						, Titulo		 														, Tamanho	, Decimal		, Pict 				   		, Browse	}
-    Aadd( aCampos, { "SB1"	, "B1_COD"  	, TamSX3("B1_COD")[3]		, "Produto"	 															, TamSX3("B1_COD")[1]		, TamSX3("B1_COD")[2]		, "@!" 				   	, .T.		})	// [1] Cod Produto
-    Aadd( aCampos, { "SB1"	, "B1_DESC"  	, TamSX3("B1_DESC")[3]		, "Descricao" 															, TamSX3("B1_DESC")[1]	  	, TamSX3("B1_DESC")[2]		, "@!" 				   	, .T.		})	// [2] Descri Produto
-    Aadd( aCampos, { "SB1"	, "B1_TIPO"  	, TamSX3("B1_TIPO")[3]		, "Tipo"		 														, TamSX3("B1_TIPO")[1]		, TamSX3("B1_TIPO")[2]		, "@!" 				   	, .T.		})	// [3] Tipo Produto
-	Aadd( aCampos, { "SB1"	, "B1_GRUPO"	, TamSX3("B1_GRUPO")[3]		, "Grupo"	 															, TamSX3("B1_GRUPO")[1]		, TamSX3("B1_GRUPO")[2]		, "@!" 				   	, .T.		})	// [4] Grupo
-	Aadd( aCampos, { "SA2"  , "A2_NOME"		, TamSX3("A2_NOME")[3]		, "Fornecedor"	 														, TamSX3("A2_NOME")[1]	   	, TamSX3("A2_NOME")[2]		, "@!" 				   	, .T.		})	// [5] Fornecedor
-	Aadd( aCampos, { "SZO"	, "ZO_MARCA"	, TamSX3("ZO_MARCA")[3]		, "Marca"	 															, TamSX3("ZO_MARCA")[1]		, TamSX3("ZO_MARCA")[2]		,					   	, .T. 		})	// [6] Marca
-	Aadd( aCampos, { "SZO"	, "ZO_CURVQTD"	, TamSX3("ZO_CURVQTD")[3]	, "Curva"	 															, TamSX3("ZO_CURVQTD")[1]	, TamSX3("ZO_CURVQTD")[2]	,					   	, .T.		})	// [7] Curva
-    Aadd( aCampos, { "SB1"	, "B1_UM"   	, TamSX3("B1_UM")[3]		, "Unidade"	 															, TamSX3("B1_UM")[1]		, TamSX3("B1_UM")[2]		,					   	, .T. 		})	// [8] Unidade de Medida
-	Aadd( aCampos, { "SB1"	, "B1_XPRCFOB"	, TamSX3("B1_XPRCFOB")[3]	, "Preco FOB"															, TamSX3("B1_XPRCFOB")[1]	, TamSX3("B1_XPRCFOB")[2]	, "@E 999,999,999.99999", .T. 		})	// [9] Quantidade Atual
+	//			   { Alias	, Campo			, Tipo						, Titulo		 														, Tamanho					, Decimal					, Pict 				   	, Browse	}
+    Aadd( aCampos, { "SB1"	, "B1_COD"  	, TamSX3("B1_COD")[3]		, "Produto"	 															, TamSX3("B1_COD")[1]		, TamSX3("B1_COD")[2]		, "@!" 				   	, .T.		})	// [01] Cod Produto
+    Aadd( aCampos, { "SB1"	, "B1_DESC"  	, TamSX3("B1_DESC")[3]		, "Descricao" 															, TamSX3("B1_DESC")[1]	  	, TamSX3("B1_DESC")[2]		, "@!" 				   	, .T.		})	// [02] Descri Produto
+    Aadd( aCampos, { "SB1"	, "B1_TIPO"  	, TamSX3("B1_TIPO")[3]		, "Tipo"		 														, TamSX3("B1_TIPO")[1]		, TamSX3("B1_TIPO")[2]		, "@!" 				   	, .T.		})	// [03] Tipo Produto
+	Aadd( aCampos, { "SB1"	, "B1_GRUPO"	, TamSX3("B1_GRUPO")[3]		, "Grupo"	 															, TamSX3("B1_GRUPO")[1]		, TamSX3("B1_GRUPO")[2]		, "@!" 				   	, .T.		})	// [04] Grupo
+	Aadd( aCampos, { "SA2"  , "A2_NOME"		, TamSX3("A2_NOME")[3]		, "Fornecedor"	 														, TamSX3("A2_NOME")[1]	   	, TamSX3("A2_NOME")[2]		, "@!" 				   	, .T.		})	// [05] Fornecedor
+	Aadd( aCampos, { "SZO"	, "ZO_MARCA"	, TamSX3("ZO_MARCA")[3]		, "Marca"	 															, TamSX3("ZO_MARCA")[1]		, TamSX3("ZO_MARCA")[2]		,					   	, .T. 		})	// [06] Marca
+	Aadd( aCampos, { "SZO"	, "ZO_CURVQTD"	, TamSX3("ZO_CURVQTD")[3]	, "Curva"	 															, TamSX3("ZO_CURVQTD")[1]	, TamSX3("ZO_CURVQTD")[2]	,					   	, .T.		})	// [07] Curva
+    Aadd( aCampos, { "SB1"	, "B1_UM"   	, TamSX3("B1_UM")[3]		, "Unidade"	 															, TamSX3("B1_UM")[1]		, TamSX3("B1_UM")[2]		,					   	, .T. 		})	// [08] Unidade de Medida
+	Aadd( aCampos, { "SB1"	, "B1_XPRCFOB"	, TamSX3("B1_XPRCFOB")[3]	, "Preco FOB"															, TamSX3("B1_XPRCFOB")[1]	, TamSX3("B1_XPRCFOB")[2]	, "@E 999,999,999.99999", .T. 		})	// [09] Quantidade Atual
 	Aadd( aCampos, { ""	 	, "QTD_ATUAL"  	, "N"  						, "Saldo Atual"															, 13	  					, 0							, 						, .T. 		})	// [10] Quantidade Atual
 	Aadd( aCampos, { ""		, "SAIDAS"  	, "N"  						, "Saidas no Periodo" /*("+_nPeriodo+" "+Capital(_cMedidaTempo)+")"*/	, 13	  					, 0							, 						, .T. 		})	// [11] Quantidade Saida
 	Aadd( aCampos, { ""	 	, "MEDIA"  		, "N"  						, "Media Venda no Periodo ("+_nPeriodo+" "+Capital(_cMedidaTempo)+")"	, 13	  					, 0							, 						, .T. 		})	// [12] Media Diaria
@@ -519,7 +521,7 @@ Begin Sequence
 	cQrySug += "				AND SA2.A2_LOJA	= SB1.B1_LOJPROC "												+ CRLF
 	cQrySug += "				AND SA2.D_E_L_E_T_ = ' ' "														+ CRLF
     cQrySug += "        WHERE   SB1.B1_FILIAL = '" + FwXFilial("SB1") + "' "									+ CRLF
-    cQrySug += "                AND SB1.B1_TIPO NOT IN ('MC','SV','AI','SF','EM') "								+ CRLF
+    cQrySug += "                AND SB1.B1_TIPO NOT IN (" + cTpProdutos + ") "									+ CRLF
 	cQrySug += "				AND SB1.B1_DESC NOT LIKE ('%(V)%') AND SB1.B1_DESC NOT LIKE ('%( V )%') AND SB1.B1_DESC NOT LIKE ('%( V)%') AND SB1.B1_DESC NOT LIKE ('%(V )%') "	+ CRLF // GAP424 - Excluir produtos com (V) na Descricao
 	// Se tiver o grupo preenchido no parametro
 	If !Empty(_cGrupo)
@@ -659,9 +661,9 @@ Begin Sequence
 	cQrySug += "            SUM(SC7.C7_QUANT) - SUM(SC7.C7_QUJE) AS C7_QUANT "									+ CRLF // GAP424 - Considerar apenas a quantidade que falta atender (C7_QUANT - C7_QUJE)
 	cQrySug += "        FROM " + RetSqlName('SC7') + " SC7 "													+ CRLF
 	cQrySug += "        WHERE SC7.C7_FILIAL   = '" + FwXFilial("SC7") + "' "									+ CRLF
-	cQrySug += "          AND SC7.C7_QUJE    <> SC7.C7_QUANT "													+ CRLF
-	cQrySug += "          AND SC7.C7_QTDACLA  = 0 "																+ CRLF
-	cQrySug += "          AND SC7.C7_CONAPRO <> 'B' "															+ CRLF
+	cQrySug += "          AND ( SC7.C7_QUANT - SC7.C7_QUJE ) > 0 "												+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
+	//cQrySug += "          AND SC7.C7_QTDACLA  = 0 "															+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
+	//cQrySug += "          AND SC7.C7_CONAPRO <> 'B' "															+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
 	cQrySug += "          AND SC7.C7_TIPO     = 1 "																+ CRLF
 	cQrySug += "          AND SC7.C7_RESIDUO  = ' ' "															+ CRLF
 	cQrySug += "          AND SC7.D_E_L_E_T_  = ' ' "															+ CRLF
@@ -676,9 +678,9 @@ Begin Sequence
 	cQrySug += "        LEFT JOIN " + RetSqlName('SC7') + " SC7 "												+ CRLF
 	cQrySug += "            ON SC7.C7_FILIAL   = '" + FwXFilial("SC7") + "' " 									+ CRLF
 	cQrySug += "            AND SC7.C7_PRODUTO = SIMILAR.VPD_CODREL "											+ CRLF
-	cQrySug += "            AND SC7.C7_QUJE    <> SC7.C7_QUANT "												+ CRLF
-	cQrySug += "            AND SC7.C7_QTDACLA  = 0 "															+ CRLF
-	cQrySug += "            AND SC7.C7_CONAPRO <> 'B' "															+ CRLF
+	cQrySug += "            AND ( SC7.C7_QUANT - SC7.C7_QUJE ) > 0 "											+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
+	//cQrySug += "            AND SC7.C7_QTDACLA  = 0 "															+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
+	//cQrySug += "            AND SC7.C7_CONAPRO <> 'B' "														+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
 	cQrySug += "            AND SC7.C7_TIPO     = 1 "															+ CRLF
 	cQrySug += "            AND SC7.C7_RESIDUO  = ' ' "															+ CRLF
 	cQrySug += "            AND SC7.D_E_L_E_T_  = ' ' "															+ CRLF
@@ -876,7 +878,7 @@ Begin Sequence
 	cQrySug += "        ON TRANS_NOV.D1_COD = PRODUTO.B1_COD "																											+ CRLF
 	cQrySug += "    LEFT JOIN TRANS_SIM "																																+ CRLF
 	cQrySug += "        ON TRANS_SIM.COD_NOVO = PRODUTO.B1_COD "																										+ CRLF
-    cQrySug += "    INNER JOIN MARCA_CURVA "																															+ CRLF
+    cQrySug += "    LEFT JOIN MARCA_CURVA "																																+ CRLF // GAP701 -- RITM0896396 ALTERADO DE INNER PARA LEFT JOIN -- SOLICITADO PARA QUE NÃO DEPENDA DA CURVA, PODE APARECER NA SUGESTAO SEM CURVA
     cQrySug += "        ON MARCA_CURVA.ZO_COD = PRODUTO.B1_COD "																										+ CRLF
     cQrySug += "    LEFT JOIN INV_45_DIAS "																																+ CRLF
 	cQrySug += "        ON INV_45_DIAS.PRODUTO = PRODUTO.B1_COD "																										+ CRLF
@@ -1133,9 +1135,9 @@ Begin Sequence
 //    cQryCom += "        AND EW4.EW4_HAWB = SW6.W6_HAWB "													+ CRLF
 //    cQryCom += "        AND EW4.D_E_L_E_T_ = ' ' "														+ CRLF
     cQryCom += "WHERE   SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "										+ CRLF
-    cQryCom += "    AND SC7.C7_QUJE <> SC7.C7_QUANT "														+ CRLF
-    cQryCom += "    AND SC7.C7_QTDACLA = 0 "																+ CRLF
-    cQryCom += "    AND SC7.C7_CONAPRO <> 'B' "																+ CRLF
+	cQryCom += "    AND ( SC7.C7_QUANT - SC7.C7_QUJE ) > 0 "												+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
+	//cQryCom += "    AND SC7.C7_QTDACLA  = 0 "																+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
+	//cQryCom += "    AND SC7.C7_CONAPRO <> 'B' "															+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
     cQryCom += "    AND SC7.C7_TIPO = 1 "																	+ CRLF
     cQryCom += "    AND SC7.C7_RESIDUO = ' ' "																+ CRLF
     cQryCom += "    AND SC7.C7_PRODUTO = '" + cPrdCom + "' "												+ CRLF
@@ -1340,9 +1342,9 @@ Begin Sequence
     cQryInv += "        AND EW4.EW4_HAWB = SW6.W6_HAWB "													+ CRLF
     cQryInv += "        AND EW4.D_E_L_E_T_ = ' ' "															+ CRLF
     cQryInv += "WHERE   SC7.C7_FILIAL = '" + FwXFilial("SC7") + "' "										+ CRLF
-    cQryInv += "    AND SC7.C7_QUJE <> SC7.C7_QUANT "														+ CRLF
-    cQryInv += "    AND SC7.C7_QTDACLA = 0 "																+ CRLF
-    cQryInv += "    AND SC7.C7_CONAPRO <> 'B' "																+ CRLF
+	cQryInv += "    AND ( SC7.C7_QUANT - SC7.C7_QUJE ) > 0 "												+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
+	//cQryInv += "    AND SC7.C7_QTDACLA  = 0 "																+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
+	//cQryInv += "    AND SC7.C7_CONAPRO <> 'B' "															+ CRLF // GAP701 - Considerar todos os pedidos, mesmo que ainda não foram aprovados
     cQryInv += "    AND SC7.C7_TIPO = 1 "																	+ CRLF
     cQryInv += "    AND SC7.C7_RESIDUO = ' ' "																+ CRLF
     cQryInv += "    AND SC7.C7_PRODUTO = '" + cPrdInv + "' "												+ CRLF
@@ -1400,6 +1402,180 @@ Begin Sequence
 
 	// Ativa o browse
 	oBrowseInv:Activate()
+
+End Sequence
+
+Return 
+
+/*/{Protheus.doc} ProcSubmSug
+	Atualiza a tabela ZZS com os produtos que foram submetidos para sugestão de compra.
+	@type  Static Function
+	@author user
+	@since 19/08/2026
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
+Static Function ProcSubmSug(cAliasSai)
+
+Local nRec       := 0
+Local nIncluidos := 0
+//Local nAlterados := 0
+//Local cCodigo    := ""
+Local cDelete    := ""
+Local cPCodDe	:= ""
+Local cPCodAte := ""
+Local cPMarca	:= ""
+Local cPGrupo	:= ""
+Local nPDDCob	:= 0
+Local nPTTMar	:= 0
+Local nPTTAer	:= 0
+Local dPRetro	:= 0
+Local cPTempo	:= ""
+Local cPOrdem	:= ""
+
+Begin Sequence
+
+	// Atribui os parametros nas respectivas variaveis
+	cPCodDe		:= AllTrim(_aRet[01])
+	cPCodAte	:= AllTrim(_aRet[02])
+	cPMarca		:= AllTrim(_aRet[03])
+	cPGrupo		:= AllTrim(_aRet[04])
+	nPDDCob		:= _aRet[05]
+	nPTTMar		:= _aRet[06]
+	nPTTAer		:= _aRet[07]
+	dPRetro		:= CToD(_aRet[08])
+	cPTempo		:= AllTrim(_aRet[09])
+	cPOrdem		:= AllTrim(_aRet[10])
+
+	Do Case
+		Case cPOrdem == "Em Pedido de Compras"
+			cPOrdem := "ZZS_PEDCOM"
+		Case cPOrdem == "Em Pedido de Venda"
+			cPOrdem := "ZZS_PEDVEN"
+		Case cPOrdem == "Sugestao de Compra Maritimo"
+			cPOrdem := "ZZS_SUGMAR"
+		Case cPOrdem == "Sugestao de Compra Aereo"
+			cPOrdem := "ZZS_SUGAER"
+	EndCase
+
+	cDelete := "DELETE FROM " + RetSqlName("ZZS")
+		
+	If TcSqlExec(cDelete) < 0
+
+		Help( ,, "Caoa",, TcSqlError() , 1, 0)
+		break
+
+	EndIf
+
+	DbSelectArea("ZZS")
+	DbSelectArea(cAliasSai)
+	(cAliasSai)->(DbGoTop())
+
+	While !(cAliasSai)->(Eof())
+
+		/*
+		// Código do produto vindo da tabela temporária
+		cCodigo := AllTrim((cAliasSai)->B1_COD)
+
+		ZZS->(DbSetOrder(1))
+
+		// SE JÁ EXISTE -> ATUALIZA
+		If ZZS->(DbSeek(cFilial + cCodigo))
+		*/
+			If RecLock("ZZS", .T.)
+
+				// Atualiza os campos desejados
+				ZZS->ZZS_FILIAL	:= FWxFilial("ZZS")
+				ZZS->ZZS_COD 	:= AllTrim((cAliasSai)->B1_COD)
+				ZZS_DESC  		:= AllTrim((cAliasSai)->B1_DESC)
+				ZZS_TIPO  		:= AllTrim((cAliasSai)->B1_TIPO)
+				ZZS_GRUPO 		:= AllTrim((cAliasSai)->B1_GRUPO)
+				ZZS_NOME  		:= AllTrim((cAliasSai)->A2_NOME)
+				ZZS_MARCA 		:= AllTrim((cAliasSai)->ZO_MARCA)
+				ZZS_CURQTD		:= AllTrim((cAliasSai)->ZO_CURVQTD)
+				ZZS_UM    		:= AllTrim((cAliasSai)->B1_UM)
+				ZZS_PRCFOB		:= (cAliasSai)->B1_XPRCFOB
+				ZZS_QATU  		:= (cAliasSai)->QTD_ATUAL
+				ZZS_SAIDAS		:= (cAliasSai)->SAIDAS
+				ZZS_MEDIA		:= (cAliasSai)->MEDIA
+				ZZS_DMDMAR 		:= (cAliasSai)->DMD_MAR
+				ZZS_DMDAER		:= (cAliasSai)->DMD_AERO
+				ZZS_PEDCOM		:= (cAliasSai)->PEDCOM
+				ZZS_TRANSP		:= (cAliasSai)->TRANSP
+				ZZS_PEDVEN		:= (cAliasSai)->PEDVEN
+				ZZS_ESTMES		:= (cAliasSai)->ESTMESES
+				ZZS_SUGMAR		:= (cAliasSai)->SUGESMAR
+				ZZS_VLRMAR		:= (cAliasSai)->VLRSGMAR
+				ZZS_SUGAER		:= (cAliasSai)->SUGESAER
+				ZZS_VLRAER		:= (cAliasSai)->VLRSGAER
+				ZZS_MES01		:= (cAliasSai)->MES01
+				ZZS_MES02		:= (cAliasSai)->MES02
+				ZZS_MES03		:= (cAliasSai)->MES03
+				ZZS_MES04		:= (cAliasSai)->MES04
+				ZZS_MES05		:= (cAliasSai)->MES05
+				ZZS_MES06		:= (cAliasSai)->MES06
+				ZZS_MES07		:= (cAliasSai)->MES07
+				ZZS_MES08		:= (cAliasSai)->MES08
+				ZZS_MES09		:= (cAliasSai)->MES09
+				ZZS_MES10		:= (cAliasSai)->MES10
+				ZZS_MES11		:= (cAliasSai)->MES11
+				ZZS_MES12		:= (cAliasSai)->MES12
+				ZZS_DATA  		:= Date()
+				ZZS_HORA  		:= Time()
+				ZZS_USER  		:= AllTrim(cUserName)
+				ZZS_PCODDE		:= AllTrim(cPCodDe)
+				ZZS_PCODAT		:= AllTrim(cPCodAte)
+				ZZS_PMARCA		:= AllTrim(cPMarca)
+				ZZS_PGRUPO		:= AllTrim(cPGrupo)
+				ZZS_PDDCOB		:= nPDDCob
+				ZZS_PTTMAR		:= nPTTMar
+				ZZS_PTTAER		:= nPTTAer
+				ZZS_PRETRO		:= dPRetro
+				ZZS_PTEMPO		:= AllTrim(cPTempo)
+				ZZS_PORDEM		:= AllTrim(cPOrdem)
+
+				MsUnlock()
+
+				nIncluidos++
+
+			EndIf
+		/*
+		// NÃO EXISTE -> INCLUI
+		Else
+
+			If RecLock("ZZS", .T.)
+
+				ZZS->ZZS_FILIAL := cFilial
+				ZZS->ZZS_CODIGO := cCodigo
+
+				// Outros campos da inclusão podem entrar aqui
+
+				MsUnlock()
+
+				nIncluidos++
+
+			EndIf
+		
+		EndIf*/
+
+		// Volta para a tabela temporária
+		//DbSelectArea(cAliasSai)
+		(cAliasSai)->(DbSkip())
+
+		nRec++
+
+	EndDo
+
+	// Mensagem de resultado
+	MsgInfo( ;
+			"Processamento concluído!" + CRLF + CRLF + ;
+			"Registros analisados : " + cValToChar(nRec) + CRLF + ;
+			"Registros incluídos  : " + cValToChar(nIncluidos) )
+			//"Registros atualizados: " + cValToChar(nAlterados);
 
 End Sequence
 

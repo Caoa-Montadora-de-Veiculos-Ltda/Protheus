@@ -28,7 +28,7 @@ Local _oSay			:= Nil
 Local _lRet			:= .T.	
 Local _lJob			:= IsBlind()
 Local _nRegVS1		
-Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
+Local _cFilFRocha 	:= "2010033001"  //AllTrim(SuperGetMV("CMP_FIL301",,"2010033001"))
 
 Default _cAglutina 	:= ""   
 Default _cPicking  	:= ""
@@ -46,13 +46,12 @@ Begin Sequence
 		//Tratar abertura da empresa conforme enviado no parametro
 		Conout("ZWSR007 - Iniciando JOB")
 
-		If Type("cEmpAnt") <> "C" .or. cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilial
-
+		//If Type("cEmpAnt") <> "C" .or. cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilial
+		If Type("cFilAnt") <> "C"
 			Conout("ZWSR007 - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
 			RpcClearEnv() 
 			RPCSetType(3) 
 			RpcSetEnv(_cEmpresa,_cFilial,,,,GetEnvServer(),{ })
-
 		EndIf
 
 		_lRet := ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv , _oSay, _lJob)
