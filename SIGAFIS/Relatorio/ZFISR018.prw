@@ -1,6 +1,7 @@
-#Include "Protheus.ch"
-#Include "Topconn.ch"
-#Include "Totvs.ch"
+#INCLUDE "PROTHEUS.CH"
+#INCLUDE "FWMBROWSE.CH"
+#include "totvs.ch"
+#include "topconn.ch"
 /*
 =====================================================================================
 Programa.:              ZFISR018
@@ -62,7 +63,10 @@ Static Function fGeraExcel()
     Local cQryDad    := ""
     Local oFWMsExcel
     Local oExcel
-    Local cArquivo   := "C:\TEMP\ZFISR018.xml"                   //GetTempPath() + "ZFISR018.xml"
+    Local cDir       := ""
+    Local cArquivo   := ""      //"Caoa_Suporte\ZFISR018.xml"                   //GetTempPath() + "ZFISR018.xml"
+    Local cType 	 := OemToAnsi("Todos") + "(*.*) |*.*|"
+    Local cNomeArqXML:= "ZFISR018"
     Local cWorkSheet := "Notas Fiscais de Entrada"
     Local cWorkSh    := "Notas Fiscais de Entrada Canceladas"
     Local cTitulo    := "Notas Fiscais de Entrada"
@@ -110,8 +114,8 @@ Static Function fGeraExcel()
     cQryDad += "        , SF1.F1_CHVNFE   AS CHAVE "                            + CRLF
     cQryDad += "        , SF1.F1_USERLGI  AS UINCLUI " 		                    + CRLF
     cQryDad += "        , SF1.F1_USERLGA  AS UALTERA " 		                    + CRLF
-    cQryDad += "        , (SF1.F1_BASIMP6*1.65)/100 AS VALOR_PIS "                         + CRLF 
-    cQryDad += "        , (SF1.F1_BASIMP5*7.60)/100 AS VALOR_COF "                         + CRLF    
+    cQryDad += "        , SF1.F1_VALIMP6 AS VALOR_PIS "                         + CRLF //(SF1.F1_BASIMP6*1.65)/100
+    cQryDad += "        , SF1.F1_VALIMP5 AS VALOR_COF "                         + CRLF //(SF1.F1_BASIMP5*7.60)/100   
  	cQryDad += "	    , SF1.F1_ESPECIE  AS ESPECIE "                          + CRLF 
 	cQryDad += "		, SF3.F3_CFO      AS CFOP "                             + CRLF 
 	cQryDad += "		, TO_DATE(SF3.F3_ENTRADA, 'YYYYMMDD')  AS DT_LANC "     + CRLF
@@ -487,18 +491,51 @@ Static Function fGeraExcel()
    
     (QRY_DAD)->(DbCloseArea())
 
-    //Ativando o arquivo e gerando o xml
-    oFWMsExcel:Activate()
-    oFWMsExcel:GetXMLFile(cArquivo)
+    //Selecionar pasta para Geracao
+	cDir := cGetFile(cType, OemToAnsi("Selecione a Pasta "), 0,, .T.,GETF_LOCALFLOPPY + GETF_LOCALHARD + GETF_NETWORKDRIVE + GETF_RETDIRECTORY,)
+	//Parametro: GETF_LOCALFLOPPY - Inclui o floppy drive local.   
+	//           GETF_LOCALHARD - Inclui o Harddisk local.         
 
-    //oFWMsExcel:DeActivate()
-    //FreeObj(oFWMsExcel)
+	cArquivo := cDir + If(SubsTr(cDir,Len(cDir),1) <> "\","\","")+cNomeArqXML
+	If File(cArquivo+".xml")
+		If !MsgYesNo("Arquivo ja existe deseja sobrepor "+cArquivo+".xml ?") 
+			_lRet := .F.
+			Break 
+		Endif 
+		If Ferase(cArquivo+".xml") == -1	
+			MSGInfo("Nao foi possivel apagar arquivo "+cArquivo+"  !","ATENCAO")
+			_lRet := .F.
+			Break
+		EndIf
+	Endif
+
+	oFWMsExcel:Activate()
+	oFWMsExcel:GetXMLFile(AllTrim(cArquivo)+".xml")
+	oFWMsExcel:DeActivate()
+		
+	FreeObj(oFWMsExcel)
+	
+	oExcel := MsExcel():New()           // Abre uma nova conexo com Excel.
+	oExcel:WorkBooks:Open(cArquivo+".xml")     // Abre uma planilha.
+	oExcel:SetVisible(.T.)              // Visualiza a planilha.
+	oExcel:Destroy()                    // Encerra o processo do gerenciador de tarefas.
+
+
+
+
+
+    //Ativando o arquivo e gerando o xml
+//    oFWMsExcel:Activate()
+//   oFWMsExcel:GetXMLFile(cArquivo)
+
+//    oFWMsExcel:DeActivate()
+//    FreeObj(oFWMsExcel)
      
     //Abrindo o excel e abrindo o arquivo xml
-    oExcel := MsExcel():New()
-    oExcel:WorkBooks:Open(cArquivo)
-    oExcel:SetVisible(.T.)
-    oExcel:Destroy()
+//    oExcel := MsExcel():New()
+//    oExcel:WorkBooks:Open(cArquivo)
+//    oExcel:SetVisible(.T.)
+//    oExcel:Destroy()
      
 Return
 
