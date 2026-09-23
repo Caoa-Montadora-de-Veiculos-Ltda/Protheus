@@ -5,14 +5,14 @@
 * Programa..............: mt460fim
 * Author................: Edson Deluca
 * Data..................: 08/11/2018
-* DescriÁ„o / Objetivo..: Ponto de entrada atualizar as tabelas Floor Plan
+* Descri√ß√£o / Objetivo..: Ponto de entrada atualizar as tabelas Floor Plan
 * Doc. Origem...........: Contrato - GAP FIS46
 * Solicitante...........: CAOA             
 * USO...................:
-* ObservaÁ„o............: Verificar se j· n„o existe o PE
+* Observa√ß√£o............: Verificar se j√° n√£o existe o PE
 */
 
-User Function M460FIM()
+User Function MT460FIM()
 
 	Local aArea		:= GetArea()
 	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
