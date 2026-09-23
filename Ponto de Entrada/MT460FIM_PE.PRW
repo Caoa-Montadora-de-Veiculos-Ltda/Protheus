@@ -12,7 +12,7 @@
 * Observação............: Verificar se já não existe o PE
 */
 
-User Function MT460FIM()
+User Function M460FIM()
 
 	Local aArea		:= GetArea()
 	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
