@@ -29,7 +29,7 @@ Endif
 
 // cancelamento de nota de saida e nota de entrada, geram a sz7 por outros pontos de entrada
 //If IsInCallStack("MATA520") .or. (IsInCallStack("MATA103") .and. !Inclui  .and. !Altera)
-If IsInCallStack("MATA520") .or. ((IsInCallStack("MATA103") .or. IsInCallStack("MATA140")) .and. !Inclui  .and. !Altera) .OR. (IsInCallStack("VEIA060") .AND. INCLUI) // 15/10/19
+If IsInCallStack("MATA520") .or. ((IsInCallStack("MATA103") .or. IsInCallStack("MATA140")) .and. !Inclui  .and. !Altera) // 15/10/19
   	Return()
 Endif 
 
@@ -99,7 +99,11 @@ CT2->(dbSetOrder(1))//CT2_FILIAL+DTOS(CT2_DATA)+CT2_LOTE+CT2_SBLOTE+CT2_DOC+CT2_
 If CT2->(dbSeek(cChvCT2))
 	//cChvSZ7 := CT2->( DTOS(CT2_DATA) + CT2_LOTE + CT2_SBLOTE + CT2_DOC )
 	
-	For nCnt:=1 To Len(aTab)
+	For nCnt := 1 To Len(aTab)
+		If (IsInCallStack("VEIA060") .AND. INCLUI .AND. aTab[nCnt] = "SF2")
+			Loop
+		EndIf
+
 		U_ZF11GENSAP(CT2->CT2_FILIAL,; //Filial
 		aTab[nCnt]			 ,;	//Tabela
 		"1"				 ,;	//Indice Utilizado

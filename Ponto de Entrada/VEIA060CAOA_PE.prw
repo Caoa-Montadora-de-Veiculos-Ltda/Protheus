@@ -1069,6 +1069,7 @@ cQuery += CRLF + "     SE1.E1_EMISSAO, "
 cQuery += CRLF + "     VRL.VRL_E1DTVE,  "
 cQuery += CRLF + " 	   NVL((Select E4_XFORMA FROM " + RetSqlName("SE4") + " SE4 WHERE SE4.E4_FILIAL = '" + xFilial("SE4") + "' AND SE4.E4_CODIGO = SF2.F2_COND AND SE4.D_E_L_E_T_ = ' '),' ') AS E4_XFORMA "
 cQuery += CRLF + "     , SF2.F2_DOC||SF2.F2_SERIE||SF2.F2_CLIENTE||SF2.F2_LOJA||SF2.F2_FORMUL||SF2.F2_TIPO CHAVEZ7 "
+cQuery += CRLF + "     , SF2.R_E_C_N_O_ AS SF2RECNO "
 cQuery += CRLF + " from " + RetSqlName("VRL") + " VRL "
 
 cQuery += CRLF + " INNER  JOIN " + RetSqlName("VRK") + " VRK "
@@ -1139,6 +1140,9 @@ DbSelectArea("VS9")
 SE1->(dbSetOrder(1))
 
 Begin Transaction
+
+	nRecSF2 := 0	
+
 	While (_cTmpAlias)->(!EOF())
 		
 		SE1->(DbGoTo((_cTmpAlias)->E1RECNO))
@@ -1173,6 +1177,8 @@ Begin Transaction
 		If Empty(cChaveZ7)
 			cChaveZ7 := (_cTmpAlias)->CHAVEZ7
 		EndIf
+
+		nRecSF2 := (_cTmpAlias)->SF2RECNO
 		
 		(_cTmpAlias)->(DbSkip())
 	EndDo
@@ -1229,6 +1235,9 @@ Begin Transaction
 		(cAliTRB)->(DbCloseArea())
 
 		If lEnvSAP
+			DBSelectArea("SF2")
+			SF2->(DbGoTo(nRecSF2))
+
 			If lEnvProc
 				U_ZF11GENSAP(xFilial("SZ7"),;   //Filial
 							"SF2"	       ,;	//Tabela
