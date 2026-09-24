@@ -1,0 +1,1 @@
+UPDATE SX1010 SET D_E_L_E_T_ = ' ', R_E_C_D_E_L_ = 0 WHERE D_E_L_E_T_ = '*' AND X1_GRUPO = 'MTA650ENC';
