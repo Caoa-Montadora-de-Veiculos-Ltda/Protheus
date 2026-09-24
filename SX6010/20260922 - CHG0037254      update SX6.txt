@@ -1,0 +1,4 @@
+update u_cxzluy_pr.SX6010 SET X6_CONTEUD = '480' , X6_CONTSPA = '480' , X6_CONTENG = '480' 
+WHERE D_E_L_E_T_ = ' ' AND R_E_C_N_O_ =  '8161';
+update  u_cxzluy_pr.sx6010 set X6_CONTEUD = '20' , X6_CONTSPA = '20' , X6_CONTENG = '20'
+where d_e_l_e_t_ = and r_e_c_n_o_ = '12419';
