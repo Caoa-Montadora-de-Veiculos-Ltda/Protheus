@@ -310,17 +310,19 @@ User Function ZCMV_NFESEFAZ()
 					Endif
 
 					If lAlpha
-						If Substr(cCondAlp,1,3) $ SC5->C5_CONDPAG
-							aProd[I][25] += " "+ Substr(cCondAlp,5,34)
-							aProd[I][25] += Substr(cCondAlp,38,35)
-							aProd[I][25] += Substr(cCondAlp,72,35)
-							aProd[I][25] += Substr(cCondAlp,106,35)
-						ElseIf Substr(cCondAl2,1,3) $ SC5->C5_CONDPAG
-							aProd[I][25] += " "+ Substr(cCondAl2,5,34)
-							aProd[I][25] += Substr(cCondAl2,38,35)
-							aProd[I][25] += Substr(cCondAl2,72,35)
-							aProd[I][25] += Substr(cCondAl2,106,35)
-						EndIf
+						If SC5->(DbSeek(xFilial("SC5")+SD2->D2_PEDIDO)) // GAP736 - Ajuste para nova condicao de pagamento FIDC - Inicio
+							If Substr(cCondAlp,1,3) $ SC5->C5_CONDPAG
+								aProd[I][25] += " "+ Substr(cCondAlp,5,34)
+								aProd[I][25] += Substr(cCondAlp,38,35)
+								aProd[I][25] += Substr(cCondAlp,72,35)
+								aProd[I][25] += Substr(cCondAlp,106,35)
+							ElseIf Substr(cCondAl2,1,3) $ SC5->C5_CONDPAG
+								aProd[I][25] += " "+ Substr(cCondAl2,5,34)
+								aProd[I][25] += Substr(cCondAl2,38,35)
+								aProd[I][25] += Substr(cCondAl2,72,35)
+								aProd[I][25] += Substr(cCondAl2,106,35)
+							EndIf
+						EndIf // GAP736 - Ajuste para nova condicao de pagamento FIDC - Fim
 					Endif
 				Endif
 
