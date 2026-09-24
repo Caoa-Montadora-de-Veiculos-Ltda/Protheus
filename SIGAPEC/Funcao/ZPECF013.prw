@@ -49,7 +49,7 @@ Return
 
 /*/{Protheus.doc} ZPECF013 - TelaUnit
 @param  	
-@author 	CAOA - CAOA - A.Carlos
+@author 	CAOA - CAOA - A.CarlosF
 @version  	P12.1.23
 @since  	04/01/2022
 @return  	NIL
@@ -1843,12 +1843,13 @@ Begin Sequence
 			SF2->F2_XPESOC := nPesos
 			SF2->(MsUnlock())
 		EndIf
-		If findfunction("U_CMVFAT01")
-			DbSelectArea("SE1")
-			SE1->(DbSetOrder(1))
-			SE1->(DbSeek(xFilial("SE1") + SF2->F2_SERIE +  SF2->F2_DOC  ))
-			U_CMVFAT01()
-		Endif
+		//If findfunction("U_CMVFAT01")
+			//DbSelectArea("SE1")
+			//SE1->(DbSetOrder(1))
+			//If SE1->(DbSeek(xFilial("SE1") + _cSerie + _cDoc  ))
+				//U_CMVFAT01()
+			//endif
+		//Endif
 	
 
 		//--Efetua a gravação dos pesos bruto e cubado na tabela GW8 - GFE
