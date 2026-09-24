@@ -99,11 +99,11 @@ Static Function fGeraExcel()
     cQryDad := " "                                                              + CRLF
     cQryDad += " SELECT "                                                       + CRLF
     cQryDad += "        SF1.F1_FILIAL     AS FILIAL "                           + CRLF
-    cQryDad += "        , SA2.A2_CGC      AS CNPJ "                             + CRLF
-    cQryDad += "        , SA2.A2_INSCR    AS INS_EST "                          + CRLF
-    cQryDad += "        , SF3.F3_CLIEFOR  AS CODIGO "                           + CRLF  
-    cQryDad += "        , SF3.F3_LOJA     AS LOJA "                             + CRLF       
-    cQryDad += "        , SA2.A2_NOME     AS FORNECEDOR "                       + CRLF
+    //cQryDad += "        , SA2.A2_CGC      AS CNPJ "                             + CRLF
+    //cQryDad += "        , SA2.A2_INSCR    AS INS_EST "                          + CRLF
+    //cQryDad += "        , SF3.F3_CLIEFOR  AS CODIGO "                           + CRLF  
+    //cQryDad += "        , SF3.F3_LOJA     AS LOJA "                             + CRLF       
+    //cQryDad += "        , SA2.A2_NOME     AS FORNECEDOR "                       + CRLF
     cQryDad += "        , SF1.F1_EST      AS ESTADO "                           + CRLF
     cQryDad += "        , SF1.F1_DOC      AS NOTA_FISCAL "                      + CRLF 
     cQryDad += "        , SF1.F1_SERIE    AS SERIE "                            + CRLF
@@ -142,7 +142,32 @@ Static Function fGeraExcel()
     cQryDad += "		, SF3.F3_VALCF3   AS VAL_COFST_ZFM  "                   + CRLF 
     cQryDad += "		, SF3.F3_OBSERV   AS OBSERVACAO  "                      + CRLF
     cQryDad += "		, SF3.F3_DTCANC  "                                      + CRLF
+    cQryDad += "        , CASE "                                                + CRLF
+    cQryDad += "             WHEN SF1.F1_TIPO = 'D' THEN SA1.A1_COD "           + CRLF
+    cQryDad += "             ELSE SA2.A2_COD "                                  + CRLF
+    cQryDad += "             END AS CODIGO "                                    + CRLF
+    cQryDad += "        , CASE "                                                + CRLF
+    cQryDad += "             WHEN SF1.F1_TIPO = 'D' THEN SA1.A1_LOJA "          + CRLF
+    cQryDad += "             ELSE SA2.A2_LOJA "                                 + CRLF
+    cQryDad += "             END AS LOJA "                                      + CRLF
+    cQryDad += "        , CASE "                                                + CRLF
+    cQryDad += "             WHEN SF1.F1_TIPO = 'D' THEN SA1.A1_NOME "          + CRLF
+    cQryDad += "             ELSE SA2.A2_NOME "                                 + CRLF
+    cQryDad += "             END AS FORNECEDOR   "                              + CRLF      
+    cQryDad += "        , CASE "                                                + CRLF
+    cQryDad += "             WHEN SF1.F1_TIPO = 'D' THEN SA1.A1_CGC "           + CRLF
+    cQryDad += "             ELSE SA2.A2_CGC "                                  + CRLF
+    cQryDad += "             END AS INS_EST "                                   + CRLF
+    cQryDad += "        , CASE "                                                + CRLF
+    cQryDad += "             WHEN SF1.F1_TIPO = 'D' THEN SA1.A1_INSCR "         + CRLF
+    cQryDad += "             ELSE SA2.A2_INSCR "                                + CRLF
+    cQryDad += "             END AS CNPJ "                                      + CRLF
     cQryDad += "FROM "       + RetSQLName( 'SF1' ) + " SF1 "                    + CRLF //-- CAB. NOTA FISCAL DE ENTRADA
+    cQryDad += "LEFT JOIN "  + RetSQLName( 'SA1' ) + " SA1 "                    + CRLF
+    cQryDad += "    ON SA1.A1_FILIAL  = '          '  "                         + CRLF
+    cQryDad += "    AND SA1.A1_COD     = SF1.F1_FORNECE  "                      + CRLF
+    cQryDad += "    AND SA1.A1_LOJA    = SF1.F1_LOJA  "                         + CRLF
+    cQryDad += "    AND SA1.D_E_L_E_T_ = ' '  "                                 + CRLF
     cQryDad += "LEFT JOIN "  + RetSQLName( 'SA2' ) + " SA2 "                    + CRLF //-- FORNECEDORES
     cQryDad += "    ON SA2.A2_FILIAL  = '" + FWxFilial('SA2') + "' "            + CRLF 
     cQryDad += "    AND SA2.A2_COD     = SF1.F1_FORNECE"                        + CRLF 
@@ -304,9 +329,9 @@ Static Function fGeraExcel()
             cLogInc := aLog[1]
             cLogAlt := aLog[2]
 
-            If (QRY_DAD)->TIPO $ "B|D" // Benefeciamento ou devolução
+            //If (QRY_DAD)->TIPO $ "B|D" // Benefeciamento ou devolução
 
-				VerCli((QRY_DAD)->CODIGO , (QRY_DAD)->LOJA) // Buscar dados do Cliente
+			//	VerCli((QRY_DAD)->CODIGO , (QRY_DAD)->LOJA) // Buscar dados do Cliente
                 
                 /*If SA1->(DbSeek( xFilial("SA1") + (QRY_DAD)->CODIGO + (QRY_DAD)->LOJA ))
 					cCliFor	:= SA1->A1_NOME
@@ -316,22 +341,27 @@ Static Function fGeraExcel()
 				    cInsc   := SA1->A1_INSCR
                     cUF     := SA1->A1_EST
                 EndIf*/
-            Else
- 					cCliFor	:= (QRY_DAD)->FORNECEDOR
-                    cCGC	:= (QRY_DAD)->CNPJ
-                    cCodigo := (QRY_DAD)->CODIGO  
-                    cLoja   := (QRY_DAD)->LOJA
-				    cInsc   := (QRY_DAD)->INS_EST 
+            //Else
+ 			//		cCliFor	:= (QRY_DAD)->FORNECEDOR
+            //        cCGC	:= (QRY_DAD)->CNPJ
+            //        cCodigo := (QRY_DAD)->CODIGO  
+            //        cLoja   := (QRY_DAD)->LOJA
+			//	    cInsc   := (QRY_DAD)->INS_EST 
                     //cUF     := SA2->A2_EST                   
-            EndIf 
+            //EndIf 
 
          //Adicionando uma nova linha
+                             // cCGC     ,;
+                    // cInsc    ,;
+                    // cCodigo  ,;
+                    // cLoja    ,;
+                    // cCliFor  ,;
          oFWMsExcel:AddRow(cWorkSheet, cTitulo, {;
-                     cCGC     ,;
-                     cInsc    ,;
-                     cCodigo  ,;
-                     cLoja    ,;
-                     cCliFor  ,;
+                     (QRY_DAD)->TIPO         ,;
+                     (QRY_DAD)->TIPO         ,;
+                     (QRY_DAD)->TIPO         ,;
+                     (QRY_DAD)->TIPO         ,;
+                     (QRY_DAD)->TIPO         ,;
                      (QRY_DAD)->ESTADO       ,;   //cUF      ,;   
                      (QRY_DAD)->NOTA_FISCAL  ,;
                      (QRY_DAD)->SERIE        ,;
