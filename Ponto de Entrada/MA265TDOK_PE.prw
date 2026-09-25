@@ -1,13 +1,15 @@
 #Include "Protheus.CH"
 #include "totvs.ch"
-/*/{Protheus.doc} MA265TDOK
-	         Ponto de entrada do ACOLS do grid da rotina MATA265
-			 Validações solicitadas por Evandro
-	@type    User Function
-	@author  DAC - Denlso 
-	@since   15/06/2026
-	@history Usado para gravar dados no campo DB_NUMSERI
-	@return  lRet
+/*/{Protheus.doc} 	MA265TDOK
+	         		Ponto de entrada do ACOLS do grid da rotina MATA265
+			 		Validações solicitadas por Evandro
+	@type    		User Function
+	@author  		DAC - Denlso 
+	@since   		15/09/2026
+	@history 		Usado para gravar dados no campo DB_NUMSERI
+					24/09/2026 | Ajustes | DAC - Denilso
+						Implementado validações conforme alinhamento Evandro/Montilha 
+	@return  		lRet )logico)
 /*/ 
 
 User function MA265TDOK()
@@ -26,7 +28,12 @@ Begin Sequence
 End Sequence 
 Return _lRet
 
-
+/*/{Protheus.doc} 	MA265TDOK1
+	         		Realiza validação de todos os componentes de acols 
+	@author  		DAC - Denilso 
+	@since   		15/09/2026
+	@return  		Logico
+/*/ 
 Static Function MA265TDOK1(_lJob)
 Local _lRet			:= .T. 													As Logical
 Local _cLocaliza   	:= AllTrim(SuperGetMV("CMP_M265TL",,"VEICULO NOVO"))	As Character
@@ -66,6 +73,12 @@ Local _nPos				 													As Numeric
 Return _lRet	
 
 
+/*/{Protheus.doc} 	ZLocPrdCha
+	         		Pesquisa inclusão de endereço manual do componentes de acols  tendo por base cabeçalho SDA e chassi informado
+	@author  		DAC - Denilso 
+	@since   		15/09/2026
+	@return  		Logico
+/*/ 
 Static Function ZLocPrdCha(_cChassi, _cLocal)
 Local _cAliasPesq  	:= GetNextAlias()													As Character
 // Local _cTipoVeic 	:= AllTrim(SuperGetMV("CMP_M265TP",,"VN"))							As Character
@@ -106,10 +119,9 @@ Begin Sequence
 		Break
 	Endif 
 	If (_cAliasPesq)->NREGSBF > 0  
-		_cMens := "Veiculo "+_cProduto+" não localizado no cadastro de veículos"
+		_cMens := "Veiculo "+_cProduto+" ja possui endereçamento"
 		Break
 	Endif 
-
 	VV1->(DbGoto((_cAliasPesq)->NREGVV1))
 	SB1->(DbGoto((_cAliasPesq)->NREGSB1))
 End Sequence
