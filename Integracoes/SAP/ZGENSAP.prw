@@ -779,7 +779,7 @@ User Function ZF11GENSAP(cxFil,cTab,cIndice,cChave,nOperPro,nOperSAP,cXMLSZ7,cSt
             Endif
         Endif
 
-        If IsInCallStack("CTBANFS") .or. IsInCallStack("MATA460") .or. IsInCallStack("MATA460A") .or. IsInCallStack("MATA460B") .or. IsInCallStack("MaPvlNfs") .or. IsInCallStack("MaPvlNfs2")
+        If IsInCallStack("CTBANFS") .or. IsInCallStack("MATA460") .or. IsInCallStack("MATA460A") .or. IsInCallStack("MATA460B") .or. IsInCallStack("MaPvlNfs") .or. IsInCallStack("MaPvlNfs2") .or. FWIsInCallStack("U_VEIA060") .or. FWIsInCallStack("fFinVei")
             SZ7->Z7_DOCORI := SF2->F2_DOC
             SZ7->Z7_SERORI := SF2->F2_SERIE
             If (Len(aDadosOri) > 1 .and. Empty(aDadosOri[4])) .or. Empty(aDadosOri)
@@ -1024,7 +1024,7 @@ User Function ZF13GENSAP(cxFil,cTab,cChave,cSeq,cLoteInc,lEnvCanc,cDocOri,cSerOr
                     //If !SZ7->Z7_XSTATUS $ "O/N/M" // ok/cancelado/acerto manual
                     //If SZ7->Z7_XSTATUS == "O" // ok
                     //If !Empty(SZ7->Z7_XIDSAP) // 09/10/19
-                    If SZ7->Z7_XSTATUS == "O" .or. SZ7->Z7_XTABELA == 'SE1'
+                    If SZ7->Z7_XSTATUS == "O" //.or. SZ7->Z7_XTABELA == 'SE1'
                         lRet := .T.
                     Else
                         cLotePendente := SZ7->Z7_XLOTE

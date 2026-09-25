@@ -1,6 +1,6 @@
 #Include "TOTVS.ch"
 #Include "FWMVCDEF.ch"
-
+//Incluído botão altera peso e tipo frete
 User Function GFEA044()
 Local aArea     := GetArea()
 Local aParam    := PARAMIXB
@@ -31,6 +31,12 @@ Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
                     //--Efetua a gravação dos pesos bruto e cubado na tabela GW8 - GFE
                     U_ZGFEF001( GW1->GW1_NRDC, GW1->GW1_SERDC )
 
+                ElseIf cIdPonto == "BUTTONBAR"
+                    // Estrutura do botão: {Título, Ícone/Ação, Code-block a ser executado, ToolTip, Habilitação}
+                    aBotao := { "Meu Botao", "Alterar Tipo Frete - GFE", {|| u_ZGFEF008() }, "Alterar Tipo Frete - GFE", , {MODEL_OPERATION_INSERT, MODEL_OPERATION_UPDATE} }
+                    aBotao := { "Meu Botao", "Alterar Peso       - GFE", {|| u_ZGFEF009() }, "Alterar Peso       - GFE", , {MODEL_OPERATION_INSERT, MODEL_OPERATION_UPDATE} }
+                    // Retorna o array de botões para o sistema adicionar
+                    xRet := {aBotao}
                 EndIf
 
             EndIf

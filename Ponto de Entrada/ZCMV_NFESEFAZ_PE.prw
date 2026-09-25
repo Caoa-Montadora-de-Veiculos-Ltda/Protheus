@@ -45,6 +45,7 @@ User Function ZCMV_NFESEFAZ()
 	Local lAlpha        := .F.
 	Local T			:= 0
 	Local cCondAlp      := SuperGetMv('CMV_CODALF',.F.," ")
+	Local cCondAl2      := SuperGetMv('CMV_CODAL2',.F.," ") // GAP736 - Ajuste para nova condicao de pagamento FIDC
 	Local nPass         := 0
 	Local aAreaSF2,aAreaSA2,aAreaSF1,aAreaSW6,aAreaEIH,aAreaSJF,aAreaSW9,aAreaSWV,aAreaSWD,aAreaSYB,aAreaVV0
 	Local cAlias		:= "F1HAWB"
@@ -244,14 +245,14 @@ User Function ZCMV_NFESEFAZ()
 	VV0->(Dbgotop())
 	If VV0->(DbSeek(xFilial("VV0")+aNota[2]+aNota[1]))
 		lVeic := .T.
-		If Substr(cCondAlp,1,3) $ VV0->VV0_FORPAG
+		If Substr(cCondAlp,1,3) $ VV0->VV0_FORPAG .OR. Substr(cCondAl2,1,3) $ VV0->VV0_FORPAG // GAP736 - Ajuste para nova condicao de pagamento FIDC
 			lAlpha  := .T.
 		Endif
 	Else
 		IF SD2->(DbSeek(xFilial("SD2")+aNota[2]+aNota[1]+cCodCli+cLoja))
 			IF SC5->(DbSeek(xFilial("SC5")+SD2->D2_PEDIDO)) .And. SC5->C5_XTIPVEN == "01"
 				lVeic := .T.
-				If Substr(cCondAlp,1,3) $ SC5->C5_CONDPAG
+				If Substr(cCondAlp,1,3) $ SC5->C5_CONDPAG .OR. Substr(cCondAl2,1,3) $ SC5->C5_CONDPAG // GAP736 - Ajuste para nova condicao de pagamento FIDC
 					lAlpha  := .T.
 				EndIf
 			EndIf
@@ -309,10 +310,19 @@ User Function ZCMV_NFESEFAZ()
 					Endif
 
 					If lAlpha
-						aProd[I][25] += " "+ Substr(cCondAlp,5,34)
-						aProd[I][25] += Substr(cCondAlp,38,35)
-						aProd[I][25] += Substr(cCondAlp,72,35)
-						aProd[I][25] += Substr(cCondAlp,106,35)
+						If SC5->(DbSeek(xFilial("SC5")+SD2->D2_PEDIDO)) // GAP736 - Ajuste para nova condicao de pagamento FIDC - Inicio
+							If Substr(cCondAlp,1,3) $ SC5->C5_CONDPAG
+								aProd[I][25] += " "+ Substr(cCondAlp,5,34)
+								aProd[I][25] += Substr(cCondAlp,38,35)
+								aProd[I][25] += Substr(cCondAlp,72,35)
+								aProd[I][25] += Substr(cCondAlp,106,35)
+							ElseIf Substr(cCondAl2,1,3) $ SC5->C5_CONDPAG
+								aProd[I][25] += " "+ Substr(cCondAl2,5,34)
+								aProd[I][25] += Substr(cCondAl2,38,35)
+								aProd[I][25] += Substr(cCondAl2,72,35)
+								aProd[I][25] += Substr(cCondAl2,106,35)
+							EndIf
+						EndIf // GAP736 - Ajuste para nova condicao de pagamento FIDC - Fim
 					Endif
 				Endif
 

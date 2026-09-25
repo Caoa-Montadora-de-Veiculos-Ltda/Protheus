@@ -29,8 +29,10 @@ Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 	
 	//Gera NumBCo transferido do  SF2460
 	If findfunction("U_CMVFAT01") //
-		U_CMVFAT01()
-	EndIf
+	
+    	U_CMVFAT01()
+	
+    EndIf
     
 	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 	If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474	
