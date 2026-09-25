@@ -375,7 +375,6 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 	Local   _nEnviado 		:= 0                                                       as numeric
 	Local   _nEnviadoErr 	:= 0                                                       as numeric
 	Local   nI              := 0                                                       as numeric
-	Local   _nLimDesc       := 0                                                       as numeric
 	Local   _lInconSaldo	:= .F.                                                     as logical
 	Local   _cStatus        := ""                                                      as character
 	Local   _nPos           := 0                                                       as numeric
@@ -403,7 +402,6 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 	Local   _Tipo           := ""                                                      as character
 	Local   cLista          := ""                                                      as character
 	Local   _Arm02          := .F.                                                     as logical
-	Local   nLoc            := 0                                                       as numeric
 	Local   _lErroPrc       := .F.                                                     as logical
 	Local   _cErroPrc       := ""                                                      as character
 	Local   _aRegProc       := {}                                                      as array
@@ -470,7 +468,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 					};
 				)
 				DisarmTransaction()
-				Break
+				Return()
 			EndIf
 		EndIf
 
@@ -514,66 +512,66 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 		Next
 		_cStatus := SubsTr(_cStatus,1,Len(_cStatus)-1)
 
-	//acrecentado validacoes gerais
-	_cWhere += 	" AND VS1.VS1_FILIAL	= '" +XFilial("VS1")+ "' " + CRLF
-	//caso seja armazem Franco da Rocha nao pode tratar com o numero do orcamento somente com o numero de aglutinacao DAC 02/02/2023
-	_cWhere += 	" AND VS1.VS1_NUMORC BETWEEN '" +_cNumOrcDe+ "'	AND '" +_cNumOrcAte+ "' " + CRLF 
-	_cWhere += 	" AND VS1.VS1_TIPORC = '1' " + CRLF
-	_cWhere += 	" AND VS1.VS1_XMARCA = '"    +_cMarca+ "' " + CRLF 
-	_cWhere += 	" AND VS1.VS1_XPICKI = ' ' " + CRLF
-	_cWhere += 	" AND VS1.VS1_CLIFAT BETWEEN '" +_cCliFatDe+ "'	AND '" +_cCliFatAte+ "' " + CRLF
-	_cWhere += 	" AND VS1.VS1_LOJA   BETWEEN '" +_cLojaCFDe+ "'	AND '" +_cLojaCFAte+ "' " + CRLF
-	
-	If !Empty(_cClienteBC)
-		_cWhere += 	" AND VS1.VS1_CLIFAT NOT IN (" + substr(_cClienteBC,1,len(_cClienteBC)-1 ) + ")"
-	EndIf
-	
-	If !Empty(_cStatus)
-		_cWhere += 	" AND VS1.VS1_STATUS IN  (" +_cStatus+ ") " + CRLF
-	EndIf
-	_cWhere += 	" AND VS1.VS1_XDTIMP BETWEEN '" +DtOS(_dDataIni)+ "'	AND '" +DtOS(_dDataFim)+   "' " + CRLF 
-	
-    _cWhere += 	" AND ( CASE  " + CRLF
-	_cWhere += 	"			WHEN VS1_XDATOS <> ' ' THEN VS1_XDATOS " + CRLF
-    _cWhere += 	"     		WHEN VS1_DATORC <> ' ' THEN VS1_DATORC " + CRLF
-    _cWhere += 	"         	ELSE VS1.VS1_XDTIMP 				   " + CRLF
-	_cWhere += 	"   	END) " + CRLF	
-	_cWhere += 	" BETWEEN '" +DtoS(_dDataIni)+ "'	AND '" +DtoS(_dDataFim)+   "' " + CRLF 	
-	/*
-	VS1->VS1_STATUS == "0"  //Digitado
-	VS1->VS1_STATUS == "2"	//Margem Pendente
-	VS1->VS1_STATUS == "3"	//Avaliacao de Credito
-	VS1->VS1_STATUS == "5"	//Aguardando Lib.Diverg.
-	VS1->VS1_STATUS $ "RT"	//Aguardando Reserva
-	VS1->VS1_STATUS == "F"	//liberacao para faturamento
-	VS1->VS1_STATUS == "P"  //Pendente para O.S.
-	VS1->VS1_STATUS == "L"	//Liberado para O.S.
-	VS1->VS1_STATUS == "I"	//Importado para O.S.
-	VS1->VS1_STATUS == "C"  //cancelado
-	VS1->VS1_STATUS == "X"  //faturado  
-	
-	VS1_TIPOORC 1=Orcamento Pecas;2=Orcamento Oficina;3=Transferencia                                                                           
-	VS1_STARES 1=Reservado;2=Parcialmente Reservado;3=Nao Reservado                                                                            
-			//AND VS1_STARES NOT IN ('1,2')
-	*/
-	//pegar a conexao WIS
-    //If  "_PRD" $ AllTrim(GetEnvServer())  //"PRODUCAO"  //.or. AllTrim(GetEnvServer()) == "PRIME"
-	
-	//	_cConectWis 		:= " WIS.V_ENDERECO_ESTOQUE@DBLINK_WISPROD "
-	//Conforme solicitacao JC em reuniao com Sidnei RG colocar validacao de empresa relacionada a marca DAC 28/062022
-	If AllTrim(_cMarca) $ "HYU_SBR"
-       	_cCdEmpWIS 	:= "1006"  //-- HYU SBR
-	ElseIf AllTrim(_cMarca) $ "CHE"  //1002 CHE
-       	_cCdEmpWIS	:= "1002"  //-- HYU SBR
-	ElseIf AllTrim(_cMarca) $ "CHA"  //1002 CHE
-       	_cCdEmpWIS	:= "1008"  //-- HYU SBR
-	EndIf
-	//_cConectWis := "%"+_cConectWis+"%"
-	//_cCdEmpresa := "%"+_cCdEmpresa+"%"
-	//CRIO O NUMERO DA AGLUTINACAO E CONFIRMO PARA NAO PERDER O PONTEIRO
-	//somente criar numero de aglutinacao no processo normal nao do armazem FDR DAC 02/02/2023
-	_cAglutina := GETSX8NUM("VS1","VS1_XAGLU")
-	VS1->(ConfirmSx8())
+		//acrecentado validacoes gerais
+		_cWhere += 	" AND VS1.VS1_FILIAL	= '" +XFilial("VS1")+ "' " + CRLF
+		//caso seja armazem Franco da Rocha nao pode tratar com o numero do orcamento somente com o numero de aglutinacao DAC 02/02/2023
+		_cWhere += 	" AND VS1.VS1_NUMORC BETWEEN '" +_cNumOrcDe+ "'	AND '" +_cNumOrcAte+ "' " + CRLF 
+		_cWhere += 	" AND VS1.VS1_TIPORC = '1' " + CRLF
+		_cWhere += 	" AND VS1.VS1_XMARCA = '"    +_cMarca+ "' " + CRLF 
+		_cWhere += 	" AND VS1.VS1_XPICKI = ' ' " + CRLF
+		_cWhere += 	" AND VS1.VS1_CLIFAT BETWEEN '" +_cCliFatDe+ "'	AND '" +_cCliFatAte+ "' " + CRLF
+		_cWhere += 	" AND VS1.VS1_LOJA   BETWEEN '" +_cLojaCFDe+ "'	AND '" +_cLojaCFAte+ "' " + CRLF
+		
+		If !Empty(_cClienteBC)
+			_cWhere += 	" AND VS1.VS1_CLIFAT NOT IN (" + substr(_cClienteBC,1,len(_cClienteBC)-1 ) + ")"
+		EndIf
+		
+		If !Empty(_cStatus)
+			_cWhere += 	" AND VS1.VS1_STATUS IN  (" +_cStatus+ ") " + CRLF
+		EndIf
+		_cWhere += 	" AND VS1.VS1_XDTIMP BETWEEN '" +DtOS(_dDataIni)+ "'	AND '" +DtOS(_dDataFim)+   "' " + CRLF 
+		
+		_cWhere += 	" AND ( CASE  " + CRLF
+		_cWhere += 	"			WHEN VS1_XDATOS <> ' ' THEN VS1_XDATOS " + CRLF
+		_cWhere += 	"     		WHEN VS1_DATORC <> ' ' THEN VS1_DATORC " + CRLF
+		_cWhere += 	"         	ELSE VS1.VS1_XDTIMP 				   " + CRLF
+		_cWhere += 	"   	END) " + CRLF	
+		_cWhere += 	" BETWEEN '" +DtoS(_dDataIni)+ "'	AND '" +DtoS(_dDataFim)+   "' " + CRLF 	
+		/*
+		VS1->VS1_STATUS == "0"  //Digitado
+		VS1->VS1_STATUS == "2"	//Margem Pendente
+		VS1->VS1_STATUS == "3"	//Avaliacao de Credito
+		VS1->VS1_STATUS == "5"	//Aguardando Lib.Diverg.
+		VS1->VS1_STATUS $ "RT"	//Aguardando Reserva
+		VS1->VS1_STATUS == "F"	//liberacao para faturamento
+		VS1->VS1_STATUS == "P"  //Pendente para O.S.
+		VS1->VS1_STATUS == "L"	//Liberado para O.S.
+		VS1->VS1_STATUS == "I"	//Importado para O.S.
+		VS1->VS1_STATUS == "C"  //cancelado
+		VS1->VS1_STATUS == "X"  //faturado  
+		
+		VS1_TIPOORC 1=Orcamento Pecas;2=Orcamento Oficina;3=Transferencia                                                                           
+		VS1_STARES 1=Reservado;2=Parcialmente Reservado;3=Nao Reservado                                                                            
+				//AND VS1_STARES NOT IN ('1,2')
+		*/
+		//pegar a conexao WIS
+		//If  "_PRD" $ AllTrim(GetEnvServer())  //"PRODUCAO"  //.or. AllTrim(GetEnvServer()) == "PRIME"
+		
+		//	_cConectWis 		:= " WIS.V_ENDERECO_ESTOQUE@DBLINK_WISPROD "
+		//Conforme solicitacao JC em reuniao com Sidnei RG colocar validacao de empresa relacionada a marca DAC 28/062022
+		If AllTrim(_cMarca) $ "HYU_SBR"
+			_cCdEmpWIS 	:= "1006"  //-- HYU SBR
+		ElseIf AllTrim(_cMarca) $ "CHE"  //1002 CHE
+			_cCdEmpWIS	:= "1002"  //-- HYU SBR
+		ElseIf AllTrim(_cMarca) $ "CHA"  //1002 CHE
+			_cCdEmpWIS	:= "1008"  //-- HYU SBR
+		EndIf
+		//_cConectWis := "%"+_cConectWis+"%"
+		//_cCdEmpresa := "%"+_cCdEmpresa+"%"
+		//CRIO O NUMERO DA AGLUTINACAO E CONFIRMO PARA NAO PERDER O PONTEIRO
+		//somente criar numero de aglutinacao no processo normal nao do armazem FDR DAC 02/02/2023
+		_cAglutina := GETSX8NUM("VS1","VS1_XAGLU")
+		VS1->(ConfirmSx8())
 
 		//Caso o usuario informe a numeracao do orcamentono parametor inicial e final nao executar como bypass DAC 
 		If !Empty(_cNumOrcDe) .or.  (!"Z" $ _cNumOrcAte .OR. !_cNumOrcAte = Replicate("9",Len(_cNumOrcAte)))
@@ -589,89 +587,89 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 			_cWhere := "AND (1=1 " + _cWhere + ") OR (VS1.VS1_NUMORC IN " + FormatIn(cLista, ",") + ")"
 		Endif
 
-	_dInicio 	:= Date()
-	_cHsInicio 	:= SubsTr(Time(),1,5)
-	_cWhere 	:= "%"+_cWhere+"%"
-    //Popular tabela temporaria, irei colocar apenas um unico registro
-	BeginSql Alias _cAliasTRB //Define o nome do alias temporario 
-		%NoParser%
-		WITH DADOS AS 	(
-    					SELECT NVL(VS1.R_E_C_N_O_, 0) AS NREGVS1 	
-        					, VS1.VS1_XTPPED 						
-        					, VS1.VS1_XTPTRA 						
-        					, VS1.VS1_CLIFAT 							
-        					, VS1.VS1_LOJA							
-        					, VS1.VS1_FORPAG						
-        					, VS1.VS1_VTOTNF						
-        					, CASE 									
-        					    	WHEN TRIM(VS1.VS1_XDATOS) IS NOT NULL THEN VS1.VS1_XDATOS 	
-        					    	WHEN TRIM(VS1.VS1_DATORC) IS NOT NULL THEN VS1.VS1_DATORC	
-        					    	ELSE VS1.VS1_XDTIMP 			
-        					  END AS VS1DTPESQ						
-        					, CASE 									
-        					    	WHEN NVL(VS1.VS1_HORTRI, 0) > 0 THEN SUBSTR(LPAD(TO_CHAR(VS1.VS1_HORTRI), 4, '0'), 1, 2) || ':' || SUBSTR(LPAD(TO_CHAR(VS1.VS1_HORTRI), 4, '0'), 3, 2)	
-        					    	WHEN NVL(VS1.VS1_HORORC, 0) > 0 THEN SUBSTR(LPAD(TO_CHAR(VS1.VS1_HORORC), 4, '0'), 1, 2) || ':' || SUBSTR(LPAD(TO_CHAR(VS1.VS1_HORORC), 4, '0'), 3, 2)	
-        					    	ELSE NVL(VS1.VS1_XHSIMP, ' ')	
-        					  END AS VS1HSPESQ						
-        					, VS1.VS1_XDATOS						
-        					, VS1.VS1_DATORC						
-        					, VS1.VS1_XDTIMP						
-        					, VS1.VS1_HORTRI						
-        					, VS1.VS1_HORORC						
-        					, VS1.VS1_XHSIMP						
-        					, VX5Z03.VX5_CODIGO						
-        					, VX5Z03.VX5_DESCRI		
-							, VS1.VS1_XBO				
-        					, NVL(TO_NUMBER(SX5.X5_DESCRI DEFAULT 0 ON CONVERSION ERROR), 0) AS LIMITE_SX5 	
-    					FROM %Table:VS1% VS1						
-    					INNER JOIN %Table:VX5% VX5Z03 				
-        					ON 	VX5Z03.%notDel%  					
-       						AND VX5Z03.VX5_FILIAL =  %xFilial:VX5% 	
-       						AND VX5Z03.VX5_CHAVE  = 'Z03' 			
-       						AND VX5Z03.VX5_CODIGO = VS1.VS1_XTPPED 	
-    					LEFT JOIN %Table:SX5% SX5 					
-        					ON 	SX5.%notDel% 						
-       						AND SX5.X5_FILIAL =  %xFilial:SX5% 		
-       						AND SX5.X5_TABELA  = 'ZL'				
-       						AND SX5.X5_CHAVE   = VX5Z03.VX5_CODIGO	
-    					WHERE VS1.%notDel%							
-							%Exp:_cWhere%							
-						)											
-		SELECT 	NREGVS1,
-    			VS1_XTPPED,
-    			VS1_XTPTRA,
-    			VS1_CLIFAT,
-    			VS1_LOJA,
-    			VS1_FORPAG,
-    			VS1DTPESQ,
-    			VS1HSPESQ,
-    			VS1_XDATOS,
-    			VS1_DATORC,
-    			VS1_XDTIMP,
-    			VS1_HORTRI,
-    			VS1_HORORC,
-    			VS1_XHSIMP,
-    			VX5_CODIGO,
-    			VS1_VTOTNF,
-    			LIMITE_SX5											
-		FROM DADOS													
-		ORDER BY 	VX5_DESCRI 
-    				, VS1_XTPTRA 
-    				, VS1DTPESQ 
-    				, VS1HSPESQ  
-    				, VS1_CLIFAT 
-    				, VS1_LOJA 
-    				, VS1_FORPAG
+		_dInicio 	:= Date()
+		_cHsInicio 	:= SubsTr(Time(),1,5)
+		_cWhere 	:= "%"+_cWhere+"%"
+		//Popular tabela temporaria, irei colocar apenas um unico registro
+		BeginSql Alias _cAliasTRB //Define o nome do alias temporario 
+			%NoParser%
+			WITH DADOS AS 	(
+							SELECT NVL(VS1.R_E_C_N_O_, 0) AS NREGVS1 	
+								, VS1.VS1_XTPPED 						
+								, VS1.VS1_XTPTRA 						
+								, VS1.VS1_CLIFAT 							
+								, VS1.VS1_LOJA							
+								, VS1.VS1_FORPAG						
+								, VS1.VS1_VTOTNF						
+								, CASE 									
+										WHEN TRIM(VS1.VS1_XDATOS) IS NOT NULL THEN VS1.VS1_XDATOS 	
+										WHEN TRIM(VS1.VS1_DATORC) IS NOT NULL THEN VS1.VS1_DATORC	
+										ELSE VS1.VS1_XDTIMP 			
+								END AS VS1DTPESQ						
+								, CASE 									
+										WHEN NVL(VS1.VS1_HORTRI, 0) > 0 THEN SUBSTR(LPAD(TO_CHAR(VS1.VS1_HORTRI), 4, '0'), 1, 2) || ':' || SUBSTR(LPAD(TO_CHAR(VS1.VS1_HORTRI), 4, '0'), 3, 2)	
+										WHEN NVL(VS1.VS1_HORORC, 0) > 0 THEN SUBSTR(LPAD(TO_CHAR(VS1.VS1_HORORC), 4, '0'), 1, 2) || ':' || SUBSTR(LPAD(TO_CHAR(VS1.VS1_HORORC), 4, '0'), 3, 2)	
+										ELSE NVL(VS1.VS1_XHSIMP, ' ')	
+								END AS VS1HSPESQ						
+								, VS1.VS1_XDATOS						
+								, VS1.VS1_DATORC						
+								, VS1.VS1_XDTIMP						
+								, VS1.VS1_HORTRI						
+								, VS1.VS1_HORORC						
+								, VS1.VS1_XHSIMP						
+								, VX5Z03.VX5_CODIGO						
+								, VX5Z03.VX5_DESCRI		
+								, VS1.VS1_XBO				
+								, NVL(TO_NUMBER(SX5.X5_DESCRI DEFAULT 0 ON CONVERSION ERROR), 0) AS LIMITE_SX5 	
+							FROM %Table:VS1% VS1						
+							INNER JOIN %Table:VX5% VX5Z03 				
+								ON 	VX5Z03.%notDel%  					
+								AND VX5Z03.VX5_FILIAL =  %xFilial:VX5% 	
+								AND VX5Z03.VX5_CHAVE  = 'Z03' 			
+								AND VX5Z03.VX5_CODIGO = VS1.VS1_XTPPED 	
+							LEFT JOIN %Table:SX5% SX5 					
+								ON 	SX5.%notDel% 						
+								AND SX5.X5_FILIAL =  %xFilial:SX5% 		
+								AND SX5.X5_TABELA  = 'ZL'				
+								AND SX5.X5_CHAVE   = VX5Z03.VX5_CODIGO	
+							WHERE VS1.%notDel%							
+								%Exp:_cWhere%							
+							)											
+			SELECT 	NREGVS1,
+					VS1_XTPPED,
+					VS1_XTPTRA,
+					VS1_CLIFAT,
+					VS1_LOJA,
+					VS1_FORPAG,
+					VS1DTPESQ,
+					VS1HSPESQ,
+					VS1_XDATOS,
+					VS1_DATORC,
+					VS1_XDTIMP,
+					VS1_HORTRI,
+					VS1_HORORC,
+					VS1_XHSIMP,
+					VX5_CODIGO,
+					VS1_VTOTNF,
+					LIMITE_SX5											
+			FROM DADOS													
+			ORDER BY 	VX5_DESCRI 
+						, VS1_XTPTRA 
+						, VS1DTPESQ 
+						, VS1HSPESQ  
+						, VS1_CLIFAT 
+						, VS1_LOJA 
+						, VS1_FORPAG
 
-	EndSql
-	//GAP728 - Onda de picking considere a data da OS para priorizacao
-	//Será validado conforme verificação de Datas  DAC 11/09/2026 retirado where acima
-	//			,VS1.VS1_XDTIMP
-	//			,VS1.VS1_XHSIMP
-  	//	ORDER BY VX5Z03.VX5_DESCRI, VS1.VS1_XTPTRA,VS1.VS1_XDTIMP, VS1.VS1_XHSIMP, VS1.VS1_CLIFAT, VS1.VS1_LOJA, VS1.VS1_FORPAG 
+		EndSql
+		//GAP728 - Onda de picking considere a data da OS para priorizacao
+		//Será validado conforme verificação de Datas  DAC 11/09/2026 retirado where acima
+		//			,VS1.VS1_XDTIMP
+		//			,VS1.VS1_XHSIMP
+		//	ORDER BY VX5Z03.VX5_DESCRI, VS1.VS1_XTPTRA,VS1.VS1_XDTIMP, VS1.VS1_XHSIMP, VS1.VS1_CLIFAT, VS1.VS1_LOJA, VS1.VS1_FORPAG 
 
-	//Retirado gravar msg valor minimo na observação conforme solicitação DAC 16/09/2026
-	//	WHERE VS1_XBO = 'S' AND ( LIMITE_SX5 = 0 OR VS1_VTOTNF >= LIMITE_SX5 ) 		
+		//Retirado gravar msg valor minimo na observação conforme solicitação DAC 16/09/2026
+		//	WHERE VS1_XBO = 'S' AND ( LIMITE_SX5 = 0 OR VS1_VTOTNF >= LIMITE_SX5 ) 		
 
 		If (_cAliasTRB)->(Eof())  
 			Aviso("AVISO","Nao foram encontrados orcamentos ! ",{"Ok"})
@@ -691,7 +689,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 				};
 			)		
 			DisarmTransaction()
-			Break	
+			Return()
 		Endif
 
 		(_cAliasTRB)->(DbGotop())	
@@ -796,7 +794,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 					Help( , ,OemToAnsi(STR0028),,OemToAnsi("Nao Foi possavel travar registro orcamento "+VS1->VS1_NUMORC+" para processamento a operacao sera abortada !"),4,1) //Atencao / "Nao Foi ossivel travar registro para processamento a operacao sera abortada !
 					_lRet 	:= .F.
 					DisarmTransaction()
-					Break
+					Return()
 				EndIf
 
 				If VS1->VS1_VTOTNF == 0
@@ -1040,59 +1038,60 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 					_lBloqCredito   := .T.
 					_cOrcSaldoInc   += "'" + VS1->VS1_CLIFAT + VS1->VS1_NUMORC + "',"
 				EndIf	
-			VS1->(MsUnlock()) // Retirar SoftLock do VS1
-			(_cAliasTRB)->(DbSkip())
-			_oSay:SetText(StrZero(_nRegProcess,7)+" Registros - Reg. Lidos " + StrZero(_nProcessado,7)+ " Reg. Gerados "+StrZero(_nGerado,7)  )
-			ProcessMessage() 
-			
-			/* Alterado DAC 17/09/2026
-			//Verificar o tipo de orcamento na Vx5, para saber se aglutina ou nao 
-            _cTP := AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do or???amento (Venda/Transferencia/Remessa)
 
-			//Verifica se e para aglutina, caso nao seja para aglutina ele sai fora
-            If (_cAliasTRB)->(!Eof())  .And. (_cTipoPed 	= (_cAliasTRB)->VS1_XTPPED  .And. 	_cTipoModal	= (_cAliasTRB)->VS1_XTPTRA ;
-									   .And.  _cCliFat  	= (_cAliasTRB)->VS1_CLIFAT  .And. 	_cLoja 		= (_cAliasTRB)->VS1_LOJA ;
-									   .And.  _cFormaPgto   = (_cAliasTRB)->VS1_FORPAG) .and.   _cTP       =  (_cAliasTRB)->VS1_XTPPED  //sE ACHOU NA Z07
-               Exit
-			Endif
-			*/
-			If Empty(_cTP)  //Solicitado pelo Felipe 21/09/26
+				VS1->(MsUnlock()) // Retirar SoftLock do VS1
+				(_cAliasTRB)->(DbSkip())
+				_oSay:SetText(StrZero(_nRegProcess,7)+" Registros - Reg. Lidos " + StrZero(_nProcessado,7)+ " Reg. Gerados "+StrZero(_nGerado,7)  )
+				ProcessMessage() 
+				
+				/* Alterado DAC 17/09/2026
+				//Verificar o tipo de orcamento na Vx5, para saber se aglutina ou nao 
+				_cTP := AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do or???amento (Venda/Transferencia/Remessa)
+
+				//Verifica se e para aglutina, caso nao seja para aglutina ele sai fora
+				If (_cAliasTRB)->(!Eof())  .And. (_cTipoPed 	= (_cAliasTRB)->VS1_XTPPED  .And. 	_cTipoModal	= (_cAliasTRB)->VS1_XTPTRA ;
+										.And.  _cCliFat  	= (_cAliasTRB)->VS1_CLIFAT  .And. 	_cLoja 		= (_cAliasTRB)->VS1_LOJA ;
+										.And.  _cFormaPgto   = (_cAliasTRB)->VS1_FORPAG) .and.   _cTP       =  (_cAliasTRB)->VS1_XTPPED  //sE ACHOU NA Z07
 				Exit
-			Endif 
+				Endif
+				*/
+				If Empty(_cTP)  //Solicitado pelo Felipe 21/09/26
+					Exit
+				Endif 
 
-    	EndDo
-		//Garantir que ira retirar o lock
-		VS1->(MsUnlock()) // Retirar SoftLock do VS1
-		If _lSepara
-			//Gera o numero do picking para envio RG LOG
-			_cPicking := U_XGERPIK2( _aVS1 )  //Enviar separacao para aglutinacao ZPECFUNA cria um numero de picking antes do envio para separacao
-			//Caso nao gere Picking retornar para status 0
-			If Empty(_cPicking)	
-				For _nPos := 1 To Len(_aVS1)
-					VS1->(DbGoto(_aVS1[_nPos]))
-					U_XRETSTVS1(VS1->VS1_NUMORC, /*_lTela*/)
-				Next
-				_lSepara	:= .F.
-				_nGerado  	--
-			//Envia o picking pata a RG LOG
-			Else
-				StartJob("U_ZWSR007",GetEnvServer(),.F.,_cAglutina, _cPicking, /*_lDataEnv*/, cEmpAnt, cFilAnt, /*_aMens*/)
+			EndDo
+			//Garantir que ira retirar o lock
+			VS1->(MsUnlock()) // Retirar SoftLock do VS1
+			If _lSepara
+				//Gera o numero do picking para envio RG LOG
+				_cPicking := U_XGERPIK2( _aVS1 )  //Enviar separacao para aglutinacao ZPECFUNA cria um numero de picking antes do envio para separacao
+				//Caso nao gere Picking retornar para status 0
+				If Empty(_cPicking)	
+					For _nPos := 1 To Len(_aVS1)
+						VS1->(DbGoto(_aVS1[_nPos]))
+						U_XRETSTVS1(VS1->VS1_NUMORC, /*_lTela*/)
+					Next
+					_lSepara	:= .F.
+					_nGerado  	--
+				//Envia o picking pata a RG LOG
+				Else
+					StartJob("U_ZWSR007",GetEnvServer(),.F.,_cAglutina, _cPicking, /*_lDataEnv*/, cEmpAnt, cFilAnt, /*_aMens*/)
+				EndIf
 			EndIf
-		EndIf
-	EndDo
-	//Verifica se existe picking pendente ao qual nao foi enviado
-	_dFinal 	:= Date() 
-	_cHsFinal	:= Substr(Time(),1,5)
-	//GAP098 caso nao gerou processo nao verificar picking
-	If _nGerado > 0
-		Sleep(10000) //aguardar um momento para inicializar reprocesso assim nao causa sobreposicao	
-		//Funcao para reprocessar envio RGLOG
-		StartJob("U_XFUNPRRGlog",GetEnvServer(),.F.,_cAglutina, cEmpAnt, cFilAnt, /*_nReprocessado*/, /*_oSay*/)
-	Endif
-End Sequence
-//GAP098 caso nao gerou processo nao verificar picking
-_nEnviado 		:= 0 	/*Enviados*/ 
-_nEnviadoErr 	:= 0 	/*Problemas de Envio*/ 
+		EndDo
+		//Verifica se existe picking pendente ao qual nao foi enviado
+		_dFinal 	:= Date() 
+		_cHsFinal	:= Substr(Time(),1,5)
+		//GAP098 caso nao gerou processo nao verificar picking
+		If _nGerado > 0
+			Sleep(10000) //aguardar um momento para inicializar reprocesso assim nao causa sobreposicao	
+			//Funcao para reprocessar envio RGLOG
+			StartJob("U_XFUNPRRGlog",GetEnvServer(),.F.,_cAglutina, cEmpAnt, cFilAnt, /*_nReprocessado*/, /*_oSay*/)
+		Endif
+
+		//GAP098 caso nao gerou processo nao verificar picking
+		_nEnviado 		:= 0 	/*Enviados*/ 
+		_nEnviadoErr 	:= 0 	/*Problemas de Envio*/ 
 
 		If _nGerado > 0
 			Sleep(30000) //aguardar um momento para inicializar reprocesso assim nao causa sobreposicao	
