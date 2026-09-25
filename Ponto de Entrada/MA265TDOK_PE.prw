@@ -18,13 +18,17 @@ Local _lJob   		:=	If( IsBlind(),.T.,.F.)								As Logical
 Local _cGrpMot      														As Character
 
 Begin Sequence 
+	//Se a chamada for Job não realizar validação
+	If _lJob 
+		Break  
+	Endif 
 	//validar somente para Fabrica ou se for Job não validar
 	_cGrpMot   	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))		
-	If !AllTrim(FWCodFil()) $ _cGrpMot .Or. _lJob
+	If !AllTrim(FWCodFil()) $ _cGrpMot 
 		Break
 	Endif
-
 	_lRet := MA265TDOK1(_lJob)
+
 End Sequence 
 Return _lRet
 
