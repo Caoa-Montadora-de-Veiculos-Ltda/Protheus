@@ -1243,16 +1243,16 @@ Begin Transaction
 							"SF2"	       ,;	//Tabela
 							"1"		       ,;	//Indice Utilizado
 							cChaveZ7	   ,;	//Chave
-							3			   ,;	//Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-							2				)	//Operação SAP 1=Inclusao;2=cancelamento
+							3			   ,;	//OperaÃ§Ã£o Protheus 1=Inclusao/2=AlteraÃ§Ã£o/3=exclusao
+							2				)	//OperaÃ§Ã£o SAP 1=Inclusao;2=cancelamento
 			EndIf
 
 			U_ZF11GENSAP(xFilial("SZ7"),;   //Filial
 						"SF2"	       ,;	//Tabela
 						"1"		       ,;	//Indice Utilizado
 						cChaveZ7	   ,;	//Chave
-						1			   ,;	//Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-						1				)	//Operação SAP 1=Inclusao;2=cancelamento
+						1			   ,;	//OperaÃ§Ã£o Protheus 1=Inclusao/2=AlteraÃ§Ã£o/3=exclusao
+						1				)	//OperaÃ§Ã£o SAP 1=Inclusao;2=cancelamento
 		EndIf
 	EndIf
 End Transaction

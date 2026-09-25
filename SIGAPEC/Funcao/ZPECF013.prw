@@ -49,7 +49,7 @@ Return
 
 /*/{Protheus.doc} ZPECF013 - TelaUnit
 @param  	
-@author 	CAOA - CAOA - A.Carlos
+@author 	CAOA - CAOA - A.CarlosF
 @version  	P12.1.23
 @since  	04/01/2022
 @return  	NIL
@@ -833,6 +833,7 @@ Begin Sequence
 		Else	
 			VS3->VS3_VALDES := cDESCON
 		EndIf	
+		VS3->(MsUnlock())
    	 	//Alterara a quantidade e processara uma divergencia
 		//Deixar este trecho pois pode ser somente alteação sem divergencia, pois com divergencia ira clonar e apagar registro total DAC 05/05/2022
 		If _lProcessaDiverg .and. _lRet	
@@ -884,13 +885,15 @@ Begin Sequence
 			*/
 		EndIf
 		//quando coloca percentual de desconto tem que aplicar nos valores dos demais campos do VS3 DAC 24/022022
-		If _lRet .and. VS3->VS3_QTDITE > 0  //somente  totalizar quando for maior que zero
-			VS3->VS3_VALTOT := (VS3->VS3_VALPEC * VS3->VS3_QTDITE) - VS3->VS3_VALDES //VS3->VS3_VALPEC * VS3->VS3_QTDITE
-		ElseIf _lRet
-			VS3->VS3_VALTOT := 0
+		If _lRet
+			VS3->(RecLock("VS3",.F.))
+			If VS3->VS3_QTDITE > 0  //somente  totalizar quando for maior que zero
+				VS3->VS3_VALTOT := (VS3->VS3_VALPEC * VS3->VS3_QTDITE) - VS3->VS3_VALDES //VS3->VS3_VALPEC * VS3->VS3_QTDITE
+			Else
+				VS3->VS3_VALTOT := 0
+			EndIf
+			VS3->(MsUnlock()) 
 		EndIf
-		VS3->(MsUnlock()) 
-
 		//Executar o processo de divergencia caso exista
 		If _lRet .and. _lProcessaDiverg
 			_lRet := ZPECF13G(_cNumOrc, _nQtdeItem, _nQtdeDif, _nRegVS1, _nRegvs3, cZK_XPICKI, @_aMens)
@@ -1142,6 +1145,7 @@ Begin Sequence
 			_cObs := "Carregamento no Protheus (VM5) apagado, ref. ao Picking "+cZK_XPICKI+" conforme processo Divergência"
 			Aadd(_aMens, _cObs )
 		EndIf	
+		VS3->(DbGoto(_nRegvs3))
 		VS3->(RecLock("VS3",.F.))
 		VS3->VS3_XPICKI		:= " "  
 		VS3->(MsUnlock())
@@ -1839,12 +1843,13 @@ Begin Sequence
 			SF2->F2_XPESOC := nPesos
 			SF2->(MsUnlock())
 		EndIf
-		If findfunction("U_CMVFAT01")
-			DbSelectArea("SE1")
-			SE1->(DbSetOrder(1))
-			SE1->(DbSeek(xFilial("SE1") + SF2->F2_SERIE +  SF2->F2_DOC  ))
-			U_CMVFAT01()
-		Endif
+		//If findfunction("U_CMVFAT01")
+			//DbSelectArea("SE1")
+			//SE1->(DbSetOrder(1))
+			//If SE1->(DbSeek(xFilial("SE1") + _cSerie + _cDoc  ))
+				//U_CMVFAT01()
+			//endif
+		//Endif
 	
 
 		//--Efetua a gravação dos pesos bruto e cubado na tabela GW8 - GFE
