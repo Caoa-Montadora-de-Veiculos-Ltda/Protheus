@@ -1037,6 +1037,8 @@ Local aArea      := GetArea()
 Local aAreaSe1   := SE1->(GetArea())
 Local aAreaVRL   := VRL->(GetArea())
 Local aAreaVS9   := VS9->(GetArea())
+Local aAreaVV0   := VV0->(GetArea())
+Local aAreaSF2   := SF2->(GetArea())
 Local cQuery     := ""
 Local _cTmpAlias := GetNextAlias()
 local aKeySe1	 := {}
@@ -1137,72 +1139,86 @@ dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), _cTmpAlias , .F., .T. )
 DbSelectArea("SE1")
 DbSelectArea("VRL")
 DbSelectArea("VS9")
+DBSelectArea("VV0")
+DBSelectArea("SF2")
 SE1->(dbSetOrder(1))
+VV0->(dbSetOrder(1)) //	VV0_FILIAL+VV0_NUMNFI+VV0_SERNFI
+SF2->(DBSetOrder(1))
 
 Begin Transaction
 
 	nRecSF2 := 0	
 
-	While (_cTmpAlias)->(!EOF())
-		
-		SE1->(DbGoTo((_cTmpAlias)->E1RECNO))
-
-		cChave := SE1->E1_NUM + SE1->E1_PREFIXO + SE1->E1_CLIENTE + SE1->E1_LOJA		
-		
-		AADD(aKeySe1,{(_cTmpAlias)->VRL_E1PREF, (_cTmpAlias)->VRL_E1NUM, (_cTmpAlias)->VRL_E1PARC, (_cTmpAlias)->VRL_E1TIPO,(_cTmpAlias)->VS9_PARCEL,(_cTmpAlias)->E1RECNO,(_cTmpAlias)->VS9RECNO})
-		RecLock('SE1',.f.)
-
-			SE1->E1_XCHSAP := (_cTmpAlias)->VRL_PEDIDO + (_cTmpAlias)->VRL_ITEPED
+	If (_cTmpAlias)->(!EOF())
+		While (_cTmpAlias)->(!EOF())
 			
-			if EMPTY(SE1->E1_XFORMA) .OR. !Empty((_cTmpAlias)->VRL_XPLACA) .OR. (_cTmpAlias)->VRL_XDECRE > 0
-				//Ajusto a Forma de Recebimento dos Titulos criados pelo Faturamento
-					SE1->E1_XFORMA  := IIF(!EMPTY((_cTmpAlias)->E4_XFORMA) ,(_cTmpAlias)->E4_XFORMA,(_cTmpAlias)->VRL_XFORMA)
-					SE1->E1_DECRESC := (_cTmpAlias)->VRL_XDECRE
-					SE1->E1_XPLACA  := (_cTmpAlias)->VRL_XPLACA
-			Endif
+			SE1->(DbGoTo((_cTmpAlias)->E1RECNO))
 
-		SE1->(MsUnlock())
-
-		x := Len(aKeySe1)
-		if (_cTmpAlias)->E1RECNO <> 0 //SE1->(DbSeek(xFilial('SE1')+aKeySe1[x,1]+aKeySe1[x,2]+aKeySe1[x,3]+aKeySe1[x,4]))
-			//Altera as Parcelas da Negociacao do Financeiro temporariamente para evitar Chave Duplicada
+			cChave := SE1->E1_NUM + SE1->E1_PREFIXO + SE1->E1_CLIENTE + SE1->E1_LOJA		
 			
-			_cParcela    := SOMA1(_cParcela)  //Para evitar chave duplicada, altero para Z1,Z2,Z3,...
-			RecLock('SE1',.F.)
-				SE1->E1_PARCELA := _cParcela
-			SE1->(MsUnlock())
-
-		EndIf
-
-		If Empty(cChaveZ7)
-			cChaveZ7 := (_cTmpAlias)->CHAVEZ7
-		EndIf
-
-		nRecSF2 := (_cTmpAlias)->SF2RECNO
-		
-		(_cTmpAlias)->(DbSkip())
-	EndDo
-	SE1->(DbCommit())
-
-	For x:= 1 To Len(aKeySe1)
-
-		if aKeySe1[x,6] > 0
-			SE1->(DbGoTo(aKeySe1[x,6]))
-			
-			//Agora confirmo a nova sequencia das Parcela da Negociacao
+			AADD(aKeySe1,{(_cTmpAlias)->VRL_E1PREF, (_cTmpAlias)->VRL_E1NUM, (_cTmpAlias)->VRL_E1PARC, (_cTmpAlias)->VRL_E1TIPO,(_cTmpAlias)->VS9_PARCEL,(_cTmpAlias)->E1RECNO,(_cTmpAlias)->VS9RECNO})
 			RecLock('SE1',.f.)
-				SE1->E1_PARCELA := aKeySe1[x,3] 
+
+				SE1->E1_XCHSAP := (_cTmpAlias)->VRL_PEDIDO + (_cTmpAlias)->VRL_ITEPED
+				
+				if EMPTY(SE1->E1_XFORMA) .OR. !Empty((_cTmpAlias)->VRL_XPLACA) .OR. (_cTmpAlias)->VRL_XDECRE > 0
+					//Ajusto a Forma de Recebimento dos Titulos criados pelo Faturamento
+						SE1->E1_XFORMA  := IIF(!EMPTY((_cTmpAlias)->E4_XFORMA) ,(_cTmpAlias)->E4_XFORMA,(_cTmpAlias)->VRL_XFORMA)
+						SE1->E1_DECRESC := (_cTmpAlias)->VRL_XDECRE
+						SE1->E1_XPLACA  := (_cTmpAlias)->VRL_XPLACA
+				Endif
+
 			SE1->(MsUnlock())
 
-			VS9->(DbGoTo(aKeySe1[x,7]))
-			//Agora confirmo a nova sequencia das Parcela da Negociacao
-			RecLock('VS9',.f.)
-				VS9->VS9_PARCEL := aKeySe1[x,3] 
-			VS9->(MsUnlock())
+			x := Len(aKeySe1)
+			if (_cTmpAlias)->E1RECNO <> 0 //SE1->(DbSeek(xFilial('SE1')+aKeySe1[x,1]+aKeySe1[x,2]+aKeySe1[x,3]+aKeySe1[x,4]))
+				//Altera as Parcelas da Negociacao do Financeiro temporariamente para evitar Chave Duplicada
+				
+				_cParcela    := SOMA1(_cParcela)  //Para evitar chave duplicada, altero para Z1,Z2,Z3,...
+				RecLock('SE1',.F.)
+					SE1->E1_PARCELA := _cParcela
+				SE1->(MsUnlock())
 
+			EndIf
+
+			If Empty(cChaveZ7)
+				cChaveZ7 := (_cTmpAlias)->CHAVEZ7
+			EndIf
+
+			nRecSF2 := (_cTmpAlias)->SF2RECNO
+			
+			(_cTmpAlias)->(DbSkip())
+		EndDo
+		SE1->(DbCommit())
+
+		For x:= 1 To Len(aKeySe1)
+
+			if aKeySe1[x,6] > 0
+				SE1->(DbGoTo(aKeySe1[x,6]))
+				
+				//Agora confirmo a nova sequencia das Parcela da Negociacao
+				RecLock('SE1',.f.)
+					SE1->E1_PARCELA := aKeySe1[x,3] 
+				SE1->(MsUnlock())
+
+				VS9->(DbGoTo(aKeySe1[x,7]))
+				//Agora confirmo a nova sequencia das Parcela da Negociacao
+				RecLock('VS9',.f.)
+					VS9->VS9_PARCEL := aKeySe1[x,3] 
+				VS9->(MsUnlock())
+
+			EndIf
+
+		Next x
+	Else
+		If VV0->(MsSeek(FWxFilial("VV0")+VRJ->VRJ_NUMTRA))
+			cChaveF2 := FWxFilial("SF2") + VV0->VV0_NUMFI + VV0->VV0_SERNFI + VV0->VV0_CODCLI + VV0->VV0_LOJA
+
+			If SF2->(MsSeek(cChaveF2))
+				cChaveZ7 := SF2->F2_DOC + SF2->F2_SERIE + SF2->F2_CLIENTE + SF2->F2_LOJA + SF2->F2_FORMUL + SF2->F2_TIPO
+			EndIf
 		EndIf
-
-	Next x
+	EndIf
 
 	If !Empty(cChaveZ7)
 		cAliTRB := GetNextAlias()
@@ -1260,6 +1276,8 @@ End Transaction
 RestArea(aAreaVS9)
 RestArea(aAreaVRL)
 RestArea(aAreaSe1)
+RestArea(aAreaVV0)
+RestArea(aAreaSF2)
 RestArea(aArea)
 
 Return
