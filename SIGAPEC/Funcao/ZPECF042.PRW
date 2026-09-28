@@ -779,12 +779,13 @@ Local lRet := .T.
          MsgInfo("Rank de Prioridade do Picking, já utilizado!")
          lRet := .F.
       Endif
-
+      //DAC 25/06/2026  deixar repetir Ranking
+      /*
       If Len(alltrim(cPriorid1)) < 3 .and. lRet 
          MsgInfo("Rank de Prioridade do Picking deve conter 3 carateres !")
          lRet := .F.
       Endif
-       
+      */ 
       If (VX5->(DbSeek(xFilial("VX5")+"Z00"))) .and. lRet //.and. _nOpcx = 1
          while VX5->VX5_CHAVE = "Z00"
             IF ALLTRIM(VX5->VX5_DESCRI) = ALLTRIM(cDescric)
@@ -985,7 +986,10 @@ Local _cPriorid1
          lRet := .F.
       Endif
 
+      /* GAP750  | Alterar regra de Prioridade de Picking     DAC - 25/06/2026 
+
       If (VX5->(DbSeek(xFilial("VX5")+"Z03"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
+
          IF ALLTRIM(VX5->VX5_DESCRI) <> ALLTRIM(cPriorid1)
             VX5->(DbGoTop())
             VX5->(DbSeek(xFilial("VX5")+"Z03"))
@@ -998,6 +1002,7 @@ Local _cPriorid1
             EndDo
          Endif
       Endif
+         */
 
       If Len(alltrim(cPriorid1)) < 3 .and. lRet 
          MsgInfo("Rank de Prioridade do Picking deve conter 3 carateres !")
