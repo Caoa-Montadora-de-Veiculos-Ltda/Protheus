@@ -77,18 +77,18 @@ Static Function ReportPrint(oReport)
     _cQryDad += "     CJ3.CJ3_ALIQOR ALIQUOTA,"                    + CRLF  
     _cQryDad += "     CJ3.CJ3_VLISEN BASE	"                      + CRLF  
     _cQryDad += " FROM " + RetSQLName( 'SD2' ) + " SD2 "           + CRLF  
-    _cQryDad += " JOIN " + RetSQLName( 'CJ3' ) + " CJ3 ON (" + CRLF  
+    _cQryDad += " LEFT JOIN " + RetSQLName( 'CJ3' ) + " CJ3 ON ("  + CRLF  
     _cQryDad += "    CJ3.CJ3_FILIAL = SD2.D2_FILIAL AND"           + CRLF  
     _cQryDad += "     CJ3.CJ3_IDTGEN = SD2.D2_IDTRIB AND "         + CRLF  
     _cQryDad += "     CJ3.D_E_L_E_T_ = ''"                         + CRLF  
     _cQryDad += " )"                                               + CRLF  
-    _cQryDad += " JOIN " + RetSQLName( 'F2B' ) + " F2B ON (" + CRLF  
+    _cQryDad += " LEFT JOIN " + RetSQLName( 'F2B' ) + " F2B ON ("  + CRLF  
     _cQryDad += "    F2B.F2B_FILIAL = SD2.D2_FILIAL AND"           + CRLF  
     _cQryDad += "     F2B.F2B_REGRA  = CJ3.CJ3_TRIB  AND"          + CRLF  
     _cQryDad += "     F2B.D_E_L_E_T_ = ''"                         + CRLF  
     _cQryDad += " )"                                               + CRLF  
     _cQryDad += " WHERE "                                          + CRLF  
-    _cQryDad += "     SD2.D2_FILIAL = '" + FWxFilial('SA2') + "' " + CRLF  
+    _cQryDad += "     SD2.D2_FILIAL = '" + FWxFilial('SD2') + "' " + CRLF  
     _cQryDad += "     AND SD2.D2_DOC BETWEEN '" + MV_PAR03 + "' AND '" + MV_PAR04 + "'"     + CRLF  
     _cQryDad += " 	  AND SD2.D2_EMISSAO BETWEEN '" + DtoS(MV_PAR01) + "' AND '" + DtoS(MV_PAR02) + "'" + CRLF   
     _cQryDad += "     AND SD2.D_E_L_E_T_ = ' '"                     + CRLF  
