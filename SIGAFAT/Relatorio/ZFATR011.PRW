@@ -13,19 +13,19 @@
     (examples)
     @see (links_or_references)
 /*/
-User Function ZFATR011()
+User Function ZFATR011(_aParam)
 
-Local _lJob 		:= IsBlind()										As Logical
-Local _lAbre		:= .F.												As Logical
-Local _lRet																As Logical
-Local _nPos																As Numeric 
-Local _cEmpresa															As Character	
-Local _cFilial															As Character
+Local _lJob 	:= IsBlind()    As Logical
+Local _lAbre	:= .F.          As Logical
+Local _lRet                     As Logical
+Local _nPos                     As Numeric 
+Local _cEmpresa                 As Character	
+Local _cFilial                  As Character
 
 Begin Sequence
 
-	_cMsg := "[ ZFATF040 ] - Iniciando a leitura do arquivo de Retorno do Faturamento (Floor Plan - CAOA)"
-	U_ZGenConOut( _cMsg, "ZFATJ040")
+	_cMsg := "[ ZFATR011 ] Iniciando a consolidação dos Pagamentos Efetivados (FIDC - CAOA)"
+	U_ZGenConOut( _cMsg, "ZFATR011")
 
 	//sendo job testar parametros
 	If _lJob
@@ -54,7 +54,7 @@ Begin Sequence
 
 		EndIf
 
-        If !LockByName("ZFATJ040",.T.,.T.)  
+        If !LockByName("ZFATR011",.T.,.T.)  
 
             //tentar locar por 10 segundos caso não consiga não prosseguir
             _lRet := .F.
@@ -63,7 +63,7 @@ Begin Sequence
 
                 Sleep( 1000 ) // Para o processamento por 1 segundo
 
-                If LockByName("ZFATJ040",.T.,.T.)
+                If LockByName("ZFATR011",.T.,.T.)
 
                     _lRet := .T.
 
@@ -75,12 +75,12 @@ Begin Sequence
 
                 If !_lJob
 
-                    MsgInfo("Já existe um processamento em execução rotina ZFATJ040, aguarde!")
+                    MsgInfo("Já existe um processamento em execução rotina ZFATR011, aguarde!")
 
                 Endif 
 
-                _cMsg := "["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZFATJ040] Já existe um processamento em execução, aguarde!"
-                U_ZGenConOut( _cMsg, "ZFATJ040")
+                _cMsg := "["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ ZFATR011 ] Já existe um processamento em execução, aguarde!"
+                U_ZGenConOut( _cMsg, "ZFATR011")
                 Break
 
             EndIf
@@ -91,18 +91,18 @@ Begin Sequence
 
     If !_lJob
 
-		FWMsgRun(,{| _oSay | ZFATR011M(_lJob) },,"Buscando arquivo de Retorno do Faturamento para leitura, aguarde...")
+		FWMsgRun(,{| _oSay | ZFATR011A(_lJob) },,"Buscando os Pagamentos Efetivados (FIDC - CAOA), aguarde...")
 
 	Else
 
-		U_ZGenConOut("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZFATJ040] Iniciado a leitura do arquivo de Retorno do Faturamento")
-		ZFATR011J(_lJob)
+		U_ZGenConOut("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ ZFATR011 ] Buscando os Pagamentos Efetivados (FIDC - CAOA)")
+		ZFATR011A(_lJob)
 
 	Endif
 
-	UnLockByName("ZFATJ040",.T.,.T.)
-	_cMsg	:= "["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZFATJ040] Finalizado a leitura do arquivo de Retorno do Faturamento"
-	U_ZGenConOut( _cMsg, "ZFATJ040")
+	UnLockByName("ZFATR011",.T.,.T.)
+	_cMsg	:= "["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ ZFATR011 ] Finalizado a consolidação dos Pagamentos Efetivados (FIDC - CAOA)"
+	U_ZGenConOut( _cMsg, "ZFATR011")
 
 End Sequence
 
@@ -115,8 +115,8 @@ Endif
 
 Return 
 
-/*/{Protheus.doc} ZFATR011J
-    Executa o relatório via Job. Este será enviado por e-mail para as pessoas contidas no parâmetro.
+/*/{Protheus.doc} ZFATR011A
+    Executa o relatório via Job, ou via Rotina do menu. Este será enviado por e-mail para as pessoas contidas no parâmetro.
     @type  Static Function
     @author Victor Gisoldi Matos
     @since 29/09/2026
@@ -127,28 +127,13 @@ Return
     (examples)
     @see (links_or_references)
 /*/
-Static Function ZFATR011J(param_name)
+Static Function ZFATR011A(lJob)
+
+Local aFidc := {} As Array
+Local cErro := "Não houve pagamento efetivado na data: " + DToC(Date()) As Character
 
 NotificaFalha( aFidc , cErro ) // Envia email de notificação de falha na leitura do arquivo
     
-Return return_var
-
-/*/{Protheus.doc} ZFATR011M
-    Executa o relatório manual via Rotina do menu. Este será gerado em arquivo de excel.
-    @type  Static Function
-    @author Victor Gisoldi Matos
-    @since 29/09/2026
-    @version version
-    @param param_name, param_type, param_descr
-    @return return_var, return_type, return_description
-    @example
-    (examples)
-    @see (links_or_references)
-/*/
-Static Function ZFATR011M(param_name)
-    
-
-
 Return return_var
 
 /*/{Protheus.doc} NotificaEmail
@@ -165,7 +150,7 @@ Return return_var
 /*/
 Static Function NotificaEmail(aFidc , cMsgErr)
 
-Local aMailDest     := StrTokArr( AllTrim(SuperGetMV("CMV_FAT026",,"victor.gmatos@caoa.com.br")),  ";" )
+Local aMailDest     := "victor.gmatos@caoa.com.br" //StrTokArr( AllTrim(SuperGetMV("CMV_FAT026",,"victor.gmatos@caoa.com.br")),  ";" )
 Local cMailDestino  := aMailDest[1]
 Local cMailCopia    := ""
 Local cAssunto	    := "Pagamentos Efetivados - FIDC"
