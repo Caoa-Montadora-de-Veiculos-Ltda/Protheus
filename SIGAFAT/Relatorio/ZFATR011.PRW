@@ -168,25 +168,25 @@ Static Function NotificaEmail(aFidc , cMsgErr)
 Local aMailDest     := StrTokArr( AllTrim(SuperGetMV("CMV_FAT026",,"victor.gmatos@caoa.com.br")),  ";" )
 Local cMailDestino  := aMailDest[1]
 Local cMailCopia    := ""
-Local cAssunto	    := "Falha na leitura do arquivo de Retorno de Faturamento - Floor Plan"
+Local cAssunto	    := "Pagamentos Efetivados - FIDC"
 Local cHtml         := ""
 Local aAttach       := ""
 Local lMsgErro      := .F.
 Local lMsgOK        := .F.
 Local cObservacao   := ""
 Local cReplyTo	    := ""
-Local cRotina       := "ZFATF040"
+Local cRotina       := "ZFATR011"
 Local n             := 0
 
 Aeval(aMailDest, {|cIt| cMailCopia += cIT + ";"}, 2, Len(aMailDest))
 
 cHtml := "<div style='font-family: Arial, sans-serif; font-size: 14px;'>"          
 cHtml += "<p> Olá, " + cMailCopia + "</p>"
-cHtml += "<p> Houve uma falha na leitura do arquivo de Retorno de Faturamento - Floor Plan.</p>"
-cHtml += "<p> <strong>Nome do Arquivo:</strong> " + cArq + "</p>"
+cHtml += "<p> Segue abaixo a lista dos Pagamentos Efetivados - FIDC </p>"
+//cHtml += "<p> <strong>Nome do Arquivo:</strong> " + cArq + "</p>"
 cHtml += "<p> <strong>Data da execução:</strong> " + DToC(Date()) + " " + time() + "</p>"
-cHtml += "<p> Por favor, informe ao setor de T.I.</p>"
-cHtml += "<p> <strong>Detalhe do erro:</strong></p>"
+//cHtml += "<p> Por favor, informe ao setor de T.I.</p>"
+cHtml += "<p> <strong>Detalhes:</strong></p>"
 cHtml += "</div>"
 
 If !Empty(aFidc)
@@ -194,10 +194,14 @@ If !Empty(aFidc)
     cHtml += "<table style='border-collapse: collapse; width: 100%;'>" // Estilo da tabela
     cHtml += "<thead>" // Cabeçalho da tabela
     cHtml += "  <tr>"
+    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>CNPJ</th>"
+    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>NOME_CLIENTE</th>"
+    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>NOTA_FISCAL</th>"
+    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>SERIE</th>"
     cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>LOTE</th>"
+    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>VALOR</th>"
     cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>DATA_LOTE</th>"
     cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>SEQUENCIAL</th>"
-    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>NOTA_FISCAL</th>"
     cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>CHAVE</th>"
     cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>CHASSI</th>"
     cHtml += "  </tr>"
@@ -206,12 +210,16 @@ If !Empty(aFidc)
     For n := 1 To Len(aFidc)
 
         cHtml += "  <tr>"
-        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aFidc[n][1][2] + " </td>"
-        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aFidc[n][2][2] + " </td>"
-        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aFidc[n][3][2] + " </td>"
-        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aFidc[n][4][2] + " </td>"
-        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aFidc[n][5][2] + " </td>"
-        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aFidc[n][6][2] + " </td>"
+        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aFidc[n][01][02] + " </td>"
+        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aFidc[n][02][02] + " </td>"
+        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aFidc[n][03][02] + " </td>"
+        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aFidc[n][04][02] + " </td>"
+        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aFidc[n][05][02] + " </td>"
+        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aFidc[n][06][02] + " </td>"
+        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aFidc[n][07][02] + " </td>"
+        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aFidc[n][08][02] + " </td>"
+        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aFidc[n][09][02] + " </td>"
+        cHtml += "      <td style='border: 1px solid black; padding: 6px;'> " + aFidc[n][10][02] + " </td>"
         cHtml += "  </tr>"
 
     Next n
@@ -220,11 +228,11 @@ If !Empty(aFidc)
 
 Else
 
-    cHtml += " " + cMsgErr + " "
+    cHtml += " " + cMsgErr + " " // Caso não tenha registros de Pagamentos Efetivados
 
 EndIf
 
-cHtml += "<h5>Esse email foi gerado pela rotina " + cRotina + " no ambiente " + GetEnvServer() + " </h5>"     
+cHtml += "<h5>Este e-mail foi gerado pela rotina " + cRotina + " no ambiente " + GetEnvServer() + " </h5>"     
 
 lRes := U_ZGENMAIL( cMailDestino , cMailCopia , cAssunto , cHtml , aAttach , lMsgErro , lMsgOK , cRotina , cObservacao , cReplyTo )
 
