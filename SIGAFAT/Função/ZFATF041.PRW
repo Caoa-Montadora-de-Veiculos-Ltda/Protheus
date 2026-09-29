@@ -18,10 +18,53 @@ User Function ZFATF041()
 Local lJob  := .F.
 Local aFidc := {}
 
+If lJob == .T.
 
-NotificaFalha( aFidc , cErro ) // Envia email de notificação de falha na leitura do arquivo
+    ZFATF041J
+
+Else
+
+    ZFATF041M
+
+EndIf
 
 Return 
+
+/*/{Protheus.doc} ZFATF041J
+    Executa o relatório via Job. Este será enviado por e-mail para as pessoas contidas no parâmetro.
+    @type  Static Function
+    @author Victor Gisoldi Matos
+    @since 29/09/2026
+    @version version
+    @param param_name, param_type, param_descr
+    @return return_var, return_type, return_description
+    @example
+    (examples)
+    @see (links_or_references)
+/*/
+Static Function ZFATF041J(param_name)
+
+NotificaFalha( aFidc , cErro ) // Envia email de notificação de falha na leitura do arquivo
+    
+Return return_var
+
+/*/{Protheus.doc} ZFATF041M
+    Executa o relatório manual via Rotina do menu. Este será gerado em arquivo de excel.
+    @type  Static Function
+    @author Victor Gisoldi Matos
+    @since 29/09/2026
+    @version version
+    @param param_name, param_type, param_descr
+    @return return_var, return_type, return_description
+    @example
+    (examples)
+    @see (links_or_references)
+/*/
+Static Function nomeStaticFunction(param_name)
+    
+
+
+Return return_var
 
 /*/{Protheus.doc} NotificaEmail
     (long_description)
