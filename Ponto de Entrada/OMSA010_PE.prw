@@ -7,6 +7,7 @@ Ponto de Entrada em TABELA DE FRETES
 @since 		
 @history 	GAP588 - Inclusão da chamada do Audit  DAC 28/03/2026
 			Implementado pois não possui PE no principal abrira quando visualizar, alterar
+			Solicitado pelo Marcos pós vendas incluir tabela 012 na regra da 007
 @version 	P11,P12
 @database 	ORACLE
 @See 
@@ -134,14 +135,14 @@ Static Function ValidaDuplicidade(oFormGrid, nLinha)
     Local cAliasTmp  := GetNextAlias()
 
     // Valida apenas se o produto foi preenchido na linha
-    If !Empty(cProduto) .And. !Empty(cCodTab) .And. cCodTab = '007'
+    If !Empty(cProduto) .And. !Empty(cCodTab) .And. (cCodTab = '007' .OR. cCodTab = '012')
         
         // 1. Validação no Banco de Dados (Evita duplicados já gravados anteriormente)
 		cQuery := "	SELECT DA1_CODTAB AS TABELA, DA1_CODPRO AS CODIGO, COUNT(*) AS REGISTROS "
 		cQuery += "	FROM " + RetSQLName("DA1") + " DA1 "
 		cQuery += "	WHERE DA1.D_E_L_E_T_   = ' ' "
 		cQuery += "		AND DA1.DA1_FILIAL = '" + xFilial("DA1") + "' "
-		cQuery += "		AND DA1.DA1_CODTAB IN ('007') "
+		cQuery += "		AND DA1.DA1_CODTAB IN ('007','012') "
 		cQuery += "		AND DA1.DA1_CODPRO = '" + cProduto + "'"		
 		cQuery += "	GROUP BY DA1_CODTAB, DA1.DA1_CODPRO "
 		
@@ -155,7 +156,7 @@ Static Function ValidaDuplicidade(oFormGrid, nLinha)
 
         MPSysOpenQuery(cQuery, cAliasTmp)
 
-        If !(cAliasTmp)->(EOF())
+        If INCLUI .AND. !(cAliasTmp)->(EOF())
             MSGINFO("[OMSA010_DUPLIC produto]", + AllTrim(cProduto) + " já cadastrado inclua outro código.")
             lRet := .F.
         EndIf
