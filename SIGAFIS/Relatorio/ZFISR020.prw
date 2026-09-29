@@ -2,6 +2,8 @@
 #Include "Topconn.ch"
 
 //----------------------------------------------------------
+//Relatória Reforma Tributária
+//----------------------------------------------------------
 User Function ZFISR020()
     Local aPergs    := {}
     Local aRet      := {}
