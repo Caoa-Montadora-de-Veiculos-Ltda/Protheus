@@ -1,5 +1,10 @@
 #Include "Protheus.Ch"
 #Include "Totvs.Ch"
+#Include 'parmtype.ch'
+#Include "TBICONN.CH"
+#Include 'TOPCONN.CH'
+
+#Define CRLF Chr(13) + Chr(10)
 
 /*/{Protheus.doc} ZFATR011
     Relatório consolidado de baixas FIDC
@@ -91,12 +96,12 @@ Begin Sequence
 
     If !_lJob
 
-		FWMsgRun(,{| _oSay | ZFATR011A(_lJob) },,"Buscando os Pagamentos Efetivados (FIDC - CAOA), aguarde...")
+		lRet := FWMsgRun(,{| _oSay | ZFATR011A(_lJob) },,"Buscando os Pagamentos Efetivados (FIDC - CAOA), aguarde...")
 
 	Else
 
 		U_ZGenConOut("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ ZFATR011 ] Buscando os Pagamentos Efetivados (FIDC - CAOA)")
-		ZFATR011A(_lJob)
+		lRet := ZFATR011A(_lJob)
 
 	Endif
 
@@ -129,12 +134,131 @@ Return
 /*/
 Static Function ZFATR011A(lJob)
 
-Local aFidc := {} As Array
-Local cErro := "Não houve pagamento efetivado na data: " + DToC(Date()) As Character
+Local aFidc     := {}                                                           As Array
+Local aLinha    := {}                                                           As Array
+Local aRet      := {}                                                           As Array
+Local aParam    := {}                                                           As Array
+Local cErro     := ""                                                           As Character
+Local lReturn   := .T.                                                          As Logical
+Local lEmail    := .F.                                                          As Logical
+Local cDataIni  := ""                                                           As Character
+Local cDataFim  := ""                                                           As Character
+Local cStatus   := ""                                                           As Character
+Local cAlias 	:= GetNextAlias()                                               As Character
+Local cTitle    := "Pagamentos Efetivados - FIDC"                               As Character
+Local aCombo    := {"1 - Envio Aprovado",;
+                    "2 - Envio Reprovado",;
+                    "3 - Aguardando Retorno",;
+                    "4 - Pagamento Recusado",;
+                    "5 - Pagamento Aprovado" }                                  As Array //1=Aprovado;2=Reprovado;3=Aguardando Retorno;5=Pagamento Aprovado;4=Pagamento Recusado
 
-NotificaFalha( aFidc , cErro ) // Envia email de notificação de falha na leitura do arquivo
+Begin Sequence
+
+    //Tela de parâmetros para o relatório
+    If !lJob 
+
+        // Monta array de parametros para tela
+	    aParam	 := {}
+
+        //				{ Tipo , Descricao              , Inicializador     , Picture   , Mascara   , consulta F3   , Validacao , Tamanho   , Obrigatorio }
+        aAdd( aParam ,	{ 1	   , OemToAnsi("Data De")   , Ctod(Space(8))    ,           ,           , 	            , 	        , 050	    , .T.	     } ) // [01]
+        aAdd( aParam ,	{ 1	   , OemToAnsi("Data Ate")  , Ctod(Space(8))    ,           ,           , 	            , 	        , 050	    , .T.	     } ) // [02]
+        aAdd( aParam ,	{ 2	   , OemToAnsi("Status")    , ""		        , aCombo    , 090	    , ".T."	        , .T.					             } ) // [09]
+
+        ParamBox( aParam , cTitle , aRet , , , .T. , , , , "ZFATR011" , .T. , .F. )
+
+        If !Empty(aRet)
+
+            cDataIni := aRet[01]
+            cDataFim := aRet[02]
+            cStatus  := Substr(aRet[03],1,1)
+        
+        Else
+
+            lReturn := .F.
+            Break
+
+        EndIf
     
-Return return_var
+    Else
+
+        cDataIni := Date()
+        cDataFim := Date()
+        cStatus  := "5"
+    
+    EndIf
+
+    // Busca informações dos Pagamentos Efetivados -> Tabela ZB1
+    BeginSql Alias cAlias
+
+        SELECT
+            ZB1.ZB1_CNPJCL AS CNPJ,     // [01] | CNPJ
+            ZB1.ZB1_NOMCLI AS NOME,     // [02] | NOME
+            ZB1.ZB1_DOC    AS DOC,      // [03] | NOTA FISCAL
+            ZB1.ZB1_SERIE  AS SERIE,    // [04] | SERIE
+            ZB1.ZB1_LOTE   AS LOTE,     // [05] | LOTE
+            ZB1.ZB1_VALOR  AS VALOR,    // [06] | VALOR
+            ZB1.ZB1_DTLOTE AS DTLOTE,   // [07] | DATA DO LOTE
+            ZB1.ZB1_NUMSEQ AS NUMSEQ,   // [08] | SEQUENCIAL
+            ZB1.ZB1_CHVNFE AS CHAVE,    // [09] | CHAVE
+            ZB1.ZB1_CHASSI AS CHASSI    // [10] | CHASSI
+        FROM %Table:ZB1% ZB1
+        WHERE ZB1.ZB1_FILIAL = %xFilial:ZB1%
+            AND ZB1.ZB1_DTLOTE BETWEEN %Exp:cDataIni% AND %Exp:cDataFim%
+            AND ZB1.ZB1_STATUS = %Exp:cStatus%
+            AND ZB1.%notDel%
+
+    EndSQL
+
+    If (cAlias)->(Eof())
+
+        If lJob
+
+            cErro := "Não houve pagamento efetivado na data: " + DToC(Date())
+            Break
+        
+        Else
+
+            FWAlertInfo("Não houve " + Substr(aRet[03],5,len(aRet[03])) + " no período selecionado: " + CRLF +;
+                        "De " + DToC(cDataIni) + " Até " + DToC(cDataFim) )
+            Break
+
+        EndIf
+
+    Endif
+
+    (cAlias)->(DbGoTop())
+
+    While !(cAlias)->(Eof())
+
+        aLinha := {}
+
+        AAdd( aLinha , { "CNPJ"     , (cAlias)->CNPJ                } ) // [01]
+        AAdd( aLinha , { "NOME"     , (cAlias)->NOME                } ) // [02]
+        AAdd( aLinha , { "DOC"      , (cAlias)->DOC                 } ) // [03]
+        AAdd( aLinha , { "SERIE"    , (cAlias)->SERIE               } ) // [04]
+        AAdd( aLinha , { "LOTE"     , (cAlias)->LOTE                } ) // [05]
+        AAdd( aLinha , { "VALOR"    , cValToChar((cAlias)->VALOR)   } ) // [06]
+        AAdd( aLinha , { "DTLOTE"   , (cAlias)->DTLOTE              } ) // [07]
+        AAdd( aLinha , { "NUMSEQ"   , (cAlias)->NUMSEQ              } ) // [08]
+        AAdd( aLinha , { "CHAVE"    , (cAlias)->CHAVE               } ) // [09]
+        AAdd( aLinha , { "CHASSI"   , (cAlias)->CHASSI              } ) // [10]
+
+        AAdd( aFidc , aLinha )
+
+        (cAlias)->(dbSkip())
+
+    EndDo
+
+End Sequence
+
+If lJob .OR. lEmail
+        
+    NotificaEmail( aFidc , cErro ) // Envia email de notificação de falha na leitura do arquivo
+        
+EndIf
+
+Return lReturn
 
 /*/{Protheus.doc} NotificaEmail
     (long_description)
@@ -150,7 +274,7 @@ Return return_var
 /*/
 Static Function NotificaEmail(aFidc , cMsgErr)
 
-Local aMailDest     := "victor.gmatos@caoa.com.br" //StrTokArr( AllTrim(SuperGetMV("CMV_FAT026",,"victor.gmatos@caoa.com.br")),  ";" )
+Local aMailDest     := {"victor.gmatos@caoa.com.br"} //StrTokArr( AllTrim(SuperGetMV("CMV_FAT026",,"victor.gmatos@caoa.com.br")),  ";" )
 Local cMailDestino  := aMailDest[1]
 Local cMailCopia    := ""
 Local cAssunto	    := "Pagamentos Efetivados - FIDC"
