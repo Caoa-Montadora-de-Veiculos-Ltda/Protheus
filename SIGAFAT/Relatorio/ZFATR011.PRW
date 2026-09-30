@@ -151,6 +151,9 @@ Local aCombo    := {"1 - Envio Aprovado",;
                     "3 - Aguardando Retorno",;
                     "4 - Pagamento Recusado",;
                     "5 - Pagamento Aprovado" }                                  As Array //1=Aprovado;2=Reprovado;3=Aguardando Retorno;5=Pagamento Aprovado;4=Pagamento Recusado
+Local oExcel     := Nil
+Local oFWMsExcel := Nil
+Local cArquivo	 := ""                                                          As Character
 
 Begin Sequence
 
@@ -210,53 +213,109 @@ Begin Sequence
 
     EndSQL
 
-    If (cAlias)->(Eof())
-
-        If lJob
-
-            cErro := "Não houve pagamento efetivado na data: " + DToC(Date())
-            Break
-        
-        Else
-
-            FWAlertInfo("Não houve " + Substr(aRet[03],5,len(aRet[03])) + " no período selecionado: " + CRLF +;
-                        "De " + DToC(cDataIni) + " Até " + DToC(cDataFim) )
-            Break
-
-        EndIf
-
-    Endif
-
     (cAlias)->(DbGoTop())
 
-    While !(cAlias)->(Eof())
+    If lJob .OR. lEmail
 
-        aLinha := {}
+        If (cAlias)->(Eof())
 
-        AAdd( aLinha , { "CNPJ"     , (cAlias)->CNPJ                } ) // [01]
-        AAdd( aLinha , { "NOME"     , (cAlias)->NOME                } ) // [02]
-        AAdd( aLinha , { "DOC"      , (cAlias)->DOC                 } ) // [03]
-        AAdd( aLinha , { "SERIE"    , (cAlias)->SERIE               } ) // [04]
-        AAdd( aLinha , { "LOTE"     , (cAlias)->LOTE                } ) // [05]
-        AAdd( aLinha , { "VALOR"    , cValToChar((cAlias)->VALOR)   } ) // [06]
-        AAdd( aLinha , { "DTLOTE"   , (cAlias)->DTLOTE              } ) // [07]
-        AAdd( aLinha , { "NUMSEQ"   , (cAlias)->NUMSEQ              } ) // [08]
-        AAdd( aLinha , { "CHAVE"    , (cAlias)->CHAVE               } ) // [09]
-        AAdd( aLinha , { "CHASSI"   , (cAlias)->CHASSI              } ) // [10]
+            If lJob
 
-        AAdd( aFidc , aLinha )
+                cErro := "Não houve pagamento efetivado na data: " + DToC(Date())
+            
+            Else
 
-        (cAlias)->(dbSkip())
+                FWAlertInfo("Não houve " + Substr(aRet[03],5,len(aRet[03])) + " no período selecionado: " + CRLF +;
+                            "De " + DToC(cDataIni) + " Até " + DToC(cDataFim) )
+                Break
 
-    EndDo
+            EndIf
+
+        Else
+
+            While !(cAlias)->(Eof())
+
+                aLinha := {}
+
+                AAdd( aLinha , { "CNPJ"     , (cAlias)->CNPJ                } ) // [01]
+                AAdd( aLinha , { "NOME"     , (cAlias)->NOME                } ) // [02]
+                AAdd( aLinha , { "DOC"      , (cAlias)->DOC                 } ) // [03]
+                AAdd( aLinha , { "SERIE"    , (cAlias)->SERIE               } ) // [04]
+                AAdd( aLinha , { "LOTE"     , (cAlias)->LOTE                } ) // [05]
+                AAdd( aLinha , { "VALOR"    , cValToChar((cAlias)->VALOR)   } ) // [06]
+                AAdd( aLinha , { "DTLOTE"   , (cAlias)->DTLOTE              } ) // [07]
+                AAdd( aLinha , { "NUMSEQ"   , (cAlias)->NUMSEQ              } ) // [08]
+                AAdd( aLinha , { "CHAVE"    , (cAlias)->CHAVE               } ) // [09]
+                AAdd( aLinha , { "CHASSI"   , (cAlias)->CHASSI              } ) // [10]
+
+                AAdd( aFidc , aLinha )
+
+                (cAlias)->(dbSkip())
+
+            EndDo
+    
+        EndIf
+
+        NotificaEmail( aFidc , cErro ) // Envia email de notificação de falha na leitura do arquivo
+    
+    Else // Caso não seja job, gera o realtório no Excel
+
+        cArquivo := cGetFile(,cTitle,,,.F.,,)
+
+        //Criando o objeto que irá gerar o conteúdo do Excel
+        oFWMsExcel := FWMSExcel():New()
+
+        //Aba
+        oFWMsExcel:AddworkSheet("Pagamentos Efetivados - FIDC")
+
+        //Criando a Tabela
+        oFWMsExcel:AddTable("Pagamentos Efetivados","FIDC")
+        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "CNPJ"         ,1) // [01]
+        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "NOME"  	    ,1) // [02]
+        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "NOTA"         ,1) // [03]
+        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "SERIE" 	    ,1) // [04]
+        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "LOTE"  	    ,1) // [05]
+        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "VALOR" 	    ,1) // [06]
+        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "DATA DO LOTE" ,1) // [07]
+        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "SEQUENCIAL"   ,1) // [08]
+        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "CHAVE" 	    ,1) // [09]
+        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "CHASSI" 	    ,1) // [10]
+
+        While !(cAlias)->(Eof())
+
+            // Incrementa a mensagem na régua.
+            IncProc("Exportando informações para Excel...")
+
+            oFWMsExcel:AddRow("Pagamentos Efetivados","FIDC",{;
+                (cAlias)->CNPJ              ,; // [01]
+                (cAlias)->NOME              ,; // [02] 
+                (cAlias)->DOC               ,; // [03] 
+                (cAlias)->SERIE             ,; // [04] 
+                (cAlias)->LOTE              ,; // [05] 
+                cValToChar((cAlias)->VALOR) ,; // [06] 
+                (cAlias)->DTLOTE            ,; // [07] 
+                (cAlias)->NUMSEQ            ,; // [08] 
+                (cAlias)->CHAVE             ,; // [09] 
+                (cAlias)->CHASSI            ;  // [10] 
+            })
+
+            (cAlias)->(DbSkip())
+
+        EndDo
+
+        //Ativando o arquivo e gerando o xml
+        oFWMsExcel:Activate()
+        oFWMsExcel:GetXMLFile(cArquivo)
+
+        //Abrindo o excel e abrindo o arquivo xml
+        oExcel := MsExcel():New() 			    //Abre uma nova conexão com Excel
+        oExcel:WorkBooks:Open(cArquivo) 	    //Abre uma planilha
+        oExcel:SetVisible(.T.) 				    //Visualiza a planilha
+        oExcel:Destroy()						//Encerra o processo do gerenciador de tarefas
+
+    EndIf
 
 End Sequence
-
-If lJob .OR. lEmail
-        
-    NotificaEmail( aFidc , cErro ) // Envia email de notificação de falha na leitura do arquivo
-        
-EndIf
 
 Return lReturn
 
@@ -304,12 +363,12 @@ If !Empty(aFidc)
     cHtml += "<thead>" // Cabeçalho da tabela
     cHtml += "  <tr>"
     cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>CNPJ</th>"
-    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>NOME_CLIENTE</th>"
-    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>NOTA_FISCAL</th>"
+    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>NOME</th>"
+    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>NOTA</th>"
     cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>SERIE</th>"
     cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>LOTE</th>"
     cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>VALOR</th>"
-    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>DATA_LOTE</th>"
+    cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>DATA DO LOTE</th>"
     cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>SEQUENCIAL</th>"
     cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>CHAVE</th>"
     cHtml += "      <th style='border: 1px solid black; padding: 6px; background-color: #d9d9d9;'>CHASSI</th>"
