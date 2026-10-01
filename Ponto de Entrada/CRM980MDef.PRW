@@ -24,8 +24,9 @@ Local _aRotina := {}
 // [n][3] - Operação (1-Pesquisa; 2-Visualização; 3-Inclusão; 4-Alteração; 5-Exclusão)
 // [n][4] - Acesso relacionado a rotina, se esta posição não for informada nenhum acesso será validado
 //----------------------------------------------------------------------------------------------------------
-    aAdd(_aRotina, {"Log de Alteração"   , "U_ZCRMFLLC"                          ,MODEL_OPERATION_VIEW,0})
-    AAdd(_aRotina, {"Audit Trail"        , "U_ZGENAUDIT('SA1',SA1->(Recno()))"   , 0, 0, 0, NIL})
+    aAdd(_aRotina, {"Log de Alteração"  , "U_ZCRMFLLC"                          ,MODEL_OPERATION_VIEW,0})
+    AAdd(_aRotina, {"Audit Trail"       , "U_ZGENAUDIT('SA1',SA1->(Recno()))"   , 0, 0, 0, NIL})
+    AAdd(_aRotina, {"LC a Vista"        , "U_ZFATF041())"                       , 0, 0, 0, NIL})
 
 Return _aRotina 
 

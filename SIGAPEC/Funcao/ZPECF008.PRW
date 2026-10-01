@@ -850,6 +850,11 @@ Begin Sequence
 					//Retorno para o registro VS1 pode ter sido disposicionado DAC 20/06/2022
 					//Mesmo que esta bloqueado por limite de credito deixo fazer o carregamento devido os arquivos em bakorder
 					VS1->(DbGoto((_cAliasTRB)->NREGVS1))
+					//GAP758 - Melhoria Limite de Credito a vista  DAC - 29/09/2026
+					//Baixar valores diponíveis
+					If _lRet
+						ZPECLCA1(_cCliente, _nValTotPed)
+					Endif
 					If _lRet .and. !ZPECF08CAR(VS1->VS1_NUMORC, @_aBackOrder, @_aSeqVS3,(_cAliasTRB)->NREGVS1, @_aVS3Reg, _cLocal)
 						_lRet := .F.
            				Disarmtransaction()

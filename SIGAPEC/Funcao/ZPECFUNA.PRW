@@ -18,7 +18,7 @@ Responsavel pelas funcoes customizadas com utilizades em outros programas
 Static oZPEC08Peca  := DMS_Peca():New() 
 
 /*/{Protheus.doc} XOFUNLIB
-Liberar orcamento verifica se esta disponível para separacao e grava separacao
+Liberar orcamento verifica se esta disponi�vel para separacao e grava separacao
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	undefined
@@ -29,7 +29,7 @@ Liberar orcamento verifica se esta disponível para separacao e grava separacao
 @menu       Nao Informado
 @return		_lRet 		- Verdadeiro ou falso
 @history    28/07/2023 GAP002  Integracao da separacao - Informar produto e quantidade da cubagem
-			incluído _lAtualiza para atualizacao do VS1 em alguns casos nao sera necessario
+			inclui�do _lAtualiza para atualizacao do VS1 em alguns casos nao sera necessario
 /*/
 User Function XOFUNLIB( _cNumOrc, _aSeqVS3, _aVS3Reg, _lAtualiza )
 	Local _lRet 		:= .T.
@@ -43,7 +43,7 @@ User Function XOFUNLIB( _cNumOrc, _aSeqVS3, _aVS3Reg, _lAtualiza )
 		Private _aMensAglu := {}
 	EndIf
 	Begin Sequence
-		//nao fazer separacao quando esta sem limite de crédito 
+		//nao fazer separacao quando esta sem limite de credito 
 		If Valtype(_cNumOrc) <> "C" .Or. Empty(_cNumOrc)
 			Aadd(_aMensAglu,"nao foi informado o numero do orcamento !")
 			_lRet := .F.
@@ -97,7 +97,7 @@ Clonar um orcamento
 @version 	undefined
 @param 		_cNumOrc 	- Numero orcamento 
 			_cGrupo		- Grupo de Produto
-			_cCodProd 	- Código do produto
+			_cCodProd 	- Codigo do produto
 			_nQtdeItem  - Qtde que deseja clonar do produto
 			_lZera      - Zerar item original que foi clonado
 			_aVazioCpo  - Campos que deverao estar vazio ex {"VS1_XAGLUT","VS1_XUSUAGL","VS1_XDTAGLU"}
@@ -127,9 +127,9 @@ User Function XOFUNCLO( _cNumOrc, _cGrupo, _cCodProd, _nQtdeItem, _lZera, _aCpoV
 	Default _cCodProd	:= ""
 	Default _nQtdeItem 	:= 0
 	Default _nSaldoSB2 	:= 0
-	Default _lZera		:= .F.  //indica se após a clonagem zera os itens do orcamento original
+	Default _lZera		:= .F.  //indica se apos a clonagem zera os itens do orcamento original
 	Default _aBackOrder := {}
-	//Campos que deverao estar vazios ou zerados após a cópia
+	//Campos que deverao estar vazios ou zerados apos a copia
 	Default _aCpoVazio	:= {"VS1_OBSAGL",;
 							"VS1_XPICKI",;
 							"VS1_XUSUPI",;
@@ -154,19 +154,19 @@ User Function XOFUNCLO( _cNumOrc, _cGrupo, _cCodProd, _nQtdeItem, _lZera, _aCpoV
 		If AllTrim(_cNumOrc) <> AllTrim(VS1->VS1_NUMORC)
 			VS1->(DbSetOrder(1)) 
 			If !VS1->(MsSeek(XFilial("VS1")+_cNumOrc))
-				Aadd(_aObs, "NÃO LOCALIZADO O ORÇAMENTO "+_cNumOrc+" PARA CLONAR !")
+				Aadd(_aObs, "NAO LOCALIZADO O ORCAMENTO "+_cNumOrc+" PARA CLONAR !")
 				_lRet := .F.
 				Break
 			EndIf
 		EndIf	
 		//Implementado controle de numeracao para nao deixar duplicar DAC 15/07/2022
-		//caso volte a mesma numeracao esta correto caso seja diferente é que a sequencia é maior
+		//caso volte a mesma numeracao esta correto caso seja diferente e que a sequencia e maior
 		_cOrcNovo 		:= VS1->(GetSXENum("VS1","VS1_NUMORC"))
 		_cOrcConf		:= U_XVERNUMeracao("VS1", "VS1_NUMORC", _cOrcNovo )
 		If AllTrim(_cOrcNovo) <> AllTrim(_cOrcConf)
 			Aadd(_aObs, "ATENCAO [XOFUNCLO]")
-			Aadd(_aObs, "- NUMERACAO AUTOMATICA DO ORÇAMENTO "  +_cOrcNovo+" ESTA APRESENTANDO PROBLEMAS  !")
-			Aadd(_aObs, "- ASSUMIDO NUMERACAO PARA O ORÇAMENTO "+_cOrcConf+" AJUSTAR NUMERACAO AUTOMATICA !")
+			Aadd(_aObs, "- NUMERACAO AUTOMATICA DO ORCAMENTO "  +_cOrcNovo+" ESTA APRESENTANDO PROBLEMAS  !")
+			Aadd(_aObs, "- ASSUMIDO NUMERACAO PARA O ORCAMENTO "+_cOrcConf+" AJUSTAR NUMERACAO AUTOMATICA !")
 			_cOrcNovo := _cOrcConf
 		Endif
 		_cNumOrcNovo	:= _cOrcNovo  //para retornar o numero novo do orcamento
@@ -195,7 +195,7 @@ User Function XOFUNCLO( _cNumOrc, _cGrupo, _cCodProd, _nQtdeItem, _lZera, _aCpoV
 				_cAglutina := VS1->VS1_XAGLU
 			EndIf	
 		Else
-			Aadd(_aObs, "NUMERO DE ORÇAMENTO NÃO INFORMADO PARA CLONAR !")
+			Aadd(_aObs, "NUMERO DE ORCAMENTO NAO INFORMADO PARA CLONAR !")
 			_lRet := .F.
 			Break
 		EndIf	
@@ -208,7 +208,7 @@ User Function XOFUNCLO( _cNumOrc, _cGrupo, _cCodProd, _nQtdeItem, _lZera, _aCpoV
 			_aOrc := XAVLITVS3Clonar(_cNumOrc, _cGrupo, _cCodProd, _cOrcNovo, _lXBO, _lApagaIT)
 		EndIf
 		If Len(_aOrc) == 0
-			Aadd(_aObs, "NÃO LOCALIZADO O ORÇAMENTO "+_cNumOrc+" PARA CLONAR !")
+			Aadd(_aObs, "NAO LOCALIZADO O ORCAMENTO "+_cNumOrc+" PARA CLONAR !")
 			_lRet := .F.
 			Break
 		Endif
@@ -279,7 +279,7 @@ Static Function XAVLBACKOrder(_aBackOrder, _cNumOrc,  _cAglutina, _cOrcNovo, _aO
 			If !Empty(_aBackOrder[_nPos,4])
 				Aadd( _aObsVS3, Upper(AllTrim(_aBackOrder[_nPos,4])))
 			Endif	 
-			//Aadd( _aObsVS3, "ORÇAMENTO DE ORIGEM "+ AllTrim(VS3->VS3_NUMORC)+" CLONADO ")
+			//Aadd( _aObsVS3, "ORCAMENTO DE ORIGEM "+ AllTrim(VS3->VS3_NUMORC)+" CLONADO ")
 			//incluindo validacao para indicar XBO quando backorder DAC 27/04/2022
 			//Quando informacao de backorder for maior que 4 indica que nao deve ser informado como XBO = "S"
 			If Len(_aBackOrder[_nPos]) > 4 .and. Valtype(_aBackOrder[_nPos,5]) == "L"  .and. !_aBackOrder[_nPos,5]
@@ -326,9 +326,9 @@ Funcionalidade responsavel por pegar itens para clonagem
 @version 	undefined
 @param 		_cNumOrc 	- Numero orcamento 
 			_cGrupo		- Grupo item orcamento
-			_cCodProd 	- Código Produto item orcamento 
-			_lXBO		= Indica Se é BO ou nao
-			_lApagaIT	- Indica se apaga item após a clonagem
+			_cCodProd 	- Codigo Produto item orcamento 
+			_lXBO		= Indica Se e BO ou nao
+			_lApagaIT	- Indica se apaga item apos a clonagem
 @project    PEC007
 @type 		user function
 @obs 		Revitalizado processo para gerar backorder de KIT e outros
@@ -390,14 +390,14 @@ Funcionalidade responsavel clonar (copiar) dados preparados do VS1 e VS3 de acor
 @version 	undefined
 @param 		_cNumOrc 	- Numero orcamento 
 			_cGrupo		- Grupo item orcamento
-			_cCodProd 	- Código Produto item orcamento 
-			_lXBO		= Indica Se é BO ou nao
-			_lApagaIT	- Indica se apaga item após a clonagem
+			_cCodProd 	- Codigo Produto item orcamento 
+			_lXBO		= Indica Se e BO ou nao
+			_lApagaIT	- Indica se apaga item apos a clonagem
 @project    PEC007
 @type 		user function
 @obs 		Revitalizado processo para gerar backorder de KIT e outros
 @menu       Nao Informado
-@return		_lRet 		- Lógico
+@return		_lRet 		- Logico
 @history    
 /*/
 User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs) 
@@ -531,7 +531,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 			If _nRegVS3 > 0
 				VS3->(DbGoto(_nRegVS3))
 			Endif
-			//se estiver diferente tento reposicionar, nao teste codigo e grupo pois sao obrigatórios nao sendo necessario validar
+			//se estiver diferente tento reposicionar, nao teste codigo e grupo pois sao obrigatorios nao sendo necessario validar
 			If _nRegVS3 <> VS3->(Recno()) .and.  AllTrim(VS3->VS3_CODITE) <> AllTrim(_cCodItem) .and.;
 				AllTrim(VS3->VS3_GRUITE) <> AllTrim(_cGrupoItem)
 				VS3->(DbSetOrder(2)) //VS3_FILIAL+VS3_NUMORC+VS3_GRUITE+VS3_CODITE+VS3_SEQUEN
@@ -554,7 +554,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 				Return _lRet  //Break
 			Endif
 			_nQtdeProd	:= _nQtdeItem
-			//CONFORME ALINHADO COM ZÉ SERA UTILIZADO PARA VALOR UNITARIO O DA TABELA DA1
+			//CONFORME ALINHADO COM Zi� SERA UTILIZADO PARA VALOR UNITARIO O DA TABELA DA1
 			_nValorUnit	:= U_XOFUNVTB( _cCliente, _cLoja, _cCodItem /*VS3->VS3_CODITE*/)
 			//Caso nao encontre tabela aborto processo
 			If _nValorUnit <= 0
@@ -582,7 +582,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 			If Empty(_cOrcNovo)	
 				_cOrcNovo 		:= VS1->(GetSXENum("VS1","VS1_NUMORC"))
 			Endif
-			//observacões que podem ter sido mandadas para os itens
+			//observaci�es que podem ter sido mandadas para os itens
 			_cNumSeq 	:= Soma1(_cNumSeq)
 			_aItem 		:= {}
 			For _nPos := 1 To Len(_aEstruVS3)
@@ -598,10 +598,10 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 						_xValor	:= VS3->(FieldGet(FieldPos(_aEstruVS3[_nPos,1])))			
 					Endif	
 					//DAC 07/03/2023
-					//Conforme alinhado com Zé quando BO o armazém tem que ser 01
-					//No processo da onda no armazém 11 esta gerando BO com local 11 
+					//Conforme alinhado com Ze quando BO o armazem tem que ser 01
+					//No processo da onda no armazem 11 esta gerando BO com local 11 
 					//Nicolas 10/01/2024 
-					//Conforme alinhado com Juarez o armazém do BO deve ser conforme o orcamento original.
+					//Conforme alinhado com Juarez o armazem do BO deve ser conforme o orcamento original.
 					//If _lXBO .And. AllTrim(_xValor) <> "01"
 					//	_xValor := "01"
 					//Endif
@@ -647,7 +647,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 						_xValor	:= _cNumOrc
 					EndIf	
 				ElseIf _cCampo $ "VS3_OBSAGL"
-					_cObsGrv	:= "REFERENTE AO PROCESSO AGLUTINAÇÃO NR. "+_cAglutina + CRLF
+					_cObsGrv	:= "REFERENTE AO PROCESSO AGLUTINACAO NR. "+_cAglutina + CRLF
 					_cObsGrv	+= "REF. FILIAL/ORCAMENTO CLONADO " +cFilant+"/"+_cNumOrc+ " item " +AllTrim(_cCodItem)+ " em " +DtoC(Date())+" "+Time()+ CRLF
 					If Len(_aObsVS3) > 0
 						For _nPosCpo := 1 To Len(_aObsVS3)
@@ -699,7 +699,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 					ElseIf _aEstruVS3[_nPos,2] == "C"  
 						_xValor := ""
 					EndIf
-				Else	//a importancia de estar posicionado no registro original VS3 é que se nao tratado na funcao ira gravar o que esta no registro original
+				Else	//a importancia de estar posicionado no registro original VS3 e que se nao tratado na funcao ira gravar o que esta no registro original
 					_xValor	:= VS3->(FieldGet(FieldPos(_aEstruVS3[_nPos,1])))
 				EndIf	
 				Aadd(_aItem, _xValor )
@@ -723,7 +723,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 		For _nPos := 1 To Len(_aObs)
 			_cObs += Upper( _aObs[_nPos] ) //+ CRLF
 		Next
-		//Volto _nCount para 1 ter as informacões principais
+		//Volto _nCount para 1 ter as informaci�es principais
 		_nCount  := 1
 		For _nPos := 1 To Len(_aEstruVS1)
 			_cCampo :=  AllTrim(_aEstruVS1[_nPos,1])
@@ -824,7 +824,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 	ElseIf _nRegVS1Pos > 0  //caso nao localize reposiciona no VS1 ao entrar na funcionalidade
 		VS1->(DbGoto(_nRegVS1Pos))  //retorno o VS1 posicionado na pesquisa anterior
 	Else
-		_cObs 	:= "*** PROBLEMAS PARA CLONAGEM DE ORÇAMENTO "+_cNumOrc+If(!Empty(_cAglutina)," REFERENTE AO PROCESSO AGLUTINACAO NR. "+_cAglutina,"") + CRLF
+		_cObs 	:= "*** PROBLEMAS PARA CLONAGEM DE ORCAMENTO "+_cNumOrc+If(!Empty(_cAglutina)," REFERENTE AO PROCESSO AGLUTINACAO NR. "+_cAglutina,"") + CRLF
 		For _nPos := 1 To Len(_aObs)
 			_cObs += Upper(_aObs[_nPos])+ CRLF
 		Next
@@ -835,12 +835,12 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 		Return .F.
 	Endif
 
-	//Caso seja uma backorder gravar no original as informacões de bak
+	//Caso seja uma backorder gravar no original as informaci�es de bak
 	If _lBackOrder
 		Aadd(_aObs, "BACKORDER ORC. " + _cOrcNovo +" FILIAL "+If(_lXBO .and. !Empty(_cFilTransf),_cFilTransf,_cFilAtual))  //VS1->VS1_NUMORC
 	Endif
 	VS1->(RecLock("VS1",.F.))
-		_cObs 	:= "*** CLONAGEM DE ORÇAMENTO "+_cNumOrc+If(!Empty(_cAglutina)," REFERENTE AO PROCESSO AGLUTINACAO NR. "+_cAglutina,"") + CRLF
+		_cObs 	:= "*** CLONAGEM DE ORCAMENTO "+_cNumOrc+If(!Empty(_cAglutina)," REFERENTE AO PROCESSO AGLUTINACAO NR. "+_cAglutina,"") + CRLF
 		For _nPos := 1 To Len(_aObs)
 			_cObs += Upper(_aObs[_nPos])+ CRLF
 		Next
@@ -867,19 +867,19 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 	EndIf
 Return _lRet
 
-//retornar o campo obrigatório
+//retornar o campo obrigatorio
 /*/{Protheus.doc} XCLONEOR
-Funcionalidade responsavel retornar o campo obrigatório ao qual estao em Array verifica se sao ou nao obrigatórios
+Funcionalidade responsavel retornar o campo obrigatorio ao qual estao em Array verifica se sao ou nao obrigatorios
 @author 	DAC-Denilso
 @since 		27/07/2022
 @version 	undefined
-@param 		_aOrc 			- Array contendo informacões do orcamento para clonar 
-			_aObrigatorio	- Array com informacões de campos obrigatórios para validar com _aORC
+@param 		_aOrc 			- Array contendo informaci�es do orcamento para clonar 
+			_aObrigatorio	- Array com informaci�es de campos obrigatorios para validar com _aORC
 @project    PEC007
 @type 		user function
 @obs 		Revitalizado processo para gerar backorder de KIT e outros
 @menu       Nao Informado
-@return		_aObsRet 		- Array com campos que nao foram preenchidos caso obrigatório, nao tendo volta vazio
+@return		_aObsRet 		- Array com campos que nao foram preenchidos caso obrigatorio, nao tendo volta vazio
 @history    
 /*/
 Static Function XCLONAOBRigatorio(_aOrc, _aObrigatorio )
@@ -906,14 +906,14 @@ Static Function XCLONAOBRigatorio(_aOrc, _aObrigatorio )
 				_cCampo 	:= AllTrim(_aOrc[_nPos,_nCount,1])
 				_xConteudo	:= _aOrc[_nPos,_nCount,2]
 				_nPosCpo 	:= Ascan(_aObrigatorio,{|x| x[1] == _cCampo})
-				If _nPosCpo == 0  //nao validar caso nao esteja preenchido como obrigatório
+				If _nPosCpo == 0  //nao validar caso nao esteja preenchido como obrigatorio
 					Loop
 				Endif
 				If ValType(_xConteudo) == "N"
 					_lRet := _xConteudo > 0
 				ElseIf ValType(_xConteudo) == "A"
 					_lRet := Len(_xConteudo) > 0
-				ElseIf ValType(_xConteudo) == "L"  //lógico nao validar
+				ElseIf ValType(_xConteudo) == "L"  //logico nao validar
 					_lRet := .T.
 				Else 
 					_lRet := !Empty(_xConteudo)
@@ -930,7 +930,7 @@ Static Function XCLONAOBRigatorio(_aOrc, _aObrigatorio )
 				Endif
 			Next _nCount
 
-			//Verifica se todos os itens obrigatórios foram atendidos
+			//Verifica se todos os itens obrigatorios foram atendidos
 			If _lObriga .and. Len(_aObrigatorio) > 0
 				For _nCount := 1 To Len(_aObrigatorio)
 					If !_aObrigatorio[_nCount, 2]
@@ -952,9 +952,9 @@ Pesquisa tabela cliente na DA1 por estado
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	undefined
-@param 		_cCLi 		- Código Cliente 
+@param 		_cCLi 		- Codigo Cliente 
 			_cLoja		- Loja Cliente
-			_cCodItem 	- Código do produto
+			_cCodItem 	- Codigo do produto
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
 @type 		user function
 @obs 
@@ -968,7 +968,7 @@ User Function XOFUNVTB(_cCLi, _cLoja, _cCodItem, _lProcUF)
 	Local _nValTab		:= 0
 	Local _cAliasPesq	:= GetNextAlias()   
 	Local _cAtivo		:= '1'
-	Local _cData		:= DtOS(dDataBase)  //DtOS(Date()) //06/10/2022 conforme Zé utilizar o database
+	Local _cData		:= DtOS(dDataBase)  //DtOS(Date()) //06/10/2022 conforme Ze utilizar o database
 	Local _cFormula		:= ""
 	Local _cCampo
 	Local _cFunFor
@@ -1002,13 +1002,13 @@ User Function XOFUNVTB(_cCLi, _cLoja, _cCodItem, _lProcUF)
 			If Empty(_cTabPreco)
 				_cTabPreco := _cTabNorma
 			endIf
-			//Acresentado validacao de Memória JC informou que algumas funcionalidades chamam variavel DAC 06/10/2022 
+			//Acresentado validacao de Memoria JC informou que algumas funcionalidades chamam variavel DAC 06/10/2022 
 			If Type("M->VS3_FORMUL") == "C" .And.  FWIsInCallStack("OFIXA011") .And. !(FWIsInCallStack("U_ZPECF008"))
 				_cFormula  	:= M->VS3_FORMUL 
 			else
 				_cFormula 	:= VS3->VS3_FORMUL 
 			EndIF
-			//Valido Cóigo de Produto se veio preenchido DAC 06/10/2022
+			//Valido Coigo de Produto se veio preenchido DAC 06/10/2022
 			If Empty(_cCodProd)
 				If Type("M->VS3_CODITE") == "C" .And.  FWIsInCallStack("OFIXA011") .And. !(FWIsInCallStack("U_ZPECF008"))
 					_cCodProd := M->VS3_CODITE
@@ -1029,7 +1029,7 @@ User Function XOFUNVTB(_cCLi, _cLoja, _cCodItem, _lProcUF)
 				
 				DbSelectArea("SB1")
 				SB1->(DbSetOrder(1))  //B1_FILIAL+B1_COD
-				//SB1->(dbSeek(xFilial("SB1")+VS3->VS3_CODITE))  //Alterado pode vie por variaveis de memória DAC 06/10/2022    
+				//SB1->(dbSeek(xFilial("SB1")+VS3->VS3_CODITE))  //Alterado pode vie por variaveis de memoria DAC 06/10/2022    
 				SB1->(dbSeek(xFilial("SB1")+_cCodProd))     
 				If Substr(VEG->VEG_FORMUL,1,5) = "SB1->"
 					_nValTab  :=  &(VEG->VEG_FORMUL)    
@@ -1133,7 +1133,7 @@ Responsavel por verificar a Fase que esta sendo enviada analisando a mesma
 @version 	undefined
 @param 		_cFase 		- Fase a ser analisada 
 			_cGrupo		- Grupo de Produto
-			_cCodPro 	- Código do produto
+			_cCodPro 	- Codigo do produto
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
 @type 		user function
 @menu       Nao Informado
@@ -1143,7 +1143,7 @@ Responsavel por verificar a Fase que esta sendo enviada analisando a mesma
 @ Obs		Devera ser enviada uma fase para ser validada caso nao tenha alteracao sera mantida a mesma fase, 
 			caso seja uma liberacao de fase ex. esta validando a fase do orcamento que esta em 3 verificou que 
 			foi liberado voltara para a fase 0 para dar prosseguimento ao processo, caso nao esteja liberado mantera a fase 3.
-			Também passara para a fase 3 ou 2 após a validacao e assim por diante 
+			Tambem passara para a fase 3 ou 2 apos a validacao e assim por diante 
 			Tem que estar posicionado no VS1
 /*/
 User Function XFASEORC(_cFase, _cGrupo, _cCodPro, _nLimAvalia)
@@ -1160,7 +1160,7 @@ User Function XFASEORC(_cFase, _cGrupo, _cCodPro, _nLimAvalia)
 	Default _nLimAvalia	:= 0
 
 	Begin Sequence
-		//esta variavel é utilizada em algumas funcões caso seja funcao que nao preve a mesma criara para nao dar erro
+		//esta variavel e utilizada em algumas funci�es caso seja funcao que nao preve a mesma criara para nao dar erro
 		//If Type("_aMensAglu") <> "A"   
 		//	Private _aMensAglu := {}
 		//EndIf
@@ -1181,7 +1181,7 @@ User Function XFASEORC(_cFase, _cGrupo, _cCodPro, _nLimAvalia)
 			_cMsg 	:= "orcamento de Transferencia, nao sera processado !"
 			Break
 		EndIf
-		If VS1->VS1_STATUS == _cFaseSepara // ORCAMENTO SEPARAÇÃO
+		If VS1->VS1_STATUS == _cFaseSepara // ORCAMENTO SEPARACAO
 			_cMsg	:= "orcamento ja esta em separacao !"
 			Break
 		Endif
@@ -1235,7 +1235,7 @@ Responsavel por validar a Margem de Lucro FASE 2
 @version 	undefined
 @param 		_cFase 		- Fase a ser analisada 
 			_cGrupo		- Grupo de Produto
-			_cCodPro 	- Código do produto
+			_cCodPro 	- Codigo do produto
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
 @type 		user function
 @obs 
@@ -1261,7 +1261,7 @@ Local _lRet
 Private nPercMin   := 0
 
 Begin Sequence
-	//possibilidade de um parametro para verificar se deve bloquear todos os orcamentos quando um só nao atende a margem
+	//possibilidade de um parametro para verificar se deve bloquear todos os orcamentos quando um so nao atende a margem
 	//possibilidade de desmenbrar
 	If !Empty(VS1->VS1_NUMLIB)
 		//Cabecalho da Liberacao Venda  
@@ -1440,7 +1440,7 @@ Static Function XFASMARV67(_aVS3Margem, _lProbMargem, _lProbDesc)
 		VS6->VS6_DESOCO := IIF(GetNewPar("MV_SEPDML","N")=="N","DESCONTO / MARGEM MINIMA",IIF(_lTemDesc,"DESCONTOS","MARGEM LUCRO"))
 		VS6->VS6_USUARI := SubsTr(cUsuario,7,15)
 		VS6->VS6_FORPAG := VS1->VS1_FORPAG
-		VS6->VS6_OBSMEM := "REFERENTE AO PROCESSO AGLUTINAÇÃO NR. "+_cAglutina
+		VS6->VS6_OBSMEM := "REFERENTE AO PROCESSO AGLUTINACAO NR. "+_cAglutina
 		VS6->(ConfirmSx8())
 		VS6->(MsUnlock())
 
@@ -1468,7 +1468,7 @@ Static Function XFASMARV67(_aVS3Margem, _lProbMargem, _lProbDesc)
 			VS7->VS7_MARLUC := VS3->VS3_MARLUC
 			VS7->VS7_QTDITE := VS3->VS3_QTDITE
 			If VS7->(FieldPos("VS7_DIVERG")) > 0
-				VS7->VS7_DIVERG := If( !_lTemML .and. !_lTemDesc,"0","1") // Se o elemento do Array estiver com .F. é porque nao houve Divergencia de Desconto ou Margem
+				VS7->VS7_DIVERG := If( !_lTemML .and. !_lTemDesc,"0","1") // Se o elemento do Array estiver com .F. e porque nao houve Divergencia de Desconto ou Margem
 			Endif
 			VS7->(MsUnlock())
 		Next
@@ -1507,7 +1507,7 @@ Return _cRet
 
 
 /*/{Protheus.doc} XFASLIMCRE
-Responsavel por validar a Limite de Crédito FASE 3
+Responsavel por validar a Limite de Credito FASE 3
 @author 	DAC-Denilso
 @since 		01/11/2021
 @version 	undefined
@@ -1519,9 +1519,9 @@ Responsavel por validar a Limite de Crédito FASE 3
 @return		_cFaseRet - Fase atualizada
 @ Obs		Devera ser enviada fase  e validara e verificara se o mesmo esta ou nao na fase 2 retornando a fase correta
 @history    DAC 02/03/2023
-			GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalizacao Limite de Crédito)
-            Revitalicao processo limite de crédito, ajuste na informacao de LOJA anteriormente estava fixo
-			Alteracao incluindo tipo de pgto diferenciado que nao ira verificar limite de crédito solicitacao Aline, DAC - 13/03/2023
+			GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalizacao Limite de Credito)
+            Revitalicao processo limite de credito, ajuste na informacao de LOJA anteriormente estava fixo
+			Alteracao incluindo tipo de pgto diferenciado que nao ira verificar limite de credito solicitacao Aline, DAC - 13/03/2023
 /*/
 
 User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed, _cCondPgtoPed, _cStatusPed, _nLimAvalia, _aMsg)
@@ -1529,8 +1529,8 @@ User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed
 	Local _aArea	   	:= GetArea()
 	Local _cFaseRet		:= ""
 	Local _cTpPgtoVista	:= AllTrim(GetMv("MV_CPNCLC")) //Cond. de pagto. p/ venda a vista sem limite Credit
-	Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039"  ,,"" ))  //Condicao de Pagamento a qual liberara sem avaliacao do Limite de Crédito
-	Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,""))  //Tipos de Operacao para analise do crédito - CAOA   54;91;90;67;82;93
+	Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039"  ,,"" ))  //Condicao de Pagamento a qual liberara sem avaliacao do Limite de Credito
+	Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,""))  //Tipos de Operacao para analise do credito - CAOA   54;91;90;67;82;93
 	Local _cLoja		:= ""  
 	Local _lAvaliaPecas := .T.
 
@@ -1552,7 +1552,7 @@ User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed
 		_lAvaliaPecas 	:= If(AllTrim(_cTabPed) == "VS1", .T., .F.)
 		_nLimAvalia	  	:= 0
 		_cFaseRet		:= _cStatusPed 
-		//Neste caso se for informado o tipo de operacões a serem validadas e nao estiver no parametro libera o crédito DAC 05/04/2023
+		//Neste caso se for informado o tipo de operaci�es a serem validadas e nao estiver no parametro libera o credito DAC 05/04/2023
 		If !Empty(_cTpOper) .And. !_cTpOperPed $ _cTpOper
 			AAdd(_aMsg, "Liberado, condicao de pagamento nao informada Parametro CAOA_TPLIM !")		
 			_cFaseRet 	:= "0"
@@ -1564,7 +1564,7 @@ User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed
 				//Caso nao tenha informado condicao pgto
 				If Empty(_cCondPgtoPed)
 					//Local onde sera validado o limite de credito      
-					If !"B" $ GetMv("MV_CHKCRE")  //ORÇAMENTO BALCÃO
+					If !"B" $ GetMv("MV_CHKCRE")  //ORCAMENTO BALCAO
 						_cFaseRet := "0"
 						AAdd(_aMsg, "Liberado, nao informado condicao de pagamento conforme indicacao MV_CHKCRE !")		
 					Else
@@ -1587,31 +1587,31 @@ User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed
 			_cFaseRet := "0"
 			Break
 		Endif
-		//Verificar se o Cliente possui cadastrado a loja deve ser pesquisada conforme tipo de crédito 
+		//Verificar se o Cliente possui cadastrado a loja deve ser pesquisada conforme tipo de credito 
 		_cLoja := U_XLJLCREDito(_cCliente)
 		If Empty(_cLoja)
-			AAdd(_aMsg, "nao localizado cliente contendo Limite de Crédito com código "+_cCliente+" !")		
+			AAdd(_aMsg, "nao localizado cliente contendo Limite de Credito com codigo "+_cCliente+" !")		
 			_cFaseRet 	:= ""
 			Break
 		Endif
 		If SA1->A1_XBLQLC == "1" //1=Bloqueio Manual
-			AAdd(_aMsg, "Loja com Bloqueio Manual de Crédito. Cliente "+_cCliente+" loja "+_cLoja)		
+			AAdd(_aMsg, "Loja com Bloqueio Manual de Credito. Cliente "+_cCliente+" loja "+_cLoja)		
 			_cFaseRet 	:= ""
 			Break
 		ElseIf SA1->A1_XBLQLC == "2" //2=Descredenciado  
-			AAdd(_aMsg, "Loja com Descredenciamento de Crédito. Cliente "+_cCliente+" loja "+_cLoja)		
+			AAdd(_aMsg, "Loja com Descredenciamento de Credito. Cliente "+_cCliente+" loja "+_cLoja)		
 			_cFaseRet 	:= ""
 		EndIf
-		//Avaliacao de Crédito
+		//Avaliacao de Credito
 		If SA1->A1_XTPCRED $ "1|2" // 1=FloorPlan 2=Caoa
 			_cFaseRet := XFLCREDITO( _lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotPed, _cCondPgtoPed, @_cFaseRet, @_nLimAvalia, @_aMsg )  //Avalia Credito FloorPlan e Caoa
 			Break 
 		Else
-			AAdd(_aMsg, "nao definido tipo de limite de crédito para o cliente com código "+_cCliente+" com a loja "+_cLoja	)
+			AAdd(_aMsg, "nao definido tipo de limite de credito para o cliente com codigo "+_cCliente+" com a loja "+_cLoja	)
 			_cFaseRet 	:= ""
 			Break
 		EndIf
-		AAdd(_aMsg, "orcamento sem restricao de crédito !")
+		AAdd(_aMsg, "orcamento sem restricao de credito !")
 	End Sequence	
 	RestArea(_aAreaSA1)
 	RestArea(_aArea)
@@ -1620,7 +1620,7 @@ Return _cFaseRet
 
 
 /*/{Protheus.doc} XFLCREDITO
-Responsavel por verificar limite de crédito Floor Plan
+Responsavel por verificar limite de credito Floor Plan
 @author 	DAC-Denilso
 @since 		28/03/2022
 @version 	undefined
@@ -1631,145 +1631,170 @@ Responsavel por verificar limite de crédito Floor Plan
 @menu       Nao Informado
 @return		_cFaseRet 
 @ Obs		
-@history    24/05/2022 DAC	- Alterado para verificar pela loja principal (01) conforme solicitacao Antonio o 
-							  limite referente a Forplan sera verificado na loja principal	
-    		DAC 02/03/2023
-			GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalizacao Limite de Crédito)
-            Revitalicao processo limite de crédito, ajuste na informacao de LOJA anteriormente estava fixo
+@history    24/05/2022 	DAC Denilso	 	
+						Alterado para verificar pela loja principal (01) conforme solicitacao Antonio o 
+						limite referente a Forplan sera verificado na loja principal	
+    		02/03/2023	DAC Denilso  	
+						GAP FIN100 - Campo Matriz Clientes (Revitalizacao Limite de Credito)
+            			Revitalicao processo limite de credito, ajuste na informacao de LOJA anteriormente estava fixo
+			29/09/2026 	DAC Denilso
+			 			GAP758 - Melhoria Limite de Credito a vista
+						Controlar Saldo valor Minimo para tipo de pagamento a vista como limite de credito em campo especifico
 
 /*/
 Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotPed, _cCondPgtoPed, _cFaseRet, _nLimAvalia, _aMsg)
-	Local _nLcUsado  	:= 0
-	Local _aRetLc		:= {}
-	Local _nFatorRed    := SuperGetMV( "CMV_PEC035" ,, 0 )					//Fator de reducao para calculo do Limite de Crédito	
-	Local _cForplan		:= AllTrim( SuperGetMV( 'CMV_PEC018' ,, "" ) ) 	//condicao de pagamento Forplan = 005
-	Local _cTpPgtoEsp	:= AllTrim( SuperGetMV( "CMV_PEC039" ,, "" ) ) 	//Condicao de Pagamento a qual liberara sem avaliacao do Limite de Crédito
-	Local _nSalDiposnivel := 0
-	Begin Sequence
-		//nao deixar ultrapassar 100 %
-		If _nFatorRed > 100
-			_nFatorRed := 100
+Local _nLcUsado  		:= 0											As Numeric
+Local _aRetLc			:= {}											As Array 
+Local _nFatorRed    	:= SuperGetMV( "CMV_PEC035" ,, 0 )				As Numeric  	//Fator de reducao para calculo do Limite de Credito	
+Local _cForplan			:= AllTrim( SuperGetMV( 'CMV_PEC018' ,, "" ) ) 	As Character	//condicao de pagamento Forplan = 005
+Local _nSalDiposnivel 	:= 0											As Numeric	
+Local _cTpPgtoLimEsp	:= AllTrim( SuperGetMV( "CMV_GAP758" ,, "" ) )  As Character	//Condi��o Especial de Pagamento a Vista
+Local _aTpPgtoEsp 		:= {}											As Array 
+Local _nSaldo			:= 0											As Numeric
+
+Begin Sequence
+	//nao deixar ultrapassar 100 %
+	If _nFatorRed > 100
+		_nFatorRed := 100
+	Endif
+	_nLimAvalia := 0   
+	//Alterado para procurar por limite de credito DAC 20/03/2023
+	If EmpTy(_cLoja) .Or. SA1->A1_COD <> _cCliente .Or. SA1->A1_LOJA <> _cLoja
+		_cLoja := U_XLJLCREDito(_cCliente)
+		If Empty(_cLoja)
+			Aadd(_aMsg, "nao localizado cliente contendo Limite de Credito com codigo "+_cCliente+" com a loja "+_cLoja )		
+			_cFaseRet := ""
+			Break
 		Endif
-
-		_nLimAvalia := 0   
-		//Alterado para procurar por limite de crédito DAC 20/03/2023
-		If EmpTy(_cLoja) .Or. SA1->A1_COD <> _cCliente .Or. SA1->A1_LOJA <> _cLoja
-			_cLoja := U_XLJLCREDito(_cCliente)
-			If Empty(_cLoja)
-				Aadd(_aMsg, "nao localizado cliente contendo Limite de Crédito com código "+_cCliente+" com a loja "+_cLoja )		
-				_cFaseRet := ""
-				Break
-			Endif
-		EndIf	
-
-		If SA1->A1_XTPCRED == "0"
-				Aadd(_aMsg, "Cliente possui Tipo limite de crédito [0]")
+	EndIf	
+	If SA1->A1_XTPCRED == "0"
+			Aadd(_aMsg, "Cliente possui Tipo limite de credito [0]")
+			_cFaseRet 	:= ""
+			Break
+	ElseIf SA1->A1_XTPCRED == "1" //floorplan
+		//Se nao estiver preenchido nao validar
+		If Empty(_cForplan)
+			_cFaseRet 	:= ""
+			Aadd(_aMsg, "nao informado condici�es de pgto no parametro ForPlan !")
+			Break
+		Endif
+		//quando indicado forplan no parametro tem que ter a mesma condicao pgto e nao estar na condicao de pgto especial
+		If !AllTrim(_cCondPgtoPed) $ _cForplan  
+			If !Empty(_cTpPgtoEsp) .And. AllTrim(_cCondPgtoPed) $ _cTpPgtoEsp
+				_cFaseRet 	:= "0"  //neste caso posso sair sem validar pois a condicao especial nao deve avaliar credito
+			Else
+				_cFaseRet 	:= ""
+				Aadd(_aMsg, "Condicao de pgto "+_cCondPgtoPed+" ForPlan nao esta informada no parametro CMV_PEC018 !")
+			Endif	
+			Break
+		EndIf
+	EndIf
+	//GAP758 - Melhoria Limite de Credito a vista  DAC - 29/09/2026
+	If !Empty(_cTpPgtoLimEsp) .And. SA1->(FieldPos("A1_XSALVS"))
+		_aTpPgtoEsp := Strtokarr2( _cTpPgtoLimEsp, ";", .T.)
+		//somente permitir defini��o de tipo de pedido e condi��o de pagamento avista uma vez
+		If Len(_aTpPgtoEsp) <> 2
+			Aadd(_aMsg, "Definicao para uso de pagamento a vista em condi��o especial nao atende, informada no parametro CMV_GAP758 !")
+			_cFaseRet 	:= ""
+			Break
+		Endif 
+		If AllTrim(VS1->VS1_XTPPED) == AllTrim(_aTpPgtoEsp[1])	.And. AllTrim(VS1->VS1_XTPPED) == AllTrim(_aTpPgtoEsp[2])
+			_nSaldo := SA1->A1_XSALVS - _nValTotPed
+			//Para arredondamento
+			If _nSaldo < 0 .And. _nSaldo > 0.99
+				Aadd(_aMsg, "Definicao para uso de pagamento a vista em condi��o especial nao atende, informada no parametro CMV_GAP758 !")
 				_cFaseRet 	:= ""
 				Break
-		ElseIf SA1->A1_XTPCRED == "1" //floorplan
-			//Se nao estiver preenchido nao validar
-			If Empty(_cForplan)
-				_cFaseRet 	:= ""
-				Aadd(_aMsg, "nao informado condicões de pgto no parametro ForPlan !")
-				Break
-			Endif
-			//quando indicado forplan no parametro tem que ter a mesma condicao pgto e nao estar na condicao de pgto especial
-			If !AllTrim(_cCondPgtoPed) $ _cForplan  
-				If !Empty(_cTpPgtoEsp) .And. AllTrim(_cCondPgtoPed) $ _cTpPgtoEsp
-					_cFaseRet 	:= "0"  //neste caso posso sair sem validar pois a condicao especial nao deve avaliar crédito
-				Else
-					_cFaseRet 	:= ""
-					Aadd(_aMsg, "Condicao de pgto "+_cCondPgtoPed+" ForPlan nao esta informada no parametro CMV_PEC018 !")
-				Endif	
-				Break
-			EndIf
+			Else 
+				_nLimAvalia := SA1->A1_XSALVS
+				_cFaseRet 	:= "0"
+				Break	
+			Endif 
+		Endif 
+	Endif  
+	Aadd(_aMsg,"Avaliando Limite de Credito para o cliente "+_cCliente+" loja "+_cLoja+" - Matriz")
+	_nLimAvalia := 0   //Zero a avaliacao de credito onde constara o limite a ser utilizado
+	_aRetLc := U_ZFATF014(_cCliente, SA1->A1_XTPCRED, _cLoja)
+	
+	_nSalDiposnivel := SA1->A1_XFPSAL - (_nValTotPed * (If(_nFatorRed > 0 ,_nFatorRed/100, 1)))
+	//GAP096  Nic CAOA 21/11/2023
+	//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado                                         
+	If ValType(_aRetLc) <> "A" .Or. Len(_aRetLc) == 0 
+		Aadd(_aMsg, "nao foi possi�vel verificar limite de credito disponi�vel")
+		_cFaseRet 	:= "3" 
+		Break
+	ElseIf _aRetLc[01] == "2"
+		//enviar o limite para ser avaliado DAC 14/11/2022
+		// NCC ( Titulos em Aberto + Pedidos em Bo + (Em Reserva + Em faturamento + Em Separacao))
+		_nLimAvalia := (SA1->A1_XLC +  _aRetLc[06]) - ( _aRetLc[03] + _aRetLc[04]  + _aRetLc[05] )  ////retirar NCC (06) caso exista pois e credito cliente DAC 05/04/2023
+		//Quando for B.o. somo novamente ao saldo que tenho a utilizar  o valor pois ja somou no acumulado de B.o. e o mesmo e credito ainda para utilizar
+		//Conforme revitalizacao sempre somar o que esta pendente sera sempre B.O. DAC 02/03/2023
+		If ( _cFaseRet == "0" .OR. _cFaseRet == "3" ) //VS1->VS1_XBO == 'S' //BO e Em analise consomem limite de credito 12/2022
+			//_nLimAvalia += _nValTotPed
+			//neste caso deduzo o limite para que possa avaliar, pois na somatorio dos BO's o mesmo foi somado DAC 21/03/2023
+			_nLimAvalia +=  ( _nValTotPed * (If(_nFatorRed > 0,_nFatorRed/100,1)) )
 		EndIf
-		Aadd(_aMsg,"Avaliando Limite de Credito para o cliente "+_cCliente+" loja "+_cLoja+" - Matriz")
-		_nLimAvalia := 0   //Zero a avaliacao de crédito onde constara o limite a ser utilizado
-		_aRetLc := U_ZFATF014(_cCliente, SA1->A1_XTPCRED, _cLoja)
-		
-		_nSalDiposnivel := SA1->A1_XFPSAL - (_nValTotPed * (If(_nFatorRed > 0 ,_nFatorRed/100, 1)))
-
-		//GAP096  Nic CAOA 21/11/2023
-		//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado                                         
-		If ValType(_aRetLc) <> "A" .Or. Len(_aRetLc) == 0 
-			Aadd(_aMsg, "nao foi possível verificar limite de crédito disponível")
-			_cFaseRet 	:= "3" 
-			Break
-		ElseIf _aRetLc[01] == "2"
-			//enviar o limite para ser avaliado DAC 14/11/2022
-			// NCC ( Titulos em Aberto + Pedidos em Bo + (Em Reserva + Em faturamento + Em Separacao))
-			_nLimAvalia := (SA1->A1_XLC +  _aRetLc[06]) - ( _aRetLc[03] + _aRetLc[04]  + _aRetLc[05] )  ////retirar NCC (06) caso exista pois é crédito cliente DAC 05/04/2023
-			//Quando for B.o. somo novamente ao saldo que tenho a utilizar  o valor pois ja somou no acumulado de B.o. e o mesmo é crédito ainda para utilizar
-			//Conforme revitalizacao sempre somar o que esta pendente sera sempre B.O. DAC 02/03/2023
-			If ( _cFaseRet == "0" .OR. _cFaseRet == "3" ) //VS1->VS1_XBO == 'S' //BO e Em analise consomem limite de crédito 12/2022
-				//_nLimAvalia += _nValTotPed
-				//neste caso deduzo o limite para que possa avaliar, pois na somatório dos BO's o mesmo foi somado DAC 21/03/2023
-				_nLimAvalia +=  ( _nValTotPed * (If(_nFatorRed > 0,_nFatorRed/100,1)) )
-			EndIf
-			Aadd(_aMsg, "Cliente nao possui limite de credito disponível Status [2]")
-			_cFaseRet 	:= "3" 
-			Break
-		ElseIf _aRetLc[01] == "3" //.or. _aRetLc[02] > 0
-			Aadd(_aMsg, "Cliente possui algum titulo com mais de 3 dias em atraso Status[3]")
-			_cFaseRet 	:= ""
-			Break
-		ElseIf _aRetLc[01] == "4"
-			Aadd(_aMsg, "Cliente possui limite de credito vencido Status[4]")
-			_cFaseRet 	:= ""
-			Break
-		ElseIf _aRetLc[01] == "5"
-			Aadd(_aMsg, "Cliente possui limite de credito bloqueado Status[5]")
-			_cFaseRet 	:= ""
-			Break
-		EndIf
-		//_nValDup := ( Titulos em Aberto + Pedidos em Bo + (Em Reserva + Em faturamento + Em Separacao))
-		//Alterado conforme alinhamento com Zé e Reinaldo feito revitalizacao para validar somente quando for na Onda DAC 21/03/2023
-		//_nLcUsado := ( _aRetLc[03] + _aRetLc[04]  + _aRetLc[05] ) + (VS1->VS1_VTOTNF * (_nRedBO/100)) //************************************************ verificar avaliacao
-		_nLcUsado := ( _aRetLc[03] + _aRetLc[04] + _aRetLc[05]) - _aRetLc[06] //retirar NCC caso exista pois é crédito cliente DAC 05/04/2023 
-		//DAC 06/12/2022
-		_nLimAvalia := SA1->A1_XLC - _nLcUsado 
-		//Quando for B.o. deduzu o valor pois ja somou no acumulado de B.o.
-		// nao utilizar no momento/* nao deduzir ja esta na somatória dos BOs com fator de reducao validar com o orcamento em questao DAC 21/03/2023
-
-		If ( _cFaseRet == "0" .OR. _cFaseRet == "3" ) //.And. VS1->VS1_XBO == 'S'
-			_nLcUsado 	:= _nLcUsado - ( _nValTotPed * (If(_nFatorRed > 0 ,_nFatorRed/100, 1)) ) 
-			//somo o valor novamente pois estara na somatória dos BO's e necessitarei utilizar o valor do mesmo para compor a diferenca DAC 15/12
-			_nLimAvalia +=  ( _nValTotPed * (If(_nFatorRed > 0 , _nFatorRed/100, 1)) ) 
-		EndIf
-
-		//Esta opcao é somente para avaliacao pecas DAC 05/04/2023
-		If _lAvaliaPecas .and. (_nLcUsado > SA1->A1_XLC )  //.Or. SA1->A1_XDTLC < DATE())
-			//Faco a gravacao com a loja originada do VS1 para garantir integridade das bases DAC 24/05/2022	
-			If !XFLPESQVSW(_cPedido, _cCliente, _cLoja, Iif(SA1->A1_XTPCRED == "1",.T.,.F.),  @_aMsg)  //caso passe  nao tem bloqueios
-				//_cFaseRet := XFLCREVSWG( VS1->VS1_NUMORC, VS1->VS1_CLIFAT, VS1->VS1_LOJA, "BLOQUEIO FORPLAN", @_aMsg )  //inclui registro de liberacao Forplan, verifica se ja possui liberacao para mudanca de status	
-				_cFaseRet 	:= "3"
-				Break
-			EndIf	
-		//EndIf
-		//DAC 20/03/2023
-		//neste caso tenho que somar o titulo para que tenha o valor do limite de crédito correto se passou pela linha acima existe valores ainda no limite que podem ou nao ser utilizados
-		//tenho que somar todo o processo pois tem que retornar como bloqueado fase 3 para verificar se pode utilizar parcial
-		ElseIf _nSalDiposnivel < 0//(_nLcUsado + _nValTotPed) > SA1->A1_XLC   
+		Aadd(_aMsg, "Cliente nao possui limite de credito disponi�vel Status [2]")
+		_cFaseRet 	:= "3" 
+		Break
+	ElseIf _aRetLc[01] == "3" //.or. _aRetLc[02] > 0
+		Aadd(_aMsg, "Cliente possui algum titulo com mais de 3 dias em atraso Status[3]")
+		_cFaseRet 	:= ""
+		Break
+	ElseIf _aRetLc[01] == "4"
+		Aadd(_aMsg, "Cliente possui limite de credito vencido Status[4]")
+		_cFaseRet 	:= ""
+		Break
+	ElseIf _aRetLc[01] == "5"
+		Aadd(_aMsg, "Cliente possui limite de credito bloqueado Status[5]")
+		_cFaseRet 	:= ""
+		Break
+	EndIf
+	//_nValDup := ( Titulos em Aberto + Pedidos em Bo + (Em Reserva + Em faturamento + Em Separacao))
+	//Alterado conforme alinhamento com Ze e Reinaldo feito revitalizacao para validar somente quando for na Onda DAC 21/03/2023
+	//_nLcUsado := ( _aRetLc[03] + _aRetLc[04]  + _aRetLc[05] ) + (VS1->VS1_VTOTNF * (_nRedBO/100)) //************************************************ verificar avaliacao
+	_nLcUsado := ( _aRetLc[03] + _aRetLc[04] + _aRetLc[05]) - _aRetLc[06] //retirar NCC caso exista pois e credito cliente DAC 05/04/2023 
+	//DAC 06/12/2022
+	_nLimAvalia := SA1->A1_XLC - _nLcUsado 
+	//Quando for B.o. deduzu o valor pois ja somou no acumulado de B.o.
+	// nao utilizar no momento/* nao deduzir ja esta na somatoria dos BOs com fator de reducao validar com o orcamento em questao DAC 21/03/2023
+	If ( _cFaseRet == "0" .OR. _cFaseRet == "3" ) //.And. VS1->VS1_XBO == 'S'
+		_nLcUsado 	:= _nLcUsado - ( _nValTotPed * (If(_nFatorRed > 0 ,_nFatorRed/100, 1)) ) 
+		//somo o valor novamente pois estara na somatoria dos BO's e necessitarei utilizar o valor do mesmo para compor a diferenca DAC 15/12
+		_nLimAvalia +=  ( _nValTotPed * (If(_nFatorRed > 0 , _nFatorRed/100, 1)) ) 
+	EndIf
+	//Esta opcao e somente para avaliacao pecas DAC 05/04/2023
+	If _lAvaliaPecas .and. (_nLcUsado > SA1->A1_XLC )  //.Or. SA1->A1_XDTLC < DATE())
+		//Faco a gravacao com a loja originada do VS1 para garantir integridade das bases DAC 24/05/2022	
+		If !XFLPESQVSW(_cPedido, _cCliente, _cLoja, Iif(SA1->A1_XTPCRED == "1",.T.,.F.),  @_aMsg)  //caso passe  nao tem bloqueios
+			//_cFaseRet := XFLCREVSWG( VS1->VS1_NUMORC, VS1->VS1_CLIFAT, VS1->VS1_LOJA, "BLOQUEIO FORPLAN", @_aMsg )  //inclui registro de liberacao Forplan, verifica se ja possui liberacao para mudanca de status	
 			_cFaseRet 	:= "3"
-			_nLimAvalia := SA1->A1_XFPSAL //_nSalDiposnivel - _nLimAvalia
 			Break
-				
-		EndIf
-		//caso passe pela validacao do limite de crédito a fase é a inicial
-		_cFaseRet := "0"
-	End Sequence
+		EndIf	
+	//EndIf
+	//DAC 20/03/2023
+	//neste caso tenho que somar o titulo para que tenha o valor do limite de credito correto se passou pela linha acima existe valores ainda no limite que podem ou nao ser utilizados
+	//tenho que somar todo o processo pois tem que retornar como bloqueado fase 3 para verificar se pode utilizar parcial
+	ElseIf _nSalDiposnivel < 0//(_nLcUsado + _nValTotPed) > SA1->A1_XLC   
+		_cFaseRet 	:= "3"
+		_nLimAvalia := SA1->A1_XFPSAL //_nSalDiposnivel - _nLimAvalia
+		Break
+			
+	EndIf
+	//caso passe pela validacao do limite de credito a fase e a inicial
+	_cFaseRet := "0"
+End Sequence
 Return _cFaseRet
 
 
 
 /*/{Protheus.doc} XLJLCREDito
-localizar loja do cliente que esteja cadastrada com limite de crédito
+localizar loja do cliente que esteja cadastrada com limite de credito
 @param      _cCliFat 	- Codigo do cliente  
 @return     _cLoja
 @author     DAC Denilso
 @version    12.1.17 / Superior
-@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalizacao Limite de Crédito)
+@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalizacao Limite de Credito)
 @since      02/03/2023
 /*/
 User Function XLJLCREDito(_cCliente)
@@ -1801,7 +1826,7 @@ Return _cLoja
 
 
 /*/{Protheus.doc} XFLPESQVSW
-Responsavel por verificar limite de crédito na liberacao
+Responsavel por verificar limite de credito na liberacao
 @author 	DAC-Denilso
 @since 		15/02/2022
 @version 	undefined
@@ -1814,7 +1839,7 @@ Responsavel por verificar limite de crédito na liberacao
 @menu       Nao Informado
 @return		_cFaseRet - Fase atualizada
 @ Obs		
-@history    DAC 24/05/2022 - Incluído parametros de entrada na funcao
+@history    DAC 24/05/2022 - Inclui�do parametros de entrada na funcao
 /*/
 Static Function XFLPESQVSW(_cNumOrc, _cCliFat, _cLojaFat, _lForplan, _aMsg)
 	Local _lRet 		:= .T.
@@ -1844,7 +1869,7 @@ Static Function XFLPESQVSW(_cNumOrc, _cCliFat, _cLojaFat, _lForplan, _aMsg)
 				AND %Exp:_cWhere%
 				AND VSW.%notDel%
 		EndSql
-	/* CONFORME JC PESQUISAR SOMENTE O NUMERO DO ORÇAMENTO - DAC 27/05/2022
+	/* CONFORME JC PESQUISAR SOMENTE O NUMERO DO ORCAMENTO - DAC 27/05/2022
 				AND VSW.VSW_CODCLI 	= %Exp:_cCliFat%
 				AND VSW.VSW_LOJA 	= %Exp:_cLojaFat%
 	*/
@@ -1897,7 +1922,7 @@ Responsavel por liberar para transferencia FASE 4
 @type 		user function
 @menu       Nao Informado
 @return		_cFaseRet - Fase atualizada
-@ Obs		somente liberara para transferencia se estiver na fase 0 é necessario passar pelas outras fases 
+@ Obs		somente liberara para transferencia se estiver na fase 0 e necessario passar pelas outras fases 
 @history    
 /*/
 Static Function XFASSEPARA(_cMsg)
@@ -1938,18 +1963,18 @@ Responsavel por Aplicar desconto e ou acrescimo conforme o tipo parametrizado
 
 //DAC inclementar dados para desconto e acrescimo
 Se Tipo pedido == "seguradora" (parametro para tipo com desconto) entao desconto total = 5% (parametro desconto por tipo pedido)
-Se Tipo pedido == "Emergencial" (parametro para tipo com acréscimo) entao acréscimo total = 5% (parametro acrescimo por tipo pedido)
-[14:41, 22/11/2021] Ze Totvs sigapec: ntao essas nem passaria por validacao, sao prévios
+Se Tipo pedido == "Emergencial" (parametro para tipo com acrescimo) entao acrescimo total = 5% (parametro acrescimo por tipo pedido)
+[14:41, 22/11/2021] Ze Totvs sigapec: ntao essas nem passaria por validacao, sao previos
 [14:43, 22/11/2021] Ze Totvs sigapec: um exemplo: 
-por acordo, qdo é seguradora, todos os pedidos ja possuem esse desconto.
+por acordo, qdo e seguradora, todos os pedidos ja possuem esse desconto.
 Pedido emergencial, por causa de falta de programacao da concessionaria, sera cobrado um valor extra
 [15:09, 22/11/2021] Ze Totvs sigapec: nao, aplicaria os 5% sobre a tabela de precos
 [15:10, 22/11/2021] Ze Totvs sigapec: entao ignoraria o desconto
 [15:10, 22/11/2021] Ze Totvs sigapec: aplicaria 5%
 */
 User Function XOZPECDA()  
-	Local _cTipoPedSeg  := SuperGetMV( "CMV_PEC010"  ,,"005" )   //Parametro para indicacao de utilizacao do programa tendo como Default Verdadeiro, nao é necessario a criacao do mesmo
-	Local _cTipoPedEme  := SuperGetMV( "CMV_PEC011"  ,,"003" )   //Parametro para indicacao de utilizacao do programa tendo como Default Verdadeiro, nao é necessario a criacao do mesmo
+	Local _cTipoPedSeg  := SuperGetMV( "CMV_PEC010"  ,,"005" )   //Parametro para indicacao de utilizacao do programa tendo como Default Verdadeiro, nao e necessario a criacao do mesmo
+	Local _cTipoPedEme  := SuperGetMV( "CMV_PEC011"  ,,"003" )   //Parametro para indicacao de utilizacao do programa tendo como Default Verdadeiro, nao e necessario a criacao do mesmo
 	Local _lRet			:= .T.
 
 	Begin Sequence
@@ -1977,7 +2002,7 @@ Responsavel por Aplicar desconto quando o tipo de pedido for Seguradora
 @history    
 /*/
 Static Function XOSEGUDESC()
-	Local _nPerc 		:= SuperGetMV( "CMV_PEC012"  ,,5 )   //Parametro para indicacao de utilizacao do programa tendo como Default Verdadeiro, nao é necessario a criacao do mesmo
+	Local _nPerc 		:= SuperGetMV( "CMV_PEC012"  ,,5 )   //Parametro para indicacao de utilizacao do programa tendo como Default Verdadeiro, nao e necessario a criacao do mesmo
 	Local _cAliasPesq	:= GetNextAlias()   
 	Local _lRet			:= .T.
 	Local _nValorUnit	:= 0
@@ -2038,7 +2063,7 @@ Responsavel por Aplicar acrescimo quando o tipo de pedido for Emergencial
 /*/
 
 Static Function XOEMERGACR()
-	Local _nPerc 		:= SuperGetMV( "CMV_PEC013"  ,,5 )   //Parametro para indicacao de utilizacao do programa tendo como Default Verdadeiro, nao é necessario a criacao do mesmo
+	Local _nPerc 		:= SuperGetMV( "CMV_PEC013"  ,,5 )   //Parametro para indicacao de utilizacao do programa tendo como Default Verdadeiro, nao e necessario a criacao do mesmo
 	Local _cAliasPesq	:= GetNextAlias()   
 	Local _lRet			:= .T.
 	Local _nValorUnit	:= 0
@@ -2071,7 +2096,7 @@ Static Function XOEMERGACR()
 			_nTotal			:= VS3->VS3_QTDITE * _nValorUnit 
 			//---DAC Verificar a necessidade de se criar campo para percentual e valor de acrescimo na VS3
 			VS3->VS3_VALPEC :=  _nValorUnit
-			//---DAC verificar se podera dar desconto quando temos um acréscimo
+			//---DAC verificar se podera dar desconto quando temos um acrescimo
 			If VS3->VS3_PERDES > 0
 				VS3->VS3_VALDES := (_nTotal * VS3->VS3_PERDES /100)
 				VS3->VS3_VALTOT := _nTotal - VS3->VS3_VALDES
@@ -2101,7 +2126,7 @@ Responsavel por Gerar numeracao de picking antes de enviar para RGLOG
 			Substitui a funcionalidade XGERAPIK
 @menu       Nao Informado
 @return		_lRet 		- Verdadeiro ou falso
-@history	14/06/2022 DAC 	- Alterado para receber os registros do VS1 e gravar após processamento do ZPECF008 nao ira esperar acumular     
+@history	14/06/2022 DAC 	- Alterado para receber os registros do VS1 e gravar apos processamento do ZPECF008 nao ira esperar acumular     
 /*/
 User Function XGERPIK2(_aVS1 )
 	Local _lRet			:= .T.
@@ -2142,7 +2167,7 @@ User Function XGERPIK2(_aVS1 )
 				//Gravar Picking na VS3 - Itens
 				VS3->(dbSetOrder(1))	//VS3_FILIAL+VS3_NUMORC+VS3_SEQUEN
 				If !VS3->(MsSeek(xFilial("VS3")+VS1->VS1_NUMORC))
-					AAdd(_aMsg,"NÃO LOCALIZADO ITENS (VS3) PARA O ORÇAMENTO "+VS1->VS1_NUMORC+", NÃO FOI GRAVADO PICKING ")
+					AAdd(_aMsg,"NAO LOCALIZADO ITENS (VS3) PARA O ORCAMENTO "+VS1->VS1_NUMORC+", NAO FOI GRAVADO PICKING ")
 					_lRet := .F.
 					Exit  //sair do loop
 				Endif	
@@ -2162,7 +2187,7 @@ User Function XGERPIK2(_aVS1 )
 					_cMarca := VS1->VS1_XMARCA
 				EndIf
 			Next _nPos
-			//Após Gravar VS1 criar um SZK
+			//Apos Gravar VS1 criar um SZK
 			If _lRet .And. !U_ZPEC11GSZK( /*_oJson*/, .T., _cPicking, _cObsMenNF, _cMarca, /*_lIncon*/  )  //Gravar  registro inicial no SZK
 				_lRet := .F.			
 			EndIf
@@ -2174,8 +2199,8 @@ User Function XGERPIK2(_aVS1 )
 			EndIf
 		End Transaction	
 	End Sequence
-	//Gravo as informacões do VS1
-	_cObs := If( _lRet, "GERADO NUMERO PICKING ", "NÃO FOI GERADO PICKING ")+_cPicking 
+	//Gravo as informaci�es do VS1
+	_cObs := If( _lRet, "GERADO NUMERO PICKING ", "NAO FOI GERADO PICKING ")+_cPicking 
 	For _nPos := 1 To Len(_aMsg)
 		_cObs	+= _aMsg[_nPos] + CRLF  
 	Next
@@ -2246,7 +2271,7 @@ User Function ZPEC11GSZK(_oJson, _lGravaIni, _cPicking, _cObsMenNF, _cMarca, _lI
 
 		_cUf := POSICIONE("SA1",1,xFilial("SA1")+VS1->VS1_CLIFAT+VS1->VS1_LOJA,"A1_EST")
 		//ZK_FILIAL+ZK_XPICKI+ZK_SEQREG
-		//Caso tenha enviado para RG LOG gravar dados iniciais conforme solicitado por Zé 08/02/2022 DAC 11/02/2022
+		//Caso tenha enviado para RG LOG gravar dados iniciais conforme solicitado por Ze 08/02/2022 DAC 11/02/2022
 		If _lGravaIni  
 			//garante que ira gravar somente um registro
 			_nSeqReg	:= 1
@@ -2258,7 +2283,7 @@ User Function ZPEC11GSZK(_oJson, _lGravaIni, _cPicking, _cObsMenNF, _cMarca, _lI
 					AND SZK.ZK_SEQREG  	= %Exp:_nSeqReg%
 					AND SZK.%notDel%		  
 			EndSql      
-			//SE NÃO ACHAR INCLUI
+			//SE NAO ACHAR INCLUI
 			If (_cAliasPesq)->(Eof()) .or. (_cAliasPesq)->NREGSZK == 0	
 				_lGrava 	:= .T.
 			Else
@@ -2295,7 +2320,7 @@ User Function ZPEC11GSZK(_oJson, _lGravaIni, _cPicking, _cObsMenNF, _cMarca, _lI
 				If SZK->(FieldPos("ZK_STATUS")) > 0   //N=Nao Envidado;E=Enviado;F=Faturado;C=Cancelado
 					SZK->ZK_STATUS := "A"
 				EndIf				
-				//Indicacao do armazém que esta direcionado o SZK
+				//Indicacao do armazem que esta direcionado o SZK
 				If SZK->(FieldPos("ZK_LOCAL")) > 0
 					SZK->ZK_LOCAL		:= _cLocal
 				EndIf	
@@ -2323,7 +2348,7 @@ User Function ZPEC11GSZK(_oJson, _lGravaIni, _cPicking, _cObsMenNF, _cMarca, _lI
 					AND SZK.ZK_SEQREG  	= %Exp:_nSeqReg%
 					AND SZK.%notDel%		  
 			EndSql      
-			//SE NÃO ACHAR INCLUI
+			//SE NAO ACHAR INCLUI
 			If (_cAliasPesq)->(Eof()) .or. (_cAliasPesq)->NREGSZK == 0	
 				_lGrava 	:= .T.
 			Else
@@ -2385,7 +2410,7 @@ User Function ZPEC11GSZK(_oJson, _lGravaIni, _cPicking, _cObsMenNF, _cMarca, _lI
 				If SZK->(FieldPos("ZK_STATUS")) > 0   //N=Nao Envidado;E=Enviado;F=Faturado;C=Cancelado
 					SZK->ZK_STATUS := "E"
 				EndIf				
-				//Indicacao do armazém que esta direcionado o SZK
+				//Indicacao do armazem que esta direcionado o SZK
 				If SZK->(FieldPos("ZK_LOCAL")) > 0
 					SZK->ZK_LOCAL		:= _cLocal
 				EndIf	
@@ -2492,10 +2517,10 @@ Responsavel por Calcular imposto orcamento
 @project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
 @type 		user function
 @obs		Funcao para calculo fiscal orcamentos, importacao AW, clonagem, orcamento parcial customizados 
-			Esta funcionalidade foi criada para chamar funcionalidades do Padrao, porém as mesmas possuem 
-			variaveis e objetos que devem ser criados podendo se perder no deorrer do código, além disto possui referencias 
-			a fontes do padrao nao permitindo algumas calidacões. O tratamento do imposto acabou sendo simplificado e nao
-			foi retirado algumas informacões para o caso da necessidade de chamar novamente oalguma funcao do Padrao
+			Esta funcionalidade foi criada para chamar funcionalidades do Padrao, porem as mesmas possuem 
+			variaveis e objetos que devem ser criados podendo se perder no deorrer do codigo, alem disto possui referencias 
+			a fontes do padrao nao permitindo algumas calidaci�es. O tratamento do imposto acabou sendo simplificado e nao
+			foi retirado algumas informaci�es para o caso da necessidade de chamar novamente oalguma funcao do Padrao
 @menu       Nao Informado
 @return		_lRet 		- Verdadeiro ou falso
 @history    
@@ -2606,7 +2631,7 @@ Static Function XCALCORCImposto(_nRegVS1, _lAtuaPreco)
 					VS3->VS3_OPER	:= _cTipoOper
 				Endif
 				//Alterado conforme J.C. tem que processar TES devido a PE's a serem executados DAC 11/08/2022
-				//Devido ao caso de corte no meufatura, onde pode alterar a TES nao é viavel alterar aqui pois pode ser uma TES de transferencia por exemplo alinhado com J.C. DAC 12/08/2022
+				//Devido ao caso de corte no meufatura, onde pode alterar a TES nao e viavel alterar aqui pois pode ser uma TES de transferencia por exemplo alinhado com J.C. DAC 12/08/2022
 				If Empty(VS3->VS3_CODTES)	
 					_cCodTes := MaTesInt(2, _cTipoOper, VS1->VS1_CLIFAT, VS1->VS1_LOJA, "C", VS3->VS3_CODITE, /*"VS3_CODTES"*/)
 					Aadd(_aMensAglu,"nao localizada TES para o item " +VS3->VS3_CODITE+ " para efetuar clonagem do item orcamento, mantido valor original ")
@@ -2708,7 +2733,7 @@ Static Function XCALCORCImposto(_nRegVS1, _lAtuaPreco)
 		// Salva o aCols atual do fiscal
 		aHeaderF 	:= aClone(aHeader)
 		aColsF   	:= aClone(aCols)
-		// Replica as informacões da acols de pecas e chama a funcao
+		// Replica as informaci�es da acols de pecas e chama a funcao
 		aHeader 	:= aClone(aHeaderP)
 		aCols 		:= Aclone(aColsP)  
 		//EnchAuto("VS1",aAutoCab)
@@ -3094,7 +3119,7 @@ Return AVS1Reg
 
 
 
-//Funcionalidade responsavel por apagar o numero do picking e as suas relacões com orcamento
+//Funcionalidade responsavel por apagar o numero do picking e as suas relaci�es com orcamento
 //DAC 27/04/2022
 User Function XAPAGAPicking(_cPicking, _cFase, _lMsg)
 	Local _lRet 		:= .T.
@@ -3239,7 +3264,7 @@ User Function XAPAGAPicking(_cPicking, _cFase, _lMsg)
 	//Mostra mensagem
 	_cMsg	:= If(_lRet,"Retirada do picking realizada com sucesso !","Retirada do picking nao foi realizada !")
 	_cMsg 	+= CRLF
-	//acrescento informacões de erro
+	//acrescento informaci�es de erro
 	If Len(_aMsg)
 		For _nPos := 1 To Len(_aMsg)
 			_cMsg += _aMsg[_nPos] + CRLF
@@ -3400,12 +3425,12 @@ Return Nil
 @since  	06/01/2022
 @return  	NIL
 @project
-@history    Tranferencia Interna Mútipla (Divergencia)   
+@history    Tranferencia Interna Mi�tipla (Divergencia)   
 			PEC042 - Controle de saldo e e-mail apos integracao de armazenagem - Ajuste para localizar dcto D3 NextNumero
 @obs         
   	VM5.VM5_CODIGO , (cAlVM5)->VM6_QTORIG - (cAlVM5)->VM6_QTCONF , cArmorig, cArmdes
     	     01                         02    -    Qtde                   03        04
-	É necessario que:
+	i� necessario que:
 	O parametro MV_LOCALIZ = S
 	O produto com codigo PA001 tenha controle de endereco ativo
 	O armazem padrao definido no produto deve ter 2 enderecos: ENDER01 (61) e ENDER02 (65)
@@ -3425,8 +3450,8 @@ User Function XMOVA261(_cNumOrc, _cCodProd, _cArmorig, _cArmdes, _nQtde, _nRegvs
 
 	Default _cCodProd	:= ""
 	Default _cNumOrc	:= ""
-	Default _cArmorig  	:= AllTrim(GETMV("MV_RESITE"))    //'61' //ARMAZÉM PARA PEÇAS RESERVADAS
-	Default _cArmdes   	:= AllTrim(GETMV("MV_DIVITE"))    //'68' //ARMAZÉM PARA PEÇAS COM DIVERGÊNCIA
+	Default _cArmorig  	:= AllTrim(GETMV("MV_RESITE"))    //'61' //ARMAZi�M PARA PECAS RESERVADAS
+	Default _cArmdes   	:= AllTrim(GETMV("MV_DIVITE"))    //'68' //ARMAZi�M PARA PECAS COM DIVERGi�NCIA
 	Default _nQtde 		:= 0
 	Default _cFunc		:= ""
 	//Private cCodMov     := '501'
@@ -3452,14 +3477,14 @@ User Function XMOVA261(_cNumOrc, _cCodProd, _cArmorig, _cArmdes, _nQtde, _nRegvs
 			Break
 		Endif	
 		If Empty(_cArmorig)
-			_cErro := "nao informado o armazém origem, nao sera realizada a transferencia comunicar ADM Sistemas!!! " 
+			_cErro := "nao informado o armazem origem, nao sera realizada a transferencia comunicar ADM Sistemas!!! " 
 			AAdd(_aMsgErro,_cErro)
 			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atencao" )
 			_lRet := .F.
 			Break
 		Endif	
 		If Empty(_cArmdes)
-			_cErro := "nao informado o armazém origem, nao sera realizada a transferencia comunicar ADM Sistemas!!! " 
+			_cErro := "nao informado o armazem origem, nao sera realizada a transferencia comunicar ADM Sistemas!!! " 
 			AAdd(_aMsgErro,_cErro)
 			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atencao" )
 			_lRet := .F.
@@ -3680,7 +3705,7 @@ User Function XVERCANFe( _cDoc, _cSerie,  _cCli,  _cLoja, _cMens)
 			_cMens :=  "Nao se pode excluir uma nota fiscal quando o mes ou ano de sua emissao for diferente da database do sistema !"
 			Break
 		EndIf
-		//Caso seja "N"  Status N é nao autorizada pode cancelar DAC 24/05/2022
+		//Caso seja "N"  Status N e nao autorizada pode cancelar DAC 24/05/2022
 		If Empty(SF2->F2_FIMP) .Or. AllTrim(SF2->F2_FIMP) == "N"
 			Break
 		Endif
@@ -3695,7 +3720,7 @@ User Function XVERCANFe( _cDoc, _cSerie,  _cCli,  _cLoja, _cMens)
 			_lRet	 := .F.
 
 			_cMens 	 := "NFe "+ _cDoc +" serie "+ _cSerie +" do Cliente "+ _cCli +" loja "+ _cLoja +" nao possui status para excluisao, Status atual"+If(Empty(SF2->F2_FIMP),"nao enviada [",SF2->F2_FIMP)+"] !"						
-			Break  //nao é NFE e ou ainda nao foi transmitida posso sair
+			Break  //nao e NFE e ou ainda nao foi transmitida posso sair
 
 		Endif
 		If !Empty(SF2->F2_CODNFE) .Or. !Empty(SF2->F2_CHVNFE)	
@@ -3752,7 +3777,7 @@ User Function XAPAVM5VM6Carregamento(_cNumOrc, _aMsg)
 				VM6->(DbSkip())
 			EndDo	
 		EndIf
-		//Apagar histórico VM2
+		//Apagar historico VM2
 		VM2->(DbSetOrder(1))//	VM2_FILIAL+VM2_CODIGO+VM2_TIPO+VM2_STATUS                                                                                                                       
 		If VM2->(MsSeek(XFilial("VM2") + VM5->VM5_CODIGO ))
 			While VM2->(!Eof()) .and. VM2->VM2_CODIGO == VM5->VM5_CODIGO
@@ -3769,7 +3794,7 @@ User Function XAPAVM5VM6Carregamento(_cNumOrc, _aMsg)
 		//Apagar VM5
 		VM5->(dbDelete())
 		VM5->(MsUnlock())
-		//neste caso tenho que zerar pois caso seja feito alguma cópia e este registro esteja preenchido dara erro na conferencia se a sequencia estiver errada DAC 07/02/2023
+		//neste caso tenho que zerar pois caso seja feito alguma copia e este registro esteja preenchido dara erro na conferencia se a sequencia estiver errada DAC 07/02/2023
 		VS3->(DbSetOrder(1))
 		If VS3->(DbSeek(XFilial("VS3")+_cNumOrc))
 			While VS3->(!Eof()) .and. VS3->VS3_NUMORC ==  _cNumOrc
@@ -3795,7 +3820,7 @@ Responsavel por localizar saldo em estoque
 @since 		25/05/2022
 @version 	undefined
 @param 		_cProduto	- Produto
-			_cArmazem	- Armazém
+			_cArmazem	- Armazem
 			_cGrupo		- Grupo do Produto
 			_nSaldoSB2	- Saldo Protheus
 			_cMarca		- Marca 
@@ -3828,12 +3853,12 @@ User Function XSLDCAOAEstoque(_cCodProd, _cArmazem, _cGrupo, _nSaldoSB2, _cMarca
 	Default _cMarca		:= VS1->VS1_XMARCA
 
 	Begin Sequence
-		//Caso ja venha com saldo e nao é necessario avaliacao Wis pode sair
+		//Caso ja venha com saldo e nao e necessario avaliacao Wis pode sair
 		If !_lAvaliaWis .and. _nSaldoSB2 > 0
 			_nSaldo		:= _nSaldoSB2
 			Break
 		Endif
-		//Ajustar tamanho código produto
+		//Ajustar tamanho codigo produto
 		If Len(_cCodProd) > Len(SB2->B2_COD)
 			_cCodProdRet := SubsTr(_cCodProdRet ,Len(SB2->B2_COD))
 		ElseIf Len(_cCodProd) < Len(SB2->B2_COD)
@@ -3898,20 +3923,20 @@ Return {_lRet, _nSaldo, AllTrim(_cMens), _cCodProdRet, _cArmazemRet, _cGrupoRet}
 
 
 /*/{Protheus.doc} zSaldoWis
-Responsavel por verificar limite de crédito na liberacao
+Responsavel por verificar limite de credito na liberacao
 @author 	DAC-Denilso
 @since 		15/02/2022
 @version 	undefined
 @param 		_cProduto	- Produto
 			_cMarca		- Marca 
-			_cArmazem	- Armazém
+			_cArmazem	- Armazem
 @type 		user function
 @project    
 @return		_nSaldoWis - Saldo existente no WIS
 @ Obs		
 @history    Evandro 		26/05/2022	- Localizar Saldo WiS conexao Tclink 
 			DAC Denilso 	19/05/2023 	- PEC042 - Controle de saldo e e-mail apos integracao de armazenagem 
-										  Zé ajustou a funcionalidade para localizar resserva de acordo com parametro _lResIntegr
+										  Ze ajustou a funcionalidade para localizar resserva de acordo com parametro _lResIntegr
 /*/
 User Function zSaldoWis(_cProduto, _cMarca, _cArmazem)
 Local cQryWis	  	:= ""
@@ -3928,7 +3953,7 @@ Default _cArmazem	:= ""
     If Select( (cAlsWis) ) > 0
 	    (cAlsWis)->(DbCloseArea())
 	EndIf
-	//implementado por José Totvs 19/05/2023
+	//implementado por Jose Totvs 19/05/2023
 	If _lResIntegr
 		cQryWis := " SELECT CASE WHEN NVL(SUM(ESTWIS.QT_ESTOQUE - ESTWIS.QT_RESERVA_SAIDA),0)- MAX(ESTWIS.QT_TRANSITO_SAIDA)> 0 THEN NVL(SUM(ESTWIS.QT_ESTOQUE - ESTWIS.QT_RESERVA_SAIDA),0)- MAX(ESTWIS.QT_TRANSITO_SAIDA) ELSE 0 END AS QTDE_EST "
 	Else
@@ -3939,7 +3964,7 @@ Default _cArmazem	:= ""
     cQryWis += " WHERE RTRIM(LTRIM(ESTWIS.CD_PRODUTO)) = '" + AllTrim(_cProduto) + "' "
 
 	
-	//Início - OneGate001 - nova empresa 90 | HMB
+	//Ini�cio - OneGate001 - nova empresa 90 | HMB
 
     //If ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //Empresa 02-Franco da Rocha
 	If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
@@ -4128,7 +4153,7 @@ Return _cNumRet
 
 
 /*/{Protheus.doc} zTpOper
-//Verifica informacões de campos obrigatórios 
+//Verifica informaci�es de campos obrigatorios 
 @author Evandro Mariano
 @since 06/05/2022
 @version undefined
@@ -4346,12 +4371,12 @@ Return(_cRet)
 @since  	06/01/2022
 @return  	NIL
 @project
-@history    Tranferencia Interna Mútipla (Divergencia)   
+@history    Tranferencia Interna Mi�tipla (Divergencia)   
 			PEC042 - Controle de saldo e e-mail apos integracao de armazenagem - Ajuste para localizar dcto D3 NextNumero
 @obs         
   	VM5.VM5_CODIGO , (cAlVM5)->VM6_QTORIG - (cAlVM5)->VM6_QTCONF , cArmorig, cArmdes
     	     01                         02    -    Qtde                   03        04
-	É necessario que:
+	i� necessario que:
 	O parametro MV_LOCALIZ = S
 	O produto com codigo PA001 tenha controle de endereco ativo
 	O armazem padrao definido no produto deve ter 2 enderecos: ENDER01 (61) e ENDER02 (65)
@@ -4377,7 +4402,7 @@ User Function XRESCAOAPEC(_cNumOrc, _lReserva, _aRegVS3, _cArmOrig, _cArmDes, _l
 
 	Default _cNumOrc	:= ""
 	Default _cArmOrig  	:= ""    //'61' Codigo do Armazem de Pecas RESERVADAS             
-	Default _cArmDes   	:= ""    //'65' Armazém para Pecas com divergencia                
+	Default _cArmDes   	:= ""    //'65' Armazem para Pecas com divergencia                
 	Default _aRegVS3 	:= {}
 	Default _lTela		:= .F.
 	Default _lReserva	:= .T.
@@ -4575,7 +4600,7 @@ Static Function XRESCAOATR(_cNumOrc, _lReserva, _aRegVS3, _cArmorig, _cArmdes, _
 			//caso seja para reservar e exista uma reserva nao executar
 			_nQtde 		:= VS3->VS3_QTDITE
 			_nQtdeItem 	:= U_XLOCVE6O(VS3->VS3_NUMORC, VS3->VS3_CODITE)	
-			//Se for maior que zero e a quantidade total a ser reservada for maior ou igual VE6 ja esta reservado, se for menor é parcial	
+			//Se for maior que zero e a quantidade total a ser reservada for maior ou igual VE6 ja esta reservado, se for menor e parcial	
 			If _lReserva  //.and. VS3->VS3_RESERV == "1" 
 				If _nQtdeItem > 0 .and. VS3->VS3_QTDITE >= _nQtdeItem  //ja tem reserva para este item
 					AAdd(_aMsg,"Item ja esta reservado, codigo do produto "+_cCodProd+" !!! ")
@@ -4593,7 +4618,7 @@ Static Function XRESCAOATR(_cNumOrc, _lReserva, _aRegVS3, _cArmorig, _cArmdes, _
 					Break
 				Endif	
 			EndIf
-			//Indica que é necessario guardar os registros atualizados
+			//Indica que e necessario guardar os registros atualizados
 			If _lGravaVS3
 				Aadd(_aRegVS3,(_cAliasPesq)->NREGVS3)
 			EndIf
@@ -4708,7 +4733,7 @@ Static Function XRESCAOATR(_cNumOrc, _lReserva, _aRegVS3, _cArmorig, _cArmdes, _
 					VS3->VS3_QTDRES	:= 0
 				EndIf	
 			EndIf
-			//VS3->VS3_LOCAL  := _cDestino  //o armazem nao muda deve ser o inicial (colocado pelo SB1) no SIGAPEC faturamento nao muda o armazem após faturar DAC 12/10/2022
+			//VS3->VS3_LOCAL  := _cDestino  //o armazem nao muda deve ser o inicial (colocado pelo SB1) no SIGAPEC faturamento nao muda o armazem apos faturar DAC 12/10/2022
 			VS3->(MsUnlock())
 			//Atualizar VE6
 			OX001VE6(_cNumOrc, _lReserva) // RESERVA / DESRESERVA DO ITEM
@@ -4838,8 +4863,8 @@ Responsavel por reenviar Pixking nao transmitido para RGLOG
 @obs 		
 @menu       Nao Informado
 @return		_lRet		- Verdadeiro ou falso
-@history    18/07/2022 	- Conforme solicitacao JC é para realizar o processo de reenvio com todos os orcamentos que estao com data
-						- em banco pois é para automatizar para Barueri, nao fazer perguntas e tentar reenviar
+@history    18/07/2022 	- Conforme solicitacao JC e para realizar o processo de reenvio com todos os orcamentos que estao com data
+						- em banco pois e para automatizar para Barueri, nao fazer perguntas e tentar reenviar
 /*/
 User Function XFUNPRRGlog(_cAglutina, _cEmpresa, _cFilial, _nReprocessado, _oSay)
 	Local _lRet 		:= .T.
@@ -4868,7 +4893,7 @@ User Function XFUNPRRGlog(_cAglutina, _cEmpresa, _cFilial, _nReprocessado, _oSay
 			FwMsgRun(, {|oSay| _lRet := XENCPICKRGlog(_cAglutina, @_nReprocessado, _oSay, _lJob )}, "Envio de separacao", "Por favor aguarde...")
 		EndIf
 	End Sequence
-	Conout("XFUNPRRGlog - Término JOB")
+	Conout("XFUNPRRGlog - Termino JOB")
 Return _lRet
 
 
@@ -4962,7 +4987,7 @@ Static Function XENCPICKRGlog(_cAglutina, _nReprocessado, _oSay, _lJob)
 		EndDo	
 	End Sequence
 	If Len(_aMens) > 0
-		_cObs := "PICKING(S) NÃO ENVIADOS PARA CARREGAMENTO RG LOG, REF. ONDA "+AllTrim(_cAglutina)+CRLF
+		_cObs := "PICKING(S) NAO ENVIADOS PARA CARREGAMENTO RG LOG, REF. ONDA "+AllTrim(_cAglutina)+CRLF
 		For _nPos := 1 To Len(_aMens)
 			_cObs += " * "+_aMens[_nPos]+CRLF
 		Next
@@ -5021,7 +5046,7 @@ User Function XFUNIPOSTO(_cNumOrc, _cEmpresa, _cFilial, _lJob )
 			_lRet :=  U_ORCCALFIS( _cNumOrc /*_cNumOrc*/,/*_lAtuaPreco*/)  
 		EndIf
 	//End Sequence
-	Conout("XFUNIPOSTO - Término JOB orcamento "+_cNumOrc)
+	Conout("XFUNIPOSTO - Termino JOB orcamento "+_cNumOrc)
 Return _lRet
 
 /*/{Protheus.doc} XVERTABPreco
@@ -5045,7 +5070,7 @@ User Function XVERTABPreco( _cCLi, _cLoja, _cNumOrc )
 	Local _cAliasPesq	:= GetNextAlias()   
 	Local _cAtivo		:= '1'
 	Local _lRet			:= .F.  //indica nao ocorreu alteracao
-	Local _cData		:= DtOS(dDataBase)  //DtOS(Date()) //06/10/2022 conforme Zé utilizar o database
+	Local _cData		:= DtOS(dDataBase)  //DtOS(Date()) //06/10/2022 conforme Ze utilizar o database
 	Local _cCampo 		 
     Local _Tipo         := " "
 
@@ -5162,7 +5187,7 @@ User Function CAOA_TRFO( _cAglutina, _cEmpresa, _cFilial )
 			RPCSetType(3) 
 			RpcSetEnv(_cEmpresa,_cFilial,,,,GetEnvServer(),{ })
 		EndIf
-		//Carrego após abrir empresa caso antes ocorre erro
+		//Carrego apos abrir empresa caso antes ocorre erro
 		_cAliasPesq := GetNextAlias()
 		_cFilTransf	:= SuperGetMV( "CMV_PEC030"  ,,"" )
 		If Empty(_cFilTransf)
@@ -5278,8 +5303,8 @@ User Function CAOA_OCTrannsfer(_cNumOrc, _cFilAtu, _cFilTransfer)
 		_cOrcConf		:= U_XVERNUMeracao("VS1", "VS1_NUMORC", _cOrcNovo )
 		If AllTrim(_cOrcNovo) <> AllTrim(_cOrcConf)
 			_cObsVS1	:=  "ATENCAO [CAOA_OCTrannsfer]"
-			_cObsVS1 	+= "- NUMERACAO AUTOMATICA DO ORÇAMENTO "  +_cOrcNovo+" ESTA APRESENTANDO PROBLEMAS  !"
-			_cObsVS1	+= "- ASSUMIDO NUMERACAO PARA O ORÇAMENTO "+_cOrcConf+" AJUSTAR NUMERACAO AUTOMATICA !" +CRLF
+			_cObsVS1 	+= "- NUMERACAO AUTOMATICA DO ORCAMENTO "  +_cOrcNovo+" ESTA APRESENTANDO PROBLEMAS  !"
+			_cObsVS1	+= "- ASSUMIDO NUMERACAO PARA O ORCAMENTO "+_cOrcConf+" AJUSTAR NUMERACAO AUTOMATICA !" +CRLF
 			_cOrcNovo := _cOrcConf
 		Endif
 		//Aplico o update no VS3
@@ -5325,12 +5350,12 @@ Esta funcionalidade deve ser utilizada na valiacao do campo VS1_FORPAG em X3_WHE
 @return     Logico
 @author     DAC Denilso
 @version    12.1.17 / Superior
-@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalizacao Limite de Crédito)
+@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalizacao Limite de Credito)
 @since      13/03/2023
 /*/
 User Function ZPECWFLC(_cForPagVS1)
 Local _lRet 		:= .T. 
-Local _cTpPgtoEsp	:= SuperGetMV( "CMV_PEC039"  ,,"" )  //Condicao de Pagamento a qual liberara sem avaliacao do Limite de Crédito
+Local _cTpPgtoEsp	:= SuperGetMV( "CMV_PEC039"  ,,"" )  //Condicao de Pagamento a qual liberara sem avaliacao do Limite de Credito
 
 Default _cForPagVS1	:= If(Type("M->VS1_FORPAG") 	== "C",M->VS1_FORPAG	,VS1->VS1_FORPAG)
 
@@ -5559,20 +5584,20 @@ Begin Sequence  //Ajuste Select nao estava dentro do Begin GAP002  DAC 09/08/202
 					If (!(_cXREGFI = "T") .and. !(_cTESVS3 = cTES) .and. !Empty(cTES))
 						VS1->(RecLock("VS1",.F.))
 						VS3->(RecLock("VS3",.F.))
-						_cMens += "O produto " +_cCodIte+ " teve a TES " +_cTESVS3+ " alterada para " +cTES+ " conforme Operacao " +_cOperVS3+ " no momento do faturamento em " +DtoC(date()) + " Ã s " + Time() + CRLF
+						_cMens += "O produto " +_cCodIte+ " teve a TES " +_cTESVS3+ " alterada para " +cTES+ " conforme Operacao " +_cOperVS3+ " no momento do faturamento em " +DtoC(date()) + " A s " + Time() + CRLF
 						VS1->VS1_OBSAGL	:= Upper(_cMens) + CRLF + AllTrim(VS1->VS1_OBSAGL)
 						VS3->VS3_CODTES := cTES
 						VS3->VS3_SITTRI := U_XFUNSITT(cTES, VS3->VS3_CODITE, VS3->VS3_GRUITE)
 						VS3->(MsUnlock())
 					Elseif Empty(cTES)
-						_cMens += "Erro no retorno da TES Inteligente -> Tes: "+cTES+" Oper: " +_cOperVS3+ " Cliente: "+_cCliente+" Loja: "+_cLoja+" Cod: "+_cCodIte+DtoC(date()) + " Ã s " + Time() + CRLF
+						_cMens += "Erro no retorno da TES Inteligente -> Tes: "+cTES+" Oper: " +_cOperVS3+ " Cliente: "+_cCliente+" Loja: "+_cLoja+" Cod: "+_cCodIte+DtoC(date()) + " A s " + Time() + CRLF
 						_lRet := .F.
 					EndIf	
 					VS3->(dbSkip())
 				EndDo
 				VS1->(MsUnlock())
 			Else
-				_cMens := "Erro na Busca dos itens do ORC: " +(_cAliasPesq)->VS1_NUMORC+ " Ã s " + Time() + CRLF
+				_cMens := "Erro na Busca dos itens do ORC: " +(_cAliasPesq)->VS1_NUMORC+ " A s " + Time() + CRLF
 				_lRet := .F.
 			EndIf
 			(_cAliasPesq)->(dbSkip())
@@ -5615,7 +5640,7 @@ Local _lRet     := .T.
 Local _nOpc     := 2
 Local _aArea := GetArea()
 Local _nReg
-//infelizmente é necessario carregar as variaveis abaixo para que abra a tela de orcamento DAC
+//infelizmente e necessario carregar as variaveis abaixo para que abra a tela de orcamento DAC
 Private cCadastro := "orcamento"
 Private aItensKit := {}
 Private aPedTransf := {}
@@ -5697,7 +5722,7 @@ Mostrar orcamento
 @since 31/05/2023
 @version 2.0
 @project	PEC044 - Revitalizacao Consulta Pecas - Abri consulta orcamento
-@Obs		Devido a forma de tratamento oficna/pecas nao é possivel chamar a 
+@Obs		Devido a forma de tratamento oficna/pecas nao e possivel chamar a 
 			consulta de oramentos a nao ser passando por esta funcao MILAXTABELA
 			caso nao passe ai ira tratar CNPJs que estao hard cold no programa
 /*/
@@ -5798,3 +5823,192 @@ Local cTexto := ""
 	EndIf
 
 Return lRet
+
+
+
+/*/{Protheus.doc} ZPECWFLC
+Deduzir valor do limite de credito especial no SA1 para Clientes com pagamento avista
+@param      _cCliente 	- Cliente Faturamento  
+			_nValTotPed	- Valor do total Orcamento
+@return     Logico
+@author     DAC Denilso
+@version    
+@project	GAP758 - Melhoria Limite de Credito a vista  29/09/2026
+@since      29/09/2026
+/*/
+User Function ZPECLCA1(_cCliente, _nValTotPed)
+Local _lRet 			:= .F. 											As Logical
+Local _cTpPgtoLimEsp	:= AllTrim( SuperGetMV( "CMV_GAP758" ,, "" ) )  As Character	//Condi��o Especial de Pagamento a Vista
+Local _cLoja			:= ""											As Character
+Local _aTpPgtoEsp 		:= {}											As Array 
+Local _aSaldo 			:= {}											As Array
+
+Default _cCliente 		:= VS1->VS1_CLIFAT
+Default _nValTotPed 	:= VS1->VS1_VTOTNF
+
+Begin Sequence
+	_nLimAvalia := 0   
+	//Alterado para procurar por limite de credito DAC 20/03/2023
+	_cLoja := U_XLJLCREDito(_cCliente)
+	If Empty(_cLoja)
+		Aadd(_aMsg, "nao localizado cliente contendo Limite de Credito com codigo "+_cCliente+" com a loja "+_cLoja )		
+		Break
+	EndIf	
+	//GAP758 - Melhoria Limite de Credito a vista  DAC - 29/09/2026
+	If !Empty(_cTpPgtoLimEsp) .And. SA1->(FieldPos("A1_XSALVS"))
+		_aTpPgtoEsp := Strtokarr2( _cTpPgtoLimEsp, ";", .T.)
+		//somente permitir defini��o de tipo de pedido e condi��o de pagamento avista uma vez
+		If Len(_aTpPgtoEsp) <> 2
+			Aadd(_aMsg, "Definicao para uso de pagamento a vista em condi��o especial nao atende, informada no parametro CMV_GAP758 !")
+			Break
+		Endif 
+
+		_aSaldo := ZLocLCVista(_aSaldo, _cCliente, _cLoja)
+		If Len(_aSaldo) == 0
+			Aadd(_aMsg, "Nao localizado limite de credito para o cliente com codigo "+_cCliente+" com a loja "+_cLoja )		
+			Break
+		Endif 
+		ZAtuLCVista(_cCliente, _cLoja)
+		If AllTrim(VS1->VS1_XTPPED) == AllTrim(_aTpPgtoEsp[1])	.And. AllTrim(VS1->VS1_XTPPED) == AllTrim(_aTpPgtoEsp[2])
+			SA1->(RecLock("SA1",.F.))
+			SA1->A1_XSALVS  :=  SA1->A1_XSALVS := _nValTotPed
+			SA1->(MsUnlock())
+			Aadd(_aMsg,"Limite a Vista Cliente "+AllTrim(cValtoChar(SA1->A1_XSALVS))+" abatido total or�amento  "+AllTrim(cValtoChar(_nValTotPed))+" - Matriz")
+		Endif 
+	Endif 
+	_lRet := .T.		
+End Sequence
+Return _lRet
+
+
+Static Function ZAtuLCVista(_aSaldo, _nValTotPed, _cCliente, _cLoja)
+Local _lRet 		:= .T. 				As Logical
+Local _nSaldo 		:= 0				As Numeric
+Local _nDif			:= 0				As Numeric
+Local _nSaldoFinal	:= 0				As Numeric
+Local _lUsado 		:= .T. 				As Logical
+Local _nPos 							As Numeric
+
+	_nSaldo := _nValTotPed	
+	For _nPos := 1 To Len(_aSaldo)
+		//somente atualizar valores que est�o maior que zero
+		If _aSaldo[_nPos, 2] > 0  
+			If _nSaldo > 0 
+				If _aSaldo[_nPos, 2] == _nSaldo
+					_nSaldo := 0
+					_nDif 	:= _aSaldo[_nPos, 2] 
+				//quando o valor existente for menor que o pedido (saldo) 	
+				ElseIf _aSaldo[_nPos, 2] < _nSaldo
+					_nSaldo := _nSaldo - _aSaldo[_nPos, 2]
+					_nDif 	:= _aSaldo[_nPos, 2] 
+				ElseIf _aSaldo[_nPos, 2] > _nSaldo
+					_nDif 			:= _aSaldo[_nPos, 2] - _nSaldo	//Abato o saldo do registro existente
+					_nSaldo			:= 0
+					_nSaldoFinal 	:= _nDif						//Caso seja maior ja somo a diferen�a no saldo final
+				Endif
+				ZAtuLCVista(_aSaldo[_nPos], _nDif, _nValTotPed)
+			//Somente somar saldofinal
+			Else 
+				_nSaldoFinal += _aSaldo[_nPos, 2] 
+			Endif 
+		Endif 
+	Next 
+	//Atualizar saldo no SA1
+	SA1->(RecLock("SA1",.F.))
+	SA1->(FieldPut(	FieldPos("A1_XSALVS")	, _nSaldoFinal	))
+	SA1->(MsUnlock())
+	//Aadd(_aMsg,"Limite a Vista Cliente "+AllTrim(cValtoChar(SA1->A1_XSALVS))+" abatido total or�amento  "+AllTrim(cValtoChar(_nValTotPed))+" - Matriz")
+
+Return _lRet	
+
+
+/*/{Protheus.doc} U_ZAtuLCVista
+    A��o de Gravar valores utilizados na LC credito a vista
+/*/
+Static Function ZAtuLCVista(_aSaldo, _nDif, _nValTotPed)
+Local _cObs		:= ""					As Character
+Local _oModel 							As object
+Local _oView  							As object
+
+	ZA8->(DbGoto(_aSaldo[4]))
+    If Empty(ZA8->ZA8_COD)
+        FWAlertWarning("Nenhum registro selecionado para cancelamento.", "Aten��o")
+        Return nil
+    Endif
+    If !Empty(ZA8->ZA8_DTCANC)
+        FWAlertError("Este registro j� se encontra cancelado!", "Erro")
+        Return nil
+    Endif
+
+    If ZA9->(RecLock("ZA9", .T.))
+		_cObs := "Utilizado "+AllTrim(cValtoChar(_nDif))+" agregando ao valor de "+AllTrim(cValtoChar(_aSaldo[2]))
+		ZA9->(FieldPut(	FieldPos("ZA9_FILIAL")	, FwXFilial("ZA9")	))
+		ZA9->(FieldPut(	FieldPos("ZA9_COD")		, ZA8->ZA8_COD		))
+		ZA9->(FieldPut(	FieldPos("ZA9_CODCLI")	, ZA8->ZA8_CODCLI	))
+		ZA9->(FieldPut(	FieldPos("ZA9_LOJACL")	, ZA8->ZA8_LOJACL	))
+		ZA9->(FieldPut(	FieldPos("ZA9_NRORC")	, VS1->VS1_NUMORC	))
+		ZA9->(FieldPut(	FieldPos("ZA9_VLRORC")	, VS1->VS1_VTOTNF	))
+		ZA9->(FieldPut(	FieldPos("ZA9_DTORC")	, Date()			))
+		ZA9->(FieldPut(	FieldPos("ZA9_SLDLC")	, _aSaldo[2]		))
+		ZA9->(FieldPut(	FieldPos("ZA9_VLRUTIL")	, _nDif				))
+//		ZA9->(FieldPut(	FieldPos("ZA9_DTEXT")	, 					))
+//		ZA9->(FieldPut(	FieldPos("ZA9_DTCANC")	,					))
+//		ZA9->(FieldPut(	FieldPos("ZA9_USUcAN")	,					))
+		ZA9->(FieldPut(	FieldPos("ZA9_OBS")		, _cObs				))
+		ZA9->(mSuNLOCK())
+    Endif
+
+Return nil
+
+
+
+		Aadd(_aRetSaldo, { 	(_cAliasPesq)->SALDOLC, ;
+							(_cAliasPesq)->ZA8_SALDO, ;
+							(_cAliasPesq)->ZA8_DTDEP, ;
+							(_cAliasPesq)->NREGZA8})
+
+		If AllTrim(VS1->VS1_XTPPED) == AllTrim(_aTpPgtoEsp[1])	.And. AllTrim(VS1->VS1_XTPPED) == AllTrim(_aTpPgtoEsp[2])
+			SA1->(RecLock("SA1",.F.))
+			SA1->A1_XSALVS  :=  SA1->A1_XSALVS := _nValTotPed
+			SA1->(MsUnlock())
+			Aadd(_aMsg,"Limite a Vista Cliente "+AllTrim(cValtoChar(SA1->A1_XSALVS))+" abatido total or�amento  "+AllTrim(cValtoChar(_nValTotPed))+" - Matriz")
+		Endif 
+
+
+//localizar valore disponivei conforme deposito
+Static Function ZLocLCVista(_cCodCli, _cLojaCli)
+Local _cAliasPesq	:= GetNextAlias()   
+Local _aRetSaldo 	:= {}
+
+Default _cCodCli 	:= ""
+Default _cLojaCli	:= ""
+
+Begin Sequence
+	If Empty(_cCodCli) .Or. Empty(_cLojaCli)
+		Break 
+	Endif
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
+		SELECT 	ZA8.R_E_C_N_O_ AS NREGZA8
+				, ZA8.ZA8_SALDO
+				, NVL(SUM(ZA8.ZA8_SALDO), 0) OVER() AS SALDOLC
+				, ZA8.ZA8_DTDEP
+		FROM  %Table:ZA8% ZA8
+		WHERE 	ZA8.%notDel%
+			AND ZA8.ZA8_FILIAL  = %xFilial:ZA8% 
+			AND ZA8.ZA8_CODCLI  = %Exp:_cCodCli%
+			AND ZA8.ZA8_LOJACL 	= %Exp:_cLojaCli%
+		ORDER BY ZA8.ZA8_DTDEP 
+	EndSQL	
+	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->SALDOLC == 0
+		Break 
+	Endif 	
+	While (_cAliasPesq)->(!Eof())
+		Aadd(_aRetSaldo, { 	(_cAliasPesq)->SALDOLC, ;
+							(_cAliasPesq)->ZA8_SALDO, ;
+							(_cAliasPesq)->ZA8_DTDEP, ;
+							(_cAliasPesq)->NREGZA8})
+		(_cAliasPesq)->(DbSkip())
+	EndDo
+End Sequence
+Return  _aRetSaldo
+
