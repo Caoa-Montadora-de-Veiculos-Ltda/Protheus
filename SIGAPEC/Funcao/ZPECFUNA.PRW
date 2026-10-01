@@ -5863,18 +5863,12 @@ Begin Sequence
 			Break
 		Endif 
 
-		_aSaldo := ZLocLCVista(_aSaldo, _cCliente, _cLoja)
+		_aSaldo := ZLocLCVista( _cCliente, _cLoja)
 		If Len(_aSaldo) == 0
 			Aadd(_aMsg, "Nao localizado limite de credito para o cliente com codigo "+_cCliente+" com a loja "+_cLoja )		
 			Break
 		Endif 
-		ZAtuLCVista(_cCliente, _cLoja)
-		If AllTrim(VS1->VS1_XTPPED) == AllTrim(_aTpPgtoEsp[1])	.And. AllTrim(VS1->VS1_XTPPED) == AllTrim(_aTpPgtoEsp[2])
-			SA1->(RecLock("SA1",.F.))
-			SA1->A1_XSALVS  :=  SA1->A1_XSALVS := _nValTotPed
-			SA1->(MsUnlock())
-			Aadd(_aMsg,"Limite a Vista Cliente "+AllTrim(cValtoChar(SA1->A1_XSALVS))+" abatido total orçamento  "+AllTrim(cValtoChar(_nValTotPed))+" - Matriz")
-		Endif 
+		ZAtuLCVista(_aSaldo, _nValTotPed, _cCliente, _cLoja)
 	Endif 
 	_lRet := .T.		
 End Sequence
@@ -5886,7 +5880,6 @@ Local _lRet 		:= .T. 				As Logical
 Local _nSaldo 		:= 0				As Numeric
 Local _nDif			:= 0				As Numeric
 Local _nSaldoFinal	:= 0				As Numeric
-Local _lUsado 		:= .T. 				As Logical
 Local _nPos 							As Numeric
 
 	_nSaldo := _nValTotPed	
@@ -5906,7 +5899,7 @@ Local _nPos 							As Numeric
 					_nSaldo			:= 0
 					_nSaldoFinal 	:= _nDif						//Caso seja maior ja somo a diferença no saldo final
 				Endif
-				ZAtuLCVista(_aSaldo[_nPos], _nDif, _nValTotPed)
+				ZGrvLCVista(_aSaldo[_nPos], _nDif, _nValTotPed)
 			//Somente somar saldofinal
 			Else 
 				_nSaldoFinal += _aSaldo[_nPos, 2] 
@@ -5922,13 +5915,11 @@ Local _nPos 							As Numeric
 Return _lRet	
 
 
-/*/{Protheus.doc} U_ZAtuLCVista
+/*/{Protheus.doc} U_ZGrvLCVista
     Ação de Gravar valores utilizados na LC credito a vista
 /*/
-Static Function ZAtuLCVista(_aSaldo, _nDif, _nValTotPed)
+Static Function ZGrvLCVista(_aSaldo, _nDif, _nValTotPed)
 Local _cObs		:= ""					As Character
-Local _oModel 							As object
-Local _oView  							As object
 
 	ZA8->(DbGoto(_aSaldo[4]))
     If Empty(ZA8->ZA8_COD)

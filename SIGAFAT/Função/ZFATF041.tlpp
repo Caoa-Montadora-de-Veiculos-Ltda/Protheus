@@ -11,13 +11,18 @@
     @since 2026
 /*/
 User Function ZFATF041()
-Local _oBrw   				As object
-Local _cCodCli   			As character
-Local _cLojCli   			As character
-    // Pega o cliente e loja posicionados no SA1
-    _cCodCli := SA1->A1_COD
-    _cLojCli := SA1->A1_LOJA
+Local _oBrw   				                As object
+Local _cCodCli   			                As character
+Local _cLojCli   			                As character
+Local _aMenuAnt                             As Array
+Local _aArea    := GetArea()                As Array
 
+    // Pega o cliente e loja posicionados no SA1
+    _cCodCli    := SA1->A1_COD
+    _cLojCli    := SA1->A1_LOJA
+
+    _aMenuAnt   := aRotina 
+    aRotina     := {}
     // Instância do FWMBrowse para a tabela ZA8
     _oBrw := FWMBrowse():New()
     _oBrw:SetAlias("ZA8")
@@ -35,7 +40,9 @@ Local _cLojCli   			As character
 
     // Ativa o Browse
     _oBrw:Activate()
-
+    //voltar arotina
+    aRotina := _aMenuAnt 
+    RestArea(_aArea)
 Return Nil
 
 /*/{Protheus.doc} MenuDef
