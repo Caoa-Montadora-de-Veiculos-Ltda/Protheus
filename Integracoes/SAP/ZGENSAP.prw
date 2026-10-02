@@ -779,7 +779,7 @@ User Function ZF11GENSAP(cxFil,cTab,cIndice,cChave,nOperPro,nOperSAP,cXMLSZ7,cSt
             Endif
         Endif
 
-        If IsInCallStack("CTBANFS") .or. IsInCallStack("MATA460") .or. IsInCallStack("MATA460A") .or. IsInCallStack("MATA460B") .or. IsInCallStack("MaPvlNfs") .or. IsInCallStack("MaPvlNfs2") .or. FWIsInCallStack("U_VEIA060") .or. FWIsInCallStack("fFinVei")
+        If IsInCallStack("CTBANFS") .or. IsInCallStack("MATA460") .or. IsInCallStack("MATA460A") .or. IsInCallStack("MATA460B") .or. IsInCallStack("MaPvlNfs") .or. IsInCallStack("MaPvlNfs2")
             SZ7->Z7_DOCORI := SF2->F2_DOC
             SZ7->Z7_SERORI := SF2->F2_SERIE
             If (Len(aDadosOri) > 1 .and. Empty(aDadosOri[4])) .or. Empty(aDadosOri)

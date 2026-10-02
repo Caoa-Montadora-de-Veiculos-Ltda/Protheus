@@ -89,7 +89,7 @@ Local _cProduto		:= SH6->H6_PRODUTO
 //Local _cIdent		:= SH6->H6_IDENT
 Local _cChassi		:= Upper(SH6->H6_XCHASSI)
 Local _cLocPad		:= SH6->H6_LOCAL
-//Local _cEnder 		:= GetMv("CMV_PCP05C",.F.,"VEICULO NOVO")
+Local _cEnder 		:= GetMv("CMV_PCP05C",.F.,"VEICULO NOVO")
 Local _cTexto		:= ""
 Local _cBkpFunName 	:= FunName()
 Local _nBkpModulo  	:= nModulo
@@ -195,7 +195,7 @@ Begin Sequence
 	//Atualizar Saldo
 	SDA->(DbSetOrder(1))  //DA_FILIAL+DA_PRODUTO+DA_LOCAL+DA_NUMSEQ+DA_DOC+DA_SERIE+DA_CLIFOR+DA_LOJA
    	BeginSql Alias _cAliasPesq	
-	    SELECT 	ISNULL(SDA.R_E_C_N_O_,0) NREGSDA
+	    SELECT SDA.DA_PRODUTO, SDA.DA_LOCAL, SDA.DA_NUMSEQ, SDA.DA_DOC, SDA.DA_SALDO, ISNULL(SDA.R_E_C_N_O_,0) NREGSDA
     	FROM %Table:SDA%  SDA 
 		WHERE 	SDA.DA_FILIAL 	= %xFilial:SDA%
 			AND SDA.DA_PRODUTO  = %Exp:_cProduto%
@@ -214,18 +214,18 @@ Begin Sequence
 	_aCab	:= {}
 	While (_cAliasPesq)->(!Eof())
 		SDA->(DbGoto((_cAliasPesq)->NREGSDA))
-		//SDA Saldos a Distribuir           
-		Aadd(_aCab,{"DA_PRODUTO",(_cAliasPesq)->DA_PRODUTO	, nil})
-		Aadd(_aCab,{"DA_LOCAL"  ,(_cAliasPesq)->DA_LOCAL	, nil})
-		Aadd(_aCab,{"DA_NUMSEQ" ,(_cAliasPesq)->DA_NUMSEQ	, nil})
-		Aadd(_aCab,{"DA_DOC"    ,(_cAliasPesq)->DA_DOC		, nil})
+		//SDA Saldos a Distribuir
+		Aadd(_aCab,{"DA_PRODUTO",SDA->DA_PRODUTO	, nil})
+		Aadd(_aCab,{"DA_LOCAL"  ,SDA->DA_LOCAL		, nil})
+		Aadd(_aCab,{"DA_NUMSEQ" ,SDA->DA_NUMSEQ		, nil})
+		Aadd(_aCab,{"DA_DOC"    ,SDA->DA_DOC		, nil})
 		//SDB Movimentações Lote Custo FIFO 
 		_aItCol := {}
 		Aadd(_aItCol,{"DB_ITEM"   	,"0001"    					, nil})
 		Aadd(_aItCol,{"DB_ESTORNO"  , CRIAVAR("DB_ESTORNO")  	, nil})
-		Aadd(_aItCol,{"DB_LOCALIZ"  , cEnder            		, nil})
+		Aadd(_aItCol,{"DB_LOCALIZ"  , _cEnder            		, nil})
 		Aadd(_aItCol,{"DB_DATA"     , dDataBase	        		, nil})
-		Aadd(_aItCol,{"DB_QUANT"    , (_cAliasPesq)->DA_SALDO   , nil})
+		Aadd(_aItCol,{"DB_QUANT"    , SDA->DA_SALDO   			, nil})
 		Aadd(_aItCol,{"DB_NUMSERI"  , _cChassi      		    , nil})
 		Aadd(_aItens,aClone(_aItCol))
     	lMsErroAuto 	:= .F.
