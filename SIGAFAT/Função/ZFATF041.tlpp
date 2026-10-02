@@ -2,27 +2,25 @@
 #include 'protheus.ch'
 #include 'fwmvcdef.ch'
 
-
-//namespace custom.crm
-
 /*/{Protheus.doc} ZFATF041
     Rotina de cadastro/manutenção da tabela ZA8 acionada a partir do SA1
     @author Dev
     @since 2026
 /*/
 User Function ZFATF041()
-Local _oBrw   				                As object
-Local _cCodCli   			                As character
-Local _cLojCli   			                As character
-Local _aMenuAnt                             As Array
-Local _aArea    := GetArea()                As Array
+Local _oBrw                     As Object
+Local _cCodCli                  As Character
+Local _cLojCli                  As Character
+Local _aMenuAnt                 As Array
+Local _aArea    := GetArea()    As Array
 
     // Pega o cliente e loja posicionados no SA1
     _cCodCli    := SA1->A1_COD
     _cLojCli    := SA1->A1_LOJA
 
     _aMenuAnt   := aRotina 
-    aRotina     := {}
+    aRotina     := MenuDef()
+
     // Instância do FWMBrowse para a tabela ZA8
     _oBrw := FWMBrowse():New()
     _oBrw:SetAlias("ZA8")
@@ -31,40 +29,38 @@ Local _aArea    := GetArea()                As Array
     // Filtro fixo para exibir apenas os registros do cliente posicionado no SA1
     _oBrw:SetFilterDefault("ZA8_CODCLI == '" + _cCodCli + "' .AND. ZA8_LOJACL == '" + _cLojCli + "'")
 
-    // Permite o uso de filtros dinâmicos pelo usuário
+    // Define o programa responsável pelas definições do menu/modelo
     _oBrw:SetMenuDef('ZFATF041')
 
     // Legenda do Browse baseada no Saldo (ZA8_SALDO)
-    _oBrw:AddLegend("ZA8->ZA8_SALDO == 0", "RED",   "Encerrado (Saldo 0)")
+    _oBrw:AddLegend("ZA8->ZA8_SALDO == 0", "RED"  , "Encerrado (Saldo 0)")
     _oBrw:AddLegend("ZA8->ZA8_SALDO > 0" , "GREEN", "Saldo Existente")
 
     // Ativa o Browse
     _oBrw:Activate()
-    //voltar arotina
+
+    // Restaura aRotina e área
     aRotina := _aMenuAnt 
     RestArea(_aArea)
 Return Nil
 
-/*/{Protheus.doc} MenuDef
-    Definição do menu da rotina
-/*/
-Static Function MenuDef() as array
-Local _aRotina := {}			As Array
+Static Function MenuDef() 
+Local _aRotina := {} As Array
 
     ADD OPTION _aRotina TITLE "Visualizar" ACTION "VIEWDEF.ZFATF041" OPERATION 2 ACCESS 0
     ADD OPTION _aRotina TITLE "Incluir"    ACTION "VIEWDEF.ZFATF041" OPERATION 3 ACCESS 0
     ADD OPTION _aRotina TITLE "Alterar"    ACTION "VIEWDEF.ZFATF041" OPERATION 4 ACCESS 0
-    ADD OPTION _aRotina TITLE "Cancelar"   ACTION "U_ZF041Cancela()"    OPERATION 4 ACCESS 0
+    ADD OPTION _aRotina TITLE "Cancelar"   ACTION "U_ZF041Cancela()" OPERATION 4 ACCESS 0
 
-return _aRotina
+Return _aRotina
 
 /*/{Protheus.doc} ModelDef
-    Definição do Modelo de Dados (FWFormModel)
+    Definição do Modelo de Dados (Não pode ser Static)
 /*/
-Static Function ModelDef() as object
-Local _oModel    									As object
-Local _oStruZA8  									As object
-Local _bCommit   := { |oMdl| ModelCommit(oMdl) }	As Variant
+Static Function ModelDef() 
+Local _oModel   As Object
+Local _oStruZA8 As Object
+Local _bCommit  := { |oMdl| ModelCommit(oMdl) } As Variant
 
     _oStruZA8 := FWFormStruct(1, "ZA8")
 
@@ -75,19 +71,18 @@ Local _bCommit   := { |oMdl| ModelCommit(oMdl) }	As Variant
     _oStruZA8:SetProperty("ZA8_DTINC" , MODEL_FIELD_INIT, { || dDataBase })
     _oStruZA8:SetProperty("ZA8_USUINC", MODEL_FIELD_INIT, { || __cUserID })
 
-    // Regras de Edição na Alteração (OPERATION 4)
-    // Permite editar apenas ZA8_ATIVO e ZA8_OBS na alteração padrão
-    If INCLUI .Or. ALTERA
-        // Define quais campos podem ser alterados de acordo com a operação
-        _oStruZA8:SetProperty("ZA8_BANCO"  , MODEL_FIELD_WHEN, { || INCLUI })
-        _oStruZA8:SetProperty("ZA8_AGENC"  , MODEL_FIELD_WHEN, { || INCLUI })
-        _oStruZA8:SetProperty("ZA8_DIGITO" , MODEL_FIELD_WHEN, { || INCLUI })
-        _oStruZA8:SetProperty("ZA8_CONTA"  , MODEL_FIELD_WHEN, { || INCLUI })
-        _oStruZA8:SetProperty("ZA8_DTDEP"  , MODEL_FIELD_WHEN, { || INCLUI })
-        _oStruZA8:SetProperty("ZA8_VLRDEP" , MODEL_FIELD_WHEN, { || INCLUI })
-        _oStruZA8:SetProperty("ZA8_ATIVO"  , MODEL_FIELD_WHEN, { || .T. }) // Editável na Incl e Alt
-        _oStruZA8:SetProperty("ZA8_OBS"    , MODEL_FIELD_WHEN, { || .T. }) // Editável na Incl e Alt
-    endif
+    // Regras de Edição dos campos:
+    // Permite alteração nos campos bancários APENAS na Inclusão (Operation == 3 / MODEL_OPERATION_INSERT)
+    _oStruZA8:SetProperty("ZA8_BANCO"  , MODEL_FIELD_WHEN, { |oMdl| oMdl:GetOperation() == MODEL_OPERATION_INSERT })
+    _oStruZA8:SetProperty("ZA8_AGENC"  , MODEL_FIELD_WHEN, { |oMdl| oMdl:GetOperation() == MODEL_OPERATION_INSERT })
+    _oStruZA8:SetProperty("ZA8_DIGITO" , MODEL_FIELD_WHEN, { |oMdl| oMdl:GetOperation() == MODEL_OPERATION_INSERT })
+    _oStruZA8:SetProperty("ZA8_CONTA"  , MODEL_FIELD_WHEN, { |oMdl| oMdl:GetOperation() == MODEL_OPERATION_INSERT })
+    _oStruZA8:SetProperty("ZA8_DTDEP"  , MODEL_FIELD_WHEN, { |oMdl| oMdl:GetOperation() == MODEL_OPERATION_INSERT })
+    _oStruZA8:SetProperty("ZA8_VLRDEP" , MODEL_FIELD_WHEN, { |oMdl| oMdl:GetOperation() == MODEL_OPERATION_INSERT })
+
+    // ZA8_ATIVO e ZA8_OBS permanecem sempre editáveis (Inclusão e Alteração)
+    _oStruZA8:SetProperty("ZA8_ATIVO"  , MODEL_FIELD_WHEN, { || .T. })
+    _oStruZA8:SetProperty("ZA8_OBS"    , MODEL_FIELD_WHEN, { || .T. })
 
     // Trava campos que nunca devem ser editados na tela
     _oStruZA8:SetProperty("ZA8_FILIAL", MODEL_FIELD_WHEN, { || .F. })
@@ -111,12 +106,12 @@ Local _bCommit   := { |oMdl| ModelCommit(oMdl) }	As Variant
 Return _oModel
 
 /*/{Protheus.doc} ViewDef
-    Definição da Interface (FWFormView)
+    Definição da Interface (Não pode ser Static)
 /*/
-Static Function ViewDef() as object
-Local _oModel    					As object
-Local _oView     					As object
-Local _oStruZA8  					As object
+Static Function ViewDef() As Object
+Local _oModel           As Object
+Local _oView            As Object
+Local _oStruZA8         As Object
 
     _oModel   := FWLoadModel("ZFATF041")
     _oStruZA8 := FWFormStruct(2, "ZA8")
@@ -132,55 +127,48 @@ Return _oView
 /*/{Protheus.doc} ModelCommit
     Bloco executado na gravação do formulário
 /*/
-Static Function ModelCommit(_oModel as object) as logical
-    local _oModelZA8 as object
+Static Function ModelCommit(_oModel As Object) As Logical
+Local _oModelZA8 As Object
     
     _oModelZA8 := _oModel:GetModel("ZF041MASTER")
 
     // Na inclusão, o saldo inicial recebe o valor do depósito
-    if _oModel:GetOperation() == MODEL_OPERATION_INSERT
+    If _oModel:GetOperation() == MODEL_OPERATION_INSERT
         _oModelZA8:SetValue("ZA8_SALDO", _oModelZA8:GetValue("ZA8_VLRDEP"))
-    endif
+    Endif
 
-return .T.
+Return .T.
 
 /*/{Protheus.doc} GetZA8Cod
     Gera o próximo código sequencial incrementando +1 (ZA8_COD)
 /*/
-Static Function GetZA8Cod() As character
-Local _cUltCod 				As character
-Local _cProxCod 			As character
-Local _aArea   				As array
+Static Function GetZA8Cod() As Character
+Local _cUltCod  As Character
+Local _cProxCod As Character
+Local _aArea    := GetArea() As Array
 
-    _aArea := GetArea()
-    // Busca o último código gerado na tabela
-    _cUltCod := GetMV("MV_ZA8COD", .F., "000000") // Ou busca via Query Max(ZA8_COD)
     DbSelectArea("ZA8")
     ZA8->(dbSetOrder(1)) // ZA8_FILIAL + ZA8_COD
-    // Busca o último código cadastrado para somar +1
-    _cUltCod := FWMaxCod("ZA8", "ZA8_COD")
+    _cUltCod  := FWMaxCod("ZA8", "ZA8_COD")
     _cProxCod := Soma1(_cUltCod)
+    
     RestArea(_aArea)
 Return _cProxCod
 
-
-/*/{Protheus.doc} u_ZA8Cancela
+/*/{Protheus.doc} ZF041Cancela
     Ação de Cancelamento do Registro
-    Preenche a Data de Cancelamento (ZA8_DTCANC), Usuário (ZA8_USUCAN)
-    e permite alterar somente a Observação (ZA8_OBS).
 /*/
 User Function ZF041Cancela()
-Local _oModel as object
-Local _oView  as object
+Local _oModel As Object
 
     If Empty(ZA8->ZA8_COD)
         FWAlertWarning("Nenhum registro selecionado para cancelamento.", "Atenção")
-        Return nil
+        Return Nil
     Endif
 
     If !Empty(ZA8->ZA8_DTCANC)
         FWAlertError("Este registro já se encontra cancelado!", "Erro")
-        Return nil
+        Return Nil
     Endif
 
     If MsgYesNo("Deseja realmente cancelar o lançamento " + AllTrim(ZA8->ZA8_COD) + "?", "Cancelar Lançamento")
@@ -189,16 +177,11 @@ Local _oView  as object
             ZA8->ZA8_USUCAN := __cUserID
             ZA8->(MsUnlock())
 
-            FWAlertSuccess("Registro cancelado com sucesso! Preencha a observação se necessário.", "Sucesso")
+            FWAlertSuccess("Registro cancelado com sucesso!", "Sucesso")
 
-            // Abre a tela de alteração focando na observação se desejar complementar
-            _oModel := FWLoadModel("ZFATF041")
-            _oModel:SetOperation(MODEL_OPERATION_UPDATE)
-            _oModel:Activate()
-            
-            _oView := FWLoadView("ZFATF041")
-            _oView:SetModel(_oModel)
+            // Abre a interface visual usando a ViewDef correta do MVC
+            FWExecView("Alterar Lançamento", "ZFATF041", MODEL_OPERATION_UPDATE)
         Endif
     Endif
 
-Return nil
+Return Nil
