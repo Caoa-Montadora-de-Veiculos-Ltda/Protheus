@@ -154,7 +154,6 @@ Local aCombo    := {"1 - Envio Aprovado",;
 Local oExcel     := Nil
 Local oFWMsExcel := Nil
 Local cArquivo	 := ""                                                          As Character
-Local cDiretorio := ""                                                          As Character
 
 Begin Sequence
 
@@ -220,18 +219,8 @@ Begin Sequence
 
         If (cAlias)->(Eof())
 
-            If lJob
-
-                cErro := "Não houve pagamento efetivado na data: " + DToC(Date())
+            cErro := "Não houve pagamento efetivado na data: " + DToC(Date())
             
-            Else
-
-                FWAlertInfo("Não houve " + Substr(aRet[03],5,len(aRet[03])) + " no período selecionado: " + CRLF +;
-                            "De " + DToC(cDataIni) + " Até " + DToC(cDataFim) )
-                Break
-
-            EndIf
-
         Else
 
             While !(cAlias)->(Eof())
@@ -261,67 +250,68 @@ Begin Sequence
     
     Else // Caso não seja job, gera o realtório no Excel
 
-        cDiretorio := tFileDialog(;
-            "Excel XLS (*.xls)|*.xls|" /*cTipArq*/,;  // Filtragem de tipos de arquivos que serão selecionados
-            cTitle,;  // Título da Janela para seleção dos arquivos
-            ,;         // Compatibilidade
-            "\",;  // Diretório inicial da busca de arquivos
-            .F.,;  // Se for .T., será uma Save Dialog, senão será Open Dialog
-            GETF_RETDIRECTORY;          // Se não passar parâmetro, irá pegar apenas 1 arquivo; Se for informado GETF_MULTISELECT será possível pegar mais de 1 arquivo; Se for informado GETF_RETDIRECTORY será possível selecionar o diretório
-            )
+        If (cAlias)->(Eof())
 
-        cArquivo := cGetFile("Excel XLS (*.xls)|*.xls|",cTitle,,"\",.F.,,) + "ZFATR011.xls"
+            FWAlertInfo("Não houve " + Substr(aRet[03],5,len(aRet[03])) + " no período selecionado: " + CRLF +;
+                        "De " + DToC(cDataIni) + " Até " + DToC(cDataFim) )
+            Break
 
-        //Criando o objeto que irá gerar o conteúdo do Excel
-        oFWMsExcel := FWMSExcel():New()
+        Else
 
-        //Aba
-        oFWMsExcel:AddworkSheet("Pagamentos Efetivados")
+            cArquivo := cGetFile("Excel XLS (*.xls)|*.xls|",cTitle,,"\",.F.,,) + "ZFATR011.xls"
 
-        //Criando a Tabela
-        oFWMsExcel:AddTable("Pagamentos Efetivados","FIDC")
-        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "CNPJ"         ,1) // [01]
-        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "NOME"  	    ,1) // [02]
-        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "NOTA"         ,1) // [03]
-        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "SERIE" 	    ,1) // [04]
-        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "LOTE"  	    ,1) // [05]
-        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "VALOR" 	    ,1) // [06]
-        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "DATA DO LOTE" ,1) // [07]
-        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "SEQUENCIAL"   ,1) // [08]
-        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "CHAVE" 	    ,1) // [09]
-        oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "CHASSI" 	    ,1) // [10]
+            //Criando o objeto que irá gerar o conteúdo do Excel
+            oFWMsExcel := FWMSExcel():New()
 
-        While !(cAlias)->(Eof())
+            //Aba
+            oFWMsExcel:AddworkSheet("Pagamentos Efetivados")
 
-            // Incrementa a mensagem na régua.
-            IncProc("Exportando informações para Excel...")
+            //Criando a Tabela
+            oFWMsExcel:AddTable("Pagamentos Efetivados","FIDC")
+            oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "CNPJ"         ,1) // [01]
+            oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "NOME"  	    ,1) // [02]
+            oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "NOTA"         ,1) // [03]
+            oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "SERIE" 	    ,1) // [04]
+            oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "LOTE"  	    ,1) // [05]
+            oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "VALOR" 	    ,1) // [06]
+            oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "DATA DO LOTE" ,1) // [07]
+            oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "SEQUENCIAL"   ,1) // [08]
+            oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "CHAVE" 	    ,1) // [09]
+            oFWMsExcel:AddColumn( "Pagamentos Efetivados" , "FIDC" , "CHASSI" 	    ,1) // [10]
 
-            oFWMsExcel:AddRow("Pagamentos Efetivados","FIDC",{;
-                (cAlias)->CNPJ              ,; // [01]
-                (cAlias)->NOME              ,; // [02] 
-                (cAlias)->DOC               ,; // [03] 
-                (cAlias)->SERIE             ,; // [04] 
-                (cAlias)->LOTE              ,; // [05] 
-                (cAlias)->VALOR/*cValToChar((cAlias)->VALOR)*/ ,; // [06] 
-                (cAlias)->DTLOTE            ,; // [07] 
-                (cAlias)->NUMSEQ            ,; // [08] 
-                (cAlias)->CHAVE             ,; // [09] 
-                (cAlias)->CHASSI            ;  // [10] 
-            })
+            While !(cAlias)->(Eof())
 
-            (cAlias)->(DbSkip())
+                // Incrementa a mensagem na régua.
+                IncProc("Exportando informações para Excel...")
 
-        EndDo
+                oFWMsExcel:AddRow("Pagamentos Efetivados","FIDC",{;
+                    (cAlias)->CNPJ              ,; // [01]
+                    (cAlias)->NOME              ,; // [02] 
+                    (cAlias)->DOC               ,; // [03] 
+                    (cAlias)->SERIE             ,; // [04] 
+                    (cAlias)->LOTE              ,; // [05] 
+                    (cAlias)->VALOR/*cValToChar((cAlias)->VALOR)*/ ,; // [06] 
+                    (cAlias)->DTLOTE            ,; // [07] 
+                    (cAlias)->NUMSEQ            ,; // [08] 
+                    (cAlias)->CHAVE             ,; // [09] 
+                    (cAlias)->CHASSI            ;  // [10] 
+                })
 
-        //Ativando o arquivo e gerando o xml
-        oFWMsExcel:Activate()
-        oFWMsExcel:GetXMLFile(cArquivo)
+                (cAlias)->(DbSkip())
 
-        //Abrindo o excel e abrindo o arquivo xml
-        oExcel := MsExcel():New() 			    //Abre uma nova conexão com Excel
-        oExcel:WorkBooks:Open(cArquivo) 	    //Abre uma planilha
-        oExcel:SetVisible(.T.) 				    //Visualiza a planilha
-        oExcel:Destroy()						//Encerra o processo do gerenciador de tarefas
+            EndDo
+
+            //Ativando o arquivo e gerando o xml
+            oFWMsExcel:Activate()
+            oFWMsExcel:GetXMLFile(cArquivo)
+
+            //Abrindo o excel e abrindo o arquivo xml
+            oExcel := MsExcel():New() 			    //Abre uma nova conexão com Excel
+            oExcel:WorkBooks:Open(cArquivo) 	    //Abre uma planilha
+            oExcel:SetVisible(.T.) 				    //Visualiza a planilha
+            oExcel:Destroy()						//Encerra o processo do gerenciador de tarefas
+        
+        EndIf
 
     EndIf
 
