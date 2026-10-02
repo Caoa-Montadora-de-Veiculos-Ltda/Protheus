@@ -349,6 +349,19 @@ Local _xValorBase                           As Variant
         _aItens := Aclone(::oJDadosPlanilha[_cChave]["Itens"])
         // Avaliar itens do JSON para essa chave
         //Irei verificar se existe algum pendente para processar, caso exista, irei processar somente o primeiro que encontrar
+        If ValType(_aItens) <> "A"
+            _cMsg := "Probelemas com Registro na planilha, ref cod "+Alltrim(SW8->W8_COD_I)+" (Chave: " + _cChave + ")."
+            ::Gravalog("01", _cMsg, /*_nlinha*/, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
+           (_cAliasPesq)->(DbSkip())
+            Loop
+        Endif
+        If Len(_aItens) == 0
+            _cMsg := "Registro nao existente na planilha, ref cod "+Alltrim(SW8->W8_COD_I)+" (Chave: " + _cChave + ")."
+            ::Gravalog("01", _cMsg, /*_nlinha*/, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
+           (_cAliasPesq)->(DbSkip())
+            Loop
+        Endif 
+
         For _nPos := 1 To Len(_aItens)
             _oItem := Aclone(_aItens[_nPos])
             // Se o item já foi processado (true), pula para o próximo item do Array
@@ -376,21 +389,55 @@ Local _xValorBase                           As Variant
         //Indico se estou processando item Pendente e ou ja processado, para gerar log de informação caso não tenha mais item pendente
         _lTemPendente := If(_nPos <= Len(_aItens), .T., .F.)
         //Inicio a atualização
-        _nQtde  := 0
+        //Valido se possui o campo quantidade e seu conteúdo
+        _cMsg := ZRetValid(_aItens, "W8_QTDE", @_xConteudo)
+        If Empty(_cMsg)
+            ::Gravalog("01", _cMsg, /*_nlinha*/, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
+            (_cAliasPesq)->(DbSkip())
+            Loop 
+        Endif     
+        _nQtde := 0         //inicio zerada para validar retorno
         For _nPos := 1 To Len(_oItem)
-            //tem que ser antes pois este campo pode não estar marcado como ussado
-            If Upper(AllTrim(_oItem[_nPos, "campo"])) == "W8_QTDE"
-                _nQtde := _oItem[_nPos, "conteudo"]
-            Endif 
             // Identificar informações do oJDadosPlanilha
             If _oItem[_nPos,"usado"] == .F.  //_lUsaado que serve somente para pesquisa
                 Loop
             Endif  
-            _cCampo    := _oItem[_nPos, "campo"]
-            _xConteudo := _oItem[_nPos, "conteudo"] 
-            _cAlias    := _oItem[_nPos, "alias"]
-            _cTipo     := _oItem[_nPos, "tipo"]
-            _nLinha    := _oItem[_nPos, "linha"]             // Linha original da planilha (para o log)
+
+            If _nQtde == 0
+                _cMsg := ZRetValid(_aItens, "W8_QTDE", @_xConteudo)
+                If !Empty(_cMsg)
+                   ::Gravalog("01", _cMsg, /*_nlinha*/, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
+                    Exit
+                Endif
+                _nQtde := _xConteudo
+                If ValType(_nQtde) <> "N" .Or. _nQtde == 0 
+                    _cMsg := "Verificar campo  W8_QTDE esta em desacordo na planilha não retornando o seu valor, chave " + _cChave + "." 
+                   ::Gravalog("01", _cMsg, /*_nlinha*/, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
+                    Exit
+                Endif 
+            Endif
+            _cMsg       := ""
+            _cCampo     := _oItem[_nPos, "campo"]
+            _xConteudo  := _oItem[_nPos, "conteudo"] 
+            _cAlias     := _oItem[_nPos, "alias"]
+            _cTipo      := _oItem[_nPos, "tipo"]
+            _nLinha     := _oItem[_nPos, "linha"]             // Linha original da planilha (para o log)
+            //Validar preenchimento
+            If ValType(_cAlias) <> "C" .Or. Empty(_cAlias)
+                _cMsg := "Alias nao preencido na estrutura trazida da planilha"
+            ElseIf ValType(_cCampo) <> "C" .Or. Empty(_cCampo)
+                _cMsg := "Campo nao preencido na estrutura trazida da planilha"
+            ElseIf ValType(_xConteudo) == "U" 
+                _cMsg := "Conteudo nao preencido na estrutura trazida da planilha"
+            ElseIf ValType(_cTipo) <> "C" .Or. Empty(_cTipo)
+                _cMsg := "Tipo nao preencido na estrutura trazida da planilha"
+            ElseIf ValType(_xConteudo) == "U" 
+                _cMsg := "Tipo nao preencido na estrutura trazida da planilha"
+            Endif 
+            If !Empty(_cMsg)
+                ::Gravalog("01",_cMsg, _nlinha, _cCampo, /*_xValorCpo*/, /*_xValorXls*/,  /*Recno*/, _cDoc, /*_oJson*/)
+                Break
+            Endif 
             // Posicionar o registro do respectivo Alias que veio no Select
             // O select possui os RECNOs nomeados como ALIAS_RECNO (ex: SWV_RECNO)
             _nPosRecno := (_cAliasPesq)->(FieldPos(_cAlias + "_RECNO"))
@@ -403,7 +450,7 @@ Local _xValorBase                           As Variant
             (_cAlias)->(DbGoto(_nRecnoAlias))
             // Resgata o valor atual da base de dados
             _xValorBase := ZRetornaValores( (_cAlias)->(FieldGet(FieldPos(_cCampo))), _cCampo)
-            _xValorNovo := ZRetornaValores( _xConteudo, _cCampo)   
+            _xValorNovo := ZRetornaValores( _xConteudo, _cCampo)
             //Quando for sobre peso o mesmo estará no total ai deverá ser transformado para unitario
             If Upper(AllTrim(_cCampo)) == "W8_PESO_BR" .Or. Upper(AllTrim(_cCampo)) == "W7_PESO"
                 If _nQtde == 0
@@ -447,6 +494,26 @@ Local _xValorBase                           As Variant
     ::Gravalog("04",_cMsg, /*_nlinha*/, /*_cCampo*/, /*_xValorBase*/, /*_xValorNovo*/,  /*_nRecnoAlias*/, _cDoc, /*_oJson*/)
 Return .T.
 
+
+//Função para verificar se campo esta preenchido ou não
+Static Function ZRetValid(_aItens, _cCampo, _xRet)
+Local _cMsg     := ""
+Local _nPosCpo 
+
+Begin Sequence     
+    _xRet       := Nil      //Desta forma garanto que o retorno não será qualquer outro valor caso não consiga validar
+    _nPosCpo    := aScan(_aItens[1], {|oJson| oJson["campo"] == _cCampo })
+    If _nPosCpo == 0 
+        _cMsg   := "Campo " + _cCampo + " não localizado na planilha." 
+        Break  
+    Endif
+    _xRet       := _aItens[1][_nPosCpo]["conteudo"]
+    If ValType(_xRet) == "U"  
+        _cMsg := "Nao informado conteudo no campo " + _cCampo + " da planilha." 
+        Break  
+    Endif 
+End Begin 
+Return _cMsg
 
 /*/{Protheus.doc} SelecionarArquivo
 Seleciona leitura arquivo Excel .
