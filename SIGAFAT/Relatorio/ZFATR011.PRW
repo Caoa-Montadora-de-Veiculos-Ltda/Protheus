@@ -154,6 +154,7 @@ Local aCombo    := {"1 - Envio Aprovado",;
 Local oExcel     := Nil
 Local oFWMsExcel := Nil
 Local cArquivo	 := ""                                                          As Character
+Local cDiretorio := ""                                                          As Character
 
 Begin Sequence
 
@@ -260,13 +261,22 @@ Begin Sequence
     
     Else // Caso não seja job, gera o realtório no Excel
 
-        cArquivo := cGetFile(,cTitle,,,.F.,,)
+        cDiretorio := tFileDialog(;
+            "Excel XLS (*.xls)|*.xls|" /*cTipArq*/,;  // Filtragem de tipos de arquivos que serão selecionados
+            cTitle,;  // Título da Janela para seleção dos arquivos
+            ,;         // Compatibilidade
+            "\",;  // Diretório inicial da busca de arquivos
+            .F.,;  // Se for .T., será uma Save Dialog, senão será Open Dialog
+            GETF_RETDIRECTORY;          // Se não passar parâmetro, irá pegar apenas 1 arquivo; Se for informado GETF_MULTISELECT será possível pegar mais de 1 arquivo; Se for informado GETF_RETDIRECTORY será possível selecionar o diretório
+            )
+
+        cArquivo := cGetFile("Excel XLS (*.xls)|*.xls|",cTitle,,"\",.F.,,) + "ZFATR011.xls"
 
         //Criando o objeto que irá gerar o conteúdo do Excel
         oFWMsExcel := FWMSExcel():New()
 
         //Aba
-        oFWMsExcel:AddworkSheet("Pagamentos Efetivados - FIDC")
+        oFWMsExcel:AddworkSheet("Pagamentos Efetivados")
 
         //Criando a Tabela
         oFWMsExcel:AddTable("Pagamentos Efetivados","FIDC")
@@ -292,7 +302,7 @@ Begin Sequence
                 (cAlias)->DOC               ,; // [03] 
                 (cAlias)->SERIE             ,; // [04] 
                 (cAlias)->LOTE              ,; // [05] 
-                cValToChar((cAlias)->VALOR) ,; // [06] 
+                (cAlias)->VALOR/*cValToChar((cAlias)->VALOR)*/ ,; // [06] 
                 (cAlias)->DTLOTE            ,; // [07] 
                 (cAlias)->NUMSEQ            ,; // [08] 
                 (cAlias)->CHAVE             ,; // [09] 
