@@ -250,7 +250,12 @@ Static Function zFBarueri()
 			bIRWhile:= {||.T.}
 			
 		Else
-			bCond := {|| ((!Empty((cAliasSFM)->FM_XORIGEM) .and. AllTrim(SB1->B1_ORIGEM ) == AllTrim((cAliasSFM)->FM_XORIGEM)) .or. Empty((cAliasSFM)->FM_XORIGEM) ) .and. EMPTY((cAliasSFM)->FM_DESREF)} 
+			bCond := {||     ((CALIASSFM)->(!EMPTY(FM_GRTRIB) .AND. !EMPTY(FM_GRPROD)) .AND.  ALLTRIM(CGRUPO)+ALLTRIM(CGRUPROD)==(CALIASSFM)->(ALLTRIM(FM_GRTRIB)+ALLTRIM(FM_GRPROD)));
+						.OR. ((CALIASSFM)->(!EMPTY(FM_GRTRIB) .AND. !EMPTY(FM_GRPROD)) .AND. !EMPTY((cAliasSFM)->FM_XORIGEM) .AND.  ALLTRIM(CGRUPO)+ALLTRIM(CGRUPROD)+ALLTRIM(SB1->B1_ORIGEM)==(CALIASSFM)->(ALLTRIM(FM_GRTRIB)+ALLTRIM(FM_GRPROD)+ALLTRIM((cAliasSFM)->FM_XORIGEM)));
+						.OR.  (EMPTY((CALIASSFM)->FM_GRTRIB);
+						.OR.  EMPTY((CALIASSFM)->FM_GRPROD);
+						.OR.  EMPTY((CALIASSFM)->FM_XORIGEM));
+					} 
 			
 			bAddTes := {||AADD(aTes[Len(aTes)],(cAliasSFM)->FM_XORIGEM)}//Acrescento campo a ser considerado na TES Inteligente. 
 			
