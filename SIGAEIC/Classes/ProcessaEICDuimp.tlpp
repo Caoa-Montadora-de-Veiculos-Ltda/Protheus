@@ -319,6 +319,7 @@ Local _oItem                                As Object
 Local _xConteudo                            As Variant
 Local _xValorNovo                           As Variant
 Local _xValorBase                           As Variant
+Local _lProcessa                            As Logical
   
     // 1. Processamento dos registros trazidos do Banco de Dados
     _cAliasPesq := ::cArquivoBco
@@ -361,7 +362,7 @@ Local _xValorBase                           As Variant
            (_cAliasPesq)->(DbSkip())
             Loop
         Endif 
-
+        _lProcessa := .F. 
         For _nPos := 1 To Len(_aItens)
             _oItem := Aclone(_aItens[_nPos])
             // Se o item já foi processado (true), pula para o próximo item do Array
@@ -370,6 +371,7 @@ Local _xValorBase                           As Variant
                 Loop
             EndIf
             ::oJDadosPlanilha[_cChave]["Itens"][_nPos][1]["processado"] := .T.
+            _lProcessa := .T. 
             Exit
         Next _nPos    
         //Caso _nPos seja maior que item não localizou nenhum processaado
@@ -378,7 +380,7 @@ Local _xValorBase                           As Variant
             poderá ver a possibilidade de validar com outra chave tipo  fatur caso queira realizar esta validação
             como esta sem a valdação abaixo ataualizara todos os itens indepentente de ser a planilha selecionada ou não obedecendo tão somente a chave principal
         */
-        If _nPos > Len(_aItens)
+        If !_lProcessa
             // Todos os itens já foram processados ou utilizados, então não há mais nada a fazer para essa chave
            _cMsg := "Chave localizada, mas todos os itens ja constam como processados."
            ::Gravalog("01", _cMsg, /*_nlinha*/, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
@@ -391,7 +393,7 @@ Local _xValorBase                           As Variant
         //Inicio a atualização
         //Valido se possui o campo quantidade e seu conteúdo
         _cMsg := ZRetValid(_aItens, "W8_QTDE", @_xConteudo)
-        If Empty(_cMsg)
+        If !Empty(_cMsg)
             ::Gravalog("01", _cMsg, /*_nlinha*/, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
             (_cAliasPesq)->(DbSkip())
             Loop 
@@ -475,7 +477,7 @@ Local _xValorBase                           As Variant
                     _nAlterados ++
                     // Após a alteração, gravar log de registro alterado
                     _cMsg := "Atualizado com sucesso. Tabela: " + _cAlias + " | Campo: " + _cCampo + If(!_lTemPendente, " ,com valores ja processados", "")
-                    ::Gravalog("03",_cMsg, _nlinha, _cCampo, _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
+                    ::Gravalog("03", _cMsg, _nlinha, _cCampo, _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
                 Catch oError
                     _nErros ++
                     // Grava log de erro caso a alteração falhe
@@ -490,7 +492,7 @@ Local _xValorBase                           As Variant
         (_cAliasPesq)->(DbSkip())
     EndDo
     // No final gerar um log de quanto foi lido, quanto foi alterado e possíveis erros
-    _cMsg := "Processamento Concluido. Lidos: " + cValToChar(_nLidos) + " | Alterados: " + cValToChar(_nAlterados) + " | Erros: " + cValToChar(_nErros)
+    _cMsg := "Processamento Concluido. Registros Lidos: " + cValToChar(_nLidos) + " | Alterados: " + cValToChar(_nAlterados) + " | Erros: " + cValToChar(_nErros)
     ::Gravalog("04",_cMsg, /*_nlinha*/, /*_cCampo*/, /*_xValorBase*/, /*_xValorNovo*/,  /*_nRecnoAlias*/, _cDoc, /*_oJson*/)
 Return .T.
 
