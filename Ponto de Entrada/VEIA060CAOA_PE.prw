@@ -1216,6 +1216,7 @@ Begin Transaction
 
 			If SF2->(MsSeek(cChaveF2))
 				cChaveZ7 := SF2->F2_DOC + SF2->F2_SERIE + SF2->F2_CLIENTE + SF2->F2_LOJA + SF2->F2_FORMUL + SF2->F2_TIPO
+				nRecSF2  := SF2->(RecNo())
 			EndIf
 		EndIf
 	EndIf
