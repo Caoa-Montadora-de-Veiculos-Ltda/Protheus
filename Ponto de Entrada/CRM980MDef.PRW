@@ -26,7 +26,7 @@ Local _aRotina := {}
 //----------------------------------------------------------------------------------------------------------
     aAdd(_aRotina, {"Log de Alteração"  , "U_ZCRMFLLC"                          ,MODEL_OPERATION_VIEW,0})
     AAdd(_aRotina, {"Audit Trail"       , "U_ZGENAUDIT('SA1',SA1->(Recno()))"   , 0, 0, 0, NIL})
-    AAdd(_aRotina, {"LC a Vista"        , "U_ZFATF041()"                        , 0, 0, 0, NIL})
+    AAdd(_aRotina, {"LC a Vista"        , "U_ZFATF041()"                        , 0, 4, 0, NIL})
 
 Return _aRotina 
 
