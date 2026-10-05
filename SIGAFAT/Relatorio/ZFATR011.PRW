@@ -333,7 +333,7 @@ Return lReturn
 /*/
 Static Function NotificaEmail(aFidc , cMsgErr)
 
-Local aMailDest     := {"victor.gmatos@caoa.com.br"} //StrTokArr( AllTrim(SuperGetMV("CMV_FAT026",,"victor.gmatos@caoa.com.br")),  ";" )
+Local aMailDest     := StrTokArr( AllTrim(SuperGetMV("CMV_FAT030",,"victor.gmatos@caoa.com.br")),  ";" )
 Local cMailDestino  := aMailDest[1]
 Local cMailCopia    := ""
 Local cAssunto	    := "Pagamentos Efetivados - FIDC"
