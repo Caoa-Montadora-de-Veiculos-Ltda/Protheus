@@ -515,6 +515,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 	Local aRetIcms      := {}
 	local aBenef		:= {}
 	local aCredPresum	:= {}
+	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 	Local lBloq			:= .F.
 	local cIeDest		:= ""
 	Local lMVEASY		:= SuperGetMV("MV_EASY") == "S"
@@ -552,8 +553,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 	Local dDataRTC		:= SuperGetMv( 'MV_RTC55', .f., stod('20260105')) //Data de imlantacao da reforma tributaria em producao
 	Local cIndTot		:= ""
 	Local lIssSim		:= .F.
-	Local lCpGove		:= .F.
-	Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+	Local cGovOper		:= ""
 	//Declaração de Arrays
 	Private aUF     	:= {}
 	Private aCSTIPI 	:= {}
@@ -596,7 +596,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 	Private oXmlRefTri  := nil
 	Private lRefTribCo	:= dDataBase >= dDataRTC
 	Private lExisteDkn	:= FwAliasInDic('DKN') 
-	Private lRegB2580	:= .F.	// Resultado da regra B25-80 (Reforma Tributaria) calculado uma unica vez por nota
+	Private lRegB2580	:= .F.	// Resultado da regra B25-80 (Reforma Tributria) calculado uma nica vez por nota
 
 	//************INICO Especifico Caoa ******************
 	If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
@@ -625,7 +625,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 		cAmbiente		  := PARAMIXB[3]
 		DEFAULT cNotaOri  := PARAMIXB[4,1]
 		DEFAULT cSerieOri := PARAMIXB[4,2]
-		if len(PARAMIXB) >=8
+        if len(PARAMIXB) >=8
 			cModalid := PARAMIXB[8]
 		endIf
 		lTagProduc 		  := date() > CTOD("06/05/2019") .or. cAmbiente == "2"
@@ -1180,7 +1180,14 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 					aadd(aNota,SF2->F2_CODA1U)
 					aadd(aNota,dPrevEntrega)
 					aadd(aNota,SF2->F2_TPCOMPL)
-					aadd(aNota,!empty(GetAdvFVal('AI0','AI0_ENTGOV', xFilial( 'AI0' ) + SF2->(F2_CLIENTE+F2_LOJA), 1)))
+					
+					cGovOper := ""
+
+					If SF2->(FieldPos("F2_GOVOPER")) > 0
+						cGovOper := SF2->F2_GOVOPER
+					EndIf
+
+					aadd( aNota, cGovOper )
 
 					//Posiciona cliente ou fornecedor
 					If !SF2->F2_TIPO $ "DB" .and. !(SF2->F2_TIPO == "6" .and. SF2->F2_TPCOMPL == "7") //6-Nota de Debito e 7-Perda em estoque
@@ -2099,7 +2106,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 								EndIf
 								// OBS: Verificar comportamento
 								lSAgrgICM	:= ValType(oICMSCfg['regras_escrituracao']) == "J" .AND. oICMSCfg['regras_escrituracao']['acao_total_nf'] $ '5/6'
-								lNAgrgICM	:= (cAliasSD2)->D2_TIPO $ "P/I" .Or. lRegB2580 .or. IIF(SF2->(FieldPos("F2_GOVOPER")) > 0, SF2->F2_GOVOPER=="2",.F.)
+								lNAgrgICM	:= (cAliasSD2)->D2_TIPO $ "P/I" .Or. lRegB2580
 								// Verificar como identificar  F4_AGREG = D
 								lDAgrgICM	:= oICMSCfg['codigo_tributo_relacionado'] == '000050'// 'DED   '
 								lICMSDif	:= ValType(oICMSCfg['regras_escrituracao']) == "J" .AND. oICMSCfg['regras_escrituracao']['perc_diferimento'] > 0
@@ -3301,11 +3308,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 									(cAliasSD2)->D2_VALICM,;	//aprod[54]
 									(cAliasSD2)->D2_ITEM,;		//aprod[55]
 									"S",;						//aprod[56]
-									(cAliasSD2)->D2_IDTRIB,;	//aprod[57]
-									(cAliasSD2)->D2_NFORI,;		//aprod[58]
-									(cAliasSD2)->D2_SERIORI,;	//aprod[59]
-									(cAliasSD2)->D2_ITEMORI,;	//aprod[60]
-									iif(len(aNfVinc) > 0, aNfVinc[len(aNfVinc)][7],''); //aprod[61]
+									(cAliasSD2)->D2_IDTRIB;		//aprod[57]
 								})
 
 								aadd(aCST,{cCSTrib,cOrigem})
@@ -4064,7 +4067,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 							//************INICO Especifico Caoa ******************
 							//aTotal[01] += (cAliasSD2)->D2_DESPESA + nIcmsST + nCrdPres 
 							aTotal[01] += (cAliasSD2)->D2_DESPESA + nIcmsST + nCrdPres + If(retNT2005(), 0, (cAliasSD2)->D2_VALPS3 + (cAliasSD2)->D2_VALCF3)
-							//************FIM Especifico Caoa ******************
+					    	//************FIM Especifico Caoa ******************
 
 							If (cAliasSD2)->D2_TIPO == "I"
 								If (cAliasSD2)->D2_ICMSRET > 0
@@ -4097,10 +4100,11 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 							EndIf
 							//************FIM Especifico Caoa ******************
 
-							// Tratamento para que o valor de PISST, COFINSST sejam somados ao valor total da nota.
-							aTotal[03] += If( lSomaPISST, (cAliasSD2)->D2_VALPS3 , 0) + If( lSomaCOFINSST, (cAliasSD2)->D2_VALCF3, 0)
-							lSomaPISST	  := .F.
-							lSomaCOFINSST := .F.
+							aTotal[03] += If( lSomaPISST, (cAliasSD2)->D2_VALPS3 , 0) + If( lSomaCOFINSST, (cAliasSD2)->D2_VALCF3, 0)					
+		
+							If SF4->(ColumnPos("F4_DIFAL")) > 0 .And. SF4->F4_DIFAL == "1"
+								lDifal := .T.
+							EndIf
 
 							If (lCalSol .OR.  lMVCOMPET .OR. lDifal )
 								dbSelectArea("SF3")
@@ -4363,11 +4367,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 				aadd(aNota,SF1->F1_CODA1U)
 				aadd(aNota,dPrevEntrega)
 				aadd(aNota,SF1->F1_TPCOMPL)
-				lCpGove := .F.
-				if SF1->(FieldPos("F1_CPGOVE")) > 0
-					lCpGove := SF1->F1_CPGOVE == '1'
-				endif
-				aadd(aNota,lCpGove)
+				aadd(aNota,"")
 				
 				If SF1->F1_TIPO $ "DB" .or. (SF1->F1_TIPO == "5" .and. SF1->F1_TPCOMPL <> "1") //D-Devolucao / B-Beneficiamento / 5-Credito com 1
 					dbSelectArea("SA1")
@@ -5273,7 +5273,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 						If ValType(oICMSCfg['regras_escrituracao']) == "J" .AND. oICMSCfg['regras_escrituracao']['tabela_cst'] == '000002'
 							cSitICMSN	:= oICMSCfg['regras_escrituracao']['cst']
 						EndIf
-						lNAgrgICM	:= (cAliasSD1)->D1_TIPO $ "I/P/C" .Or. lRegB2580 .or. iif(SF1->(FieldPos("F1_OPGOV")) > 0, SF1->F1_OPGOV == "2", .F.)
+						lNAgrgICM	:= (cAliasSD1)->D1_TIPO $ "I/P/C" .Or. lRegB2580
 						// Verificar como identificar  F4_AGREG = D
 						lDAgrgICM	:= oICMSCfg['codigo_tributo_relacionado'] == '000050'// 'DED   '
 						lICMSDif	:= ValType(oICMSCfg['regras_escrituracao']) == "J" .AND. oICMSCfg['regras_escrituracao']['perc_diferimento'] > 0
@@ -6033,7 +6033,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 
 					/* PISST + COFINSST deixam de ir para <vOutros> ficando em <vPis> e <vCofins> - NT 2020.005 
 						Anteriormente em tag vOutros NT 2011.004
-					*/				
+					*/			
 					//************INICO Especifico Caoa ******************
 					nValOutr += (cAliasSD1)->D1_DESPESA + nIcmsST + nCrdPres + If(retNT2005(), 0, (cAliasSD1)->D1_VALPS3 + (cAliasSD1)->D1_VALCF3)
 					//nValOutr += (cAliasSD1)->D1_DESPESA + nIcmsST + nCrdPres
@@ -6104,11 +6104,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 						(cAliasSD1)->D1_VALICM,;	//aProd[54]
 						(cAliasSD1)->D1_ITEM,;		//aProd[55]
 						"E",;						//aProd[56]
-						(cAliasSD1)->D1_IDTRIB,;	//aProd[57]
-						(cAliasSD1)->D1_NFORI,;		//aprod[58]
-						(cAliasSD1)->D1_SERIORI,;	//aprod[59]
-						(cAliasSD1)->D1_ITEMORI,;	//aprod[60]
-						iif(len(aNfVinc) > 0, aNfVinc[len(aNfVinc)][7],''); //aprod[61]						
+						(cAliasSD1)->D1_IDTRIB;		//aProd[57]
 					})
 
 
@@ -6237,7 +6233,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 						//   procura as informações da importação da tabela CD5 (complemento de importação).
 					//************INICO Especifico Caoa ******************
 					ElseIf !lEasy .Or. (lEasy .AND. (cAliasSD1)->D1_TIPO $ "NDCPI")
-					//************FIM Especifico Caoa ******************						
+					//************FIM Especifico Caoa ******************
 						DbSelectArea("CD5")
 						DbSetOrder(4)
 						// Procura algum registro na CD5 referente a nota que foi complementada
@@ -6887,10 +6883,10 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 						EndIf
 					EndIf
 				
-					//************ INICIO: Especifico Caoa ******************
-					/* PISST e COFINSST deixam de compor ICMSTot/vOutro NT 2020.005
-					*/
-					aTotal[01] += (cAliasSD1)->D1_DESPESA + nIcmsST + nCrdPres
+					//************ INICIO: Especifico Caoa ******************								
+					/* PISST e COFINSST deixam de compor ICMSTot/vOutro NT 2020.005*/
+				aTotal[01] += (cAliasSD1)->D1_DESPESA + nIcmsST + nCrdPres + If(retNT2005(), 0, (cAliasSD1)->D1_VALPS3 + (cAliasSD1)->D1_VALCF3)
+				//aTotal[01] += (cAliasSD1)->D1_DESPESA + nIcmsST + nCrdPres
 
 				If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
 					lSomaPISST	  := Len(aPISST[1]) >= 7 .And. aPISST[1,7] == "1" .And. !retNT2005()	//retNT2005()
@@ -6899,7 +6895,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 					lSomaPISST	  := Len(aPISST[1]) >= 7 .And. aPISST[1,7] == "1" .And. retNT2005()
 					lSomaCOFINSST := Len(aCOFINSST[1]) >= 7 .And. aCOFINSST[1,7] == "1" .And. retNT2005()
 				EndIf
-				//************ FIM: Especifico Caoa ******************	
+				//************ FIM: Especifico Caoa ******************		
 
 					If alltrim(SFT->FT_ESTADO) == "EX" .And. cMVEstado == "PE" .And. lMVEASY
 						nIcmDifPE := (cAliasSD1)->D1_ICMSDIF
@@ -7090,13 +7086,13 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 
 			aParam := {aProd,cMensCli,cMensFis,aDest,aNota,aInfoItem,aDupl,aTransp,aEntrega,aRetirada,aVeiculo,aReboque,aNfVincRur,aEspVol,aNfVinc,aDetPag,aObsCont,aProcRef,aMed,aLote}
 
-			//************INICIO Especifico Caoa ******************	
-			If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
-				aParam := ExecBlock("ZCMV_NFESEFAZ",.F.,.F.,aParam)
-			Else
-				aParam := ExecBlock("ZCSP_NFESEFAZ",.F.,.F.,aParam)
-			EndIf	
-			//************FIM Especifico Caoa ******************
+				//************INICIO Especifico Caoa ******************	
+				If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
+					aParam := ExecBlock("ZCMV_NFESEFAZ",.F.,.F.,aParam)
+				Else
+					aParam := ExecBlock("ZCSP_NFESEFAZ",.F.,.F.,aParam)
+				EndIf	
+				//************FIM Especifico Caoa ******************			
 
 			If ( Len(aParam) >= 5 )
 				aProd		:= aParam[1]
@@ -7143,19 +7139,9 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 			lIcmDevol	:= lIcmDevolOri
 		EndIf
 
-		//Data de entrada em produção da reforma tributária.
-		if lRefTribCo
-			//Prioriza a classe de geração de XML da estrutura do TSS
-			if oNfTciIntg != nil .and. findClass('totvs.protheus.backoffice.tss.engine.xml.taxinformation')
-				oXmlRefTri := totvs.protheus.backoffice.tss.engine.xml.taxinformation():New(nil, nil, cAmbiente)
-			elseif findClass('totvs.protheus.backoffice.fiscal.integration.taxinformation')
-				oXmlRefTri := totvs.protheus.backoffice.fiscal.integration.taxinformation():New()
-			endif
-		endif
-
 		cString := ""
 		cString += '<?xml version="1.0" encoding="UTF-8"?>'
-		cString += NfeIde(@cNFe,aNota,cNatOper,aDupl,aNfVinc,cVerAmb,aNfVincRur,aRefECF,cIndPres,aDest,aProd,aExp,aComb,cIndIntermed,lChvCdd,aNfVCdd,lExpCDL,CCST,cModalid,oNfTciIntg)
+		cString += NfeIde(@cNFe,aNota,cNatOper,aDupl,aNfVinc,cVerAmb,aNfVincRur,aRefECF,cIndPres,aDest,aProd,aExp,aComb,cIndIntermed,lChvCdd,aNfVCdd,lExpCDL,CCST,cModalid)
 		cString += NfeEmit(aIEST,cVerAmb,aDest, aISSQN)
 		cString += NfeDest(aDest,cVerAmb,aTransp,aCST,lBrinde,@cMunDest, aISSQN)
 
@@ -7165,6 +7151,16 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 		cString += NfeLocalRetirada(aRetirada)
 		cString += NfeLocalEntrega(aEntrega)
 		aTotICMSST := {0,0,0}
+
+		//Data de entrada em produção da reforma tributária.
+		if lRefTribCo
+			//Prioriza a classe de geração de XML da estrutura do TSS
+			if oNfTciIntg != nil .and. findClass('totvs.protheus.backoffice.tss.engine.xml.taxinformation')
+				oXmlRefTri := totvs.protheus.backoffice.tss.engine.xml.taxinformation():New()
+			elseif findClass('totvs.protheus.backoffice.fiscal.integration.taxinformation')
+				oXmlRefTri := totvs.protheus.backoffice.fiscal.integration.taxinformation():New()
+			endif
+		endif
 
 		For nX := 1 To Len(aProd)
 			If nLenaIpi > 0
@@ -7304,7 +7300,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 
 Return({cNFe, cStringUTF, cNotaOri, cSerieOri})
 
-Static Function NfeIde(cChave,aNota,cNatOper,aDupl,aNfVinc,cVerAmb,aNfVincRur,aRefECF,cIndPres,aDest,aProd,aExp,aComb,cIndIntermed,lChvCdd,aNfVCdd,lExpCDL,cCST,cModalid,oNfTciIntg)
+Static Function NfeIde(cChave,aNota,cNatOper,aDupl,aNfVinc,cVerAmb,aNfVincRur,aRefECF,cIndPres,aDest,aProd,aExp,aComb,cIndIntermed,lChvCdd,aNfVCdd,lExpCDL,cCST,cModalid)
 
 	Local cString    	:= ""
 	Local cNFVinc    	:= ""
@@ -7329,10 +7325,7 @@ Static Function NfeIde(cChave,aNota,cNatOper,aDupl,aNfVinc,cVerAmb,aNfVincRur,aR
 	Local aNfLtExpRf 	:= {}
 	local cNumNf		:= ""
 	Local cAliasRef		:= ''
-	Local aEntGov		:= {}
-	Local cindop		:= ''
-	Local cAmbiente		:= PARAMIXB[3]
-		
+
 	Default cCST		:= ""
 	default cModalid	:= ""
 
@@ -7432,67 +7425,65 @@ Static Function NfeIde(cChave,aNota,cNatOper,aDupl,aNfVinc,cVerAmb,aNfVincRur,aR
 		(cAliasRef)->(DbCloseArea())
 	endif
 	
-	If(!Empty(aNfVinc)	.or. !empty(aNfVCdd)) 
-		if (!aNota[12] .or. !Nt2500240(cAmbiente))  .and. (cTpNota != '4' .or. !Nt250024D(cAmbiente))
- 			if !lChvCdd  //preenchimento da tag usando a tabela CDD
-				cString += '<NFRef>'
-				For nX := 1 To Len(aNfVinc)
-					lNfVincRur := aScan(aNfVincRur,{|aX| aX[4]==aNfVinc[nX][6] .And. aX[2]==aNfVinc[nX][2] .And. aX[3]==aNfVinc[nX][3] .And. aX[5]==aNfVinc[nX][4]}) == 0
-					// Verifica se ja foi gerada a tag para a mesma nota anteriormente, para não ser gerada novamente
-					//   ocasionando em rejeição pela SEFAZ
-					nPos       := aScan(aNfVinc, {|aX| aX[2] == aNfVinc[nX][2] .And. aX[3] == aNfVinc[nX][3]})
-					lNfVinc    := (nPos > 0 .And. nPos <> nX)
+	If(!Empty(aNfVinc)	.or. !empty(aNfVCdd))
+		if !lChvCdd  //preenchimento da tag usando a tabela CDD
+			cString += '<NFRef>'
+			For nX := 1 To Len(aNfVinc)
+				lNfVincRur := aScan(aNfVincRur,{|aX| aX[4]==aNfVinc[nX][6] .And. aX[2]==aNfVinc[nX][2] .And. aX[3]==aNfVinc[nX][3] .And. aX[5]==aNfVinc[nX][4]}) == 0
+				// Verifica se ja foi gerada a tag para a mesma nota anteriormente, para não ser gerada novamente
+				//   ocasionando em rejeição pela SEFAZ
+				nPos       := aScan(aNfVinc, {|aX| aX[2] == aNfVinc[nX][2] .And. aX[3] == aNfVinc[nX][3]})
+				lNfVinc    := (nPos > 0 .And. nPos <> nX)
 
-					If cVerAmb >= "2.00" .And. lNfVincRur .And. !lNfVinc
-						If !Empty(aNfVinc[Nx][7]) // Contem chave de NF-e ou Ct-e
-							If !(aNfVinc[Nx][7] $ cChvDupli)
-								cString += refnfesig(cTpNota,aNfVinc[Nx][7],aNfVinc[Nx][6],IIf(Len(aNfVinc[Nx]) > 13 .And. !Empty(aNfVinc[Nx][14]),aNfVinc[Nx][14],cCFOP))
-								cChvDupli += aNfVinc[Nx][7]+'-'
-							EndIf
-						ElseIf !(ConvType(aUF[aScan(aUF,{|x| x[1] == aNfVinc[nX][05]})][02],02)+;
+				If cVerAmb >= "2.00" .And. lNfVincRur .And. !lNfVinc
+					If !Empty(aNfVinc[Nx][7]) // Contem chave de NF-e ou Ct-e
+						If !(aNfVinc[Nx][7] $ cChvDupli)
+							cString += refnfesig(cTpNota,aNfVinc[Nx][7],aNfVinc[Nx][6],IIf(Len(aNfVinc[Nx]) > 13 .And. !Empty(aNfVinc[Nx][14]),aNfVinc[Nx][14],cCFOP))
+							cChvDupli += aNfVinc[Nx][7]+'-'
+						EndIf
+					ElseIf !(ConvType(aUF[aScan(aUF,{|x| x[1] == aNfVinc[nX][05]})][02],02)+;
 							FsDateConv(aNfVinc[nX][01],"YYMM")+;
 							aNfVinc[nX][04]+;
 							AModNot(aNfVinc[nX][06])+;
 							ConvType(Val(aNfVinc[nX][02]),3)+;
 							ConvType(Val(aNfVinc[nX][03]),9) $ cNFVinc )
-							cString += '<RefNF>'
-							cString += '<cUF>'+ConvType(aUF[aScan(aUF,{|x| x[1] == aNfVinc[nX][05]})][02],02)+'</cUF>'
-							cString += '<AAMM>'+FsDateConv(aNfVinc[nX][01],"YYMM")+'</AAMM>'
-							If Len(AllTrim(aNfVinc[nX][04]))==14
-								cString += '<CNPJ>'+aNfVinc[nX][04]+'</CNPJ>'
-							ElseIf Len(AllTrim(aNfVinc[nX][04]))>0
-								cString += '<CNPJ>'+Replicate("0",14)+'</CNPJ>'
-								cString += '<CPF>'+aNfVinc[nX][04]+'</CPF>'
-							Else
-								cString += '<CNPJ></CNPJ>'
-							EndIf
-							cString += '<mod>'+IIf(Alltrim(aNfVinc[nX][06]) == "NFA","01",AModNot(aNfVinc[nX][06]))+'</mod>'
-							cString += '<serie>'+ConvType(Val(aNfVinc[nX][02]),3)+'</serie>'
-							cString += '<nNF>'+ConvType(Val(aNfVinc[nX][03]),9)+'</nNF>'
-							cString += '<cNF>' + strZero( val( convType( inverte( strZero( val( aNfVinc[nX][03] ), len( aNfVinc[nX][03] ) ) ), 8 ) ), 9 ) + '</cNF>'
-							cString += '</RefNF>'
-
-							cNFVinc += ConvType(aUF[aScan(aUF,{|x| x[1] == aNfVinc[nX][05]})][02],02)+;
-								FsDateConv(aNfVinc[nX][01],"YYMM")+;
-								aNfVinc[nX][04]+;
-								AModNot(aNfVinc[nX][06])+;
-								ConvType(Val(aNfVinc[nX][02]),3)+;
-								ConvType(Val(aNfVinc[nX][03]),9)
+						cString += '<RefNF>'
+						cString += '<cUF>'+ConvType(aUF[aScan(aUF,{|x| x[1] == aNfVinc[nX][05]})][02],02)+'</cUF>'
+						cString += '<AAMM>'+FsDateConv(aNfVinc[nX][01],"YYMM")+'</AAMM>'
+						If Len(AllTrim(aNfVinc[nX][04]))==14
+							cString += '<CNPJ>'+aNfVinc[nX][04]+'</CNPJ>'
+						ElseIf Len(AllTrim(aNfVinc[nX][04]))>0
+							cString += '<CNPJ>'+Replicate("0",14)+'</CNPJ>'
+							cString += '<CPF>'+aNfVinc[nX][04]+'</CPF>'
+						Else
+							cString += '<CNPJ></CNPJ>'
 						EndIf
+						cString += '<mod>'+IIf(Alltrim(aNfVinc[nX][06]) == "NFA","01",AModNot(aNfVinc[nX][06]))+'</mod>'
+						cString += '<serie>'+ConvType(Val(aNfVinc[nX][02]),3)+'</serie>'
+						cString += '<nNF>'+ConvType(Val(aNfVinc[nX][03]),9)+'</nNF>'
+						cString += '<cNF>' + strZero( val( convType( inverte( strZero( val( aNfVinc[nX][03] ), len( aNfVinc[nX][03] ) ) ), 8 ) ), 9 ) + '</cNF>'
+						cString += '</RefNF>'
+
+						cNFVinc += ConvType(aUF[aScan(aUF,{|x| x[1] == aNfVinc[nX][05]})][02],02)+;
+							FsDateConv(aNfVinc[nX][01],"YYMM")+;
+							aNfVinc[nX][04]+;
+							AModNot(aNfVinc[nX][06])+;
+							ConvType(Val(aNfVinc[nX][02]),3)+;
+							ConvType(Val(aNfVinc[nX][03]),9)
 					EndIf
-				Next nX
-				cString += '</NFRef>'
-			else
-				For nX := 1 To Len(aNfVCdd)
-					If !(aNfVCdd[Nx][7] $ cChvDupli)
-						cString += '<NFRef>'
-						cString += refnfesig(cTpNota,aNfVCdd[Nx][7],aNfVCdd[Nx][6],IIf(Len(aNfVCdd[Nx]) > 13 .And. !Empty(aNfVCdd[Nx][14]),aNfVCdd[Nx][14],cCFOP))
-						cString += '</NFRef>'
-						cChvDupli += aNfVCdd[Nx][7]+'-'
-					endif
-				Next nX
-			endif
-		endif	
+				EndIf
+			Next nX
+			cString += '</NFRef>'
+		else
+			For nX := 1 To Len(aNfVCdd)
+				If !(aNfVCdd[Nx][7] $ cChvDupli)
+					cString += '<NFRef>'
+					cString += refnfesig(cTpNota,aNfVCdd[Nx][7],aNfVCdd[Nx][6],IIf(Len(aNfVCdd[Nx]) > 13 .And. !Empty(aNfVCdd[Nx][14]),aNfVCdd[Nx][14],cCFOP))
+					cString += '</NFRef>'
+					cChvDupli += aNfVCdd[Nx][7]+'-'
+				endif
+			Next nX
+		endif
 	endif
 
 
@@ -7678,22 +7669,11 @@ Static Function NfeIde(cChave,aNota,cNatOper,aDupl,aNfVinc,cVerAmb,aNfVincRur,aR
 	cString += '<indPres>'+cIndPres+'</indPres>' // Presenção do comprador no momento da Operação
 	cString += indIntermed(cIndIntermed)
 
-	//Código indicador do local da operação de fornecimento
-	if Nt2500240(cAmbiente) .and. oNfTciIntg != nil .and. GetIndOper(aProd[1][57], oNfTciIntg, @cIndOp)
-		cString += '<cIndOp>'+cIndOp+'</cIndOp>'
-	endif	
-
 	//Data de entrada em produção da reforma tributária.
-	if lRefTribCo .and. lExisteDkn .and. oNfTciIntg != nil
-		//Se é operação governamental, gera tag gCompraGov
-		if aNota[12] .and. Nt2500240(cAmbiente)
-			//aEntGov[1] - Tipo de ente governamental
-			//aEntGov[2] - Tipo de Operação
-			//aEntGov[3] - Percentual de redução
-			//aEntGov[4] - Array com chave de acesso de documentos fiscais anteriores
-			aEntGov := DadosTagCG(aNota[4], oNfTciIntg)
-			cString += CompraGov(aEntGov)
-		endif	
+		
+	if lRefTribCo .and. lExisteDkn
+		//Se é operação governamental
+		//cString += CompraGov(cEntGov, cTpOper, nPercRedut)
 
 		//Nota (modelo 55) que contém pagamento antecipado
 		if !(aNota[5] $ '5|6')
@@ -7714,10 +7694,9 @@ Static Function NfeEmit(aIEST, cVerAmb, aDest, aISSQN)
 	//Local cSTIeUf		:= SuperGetMV("MV_STNIEUF",.F.,"")
 	Local cString 		:= ""
 	Local cUfDest		:= ""
-	Local cEndEmit		:= ""
+	Local cEndEmit	:= ""
 	Local lMontaIM		:= .F.
 	Local nX			:= 0
-	Local cAmbiente		:= PARAMIXB[3]
 
 	Local lEndFis 		:= GetNewPar("MV_SPEDEND",.F.)
 	Local lUsaGesEmp	:= IIF(FindFunction("FWFilialName") .And. FindFunction("FWSizeFilial") .And. FWSizeFilial() > 2,.T.,.F.)
@@ -7829,11 +7808,6 @@ Static Function NfeEmit(aIEST, cVerAmb, aDest, aISSQN)
 	EndIf
 
 	cString += '<CRT>'+cMVCODREG+'</CRT>'
-
-	if !empty(SM0->M0_INS_SUF) .and. Nt2500240(cAmbiente)
-		cString += '<ISUFEmit>'+AllTrim(SM0->M0_INS_SUF)+'</ISUFEmit>'
-	endif
-
 	cString += '</emit>'
 Return(cString)
 
@@ -8118,7 +8092,6 @@ Static Function NfeItem(aProd		, aICMS			, aICMSST	, aIPI			, aPIS	   		, aPISST
 	Local lCamb			:= .F.
 	Local cDocItemId	:= ''
 	Local oItensReforma := JsonObject():new() 
-	Local cTpOpeGov		:= ''
 
 	DEFAULT aICMS    		:= {}
 	DEFAULT aICMSST  		:= {}
@@ -8170,8 +8143,7 @@ Static Function NfeItem(aProd		, aICMS			, aICMSST	, aIPI			, aPIS	   		, aPISST
 	cF2Tipo		:= IIF(!Empty(aNota[5]),aNota[5], "N")
 	cArt274 	:= aProd[48]
 	cDocItemId 	:= aProd[57] //Id do tributo (F1/F2_IDTRIB)
-	cTpOpeGov	:= iif(oNfTciIntg != nil, DadosTagCG(aNota[4], oNfTciIntg)[2], '') //Tipo de operacao com ente governamental
-
+	
 	if cTipo == '1'
 		cTipoCompl := SF2->F2_TPCOMPL
 	else
@@ -8870,7 +8842,7 @@ Static Function NfeItem(aProd		, aICMS			, aICMSST	, aIPI			, aPIS	   		, aPISST
 			EndIf
 			cString += '</Tributo>'
 			cString += '</imposto>'
-		ElseIf !lRegB2580 .and. cTpOpeGov != '2'
+		ElseIf !lRegB2580
 			cString += '<imposto>'
 			cString += '<codigo>ICMS</codigo>'
 			If Len(aIcms)>0
@@ -9031,7 +9003,7 @@ Static Function NfeItem(aProd		, aICMS			, aICMSST	, aIPI			, aPIS	   		, aPISST
 				//************INICIO Especifico Caoa ******************								
 				If retNT2005() .And. aCST[1] == '51' .and. aICMS[28] > 0
 				//If aCST[1] == '51' .and. aICMS[28] > 0 
-				//************FIM Especifico Caoa ******************	
+				//************FIM Especifico Caoa ******************								
 						cString += '<pFCPDif>' +ConvType(aICMS[19],8,4)+ '</pFCPDif>' // CD2_PICMDF
 						cString += '<vFCPDif>' +ConvType(aICMS[28],15,2)+ '</vFCPDif>' // CD2_VFCPDI
 						cString += '<vFCPEfet>' +ConvType(aICMS[29],15,2)+ '</vFCPEfet>' // CD2_VFCPEF
@@ -9211,7 +9183,7 @@ Static Function NfeItem(aProd		, aICMS			, aICMSST	, aIPI			, aPIS	   		, aPISST
 			
 			cString += '</Tributo>'
 			cString += '</imposto>'		
-		ElseIf !lRegB2580 .and. cTpOpeGov != '2'
+		ElseIf !lRegB2580 
 			cString += '<imposto>'
 			cString += '<codigo>ICMSST</codigo>'
 			cString += '<cpl>'
@@ -9612,7 +9584,7 @@ Static Function NfeItem(aProd		, aICMS			, aICMSST	, aIPI			, aPIS	   		, aPISST
 		nValPis += aPIS[04]
 		cString += '</imposto>'
 	Else
-		if !lRegB2580 .and. cTpOpeGov != '2'
+		if !lRegB2580
 			cString += '<imposto>'
 			cString += '<codigo>PIS</codigo>'
 
@@ -9647,7 +9619,7 @@ Static Function NfeItem(aProd		, aICMS			, aICMSST	, aIPI			, aPIS	   		, aPISST
 		cString += '<vlTrib>'+ConvType(aPISST[06],15,4)+'</vlTrib>'
 		cString += '<qTrib>'+ConvType(aPISST[05],16,4)+'</qTrib>'
 		cString += '<valor>'+ConvType(aPISST[04],15,2)+'</valor>'
-				//************INICIO Especifico Caoa ******************
+		//************INICIO Especifico Caoa ******************
 		cString += If(retNT2005(), '<indSomaPISST>'+ Iif(aPISST[07] == "1", ConvType(aPISST[07],1), "0") +'</indSomaPISST>', '')
 		//cString += '<indSomaPISST>'+ Iif(aPISST[07] == "1", ConvType(aPISST[07],1), "0") +'</indSomaPISST>'  
 		//************FIM Especifico Caoa ******************
@@ -9682,7 +9654,7 @@ Static Function NfeItem(aProd		, aICMS			, aICMSST	, aIPI			, aPIS	   		, aPISST
 
 		cString += '</imposto>'
 	Else
-		if !lRegB2580 .and. cTpOpeGov != '2'
+		if  !lRegB2580
 			cString += '<imposto>'
 			cString += '<codigo>COFINS</codigo>'
 
@@ -9994,19 +9966,11 @@ Static Function NfeItem(aProd		, aICMS			, aICMSST	, aIPI			, aPIS	   		, aPISST
 	//Data de entrada em produção da reforma tributária.
 	if lRefTribCo
 		cString += '<vItem>' + ConvType(nTotalItem,15,2) + '</vItem>'
-	endif	
 
 	if aNota[05] == '6' .and. aNota[11] $ '3|4|7'
 		cString += GetTagRef(aNota, aProd[55])
+		endif
 	endif	
-	
-	//Se for nota de devolução, a nota de origem deve ser referenciada no grupo de referenciamento por item
-	if cTpNota == '4'  .and. Nt250024D(cAmbiente)
-        cString += ' <DFeReferenciado>'
-        cString += '     <chaveAcesso>' + aProd[61] + '</chaveAcesso>'
-        cString += '     <nItem>' + alltrim(str(val(aProd[60]),3)) + '</nItem>
-        cString += ' </DFeReferenciado>'	
-	endif
 
 	cString += '</det>' 
 
@@ -14279,20 +14243,16 @@ Retorna o grupo gCompraGov
 @version 	1.0
 /*/
 //-----------------------------------------------------------------------
-static function CompraGov(aDadosTag)
+/*
+static function CompraGov(cEntGov, cTpOperGov, nRedutor)
 	Local cString	:= ''
-	Local i := 0
-
 	cString += '<gCompraGov>'
-	cString += '  <tpEnteGov>' + aDadosTag[1] + '</tpEnteGov>'
-	cString += '  <pRedutor>' + ltrim(str( aDadosTag[3], 8, 4)) + '</pRedutor>'
-	cString += '  <tpOperGov>' + aDadosTag[2] + '</tpOperGov>'
-	for i := 1 to len(aDadosTag[4])
-		cString += '  <refDFeAnt>' + aDadosTag[4][i] + '</refDFeAnt>'
-	next	
+	cString += '  <tpEnteGov>' + cEntGov + '</tpEnteGov>'
+	cString += '  <pRedutor>' + ltrim(str( nRedutor, 8, 4)) + '</pRedutor>'
+	cString += '  <tpOperGov>' + cTpOperGov + '</tpOperGov>'
 	cString +='</gCompraGov>'
 return cString
-
+*/
 //-----------------------------------------------------------------------
 /*/{Protheus.doc} GetTagPAnt
 Retorna o grupo gPagAntecipado
@@ -14562,203 +14522,22 @@ return nil
 /*/
 Static Function RegB2580(aNota, cAmbiente)
     Local lRet 			:= .T.
+	Local dRegB2580  	:= CtoD("03/08/2026")	
+	Local lVigencia  	:= .T.
 
+	If cAmbiente == "1" .and. Date() < dRegB2580
+        lVigencia := .F.
+    EndIf
 	// Regra B25-80
     // Finalidade Crédito /Débito ou tpOperGov 2
-    If Nt2500240(cAmbiente)
-        // Exceções que permitem outros impostos
-        If  (aNota[05] == "5")
-            lRet := !(aNota[11] $ "3|4|6")
-        ElseIf  (aNota[05] $ "6")
-            lRet := !(aNota[11] == "7")
-        Else
-            lRet:=.F.
-        EndIf
+    If lVigencia 
+	 	// Exceções que permitem outros impostos
+		lRet := ( (aNota[05] $ "5|6") .or. (aNota[12] == "2") ) .and. (aNota[11] $ "3|4|6|7")
     else
 		lRet := (aNota[05] $ "5|6")
 	EndIf
 
 Return lRet
-
-
-Static Function Nt2500240(cAmbiente)
-Return cAmbiente == "2" .or. Date() >= SuperGetMV("MV_2500240",,ctod("03/08/2026"))	
-
-Static Function Nt250024D(cAmbiente)
-Return cAmbiente == "2" .or. Date() >= SuperGetMV("MV_250024D",,ctod("01/09/2026"))	
-
-/*{Protheus.doc} GetIndOper
-Valida se deve ou não ser gerada a tag cIndOp no XML e retorna o cnteúdo caso necessário
-@type function
-@author Carlos Eduardo
-@since 12/07/2026
-@param cIdTrib, Array, Array com as informações do documento fiscal
-@param oCfgTrib, objeto, Informações relacionadas aos impostos gerados através do configurador de tributos
-@param cIndOp, caracter, passada por referencia para obter o dado que devera ser gerado na tag
-@return logico, retorna se a tag deve(.t.) ou nao(.f.) ser gerada */
-Static Function GetIndOper(cIdTrib, oCfgTrib, cIndOp)
-	Local oDadosIdNf := oCfgTrib:GetNfDataId()
-	Local aIdsTrib := oDadosIdNf['dados_Id']:GetNames()
-	Local cCodRegra  := ''
-	Local i := 0
-
-	for i := 1 to len(aIdsTrib)
-		cCodRegra := GetRegRTC(oDadosIdNf,aIdsTrib[i]) 
-		if !empty(cCodRegra)
-			if oDadosIdNf['dados_Id'][aIdsTrib[i]][cCodRegra]['dados_escriturados']:HasProperty('indicador_operacao')
-				cIndOp := oDadosIdNf['dados_Id'][aIdsTrib[i]][cCodRegra]['dados_escriturados']['indicador_operacao']
-				exit
-			endif
-		endif
-	next
-return (cIndOp $ '010104|010105')
-
-/*{Protheus.doc} DadosTagCG
-Valida se deve ou não ser gerada a tag gCompraGov no XML
-@type function
-@author Carlos Eduardo
-@since 10/07/2026
-@param cTipoNF, caracter, 0 = Entrada e 1 = Saida
-@param oCfgTrib, objeto, Informações relacionadas aos impostos gerados através do configurador de tributos
-@return aDadosRet, array, Array com dados para gerar a tag*/
-Static Function DadosTagCG(cTipoNF, oCfgTrib)
-	Local aDadosRet  := {}
-	Local oDadosIdNf := oCfgTrib:GetNfDataId()
-	Local cCodRegra  := ''
-	Local cPercRedu  := ''
-	Local cQuery := ''
-	Local oQryOrigem := FwExecStatement():New()
-	Local nSeqBind := 0
-	Local cAliasQry := ''
-	Local aChvOrigem := {}
-	Local i := 0
-	Local aIdsTrib := oDadosIdNf['dados_Id']:GetNames()
-
-	for i := 1 to len(aIdsTrib)
-		cCodRegra := GetRegRTC(oDadosIdNf,aIdsTrib[i]) 
-		if !empty(cCodRegra)
-			if oDadosIdNf['dados_Id'][aIdsTrib[i]][cCodRegra]['dados_escriturados']:HasProperty('perc_red_adc')
-				cPercRedu := oDadosIdNf['dados_Id'][aIdsTrib[i]][cCodRegra]['dados_escriturados']['perc_red_adc']
-			endif
-		endif
-	next
-
-	if cTipoNF == '0'
-
-		if SF1->(FieldPos("F1_OPGOV")) > 0 .and. SF1->F1_OPGOV $ '2|3'
-			cQuery := " SELECT "
-			cQuery += "		DISTINCT DKN.DKN_CHVNFE
-			cQuery += " FROM " + RetSqlName('DKN') + ' DKN'
-			cQuery += " WHERE DKN.D_E_L_E_T_ 	= ? "
-			cQuery += "     AND DKN.DKN_FILIAL 	= ? "
-			cQuery += "     AND DKN.DKN_DOC		= ? "
-			cQuery += "     AND DKN.DKN_SERIE 	= ? "
-			cQuery += "     AND DKN.DKN_CLIFOR	= ? "
-			cQuery += "     AND DKN.DKN_LOJA   	= ? "		
-
-			oQryOrigem:SetQuery(cQuery)
-			oQryOrigem:SetString(++nSeqBind, space(1))
-			oQryOrigem:SetString(++nSeqBind, xFilial('DKN'))
-			oQryOrigem:SetString(++nSeqBind, SF1->F1_DOC)
-			oQryOrigem:SetString(++nSeqBind, SF1->F1_SERIE)
-			oQryOrigem:SetString(++nSeqBind, SF1->F1_FORNECE)
-			oQryOrigem:SetString(++nSeqBind, SF1->F1_LOJA)
-			cAliasQry := oQryOrigem:OpenAlias()
-			oQryOrigem:Destroy()
-
-			while (cAliasQry)->(!eof())
-				aadd(aChvOrigem, (cAliasQry)->DKN_CHVNFE)
-				(cAliasQry)->(DbSkip())
-			enddo
-			(cAliasQry)->(DbCloseArea())			
-		endif
-
-		aadd(aDadosRet, SuperGetMv('MV_GSENTGV', .f., ''))
-		aadd(aDadosRet, iIf(SF1->(FieldPos("F1_OPGOV")) > 0, SF1->F1_OPGOV, ""))
-		aadd(aDadosRet, cPercRedu )
-		aadd(aDadosRet, aChvOrigem)
-	else
-		//Tipos 2 ou 3 devem levar a chave do documento de origem.
-		if SF2->(FieldPos("F2_GOVOPER")) > 0 .and. SF2->F2_GOVOPER $ '2|3'
-			
-			cQuery := " SELECT "
-			cQuery += "     D2.D2_NFORI  , "
-			cQuery += "     D2.D2_SERIORI, "
-			cQuery += "     F2.F2_CHVNFE "
-			cQuery += " FROM " + RetSqlName('SD2') + ' D2'
-			cQuery += " INNER JOIN " + RetSqlName('SF2') + ' F2 '
-			cQuery += " ON F2.F2_FILIAL  = D2.D2_FILIAL AND "
-			cQuery += "    F2.F2_DOC     = D2.D2_NFORI AND "
-			cQuery += "    F2.F2_SERIE   = D2.D2_SERIORI AND "
-			cQuery += "    F2.F2_CLIENTE = D2.D2_CLIENTE AND "
-			cQuery += "    F2.F2_LOJA    = D2.D2_LOJA AND "
-			cQuery += "    F2.D_E_L_E_T_ = ? "
-			cQuery += " WHERE D2.D_E_L_E_T_   = ? "
-			cQuery += " 	AND D2.D2_FILIAL  = ? "
-			cQuery += " 	AND D2.D2_NFORI  != ? "
-			cQuery += " 	AND D2.D2_DOC     = ? "
-			cQuery += " 	AND D2.D2_SERIE   = ? "
-			cQuery += " 	AND D2.D2_CLIENTE = ? "
-			cQuery += " 	AND D2.D2_LOJA    = ? "
-			cQuery += " GROUP BY "
-			cQuery += "     D2.D2_NFORI  , "
-			cQuery += "     D2.D2_SERIORI, "
-			cQuery += "     F2.F2_CHVNFE	 "
-			cQuery := ChangeQuery(cQuery)
-
-			oQryOrigem:SetQuery(cQuery)
-			oQryOrigem:SetString(++nSeqBind, space(1))
-			oQryOrigem:SetString(++nSeqBind, space(1))
-			oQryOrigem:SetString(++nSeqBind, xFilial('SD2'))
-			oQryOrigem:SetString(++nSeqBind, space(1))
-			oQryOrigem:SetString(++nSeqBind, SF2->F2_DOC)
-			oQryOrigem:SetString(++nSeqBind, SF2->F2_SERIE)
-			oQryOrigem:SetString(++nSeqBind, SF2->F2_CLIENTE)
-			oQryOrigem:SetString(++nSeqBind, SF2->F2_LOJA)
-			cAliasQry := oQryOrigem:OpenAlias()
-			oQryOrigem:Destroy()
-
-			while (cAliasQry)->(!eof())
-				aadd(aChvOrigem, (cAliasQry)->F2_CHVNFE)
-				(cAliasQry)->(DbSkip())
-			enddo
-			(cAliasQry)->(DbCloseArea())
-
-		endif
-
-		aadd( aDadosRet, GetAdvFVal('AI0','AI0_ENTGOV', xFilial( 'AI0' ) + SF2->(F2_CLIENTE+F2_LOJA), 1))
-		aadd( aDadosRet, IIF(SF2->(FieldPos("F2_GOVOPER")) > 0, SF2->F2_GOVOPER,''))
-		aadd( aDadosRet, cPercRedu)
-		aadd( aDadosRet, aChvOrigem)
-
-	endif
-return aDadosRet
-
-/*{Protheus.doc} GetRegRTC(oDadosIdNf,cIdTrib)
-Retorna a primeira regra de tributos da reforma tributária encontrada 
-@type function
-@author Carlos Eduardo
-@since 27/07/2026
-@param cTipoNF, objeto, objeto com os dados dos tributos
-@param cIdTrib, caracter, Id do item para consulta dos impostos\regras que constam no objeto
-@return aCodRegra, caracter, Codigo da regra do tributo referente a RTC*/
-Static Function GetRegRTC(oDadosIdNf,cIdTrib)
-	Local cCodRegra := ''
-	Local aRegraid := {}
-	Local i := 0
-
-	//Valida se tem tributos validos para consulta de dados
-	if !oDadosIdNf['dados_Id'][cIdTrib]:HasProperty('Aviso')
-		aRegraid := oDadosIdNf['dados_Id'][cIdTrib]:GetNames()
-	endif	
-
-	for i := 1 to len(aRegraId)
-		if oDadosIdNf['dados_Id'][cIdTrib][aRegraId[i]]['codigo_tributo_relacionado'] $ '000060|000061|000062' //Ibs estadual, ibs municipal e cbs federal
-			cCodRegra := aRegraId[i]
-			exit
-		endif
-	next
-return cCodRegra
 
 //----------------------------------------------------------
 /*/{Protheus.doc} retNT2005
