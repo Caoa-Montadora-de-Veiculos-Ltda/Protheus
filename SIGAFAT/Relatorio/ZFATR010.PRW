@@ -38,16 +38,21 @@ Return Nil
 Gera o arquivo Excel utilizando FWMSEXCEL
 /*/
 Static Function ImpExcel(lEnd, oProcess)
-    Local cAliasQry := GetNextAlias()
-    Local cQuery    := ""
-    Local _dEmis    := ""
+    Local cAliasQry    := GetNextAlias()
+    Local cQuery       := ""
+    Local _cDir        :=  ""
+    Local _dEmis       := ""
+    Local _cItemcta    := ""
+    Local _cDocent     := ""
+    Local _cCFOP       := ""
+    Local _cDescri     := ""
+    Local _cTexto      := ""
+    Local _cArqXML     := ""
     Local _oFwExcel 
-    Local cWorkSheet:= "Divergencias_CKO"
-    Local cTable    := "Relatorio CKOCOL"
-    Local cPath     := "\SPOOL\"            //GetTempPath()
-    Local cArq      := "Relatorio_CKOCOL_" + DToS(Date()) + "_" + StrTran(Time(), ":", "") + ".xlsx"
-    Local cFullFile := cPath + cArq
-
+    Local cWorkSheet   := "Divergencias_CKO"
+    Local cTable       := "Relatorio CKOCOL"
+    Local _cNomeArqXML := "Relatorio_CKOCOL_" + DToS(Date()) + "_" + StrTran(Time(), ":", "") + ".xlsx"
+    Local _cType 	   := OemToAnsi("Todos") + "(*.*) |*.*|"
     oProcess:SetRegua1(100)
     // Configuração do Excel
     _oFwExcel := FWMSEXCEL():New()
@@ -151,26 +156,49 @@ Static Function ImpExcel(lEnd, oProcess)
 
     // Preenche a planilha com os dados encontrados
     While !(cAliasQry)->(Eof()) .And. !lEnd
-        IF (cAliasQry)->DATA_EMISSAO = '  /  /    ' .OR. (cAliasQry)->DATA_EMISSAO = NULL
+        _cItemcta := (cAliasQry)->ITEMCTA 
+        _cDocent  := (cAliasQry)->DOC_ENT
+        _cCFOP    := (cAliasQry)->CFOP
+        _cDescri  := (cAliasQry)->DESCRICAO
+        _cTexto   := (cAliasQry)->TEXTO
+        _dEmis    := (cAliasQry)->DATA_EMISSAO
+        IF Empty(_dEmis) .Or. ValType(_dEmis) == "U"
             _dEmis := '20200201'
         ENDIF
+        If Empty(_cItemcta) .Or. ValType(_cItemcta) == "U"
+            _cItemcta := "Sem valor"
+        EndIf
+        If Empty(_cDocent) .Or. ValType(_cDocent) == "U"
+            _cDocent := "Sem valor"
+        EndIf
+        If Empty(_cCFOP) .Or. ValType(_cCFOP) == "U"
+            _cCFOP := "Sem valor"
+        EndIf
+        If Empty(_cDescri) .Or. ValType(_cDescri) == "U"
+            _cDescri := "Sem valor"
+        EndIf
+        If Empty(_cTexto) .Or. ValType(_cTexto) == "U"
+            _cTexto := "Sem valor"
+        EndIf
+
         _oFwExcel:AddRow(cWorkSheet, cTable, { ;
                         (cAliasQry)->NF, ;
                         (cAliasQry)->SER_NF, ;
+                        (cAliasQry)->ITEM, ;                        
                         (cAliasQry)->TIPO_NF, ;
-                        (cAliasQry)->ITEMCTA, ;
+                        _cItemcta, ;
                         (cAliasQry)->COD_FORN, ;
                         (cAliasQry)->LOJA_FORN, ;
                         SToD(_dEmis) , ;
                         (cAliasQry)->NOME_FORNECEDOR, ;
                         (cAliasQry)->CNPJ_FORN, ;
                         (cAliasQry)->CHAVE_NF, ;
-                        (cAliasQry)->DOC_ENT, ;
+                        _cDocent, ;
                         (cAliasQry)->ESTADO, ;
                         (cAliasQry)->VALOR, ;
-                        (cAliasQry)->CFOP, ;
-                        (cAliasQry)->DESCRICAO, ;
-                        (cAliasQry)->TEXTO ;
+                        _cCFOP, ;
+                        _cDescri, ;
+                        _cTexto ;
                     })
 
         (cAliasQry)->(DbSkip())
@@ -180,13 +208,30 @@ Static Function ImpExcel(lEnd, oProcess)
     (cAliasQry)->(DbCloseArea())
 
     // Salva e abre o arquivo Excel localmente
-    _oFwExcel:Activate()
-    _oFwExcel:GetXMLFile(cFullFile)
+    _cDir := cGetFile(_cType, OemToAnsi("Selecione a Pasta "), 0,, .T.,GETF_LOCALFLOPPY + GETF_LOCALHARD + GETF_NETWORKDRIVE + GETF_RETDIRECTORY,)
+	If Empty(_cDir)
+		MSGInfo("Necessario informar uma pasta para a Geracao do arquivo  !","ATENCAO")
+		Break
+	Endif
+    	_cArqXML := _cDir + If(SubsTr(_cDir,Len(_cDir),1) <> "\","\","")+_cNomeArqXML
+	If File(_cArqXML+".xml")
+		If !MsgYesNo("Arquivo ja existe deseja sobrepor "+_cArqXML+".xml ?") 
+			_lRet := .F.
+			Break 
+		Endif 
+		If Ferase(_cArqXML+".xml") == -1	
+			MSGInfo("Nao foi possivel apagar arquivo "+_cArqXML+"  !","ATENCAO")
+			_lRet := .F.
+			Break
+		EndIf
+	Endif
+	_oFwExcel:Activate()
+    _oFwExcel:GetXMLFile(AllTrim(_cArqXML))
 
-    If File(cFullFile)
-        ShellExecute("Open", cFullFile, "", "", 1)
+    If File(_cArqXML)
+        ShellExecute("Open", _cArqXML, "", "", 1)
     Else
         MsgAlert("Não foi possível gerar o arquivo Excel.", "Erro")
-    EndIf
+    EndIf 
 
 Return Nil
