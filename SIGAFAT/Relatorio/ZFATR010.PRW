@@ -2,7 +2,8 @@
 #INCLUDE "Totvs.ch"
 #INCLUDE "Parmtype.ch"
 #INCLUDE "Protheus.ch"
-
+#INCLUDE "FWMBROWSE.CH"
+#INCLUDE "FWMVCDEF.CH"
 
 /*/{Protheus.doc} ZFATR010
 Relatório de Verificação/Divergência - CKOCOL x Notas de Entrada
@@ -40,36 +41,37 @@ Static Function ImpExcel(lEnd, oProcess)
     Local cAliasQry := GetNextAlias()
     Local cQuery    := ""
     Local _dEmis    := ""
-    Local oExcel    := FWMSEXCEL():New()
+    Local _oFwExcel 
     Local cWorkSheet:= "Divergencias_CKO"
     Local cTable    := "Relatorio CKOCOL"
-    Local cPath     := GetTempPath()
+    Local cPath     := "\SPOOL\"            //GetTempPath()
     Local cArq      := "Relatorio_CKOCOL_" + DToS(Date()) + "_" + StrTran(Time(), ":", "") + ".xlsx"
     Local cFullFile := cPath + cArq
 
     oProcess:SetRegua1(100)
     // Configuração do Excel
-
-    oExcel:AddworkSheet(cWorkSheet)
-    oExcel:AddTable(cWorkSheet, cTable)
+    _oFwExcel := FWMSEXCEL():New()
+	_oFwExcel:AddworkSheet(cWorkSheet)
+	_oFwExcel:AddTable(cWorkSheet,cTable)
 
     // Definição das colunas da Planilha (Nome, Alinhamento: 1=Esq, 2=Dir, 3=Centro, Tipo: 1=Texto, 2=Num, 3=Data)
-    oExcel:AddColumn(cWorkSheet, cTable, "NF",             1, 1)
-    oExcel:AddColumn(cWorkSheet, cTable, "SER_NF",         1, 1)
-    oExcel:AddColumn(cWorkSheet, cTable, "TIPO_NF",        1, 1)
-    oExcel:AddColumn(cWorkSheet, cTable, "ITEM_CTA",       1, 1)
-    oExcel:AddColumn(cWorkSheet, cTable, "COD_FORN",       1, 1)
-    oExcel:AddColumn(cWorkSheet, cTable, "LOJA_FORN",      1, 1)
-    oExcel:AddColumn(cWorkSheet, cTable, "DATA_EMISSAO",   3, 1)
-    oExcel:AddColumn(cWorkSheet, cTable, "NOME_FORNECEDOR",1, 1)
-    oExcel:AddColumn(cWorkSheet, cTable, "CNPJ_FORN",      1, 1)
-    oExcel:AddColumn(cWorkSheet, cTable, "CHAVE_NF",       1, 1)
-    oExcel:AddColumn(cWorkSheet, cTable, "DOC_ENT",        1, 1)
-    oExcel:AddColumn(cWorkSheet, cTable, "ESTADO",         3, 1)
-    oExcel:AddColumn(cWorkSheet, cTable, "VALOR",          2, 2)
-    oExcel:AddColumn(cWorkSheet, cTable, "CFOP",           1, 1)
-    oExcel:AddColumn(cWorkSheet, cTable, "DESCRICAO",      1, 1)
-    oExcel:AddColumn(cWorkSheet, cTable, "TEXTO",          1, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "NF",             1, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "SERIE",          1, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "ITEM",           1, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "TIPO_NF",        1, 1)    
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "ITEM_CTA",       1, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "COD_FORN",       1, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "LOJA_FORN",      1, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "DATA_EMISSAO",   3, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "NOME_FORNECEDOR",1, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "CNPJ_FORN",      1, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "CHAVE_NF",       1, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "DOC_ENT",        1, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "ESTADO",         3, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "VALOR",          2, 2)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "CFOP",           1, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "DESCRICAO",      1, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "TEXTO",          1, 1)
 
     // Montagem da Query ANSI SQL
     cQuery := " SELECT " + CRLF
@@ -99,7 +101,7 @@ Static Function ImpExcel(lEnd, oProcess)
 
     cQuery += " LEFT JOIN " + RetSQLName("SDT") + " SDT " + CRLF
     cQuery += "    ON SDT.DT_FILIAL   = '" + FwxFilial("SDT") + "' " + CRLF
-    cQuery += "   AND SDT.DT_FORNECE  = SDS.DS_FORNEC " + CRLF
+    cQuery += "   AND SDT.DT_FORNEC   = SDS.DS_FORNEC " + CRLF
     cQuery += "   AND SDT.DT_LOJA     = SDS.DS_LOJA " + CRLF
     cQuery += "   AND SDT.DT_DOC      = SDS.DS_DOC " + CRLF
     cQuery += "   AND SDT.DT_SERIE    = SDS.DS_SERIE " + CRLF
@@ -134,13 +136,13 @@ Static Function ImpExcel(lEnd, oProcess)
 
     cQuery += " WHERE CKO.CKO_FILIAL  = '" + FwxFilial("CKO") + "' " + CRLF
     cQuery += "   AND CKO.D_E_L_E_T_  = ' ' " + CRLF
-    cQuery += "   AND SDS.DS_EMISSA BETWEEN '" + MV_PAR01 + "' AND '" + MV_PAR02 + "' " + CRLF
+    cQuery += "   AND SDS.DS_EMISSA BETWEEN '" + Dtos(MV_PAR01) + "' AND '" + Dtos(MV_PAR02) + "' " + CRLF
     cQuery += "   AND SDS.DS_STATUS IN (' ','B','D','E') " + CRLF
     cQuery += " ORDER BY SDS.DS_DOC "
 
     cQuery := ChangeQuery(cQuery)
     DbUseArea(.T., "TOPCONN", TcGenQry(,, cQuery), cAliasQry, .F., .T.)
-
+    (cAliasQry)->(DbGoTop())
     If (cAliasQry)->(Eof())
         MsgStop("Nenhum registro encontrado para os parâmetros informados.", "Atenção")
         (cAliasQry)->(DbCloseArea())
@@ -152,24 +154,24 @@ Static Function ImpExcel(lEnd, oProcess)
         IF (cAliasQry)->DATA_EMISSAO = '  /  /    ' .OR. (cAliasQry)->DATA_EMISSAO = NULL
             _dEmis := '20200201'
         ENDIF
-        oExcel:AddRow(cWorkSheet, cTable, { ;
-            (cAliasQry)->NF, ;
-            (cAliasQry)->SER_NF, ;
-            (cAliasQry)->TIPO_NF, ;
-            (cAliasQry)->ITEMCTA, ;
-            (cAliasQry)->COD_FORN, ;
-            (cAliasQry)->LOJA_FORN, ;
-            SToD(_dEmis) , ;
-            (cAliasQry)->NOME_FORNECEDOR, ;
-            (cAliasQry)->CNPJ_FORN, ;
-            (cAliasQry)->CHAVE_NF, ;
-            (cAliasQry)->DOC_ENT, ;
-            (cAliasQry)->ESTADO, ;
-            (cAliasQry)->VALOR, ;
-            (cAliasQry)->CFOP, ;
-            (cAliasQry)->DESCRICAO, ;
-            (cAliasQry)->TEXTO ;
-        })
+        _oFwExcel:AddRow(cWorkSheet, cTable, { ;
+                        (cAliasQry)->NF, ;
+                        (cAliasQry)->SER_NF, ;
+                        (cAliasQry)->TIPO_NF, ;
+                        (cAliasQry)->ITEMCTA, ;
+                        (cAliasQry)->COD_FORN, ;
+                        (cAliasQry)->LOJA_FORN, ;
+                        SToD(_dEmis) , ;
+                        (cAliasQry)->NOME_FORNECEDOR, ;
+                        (cAliasQry)->CNPJ_FORN, ;
+                        (cAliasQry)->CHAVE_NF, ;
+                        (cAliasQry)->DOC_ENT, ;
+                        (cAliasQry)->ESTADO, ;
+                        (cAliasQry)->VALOR, ;
+                        (cAliasQry)->CFOP, ;
+                        (cAliasQry)->DESCRICAO, ;
+                        (cAliasQry)->TEXTO ;
+                    })
 
         (cAliasQry)->(DbSkip())
         oProcess:IncRegua1("Processando registro...")
@@ -178,8 +180,8 @@ Static Function ImpExcel(lEnd, oProcess)
     (cAliasQry)->(DbCloseArea())
 
     // Salva e abre o arquivo Excel localmente
-    oExcel:Activate()
-    oExcel:GetXMLFile(cFullFile)
+    _oFwExcel:Activate()
+    _oFwExcel:GetXMLFile(cFullFile)
 
     If File(cFullFile)
         ShellExecute("Open", cFullFile, "", "", 1)
