@@ -7,7 +7,7 @@
 #Define CRLF Chr(13) + Chr(10)
 
 /*/{Protheus.doc} ZFATR011
-    Relatório consolidado de baixas FIDC
+    Relatório Pagamentos Efetivados (consolidado de baixas) FIDC
     @type user function
     @author Victor Gisoldi Matos
     @since 25/09/2026
