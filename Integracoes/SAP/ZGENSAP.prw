@@ -1024,7 +1024,7 @@ User Function ZF13GENSAP(cxFil,cTab,cChave,cSeq,cLoteInc,lEnvCanc,cDocOri,cSerOr
                     //If !SZ7->Z7_XSTATUS $ "O/N/M" // ok/cancelado/acerto manual
                     //If SZ7->Z7_XSTATUS == "O" // ok
                     //If !Empty(SZ7->Z7_XIDSAP) // 09/10/19
-                    If SZ7->Z7_XSTATUS == "O" .or. SZ7->Z7_XTABELA == 'SE1'
+                    If SZ7->Z7_XSTATUS == "O" //.or. SZ7->Z7_XTABELA == 'SE1'
                         lRet := .T.
                     Else
                         cLotePendente := SZ7->Z7_XLOTE

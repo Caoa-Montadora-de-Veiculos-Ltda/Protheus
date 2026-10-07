@@ -420,7 +420,7 @@ User Function VA060CR()
 			
 			cNUmBco := U_fGetNUmBco() //ESTA NO FONTE MULTIBOL.PRW
 						
-			cNNumSDig := SubStr(SEE->EE_CODCART,2,2)+StrZero(Val(cNUmBco),11)
+			cNNumSDig := SubStr(SEE->EE_CODCART,2,2)+StrZero(Val(cNUmBco),11) 
 			
 			L := Len(cNNumSDig) 						// REGRA DIGITO DO NOSSO NUMERO PARA 237 BRADESCO (MODULO11)
 			D := 0
