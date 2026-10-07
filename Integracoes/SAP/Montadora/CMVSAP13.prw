@@ -2,7 +2,7 @@
 #include "topconn.ch"
 #include "tbiconn.ch"
 #include "xmlxfun.ch"
-
+ 
 /*
 Integracao de Contas a Pagar com SAP ( GNRE sobre faturamento )
 */
@@ -295,7 +295,7 @@ While !(cAliasQry)->(EOF())
 	
 	if nStatuHttp >= 200 .and. nStatuHttp <= 299
 		memoWrite( "\" + funName() + ".wsdl", xPostRet )
-		
+
 		// Cria o objeto da classe TWsdlManager
 		oWsdl := TWsdlManager():New()
 		oWsdl:bNoCheckPeerCert  := .T.
@@ -695,8 +695,12 @@ While !(cAliasQry)->(EOF())
 			//cMsgLogs += varinfo( "aAccPayabl"	, aAccPayabl )
 			//cMsgLogs += varinfo( "aAccountWT"	, aAccountWT )
 			//cMsgLogs += varinfo( "aSimple"		, aSimple )
-			memoWrite( "\cMsgLogs.txt", cMsgLogs )
-			
+
+    		//Define o nome do arquivo INC0166203
+			cNomeArq := "\sap\MsgLogs_Contas_a_pagar" + Dtos(Date()) + " - " + StrTran(Time(),":","") + '.log"
+
+			MemoWrite( cNomeArq, cMsgLogs )
+
 			lContinua := .T.
 			
 			nCount := IIf(!Empty(aAccountGL) .and. !Empty(aAccountEstGL),2,1)
@@ -922,11 +926,13 @@ While !(cAliasQry)->(EOF())
 			// Exibe a mensagem que será enviada
 			cMsgSoap := ""
 			cMsgSoap := oWsdl:GetSoapMsg()
-			
-			memoWrite( "\cMsgSoap.txt", cMsgSoap )
-			
+
+    		//Define o nome do arquivo INC0166203
+			cNomeArq := "\sap\MsgSoap_Contas_a_pagar" + Dtos(Date()) + " - " + StrTran(Time(),":","") + '.log"
+
+			MemoWrite( cNomeArq, cMsgSoap )
+
 			conout( cMsgSoap )
-			
 			cMsgSoap	:= fwNoAccent( cMsgSoap )
 			cMsgSoap	:= encodeUtf8( cMsgSoap )
 			
@@ -944,20 +950,24 @@ While !(cAliasQry)->(EOF())
 			cZ7Sequen		,;	// Sequencia
 			"E"				,;	// Status
 			oWsdl:cError	,;	// Retorno
-			cMsgSoap		)	// XML Envio
+			cMsgSoap		, "SAP" )	// XML Envio
 		else
 			// Recupera os elementos de retorno, já parseados
 			cResp := ""
 			cResp := oWsdl:GetParsedResponse()
-			memoWrite( "\response.txt", cResp )
-			
+
+    		//Define o nome do arquivo INC0166203
+			cNomeArq := "\sap\Response_Contas_a_pagar" + Dtos(Date()) + " - " + StrTran(Time(),":","") + '.log"
+
+			MemoWrite( cNomeArq, cResp )
+
 			U_ZF12GENSAP(	cZ7Filial	,;	// Filial
 			cZ7Tabela	,;	// Tabela
 			cZ7Chave	,;	// Chave
 			cZ7Sequen	,;	// Sequencia
 			"A"			,;	// Status
 			cResp		,;	// Retorno
-			cMsgSoap	)	// XML Envio
+			cMsgSoap	, "SAP")	// XML Envio
 
 			//Exclusão SAP
 			If !(cAliasQry)->Z7_XOPESAP == 2
@@ -966,7 +976,7 @@ While !(cAliasQry)->(EOF())
 			Endif		
 		endif
 	else
-		U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
+		U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap, "SAP")
 	endif
 	(cAliasQry)->(DBSkip())
 Enddo

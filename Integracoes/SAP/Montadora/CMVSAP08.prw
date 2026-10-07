@@ -293,7 +293,7 @@ user function CMVSAP08( aParam )
 			lOk := oWsdl:GetAuthentication( cUser, cPass )
 			if !lOk
 				Conout("SetAuthentication/GetAuthentication ERROR: "  + oWsdl:cError)
-				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SetAuthentication/GetAuthentication Erro: " + oWsdl:cError,cMsgSoap)
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SetAuthentication/GetAuthentication Erro: " + oWsdl:cError, cMsgSoap,"SAP")
 				if Select(cAliasQry) > 0
 					(cAliasQry)->(DbCloseArea())
 				endif
@@ -305,7 +305,7 @@ user function CMVSAP08( aParam )
 			xRet := oWsdl:ParseFile( "\" + funName() + ".wsdl" )
 			If !xRet
 				Conout("ParseFile ERROR: "  + oWsdl:cError)
-				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","ParseFile Erro: " + oWsdl:cError,cMsgSoap)
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","ParseFile Erro: " + oWsdl:cError,cMsgSoap,"SAP")
 				if Select(cAliasQry) > 0
 					(cAliasQry)->(DbCloseArea())
 				endif
@@ -315,7 +315,8 @@ user function CMVSAP08( aParam )
 			aOps := oWsdl:ListOperations()
 			If Len( aOps ) == 0
 				Conout("ListOperations ERROR: "  + oWsdl:cError)
-				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","ListOperations Erro: " + oWsdl:cError,cMsgSoap)
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,;
+					"E","ListOperations Erro: " + oWsdl:cError,cMsgSoap,"SAP")
 				if Select(cAliasQry) > 0
 					(cAliasQry)->(DbCloseArea())
 				endif
@@ -327,7 +328,7 @@ user function CMVSAP08( aParam )
 			xRet := oWsdl:SetOperation( aOps[1][1] ) // "Contabil_Out"
 			If !xRet 
 				Conout("SetOperation ERROR: "  + oWsdl:cError)
-				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SetOperation Erro: " + oWsdl:cError,cMsgSoap)
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SetOperation Erro: " + oWsdl:cError,cMsgSoap,"SAP")
 				if Select(cAliasQry) > 0
 					(cAliasQry)->(DbCloseArea())
 				endif
@@ -642,7 +643,7 @@ user function CMVSAP08( aParam )
 					If Select(cAliasCT2) > 0
 						(cAliasCT2)->(DbCloseArea())
 					EndIf
-
+ 
 					If !lContCt2
 						(cAliasQry)->(dbSkip())
 						Loop
@@ -655,7 +656,7 @@ user function CMVSAP08( aParam )
 					Loop
 				EndIf
 				//Tratamento do XML de Envio
-				cMsgSoap := oWsdl:GetSoapMsg()
+				cMsgSoap 	:= oWsdl:GetSoapMsg()
 				cMsgSoap	:= fwNoAccent( cMsgSoap )
 				cMsgSoap	:= encodeUtf8( cMsgSoap )				
 	
@@ -666,25 +667,25 @@ user function CMVSAP08( aParam )
 				xRet := oWsdl:SendSoapMsg( cMsgSoap /*cMsg*/)
 				
 				If !xRet 
-					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SendSoapMsg Erro: " + oWsdl:cError,cMsgSoap)
+					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SendSoapMsg Erro: " + oWsdl:cError,cMsgSoap,"SAP")
 					(cAliasQry)->(dbSkip())
 					Loop
 				Else
 					// Recupera os elementos de retorno, já parseados
 					cResp := oWsdl:GetParsedResponse()				
-					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"A",cResp,cMsgSoap)
+					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"A",cResp,cMsgSoap,"SAP")
 					
 					//Exclusão SAP
 					If !(cAliasQry)->Z7_XOPESAP == 2
 						// se envio foi com sucesso, verifica se jah tem registro gerado de cancelamento na sz7, e caso tenha grava o xml para envio
-						U_ZF17GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,cMsgSoap)
+						U_ZF17GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,cMsgSoap,"SAP")
 					Endif	
 				EndIf
 			Else
-				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","GetSoapMsg Erro: " + oWsdl:cError,cMsgSoap)
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","GetSoapMsg Erro: " + oWsdl:cError,cMsgSoap,"SAP")
 			EndIf
 		Else
-			U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
+			U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap,"SAP")
 			If lIsBlind
 				Conout("Erro de Conexão CMVSAP08 Error Http: " +  alltrim(Str(nStatuHttp))  )
 			Else

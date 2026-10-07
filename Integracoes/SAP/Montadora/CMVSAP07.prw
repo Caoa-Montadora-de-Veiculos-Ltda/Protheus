@@ -47,7 +47,7 @@ WSMETHOD IncLancto WSRECEIVE WSDADOS WSSEND WSRETORNO WSSERVICE CMVSAP07
 	Private _cFilAtu	:= ::WSDADOS:cabecalho:FilialProtheus
 
 	BEGIN SEQUENCE
-		
+		 
 		cFilAnt := cxFilial
 		if _cFilAtu == cxFilial
 
@@ -69,7 +69,7 @@ WSMETHOD IncLancto WSRECEIVE WSDADOS WSSEND WSRETORNO WSSERVICE CMVSAP07
 	RECOVER
 		Conout('Problema Ocorreu as Horas: ' + TIME() )
 	END SEQUENCE
-	
+ 	
 	ErrorBlock( bError )
 
 	If ValType(_aErr) == 'A'
@@ -318,7 +318,9 @@ Static Function xIncCT2(oDados)
 						AADD(aRet, "2"	 )//Status
 						AADD(aRet, cErro )//Msg
 					EndIf
-					Memowrite('\Data\' + cDoc + '_' + Dtos(Date()) + ".log",cErro )
+					
+					//INC0166203
+					Memowrite('\sap\' + cDoc + '_' + Dtos(Date()) + " - " + StrTran(Time(),":","") + ".log",cErro )
 		
 				EndIf
 			EndIf
@@ -819,7 +821,13 @@ Static Function MyError(oError)
 	For ni:=1 to nQTd
 		cEr += MemoLine(oError:ERRORSTACK,,ni)
 	Next ni
-	
+
+    //Define o nome do arquivo INC0166203
+    cNomeArq := "\sap\errorcontabil" + Dtos(Date()) + " - " + StrTran(Time(),":","") + '.log"
+
+    //Agora grava o conteúdo da variável em um arquivo
+    MemoWrite(cNomeArq, oError:ERRORSTACK)
+
 	Conout( oError:Description + "Deu Erro" )
 	_aErr := {'ERROR',cEr}
 	BREAK

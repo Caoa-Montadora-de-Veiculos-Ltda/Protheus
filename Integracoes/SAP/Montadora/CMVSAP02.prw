@@ -926,7 +926,7 @@ user function CMVSAP02( aParam )
 			//xRet := oWsdl:SendSoapMsg( /*cMsg*/ )
 			if !xRet 
 				conout( "Erro: " + oWsdl:cError )
-				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro: " + oWsdl:cError,cMsgSoap)
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro: " + oWsdl:cError,cMsgSoap,"SAP")
 				/*
 				U_ZF11GENSAP(	(cAliasQry)->(A1_FILIAL)						,;	// Filial
 				"SA1"			 								,;	// Tabela
@@ -967,7 +967,7 @@ user function CMVSAP02( aParam )
 	if Select(cAliasQry) > 0
 		(cAliasQry)->(DbCloseArea())
 	EndIf
-
+ 
 	IF lIsBlind
 		Conout("Conexão finalizada com sucesso : CMVSAP02 " + DTOC(dDATABASE) + " - " + TIME() )
 		RpcClearEnv()

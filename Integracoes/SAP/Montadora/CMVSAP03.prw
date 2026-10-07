@@ -5,7 +5,7 @@
 #include "xmlxfun.ch"
 
 /*
-Integracao de Contas a Pagar com SA
+Integracao de Contas a Pagar com SAP
 */
 user function CMVSAP03( aParam )
 Local oWsdl
@@ -374,7 +374,7 @@ While !(cAliasQry)->(EOF())
 		oWsdl:lCheckInput		:= .F.	// Define se vai verificar as ocorrências dos parâmetros de entrada da mensagem SOAP que será enviada, quando essa não for uma mensagem personalizada.
 		oWsdl:lUseNSPrefix		:= .T.	// Define se vai usar prefixo de namespace antes dos nomes das tags na mensagem SOAP que será enviada.
 		oWsdl:nTimeout          := 180
-
+ 
 		// Utilizar SetProxy / SetCredentials dentro da rede Caoa
 		/*
 		oWsdl:SetProxy( cURLProxy, nPortProxy )
@@ -497,7 +497,7 @@ While !(cAliasQry)->(EOF())
 						(cAliasQry)->Z7_XSEQUEN		,;	// Sequencia
 						"E"				,;	// Status
 						"Fornecedor sem código SAP gravado."+CRLF	,;	// Retorno
-						""		)	// XML Envio
+						""		, "SAP")	// XML Envio
 						(cAliasQry)->(dbSkip())
 						Help("",1,"Envio movimento SAP",,"Fornecedor sem código SAP gravado.",1,0)
 						Loop
@@ -533,7 +533,7 @@ While !(cAliasQry)->(EOF())
 						(cAliasQry)->Z7_XSEQUEN		,;	// Sequencia
 						"E"				,;	// Status
 						"Fornecedor sem código SAP gravado."+CRLF	,;	// Retorno
-						""		)	// XML Envio
+						""		, "SAP")	// XML Envio
 						(cAliasQry)->(dbSkip())
 						Help("",1,"Envio movimento SAP",,"Fornecedor sem código SAP gravado.",1,0)
 						Loop
@@ -600,7 +600,7 @@ While !(cAliasQry)->(EOF())
 					(cAliasQry)->Z7_XSEQUEN		,;	// Sequencia
 					"E"				,;	// Status
 					"Fornecedor sem código SAP gravado."+CRLF	,;	// Retorno
-					""		)	// XML Envio
+					""		, "SAP")	// XML Envio
 					(cAliasQry)->(dbSkip())
 					Help("",1,"Envio movimento SAP",,"Fornecedor sem código SAP gravado.",1,0)
 					Loop
@@ -785,7 +785,7 @@ While !(cAliasQry)->(EOF())
 									cZ7Chave		,;	// Chave
 									cZ7Sequen		,;	// Sequencia
 									"E"				,;	// Status
-									"Movimento contabilizado com inconsistência."+CRLF	,;	// Retorno
+									"Movimento contabilizado com inconsistência. Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor."	,;	// Retorno
 									""		)	// XML Envio
 					(cAliasQry)->(dbSkip())
 					Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência.",1,0)
@@ -1363,7 +1363,7 @@ While !(cAliasQry)->(EOF())
 				cZ7Sequen		,;	// Sequencia
 				"E"				,;	// Status
 				oWsdl:cError	,;	// Retorno
-				cMsgSoap		)	// XML Envio
+				cMsgSoap		, "SAP")	// XML Envio
 			else
 				// Recupera os elementos de retorno, já parseados
 				cResp := ""
@@ -1376,7 +1376,7 @@ While !(cAliasQry)->(EOF())
 				cZ7Sequen	,;	// Sequencia
 				"A"			,;	// Status
 				cResp		,;	// Retorno
-				cMsgSoap	)	// XML Envio
+				cMsgSoap	, "SAP")	// XML Envio
 				
 				//Exclusão SAP
 				If !(cAliasQry)->Z7_XOPESAP == 2
@@ -1386,7 +1386,7 @@ While !(cAliasQry)->(EOF())
 			endif
 		Endif
 	else
-		U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
+		U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conexao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap, "SAP")
 	endif
 	(cAliasQry)->(DBSkip())
 Enddo
