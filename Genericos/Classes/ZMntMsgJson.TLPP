@@ -170,7 +170,7 @@ Local nI                            As numeric
     oBrowse:AddLegend("LOG_REF == '02'", "BLUE"         , "Excel Arquivo")
     oBrowse:AddLegend("LOG_REF == '03'", "GREEN"        , "Alterado Registro")
     oBrowse:AddLegend("LOG_REF == '04'", "YELLOW"       , "Resumo")
-    oBrowse:AddLegend("LOG_REF == '05'", "PINK"         , "Despachante Dat")
+    oBrowse:AddLegend("LOG_REF == '05'", "PINK"         , "Despachante DAT")
     oBrowse:AddLegend("LOG_REF == '06'", "ORANGE"       , "Aviso")
     oBrowse:AddLegend("LOG_REF == '07'", "BR_CANCEL"    , "Reg Planilha não utilizado")
     oBrowse:AddLegend("LOG_REF == '08'", "BROWN"        , "Inconsistencia NCM")

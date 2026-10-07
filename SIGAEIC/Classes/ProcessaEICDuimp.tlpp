@@ -310,7 +310,7 @@ Local _cChave       := ""                   As Character
 Local _cCampo       := ""                   As Character
 Local _cAlias       := ""                   As Character
 Local _cTipo        := ""                   As Character
-Local _cDoc         := ::cHawb              As Character 
+Local _cDoc         := AllTrim(::cHawb)     As Character 
 Local _cAliasPesq                           As Character
 Local _cMsg         := ""                   As Character  
 Local _lTemPendente := .F.                  As Logical
@@ -1029,32 +1029,51 @@ Begin Sequence
     //- Verificar o conteúdo do campo EIJ_ALACOF. Se for igual a YD_PER_COF, não faz nada. 
     // Porém, se a coluna W for diferente de YD_PER_COF, fazer a subtração do conteúdo da planilha da coluna W 
     // (menos) YD_PER_COF. O resultado que seria a majoração, preencher no campo EIJ_ALCOFM.
-    If _nAliqExcel <> SYD->YD_PER_COF  //EIJ->EIJ_ALACOF == SYD->YD_PER_COF .And.  _nAliqExcel <> SYD->YD_PER_COF
+    If _nAliqExcel <> SYD->YD_PER_COF //.And. EIJ->EIJ_ALACOF == SYD->YD_PER_COF 
         //Caso a subtração da coluna W com YD_PER_COF der negativo, não fazer a substituição de nada. 
         //Apenas retornar no log de que a alíquota no cadastro de NCM está incompatível com o processo. 
         //Isso fará com que o usuário verifique o cadastro e corrija, pois o que é mandatório para o processo de importação, é a alíquota que está na planilha.
         If (_nAliqExcel - SYD->YD_PER_COF) < 0
-            _cMsg := "Alíquota do NCM " + _cNCM + " do produto " + _cProduto + " está incompatível com o processo gerando uma diferença negativa entre planilha e SYD."
+            _cMsg := "Alíquota "+cValToChar((_nAliqExcel - SYD->YD_PER_COF))+" do NCM " + _cNCM + " do produto " + _cProduto + " está incompatível com o processo gerando uma diferença negativa entre planilha e SYD."
             ::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
             Break
         Endif
+        /*
         _nAliq := _nAliqExcel - SYD->YD_PER_COF
         RecLock("EIJ", .F.)
         EIJ->EIJ_ALCOFM  := _nAliq
         EIJ->(MsUnlock())
         _cMsg := "% Majorado Cofins "+ cValToChar(_nAliq) +" do "+ _cNCM + " do produto " + _cProduto + " alterado EIJ_ALCOFM."
-        ::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
+ */        
+        //::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
     // Verificar o conteúdo do campo EIJ_ALACOF. Se for diferente de YD_PER_COF, fazer a subtração do conteúdo da planilha 
     // da coluna W (menos) YD_PER_COF. O resultado que seria a majoração, preencher no campo EIJ_ALCOFM e alterar 
     // o campo EIJ_ALACOF com YD_PER_COF.
-    ElseIf _nAliqExcel <> SYD->YD_PER_COF //EIJ->EIJ_ALACOF <> SYD->YD_PER_COF //.And.  _nAliqExcel <> SYD->YD_PER_COF
+    //ElseIf _nAliqExcel <> SYD->YD_PER_COF //EIJ->EIJ_ALACOF <> SYD->YD_PER_COF //.And.  _nAliqExcel <> SYD->YD_PER_COF
         _nAliq := _nAliqExcel - SYD->YD_PER_COF
-        RecLock("EIJ", .F.)
-        EIJ->EIJ_ALCOFM  := _nAliq
-        EIJ->EIJ_ALACOF  := SYD->YD_PER_COF
-        EIJ->(MsUnlock())
-        _cMsg := "% Majorado Cofins "+ cValToChar(_nAliq) +" do "+ _cNCM + " do produto " + _cProduto + " alterado EIJ_ALCOFM."
-        ::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
+        If _nAliq < 0
+            _cMsg := "Alíquota "+cValToChar(_nAliq)+" do NCM " + _cNCM + " do produto " + _cProduto + " está incompatível com o processo gerando uma diferença negativa entre planilha e SYD."
+            ::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
+            Break
+        Endif
+
+        If EIJ->EIJ_ALCOFM  <> _nAliq .Or. EIJ->EIJ_ALACOF  <> SYD->YD_PER_COF
+            If RecLock("EIJ", .F.)
+                If EIJ->EIJ_ALCOFM  <> _nAliq
+                    _cMsg := "% Majorado Cofins "+ cValToChar(_nAliq) +" do "+ _cNCM + " do produto " + _cProduto + " alterado EIJ_ALCOFM."
+                    ::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
+                Endif
+                EIJ->EIJ_ALCOFM  := _nAliq
+    
+                If EIJ->EIJ_ALACOF  <> SYD->YD_PER_COF 
+                    _cMsg := "Aliquota Cofins "+ cValToChar(EIJ->EIJ_ALACOF) +" diferente "+cValToChar(SYD->YD_PER_COF)+" do "+ _cNCM + " do produto " + _cProduto + " alterado EIJ_ALACOF, foi alterado."
+                    ::Gravalog("06", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
+                    EIJ->EIJ_ALACOF  := SYD->YD_PER_COF
+                Endif
+    
+                EIJ->(MsUnlock())
+            Endif     
+        Endif 
     Endif
 
 End Sequence
