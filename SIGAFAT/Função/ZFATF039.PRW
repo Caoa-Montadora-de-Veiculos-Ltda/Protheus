@@ -97,13 +97,13 @@ Begin Sequence
 
 		// Botao para processar
 		oBrwZFATF039:AddButton( "Selecionar Notas Fiscais"	, { || FwMsgRun( , { || U_SelNotas()    } , "Localizando Notas Fiscais"  , "Aguarde..." ) },,,, .F. , 2 )
-		oBrwZFATF039:AddButton( "Enviar Lote Banco" 		, { || FwMsgRun( , { || EnviaArquivos() } , "Transmitindo Notas Fiscais" , "Aguarde..." ) },,,, .F. , 2 )
+		oBrwZFATF039:AddButton( "Enviar Lote Banco" 		, { || FwMsgRun( , { || EnviaArquivos() } , "Transmitindo Notas Fiscais" , "Aguarde..." ),CloseBrowse() },,,, .F. , 2 )
 		oBrwZFATF039:AddButton( "Fechar"                   	, { || MsAguarde( { || CloseBrowse() } , 'Encerrando...' ) } , , 2 , , .F. )
 		oBrwZFATF039:AddButton( "Planilha Financeira"		, { || FwMsgRun( , { || PlanFin()    } , "Calculando Planilha Financeira"  , "Aguarde..." ) },,,, .F. , 2 )
 
 		oBrwZFATF039:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 		oBrwZFATF039:Activate() 	// Exibe o browse
-		
+			
 	EndIf
 
 End Sequence
@@ -136,6 +136,12 @@ Static cMark  := GetMark()
 
 // Implementação da função
 Begin Sequence
+
+	If Empty(cMark)
+
+		cMark  := GetMark()
+
+	EndIf
 
 	If !Empty(cAliasTmp) .And. Select((cAliasTmp)) <> 0
 
@@ -651,6 +657,7 @@ Begin Sequence
 				If RecLock( "SF2", .F. )
 	
 					SF2->F2_XFLOORP := 'X' // Marca a nota como enviada para o Floor Plan
+					//SF2->F2_XMARKFP := ' ' // Limpa o cMark para abrir o lote novo zerado
 
 					SF2->(MsUnLock())
 
@@ -664,18 +671,22 @@ Begin Sequence
 
     	EndDo
 
+		MsgInfo("Lote " + cLote + " gerado e enviado com sucesso!" ,"Atenção")
+
+		cMark := "" // Limpa o cMark para abrir o lote novo zerado
+
 	Else
 				
-		//MsgAlert("Erro ao processar a Nota Fiscal: " + SF2->F2_DOC + "-" + SF2->F2_SERIE + " ! Este arquivo não será gerado, tente novamente mais tarde!" ,"Atenção")
+		MsgAlert("Erro ao criar arquivo do Lote " + cLote + " !" ,"Atenção")
 
 	EndIf
 
-If Select(cAliasEnv) <> 0
+	If Select(cAliasEnv) <> 0
 
-	(cAliasEnv)->(DbCloseArea())
-	Ferase(cAliasEnv+GetDBExtension())
+		(cAliasEnv)->(DbCloseArea())
+		Ferase(cAliasEnv+GetDBExtension())
 
-Endif  
+	Endif  
 
 End Sequence 
 
