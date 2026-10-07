@@ -857,7 +857,9 @@ User Function ZF11GENSAP(cxFil,cTab,cIndice,cChave,nOperPro,nOperSAP,cXMLSZ7,cSt
         EndIf
 
         If !( Empty( cRetSZ7 ) )
-            SZ7->Z7_XRETORN := cRetSZ7
+            //Para tratar as mensagens para exibição - INC0166203
+            cRetTxto    :=  U_ZQuebTxt( cRetSZ7 )
+            SZ7->Z7_XRETORN := cRetTxto //cRetSZ7
         EndIf
 
         // tratamento para quando vier status "N" no quinto elemento do array adadosori,
@@ -931,8 +933,10 @@ User Function ZF12GENSAP(cxFil,cTab,cChav,cSeq,cStatus,cMsg,cXml)
     Local aAreaSZ7	:= SZ7->(GetArea())
     Local nTamChv	:= TamSx3("Z7_XCHAVE")[1]
     Local aOcor := {}
+    Local   cRetTxto    :=  ""
 
-    Default cXml := ""
+    Default cXml        := ""
+    Default cXOrigem    :=  "Protheus"
 
     cChav := SubStr((cChav + Space(nTamChv)),1,nTamChv)
 
@@ -944,10 +948,14 @@ User Function ZF12GENSAP(cxFil,cTab,cChav,cSeq,cStatus,cMsg,cXml)
             aOcor := U_ZF24GENSAP(cMsg)
         Endif
 
+        //Para tratar as mensagens para exibição - INC0166203
+        cRetTxto    :=  U_ZQuebTxt( cMsg )
+
         If SZ7->(RecLock("SZ7",.F.))
 
             SZ7->Z7_XSTATUS := cStatus //A=Aguardando | E=Erro
-            SZ7->Z7_XRETORN := "Ret. Env.: "+dToc(dDataBase)+" - "+Time()+CRLF+cMsg+CRLF+Alltrim(SZ7->Z7_XRETORN)+CRLF
+            SZ7->Z7_XRETORN := "Ret. Env.: " + dToc(dDataBase) + " - " + Time() + CRLF + " Orig. Ocorr: " +;
+                                     cXOrigem + CRLF + cRetTxto + CRLF + Alltrim(SZ7->Z7_XRETORN)+CRLF
             SZ7->Z7_XXML 	:= cXml
             SZ7->Z7_XDTENV	:= dDatabase
             SZ7->Z7_XHRENV	:= Time()
@@ -1526,10 +1534,14 @@ User Function ZF16GENSAP(cxFil,cChave,cStatus,cIDSAP,cMsg,cTipo)
         Endif
 
         If lContinua
+
+            //Para tratar as mensagens para exibição - INC0166203
+            cRetTxto    :=  U_ZQuebTxt( cMsg )
+
             If SZ7->(RecLock("SZ7",.F.))
 
                 SZ7->Z7_XSTATUS := IIF(cStatus=="1","O","E") //O=OK | E=Erro
-                SZ7->Z7_XRETORN := "Ret. Proc.: "+dToc(dDataBase)+" - "+Time()+CRLF+cMsg+CRLF+Alltrim(SZ7->Z7_XRETORN)+CRLF
+                SZ7->Z7_XRETORN := "Ret. Proc.: "+dToc(dDataBase)+" - "+Time()+CRLF + cRetTxto + CRLF+Alltrim(SZ7->Z7_XRETORN)+CRLF
                 SZ7->Z7_XIDSAP 	:= cIDSAP
                 SZ7->Z7_XDTRET	:= dDatabase
                 SZ7->Z7_XHRRET	:= Time()
@@ -1683,8 +1695,11 @@ User Function ZF19GENSAP(cChave,cStatus,cMsg,cTabela)
 Local aArea    := GetArea()
 local aAreaSZ7 := SZ7->(GetArea())
 
-cTabela := PadR(cTabela,TAMSX3("Z7_XTABELA")[1])
-cChave  := PadR(cChave,TAMSX3("Z7_XCHAVE")[1])
+    cTabela     := PadR(cTabela,TAMSX3("Z7_XTABELA")[1])
+    cChave      := PadR(cChave,TAMSX3("Z7_XCHAVE")[1])
+
+    //Para tratar as mensagens para exibição - INC0166203
+    cRetTxto    :=  U_ZQuebTxt( cMsg )
 
 SZ7->(dbSetOrder(2))
 If SZ7->(dbSeek(xFilial("SZ7")+cTabela+cChave))
@@ -1694,7 +1709,7 @@ If SZ7->(dbSeek(xFilial("SZ7")+cTabela+cChave))
 		IF ALLTRIM(SZ7->Z7_XSTATUS) $ "P/E"
             SZ7->(RecLock("SZ7",.F.))
             SZ7->Z7_XSTATUS := "N"
-            SZ7->Z7_XRETORN := Alltrim(cMsg)
+                SZ7->Z7_XRETORN := Alltrim(cRetTxto)
             SZ7->Z7_XDTENV	:= dDatabase
             SZ7->Z7_XHRENV	:= Time()
             SZ7->(MsUnLock())
@@ -1985,6 +2000,50 @@ ElseIf ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) //E
 EndIf
 
 Return()
+
+User Function ZQuebTxt( cMsg )
+    
+    Local   aArea       :=   FWGetArea()
+    Local   cRetTxto    :=  ""
+    Local   cTxyPad     :=  ""
+    Local   nTamtxt     :=  0
+    Local   nTamPad     :=  SuperGetMV("CMV_XTATXT" , ,54)  //Defini o Tamanho que deseja aparecer campo Memo
+    Local   nlin        :=  0
+    Local   nModRest    :=  0
+    Local   nIntlin     :=  0
+    Local   nTamIni     :=  1
+    Local   nLx         :=  0
+
+    //Se a mensagem for branco sai 
+    If Empty(cMsg)
+        Conout("ZQuebTxt - Funcao quebra texto. Não enviado mensagem de texto "+DtoC(date())+" "+Time())
+        Return cRetTxto
+    Endif
+
+    cTxyPad     :=  Alltrim(cMsg)   //Mensagem do Retorno do SAP
+    nTamtxt     :=  Len(cTxyPad)    //Verifica o tamanho da linha
+    
+    //Caso seja menor que o tamanho Padrão definido
+    If nTamtxt <= nTamPad
+        Return cTxyPad
+    Endif
+
+    //Operador % (Percentual) para pegar o resto de uma divisão
+    nModRest    :=  MOD(nTamtxt,nTamPad) //nTamtxt % nTamPad  //Retorna o Resto
+    nIntlin     :=  INT(nTamtxt/nTamPad) // 3,6 = 1
+
+    nlin        :=  Iif( nModRest > 0, (nIntlin+1), nIntlin )
+    nTamIni     :=  1
+    cRetTxto    :=  ""
+
+    For nLx := 1 to nlin
+        cRetTxto    +=  Substr(cTxyPad,nTamIni,nTamPad) + Iif( nlin>1, Chr(13)+Chr(10), "")
+        nTamIni     :=  nTamIni + nTamPad
+    Next
+
+    FWRestArea(aArea)
+
+Return cRetTxto
 
 /* =====================================================================================
 Programa.:              SAP07_RETORNO
