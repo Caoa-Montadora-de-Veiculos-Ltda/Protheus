@@ -77,7 +77,7 @@ Local _aRotina := {}             As Array
     ADD OPTION _aRotina TITLE "Incluir"    ACTION "VIEWDEF.ZFATF041" OPERATION 3 ACCESS 0
     ADD OPTION _aRotina TITLE "Alterar"    ACTION "VIEWDEF.ZFATF041" OPERATION 4 ACCESS 0
     // Operação 7 configurada para gerir o Cancelamento Customizado
-    ADD OPTION _aRotina TITLE "Cancelar"   ACTION "VIEWDEF.ZFATF041" OPERATION 7 ACCESS 0
+    ADD OPTION _aRotina TITLE "Cancelar"   ACTION "VIEWDEF.ZFATF041" OPERATION 8 ACCESS 0
 Return _aRotina
 
 /*-----------------------------------------------------------------------------
@@ -93,7 +93,7 @@ Local cCampo                                        As Character
 Local bWhen                                         As CodeBlock
 
     oStruct := FWFormStruct(1, "ZA8")
-
+    DbSelectArea("SA6")
     // Aplica a regra de edição dinamicamente no MODELO (FWFormStruct 1)
     aCampos := oStruct:GetFields()
     For i := 1 To Len(aCampos)
@@ -111,8 +111,12 @@ Local bWhen                                         As CodeBlock
     // Quando ZA8_VLRDEP for preenchido, joga o mesmo valor para ZA8_SALDO
     // ------------------------------------------------------------------------
     //oStruct:AddTrigger("ZA8_VLRDEP", "ZA8_SALDO", {|| .T. }, {|| FwFldGet("ZA8_VLRDEP") })
+    _bGatilho := {|oModel| ZFGatilho(oModel, 'ZA8_BANCO')}
+	oStruct:AddTrigger( 'ZA8_BANCO'	, 'ZA8_CONTA ', { || .T. }	,_bGatilho )    
+
     _bGatilho := {|oModel| ZFGatilho(oModel, 'ZA8_VLRDEP')}
-	oStruct:AddTrigger( 'ZA8_VLRDEP'	, 'ZA8_VLRDEP', { || .T. }	,_bGatilho )    
+	oStruct:AddTrigger( 'ZA8_VLRDEP'	, 'ZA8_SALDO ', { || .T. }	,_bGatilho )    
+
     oModel := MPFormModel():New("ZA8MODEL")
     oModel:AddFields("ZA8MASTER", /*cOwner*/, oStruct)
     
@@ -126,25 +130,30 @@ Return oModel
 
 Static function ZFGatilho(oModel, _xCampo)
 Local _xRet                 As Variant  
+Local _cVar                 As Character
+
 Begin Sequence
 	If Empty(_xCampo)
 		Break 
-	Else
+	Endif 
+    If AllTrim(_xCampo) == "ZA8_BANCO"
+        _cVar := oModel:GetValue("ZA8_BANCO")
+        If _cVar == SA6->A6_COD
+            oModel:SetValue("ZA8_NOMBCO"	, AllTrim(SA6->A6_NOME))
+            _xRet   := AllTrim(SA6->A6_CONTA)     
+        Else 
+		    _aRet 	:= GetAdvFVal('SA6',{'A6_COD','A6_AGENCIA','A6_DVAG',"A6_CONTA","A6_NOME"},FwxFilial("SA6")+_cVar,1)  //,{'','',}
+            oModel:SetValue("ZA8_CONTA"	    , AllTrim(_aRet[4]))
+            oModel:SetValue("ZA8_NOMBCO"	, AllTrim(_aRet[5]))
+            _xRet   := _aRet[4]
+        Endif 
+    Else
 		_xRet 		:= oModel:GetValue(_xCampo)
     Endif
-    /*
-	ElseIf 'ZZR_LOJCLI' $ _xCampo
 
-		_cCodCli 	:= _oModel:GetValue("ZZR_CODCLI")
-		_cLojCli 	:= AllTrim(_oModel:GetValue("ZZR_LOJCLI"))
-		_aRet 		:= GetAdvFVal('SA1',{'A1_NOME','A1_MUN','A1_EST'},FwxFilial("SA1")+_cCodCli+_cLojCli,1)  //,{'','',}
-		_oModel:SetValue("ZZR_NOMCLI"	, AllTrim(_aRet[1]))
-		_oModel:SetValue("ZZR_CIDCLI"	, AllTrim(_aRet[2]))
-		_oModel:SetValue("ZZR_ESTCLI"	, AllTrim(_aRet[3]))
-    Endif 
-    */
 End Sequence
 Return _xRet 
+
 /*-----------------------------------------------------------------------------
  ViewDef: Definição do Ecrã e Interface
 -----------------------------------------------------------------------------*/
@@ -179,7 +188,7 @@ Local lRet  := .F.
             lRet := .T.
         EndIf
     ElseIf nOper == 4 // Alteração
-        If cCampo $ "ZA8_ATIVO|ZA8_OBS"
+        If cCampo $ "ZA8_ATIVO|ZA8_OBS" .And.  ZA8->ZA8_SALDO > 0 
             lRet := .T.
         EndIf
     ElseIf nOper == 7 // Cancelamento
