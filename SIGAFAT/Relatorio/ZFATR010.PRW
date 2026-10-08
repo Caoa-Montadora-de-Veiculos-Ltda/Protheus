@@ -40,8 +40,9 @@ Gera o arquivo Excel utilizando FWMSEXCEL
 Static Function ImpExcel(lEnd, oProcess)
     Local cAliasQry    := GetNextAlias()
     Local cQuery       := ""
-    Local _cDir        :=  ""
+    Local _cDir        := ""
     Local _dEmis       := ""
+    Local _cCHAVENF    := ""
     Local _cItemcta    := ""
     Local _cDocent     := ""
     Local _cCFOP       := ""
@@ -156,12 +157,18 @@ Static Function ImpExcel(lEnd, oProcess)
 
     // Preenche a planilha com os dados encontrados
     While !(cAliasQry)->(Eof()) .And. !lEnd
+        _cCHAVENF := (cAliasQry)->CHAVE_NF
         _cItemcta := (cAliasQry)->ITEMCTA 
         _cDocent  := (cAliasQry)->DOC_ENT
         _cCFOP    := (cAliasQry)->CFOP
         _cDescri  := (cAliasQry)->DESCRICAO
         _cTexto   := (cAliasQry)->TEXTO
         _dEmis    := (cAliasQry)->DATA_EMISSAO
+        IF !Empty(_cCHAVENF) .Or. ValType(_cCHAVENF) <> "U"
+            _cCHAVENF := 'Sem valor'
+            (cAliasQry)->(DbSkip()) 
+            LOOP           
+        ENDIF        
         IF Empty(_dEmis) .Or. ValType(_dEmis) == "U"
             _dEmis := '20200201'
         ENDIF
