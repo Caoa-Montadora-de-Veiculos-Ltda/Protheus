@@ -853,7 +853,7 @@ Begin Sequence
 					//GAP758 - Melhoria Limite de Credito a vista  DAC - 29/09/2026
 					//Baixar valores diponíveis
 					If _lRet
-						ZPECLCA1(_cCliente, _nValTotPed)
+						U_ZPECLCA1(VS1->VS1_CLIFAT, VS1->VS1_VTOTNF)
 					Endif
 					If _lRet .and. !ZPECF08CAR(VS1->VS1_NUMORC, @_aBackOrder, @_aSeqVS3,(_cAliasTRB)->NREGVS1, @_aVS3Reg, _cLocal)
 						_lRet := .F.

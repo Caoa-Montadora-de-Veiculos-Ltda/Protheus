@@ -45,9 +45,15 @@ Local _lRet                         As Logicak
 		_oBrowse:SetDescription("Solicitação de Remessa de Veículos")
         _oBrowse:SetDescription("Lançamentos Depositos Credito - Cliente: " + SA1->A1_COD + " / " + SA1->A1_NOME)
 		_oBrowse:SetAlias("ZA8")
+        // Filtro default para exibir apenas os registros do cliente atual da SA1
+        _oBrowse:SetFilterDefault("ZA8_FILIAL == '" + FwXFilial("ZA8") + "' .AND. ZA8_CODCLI == '" + SA1->A1_COD + "'")
+
         // Legenda no Browse de acordo com a regra de saldo
-        _oBrowse:AddLegend("ZA8_SALDO == 0", "RED",   "Encerrado")
-        _oBrowse:AddLegend("ZA8_SALDO > 0",  "GREEN", "Saldo existente")
+        //0=Aberto;1=Utilizado;2=Saldo Parcial                                                                                        
+        _oBrowse:AddLegend("ZA8_STATUS == 'U'", "BLUE"  , "Encerrado")
+        _oBrowse:AddLegend("ZA8_STATUS == 'A'", "GREEN" , "Saldo existente")
+        _oBrowse:AddLegend("ZA8_STATUS == 'P'", "RED"   , "Saldo Parcial")
+
 		_oBrowse:SetUseFilter(.T.)
 		_oBrowse:SetLocate()
 		_oBrowse:DisableDetails()
@@ -77,7 +83,7 @@ Local _aRotina := {}             As Array
     ADD OPTION _aRotina TITLE "Incluir"    ACTION "VIEWDEF.ZFATF041" OPERATION 3 ACCESS 0
     ADD OPTION _aRotina TITLE "Alterar"    ACTION "VIEWDEF.ZFATF041" OPERATION 4 ACCESS 0
     // Operação 7 configurada para gerir o Cancelamento Customizado
-    ADD OPTION _aRotina TITLE "Cancelar"   ACTION "VIEWDEF.ZFATF041" OPERATION 8 ACCESS 0
+    ADD OPTION _aRotina TITLE "Cancelar"   ACTION "VIEWDEF.ZFATF041" OPERATION 9 ACCESS 0
 Return _aRotina
 
 /*-----------------------------------------------------------------------------
@@ -91,6 +97,10 @@ Local aCampos                                       As Array
 Local i                                             As Numeric
 Local cCampo                                        As Character
 Local bWhen                                         As CodeBlock
+Local _bVldPre 		                                As CODEBLOCK
+Local _bVldPos 		                                As CODEBLOCK
+Local _bVldCommit 	                                As CODEBLOCK
+Local _bVldCan 		        						As CODEBLOCK 			
 
     oStruct := FWFormStruct(1, "ZA8")
     DbSelectArea("SA6")
@@ -103,7 +113,8 @@ Local bWhen                                         As CodeBlock
         EndIf
         // Utiliza macro substituição para amarrar o nome de cada campo no bloco
         bWhen := &( "{ |oFld| VldWhenZA8(oFld, '" + cCampo + "') }" )
-        oStruct:SetProperty(cCampo, MODEL_FIELD_WHEN, bWhen)
+        oStruct:SetProperty(cCampo, MODEL_FIELD_WHEN    , bWhen)
+	    oStruct:SetProperty(cCampo, MODEL_FIELD_VALID   , {|x| fValidPre(x) } )
     Next i
 
     // ------------------------------------------------------------------------
@@ -117,8 +128,11 @@ Local bWhen                                         As CodeBlock
     _bGatilho := {|oModel| ZFGatilho(oModel, 'ZA8_VLRDEP')}
 	oStruct:AddTrigger( 'ZA8_VLRDEP'	, 'ZA8_SALDO ', { || .T. }	,_bGatilho )    
 
-    oModel := MPFormModel():New("ZA8MODEL")
+    _bVldCommit 	:= { || fValidCommit() }
+    oModel := MPFormModel():New('L.C. a Vista', _bVldPre, _bVldPos, _bVldCommit, _bVldCan) 
+
     oModel:AddFields("ZA8MASTER", /*cOwner*/, oStruct)
+    
     
     // Regra de inicialização que foi corrigida anteriormente
     oModel:SetActivate({|oMod| FwInitZA8(oMod)})
@@ -188,10 +202,10 @@ Local lRet  := .F.
             lRet := .T.
         EndIf
     ElseIf nOper == 4 // Alteração
-        If cCampo $ "ZA8_ATIVO|ZA8_OBS" .And.  ZA8->ZA8_SALDO > 0 
+        If cCampo $ "ZA8_ATIVO|ZA8_OBS" .And.  ZA8->ZA8_STATUS <> "U"  //Somente permite alterar o campo de Ativo e Observação se estiver com status Aberto
             lRet := .T.
         EndIf
-    ElseIf nOper == 7 // Cancelamento
+    ElseIf nOper == 9 // Cancelamento
         If cCampo == "ZA8_OBS"
             lRet := .T.
         EndIf
@@ -218,7 +232,7 @@ Local oModelZA8 := oModel:GetModel("ZA8MASTER") // Acessa diretamente a estrutur
         oModelZA8:LoadValue("ZA8_USUINC", RetCodUsr())
         oModelZA8:LoadValue("ZA8_ATIVO" , "1") // Padrão: Ativo
 
-    ElseIf nOperacao == 7 // Cancelar
+    ElseIf nOperacao == 9 // Cancelar
         // Injeta os dados do cancelamento silenciosamente
         oModelZA8:LoadValue("ZA8_DTCANC", dDataBase)
         oModelZA8:LoadValue("ZA8_USUCAN", RetCodUsr())
@@ -252,4 +266,104 @@ If Select((_cAliasPesq)) <> 0
 	Ferase(_cAliasPesq+GetDBExtension())
 Endif 
 Return _cProxNum
+
+
+
+/*/{Protheus.doc} fValidPre
+Função chamada na criação do Modelo de Dados (pré-validação) na digitação do campo
+@type function
+@author 	DAC- Denilso
+@since 		04/07/2025
+@version 	1.0
+@see		https://www.google.com/search?q=fun%C3%A7%C3%A3o+para+posicionar+SX5&rlz=1C1GCEJ_enBR1057BR1057&oq=fun%C3%A7%C3%A3o+para+posicionar+SX5&gs_lcrp=EgZjaHJvbWUyBggAEEUYOTIHCAEQIRigATIHCAIQIRifBTIHCAMQIRifBTIHCAQQIRifBTIHCAUQIRifBdIBCTkyMTBqMGoxNagCCLACAfEF-CRFrn0SA14&sourceid=chrome&ie=UTF-8
+/*/
+Static Function FValidPre( _oFields, _xCpoVld, _nOpc )
+Local _oModel  		:= _oFields										As OBJECT  		//FWModelActive()
+//Local _oModelZZR	:= _oModel:getmodel('ZZR_MASTER')
+Local _xCampo 		:= TRIM(READVAR())     							As Variant
+Local _xVar             										    As Variant  
+Local _cMens 		:= ""											As Character
+Local _aMsg 		:= {}											As ARRAY
+Local _lRet       	:= .F.											As LOGICAL
+Local _nPos 														As NUMERIC
+
+Default _xCpoVld 	:= ""											
+Default _nOpc       := _oModel:GetOperation()						
+
+Begin Sequence
+	//Caso venha informdo o campo
+	If !Empty(_xCpoVld)
+		_xCampo 	:= _xCpoVld
+	Endif
+
+	If Empty(_xCampo)
+		Break 
+	Endif 	
+
+	If "ZA8_ATIVO" $ _xCampo 
+		_xVar :=  _oModel:GetValue("ZA8_STATUS")
+        If Val(_xVar) == "1"
+            Aadd(_aMsg, "Não é permitido desativar o registro, pois existe saldo utilizado !")
+            Break
+		Endif
+	Endif
+	_lRet := .T. 
+End  Sequence 
+If Len(_aMsg) > 0
+	For _nPos := 1 To Len(_aMsg)
+		_cMens := AllTrim(_aMsg[_nPos])
+		FWAlertWarning(_cMens, "ATENCAO")  //deixar help padrão
+	Next
+Endif	
+Return _lRet
+
+
+
+/*/{Protheus.doc} fValidCommit
+Função chamada após validar o ok da rotina para os dados serem salvos
+@type function
+@author 	DAC- Denilso
+@since 		04/05/2025
+@version 	1.0
+/*/
+Static Function FValidCommit()
+Local _oModel 		:= FWModelActive() 											As OBJECT
+//Local _nOpc        	:= _oModel:GetOperation()									AS NUMERIC
+Local _lRet      	:= .T.														As LOGICAL
+Local _cMsg																		As CHARACTER
+
+Begin Transaction 
+	If FwFormCommit(_oModel)	
+		/* exemplo para gravação de outros dados
+		If _oModel:GetOperation() == MODEL_OPERATION_INSERT
+			_lNovo := .T.  //Caso fosse para gravar tabelas paralelas
+		Endif 
+    	If !RecLock('ZZR', _lNovo)
+			_lRet := .F.		
+		Else  	
+			ZZR->(MsUnlock())	
+		Endif 	
+		*/
+	Else
+		_lRet := .F.		
+	Endif
+	If !_lRet
+		DisarmTransaction()
+		_cMsg	:= "Problema na gravacao do LC !"
+		Help( ,,"ATENCAO", , _cMsg,1,0)
+	Endif 
+	ZA8->(MsUnlock())	
+End Transaction
+
+If _lret  //.And. _nOpc == MODEL_OPERATION_INSERT
+ 	_cCodCli    :=  _oModel:GetValue("ZA8_CODCLI")
+ 	_cLoja      :=  _oModel:GetValue("_cLoja")
+    U_ZLCAVZA8(_cCodCli, _cLoja)
+Endif
+
+Return _lRet
+
+
+
+
 
