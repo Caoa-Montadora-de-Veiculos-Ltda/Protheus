@@ -473,24 +473,20 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 		EndIf
 
 		//Verificar por codigo de produto conforme solicitado por Ze DAC 21/12/2021
-		
-		_cWhere += " AND EXISTS ( "  + CRLF
-		_cWhere += "				SELECT "  + CRLF
-		_cWhere += "					VS3.VS3_NUMORC "  + CRLF
-		_cWhere += " 				FROM " + CRLF
-		_cWhere += "					" + RetSQLName('VS3') +" VS3 "  + CRLF
-		_cWhere += "				WHERE " + CRLF
-		_cWhere += "						VS3.VS3_FILIAL = '"+ XFilial("VS3") + "' "	 + CRLF
-		_cWhere += "					AND VS3.VS3_NUMORC = VS1.VS1_NUMORC  "	+ CRLF
-		_cWhere += "					AND VS3.VS3_LOCAL  =  '" + _cLocal + "'  "	+ CRLF
-
 		If !Empty(_cCodProd)
-			_cWhere += "				AND VS3.VS3_CODITE = '"+ _cCodProd		+ "' "  + CRLF
+			_cWhere += " AND EXISTS ( "  + CRLF
+			_cWhere += "				SELECT "  + CRLF
+			_cWhere += "					VS3.VS3_NUMORC "  + CRLF
+			_cWhere += " 				FROM " + CRLF
+			_cWhere += "					" + RetSQLName('VS3') +" VS3 "  + CRLF
+			_cWhere += "				WHERE " + CRLF
+			_cWhere += "						VS3.VS3_FILIAL = '"+ XFilial("VS3") + "' "	 + CRLF
+			_cWhere += "					AND VS3.VS3_NUMORC = VS1.VS1_NUMORC  "	+ CRLF
+			_cWhere += "					AND VS3.VS3_LOCAL  =  '" + _cLocal   + "' " + CRLF
+			_cWhere += "				    AND VS3.VS3_CODITE =  '" + _cCodProd + "' "  + CRLF
+			_cWhere += "					AND VS3.D_E_L_E_T_ =  ' ' "  + CRLF
+			_cWhere += " ) " + CRLF
 		EndIf
-
-		_cWhere += "					AND VS3.D_E_L_E_T_ = ' ' "  + CRLF
-		_cWhere += " ) " + CRLF
-		
 
 		If _nXBO == 1
 			_cWhere += "AND VS1.VS1_XBO = 'S' " + CRLF
@@ -513,30 +509,29 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 		_cStatus := SubsTr(_cStatus,1,Len(_cStatus)-1)
 
 		//acrecentado validacoes gerais
-		_cWhere += 	" AND VS1.VS1_FILIAL	= '" +XFilial("VS1")+ "' " + CRLF
+		_cWhere += 	" AND VS1.VS1_FILIAL = '" + FWxFilial("VS1")+ "' " + CRLF
 		//caso seja armazem Franco da Rocha nao pode tratar com o numero do orcamento somente com o numero de aglutinacao DAC 02/02/2023
-		_cWhere += 	" AND VS1.VS1_NUMORC BETWEEN '" +_cNumOrcDe+ "'	AND '" +_cNumOrcAte+ "' " + CRLF 
+		_cWhere += 	fMontaSQL("VS1", "VS1_NUMORC", _cNumOrcDe, _cNumOrcAte)
 		_cWhere += 	" AND VS1.VS1_TIPORC = '1' " + CRLF
-		_cWhere += 	" AND VS1.VS1_XMARCA = '"    +_cMarca+ "' " + CRLF 
-		_cWhere += 	" AND VS1.VS1_XPICKI = ' ' " + CRLF
-		_cWhere += 	" AND VS1.VS1_CLIFAT BETWEEN '" +_cCliFatDe+ "'	AND '" +_cCliFatAte+ "' " + CRLF
-		_cWhere += 	" AND VS1.VS1_LOJA   BETWEEN '" +_cLojaCFDe+ "'	AND '" +_cLojaCFAte+ "' " + CRLF
+		_cWhere += 	" AND VS1.VS1_XMARCA = '" + _cMarca + "' " + CRLF 
+		_cWhere += 	" AND VS1.VS1_XPICKI = '" + Space(TamSX3("VS1_XPICKI")[1]) + "' " + CRLF
+		_cWhere += 	fMontaSQL("VS1", "VS1_CLIFAT", _cCliFatDe, _cCliFatAte)
+		_cWhere += 	fMontaSQL("VS1", "VS1_LOJA"  , _cLojaCFDe, _cLojaCFAte)
 		
 		If !Empty(_cClienteBC)
-			_cWhere += 	" AND VS1.VS1_CLIFAT NOT IN (" + substr(_cClienteBC,1,len(_cClienteBC)-1 ) + ")"
-		EndIf
-		
+			_cWhere += 	" AND VS1.VS1_CLIFAT || VS1.VS1_NUMORC NOT IN (" + substr(_cClienteBC,1,len(_cClienteBC)-1 ) + ") "
+		EndIf	
 		If !Empty(_cStatus)
 			_cWhere += 	" AND VS1.VS1_STATUS IN  (" +_cStatus+ ") " + CRLF
 		EndIf
-		_cWhere += 	" AND VS1.VS1_XDTIMP BETWEEN '" +DtOS(_dDataIni)+ "'	AND '" +DtOS(_dDataFim)+   "' " + CRLF 
+		_cWhere += 	fMontaSQL("VS1", "VS1_XDTIMP", DtOS(_dDataIni), DtOS(_dDataFim))
 		
 		_cWhere += 	" AND ( CASE  " + CRLF
 		_cWhere += 	"			WHEN VS1_XDATOS <> ' ' THEN VS1_XDATOS " + CRLF
 		_cWhere += 	"     		WHEN VS1_DATORC <> ' ' THEN VS1_DATORC " + CRLF
 		_cWhere += 	"         	ELSE VS1.VS1_XDTIMP 				   " + CRLF
 		_cWhere += 	"   	END) " + CRLF	
-		_cWhere += 	" BETWEEN '" +DtoS(_dDataIni)+ "'	AND '" +DtoS(_dDataFim)+   "' " + CRLF 	
+		_cWhere +=  fMontaSQL("", "VS1_DATORC", DtoS(_dDataIni), DtoS(_dDataFim))	
 		/*
 		VS1->VS1_STATUS == "0"  //Digitado
 		VS1->VS1_STATUS == "2"	//Margem Pendente
@@ -764,14 +759,18 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 		_cFormaPgto 	:= (_cAliasTRB)->VS1_FORPAG
 		_cTP 			:= AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) 
 		_aVS1			:= {}
+		_aVS1Alt        := {}
 		_lSepara		:= .F.
 		_lValCred 		:= .T.
 		_nLimAvalia 	:= 0
 		//DAC montar um while com controle do order by para pickin
 		//Guardo orcamentos para poder agrrupar os produtos nos itens
-  		While (_cAliasTRB)->(!Eof()) .And. _cTipoPed 	== (_cAliasTRB)->VS1_XTPPED .And. 	_cTipoModal	== (_cAliasTRB)->VS1_XTPTRA ;
-								  	 .And. _cCliFat  	== (_cAliasTRB)->VS1_CLIFAT .And. 	_cLoja 		== (_cAliasTRB)->VS1_LOJA ;
-								  	 .And. _cFormaPgto 	== (_cAliasTRB)->VS1_FORPAG
+			While (_cAliasTRB)->(!Eof());
+				.And. _cTipoPed   	== (_cAliasTRB)->VS1_XTPPED;
+				.And. _cTipoModal 	== (_cAliasTRB)->VS1_XTPTRA;
+				.And. _cCliFat  	== (_cAliasTRB)->VS1_CLIFAT;
+				.And. _cLoja 		== (_cAliasTRB)->VS1_LOJA  ;
+				.And. _cFormaPgto 	== (_cAliasTRB)->VS1_FORPAG
 
 				_lRet		 := .T.
 				_lZerado     := .F.
@@ -886,12 +885,14 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 						If !ZPECF8TVS3(VS1->VS1_NUMORC, VS1->VS1_XMARCA, @_aBackOrder, _cConectWis, _cCdEmpWIS, _cLocal, _cTPedTransf)
 							_lRet 		 := .F.
 							_lInconSaldo := .T.
+							_aVS1Alt      := {}
            					Disarmtransaction()
 						EndIf  
 					ElseIf _lRet
 						If !ZPECF08VS3(VS1->VS1_NUMORC, VS1->VS1_XMARCA, @_aBackOrder, _cConectWis, _cCdEmpWIS, _cLocal)
 							_lRet 		 := .F.
 							_lInconSaldo := .T.
+							_aVS1Alt      := {}
            					Disarmtransaction()
 						EndIf  
 					
@@ -910,17 +911,18 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 									If Empty(_cFaseRet)  //quando retorna em branco nao conseguiu definir limite de credito
 										_lRet 		:= .F.   
 										_lValCred 	:= .F.
+										_aVS1Alt      := {}
 										Disarmtransaction()
 									EndIf
 								Else
 									//Conforme Jose TOTVS caso esteja nesta fase voltar para zero se nao 01/12/2021 
 									If VS1->VS1_STATUS == "3"
-										VS1->(RecLock("VS1",.F.))
-											VS1->VS1_STATUS := "0"
-											VS1->VS1_XBO    := "N"
-											VS1->VS1_DATALT := Date()
-											VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
-										VS1->(MsUnlock())
+										_cObs := "Nao foi possivel recalcular valores deste orcamento referente a Onda "+_cAglutina+" ! "
+										_cObs += CRLF + "Favor Verificar os valores dos itens  ! "
+										aAdd(_aMensAglu, _cObs)							
+										fSZ1Alt("VS1_STATUS", "0")
+										fSZ1Alt("VS1_DATALT", Date())
+										fSZ1Alt("VS1_XHRALT", SubsTr(Time(),1,5))
 										//_lRet	:= .F.  DEIXAR CONTINUAR
 									EndIf
 								EndIf
@@ -939,6 +941,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 									//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado
 									If  VS1->VS1_XTPPED == _Tipo  //  Cintia Araujo 17/03/2025
 										lRet := .T.
+										_aVS1Alt := {}
 										//Disarmtransaction()
 									ElseIf  (SA1->A1_XSTAFP $ "1" .OR. (SA1->A1_XSTAFP == "3" .AND. SA1->A1_XBLQVEN == "2") ) //.AND. _nLimAvalia > 0 
 										//Caso ainda esteja bloqueado deveratentar liberar o limite de cr?dito que possui
@@ -954,8 +957,16 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 								EndIf
 								If !_lRet
 									_lValCred := .F.
+									_aVS1Alt := {}
 									Disarmtransaction()	
 								EndIf
+							ElseIf _cFaseRet == "3"
+								aAdd(_aMensAglu, "Nao foi possivel realizar liberacao parcial!")
+								fSZ1Alt("VS1_STATUS", "3")
+								fSZ1Alt("VS1_XBO"   , "N")
+								fSZ1Alt("VS1_DATALT", Date())
+								fSZ1Alt("VS1_XHRALT", SubsTr(Time(),1,5))
+								DisarmTransaction()								
 							EndIf	
 						EndIf	
 					Endif   //Fim tratamento por tipo pedido transferencia FDR
@@ -966,12 +977,17 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 					VS1->(DbGoto((_cAliasTRB)->NREGVS1))
 					If _lRet .and. !ZPECF08CAR(VS1->VS1_NUMORC, @_aBackOrder, @_aSeqVS3,(_cAliasTRB)->NREGVS1, @_aVS3Reg, _cLocal)
 						_lRet := .F.
+						_aVS1Alt := {}
            				Disarmtransaction()
 					EndIf	
 					//Cria separacao e faz reserva
 					If _lRet  .And. VS1->VS1_STATUS <> "3"  //somente deixar criar se nao for bloqueio de credito
 						_lRet := U_XOFUNLIB(VS1->VS1_NUMORC, _aSeqVS3, _aVS3Reg) 
 						If !_lRet
+							aAdd(_aMensAglu, "Rollback devido ao orcamento nao estar disponivel para separacao!")
+							fSZ1Alt("VS1_STATUS", "0")
+							fSZ1Alt("VS1_DATALT", Date())
+							fSZ1Alt("VS1_XHRALT", SubsTr(Time(),1,5))						
            					Disarmtransaction()
 						EndIf	
 					Endif
@@ -1572,20 +1588,21 @@ Cria o criterio da forma correta para pesquisa na query
 /*/
 Static Function fMontaSQL(cAlias as character, cCampo as character, cValor1 as character, cValor2 as character) as character
 
-	Local cSQL := "" as character
+	Local cSQL         := "" as character
+	Local cFieldFilter := IIF(!Empty(cAlias), " AND " + cAlias + "." + cCampo, "")
 
 	If !Empty(cValor1) .and. !Empty(cValor2)
 		If cValor1 = cValor2
-			cSQL := " AND " + cAlias + "." + cCampo + " = '" + PadR(cValor1, TamSX3(cCampo)[1]) + "' " + CRLF
+			cSQL := cFieldFilter + " = '" + PadR(cValor1, TamSX3(cCampo)[1]) + "' " + CRLF
 		Else
-			cSQL := " AND " + cAlias + "." + cCampo + " BETWEEN '" + PadR(cValor1, TamSX3(cCampo)[1]) + "' AND '" + PadR(cValor2, TamSX3(cCampo)[1]) + "' " + CRLF
+			cSQL := cFieldFilter + " BETWEEN '" + PadR(cValor1, TamSX3(cCampo)[1]) + "' AND '" + PadR(cValor2, TamSX3(cCampo)[1]) + "' " + CRLF
 		EndIf
 	ElseIf !Empty(cValor1) .and. Empty(cValor2)
-		cSQL := " AND " + cAlias + "." + cCampo + " >= '" + PadR(cValor1, TamSX3(cCampo)[1]) + "' " + CRLF
+		cSQL := cFieldFilter + " >= '" + PadR(cValor1, TamSX3(cCampo)[1]) + "' " + CRLF
 	ElseIf !Empty(cValor2) .and. cValor2 = Replicate("Z", Len(cValor2))
 		cSQL := ""
 	ElseIf Empty(cValor1) .and. !Empty(cValor2)
-		cSQL := " AND " + cAlias + "." + cCampo + " <= '" + PadR(cValor2, TamSX3(cCampo)[1]) + "' " + CRLF
+		cSQL := cFieldFilter + " <= '" + PadR(cValor2, TamSX3(cCampo)[1]) + "' " + CRLF
 	Endif
 
 Return(cSQL)
