@@ -11,7 +11,7 @@ Relatório de Verificação/Divergência - CKOCOL x Notas de Entrada
 @since      04/08/2025
 @version    12.1.2210 ou superior
 @type       User Function
-@return     Nil
+@return     Nil  
 /*/
 User Function ZFATR010()
     Local oProcess
