@@ -340,80 +340,71 @@ Responsavel pelo processamento Aglutinando e Separando do orcamento passando pel
 @history    06/07/2022, DAC, Alterado select para onda incluido para nao trazer com picking preenchido ZK_XPICKI
 /*/
 Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel, _oSay )
-	
-	Local   _cAliasTRB    	:= GetNextAlias()                                          as character
-	Local   _cAliasTP       := GetNextAlias()                                          as character
-	Local   _cCliFatDe 		:= _aRet[01]                                               as character
-	Local   _cLojaCFDe		:= _aRet[02]                                               as character
-	Local   _cCliFatAte 	:= _aRet[03]                                               as character
-	Local   _cLojaCFAte 	:= _aRet[04]                                               as character
-	Local   _dDataIni		:= _aRet[05]                                               as date
-	Local   _dDataFim		:= _aRet[06]                                               as date
-	Local   _cNumOrcDe 		:= _aRet[07]                                               as character
-	Local   _cNumOrcAte 	:= _aRet[08]                                               as character
-	Local   _cCodProd		:= _aRet[09]                                               as character
-	Local   _cMarca			:= _aRet[10]                                               as character
-	Local   _nXBO			:= _aRet[11]                                               as numeric
-	Local   _nTodos			:= _aRet[Len(_aRet) -1]                                    as numeric
-	Local   _nByPass		:= _aRet[Len(_aRet)]                                       as numeric
-	Local   _cWhere			:= ""                                                      as character
-	Local   _aWherePed		:= {}                                                      as array
-	Local   _aWhereTra		:= {}                                                      as array
-	Local   _aVS1			:= {}                                                      as array
-	Local   _lRet			:= .T.                                                     as logical
-	Local   _lSepara		:= .F.                                                     as logical
-	Local   _lValCred  		:= .T.                                                     as logical
-	Local   _cFaseConf 		:= Alltrim(GetNewPar("MV_MIL0095","4"))                    as character // Fase de Conferencia e Separacao
-	Local   _cFaseOrc 		:= AllTrim(GetNewPar("MV_FASEORC","023R45F"))              as character
-	Local   _cConectWis  	:= AllTrim(SuperGetMV( "CMV_PEC031"  ,,"WIS.V_ENDERECO_ESTOQUE@DBLINK_WISPROD")) as character
-	Local   _cTPedTransf 	:= AllTrim(SuperGetMV( "CMV_PEC038" ,,"" ))                as character //tipo de pedido de transferencia
-	Local   _nRegProcess	:= 0                                                       as numeric
-	Local   _nProcessado	:= 0                                                       as numeric
-	Local   _nGerado		:= 0                                                       as numeric
-	Local   _nTotByPass		:= 0                                                       as numeric
-	Local   _nLimAvalia		:= 0                                                       as numeric
-	Local   _nEnviado 		:= 0                                                       as numeric
-	Local   _nEnviadoErr 	:= 0                                                       as numeric
-	Local   nI              := 0                                                       as numeric
-	Local   _lInconSaldo	:= .F.                                                     as logical
-	Local   _cStatus        := ""                                                      as character
-	Local   _nPos           := 0                                                       as numeric
-	Local   _cObs           := ""                                                      as character
-	Local   _aBackOrder     := {}                                                      as array
-	Local   _aSeqVS3        := {}                                                      as array
-	Local   _aVS3Reg        := {}                                                      as array
-	Local   _cTipoPed		:= ""                                                      as character
-	Local   _cTipoModal	:= ""                                                      as character
-	Local   _cCliFat		:= ""                                                      as character
-	Local   _cLoja 		:= ""                                                      as character
-	Local   _cFormaPgto 	:= ""                                                      as character
-	Local   _cFasePrd       := ""                                                      as character
-	Local   _nPosCpo        := 0                                                       as numeric
-	Local   _cPicking       := ""                                                      as character
-	Local   _dInicio        := CtoD("")                                                as date
-	Local   _cHsInicio      := ""                                                      as character
-	Local   _dFinal         := CtoD("")                                                as date
-	Local   _cHsFinal       := ""                                                      as character
-	Local   _cCdEmpWIS      := ""                                                      as character
-	Local   _cLojaCredito   := ""                                                      as character
-	Local   _cFaseRet       := ""                                                      as character
-	Local   _cTP            := ""                                                      as character
-	Local   _cTpPed         := ""                                                      as character
-	Local   _Tipo           := ""                                                      as character
-	Local   cLista          := ""                                                      as character
-	Local   _Arm02          := .F.                                                     as logical
-	Local   _lErroPrc       := .F.                                                     as logical
-	Local   _cErroPrc       := ""                                                      as character
-	Local   _aRegProc       := {}                                                      as array
-	Local   _nRegAtual      := 0                                                       as numeric
+Local _cAliasTRB    	:= GetNextAlias()      
+Local _cAliasTP         := GetNextAlias() 
+Local _cCliFatDe 		:= _aRet[01]
+Local _cLojaCFDe		:= _aRet[02]
+Local _cCliFatAte 	    := _aRet[03]
+Local _cLojaCFAte 		:= _aRet[04]
+Local _dDataIni			:= _aRet[05]
+Local _dDataFim			:= _aRet[06]
+Local _cNumOrcDe 		:= _aRet[07]
+Local _cNumOrcAte 		:= _aRet[08]
+Local _cCodProd			:= _aRet[09]
+Local _cMarca			:= _aRet[10]
+Local _nXBO				:= _aRet[11]
+Local _nTodos			:= _aRet[Len(_aRet) -1]
+Local _nByPass			:= _aRet[Len(_aRet)]
+Local _cWhere			:= ""
+Local _aWherePed		:= {}
+Local _aWhereTra		:= {}
+Local _aVS1				:= {}
+Local _lRet				:= .T.
+Local _lSepara			:= .F.
+Local _lValCred  		:= .T. 	
 
-	Private _lZerado      := .F.
-	Private _aVS1Alt      := {}
+Local _cFaseConf 		:= Alltrim(GetNewPar("MV_MIL0095","4")) // Fase de Conferencia e Separacao
+Local _cFaseOrc 		:= AllTrim(GetNewPar("MV_FASEORC","023R45F"))
+Local _cConectWis  		:= AllTrim(SuperGetMV( "CMV_PEC031"  ,,"WIS.V_ENDERECO_ESTOQUE@DBLINK_WISPROD")) 
+Local _cTPedTransf 		:= AllTrim(SuperGetMV( "CMV_PEC038" ,,"" ))   //Parametro para indicacao de tipo de pedido de transferencia
 
-	_dInicio 	:= Date()
-	_cHsInicio 	:= SubsTr(Time(),1,5)
-	_dFinal 	:= Date() 
-	_cHsFinal	:= Substr(Time(),1,5)
+Local _nRegProcess		:= 0
+Local _nProcessado		:= 0
+Local _nGerado			:= 0
+Local _nTotByPass		:= 0
+Local _nLimAvalia		:= 0
+Local	_nEnviado 		
+Local	_nEnviadoErr 	
+
+Local _lInconSaldo		
+Local _cStatus
+Local _nPos
+Local _cObs
+Local _aBackOrder
+Local _aSeqVS3
+Local _aVS3Reg
+Local _cTipoPed		
+Local _cTipoModal	
+Local _cCliFat		
+Local _cLoja 		
+Local _cFormaPgto 	
+Local _cFasePrd
+Local _nPosCpo
+Local _cPicking
+Local _dInicio 
+Local _cHsInicio 
+Local _dFinal 
+Local _cHsFinal
+Local _cCdEmpWIS
+Local _cLojaCredito
+Local _cFaseRet
+Local _cTP
+Local	_cObs2	:=	""
+Private _lZerado      := .F.
+_dInicio 	:= Date()
+_cHsInicio 	:= SubsTr(Time(),1,5)
+_dFinal 	:= Date() 
+_cHsFinal	:= Substr(Time(),1,5)
 
 	//Definir as fases que serao atendidas no processo
 	_nPosCpo := AT(_cFaseConf, _cFaseOrc)
@@ -1046,6 +1037,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 				_cObs := 	Upper("Aglutinado/Separacao "+ _cAglutina +" em "+ DtoC(Date()) +" "+ ;
 							SubsTr(Time(),1,5) +" hs." +If(_lRet," com sucesso "," nao realizado")) + CRLF
 				_cObs += "PROCESSANDO ARMAZEM -> "+ _cLocal + CRLF
+				_cObs += _cObs2 + Iif( !Empty(_cObs2), CRLF, "" )
 				
 				If Len(_aMensAglu) > 0
 					For _nPos := 1 To Len(_aMensAglu)

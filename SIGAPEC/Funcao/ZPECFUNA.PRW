@@ -1541,7 +1541,8 @@ Responsavel por validar a Limite de Crédito FASE 3
 			Alteracao incluindo tipo de pgto diferenciado que nao ira verificar limite de crédito solicitacao Aline, DAC - 13/03/2023
 /*/
 
-User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed, _cCondPgtoPed, _cStatusPed, _nLimAvalia, _aMsg)
+User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed, _cCondPgtoPed, _cStatusPed, _nLimAvalia, _aMsg, lOriSc5)
+
 	Local _aAreaSA1   	:= SA1->(GetArea())
 	Local _aArea	   	:= GetArea()
 	Local _cFaseRet		:= ""
@@ -1560,6 +1561,7 @@ User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed
 	Default _cStatusPed 	:= ""
 	Default _nLimAvalia 	:= 0
 	Default _aMsg			:= {}
+	Default	lOriSc5			:=	.F.	// Chamado INC0171152
 
 	Begin Sequence
 		If Empty(_cCliente) .Or. Empty(_cTabPed) .Or. Empty(_cPedido) .or. _nValTotPed <= 0 
@@ -1575,9 +1577,9 @@ User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed
 			_cFaseRet 	:= "0"
 			Break
 		EndIf
-		//003;011;025       
+
 		If !Empty(_cTpPgtoVista)  //!Empty(GetNewPar("MV_CPNCLC","")) 
-			If !AllTrim(_cCondPgtoPed) $ _cTpPgtoVista  .And. _lAvaliaPecas //GetMv("MV_CPNCLC") 
+			If !AllTrim(_cCondPgtoPed) $ _cTpPgtoVista  .And. ( _lAvaliaPecas  .Or. lOriSc5 ) // Chamado INC0171152
 				//Caso nao tenha informado condicao pgto
 				If Empty(_cCondPgtoPed)
 					//Local onde sera validado o limite de credito      
