@@ -48,73 +48,94 @@ Return _lRet
 	/*/
 
 Static Function M410PVNFLC(_oSay)
-//Local _nRecSC5	:= ParamIxb
-Local _lRet			:= .T.
-Local _aMsg			:= {}
-Local _nLimAvalia	:= 0   //Residuo do limite de cr�dito caso n�o tenha aprova��o
-Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,, ""))  //Tipos de Opera��o para analise do cr�dito - CAOA   54;91;90;67;82;93
-Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039" ,, "" ) ) 	//Condi��o de Pagamento a qual liberar� sem avalia��o do Limite de Cr�dito
-Local _lJob			:= IsBlind()
-Local _cFaseRet
-Local _cMens
-Local _nPos
-Local __cCliLiCred  := AllTrim(SuperGetMV( "CMV_FAT014" ,, "" ) ) //"00057601"
 
-Begin Sequence
-  	If !Empty(SC5->C5_NOTA)
-		AAdd(_aMsg, "Pedido "+SC5-C5_NUM+" possui nota fiscal "+SC5->C5_NOTA+" !")
-        _lRet := .F.
-		Break
-    EndIf
-	//Encontrar Tipo de Opera��o para avaliar
-	_cTpOperPed := XLOCTPOPPE("SC6",SC5->C5_NUM)  	
-	If Empty(_cTpOperPed)
-		AAdd(_aMsg, "Parametro tipo de Operacao, nao contem informacoes !")
-        _lRet := .F.
-		Break
-	Endif
-	If !_cTpOperPed $ _cTpOper
-		Break
-	EndIf
-	//somar itens do pedido	
-	_nTotPedido	:= M410PVNFTNF(SC5->C5_NUM)
-	If _nTotPedido == 0
-		AAdd(_aMsg, "Total dos itens zerados !")
-        _lRet := .F.
-		Break
-	Endif
-    //Se estiver cadastrado par�metro para condi��o especial de pgto liberar� o limite de cr�dito automaticamente
-    If !Empty(_cTpPgtoEsp) .And. SC5->C5_CONDPAG $ _cTpPgtoEsp
-        _cMens := "Pedido "+SC5->C5_NUM+ " liberado conforme condicao de pgto especial ! "
-        AAdd(_aMsg, _cMens )
-		U_ZGENLZA2(SC5->C5_CONDPAG, _cTpPgtoEsp, "C5_CONDPAG", "LIBERACAO ESPECIAL", _cMens ,/*_cUserSol*/)
-        _lRet := .T.
-        Break
-    EndIf
-	if SC5->C5_CLIENTE + SC5->C5_LOJACLI $ __cCliLiCred    //Byapass da valida��o de credito
-		_cFaseRet := "0"
-		Sleep(5000)
-	Else
-		_cFaseRet := U_XFASLIMCRE( "SC5", SC5->C5_CLIENTE, SC5->C5_NUM, _nTotPedido, _cTpOperPed, SC5->C5_CONDPAG, "0", @_nLimAvalia, @_aMsg)  //ZPECFUNA
+	Local _lRet			:= .T.
+	Local _aMsg			:= {}
+	Local _nLimAvalia	:= 0   //Residuo do limite de cr�dito caso n�o tenha aprova��o
+	Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,, ""))  //Tipos de Opera��o para analise do cr�dito - CAOA   54;91;90;67;82;93
+	Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039" ,, "" ) ) 	//Condi��o de Pagamento a qual liberar� sem avalia��o do Limite de Cr�dito
+	Local _lJob			:= IsBlind()
+	Local _cFaseRet
+	Local _cMens
+	Local _nPos
+	Local __cCliLiCred  := AllTrim(SuperGetMV( "CMV_FAT014" ,, "" ) ) //"00057601"	
+	Local	_cxCliente	:=	_cxLoja	:=	""
+	Local	lOriSc5		:=	.T.
+
+	Begin Sequence
+  	
+		If !Empty(SC5->C5_NOTA)
+			AAdd(_aMsg, "Pedido "+SC5-C5_NUM+" possui nota fiscal "+SC5->C5_NOTA+" !")
+        	_lRet := .F.
+			Break
+    	EndIf
+
+		// Chamado INC0171152
+		//Verificar se o Cliente possui cadastrado a loja deve ser pesquisada conforme tipo de crédito 
+		_cxCliente	:=	SC5->C5_CLIENTE
+		_cxLoja := U_XLJLCREDito(_cxCliente)
+		If Empty(_cxLoja)
+			AAdd(_aMsg, "Nao localizado cliente contendo Limite de Credito com codigo " + _cxCliente +" !")		
+			_lRet := .F.
+			Break
+		Endif
+
+		//Encontrar Tipo de Opera��o para avaliar
+		_cTpOperPed := XLOCTPOPPE("SC6",SC5->C5_NUM)  	
+		If Empty(_cTpOperPed)
+			AAdd(_aMsg, "Parametro tipo de Operacao, nao contem informacoes !")
+        	_lRet := .F.
+			Break
+		Endif
+	
+		If !_cTpOperPed $ _cTpOper
+			Break
+		EndIf
+	
+		//somar itens do pedido	
+		_nTotPedido	:= M410PVNFTNF(SC5->C5_NUM)
+		If _nTotPedido == 0
+			AAdd(_aMsg, "Total dos itens zerados !")
+        	_lRet := .F.
+			Break
+		Endif
+    
+		//Se estiver cadastrado par�metro para condi��o especial de pgto liberar� o limite de cr�dito automaticamente
+    	If !Empty(_cTpPgtoEsp) .And. SC5->C5_CONDPAG $ _cTpPgtoEsp
+        	_cMens := "Pedido "+SC5->C5_NUM+ " liberado conforme condicao de pgto especial ! "
+        	AAdd(_aMsg, _cMens )
+			U_ZGENLZA2(SC5->C5_CONDPAG, _cTpPgtoEsp, "C5_CONDPAG", "LIBERACAO ESPECIAL", _cMens ,/*_cUserSol*/)
+        	_lRet := .T.
+        	Break
+    	EndIf
+	
+		// Chamado INC0171152
+		if SC5->C5_CLIENTE + SC5->C5_LOJACLI $ __cCliLiCred    //Byapass da valida��o de credito
+			_cFaseRet := "0"
+			Sleep(5000)
+		Else
+			_cFaseRet := U_XFASLIMCRE( "SC5", SC5->C5_CLIENTE, SC5->C5_NUM, _nTotPedido, _cTpOperPed, SC5->C5_CONDPAG, "0", @_nLimAvalia, @_aMsg, lOriSc5)  //ZPECFUNA
+		EndIf
+
+		If _cFaseRet <> "0"
+			_lRet		:= .F.
+			Break
+		EndIf
+	End Sequence
+
+	If Len(_aMsg) > 0
+		_cMens := "M410PVNF"+ CRLF
+		For _nPos := 1 To Len(_aMsg)
+			_cMens += Upper(_aMsg[_nPos]) + CRLF
+		Next _nPos
+		Conout(_cMens)
+	
+		If !_lJob .and. !_lRet
+			FWAlertWarning(_cMens, "[M410PVNFLC] - Atencao")
+		EndIf	
+	
 	EndIf
 
-	If _cFaseRet <> "0"
-		_lRet		:= .F.
-		Break
-	EndIf
-End Sequence
-If Len(_aMsg) > 0
-	_cMens := "M410PVNF"+ CRLF
-	For _nPos := 1 To Len(_aMsg)
-		_cMens += Upper(_aMsg[_nPos]) + CRLF
-	Next _nPos
-	Conout(_cMens)
-	
-	If !_lJob .and. !_lRet
-		FWAlertWarning(_cMens, "[M410PVNFLC] - Atencao")
-	EndIf	
-	
-EndIf
 Return _lRet 
 
 

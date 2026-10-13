@@ -273,70 +273,75 @@ Responsavel pelo processamento Aglutinando e Separando do orcamento passando pel
 @history    06/07/2022 DAC - Alterado select para onda inclu?do para nao trazer com picking preenchido ZK_XPICKI
 /*/
 Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel, _oSay )
-Local _cAliasTRB    	:= GetNextAlias()      
-Local _cAliasTP         := GetNextAlias() 
-Local _cCliFatDe 		:= _aRet[01]
-Local _cLojaCFDe		:= _aRet[02]
-Local _cCliFatAte 	    := _aRet[03]
-Local _cLojaCFAte 		:= _aRet[04]
-Local _dDataIni			:= _aRet[05]
-Local _dDataFim			:= _aRet[06]
-Local _cNumOrcDe 		:= _aRet[07]
-Local _cNumOrcAte 		:= _aRet[08]
-Local _cCodProd			:= _aRet[09]
-Local _cMarca			:= _aRet[10]
-Local _nXBO				:= _aRet[11]
-Local _nTodos			:= _aRet[Len(_aRet) -1]
-Local _nByPass			:= _aRet[Len(_aRet)]
-Local _cWhere			:= ""
-Local _aWherePed		:= {}
-Local _aWhereTra		:= {}
-Local _aVS1				:= {}
-Local _lRet				:= .T.
-Local _lSepara			:= .F.
-Local _lValCred  		:= .T. 	
 
-Local _cFaseConf 		:= Alltrim(GetNewPar("MV_MIL0095","4")) // Fase de Conferencia e Separacao
-Local _cFaseOrc 		:= AllTrim(GetNewPar("MV_FASEORC","023R45F"))
-Local _cConectWis  		:= AllTrim(SuperGetMV( "CMV_PEC031"  ,,"WIS.V_ENDERECO_ESTOQUE@DBLINK_WISPROD")) 
-Local _cTPedTransf 		:= AllTrim(SuperGetMV( "CMV_PEC038" ,,"" ))   //Parametro para indicacao de tipo de pedido de transferencia
+	Local _cAliasTRB    	:= GetNextAlias()      
+	Local _cAliasTP         := GetNextAlias() 
+	Local _cCliFatDe 		:= _aRet[01]
+	Local _cLojaCFDe		:= _aRet[02]
+	Local _cCliFatAte 	    := _aRet[03]
+	Local _cLojaCFAte 		:= _aRet[04]
+	Local _dDataIni			:= _aRet[05]
+	Local _dDataFim			:= _aRet[06]
+	Local _cNumOrcDe 		:= _aRet[07]
+	Local _cNumOrcAte 		:= _aRet[08]
+	Local _cCodProd			:= _aRet[09]
+	Local _cMarca			:= _aRet[10]
+	Local _nXBO				:= _aRet[11]
+	Local _nTodos			:= _aRet[Len(_aRet) -1]
+	Local _nByPass			:= _aRet[Len(_aRet)]
+	Local _cWhere			:= ""
+	Local _aWherePed		:= {}
+	Local _aWhereTra		:= {}
+	Local _aVS1				:= {}
+	Local _lRet				:= .T.
+	Local _lSepara			:= .F.
+	Local _lValCred  		:= .T. 	
 
-Local _nRegProcess		:= 0
-Local _nProcessado		:= 0
-Local _nGerado			:= 0
-Local _nTotByPass		:= 0
-Local _nLimAvalia		:= 0
-Local	_nEnviado 		
-Local	_nEnviadoErr 	
+	Local _cFaseConf 		:= Alltrim(GetNewPar("MV_MIL0095","4")) // Fase de Conferencia e Separacao
+	Local _cFaseOrc 		:= AllTrim(GetNewPar("MV_FASEORC","023R45F"))
+	Local _cConectWis  		:= AllTrim(SuperGetMV( "CMV_PEC031"  ,,"WIS.V_ENDERECO_ESTOQUE@DBLINK_WISPROD")) 
+	Local _cTPedTransf 		:= AllTrim(SuperGetMV( "CMV_PEC038" ,,"" ))   //Parametro para indicacao de tipo de pedido de transferencia
 
-Local _lInconSaldo		
-Local _cStatus
-Local _nPos
-Local _cObs
-Local _aBackOrder
-Local _aSeqVS3
-Local _aVS3Reg
-Local _cTipoPed		
-Local _cTipoModal	
-Local _cCliFat		
-Local _cLoja 		
-Local _cFormaPgto 	
-Local _cFasePrd
-Local _nPosCpo
-Local _cPicking
-Local _dInicio 
-Local _cHsInicio 
-Local _dFinal 
-Local _cHsFinal
-Local _cCdEmpWIS
-Local _cLojaCredito
-Local _cFaseRet
-Local _cTP
-Private _lZerado      := .F.
-_dInicio 	:= Date()
-_cHsInicio 	:= SubsTr(Time(),1,5)
-_dFinal 	:= Date() 
-_cHsFinal	:= Substr(Time(),1,5)
+	Local _nRegProcess		:= 0
+	Local _nProcessado		:= 0
+	Local _nGerado			:= 0
+	Local _nTotByPass		:= 0
+	Local _nLimAvalia		:= 0
+	Local	_nEnviado 		
+	Local	_nEnviadoErr 	
+
+	Local _lInconSaldo		
+	Local _cStatus
+	Local _nPos
+	Local _cObs
+	Local _aBackOrder
+	Local _aSeqVS3
+	Local _aVS3Reg
+	Local _cTipoPed		
+	Local _cTipoModal	
+	Local _cCliFat		
+	Local _cLoja 		
+	Local _cFormaPgto 	
+	Local _cFasePrd
+	Local _nPosCpo
+	Local _cPicking
+	Local _dInicio 
+	Local _cHsInicio 
+	Local _dFinal 
+	Local _cHsFinal
+	Local _cCdEmpWIS
+	Local _cLojaCredito
+	Local _cFaseRet
+	Local _cTP
+
+	Local	_cObs2	:=	""
+
+	Private _lZerado      := .F.
+
+	_dInicio 	:= Date()
+	_cHsInicio 	:= SubsTr(Time(),1,5)
+	_dFinal 	:= Date() 
+	_cHsFinal	:= Substr(Time(),1,5)
 
 Begin Sequence
 	//Definir as fases que serao atendidas no processo
@@ -699,6 +704,7 @@ Begin Sequence
 				(_cAliasTRB)->(DbSkip())
 				Loop
 			Endif		
+			
 			//No caso de ja possuir reserva aguardar
 			If VS1->VS1_STATUS $ "R_T"
 				VS1->(RecLock("VS1",.F.))
@@ -708,6 +714,7 @@ Begin Sequence
 				(_cAliasTRB)->(DbSkip())
 				Loop
 			Endif
+			
 			//Validar Valor Minimo
 			If (_cAliasTRB)->LIMITE_SX5 > 0 .And. (_cAliasTRB)->LIMITE_SX5 > VS1->VS1_VTOTNF 
 				VS1->(RecLock("VS1",.F.))
@@ -727,6 +734,7 @@ Begin Sequence
 					VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
 				VS1->(MsUnlock())
 			EndIf
+			
 			//somente validar se nao for transferEncia o tipo de pedido, esta transferEncia sera de Barueri para FDR DAC 08/02/2023
 			If Empty(_cTPedTransf) .Or. AllTrim(VS1->VS1_XTPPED) <> _cTPedTransf
 				//Verificar se existe divergEncia de Tabela
@@ -762,7 +770,9 @@ Begin Sequence
 					EndIf
 				EndIf
 			Endif	
-			//Verifica Saldos 
+			
+			//Verifica Saldos
+			_cObs2 		:= "" 
 			If _lRet
 				_aBackOrder 	:= {}
 				_lInconSaldo 	:= .F.  //inconsistencias com saldo serco as unicas que gravarao XBO = S conforme alinhado com Ze 04/02/2022  DAC 04/02/2022
@@ -780,7 +790,19 @@ Begin Sequence
 							_lInconSaldo := .T.
            					Disarmtransaction()
 						EndIf  
-					
+
+						// Chamado INC0171152
+						//Verificar se o Cliente possui cadastrado a loja deve ser pesquisada conforme tipo de crédito 
+						_cxCliente	:=	VS1->VS1_CLIFAT
+						_cxLoja 	:= U_XLJLCREDito(_cxCliente)
+						_cObs2 		:= ""
+						If Empty(_cxLoja)
+							_cObs2 		:=	"CLIENTE " + _cxCliente + " NAO POSSUI LIBERACAO DE CREDTO!" 
+							_lRet 		:= .F.   
+							_lValCred 	:= .F.
+							Disarmtransaction()
+						Endif
+
 						//Caso esteja com bloqueio de limite verificar se e possivel utilizar o limite para os itens existentes em quanto o valor estiver atendendo a quantidade
 						If _lRet 
 							//Verifica Limite de Credito
@@ -881,7 +903,8 @@ Begin Sequence
 			_cObs := 	Upper("Aglutinado/Separacao "+ _cAglutina +" em "+ DtoC(Date()) +" "+ ;
 		  				SubsTr(Time(),1,5) +" hs." +If(_lRet," com sucesso "," nao realizado")) + CRLF
 			_cObs += "PROCESSANDO ARMAZEM -> "+ _cLocal + CRLF
-			
+			_cObs += _cObs2 + Iif( !Empty(_cObs2), CRLF, "" )
+
 			If Len(_aMensAglu) > 0
 				For _nPos := 1 To Len(_aMensAglu)
 					If !Empty(_aMensAglu[_nPos])
@@ -889,6 +912,7 @@ Begin Sequence
 					EndIf	
 				Next
 			EndIf
+
   			VS1->(RecLock("VS1",.F.))
 				VS1->VS1_XAGLU 		:= _cAglutina  //Gravar o numero da Aglutinacao
 				VS1->VS1_XDTAGL		:= Date()
@@ -897,16 +921,6 @@ Begin Sequence
 				VS1->VS1_OBSAGL		:= _cObs + CRLF  + AllTrim(VS1->VS1_OBSAGL)
 				VS1->VS1_DATALT 	:= Date()
 				VS1->VS1_XHRALT		:= SubsTr(Time(),1,5)
-				//caso tenha passado nao estar marcado como problema 
-				/*
-				If _lInconSaldo .and. VS1->VS1_XBO <> "S"
-					If _lRet 
-						VS1->VS1_XBO	:= "N"
-					ElseIf !_lRet 
-						VS1->VS1_XBO	:= "S"
-					EndIf
-				EndIf
-				*/
 				If _lZerado
 					VS1->VS1_XBO	:= "E"
 					VS1->VS1_STATUS := "0"
@@ -925,21 +939,11 @@ Begin Sequence
 					_cClienteBC += "'" + VS1->VS1_CLIFAT + "',"
 				EndIf	
 			VS1->(MsUnlock()) // Retirar SoftLock do VS1
+
 			(_cAliasTRB)->(DbSkip())
 			_oSay:SetText(StrZero(_nRegProcess,7)+" Registros - Reg. Lidos " + StrZero(_nProcessado,7)+ " Reg. Gerados "+StrZero(_nGerado,7)  )
 			ProcessMessage() 
 			
-			/* Alterado DAC 17/09/2026
-			//Verificar o tipo de orcamento na Vx5, para saber se aglutina ou nao 
-            _cTP := AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do or???amento (Venda/Transferencia/Remessa)
-
-			//Verifica se e para aglutina, caso nao seja para aglutina ele sai fora
-            If (_cAliasTRB)->(!Eof())  .And. (_cTipoPed 	= (_cAliasTRB)->VS1_XTPPED  .And. 	_cTipoModal	= (_cAliasTRB)->VS1_XTPTRA ;
-									   .And.  _cCliFat  	= (_cAliasTRB)->VS1_CLIFAT  .And. 	_cLoja 		= (_cAliasTRB)->VS1_LOJA ;
-									   .And.  _cFormaPgto   = (_cAliasTRB)->VS1_FORPAG) .and.   _cTP       =  (_cAliasTRB)->VS1_XTPPED  //sE ACHOU NA Z07
-               Exit
-			Endif
-			*/
 			If Empty(_cTP)  //Solicitado pelo Felipe 21/09/26
 				Exit
 			Endif 
