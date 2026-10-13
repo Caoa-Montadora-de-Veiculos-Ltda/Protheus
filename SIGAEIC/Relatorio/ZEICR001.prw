@@ -48,15 +48,19 @@ Static Function zMontadora()
 	Local oExcel
 	Local aParamBox 	:= {}
 	Local aRet 			:= {}
+	Local aCodigos      := {}
 	Local nTotReg		:= 0
+	Local nI            := 0
+	Local cCodList      := " "
+	Local cInClause     := " "
 
-	aAdd(aParamBox,{1 ,"Invoice De:" 	,Space(TamSX3("ZM_INVOICE")[1])	,"@!","","SW9_1","",80	,.F.}) // Tipo caractere
-	aAdd(aParamBox,{1 ,"Invoice Ate:" 	,Space(TamSX3("ZM_INVOICE")[1])	,"@!","","SW9_1","",80	,.T.}) // Tipo caractere
-	aAdd(aParamBox,{1 ,"Lote:" 			,Space(TamSX3("ZM_LOTE")[1])	,"@!","","","",80		,.F.}) // Tipo caractere
-	aAdd(aParamBox,{1 ,"BL:" 			,Space(TamSX3("ZM_BL")[1])		,"@!","","","",80		,.F.}) // Tipo caractere
-	aAdd(aParamBox,{1 ,"Produto:" 		,Space(TamSX3("ZM_PROD")[1])	,"@!","","","",80		,.F.}) // Tipo caractere
-	aAdd(aParamBox,{1 ,"Processo:" 		,Space(TamSX3("W9_HAWB")[1])	,"@!","","","",80		,.F.}) // Tipo caractere
-
+	aAdd(aParamBox,{1 ,"Invoice De:" 	     ,Space(TamSX3("ZM_INVOICE")[1]),"@!", "" ,"SW9_1","",80,.F.}) // Tipo caractere
+	aAdd(aParamBox,{1 ,"Invoice Ate:" 	     ,Space(TamSX3("ZM_INVOICE")[1]),"@!", "" ,"SW9_1","",80,.F.}) // Tipo caractere
+	aAdd(aParamBox,{1 ,"Lote:" 			     ,Space(TamSX3("ZM_LOTE")[1])	,"@!", "" , "" , "" ,80	,.F.}) // Tipo caractere
+	aAdd(aParamBox,{1 ,"BL:" 			     ,Space(TamSX3("ZM_BL")[1])		,"@!", "" , "" , "" ,80	,.F.}) // Tipo caractere
+	aAdd(aParamBox,{1 ,"Produto:" 		     ,Space(TamSX3("ZM_PROD")[1])	,"@!", "" , "" , "" ,80	,.F.}) // Tipo caractere
+	aAdd(aParamBox,{1 ,"Processo:" 		     ,Space(TamSX3("W9_HAWB")[1])	,"@!", "" , "" , "" ,80	,.F.}) // Tipo caractere
+    aAdd(aParamBox,{1, "Invoice Aleatórias"  ,Space(80)                     , "" , "" , "" , "" ,80 ,.F.})
 
 	If ParamBox(aParamBox,"Parametros para geração do Arquivo...",@aRet)
 
@@ -141,6 +145,27 @@ Static Function zMontadora()
 		If !Empty(aRet[6])
 			cQuery += " AND SW9.W9_HAWB = '" + aRet[6] + " ' "
 		EndIf
+
+		// Filtro por Lista de Códigos Aleatórios (Separados por vírgula ou ponto e vírgula)
+		If !Empty(cCodList)
+			// Padroniza separadores para vírgula
+			cCodList := StrTran(cCodList, ";", ",")
+			aCodigos := Split(cCodList, ",")
+
+			// Monta a cláusula IN ('000001','000005',...)
+			For nI := 1 To Len(aCodigos)
+				If !Empty(AllTrim(aCodigos[nI]))
+					cInClause += "'" + AllTrim(aCodigos[nI]) + "',"
+				EndIf
+			Next nI
+
+			If !Empty(cInClause)
+				// Remove a última vírgula sobressalente
+				cInClause := SubStr(cInClause, 1, Len(cInClause) - 1)
+				cSql += "   AND SA1.A1_COD IN (" + cInClause + ") " + CRLF
+			EndIf
+		EndIf
+
 		cQuery += " AND SZM.D_E_L_E_T_ = ' ' "
 
 		cQuery := ChangeQuery(cQuery)
