@@ -1,0 +1,2 @@
+update u_cxzluy_pr.sf2010 set d_e_l_e_t_ = ' ' , r_e_c_d_e_l_ = ' ' where r_e_c_n_o_ = '650682' and d_e_l_e_t_ = '*';
+update u_cxzluy_pr.sf2010 set f2_imp = 'N' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ = '650682';
