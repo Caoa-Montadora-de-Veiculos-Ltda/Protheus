@@ -1,0 +1,1 @@
+update u_cxzluy_pr.vs1010 set vs1_xbo = 'I' , vs1_xdtepi = '20261009' where d_e_l_e_t_ = ' ' and r_e_c_n_o_ in ('456585','455836','456546','456635');
