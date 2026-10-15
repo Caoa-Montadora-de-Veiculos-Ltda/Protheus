@@ -343,99 +343,107 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 	_dFinal 	:= Date() 
 	_cHsFinal	:= Substr(Time(),1,5)
 
-Begin Sequence
-	//Definir as fases que serao atendidas no processo
-	_nPosCpo := AT(_cFaseConf, _cFaseOrc)
-	If _nPosCpo == 0 
-		MSGINFO( "Nao existe fase de orcamento no parametro Fase", "[ZPECF008] - Atencao" )
-		Break
-	Endif
-	//identifico os status que posso apagar
-	_cFasePrd := SubsTr(_cFaseOrc, 1, _nPosCpo -1)+ " "
+	Begin Sequence
 
-	//Verificar informacoes passadas no pergunte 
-	If _nTodos <> 1   //Caso nao esteja informado todas as alternativas  devo avaliar as altenativas selecionadas
-		//Verificarei nos itens contidos no VX5 e acrescentados nas perguntas
-		For _nPos := 1 To Len(_aChave)
-			//Verifico se esta marcado com Sim
-			If _aChave[_nPos,4] > 0 .and. _aRet[_aChave[_nPos,4]] == 1 
-				//Verifico se e Modal
-				If _aChave[_nPos,1] == "Z01" 
-					Aadd( _aWhereTra, _aChave[_nPos,2])  	
-				ElseIf _aChave[_nPos,1] == "Z00"
-					Aadd( _aWherePed,_aChave[_nPos,2])
-				EndIf
-			EndIf
-		Next
-		//ajustar para o Select 
-		If Len( _aWhereTra) > 0
-			_cWhere += " AND VS1.VS1_XTPTRA IN ("	 	
- 			For _nPos := 1 To Len(_aWhereTra)
-				_cWhere += "'" +_aWhereTra[_nPos]+ "',"
-			Next
-			_cWhere := SubsTr(_cWhere,1,Len(_cWhere)-1)
-			_cWhere += ") "	 + CRLF	
-		EndIf
-		//ajustar para o Select 
-		If Len( _aWherePed) > 0
-			_cWhere += " AND VS1.VS1_XTPPED IN("	 	
- 			For _nPos := 1 To Len(_aWherePed)
-				_cWhere += "'" +_aWherePed[_nPos]+ "',"
-			Next
-			_cWhere := SubsTr(_cWhere,1,Len(_cWhere)-1)
-			_cWhere += ") "	+ CRLF 	
-		EndIf
-		//Verifico caso nao tenha selecionado todos tem que ter informacoes dos selecionados
-		If Empty(_cWhere)
-			Aviso("AVISO","Nao foram selecionados itens para verificacao e ou opcao [Todos] ! ",{"Ok"})
+		//Definir as fases que serao atendidas no processo
+		_nPosCpo := AT(_cFaseConf, _cFaseOrc)
+		If _nPosCpo == 0 
+			MSGINFO( "Nao existe fase de orcamento no parametro Fase", "[ZPECF008] - Atencao" )
 			Break
-		EndIf
-	EndIf
-	//Verificar por codigo de produto conforme solicitado por Ze DAC 21/12/2021
-	If !Empty(_cCodProd)
-		_cWhere += "AND (SELECT VS3.VS3_NUMORC "
-		_cWhere += " 	FROM "+ RetSQLName('VS3') +" VS3 "
-		_cWhere += "		WHERE 	VS3.VS3_FILIAL = '"+ XFilial("VS3")  +"' "	
-		_cWhere += "			AND VS3.VS3_NUMORC = VS1.VS1_NUMORC  "	
-		_cWhere += "			AND VS3.VS3_CODITE = '"+ _cCodProd		 +"' "
-		_cWhere += "			AND VS3.D_E_L_E_T_ = ' ' ) = VS1.VS1_NUMORC  " + CRLF
-	EndIf
-
-	If _nXBO == 1
-		_cWhere += "AND VS1.VS1_XBO = 'S' " + CRLF
-	ElseIf _nXBO == 2
-		_cWhere += "AND VS1.VS1_XBO <> 'S' " + CRLF
-
-	EndIf
-	//verificar as fases ate o processamento da fase de conferencia
-	_cStatus := ""
-	//_cFaseOrc := "023RTZ"  //tratar somente as fase 0, 2, R no momento
-	For _nPos := 1 to Len(_cFaseOrc)
-		If SubsTr(_cFaseOrc,_nPos,1) == _cFaseConf
-			Exit
 		Endif
-		_cStatus += "'" +SubsTr(_cFaseOrc,_nPos,1)+ "',"
-	Next
-	_cStatus := SubsTr(_cStatus,1,Len(_cStatus)-1)
-	//_cStatus := "%"+_cStatus+"%"
+	
+		//identifico os status que posso apagar
+		_cFasePrd := SubsTr(_cFaseOrc, 1, _nPosCpo -1)+ " "
 
-	//acrecentado validacoes gerais
-	_cWhere += 	" AND VS1.VS1_FILIAL	= '" +XFilial("VS1")+ "' " + CRLF
-	//caso seja armazem Franco da Rocha nao pode tratar com o numero do orcamento somente com o numero de aglutinacao DAC 02/02/2023
-	_cWhere += 	" AND VS1.VS1_NUMORC BETWEEN '" +_cNumOrcDe+ "'	AND '" +_cNumOrcAte+ "' " + CRLF 
-	_cWhere += 	" AND VS1.VS1_TIPORC = '1' " + CRLF
-	_cWhere += 	" AND VS1.VS1_XMARCA = '"    +_cMarca+ "' " + CRLF 
-	_cWhere += 	" AND VS1.VS1_XPICKI = ' ' " + CRLF
-	_cWhere += 	" AND VS1.VS1_CLIFAT BETWEEN '" +_cCliFatDe+ "'	AND '" +_cCliFatAte+ "' " + CRLF
-	_cWhere += 	" AND VS1.VS1_LOJA   BETWEEN '" +_cLojaCFDe+ "'	AND '" +_cLojaCFAte+ "' " + CRLF
+		//Verificar informacoes passadas no pergunte 
+		If _nTodos <> 1   //Caso nao esteja informado todas as alternativas  devo avaliar as altenativas selecionadas
+			//Verificarei nos itens contidos no VX5 e acrescentados nas perguntas
+			For _nPos := 1 To Len(_aChave)
+				//Verifico se esta marcado com Sim
+				If _aChave[_nPos,4] > 0 .and. _aRet[_aChave[_nPos,4]] == 1 
+					//Verifico se e Modal
+					If _aChave[_nPos,1] == "Z01" 
+						Aadd( _aWhereTra, _aChave[_nPos,2])  	
+					ElseIf _aChave[_nPos,1] == "Z00"
+						Aadd( _aWherePed,_aChave[_nPos,2])
+					EndIf
+				EndIf
+			Next
+		
+			//ajustar para o Select 
+			If Len( _aWhereTra) > 0
+				_cWhere += " AND VS1.VS1_XTPTRA IN ("	 	
+				For _nPos := 1 To Len(_aWhereTra)
+					_cWhere += "'" +_aWhereTra[_nPos]+ "',"
+				Next
+				_cWhere := SubsTr(_cWhere,1,Len(_cWhere)-1)
+				_cWhere += ") "	 + CRLF	
+			EndIf
+		
+			//ajustar para o Select 
+			If Len( _aWherePed) > 0
+				_cWhere += " AND VS1.VS1_XTPPED IN("	 	
+				For _nPos := 1 To Len(_aWherePed)
+					_cWhere += "'" +_aWherePed[_nPos]+ "',"
+				Next
+				_cWhere := SubsTr(_cWhere,1,Len(_cWhere)-1)
+				_cWhere += ") "	+ CRLF 	
+			EndIf
+		
+			//Verifico caso nao tenha selecionado todos tem que ter informacoes dos selecionados
+			If Empty(_cWhere)
+				Aviso("AVISO","Nao foram selecionados itens para verificacao e ou opcao [Todos] ! ",{"Ok"})
+				Break
+			EndIf
+		EndIf
 	
-	If !Empty(_cClienteBC)
-		_cWhere += 	" AND VS1.VS1_CLIFAT NOT IN (" + substr(_cClienteBC,1,len(_cClienteBC)-1 ) + ")"
-	EndIf
+		//Verificar por codigo de produto conforme solicitado por Ze DAC 21/12/2021
+		If !Empty(_cCodProd)
+			_cWhere += "AND (SELECT VS3.VS3_NUMORC "
+			_cWhere += " 	FROM "+ RetSQLName('VS3') +" VS3 "
+			_cWhere += "		WHERE 	VS3.VS3_FILIAL = '"+ XFilial("VS3")  +"' "	
+			_cWhere += "			AND VS3.VS3_NUMORC = VS1.VS1_NUMORC  "	
+			_cWhere += "			AND VS3.VS3_CODITE = '"+ _cCodProd		 +"' "
+			_cWhere += "			AND VS3.D_E_L_E_T_ = ' ' ) = VS1.VS1_NUMORC  " + CRLF
+		EndIf
+
+		If _nXBO == 1
+			_cWhere += "AND VS1.VS1_XBO = 'S' " + CRLF
+		ElseIf _nXBO == 2
+			_cWhere += "AND VS1.VS1_XBO <> 'S' " + CRLF
+		EndIf
 	
-	If !Empty(_cStatus)
-		_cWhere += 	" AND VS1.VS1_STATUS IN  (" +_cStatus+ ") " + CRLF
-	EndIf
+		//verificar as fases ate o processamento da fase de conferencia
+		_cStatus := ""
+	
+		//_cFaseOrc := "023RTZ"  //tratar somente as fase 0, 2, R no momento
+		For _nPos := 1 to Len(_cFaseOrc)
+			If SubsTr(_cFaseOrc,_nPos,1) == _cFaseConf
+				Exit
+			Endif
+			_cStatus += "'" +SubsTr(_cFaseOrc,_nPos,1)+ "',"
+		Next
+		_cStatus := SubsTr(_cStatus,1,Len(_cStatus)-1)
+
+		//acrecentado validacoes gerais
+		_cWhere += 	" AND VS1.VS1_FILIAL	= '" +XFilial("VS1")+ "' " + CRLF
+	
+		//caso seja armazem Franco da Rocha nao pode tratar com o numero do orcamento somente com o numero de aglutinacao DAC 02/02/2023
+		_cWhere += 	" AND VS1.VS1_NUMORC BETWEEN '" +_cNumOrcDe+ "'	AND '" +_cNumOrcAte+ "' " + CRLF 
+		_cWhere += 	" AND VS1.VS1_TIPORC = '1' " + CRLF
+		_cWhere += 	" AND VS1.VS1_XMARCA = '"    +_cMarca+ "' " + CRLF 
+		_cWhere += 	" AND VS1.VS1_XPICKI = ' ' " + CRLF
+		_cWhere += 	" AND VS1.VS1_CLIFAT BETWEEN '" +_cCliFatDe+ "'	AND '" +_cCliFatAte+ "' " + CRLF
+		_cWhere += 	" AND VS1.VS1_LOJA   BETWEEN '" +_cLojaCFDe+ "'	AND '" +_cLojaCFAte+ "' " + CRLF
+	
+		If !Empty(_cClienteBC)
+			_cWhere += 	" AND VS1.VS1_CLIFAT NOT IN (" + substr(_cClienteBC,1,len(_cClienteBC)-1 ) + ")"
+		EndIf
+	
+		If !Empty(_cStatus)
+			_cWhere += 	" AND VS1.VS1_STATUS IN  (" +_cStatus+ ") " + CRLF
+		EndIf
+	
 	//GAP728 - Onda de picking considere a data da OS para priorizacao
 	//Será validado conforme verificação de Datas  DAC 11/09/2026 retirado where abaixo
 	//_cWhere += 	" AND VS1.VS1_XDTIMP BETWEEN '" +DtOS(_dDataIni)+ "'	AND '" +DtOS(_dDataFim)+   "' " + CRLF 
@@ -475,8 +483,7 @@ Begin Sequence
 	ElseIf AllTrim(_cMarca) $ "CHA"  //1002 CHE
        	_cCdEmpWIS	:= "1008"  //-- HYU SBR
 	EndIf
-	//_cConectWis := "%"+_cConectWis+"%"
-	//_cCdEmpresa := "%"+_cCdEmpresa+"%"
+
 	//CRIO O NUMERO DA AGLUTINACAO E CONFIRMO PARA NAO PERDER O PONTEIRO
 	//somente criar numero de aglutinacao no processo normal nao do armazem FDR DAC 02/02/2023
 	_cAglutina := GETSX8NUM("VS1","VS1_XAGLU")
