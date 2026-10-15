@@ -1211,13 +1211,55 @@ Begin Transaction
 
 		Next x
 	Else
-		If VV0->(MsSeek(FWxFilial("VV0")+VRJ->VRJ_NUMTRA))
-			cChaveF2 := FWxFilial("SF2") + VV0->VV0_NUMFI + VV0->VV0_SERNFI + VV0->VV0_CODCLI + VV0->VV0_LOJA
+		cQuery := CRLF + " SELECT DISTINCT "
+		cQuery += CRLF + "     SF2.R_E_C_N_O_ AS SF2RECNO "
+		cQuery += CRLF + " FROM " + RetSqlName("VRJ") + " VRJ "
+		cQuery += CRLF + "     INNER  JOIN " + RetSqlName("VRK") + " VRK "
+		cQuery += CRLF + "     ON  VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO "
+		cQuery += CRLF + "     AND VRK.VRK_FILIAL = VRJ.VRJ_FILIAL " //VRL.VRL_FILIAL 
+		cQuery += CRLF + "     AND VRK.D_E_L_E_T_ = ' ' "
+		cQuery += CRLF + "        INNER JOIN " + RetSqlName("VV0") + " VV0 "
+		cQuery += CRLF + "        ON  VV0.VV0_FILIAL = VRK.VRK_FILIAL "
+		cQuery += CRLF + "	      AND VV0.VV0_NUMTRA = VRK.VRK_NUMTRA "
+		cQuery += CRLF + "        AND VV0.VV0_CODCLI = VRJ.VRJ_CODCLI "
+		cQuery += CRLF + "        AND VV0.VV0_LOJA   = VRJ.VRJ_LOJA "
+		cQuery += CRLF + "        AND VV0.D_E_L_E_T_ = ' ' "
+		cQuery += CRLF + "        INNER JOIN  " + RetSqlName("SD2") + " SD2 "
+		cQuery += CRLF + "           ON  SD2.D2_FILIAL  = VV0.VV0_FILIAL "
+		cQuery += CRLF + "           AND SD2.D2_CLIENTE = VV0.VV0_CODCLI "
+		cQuery += CRLF + "           AND SD2.D2_LOJA    = VV0.VV0_LOJA "
+		cQuery += CRLF + "           AND SD2.D2_DOC     = VV0.VV0_NUMNFI "
+		cQuery += CRLF + "           AND SD2.D2_SERIE   = VV0.VV0_SERNFI "
+		cQuery += CRLF + "           AND SD2.D_E_L_E_T_ = ' ' "		
+		cQuery += CRLF + "           INNER JOIN " + RetSqlName("SF2") + " SF2 "
+		cQuery += CRLF + "              ON  SF2.F2_FILIAL  = SD2.D2_FILIAL "
+		cQuery += CRLF + "              AND SF2.F2_DOC     = SD2.D2_DOC "
+		cQuery += CRLF + "              AND SF2.F2_SERIE   = SD2.D2_SERIE "
+		cQuery += CRLF + "              AND SF2.F2_CLIENTE = SD2.D2_CLIENTE "
+		cQuery += CRLF + "              AND SF2.F2_LOJA    = SD2.D2_LOJA "
+		cQuery += CRLF + "              AND SF2.D_E_L_E_T_ = ' ' "		
+		cQuery += CRLF + " WHERE  
+		cQuery += CRLF + "         VRJ.VRJ_FILIAL = '" + FWxFilial("VRJ")  + "' "
+		cQuery += CRLF + "     AND VRJ.VRJ_PEDIDO = '" + VRJ->VRJ_PEDIDO + "' "
+		cQuery += CRLF + "	   AND VRJ.VRJ_CODCLI = '" + VRJ->VRJ_CODCLI + "' "
+		cQuery += CRLF + "     AND VRJ.VRJ_LOJA   = '" + VRJ->VRJ_LOJA   + "' "
+		cQuery += CRLF + "     AND VRJ.VRJ_STATUS = 'F' "
+		cQuery += CRLF + "     AND VRJ.D_E_L_E_T_ = ' ' "
+		
+		cQuery := ChangeQuery( cQuery )
 
-			If SF2->(MsSeek(cChaveF2))
-				cChaveZ7 := SF2->F2_DOC + SF2->F2_SERIE + SF2->F2_CLIENTE + SF2->F2_LOJA + SF2->F2_FORMUL + SF2->F2_TIPO
-				nRecSF2  := SF2->(RecNo())
-			EndIf
+		If Select(_cTmpAlias) > 0
+			(_cTmpAlias)->(DbCloseArea())
+		EndIf
+
+		MPSysOpenQuery( cQuery, _cTmpAlias)
+		DbSelectArea(_cTmpAlias)
+
+		If (_cTmpAlias)->(!Eof())
+			SF2->(DbGoTo((_cTmpAlias)->SF2RECNO))
+
+			cChaveZ7 := SF2->F2_DOC + SF2->F2_SERIE + SF2->F2_CLIENTE + SF2->F2_LOJA + SF2->F2_FORMUL + SF2->F2_TIPO
+			nRecSF2  := SF2->(RecNo())
 		EndIf
 	EndIf
 
