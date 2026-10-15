@@ -1689,6 +1689,7 @@ Begin Sequence
 			Break
 		EndIf
 	EndIf
+	
 	//GAP758 - Melhoria Limite de Credito a vista  DAC - 29/09/2026
 	If !Empty(_cTpPgtoLimEsp) .And. SA1->(FieldPos("A1_XSALVS"))
 		_aTpPgtoEsp := Strtokarr2( _cTpPgtoLimEsp, ";", .T.)
@@ -1779,7 +1780,6 @@ Begin Sequence
 		_cFaseRet 	:= "3"
 		_nLimAvalia := SA1->A1_XFPSAL //_nSalDiposnivel - _nLimAvalia
 		Break
-			
 	EndIf
 	//caso passe pela validacao do limite de credito a fase e a inicial
 	_cFaseRet := "0"
@@ -4574,7 +4574,7 @@ Static Function XRESCAOATR(_cNumOrc, _lReserva, _aRegVS3, _cArmorig, _cArmdes, _
 			_aItem := {}
 			VS3->(DbGoto( (_cAliasPesq)->NREGVS3 ))
 			
-			if VS3->VS3_VALPEC <=0
+			if VS3->VS3_VALPEC <= 0
 				AAdd(_aMsg,"Produto " + VS3->VS3_CODITE + " sem valor unitario !!! ")
 				_lRet := .F.
 				Break
@@ -5825,67 +5825,83 @@ Local cTexto := ""
 Return lRet
 
 
-
-/*/{Protheus.doc} ZPECWFLC
+/*/{Protheus.doc} ZPECLCA1
 Deduzir valor do limite de credito especial no SA1 para Clientes com pagamento avista
-@param      _cCliente 	- Cliente Faturamento  
-			_nValTotPed	- Valor do total Orcamento
-@return     Logico
+@param      _cCliente   - Cliente Faturamento  
+            _nValTotPed - Valor do total Orcamento
+@return     Array       - Mensagens de inconsistência/alerta
 @author     DAC Denilso
-@version    
-@project	GAP758 - Melhoria Limite de Credito a vista  29/09/2026
+@project    GAP758 - Melhoria Limite de Credito a vista
 @since      29/09/2026
 /*/
 User Function ZPECLCA1(_cCliente, _nValTotPed)
-Local _lRet 			:= .F. 											As Logical
-Local _cTpPgtoLimEsp	:= AllTrim( SuperGetMV( "CMV_GAP758" ,, "00;00" ) )  As Character	//Condição Especial de Pagamento a Vista
-Local _cLoja			:= ""											As Character
-Local _aTpPgtoEsp 		:= {}											As Array 
-Local _aSaldo 			:= {}											As Array
-lOCAL _aMsg 			:= {}											As Array
-Default _cCliente 		:= VS1->VS1_CLIFAT
-Default _nValTotPed 	:= VS1->VS1_VTOTNF
+Local _cTpPgtoLimEsp    := AllTrim( SuperGetMV( "CMV_GAP758" ,, "00;00" ) )  As Character   // Condição Especial de Pagamento a Vista
+Local _cLoja            := ""                                                  As Character
+Local _aTpPgtoEsp       := {}                                                  As Array 
+Local _aSaldo           := {}                                                  As Array
+Local _aMsgLC           := {}                                                  As Array
+
+Default _cCliente       := VS1->VS1_CLIFAT
+Default _nValTotPed     := VS1->VS1_VTOTNF
 
 Begin Sequence
-	_nLimAvalia := 0   
-	//Alterado para procurar por limite de credito DAC 20/03/2023
-	_cLoja := U_XLJLCREDito(_cCliente)
-	If Empty(_cLoja)
-		Aadd(_aMsg, "nao localizado cliente contendo Limite de Credito com codigo "+_cCliente+" com a loja "+_cLoja )		
-		Break
-	EndIf	
-	//Tem que ter 2 posições
-	_aTpPgtoEsp := Strtokarr2( _cTpPgtoLimEsp, ";", .T.)
+    // GAP758 - Melhoria Limite de Credito a vista  DAC - 29/09/2026
+    If Empty(_cTpPgtoLimEsp) 
+        Break
+    Endif   
+    
+    If SA1->(FieldPos("A1_XSALVS")) == 0
+        Break 
+    Endif 
 
-	//GAP758 - Melhoria Limite de Credito a vista  DAC - 29/09/2026
-	If !Empty(_cTpPgtoLimEsp) .And. SA1->(FieldPos("A1_XSALVS"))
-		_aTpPgtoEsp := Strtokarr2( _cTpPgtoLimEsp, ";", .T.)
-		//somente permitir definição de tipo de pedido e condição de pagamento avista uma vez
-		If Len(_aTpPgtoEsp) <> 2
-			Aadd(_aMsg, "Definicao para uso de pagamento a vista em condição especial nao atende, informada no parametro CMV_GAP758 !")
-			Break
-		Endif 
+    If Empty(_cCliente)
+        Aadd(_aMsgLC, {"Codigo do cliente para avaliar Limite de Credito nao foi informado <ZPECLCA1>", .T.})       
+        Break
+    EndIf   
 
-		If Len(_aTpPgtoEsp) <> 2 .Or. AllTrim(VS1->VS1_XTPPED) <> AllTrim(_aTpPgtoEsp[1]) .Or. AllTrim(VS1->VS1_FORPAG) <> AllTrim(_aTpPgtoEsp[2])
-			Break
-		Endif 
+    // Trazer loja onde estão cadastradas informações de LC
+    _cLoja := U_XLJLCREDito(_cCliente)
+    If Empty(_cLoja)
+        Aadd(_aMsgLC, {"Nao localizado cliente contendo Limite de Credito para o codigo "+_cCliente+" <ZPECLCA1>", .T.})        
+        Break
+    EndIf   
 
-		_aSaldo := ZLocLCVista( _cCliente, _cLoja)
-		If Len(_aSaldo) == 0
-			Aadd(_aMsg, "Nao localizado limite de credito para o cliente com codigo "+_cCliente+" com a loja "+_cLoja )		
-			Break
-		Endif 
-		ZAtuLCVista(_aSaldo, _nValTotPed, _cCliente, _cLoja)
-	Endif 
-	_lRet := .T.		
+    // Separa os parâmetros (espera-se 2 elementos: tipo de pedido e forma de pagamento)
+    _aTpPgtoEsp := Strtokarr2( _cTpPgtoLimEsp, ";", .T.)
+    
+    If Len(_aTpPgtoEsp) <> 2 .Or. Empty(_aTpPgtoEsp[1]) .Or. Empty(_aTpPgtoEsp[2])
+        Aadd(_aMsgLC, {"Definicao para uso de pagamento a vista em condição especial nao atende, informada no parametro CMV_GAP758 ! <ZPECLCA1>", .T.}) 
+        Break
+    Endif 
+
+    // Valida Tipo de Pedido e Forma de Pagamento
+    If !AllTrim(VS1->VS1_XTPPED) $ AllTrim(_aTpPgtoEsp[1])
+        Break 
+    Endif   
+    If !AllTrim(VS1->VS1_FORPAG) $ AllTrim(_aTpPgtoEsp[2])
+        Break
+    Endif
+
+    // Separa os Saldos de depositos realizados e computados no ZA8     
+    _aSaldo := ZLocLCVista( _cCliente, _cLoja)
+    If Len(_aSaldo) == 0
+        Aadd(_aMsgLC, {"Nao localizado limite de credito para o cliente com codigo "+_cCliente+" com a loja "+_cLoja+" <ZPECLCA1>", .T.})   
+        Break
+    Endif 
+
+    // Analisar os LC a partir dos saldos de depositos realizados e computados no ZA8        
+    ZAtuLCVista(_aSaldo, _nValTotPed, _cCliente, _cLoja, @_aMsgLC)
+
 End Sequence
-Return _lRet
+
+Return _aMsgLC
 
 
-Static Function ZAtuLCVista(_aSaldo, _nValTotPed, _cCliente, _cLoja)
+//Avaliar os saldos a vista para Limite de Credito e abater caso existam
+Static Function ZAtuLCVista(_aSaldo, _nValTotPed, _cCliente, _cLoja, _aMsgLC)
 Local _lRet 		:= .T. 				As Logical
 Local _nSaldo 		:= 0				As Numeric
-Local _nDif			:= 0				As Numeric
+Local _nSaldoLib	:= 0				As Numeric
 Local _nSaldoFinal	:= 0				As Numeric
 Local _nPos 							As Numeric
 Local _cStatus							As Character
@@ -5894,57 +5910,67 @@ Local _cStatus							As Character
 	For _nPos := 1 To Len(_aSaldo)
 		//somente atualizar valores que estão maior que zero
 		If _aSaldo[_nPos, 2] > 0  
+			_nSaldoLib := 0
 			If _nSaldo > 0 
 				If _aSaldo[_nPos, 2] == _nSaldo
+					_cStatus 	:= "1" 	//Utilizado
+					_nSaldoLib  :=  _aSaldo[_nPos, 2]
 					_nSaldo 	:= 0
-					_nDif 		:= _aSaldo[_nPos, 2] 
-					_cStatus 	:= "U" 	//Utilizado
 				//quando o valor existente for menor que o pedido (saldo) 	
 				ElseIf _aSaldo[_nPos, 2] < _nSaldo
+					_cStatus 	:= "1" 	//Utilizado
+					_nSaldoLib  := _aSaldo[_nPos, 2]
 					_nSaldo 	:= _nSaldo - _aSaldo[_nPos, 2]
-					_nDif 		:= _aSaldo[_nPos, 2] 
-					_cStatus 	:= "U" 	//Utilizado
 				ElseIf _aSaldo[_nPos, 2] > _nSaldo
-					_nDif 			:= _aSaldo[_nPos, 2] - _nSaldo	//Abato o saldo do registro existente
-					_nSaldo			:= 0
-					_nSaldoFinal 	:= _nDif						//Caso seja maior ja somo a diferença no saldo final
-					_cStatus 		:= "P" 	//Parcial
+					_cStatus 	:= "2" 	//Parcial
+					_nSaldoLib  := _nSaldo
+					_nSaldo		:= 0
 				Endif
-				ZGrvLCVista(_aSaldo[_nPos], _nDif, _nValTotPed, _cStatus)
+				//DEDUZO O UTILIZADO
+				_aSaldo[_nPos, 1] -= _nSaldoLib
+				_aSaldo[_nPos, 2] -= _nSaldoLib
+				ZGrvLCVista(_aSaldo[_nPos], _nSaldoLib, _nValTotPed, _cStatus, @_aMsgLC)
 			//Somente somar saldofinal
-			Else 
-				_nSaldoFinal += _aSaldo[_nPos, 2] 
 			Endif 
 		Endif 
-	Next 
+		//se zerou saldo posso sair
+		If _nSaldo == 0
+			Exit
+		Endif 
+	Next _nPos
+
+	//Chamo a somatória dos valores para ter o saldo atual
+	_nSaldoFinal := 0
+	For _nPos := 1 To Len(_aSaldo)
+		_nSaldoFinal += _aSaldo[_nPos, 1]
+	Next _nPos
 	//Atualizar saldo no SA1
-	/* montar select ZA8 para pegar o saldo novamente
-	SA1->(RecLock("SA1",.F.))
-	SA1->(FieldPut(	FieldPos("A1_XSALVS")	, _nSaldoFinal	))
-	SA1->(MsUnlock())
-	//Aadd(_aMsg,"Limite a Vista Cliente "+AllTrim(cValtoChar(SA1->A1_XSALVS))+" abatido total orçamento  "+AllTrim(cValtoChar(_nValTotPed))+" - Matriz")
-	*/	
+	// montar select ZA8 para pegar o saldo novamente
+	If SA1->(RecLock("SA1",.F.))
+		SA1->(FieldPut(	FieldPos("A1_XSALVS")	, _nSaldoFinal	))
+		SA1->(MsUnlock())
+	Endif
 Return _lRet	
 
 
 /*/{Protheus.doc} U_ZGrvLCVista
     Ação de Gravar valores utilizados na LC credito a vista
 /*/
-Static Function ZGrvLCVista(_aSaldo, _nDif, _nValTotPed, _cStatus)
+Static Function ZGrvLCVista(_aSaldo, _nSaldoLib, _nValTotPed, _cStatus, _aMsgLC)
 Local _cObs		:= ""					As Character
 
-	ZA8->(DbGoto(_aSaldo[4]))
+	ZA8->(DbGoto(_aSaldo[4]))  //posicionar numero de registro
     If Empty(ZA8->ZA8_COD)
-        FWAlertWarning("Nenhum registro selecionado para cancelamento.", "Atenção")
+        Aadd(_aMsgLC, "Nenhum registro selecionado para cancelamento.")
         Return nil
     Endif
     If !Empty(ZA8->ZA8_DTCANC)
-        FWAlertError("Este registro já se encontra cancelado!", "Erro")
+        Aadd(_aMsgLC, "Este registro já se encontra cancelado!")
         Return nil
     Endif
 
     If ZA9->(RecLock("ZA9", .T.))
-		_cObs := "Utilizado "+AllTrim(cValtoChar(_nDif))+" agregando ao valor de "+AllTrim(cValtoChar(_aSaldo[2]))
+		_cObs := "Utilizado: "+AllTrim(cValtoChar(_nSaldoLib))+" Tipo "+If(_cStatus=="1","Total","Parcial") +" Saldo deposito: "+AllTrim(cValtoChar(_aSaldo[2]))+" Abatido do Valor Total: "+AllTrim(cValtoChar(_aSaldo[1]))
 		ZA9->(FieldPut(	FieldPos("ZA9_FILIAL")	, FwXFilial("ZA9")	))
 		ZA9->(FieldPut(	FieldPos("ZA9_COD")		, ZA8->ZA8_COD		))
 		ZA9->(FieldPut(	FieldPos("ZA9_CODCLI")	, ZA8->ZA8_CODCLI	))
@@ -5952,15 +5978,24 @@ Local _cObs		:= ""					As Character
 		ZA9->(FieldPut(	FieldPos("ZA9_NRORC")	, VS1->VS1_NUMORC	))
 		ZA9->(FieldPut(	FieldPos("ZA9_VLRORC")	, VS1->VS1_VTOTNF	))
 		ZA9->(FieldPut(	FieldPos("ZA9_DTORC")	, Date()			))
-		ZA9->(FieldPut(	FieldPos("ZA9_SLDLC")	, _aSaldo[2]		))
-		ZA9->(FieldPut(	FieldPos("ZA9_VLRUTIL")	, _nDif				))
+		ZA9->(FieldPut(	FieldPos("ZA9_SLDLC")	, _aSaldo[1]		))
+		ZA9->(FieldPut(	FieldPos("ZA9_VLRUTIL")	, _nSaldoLib		))
 //		ZA9->(FieldPut(	FieldPos("ZA9_DTEXT")	, 					))
 //		ZA9->(FieldPut(	FieldPos("ZA9_DTCANC")	,					))
 //		ZA9->(FieldPut(	FieldPos("ZA9_USUcAN")	,					))
 		ZA9->(FieldPut(	FieldPos("ZA9_OBS")		, _cObs				))
-		ZA9->(FieldPut(	FieldPos("ZA9_STATUS")	, _cStatus			))
-
+		If FieldPos("ZA9_STATUS") > 0
+			ZA9->(FieldPut(	FieldPos("ZA9_STATUS")	, _cStatus		))
+		Endif	
 		ZA9->(MsUnLock())
+	Endif 
+	//Atualizo o registro do depósito
+    If ZA8->(RecLock("ZA8", .T.))
+		_cObs := ZA8->ZA8_OBS + _cObs
+		ZA8->(FieldPut(	FieldPos("ZA8_STATUS")	, _cStatus		))
+		ZA8->(FieldPut(	FieldPos("ZA8_SALDO")	, _aSaldo[2]	))
+		ZA8->(FieldPut(	FieldPos("ZA8_OBS")		, _cObs			))
+		ZA8->(MsUnLock())
     Endif
 Return nil
 
@@ -5980,15 +6015,16 @@ Begin Sequence
 	Endif
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
 		SELECT 	ZA8.R_E_C_N_O_ AS NREGZA8
+				, ZA8.ZA8_DTDEP
 				, ZA8.ZA8_SALDO
 				, SUM(NVL(ZA8.ZA8_SALDO, 0)) OVER() AS SALDOLC
-				, ZA8.ZA8_DTDEP
 		FROM  %Table:ZA8% ZA8
 		WHERE 	ZA8.%notDel%
 			AND ZA8.ZA8_FILIAL  = %xFilial:ZA8% 
 			AND ZA8.ZA8_CODCLI  = %Exp:_cCodCli%
 			AND ZA8.ZA8_LOJACL 	= %Exp:_cLojaCli%
 			AND ZA8.ZA8_SALDO 	> 0
+			AND ZA8.ZAO_ATIVO 	= '1'
 			AND ZA8.ZA8_STATUS 	<> %Exp:_cUtilizado% 
 		ORDER BY ZA8.ZA8_DTDEP  
 	EndSQL	
@@ -5996,10 +6032,10 @@ Begin Sequence
 		Break 
 	Endif 	
 	While (_cAliasPesq)->(!Eof())
-		Aadd(_aRetSaldo, { 	(_cAliasPesq)->SALDOLC, ;
-							(_cAliasPesq)->ZA8_SALDO, ;
-							(_cAliasPesq)->ZA8_DTDEP, ;
-							(_cAliasPesq)->NREGZA8})
+		Aadd(_aRetSaldo, { 	(_cAliasPesq)->SALDOLC, ;			//Saldo total do cliente
+							(_cAliasPesq)->ZA8_SALDO, ;			//Saldo total a ser utilizado
+							(_cAliasPesq)->ZA8_DTDEP, ;			//Valor do deposito
+							(_cAliasPesq)->NREGZA8})			//Numero de registro do ZA8
 		(_cAliasPesq)->(DbSkip())
 	EndDo
 End Sequence
@@ -6017,7 +6053,7 @@ gRAVAR O sALDO EXISTENTE DA TABELA za8 NO CADASTRO DE cLIENTES, SALDO A VISTA
 @since      29/09/2026
 /*/
 User Function ZLCAVZA8(_cCodCli, _cLoja)
-Local _lRet         := .T.                                      As Logical
+Local _lRet         := .F.                                      As Logical
 Local _nSaldo       := 0                                        As Numeric
 Local _cAliasPesq  	:= GetNextAlias()				            As character
 Local _cUtilizado   := "U"                                      As Character 
@@ -6025,21 +6061,20 @@ Local _cUtilizado   := "U"                                      As Character
 Default _cCodCli	:= ""
 Default _cLoja		:= ""
 
-
+Begin Sequence 
 	If Empty(_cCodCli)
-		Return .f.
+		Break
 	Endif 
-    If SA1->A1_COD <> _cCodCli .Or. SA1->A1_LOJA  <> _cLoja
-        _cLoja := XLJLCREDito(_cCodCli)   //zpecfuna
+    If Empty(_cLoja) 
+        _cLoja := U_XLJLCREDito(_cCodCli)   //zpecfuna
     Endif 
 
-
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
-		SELECT 	NVL(SUM(ZA8.ZA8_COD),0) OVER () AS NSALDO
+		SELECT 	NVL(SUM(ZA8.ZA8_SALDO),0) OVER () AS NSALDO
 		FROM    %Table:ZA8% ZA8
         WHERE   ZA8.%NotDel% 
             AND ZA8.ZA8_FILIAL 	= %xFilial:ZA8%
-            AND ZA8.ZA8_STATUS <> %Exp:_cUtilizado% 
+            AND ZA8.ZA8_STATUS  NOT IN(%Exp:_cUtilizado%) 
             AND ZA8.ZA8_CODCLI  = %Exp:_cCodCli%
             AND ZA8.ZA8_LOJACL  = %Exp:_cLoja%
 	EndSql
@@ -6051,8 +6086,10 @@ Default _cLoja		:= ""
 	    SA1->A1_XSALVS := _nSaldo
 	    SA1->(MsUnlock())
     Else 
-        _lRet := .F.
+		Break
     Endif
+	_lRet := .T.
+End Sequence
 If Select((_cAliasPesq)) <> 0
 	(_cAliasPesq)->(DbCloseArea())
 	Ferase(_cAliasPesq+GetDBExtension())

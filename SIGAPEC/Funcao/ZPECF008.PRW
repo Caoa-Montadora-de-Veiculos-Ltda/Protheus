@@ -306,8 +306,8 @@ Local _nProcessado		:= 0
 Local _nGerado			:= 0
 Local _nTotByPass		:= 0
 Local _nLimAvalia		:= 0
-Local	_nEnviado 		
-Local	_nEnviadoErr 	
+Local _nEnviado 		
+Local _nEnviadoErr 	
 
 Local _lInconSaldo		
 Local _cStatus
@@ -332,6 +332,8 @@ Local _cCdEmpWIS
 Local _cLojaCredito
 Local _cFaseRet
 Local _cTP
+Local _aMsgLC
+
 Private _lZerado      := .F.
 _dInicio 	:= Date()
 _cHsInicio 	:= SubsTr(Time(),1,5)
@@ -851,9 +853,19 @@ Begin Sequence
 					//Mesmo que esta bloqueado por limite de credito deixo fazer o carregamento devido os arquivos em bakorder
 					VS1->(DbGoto((_cAliasTRB)->NREGVS1))
 					//GAP758 - Melhoria Limite de Credito a vista  DAC - 29/09/2026
+					//foi optado em colocar a funcionalidade no ZEPECFUNA devido o processo existente no ZPECF014 onde 
+					//realiza calculo de LC não ter relacionamento direto com o a vista neste caso, e verificado em analise
+					//do fonte ZPECF014 algumas inconsistencias tipo parametro CMV_FAT007 deveria retornar caracte mas esta cadastrado como lógico  
 					//Baixar valores diponíveis
 					If _lRet
-						U_ZPECLCA1(VS1->VS1_CLIFAT, VS1->VS1_VTOTNF)
+						_aMsgLC := U_ZPECLCA1(VS1->VS1_CLIFAT, VS1->VS1_VTOTNF )  //ZPECFUNA
+						If Len(_aMsgLC) > 0
+							For _nPos := 1 To Len(_aMsgLC)	
+								Aadd(_aMensAglu, _aMsgLC[_nPos])	
+							Next					
+							_lRet := .F.
+							Disarmtransaction()
+						Endif	
 					Endif
 					If _lRet .and. !ZPECF08CAR(VS1->VS1_NUMORC, @_aBackOrder, @_aSeqVS3,(_cAliasTRB)->NREGVS1, @_aVS3Reg, _cLocal)
 						_lRet := .F.

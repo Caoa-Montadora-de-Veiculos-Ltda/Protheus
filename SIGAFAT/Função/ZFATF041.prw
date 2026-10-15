@@ -50,9 +50,10 @@ Local _lRet                         As Logicak
 
         // Legenda no Browse de acordo com a regra de saldo
         //0=Aberto;1=Utilizado;2=Saldo Parcial                                                                                        
-        _oBrowse:AddLegend("ZA8_STATUS == 'U'", "BLUE"  , "Encerrado")
-        _oBrowse:AddLegend("ZA8_STATUS == 'A'", "GREEN" , "Saldo existente")
-        _oBrowse:AddLegend("ZA8_STATUS == 'P'", "RED"   , "Saldo Parcial")
+        _oBrowse:AddLegend("ZA8_STATUS == 'U'", "BLUE"      , "Encerrado")
+        _oBrowse:AddLegend("ZA8_STATUS == 'A'", "GREEN"     , "Saldo existente")
+        _oBrowse:AddLegend("ZA8_STATUS == 'P'", "YELLOW"    , "Saldo Parcial")
+        _oBrowse:AddLegend("ZA8_STATUS == 'C'", "RED"       , "Cancelado")
 
 		_oBrowse:SetUseFilter(.T.)
 		_oBrowse:SetLocate()
@@ -142,6 +143,29 @@ Local _bVldCan 		        						As CODEBLOCK
 
 Return oModel
 
+
+/*-----------------------------------------------------------------------------
+ ViewDef: Definição do Ecrã e Interface
+-----------------------------------------------------------------------------*/
+Static Function ViewDef()
+Local oModel                            As object
+Local oStruct                           As object
+Local oView                             As object
+
+    oModel  := FWLoadModel("ZFATF041")
+    oStruct := FWFormStruct(2, "ZA8")
+    oView   := FWFormView():New()
+
+    // O bloqueio de campos não é mais feito na View, pois já está mapeado no ModelDef
+    oView:SetModel(oModel)
+    oView:AddField("VIEW_ZA8", oStruct, "ZA8MASTER")
+    oView:CreateHorizontalBox("TELA", 100)
+    oView:SetOwnerView("VIEW_ZA8", "TELA")
+	oView:SetCloseOnOk({||.T.})
+
+Return oView
+
+
 Static function ZFGatilho(oModel, _xCampo)
 Local _xRet                 As Variant  
 Local _cVar                 As Character
@@ -168,26 +192,6 @@ Begin Sequence
 End Sequence
 Return _xRet 
 
-/*-----------------------------------------------------------------------------
- ViewDef: Definição do Ecrã e Interface
------------------------------------------------------------------------------*/
-Static Function ViewDef()
-Local oModel                            As object
-Local oStruct                           As object
-Local oView                             As object
-
-    oModel  := FWLoadModel("ZFATF041")
-    oStruct := FWFormStruct(2, "ZA8")
-    oView   := FWFormView():New()
-
-    // O bloqueio de campos não é mais feito na View, pois já está mapeado no ModelDef
-    oView:SetModel(oModel)
-    oView:AddField("VIEW_ZA8", oStruct, "ZA8MASTER")
-    oView:CreateHorizontalBox("TELA", 100)
-    oView:SetOwnerView("VIEW_ZA8", "TELA")
-	oView:SetCloseOnOk({||.T.})
-
-Return oView
 
 /*-----------------------------------------------------------------------------
  Função: VldWhenZA8
@@ -228,7 +232,9 @@ Local oModelZA8 := oModel:GetModel("ZA8MASTER") // Acessa diretamente a estrutur
         oModelZA8:LoadValue("ZA8_COD"   , cNextCod)
         oModelZA8:LoadValue("ZA8_CODCLI", SA1->A1_COD)
         oModelZA8:LoadValue("ZA8_LOJACL", SA1->A1_LOJA)
+        oModelZA8:LoadValue("ZA8_DTDEP" , dDataBase)
         oModelZA8:LoadValue("ZA8_DTINC" , dDataBase)
+        oModelZA8:LoadValue("ZA8_DTLIB" , Date())
         oModelZA8:LoadValue("ZA8_USUINC", RetCodUsr())
         oModelZA8:LoadValue("ZA8_ATIVO" , "1") // Padrão: Ativo
 
@@ -236,6 +242,7 @@ Local oModelZA8 := oModel:GetModel("ZA8MASTER") // Acessa diretamente a estrutur
         // Injeta os dados do cancelamento silenciosamente
         oModelZA8:LoadValue("ZA8_DTCANC", dDataBase)
         oModelZA8:LoadValue("ZA8_USUCAN", RetCodUsr())
+        oModelZA8:LoadValue("ZA8_STATUS", "C")
     EndIf
 
 Return .T.
@@ -300,12 +307,21 @@ Begin Sequence
 		Break 
 	Endif 	
 
-	If "ZA8_ATIVO" $ _xCampo 
+    If _nOpc == 9   //Cancelamento           
 		_xVar :=  _oModel:GetValue("ZA8_STATUS")
-        If Val(_xVar) == "1"
-            Aadd(_aMsg, "Não é permitido desativar o registro, pois existe saldo utilizado !")
+        If !_xVar $ "A_ "
+            Aadd(_aMsg, "Não é permitido cancelar somente com status em aberto !")
             Break
 		Endif
+	ElseIf "ZA8_ATIVO" $ _xCampo  
+        _xVar :=  _oModel:GetValue("ZA8_STATUS")
+        If _xVar $ "U_C_"
+            Aadd(_aMsg, "Não é permitido alterar o registro, pois já foi utilizado !")
+            Break
+        Endif 
+        If !FWAlertYesNo( "Confirma o cancelamento ?", 'ZFATF041' )
+            Break
+        Endif
 	Endif
 	_lRet := .T. 
 End  Sequence 
@@ -355,9 +371,9 @@ Begin Transaction
 	ZA8->(MsUnlock())	
 End Transaction
 
-If _lret  //.And. _nOpc == MODEL_OPERATION_INSERT
+If _lret  .And. Valtype(_oModel) =="O" .And. _nOpc == MODEL_OPERATION_INSERT
  	_cCodCli    :=  _oModel:GetValue("ZA8_CODCLI")
- 	_cLoja      :=  _oModel:GetValue("_cLoja")
+ 	_cLoja      :=  _oModel:GetValue("ZA8_LOJA")
     U_ZLCAVZA8(_cCodCli, _cLoja)
 Endif
 
