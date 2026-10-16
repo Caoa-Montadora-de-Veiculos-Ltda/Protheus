@@ -43,7 +43,11 @@ Static Function zMontadora()
 	Local aArea		  	:= GetArea()
 	Local cQuery	  	:= ""
 	Local cAliasTRB		:= GetNextAlias()
-	Local cArquivo	  	:= GetTempPath()+'Packing'+SUBSTRING(dtoc(date()),1,2)+SUBSTRING(dtoc(date()),4,2)+SUBSTRING(dtoc(date()),9,2)+'_'+SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +SUBSTRING(time(),7,2)+'.xml'
+	Local cArquivo	  	:= 'Packing'+SUBSTRING(dtoc(date()),1,2)+SUBSTRING(dtoc(date()),4,2)+SUBSTRING(dtoc(date()),9,2)+'_'+SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +SUBSTRING(time(),7,2)+'.xml'
+    Local _cDrive		:= ""
+    Local _cDir			:= ""
+    Local _cNomeArq		:= ""
+    Local _cExt			:= ""
 	Local oFWMsExcel
 	Local oExcel
 	Local aParamBox 	:= {}
@@ -56,7 +60,7 @@ Static Function zMontadora()
 	Local _cArmAtu      := " "
 	Local _cEndAtu      := " "
 	Local _cEndD12      := " "
-	Local _dDtEnd       := " "
+	Local _dDtEnd       := "  /  /    "
 
 	aAdd(aParamBox,{1 ,"Invoice De:" 	     ,Space(TamSX3("ZM_INVOICE")[1]),"@!", "" ,"SW9_1","",80,.F.}) // Tipo caractere
 	aAdd(aParamBox,{1 ,"Invoice Ate:" 	     ,Replicate("Z", TamSX3("ZM_INVOICE")[1]),"@!", "" ,"SW9_1","",80,.F.}) // Tipo caractere
@@ -92,7 +96,7 @@ Static Function zMontadora()
 		oFWMsExcel:AddColumn("Packing List","Packing","ENDERECO_ATUAL"  	    ,1)
 		oFWMsExcel:AddColumn("Packing List","Packing","QTD_END_ATUAL"      		,1)
 		oFWMsExcel:AddColumn("Packing List","Packing","ENDERECO_D12"      		,1)
-		oFWMsExcel:AddColumn("Packing List","Packing","DATA_ENDER"      	    ,1)
+		//oFWMsExcel:AddColumn("Packing List","Packing","DATA_ENDER"      	    ,1)
 
 		If Select( (cAliasTRB) ) > 0
 			(cAliasTRB)->(DbCloseArea())
@@ -191,7 +195,7 @@ Static Function zMontadora()
 		    _cArmAtu := (cAliasTRB)->ARMAZEM_ATUAL
 			_cEndAtu := (cAliasTRB)->ENDERECO_ATUAL
 			_cEndD12 := (cAliasTRB)->ENDERECO_D12
-			_dDtEnd  := SToD((cAliasTRB)->DATA_ENDER)
+			_dDtEnd  := (cAliasTRB)->DATA_ENDER
 			// Incrementa a mensagem na régua.
 			IncProc("Exportando informações para Excel...")
 
@@ -224,12 +228,15 @@ Static Function zMontadora()
 				_cArmAtu,;                   //(cAliasTRB)->ARMAZEM_ATUAL,;
 				_cEndAtu,;                   //(cAliasTRB)->ENDERECO_ATUAL,;
 			    (cAliasTRB)->QTD_END_ATUAL,;	
-				_cEndD12,;                   //(cAliasTRB)->QTD_END_ATUAL,;
-				_dDtEnd})                    //,;  //(cAliasTRB)->ENDERECO_D12,;
+				_cEndD12})//,;                   //(cAliasTRB)->QTD_END_ATUAL,;
+				//SToD(_dDtEnd)    })                    //,;  //(cAliasTRB)->ENDERECO_D12,;
 			(cAliasTRB)->(DbSkip())
 		EndDo
 
 		//Ativando o arquivo e gerando o xml
+        SplitPath( cArquivo , @_cDrive, @_cDir, @_cNomeArq, @_cExt )
+        MontaDir(_cDir)
+
 		oFWMsExcel:Activate()
 		oFWMsExcel:GetXMLFile(cArquivo)
 
