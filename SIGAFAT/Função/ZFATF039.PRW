@@ -34,7 +34,8 @@ Static _oTela 		:= Nil
 Static _oPanelDown 	:= Nil
 Static _dDataIni	:= CtoD(Space(08))
 Static _dDataFim 	:= Date()
-
+Static aStats		:= {}
+Static cStats		:= 1
 Static _cNotaDe	 	:= Space(TamSx3("F2_DOC")[1])
 Static _cNotaAte 	:= Space(TamSx3("F2_DOC")[1])
 Static _cCodCli  	:= Space(TamSx3("F2_CLIENTE")[1])
@@ -316,6 +317,8 @@ Begin Sequence
 	cCodCli     := ""
 	_dDataIni	:= CtoD(Space(08))
 	_dDataFim 	:= Date()
+	aStats		:= { " " , "NF Não Enviada" , "NF Enviada" , "NF Na fila de Envio" }
+	cStats 		:= ""
 	_cNotaDe 	:= Space(TamSx3("F2_DOC")[1])
 	_cNotaAte 	:= Space(TamSx3("F2_DOC")[1])
 
@@ -351,24 +354,26 @@ Begin Sequence
 	_nLinha := _aObjSize[1,1]*0.2
 	_nCol   := _aObjSize[1,2] + 10  
 
-	@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Emissão De") SIZE 038,007 		OF _oPanelUp PIXEL
-	@ _nLinha+6	, _nCol+1 	MSGET _dDataIni SIZE 040,007	OF _oPanelUp 		PIXEL WHEN .T. VALID .T.
-	@ _nLinha	, _nCol+80 	SAY   OemToAnsi("Emissão Até") SIZE 038,007 			OF _oPanelUp PIXEL
-	@ _nLinha+6	, _nCol+80	MSGET _dDataFim SIZE 040,007	OF _oPanelUp  		PIXEL WHEN .T. VALID !Empty(_dDataFim) .And. _dDataFim >= _dDataIni
-	@ _nLinha	, _nCol+160 SAY   OemToAnsi("Nota Fiscal De") SIZE 038,007 		OF _oPanelUp PIXEL
-	@ _nLinha+6	, _nCol+160 MSGET _cNotaDe SIZE 010,007		OF _oPanelUp F3 'SF2' PIXEL WHEN .T. VALID .T.
-	@ _nLinha	, _nCol+240 SAY   OemToAnsi("Nota Fiscal Até") SIZE 038,007 	OF _oPanelUp PIXEL
-	@ _nLinha+6	, _nCol+240	MSGET _cNotaAte SIZE 010,007	OF _oPanelUp F3 'SF2' PIXEL WHEN .T. VALID .T.
+	@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Emissão De") 		SIZE 038,007	OF _oPanelUp PIXEL
+	@ _nLinha+6	, _nCol+1 	MSGET _dDataIni SIZE 040,007	OF _oPanelUp 			PIXEL WHEN .T. VALID .T.
+	@ _nLinha	, _nCol+80 	SAY   OemToAnsi("Emissão Até") 		SIZE 038,007	OF _oPanelUp PIXEL
+	@ _nLinha+6	, _nCol+80	MSGET _dDataFim SIZE 040,007	OF _oPanelUp  			PIXEL WHEN .T. VALID !Empty(_dDataFim) .And. _dDataFim >= _dDataIni
+	@ _nLinha	, _nCol+160 SAY   OemToAnsi("Nota Fiscal De") 	SIZE 038,007	OF _oPanelUp PIXEL
+	@ _nLinha+6	, _nCol+160 MSGET _cNotaDe SIZE 010,007		OF _oPanelUp F3 'SF2' 	PIXEL WHEN .T. VALID .T.
+	@ _nLinha	, _nCol+240 SAY   OemToAnsi("Nota Fiscal Até") 	SIZE 038,007	OF _oPanelUp PIXEL
+	@ _nLinha+6	, _nCol+240	MSGET _cNotaAte SIZE 010,007	OF _oPanelUp F3 'SF2'	PIXEL WHEN .T. VALID .T.
+	@ _nLinha	, _nCol+320 SAY   OemToAnsi("Status") 			SIZE 038,007	OF _oPanelUp PIXEL
+	@ _nLinha+6	, _nCol+320	COMBOBOX cStats ITEMS aStats SIZE 080,012		OF _oPanelUp			PIXEL WHEN .T. VALID .T.
 
 	_nLinha += 20
-	@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Grupo Economico") SIZE 045,007 	OF _oPanelUp PIXEL
-	@ _nLinha+6 , _nCol+1	MSGET cGrpEconomico SIZE 060,007	OF _oPanelUp /*F3 'ZB0'*/	PIXEL WHEN .T. VALID .T.
-	@ _nLinha	, _nCol+80 	SAY   OemToAnsi("Nome Grupo") SIZE 045,007 	OF _oPanelUp PIXEL
-	@ _nLinha+6 , _nCol+80	MSGET cNomeCli SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
-	@ _nLinha	, _nCol+160 SAY   OemToAnsi("Saldo Disponível") SIZE 045,007 	OF _oPanelUp PIXEL
-	@ _nLinha+6 , _nCol+160	MSGET cSaldoDisp SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
-	@ _nLinha	, _nCol+240 SAY   OemToAnsi("Total Selecionado") SIZE 045,007 	OF _oPanelUp PIXEL
-	@ _nLinha+6 , _nCol+240	MSGET nTotalSel SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+	@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Grupo Economico") 		SIZE 045,007	OF _oPanelUp PIXEL
+	@ _nLinha+6 , _nCol+1	MSGET cGrpEconomico SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+	@ _nLinha	, _nCol+80 	SAY   OemToAnsi("Nome Grupo") 			SIZE 045,007	OF _oPanelUp PIXEL
+	@ _nLinha+6 , _nCol+80	MSGET cNomeCli SIZE 060,007			OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+	@ _nLinha	, _nCol+160 SAY   OemToAnsi("Saldo Disponível") 	SIZE 045,007	OF _oPanelUp PIXEL
+	@ _nLinha+6 , _nCol+160	MSGET cSaldoDisp SIZE 060,007		OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+	@ _nLinha	, _nCol+240 SAY   OemToAnsi("Total Selecionado")	SIZE 045,007	OF _oPanelUp PIXEL
+	@ _nLinha+6 , _nCol+240	MSGET nTotalSel SIZE 060,007		OF _oPanelUp	PIXEL WHEN .F. VALID .T.
 
 	//Preparar visualização de colunas   
 	_aColumns := {}
@@ -412,7 +417,6 @@ Begin Sequence
 	_oMark:AddLegend( "F2_XFLOORP == ' '"	, "BR_CINZA"	, OemToAnsi("NF Não Enviada ao SAFRA"		)	)  
 	_oMark:AddLegend( "F2_XFLOORP == 'X'"	, "DISABLE"		, OemToAnsi("NF Enviada ao SAFRA"			)	)  
 	_oMark:AddLegend( "F2_XFLOORP == 'S'"	, "BR_AZUL"		, OemToAnsi("NF Na fila de Envio ao SAFRA"	)	)  
-	//_oMark:AddLegend( "F2_XFLOORP == 'A'"	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA"		)  	)  
 
 	_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(, { || TempLote() } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )
 	_oMark:AddButton( "Aplicar Filtro" 	  , { || FwMsgRun(, { || AtuFiltro() , _oMark:Refresh(.F.) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
@@ -461,19 +465,35 @@ DbSelectArea("SF2")
 
 If ! Empty(_cNotaAte)
 
-	_cFiltro  +=  "	AND F2_DOC BETWEEN '" + _cNotaDe + "' AND '" + _cNotaAte + "' "+ CRLF 
+	_cFiltro  +=  "	AND F2_DOC BETWEEN '" + _cNotaDe + "' AND '" + _cNotaAte + "' " + CRLF 
 
 Endif
 
 If !Empty(_dDataFim)
 
-	_cFiltro  +=  "	AND F2_EMISSAO BETWEEN '" + DtoS(_dDataIni) + "' AND   '"+DtoS(_dDataFim)+"' "+ CRLF 
+	_cFiltro  +=  "	AND F2_EMISSAO BETWEEN '" + DtoS(_dDataIni) + "' AND   '"+DtoS(_dDataFim)+"' " + CRLF 
 
 Endif
 
+Do Case // { " " , "NF Não Enviada" , "NF Enviada" , "NF Na fila de Envio" }
+
+	Case cStats == "NF Não Enviada"
+
+		_cFiltro  +=  "	AND F2_XFLOORP = ' ' " + CRLF // Não enviada
+
+	Case cStats == "NF Enviada"
+
+		_cFiltro  +=  "	AND F2_XFLOORP = 'X' " + CRLF // Enviada
+	
+	Case cStats == "NF Na fila de Envio"
+
+		_cFiltro  +=  "	AND F2_XFLOORP = 'S' " + CRLF // Na fila
+
+EndCase
+
 If !Empty(_cCodCli)
 
-	_cFiltro  +=  "	AND F2_CLIENTE IN (" + _cCodCli + ") "+ CRLF
+	_cFiltro  +=  "	AND F2_CLIENTE IN (" + _cCodCli + ") " + CRLF
 
 EndIf
 
