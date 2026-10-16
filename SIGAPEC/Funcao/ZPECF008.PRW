@@ -306,8 +306,8 @@ Local _nProcessado		:= 0
 Local _nGerado			:= 0
 Local _nTotByPass		:= 0
 Local _nLimAvalia		:= 0
-Local _nEnviado 		
-Local _nEnviadoErr 	
+Local	_nEnviado 		
+Local	_nEnviadoErr 	
 
 Local _lInconSaldo		
 Local _cStatus
@@ -332,8 +332,6 @@ Local _cCdEmpWIS
 Local _cLojaCredito
 Local _cFaseRet
 Local _cTP
-Local _aMsgLC
-
 Private _lZerado      := .F.
 _dInicio 	:= Date()
 _cHsInicio 	:= SubsTr(Time(),1,5)
@@ -711,9 +709,9 @@ Begin Sequence
 				Loop
 			Endif
 			//Validar Valor Minimo
-			If (_cAliasTRB)->LIMITE_SX5 > 0 .And. (_cAliasTRB)->LIMITE_SX5 > VS1->VS1_VTOTNF 
+			If (_cAliasTRB)->LIMITE_SX5 > 0 .And. VS1->VS1_VTOTNF < (_cAliasTRB)->LIMITE_SX5
 				VS1->(RecLock("VS1",.F.))
-				_cObs			:="Orcamento "+ AllTrim(VS1->VS1_NUMORC) +" com valor "+AllTrim(cValtoChar(VS1->VS1_VTOTNF))+", menor que o Valor Minimo "+AllTrim(cValtoChar((_cAliasTRB)->LIMITE_SX5))+" ref. onda "+_cAglutina+" !"
+				_cObs			:="Orcamento "+ AllTrim(VS1->VS1_NUMORC) +" com valor "+AllTrim(cValtoChar(VS1->VS1_VTOTNF))+", menor que o Valor minimo "+AllTrim(cValtoChar((_cAliasTRB)->LIMITE_SX5))+" permitido, ref. onda "+_cAglutina+" !"
 				VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
 				VS1->(MsUnlock())
 				(_cAliasTRB)->(DbSkip())
@@ -852,6 +850,7 @@ Begin Sequence
 					//Retorno para o registro VS1 pode ter sido disposicionado DAC 20/06/2022
 					//Mesmo que esta bloqueado por limite de credito deixo fazer o carregamento devido os arquivos em bakorder
 					VS1->(DbGoto((_cAliasTRB)->NREGVS1))
+
 					//GAP758 - Melhoria Limite de Credito a vista  DAC - 29/09/2026
 					//foi optado em colocar a funcionalidade no ZEPECFUNA devido o processo existente no ZPECF014 onde 
 					//realiza calculo de LC não ter relacionamento direto com o a vista neste caso, e verificado em analise
@@ -867,6 +866,7 @@ Begin Sequence
 							Disarmtransaction()
 						Endif	
 					Endif
+
 					If _lRet .and. !ZPECF08CAR(VS1->VS1_NUMORC, @_aBackOrder, @_aSeqVS3,(_cAliasTRB)->NREGVS1, @_aVS3Reg, _cLocal)
 						_lRet := .F.
            				Disarmtransaction()
