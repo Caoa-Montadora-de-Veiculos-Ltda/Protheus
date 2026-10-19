@@ -1528,9 +1528,9 @@ User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed
 	Local _aAreaSA1   	:= SA1->(GetArea())
 	Local _aArea	   	:= GetArea()
 	Local _cFaseRet		:= ""
-	Local _cTpPgtoVista	:= AllTrim(GetMv("MV_CPNCLC")) //Cond. de pagto. p/ venda a vista sem limite Credit
-	Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039"  ,,"" ))  //Condicao de Pagamento a qual liberara sem avaliacao do Limite de Credito
-	Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,""))  //Tipos de Operacao para analise do credito - CAOA   54;91;90;67;82;93
+	Local _cTpPgtoVista	:= AllTrim(SuperGetMV( "CMV_CPNCLC" ,,""))  	//AllTrim(GetMv("CMV_CPNCLC")) //Cond. de pagto. p/ venda a vista sem limite Credit  //Anteriormente MV_CPNCLC  GAP758
+	Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039" ,,"" ))  	//Condicao de Pagamento a qual liberara sem avaliacao do Limite de Credito
+	Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,""))  	//Tipos de Operacao para analise do credito - CAOA   54;91;90;67;82;93
 	Local _cLoja		:= ""  
 	Local _lAvaliaPecas := .T.
 

@@ -14,70 +14,98 @@ Obs......:
 @history    DAC Denilso - 06/04/2023	        
             GRUPO CAOA GAP FIN108 - Revitalização Credito [ Montadora ]
             Unificação Peças com Montadora
+			DAC Denilso - 19/10/20256
+			GAP758 - Melhoria Limite de Credito a vista
 =====================================================================================
 */
 
 User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
+Local _aArea      	:= GetArea()
+Local _nValAtr 		:= 0										As Numeric
+Local _nValAbe 		:= 0										As Numeric
+Local _nValBo 		:= 0										As Numeric
+Local _nValPed 		:= 0										As Numeric
+Local _nValPCalc 	:= 0										As Numeric
+Local _nValCred		:= 0  										As Numeric	 	//implementar para NCC como credito
+Local _nRegSA1		:= 0										As Numeric
+Local _nRecno 		:= SA1->(Recno())							As Numeric
 
-	Local _aArea      	:= GetArea()
-	Local _nValAtr 		:= 0
-	Local _nValAbe 		:= 0
-	Local _nValBo 		:= 0
-	Local _nValPed 		:= 0
-	Local _nValPCalc 	:= 0
-	Local _nValCred		:= 0   //implementar para NCC como credito
-	Local _cRet			:= ""
-	Local _cPgNAval		:= AllTrim(SuperGetMV( "MV_CPNCLC" 	,,"")) 	//condição de pagamento não será avaliado LC
-	Local _cPgFP 		:= AllTrim(SuperGetMV( "CMV_PEC018" ,,""))  //condição de pagamento Forplan = 005
-	Local _cPgCAOA		:= AllTrim(SuperGetMV( "CMV_FAT007" ,,"")) 	//condição de pagamento CAOA
-	Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,""))  //Tipos de Operação para analise do credito - CAOA   54;91;90;67;82;93
+Local _cRet			:= ""										As Character
+//Ajustes referentes ao GAP096 -----
+Local _cChaveLock 	:= ""										As Character
+Local _cFilial 		:= FWCodEmp()								As Character
+Local _cFilLc		:= ""										As Character
 
-	//Ajustes referentes ao GAP096 -----
-	Local _cChaveLock 	:= ""
-	Local _nRecno 		:= SA1->(Recno())
-	Local _cFilial 		:= FWCodEmp()
-	Local _lRet 		:= .F.
-	Local _lJob 		:= If( IsBlind(),.T.,.F.)
+Local _lRet 		:= .F.										As Logical
+Local _lJob 		:= If( IsBlind(),.T.,.F.)					As Logical
 
-	Local _aRet 		:= {}
-	Local _aNaoProc 	:= {}
+Local _aRet 		:= {}										As Array
+Local _aNaoProc 	:= {}										As Array
+Local _aMsg 		:= {}										As Array
 
-	Local _cFilLc		:= ""
+Default _cCliFat 	:= ""			
+Default _cLoja 		:= ""			
+Default _cTpCred	:= ""			
+Default _lZera		:= .F.			
 
-	Default _cCliFat 	:= ""
-	Default _cLoja 		:= ""
-	Default _cTpCred	:= ""
-	Default _lZera		:= .F.
-
-	_cChaveLock := "ZFATF014" + _cFilial + alltrim(str(_nRecno))
-
-	//Garantir que o processamento seja unico
-	If !LockByName(_cChaveLock ,.T.,.T.) //Entra se não conseguir lockar (já lockado)
-		//Abre tela de processamento e aguarda a outra improtação terminar.
-		FWMsgRun(,{||_lRet := zProcessaLock(_cChaveLock)} , "Processando", "Outra atualização em andamento, por favor aguarde...")
-	Else
-		_lRet := .T.
+Begin Sequence 
+	//Montar trravamento somente quando for job
+	If _lJob .And. !ZFATF014Lock(_lJob, _cCliFat, _cLoja, _cTpCred, _cFilial)
+		Aadd(_aMsg, "Rotina ZFATF014Lock não pode ser concluí­da." + CRLF + "Já existe um processo em andamento.")
+		Break
 	EndIf
 
-	If _lRet
+	_cAliasPesq := ZFAT014SEL(_cCliFat, _cLoja, _cTpCred)
+	If Empty(_cAliasPesq)
+		Aadd(_aMsg, "Nenhum cliente encontrado com os critérios informados.")
+		Break
+	Endif 
+
+	If !_lJob
+		FWMsgRun(,{|| ZFATF014Prc(_cAliasPesq, @_aRet, @_aMsg)} , "Processando", "Analisando Limite de Credito Cliente(s), por favor aguarde...")
+	Else 
+		ZFATF014Prc(_cAliasPesq, @_aRet, @_aMsg)
+	Endif 
+
+
+/*/{Protheus.doc} ZFATF014Prc
+Função responsável por processar dados referente Limite de Credito
+caso exista retornará .F. Falso
+@param      _cCliFat 	- Codigo do cliente  
+			_cLoja 		- Loja do Cliente 
+@return     Logico
+@author     DAC Denilso
+@version    12.1.17 / Superior
+@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalização Limite de credito)
+@since      02/03/2023
+/*/
+
+Static Function ZFATF014Prc(_cAliasPesq, _aRet, _aMsg)
+Local _cPgNAval	:= AllTrim(SuperGetMV( "CMV_CPNCLC" ,,""))	As Character 	//condição de pagamento não será avaliado LC// Anteriormente MV_CPNCLC  GAP758
+Local _cPgFP 	:= AllTrim(SuperGetMV( "CMV_PEC018" ,,""))	As Character  	//condição de pagamento Forplan = 005
+Local _cPgCAOA	:= AllTrim(SuperGetMV( "CMV_FAT007" ,,""))	As Character 	//condição de pagamento CAOA
+Local _cTpOper 	:= AllTrim(SuperGetMV( "CAOA_TPLIM" ,,""))	As Character  	//Tipos de Operação para analise do credito - CAOA   54;91;90;67;82;93
+Local _nTotReg	:= 0 										As Numeric
+
+Default _cAliasPesq := ""
+
+Begin Sequence
+	_aRet := {}
+	If Valtype(_cAliasPesq) <> "C" .Or. Empty(_cAliasPesq) 
+		Aadd(_aMsg, "Ocorreu um erro ao processar os dados, verificar com ADM Sistemas.")
+		Break 
+	Endif 
+
+	_nTotReg := (_cAliasPesq)->(RecCount()) == 0
+	If _nTotReg == 0
+		Aadd(_aMsg, "Nenhum cliente encontrado com os critérios informados.")
+		Break 
+	Endif	
+	(_cAliasPesq)->(DbGotop())
+	While !(_cAliasPesq)->(Eof())
+		_nRegSA1 := (_cAliasPesq)->NREGSA1
+		SA1->(DbGoTo(_nRegSA1))
 		
-		Begin Sequence
-			
-			IF ZF014VCLI(_cCliFat)
-				//Tem que vir informando o Cliente
-				If Empty(_cCliFat)
-					//quando não informar o cliente faturamento avaliar todos os clientes
-					ZFAT014GER(/*_cCliFat*/ ,/* _cLoja */)  //quando geral não enviar a loja
-					Break
-				Endif
-				//Caso não venha a loja informado localizo a principal que deve ter a referencias do credito DAC 28/03/2023
-				If Empty(_cLoja) .or. Empty(_cTpCred)
-					_cLoja	:= ZFATF014LJ( _cCliFat, _cLoja, @_cTpCred)
-				Endif
-				//Se continuar vazio retorno os valores zerados
-				If Empty(_cLoja) .or. Empty(_cTpCred)
-					Break
-				Endif
 
 				SA1->(dbSetOrder(1))
 				If SA1->(dbSeek(xFilial("SA1")+_cCliFat+_cLoja))
@@ -1016,75 +1044,6 @@ Return _lRet
 
 
 
-/*/{Protheus.doc} ZFAT014GER
-Função responsável por verificar se existe outro tipo de credito cadastrado
-caso exista retornará .F. Falso
-@param      _cCliFat 	- Codigo do cliente  
-			_cLoja 		- Loja do Cliente 
-@return     Logico
-@author     DAC Denilso
-@version    12.1.17 / Superior
-@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalização Limite de credito)
-@since      02/03/2023
-/*/
-Static Function ZFAT014GER(_cCliFat, _cLoja)
-	Local _lRet			:= .T.
-	Local _cAliasPesq 	:= GetNextAlias()
-	Local _cWhere 		:= ""
-
-	Local _aRet 		:= {}
-	Local _aNaoProc 	:= {}
-
-	Default _cCodCli	:= ""
-	Default _cLoja		:= ""
-
-	Begin Sequence
-		If !Empty(_cCliFat)
-			_cWhere += " AND  SA1.A1_COD = '"+_cCliFat +"' "
-		Endif
-		_cWhere := "%"+_cWhere+"%"
-
-		BeginSql Alias _cAliasPesq //Define o nome do alias temporário
-		SELECT ISNULL(SA1.R_E_C_N_O_,0) NREGSA1
-		FROM  %Table:SA1% SA1
-		WHERE SA1.A1_FILIAL 	= %XFilial:SA1%
-			AND SA1.A1_XTPCRED NOT IN ( '0',' ') 
-			AND SA1.%notDel%
-			%Exp:_cWhere%
-			ORDER BY A1_COD
-		EndSQL
-		If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGSA1 == 0
-			_lRet	:= .F.
-			Break
-		EndIf
-		While (_cAliasPesq)->(!Eof())
-			SA1->(DbGoto((_cAliasPesq)->NREGSA1))
-			
-			//Iní­cio dos ajustes referentes ao GAP096
-			_aRet := U_ZFATF014(SA1->A1_COD, SA1->A1_XTPCRED, SA1->A1_LOJA, .T. )
-			
-			If (_aRet == Nil) .or. (!Len(_aRet) > 0) //Se passar, função estava lockada, credito não calculado.
-				AADD(_aNaoProc, { (_cAliasPesq)->NREGSA1, SA1->A1_COD, SA1->A1_XTPCRED, SA1->A1_LOJA, .T. })
-			EndIf
-
-			_aRet := {}
-			//Fim dos ajustes referentes ao GAP096
-
-			(_cAliasPesq)->(DbSkip())
-		EndDo
-	End Sequence
-
-	//Iní­cio dos ajustes referentes ao GAP096
-	If	Len(_aNaoProc) > 0 //Se houveram erros, calcula credito novamente.
-		zReprocessa(_aNaoProc)
-	EndIF
-	//Fim dos ajustes referentes ao GAP096
-
-	If Select(_cAliasPesq) <> 0
-		(_cAliasPesq)->(DbCloseArea())
-		Ferase(_cAliasPesq+GetDBExtension())
-	Endif
-Return _lRet
 
 
 /*/{Protheus.doc} ZF014ZERLC
@@ -1143,31 +1102,6 @@ Static Function ZF014ZERLC( _cCliFat, _cLoja, _cTpCred)
 	End Sequence
 Return _lRet
 
-/*/{Protheus.doc} zProcessaLock
-Funcao para aguardar o tempo determinado e tentar processar o LockByName novamente 
-a quantidade de vezes especificada.
-@author Nicolas Lima
-@since 28/11/2023
-@version 1.0
-@Obs   
-/*/
-//Ajustes Referente ao GAP096 ----------------------------------------------------
-Static Function zProcessaLock(_cChaveLock) //Verificar se o a chave esta lockada e libera no momento correto.
-
-	Local _lRet := .F.
-	Local _nCont := 0
-
-	While (_nCont < 3) .and. (!_lRet)
-		Sleep( 5000 ) // Para o processamento por 05 segundos
-
-		If LockByName(_cChaveLock ,.T.,.T.)
-			_lRet := .T.
-		EndIf
-
-		_nCont ++
-	ENDDO
-
-Return _lRet
 
 //Ajustes Referente ao GAP096 ----------------------------------------------------
 /*/{Protheus.doc} zReprocessa
@@ -1227,40 +1161,122 @@ Static Function zReprocessa(_aNaoProc)
 		EndDo		
 Return
 //Fim dos ajustes Referente ao GAP096 ----------------------------------------------------
-Static Function ZF014VCLI(_cCodCli)
-Local _lRet  := .T.
-Local _cAliasPesq := GetNextAlias()
 
-Default _cCodCli := " "
 
-if !Empty(_cCodCli)
+
+
+
+
+/*/{Protheus.doc} ZFATF014Lock
+//Localizar Cliente que possui Limite de Credito retorna o numero de registro
+@author 	DAC Denilso
+@since 		28/10/2026
+@version
+@ Obs		
+@history    DAC 20/10/2026 - GAP758 - Melhoria Limite de Credito a vista
+			Alterada funcionalidade anteriormente somente buscava e testava tipocredito  retornando logico
+/*/
+Static Function ZFATF014Lock(_lJob, _cCliFat, _cLoja, _cTpCred, _cFilial)
+Local _lRet := .F.
+	//Quando Job Fazer Bloqueio
+	If _lJob
+		_cChaveLock := "ZFATF014" + _cFilial
+	Endif
+	/* domente bloquear quando JOB
+	//Se tem cliente 	
+	ElseIf !_lJob .And. !Empty(_cCliFat) 
+		_cChaveLock := "ZFATF014" + _cFilial + _cCliFat	
+	//Caso não tenha cliente	
+	Else 		
+		_cChaveLock := "ZFATF014" + _cFilial //StrZero(_nRecno,10)	
+	Endif
+	*/ 
+	_lRet		:= .F. 
+	If !LockByName(_cChaveLock ,.T.,.T.) //Entra se não conseguir lockar (já lockado)
+		//Abre tela de processamento e aguarda a outra improtação terminar.
+		If !_lJob
+			FWMsgRun(,{||_lRet := zProcessaLock(_cChaveLock)} , "Processando", "Outra atualização em andamento, por favor aguarde...")
+		Else 
+			_lRet := zProcessaLock(_cChaveLock)
+		Endif 
+	EndIf
+Return _lRet
+
+
+/*/{Protheus.doc} zProcessaLock
+Funcao para aguardar o tempo determinado e tentar processar o LockByName novamente 
+a quantidade de vezes especificada.
+@author Nicolas Lima
+@since 28/11/2023
+@version 1.0
+@Obs   
+/*/
+//Ajustes Referente ao GAP096 ----------------------------------------------------
+Static Function zProcessaLock(_cChaveLock) //Verificar se o a chave esta lockada e libera no momento correto.
+Local _lRet := .F.
+Local _nCont := 0
+	While (_nCont < 3) .and. (!_lRet)
+		Sleep( 5000 ) // Para o processamento por 05 segundos
+		If LockByName(_cChaveLock ,.T.,.T.)
+			_lRet := .T.
+		EndIf
+		_nCont ++
+	ENDDO
+Return _lRet
+
+
+
+
+/*/{Protheus.doc} ZFAT014GER
+Função responsável por verificar se existe outro tipo de credito cadastrado
+caso exista retornará .F. Falso
+@param      _cCliFat 	- Codigo do cliente  
+			_cLoja 		- Loja do Cliente 
+@return     Logico
+@author     DAC Denilso
+@version    12.1.17 / Superior
+@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalização Limite de credito)
+@since      02/03/2023
+/*/
+Static Function ZFAT014SEL(_cCliFat, _cLoja, _cTpCred)
+Local _lRet			:= .F.				As Logical
+Local _cAliasPesq 	:= GetNextAlias()	As Character
+Local _cWhere 		:= ""				As Character
+Local _aRet 		:= {}				As Array
+Local _aNaoProc 	:= {}				As Array	
+
+Default _cCodCli	:= ""
+Default _cLoja		:= ""
+	
+	If !Empty(_cCliFat)
+		_cWhere += " 	AND  SA1.A1_COD = '"+_cCliFat +"' "
+	Endif
+	If !Empty(_cLoja)
+		_cWhere += " 	AND  SA1.A1_LOJA = '"+_cLoja +"' "
+	Endif
+	If !Empty(_cTpCred)		//Se não informado traz todos
+		_cWhere := "	AND SA1.A1_XTPCRED NOT IN ( '0 ',' ')"
+	Else
+		_cWhere := "	AND SA1.A1_XTPCRED =  '"+_cTpCred+"'"
+	Endif 
+	_cWhere := "%"+_cWhere+"%"
 
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporário
-		SELECT SA1.A1_XTPCRED
-		FROM  %Table:SA1% SA1
-		WHERE SA1.A1_FILIAL 	= %XFilial:SA1%
-			AND SA1.A1_COD = %Exp:_cCodCli%
-			AND SA1.%notDel%
-		GROUP BY A1_XTPCRED
+	SELECT ISNULL(SA1.R_E_C_N_O_,0) NREGSA1
+	FROM  %Table:SA1% SA1
+	WHERE SA1.%notDel%
+		AND SA1.A1_FILIAL 	= %XFilial:SA1%
+		AND SA1.%notDel%
+		%Exp:_cWhere%
 		ORDER BY A1_COD
 	EndSQL
-
-	While (_cAliasPesq)->(!Eof())
-		if Empty((_cAliasPesq)->A1_XTPCRED) .OR. (_cAliasPesq)->A1_XTPCRED == "0" 
-			_lRet := .F.
-		Else
-			_lRet := .T.
-			Exit
-		EndIf
-		(_cAliasPesq)->(DbSkip())
-	EndDo
-	
-	If Select(_cAliasPesq) <> 0
-		(_cAliasPesq)->(DbCloseArea())
-		Ferase(_cAliasPesq+GetDBExtension())
-	Endif
-
-EndIf
+	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGSA1 == 0
+		_cAliasPesq	:= ""
+		Break
+	EndIf
+Return _cAliasPesq
 
 
-Return _lRet
+
+
+
