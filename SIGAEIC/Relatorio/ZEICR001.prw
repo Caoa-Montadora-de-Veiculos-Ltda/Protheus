@@ -43,11 +43,8 @@ Static Function zMontadora()
 	Local aArea		  	:= GetArea()
 	Local cQuery	  	:= ""
 	Local cAliasTRB		:= GetNextAlias()
-	Local cArquivo	  	:= 'Packing'+SUBSTRING(dtoc(date()),1,2)+SUBSTRING(dtoc(date()),4,2)+SUBSTRING(dtoc(date()),9,2)+'_'+SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +SUBSTRING(time(),7,2)+'.xml'
-    Local _cDrive		:= ""
-    Local _cDir			:= ""
-    Local _cNomeArq		:= ""
-    Local _cExt			:= ""
+	//Local cArquivo      := GetTempPath() + "ZFISR018.xml"
+	Local cArquivo	  	:= GetTempPath() + 'Packing'+SUBSTRING(dtoc(date()),1,2)+SUBSTRING(dtoc(date()),4,2)+SUBSTRING(dtoc(date()),9,2)+'_'+SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +SUBSTRING(time(),7,2)+'.xml'
 	Local oFWMsExcel
 	Local oExcel
 	Local aParamBox 	:= {}
@@ -234,9 +231,6 @@ Static Function zMontadora()
 		EndDo
 
 		//Ativando o arquivo e gerando o xml
-        SplitPath( cArquivo , @_cDrive, @_cDir, @_cNomeArq, @_cExt )
-        MontaDir(_cDir)
-
 		oFWMsExcel:Activate()
 		oFWMsExcel:GetXMLFile(cArquivo)
 
