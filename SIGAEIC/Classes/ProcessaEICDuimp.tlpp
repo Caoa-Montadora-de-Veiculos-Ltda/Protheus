@@ -1007,6 +1007,7 @@ Begin Sequence
     _nPosAliq   := aScan(_aItens[1], {|oJson| oJson["campo"] == "EIJ_ALACOF" })
     _nAliqExcel := _aItens[1][_nPosAliq]["conteudo"]
 
+
     BeginSql alias _cAliasPesq
         SELECT COALESCE(SYD.R_E_C_N_O_,0) AS SYD_RECNO
         FROM %table:SYD% SYD
