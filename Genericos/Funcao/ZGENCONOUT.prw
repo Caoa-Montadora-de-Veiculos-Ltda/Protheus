@@ -2,11 +2,9 @@
  
 /*/{Protheus.doc} U_ZGenConOut
 Função para substituir o ConOut (por causa do Code Analysis)
-@type     User Function
+@type     Function
 @author   DAC 
 @since    03/04/2025
-@version  
-@param    _cTexto, Caractere, Texto a ser exibido no console.log
 @branch   
 @example
     U_ZGenConOut("Exemplo de envio Texto Conout",""ZGENCONOUT")
