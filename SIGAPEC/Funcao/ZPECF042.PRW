@@ -666,7 +666,7 @@ Local cQuery := ""
             //Z07->Z07_PACRED := (cAliasTMP)->PACRESC 
             //Z07->Z07_PACREA := (cAliasTMP)->PDECRES  
             //Z07->Z07_PACRED := (cAliasTMP)->PDECRES
-            //Z07->Z07_VALMIN := (cAliasTMP)->VALMIN    
+            Z07->Z07_VALMIN := (cAliasTMP)->VALMIN    
             Z07->(MsUnlock())
          EndIf
 
@@ -908,7 +908,7 @@ Local lRet := .T.
             //Z07->Z07_PACRED := VAL(nAcres) 
             //Z07->Z07_PDECAN := VAL(_cPdecan) 
             //Z07->Z07_DECDEP := VAL(nDecres) 
-            //Z07->Z07_VALMIN := VAL(_nVLMINF)              
+            Z07->Z07_VALMIN := VAL(_nVLMINF)              
             Z07->(MsUnlock())
          EndIf
          
@@ -1184,7 +1184,7 @@ Local _cPriorid1
             //Z07->Z07_PACRED := VAL(_nDesSeg)              
             //Z07->Z07_PDECAN := VAL(nDecres)     
             //Z07->Z07_DECDEP := VAL(_nAcrsEmer)
-    	      //Z07->Z07_VALMIN := _nVLMINF 
+    	      Z07->Z07_VALMIN := _nVLMINF 
             Z07->(MsUnlock())
          EndIf
 

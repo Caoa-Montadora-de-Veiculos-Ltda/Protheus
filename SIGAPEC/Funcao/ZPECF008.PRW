@@ -256,7 +256,6 @@ User Function ZPECF008()
             EndIf
      ENDIF
 	ENDIF*/
-
 Return Nil
 
 /*/{Protheus.doc} ZPECF008
