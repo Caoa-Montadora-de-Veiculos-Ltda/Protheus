@@ -16,19 +16,24 @@
 
 /*/{Protheus.doc} ZPECF042
 @param  	
-@author 	CAOA - Sandro Ferreira
+@author 	   CAOA - Sandro Ferreira
 @version  	V.01
-@since  	11/12/2024
+@since  	   11/12/2024
 @return  	NIL
 @obs        Tela chamda de Lousa 
 @project
 @history    Seleciona Tipos de Pedidos.   
-Z00 = Tipo de Pedido
-Z02 = Tipo de Venda
-Z03 = Rang do Picking
-Z04 = De Para RgLog
-Z06 = Consulta Armazem 02
-Z07 = Tipos de Pedidos que não agrupa picking
+                     Z00 = Tipo de Pedido
+                     Z02 = Tipo de Venda
+                     Z03 = Rang do Picking
+                     Z04 = De Para RgLog
+                     Z06 = Consulta Armazem 02
+                     Z07 = Tipos de Pedidos que não agrupa picking
+
+            GAP720   |  Tela de Pedido Peças |  DAC-Denilso 20/10/2026
+                        Permitir que o Ranking seja incluido com código de rankings existentes Ranking 
+                        GAP720 Neste GAP foi atualizado priorizar o GAP766 onde foi ajustado DAC-Denilso 20/10/2026
+
 /*/
 User Function ZPECF042()
 
@@ -450,6 +455,9 @@ Private cArm02    := Iif(_nOpcx == 1 , SPACE(04), (cAliasTMP)->AB8_LOCAL) //(cAl
 Private cAgrupa   := (cAliasTMP)->VS1_XPICKI
 Private nAcres    := (cAliasTMP)->PACRESC
 Private nDecres   := (cAliasTMP)->PDECRES 
+//Incluido pois esta voltarndo o que esta na variavel e não no banco  DAC 20/10/2026 GAP 7
+Private _nVLMINF   := (cAliasTMP)->VALMIN 
+
 
 _nDesSeg   := nDecres 
 _nAcrsEmer := nAcres 
@@ -504,11 +512,11 @@ Begin Sequence
    DEFINE MSDIALOG _oDlg TITLE ""+cOpc+"   |   Tipo de Pedido   |   " + alltrim((cAliasTMP)->VX5_CODIGO) + " - "  +  (cAliasTMP)->VX5_DESCRI   FROM 120,120 TO 500,500 OF oMainWnd PIXEL  //FONT _oCourierNw
 
 	   @ _nLin, 13 SAY 'Código Totvs:' PIXEL Of _oDlg  PIXEL //FONT _oCourierNw
-      //   IF _nOpcx == 1 //.or. _nOpcx == 2
-      //     @ _nLin, 130 MSGET cCodTotvs  WHEN .T. SIZE 75, 08 VALID u_format(cCodTotvs) pixel   Of _oDlg PIXEL FONT _oCourierNw
-      //  Else
-	   @ _nLin, 100 SAY oDesFP VAr cCodTotvs SIZE 75, 08 pixel   Of _oDlg PIXEL //FONT _oCourierNw
-      //   Endif
+      //If _nOpcx == 1 //.or. _nOpcx == 2
+      //   @ _nLin, 130 MSGET cCodTotvs  WHEN .T. SIZE 75, 08 VALID ZFormatCod(cCodTotvs) pixel   Of _oDlg PIXEL FONT _oCourierNw
+      //Else
+	    @ _nLin, 100 SAY oDesFP VAr cCodTotvs SIZE 75, 08 pixel   Of _oDlg PIXEL //FONT _oCourierNw
+      //Endif
 	   _nLin += 15
 
 	   @ _nLin, 13 SAY 'Descrição:' PIXEL Of _oDlg  PIXEL //FONT _oCourierNw
@@ -581,9 +589,9 @@ Begin Sequence
 	   _nLin += 15
 	   @ _nLin, 13 SAY 'Val.Minimo (Geral):' PIXEL Of _oDlg  PIXEL //FONT _oCourierNw
       IF _nOpcx == 1 .or. _nOpcx == 2
-         @ _nLin, 100 MSGET _nVLMINF picture "999999" WHEN .T. SIZE 75, 08 pixel   Of _oDlg PIXEL //FONT _oCourierNw
+         @ _nLin, 100 MSGET _nVLMINF picture "@E 999,999" WHEN .T. SIZE 75, 08 pixel   Of _oDlg PIXEL //FONT _oCourierNw
       Else
-       	@ _nLin, 100 SAY oDesFP VAr _nVLMINF SIZE 75, 08  Of pixel of _oDlg PIXEL //FONT _oCourierNw
+       	@ _nLin, 100 SAY oDesFP VAr _nVLMINF picture "@E 999,999" SIZE 75, 08  Of pixel of _oDlg PIXEL //FONT _oCourierNw
       Endif
 
       _nLin += 25
@@ -776,8 +784,13 @@ Local lRet := .T.
       Endif
 
       If (VX5->(DbSeek(xFilial("VX5")+"Z03"+cPriorid1))) .and. lRet 
-         MsgInfo("Rank de Prioridade do Picking, já utilizado!")
-         lRet := .F.
+         //GAP720 | Tela de Pedido Peças - DAC 20/10/2026
+         //Permitir incluir com prioridade igual
+         //MsgInfo("Rank de Prioridade do Picking, já utilizado!")
+         //lRet := .F.
+         If !FWAlertYesNo("Rank "+cPriorid1+" de Prioridade do Picking já utilizado, Confirma o Ranking ?", "Confirma?")
+            lRet := .F.
+         Endif 
       Endif
 
       If Len(alltrim(cPriorid1)) < 3 .and. lRet 
@@ -908,7 +921,7 @@ Local lRet := .T.
             //Z07->Z07_PACRED := VAL(nAcres) 
             //Z07->Z07_PDECAN := VAL(_cPdecan) 
             //Z07->Z07_DECDEP := VAL(nDecres) 
-            Z07->Z07_VALMIN := VAL(_nVLMINF)              
+            Z07->Z07_VALMIN := _nVLMINF              
             Z07->(MsUnlock())
          EndIf
          
@@ -990,10 +1003,16 @@ Local _cPriorid1
             VX5->(DbGoTop())
             VX5->(DbSeek(xFilial("VX5")+"Z03"))
             while VX5->VX5_CHAVE = "Z03"
-               IF ALLTRIM(VX5->VX5_DESCRI) = ALLTRIM(cPriorid1)
-                  MsgInfo("Código do Rank ee Prioridade já em uso!")
-                  lRet := .F.
-                ENDIF
+               IF ALLTRIM(VX5->VX5_DESCRI) = ALLTRIM(cPriorid1) .And. lRet
+                  //GAP720 | Tela de Pedido Peças - DAC 20/10/2026
+                  //Permitir Alterar com prioridade igual
+                  // MsgInfo("Código do Rank ee Prioridade já em uso!")
+                  // lRet := .F.
+                  If !FWAlertYesNo("Rank "+cPriorid1+" de Prioridade do Picking já utilizado, Confirma alteração Ranking ?", "Confirma?")
+                     lRet := .F.
+                     Exit
+                  Endif 
+               ENDIF
                VX5->(DBSkip())
             EndDo
          Endif
@@ -1215,7 +1234,7 @@ Local _cPriorid1
 
 Return(lRet)
 
-User Function Format(cCod)
+Static Function ZFormatCod(cCod)
     cCodTotvs := STRZERO(VAL(cCOD),3)
 Return (cCodTotvs)
 
