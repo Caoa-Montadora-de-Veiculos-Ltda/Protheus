@@ -372,8 +372,8 @@ Begin Sequence
 	@ _nLinha+6 , _nCol+80	MSGET cNomeCli SIZE 060,007			OF _oPanelUp	PIXEL WHEN .F. VALID .T.
 	@ _nLinha	, _nCol+160 SAY   OemToAnsi("Saldo Disponível") 	SIZE 045,007	OF _oPanelUp PIXEL
 	@ _nLinha+6 , _nCol+160	MSGET cSaldoDisp SIZE 060,007		OF _oPanelUp	PIXEL WHEN .F. VALID .T.
-	@ _nLinha	, _nCol+240 SAY   OemToAnsi("Total Selecionado")	SIZE 045,007	OF _oPanelUp PIXEL
-	@ _nLinha+6 , _nCol+240	MSGET nTotalSel SIZE 060,007		OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+	//@ _nLinha	, _nCol+240 SAY   OemToAnsi("Total Selecionado")	SIZE 045,007	OF _oPanelUp PIXEL
+	//@ _nLinha+6 , _nCol+240	MSGET nTotalSel SIZE 060,007		OF _oPanelUp	PIXEL WHEN .F. VALID .T.
 
 	//Preparar visualização de colunas   
 	_aColumns := {}
@@ -411,17 +411,21 @@ Begin Sequence
 	_oMark:SetMark( cMark , "SF2", "F2_XMARKFP") //cMark, cAlias, cField 
 	_oMark:ForceQuitButton()                  
 	_oMark:SetMenuDef( 'ZFATF039' )
-	_oMark:SetSemaphore(.T.) //Semaforo pra nao permitir que dois usuarios selecionem a mesma nota
+	//_oMark:SetSemaphore(.T.) // GAP764 - Desabilitado o semaforo, para poder funcionar o SetAllMark e ALLMark
 
 	// CRIAR LEGENDA PARA O CAMPO F2_XFLOORP COM STATUS DE "TRANSMITIDOS" OU "NÃO TRANSMITIDOS" PARA O FLOOR PLAN
 	_oMark:AddLegend( "F2_XFLOORP == ' '"	, "BR_CINZA"	, OemToAnsi("NF Não Enviada ao SAFRA"		)	)  
 	_oMark:AddLegend( "F2_XFLOORP == 'X'"	, "DISABLE"		, OemToAnsi("NF Enviada ao SAFRA"			)	)  
 	_oMark:AddLegend( "F2_XFLOORP == 'S'"	, "BR_AZUL"		, OemToAnsi("NF Na fila de Envio ao SAFRA"	)	)  
 
-	_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(, { || TempLote() } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )
-	_oMark:AddButton( "Aplicar Filtro" 	  , { || FwMsgRun(, { || AtuFiltro() , _oMark:Refresh(.F.) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
+	_oMark:AddButton( "Adicionar ao Lote" 	 , { || FwMsgRun(, { || TempLote() } , "Processando Arquivo " , "Aguarde...") , FwMsgRun(, { || AtualizaTotal( /*@nTotalSel*/ ) } , "Atualizando total" , "Aguarde...")  },,,, .F., 2 )
+	_oMark:AddButton( "Aplicar Filtro" 	  	 , { || FwMsgRun(, { || AtuFiltro() , _oMark:Refresh(.F.) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
+	//_oMark:AddButton( "Marca/Desmarca todos" , { || FwMsgRun(, { || MarcaTudo() } , "Marcando/Desmarcando todos Arquivos " , "Aguarde...")  },,,, .F., 2 )
 
-	_oMark:SetAfterMark( { || AtualizaTotal( @nTotalSel ) } )
+	// Habilita a opção de marcar todos
+	_oMark:SetAllMark({|| FwMsgRun(, { || _oMark:AllMark() } , "Selecionando Arquivos" , "Aguarde...") }) // GAP764 - Adicionado o AllMark
+
+	//_oMark:SetAfterMark( { ||  FwMsgRun(, { || AtualizaTotal( @nTotalSel ) } , "Atualizando total" , "Aguarde...") } ) // GAP764 - A funcao SetAfterMark não funciona em conjunto com a AllMark, ele entra em loop e não executa o aftermark | AtualizaTotal movido para chamar junto com o botão Adicionar ao Lote
 
 	_oMark:DisableReport()
 	_oMark:SetInvert(.F.)
@@ -726,7 +730,7 @@ Return _lRet
 	(examples)
 	@see (links_or_references)
 /*/
-Static Function AtualizaTotal( nTotalSel )
+Static Function AtualizaTotal( /*nTotalSel*/ )
 
 //Local _cMark	:= _oMark:Mark()
 Local nSoma 	:= 0
@@ -773,7 +777,7 @@ Begin Sequence
 
 	If nSoma > nSaldo
 
-		MsgAlert("Atenção, o total selecionado para envio é maior que o saldo disponível para o cliente!", "Atenção")
+		MsgAlert("Atenção, o total selecionado (R$"+Transform(nSoma, "@E 999,999,999.99")+") para envio é maior que o saldo disponível ("+Transform(nSaldo, "@E 999,999,999.99")+") para o cliente!", "Atenção")
 		lLimite := .T. // Seta a variável de controle de limite como verdadeira para indicar que o limite foi atingido
 		
 	Else
