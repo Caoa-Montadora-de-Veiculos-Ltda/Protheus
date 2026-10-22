@@ -435,13 +435,17 @@ Local _lProcessa                            As Logical
                 _cMsg := "Tipo nao preencido na estrutura trazida da planilha"
             ElseIf ValType(_xConteudo) == "U" 
                 _cMsg := "Tipo nao preencido na estrutura trazida da planilha"
+            ElseIf (_cAliasPesq)->(FieldPos(_cAlias + "_RECNO")) == 0
+                _cMsg := "Não definido retorno para tabela "+_cAlias+" não localizada,  contatar ADM SISTEMAS"
             Endif 
+
             If !Empty(_cMsg)
                 ::Gravalog("01",_cMsg, _nlinha, _cCampo, /*_xValorCpo*/, /*_xValorXls*/,  /*Recno*/, _cDoc, /*_oJson*/)
                 Break
             Endif 
             // Posicionar o registro do respectivo Alias que veio no Select
             // O select possui os RECNOs nomeados como ALIAS_RECNO (ex: SWV_RECNO)
+
             _nPosRecno := (_cAliasPesq)->(FieldPos(_cAlias + "_RECNO"))
             If _nPosRecno == 0
                 _cMsg := "Alias " + _cAlias + " nao localizado no Select campo " + _cCampo + "." 
