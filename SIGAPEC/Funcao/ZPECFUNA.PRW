@@ -4982,6 +4982,7 @@ Static Function XENCPICKRGlog(_cAglutina, _nReprocessado, _oSay, _lJob)
 				_oSay:SetText(" Reprocessamento - Reg. a Reprocessar " + StrZero(_nRegPicking,7)+ " Reg. Enviados "+StrZero(_nLidos,7)  )
 				ProcessMessage() 
 			Endif
+
 			//Abortar referente a falta de conexao
 			If _lAborta
 				Exit
@@ -4989,24 +4990,52 @@ Static Function XENCPICKRGlog(_cAglutina, _nReprocessado, _oSay, _lJob)
 			(_cAliasPesq)->(DbSkip())		 
 		EndDo	
 	End Sequence
+
 	If Len(_aMens) > 0
-		_cObs := "PICKING(S) NÃO ENVIADOS PARA CARREGAMENTO RG LOG, REF. ONDA "+AllTrim(_cAglutina)+CRLF
+		_cObs := "PICKING(S) NAO ENVIADOS PARA CARREGAMENTO RG LOG, REF. ONDA "+AllTrim(_cAglutina)+CRLF
+		
 		For _nPos := 1 To Len(_aMens)
 			_cObs += " * "+_aMens[_nPos]+CRLF
 		Next
+		
 		If _lJob
 			Conout("XFUNPRRGlog - "+ _cObs)
 		Else
 			MSGINFO( Upper(_cObs), "[ZPECF008] - Atencao" )
 		Endif
+
+		_cAliasVS1 := GetNextAlias()
+
+		BeginSql Alias _cAliasVS1
+			SELECT 	VS1.R_E_C_N_O_ RECVS1
+			FROM %table:VS1% VS1
+			WHERE 	VS1.VS1_FILIAL 	= %XFilial:VS1%
+				%Exp:_cWhere%
+				AND VS1.VS1_XPICKI <> ' '
+				AND VS1.VS1_STATUS  = %Exp:_cFaseConf%
+				AND VS1.VS1_XDTEPI 	= ' '
+				AND VS1.%notDel%		 
+		EndSql 		
+
+		While (_cAliasVS1)->(!Eof())
+			VS1->(DbGoto( (_cAliasVS1)->RECVS1 ))
+
+			RecLock("VS1", .F.)
+			VS1->VS1_OBSAGL	:= _cObs + CRLF  + AllTrim(VS1->VS1_OBSAGL)
+			VS1->(MsUnlock())
+
+			(_cAliasVS1)->(DbSkip())
+		End
+
+		(_cAliasVS1)->(DbCloseArea())
 	Endif
+
 	If Select(_cAliasPesq) <> 0
 		(_cAliasPesq)->(DbCloseArea())
 		Ferase(_cAliasPesq+GetDBExtension())
 	Endif  
 
 Return _lRet
-
 
 /*/{Protheus.doc} XFUNIPOSTO
 Responsavel Job para chamar o recalculo do imposto

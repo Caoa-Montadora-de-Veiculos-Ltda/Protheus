@@ -49,16 +49,13 @@ Static _aCboValor   := {"S=Sim","N=Não"}
 //Static _oNo       	:= LoadBitmap( GetResources(), "UNCHECKED" ) //UNCHECKED  //LBNO
 
 /*/{Protheus.doc} ZFISF009
-Gerar arquivo DANFE e XML
-@param  	
+Gerar arquivo DANFE e XML das notas fiscais de saída, com opção de envio por e-mail
+@type 		Function
 @author 	DAC - Denilso
-@version  	P12.1.25
 @since  	01/02/2024
-@return  	NIL
-@obs
-@project    GAP117.-.Exportacao.da.Danfe.e.XML.individualmente
-@history    GAP306 - Leitura de CSV p o Fiscal baixar DANFES ou XML das nfs 
-					 DAC 29/11/2024 Implementado leitura arquivo CSV para seleção de notas   
+@version  	P12.1.25
+@project    GAP117 - Exportação da Danfe e XML individualmente
+@history    29/11/2024, DAC - Denilso, GAP306 - Leitura de CSV p/ o Fiscal baixar DANFEs ou XML das NFs (implementada leitura de arquivo CSV para seleção de notas)
 /*/
 User Function ZFISF009()
 Local _cIdCab
@@ -211,7 +208,16 @@ RestArea(_aArea)
 
 Return Nil
 
-//Abre tela para selecionar arquivo CSV com dados referente ao numero da NFE
+/*/{Protheus.doc} ZFIS09ACSV
+Abre tela para selecionar o arquivo CSV com as chaves das NF-e a serem filtradas
+@type 		Function
+@author 	DAC - Denilso
+@since  	29/11/2024
+@version  	1.0
+@project    GAP306 - Leitura de CSV p/ o Fiscal baixar DANFEs ou XML das NFs
+@param 		_nLin1, Numeric, Linha onde o campo do arquivo CSV é redesenhado na tela
+@param 		_nLin2, Numeric, Coluna onde o campo do arquivo CSV é redesenhado na tela
+/*/
 Static Function ZFIS09ACSV(_nLin1, _nLin2)
 Local _cArquivo := ""
 Local _cTipoArq	 := "Arquivos Texto (*.CSV)     | *.CSV |"
@@ -233,11 +239,12 @@ Return Nil
 
 /*/{Protheus.doc} ZFISF09MRK
 Validação quando da seleção do registro no objeto mark
-@author 
-@since 
-@version 1.0
-@Obs
-@History
+@type 		Function
+@author 	DAC - Denilso
+@since  	01/02/2024
+@version  	1.0
+@param 		_lTodos, Logical, Indica que a chamada foi feita pela seleção de todos os registros (não exibe mensagens)
+@return 	Logical, .T. se o registro pode ser marcado/desmarcado
 /*/
 Static Function ZFISF09MRK(_lTodos)
 Local _lRet 	:= .T.
@@ -266,7 +273,16 @@ Begin Sequence
 End Sequence
 Return _lRet 
 
-//Marcar Todos
+/*/{Protheus.doc} SetMarkAll
+Marca ou desmarca todas as notas autorizadas do browse, respeitando o limite do parâmetro CMV_ZFI9RS
+@type 		Function
+@author 	DAC - Denilso
+@since  	01/02/2024
+@version  	1.0
+@param 		_oSay, Object, Objeto de mensagem do FwMsgRun para exibir o progresso
+@param 		_cMarca, Character, Marca utilizada pelo FWMarkBrowse
+@param 		_lMarcar, Logical, .T. para marcar e .F. para desmarcar os registros
+/*/
 Static Function  SetMarkAll( _oSay, _cMarca, _lMarcar )
 Local _nSelLimite 	:= SuperGetMV('CMV_ZFI9RS',,30)  //Controle de registros selecionados permite seleção até a quantidade informada neste parâmetro
 Local _nPocessado 	:= 0
@@ -291,11 +307,13 @@ Local _nSelecionado	:= 0
 Return Nil
 
 /*/{Protheus.doc} ZFISF09Processa
-Processa a geração e envio de e-mail caso existam@author 
-@since 
-@version 1.0
-@Obs
-@History
+Processa a geração dos arquivos DANFE/XML das notas selecionadas e o envio de e-mail, caso existam destinatários
+@type 		Function
+@author 	DAC - Denilso
+@since  	01/02/2024
+@version  	1.0
+@param 		_oSay, Object, Objeto de mensagem do FwMsgRun para exibir o progresso
+@return 	Logical, .T. se os arquivos foram gerados e enviados sem inconsistências
 /*/
 Static Function ZFISF09Processa( _oSay) 
 Local _cMarca   := _oMark:Mark()
@@ -382,12 +400,14 @@ Return _lRet
 
 
 /*/{Protheus.doc} MProcDanfe
-Processar a Danfe e enviar e-mail
-@author 
-@since 
-@version 1.0
-@Obs
-@History
+Processar a Danfe da nota posicionada (SF2), copiar PDF/XML para a pasta informada e enviar e-mail
+@type 		Function
+@author 	DAC - Denilso
+@since  	01/02/2024
+@version  	1.0
+@param 		_cPasta, Character, Pasta local onde os arquivos PDF/XML serão gravados
+@param 		_oSay, Object, Objeto de mensagem do FwMsgRun para exibir o progresso
+@return 	Logical, .T. se os arquivos foram gerados e copiados com sucesso
 /*/
 STATIC Function MProcDanfe( _cPasta, _oSay )
 Local nA         	:= 0
@@ -420,7 +440,7 @@ Begin Sequence
     EndIf
 	//Grava arquivo PDF
 	If _lCheckPDF
-    	_lRet := __CopyFile(cDir + cNomeArquivo + ".pdf", _cPasta+cNomeArquivo+".pdf",,,.F.)
+    	_lRet := CpyS2T(cDir + cNomeArquivo + ".pdf", _cPasta, .F.)
 		If !_lRet
 			MsgInfo("Não foi possivel copiar arquivo "+cDir + cNomeArquivo + ".pdf !", "Atenção")
 			Break 
@@ -429,7 +449,7 @@ Begin Sequence
 	//Grava arquivo XML
 	If _lCheckXML 
     	MemoWrit(cDir + cNomeArquivo + ".xml", cPegaXml)
-	    _lRet := __CopyFile(cDir + cNomeArquivo + ".xml", _cPasta+cNomeArquivo+".xml",,,.F.)
+	    _lRet := CpyS2T(cDir + cNomeArquivo + ".xml", _cPasta, .F.)
 		If !_lRet
 			MsgInfo("Não foi possivel copiar arquivo "+cDir + cNomeArquivo + ".xml !", "Atenção")
 			Break 
@@ -455,11 +475,16 @@ Return _lRet
 
 /*/{Protheus.doc} XSpedDanfe
 Adaptado para gerar o pdf da Danfe via job.
-@author Antonio C Ferreira
-@since 24/06/2021
-@version 1.0
-Obs
-History
+@type 		Function
+@author 	Antonio C Ferreira
+@since  	24/06/2021
+@version  	1.0
+@param 		nTipo, Numeric, Tipo de impressão (1 = impressão direta pelo PrtNfeSef; demais = via FWMSPrinter)
+@param 		nPar, Numeric, Modelo da Danfe (1 = retrato; 2 = paisagem)
+@param 		cFilePrint, Character, Nome do arquivo gerado (retornado por referência)
+@param 		cDir, Character, Diretório no servidor onde o PDF é gerado (default MV_RELT, retornado por referência)
+@param 		_cPasta, Character, Pasta local de destino dos arquivos
+@return 	Logical, Sempre .T.
 /*/
 STATIC Function XSpedDanfe(nTipo, nPar, cFilePrint, cDir, _cPasta)
 Local cIdEnt 		:= ""
@@ -619,12 +644,14 @@ Return .T.
 
 
 /*/{Protheus.doc} ZFISF009Filtro
-Executa Filtro
-@since 		
-@version 	1.0
-@Obs
-@History	GAP306 - Leitura de CSV p o Fiscal baixar DANFES ou XML das nfs 
-					 DAC - 30/11/2024 
+Monta e aplica o filtro do browse conforme os parâmetros de pesquisa ou o arquivo CSV informado
+@type 		Function
+@author 	DAC - Denilso
+@since  	01/02/2024
+@version  	1.0
+@history 	30/11/2024, DAC - Denilso, GAP306 - Leitura de CSV p/ o Fiscal baixar DANFEs ou XML das NFs
+@param 		_oSay, Object, Objeto de mensagem do FwMsgRun para exibir o progresso
+@return 	Character, Expressão de filtro aplicada ao browse (vazia se não houver filtro)
 /*/
 Static Function ZFISF009Filtro(_oSay)
 Local _cFiltro 	:= ""
@@ -679,11 +706,13 @@ Return _cFiltro
 
 
 /*/{Protheus.doc} ZFIS09Email
-Função para preparar envio de e-mail
-@since 
-@version 1.0
-@Obs
-@History
+Função para preparar o envio de e-mail da nota posicionada (cliente, transportador e/ou e-mail específico)
+@type 		Function
+@author 	DAC - Denilso
+@since  	01/02/2024
+@version  	1.0
+@param 		_aArqEnvio, Array, Caminhos dos arquivos (PDF/XML) a serem anexados
+@return 	Logical, .T. se o e-mail foi enviado sem inconsistências
 /*/
 Static Function ZFIS09Email( _aArqEnvio )
 Local _cAssunto		:= ""
@@ -766,24 +795,24 @@ Return _lRet
 
 
 
-/*
-=====================================================================================
-Programa.:              ZFISF009EM
-@param 					_cNota		= Numero da nota 
-						_cSerie		= Serie da nota
-						_aMens   	= Mensagens de erro 
-						_cAssunto   = Assunto do e-mail 
-						_cEmails    = Destinatário do e-mail 
-						_cEMailCopia= Destinatarios em cópia 
-						_aAnexos 	= Localização e nome do arquivo anexo 
-						_cRotina    = Rotina que chamou o processo
-						lSchedule	= Esta rodando em job se verdadeiro não emitira msg em tela
-Autor....:              CAOA - DAC Denilso 
-Data.....:              02/02/2024
-Descricao / Objetivo:   Funcao para processar o envio das notificacoes
-Obs......:
-=====================================================================================
-*/
+/*/{Protheus.doc} ZFISF009EM
+Função para processar o envio das notificações por e-mail
+@type 		Function
+@author 	CAOA - DAC Denilso
+@since  	02/02/2024
+@version  	1.0
+@param 		_cNota, Character, Número da nota
+@param 		_cSerie, Character, Série da nota
+@param 		_aMens, Array, Mensagens a serem exibidas no corpo do e-mail
+@param 		_cAssunto, Character, Assunto do e-mail
+@param 		_cEmails, Character, Destinatários do e-mail (default parâmetro CMV_ZFIS09)
+@param 		_cEMailCopia, Character, Destinatários em cópia
+@param 		_aAnexos, Array, Localização e nome dos arquivos anexos
+@param 		_cRotina, Character, Rotina que chamou o processo (default ZFISF009)
+@param 		lSchedule, Logical, Indica execução em job; se verdadeiro não emitirá mensagem em tela
+@param 		_lMsgTela, Logical, Indica se exibe mensagem em tela em caso de falha no envio
+@return 	Logical, .T. se o e-mail foi enviado com sucesso
+/*/
 Static Function ZFISF009EM(	_cNota, _cSerie, _aMens, _cAssunto, _cEmails, _cEMailCopia, _aAnexos,  _cRotina, lSchedule, _lMsgTela)
 Local _cTexto   		:= ""
 Local _cEmailDest 		:= ""
@@ -855,11 +884,17 @@ Return .T.
 
 
 /*/{Protheus.doc} ZFISF009HTML
-Prepara HTML para envio de E-mail
-@since 
-@version 1.0
-@Obs
-@History
+Prepara o HTML do corpo do e-mail
+@type 		Function
+@author 	DAC - Denilso
+@since  	02/02/2024
+@version  	1.0
+@param 		_cLogo, Character, Nome do arquivo de imagem do logotipo
+@param 		_cNota, Character, Número da nota
+@param 		_cSerie, Character, Série da nota
+@param 		_cUserName, Character, Nome do usuário que enviou o e-mail
+@param 		_aMens, Array, Mensagens a serem listadas na seção de referência
+@return 	Character, HTML do corpo do e-mail
 /*/
 Static Function ZFISF009HTML( _cLogo, _cNota, _cSerie, _cUserName, _aMens)
 Local _cHtml := ""
@@ -903,11 +938,13 @@ Return _cHtml
 
 
 /*/{Protheus.doc} ZFIS09VldEmail
-Valida se foi informado e-mail
-@since 
-@version 1.0
-@Obs
-@History
+Valida o e-mail específico informado na tela de parâmetros
+@type 		Function
+@author 	DAC - Denilso
+@since  	01/02/2024
+@version  	1.0
+@param 		_cEmail, Character, E-mail informado
+@return 	Logical, .T. se vazio ou em formato válido
 /*/
 Static Function ZFIS09VldEmail(_cEmail)
 Local _lRet := .T.
@@ -920,7 +957,17 @@ Local _lRet := .T.
 Return _lRet		
 
 
-//Validação Cliente
+/*/{Protheus.doc} ZFIS09ClilVld
+Valida se o cliente informado (código/loja ou CNPJ) está cadastrado
+@type 		Function
+@author 	DAC - Denilso
+@since  	01/02/2024
+@version  	1.0
+@param 		_cCod, Character, Código do cliente
+@param 		_cLoja, Character, Loja do cliente
+@param 		_cCnpj, Character, CNPJ do cliente
+@return 	Logical, .T. se o cliente foi localizado ou não foi informado
+/*/
 Static Function ZFIS09ClilVld(_cCod, _cLoja, _cCnpj)
 Local _lRet 	:= .T.
 Local _cChave	:= ""
@@ -941,11 +988,12 @@ Return _lRet
 
 
 /*/{Protheus.doc} ZFISF09VCTEmail
-Verificar se existe e-mail para clientes e transportadora
-@since 
-@version 1.0
-@Obs
-@History
+Verificar se existe e-mail cadastrado para o cliente e a transportadora da nota posicionada
+@type 		Function
+@author 	DAC - Denilso
+@since  	01/02/2024
+@version  	1.0
+@return 	Logical, .T. se os e-mails necessários estão cadastrados
 /*/
 Static Function ZFISF09VCTEmail( )
 Local _lRet 	:= .T.
@@ -980,19 +1028,30 @@ Return _lRet
 
 
 
-/*/{Protheus.doc} ZFISF09VCTEmail
-Menudef
-@since 
-@version 1.0
-@Obs
-@History
+/*/{Protheus.doc} MenuDef
+Definição do menu da rotina (sem opções, os botões são adicionados no FWMarkBrowse)
+@type 		Function
+@author 	DAC - Denilso
+@since  	01/02/2024
+@version  	1.0
+@return 	Array, Opções de menu (vazio)
 /*/
 Static Function MenuDef()
 Local _aRotina := {} 
 Return _aRotina
 
 
-//Ler arquivo CSV DAC 30/11/2024
+/*/{Protheus.doc} ZFISF09Ler
+Ler arquivo CSV com as chaves das NF-e (uma chave por linha)
+@type 		Function
+@author 	DAC - Denilso
+@since  	30/11/2024
+@version  	1.0
+@project    GAP306 - Leitura de CSV p/ o Fiscal baixar DANFEs ou XML das NFs
+@param 		_cFile, Character, Caminho do arquivo CSV
+@param 		_lMens, Logical, Indica se exibe mensagens em tela (default .T.)
+@return 	Array, Linhas lidas do arquivo (vazio em caso de erro de layout ou abertura)
+/*/
 Static Function ZFISF09Ler( _cFile, _lMens )
 Local _cSeparador	:= ";" // Separador do arquivo
 Local _aRet      	:= {}  // Array dos dados da linha do laco
