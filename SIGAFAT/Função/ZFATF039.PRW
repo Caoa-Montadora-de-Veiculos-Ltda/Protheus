@@ -41,7 +41,6 @@ Static _cNotaAte 	:= Space(TamSx3("F2_DOC")[1])
 Static _cCodCli  	:= Space(TamSx3("F2_CLIENTE")[1])
 Static cCodCli		:= Space(TamSx3("F2_CLIENTE")[1])
 Static cCondPgto	:= Space(TamSx3("F2_COND")[1])
-//Static _cCNPJCli 	:= Space(TamSx3("A1_CGC")[1])
 Static nSaldo		:= 0
 Static cSaldoDisp	:= ""
 Static cNomeCli		:= Space(TamSx3("ZB0_NOMCLI")[1])
@@ -69,8 +68,6 @@ Begin Sequence
 		DbSelectArea(cAliasTmp)
 
 		// Configuracoes do browse principal
-		//oBrwZFATF039:SetAlias(cAliasTmp)
-		//oBrwZFATF039:SetDescription(cTitulo)
 		cLote := BuscaLote()
 		oBrwZFATF039:SetDescription(cTitulo + cLote)
 
@@ -280,15 +277,10 @@ Local _aObjCoords	:= {}
 Local _aArea 		:= GetArea()
 Local _aColumns		:= {}
 Local _aCampos		:= {}
-//Local aCliente 		:= {}
-/*Local _nRet := 0
-Local _aSays		:= {} // Mensagens exibidas na tela de parametros
-Local _aButtons		:= {} // Botoes da tela de parametros*/
 Local _aParam		:= {} // Parametros da tela de parametros
 
 Static cGrpEconomico := Space(TamSx3("ZB0_GRPMON")[1]) //Local cGrpEconomico	:= cCodCli
-Static _aRet		:= {} // parametros retornados pelo FormBatch
-//Static aSeleciodados	:= {}
+Static _aRet		 := {} // parametros retornados pelo FormBatch
 
 Begin Sequence
 
@@ -420,7 +412,6 @@ Begin Sequence
 
 	_oMark:AddButton( "Adicionar ao Lote" 	 , { || FwMsgRun(, { || TempLote() } , "Processando Arquivo " , "Aguarde...") , FwMsgRun(, { || AtualizaTotal( /*@nTotalSel*/ ) } , "Atualizando total" , "Aguarde...")  },,,, .F., 2 )
 	_oMark:AddButton( "Aplicar Filtro" 	  	 , { || FwMsgRun(, { || AtuFiltro() , _oMark:Refresh(.F.) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
-	//_oMark:AddButton( "Marca/Desmarca todos" , { || FwMsgRun(, { || MarcaTudo() } , "Marcando/Desmarcando todos Arquivos " , "Aguarde...")  },,,, .F., 2 )
 
 	// Habilita a opção de marcar todos
 	_oMark:SetAllMark({|| FwMsgRun(, { || _oMark:AllMark() } , "Selecionando Arquivos" , "Aguarde...") }) // GAP764 - Adicionado o AllMark
@@ -457,9 +448,6 @@ Local _cFiltro := cFiltro
 Local aCliente := {}
 
 aCliente := BuscaClientes( cGrpEconomico ) // Busca os clientes relacionados ao grupo econômico informado
-
-//nSaldo 		:= BuscaSaldo(cGrpEconomico) // Busca o saldo disponível para o grupo econômico informado
-//cSaldoDisp	:= Transform(nSaldo, "@E 999,999,999.99")
 
 cCodCli := ArrTokStr(aCliente, ",") // Transformar array de clientes em string para filtro
 
@@ -631,8 +619,6 @@ Begin Sequence
 	
 	EndIf
 
-	//(cAliasEnv)->(DbGotop())
-	//Count To _nRegSelect	
 	(cAliasEnv)->(DbGotop())
 
 	// JOGA NUM ARRAY OS CLIENTES E SEUS RESPECTIVOS SOMATORIOS DE VALOR DAS NOTAS PARA ANALISE DE LIMITE DE CREDITO
@@ -1125,7 +1111,7 @@ Begin Sequence
 	nLinha := aObjSize[1,1] * 0.2
 	nCol   := aObjSize[1,2] + 10  
 
-	/*TOTAL*/
+	/*TOTAL inicio*/
 
     //Define o nome do alias temporário
 	BeginSql Alias cAliasTotPL  
@@ -1161,7 +1147,7 @@ Begin Sequence
 		nTotal := Transform(nSoma, "@E 999,999,999.99")
 
     Endif
-	/*TOTAL*/
+	/*TOTAL fim*/
 
 	If Empty(nTotal)
 
@@ -1261,11 +1247,11 @@ Begin Sequence
 		_xValor := aBrowPlanFin[nPos,2]                    // Nome do campo
 		oColumnPlanFin := FWBrwColumn():New()
 		oColumnPlanFin:SetData(&("{ ||" + _xValor + " }")) // Associa campo ao browse
-		oColumnPlanFin:SetTitle(aBrowPlanFin[nPos,1])				// Titulo da coluna
-		oColumnPlanFin:SetSize(aBrowPlanFin[nPos,4])				// Tamanho
-		oColumnPlanFin:SetDecimal(aBrowPlanFin[nPos,5])			// Casas decimais
-		oColumnPlanFin:SetPicture(aBrowPlanFin[nPos,6])			// Mascara
-		oColumnPlanFin:SetEdit(.F.)						// Permite edicao (se Necessario)
+		oColumnPlanFin:SetTitle(aBrowPlanFin[nPos,1])	   // Titulo da coluna
+		oColumnPlanFin:SetSize(aBrowPlanFin[nPos,4])	   // Tamanho
+		oColumnPlanFin:SetDecimal(aBrowPlanFin[nPos,5])	   // Casas decimais
+		oColumnPlanFin:SetPicture(aBrowPlanFin[nPos,6])	   // Mascara
+		oColumnPlanFin:SetEdit(.F.)						   // Permite edicao (se Necessario)
 		oColumnPlanFin:nAlign := 0                         // Alinhamento (0 = Esquerda, 1 = Centro, 2 = Direita)
 		oBrwPlanFin:SetColumns({oColumnPlanFin})
 
@@ -1279,8 +1265,8 @@ Begin Sequence
 
 	oBrwPlanFin:AddButton( "Fechar" , { || oDlg:End() } , , 2 , , .F. )
 
-	oBrwPlanFin:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
-	oBrwPlanFin:Activate() 		// Exibe o browse
+	oBrwPlanFin:Refresh(.T.) // Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
+	oBrwPlanFin:Activate() 	 // Exibe o browse
 
 	ACTIVATE MsDialog oDlg CENTERED
 
