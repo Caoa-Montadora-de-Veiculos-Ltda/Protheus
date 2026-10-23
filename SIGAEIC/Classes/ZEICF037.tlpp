@@ -9,7 +9,7 @@ Static _oJSLayoutanilha     As object
 DAC - Denilso 08/08/2026
 Função principal que orquestra a criação do JSON em formato de Array.
 /*/
-Function U_ZEICF034()
+Function U_ZEICF037()
 Local _oJSLayoutanilha  := JsonObject():New()       As Object
 local _oProcesso                                    As Object
 Local _aListaCampos     := {}                       As Array
@@ -127,40 +127,3 @@ JSON
 
 /*/
 
-// ===================================================================================
-// FUNÇÃO PÚBLICA DE PESQUISA (Navegando no Array)
-// ===================================================================================
-
-    // 3. Simulando a pesquisa no novo formato
-    lGrava := U_BuscaNoJson(_oJSLayoutanilha, "NCM", "WV_NCM")
-    ConOut("NCM (WV_NCM) Grava? " + cValToChar(lGrava)) // Retorna .T.
-
-    lGrava := U_BuscaNoJson(_oJSLayoutanilha, "QTDE", "W8_QTDE")
-    ConOut("QTDE (W8_QTDE) Grava? " + cValToChar(lGrava)) // Retorna .F.
-
-/*/{Protheus.doc} U_BuscaNoJson
-Pesquisa no JSON varrendo o Array até achar a combinação de Planilha + Tabela
-/*/
-User Function BuscaNoJson(_oJSLayoutanilha, cCodExcel, cCodTabela)
-    Local lGrava       := .F. // Retorno padrão
-    Local _aListaCampos := {}
-    Local nI           := 0
-
-    // 1. Verifica se a propriedade "campos" existe no Json e se é um Array (ValType == "A")
-    If ValType(_oJSLayoutanilha["campos"]) == "A"
-        _aListaCampos := _oJSLayoutanilha["campos"]
-
-        // 2. Percorre o Array linha por linha
-        For nI := 1 To Len(_aListaCampos)
-            
-            // 3. Checa a combinação das tags "planilha" E "tabela"
-            If _aListaCampos[nI]["planilha"] == cCodExcel .And. _aListaCampos[nI]["tabela"] == cCodTabela
-                // Achou! Captura o valor da tag "grava" e encerra o loop de busca
-                lGrava := _aListaCampos[nI]["grava"]
-                Exit 
-            EndIf
-            
-        Next nI
-    EndIf
-
-Return lGrava

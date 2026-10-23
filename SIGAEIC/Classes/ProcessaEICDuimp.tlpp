@@ -11,7 +11,7 @@ USING NAMESPACE totvs.protheus.backoffice.fin.functions
 
 /*/{Protheus.doc} ProcessaEICDuimp
 Classe principal para leitura de planilha Excel, comparação e atualização 
-de campos indicados em U_ZEICF034.
+de campos indicados em U_ZEICF037.
 /*/
 Class ProcessaEICDuimp
 
@@ -248,30 +248,43 @@ Local _cMsg                                     As Character
             ON  SWV.%notdel%
             AND SWV.WV_FILIAL   = EIJ.EIJ_FILIAL
             AND SWV.WV_HAWB     = EIJ.EIJ_HAWB
+            AND SWV.WV_PO_NUM   = EIJ.EIJ_PO_NUM
+            AND SWV.WV_FORN     = EIJ.EIJ_FORN
+            AND SWV.WV_FORLOJ   = EIJ.EIJ_FORLOJ
             AND SWV.WV_ID       = EIJ.EIJ_IDWV
         LEFT JOIN %table:SW8% SW8
             ON  SW8.%notdel%
             AND SW8.W8_FILIAL   = SWV.WV_FILIAL
             AND SW8.W8_HAWB     = SWV.WV_HAWB
-            AND SW8.W8_COD_I    = SWV.WV_COD_I
+            AND SW8.W8_INVOICE  = SWV.WV_INVOICE
+            AND SW8.W8_FORN     = SWV.WV_FORN            
+            AND SW8.W8_FORLOJ   = SWV.WV_FORLOJ
             AND SW8.W8_PO_NUM   = SWV.WV_PO_NUM
-            AND SW8.W8_POSICAO  = SWV.WV_POSICAO
             AND SW8.W8_SI_NUM   = SWV.WV_SI_NUM
+            AND SW8.W8_CC       = SWV.WV_CC
+            AND SW8.W8_COD_I    = SWV.WV_COD_I
+            AND SW8.W8_POSICAO  = SWV.WV_POSICAO
+            AND SW8.W8_FABR     = EIJ.EIJ_FABR
+            AND SW8.W8_FABLOJ   = EIJ.EIJ_FABLOJ
         LEFT JOIN %table:SW7% SW7
             ON  SW7.%notdel%
             AND SW7.W7_FILIAL   = SW8.W8_FILIAL
             AND SW7.W7_HAWB     = SW8.W8_HAWB
+            AND SW7.W7_CC       = SW8.W8_CC
+            AND SW7.W7_SI_NUM   = SW8.W8_SI_NUM
             AND SW7.W7_COD_I    = SW8.W8_COD_I
             AND SW7.W7_PO_NUM   = SW8.W8_PO_NUM
             AND SW7.W7_POSICAO  = SW8.W8_POSICAO
-            AND SW7.W7_SI_NUM   = SW8.W8_SI_NUM
+            AND SW7.W7_INVOICE  = SW8.W8_INVOICE
+            AND SW7.W7_FABR     = SW8.W8_FABR
+            AND SW7.W7_FABLOJ   = SW8.W8_FABLOJ
+            AND SW7.W7_FORN     = SW8.W8_FORN
+            AND SW7.W7_FORLOJ  =  SW8.W8_FORLOJ
         WHERE EIJ.%notdel%
             AND EIJ.EIJ_FILIAL  = %xFilial:EIJ%
             AND EIJ.EIJ_HAWB    = %exp:_cHawb%
         ORDER BY SW8.W8_COD_I, SW8.R_E_C_N_O_
     EndSql
-    //             AND SWV.WV_COD_I    =  %exp:_cCodI%            
-    //             AND SW8.W8_QTDE     = %exp:_nQtde%
     If (_cAliasPesq)->(EoF()) .Or. (_cAliasPesq)->EIJ_RECNO == 0
         _cMsg := "Não localizado registros para alteração HAWB "+_cHawb
         ::Gravalog("01", _cMsg, /*_nlinha*/, /*_cCampo*/, /*_xValorCpo*/, /*_xValorXls*/, /*_nReg*/, _cHawb, /*_oJson*/ )
@@ -458,7 +471,7 @@ Local _lProcessa                            As Logical
             _xValorBase := ZRetornaValores( (_cAlias)->(FieldGet(FieldPos(_cCampo))), _cCampo)
             _xValorNovo := ZRetornaValores( _xConteudo, _cCampo)
             //Quando for sobre peso o mesmo estará no total ai deverá ser transformado para unitario
-            If Upper(AllTrim(_cCampo)) == "W8_PESO_BR" .Or. Upper(AllTrim(_cCampo)) == "W7_PESO"
+            If Upper(AllTrim(_cCampo)) $ "W7_PESO;EIJ_PESOL;W8_PESO_BR"
                 If _nQtde == 0
                     _cMsg := "Quantidade igual a zero, impossivel calcular peso unitario."
                     ::Gravalog("01",_cMsg, _nlinha, _cCampo, _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)

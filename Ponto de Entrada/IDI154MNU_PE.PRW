@@ -23,7 +23,7 @@ Local _cGrpPec := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 		_aRes := zCaoaSp() //Executa o p.e. CaoaSp
 		_aRes := zCaoaSp() //Executa o p.e. CaoaSp
 	EndIf
-     Aadd(_aRes , {"Grava dados Imposto Plan/base (CAOA)", "U_ZEICF034()", 0 , 3} )
+     Aadd(_aRes , {"Grava dados Imposto Plan/base (CAOA)", "U_ZEICF037()", 0 , 3} )
 
 	RestArea(aArea)
 
