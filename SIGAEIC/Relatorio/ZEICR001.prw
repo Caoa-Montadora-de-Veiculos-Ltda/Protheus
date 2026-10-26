@@ -43,20 +43,29 @@ Static Function zMontadora()
 	Local aArea		  	:= GetArea()
 	Local cQuery	  	:= ""
 	Local cAliasTRB		:= GetNextAlias()
-	Local cArquivo	  	:= GetTempPath()+'Packing'+SUBSTRING(dtoc(date()),1,2)+SUBSTRING(dtoc(date()),4,2)+SUBSTRING(dtoc(date()),9,2)+'_'+SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +SUBSTRING(time(),7,2)+'.xml'
+	//Local cArquivo      := GetTempPath() + "ZFISR018.xml"
+	Local cArquivo	  	:= GetTempPath() + 'Packing'+SUBSTRING(dtoc(date()),1,2)+SUBSTRING(dtoc(date()),4,2)+SUBSTRING(dtoc(date()),9,2)+'_'+SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +SUBSTRING(time(),7,2)+'.xml'
 	Local oFWMsExcel
 	Local oExcel
 	Local aParamBox 	:= {}
 	Local aRet 			:= {}
+	Local aCodigos      := {}
 	Local nTotReg		:= 0
+	Local nI            := 0
+	Local cCodList      := " "
+	Local cInClause     := " "
+	Local _cArmAtu      := " "
+	Local _cEndAtu      := " "
+	Local _cEndD12      := " "
+	Local _dDtEnd       := "  /  /    "
 
-	aAdd(aParamBox,{1 ,"Invoice De:" 	,Space(TamSX3("ZM_INVOICE")[1])	,"@!","","SW9_1","",80	,.F.}) // Tipo caractere
-	aAdd(aParamBox,{1 ,"Invoice Ate:" 	,Space(TamSX3("ZM_INVOICE")[1])	,"@!","","SW9_1","",80	,.T.}) // Tipo caractere
-	aAdd(aParamBox,{1 ,"Lote:" 			,Space(TamSX3("ZM_LOTE")[1])	,"@!","","","",80		,.F.}) // Tipo caractere
-	aAdd(aParamBox,{1 ,"BL:" 			,Space(TamSX3("ZM_BL")[1])		,"@!","","","",80		,.F.}) // Tipo caractere
-	aAdd(aParamBox,{1 ,"Produto:" 		,Space(TamSX3("ZM_PROD")[1])	,"@!","","","",80		,.F.}) // Tipo caractere
-	aAdd(aParamBox,{1 ,"Processo:" 		,Space(TamSX3("W9_HAWB")[1])	,"@!","","","",80		,.F.}) // Tipo caractere
-
+	aAdd(aParamBox,{1 ,"Invoice De:" 	     ,Space(TamSX3("ZM_INVOICE")[1]),"@!", "" ,"SW9_1","",80,.F.}) // Tipo caractere
+	aAdd(aParamBox,{1 ,"Invoice Ate:" 	     ,Replicate("Z", TamSX3("ZM_INVOICE")[1]),"@!", "" ,"SW9_1","",80,.F.}) // Tipo caractere
+	aAdd(aParamBox,{1 ,"Lote:" 			     ,Space(TamSX3("ZM_LOTE")[1])	,"@!", "" , "" , "" ,80	,.F.}) // Tipo caractere
+	aAdd(aParamBox,{1 ,"BL:" 			     ,Space(TamSX3("ZM_BL")[1])		,"@!", "" , "" , "" ,80	,.F.}) // Tipo caractere
+	aAdd(aParamBox,{1 ,"Produto:" 		     ,Space(TamSX3("ZM_PROD")[1])	,"@!", "" , "" , "" ,80	,.F.}) // Tipo caractere
+	aAdd(aParamBox,{1 ,"Processo:" 		     ,Space(TamSX3("W9_HAWB")[1])	,"@!", "" , "" , "" ,80	,.F.}) // Tipo caractere
+    aAdd(aParamBox,{1, "Produtos Aleatórios" ,Space(120)                    , "" , "" , "" , "" ,80 ,.F.})
 
 	If ParamBox(aParamBox,"Parametros para geração do Arquivo...",@aRet)
 
@@ -84,11 +93,13 @@ Static Function zMontadora()
 		oFWMsExcel:AddColumn("Packing List","Packing","ENDERECO_ATUAL"  	    ,1)
 		oFWMsExcel:AddColumn("Packing List","Packing","QTD_END_ATUAL"      		,1)
 		oFWMsExcel:AddColumn("Packing List","Packing","ENDERECO_D12"      		,1)
-		oFWMsExcel:AddColumn("Packing List","Packing","DATA_ENDER"      	    ,1)
+		//oFWMsExcel:AddColumn("Packing List","Packing","DATA_ENDER"      	    ,1)
 
 		If Select( (cAliasTRB) ) > 0
 			(cAliasTRB)->(DbCloseArea())
 		EndIf
+
+		cCodList := MV_PAR07
 
 		cQuery := "	"
 		cQuery += " SELECT RTRIM(SZM.ZM_INVOICE) 											AS INVOICE, "
@@ -135,12 +146,37 @@ Static Function zMontadora()
 		If !Empty(aRet[4])
 			cQuery += " AND SZM.ZM_BL = '" + aRet[4] + " ' "
 		EndIf
-		If !Empty(aRet[5])
-			cQuery += " AND SZM.ZM_PROD = '" + aRet[5] + " ' "
-		EndIf
+		//If !Empty(aRet[5])
+		//	cQuery += " AND SZM.ZM_PROD = '" + aRet[5] + " ' "
+		//EndIf
 		If !Empty(aRet[6])
 			cQuery += " AND SW9.W9_HAWB = '" + aRet[6] + " ' "
 		EndIf
+
+		// Filtro por Lista de Códigos Aleatórios (Separados por vírgula ou ponto e vírgula)
+		If !Empty(cCodList)
+			// Padroniza separadores para vírgula
+			cCodList := StrTran(cCodList, ";", ",")
+			aCodigos := StrTokArr(ALLTRIM(cCodList), ",")
+
+			// Monta a cláusula IN ('000001','000005',...)
+			For nI := 1 To Len(aCodigos)
+				If !Empty(AllTrim(aCodigos[nI]))
+					cInClause += "'" + AllTrim(aCodigos[nI]) + "',"
+				EndIf
+			Next nI
+
+			If !Empty(cInClause)
+				// Remove a última vírgula sobressalente
+				cInClause := SubStr(cInClause, 1, Len(cInClause) - 1)
+				cQuery += "    AND SZM.ZM_PROD IN (" + cInClause + ") " 
+			EndIf
+		Else
+			If !Empty(aRet[5])
+				cQuery += " AND SZM.ZM_PROD = '" + aRet[5] + " ' "
+			EndIf
+		EndIf
+
 		cQuery += " AND SZM.D_E_L_E_T_ = ' ' "
 
 		cQuery := ChangeQuery(cQuery)
@@ -153,9 +189,25 @@ Static Function zMontadora()
 		(cAliasTRB)->(dbGoTop())
 
 		While !(cAliasTRB)->(EoF())
-
+		    _cArmAtu := (cAliasTRB)->ARMAZEM_ATUAL
+			_cEndAtu := (cAliasTRB)->ENDERECO_ATUAL
+			_cEndD12 := (cAliasTRB)->ENDERECO_D12
+			_dDtEnd  := (cAliasTRB)->DATA_ENDER
 			// Incrementa a mensagem na régua.
 			IncProc("Exportando informações para Excel...")
+
+			If Empty(_cArmAtu) .Or. ValType(_cArmAtu) == "U"
+            	_cArmAtu := "Sem valor"
+        	EndIf
+			If Empty(_cEndAtu) .Or. ValType(_cEndAtu) == "U"
+            	_cEndAtu := "Sem valor"
+        	EndIf
+			If Empty(_cEndD12) .Or. ValType(_cEndD12) == "U"
+            	_cEndD12 := "Sem valor"
+        	EndIf
+			If Empty(_dDtEnd) .Or. ValType(_dDtEnd) == "U"
+            	_dDtEnd := "01/01/1900"
+        	EndIf
 
 			oFWMsExcel:AddRow(	"Packing List","Packing",{;
 				(cAliasTRB)->INVOICE,;
@@ -170,12 +222,11 @@ Static Function zMontadora()
 				(cAliasTRB)->UNITIZADOR,;
 				(cAliasTRB)->EMISSAO,;
 				(cAliasTRB)->PROCESSO,;
-				(cAliasTRB)->ARMAZEM_ATUAL,;
-				(cAliasTRB)->ENDERECO_ATUAL,;
-				(cAliasTRB)->QTD_END_ATUAL,;
-				(cAliasTRB)->ENDERECO_D12,;
-				SToD((cAliasTRB)->DATA_ENDER)	})
-
+				_cArmAtu,;                   //(cAliasTRB)->ARMAZEM_ATUAL,;
+				_cEndAtu,;                   //(cAliasTRB)->ENDERECO_ATUAL,;
+			    (cAliasTRB)->QTD_END_ATUAL,;	
+				_cEndD12})//,;                   //(cAliasTRB)->QTD_END_ATUAL,;
+				//SToD(_dDtEnd)    })                    //,;  //(cAliasTRB)->ENDERECO_D12,;
 			(cAliasTRB)->(DbSkip())
 		EndDo
 
