@@ -1,0 +1,14 @@
+UPDATE U_CXZLUY_PR.VV1010
+SET D_E_L_E_T_ =  '*', R_E_C_D_E_L_ = 349823
+WHERE D_E_L_E_T_ =  ' '  
+AND R_E_C_N_O_ = 349823;
+
+UPDATE U_CXZLUY_PR.VV1010 
+SET D_E_L_E_T_ =  '*', R_E_C_D_E_L_ = 349824
+WHERE D_E_L_E_T_ =  ' '  
+AND R_E_C_N_O_ = 349824;
+
+UPDATE U_CXZLUY_PR.VV1010 
+SET D_E_L_E_T_ =  '*', R_E_C_D_E_L_ = 349825
+WHERE D_E_L_E_T_ =  ' '  
+AND R_E_C_N_O_ = 349825;
