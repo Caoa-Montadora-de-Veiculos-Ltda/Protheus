@@ -103,10 +103,12 @@ Static Function fGeraExcel()
     cQryDad := " "                                                              + CRLF
     cQryDad += " SELECT "                                                       + CRLF
     cQryDad += "        SF1.F1_FILIAL     AS FILIAL "                           + CRLF
+    cQryDad += "        , SA2.A2_COD      AS CODIGO "                           + CRLF 
+    cQryDad += "        , SA2.A2_LOJA     AS LOJA "                             + CRLF        
     cQryDad += "        , SA2.A2_CGC      AS CNPJ "                             + CRLF
     cQryDad += "        , SA2.A2_INSCR    AS INS_EST "                          + CRLF
-    cQryDad += "        , SF3.F3_CLIEFOR  AS CODIGO "                           + CRLF  
-    cQryDad += "        , SF3.F3_LOJA     AS LOJA "                             + CRLF       
+    --cQryDad += "        , SF3.F3_CLIEFOR  AS CODIGO "                           + CRLF  
+    --cQryDad += "        , SF3.F3_LOJA     AS LOJA "                             + CRLF       
     cQryDad += "        , SA2.A2_NOME     AS FORNECEDOR "                       + CRLF
     cQryDad += "        , SF1.F1_EST      AS ESTADO "                           + CRLF
     cQryDad += "        , SF1.F1_DOC      AS NOTA_FISCAL "                      + CRLF 
@@ -349,26 +351,27 @@ Static Function fGeraExcel()
    
         IncProc("Adicionando registro " + cValToChar(nAtual) + " de " + cValToChar(nTotal) + "...")
         IF Empty((QRY_DAD)->F3_DTCANC) 
+            
          nAtual++
 
-         	// TRATAMENTO PARA BUSCAR O LOG DO USUÁRIO.
+         	// TRATAMENTO PARA BUSCAR O LOG DO USUÝRIO.
             cKey := (QRY_DAD)->FILIAL + (QRY_DAD)->NOTA_FISCAL + (QRY_DAD)->SERIE + (QRY_DAD)->CODIGO + (QRY_DAD)->LOJA + (QRY_DAD)->TIPO
             aLog := ConvUsr( cKey )
             cLogInc := aLog[1]
             cLogAlt := aLog[2]
 
-            If (QRY_DAD)->TIPO $ "B|D" // Benefeciamento ou devolução
+            If (QRY_DAD)->TIPO = "D" // |B Benefeciamento ou devolução
 
-				VerCli((QRY_DAD)->CODIGO , (QRY_DAD)->LOJA) // Buscar dados do Cliente
+				//VerCli((QRY_DAD)->CODIGO , (QRY_DAD)->LOJA) // Buscar dados do Cliente
                 
-                /*If SA1->(DbSeek( xFilial("SA1") + (QRY_DAD)->CODIGO + (QRY_DAD)->LOJA ))
+                If SA1->(DbSeek( xFilial("SA1") + (QRY_DAD)->CODIGO + (QRY_DAD)->LOJA ))
 					cCliFor	:= SA1->A1_NOME
 					cCGC	:= SA1->A1_CGC 
                     cCodigo := SA1->A1_COD  
                     cLoja   := SA1->A1_LOJA                                      
 				    cInsc   := SA1->A1_INSCR
                     cUF     := SA1->A1_EST
-                EndIf*/
+                EndIf
             Else
  					cCliFor	:= (QRY_DAD)->FORNECEDOR
                     cCGC	:= (QRY_DAD)->CNPJ
@@ -378,6 +381,12 @@ Static Function fGeraExcel()
                     //cUF     := SA2->A2_EST                   
             EndIf 
 
+            IF Empty((QRY_DAD)->CFOP) 
+                cCFOP := 'N�o h� SF3'
+            ELSE
+                cCFOP := (QRY_DAD)->CFOP
+            ENDIF
+          //(QRY_DAD)->CFOP         ,;
          //Adicionando uma nova linha
          oFWMsExcel:AddRow(cWorkSheet, cTitulo, {;
                      cCGC     ,;
@@ -391,7 +400,7 @@ Static Function fGeraExcel()
                      (QRY_DAD)->TIPO         ,;
                      (QRY_DAD)->FORMULARIO   ,;
                      (QRY_DAD)->ESPECIE      ,;
-                     (QRY_DAD)->CFOP         ,;
+                     cCFOP                   ,;
                      (QRY_DAD)->DT_EMIS      ,;                     
                      (QRY_DAD)->DT_ENTRADA   ,;
                      (QRY_DAD)->DT_LANC      ,;
@@ -488,7 +497,7 @@ Static Function fGeraExcel()
         IF !Empty((QRY_DAD)->F3_DTCANC) 
             nAtual++
 
-         	// TRATAMENTO PARA BUSCAR O LOG DO USUÁRIO.
+         	// TRATAMENTO PARA BUSCAR O LOG DO USUÝRIO.
             cKey := (QRY_DAD)->FILIAL + (QRY_DAD)->NOTA_FISCAL + (QRY_DAD)->SERIE + (QRY_DAD)->CODIGO + (QRY_DAD)->LOJA + (QRY_DAD)->TIPO
             aLog := ConvUsr( cKey )
             cLogInc := aLog[1]
