@@ -698,6 +698,8 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 
 		While (_cAliasTRB)->(!Eof())
 
+			VS1->(DbGoto((_cAliasTRB)->NREGVS1))
+
 			If ( (_cAliasTRB)->VS1_XDTIMP + (_cAliasTRB)->VS1_XHSIMP ) > ( Dtos(_dDtaOnda) + _cHoraOnda )
 				_cObs := "ORCAMENTO IGNORADO DEVIDO A IMPORTACAO NO PROTHEUS SER POSTERIOR AO INICIO DA ONDA." + CRLF
 				VS1->(DbGoto((_cAliasTRB)->NREGVS1))
@@ -751,20 +753,20 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 				Endif
 			Endif
 
-		//organizar para geracao do Picking apos o acumuo dos orcamentos DAC 14/06/2022
-		_cTipoPed		:= (_cAliasTRB)->VS1_XTPPED
-		_cTipoModal		:= (_cAliasTRB)->VS1_XTPTRA
-	 	_cCliFat		:= (_cAliasTRB)->VS1_CLIFAT
-		_cLoja 			:= (_cAliasTRB)->VS1_LOJA
-		_cFormaPgto 	:= (_cAliasTRB)->VS1_FORPAG
-		_cTP 			:= AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) 
-		_aVS1			:= {}
-		_aVS1Alt        := {}
-		_lSepara		:= .F.
-		_lValCred 		:= .T.
-		_nLimAvalia 	:= 0
-		//DAC montar um while com controle do order by para pickin
-		//Guardo orcamentos para poder agrrupar os produtos nos itens
+			//organizar para geracao do Picking apos o acumuo dos orcamentos DAC 14/06/2022
+			_cTipoPed		:= (_cAliasTRB)->VS1_XTPPED
+			_cTipoModal		:= (_cAliasTRB)->VS1_XTPTRA
+			_cCliFat		:= (_cAliasTRB)->VS1_CLIFAT
+			_cLoja 			:= (_cAliasTRB)->VS1_LOJA
+			_cFormaPgto 	:= (_cAliasTRB)->VS1_FORPAG
+			_cTP 			:= AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) 
+			_aVS1			:= {}
+			_aVS1Alt        := {}
+			_lSepara		:= .F.
+			_lValCred 		:= .T.
+			_nLimAvalia 	:= 0
+			//DAC montar um while com controle do order by para pickin
+			//Guardo orcamentos para poder agrrupar os produtos nos itens
 			While (_cAliasTRB)->(!Eof());
 				.And. _cTipoPed   	== (_cAliasTRB)->VS1_XTPPED;
 				.And. _cTipoModal 	== (_cAliasTRB)->VS1_XTPTRA;
@@ -772,14 +774,37 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 				.And. _cLoja 		== (_cAliasTRB)->VS1_LOJA  ;
 				.And. _cFormaPgto 	== (_cAliasTRB)->VS1_FORPAG
 
+				VS1->(DbGoto((_cAliasTRB)->NREGVS1))
+
+				If _cAglutina != VS1->VS1_XAGLU
+					nLoc := aScan(_aOndaRel, {|x| x[1] == VS1->VS1_XAGLU .And. x[2] == _cLocal})
+					If nLoc > 0
+						_aOndaRel[nLoc,5] += 1
+						_aOndaRel[nLoc,6] += 1
+					Else
+						aAdd(_aOndaRel, {;
+										VS1->VS1_XAGLU  		               /*Num Aglutina*/      ;
+										, _cLocal    					       /*Armazem*/           ;
+										, NNR->NNR_DESCRI				       /*Desc Armazem*/      ;
+										, _nTotByPass+_nRegProcess 		       /*Total Registros*/   ;
+										, 1       					           /*Selecionados*/      ;
+										, 1 					               /*Lidos*/             ;
+										, _nGerado 						       /*Gerados*/           ;
+										, _nEnviado 					       /*Enviados*/          ;
+										, _nEnviadoErr 					       /*Problemas de Envio*/;
+										, DToC(_dInicio) + " as " + _cHsInicio /*Iniciado em*/       ;
+										, DToC(_dFinal ) + " as " + _cHsFinal  /*Finalizado em*/     ;
+							};
+						)
+					EndIf
+				EndIf
+
 				_lRet		 := .T.
 				_lZerado     := .F.
 				_aMensAglu	 := {}
 				_aVS1Alt     := {}
 				_lInconSaldo := .F.  //inconsistencias com saldo serao as unicas que gravarao XBO = S conforme alinhado com Ze 04/02/2022  DAC 04/02/2022
 				_nProcessado++
-
-				VS1->(DbGoto((_cAliasTRB)->NREGVS1))
 
 				VS1->(RecLock("VS1",.F.))
 				VS1->VS1_OBSAGL	:= Upper(_cMsgRollBack) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
@@ -809,203 +834,200 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 					Loop
 				EndIf
 
-			If !VS1->VS1_STATUS $ _cFasePrd
-				(_cAliasTRB)->(DbSkip())
-				Loop
-			Endif		
-			//No caso de ja possuir reserva aguardar
-			If VS1->VS1_STATUS $ "R_T"
-				VS1->(RecLock("VS1",.F.))
-				_cObs			:="Orcamento "+ AllTrim(VS1->VS1_NUMORC) +" esta com reserva, nao sera separado  referente a Onda "+_cAglutina+" !
-				VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
-				VS1->(MsUnlock())
-				(_cAliasTRB)->(DbSkip())
-				Loop
-			Endif
-			//Validar Valor Minimo
-			If (_cAliasTRB)->LIMITE_SX5 > 0 .And. VS1->VS1_VTOTNF < (_cAliasTRB)->LIMITE_SX5
-				VS1->(RecLock("VS1",.F.))
-				_cObs			:="Orcamento "+ AllTrim(VS1->VS1_NUMORC) +" com valor "+AllTrim(cValtoChar(VS1->VS1_VTOTNF))+", menor que o Valor minimo "+AllTrim(cValtoChar((_cAliasTRB)->LIMITE_SX5))+" permitido, ref. onda "+_cAglutina+" !"
-				VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
-				VS1->(MsUnlock())
-				(_cAliasTRB)->(DbSkip())
-				Loop
-			Endif 
-			//Conforme e-mail Ze devido a problemas com o Padrao necessario voltar para o status "0" quando estiver com "3" 25/04/2022 
-			//Estamos com um problema no padrao conforme abaixo e, acredito que como paliativo, ate que seja feita essa correcao, o ideal seria que, todos Orc.Fases no status ?3? que estejam no parametro da rotina de Separacao, retornem para status ?0? antes da chamada da funcao de an?lise de credito do padrao evitando o bloqueio indevido dos mesmos.
-			If VS1->VS1_STATUS == "3"
-				VS1->(RecLock("VS1",.F.))
+				If !VS1->VS1_STATUS $ _cFasePrd
+					(_cAliasTRB)->(DbSkip())
+					Loop
+				Endif		
+				//No caso de ja possuir reserva aguardar
+				If VS1->VS1_STATUS $ "R_T"
+					VS1->(RecLock("VS1",.F.))
+					_cObs			:="Orcamento "+ AllTrim(VS1->VS1_NUMORC) +" esta com reserva, nao sera separado  referente a Onda "+_cAglutina+" !
+					VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
+					VS1->(MsUnlock())
+					(_cAliasTRB)->(DbSkip())
+					Loop
+				Endif
+				//Validar Valor Minimo
+				If (_cAliasTRB)->LIMITE_SX5 > 0 .And. VS1->VS1_VTOTNF < (_cAliasTRB)->LIMITE_SX5
+					VS1->(RecLock("VS1",.F.))
+					_cObs			:="Orcamento "+ AllTrim(VS1->VS1_NUMORC) +" com valor "+AllTrim(cValtoChar(VS1->VS1_VTOTNF))+", menor que o Valor minimo "+AllTrim(cValtoChar((_cAliasTRB)->LIMITE_SX5))+" permitido, ref. onda "+_cAglutina+" !"
+					VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
+					VS1->(MsUnlock())
+					(_cAliasTRB)->(DbSkip())
+					Loop
+				Endif 
+				//Conforme e-mail Ze devido a problemas com o Padrao necessario voltar para o status "0" quando estiver com "3" 25/04/2022 
+				//Estamos com um problema no padrao conforme abaixo e, acredito que como paliativo, ate que seja feita essa correcao, o ideal seria que, todos Orc.Fases no status ?3? que estejam no parametro da rotina de Separacao, retornem para status ?0? antes da chamada da funcao de an?lise de credito do padrao evitando o bloqueio indevido dos mesmos.
+				If VS1->VS1_STATUS == "3"
+					VS1->(RecLock("VS1",.F.))
 					VS1->VS1_STATUS := "0"
 					VS1->VS1_DATALT := Date()
 					VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
-				VS1->(MsUnlock())
-			EndIf
-			//somente validar se nao for transferEncia o tipo de pedido, esta transferEncia sera de Barueri para FDR DAC 08/02/2023
-			If Empty(_cTPedTransf) .Or. AllTrim(VS1->VS1_XTPPED) <> _cTPedTransf
-				//Verificar se existe divergEncia de Tabela
-				//If VS1->VS1_XTPPED <> '012' .AND.  VS1->VS1_XTPPED <> '022
-				If U_XVERTABPreco (_cCliFat, _cLoja, VS1->VS1_NUMORC )
-					//Recalcular valores
-					If !VS1->(U_ORCCALFIS(VS1->VS1_NUMORC /*_cNumOrc*/,/*_lAtuaPreco*/))
-						VS1->(RecLock("VS1",.F.))
-						_cObs			:="Nao foi possivel recalcular valores deste orcamento referente a Onda "+_cAglutina+" ! "
-						_cObs			+= CRLF + "Favor Verificar os valores dos itens  ! "
-						VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
-						VS1->(MsUnlock())
-						(_cAliasTRB)->(DbSkip())
-						Loop
+					VS1->(MsUnlock())
+				EndIf
+				//somente validar se nao for transferEncia o tipo de pedido, esta transferEncia sera de Barueri para FDR DAC 08/02/2023
+				If Empty(_cTPedTransf) .Or. AllTrim(VS1->VS1_XTPPED) <> _cTPedTransf
+					//Verificar se existe divergEncia de Tabela
+					If U_XVERTABPreco (_cCliFat, _cLoja, VS1->VS1_NUMORC )
+						//Recalcular valores
+						If !VS1->(U_ORCCALFIS(VS1->VS1_NUMORC /*_cNumOrc*/,/*_lAtuaPreco*/))
+							VS1->(RecLock("VS1",.F.))
+							_cObs			:="Nao foi possivel recalcular valores deste orcamento referente a Onda "+_cAglutina+" ! "
+							_cObs			+= CRLF + "Favor Verificar os valores dos itens  ! "
+							VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
+							VS1->(MsUnlock())
+							(_cAliasTRB)->(DbSkip())
+							Loop
+						Endif
 					Endif
-				Endif
-                //ENDIF
-				//Verificar Fases
-				If "2" $ _cFaseOrc  //somente se estiver na fase do orcamento conforme alinhado com Ze 30/11/2021
-					U_XFASEORC("2")  //Verifica se passa pela Fase MARGEM DE LUCRO
-					If VS1->VS1_STATUS == "2"
-						_lRet := .F. 
-					EndIf	
-				Else
-					//Conforme Jose TOTVS caso esteja nesta fase voltar para zero se nao 01/12/2021 
-					If VS1->VS1_STATUS == "2"
-						VS1->(RecLock("VS1",.F.))
+					//ENDIF
+					//Verificar Fases
+					If "2" $ _cFaseOrc  //somente se estiver na fase do orcamento conforme alinhado com Ze 30/11/2021
+						U_XFASEORC("2")  //Verifica se passa pela Fase MARGEM DE LUCRO
+						If VS1->VS1_STATUS == "2"
+							_lRet := .F. 
+						EndIf	
+					Else
+						//Conforme Jose TOTVS caso esteja nesta fase voltar para zero se nao 01/12/2021 
+						If VS1->VS1_STATUS == "2"
+							VS1->(RecLock("VS1",.F.))
 							VS1->VS1_STATUS := "0"
 							VS1->VS1_DATALT := Date()
 							VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
-						VS1->(MsUnlock())
-						//_lRet	:= .F.  DEIXAR CONTINUAR temporariamente conforme solicitado
+							VS1->(MsUnlock())
+						EndIf
 					EndIf
-				EndIf
-			Endif	
-			//Verifica Saldos 
-			If _lRet
-				_aBackOrder 	:= {}
-				_lInconSaldo 	:= .F.  //inconsistencias com saldo serco as unicas que gravarao XBO = S conforme alinhado com Ze 04/02/2022  DAC 04/02/2022
-				Begin Transaction
-					//Caso esteja com bloqueio de limite verificar se e possivel utilizar o limite para os itens existentes em quanto o valor estiver atendendo a quantidade
-					If _lRet .and. !Empty(_cTPedTransf) .And. AllTrim(VS1->VS1_XTPPED) == _cTPedTransf
-						If !ZPECF8TVS3(VS1->VS1_NUMORC, VS1->VS1_XMARCA, @_aBackOrder, _cConectWis, _cCdEmpWIS, _cLocal, _cTPedTransf)
-							_lRet 		 := .F.
-							_lInconSaldo := .T.
-							_aVS1Alt      := {}
-           					Disarmtransaction()
-						EndIf  
-					ElseIf _lRet
-						If !ZPECF08VS3(VS1->VS1_NUMORC, VS1->VS1_XMARCA, @_aBackOrder, _cConectWis, _cCdEmpWIS, _cLocal)
-							_lRet 		 := .F.
-							_lInconSaldo := .T.
-							_aVS1Alt      := {}
-           					Disarmtransaction()
-						EndIf  
-					
+				Endif	
+				//Verifica Saldos 
+				If _lRet
+					_aBackOrder 	:= {}
+					_lInconSaldo 	:= .F.  //inconsistencias com saldo serco as unicas que gravarao XBO = S conforme alinhado com Ze 04/02/2022  DAC 04/02/2022
+					Begin Transaction
 						//Caso esteja com bloqueio de limite verificar se e possivel utilizar o limite para os itens existentes em quanto o valor estiver atendendo a quantidade
-						If _lRet 
-							//Verifica Limite de Credito
-
-							_Tipo := U_zTpPed( VS1->VS1_XTPPED )
-							If  VS1->VS1_XTPPED == _Tipo  //  Cintia Araujo 17/03/2025
-								_lRet 		:= .T.   
-								_lValCred 	:= .T.
-							Else
-							//AJUSTE PARA UTILIZAR LIMITE DE CR?DITO PARCIAL - RETIRADO CALCULO DAC 09/12/2022
-								If "3" $ _cFaseOrc  //somente se estiver na fase do orcamento conforme alinhado com Ze 30/11/2021
-									_cFaseRet := U_XFASEORC("3" /*_cFase*/, /*_cGrupo*/, /*_cCodPro*/, @_nLimAvalia) //Verifica se passa pela Fase Limite de Credito
-									If Empty(_cFaseRet)  //quando retorna em branco nao conseguiu definir limite de credito
-										_lRet 		:= .F.   
-										_lValCred 	:= .F.
-										_aVS1Alt      := {}
-										Disarmtransaction()
-									EndIf
-								Else
-									//Conforme Jose TOTVS caso esteja nesta fase voltar para zero se nao 01/12/2021 
-									If VS1->VS1_STATUS == "3"
-										_cObs := "Nao foi possivel recalcular valores deste orcamento referente a Onda "+_cAglutina+" ! "
-										_cObs += CRLF + "Favor Verificar os valores dos itens  ! "
-										aAdd(_aMensAglu, _cObs)							
-										fSZ1Alt("VS1_STATUS", "0")
-										fSZ1Alt("VS1_DATALT", Date())
-										fSZ1Alt("VS1_XHRALT", SubsTr(Time(),1,5))
-										//_lRet	:= .F.  DEIXAR CONTINUAR
-									EndIf
-								EndIf
-							EndIf
+						If _lRet .and. !Empty(_cTPedTransf) .And. AllTrim(VS1->VS1_XTPPED) == _cTPedTransf
+							If !ZPECF8TVS3(VS1->VS1_NUMORC, VS1->VS1_XMARCA, @_aBackOrder, _cConectWis, _cCdEmpWIS, _cLocal, _cTPedTransf)
+								_lRet 		 := .F.
+								_lInconSaldo := .T.
+								_aVS1Alt      := {}
+								Disarmtransaction()
+							EndIf  
+						ElseIf _lRet
+							If !ZPECF08VS3(VS1->VS1_NUMORC, VS1->VS1_XMARCA, @_aBackOrder, _cConectWis, _cCdEmpWIS, _cLocal)
+								_lRet 		 := .F.
+								_lInconSaldo := .T.
+								_aVS1Alt      := {}
+								Disarmtransaction()
+							EndIf  
 						
-							//Utilizar limite de credito Parcial
-							//PEC031 - Limite de Credito - Revitalizacao
-							If _lRet .And. "3" $ _cFaseOrc  .And. _cFaseRet == "3" //somente se estiver na fase do orcamento conforme alinhado com Ze 30/11/2021
-								_cLojaCredito := U_XLJLCREDito(_cCliFat)  //funcao ja posiciona SA1
-								//"1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado
-								If Empty(_cLojaCredito)
-									_lRet     := .F.
-									_lValCred := .F.
-								Else	
-									_Tipo := U_zTpPed( VS1->VS1_XTPPED )
-									//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado
-									If  VS1->VS1_XTPPED == _Tipo  //  Cintia Araujo 17/03/2025
-										lRet := .T.
-										_aVS1Alt := {}
-										//Disarmtransaction()
-									ElseIf  (SA1->A1_XSTAFP $ "1" .OR. (SA1->A1_XSTAFP == "3" .AND. SA1->A1_XBLQVEN == "2") ) //.AND. _nLimAvalia > 0 
-										//Caso ainda esteja bloqueado deveratentar liberar o limite de cr?dito que possui
-										VS1->(DbGoto((_cAliasTRB)->NREGVS1))
-										If !ZPECF08LCC(VS1->VS1_NUMORC,_nLimAvalia, _aBackOrder) // rabelo
-											_lRet     := .F.
-											_lValCred := .F.
+							//Caso esteja com bloqueio de limite verificar se e possivel utilizar o limite para os itens existentes em quanto o valor estiver atendendo a quantidade
+							If _lRet 
+								//Verifica Limite de Credito
+
+								_Tipo := U_zTpPed( VS1->VS1_XTPPED )
+								If  VS1->VS1_XTPPED == _Tipo  //  Cintia Araujo 17/03/2025
+									_lRet 		:= .T.   
+									_lValCred 	:= .T.
+								Else
+								//AJUSTE PARA UTILIZAR LIMITE DE CR?DITO PARCIAL - RETIRADO CALCULO DAC 09/12/2022
+									If "3" $ _cFaseOrc  //somente se estiver na fase do orcamento conforme alinhado com Ze 30/11/2021
+										_cFaseRet := U_XFASEORC("3" /*_cFase*/, /*_cGrupo*/, /*_cCodPro*/, @_nLimAvalia) //Verifica se passa pela Fase Limite de Credito
+										If Empty(_cFaseRet)  //quando retorna em branco nao conseguiu definir limite de credito
+											_lRet 		:= .F.   
+											_lValCred 	:= .F.
+											_aVS1Alt      := {}
+											Disarmtransaction()
 										EndIf
-										//EndIf
 									Else
-										_lRet     := .F.
+										//Conforme Jose TOTVS caso esteja nesta fase voltar para zero se nao 01/12/2021 
+										If VS1->VS1_STATUS == "3"
+											_cObs := "Nao foi possivel recalcular valores deste orcamento referente a Onda "+_cAglutina+" ! "
+											_cObs += CRLF + "Favor Verificar os valores dos itens  ! "
+											aAdd(_aMensAglu, _cObs)							
+											fSZ1Alt("VS1_STATUS", "0")
+											fSZ1Alt("VS1_DATALT", Date())
+											fSZ1Alt("VS1_XHRALT", SubsTr(Time(),1,5))
+											//_lRet	:= .F.  DEIXAR CONTINUAR
+										EndIf
 									EndIf
 								EndIf
-								If !_lRet
-									_lValCred := .F.
-									_aVS1Alt := {}
-									Disarmtransaction()	
-								EndIf
-							ElseIf _cFaseRet == "3"
-								aAdd(_aMensAglu, "Nao foi possivel realizar liberacao parcial!")
-								fSZ1Alt("VS1_STATUS", "3")
-								fSZ1Alt("VS1_XBO"   , "N")
-								fSZ1Alt("VS1_DATALT", Date())
-								fSZ1Alt("VS1_XHRALT", SubsTr(Time(),1,5))
-								DisarmTransaction()								
+							
+								//Utilizar limite de credito Parcial
+								//PEC031 - Limite de Credito - Revitalizacao
+								If _lRet .And. "3" $ _cFaseOrc  .And. _cFaseRet == "3" //somente se estiver na fase do orcamento conforme alinhado com Ze 30/11/2021
+									_cLojaCredito := U_XLJLCREDito(_cCliFat)  //funcao ja posiciona SA1
+									//"1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado
+									If Empty(_cLojaCredito)
+										_lRet     := .F.
+										_lValCred := .F.
+									Else	
+										_Tipo := U_zTpPed( VS1->VS1_XTPPED )
+										//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado
+										If  VS1->VS1_XTPPED == _Tipo  //  Cintia Araujo 17/03/2025
+											lRet := .T.
+											_aVS1Alt := {}
+											//Disarmtransaction()
+										ElseIf  (SA1->A1_XSTAFP $ "1" .OR. (SA1->A1_XSTAFP == "3" .AND. SA1->A1_XBLQVEN == "2") ) //.AND. _nLimAvalia > 0 
+											//Caso ainda esteja bloqueado deveratentar liberar o limite de cr?dito que possui
+											VS1->(DbGoto((_cAliasTRB)->NREGVS1))
+											If !ZPECF08LCC(VS1->VS1_NUMORC,_nLimAvalia, _aBackOrder) // rabelo
+												_lRet     := .F.
+												_lValCred := .F.
+											EndIf
+											//EndIf
+										Else
+											_lRet     := .F.
+										EndIf
+									EndIf
+									If !_lRet
+										_lValCred := .F.
+										_aVS1Alt := {}
+										Disarmtransaction()	
+									EndIf
+								ElseIf _cFaseRet == "3"
+									aAdd(_aMensAglu, "Nao foi possivel realizar liberacao parcial!")
+									fSZ1Alt("VS1_STATUS", "3")
+									fSZ1Alt("VS1_XBO"   , "N")
+									fSZ1Alt("VS1_DATALT", Date())
+									fSZ1Alt("VS1_XHRALT", SubsTr(Time(),1,5))
+									DisarmTransaction()								
+								EndIf	
 							EndIf	
+						Endif   //Fim tratamento por tipo pedido transferencia FDR
+						
+						//Atualiza fase para Separacao e se necessario gera Backorder
+						//Retorno para o registro VS1 pode ter sido disposicionado DAC 20/06/2022
+						//Mesmo que esta bloqueado por limite de credito deixo fazer o carregamento devido os arquivos em bakorder
+						VS1->(DbGoto((_cAliasTRB)->NREGVS1))
+						If _lRet .and. !ZPECF08CAR(VS1->VS1_NUMORC, @_aBackOrder, @_aSeqVS3,(_cAliasTRB)->NREGVS1, @_aVS3Reg, _cLocal)
+							_lRet := .F.
+							_aVS1Alt := {}
+							Disarmtransaction()
 						EndIf	
-					Endif   //Fim tratamento por tipo pedido transferencia FDR
-					
-					//Atualiza fase para Separacao e se necessario gera Backorder
-					//Retorno para o registro VS1 pode ter sido disposicionado DAC 20/06/2022
-					//Mesmo que esta bloqueado por limite de credito deixo fazer o carregamento devido os arquivos em bakorder
-					VS1->(DbGoto((_cAliasTRB)->NREGVS1))
-					If _lRet .and. !ZPECF08CAR(VS1->VS1_NUMORC, @_aBackOrder, @_aSeqVS3,(_cAliasTRB)->NREGVS1, @_aVS3Reg, _cLocal)
-						_lRet := .F.
-						_aVS1Alt := {}
-           				Disarmtransaction()
-					EndIf	
-					//Cria separacao e faz reserva
-					If _lRet  .And. VS1->VS1_STATUS <> "3"  //somente deixar criar se nao for bloqueio de credito
-						_lRet := U_XOFUNLIB(VS1->VS1_NUMORC, _aSeqVS3, _aVS3Reg) 
-						If !_lRet
-							aAdd(_aMensAglu, "Rollback devido ao orcamento nao estar disponivel para separacao!")
-							fSZ1Alt("VS1_STATUS", "0")
-							fSZ1Alt("VS1_DATALT", Date())
-							fSZ1Alt("VS1_XHRALT", SubsTr(Time(),1,5))						
-           					Disarmtransaction()
-						EndIf	
-					Endif
-					//If _lRet .and. !U_XOZPECDA()  //Aplicar desconto e ou acrescimo conforme o tipo parametrizado
-					//	_lRet	:= .F._cObs
-           			//	Disarmtransaction()
-					//EndIf
-				End Transaction
-			EndIf	
-			//Retorno para o registro VS1 pode ter sido disposicionado DAC 20/06/2022
-			VS1->(DbGoto((_cAliasTRB)->NREGVS1))
-			//indicacao para preparar a separacao
-			//_cAglutina:=_cAglutina
-			If _lRet
-				Aadd(_aVS1, (_cAliasTRB)->NREGVS1 )
-				_lSepara	:= .T.
-				_nGerado  	++
-			Endif
+
+						//Cria separacao e faz reserva
+						If _lRet  .And. VS1->VS1_STATUS <> "3"  //somente deixar criar se nao for bloqueio de credito
+							_lRet := U_XOFUNLIB(VS1->VS1_NUMORC, _aSeqVS3, _aVS3Reg) 
+							If !_lRet
+								aAdd(_aMensAglu, "Rollback devido ao orcamento nao estar disponivel para separacao!")
+								fSZ1Alt("VS1_STATUS", "0")
+								fSZ1Alt("VS1_DATALT", Date())
+								fSZ1Alt("VS1_XHRALT", SubsTr(Time(),1,5))						
+								Disarmtransaction()
+							EndIf	
+						Endif
+
+					End Transaction
+				EndIf	
+
+				//Retorno para o registro VS1 pode ter sido disposicionado DAC 20/06/2022
+				VS1->(DbGoto((_cAliasTRB)->NREGVS1))
+				//indicacao para preparar a separacao
+				//_cAglutina:=_cAglutina
+				If _lRet
+					Aadd(_aVS1, (_cAliasTRB)->NREGVS1 )
+					_lSepara	:= .T.
+					_nGerado  	++
+				Endif
 
 				//gravar informacoes no VS1
 				_cObs := 	Upper("Aglutinado/Separacao "+ _cAglutina +" em "+ DtoC(Date()) +" "+ ;
@@ -1019,7 +1041,20 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 						EndIf	
 					Next
 				EndIf
-				
+
+				If _cAglutina != VS1->VS1_XAGLU
+					nLoc := aScan(_aOndaRel, {|x| x[1] == VS1->VS1_XAGLU .And. x[2] == _cLocal})
+					If nLoc > 0
+						_aOndaRel[nLoc,5] -= 1
+						_aOndaRel[nLoc,6] -= 1
+
+						If _aOndaRel[nLoc,5] <= 0 .AND. _aOndaRel[nLoc,6] <= 0
+							aDel(_aOndaRel, nLoc)
+							aSize(_aOndaRel, Len(_aOndaRel)-1)
+						EndIf
+					EndIf
+				EndIf
+
 				VS1->(RecLock("VS1",.F.))
 
 				For nI := 1 To Len(_aVS1Alt)
@@ -1052,30 +1087,24 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 				ElseIf !_lInconSaldo .And. _lRet
 					VS1->VS1_XBO    := "N"
 					_lBloqCredito   := .T.
-					_cOrcSaldoInc   += "'" + VS1->VS1_CLIFAT + VS1->VS1_NUMORC + "',"
+					//_cOrcSaldoInc   += "'" + VS1->VS1_CLIFAT + VS1->VS1_NUMORC + "',"
+					_cClienteBC     += "'" + VS1->VS1_CLIFAT + VS1->VS1_NUMORC + "',"
+				ElseIf _lValCred .and. _lRet 
+					VS1->VS1_OBSAGL	:= "ORÇAMENTO FINALIZADO NO ARMAZEM " + _cLocal + CRLF  + AllTrim(VS1->VS1_OBSAGL)
+					_cClienteBC     += "'" + VS1->VS1_CLIFAT + VS1->VS1_NUMORC + "',"
 				EndIf	
 
 				VS1->(MsUnlock()) // Retirar SoftLock do VS1
+
 				(_cAliasTRB)->(DbSkip())
 				_oSay:SetText(StrZero(_nRegProcess,7)+" Registros - Reg. Lidos " + StrZero(_nProcessado,7)+ " Reg. Gerados "+StrZero(_nGerado,7)  )
 				ProcessMessage() 
-				
-				/* Alterado DAC 17/09/2026
-				//Verificar o tipo de orcamento na Vx5, para saber se aglutina ou nao 
-				_cTP := AllTrim(Posicione("VX5", 1, XFilial("VX5") + "Z07" + PadR( AllTrim((_cAliasTRB)->VS1_XTPPED), TamSX3("VX5_CODIGO")[1] ), "VX5_CODIGO")) //Tipo do or???amento (Venda/Transferencia/Remessa)
 
-				//Verifica se e para aglutina, caso nao seja para aglutina ele sai fora
-				If (_cAliasTRB)->(!Eof())  .And. (_cTipoPed 	= (_cAliasTRB)->VS1_XTPPED  .And. 	_cTipoModal	= (_cAliasTRB)->VS1_XTPTRA ;
-										.And.  _cCliFat  	= (_cAliasTRB)->VS1_CLIFAT  .And. 	_cLoja 		= (_cAliasTRB)->VS1_LOJA ;
-										.And.  _cFormaPgto   = (_cAliasTRB)->VS1_FORPAG) .and.   _cTP       =  (_cAliasTRB)->VS1_XTPPED  //sE ACHOU NA Z07
-				Exit
-				Endif
-				*/
 				If Empty(_cTP)  //Solicitado pelo Felipe 21/09/26
 					Exit
 				Endif 
-
 			EndDo
+
 			//Garantir que ira retirar o lock
 			VS1->(MsUnlock()) // Retirar SoftLock do VS1
 			If _lSepara
@@ -1095,51 +1124,51 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 				EndIf
 			EndIf
 		EndDo
-		//Verifica se existe picking pendente ao qual nao foi enviado
-		_dFinal 	:= Date() 
-		_cHsFinal	:= Substr(Time(),1,5)
-		//GAP098 caso nao gerou processo nao verificar picking
-		If _nGerado > 0
-			Sleep(10000) //aguardar um momento para inicializar reprocesso assim nao causa sobreposicao	
-			//Funcao para reprocessar envio RGLOG
-			StartJob("U_XFUNPRRGlog",GetEnvServer(),.F.,_cAglutina, cEmpAnt, cFilAnt, /*_nReprocessado*/, /*_oSay*/)
-		Endif
-
-		//GAP098 caso nao gerou processo nao verificar picking
-		_nEnviado 		:= 0 	/*Enviados*/ 
-		_nEnviadoErr 	:= 0 	/*Problemas de Envio*/ 
-
-		If _nGerado > 0
-			Sleep(30000) //aguardar um momento para inicializar reprocesso assim nao causa sobreposicao	
-			_nEnviado 		:= XCONTERGLog( _cAglutina ) 	/*Enviados*/ 
-			_nEnviadoErr 	:= XCONTIRGLog( _cAglutina ) 	/*Problemas de Envio*/ 
-		Endif
-
-		//Guardar dados para mostrar no final
-		NNR->(DbSetOrder(1)) //NNR_FILIAL+NNR_CODIGO                                                                                                                                           
-		NNR->(MsSeek(XFilial("NNR")+_cLocal))
-
-		aAdd(_aOndaRel, {;
-						_cAglutina  					       /*Num Aglutina*/      ;
-						, _cLocal    					       /*Armazem*/           ;
-						, NNR->NNR_DESCRI				       /*Desc Armazem*/      ;
-						, _nTotByPass+_nRegProcess 		       /*Total Registros*/   ;
-						, _nRegProcess 					       /*Selecionados*/      ;
-						, _nProcessado 					       /*Lidos*/             ;
-						, _nGerado 						       /*Gerados*/           ;
-						, _nEnviado 					       /*Enviados*/          ;
-						, _nEnviadoErr 					       /*Problemas de Envio*/;
-						, DToC(_dInicio) + " as " + _cHsInicio /*Iniciado em*/       ;
-						, DToC(_dFinal ) + " as " + _cHsFinal  /*Finalizado em*/     ;
-			};
-		)
-
-		If Select((_cAliasTRB)) <> 0
-			(_cAliasTRB)->(DbCloseArea())
-			Ferase(_cAliasTRB+GetDBExtension())
-		Endif 
-
 	End Transaction
+
+	//Verifica se existe picking pendente ao qual nao foi enviado
+	_dFinal 	:= Date() 
+	_cHsFinal	:= Substr(Time(),1,5)
+	//GAP098 caso nao gerou processo nao verificar picking
+	If _nGerado > 0
+		Sleep(10000) //aguardar um momento para inicializar reprocesso assim nao causa sobreposicao	
+		//Funcao para reprocessar envio RGLOG
+		StartJob("U_XFUNPRRGlog",GetEnvServer(),.F.,_cAglutina, cEmpAnt, cFilAnt, /*_nReprocessado*/, /*_oSay*/)
+	Endif
+
+	//GAP098 caso nao gerou processo nao verificar picking
+	_nEnviado 		:= 0 	/*Enviados*/ 
+	_nEnviadoErr 	:= 0 	/*Problemas de Envio*/ 
+
+	If _nGerado > 0
+		Sleep(30000) //aguardar um momento para inicializar reprocesso assim nao causa sobreposicao	
+		_nEnviado 		:= XCONTERGLog( _cAglutina ) 	/*Enviados*/ 
+		_nEnviadoErr 	:= XCONTIRGLog( _cAglutina ) 	/*Problemas de Envio*/ 
+	Endif
+
+	//Guardar dados para mostrar no final
+	NNR->(DbSetOrder(1)) //NNR_FILIAL+NNR_CODIGO                                                                                                                                           
+	NNR->(MsSeek(XFilial("NNR")+_cLocal))
+
+	aAdd(_aOndaRel, {;
+					_cAglutina  					       /*Num Aglutina*/      ;
+					, _cLocal    					       /*Armazem*/           ;
+					, NNR->NNR_DESCRI				       /*Desc Armazem*/      ;
+					, _nTotByPass+_nRegProcess 		       /*Total Registros*/   ;
+					, _nRegProcess 					       /*Selecionados*/      ;
+					, _nProcessado 					       /*Lidos*/             ;
+					, _nGerado 						       /*Gerados*/           ;
+					, _nEnviado 					       /*Enviados*/          ;
+					, _nEnviadoErr 					       /*Problemas de Envio*/;
+					, DToC(_dInicio) + " as " + _cHsInicio /*Iniciado em*/       ;
+					, DToC(_dFinal ) + " as " + _cHsFinal  /*Finalizado em*/     ;
+		};
+	)
+	For _nPos := 1 To Len(_aOndaRel)
+		_aOndaRel[_nPos, 08] := XCONTERGLog( _cAglutina )
+		_aOndaRel[_nPos, 09] := XCONTIRGLog( _cAglutina )
+		_aOndaRel[_nPos, 11] := DToC(_dFinal ) + " as " + _cHsFinal
+	Next
 
 	If Select(_cAliasTRB) <> 0
 		(_cAliasTRB)->(DbCloseArea())
@@ -1440,6 +1469,9 @@ Begin Sequence
 			If _lRet .and. _nQtdeItem <> (_cAliasPesq)->QTDE_TOTAL
 				aAdd(_aMensAglu,"Feita Sustituicao "+If(_nQtdeItem > 0," parcial","")+ "do item principal, por item Substitutos para o produto " +AllTrim(_cCodProd)+ " armazem "+_cArmazem+" nao possui saldo total no substituto ! ")	
 			EndIf
+
+			_cClienteBC += "'" + VS1->VS1_CLIFAT + VS1->VS1_NUMORC + "',"
+
 			(_cAliasPesq)->(DbSkip())  //Devo verificar se existem outros itens
 			Loop
 		Endif

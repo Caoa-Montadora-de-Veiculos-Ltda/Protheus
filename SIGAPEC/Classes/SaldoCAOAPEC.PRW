@@ -180,7 +180,7 @@ Method RetSldCAOAPEC() class SaldoCAOAPEC
 			oZPEC08Peca:SetGrupo(SB1->B1_GRUPO)
 			oZPEC08Peca:SetCodigo(SB1->B1_COD)
 			nSaldoSB2 	:= 0
-			aSaldo 		:= oZPEC08Peca:EstqSaldo(,.t.,.t.)
+			aSaldo 		:= oZPEC08Peca:EstqSaldo(cArmazem,.F.,.t.)
 			For nPos := 1 To Len(aSaldo)
 				If AllTrim(cArmazem) == AllTrim(aSaldo[nPos,2])
 					nSaldoSB2 	:= aSaldo[nPos,3]  //(_cAliasPesq)->SALDOSB2
