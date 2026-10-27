@@ -28,10 +28,10 @@
                      Z03 = Rang do Picking
                      Z04 = De Para RgLog
                      Z06 = Consulta Armazem 02
-                     Z07 = Tipos de Pedidos que não agrupa picking
+                     Z07 = Tipos de Pedidos que nÃ£o agrupa picking
 
-            GAP720   |  Tela de Pedido Peças |  DAC-Denilso 20/10/2026
-                        Permitir que o Ranking seja incluido com código de rankings existentes Ranking 
+            GAP720   |  Tela de Pedido PeÃ§as |  DAC-Denilso 20/10/2026
+                        Permitir que o Ranking seja incluido com cÃ³digo de rankings existentes Ranking 
                         GAP720 Neste GAP foi atualizado priorizar o GAP766 onde foi ajustado DAC-Denilso 20/10/2026
 
 /*/
@@ -49,22 +49,22 @@ Local nPos       AS Numeric //Loop Control
 //Local _cCodTot   := ""
 Local _aVlMin    := {}
 //Local nX         As Numeric //Loop Control
-//Local lExecuta  := SuperGetMV( "CMV_PEC053"  ,,.F.) //Se .T. não pode usar
+//Local lExecuta  := SuperGetMV( "CMV_PEC053"  ,,.F.) //Se .T. nÃ£o pode usar
 
 //Private _cTipoPedSeg  := GetMV( "CMV_PEC010" )   //Grupo a ser aplicado no desconto do Tipo Seguro
 //Private _cTipoPedEme  := GetMV( "CMV_PEC011" )   //Grupo a ser aplicado no desconto do Tipo Emergencial
 //Private _nDesSeg      := GetMV( "CMV_PEC012" )   //% a ser aplicado no desconto do Tipo Seguro
-//Private _nAcrsEmer    := GetMV( "CMV_PEC013" )   //% a ser aplicado no acréscimo do Tipo Emergencial
+//Private _nAcrsEmer    := GetMV( "CMV_PEC013" )   //% a ser aplicado no acrÃ©scimo do Tipo Emergencial
 
-Private _nVLMINF   := 0    //Valor numerico mi­nimo para faturamento GetMV( "CAOAFTMNOR" )
+Private _nVLMINF   := 0    //Valor numerico miÂ­nimo para faturamento GetMV( "CAOAFTMNOR" )
 Private _nDesSeg   := "0"
 Private _nAcrsEmer := "0"
 Private _cChave	 := "ZPECF042"
 Private _cChave008 := "ZPECF008"
 Private cFilAnt	 := xFilial("VS1")
-Private cTabela   := "ZL"   // Código da tabela na SX5 (Exemplo: Z1)
+Private cTabela   := "ZL"   // CÃ³digo da tabela na SX5 (Exemplo: Z1)
 Private cMotivo    := ""    //Chave da tabela SX5
-Private cConteud   := ""    //Conteúdo da tabela SX5
+Private cConteud   := ""    //ConteÃºdo da tabela SX5
 
 Private aParametro := {}
 
@@ -79,22 +79,22 @@ Private oBrowse 		:= FWMBrowse():New()
 // Aadd( aCampos , { ""	 	, "QTD_ATUAL"  , "N"  	, "Saldo Atual"           , 13	  	                 , 0			                 ,        , .T.    } )
    Aadd( aStruct , { ""    , "NUMREG"     , "N"    , "R_E_C_N_O_"            , 12                       , 0                        ,        , .F.    } ) //Numero Registro
    AAdd( aStruct , { "VX5" , "VX5_CODIGO" , "C"    , "Cod. Totvs"            , TamSX3("VX5_CODIGO")[01] , TamSX3("VX5_CODIGO")[02] ,        , .T.    } ) //Codigo Totvs
-   AAdd( aStruct , { "VX5" , "VX5_DESCRI" , "C"    , "Descrição"             , TamSX3("VX5_DESCRI")[01] , TamSX3("VX5_DESCRI")[02] ,        , .T.    } ) //Descrição
+   AAdd( aStruct , { "VX5" , "VX5_DESCRI" , "C"    , "DescriÃ§Ã£o"             , TamSX3("VX5_DESCRI")[01] , TamSX3("VX5_DESCRI")[02] ,        , .T.    } ) //DescriÃ§Ã£o
    AAdd( aStruct , { "MH2" , "MH2_TIPO"   , "C"    , "Tipo de Venda"         , TamSX3("MH2_TIPO"  )[01] , TamSX3("MH2_TIPO"  )[02] ,        , .T.    } ) //Tipo de Venda
    AAdd( aStruct , { "VS1" , "VS1_XPICKI" , "C"    , "Agrupa Picking"        , TamSX3("VS1_XPICKI")[01] , TamSX3("VS1_XPICKI")[02] ,        , .T.    } ) //Agrupa Picking
    AAdd( aStruct , { "CO3" , "CO3_RANK"   , "C"    , "Rank Prioridade"       , TamSX3("CO3_RANK"  )[01] , TamSX3("CO3_RANK"  )[02] ,        , .T.    } ) //Rank Prioridade
    AAdd( aStruct , { "AB8" , "AB8_LOCAL"  , "C"    , "Cons. Arm. 02"         , TamSX3("AB8_LOCAL" )[01] , TamSX3("AB8_LOCAL" )[02] ,        , .T.    } ) //Armazem Picking
-   AAdd( aStruct , { "AA3" , "AA3_STAANT" , "C"    , "Cod. Integração RGLOG" , TamSX3("AA3_STAANT")[01] , TamSX3("AA3_STAANT")[02] ,        , .T.    } ) //Codigo de Integração RGLOG
-   AAdd( aStruct , { ""    , "PACRESC"    , "C"    , "% Acrescimo"           , 03                       , 00                       ,"999"   , .T.    } ) //Codigo de Integração RGLOG
-   AAdd( aStruct , { ""    , "PDECRES"    , "C"    , "% Desconto"            , 03                       , 00                       ,"999"   , .T.    } ) //Codigo de Integração RGLOG
-   AAdd( aStruct , { ""    , "VALMIN"     , "N"    , "Val.Minimo Picking"    , 06                       , 00                       ,"999999", .T.    } ) //Valor Mínimo para Faturamento
+   AAdd( aStruct , { "AA3" , "AA3_STAANT" , "C"    , "Cod. IntegraÃ§Ã£o RGLOG" , TamSX3("AA3_STAANT")[01] , TamSX3("AA3_STAANT")[02] ,        , .T.    } ) //Codigo de IntegraÃ§Ã£o RGLOG
+   AAdd( aStruct , { ""    , "PACRESC"    , "C"    , "% Acrescimo"           , 03                       , 00                       ,"999"   , .T.    } ) //Codigo de IntegraÃ§Ã£o RGLOG
+   AAdd( aStruct , { ""    , "PDECRES"    , "C"    , "% Desconto"            , 03                       , 00                       ,"999"   , .T.    } ) //Codigo de IntegraÃ§Ã£o RGLOG
+   AAdd( aStruct , { ""    , "VALMIN"     , "N"    , "Val.Minimo Picking"    , 06                       , 00                       ,"999999", .T.    } ) //Valor MÃ­nimo para Faturamento
 
    //Set Columns
 	aBrow	:= {}	// Apresenta no Brows
    aStru	:= {}	// Estrutura do Banco
    For nPos := 1 To Len(aStruct)
 
-		If aStruct[nPos,Len(aStruct[nPos])]	//Valida se a coluna irá para o Browse
+		If aStruct[nPos,Len(aStruct[nPos])]	//Valida se a coluna irÃ¡ para o Browse
 
             Aadd(aBrow,{   aStruct[nPos,4],;	//titulo
                            aStruct[nPos,2],;	//campo
@@ -134,11 +134,11 @@ Private oBrowse 		:= FWMBrowse():New()
 		_xValor := aBrow[nPos,2]                       // Nome do campo
 		oColumn := FWBrwColumn():New()
    	oColumn:SetData(&("{ ||" + _xValor + " }"))    // Associa campo ao browse
-		oColumn:SetTitle(aBrow[nPos,1])				     // Título da coluna
+		oColumn:SetTitle(aBrow[nPos,1])				     // TÃ­tulo da coluna
 		oColumn:SetSize(aBrow[nPos,4])				     // Tamanho
 		oColumn:SetDecimal(aBrow[nPos,5])			     // Casas decimais
-		oColumn:SetPicture(aBrow[nPos,6])			     // Máscara
-		oColumn:SetEdit(.F.)						           // Permite edição (se necessário)
+		oColumn:SetPicture(aBrow[nPos,6])			     // MÃ¡scara
+		oColumn:SetEdit(.F.)						           // Permite ediÃ§Ã£o (se necessÃ¡rio)
 		oColumn:nAlign := 0                            // Alinhamento (0 = Esquerda, 1 = Centro, 2 = Direita)
 		oBrowse:SetColumns({oColumn})
 
@@ -157,8 +157,8 @@ Private oBrowse 		:= FWMBrowse():New()
  
    nOrder := 01
 
-   // valor mínimo para geração de Picking tabela Z07
-   DBSelectArea(cAliasTMP) // adicionado a seleção da área
+   // valor mÃ­nimo para geraÃ§Ã£o de Picking tabela Z07
+   DBSelectArea(cAliasTMP) // adicionado a seleÃ§Ã£o da Ã¡rea
    (cAliasQry)->(DbGoTop())
    While !(cAliasQry)->(Eof())
       cMotivo := Alltrim((cAliasQry)->VX5_CODIGO) 
@@ -229,7 +229,7 @@ Private oBrowse 		:= FWMBrowse():New()
 			EndIf
       Else
         	If (RecLock(cAliasTMP, .F.))
-				(cAliasTMP)->VS1_XPICKI  := "Não"
+				(cAliasTMP)->VS1_XPICKI  := "NÃ£o"
 				(cAliasTMP)->(MsUnlock())
 			EndIf
       ENDIF
@@ -276,7 +276,7 @@ Private oBrowse 		:= FWMBrowse():New()
       (cAliasTMP)->(DBSkip())
    EndDo
 
-   //Consulta Armazém 02
+   //Consulta ArmazÃ©m 02
    //DBSelectArea(cAliasTMP)
    (cAliasTMP)->(DbGoTop())
  
@@ -293,7 +293,7 @@ Private oBrowse 		:= FWMBrowse():New()
 			EndIf
       Else
         	If (RecLock(cAliasTMP, .F.))
-				(cAliasTMP)->AB8_LOCAL  := "Não"
+				(cAliasTMP)->AB8_LOCAL  := "NÃ£o"
 				(cAliasTMP)->(MsUnlock())
 			EndIf
       ENDIF
@@ -303,7 +303,7 @@ Private oBrowse 		:= FWMBrowse():New()
 
  
 
-   //Verificar Acréscimo e Decréscimo
+   //Verificar AcrÃ©scimo e DecrÃ©scimo
    (cAliasTMP)->(DbGoTop())
  
    While !(cAliasTMP)->(Eof())
@@ -312,7 +312,7 @@ Private oBrowse 		:= FWMBrowse():New()
 		VX5->(DbSetOrder(1))
 		VX5->(DbGoTop())
 
-		If (VX5->(DbSeek(xFilial("VX5")+"Z08"+(cAliasTMP)->VX5_CODIGO))) // Z08 = Acréscimo
+		If (VX5->(DbSeek(xFilial("VX5")+"Z08"+(cAliasTMP)->VX5_CODIGO))) // Z08 = AcrÃ©scimo
 			If (RecLock(cAliasTMP, .F.))
             (cAliasTMP)->PACRESC := VX5->VX5_DESCRI
 				(cAliasTMP)->(MsUnlock())
@@ -327,7 +327,7 @@ Private oBrowse 		:= FWMBrowse():New()
       (cAliasTMP)->(DBSkip())
    EndDo
 
-   //Verificar Acréscimo e Decréscimo
+   //Verificar AcrÃ©scimo e DecrÃ©scimo
    (cAliasTMP)->(DbGoTop())
  
    While !(cAliasTMP)->(Eof())
@@ -336,7 +336,7 @@ Private oBrowse 		:= FWMBrowse():New()
 		VX5->(DbSetOrder(1))
 		VX5->(DbGoTop())
 
-		If (VX5->(DbSeek(xFilial("VX5")+"Z09"+(cAliasTMP)->VX5_CODIGO))) // Z09 = Decréscimo
+		If (VX5->(DbSeek(xFilial("VX5")+"Z09"+(cAliasTMP)->VX5_CODIGO))) // Z09 = DecrÃ©scimo
 			If (RecLock(cAliasTMP, .F.))
             (cAliasTMP)->PDECRES := VX5->VX5_DESCRI
 				(cAliasTMP)->(MsUnlock())
@@ -347,7 +347,7 @@ Private oBrowse 		:= FWMBrowse():New()
 				(cAliasTMP)->(MsUnlock())
 			EndIf
       ENDIF
-      //Verificar valor mínimo de Picking
+      //Verificar valor mÃ­nimo de Picking
       //cMotivo := Alltrim((cAliasTMP)->VX5_CODIGO)
       //SX5->(MsSeek(FWxFilial("SX5") + 'ZL' + cMotivo))
       //_nVLMINF := Alltrim(SX5->X5_DESCRI)
@@ -376,10 +376,10 @@ Private oBrowse 		:= FWMBrowse():New()
    oBrowse:OptionReport(.F.)   //Disable Report Print
 	oBrowse:SetCanSaveArea(.T.) //abertura de mais de uma  browse
 	oBrowse:SetMenuDef('')
-   oBrowse:SetIgnoreARotina(.T.) // Indica que a mbrowse, ira ignorar a variavel private aRotina na construção das opções de menu.
+   oBrowse:SetIgnoreARotina(.T.) // Indica que a mbrowse, ira ignorar a variavel private aRotina na construÃ§Ã£o das opÃ§Ãµes de menu.
    oBrowse:SetWalkThru(.F.)
-   oBrowse:DisableConfig() // Desabilita a utilização do Browse
-   oBrowse:SetAmbiente(.F.) //Habilita a utilização da funcionalidade Ambiente no Browse
+   oBrowse:DisableConfig() // Desabilita a utilizaÃ§Ã£o do Browse
+   oBrowse:SetAmbiente(.F.) //Habilita a utilizaÃ§Ã£o da funcionalidade Ambiente no Browse
    oBrowse:SetFixedBrowse(.T.)
 	oBrowse:DisableDetails()
 
@@ -389,7 +389,7 @@ Private oBrowse 		:= FWMBrowse():New()
 
 	//oBrowse:SetMenuDef("ZPECF042")
 
-	oBrowse:SetDescription("Tela de Administração de Tipos de Pedidos")
+	oBrowse:SetDescription("Tela de AdministraÃ§Ã£o de Tipos de Pedidos")
 
 	oBrowse:AddButton("Inclui"		        , {||ZPECF42A(1,nUlt)})
 	oBrowse:AddButton("Altera"            , {||ZPECF42A(2,nUlt)})
@@ -397,7 +397,7 @@ Private oBrowse 		:= FWMBrowse():New()
 	oBrowse:AddButton("Exclui"            , {||ZPECF42A(4,nUlt)})
 	oBrowse:SetProfileID( '1' )
 
-   oBrowse:Activate(/*oDlg*/) //Caso deseje incluir em um componente de Tela (Dialog, Panel, etc), informar como parâmetro o objeto
+   oBrowse:Activate(/*oDlg*/) //Caso deseje incluir em um componente de Tela (Dialog, Panel, etc), informar como parÃ¢metro o objeto
 
    //Delete Temporary Table
    oTempTable:Delete()
@@ -440,8 +440,8 @@ Local _lControla   := .F.
 Local cOpc         := ""
 
 Private aCombo    := {"VENDA","REMESSA","VENDA/USO","USO INTERNO","REFUGO","TRANSF/USO","REM/ARMZ","MUDANCA/FDR"}
-Private aCombo1   := Iif(Empty((cAliasTMP)->VS1_XPICKI) , {"Não","Sim"},{"Sim","Não"} )
-Private aCombo2   := Iif(AllTrim((cAliasTMP)->AB8_LOCAL)  == "Não" , {"Não","Sim"} ,{"Sim","Não"} )
+Private aCombo1   := Iif(Empty((cAliasTMP)->VS1_XPICKI) , {"NÃ£o","Sim"},{"Sim","NÃ£o"} )
+Private aCombo2   := Iif(AllTrim((cAliasTMP)->AB8_LOCAL)  == "NÃ£o" , {"NÃ£o","Sim"} ,{"Sim","NÃ£o"} )
 Private cCodTotvs := Iif(_nOpcx == 1, strzero(_nUlt,3), (cAliasTMP)->VX5_CODIGO)
 // pRIVATE cCodTotvs1 := (cAliasTMP)->VX5_CODIGO
 Private cDescric  := Iif(_nOpcx == 1, SPACE(40), (cAliasTMP)->VX5_DESCRI)
@@ -455,7 +455,7 @@ Private cArm02    := Iif(_nOpcx == 1 , SPACE(04), (cAliasTMP)->AB8_LOCAL) //(cAl
 Private cAgrupa   := (cAliasTMP)->VS1_XPICKI
 Private nAcres    := (cAliasTMP)->PACRESC
 Private nDecres   := (cAliasTMP)->PDECRES 
-//Incluido pois esta voltarndo o que esta na variavel e não no banco  DAC 20/10/2026 GAP 7
+//Incluido pois esta voltarndo o que esta na variavel e nÃ£o no banco  DAC 20/10/2026 GAP 7
 Private _nVLMINF   := (cAliasTMP)->VALMIN 
 
 
@@ -468,12 +468,12 @@ Begin Sequence
     bOK    := {|| nBTOP  := 1,IF(FVAL("bOK"),_oDlg:END(),nBTOP = 0)}
     bSair  := {|| nBTOP  := 0,_oDlg:END()}
 
-    //if AllTrim((cAliasTMP)->VS1_XPICKI) = "Não" .and. _nOpcx <> 1
+    //if AllTrim((cAliasTMP)->VS1_XPICKI) = "NÃ£o" .and. _nOpcx <> 1
    If _nOpcx <> 3 
       if !LockByName(_cChave + cFilAnt + "_lock",.T.,.T.)
    		_lControla := .F.
    		For _nTentativas := 1 To 10
-   			MsAguarde({|| Sleep(3000) }, "Geração da Onda. Aguarde... ", "Onda sendo Gerada em por outro usuario.")	
+   			MsAguarde({|| Sleep(3000) }, "GeraÃ§Ã£o da Onda. Aguarde... ", "Onda sendo Gerada em por outro usuario.")	
    			If LockByName(_cChave + cFilAnt + "_lock",.T.,.T.)
    				_lControla := .T.
    				Exit
@@ -481,14 +481,14 @@ Begin Sequence
         Next _nTentativas
    
         If !_lControla 
-   			MsgInfo("Não foi possivel realizar a Manutenção do Tipo de Pedido. Inicie o processo novamente! Geração da Onda está em uso por outro usuário.","Atenção") 
+   			MsgInfo("NÃ£o foi possivel realizar a ManutenÃ§Ã£o do Tipo de Pedido. Inicie o processo novamente! GeraÃ§Ã£o da Onda estÃ¡ em uso por outro usuÃ¡rio.","AtenÃ§Ã£o") 
    			Break
    	   EndIf
       EndIf
 
       If !LockByName(_cChave008 + cFilAnt + "_lock",.T.,.T.,.T.)
          _lControla := .T.
-         MsgInfo("Não é possivel realizar a Manutenção do Tipo de Pedido. " + CRLF + " Geração da Onda está em uso por outro usuário.","Atenção") 
+         MsgInfo("NÃ£o Ã© possivel realizar a ManutenÃ§Ã£o do Tipo de Pedido. " + CRLF + " GeraÃ§Ã£o da Onda estÃ¡ em uso por outro usuÃ¡rio.","AtenÃ§Ã£o") 
    		Break
       Else
         UnlockByName( _cChave008 + cFilAnt + "_lock" , .T., .T. ) 
@@ -511,7 +511,7 @@ Begin Sequence
 
    DEFINE MSDIALOG _oDlg TITLE ""+cOpc+"   |   Tipo de Pedido   |   " + alltrim((cAliasTMP)->VX5_CODIGO) + " - "  +  (cAliasTMP)->VX5_DESCRI   FROM 120,120 TO 500,500 OF oMainWnd PIXEL  //FONT _oCourierNw
 
-	   @ _nLin, 13 SAY 'Código Totvs:' PIXEL Of _oDlg  PIXEL //FONT _oCourierNw
+	   @ _nLin, 13 SAY 'CÃ³digo Totvs:' PIXEL Of _oDlg  PIXEL //FONT _oCourierNw
       //If _nOpcx == 1 //.or. _nOpcx == 2
       //   @ _nLin, 130 MSGET cCodTotvs  WHEN .T. SIZE 75, 08 VALID ZFormatCod(cCodTotvs) pixel   Of _oDlg PIXEL FONT _oCourierNw
       //Else
@@ -519,7 +519,7 @@ Begin Sequence
       //Endif
 	   _nLin += 15
 
-	   @ _nLin, 13 SAY 'Descrição:' PIXEL Of _oDlg  PIXEL //FONT _oCourierNw
+	   @ _nLin, 13 SAY 'DescriÃ§Ã£o:' PIXEL Of _oDlg  PIXEL //FONT _oCourierNw
       IF _nOpcx == 1 .or. _nOpcx == 2
          @ _nLin, 100 MSGET cDescric picture "@!" WHEN .T. SIZE 75, 08 pixel   Of _oDlg PIXEL FONT _oCourierNw
       Else
@@ -650,7 +650,7 @@ Local cQuery := ""
 
    If (cAliasExis)->(Eof())
 
-      If MsgYesNo( "Confirma a Exclusão do Tipo de Pedido: " + Alltrim((cAliasTMP)->VX5_CODIGO) + "  -  " + Alltrim((cAliasTMP)->VX5_DESCRI) +" ? " )
+      If MsgYesNo( "Confirma a ExclusÃ£o do Tipo de Pedido: " + Alltrim((cAliasTMP)->VX5_CODIGO) + "  -  " + Alltrim((cAliasTMP)->VX5_DESCRI) +" ? " )
 
          lRet := .T.
          If (RecLock("Z07", .T.)) 
@@ -737,7 +737,7 @@ Local cQuery := ""
                
       Endif    
    Else
-      MsgInfo("Tipo de Pedido não pode ser excluido, Existe movimento com esse tipo de pedido!")
+      MsgInfo("Tipo de Pedido nÃ£o pode ser excluido, Existe movimento com esse tipo de pedido!")
    Endif
 
 Return(lRet)
@@ -756,39 +756,39 @@ Return(lRet)
 Static Function ZPECF042I()
 Local lRet := .T.
 
-	if MsgYesNo( "Confirma a Inclusão do Tipo de Pedido?" )
+	if MsgYesNo( "Confirma a InclusÃ£o do Tipo de Pedido?" )
     
       if empty(cCodTotvs)
-         MsgInfo("Código Totvs não pode ser em branco!")
+         MsgInfo("CÃ³digo Totvs nÃ£o pode ser em branco!")
          lRet := .F.
       Endif
 
       If (VX5->(DbSeek(xFilial("VX5")+"Z00"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
-         MsgInfo("Tipo de Pedido Já cadastrado!")
+         MsgInfo("Tipo de Pedido JÃ¡ cadastrado!")
          lRet := .F.
       Endif
 
       If empty(cDescric)
-         MsgInfo("Descrição não pode ser em branco!")
+         MsgInfo("DescriÃ§Ã£o nÃ£o pode ser em branco!")
          lRet := .F.
       Endif
 
       If empty(cPriorid1)
-         MsgInfo("Rank de Prioridade não pode ser em branco!")
+         MsgInfo("Rank de Prioridade nÃ£o pode ser em branco!")
          lRet := .F.
       Endif
 
       If empty(cDePara1)
-         MsgInfo("DePara RGLOG não pode ser em branco!")
+         MsgInfo("DePara RGLOG nÃ£o pode ser em branco!")
          lRet := .F.
       Endif
 
       If (VX5->(DbSeek(xFilial("VX5")+"Z03"+cPriorid1))) .and. lRet 
-         //GAP720 | Tela de Pedido Peças - DAC 20/10/2026
+         //GAP720 | Tela de Pedido PeÃ§as - DAC 20/10/2026
          //Permitir incluir com prioridade igual
-         //MsgInfo("Rank de Prioridade do Picking, já utilizado!")
+         //MsgInfo("Rank de Prioridade do Picking, jÃ¡ utilizado!")
          //lRet := .F.
-         If !FWAlertYesNo("Rank "+cPriorid1+" de Prioridade do Picking já utilizado, Confirma o Ranking ?", "Confirma?")
+         If !FWAlertYesNo("Rank "+cPriorid1+" de Prioridade do Picking jÃ¡ utilizado, Confirma o Ranking ?", "Confirma?")
             lRet := .F.
          Endif 
       Endif
@@ -801,7 +801,7 @@ Local lRet := .T.
       If (VX5->(DbSeek(xFilial("VX5")+"Z00"))) .and. lRet //.and. _nOpcx = 1
          while VX5->VX5_CHAVE = "Z00"
             IF ALLTRIM(VX5->VX5_DESCRI) = ALLTRIM(cDescric)
-               MsgInfo("Descrição já em uso!")
+               MsgInfo("DescriÃ§Ã£o jÃ¡ em uso!")
                lRet := .F.
             ENDIF
             VX5->(DBSkip())
@@ -939,7 +939,7 @@ Local lRet := .T.
             (cAliasTMP)->(MsUnlock())
          EndIf
 
-         //Salvar conteúdo de parâmetro na SX5
+         //Salvar conteÃºdo de parÃ¢metro na SX5
          cMotivo := cCodTotvs 
          cConteud:= _nVLMINF
          zAltPar(cMotivo,cConteud)         
@@ -956,7 +956,7 @@ Return(lRet)
 
 /*/{Protheus.doc} ZPECF042A
 
-@type  Function Alteração
+@type  Function AlteraÃ§Ã£o
 @author 
 @since 
 @version version
@@ -976,25 +976,25 @@ Local _cPriorid1
 //Local _cPacrea
 //Local _cPdecan 
 
-	if MsgYesNo( "Confirma a Alteração do Tipo de Pedido?" )
+	if MsgYesNo( "Confirma a AlteraÃ§Ã£o do Tipo de Pedido?" )
     
       If empty(cDescric)
-         MsgInfo("Descrição não pode ser em branco!")
+         MsgInfo("DescriÃ§Ã£o nÃ£o pode ser em branco!")
          lRet := .F.
       Endif
 
       If empty(cAgrupa)
-         MsgInfo("Agrupa Picking não pode ser em branco!")
+         MsgInfo("Agrupa Picking nÃ£o pode ser em branco!")
          lRet := .F.
       Endif
 
       If empty(cPriorid1)
-         MsgInfo("Rank de Prioridade não pode ser em branco!")
+         MsgInfo("Rank de Prioridade nÃ£o pode ser em branco!")
          lRet := .F.
       Endif
 
       If empty(cDePara1)
-         MsgInfo("DePara RGLOG não pode ser em branco!")
+         MsgInfo("DePara RGLOG nÃ£o pode ser em branco!")
          lRet := .F.
       Endif
 
@@ -1004,11 +1004,11 @@ Local _cPriorid1
             VX5->(DbSeek(xFilial("VX5")+"Z03"))
             while VX5->VX5_CHAVE = "Z03"
                IF ALLTRIM(VX5->VX5_DESCRI) = ALLTRIM(cPriorid1) .And. lRet
-                  //GAP720 | Tela de Pedido Peças - DAC 20/10/2026
+                  //GAP720 | Tela de Pedido PeÃ§as - DAC 20/10/2026
                   //Permitir Alterar com prioridade igual
-                  // MsgInfo("Código do Rank ee Prioridade já em uso!")
+                  // MsgInfo("CÃ³digo do Rank ee Prioridade jÃ¡ em uso!")
                   // lRet := .F.
-                  If !FWAlertYesNo("Rank "+cPriorid1+" de Prioridade do Picking já utilizado, Confirma alteração Ranking ?", "Confirma?")
+                  If !FWAlertYesNo("Rank "+cPriorid1+" de Prioridade do Picking jÃ¡ utilizado, Confirma alteraÃ§Ã£o Ranking ?", "Confirma?")
                      lRet := .F.
                      Exit
                   Endif 
@@ -1030,7 +1030,7 @@ Local _cPriorid1
                VX5->(DbSeek(xFilial("VX5")+"Z04"))
                while VX5->VX5_CHAVE = "Z04"
                   IF ALLTRIM(VX5->VX5_DESCRI) = ALLTRIM(cDePara1)
-                     MsgInfo("Código de integração RGLOG já em uso!")
+                     MsgInfo("CÃ³digo de integraÃ§Ã£o RGLOG jÃ¡ em uso!")
                     lRet := .F.
                   ENDIF
                   VX5->(DBSkip())
@@ -1056,7 +1056,7 @@ Local _cPriorid1
             If VX5->(DbSeek(xFilial("VX5")+"Z00"))
                While VX5->VX5_CHAVE = "Z00"
                   If ALLTRIM(VX5->VX5_DESCRI) = ALLTRIM(cDescric)
-                     MsgInfo("Descrição já em uso!")
+                     MsgInfo("DescriÃ§Ã£o jÃ¡ em uso!")
                      lRet := .F.
                   Endif   
                   VX5->(DBSkip())
@@ -1098,7 +1098,7 @@ Local _cPriorid1
       
       IF cArm02 == "Sim"
          If !(VX5->(DbSeek(xFilial("VX5")+"Z06"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
-            _cArm02 := "Não"
+            _cArm02 := "NÃ£o"
             If (RecLock("VX5", .T.))
                VX5->VX5_FILIAL := FwXFilial("VX5")
                VX5->VX5_CHAVE := "Z06"
@@ -1110,7 +1110,7 @@ Local _cPriorid1
             _cArm02 := "Sim"
          Endif   
       
-      ElseIf cArm02 == "Não"
+      ElseIf cArm02 == "NÃ£o"
          
          If (VX5->(DbSeek(xFilial("VX5")+"Z06"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
             _cArm02 := "Sim"
@@ -1119,13 +1119,13 @@ Local _cPriorid1
                VX5->(MsUnlock())
             EndIf
          Else
-            _cArm02 := "Não"
+            _cArm02 := "NÃ£o"
          Endif
       Endif
 
       If cAgrupa = "Sim"
          If !(VX5->(DbSeek(xFilial("VX5")+"Z07"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
-            _cAgrupa := "Não"
+            _cAgrupa := "NÃ£o"
             If (RecLock("VX5", .T.))
                VX5->VX5_FILIAL := FwXFilial("VX5")            
                VX5->VX5_CHAVE  := "Z07"
@@ -1136,15 +1136,15 @@ Local _cPriorid1
          ELSE
             _cAgrupa := "Sim"
          Endif  
-      ElseIf cAgrupa = "Não"   
+      ElseIf cAgrupa = "NÃ£o"   
          If (VX5->(DbSeek(xFilial("VX5")+"Z07"+cCodTotvs))) .and. lRet //.and. _nOpcx = 1
-            //_cAgrupa :=  "Sim"       //Estava SIM mas gravava trocado tem que ser não
+            //_cAgrupa :=  "Sim"       //Estava SIM mas gravava trocado tem que ser nÃ£o
             If (RecLock("VX5", .F.))
                VX5->(DbDelete())
                VX5->(MsUnlock())
             EndIf
          Else
-            _cAgrupa := "Não"
+            _cAgrupa := "NÃ£o"
          Endif  
       Endif
    
@@ -1220,7 +1220,7 @@ Local _cPriorid1
             (cAliasTMP)->(MsUnlock())
          EndIf
 
-         //Salvar conteúdo de parâmetro na SX5
+         //Salvar conteÃºdo de parÃ¢metro na SX5
          cMotivo := cCodTotvs 
          cConteud:= _nVLMINF
          zAltPar(cMotivo,cConteud)  
@@ -1240,37 +1240,37 @@ Return (cCodTotvs)
 
 
 /*/{Protheus.doc} zAltPar
-Função para alteração de parâmetros (SX5)
+FunÃ§Ã£o para alteraÃ§Ã£o de parÃ¢metros (SX5)
 @type function
 @author RABELO
 @since 03/06/2025
 @version 1.0
-    @param aPars, Array, Array com os parâmetros do sistema
+    @param aPars, Array, Array com os parÃ¢metros do sistema
     @example
     u_zAltPar(aParametros)         U_zCriaPar(aParametro)     
             aadd(aParametro , {"CMV_PECTGA",;
                             "C",;
-                            "Tabela de preço para Garantia",;
+                            "Tabela de preÃ§o para Garantia",;
                             "";
                             })
     @see https://terminaldeinformacao.com
     @obs Abaixo a estrutura do array:
-        [01] - Parâmetro (ex.: "MV_X_TST")
+        [01] - ParÃ¢metro (ex.: "MV_X_TST")
         [02] - Tipo (ex.: "C")
-        [03] - Descrição (ex.: "Parâmetro Teste")
-        [04] - Conteúdo (ex.: "123;456;789")
+        [03] - DescriÃ§Ã£o (ex.: "ParÃ¢metro Teste")
+        [04] - ConteÃºdo (ex.: "123;456;789")
 /*/
 Static Function zAltPar(cMotivo,cConteud)
     Local aArea     := GetArea()
 
-    Local cTextoPor := Alltrim(Str(cConteud))                 // Descrição em Português (X5_DESCRI)
-    Local cTextoSpa := Alltrim(Str(cConteud))                 // Descrição em Espanhol (X5_DESCSPA)
-    Local cTextoEng := Alltrim(Str(cConteud))                 // Descrição em Inglês (X5_DESCENG)
+    Local cTextoPor := Alltrim(Str(cConteud))                 // DescriÃ§Ã£o em PortuguÃªs (X5_DESCRI)
+    Local cTextoSpa := Alltrim(Str(cConteud))                 // DescriÃ§Ã£o em Espanhol (X5_DESCSPA)
+    Local cTextoEng := Alltrim(Str(cConteud))                 // DescriÃ§Ã£o em InglÃªs (X5_DESCENG)
 
     If FWPutSX5(,cTabela, Alltrim(cMotivo), cTextoPor, cTextoSpa, cTextoEng)
         //FWAlertSuccess("Item " + cMotivo + " da Tabela " + cTabela + " gravado com sucesso!", "Sucesso")
     Else
-        //FWAlertError("Não foi possível gravar o registro na SX5.", "Erro")   //Inibido por aparecer mesmo gravando
+        //FWAlertError("NÃ£o foi possÃ­vel gravar o registro na SX5.", "Erro")   //Inibido por aparecer mesmo gravando
     EndIf
 
    /* Local nAtual    := 0
