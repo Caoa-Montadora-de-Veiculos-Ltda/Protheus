@@ -449,6 +449,8 @@ Local cTPVenda      := ""
 Local cUpdate       := ""
 Local i 
 Local aSizeAut      := MsAdvSize(,.F.,400)
+//Private cArquivo	:= GetTempPath()+'Embarque'+SUBSTRING(dtoc(date()),1,2)+SUBSTRING(dtoc(date()),4,2)+SUBSTRING(dtoc(date()),9,2)+'_'+SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +SUBSTRING(time(),7,2)+'.xml'
+
 Private __cArqTxt   := "SPOOL\TESTE05.XML"         //"\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
 Private aAttach     := {}
 Private aRadio      := {}
