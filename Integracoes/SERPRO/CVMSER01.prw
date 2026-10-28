@@ -641,9 +641,11 @@ Local _oCliente
 		*/
 		cQuery :=  " SELECT * FROM " + RetSqlName("CD9") + " CD9 "
         cQuery +=  " WHERE CD9.D_E_L_E_T_ = ' '"
-        cQuery +=  "   AND CD9.CD9_FILIAL = '" 	+ xFilial("CD9") + "' "
-        cQuery +=  "   AND CD9.CD9_CHASSI = '" 	+ AllTrim(aRegs[nXi][02]) + "' "
-        cQuery +=  "   AND CD9_TPMOV = 'S' "    //Incluido GAP699
+        cQuery +=  "  	AND CD9.CD9_FILIAL = '" 	+ xFilial("CD9") + "' "
+        cQuery +=  "   	AND CD9.CD9_CHASSI = '" 	+ AllTrim(aRegs[nXi][02]) + "' "
+        cQuery +=  "  	AND CD9_TPMOV = 'S' "    //Incluido GAP699
+        cQuery +=  " ORDER BY CD9.R_E_C_N_O_ DESC " 
+        cQuery +=  " FETCH FIRST 1 ROW ONLY "		
 
 		If Select( cTmpAlias ) <> 0 ; ( cTmpAlias )->( DbCloseArea() ) ; EndIf
 		DbUseArea(.T. , "TOPCONN" , TcGenQry( ,,cQuery ) , cTmpAlias , .F. , .T. )
@@ -802,6 +804,8 @@ Local _oCliente
 		        cRegVF1 += '17'
 		    Case VV1->VV1_COMVEI == '9'
 		        cRegVF1 += 'XX'
+		    Case VV1->VV1_COMVEI == 'D'
+		        cRegVF1 += '07'
 			Case VV1->VV1_COMVEI == 'K'
 				cRegVF1 += '18'
 			Case VV1->VV1_COMVEI == 'L'
