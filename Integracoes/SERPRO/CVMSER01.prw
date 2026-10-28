@@ -536,6 +536,11 @@ Local _cTipoMontgem		:= ""
 Local _cAno 	
 Local _cChave 
 Local _cRet
+Local _cCliCod 
+Local _cCliLoja
+//Local _cForCod 
+//Local _cForLoja
+Local _oCliente
 	/*
 	// Verifica a Build
 	lBuild := GetBuild( .T. ) >= "7.00.131227A-20141119"
@@ -660,6 +665,8 @@ Local _cRet
 			lVVA := .T.
 		EndIf
 		*/
+
+
 		If !VV1->( DbSeek( xFilial("VV1") + aRegs[nXi][02] ) )
 			Loop
 		EndIf
@@ -671,33 +678,82 @@ Local _cRet
 		EndIf
 		If !VV2->( DbSeek( xFilial("VV2") + VV1->( VV1_CODMAR + VV1_MODVEI + VV1_SEGMOD) ) )
 			Loop
-		EndIf                                   
+		EndIf          
+
+		//GAP775 - Ajuste na geraÁ„o do arquivo SERPRO na aba Desenvolvimento 	- DAC 27/10/2026
+		lVV0 := .F.   //priorizar CD9  como valida existencia SD9  e os codigos do cliente e NF s„o diferentes                       
+		
 		//If VVF->( DbSeek( xFilial("VVF") + VV1->VV1_TRACPA ) ) 
 			//cMesFab := SUBSTR(DTOS(VVF->VVF_DATFAB),5,2)
 		//EndIf                                   
 		if lVV0
-			cCliente := VV0->(VV0_CODCLI + VV0_LOJA)
-			cFornece := VV0->(VV0_CODCLI + VV0_LOJA)
-			cNf := VV0->VV0_NUMNFI + VV0->VV0_SERNFI + VV0->VV0_CODCLI + VV0->VV0_LOJA
-		else
+			//GAP775 - Ajuste na geraÁ„o do arquivo SERPRO na aba Desenvolvimento 	- DAC 27/10/2026
+			//Garantir a formatacao	
+			//cCliente := VV0->(VV0_CODCLI + VV0_LOJA)
+			//cFornece := VV0->(VV0_CODCLI + VV0_LOJA)
+			_cCliCod 	:= AvKey(VV0->VV0_CODCLI	,"A1_COD")
+			_cCliLoja 	:= AvKey(VV0->VV0_LOJA		,"A1_LOJA")
+			/* comentada pois n„o vejo uso do codigo fornecedor DAC 27/10/2026
+			_cForCod 	:= AvKey((cTmpAlias )->VV0_CODCLI	,"A2_COD")
+			_cForLoja	:= AvKey((cTmpAlias )->VV0_LOJA		,"A2_LOJA")
+			*/
+			//cNf := VV0->VV0_NUMNFI + VV0->VV0_SERNFI + VV0->VV0_CODCLI + VV0->VV0_LOJA
+			cNf := AvKey(VV0->VV0_NUMNFI	, "F2_DOC")
+			cNf += AvKey(VV0->VV0_SERNFI	, "F2_SERIE")   
+            cNf += AvKey(VV0->VV0_CODCLI	, "F2_CLIENTE") 
+            cNf += AvKey(VV0->VV0_LOJA		, "F2_LOJA") 			
+
+			//Final alteaÁ„o
+		Else
 			/*cCliente := (cTmpAlias )->( D2_CLIENTE + D2_LOJA ) 
 			cFornece := (cTmpAlias )->( D2_CLIENTE + D2_LOJA ) 
 			cNf := (cTmpAlias )->( D2_DOC + D2_SERIE + D2_CLIENTE + D2_LOJA ) 
 			*/
-			cCliente := (cTmpAlias )->( CD9_CLIFOR + CD9_LOJA ) 
-			cFornece := (cTmpAlias )->( CD9_CLIFOR + CD9_LOJA ) 
-			cNf := (cTmpAlias )->( CD9_DOC + CD9_SERIE + CD9_CLIFOR + CD9_LOJA ) 
-		Endif                                                                 
-		SD1->( DbSeek( xFilial("SD1") + VVF->VVF_NUMNFI + VVF->VVF_SERNFI + VVF->VVF_CODFOR + VVF->VVF_LOJA ) ) 
+
+			//GAP775 - Ajuste na geraÁ„o do arquivo SERPRO na aba Desenvolvimento 	- DAC 27/10/2026
+			//Garantir a formatacao	
+			//cCliente := (cTmpAlias )->( CD9_CLIFOR + CD9_LOJA ) 
+			//cFornece := (cTmpAlias )->( CD9_CLIFOR + CD9_LOJA ) 
+			_cCliCod 	:= AvKey((cTmpAlias )->CD9_CLIFOR	,"A1_COD")
+			_cCliLoja 	:= AvKey((cTmpAlias )->CD9_LOJA		,"A1_LOJA")
+			/* comentada pois n„o vejo uso do codigo fornecedor DAC 27/10/2026
+			_cForCod 	:= AvKey((cTmpAlias )->CD9_CLIFOR	,"A2_COD")
+			_cForLoja	:= AvKey((cTmpAlias )->CD9_LOJA		,"A2_LOJA")
+			*/
+			//cNf := (cTmpAlias )->( CD9_DOC + CD9_SERIE + CD9_CLIFOR + CD9_LOJA ) 
+			cNf := AvKey((cTmpAlias)->CD9_DOC		, "F2_DOC")
+			cNf += AvKey((cTmpAlias)->CD9_SERIE		, "F2_SERIE")   
+            cNf += AvKey((cTmpAlias)->CD9_CLIFOR	, "F2_CLIENTE") 
+            cNf += AvKey((cTmpAlias)->CD9_LOJA		, "F2_LOJA") 			
+
+			//Final alteraÁ„o
+		Endif          
+		//GAP775 - Ajuste na geraÁ„o do arquivo SERPRO na aba Desenvolvimento 	- DAC 27/10/2026
+		//N„o esta utilizando VVF e guarda numero da nota em cNF		
+		//SD1->( DbSeek( xFilial("SD1") + VVF->VVF_NUMNFI + VVF->VVF_SERNFI + VVF->VVF_CODFOR + VVF->VVF_LOJA ) ) 
+
+		/*GAP775 - Ajuste na geraÁ„o do arquivo SERPRO na aba Desenvolvimento 	- DAC 27/10/2026
+		Foram tratados de forma diferente  n„o est„o sendo utilizados
+		SD1->( DbSeek( xFilial("SD1") + cNf ) ) 
 		SW6->( DbSeek( xFilial("SW6") + SD1->D1_CONHEC ) )   //VVF->(VVF_CODCLI + VV0_LOJA) ) )
-		SA1->( DbSeek( xFilial("SA1") + cCliente ) )
-		SA1->( DBSetOrder(1) )
-		SA2->( DbSeek( xFilial("SA2") + cCliente ) )
+		*/
+		//GAP775 - Ajuste na geraÁ„o do arquivo SERPRO na aba Desenvolvimento 	- DAC 27/10/2026
+		//Criar uma ValidaÁ„o para caso n„o encontro os dados no cadastro de Clientes 
+		//SA1->( DbSeek( xFilial("SA1") + cCliente ) )
+		//SA2->( DbSeek( xFilial("SA2") + cCliente ) )
+ 		_oCliente := ZPrcCliente(_cCliCod, _cCliLoja)
+		//Significa que n„o encontrou codigos
+        If !_oCliente:HasProperty("cgc")
+			FWAlertInfo("Nao foi possivel localizar cliente para tabela CD9, Processo sera Encerrado", "ATENCAO")
+			lRet := .F. 
+			Return lRet
+		Endif 
+
 		VVC->( DbSeek( xFilial("VVC") + VV1->(VV1_CODMAR + VV1_CORVEI) ) )
 		VVE->( DbSeek( xFilial("VVE") + VV2->VV2_ESPVEI ) )
 		VE1->( DbSeek( xFilial("VV1") + VV2->VV2_CODMAR ) )
-		SF2->( dbSeek( xFilial("SF2") + cNF ))
 		SF2->( DBSetOrder(1) )
+		SF2->( dbSeek( xFilial("SF2") + cNF ))
 		cRegVF1 := ""
 		cRegVF1 += "VF1" 										// 001 a 003: IDENTIFICA√á√ÉO DO REGISTRO <VF1>
 		cRegVF1 += PadR(VV1->VV1_CHASSI,17) 					// 004 a 020: IDENTIFICA√á√ÉO DO VE√ùCULO <VIN (N√∫mero do Chassi)>
@@ -752,10 +808,15 @@ Local _cRet
 				cRegVF1 += '19'
 		EndCase
 
-		cRegVF1 += PadR(SA1->A1_EST,02) 						// 059 a 060: C√ìDIGO DO ESTADO DE DESTINO <Sigla da Unidade da Federa√ß√£o do faturado>
-		cCliTip := Iif( SA1->A1_PESSOA == "F", "1", "2" )
+		//GAP775 - Ajuste na geraÁ„o do arquivo SERPRO na aba Desenvolvimento 	- DAC 27/10/2026
+		//cRegVF1 += PadR(SA1->A1_EST,02) 						// 059 a 060: C√ìDIGO DO ESTADO DE DESTINO <Sigla da Unidade da Federa√ß√£o do faturado>
+		//cCliTip := Iif( SA1->A1_PESSOA == "F", "1", "2" )
+		cRegVF1 += PadR(_oCliente["uf"],02) 						// 059 a 060: C√ìDIGO DO ESTADO DE DESTINO <Sigla da Unidade da Federa√ß√£o do faturado>
+		cCliTip := Iif( _oCliente["pessoa"] == "F", "1", "2" )
 		cRegVF1 += PadR(cCliTip,01) 							// 061 a 051: C√ìDIGO DO TIPO DE CADASTRO DO FATURADO <1 ¬ñ CPF/ 2 ¬ñ CGC>
-		cRegVF1 += PadR(SA1->A1_CGC,14) 						// 062 a 075: N√öMERO DE CADASTRO DO FATURADO <N√∫mero do CPF ou CGC do Faturado>
+		//cRegVF1 += PadR(SA1->A1_CGC,14) 						// 062 a 075: N√öMERO DE CADASTRO DO FATURADO <N√∫mero do CPF ou CGC do Faturado>
+		cRegVF1 += PadR(_oCliente["cgc"],14) 						// 062 a 075: N√öMERO DE CADASTRO DO FATURADO <N√∫mero do CPF ou CGC do Faturado>
+
 		cRegVF1 += StrZero(0,2) 								// 076 a 077: C√ìDIGO RESTRI√á√ÉO SOBRE O VE√ùCULO <C√≥digo de Restri√ß√£o do ve√≠culo, conforme Tabela DENATRAN> "00" sem restri√ß√£o 
 		cRegVF1 += PadR(SubStr(SUBSTR(DTOS(SF2->F2_EMISSAO),5,2),1,2),02) // VVF->VVF_DATFAB078 a 079: M√äS DE FABRICA√á√ÉO DO VEICULO <M√™s de Fabrica√ß√£o do ve√≠culo>  VV1->VV1_FABMES
 		cRegVF1 += PadR(SubStr(VV1->VV1_FABMOD,1,4),04) 		// 080 a 083: ANO DE FABRICA√á√ÉO DO VE√ùCULO <Ano de Fabrica√ß√£o do ve√≠culo>
@@ -1069,3 +1130,54 @@ Select original Walisson
 		WHERE BASE.W6_HAWB = SD1.D1_CONHEC 
 
 */
+
+
+
+/*/{Protheus.doc} ZPECF008
+Responsavel por criar um Json de Retorno com dados do cliente 
+@author 	DAC-Denilso
+@since 		27/10/2026
+@version 	undefined
+@param 		 
+@project    GAP775 - Ajuste na geraÁ„o do arquivo SERPRO na aba Desenvolvimento
+@obs 
+@history    
+/*/
+Static Function ZPrcCliente(_cCliCod, _cCliLoja)
+Local _oJson    	:= JsonObject():New()
+Local _cAliasPesq  	:= GetNextAlias()
+
+Default cCliente := ""
+Default cFornece := ""
+
+Begin Sequence 
+	//Caso n„o esteja preenchido È erro
+	If Empty(_cCliCod) 
+		Break 
+	Endif 
+    BeginSql Alias _cAliasPesq
+        SELECT 	NvL(R_E_C_N_O_,0) AS NREGSA1
+        FROM 	%Table:SA1% SA1
+        WHERE 	SA1.%NotDel%
+			AND	SA1.A1_FILIAL = %xFilial:SA1%
+        	AND SA1.A1_COD    = %Exp:_cCliCod%
+        	AND SA1.A1_LOJA   = %Exp:_cCliLoja% 
+    EndSql
+    // Verifica se encontrou o registro base na SA1
+    If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGSA1 == 0
+		Break 
+	Endif 
+	//Cliente 
+	SA1->(DbGoto((_cAliasPesq)->NREGSA1))
+	_oJson["cgc"]     	:= SA1->A1_CGC
+	_oJson["pessoa"]	:= SA1->A1_PESSOA 
+	_oJson["uf"]     	:= SA1->A1_EST
+End Sequence
+If Select(_cAliasPesq) <> 0
+    (_cAliasPesq)->(DbCloseArea())
+    Ferase(_cAliasPesq + GetDBExtension())
+Endif
+Return _oJson
+
+
+
