@@ -358,7 +358,7 @@ Begin Sequence
 	//@ _nLin, 170 SAY oDesTP VAr cDesTP SIZE 75, 08  Of _oDlg PIXEL FONT _oCourierNw
 
     //@ _nLin, 190 MSGET cTrans PICTURE PesqPict("VS1","VS1_TRANSP") VALID (cTrans) SIZE 35, 08 WHEN Eval( _bXTPIMPGWhen ) Of _oDlg PIXEL FONT _oCourierNw
-    @ _nLin, 170 MSGET oGet VAR cTrans SIZE 20, 11 OF _oDlg PIXEL VALID ExistCpo("SA4", cTrans) F3 "SA4"
+    @ _nLin, 170 MSGET oGet VAR cTrans SIZE 20, 11 OF _oDlg PIXEL VALID (Vazio() .or. ExistCpo("SA4")) F3 "SA4"
 	//@ _nLin, 170 SAY oDesTR VAr cTrans SIZE 75, 08  Of _oDlg PIXEL FONT _oCourierNw
 
 	_nLin += 20
@@ -436,12 +436,7 @@ Begin Sequence
 		lRet := .F.
 		Break
 	Endif
-	If Empty(cTrans)
-    	MSGINFO( "Transport !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
-		lRet := .F.
-		Break
-	Endif
-
+	
 	//While ( !Eof() .And. VS1->VS1_NUMORC == VS3->VS3_NUMORC )
 	While ( !Eof() .And. VS1->VS1_XPICKI == SZK->ZK_XPICKI )
 		RecLock("VS1",.f.)
