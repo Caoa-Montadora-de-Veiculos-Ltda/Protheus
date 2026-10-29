@@ -518,9 +518,6 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 		_cWhere += 	fMontaSQL("VS1", "VS1_CLIFAT", _cCliFatDe, _cCliFatAte)
 		_cWhere += 	fMontaSQL("VS1", "VS1_LOJA"  , _cLojaCFDe, _cLojaCFAte)
 		
-		If !Empty(_cClienteBC)
-			_cWhere += 	" AND VS1.VS1_CLIFAT || VS1.VS1_NUMORC NOT IN (" + substr(_cClienteBC,1,len(_cClienteBC)-1 ) + ") "
-		EndIf	
 		If !Empty(_cStatus)
 			_cWhere += 	" AND VS1.VS1_STATUS IN  (" +_cStatus+ ") " + CRLF
 		EndIf
@@ -581,6 +578,10 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 			cLista  := SubStr(cLista, 1,Len(cLista) - 1)
 			_cWhere := "AND (1=1 " + _cWhere + ") OR (VS1.VS1_NUMORC IN " + FormatIn(cLista, ",") + ")"
 		Endif
+
+		If !Empty(_cClienteBC)
+			_cWhere := 	" AND (1=1 " + _cWhere + ") AND VS1.VS1_CLIFAT || VS1.VS1_NUMORC NOT IN (" + substr(_cClienteBC,1,len(_cClienteBC)-1 ) + ") "
+		EndIf	
 
 		_dInicio 	:= Date()
 		_cHsInicio 	:= SubsTr(Time(),1,5)
