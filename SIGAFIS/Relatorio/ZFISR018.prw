@@ -103,12 +103,12 @@ Static Function fGeraExcel()
     cQryDad := " "                                                              + CRLF
     cQryDad += " SELECT "                                                       + CRLF
     cQryDad += "        SF1.F1_FILIAL     AS FILIAL "                           + CRLF
-    cQryDad += "        , SA2.A2_COD      AS CODIGO "                           + CRLF 
-    cQryDad += "        , SA2.A2_LOJA     AS LOJA "                             + CRLF        
+    //cQryDad += "        , SA2.A2_COD      AS CODIGO "                           + CRLF 
+    //cQryDad += "        , SA2.A2_LOJA     AS LOJA "                             + CRLF        
     cQryDad += "        , SA2.A2_CGC      AS CNPJ "                             + CRLF
     cQryDad += "        , SA2.A2_INSCR    AS INS_EST "                          + CRLF
-    --cQryDad += "        , SF3.F3_CLIEFOR  AS CODIGO "                           + CRLF  
-    --cQryDad += "        , SF3.F3_LOJA     AS LOJA "                             + CRLF       
+    cQryDad += "        , SF3.F3_CLIEFOR  AS CODIGO "                           + CRLF  
+    cQryDad += "        , SF3.F3_LOJA     AS LOJA "                             + CRLF       
     cQryDad += "        , SA2.A2_NOME     AS FORNECEDOR "                       + CRLF
     cQryDad += "        , SF1.F1_EST      AS ESTADO "                           + CRLF
     cQryDad += "        , SF1.F1_DOC      AS NOTA_FISCAL "                      + CRLF 
@@ -125,7 +125,25 @@ Static Function fGeraExcel()
  	cQryDad += "	    , SF1.F1_ESPECIE  AS ESPECIE "                          + CRLF 
 	cQryDad += "		, SF3.F3_CFO      AS CFOP "                             + CRLF 
 	cQryDad += "		, TO_DATE(SF3.F3_ENTRADA, 'YYYYMMDD')  AS DT_LANC "     + CRLF
-    cQryDad += "        , SF3.F3_BASEIPI  AS VALOR_ITENS "                      + CRLF
+	cQryDad += "		,     (SELECT SUM(NVL(D1_QUANT*D1_VUNIT,0))  FROM " + RetSQLName( 'SF3' ) + " F3 " + CRLF
+	cQryDad += "		         LEFT JOIN " + RetSQLName( 'SD1' ) + " SD1 " + CRLF
+    cQryDad += "		             ON SD1.D1_FILIAL       = '" + FWxFilial('SD1') + "' " + CRLF 
+	cQryDad += "		             AND SD1.D1_DOC         = F3.F3_NFISCAL  "  + CRLF
+	cQryDad += "		             AND SD1.D1_SERIE       = F3.F3_SERIE    "  + CRLF
+	cQryDad += "		             AND SD1.D1_FORNECE     = F3.F3_CLIEFOR  "  + CRLF
+	cQryDad += "		             AND SD1.D1_LOJA        = F3.F3_LOJA     "  + CRLF
+	cQryDad += "		             AND SD1.D1_CF          = SF3.F3_CFO     "  + CRLF
+	cQryDad += "		             AND SD1.D_E_L_E_T_     = ' '            "  + CRLF
+	cQryDad += "		       WHERE                                         "  + CRLF    
+	cQryDad += "		           F3.F3_EMISSAO BETWEEN '" + DtoS(MV_PAR03) + "' AND '" + DtoS(MV_PAR04) + "'" + CRLF
+	cQryDad += "		           AND F3.F3_FILIAL  = '" + FWxFilial('SF3') + "' "+ CRLF
+    cQryDad += "                   AND F3.F3_NFISCAL = SF1.F1_DOC"              + CRLF
+    cQryDad += "                   AND F3.F3_SERIE   = SF1.F1_SERIE "           + CRLF 
+    cQryDad += "                   AND F3.F3_CLIEFOR = SF1.F1_FORNECE"          + CRLF
+    cQryDad += "                   AND F3.F3_LOJA    = SF1.F1_LOJA"             + CRLF 
+	cQryDad += "		           AND F3.D_E_L_E_T_ = ' ' "                    + CRLF
+	cQryDad += "		      GROUP BY SF3.F3_CFO) AS VALOR_ITENS "             + CRLF
+    //cQryDad += "        , SF3.F3_BASEIPI  AS VALOR_ITENS "                      + CRLF
 	cQryDad += "		, SF3.F3_VALCONT  AS VALOR_CONTABIL "                   + CRLF 
 	cQryDad += "		, SF3.F3_BASEICM  AS BASE_ICMS "                        + CRLF
 	cQryDad += "		, SF3.F3_VALICM   AS VAL_ICMS "                         + CRLF 
@@ -154,20 +172,6 @@ Static Function fGeraExcel()
     cQryDad += "    AND SA2.A2_COD     = SF1.F1_FORNECE"                        + CRLF 
     cQryDad += "    AND SA2.A2_LOJA    = SF1.F1_LOJA "                          + CRLF 
     cQryDad += "    AND SA2.D_E_L_E_T_ = ' ' "                                  + CRLF 
-    //cQryDad += "LEFT JOIN "  + RetSQLName( 'SD1' ) + " SD1 "                    + CRLF //-- ITENS LIVROS FISCAIS
-	//cQryDad += "    ON SF1.F1_FILIAL   = '" + FWxFilial('SD1') + "' "            + CRLF 
-    //cQryDad += "    AND SF1.F1_DOC     = SD1.D1_DOC"                            + CRLF
-    //cQryDad += "    AND SF1.F1_SERIE   = SD1.D1_SERIE"                          + CRLF
-    //cQryDad += "    AND SF1.F1_FORNECE = SD1.D1_FORNECE"                        + CRLF
-    //cQryDad += "    AND SF1.F1_LOJA	   = SD1.D1_LOJA"                           + CRLF
-    //cQryDad += "    AND SF1.D_E_L_E_T_ = ' ' "	                                + CRLF
-    //cQryDad += "LEFT JOIN "  + RetSQLName( 'SFT' ) + " SFT "                    + CRLF //-- ITENS LIVROS FISCAIS
-	//cQryDad += "    ON SFT.FT_FILIAL  = '" + FWxFilial('SFT') + "' "            + CRLF 
-    //cQryDad += "    AND SFT.FT_NFISCAL = SF1.F1_DOC"                            + CRLF
-    //cQryDad += "    AND SFT.FT_SERIE   = SF1.F1_SERIE"                          + CRLF
-    //cQryDad += "    AND SFT.FT_CLIEFOR = SF1.F1_FORNECE"                        + CRLF
-    //cQryDad += "    AND SFT.FT_LOJA	  = SF1.F1_LOJA"                            + CRLF
-    //cQryDad += "    AND SFT.D_E_L_E_T_ = ' ' "	                                + CRLF
     cQryDad += "LEFT JOIN "  + RetSQLName( 'SF3' ) + " SF3 "                    + CRLF //-- LIVROS FISCAIS CABEÇALHO
     cQryDad += "    ON SF3.F3_FILIAL   = '" + FWxFilial('SF3') + "' "           + CRLF 
     cQryDad += "    AND SF3.F3_NFISCAL = SF1.F1_DOC"                            + CRLF
@@ -175,7 +179,6 @@ Static Function fGeraExcel()
     cQryDad += "    AND SF3.F3_EMISSAO = SF1.F1_EMISSAO"                        + CRLF
     cQryDad += "    AND SF3.F3_CLIEFOR = SF1.F1_FORNECE"                        + CRLF
     cQryDad += "    AND SF3.F3_LOJA    = SF1.F1_LOJA"                           + CRLF
-//    cQryDad += "    AND SF3.F3_CFO     = SD1.D1_CF  "                           + CRLF
     cQryDad += "    AND SF3.D_E_L_E_T_ = ' ' "	                                + CRLF
 
     cQryDad += "WHERE  "	                                            + CRLF         
@@ -215,8 +218,6 @@ Static Function fGeraExcel()
     cQryDad += "Order BY "                      + CRLF
     cQryDad += "     SF1.F1_DOC "               + CRLF 
     cQryDad += "   , SF1.F1_SERIE "             + CRLF
-
-
 
 /*    cQryDad += "GROUP BY "                      + CRLF 
     cQryDad += "    SF1.F1_FILIAL "             + CRLF    
