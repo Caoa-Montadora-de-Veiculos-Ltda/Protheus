@@ -68,7 +68,7 @@ Local aAccountEstGL := {}
 Local xRet 			:= Nil
 Local xPostRet		:= nil
 Local cMsgSoap      := ""
-
+ 
 private cAliasQry	:= ""//GetNextAlias()
 private cAliasQry1	:= ""//GetNextAlias()
 private lIsBlind	:= IsBlind() .OR. Type("__LocalDriver") == "U"
@@ -473,7 +473,7 @@ While !(cAliasQry)->(EOF())
 				//			"Não encontrado contabilização com saldo tipo 1 ( Real ), para este documento."+CRLF	,;	// Retorno
 				//			""		)	// XML Envio
 				(cAliasQry)->(dbSkip())
-				Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência.",1,0)
+				Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência. Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor.",1,0)
 				LOOP
 			EndIf
 			
@@ -582,7 +582,7 @@ While !(cAliasQry)->(EOF())
 			// nao encontrou contabilizacao, ou a mesma nao atendeu a regra
 			If Empty(aAccountGL) .and. Empty(aAccountEstGL) 
 				(cAliasQry)->(dbSkip())
-				Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência.",1,0)
+				Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência. Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor.",1,0)
 				LOOP
 			EndIf
 			
@@ -699,7 +699,11 @@ While !(cAliasQry)->(EOF())
 			//cMsgLogs += varinfo( "aAccPayabl"	, aAccPayabl )
 			//cMsgLogs += varinfo( "aAccountWT"	, aAccountWT )
 			//cMsgLogs += varinfo( "aSimple"		, aSimple )
-			memoWrite( "\cMsgLogs.txt", cMsgLogs )
+
+    		//Define o nome do arquivo INC0166203
+			cNomeArq := "\sap\MsgLogs_Contas_a_pagar" + Dtos(Date()) + " - " + StrTran(Time(),":","") + '.log"
+
+			MemoWrite( cNomeArq, cMsgLogs )
 			
 			lContinua := .T.
 			
@@ -927,7 +931,10 @@ While !(cAliasQry)->(EOF())
 			cMsgSoap := ""
 			cMsgSoap := oWsdl:GetSoapMsg()
 			
-			memoWrite( "\cMsgSoap.txt", cMsgSoap )
+    		//Define o nome do arquivo INC0166203
+			cNomeArq := "\sap\MsgSoap_Contas_a_pagar" + Dtos(Date()) + " - " + StrTran(Time(),":","") + '.log"
+
+			MemoWrite( cNomeArq, cMsgSoap )
 			
 			conout( cMsgSoap )
 			
@@ -948,12 +955,16 @@ While !(cAliasQry)->(EOF())
 			cZ7Sequen		,;	// Sequencia
 			"E"				,;	// Status
 			oWsdl:cError	,;	// Retorno
-			cMsgSoap		)	// XML Envio
+			cMsgSoap		, "SAP")	// XML Envio
 		else
 			// Recupera os elementos de retorno, já parseados
 			cResp := ""
 			cResp := oWsdl:GetParsedResponse()
-			memoWrite( "\response.txt", cResp )
+
+    		//Define o nome do arquivo INC0166203
+			cNomeArq := "\sap\Response_Contas_a_pagar" + Dtos(Date()) + " - " + StrTran(Time(),":","") + '.log"
+
+			MemoWrite( cNomeArq, cResp )
 			
 			U_ZF12GENSAP(	cZ7Filial	,;	// Filial
 			cZ7Tabela	,;	// Tabela
@@ -961,7 +972,7 @@ While !(cAliasQry)->(EOF())
 			cZ7Sequen	,;	// Sequencia
 			"A"			,;	// Status
 			cResp		,;	// Retorno
-			cMsgSoap	)	// XML Envio
+			cMsgSoap	, "SAP")	// XML Envio
 
 			//Exclusão SAP
 			If !(cAliasQry)->Z7_XOPESAP == 2
@@ -970,7 +981,7 @@ While !(cAliasQry)->(EOF())
 			Endif		
 		endif
 	else
-		U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
+		U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap, "SAP")
 	endif
 	(cAliasQry)->(DBSkip())
 Enddo

@@ -469,7 +469,7 @@ While !(cAliasQry)->(EOF())
 				//			"Não encontrado contabilização com saldo tipo 1 ( Real ), para este documento."+CRLF	,;	// Retorno
 				//			""		)	// XML Envio
 				(cAliasQry)->(dbSkip())
-				Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência.",1,0)
+				Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência. Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor.",1,0)
 				LOOP
 			EndIf
 			

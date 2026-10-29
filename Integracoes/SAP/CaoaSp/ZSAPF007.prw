@@ -721,13 +721,19 @@ Static Function MyError(oError)
 	Local nQtd := MLCount(oError:ERRORSTACK)
 	Local ni
 	Local cEr := ''
-	
+	 
 	nQtd := IIF(nQtd > 4,4,nQtd) //Retorna as 4 linhas 
 	
 	For ni:=1 to nQTd
 		cEr += MemoLine(oError:ERRORSTACK,,ni)
 	Next ni
-	
+
+    //Define o nome do arquivo INC0166203
+    cNomeArq := "\sap\errorcontabil" + Dtos(Date()) + " - " + StrTran(Time(),":","") + '.log"
+
+    //Agora grava o conteúdo da variável em um arquivo
+    MemoWrite(cNomeArq, oError:ERRORSTACK)
+
 	Conout( oError:Description + "Deu Erro" )
 	_aErr := {'ERROR',cEr}
 	BREAK

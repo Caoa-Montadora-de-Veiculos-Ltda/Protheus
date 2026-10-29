@@ -788,7 +788,7 @@ While !(cAliasQry)->(EOF())
 									"Movimento contabilizado com inconsistência. Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor."	,;	// Retorno
 									""		)	// XML Envio
 					(cAliasQry)->(dbSkip())
-					Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência.",1,0)
+					Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência. Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor.",1,0)
 					LOOP
 				EndIf
 				
@@ -896,7 +896,7 @@ While !(cAliasQry)->(EOF())
 				// nao encontrou contabilizacao, ou a mesma nao atendeu a regra
 				If Empty(aAccountGL) .and. Empty(aAccountEstGL)
 					(cAliasQry)->(dbSkip())
-					Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência.",1,0)
+					Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência. Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor.",1,0)
 					LOOP
 				EndIf
 				

@@ -655,9 +655,9 @@ while !(cAliasNF)->(Eof())
 			// se nao achar contabilizacao, nao prossegue
 			If (cAliasCtb)->(Eof())
 				(cAliasCtb)->(dbCloseArea())
-				U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Movimento contabilizado com inconsistência."+CRLF)
+				U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Movimento contabilizado com inconsisencia. Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor."+CRLF)
 				(cAliasNF)->(dbSkip())
-				Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência.",1,0)
+				Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistencia. Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor.",1,0)
 				LOOP
 			EndIf
 
@@ -1543,22 +1543,22 @@ while !(cAliasNF)->(Eof())
 		xRet := oWsdl:SendSoapMsg( cMsgSoap /*cMsg*/)
 
 		If !xRet
-			U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","SendSoapMsg Erro: " + oWsdl:cError,cMsgSoap)
+			U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","SendSoapMsg Erro: " + oWsdl:cError,cMsgSoap,"SAP")
 			(cAliasNF)->(dbSkip())
 			Loop
 		Else
 			// Recupera os elementos de retorno, já parseados
 			cResp := oWsdl:GetParsedResponse()
-			U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"A",cResp,cMsgSoap)
-
+			U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"A",cResp,cMsgSoap,"SAP")
+ 
 			//Exclusão SAP
 			If !(cAliasNF)->Z7_XOPESAP == 2
 				// se envio foi com sucesso, verifica se jah tem registro gerado de cancelamento na sz7, e caso tenha grava o xml para envio
-				U_ZF17GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,cMsgSoap)
+				U_ZF17GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,cMsgSoap,"SAP")
 			Endif
 		EndIf
 	Else
-		U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
+		U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap,"SAP")
 	Endif
 
 	(cAliasNF)->(dbSkip())

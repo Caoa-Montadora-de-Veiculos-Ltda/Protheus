@@ -126,7 +126,7 @@ user function ZSAPF001( aParam )
 
 		if nStatuHttp >= 200 .and. nStatuHttp <= 299
 			memoWrite( "\" + funName() + ".wsdl", xPostRet )
-
+ 
 			// Cria o objeto da classe TWsdlManager
 			oWsdl := TWsdlManager():New()
 
@@ -213,7 +213,7 @@ user function ZSAPF001( aParam )
 				(cAliasQry)->(dbSkip())
 				LOOP
 			EndIf
-				
+ 				
 			// Define o valor de cada parâmeto necessário
 			nPos := aScan( aSimple, {|aVet| aVet[2] == "sistema" } )
 			xRet := oWsdl:SetValue( aSimple[nPos][1], "TOTVS" )	//sistema
@@ -681,7 +681,7 @@ user function ZSAPF001( aParam )
 			//xRet := oWsdl:SendSoapMsg( /*cMsg*/ )
 			if !xRet 
 				conout( "Erro: " + oWsdl:cError )
-				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro: " + oWsdl:cError,cMsgSoap)
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro: " + oWsdl:cError,cMsgSoap,"SAP")
 				/*
 				U_ZF11GENSAP(	(cAliasQry)->(A2_FILIAL)						,;	// Filial
 							"SA2"			 								,;	// Tabela

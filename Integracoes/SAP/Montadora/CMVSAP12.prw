@@ -656,9 +656,9 @@ while !(cAliasNF)->(Eof())
 			// se nao achar contabilizacao, nao prossegue
 			If (cAliasCtb)->(Eof())
 				(cAliasCtb)->(dbCloseArea())
-				U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Movimento contabilizado com inconsistencia."+CRLF)
+				U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Movimento contabilizado com inconsistencia. Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor."+CRLF)
 				(cAliasNF)->(dbSkip())
-				Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistencia.",1,0)
+				Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistencia. Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor.",1,0)
 				LOOP
 			EndIf
 

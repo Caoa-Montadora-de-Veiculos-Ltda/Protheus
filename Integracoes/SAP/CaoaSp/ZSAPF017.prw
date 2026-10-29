@@ -690,15 +690,15 @@ while !(cAliasNF)->(Eof())
 	If lContinua
 		// Envia a mensagem SOAP ao servidor
 		xRet := oWsdl:SendSoapMsg( cMsgSoap /*cMsg*/)
-		
+		 
 		If !xRet
-			U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","SendSoapMsg Erro: " + oWsdl:cError,cMsgSoap)
+			U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","SendSoapMsg Erro: " + oWsdl:cError,cMsgSoap, "SAP")
 			(cAliasNF)->(dbSkip())
 			Loop
 		Else
 			// Recupera os elementos de retorno, já parseados
 			cResp := oWsdl:GetParsedResponse()
-			U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"A",cResp,cMsgSoap)
+			U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"A",cResp,cMsgSoap, "SAP")
 			
 			//Exclusão SAP
 			If !(cAliasNF)->Z7_XOPESAP == 2
@@ -707,7 +707,7 @@ while !(cAliasNF)->(Eof())
 			Endif			
 		EndIf
 	else
-		U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
+		U_ZF12GENSAP((cAliasNF)->Z7_FILIAL,(cAliasNF)->Z7_XTABELA,(cAliasNF)->Z7_XCHAVE,(cAliasNF)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap, "SAP")
 	Endif
 	
 	(cAliasNF)->(dbSkip())

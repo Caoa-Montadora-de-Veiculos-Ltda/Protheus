@@ -253,7 +253,7 @@ user function ZSAPF008( aParam )
 
 		if nStatuHttp >= 200 .and. nStatuHttp <= 299
 			memoWrite( "\" + funName() + ".wsdl", xPostRet )
-
+ 
 			// Cria o objeto da classe TWsdlManager
 			oWsdl := TWsdlManager():New()			
 			oWsdl:bNoCheckPeerCert 	:= .T.
@@ -264,7 +264,7 @@ user function ZSAPF008( aParam )
 			lOk := oWsdl:GetAuthentication( cUser, cPass )
 			if !lOk
 				Conout("SetAuthentication/GetAuthentication ERROR: "  + oWsdl:cError)
-				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SetAuthentication/GetAuthentication Erro: " + oWsdl:cError,cMsgSoap)
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SetAuthentication/GetAuthentication Erro: " + oWsdl:cError,cMsgSoap,"SAP")
 				if Select(cAliasQry) > 0
 					(cAliasQry)->(DbCloseArea())
 				endif
@@ -276,7 +276,7 @@ user function ZSAPF008( aParam )
 			xRet := oWsdl:ParseFile( "\" + funName() + ".wsdl" )
 			If !xRet
 				Conout("ParseFile ERROR: "  + oWsdl:cError)
-				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","ParseFile Erro: " + oWsdl:cError,cMsgSoap)
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","ParseFile Erro: " + oWsdl:cError,cMsgSoap,"SAP")
 				if Select(cAliasQry) > 0
 					(cAliasQry)->(DbCloseArea())
 				endif
@@ -286,7 +286,8 @@ user function ZSAPF008( aParam )
 			aOps := oWsdl:ListOperations()
 			If Len( aOps ) == 0
 				Conout("ListOperations ERROR: "  + oWsdl:cError)
-				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","ListOperations Erro: " + oWsdl:cError,cMsgSoap)
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,;
+					"E","ListOperations Erro: " + oWsdl:cError,cMsgSoap,"SAP")
 				if Select(cAliasQry) > 0
 					(cAliasQry)->(DbCloseArea())
 				endif
@@ -298,7 +299,7 @@ user function ZSAPF008( aParam )
 			xRet := oWsdl:SetOperation( aOps[1][1] ) // "Contabil_Out"
 			If !xRet 
 				Conout("SetOperation ERROR: "  + oWsdl:cError)
-				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SetOperation Erro: " + oWsdl:cError,cMsgSoap)
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SetOperation Erro: " + oWsdl:cError,cMsgSoap,"SAP")
 				if Select(cAliasQry) > 0
 					(cAliasQry)->(DbCloseArea())
 				endif
@@ -620,8 +621,8 @@ user function ZSAPF008( aParam )
 					EndIf
 					//--------------------------------------------------------Fim Campos
 				Else
-					Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência.",1,0)	
-					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","[ZSAPF008] - Envio movimento SAP, Movimento contabilizado com inconsistência."," ")
+					Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência. Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor.",1,0)	
+					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","[ZSAPF008] - Envio movimento SAP, Movimento contabilizado com inconsistencia. Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor."," ")
 					(cAliasQry)->(dbSkip())
 					Loop
 				EndIf
@@ -637,25 +638,25 @@ user function ZSAPF008( aParam )
 				xRet := oWsdl:SendSoapMsg( cMsgSoap /*cMsg*/)
 				
 				If !xRet 
-					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SendSoapMsg Erro: " + oWsdl:cError,cMsgSoap)
+					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","SendSoapMsg Erro: " + oWsdl:cError,cMsgSoap,"SAP")
 					(cAliasQry)->(dbSkip())
 					Loop
 				Else
 					// Recupera os elementos de retorno, já parseados
 					cResp := oWsdl:GetParsedResponse()				
-					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"A",cResp,cMsgSoap)
+					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"A",cResp,cMsgSoap,"SAP")
 					
 					//Exclusão SAP
 					If !(cAliasQry)->Z7_XOPESAP == 2
 						// se envio foi com sucesso, verifica se jah tem registro gerado de cancelamento na sz7, e caso tenha grava o xml para envio
-						U_ZF17GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,cMsgSoap)
+						U_ZF17GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,cMsgSoap,"SAP")
 					Endif	
 				EndIf
 			Else
-				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","GetSoapMsg Erro: " + oWsdl:cError,cMsgSoap)
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","GetSoapMsg Erro: " + oWsdl:cError,cMsgSoap,"SAP")
 			EndIf
 		Else
-			U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
+			U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap,"SAP")
 			If lIsBlind
 				Conout("Erro de Conexão CMVSAP08 Error Http: "  + alltrim( alltrim(Str(nStatuHttp)) ) + "--" + allTrim( cHttpError )  )
 			Else

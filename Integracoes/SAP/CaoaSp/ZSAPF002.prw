@@ -367,7 +367,7 @@ user function ZSAPF002( aParam )
 				(cAliasQry)->(dbSkip())
 				LOOP
 			EndIf
-
+ 
 			nPos := aScan( aSimple, {|aVet| aVet[2] == "grupoContasCliente" } )
 
 			if SA1->A1_PESSOA == "F"
@@ -912,7 +912,7 @@ user function ZSAPF002( aParam )
 			cMsgSoap := oWsdl:GetSoapMsg()
 
 			memoWrite( "\cSoapSA1.txt", cMsgSoap )
-
+ 
 			conout( cMsgSoap )
 
 			cMsgSoap	:= strTran( cMsgSoap , '<CPF>***</CPF>'	, '<CPF/>' )
@@ -926,7 +926,7 @@ user function ZSAPF002( aParam )
 			//xRet := oWsdl:SendSoapMsg( /*cMsg*/ )
 			if !xRet 
 				conout( "Erro: " + oWsdl:cError )
-				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro: " + oWsdl:cError,cMsgSoap)
+				U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Erro: " + oWsdl:cError,cMsgSoap,"SAP")
 				/*
 				U_ZF11GENSAP(	(cAliasQry)->(A1_FILIAL)						,;	// Filial
 				"SA1"			 								,;	// Tabela

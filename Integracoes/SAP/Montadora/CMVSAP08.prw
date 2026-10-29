@@ -651,7 +651,7 @@ user function CMVSAP08( aParam )
 					//--------------------------------------------------------Fim Campos
 				Else
 					//Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistencia.",1,0)	
-					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","[CMVSAP08] - Envio movimento SAP, Movimento contabilizado com inconsistência."," ")
+					U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","[CMVSAP08] - Envio movimento SAP, Movimento contabilizado com inconsistencia. Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor."," ")
 					(cAliasQry)->(dbSkip())
 					Loop
 				EndIf

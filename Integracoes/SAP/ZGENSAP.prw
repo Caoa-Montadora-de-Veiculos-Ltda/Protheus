@@ -1,7 +1,7 @@
-#include 'protheus.ch'
+#INCLUDE "PROTHEUS.CH"
 #include 'parmtype.ch'
-#include 'TOTVS.ch'
-#include "topconn.ch"
+#Include "TOTVS.ch"
+#Include "TopConn.ch"
 #include "apwebsrv.ch"
 #include "apwebex.ch"
 
@@ -152,46 +152,32 @@ Autor....:              Evandro Mariano
 Data.....:              16/11/2022
 Descricao / Objetivo:   
 ===================================================================================== */
-//User Function xEstZA7(aTab,cChave,aDadosOri,cIndice)
 User Function ZF04GENSAP(aTab,cChave,aDadosOri,cIndice)
 
-Local aArea			:= GetArea()
-Local aAreaCT2		:= CT2->(GetArea())
+    Local aArea			:= GetArea()
+    Local aAreaCT2		:= CT2->(GetArea())
 
-//Local cChvCT2		:= CT2->( CT2_FILIAL + DTOS(CT2_DATA) + CT2_LOTE + CT2_SBLOTE + CT2_DOC )//Chave para o Wilhe
-//Local cChvSZ7		:= ""
-//Local cLote			:= ""
-Local nCnt := 1
+    Local nCnt := 1
 
-Default cIndice := "1"
+    Default cIndice := "1"
 
-dbSelectArea("SZ7")
+    dbSelectArea("SZ7")
 
-//dbSelectArea("CT2")
-// nao fazer seek no caso de exclusao, pois o ct2 jah esath deletado e nao serah posicionado
-//CT2->(dbSetOrder(1))//CT2_FILIAL+DTOS(CT2_DATA)+CT2_LOTE+CT2_SBLOTE+CT2_DOC+CT2_LINHA+CT2_TPSALD+CT2_EMPORI+CT2_FILORI+CT2_MOEDLC
+    For nCnt:=1 To Len(aTab)
+	    U_ZF11GENSAP(   xFilial("SZ7"),; //Filial
+                        aTab[nCnt]			 ,;	//Tabela
+                        cIndice				 ,;	//Indice Utilizado
+                        cChave				 ,;	//Chave
+                        3					 ,;	//Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
+                       2				 	,;	//Operação SAP 1=Inclusao;2=cancelamento
+                        ,;
+                        ,;
+                        ,;
+                        aDadosOri)
+    Next
 
-//If CT2->(dbSeek(cChvCT2))
-
-//cChvSZ7 := CT2->( DTOS(CT2_DATA) + CT2_LOTE + CT2_SBLOTE + CT2_DOC )
-
-For nCnt:=1 To Len(aTab)
-	U_ZF11GENSAP(   xFilial("SZ7"),; //Filial
-                    aTab[nCnt]			 ,;	//Tabela
-                    cIndice				 ,;	//Indice Utilizado
-                    cChave				 ,;	//Chave
-                    3					 ,;	//Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
-                    2				 	,;	//Operação SAP 1=Inclusao;2=cancelamento
-                    ,;
-                    ,;
-                    ,;
-                    aDadosOri)
-Next
-
-//EndIf
-
-RestArea(aAreaCT2)
-RestArea(aArea)
+    RestArea(aAreaCT2)
+    RestArea(aArea)
 
 Return()
 
@@ -779,7 +765,7 @@ User Function ZF11GENSAP(cxFil,cTab,cIndice,cChave,nOperPro,nOperSAP,cXMLSZ7,cSt
             Endif
         Endif
 
-        If IsInCallStack("CTBANFS") .or. IsInCallStack("MATA460") .or. IsInCallStack("MATA460A") .or. IsInCallStack("MATA460B") .or. IsInCallStack("MaPvlNfs") .or. IsInCallStack("MaPvlNfs2") .or. FWIsInCallStack("U_VEIA060") .or. FWIsInCallStack("fFinVei")
+        If IsInCallStack("CTBANFS") .or. IsInCallStack("MATA460") .or. IsInCallStack("MATA460A") .or. IsInCallStack("MATA460B") .or. IsInCallStack("MaPvlNfs") .or. IsInCallStack("MaPvlNfs2")
             SZ7->Z7_DOCORI := SF2->F2_DOC
             SZ7->Z7_SERORI := SF2->F2_SERIE
             If (Len(aDadosOri) > 1 .and. Empty(aDadosOri[4])) .or. Empty(aDadosOri)
@@ -927,14 +913,25 @@ Data.....:              16/11/2022
 Descricao / Objetivo:   Grava a Mensagem de Erro ns SZ7
 ===================================================================================== */
 //User Function xC99AEN(cxFil,cTab,cChav,cSeq,cStatus,cMsg,cXml)
-User Function ZF12GENSAP(cxFil,cTab,cChav,cSeq,cStatus,cMsg,cXml)
+User Function ZF12GENSAP(cxFil,cTab,cChav,cSeq,cStatus,cMsg,cXml,cXOrigem)
+/*
+F12GENSAP(
+(cAliasQry)->Z7_FILIAL,
+(cAliasQry)->Z7_XTABELA,
+(cAliasQry)->Z7_XCHAVE,
+(cAliasQry)->Z7_XSEQUEN,
+"E",
+"SetAuthentication/GetAuthentication Erro: " + oWsdl:cError, 
+cXMLSoap,
+"SAP")
+*/
 
-    Local aArea 	:= GetArea()
-    Local aAreaSZ7	:= SZ7->(GetArea())
-    Local nTamChv	:= TamSx3("Z7_XCHAVE")[1]
-    Local aOcor := {}
+    Local aArea 	    := GetArea()
+    Local aAreaSZ7	    := SZ7->(GetArea())
+    Local nTamChv	    := TamSx3("Z7_XCHAVE")[1]
+    Local aOcor         := {}
     Local   cRetTxto    :=  ""
-
+    
     Default cXml        := ""
     Default cXOrigem    :=  "Protheus"
 
@@ -944,6 +941,7 @@ User Function ZF12GENSAP(cxFil,cTab,cChav,cSeq,cStatus,cMsg,cXml)
     SZ7->(dbSetOrder(2))//Z7_FILIAL+Z7_XTABELA+Z7_XCHAVE+Z7_XSEQUENC
 
     If SZ7->(dbSeek(xFilial("SZ7") + cTab + cChav + cSeq))
+        
         If cStatus == "E" .and. !Empty(cMsg)
             aOcor := U_ZF24GENSAP(cMsg)
         Endif
@@ -952,7 +950,6 @@ User Function ZF12GENSAP(cxFil,cTab,cChav,cSeq,cStatus,cMsg,cXml)
         cRetTxto    :=  U_ZQuebTxt( cMsg )
 
         If SZ7->(RecLock("SZ7",.F.))
-
             SZ7->Z7_XSTATUS := cStatus //A=Aguardando | E=Erro
             SZ7->Z7_XRETORN := "Ret. Env.: " + dToc(dDataBase) + " - " + Time() + CRLF + " Orig. Ocorr: " +;
                                      cXOrigem + CRLF + cRetTxto + CRLF + Alltrim(SZ7->Z7_XRETORN)+CRLF
@@ -1692,8 +1689,8 @@ Descricao / Objetivo:
 //User Function xC99A1A2(cChave,cStatus,cMsg,cTabela)
 User Function ZF19GENSAP(cChave,cStatus,cMsg,cTabela)
 
-Local aArea    := GetArea()
-local aAreaSZ7 := SZ7->(GetArea())
+    Local aArea    := GetArea()
+    local aAreaSZ7 := SZ7->(GetArea())
 
     cTabela     := PadR(cTabela,TAMSX3("Z7_XTABELA")[1])
     cChave      := PadR(cChave,TAMSX3("Z7_XCHAVE")[1])
@@ -1701,27 +1698,23 @@ local aAreaSZ7 := SZ7->(GetArea())
     //Para tratar as mensagens para exibição - INC0166203
     cRetTxto    :=  U_ZQuebTxt( cMsg )
 
-SZ7->(dbSetOrder(2))
-If SZ7->(dbSeek(xFilial("SZ7")+cTabela+cChave))
-
-	While !SZ7->(EOF()) .AND. SZ7->Z7_XTABELA == cTabela .and. SZ7->Z7_XCHAVE==cChave
-
-		IF ALLTRIM(SZ7->Z7_XSTATUS) $ "P/E"
-            SZ7->(RecLock("SZ7",.F.))
-            SZ7->Z7_XSTATUS := "N"
+    SZ7->(dbSetOrder(2))
+    If SZ7->(dbSeek(xFilial("SZ7")+cTabela+cChave))
+	    While !SZ7->(EOF()) .AND. SZ7->Z7_XTABELA == cTabela .and. SZ7->Z7_XCHAVE==cChave
+		    IF ALLTRIM(SZ7->Z7_XSTATUS) $ "P/E"
+                SZ7->(RecLock("SZ7",.F.))
+                SZ7->Z7_XSTATUS := "N"
                 SZ7->Z7_XRETORN := Alltrim(cRetTxto)
-            SZ7->Z7_XDTENV	:= dDatabase
-            SZ7->Z7_XHRENV	:= Time()
-            SZ7->(MsUnLock())
-		ENDIF
+                SZ7->Z7_XDTENV	:= dDatabase
+                SZ7->Z7_XHRENV	:= Time()
+                SZ7->(MsUnLock())
+		    ENDIF
+		    SZ7->(DBSKIP())
+	    Enddo
+    ENDIF
 
-		SZ7->(DBSKIP())
-	Enddo
-
-ENDIF
-
-RestArea(aAreaSZ7)
-RestArea(aArea)
+    RestArea(aAreaSZ7)
+    RestArea(aArea)
 
 return
 

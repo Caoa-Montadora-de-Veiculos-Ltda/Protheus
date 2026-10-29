@@ -790,10 +790,10 @@ While !(cAliasQry)->(EOF())
 								cZ7Chave		,;	// Chave
 								cZ7Sequen		,;	// Sequencia
 								"E"				,;	// Status
-								"Movimento contabilizado com inconsistência."+CRLF	,;	// Retorno
+								"Movimento contabilizado com inconsistência. Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor."	,;	// Retorno //"Movimento contabilizado com inconsistência." +CRLF+ "Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor."+CRLF	,;	// Retorno
 								""		)	// XML Envio
 					(cAliasQry)->(dbSkip())
-					Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência.",1,0)
+					Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência. Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor.",1,0)
 					LOOP
 				EndIf
 				
@@ -901,7 +901,7 @@ While !(cAliasQry)->(EOF())
 				// nao encontrou contabilizacao, ou a mesma nao atendeu a regra
 				If Empty(aAccountGL) .and. Empty(aAccountEstGL)
 					(cAliasQry)->(dbSkip())
-					Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistência.",1,0)
+					Help("",1,"Envio movimento SAP",,"Movimento contabilizado com inconsistencia. Verificar Conta Contabil, Centro de Custo, Item Contabil e Classe de Valor.",1,0)
 					LOOP
 				EndIf
 				
@@ -1384,7 +1384,7 @@ While !(cAliasQry)->(EOF())
 				cZ7Sequen		,;	// Sequencia
 				"E"				,;	// Status
 				oWsdl:cError	,;	// Retorno
-				cMsgSoap		)	// XML Envio
+				cMsgSoap		,"SAP")	// XML Envio
 			else
 				// Recupera os elementos de retorno, já parseados
 				cResp := ""
@@ -1397,8 +1397,8 @@ While !(cAliasQry)->(EOF())
 				cZ7Sequen	,;	// Sequencia
 				"A"			,;	// Status
 				cResp		,;	// Retorno
-				cMsgSoap	)	// XML Envio
-				
+				cMsgSoap	,"SAP")	// XML Envio
+				 
 				//Exclusão SAP
 				If !(cAliasQry)->Z7_XOPESAP == 2
 					// se envio foi com sucesso, verifica se jah tem registro gerado de cancelamento na sz7, e caso tenha grava o xml para envio
@@ -1407,7 +1407,7 @@ While !(cAliasQry)->(EOF())
 			endif
 		Endif
 	else
-		U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap)
+		U_ZF12GENSAP((cAliasQry)->Z7_FILIAL,(cAliasQry)->Z7_XTABELA,(cAliasQry)->Z7_XCHAVE,(cAliasQry)->Z7_XSEQUEN,"E","Conxao Erro: " +allTrim( str( nStatuHttp )) + " -- " + allTrim( cHttpError )  ,cMsgSoap, "SAP")
 	endif
 	(cAliasQry)->(DBSkip())
 Enddo
