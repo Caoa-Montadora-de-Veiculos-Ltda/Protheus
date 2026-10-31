@@ -20,6 +20,8 @@ Class ProcessaEICDuimp
     Public Data oJCablay                As Object
     Public Data oJDadosPlanilha         As Object // Dicionário (HashMap) para otimização
     Public Data oMntMsgJson             As Object
+    Public Data nTotalPlan              As Numeric 
+    Public Data nTotalTab               As Numeric
 
     Private Data cArquivoPlan           As Character
     Private Data cArquivoBco            As Character
@@ -63,6 +65,8 @@ Method New() As Object Class ProcessaEICDuimp
     ::ojLogs['logs']    := {} // Inicializa o array de logs
     ::aCabLay           := {}
     ::cArquivoBco       := ""
+    ::nTotalPlan        := 0
+    ::nTotalTab         := 0 
 Return self
 
 // Método orquestrador
@@ -219,6 +223,7 @@ Begin Sequence
         If ! ::ZCarregaDadosPlanilha( _oFileExp[1], _oFileExp[2] )
             Break
         Endif 
+        ::nTotalPlan := (_oFileExp[2] - _oFileExp[1])
     Next
     _lRet := .T.
 End Sequence
@@ -283,8 +288,10 @@ Local _cMsg                                     As Character
         WHERE EIJ.%notdel%
             AND EIJ.EIJ_FILIAL  = %xFilial:EIJ%
             AND EIJ.EIJ_HAWB    = %exp:_cHawb%
-        ORDER BY SW8.W8_COD_I, SW8.R_E_C_N_O_
+        ORDER BY SW8.W8_COD_I, SW8.W8_QTDE, SW8.W8_PRECO, SW8.R_E_C_N_O_
     EndSql
+        //SW8.W8_COD_I, SW8.R_E_C_N_O_
+
     If (_cAliasPesq)->(EoF()) .Or. (_cAliasPesq)->EIJ_RECNO == 0
         _cMsg := "Não localizado registros para alteração HAWB "+_cHawb
         ::Gravalog("01", _cMsg, /*_nlinha*/, /*_cCampo*/, /*_xValorCpo*/, /*_xValorXls*/, /*_nReg*/, _cHawb, /*_oJson*/ )
@@ -341,6 +348,14 @@ Local _lProcessa                            As Logical
     SetRegua(_nTotal)
     (_cAliasPesq)->(DbGoTop())
 
+    ::nTotalTab := _nTotal 
+    If ::nTotalTab <> ::nTotalPlan
+	    If !FWAlertYesNo(OemToAnsi("Total Planilha "+AllTrim(Str(::nTotalPlan))+" diferente de total tabela "+AllTrim(Str(::nTotalPlan))+" ! Deseja continuar ?"),OemToAnsi("ATENÇÃO"))
+            Return .F.
+        Endif    
+        _cMsg := "Total Planilha "+AllTrim(Str(::nTotalPlan))+" diferente de total tabela "+AllTrim(Str(::nTotalPlan))+" Liberado processamento por "+Upper(AllTrim(UsrRetName(RetCodUsr())))
+        ::Gravalog("06", _cMsg, _nlinha, /*_cCampo*/, /*SW8->W8_PRECO*/, /*_xValorXls*/, (_cAliasPesq)->SW8_RECNO , _cDoc, /*_oJson*/)
+    Endif 
     While (_cAliasPesq)->(!EoF())
         IncRegua("Processando registro " + cValToChar(_nLidos)) 
         _nLidos ++
@@ -349,8 +364,8 @@ Local _lProcessa                            As Logical
         // Montar a chave de procura exatamente igual foi montada para a planilha (Regra)
         //Alinhado com Taka ira controlar somente por Codigo  02/09/2026
         _cChave     := PadR(SW8->W8_COD_I, TamSX3("W8_COD_I")[1])               + "|"
-        //_cChave     += ZxRetToChar(ZRetornaValores(SW8->W8_QTDE ,"W8_QTDE"))    + "|"
-        //_cChave     += ZxRetToChar(ZRetornaValores(SW8->W8_PRECO,"W8_PRECO"))   + "|" 
+        _cChave     += ZxRetToChar(ZRetornaValores(SW8->W8_QTDE ,"W8_QTDE"))    + "|"
+        _cChave     += ZxRetToChar(ZRetornaValores(SW8->W8_PRECO,"W8_PRECO"))   + "|" 
 
         // Localizar no objeto oJDadosPlanilha pela chave de procura
         If !::oJDadosPlanilha:HasProperty(_cChave)
@@ -405,29 +420,32 @@ Local _lProcessa                            As Logical
         _lTemPendente := If(_nPos <= Len(_aItens), .T., .F.)
         //Inicio a atualização
         //Valido se possui o campo quantidade e seu conteúdo
-        _cMsg := ZRetValid(_aItens, "W8_QTDE", @_xConteudo)
+        _cMsg := ZRetValid(_aItens, "W8_QTDE", @_xConteudo, @_nlinha)
         If !Empty(_cMsg)
-            ::Gravalog("01", _cMsg, /*_nlinha*/, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
+            ::Gravalog("01", _cMsg, _nlinha, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
             (_cAliasPesq)->(DbSkip())
             Loop 
         Endif     
+
+        _cMsg := "Processando linha "+AllTrim(Str(_nLinha))+" reg. SW8 "+AllTrim(Str((_cAliasPesq)->SW8_RECNO))+" Chave "+_cChave+" ."
+        ::Gravalog("06", _cMsg, _nlinha, /*_cCampo*/, /*SW8->W8_PRECO*/, /*_xValorXls*/, (_cAliasPesq)->SW8_RECNO , _cDoc, /*_oJson*/)
+
         _nQtde := 0         //inicio zerada para validar retorno
         For _nPos := 1 To Len(_oItem)
             // Identificar informações do oJDadosPlanilha
             If _oItem[_nPos,"usado"] == .F.  //_lUsaado que serve somente para pesquisa
                 Loop
             Endif  
-
             If _nQtde == 0
-                _cMsg := ZRetValid(_aItens, "W8_QTDE", @_xConteudo)
+                _cMsg := ZRetValid(_aItens, "W8_QTDE", @_xConteudo, @_nlinha)
                 If !Empty(_cMsg)
-                   ::Gravalog("01", _cMsg, /*_nlinha*/, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
+                   ::Gravalog("01", _cMsg, _nlinha, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
                     Exit
                 Endif
                 _nQtde := _xConteudo
                 If ValType(_nQtde) <> "N" .Or. _nQtde == 0 
                     _cMsg := "Verificar campo  W8_QTDE esta em desacordo na planilha não retornando o seu valor, chave " + _cChave + "." 
-                   ::Gravalog("01", _cMsg, /*_nlinha*/, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
+                   ::Gravalog("01", _cMsg, _nlinha, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
                     Exit
                 Endif 
             Endif
@@ -516,9 +534,11 @@ Return .T.
 
 
 //Função para verificar se campo esta preenchido ou não
-Static Function ZRetValid(_aItens, _cCampo, _xRet)
+Static Function ZRetValid(_aItens, _cCampo, _xRet, _nLinha)
 Local _cMsg     := ""
 Local _nPosCpo 
+
+Default _nLinha := 0
 
 Begin Sequence     
     _xRet       := Nil      //Desta forma garanto que o retorno não será qualquer outro valor caso não consiga validar
@@ -532,6 +552,7 @@ Begin Sequence
         _cMsg := "Nao informado conteudo no campo " + _cCampo + " da planilha." 
         Break  
     Endif 
+    _nLinha     := _aItens[1][_nPosCpo]["linha"]
 End Begin 
 Return _cMsg
 
@@ -783,10 +804,10 @@ Local _oCampo       := JsonObject():New()   As Object
             // Já identifica os campos chave no mesmo laço
             If _cCampo == "W8_COD_I"
                 _cCodigo := cValToChar(_xValor)
-            //ElseIf _cCampo == "W8_QTDE"
-            //    _nQtde := _xValor               //Iif(ValType(_xValor) == "N", _xValor, Val(cValToChar(_xValor)))
-            //ElseIf _cCampo == "W8_PRECO"
-            //    _nPreco := _xValor  //Iif(ValType(_xValor) == "N", _xValor, Val(cValToChar(_xValor)))
+            ElseIf _cCampo == "W8_QTDE"
+                _nQtde := _xValor               //Iif(ValType(_xValor) == "N", _xValor, Val(cValToChar(_xValor)))
+            ElseIf _cCampo == "W8_PRECO"
+                _nPreco := _xValor  //Iif(ValType(_xValor) == "N", _xValor, Val(cValToChar(_xValor)))
             EndIf
         Next _nPos
 
@@ -798,10 +819,14 @@ Local _oCampo       := JsonObject():New()   As Object
         Endif
 
         // Montagem da chave única
-        _cChave := PadR(_cCodigo, TamSX3("W8_COD_I")[1])    + "|"
+        //_cChave := PadR(_cCodigo, TamSX3("W8_COD_I")[1])    + "|"
         //_cChave += ZxRetToChar(_nQtde)                      + "|" 
         //_cChave += ZxRetToChar(_nPreco)                     + "|"
-        
+
+        _cChave     := PadR(_cCodigo, TamSX3("W8_COD_I")[1])            + "|"
+        _cChave     += ZxRetToChar(ZRetornaValores(_nQtde ,"W8_QTDE"))  + "|"
+        _cChave     += ZxRetToChar(ZRetornaValores(_nPreco,"W8_PRECO")) + "|" 
+
         // Criar o nó da chave
         If !_oTempDados:HasProperty(_cChave)
             _oTempDados[_cChave]          := JsonObject():New()
@@ -841,7 +866,8 @@ Local _oCampo       := JsonObject():New()   As Object
             // Acumula este campo DENTRO do Array da Linha (_oItem)
             aAdd(_oItem, _oCampo)
         Next _nPos
-        aAdd(_oTempDados[_cChave]["Itens"], _oItem)        
+        aAdd(_oTempDados[_cChave]["Itens"], _oItem)       
+        //adcionar total de linhas lido
     Next _nLinha
 
     // Regra 05 - Ordenar e repassar para objeto final
@@ -957,7 +983,7 @@ Return _xRetorno
 
 
 //função para garantir o retorno como caracter para montagem da chave
-Static Function ZxRetToChar(_xValor)
+Static Function ZxRetToChar(_xValor, _cCampo)
 Local _xRetValor    := _xValor              As Variant    
 Local _lDecimal     := .F.                  As Logical
 Local _cRet         := ""                   As Character        
@@ -967,7 +993,17 @@ Local _nPos                                 As Numeric
 
 Begin Sequence
     If ValType(_xValor) == "N"
-        _xRetValor := cValToChar(_xValor)
+        _xRetValor := AllTrim(cValToChar(_xValor))
+    ElseIf ValType(_xValor) == "C" 
+        _cRetPrimario   := AllTrim(_xValor)
+        _nPos           := TamSX3(_cCampo)[1]
+        If _nPos == 0
+            _nPos := Len(_cRetPrimario)
+        Endif 
+        If _nPos > 0
+            _cRet := PadR(SW8->W8_COD_I, _nPos)
+        Endif
+        Break     
     ElseIf ValType(_xValor) == "D"
         _cRet := DtoS(_xValor)
         Break    //com data não é necessário retirar validações 
@@ -978,6 +1014,7 @@ Begin Sequence
             _cRet := "FALSE"
         Endif     
         Break    //com logico não é necessário retirar validações 
+
     Endif
     //Caso seja Numerico e ou Character
     For _nPos := 1 To Len(_xRetValor)
@@ -991,9 +1028,9 @@ Begin Sequence
             _cRetPrimario   += SubsTr(_xRetValor,_nPos,1)
         Endif     
     Next
-    _cRetPrimario    := StrZero(Val(_cRetPrimario),14)   //tamanho antes da casa 14
+    _cRetPrimario    := StrZero(Val(_cRetPrimario),14)      //tamanho antes da casa 14
     _cRetDecimal     := StrZero(Val(_cRetDecimal),6)         //Tamanho decimal 04
-    _cRet            := _cRetPrimario+_cRetDecimal            //monta a chave sem pontos e ou virgula
+    _cRet            := _cRetPrimario+_cRetDecimal          //monta a chave sem pontos e ou virgula
 End Sequence     
 Return _cRet
 
