@@ -422,7 +422,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 		Return()
 	Endif
 
-	Begin Transaction
+	//Begin Transaction
 		//identifico os status que posso apagar
 		_cFasePrd := SubsTr(_cFaseOrc, 1, _nPosCpo - 1) + " "
 
@@ -777,6 +777,11 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 
 				VS1->(DbGoto((_cAliasTRB)->NREGVS1))
 
+				If VS1->VS1_CLIFAT + VS1->VS1_NUMORC $ _cClienteBC
+					(_cAliasTRB)->(DbSkip())
+					Loop					
+				EndIf
+
 				If _cAglutina != VS1->VS1_XAGLU
 					nLoc := aScan(_aOndaRel, {|x| x[1] == VS1->VS1_XAGLU .And. x[2] == _cLocal})
 					If nLoc > 0
@@ -818,7 +823,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 				If !Softlock("VS1") // Travar Registro do VS1
 					Help( , ,OemToAnsi(STR0028),,OemToAnsi("Nao Foi possavel travar registro orcamento "+VS1->VS1_NUMORC+" para processamento a operacao sera abortada !"),4,1) //Atencao / "Nao Foi ossivel travar registro para processamento a operacao sera abortada !
 					_lRet 	:= .F.
-					DisarmTransaction()
+					//DisarmTransaction()
 					Return()
 				EndIf
 
@@ -869,9 +874,11 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 				//somente validar se nao for transferEncia o tipo de pedido, esta transferEncia sera de Barueri para FDR DAC 08/02/2023
 				If Empty(_cTPedTransf) .Or. AllTrim(VS1->VS1_XTPPED) <> _cTPedTransf
 					//Verificar se existe divergEncia de Tabela
-					If U_XVERTABPreco (_cCliFat, _cLoja, VS1->VS1_NUMORC )
+					If U_XVERTABPreco ((_cAliasTRB)->VS1_CLIFAT, _cLoja, VS1->VS1_NUMORC )
+						VS1->(DbGoto((_cAliasTRB)->NREGVS1))
 						//Recalcular valores
 						If !VS1->(U_ORCCALFIS(VS1->VS1_NUMORC /*_cNumOrc*/,/*_lAtuaPreco*/))
+							VS1->(DbGoto((_cAliasTRB)->NREGVS1))
 							VS1->(RecLock("VS1",.F.))
 							_cObs			:="Nao foi possivel recalcular valores deste orcamento referente a Onda "+_cAglutina+" ! "
 							_cObs			+= CRLF + "Favor Verificar os valores dos itens  ! "
@@ -919,7 +926,7 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 								_aVS1Alt      := {}
 								Disarmtransaction()
 							EndIf  
-						
+							VS1->(DbGoto((_cAliasTRB)->NREGVS1))
 							//Caso esteja com bloqueio de limite verificar se e possivel utilizar o limite para os itens existentes em quanto o valor estiver atendendo a quantidade
 							If _lRet 
 								//Verifica Limite de Credito
@@ -951,15 +958,18 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 										EndIf
 									EndIf
 								EndIf
-							
+
+								VS1->(DbGoto((_cAliasTRB)->NREGVS1))
 								//Utilizar limite de credito Parcial
 								//PEC031 - Limite de Credito - Revitalizacao
 								If _lRet .And. "3" $ _cFaseOrc  .And. _cFaseRet == "3" //somente se estiver na fase do orcamento conforme alinhado com Ze 30/11/2021
-									_cLojaCredito := U_XLJLCREDito(_cCliFat)  //funcao ja posiciona SA1
+									_cLojaCredito := U_XLJLCREDito((_cAliasTRB)->VS1_CLIFAT)  //funcao ja posiciona SA1
 									//"1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado
 									If Empty(_cLojaCredito)
 										_lRet     := .F.
 										_lValCred := .F.
+										_cObs     := "Nao a cliente configurado para limite de credito!"
+										aAdd(_aMensAglu, _cObs)											
 									Else	
 										_Tipo := U_zTpPed( VS1->VS1_XTPPED )
 										//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado
@@ -976,7 +986,9 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 											EndIf
 											//EndIf
 										Else
-											_lRet     := .F.
+											_lRet := .F.
+											_cObs := "Nao a saldo para a faturar !"
+											aAdd(_aMensAglu, _cObs)		
 										EndIf
 									EndIf
 									If !_lRet
@@ -1105,27 +1117,27 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 					Exit
 				Endif 
 			EndDo
-
-			//Garantir que ira retirar o lock
-			VS1->(MsUnlock()) // Retirar SoftLock do VS1
-			If _lSepara
-				//Gera o numero do picking para envio RG LOG
-				_cPicking := U_XGERPIK2( _aVS1 )  //Enviar separacao para aglutinacao ZPECFUNA cria um numero de picking antes do envio para separacao
-				//Caso nao gere Picking retornar para status 0
-				If Empty(_cPicking)	
-					For _nPos := 1 To Len(_aVS1)
-						VS1->(DbGoto(_aVS1[_nPos]))
-						U_XRETSTVS1(VS1->VS1_NUMORC, /*_lTela*/)
-					Next
-					_lSepara	:= .F.
-					_nGerado  	--
-				//Envia o picking pata a RG LOG
-				Else
-					StartJob("U_ZWSR007",GetEnvServer(),.F.,_cAglutina, _cPicking, /*_lDataEnv*/, cEmpAnt, cFilAnt, /*_aMens*/)
-				EndIf
-			EndIf
 		EndDo
-	End Transaction
+	//End Transaction
+
+	//Garantir que ira retirar o lock
+	VS1->(MsUnlock()) // Retirar SoftLock do VS1
+	If _lSepara
+		//Gera o numero do picking para envio RG LOG
+		_cPicking := U_XGERPIK2( _aVS1 )  //Enviar separacao para aglutinacao ZPECFUNA cria um numero de picking antes do envio para separacao
+		//Caso nao gere Picking retornar para status 0
+		If Empty(_cPicking)	
+			For _nPos := 1 To Len(_aVS1)
+				VS1->(DbGoto(_aVS1[_nPos]))
+				U_XRETSTVS1(VS1->VS1_NUMORC, /*_lTela*/)
+			Next
+			_lSepara	:= .F.
+			_nGerado  	--
+		//Envia o picking pata a RG LOG
+		Else
+			StartJob("U_ZWSR007",GetEnvServer(),.F.,_cAglutina, _cPicking, /*_lDataEnv*/, cEmpAnt, cFilAnt, /*_aMens*/)
+		EndIf
+	EndIf
 
 	//Verifica se existe picking pendente ao qual nao foi enviado
 	_dFinal 	:= Date() 
