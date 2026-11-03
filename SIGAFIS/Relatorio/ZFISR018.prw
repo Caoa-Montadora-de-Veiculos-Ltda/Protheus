@@ -149,7 +149,27 @@ Static Function fGeraExcel()
 	cQryDad += "		, SF3.F3_VALICM   AS VAL_ICMS "                         + CRLF 
 	cQryDad += "		, SF3.F3_ISENICM  AS ICMS_ISENTO "                      + CRLF 
 	cQryDad += "		, SF3.F3_OUTRICM  AS ICMS_OUTROS "                      + CRLF
-    cQryDad += "        , SFT.FT_ICMSCOM  AS ICMS_DIFAL "                       + CRLF
+	cQryDad += "		,     (SELECT SUM(NVL(SFT.FT_ICMSCOM,0))  FROM " + RetSQLName( 'SF3' ) + " F3 " + CRLF
+	cQryDad += "		         LEFT JOIN " + RetSQLName( 'SFT' ) + " SFT "    + CRLF
+    cQryDad += "		             ON  SFT.FT_FILIAL  = '" + FWxFilial('SFT') + "' " + CRLF
+    cQryDad += "		             AND SFT.FT_TIPOMOV = 'E' "                 + CRLF
+    cQryDad += "		             AND SFT.FT_SERIE   = F3.F3_SERIE "	        + CRLF
+    cQryDad += " 	                 AND SFT.FT_NFISCAL = F3.F3_NFISCAL "       + CRLF
+    cQryDad += "		             AND SFT.FT_CLIEFOR = F3.F3_CLIEFOR "       + CRLF
+    cQryDad += "		             AND SFT.FT_LOJA    = F3.F3_LOJA "          + CRLF
+    //cQryDad += "		             AND SFT.FT_ITEM    = SD1.D1_ITEM "    + CRLF
+    //cQryDad += "		             AND SFT.FT_PRODUTO = SD1.D1_COD "     + CRLF	
+    cQryDad += "		             AND SFT.D_E_L_E_T_ = ' ' "                 + CRLF
+	cQryDad += "		       WHERE                                         "  + CRLF    
+	cQryDad += "		           F3.F3_EMISSAO BETWEEN '" + DtoS(MV_PAR03) + "' AND '" + DtoS(MV_PAR04) + "'" + CRLF
+	cQryDad += "		           AND F3.F3_FILIAL  = '" + FWxFilial('SF3') + "' "+ CRLF
+    cQryDad += "                   AND F3.F3_NFISCAL = SF1.F1_DOC"              + CRLF
+    cQryDad += "                   AND F3.F3_SERIE   = SF1.F1_SERIE "           + CRLF 
+    cQryDad += "                   AND F3.F3_CLIEFOR = SF1.F1_FORNECE"          + CRLF
+    cQryDad += "                   AND F3.F3_LOJA    = SF1.F1_LOJA"             + CRLF 
+	cQryDad += "		           AND F3.D_E_L_E_T_ = ' ' "                    + CRLF
+ 	cQryDad += "		      GROUP BY SFT.FT_NFISCAL,SFT.FT_SERIE,SFT.FT_CLIEFOR,SFT.FT_LOJA) AS ICMS_DIFAL "              + CRLF   
+//    cQryDad += "        , SFT.FT_ICMSCOM  AS ICMS_DIFAL "                       + CRLF
     cQryDad += "		, SF3.F3_BASERET  AS BASE_SUBST  "                      + CRLF 
     cQryDad += "		, SF3.F3_ICMSRET  AS VALOR_SUBST "                      + CRLF 
     cQryDad += "		, SF3.F3_BASEIPI  AS BASE_IPI  "                        + CRLF 
