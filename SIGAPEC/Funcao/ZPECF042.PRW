@@ -51,10 +51,10 @@ Local _aVlMin    := {}
 //Local nX         As Numeric //Loop Control
 //Local lExecuta  := SuperGetMV( "CMV_PEC053"  ,,.F.) //Se .T. não pode usar
 
-//Private _cTipoPedSeg  := GetMV( "CMV_PEC010" )   //Grupo a ser aplicado no desconto do Tipo Seguro
-//Private _cTipoPedEme  := GetMV( "CMV_PEC011" )   //Grupo a ser aplicado no desconto do Tipo Emergencial
-//Private _nDesSeg      := GetMV( "CMV_PEC012" )   //% a ser aplicado no desconto do Tipo Seguro
-//Private _nAcrsEmer    := GetMV( "CMV_PEC013" )   //% a ser aplicado no acréscimo do Tipo Emergencial
+Private _cTipoPedSeg  := GetMV( "CMV_PEC010" )   //Grupo a ser aplicado no desconto do Tipo Seguro
+Private _cTipoPedEme  := GetMV( "CMV_PEC011" )   //Grupo a ser aplicado no desconto do Tipo Emergencial
+Private _nDesSeg      := GetMV( "CMV_PEC012" )   //% a ser aplicado no desconto do Tipo Seguro
+Private _nAcrsEmer    := GetMV( "CMV_PEC013" )   //% a ser aplicado no acréscimo do Tipo Emergencial
 
 Private _nVLMINF   := 0    //Valor numerico mi­nimo para faturamento GetMV( "CAOAFTMNOR" )
 Private _nDesSeg   := "0"
@@ -191,19 +191,19 @@ Private oBrowse 		:= FWMBrowse():New()
 		VX5->(DbSetOrder(1))
 		VX5->(DbGoTop())
 
-		//If ALLTRIM((cAliasTMP)->VX5_CODIGO) $ _cTipoPedSeg 
-		//	If (RecLock(cAliasTMP, .F.))
-		//		(cAliasTMP)->PACRESC := _nDesSeg
-		//		(cAliasTMP)->(MsUnlock())
-		//	EndIf
-      //EndIf
+		If ALLTRIM((cAliasTMP)->VX5_CODIGO) $ _cTipoPedSeg 
+			If (RecLock(cAliasTMP, .F.))
+				(cAliasTMP)->PACRESC := _nDesSeg
+				(cAliasTMP)->(MsUnlock())
+			EndIf
+      EndIf
 
-      //If ALLTRIM((cAliasTMP)->VX5_CODIGO) $ _cTipoPedEme 
-		//	If (RecLock(cAliasTMP, .F.))
-		//		(cAliasTMP)->PDECRES := _nAcrsEmer
-		//		(cAliasTMP)->(MsUnlock())
-		//	EndIf
-      //EndIf
+      If ALLTRIM((cAliasTMP)->VX5_CODIGO) $ _cTipoPedEme 
+			If (RecLock(cAliasTMP, .F.))
+				(cAliasTMP)->PDECRES := _nAcrsEmer
+				(cAliasTMP)->(MsUnlock())
+			EndIf
+      EndIf
 
 		If (VX5->(DbSeek(xFilial("VX5")+"Z02"+(cAliasTMP)->VX5_CODIGO)))
 			If (RecLock(cAliasTMP, .F.))
@@ -670,10 +670,10 @@ Local cQuery := ""
             Z07->Z07_ARMD   := (cAliasTMP)->AB8_LOCAL  
             Z07->Z07_RANKA  := (cAliasTMP)->CO3_RANK   
             Z07->Z07_RANKD  := (cAliasTMP)->CO3_RANK  
-            //Z07->Z07_PACREA := (cAliasTMP)->PACRESC  
-            //Z07->Z07_PACRED := (cAliasTMP)->PACRESC 
-            //Z07->Z07_PACREA := (cAliasTMP)->PDECRES  
-            //Z07->Z07_PACRED := (cAliasTMP)->PDECRES
+            Z07->Z07_PACREA := (cAliasTMP)->PACRESC  
+            Z07->Z07_PACRED := (cAliasTMP)->PACRESC 
+            Z07->Z07_PACREA := (cAliasTMP)->PDECRES  
+            Z07->Z07_PACRED := (cAliasTMP)->PDECRES
             Z07->Z07_VALMIN := (cAliasTMP)->VALMIN    
             Z07->(MsUnlock())
          EndIf
@@ -917,10 +917,10 @@ Local lRet := .T.
             Z07->Z07_ARMD   := cArm02
             Z07->Z07_RANKA  := cPriorid1  
             Z07->Z07_RANKD  := cPriorid1
-            //Z07->Z07_PACREA := VAL(_cPacrea) 
-            //Z07->Z07_PACRED := VAL(nAcres) 
-            //Z07->Z07_PDECAN := VAL(_cPdecan) 
-            //Z07->Z07_DECDEP := VAL(nDecres) 
+            Z07->Z07_PACREA := VAL(_cPacrea) 
+            Z07->Z07_PACRED := VAL(nAcres) 
+            Z07->Z07_PDECAN := VAL(_cPdecan) 
+            Z07->Z07_DECDEP := VAL(nDecres) 
             Z07->Z07_VALMIN := _nVLMINF              
             Z07->(MsUnlock())
          EndIf
@@ -1199,10 +1199,10 @@ Local _cPriorid1
             Z07->Z07_RGLOGD := cDePara1 
             Z07->Z07_ARMD   := cArm02
             Z07->Z07_RANKD  := cPriorid1  
-            //Z07->Z07_PACREA := VAL(nAcres)   
-            //Z07->Z07_PACRED := VAL(_nDesSeg)              
-            //Z07->Z07_PDECAN := VAL(nDecres)     
-            //Z07->Z07_DECDEP := VAL(_nAcrsEmer)
+            Z07->Z07_PACREA := VAL(nAcres)   
+            Z07->Z07_PACRED := VAL(_nDesSeg)              
+            Z07->Z07_PDECAN := VAL(nDecres)     
+            Z07->Z07_DECDEP := VAL(_nAcrsEmer)
     	      Z07->Z07_VALMIN := _nVLMINF 
             Z07->(MsUnlock())
          EndIf
