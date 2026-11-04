@@ -19,14 +19,16 @@ Obs......:
 =====================================================================================
 */
 
-User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
+User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera)
 Local _lRet 		:= .T. 
 Local oController 	:= ProcessaLCCliente():New()
 
 Default _cCliFat	:= "" 
 Default _cTpCred	:= "" 
 Default _cLoja		:= "" 
+Default _cStatusFil	:= ""
 Default _lZera		:= .F. 
-	_lRet :=  oController:Execute(_cCliFat, _cTpCred, _cLoja, _lZera)
+
+	_lRet :=  oController:Execute(_cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera)
 
 Return _lRet
