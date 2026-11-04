@@ -200,16 +200,6 @@ Static Function fGeraExcel()
     cQryDad += "    AND SF3.F3_CLIEFOR = SF1.F1_FORNECE"                        + CRLF
     cQryDad += "    AND SF3.F3_LOJA    = SF1.F1_LOJA"                           + CRLF
     cQryDad += "    AND SF3.D_E_L_E_T_ = ' ' "	                                + CRLF
-	cQryDad += " INNER JOIN " + RetSQLName("SFT") + " SFT " + CRLF
-	cQryDad += "		ON  SFT.FT_FILIAL  = '" + FWxFilial('SFT') + "' " + CRLF
-	cQryDad += "		AND SFT.FT_TIPOMOV = 'E' " + CRLF
-	cQryDad += "		AND SFT.FT_SERIE   = SF3.F3_SERIE "	  + CRLF
-	cQryDad += " 	    AND SFT.FT_NFISCAL = SF3.F3_NFISCAL " + CRLF
-	cQryDad += "		AND SFT.FT_CLIEFOR = SF3.F3_CLIEFOR " + CRLF
-	cQryDad += "		AND SFT.FT_LOJA    = SF3.F3_LOJA "    + CRLF
-	//cQryDad += "		AND SFT.FT_ITEM    = SD1.D1_ITEM "    + CRLF
-	//cQryDad += "		AND SFT.FT_PRODUTO = SD1.D1_COD "     + CRLF	
-	cQryDad += "		AND SFT.D_E_L_E_T_ = ' ' "            + CRLF
     cQryDad += "WHERE  "	                                            + CRLF         
     cQryDad += "    SF1.F1_FILIAL 		= '" + FWxFilial('SF1') + "' "  + CRLF
 	
