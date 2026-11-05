@@ -344,7 +344,6 @@ Local _cCampo       := ""                   As Character
 Local _cAlias       := ""                   As Character
 Local _cTipo        := ""                   As Character
 Local _cDoc         := AllTrim(::cHawb)     As Character 
-Local _cAliasPesq                           As Character
 Local _cMsg         := ""                   As Character  
 Local _lTemPendente := .F.                  As Logical
 Local _aItens       := {}                   As Array
@@ -353,6 +352,7 @@ Local _xConteudo                            As Variant
 Local _xValorNovo                           As Variant
 Local _xValorBase                           As Variant
 Local _lProcessa                            As Logical
+Local _cAliasPesq                           As Character
   
     // 1. Processamento dos registros trazidos do Banco de Dados
     _cAliasPesq := ::cArquivoBco
