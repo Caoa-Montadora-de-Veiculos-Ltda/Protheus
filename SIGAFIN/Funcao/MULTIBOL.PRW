@@ -334,7 +334,7 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 			dbSkip()
 			Loop
 		EndIf
-		if isInCallStack("U_ZPECF013")
+		if isInCallStack("U_ZPECF013") .or. isInCallStack("MATA410")
 			lGravaSE1 := .T.
 		endif
 
