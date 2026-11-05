@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(awk 'tolower\\($0\\) ~ /^[ \\\\t]*\\(static |user \\)?function[ \\\\t]+/ {fn=$0; sub\\(/\\\\\\(.*/,\"\",fn\\); ln=NR} NR==6458||NR==6181 {print NR\": \"ln\" \"fn}' matxfis.prx)",
+      "Bash(rg -n -i --no-heading -g '!.history' -g '*.{prw,PRW,prx,PRX,tlpp,TLPP}' -U 'MaFisAdd\\\\\\([^\\)]{0,600}?StrZero\\\\\\([^,]+,\\\\s*4' .)",
+      "Bash(rg -l -i --no-heading -g '!.history' -g '*.{prw,PRW,prx,PRX,tlpp,TLPP}' 'MaFisIni\\\\\\([^\\)]*\"E\"' Veiculos* Gest*Veic*)",
+      "Bash(rg -n -i --no-heading -g '!.history' -g '*.{prw,PRW,prx,PRX,tlpp,TLPP}' 'VM011DNF' .)",
+      "Bash(rg -n -i --no-heading -g '!.history' -g '*.{prw,PRW,prx,PRX,tlpp,TLPP}' 'Function\\\\s+FisTamSX3' .)",
+      "Bash(rg -l -i --no-heading -g '!.history' -g '*.{prw,PRW,prx,PRX,tlpp,TLPP}' 'Function\\\\s+MaPvlNfs\\\\b|Function\\\\s+MaNfs2Nfs\\\\b' .)",
+      "Bash(awk 'NR>=4700 && NR<=5320 && \\(/MaFis[A-Za-z]*[ \\\\t]*\\\\\\(/ || /cItemNf/\\) {print NR\": \"$0}' mata461.prx)",
+      "Bash(awk 'tolower\\($0\\) ~ /^[ \\\\t]*\\(static |user \\)?function[ \\\\t]+/ {fn=$0; sub\\(/\\\\\\(.*/,\"\",fn\\)} /\\\\[NF_OPERNF\\\\][ \\\\t]*:=/ || /\"NF_OPERNF\"/ {print NR\": [\"fn\"] \"$0}' matxfis.prx)",
+      "Bash(rg -n -i -U 'MaFisAdd\\\\s*\\\\\\(\\(?:[^\\(\\)]|\\\\\\([^\\(\\)]*\\\\\\)\\)*\\\\\\)' -o .)",
+      "Bash(awk 'tolower\\($0\\) ~ /^[ \\\\t]*\\(static |user \\)?function[ \\\\t]+/ {fn=$0; sub\\(/\\\\\\(.*/,\"\",fn\\)} NR==2107||NR==3759 {print NR\": \"fn}' mata461.prx)"
+    ]
+  }
+}
