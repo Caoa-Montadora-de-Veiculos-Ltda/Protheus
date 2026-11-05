@@ -40,11 +40,22 @@ Local _cHrAtu       := Time()                                    As Character
 Local _cMens        := ""                                        As Character
 Local _dDtAtu       := Date()                                    As Date
 Local _dDtLim       := Date()                                    As Date
+Local _lSE1Baixa    := .F.                                       As Logical
      
 Begin Sequence 
      If ! _lProcessa
           Break 
      Endif      
+     
+     if !fSe1Baixa()
+          _cMens := "Documento já possui Baixa no Financeiro, não é permitido seguir com o cancelamento !" +CHR(13)+CHR(10)
+          _cMens += "Estornar a baixa no Protheus e/ou no SAP antes de cancelar o documento."
+          //Aviso("Atenção","Documento já possui Baixa, não é permitido seguir com o cancelamento!",{"Ok"})
+          FWAlertWarning(_cMens, "ATENCAO")  //deixar help padrão
+          _lRet := .F.
+          _lSE1Baixa := .T.
+          Break
+     Endif
      //   Se ainda não foi transmitida(ou não autorizada), pode cancelar
      if SF2->F2_FIMP $ 'N' .Or. EMPTY(SF2->F2_DAUTNFE)  
           //dDtLim := (dDtLim+dDtAtu)
@@ -65,16 +76,20 @@ Begin Sequence
      Endif
      _lRet := .F. 
 End  Sequence  
-If !_lRet
-     _cMens := "Documento passa do Prazo de 24 Horas da autorização, não é permitido seguir com o cancelamento !"
-     //Aviso("Atenção","Documento passa do Prazo de 24 Horas da autorização, não é permitido seguir com o cancelamento!",{"Ok"})
-	FWAlertWarning(_cMens, "ATENCAO")  //deixar help padrão
-Else 
-     //Valida se existe Solicitação de Remessa com Nota e se possui nota de Entrega
-     If ExisteSX2("ZZR")
-          _lRet := MS520VLDSR()
-     Endif           
-Endif
+
+if !_lSE1Baixa
+     If !_lRet
+          _cMens := "Documento passa do Prazo de 24 Horas da autorização, não é permitido seguir com o cancelamento !"
+          //Aviso("Atenção","Documento passa do Prazo de 24 Horas da autorização, não é permitido seguir com o cancelamento!",{"Ok"})
+          FWAlertWarning(_cMens, "ATENCAO")  //deixar help padrão
+     Else 
+          //Valida se existe Solicitação de Remessa com Nota e se possui nota de Entrega
+          If ExisteSX2("ZZR")
+               _lRet := MS520VLDSR()
+          Endif           
+     Endif
+EndIf
+
 Return _lRet
 
 
@@ -117,3 +132,34 @@ If Select((_cAliasPesq)) <> 0
 Endif 
 Return _lRet 
 
+
+
+Static Function fSe1Baixa()
+Local _lRet         := .T.
+Local _cAliasSE1  	:= GetNextAlias()		
+
+BeginSql Alias _cAliasSE1
+
+SELECT COUNT(E1.E1_NUM) AS TOTAL 
+FROM  %table:SE1% E1
+WHERE   E1.E1_FILORIG = %Exp:SF2->F2_FILIAL%
+    AND E1.E1_NUM     = %Exp:SF2->F2_DOC% 
+    AND E1.E1_PREFIXO = %Exp:SF2->F2_SERIE%
+    AND E1.E1_CLIENTE = %Exp:SF2->F2_CLIENTE% 
+    AND E1.E1_LOJA    = %Exp:SF2->F2_LOJA%
+    AND E1.E1_BAIXA   <> ' '
+    AND E1.%NotDel%
+EndSql
+
+if !(_cAliasSE1)->(Eof()) .AND. (_cAliasSE1)->TOTAL == 0
+     _lRet := .T.
+else
+     _lRet := .F.
+endif
+
+If Select((_cAliasSE1)) <> 0
+	(_cAliasSE1)->(DbCloseArea())
+	Ferase(_cAliasSE1+GetDBExtension())
+Endif 
+
+Return _lRet
