@@ -22,6 +22,7 @@ Class ProcessaEICDuimp
     Public Data oMntMsgJson             As Object
     Public Data nTotalPlan              As Numeric 
     Public Data nTotalTab               As Numeric
+    Public Data lSimula                 As Logical
 
     Private Data cArquivoPlan           As Character
     Private Data cArquivoBco            As Character
@@ -67,10 +68,11 @@ Method New() As Object Class ProcessaEICDuimp
     ::cArquivoBco       := ""
     ::nTotalPlan        := 0
     ::nTotalTab         := 0 
+    ::lSimula           := .T.
 Return self
 
 // Método orquestrador
-Method ProcessarPlanilha(_cHawb, _oJLayouplanilha) As Logical Class ProcessaEICDuimp
+Method ProcessarPlanilha(_cHawb, _oJLayouplanilha, lSimula) As Logical Class ProcessaEICDuimp
 Local _cDir     := GetTempPath()                            As Character
 Local _cMask    := "(*.xlsx)|*.XLSX|','(*.*)|*.*|'"         As Character
 Local _cDoc     := ::cHawb                                  As Character 
@@ -80,61 +82,72 @@ Local _oSay                                                 As Object
 
 Default _cHawb              := ""
 Default _oJLayouplanilha    := Nil
+Default _lSimula            := .T. 
+    
+Begin Sequence
+    //Informar no Inicio quando for simulacao
+    iF lSimula 
+        _cMsg := 'PROCESSO EM MODO SIMULACAO'
+        ::Gravalog("06", _cMsg)
+    Else 
+        _cMsg := 'PROCESSO EM MODO ALTERACAO'
+        ::Gravalog("06", _cMsg)
+    Endif
 
-    Begin Sequence
-        //Preparovariveis par informções de grvaçõ log
-        ::oMntMsgJson:ConfigParametros(_oJLayouplanilha)  
-        _cMsg := "Usuario "+Upper(AllTrim(UsrRetName(RetCodUsr())))+" iniciou processo de atualização de dados DUIMP Impostos para o Processo "+AllTrim(_cDoc)+" As "+ Time() + " do dia "+DtoC(Date())
-        ::Gravalog("00",_cMsg, /*_nlinha*/, /*_cCampo*/, /*_xValorCpo*/, /*_xValorXls*/, /*_nReg*/, _cDoc, /*_oJson*/)
+    //Preparovariveis par informções de grvaçõ log
+    ::oMntMsgJson:ConfigParametros(_oJLayouplanilha)  
+    _cMsg := "Usuario "+Upper(AllTrim(UsrRetName(RetCodUsr())))+" iniciou processo de atualização de dados DUIMP Impostos para o Processo "+AllTrim(_cDoc)+" As "+ Time() + " do dia "+DtoC(Date())
+    ::Gravalog("00",_cMsg, /*_nlinha*/, /*_cCampo*/, /*_xValorCpo*/, /*_xValorXls*/, /*_nReg*/, _cDoc, /*_oJson*/)
 
-        If Empty(_cHawb)
-            _cMsg := "Não informado HAWB/Processo."
-            ::Gravalog("01", _cMsg)
-            Break
-        eNDIF
-        If ValType(_oJLayouplanilha) <> "J"    
-            _cMsg := "Layout não definido."
-            ::Gravalog("01", _cMsg)
-            Break
-        Endif     
-        _cDir               := "c:\temp\"                               
-        _cMask              := "(*.xlsx)|*.XLSX|'"         
-        ::oJLayouplanilha   := _oJLayouplanilha
-        ::cHawb             := _cHawb
-        _cDoc               := ::cHawb
-        ::Gravalog("02","Preparando leitura.", /*_nlinha*/, /*_cCampo*/, /*_xValorCpo*/, /*_xValorXls*/, /*_nReg*/, _cDoc, /*_oJson*/)
-        If !::SelecionarArquivo( _cDir, _cMask)
-            Break 
-        EndIf
-        If !IsBlind()
-            RptStatus({|| ::ZXLerXlsx()}, "Aguarde...", "Lendo Registros da planilha selecionada...")
-        Else  
-            ::ZXLerXlsx(_oSay)
-        Endif     
-        If Valtype(::oJDadosPlanilha) <> "J" 
-            Break
-        Endif
-        ::oMntMsgJson:ConfigParametros(::oJDadosPlanilha)  //Chamo para atualizaar 
-        _cMsg := "Gerado arquivo Json a partir da Planilha Excel"
-        ::Gravalog("02",_cMsg, /*_nlinha*/, /*_cCampo*/, /*_xValorCpo*/, /*_xValorXls*/, /*_nReg*/, _cDoc, /*_oJson*/)
-        //Buscar os dados no banco de forma otimizada (em lote)
-        If !IsBlind()
-            //FwMsgRun(,{ |_oSay| ::ZXLerXlsx(_oSay) }, "Lendo Registros da planilha selecionada", "Aguarde...")  
-            RptStatus({|| ::CarregarDadosBanco()}, "Aguarde...", "Selecionando dados no Banco...", , _cDoc)
-        Else 
-            ::CarregarDadosBanco()
-        Endif 
-        If Empty(::cArquivoBco)
-            Break
-        Endif 
-        // Efetuar a conciliação (Planilha x Banco) e Gravar Logs/Atualizações
-        If !IsBlind()
-            RptStatus({|| ::AtualizaEIC()}, "Aguarde...", "Analisando/Atualizando dados...")
-        Else 
-            ::AtualizaEIC()
-        Endif       
-        ::ZVerificaNaoProcessados()
-        _lRet     := .T.
+    If Empty(_cHawb)
+        _cMsg := "Não informado HAWB/Processo."
+        ::Gravalog("01", _cMsg)
+        Break
+    eNDIF
+    If ValType(_oJLayouplanilha) <> "J"    
+        _cMsg := "Layout não definido."
+        ::Gravalog("01", _cMsg)
+        Break
+    Endif     
+    _cDir               := "c:\temp\"                               
+    _cMask              := "(*.xlsx)|*.XLSX|'"         
+    ::oJLayouplanilha   := _oJLayouplanilha
+    ::cHawb             := _cHawb
+    _cDoc               := ::cHawb
+    ::lSimula           := lSimula
+    ::Gravalog("02","Preparando leitura.", /*_nlinha*/, /*_cCampo*/, /*_xValorCpo*/, /*_xValorXls*/, /*_nReg*/, _cDoc, /*_oJson*/)
+    If !::SelecionarArquivo( _cDir, _cMask)
+        Break 
+    EndIf
+    If !IsBlind()
+        RptStatus({|| ::ZXLerXlsx()}, "Aguarde...", "Lendo Registros da planilha selecionada...")
+    Else  
+        ::ZXLerXlsx(_oSay)
+    Endif     
+    If Valtype(::oJDadosPlanilha) <> "J" 
+        Break
+    Endif
+    ::oMntMsgJson:ConfigParametros(::oJDadosPlanilha)  //Chamo para atualizaar 
+    _cMsg := "Gerado arquivo Json a partir da Planilha Excel"
+    ::Gravalog("02",_cMsg, /*_nlinha*/, /*_cCampo*/, /*_xValorCpo*/, /*_xValorXls*/, /*_nReg*/, _cDoc, /*_oJson*/)
+    //Buscar os dados no banco de forma otimizada (em lote)
+    If !IsBlind()
+        //FwMsgRun(,{ |_oSay| ::ZXLerXlsx(_oSay) }, "Lendo Registros da planilha selecionada", "Aguarde...")  
+        RptStatus({|| ::CarregarDadosBanco()}, "Aguarde...", "Selecionando dados no Banco...", , _cDoc)
+    Else 
+        ::CarregarDadosBanco()
+    Endif 
+    If Empty(::cArquivoBco)
+        Break
+    Endif 
+    // Efetuar a conciliação (Planilha x Banco) e Gravar Logs/Atualizações
+    If !IsBlind()
+        RptStatus({|| ::AtualizaEIC()}, "Aguarde...", "Analisando/Atualizando dados...")
+    Else 
+        ::AtualizaEIC()
+    Endif       
+    ::ZVerificaNaoProcessados()
+    _lRet     := .T.
 End Sequence    
 _cMsg := "Usuario "+Upper(AllTrim(UsrRetName(RetCodUsr())))+" finalizou processo de atualização de dados DUIMP Impostos para o Processo "+AllTrim(_cDoc)+" As "+ Time() + " do dia "+DtoC(Date()) 
 ::Gravalog("99",_cMsg, /*_nlinha*/, /*_cCampo*/, /*_xValorCpo*/, /*_xValorXls*/, /*_nReg*/, _cDoc, /*_oJson*/)
@@ -507,9 +520,11 @@ Local _lProcessa                            As Logical
             If AllTrim(cValToChar(_xValorBase)) != AllTrim(cValToChar(_xValorNovo))
                 // Atentar para erros utilizando Try Catch para segurança no RecLock e FieldPut
                 Try
-                    RecLock(_cAlias, .F.)
-                    (_cAlias)->(FieldPut(FieldPos(_cCampo), _xValorNovo))
-                    (_cAlias)->(MsUnlock())
+                    If ::lSimula
+                        RecLock(_cAlias, .F.)
+                        (_cAlias)->(FieldPut(FieldPos(_cCampo), _xValorNovo))
+                        (_cAlias)->(MsUnlock())
+                    Endif    
                     _nAlterados ++
                     // Após a alteração, gravar log de registro alterado
                     _cMsg := "Atualizado com sucesso. Tabela: " + _cAlias + " | Campo: " + _cCampo + If(!_lTemPendente, " ,com valores ja processados", "")
@@ -1090,7 +1105,7 @@ Begin Sequence
         ::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
     Endif
 
-    If RecLock("EIJ", .F.)
+    If !::lSimula .And. RecLock("EIJ", .F.)
         EIJ->EIJ_ALCOFM  := _nAliq
         EIJ->EIJ_ALACOF  := _nAliqExcel - _nAliq   //SYD->YD_PER_COF  - _nAliq
         EIJ->(MsUnlock())

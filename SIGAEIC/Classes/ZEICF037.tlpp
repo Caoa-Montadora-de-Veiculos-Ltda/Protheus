@@ -10,23 +10,51 @@ DAC - Denilso 08/08/2026
 Função principal que orquestra a criação do JSON em formato de Array.
 /*/
 Function U_ZEICF037()
-Local _oJSLayoutanilha  := JsonObject():New()       As Object
-local _oProcesso                                    As Object
-Local _aListaCampos     := {}                       As Array
-Local _cJsonGerado      := ""                       As Character
-Local _cMens                                        As Character
-Local _cTitulo                                      As Character
+Local _oJSLayoutanilha  := JsonObject():New()                   As Object
+local _oProcesso                                                As Object
+Local _aListaCampos     := {}                                   As Array
+Local _cJsonGerado      := ""                                   As Character
+Local _cMens                                                    As Character
+Local _cTitulo                                                  As Character
+Local _cCadastro    := OemToAnsi("JUSTE DUIMP")                 As Character
+Local _cTitle  	    := OemToAnsi("Ajustes conforme Planilha")   As Character
+Local _aSays	    := {}                                       As Array                                       
+Local _aButtons	    := {}                                       As Array
+Local _aPar    	    := {}                                       As Array
+Local _aRet    	    := {}                                       As Array
+Local _nRet			:= 0                                        As Numeric
+Local _lSimula      := .F.                                      As Logical
 
+Begin Sequence
+    If !Empty(SW6->W6_DT_NF) 
+        FWAlertInfo("Processo ja possui nota fiscal", "ATENCAO")
+        bREAK
+    Endif
+
+	aAdd(_aPar,{3,OemToAnsi("Indique o Processo") ,2 ,{"1=Alterar","2=Simular"}	,80,"",.F.})  
+
+	// Monta Tela principal
+	aAdd(_aSays,OemToAnsi("Este Programa tem como altera campos pre definidos DUIMP.")) 
+	aAdd(_aSays,OemToAnsi("Serão alterados campos de tabelas que envolvem DUIMP  de")) 
+	aAdd(_aSays,OemToAnsi("acordo com as informações constantes na planilha conforme")) 
+	aAdd(_aSays,OemToAnsi("campos definidos, será possivel simular ante de gravar !")) 
+	aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}})
+	aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}})
+	aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aPar,_cTitle,@_aRet,,,.T.,,,,"ZEICF037",.T.,.T.) 	}})
+	FormBatch( _cCadastro, _aSays, _aButtons )
+	If _nRet <> 1
+	    Break
+	Endif
+	If Len(_aRet) == 0
+    	Help( , ,OemToAnsi("Atenção"),,OemToAnsi("Necessário informar os parâmetros"),4,1)   
+    	Break 
+    Endif
+    _lSimula    := _aRet[1] == 2
     _oProcesso := ProcessaEICDuimp():New()
     If ValType(_oProcesso) != "O"
         FWAlertInfo("Nao foi possivel instanciar a classe ProcessaEICDuimp.", "ATENCAO")
         Return Nil
     EndIf
-
-    If !Empty(SW6->W6_DT_NF) 
-        FWAlertInfo("Processo ja possui nota fiscal", "ATENCAO")
-        Return Nil
-    Endif
 
     // 1. Passamos o array para ser alimentado (arrays passam por referência nativamente)
     ZCarregaSW6(_aListaCampos)
@@ -46,8 +74,9 @@ Local _cTitulo                                      As Character
     _cMens      := '<h1>Confirma?</h2><br>Tem certeza que deseja alterar os valores referente ao docto de importação importação ? <font color="#FF0000"><b>Serão alterados campos DUIMP Impostos como NCM, Aliquota como PIS, COFINS, este processo para este processo sera gravado log</b></font>. '
     _cTitulo    := '<font color="#FF0000"><b>IMPORTANTE</b></font>' 
 	If MsgYesNo( _cMens, _cTitulo )
-        _oProcesso:ProcessarPlanilha(SW6->W6_HAWB, _oJSLayoutanilha)
+        _oProcesso:ProcessarPlanilha(SW6->W6_HAWB, _oJSLayoutanilha, _lSimula)
     Endif
+End Sequence    
 Return Nil
 
 /*/
