@@ -193,14 +193,14 @@ Private oBrowse 		:= FWMBrowse():New()
 
 		If ALLTRIM((cAliasTMP)->VX5_CODIGO) $ _cTipoPedSeg 
 			If (RecLock(cAliasTMP, .F.))
-				(cAliasTMP)->PACRESC := _nDesSeg
+				(cAliasTMP)->PACRESC := _nAcrsEmer
 				(cAliasTMP)->(MsUnlock())
 			EndIf
       EndIf
 
       If ALLTRIM((cAliasTMP)->VX5_CODIGO) $ _cTipoPedEme 
 			If (RecLock(cAliasTMP, .F.))
-				(cAliasTMP)->PDECRES := _nAcrsEmer
+				(cAliasTMP)->PDECRES := _nDesSeg//
 				(cAliasTMP)->(MsUnlock())
 			EndIf
       EndIf
@@ -919,7 +919,7 @@ Local lRet := .T.
             Z07->Z07_RANKD  := cPriorid1
             Z07->Z07_PACREA := VAL(_cPacrea) 
             Z07->Z07_PACRED := VAL(nAcres) 
-            Z07->Z07_PDECAN := VAL(_cPdecan) 
+            Z07->Z07_PEDCAN := VAL(_cPdecan) 
             Z07->Z07_DECDEP := VAL(nDecres) 
             Z07->Z07_VALMIN := _nVLMINF              
             Z07->(MsUnlock())
@@ -1200,9 +1200,9 @@ Local _cPriorid1
             Z07->Z07_ARMD   := cArm02
             Z07->Z07_RANKD  := cPriorid1  
             Z07->Z07_PACREA := VAL(nAcres)   
-            Z07->Z07_PACRED := VAL(_nDesSeg)              
-            Z07->Z07_PDECAN := VAL(nDecres)     
-            Z07->Z07_DECDEP := VAL(_nAcrsEmer)
+            Z07->Z07_PACRED := VAL(_nAcrsEmer)              
+            Z07->Z07_PEDCAN := VAL(nDecres)     
+            Z07->Z07_DECDEP := VAL(_nDesSeg)  //
     	      Z07->Z07_VALMIN := _nVLMINF 
             Z07->(MsUnlock())
          EndIf
