@@ -23,6 +23,7 @@ Class ProcessaLCCliente
 	Private Data _cLoja  					As CharacTer
 	Private Data _cTpCred					As CharacTer
  	Private Data _lZera						As Logical	
+    Private Data _oSaldoLC                  As Object 
     
 	Public Data _aFilProcessa               As Array
 	Public Data _cAliasLC                 	As Character
@@ -30,15 +31,16 @@ Class ProcessaLCCliente
 	
 
     Public  Method New()
-    Public  Method Execute(_cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera) As Logical
+    Public  Method Execute(_cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera) As Object
     Public  Method SelectProcesso()                         As Logical
-    Public  Method ProcessData()		                    As Logical 
+    Public  Method ProcessData()		                    As Object 
  
     Private Method GetFiliaisProcessa()                     As Logical
     Private Method LockProcesso() 			                As Logical
     Private Method CalcAtraso() 			                As Numeric
     Private Method GetClientJson(_lVazio    As Logical )    As Object 
     Private Method SetClientFromJson(oJson  As Object)      As Logical
+    Private Method Gravalog(_cMsg As CharacTer) 			                    
 
     Private Method CalcAberto()                             As Numeric
     Private Method CalcBO()                                 As Numeric    
@@ -74,6 +76,7 @@ Method New() Class ProcessaLCCliente
  	Self:_cFilialLC      	:= FWCodFil()												
 	Self:_lZera				:= .F.
 	Self:_lJob				:= If(IsBlind(), .T., .F.)
+    Self:_oSaldoLC          := Self:GetClientJson(.T.) 
 Return Self
 
 /*/{Protheus.doc} Execute
@@ -86,16 +89,16 @@ Return Self
 @Obs		Serão chamados pelo ZFAT014
 @Historico 
 /*/
-Method Execute(_cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera) Class ProcessaLCCliente
+Method Execute(_cCliFat, _cTpCred, _cStatusFil, _lZera) Class ProcessaLCCliente
 Local _aArea        := GetArea()												As Array
-Local _aMsg         := {}														As Array
-Local _lRet         := .T.
+Local _cMsg         := ""														As Character
+Local _oSaldoLC     := {}                                                       As Object
 
 Default _cCliFat    := ""
 Default _cLoja      := ""
 Default _cTpCred    := ""
 Default _cStatusFil := ""
-Default _lZera      := .F.
+Default _lZera      := If(_lJob, .T., .F.)  //Quando for Job zerar todos os Clientes que etão definidos com tipo 0
 
 Begin Sequence
     //Carrego os objetos aos quais irei avaliar 
@@ -104,27 +107,28 @@ Begin Sequence
 	Self:_cTpCred	    := _cTpCred  
 	Self:_cStatusFil  	:= _cStatusFil    
 	Self:_lZera  		:= _lZera    
+    
     //Carrega as filiais de acordo com a Filial que deverá estar no cliente 
     If ! Self:GetFiliaisProcessa()
-        Aadd(_aMsg, "Erro ao carregar filiais para processamento, não informadas, comunicar ADM Sistemas.")
-        _lRet := .F.
+        _cMsg := "Erro ao carregar filiais para processamento, não informadas, comunicar ADM Sistemas."
+        Self:Gravalog(_cMsg)
         Break
     Endif
 
     If !Self:SelectProcesso()
-        Aadd(_aMsg, "Nenhum cliente encontrado com os critérios informados.")
+        _cMsg := "Nenhum cliente encontrado com os critérios informados."
+        Self:Gravalog(_cMsg)
         Break
     Endif 
-
     
     If !Self:_lJob
-        FWMsgRun(, {|| _lRet := Self:ProcessData()}, "Processando", "Analisando Limite de Credito Cliente(s), por favor aguarde...")
+        FWMsgRun(, {|| _oSaldoLC := Self:ProcessData()}, "Processando", "Analisando Limite de Credito Cliente(s), por favor aguarde...")
     Else 
-        _lRet := Self:ProcessData()
+        _oSaldoLC := Self:ProcessData()
     Endif 
 End Sequence
 RestArea(_aArea)
-Return _lRet 
+Return _oSaldoLC 
 
 
 /*/{Protheus.doc} ProcessData
@@ -139,9 +143,8 @@ Return _lRet
 /*/
 Method ProcessData() Class ProcessaLCCliente
 Local _nRegSA1    	:= 0        As Numeric
-Local _aMsg			:= {}       As Array 
-Local _lRet 		:= .T.      As Logical
-Local _oSa1LC                   As Object
+Local _cMsg			:= ""       As Character 
+Local _oSaldoLC                 As Object
 
 Begin Sequence
     (Self:_cAliasLC)->(DbGotop())
@@ -150,24 +153,25 @@ Begin Sequence
         SA1->(DbGoTo(_nRegSA1))
         If Empty(SA1->A1_XLCFIL) .Or. SA1->A1_XLCFIL == "0" 
             Aadd(Amsg, "Cliente "+SA1->A1_COD+" não possui Filial Status indicada, CalcBO verificar com ADM SISTEMAS.")
+            Self:Gravalog(_cMsg)
             (Self:_cAliasLC)->(DbSkip())
             Loop
         Endif 
 
         //Bloqueia para processo o mesmo sera por cliente
         If !Self:LockProcesso()
-            Aadd(_aMsg, "Rotina ZFATF014Lock não pode ser concluída." + CRLF + "Já existe um processo em andamento.")
+            _cMsg := "Rotina ZFATF014Lock não pode ser concluída." + CRLF + "Já existe um processo em andamento."
             (Self:_cAliasLC)->(DbSkip())
             Loop
         EndIf
         //Carrego dados do cliente e valores zerados em variaveis para calculo
-        _oSa1LC        := Self:GetClientJson(.T.)
+        _oSaldoLC        := Self:GetClientJson(.T.)
         //_nValAtr := Self:CalcAtraso()
 	    //_nValAbe := Self:CalcAberto()
-        _oSa1LC["calculo"]["valor_atraso"] := Self:CalcAtraso()
-        _oSa1LC["calculo"]["valor_aberto"] := Self:CalcAberto()
-        _oSa1LC["calculo"]["valor_bo"]     := Self:CalcBoFranco()
-        _oSa1LC["calculo"]["valor_pedido"] := Self:CalcPedFranco()
+        _oSaldoLC["calculo"]["valor_atraso"] := Self:CalcAtraso()
+        _oSaldoLC["calculo"]["valor_aberto"] := Self:CalcAberto()
+        _oSaldoLC["calculo"]["valor_bo"]     := Self:CalcBoFranco()
+        _oSaldoLC["calculo"]["valor_pedido"] := Self:CalcPedFranco()
 /*
     _oJson["calculo"]["valor_aberto"]       := 0
     _oJson["calculo"]["valor_bo"]           := 0
@@ -198,7 +202,7 @@ Begin Sequence
         (Self:_cAliasLC)->(DbSkip())
     EndDo
 End Sequence
-Return _lRet
+Return _oSaldoLC
 
 
 
@@ -659,9 +663,11 @@ Local _cAliasPesq   := GetNextAlias()               As Character
     If !Empty(Self:_cCliFat)
         _cWhere += " AND SA1.A1_COD = '" + Self:_cCliFat + "' "
     Endif
+    /*  Não deve indicar a loja
     If !Empty(Self:_cLoja)
         _cWhere += " AND SA1.A1_LOJA = '" + Self:_cLoja + "' "
     Endif
+    */
     If Empty(Self:_cTpCred)
         _cWhere += " AND SA1.A1_XTPCRED NOT IN ('0',' ')"
     Else
@@ -982,9 +988,9 @@ Default _lVazio := .F.
     _oAcumulo["valor_pedido"]    := 0
     _oAcumulo["valor_calculado"] := 0
     // 4. Anexando os nós ao JSON principal de forma segura
-    _oJson["calculo"] := _oCalculo
-    _oJson["acumulo"] := _oAcumulo
-
+    _oJson["calculo"]   := _oCalculo
+    _oJson["acumulo"]   := _oAcumulo
+    _oJson["log"]       := _oAcumulo
     If _lVazio 
         SA1->(DbGoto(_nRegSA1))
     Endif 
@@ -1023,3 +1029,6 @@ Local _aRet        := {}													    As Array
 Return .T.	
 
 
+Method Gravalog( _cMsg ) Class ProcessaLCCliente
+
+Return Nil
