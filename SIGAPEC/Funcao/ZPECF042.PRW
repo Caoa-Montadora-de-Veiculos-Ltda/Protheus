@@ -53,8 +53,8 @@ Local _aVlMin    := {}
 
 Private _cTipoPedSeg  := GetMV( "CMV_PEC010" )   //Grupo a ser aplicado no desconto do Tipo Seguro
 Private _cTipoPedEme  := GetMV( "CMV_PEC011" )   //Grupo a ser aplicado no desconto do Tipo Emergencial
-Private _nDesSeg      := GetMV( "CMV_PEC012" )   //% a ser aplicado no desconto do Tipo Seguro
-Private _nAcrsEmer    := GetMV( "CMV_PEC013" )   //% a ser aplicado no acréscimo do Tipo Emergencial
+//Private _nDesSeg      := GetMV( "CMV_PEC012" )   //% a ser aplicado no desconto do Tipo Seguro
+//Private _nAcrsEmer    := GetMV( "CMV_PEC013" )   //% a ser aplicado no acréscimo do Tipo Emergencial
 
 Private _nVLMINF   := 0    //Valor numerico mi­nimo para faturamento GetMV( "CAOAFTMNOR" )
 Private _nDesSeg   := "0"
@@ -318,7 +318,7 @@ Private oBrowse 		:= FWMBrowse():New()
 				(cAliasTMP)->(MsUnlock())
 			EndIf
       Else
-			If (RecLock(cAliasTMP, .F.))
+			If (RecLock(cAliasTMP, .T.))
 				(cAliasTMP)->PACRESC := "0"
 				(cAliasTMP)->(MsUnlock())
 			EndIf
@@ -342,7 +342,7 @@ Private oBrowse 		:= FWMBrowse():New()
 				(cAliasTMP)->(MsUnlock())
 			EndIf
       Else
-			If (RecLock(cAliasTMP, .F.))
+			If (RecLock(cAliasTMP, .T.))
 				(cAliasTMP)->PDECRES := "0"
 				(cAliasTMP)->(MsUnlock())
 			EndIf
@@ -608,6 +608,9 @@ Begin Sequence
       @ _nLin,147 BMPBUTTON TYPE 2 ACTION _oDlg:End() OBJECT oButtCc
      
    ACTIVATE DIALOG _oDlg CENTERED
+
+   nDecres := _nDesSeg    
+   nAcres  := _nAcrsEmer 
 
 End Sequence
 
@@ -1199,9 +1202,9 @@ Local _cPriorid1
             Z07->Z07_RGLOGD := cDePara1 
             Z07->Z07_ARMD   := cArm02
             Z07->Z07_RANKD  := cPriorid1  
-            Z07->Z07_PACREA := VAL(nAcres)   
+            Z07->Z07_PACREA := VAL(_nAcrsEmer)   
             Z07->Z07_PACRED := VAL(_nAcrsEmer)              
-            Z07->Z07_PEDCAN := VAL(nDecres)     
+            Z07->Z07_PEDCAN := VAL(_nDesSeg)     
             Z07->Z07_DECDEP := VAL(_nDesSeg)  //
     	      Z07->Z07_VALMIN := _nVLMINF 
             Z07->(MsUnlock())
@@ -1214,8 +1217,8 @@ Local _cPriorid1
             (cAliasTMP)->AA3_STAANT := cDePara1
             (cAliasTMP)->AB8_LOCAL  := cArm02
             (cAliasTMP)->VS1_XPICKI := cAgrupa
-            (cAliasTMP)->PACRESC    := nAcres
-            (cAliasTMP)->PDECRES    := nDecres 
+            (cAliasTMP)->PACRESC    := _nAcrsEmer
+            (cAliasTMP)->PDECRES    := _nDesSeg 
             (cAliasTMP)->VALMIN     := _nVLMINF              
             (cAliasTMP)->(MsUnlock())
          EndIf
