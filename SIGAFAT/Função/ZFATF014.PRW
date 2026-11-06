@@ -13,7 +13,7 @@ Uso......:              V.03
 Obs......:              
 @history    DAC Denilso - 06/04/2023	        
             GRUPO CAOA GAP FIN108 - Revitalização Credito [ Montadora ]
-            Unificação Peças com Montadora
+            Unificação Peças com Montadora / Felizardo alterou p/faturar 06/11/26
 =====================================================================================
 */
 
@@ -617,7 +617,7 @@ Static Function ZFATF14TPF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
 
 		//Procura os titulos em aberto no financeiro.
 		BeginSql Alias _cAliasPesq //Define o nome do alias temporário
-		SELECT NVL(SUM(SC6.C6_VALOR),0) AS TIT_PEDIDO  
+		SELECT NVL(SUM(SC6.C6_PRCVEN * SC9.C9_QTDLIB),0) AS TIT_PEDIDO  
 		FROM %Table:SC6% SC6  		
 		JOIN %Table:SC5% SC5  		
 			ON 	SC5.C5_FILIAL 	= SC6.C6_FILIAL
@@ -633,6 +633,11 @@ Static Function ZFATF14TPF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPg
     		AND SF4.F4_CODIGO = SC6.C6_TES
 			AND SF4.F4_DUPLIC = 'S'
     		AND SF4.%notDel%
+        JOIN %table:SC9% SC9
+           ON  SC9.C9_FILIAL = SC6.C6_FILIAL
+           AND SC9.C9_PEDIDO = SC6.C6_NUM
+           AND SC9.C9_ITEM   = SC6.C6_ITEM
+           AND SC9.%notDel%
 		WHERE SC6.C6_FILIAL  = %Exp:_cFilAnapolis%
 			AND SC6.C6_CLI   = %Exp:_cCliFat%	
 			AND SC6.%notDel%
