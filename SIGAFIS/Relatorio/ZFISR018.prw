@@ -432,11 +432,17 @@ Static Function fGeraExcel()
             ELSE
                 cCFOP := (QRY_DAD)->CFOP
             ENDIF
+
+            _nICMS_DIFAL := 0
+            _nICMS_SUBST := 0
+
             IF (QRY_DAD)->ICMS_DIFAL > 0 .AND. cCFOP = '2407' 
                 _nICMS_DIFAL := (QRY_DAD)->ICMS_DIFAL
-            ELSEIF (QRY_DAD)->DIFAL_SUBST > 0 .AND. cCFOP = '2556'
+            ENDIF
+            IF (QRY_DAD)->DIFAL_SUBST > 0 .AND. cCFOP = '2556'
                 _nICMS_SUBST := (QRY_DAD)->DIFAL_SUBST
             ENDIF
+         
          //Adicionando uma nova linha
          oFWMsExcel:AddRow(cWorkSheet, cTitulo, {;
                      (QRY_DAD)->FILIAL       ,;
@@ -460,9 +466,9 @@ Static Function fGeraExcel()
                      (QRY_DAD)->BASE_ICMS    ,;
                      (QRY_DAD)->VAL_ICMS     ,;					
                      (QRY_DAD)->ICMS_ISENTO  ,;
-                     (QRY_DAD)->ICMS_OUTROS  ,;
-                     _nICMS_DIFAL.;
+                     _nICMS_DIFAL,;
                      _nICMS_SUBST,;
+                     (QRY_DAD)->ICMS_OUTROS  ,;
                      (QRY_DAD)->BASE_SUBST   ,;
                      (QRY_DAD)->VALOR_SUBST  ,;
                      (QRY_DAD)->BASE_IPI     ,;
@@ -483,6 +489,7 @@ Static Function fGeraExcel()
                      (QRY_DAD)->OBSERVACAO   ,;
                      cLogInc                 ,;
                      cLogAlt })
+
         ENDIF
         (QRY_DAD)->(DbSkip())
     EndDo
@@ -515,8 +522,8 @@ Static Function fGeraExcel()
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, "VAL_ICMS", 1, 1, .F.,"#,##0.00")
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, "ICMS_ISENTO", 1, 1, .F.,"#,##0.00")
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, "ICMS_OUTROS", 1, 1, .F.,"#,##0.00")
-    oFWMsExcel:AddColumn(cWorkSh, cTitul, "ICMS_DIFAL", 1, 1, .F.,"#,##0.00")
-    oFWMsExcel:AddColumn(cWorkSh, cTitul, "DIFAL_SUBST", 1, 1, .F.,"#,##0.00")
+    //oFWMsExcel:AddColumn(cWorkSh, cTitul, "ICMS_DIFAL", 1, 1, .F.,"#,##0.00")
+    //oFWMsExcel:AddColumn(cWorkSh, cTitul, "DIFAL_SUBST", 1, 1, .F.,"#,##0.00")
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, "BASE_SUBST ", 1, 1, .F.,"#,##0.00")
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, " VALOR_SUBST", 1, 1, .F.,"#,##0.00")
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, "BASE_IPI ", 1, 1, .F.,"#,##0.00")
@@ -557,6 +564,15 @@ Static Function fGeraExcel()
             cLogInc := aLog[1]
             cLogAlt := aLog[2]
 
+            _nICMS_DIFAL := 0
+            _nICMS_SUBST := 0
+
+            IF (QRY_DAD)->ICMS_DIFAL > 0 .AND. cCFOP = '2407' 
+                _nICMS_DIFAL := (QRY_DAD)->ICMS_DIFAL
+            ELSEIF (QRY_DAD)->DIFAL_SUBST > 0 .AND. cCFOP = '2556'
+                _nICMS_SUBST := (QRY_DAD)->DIFAL_SUBST
+            ENDIF
+
         //Adicionando uma nova linha
        oFWMsExcel:AddRow(cWorkSh, cTitul, {      ;
                      (QRY_DAD)->FILIAL          ,;
@@ -581,8 +597,6 @@ Static Function fGeraExcel()
                      (QRY_DAD)->VAL_ICMS        ,;					
                      (QRY_DAD)->ICMS_ISENTO     ,;
                      (QRY_DAD)->ICMS_OUTROS     ,;
-                     (QRY_DAD)->ICMS_DIFAL      ,;
-                     (QRY_DAD)->DIFAL_SUBST     ,;
                      (QRY_DAD)->BASE_SUBST      ,;
                      (QRY_DAD)->VALOR_SUBST     ,;
                      (QRY_DAD)->BASE_IPI        ,;
@@ -603,6 +617,8 @@ Static Function fGeraExcel()
                      (QRY_DAD)->OBSERVACAO      ,;
                      cLogInc                    ,;
                      cLogAlt   })
+                    // _nICMS_DIFAL     ,;
+                    // _nICMS_SUBST     ,;
         ENDIF
         (QRY_DAD)->(DbSkip())
     EndDo
