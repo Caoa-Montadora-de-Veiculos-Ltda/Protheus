@@ -83,6 +83,8 @@ Static Function fGeraExcel()
     Local _ImpCampo  := .F.
     Local _nValPis   := 0    
     Local _nValCof   := 0 
+    Local _nICMS_DIFAL := 0
+    Local _nICMS_SUBST := 0
 
     Private cCGC  	 := ''  
     Private cCliFor	 := ''
@@ -157,7 +159,7 @@ Static Function fGeraExcel()
     cQryDad += " 	                 AND SFT.FT_NFISCAL = F3.F3_NFISCAL "       + CRLF
     cQryDad += "		             AND SFT.FT_CLIEFOR = F3.F3_CLIEFOR "       + CRLF
     cQryDad += "		             AND SFT.FT_LOJA    = F3.F3_LOJA "          + CRLF
-    cQryDad += "		             AND SFT.FT_CFOP    = '2556'     "          + CRLF
+    cQryDad += "		             AND SFT.FT_CFOP    = '2407'     "          + CRLF
     //cQryDad += "		             AND SFT.FT_ITEM    = SD1.D1_ITEM "    + CRLF
     //cQryDad += "		             AND SFT.FT_PRODUTO = SD1.D1_COD "     + CRLF	
     cQryDad += "		             AND SFT.D_E_L_E_T_ = ' ' "                 + CRLF
@@ -178,7 +180,7 @@ Static Function fGeraExcel()
     cQryDad += " 	                 AND SFT.FT_NFISCAL = F3.F3_NFISCAL "       + CRLF
     cQryDad += "		             AND SFT.FT_CLIEFOR = F3.F3_CLIEFOR "       + CRLF
     cQryDad += "		             AND SFT.FT_LOJA    = F3.F3_LOJA "          + CRLF
-    cQryDad += "		             AND SFT.FT_CFOP    = '2557'     "          + CRLF
+    cQryDad += "		             AND SFT.FT_CFOP    = '2556'     "          + CRLF
     //cQryDad += "		             AND SFT.FT_ITEM    = SD1.D1_ITEM "    + CRLF
     //cQryDad += "		             AND SFT.FT_PRODUTO = SD1.D1_COD "     + CRLF	
     cQryDad += "		             AND SFT.D_E_L_E_T_ = ' ' "                 + CRLF
@@ -430,7 +432,11 @@ Static Function fGeraExcel()
             ELSE
                 cCFOP := (QRY_DAD)->CFOP
             ENDIF
-          //(QRY_DAD)->CFOP         ,;
+            IF (QRY_DAD)->ICMS_DIFAL > 0 .AND. cCFOP = '2407' 
+                _nICMS_DIFAL := (QRY_DAD)->ICMS_DIFAL
+            ELSEIF (QRY_DAD)->DIFAL_SUBST > 0 .AND. cCFOP = '2556'
+                _nICMS_SUBST := (QRY_DAD)->DIFAL_SUBST
+            ENDIF
          //Adicionando uma nova linha
          oFWMsExcel:AddRow(cWorkSheet, cTitulo, {;
                      (QRY_DAD)->FILIAL       ,;
@@ -455,8 +461,8 @@ Static Function fGeraExcel()
                      (QRY_DAD)->VAL_ICMS     ,;					
                      (QRY_DAD)->ICMS_ISENTO  ,;
                      (QRY_DAD)->ICMS_OUTROS  ,;
-                     (QRY_DAD)->ICMS_DIFAL   ,;
-                     (QRY_DAD)->DIFAL_SUBST  ,;
+                     _nICMS_DIFAL.;
+                     _nICMS_SUBST,;
                      (QRY_DAD)->BASE_SUBST   ,;
                      (QRY_DAD)->VALOR_SUBST  ,;
                      (QRY_DAD)->BASE_IPI     ,;
