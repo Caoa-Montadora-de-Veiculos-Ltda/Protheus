@@ -93,7 +93,7 @@ Static Function zMontadora()
 		oFWMsExcel:AddColumn("Packing List","Packing","ENDERECO_ATUAL"  	    ,1)
 		oFWMsExcel:AddColumn("Packing List","Packing","QTD_END_ATUAL"      		,1)
 		oFWMsExcel:AddColumn("Packing List","Packing","ENDERECO_D12"      		,1)
-		//oFWMsExcel:AddColumn("Packing List","Packing","DATA_ENDER"      	    ,1)
+		oFWMsExcel:AddColumn("Packing List","Packing","DATA_ENDER"      	    ,1)
 
 		If Select( (cAliasTRB) ) > 0
 			(cAliasTRB)->(DbCloseArea())
@@ -225,8 +225,8 @@ Static Function zMontadora()
 				_cArmAtu,;                   //(cAliasTRB)->ARMAZEM_ATUAL,;
 				_cEndAtu,;                   //(cAliasTRB)->ENDERECO_ATUAL,;
 			    (cAliasTRB)->QTD_END_ATUAL,;	
-				_cEndD12})//,;                   //(cAliasTRB)->QTD_END_ATUAL,;
-				//SToD(_dDtEnd)    })                    //,;  //(cAliasTRB)->ENDERECO_D12,;
+				_cEndD12,;                   //(cAliasTRB)->QTD_END_ATUAL,;
+				SToD(DATA_ENDER)    })                    //,;  //(cAliasTRB)->ENDERECO_D12,;
 			(cAliasTRB)->(DbSkip())
 		EndDo
 
@@ -402,4 +402,3 @@ Static Function zCaoaSp()
 RestArea(aArea)
 
 Return()
-
