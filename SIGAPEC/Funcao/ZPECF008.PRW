@@ -78,7 +78,7 @@ User Function ZPECF008()
 	Public _cClienteBC  := ""
 
 	Begin Sequence
-		U_ZFATF014("000002")
+		U_ZFT14NOV("000002")
 		Return Nil 
 
 		If !_lZPECF008                             

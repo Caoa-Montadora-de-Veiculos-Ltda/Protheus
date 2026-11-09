@@ -83,6 +83,8 @@ Static Function fGeraExcel()
     Local _ImpCampo  := .F.
     Local _nValPis   := 0    
     Local _nValCof   := 0 
+    Local _nICMS_DIFAL := 0
+    Local _nICMS_SUBST := 0
 
     Private cCGC  	 := ''  
     Private cCliFor	 := ''
@@ -103,6 +105,8 @@ Static Function fGeraExcel()
     cQryDad := " "                                                              + CRLF
     cQryDad += " SELECT "                                                       + CRLF
     cQryDad += "        SF1.F1_FILIAL     AS FILIAL "                           + CRLF
+    //cQryDad += "        , SA2.A2_COD      AS CODIGO "                           + CRLF 
+    //cQryDad += "        , SA2.A2_LOJA     AS LOJA "                             + CRLF        
     cQryDad += "        , SA2.A2_CGC      AS CNPJ "                             + CRLF
     cQryDad += "        , SA2.A2_INSCR    AS INS_EST "                          + CRLF
     cQryDad += "        , SF3.F3_CLIEFOR  AS CODIGO "                           + CRLF  
@@ -123,13 +127,73 @@ Static Function fGeraExcel()
  	cQryDad += "	    , SF1.F1_ESPECIE  AS ESPECIE "                          + CRLF 
 	cQryDad += "		, SF3.F3_CFO      AS CFOP "                             + CRLF 
 	cQryDad += "		, TO_DATE(SF3.F3_ENTRADA, 'YYYYMMDD')  AS DT_LANC "     + CRLF
-    cQryDad += "        , SF3.F3_BASEIPI  AS VALOR_ITENS "                      + CRLF
+	cQryDad += "		,     (SELECT SUM(NVL(D1_QUANT*D1_VUNIT,0))  FROM " + RetSQLName( 'SF3' ) + " F3 " + CRLF
+	cQryDad += "		         LEFT JOIN " + RetSQLName( 'SD1' ) + " SD1 " + CRLF
+    cQryDad += "		             ON SD1.D1_FILIAL       = '" + FWxFilial('SD1') + "' " + CRLF 
+	cQryDad += "		             AND SD1.D1_DOC         = F3.F3_NFISCAL  "  + CRLF
+	cQryDad += "		             AND SD1.D1_SERIE       = F3.F3_SERIE    "  + CRLF
+	cQryDad += "		             AND SD1.D1_FORNECE     = F3.F3_CLIEFOR  "  + CRLF
+	cQryDad += "		             AND SD1.D1_LOJA        = F3.F3_LOJA     "  + CRLF
+	cQryDad += "		             AND SD1.D1_CF          = SF3.F3_CFO     "  + CRLF
+	cQryDad += "		             AND SD1.D_E_L_E_T_     = ' '            "  + CRLF
+	cQryDad += "		       WHERE                                         "  + CRLF    
+	cQryDad += "		           F3.F3_EMISSAO BETWEEN '" + DtoS(MV_PAR03) + "' AND '" + DtoS(MV_PAR04) + "'" + CRLF
+	cQryDad += "		           AND F3.F3_FILIAL  = '" + FWxFilial('SF3') + "' "+ CRLF
+    cQryDad += "                   AND F3.F3_NFISCAL = SF1.F1_DOC"              + CRLF
+    cQryDad += "                   AND F3.F3_SERIE   = SF1.F1_SERIE "           + CRLF 
+    cQryDad += "                   AND F3.F3_CLIEFOR = SF1.F1_FORNECE"          + CRLF
+    cQryDad += "                   AND F3.F3_LOJA    = SF1.F1_LOJA"             + CRLF 
+	cQryDad += "		           AND F3.D_E_L_E_T_ = ' ' "                    + CRLF
+	cQryDad += "		      GROUP BY SF3.F3_CFO) AS VALOR_ITENS "             + CRLF
+    //cQryDad += "        , SF3.F3_BASEIPI  AS VALOR_ITENS "                      + CRLF
 	cQryDad += "		, SF3.F3_VALCONT  AS VALOR_CONTABIL "                   + CRLF 
 	cQryDad += "		, SF3.F3_BASEICM  AS BASE_ICMS "                        + CRLF
 	cQryDad += "		, SF3.F3_VALICM   AS VAL_ICMS "                         + CRLF 
 	cQryDad += "		, SF3.F3_ISENICM  AS ICMS_ISENTO "                      + CRLF 
 	cQryDad += "		, SF3.F3_OUTRICM  AS ICMS_OUTROS "                      + CRLF
-    cQryDad += "        , SF3.F3_ICMSDIF  AS ICMS_DIFAL "                       + CRLF
+	cQryDad += "		,     (SELECT SUM(NVL(SFT.FT_ICMSCOM,0))  FROM " + RetSQLName( 'SF3' ) + " F3 " + CRLF
+	cQryDad += "		         LEFT JOIN " + RetSQLName( 'SFT' ) + " SFT "    + CRLF
+    cQryDad += "		             ON  SFT.FT_FILIAL  = '" + FWxFilial('SFT') + "' " + CRLF
+    cQryDad += "		             AND SFT.FT_TIPOMOV = 'E' "                 + CRLF
+    cQryDad += "		             AND SFT.FT_SERIE   = F3.F3_SERIE "	        + CRLF
+    cQryDad += " 	                 AND SFT.FT_NFISCAL = F3.F3_NFISCAL "       + CRLF
+    cQryDad += "		             AND SFT.FT_CLIEFOR = F3.F3_CLIEFOR "       + CRLF
+    cQryDad += "		             AND SFT.FT_LOJA    = F3.F3_LOJA "          + CRLF
+    cQryDad += "		             AND SFT.FT_CFOP    = '2407'     "          + CRLF
+    //cQryDad += "		             AND SFT.FT_ITEM    = SD1.D1_ITEM "    + CRLF
+    //cQryDad += "		             AND SFT.FT_PRODUTO = SD1.D1_COD "     + CRLF	
+    cQryDad += "		             AND SFT.D_E_L_E_T_ = ' ' "                 + CRLF
+	cQryDad += "		       WHERE                                         "  + CRLF    
+	cQryDad += "		           F3.F3_EMISSAO BETWEEN '" + DtoS(MV_PAR03) + "' AND '" + DtoS(MV_PAR04) + "'" + CRLF
+	cQryDad += "		           AND F3.F3_FILIAL  = '" + FWxFilial('SF3') + "' "+ CRLF
+    cQryDad += "                   AND F3.F3_NFISCAL = SF1.F1_DOC"              + CRLF
+    cQryDad += "                   AND F3.F3_SERIE   = SF1.F1_SERIE "           + CRLF 
+    cQryDad += "                   AND F3.F3_CLIEFOR = SF1.F1_FORNECE"          + CRLF
+    cQryDad += "                   AND F3.F3_LOJA    = SF1.F1_LOJA"             + CRLF 
+	cQryDad += "		           AND F3.D_E_L_E_T_ = ' ' "                    + CRLF
+ 	cQryDad += "		      GROUP BY SFT.FT_NFISCAL,SFT.FT_SERIE,SFT.FT_CLIEFOR,SFT.FT_LOJA) AS ICMS_DIFAL "              + CRLF   
+	cQryDad += "		,     (SELECT SUM(NVL(SFT.FT_ICMSCOM,0))  FROM " + RetSQLName( 'SF3' ) + " F3 " + CRLF
+	cQryDad += "		         LEFT JOIN " + RetSQLName( 'SFT' ) + " SFT "    + CRLF
+    cQryDad += "		             ON  SFT.FT_FILIAL  = '" + FWxFilial('SFT') + "' " + CRLF
+    cQryDad += "		             AND SFT.FT_TIPOMOV = 'E' "                 + CRLF
+    cQryDad += "		             AND SFT.FT_SERIE   = F3.F3_SERIE "	        + CRLF
+    cQryDad += " 	                 AND SFT.FT_NFISCAL = F3.F3_NFISCAL "       + CRLF
+    cQryDad += "		             AND SFT.FT_CLIEFOR = F3.F3_CLIEFOR "       + CRLF
+    cQryDad += "		             AND SFT.FT_LOJA    = F3.F3_LOJA "          + CRLF
+    cQryDad += "		             AND SFT.FT_CFOP    = '2556'     "          + CRLF
+    //cQryDad += "		             AND SFT.FT_ITEM    = SD1.D1_ITEM "    + CRLF
+    //cQryDad += "		             AND SFT.FT_PRODUTO = SD1.D1_COD "     + CRLF	
+    cQryDad += "		             AND SFT.D_E_L_E_T_ = ' ' "                 + CRLF
+	cQryDad += "		       WHERE                                         "  + CRLF    
+	cQryDad += "		           F3.F3_EMISSAO BETWEEN '" + DtoS(MV_PAR03) + "' AND '" + DtoS(MV_PAR04) + "'" + CRLF
+	cQryDad += "		           AND F3.F3_FILIAL  = '" + FWxFilial('SF3') + "' "+ CRLF
+    cQryDad += "                   AND F3.F3_NFISCAL = SF1.F1_DOC"              + CRLF
+    cQryDad += "                   AND F3.F3_SERIE   = SF1.F1_SERIE "           + CRLF 
+    cQryDad += "                   AND F3.F3_CLIEFOR = SF1.F1_FORNECE"          + CRLF
+    cQryDad += "                   AND F3.F3_LOJA    = SF1.F1_LOJA"             + CRLF 
+	cQryDad += "		           AND F3.D_E_L_E_T_ = ' ' "                    + CRLF
+ 	cQryDad += "		      GROUP BY SFT.FT_NFISCAL,SFT.FT_SERIE,SFT.FT_CLIEFOR,SFT.FT_LOJA) AS DIFAL_SUBST "              + CRLF   
+//    cQryDad += "        , SFT.FT_ICMSCOM  AS ICMS_DIFAL "                       + CRLF
     cQryDad += "		, SF3.F3_BASERET  AS BASE_SUBST  "                      + CRLF 
     cQryDad += "		, SF3.F3_ICMSRET  AS VALOR_SUBST "                      + CRLF 
     cQryDad += "		, SF3.F3_BASEIPI  AS BASE_IPI  "                        + CRLF 
@@ -152,20 +216,6 @@ Static Function fGeraExcel()
     cQryDad += "    AND SA2.A2_COD     = SF1.F1_FORNECE"                        + CRLF 
     cQryDad += "    AND SA2.A2_LOJA    = SF1.F1_LOJA "                          + CRLF 
     cQryDad += "    AND SA2.D_E_L_E_T_ = ' ' "                                  + CRLF 
-    //cQryDad += "LEFT JOIN "  + RetSQLName( 'SD1' ) + " SD1 "                    + CRLF //-- ITENS LIVROS FISCAIS
-	//cQryDad += "    ON SF1.F1_FILIAL   = '" + FWxFilial('SD1') + "' "            + CRLF 
-    //cQryDad += "    AND SF1.F1_DOC     = SD1.D1_DOC"                            + CRLF
-    //cQryDad += "    AND SF1.F1_SERIE   = SD1.D1_SERIE"                          + CRLF
-    //cQryDad += "    AND SF1.F1_FORNECE = SD1.D1_FORNECE"                        + CRLF
-    //cQryDad += "    AND SF1.F1_LOJA	   = SD1.D1_LOJA"                           + CRLF
-    //cQryDad += "    AND SF1.D_E_L_E_T_ = ' ' "	                                + CRLF
-    //cQryDad += "LEFT JOIN "  + RetSQLName( 'SFT' ) + " SFT "                    + CRLF //-- ITENS LIVROS FISCAIS
-	//cQryDad += "    ON SFT.FT_FILIAL  = '" + FWxFilial('SFT') + "' "            + CRLF 
-    //cQryDad += "    AND SFT.FT_NFISCAL = SF1.F1_DOC"                            + CRLF
-    //cQryDad += "    AND SFT.FT_SERIE   = SF1.F1_SERIE"                          + CRLF
-    //cQryDad += "    AND SFT.FT_CLIEFOR = SF1.F1_FORNECE"                        + CRLF
-    //cQryDad += "    AND SFT.FT_LOJA	  = SF1.F1_LOJA"                            + CRLF
-    //cQryDad += "    AND SFT.D_E_L_E_T_ = ' ' "	                                + CRLF
     cQryDad += "LEFT JOIN "  + RetSQLName( 'SF3' ) + " SF3 "                    + CRLF //-- LIVROS FISCAIS CABEÇALHO
     cQryDad += "    ON SF3.F3_FILIAL   = '" + FWxFilial('SF3') + "' "           + CRLF 
     cQryDad += "    AND SF3.F3_NFISCAL = SF1.F1_DOC"                            + CRLF
@@ -173,9 +223,7 @@ Static Function fGeraExcel()
     cQryDad += "    AND SF3.F3_EMISSAO = SF1.F1_EMISSAO"                        + CRLF
     cQryDad += "    AND SF3.F3_CLIEFOR = SF1.F1_FORNECE"                        + CRLF
     cQryDad += "    AND SF3.F3_LOJA    = SF1.F1_LOJA"                           + CRLF
-//    cQryDad += "    AND SF3.F3_CFO     = SD1.D1_CF  "                           + CRLF
     cQryDad += "    AND SF3.D_E_L_E_T_ = ' ' "	                                + CRLF
-
     cQryDad += "WHERE  "	                                            + CRLF         
     cQryDad += "    SF1.F1_FILIAL 		= '" + FWxFilial('SF1') + "' "  + CRLF
 	
@@ -213,8 +261,6 @@ Static Function fGeraExcel()
     cQryDad += "Order BY "                      + CRLF
     cQryDad += "     SF1.F1_DOC "               + CRLF 
     cQryDad += "   , SF1.F1_SERIE "             + CRLF
-
-
 
 /*    cQryDad += "GROUP BY "                      + CRLF 
     cQryDad += "    SF1.F1_FILIAL "             + CRLF    
@@ -278,6 +324,7 @@ Static Function fGeraExcel()
      
     //Criando a Tabela e as colunas
     oFWMsExcel:AddTable(cWorkSheet, cTitulo)
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "FILIAL", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "CNPJ", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "INS_EST", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "CODIGO", 1, 1, .F.)
@@ -293,30 +340,31 @@ Static Function fGeraExcel()
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "DT_EMISSAO", 1, 1, .F.)    
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "DT_ENTRADA", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "DATA LANCAMENTO", 1, 1, .F.)
-    oFWMSExcel:AddColumn(cWorkSheet, cTitulo, "VALOR_ITENS", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VALOR_CONTABIL", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "BASE_ICMS", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VAL_ICMS", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "ICMS_ISENTO", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "ICMS_OUTROS", 1, 1, .F.)
-    oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "ICMS_DIFAL", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "BASE_SUBST ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, " VALOR_SUBST", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "BASE_IPI ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VAL_IPI ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "IPI_ISENTO ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "IPI_OUTROS ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, " OUTRAS_DESPESAS", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, " DESCONTO", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "BASE_PIS ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VALOR_PIS ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "BASE_COF ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VALOR_COF ", 1, 1, .F.)
+    oFWMSExcel:AddColumn(cWorkSheet, cTitulo, "VALOR_ITENS", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VALOR_CONTABIL", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "BASE_ICMS", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VAL_ICMS", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "ICMS_ISENTO", 1, 1, .F.,"#,##0.00")
+	//oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "ICMS_OUTROS", 1, 1, .F.,"#,##0.00")
+    //oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "ICMS_DIFAL", 1, 1, .F.,"#,##0.00")
+    oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "DIFAL_SUBST", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "BASE_SUBST ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, " VALOR_SUBST", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "BASE_IPI ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VAL_IPI ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "IPI_ISENTO ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "IPI_OUTROS ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, " OUTRAS_DESPESAS", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, " DESCONTO", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "BASE_PIS ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VALOR_PIS ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "BASE_COF ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VALOR_COF ", 1, 1, .F.,"#,##0.00")
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "CHAVE ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "PIS_ST_ZFM ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VAL_PISSTZFM ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, " COF_ST_ZFM", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VAL_COFST_ZFM ", 1, 1, .F.)
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "PIS_ST_ZFM ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VAL_PISSTZFM ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, " COF_ST_ZFM", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "VAL_COFST_ZFM ", 1, 1, .F.,"#,##0.00")
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, " OBSERVACAO", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "USERINC ", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSheet, cTitulo, "USERALT ", 1, 1, .F.) 
@@ -349,26 +397,27 @@ Static Function fGeraExcel()
    
         IncProc("Adicionando registro " + cValToChar(nAtual) + " de " + cValToChar(nTotal) + "...")
         IF Empty((QRY_DAD)->F3_DTCANC) 
+            
          nAtual++
 
-         	// TRATAMENTO PARA BUSCAR O LOG DO USUÁRIO.
+         	// TRATAMENTO PARA BUSCAR O LOG DO USUÝRIO.
             cKey := (QRY_DAD)->FILIAL + (QRY_DAD)->NOTA_FISCAL + (QRY_DAD)->SERIE + (QRY_DAD)->CODIGO + (QRY_DAD)->LOJA + (QRY_DAD)->TIPO
             aLog := ConvUsr( cKey )
             cLogInc := aLog[1]
             cLogAlt := aLog[2]
 
-            If (QRY_DAD)->TIPO $ "B|D" // Benefeciamento ou devolução
+            If (QRY_DAD)->TIPO = "D" // |B Benefeciamento ou devolução
 
-				VerCli((QRY_DAD)->CODIGO , (QRY_DAD)->LOJA) // Buscar dados do Cliente
+				//VerCli((QRY_DAD)->CODIGO , (QRY_DAD)->LOJA) // Buscar dados do Cliente
                 
-                /*If SA1->(DbSeek( xFilial("SA1") + (QRY_DAD)->CODIGO + (QRY_DAD)->LOJA ))
+                If SA1->(DbSeek( xFilial("SA1") + (QRY_DAD)->CODIGO + (QRY_DAD)->LOJA ))
 					cCliFor	:= SA1->A1_NOME
 					cCGC	:= SA1->A1_CGC 
                     cCodigo := SA1->A1_COD  
                     cLoja   := SA1->A1_LOJA                                      
 				    cInsc   := SA1->A1_INSCR
                     cUF     := SA1->A1_EST
-                EndIf*/
+                EndIf
             Else
  					cCliFor	:= (QRY_DAD)->FORNECEDOR
                     cCGC	:= (QRY_DAD)->CNPJ
@@ -378,8 +427,23 @@ Static Function fGeraExcel()
                     //cUF     := SA2->A2_EST                   
             EndIf 
 
+            IF Empty((QRY_DAD)->CFOP) 
+                cCFOP := 'N�o h� SF3'
+            ELSE
+                cCFOP := (QRY_DAD)->CFOP
+            ENDIF
+
+            _nICMS_DIFAL := 0
+            _nICMS_SUBST := 0
+
+            IF (QRY_DAD)->ICMS_DIFAL > 0 .AND. cCFOP = '2407' 
+                _nICMS_DIFAL := (QRY_DAD)->ICMS_DIFAL
+            ELSEIF (QRY_DAD)->DIFAL_SUBST > 0 .AND. cCFOP = '2556'
+                _nICMS_SUBST := (QRY_DAD)->DIFAL_SUBST
+            ENDIF
          //Adicionando uma nova linha
          oFWMsExcel:AddRow(cWorkSheet, cTitulo, {;
+                     (QRY_DAD)->FILIAL       ,;
                      cCGC     ,;
                      cInsc    ,;
                      cCodigo  ,;
@@ -391,7 +455,7 @@ Static Function fGeraExcel()
                      (QRY_DAD)->TIPO         ,;
                      (QRY_DAD)->FORMULARIO   ,;
                      (QRY_DAD)->ESPECIE      ,;
-                     (QRY_DAD)->CFOP         ,;
+                     cCFOP                   ,;
                      (QRY_DAD)->DT_EMIS      ,;                     
                      (QRY_DAD)->DT_ENTRADA   ,;
                      (QRY_DAD)->DT_LANC      ,;
@@ -401,7 +465,6 @@ Static Function fGeraExcel()
                      (QRY_DAD)->VAL_ICMS     ,;					
                      (QRY_DAD)->ICMS_ISENTO  ,;
                      (QRY_DAD)->ICMS_OUTROS  ,;
-                     (QRY_DAD)->ICMS_DIFAL   ,;
                      (QRY_DAD)->BASE_SUBST   ,;
                      (QRY_DAD)->VALOR_SUBST  ,;
                      (QRY_DAD)->BASE_IPI     ,;
@@ -422,6 +485,8 @@ Static Function fGeraExcel()
                      (QRY_DAD)->OBSERVACAO   ,;
                      cLogInc                 ,;
                      cLogAlt })
+                    // _nICMS_DIFAL.;
+                    // _nICMS_SUBST,;
         ENDIF
         (QRY_DAD)->(DbSkip())
     EndDo
@@ -432,6 +497,7 @@ Static Function fGeraExcel()
      
     //Criando a Tabela e as colunas
     oFWMsExcel:AddTable(cWorkSh, cTitul)
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "FILIAL", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, "CNPJ", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, "INS_EST", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, "CODIGO", 1, 1, .F.)
@@ -447,30 +513,31 @@ Static Function fGeraExcel()
     oFWMsExcel:AddColumn(cWorkSh, cTitul, "DT_EMIS", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, "DT_ENTRADA", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, "DATA CANCELAMENTO", 1, 1, .F.)
-    oFWMSExcel:AddColumn(cWorkSh, cTitul, "VALOR_ITENS", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, "VALOR_CONTABIL", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, "BASE_ICMS", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, "VAL_ICMS", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, "ICMS_ISENTO", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, "ICMS_OUTROS", 1, 1, .F.)
-    oFWMsExcel:AddColumn(cWorkSh, cTitul, "ICMS_DIFAL", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, "BASE_SUBST ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, " VALOR_SUBST", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, "BASE_IPI ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, "VAL_IPI ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, "IPI_ISENTO ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, "IPI_OUTROS ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, " OUTRAS_DESPESAS", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, " DESCONTO", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, "BASE_PIS ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, "VALOR_PIS ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, "BASE_COF ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, "VALOR_COF ", 1, 1, .F.)
+    oFWMSExcel:AddColumn(cWorkSh, cTitul, "VALOR_ITENS", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "VALOR_CONTABIL", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "BASE_ICMS", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "VAL_ICMS", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "ICMS_ISENTO", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "ICMS_OUTROS", 1, 1, .F.,"#,##0.00")
+    //oFWMsExcel:AddColumn(cWorkSh, cTitul, "ICMS_DIFAL", 1, 1, .F.,"#,##0.00")
+    //oFWMsExcel:AddColumn(cWorkSh, cTitul, "DIFAL_SUBST", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "BASE_SUBST ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, " VALOR_SUBST", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "BASE_IPI ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "VAL_IPI ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "IPI_ISENTO ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "IPI_OUTROS ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, " OUTRAS_DESPESAS", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, " DESCONTO", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "BASE_PIS ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "VALOR_PIS ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "BASE_COF ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "VALOR_COF ", 1, 1, .F.,"#,##0.00")
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, "CHAVE ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, "PIS_ST_ZFM ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, "VAL_PISSTZFM ", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, " COF_ST_ZFM", 1, 1, .F.)
-	oFWMsExcel:AddColumn(cWorkSh, cTitul, "VAL_COFST_ZFM ", 1, 1, .F.)
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "PIS_ST_ZFM ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "VAL_PISSTZFM ", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, " COF_ST_ZFM", 1, 1, .F.,"#,##0.00")
+	oFWMsExcel:AddColumn(cWorkSh, cTitul, "VAL_COFST_ZFM ", 1, 1, .F.,"#,##0.00")
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, " OBSERVACAO", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, "USERINC ", 1, 1, .F.)
 	oFWMsExcel:AddColumn(cWorkSh, cTitul, "USERALT ", 1, 1, .F.) 
@@ -488,14 +555,24 @@ Static Function fGeraExcel()
         IF !Empty((QRY_DAD)->F3_DTCANC) 
             nAtual++
 
-         	// TRATAMENTO PARA BUSCAR O LOG DO USUÁRIO.
+         	// TRATAMENTO PARA BUSCAR O LOG DO USUÝRIO.
             cKey := (QRY_DAD)->FILIAL + (QRY_DAD)->NOTA_FISCAL + (QRY_DAD)->SERIE + (QRY_DAD)->CODIGO + (QRY_DAD)->LOJA + (QRY_DAD)->TIPO
             aLog := ConvUsr( cKey )
             cLogInc := aLog[1]
             cLogAlt := aLog[2]
 
+            _nICMS_DIFAL := 0
+            _nICMS_SUBST := 0
+
+            IF (QRY_DAD)->ICMS_DIFAL > 0 .AND. cCFOP = '2407' 
+                _nICMS_DIFAL := (QRY_DAD)->ICMS_DIFAL
+            ELSEIF (QRY_DAD)->DIFAL_SUBST > 0 .AND. cCFOP = '2556'
+                _nICMS_SUBST := (QRY_DAD)->DIFAL_SUBST
+            ENDIF
+
         //Adicionando uma nova linha
        oFWMsExcel:AddRow(cWorkSh, cTitul, {      ;
+                     (QRY_DAD)->FILIAL          ,;
                      (QRY_DAD)->CNPJ            ,;
                      (QRY_DAD)->INS_EST         ,;
                      (QRY_DAD)->CODIGO          ,;
@@ -517,7 +594,6 @@ Static Function fGeraExcel()
                      (QRY_DAD)->VAL_ICMS        ,;					
                      (QRY_DAD)->ICMS_ISENTO     ,;
                      (QRY_DAD)->ICMS_OUTROS     ,;
-                     (QRY_DAD)->ICMS_DIFAL      ,;
                      (QRY_DAD)->BASE_SUBST      ,;
                      (QRY_DAD)->VALOR_SUBST     ,;
                      (QRY_DAD)->BASE_IPI        ,;
@@ -538,6 +614,8 @@ Static Function fGeraExcel()
                      (QRY_DAD)->OBSERVACAO      ,;
                      cLogInc                    ,;
                      cLogAlt   })
+                    // _nICMS_DIFAL     ,;
+                    // _nICMS_SUBST     ,;
         ENDIF
         (QRY_DAD)->(DbSkip())
     EndDo
