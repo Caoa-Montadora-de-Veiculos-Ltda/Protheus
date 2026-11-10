@@ -673,36 +673,35 @@ Default _lVazio := .F.
     _oJson["a1_Filial"]     := SA1->A1_COD          // Codigo do Cliente    
     _oJson["a1_cod"]        := SA1->A1_COD          // Codigo do Cliente    
     _oJson["a1_loja"]       := SA1->A1_LOJA         // Loja do Cliente
-    _oJson["a1_xlc"]        := SA1->A1_XLC          // Limite Credito 
-    _oJson["a1_xdtlc"]      := DToC(SA1->A1_XDTLC)  // Data do Limite de Credito   
-    _oJson["a1_xtpcred"]    := SA1->A1_XTPCRED      // Tipo de Limite de Credito
-    _oJson["a1_xfpsal"]     := SA1->A1_XFPSAL       // Saldo de Credito
-    _oJson["a1_xfpatr"]     := SA1->A1_XFPATR       // Titulos em atraso   
-    _oJson["a1_xlmusa"]     := SA1->A1_XLMUSA       // Titulos em Aberto 
-    _oJson["a1_xstafp"]     := SA1->A1_XSTAFP       // Status de Credito   
-    _oJson["a1_xpedfp"]     := SA1->A1_XPEDFP       // Ped.Pecas(Res/Fat/Sep)     
-    _oJson["a1_xvalbo"]     := SA1->A1_XVALBO       // Pedidos com BO Parados 
-    _oJson["a1_xblqven"]    := SA1->A1_XBLQVEN      // Bloqueia Vencido 
-    _oJson["a1_xblqlc"]     := SA1->A1_XBLQLC       // Bloqueia Vencido 
     _oJson["a1_xlcfil"]     := SA1->A1_XLCFIL       // Filial do Limite de Credito
     _oJson["status_lc"]     := ""                   // Status de retorno limite de credito
-    
+
     // 2. Preenchendo o nó "calculo" separadamente
+    _oGrava["valor_atraso"]    := 0
+    _oGrava["a1_xlc"]        := SA1->A1_XLC          // Limite Credito 
+    _oGrava["a1_xdtlc"]      := DToC(SA1->A1_XDTLC)  // Data do Limite de Credito   
+    _oGrava["a1_xtpcred"]    := SA1->A1_XTPCRED      // Tipo de Limite de Credito
+    _oGrava["a1_xfpsal"]     := SA1->A1_XFPSAL       // Saldo de Credito
+    _oGrava["a1_xfpatr"]     := SA1->A1_XFPATR       // Titulos em atraso   
+    _oGrava["a1_xlmusa"]     := SA1->A1_XLMUSA       // Titulos em Aberto 
+    _oGrava["a1_xstafp"]     := SA1->A1_XSTAFP       // Status de Credito   
+    _oGrava["a1_xpedfp"]     := SA1->A1_XPEDFP       // Ped.Pecas(Res/Fat/Sep)     
+    _oGrava["a1_xvalbo"]     := SA1->A1_XVALBO       // Pedidos com BO Parados 
+    _oGrava["a1_xblqven"]    := SA1->A1_XBLQVEN      // Bloqueia Vencido 
+    _oGrava["a1_xblqlc"]     := SA1->A1_XBLQLC       // Status do Cliente
+
+
+    // 3. Preenchendo o nó "calculo" separadamente
     _oCalculo["valor_atraso"]    := 0
     _oCalculo["valor_aberto"]    := 0
     _oCalculo["valor_bo"]        := 0
     _oCalculo["valor_pedido"]    := 0
     _oCalculo["valor_calculado"] := 0
-    // 3. Preenchendo o nó "acumulo" separadamente
-    _oAcumulo["valor_atraso"]    := 0
-    _oAcumulo["valor_aberto"]    := 0
-    _oAcumulo["valor_bo"]        := 0
-    _oAcumulo["valor_pedido"]    := 0
-    _oAcumulo["valor_calculado"] := 0
+
     // 4. Anexando os nós ao JSON principal de forma segura
+    _oJson["grava"]     := _oGrava
     _oJson["calculo"]   := _oCalculo
-    _oJson["acumulo"]   := _oAcumulo
-    _oJson["log"]       := _oAcumulo
+    _oJson["log"]       := {}
     If _lVazio 
         SA1->(DbGoto(_nRegSA1))
     Endif 
