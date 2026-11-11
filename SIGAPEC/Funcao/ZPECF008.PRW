@@ -78,9 +78,11 @@ User Function ZPECF008()
 	Public _cClienteBC  := ""
 
 	Begin Sequence
-		U_ZFT14NOV("000002")
-		Return Nil 
-
+		_lDebug := .F. 
+		If _lDebug 
+			U_ZFT14NOV("000002")
+		Endif 
+			
 		If !_lZPECF008                             
 			Break
 		Endif        

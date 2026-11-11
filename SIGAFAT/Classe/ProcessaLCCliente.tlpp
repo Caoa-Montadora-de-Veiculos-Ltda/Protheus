@@ -173,12 +173,9 @@ Begin Sequence
         _nValCalculado := If(SA1->A1_XLCFIL == "1",0,_oSaldoLC["calculo"]["valor_pedido"])  //Para Anapolis deixar valor zerado
         _oSaldoLC["calculo"]["valor_calculado"] := _nValCalculado
 
-
-//            _nValPCalc += _nValPed
-
+        ::_oSaldoLC := _oSaldoLC
         Self:AtualizaLC()
         
-        ::_oSaldoLC := _oSaldoLC
         If _lZera
             Self:ZeroLC(_cCliFat, _cLoja, _cTpCred)
         EndIf
@@ -659,9 +656,8 @@ Serializa os campos de limite de crédito da SA1 para um JsonObject.
 Method GetClientJson(_lVazio) Class ProcessaLCCliente
 Local _oJson    := JsonObject():New()
 Local _oCalculo := JsonObject():New()
-Local _oAcumulo := JsonObject():New()
+Local _oGrava   := JsonObject():New()
 Local _nRegSA1  := SA1->(Recno())
-Local _aRet     := {}
 
 Default _lVazio := .F.
 
@@ -673,13 +669,11 @@ Default _lVazio := .F.
     _oJson["a1_Filial"]     := SA1->A1_COD          // Codigo do Cliente    
     _oJson["a1_cod"]        := SA1->A1_COD          // Codigo do Cliente    
     _oJson["a1_loja"]       := SA1->A1_LOJA         // Loja do Cliente
-    _oJson["a1_xlcfil"]     := SA1->A1_XLCFIL       // Filial do Limite de Credito
-    _oJson["status_lc"]     := ""                   // Status de retorno limite de credito
 
-    // 2. Preenchendo o nó "calculo" separadamente
-    _oGrava["valor_atraso"]    := 0
+    // 2. Preenchendo o nó "Gravar" separadamente
+    _oGrava["a1_xlcfil"]     := SA1->A1_XLCFIL       // Filial do Limite de Credito
     _oGrava["a1_xlc"]        := SA1->A1_XLC          // Limite Credito 
-    _oGrava["a1_xdtlc"]      := DToC(SA1->A1_XDTLC)  // Data do Limite de Credito   
+    _oGrava["a1_xdtlc"]      := DtoS(SA1->A1_XDTLC)  // Data do Limite de Credito   
     _oGrava["a1_xtpcred"]    := SA1->A1_XTPCRED      // Tipo de Limite de Credito
     _oGrava["a1_xfpsal"]     := SA1->A1_XFPSAL       // Saldo de Credito
     _oGrava["a1_xfpatr"]     := SA1->A1_XFPATR       // Titulos em atraso   
@@ -689,7 +683,6 @@ Default _lVazio := .F.
     _oGrava["a1_xvalbo"]     := SA1->A1_XVALBO       // Pedidos com BO Parados 
     _oGrava["a1_xblqven"]    := SA1->A1_XBLQVEN      // Bloqueia Vencido 
     _oGrava["a1_xblqlc"]     := SA1->A1_XBLQLC       // Status do Cliente
-
 
     // 3. Preenchendo o nó "calculo" separadamente
     _oCalculo["valor_atraso"]    := 0
@@ -705,7 +698,6 @@ Default _lVazio := .F.
     If _lVazio 
         SA1->(DbGoto(_nRegSA1))
     Endif 
-    Aadd(_aRet, _oJson )
 Return _oJson
 
 
@@ -716,7 +708,7 @@ Return _oJson
 @author     CAOA - DAC Denilso
 @project    GAP758 - Melhoria Limite de Credito a vista
 @since      29/09/2026
-@Obs		
+@Obs		'
 @Historico 
 /*/
 Method AtualizaLC(_lVazio) Class ProcessaLCCliente
@@ -726,77 +718,75 @@ Local _nPosCpo                                  As Numeric
 Local _xValor                                   As Variant
 Local _cMsg                                     As CharacTer
 Local _cKey                                     As CharacTer
+Local _oGrava                                   As Object
+Local _oCalculo                                 As Object
 
 Default _lVazio := .F.
+    If !_oSaldoLC:HasProperty("grava")
+        _cMsg := "Nao encontrada tag para gravação de dados "
+        Self:Gravalog(_cMsg)
+    Endif 
 
-    If _oSaldoLC["a1_xblqlc"] == "1" // 1 - Bloqueio Manual
-        _oSaldoLC["a1_xstafp"]  := "5"
-        _oSaldoLC["status_lc"]  := "5"
-    ElseIf _oSaldoLC["a1_xblqlc"] == "2" // 2 - Descredenciado
-        _oSaldoLC["a1_xtpcred"] := "0"
-        _oSaldoLC["a1_xlc"]     := 0
-        _oSaldoLC["a1_xfpatr"]  := 0
-        _oSaldoLC["a1_xlmusa"]  := 0
-        _oSaldoLC["a1_xvalbo"]  := 0
-        _oSaldoLC["a1_xpedfp"]  := 0
-        _oSaldoLC["a1_xfpsal"]  := 0
-        _oSaldoLC["a1_xblqven"] := ""
-        _oSaldoLC["a1_xdtlc"]   := CToD("//")
-        _oSaldoLC["a1_xstafp"]  := "5"
-        _oSaldoLC["status_lc"]  := "5"
-        
-    ElseIf _oSaldoLC["a1_xtpcred"] == "0" // 0 - Nao Possui
-        _oSaldoLC["a1_xlc"]     := 0
-        _oSaldoLC["a1_xfpsal"]  := 0
-        _oSaldoLC["a1_xdtlc"]   := CToD("//")
-        _oSaldoLC["a1_xblqven"] := ""
-        _oSaldoLC["a1_xstafp"]  := " "
-        _oSaldoLC["status_lc"]  := "5"
-        
+    _oGrava     := _oSaldoLC:GetJsonObject("grava")
+    _oCalculo   := _oSaldoLC:GetJsonObject("calculo")
+
+    
+    If _oGrava["a1_xblqlc"] == "1" // 1 - Bloqueio Manual
+        _oGrava["a1_xstafp"]  := "5"
+        _oGrava["status_lc"]  := "5"
+    ElseIf _oGrava["a1_xblqlc"] == "2" // 2 - Descredenciado
+        _oGrava["a1_xtpcred"] := "0"
+        _oGrava["a1_xlc"]     := 0
+        _oGrava["a1_xfpatr"]  := 0
+        _oGrava["a1_xlmusa"]  := 0
+        _oGrava["a1_xvalbo"]  := 0
+        _oGrava["a1_xpedfp"]  := 0
+        _oGrava["a1_xfpsal"]  := 0
+        _oGrava["a1_xblqven"] := " "
+        _oGrava["a1_xdtlc"]   := " "
+        _oGrava["a1_xstafp"]  := "5"
+    ElseIf _oSaldoLC["grava"]["a1_xtpcred"] == "0" // 0 - Nao Possui
+        _oGrava["a1_xlc"]     := 0
+        _oGrava["a1_xfpsal"]  := 0
+        _oGrava["a1_xdtlc"]   := " "
+        _oGrava["a1_xblqven"] := " "
+        _oGrava["a1_xstafp"]  := " "
     Else
         // Corrigido: adicionadas as aspas na chave "valor_calculado"
-        _nSaldo := (SA1->A1_XLC - (_oSaldoLC["calculo"]["valor_aberto"] + _oSaldoLC["calculo"]["valor_calculado"]))
-        
-        _oSaldoLC["a1_xfpatr"]  := _oSaldoLC["calculo"]["valor_atraso"]
-        _oSaldoLC["a1_xlmusa"]  := _oSaldoLC["calculo"]["valor_aberto"]
-        _oSaldoLC["a1_xvalbo"]  := _oSaldoLC["calculo"]["valor_bo"]
-        _oSaldoLC["a1_xpedfp"]  := _oSaldoLC["calculo"]["valor_pedido"]
-        _oSaldoLC["a1_xfpsal"]  := _nSaldo
-        
+        _nSaldo := (SA1->A1_XLC - (_oCalculo["valor_aberto"] + _oCalculo["valor_calculado"]))
+        _oGrava["a1_xfpatr"]  := _oCalculo["valor_atraso"]
+        _oGrava["a1_xlmusa"]  := _oCalculo["valor_aberto"]
+        _oGrava["a1_xvalbo"]  := _oCalculo["valor_bo"]
+        _oGrava["a1_xpedfp"]  := _oCalculo["valor_pedido"]
+        _oGrava["a1_xfpsal"]  := _nSaldo
         // Corrigido: todas as chaves do objeto agora utilizam string entre colchetes
         If _nSaldo <= 0                               // FALTA DE SALDO
-            _oSaldoLC["a1_xstafp"] := "2"
-        ElseIf _oSaldoLC["a1_xdtlc"] < Date()
-            _oSaldoLC["a1_xstafp"] := "4"             // CREDITO VENCIDO
-        ElseIf _oSaldoLC["a1_xfpatr"] > 0
-            If _oSaldoLC["a1_xblqven"] == "1"         // BLOQUEIA POR ATRASO SOMENTE SE O Bloq.Vencido = "1-SIM"
-                _oSaldoLC["a1_xstafp"] := "3"         // TITULOS EM ATRASO
+            _oGrava["a1_xstafp"] := "2"
+        ElseIf _oGrava["a1_xdtlc"] < DtoS(Date())
+            _oGrava["a1_xstafp"] := "4"             // CREDITO VENCIDO
+        ElseIf _oGrava["a1_xfpatr"] > 0
+            If _oGrava["a1_xblqven"] == "1"         // BLOQUEIA POR ATRASO SOMENTE SE O Bloq.Vencido = "1-SIM"
+                _oGrava["a1_xstafp"] := "3"         // TITULOS EM ATRASO
             Else
-                _oSaldoLC["a1_xstafp"] := "1"         // CREDITO DISPONIVEL  
+                _oGrava["a1_xstafp"] := "1"         // CREDITO DISPONIVEL  
             EndIf
         Else
-            If _oSaldoLC["a1_xstafp"] <> "1"
-                _oSaldoLC["a1_xstafp"] := "1"         // CREDITO DISPONIVEL
+            If _oGrava["a1_xstafp"] <> "1"
+                _oGrava["a1_xstafp"] := "1"         // CREDITO DISPONIVEL
             EndIf
         EndIf
     EndIf
 
-    // Pega todas as chaves (propriedades) do JSON
-    _aNames := jObj:GetNames()
-
-	_cQuery := "UPDATE " +RetSqlName("SA1")+ " SA1" 						+ CRLF
+    _aNames := _oGrava:GetNames()
+	_cQuery := "UPDATE " +RetSqlName("SA1")+ " SA1" 	+ CRLF
 	_cQuery += "SET 	" 								+ CRLF
     For _nPos := 1 To Len(_aNames)
-        _cKey := Upper(AllTrim(aNames[_nPos]))
-        // Pula o objeto aninhado "calculo" (ou qualquer chave que seja um objeto/array)
-        If !_cKey $ "a1_" .Or. ValType(_oSaldoLC[_cKey]) $ "A/O"  //acumulo
-            Loop
-        EndIf
-        _xValor     := _oSaldoLC[_cKey]
-        _nPosCpo    := FieldPos(Upper(_cKey))
+        _cKey       := AllTrim(_aNames[_nPos])
+        _xValor     := _oGrava[_cKey]
+        _nPosCpo    := SA1->(FieldPos(Upper(_cKey)))
         If _nPosCpo > 0
-            cValToChar(_xValor) 
-            __cQuery += " SA1."+_cKey+" = "+ _xValor     + CRLF          
+            _xValor := ZAjustaCpo(_xValor, Upper(_cKey))  
+            _cQuery += " SA1."+Upper(_cKey)+" = "+ _xValor + CRLF          
         Else 
             _cMsg := "Problemas na gravação do campo "+_cKey
             Self:Gravalog(_cMsg)
@@ -823,6 +813,27 @@ Default _lVazio := .F.
 	End Transaction
 
 Return Nil 
+
+
+Static Function ZAjustaCpo(_xValor, _cCampo)
+Local _xRet     := _xValor          As Variant
+Local _cTipo    :=  ""              As CharacTer
+    _cTipo := (_cCampo)[3]
+    If _cTipo == "N"
+        _xRet := cValToChar(_xValor)
+    ElseIf _cTipo == "D"
+        _xRet := "'"+_xValor+"'"
+    ElseIf _cTipo == "L"
+        If _xValor
+            _xRet := "'T'"
+        Else 
+            _xRet := "'F'"
+        Endif
+    Else 
+        _xRet := "'"+_xValor+"'"
+    Endif 
+Return  _xRet   
+        
 
 
 /*/{Protheus.doc} GetFiliaisProcessa
