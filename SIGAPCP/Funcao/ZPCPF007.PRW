@@ -242,6 +242,7 @@ Local _cPropAtu		:= SuperGetMV( "CMV_VEI011"  ,,"000373")  //000373 Proprietario
 Local _cPropLjAtu	:= SuperGetMV( "CMV_VEI012"  ,,"01")
 Local _cFunNameAnt 	:= FunName()
 Local _nModuloAnt  	:= nModulo
+Local cErro			:= ""
 
 Default _aMens		:= {}
 
@@ -327,6 +328,9 @@ FWMVCRotAuto(oModel					,; //Model
 
 If lMsErroAuto            
 	_aError   := oModel:GetErrorMessage()
+	//Dac -Denilso Alterado para cValToChar  16/09/2026
+	//cErro +=  "Id do formulário de origem:" + ' [' + AllToChar( _aError[1]  ) + ']'+_cCRLF 
+	cErro :=  ""
 	cErro +=  "Id do formulário de origem:" + ' [' + AllToChar( _aError[1]  ) + ']'+CRLF 
 	cErro +=  "Id do campo de origem:     " + ' [' + AllToChar( _aError[2]  ) + ']'+CRLF
 	cErro +=  "Id do formulário de erro:  " + ' [' + AllToChar( _aError[3]  ) + ']'+CRLF

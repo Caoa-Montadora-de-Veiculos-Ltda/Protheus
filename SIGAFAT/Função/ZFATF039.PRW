@@ -34,13 +34,13 @@ Static _oTela 		:= Nil
 Static _oPanelDown 	:= Nil
 Static _dDataIni	:= CtoD(Space(08))
 Static _dDataFim 	:= Date()
-
+Static aStats		:= {}
+Static cStats		:= 1
 Static _cNotaDe	 	:= Space(TamSx3("F2_DOC")[1])
 Static _cNotaAte 	:= Space(TamSx3("F2_DOC")[1])
 Static _cCodCli  	:= Space(TamSx3("F2_CLIENTE")[1])
 Static cCodCli		:= Space(TamSx3("F2_CLIENTE")[1])
 Static cCondPgto	:= Space(TamSx3("F2_COND")[1])
-//Static _cCNPJCli 	:= Space(TamSx3("A1_CGC")[1])
 Static nSaldo		:= 0
 Static cSaldoDisp	:= ""
 Static cNomeCli		:= Space(TamSx3("ZB0_NOMCLI")[1])
@@ -68,8 +68,6 @@ Begin Sequence
 		DbSelectArea(cAliasTmp)
 
 		// Configuracoes do browse principal
-		//oBrwZFATF039:SetAlias(cAliasTmp)
-		//oBrwZFATF039:SetDescription(cTitulo)
 		cLote := BuscaLote()
 		oBrwZFATF039:SetDescription(cTitulo + cLote)
 
@@ -97,13 +95,13 @@ Begin Sequence
 
 		// Botao para processar
 		oBrwZFATF039:AddButton( "Selecionar Notas Fiscais"	, { || FwMsgRun( , { || U_SelNotas()    } , "Localizando Notas Fiscais"  , "Aguarde..." ) },,,, .F. , 2 )
-		oBrwZFATF039:AddButton( "Enviar Lote Banco" 		, { || FwMsgRun( , { || EnviaArquivos() } , "Transmitindo Notas Fiscais" , "Aguarde..." ) },,,, .F. , 2 )
+		oBrwZFATF039:AddButton( "Enviar Lote Banco" 		, { || FwMsgRun( , { || EnviaArquivos() } , "Transmitindo Notas Fiscais" , "Aguarde..." ),CloseBrowse() },,,, .F. , 2 )
 		oBrwZFATF039:AddButton( "Fechar"                   	, { || MsAguarde( { || CloseBrowse() } , 'Encerrando...' ) } , , 2 , , .F. )
 		oBrwZFATF039:AddButton( "Planilha Financeira"		, { || FwMsgRun( , { || PlanFin()    } , "Calculando Planilha Financeira"  , "Aguarde..." ) },,,, .F. , 2 )
 
 		oBrwZFATF039:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
 		oBrwZFATF039:Activate() 	// Exibe o browse
-		
+			
 	EndIf
 
 End Sequence
@@ -136,6 +134,12 @@ Static cMark  := GetMark()
 
 // Implementação da função
 Begin Sequence
+
+	If Empty(cMark)
+
+		cMark  := GetMark()
+
+	EndIf
 
 	If !Empty(cAliasTmp) .And. Select((cAliasTmp)) <> 0
 
@@ -273,15 +277,10 @@ Local _aObjCoords	:= {}
 Local _aArea 		:= GetArea()
 Local _aColumns		:= {}
 Local _aCampos		:= {}
-//Local aCliente 		:= {}
-/*Local _nRet := 0
-Local _aSays		:= {} // Mensagens exibidas na tela de parametros
-Local _aButtons		:= {} // Botoes da tela de parametros*/
 Local _aParam		:= {} // Parametros da tela de parametros
 
 Static cGrpEconomico := Space(TamSx3("ZB0_GRPMON")[1]) //Local cGrpEconomico	:= cCodCli
-Static _aRet		:= {} // parametros retornados pelo FormBatch
-//Static aSeleciodados	:= {}
+Static _aRet		 := {} // parametros retornados pelo FormBatch
 
 Begin Sequence
 
@@ -310,6 +309,8 @@ Begin Sequence
 	cCodCli     := ""
 	_dDataIni	:= CtoD(Space(08))
 	_dDataFim 	:= Date()
+	aStats		:= { " " , "NF Não Enviada" , "NF Enviada" , "NF Na fila de Envio" }
+	cStats 		:= ""
 	_cNotaDe 	:= Space(TamSx3("F2_DOC")[1])
 	_cNotaAte 	:= Space(TamSx3("F2_DOC")[1])
 
@@ -345,24 +346,26 @@ Begin Sequence
 	_nLinha := _aObjSize[1,1]*0.2
 	_nCol   := _aObjSize[1,2] + 10  
 
-	@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Emissão De") SIZE 038,007 		OF _oPanelUp PIXEL
-	@ _nLinha+6	, _nCol+1 	MSGET _dDataIni SIZE 040,007	OF _oPanelUp 		PIXEL WHEN .T. VALID .T.
-	@ _nLinha	, _nCol+80 	SAY   OemToAnsi("Emissão Até") SIZE 038,007 			OF _oPanelUp PIXEL
-	@ _nLinha+6	, _nCol+80	MSGET _dDataFim SIZE 040,007	OF _oPanelUp  		PIXEL WHEN .T. VALID !Empty(_dDataFim) .And. _dDataFim >= _dDataIni
-	@ _nLinha	, _nCol+160 SAY   OemToAnsi("Nota Fiscal De") SIZE 038,007 		OF _oPanelUp PIXEL
-	@ _nLinha+6	, _nCol+160 MSGET _cNotaDe SIZE 010,007		OF _oPanelUp F3 'SF2' PIXEL WHEN .T. VALID .T.
-	@ _nLinha	, _nCol+240 SAY   OemToAnsi("Nota Fiscal Até") SIZE 038,007 	OF _oPanelUp PIXEL
-	@ _nLinha+6	, _nCol+240	MSGET _cNotaAte SIZE 010,007	OF _oPanelUp F3 'SF2' PIXEL WHEN .T. VALID .T.
+	@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Emissão De") 		SIZE 038,007	OF _oPanelUp PIXEL
+	@ _nLinha+6	, _nCol+1 	MSGET _dDataIni SIZE 040,007	OF _oPanelUp 			PIXEL WHEN .T. VALID .T.
+	@ _nLinha	, _nCol+80 	SAY   OemToAnsi("Emissão Até") 		SIZE 038,007	OF _oPanelUp PIXEL
+	@ _nLinha+6	, _nCol+80	MSGET _dDataFim SIZE 040,007	OF _oPanelUp  			PIXEL WHEN .T. VALID !Empty(_dDataFim) .And. _dDataFim >= _dDataIni
+	@ _nLinha	, _nCol+160 SAY   OemToAnsi("Nota Fiscal De") 	SIZE 038,007	OF _oPanelUp PIXEL
+	@ _nLinha+6	, _nCol+160 MSGET _cNotaDe SIZE 010,007		OF _oPanelUp F3 'SF2' 	PIXEL WHEN .T. VALID .T.
+	@ _nLinha	, _nCol+240 SAY   OemToAnsi("Nota Fiscal Até") 	SIZE 038,007	OF _oPanelUp PIXEL
+	@ _nLinha+6	, _nCol+240	MSGET _cNotaAte SIZE 010,007	OF _oPanelUp F3 'SF2'	PIXEL WHEN .T. VALID .T.
+	@ _nLinha	, _nCol+320 SAY   OemToAnsi("Status") 			SIZE 038,007	OF _oPanelUp PIXEL
+	@ _nLinha+6	, _nCol+320	COMBOBOX cStats ITEMS aStats SIZE 080,012		OF _oPanelUp			PIXEL WHEN .T. VALID .T.
 
 	_nLinha += 20
-	@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Grupo Economico") SIZE 045,007 	OF _oPanelUp PIXEL
-	@ _nLinha+6 , _nCol+1	MSGET cGrpEconomico SIZE 060,007	OF _oPanelUp /*F3 'ZB0'*/	PIXEL WHEN .T. VALID .T.
-	@ _nLinha	, _nCol+80 	SAY   OemToAnsi("Nome Grupo") SIZE 045,007 	OF _oPanelUp PIXEL
-	@ _nLinha+6 , _nCol+80	MSGET cNomeCli SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
-	@ _nLinha	, _nCol+160 SAY   OemToAnsi("Saldo Disponível") SIZE 045,007 	OF _oPanelUp PIXEL
-	@ _nLinha+6 , _nCol+160	MSGET cSaldoDisp SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
-	@ _nLinha	, _nCol+240 SAY   OemToAnsi("Total Selecionado") SIZE 045,007 	OF _oPanelUp PIXEL
-	@ _nLinha+6 , _nCol+240	MSGET nTotalSel SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+	@ _nLinha	, _nCol+1 	SAY   OemToAnsi("Grupo Economico") 		SIZE 045,007	OF _oPanelUp PIXEL
+	@ _nLinha+6 , _nCol+1	MSGET cGrpEconomico SIZE 060,007	OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+	@ _nLinha	, _nCol+80 	SAY   OemToAnsi("Nome Grupo") 			SIZE 045,007	OF _oPanelUp PIXEL
+	@ _nLinha+6 , _nCol+80	MSGET cNomeCli SIZE 060,007			OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+	@ _nLinha	, _nCol+160 SAY   OemToAnsi("Saldo Disponível") 	SIZE 045,007	OF _oPanelUp PIXEL
+	@ _nLinha+6 , _nCol+160	MSGET cSaldoDisp SIZE 060,007		OF _oPanelUp	PIXEL WHEN .F. VALID .T.
+	//@ _nLinha	, _nCol+240 SAY   OemToAnsi("Total Selecionado")	SIZE 045,007	OF _oPanelUp PIXEL
+	//@ _nLinha+6 , _nCol+240	MSGET nTotalSel SIZE 060,007		OF _oPanelUp	PIXEL WHEN .F. VALID .T.
 
 	//Preparar visualização de colunas   
 	_aColumns := {}
@@ -400,18 +403,20 @@ Begin Sequence
 	_oMark:SetMark( cMark , "SF2", "F2_XMARKFP") //cMark, cAlias, cField 
 	_oMark:ForceQuitButton()                  
 	_oMark:SetMenuDef( 'ZFATF039' )
-	_oMark:SetSemaphore(.T.) //Semaforo pra nao permitir que dois usuarios selecionem a mesma nota
+	//_oMark:SetSemaphore(.T.) // GAP764 - Desabilitado o semaforo, para poder funcionar o SetAllMark e ALLMark
 
 	// CRIAR LEGENDA PARA O CAMPO F2_XFLOORP COM STATUS DE "TRANSMITIDOS" OU "NÃO TRANSMITIDOS" PARA O FLOOR PLAN
 	_oMark:AddLegend( "F2_XFLOORP == ' '"	, "BR_CINZA"	, OemToAnsi("NF Não Enviada ao SAFRA"		)	)  
 	_oMark:AddLegend( "F2_XFLOORP == 'X'"	, "DISABLE"		, OemToAnsi("NF Enviada ao SAFRA"			)	)  
 	_oMark:AddLegend( "F2_XFLOORP == 'S'"	, "BR_AZUL"		, OemToAnsi("NF Na fila de Envio ao SAFRA"	)	)  
-	//_oMark:AddLegend( "F2_XFLOORP == 'A'"	, "ENABLE"		, OemToAnsi("NF Aprovada pelo SAFRA"		)  	)  
 
-	_oMark:AddButton( "Adicionar ao Lote" , { || FwMsgRun(, { || TempLote() } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )
-	_oMark:AddButton( "Aplicar Filtro" 	  , { || FwMsgRun(, { || AtuFiltro() , _oMark:Refresh(.F.) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
+	_oMark:AddButton( "Adicionar ao Lote" 	 , { || FwMsgRun(, { || TempLote() } , "Processando Arquivo " , "Aguarde...") , FwMsgRun(, { || AtualizaTotal( /*@nTotalSel*/ ) } , "Atualizando total" , "Aguarde...")  },,,, .F., 2 )
+	_oMark:AddButton( "Aplicar Filtro" 	  	 , { || FwMsgRun(, { || AtuFiltro() , _oMark:Refresh(.F.) } , "Processando Arquivo " , "Aguarde...")  },,,, .F., 2 )  
 
-	_oMark:SetAfterMark( { || AtualizaTotal( @nTotalSel ) } )
+	// Habilita a opção de marcar todos
+	_oMark:SetAllMark({|| FwMsgRun(, { || _oMark:AllMark() } , "Selecionando Arquivos" , "Aguarde...") }) // GAP764 - Adicionado o AllMark
+
+	//_oMark:SetAfterMark( { ||  FwMsgRun(, { || AtualizaTotal( @nTotalSel ) } , "Atualizando total" , "Aguarde...") } ) // GAP764 - A funcao SetAfterMark não funciona em conjunto com a AllMark, ele entra em loop e não executa o aftermark | AtualizaTotal movido para chamar junto com o botão Adicionar ao Lote
 
 	_oMark:DisableReport()
 	_oMark:SetInvert(.F.)
@@ -444,9 +449,6 @@ Local aCliente := {}
 
 aCliente := BuscaClientes( cGrpEconomico ) // Busca os clientes relacionados ao grupo econômico informado
 
-//nSaldo 		:= BuscaSaldo(cGrpEconomico) // Busca o saldo disponível para o grupo econômico informado
-//cSaldoDisp	:= Transform(nSaldo, "@E 999,999,999.99")
-
 cCodCli := ArrTokStr(aCliente, ",") // Transformar array de clientes em string para filtro
 
 _cCodCli := cCodCli
@@ -455,19 +457,35 @@ DbSelectArea("SF2")
 
 If ! Empty(_cNotaAte)
 
-	_cFiltro  +=  "	AND F2_DOC BETWEEN '" + _cNotaDe + "' AND '" + _cNotaAte + "' "+ CRLF 
+	_cFiltro  +=  "	AND F2_DOC BETWEEN '" + _cNotaDe + "' AND '" + _cNotaAte + "' " + CRLF 
 
 Endif
 
 If !Empty(_dDataFim)
 
-	_cFiltro  +=  "	AND F2_EMISSAO BETWEEN '" + DtoS(_dDataIni) + "' AND   '"+DtoS(_dDataFim)+"' "+ CRLF 
+	_cFiltro  +=  "	AND F2_EMISSAO BETWEEN '" + DtoS(_dDataIni) + "' AND   '"+DtoS(_dDataFim)+"' " + CRLF 
 
 Endif
 
+Do Case // { " " , "NF Não Enviada" , "NF Enviada" , "NF Na fila de Envio" }
+
+	Case cStats == "NF Não Enviada"
+
+		_cFiltro  +=  "	AND F2_XFLOORP = ' ' " + CRLF // Não enviada
+
+	Case cStats == "NF Enviada"
+
+		_cFiltro  +=  "	AND F2_XFLOORP = 'X' " + CRLF // Enviada
+	
+	Case cStats == "NF Na fila de Envio"
+
+		_cFiltro  +=  "	AND F2_XFLOORP = 'S' " + CRLF // Na fila
+
+EndCase
+
 If !Empty(_cCodCli)
 
-	_cFiltro  +=  "	AND F2_CLIENTE IN (" + _cCodCli + ") "+ CRLF
+	_cFiltro  +=  "	AND F2_CLIENTE IN (" + _cCodCli + ") " + CRLF
 
 EndIf
 
@@ -601,8 +619,6 @@ Begin Sequence
 	
 	EndIf
 
-	//(cAliasEnv)->(DbGotop())
-	//Count To _nRegSelect	
 	(cAliasEnv)->(DbGotop())
 
 	// JOGA NUM ARRAY OS CLIENTES E SEUS RESPECTIVOS SOMATORIOS DE VALOR DAS NOTAS PARA ANALISE DE LIMITE DE CREDITO
@@ -651,6 +667,7 @@ Begin Sequence
 				If RecLock( "SF2", .F. )
 	
 					SF2->F2_XFLOORP := 'X' // Marca a nota como enviada para o Floor Plan
+					//SF2->F2_XMARKFP := ' ' // Limpa o cMark para abrir o lote novo zerado
 
 					SF2->(MsUnLock())
 
@@ -664,18 +681,22 @@ Begin Sequence
 
     	EndDo
 
+		MsgInfo("Lote " + cLote + " gerado e enviado com sucesso!" ,"Atenção")
+
+		cMark := "" // Limpa o cMark para abrir o lote novo zerado
+
 	Else
 				
-		//MsgAlert("Erro ao processar a Nota Fiscal: " + SF2->F2_DOC + "-" + SF2->F2_SERIE + " ! Este arquivo não será gerado, tente novamente mais tarde!" ,"Atenção")
+		MsgAlert("Erro ao criar arquivo do Lote " + cLote + " !" ,"Atenção")
 
 	EndIf
 
-If Select(cAliasEnv) <> 0
+	If Select(cAliasEnv) <> 0
 
-	(cAliasEnv)->(DbCloseArea())
-	Ferase(cAliasEnv+GetDBExtension())
+		(cAliasEnv)->(DbCloseArea())
+		Ferase(cAliasEnv+GetDBExtension())
 
-Endif  
+	Endif  
 
 End Sequence 
 
@@ -695,7 +716,7 @@ Return _lRet
 	(examples)
 	@see (links_or_references)
 /*/
-Static Function AtualizaTotal( nTotalSel )
+Static Function AtualizaTotal( /*nTotalSel*/ )
 
 //Local _cMark	:= _oMark:Mark()
 Local nSoma 	:= 0
@@ -742,7 +763,7 @@ Begin Sequence
 
 	If nSoma > nSaldo
 
-		MsgAlert("Atenção, o total selecionado para envio é maior que o saldo disponível para o cliente!", "Atenção")
+		MsgAlert("Atenção, o total selecionado (R$"+Transform(nSoma, "@E 999,999,999.99")+") para envio é maior que o saldo disponível ("+Transform(nSaldo, "@E 999,999,999.99")+") para o cliente!", "Atenção")
 		lLimite := .T. // Seta a variável de controle de limite como verdadeira para indicar que o limite foi atingido
 		
 	Else
@@ -1090,7 +1111,7 @@ Begin Sequence
 	nLinha := aObjSize[1,1] * 0.2
 	nCol   := aObjSize[1,2] + 10  
 
-	/*TOTAL*/
+	/*TOTAL inicio*/
 
     //Define o nome do alias temporário
 	BeginSql Alias cAliasTotPL  
@@ -1126,7 +1147,7 @@ Begin Sequence
 		nTotal := Transform(nSoma, "@E 999,999,999.99")
 
     Endif
-	/*TOTAL*/
+	/*TOTAL fim*/
 
 	If Empty(nTotal)
 
@@ -1226,11 +1247,11 @@ Begin Sequence
 		_xValor := aBrowPlanFin[nPos,2]                    // Nome do campo
 		oColumnPlanFin := FWBrwColumn():New()
 		oColumnPlanFin:SetData(&("{ ||" + _xValor + " }")) // Associa campo ao browse
-		oColumnPlanFin:SetTitle(aBrowPlanFin[nPos,1])				// Titulo da coluna
-		oColumnPlanFin:SetSize(aBrowPlanFin[nPos,4])				// Tamanho
-		oColumnPlanFin:SetDecimal(aBrowPlanFin[nPos,5])			// Casas decimais
-		oColumnPlanFin:SetPicture(aBrowPlanFin[nPos,6])			// Mascara
-		oColumnPlanFin:SetEdit(.F.)						// Permite edicao (se Necessario)
+		oColumnPlanFin:SetTitle(aBrowPlanFin[nPos,1])	   // Titulo da coluna
+		oColumnPlanFin:SetSize(aBrowPlanFin[nPos,4])	   // Tamanho
+		oColumnPlanFin:SetDecimal(aBrowPlanFin[nPos,5])	   // Casas decimais
+		oColumnPlanFin:SetPicture(aBrowPlanFin[nPos,6])	   // Mascara
+		oColumnPlanFin:SetEdit(.F.)						   // Permite edicao (se Necessario)
 		oColumnPlanFin:nAlign := 0                         // Alinhamento (0 = Esquerda, 1 = Centro, 2 = Direita)
 		oBrwPlanFin:SetColumns({oColumnPlanFin})
 
@@ -1244,8 +1265,8 @@ Begin Sequence
 
 	oBrwPlanFin:AddButton( "Fechar" , { || oDlg:End() } , , 2 , , .F. )
 
-	oBrwPlanFin:Refresh(.T.)	// Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
-	oBrwPlanFin:Activate() 		// Exibe o browse
+	oBrwPlanFin:Refresh(.T.) // Executa a atualizacao das informacoes no Browse. //.T. -> Indica que deve ser posicionado no primeiro registro do browse
+	oBrwPlanFin:Activate() 	 // Exibe o browse
 
 	ACTIVATE MsDialog oDlg CENTERED
 
