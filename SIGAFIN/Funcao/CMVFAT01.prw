@@ -96,7 +96,7 @@ If cTipo $ "NIP" .And. Empty(cPrefOr)
 				SE1->E1_XFORMA := cCodPag	
 			SE1->(MsUnlock())
 
-			If isInCallStack("U_ZPECF013") .And. xCondPG $ cCONDOG
+			If (isInCallStack("U_ZPECF013") .OR. isInCallStack("MATA410")) .And. xCondPG $ cCONDOG
 				U_fGetNUmBco(.T.,.F.)
 			EndIf
 
