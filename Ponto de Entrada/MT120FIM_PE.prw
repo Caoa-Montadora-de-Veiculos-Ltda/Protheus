@@ -41,8 +41,18 @@ Begin Sequence
 		//_lRet := U_ZCOMF015( "PC" /*DoC*/, _nOpc /*Novo Registro inclusao*/, /*indica se devve mostrar somente a tela*/,/*indica que esta sendo copiado*/)
 		If INCLUI
 			_cMotivo := "Inclusão"
-		else
-			U_TelMotivo(@_cMotivo)
+		else // GAP656 - retirada essa parte do código pois a função U_TelMotivo não é mais chamada nesse momento. Agora é chamado no EICPO400. 
+
+			If _cFun == "EICPO400" // GAP656 - Mudando a chamada do motivo
+
+				_cMotivo := cMotivo // GAP656 - Mudando a chamada do motivo
+
+			Else
+
+				U_TelMotivo(@_cMotivo)
+
+			EndIf
+			
 		Endif
 		StartJob("U_ZCOMF015",GetEnvServer(),.F.,"PC",_nOpc,,_cNum,_aHeadAux,_aColsAux,_lJobStart,_aEmpFil,_cFun,INCLUI,ALTERA,_cUsuario,_cMotivo )
 	Endif

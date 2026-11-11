@@ -334,7 +334,7 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 			dbSkip()
 			Loop
 		EndIf
-		if isInCallStack("U_ZPECF013")
+		if isInCallStack("U_ZPECF013") .or. isInCallStack("MATA410")
 			lGravaSE1 := .T.
 		endif
 
@@ -1872,23 +1872,57 @@ Trava a tabela SEE para evitar que se utlize a mesma numeracao de boletos em var
  
 /*/
  
-User Function fGetNUmBco(lGravaSE1)
+User Function fGetNUmBco(lGravaSE1,lDupli, lNew )
 
     Local aArea    	:= FWGetArea()
 	Local aAreaSEE 	:= SEE->(FWGetArea())
     Local nX       	:= 1
 
-	Local	nAno 	:=	Year(Date())
-	Local	cData	:=	''
+	Local nAno 	:=	Year(Date())
+	Local cData	:=	''
 
-	Local	cNUmBco := Alltrim(SEE->EE_FAXATU) 
-	Local	cFaxIni	:= Alltrim(SEE->EE_FAXINI) 
-	Local	cFaxFim := Alltrim(SEE->EE_FAXFIM) 
-	Default lGravaSE1 := .f.
+	Local cNUmBco    := Alltrim(SEE->EE_FAXATU) 
+	Local cFaxIni    := Alltrim(SEE->EE_FAXINI) 
+	Local cFaxFim    := Alltrim(SEE->EE_FAXFIM) 
+	Local cCarteira  := SubStr(SEE->EE_CODCART,2,2)
 	
+	Local lDuplicado := .F.
+	Local cUpdate    := ""
+
+	Default lGravaSE1 	:= .f.
+	Default lDupli 		:= .T.
+	Default lNew 		:= .T.
+
 	DbSelectArea("SEE")
     SEE->(DbSetOrder(1))
 
+If lNew
+    While !LockByName("MULTIBOL", .T., .T.)
+		nX := 500
+		Sleep(nX)
+    EndDo
+
+	cNUmBco := u_GetNoNumBco(SEE->EE_CODIGO, SEE->EE_AGENCIA,SEE->EE_DVAGE , SEE->EE_CONTA, SEE->EE_DVCTA, SEE->EE_SUBCTA,Str(nAno,4),SEE->EE_EXTFPRC,SEE->EE_CODCART)
+	
+	If (lGravaSE1 .and. Empty(SE1->E1_NUMBCO)) .or. (lDuplicado .and. !Empty(SE1->E1_NUMBCO))
+
+		cNNumSDig := cCarteira+StrZero(Val(cNUmBco),11) 															//Nosso Numero sem digito
+		cNUmBco   := cNNumSDig + AllTrim( modulo11( cNNumSDig,SEE->EE_CODIGO ) )													//Nosso Numero + Digito
+		cNUmBco   := substr(cNUmBco,3,12)                                                         //Nosso Numero sem carteira + digito
+
+		cUpdate := CRLF + " UPDATE " + RetSqlName("SE1") 
+		cUpdate += CRLF + " SET E1_NUMBCO  = '" + cNUmBco		  + "' "    //Nosso Numero
+		cUpdate += CRLF + "    ,E1_PORTADO = '" + SEE->EE_CODIGO  + "' " 	//Banco
+		cUpdate += CRLF + "    ,E1_AGEDEP  = '" + SEE->EE_AGENCIA + "' "    //Agencia
+		cUpdate += CRLF + "    ,E1_CONTA   = '" + SEE->EE_CONTA	  + "' "    //Conta
+		cUpdate += CRLF + " WHERE R_E_C_N_O_ = " + STR(SE1->(Recno() )) + " " 
+
+		If TcSqlExec(cUpdate) < 0
+			Conout("Falha na execução do UPD da tabela SB8 dt validade, erro :" + TcSqlError() )
+		EndIf
+	EndIf
+
+Else
     While !LockByName("MULTIBOL", .T., .T.)
 		nX := Random(1000,8000)
 		Sleep(nX)
@@ -1901,11 +1935,38 @@ User Function fGetNUmBco(lGravaSE1)
 	nAno 	:=	Year(Date())
 	cData	:=	cValToChar(nAno) + '0101'
 
-	cNUmBco   := Alltrim(SEE->EE_FAXATU) 
+	cNUmBco   := iif(lDupli .And. !Empty(SE1->E1_NUMBCO) , SUBSTR(SE1->E1_NUMBCO,2,10) , Alltrim(SEE->EE_FAXATU) )
 	cFaxIni	  := Alltrim(SEE->EE_FAXINI) 
 	cFaxFim   := Alltrim(SEE->EE_FAXFIM) 
 	cCarTeira := SubStr(SEE->EE_CODCART,2,2)
 
+	IF lDupli .And. !Empty(SE1->E1_NUMBCO)
+			_cQrySe1 := "SELECT count(E1_NUMBCO) as QTDNUM "
+			_cQrySe1 += "FROM " + RetSqlName("SE1") + " SE1 "
+			_cQrySe1 += "WHERE SUBSTR(SE1.E1_NUMBCO,2,10) = '" + cNUmBco + "' "
+			_cQrySe1 += " 	AND SE1.E1_EMISSAO >= '" + cData           + "' "
+			_cQrySe1 += "	AND SE1.E1_FILORIG  = '" + SEE->EE_EXTFPRC + "' "
+			_cQrySe1 += "	AND SE1.E1_PORTADO  = '" + SEE->EE_CODIGO  + "' "
+			_cQrySe1 += " 	AND SE1.E1_AGEDEP   = '" + SEE->EE_AGENCIA + "' "
+			_cQrySe1 += "	AND SE1.E1_CONTA    = '" + SEE->EE_CONTA   + "' "
+
+			If Select("SE1NBCO") > 0
+				SE1NBCO->(DbCloseArea())
+			Endif
+			
+			TcQuery _cQrySe1 New Alias "SE1NBCO"
+
+			DbSelectArea("SE1NBCO")
+			
+			IF SE1NBCO->(!Eof())
+				IF SE1NBCO->QTDNUM == 1
+					Return Space(10)
+				Else
+					lDuplicado := .T.
+				EndIf
+			Endif
+	Endif
+	
 	Do While .T.
 
 		//Verifica na Sa1 se o CNPJ encontra-se Cadatrado
@@ -1924,10 +1985,10 @@ User Function fGetNUmBco(lGravaSE1)
 
    		TcQuery _cQrySe1 New Alias "SE1NBCO"
 
-   		DbSelectArea("SE1NBCO")
-   		DbGoTop() 
+		DbSelectArea("SE1NBCO")
+		SE1NBCO->(DbGoTop())
 
-		If !Eof()
+		If SE1NBCO->(!Eof())
 			cNUmBco := StrZero(Val(cNUmBco) + 1,10)  //ESTA NO FONTE MULTIBOL.PRW
 		Else
 			//OPCAO PARA VERIFICAR SE O NUMERO (E1_NUMBCO) GERADO É MAIOR QUE O DETERMINADO NA FAIXA NA TABELA SEE (EE_FAXFIM)
@@ -1944,19 +2005,22 @@ User Function fGetNUmBco(lGravaSE1)
 			SEE->(MsUnlock())
 			SEE->(DbCommit())
 			
-			If (lGravaSE1 .and. Empty(SE1->E1_NUMBCO)) //.or. (lDuplicado .and. !Empty(SE1->E1_NUMBCO))
+			If (lGravaSE1 .and. Empty(SE1->E1_NUMBCO)) .or. (lDuplicado .and. !Empty(SE1->E1_NUMBCO))
 
 				cNNumSDig := cCarteira+StrZero(Val(cNUmBco),11) 															//Nosso Numero sem digito
 				cNUmBco   := cNNumSDig + AllTrim( modulo11( cNNumSDig,SEE->EE_CODIGO ) )													//Nosso Numero + Digito
 				cNUmBco   := substr(cNUmBco,3,12)                                                         //Nosso Numero sem carteira + digito
-				
-				RecLock("SE1",.F.)
-					SE1->E1_NUMBCO  := cNUmBco			//Nosso Numero
-					SE1->E1_PORTADO := SEE->EE_CODIGO  	//Banco
-					SE1->E1_AGEDEP  := SEE->EE_AGENCIA	//Agencia
-					SE1->E1_CONTA   := SEE->EE_CONTA	//Conta
-				SE1->(MsUnlock())
-				SE1->(DbCommit())
+
+				cUpdate := CRLF + " UPDATE " + RetSqlName("SE1") 
+				cUpdate += CRLF + " SET E1_NUMBCO  = '" + cNUmBco		  + "' "    //Nosso Numero
+				cUpdate += CRLF + "    ,E1_PORTADO = '" + SEE->EE_CODIGO  + "' " 	//Banco
+				cUpdate += CRLF + "    ,E1_AGEDEP  = '" + SEE->EE_AGENCIA + "' "    //Agencia
+				cUpdate += CRLF + "    ,E1_CONTA   = '" + SEE->EE_CONTA	  + "' "    //Conta
+				cUpdate += CRLF + " WHERE R_E_C_N_O_ = " + STR(SE1->(Recno() )) + " " 
+
+				If TcSqlExec(cUpdate) < 0
+					Conout("Falha na execução do UPD da tabela SB8 dt validade, erro :" + TcSqlError() )
+				EndIf
 
 			EndIf
 			Exit
@@ -1968,9 +2032,262 @@ User Function fGetNUmBco(lGravaSE1)
 		SE1NBCO->(DbCloseArea())
 	EndIf
 
-	UnLockByName("MULTIBOL", .T., .T.)
 
 	FWRestArea(aAreaSEE)
     FWRestArea(aArea)
 
+EndIf
+
+UnLockByName("MULTIBOL", .T., .T.)
+
 Return cNUmBco
+
+/*/{Protheus.doc} GeraNumBco()
+	(long_description)
+	@type  Static Function
+	@author user
+	@since 18/09/2026
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
+
+User Function GeraNumBco()
+
+Local cFaixa := ""
+Local nI     := 1
+Local cAno   := str(YEAR(Date()),4)
+
+DbSelectArea("SEE")
+SEE->(DbSetOrder(1))
+SEE->(DbGoTop())
+
+DbSelectArea("ZEE")
+ZEE->(DbSetOrder(1))
+ZEE->(DbGoTop())
+
+While !SEE->(Eof())
+	
+	For ni := 1 to 100
+		If !SoftLock("SEE")
+			Sleep(500)
+		Else
+			Exit
+		Endif
+	Next
+
+	if nI >= 100
+		Conout("Nao foi possivel travar a tabela SEE")
+		SEE->(MsUnlock())
+		Exit
+	Endif
+
+	cFaixa := alltrim(SEE->EE_FAXATU)
+	cMax   := MaxZee(SEE->EE_CODIGO, SEE->EE_AGENCIA,SEE->EE_DVAGE , SEE->EE_CONTA, SEE->EE_DVCTA, SEE->EE_SUBCTA,cAno,SEE->EE_EXTFPRC,SEE->EE_CODCART)
+	
+	if cMax <= SEE->EE_FAXFIM
+			
+		For nI := 0 To 5000
+			cFaixa := Soma1(cFaixa)
+			
+			if cFaixa > SEE->EE_FAXFIM
+				cFaixa := SEE->EE_FAXINI
+				Exit
+			Endif
+			
+			Reclock('ZEE',.t.)
+				ZEE->ZEE_FILIAL := FwFilial("ZEE")
+				ZEE->ZEE_CODCAR := SEE->EE_CODCART
+				ZEE->ZEE_EXTFPR := SEE->EE_EXTFPRC
+				ZEE->ZEE_AGENCI := SEE->EE_AGENCIA
+				ZEE->ZEE_DVAGE  := SEE->EE_DVAGE
+				ZEE->ZEE_CONTA  := SEE->EE_CONTA 
+				ZEE->ZEE_DVCTA  := SEE->EE_DVCTA 
+				ZEE->ZEE_SUBCTA := SEE->EE_SUBCTA
+				ZEE->ZEE_NUMBCO := SEE->EE_NUMBCO
+				ZEE->ZEE_FAXINI := SEE->EE_FAXINI
+				ZEE->ZEE_FAXFIM := SEE->EE_FAXFIM
+				ZEE->ZEE_FAXATU := cFaixa
+				ZEE->ZEE_CODEMP := SEE->EE_CODEMP
+				ZEE->ZEE_ANO    := cAno 
+				ZEE->ZEE_CODIGO := SEE->EE_CODIGO
+			ZEE->(MsUnlock())
+		
+		Next In
+	else
+		cFaixa := SEE->EE_FAXINI
+	endif
+	
+	RecLock("SEE",.F.)
+		SEE->EE_FAXATU := Soma1(cFaixa)
+	SEE->(MsUnlock())	
+	SEE->(DbSkip())
+EndDo
+
+ZEE->(DbCommit())
+ZEE->(FKCOMMIT())
+ZEE->(DbCloseArea())
+
+SEE->(DbCommit())
+SEE->(FKCOMMIT())
+
+
+Return
+
+/*/{Protheus.doc} GetNoNumBco()
+	(long_description)
+	@type  Static Function
+	@author user
+	@since 18/09/2026
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
+User Function GetNoNumBco(cCODIGO, cAGENCI, cDVAGE, cCONTA, cDVCTA, cSUBCTA, cAno, cExtFpr,cCODCAR)
+Local cNossoNum := ""
+Local aNUm := {}
+
+aNum := fQueryZee(cCODIGO, cAGENCI, cDVAGE, cCONTA, cDVCTA, cSUBCTA, cAno, cExtFpr,cCODCAR)
+DbSelectArea("ZEE")
+ZEE->(DbSetOrder(1))
+ZEE->(DbGoTo(aNum[2]))
+
+While ZEE->(!Eof())
+
+	 IF Empty(ZEE->ZEE_USADO) .and. ZEE->(SimpleLock())
+			cNossoNum := ZEE->ZEE_FAXATU	
+			RecLock("ZEE",.F.)                    //alteracao
+				ZEE->ZEE_USADO	:= "S"
+			ZEE->(MsUnlock())
+			ZEE->(dbCommit())
+			ZEE->(FKCOMMIT())
+			Exit
+	EndIf
+	ZEE->(DbSkip())
+EndDo
+
+Return cNossoNum
+
+
+/*/{Protheus.doc} fQueryZee()
+	(long_description)
+	@type  Static Function
+	@author user
+	@since 18/09/2026
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
+
+Static Function  fQueryZee(cCODIGO, cAGENCI, cDVAGE, cCONTA, cDVCTA, cSUBCTA, cAno, cExtFpr,cCODCAR)
+Local cQuery := ""
+//Local  cCountAlias := GetNextAlias()
+Local  cAliasZEE := GetNextAlias()
+Local xRet := {}
+
+While Len(xRet) == 0
+
+	cQuery := " SELECT NVL(MIN(ZEE.ZEE_FAXATU), 0) as ZEE_FAXATU, NVL(MIN(ZEE.R_E_C_N_O_), 0) as RECNO "
+	cQuery += " FROM " + RetSqlName("ZEE") + " ZEE "
+	cQuery += " where   ZEE.ZEE_USADO = ' '"
+	cQuery += "     and ZEE.ZEE_CODIGO  = '" + cCODIGO + "' "
+	cQuery += "     and ZEE.ZEE_AGENCI  = '" + cAGENCI + "' "
+	cQuery += "     and ZEE.ZEE_DVAGE   = '" + cDVAGE  + "' "
+	cQuery += "     and ZEE.ZEE_CONTA   = '" + cCONTA  + "' "
+	cQuery += "     and ZEE.ZEE_DVCTA   = '" + cDVCTA  + "' "
+	cQuery += "     and ZEE.ZEE_SUBCTA  = '" + cSUBCTA + "' "
+	cQuery += "     and ZEE.ZEE_ANO     = '" + cAno    + "' "
+	cQuery += "     and ZEE.ZEE_EXTFPR  = '" + cExtFpr + "' "
+	cQuery += "     and ZEE.ZEE_CODCAR  = '" + cCODCAR + "' "
+	cQuery += "     and ZEE.D_E_L_E_T_  = ' ' "
+	cQuery += " Group by ZEE.ZEE_FILIAL, ZEE.ZEE_CODIGO, ZEE.ZEE_AGENCI, ZEE.ZEE_DVAGE, ZEE.ZEE_CONTA, ZEE.ZEE_DVCTA, ZEE.ZEE_SUBCTA, ZEE.ZEE_USADO, ZEE.ZEE_CODEMP, ZEE.ZEE_ANO, ZEE.ZEE_CODCAR, ZEE.ZEE_EXTFPR"
+
+	If Select(cAliasZEE) > 0
+		(cAliasZEE)->(DbCloseArea())
+	EndIf
+	//TcQuery cQuery New Alias cAliasZEE
+	DbUseArea( .T. , 'TOPCONN' , TcGenQry( ,, cQuery) , cAliasZEE , .T. , .T. )
+	DbSelectArea((cAliasZEE))
+	(cAliasZEE)->(DbGoTop())
+
+	If (cAliasZEE)->(!Eof())
+		xRet := {(cAliasZEE)->ZEE_FAXATU,(cAliasZEE)->RECNO}
+	Else
+		u_GeraNumBco()
+	EndIf
+
+EndDo
+
+If Type('cAliasZEE') == "C" .and. Select(cAliasZEE) > 0
+	(cAliasZEE)->(DbCloseArea())
+EndIf
+
+Return xRet
+
+
+/*/{Protheus.doc} MaxZee()
+	(long_description)
+	@type  Static Function
+	@author user
+	@since 18/09/2026
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
+Static Function MaxZee(cCODIGO, cAGENCI, cDVAGE, cCONTA, cDVCTA, cSUBCTA, cAno, cExtFpr,cCODCAR)
+Local cMaxSee := GetNextAlias()	
+Local cQuery  := ""
+Local cRet 	  := "0000000000"
+
+cQuery += " SELECT NVL(MAX(ZEE.ZEE_FAXATU), 0) as ZEE_FAXATU "
+cQuery += " FROM " + RetSqlName("ZEE") + " ZEE   "
+cQuery += " inner join " + RetSqlName("SEE") + " SEE on "
+cQuery += "         SEE.EE_CODIGO   = ZEE.ZEE_CODIGO "
+cQuery += "     and SEE.EE_AGENCIA  = ZEE.ZEE_AGENCI "
+cQuery += "     and SEE.EE_DVAGE    = ZEE.ZEE_DVAGE "
+cQuery += "     and SEE.EE_CONTA    = ZEE.ZEE_CONTA "
+cQuery += "     and SEE.EE_DVCTA    = ZEE.ZEE_DVCTA "
+cQuery += "     and SEE.EE_SUBCTA   = ZEE.ZEE_SUBCTA "
+cQuery += "     and SEE.EE_EXTFPRC  = ZEE.ZEE_EXTFPR "
+cQuery += "     and SEE.EE_CODCART  = ZEE.ZEE_CODCAR "
+cQuery += "     and SEE.D_E_L_E_T_  = ' ' "
+cQuery += " where   ZEE.ZEE_USADO = ' '"
+cQuery += "     and ZEE.ZEE_CODIGO  = '" + cCODIGO + "' "
+cQuery += "     and ZEE.ZEE_AGENCI  = '" + cAGENCI + "' "
+cQuery += "     and ZEE.ZEE_DVAGE   = '" + cDVAGE  + "' "
+cQuery += "     and ZEE.ZEE_CONTA   = '" + cCONTA  + "' "
+cQuery += "     and ZEE.ZEE_DVCTA   = '" + cDVCTA  + "' "
+cQuery += "     and ZEE.ZEE_SUBCTA  = '" + cSUBCTA + "' "
+cQuery += "     and ZEE.ZEE_ANO     = '" + cAno    + "' "
+cQuery += "     and ZEE.ZEE_EXTFPR  = '" + cExtFpr + "' "
+cQuery += "     and ZEE.ZEE_CODCAR  = '" + cCODCAR + "' "
+cQuery += "     and ZEE.D_E_L_E_T_  = ' ' "
+cQuery += " Group by ZEE.ZEE_FILIAL, ZEE.ZEE_CODIGO, ZEE.ZEE_AGENCI, ZEE.ZEE_DVAGE, ZEE.ZEE_CONTA, ZEE.ZEE_DVCTA, ZEE.ZEE_SUBCTA,ZEE.ZEE_CODEMP, ZEE.ZEE_ANO, ZEE.ZEE_CODCAR, ZEE.ZEE_EXTFPR
+
+If Select(cMaxSee) > 0
+	(cMaxSeeE)->(DbCloseArea())
+EndIf
+
+DbUseArea( .T. , 'TOPCONN' , TcGenQry( ,, cQuery) , cMaxSee , .T. , .T. )
+DbSelectArea((cMaxSee))
+(cMaxSee)->(DbGoTop())
+
+If (cMaxSee)->(!Eof())
+	cRet := (cMaxSee)->ZEE_FAXATU
+endIf
+
+Return cRet
+
+
