@@ -449,7 +449,11 @@ Local cTPVenda      := ""
 Local cUpdate       := ""
 Local i 
 Local aSizeAut      := MsAdvSize(,.F.,400)
-//Private cArquivo	:= GetTempPath()+'Embarque'+SUBSTRING(dtoc(date()),1,2)+SUBSTRING(dtoc(date()),4,2)+SUBSTRING(dtoc(date()),9,2)+'_'+SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +SUBSTRING(time(),7,2)+'.xml'
+Local cAba1			:= "Titulos Liquidados"
+Local cTabela1		:= "Relação de Titulos Liquidados"
+Local oFWMsExcel
+Local oExcel
+Private cArquivo	:= GetTempPath()+'Embarque'+SUBSTRING(dtoc(date()),1,2)+SUBSTRING(dtoc(date()),4,2)+SUBSTRING(dtoc(date()),9,2)+'_'+SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +SUBSTRING(time(),7,2)+'.xml'
 
 Private __cArqTxt   := "SPOOL\TESTE05.XML"         //"\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
 Private aAttach     := {}
@@ -511,6 +515,104 @@ aPosGet := MsObjGetPos(aSizeAut[3]-aSizeAut[1],305,;
             ND2RECO   := (cAliasSQL)->D2REGIS
      
             IF lOk .AND. !Empty(cEmail) 
+            
+                        		// Criando o objeto que ir· gerar o conte?do do Excel.
+		oFWMsExcel := FWMSExcelEx():New()
+
+		// Aba 01
+		oFWMsExcel:AddworkSheet(cAba1) // N„o utilizar n?mero junto com sinal de menos. Ex.: 1-.
+
+		// Criando a Tabela.
+		oFWMsExcel:AddTable( cAba1	,cTabela1	)
+
+		// Criando Colunas.
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Num. Pedido"					,2	,1	,.F.	) // Center - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Rede"				            ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chassi"			            ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Opcional"			            ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descr. Opcional"	            ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descr. Cor Externa"           ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Modelo"                       ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Ano Fabr/Mod"                 ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Numero NF"                    ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Serie NF"                     ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt Emissão Pedido"            ,2	,4	,.F.	) // Center - Data
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Vlr Tabela"                   ,3	,2	,.F.	) // Right - Number
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Vlr Faturado"                 ,3	,2	,.F.	) // Right - Number
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chave NF"                     ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1 ,cTabela1   ,"Dt Emissão Nota Fiscal"       ,2	,4	,.F.	) // Center - Data
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cond. Pagto"                  ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Desc. Cond. Pagto"            ,1	,1	,.F.	) // Center - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Forma. Pagto"                 ,2	,1	,.F.	) // Center - Texto
+//        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Desc. Forma. Pagto"           ,1	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt Emissão Tit."              ,2	,4	,.F.	) // Center - Data
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt Vencimento Tit."           ,2	,4	,.F.	) // Center - Data
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt Baixa Financeira"          ,2	,4	,.F.	) // Center - Data
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Tit."                   ,3	,2	,.F.	) // Right - Number
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Parcela"                      ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Saldo"                        ,3	,2	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"CPF/CNPJ"                     ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome"                         ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Municipio"                    ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Estado"                       ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Devolução"                    ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"NF Devolucao"                 ,2	,1	,.F.	) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Serie NF Devolução"           ,2	,1	,.F.	) // Center - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Data NF Devolução"            ,2	,4	,.F.	) // Center - Data
+//		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cód. Marca"                   ,2	,1	,.F.	) // Center - Texto
+		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome Fantasia"                ,2	,1	,.F.	) // Center - Texto
+
+		oFWMSExcel:AddRow( cAba1	,cTabela1	,{ 	    (cAliasSQL)->D2_PEDIDO ,;   //--Num. Pedido
+														(cAliasSQL)->VV3_DESCRI,;    //--Rede
+                                                        (cAliasSQL)->VRK_CHASSI,;    //--Chassi
+                                                        (cAliasSQL)->VV2_OPCION,;    //--Opcional	
+                                                        (cAliasSQL)->VX5_DESCRI,;    //--Descr. Opcional	
+                                                        (cAliasSQL)->COREXT,;        //--Descr. Cor Externa
+                                                        IIF(!Empty( (cAliasSQL)->VRK_MODVEI ) , (cAliasSQL)->VRK_MODVEI , (cAliasSQL)->C6_XMODVEI ) ,;    //--Modelo           
+                                                        IIF(!Empty( (cAliasSQL)->VRK_FABMOD ) , (cAliasSQL)->VRK_FABMOD , (cAliasSQL)->C6_XFABMOD ) ,;    //--Ano Fabr/Mod
+                                                        (cAliasSQL)->VV0_NUMNFI,;    //--Numero NF             
+                                                        (cAliasSQL)->VV0_SERNFI,;    //--Serie NF                
+                                                        IIF( Empty(  (cAliasSQL)->VV0_DATEMI ) , "",  (cAliasSQL)->VV0_DATEMI ),;
+                                                        (cAliasSQL)->VRK_VALTAB,;    //--Vlr Tabela
+                                                        (cAliasSQL)->F2_VALFAT,;     //--Vlr Faturado
+                                                        (cAliasSQL)->F2_CHVNFE,;     //--Chave NF
+                                                        IIF( Empty( (cAliasSQL)->E1_EMISSAO ) , "", (cAliasSQL)->E1_EMISSAO ) ,;
+                                                        (cAliasSQL)->VRJ_FORPAG,;
+                                                        (cAliasSQL)->E4_DESCRI,;
+														(cAliasSQL)->VRL_XFORPA,;
+                                                        IIF( Empty( (cAliasSQL)->E1_EMISSAO ) , "",  (cAliasSQL)->E1_EMISSAO ) ,;    //--Dt Emiss„o Tit.
+                                                        IIF( Empty( (cAliasSQL)->E1_VENCTO  ) , "",  (cAliasSQL)->E1_VENCTO  ) ,;    //--Dt Vencimento Tit.
+                                                        IIF( Empty( (cAliasSQL)->E1_BAIXA   ) , "",  (cAliasSQL)->E1_BAIXA   ) ,;    //--Dt Baixa Financeira  
+                                                        (cAliasSQL)->E1_VALOR,;       //--Valor Tit.
+                                                        (cAliasSQL)->E1_PARCELA,;     //--Parcela
+                                                        (cAliasSQL)->E1_SALDO,;       //--Saldo
+                                                        (cAliasSQL)->A1_CGC,;         //--CPF/CNPJ
+                                                        (cAliasSQL)->A1_NOME,;        //--Nome
+                                                        (cAliasSQL)->A1_MUN,;         //--Municipio
+                                                        (cAliasSQL)->A1_EST,;         //--Estado
+                                                        IIF( !Empty( (cAliasSQL)->D1_NFORI ), "Sim", "Não" ),;  //--DevoluÁ„o
+                                                        (cAliasSQL)->D1_DOC,;         //--NF Devolucao
+                                                        (cAliasSQL)->D1_SERIE,;       //--Serie NF Devolucao
+														IIF( Empty( (cAliasSQL)->D1_EMISSAO ) , "", (cAliasSQL)->D1_EMISSAO ) ,;
+ 														(cAliasSQL)->A1_NREDUZ })     //--Nome Fantasi
+                                                        //IIF( Empty( DtoC(StoD( (cAliasSQL)->VV0_DATEMI ) )), "", DtoC(SToD( (cAliasSQL)->VV0_DATEMI ) )),;    //--Dt Emiss„o Pedido
+                                                        //IIF( Empty( DtoC(SToD( (cAliasSQL)->E1_EMISSAO ) )), "", DtoC(SToD( (cAliasSQL)->E1_EMISSAO ) )),;  //--Dt Emiss„o Nota Fiscal
+                                                        //IIF( Empty( DtoC(SToD( (cAliasSQL)->E1_EMISSAO ) )), "", DtoC(SToD( (cAliasSQL)->E1_EMISSAO ) )),;    //--Dt Emiss„o Tit.
+                                                        //IIF( Empty( DtoC(SToD( (cAliasSQL)->E1_VENCTO  ) )), "", DtoC(SToD( (cAliasSQL)->E1_VENCTO  ) )),;    //--Dt Vencimento Tit.
+                                                        //IIF( Empty( DtoC(SToD( (cAliasSQL)->E1_BAIXA   ) )), "", DtoC(SToD( (cAliasSQL)->E1_BAIXA   ) )),;    //--Dt Baixa Financeira  
+                                                       //IIF( Empty( DtoC(SToD( (cAliasSQL)->D1_EMISSAO ) )), "", DtoC(SToD( (cAliasSQL)->D1_EMISSAO ) )),;    //--Dt NF Devolucao
+
+                                                        //(cAliasSQL)->VV0_CODMAR,;  --CÛd. Marca não encontrei
+														//(cAliasSQL)->DESCRI,;  //dESCONHEÇO                                                      
+
+                // Ativando o arquivo e gerando o xml.
+                oFWMsExcel:Activate()
+                oFWMsExcel:GetXMLFile(cArquivo)
+
+                oFWMsExcel:DeActivate()
+                FreeObj(oFWMsExcel)
+
+                
                 Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpVenda,cNome,cNomeRed,nCNPJ)
                 lMail := .T.
             EndIf
@@ -584,8 +686,8 @@ Static Function Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpV
 
     AADD(_aObsQ,{cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpVenda,cNome,cNomeRed,nCNPJ})
 
-    If File(__cArqTxt) //--Verifica existencia do arquivo
-        AADD(aAttach, __cArqTxt)
+    If File(cArquivo) //--Verifica existencia do arquivo __cArqTxt
+        AADD(aAttach, cArquivo)   //__cArqTxt
     EndIf
 
     // 1. Montagem do HTML
