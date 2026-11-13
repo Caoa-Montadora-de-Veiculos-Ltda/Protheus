@@ -452,8 +452,9 @@ Local aSizeAut      := MsAdvSize(,.F.,400)
 Local cAba1			:= "Titulos Liquidados"
 Local cTabela1		:= "Relação de Titulos Liquidados"
 Local oFWMsExcel
-//Local oExcel
-Private cArquivo	:= GetTempPath()+'Embarque'+SUBSTRING(dtoc(date()),1,2)+SUBSTRING(dtoc(date()),4,2)+SUBSTRING(dtoc(date()),9,2)+'_'+SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +SUBSTRING(time(),7,2)+'.xml'
+//Local oExcel 
+Private cArquivo	:= 'C:\temp\'+'Embarque'+SUBSTRING(dtoc(date()),1,2)+SUBSTRING(dtoc(date()),4,2)+SUBSTRING(dtoc(date()),9,2)+'_'+SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +'.xml'
+// GetTempPath()+'Embarque'+SUBSTRING(dtoc(date()),1,2)+SUBSTRING(dtoc(date()),4,2)+SUBSTRING(dtoc(date()),9,2)+'_'+SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +'.xml'
 
 Private __cArqTxt   := "SPOOL\TESTE05.XML"         //"\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
 Private aAttach     := {}
@@ -609,9 +610,21 @@ aPosGet := MsObjGetPos(aSizeAut[3]-aSizeAut[1],305,;
                 oFWMsExcel:Activate()
                 oFWMsExcel:GetXMLFile(cArquivo)
 
+                //Abrindo o excel e abrindo o arquivo xml
+                oExcel := MsExcel():New()
+                oExcel:WorkBooks:Open(cArquivo)
+                oExcel:SetVisible(.T.)
+                oExcel:Destroy()
+
                 oFWMsExcel:DeActivate()
                 FreeObj(oFWMsExcel)
-
+        
+    //Abrindo o excel e abrindo o arquivo xml
+    //oExcel := MsExcel():New()
+    //oExcel:WorkBooks:Open(cArquivo)
+    //oExcel:SetVisible(.T.)
+    //oExcel:Destroy()
+     
                 
                 Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpVenda,cNome,cNomeRed,nCNPJ, cArquivo)
                 lMail := .T.
@@ -630,8 +643,8 @@ aPosGet := MsObjGetPos(aSizeAut[3]-aSizeAut[1],305,;
 //Envia e-mail
 If lMail
 
-    //Chamada para gerar o relatório com os dados escolhidos = TRB
-    ZFATR028A()   
+    //Chamada para gerar o relatório com a planilha total = TRB
+    //ZFATR028A()   
 
     
     For i := 1 to len(aEnvMail)
@@ -776,7 +789,7 @@ Static Function ZFATR028A()
 
     Private aRet        := {}
 
-    cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F.)
+    cArquivo := GetTempPath() + "ZFISR018.xml"  //cGetFile(cExtens,cTitulo,,cMainPath,.F.)
     If !Empty(cArquivo)
         Processa({|| zRel028A(cArquivo)},"Gerando Relatório de Titulos Liquidados..."	)
     EndIf
@@ -907,7 +920,7 @@ EndIf
 		// Abrindo o excel e abrindo o arquivo xml.
 		oExcel := MsExcel():New()           // Abre uma nova conex„o com Excel.
 		oExcel:WorkBooks:Open(cArquivo)     // Abre uma planilha.
-		oExcel:SetVisible(.T.)              // Visualiza a planilha.
+		oExcel:SetVisible(.F.)              // Visualiza a planilha.
 		oExcel:Destroy()                    // Encerra o processo do gerenciador de tarefas.
 
 	Else
