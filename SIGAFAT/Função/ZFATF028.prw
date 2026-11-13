@@ -452,7 +452,7 @@ Local aSizeAut      := MsAdvSize(,.F.,400)
 Local cAba1			:= "Titulos Liquidados"
 Local cTabela1		:= "Relação de Titulos Liquidados"
 Local oFWMsExcel
-Local oExcel
+//Local oExcel
 Private cArquivo	:= GetTempPath()+'Embarque'+SUBSTRING(dtoc(date()),1,2)+SUBSTRING(dtoc(date()),4,2)+SUBSTRING(dtoc(date()),9,2)+'_'+SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +SUBSTRING(time(),7,2)+'.xml'
 
 Private __cArqTxt   := "SPOOL\TESTE05.XML"         //"\spool\JSON_ZWSR013_" + cValToChar(ThreadID()) + ".txt"
@@ -613,7 +613,7 @@ aPosGet := MsObjGetPos(aSizeAut[3]-aSizeAut[1],305,;
                 FreeObj(oFWMsExcel)
 
                 
-                Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpVenda,cNome,cNomeRed,nCNPJ)
+                Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpVenda,cNome,cNomeRed,nCNPJ, cArquivo)
                 lMail := .T.
             EndIf
 
@@ -632,6 +632,8 @@ If lMail
 
     //Chamada para gerar o relatório com os dados escolhidos = TRB
     ZFATR028A()   
+
+    
     For i := 1 to len(aEnvMail)
 
         //cObs    := ""
@@ -647,10 +649,11 @@ If lMail
         cSC     := aEnvMail[y][11]*/ 
 
         //Dispara o email
-        U_ZGENMAIL(	cMail ,	, cCadastro, cHtml , aAttach , , , , _cRot, , )   //Parâmetro 05 = Anexos
+        U_ZGENMAIL(	cMail , , cCadastro, cHtml, cArquivo,  ,  ,_cRot , , )   //Parâmetro 05 = Anexos
+ 	//			  (cMailDestino	,cMailCopia	,cAssunto	,cHtml		,aAttach	,lMsgErro  ,lMsgOK		,Rotina,	Observação	, cReplyTo	)
 
         cUpdate := " UPDATE " + RetSqlName("SD2")
-        cUpdate += " SET D2_XDTEMA = '" + DToS(dDataBase) + "' "
+        cUpdate += " SET D2_XDTEMA = '" + DToS(dDataBase) + "' "   
         cUpdate += " WHERE R_E_C_N_O_ = " + cValToChar(nD2Reco)
 
         nStatus := TCSqlExec(cUpdate)
@@ -682,13 +685,13 @@ Uso......:              U_ZFATF028
 Obs......:
 =====================================================================================
 */ 
-Static Function Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpVenda,cNome,cNomeRed,nCNPJ)
+Static Function Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpVenda,cNome,cNomeRed,nCNPJ, cArquivo)
 
     AADD(_aObsQ,{cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpVenda,cNome,cNomeRed,nCNPJ})
 
-    If File(cArquivo) //--Verifica existencia do arquivo __cArqTxt
-        AADD(aAttach, cArquivo)   //__cArqTxt
-    EndIf
+    //If File(cArquivo) //--Verifica existencia do arquivo __cArqTxt
+    //    AADD(aAttach, cArquivo)   //__cArqTxt
+    //EndIf
 
     // 1. Montagem do HTML
     cHtml += "<html>"
@@ -718,7 +721,18 @@ Static Function Grv_email(cEMail,cCHASSI,cDescri,cNota,cSerie,dEmis,cPedido,cTpV
 
     //_Vez ++
 
-    aadd(aEnvMail,{cEMail , cCadastro , cCadastro , cHtml , cSerie , dEmis , cPedido , cTpVenda , cNome, cNomeRed , nCNPJ , Alltrim(cCHASSI)})
+    aadd(aEnvMail,{ cEMail;             //01
+                    , Alltrim(cCHASSI); //02
+                    , cCadastro;        //03
+                    , cHtml;            //04
+                    , cSerie;           //05
+                    , dEmis;            //06
+                    , cPedido;          //07
+                    , cTpVenda;         //08
+                    , cNome;            //09
+                    , cNomeRed;         //10
+                    , nCNPJ;            //11
+                    , cArquivo } )      //13
 
 Return()
 
