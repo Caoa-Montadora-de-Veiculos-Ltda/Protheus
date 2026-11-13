@@ -1268,7 +1268,8 @@ Begin Transaction
 
 		BeginSQL Alias cAliTRB
 			SELECT
-				SZ7.Z7_FILIAL
+				  SZ7.Z7_FILIAL
+				, SZ7.R_E_C_N_O_ AS Z7RECNO
 			FROM
 				%Table:SZ7% SZ7
 			WHERE
@@ -1285,9 +1286,10 @@ Begin Transaction
 		DBSelectArea(cAliTRB)
 
 		If (cAliTRB)->(!Eof())
-			If !Empty((cAliTRB)->Z7_XXML) .OR. (cAliTRB)->Z7_XSTATUS != "P"
+			SZ7->(DbGoTo((cAliTRB)->Z7RECNO))
+			If !Empty(SZ7->Z7_XXML) .OR. SZ7->Z7_XSTATUS != "P"
 				lEnvSAP  := .F.
-				lEnvProc := (cAliTRB)->Z7_XSTATUS = "P"
+				lEnvProc := SZ7->Z7_XSTATUS = "P"
 			EndIf
 		EndIf
 
