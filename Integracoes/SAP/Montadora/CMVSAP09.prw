@@ -1,4 +1,4 @@
-#include 'protheus.ch'
+#include 'totvs.ch'
 #include 'parmtype.ch'
 
 /*
@@ -99,7 +99,11 @@ CT2->(dbSetOrder(1))//CT2_FILIAL+DTOS(CT2_DATA)+CT2_LOTE+CT2_SBLOTE+CT2_DOC+CT2_
 If CT2->(dbSeek(cChvCT2))
 	//cChvSZ7 := CT2->( DTOS(CT2_DATA) + CT2_LOTE + CT2_SBLOTE + CT2_DOC )
 	
-	For nCnt:=1 To Len(aTab)
+	For nCnt := 1 To Len(aTab)
+		If (IsInCallStack("VEIA060") .AND. INCLUI .AND. aTab[nCnt] = "SF2")
+			Loop
+		EndIf
+
 		U_ZF11GENSAP(CT2->CT2_FILIAL,; //Filial
 		aTab[nCnt]			 ,;	//Tabela
 		"1"				 ,;	//Indice Utilizado
