@@ -82,7 +82,7 @@ Local _oSay                                                 As Object
 
 Default _cHawb              := ""
 Default _oJLayouplanilha    := Nil
-Default _lSimula            := .T. 
+Default lSimula             := .T. 
     
 Begin Sequence
     //Informar no Inicio quando for simulacao
@@ -520,7 +520,7 @@ Local _cAliasPesq                           As Character
             If AllTrim(cValToChar(_xValorBase)) != AllTrim(cValToChar(_xValorNovo))
                 // Atentar para erros utilizando Try Catch para segurança no RecLock e FieldPut
                 Try
-                    If ::lSimula
+                    If !::lSimula
                         RecLock(_cAlias, .F.)
                         (_cAlias)->(FieldPut(FieldPos(_cCampo), _xValorNovo))
                         (_cAlias)->(MsUnlock())

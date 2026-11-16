@@ -5,7 +5,7 @@ Static _oJSLayoutanilha     As object
 
 //Using Namespace custom.caoa.integracao.duimp.ProcessaEICDuimp
 
-/*/{Protheus.doc} ZEICF034
+/*/{Protheus.doc} ZEICF037
 DAC - Denilso 08/08/2026
 Função principal que orquestra a criação do JSON em formato de Array.
 /*/
@@ -28,7 +28,7 @@ Local _lSimula      := .F.                                      As Logical
 Begin Sequence
     If !Empty(SW6->W6_DT_NF) 
         FWAlertInfo("Processo ja possui nota fiscal", "ATENCAO")
-        bREAK
+        Break
     Endif
 
 	aAdd(_aPar,{3,OemToAnsi("Indique o Processo") ,2 ,{"1=Alterar","2=Simular"}	,80,"",.F.})  
@@ -71,8 +71,14 @@ Begin Sequence
     //ConOut(_cJsonGerado)
     //_oProcesso:ProcessarPlanilha("000000000014158", _oJSLayoutanilha)
 
-    _cMens      := '<h1>Confirma?</h2><br>Tem certeza que deseja alterar os valores referente ao docto de importação importação ? <font color="#FF0000"><b>Serão alterados campos DUIMP Impostos como NCM, Aliquota como PIS, COFINS, este processo para este processo sera gravado log</b></font>. '
-    _cTitulo    := '<font color="#FF0000"><b>IMPORTANTE</b></font>' 
+    If _lSimula
+        _cMens      := '<h1>Confirma?</h2><br>Tem certeza que deseja Simular alteracao dos valores referente ao docto de importacao ? <font color="#000080"><b>Serao alterados campos DUIMP Impostos como NCM, Aliquota como PIS, COFINS, este processo para este processo sera gravado log</b></font>. '
+        _cTitulo    := '<font color="#000080"><b>IMPORTANTE</b></font>' 
+        //FFD700
+    Else 
+        _cMens      := '<h1>Confirma?</h2><br>Tem certeza que deseja alterar os valores referente ao docto de importaçao ? <font color="#FF0000"><b>Serao alterados campos DUIMP Impostos como NCM, Aliquota como PIS, COFINS, este processo para este processo sera gravado log</b></font>. '
+        _cTitulo    := '<font color="#FF0000"><b>IMPORTANTE</b></font>' 
+    Endif 
 	If MsgYesNo( _cMens, _cTitulo )
         _oProcesso:ProcessarPlanilha(SW6->W6_HAWB, _oJSLayoutanilha, _lSimula)
     Endif
