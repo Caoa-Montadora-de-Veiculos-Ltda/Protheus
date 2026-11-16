@@ -1284,5 +1284,39 @@ Default _lZera				:= .F.
 Default _cStatusFil			:= ""
 
 	_oValorLC :=  oController:Execute(_cCliFat, _cTpCred, _cStatusFil, _lZera, .T.)
+    _oGrava     := _oSaldoLC:GetJsonObject("grava")
+    
+	//_oGrava["a1_xstafp"]  //_cRet
+	//_oGrava["a1_xfpatr"]  //Valor atraso
+	//_oGrava["a1_xlmusa"]  //Valor em aberto
+	//_oGrava["a1_xvalbo"]	//Valores BO
+	//_oGrava["a1_xpedfp"]	//Valores Pedido
+	//_oGrava["a1_xfpsal"]  //Saldo  [Valor credito]
+
+
+		AADD(_aRet, _cRet    )
+		AADD(_aRet, _nValAtr )
+		AADD(_aRet, _nValAbe )
+		AADD(_aRet, 0 /*_nValBo*/) //BO não faz parte do calculo do limite disponivel
+		AADD(_aRet, _nValPed )
+		AADD(_aRet, _nValCred)
+
+        _oGrava["a1_xtpcred"] := "0"
+        _oGrava["a1_xlc"]     := 0
+        _oGrava["a1_xfpatr"]  := 0
+        _oGrava["a1_xlmusa"]  := 0
+        _oGrava["a1_xvalbo"]  := 0
+        _oGrava["a1_xpedfp"]  := 0
+        _oGrava["a1_xfpsal"]  := 0
+        _oGrava["a1_xblqven"] := " "
+        _oGrava["a1_xdtlc"]   := " "
+        _oGrava["a1_xstafp"]  := "5"
+
+        _oGrava["a1_xfpatr"]  := _oCalculo["valor_atraso"]
+        _oGrava["a1_xlmusa"]  := _oCalculo["valor_aberto"]
+        _oGrava["a1_xvalbo"]  := _oCalculo["valor_bo"]
+        _oGrava["a1_xpedfp"]  := _oCalculo["valor_pedido"]
+        _oGrava["a1_xfpsal"]  := _nSaldo
+
 
 Return _lRet

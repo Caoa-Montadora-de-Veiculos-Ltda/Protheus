@@ -78,11 +78,6 @@ User Function ZPECF008()
 	Public _cClienteBC  := ""
 
 	Begin Sequence
-		_lDebug := .F. 
-		If _lDebug 
-			U_ZFT14NOV("000002")
-		Endif 
-			
 		If !_lZPECF008                             
 			Break
 		Endif        
@@ -261,7 +256,6 @@ User Function ZPECF008()
             EndIf
      ENDIF
 	ENDIF*/
-
 Return Nil
 
 /*/{Protheus.doc} ZPECF008
@@ -855,23 +849,6 @@ Begin Sequence
 					//Retorno para o registro VS1 pode ter sido disposicionado DAC 20/06/2022
 					//Mesmo que esta bloqueado por limite de credito deixo fazer o carregamento devido os arquivos em bakorder
 					VS1->(DbGoto((_cAliasTRB)->NREGVS1))
-
-					//GAP758 - Melhoria Limite de Credito a vista  DAC - 29/09/2026
-					//foi optado em colocar a funcionalidade no ZEPECFUNA devido o processo existente no ZPECF014 onde 
-					//realiza calculo de LC não ter relacionamento direto com o a vista neste caso, e verificado em analise
-					//do fonte ZPECF014 algumas inconsistencias tipo parametro CMV_FAT007 deveria retornar caracte mas esta cadastrado como lógico  
-					//Baixar valores diponíveis
-					If _lRet
-						_aMsgLC := U_ZPECLCA1(VS1->VS1_CLIFAT, VS1->VS1_VTOTNF )  //ZPECFUNA
-						If Len(_aMsgLC) > 0
-							For _nPos := 1 To Len(_aMsgLC)	
-								Aadd(_aMensAglu, _aMsgLC[_nPos])	
-							Next					
-							_lRet := .F.
-							Disarmtransaction()
-						Endif	
-					Endif
-
 					If _lRet .and. !ZPECF08CAR(VS1->VS1_NUMORC, @_aBackOrder, @_aSeqVS3,(_cAliasTRB)->NREGVS1, @_aVS3Reg, _cLocal)
 						_lRet := .F.
            				Disarmtransaction()
