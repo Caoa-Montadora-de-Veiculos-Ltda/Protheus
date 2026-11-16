@@ -196,8 +196,10 @@ User Function ZCF029PCGR()
 
 
     Begin Sequence
+    IF LEN(cC7_XFORMAI) < 250 .AND. SC7->C7_ORIGEM <> ‘EICPO400’
         SC7->( DbSetOrder(1) )
         If SC7->( DbSeek( FWxFilial("SC7") + cNumPC) )
+            
             While SC7->( !EOF() ) .And. cNumPC == SC7->C7_NUM
 
                 RecLock("SC7",.F.)
@@ -209,7 +211,25 @@ User Function ZCF029PCGR()
                 
                 SC7->( DbSkip() )
             EndDo
+            
         EndIf
+    ELSE
+        ZB3->( DbSetOrder(1) )
+        If ZB3->( DbSeek( FWxFilial("ZB3") + cNumPC) )
+            While ZB3->( !EOF() ) .And. cNumPC == ZB3->ZB3_NUM
+
+                RecLock("ZB3",.F.)
+                If Type("cC7_XFORMAI") == "C" .and. !Empty(cC7_XFORMAI) .and. ZB3->(FieldPos("C7_XFORMAI")) > 0
+                    ZB3->ZB3_XFORMAI    := UPPER(cC7_XFORMAI)
+                    ZB3->ZB3_XTPPED     := cC7_XTPREQ
+                Endif
+                ZB3->( MsUnLock() )
+                
+                ZB3->( DbSkip() )
+            EndDo
+        EndIf       
+    ENDIF
+    
     End Sequence
 
     RestArea(aAreaSC7)
