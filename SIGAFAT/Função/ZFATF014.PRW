@@ -1277,12 +1277,12 @@ Function U_ZFT14NOV(_cCliFat, _cTpCred, _cStatusFil, _lZera)
 Local _lRet 		:= .T. 
 Local oController 	:= ProcessaLCCliente():New()
 
-Default _cCliFat	:= "" 
-Default _cTpCred	:= "" 
-Default _cLoja		:= "" 
-Default _lZera		:= .F. 
-Default _cStatusFil	:= ""
+Default _cCliFat			:= "" 
+Default _cTpCred			:= "" 
+Default _cLoja				:= "" 
+Default _lZera				:= .F. 
+Default _cStatusFil			:= ""
 
-	_oValorLC :=  oController:Execute(_cCliFat, _cTpCred, _cStatusFil, _lZera)
+	_oValorLC :=  oController:Execute(_cCliFat, _cTpCred, _cStatusFil, _lZera, .T.)
 
 Return _lRet
