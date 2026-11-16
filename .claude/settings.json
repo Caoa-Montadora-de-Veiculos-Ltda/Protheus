@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(python -c \"import tir, os; print\\(os.path.dirname\\(tir.__file__\\)\\)\")",
+      "PowerShell(pip show tir_framework)",
+      "PowerShell(git check-ignore -v \"Testes/Automação Protheus/Brasil/SIGAFAT/Scripts Web/config.json\" \"Testes/Automação Protheus/Brasil/SIGAFAT/Scripts Web/Log/x.png\")",
+      "PowerShell(python -c \"import ast,io; ast.parse\\(io.open\\('CTBA102TESTCASE.py',encoding='utf-8'\\).read\\(\\)\\); print\\('ok'\\)\")",
+      "Read(//c/Users/felizardo.luiz/.claude/**)"
+    ]
+  }
+}
