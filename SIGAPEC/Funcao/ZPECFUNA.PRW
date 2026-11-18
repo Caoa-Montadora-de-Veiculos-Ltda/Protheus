@@ -1652,7 +1652,11 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 		Endif
 
 		_nLimAvalia := 0   
+    	//GAP758 - Melhoria Limite de Credito a vista  DAC 17/11/2026
+		//			Retirado ser� calculado na nova funcionalidade
+		/*
 		//Alterado para procurar por limite de crédito DAC 20/03/2023
+
 		If EmpTy(_cLoja) .Or. SA1->A1_COD <> _cCliente .Or. SA1->A1_LOJA <> _cLoja
 			_cLoja := U_XLJLCREDito(_cCliente)
 			If Empty(_cLoja)
@@ -1667,12 +1671,15 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 				_cFaseRet 	:= ""
 				Break
 		ElseIf SA1->A1_XTPCRED == "1" //floorplan
+		*/
+		If SA1->A1_XTPCRED == "1" //floorplan
 			//Se nao estiver preenchido nao validar
 			If Empty(_cForplan)
 				_cFaseRet 	:= ""
-				Aadd(_aMsg, "nao informado condicões de pgto no parametro ForPlan !")
+				Aadd(_aMsg, "nao informado condicao de pgto no parametro ForPlan !")
 				Break
 			Endif
+		
 			//quando indicado forplan no parametro tem que ter a mesma condicao pgto e nao estar na condicao de pgto especial
 			If !AllTrim(_cCondPgtoPed) $ _cForplan  
 				If !Empty(_cTpPgtoEsp) .And. AllTrim(_cCondPgtoPed) $ _cTpPgtoEsp
@@ -1686,20 +1693,28 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 		EndIf
 		Aadd(_aMsg,"Avaliando Limite de Credito para o cliente "+_cCliente+" loja "+_cLoja+" - Matriz")
 		_nLimAvalia := 0   //Zero a avaliacao de crédito onde constara o limite a ser utilizado
-		_aRetLc := U_ZFATF014(_cCliente, SA1->A1_XTPCRED, _cLoja)
+    	//GAP758 - Melhoria Limite de Credito a vista  DAC 17/11/2026
+		//_aRetLc := U_ZFATF014(_cCliente, SA1->A1_XTPCRED, _cLoja)
+		U_ZFATF014(_cCliente)
 		
 		_nSalDiposnivel := SA1->A1_XFPSAL + (_nValTotPed * (If(_nFatorRed > 0 ,_nFatorRed/100, 1)))
 
 		//GAP096  Nic CAOA 21/11/2023
 		//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado                                         
-		If ValType(_aRetLc) <> "A" .Or. Len(_aRetLc) == 0 
-			Aadd(_aMsg, "nao foi possível verificar limite de crédito disponível")
+    	//GAP758 - Melhoria Limite de Credito a vista  DAC 17/11/2026
+		//If ValType(_aRetLc) <> "A" .Or. Len(_aRetLc) == 0 
+		If Empty(SA1->A1_XSTAFP)
+			Aadd(_aMsg, "nao foi possi�vel verificar limite de credito disponivel")
 			_cFaseRet 	:= "3" 
 			Break
-		ElseIf _aRetLc[01] == "2"
+		SA1->A1_XSTAFP
+		ElseIf SA1->A1_XSTAFP  == "2" //_aRetLc[01] == "2"
 			//enviar o limite para ser avaliado DAC 14/11/2022
 			// NCC ( Titulos em Aberto + Pedidos em Bo + (Em Reserva + Em faturamento + Em Separacao))
-			_nLimAvalia := (SA1->A1_XLC +  _aRetLc[06]) - ( _aRetLc[03] + _aRetLc[04]  + _aRetLc[05] )  ////retirar NCC (06) caso exista pois é crédito cliente DAC 05/04/2023
+			//_nLimAvalia := (SA1->A1_XLC +_aRetLc[06]) - ( _aRetLc[03] + _aRetLc[04]  + _aRetLc[05] )  ////retirar NCC (06) caso exista pois é crédito cliente DAC 05/04/2023
+			_nLimAvalia := (SA1->A1_XLC +  SA1->A1_XFPSAL) -( SA1->A1_XLMUSA + SA1->A1_XVALBO  + SA1->A1_XVALBO )  ////retirar NCC (06) caso exista pois é crédito cliente DAC 05/04/2023
+
+
 			//Quando for B.o. somo novamente ao saldo que tenho a utilizar  o valor pois ja somou no acumulado de B.o. e o mesmo é crédito ainda para utilizar
 			//Conforme revitalizacao sempre somar o que esta pendente sera sempre B.O. DAC 02/03/2023
 			If ( _cFaseRet == "0" .OR. _cFaseRet == "3" ) //VS1->VS1_XBO == 'S' //BO e Em analise consomem limite de crédito 12/2022

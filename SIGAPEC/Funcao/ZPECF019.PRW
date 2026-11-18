@@ -13,35 +13,41 @@
 @history    Mostrar saldo de crédito do cliente FP.   
 /*/	
 User Function ZPECF019()
+Local _nSaldo   := 0                    As Numeric
+Local _cCodcli  := SA1->A1_COD          As Character
+Local _cMsg     := ""                   As CharacTer     
+Local _cStatus                          As CharacTer    
 
-Local nSaldo        := 0
-Local _aRetLc       := 0
-Local _cMsg         := ""
-Private cCodcli     := SA1->A1_COD
-Private cTipoCred   := SA1->A1_XTPCRED
+//Private cCodcli     := SA1->A1_COD
+//Private cTipoCred   := SA1->A1_XTPCRED
 
-    IF SA1->A1_XLC > 0 
-        _aRetLc := U_ZFATF014(cCodcli,cTipoCred) //Verifica saldo usado
-        
-		//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado                                         
-		If _aRetLc[01] == "2"
-			_cMsg := "Cliente não possui limite de crédito disponível Status [2]"  + chr(13) + chr(10)
-		ElseIf _aRetLc[01] == "3"
-			_cMsg := "Cliente possui algum titulo com mais de 3 dias em atraso Status[3]" + chr(13) + chr(10)
-		ElseIf _aRetLc[01] == "4"
-			_cMsg := "Cliente possui limite de crédito vencido Status[4]" + chr(13) + chr(10)
-		ElseIf _aRetLc[01] == "5"
-			_cMsg :=  "Cliente possui limite de crédito bloqueado Status[5]" + chr(13) + chr(10)
-		EndIf
-        nSaldo := SA1->A1_XFPSAL
-    
-        IF nSaldo > 0
-            MsgInfo(_cMsg + "Cliente possui Saldo disponível: R$ " + Alltrim(Transform(nSaldo,"@E 999,999,999.99")) , "Atenção!")
-        ENDIF
+    //GAP758 - Melhoria Limite de Credito a vista  DAC 17/11/2026
+    //Atualizado para executar o calculo para nova funcionalidade de calculo limite de credito
+    //IF SA1->A1_XLC > 0 
+    //_aRetLc := U_ZFATF014(cCodcli,cTipoCred) //Verifica saldo usado
+    //GAP758 - Melhoria Limite de Credito a vista
+    U_ZFATF014( _cCodcli ) //Verifica saldo usado, não mandar o tipo para que localize
+    _cStatus    := SA1->A1_XSTAFP
+    _nSaldo     := SA1->A1_XFPSAL
+	//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado                                         
+	//If _aRetLc[01] == "2"
+    If _cStatus == "2"
+		_cMsg := "Cliente não possui limite de crédito disponível Status [2]"  + chr(13) + chr(10)
+	ElseIf _cStatus == "3"
+		_cMsg := "Cliente possui algum titulo com mais de 3 dias em atraso Status[3]" + chr(13) + chr(10)
+	ElseIf _cStatus == "4"
+		_cMsg := "Cliente possui limite de crédito vencido Status[4]" + chr(13) + chr(10)
+	ElseIf _cStatus == "5"
+		_cMsg :=  "Cliente possui limite de crédito bloqueado Status[5]" + chr(13) + chr(10)
+	EndIf
+    //_nSaldo := SA1->A1_XFPSAL
+    If _nSaldo > 0
+        MsgInfo(_cMsg + "Cliente possui Saldo disponível: R$ " + Alltrim(Transform(nSaldo,"@E 999,999,999.99")) , "Atenção!")
     ENDIF
+    //ENDIF
     /*IF SA1->A1_LC > 0
         nLCDis := U_ZPECF020(cCodcli)
         MsgInfo("Cliente possui Saldo LC disponível: R$ " + Alltrim(Transform(nLCDis,"@E 999,999,999.99")) , "Atenção!")
     ENDIF*/ 
 
-Return()
+Return Nil 

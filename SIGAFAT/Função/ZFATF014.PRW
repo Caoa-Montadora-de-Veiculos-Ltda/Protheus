@@ -1273,18 +1273,20 @@ Return _lRet
 //U_ZFT14NOV("000002")         FILIAL 2
 //U_ZFT14NOV("000615")         FILIAL 1
  
-Function U_ZFT14NOV(_cCliFat, _cTpCred, _cStatusFil, _lZera)
-Local _lRet 		:= .T. 
-Local oController 	:= ProcessaLCCliente():New()
+Function U_ZFT14NOV(_cCliFat, _cLoja , _cTpCred, _cStatusFil, _lZera, _lMens)
+Local _nRegSA1 		:= SA1->(Recno()) 		As Numeric
+Local _oController 	 						As Object 
 
 Default _cCliFat			:= "" 
+Default _cLoja				:= ""
 Default _cTpCred			:= "" 
 Default _cLoja				:= "" 
-Default _lZera				:= .F. 
 Default _cStatusFil			:= ""
+Default _lZera				:= .F. 
+Default _lMens				:= .F. 
 
-	_oValorLC :=  oController:Execute(_cCliFat, _cTpCred, _cStatusFil, _lZera, .T.)
-    _oGrava     := _oSaldoLC:GetJsonObject("grava")
+	_oController 	:= ProcessaLCCliente():New()
+	Self:_oController:CalculaLC( _cCliFat, _cTpCred, _cStatusFil, _lZera, _lMens )
     
 	//_oGrava["a1_xstafp"]  //_cRet
 	//_oGrava["a1_xfpatr"]  //Valor atraso
@@ -1293,11 +1295,13 @@ Default _cStatusFil			:= ""
 	//_oGrava["a1_xpedfp"]	//Valores Pedido
 	//_oGrava["a1_xfpsal"]  //Saldo  [Valor credito]
 
+			_nLimAvalia := (SA1->A1_XLC +  SA1->A1_XFPSAL) -( SA1->A1_XLMUSA + SA1->A1_XVALBO  + SA1->A1_XVALBO )  ////retirar NCC (06) caso exista pois Ã© crÃ©dito cliente DAC 05/04/2023
 
+/*
 		AADD(_aRet, _cRet    )
 		AADD(_aRet, _nValAtr )
 		AADD(_aRet, _nValAbe )
-		AADD(_aRet, 0 /*_nValBo*/) //BO não faz parte do calculo do limite disponivel
+		AADD(_aRet, 0 //_nValBo) //BO não faz parte do calculo do limite disponivel
 		AADD(_aRet, _nValPed )
 		AADD(_aRet, _nValCred)
 
@@ -1318,5 +1322,6 @@ Default _cStatusFil			:= ""
         _oGrava["a1_xpedfp"]  := _oCalculo["valor_pedido"]
         _oGrava["a1_xfpsal"]  := _nSaldo
 
-
-Return _lRet
+*/
+	SA1->(DbGoto(_nRegSA1))
+Return _oGrava

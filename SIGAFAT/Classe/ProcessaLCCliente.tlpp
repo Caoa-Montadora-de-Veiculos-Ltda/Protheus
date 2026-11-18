@@ -26,6 +26,7 @@ Class ProcessaLCCliente
 	Private Data _cTpCred					As CharacTer
     Private Data _lCalculaDeposito          As Logical
  	Private Data _lZera						As Logical	
+    Private Data _lMens                     As Logical
     Private Data _oSaldoLC                  As Object 
     
 	Public Data _aFilProcessa               As Array
@@ -34,7 +35,7 @@ Class ProcessaLCCliente
 	
 
     Public  Method New()
-    Public  Method Execute(_cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera) As Object
+    Public  Method CalculaLC(_cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lMens) As Object
     Public  Method SelectProcesso()                         As Logical
     Public  Method ProcessData()		                    As Variant 
  
@@ -76,6 +77,7 @@ Method New() Class ProcessaLCCliente
     Self:_cStatusFil		:= ""
  	Self:_cFilialLC      	:= FWCodFil()												
 	Self:_lZera				:= .F.
+    Self:_lMens             := .F. 
 	Self:_lJob				:= If(IsBlind(), .T., .F.)
     Self:_oSaldoLC          := Self:GetClientJson(.T.) 
 Return Self
@@ -90,7 +92,7 @@ Return Self
 @Obs		Serão chamados pelo ZFAT014
 @Historico 
 /*/
-Method Execute(_cCliFat, _cTpCred, _cStatusFil, _lZera, _lMsg) Class ProcessaLCCliente
+Method CalculaLC(_cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lMens) Class ProcessaLCCliente
 Local _aArea        := GetArea()												As Array
 Local _cMsg         := ""														As Character
 
@@ -104,10 +106,11 @@ Default _lMsg               := .F.
 Begin Sequence
     //Carrego os objetos aos quais irei avaliar 
 	Self:_cCliFat		    := _cCliFat  
-	Self:_cLoja  		    := _cLoja    
 	Self:_cTpCred	        := _cTpCred  
+	Self:_cLoja  		    := _cLoja    
 	Self:_cStatusFil  	    := _cStatusFil
 	Self:_lZera  		    := _lZera    
+    Self:_lMens             := _lMens
     
     //Carrega as filiais de acordo com a Filial que deverá estar no cliente 
     If ! Self:GetFiliaisProcessa()
@@ -133,7 +136,7 @@ RestArea(_aArea)
 If _lMsg 
     VisualizaLog()
 Endif
-Return Self:_oSaldoLC 
+Return Nil 
 
 
 /*/{Protheus.doc} ProcessData

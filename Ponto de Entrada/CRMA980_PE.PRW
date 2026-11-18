@@ -97,54 +97,45 @@ Processa Limite de Credito
 @tdn        
 /*/
 Static Function ZCRMA980LC(_nOpcx, _lPrcLog)
-
-Local _lRet      := .T.
-Local _cCodCli
-Local _cLoja
-Local _cTpCred
-Local _aRet //Retorno da funcao ZFATF014
-Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001"))
-Local _cFilAnapolis := AllTrim(SuperGetMV("CMP_FIL201 ",,"2010022001"))
+Local _lRet   	:= .T.				As Logical 
+Local _lZera  	:= .T.				As Logical 
+Local _cCodCli						As CharacTer	
+Local _cLoja						As CharacTer
+Local _cTpCred						As CharacTer
+//Local _aRet 						As Array 		//Retorno da funcao ZFATF014
+Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001"))		As CharacTer
+Local _cFilAnapolis := AllTrim(SuperGetMV("CMP_FIL201 ",,"2010022001"))		As CharacTer
 
 Private nOpcx   := _nOpcx   //necessario pois a funcionalidade ZWSR005 espera como private  DAC 03/04/2023
 
 Default _lPrcLog    := .T.
 
 Begin Sequence
-
 	_cCodCli	    := If(Type("M->A1_COD") 	== "C",M->A1_COD	    ,SA1->A1_COD)
 	_cLoja		    := If(Type("M->A1_LOJA") 	== "C",M->A1_LOJA	    ,SA1->A1_LOJA)
 	_cTpCred        := If(Type("M->A1_XTPCRED")	== "C",M->A1_XTPCRED	,SA1->A1_XTPCRED)
-
 	If _lPrcLog	//Indica se processa Log's, caso nao somente processar o calculo do L.C. DAC 10/05/2023
-
        	//If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
 		If ( AllTrim(FWCodFil()) $ _cFilFRocha ) //ANAPOLIS  GAP474      
-
 			U_ZWSR006( _cCodCli , _cLoja ) // GAP331 - Retirar a integração (ZWSR006) dos pontos de entrada e deixar somente via Job
-
 		EndIf
-			
 		//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" )
 		If ( AllTrim(FWCodFil()) $ _cFilFRocha )  .Or. ( AllTrim(FWCodFil()) $ _cFilAnapolis ) //ANAPOLIS e FRANCO DA ROCHA GAP474      
-		
 			U_ZF10GENSAP("SA1", _cCodCli+_cLoja, "A1_XCDSAP", _nOpcx)    //LÃª tabela SZ7 para envio SAP
-        
 		EndIf
-		
 		//U_ZF10GENSAP("SA1", _cCodCli+_cLoja, "A1_XCDSAP", _nOpcx)    //LÃª tabela SZ7 para envio SAP
-		
 	Endif
-		
-	FwMsgRun(,{ || _aRet := U_ZFATF014(_cCodCli, _cTpCred, _cLoja, .T.) }, 'Limite Credito','Atualizando Limite de Credito Caoa, aguarde...')
+	//GAP758 - Melhoria Limite de Credito a vista  DAC 17/11/2026
+	//FwMsgRun(,{ || _aRet := U_ZFATF014(_cCodCli, _cTpCred, _cLoja, .T.) }, 'Limite Credito','Atualizando Limite de Credito Caoa, aguarde...')
+	FwMsgRun(,{ || U_ZFATF014(_cCodCli, /*_cTpCred*/, /*_cLoja*/,_lZera , /*_lMens*/) }, 'Limite Credito','Atualizando Limite de Credito Caoa, aguarde...')
 	
 End Sequence
 
+/* //GAP758 - Melhoria Limite de Credito a vista  DAC 17/11/2026
 If ValType(_aRet) <> "A" .or. _aRet == Nil
-
 	_lRet := .F.
-
 EndIF
+*/
 
 Return(_lRet)
 
