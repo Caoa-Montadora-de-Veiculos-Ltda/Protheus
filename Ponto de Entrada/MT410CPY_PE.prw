@@ -16,7 +16,7 @@ User Function MT410CPY() as logical
     Local nPosOper  := GdFieldPos("C6_OPER") as numeric
     Local nPosTes   := GdFieldPos("C6_TES")  as numeric
     Local nLinAtu   := 0                     as numeric
-    Local cFilSF4   := ""                    as character
+    Local cFilSF4   := FWxFilial("SF4")      as character
 
     //Percorrendo linhas da grid 
     For nLinAtu := 1 To Len(aCols)
