@@ -51,7 +51,7 @@ Static Function ImpExcel(lEnd, oProcess)
     Local _oFwExcel 
     Local cWorkSheet   := "Divergencias_CKO"
     Local cTable       := "Relatorio CKOCOL"
-    Local _cNomeArqXML := "Relatorio_CKOCOL_" + DToS(Date()) + "_" + StrTran(Time(), ":", "") + ".xlsx"
+    Local _cNomeArqXML := "Relatorio_CKOCOL_" + DToS(Date()) + "_" + StrTran(Time(), ":", "") + ".xls"
     Local _cType 	   := OemToAnsi("Todos") + "(*.*) |*.*|"
     oProcess:SetRegua1(100)
     // Configuração do Excel
@@ -163,10 +163,10 @@ Static Function ImpExcel(lEnd, oProcess)
         _cDescri  := (cAliasQry)->DESCRICAO
         _cTexto   := (cAliasQry)->TEXTO
         _dEmis    := (cAliasQry)->DATA_EMISSAO
-        IF !Empty(_cCHAVENF) .Or. ValType(_cCHAVENF) <> "U"
+        IF Empty(_cCHAVENF) .Or. ValType(_cCHAVENF) <> "U"
             _cCHAVENF := 'Sem valor'
-            (cAliasQry)->(DbSkip()) 
-            LOOP           
+            //(cAliasQry)->(DbSkip()) 
+            //LOOP           
         ENDIF        
         IF Empty(_dEmis) .Or. ValType(_dEmis) == "U"
             _dEmis := '20200201'
@@ -220,12 +220,12 @@ Static Function ImpExcel(lEnd, oProcess)
 		Break
 	Endif
     	_cArqXML := _cDir + If(SubsTr(_cDir,Len(_cDir),1) <> "\","\","")+_cNomeArqXML
-	If File(_cArqXML+".xml")
-		If !MsgYesNo("Arquivo ja existe deseja sobrepor "+_cArqXML+".xml ?") 
+	If File(_cArqXML+".xls")
+		If !MsgYesNo("Arquivo ja existe deseja sobrepor "+_cArqXML+".xls ?") 
 			_lRet := .F.
 			Break 
 		Endif 
-		If Ferase(_cArqXML+".xml") == -1	
+		If Ferase(_cArqXML+".xls") == -1	
 			MSGInfo("Nao foi possivel apagar arquivo "+_cArqXML+"  !","ATENCAO")
 			_lRet := .F.
 			Break
