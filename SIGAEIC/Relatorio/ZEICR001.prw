@@ -10,7 +10,7 @@ Descricao / Objetivo:   Relatorio de Picking
 Doc. Origem:            
 Solicitante:            Logistica
 Uso......:              
-Obs......:
+Obs......:              Incluido Data_ender e solicitação aleatória
 =====================================================================================
 */
 

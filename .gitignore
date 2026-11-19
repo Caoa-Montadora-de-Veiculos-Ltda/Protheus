@@ -1,3 +1,4 @@
-# ignora quaisquer diretório vscod"
-.vscode/
+/.vscode
+*.md
+/Testes
 .advpl/

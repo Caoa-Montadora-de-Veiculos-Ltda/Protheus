@@ -256,7 +256,6 @@ User Function ZPECF008()
             EndIf
      ENDIF
 	ENDIF*/
-
 Return Nil
 
 /*/{Protheus.doc} ZPECF008
@@ -723,9 +722,9 @@ Static Function ZPECF08PRC( _aRet, _aVar, _aCampos, _aChave , _cLocal, _aOndaRel
 			Endif
 			
 			//Validar Valor Minimo
-			If (_cAliasTRB)->LIMITE_SX5 > 0 .And. (_cAliasTRB)->LIMITE_SX5 > VS1->VS1_VTOTNF 
+			If (_cAliasTRB)->LIMITE_SX5 > 0 .And. VS1->VS1_VTOTNF < (_cAliasTRB)->LIMITE_SX5
 				VS1->(RecLock("VS1",.F.))
-				_cObs			:="Orcamento "+ AllTrim(VS1->VS1_NUMORC) +" com valor "+AllTrim(cValtoChar(VS1->VS1_VTOTNF))+", menor que o Valor Minimo "+AllTrim(cValtoChar((_cAliasTRB)->LIMITE_SX5))+" ref. onda "+_cAglutina+" !"
+				_cObs			:="Orcamento "+ AllTrim(VS1->VS1_NUMORC) +" com valor "+AllTrim(cValtoChar(VS1->VS1_VTOTNF))+", menor que o Valor minimo "+AllTrim(cValtoChar((_cAliasTRB)->LIMITE_SX5))+" permitido, ref. onda "+_cAglutina+" !"
 				VS1->VS1_OBSAGL	:= Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL)
 				VS1->(MsUnlock())
 				(_cAliasTRB)->(DbSkip())
