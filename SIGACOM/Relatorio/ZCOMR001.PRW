@@ -893,6 +893,24 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	Else
 		cAux     := Transform( Posicione("SA2", 01, xFilial("SA2")+(cAliasSC7)->(C7_FORNECE+C7_LOJA), "A2_EMAIL"), cPicture )
 	endif
+	/** = LINHA 002 ======================================================================================================================= **/
+	/** = BOX - SUPPLIER ================================================================================================================== **/
+    /** = Verificar se tem email a mais de 254 caracteres ================================================================================= **/
+	/** ========================================= ENDERECO EMAIL DO FORNECEDOR -- Pedido de Compra ======================================== **/
+	ZB3->( DbSetOrder(1) )
+	If ZB3->( DbSeek( FWxFilial("ZB3") + (cAliasSC7)->C7_NUM) )
+        aMAux := strtokarr((ZB3)->ZB3_EMAIl,';')
+		nX := 1
+		For nX := 1 to Len(aMAux)
+			if !(alltrim(aMaux[nX]) $ cAux)
+				If SubStr(cAux, len(cAux), 1) <>';'
+					cAux += ';' 
+				Endif
+				cAux += alltrim(aMaux[nX])
+			EndIf
+			//cAux    := Alltrim(cAux) + Alltrim(Transform((cAliasSC1)->C1_XREQMAI, cPicture ))
+		Next nX
+    EndIf
 	cAux   :=  AllTrim(cAux)
 	if !(cAliasSC1)->(EOF())
 		aMAux   := strtokarr((cAliasSC1)->C1_XREQMAI,';')
