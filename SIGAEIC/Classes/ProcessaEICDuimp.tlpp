@@ -852,7 +852,6 @@ Local _oCampo       := JsonObject():New()   As Object
         // Inicializa _oItem como um Array (O AdvPL converte {} nativamente para Array Json [ ])
         // Ele vai acumular todas as colunas (células) desta linha específica do Excel.
         _oItem := {} 
-
         For _nPos := 1 To Len(_aMap)
             _oMapeamento    := _aMap[_nPos]
             _cCampo         := _oMapeamento["cpotaabela"]
