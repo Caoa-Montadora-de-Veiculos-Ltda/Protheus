@@ -95,6 +95,7 @@ Return Self
 Method CalculaLC(_cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lMens) Class ProcessaLCCliente
 Local _aArea        := GetArea()												As Array
 Local _cMsg         := ""														As Character
+Local _oSaldoRet                                                                As Object 
 
 Default _cCliFat            := ""
 Default _cLoja              := ""
@@ -111,7 +112,7 @@ Begin Sequence
 	Self:_cStatusFil  	    := _cStatusFil
 	Self:_lZera  		    := _lZera    
     Self:_lMens             := _lMens
-    
+
     //Carrega as filiais de acordo com a Filial que deverá estar no cliente 
     If ! Self:GetFiliaisProcessa()
         _cMsg := "Erro ao carregar filiais para processamento, não informadas, comunicar ADM Sistemas."
@@ -136,7 +137,13 @@ RestArea(_aArea)
 If _lMsg 
     VisualizaLog()
 Endif
-Return Nil 
+//Quando estiver informado cliente 
+//observar que quando mais de um registro retornara vazio, isto acontece quando chamada de job por ex pois não precisa retorno, se necessário retorno reavaliar o objeto para conter todos os dados
+If !Empty(_cCliFat)
+    _oSaldoRet := Self:_oSaldoLC
+Endif 
+Return _oSaldoRet      
+
 
 
 /*/{Protheus.doc} ProcessData
@@ -360,7 +367,7 @@ Default _lVazio := .F.
         SA1->(DbSkip(1))
     Endif 
 
-    // 2. Preenchendo o nó "Gravar" separadamente
+    // Preenchendo o nó "Gravar" separadamente
     _oGrava["a1_xlcfil"]     := SA1->A1_XLCFIL       // Filial do Limite de Credito
     _oGrava["a1_xlc"]        := SA1->A1_XLC          // Limite Credito 
     _oGrava["a1_xdtlc"]      := DtoS(SA1->A1_XDTLC)  // Data do Limite de Credito   
@@ -375,7 +382,7 @@ Default _lVazio := .F.
     _oGrava["a1_xblqlc"]     := SA1->A1_XBLQLC       // Status do Cliente
     _oGrava["a1_xlcdepa"]    := SA1->a1_xlcdepa       // Valores depositados a vista
 
-    // 3. Preenchendo o nó "calculo" separadamente
+    // Preenchendo o nó "calculo" separadamente
     _oCalculo["valor_atraso"]       := 0
     _oCalculo["valor_aberto"]       := 0
     _oCalculo["valor_bo"]           := 0
@@ -388,7 +395,7 @@ Default _lVazio := .F.
     _oSaldoDeposito["Valordeposito"]    := 0                   //Valor do deposito
     _oSaldoDeposito["nregZA8"]          := 0                   //Numero de registro do ZA8
 
-    // 4. Anexando os nós ao JSON principal de forma segura
+    // Anexando os nós ao JSON principal de forma segura
     _oJson["grava"]             := _oGrava
     _oJson["calculo"]           := _oCalculo
     _oJson["oSaldoDeposito"]    := _oCalculo

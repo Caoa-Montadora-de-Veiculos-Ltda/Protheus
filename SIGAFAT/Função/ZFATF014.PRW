@@ -51,6 +51,12 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 	Default _cTpCred	:= ""
 	Default _lZera		:= .F.
 
+	_lDebug := .F. 
+	If _lDebug 
+		U_ZFT14NOV()
+		Return Nil
+	Endif 
+
 	_cChaveLock := "ZFATF014" + _cFilial + alltrim(str(_nRecno))
 
 	//Garantir que o processamento seja unico
@@ -1276,6 +1282,7 @@ Return _lRet
 Function U_ZFT14NOV(_cCliFat, _cLoja , _cTpCred, _cStatusFil, _lZera, _lMens)
 Local _nRegSA1 		:= SA1->(Recno()) 		As Numeric
 Local _oController 	 						As Object 
+Local _oGrava								As Object 
 
 Default _cCliFat			:= "" 
 Default _cLoja				:= ""
@@ -1285,8 +1292,10 @@ Default _cStatusFil			:= ""
 Default _lZera				:= .F. 
 Default _lMens				:= .F. 
 
+
+	_cCliFat := "000002"
 	_oController 	:= ProcessaLCCliente():New()
-	Self:_oController:CalculaLC( _cCliFat, _cTpCred, _cStatusFil, _lZera, _lMens )
+	_oGrava			:= _oController:CalculaLC( _cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lMens )
     
 	//_oGrava["a1_xstafp"]  //_cRet
 	//_oGrava["a1_xfpatr"]  //Valor atraso
@@ -1295,7 +1304,7 @@ Default _lMens				:= .F.
 	//_oGrava["a1_xpedfp"]	//Valores Pedido
 	//_oGrava["a1_xfpsal"]  //Saldo  [Valor credito]
 
-			_nLimAvalia := (SA1->A1_XLC +  SA1->A1_XFPSAL) -( SA1->A1_XLMUSA + SA1->A1_XVALBO  + SA1->A1_XVALBO )  ////retirar NCC (06) caso exista pois é crédito cliente DAC 05/04/2023
+	//		_nLimAvalia := (SA1->A1_XLC +  SA1->A1_XFPSAL) -( SA1->A1_XLMUSA + SA1->A1_XVALBO  + SA1->A1_XVALBO )  ////retirar NCC (06) caso exista pois é crédito cliente DAC 05/04/2023
 
 /*
 		AADD(_aRet, _cRet    )
