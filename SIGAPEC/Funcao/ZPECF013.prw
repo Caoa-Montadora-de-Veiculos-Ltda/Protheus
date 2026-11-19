@@ -436,7 +436,7 @@ Begin Sequence
 			VS1->VS1_DATALT  := Date()
 			VS1->VS1_XHRALT	 := SubsTr(Time(),1,5)
             //Criado conf GAP774
-			IF cXTPTRA = "S"
+			IF cXTPPAG = "S"
 			    VS1->VS1_TRANSP := SPACE(06)
 			Else
 			    VS1->VS1_TRANSP := "000014"    //Inicializador padrao
