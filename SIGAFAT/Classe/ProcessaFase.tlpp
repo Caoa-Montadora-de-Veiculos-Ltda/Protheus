@@ -20,7 +20,7 @@ Class ProcessaFaseLC
     
 	Private Data _cTabela                   As Character   
 	Private Data _nRegPrc                   As Numeric    
-    Private Data _oSaldoLC                  As Object 
+    Private Data _oFaseDcto                 As Object 
 
  	Public Data _lJob						As Logical
 	
@@ -62,7 +62,7 @@ Method New() Class ProcessaFaseLC
     Self:_cTabela       := "" 
     Self:_nRegPrc       := 0
 	Self:_lJob		    := If(IsBlind(), .T., .F.)
-    Self:_oSaldoLC      := Self:GetClientJson(.T.) 
+    Self:_oFaseDcto     := Self:GetClientJson(.T.) 
 Return Self
 
 /*/{Protheus.doc} Execute
@@ -139,62 +139,75 @@ Method ProcessData() Class ProcessaFaseLC
 Local _cAliasPrc    := Self:_cAliasLC                               As Character
 Local _cMsg			:= ""                                           As Character 
 Local _cFaseRet		:= ""                                           As CharacTer
-Local _cTpPgtoVista	:= AllTrim(GetMv("MV_CPNCLC"))                  As CharacTer    //Cond. de pagto. p/ venda a vista sem limite Credit
-Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039"  ,,"" ))    As CharacTer    //Condicao de Pagamento a qual liberara sem avaliacao do Limite de CrÃ©dito
-Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,""))      As CharacTer    //Tipos de Operacao para analise do crÃ©dito - CAOA   54;91;90;67;82;93
+Local _cTpPgtoVista	:= AllTrim(SuperGetMV( "MV_CPNCLC"  ,,"" ))     As CharacTer    //Cond. de pagto. p/ venda a vista sem limite Credit
+Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039" ,,"" ))     As CharacTer    //Condicao de Pagamento a qual liberara sem avaliacao do Limite de CrÃ©dito
+Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,"" ))     As CharacTer    //Tipos de Operacao para analise do crÃ©dito - CAOA   54;91;90;67;82;93
 Local _cLoja		:= ""                                           As CharacTer
 Local _oSaldoLC                                                     As Object                       
+Local _oFaseDcto                                                    As Object                       
+
 Local _nRegPrc    	                                                As Numeric
 Local _cTabela                                                      As CharacTer
 Local _lAvaliaPecas                                                 As Logical
 
 Begin Sequence
-    _cTabela := Self:_cTabela
-    _nRegPrc := Self:_nRegPrc    
+    _cTabela        := Self:_cTabela
+    _nRegPrc        := Self:_nRegPrc    
+    _lAvaliaPecas 	:= If(AllTrim(_cTabela) == "VS1", .T., .F.)
+
     //posiciona a tabela
     DbSelectArea(_cTabela)
     (_cTabela)->(DbGoto(_nRegPrc))
     If _cTabela == "VS1" 
-        GetVS1Json(_lVazio   )
+        _oFaseDcto := GetVS1Json( )
     Else 
-        GetSC5Json(_lVazio   )
+        _oFaseDcto := GetSC5Json( )
     Endif
-			//Encontrar tipo de operacao
-			_cTpOperPed := XLOCTPOPPE("VS3", VS1->VS1_NUMORC)  	
-			_cFaseRet := U_XFASLIMCRE( "VS1", VS1->VS1_CLIFAT, VS1->VS1_NUMORC, VS1->VS1_VTOTNF, _cTpOperPed, VS1->VS1_FORPAG, VS1->VS1_STATUS, @_nLimAvalia, @_aMsg)
 
-		If Empty(_cCliente) .Or. Empty(_cTabPed) .Or. Empty(_cPedido) .or. _nValTotPed <= 0 
-			_cFaseRet 	:= ""
-			Break
-		Endif 
-		_lAvaliaPecas 	:= If(AllTrim(_cTabPed) == "VS1", .T., .F.)
-		_nLimAvalia	  	:= 0
-		_cFaseRet		:= _cStatusPed 
-		//Neste caso se for informado o tipo de operacÃµes a serem validadas e nao estiver no parametro libera o crÃ©dito DAC 05/04/2023
-		If !Empty(_cTpOper) .And. !_cTpOperPed $ _cTpOper
-			AAdd(_aMsg, "Liberado, condicao de pagamento nao informada Parametro CAOA_TPLIM !")		
-			_cFaseRet 	:= "0"
-			Break
-		EndIf
-		//003;011;025       
-		If !Empty(_cTpPgtoVista)  //!Empty(GetNewPar("MV_CPNCLC","")) 
-			If !AllTrim(_cCondPgtoPed) $ _cTpPgtoVista  .And. _lAvaliaPecas //GetMv("MV_CPNCLC") 
-				//Caso nao tenha informado condicao pgto A-Abertura, I-Importacao, P-Req.Pecas, S-Req.Serv. (ABL)
-				If Empty(_cCondPgtoPed)
-					//Local onde sera validado o limite de credito      
-					If !"B" $ GetMv("MV_CHKCRE")  //ORCAMENTO BALCAO
-						_cFaseRet := "0"
-						AAdd(_aMsg, "Liberado, informado condicao de pagamento conforme indicacao MV_CHKCRE !")		
-					Else
-						AAdd(_aMsg, "Nao informado condicao de pagamento conforme indicacao MV_CHKCRE !")		
-						_cFaseRet := "3"
-					Endif
-					Break
-				Endif
-			Else	//Caso esteja informado no parametro nao passar pela rotina de bloqueio
-				_cFaseRet := "0"
-				Break	
-			Endif
+_oJson["filial"]      
+_oJson["pedido"]      
+_oJson["clifat"]      
+_oJson["vlrdoc"]      
+_oJson["tpoperacao"]  
+_oJson["condpag"]     
+_oJson["status"]      
+_oJson["vldeposito"]  
+_oJson["fase"]        
+_oJson["log"]         
+_oJson["registro"]    
+
+	If Empty(_oFaseDcto["clifat"])  .Or. Empty(_oFaseDcto["pedido"]) .or. _oFaseDcto["vlrdoc"] <= 0 
+		_oFaseDcto["fase"]	:= ""
+		Break
+	Endif 
+	//Neste caso se for informado o tipo de operacÃµes a serem validadas e nao estiver no parametro libera o crÃ©dito DAC 05/04/2023
+	If !Empty(_oFaseDcto["tpoperacao"]) .And. !_oFaseDcto["tpoperacao"] $ _cTpOper
+	    _cMsg :=  "Liberado, condicao de pagamento nao informada Parametro CAOA_TPLIM !"
+        AAdd(_oFaseDcto["log"], _cMsg)		
+		_oFaseDcto["fase"]	:= "0"
+		Break
+    Endif 
+
+    //Avaliar confição de pagamento 
+	If Empty(_oFaseDcto["condpag"])
+		//Local onde sera validado o limite de credito      
+		//Caso nao tenha informado condicao pgto A-Abertura, I-Importacao, P-Req.Pecas, S-Req.Serv. (ABL)
+		If !"B" $ GetMv("MV_CHKCRE")  //ORCAMENTO BALCAO
+			_oFaseDcto["fase"]	:= "0"
+			_cMsg := "Liberado, informado condicao de pagamento conforme indicacao MV_CHKCRE !"		
+            AAdd(_oFaseDcto["log"], _cMsg)		
+		Else
+		    _cMsg :=  "Nao informado condicao de pagamento conforme indicacao MV_CHKCRE !"		
+			_oFaseDcto["fase"]	:= "3"
+		Endif
+		//Break nao sair avaliar se tem pgto a vista
+        _lFinaliza := .T.
+	Endif
+	//003;011;025       
+    //Validar pagamento a vista disponivel somente para peças
+	If !Empty(_cTpPgtoVista)  .And. _lAvaliaPecas  
+		If AllTrim(_oFaseDcto["condpag"]) $ _cTpPgtoVista   //GetMv("MV_CPNCLC") 
+            _oFaseDcto["vldeposito"] := _oFaseDcto["vlrdoc"]        //igualo ao valor dcto para ter como comparar
 		Endif
 		//Condicao de Pagamento Especial liberar credito automaticamente DAC 20/03/2023
 		If !Empty(_cTpPgtoEsp) .and. AllTrim(_cTpPgtoVista) $ AllTrim(_cTpPgtoEsp) 
@@ -226,7 +239,6 @@ Begin Sequence
 			Break
 		EndIf
 		AAdd(_aMsg, "orcamento sem restricao de crÃ©dito !")
-
 
 
     _lZera := Self:_lZera
@@ -420,13 +432,15 @@ Default _lVazio := .F.
 //_cFaseRet := U_XFASLIMCRE( "VS1", VS1->VS1_CLIFAT, VS1->VS1_NUMORC, VS1->VS1_VTOTNF, _cTpOperPed, VS1->VS1_FORPAG, VS1->VS1_STATUS, @_nLimAvalia, @_aMsg)
 
     // Informações iniciais (Raiz - Dados do Cliente)
-    _oJson["filial"]            := VS1->VS1_FILIAL       // Filial Cadastro     
-    _oJson["pedido"]            := VS1->VS1_NUMORC       // Pedido    
-    _oJson["clifat"]            := VS1->VS1_CLIFAT       // Pedido    
-    _oJson["valor_documento"]   := VS1->VS1_VTOTNF       // Total do documento
-    _oJson["tipo_operacao"]     := XLOCTPOPPE("VS3", VS1->VS1_NUMORC)       // Tipo de operacao
-    _oJson["forma_pgto "]       := VS1->VS1_FORPAG       // Forma de pagamento   
-    _oJson["doc_status"]        := VS1->VS1_STATUS       // Forma de pagamento   
+    _oJson["filial"]            := VS1->VS1_FILIAL          // Filial Cadastro     
+    _oJson["pedido"]            := VS1->VS1_NUMORC          // Pedido    
+    _oJson["clifat"]            := VS1->VS1_CLIFAT          // Pedido    
+    _oJson["vlrdoc"]            := VS1->VS1_VTOTNF          // Total do documento
+    _oJson["tpoperacao"]        := XLOCTPOPPE("VS3", VS1->VS1_NUMORC)       // Tipo de operacao
+    _oJson["condpag"]           := VS1->VS1_FORPAG          // Forma de pagamento   
+    _oJson["status"]            := VS1->VS1_STATUS          // Status docto
+    _oJson["vldeposito"]        := 0                        // valor depositado caso exista parametrização
+    _oJson["fase"]              := ""                       // Fase
     _oJson["log"]               := {}
     _oJson["registro"]          := VS1->(Recno())
 
