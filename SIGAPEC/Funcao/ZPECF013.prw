@@ -22,8 +22,7 @@
 @return  	NIL
 @obs         
 @project
-@history    Seleciona Picking para faturamento.
-@ Incluído campo Transport   
+@history    Seleciona Picking para faturamento.   
 /*/
 User Function ZPECF013(_cFilPicking, _cPicking)
 Local _lConsultaExt := FWIsInCallStack("U_ZPECF030")  //PEC044
@@ -295,8 +294,6 @@ Begin Sequence
 	Private cXTPTRA  := VS1->VS1_XTPTRA//SPACE(03)
 	Private cDesTP   := Posicione("VX5",1,xFilial("VX5")+"Z01"+AllTrim(cXTPTRA),"VX5_DESCRI")
 	Private oDesTP 
-	Private cTrans   := VS1->VS1_TRANSP //SPACE(06)
-	Private oDesTR 
 	Private cXTPPAG  := Left(aCombo[aScan(aCombo,{|x| Left(x,1)==VS1->VS1_PGTFRE})], 1) //SPACE(25)
 	Private cDesPg   := ""
 	Private oDesPg
@@ -306,6 +303,7 @@ Begin Sequence
 
     dbSelectArea("VS1")
 	VS1->(dbSetOrder(11))
+	//VS1->(dbSeek(xFilial("VS1")+VS3->VS3_NUMORC))
 	If !VS1->(dbSeek(xFilial("VS1")+SZK->ZK_XPICKI))  //procurar direto pelo numero do picking //DAC 24/02/2022
     	MSGINFO( "Não localizado orçamentos para este picking !!! ", "[ZPECF013_MANUTENCAO] - Atenção" )
 		Break
@@ -318,8 +316,7 @@ Begin Sequence
 	//NAÕ PRECISA DE WHILE POIS O PICKING É GERADO EM CHAVE COM FORMA DE PGTO TIPO TRANSP DAC  24/02/2024
 	//While ( !Eof() .And. VS1->VS1_NUMORC == VS3->VS3_NUMORC )
 	cFORPAG  := VS1->VS1_FORPAG 
-	cXTPTRA  := VS1->VS1_XTPTRA
-	cTrans   := VS1->VS1_TRANSP 
+	cXTPTRA  := VS1->VS1_XTPTRA 
 	cXPERDES := VS1->VS1_PERDES 
 	cXMENNOT := SZK->ZK_MENNOT	//AllTrim(cXMENNOT)	+" "+AllTrim(VS1->VS1_MENNOT)  // SOMENTE ATUALIZAR AS MSGS DO SZK DAC 24/02/2022
 	//VS1->(DbSkip())
@@ -348,18 +345,11 @@ Begin Sequence
 	@ _nLin, 70 MSGET cXTPTRA PICTURE PesqPict("VX5_M5","VX5_CHAVE") VALID !Empty(cXTPTRA).And.xValDesc(cXTPTRA,@cDesTP,@oDesTP,2) F3 "VX5_M5" WHEN .T. SIZE 35, 08 WHEN Eval( _bXTPIMPGWhen ) Of _oDlg PIXEL FONT _oCourierNw
 	@ _nLin, 170 SAY oDesTP VAr cDesTP SIZE 75, 08  Of _oDlg PIXEL FONT _oCourierNw
 
-	_nLin += 13
-    @ _nLin, 170 SAY 'Transportadora' PIXEL Of _oDlg
-	_nLin += 7
-
+	_nLin += 20
 	@ _nLin, 13 SAY 'Tipo Frete' PIXEL Of _oDlg  
 
 	@ _nLin, 70 MsComboBOX oCombo Var cXTPPAG ITEMS aCombo VALID !Empty(cXTPPAG) SIZE 75, 08 Of _oDlg PIXEL FONT _oCourierNw
 	//@ _nLin, 170 SAY oDesTP VAr cDesTP SIZE 75, 08  Of _oDlg PIXEL FONT _oCourierNw
-
-    //@ _nLin, 190 MSGET cTrans PICTURE PesqPict("VS1","VS1_TRANSP") VALID (cTrans) SIZE 35, 08 WHEN Eval( _bXTPIMPGWhen ) Of _oDlg PIXEL FONT _oCourierNw
-    @ _nLin, 170 MSGET oGet VAR cTrans SIZE 20, 11 OF _oDlg PIXEL VALID (Vazio() .or. ExistCpo("SA4")) F3 "SA4"
-	//@ _nLin, 170 SAY oDesTR VAr cTrans SIZE 75, 08  Of _oDlg PIXEL FONT _oCourierNw
 
 	_nLin += 20
 	@ _nLin, 13 SAY 'Perc.Desconto' PIXEL SIZE 40,10 Of _oDlg  
@@ -436,16 +426,21 @@ Begin Sequence
 		lRet := .F.
 		Break
 	Endif
-	
+
 	//While ( !Eof() .And. VS1->VS1_NUMORC == VS3->VS3_NUMORC )
 	While ( !Eof() .And. VS1->VS1_XPICKI == SZK->ZK_XPICKI )
 		RecLock("VS1",.f.)
 			VS1->VS1_FORPAG  := cFORPAG
 			VS1->VS1_XTPTRA  := cXTPTRA
 			VS1->VS1_PGTFRE  := cXTPPAG
-			VS1->VS1_TRANSP  := cTrans
 			VS1->VS1_DATALT  := Date()
 			VS1->VS1_XHRALT	 := SubsTr(Time(),1,5)
+            //Criado conf GAP774
+			IF cXTPTRA = "S"
+			    VS1->VS1_TRANSP := SPACE(06)
+			Else
+			    VS1->VS1_TRANSP := "000014"    //Inicializador padrao
+            ENDIF
 			//somente executar alteração caso tenha sido informados valores diferentes do ja gravado DAC 03/03/2022
 			If VS1->VS1_PERDES <> cXPERDES
 
