@@ -196,7 +196,7 @@ User Function ZCF029PCGR()
 
 
     Begin Sequence
-    IF LEN(cC7_XFORMAI) < 250 .AND. SC7->C7_ORIGEM <> ‘EICPO400’
+    IF LEN(cC7_XFORMAI) < 250 .AND. SC7->C7_ORIGEM <> "EICPO400"
         SC7->( DbSetOrder(1) )
         If SC7->( DbSeek( FWxFilial("SC7") + cNumPC) )
             
@@ -213,20 +213,26 @@ User Function ZCF029PCGR()
             EndDo
             
         EndIf
-    ELSE
+    ELSEIF LEN(cC7_XFORMAI) > 249 .AND. SC7->C7_ORIGEM <> "EICPO400"
         ZB3->( DbSetOrder(1) )
         If ZB3->( DbSeek( FWxFilial("ZB3") + cNumPC) )
             While ZB3->( !EOF() ) .And. cNumPC == ZB3->ZB3_NUM
-
                 RecLock("ZB3",.F.)
                 If Type("cC7_XFORMAI") == "C" .and. !Empty(cC7_XFORMAI) .and. ZB3->(FieldPos("C7_XFORMAI")) > 0
-                    ZB3->ZB3_XFORMAI    := UPPER(cC7_XFORMAI)
-                    ZB3->ZB3_XTPPED     := cC7_XTPREQ
+                    ZB3->ZB3_XFORMAI    := MSMM(, , , UPPER(cC7_XFORMAI), 1, , , )
+                    ZB3->ZB3_NUM        := SC7->C7_NUM
                 Endif
                 ZB3->( MsUnLock() )
-                
                 ZB3->( DbSkip() )
             EndDo
+        Else
+            RecLock("ZB3",.T.)
+            If Type("cC7_XFORMAI") == "C" .and. !Empty(cC7_XFORMAI) .and. ZB3->(FieldPos("ZB3_EMAIL")) > 0
+                ZB3->ZB3_FILIAL	   := xFilial("ZB3") 
+                ZB3->ZB3_EMAIL     := UPPER(cC7_XFORMAI)
+                ZB3->ZB3_NUM       := SC7->C7_NUM
+            Endif
+            ZB3->( MsUnLock() )
         EndIf       
     ENDIF
     
