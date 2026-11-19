@@ -899,7 +899,7 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	/** ========================================= ENDERECO EMAIL DO FORNECEDOR -- Pedido de Compra ======================================== **/
 	ZB3->( DbSetOrder(1) )
 	If ZB3->( DbSeek( FWxFilial("ZB3") + (cAliasSC7)->C7_NUM) )
-        aMAux := strtokarr((ZB3)->ZB3_EMAIl,';')
+        aMAux := strtokarr(ZB3->ZB3_EMAIl,';')
 		nX := 1
 		For nX := 1 to Len(aMAux)
 			if !(alltrim(aMaux[nX]) $ cAux)
