@@ -104,19 +104,19 @@ Static cMark  := GetMark()
     //Criar a tabela temporária
     //AAdd(aCampos,{"VRK" , "VRK_PEDIDO" , .T.})
  	
-    AAdd(aCampos,{"SE1" , "E1_FILIAL"  , .T.})
+    //AAdd(aCampos,{"SE1" , "E1_FILIAL"  , .T.})
     AAdd(aCampos,{"SD2" , "D2_PEDIDO"  , .T.})
-    AAdd(aCampos,{"VRJ" , "VRJ_FORPAG" , .T.})
-    AAdd(aCampos,{"VV3" , "VV3_DESCRI" , .T.})
+    //AAdd(aCampos,{"VRJ" , "VRJ_FORPAG" , .T.})
+    AAdd(aCampos,{"VV3" , "VV3_DESCRI" ,  "C","REDE"   ,  40,  0, "@!",.T. })
     AAdd(aCampos,{"VRK" , "VRK_CHASSI" , .T.}) 
     AAdd(aCampos,{"VV1" , "VV1_CODMAR" , .T.})
-    AAdd(aCampos,{"VX5" , "VX5_DESCRI" , .T.})
-    AAdd(aCampos,{""  , "COREXT"     , "C","COR_EXTERNAI"   ,  10,  0, "@!",.T. })
-    AAdd(aCampos,{"VRK" , "VRK_MODVEI" , .T.})
-    AAdd(aCampos,{"SC6" , "C6_XMODVEI" , .T.})
+    //AAdd(aCampos,{"VX5" , "VX5_DESCRI" , .T.})
+    AAdd(aCampos,{""  , "COREXT"       , "C","COREXT"  ,  03,  0, "@!",.T. })
+    //AAdd(aCampos,{"VRK" , "VRK_MODVEI" , .T.})
+    //AAdd(aCampos,{"SC6" , "C6_XMODVEI" , .T.})
     AAdd(aCampos,{"VRK" , "VRK_FABMOD" , .T.}) 
-    AAdd(aCampos,{"SC6" , "C6_XFABMOD" , .T.}) 
-    AAdd(aCampos,{"VV2" , "VV2_OPCION" , .T.})   
+    //AAdd(aCampos,{"SC6" , "C6_XFABMOD" , .T.}) 
+    AAdd(aCampos,{"VV2" , "VV2_OPCION" , "C","OPC"     ,  06,  0, "@!",.T. })  
     AAdd(aCampos,{"SD2" , "D2_COD"     , .T.})
     AAdd(aCampos,{"SD2" , "D2_XDTEMA"  , .T.})
     AAdd(aCampos,{"VV0" , "VV0_NUMNFI" , .T.}) 
@@ -137,7 +137,7 @@ Static cMark  := GetMark()
     AAdd(aCampos,{"SA1" , "A1_MUN"     , .T.})
     AAdd(aCampos,{"SA1" , "A1_EST"     , .T.})
     AAdd(aCampos,{"SA1" , "A1_NREDUZ"  , .T.})
-    AAdd(aCampos,{"SF2" , "F2_COND"    , .T.})
+    //AAdd(aCampos,{"SF2" , "F2_COND"    , .T.})
     AAdd(aCampos,{"SE4" , "E4_DESCRI"  , .T.})
     AAdd(aCampos,{"SD1" , "D1_NFORI"   , .T.})
     AAdd(aCampos,{"SD1" , "D1_DOC"     , .T.})
@@ -212,7 +212,7 @@ Static cMark  := GetMark()
     _cQuery += " )"+ CRLF
   	_cQuery += " WITH CTE_SE1 AS (  " + CRLF
     _cQuery += "    SELECT"           + CRLF
-    _cQuery += "    SE1.E1_FILIAL,  " + CRLF 
+    //_cQuery += "    SE1.E1_FILIAL,  " + CRLF 
     _cQuery += "    SE1.E1_NUM,     " + CRLF 
     _cQuery += "    SE1.E1_PREFIXO, " + CRLF 
     _cQuery += "    SE1.E1_CLIENTE, " + CRLF 
@@ -223,7 +223,7 @@ Static cMark  := GetMark()
     _cQuery += "    SE1.E1_VALOR,   " + CRLF 
     _cQuery += "    SE1.E1_PARCELA, " + CRLF  
     _cQuery += "    SE1.E1_SALDO,   " + CRLF 
-    _cQuery += "    SF2.F2_COND,    " + CRLF 
+    //_cQuery += "    SF2.F2_COND,    " + CRLF 
 	_cQuery += "    SE4.E4_DESCRI,  " + CRLF 
 	_cQuery += "    SC5.C5_XTIPVEN, " + CRLF 	
 	_cQuery += "    SA1.A1_CGC,     " + CRLF  
@@ -263,19 +263,19 @@ Static cMark  := GetMark()
   	_cQuery += "      AND SE1.D_E_L_E_T_  = ' '              "  + CRLF
     _cQuery += " )  "                                           + CRLF   
     _cQuery += " SELECT  "                                      + CRLF
-  	_cQuery += "    E1_FILIAL  , " + CRLF
+  	//_cQuery += "    E1_FILIAL  , " + CRLF
   	_cQuery += "    D2_PEDIDO  , " + CRLF 
-  	_cQuery += "    VRJ_FORPAG , " + CRLF
-  	_cQuery += "    VV3_DESCRI , " + CRLF
+  	//_cQuery += "    VRJ_FORPAG , " + CRLF
+  	_cQuery += "    VV3_DESCRI AS REDE, " + CRLF
   	_cQuery += "    VRK_CHASSI , " + CRLF   
   	_cQuery += "    VV1_CODMAR , " + CRLF  
-  	_cQuery += "    VX5_DESCRI , " + CRLF
-  	_cQuery += "    VX5_DESCRI AS COREXT, " + CRLF
-  	_cQuery += "    VRK_MODVEI , " + CRLF   
-  	_cQuery += "    C6_XMODVEI , " + CRLF   
+  	//_cQuery += "    VX5_DESCRI , " + CRLF
+  	_cQuery += "    VV2_COREXT AS COREXT, " + CRLF
+  	//_cQuery += "    VRK_MODVEI , " + CRLF   
+  	//_cQuery += "    C6_XMODVEI , " + CRLF   
   	_cQuery += "    VRK_FABMOD , " + CRLF    
-  	_cQuery += "    C6_XFABMOD , " + CRLF    
-  	_cQuery += "    VV2_OPCION , " + CRLF 
+  	//_cQuery += "    C6_XFABMOD , " + CRLF    
+  	_cQuery += "    VV2_OPCION AS OPC, " + CRLF 
     _cQuery += "    D2_COD     , " + CRLF   
   	_cQuery += "    D2_XDTEMA  , " + CRLF
   	_cQuery += "    VV0_NUMNFI , " + CRLF    
@@ -296,7 +296,7 @@ Static cMark  := GetMark()
   	_cQuery += "    A1_MUN     , " + CRLF   
   	_cQuery += "    A1_EST     , " + CRLF   
   	_cQuery += "    A1_NREDUZ  , " + CRLF
-  	_cQuery += "    F2_COND    , " + CRLF            
+  	//_cQuery += "    F2_COND    , " + CRLF            
   	_cQuery += "    E4_DESCRI  , " + CRLF   
   	_cQuery += "    D1_NFORI   , " + CRLF   
   	_cQuery += "    D1_DOC     , " + CRLF   
@@ -314,7 +314,7 @@ Static cMark  := GetMark()
   	_cQuery += "    AND SD2.D2_SERIE   = CTE.E1_PREFIXO      "  + CRLF
   	_cQuery += "    AND SD2.D2_CLIENTE = CTE.E1_CLIENTE      "  + CRLF
   	_cQuery += "    AND SD2.D2_LOJA    = CTE.E1_LOJA         "  + CRLF
-  	_cQuery += "    AND SD2.D2_XDTEMA  = ' '                 "  + CRLF    
+  	//_cQuery += "    AND SD2.D2_XDTEMA  = ' '                 "  + CRLF    
   	_cQuery += "    AND SD2.D_E_L_E_T_ = ' '                 "  + CRLF
   	_cQuery += "LEFT JOIN " + RetSqlName( "SC6" ) + " SC6    "  + CRLF    
   	_cQuery += "    ON  SC6.C6_FILIAL  = SD2.D2_FILIAL       "  + CRLF
@@ -409,9 +409,9 @@ Static cMark  := GetMark()
             oBrowse:DisableDetails()
 
             //Permite adicionar legendas no Browse
-            //oBrowse:AddLegend("TR_ST=='S'","GREEN" 	,"Enviado")
-            //oBrowse:AddLegend("TR_ST==' '","white"  ,"Liberado")
-          
+            oBrowse:AddLegend("Dtoc(D2_XDTEMA)<>' '","GREEN"  ,"Enviado")
+            oBrowse:AddLegend("Dtoc(D2_XDTEMA)=' '","white"  ,"Liberado")
+           
             oBrowse:AddButton("Enviar por e-mail..."	  , { || ZFATF028G()},,,, .F., 2 )
 	        oBrowse:AddButton("Fechar"		, { || MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
 
@@ -585,7 +585,7 @@ Local nStatus                                                           As Numer
 
     (cAliasSQL)->(dbGoTop())
     While !(cAliasSQL)->(Eof())
-        If !oBrowse:IsMark(cMark)   //Se diferente de vazio, é porque foi marcado
+        If !oBrowse:IsMark(cMark) .OR. !Empty(D2_XDTEMA)  //Se diferente de vazio, é porque foi marcado
             (cAliasSQL)->(DbSkip())
             Loop
         Endif     
@@ -707,6 +707,7 @@ Local cHtml := ""               As CharacTer
     cHtml += "</body>"
     cHtml += "</html>"
 Return cHtml    
+
 
 
 /*---------------------------------------------------------------------------------------
