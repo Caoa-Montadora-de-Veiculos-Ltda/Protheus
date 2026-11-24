@@ -32,15 +32,13 @@ Local dDataIni  := Date()       As Date
 Local dDataFim  := Date()       As Date 
 Local oSay                      As Object
 
-Private _dDtIni     := ""
-Private _dDtFim     := ""
+Private _dDtIni := ""
+Private _dDtFim := ""
 
     //Usuario = solicitante, cadastrado na tabela - DbSeek( xFilial("SZX") + cUser + UPPER(Alltrim(cRotina)) ), para não acessar
     //IF U_ZGENUSER( RetCodUsr() ,"ZFATF028" ,.T.) = .F. 
    	//   RETURN Nil
 	//ENDIF
-    //aAdd(aParamBox,{ 1, "Emissão de  " , dDataIni, "D", "", "","", 50,.T.,.T.})
-   // aAdd(aParamBox,{ 1, "Emissão até " , dDataFim, "D", "", "","", 50,.T.,.T.})
 
 	Aadd(aParamBox, {1,OemToAnsi("Emissão de  ") ,dDataIni, "@D", ".T."	,	,".T."	,50,.F.}) //Data Inicial 
 	Aadd(aParamBox, {1,OemToAnsi("Emissão até ") ,dDataFim, "@D", ".T."	,	,".T."	,50,.F.}) //Data Final 
@@ -103,49 +101,49 @@ Static cMark  := GetMark()
  
     //Criar a tabela temporária
     //AAdd(aCampos,{"VRK" , "VRK_PEDIDO" , .T.})
- 	
     //AAdd(aCampos,{"SE1" , "E1_FILIAL"  , .T.})
-    AAdd(aCampos,{"SD2" , "D2_PEDIDO"  , .T.})
     //AAdd(aCampos,{"VRJ" , "VRJ_FORPAG" , .T.})
-    AAdd(aCampos,{"VV3" , "VV3_DESCRI" ,  "C","REDE"   ,  40,  0, "@!",.T. })
-    AAdd(aCampos,{"VRK" , "VRK_CHASSI" , .T.}) 
-    AAdd(aCampos,{"VV1" , "VV1_CODMAR" , .T.})
     //AAdd(aCampos,{"VX5" , "VX5_DESCRI" , .T.})
-    AAdd(aCampos,{""  , "COREXT"       , "C","COREXT"  ,  03,  0, "@!",.T. })
     //AAdd(aCampos,{"VRK" , "VRK_MODVEI" , .T.})
     //AAdd(aCampos,{"SC6" , "C6_XMODVEI" , .T.})
-    AAdd(aCampos,{"VRK" , "VRK_FABMOD" , .T.}) 
     //AAdd(aCampos,{"SC6" , "C6_XFABMOD" , .T.}) 
-    AAdd(aCampos,{"VV2" , "VV2_OPCION" , "C","OPC"     ,  06,  0, "@!",.T. })  
+    //AAdd(aCampos,{"VV0" , "VV0_SERNFI" , .T.})
+    //AAdd(aCampos,{"VRJ" , "VRJ_DATDIG" , .T.}) 
+    //AAdd(aCampos,{"VRK" , "VRK_VALTAB" , .T.})
+    //AAdd(aCampos,{"SE1" , "E1_VENCTO"  , .T.})
+    //AAdd(aCampos,{"SE1" , "E1_PARCELA" , .T.})
+    //AAdd(aCampos,{"SF2" , "F2_COND"    , .T.})
+
+    AAdd(aCampos,{"SD2" , "D2_PEDIDO"  , .T.})
+    AAdd(aCampos,{"VV3" , "VV3_DESCRI" ,  "C","REDE"    ,  40,  0, "@!",.T. })
+    AAdd(aCampos,{"VRK" , "VRK_CHASSI" , .T.}) 
+    AAdd(aCampos,{"VV1" , "VV1_CODMAR" , .T.})
+    AAdd(aCampos,{"  "  , "COREXT"     ,  "C","COREXT"  ,  03,  0, "@!",.T. })
+    AAdd(aCampos,{"VRK" , "VRK_FABMOD" , .T.}) 
+    AAdd(aCampos,{"VV2" , "VV2_OPCION" ,  "C","OPC"     ,  06,  0, "@!",.T. })  
     AAdd(aCampos,{"SD2" , "D2_COD"     , .T.})
     AAdd(aCampos,{"SD2" , "D2_XDTEMA"  , .T.})
     AAdd(aCampos,{"VV0" , "VV0_NUMNFI" , .T.}) 
-    AAdd(aCampos,{"VV0" , "VV0_SERNFI" , .T.})
     AAdd(aCampos,{"VV0" , "VV0_DATEMI" , .T.})    
-    AAdd(aCampos,{"VRJ" , "VRJ_DATDIG" , .T.}) 
-    AAdd(aCampos,{"VRK" , "VRK_VALTAB" , .T.})
     AAdd(aCampos,{"SF2" , "F2_VALFAT"  , .T.})
     AAdd(aCampos,{"SF2" , "F2_CHVNFE"  , .T.})
     AAdd(aCampos,{"SE1" , "E1_EMISSAO" , .T.})
-    AAdd(aCampos,{"SE1" , "E1_VENCTO"  , .T.})
     AAdd(aCampos,{"SE1" , "E1_BAIXA"   , .T.})
     AAdd(aCampos,{"SE1" , "E1_VALOR"   , .T.})
-    AAdd(aCampos,{"SE1" , "E1_PARCELA" , .T.})
     AAdd(aCampos,{"SE1" , "E1_SALDO"   , .T.})
     AAdd(aCampos,{"SA1" , "A1_CGC"     , .T.})
     AAdd(aCampos,{"SA1" , "A1_NOME"    , .T.})
     AAdd(aCampos,{"SA1" , "A1_MUN"     , .T.})
     AAdd(aCampos,{"SA1" , "A1_EST"     , .T.})
     AAdd(aCampos,{"SA1" , "A1_NREDUZ"  , .T.})
-    //AAdd(aCampos,{"SF2" , "F2_COND"    , .T.})
     AAdd(aCampos,{"SE4" , "E4_DESCRI"  , .T.})
     AAdd(aCampos,{"SD1" , "D1_NFORI"   , .T.})
     AAdd(aCampos,{"SD1" , "D1_DOC"     , .T.})
     AAdd(aCampos,{"SD1" , "D1_SERIE"   , .T.})
     AAdd(aCampos,{"SD1" , "D1_EMISSAO" , .T.}) 
     AAdd(aCampos,{"VRL" , "VRL_XFORPA" , .T.})  
-   	aAdd(aCampos,{""  , "D2REGIS"    , "N","Recno SD2"     , 10, 00, /*PICTURE*/  , .F. /*não ncluir no browse*/})
- 	aAdd(aCampos,{""  , "D2_XMARKFP" , "C","Selecionado "  , 02, 00, "@!"         , .F. /*não ncluir no browse*/})
+   	aAdd(aCampos,{"  "  , "D2REGIS"    , "N","Recno SD2"     , 10, 00, /*PICTURE*/  , .F. /*não ncluir no browse*/})
+ 	aAdd(aCampos,{"  "  , "D2_XMARKFP" , "C","Selecionado "  , 02, 00, "@!"         , .F. /*não ncluir no browse*/})
 
     aColumns := {}
     aFilter  := {}
@@ -153,7 +151,7 @@ Static cMark  := GetMark()
     For _nPos := 1 To Len(aCampos)
         If Len(aCampos[_nPos]) == 3
             _aTamSx3 := TamSX3(aCampos[_nPos,2])
-            If aCampos[_nPos,Len(aCampos[_nPos])]  //Valida se a coluna irá para o Browse
+            If aCampos[_nPos,Len(aCampos[_nPos])]               //Valida se a coluna irá para o Browse
                 Aadd(_aBrwFil,{ RetTitle(aCampos[_nPos,2]),;    //titulo   ex: RetTitle("ZD1_DOC")	
                                 aCampos[_nPos,2],;              //campo
                                 _aTamSx3[03],;                  //tipo
@@ -166,14 +164,14 @@ Static cMark  := GetMark()
             Aadd(_aStru, {aCampos[_nPos,02], _aTamSx3[03], _aTamSx3[01], _aTamSx3[02] })
 
         ElseIf Len(aCampos[_nPos]) == 8
-            If aCampos[_nPos,Len(aCampos[_nPos])]               //Valida se a coluna irá para o Browse
-                Aadd(_aBrwFil,{ aCampos[_nPos,4],;             //titulo
-                                aCampos[_nPos,2],;             //campo
-                                aCampos[_nPos,3],;             //tipo
-                                aCampos[_nPos,5],;             //tamanho    
-                                aCampos[_nPos,6],;             //decimal
-                                aCampos[_nPos,7];              //pict
-                                })
+            If aCampos[_nPos,Len(aCampos[_nPos])]       //Valida se a coluna irá para o Browse
+                Aadd(_aBrwFil,{  aCampos[_nPos,4],;     //titulo
+                                 aCampos[_nPos,2],;     //campo
+                                 aCampos[_nPos,3],;     //tipo
+                                 aCampos[_nPos,5],;     //tamanho    
+                                 aCampos[_nPos,6],;     //decimal
+                                 aCampos[_nPos,7];      //pict
+                                 })
             Endif
             Aadd(_aStru, { aCampos[_nPos,02], aCampos[_nPos,03], aCampos[_nPos,05], aCampos[_nPos,06] })
         Else
@@ -187,13 +185,13 @@ Static cMark  := GetMark()
     //Set Fields
     oTempTable:SetFields(_aStru)
     //Set Indexes
-    oTempTable:AddIndex("INDEX1", { "VV0_NUMNFI", "VV0_SERNFI" } )
+    oTempTable:AddIndex("INDEX1", { "VV0_NUMNFI" } )
     //Create
     oTempTable:Create()
     cAliasSQL  := oTemptable:GetAlias()
     _cTable    := oTemptable:GetRealName()
     aHeadCols  :=  {}
-    oBrowse    :=  NIL
+    oBrowse    :=  NIL 
     aAccounts  :=  {}
 
     _dDtIni := Dtos(MV_par01)
@@ -212,18 +210,14 @@ Static cMark  := GetMark()
     _cQuery += " )"+ CRLF
   	_cQuery += " WITH CTE_SE1 AS (  " + CRLF
     _cQuery += "    SELECT"           + CRLF
-    //_cQuery += "    SE1.E1_FILIAL,  " + CRLF 
     _cQuery += "    SE1.E1_NUM,     " + CRLF 
     _cQuery += "    SE1.E1_PREFIXO, " + CRLF 
     _cQuery += "    SE1.E1_CLIENTE, " + CRLF 
     _cQuery += "    SE1.E1_LOJA,    " + CRLF 
     _cQuery += "    SE1.E1_EMISSAO, " + CRLF 
-    _cQuery += "    SE1.E1_VENCTO,  " + CRLF 
     _cQuery += "    SE1.E1_BAIXA,   " + CRLF 
     _cQuery += "    SE1.E1_VALOR,   " + CRLF 
-    _cQuery += "    SE1.E1_PARCELA, " + CRLF  
     _cQuery += "    SE1.E1_SALDO,   " + CRLF 
-    //_cQuery += "    SF2.F2_COND,    " + CRLF 
 	_cQuery += "    SE4.E4_DESCRI,  " + CRLF 
 	_cQuery += "    SC5.C5_XTIPVEN, " + CRLF 	
 	_cQuery += "    SA1.A1_CGC,     " + CRLF  
@@ -258,52 +252,38 @@ Static cMark  := GetMark()
   	_cQuery += "    WHERE SUBSTR(SE1.E1_FILIAL,1,06) = '201002' "  + CRLF  
   	_cQuery += "      AND SE1.E1_EMISSAO BETWEEN '" + _dDtIni + "'  AND '" + _dDtFim + "' " + CRLF
   	_cQuery += "      AND SE1.E1_BAIXA   <> ' '              "  + CRLF
-  	//_cQuery += "      AND SE1.E1_PEDIDO  =  SD2.D2_PEDIDO    "  + CRLF 
-  	//_cQuery += "      AND SD2.D2_XMARKFP <> ' '              "  + CRLF
   	_cQuery += "      AND SE1.D_E_L_E_T_  = ' '              "  + CRLF
     _cQuery += " )  "                                           + CRLF   
     _cQuery += " SELECT  "                                      + CRLF
-  	//_cQuery += "    E1_FILIAL  , " + CRLF
   	_cQuery += "    D2_PEDIDO  , " + CRLF 
-  	//_cQuery += "    VRJ_FORPAG , " + CRLF
-  	_cQuery += "    VV3_DESCRI AS REDE, " + CRLF
-  	_cQuery += "    VRK_CHASSI , " + CRLF   
-  	_cQuery += "    VV1_CODMAR , " + CRLF  
-  	//_cQuery += "    VX5_DESCRI , " + CRLF
+  	_cQuery += "    VV3_DESCRI AS REDE,   " + CRLF
+  	_cQuery += "    VRK_CHASSI ,          " + CRLF 
+    _cQuery += "    VV1_CODMAR , " + CRLF     
   	_cQuery += "    VV2_COREXT AS COREXT, " + CRLF
-  	//_cQuery += "    VRK_MODVEI , " + CRLF   
-  	//_cQuery += "    C6_XMODVEI , " + CRLF   
-  	_cQuery += "    VRK_FABMOD , " + CRLF    
-  	//_cQuery += "    C6_XFABMOD , " + CRLF    
-  	_cQuery += "    VV2_OPCION AS OPC, " + CRLF 
-    _cQuery += "    D2_COD     , " + CRLF   
-  	_cQuery += "    D2_XDTEMA  , " + CRLF
-  	_cQuery += "    VV0_NUMNFI , " + CRLF    
-  	_cQuery += "    VV0_SERNFI , " + CRLF
-  	_cQuery += "    VV0_DATEMI , " + CRLF       
-  	_cQuery += "    VRJ_DATDIG , " + CRLF    
-  	_cQuery += "    VRK_VALTAB , " + CRLF
+  	_cQuery += "    VRK_FABMOD , " + CRLF 
+  	_cQuery += "    VV2_OPCION AS OPC,    " + CRLF
+    _cQuery += "    D2_COD     , " + CRLF 
+    _cQuery += "    D2_XDTEMA  , " + CRLF  
+ 	_cQuery += "    VV0_NUMNFI , " + CRLF   
+  	_cQuery += "    VV0_DATEMI , " + CRLF 
   	_cQuery += "    CTE.F2_VALFAT, " + CRLF
-  	_cQuery += "    CTE.F2_CHVNFE, " + CRLF      
+  	_cQuery += "    CTE.F2_CHVNFE, " + CRLF 
   	_cQuery += "    E1_EMISSAO , " + CRLF   
-  	_cQuery += "    E1_VENCTO  , " + CRLF   
   	_cQuery += "    E1_BAIXA   , " + CRLF   
   	_cQuery += "    E1_VALOR   , " + CRLF   
-  	_cQuery += "    E1_PARCELA , " + CRLF   
   	_cQuery += "    E1_SALDO   , " + CRLF 
   	_cQuery += "    A1_CGC     , " + CRLF   
   	_cQuery += "    A1_NOME    , " + CRLF   
   	_cQuery += "    A1_MUN     , " + CRLF   
-  	_cQuery += "    A1_EST     , " + CRLF   
-  	_cQuery += "    A1_NREDUZ  , " + CRLF
-  	//_cQuery += "    F2_COND    , " + CRLF            
-  	_cQuery += "    E4_DESCRI  , " + CRLF   
+  	_cQuery += "    A1_EST     , " + CRLF  
+   	_cQuery += "    A1_NREDUZ  , " + CRLF
+    _cQuery += "    E4_DESCRI  , " + CRLF   
   	_cQuery += "    D1_NFORI   , " + CRLF   
   	_cQuery += "    D1_DOC     , " + CRLF   
   	_cQuery += "    D1_SERIE   , " + CRLF   
-  	_cQuery += "    D1_EMISSAO , " + CRLF    
-  	_cQuery += "    VRL_XFORPA ,  " + CRLF
-  	_cQuery += "    SD2.R_E_C_N_O_ AS D2REGIS, "                + CRLF    
+  	_cQuery += "    D1_EMISSAO , " + CRLF 
+  	_cQuery += "    VRL_XFORPA , " + CRLF 
+ 	_cQuery += "    SD2.R_E_C_N_O_ AS D2REGIS, "                + CRLF    
     _cQuery += "    '  '               AS  D2_XMARKFP ,"        + CRLF
     _cQuery += "    ' '                AS  D_E_L_E_T_ ,"        + CRLF
     _cQuery += "    ROW_NUMBER() OVER (ORDER BY D2_FILIAL, D2_DOC, D2_SERIE,D2_CLIENTE) AS  R_E_C_N_O_ "+ CRLF    
@@ -314,7 +294,6 @@ Static cMark  := GetMark()
   	_cQuery += "    AND SD2.D2_SERIE   = CTE.E1_PREFIXO      "  + CRLF
   	_cQuery += "    AND SD2.D2_CLIENTE = CTE.E1_CLIENTE      "  + CRLF
   	_cQuery += "    AND SD2.D2_LOJA    = CTE.E1_LOJA         "  + CRLF
-  	//_cQuery += "    AND SD2.D2_XDTEMA  = ' '                 "  + CRLF    
   	_cQuery += "    AND SD2.D_E_L_E_T_ = ' '                 "  + CRLF
   	_cQuery += "LEFT JOIN " + RetSqlName( "SC6" ) + " SC6    "  + CRLF    
   	_cQuery += "    ON  SC6.C6_FILIAL  = SD2.D2_FILIAL       "  + CRLF
@@ -360,7 +339,6 @@ Static cMark  := GetMark()
   	_cQuery += " 	AND VRL.VRL_PEDIDO = VRK.VRK_PEDIDO      "  + CRLF
   	_cQuery += " 	AND VRL.VRL_ITEPED = VRK.VRK_ITEPED      "  + CRLF
   	_cQuery += " 	AND VRL.VRL_E1NUM  = VRK.VRK_PEDIDO      "  + CRLF
-  	_cQuery += " 	AND VRL.VRL_E1PARC = CTE.E1_PARCELA      "  + CRLF
   	_cQuery += " 	AND VRL.VRL_E1PREF = 'PVM'               "  + CRLF
   	_cQuery += " 	AND VRL.D_E_L_E_T_ = ' '	             "  + CRLF
   	_cQuery += "LEFT JOIN " + RetSqlName( "SD1" ) + " SD1    "  + CRLF
@@ -370,7 +348,24 @@ Static cMark  := GetMark()
   	_cQuery += "    AND SD1.D1_SERIORI = SD2.D2_SERIE        "  + CRLF
   	_cQuery += "    AND SD1.D_E_L_E_T_ = ' '                 "  + CRLF
 
-   //_cQuery += "     COALESCE(VRK.VRK_PEDIDO, '   ') AS VRK_PEDIDO, " + CRLF
+    //_cQuery += "    VV0_SERNFI , " + CRLF  
+    //_cQuery += "    SE1.E1_FILIAL,  " + CRLF 
+    //_cQuery += "    SE1.E1_VENCTO,  " + CRLF 
+    //_cQuery += "    SE1.E1_PARCELA, " + CRLF  
+    //_cQuery += "    SF2.F2_COND,    " + CRLF 
+  	//_cQuery += "      AND SE1.E1_PEDIDO  =  SD2.D2_PEDIDO    "  + CRLF 
+  	//_cQuery += "      AND SD2.D2_XMARKFP <> ' '              "  + CRLF
+  	//_cQuery += "    E1_FILIAL  , " + CRLF
+  	//_cQuery += "    VRJ_FORPAG , " + CRLF
+  	//_cQuery += "    VX5_DESCRI , " + CRLF
+  	//_cQuery += "    VRK_MODVEI , " + CRLF   
+  	//_cQuery += "    C6_XMODVEI , " + CRLF 
+  	//_cQuery += "    C6_XFABMOD , " + CRLF  
+  	//_cQuery += "    E1_VENCTO  , " + CRLF   
+  	//_cQuery += "    E1_PARCELA , " + CRLF   
+  	//_cQuery += "    F2_COND    , " + CRLF   
+  	//_cQuery += "    AND SD2.D2_XDTEMA  = ' '                 "  + CRLF   
+  	//_cQuery += " 	AND VRL.VRL_E1PARC = CTE.E1_PARCELA      "  + CRLF
  
 	oSay:SetText("Aguarde Selecionando dados...")
 	ProcessMessage() 
@@ -407,7 +402,6 @@ Static cMark  := GetMark()
             //oBrowse:oBrowse:SetSeek(.T.,aSeek) //Habilita a utilização da pesquisa de registros no Browse
             oBrowse:oBrowse:SetFilterDefault("") //Indica o filtro padrão do Browse
             oBrowse:DisableDetails()
-
             //Permite adicionar legendas no Browse
             oBrowse:AddLegend("Dtoc(D2_XDTEMA)<>' '","GREEN"  ,"Enviado")
             oBrowse:AddLegend("Dtoc(D2_XDTEMA)=' '","white"  ,"Liberado")
@@ -539,7 +533,6 @@ Local nStatus                                                           As Numer
         EndIf    
     Endif 
 
-    //cArquivo  := cPasta+'Embarque'+SUBSTRING(dtoc(date()),1,2)+SUBSTRING(dtoc(date()),4,2)+SUBSTRING(dtoc(date()),9,2)+'_'+SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +'.xml'
     cArquivo  := cPasta+'Embarque'+DtOS(Date()) +'_'+ SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +'.xml'
 
 	// Aba 01
@@ -551,26 +544,17 @@ Local nStatus                                                           As Numer
 	oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Rede"				            ,2	,1	,.F.	) // Center - Texto
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chassi"			            ,2	,1	,.F.	) // Center - Texto
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Opcional"			            ,2	,1	,.F.	) // Center - Texto
-    oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descr. Opcional"	            ,2	,1	,.F.	) // Center - Texto
-    oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descr. Cor Externa"           ,2	,1	,.F.	) // Center - Texto
-    oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Modelo"                       ,2	,1	,.F.	) // Center - Texto
+    oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cor Externa"                  ,2	,1	,.F.	) // Center - Texto
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Ano Fabr/Mod"                 ,2	,1	,.F.	) // Center - Texto
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Numero NF"                    ,2	,1	,.F.	) // Center - Texto
-    oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Serie NF"                     ,2	,1	,.F.	) // Center - Texto
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt Emissão Pedido"            ,2	,4	,.F.	) // Center - Data
-    oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Vlr Tabela"                   ,3	,2	,.F.	) // Right - Number
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Vlr Faturado"                 ,3	,2	,.F.	) // Right - Number
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chave NF"                     ,2	,1	,.F.	) // Center - Texto
     oFWMsExcel:AddColumn( cAba1 ,cTabela1   ,"Dt Emissão Nota Fiscal"       ,2	,4	,.F.	) // Center - Data
-    oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cond. Pagto"                  ,2	,1	,.F.	) // Center - Texto
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Desc. Cond. Pagto"            ,1	,1	,.F.	) // Center - Texto
-	oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Forma. Pagto"                 ,2	,1	,.F.	) // Center - Texto
-//       oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Desc. Forma. Pagto"           ,1	,1	,.F.	) // Center - Texto
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt Emissão Tit."              ,2	,4	,.F.	) // Center - Data
-    oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt Vencimento Tit."           ,2	,4	,.F.	) // Center - Data
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt Baixa Financeira"          ,2	,4	,.F.	) // Center - Data
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Valor Tit."                   ,3	,2	,.F.	) // Right - Number
-    oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Parcela"                      ,2	,1	,.F.	) // Center - Texto
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Saldo"                        ,3	,2	,.F.	) // Center - Texto
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"CPF/CNPJ"                     ,2	,1	,.F.	) // Center - Texto
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome"                         ,2	,1	,.F.	) // Center - Texto
@@ -580,8 +564,18 @@ Local nStatus                                                           As Numer
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"NF Devolucao"                 ,2	,1	,.F.	) // Center - Texto
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Serie NF Devolução"           ,2	,1	,.F.	) // Center - Texto
 	oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Data NF Devolução"            ,2	,4	,.F.	) // Center - Data
-//	oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cód. Marca"                   ,2	,1	,.F.	) // Center - Texto
 	oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome Fantasia"                ,2	,1	,.F.	) // Center - Texto
+
+//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descr. Opcional"	            ,2	,1	,.F.	) // Center - Texto
+//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Modelo"                       ,2	,1	,.F.	) // Center - Texto
+//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Serie NF"                     ,2	,1	,.F.	) // Center - Texto
+//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Vlr Tabela"                   ,3	,2	,.F.	) // Right - Number
+//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cond. Pagto"                  ,2	,1	,.F.	) // Center - Texto
+//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Forma. Pagto"                 ,2	,1	,.F.	) // Center - Texto
+//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Desc. Forma. Pagto"           ,1	,1	,.F.	) // Center - Texto
+//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Dt Vencimento Tit."           ,2	,4	,.F.	) // Center - Data
+//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Parcela"                      ,2	,1	,.F.	) // Center - Texto
+//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cód. Marca"                   ,2	,1	,.F.	) // Center - Texto
 
     (cAliasSQL)->(dbGoTop())
     While !(cAliasSQL)->(Eof())
@@ -591,47 +585,47 @@ Local nStatus                                                           As Numer
         Endif     
 
         lEnvReg := .T.
-	    oFWMSExcel:AddRow( cAba1	,cTabela1	,{  (cAliasSQL)->D2_PEDIDO ,;   //--Num. Pedido
-													(cAliasSQL)->VV3_DESCRI,;    //--Rede
-                                                    (cAliasSQL)->VRK_CHASSI,;    //--Chassi
-                                                    (cAliasSQL)->VV2_OPCION,;    //--Opcional	
-                                                    (cAliasSQL)->VX5_DESCRI,;    //--Descr. Opcional	
-                                                    (cAliasSQL)->COREXT,;        //--Descr. Cor Externa
-                                                    IIF(!Empty( (cAliasSQL)->VRK_MODVEI ) , (cAliasSQL)->VRK_MODVEI , (cAliasSQL)->C6_XMODVEI ) ,;    //--Modelo           
-                                                    IIF(!Empty( (cAliasSQL)->VRK_FABMOD ) , (cAliasSQL)->VRK_FABMOD , (cAliasSQL)->C6_XFABMOD ) ,;    //--Ano Fabr/Mod
-                                                    (cAliasSQL)->VV0_NUMNFI,;    //--Numero NF             
-                                                    (cAliasSQL)->VV0_SERNFI,;    //--Serie NF                
-                                                    IIF( Empty(  (cAliasSQL)->VV0_DATEMI ) , "",  (cAliasSQL)->VV0_DATEMI ),;
-                                                    (cAliasSQL)->VRK_VALTAB,;    //--Vlr Tabela
-                                                    (cAliasSQL)->F2_VALFAT,;     //--Vlr Faturado
-                                                    (cAliasSQL)->F2_CHVNFE,;     //--Chave NF
-                                                    IIF( Empty( (cAliasSQL)->E1_EMISSAO ) , "", (cAliasSQL)->E1_EMISSAO ) ,;
-                                                    (cAliasSQL)->VRJ_FORPAG,;
-                                                    (cAliasSQL)->E4_DESCRI,;
-													(cAliasSQL)->VRL_XFORPA,;
-                                                    IIF( Empty( (cAliasSQL)->E1_EMISSAO ) , "",  (cAliasSQL)->E1_EMISSAO ) ,;    //--Dt Emiss„o Tit.
-                                                    IIF( Empty( (cAliasSQL)->E1_VENCTO  ) , "",  (cAliasSQL)->E1_VENCTO  ) ,;    //--Dt Vencimento Tit.
-                                                    IIF( Empty( (cAliasSQL)->E1_BAIXA   ) , "",  (cAliasSQL)->E1_BAIXA   ) ,;    //--Dt Baixa Financeira  
-                                                    (cAliasSQL)->E1_VALOR,;       //--Valor Tit.
-                                                    (cAliasSQL)->E1_PARCELA,;     //--Parcela
-                                                    (cAliasSQL)->E1_SALDO,;       //--Saldo
-                                                    (cAliasSQL)->A1_CGC,;         //--CPF/CNPJ
-                                                    (cAliasSQL)->A1_NOME,;        //--Nome
-                                                    (cAliasSQL)->A1_MUN,;         //--Municipio
-                                                    (cAliasSQL)->A1_EST,;         //--Estado
-                                                    IIF( !Empty( (cAliasSQL)->D1_NFORI ), "Sim", "Não" ),;  //--DevoluÁ„o
-                                                    (cAliasSQL)->D1_DOC,;         //--NF Devolucao
-                                                    (cAliasSQL)->D1_SERIE,;       //--Serie NF Devolucao
-													IIF( Empty( (cAliasSQL)->D1_EMISSAO ) , "", (cAliasSQL)->D1_EMISSAO ) ,;
- 													(cAliasSQL)->A1_NREDUZ })     //--Nome Fantasi
-                                                    //IIF( Empty( DtoC(StoD( (cAliasSQL)->VV0_DATEMI ) )), "", DtoC(SToD( (cAliasSQL)->VV0_DATEMI ) )),;    //--Dt Emiss„o Pedido
-                                                    //IIF( Empty( DtoC(SToD( (cAliasSQL)->E1_EMISSAO ) )), "", DtoC(SToD( (cAliasSQL)->E1_EMISSAO ) )),;  //--Dt Emiss„o Nota Fiscal
-                                                    //IIF( Empty( DtoC(SToD( (cAliasSQL)->E1_EMISSAO ) )), "", DtoC(SToD( (cAliasSQL)->E1_EMISSAO ) )),;    //--Dt Emiss„o Tit.
-                                                    //IIF( Empty( DtoC(SToD( (cAliasSQL)->E1_VENCTO  ) )), "", DtoC(SToD( (cAliasSQL)->E1_VENCTO  ) )),;    //--Dt Vencimento Tit.
-                                                    //IIF( Empty( DtoC(SToD( (cAliasSQL)->E1_BAIXA   ) )), "", DtoC(SToD( (cAliasSQL)->E1_BAIXA   ) )),;    //--Dt Baixa Financeira  
-                                                    //IIF( Empty( DtoC(SToD( (cAliasSQL)->D1_EMISSAO ) )), "", DtoC(SToD( (cAliasSQL)->D1_EMISSAO ) )),;    //--Dt NF Devolucao
-                                                    //(cAliasSQL)->VV0_CODMAR,;  --CÛd. Marca não encontrei
-													//(cAliasSQL)->DESCRI,;  //dESCONHEÇO                                                      
+	    oFWMSExcel:AddRow( cAba1,cTabela1,{  (cAliasSQL)->D2_PEDIDO ,;   //--Num. Pedido
+												(cAliasSQL)->VV3_DESCRI,;    //--Rede
+                                                (cAliasSQL)->VRK_CHASSI,;    //--Chassi
+                                                (cAliasSQL)->VV2_OPCION,;    //--Opcional	
+                                                (cAliasSQL)->COREXT,;        //--Descr. Cor Externa
+                                                IIF(!Empty( (cAliasSQL)->VRK_FABMOD ) , (cAliasSQL)->VRK_FABMOD , (cAliasSQL)->C6_XFABMOD ) ,;    //--Ano Fabr/Mod
+                                                (cAliasSQL)->VV0_NUMNFI,;    //--Numero NF             
+                                                IIF( Empty(  (cAliasSQL)->VV0_DATEMI ) , "",  (cAliasSQL)->VV0_DATEMI ),;
+                                                (cAliasSQL)->F2_VALFAT,;     //--Vlr Faturado
+                                                (cAliasSQL)->F2_CHVNFE,;     //--Chave NF
+                                                IIF( Empty( (cAliasSQL)->E1_EMISSAO ) , "", (cAliasSQL)->E1_EMISSAO ) ,;
+                                                (cAliasSQL)->E4_DESCRI,;
+                                                IIF( Empty( (cAliasSQL)->E1_EMISSAO ) , "",  (cAliasSQL)->E1_EMISSAO ) ,;    //--Dt Emiss„o Tit.
+                                                IIF( Empty( (cAliasSQL)->E1_BAIXA   ) , "",  (cAliasSQL)->E1_BAIXA   ) ,;    //--Dt Baixa Financeira  
+                                                (cAliasSQL)->E1_VALOR,;       //--Valor Tit.
+                                                (cAliasSQL)->E1_SALDO,;       //--Saldo
+                                                (cAliasSQL)->A1_CGC,;         //--CPF/CNPJ
+                                                (cAliasSQL)->A1_NOME,;        //--Nome
+                                                (cAliasSQL)->A1_MUN,;         //--Municipio
+                                                (cAliasSQL)->A1_EST,;         //--Estado
+                                                IIF( !Empty( (cAliasSQL)->D1_NFORI ), "Sim", "Não" ),;  //--DevoluÁ„o
+                                                (cAliasSQL)->D1_DOC,;         //--NF Devolucao
+                                                (cAliasSQL)->D1_SERIE,;       //--Serie NF Devolucao
+										    	IIF( Empty( (cAliasSQL)->D1_EMISSAO ) , "", (cAliasSQL)->D1_EMISSAO ) ,;
+ 												(cAliasSQL)->A1_NREDUZ })     //--Nome Fantasi
+                                                //(cAliasSQL)->E1_PARCELA,;     //--Parcela
+                                                //IIF( Empty( (cAliasSQL)->E1_VENCTO  ) , "",  (cAliasSQL)->E1_VENCTO  ) ,;    //--Dt Vencimento Tit.
+                                                //(cAliasSQL)->VRL_XFORPA,;
+                                                //(cAliasSQL)->VRK_VALTAB,;    //--Vlr Tabela
+                                                //(cAliasSQL)->VV0_SERNFI,;    //--Serie NF 
+                                                //(cAliasSQL)->VRJ_FORPAG,;
+                                                //IIF(!Empty( (cAliasSQL)->VRK_MODVEI ) , (cAliasSQL)->VRK_MODVEI , (cAliasSQL)->C6_XMODVEI ) ,;    //--Modelo 
+                                                //(cAliasSQL)->VX5_DESCRI,;    //--Descr. Opcional
+                                                //IIF( Empty( DtoC(StoD( (cAliasSQL)->VV0_DATEMI ) )), "", DtoC(SToD( (cAliasSQL)->VV0_DATEMI ) )),;    //--Dt Emiss„o Pedido
+                                                //IIF( Empty( DtoC(SToD( (cAliasSQL)->E1_EMISSAO ) )), "", DtoC(SToD( (cAliasSQL)->E1_EMISSAO ) )),;  //--Dt Emiss„o Nota Fiscal
+                                                //IIF( Empty( DtoC(SToD( (cAliasSQL)->E1_EMISSAO ) )), "", DtoC(SToD( (cAliasSQL)->E1_EMISSAO ) )),;    //--Dt Emiss„o Tit.
+                                                //IIF( Empty( DtoC(SToD( (cAliasSQL)->E1_VENCTO  ) )), "", DtoC(SToD( (cAliasSQL)->E1_VENCTO  ) )),;    //--Dt Vencimento Tit.
+                                                //IIF( Empty( DtoC(SToD( (cAliasSQL)->E1_BAIXA   ) )), "", DtoC(SToD( (cAliasSQL)->E1_BAIXA   ) )),;    //--Dt Baixa Financeira  
+                                                //IIF( Empty( DtoC(SToD( (cAliasSQL)->D1_EMISSAO ) )), "", DtoC(SToD( (cAliasSQL)->D1_EMISSAO ) )),;    //--Dt NF Devolucao
+                                                //(cAliasSQL)->VV0_CODMAR,;  --CÛd. Marca não encontrei
+												//(cAliasSQL)->DESCRI,;  //dESCONHEÇO                                                      
         //Adiciona para atualizar D2
         Aadd(aRegSD2, (cAliasSQL)->D2REGIS)
         RecLock( cAliasSQL, .F. )
@@ -641,12 +635,13 @@ Local nStatus                                                           As Numer
     EndDo 
 
     If lEnvReg
-        // Ativando o arquivo e gerando o xml.
+        // Ativando o arquivo e gerando o xls
         oFWMsExcel:Activate()
         oFWMsExcel:GetXMLFile(cArquivo)
     Endif 
     oFWMsExcel:DeActivate()
     FreeObj(oFWMsExcel)
+    
     //Abrindo o excel e abrindo o arquivo xml
     //oExcel := MsExcel():New()
     //oExcel:WorkBooks:Open(cArquivo)
