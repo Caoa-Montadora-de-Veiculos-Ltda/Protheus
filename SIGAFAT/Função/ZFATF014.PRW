@@ -1,22 +1,22 @@
 #Include "Totvs.CH"
 #Include "Protheus.ch"
 
-/*
-=====================================================================================
-Programa.:              ZFATF014
-Autor....:              CAOA - Evandro A Mariano dos Santos 
-Data.....:              28/07/2022
-Descricao / Objetivo:   Ajusta os limites de Credito
-Doc. Origem:            
-Solicitante:            Faturamento/Pecas
-Uso......:              V.03
-Obs......:              
-@history    DAC Denilso - 06/04/2023	        
-            GRUPO CAOA GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
-            UnificaÁ„o PeÁas com Montadora / Felizardo alterou p/faturar 06/11/26
-=====================================================================================
-*/
-
+/*/{Protheus.doc} ZFATF014
+Ajusta os limites de crÈdito do cliente. Quando o cliente n„o for informado, processa todos os clientes com limite de crÈdito.
+@type       Function
+@author     CAOA - Evandro A Mariano dos Santos
+@since      28/07/2022
+@version    V.03
+@project    GRUPO CAOA
+@param      _cCliFat, character, CÛdigo do cliente
+@param      _cTpCred, character, Tipo de crÈdito utilizado (1=Forplan, 2=CAOA)
+@param      _cLoja, character, Loja do cliente
+@param      _lZera, logical, Indica se zera o limite de crÈdito das demais lojas do cliente
+@return     array, {Status do crÈdito, Valor em atraso, Valor em aberto, 0 (BO n„o compıe o limite disponÌvel), Valor em pedidos, Valor de crÈdito} ou Nil quando a rotina estiver em uso por outro processo
+@obs        Solicitante: Faturamento/PeÁas
+@history    06/04/2023, DAC Denilso, GRUPO CAOA GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ] UnificaÁ„o PeÁas com Montadora
+@history    06/11/2026, Felizardo, Alterado para faturar
+/*/
 User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 
 	Local _aArea      	:= GetArea()
@@ -165,21 +165,22 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 Return(_aRet)
 //Return({_cRet, _nValAtr, _nValAbe, _nValBo, _nValPed, _nValCred})
 
-/*/{Protheus.doc} ZFATF014TA
-Verifica os Titulos Em Atraso a mais de 3 dias.
-@param     	_cCliFat	,cÌ≥digo cliente
-			_cTpCred	,tipo de credito utilizado 
-			_cTpOper	,tipo de operaÁ„o a ser utilizada
-			_cPgNAval	,condiÁ„o de pgto a vista 	
-			_cPgFP		,condiÁ„o de pagamento Forplan  
-			_cPgCAOA,	,condiÁ„o de pagamento CAO
-@return		_nValAtraso	,Valores em atraso
-@author     CAOA - Evandro A Mariano dos Santos 
-@version    12.1.17 / Superior
-@project	GRUPO CAOA 
+/*/{Protheus.doc} ZFATF14TAT
+Verifica os tÌtulos em atraso h· mais dias que o definido no par‚metro CMV_PEC027 (padr„o 3 dias).
+@type       Function
+@author     CAOA - Evandro A Mariano dos Santos
 @since      28/07/2022
-@history 	28/03/2023	,GAP FIN108 - RevitalizÁ„o Credito [ Montadora ]
-						 Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
+@version    12.1.17 / Superior
+@project    GRUPO CAOA
+@param      _cCliFat, character, CÛdigo do cliente
+@param      _cTpCred, character, Tipo de crÈdito utilizado (1=Forplan, 2=CAOA)
+@param      _cTpOper, character, Tipos de operaÁ„o a serem utilizados
+@param      _cPgNAval, character, CondiÁ„o de pagamento ‡ vista (n„o avaliada no limite de crÈdito)
+@param      _cPgFP, character, CondiÁ„o de pagamento Forplan
+@param      _cPgCAOA, character, CondiÁ„o de pagamento CAOA
+@param      _cFilLc, character, Filial do limite de crÈdito (1=An·polis, 2=Franco da Rocha, demais=ambas)
+@return     numeric, Valor dos tÌtulos em atraso
+@history    28/03/2023, DAC Denilso, GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ] Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
 /*/
 Static Function ZFATF14TAT(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA, _cFilLc)
 
@@ -237,20 +238,21 @@ Return(_nValAtraso)
 
 
 /*/{Protheus.doc} ZFATF14TAB
-Verifica os Titulos Em Aberto
-@param     	_cCliFat	,cÌ≥digo cliente
-			_cTpCred	,tipo de credito utilizado 
-			_cTpOper	,tipo de operaÁ„o a ser utilizada
-			_cPgNAval	,condiÁ„o de pgto a vista 	
-			_cPgFP		,condiÁ„o de pagamento Forplan  
-			_cPgCAOA,	,condiÁ„o de pagamento CAO
-@return		_nValAberto	,Valores em aberto
-@author     CAOA - Evandro A Mariano dos Santos 
-@version    12.1.17 / Superior
-@project	GRUPO CAOA 
+Verifica os tÌtulos em aberto.
+@type       Function
+@author     CAOA - Evandro A Mariano dos Santos
 @since      28/07/2022
-@history 	28/03/2023	,GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
-						 Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
+@version    12.1.17 / Superior
+@project    GRUPO CAOA
+@param      _cCliFat, character, CÛdigo do cliente
+@param      _cTpCred, character, Tipo de crÈdito utilizado (1=Forplan, 2=CAOA)
+@param      _cTpOper, character, Tipos de operaÁ„o a serem utilizados
+@param      _cPgNAval, character, CondiÁ„o de pagamento ‡ vista (n„o avaliada no limite de crÈdito)
+@param      _cPgFP, character, CondiÁ„o de pagamento Forplan
+@param      _cPgCAOA, character, CondiÁ„o de pagamento CAOA
+@param      _cFilLc, character, Filial do limite de crÈdito (1=An·polis, 2=Franco da Rocha, demais=ambas)
+@return     numeric, Valor dos tÌtulos em aberto
+@history    28/03/2023, DAC Denilso, GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ] Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
 /*/
 Static Function ZFATF14TAB(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA, _cFilLc)
 
@@ -303,20 +305,20 @@ Return(_nValAberto)
 
 
 /*/{Protheus.doc} ZFATF14TBP
-Verifica os Pedidos Em Bo
-@param     	_cCliFat	,cÌ≥digo cliente
-			_cTpCred	,tipo de credito utilizado 
-			_cTpOper	,tipo de operaÁ„o a ser utilizada
-			_cPgNAval	,condiÁ„o de pgto a vista 	
-			_cPgFP		,condiÁ„o de pagamento Forplan  
-			_cPgCAOA,	,condiÁ„o de pagamento CAO
-@return		_nValBO		,Pedidos em aberto
-@author     CAOA - Evandro A Mariano dos Santos 
-@version    12.1.17 / Superior
-@project	GRUPO CAOA 
+Verifica os pedidos em BO de PeÁas - Franco da Rocha (orÁamentos VS1).
+@type       Function
+@author     CAOA - Evandro A Mariano dos Santos
 @since      28/07/2022
-@history 	28/03/2023	,GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
-						 Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
+@version    12.1.17 / Superior
+@project    GRUPO CAOA
+@param      _cCliFat, character, CÛdigo do cliente
+@param      _cTpCred, character, Tipo de crÈdito utilizado (1=Forplan, 2=CAOA)
+@param      _cTpOper, character, Tipos de operaÁ„o a serem utilizados
+@param      _cPgNAval, character, CondiÁ„o de pagamento ‡ vista (n„o avaliada no limite de crÈdito)
+@param      _cPgFP, character, CondiÁ„o de pagamento Forplan
+@param      _cPgCAOA, character, CondiÁ„o de pagamento CAOA
+@return     numeric, Valor dos pedidos em BO
+@history    28/03/2023, DAC Denilso, GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ] Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
 /*/
 Static Function ZFATF14TBP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA)
 	Local _cAliasPesq  	:= GetNextAlias()
@@ -393,20 +395,20 @@ Return(_nValBO)
 
 
 /*/{Protheus.doc} ZFATF14TBF
-Verifica os Pedidos Em Bo
-@param     	_cCliFat	,cÌ≥digo cliente
-			_cTpCred	,tipo de credito utilizado 
-			_cTpOper	,tipo de operaÁ„o a ser utilizada
-			_cPgNAval	,condiÁ„o de pgto a vista 	
-			_cPgFP		,condiÁ„o de pagamento Forplan  
-			_cPgCAOA,	,condiÁ„o de pagamento CAO
-@return		_nValBO		,Pedidos em aberto
-@author     CAOA - Evandro A Mariano dos Santos 
-@version    12.1.17 / Superior
-@project	GRUPO CAOA 
+Verifica os pedidos em BO do Faturamento - An·polis (pedidos de venda SC5/SC6).
+@type       Function
+@author     CAOA - Evandro A Mariano dos Santos
 @since      28/07/2022
-@history 	28/03/2023	,GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
-						 Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
+@version    12.1.17 / Superior
+@project    GRUPO CAOA
+@param      _cCliFat, character, CÛdigo do cliente
+@param      _cTpCred, character, Tipo de crÈdito utilizado (1=Forplan, 2=CAOA)
+@param      _cTpOper, character, Tipos de operaÁ„o a serem utilizados
+@param      _cPgNAval, character, CondiÁ„o de pagamento ‡ vista (n„o avaliada no limite de crÈdito)
+@param      _cPgFP, character, CondiÁ„o de pagamento Forplan
+@param      _cPgCAOA, character, CondiÁ„o de pagamento CAOA
+@return     numeric, Valor dos pedidos em BO
+@history    28/03/2023, DAC Denilso, GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ] Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
 /*/
 Static Function ZFATF14TBF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA)
 	Local _cAliasPesq  	:= GetNextAlias()
@@ -485,20 +487,20 @@ Return(_nValBO)
 
 
 /*/{Protheus.doc} ZFATF14TPP
-Verifica os Pedidos Em Reserva/Em Faturamento/Em SeparaÁ„o PeÁas
-@param     	_cCliFat	,cÌ≥digo cliente
-			_cTpCred	,tipo de credito utilizado 
-			_cTpOper	,tipo de operaÁ„o a ser utilizada
-			_cPgNAval	,condiÁ„o de pgto a vista 	
-			_cPgFP		,condiÁ„o de pagamento Forplan  
-			_cPgCAOA,	,condiÁ„o de pagamento CAO
-@return		_nValPed	,Pedidos faturados
-@author     CAOA - Evandro A Mariano dos Santos 
-@version    12.1.17 / Superior
-@project	GRUPO CAOA 
+Verifica os pedidos em Reserva/Em Faturamento/Em SeparaÁ„o de PeÁas - Franco da Rocha (orÁamentos VS1).
+@type       Function
+@author     CAOA - Evandro A Mariano dos Santos
 @since      28/07/2022
-@history 	28/03/2023	,GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
-						 Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
+@version    12.1.17 / Superior
+@project    GRUPO CAOA
+@param      _cCliFat, character, CÛdigo do cliente
+@param      _cTpCred, character, Tipo de crÈdito utilizado (1=Forplan, 2=CAOA)
+@param      _cTpOper, character, Tipos de operaÁ„o a serem utilizados
+@param      _cPgNAval, character, CondiÁ„o de pagamento ‡ vista (n„o avaliada no limite de crÈdito)
+@param      _cPgFP, character, CondiÁ„o de pagamento Forplan
+@param      _cPgCAOA, character, CondiÁ„o de pagamento CAOA
+@return     numeric, Valor dos pedidos em Reserva/Em Faturamento/Em SeparaÁ„o
+@history    28/03/2023, DAC Denilso, GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ] Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
 /*/
 Static Function ZFATF14TPP(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA)
 	Local _cAliasPesq  	:= GetNextAlias()
@@ -570,22 +572,21 @@ Return(_nValPed)
 
 
 /*/{Protheus.doc} ZFATF14TPF
-Verifica os Pedidos Em Reserva/Em Faturamento/Em SeparaÁ„o PeÁas
-@param     	_cCliFat	,cÌ≥digo cliente
-			_cTpCred	,tipo de credito utilizado 
-			_cTpOper	,tipo de operaÁ„o a ser utilizada
-			_cPgNAval	,condiÁ„o de pgto a vista 	
-			_cPgFP		,condiÁ„o de pagamento Forplan  
-			_cPgCAOA,	,condiÁ„o de pagamento CAO
-@return		_nValBO		,Pedidos em aberto
-@author     CAOA - Evandro A Mariano dos Santos 
-@version    12.1.17 / Superior
-@project	GRUPO CAOA 
+Verifica os pedidos em Reserva/Em Faturamento/Em SeparaÁ„o do Faturamento - An·polis (pedidos de venda SC5/SC6/SC9).
+@type       Function
+@author     CAOA - Evandro A Mariano dos Santos
 @since      28/07/2022
-@history 	28/03/2023	,GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
-						 Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
+@version    12.1.17 / Superior
+@project    GRUPO CAOA
+@param      _cCliFat, character, CÛdigo do cliente
+@param      _cTpCred, character, Tipo de crÈdito utilizado (1=Forplan, 2=CAOA)
+@param      _cTpOper, character, Tipos de operaÁ„o a serem utilizados
+@param      _cPgNAval, character, CondiÁ„o de pagamento ‡ vista (n„o avaliada no limite de crÈdito)
+@param      _cPgFP, character, CondiÁ„o de pagamento Forplan
+@param      _cPgCAOA, character, CondiÁ„o de pagamento CAOA
+@return     numeric, Valor dos pedidos em Reserva/Em Faturamento/Em SeparaÁ„o
+@history    28/03/2023, DAC Denilso, GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ] Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
 /*/
-
 Static Function ZFATF14TPF(_cCliFat, _cTpCred, _cTpOper, _cPgNAval, _cPgFP, _cPgCAOA)
 	Local _cAliasPesq  	:= GetNextAlias()
 	Local _nValPed  	:= 0
@@ -661,15 +662,23 @@ Return(_nValPed)
 
 
 /*/{Protheus.doc} ZFATF14SA1
-Grava os Dados do Limite de Credito na SA1
-@param      _cCliFat 	- Codigo do cliente  
-@return     _cLoja
+Grava os dados do limite de crÈdito na SA1.
+@type       Function
 @author     CAOA - Evandro A Mariano dos Santos
-@version    12.1.17 / Superior
-@project	GRUPO CAOA 
 @since      28/07/2022
-@history 	28/03/2023	,GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
-						 Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
+@version    12.1.17 / Superior
+@project    GRUPO CAOA
+@param      _cCliFat, character, CÛdigo do cliente
+@param      _cTpCred, character, Tipo de crÈdito utilizado (1=Forplan, 2=CAOA)
+@param      _nValAtr, numeric, Valor dos tÌtulos em atraso
+@param      _nValAbe, numeric, Valor dos tÌtulos em aberto
+@param      _nValBo, numeric, Valor dos pedidos em BO
+@param      _nValPed, numeric, Valor dos pedidos em Reserva/Em Faturamento/Em SeparaÁ„o
+@param      _nValCred, numeric, Valor de crÈdito (NCC)
+@param      _cLoja, character, Loja do cliente
+@param      _nValPCalc, numeric, Valor dos pedidos considerado no c·lculo do saldo do limite de crÈdito
+@return     character, Status do crÈdito (1=DisponÌvel, 2=Falta de saldo ou n„o possui limite, 3=TÌtulos em atraso, 4=CrÈdito vencido, 5=Bloqueio manual ou descredenciado)
+@history    28/03/2023, DAC Denilso, GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ] Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
 /*/
 Static Function ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nValPed, _nValCred, _cLoja, _nValPCalc)
 
@@ -679,7 +688,7 @@ Static Function ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nVa
 	Local _cAliasPesq 	:= GetNextAlias()
 	Local _aGrvLog		:= {}
 	//Local _nPos
-	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+	//Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 
 	Begin Sequence
 		//No caso de n„o estar informada a loja
@@ -785,9 +794,20 @@ Static Function ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nVa
 	Endif
 
 Return(_cRet)
-//----------------------------------------------------------------------------------------------------------
-//DAC - 13/04/2023
-//Retornar o valor a ser gravado ref L.C. e separar para gravaÁ„o do Log
+
+/*/{Protheus.doc} ZFATF14DIF
+Retorna o valor a ser gravado referente ao limite de crÈdito e separa as diferenÁas para gravaÁ„o do log.
+@type       Function
+@author     DAC Denilso
+@since      13/04/2023
+@version    12.1.17 / Superior
+@project    GRUPO CAOA - GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
+@param      _nValSa1, numeric, Valor atual gravado na SA1
+@param      _nValCalc, numeric, Valor calculado
+@param      _cCampo, character, Nome do campo da SA1
+@param      _aGrvLog, array, DiferenÁas encontradas para gravaÁ„o do log (por referÍncia)
+@return     numeric, Valor a ser gravado na SA1
+/*/
 Static Function ZFATF14DIF(_nValSa1, _nValCalc,_cCampo, _aGrvLog)
 	Local _nValRet := Round(_nValSa1,2)
 	Begin Sequence
@@ -803,14 +823,16 @@ Static Function ZFATF14DIF(_nValSa1, _nValCalc,_cCampo, _aGrvLog)
 Return _nValRet
 
 /*/{Protheus.doc} ZFATF014LJ
-Localizar a loja para processamento respon·vel pelo Limite de credito
-@param      _cCliFat 	- Codigo do cliente  
-@return     _cLoja
+Localiza a loja para processamento respons·vel pelo limite de crÈdito.
+@type       Function
 @author     DAC Denilso
-@version    12.1.17 / Superior
-@project	GRUPO CAOA - GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
 @since      28/03/2023
-@history 	
+@version    12.1.17 / Superior
+@project    GRUPO CAOA - GAP FIN108 - RevitalizaÁ„o Credito [ Montadora ]
+@param      _cCliFat, character, CÛdigo do cliente
+@param      _cLoja, character, Loja do cliente
+@param      _cTpCred, character, Tipo de crÈdito do cliente (atualizado por referÍncia)
+@return     character, Loja respons·vel pelo limite de crÈdito
 /*/
 Static Function ZFATF014LJ(_cCliFat, _cLoja, _cTpCred)
 	Local _cAliasPesq	:= GetNextAlias()
@@ -854,16 +876,17 @@ Return _cLoja
 
 //UTILIZADOS PELO DICIONÌùRIO
 /*/{Protheus.doc} ZF014VTC
-ValidaÁ„o criado para ajustar valor do limite de credito quando da operaÁ„o alteraÁ„o inclus„o
-Esta funcionalidade deve ser utilizada na valiaÁ„o do campo A1_XTPCRED em X3_VALID 
-@param      _cCodCli 	- Codigo do cliente  
-			_cLoja 		- Loja do Cliente 
-			_cXtpCred	- Tipo de credito do Cliente
-@return     Logico
+ValidaÁ„o criada para ajustar o valor do limite de crÈdito nas operaÁıes de inclus„o e alteraÁ„o.
+Esta funcionalidade deve ser utilizada na validaÁ„o do campo A1_XTPCRED em X3_VALID.
+@type       Function
 @author     DAC Denilso
-@version    12.1.17 / Superior
-@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (RevitalizaÁ„o Limite de credito)
 @since      27/02/2023
+@version    12.1.17 / Superior
+@project    GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (RevitalizaÁ„o Limite de credito)
+@param      _cCodCli, character, CÛdigo do cliente
+@param      _cLoja, character, Loja do cliente
+@param      _cXtpCred, character, Tipo de crÈdito do cliente
+@return     logical, .T. quando o tipo de crÈdito for v·lido
 /*/
 User Function ZF014VTC( _cCodCli, _cLoja, _cXtpCred)
 	Local _lRet 		:= .T.
@@ -981,16 +1004,16 @@ User Function ZF014VTC( _cCodCli, _cLoja, _cXtpCred)
 Return _lRet
 
 /*/{Protheus.doc} ZF014VDUPL
-FunÁ„o responsÌ≥vel por verificar se existe outro tipo de credito cadastrado
-caso exista retornar· .F. Falso
-@param      _cCliFat 	- Codigo do cliente  
-			_cTpCred	- Tipo de credito do Cliente
-			_cLoja 		- Loja do Cliente 
-@return     Logico
+FunÁ„o respons·vel por verificar se existe outro tipo de crÈdito cadastrado em outra loja do cliente.
+@type       Function
 @author     DAC Denilso
-@version    12.1.17 / Superior
-@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (RevitalizaÁ„o Limite de credito)
 @since      02/03/2023
+@version    12.1.17 / Superior
+@project    GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (RevitalizaÁ„o Limite de credito)
+@param      _cCodCli, character, CÛdigo do cliente
+@param      _cTpCred, character, Tipo de crÈdito do cliente
+@param      _cLoja, character, Loja do cliente
+@return     logical, .F. quando existir outro tipo de crÈdito cadastrado
 /*/
 Static Function ZF014VDUPL(_cCodCli, _cTpCred, _cLoja)
 	Local _lRet		:= .T.
@@ -1022,15 +1045,15 @@ Return _lRet
 
 
 /*/{Protheus.doc} ZFAT014GER
-FunÁ„o respons·vel por verificar se existe outro tipo de credito cadastrado
-caso exista retornar· .F. Falso
-@param      _cCliFat 	- Codigo do cliente  
-			_cLoja 		- Loja do Cliente 
-@return     Logico
+FunÁ„o respons·vel por recalcular o limite de crÈdito de todos os clientes que possuem tipo de crÈdito.
+@type       Function
 @author     DAC Denilso
-@version    12.1.17 / Superior
-@project	GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (RevitalizaÁ„o Limite de credito)
 @since      02/03/2023
+@version    12.1.17 / Superior
+@project    GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (RevitalizaÁ„o Limite de credito)
+@param      _cCliFat, character, CÛdigo do cliente (opcional)
+@param      _cLoja, character, Loja do cliente (opcional)
+@return     logical, .F. quando n„o existir cliente com tipo de crÈdito
 /*/
 Static Function ZFAT014GER(_cCliFat, _cLoja)
 	Local _lRet			:= .T.
@@ -1093,12 +1116,16 @@ Return _lRet
 
 
 /*/{Protheus.doc} ZF014ZERLC
-Funcao para atualiar os valores de limite de credito dos clientes que n„o utilizam limite
-pesquisando pelo codigo e avaliando as lojas zerara os valores e dadas do limite de credito
-@author DAC
-@since 03/04/2023
-@version 2.0
-@Obs   
+FunÁ„o para atualizar os valores de limite de crÈdito dos clientes que n„o utilizam limite,
+pesquisando pelo cÛdigo e avaliando as lojas. Zera os valores e datas do limite de crÈdito.
+@type       Function
+@author     DAC Denilso
+@since      03/04/2023
+@version    2.0
+@param      _cCliFat, character, CÛdigo do cliente
+@param      _cLoja, character, Loja detentora do limite de crÈdito
+@param      _cTpCred, character, Tipo de crÈdito do cliente
+@return     logical, .F. quando ocorrer erro na gravaÁ„o
 /*/
 Static Function ZF014ZERLC( _cCliFat, _cLoja, _cTpCred)
 	Local _lRet         := .T.
@@ -1148,15 +1175,17 @@ Static Function ZF014ZERLC( _cCliFat, _cLoja, _cTpCred)
 	End Sequence
 Return _lRet
 
-/*/{Protheus.doc} zProcessaLock
-Funcao para aguardar o tempo determinado e tentar processar o LockByName novamente 
-a quantidade de vezes especificada.
-@author Nicolas Lima
-@since 28/11/2023
-@version 1.0
-@Obs   
-/*/
 //Ajustes Referente ao GAP096 ----------------------------------------------------
+/*/{Protheus.doc} zProcessaLock
+FunÁ„o para aguardar o tempo determinado e tentar processar o LockByName novamente
+a quantidade de vezes especificada.
+@type       Function
+@author     Nicolas Lima
+@since      28/11/2023
+@version    1.0
+@param      _cChaveLock, character, Chave utilizada no LockByName
+@return     logical, .T. quando conseguir realizar o lock
+/*/
 Static Function zProcessaLock(_cChaveLock) //Verificar se o a chave esta lockada e libera no momento correto.
 
 	Local _lRet := .F.
@@ -1176,12 +1205,13 @@ Return _lRet
 
 //Ajustes Referente ao GAP096 ----------------------------------------------------
 /*/{Protheus.doc} zReprocessa
-Funcao para recalcular o limite de credito utilizando a ZFATF014 com os parÌ¢metros dos
+FunÁ„o para recalcular o limite de crÈdito utilizando a ZFATF014 com os par‚metros dos
 clientes que n„o foram calculados devido a conflitos de execuÁ„o barrados pelo LockByName.
-@author Nicolas Lima
-@since 28/11/2023
-@version 1.0
-@Obs   
+@type       Function
+@author     Nicolas Lima
+@since      28/11/2023
+@version    1.0
+@param      _aNaoProc, array, Clientes n„o processados {Recno SA1, CÛdigo, Tipo de crÈdito, Loja, Zera limite}
 /*/
 Static Function zReprocessa(_aNaoProc)
 		
@@ -1232,6 +1262,17 @@ Static Function zReprocessa(_aNaoProc)
 		EndDo		
 Return
 //Fim dos ajustes Referente ao GAP096 ----------------------------------------------------
+
+/*/{Protheus.doc} ZF014VCLI
+Verifica se o cliente possui tipo de crÈdito em ao menos uma das lojas.
+@type       Function
+@author     Reinaldo Rabelo da Silva
+@since      10/04/2025
+@version    1.0
+@project    GAP386
+@param      _cCodCli, character, CÛdigo do cliente
+@return     logical, .T. quando possuir tipo de crÈdito ou o cliente n„o for informado/localizado
+/*/
 Static Function ZF014VCLI(_cCodCli)
 Local _lRet  := .T.
 Local _cAliasPesq := GetNextAlias()
