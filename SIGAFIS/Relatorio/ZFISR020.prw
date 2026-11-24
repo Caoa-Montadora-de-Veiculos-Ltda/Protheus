@@ -617,6 +617,11 @@ Static Function zTmpRadio3()
     Local MV_PAR99  := "ZZZZZZZZZZ" 
     Local cQuery    := ""
 
+    If MsgYesNo("Deseja usar apenas a Filial logada ???")
+        MV_PAR98  := FWCodFil()
+        MV_PAR99  := FWCodFil()        
+    EndIf
+
     If MV_PAR20 == 1
 	  zSelNfs5()
     EndIf	
@@ -726,11 +731,11 @@ Static Function zTmpRadio3()
  	cQuery += CRLF + " WHERE " 
     cQuery += CRLF + " AND SD2.D_E_L_E_T_ = ' ' "
     cQuery += CRLF + fMkSQLBt("SD2.D2_FILIAL  " , MV_PAR98      , MV_PAR99      ) //"      SD2.D2_FILIAL      BETWEEN '" + MV_PAR98 + "' AND '" + MV_PAR99 + "' "   
-	cQuery += CRLF + fMkSQLBt("SD2.D2_DOC     " , MV_PAR03      , MV_PAR04      ) //" 	    AND SD2.D2_DOC     BETWEEN '" + MV_PAR03 + "' AND '" + MV_PAR04 + "' "
-	cQuery += CRLF + fMkSQLBt("SD2.D2_SERIE   " , MV_PAR05      , MV_PAR06      ) //" 	    AND SD2.D2_SERIE   BETWEEN '" + MV_PAR05 + "' AND '" + MV_PAR06 + "' "
-	cQuery += CRLF + fMkSQLBt("SD2.D2_CLIENTE " , MV_PAR05      , MV_PAR06      ) //" " 	    AND SD2.D2_CLIENTE BETWEEN '" + MV_PAR07 + "' AND '" + MV_PAR08 + "' "
-	cQuery += CRLF + fMkSQLBt("SD2.D2_EMISSAO " , MV_PAR05      , MV_PAR06      ) //" " 	    AND SD2.D2_EMISSAO BETWEEN '" + DToS(MV_PAR09) + "' AND '" + DToS(MV_PAR10) + "' "
-	cQuery += CRLF + fMkSQLBt("SD2.D2_COD     " , MV_PAR05      , MV_PAR06      ) //" " 	    AND SD2.D2_COD     BETWEEN '" + MV_PAR11 + "' AND '" + MV_PAR12 + "' "
+	cQuery += CRLF + fMkSQLBt("SD2.D2_DOC     " , MV_PAR03      , MV_PAR04      ) //" 	   AND SD2.D2_DOC     BETWEEN '" + MV_PAR03 + "' AND '" + MV_PAR04 + "' "
+	cQuery += CRLF + fMkSQLBt("SD2.D2_SERIE   " , MV_PAR05      , MV_PAR06      ) //" 	   AND SD2.D2_SERIE   BETWEEN '" + MV_PAR05 + "' AND '" + MV_PAR06 + "' "
+	cQuery += CRLF + fMkSQLBt("SD2.D2_CLIENTE " , MV_PAR07      , MV_PAR08      ) //" "    AND SD2.D2_CLIENTE BETWEEN '" + MV_PAR07 + "' AND '" + MV_PAR08 + "' "
+	cQuery += CRLF + fMkSQLBt("SD2.D2_EMISSAO " , MV_PAR09      , MV_PAR10      ) //" "    AND SD2.D2_EMISSAO BETWEEN '" + DToS(MV_PAR09) + "' AND '" + DToS(MV_PAR10) + "' "
+	cQuery += CRLF + fMkSQLBt("SD2.D2_COD     " , MV_PAR11      , MV_PAR12      ) //" "    AND SD2.D2_COD     BETWEEN '" + MV_PAR11 + "' AND '" + MV_PAR12 + "' "
 
 	If !Empty( MV_PAR13 )
 		cQuery += CRLF + " 	AND SD2.D2_TES = '" + MV_PAR13 + "' "
@@ -743,7 +748,7 @@ Static Function zTmpRadio3()
     If !Empty( __cSelNfs )
 		cQuery += " AND SD2.D2_DOC IN " + FormatIn(__cSelNfs, ";")   	+ CRLF
     Else
-	    cQuery += fMkSQLBt("SD2.D2_DOC  " , MV_PAR98      , MV_PAR99) //cQuery += " 	AND SD2.D2_DOC     BETWEEN '" +       MV_PAR03   + "' AND '" +       MV_PAR04   + "' "
+	    cQuery += fMkSQLBt("SD2.D2_DOC  " , MV_PAR03      , MV_PAR04) //cQuery += " 	AND SD2.D2_DOC     BETWEEN '" +       MV_PAR03   + "' AND '" +       MV_PAR04   + "' "
     EndIf
 
 
