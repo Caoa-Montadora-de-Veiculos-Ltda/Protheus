@@ -1,0 +1,1287 @@
+#include "tlpp-core.th"
+#include 'tlpp-rest.th'
+#include "totvs.ch"
+#include "parmtype.ch"
+
+//Namespace custom.caoa.integracao.duimp
+
+Using Namespace custom.caoa.integracao.duimp.ZMntMsgJson
+USING NAMESPACE totvs.protheus.backoffice.fin.apiutil
+USING NAMESPACE totvs.protheus.backoffice.fin.functions
+
+/*/{Protheus.doc} ProcessaEICDuimp
+Classe principal para leitura de planilha Excel, comparação e atualização 
+de campos indicados em U_ZEICF037.
+/*/
+Class ProcessaEICDuimp
+
+    Public Data aCabLay                 As Array
+    Public Data oJLayouplanilha         As Object
+    Public Data oJCablay                As Object
+    Public Data oJDadosPlanilha         As Object // Dicionário (HashMap) para otimização
+    Public Data oMntMsgJson             As Object
+    Public Data nTotalPlan              As Numeric 
+    Public Data nTotalTab               As Numeric
+    Public Data lSimula                 As Logical
+
+    Private Data cArquivoPlan           As Character
+    Private Data cArquivoBco            As Character
+    Private Data cHawb                  As Character 
+    
+    Private Data ojLogs                 As Object // Acumulador de Logs em JSON
+    Private Data oExcel                 As Object
+
+    Public Method New()                 As Object
+    Public Method ProcessarPlanilha(_cHawb As Character, _oJLayouplanilha As Object)    As Logical
+    Public Method SelecionarArquivo(_cDir As Character, _cMask As Character)            As Logical
+    Public Method ZXLerXlsx(_oSay As Object)                                            As Logical       
+    Public Method CarregarDadosBanco()
+    Public Method AtualizaEIC()                                                         As Logical
+    Public Method ZVerificaNaoProcessados()                                             As Variant
+
+    Private Method ZVerificaFatura() As Logical
+    Private Method ZRetChaveNumeric(_xValor, _cCampo)   As Variant    
+    Private Method ZincluiIndice(_aCabecLay)            As Logical
+    Private Method ZCarregaDadosPlanilha(_nLinIni As Numeric, _nLinFim As Numeric) As Logical    
+    Private Method Gravalog(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
+    Private Method ZverDuplicidade(_cVarCab)
+    Private Method ZVALIDCOFINS(_aItens, _xValorNovo, _xValorBase, _cCampo, _nLinha, _nRecnoAlias, _cDoc) As Variant 
+
+EndClass
+
+// Construtor
+Method New() As Object Class ProcessaEICDuimp
+   //_Super:new()
+    //Define a Área
+    //self:appendArea("EIC") 
+    // Define o nome do objeto de negócio
+    //self:setDisplayName("Importação Xlsx - Atualizar dados da planilha X base") // "Folha Fechada - Comparação de Verbas"
+    ::cArquivoPlan      := ""
+    ::oJLayouplanilha   := JsonObject():New()
+    ::oJCablay          := JsonObject():New()
+    ::cHawb             := ""
+    ::oMntMsgJson       := ZMntMsgJson():New()
+    ::oJDadosPlanilha   := JsonObject():New()
+    ::ojLogs            := JsonObject():New()
+    ::ojLogs['logs']    := {} // Inicializa o array de logs
+    ::aCabLay           := {}
+    ::cArquivoBco       := ""
+    ::nTotalPlan        := 0
+    ::nTotalTab         := 0 
+    ::lSimula           := .T.
+Return self
+
+// Método orquestrador
+Method ProcessarPlanilha(_cHawb, _oJLayouplanilha, lSimula) As Logical Class ProcessaEICDuimp
+Local _cDir     := GetTempPath()                            As Character
+Local _cMask    := "(*.xlsx)|*.XLSX|','(*.*)|*.*|'"         As Character
+Local _cDoc     := ::cHawb                                  As Character 
+Local _cMsg     := ""                                       As Character
+Local _lRet     := .F.                                      As Logical
+Local _oSay                                                 As Object
+
+Default _cHawb              := ""
+Default _oJLayouplanilha    := Nil
+Default lSimula             := .T. 
+    
+Begin Sequence
+    //Informar no Inicio quando for simulacao
+    iF lSimula 
+        _cMsg := 'PROCESSO EM MODO SIMULACAO'
+        ::Gravalog("06", _cMsg)
+    Else 
+        _cMsg := 'PROCESSO EM MODO ALTERACAO'
+        ::Gravalog("06", _cMsg)
+    Endif
+
+    //Preparovariveis par informções de grvaçõ log
+    ::oMntMsgJson:ConfigParametros(_oJLayouplanilha)  
+    _cMsg := "Usuario "+Upper(AllTrim(UsrRetName(RetCodUsr())))+" iniciou processo de atualização de dados DUIMP Impostos para o Processo "+AllTrim(_cDoc)+" As "+ Time() + " do dia "+DtoC(Date())
+    ::Gravalog("00",_cMsg, /*_nlinha*/, /*_cCampo*/, /*_xValorCpo*/, /*_xValorXls*/, /*_nReg*/, _cDoc, /*_oJson*/)
+
+    If Empty(_cHawb)
+        _cMsg := "Não informado HAWB/Processo."
+        ::Gravalog("01", _cMsg)
+        Break
+    eNDIF
+    If ValType(_oJLayouplanilha) <> "J"    
+        _cMsg := "Layout não definido."
+        ::Gravalog("01", _cMsg)
+        Break
+    Endif     
+    _cDir               := "c:\temp\"                               
+    _cMask              := "(*.xlsx)|*.XLSX|'"         
+    ::oJLayouplanilha   := _oJLayouplanilha
+    ::cHawb             := _cHawb
+    _cDoc               := ::cHawb
+    ::lSimula           := lSimula
+    ::Gravalog("02","Preparando leitura.", /*_nlinha*/, /*_cCampo*/, /*_xValorCpo*/, /*_xValorXls*/, /*_nReg*/, _cDoc, /*_oJson*/)
+    If !::SelecionarArquivo( _cDir, _cMask)
+        Break 
+    EndIf
+    If !IsBlind()
+        RptStatus({|| ::ZXLerXlsx()}, "Aguarde...", "Lendo Registros da planilha selecionada...")
+    Else  
+        ::ZXLerXlsx(_oSay)
+    Endif     
+    If Valtype(::oJDadosPlanilha) <> "J" 
+        Break
+    Endif
+    ::oMntMsgJson:ConfigParametros(::oJDadosPlanilha)  //Chamo para atualizaar 
+    _cMsg := "Gerado arquivo Json a partir da Planilha Excel"
+    ::Gravalog("02",_cMsg, /*_nlinha*/, /*_cCampo*/, /*_xValorCpo*/, /*_xValorXls*/, /*_nReg*/, _cDoc, /*_oJson*/)
+    //Buscar os dados no banco de forma otimizada (em lote)
+    If !IsBlind()
+        //FwMsgRun(,{ |_oSay| ::ZXLerXlsx(_oSay) }, "Lendo Registros da planilha selecionada", "Aguarde...")  
+        RptStatus({|| ::CarregarDadosBanco()}, "Aguarde...", "Selecionando dados no Banco...", , _cDoc)
+    Else 
+        ::CarregarDadosBanco()
+    Endif 
+    If Empty(::cArquivoBco)
+        Break
+    Endif 
+    // Efetuar a conciliação (Planilha x Banco) e Gravar Logs/Atualizações
+    If !IsBlind()
+        RptStatus({|| ::AtualizaEIC()}, "Aguarde...", "Analisando/Atualizando dados...")
+    Else 
+        ::AtualizaEIC()
+    Endif       
+    ::ZVerificaNaoProcessados()
+    _lRet     := .T.
+End Sequence    
+_cMsg := "Usuario "+Upper(AllTrim(UsrRetName(RetCodUsr())))+" finalizou processo de atualização de dados DUIMP Impostos para o Processo "+AllTrim(_cDoc)+" As "+ Time() + " do dia "+DtoC(Date()) 
+::Gravalog("99",_cMsg, /*_nlinha*/, /*_cCampo*/, /*_xValorCpo*/, /*_xValorXls*/, /*_nReg*/, _cDoc, /*_oJson*/)
+
+If !Empty(::cArquivoBco) .And. Select((::cArquivoBco)) <> 0
+	(::cArquivoBco)->(DbCloseArea())
+	Ferase(::cArquivoBco+GetDBExtension())
+Endif      
+
+If !IsBlind()
+    RptStatus({|| ::oMntMsgJson:ExibirBrowseLogs()}, "Aguarde...", "Montando Log...", , _cDoc)
+Else 
+    //Visualizar log
+    ::oMntMsgJson:ExibirBrowseLogs()
+    Endif    
+Return _lRet
+
+Method ZXLerXlsx(_oSay) Class ProcessaEICDuimp
+Local _lRet         := .F.          As Logical 
+Local _nLinha                       As Numeric
+Local _nContCol                     As Numeric
+Local _nContPlan                    As Numeric
+Local _aTamCol                      As Array 
+Local _oFileExp     := {}           As Array
+Local _aCabecLay                    As Array
+Local _cMsg         := ""           As Character
+
+Begin Sequence 
+    If !File(::cArquivoPlan)
+        _cMsg := "Arquivo da planilha não foi encontrado no caminho especificado."
+        ::Gravalog("01", _cMsg)
+        Break 
+    EndIf
+    ::oJDadosPlanilha   := Nil   //para carregar
+    ::oExcel	        := YExcel():new( ,: :cArquivoPlan)  
+    If ValType(::oExcel) <> "O"
+        _cMsg := "Nao foi possivel instanciar a classe YExcel. Verifique se o componente esta instalado corretamente."
+        ::Gravalog("01", _cMsg)
+        Break
+    Endif
+    SetRegua(0)
+    For _nContPlan :=1 to ::oExcel:LenPlanAt()					        //Ler as Planilhas
+        IncRegua()
+	    //_oSay:SetText("Lendo dados Planilha, verificando estrutura linahas e colunas.")
+	    //ProcessMessage() 
+		//ConOut("Planilha:"+::oExcel:GetPlanAt("2"))		            //Nome da Planilha
+        //_nPosCol        := Len(::aCabLay[1])                            //indicador se aaltera ou nção o registro
+		::oExcel:SetPlanAt(_nContPlan)							        //Informa qual a planilha atual
+		_oFileExp	    := Aclone(::oExcel:LinTam())		            //Linha inicio e fim da linha
+		_aTamCol	    := Aclone(::oExcel:ColTam(_oFileExp[1]))        //Coluna inicio e fim
+		If _aTamCol[1] == 0	                                //Se a Coluna não tem algum valor
+            //Erro 
+            Break    
+		Endif 
+        //Montar a posicao dos campos no Excel
+	    //_oSay:SetText("Lendo dados Planilha, preparndo default de colunas/campos.")
+	    //ProcessMessage() 
+        _nLinha     := 1        //Linha inicial cbeçalho
+        _aCabecLay  := {}       //Guardara cabeçalho
+		For _nContCol :=_aTamCol[1] To _aTamCol[2]
+            _xCab   := ::oExcel:GetValue(_nLinha,_nContCol)	//Cabeçalho
+            If _xCab == Nil .Or. Empty(AllTrim(_xCab))
+                _xCab := ""
+            Endif
+            _xCampo := UPPER(AllTrim(FwNoAccent(_xCab)))
+            //Retiro ponto no json tranform em :
+            // _xCampo := Upper(AllTrim(StrTran(_xCab, ".", "")))
+            Aadd(_aCabecLay,_xCampo)
+        Next      
+        If Len(_aCabecLay) == 0
+            _cMsg := "Nao foi possivel ler arquivo devido definicoes de layout do programa estarem com problemas."
+            ::Gravalog("01", _cMsg)
+            Break
+        Endif    
+        ::aCabLay := _aCabecLay
+        If !::ZVerificaFatura()
+            Break
+        Endif 
+
+        //Avaliar cabeçalho 
+        If !::ZincluiIndice(_aCabecLay)
+            Break
+        Endif             
+
+        SetRegua(_oFileExp[2])
+        If ! ::ZCarregaDadosPlanilha( _oFileExp[1], _oFileExp[2] )
+            Break
+        Endif 
+        ::nTotalPlan := (_oFileExp[2] - _oFileExp[1])
+    Next
+    _lRet := .T.
+End Sequence
+If ValType(::oExcel) == "O"
+    ::oExcel:Close()
+Endif    
+Return _lRet
+  
+Method CarregarDadosBanco() Class ProcessaEICDuimp
+Local _cAliasPesq   := GetNextAlias()           As Character
+Local _cHawb                                    As Character 
+Local _cMsg                                     As Character
+
+    SetRegua(0)
+    IncRegua()
+    _cHawb      := ::cHawb
+    BeginSql alias _cAliasPesq
+        SELECT      W8_COD_I    
+                ,   COALESCE(EIJ.R_E_C_N_O_,0) AS EIJ_RECNO
+                ,   COALESCE(SWV.R_E_C_N_O_,0) AS SWV_RECNO
+                ,   COALESCE(SW8.R_E_C_N_O_,0) AS SW8_RECNO
+                ,   COALESCE(SW7.R_E_C_N_O_,0) AS SW7_RECNO
+                ,   "N" As USADO
+                ,   ROW_NUMBER() OVER (ORDER BY W8_COD_I)     AS  R_E_C_N_O_     
+        FROM %table:EIJ% EIJ
+        JOIN %table:SWV% SWV
+            ON  SWV.%notdel%
+            AND SWV.WV_FILIAL   = EIJ.EIJ_FILIAL
+            AND SWV.WV_HAWB     = EIJ.EIJ_HAWB
+            AND SWV.WV_PO_NUM   = EIJ.EIJ_PO_NUM
+            AND SWV.WV_FORN     = EIJ.EIJ_FORN
+            AND SWV.WV_FORLOJ   = EIJ.EIJ_FORLOJ
+            AND SWV.WV_ID       = EIJ.EIJ_IDWV
+        LEFT JOIN %table:SW8% SW8
+            ON  SW8.%notdel%
+            AND SW8.W8_FILIAL   = SWV.WV_FILIAL
+            AND SW8.W8_HAWB     = SWV.WV_HAWB
+            AND SW8.W8_INVOICE  = SWV.WV_INVOICE
+            AND SW8.W8_FORN     = SWV.WV_FORN            
+            AND SW8.W8_FORLOJ   = SWV.WV_FORLOJ
+            AND SW8.W8_PO_NUM   = SWV.WV_PO_NUM
+            AND SW8.W8_SI_NUM   = SWV.WV_SI_NUM
+            AND SW8.W8_CC       = SWV.WV_CC
+            AND SW8.W8_COD_I    = SWV.WV_COD_I
+            AND SW8.W8_POSICAO  = SWV.WV_POSICAO
+            AND SW8.W8_FABR     = EIJ.EIJ_FABR
+            AND SW8.W8_FABLOJ   = EIJ.EIJ_FABLOJ
+        LEFT JOIN %table:SW7% SW7
+            ON  SW7.%notdel%
+            AND SW7.W7_FILIAL   = SW8.W8_FILIAL
+            AND SW7.W7_HAWB     = SW8.W8_HAWB
+            AND SW7.W7_CC       = SW8.W8_CC
+            AND SW7.W7_SI_NUM   = SW8.W8_SI_NUM
+            AND SW7.W7_COD_I    = SW8.W8_COD_I
+            AND SW7.W7_PO_NUM   = SW8.W8_PO_NUM
+            AND SW7.W7_POSICAO  = SW8.W8_POSICAO
+            AND SW7.W7_INVOICE  = SW8.W8_INVOICE
+            AND SW7.W7_FABR     = SW8.W8_FABR
+            AND SW7.W7_FABLOJ   = SW8.W8_FABLOJ
+            AND SW7.W7_FORN     = SW8.W8_FORN
+            AND SW7.W7_FORLOJ  =  SW8.W8_FORLOJ
+        WHERE EIJ.%notdel%
+            AND EIJ.EIJ_FILIAL  = %xFilial:EIJ%
+            AND EIJ.EIJ_HAWB    = %exp:_cHawb%
+        ORDER BY SW8.W8_COD_I, SW8.W8_QTDE, SW8.W8_PRECO, SW8.R_E_C_N_O_
+    EndSql
+        //SW8.W8_COD_I, SW8.R_E_C_N_O_
+
+    If (_cAliasPesq)->(EoF()) .Or. (_cAliasPesq)->EIJ_RECNO == 0
+        _cMsg := "Não localizado registros para alteração HAWB "+_cHawb
+        ::Gravalog("01", _cMsg, /*_nlinha*/, /*_cCampo*/, /*_xValorCpo*/, /*_xValorXls*/, /*_nReg*/, _cHawb, /*_oJson*/ )
+        ::cArquivoBco   := ""
+    Else     
+        ::cArquivoBco := _cAliasPesq
+    Endif
+
+/*
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif      
+*/
+Return Nil
+
+
+/*/{Protheus.doc} AtualizaEIC
+Confronta o objeto JSON (oJDadosPlanilha) com a base de dados utilizando
+um select já processado e posicionado na memória.
+@param _cAliasPesq Alias do cursor de banco de dados aberto
+@return Logical
+/*/
+Method AtualizaEIC() As Logical Class ProcessaEICDuimp
+Local _nLidos       := 0                    As Numeric
+Local _nAlterados   := 0                    As Numeric
+Local _nErros       := 0                    As Numeric
+Local _nLinha       := 0                    As Numeric
+Local _nPosRecno    := 0                    As Numeric
+Local _nRecnoAlias  := 0                    As Numeric
+Local _nPos         := 0                    As Numeric
+Local _ntotal                               As Numeric
+Local _nPesoUnitario := 0                   As Numeric
+Local _nQtde        := 0                    As Numeric
+Local _cChave       := ""                   As Character
+Local _cCampo       := ""                   As Character
+Local _cAlias       := ""                   As Character
+Local _cTipo        := ""                   As Character
+Local _cDoc         := AllTrim(::cHawb)     As Character 
+Local _cMsg         := ""                   As Character  
+Local _lTemPendente := .F.                  As Logical
+Local _aItens       := {}                   As Array
+Local _oItem                                As Object
+Local _xConteudo                            As Variant
+Local _xValorNovo                           As Variant
+Local _xValorBase                           As Variant
+Local _lProcessa                            As Logical
+Local _cAliasPesq                           As Character
+  
+    // 1. Processamento dos registros trazidos do Banco de Dados
+    _cAliasPesq := ::cArquivoBco
+    DbSelectArea(_cAliasPesq)
+    Count To _nTotal
+    SetRegua(_nTotal)
+    (_cAliasPesq)->(DbGoTop())
+
+    ::nTotalTab := _nTotal 
+    If ::nTotalTab <> ::nTotalPlan
+	    If !FWAlertYesNo(OemToAnsi("Total Planilha "+AllTrim(Str(::nTotalPlan))+" diferente de total tabela "+AllTrim(Str(::nTotalPlan))+" ! Deseja continuar ?"),OemToAnsi("ATENÇÃO"))
+            Return .F.
+        Endif    
+        _cMsg := "Total Planilha "+AllTrim(Str(::nTotalPlan))+" diferente de total tabela "+AllTrim(Str(::nTotalPlan))+" Liberado processamento por "+Upper(AllTrim(UsrRetName(RetCodUsr())))
+        ::Gravalog("06", _cMsg, _nlinha, /*_cCampo*/, /*SW8->W8_PRECO*/, /*_xValorXls*/, (_cAliasPesq)->SW8_RECNO , _cDoc, /*_oJson*/)
+    Endif 
+    While (_cAliasPesq)->(!EoF())
+        IncRegua("Processando registro " + cValToChar(_nLidos)) 
+        _nLidos ++
+        // Posiciona na tabela principal de busca (SW8) com base no alias de pesquisa
+        SW8->(DbGoto((_cAliasPesq)->SW8_RECNO))
+        // Montar a chave de procura exatamente igual foi montada para a planilha (Regra)
+        //Alinhado com Taka ira controlar somente por Codigo  02/09/2026
+        _cChave     := PadR(SW8->W8_COD_I, TamSX3("W8_COD_I")[1])               + "|"
+        _cChave     += ZxRetToChar(ZRetornaValores(SW8->W8_QTDE ,"W8_QTDE"))    + "|"
+        _cChave     += ZxRetToChar(ZRetornaValores(SW8->W8_PRECO,"W8_PRECO"))   + "|" 
+
+        // Localizar no objeto oJDadosPlanilha pela chave de procura
+        If !::oJDadosPlanilha:HasProperty(_cChave)
+            _cMsg := "Registro nao localizado na planilha, qtde "+Alltrim(cValToChar(SW8->W8_QTDE))+" (Chave: " + _cChave + ")."
+            ::Gravalog("01", _cMsg, /*_nlinha*/, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
+           (_cAliasPesq)->(DbSkip())
+            Loop
+        Endif     
+
+        _aItens := Aclone(::oJDadosPlanilha[_cChave]["Itens"])
+        // Avaliar itens do JSON para essa chave
+        //Irei verificar se existe algum pendente para processar, caso exista, irei processar somente o primeiro que encontrar
+        If ValType(_aItens) <> "A"
+            _cMsg := "Probelemas com Registro na planilha, ref cod "+Alltrim(SW8->W8_COD_I)+" (Chave: " + _cChave + ")."
+            ::Gravalog("01", _cMsg, /*_nlinha*/, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
+           (_cAliasPesq)->(DbSkip())
+            Loop
+        Endif
+        If Len(_aItens) == 0
+            _cMsg := "Registro nao existente na planilha, ref cod "+Alltrim(SW8->W8_COD_I)+" (Chave: " + _cChave + ")."
+            ::Gravalog("01", _cMsg, /*_nlinha*/, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
+           (_cAliasPesq)->(DbSkip())
+            Loop
+        Endif 
+        _lProcessa := .F. 
+        For _nPos := 1 To Len(_aItens)
+            _oItem := Aclone(_aItens[_nPos])
+            // Se o item já foi processado (true), pula para o próximo item do Array
+            // Se o item estiver como "usado":Falso não executar nenhuma ação e passar para o próximo
+            If _oItem[1,"processado"] == .T.    //ja  no primeiro item indicara se est ou não livre
+                Loop
+            EndIf
+            ::oJDadosPlanilha[_cChave]["Itens"][_nPos][1]["processado"] := .T.
+            _lProcessa := .T. 
+            Exit
+        Next _nPos    
+        //Caso _nPos seja maior que item não localizou nenhum processaado
+        /*  DAC - 01/09/2026
+            Devera ser alinhado pois pode existir mais de uma planilha e as chaves de pesquisa são ineficieentes neste caso pois sempre processaara os primeiros itens 
+            poderá ver a possibilidade de validar com outra chave tipo  fatur caso queira realizar esta validação
+            como esta sem a valdação abaixo ataualizara todos os itens indepentente de ser a planilha selecionada ou não obedecendo tão somente a chave principal
+        */
+        If !_lProcessa
+            // Todos os itens já foram processados ou utilizados, então não há mais nada a fazer para essa chave
+           _cMsg := "Chave localizada, mas todos os itens ja constam como processados."
+           ::Gravalog("01", _cMsg, /*_nlinha*/, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
+            (_cAliasPesq)->(DbSkip())
+            Loop
+        Endif    
+        //Indepedente de ter sido utilizado ou não devo alterar o item para processado, pois ele já foi avaliado
+        //Indico se estou processando item Pendente e ou ja processado, para gerar log de informação caso não tenha mais item pendente
+        _lTemPendente := If(_nPos <= Len(_aItens), .T., .F.)
+        //Inicio a atualização
+        //Valido se possui o campo quantidade e seu conteúdo
+        _cMsg := ZRetValid(_aItens, "W8_QTDE", @_xConteudo, @_nlinha)
+        If !Empty(_cMsg)
+            ::Gravalog("01", _cMsg, _nlinha, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
+            (_cAliasPesq)->(DbSkip())
+            Loop 
+        Endif     
+
+        _cMsg := "Processando linha "+AllTrim(Str(_nLinha))+" reg. SW8 "+AllTrim(Str((_cAliasPesq)->SW8_RECNO))+" Chave "+_cChave+" ."
+        ::Gravalog("06", _cMsg, _nlinha, /*_cCampo*/, /*SW8->W8_PRECO*/, /*_xValorXls*/, (_cAliasPesq)->SW8_RECNO , _cDoc, /*_oJson*/)
+
+        _nQtde := 0         //inicio zerada para validar retorno
+        For _nPos := 1 To Len(_oItem)
+            // Identificar informações do oJDadosPlanilha
+            If _oItem[_nPos,"usado"] == .F.  //_lUsaado que serve somente para pesquisa
+                Loop
+            Endif  
+            If _nQtde == 0
+                _cMsg := ZRetValid(_aItens, "W8_QTDE", @_xConteudo, @_nlinha)
+                If !Empty(_cMsg)
+                   ::Gravalog("01", _cMsg, _nlinha, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
+                    Exit
+                Endif
+                _nQtde := _xConteudo
+                If ValType(_nQtde) <> "N" .Or. _nQtde == 0 
+                    _cMsg := "Verificar campo  W8_QTDE esta em desacordo na planilha não retornando o seu valor, chave " + _cChave + "." 
+                   ::Gravalog("01", _cMsg, _nlinha, /*_cCampo*/, SW8->W8_PRECO, /*_xValorXls*/,  SW8->(RecNo()), _cDoc, /*_oJson*/)
+                    Exit
+                Endif 
+            Endif
+            _cMsg       := ""
+            _cCampo     := _oItem[_nPos, "campo"]
+            _xConteudo  := _oItem[_nPos, "conteudo"] 
+            _cAlias     := _oItem[_nPos, "alias"]
+            _cTipo      := _oItem[_nPos, "tipo"]
+            _nLinha     := _oItem[_nPos, "linha"]             // Linha original da planilha (para o log)
+            //Validar preenchimento
+            If ValType(_cAlias) <> "C" .Or. Empty(_cAlias)
+                _cMsg := "Alias nao preencido na estrutura trazida da planilha"
+            ElseIf ValType(_cCampo) <> "C" .Or. Empty(_cCampo)
+                _cMsg := "Campo nao preencido na estrutura trazida da planilha"
+            ElseIf ValType(_xConteudo) == "U" 
+                _cMsg := "Conteudo nao preencido na estrutura trazida da planilha"
+            ElseIf ValType(_cTipo) <> "C" .Or. Empty(_cTipo)
+                _cMsg := "Tipo nao preencido na estrutura trazida da planilha"
+            ElseIf ValType(_xConteudo) == "U" 
+                _cMsg := "Tipo nao preencido na estrutura trazida da planilha"
+            ElseIf (_cAliasPesq)->(FieldPos(_cAlias + "_RECNO")) == 0
+                _cMsg := "Não definido retorno para tabela "+_cAlias+" não localizada,  contatar ADM SISTEMAS"
+            Endif 
+
+            If !Empty(_cMsg)
+                ::Gravalog("01",_cMsg, _nlinha, _cCampo, /*_xValorCpo*/, /*_xValorXls*/,  /*Recno*/, _cDoc, /*_oJson*/)
+                Break
+            Endif 
+            // Posicionar o registro do respectivo Alias que veio no Select
+            // O select possui os RECNOs nomeados como ALIAS_RECNO (ex: SWV_RECNO)
+
+            _nPosRecno := (_cAliasPesq)->(FieldPos(_cAlias + "_RECNO"))
+            If _nPosRecno == 0
+                _cMsg := "Alias " + _cAlias + " nao localizado no Select campo " + _cCampo + "." 
+                ::Gravalog("01",_cMsg, _nlinha, _cCampo, /*_xValorCpo*/, /*_xValorXls*/,  /*Recno*/, _cDoc, /*_oJson*/)
+                Loop
+            Endif
+            _nRecnoAlias := (_cAliasPesq)->(FieldGet(_nPosRecno))
+            (_cAlias)->(DbGoto(_nRecnoAlias))
+            // Resgata o valor atual da base de dados
+            _xValorBase := ZRetornaValores( (_cAlias)->(FieldGet(FieldPos(_cCampo))), _cCampo)
+            _xValorNovo := ZRetornaValores( _xConteudo, _cCampo)
+            //Quando for sobre peso o mesmo estará no total ai deverá ser transformado para unitario
+            If Upper(AllTrim(_cCampo)) $ "W7_PESO;EIJ_PESOL;W8_PESO_BR"
+                If _nQtde == 0
+                    _cMsg := "Quantidade igual a zero, impossivel calcular peso unitario."
+                    ::Gravalog("01",_cMsg, _nlinha, _cCampo, _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
+                    Loop
+                Endif    
+                _nPesoUnitario :=  _xConteudo / _nQtde   //Acahar o peso Unitario da planilha
+                _xValorNovo := ZRetornaValores( _nPesoUnitario, _cCampo)   //transformar unitario
+                //_xValorNovo := ZRetornaValores( _xConteudo / SW8->W8_QTDE, _cCampo)   //transformar unitario 
+            ElseIf Upper(AllTrim(_cCampo)) == "EIJ_ALACOF" 
+                ::ZVALIDCOFINS(_aItens, _xValorNovo, _xValorBase, _cCampo, _nLinha, _nRecnoAlias, _cDoc)
+                Loop  //é gravado no metodo ZVALIDCOFINS
+            Endif 
+            // Avaliar registro se está igual ao campo. Caso divergente, alterar
+            // O uso do AllTrim ajuda a evitar divergências bobas de espaços em branco
+            If AllTrim(cValToChar(_xValorBase)) != AllTrim(cValToChar(_xValorNovo))
+                // Atentar para erros utilizando Try Catch para segurança no RecLock e FieldPut
+                Try
+                    If !::lSimula
+                        RecLock(_cAlias, .F.)
+                        (_cAlias)->(FieldPut(FieldPos(_cCampo), _xValorNovo))
+                        (_cAlias)->(MsUnlock())
+                    Endif    
+                    _nAlterados ++
+                    // Após a alteração, gravar log de registro alterado
+                    _cMsg := "Atualizado com sucesso. Tabela: " + _cAlias + " | Campo: " + _cCampo + If(!_lTemPendente, " ,com valores ja processados", "")
+                    ::Gravalog("03", _cMsg, _nlinha, _cCampo, _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
+                Catch oError
+                    _nErros ++
+                    // Grava log de erro caso a alteração falhe
+                    _cMsg := "Falha ao gravar. Msg: " + oError:Description
+                    ::Gravalog("01",_cMsg, _nlinha, _cCampo, _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
+                    If (_cAlias)->(IsLocked())
+                        (_cAlias)->(MsUnlock())
+                    EndIf
+                EndTry
+            EndIf
+        Next _nPos
+        (_cAliasPesq)->(DbSkip())
+    EndDo
+    // No final gerar um log de quanto foi lido, quanto foi alterado e possíveis erros
+    _cMsg := "Processamento Concluido. Registros Lidos: " + cValToChar(_nLidos) + " | Alterados: " + cValToChar(_nAlterados) + " | Erros: " + cValToChar(_nErros)
+    ::Gravalog("04",_cMsg, /*_nlinha*/, /*_cCampo*/, /*_xValorBase*/, /*_xValorNovo*/,  /*_nRecnoAlias*/, _cDoc, /*_oJson*/)
+Return .T.
+
+
+//Função para verificar se campo esta preenchido ou não
+Static Function ZRetValid(_aItens, _cCampo, _xRet, _nLinha)
+Local _cMsg     := ""
+Local _nPosCpo 
+
+Default _nLinha := 0
+
+Begin Sequence     
+    _xRet       := Nil      //Desta forma garanto que o retorno não será qualquer outro valor caso não consiga validar
+    _nPosCpo    := aScan(_aItens[1], {|oJson| oJson["campo"] == _cCampo })
+    If _nPosCpo == 0 
+        _cMsg   := "Campo " + _cCampo + " não localizado na planilha." 
+        Break  
+    Endif
+    _xRet       := _aItens[1][_nPosCpo]["conteudo"]
+    If ValType(_xRet) == "U"  
+        _cMsg := "Nao informado conteudo no campo " + _cCampo + " da planilha." 
+        Break  
+    Endif 
+    _nLinha     := _aItens[1][_nPosCpo]["linha"]
+End Begin 
+Return _cMsg
+
+/*/{Protheus.doc} SelecionarArquivo
+Seleciona leitura arquivo Excel .
+/*/
+Method SelecionarArquivo(_cDir, _cMask) As Logical Class ProcessaEICDuimp
+Default _cMask  := "(*.xlsx)|*.XLSX|','(*.xls)|*.XLS|','(*.*)|*.*|'"
+Default _cDir   := GetTempPath()  //"c:/Temp/"
+    ::cArquivoPlan := cGetFile(_cMask, "Selecione o tipo arquivo", 0, _cDir, .T., GETF_LOCALHARD + GETF_NETWORKDRIVE, .T., .T.) //"Relacionar documento"
+    If Empty(::cArquivoPlan)
+        MsgStop("Selecao de arquivo cancelada.", "AVISO")
+        Return .F.
+    EndIf
+Return .T.
+
+/*/{Protheus.doc} Gravalog
+Seleciona leitura arquivo Excel .
+/*/
+Method Gravalog(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson) Class ProcessaEICDuimp
+    ::oMntMsgJson:AddMsgByRef(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
+Return Nil    
+
+/*/{Protheus.doc} ZVerificaFatura
+Verifica se existe a fatura antes de comecar a processar proxim linha
+/*/
+Method ZVerificaFatura() As Logical Class ProcessaEICDuimp
+Local _cAliasPesq   := GetNextAlias()               As Character
+Local _cHawb                                        As Character
+Local _cFatura                                      As Character
+Local _cMsg                                         As Character
+Local _cDoc         := ::cHawb                      As Character 
+Local _nLinha       := 2                            As Numeric
+Local _nPosCpo                                      As Numeric
+Local _lRet         := .F.                          As Logical
+
+Begin Sequence
+
+    _nPosCpo := Ascan(::aCabLay, "FATURA")
+    If _nPosCpo == 0
+        _cMsg := "Não localizado Tag Ref.Despachante ."
+        ::Gravalog("05",_cMsg, _nlinha, /*_cCampo*/, /*_xValorBase*/, /*_xValorNovo*/,  /*_nRecnoAlias*/, _cDoc, /*_oJson*/)
+        Break
+    Endif     
+    _cFatura    := AllTrim(UPPER(FwNoAccent(::oExcel:GetValue(_nLinha, _nPosCpo))))
+    If Empty(_cFatura)
+        _cMsg := "Nao localizado numero Ref.Despachante "+_cFatura+" na planilha. Processo abortado."
+        ::Gravalog("05",_cMsg, _nlinha, /*_cCampo*/, /*_xValorBase*/, /*_xValorNovo*/,  /*_nRecnoAlias*/, _cDoc, /*_oJson*/)
+        Break
+    Endif
+    _cHawb  := ::cHawb
+
+    BeginSql alias _cAliasPesq
+        SELECT COALESCE(SW6.R_E_C_N_O_, 0) AS SW6_RECNO
+        FROM %table:SW6% SW6
+        WHERE SW6.%notdel%
+            AND SW6.W6_FILIAL   = %xFilial:SW6%
+            AND SW6.W6_HAWB     = %exp:_cHawb%
+            AND SW6.W6_REF_DES  = %exp:_cFatura%
+    EndSql
+
+    If (_cAliasPesq)->(EoF()) .Or. (_cAliasPesq)->SW6_RECNO == 0
+        _cMsg := "Ref.Despachante " + _cFatura + " com Processo " + AllTrim(_cHawb) + " não cadastrada na Capa Declaração de Importação."
+        ::Gravalog("05",_cMsg, _nlinha, /*_cCampo*/, /*_xValorBase*/, /*_xValorNovo*/,  /*_nRecnoAlias*/, _cDoc, /*_oJson*/)
+        Break
+    EndIf
+    _lRet := .T.
+End Sequence   
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif      
+Return _lRet    
+
+
+/*/{Protheus.doc} ZverDuplicidade
+Fução responsavel por localizar valores caso seja duplicado somente um é achado
+/*/
+Method ZverDuplicidade(_cVarCab) Class ProcessaEICDuimp
+Local _nPos                     As Numeric
+Local _nRet := 0                As Numeric
+
+    For _nPos := 1 To Len(::aCabLay)
+        If Upper(AllTrim(_cVarCab)) == Upper(AllTrim(::aCabLay[_nPos,1])) .And. ::aCabLay[_nPos,3] > 0
+            _nRet := ::aCabLay[_nPos,3]
+            Exit
+        Endif 
+    Next 
+Return _nRet    
+
+ 
+/*/{Protheus.doc} ZRetChaveNumeric
+Ajusta valores recebidos pelo xlsx
+/*/
+Method ZRetChaveNumeric(_xValor As Variant, _cCampo As Character)  Class ProcessaEICDuimp
+Local _xVlrOri              As Variant
+Local _xRet                 As Variant        
+Local _xVar                 As Variant
+Local _nPos                 As Numeric
+Local _cTipo                As Character
+
+Default _cCampo         := ""
+
+Begin Sequence 
+    _xRet   := _xValor
+    If !Empty(_cCampo)
+        _cTipo  := TamSX3(_cCampo)[3]
+    Else
+        _cTipo := ValType(_xValor)
+    Endif 
+
+    If Empty(_xValor)
+        Break
+    ElseIf _cTipo == "N" .Or. ValType(_xValor) == "N"   //Desta forma garanto que irei ajustaas mesmo quando enviado caracter
+        _xVar := "" 
+        _xVlrOri := cValtoChar(_xValor)
+        For _nPos := 1 To Len(_xVlrOri)
+            if IsNumeric(SubStr(_xVlrOri, _nPos, 1)) .And. !SubStr(_xVlrOri, _nPos, 1)$",;."
+                _xVar += SubStr(_xVlrOri, _nPos, 1)
+            Endif 
+        Next _nPos
+        _xRet := _xVar
+        Break
+    ElseIf ValType(_xValor) == "C" 
+        _xRet := AllTrim(_xValor)
+        Break
+    ElseIf ValType(_xValor) == "D"
+        _xRet := DtoS(_xValor)
+        Break
+    ElseIf ValType(_xValor) == "L"
+        If _xValor
+            _xRet := "TRUE"
+        Else 
+            _xRet := "FALSE"
+        Endif 
+        Break
+    Endif 
+End Sequence    
+Return _xRet 
+
+
+/*/{Protheus.doc} ZincluiIndice
+Ajusta indice criando novos campos
+/*/
+Method ZincluiIndice( _aCabecLay As Array )  As Logical Class ProcessaEICDuimp
+// 3. VARIÁVEIS LOCAIS TIPADAS: Definimos o tipo de todas as variáveis
+Local _nPosCol                           As Numeric
+Local _nRegra                            As Numeric
+Local _cName                             As Character
+Local _aTamSx3                           As Array
+Local _oJValid                           As Object
+Local _aRegrasLayout                     As Array
+Local _aNovoJsonMap                      As Array
+
+    // Inicialização dos arrays
+    _aRegrasLayout := {}
+    _aNovoJsonMap  := {}
+
+    If ValType(::oJLayouplanilha["campos"]) == "A"
+        _aRegrasLayout := ::oJLayouplanilha["campos"]
+    Else
+        Return .F.
+    EndIf
+    For _nPosCol := 1 To Len(_aCabecLay)
+        _cName := _aCabecLay[_nPosCol]
+        For _nRegra := 1 To Len(_aRegrasLayout)
+            If _aRegrasLayout[_nRegra]["planilha"] == _cName
+                _aTamSx3 := TamSX3( _aRegrasLayout[_nRegra]["tabela"] )
+                _oJValid := JsonObject():New()
+                _oJValid["cpoPlaanilha"]   := _cName
+                _oJValid["cpotaabela"]     := _aRegrasLayout[_nRegra]["tabela"]
+                _oJValid["colunaplanilha"] := _nPosCol
+                _oJValid["cpotipo"]        := If( Len(_aTamSx3) > 0, _aTamSx3[3], "" )
+                _oJValid["cpotamanho"]     := If( Len(_aTamSx3) > 0, _aTamSx3[1], 0 )
+                _oJValid["cpodecimal"]     := If( Len(_aTamSx3) > 0, _aTamSx3[2], 0 )
+                _oJValid["cpousado"]       := "2"
+                _oJValid["cpograva"]       := _aRegrasLayout[_nRegra]["grava"]
+                aAdd(_aNovoJsonMap, _oJValid)
+            EndIf
+        Next _nRegra
+    Next _nPosCol
+    ::oJCablay := JsonObject():New()
+    ::oJCablay["mapeamento"] := JsonObject():New()
+    ::oJCablay["mapeamento"] := Aclone(_aNovoJsonMap)
+Return .T.    
+
+
+/*/{Protheus.doc} ZCarregaDadosPlanilha
+Metodo para ler a planilha (ex: CAOA269626.xlsx) e montar JSON ordenado baseado no layout oJCablay.
+@param _nLinIni Linha inicial da leitura
+@param _nLinFim Linha final da leitura
+@return Logical Retorna verdadeiro se o processamento ocorrer com sucesso
+/*/
+Method ZCarregaDadosPlanilha(_nLinIni As Numeric, _nLinFim As Numeric) As Logical Class ProcessaEICDuimp
+Local _lRet         := .T.                  As Logical
+Local _nLinha       := 0                    As Numeric
+Local _nPos         := 0                    As Numeric
+Local _nColPlan     := 0                    As Numeric
+Local _nQtde        := 0                    As Numeric
+Local _nPreco       := 0                    As Numeric
+Local _cChave       := ""                   As Character
+Local _cCodigo      := ""                   As Character
+Local _cCampo       := ""                   As Character
+Local _cTipo        := ""                   As Character
+Local _cAlias       := ""                   As Character
+Local _cKeySorted   := ""                   As Character
+Local _cDoc         := ::cHawb              As Character
+Local _cMsg         := ""                   As Character
+Local _aChaves      := {}                   As Array
+Local _aMap         := {}                   As Array
+Local _aValoresLidos:= {}                   As Array // NOVO: Armazena a linha atual em memória
+Local _lGrava                               As Logical
+Local _oMapeamento                          As Variant
+Local _oItem                                As Variant
+Local _xValor                               As Variant
+Local _oTempDados   := JsonObject():New()   As Object
+Local _oCampo       := JsonObject():New()   As Object
+    
+    //Instanciando o JSON final
+    ::oJDadosPlanilha := JsonObject():New()
+
+    If ValType(::oJCablay) == "J" .And. ::oJCablay:HasProperty("mapeamento")
+        _aMap := ::oJCablay["mapeamento"]
+    Else
+        Return .F.
+    EndIf
+
+    For _nLinha := _nLinIni To _nLinFim
+        IncRegua()
+        
+        // Pula cabeçalho apenas se o parâmetro inicial for 1
+        IF _nLinha == 1 .And. _nLinIni == 1
+            Loop 
+        Endif     
+        
+        _cCodigo := ""
+        _nQtde   := 0
+        _nPreco  := 0
+        _aValoresLidos := Array(Len(_aMap)) // Prepara o array para os dados da linha
+        
+        // Ler DADOS DO EXCEL UMA ÚNICA VEZ por linha e já pegar as chaves
+        For _nPos := 1 To Len(_aMap)
+            _oMapeamento := _aMap[_nPos]
+            _cCampo      := _oMapeamento["cpotaabela"]
+            _nColPlan    := _oMapeamento["colunaplanilha"]
+            // Leitura única do Excel para a memória
+            _xValor      := ZRetornaValores(::oExcel:GetValue(_nLinha, _nColPlan), _cCampo)
+            _aValoresLidos[_nPos]   := _xValor // Guarda na memória
+            // Já identifica os campos chave no mesmo laço
+            If _cCampo == "W8_COD_I"
+                _cCodigo := cValToChar(_xValor)
+            ElseIf _cCampo == "W8_QTDE"
+                _nQtde := _xValor               //Iif(ValType(_xValor) == "N", _xValor, Val(cValToChar(_xValor)))
+            ElseIf _cCampo == "W8_PRECO"
+                _nPreco := _xValor  //Iif(ValType(_xValor) == "N", _xValor, Val(cValToChar(_xValor)))
+            EndIf
+        Next _nPos
+
+        // Validação
+        If Empty(_cCodigo)   
+           _cMsg := "Valor vazio para o codigo linha: "+StrZero(_nLinha,6)+", registro será Ignorado."
+            ::Gravalog("06", _cMsg, _nlinha, /*_cCampo*/, /*_xValorBase*/, /*_xValorNovo*/,  /*_nRecnoAlias*/, _cDoc, /*_oJson*/)
+            Loop 
+        Endif
+
+        // Montagem da chave única
+        //_cChave := PadR(_cCodigo, TamSX3("W8_COD_I")[1])    + "|"
+        //_cChave += ZxRetToChar(_nQtde)                      + "|" 
+        //_cChave += ZxRetToChar(_nPreco)                     + "|"
+
+        _cChave     := PadR(_cCodigo, TamSX3("W8_COD_I")[1])            + "|"
+        _cChave     += ZxRetToChar(ZRetornaValores(_nQtde ,"W8_QTDE"))  + "|"
+        _cChave     += ZxRetToChar(ZRetornaValores(_nPreco,"W8_PRECO")) + "|" 
+
+        // Criar o nó da chave
+        If !_oTempDados:HasProperty(_cChave)
+            _oTempDados[_cChave]          := JsonObject():New()
+            _oTempDados[_cChave]["Itens"] := {}
+        EndIf
+
+        // Montar itens baseados na MEMÓRIA (Não chama o Excel de novo)
+        // Inicializa _oItem como um Array (O AdvPL converte {} nativamente para Array Json [ ])
+        // Ele vai acumular todas as colunas (células) desta linha específica do Excel.
+        _oItem := {} 
+        For _nPos := 1 To Len(_aMap)
+            _oMapeamento    := _aMap[_nPos]
+            _cCampo         := _oMapeamento["cpotaabela"]
+            _cTipo          := _oMapeamento["cpotipo"]
+            _nColPlan       := _oMapeamento["colunaplanilha"]
+            _lGrava         := _oMapeamento["cpograva"]
+            // Pega o valor da memória (da refatoração anterior) ou do Excel
+            _xValor         := _aValoresLidos[_nPos] 
+            If SubStr(_cCampo, 3, 1) == "_"
+                _cAlias := "S" + SubStr(_cCampo, 1, 2)
+            Else
+                _cAlias := SubStr(_cCampo, 1, 3)
+            EndIf
+
+            // Instancia um objeto apenas para este Campo/Coluna
+            _oCampo := JsonObject():New()
+            _oCampo["linha"]      := _nLinha
+            _oCampo["campo"]      := _cCampo
+            _oCampo["conteudo"]   := _xValor
+            _oCampo["valor"]      := _nPreco
+            _oCampo["qtde"]       := _nQtde
+            _oCampo["alias"]      := _cAlias
+            _oCampo["tipo"]       := _cTipo
+            _oCampo["usado"]      := _lGrava
+            _oCampo["processado"] := .F.
+            // Acumula este campo DENTRO do Array da Linha (_oItem)
+            aAdd(_oItem, _oCampo)
+        Next _nPos
+        aAdd(_oTempDados[_cChave]["Itens"], _oItem)       
+        //adcionar total de linhas lido
+    Next _nLinha
+
+    // Regra 05 - Ordenar e repassar para objeto final
+    _aChaves := _oTempDados:GetNames()
+    aSort(_aChaves, , , {|x, y| x < y})
+
+    For _nPos := 1 To Len(_aChaves)
+        _cKeySorted := _aChaves[_nPos]
+        ::oJDadosPlanilha[_cKeySorted] := _oTempDados[_cKeySorted]
+    Next _nPos
+    //::cJsonResult := ::oJDadosPlanilha:ToJson() 
+    FreeObj(_oTempDados)
+Return _lRet
+
+
+/*/{Protheus.doc} Method ZVerificaNaoProcessados
+Verifica e retorna os registros da planilha que não foram processados.
+@return Array - Retorna um array com os itens não processados.
+/*/
+Method ZVerificaNaoProcessados() As Variant Class ProcessaEICDuimp
+    Local _aNaoProcessados  := {}                   As Array
+    Local _aChaves          := {}                   As Array
+    Local _aItens           := {}                   As Array
+    Local _cChave           := ""                   As Character
+    Local _nIdxChave        := 0                    As Numeric
+    Local _nIdxItem         := 0                    As Numeric
+    Local _oCampoPrimeiro   := JsonObject():New()   As Object
+    Local _cMsg              := ""                   As Character
+    Local _cDoc              := ::cHawb              As Character
+    // Verifica se o JSON principal possui dados
+    If ValType(::oJDadosPlanilha) != "J"
+        Return _aNaoProcessados
+    EndIf
+
+    // Recupera todas as chaves (ex: os códigos W8_COD_I formatados)
+    _aChaves := ::oJDadosPlanilha:GetNames()
+    
+    // Itera sobre cada chave do JSON
+    For _nIdxChave := 1 To Len(_aChaves)
+        _cChave := _aChaves[_nIdxChave]
+        
+        // Pega o array "Itens" amarrado a esta chave
+        If ::oJDadosPlanilha[_cChave]:HasProperty("Itens")
+            _aItens := ::oJDadosPlanilha[_cChave]["Itens"]
+            
+            // Itera sobre as ocorrências (linhas) armazenadas nesta chave
+            For _nIdxItem := 1 To Len(_aItens)
+                
+                // Conforme sua regra, a flag fica gravada na primeira coluna (índice 1)
+                _oCampoPrimeiro := _aItens[_nIdxItem][1]
+                
+                // Verifica se a propriedade existe e se NÃO foi processada
+                If _oCampoPrimeiro:HasProperty("processado") .And. _oCampoPrimeiro["processado"] == .F.
+                    
+                    // Adiciona no array de retorno. 
+                    // Você pode guardar só a linha, a chave, ou o item inteiro.
+                    // Aqui estou guardando a linha original e a chave para facilitar um log
+                    _cMsg := "Item não processado na linha: " + cValToChar(_oCampoPrimeiro["linha"]) + ", Chave: " + _cChave
+                    ::Gravalog("07",_cMsg, _oCampoPrimeiro["linha"], /*_cCampo*/, /*_xValorBase*/, /*_xValorNovo*/,  /*_nRecnoAlias*/, _cDoc, /*_oJson*/)
+                    /*
+                    aAdd(_aNaoProcessados, { ;
+                        "linha"    => _oCampoPrimeiro["linha"], ;
+                        "chave"    => _cChave, ;
+                        "conteudo" => _oCampoPrimeiro["conteudo"], ;
+                        "item"     => _aItens[_nIdxItem] ; // Passa a linha inteira caso precise usar os outros campos
+                    })
+                    */
+                    // Exemplo se você fosse gravar log direto aqui:
+                    // ::Gravalog("06", "Item não processado na linha: " + cValToChar(_oCampoPrimeiro["linha"]), _oCampoPrimeiro["linha"], /*...*/ )
+                    
+                EndIf
+            Next _nIdxItem
+        EndIf
+    Next _nIdxChave
+    
+Return Nil
+
+
+/*/{Protheus.doc} TratarTipo
+Formata o dado vindo do Excel de acordo com o tipo nativo da tabela no Protheus
+/*/
+Static Function ZRetornaValores(_xValor As Variant, _cCampo As Character) 
+Local _xRetorno := _xValor              As Variant
+Local _aTamSX3                          As Array 
+
+Default _cCampo := " "
+    // Trata o tipo de dado do valor novo que veio da planilha (que está como String no JSON)
+    If Empty(_cCampo)
+        Break 
+    Else  
+        _aTamSX3 := TamSx3(_cCampo)
+        If  _aTamSX3[3] == "N" 
+            If Valtype(_xValor) == "N" 
+                _xRetorno := Round(_xValor,_aTamSX3[2])
+            ElseIf  Valtype(_xValor) == "C" 
+                _xRetorno :=  Round(Val(cValToChar(_xValor)),_aTamSX3[2])
+            Endif     
+        ElseIf  _aTamSX3[3] == "C" .And. Valtype(_xValor) <> "C"
+            _xRetorno := cValToChar(_xValor)
+        ElseIf _aTamSX3[3] == "L" .And. Valtype(_xValor) <> "L"
+            If Valtype(_xValor) == "C"  .And. Upper(AllTrim(_xValor)) == "TRUE"
+                _xRetorno := .T. 
+            ElseIf Valtype(_xValor) == "C"  .And. Upper(AllTrim(_xValor)) == "FALSE"
+                _xRetorno := .F.
+            Endif      
+        ElseIf _aTamSX3[3] == "D" .And. Valtype(_xValor) <> "D"
+            If Valtype(_xValor) == "C"  .And. Len(AllTrim(_xValor)) == 08 .And. At("/",_xValor) == 0
+                _xRetorno := StoD(_xValor)
+            Endif     
+        Endif 
+    Endif    
+Return _xRetorno
+
+
+//função para garantir o retorno como caracter para montagem da chave
+Static Function ZxRetToChar(_xValor, _cCampo)
+Local _xRetValor    := _xValor              As Variant    
+Local _lDecimal     := .F.                  As Logical
+Local _cRet         := ""                   As Character        
+Local _cRetDecimal  := ""                   As Character
+Local _cRetPrimario := ""                   As Character
+Local _nPos                                 As Numeric
+
+Begin Sequence
+    If ValType(_xValor) == "N"
+        _xRetValor := AllTrim(cValToChar(_xValor))
+    ElseIf ValType(_xValor) == "C" 
+        _cRetPrimario   := AllTrim(_xValor)
+        _nPos           := TamSX3(_cCampo)[1]
+        If _nPos == 0
+            _nPos := Len(_cRetPrimario)
+        Endif 
+        If _nPos > 0
+            _cRet := PadR(SW8->W8_COD_I, _nPos)
+        Endif
+        Break     
+    ElseIf ValType(_xValor) == "D"
+        _cRet := DtoS(_xValor)
+        Break    //com data não é necessário retirar validações 
+    ElseIf ValType(_xValor) == "L"
+        If _xValor
+            _cRet := "TRUE"
+        Else 
+            _cRet := "FALSE"
+        Endif     
+        Break    //com logico não é necessário retirar validações 
+
+    Endif
+    //Caso seja Numerico e ou Character
+    For _nPos := 1 To Len(_xRetValor)
+        If SubsTr(_xRetValor,_nPos,1) == "." .Or. SubsTr(_xRetValor,_nPos,1) == ","
+            _lDecimal := .T. 
+            Loop
+        Endif
+        If _lDecimal 
+            _cRetDecimal    += SubsTr(_xRetValor,_nPos,1)
+        Else 
+            _cRetPrimario   += SubsTr(_xRetValor,_nPos,1)
+        Endif     
+    Next
+    _cRetPrimario    := StrZero(Val(_cRetPrimario),14)      //tamanho antes da casa 14
+    _cRetDecimal     := StrZero(Val(_cRetDecimal),6)         //Tamanho decimal 04
+    _cRet            := _cRetPrimario+_cRetDecimal          //monta a chave sem pontos e ou virgula
+End Sequence     
+Return _cRet
+
+
+/*
+//Majoração  atualizar campo de majoração caso exista diferença entre aliquotas
+EIJ Tabela Adições Declaração Imp 
+SYD Nomenclatura Comum do Mercosul
+*/
+Method ZVALIDCOFINS(_aItens, _xValorNovo, _xValorBase, _cCampo, _nLinha, _nRecnoAlias, _cDoc) As Variant Class ProcessaEICDuimp
+Local _nAliq        := 0                            As Numeric
+Local _cAliasPesq   := GetNextAlias()               As Character
+Local _nPosNCM                                      As Numeric
+Local _cNCM                                         As Character
+Local _nPosProdut                                   As Numeric
+Local _cProduto                                     As Character
+Local _nPosAliq                                     As Numeric
+Local _nAliqExcel                                   As Numeric
+Local _cMsg                                         As Character
+
+Begin Sequence
+    _nPosNCM    := aScan(_aItens[1], {|oJson| oJson["campo"] == "W8_TEC" })
+    _cNCM       := _aItens[1][_nPosNCM]["conteudo"]
+
+    _nPosProdut := aScan(_aItens[1], {|oJson| oJson["campo"] == "W8_COD_I" })
+    _cProduto   := AllTrim(_aItens[1][_nPosProdut]["conteudo"])
+
+    _nPosAliq   := aScan(_aItens[1], {|oJson| oJson["campo"] == "EIJ_ALACOF" })
+    _nAliqExcel := _aItens[1][_nPosAliq]["conteudo"]
+
+
+    BeginSql alias _cAliasPesq
+        SELECT COALESCE(SYD.R_E_C_N_O_,0) AS SYD_RECNO
+        FROM %table:SYD% SYD
+        WHERE SYD.%notdel%
+            AND SYD.YD_FILIAL  = %xFilial:SYD%
+            AND SYD.YD_TEC     = %exp:_cNCM%
+    EndSql
+    //             AND SWV.WV_COD_I    =  %exp:_cCodI%            
+    //             AND SW8.W8_QTDE     = %exp:_nQtde%
+    If (_cAliasPesq)->(EoF()) .Or. (_cAliasPesq)->SYD_RECNO == 0
+        _cMsg := "NCM " + _cNCM + " do produto " + _cProduto + " não cadastrado na tabela SYD. Processo abortado."
+        ::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
+        Break
+    Endif
+
+    SYD->(Dbgoto((_cAliasPesq)->SYD_RECNO))
+
+    _nAliq := _nAliqExcel - SYD->YD_PER_COF
+    If _nAliq < 0
+        _cMsg := "Alíquota "+cValToChar(_nAliq)+" do NCM " + _cNCM + " do produto " + _cProduto + " está incompatível com o processo gerando uma diferença negativa entre planilha e SYD."
+        ::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
+        Break
+    Endif
+    If EIJ->EIJ_ALCOFM  <> _nAliq //.Or. EIJ->EIJ_ALACOF <> SYD->YD_PER_COF
+        _cMsg := "% Majorado Cofins "+ cValToChar(_nAliq) +" do "+ _cNCM + " do produto " + _cProduto + " alterado EIJ_ALCOFM."
+        ::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, /*_oJson*/)
+    Endif
+
+    If !::lSimula .And. RecLock("EIJ", .F.)
+        EIJ->EIJ_ALCOFM  := _nAliq
+        EIJ->EIJ_ALACOF  := _nAliqExcel - _nAliq   //SYD->YD_PER_COF  - _nAliq
+        EIJ->(MsUnlock())
+    Endif         
+
+End Sequence
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif      
+ReturN Nil
+
+
+
+/* REFERENTE ANALISE PROCESSO ACIMA
+
+                //If EIJ->EIJ_ALACOF  <> ( SYD->YD_PER_COF - _nAliq )
+                //    _cMsg := "Aliquota Cofins "+ cValToChar(EIJ->EIJ_ALACOF) +" diferente "+cValToChar(SYD->YD_PER_COF)+" do "+ _cNCM + " do produto " + _cProduto + " alterado EIJ_ALACOF, foi alterado."
+                //    ::Gravalog("06", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc)
+                    //EIJ->EIJ_ALACOF  := SYD->YD_PER_COF
+                //Endif
+
+
+    //Validação: Coluna W da planilha SEMPRE comparar com o conteúdo do campo YD_PER_COF, na tabela SYD.
+    //Condições: 
+    //- Verificar o conteúdo do campo EIJ_ALACOF. Se for igual a YD_PER_COF, não faz nada. E a coluna W se for igual a YD_PER_COF, não faz nada.
+    
+    //- Verificar o conteúdo do campo EIJ_ALACOF. Se for igual a YD_PER_COF, não faz nada. 
+    // Porém, se a coluna W for diferente de YD_PER_COF, fazer a subtração do conteúdo da planilha da coluna W 
+    // (menos) YD_PER_COF. O resultado que seria a majoração, preencher no campo EIJ_ALCOFM.
+    If _nAliqExcel <> SYD->YD_PER_COF .Or. EIJ->EIJ_ALACOF == SYD->YD_PER_COF 
+        //Caso a subtração da coluna W com YD_PER_COF der negativo, não fazer a substituição de nada. 
+        //Apenas retornar no log de que a alíquota no cadastro de NCM está incompatível com o processo. 
+        //Isso fará com que o usuário verifique o cadastro e corrija, pois o que é mandatório para o processo de importação, é a alíquota que está na planilha.
+        If (_nAliqExcel - SYD->YD_PER_COF) < 0
+            _cMsg := "Alíquota "+cValToChar((_nAliqExcel - SYD->YD_PER_COF))+" do NCM " + _cNCM + " do produto " + _cProduto + " está incompatível com o processo gerando uma diferença negativa entre planilha e SYD."
+            ::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, )
+            Break
+        Endif
+        
+        _nAliq := _nAliqExcel - SYD->YD_PER_COF
+        RecLock("EIJ", .F.)
+        EIJ->EIJ_ALCOFM  := _nAliq
+        EIJ->(MsUnlock())
+        _cMsg := "% Majorado Cofins "+ cValToChar(_nAliq) +" do "+ _cNCM + " do produto " + _cProduto + " alterado EIJ_ALCOFM."
+        
+        //::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, )
+    // Verificar o conteúdo do campo EIJ_ALACOF. Se for diferente de YD_PER_COF, fazer a subtração do conteúdo da planilha 
+    // da coluna W (menos) YD_PER_COF. O resultado que seria a majoração, preencher no campo EIJ_ALCOFM e alterar 
+    // o campo EIJ_ALACOF com YD_PER_COF.
+    //ElseIf _nAliqExcel <> SYD->YD_PER_COF //EIJ->EIJ_ALACOF <> SYD->YD_PER_COF //.And.  _nAliqExcel <> SYD->YD_PER_COF
+        _nAliq := _nAliqExcel - SYD->YD_PER_COF
+        If _nAliq < 0
+            _cMsg := "Alíquota "+cValToChar(_nAliq)+" do NCM " + _cNCM + " do produto " + _cProduto + " está incompatível com o processo gerando uma diferença negativa entre planilha e SYD."
+            ::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, )
+            Break
+        Endif
+
+        If EIJ->EIJ_ALCOFM  <> _nAliq .Or. EIJ->EIJ_ALACOF <> SYD->YD_PER_COF
+            If RecLock("EIJ", .F.)
+                If EIJ->EIJ_ALCOFM  <> _nAliq
+                    _cMsg := "% Majorado Cofins "+ cValToChar(_nAliq) +" do "+ _cNCM + " do produto " + _cProduto + " alterado EIJ_ALCOFM."
+                    ::Gravalog("08", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, )
+                Endif
+                
+                //If EIJ->EIJ_ALACOF  <> ( SYD->YD_PER_COF - _nAliq )
+                //    _cMsg := "Aliquota Cofins "+ cValToChar(EIJ->EIJ_ALACOF) +" diferente "+cValToChar(SYD->YD_PER_COF)+" do "+ _cNCM + " do produto " + _cProduto + " alterado EIJ_ALACOF, foi alterado."
+                //    ::Gravalog("06", _cMsg, _nlinha, "EIJ_ALACOF", _xValorBase, _xValorNovo,  _nRecnoAlias, _cDoc, )
+                    //EIJ->EIJ_ALACOF  := SYD->YD_PER_COF
+                //Endif
+                EIJ->EIJ_ALCOFM  := _nAliq
+                EIJ->EIJ_ALACOF  := _nAliqExcel - _nAliq   //SYD->YD_PER_COF  - _nAliq
+                EIJ->(MsUnlock())
+            Endif     
+        Endif 
+    Endif
+
+*/
+
+/*/
+JSON
+{
+  "mapeamento": [
+    {
+      "cpoPlaanilha": "QTDE",
+      "cpotaabela": "W8_QTDE",
+      "colunaplanilha": 1,
+      "cpotipo": "N",
+      "cpotamanho": 14,
+      "cpodecimal": 4,
+      "cpousado": "2",
+      "cpograva": false
+    },
+    {
+      "cpoPlaanilha": "VL. UNIT",
+      "cpotaabela": "W8_PRECO",
+      "colunaplanilha": 2,
+      "cpotipo": "N",
+      "cpotamanho": 14,
+      "cpodecimal": 4,
+      "cpousado": "2",
+      "cpograva": false
+    },
+    {
+      "cpoPlaanilha": "CODIGO",
+      "cpotaabela": "W8_COD_I",
+      "colunaplanilha": 3,
+      "cpotipo": "C",
+      "cpotamanho": 15,
+      "cpodecimal": 0,
+      "cpousado": "2",
+      "cpograva": false
+    },
+    {
+      "cpoPlaanilha": "NCM",
+      "cpotaabela": "W8_TEC",
+      "colunaplanilha": 4,
+      "cpotipo": "C",
+      "cpotamanho": 10,
+      "cpodecimal": 0,
+      "cpousado": "2",
+      "cpograva": true
+    },
+    {
+      "cpoPlaanilha": "NCM",
+      "cpotaabela": "WV_NCM",
+      "colunaplanilha": 4,
+      "cpotipo": "C",
+      "cpotamanho": 10,
+      "cpodecimal": 0,
+      "cpousado": "2",
+      "cpograva": true
+    },
+    {
+      "cpoPlaanilha": "PESO BRUTO",
+      "cpotaabela": "W8_PESO_BR",
+      "colunaplanilha": 5,
+      "cpotipo": "N",
+      "cpotamanho": 14,
+      "cpodecimal": 4,
+      "cpousado": "2",
+      "cpograva": true
+    }
+  ]
+}
+/*/
+
+
+/*/
+{
+  "PRODUTO01            100.0000       50.5000": [
+    {
+      "linha": 2,
+      "chave_busca": "PRODUTO01            100.0000       50.5000",
+      "processado": false,
+      "usado": false,
+      "campos": [
+        {
+          "campo": "W8_COD_I",
+          "valor": "PRODUTO01",
+          "alias": "SW8",
+          "tipo": "C"
+        },
+        {
+          "campo": "W8_QTDE",
+          "valor": 100,
+          "alias": "SW8",
+          "tipo": "N"
+        },
+        {
+          "campo": "W7_PESO",
+          "valor": 1500,
+          "alias": "SW7",
+          "tipo": "N"
+        }
+      ]
+    }
+  ]
+}
+/*/
