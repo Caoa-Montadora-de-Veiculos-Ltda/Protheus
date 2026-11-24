@@ -3,36 +3,26 @@
 #Include 'Topconn.ch'
 
 /*/{Protheus.doc} VEIA060
-@param  	
-@author 	A.Carlos
+Ponto de Entrada MVC da rotina VEIA060
+@type       function
 @version  	P12.1.23
+@author 	A.Carlos
 @since  	29/08/2022
-@return  	NIL
 @obs        Ponto de entrada VEIA060CAOA_PE chamado pelo VEIA060
-@project
-@history    25/03/2024 - Incluido cinco campos de comissao de vendas 
-*/
- 
+@history    25/03/2024, A.Carlos, Incluido cinco campos de comissao de vendas 
+/*/
 User Function VEIA060()
 
-// ======================================================================= //
-  
 	Local aParam     := PARAMIXB
 	Local xRet       := .T.
 	Local oObj 
 	Local cIdPonto   := ""
 	Local cIdModel   := ""
-
 	Local cTpVdNaoPe := ""
 	Local _cPgNF     := AllTrim( GetMV('CMV_FAT011') )
-
-//  Local _TCHA      := SuperGetMV('CMV_FAT020',,'000024')
-// 	Local _TCHE      := SuperGetMV('CMV_FAT021',,'000005')
-
     Local   _cTransp    As Character    
     Local   _cTpFre     AS Character
     Local   _aTransp    AS Array 
-
     Local   _cPxcliTra  As Character
     Local   _aDad1Step  AS Array 
     Local   _aDad2Step  AS Array 
@@ -41,7 +31,6 @@ User Function VEIA060()
     Local   _cXTrans    As Character
     Local   _cXTPfre    As Character
     Local   nxi         As Numeric
-
     Local   nPosCli     As Numeric
     Local   _cXcliente  As Character
     Local   _cXlojClie  As Character
@@ -312,6 +301,11 @@ User Function VEIA060()
 			IF VRJ->VRJ_STATUS == 'F'
 				fFinVei() 
 			EndIf
+
+			If FWIsInCallStack("VA0600273_TelaFaturarAtendimentos")
+				fFinVeiZ7()
+			EndIf
+
 			//Luiz
 			if cIdModel == "VEIA060" .AND. !EMPTY(VRJ->VRJ_DATCAN) .AND. VRJ->VRJ_DATCAN == M->VRJ_DATCAN
 				//If MsgYesNo("Processando a exclusao do pedido de venda, deseja prosseguir?","Atencao")
@@ -359,22 +353,14 @@ User Function VEIA060()
 Return xRet
 
 
-/*/{Protheus.doc} nomeStaticFunction
-	(long_description)
-	@type  Static Function
-	@author user
-	@since 06/12/2023
-	@version version
-	@param param_name, param_type, param_descr
-	@return return_var, return_type, return_description
-	@example
-	(examples)
-	@see (links_or_references)
+/*/{Protheus.doc} VA060CR
+@type  Function
+@author indefinido
+@since 06/12/2023
+@version 1.00
+@return array, lista de registros SE1
 /*/
-
-// ======================================================================= //
 User Function VA060CR() 
-// ======================================================================= //
 
 	Local   oModelVRL  := PARAMIXB[1]
 	Local   aSE1       := PARAMIXB[2]
@@ -455,26 +441,20 @@ User Function VA060CR()
 Return aClone(aSE1)
 
 /*/{Protheus.doc} VEIA060
-@param  	
+Valida Campos de Chassi, Placa e Forma de Pagamento no Pedido de Venda de Veiculos
 @author 	A.Carlos
 @version  	P12.1.23
 @since  	29/08/2022
-@return  	NIL
 @obs        Ponto de entrada VEIA060CAOA_PE chamado pelo VEIA060
-@project
 @history    25/03/2024 - Incluido cinco campos de comissao de vendas 
 */
-
-// ======================================================================= //
 User Function VA060ATE()
-	// ======================================================================= //
 
 	Local cChamada      := PARAMIXB[1]
 	Local oAuxModel     := PARAMIXB[2]
 	Local aArrayIntegra := PARAMIXB[3]
 	Local nPosaIte
 
-	//ConOut("VA060ATE")
 	Do Case
 	Case cChamada == "VS9"
 		aAdd( aArrayIntegra , { "VS9_XDECRE" , oAuxModel:GetValue("VRL_XDECRE") , Nil } ) 
@@ -1031,249 +1011,287 @@ Preenche o campo E1_XFORMA e reordena as Parcelas nas Tabelas SE1, VS9 e VRL
 @project
 @history    25/03/2024 - Incluido cinco campos de comissao de vendas 
 */
-
 Static Function fFinVei()
-Local aArea      := GetArea()	
-Local aAreaSe1   := SE1->(GetArea())
-Local aAreaVRL   := VRL->(GetArea())
-Local aAreaVS9   := VS9->(GetArea())
-Local aAreaVV0   := VV0->(GetArea())
-Local aAreaSF2   := SF2->(GetArea())
-Local cQuery     := ""
-Local _cTmpAlias := GetNextAlias()
-local aKeySe1	 := {}
-Local _cParcela  := "Z0"
-Local x 		 := 1
-Local cChaveZ7   := ""
+	Local aArea      := GetArea()	
+	Local aAreaSe1   := SE1->(GetArea())
+	Local aAreaVRL   := VRL->(GetArea())
+	Local aAreaVS9   := VS9->(GetArea())
+	Local aAreaVV0   := VV0->(GetArea())
+	Local aAreaSF2   := SF2->(GetArea())
+	Local cQuery     := ""
+	Local _cTmpAlias := GetNextAlias()
+	local aKeySe1	 := {}
+	Local _cParcela  := "Z0"
+	Local x 		 := 1
+	Local nI         := 0
+	Local cChaveZ7   := ""
 
-cQuery += CRLF + " select "
-cQuery += CRLF + "     SE1.E1_XFORMA, "
-cQuery += CRLF + "     VRL.VRL_XFORMA, "
-cQuery += CRLF + "	   VRL.VRL_XDECRE, "
-cQuery += CRLF + "	   VRL.VRL_XPLACA, "
-cQuery += CRLF + "	   VRL.VRL_PEDIDO, "
-cQuery += CRLF + "	   VRL.VRL_ITEPED, "
-cQuery += CRLF + "     SF2.F2_COND, "
-cQuery += CRLF + "     VS9.VS9_PARCEL, "
-cQuery += CRLF + "     SE1.E1_PARCELA, "
-cQuery += CRLF + "     VS9.VS9_SEQUEN, "
-cQuery += CRLF + "     SE1.R_E_C_N_O_ AS E1RECNO,  "
-cQuery += CRLF + "     VRL.R_E_C_N_O_ AS VRLRECNO, "
-cQuery += CRLF + "     VS9.R_E_C_N_O_ AS VS9RECNO, "
-cQuery += CRLF + "     SE1.E1_VALOR , "
-cQuery += CRLF + "     VRL.VRL_E1VALO, "
-cQuery += CRLF + "     SE1.E1_NUM, "
-cQuery += CRLF + "     VRL.VRL_E1PREF, "
-cQuery += CRLF + "     VRL.VRL_E1NUM, "
-cQuery += CRLF + "     VRL.VRL_E1PARC, "
-cQuery += CRLF + "     VRL.VRL_E1TIPO, "
-cQuery += CRLF + "     SE1.E1_EMISSAO, "
-cQuery += CRLF + "     VRL.VRL_E1DTVE,  "
-cQuery += CRLF + " 	   NVL((Select E4_XFORMA FROM " + RetSqlName("SE4") + " SE4 WHERE SE4.E4_FILIAL = '" + xFilial("SE4") + "' AND SE4.E4_CODIGO = SF2.F2_COND AND SE4.D_E_L_E_T_ = ' '),' ') AS E4_XFORMA "
-cQuery += CRLF + "     , SF2.F2_DOC||SF2.F2_SERIE||SF2.F2_CLIENTE||SF2.F2_LOJA||SF2.F2_FORMUL||SF2.F2_TIPO CHAVEZ7 "
-cQuery += CRLF + "     , SF2.R_E_C_N_O_ AS SF2RECNO "
-cQuery += CRLF + " from " + RetSqlName("VRL") + " VRL "
+	cQuery += CRLF + " select "
+	cQuery += CRLF + "     SE1.E1_XFORMA, "
+	cQuery += CRLF + "     VRL.VRL_XFORMA, "
+	cQuery += CRLF + "	   VRL.VRL_XDECRE, "
+	cQuery += CRLF + "	   VRL.VRL_XPLACA, "
+	cQuery += CRLF + "	   VRL.VRL_PEDIDO, "
+	cQuery += CRLF + "	   VRL.VRL_ITEPED, "
+	cQuery += CRLF + "     SF2.F2_COND, "
+	cQuery += CRLF + "     VS9.VS9_PARCEL, "
+	cQuery += CRLF + "     SE1.E1_PARCELA, "
+	cQuery += CRLF + "     VS9.VS9_SEQUEN, "
+	cQuery += CRLF + "     SE1.R_E_C_N_O_ AS E1RECNO,  "
+	cQuery += CRLF + "     VRL.R_E_C_N_O_ AS VRLRECNO, "
+	cQuery += CRLF + "     VS9.R_E_C_N_O_ AS VS9RECNO, "
+	cQuery += CRLF + "     SE1.E1_VALOR , "
+	cQuery += CRLF + "     VRL.VRL_E1VALO, "
+	cQuery += CRLF + "     SE1.E1_NUM, "
+	cQuery += CRLF + "     VRL.VRL_E1PREF, "
+	cQuery += CRLF + "     VRL.VRL_E1NUM, "
+	cQuery += CRLF + "     VRL.VRL_E1PARC, "
+	cQuery += CRLF + "     VRL.VRL_E1TIPO, "
+	cQuery += CRLF + "     SE1.E1_EMISSAO, "
+	cQuery += CRLF + "     VRL.VRL_E1DTVE,  "
+	cQuery += CRLF + " 	   NVL((Select E4_XFORMA FROM " + RetSqlName("SE4") + " SE4 WHERE SE4.E4_FILIAL = '" + xFilial("SE4") + "' AND SE4.E4_CODIGO = SF2.F2_COND AND SE4.D_E_L_E_T_ = ' '),' ') AS E4_XFORMA "
+	cQuery += CRLF + "     , SF2.F2_DOC||SF2.F2_SERIE||SF2.F2_CLIENTE||SF2.F2_LOJA||SF2.F2_FORMUL||SF2.F2_TIPO CHAVEZ7 "
+	cQuery += CRLF + "     , SF2.R_E_C_N_O_ AS SF2RECNO "
+	cQuery += CRLF + " from " + RetSqlName("VRL") + " VRL "
 
-cQuery += CRLF + " INNER  JOIN " + RetSqlName("VRK") + " VRK "
-cQuery += CRLF + "     ON  VRK.VRK_PEDIDO = VRL.VRL_PEDIDO "
-cQuery += CRLF + "     AND VRK.VRK_FILIAL = '" + xFilial("VRK") + "' " //VRL.VRL_FILIAL 
-cQuery += CRLF + "     AND VRK.VRK_ITEPED = VRL.VRL_ITEPED "
-cQuery += CRLF + "     AND VRK.D_E_L_E_T_ = ' ' "
+	cQuery += CRLF + " INNER  JOIN " + RetSqlName("VRK") + " VRK "
+	cQuery += CRLF + "     ON  VRK.VRK_PEDIDO = VRL.VRL_PEDIDO "
+	cQuery += CRLF + "     AND VRK.VRK_FILIAL = '" + xFilial("VRK") + "' " //VRL.VRL_FILIAL 
+	cQuery += CRLF + "     AND VRK.VRK_ITEPED = VRL.VRL_ITEPED "
+	cQuery += CRLF + "     AND VRK.D_E_L_E_T_ = ' ' "
 
-cQuery += CRLF + " INNER JOIN " + RetSqlName("VV0") + " VV0 "
-cQuery += CRLF + "     ON  VV0.VV0_FILIAL = '" + xFilial("VV0") + "' "
-cQuery += CRLF + "	   AND VV0.VV0_NUMTRA = VRK.VRK_NUMTRA "
-cQuery += CRLF + "     AND VV0.VV0_CODCLI = VRL.VRL_E1CLIE "
-cQuery += CRLF + "     AND VV0.VV0_LOJA   = VRL.VRL_E1LOJA "
-cQuery += CRLF + "     AND VV0.D_E_L_E_T_ = ' ' "
+	cQuery += CRLF + " INNER JOIN " + RetSqlName("VV0") + " VV0 "
+	cQuery += CRLF + "     ON  VV0.VV0_FILIAL = '" + xFilial("VV0") + "' "
+	cQuery += CRLF + "	   AND VV0.VV0_NUMTRA = VRK.VRK_NUMTRA "
+	cQuery += CRLF + "     AND VV0.VV0_CODCLI = VRL.VRL_E1CLIE "
+	cQuery += CRLF + "     AND VV0.VV0_LOJA   = VRL.VRL_E1LOJA "
+	cQuery += CRLF + "     AND VV0.D_E_L_E_T_ = ' ' "
 
-cQuery += CRLF + " INNER JOIN  " + RetSqlName("SD2") + " SD2 "
-cQuery += CRLF + "     ON  SD2.D2_FILIAL  = '" + xFilial("SD2") + "' "
-cQuery += CRLF + "     AND SD2.D2_CLIENTE = VRL.VRL_E1CLIE "
-cQuery += CRLF + "     AND SD2.D2_LOJA    = VRL.VRL_E1LOJA "
-cQuery += CRLF + "     AND SD2.D2_DOC     = VV0.VV0_NUMNFI "
-cQuery += CRLF + "     AND SD2.D2_SERIE   = VV0.VV0_SERNFI "
-cQuery += CRLF + "     AND SD2.D_E_L_E_T_ = ' ' "
+	cQuery += CRLF + " INNER JOIN  " + RetSqlName("SD2") + " SD2 "
+	cQuery += CRLF + "     ON  SD2.D2_FILIAL  = '" + xFilial("SD2") + "' "
+	cQuery += CRLF + "     AND SD2.D2_CLIENTE = VRL.VRL_E1CLIE "
+	cQuery += CRLF + "     AND SD2.D2_LOJA    = VRL.VRL_E1LOJA "
+	cQuery += CRLF + "     AND SD2.D2_DOC     = VV0.VV0_NUMNFI "
+	cQuery += CRLF + "     AND SD2.D2_SERIE   = VV0.VV0_SERNFI "
+	cQuery += CRLF + "     AND SD2.D_E_L_E_T_ = ' ' "
 
-cQuery += CRLF + " INNER JOIN " + RetSqlName("SF2") + " SF2 "
-cQuery += CRLF + "     ON  SF2.F2_FILIAL  = SD2.D2_FILIAL "
-cQuery += CRLF + "     AND SF2.F2_DOC     = SD2.D2_DOC "
-cQuery += CRLF + "     AND SF2.F2_SERIE   = SD2.D2_SERIE "
-cQuery += CRLF + "     AND SF2.F2_CLIENTE = SD2.D2_CLIENTE "
-cQuery += CRLF + "     AND SF2.F2_LOJA    = SD2.D2_LOJA "
-cQuery += CRLF + "     AND SF2.D_E_L_E_T_ = ' ' "
+	cQuery += CRLF + " INNER JOIN " + RetSqlName("SF2") + " SF2 "
+	cQuery += CRLF + "     ON  SF2.F2_FILIAL  = SD2.D2_FILIAL "
+	cQuery += CRLF + "     AND SF2.F2_DOC     = SD2.D2_DOC "
+	cQuery += CRLF + "     AND SF2.F2_SERIE   = SD2.D2_SERIE "
+	cQuery += CRLF + "     AND SF2.F2_CLIENTE = SD2.D2_CLIENTE "
+	cQuery += CRLF + "     AND SF2.F2_LOJA    = SD2.D2_LOJA "
+	cQuery += CRLF + "     AND SF2.D_E_L_E_T_ = ' ' "
 
-cQuery += CRLF + " INNER JOIN " + RetSqlName("SE1") + " SE1 "
-cQuery += CRLF + "     ON  SE1.E1_FILIAL = '" + xFilial("SE1") + "' "
-cQuery += CRLF + "     AND SE1.E1_PREFIXO = SD2.D2_SERIE "
-cQuery += CRLF + "     AND SE1.E1_NUM     = SD2.D2_DOC "
-cQuery += CRLF + "     AND SE1.E1_CLIENTE = SD2.D2_CLIENTE "
-cQuery += CRLF + "     AND SE1.E1_LOJA    = SD2.D2_LOJA "
-//cQuery += CRLF + "     AND SE1.E1_VALOR   = VRL.VRL_E1VALO "
-//cQuery += CRLF + "     AND SE1.E1_PARCELA = VRL.VRL_E1PARC
-//cQuery += CRLF + "     AND SE1.E1_XFORMA  = ' ' "
-cQuery += CRLF + "     AND SE1.D_E_L_E_T_ = ' ' "
+	cQuery += CRLF + " INNER JOIN " + RetSqlName("SE1") + " SE1 "
+	cQuery += CRLF + "     ON  SE1.E1_FILIAL = '" + xFilial("SE1") + "' "
+	cQuery += CRLF + "     AND SE1.E1_PREFIXO = SD2.D2_SERIE "
+	cQuery += CRLF + "     AND SE1.E1_NUM     = SD2.D2_DOC "
+	cQuery += CRLF + "     AND SE1.E1_CLIENTE = SD2.D2_CLIENTE "
+	cQuery += CRLF + "     AND SE1.E1_LOJA    = SD2.D2_LOJA "
+	//cQuery += CRLF + "     AND SE1.E1_VALOR   = VRL.VRL_E1VALO "
+	//cQuery += CRLF + "     AND SE1.E1_PARCELA = VRL.VRL_E1PARC
+	//cQuery += CRLF + "     AND SE1.E1_XFORMA  = ' ' "
+	cQuery += CRLF + "     AND SE1.D_E_L_E_T_ = ' ' "
 
-cQuery += CRLF + "	INNER JOIN " + RetSqlName("VS9") + " VS9  "
-cQuery += CRLF + "	    ON  VS9.VS9_FILIAL = '" + xFilial("VS9")  + "' "
-cQuery += CRLF + "	    AND VS9.VS9_NUMIDE = VRK.VRK_NUMTRA "
-cQuery += CRLF + "	    AND VS9.VS9_SEQUEN = VRL.VRL_E1PARC "
-cQuery += CRLF + "	    AND VS9.VS9_PARCEL = SE1.E1_PARCELA "
-cQuery += CRLF + "	    AND VS9.D_E_L_E_T_ = ' ' "
+	cQuery += CRLF + "	INNER JOIN " + RetSqlName("VS9") + " VS9  "
+	cQuery += CRLF + "	    ON  VS9.VS9_FILIAL = '" + xFilial("VS9")  + "' "
+	cQuery += CRLF + "	    AND VS9.VS9_NUMIDE = VRK.VRK_NUMTRA "
+	cQuery += CRLF + "	    AND VS9.VS9_SEQUEN = VRL.VRL_E1PARC "
+	cQuery += CRLF + "	    AND VS9.VS9_PARCEL = SE1.E1_PARCELA "
+	cQuery += CRLF + "	    AND VS9.D_E_L_E_T_ = ' ' "
 
-cQuery += CRLF + " where  
-cQuery += CRLF + "         VRL.VRL_FILIAL = '" + xFilial("VRL")  + "' "
-cQuery += CRLF + "	   AND VRL.VRL_E1CLIE = '" + VRJ->VRJ_CODCLI + "' "
-cQuery += CRLF + "     AND VRL.VRL_E1LOJA = '" + VRJ->VRJ_LOJA   + "' "
-cQuery += CRLF + "     AND VRL.D_E_L_E_T_ = ' ' "
-cQuery += CRLF + "     and VRL.VRL_CANCEL = '0' "
-cQuery += CRLF + "     AND VRL.VRL_PEDIDO = '" + VRJ->VRJ_PEDIDO + "' "
-cQuery += CRLF + " ORDER BY VRL.VRL_E1PARC "
+	cQuery += CRLF + " where  
+	cQuery += CRLF + "         VRL.VRL_FILIAL = '" + xFilial("VRL")  + "' "
+	cQuery += CRLF + "	   AND VRL.VRL_E1CLIE = '" + VRJ->VRJ_CODCLI + "' "
+	cQuery += CRLF + "     AND VRL.VRL_E1LOJA = '" + VRJ->VRJ_LOJA   + "' "
+	cQuery += CRLF + "     AND VRL.D_E_L_E_T_ = ' ' "
+	cQuery += CRLF + "     and VRL.VRL_CANCEL = '0' "
+	cQuery += CRLF + "     AND VRL.VRL_PEDIDO = '" + VRJ->VRJ_PEDIDO + "' "
+	cQuery += CRLF + " ORDER BY VRL.VRL_E1PARC "
 
-If Select(_cTmpAlias) > 0 ;	(_cTmpAlias)->(DbCloseArea()) ; EndIf
+	If Select(_cTmpAlias) > 0 ;	(_cTmpAlias)->(DbCloseArea()) ; EndIf
 
-//MemoWrite("LAFEL_LOG_VEI_QRY.TXT", cQuery)
+	//MemoWrite("LAFEL_LOG_VEI_QRY.TXT", cQuery)
 
-dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), _cTmpAlias , .F., .T. )
+	dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuery ), _cTmpAlias , .F., .T. )
 
-DbSelectArea("SE1")
-DbSelectArea("VRL")
-DbSelectArea("VS9")
-DBSelectArea("VV0")
-DBSelectArea("SF2")
-SE1->(dbSetOrder(1))
-VV0->(dbSetOrder(1)) //	VV0_FILIAL+VV0_NUMNFI+VV0_SERNFI
-SF2->(DBSetOrder(1))
+	DbSelectArea("SE1")
+	DbSelectArea("VRL")
+	DbSelectArea("VS9")
+	DBSelectArea("VV0")
+	DBSelectArea("SF2")
+	SE1->(dbSetOrder(1))
+	VV0->(dbSetOrder(1)) //	VV0_FILIAL+VV0_NUMNFI+VV0_SERNFI
+	SF2->(DBSetOrder(1))
 
-Begin Transaction
+	Begin Transaction
 
-	nRecSF2 := 0	
+		nRecSF2 := 0	
 
-	If (_cTmpAlias)->(!EOF())
-		While (_cTmpAlias)->(!EOF())
-			
-			SE1->(DbGoTo((_cTmpAlias)->E1RECNO))
-
-			cChave := SE1->E1_NUM + SE1->E1_PREFIXO + SE1->E1_CLIENTE + SE1->E1_LOJA		
-			
-			AADD(aKeySe1,{(_cTmpAlias)->VRL_E1PREF, (_cTmpAlias)->VRL_E1NUM, (_cTmpAlias)->VRL_E1PARC, (_cTmpAlias)->VRL_E1TIPO,(_cTmpAlias)->VS9_PARCEL,(_cTmpAlias)->E1RECNO,(_cTmpAlias)->VS9RECNO})
-			RecLock('SE1',.f.)
-
-				SE1->E1_XCHSAP := (_cTmpAlias)->VRL_PEDIDO + (_cTmpAlias)->VRL_ITEPED
+		If (_cTmpAlias)->(!EOF())
+			While (_cTmpAlias)->(!EOF())
 				
-				if EMPTY(SE1->E1_XFORMA) .OR. !Empty((_cTmpAlias)->VRL_XPLACA) .OR. (_cTmpAlias)->VRL_XDECRE > 0
-					//Ajusto a Forma de Recebimento dos Titulos criados pelo Faturamento
-						SE1->E1_XFORMA  := IIF(!EMPTY((_cTmpAlias)->E4_XFORMA) ,(_cTmpAlias)->E4_XFORMA,(_cTmpAlias)->VRL_XFORMA)
-						SE1->E1_DECRESC := (_cTmpAlias)->VRL_XDECRE
-						SE1->E1_XPLACA  := (_cTmpAlias)->VRL_XPLACA
-				Endif
+				SE1->(DbGoTo((_cTmpAlias)->E1RECNO))
 
-			SE1->(MsUnlock())
-
-			x := Len(aKeySe1)
-			if (_cTmpAlias)->E1RECNO <> 0 //SE1->(DbSeek(xFilial('SE1')+aKeySe1[x,1]+aKeySe1[x,2]+aKeySe1[x,3]+aKeySe1[x,4]))
-				//Altera as Parcelas da Negociacao do Financeiro temporariamente para evitar Chave Duplicada
+				cChave := SE1->E1_NUM + SE1->E1_PREFIXO + SE1->E1_CLIENTE + SE1->E1_LOJA		
 				
-				_cParcela    := SOMA1(_cParcela)  //Para evitar chave duplicada, altero para Z1,Z2,Z3,...
-				RecLock('SE1',.F.)
-					SE1->E1_PARCELA := _cParcela
-				SE1->(MsUnlock())
-
-			EndIf
-
-			If Empty(cChaveZ7)
-				cChaveZ7 := (_cTmpAlias)->CHAVEZ7
-			EndIf
-
-			nRecSF2 := (_cTmpAlias)->SF2RECNO
-			
-			(_cTmpAlias)->(DbSkip())
-		EndDo
-		SE1->(DbCommit())
-
-		For x:= 1 To Len(aKeySe1)
-
-			if aKeySe1[x,6] > 0
-				SE1->(DbGoTo(aKeySe1[x,6]))
-				
-				//Agora confirmo a nova sequencia das Parcela da Negociacao
+				AADD(aKeySe1,{(_cTmpAlias)->VRL_E1PREF, (_cTmpAlias)->VRL_E1NUM, (_cTmpAlias)->VRL_E1PARC, (_cTmpAlias)->VRL_E1TIPO,(_cTmpAlias)->VS9_PARCEL,(_cTmpAlias)->E1RECNO,(_cTmpAlias)->VS9RECNO})
 				RecLock('SE1',.f.)
-					SE1->E1_PARCELA := aKeySe1[x,3] 
+
+					SE1->E1_XCHSAP := (_cTmpAlias)->VRL_PEDIDO + (_cTmpAlias)->VRL_ITEPED
+					
+					if EMPTY(SE1->E1_XFORMA) .OR. !Empty((_cTmpAlias)->VRL_XPLACA) .OR. (_cTmpAlias)->VRL_XDECRE > 0
+						//Ajusto a Forma de Recebimento dos Titulos criados pelo Faturamento
+							SE1->E1_XFORMA  := IIF(!EMPTY((_cTmpAlias)->E4_XFORMA) ,(_cTmpAlias)->E4_XFORMA,(_cTmpAlias)->VRL_XFORMA)
+							SE1->E1_DECRESC := (_cTmpAlias)->VRL_XDECRE
+							SE1->E1_XPLACA  := (_cTmpAlias)->VRL_XPLACA
+					Endif
+
 				SE1->(MsUnlock())
 
-				VS9->(DbGoTo(aKeySe1[x,7]))
-				//Agora confirmo a nova sequencia das Parcela da Negociacao
-				RecLock('VS9',.f.)
-					VS9->VS9_PARCEL := aKeySe1[x,3] 
-				VS9->(MsUnlock())
+				x := Len(aKeySe1)
+				if (_cTmpAlias)->E1RECNO <> 0 //SE1->(DbSeek(xFilial('SE1')+aKeySe1[x,1]+aKeySe1[x,2]+aKeySe1[x,3]+aKeySe1[x,4]))
+					//Altera as Parcelas da Negociacao do Financeiro temporariamente para evitar Chave Duplicada
+					
+					_cParcela    := SOMA1(_cParcela)  //Para evitar chave duplicada, altero para Z1,Z2,Z3,...
+					RecLock('SE1',.F.)
+						SE1->E1_PARCELA := _cParcela
+					SE1->(MsUnlock())
 
-			EndIf
+				EndIf
 
-		Next x
-	Else
-		cQuery := CRLF + " SELECT DISTINCT "
-		cQuery += CRLF + "     SF2.R_E_C_N_O_ AS SF2RECNO "
-		cQuery += CRLF + " FROM " + RetSqlName("VRJ") + " VRJ "
-		cQuery += CRLF + "     INNER  JOIN " + RetSqlName("VRK") + " VRK "
-		cQuery += CRLF + "     ON  VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO "
-		cQuery += CRLF + "     AND VRK.VRK_FILIAL = VRJ.VRJ_FILIAL " //VRL.VRL_FILIAL 
-		cQuery += CRLF + "     AND VRK.D_E_L_E_T_ = ' ' "
-		cQuery += CRLF + "        INNER JOIN " + RetSqlName("VV0") + " VV0 "
-		cQuery += CRLF + "        ON  VV0.VV0_FILIAL = VRK.VRK_FILIAL "
-		cQuery += CRLF + "	      AND VV0.VV0_NUMTRA = VRK.VRK_NUMTRA "
-		cQuery += CRLF + "        AND VV0.VV0_CODCLI = VRJ.VRJ_CODCLI "
-		cQuery += CRLF + "        AND VV0.VV0_LOJA   = VRJ.VRJ_LOJA "
-		cQuery += CRLF + "        AND VV0.D_E_L_E_T_ = ' ' "
-		cQuery += CRLF + "        INNER JOIN  " + RetSqlName("SD2") + " SD2 "
-		cQuery += CRLF + "           ON  SD2.D2_FILIAL  = VV0.VV0_FILIAL "
-		cQuery += CRLF + "           AND SD2.D2_CLIENTE = VV0.VV0_CODCLI "
-		cQuery += CRLF + "           AND SD2.D2_LOJA    = VV0.VV0_LOJA "
-		cQuery += CRLF + "           AND SD2.D2_DOC     = VV0.VV0_NUMNFI "
-		cQuery += CRLF + "           AND SD2.D2_SERIE   = VV0.VV0_SERNFI "
-		cQuery += CRLF + "           AND SD2.D_E_L_E_T_ = ' ' "		
-		cQuery += CRLF + "           INNER JOIN " + RetSqlName("SF2") + " SF2 "
-		cQuery += CRLF + "              ON  SF2.F2_FILIAL  = SD2.D2_FILIAL "
-		cQuery += CRLF + "              AND SF2.F2_DOC     = SD2.D2_DOC "
-		cQuery += CRLF + "              AND SF2.F2_SERIE   = SD2.D2_SERIE "
-		cQuery += CRLF + "              AND SF2.F2_CLIENTE = SD2.D2_CLIENTE "
-		cQuery += CRLF + "              AND SF2.F2_LOJA    = SD2.D2_LOJA "
-		cQuery += CRLF + "              AND SF2.D_E_L_E_T_ = ' ' "		
-		cQuery += CRLF + " WHERE  
-		cQuery += CRLF + "         VRJ.VRJ_FILIAL = '" + FWxFilial("VRJ")  + "' "
-		cQuery += CRLF + "     AND VRJ.VRJ_PEDIDO = '" + VRJ->VRJ_PEDIDO + "' "
-		cQuery += CRLF + "	   AND VRJ.VRJ_CODCLI = '" + VRJ->VRJ_CODCLI + "' "
-		cQuery += CRLF + "     AND VRJ.VRJ_LOJA   = '" + VRJ->VRJ_LOJA   + "' "
-		cQuery += CRLF + "     AND VRJ.VRJ_STATUS = 'F' "
-		cQuery += CRLF + "     AND VRJ.D_E_L_E_T_ = ' ' "
-		
-		cQuery := ChangeQuery( cQuery )
+				If Empty(cChaveZ7)
+					cChaveZ7 := (_cTmpAlias)->CHAVEZ7
+				EndIf
 
-		If Select(_cTmpAlias) > 0
-			(_cTmpAlias)->(DbCloseArea())
+				nRecSF2 := (_cTmpAlias)->SF2RECNO
+				
+				(_cTmpAlias)->(DbSkip())
+			EndDo
+			SE1->(DbCommit())
+
+			For x:= 1 To Len(aKeySe1)
+
+				if aKeySe1[x,6] > 0
+					SE1->(DbGoTo(aKeySe1[x,6]))
+					
+					//Agora confirmo a nova sequencia das Parcela da Negociacao
+					RecLock('SE1',.f.)
+						SE1->E1_PARCELA := aKeySe1[x,3] 
+					SE1->(MsUnlock())
+
+					VS9->(DbGoTo(aKeySe1[x,7]))
+					//Agora confirmo a nova sequencia das Parcela da Negociacao
+					RecLock('VS9',.f.)
+						VS9->VS9_PARCEL := aKeySe1[x,3] 
+					VS9->(MsUnlock())
+
+				EndIf
+
+			Next x
 		EndIf
+	End Transaction	
 
-		MPSysOpenQuery( cQuery, _cTmpAlias)
-		DbSelectArea(_cTmpAlias)
+	RestArea(aAreaVS9)
+	RestArea(aAreaVRL)
+	RestArea(aAreaSe1)
+	RestArea(aAreaVV0)
+	RestArea(aAreaSF2)
+	RestArea(aArea)
 
-		If (_cTmpAlias)->(!Eof())
-			SF2->(DbGoTo((_cTmpAlias)->SF2RECNO))
+Return
 
-			cChaveZ7 := SF2->F2_DOC + SF2->F2_SERIE + SF2->F2_CLIENTE + SF2->F2_LOJA + SF2->F2_FORMUL + SF2->F2_TIPO
-			nRecSF2  := SF2->(RecNo())
-		EndIf
+/*/{Protheus.doc} fFinVeiZ7
+Gera a chave Z7 para o envio do titulo ao SAP, caso o mesmo tenha sido enviado com a chave errada.
+@type function
+@version 1.00
+@author Luiz Alves Felizardo
+@since 11/17/2026
+/*/
+Static Function fFinVeiZ7()
+
+	Local aArea      := GetArea()      as array
+	Local aChaveZ7   := {}             as array
+	Local cQuery     := ""             as character
+	Local cChaveZ7   := ""             as character
+	Local cAliTRB    := ""             as character
+	Local _cTmpAlias := GetNextAlias() as character
+	Local lEnvSAP    := .T.            as logical   
+   	Local lEnvProc   := .F.            as logical
+	Local nRecSF2    := 0              as numeric
+	Local nI         := 0              as numeric
+
+	cQuery := CRLF + " SELECT DISTINCT "
+	cQuery += CRLF + "     SF2.R_E_C_N_O_ AS SF2RECNO "
+	cQuery += CRLF + " FROM " + RetSqlName("VRJ") + " VRJ "
+	cQuery += CRLF + "     INNER  JOIN " + RetSqlName("VRK") + " VRK "
+	cQuery += CRLF + "     ON  VRK.VRK_PEDIDO = VRJ.VRJ_PEDIDO "
+	cQuery += CRLF + "     AND VRK.VRK_FILIAL = VRJ.VRJ_FILIAL " //VRL.VRL_FILIAL 
+	cQuery += CRLF + "     AND VRK.D_E_L_E_T_ = ' ' "
+	cQuery += CRLF + "        INNER JOIN " + RetSqlName("VV0") + " VV0 "
+	cQuery += CRLF + "        ON  VV0.VV0_FILIAL = VRK.VRK_FILIAL "
+	cQuery += CRLF + "	      AND VV0.VV0_NUMTRA = VRK.VRK_NUMTRA "
+	cQuery += CRLF + "        AND VV0.VV0_CODCLI = VRJ.VRJ_CODCLI "
+	cQuery += CRLF + "        AND VV0.VV0_LOJA   = VRJ.VRJ_LOJA "
+	cQuery += CRLF + "        AND VV0.D_E_L_E_T_ = ' ' "
+	cQuery += CRLF + "        INNER JOIN  " + RetSqlName("SD2") + " SD2 "
+	cQuery += CRLF + "           ON  SD2.D2_FILIAL  = VV0.VV0_FILIAL "
+	cQuery += CRLF + "           AND SD2.D2_CLIENTE = VV0.VV0_CODCLI "
+	cQuery += CRLF + "           AND SD2.D2_LOJA    = VV0.VV0_LOJA "
+	cQuery += CRLF + "           AND SD2.D2_DOC     = VV0.VV0_NUMNFI "
+	cQuery += CRLF + "           AND SD2.D2_SERIE   = VV0.VV0_SERNFI "
+	cQuery += CRLF + "           AND SD2.D_E_L_E_T_ = ' ' "		
+	cQuery += CRLF + "           INNER JOIN " + RetSqlName("SF2") + " SF2 "
+	cQuery += CRLF + "              ON  SF2.F2_FILIAL  = SD2.D2_FILIAL "
+	cQuery += CRLF + "              AND SF2.F2_DOC     = SD2.D2_DOC "
+	cQuery += CRLF + "              AND SF2.F2_SERIE   = SD2.D2_SERIE "
+	cQuery += CRLF + "              AND SF2.F2_CLIENTE = SD2.D2_CLIENTE "
+	cQuery += CRLF + "              AND SF2.F2_LOJA    = SD2.D2_LOJA "
+	cQuery += CRLF + "              AND SF2.D_E_L_E_T_ = ' ' "		
+	cQuery += CRLF + " WHERE  
+	cQuery += CRLF + "         VRJ.VRJ_FILIAL = '" + FWxFilial("VRJ")  + "' "
+	cQuery += CRLF + "     AND VRJ.VRJ_PEDIDO = '" + VRJ->VRJ_PEDIDO + "' "
+	cQuery += CRLF + "	   AND VRJ.VRJ_CODCLI = '" + VRJ->VRJ_CODCLI + "' "
+	cQuery += CRLF + "     AND VRJ.VRJ_LOJA   = '" + VRJ->VRJ_LOJA   + "' "
+	cQuery += CRLF + "     AND VRJ.VRJ_STATUS = 'F' "
+	cQuery += CRLF + "     AND VRJ.D_E_L_E_T_ = ' ' "
+	
+	cQuery := ChangeQuery( cQuery )
+
+	If Select(_cTmpAlias) > 0
+		(_cTmpAlias)->(DbCloseArea())
 	EndIf
 
-	If !Empty(cChaveZ7)
-		cAliTRB := GetNextAlias()
+	MPSysOpenQuery( cQuery, _cTmpAlias)
+	DbSelectArea(_cTmpAlias)
+
+	aChaveZ7 := {}
+
+	While (_cTmpAlias)->(!Eof())
+		SF2->(DbGoTo((_cTmpAlias)->SF2RECNO))
+
+		cChaveZ7 := SF2->F2_DOC + SF2->F2_SERIE + SF2->F2_CLIENTE + SF2->F2_LOJA + SF2->F2_FORMUL + SF2->F2_TIPO
+		nRecSF2  := SF2->(RecNo())
+
+		aAdd(aChaveZ7, {cChaveZ7, nRecSF2})
+
+		(_cTmpAlias)->(DbSkip())
+	End
+
+	For nI := 1 To Len(aChaveZ7)
+		cAliTRB  := GetNextAlias()
+		cChaveZ7 := aChaveZ7[nI, 1]
 
 		BeginSQL Alias cAliTRB
 			SELECT
-				SZ7.Z7_FILIAL
+				  SZ7.Z7_FILIAL
+				, SZ7.R_E_C_N_O_ AS Z7RECNO
 			FROM
 				%Table:SZ7% SZ7
 			WHERE
 				    SZ7.Z7_FILIAL  = %xFilial:SZ7%
-				AND SZ7.Z7_XCHAVE  = %exp:cChaveZ7%
+				AND SZ7.Z7_XCHAVE  = %exp:aChaveZ7[nI, 1]%
 				AND SZ7.Z7_XTABELA = 'SF2'
 				AND SZ7.Z7_XINDICE = '1'
 				AND SZ7.%notDel%
@@ -1285,9 +1303,10 @@ Begin Transaction
 		DBSelectArea(cAliTRB)
 
 		If (cAliTRB)->(!Eof())
-			If !Empty((cAliTRB)->Z7_XXML) .OR. (cAliTRB)->Z7_XSTATUS != "P"
+			SZ7->(DbGoTo((cAliTRB)->Z7RECNO))
+			If !Empty(SZ7->Z7_XXML) .OR. SZ7->Z7_XSTATUS != "P"
 				lEnvSAP  := .F.
-				lEnvProc := (cAliTRB)->Z7_XSTATUS = "P"
+				lEnvProc := SZ7->Z7_XSTATUS = "P"
 			EndIf
 		EndIf
 
@@ -1295,7 +1314,7 @@ Begin Transaction
 
 		If lEnvSAP
 			DBSelectArea("SF2")
-			SF2->(DbGoTo(nRecSF2))
+			SF2->(DbGoTo(aChaveZ7[nI, 2]))
 
 			If lEnvProc
 				U_ZF11GENSAP(xFilial("SZ7"),;   //Filial
@@ -1313,14 +1332,7 @@ Begin Transaction
 						1			   ,;	//Operação Protheus 1=Inclusao/2=Alteração/3=exclusao
 						1				)	//Operação SAP 1=Inclusao;2=cancelamento
 		EndIf
-	EndIf
-End Transaction
+	Next
 
-RestArea(aAreaVS9)
-RestArea(aAreaVRL)
-RestArea(aAreaSe1)
-RestArea(aAreaVV0)
-RestArea(aAreaSF2)
-RestArea(aArea)
-
+	RestArea(aArea)
 Return
