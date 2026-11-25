@@ -61,6 +61,7 @@ Static Function M410PVNFLC(_oSay)
 	Local __cCliLiCred  := AllTrim(SuperGetMV( "CMV_FAT014" ,, "" ) ) //"00057601"	
 	Local	_cxCliente	:=	_cxLoja	:=	""
 	Local	lOriSc5		:=	.T.
+	Local _cFilFRocha  	:= AllTrim(SuperGetMV("CMP_FIL301",,  "2010033001"))
 
 	Begin Sequence
   	
@@ -80,6 +81,7 @@ Static Function M410PVNFLC(_oSay)
 			Break
 		Endif
 
+/*
 		//Encontrar Tipo de Operaï¿½ï¿½o para avaliar
 		_cTpOperPed := XLOCTPOPPE("SC6",SC5->C5_NUM)  	
 		If Empty(_cTpOperPed)
@@ -91,7 +93,34 @@ Static Function M410PVNFLC(_oSay)
 		If !_cTpOperPed $ _cTpOper
 			Break
 		EndIf
-	
+*/
+
+		//Encontrar Tipo de Operaï¿½ï¿½o para avaliar
+		_cTpOperPed := XLOCTPOPPE("SC6",SC5->C5_NUM)
+		If !( AllTrim(FWCodFil()) $ _cFilFRocha ) //FRANCO DA ROCHA GAP474
+			If Empty(_cTpOperPed)
+				AAdd(_aMsg, "Parametro tipo de Operacao, nao contem informacoes !")
+        		_lRet := .F.
+				Break
+			Endif
+
+			If !_cTpOperPed $ _cTpOper
+				Break
+			EndIf
+		Else
+			//CASO SEJA INFORMADO O PARAMETRO CAOA_TPLIM SERÁ VALIDADO COM O TIPO DE OPERACAO DO PV, 
+			//E CASO O TIPO DE OPERACAO ESTIVER CONTIDO NO PARAMETRO, NÃO IRA ANALISAR LIMITE DE CRÉDITO
+			//E CASO NÃO ESTEJA CONTIDO NO PARAMETRO SERÁ VERIFCDO O LIMITE DE CRÉDITO
+			//CASO CONTRÁRIO, E ESTEJA O PARAMETRO EM BRANCO SEMPRE SERÁ VERIFICADO O LIMITE DE CRÉDITO
+			//SE APLICA ESSA CONDIÇÃO PARA FRANCO DA ROCHA
+			If !Empty(_cTpOper) .And. _cTpOperPed $ _cTpOper //'94' $ 54;91;90;67;82;93
+				AAdd(_aMsg, "Tipo de Operacao: " + _cTpOperPed + " informado no parametro CAOA_TPLIM. Nao será validado credito!")	
+//				AAdd(_aMsg, "Liberado, Tipo de Operacao informada Parametro CAOA_TPLIM !")	
+//				_lRet := .T.
+				Break
+			EndIf
+		Endif
+
 		//somar itens do pedido	
 		_nTotPedido	:= M410PVNFTNF(SC5->C5_NUM)
 		If _nTotPedido == 0

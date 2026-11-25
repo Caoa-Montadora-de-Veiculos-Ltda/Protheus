@@ -399,8 +399,11 @@ Local _cCdEmpWIS
 Local _cLojaCredito
 Local _cFaseRet
 Local _cTP
-Local	_cObs2	:=	""
+Local nI              := 0
+Local _cObs2	      := ""
+
 Private _lZerado      := .F.
+
 _dInicio 	:= Date()
 _cHsInicio 	:= SubsTr(Time(),1,5)
 _dFinal 	:= Date() 

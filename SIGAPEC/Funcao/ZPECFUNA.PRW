@@ -154,7 +154,7 @@ User Function XOFUNCLO( _cNumOrc, _cGrupo, _cCodProd, _nQtdeItem, _lZera, _aCpoV
 		If AllTrim(_cNumOrc) <> AllTrim(VS1->VS1_NUMORC)
 			VS1->(DbSetOrder(1)) 
 			If !VS1->(MsSeek(XFilial("VS1")+_cNumOrc))
-				Aadd(_aObs, "NÃO LOCALIZADO O ORÇAMENTO "+_cNumOrc+" PARA CLONAR !")
+				Aadd(_aObs, "NAO LOCALIZADO O ORCAMENTO "+_cNumOrc+" PARA CLONAR !")
 				_lRet := .F.
 				Break
 			EndIf
@@ -165,8 +165,8 @@ User Function XOFUNCLO( _cNumOrc, _cGrupo, _cCodProd, _nQtdeItem, _lZera, _aCpoV
 		_cOrcConf		:= U_XVERNUMeracao("VS1", "VS1_NUMORC", _cOrcNovo )
 		If AllTrim(_cOrcNovo) <> AllTrim(_cOrcConf)
 			Aadd(_aObs, "ATENCAO [XOFUNCLO]")
-			Aadd(_aObs, "- NUMERACAO AUTOMATICA DO ORÇAMENTO "  +_cOrcNovo+" ESTA APRESENTANDO PROBLEMAS  !")
-			Aadd(_aObs, "- ASSUMIDO NUMERACAO PARA O ORÇAMENTO "+_cOrcConf+" AJUSTAR NUMERACAO AUTOMATICA !")
+			Aadd(_aObs, "- NUMERACAO AUTOMATICA DO ORCAMENTO "  +_cOrcNovo+" ESTA APRESENTANDO PROBLEMAS  !")
+			Aadd(_aObs, "- ASSUMIDO NUMERACAO PARA O ORCAMENTO "+_cOrcConf+" AJUSTAR NUMERACAO AUTOMATICA !")
 			_cOrcNovo := _cOrcConf
 		Endif
 		_cNumOrcNovo	:= _cOrcNovo  //para retornar o numero novo do orcamento
@@ -195,7 +195,7 @@ User Function XOFUNCLO( _cNumOrc, _cGrupo, _cCodProd, _nQtdeItem, _lZera, _aCpoV
 				_cAglutina := VS1->VS1_XAGLU
 			EndIf	
 		Else
-			Aadd(_aObs, "NUMERO DE ORÇAMENTO NÃO INFORMADO PARA CLONAR !")
+			Aadd(_aObs, "NUMERO DE ORCAMENTO NAO INFORMADO PARA CLONAR !")
 			_lRet := .F.
 			Break
 		EndIf	
@@ -208,7 +208,7 @@ User Function XOFUNCLO( _cNumOrc, _cGrupo, _cCodProd, _nQtdeItem, _lZera, _aCpoV
 			_aOrc := XAVLITVS3Clonar(_cNumOrc, _cGrupo, _cCodProd, _cOrcNovo, _lXBO, _lApagaIT)
 		EndIf
 		If Len(_aOrc) == 0
-			Aadd(_aObs, "NÃO LOCALIZADO O ORÇAMENTO "+_cNumOrc+" PARA CLONAR !")
+			Aadd(_aObs, "NAO LOCALIZADO O ORCAMENTO "+_cNumOrc+" PARA CLONAR !")
 			_lRet := .F.
 			Break
 		Endif
@@ -840,7 +840,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 	ElseIf _nRegVS1Pos > 0  //caso nao localize reposiciona no VS1 ao entrar na funcionalidade
 		VS1->(DbGoto(_nRegVS1Pos))  //retorno o VS1 posicionado na pesquisa anterior
 	Else
-		_cObs 	:= "*** PROBLEMAS PARA CLONAGEM DE ORÇAMENTO "+_cNumOrc+If(!Empty(_cAglutina)," REFERENTE AO PROCESSO AGLUTINACAO NR. "+_cAglutina,"") + CRLF
+		_cObs 	:= "*** PROBLEMAS PARA CLONAGEM DE ORCAMENTO "+_cNumOrc+If(!Empty(_cAglutina)," REFERENTE AO PROCESSO AGLUTINACAO NR. "+_cAglutina,"") + CRLF
 		For _nPos := 1 To Len(_aObs)
 			_cObs += Upper(_aObs[_nPos])+ CRLF
 		Next
@@ -856,7 +856,7 @@ User Function XCLONEOR( _aOrc, _aCpoVazio, _lXBO, _lApagaIT, _aObs)
 		Aadd(_aObs, "BACKORDER ORC. " + _cOrcNovo +" FILIAL "+If(_lXBO .and. !Empty(_cFilTransf),_cFilTransf,_cFilAtual))  //VS1->VS1_NUMORC
 	Endif
 	VS1->(RecLock("VS1",.F.))
-		_cObs 	:= "*** CLONAGEM DE ORÇAMENTO "+_cNumOrc+If(!Empty(_cAglutina)," REFERENTE AO PROCESSO AGLUTINACAO NR. "+_cAglutina,"") + CRLF
+		_cObs 	:= "*** CLONAGEM DE ORCAMENTO "+_cNumOrc+If(!Empty(_cAglutina)," REFERENTE AO PROCESSO AGLUTINACAO NR. "+_cAglutina,"") + CRLF
 		For _nPos := 1 To Len(_aObs)
 			_cObs += Upper(_aObs[_nPos])+ CRLF
 		Next
@@ -1457,7 +1457,7 @@ Static Function XFASMARV67(_aVS3Margem, _lProbMargem, _lProbDesc)
 		VS6->VS6_DESOCO := IIF(GetNewPar("MV_SEPDML","N")=="N","DESCONTO / MARGEM MINIMA",IIF(_lTemDesc,"DESCONTOS","MARGEM LUCRO"))
 		VS6->VS6_USUARI := SubsTr(cUsuario,7,15)
 		VS6->VS6_FORPAG := VS1->VS1_FORPAG
-		VS6->VS6_OBSMEM := "REFERENTE AO PROCESSO AGLUTINAÇÃO NR. "+_cAglutina
+		VS6->VS6_OBSMEM := "REFERENTE AO PROCESSO AGLUTINACAO NR. "+_cAglutina
 		VS6->(ConfirmSx8())
 		VS6->(MsUnlock())
 
@@ -1609,16 +1609,16 @@ User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed
 		//Verificar se o Cliente possui cadastrado a loja deve ser pesquisada conforme tipo de crédito 
 		_cLoja := U_XLJLCREDito(_cCliente)
 		If Empty(_cLoja)
-			AAdd(_aMsg, "nao localizado cliente contendo Limite de Crédito com código "+_cCliente+" !")		
+			AAdd(_aMsg, "nao localizado cliente contendo Limite de Credito com codigo "+_cCliente+" !")		
 			_cFaseRet 	:= ""
 			Break
 		Endif
 		If SA1->A1_XBLQLC == "1" //1=Bloqueio Manual
-			AAdd(_aMsg, "Loja com Bloqueio Manual de Crédito. Cliente "+_cCliente+" loja "+_cLoja)		
+			AAdd(_aMsg, "Loja com Bloqueio Manual de Credito. Cliente "+_cCliente+" loja "+_cLoja)		
 			_cFaseRet 	:= ""
 			Break
 		ElseIf SA1->A1_XBLQLC == "2" //2=Descredenciado  
-			AAdd(_aMsg, "Loja com Descredenciamento de Crédito. Cliente "+_cCliente+" loja "+_cLoja)		
+			AAdd(_aMsg, "Loja com Descredenciamento de Credito. Cliente "+_cCliente+" loja "+_cLoja)		
 			_cFaseRet 	:= ""
 		EndIf
 		//Avaliacao de Crédito
@@ -1626,11 +1626,11 @@ User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed
 			_cFaseRet := XFLCREDITO( _lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotPed, _cCondPgtoPed, @_cFaseRet, @_nLimAvalia, @_aMsg)  //Avalia Credito FloorPlan e Caoa
 			Break 
 		Else
-			AAdd(_aMsg, "nao definido tipo de limite de crédito para o cliente com código "+_cCliente+" com a loja "+_cLoja	)
+			AAdd(_aMsg, "nao definido tipo de limite de credito para o cliente com codigo "+_cCliente+" com a loja "+_cLoja	)
 			_cFaseRet 	:= ""
 			Break
 		EndIf
-		AAdd(_aMsg, "orcamento sem restricao de crédito !")
+		AAdd(_aMsg, "orcamento sem restricao de credito !")
 	End Sequence	
 	RestArea(_aAreaSA1)
 	RestArea(_aArea)
@@ -1676,21 +1676,21 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 		If EmpTy(_cLoja) .Or. SA1->A1_COD <> _cCliente .Or. SA1->A1_LOJA <> _cLoja
 			_cLoja := U_XLJLCREDito(_cCliente)
 			If Empty(_cLoja)
-				Aadd(_aMsg, "nao localizado cliente contendo Limite de Crédito com código "+_cCliente+" com a loja "+_cLoja )		
+				Aadd(_aMsg, "nao localizado cliente contendo Limite de Credito com codigo "+_cCliente+" com a loja "+_cLoja )		
 				_cFaseRet := ""
 				Break
 			Endif
 		EndIf	
 
 		If SA1->A1_XTPCRED == "0"
-				Aadd(_aMsg, "Cliente possui Tipo limite de crédito [0]")
+				Aadd(_aMsg, "Cliente possui Tipo limite de credito [0]")
 				_cFaseRet 	:= ""
 				Break
 		ElseIf SA1->A1_XTPCRED == "1" //floorplan
 			//Se nao estiver preenchido nao validar
 			If Empty(_cForplan)
 				_cFaseRet 	:= ""
-				Aadd(_aMsg, "nao informado condicões de pgto no parametro ForPlan !")
+				Aadd(_aMsg, "nao informado condicoes de pgto no parametro ForPlan !")
 				Break
 			Endif
 			//quando indicado forplan no parametro tem que ter a mesma condicao pgto e nao estar na condicao de pgto especial
@@ -1713,7 +1713,7 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 		//GAP096  Nic CAOA 21/11/2023
 		//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado                                         
 		If ValType(_aRetLc) <> "A" .Or. Len(_aRetLc) == 0 
-			Aadd(_aMsg, "nao foi possível verificar limite de crédito disponível")
+			Aadd(_aMsg, "nao foi possivel verificar limite de credito disponivel")
 			_cFaseRet 	:= "3" 
 			Break
 		ElseIf _aRetLc[01] == "2"
@@ -1727,7 +1727,7 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 				//neste caso deduzo o limite para que possa avaliar, pois na somatório dos BO's o mesmo foi somado DAC 21/03/2023
 				_nLimAvalia +=  ( _nValTotPed * (If(_nFatorRed > 0,_nFatorRed/100,1)) )
 			EndIf
-			Aadd(_aMsg, "Cliente nao possui limite de credito disponível Status [2]")   
+			Aadd(_aMsg, "Cliente nao possui limite de credito disponivel Status [2]")   
 			_cFaseRet 	:= "3" 
 			Break
 		ElseIf _aRetLc[01] == "3" //.or. _aRetLc[02] > 0
@@ -3482,14 +3482,14 @@ User Function XMOVA261(_cNumOrc, _cCodProd, _cArmorig, _cArmdes, _nQtde, _nRegvs
 			Break
 		Endif	
 		If Empty(_cArmorig)
-			_cErro := "nao informado o armazém origem, nao sera realizada a transferencia comunicar ADM Sistemas!!! " 
+			_cErro := "nao informado o armazem origem, nao sera realizada a transferencia comunicar ADM Sistemas!!! " 
 			AAdd(_aMsgErro,_cErro)
 			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atencao" )
 			_lRet := .F.
 			Break
 		Endif	
 		If Empty(_cArmdes)
-			_cErro := "nao informado o armazém origem, nao sera realizada a transferencia comunicar ADM Sistemas!!! " 
+			_cErro := "nao informado o armazem origem, nao sera realizada a transferencia comunicar ADM Sistemas!!! " 
 			AAdd(_aMsgErro,_cErro)
 			MSGINFO( _cErro, "[ZPECF013_MANUTENCAO] - Atencao" )
 			_lRet := .F.
@@ -4898,7 +4898,7 @@ User Function XFUNPRRGlog(_cAglutina, _cEmpresa, _cFilial, _nReprocessado, _oSay
 			FwMsgRun(, {|oSay| _lRet := XENCPICKRGlog(_cAglutina, @_nReprocessado, _oSay, _lJob )}, "Envio de separacao", "Por favor aguarde...")
 		EndIf
 	End Sequence
-	Conout("XFUNPRRGlog - Término JOB")
+	Conout("XFUNPRRGlog - Termino JOB")
 Return _lRet
 
 
@@ -5080,7 +5080,7 @@ User Function XFUNIPOSTO(_cNumOrc, _cEmpresa, _cFilial, _lJob )
 			_lRet :=  U_ORCCALFIS( _cNumOrc /*_cNumOrc*/,/*_lAtuaPreco*/)  
 		EndIf
 	//End Sequence
-	Conout("XFUNIPOSTO - Término JOB orcamento "+_cNumOrc)
+	Conout("XFUNIPOSTO - Termino JOB orcamento "+_cNumOrc)
 Return _lRet
 
 /*/{Protheus.doc} XVERTABPreco
@@ -5337,8 +5337,8 @@ User Function CAOA_OCTrannsfer(_cNumOrc, _cFilAtu, _cFilTransfer)
 		_cOrcConf		:= U_XVERNUMeracao("VS1", "VS1_NUMORC", _cOrcNovo )
 		If AllTrim(_cOrcNovo) <> AllTrim(_cOrcConf)
 			_cObsVS1	:=  "ATENCAO [CAOA_OCTrannsfer]"
-			_cObsVS1 	+= "- NUMERACAO AUTOMATICA DO ORÇAMENTO "  +_cOrcNovo+" ESTA APRESENTANDO PROBLEMAS  !"
-			_cObsVS1	+= "- ASSUMIDO NUMERACAO PARA O ORÇAMENTO "+_cOrcConf+" AJUSTAR NUMERACAO AUTOMATICA !" +CRLF
+			_cObsVS1 	+= "- NUMERACAO AUTOMATICA DO ORCAMENTO "  +_cOrcNovo+" ESTA APRESENTANDO PROBLEMAS  !"
+			_cObsVS1	+= "- ASSUMIDO NUMERACAO PARA O ORCAMENTO "+_cOrcConf+" AJUSTAR NUMERACAO AUTOMATICA !" +CRLF
 			_cOrcNovo := _cOrcConf
 		Endif
 		//Aplico o update no VS3
