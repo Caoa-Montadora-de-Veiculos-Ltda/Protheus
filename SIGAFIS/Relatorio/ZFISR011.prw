@@ -592,6 +592,14 @@ Return
 Static Function zTmpRadio3()
     Local cQuery    := ""
 
+    If MV_PAR00 = '1'
+        MV_PAR01  := "          "
+        MV_PAR02  := "ZZZZZZZZZZ" 
+    Else
+        MV_PAR01  := FWCodFil()
+        MV_PAR02  := FWCodFil()        
+    EndIf
+
     If MV_PAR22 == 1
 	  zSelNfs11()
     EndIf	

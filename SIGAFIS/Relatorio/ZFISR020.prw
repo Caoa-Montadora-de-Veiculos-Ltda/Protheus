@@ -617,7 +617,10 @@ Static Function zTmpRadio3()
     Local MV_PAR99  := "ZZZZZZZZZZ" 
     Local cQuery    := ""
 
-    If MsgYesNo("Deseja usar apenas a Filial logada ???")
+    If MsgYesNo("Seleciona Filiais ?")
+        MV_PAR98  := "          "
+        MV_PAR99  := "ZZZZZZZZZZ" 
+    Else
         MV_PAR98  := FWCodFil()
         MV_PAR99  := FWCodFil()        
     EndIf
