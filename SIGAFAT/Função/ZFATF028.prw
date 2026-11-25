@@ -115,7 +115,7 @@ Static cMark  := GetMark()
     //AAdd(aCampos,{"SF2" , "F2_COND"    , .T.})
 
     AAdd(aCampos,{"SD2" , "D2_PEDIDO"  , .T.})
-    AAdd(aCampos,{"VV3" , "VV3_DESCRI" ,  "C","REDE"    ,  40,  0, "@!",.T. })
+    AAdd(aCampos,{"VV3" , "VV3_DESCRI" ,  "C","REDE"    ,  20,  0, "@!",.T. })
     AAdd(aCampos,{"VRK" , "VRK_CHASSI" , .T.}) 
     AAdd(aCampos,{"VV1" , "VV1_CODMAR" , .T.})
     AAdd(aCampos,{"  "  , "COREXT"     ,  "C","COREXT"  ,  03,  0, "@!",.T. })
@@ -196,6 +196,7 @@ Static cMark  := GetMark()
 
     _dDtIni := Dtos(MV_par01)
     _dDtFim := Dtos(MV_par02)
+
     _cQuery := " INSERT INTO "+_cTable+"                                                                                    "+(Chr(13)+Chr(10))
     _cQuery += " ("
     For _nPos := 01 To Len(_aStru)
@@ -424,7 +425,7 @@ Static cMark  := GetMark()
 
         oBrowse:Activate()
     Else
-        Alert("Não existem solicitações para o processamento com os parâmetros informados, revise os parâmetros!.")
+        Alert("Registro já enviado!")
     EndIf
 
 //oBrowse:Refresh(.T.)
@@ -524,6 +525,7 @@ Local lEnvia        := .F.                                              As Logic
 Local lEnvReg       := .F.                                              As Logical
 Local oFWMsExcel    := FWMSExcelEx():New()                              As Object
 Local nStatus                                                           As Numeric
+Local oExcelApp     := NIL
 
     If !ExistDir(cPasta)
         // Cria a pasta
@@ -535,6 +537,11 @@ Local nStatus                                                           As Numer
 
     cArquivo  := cPasta+'Embarque'+DtOS(Date()) +'_'+ SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +'.xml'
 
+    // Valida se o ambiente possui Excel instalado (para abertura automática)
+    If !ApOleClient("MsExcel")
+        FWAlertWarning("O Microsoft Excel não está instalado nesta estação. O arquivo será apenas salvo em: " + cArquivo, "Atenção")
+    EndIf
+    
 	// Aba 01
 	oFWMsExcel:AddworkSheet(cAba1) // N„o utilizar n?mero junto com sinal de menos. Ex.: 1-.
 	// Criando a Tabela.
@@ -639,17 +646,22 @@ Local nStatus                                                           As Numer
         oFWMsExcel:Activate()
         oFWMsExcel:GetXMLFile(cArquivo)
     Endif 
-    oFWMsExcel:DeActivate()
+    //oFWMsExcel:DeActivate()
+    //FreeObj(oFWMsExcel)
+
+ 	If ApOleClient("MsExcel")   
+        //Abrindo o excel e abrindo o arquivo xml
+        oExcelApp := MsExcel():New()
+        oExcelApp:WorkBooks:Open(cArquivo)
+        oExcelApp:SetVisible(.T.)
+        oExcelApp:Destroy()
+    EndIf
+
+    //oFWMsExcel:DeActivate()
     FreeObj(oFWMsExcel)
-    
-    //Abrindo o excel e abrindo o arquivo xml
-    //oExcel := MsExcel():New()
-    //oExcel:WorkBooks:Open(cArquivo)
-    //oExcel:SetVisible(.T.)
-    //oExcel:Destroy()
 
     If !lEnvReg
-		ApMsgAlert( "Não selecionado(s) registro(s) para envio de e-mail !" )
+		ApMsgAlert( "Registro já enviado!" )
         Return Nil
     Endif 
     If !File(cArquivo)
