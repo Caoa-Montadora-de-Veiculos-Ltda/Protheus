@@ -247,7 +247,7 @@ Static FUNCTION fProcJobSap()
 		nTenta++
 
 		If nTenta >= nLimTenta
-			_aMsg += "[ZJOBSAP01] - Erro ao acessar o semaforo (limite de tentativas excedido) para tabela " + _cTabela + " empresa " + _cEmpresa + " filial " + _cFilial + " recno " + cValtochar(_nRecNo)
+			aadd(_aMsg, "[ZJOBSAP01] - Erro ao acessar o semaforo (limite de tentativas excedido) para tabela " + _cTabela + " empresa " + _cEmpresa + " filial " + _cFilial + " recno " + cValtochar(_nRecNo))
 			Exit
 		EndIf
 	End
@@ -445,3 +445,10 @@ Static Function GetTabela(_cTabela )
 	EndCase
 
 Return cTabela
+
+
+User Function STARTJOBSAP01()
+
+u_ZJOBSAP01({{"01","2010022001","SA2"}})
+
+Return
