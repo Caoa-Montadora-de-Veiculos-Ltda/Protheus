@@ -1,6 +1,6 @@
 #include "totvs.ch"
 
-#define ZCFG_PASTA  "C:\TEMP"
+#define ZCFG_PASTA  "G:\Meu Drive\Controle_Ambiente"
 #define ZCFG_SEP    ";"
 #define ZCFG_LOTE   500
 #define ZCFG_EMP    "01"
@@ -8,24 +8,26 @@
 #define ZCFG_LOCK   "ZCFGF006"
 
 /*/{Protheus.doc} ZCFGF006
-Exporta para a pasta C:\TEMP o inventário técnico do ambiente em arquivos CSV:
+Exporta para a pasta G:\Meu Drive\Controle_Ambiente (Google Drive) o inventário técnico do ambiente em arquivos CSV:
 - REPOSITORIO_[AMB].CSV : fontes do RPO com data/hora da última alteração
 - PATCH_[AMB].CSV       : histórico de patches aplicados no RPO
 - PROCEDURE_[AMB].CSV   : versão e data das stored procedures (tabela TOP_SP)
 [AMB] = PRD quando o environment contém "_PRD" ou é "PRIME"; caso contrário, HML.
-Todas as linhas recebem DATA_REGISTRO e HORA_REGISTRO (data/hora da execução). Se o arquivo
-já existir, as linhas são acrescentadas ao final, sem repetir o cabeçalho.
+Todas as linhas recebem DATA_REGISTRO e HORA_REGISTRO (data/hora da execução).
+A rotina NUNCA cria nem recria a pasta e os arquivos: apenas edita os existentes, acrescentando as
+linhas ao final, para preservar o arquivo (ID e compartilhamentos) no Google Drive. Se a pasta ou o
+arquivo não existir, a ocorrência é informada e nada é gravado. Arquivo vazio recebe o cabeçalho antes
+das linhas; para iniciar um novo ambiente, basta colocar o arquivo vazio na pasta.
 
 Pode ser executada pelo menu ou como JOB (ONSTART do appserver.ini, StartJob ou Schedule).
 Sem ambiente aberto (JOB ou SmartClient com programa inicial U_ZCFGF006), abre o Grupo 01 /
-Filial 2010033001. Em JOB, a pasta C:\TEMP passa a ser
-a do servidor onde o AppServer está rodando e as mensagens vão para o log (FWLogMsg).
-@type User Function
+Filial 2010033001. Em JOB, a unidade G: passa a ser a do servidor onde o AppServer está rodando
+(precisa estar montada para o usuário do serviço) e as mensagens vão para o log (FWLogMsg).
+@type Function
 @author Felizardo Luiz
 @since 16/10/2026
-@version 1.2
+@version 1.3
 @param aParam, array, parâmetros recebidos do Schedule (não utilizados; empresa/filial são fixas)
-@return Nil
 @example
     [ONSTART]
     JOBS=JOB_ZCFGF006
@@ -65,8 +67,8 @@ User Function ZCFGF006(aParam)
     // Impede duas execuções simultâneas (menu e/ou job)
     If !LockByName(ZCFG_LOCK, .F., .F.)
         zAviso(lJob, "ERROR", "A rotina já está em execução por outro usuário ou processo.")
-    ElseIf !ExistDir(ZCFG_PASTA) .And. !FWMakeDir(ZCFG_PASTA, .F.)
-        zAviso(lJob, "ERROR", "Não foi possível criar a pasta " + ZCFG_PASTA + ".")
+    ElseIf !ExistDir(ZCFG_PASTA) // a pasta nunca é criada pela rotina
+        zAviso(lJob, "ERROR", "Pasta " + ZCFG_PASTA + " não encontrada ou sem acesso. Verifique se o Google Drive está montado.")
         UnLockByName(ZCFG_LOCK, .F., .F.)
     Else
         cAmb    := zRetAmb()
@@ -451,10 +453,10 @@ Static Function zExpProc(cArquivo, aReg)
 Return zGravaCsv(cArquivo, aCab, aLinhas, "procedures", aReg)
 
 /*/{Protheus.doc} zGravaCsv
-Grava as linhas em um arquivo CSV separado por ponto e vírgula, prefixando cada linha com
-DATA_REGISTRO e HORA_REGISTRO. Se o arquivo não existir, é criado com cabeçalho; se existir,
-as linhas são acrescentadas ao final, sem repetir o cabeçalho.
-@type Static Function
+Acrescenta as linhas ao final de um CSV existente, separado por ponto e vírgula, prefixando cada
+linha com DATA_REGISTRO e HORA_REGISTRO. O arquivo nunca é criado nem recriado: se não existir,
+devolve mensagem de erro sem gravar.
+@type Function
 @author Felizardo Luiz
 @since 16/10/2026
 @param cArquivo, character, caminho completo do arquivo
@@ -465,53 +467,40 @@ as linhas são acrescentadas ao final, sem repetir o cabeçalho.
 @return character, mensagem de resultado
 /*/
 Static Function zGravaCsv(cArquivo, aCab, aLinhas, cDescricao, aReg)
-    Local oFile    := Nil
     Local cRet     := ""
     Local cPrefixo := zLinhaCsv(aReg) + ZCFG_SEP
-    Local nI       := 0
 
     zInc("Gravando " + cArquivo + "...")
 
     If File(cArquivo, , .F.)
-        cRet := zAnexaCsv(cArquivo, aLinhas, cPrefixo)
+        cRet := zAnexaCsv(cArquivo, aCab, aLinhas, cPrefixo)
         If Empty(cRet)
             cRet := cArquivo + " - " + cValToChar(Len(aLinhas)) + " " + cDescricao + " acrescentados"
         EndIf
     Else
-        oFile := FWFileWriter():New(cArquivo, .T.)
-        oFile:SetCaseSensitive(.T.) // mantém o nome do arquivo em maiúsculas
-
-        If oFile:Create()
-            oFile:Write("DATA_REGISTRO" + ZCFG_SEP + "HORA_REGISTRO" + ZCFG_SEP + zLinhaCsv(aCab) + CRLF)
-            For nI := 1 To Len(aLinhas)
-                oFile:Write(cPrefixo + zLinhaCsv(aLinhas[nI]) + CRLF)
-            Next nI
-            oFile:Close()
-            cRet := cArquivo + " - " + cValToChar(Len(aLinhas)) + " " + cDescricao + " (arquivo criado)"
-        Else
-            cRet := "Falha ao criar " + cArquivo + ": " + oFile:Error():Message
-        EndIf
-
-        FreeObj(oFile) // FWFileWriter não possui método Destroy()
+        cRet := "Arquivo " + cArquivo + " não encontrado - nenhuma linha gravada (a rotina não cria o arquivo)."
     EndIf
 Return cRet
 
 /*/{Protheus.doc} zAnexaCsv
 Acrescenta linhas ao final de um CSV existente. Usa FOpen/FSeek/FWrite porque a FWFileWriter
-não documenta modo de inclusão no final do arquivo (append). A gravação é feita em blocos para
-reduzir o número de escritas, que podem ser na estação do usuário.
-@type Static Function
+não documenta modo de inclusão no final do arquivo (append) e o FOpen não cria nem trunca o arquivo.
+Se o arquivo estiver vazio, grava antes o cabeçalho. A gravação é feita em blocos para reduzir o
+número de escritas, que podem ser na estação do usuário.
+@type Function
 @author Felizardo Luiz
 @since 19/10/2026
 @param cArquivo, character, caminho completo do arquivo existente
+@param aCab, array, nomes das colunas (sem as colunas de registro)
 @param aLinhas, array, linhas (cada linha é um array de valores)
 @param cPrefixo, character, colunas DATA_REGISTRO e HORA_REGISTRO já formatadas, com separador
 @return character, vazio em caso de sucesso ou a mensagem de erro
 /*/
-Static Function zAnexaCsv(cArquivo, aLinhas, cPrefixo)
+Static Function zAnexaCsv(cArquivo, aCab, aLinhas, cPrefixo)
     Local cRet    := ""
     Local cBuffer := ""
     Local nHandle := -1
+    Local nTam    := 0
     Local nI      := 0
 
     nHandle := FOpen(cArquivo, 1, , .F.) // 1 = somente gravação (FO_WRITE); .F. = mantém maiúsculas
@@ -519,18 +508,26 @@ Static Function zAnexaCsv(cArquivo, aLinhas, cPrefixo)
     If nHandle < 0
         cRet := "Falha ao abrir " + cArquivo + " para inclusão de linhas: erro " + cValToChar(FError())
     Else
-        FSeek(nHandle, 0, 2) // 2 = posiciona no final do arquivo (FS_END)
+        nTam := FSeek(nHandle, 0, 2) // 2 = posiciona no final do arquivo (FS_END) e devolve o tamanho
 
-        For nI := 1 To Len(aLinhas)
-            cBuffer += cPrefixo + zLinhaCsv(aLinhas[nI]) + CRLF
-            If nI % ZCFG_LOTE == 0 .Or. nI == Len(aLinhas)
-                If FWrite(nHandle, cBuffer) < Len(cBuffer)
-                    cRet := "Falha ao gravar em " + cArquivo + ": erro " + cValToChar(FError())
-                    Exit
-                EndIf
-                cBuffer := ""
+        If nTam < 0
+            cRet := "Falha ao posicionar no final de " + cArquivo + ": erro " + cValToChar(FError())
+        Else
+            If nTam == 0
+                cBuffer := "DATA_REGISTRO" + ZCFG_SEP + "HORA_REGISTRO" + ZCFG_SEP + zLinhaCsv(aCab) + CRLF
             EndIf
-        Next nI
+
+            For nI := 1 To Len(aLinhas)
+                cBuffer += cPrefixo + zLinhaCsv(aLinhas[nI]) + CRLF
+                If nI % ZCFG_LOTE == 0 .Or. nI == Len(aLinhas)
+                    If FWrite(nHandle, cBuffer) < Len(cBuffer)
+                        cRet := "Falha ao gravar em " + cArquivo + ": erro " + cValToChar(FError())
+                        Exit
+                    EndIf
+                    cBuffer := ""
+                EndIf
+            Next nI
+        EndIf
 
         FClose(nHandle)
     EndIf
