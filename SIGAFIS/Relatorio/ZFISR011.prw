@@ -7,7 +7,10 @@ User Function ZFISR011()
 
     Private cAliasTMP := GetNextAlias()
     Private lMvNFLeiZF := SuperGetMV("MV_NFLEIZF",,.F.)
-     Private __cSelNfs := ""
+    Private __cSelNfs := ""
+
+	// Cria as perguntas em SX1
+	CriaSX1()
 
 	  oReport:= TReport():New("ZFISR011",;
                             "Saidas",;
@@ -592,15 +595,15 @@ Return
 Static Function zTmpRadio3()
     Local cQuery    := ""
 
-    If MV_PAR00 = '1'
-        MV_PAR01  := "          "
-        MV_PAR02  := "ZZZZZZZZZZ" 
+    If MV_PAR01 = '1'
+        MV_PAR02  := "          "
+        MV_PAR03  := "ZZZZZZZZZZ" 
     Else
-        MV_PAR01  := FWCodFil()
-        MV_PAR02  := FWCodFil()        
+        MV_PAR02  := FWCodFil()
+        MV_PAR03  := FWCodFil()        
     EndIf
 
-    If MV_PAR22 == 1
+    If MV_PAR23 == 1
 	  zSelNfs11()
     EndIf	
     
@@ -637,11 +640,11 @@ Static Function zTmpRadio3()
 	cQuery += CRLF + "		AND SD2.D2_CLIENTE = SF2.F2_CLIENTE "
 	cQuery += CRLF + "		AND SD2.D2_LOJA    = SF2.F2_LOJA  "
 	cQuery += CRLF + "		AND SD2.D2_EMISSAO = SF2.F2_EMISSAO "
-	cQuery += CRLF + "		AND SF2.F2_ESPECIE BETWEEN '" + MV_PAR03 + "' AND '" + MV_PAR04 + "' "
+	cQuery += CRLF + "		AND SF2.F2_ESPECIE BETWEEN '" + MV_PAR04 + "' AND '" + MV_PAR05 + "' "
 	cQuery += CRLF + "		AND SF2.D_E_L_E_T_ = ' ' "
 
-	If !Empty( MV_PAR17 )
-		cQuery += CRLF + " 	AND SF2.F2_EST = '" + MV_PAR17 + "' "
+	If !Empty( MV_PAR18 )
+		cQuery += CRLF + " 	AND SF2.F2_EST = '" + MV_PAR18 + "' "
 	EndIf
 	
 	cQuery += CRLF + " INNER JOIN " + RetSQLName("SB1") + " SB1 "
@@ -653,8 +656,8 @@ Static Function zTmpRadio3()
 		cQuery += CRLF + " 	AND SB1.B1_GRUPO = '" + MV_PAR18 + "' "
 	EndIf
 
-	If !Empty( MV_PAR19 )
-		cQuery += CRLF + " 	AND SB1.B1_POSIPI = '" + MV_PAR19 + "' "
+	If !Empty( MV_PAR20 )
+		cQuery += CRLF + " 	AND SB1.B1_POSIPI = '" + MV_PAR20 + "' "
 	EndIf
 
 	cQuery += CRLF + " INNER JOIN " + RetSQLName("SF4") + " SF4 "
@@ -710,26 +713,26 @@ Static Function zTmpRadio3()
 	cQuery += CRLF + "		AND SF3.F3_IDENTFT = SFT.FT_IDENTF3 "
 	cQuery += CRLF + "		AND SF3.D_E_L_E_T_ = ' ' "
 
-	cQuery += CRLF + " WHERE    SD2.D2_FILIAL  BETWEEN '" + MV_PAR01 + "' AND '" + MV_PAR02 + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_DOC     BETWEEN '" + MV_PAR05 + "' AND '" + MV_PAR06 + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_SERIE   BETWEEN '" + MV_PAR07 + "' AND '" + MV_PAR08 + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_CLIENTE BETWEEN '" + MV_PAR09 + "' AND '" + MV_PAR10 + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_EMISSAO BETWEEN '" + DToS(MV_PAR11) + "' AND '" + DToS(MV_PAR12) + "' "
-	cQuery += CRLF + " 	    AND SD2.D2_COD     BETWEEN '" + MV_PAR13 + "' AND '" + MV_PAR14 + "' "
+	cQuery += CRLF + " WHERE    SD2.D2_FILIAL  BETWEEN '" + MV_PAR02 + "' AND '" + MV_PAR03 + "' "
+	cQuery += CRLF + " 	    AND SD2.D2_DOC     BETWEEN '" + MV_PAR06 + "' AND '" + MV_PAR07 + "' "
+	cQuery += CRLF + " 	    AND SD2.D2_SERIE   BETWEEN '" + MV_PAR08 + "' AND '" + MV_PAR09 + "' "
+	cQuery += CRLF + " 	    AND SD2.D2_CLIENTE BETWEEN '" + MV_PAR10 + "' AND '" + MV_PAR11 + "' "
+	cQuery += CRLF + " 	    AND SD2.D2_EMISSAO BETWEEN '" + DToS(MV_PAR12) + "' AND '" + DToS(MV_PAR13) + "' "
+	cQuery += CRLF + " 	    AND SD2.D2_COD     BETWEEN '" + MV_PAR14 + "' AND '" + MV_PAR15 + "' "
 	cQuery += CRLF + " 	    AND SD2.D_E_L_E_T_ = ' ' "
 
-	If !Empty( MV_PAR15 )
-		cQuery += CRLF + " 	AND SD2.D2_TES = '" + MV_PAR15 + "' "
+	If !Empty( MV_PAR16 )
+		cQuery += CRLF + " 	AND SD2.D2_TES = '" + MV_PAR16 + "' "
 	EndIf
 
-	If !Empty( MV_PAR16 )
-		cQuery += CRLF + " 	AND SD2.D2_CF = '" + MV_PAR16 + "' "
+	If !Empty( MV_PAR17 )
+		cQuery += CRLF + " 	AND SD2.D2_CF = '" + MV_PAR17 + "' "
 	EndIf  
 
     If !Empty( __cSelNfs )
 		cQuery += " AND SD2.D2_DOC IN " + FormatIn(__cSelNfs, ";")   	+ CRLF
     Else
-    	cQuery += " 	AND SD2.D2_DOC     BETWEEN '" +       MV_PAR05   + "' AND '" +       MV_PAR06   + "' " 												
+    	cQuery += " 	AND SD2.D2_DOC     BETWEEN '" +       MV_PAR06   + "' AND '" +       MV_PAR07   + "' " 												
 	EndIf
 
 	cQuery += " GROUP BY D2_FILIAL, D2_COD, D2_DOC,D2_SERIE, D2_TES, D2_CF,D2_CLIENTE,D2_LOJA,D2_EMISSAO, D2_ITEMPV, "		+ CRLF
@@ -893,12 +896,84 @@ Descricao / Objetivo:   Filtra notas fiscais
 Static Function zFilNf11()
 	Local cFiltro := ""
 
-	cFiltro  +=  "      F3_FILIAL  BETWEEN  '" + MV_PAR01         + "'  AND '" + MV_PAR02        + "' " + CRLF
-	cFiltro  +=  "  AND F3_ESPECIE BETWEEN  '" + MV_PAR03         + "'  AND '" + MV_PAR04        + "' " + CRLF
-   	cFiltro  +=  "  AND F3_NFISCAL     BETWEEN  '" + MV_PAR05         + "'  AND '" + MV_PAR06        + "' " + CRLF
-	cFiltro  +=  "  AND F3_SERIE   BETWEEN  '" + MV_PAR07         + "'  AND '" + MV_PAR08        + "' " + CRLF
-	cFiltro  +=  "  AND F3_CLIEFOR BETWEEN  '" + MV_PAR09         + "'  AND '" + MV_PAR10        + "' " + CRLF
-	cFiltro  +=  "	AND F3_EMISSAO BETWEEN '" + DToS( MV_PAR11 )  + "' AND '" + DToS( MV_PAR12 )  + "' " +CRLF
+	cFiltro  +=  "      F3_FILIAL  BETWEEN  '" + MV_PAR02         + "'  AND '" + MV_PAR03        + "' " + CRLF
+	cFiltro  +=  "  AND F3_ESPECIE BETWEEN  '" + MV_PAR04         + "'  AND '" + MV_PAR05        + "' " + CRLF
+   	cFiltro  +=  "  AND F3_NFISCAL     BETWEEN  '" + MV_PAR06         + "'  AND '" + MV_PAR07        + "' " + CRLF
+	cFiltro  +=  "  AND F3_SERIE   BETWEEN  '" + MV_PAR08         + "'  AND '" + MV_PAR09        + "' " + CRLF
+	cFiltro  +=  "  AND F3_CLIEFOR BETWEEN  '" + MV_PAR10         + "'  AND '" + MV_PAR11       + "' " + CRLF
+	cFiltro  +=  "	AND F3_EMISSAO BETWEEN '" + DToS( MV_PAR12 )  + "' AND '" + DToS( MV_PAR13 )  + "' " +CRLF
  	cFiltro  +=  "	AND D_E_L_E_T_ = ' ' " + CRLF
 
 Return cFiltro
+
+/*/{Protheus.doc} CriaSx1
+//TODO Cria grupo de perguntas, caso nÃ£o exista.
+
+@author 	A.Carlos
+@since 		25/11/2026
+@version 	P12
+@type 		function
+/*/
+
+Static Function CriaSx1()
+	Local aAreaAnt  := GetArea()
+	Local aAreaSX1  := SX1->(GetArea())
+	Local nY        := 0
+	Local nJ        := 0
+	Local cGrupo    := PadR(cPerg, Len(SX1->X1_GRUPO))
+	Local nTamFil   := Len(cFilAnt)
+	Local nTamProd  := TamSX3("B1_COD")[1]
+	Local nTamCli   := TamSX3("A1_COD")[1]
+	Local nTamCFOP  := TamSX3("D2_CF")[1]
+	Local aReg      := {}
+
+	//            1      2            3                     4      5   6          7  8   9   10         11       12     13 14   15  16  17  18  19  20  21  22  23  24  25  26     27  28  29  30
+	aAdd(aReg, {cGrupo, "01", "Seleciona Filiais?",     "mv_ch1", "C", 01,        0, 1, "C", "",    "mv_par01", "Sim",  "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "02", "Filial De",              "mv_ch2", "C", nTamFil,   0, 0, "G", "",    "mv_par02", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "SM0", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "03", "Filial Ate",             "mv_ch3", "C", nTamFil,   0, 0, "G", "",    "mv_par03", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "SM0", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "04", "Especie De",             "mv_ch4", "C", 05,        0, 0, "G", "",    "mv_par04", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "05", "Especie Ate",            "mv_ch5", "C", 05,        0, 0, "G", "",    "mv_par05", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "06", "Nota Fiscal De",         "mv_ch6", "C", 09,        0, 0, "G", "",    "mv_par06", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "07", "Nota Fiscal Ate",        "mv_ch7", "C", 09,        0, 0, "G", "",    "mv_par07", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "08", "Serie De",               "mv_ch8", "C", 03,        0, 0, "G", "",    "mv_par08", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "09", "Serie Ate",              "mv_ch9", "C", 03,        0, 0, "G", "",    "mv_par09", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "10", "Cliente De",             "mv_cha", "C", nTamCli,   0, 0, "G", "",    "mv_par10", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "CLI", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "11", "Cliente Ate",            "mv_chb", "C", nTamCli,   0, 0, "G", "",    "mv_par11", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "CLI", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "12", "Emissao De",             "mv_chc", "D", 08,        0, 0, "G", "",    "mv_par12", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "13", "Emissao Ate",            "mv_chd", "D", 08,        0, 0, "G", "",    "mv_par13", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "14", "Produto De",             "mv_che", "C", nTamProd,  0, 0, "G", "",    "mv_par14", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "SB1", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "15", "Produto Ate",            "mv_chf", "C", nTamProd,  0, 0, "G", "",    "mv_par15", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "SB1", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "16", "TES",                    "mv_chg", "C", 03,        0, 0, "G", "",    "mv_par16", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "SF4", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "17", "CFOP",                   "mv_chh", "C", nTamCFOP,  0, 0, "G", "",    "mv_par17", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "18", "UF",                     "mv_chi", "C", 02,        0, 0, "G", "",    "mv_par18", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",  "", "", "", ""})
+	aAdd(aReg, {cGrupo, "19", "Grupo/Linha",            "mv_chj", "C", 04,        0, 0, "G", "",    "mv_par19", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "20", "NCM",                    "mv_chk", "C", 10,        0, 0, "G", "",    "mv_par20", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "SYD", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "21", "Chassi De",              "mv_chl", "C", 25,        0, 0, "G", "",    "mv_par21", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "22", "Chassi Ate",             "mv_chm", "C", 25,        0, 0, "G", "",    "mv_par22", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "23", "Seleciona Notas Fiscais?","mv_chn","C", 01,        0, 2, "C", "",    "mv_par23", "Sim",  "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+
+	// Cabeçalho com os 30 campos
+	aAdd(aReg, { ;
+		"X1_GRUPO", "X1_ORDEM", "X1_PERGUNT", "X1_VARIAVL", "X1_TIPO", "X1_TAMANHO", "X1_DECIMAL", "X1_PRESEL", "X1_GSC", "X1_VALID", ;
+		"X1_VAR01", "X1_DEF01", "X1_CNT01", "X1_VAR02", "X1_DEF02", "X1_CNT02", "X1_VAR03", "X1_DEF03", "X1_CNT03", "X1_VAR04", ;
+		"X1_DEF04", "X1_CNT04", "X1_VAR05", "X1_DEF05", "X1_CNT05", "X1_F3", "X1_PYME", "X1_GRPSXG", "X1_HELP", "X1_PICTURE" ;
+	})
+
+	DbSelectArea("SX1")
+	SX1->(DbSetOrder(1))
+
+	For nY := 1 To Len(aReg) - 1
+		If !SX1->(DbSeek(cGrupo + PadR(aReg[nY, 2], Len(SX1->X1_ORDEM))))
+			RecLock("SX1", .T.)
+			For nJ := 1 To Len(aReg[nY])
+				If SX1->(FieldPos(aReg[Len(aReg), nJ])) > 0
+					SX1->(FieldPut(FieldPos(aReg[Len(aReg), nJ]), aReg[nY, nJ]))
+				EndIf
+			Next nJ
+			SX1->(MsUnlock())
+		EndIf
+	Next nY
+
+	RestArea(aAreaSX1)
+	RestArea(aAreaAnt)
+Return Nil
