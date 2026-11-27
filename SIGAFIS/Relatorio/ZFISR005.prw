@@ -5,9 +5,13 @@
 User Function ZFISR005()
     Local oReport
     Local oSection
+    Private cPerg      := "ZFISR001R2"
     Private cAliasTMP  := GetNextAlias()
     Private lMvNFLeiZF := SuperGetMV("MV_NFLEIZF",,.F.)
     Private __cSelNfs := ""
+
+    // Cria as perguntas em SX1
+	CriaSX1()
     
 	oReport:= TReport():New("ZFISR005",;
                             "Saidas",;
@@ -903,3 +907,75 @@ Static Function zFilNf5()
  	cFiltro  +=  "	AND D_E_L_E_T_ = ' ' " + CRLF
 
 Return cFiltro
+
+/*/{Protheus.doc} CriaSx1
+//TODO Cria grupo de perguntas, caso nÃ£o exista.
+
+@author 	A.Carlos
+@since 		25/11/2026
+@version 	P12
+@type 		function
+/*/
+
+Static Function CriaSx1()
+	Local aAreaAnt  := GetArea()
+	Local aAreaSX1  := SX1->(GetArea())
+	Local nY        := 0
+	Local nJ        := 0
+	Local cGrupo    := PadR(cPerg, Len(SX1->X1_GRUPO))
+	Local nTamFil   := Len(cFilAnt)
+	Local nTamProd  := TamSX3("B1_COD")[1]
+	Local nTamCli   := TamSX3("A1_COD")[1]
+	Local nTamCFOP  := TamSX3("D2_CF")[1]
+	Local aReg      := {}
+
+	//            1      2            3                     4      5   6          7  8   9   10         11       12     13 14   15  16  17  18  19  20  21  22  23  24  25  26     27  28  29  30
+	aAdd(aReg, {cGrupo, "01", "Seleciona Filiais?",     "mv_ch1", "C", 01,        0, 1, "C", "",    "mv_par01", "Sim",  "", "", "Nao", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "02", "Filial De",              "mv_ch2", "C", nTamFil,   0, 0, "G", "",    "mv_par02", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "SM0", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "03", "Filial Ate",             "mv_ch3", "C", nTamFil,   0, 0, "G", "",    "mv_par03", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "SM0", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "04", "Especie De",             "mv_ch4", "C", 05,        0, 0, "G", "",    "mv_par04", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "05", "Especie Ate",            "mv_ch5", "C", 05,        0, 0, "G", "",    "mv_par05", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "06", "Nota Fiscal De",         "mv_ch6", "C", 09,        0, 0, "G", "",    "mv_par06", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "07", "Nota Fiscal Ate",        "mv_ch7", "C", 09,        0, 0, "G", "",    "mv_par07", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "08", "Serie De",               "mv_ch8", "C", 03,        0, 0, "G", "",    "mv_par08", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "09", "Serie Ate",              "mv_ch9", "C", 03,        0, 0, "G", "",    "mv_par09", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "10", "Cliente De",             "mv_cha", "C", nTamCli,   0, 0, "G", "",    "mv_par10", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "CLI", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "11", "Cliente Ate",            "mv_chb", "C", nTamCli,   0, 0, "G", "",    "mv_par11", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "CLI", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "12", "Emissao De",             "mv_chc", "D", 08,        0, 0, "G", "",    "mv_par12", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "13", "Emissao Ate",            "mv_chd", "D", 08,        0, 0, "G", "",    "mv_par13", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "14", "Produto De",             "mv_che", "C", nTamProd,  0, 0, "G", "",    "mv_par14", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "SB1", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "15", "Produto Ate",            "mv_chf", "C", nTamProd,  0, 0, "G", "",    "mv_par15", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "SB1", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "16", "TES",                    "mv_chg", "C", 03,        0, 0, "G", "",    "mv_par16", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "SF4", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "17", "CFOP",                   "mv_chh", "C", nTamCFOP,  0, 0, "G", "",    "mv_par17", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "18", "UF",                     "mv_chi", "C", 02,        0, 0, "G", "",    "mv_par18", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",  "", "", "", ""})
+	aAdd(aReg, {cGrupo, "19", "Grupo/Linha",            "mv_chj", "C", 04,        0, 0, "G", "",    "mv_par19", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "20", "NCM",                    "mv_chk", "C", 10,        0, 0, "G", "",    "mv_par20", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "SYD", "", "", "", ""})
+	aAdd(aReg, {cGrupo, "21", "Chassi De",              "mv_chl", "C", 25,        0, 0, "G", "",    "mv_par21", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "22", "Chassi Ate",             "mv_chm", "C", 25,        0, 0, "G", "",    "mv_par22", "",     "", "", "", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+	aAdd(aReg, {cGrupo, "23", "Seleciona Notas Fiscais?","mv_chn","C", 01,        0, 2, "C", "",    "mv_par23", "Sim",  "", "", "Nao", "", "", "", "", "", "", "", "", "", "", "",    "", "", "", ""})
+
+	// Cabeçalho com os 30 campos
+	aAdd(aReg, { ;
+		"X1_GRUPO", "X1_ORDEM", "X1_PERGUNT", "X1_VARIAVL", "X1_TIPO", "X1_TAMANHO", "X1_DECIMAL", "X1_PRESEL", "X1_GSC", "X1_VALID", ;
+		"X1_VAR01", "X1_DEF01", "X1_CNT01", "X1_VAR02", "X1_DEF02", "X1_CNT02", "X1_VAR03", "X1_DEF03", "X1_CNT03", "X1_VAR04", ;
+		"X1_DEF04", "X1_CNT04", "X1_VAR05", "X1_DEF05", "X1_CNT05", "X1_F3", "X1_PYME", "X1_GRPSXG", "X1_HELP", "X1_PICTURE" ;
+	})
+
+	DbSelectArea("SX1")
+	SX1->(DbSetOrder(1))
+
+	For nY := 1 To Len(aReg) - 1
+		If !SX1->(DbSeek(cGrupo + PadR(aReg[nY, 2], Len(SX1->X1_ORDEM))))
+			RecLock("SX1", .T.)
+			For nJ := 1 To Len(aReg[nY])
+				If SX1->(FieldPos(aReg[Len(aReg), nJ])) > 0
+					SX1->(FieldPut(FieldPos(aReg[Len(aReg), nJ]), aReg[nY, nJ]))
+				EndIf
+			Next nJ
+			SX1->(MsUnlock())
+		EndIf
+	Next nY
+
+	RestArea(aAreaSX1)
+	RestArea(aAreaAnt)
+Return Nil

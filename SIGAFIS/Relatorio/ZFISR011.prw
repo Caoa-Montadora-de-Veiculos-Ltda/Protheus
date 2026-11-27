@@ -5,16 +5,17 @@
 User Function ZFISR011()
     Local oReport,  oSection
 
-    Private cAliasTMP := GetNextAlias()
+    Private cPerg      := "ZFISR001R2"
+    Private cAliasTMP  := GetNextAlias()
     Private lMvNFLeiZF := SuperGetMV("MV_NFLEIZF",,.F.)
-    Private __cSelNfs := ""
+    Private __cSelNfs  := ""
 
 	// Cria as perguntas em SX1
 	CriaSX1()
 
 	  oReport:= TReport():New("ZFISR011",;
                             "Saidas",;
-                            "ZFISR001R2",;
+                            cPerg,;
                             {|oReport|  ReportPrint(oReport)},;
                             "Este relatorio efetua a impressão das notas fiscais de saida")
 	oReport:HideParamPage()     // Desabilita a impressao da pagina de parametros.
