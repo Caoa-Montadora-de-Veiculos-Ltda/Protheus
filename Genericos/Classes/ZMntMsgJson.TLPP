@@ -1,0 +1,344 @@
+#include "tlpp-core.th"
+
+/*/{Protheus.doc} ZMntMsgJson
+    Classe utilitária para gravação de msgs retornando json.
+    @author DAC
+    @since   08/08/2026
+/*/
+//Namespace custom.caoa.integracao.duimp
+class ZMntMsgJson
+    Private data oMsgRetJson                                    As Array
+    Private data lGravaLogFisico                                As Logical
+    Private data xJsonLog                                       As Variant
+    Private data cEmpFil                                        As Character
+    Private data oBrwLayout                                     As Object
+
+    public method New() Constructor
+    public method IncluiLayout(_aCabecLay, _aOpcao)             As Object
+    public method GetMsgByRef()                                 As array
+    public Method ConfigParametros()                            As Variant
+    public Method ExibirBrowseLogs( __lViewLog As Logical)       As Variant
+    public Method MntLayoutPadrao()                             As Variant
+    public Method AddMsgByRef(_cRef, _cMsg, _nLinha,  _cCampo, _xValorCpo, _XValorXls, _nReg, _cDoc, _oJson) As variant
+
+endclass
+
+/*/{Protheus.doc} ExibirBrowseLogs
+Construtor e inicializador do Dicionário
+@author DAC - Denilso
+@since 25/11/2026
+/*/
+Method New() class ZMntMsgJson
+    Self:oMsgRetJson        := {}
+    Self:lGravaLogFisico    := .F.
+    Self:xJsonLog           := ""
+    Self:cEmpFil            := ""
+    Self:oBrwLayout         := JsonObject():New()
+Return self
+
+/*/{Protheus.doc} AddMsgByRef
+Registra internamente uma msg estruturado no formato de JsonObject.
+/*/
+Method AddMsgByRef(_cRef, _cMsg, _nLinha,  _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson) class ZMntMsgJson
+Local _oMsg := JsonObject():New() as object
+
+Default _cRef       := ""
+Default _cMsg       := ""
+Default _nLinha     := 0
+Default _cCampo     := ""
+Default _xValorCpo  := ""  
+Default _XValorXls  := "" 
+Default _nReg       := 0     
+Default _cDoc       := ""
+Default _oJson      := Nil
+
+    _oMsg["Referencia"]     := _cRef
+    _oMsg["Descricao"]      := _cMsg
+    _oMsg["Linha"]          := _nLinha
+    _oMsg["Campo"]          := _cCampo
+    _oMsg["Vlr_Original"]   := cValToChar(_xValorCpo)
+    _oMsg["Vlr_Planilha"]   := cValToChar(_XValorXls)
+    _oMsg["Reg_Ajustado"]   := _nReg
+    //_oMsg["Documento"]   := _cDoc
+
+    Aadd(Self:oMsgRetJson, _oMsg)
+
+Return Nil 
+
+/*/{Protheus.doc} GetMsgByRef
+Retorna o array contendo todas as mensagens capturados.
+/*/
+Method GetMsgByRef() as array class ZMntMsgJson
+Return Self:oMsgRetJson
+
+/*/{Protheus.doc} ExibirBrowseLogs
+Configura parametros iniciais
+@author DAC - Denilso
+@since 25/11/2026
+/*/
+Method ConfigParametros(_oJson) as Variant class ZMntMsgJson
+    ::lGravaLogFisico   := .T.
+    ::xJsonLog          := If(Valtype(_oJson) == "J",_oJson,"")
+    ::cEmpFil           := FWCodEmp()+FWCodFil()                
+Return Nil
+
+/*/{Protheus.doc} ExibirBrowseLogs
+Abre os logs gerados em uma tela de FWMBrowse com suporte a impressão.
+@author DAC - Denilso
+@since 25/11/2026
+/*/
+Method ExibirBrowseLogs(_lViewLog) class ZMntMsgJson
+Local _aRotinaBKP    := {}                  As Array                
+Local _aArea         := GetArea()           As Array
+Local _aFields                              As Array
+Local _aBrowse                              As Array
+Local _oTempTable                           As Object
+Local _oBrowse                              As Object
+Local _oItem                                As Object
+Local _oBrwLayout                           As Object 
+Local _oColJson                             As Object
+Local _nPos                                 As Numeric
+Local _cAliasTemp                           As Character
+Local _cCampo                               As CharacTer
+Local _cTitulo                              As CharacTer
+Local _cTipo                                As CharacTer
+Local _cPicture                             As CharacTer
+Local _cRegra                               As CharacTer
+Local _cCor                                 As CharacTer
+Local _cTag                                 As CharacTer
+Local _xVar                                 As Variant
+Local _nPosCpo                              As Numeric
+Local _nTamanho                             As Numeric
+Local _nDecimal                             As Numeric
+
+Default _lViewLog    := .F. 
+
+    _lViewLog :=  If(IsBlind(), .F., _lViewLog)
+    If !_lViewLog
+        Return Nil //montar gravação do log com conout neste caso
+    Endif 
+    
+    _oBrwLayout := Self:oBrwLayout
+    If !_oBrwLayout:HasProperty("campos") .Or. ValType(_oBrwLayout["campos"]) <> "A"
+        //caso não tenha layout definico deixo o padrão
+        Self:MntLayoutPadrao()
+    EndIf
+    If Type("aRotina") == "A"    
+        _aRotinaBKP  := aRotina
+    Endif   
+    aRotina := {}
+    // Valida se existem logs na propriedade da própria classe
+    if Self:oMsgRetJson == Nil .or. Len(Self:oMsgRetJson) == 0
+        MsgInfo("Não existem logs registrados para visualização.", "Atenção")
+        return Nil
+    endif
+    SetRegua(Len(Self:oMsgRetJson))
+    IncRegua("Preparando log ...")
+    _cAliasTemp := GetNextAlias()
+
+    // Definição da Tabela Temporária estes dados sempre serão fixos
+    _aBrowse := {}
+    _aFields := {}
+    aCampos := _oBrwLayout["campos"]
+    aSort(aCampos, , , {|x, y| x["ordem"] < y["ordem"] })
+    For _nPos := 1 To Len( aCampos)
+        _oColJson := aCampos[_nPos]
+        If ValType(_oColJson) == "J"  
+            _cCampo   := AllTrim(cValToChar(_oColJson["campo"]))
+            _cTitulo  := AllTrim(cValToChar(_oColJson["titulo"]))
+            _cTipo    := "C" // IIf(_oColJson:HasProperty("tipo")    .And. !Empty(_oColJson["tipo"])           , _oColJson["tipo"]     , "C")
+            _cPicture := IIf(_oColJson:HasProperty("picture") .And. !Empty(_oColJson["picture"])        , _oColJson["picture"]  , "@!")
+            _nTamanho := IIf(_oColJson:HasProperty("tamanho") .And. ValType(_oColJson["tamanho"]) == "N", _oColJson["tamanho"]  , 30)
+            _nDecimal := IIf(_oColJson:HasProperty("decimal") .And. ValType(_oColJson["decimal"]) == "N", _oColJson["decimal"]  , 0)
+            If _oColJson["visual"]
+                Aadd(_aBrowse, {_cCampo, _cTitulo, _cTipo, _cPicture, _nTamanho})
+            Endif 
+            AAdd(_aFields, {_cCampo, _cTipo, _nTamanho,  _nDecimal})
+        EndIf
+    Next _nPos
+    _oTempTable := FWTemporaryTable():New(_cAliasTemp)
+    _oTempTable:SetFields(_aFields)
+    //Não criar indices deixar vir na forma que foi gerada o log
+    // Criação dos Índices para habilitar a Pesquisa  
+    // O usuário poderá pesquisar pela Referência (Ordem 1) ou pela Descrição (Ordem 2)
+    //_oTempTable:AddIndex("01", {"LOG_REF"})
+    //_oTempTable:AddIndex("02", {"LOG_DESC"})
+    _oTempTable:Create()
+    // Populando a Tabela Temporária
+    For _nPos := 1 to Len(::oMsgRetJson)
+        IncRegua("Preparando log ...")
+        //Pegar a linha do log gravada
+        _oItem   := Self:oMsgRetJson[_nPos]  
+        RecLock(_cAliasTemp, .T.)
+        For _nPosCpo := 1 To Len(aCampos) //To (_cAliasTemp)->(FCount())
+            //Separar os campos do log informados
+            _cTag       := AllTrim(cValToChar(aCampos[_nPosCpo]["tag"]))  //acampos foi carregada acima 
+            _cCampo     := AllTrim(aCampos[_nPosCpo]["campo"])
+            _nTamanho   := aCampos[_nPosCpo]["tamanho"]  //Len((_cAliasPesq)->(FieldGet(FieldPos(_cCampo))))//IIf(_oItem:HasProperty("tamanho") .And. ValType(_oColJson["tamanho"]) == "N", _oColJson["tamanho"]  , 30)
+            _xVar       := Padr(cValToChar( _oItem[_cTag]), _nTamanho)
+            (_cAliasTemp)->(FieldPut(FieldPos(_cCampo), _xVar))
+        Next _nPosCpo
+        (_cAliasTemp)->(MsUnlock())
+    next _nPos
+
+    (_cAliasTemp)->(DbGoTop())
+
+    // Montagem do Browse para o Usuário
+    _oBrowse := FWMBrowse():New()
+    _oBrowse:SetAlias(_cAliasTemp)
+    _oBrowse:SetDescription("Visualização dos Logs de Processamento")
+    _oBrowse:DisableDetails()
+	_oBrowse:SetMenuDef('')
+    _oBrowse:SetIgnoreARotina(.T.)   // Indica que a mbrowse, ira ignorar a variavel private aRotina na construção das opções de menu.
+    _oBrowse:SetWalkThru(.F.)
+    _oBrowse:DisableConfig()         // Desabilita a utilização do Browse
+    _oBrowse:SetAmbiente(.F.)        //Habilita a utilização da funcionalidade Ambiente no Browse
+    _oBrowse:SetFixedBrowse(.T.)
+	_oBrowse:DisableDetails()
+    _oBrowse:ForceQuitButton()     
+
+    // Habilita o botão de Filtro no menu para o usuário criar filtros dinâmicos
+    _oBrowse:SetUseFilter(.T.)
+
+    //inclui filtro
+    If _oBrwLayout:HasProperty("filtros")
+        aCampos := _oBrwLayout["filtros"]
+        For _nPos := 1 To Len(aCampos)
+            _cRegra     := aCampos[_nPos]["regra"]
+            _cCor       := aCampos[_nPos]["cor"]
+            _cTitulo    := aCampos[_nPos]["titulo"]
+            _oBrowse:AddLegend(_cRegra, _cCor , _cTitulo)
+        Next 
+    Endif     
+
+    //montagem do browse
+    For _nPos := 1 To Len(_aBrowse)
+        _cCampo     :=  _aBrowse[_nPos,1]  
+        _cTitulo    :=  _aBrowse[_nPos,2]
+        _cTipo      :=  _aBrowse[_nPos,3]
+        _cPicture   :=  _aBrowse[_nPos,4]
+        _nTamanho   :=  _aBrowse[_nPos,5]
+        // _xValor     := (_cAliasTemp)->(FIELDGET(FIELDPOS(_CCAMPO)))   
+        _oBrowse:AddColumn({ _cTitulo , ;
+                            MontaBlocoColuna(_cAliasTemp, _cCampo), ;   
+                            _cTipo, ; 
+                            _cPicture, ; 
+                            If(_cTipo=="N",2,1), ;
+                            _nTamanho })
+    Next _nPos 
+
+    // Botão de Sair
+	_oBrowse:AddButton("Fechar"	, { || MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
+    // Exibe a tela
+    _oBrowse:Activate()
+
+If Select(_cAliasTemp) > 0
+    (_cAliasTemp)->(DbCloseArea())
+Endif 
+// Limpeza da Tabela Temporária ao Fechar
+_oTempTable:Delete()
+RestArea(_aArea)
+If Len(_aRotinaBKP) > 0
+    aRotina := _aRotinaBKP 
+Endif    
+return Nil
+
+/*/{Protheus.doc} MontaBlocoColuna
+Monta colunas do browse.
+@type method
+@author Denilso
+/*/
+Static Function MontaBlocoColuna(cAlias, cCampo)
+Return {|| IIf(Select(cAlias) > 0 .And. (cAlias)->(FieldPos(cCampo)) > 0, (cAlias)->(FieldGet(FieldPos(cCampo))), Nil) }
+
+/*/{Protheus.doc} IncluiLayout
+Monta e armazena na propriedade oBrwLayout os campos de coluna e opcoes/legendas.
+@type method
+@author Denilso
+/*/
+Method IncluiLayout(_aCabecLay As Array, _aOpcao As Array) As Object Class ZMntMsgJson
+Local _oItem       As Object
+Local _aCamposJson As Array
+Local _aOpcoesJson As Array
+Local _nPos        As Numeric
+
+Default _aCabecLay := {}
+Default _aOpcao    := {}
+
+    _aCamposJson := {}
+    _aOpcoesJson := {}
+    If ValType(Self:oBrwLayout) <> "J"
+        Self:oBrwLayout := JsonObject():New()
+    EndIf
+    Self:oBrwLayout["campos"]  := {}
+    Self:oBrwLayout["filtros"] := {}
+    If Len(_aCabecLay) == 0 .Or. Len(_aCabecLay[1]) < 2
+        Return Nil
+    Endif 
+    // Mapeia colunas do Browse
+    // Esperado por item de _aCabecLay: { cCampo, cTitulo, cTipo, cPicture, nTamanho, nDecimal } (opcionais a partir do 3o)
+    For _nPos := 1 To Len(_aCabecLay)
+        _oItem := JsonObject():New()
+        _oItem["tag"]       := AllTrim(cValToChar(_aCabecLay[_nPos][1]))
+        _oItem["campo"]     := AllTrim(cValToChar(_aCabecLay[_nPos][2]))
+        _oItem["titulo"]    := AllTrim(cValToChar(_aCabecLay[_nPos][3]))
+        _oItem["tipo"]      := IIf(Len(_aCabecLay[_nPos]) >= 4 .And. !Empty(_aCabecLay[_nPos][4])           , _aCabecLay[_nPos][4], "C")
+        _oItem["tamanho"]   := IIf(Len(_aCabecLay[_nPos]) >= 5 .And. ValType(_aCabecLay[_nPos][5]) == "N"   , _aCabecLay[_nPos][5], 10)
+        _oItem["decimal"]   := IIf(Len(_aCabecLay[_nPos]) >= 6 .And. ValType(_aCabecLay[_nPos][6]) == "N"   , _aCabecLay[_nPos][6], 00)
+        _oItem["picture"]   := IIf(Len(_aCabecLay[_nPos]) >= 7 .And. !Empty(_aCabecLay[_nPos][7])           , _aCabecLay[_nPos][7], "")
+        _oItem["ordem"]     := IIf(Len(_aCabecLay[_nPos]) >= 8 .And. ValType(_aCabecLay[_nPos][8]) == "C"   , _aCabecLay[_nPos][8], _nPos)
+        _oItem["visual"]    := IIf(Len(_aCabecLay[_nPos]) >= 9 .And. ValType(_aCabecLay[_nPos][9]) == "L"   , _aCabecLay[_nPos][9], .F.)
+        AAdd(_aCamposJson, _oItem)
+    Next _nPos
+
+    // Mapeia opcoes / legendas
+    If Len(_aCabecLay) == 0 .Or. Len(_aOpcao[_nPos]) < 3
+        Return Nil
+    Endif 
+    For _nPos := 1 To Len(_aOpcao)
+            _oItem := JsonObject():New()
+            _oItem["regra"]     := _aOpcao[_nPos][1]
+            _oItem["cor"]       := _aOpcao[_nPos][2]
+            _oItem["titulo"]    := _aOpcao[_nPos][3]
+            AAdd(_aOpcoesJson, _oItem)
+    Next _nPos
+    Self:oBrwLayout["campos"]  := _aCamposJson
+    Self:oBrwLayout["filtros"] := _aOpcoesJson
+
+Return Self:oBrwLayout
+
+
+/*/{Protheus.doc} ZMntMsgJson
+Monta layout padrão caso não exista.
+@type method
+@author Denilso
+/*/
+Method MntLayoutPadrao() Class ZMntMsgJson
+Local _aCabecLay    := {}                   As Array
+Local _aOpcao       := {}                   As Array
+                    // Json           Campo          Titulo              Tp  Tam  Dec Pict    Ord  Viualiza 
+    AAdd(_aCabecLay, {"Descricao"   , "LOG_DESC"    ,"Descrição"        ,"C", 150, 00, "@!"  , 01, .T. })
+    AAdd(_aCabecLay, {"Linha"       , "LOG_POS"     ,"Posição/Linha"    ,"N", 010, 00,       , 02, .T. })
+    AAdd(_aCabecLay, {"Campo"       , "LOG_CPO"     ,"Campo"            ,"C", 015, 00, "@!"  , 03, .T. })
+    AAdd(_aCabecLay, {"Vlr_Original", "LOG_VLRORI"  ,"Original"         ,"C", 050, 00,       , 04, .T. })
+    AAdd(_aCabecLay, {"Vlr_Planilha", "LOG_VLRXLS"  ,"Vlr Planilha"     ,"C", 050, 00,       , 05, .T. })
+    AAdd(_aCabecLay, {"Reg_Ajustado", "LOG_REG"     ,"Reg. Ajustado"    ,"C", 015, 00,       , 06, .T. })
+    AAdd(_aCabecLay, {"Referencia"  , "LOG_REF"     ,"Status"           ,"C", 002, 00,       , 06, .T. })
+
+                // Regra             Cor             Titulo
+    Aadd(_aOpcao,{"LOG_REF == '00'", "WHITE"      , "Inicio"                         , })
+    Aadd(_aOpcao,{"LOG_REF == '01'", "RED"        , "Reg Tabela com Inconsistências"})
+    Aadd(_aOpcao,{"LOG_REF == '02'", "BLUE"       , "Excel Arquivo"})
+    Aadd(_aOpcao,{"LOG_REF == '03'", "GREEN"      , "Alterado Registro"})
+    Aadd(_aOpcao,{"LOG_REF == '04'", "YELLOW"     , "Resumo"})
+    Aadd(_aOpcao,{"LOG_REF == '05'", "PINK"       , "Despachante DAT"})
+    Aadd(_aOpcao,{"LOG_REF == '06'", "ORANGE"     , "Aviso"})
+    Aadd(_aOpcao,{"LOG_REF == '07'", "BR_CANCEL"  , "Reg Planilha não utilizado"})
+    Aadd(_aOpcao,{"LOG_REF == '08'", "BROWN"      , "Inconsistencia NCM"})
+    Aadd(_aOpcao,{"LOG_REF == '99'", "BLACK"      , "Final"})
+
+    Self:IncluiLayout( _aCabecLay, _aOpcao )
+Return Nil     
+
+
+

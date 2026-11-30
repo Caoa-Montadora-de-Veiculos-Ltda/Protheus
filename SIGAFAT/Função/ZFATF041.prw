@@ -91,82 +91,74 @@ Return _aRotina
  ModelDef: Definição da regra de negócio e dados
 -----------------------------------------------------------------------------*/
 Static Function ModelDef()
-Local oStruct                                       As object
-Local oModel                                        As object
+Local _oStruct                                      As object
+Local _oModel                                       As object
 Local _cTitulo := "Controle de Credito a Vista"     As CharacTer
-Local aCampos                                       As Array
-Local i                                             As Numeric
-Local cCampo                                        As Character
-Local bWhen                                         As CodeBlock
+Local _aCampos                                      As Array
+Local _nPos                                         As Numeric
+Local _cCampo                                       As Character
+Local _bWhen                                        As CodeBlock
 Local _bVldPre 		                                As CODEBLOCK
 Local _bVldPos 		                                As CODEBLOCK
 Local _bVldCommit 	                                As CODEBLOCK
 Local _bVldCan 		        						As CODEBLOCK 			
 
-    oStruct := FWFormStruct(1, "ZA8")
+    _oStruct := FWFormStruct(1, "ZA8")
     DbSelectArea("SA6")
     // Aplica a regra de edição dinamicamente no MODELO (FWFormStruct 1)
-    aCampos := oStruct:GetFields()
-    For i := 1 To Len(aCampos)
-        cCampo := aCampos[i][3]
-        If cCampo == "ZA8_FILIAL"
+    _aCampos := _oStruct:GetFields()
+    For _nPos := 1 To Len(_aCampos)
+        _cCampo := _aCampos[_nPos][3]
+        If _cCampo == "ZA8_FILIAL"
             Loop
         EndIf
         // Utiliza macro substituição para amarrar o nome de cada campo no bloco
-        bWhen := &( "{ |oFld| VldWhenZA8(oFld, '" + cCampo + "') }" )
-        oStruct:SetProperty(cCampo, MODEL_FIELD_WHEN    , bWhen)
-	    oStruct:SetProperty(cCampo, MODEL_FIELD_VALID   , {|x| fValidPre(x) } )
-    Next i
-
+        _bWhen := &( "{ |oFld| VldWhenZA8(oFld, '" + _cCampo + "') }" )
+        _oStruct:SetProperty(_cCampo, MODEL_FIELD_WHEN    , _bWhen)
+	    _oStruct:SetProperty(_cCampo, MODEL_FIELD_VALID   , {|x| fValidPre(x) } )
+    Next _nPos
     // ------------------------------------------------------------------------
     // CRIANDO O GATILHO (TRIGGER): 
     // Quando ZA8_VLRDEP for preenchido, joga o mesmo valor para ZA8_SALDO
     // ------------------------------------------------------------------------
-    //oStruct:AddTrigger("ZA8_VLRDEP", "ZA8_SALDO", {|| .T. }, {|| FwFldGet("ZA8_VLRDEP") })
-    _bGatilho := {|oModel| ZFGatilho(oModel, 'ZA8_BANCO')}
-	oStruct:AddTrigger( 'ZA8_BANCO'	, 'ZA8_CONTA ', { || .T. }	,_bGatilho )    
-
-    _bGatilho := {|oModel| ZFGatilho(oModel, 'ZA8_VLRDEP')}
-	oStruct:AddTrigger( 'ZA8_VLRDEP'	, 'ZA8_SALDO ', { || .T. }	,_bGatilho )    
-
+    //_oStruct:AddTrigger("ZA8_VLRDEP", "ZA8_SALDO", {|| .T. }, {|| FwFldGet("ZA8_VLRDEP") })
+    _bGatilho := {|_oModel| ZFGatilho(_oModel, 'ZA8_BANCO')}
+	_oStruct:AddTrigger( 'ZA8_BANCO'	, 'ZA8_CONTA ', { || .T. }	,_bGatilho )    
+    _bGatilho := {|_oModel| ZFGatilho(_oModel, 'ZA8_VLRDEP')}
+	_oStruct:AddTrigger( 'ZA8_VLRDEP'	, 'ZA8_SALDO ', { || .T. }	,_bGatilho )    
     _bVldCommit 	:= { || fValidCommit() }
-    oModel := MPFormModel():New('L.C. a Vista', _bVldPre, _bVldPos, _bVldCommit, _bVldCan) 
-
-    oModel:AddFields("ZA8MASTER", /*cOwner*/, oStruct)
-    
-    
+    _oModel := MPFormModel():New('L.C. a Vista', _bVldPre, _bVldPos, _bVldCommit, _bVldCan) 
+    _oModel:AddFields("ZA8MASTER", /*cOwner*/, _oStruct)
     // Regra de inicialização que foi corrigida anteriormente
-    oModel:SetActivate({|oMod| FwInitZA8(oMod)})
+    _oModel:SetActivate({|oMod| FwInitZA8(oMod)})
+    _oModel:SetDescription(_cTitulo)
+   	_oModel:SetPrimaryKey({'R_E_C_N_O_'})
 
-    oModel:SetDescription(_cTitulo)
-   	oModel:SetPrimaryKey({'R_E_C_N_O_'})
-
-Return oModel
+Return _oModel
 
 
 /*-----------------------------------------------------------------------------
  ViewDef: Definição do Ecrã e Interface
 -----------------------------------------------------------------------------*/
 Static Function ViewDef()
-Local oModel                            As object
-Local oStruct                           As object
-Local oView                             As object
+Local _oModel                            As object
+Local _oStruct                           As object
+Local _oView                             As object
 
-    oModel  := FWLoadModel("ZFATF041")
-    oStruct := FWFormStruct(2, "ZA8")
-    oView   := FWFormView():New()
-
+    _oModel  := FWLoadModel("ZFATF041")
+    _oStruct := FWFormStruct(2, "ZA8")
+    _oView   := FWFormView():New()
     // O bloqueio de campos não é mais feito na View, pois já está mapeado no ModelDef
-    oView:SetModel(oModel)
-    oView:AddField("VIEW_ZA8", oStruct, "ZA8MASTER")
-    oView:CreateHorizontalBox("TELA", 100)
-    oView:SetOwnerView("VIEW_ZA8", "TELA")
-	oView:SetCloseOnOk({||.T.})
+    _oView:SetModel(_oModel)
+    _oView:AddField("VIEW_ZA8", _oStruct, "ZA8MASTER")
+    _oView:CreateHorizontalBox("TELA", 100)
+    _oView:SetOwnerView("VIEW_ZA8", "TELA")
+	_oView:SetCloseOnOk({||.T.})
 
-Return oView
+Return _oView
 
 
-Static function ZFGatilho(oModel, _xCampo)
+Static function ZFGatilho(_oModel, _xCampo)
 Local _xRet                 As Variant  
 Local _cVar                 As Character
 
@@ -175,18 +167,18 @@ Begin Sequence
 		Break 
 	Endif 
     If AllTrim(_xCampo) == "ZA8_BANCO"
-        _cVar := oModel:GetValue("ZA8_BANCO")
+        _cVar := _oModel:GetValue("ZA8_BANCO")
         If _cVar == SA6->A6_COD
-            oModel:SetValue("ZA8_NOMBCO"	, AllTrim(SA6->A6_NOME))
+            _oModel:SetValue("ZA8_NOMBCO"	, AllTrim(SA6->A6_NOME))
             _xRet   := AllTrim(SA6->A6_CONTA)     
         Else 
 		    _aRet 	:= GetAdvFVal('SA6',{'A6_COD','A6_AGENCIA','A6_DVAG',"A6_CONTA","A6_NOME"},FwxFilial("SA6")+_cVar,1)  //,{'','',}
-            oModel:SetValue("ZA8_CONTA"	    , AllTrim(_aRet[4]))
-            oModel:SetValue("ZA8_NOMBCO"	, AllTrim(_aRet[5]))
+            _oModel:SetValue("ZA8_CONTA"	    , AllTrim(_aRet[4]))
+            _oModel:SetValue("ZA8_NOMBCO"	, AllTrim(_aRet[5]))
             _xRet   := _aRet[4]
         Endif 
     Else
-		_xRet 		:= oModel:GetValue(_xCampo)
+		_xRet 		:= _oModel:GetValue(_xCampo)
     Endif
 
 End Sequence
@@ -197,20 +189,20 @@ Return _xRet
  Função: VldWhenZA8
  Objetivo: Avalia em runtime (tempo de execução) se o campo deve ser editável
 -----------------------------------------------------------------------------*/
-Static Function VldWhenZA8(oFld, cCampo)
+Static Function VldWhenZA8(oFld, _cCampo)
 Local nOper := oFld:GetOperation()
 Local lRet  := .F.
 
     If nOper == 3 // Inclusão
-        If cCampo $ "ZA8_BANCO|ZA8_AGENC|ZA8_DIGITO|ZA8_CONTA|ZA8_DTDEP|ZA8_VLRDEP|ZA8_ATIVO|ZA8_OBS"
+        If _cCampo $ "ZA8_BANCO|ZA8_AGENC|ZA8_DIGITO|ZA8_CONTA|ZA8_DTDEP|ZA8_VLRDEP|ZA8_ATIVO|ZA8_OBS"
             lRet := .T.
         EndIf
     ElseIf nOper == 4 // Alteração
-        If cCampo $ "ZA8_ATIVO|ZA8_OBS" .And.  ZA8->ZA8_STATUS <> "U"  //Somente permite alterar o campo de Ativo e Observação se estiver com status Aberto
+        If _cCampo $ "ZA8_ATIVO|ZA8_OBS" .And.  ZA8->ZA8_STATUS <> "U"  //Somente permite alterar o campo de Ativo e Observação se estiver com status Aberto
             lRet := .T.
         EndIf
     ElseIf nOper == 9 // Cancelamento
-        If cCampo == "ZA8_OBS"
+        If _cCampo == "ZA8_OBS"
             lRet := .T.
         EndIf
     EndIf
@@ -220,29 +212,27 @@ Return lRet
 /*-----------------------------------------------------------------------------
  Função de Inicialização (Preenchimento Automático)
 -----------------------------------------------------------------------------*/
-Static Function FwInitZA8(oModel)
-Local nOperacao := oModel:GetOperation()
-Local cNextCod  := ""
-Local oModelZA8 := oModel:GetModel("ZA8MASTER") // Acessa diretamente a estrutura de campos
+Static Function FwInitZA8(_oModel)
+Local _nOperacao := _oModel:GetOperation()
+Local _cNextCod  := ""
+Local _oModelZA8 := _oModel:GetModel("ZA8MASTER") // Acessa diretamente a estrutura de campos
 
-    If nOperacao == 3 // Inclusão
-        cNextCod := GetMaxCodZA8()
-        
+    If _nOperacao == 3 // Inclusão
+        _cNextCod := GetMaxCodZA8()
         // LoadValue injeta o valor na estrutura de dados ignorando a trava de tela (WHEN)
-        oModelZA8:LoadValue("ZA8_COD"   , cNextCod)
-        oModelZA8:LoadValue("ZA8_CODCLI", SA1->A1_COD)
-        oModelZA8:LoadValue("ZA8_LOJACL", SA1->A1_LOJA)
-        oModelZA8:LoadValue("ZA8_DTDEP" , dDataBase)
-        oModelZA8:LoadValue("ZA8_DTINC" , dDataBase)
-        oModelZA8:LoadValue("ZA8_DTLIB" , Date())
-        oModelZA8:LoadValue("ZA8_USUINC", RetCodUsr())
-        oModelZA8:LoadValue("ZA8_ATIVO" , "1") // Padrão: Ativo
-
-    ElseIf nOperacao == 9 // Cancelar
+        _oModelZA8:LoadValue("ZA8_COD"   , _cNextCod)
+        _oModelZA8:LoadValue("ZA8_CODCLI", SA1->A1_COD)
+        _oModelZA8:LoadValue("ZA8_LOJACL", SA1->A1_LOJA)
+        _oModelZA8:LoadValue("ZA8_DTDEP" , dDataBase)
+        _oModelZA8:LoadValue("ZA8_DTINC" , dDataBase)
+        _oModelZA8:LoadValue("ZA8_DTLIB" , Date())
+        _oModelZA8:LoadValue("ZA8_USUINC", RetCodUsr())
+        _oModelZA8:LoadValue("ZA8_ATIVO" , "1") // Padrão: Ativo
+    ElseIf _nOperacao == 9 // Cancelar
         // Injeta os dados do cancelamento silenciosamente
-        oModelZA8:LoadValue("ZA8_DTCANC", dDataBase)
-        oModelZA8:LoadValue("ZA8_USUCAN", RetCodUsr())
-        oModelZA8:LoadValue("ZA8_STATUS", "C")
+        _oModelZA8:LoadValue("ZA8_DTCANC", dDataBase)
+        _oModelZA8:LoadValue("ZA8_USUCAN", RetCodUsr())
+        _oModelZA8:LoadValue("ZA8_STATUS", "C")
     EndIf
 
 Return .T.
@@ -302,11 +292,9 @@ Begin Sequence
 	If !Empty(_xCpoVld)
 		_xCampo 	:= _xCpoVld
 	Endif
-
 	If Empty(_xCampo)
 		Break 
 	Endif 	
-
     If _nOpc == 9   //Cancelamento           
 		_xVar :=  _oModel:GetValue("ZA8_STATUS")
         If !_xVar $ "A_ "
@@ -374,12 +362,66 @@ End Transaction
 If _lret  .And. Valtype(_oModel) =="O" .And. _nOpc == MODEL_OPERATION_INSERT
  	_cCodCli    :=  _oModel:GetValue("ZA8_CODCLI")
  	_cLoja      :=  _oModel:GetValue("ZA8_LOJA")
-    U_ZLCAVZA8(_cCodCli, _cLoja)
+    FGravaZA8(_cCodCli, _cLoja)
 Endif
 
 Return _lRet
 
 
 
+/*/{Protheus.doc} FGravaZA8
+Gravar o saldo existente da tabela za8 no cadastro de clientes, saldo a vista
+esta funcionalidade será chamado pelo menu
+@param      _cCodCli 	- Cliente Faturamento  
+			_cLoja		- loja Contratos
+@return     Logico
+@author     DAC Denilso
+@version    
+@project	GAP758 - Melhoria Limite de Credito a vista  29/09/2026
+@since      29/09/2026
+/*/
+User Function FGravaZA8(_cCodCli, _cLoja)
+Local _lRet         := .F.                                      As Logical
+Local _nSaldo       := 0                                        As Numeric
+Local _cAliasPesq  	:= GetNextAlias()				            As character
+Local _cUtilizado   := "U"                                      As Character 
+
+Default _cCodCli	:= ""
+Default _cLoja		:= ""
+
+Begin Sequence 
+	If Empty(_cCodCli)
+		Break
+	Endif 
+    If Empty(_cLoja) 
+        _cLoja := U_XLJLCREDito(_cCodCli)   //zpecfuna
+    Endif 
+
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
+		SELECT 	NVL(SUM(ZA8.ZA8_SALDO),0) OVER () AS NSALDO
+		FROM    %Table:ZA8% ZA8
+        WHERE   ZA8.%NotDel% 
+            AND ZA8.ZA8_FILIAL 	= %xFilial:ZA8%
+            AND ZA8.ZA8_STATUS  NOT IN(%Exp:_cUtilizado%) 
+            AND ZA8.ZA8_CODCLI  = %Exp:_cCodCli%
+            AND ZA8.ZA8_LOJACL  = %Exp:_cLoja%
+	EndSql
+    If (_cAliasPesq)->(!Eof()) .And.  (_cAliasPesq)->NSALDO > 0
+        _nSaldo := (_cAliasPesq)->NSALDO
+    Endif
+
+    If 	Reclock("SA1", .F.)
+	    SA1->a1_xlcdepa := _nSaldo
+	    SA1->(MsUnlock())
+    Else 
+		Break
+    Endif
+	_lRet := .T.
+End Sequence
+If Select((_cAliasPesq)) <> 0
+	(_cAliasPesq)->(DbCloseArea())
+	Ferase(_cAliasPesq+GetDBExtension())
+Endif 
+Return _lRet
 
 

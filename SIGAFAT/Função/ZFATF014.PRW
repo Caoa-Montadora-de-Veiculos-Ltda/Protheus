@@ -53,7 +53,8 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 
 	_lDebug := .F. 
 	If _lDebug 
-		U_ZFT14NOV()
+		//U_ZFT14NOV()
+		U_ZFCADZSJ()
 		Return Nil
 	Endif 
 
@@ -1279,7 +1280,7 @@ Return _lRet
 //U_ZFT14NOV("000002")         FILIAL 2
 //U_ZFT14NOV("000615")         FILIAL 1
  
-Function U_ZFT14NOV(_cCliFat, _cLoja , _cTpCred, _cStatusFil, _lZera, _lMens)
+Function U_ZFT14NOV(_cCliFat, _cLoja , _cTpCred, _cStatusFil, _lZera, _lViewLog)
 Local _nRegSA1 		:= SA1->(Recno()) 		As Numeric
 Local _oController 	 						As Object 
 Local _oGrava								As Object 
@@ -1290,12 +1291,12 @@ Default _cTpCred			:= ""
 Default _cLoja				:= "" 
 Default _cStatusFil			:= ""
 Default _lZera				:= .F. 
-Default _lMens				:= .F. 
+Default _lViewLog			:= .T. 
 
 
 	_cCliFat := "000002"
 	_oController 	:= ProcessaLCCliente():New()
-	_oGrava			:= _oController:CalculaLC( _cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lMens )
+	_oGrava			:= _oController:CalculaLC( _cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lViewLog )
     
 	//_oGrava["a1_xstafp"]  //_cRet
 	//_oGrava["a1_xfpatr"]  //Valor atraso
