@@ -16,11 +16,11 @@ Obs......:
 
 User Function ZPECR026()
 
-	Processa({|| U_RZPECR026()}	,"Aguarde... Geracao do Relatorio")
+	Processa({|| U_RZPECR26()}	,"Aguarde... Geracao do Relatorio")
 
 Return
 
-User Function RZPECR026()
+User Function RZPECR26()
 	Local aArea		  	:= GetArea()
 	Local cQuery	  	:= ""
 	Local cAliasTRB		:= GetNextAlias()
