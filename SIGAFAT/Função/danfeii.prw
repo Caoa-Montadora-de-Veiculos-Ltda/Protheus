@@ -20,8 +20,8 @@
 #DEFINE MAXITEMC   035					// Máxima de caracteres por linha de produtos/serviços
 #DEFINE MAXMENLIN  080					// Máximo de caracteres por linha de dados adicionais
 #DEFINE MAXMSG     013					// Máximo de dados adicionais por página
-#DEFINE MAXVALORC  015					// Máximo de caracteres por linha de valores numéricos
-#DEFINE MAXCODPRD  075					// Máximo de caracteres do codigo de produtos/servicos conforme o tamanho do quadro "Cod. prod"
+#DEFINE MAXVALORC  015					// Máximo de caracteres por linha de valores numéricos - Especifico CAOA
+#DEFINE MAXCODPRD  075					// Máximo de caracteres do codigo de produtos/servicos conforme o tamanho do quadro "Cod. prod" - Especifico CAOA
 #DEFINE MAXITEMN   018					// Leiaute NT 2026.010 (usado por PrtNewDnf; antigo MAXITEM)
 #DEFINE MAXITP2N   058					// Leiaute NT 2026.010 (usado por PrtNewDnf; antigo MAXITEMP2)
 #DEFINE MAXITP2FN  075					// Leiaute NT 2026.010 (usado por PrtNewDnf; antigo MAXITEMP2F)
@@ -88,10 +88,38 @@ private oRetNF
 
 If nTipo <> 1
 	lJob := (oDanfe:lInJob .or. oSetup == nil)
+	oDanfe:SetResolution(78) //Tamanho estipulado para a Danfe
+	oDanfe:SetPortrait()
+	oDanfe:SetPaperSize(DMPAPER_A4)
+	oDanfe:SetMargin(60,60,60,60)
+	oDanfe:lServer := if( lJob , .T., oSetup:GetProperty(PD_DESTINATION)==AMB_SERVER )
+	// ----------------------------------------------
+	// Define saida de impressão
+	// ----------------------------------------------
+	If lJob .or. oSetup:GetProperty(PD_PRINTTYPE) == IMP_PDF
+		oDanfe:nDevice := IMP_PDF
+		
+		//************ Especifico Caoa ******************
+		// ----------------------------------------------
+		// Define para salvar o PDF
+		// ----------------------------------------------
+		If Upper(Alltrim(FunName())) != "ZPECF013"
+			oDanfe:cPathPDF := if( lJob , SuperGetMV('MV_RELT',,"\SPOOL\") , oSetup:aOptions[PD_VALUETYPE] )
+		Else
+			oDanfe:cPathPDF := "C:\TEMP\"
+		EndIf	
 
-	DefineResolution(oDanfe, oSetup, lJob)
+	elseIf oSetup:GetProperty(PD_PRINTTYPE) == IMP_SPOOL
+		oDanfe:nDevice := IMP_SPOOL
+		oDanfe:SetParm( "-RFS")
+		// ----------------------------------------------
+		// Salva impressora selecionada
+		// ----------------------------------------------
+		fwWriteProfString(GetPrinterSession(),"DEFAULT", oSetup:aOptions[PD_VALUETYPE], .T.)
+		oDanfe:cPrinter := oSetup:aOptions[PD_VALUETYPE]
+	Endif
 
-	If lIsLoja .Or. Upper(Alltrim(FunName())) == "ZPECF013"
+	If lIsLoja .Or. Upper(Alltrim(FunName())) == "ZPECF013" //************ Especifico Caoa 
 		MV_PAR01 := SF2->F2_DOC
 		MV_PAR02 := SF2->F2_DOC
 		MV_PAR03 := SF2->F2_SERIE
@@ -427,6 +455,9 @@ If !lImpDir .or. MV_PAR04 == 0 /* Caso impressão de DANFE seja realizada via Aut
 
 			For nX := 1 To nLenNotas
 				If !Empty(aXML[nX][2])
+					//Customizaçao CAOA para pegar o XML 
+					cPegaXml := aXML[nX][2]
+					//GAP117.-.Exportacao.da.Danfe.e.XML.individualmente atravez do fonte ZFISF009
 					If !Empty(aXml[nX])
 						cAutoriza   := aXML[nX][1]
 						cCodAutDPEC := aXML[nX][5]
@@ -1507,6 +1538,14 @@ Else
 EndIf
 
 aTotais[11] := 	Transform(Val(oTotal:_ICMSTOT:_vNF:TEXT),"@e 9,999,999,999,999.99")
+
+//************ Especifico Caoa ******************
+IF Type("oTotal:_ICMSTOT:_vTotTrib")<>"U"
+	aTotais[12] := Transform(Val(oTotal:_ICMSTOT:_vTotTrib:TEXT),"@e 9,999,999,999,999.99")
+else
+	aTotais[12] := Transform( 0 ,"@e 9,999,999,999,999.99")
+ENDIF
+//************************************************
 
 //ÚÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿
 //³Impressão da Base de Calculo e ICMS nos campo Proprios do ICMS quando optante pelo Simples Nacional    ³
