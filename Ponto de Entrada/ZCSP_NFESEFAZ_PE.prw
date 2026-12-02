@@ -43,14 +43,15 @@ Local aRetorno		:= {}
 Local aArea         := GetArea()
 Local cCodCli       := " "
 Local cLoja         := " "
-Local aEspVei       := ZEspeciVei()
-Local aComb         := ZCombusVei()
 Local lVeic         := .F.
 Local lAlpha        := .F.
 Local cCondAlp      := SuperGetMv('CMV_CODALF',.F.," ")
 Local cEntrega		:= ""
 Local cHawb			:= ""
 Local _nRegSF1		:= 0
+
+Private aEspVei     := ZEspeciVei()
+Private aComb       := ZCombusVei()
 
 	//Avalia cliente nota de entrada e saida
 	If Alltrim(aNota[4]) == "1" .Or. (aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0")
@@ -178,7 +179,7 @@ Local _cCorInt															As Character
 Local _cVarPrd															As Character
 
 Local _nTam			:= 35												As Numeric
-Local _nTamIt		:= TamSX3("CD9_ITEM")[1]							As Numeric
+Local _nTamIt		:= TamSX3("D2_ITEM")[1]			 					As Numeric
 Local _nPos 															As Numeric
 Local _nCount															As Numeric
 
@@ -200,7 +201,7 @@ Begin Sequence
 			//Notas de devolução e Importação Entradas	 
 			//If _lVeic .Or. (aNota[5] $ "B/D" .And. Alltrim(aNota[4]) == "0") .Or. ;
 			//   (aNota[5] $ "N" .And. Alltrim(aNota[4]) == "0" .And. aDest[7] == "99999")  
-			_aAuxPrd := ZINFVEIC01(aNota, aProd, @_aTes, _cItem, _cCodCli, _cLoja, _cVeiTes)
+			_aAuxPrd := ZINFVEIC01(aNota, aProd[_nPos], @_aTes, _cItem, _cCodCli, _cLoja, _cVeiTes)
 			If _lAlpha  
 				Aadd(_aAuxPrd,	" "+ Substr(cCondAlp,5,34))
 				Aadd(_aAuxPrd,	Substr(cCondAlp,38,35))
@@ -208,7 +209,7 @@ Begin Sequence
 				Aadd(_aAuxPrd,	Substr(cCondAlp,106,35))
 			Endif 
 			_cCorInt := Posicione("VV2",7,xFilial("VV2")+aProd[_nPos][2],"VV2_CORINT")
-			aadd(aObsCont,{"corInterna",Alltrim(Posicione("VX5",1,xFilial("VX5")+"066"+cCorInt,"VX5_DESCRI"))})
+			aadd(aObsCont,{"corInterna",Alltrim(Posicione("VX5",1,xFilial("VX5")+"066"+_cCorInt,"VX5_DESCRI"))})
 			aadd(aObsCont,{"UserEnvio", Alltrim(Iif( Empty(cUsername), UsrRetName("000000"), cUsername)) }) 
 			aadd(aObsCont,{"Programa" ,"PROTHEUS"})
 		//Tratamento quando Motor	
@@ -259,12 +260,12 @@ Static Function ZINFVEIC01(aNota, aProd, _aTes, _cItem, _cCodCli, _cLoja, _cVeiT
 Local _cAliasPesq	:= GetNextAlias()				As Character
 Local _cLeft		:= ""							As Character
 Local _cCampos		:= ""							As Character
-
 Local _nRegSF1		:= 0							As Numeric
-
 Local _aRet 		:= {}							As Array
-
 Local _lImport		:= .F. 							As Logical
+Local cNota         := aNota[2]
+Local cSerie        := aNota[1]
+Local cProd         := aProd[2]
 
 Begin Sequence 
 	//Valida se a nota é de importação
@@ -281,8 +282,8 @@ Begin Sequence
 			FROM %table:SF1% SF1
 			WHERE SF1.%NotDel%
 				AND SF1.F1_FILIAL 	= %XFilial:SF1%
-				AND SF1.F1_DOC 		= %Exp:aNota[2]%
-				AND SF1.F1_SERIE 	= %Exp:aNota[1]%
+				AND SF1.F1_DOC 		= %Exp:cNota%
+				AND SF1.F1_SERIE 	= %Exp:cSerie%
 				AND SF1.F1_TIPO 	= 'N'
 				AND SF1.F1_FORMUL 	= 'S'
 				AND (SF1.F1_HAWB 	<> '      ' OR SF1.F1_XHAWB <> '      ')
@@ -306,7 +307,7 @@ Begin Sequence
 		_cLeft += CRLF + " 	    AND SWN.WN_SERIE   = CD9.CD9_SERIE "
 		_cLeft += CRLF + " 	    AND SWN.WN_FORNECE = CD9.CD9_CLIFOR " 
 		_cLeft += CRLF + " 	    AND SWN.WN_LOJA    = CD9.CD9_LOJA " 
-		_cLeft += CRLF + " 	    AND SWN.WN_XVIN    = CD9->CD9_CHASSI "
+		_cLeft += CRLF + " 	    AND SWN.WN_XVIN    = CD9.CD9_CHASSI "
 		_cLeft += CRLF + "  LEFT JOIN " + RetSQLName("SW9") + " SW9 ON SW9.D_E_L_E_T_ = ' ' AND SW9.W9_FILIAL  = SWN.WN_FILIAL AND SW9.W9_INVOICE = SWN.WN_INVOICE "
 		_cLeft += CRLF + "  LEFT JOIN " + RetSQLName("VVC") + " VVC ON VVC.D_E_L_E_T_ = ' ' AND VVC.VVC_CODMAR = VV2.VV2_CODMAR AND VVC.VVC_CORVEI = VV2.VV2_COREXT "
 		_cLeft += CRLF + "  LEFT JOIN " + RetSQLName("SW6") + " SW6 ON SW6.D_E_L_E_T_ = ' ' AND SW6.W6_HAWB    = SWN.WN_HAWB "
@@ -333,16 +334,16 @@ Begin Sequence
 		LEFT JOIN %table:VVB% VVB 
 			ON 	VVB.%NotDel% 
 			AND VVB.VVB_FILIAL 	= %XFilial:VVB%
-			AND VVB.VVB_TIPVEI	= CD9->CD9_TPVEIC
+			AND VVB.VVB_CATVEI	= CD9.CD9_TPVEIC
 		%Exp:_cLeft%
 		WHERE 	CD9.%NotDel%
 			AND CD9.CD9_FILIAL 	= %XFilial:CD9%
-			AND CD9.CD9_DOC 	= %Exp:aNota[2]%
-			AND CD9.CD9_SERIE 	= %Exp:aNota[1]%
+			AND CD9.CD9_DOC 	= %Exp:cNota%
+			AND CD9.CD9_SERIE 	= %Exp:cSerie%
 			AND CD9.CD9_CLIFOR 	= %Exp:_cCodCli%
 			AND CD9.CD9_LOJA 	= %Exp:_cLoja%
 			AND CD9.CD9_ITEM 	= %Exp:_cItem%
-			AND CD9.CD9_COD 	= %Exp:aProd[2]%
+			AND CD9.CD9_COD 	= %Exp:cProd%
 	EndSql
 	//			AND CD9.CD9_TPMOV 	= %Exp:_cTipoNF%
 	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->NREGCD9 == 0
@@ -1037,27 +1038,37 @@ Begin Sequence
 		EndIf
 	EndIf
 
-	If Vazio(GetAdvFVal("SF1", "F1_XMSGADI", xFilial("SF1") + SF1->F1_DOC + SF1->F1_SERIE + SF1->F1_FORNECE + SF1->F1_LOJA , 1, "")) = .F.
+	If !Empty(SF1->F1_XMSGADI)
 		SF1->(DbSetOrder(1))
 		SF1->(DbSeek(xFilial("SF1") + SF1->F1_DOC + SF1->F1_SERIE + SF1->F1_FORNECE + SF1->F1_LOJA))
 
 		SD1->(DbSetOrder(1))
-		SD1->(DbSeek(xFilial("SD1") + SF1->F1_DOC + SF1->F1_SERIE + SF1->F1_FORNECE + SF1->F1_LOJA))
+		SD1->(MsSeek(xFilial("SD1") + SF1->F1_DOC + SF1->F1_SERIE + SF1->F1_FORNECE + SF1->F1_LOJA))
 
 		_cContainer := SD1->D1_XCONT
 		_cCaixas    := SD1->D1_XCASE
-		_cCmd := CRLF + " SELECT DISTINCT F1_SERIE, F1_DOC, ZM_INVOICE, W8_HAWB "
-		_cCmd += CRLF + " FROM " + RetSqlName("SZM") + " SZM "
-		_cCmd += CRLF + " LEFT JOIN " + RetSqlName("SW8") + " SW8 ON SW8.D_E_L_E_T_ = ' ' AND W8_INVOICE = ZM_INVOICE "
-		_cCmd += CRLF + " LEFT JOIN " + RetSqlName("SF1") + " SF1 ON SF1.D_E_L_E_T_ = ' ' AND W8_FILIAL = F1_FILIAL "
-		_cCmd += CRLF +  	"AND W8_FORN = F1_FORNECE AND W8_FORLOJ = F1_LOJA AND F1_HAWB = W8_HAWB "
-		_cCmd += CRLF + " WHERE "
-		_cCmd += CRLF + " SZM.D_E_L_E_T_ = ' ' "
-		_cCmd += CRLF + " AND ZM_CONT = '" + _cContainer + "' "
-		_cCmd += CRLF + " AND W8_HAWB = '" + _cHawb + "'"
-		_cCmd += CRLF + " ORDER BY F1_DOC
-
+		
+		_cCmd := CRLF + " SELECT DISTINCT ZM_FILIAL,F1_SERIE, F1_DOC, ZM_INVOICE, W8_HAWB,ZM_CONT "
+		_cCmd += CRLF + " 	FROM " + Retsqlname("SZM") + " SZM "
+		_cCmd += CRLF + " 	LEFT JOIN " + Retsqlname("SW8") + " SW8 "
+		_cCmd += CRLF + " 		 ON SW8.W8_FILIAL  = '" + FWxFilial('SW8') + "' "
+		_cCmd += CRLF + " 		AND SW8.D_E_L_E_T_ = ' ' "
+		_cCmd += CRLF + " 		AND SW8.W8_INVOICE = SZM.ZM_INVOICE "
+		_cCmd += CRLF + " 		AND SW8.W8_HAWB    = '" + _cHawb + "'"
+		_cCmd += CRLF + " 	LEFT JOIN " + Retsqlname("SF1") + " SF1 "
+		_cCmd += CRLF + " 		 ON SF1.D_E_L_E_T_ = ' ' "
+		_cCmd += CRLF + " 		AND SF1.F1_FILIAL  = '" + FWxFilial('SF1') + "'"
+		_cCmd += CRLF + " 		AND SF1.F1_FORNECE = SW8.W8_FORN"
+		_cCmd += CRLF + " 		AND SF1.F1_LOJA    = SW8.W8_FORLOJ"
+		_cCmd += CRLF + " 		AND SF1.F1_HAWB    = '" + _cHawb + "' "
+		_cCmd += CRLF + " 	WHERE "
+		_cCmd += CRLF + " 			SZM.D_E_L_E_T_ = ' ' "
+		_cCmd += CRLF + " 		AND SZM.ZM_FILIAL = '" + FWxFilial('SZM') + "' "
+		_cCmd += CRLF + " 		AND SZM.ZM_CONT = '" + _cContainer + "' "
+		_cCmd += CRLF + " 	ORDER BY F1_DOC"
+		
 		TcQuery _cCmd new alias (_cQry)
+
 		(_cQry)->(DbGoTop()) = .F.
 
 		_cCmd    := Posicione("SW6", 1, SF1->F1_FILIAL + _cHawb, "W6_DI_NUM")

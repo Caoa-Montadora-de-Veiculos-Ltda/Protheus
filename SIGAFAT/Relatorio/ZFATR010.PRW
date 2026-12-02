@@ -53,23 +53,27 @@ Static Function ImpExcel(lEnd, oProcess)
     Local cTable       := "Relatorio CKOCOL"
     Local _cNomeArqXML := "Relatorio_CKOCOL_" + DToS(Date()) + "_" + StrTran(Time(), ":", "") + ".xls"
     Local _cType 	   := OemToAnsi("Todos") + "(*.*) |*.*|"
+    Local _cEpecie     := ""
+    Local _cNf         := ""
     oProcess:SetRegua1(100)
     // Configuração do Excel
-    _oFwExcel := FWMSEXCEL():New()
+    _oFwExcel := FWMSEXCELEX():New()
 	_oFwExcel:AddworkSheet(cWorkSheet)
-	_oFwExcel:AddTable(cWorkSheet,cTable)
+	_oFwExcel:AddTable( cWorkSheet , cTable )
 
     // Definição das colunas da Planilha (Nome, Alinhamento: 1=Esq, 2=Dir, 3=Centro, Tipo: 1=Texto, 2=Num, 3=Data)
     _oFwExcel:AddColumn(cWorkSheet, cTable, "NF",             1, 1)
     _oFwExcel:AddColumn(cWorkSheet, cTable, "SERIE",          1, 1)
-    _oFwExcel:AddColumn(cWorkSheet, cTable, "ITEM",           1, 1)
-    _oFwExcel:AddColumn(cWorkSheet, cTable, "TIPO_NF",        1, 1)    
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "ESPECIE",        1, 1)
+    //_oFwExcel:AddColumn(cWorkSheet, cTable, "ITEM",         1, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "TIPO_NF",        1, 1)
     _oFwExcel:AddColumn(cWorkSheet, cTable, "ITEM_CTA",       1, 1)
     _oFwExcel:AddColumn(cWorkSheet, cTable, "COD_FORN",       1, 1)
     _oFwExcel:AddColumn(cWorkSheet, cTable, "LOJA_FORN",      1, 1)
     _oFwExcel:AddColumn(cWorkSheet, cTable, "DATA_EMISSAO",   3, 1)
-    _oFwExcel:AddColumn(cWorkSheet, cTable, "NOME_FORNECEDOR",1, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "DIAS_EM_ABERTO", 3, 1)
     _oFwExcel:AddColumn(cWorkSheet, cTable, "CNPJ_FORN",      1, 1)
+    _oFwExcel:AddColumn(cWorkSheet, cTable, "NOME_FORNECEDOR",1, 1)
     _oFwExcel:AddColumn(cWorkSheet, cTable, "CHAVE_NF",       1, 1)
     _oFwExcel:AddColumn(cWorkSheet, cTable, "DOC_ENT",        1, 1)
     _oFwExcel:AddColumn(cWorkSheet, cTable, "ESTADO",         3, 1)
@@ -79,15 +83,19 @@ Static Function ImpExcel(lEnd, oProcess)
     _oFwExcel:AddColumn(cWorkSheet, cTable, "TEXTO",          1, 1)
 
     // Montagem da Query ANSI SQL
-    cQuery := " SELECT " + CRLF
+    cQuery := " SELECT DISTINCT " + CRLF
     cQuery += "     CKO.CKO_DOC       AS NF, " + CRLF
     cQuery += "     CKO.CKO_SERIE     AS SER_NF, " + CRLF
-    cQuery += "     SDT.DT_ITEM       AS ITEM,   " + CRLF
+    cQuery += "     CKO.CKO_CODEDI    AS ESPECIE, " + CRLF
+    cQuery += "     SDS.DS_DOC        AS NF_SDS, " + CRLF
+    cQuery += "     SDS.DS_SERIE      AS SER_SDS, " + CRLF
+    //cQuery += "     SDT.DT_ITEM       AS ITEM,   " + CRLF
     cQuery += "     SDS.DS_TIPO       AS TIPO_NF, " + CRLF
     cQuery += "     SD1.D1_ITEMCTA    AS ITEMCTA, " + CRLF
     cQuery += "     SDS.DS_FORNEC     AS COD_FORN, " + CRLF
     cQuery += "     SDS.DS_LOJA       AS LOJA_FORN, " + CRLF
     cQuery += "     SDS.DS_EMISSA     AS DATA_EMISSAO, " + CRLF
+    cQuery += "     TRUNC(SYSDATE) - TO_DATE(SDS.DS_EMISSA,'YYYYMMDD') AS DIAS," + CRLF
     cQuery += "     SA2.A2_NOME       AS NOME_FORNECEDOR, " + CRLF
     cQuery += "     SDS.DS_CNPJ       AS CNPJ_FORN, " + CRLF
     cQuery += "     SDS.DS_CHAVENF    AS CHAVE_NF, " + CRLF
@@ -97,11 +105,11 @@ Static Function ImpExcel(lEnd, oProcess)
     cQuery += "     SD1.D1_CF         AS CFOP, " + CRLF
     cQuery += "     SF4.F4_FINALID    AS DESCRICAO, " + CRLF
     cQuery += "     SF4.F4_TEXTO      AS TEXTO " + CRLF
-    cQuery += " FROM CKOCOL" + " CKO " + CRLF
+    cQuery += " FROM  CKOCOL  CKO " + CRLF
 
-    cQuery += " LEFT JOIN " + RetSQLName("SDS") + " SDS " + CRLF
-    cQuery += "    ON SDS.DS_FILIAL   = '" + xFilial("SDS") + "' " + CRLF
-    cQuery += "   AND SDS.DS_CHAVENF  = CKO.CKO_CHVDOC " + CRLF
+    cQuery += " LEFT JOIN " + RetSQLName("SDS") + " SDS  " + CRLF
+    cQuery += "    ON SDS.DS_FILIAL   = '" + FwxFilial("SDS") + "' " + CRLF
+    cQuery += "   AND SDS.DS_CHAVENF  = CKO.CKO_CHVDOC" + CRLF
     cQuery += "   AND SDS.D_E_L_E_T_  = ' ' " + CRLF
 
     cQuery += " LEFT JOIN " + RetSQLName("SDT") + " SDT " + CRLF
@@ -139,13 +147,14 @@ Static Function ImpExcel(lEnd, oProcess)
     cQuery += "   AND SA2.A2_CGC      = SDS.DS_CNPJ " + CRLF
     cQuery += "   AND SA2.D_E_L_E_T_  = ' ' " + CRLF
 
-    cQuery += " WHERE CKO.CKO_FILIAL  = '" + FwxFilial("CKO") + "' " + CRLF
+    cQuery += " WHERE CKO.CKO_FILIAL  = '" + xFilial("CKO") + "' " + CRLF
     cQuery += "   AND CKO.D_E_L_E_T_  = ' ' " + CRLF
     cQuery += "   AND SDS.DS_EMISSA BETWEEN '" + Dtos(MV_PAR01) + "' AND '" + Dtos(MV_PAR02) + "' " + CRLF
     cQuery += "   AND SDS.DS_STATUS IN (' ','B','D','E') " + CRLF
     cQuery += " ORDER BY SDS.DS_DOC "
 
-    cQuery := ChangeQuery(cQuery)
+    //Query := ChangeQuery(cQuery)
+    
     DbUseArea(.T., "TOPCONN", TcGenQry(,, cQuery), cAliasQry, .F., .T.)
     (cAliasQry)->(DbGoTop())
     If (cAliasQry)->(Eof())
@@ -164,49 +173,77 @@ Static Function ImpExcel(lEnd, oProcess)
         _cTexto   := (cAliasQry)->TEXTO
         _dEmis    := (cAliasQry)->DATA_EMISSAO
         IF Empty(_cCHAVENF) .Or. ValType(_cCHAVENF) <> "U"
-            _cCHAVENF := 'Sem valor'
+            _cCHAVENF := Space(3)//'Sem valor'
             //(cAliasQry)->(DbSkip()) 
             //LOOP           
         ENDIF        
         IF Empty(_dEmis) .Or. ValType(_dEmis) == "U"
-            _dEmis := '20200201'
+            _dEmis := Space(8)//'20200201'
         ENDIF
         If Empty(_cItemcta) .Or. ValType(_cItemcta) == "U"
-            _cItemcta := "Sem valor"
+            _cItemcta := Space(3)//"Sem valor"
         EndIf
         If Empty(_cDocent) .Or. ValType(_cDocent) == "U"
-            _cDocent := "Sem valor"
+            _cDocent := Space(3)//"Sem valor"
         EndIf
         If Empty(_cCFOP) .Or. ValType(_cCFOP) == "U"
-            _cCFOP := "Sem valor"
+            _cCFOP := Space(3)//"Sem valor"
         EndIf
         If Empty(_cDescri) .Or. ValType(_cDescri) == "U"
-            _cDescri := "Sem valor"
+            _cDescri := Space(3)//"Sem valor"
         EndIf
         If Empty(_cTexto) .Or. ValType(_cTexto) == "U"
-            _cTexto := "Sem valor"
+            _cTexto := Space(3)//"Sem valor"
+        EndIf
+        cDias := alltrim(STR((cAliasQry)->DIAS,3,0))
+        
+        If cDias == '0'
+            cDias := '-'
         EndIf
 
-        _oFwExcel:AddRow(cWorkSheet, cTable, { ;
-                        (cAliasQry)->NF, ;
-                        (cAliasQry)->SER_NF, ;
-                        (cAliasQry)->ITEM, ;                        
-                        (cAliasQry)->TIPO_NF, ;
-                        _cItemcta, ;
-                        (cAliasQry)->COD_FORN, ;
-                        (cAliasQry)->LOJA_FORN, ;
-                        SToD(_dEmis) , ;
-                        (cAliasQry)->NOME_FORNECEDOR, ;
-                        (cAliasQry)->CNPJ_FORN, ;
-                        (cAliasQry)->CHAVE_NF, ;
-                        _cDocent, ;
-                        (cAliasQry)->ESTADO, ;
-                        (cAliasQry)->VALOR, ;
-                        _cCFOP, ;
-                        _cDescri, ;
-                        _cTexto ;
-                    })
-
+       Do Case
+        
+        Case (cAliasQry)->ESPECIE == "109"
+            _cEpecie := "NF-e"                   //Nota Fiscal Eletr?nica (Mercadoria / Entrada)
+        Case (cAliasQry)->ESPECIE == "214"
+            _cEpecie := "CT-e"                  //Conhecimento de Transporte Eletr?nico (CT-e)
+        Case (cAliasQry)->ESPECIE == "273"
+            _cEpecie := "CT-e OS"               //Conhecimento de Transporte Eletr?nico para Outros Servi?os (CT-e OS)
+        Case (cAliasQry)->ESPECIE == "319"
+            _cEpecie := "NFS-e"                 //Nota Fiscal de Servi?os Eletr?nica (NFS-e)
+        Case (cAliasQry)->ESPECIE == "170"
+            _cEpecie := "NF-e Saida"            //Transmiss?o/Emiss?o de NF-e"
+        Case (cAliasQry)->ESPECIE == "171"
+            _cEpecie := "NF-e Cancelamento"     //Cancelamento de NF-e"
+        Case (cAliasQry)->ESPECIE == "172"
+            _cEpecie := "NF-e Inutilizacao"     //Inutiliza??o de numera??o de NF-e
+        Case (cAliasQry)->ESPECIE == "301"
+            _cEpecie := "CC-e"                  //Carta de Corre??o Eletr?nica (CC-e)
+        Otherwise
+            _cEpecie := ""
+        EndCase 
+        _cNf    := (cAliasQry)->NF //IIF(Empty((cAliasQry)->NF)    , (cAliasQry)->NF_SDS , (cAliasQry)->NF    )
+        //_cSerie := IIF(Empty((cAliasQry)->SER_NF), (cAliasQry)->SER_SDS, (cAliasQry)->SER_NF)/
+        _oFwExcel:AddRow(cWorkSheet, cTable, {  ;
+                                            StrZero(Val(_cNf),TAMSX3("F1_DOC")[1]) ,;
+                                            (cAliasQry)->SER_NF,;//IIF(Empty((cAliasQry)->SER_NF), (cAliasQry)->SER_SDS, (cAliasQry)->SER_NF),;//  (cAliasQry)->ITEM,;
+                                            _cEpecie,;
+                                            (cAliasQry)->TIPO_NF,;
+                                            _cItemcta,;
+                                            (cAliasQry)->COD_FORN,;
+                                            (cAliasQry)->LOJA_FORN,;
+                                            SToD(_dEmis),;
+                                            cDias,;
+                                            (cAliasQry)->CNPJ_FORN,;
+                                            (cAliasQry)->NOME_FORNECEDOR,;
+                                            (cAliasQry)->CHAVE_NF,;
+                                            _cDocent,;
+                                            (cAliasQry)->ESTADO,;
+                                            (cAliasQry)->VALOR,;
+                                            _cCFOP,;
+                                            _cDescri,;
+                                            _cTexto;
+        })
         (cAliasQry)->(DbSkip())
         oProcess:IncRegua1("Processando registro...")
     EndDo
@@ -219,9 +256,10 @@ Static Function ImpExcel(lEnd, oProcess)
 		MSGInfo("Necessario informar uma pasta para a Geracao do arquivo  !","ATENCAO")
 		Break
 	Endif
-    	_cArqXML := _cDir + If(SubsTr(_cDir,Len(_cDir),1) <> "\","\","")+_cNomeArqXML
+   	_cArqXML := _cDir + If(SubsTr(_cDir,Len(_cDir),1) <> "\","\","")+_cNomeArqXML
+	Memowrite( _cArqXML + ".SQL",cQuery)
 	If File(_cArqXML+".xls")
-		If !MsgYesNo("Arquivo ja existe deseja sobrepor "+_cArqXML+".xls ?") 
+        If !MsgYesNo("Arquivo ja existe deseja sobrepor "+_cArqXML+".xls ?") 
 			_lRet := .F.
 			Break 
 		Endif 

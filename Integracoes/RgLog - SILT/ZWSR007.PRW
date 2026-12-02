@@ -362,16 +362,12 @@ If !_lProcessou .and. Len(_aMsgRet) > 0
 	_cObs := "PROBLEMAS NO ENVIO RG LOG [ZWSR007], N√O ENVIADO PICKING "+ _cPicking + " em " + DtoC(Date())+ SubsTr(Time(),1,5) +CRLF
 
 	If _aMsgRet[1,1] == 200  //Caso N„o tenha localizado registro
-
 		_cObs += " - "+_aMsgRet[1,2] + CRLF
 		Conout(_cObs)
-
 	Else
 
 		For _nPos := 1 To Len(_aMsgRet)
-
 			_cObs += " - "+_aMsgRet[_nPos,2]+ CRLF
-
 		Next _nPos
 
 		(_cAlias)->(DbGotop())
@@ -402,9 +398,7 @@ If Select((_cAlias)) <> 0
 Endif 
 
 If _lJob
-
 	Conout("ZWSR007 - Finalizando processamento envio "+DtoC(Date())+" as "+Time()+" com "+If(_lRet,"Sucesso","Inconsist√™ncia"))
-
 EndIf
 
 Return _lRet
@@ -552,15 +546,11 @@ Begin Sequence
 	//guardo primeiro a observa√ß√£o
 	//pega informa√ß√µes do retorno para gravar na obs
 	For _nPos := 1 To Len(_aMsgRet)
-
 		_cObs += _aMsgRet[_nPos,2] + CRLF
-
 	Next
 
 	If !Empty(_cObsMenNF)
-
 		_cObs 	+= _cObsMenNF
-
 	EndIf	
 
 	//Gravar no SZK o Json
@@ -593,10 +583,10 @@ Begin Sequence
 
                 	VS3->(RecLock("VS3",.F.))
 			    	//VS3->VS3_XPICKI	:=	VS1->VS1_XPICKI JA ESTA GRAVADO ANTERIORMENTE
-					VS3->VS3_XAGLU	:=	VS1->VS1_XAGLU  
-					VS3->VS3_XDTAGL	:=	VS1->VS1_XDTAGL
-					VS3->VS3_XHSAGL	:=	VS1->VS1_XHSAGL
-					VS3->VS3_XUSUGL	:=	VS1->VS1_XUSUGL
+						VS3->VS3_XAGLU	:=	VS1->VS1_XAGLU  
+						VS3->VS3_XDTAGL	:=	VS1->VS1_XDTAGL
+						VS3->VS3_XHSAGL	:=	VS1->VS1_XHSAGL
+						VS3->VS3_XUSUGL	:=	VS1->VS1_XUSUGL
 		        	VS3->(MsUnlock())
                 	VS3->(dbSkip())
 
@@ -612,7 +602,7 @@ Begin Sequence
 				//U_XRETSTVS1(VS1->VS1_NUMORC, .F. /*_lTela*/)  //reverter OrÁamento caso N„o conseguiu enviar	
 				//N„o ira voltar para o status inicial ser√° implementado nova sigla de pendente no picking para aproveitar o ja processado, alinhado com Z√© e Rosangela DAC 06/06/2022
 				//VS1->VS1_XBO	:= "E"  //se for voltar a fase a 0 colocar xbo como erro
-				_cObs := "N√O FOI POSSIVEL INTEGRAR PICKING COM RGLOG"+ CRLF  +_cObs
+				_cObs := "N√O FOI POSSIVEL INTEGRAR PICKING COM RGLOG"+ CRLF  + _cObs
 				VS1->VS1_OBSAGL	:=  Upper(_cObs) + CRLF  + AllTrim(VS1->VS1_OBSAGL) 
 				VS1->VS1_XDTEPI := CtoD(Space(08))
 				VS1->VS1_XHSPIC := Time()
@@ -674,33 +664,27 @@ Begin Sequence
 	_cJson 	:= _oJson:toJSON()
 	_cJson 	:= EncodeUTF8( _cJson )
 
-	While Valtype(cRes) = "U"
+	While Valtype(cRes) == "U"
 
 		nCont++
 
 		If !_lJob
-
 			_oSay:SetText("Conectando a API " + cApi + " - RGLog... " + "Tentativa " + cValToChar(nCont) + " de " + cValToChar(10)  )
-
 		EndIf
 
 		cRes 	:= HttpPost( cUrl, "", _cJson, 60, aheader, @cHeaderGet)
 
-		If Valtype(cRes) = "U"
-
+		If Valtype(cRes) == "U"
 			Sleep(3000)
-
 		EndIf
 
 		If nCont == _nTempo  //10
-
 			Exit
-
 		EndIf 
 
 	EndDo
 
-	if Valtype(cRes) = "U"
+	if Valtype(cRes) == "U"
 
 		_lRet := .F.
 		//Return {.f., "Sen retorno do Host"}
@@ -711,16 +695,42 @@ Begin Sequence
 
 	oJsRet:FromJSON(cRes)
 
-	if oJsRet:hasProperty("status") = .F.
-
-		_lRet := .F.
-		//Return { .F., "N„o retornou Status de Processamento:" + cRes}
-		Aadd(_aMsgRet,{999,"N„o retornou Status de Processamento:" + cRes})
+	if oJsRet:hasProperty("status") == .F.
+		
+		if  oJsRet:hasProperty("detail")
+			if oJsRet:GetJsonObject('detail'):hasProperty('erros')
+				if oJsRet:GetJsonObject('detail'):GetJsonObject('erros'):GetJsonObject('erro'):GetJsonText('codigo') == "MOR8003"
+					Aadd(_aMsgRet,{999,"Orcamento ja cadastrado no e-Ship" + cRes})
+					_lRet := .T.
+				Else
+					Aadd(_aMsgRet,{999,"Erro Inesperado da Integracao" + cRes})
+					_lRet := .F.
+				endif
+			Else
+				Aadd(_aMsgRet,{999,"N„o retornou Status de Processamento:" + cRes})
+				_lRet := .F.
+			endif
+		else
+			_lRet := .F.
+			//Return { .F., "N„o retornou Status de Processamento:" + cRes}
+			Aadd(_aMsgRet,{999,"N„o retornou Status de Processamento:" + cRes})
+		EndIf
 		Break
 
 	Endif
 
-	if  oJsRet["status"] = 200 .Or. oJsRet["status"] = 201 //Altera√ß√£o solicitada por Sidney via e-mail em 05/01/2021 -- Fagner  
+	if oJsRet:hasProperty("status") .and.  oJsRet["status"] == nil
+	
+		if oJsRet:GetJsonObject('detail'):GetJsonObject('erros'):GetJsonObject('erro'):GetJsonText('codigo') == "MOR8003"
+			Aadd(_aMsgRet,{999,"Orcamento ja cadastrado no e-Ship" + cRes})
+			_lRet := .T.
+		else
+			Aadd(_aMsgRet,{999,"N„o retornou Status de Processamento:" + cRes})
+			_lRet := .F.
+		EndIf
+	EndIF
+
+	if  oJsRet["status"] == 200 .Or. oJsRet["status"] == 201 //Altera√ß√£o solicitada por Sidney via e-mail em 05/01/2021 -- Fagner  
 
 		Aadd(_aMsgRet,{oJsRet["status"],"Processado com Sucesso "+cRes})
 		//Return { .T., "Ok, processado" + cRes}
