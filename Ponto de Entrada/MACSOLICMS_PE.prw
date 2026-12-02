@@ -246,11 +246,7 @@ Case FWIsInCallStack("VEIXA002") // rotina de inclusao de nota de entrada de dev
 					nValSol := GetAdvfVal("SD2","D2_ICMSRET",xFilial("SD2")+aDev[1]+aDev[2]+aDev[3]+aDev[4]+aDev[5],3,0)
 				Endif
 			Elseif IsInCallStack("MATA103")	
-				If !Empty(MaFisRet(nItem,"IT_NFORI")) .and. !Empty(MaFisRet(nItem,"IT_SERORI")) .and. !Empty(MaFisRet(,"NF_CODCLIFOR")) .and. !Empty(MaFisRet(,"NF_LOJA")) .and. !Empty(MaFisRet(nItem,"IT_PRODUTO"))
-					nBaseSol := GetAdvfVal("SD2","D2_BRICMS",xFilial("SD2")+MaFisRet(nItem,"IT_NFORI")+MaFisRet(nItem,"IT_SERORI")+MaFisRet(,"NF_CODCLIFOR")+MaFisRet(,"NF_LOJA")+MaFisRet(nItem,"IT_PRODUTO"),3,0)
-					nAliqSol := GetAdvfVal("SD2","D2_ALIQSOL",xFilial("SD2")+MaFisRet(nItem,"IT_NFORI")+MaFisRet(nItem,"IT_SERORI")+MaFisRet(,"NF_CODCLIFOR")+MaFisRet(,"NF_LOJA")+MaFisRet(nItem,"IT_PRODUTO"),3,0)
-					nValSol := GetAdvfVal("SD2","D2_ICMSRET",xFilial("SD2")+MaFisRet(nItem,"IT_NFORI")+MaFisRet(nItem,"IT_SERORI")+MaFisRet(,"NF_CODCLIFOR")+MaFisRet(,"NF_LOJA")+MaFisRet(nItem,"IT_PRODUTO"),3,0)
-				Endif	
+				zFSTOrig(nItem, @nBaseSol, @nAliqSol, @nValSol)
 			Endif
 	Endif
 	
@@ -258,11 +254,7 @@ Case FWIsInCallStack("MATA103") .and. !FWIsInCallStack("VEIXA002") // rotina de 
 	If cOperacao == 'E' .And.;
 	nItem > 0  
 		lDev := .T.
-		If !Empty(MaFisRet(nItem,"IT_NFORI")) .and. !Empty(MaFisRet(nItem,"IT_SERORI")) .and. !Empty(MaFisRet(,"NF_CODCLIFOR")) .and. !Empty(MaFisRet(,"NF_LOJA")) .and. !Empty(MaFisRet(nItem,"IT_PRODUTO"))
-			nBaseSol := GetAdvfVal("SD2","D2_BRICMS",xFilial("SD2")+MaFisRet(nItem,"IT_NFORI")+MaFisRet(nItem,"IT_SERORI")+MaFisRet(,"NF_CODCLIFOR")+MaFisRet(,"NF_LOJA")+MaFisRet(nItem,"IT_PRODUTO"),3,0)
-			nAliqSol := GetAdvfVal("SD2","D2_ALIQSOL",xFilial("SD2")+MaFisRet(nItem,"IT_NFORI")+MaFisRet(nItem,"IT_SERORI")+MaFisRet(,"NF_CODCLIFOR")+MaFisRet(,"NF_LOJA")+MaFisRet(nItem,"IT_PRODUTO"),3,0)
-			nValSol := GetAdvfVal("SD2","D2_ICMSRET",xFilial("SD2")+MaFisRet(nItem,"IT_NFORI")+MaFisRet(nItem,"IT_SERORI")+MaFisRet(,"NF_CODCLIFOR")+MaFisRet(,"NF_LOJA")+MaFisRet(nItem,"IT_PRODUTO"),3,0)
-		Endif
+		zFSTOrig(nItem, @nBaseSol, @nAliqSol, @nValSol)
 	Endif
 
 EndCase
@@ -335,3 +327,41 @@ Endif
 aEval(aArea,{|x| RestArea(x)})
 
 return(aRet)
+
+/*/{Protheus.doc} zFSTOrig
+Carrega o ICMS ST da NF de saida de origem no Documento de Entrada (MATA103) com NF de origem.
+Se o preco unitario da entrada for diferente do preco da NF de origem (ex.: preco reduzido),
+nao altera os valores recebidos e mantem o calculo padrao da TES/MATXFIS.
+@type Function
+@author Felizardo Luiz
+@since 01/12/2026
+@param nItem, numeric, Item da MATXFIS
+@param nBaseSol, numeric, Base do ICMS ST (por referencia)
+@param nAliqSol, numeric, Aliquota do ICMS ST (por referencia)
+@param nValSol, numeric, Valor do ICMS ST (por referencia)
+/*/
+Static Function zFSTOrig(nItem, nBaseSol, nAliqSol, nValSol)
+
+Local aArea    := {SD2->(GetArea()), GetArea()}
+Local cNFOri   := MaFisRet(nItem,"IT_NFORI")
+Local cSerOri  := MaFisRet(nItem,"IT_SERORI")
+Local cCliFor  := MaFisRet(,"NF_CODCLIFOR")
+Local cLoja    := MaFisRet(,"NF_LOJA")
+Local cProduto := MaFisRet(nItem,"IT_PRODUTO")
+Local nDecPrc  := TamSX3("D2_PRCVEN")[2]
+
+If !Empty(cNFOri) .And. !Empty(cSerOri) .And. !Empty(cCliFor) .And. !Empty(cLoja) .And. !Empty(cProduto)
+	SD2->(DbSetOrder(3)) //D2_FILIAL+D2_DOC+D2_SERIE+D2_CLIENTE+D2_LOJA+D2_COD+D2_ITEM
+	If SD2->(DbSeek(xFilial("SD2")+cNFOri+cSerOri+cCliFor+cLoja+cProduto))
+		//Preco alterado na entrada: mantem o calculo padrao da TES
+		If Round(MaFisRet(nItem,"IT_PRCUNI"),nDecPrc) == Round(SD2->D2_PRCVEN,nDecPrc)
+			nBaseSol := SD2->D2_BRICMS
+			nAliqSol := SD2->D2_ALIQSOL
+			nValSol  := SD2->D2_ICMSRET
+		EndIf
+	EndIf
+EndIf
+
+aEval(aArea,{|x| RestArea(x)})
+
+Return

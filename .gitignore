@@ -1,4 +1,9 @@
 /.vscode
 *.md
 /Testes
+<<<<<<< Updated upstream
 .advpl/
+=======
+.advpl/
+*.md
+>>>>>>> Stashed changes
