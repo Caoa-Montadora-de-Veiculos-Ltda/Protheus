@@ -2,19 +2,20 @@
 #include "MSGRAPHI.CH"
 #INCLUDE "FWMBROWSE.CH"
 #INCLUDE "FWMVCDEF.CH"
-#INCLUDE "TOPCONN.CH"
 #INCLUDE 'FONT.CH'
 #INCLUDE "DIALOG.CH"
 #INCLUDE 'COLORS.CH'
-#INCLUDE "totvs.ch"
 #INCLUDE "rwmake.ch"
 #INCLUDE "TBICONN.CH"
 #Include "MSMGADD.CH"
 #INCLUDE "DBSTRUCT.CH"
 #INCLUDE "AvPrint.ch"
 #INCLUDE "FWFILTER.CH"
-#Include "PROTHEUS.CH"
 #INCLUDE "TopConn.ch"
+#include "totvs.ch"
+#include "report.ch"
+#include "fwcommand.ch"
+
 
 /*/{Protheus.doc} ZFATF028
 @author A.Carlos
@@ -523,10 +524,11 @@ Local aAnexos       := {}                                               As Array
 Local aRegSD2       := {}                                               As Array
 Local lEnvia        := .F.                                              As Logical
 Local lEnvReg       := .F.                                              As Logical
-Local oFWMsExcel    := FWMSExcelEx():New()                              As Object
+Local oFWMsExcel    := FwMsExcelXlsx():New()                            As Object
 Local nStatus                                                           As Numeric
 Local oExcelApp     := NIL
-
+//FwMsExcelXlsx()
+//FWMSExcelEx()
     If !ExistDir(cPasta)
         // Cria a pasta
         If MakeDir(cPasta) <> 0
