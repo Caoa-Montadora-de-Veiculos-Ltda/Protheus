@@ -16,7 +16,8 @@
 #include "report.ch"
 #include "fwcommand.ch"
 
-
+#define XLS_LIMITE_MEMORIA    5000       // acima disso a planilha é gravada direto em arquivo
+#define XLS_REMOTE_HTML       5          // GetRemoteType() no SmartClient HTML (WebApp)
 /*/{Protheus.doc} ZFATF028
 @author A.Carlos
 @since 	03/06/2026
@@ -114,6 +115,10 @@ Static cMark  := GetMark()
     //AAdd(aCampos,{"SE1" , "E1_VENCTO"  , .T.})
     //AAdd(aCampos,{"SE1" , "E1_PARCELA" , .T.})
     //AAdd(aCampos,{"SF2" , "F2_COND"    , .T.})
+    //AAdd(aCampos,{"SD1" , "D1_NFORI"   , .T.})
+    //AAdd(aCampos,{"SD1" , "D1_DOC"     , .T.})
+    //AAdd(aCampos,{"SD1" , "D1_SERIE"   , .T.})
+    //AAdd(aCampos,{"SD1" , "D1_EMISSAO" , .T.}) 
 
     AAdd(aCampos,{"SD2" , "D2_PEDIDO"  , .T.})
     AAdd(aCampos,{"VV3" , "VV3_DESCRI" ,  "C","REDE"    ,  20,  0, "@!",.T. })
@@ -138,10 +143,6 @@ Static cMark  := GetMark()
     AAdd(aCampos,{"SA1" , "A1_EST"     , .T.})
     AAdd(aCampos,{"SA1" , "A1_NREDUZ"  , .T.})
     AAdd(aCampos,{"SE4" , "E4_DESCRI"  , .T.})
-    AAdd(aCampos,{"SD1" , "D1_NFORI"   , .T.})
-    AAdd(aCampos,{"SD1" , "D1_DOC"     , .T.})
-    AAdd(aCampos,{"SD1" , "D1_SERIE"   , .T.})
-    AAdd(aCampos,{"SD1" , "D1_EMISSAO" , .T.}) 
     AAdd(aCampos,{"VRL" , "VRL_XFORPA" , .T.})  
    	aAdd(aCampos,{"  "  , "D2REGIS"    , "N","Recno SD2"     , 10, 00, /*PICTURE*/  , .F. /*não ncluir no browse*/})
  	aAdd(aCampos,{"  "  , "D2_XMARKFP" , "C","Selecionado "  , 02, 00, "@!"         , .F. /*não ncluir no browse*/})
@@ -280,10 +281,6 @@ Static cMark  := GetMark()
   	_cQuery += "    A1_EST     , " + CRLF  
    	_cQuery += "    A1_NREDUZ  , " + CRLF
     _cQuery += "    E4_DESCRI  , " + CRLF   
-  	_cQuery += "    D1_NFORI   , " + CRLF   
-  	_cQuery += "    D1_DOC     , " + CRLF   
-  	_cQuery += "    D1_SERIE   , " + CRLF   
-  	_cQuery += "    D1_EMISSAO , " + CRLF 
   	_cQuery += "    VRL_XFORPA , " + CRLF 
  	_cQuery += "    SD2.R_E_C_N_O_ AS D2REGIS, "                + CRLF    
     _cQuery += "    '  '               AS  D2_XMARKFP ,"        + CRLF
@@ -349,7 +346,10 @@ Static cMark  := GetMark()
   	_cQuery += "    AND SD1.D1_NFORI   = SD2.D2_DOC          "  + CRLF
   	_cQuery += "    AND SD1.D1_SERIORI = SD2.D2_SERIE        "  + CRLF
   	_cQuery += "    AND SD1.D_E_L_E_T_ = ' '                 "  + CRLF
-
+  	//_cQuery += "    D1_NFORI   , " + CRLF   
+  	//_cQuery += "    D1_DOC     , " + CRLF   
+  	//_cQuery += "    D1_SERIE   , " + CRLF   
+  	//_cQuery += "    D1_EMISSAO , " + CRLF 
     //_cQuery += "    VV0_SERNFI , " + CRLF  
     //_cQuery += "    SE1.E1_FILIAL,  " + CRLF 
     //_cQuery += "    SE1.E1_VENCTO,  " + CRLF 
@@ -516,7 +516,7 @@ Static Function ZFTF028Prc(cMark, cEMail)
 Local cAba1			:= "Titulos Liquidados"                             As CharacTer
 Local cArquivo      := ""                                               As CharacTer       
 Local cTabela1		:= "Relação de Titulos Liquidados"                  As CharacTer
-Local cPasta    	:= AllTrim(SuperGetMV( "CAOA_NFR16" ,,"\temp\"))    As CharacTer  //parametro ZFATR031  											As Character 	//Local de armazenamento do arquivo
+///Local cPasta    	:= AllTrim(SuperGetMV( "CAOA_NFR16" ,,"C:\temp\"))    As CharacTer  //parametro ZFATR031  											As Character 	//Local de armazenamento do arquivo
 Local cWhereSD2     := ""                                               As CharacTer
 Local cUpdate       := ""                                               As CharacTer
 Local cHtml         := ""                                               As CharacTer
@@ -524,27 +524,31 @@ Local aAnexos       := {}                                               As Array
 Local aRegSD2       := {}                                               As Array
 Local lEnvia        := .F.                                              As Logical
 Local lEnvReg       := .F.                                              As Logical
-Local oFWMsExcel    := FwMsExcelXlsx():New()                            As Object
+Local lOk           := .F.                                              As Logical
+Local oFWMsExcel    := FwMsExcelXlsx():New()                            As Object   //FWMSExcelEx()
 Local nStatus                                                           As Numeric
-Local oExcelApp     := NIL
-//FwMsExcelXlsx()
-//FWMSExcelEx()
-    If !ExistDir(cPasta)
-        // Cria a pasta
-        If MakeDir(cPasta) <> 0
-            MsgStop("Não foi possível criar a pasta "+cPasta+" .", "Erro")
-            Return .F.
-        EndIf    
-    Endif 
+Local nTotal        := 0                                                As Numeric
+///Local oExcelApp     := NIL
 
-    cArquivo  := cPasta+'Embarque'+DtOS(Date()) +'_'+ SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +'.xml'
+    ///If !ExistDir(cPasta)
+        // Cria a pasta
+        ///If MakeDir(cPasta) <> 0
+            ///MsgStop("Não foi possível criar a pasta "+cPasta+" .", "Erro")
+            ///Return .F.
+        ///EndIf    
+    ///Endif 
+
+    //cArquivo  := cPasta+'Embarque'+DtOS(Date()) +'_'+ SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +'.xml'
 
     // Valida se o ambiente possui Excel instalado (para abertura automática)
     If !ApOleClient("MsExcel")
-        FWAlertWarning("O Microsoft Excel não está instalado nesta estação. O arquivo será apenas salvo em: " + cArquivo, "Atenção")
+        FWAlertWarning("O Microsoft Excel não está instalado nesta estação. O arquivo será apenas salvo no server. ", "Atenção")
     EndIf
-    
-	// Aba 01
+
+    oFWMsExcel:SetFont("Arial")
+    oFWMsExcel:SetFontSize(10)
+
+ 	// Aba 01
 	oFWMsExcel:AddworkSheet(cAba1) // N„o utilizar n?mero junto com sinal de menos. Ex.: 1-.
 	// Criando a Tabela.
 	oFWMsExcel:AddTable( cAba1	,cTabela1	)
@@ -569,12 +573,12 @@ Local oExcelApp     := NIL
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome"                         ,2	,1	,.F.	) // Center - Texto
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Municipio"                    ,2	,1	,.F.	) // Center - Texto
     oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Estado"                       ,2	,1	,.F.	) // Center - Texto
-    oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Devolução"                    ,2	,1	,.F.	) // Center - Texto
-    oFWMsExcel:AddColumn( cAba1	,cTabela1	,"NF Devolucao"                 ,2	,1	,.F.	) // Center - Texto
-    oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Serie NF Devolução"           ,2	,1	,.F.	) // Center - Texto
-	oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Data NF Devolução"            ,2	,4	,.F.	) // Center - Data
-	oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome Fantasia"                ,2	,1	,.F.	) // Center - Texto
+    oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome Fantasia"                ,2	,1	,.F.	) // Center - Texto
 
+//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Devolução"                    ,2	,1	,.F.	) // Center - Texto
+//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"NF Devolucao"                 ,2	,1	,.F.	) // Center - Texto
+//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Serie NF Devolução"           ,2	,1	,.F.	) // Center - Texto
+//oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Data NF Devolução"            ,2	,4	,.F.	) // Center - Data
 //oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Descr. Opcional"	            ,2	,1	,.F.	) // Center - Texto
 //oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Modelo"                       ,2	,1	,.F.	) // Center - Texto
 //oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Serie NF"                     ,2	,1	,.F.	) // Center - Texto
@@ -592,7 +596,7 @@ Local oExcelApp     := NIL
             (cAliasSQL)->(DbSkip())
             Loop
         Endif     
-
+        nTotal++
         lEnvReg := .T.
 	    oFWMSExcel:AddRow( cAba1,cTabela1,{  (cAliasSQL)->D2_PEDIDO ,;   //--Num. Pedido
 												(cAliasSQL)->VV3_DESCRI,;    //--Rede
@@ -614,11 +618,11 @@ Local oExcelApp     := NIL
                                                 (cAliasSQL)->A1_NOME,;        //--Nome
                                                 (cAliasSQL)->A1_MUN,;         //--Municipio
                                                 (cAliasSQL)->A1_EST,;         //--Estado
-                                                IIF( !Empty( (cAliasSQL)->D1_NFORI ), "Sim", "Não" ),;  //--DevoluÁ„o
-                                                (cAliasSQL)->D1_DOC,;         //--NF Devolucao
-                                                (cAliasSQL)->D1_SERIE,;       //--Serie NF Devolucao
-										    	IIF( Empty( (cAliasSQL)->D1_EMISSAO ) , "", (cAliasSQL)->D1_EMISSAO ) ,;
  												(cAliasSQL)->A1_NREDUZ })     //--Nome Fantasi
+                                                //IIF( !Empty( (cAliasSQL)->D1_NFORI ), "Sim", "Não" ),;  //--DevoluÁ„o
+                                                //(cAliasSQL)->D1_DOC,;         //--NF Devolucao
+                                                //(cAliasSQL)->D1_SERIE,;       //--Serie NF Devolucao
+										    	//IIF( Empty( (cAliasSQL)->D1_EMISSAO ) , "", (cAliasSQL)->D1_EMISSAO ) ,;
                                                 //(cAliasSQL)->E1_PARCELA,;     //--Parcela
                                                 //IIF( Empty( (cAliasSQL)->E1_VENCTO  ) , "",  (cAliasSQL)->E1_VENCTO  ) ,;    //--Dt Vencimento Tit.
                                                 //(cAliasSQL)->VRL_XFORPA,;
@@ -641,35 +645,55 @@ Local oExcelApp     := NIL
             (cAliasSQL)->D2_XMARKFP := '  '
         (cAliasSQL)->(MsUnlock())
         (cAliasSQL)->( DbSkip() )
-    EndDo 
+    EndDo
 
-    If lEnvReg
-        // Ativando o arquivo e gerando o xls
+    If nTotal > XLS_LIMITE_MEMORIA
+        oFWMsExcel:SetWriteinFile(.T.)  // grande volume: grava direto em arquivo (antes de qualquer AddRow)
+    EndIf
+
+    If lEnvReg = .T.
+        cArquivo := ArqXlsx()
         oFWMsExcel:Activate()
         oFWMsExcel:GetXMLFile(cArquivo)
-    Endif 
+        oFWMsExcel:DeActivate()
+        lOk := File(cArquivo)
+        If !lOk
+            MsgStop("Não foi possível gravar a planilha " + cArquivo + " no servidor.", "Planilha")
+        EndIf
+    EndIf
+    FreeObj(oFWMsExcel)
+
+    If lOk
+        EntregaXls(cArquivo)
+    EndIf
+
+    ///If lEnvReg
+        // Ativando o arquivo e gerando o xls
+    ///    oFWMsExcel:Activate()
+    ///    oFWMsExcel:GetXMLFile(cArquivo)
+    ///Endif 
     //oFWMsExcel:DeActivate()
     //FreeObj(oFWMsExcel)
 
- 	If ApOleClient("MsExcel")   
+ 	///If ApOleClient("MsExcel")   
         //Abrindo o excel e abrindo o arquivo xml
-        oExcelApp := MsExcel():New()
-        oExcelApp:WorkBooks:Open(cArquivo)
-        oExcelApp:SetVisible(.T.)
-        oExcelApp:Destroy()
-    EndIf
+    ///    oExcelApp := MsExcel():New()
+    ///    oExcelApp:WorkBooks:Open(cArquivo)
+    ///    oExcelApp:SetVisible(.T.)
+    ///    oExcelApp:Destroy()
+    ///EndIf
 
     //oFWMsExcel:DeActivate()
-    FreeObj(oFWMsExcel)
+    ///FreeObj(oFWMsExcel)
 
     If !lEnvReg
 		ApMsgAlert( "Registro já enviado!" )
         Return Nil
     Endif 
-    If !File(cArquivo)
-		ApMsgAlert( "Não foi criado arquivo "+cArquivo+" !" )
-        Return Nil
-    Endif 
+    ///If !File(cArquivo)
+	///	ApMsgAlert( "Não foi criado arquivo "+cArquivo+" !" )
+    ///    Return Nil
+    ///Endif 
 
     AAdd(aAnexos, cArquivo)
     cHtml := ZFTF028HTM()
@@ -792,3 +816,58 @@ Begin Sequence
                     _aCombo}        //16
 End Sequence
 Return {_aColumn}
+
+
+/*/{Protheus.doc} ArqXlsx
+Caminho único do .xlsx no servidor. Quem monta o arquivo é a printer.exe do AppServer,
+por isso a planilha é gravada no servidor e copiada para o usuário depois.
+@type static function
+@author Odair Junior
+@since 18/11/2026
+@version 12.2510
+@return character, Caminho completo do arquivo, com extensão .xlsx
+/*/
+Static Function ArqXlsx()
+
+	Local cPasta    As Character
+
+	cPasta := "\spool\"
+
+	If !ExistDir(cPasta)
+		MakeDir(cPasta)
+	EndIf
+
+Return cPasta + "Embarque" + DToS(Date()) + "" + StrTran(Time(), ":", "") + "" + cValToChar(ThreadId()) + ".xlsx"
+
+/*/{Protheus.doc} EntregaXls
+Entrega a planilha gravada no servidor: no WebApp faz o download pelo navegador; no SmartClient
+copia para a pasta temporária da estação e abre com o programa associado ao .xlsx.
+@type static function
+@author Odair Junior
+@since 18/11/2026
+@version 12.2510
+@param cArquivo, character, Caminho completo do arquivo no servidor
+@return nil
+/*/
+Static Function EntregaXls(cArquivo)
+
+	Local cDirLocal As Character
+	Local cNome     As Character
+
+	cDirLocal := ""
+	cNome     := ""
+
+	If GetRemoteType() == XLS_REMOTE_HTML
+		CpyS2TW(cArquivo, .T.)
+	Else
+		cDirLocal := GetTempPath()
+		cNome     := SubStr(cArquivo, RAt("\", cArquivo) + 1)
+		If CpyS2T(cArquivo, cDirLocal, .T.)
+			//?FErase(cArquivo)
+			ShellExecute("open", cDirLocal + cNome, "", cDirLocal, 1)
+		Else
+			MsgStop("Não foi possível copiar a planilha para a estação. Arquivo no servidor: " + cArquivo, "Planilha")
+		EndIf
+	EndIf
+
+Return Nil
