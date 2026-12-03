@@ -36,7 +36,6 @@ Class ProcessaFaseLC
 
     Private Method Gravalog(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson) As Variant
 
-
 EndClass
 
 /*/{Protheus.doc} New
@@ -76,18 +75,20 @@ Default _cTabela    := ""
 Default _nRegPrc    := 0
 Default _lJob       := .F. 
 
-    Begin Sequence
-        //Carrego os objetos aos quais irei avaliar 
-        Self:MntLayout()        //Guardar o layout para processamento
-	    Self:cTabela       := _cTabela  
-	    Self:nRegPrc       := _nRegPrc  
-	    Self:lJob          := _lJob 
+Begin Sequence
+    //Carrego os objetos aos quais irei avaliar 
+    Self:MntLayout()                        //Guardar o layout para processamento Log
+	Self:cTabela       := _cTabela  
+	Self:nRegPrc       := _nRegPrc  
+	Self:lJob          := _lJob 
 
-		//Encontrar tipo de operacao
+		/*
+        //Encontrar tipo de operacao
 	    _cTpOperPed := XLOCTPOPPE("VS3", VS1->VS1_NUMORC)  	
 		_cFaseRet   := U_XFASLIMCRE( "VS1", VS1->VS1_CLIFAT, VS1->VS1_NUMORC, VS1->VS1_VTOTNF, _cTpOperPed, VS1->VS1_FORPAG, VS1->VS1_STATUS, @_nLimAvalia, @_aMsg)
+        */
 
-        Self:oMntMsgJson:ConfigParametros(_oJLayouplanilha)  
+        Self:oMntMsgJson:ConfigParametros()  
         _cMsg := "Usuario "+Upper(AllTrim(UsrRetName(RetCodUsr())))+" iniciou processo de atualização de dados DUIMP Impostos para o Processo "+AllTrim(_cDoc)+" As "+ Time() + " do dia "+DtoC(Date())
         Self:Gravalog("00",_cMsg)
 
@@ -137,10 +138,12 @@ Method ProcessData() Class ProcessaFaseLC
 Local _cAliasPrc    := Self:_cAliasLC                               As Character
 Local _cMsg			:= ""                                           As Character 
 Local _cFaseRet		:= ""                                           As CharacTer
-Local _cTpPgtoVista	:= AllTrim(SuperGetMV( "MV_CPNCLC"  ,,"" ))     As CharacTer    //Cond. de pagto. p/ venda a vista sem limite Credit
+Local _cTpPgtoVista	:= AllTrim(SuperGetMV( "CMV_DEPCLC"  ,,"" ))     As CharacTer   //Cond. de pagto. p/ venda a vista sem limite Credit
 Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039" ,,"" ))     As CharacTer    //Condicao de Pagamento a qual liberara sem avaliacao do Limite de CrÃ©dito
+
 Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,"" ))     As CharacTer    //Tipos de Operacao para analise do crÃ©dito - CAOA   54;91;90;67;82;93
 Local _cLoja		:= ""                                           As CharacTer
+
 Local _oCalculoLC                                                   As Object 	
 Local _oSaldoLC                                                     As Object                       
 Local _oFaseDcto                                                    As Object                       
@@ -163,7 +166,7 @@ Begin Sequence
         _oFaseDcto := Self:GetSC5Json( )
     Endif
 
-	If Empty(_oFaseDcto["clifat"])  .Or. Empty(_oFaseDcto["pedido"]) .or. _oFaseDcto["vlrdoc"] <= 0 
+	If Empty(_oFaseDcto["clifat"])  .Or. Empty(_oFaseDcto["pedido"]) .Or. _oFaseDcto["vlrdoc"] <= 0 
 		_oFaseDcto["fase"]	:= ""
         _cMsg := "Campos obrigatorios Cliente/pedido/valor não informado."
         Self:Gravalog("02",_cMsg)
@@ -181,7 +184,7 @@ Begin Sequence
 	If Empty(_oFaseDcto["condpag"])
 		//Local onde sera validado o limite de credito      
 		//Caso nao tenha informado condicao pgto A-Abertura, I-Importacao, P-Req.Pecas, S-Req.Serv. (ABL)
-		If !"B" $ GetMv("MV_CHKCRE")  //ORCAMENTO BALCAO
+		If !"B" $ GetMv("MV_CHKCRE")  //ORCAMENTO BALCAO aceitara caso seja balcao
 			_oFaseDcto["fase"]	:= "0"
 			_cMsg := "Liberado, informado condicao de pagamento conforme indicacao MV_CHKCRE !"		
             AAdd(_oFaseDcto["log"], _cMsg)		
@@ -198,11 +201,11 @@ Begin Sequence
 		_oFaseDcto["fase"]	:= "0"
 		Break
 	Endif
+
     //Validar pagamento a vista disponivel (Deposito realizado) somente para peças  //003;011;025
 	If !Empty(_cTpPgtoVista)  .And. _lAvaliaPecas .And. AllTrim(_oFaseDcto["condpag"]) $ _cTpPgtoVista  
         //incluo o valor para poder validar
         _oFaseDcto["vldeposito"] := _oFaseDcto["vlrdoc"]        //igualo ao valor dcto para ter como comparar
-
     Endif     
 
     //carrego processo de calculo
@@ -316,7 +319,7 @@ Default _lVazio := .F.
     _oJson["clifat"]            := SC5->C5_CLIENTE          // Cliente Faturamento    
     _oJson["vlrdoc"]            := _nTotPed                 // Total do documento
     _oJson["tpoperacao"]        := _cOper                   // Tipo de operacao
-    _oJson["condpag"]           := SC5->C5_NUM              // Forma de pagamento   
+    _oJson["condpag"]           := SC5->C5_CONDPAG          // Forma de pagamento   
     _oJson["status"]            := "0"                      // Status docto
     _oJson["vldeposito"]        := 0                        // valor depositado caso exista parametrização
     _oJson["fase"]              := ""                       // Fase

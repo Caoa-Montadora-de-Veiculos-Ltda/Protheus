@@ -29,7 +29,7 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 	Local _nValPCalc 	:= 0
 	Local _nValCred		:= 0   //implementar para NCC como credito
 	Local _cRet			:= ""
-	Local _cPgNAval		:= AllTrim(SuperGetMV( "MV_CPNCLC" 	,,"")) 	//condição de pagamento não será avaliado LC
+	Local _cPgNAval		:= AllTrim(SuperGetMV( "CMV_DEPCLC" 	,,"")) 	//condição de pagamento não será avaliado LC
 	Local _cPgFP 		:= AllTrim(SuperGetMV( "CMV_PEC018" ,,""))  //condição de pagamento Forplan = 005
 	Local _cPgCAOA		:= AllTrim(SuperGetMV( "CMV_FAT007" ,,"")) 	//condição de pagamento CAOA
 	Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,""))  //Tipos de Operação para analise do credito - CAOA   54;91;90;67;82;93
@@ -53,8 +53,7 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 
 	_lDebug := .F. 
 	If _lDebug 
-		//U_ZFT14NOV()
-		U_ZFCADZSJ()
+		U_ZFT14NOV()
 		Return Nil
 	Endif 
 

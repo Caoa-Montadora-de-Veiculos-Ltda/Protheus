@@ -1528,7 +1528,7 @@ User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed
 	Local _aAreaSA1   	:= SA1->(GetArea())
 	Local _aArea	   	:= GetArea()
 	Local _cFaseRet		:= ""
-	Local _cTpPgtoVista	:= AllTrim(GetMv("MV_CPNCLC")) //Cond. de pagto. p/ venda a vista sem limite Credit
+	Local _cTpPgtoVista	:= AllTrim(GetMv("CMV_DEPCLC")) //Cond. de pagto. p/ venda a vista sem limite Credit
 	Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039"  ,,"" ))  //Condicao de Pagamento a qual liberara sem avaliacao do Limite de Crédito
 	Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,""))  //Tipos de Operacao para analise do crédito - CAOA   54;91;90;67;82;93
 	Local _cLoja		:= ""  
@@ -1559,8 +1559,8 @@ User Function XFASLIMCRE(_cTabPed, _cCliente, _cPedido, _nValTotPed, _cTpOperPed
 			Break
 		EndIf
 		//003;011;025       
-		If !Empty(_cTpPgtoVista)  //!Empty(GetNewPar("MV_CPNCLC","")) 
-			If !AllTrim(_cCondPgtoPed) $ _cTpPgtoVista  .And. _lAvaliaPecas //GetMv("MV_CPNCLC") 
+		If !Empty(_cTpPgtoVista)  //!Empty(GetNewPar("CMV_DEPCLC","")) 
+			If !AllTrim(_cCondPgtoPed) $ _cTpPgtoVista  .And. _lAvaliaPecas //GetMv("CMV_DEPCLC") 
 				//Caso nao tenha informado condicao pgto A-Abertura, I-Importacao, P-Req.Pecas, S-Req.Serv. (ABL)
 				If Empty(_cCondPgtoPed)
 					//Local onde sera validado o limite de credito      
