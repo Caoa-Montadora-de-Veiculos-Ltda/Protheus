@@ -51,92 +51,83 @@ User Function RZPECR26()
 		//Criando a Tabela
 
 		oFWMsExcel:AddTable(  "Relatorio" , "Planilha01")
-		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Produto"             , 1 )
-		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Descricao"           , 1 )
-		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Marca"               , 1 )
-		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Vendas Mensais"      , 1 )
-		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Back Order"          , 1 )
-		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Estoque"             , 1 )
-		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Compras"             , 1 )
+		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Filial"             , 1 )
+		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Marca"              , 1 )
+		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Produto"            , 1 )
+		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Descricao"          , 1 )
+		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Estoque"            , 1 )
+		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Compras"            , 1 )
+		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Qtde Separada"      , 1 )
+		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Qtde Pedida"        , 1 )
 
 		If Select( (cAliasTRB) ) > 0
 			(cAliasTRB)->(DbCloseArea())
 		EndIf
 
 		cQuery := "	"
-		cQuery += " SELECT 	DISTINCT NVL(ZD1.ZD1_COD,' ') 	AS COD  				"
-		cQuery += " 		, NVL(ZD1.ZD1_QUANT,0) 			AS QTD  				"
-		cQuery += " 		, NVL(ZD1_SLDIT,0)				AS QTD_PEND  			"	
-		cQuery += " 		, ZD1.ZD1_DOC 					AS NF  					"
-		cQuery += " 		, ZD1.ZD1_SERIE 				AS SERIE      			"
-		cQuery += " 		, NVL(W9.W9_DT_EMIS, '' ) 		AS DT_INV      			"
-		cQuery += " 		, NVL(D1.D1_EMISSAO, '' ) 		AS DT_EMIS      		"	
-		cQuery += " 		, NVL(D1.D1_DTDIGIT, '' ) 		AS DT_ENT  				"
-		cQuery += " 		, NVL(W9.W9_INVOICE,'ND') 		AS INVOICE  			"	
-		cQuery += " 		, NVL(ZD1.ZD1_XCASE,' ') 		AS CAIXA  				"
-		cQuery += " 		, NVL(D1.D1_XCONT,' ') 			AS CONT  				"
-		cQuery += " 		, ZD1.ZD1_LOCAL 				AS ARMZ_REC  			"	
-		cQuery += " 		, NVL(B2.B2_QATU,0) 			AS SLD_ARMZ_REC  		"
-		cQuery += " 		, CASE WHEN Z1.Z1_ERRO IS NOT NULL THEN  'ERRO DE ENDEREÇAMENTO'                        "
-		cQuery += " 		      WHEN NVL(ZD1.ZD1_QUANT, 0) = NVL(ZD1.ZD1_SLDIT, 0) THEN 'AGUARDANDO RECEBIMENTO'  "
-		cQuery += " 		      WHEN NVL(ZD1.ZD1_QUANT, 0) <> NVL(ZD1.ZD1_SLDIT, 0) THEN 'RECEBIMENTO PARCIAL'    "
-		cQuery += " 		      ELSE  ' '  END AS STATUS                                                          "
-		cQuery += " 		, CASE WHEN Z1.Z1_ERRO IS NULL THEN ' ' ELSE  TRIM (Z1.Z1_ERRO) END AS MSG              "
-		cQuery += " FROM " +  RetSQLName("ZD1") +" ZD1 "
-		cQuery += " LEFT JOIN " +  RetSQLName("SD1") +" D1 "
-		cQuery += " 	ON  D1.D_E_L_E_T_ = ' ' "
-		cQuery += " 	AND D1.D1_FILIAL  = ZD1.ZD1_FILIAL "
-		cQuery += " 	AND D1.D1_DOC     = ZD1.ZD1_DOC "
-		cQuery += " 	AND D1.D1_SERIE   = ZD1.ZD1_SERIE "
-		cQuery += "     AND D1.D1_COD     = ZD1.ZD1_COD "
-		cQuery += "     AND D1.D1_FORNECE = ZD1.ZD1_FORNEC "
-		cQuery += " 	AND D1.D1_LOJA    = ZD1.ZD1_LOJA "
-		cQuery += "     AND D1.D1_XCASE   = ZD1.ZD1_XCASE "
-		cQuery += " LEFT JOIN " +  RetSQLName("SW9") +" W9 "
-		cQuery += " 	ON  W9.D_E_L_E_T_ = ' ' "
-		cQuery += " 	AND W9.W9_FILIAL  = ZD1.ZD1_FILIAL "
-		cQuery += " 	AND W9.W9_HAWB    = D1.D1_XCONHEC "
-		cQuery += " LEFT JOIN " +  RetSQLName("SB2") +" B2 "
-		cQuery += " 	ON  B2.D_E_L_E_T_ = ' ' "
-		cQuery += " 	AND B2.B2_FILIAL  = ZD1.ZD1_FILIAL "
-		cQuery += " 	AND B2.B2_COD     = ZD1.ZD1_COD "
-		cQuery += " 	AND B2.B2_LOCAL   = ZD1.ZD1_LOCAL "
-		cQuery += " LEFT JOIN SZ1010  Z1                                     "
-		cQuery += " 	       ON Z1.D_E_L_E_T_ = ' '                        "
-		cQuery += " 	      AND Z1.Z1_FILIAL  = ZD1.ZD1_FILIAL             "
-		cQuery += " 	     AND Z1.Z1_COD     = ZD1.ZD1_COD                 "
-		cQuery += " 	      AND SUBSTR (Z1.Z1_ERRO,73,9)     = ZD1.ZD1_DOC "
-		cQuery += " WHERE ZD1.ZD1_FILIAL = '" + FWxFilial('SZM') + "' "
-		cQuery += "   AND ZD1.D_E_L_E_T_ = ' ' "
-		//cQuery += "   AND ZD1.ZD1_SLDIT  > 0 "
-		cQuery += "   AND  B2.B2_QATU    > 0 "
-		cQuery += "   AND  D1.D1_DTDIGIT BETWEEN '" + DTos(aRet[1]) + "' AND '" + DToS(aRet[2]) + "' "
-
-		If !Empty(aRet[3])
-			cQuery += " AND ZD1.ZD1_COD = '" + aRet[3] + " ' "
-		EndIf
-		If !Empty(aRet[4])
-			cQuery += " AND ZD1.ZD1_DOC = '" + aRet[4] + " ' "
-		EndIf
-		If !Empty(aRet[5])
-			cQuery += " AND ZD1.ZD1_SERIE = '" + aRet[5] + " ' "
-		EndIf
-		If !Empty(aRet[6])
-			cQuery += " AND W9.W9_INVOICE = '" + aRet[6] + " ' "
-		EndIf
-		If !Empty(aRet[7])
-			cQuery += " AND ZD1.ZD1_XCASE = '" + aRet[7] + " ' "
-		EndIf
-		If !Empty(aRet[8])
-			cQuery += " AND D1.D1_XCONT = '" + aRet[8] + " ' "
-		EndIf
-		If aRet[9] == aSituacao[1]
-			cQuery += "   AND ZD1.ZD1_SLDIT  > 0 "
-		Else
-			cQuery += "   AND ZD1.ZD1_SLDIT  >= 0 "
-		Endif
-		
-		cQuery += " ORDER BY 3,6"
+		cQuery := " SELECT                                       "
+		cQuery := "    SB9.B9_FILIAL  AS FILIAL,                 "
+		cQuery := "    SB1.B1_ITEMCC  AS MARCA,                  "    
+		cQuery := "    SB9.B9_COD     AS CODIGO,                 "
+		cQuery := "    SB1.B1_DESC    AS DESCRICAO,              "
+		//cQuery := "    --VS3.VS3_NUMORC AS ORCAMENTO,            "
+		//cQuery := "    --SB9.B9_LOCAL   AS ARMAZEM,              "
+		//cQuery := "    --SC7.C7_NUM     AS PEDIDO,               "    
+		cQuery := "    SB9.B9_QINI    AS ESTOQUE,                "
+		cQuery := "    (SC7.C7_QUANT - SC7.C7_QUJE) AS COMPRADO, "
+		cQuery := "    SUM(CASE WHEN VS1.VS1_STATUS = '4' THEN NVL(VS3.VS3_QTDITE, 0) ELSE 0 END) AS QTD_SEP, "
+		cQuery := "    SUM(CASE WHEN VS1.VS1_STATUS = '0' THEN NVL(VS3.VS3_QTDITE, 0) ELSE 0 END) AS QTD_PED  "
+		cQuery := "(SELECT /*+ LEADING(VS1) USE_NL(VS1 VS3) INDEX(VS1) INDEX(VS3) */ "
+		cQuery := "   VS3.VS3_CODITE,                        "
+		cQuery := "   SUM(VS3.VS3_QTDITE) AS VS3_QTDITE      "
+		cQuery := "FROM " +  RetSQLName("VS1") + " VS1       "
+		cQuery := "INNER JOIN " +  RetSQLName("VS3") + " VS3 "
+		cQuery := "   ON VS3.VS3_FILIAL = VS1.VS1_FILIAL     "
+		cQuery := "  AND VS3.VS3_NUMORC = VS1.VS1_NUMORC     "
+		cQuery := "  AND VS3.D_E_L_E_T_ = ' '                "
+		cQuery := "WHERE VS1.VS1_FILIAL = '2010033001'       "
+		cQuery := "  AND VS1.D_E_L_E_T_ = ' '                "
+		cQuery := "  AND VS1.VS1_STATUS IN ('0', '3')        "
+		cQuery := "GROUP BY VS3.VS3_CODITE) AS BO            "
+		cQuery := " FROM " +  RetSQLName("SB9") + " SB9 "
+		cQuery := " INNER JOIN " +  RetSQLName("SB1") + " SB1 "
+		cQuery := "    ON SB1.D_E_L_E_T_ = ' '                   "
+		cQuery := "   AND SUBSTR(SB1.B1_FILIAL, 1, 6) = SUBSTR(SB9.B9_FILIAL, 1, 6)"
+		cQuery := "   AND SB1.B1_COD = SB9.B9_COD                "
+		cQuery := " INNER JOIN " +  RetSQLName("SC7") + " SC7 "
+		cQuery := "    ON SC7.D_E_L_E_T_ = ' '                   "
+		cQuery := "   AND SUBSTR(SC7.C7_FILIAL, 1, 6) = SUBSTR(SB9.B9_FILIAL, 1, 6) "
+		cQuery := "   AND SC7.C7_PRODUTO = SB9.B9_COD            "
+		cQuery := "   AND (SC7.C7_QUANT - SC7.C7_QUJE) > 0       "
+		cQuery := "   AND SC7.C7_EMISSAO BETWEEN '20261001' AND '20261031'
+		cQuery := " INNER JOIN " +  RetSQLName("VS3") + " VS3 "
+		cQuery := "    ON VS3.VS3_FILIAL = '2010033001'          "
+		cQuery := "   AND VS3.VS3_CODITE = SB9.B9_COD            "
+		cQuery := "   AND VS3.D_E_L_E_T_ = ' '                   "
+		cQuery := " INNER JOIN " +  RetSQLName("VS1") + " VS1 " 
+		cQuery := "    ON VS1.VS1_FILIAL = VS3.VS3_FILIAL        "
+		cQuery := "   AND VS1.VS1_NUMORC = VS3.VS3_NUMORC        "
+		cQuery := "   AND VS1.VS1_STATUS IN ('4', '0')           "
+		cQuery := "   AND VS1.D_E_L_E_T_ = ' '                   "
+		cQuery := " WHERE SB9.D_E_L_E_T_ = ' '                   "
+		cQuery := "   AND SB9.B9_FILIAL = '2010033001'           "
+		cQuery := "   AND SB9.B9_LOCAL IN ('02', '10', '11', '90')"
+		cQuery := "   AND SB9.B9_DATA = TO_CHAR(TRUNC(TO_DATE('20261016', 'YYYYMMDD'), 'MM') - 1, 'YYYYMMDD')
+		cQuery := "   AND SB1.B1_ITEMCC = 'CH'                   "
+		cQuery := " GROUP BY                                     "
+		cQuery := "    SB9.B9_FILIAL,                            "
+		cQuery := "    SB9.B9_COD,                               "
+		cQuery := "    SB1.B1_DESC,                              "
+		cQuery := "    SB9.B9_QINI,                              "
+		cQuery := "    (SC7.C7_QUANT - SC7.C7_QUJE),             "
+		cQuery := "    SB1.B1_ITEMCC                             "
+		//cQuery := "    --SC7.C7_NUM,                             "
+		//cQuery := "    --SB9.B9_LOCAL,                           "
+		//cQuery := "    --VS3.VS3_NUMORC                          "
+		cQuery := " ORDER BY                                     "
+		cQuery := "    SB9.B9_COD,                               "
+		cQuery := "    SB9.B9_LOCAL                              "
+		//cQuery := "    --VS3.VS3_NUMORC                          "
 
 		cQuery := ChangeQuery(cQuery)
 
@@ -155,23 +146,18 @@ User Function RZPECR26()
 			IncProc("Exportando informacoes para Excel... Registo: " + alltrim(Str(nRegAtual)) + " de "+ alltrim(Str(nTotReg)) )
 
 			oFWMsExcel:AddRow(	"Relatorio","Planilha01",{;
-								(cAliasTRB)->COD,;
-								cDescri,;
-								(cAliasTRB)->QTD,;
-								(cAliasTRB)->QTD_PEND,;
-								(cAliasTRB)->NF,;
-								(cAliasTRB)->SERIE,;
-								STod((cAliasTRB)->DT_EMIS),;
-								STod((cAliasTRB)->DT_ENT),;
-								(cAliasTRB)->INVOICE,;
-								STod((cAliasTRB)->DT_INV),;
-								(cAliasTRB)->CAIXA,;
-								(cAliasTRB)->CONT,;
-								(cAliasTRB)->ARMZ_REC,;
-								(cAliasTRB)->SLD_ARMZ_REC,;
-								(cAliasTRB)->STATUS,;								
-								(cAliasTRB)->MSG})
-		
+								(cAliasTRB)->FILIAL,;			
+								(cAliasTRB)->MARCA,;
+								(cAliasTRB)->CODIGO,;
+								(cAliasTRB)->DESCRICAO,;
+								(cAliasTRB)->ORCAMENTO,;
+								(cAliasTRB)->ARMAZEM,;
+								(cAliasTRB)->PEDIDO,;
+								(cAliasTRB)->ESTOQUE,;
+								(cAliasTRB)->COMPRADO,;
+								(cAliasTRB)->QTD_SEP,;
+								(cAliasTRB)->QTD_PED,;
+								(cAliasTRB)->BO})	
 			(cAliasTRB)->(DbSkip()) 
 		EndDo
 	
@@ -192,4 +178,3 @@ User Function RZPECR26()
 RestArea(aArea)
 
 Return()
-
