@@ -1292,7 +1292,10 @@ Default _cStatusFil			:= ""
 Default _lZera				:= .F. 
 Default _lViewLog			:= .T. 
 
-
+	_oController 	:= ProcessaFaseLC():New()
+	_oGrava 		:= _oController:RetornaFase("VS1" /*_cTabela*/, 1000 /*_nRegPrc*/, .t. /*_lViewLog*/) 
+	Return Nil
+	
 	_cCliFat := "000002"
 	_oController 	:= ProcessaLCCliente():New()
 	_oGrava			:= _oController:CalculaLC( _cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lViewLog )

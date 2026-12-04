@@ -19,12 +19,14 @@ DefiniÁ„o da Classe de Controle do Limite de CrÈdito
 /*/
 Class ProcessaFaseLC
     
-	Private Data cTabela                                    As Character   
-	Private Data _nRegPrc                                   As Numeric    
-    Private Data _oFaseDcto                                 As Object 
+	Private Data _cTabela                                    As Character   
+	Private Data _nRegPrc                                    As Numeric    
+	Private Data oMntMsgJson                                As Object
 
+    Public Data _cCliFat                                    As CharacTer
  	Public Data _lJob						                As Logical
-	Public Data _oMntMsgJson                                As Object
+    Public Data _lViewLog                                    As Logical
+    Public Data oFaseDcto                                   As Object 
 	
     Public  Method New()
     Public  Method RetornaFase(_cTabela, _nRegPrc, _lJob)   As Object
@@ -33,7 +35,6 @@ Class ProcessaFaseLC
     Private Method MntLayout()                              As Variant
     Private Method GetVS1Json(_lVazio  As Logical )         As Object 
     Private Method GetSC5Json(_lVazio As Logical)           As Object
-
     Private Method Gravalog(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson) As Variant
 
 EndClass
@@ -49,10 +50,11 @@ EndClass
 @Historico 
 /*/
 Method New() Class ProcessaFaseLC
-    Self:cTabela       := "" 
-    Self:nRegPrc       := 0
-	Self:lJob		    := If(IsBlind(), .T., .F.)
-    Self:_oFaseDcto     := Self:GetClientJson(.T.) 
+    Self:_cCliFat       := ""
+    Self:_cTabela       := "" 
+    Self:_nRegPrc       := 0
+	Self:_lJob		    := If(IsBlind(), .T., .F.)
+    //Self:oFaseDcto      := "" //Self:GetClientJson(.T.) 
     Self:oMntMsgJson    := ZMntMsgJson():New()
 
 Return Self
@@ -67,7 +69,7 @@ Return Self
 @Obs		Ser„o chamados pelo ZFAT014
 @Historico 
 /*/
-Method RetornaFase(_cTabela, _nRegPrc, _lJob) Class ProcessaFaseLC
+Method RetornaFase(_cTabela, _nRegPrc, _lViewLog) Class ProcessaFaseLC
 Local _aArea	   	:= GetArea()        As Array
 Local _cMsg                             As CharacTer
 
@@ -78,15 +80,14 @@ Default _lJob       := .F.
 Begin Sequence
     //Carrego os objetos aos quais irei avaliar 
     Self:MntLayout()                        //Guardar o layout para processamento Log
-	Self:cTabela       := _cTabela  
-	Self:nRegPrc       := _nRegPrc  
-	Self:lJob          := _lJob 
-
-		/*
-        //Encontrar tipo de operacao
-	    _cTpOperPed := XLOCTPOPPE("VS3", VS1->VS1_NUMORC)  	
-		_cFaseRet   := U_XFASLIMCRE( "VS1", VS1->VS1_CLIFAT, VS1->VS1_NUMORC, VS1->VS1_VTOTNF, _cTpOperPed, VS1->VS1_FORPAG, VS1->VS1_STATUS, @_nLimAvalia, @_aMsg)
-        */
+	Self:_cTabela        := _cTabela  
+	Self:_nRegPrc        := _nRegPrc  
+    Self:lViewLog       := _lViewLog
+	/*
+       //Encontrar tipo de operacao
+	   _cTpOperPed := XLOCTPOPPE("VS3", VS1->VS1_NUMORC)  	
+	_cFaseRet   := U_XFASLIMCRE( "VS1", VS1->VS1_CLIFAT, VS1->VS1_NUMORC, VS1->VS1_VTOTNF, _cTpOperPed, VS1->VS1_FORPAG, VS1->VS1_STATUS, @_nLimAvalia, @_aMsg)
+       */
 
         Self:oMntMsgJson:ConfigParametros()  
         _cMsg := "Usuario "+Upper(AllTrim(UsrRetName(RetCodUsr())))+" iniciou processo de atualizaÁ„o de dados DUIMP Impostos para o Processo "+AllTrim(_cDoc)+" As "+ Time() + " do dia "+DtoC(Date())
@@ -103,7 +104,7 @@ Begin Sequence
             Break
         Endif 
    
-    If !Self:lJob 
+    If !Self:_lJob 
         FWMsgRun(, {|| Self:ProcessData()}, "Processando", "Analisando Status, por favor aguarde...")
     Else 
         Self:ProcessData()
@@ -138,10 +139,10 @@ Method ProcessData() Class ProcessaFaseLC
 Local _cAliasPrc    := Self:_cAliasLC                               As Character
 Local _cMsg			:= ""                                           As Character 
 Local _cFaseRet		:= ""                                           As CharacTer
-Local _cTpPgtoVista	:= AllTrim(SuperGetMV( "CMV_DEPCLC"  ,,"" ))     As CharacTer   //Cond. de pagto. p/ venda a vista sem limite Credit
-Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039" ,,"" ))     As CharacTer    //Condicao de Pagamento a qual liberara sem avaliacao do Limite de Cr√©dito
+//Local _cTpPgtoVista	:= AllTrim(SuperGetMV( "CMV_DEPCLC"  ,,"" ))     As CharacTer   //Cond. de pagto. p/ venda a vista sem limite Credit
+//Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039" ,,"" ))     As CharacTer    //Condicao de Pagamento a qual liberara sem avaliacao do Limite de Cr√©dito
 
-Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,"" ))     As CharacTer    //Tipos de Operacao para analise do cr√©dito - CAOA   54;91;90;67;82;93
+//Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,"" ))     As CharacTer    //Tipos de Operacao para analise do cr√©dito - CAOA   54;91;90;67;82;93
 Local _cLoja		:= ""                                           As CharacTer
 
 Local _oCalculoLC                                                   As Object 	
@@ -153,8 +154,8 @@ Local _cTabela                                                      As CharacTer
 Local _lAvaliaPecas                                                 As Logical
 
 Begin Sequence
-    _cTabela        := Self:cTabela
-    _nRegPrc        := Self:nRegPrc    
+    _cTabela        := Self:_cTabela
+    _nRegPrc        := Self:_nRegPrc    
     _lAvaliaPecas 	:= If(AllTrim(_cTabela) == "VS1", .T., .F.)
 
     //posiciona a tabela
@@ -165,7 +166,7 @@ Begin Sequence
     Else 
         _oFaseDcto := Self:GetSC5Json( )
     Endif
-
+    /*
 	If Empty(_oFaseDcto["clifat"])  .Or. Empty(_oFaseDcto["pedido"]) .Or. _oFaseDcto["vlrdoc"] <= 0 
 		_oFaseDcto["fase"]	:= ""
         _cMsg := "Campos obrigatorios Cliente/pedido/valor n„o informado."
@@ -207,11 +208,12 @@ Begin Sequence
         //incluo o valor para poder validar
         _oFaseDcto["vldeposito"] := _oFaseDcto["vlrdoc"]        //igualo ao valor dcto para ter como comparar
     Endif     
-
+*/
     //carrego processo de calculo
     _cCliFat    := _oFaseDcto["clifat"]
 	_oCalculoLC := ProcessaLCCliente():New()
-	_oSaldoLC   := _oCalculoLC:CalculaLC( _cCliFat, /*_cTpCred*/, /*_cLoja*/, /*_cStatusFil*/, /*_lZera*/, /*_lMens*/ )
+    
+	_oSaldoLC   := _oCalculoLC:CalculaLC( _cCliFat, /*_cTpCred*/, /*_cLoja*/, /*_cStatusFil*/, /*_lZera*/, /*_lViewLog*/ )
     _oFaseDcto["calculolc"] := _oSaldoLC["grava"]
     _oGrava     := _oFaseDcto["calculolc"]["grava"]
     If _oFaseDcto["nregsa1"] == 0
@@ -246,6 +248,7 @@ If Select(_cAliasPrc) <> 0
     (_cAliasPrc)->(DbCloseArea())
     Ferase(_cAliasPrc + GetDBExtension())
 Endif
+Self:oFaseDcto := _oFaseDcto
 Return Nil
 
 /*/{Protheus.doc} GetVS1Json
@@ -347,7 +350,7 @@ Return _oJson
 Seleciona leitura arquivo Excel .
 /*/
 Method Gravalog(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson) Class ProcessaFaseLC
-    ::_oMntMsgJson:AddMsgByRef(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
+    ::oMntMsgJson:AddMsgByRef(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
 Return Nil    
 
 
@@ -368,7 +371,7 @@ Local _aOpcao       := {}                   As Array
     Aadd(_aOpcao,{"LOG_REF == '03'", "BLUE"       , "Informativo"})
     Aadd(_aOpcao,{"LOG_REF == '99'", "BLACK"      , "Final"})
 
-    Self:_oMntMsgJson:IncluiLayout( _aCabecLay, _aOpcao )
+    Self:oMntMsgJson:IncluiLayout( _aCabecLay, _aOpcao )
 Return Nil     
 
 

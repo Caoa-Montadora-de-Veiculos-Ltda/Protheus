@@ -35,13 +35,13 @@ Class ProcessaLCCliente
 	Public Data _aFilProcessa               As Array
 	Public Data _cAliasLC                 	As Character
  	Public Data _lJob						As Logical
-	Public Data oMntMsgJson                As Object
+	Public Data oMntMsgJson                 As Object
 
     Public  Method New()
     Public  Method CalculaLC(_cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lMens) As Object
-    Public  Method SelectProcesso()                         As Logical
+    Public  Method SelectProcesso(_cCliFat)                 As Logical
     Public  Method ProcessData()		                    As Variant 
- 
+    Public  Method FilParametro(_cFilOri)                   As Variant
     Private Method MntLayout()                              As Variant
     Private Method GetFiliaisProcessa()                     As Logical
     Private Method GetClientJson(_lVazio  As Logical )      As Object 
@@ -417,7 +417,7 @@ Default _lVazio := .F.
 
     For _nPos := 1 To Len( _aFilial ) 
         _cFilial := AllTrim( _aFilial[_nPos, 2] )
-        _oParametro[_cFilial] := FilParametro( _aFilial[_nPos, 2] )
+        _oParametro[_cFilial] := Self:FilParametro( _aFilial[_nPos, 2] )
     Next
 
     // Anexando os nós ao JSON principal de forma segura
@@ -443,7 +443,7 @@ Return _oJson
 @Obs		
 @Historico 
 /*/
-Static Function FilParametro(_cFilOri)
+Method FilParametro(_cFilOri) Class ProcessaLCCliente
 Local _oParametro   := JsonObject():New()                                       As Object
 Local _cPgFP        := AllTrim(SuperGetMV("CMV_PEC018"  ,, "", _cFilOri))       As Character    //ID de Condicao de Pagamento FORPLAN "005"
 Local _cPgCAOA      := AllTrim(SuperGetMV("CMV_CPFTLC"  ,, "", _cFilOri))       As Character    //Condição de pagamento CAOA para validação de Limite
