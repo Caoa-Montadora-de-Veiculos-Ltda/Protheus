@@ -52,13 +52,20 @@ Local nBaseSol  	:= ParamIxb[3] //Base de retencao ICMS Solidario
 Local nAliqSol  	:= ParamIxb[4] //Alíquota Solidário
 Local nValsol   	:= ParamIxb[5]  //Valor do ICMS Solidario
 
-If (SC5->C5_TIPO == "I" .And. SC6->C6_XBASST <> 0) .And. cOperacao == 'S' .And. nItem > 0  
-	nValIC   := MaFisRet(nItem,"IT_VALICM" )
-	_F4MKPSOL:= Posicione("SF4",1,xFilial("SF4")+SC6->C6_TES,"F4_MKPSOL")
-	nBaseSol := If(_F4MKPSOL == "1",0,SC6->C6_XBASST)
-Endif
-_aRet := {nBaseSol,nAliqSol,nValsol}
-
+	If FWIsInCallStack("MATA103") .and. !FWIsInCallStack("VEIXA002") // rotina de documento de entrada sem ser pelo sigavei
+		If cOperacao == 'E' .And. nItem > 0  
+			If !(MaFisRet(,"NF_TIPONF") $ "NB")
+				zFSTOrig(nItem, @nBaseSol, @nAliqSol, @nValSol)	
+			Endif			
+		Endif
+	Else
+		If (SC5->C5_TIPO == "I" .And. SC6->C6_XBASST <> 0) .And. cOperacao == 'S' .And. nItem > 0  
+			nValIC   := MaFisRet(nItem,"IT_VALICM" )
+			_F4MKPSOL:= Posicione("SF4",1,xFilial("SF4")+SC6->C6_TES,"F4_MKPSOL")
+			nBaseSol := If(_F4MKPSOL == "1",0,SC6->C6_XBASST)
+		Endif
+		_aRet := {nBaseSol,nAliqSol,nValsol}
+	EndIf
 Return(_aRet)
 
 /*
@@ -251,12 +258,12 @@ Case FWIsInCallStack("VEIXA002") // rotina de inclusao de nota de entrada de dev
 	Endif
 	
 Case FWIsInCallStack("MATA103") .and. !FWIsInCallStack("VEIXA002") // rotina de documento de entrada sem ser pelo sigavei
-	If cOperacao == 'E' .And.;
-	nItem > 0  
-		lDev := .T.
-		zFSTOrig(nItem, @nBaseSol, @nAliqSol, @nValSol)
+	If cOperacao == 'E' .And. nItem > 0  
+		If !(MaFisRet(,"NF_TIPONF") $ "NB")
+			lDev := MaFisRet(,"NF_TIPONF") == "D"
+			zFSTOrig(nItem, @nBaseSol, @nAliqSol, @nValSol)	
+		EndIf
 	Endif
-
 EndCase
 
 If !Empty(nBaseSol)
