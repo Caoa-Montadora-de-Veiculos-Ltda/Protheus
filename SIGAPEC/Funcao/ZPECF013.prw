@@ -679,7 +679,7 @@ Default _lOper 	:= .F.
 
 Begin Sequence
 	If _lOper  //localizar a TES pela operação
-		cTES := MaTesInt(2,cCODOPE, VS1->VS1_CLIFAT, VS1->VS1_LOJA,"C", VS3->VS3_CODITE,/*"VS3_CODTES"*/)
+		cTES := U_ZPECF044(cCODOPE, VS1->VS1_CLIFAT, VS1->VS1_LOJA,iif(_lOper,"O","T"), VS3->VS3_CODITE,/*"VS3_CODTES"*/) //MaTesInt(2,cCODOPE, VS1->VS1_CLIFAT, VS1->VS1_LOJA,"C", VS3->VS3_CODITE,/*"VS3_CODTES"*/)
 		Break
 	Endif
 	SF4->(DbSetOrder(1))
@@ -1648,7 +1648,7 @@ Begin Sequence
 		   SA1->(MsUnlock())
            nDesconto := 0
 		   nRegistro := 0
-    EndIf
+    	EndIf
 	Endif
 	
 	//indica que processaraa fatura caso de um cancelamento na tela inicial não tem como saber a informação de processado sera colocada no PE OX004APV
