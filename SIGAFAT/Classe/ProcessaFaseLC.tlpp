@@ -11,7 +11,7 @@ Classe responsável pelo ajuste e recálculo dos limites de crédito dos clientes.
 @version    12.1.17 / Superior
 /*/
 
-Using Namespace custom.caoa.integracao.generico.ZMntMsgJson
+//Using Namespace custom.caoa.integracao.generico.ZMntMsgJson
 //Namespace custom.caoa.faturamento.ProcessaFase
 
 /*/{Protheus.doc} ProcessaFase
@@ -19,14 +19,13 @@ Definição da Classe de Controle do Limite de Crédito
 /*/
 Class ProcessaFaseLC
     
-	Private Data _cTabela                                    As Character   
-	Private Data _nRegPrc                                    As Numeric    
-	Private Data oMntMsgJson                                As Object
+	Private Data _cTabela                                   As Character   
+	Private Data _nRegPrc                                   As Numeric    
 
     Public Data _cCliFat                                    As CharacTer
  	Public Data _lJob						                As Logical
-    Public Data _lViewLog                                    As Logical
-    Public Data oFaseDcto                                   As Object 
+    Public Data _lViewLog                                   As Logical
+	Public Data oMntMsgJson                                 As Object
 	
     Public  Method New()
     Public  Method RetornaFase(_cTabela, _nRegPrc, _lJob)   As Character
@@ -55,8 +54,10 @@ Method New() Class ProcessaFaseLC
     Self:_nRegPrc       := 0
 	Self:_lJob		    := If(IsBlind(), .T., .F.)
     Self:_lViewLog      := .F. 
-    Self:oMntMsgJson    := ZMntMsgJson():New()
-
+    If Type("Self:oMntMsgJson") <> "O"
+        Self:oMntMsgJson    := ZMntMsgJson():New()
+        Self:MntLayout()                            //Guardar o layout para processamento
+    Endif     
 Return Self
 
 /*/{Protheus.doc} Execute
@@ -88,7 +89,6 @@ Begin Sequence
     Endif    
 
     //Carrego os objetos aos quais irei avaliar 
-    Self:MntLayout()                        //Guardar o layout para processamento Log
 	Self:_cTabela        := _cTabela  
 	Self:_nRegPrc        := _nRegPrc  
     Self:_lViewLog       := _lViewLog
@@ -127,9 +127,9 @@ Endif
 
 RestArea(_aArea)
 //Mostrar na tela logs gerados no processo
-If _lViewLog 
-    VisualizaLog()
-Endif
+//Caso não tenha que mostrar log sera tratado diretamente na funcionalidade
+RptStatus({|| Self:oMntMsgJson:ExibirBrowseLogs( _lViewLog )}, "Aguarde...", "Montando Log...", ,"" )
+
 Return _cFaseRet      
 
 
@@ -195,9 +195,9 @@ Begin Sequence
         Self:Gravalog("02",_cMsg)
 		Break
 	Endif  
-    if !Empty( _oFaseDcto["Log"] )
+    if !Empty( _oFaseDcto["log"] )
 		_oFaseDcto["fase"]	:= ""
-        _cMsg := _oFaseDcto["Log"]
+        _cMsg := _oFaseDcto["log"]
         Self:Gravalog("02",_cMsg)
 		Break
     Endif
@@ -431,7 +431,7 @@ Return _oJson
 Seleciona leitura arquivo Excel .
 /*/
 Method Gravalog(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson) Class ProcessaFaseLC
-    ::oMntMsgJson:AddMsgByRef(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
+    Self:oMntMsgJson:AddMsgByRef(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
 Return Nil    
 
 

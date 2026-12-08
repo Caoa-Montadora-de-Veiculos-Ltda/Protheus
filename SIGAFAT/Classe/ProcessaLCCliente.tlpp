@@ -27,13 +27,13 @@ Class ProcessaLCCliente
     Private Data _lCalculaDeposito          As Logical
  	Private Data _lZera						As Logical	
     Private Data _lViewLog                  As Logical
-    Private Data oSaldoLC                  As Object 
+    Private Data oSaldoLC                   As Object 
     
 	Public Data _aFilProcessa               As Array
 	Public Data _cAliasLC                 	As Character
     Public Data _cCliFat                    As CharacTer
 	Public Data _cTpCred					As CharacTer
-	Public Data _cStatusFil				As Character	
+	Public Data _cStatusFil				    As Character	
  	Public Data _lJob						As Logical
 	Public Data oMntMsgJson                 As Object
 
@@ -85,7 +85,10 @@ Method New() Class ProcessaLCCliente
     Self:_lViewLog          := .F. 
 	Self:_lJob		        := If(IsBlind(), .T., .F.)
     Self:oSaldoLC           := Self:GetClientJson(.T.) 
-    Self:oMntMsgJson        := ZMntMsgJson():New()
+    If Type("Self:oMntMsgJson") <> "O"
+        Self:oMntMsgJson    := ZMntMsgJson():New()
+        Self:MntLayout()
+    Endif     
 Return Self
 
 /*/{Protheus.doc} Execute
@@ -122,7 +125,6 @@ Begin Sequence
 	Self:_lZera  	:= _lZera    
     Self:_lViewLog   := _lViewLog
     Self:Gravalog("00","Inicio do processo ")   //inicio
-    Self:MntLayout()                            //Guardar o layout para processamento
     //Carrega as filiais de acordo com a Filial que deverá estar no cliente 
     If ! Self:GetFiliaisProcessa()
         _cMsg := "Erro ao carregar filiais para processamento, não informadas, comunicar ADM Sistemas."

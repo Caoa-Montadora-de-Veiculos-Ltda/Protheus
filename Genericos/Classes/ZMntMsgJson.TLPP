@@ -7,19 +7,21 @@
 /*/
 //Namespace custom.caoa.integracao.duimp
 class ZMntMsgJson
-    Private data oMsgRetJson                                    As Array
     Private data lGravaLogFisico                                As Logical
     Private data xJsonLog                                       As Variant
     Private data cEmpFil                                        As Character
     Private data oBrwLayout                                     As Object
+    Private data oMsgRetJson                                    As Array
 
-    public method New() Constructor
-    public method IncluiLayout(_aCabecLay, _aOpcao)             As Object
-    public method GetMsgByRef()                                 As array
-    public Method ConfigParametros()                            As Variant
-    public Method ExibirBrowseLogs( __lViewLog As Logical)       As Variant
-    public Method MntLayoutPadrao()                             As Variant
-    public Method AddMsgByRef(_cRef, _cMsg, _nLinha,  _cCampo, _xValorCpo, _XValorXls, _nReg, _cDoc, _oJson) As variant
+	Public Data oMntMsgJson                                     As Object
+
+    Public method New() Constructor
+    Public method IncluiLayout(_aCabecLay, _aOpcao)             As Object
+    Public method GetMsgByRef()                                 As array
+    Public Method ConfigParametros()                            As Variant
+    Public Method ExibirBrowseLogs( __lViewLog As Logical)      As Variant
+    Public Method MntLayoutPadrao()                             As Variant
+    Public Method AddMsgByRef(_cRef, _cMsg, _nLinha,  _cCampo, _xValorCpo, _XValorXls, _nReg, _cDoc, _oJson) As variant
 
 endclass
 
@@ -34,6 +36,7 @@ Method New() class ZMntMsgJson
     Self:xJsonLog           := ""
     Self:cEmpFil            := ""
     Self:oBrwLayout         := JsonObject():New()
+    Self:oMntMsgJson        := Self 
 Return self
 
 /*/{Protheus.doc} AddMsgByRef
@@ -63,7 +66,7 @@ Default _oJson      := Nil
 
     Aadd(Self:oMsgRetJson, _oMsg)
 
-Return Nil 
+Return _oMsg 
 
 /*/{Protheus.doc} GetMsgByRef
 Retorna o array contendo todas as mensagens capturados.
@@ -71,7 +74,7 @@ Retorna o array contendo todas as mensagens capturados.
 Method GetMsgByRef() as array class ZMntMsgJson
 Return Self:oMsgRetJson
 
-/*/{Protheus.doc} ExibirBrowseLogs
+/*/{Protheus.doc} ConfigParametros
 Configura parametros iniciais
 @author DAC - Denilso
 @since 25/11/2026
@@ -261,6 +264,7 @@ Local _oItem       As Object
 Local _aCamposJson As Array
 Local _aOpcoesJson As Array
 Local _nPos        As Numeric
+Local _cNomeClasse As Character
 
 Default _aCabecLay := {}
 Default _aOpcao    := {}
@@ -275,6 +279,7 @@ Default _aOpcao    := {}
     If Len(_aCabecLay) == 0 .Or. Len(_aCabecLay[1]) < 2
         Return Nil
     Endif 
+    _cNomeClasse := GetClassName(Self)
     // Mapeia colunas do Browse
     // Esperado por item de _aCabecLay: { cCampo, cTitulo, cTipo, cPicture, nTamanho, nDecimal } (opcionais a partir do 3o)
     For _nPos := 1 To Len(_aCabecLay)
@@ -288,6 +293,7 @@ Default _aOpcao    := {}
         _oItem["picture"]   := IIf(Len(_aCabecLay[_nPos]) >= 7 .And. !Empty(_aCabecLay[_nPos][7])           , _aCabecLay[_nPos][7], "")
         _oItem["ordem"]     := IIf(Len(_aCabecLay[_nPos]) >= 8 .And. ValType(_aCabecLay[_nPos][8]) == "C"   , _aCabecLay[_nPos][8], _nPos)
         _oItem["visual"]    := IIf(Len(_aCabecLay[_nPos]) >= 9 .And. ValType(_aCabecLay[_nPos][9]) == "L"   , _aCabecLay[_nPos][9], .F.)
+        _oItem["classe"]    := _cNomeClasse
         AAdd(_aCamposJson, _oItem)
     Next _nPos
 
