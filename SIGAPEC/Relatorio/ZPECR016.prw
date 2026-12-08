@@ -1,500 +1,515 @@
-#include "totvs.ch"
-#include "topconn.ch"
+#Include 'Protheus.ch'
+#Include 'Topconn.ch'
+#Include "TOTVS.CH"
+/*
+=====================================================================================
+Programa.:              ZPECR016
+Autor....:              CAOA - Evandro A Mariano dos Santos 
+Data.....:              08/12/21
+Descricao / Objetivo:   Relatorio de Picking
+Doc. Origem:            
+Solicitante:            Logistica
+Uso......:              
+Obs......:
+=====================================================================================
+*/
+
+User Function ZPECR016()
+
+	Processa({|| zRel0016()}	,"Gerando Relatório..."	)
+
+Return()
+
+/*
+=====================================================================================
+Programa.:              zRel0016
+Autor....:              CAOA - Evandro A Mariano dos Santos 
+Data.....:              08/12/21
+Descricao / Objetivo:   Gera relatorio
+Doc. Origem:            
+Solicitante:            Logistica
+Uso......:              ZPECR016
+Obs......:
+=====================================================================================
+*/
+Static Function zRel0016()
+
+	Local aArea		  	:= GetArea()
+	Local cAliasQry		:= GetNextAlias()
+	Local _cQuery	  	:= ""
+	Local cArquivo	  	:= GetTempPath()+'PedVenda'+SUBSTRING(dtoc(date()),1,2)+SUBSTRING(dtoc(date()),4,2)+SUBSTRING(dtoc(date()),9,2)+'_'+SUBSTRING(time(),1,2) +SUBSTRING(time(),4,2) +SUBSTRING(time(),7,2)+'.xml'
+	Local oFWMsExcel
+	Local oExcel
+	Local aPergs 		:= {}
+	Local nTotReg		:= 0
+	Local nCont			:= 0
+	Local cAba			:= "Pedido Vendas"
+	Local cTabela		:= " "
+
+	Local cPedAw        := SPACE(20)
+	Local cNota         := SPACE(09)
+	Local cGupo         := SPACE(04)
+	Local cOrc          := SPACE(08)
+	Local cCod          := SPACE(TamSx3("B1_COD")[1])
+	Local cTp_Ped       := space(03)
+	Local _aCombo    	:= {"CHE", "HYN", "SUB","CHA","   "}
+	Local _aCmboSts  	:= {"NAO", "SIM"}
+	//Local _aST_Item   	:= {"EM ANALISE","BLOQUEADO POR CRÉDITO","B.O.","FATURADO","SEPARAÇÃO","CANCELADO","   "}
+	Local cCNPJ			:= SPACE(14)
+	Local cInQryST 		:= ""
+	Local cInQryXBO 	:= ""
+	Local cNInQryST 	:= ""
+	Local cNInQryXBO 	:= ""
+	
+	Private MV_PAR01    := ""
+	Private dDataI      := Date()
+	Private dDataF      := Date()
+	Private aRetP       := {}
+
+	aAdd( aPergs ,{1,	"Pedido AW"				,cPedAw		,"@!", 		, "VS1AW"	,'.T.'	,60	,.F.	})
+	aAdd( aPergs ,{1,	"Nota Fiscal"			,cNota 		,"@!", 		, "SF2"  	,'.T.'	,20	,.F.	})
+	aadd( aPergs, {1,	"Data Inicial"			,dDataI		,"@D", 		, ""     	,  "" 	,60	,.T.	})
+	aadd( aPergs, {1,	"Data Final"			,dDataF		,"@D", 		, ""     	,  "" 	,60	,.T.	})
+	aAdd( aPergs ,{1,	"Orçamento" 			,cOrc  		,"@!", 		,"VS1ORC"	,'.T.'	,20	,.F.	})  //5
+	aAdd( aPergs ,{1,	"Código" 				,cCod  		,"@!", 		, "SB1"  	,'.T.'	,50	,.F.	})  //6
+	aAdd( aPergs ,{2,	"Marca" 				,"Marca" 	,_aCombo 	, 30 		,  "" 	,	.F.		})  //7
+	aAdd( aPergs ,{1,	"Tipo Pedido"  			,cTp_Ped	,"@!", 		, "Z00"  	,'.T.'	,20	,.F.	})  //8
+	aAdd( aPergs ,{1,	"Grupo" 				,cGupo 		,"@!", 		, "SBM"  	,'.T.'	,20	,.F.	})  //9
+	//aAdd( aPergs ,{2,	"Status do Item"		,"StatusI"	,_aST_Item	, 100 		, ""	,	.F.		})  //10
+	aAdd( aPergs ,{2,	"Impr Status Pedido" 	,"StatusC" 	,_aCmboSts 	, 30 		,  "" 	,	.F.		})  //7
+	aAdd( aPergs ,{1,	"CNPJ Cliente"			,cCNPJ  	,"@!", 		, "CLICGC"	,'.T.'	,90	,.F.	})  //11
+	aAdd( aPergs ,{5,	"EM ANALISE"			,.T.										,90 ,"",.F.	})  //12
+	aAdd( aPergs ,{5,	"BLOQUEADO POR CRÉDITO"	,.T.										,90 ,"",.F.	})  //13
+	aAdd( aPergs ,{5,	"B.O." 					,.T.										,90 ,"",.F.	})  //14
+	aAdd( aPergs ,{5,	"FATURADO" 				,.T.										,90 ,"",.F.	})  //15
+	aAdd( aPergs ,{5,	"SEPARAÇÃO" 			,.T.										,90 ,"",.F.	})	//16
+	aAdd( aPergs ,{5,	"CANCELADO" 			,.T.										,90 ,"",.F.	})	//17
+	aAdd( aPergs ,{5,	"AG REPROCESS" 			,.T.										,90 ,"",.F.	})	//18	
+	
+	If ParamBox(aPergs, "Parâmetros p/ Relatório", aRetP, , , , , , , , ,.T.) 
+
+		//Criando o objeto que irá gerar o conteúdo do Excel
+		oFWMsExcel := FWMSExcel():New()
+
+		//Aba - Gympass
+		oFWMsExcel:AddworkSheet(cAba)
+	
+		//Criando a Tabela
+		oFWMsExcel:AddTable(cAba,cTabela)
+
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Cnpj"           	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Nome Fantasia"  	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Estado"            ,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Pedido Web"        ,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Data Pedido"       ,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Hora Pedido"       ,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Marca"          	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Orcamento"     	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Data Orc"       	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Hora Orc"       	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Tipo Pedido"      	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Transporte"      	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Picking"        	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Data Pick"      	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Hora Pick"       	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Aglutina"       	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Nota Fiscal"       ,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Serie"          	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Emissao"        	,1	,1	,.F.	)
+		//oFWMsExcel:AddColumn(cAba	, cTabela	,	"Item"        		,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Produto"        	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Descricao"         ,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Linha"          	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Sub Linha"       	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Grupo"          	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Chassis"        	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Tes"            	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Valor"  			,3	,2	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Qtde Pedido"       ,3	,2	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Qtde Reservada"    ,3	,2	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Qtde Atendida"     ,3	,2	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Status Item"    	,1	,1	,.F.	)
+		oFWMsExcel:AddColumn(cAba	, cTabela	,	"Status Pedido"     ,1	,1	,.F.	)
+
+		If Select( (cAliasQry) ) > 0
+			(cAliasQry)->(DbCloseArea())
+		EndIf
+		
+		If aRetP[12] //EM ANALISE
+    		if !Empty(cInQryST)
+        		cInQryST += ","
+    		EndIf
+			if !Empty(cInQryXBO)
+        		cInQryXBO += ","
+    		EndIf
+    		cInQryST += "'0'"//"'3','4','F','X','C'"//
+			cInQryXBO += "' '" //"'E','I','N','S'"// 
+		EndIf
+		
+		If aRetP[13] //BLOQUEADO POR CRÉDITO
+    		if !Empty(cInQryST)
+        		cInQryST += ","
+    		EndIf
+			if !Empty(cInQryXBO)
+        		cInQryXBO += ","
+    		EndIf
+    		cInQryST += "'3'"//"'0','4','F','X','C'"//
+			cInQryXBO += "'N'" //  
+		EndIf
+		
+		If aRetP[14] //B.O.
+    		if !Empty(cInQryST)
+        		cInQryST += ","
+    		EndIf
+			if !Empty(cInQryXBO)
+        		cInQryXBO += ","
+    		EndIf
+    		cInQryST += "'0'"
+			cInQryXBO += "'S'"// "'E','I','N',' '"//
+		EndIf
+
+		If aRetP[15] //FATURADO
+    		if !Empty(cInQryST)
+        		cInQryST += ","
+    		EndIf
+			if !Empty(cInQryXBO)
+        		cInQryXBO += ","
+    		EndIf
+    		cInQryST += "'X'"//"'0','3','4','F','C'"//
+			cInQryXBO += "'I','E'"//"'S','N',' '"//
+		EndIf
+		
+		If aRetP[16] //SEPARAÇÃO
+    		if !Empty(cInQryST)
+        		cInQryST += ","
+    		EndIf
+			if !Empty(cInQryXBO)
+        		cInQryXBO += ","
+    		EndIf
+     		cInQryST += "'4','F'"//"'0','3','C'"//
+			cInQryXBO += "'I','E'"//"' '"//  
+		EndIf
+
+		If aRetP[17] //CANCELADO
+    		if !Empty(cInQryST)
+        		cInQryST += ","
+    		EndIf
+			if !Empty(cInQryXBO)
+        		cInQryXBO += ","
+    		EndIf
+    		cInQryST += "'C'"//"'0','3','4','F','X'"//
+			cInQryXBO += "' ','E','I','N','S'" 
+		EndIf
+
+		If aRetP[18] //AG.REPROC
+    		cNInQryST += "'0','3','4','F','X','C'"
+			cNInQryXBO += "' ','E','I','N','S'"
+		EndIf						
+
+        _cQuery := ""
+		_cQuery += " SELECT SA1.A1_CGC      					AS CNPJ "+ CRLF
+		_cQuery += " 		, SA1.A1_NREDUZ   					AS NOME_FANTASIA "+ CRLF
+		_cQuery += " 		, SA1.A1_EST      					AS UF "+ CRLF
+		_cQuery += " 		, VS1LEG.VS1_XPVAW       			AS PED_WEB "+ CRLF  
+		_cQuery += " 		, VS1LEG.VS1_XDTIMP					AS DATA_PED "+ CRLF
+		_cQuery += " 		, VS1LEG.VS1_XHSIMP      			AS HORA_PED "+ CRLF    
+		_cQuery += " 		, VS1LEG.VS1_XMARCA      			AS MARCA "+ CRLF
+		_cQuery += " 		, VS1LEG.VS1_XDESMB      			AS DESMEB "+ CRLF
+		_cQuery += " 		, VS1LEG.VS1_NUMORC      			AS ORCAMENTO "+ CRLF
+		_cQuery += " 		, VS1LEG.VS1_DATORC					AS DATA_ORC "+ CRLF
+		_cQuery += " 		, SUBSTR(LPAD(VS1LEG.VS1_HORORC,4,0),1,2)||':'||SUBSTR(LPAD(VS1LEG.VS1_HORORC,4,0),3,2)	     			AS HORA_ORC "+ CRLF
+		_cQuery += " 		, NVL(RTRIM(VX5A.VX5_DESCRI),'-') 	AS DESC_TP_PEDIDO "+ CRLF
+		_cQuery += " 		, NVL(RTRIM(VX5B.VX5_DESCRI),'-') 	AS MOD_TRANS "+ CRLF
+		_cQuery += " 		, VS1LEG.VS1_XPICKI      			AS PICKING "+ CRLF
+		_cQuery += " 		, VS1LEG.VS1_XDTEPI					AS DATA_PICK "+ CRLF
+		_cQuery += " 		, VS1LEG.VS1_XHSPIC  	 			AS HORA_PIC "+ CRLF
+		_cQuery += " 		, VS1LEG.VS1_XAGLU       			AS AGLUTINA "+ CRLF                                       
+		_cQuery += " 		, VS1LEG.VS1_NUMNFI      			AS NOTA "+ CRLF                                         
+		_cQuery += " 		, VS1LEG.VS1_SERNFI      			AS SERIE "+ CRLF  
+		_cQuery += " 		, SF2.F2_CLIENTE					AS CLIENTE "+ CRLF
+		_cQuery += " 		, SF2.F2_LOJA						AS LOJA "+ CRLF                                 
+		_cQuery += " 		, SF2.F2_EMISSAO					AS EMISSAO "+ CRLF
+		_cQuery += " 		, VS3LEG.VS3_CODITE  				AS PRODUTO "+ CRLF
+		_cQuery += " 		, Trim(SB1.B1_DESC)     			AS DESCRI "+ CRLF
+		_cQuery += " 		, SB1.B1_TIPO     					AS LINHA "+ CRLF
+		_cQuery += " 		, NVL(SB5.B5_CODLIN,'-') 			AS SUBLINHA "+ CRLF
+		_cQuery += " 		, SB1.B1_GRUPO    					AS GRUPO "+ CRLF
+		_cQuery += " 		, VS1LEG.VS1_XCHASS     			AS CHASSIS "+ CRLF
+		_cQuery += " 		, VS3LEG.VS3_CODTES  				AS TIPO_TES "+ CRLF
+		_cQuery += " 		, NVL(ROUND(VS3LEG.VS3_VALTOT+VS3LEG.VS3_VICMSB+VS3LEG.VS3_VALPIS+VS3LEG.VS3_VALCOF,2),0) AS TOTAL_LINHA "+ CRLF
+		_cQuery += " 		, NVL(VS3LEG.VS3_QTDITE,0) 			AS QTD_PED "+ CRLF
+		_cQuery += " 		, CASE "+ CRLF
+		_cQuery += " 			WHEN (VS1LEG.VS1_STATUS IN ('4','F'))						THEN (VS3LEG.VS3_QTDITE) "+ CRLF
+		_cQuery += " 			ELSE 0 "+ CRLF
+		_cQuery += " 		  END								AS QTD_RES "+ CRLF
+		_cQuery += " 		, CASE "+ CRLF
+		_cQuery += " 			WHEN (VS1LEG.VS1_STATUS IN ('X'))	        				THEN (VS3LEG.VS3_QTDITE) "+ CRLF
+		_cQuery += " 			ELSE 0 "+ CRLF
+		_cQuery += " 		  END								AS QTD_ATEND "+ CRLF
+		_cQuery += " 		, CASE "+ CRLF
+		_cQuery += " 			WHEN (VS1LEG.VS1_STATUS = '0' AND VS1LEG.VS1_XBO = ' ')		THEN 'EM ANALISE' "+ CRLF
+		_cQuery += " 			WHEN (VS1LEG.VS1_STATUS = '3')								THEN 'BLOQUEADO POR CRÉDITO' "+ CRLF
+		_cQuery += " 			WHEN (VS1LEG.VS1_STATUS = '0' AND VS1LEG.VS1_XBO = 'S')		THEN 'B.O.' "+ CRLF
+		_cQuery += " 			WHEN (VS1LEG.VS1_STATUS IN ('X'))							THEN 'FATURADO' "+ CRLF
+		_cQuery += " 			WHEN (VS1LEG.VS1_STATUS IN ('4','F'))						THEN 'SEPARAÇÃO' "+ CRLF
+		_cQuery += " 			WHEN (VS1LEG.VS1_STATUS = 'C')								THEN 'CANCELADO' "+ CRLF
+		_cQuery += " 			ELSE 'AG.REPROC' "+ CRLF
+		_cQuery += " 		  END 								AS STATUS_ITEM "+ CRLF
+		_cQuery += " FROM " + RetSqlName("VS1") + " VS1LEG "+ CRLF
+		_cQuery += " 	INNER JOIN " + RetSqlName("VS3") + " VS3LEG "+ CRLF
+		_cQuery += " 		ON VS3LEG.VS3_FILIAL = VS1LEG.VS1_FILIAL "+ CRLF
+		_cQuery += " 		AND VS3LEG.VS3_NUMORC = VS1LEG.VS1_NUMORC "+ CRLF
+		_cQuery += " 		AND VS3LEG.D_E_L_E_T_ = ' ' "+ CRLF
+		_cQuery += " 	LEFT JOIN " + RetSqlName("SB1") + " SB1 "+ CRLF
+		_cQuery += " 		ON TRIM(SB1.B1_FILIAL) = '" + AllTrim(xFilial("SB1")) + "'  "+ CRLF
+		_cQuery += " 		AND SB1.B1_COD = VS3LEG.VS3_CODITE "+ CRLF
+		_cQuery += " 		AND SB1.D_E_L_E_T_ = ' ' "+ CRLF
+		_cQuery += " 	LEFT JOIN " + RetSqlName("SA1") + " SA1 "+ CRLF
+		_cQuery += " 		ON SA1.A1_FILIAL = '" + xFilial("SA1") + "'   "+ CRLF
+		_cQuery += " 		AND SA1.A1_COD = VS1LEG.VS1_CLIFAT "+ CRLF
+		_cQuery += " 		AND SA1.A1_LOJA = VS1LEG.VS1_LOJA "+ CRLF
+		_cQuery += " 		AND SA1.D_E_L_E_T_ = ' ' "+ CRLF
+		_cQuery += " 	LEFT JOIN " + RetSqlName("VX5") + " VX5A "+ CRLF
+		_cQuery += " 		ON VX5A.VX5_FILIAL = '" + xFilial("VX5") + "' "+ CRLF
+		_cQuery += " 		AND VX5A.VX5_CHAVE = 'Z00' "+ CRLF
+		_cQuery += " 		AND VX5A.VX5_CODIGO = VS1LEG.VS1_XTPPED "+ CRLF
+		_cQuery += " 		AND VX5A.D_E_L_E_T_ = ' ' "+ CRLF
+		_cQuery += " 	LEFT JOIN " + RetSqlName("VX5") + " VX5B "+ CRLF
+		_cQuery += " 		ON VX5B.VX5_FILIAL = '" + xFilial("VX5") + "' "+ CRLF
+		_cQuery += " 		AND VX5B.VX5_CHAVE = 'Z01' "+ CRLF
+		_cQuery += " 		AND VX5B.VX5_CODIGO = VS1LEG.VS1_XTPTRA "+ CRLF
+		_cQuery += " 		AND VX5B.D_E_L_E_T_ = ' ' "+ CRLF
+		_cQuery += " 	LEFT JOIN " + RetSqlName("SB5") + " SB5 "+ CRLF
+		_cQuery += " 		ON TRIM(SB5.B5_FILIAL) = TRIM(SB1.B1_FILIAL) "+ CRLF
+		_cQuery += " 		AND SB5.B5_COD = SB1.B1_COD "+ CRLF
+		_cQuery += " 		AND SB5.D_E_L_E_T_ = ' ' "+ CRLF
+		_cQuery += " 	LEFT JOIN " + RetSqlName("SF2") + " SF2 "+ CRLF
+		_cQuery += " 		ON SF2.F2_FILIAL = VS1LEG.VS1_FILIAL "+ CRLF
+		_cQuery += " 		AND SF2.F2_DOC = VS1LEG.VS1_NUMNFI "+ CRLF
+		_cQuery += " 		AND SF2.F2_SERIE = VS1LEG.VS1_SERNFI "+ CRLF
+		_cQuery += " 		AND SF2.D_E_L_E_T_ = ' ' "+ CRLF
+		_cQuery += " WHERE VS1LEG.VS1_FILIAL = '" + xFilial("VS1") + "' "+ CRLF
+		_cQuery += " AND VS1LEG.D_E_L_E_T_ = ' ' "+ CRLF
+		_cQuery += " AND VS1LEG.VS1_DATORC BETWEEN '" + DTos(aRetP[03]) + "' AND '" + DTos(aRetP[04]) + "'" + CRLF
+		If !Empty(aRetP[01]) 
+			_cQuery += " AND VS1LEG.VS1_XPVAW = '" + aRetP[01] + "' "        + CRLF
+		EndIf
+		If !Empty(aRetP[02])
+			_cQuery += " AND SF2.F2_DOC = '" + aRetP[02] + "' "               + CRLF  
+		EndIf
+		If !Empty(aRetP[05])
+			_cQuery += " AND VS1LEG.VS1_NUMORC = '" + aRetP[05] + "' "        + CRLF
+		EndIf
+		If !Empty(aRetP[06])
+			_cQuery += " AND VS3LEG.VS3_CODITE = '" + aRetP[06] + "' "        + CRLF
+		EndIf
+		If !Empty(aRetP[07])
+			_cQuery += " AND VS1LEG.VS1_XMARCA = '" + aRetP[07] + "' "        + CRLF
+		EndIf
+		If !Empty(aRetP[08])
+			_cQuery += " AND VS1LEG.VS1_XTPPED = '" + aRetP[08] + "' "        + CRLF
+		EndIf
+		If !Empty(aRetP[09])
+			_cQuery += " AND SB1.B1_GRUPO = '" + aRetP[09] + "' "             + CRLF
+		EndIf
+		If !Empty(aRetP[11])
+			_cQuery += " AND SA1.A1_CGC = '" + aRetP[11] + "' "           	  + CRLF
+		EndIf
+		If !Empty(cInQrySt)
+			_cQuery += " AND VS1LEG.VS1_STATUS IN (" + cInQrySt + ")"  	      + CRLF
+		EndIf 
+		If !Empty(cInQryXbo)
+			_cQuery += " AND VS1LEG.VS1_XBO IN (" + cInQryXBO + ")"           + CRLF
+		EndIf
+		If !Empty(cNInQrySt)
+			_cQuery += " OR (VS1LEG.VS1_STATUS NOT IN (" + cNInQrySt + ")"  	      + CRLF
+		EndIf 
+		If !Empty(cNInQryXbo)
+			_cQuery += " AND VS1LEG.VS1_XBO NOT IN (" + cNInQryXBO + "))"          + CRLF
+		EndIf 		 		
+		_cQuery += " ORDER BY VS1LEG.VS1_NUMORC, VS1LEG.VS1_DATORC "+ CRLF
+   
+		// Executa a consulta.
+		DbUseArea( .T., "TOPCONN", TcGenQry(,,_cQuery), cAliasQry, .F., .T. )
+		
+		DbSelectArea((cAliasQry))
+		nTotReg := Contar(cAliasQry,"!Eof()")
+		
+		ProcRegua(nTotReg)
+		nCont := 1
+		
+		(cAliasQry)->(dbGoTop())
+   		While !(cAliasQry)->(EoF())
+
+			IncProc("Gerando Excel... " + cValToChar(nCont) + " de " + cValToChar(nTotReg) + " registros, Aguarde....")
+			
+			oFWMsExcel:AddRow(	cAba,cTabela,{	(cAliasQry)->CNPJ,;
+												(cAliasQry)->NOME_FANTASIA,;
+												(cAliasQry)->UF,;
+												(cAliasQry)->PED_WEB,;
+												SToD((cAliasQry)->DATA_PED),;
+												(cAliasQry)->HORA_PED,;
+												(cAliasQry)->MARCA,;
+												(cAliasQry)->ORCAMENTO,;
+												SToD((cAliasQry)->DATA_ORC),;
+												(cAliasQry)->HORA_ORC,;
+												(cAliasQry)->DESC_TP_PEDIDO,;
+												(cAliasQry)->MOD_TRANS,;
+												(cAliasQry)->PICKING,;
+												SToD((cAliasQry)->DATA_PICK),;
+												(cAliasQry)->HORA_PIC,;
+												(cAliasQry)->AGLUTINA,;
+												(cAliasQry)->NOTA,;
+												(cAliasQry)->SERIE,;
+												SToD((cAliasQry)->EMISSAO),;
+												(cAliasQry)->PRODUTO,;
+												(cAliasQry)->DESCRI,;
+												(cAliasQry)->LINHA,;
+												(cAliasQry)->SUBLINHA,;
+												(cAliasQry)->GRUPO,;
+												(cAliasQry)->CHASSIS,;
+												(cAliasQry)->TIPO_TES,;
+												zValItem( (cAliasQry)->NOTA, (cAliasQry)->SERIE, (cAliasQry)->CLIENTE, (cAliasQry)->LOJA, (cAliasQry)->EMISSAO, (cAliasQry)->PRODUTO, (cAliasQry)->TIPO_TES, (cAliasQry)->QTD_ATEND, (cAliasQry)->TOTAL_LINHA),;
+												(cAliasQry)->QTD_PED,;
+												(cAliasQry)->QTD_RES,;
+												(cAliasQry)->QTD_ATEND,;
+												(cAliasQry)->STATUS_ITEM,;
+												IIF(AllTrim(aRetP[10]) == "SIM" , PQry01((cAliasQry)->DESMEB) ," ")	})
+	
+			(cAliasQry)->(DbSkip()) 
+			nCont++
+		EndDo
+	
+		//Ativando o arquivo e gerando o xml
+		oFWMsExcel:Activate()
+		oFWMsExcel:GetXMLFile(cArquivo)
+		
+		//Abrindo o excel e abrindo o arquivo xml
+		oExcel := MsExcel():New() 			    //Abre uma nova conexão com Excel
+		oExcel:WorkBooks:Open(cArquivo) 	    //Abre uma planilha
+		oExcel:SetVisible(.T.) 				    //Visualiza a planilha
+		oExcel:Destroy()						//Encerra o processo do gerenciador de tarefas
+	
+		(cAliasQry)->(DbCloseArea())
+		
+	EndIf
+
+RestArea(aArea)
+
+Return()
+
+Static Function zValItem( _cNota, _cSerie, _cCliente, _cLoja,  _dEmissao, _cProduto, _cTes, _nQtde, _nValPed)
+
+	Local _cAlsSD2	:= GetNextAlias()
+	Local _cQrySD2	:= ""
+	Local _nRet		:= 0
+
+	_nRet := _nValPed
+
+	If !Empty(_cNota) 
+		If Select( (_cAlsSD2) ) > 0
+			(_cAlsSD2)->(DbCloseArea())
+		EndIf
+
+		_cQrySD2 := ""
+		_cQrySD2 += " SELECT D2_VALBRUT FROM " + RetSqlName("SD2") + " SD2 "	+ CRLF
+		_cQrySD2 += " WHERE SD2.D2_FILIAL = '" + xFilial("SD2") + "' "     		+ CRLF
+		_cQrySD2 += " AND SD2.D2_DOC = '" +_cNota + "' "        				+ CRLF
+		_cQrySD2 += " AND SD2.D2_SERIE = '" + _cSerie + "' "        			+ CRLF
+		_cQrySD2 += " AND SD2.D2_CLIENTE = '" + _cCliente + "' "        		+ CRLF
+		_cQrySD2 += " AND SD2.D2_LOJA = '" + _cLoja + "'"        				+ CRLF
+		_cQrySD2 += " AND SD2.D2_COD = '" + _cProduto + "' "        			+ CRLF
+		_cQrySD2 += " AND SD2.D2_TES = '" + _cTes + "' "        				+ CRLF
+		_cQrySD2 += " AND SD2.D2_EMISSAO = '" + _dEmissao + "' "       			+ CRLF
+		_cQrySD2 += " AND SD2.D2_QUANT = " + CValToChar(_nQtde)					+ CRLF 
+		_cQrySD2 += " AND ROWNUM = 1 "         									+ CRLF
+		_cQrySD2 += " ORDER BY SD2.R_E_C_N_O_ "         						+ CRLF
+
+		DbUseArea( .T., "TOPCONN", TcGenQry(,,_cQrySD2), _cAlsSD2, .T., .T. )
+
+		DbSelectArea((_cAlsSD2))
+		(_cAlsSD2)->(dbGoTop())
+   
+		If !(_cAlsSD2)->(EoF())
+			_nRet := (_cAlsSD2)->D2_VALBRUT
+		EndIf
+
+		(_cAlsSD2)->(DbCloseArea())
+
+	EndIf
+
+Return(_nRet)
 
 /*/{Protheus.doc} ZPECR016
-Gera o relatório de pedidos de venda e picking em planilha Excel.
-@type user function
-@author CAOA - Evandro A Mariano dos Santos; Filipe F S Nantes - Refatoracao
-@since 08/12/2021
-@return nil, A rotina não possui retorno
-@history 23/11/2026, Filipe F S Nantes, Refatoração estrutural e otimização das consultas
+//Rodar query para legenda de pedido	
+@author Antonio Oliveira
+@since 05/07/2022
+@version 2.0
 /*/
-User Function ZPECR016()
-    Processa({|| Z16Run()}, "Gerando Relatório...")
-Return Nil
+Static Function PQry01(_cDesmeb)
 
-/*/{Protheus.doc} Z16Run
-Coordena a coleta dos parâmetros, a consulta e a exportação do relatório.
-@type function
-@author CAOA - Evandro A Mariano dos Santos; Filipe F S Nantes - Refatoracao
-@since 23/11/2026
-@return nil, A função não possui retorno
-/*/
-Static Function Z16Run()
-    Local aArea      := GetArea()
-    Local aParams    := {}
-    Local aBind      := {}
-    Local cAliasQry  := ""
-    Local cSql       := ""
+	Local _cQryTMP 	:= GetNextAlias()
+	Local _cRet     := " "
+	Local _cQuery   := ""
 
-    If Z16Params(aParams)
-        cSql      := Z16Sql(aParams, aBind)
-        ProcRegua(4)
-        IncProc("Consultando pedidos...")
-        ConOut("[ZPECR016] " + Time() + " Inicio da abertura da consulta")
-        cAliasQry := Z16Open(cSql, aBind)
+	If Empty(_cDesmeb)
+    	Return(_cDesmeb)   
+	endif
 
-        If !Empty(cAliasQry)
-            Z16Export(cAliasQry)
-            Z16Close(cAliasQry)
-        EndIf
-    EndIf
+	If Select( (_cQryTMP) ) > 0
+		(_cQryTMP)->(DbCloseArea())
+	EndIf
 
-    RestArea(aArea)
-Return Nil
+	_cQuery := " "
 
-/*/{Protheus.doc} Z16Params
-Monta e exibe os 18 parâmetros funcionais do relatório.
-@type function
-@author CAOA - Evandro A Mariano dos Santos; Filipe F S Nantes - Refatoracao
-@since 23/11/2026
-@param aParams, array, Array preenchido com as respostas informadas pelo usuário
-@return logical, .T. quando os parâmetros forem confirmados
-/*/
-Static Function Z16Params(aParams)
-    Local aPergs     := {}
-    Local aMarca     := {"CHE", "HYU", "SBR", "CHA", "   "}
-    Local aStatus    := {"NAO", "SIM"}
-    Local cPedAw     := Space(20)
-    Local cNota      := Space(9)
-    Local cGrupo     := Space(4)
-    Local cOrc       := Space(8)
-    Local cCod       := Space(TamSx3("B1_COD")[1])
-    Local cTpPed     := Space(3)
-    Local cCnpj      := Space(14)
-    Local dDataIni   := Date()
-    Local dDataFim   := Date()
+	_cQuery += " WITH DESMB AS 	( SELECT "	+ CRLF         
+ 	_cQuery += "					VS1A.VS1_FILIAL, "	+ CRLF
+ 	_cQuery += "					VS1A.VS1_XDESMB, "	+ CRLF
+ 	_cQuery += "					MIN(VS1A.VS1_STATUS) AS MIN_ST, "	+ CRLF
+ 	_cQuery += "					(SELECT MAX(VS1B.VS1_STATUS) "	+ CRLF   	       
+ 	_cQuery += "			 FROM "+RetSqlName("VS1") + " VS1B "	+ CRLF       			   
+	_cQuery += " 				 WHERE VS1B.D_E_L_E_T_ = ' ' "	+ CRLF         
+	_cQuery += " 				 AND VS1B.VS1_STATUS != 'C' "	+ CRLF                       
+	_cQuery += " 				 AND VS1B.VS1_FILIAL = VS1A.VS1_FILIAL "	+ CRLF                       
+	_cQuery += " 				 AND VS1B.VS1_XDESMB  = VS1A.VS1_XDESMB "	+ CRLF        			    
+	_cQuery += " 			 GROUP BY VS1B.VS1_FILIAL, VS1B.VS1_XDESMB) AS MAX_ST "	+ CRLF       			  
+ 	_cQuery += "			 FROM "+RetSqlName("VS1") + " VS1A "	+ CRLF				   	
+	_cQuery += " 				 WHERE VS1A.VS1_FILIAL = '" + xFilial("VS1") + "' "	+ CRLF 					
+	_cQuery += " 				 AND VS1A.D_E_L_E_T_ = ' ' "	+ CRLF				    
+	_cQuery += " 				 AND VS1A.VS1_STATUS != 'C' "	+ CRLF 				  
+ 	_cQuery += "			 GROUP BY VS1A.VS1_FILIAL, VS1A.VS1_XDESMB) "	+ CRLF     
+ 	_cQuery += "			 SELECT "	+ CRLF     
+ 	_cQuery += "			 	CASE "	+ CRLF        
+	_cQuery += " 				 	WHEN (DESMB.MIN_ST = '0' AND (DESMB.MAX_ST = '0' OR DESMB.MAX_ST IS NULL) AND VS1INI.VS1_XBO = ' ')     THEN 'EM ANALISE' "	+ CRLF        
+	_cQuery += " 				 	WHEN (DESMB.MIN_ST <= '3' AND DESMB.MAX_ST = '3')						                               	THEN 'BLOQUEADO POR CRÉDITO'  "	+ CRLF       
+	_cQuery += " 				 	WHEN (DESMB.MIN_ST = '0' AND (DESMB.MAX_ST = '0' OR DESMB.MAX_ST IS NULL) AND VS1INI.VS1_XBO = 'S') 	THEN 'B.O.' "	+ CRLF       
+	_cQuery += " 				 	WHEN (DESMB.MIN_ST IN ('4','F') AND DESMB.MAX_ST IN ('4','F'))                              			THEN 'SEPARAÇÃO TOTAL'  "	+ CRLF       
+	_cQuery += " 				 	WHEN (DESMB.MIN_ST < '4' AND (DESMB.MAX_ST = '4' OR DESMB.MAX_ST = 'F'))								THEN 'SEPARAÇÃO PARCIAL' "	+ CRLF        
+	_cQuery += " 				 	WHEN (DESMB.MIN_ST = 'X' AND DESMB.MAX_ST = 'X')  			                         				   	THEN 'FATURADO TOTAL' "	+ CRLF        
+	_cQuery += " 				 	WHEN (DESMB.MIN_ST != 'X' AND DESMB.MAX_ST = 'X')                        	  						   	THEN 'FATURADO PARCIAL'  "	+ CRLF       
+	_cQuery += " 				 	WHEN (VS1INI.VS1_STATUS = 'C' AND (MIN_ST IS NULL OR MIN_ST = 'C'))                                     THEN 'CANCELADO'  "	+ CRLF
+	_cQuery += " 				 END AS LEG_AW "	+ CRLF
+	_cQuery += " 			FROM "+RetSqlName("VS1") + " VS1INI "	+ CRLF        
+	_cQuery += " 			LEFT JOIN DESMB "	+ CRLF          
+	_cQuery += " 				ON DESMB.VS1_FILIAL = VS1INI.VS1_FILIAL  "	+ CRLF           
+	_cQuery += " 				AND DESMB.VS1_XDESMB = VS1INI.VS1_XDESMB  "	+ CRLF    
+	_cQuery += " 				WHERE VS1INI.VS1_FILIAL = '" + xFilial("VS1") + "'  "	+ CRLF     
+	_cQuery += " 				AND VS1INI.D_E_L_E_T_ = ' ' "	+ CRLF    
+	_cQuery += " 				AND VS1INI.VS1_XDESMB = VS1INI.VS1_XDESMB "	+ CRLF
+	_cQuery += " 				AND ROWNUM = 1 "	+ CRLF
+	_cQuery += "				AND VS1INI.VS1_XDESMB = '" + _cDesmeb + "' "	+ CRLF
 
-    aAdd(aPergs, {1, "Pedido AW",              cPedAw,   "@!",, "VS1AW",  ".T.", 60, .F.})
-    aAdd(aPergs, {1, "Nota Fiscal",            cNota,    "@!",, "SF2",    ".T.", 20, .F.})
-    aAdd(aPergs, {1, "Data Inicial",           dDataIni, "@D",, "",       "",    60, .T.})
-    aAdd(aPergs, {1, "Data Final",             dDataFim, "@D",, "",       "",    60, .T.})
-    aAdd(aPergs, {1, "Orçamento",              cOrc,     "@!",, "VS1ORC", ".T.", 20, .F.})
-    aAdd(aPergs, {1, "Código",                 cCod,     "@!",, "SB1",    ".T.", 50, .F.})
-    aAdd(aPergs, {2, "Marca",                  "Marca", aMarca, 30, "", .F.})
-    aAdd(aPergs, {1, "Tipo Pedido",            cTpPed,   "@!",, "Z00",    ".T.", 20, .F.})
-    aAdd(aPergs, {1, "Grupo",                  cGrupo,   "@!",, "SBM",    ".T.", 20, .F.})
-    aAdd(aPergs, {2, "Impr Status Pedido",     "StatusC", aStatus, 30, "", .F.})
-    aAdd(aPergs, {1, "CNPJ Cliente",           cCnpj,    "@!",, "CLICGC", ".T.", 90, .F.})
-    aAdd(aPergs, {5, "EM ANALISE",             .T., 90, "", .F.})
-    aAdd(aPergs, {5, "BLOQUEADO POR CRÉDITO", .T., 90, "", .F.})
-    aAdd(aPergs, {5, "B.O.",                   .T., 90, "", .F.})
-    aAdd(aPergs, {5, "FATURADO",               .T., 90, "", .F.})
-    aAdd(aPergs, {5, "SEPARAÇÃO",              .T., 90, "", .F.})
-    aAdd(aPergs, {5, "CANCELADO",              .T., 90, "", .F.})
-    aAdd(aPergs, {5, "AG REPROCESS",           .T., 90, "", .F.})
+	DBUseArea(.T., "TOPCONN", TCGenQry(NIL,NIL,_cQuery), (_cQryTMP) , .F., .T. )
 
-Return ParamBox(aPergs, "Parâmetros p/ Relatório", aParams, , , , , , , , , , ,.T.)
+	If !(_cQryTMP)->(EoF())
+		_cRet := AllTrim((_cQryTMP)->LEG_AW)
+	Else
+		_cRet := "AG.REPROC"
+	EndIf
 
-/*/{Protheus.doc} Z16Columns
-Retorna a definição das 32 colunas da planilha na ordem original.
-@type function
-@author CAOA - Evandro A Mariano dos Santos; Filipe F S Nantes - Refatoracao
-@since 23/11/2026
-@return array, Título, alinhamento e formato de cada coluna
-/*/
-Static Function Z16Columns()
-    Local aColumns := {;
-        {"Cnpj",             1, 1},;
-        {"Nome Fantasia",    1, 1},;
-        {"Estado",           1, 1},;
-        {"Pedido Web",       1, 1},;
-        {"Data Pedido",      1, 1},;
-        {"Hora Pedido",      1, 1},;
-        {"Marca",            1, 1},;
-        {"Orcamento",        1, 1},;
-        {"Data Orc",         1, 1},;
-        {"Hora Orc",         1, 1},;
-        {"Tipo Pedido",      1, 1},;
-        {"Transporte",       1, 1},;
-        {"Picking",          1, 1},;
-        {"Data Pick",        1, 1},;
-        {"Hora Pick",        1, 1},;
-        {"Aglutina",         1, 1},;
-        {"Nota Fiscal",      1, 1},;
-        {"Serie",            1, 1},;
-        {"Emissao",          1, 1},;
-        {"Produto",          1, 1},;
-        {"Descricao",        1, 1},;
-        {"Linha",            1, 1},;
-        {"Sub Linha",        1, 1},;
-        {"Grupo",            1, 1},;
-        {"Chassis",          1, 1},;
-        {"Tes",              1, 1},;
-        {"Valor",            3, 2},;
-        {"Qtde Pedido",      3, 2},;
-        {"Qtde Reservada",   3, 2},;
-        {"Qtde Atendida",    3, 2},;
-        {"Status Item",      1, 1},;
-        {"Status Pedido",    1, 1}}
-Return aColumns
+	If Select(_cQryTMP) <> 0
+		(_cQryTMP)->(DbCloseArea())
+		Ferase(_cQryTMP+GetDBExtension())
+	Endif  
 
-/*/{Protheus.doc} Z16StatusWhere
-Monta o filtro dos status selecionados respeitando a regra de cada legenda.
-@type function
-@author CAOA - Evandro A Mariano dos Santos; Filipe F S Nantes - Refatoracao
-@since 23/11/2026
-@param aParams, array, Respostas dos parâmetros do relatório
-@return character, Predicado SQL agrupado ou vazio
-/*/
-Static Function Z16StatusWhere(aParams)
-    Local cRet := ""
-
-    If aParams[12]
-        cRet := Z16Or(cRet, "(B.VS1_STATUS = '0' AND B.VS1_XBO = ' ')")
-    EndIf
-    If aParams[13]
-        cRet := Z16Or(cRet, "B.VS1_STATUS = '3'")
-    EndIf
-    If aParams[14]
-        cRet := Z16Or(cRet, "(B.VS1_STATUS = '0' AND B.VS1_XBO = 'S')")
-    EndIf
-    If aParams[15]
-        cRet := Z16Or(cRet, "B.VS1_STATUS = 'X'")
-    EndIf
-    If aParams[16]
-        cRet := Z16Or(cRet, "B.VS1_STATUS IN ('4','F')")
-    EndIf
-    If aParams[17]
-        cRet := Z16Or(cRet, "B.VS1_STATUS = 'C'")
-    EndIf
-    If aParams[18]
-        cRet := Z16Or(cRet, "NOT ((B.VS1_STATUS = '0' AND B.VS1_XBO IN (' ','S')) OR B.VS1_STATUS IN ('3','4','F','X','C'))")
-    EndIf
-
-    If !Empty(cRet)
-        cRet := " AND (" + cRet + ")"
-    EndIf
-Return cRet
-
-/*/{Protheus.doc} Z16Or
-Acrescenta uma condição a uma expressão SQL ligada por OR.
-@type function
-@author CAOA - Evandro A Mariano dos Santos; Filipe F S Nantes - Refatoracao
-@since 23/11/2026
-@param cCurrent, character, Expressão já montada
-@param cCondition, character, Nova condição
-@return character, Expressão combinada
-/*/
-Static Function Z16Or(cCurrent, cCondition)
-    If !Empty(cCurrent)
-        cCurrent += " OR "
-    EndIf
-Return cCurrent + cCondition
-
-/*/{Protheus.doc} Z16Sql
-Monta a consulta única do relatório com filtros parametrizados.
-@type function
-@author CAOA - Evandro A Mariano dos Santos; Filipe F S Nantes - Refatoracao
-@since 23/11/2026
-@param aParams, array, Respostas dos parâmetros do relatório
-@param aBind, array, Lista de valores vinculados à consulta
-@return character, Instrução SQL pronta para FWExecStatement
-@table VS1, VS3, SB1, SB5, SA1, VX5, SF2, SD2
-@obs O valor faturado e o status consolidado são resolvidos na consulta para evitar consultas por linha.
-/*/
-Static Function Z16Sql(aParams, aBind)
-    Local cSql       := ""
-    Local lStatus    := AllTrim(aParams[10]) == "SIM"
-
-    cSql += "WITH BASE AS (" + CRLF
-    cSql += " SELECT B.VS1_FILIAL, B.VS1_NUMORC, B.VS1_DATORC, B.VS1_XDESMB," + CRLF
-    cSql += "        B.VS1_STATUS, B.VS1_XBO, B.VS1_XPVAW, B.VS1_XDTIMP," + CRLF
-    cSql += "        B.VS1_XHSIMP, B.VS1_XMARCA, B.VS1_HORORC, B.VS1_XTPPED," + CRLF
-    cSql += "        B.VS1_XTPTRA, B.VS1_XPICKI, B.VS1_XDTEPI, B.VS1_XHSPIC," + CRLF
-    cSql += "        B.VS1_XAGLU, B.VS1_NUMNFI, B.VS1_SERNFI, B.VS1_CLIFAT," + CRLF
-    cSql += "        B.VS1_LOJA, B.VS1_XCHASS" + CRLF
-    cSql += "   FROM " + RetSqlName("VS1") + " B" + CRLF
-    cSql += " WHERE B.VS1_FILIAL = " + Z16Bind(aBind, xFilial("VS1")) + CRLF
-    cSql += "   AND B.D_E_L_E_T_ = ' '" + CRLF
-    cSql += "   AND B.VS1_DATORC BETWEEN " + Z16Bind(aBind, DToS(aParams[3])) + " AND " + Z16Bind(aBind, DToS(aParams[4])) + CRLF
-
-    If !Empty(aParams[1])
-        cSql += "   AND B.VS1_XPVAW = " + Z16Bind(aBind, aParams[1]) + CRLF
-    EndIf
-    If !Empty(aParams[5])
-        cSql += "   AND B.VS1_NUMORC = " + Z16Bind(aBind, aParams[5]) + CRLF
-    EndIf
-    If !Empty(aParams[7])
-        cSql += "   AND B.VS1_XMARCA = " + Z16Bind(aBind, aParams[7]) + CRLF
-    EndIf
-    If !Empty(aParams[8])
-        cSql += "   AND B.VS1_XTPPED = " + Z16Bind(aBind, aParams[8]) + CRLF
-    EndIf
-
-    cSql += Z16StatusWhere(aParams) + CRLF
-    cSql += ")" + CRLF
-
-    If lStatus
-        cSql += ", KEYS AS (" + CRLF
-        cSql += " SELECT DISTINCT B.VS1_FILIAL, B.VS1_XDESMB AS STATUS_KEY" + CRLF
-        cSql += "   FROM BASE B WHERE B.VS1_XDESMB <> ' '" + CRLF
-        cSql += "), VSTAT AS (" + CRLF
-        cSql += " SELECT S.VS1_FILIAL, S.VS1_XDESMB AS STATUS_KEY," + CRLF
-        cSql += "        MIN(CASE WHEN S.VS1_STATUS <> 'C' THEN S.VS1_STATUS END) AS MIN_ST," + CRLF
-        cSql += "        MAX(CASE WHEN S.VS1_STATUS <> 'C' THEN S.VS1_STATUS END) AS MAX_ST," + CRLF
-        cSql += "        MAX(S.VS1_XBO) KEEP (DENSE_RANK FIRST ORDER BY S.R_E_C_N_O_) AS INI_XBO," + CRLF
-        cSql += "        MAX(S.VS1_STATUS) KEEP (DENSE_RANK FIRST ORDER BY S.R_E_C_N_O_) AS INI_STATUS" + CRLF
-        cSql += " FROM " + RetSqlName("VS1") + " S" + CRLF
-        cSql += " INNER JOIN KEYS K ON K.VS1_FILIAL = S.VS1_FILIAL AND K.STATUS_KEY = S.VS1_XDESMB" + CRLF
-        cSql += " WHERE S.D_E_L_E_T_ = ' '" + CRLF
-        cSql += " GROUP BY S.VS1_FILIAL, S.VS1_XDESMB" + CRLF
-        cSql += ")" + CRLF
-    EndIf
-
-    cSql += "SELECT SA1.A1_CGC AS CNPJ," + CRLF
-    cSql += "       SA1.A1_NREDUZ AS NOME_FANTASIA," + CRLF
-    cSql += "       SA1.A1_EST AS UF," + CRLF
-    cSql += "       B.VS1_XPVAW AS PED_WEB," + CRLF
-    cSql += "       B.VS1_XDTIMP AS DATA_PED," + CRLF
-    cSql += "       B.VS1_XHSIMP AS HORA_PED," + CRLF
-    cSql += "       B.VS1_XMARCA AS MARCA," + CRLF
-    cSql += "       B.VS1_NUMORC AS ORCAMENTO," + CRLF
-    cSql += "       B.VS1_DATORC AS DATA_ORC," + CRLF
-    cSql += "       SUBSTR(LPAD(B.VS1_HORORC,4,0),1,2)||':'||SUBSTR(LPAD(B.VS1_HORORC,4,0),3,2) AS HORA_ORC," + CRLF
-    cSql += "       NVL(RTRIM(VX5A.VX5_DESCRI),'-') AS DESC_TP_PEDIDO," + CRLF
-    cSql += "       NVL(RTRIM(VX5B.VX5_DESCRI),'-') AS MOD_TRANS," + CRLF
-    cSql += "       B.VS1_XPICKI AS PICKING," + CRLF
-    cSql += "       B.VS1_XDTEPI AS DATA_PICK," + CRLF
-    cSql += "       B.VS1_XHSPIC AS HORA_PIC," + CRLF
-    cSql += "       B.VS1_XAGLU AS AGLUTINA," + CRLF
-    cSql += "       B.VS1_NUMNFI AS NOTA," + CRLF
-    cSql += "       B.VS1_SERNFI AS SERIE," + CRLF
-    cSql += "       SF2.F2_EMISSAO AS EMISSAO," + CRLF
-    cSql += "       V3.VS3_CODITE AS PRODUTO," + CRLF
-    cSql += "       TRIM(SB1.B1_DESC) AS DESCRI," + CRLF
-    cSql += "       SB1.B1_TIPO AS LINHA," + CRLF
-    cSql += "       NVL(SB5.B5_CODLIN,'-') AS SUBLINHA," + CRLF
-    cSql += "       SB1.B1_GRUPO AS GRUPO," + CRLF
-    cSql += "       B.VS1_XCHASS AS CHASSIS," + CRLF
-    cSql += "       V3.VS3_CODTES AS TIPO_TES," + CRLF
-    cSql += "       NVL((SELECT MAX(D2.D2_VALBRUT) KEEP (DENSE_RANK FIRST ORDER BY D2.R_E_C_N_O_)" + CRLF
-    cSql += "              FROM " + RetSqlName("SD2") + " D2" + CRLF
-    cSql += "             WHERE D2.D2_FILIAL = B.VS1_FILIAL AND D2.D2_DOC = B.VS1_NUMNFI" + CRLF
-    cSql += "               AND D2.D2_SERIE = B.VS1_SERNFI AND D2.D2_CLIENTE = SF2.F2_CLIENTE" + CRLF
-    cSql += "               AND D2.D2_LOJA = SF2.F2_LOJA AND D2.D2_COD = V3.VS3_CODITE" + CRLF
-    cSql += "               AND D2.D2_TES = V3.VS3_CODTES AND D2.D2_EMISSAO = SF2.F2_EMISSAO" + CRLF
-    cSql += "               AND D2.D2_QUANT = CASE WHEN B.VS1_STATUS = 'X' THEN V3.VS3_QTDITE ELSE 0 END" + CRLF
-    cSql += "               AND D2.D_E_L_E_T_ = ' ')," + CRLF
-    cSql += "           NVL(ROUND(V3.VS3_VALTOT+V3.VS3_VICMSB+V3.VS3_VALPIS+V3.VS3_VALCOF,2),0)) AS VALOR_ITEM," + CRLF
-    cSql += "       NVL(V3.VS3_QTDITE,0) AS QTD_PED," + CRLF
-    cSql += "       CASE WHEN B.VS1_STATUS IN ('4','F') THEN V3.VS3_QTDITE ELSE 0 END AS QTD_RES," + CRLF
-    cSql += "       CASE WHEN B.VS1_STATUS = 'X' THEN V3.VS3_QTDITE ELSE 0 END AS QTD_ATEND," + CRLF
-    cSql += "       CASE WHEN B.VS1_STATUS = '0' AND B.VS1_XBO = ' ' THEN 'EM ANALISE'" + CRLF
-    cSql += "            WHEN B.VS1_STATUS = '3' THEN 'BLOQUEADO POR CRÉDITO'" + CRLF
-    cSql += "            WHEN B.VS1_STATUS = '0' AND B.VS1_XBO = 'S' THEN 'B.O.'" + CRLF
-    cSql += "            WHEN B.VS1_STATUS = 'X' THEN 'FATURADO'" + CRLF
-    cSql += "            WHEN B.VS1_STATUS IN ('4','F') THEN 'SEPARAÇÃO'" + CRLF
-    cSql += "            WHEN B.VS1_STATUS = 'C' THEN 'CANCELADO' ELSE 'AG.REPROC' END AS STATUS_ITEM," + CRLF
-
-    If lStatus
-        cSql += "       CASE WHEN B.VS1_XDESMB = ' ' THEN ' '" + CRLF
-        cSql += "            WHEN VST.MIN_ST = '0' AND (VST.MAX_ST = '0' OR VST.MAX_ST IS NULL) AND VST.INI_XBO = ' ' THEN 'EM ANALISE'" + CRLF
-        cSql += "            WHEN VST.MIN_ST <= '3' AND VST.MAX_ST = '3' THEN 'BLOQUEADO POR CRÉDITO'" + CRLF
-        cSql += "            WHEN VST.MIN_ST = '0' AND (VST.MAX_ST = '0' OR VST.MAX_ST IS NULL) AND VST.INI_XBO = 'S' THEN 'B.O.'" + CRLF
-        cSql += "            WHEN VST.MIN_ST IN ('4','F') AND VST.MAX_ST IN ('4','F') THEN 'SEPARAÇÃO TOTAL'" + CRLF
-        cSql += "            WHEN VST.MIN_ST < '4' AND VST.MAX_ST IN ('4','F') THEN 'SEPARAÇÃO PARCIAL'" + CRLF
-        cSql += "            WHEN VST.MIN_ST = 'X' AND VST.MAX_ST = 'X' THEN 'FATURADO TOTAL'" + CRLF
-        cSql += "            WHEN VST.MIN_ST <> 'X' AND VST.MAX_ST = 'X' THEN 'FATURADO PARCIAL'" + CRLF
-        cSql += "            WHEN VST.INI_STATUS = 'C' AND (VST.MIN_ST IS NULL OR VST.MIN_ST = 'C') THEN 'CANCELADO'" + CRLF
-        cSql += "            ELSE 'AG.REPROC' END AS STATUS_PEDIDO" + CRLF
-    Else
-        cSql += "       ' ' AS STATUS_PEDIDO" + CRLF
-    EndIf
-
-    cSql += "  FROM BASE B" + CRLF
-    cSql += " INNER JOIN " + RetSqlName("VS3") + " V3 ON V3.VS3_FILIAL = B.VS1_FILIAL AND V3.VS3_NUMORC = B.VS1_NUMORC AND V3.D_E_L_E_T_ = ' '" + CRLF
-    cSql += "  LEFT JOIN " + RetSqlName("SB1") + " SB1 ON SB1.B1_FILIAL = " + Z16Bind(aBind, xFilial("SB1")) + " AND SB1.B1_COD = V3.VS3_CODITE AND SB1.D_E_L_E_T_ = ' '" + CRLF
-    cSql += "  LEFT JOIN " + RetSqlName("SB5") + " SB5 ON SB5.B5_FILIAL = SB1.B1_FILIAL AND SB5.B5_COD = SB1.B1_COD AND SB5.D_E_L_E_T_ = ' '" + CRLF
-    cSql += "  LEFT JOIN " + RetSqlName("SA1") + " SA1 ON SA1.A1_FILIAL = " + Z16Bind(aBind, xFilial("SA1")) + " AND SA1.A1_COD = B.VS1_CLIFAT AND SA1.A1_LOJA = B.VS1_LOJA AND SA1.D_E_L_E_T_ = ' '" + CRLF
-    cSql += "  LEFT JOIN " + RetSqlName("VX5") + " VX5A ON VX5A.VX5_FILIAL = " + Z16Bind(aBind, xFilial("VX5")) + " AND VX5A.VX5_CHAVE = 'Z00' AND VX5A.VX5_CODIGO = B.VS1_XTPPED AND VX5A.D_E_L_E_T_ = ' '" + CRLF
-    cSql += "  LEFT JOIN " + RetSqlName("VX5") + " VX5B ON VX5B.VX5_FILIAL = " + Z16Bind(aBind, xFilial("VX5")) + " AND VX5B.VX5_CHAVE = 'Z01' AND VX5B.VX5_CODIGO = B.VS1_XTPTRA AND VX5B.D_E_L_E_T_ = ' '" + CRLF
-    cSql += "  LEFT JOIN " + RetSqlName("SF2") + " SF2 ON SF2.F2_FILIAL = B.VS1_FILIAL AND SF2.F2_DOC = B.VS1_NUMNFI AND SF2.F2_SERIE = B.VS1_SERNFI AND SF2.D_E_L_E_T_ = ' '" + CRLF
-
-    If lStatus
-        cSql += "  LEFT JOIN VSTAT VST ON VST.VS1_FILIAL = B.VS1_FILIAL AND VST.STATUS_KEY = B.VS1_XDESMB" + CRLF
-    EndIf
-
-    cSql += " WHERE 1 = 1" + CRLF
-    If !Empty(aParams[2])
-        cSql += "   AND SF2.F2_DOC = " + Z16Bind(aBind, aParams[2]) + CRLF
-    EndIf
-    If !Empty(aParams[6])
-        cSql += "   AND V3.VS3_CODITE = " + Z16Bind(aBind, aParams[6]) + CRLF
-    EndIf
-    If !Empty(aParams[9])
-        cSql += "   AND SB1.B1_GRUPO = " + Z16Bind(aBind, aParams[9]) + CRLF
-    EndIf
-    If !Empty(aParams[11])
-        cSql += "   AND SA1.A1_CGC = " + Z16Bind(aBind, aParams[11]) + CRLF
-    EndIf
-    cSql += " ORDER BY B.VS1_NUMORC, B.VS1_DATORC" + CRLF
-Return cSql
-
-/*/{Protheus.doc} Z16Bind
-Registra um valor de bind e retorna o marcador da consulta.
-@type function
-@author CAOA - Evandro A Mariano dos Santos; Filipe F S Nantes - Refatoracao
-@since 23/11/2026
-@param aBind, array, Lista de valores vinculados
-@param cValue, character, Valor do marcador
-@return character, Marcador de parâmetro SQL
-/*/
-Static Function Z16Bind(aBind, cValue)
-    aAdd(aBind, cValue)
-Return "?"
-
-/*/{Protheus.doc} Z16Open
-Executa a consulta parametrizada e retorna o alias aberto.
-@type function
-@author CAOA - Evandro A Mariano dos Santos; Filipe F S Nantes - Refatoracao
-@since 23/11/2026
-@param cSql, character, Instrução SQL parametrizada
-@param aBind, array, Valores dos parâmetros na ordem dos marcadores
-@return character, Alias da consulta aberta
-/*/
-Static Function Z16Open(cSql, aBind)
-    Local oStmt      := FWExecStatement():New(cSql)
-    Local cAliasQry  := ""
-    Local nBind      := 0
-
-    For nBind := 1 To Len(aBind)
-        oStmt:SetString(nBind, aBind[nBind])
-    Next nBind
-
-    cAliasQry := oStmt:OpenAlias()
-    oStmt:Destroy()
-Return cAliasQry
-
-/*/{Protheus.doc} Z16Export
-Percorre o resultado e gera a planilha Excel sem novas consultas ao banco.
-@type function
-@author CAOA - Evandro A Mariano dos Santos; Filipe F S Nantes - Refatoracao
-@since 23/11/2026
-@param cAliasQry, character, Alias com os dados do relatório
-@return nil, A função não possui retorno
-/*/
-Static Function Z16Export(cAliasQry)
-    Local oExcelXml  := Z16NewExcel()
-    Local oExcel
-    Local cSheet     := "Pedido Vendas"
-    Local cTable     := " "
-    Local cFile      := Z16File()
-    Local nCurrent   := 0
-
-    DbSelectArea(cAliasQry)
-    IncProc("Lendo os pedidos e montando a planilha...")
-    ConOut("[ZPECR016] " + Time() + " Inicio da leitura e montagem das linhas")
-
-    While !(cAliasQry)->(EoF())
-        nCurrent++
-        oExcelXml:AddRow(cSheet, cTable, Z16Row(cAliasQry))
-        (cAliasQry)->(DbSkip())
-    EndDo
-
-    IncProc("Gerando arquivo XML...")
-    ConOut("[ZPECR016] " + Time() + " Inicio do XML; linhas=" + CValToChar(nCurrent))
-    oExcelXml:Activate()
-    oExcelXml:GetXMLFile(cFile)
-
-    IncProc("Abrindo a planilha no Excel...")
-    ConOut("[ZPECR016] " + Time() + " Inicio da abertura no Excel")
-    oExcel := MsExcel():New()
-    oExcel:WorkBooks:Open(cFile)
-    oExcel:SetVisible(.T.)
-    oExcel:Destroy()
-    ConOut("[ZPECR016] " + Time() + " Fim da exportacao")
-Return Nil
-
-/*/{Protheus.doc} Z16NewExcel
-Cria a planilha e inclui suas colunas na ordem definida.
-@type function
-@author CAOA - Evandro A Mariano dos Santos; Filipe F S Nantes - Refatoracao
-@since 23/11/2026
-@return object, Objeto FWMSExcel configurado
-/*/
-Static Function Z16NewExcel()
-    Local oExcelXml  := FWMSExcel():New()
-    Local aColumns   := Z16Columns()
-    Local cSheet     := "Pedido Vendas"
-    Local cTable     := " "
-    Local nColumn    := 0
-
-    oExcelXml:AddWorkSheet(cSheet)
-    oExcelXml:AddTable(cSheet, cTable)
-
-    For nColumn := 1 To Len(aColumns)
-        oExcelXml:AddColumn(cSheet, cTable, aColumns[nColumn, 1], aColumns[nColumn, 2], aColumns[nColumn, 3], .F.)
-    Next nColumn
-Return oExcelXml
-
-/*/{Protheus.doc} Z16Row
-Converte o registro atual da consulta nos 32 valores da planilha.
-@type function
-@author CAOA - Evandro A Mariano dos Santos; Filipe F S Nantes - Refatoracao
-@since 23/11/2026
-@param cAliasQry, character, Alias posicionado no registro atual
-@return array, Valores da linha na ordem das colunas
-/*/
-Static Function Z16Row(cAliasQry)
-    Local aRow := {;
-        (cAliasQry)->CNPJ,;
-        (cAliasQry)->NOME_FANTASIA,;
-        (cAliasQry)->UF,;
-        (cAliasQry)->PED_WEB,;
-        SToD((cAliasQry)->DATA_PED),;
-        (cAliasQry)->HORA_PED,;
-        (cAliasQry)->MARCA,;
-        (cAliasQry)->ORCAMENTO,;
-        SToD((cAliasQry)->DATA_ORC),;
-        (cAliasQry)->HORA_ORC,;
-        (cAliasQry)->DESC_TP_PEDIDO,;
-        (cAliasQry)->MOD_TRANS,;
-        (cAliasQry)->PICKING,;
-        SToD((cAliasQry)->DATA_PICK),;
-        (cAliasQry)->HORA_PIC,;
-        (cAliasQry)->AGLUTINA,;
-        (cAliasQry)->NOTA,;
-        (cAliasQry)->SERIE,;
-        SToD((cAliasQry)->EMISSAO),;
-        (cAliasQry)->PRODUTO,;
-        (cAliasQry)->DESCRI,;
-        (cAliasQry)->LINHA,;
-        (cAliasQry)->SUBLINHA,;
-        (cAliasQry)->GRUPO,;
-        (cAliasQry)->CHASSIS,;
-        (cAliasQry)->TIPO_TES,;
-        (cAliasQry)->VALOR_ITEM,;
-        (cAliasQry)->QTD_PED,;
-        (cAliasQry)->QTD_RES,;
-        (cAliasQry)->QTD_ATEND,;
-        (cAliasQry)->STATUS_ITEM,;
-        (cAliasQry)->STATUS_PEDIDO}
-
-Return aRow
-
-/*/{Protheus.doc} Z16File
-Monta o nome único do arquivo XML temporário da planilha.
-@type function
-@author CAOA - Evandro A Mariano dos Santos; Filipe F S Nantes - Refatoracao
-@since 23/11/2026
-@return character, Caminho completo do arquivo temporário
-/*/
-Static Function Z16File()
-    Local cDate := DToS(Date())
-    Local cTime := StrTran(Time(), ":", "")
-Return GetTempPath() + "PedVenda" + cDate + "_" + cTime + ".xml"
-
-/*/{Protheus.doc} Z16Close
-Fecha o alias temporário utilizado pelo relatório.
-@type function
-@author CAOA - Evandro A Mariano dos Santos; Filipe F S Nantes - Refatoracao
-@since 23/11/2026
-@param cAliasQry, character, Alias a ser encerrado
-@return nil, A função não possui retorno
-/*/
-Static Function Z16Close(cAliasQry)
-    If !Empty(cAliasQry) .And. Select(cAliasQry) > 0
-        (cAliasQry)->(DbCloseArea())
-    EndIf
-Return Nil
+Return(_cRet)
