@@ -1147,84 +1147,93 @@ Responsavel por verificar a Fase que esta sendo enviada analisando a mesma
 			Tem que estar posicionado no VS1
 /*/
 User Function XFASEORC(_cFase, _cGrupo, _cCodPro, _nLimAvalia)
-	Local _cMsg			:= ""
-	Local _cTpOperPed   := ""
-	Local _aMsg			:= {}
-	Local _cFaseRet		:= VS1->VS1_STATUS
-	Local _nRegVS1		:= VS1->(Recno())
-	Local _cFaseSepara 	:= Alltrim(GetNewPar("MV_MIL0095","4"))  //Fase conferencia da Separacao
-	Local _nPos
+Local _cMsg			:= ""
+//Local _cTpOperPed   := ""
+//Local _aMsg			:= {}
+Local _cFaseRet		:= VS1->VS1_STATUS
+Local _nRegVS1		:= VS1->(Recno())
+//Local _cFaseSepara 	:= Alltrim(GetNewPar("MV_MIL0095","4"))  //Fase conferencia da Separacao
+//Local _nPos
+//Local _oContr
+Local _oFaseDcto
 
-	Default _cGrupo 	:= ""
-	Default _cCodPro	:= ""
-	Default _nLimAvalia	:= 0
+Default _cGrupo 	:= ""
+Default _cCodPro	:= ""
+Default _nLimAvalia	:= 0
 
-	Begin Sequence
-		//esta variavel é utilizada em algumas funcões caso seja funcao que nao preve a mesma criara para nao dar erro
-		//If Type("_aMensAglu") <> "A"   
-		//	Private _aMensAglu := {}
-		//EndIf
-		_cNumOrc 	:= VS1->VS1_NUMORC
-		If VS1->VS1_STATUS == "X" // ORCAMENTO FECHADO
-			_cMsg	:= "orcamento Fechado !"
-			Break
-		EndIf	
-		If VS1->VS1_STATUS == "C" // ORCAMENTO CANCELADO
-			_cMsg	:= "orcamento cancelado !"
-			Break
-		EndIf
-		If VS1->VS1_STATUS == "A" // ORCAMENTO AGLUTINADO
-			_cMsg	:= "orcamento agrupado no orcamento "+VS1_XUSUGL+" !"
-			Break
-		Endif
-		If VS1->VS1_TIPORC == "3"	//1=Orcamento Pecas;2=Orcamento Oficina;3=Transferencia
-			_cMsg 	:= "orcamento de Transferencia, nao sera processado !"
-			Break
-		EndIf
-		If VS1->VS1_STATUS == _cFaseSepara // ORCAMENTO SEPARAcaO
-			_cMsg	:= "orcamento ja esta em separacao !"
-			Break
-		Endif
-		If  VS1->VS1_STATUS == "F" // LIBERADO PARA FATURAMENTO
-			_cMsg	:= "orcamento ja esta liberado para faturamento !"
-			Break
-		Endif	
-		If _cFase == "2" // MARGEM DE LUCRO
-			_cFaseRet := XFASMARGEM(@_cMsg)
-			Break
-		Endif
-		VS1->(DbGoto(_nRegVS1))  //reposicionar VS1 DAC 20/06/2022	
-		If _cFase == "3" // LIMITE DE CREDITO
-			//Encontrar tipo de operacao
-			_cTpOperPed := XLOCTPOPPE("VS3", VS1->VS1_NUMORC)  	
-			_cFaseRet := U_XFASLIMCRE( "VS1", VS1->VS1_CLIFAT, VS1->VS1_NUMORC, VS1->VS1_VTOTNF, _cTpOperPed, VS1->VS1_FORPAG, VS1->VS1_STATUS, @_nLimAvalia, @_aMsg)
-			If Len(_aMsg) > 0
-				_cMsg	:= ""
-				For _nPos := 1 To Len(_aMsg)
-					_cMsg += Upper(_aMsg[_nPos]) + CRLF
-				Next _nPos
-			EndIf
+Begin Sequence
+	//esta variavel é utilizada em algumas funcões caso seja funcao que nao preve a mesma criara para nao dar erro
+	//If Type("_aMensAglu") <> "A"   
+	//	Private _aMensAglu := {}
+	//EndIf
 
-			Break
-		EndIf
-		VS1->(DbGoto(_nRegVS1))  //reposicionar VS1 DAC 20/06/2022	
-		If _cFase == "4" // Separacao conferencia
-			_cFaseRet := XFASSEPARA(@_cMsg)
-			Break
-		EndIf
-	End Sequence
-	If !Empty(_cFaseRet) .And. _cFaseRet <> VS1->VS1_STATUS  //adcionar nas msg
-		If VS1->(RecLock("VS1",.F.))	
-			VS1->VS1_STATUS := _cFaseRet
-			VS1->VS1_DATALT := Date()
-			VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
-			VS1->(MsUnLock())
-		EndIf
-	EndIf
-	//incluo para retorno as msgs de retorno serao array
-	If !Empty(_cMsg) .and. Type("_aMensAglu") == "A"
-		Aadd(_aMensAglu,_cMsg)
+	/*
+	_cNumOrc 	:= VS1->VS1_NUMORC
+	If VS1->VS1_STATUS == "X" // ORCAMENTO FECHADO
+		_cMsg	:= "orcamento Fechado !"
+		Break
 	EndIf	
+	If VS1->VS1_STATUS == "C" // ORCAMENTO CANCELADO
+		_cMsg	:= "orcamento cancelado !"
+		Break
+	EndIf
+	If VS1->VS1_STATUS == "A" // ORCAMENTO AGLUTINADO
+		_cMsg	:= "orcamento agrupado no orcamento "+VS1_XUSUGL+" !"
+		Break
+	Endif
+	If VS1->VS1_TIPORC == "3"	//1=Orcamento Pecas;2=Orcamento Oficina;3=Transferencia
+		_cMsg 	:= "orcamento de Transferencia, nao sera processado !"
+		Break
+	EndIf
+	If VS1->VS1_STATUS == _cFaseSepara // ORCAMENTO SEPARAcaO
+		_cMsg	:= "orcamento ja esta em separacao !"
+		Break
+	Endif
+	If  VS1->VS1_STATUS == "F" // LIBERADO PARA FATURAMENTO
+		_cMsg	:= "orcamento ja esta liberado para faturamento !"
+		Break
+	Endif	
+	If _cFase == "2" // MARGEM DE LUCRO
+		_cFaseRet := XFASMARGEM(@_cMsg)
+		Break
+	Endif
+	VS1->(DbGoto(_nRegVS1))  //reposicionar VS1 DAC 20/06/2022	
+	*/
+	If _cFase == "3" // LIMITE DE CREDITO
+		//Encontrar tipo de operacao
+    	//GAP758 - Melhoria Limite de Credito a vista  DAC 17/11/2026
+		/*_cTpOperPed := XLOCTPOPPE("VS3", VS1->VS1_NUMORC)  	
+		//_cFaseRet := U_XFASLIMCRE( "VS1", VS1->VS1_CLIFAT, VS1->VS1_NUMORC, VS1->VS1_VTOTNF, _cTpOperPed, VS1->VS1_FORPAG, VS1->VS1_STATUS, @_nLimAvalia, @_aMsg)
+		If Len(_aMsg) > 0
+			_cMsg	:= ""
+			For _nPos := 1 To Len(_aMsg)
+				_cMsg += Upper(_aMsg[_nPos]) + CRLF
+			Next _nPos
+		EndIf
+		*/
+		_oController 	:= ProcessaFaseLC():New()
+		_oFaseDcto 		:= _oController:RetornaFase("VS1" /*_cTabela*/, 1000 /*_nRegPrc*/, .T. /*_lViewLog*/) 
+		//_oFaseDcto["fase"]
+		Break
+	EndIf
+	VS1->(DbGoto(_nRegVS1))  //reposicionar VS1 DAC 20/06/2022	
+	If _cFase == "4" // Separacao conferencia
+		_cFaseRet := XFASSEPARA(@_cMsg)
+		Break
+	EndIf
+End Sequence
+If !Empty(_cFaseRet) .And. _cFaseRet <> VS1->VS1_STATUS  //adcionar nas msg
+	If VS1->(RecLock("VS1",.F.))	
+		VS1->VS1_STATUS := _cFaseRet
+		VS1->VS1_DATALT := Date()
+		VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
+		VS1->(MsUnLock())
+	EndIf
+EndIf
+//incluo para retorno as msgs de retorno serao array
+If !Empty(_cMsg) .and. Type("_aMensAglu") == "A"
+	Aadd(_aMensAglu,_cMsg)
+EndIf	
 Return _cFaseRet
 
 

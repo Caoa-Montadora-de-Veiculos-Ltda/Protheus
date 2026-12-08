@@ -1292,8 +1292,9 @@ Default _cStatusFil			:= ""
 Default _lZera				:= .F. 
 Default _lViewLog			:= .T. 
 
-	_oController 	:= ProcessaFaseLC():New()
-	_oGrava 		:= _oController:RetornaFase("VS1" /*_cTabela*/, 1000 /*_nRegPrc*/, .t. /*_lViewLog*/) 
+	//_oController 	:= ProcessaFaseLC():New()
+	//_oGrava 		:= _oController:RetornaFase("VS1" /*_cTabela*/, 1000 /*_nRegPrc*/, .t. /*_lViewLog*/) 
+	U_XFASEORC()
 	Return Nil
 	
 	_cCliFat := "000002"

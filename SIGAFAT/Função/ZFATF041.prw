@@ -97,7 +97,7 @@ Local _cTitulo := "Controle de Credito a Vista"     As CharacTer
 Local _aCampos                                      As Array
 Local _nPos                                         As Numeric
 Local _cCampo                                       As Character
-Local _bWhen                                        As CodeBlock
+//Local _bWhen                                        As CodeBlock
 Local _bVldPre 		                                As CODEBLOCK
 Local _bVldPos 		                                As CODEBLOCK
 Local _bVldCommit 	                                As CODEBLOCK
@@ -113,8 +113,9 @@ Local _bVldCan 		        						As CODEBLOCK
             Loop
         EndIf
         // Utiliza macro substituição para amarrar o nome de cada campo no bloco
-        _bWhen := &( "{ |oFld| VldWhenZA8(oFld, '" + _cCampo + "') }" )
-        _oStruct:SetProperty(_cCampo, MODEL_FIELD_WHEN    , _bWhen)
+        //_bWhen := &( "{ |oFld| VldWhenZA8(oFld, '" + _cCampo + "') }" )
+        //_oStruct:SetProperty(_cCampo, MODEL_FIELD_WHEN    , _bWhen)
+        _oStruct:SetProperty(_cCampo, MODEL_FIELD_WHEN, {|oFld, cCampo| VldWhenZA8(oFld, cCampo) })
 	    _oStruct:SetProperty(_cCampo, MODEL_FIELD_VALID   , {|x| fValidPre(x) } )
     Next _nPos
     // ------------------------------------------------------------------------
@@ -295,22 +296,23 @@ Begin Sequence
 	If Empty(_xCampo)
 		Break 
 	Endif 	
+	If "ZA8_ATIVO" $ _xCampo  .And.( _nOpc == 9 .Or. _nOpc >= 3 .Or. _nOpc <= 4 )  //somente inclusão e alteração
+        _xVar :=  _oModel:GetValue("ZA8_STATUS")
+        If _xVar $ "U_C_"
+            Aadd(_aMsg, "Não é permitido alterar o registro, pois já foi utilizado !")
+            Break
+        Endif 
+	Endif
     If _nOpc == 9   //Cancelamento           
 		_xVar :=  _oModel:GetValue("ZA8_STATUS")
         If !_xVar $ "A_ "
             Aadd(_aMsg, "Não é permitido cancelar somente com status em aberto !")
             Break
 		Endif
-	ElseIf "ZA8_ATIVO" $ _xCampo  
-        _xVar :=  _oModel:GetValue("ZA8_STATUS")
-        If _xVar $ "U_C_"
-            Aadd(_aMsg, "Não é permitido alterar o registro, pois já foi utilizado !")
-            Break
-        Endif 
         If !FWAlertYesNo( "Confirma o cancelamento ?", 'ZFATF041' )
             Break
         Endif
-	Endif
+    Endif 
 	_lRet := .T. 
 End  Sequence 
 If Len(_aMsg) > 0
@@ -359,9 +361,12 @@ Begin Transaction
 	ZA8->(MsUnlock())	
 End Transaction
 
-If _lret  .And. Valtype(_oModel) =="O" .And. _nOpc == MODEL_OPERATION_INSERT
- 	_cCodCli    :=  _oModel:GetValue("ZA8_CODCLI")
- 	_cLoja      :=  _oModel:GetValue("ZA8_LOJA")
+If _lret  .And. Valtype(_oModel) =="O"     
+    _nOpc       := _oModel:GetOperation()						
+    iF _nOpc == MODEL_OPERATION_INSERT
+ 	    _cCodCli    :=  _oModel:GetValue("ZA8_CODCLI")
+ 	    _cLoja      :=  _oModel:GetValue("ZA8_LOJA")
+    Endif     
     FGravaZA8(_cCodCli, _cLoja)
 Endif
 
