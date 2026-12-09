@@ -63,61 +63,61 @@ User Function RZPECR26()
 			(cAliasTRB)->(DbCloseArea())
 		EndIf
 
-		cQuery := "	"
-		cQuery += " SELECT                                       "
-		cQuery += "    SB9.B9_FILIAL  AS FILIAL,                 "
-		cQuery += "    SB1.B1_ITEMCC  AS MARCA,                  "    
-		cQuery += "    SB9.B9_COD     AS CODIGO,                 "
-		cQuery += "    SB1.B1_DESC    AS DESCRICAO,              "
-		cQuery += "    SB9.B9_QINI    AS ESTOQUE,                "
-		cQuery += "    (SC7.C7_QUANT - SC7.C7_QUJE) AS COMPRADO, "
-		cQuery += "    SUM(CASE WHEN VS1.VS1_STATUS = '4' THEN NVL(VS3.VS3_QTDITE, 0) ELSE 0 END) AS QTD_SEP, "
-		cQuery += "    SUM(CASE WHEN VS1.VS1_STATUS = '0' THEN NVL(VS3.VS3_QTDITE, 0) ELSE 0 END) AS QTD_PED, "
-		cQuery += "(SELECT  "  ///*+ LEADING(VS1) USE_NL(VS1 VS3) INDEX(VS1) INDEX(VS3) */
-		cQuery += "   SUM(VS3.VS3_QTDITE) AS VS3_QTDITE      "
-		cQuery += "FROM " +  RetSQLName("VS1") + " VS1       "
-		cQuery += "INNER JOIN " +  RetSQLName("VS3") + " VS3 "
-		cQuery += "   ON VS3.VS3_FILIAL = VS1.VS1_FILIAL     "
-		cQuery += "  AND VS3.VS3_NUMORC = VS1.VS1_NUMORC     "
-		cQuery += "  AND VS3.D_E_L_E_T_ = ' '                "
-		cQuery += "WHERE VS1.VS1_FILIAL = '"+FwXFilial("VS1")+"' " 	 
-		cQuery += "  AND VS1.D_E_L_E_T_ = ' '                "
-		cQuery += "  AND VS1.VS1_STATUS IN ('0', '3')        "
-		cQuery += "  AND VS3.VS3_CODITE = SB9.B9_COD         "
-		cQuery += "GROUP BY VS3.VS3_CODITE) AS BO            "
-		cQuery += " FROM " +  RetSQLName("SB9") + " SB9 "
-		cQuery += " INNER JOIN " +  RetSQLName("SB1") + " SB1 "
-		cQuery += "    ON SB1.D_E_L_E_T_ = ' '               "
-		cQuery += "   AND SUBSTR(SB1.B1_FILIAL, 1, 6) = SUBSTR(SB9.B9_FILIAL, 1, 6)"
-		cQuery += "   AND SB1.B1_COD = SB9.B9_COD             "
-		cQuery += " INNER JOIN " +  RetSQLName("SC7") + " SC7 "
-		cQuery += "    ON SC7.D_E_L_E_T_ = ' '                   "
-		cQuery += "   AND SUBSTR(SC7.C7_FILIAL, 1, 6) = SUBSTR(SB9.B9_FILIAL, 1, 6) "
-		cQuery += "   AND SC7.C7_PRODUTO = SB9.B9_COD            "
-		cQuery += "   AND (SC7.C7_QUANT - SC7.C7_QUJE) > 0       "
-		cQuery += "   AND SC7.C7_EMISSAO BETWEEN '"+DTOS(mv_par01)+"' AND '"+DTOS(MV_PAR02)+"' "
-		cQuery += " INNER JOIN " +  RetSQLName("VS3") + " VS3 "
-		cQuery += "    ON VS3.VS3_FILIAL = '"+FwXFilial("VS3")+"' " 
-		cQuery += "   AND VS3.VS3_CODITE = SB9.B9_COD            "
-		cQuery += "   AND VS3.D_E_L_E_T_ = ' '                   "
-		cQuery += " INNER JOIN " +  RetSQLName("VS1") + " VS1 " 
-		cQuery += "    ON VS1.VS1_FILIAL = VS3.VS3_FILIAL        "
-		cQuery += "   AND VS1.VS1_NUMORC = VS3.VS3_NUMORC        "
-		cQuery += "   AND VS1.VS1_STATUS IN ('4', '0')           "
-		cQuery += "   AND VS1.D_E_L_E_T_ = ' '                   "
-		cQuery += " WHERE SB9.D_E_L_E_T_ = ' '                   "
-		cQuery += "   AND SB9.B9_FILIAL = '"+FwXFilial("SB9")+"' " 
-		cQuery += "   AND SB9.B9_LOCAL IN ('02', '10', '11', '90')"
-		cQuery += "   AND SB9.B9_DATA = TO_CHAR(TRUNC(TO_DATE(DTOS(mv_par01), 'YYYYMMDD'), 'MM') - 1, 'YYYYMMDD')"
-		cQuery += "   AND SB1.B1_ITEMCC = 'CH'                   "
-		cQuery += " GROUP BY                                     "
-		cQuery += "    SB9.B9_FILIAL,                            "
-		cQuery += "    SB9.B9_COD,                               "
-		cQuery += "    SB1.B1_DESC,                              "
-		cQuery += "    SB9.B9_QINI,                              "
-		cQuery += "    (SC7.C7_QUANT - SC7.C7_QUJE),             "
-		cQuery += "    SB1.B1_ITEMCC                             "
-		cQuery += " ORDER BY SB9.B9_COD                          "
+		cQuery := "	"																										+ CRLF
+		cQuery += "SELECT "																									+ CRLF
+		cQuery += "    SB9.B9_FILIAL  AS FILIAL, "																			+ CRLF
+		cQuery += "    SB1.B1_ITEMCC  AS MARCA, "																			+ CRLF
+		cQuery += "    SB9.B9_COD     AS CODIGO, "																			+ CRLF
+		cQuery += "    SB1.B1_DESC    AS DESCRICAO, "																		+ CRLF
+		cQuery += "    SB9.B9_QINI    AS ESTOQUE, "																			+ CRLF
+		cQuery += "    (SC7.C7_QUANT - SC7.C7_QUJE) AS COMPRADO, "															+ CRLF
+		cQuery += "    SUM(CASE WHEN VS1.VS1_STATUS = '4' THEN NVL(VS3.VS3_QTDITE, 0) ELSE 0 END) AS QTD_SEP, "				+ CRLF
+		cQuery += "    SUM(CASE WHEN VS1.VS1_STATUS = '0' THEN NVL(VS3.VS3_QTDITE, 0) ELSE 0 END) AS QTD_PED, "				+ CRLF
+		cQuery += "    (SELECT " 																							+ CRLF  ///*+ LEADING(VS1) USE_NL(VS1 VS3) INDEX(VS1) INDEX(VS3) */
+		cQuery += "        SUM(VS3.VS3_QTDITE) AS VS3_QTDITE " 																+ CRLF
+		cQuery += "    FROM " +  RetSQLName("VS1") + " VS1 " 																+ CRLF
+		cQuery += "        INNER JOIN " +  RetSQLName("VS3") + " VS3 " 														+ CRLF
+		cQuery += "            ON VS3.VS3_FILIAL = VS1.VS1_FILIAL " 														+ CRLF
+		cQuery += "            AND VS3.VS3_NUMORC = VS1.VS1_NUMORC " 														+ CRLF
+		cQuery += "            AND VS3.D_E_L_E_T_ = ' ' " 																	+ CRLF
+		cQuery += "    WHERE VS1.VS1_FILIAL = '"+FwXFilial("VS1")+"' " 														+ CRLF
+		cQuery += "        AND VS1.D_E_L_E_T_ = ' ' " 																		+ CRLF
+		cQuery += "        AND VS1.VS1_STATUS IN ('0', '3') " 																+ CRLF
+		cQuery += "        AND VS3.VS3_CODITE = SB9.B9_COD " 																+ CRLF
+		cQuery += "    GROUP BY VS3.VS3_CODITE) AS BO " 																	+ CRLF
+		cQuery += "FROM " +  RetSQLName("SB9") + " SB9 " 																	+ CRLF
+		cQuery += "INNER JOIN " +  RetSQLName("SB1") + " SB1 "																+ CRLF
+		cQuery += "    ON SB1.D_E_L_E_T_ = ' ' "																			+ CRLF
+		cQuery += "    AND SUBSTR(SB1.B1_FILIAL, 1, 6) = SUBSTR(SB9.B9_FILIAL, 1, 6) "										+ CRLF
+		cQuery += "    AND SB1.B1_COD = SB9.B9_COD "																		+ CRLF
+		cQuery += "INNER JOIN " +  RetSQLName("SC7") + " SC7 "																+ CRLF
+		cQuery += "    ON SC7.D_E_L_E_T_ = ' ' "																			+ CRLF
+		cQuery += "    AND SUBSTR(SC7.C7_FILIAL, 1, 6) = SUBSTR(SB9.B9_FILIAL, 1, 6) "										+ CRLF
+		cQuery += "    AND SC7.C7_PRODUTO = SB9.B9_COD "																	+ CRLF
+		cQuery += "    AND (SC7.C7_QUANT - SC7.C7_QUJE) > 0 "																+ CRLF
+		cQuery += "    AND SC7.C7_EMISSAO BETWEEN '"+DTOS(mv_par01)+"' AND '"+DTOS(MV_PAR02)+"' "							+ CRLF
+		cQuery += "INNER JOIN " +  RetSQLName("VS3") + " VS3 "																+ CRLF
+		cQuery += "    ON VS3.VS3_FILIAL = '"+FwXFilial("VS3")+"' " 														+ CRLF
+		cQuery += "    AND VS3.VS3_CODITE = SB9.B9_COD "																	+ CRLF
+		cQuery += "    AND VS3.D_E_L_E_T_ = ' ' "																			+ CRLF
+		cQuery += "INNER JOIN " +  RetSQLName("VS1") + " VS1 " 																+ CRLF
+		cQuery += "    ON VS1.VS1_FILIAL = VS3.VS3_FILIAL "																	+ CRLF
+		cQuery += "    AND VS1.VS1_NUMORC = VS3.VS3_NUMORC "																+ CRLF
+		cQuery += "    AND VS1.VS1_STATUS IN ('4', '0') "																	+ CRLF
+		cQuery += "    AND VS1.D_E_L_E_T_ = ' ' "																			+ CRLF
+		cQuery += "WHERE SB9.D_E_L_E_T_ = ' ' "																				+ CRLF
+		cQuery += "    AND SB9.B9_FILIAL = '"+FwXFilial("SB9")+"' " 														+ CRLF
+		cQuery += "    AND SB9.B9_LOCAL IN ('02', '10', '11', '90')"														+ CRLF
+		cQuery += "    AND SB9.B9_DATA = TO_CHAR(TRUNC(TO_DATE("+DTOS( mv_par01 )+", 'YYYYMMDD'), 'MM') - 1, 'YYYYMMDD')" 	+ CRLF
+		cQuery += "    AND SB1.B1_ITEMCC = 'CH' "																		  	+ CRLF
+		cQuery += "GROUP BY "																								+ CRLF
+		cQuery += "    SB9.B9_FILIAL, "																						+ CRLF
+		cQuery += "    SB9.B9_COD, "																						+ CRLF
+		cQuery += "    SB1.B1_DESC, "																						+ CRLF
+		cQuery += "    SB9.B9_QINI, "																						+ CRLF
+		cQuery += "    (SC7.C7_QUANT - SC7.C7_QUJE), "																		+ CRLF
+		cQuery += "    SB1.B1_ITEMCC "																						+ CRLF
+		cQuery += "ORDER BY SB9.B9_COD "																					+ CRLF
 
 		//cQuery := "    --VS3.VS3_NUMORC AS ORCAMENTO,            "
 		//cQuery := "    --SB9.B9_LOCAL   AS ARMAZEM,              "
