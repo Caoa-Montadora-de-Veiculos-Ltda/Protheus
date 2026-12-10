@@ -19,7 +19,7 @@ class ZMntMsgJson
     Public method IncluiLayout(_aCabecLay, _aOpcao)             As Object
     Public method GetMsgByRef()                                 As array
     Public Method ConfigParametros()                            As Variant
-    Public Method ExibirBrowseLogs( __lViewLog As Logical)      As Variant
+    Public Method ExibirBrowseLogs( _lViewLog As Logical, _cClasse As Character)      As Variant
     Public Method MntLayoutPadrao()                             As Variant
     Public Method AddMsgByRef(_cRef, _cMsg, _nLinha,  _cCampo, _xValorCpo, _XValorXls, _nReg, _cDoc, _oJson) As variant
 
@@ -65,7 +65,7 @@ Default _oJson      := Nil
     //_oMsg["Documento"]   := _cDoc
 
     Aadd(Self:oMsgRetJson, _oMsg)
-
+    Self:oMntMsgJson:oMsgRetJson := Self:oMsgRetJson  //Atualizo o objeto
 Return _oMsg 
 
 /*/{Protheus.doc} GetMsgByRef
@@ -90,7 +90,7 @@ Abre os logs gerados em uma tela de FWMBrowse com suporte a impressão.
 @author DAC - Denilso
 @since 25/11/2026
 /*/
-Method ExibirBrowseLogs(_lViewLog) class ZMntMsgJson
+Method ExibirBrowseLogs(_lViewLog, _cClasse) class ZMntMsgJson
 Local _aRotinaBKP    := {}                  As Array                
 Local _aArea         := GetArea()           As Array
 Local _aFields                              As Array
@@ -114,9 +114,10 @@ Local _nPosCpo                              As Numeric
 Local _nTamanho                             As Numeric
 Local _nDecimal                             As Numeric
 
-Default _lViewLog    := .F. 
+Default _lViewLog   := .F. 
+Default _cClasse    := ""
 
-    _lViewLog :=  If(IsBlind(), .F., _lViewLog)
+    _lViewLog :=  If(IsBlind(), .F., _lViewLog)  //controlar para não abrir o browse quando estiver em modo cega
     If !_lViewLog
         Return Nil //montar gravação do log com conout neste caso
     Endif 
@@ -126,6 +127,11 @@ Default _lViewLog    := .F.
         //caso não tenha layout definico deixo o padrão
         Self:MntLayoutPadrao()
     EndIf
+    //Caso a
+    If !_oBrwLayout:HasProperty("classe")  .Or. (!Empty(_oBrwLayout["classe"])  .And. _cClasse != _oBrwLayout["classe"])
+        return Nil
+    Endif
+
     If Type("aRotina") == "A"    
         _aRotinaBKP  := aRotina
     Endif   
@@ -259,27 +265,32 @@ Monta e armazena na propriedade oBrwLayout os campos de coluna e opcoes/legendas
 @type method
 @author Denilso
 /*/
-Method IncluiLayout(_aCabecLay As Array, _aOpcao As Array) As Object Class ZMntMsgJson
+Method IncluiLayout(_aCabecLay As Array, _aOpcao As Array, _cClasse As Character) As Object Class ZMntMsgJson
 Local _oItem       As Object
 Local _aCamposJson As Array
 Local _aOpcoesJson As Array
 Local _nPos        As Numeric
-Local _cNomeClasse As Character
 
 Default _aCabecLay := {}
 Default _aOpcao    := {}
+Default _cClasse   := ""
 
     _aCamposJson := {}
     _aOpcoesJson := {}
     If ValType(Self:oBrwLayout) <> "J"
         Self:oBrwLayout := JsonObject():New()
     EndIf
-    Self:oBrwLayout["campos"]  := {}
-    Self:oBrwLayout["filtros"] := {}
+    // Mapeia opcoes / legendas
+    If Len(_aCabecLay) == 0 .Or. Len(_aOpcao[_nPos]) < 3
+        Return Nil
+    Endif 
+
+    Self:oBrwLayout["classe"]   := ""
+    Self:oBrwLayout["campos"]   := {}
+    Self:oBrwLayout["filtros"]  := {}
     If Len(_aCabecLay) == 0 .Or. Len(_aCabecLay[1]) < 2
         Return Nil
     Endif 
-    _cNomeClasse := GetClassName(Self)
     // Mapeia colunas do Browse
     // Esperado por item de _aCabecLay: { cCampo, cTitulo, cTipo, cPicture, nTamanho, nDecimal } (opcionais a partir do 3o)
     For _nPos := 1 To Len(_aCabecLay)
@@ -291,16 +302,12 @@ Default _aOpcao    := {}
         _oItem["tamanho"]   := IIf(Len(_aCabecLay[_nPos]) >= 5 .And. ValType(_aCabecLay[_nPos][5]) == "N"   , _aCabecLay[_nPos][5], 10)
         _oItem["decimal"]   := IIf(Len(_aCabecLay[_nPos]) >= 6 .And. ValType(_aCabecLay[_nPos][6]) == "N"   , _aCabecLay[_nPos][6], 00)
         _oItem["picture"]   := IIf(Len(_aCabecLay[_nPos]) >= 7 .And. !Empty(_aCabecLay[_nPos][7])           , _aCabecLay[_nPos][7], "")
-        _oItem["ordem"]     := IIf(Len(_aCabecLay[_nPos]) >= 8 .And. ValType(_aCabecLay[_nPos][8]) == "C"   , _aCabecLay[_nPos][8], _nPos)
+        _oItem["ordem"]     := IIf(Len(_aCabecLay[_nPos]) >= 8 .And. ValType(_aCabecLay[_nPos][8]) == "N"   , _aCabecLay[_nPos][8], _nPos)
         _oItem["visual"]    := IIf(Len(_aCabecLay[_nPos]) >= 9 .And. ValType(_aCabecLay[_nPos][9]) == "L"   , _aCabecLay[_nPos][9], .F.)
-        _oItem["classe"]    := _cNomeClasse
+        _oItem["classe"]    := _cClasse
         AAdd(_aCamposJson, _oItem)
     Next _nPos
 
-    // Mapeia opcoes / legendas
-    If Len(_aCabecLay) == 0 .Or. Len(_aOpcao[_nPos]) < 3
-        Return Nil
-    Endif 
     For _nPos := 1 To Len(_aOpcao)
             _oItem := JsonObject():New()
             _oItem["regra"]     := _aOpcao[_nPos][1]
@@ -308,9 +315,10 @@ Default _aOpcao    := {}
             _oItem["titulo"]    := _aOpcao[_nPos][3]
             AAdd(_aOpcoesJson, _oItem)
     Next _nPos
-    Self:oBrwLayout["campos"]  := _aCamposJson
-    Self:oBrwLayout["filtros"] := _aOpcoesJson
-
+    Self:oBrwLayout["classe"]   := _cClasse
+    Self:oBrwLayout["campos"]   := _aCamposJson
+    Self:oBrwLayout["filtros"]  := _aOpcoesJson
+    Self:oMntMsgJson:oBrwLayout := Self:oBrwLayout  //Atualizo o objeto
 Return Self:oBrwLayout
 
 

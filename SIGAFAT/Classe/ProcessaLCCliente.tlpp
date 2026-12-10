@@ -28,14 +28,14 @@ Class ProcessaLCCliente
  	Private Data _lZera						As Logical	
     Private Data _lViewLog                  As Logical
     Private Data oSaldoLC                   As Object 
-    
+	Private Data oMntMsgJson                As Object
+
 	Public Data _aFilProcessa               As Array
 	Public Data _cAliasLC                 	As Character
     Public Data _cCliFat                    As CharacTer
 	Public Data _cTpCred					As CharacTer
 	Public Data _cStatusFil				    As Character	
  	Public Data _lJob						As Logical
-	Public Data oMntMsgJson                 As Object
 
     Public Method New()
     Public Method CalculaLC(_cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lMens) As Object
@@ -56,7 +56,7 @@ Class ProcessaLCCliente
     Private Method CalculaDepositoLC()                      As Numeric
     Private Method AtualizaLC( _lVazio As Logical)          As Variant
 
-    Private Method ZAtuLCDeposito( _nValTotPed As Numeric, _cCliente As CharacTer, _cLoja As CharacTer) 
+    Private Method ZAtuLCDeposito( _cFilial As Character, _nValTotPed As Numeric, _cCliente As CharacTer, _cLoja As CharacTer) 
     Private Method LockProcesso() 			                As Logical
     Private Method ProcessaLock(_cChaveLock aS character)   As Logical
     Private Method Gravalog(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
@@ -85,10 +85,7 @@ Method New() Class ProcessaLCCliente
     Self:_lViewLog          := .F. 
 	Self:_lJob		        := If(IsBlind(), .T., .F.)
     Self:oSaldoLC           := Self:GetClientJson(.T.) 
-    If Type("Self:oMntMsgJson") <> "O"
-        Self:oMntMsgJson    := ZMntMsgJson():New()
-        Self:MntLayout()
-    Endif     
+    Self:oMntMsgJson    := ZMntMsgJson():New()
 Return Self
 
 /*/{Protheus.doc} Execute
@@ -151,8 +148,13 @@ If !Empty(_cCliFat)
     _oSaldoRet := Self:oSaldoLC
 Endif 
 Self:Gravalog("99","Final do processo ")   //inicio
+//Mostrar na tela logs gerados no processo
 //Caso não tenha que mostrar log sera tratado diretamente na funcionalidade
-RptStatus({|| Self:oMntMsgJson:ExibirBrowseLogs( _lViewLog )}, "Aguarde...", "Montando Log...", ,"" )
+If Self:_lJob 
+    RptStatus({|| Self:oMntMsgJson:ExibirBrowseLogs( _lViewLog, GetClassName(Self) )}, "Aguarde...", "Montando Log...", ,"" )
+Else 
+    Self:oMntMsgJson:ExibirBrowseLogs( _lViewLog, GetClassName(Self) )
+Endif
 Return _oSaldoRet      
 
 
@@ -702,7 +704,7 @@ Default _lBo         := .F. //Verdadeiro para BO ou Falso para Pedido Aberto
     Endif
     //Condição de pagamento a Vista conforme deposito do cliente 
     If !Empty(_cTpgDeposito)
-        _cWhereVS1 += " AND C5.C5_CONDPAG NOT IN " + FormatIn(_cTpgDeposito, ";")+ " "
+        _cWhereSC5 += " AND SC5.C5_CONDPAG NOT IN " + FormatIn(_cTpgDeposito, ";")+ " "
     Endif
     //Tratamento do item 
     If !Empty(_cTpOper)
@@ -714,7 +716,7 @@ Default _lBo         := .F. //Verdadeiro para BO ou Falso para Pedido Aberto
         _cWhereSC6 += "     AND SC6.C6_QTDVEN    > SC6.C6_QTDENT "     
         _cWhereSC6 += "     AND EXISTS ( "
         _cWhereSC6 += "                 SELECT 1 "
-        _cWhereSC6 += "                 FROM SC9010 SC9 "
+        _cWhereSC6 += "                 FROM " +RetSqlName("SC9")+ " SC9 "
         _cWhereSC6 += "                 WHERE SC9.D_E_L_E_T_ = ' ' " 
         _cWhereSC6 += "                     AND SC9.C9_FILIAL   = SC6.C6_FILIAL " 
         _cWhereSC6 += "                     AND SC9.C9_PEDIDO   = SC6.C6_NUM    " 
@@ -722,9 +724,9 @@ Default _lBo         := .F. //Verdadeiro para BO ou Falso para Pedido Aberto
         _cWhereSC6 += "                     AND SC9.C9_BLOQUEI  <> ' '          "   
         _cWhereSC6 += "                    ) "
     Else 
-        _cWhereSC6 += "     AND MOT EXISTS ( "
+        _cWhereSC6 += "     AND NOT EXISTS ( "
         _cWhereSC6 += "                 SELECT 1 "
-        _cWhereSC6 += "                 FROM SC9010 SC9 "
+        _cWhereSC6 += "                 FROM " +RetSqlName("SC9")+ " SC9 "
         _cWhereSC6 += "                 WHERE SC9.D_E_L_E_T_ = ' ' "
         _cWhereSC6 += "                     AND SC9.C9_FILIAL   = SC6.C6_FILIAL " 
         _cWhereSC6 += "                     AND SC9.C9_PEDIDO   = SC6.C6_NUM    " 
@@ -852,7 +854,7 @@ Local _oParametro   := JsonObject():New()                                   As O
     Endif
     //Condicao de Pagamento a qual liberara sem avaliacao do Limite de CrÃ©dito
     If !Empty(_cTpPgtoEsp)
-        _cWhereSC5 += " AND VS1.VS1_FORPAG NOT IN " + FormatIn(_cTpPgtoEsp, ";")+" "
+        _cWhereVS1 += " AND VS1.VS1_FORPAG NOT IN " + FormatIn(_cTpPgtoEsp, ";")+" "
     Endif
     //Condição de pagamento a Vista conforme deposito do cliente 
     If !Empty(_cTpgDeposito)
@@ -882,8 +884,8 @@ Local _oParametro   := JsonObject():New()                                   As O
             AND VS1.VS1_FORPAG <> ' '
             AND EXISTS (  
                         SELECT 1  
-                        FROM VS3010 VS3  
-                        JOIN SF4010 SF4  
+                        FROM %table:VS3% VS3  
+                        JOIN %table:SF4% SF4  
                             ON SF4.%notDel% 
                             AND SF4.F4_FILIAL   = %Exp:_cFilSF4%                     
                             AND SF4.F4_CODIGO   = VS3.VS3_CODTES  
@@ -1093,10 +1095,10 @@ Begin Sequence
 		Break 
 	Endif 	
 	While (_cAliasPesq)->(!Eof())
-        Self:oSaldoLC[oSaldoDeposito] [saldocli]          += (_cAliasPesq)->SALDOLC       //Saldo total do cliente
-        Self:oSaldoLC[oSaldoDeposito] [saldodisponivel]   += (_cAliasPesq)->ZA8_SALDO       //Saldo total a ser utilizado
-        Self:oSaldoLC[oSaldoDeposito] [valordeposito]     += (_cAliasPesq)->ZA8_DTDEP     //Valor do deposito
-        Self:oSaldoLC[oSaldoDeposito] [nregZA8]           += (_cAliasPesq)->NREGZA8       //Numero de registro do ZA8
+        Self:oSaldoLC[oSaldoDeposito] ["saldocli"]          += (_cAliasPesq)->SALDOLC       //Saldo total do cliente
+        Self:oSaldoLC[oSaldoDeposito] ["saldodisponivel"]   += (_cAliasPesq)->ZA8_SALDO       //Saldo total a ser utilizado
+        Self:oSaldoLC[oSaldoDeposito] ["valordeposito"]     += (_cAliasPesq)->ZA8_DTDEP     //Valor do deposito
+        Self:oSaldoLC[oSaldoDeposito] ["nregZA8"]           += (_cAliasPesq)->NREGZA8       //Numero de registro do ZA8
 	    (_cAliasPesq)->(DbSkip())
 	EndDo
     _nValDeposito := Self:oSaldoLC[oSaldoDeposito] [saldocli]
@@ -1114,21 +1116,24 @@ Responsavel por avaliar os saldos a vista para Limite de Credito e abater caso e
 @Obs		'
 @Historico 
 /*/
-Method ZAtuLCDeposito( _nValTotPed, _cCodCli, _cLojaCli,) Class ProcessaLCCliente
+Method ZAtuLCDeposito( _cFilial, _nValTotPed, _cCodCli, _cLojaCli) Class ProcessaLCCliente
 Local _cAliasPesq   := GetNextAlias()               As Character
 Local _cStatus		:= ""					        As Character
 Local _cMsg         := ""                           As CharacTer
+Local _cUtilizado   := "U"					        As Character
+
 Local _lRet 		:= .T. 				            As Logical
 Local _nSaldo 		:= 0				            As Numeric
 Local _nSaldoLib	:= 0				            As Numeric
 Local _nSaldoFinal	:= 0				            As Numeric
 Local _nPos 							            As Numeric
 
-
 Default _nValTotPed := 0
 Default _cCodCli    := Self:_cCliFat
 Default _cLojaCli   := Self:_cLoja
-Default cTpoDoc     := ""
+Default _cFilial    := ""
+Default _cTpoDoc    := ""
+
 Begin Sequence
     If _nValTotPed == 0
         _cMsg := "Não informado valor do documento, verificar com ADM Sistemas "
@@ -1172,7 +1177,7 @@ Begin Sequence
 			_nSaldoLib  := _nSaldo
 			_nSaldo		:= 0
 		Endif
-		ZGrvLCVista((_cAliasPesq)->ZA8_SALDOC , _nSaldoLib, _nValTotPed, _cStatus)
+		ZGrvLCVista((_cAliasPesq)->SALDOLC , _nSaldoLib, _nValTotPed, _cStatus)
 		//Somente somar saldofinal
 		//se zerou saldo posso sair
 		If _nSaldo == 0
@@ -1207,7 +1212,7 @@ Responsavel por Ação de Gravar valores utilizados na LC credito a vista
 @Obs		'
 @Historico 
 /*/
-Static Function ZGrvLCVista(_nSaldo, _nSaldoLib, _nValTotPed, _cStatus, _aMsgLC)
+Static Function ZGrvLCVista(_nSaldo, _nSaldoLib, _nValTotPed, _cStatus)
 Local _cObs		:= ""					As Character
 
 	ZA8->(DbGoto(_aSaldo[4]))  //posicionar numero de registro
@@ -1240,7 +1245,7 @@ Local _cObs		:= ""					As Character
 		ZA9->(MsUnLock())
 	Endif 
 	//Atualizo o registro do depósito
-    If ZA8->(RecLock("ZA8", .T.))
+    If ZA8->(RecLock("ZA8", F.))
 		_cObs := ZA8->ZA8_OBS + _cObs
 		ZA8->(FieldPut(	FieldPos("ZA8_STATUS")	, _cStatus		))
 		ZA8->(FieldPut(	FieldPos("ZA8_SALDO")	, _aSaldo[2]	))
@@ -1336,10 +1341,11 @@ Return _oParametro
 Method MntLayout() Class ProcessaLCCliente
 Local _aCabecLay    := {}                   As Array
 Local _aOpcao       := {}                   As Array
+Local _cClasse      := GetClassName(Self)       As Character
 
                     // Json           Campo          Titulo              Tp  Tam  Dec Pict    Ord  Viualiza 
     AAdd(_aCabecLay, {"Descricao"   , "LOG_DESC"    ,"Descrição"        ,"C", 150, 00, "@!"  , 01, .T. })
-    AAdd(_aCabecLay, {"Referencia"  , "LOG_REF"     ,"Status"           ,"C", 002, 00,       , 06, .T. })
+    AAdd(_aCabecLay, {"Referencia"  , "LOG_REF"     ,"Status"           ,"C", 002, 00,       , 02, .T. })
 
                 // Regra             Cor             Titulo
     Aadd(_aOpcao,{"LOG_REF == '00'", "WHITE"      , "Inicio"                         , })
@@ -1348,7 +1354,7 @@ Local _aOpcao       := {}                   As Array
     Aadd(_aOpcao,{"LOG_REF == '03'", "BLUE"       , "Informativo"})
     Aadd(_aOpcao,{"LOG_REF == '99'", "BLACK"      , "Final"})
 
-    Self:oMntMsgJson:IncluiLayout( _aCabecLay, _aOpcao )
+    Self:oMntMsgJson:IncluiLayout( _aCabecLay, _aOpcao, _cClasse )
 Return Nil     
 
 

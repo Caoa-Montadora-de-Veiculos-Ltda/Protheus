@@ -21,14 +21,15 @@ Class ProcessaFaseLC
     
 	Private Data _cTabela                                   As Character   
 	Private Data _nRegPrc                                   As Numeric    
+	Private Data oMntMsgJson                                As Object
+    Private Data oFaseDcto                                  As Object
 
     Public Data _cCliFat                                    As CharacTer
  	Public Data _lJob						                As Logical
     Public Data _lViewLog                                   As Logical
-	Public Data oMntMsgJson                                 As Object
 	
     Public  Method New()
-    Public  Method RetornaFase(_cTabela, _nRegPrc, _lJob)   As Character
+    Public  Method RetornaFase(_cTabela, _nRegPrc, _lViewLog)   As Character
     Public  Method ProcessData()		                    As Variant 
 
     Private Method MntLayout()                              As Variant
@@ -54,10 +55,9 @@ Method New() Class ProcessaFaseLC
     Self:_nRegPrc       := 0
 	Self:_lJob		    := If(IsBlind(), .T., .F.)
     Self:_lViewLog      := .F. 
-    If Type("Self:oMntMsgJson") <> "O"
-        Self:oMntMsgJson    := ZMntMsgJson():New()
-        Self:MntLayout()                            //Guardar o layout para processamento
-    Endif     
+    Self:oMntMsgJson    := Self 
+    Self:oMntMsgJson    := ZMntMsgJson():New()
+    Self:MntLayout()                            //Guardar o layout para processamento
 Return Self
 
 /*/{Protheus.doc} Execute
@@ -121,15 +121,19 @@ Begin Sequence
         Self:ProcessData()
     Endif 
 End Sequence
-If ValType(Self:oFaseDcto) == "O" .And. ValType(Self:oFaseDcto["fase"]) == "C"
+If Self:oFaseDcto:HasProperty("fase") .And. ValType(Self:oFaseDcto["fase"]) == "C"
     _cFaseRet := Self:oFaseDcto["fase"]
 Endif
-
-RestArea(_aArea)
+_cMsg := "Usuario "+Upper(AllTrim(UsrRetName(RetCodUsr())))+" finalizou processo relacionado fase "+AllTrim(_cDoc)+" as "+ Time() + " do dia "+DtoC(Date())
+Self:Gravalog("99",_cMsg)
 //Mostrar na tela logs gerados no processo
 //Caso não tenha que mostrar log sera tratado diretamente na funcionalidade
-RptStatus({|| Self:oMntMsgJson:ExibirBrowseLogs( _lViewLog )}, "Aguarde...", "Montando Log...", ,"" )
-
+If Self:_lJob 
+    RptStatus({|| Self:oMntMsgJson:ExibirBrowseLogs( _lViewLog, GetClassName(Self) )}, "Aguarde...", "Montando Log...", ,"" )
+Else 
+    Self:oMntMsgJson:ExibirBrowseLogs( _lViewLog, GetClassName(Self) )
+Endif
+RestArea(_aArea)
 Return _cFaseRet      
 
 
@@ -144,7 +148,6 @@ Return _cFaseRet
 @Historico 
 /*/
 Method ProcessData() Class ProcessaFaseLC
-Local _cAliasPrc    := Self:_cAliasLC                               As Character
 Local _cMsg			:= ""                                           As Character 
 Local _cCliente     := ""                                           As CharacTer
 Local _clojaCli     := ""                                           As CharacTer
@@ -153,6 +156,7 @@ Local _cBalcao                                                      As CharacTer
 Local _cTpOper                                                      As CharacTer    //_cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,,"" ))     As CharacTer    //Tipos de Operacao para analise do crÃ©dito - CAOA   54;91;90;67;82;93
 Local _cTpPgtoEsp                                                   As Character    //_cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039" ,,"" ))     As CharacTer    //Condicao de Pagamento a qual liberara sem avaliacao do Limite de CrÃ©dito
 Local _cTpgDeposito                                                 As CharacTer    //_cTpgDeposito := AllTrim(SuperGetMV("CMV_DEPCLC"  ,, "" , _cFilOri))      As Character    //Condição de pagamento que indicara pgto a vista possuindo depositos realizados pelo cliente e deverão ser descontados do processo LC
+Local _cOpcao                                                       As CharacTer    //Opcoes de analise do status do cliente        
 
 Local oCalculoLC                                                    As Object 	
 Local _oFaseRet                                                     As Object                    
@@ -207,7 +211,7 @@ Begin Sequence
 	oCalculoLC      := ProcessaLCCliente():New()
     _oParFil        := oCalculoLC:LocalizaCliLC( _cCliFat, _cFilOri )  //verifica parametros 
     If !Empty(_oParFil[_cFilOri]["log_lc"])
-        Self:Gravalog("02", _cFilOri[_cFilOri]["log_lc"])
+        Self:Gravalog("02", _oParFil[_cFilOri]["log_lc"])
         Break
     Endif
 
@@ -264,29 +268,29 @@ Begin Sequence
     Endif  
        
     //Caso tenha passado as validações acima tenho que pedir para recalcular o limite de credito para utilização do mesmo 
-    _oFaseRet   := oCalculoLC:CalculaLC( _cCliFat, /*_cTpCred*/, /*_cLoja*/, /*_cStatusFil*/, /*_lZera*/, .T./*_lViewLog*/ )
+    _oFaseRet   := oCalculoLC:CalculaLC( _cCliFat, /*_cTpCred*/, /*_cLoja*/, /*_cStatusFil*/, /*_lZera*/, .F./*_lViewLog*/ )
     _oFaseDcto  := _oFaseRet["grava"]
     //Após o retorno do calculo avalio o processo
     _oFaseCalculo   := _oFaseRet["calculo"]
     //posiciono SA1 de limite de credito
     //SA1->(DbGoto(_oFaseDcto["calculolc"]["nregsa1"]))
     //Quando forem valores de deposito a vista
-    If _oFaseDcto["a1_xlcdepa"] > 0  .And. _oFaseCalculo["valor_deposito"] <= _oFaseCalculo[a1_xlcdepa]
-		_cMsg   := "Documento Liberado devido existencia de Deposito a Vista. Valor Saldo Depositos " +cValToChar(_oFaseCalculo[a1_xlcdepa]) 		
+    If _oFaseDcto["a1_xlcdepa"] > 0  .And. _oFaseCalculo["valor_deposito"] <= _oFaseCalculo["a1_xlcdepa"]
+		_cMsg   := "Documento Liberado devido existencia de Deposito a Vista. Valor Saldo Depositos " +cValToChar(_oFaseCalculo["a1_xlcdepa"]) 		
         Self:Gravalog("03",_cMsg)
 		Break
     Endif
     //1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado  
     _cCliente   := _oFaseRet["a1_cod"]
-    _clojaCli   := _oFaseRet["a1_loja"]
+    _cLojaCli   := _oFaseRet["a1_loja"]
     _cStatusCli := AllTrim(_oFaseDcto["a1_xstafp"])    // Status de Credito     
     If _cStatusCli == "1" //Credito Disponivel
         _cMsg   := "Documento Liberado devido credito disponivel. Cliente "+_cCliente+" loja "+_clojaCli		
         Self:Gravalog("03",_cMsg)
         Break
     Else 
-        _cOpcoe     := GetSX3Cache("A1_XSTAFP", "X3_CBOX")
-        _aOpcao     := _aItens := StrTokArr(cTexto, ";")
+        _cOpcao     := GetSX3Cache("A1_XSTAFP", "X3_CBOX")
+        _aOpcao     := _aItens := StrTokArr(_cOpcao, ";")
         _nPosCpo    := AScan(_aOpcao, {|x| Left(AllTrim(x), 1) == AllTrim(_cStatusCli) })
         If _nPosCpo == 0
             _oFaseDcto["fase"]	:= "0"
@@ -313,10 +317,7 @@ Begin Sequence
 		//Avaliacao de Credito
 	Endif 
 End Sequence
-If Select(_cAliasPrc) <> 0
-    (_cAliasPrc)->(DbCloseArea())
-    Ferase(_cAliasPrc + GetDBExtension())
-Endif
+Self:oFaseDcto := _oFaseDcto
 Return Nil
 
 /*/{Protheus.doc} GetVS1Json
@@ -328,8 +329,9 @@ Method GetVS1Json(_lVazio) Class ProcessaFaseLC
 Local _oJson        := JsonObject():New()   As Object
 Local _oCalculoLC   := JsonObject():New()   As Object
 Local _nTotPed      := 0                    As Numeric
-Local _cTpOper        := ""                   As CharacTer
+Local _cTpOper        := ""                 As CharacTer
 Local _cLog         := ""                   As Character
+Local _cFaseSepara   := AllTrim(SuperGetMV("CMV_FASESEP" ,,"" ))     As CharacTer    //Fase de separacao do pedido
 
 Default _lVazio := .F.
 
@@ -399,11 +401,11 @@ Begin Sequence
         _cLog := "Pedido Encerrado"
         Break
     Endif 
-    If Empty(SC5->C5_BLQ == '1')
+    If SC5->C5_BLQ == '1'
         _cLog := "Pedido Bloquedo por regra"
         Break
     Endif
-    If Empty(SC5->C5_BLQ == '2')
+    If SC5->C5_BLQ == '2'
         _cLog := "Pedido Bloquedo por verba"
         Break
     Endif
@@ -447,7 +449,7 @@ Local _nTotPedido  	:= 0
 Local _cTpOperacao    := ""
 
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporï¿½rio 
-		SELECT  NVL(SUM(SC6.C6_VALOR),0)        AS TIT_PEDIDO  
+		SELECT  NVL(SUM(SC6.C6_VALOR),0)       AS TIT_PEDIDO  
                 ,NVL(MAX(SC6.C6_OPER)," ")     AS OPER  
 		FROM %Table:SC6% SC6  		
 		WHERE SC6.C6_FILIAL 	= %XFilial:SC6%
@@ -483,7 +485,7 @@ Local _cTpOperacao    := ""
 		SELECT  NVL(SUM(VS3.VS3_VALTOT),0)      AS TIT_PEDIDO  
                 ,NVL(MAX(VS3.VS3_OPER)," ")     AS OPER  
 		FROM %Table:VS3% VS3  		
-		WHERE VS3.VS3_FILIAL 	= %XFilial:SC6%
+		WHERE VS3.VS3_FILIAL 	= %XFilial:VS3%
 			AND VS3.VS3_NUMORC  = %Exp:_cNumOrc%	
 			AND VS3.%notDel%
 	EndSql
@@ -504,12 +506,13 @@ Return Nil
 
 //Layout que será utilizado log
 Method MntLayout() Class ProcessaFaseLC
-Local _aCabecLay    := {}                   As Array
-Local _aOpcao       := {}                   As Array
+Local _aCabecLay    := {}                       As Array
+Local _aOpcao       := {}                       As Array
+Local _cClasse      := GetClassName(Self)       As Character
 
                     // Json           Campo          Titulo              Tp  Tam  Dec Pict    Ord  Viualiza 
     AAdd(_aCabecLay, {"Descricao"   , "LOG_DESC"    ,"Descrição"        ,"C", 150, 00, "@!"  , 01, .T. })
-    AAdd(_aCabecLay, {"Referencia"  , "LOG_REF"     ,"Status"           ,"C", 002, 00,       , 06, .T. })
+    AAdd(_aCabecLay, {"Referencia"  , "LOG_REF"     ,"Status"           ,"C", 002, 00,       , 02, .T. })
 
                 // Regra             Cor             Titulo
     Aadd(_aOpcao,{"LOG_REF == '00'", "WHITE"      , "Inicio"                         , })
@@ -518,5 +521,5 @@ Local _aOpcao       := {}                   As Array
     Aadd(_aOpcao,{"LOG_REF == '03'", "BLUE"       , "Informativo"})
     Aadd(_aOpcao,{"LOG_REF == '99'", "BLACK"      , "Final"})
 
-    Self:oMntMsgJson:IncluiLayout( _aCabecLay, _aOpcao )
+    Self:oMntMsgJson:IncluiLayout( _aCabecLay, _aOpcao, _cClasse )
 Return Nil     
