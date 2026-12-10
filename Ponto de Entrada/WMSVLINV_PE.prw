@@ -9,10 +9,10 @@
 
 User Function WMSVLINV()
 
-	Local cLocal    := PARAMIXB[1]
-	Local cEndereco := PARAMIXB[2]
-	Local cProduto  := PARAMIXB[3]
-	Local cTipInv   := PARAMIXB[4]
+	//Local cLocal    := PARAMIXB[1]
+	//Local cEndereco := PARAMIXB[2]
+	//Local cProduto  := PARAMIXB[3]
+	//Local cTipInv   := PARAMIXB[4]
 	Local lRet      := .T.
 
     // Manipule o retorno para impedir ou não as validações do WMS
