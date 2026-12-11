@@ -1752,11 +1752,11 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 		//Quando for B.o. deduzu o valor pois ja somou no acumulado de B.o.
 		// nao utilizar no momento/* nao deduzir ja esta na somatória dos BOs com fator de reducao validar com o orcamento em questao DAC 21/03/2023
 
-		If ( _cFaseRet == "0" .OR. _cFaseRet == "3" ) //.And. VS1->VS1_XBO == 'S'
-			_nLcUsado 	:= _nLcUsado - ( _nValTotPed * (If(_nFatorRed > 0 ,_nFatorRed/100, 1)) ) 
+		//If ( _cFaseRet == "0" .OR. _cFaseRet == "3" ) //.And. VS1->VS1_XBO == 'S'
+		//	_nLcUsado 	:= _nLcUsado - ( _nValTotPed * (If(_nFatorRed > 0 ,_nFatorRed/100, 1)) ) 
 			//somo o valor novamente pois estara na somatória dos BO's e necessitarei utilizar o valor do mesmo para compor a diferenca DAC 15/12
-			_nLimAvalia +=  ( _nValTotPed * (If(_nFatorRed > 0 , _nFatorRed/100, 1)) ) 
-		EndIf
+		//	_nLimAvalia +=  ( _nValTotPed * (If(_nFatorRed > 0 , _nFatorRed/100, 1)) ) 
+		//EndIf
 
 		//Esta opcao é somente para avaliacao pecas DAC 05/04/2023
 		If _lAvaliaPecas .and. (_nLcUsado > SA1->A1_XLC )  //.Or. SA1->A1_XDTLC < DATE())
@@ -1770,7 +1770,7 @@ Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotP
 		//DAC 20/03/2023
 		//neste caso tenho que somar o titulo para que tenha o valor do limite de crédito correto se passou pela linha acima existe valores ainda no limite que podem ou nao ser utilizados
 		//tenho que somar todo o processo pois tem que retornar como bloqueado fase 3 para verificar se pode utilizar parcial
-		ElseIf _nSalDiposnivel < 0//(_nLcUsado + _nValTotPed) > SA1->A1_XLC   
+		ElseIf (_nLcUsado + _nValTotPed) > SA1->A1_XLC   
 			_cFaseRet 	:= "3"
 			_nLimAvalia := SA1->A1_XFPSAL //_nSalDiposnivel - _nLimAvalia
 			Break
