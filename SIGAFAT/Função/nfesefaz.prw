@@ -9078,8 +9078,8 @@ Static Function NfeItem(aProd		, aICMS			, aICMSST	, aIPI			, aPIS	   		, aPISST
 					nVicmsDeson += nValDeson	
 					cString += '<valor>'+ConvType(0,15,2)+'</valor>'
 				//************INICIO Especifico Caoa ******************	
-				ElseIf Len(aICMSST) >= 7 
-					cString += '<valor>'+ConvType(aICMSST[07],15,2)+'</valor>'
+				//ElseIf Len(aICMSST) >= 7 
+				//	cString += '<valor>'+ConvType(aICMSST[07],15,2)+'</valor>'
 				//************INICIO Especifico Caoa ******************	
 				Else
 					cString += '<valor>'+ConvType(0,15,2)+'</valor>'

@@ -44,12 +44,27 @@ Static Function zFMontadora()
 	Local cLoja     := CD2->CD2_LOJCLI
 	Local aAreaSD1  := {}
 	Local aAreaCD2  := CD2->(GetArea())
+	Local aAreaSF1  := SF1->(GetArea())
+	Local aAreaSF2  := SF2->(GetArea())
+
 
 	//CD2_FILIAL+CD2_TPMOV+CD2_SERIE+CD2_DOC+CD2_CODCLI+CD2_LOJCLI+CD2_ITEM+CD2_CODPRO+CD2_IMP 
 	dbSelectArea("CD2")
 	dbSetOrder(1)
 	dbGotop()
 	If dbSeek(xFilial("CD2")+"S"+cSerie+cDoc+cCli+cLoja)
+		SF2->(DBSetOrder(1)) //F2_FILIAL+F2_DOC+F2_SERIE+F2_CLIENTE+F2_LOJA+F2_FORMUL+F2_TIPO                                                                                                  
+		
+		If SF2->(MsSeek(CD2->CD2_FILIAL+CD2->CD2_DOC+CD2->CD2_SERIE+CD2->CD2_CODCLI+CD2->CD2_LOJCLI))
+			If SF2->F2_TIPO $ '5|6'
+				CD2->(RestArea(aAreaCD2))
+				RestArea(aAreaAtu)
+				RestArea(aAreaSF1)
+				RestArea(aAreaSF2)			
+				Return()
+			EndIF
+		EndIf
+
 		While !Eof() .And. CD2->(CD2_FILIAL+CD2_TPMOV+CD2_SERIE+CD2_DOC+CD2_CODCLI+CD2_LOJCLI)==;
 			xFilial("CD2")+"S"+cSerie+cDoc+cCli+cLoja
 			If CD2->CD2_TPMOV =="S" .And. Alltrim(CD2->CD2_IMP) == "SOL"
@@ -70,6 +85,18 @@ Static Function zFMontadora()
 		Enddo
 	ElseIf !Empty(cCli)
 		If CD2->(dbSeek(xFilial("CD2")+"E"+cSerie+cDoc+cCli+cLoja))
+			SF1->(DBSetOrder(1)) //F2_FILIAL+F2_DOC+F2_SERIE+F2_CLIENTE+F2_LOJA+F2_FORMUL+F2_TIPO                                                                                                  
+			
+			If SF1->(MsSeek(CD2->CD2_FILIAL+CD2->CD2_DOC+CD2->CD2_SERIE+CD2->CD2_CODCLI+CD2->CD2_LOJCLI))
+				If SF1->F1_TIPO = '5' .AND. SF1->F1_TPCOMPL = "3"
+					CD2->(RestArea(aAreaCD2))
+					RestArea(aAreaAtu)
+					RestArea(aAreaSF1)
+					RestArea(aAreaSF2)			
+					Return()
+				EndIF
+			EndIf
+
 			While CD2->(!Eof()) .And. CD2->(CD2_FILIAL+CD2_TPMOV+CD2_SERIE+CD2_DOC+CD2_CODCLI+CD2_LOJCLI) == ;
 				xFilial("CD2")+"E"+cSerie+cDoc+cCli+cLoja
 				If CD2->CD2_TPMOV == "E" .And. Alltrim(CD2->CD2_IMP) == "SOL"
@@ -95,5 +122,6 @@ Static Function zFMontadora()
 
 	CD2->(RestArea(aAreaCD2))
 	RestArea(aAreaAtu)
-
+	RestArea(aAreaSF1)
+	RestArea(aAreaSF2)
 Return()
