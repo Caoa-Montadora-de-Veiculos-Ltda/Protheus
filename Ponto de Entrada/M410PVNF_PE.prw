@@ -1,18 +1,18 @@
 #Include "Totvs.Ch"
  
 /*/{Protheus.doc} M410PVNF
-	Ponto de Entrada - Geraï¿½ï¿½o de notas fiscais. Validaï¿½ï¿½o antes da execuï¿½ï¿½o para geraï¿½ï¿½o de NF's.
+	Ponto de Entrada - Geraeeo de notas fiscais. Validaeeo antes da execueeo para geraeeo de NF's.
 	@type 		function
 	@author 	TOTVS - FSW - DWC Consult
 	@since 		17/04/2019
 	@version 	1.0
-	@param 		ParamIxb, number, *nRecSC5* - Nï¿½mero de *Pedido de Venda* *(`SC5->C5_NUM`)*
-	@return 	logical, *Item* ou *Pedido de Venda* vï¿½lido para regra CAOA de *Liberaï¿½ï¿½o de Crï¿½dito*
+	@param 		ParamIxb, number, *nRecSC5* - Nemero de *Pedido de Venda* *(`SC5->C5_NUM`)*
+	@return 	logical, *Item* ou *Pedido de Venda* velido para regra CAOA de *Liberaeeo de Credito*
 	@see 		TDN - https://tdn.totvs.com/x/mIRn
-	@obs		Este PE tambï¿½m ï¿½ chamado pelo PE M460MARK
-	@history 	22/08/2020	, denis.galvani, Inclusï¿½o/padronizaï¿½ï¿½o de documentaï¿½ï¿½o de cabeï¿½alho
-	@history 	04/04/2023	, DAC, Revitalizaï¿½ï¿½o Limite de Crï¿½dito
-							  GRUPO CAOA GAP FIN108 - Revitalizaï¿½ï¿½o Credito [ Montadora ]  
+	@obs		Este PE tambem e chamado pelo PE M460MARK
+	@history 	22/08/2020	, denis.galvani, Incluseo/padronizaeeo de documentaeeo de cabeealho
+	@history 	04/04/2023	, DAC, Revitalizaeeo Limite de Credito
+							  GRUPO CAOA GAP FIN108 - Revitalizaeeo Credito [ Montadora ]  
 	/*/
 
 User Function M410PVNF()
@@ -24,36 +24,66 @@ Local _oSay
 
 	Conout( "Inicio PE M410PVNF" )
 	If !_lJob
-		FwMsgRun(,{ |_oSay| _lRet := M410PVNFLC(@_oSay) }, 'Limite Credito','Avaliando limite de credito, aguarde...')  //Separaï¿½ï¿½o Orï¿½amentos / Aguarde
+		FwMsgRun(,{ |_oSay| _lRet := M410PVNFLC(@_oSay) }, 'Limite Credito','Avaliando limite de credito, aguarde...')  //Separaeeo Oreamentos / Aguarde
 	Else
-		_lRet	:= M410PVNFLC()	//Funï¿½ï¿½o responsavel pelo Limite de Crï¿½dito
+		_lRet	:= M410PVNFLC()	//Funcao responsavel pelo Limite de Credito
 	Endif
 	RestArea(_aArea)
 Return _lRet
 
 
 /*/{Protheus.doc} M410PVNFLC
-	Funï¿½ï¿½o responsï¿½vel pelo Limite de Crï¿½dito na emissï¿½o da Nota para Anapolis.
+	Funcao responsavel pelo Limite de Credito na emissao da Nota para Anapolis.
 	@type 		function
 	@author 	CAOA - DAC Denilso
 	@since 		04/04/2023
 	@version 	1.0
 	@param 		
-	@return 	logical, *Item* ou *Pedido de Venda* vï¿½lido para regra CAOA de *Liberaï¿½ï¿½o de Crï¿½dito*
-	@project	GRUPO CAOA GAP FIN108 - Revitalizaï¿½ï¿½o Credito [ Montadora ]
+	@return 	logical, *Item* ou *Pedido de Venda* velido para regra CAOA de *Liberaeeo de Credito*
+	@project	GRUPO CAOA GAP FIN108 - Revitalizaeeo Credito [ Montadora ]
 	@see 		TDN - https://tdn.totvs.com/x/mIRn
 	@obs		Tem que estar posicionado SC5
-	@history 	04/04/2023	, DAC, Revitalizaï¿½ï¿½o Limite de Crï¿½dito  
+	@history 	DAC Denilso - 	04/04/2023 			 
+								Revitalizaïcao Limite de Credito  
+				DAC Denilso - 	17/11/2026 
+								GAP758 - Melhoria Limite de Credito a vista, Revitalizaeeo Limite de Credito
 
 	/*/
-
 Static Function M410PVNFLC(_oSay)
+Local _lRet			:= .T.					As Logical
+Local _lJob			:= IsBlind()			As Logical
+Local _oFaseLC		:= NIL					As Object
+
+  	If !Empty(SC5->C5_NOTA)
+		_cMens := "Pedido "+SC5-C5_NUM+" possui nota fiscal "+SC5->C5_NOTA+" !"
+        _lRet := .F.
+		Break
+    EndIf
+
+    _oFaseLC 	:= U_ZFATF014( _cCodcli, /*_cTpCred*/, /*_cLoja*/, /*_lZera*/, /*_cStatusFil*/, /*_lViewLog*/ ) //Verifica saldo usado, não mandar o tipo para que localize
+	_oFaseLC 	:= ProcessaFaseLC():New()
+	_oFaseDcto 	:= _oFaseLC:RetornaFase("SC5" /*_cTabela*/, 1000 /*_nRegPrc*/, .T. /*_lViewLog*/) 
+	_cFaseRet 	:= _oFaseDcto["fase"]
+	If _cFaseRet <> "0"
+		_lRet	:= .F.
+	Endif 
+
+	If !Empty(_cMens) .And. !_lJob .And. !_lRet
+		FWAlertWarning(_cMens, "[M410PVNFLC] - Atencao")
+	EndIf	
+
+Return _lRet 
+
+
+
+//DESCONTINUADA GAP758
+Static Function XXXM410PVNFLC(_oSay)
 //Local _nRecSC5	:= ParamIxb
 Local _lRet			:= .T.
 Local _aMsg			:= {}
-Local _nLimAvalia	:= 0   //Residuo do limite de crï¿½dito caso nï¿½o tenha aprovaï¿½ï¿½o
-Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,, ""))  //Tipos de Operaï¿½ï¿½o para analise do crï¿½dito - CAOA   54;91;90;67;82;93
-Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039" ,, "" ) ) 	//Condiï¿½ï¿½o de Pagamento a qual liberarï¿½ sem avaliaï¿½ï¿½o do Limite de Crï¿½dito
+Local _nLimAvalia	:= 0   //Residuo do limite de credito caso neo tenha aprovaeeo
+Local _cTpOper      := AllTrim(SuperGetMV( "CAOA_TPLIM" ,, ""))  	//Tipos de Operaeeo para analise do credito - CAOA   54;91;90;67;82;93
+Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039" ,, "" ) ) 	//Condieeo de Pagamento a qual liberare sem avaliaeeo do Limite de Credito
 Local _lJob			:= IsBlind()
 Local _cFaseRet
 Local _cMens
@@ -66,7 +96,7 @@ Begin Sequence
         _lRet := .F.
 		Break
     EndIf
-	//Encontrar Tipo de Operaï¿½ï¿½o para avaliar
+	//Encontrar Tipo de Operaeeo para avaliar
 	_cTpOperPed := XLOCTPOPPE("SC6",SC5->C5_NUM)  	
 	If Empty(_cTpOperPed)
 		AAdd(_aMsg, "Parametro tipo de Operacao, nao contem informacoes !")
@@ -83,7 +113,7 @@ Begin Sequence
         _lRet := .F.
 		Break
 	Endif
-    //Se estiver cadastrado parï¿½metro para condiï¿½ï¿½o especial de pgto liberarï¿½ o limite de crï¿½dito automaticamente
+    //Se estiver cadastrado paremetro para condieeo especial de pgto liberare o limite de credito automaticamente
     If !Empty(_cTpPgtoEsp) .And. SC5->C5_CONDPAG $ _cTpPgtoEsp
         _cMens := "Pedido "+SC5->C5_NUM+ " liberado conforme condicao de pgto especial ! "
         AAdd(_aMsg, _cMens )
@@ -91,7 +121,7 @@ Begin Sequence
         _lRet := .T.
         Break
     EndIf
-	if SC5->C5_CLIENTE + SC5->C5_LOJACLI $ __cCliLiCred    //Byapass da validaï¿½ï¿½o de credito
+	if SC5->C5_CLIENTE + SC5->C5_LOJACLI $ __cCliLiCred    //Byapass da validaeeo de credito
 		_cFaseRet := "0"
 		Sleep(5000)
 	Else
@@ -119,19 +149,19 @@ Return _lRet
 
 
 /*/{Protheus.doc} ZFATF14TPF
-Verifica os Pedidos Em Reserva/Em Faturamento/Em Separaï¿½ï¿½o Peï¿½as
-@param     	_cCliFat	,cï¿½digo cliente
-			_cTpCred	,tipo de crï¿½dito utilizado 
-			_cTpOper	,tipo de operaï¿½ï¿½o a ser utilizada
-			_cPgNAval	,condiï¿½ï¿½o de pgto a vista 	
-			_cPgFP		,condiï¿½ï¿½o de pagamento Forplan  
-			_cPgCAOA,	,condiï¿½ï¿½o de pagamento CAO
+Verifica os Pedidos Em Reserva/Em Faturamento/Em Separaeeo Peeas
+@param     	_cCliFat	,cedigo cliente
+			_cTpCred	,tipo de credito utilizado 
+			_cTpOper	,tipo de operaeeo a ser utilizada
+			_cPgNAval	,condieeo de pgto a vista 	
+			_cPgFP		,condieeo de pagamento Forplan  
+			_cPgCAOA,	,condieeo de pagamento CAO
 @return		_nValBO		,Pedidos em aberto
 @author     CAOA - Evandro A Mariano dos Santos 
 @version    12.1.17 / Superior
 @project	GRUPO CAOA 
 @since      28/07/2022
-@history 	28/03/2023	,GAP FIN108 - Revitalizaï¿½ï¿½o Credito [ Montadora ]
+@history 	28/03/2023	,GAP FIN108 - Revitalizaeeo Credito [ Montadora ]
 						 Ajustando funcionalidade para utilizar LC na Montadora como em Barueri
 /*/
 
@@ -139,7 +169,7 @@ Static Function M410PVNFTNF(_cPedido)
 Local _cAliasPesq  	:= GetNextAlias()
 Local _nTotPedido  	:= 0
 Begin Sequence
-	BeginSql Alias _cAliasPesq //Define o nome do alias temporï¿½rio 
+	BeginSql Alias _cAliasPesq //Define o nome do alias temporerio 
 		SELECT NVL(SUM(SC6.C6_VALOR),0) AS TIT_PEDIDO  
 		FROM %Table:SC6% SC6  		
 		WHERE SC6.C6_FILIAL 	= %XFilial:SC6%
@@ -158,7 +188,7 @@ If Select((_cAliasPesq)) <> 0
 Endif 
 Return(_nTotPedido)
 
-//Localizar o tipo de operaï¿½ï¿½o do pedido
+//Localizar o tipo de operaeeo do pedido
 Static Function XLOCTPOPPE(_cAlias, _cNumPed) 
 Local _cRet	:= ""
 Local _nReg := (_cAlias)->(RECNO())

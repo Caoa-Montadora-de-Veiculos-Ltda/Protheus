@@ -9,6 +9,7 @@
  @project	GRUPO CAOA GAP FIN108 - Revitalização Credito [ Montadora ]
  @example
  @history 	04/04/2023	, DAC, Revitalização Limite de Crédito, alterado chamada de funcionalidade ZFATF017 para ZFATF014  
+            17/11/2026  , DAC, GAP758 - Melhoria Limite de Credito a vista e processo de calculo de limite de credito, alterado chamada de funcionalidade ZFATF017 para ZFATF014
  @see TDN - https://tdn.totvs.com/pages/releaseview.action?pageId=285649735
  @Obs       CRM980MDef Substitui MA030BUT
 /*/

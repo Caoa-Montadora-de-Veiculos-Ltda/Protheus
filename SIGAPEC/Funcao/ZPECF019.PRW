@@ -13,10 +13,12 @@
 @history    Mostrar saldo de crédito do cliente FP.   
 /*/	
 User Function ZPECF019()
-Local _nSaldo   := 0                    As Numeric
-Local _cCodcli  := SA1->A1_COD          As Character
-Local _cMsg     := ""                   As CharacTer     
-Local _cStatus                          As CharacTer    
+Local _nSaldo       := 0                    As Numeric
+Local _cCodcli      := SA1->A1_COD          As Character
+Local _cMsg         := ""                   As CharacTer     
+Local _cStatus                              As CharacTer    
+Local _oCalculoLC						    As Object 
+Local _oSaldoLC							    As Object
 
 //Private cCodcli     := SA1->A1_COD
 //Private cTipoCred   := SA1->A1_XTPCRED
@@ -26,9 +28,11 @@ Local _cStatus                          As CharacTer
     //IF SA1->A1_XLC > 0 
     //_aRetLc := U_ZFATF014(cCodcli,cTipoCred) //Verifica saldo usado
     //GAP758 - Melhoria Limite de Credito a vista
-    U_ZFATF014( _cCodcli ) //Verifica saldo usado, não mandar o tipo para que localize
-    _cStatus    := SA1->A1_XSTAFP
-    _nSaldo     := SA1->A1_XFPSAL
+    FATF014(_cCliFat, _cTpCred, _cLoja, _lZera, _cStatusFil, _lViewLog)
+    _oCalculoLC := U_ZFATF014( _cCodcli, /*_cTpCred*/, /*_cLoja*/, /*_lZera*/, /*_cStatusFil*/, /*_lViewLog*/ ) //Verifica saldo usado, não mandar o tipo para que localize
+    _oSaldoLC   := _oCalculoLC:GetJsonObject("grava")
+    _cStatus    := _oSaldoLC["a1_xstafp"]   //SA1->A1_XSTAFP
+    _nSaldo     := _oSaldoLC["a1_xfpsal"]   //SA1->A1_XFPSAL
 	//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado                                         
 	//If _aRetLc[01] == "2"
     If _cStatus == "2"

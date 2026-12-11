@@ -13,6 +13,7 @@ Uso......:              [Barueri] - Financeiro
 @project	GRUPO CAOA GAP FIN108 - revitalização Credito [ Montadora ]
 Obs......:  V.03 
 @history 	04/04/2023	, DAC, revitalização Limite de Crédito, alterado chamada de funcionalidade ZFATF017 para ZFATF014  
+			17/11/2026  , DAC, GAP758 - Melhoria Limite de Credito a vista e processo de calculo de limite de credito, alterado chamada de funcionalidade ZFATF017 para ZFATF014
 =====================================================================================
 */
 User Function ZFATF012()
@@ -83,24 +84,26 @@ Obs......:
 =====================================================================================
 */
 Static Function zProcImp() //u_ZFATF012()
-
-	Local cTitulo   := "Selecione o arquivo para Carga "
-	Local cExtens   := "Arquivo CSV | *.CSV"
-	Local cMainPath := "C:\"
-	Local cFileOpen := ""
-	Local _lRet     := .T.
+Local cTitulo   := "Selecione o arquivo para Carga "		As Character
+Local cExtens   := "Arquivo CSV | *.CSV"					As Character
+Local cMainPath := "C:\"									As Character
+Local cFileOpen := ""										As Character
+Local _lRet     := .T.										As Logical
+Local _aRegSA1  := {}										As Array
+Local _nPos     := 0										As Numeric
 
 	cFileOpen := cGetFile(cExtens,cTitulo,0,cMainPath,.T.,,.F.)
-
 	//Se tiver o arquivo selecionado e ele existir
 	If !Empty(cFileOpen) .And. File(cFileOpen)
-		Processa({|| ( _lRet := zImporta(cFileOpen) ) }, "Importando Crédito Floor Plan...") //Valida arquivo importado.
+		Processa({|| ( _lRet := zImporta(cFileOpen, @_aRegSA1) ) }, "Importando Crédito Floor Plan...") //Valida arquivo importado.
 		If _lRet
-			FWMsgRun(, {|| U_ZFATF014() },'Atualização Limite de Crédito','Aguarde atualizando Saldos do Limite de Crédito dos Clientes')		
+			For _nPos := 1 To Len(_aRegSA1)
+				SA1->(DbGoto(_aRegSA1[_nPos]))
+				FWMsgRun(, {|| U_ZFATF014(SA1->A1_COD, SA1.A1_XTPCRED, SA1->A1_LOJA, .T. /*_lZera*/, /*_cStatusFil*/, .t. /*_lViewLog*/) },'Atualização Limite de Crédito','Aguarde atualizando Saldos do Limite de Crédito dos Clientes')		
+			Next
 		EndIf
 	EndIf
-
-Return
+Return Nil
 
 /*
 =====================================================================================
@@ -114,7 +117,7 @@ Uso......:              [Barueri] - Financeiro
 Obs......:
 =====================================================================================
 */ 
-Static Function zImporta(_cArqSel)
+Static Function zImporta(_cArqSel, _aRegSA1)
 
 	Local _nTotLinhas   := 0
 	Local _cLinAtu      := ""
@@ -230,6 +233,10 @@ Static Function zImporta(_cArqSel)
 									SA1->A1_XBLQLC	:= "0"
 									SA1->(MsUnlock())
 									_lRet := .T.
+									//Adiciona o registro na tabela de log de importação
+									If Ascan(_aRegSA1, _nRegSA1) == 0
+										AAdd(_aRegSA1, _nRegSA1)
+									Endif
 								Else
 									_cMsgLog += "Linha:"+PADR(" ", 3 - Len(AllTrim(cValToChar(_nLinhaAtu))))+AllTrim(cValToChar(_nLinhaAtu))+" |Esse cliente não esta habilitado como FloorPlan (1) CNPJ: " + AllTrim(_aLinha[08]) + CRLF
 								Endif

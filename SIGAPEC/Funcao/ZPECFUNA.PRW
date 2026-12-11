@@ -1138,7 +1138,8 @@ Responsavel por verificar a Fase que esta sendo enviada analisando a mesma
 @type 		user function
 @menu       Nao Informado
 @return		_cMsg - Msg da validacao
-@history    
+@history    DAC-Denilso 20/12/2026 - Criacao da funcao
+			GAP758 - Melhoria Limite de Credito a vista, Revitalização Limite de Crédito DAC 17/11/2026
 @type 		user function
 @ Obs		Devera ser enviada uma fase para ser validada caso nao tenha alteracao sera mantida a mesma fase, 
 			caso seja uma liberacao de fase ex. esta validando a fase do orcamento que esta em 3 verificou que 
@@ -1161,13 +1162,14 @@ Default _cGrupo 	:= ""
 Default _cCodPro	:= ""
 Default _nLimAvalia	:= 0
 
-Begin Sequence
 	//esta variavel Ã© utilizada em algumas funcÃµes caso seja funcao que nao preve a mesma criara para nao dar erro
-	//If Type("_aMensAglu") <> "A"   
-	//	Private _aMensAglu := {}
-	//EndIf
+	If Type("_aMensAglu") <> "A"   
+		Private _aMensAglu := {}
+	EndIf
 
-	/*
+/*
+Begin Sequence
+
 	_cNumOrc 	:= VS1->VS1_NUMORC
 	If VS1->VS1_STATUS == "X" // ORCAMENTO FECHADO
 		_cMsg	:= "orcamento Fechado !"
@@ -1198,7 +1200,6 @@ Begin Sequence
 		Break
 	Endif
 	VS1->(DbGoto(_nRegVS1))  //reposicionar VS1 DAC 20/06/2022	
-	*/
 	If _cFase == "3" // LIMITE DE CREDITO
 		//Encontrar tipo de operacao
     	//GAP758 - Melhoria Limite de Credito a vista  DAC 17/11/2026
@@ -1210,26 +1211,26 @@ Begin Sequence
 				_cMsg += Upper(_aMsg[_nPos]) + CRLF
 			Next _nPos
 		EndIf
-		*/
-		_oController 	:= ProcessaFaseLC():New()
-		_oFaseDcto 		:= _oController:RetornaFase("VS1" /*_cTabela*/, 1000 /*_nRegPrc*/, .T. /*_lViewLog*/) 
-		//_oFaseDcto["fase"]
-		Break
 	EndIf
+End Sequence
+*/
+	_oController 	:= ProcessaFaseLC():New()
+	_oFaseDcto 		:= _oController:RetornaFase("VS1" /*_cTabela*/, 1000 /*_nRegPrc*/, .T. /*_lViewLog*/) 
+	_cFaseRet 		:= _oFaseDcto["fase"]
+
 	VS1->(DbGoto(_nRegVS1))  //reposicionar VS1 DAC 20/06/2022	
 	If _cFase == "4" // Separacao conferencia
 		_cFaseRet := XFASSEPARA(@_cMsg)
 		Break
 	EndIf
-End Sequence
-If !Empty(_cFaseRet) .And. _cFaseRet <> VS1->VS1_STATUS  //adcionar nas msg
-	If VS1->(RecLock("VS1",.F.))	
-		VS1->VS1_STATUS := _cFaseRet
-		VS1->VS1_DATALT := Date()
-		VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
-		VS1->(MsUnLock())
+	If !Empty(_cFaseRet) .And. _cFaseRet <> VS1->VS1_STATUS  //adcionar nas msg
+		If VS1->(RecLock("VS1",.F.))	
+			VS1->VS1_STATUS := _cFaseRet
+			VS1->VS1_DATALT := Date()
+			VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
+			VS1->(MsUnLock())
+		EndIf
 	EndIf
-EndIf
 //incluo para retorno as msgs de retorno serao array
 If !Empty(_cMsg) .and. Type("_aMensAglu") == "A"
 	Aadd(_aMensAglu,_cMsg)

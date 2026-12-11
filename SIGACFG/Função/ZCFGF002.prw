@@ -64,7 +64,7 @@ Static Function fExecuta()
         End Sequence
          
         //Restaurando bloco de erro do sistema
-        ErrorBlock(bError)
+        ErrorBlock(_cClasse)
          
         //Se houve erro, será mostrado ao usuário
         If ! Empty(cError)

@@ -1,108 +1,112 @@
 #include "tlpp-core.th"
-#include 'tlpp-rest.th'
 #include "totvs.ch"
-#include "parmtype.ch"
 
-Using Namespace custom.caoa.integracao.generico.ZMntMsgJson
-
-#define CRLF chr(13) + chr(10)
-
-/*/{Protheus.doc} ZFATF014
-Classe responsável pelo ajuste e recálculo dos limites de crédito dos clientes.
-@author     CAOA - Evandro A Mariano dos Santos / Refatorado para TL++
-@since      28/07/2022
-@version    12.1.17 / Superior
-/*/
-
-//Namespace custom.caoa.faturamento.ProcessaLCCliente
+#define CRLF Chr(13) + Chr(10)
 
 /*/{Protheus.doc} ProcessaLCCliente
-Definição da Classe de Controle do Limite de Crédito
+Classe responsável pelo cálculo, validação e atualização dos limites de crédito dos clientes.
+@author  CAOA - DAC Denilso
+@project GAP758 - Melhoria Limite de Credito a vista
+@since   29/09/2026
 /*/
 Class ProcessaLCCliente
-    
-    Private Data _cChaveLock As Character
- 	Private Data _cFilialLC 				As Character 
-	Private Data _cLoja  					As CharacTer
-    Private Data _lCalculaDeposito          As Logical
- 	Private Data _lZera						As Logical	
-    Private Data _lViewLog                  As Logical
-    Private Data oSaldoLC                   As Object 
-	Private Data oMntMsgJson                As Object
 
-	Public Data _aFilProcessa               As Array
-	Public Data _cAliasLC                 	As Character
-    Public Data _cCliFat                    As CharacTer
-	Public Data _cTpCred					As CharacTer
-	Public Data _cStatusFil				    As Character	
- 	Public Data _lJob						As Logical
+    Private Data _cChaveLock       As Character
+    Private Data _cFilialLC        As Character
+    Private Data _cLoja            As Character
+    Private Data _lCalculaDeposito As Logical
+    Private Data _lZera            As Logical
+    Private Data _lViewLog         As Logical
+    Private Data _lExternalLogger  As Logical
+    Private Data oSaldoLC          As Object
+    Private Data oMntMsgJson       As Object
 
-    Public Method New()
-    Public Method CalculaLC(_cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lMens) As Object
-    Public Method ProcessData()		                        As Variant 
-    Public Method FilParametro(_cFilOri)                    As Variant
-    Public Method LocalizaCliLC(_cCliFat As CharacTer)      As Variant
+    Public Data _aFilProcessa      As Array
+    Public Data _cAliasLC          As Character
+    Public Data _cCliFat           As Character
+    Public Data _cTpCred           As Character
+    Public Data _cStatusFil        As Character
+    Public Data _lJob              As Logical
 
-    Private Method MntLayout()                              As Variant
-    Private Method GetFiliaisProcessa()                     As Logical
-    Private Method SelectProcesso()                         As Logical
+    Public Method New(_oLogger) Constructor
+    Public Method SetLogger(_oLogger As Object) As Variant
+    Public Method GetLogger() As Object
+    Public Method CalculaLC(_cCliFat As Character, _cTpCred As Character, _cLoja As Character, _cStatusFil As Character, _lZera As Logical, _lViewLog As Logical) As Object
+    Public Method ProcessData() As Variant
+    Public Method FilParametro(_cFilOri As Character) As Object
+    Public Method LocalizaCliLC(_cCliFat As Character, _cFilOri As Character) As Object
+    Public Method ZAtuLCDeposito(_nValTotPed As Numeric, _cCodCli As Character, _cLojaCli As Character, _cTpoDoc As Character, _cNumDoc As Character) As Logical
 
-    Private Method GetClientJson(_lVazio  As Logical )      As Object 
+    Private Method MntLayout() As Variant
+    Private Method GetFiliaisProcessa() As Logical
+    Private Method SelectProcesso() As Logical
+    Private Method GetClientJson(_lVazio As Logical) As Object
+    Private Method CalcTitulo(_lAberto As Logical) As Numeric
+    Private Method CalcPedBO(_lBo As Logical) As Numeric
+    Private Method CalcPedBOSC5(_cFilOri As Character, _lBo As Logical) As Numeric
+    Private Method CalcPedBOVS1(_cFilOri As Character, _lBo As Logical) As Numeric
+    Private Method CalculaDepositoLC() As Numeric
+    Private Method AtualizaLC(_lVazio As Logical) As Variant
+    Private Method ZGrvLCVista(_nRegZA8 As Numeric, _nSaldoRest As Numeric, _nSaldoLib As Numeric, _nValTotPed As Numeric, _cStatus As Character, _cTpoDoc As Character, _cNumDoc As Character) As Logical
+    Private Method LockProcesso() As Logical
+    Private Method ProcessaLock(_cChaveLock As Character) As Logical
+    Private Method Gravalog(_cRef As Character, _cMsgLog As Character, _nLinha As Numeric, _cCampo As Character, _xValorCpo As Variant, _xValorXls As Variant, _nReg As Numeric, _cDoc As Character, _oJson As Object) As Variant
 
-    Private Method CalcTitulo(_lAberto As Logical) 	        As Numeric
-    Private Method CalcPedBO(_lBo As Logical)               As Numeric    
-    Private Method CalcPedBOSC5(_lBo As Logical)            As Numeric
-    Private Method CalcPedBOVS1(_lBo As Logical)            As Numeric
-    Private Method CalculaDepositoLC()                      As Numeric
-    Private Method AtualizaLC( _lVazio As Logical)          As Variant
-
-    Private Method ZAtuLCDeposito( _cFilial As Character, _nValTotPed As Numeric, _cCliente As CharacTer, _cLoja As CharacTer) 
-    Private Method LockProcesso() 			                As Logical
-    Private Method ProcessaLock(_cChaveLock aS character)   As Logical
-    Private Method Gravalog(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
 EndClass
 
 /*/{Protheus.doc} New
-//Responsavel pela carga inicial das variaveis 
-@param      
-@return     Lógico
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		
-@Historico 
+Construtor da classe ProcessaLCCliente.
 /*/
-Method New() Class ProcessaLCCliente
-	Self:_aFilProcessa 		:= {}
-    Self:_cChaveLock 		:= ""
-	Self:_cAliasLC     		:= ""
-	Self:_cCliFat			:= "" 
-	Self:_cLoja  			:= "" 
-	Self:_cTpCred			:= "" 
-    Self:_cStatusFil		:= ""
- 	Self:_cFilialLC      	:= FWCodFil()												
-	Self:_lZera				:= .F.
-    Self:_lViewLog          := .F. 
-	Self:_lJob		        := If(IsBlind(), .T., .F.)
-    Self:oSaldoLC           := Self:GetClientJson(.T.) 
-    Self:oMntMsgJson    := ZMntMsgJson():New()
+Method New(_oLogger) Class ProcessaLCCliente
+    Self:_aFilProcessa     := {}
+    Self:_cChaveLock       := ""
+    Self:_cAliasLC         := ""
+    Self:_cCliFat          := ""
+    Self:_cLoja            := ""
+    Self:_cTpCred          := ""
+    Self:_cStatusFil       := ""
+    Self:_cFilialLC        := FWCodFil()
+    Self:_lZera            := .F.
+    Self:_lViewLog         := .F.
+    Self:_lCalculaDeposito := .F.
+    Self:_lJob             := IsBlind()
+
+    Self:GetFiliaisProcessa()
+    Self:oSaldoLC := Self:GetClientJson(.T.)
+
+    If ValType(_oLogger) == "O"
+        Self:oMntMsgJson      := _oLogger
+        Self:_lExternalLogger := .T.
+    Else
+        Self:oMntMsgJson      := ZMntMsgJson():New()
+        Self:_lExternalLogger := .F.
+        Self:MntLayout()
+    EndIf
 Return Self
 
-/*/{Protheus.doc} Execute
-//Responsavel por execuar as chamadas relativas ao processo de limite de credito  
-@param      
-@return     Lógico
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		Serão chamados pelo ZFAT014
-@Historico 
+/*/{Protheus.doc} SetLogger
+Permite injetar uma instância compartilhada de ZMntMsgJson.
 /*/
-Method CalculaLC(_cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lViewLog) Class ProcessaLCCliente
-Local _aArea        := GetArea()												As Array
-Local _cMsg         := ""														As Character
-Local _lJob         := If(IsBlind(), .T., .F.)                                  As Logical
-Local _oSaldoRet                                                                As Object 
+Method SetLogger(_oLogger) As Variant Class ProcessaLCCliente
+    If ValType(_oLogger) == "O"
+        Self:oMntMsgJson      := _oLogger
+        Self:_lExternalLogger := .T.
+    EndIf
+Return Nil
+
+/*/{Protheus.doc} GetLogger
+Retorna a instância de ZMntMsgJson em uso.
+/*/
+Method GetLogger() As Object Class ProcessaLCCliente
+Return Self:oMntMsgJson
+
+/*/{Protheus.doc} CalculaLC
+Orquestra a seleção, recálculo e atualização do limite de crédito do(s) cliente(s).
+/*/
+Method CalculaLC(_cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lViewLog) As Object Class ProcessaLCCliente
+Local _aArea     := GetArea()           As Array
+Local _cMsg      := ""                  As Character
+Local _oSaldoRet := JsonObject():New()  As Object
 
 Default _cCliFat    := ""
 Default _cLoja      := ""
@@ -111,168 +115,149 @@ Default _cStatusFil := ""
 Default _lZera      := .F.
 Default _lViewLog   := .F.
 
+    Self:_lJob       := IsBlind()
+    Self:_cCliFat    := AllTrim(_cCliFat)
+    Self:_cTpCred    := AllTrim(_cTpCred)
+    Self:_cLoja      := AllTrim(_cLoja)
+    Self:_cStatusFil := AllTrim(_cStatusFil)
+    Self:_lZera      := IIf(Self:_lJob, .T., _lZera)
+    Self:_lViewLog   := IIf(Self:_lJob, .F., _lViewLog)
+
 Begin Sequence
-
-    _lZera          := If(_lJob, .T., .F.)      //Quando for Job zerar todos os Clientes que etão definidos com tipo 0
-    //Carrego os objetos aos quais irei avaliar 
-	Self:_cCliFat	:= _cCliFat  
-	Self:_cTpCred   := _cTpCred  
-	Self:_cLoja  	:= _cLoja    
-	Self:_cStatusFil:= _cStatusFil
-	Self:_lZera  	:= _lZera    
-    Self:_lViewLog   := _lViewLog
-    Self:Gravalog("00","Inicio do processo ")   //inicio
-    //Carrega as filiais de acordo com a Filial que deverá estar no cliente 
-    If ! Self:GetFiliaisProcessa()
-        _cMsg := "Erro ao carregar filiais para processamento, não informadas, comunicar ADM Sistemas."
-        Self:Gravalog("01",_cMsg)
+    If .Not. Self:_lExternalLogger
+        Self:oMntMsgJson:ConfigParametros()
+    EndIf
+    Self:Gravalog("00", "Início do cálculo de Limite de Crédito" + IIf(!Empty(Self:_cCliFat), " - Cliente: " + Self:_cCliFat, ""))
+    If .Not. Self:GetFiliaisProcessa()
+        _cMsg := "Erro ao carregar filiais para processamento, não informadas. Comunicar ADM Sistemas."
+        Self:Gravalog("02", _cMsg)
         Break
-    Endif
-
-    If !Self:SelectProcesso()
+    EndIf
+    If .Not. Self:SelectProcesso()
         _cMsg := "Nenhum cliente encontrado com os critérios informados."
-        Self:Gravalog("01",_cMsg)
+        Self:Gravalog("02", _cMsg)
         Break
-    Endif 
-    
-    If !Self:_lJob 
-        FWMsgRun(, {|| Self:ProcessData()}, "Processando", "Analisando Limite de Credito Cliente(s), por favor aguarde...")
-    Else 
+    EndIf
+    If .Not. Self:_lJob
+        FWMsgRun(, {|| Self:ProcessData()}, "Processando", "Analisando Limite de Crédito Cliente(s), por favor aguarde...")
+    Else
         Self:ProcessData()
-    Endif 
+    EndIf
 End Sequence
-RestArea(_aArea)
-//Quando estiver informado cliente 
-//observar que quando mais de um registro retornara vazio, isto acontece quando chamada de job por ex pois não precisa retorno, se necessário retorno reavaliar o objeto para conter todos os dados
-If !Empty(_cCliFat)
-    _oSaldoRet := Self:oSaldoLC
-Endif 
-Self:Gravalog("99","Final do processo ")   //inicio
-//Mostrar na tela logs gerados no processo
-//Caso não tenha que mostrar log sera tratado diretamente na funcionalidade
-If Self:_lJob 
-    RptStatus({|| Self:oMntMsgJson:ExibirBrowseLogs( _lViewLog, GetClassName(Self) )}, "Aguarde...", "Montando Log...", ,"" )
-Else 
-    Self:oMntMsgJson:ExibirBrowseLogs( _lViewLog, GetClassName(Self) )
-Endif
-Return _oSaldoRet      
 
+If !Empty(Self:_cCliFat)
+    _oSaldoRet := Self:oSaldoLC
+EndIf
+Self:Gravalog("99", "Final do cálculo de Limite de Crédito")
+If .Not. Self:_lExternalLogger .And. Self:_lViewLog
+    Self:oMntMsgJson:ExibirBrowseLogs(Self:_lViewLog, GetClassName(Self))
+EndIf
+RestArea(_aArea)
+Return _oSaldoRet
 
 /*/{Protheus.doc} ProcessData
-//Responsavel pelo processamento do Limite de credito 
-@param      
-@return     Lógico
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		
-@Historico 
+Itera sobre os clientes selecionados e executa os cálculos de títulos, pedidos/BO e depósitos.
 /*/
-Method ProcessData() Class ProcessaLCCliente
-Local _cAliasPrc    := Self:_cAliasLC       As Character
-Local _cMsg			:= ""                   As Character 
-Local _oSaldoLC                             As Object                       
-Local _nRegSA1    	                        As Numeric
-Local _nValCalculado                        As Numeric
-Local _lZera                                As Logical
+Method ProcessData() As Variant Class ProcessaLCCliente
+Local _cAliasPrc     := Self:_cAliasLC  As Character
+Local _cMsg          := ""              As Character
+Local _oSaldoLC      := Nil             As Object
+Local _nRegSA1       := 0               As Numeric
+Local _nValCalculado := 0               As Numeric
+Local _lZera         := Self:_lZera     As Logical
 
 Begin Sequence
-    _lZera := Self:_lZera
-    (_cAliasPrc)->(DbGotop())
+    If Empty(_cAliasPrc) .Or. Select(_cAliasPrc) == 0
+        Break
+    EndIf
+    (_cAliasPrc)->(DbGoTop())
     While (_cAliasPrc)->(!Eof())
         _nRegSA1 := (_cAliasPrc)->NREGSA1
         SA1->(DbGoTo(_nRegSA1))
-        //0=Nenhum;1=Montadora;2=Pecas;9=Ambos 
-        If Empty(SA1->A1_XLCFIL) .Or. SA1->A1_XLCFIL == "0" 
-            _cMsg :=  "Cliente "+SA1->A1_COD+" não possui Filial Status indicada, CalcBO verificar com ADM SISTEMAS."
-            Self:Gravalog("01",_cMsg)
-            (_cAliasPrc)->(DbSkip())
-            Loop
-        Endif 
-
-        //Bloqueia para processo o mesmo sera por cliente
-        If !Self:LockProcesso()
-            _cMsg := "Rotina ZFATF014Lock não pode ser concluída." + CRLF + "Já existe um processo em andamento."
-            Self:Gravalog("01",_cMsg)
+        // 0=Nenhum;1=Montadora;2=Pecas;9=Ambos
+        If Empty(SA1->A1_XLCFIL) .Or. SA1->A1_XLCFIL == "0"
+            _cMsg := "Cliente " + AllTrim(SA1->A1_COD) + " não possui Filial Status indicada (A1_XLCFIL). Verificar com ADM Sistemas."
+            Self:Gravalog("02", _cMsg)
             (_cAliasPrc)->(DbSkip())
             Loop
         EndIf
-
-        Self:Gravalog("03","Atualizando Limite cliente "+SA1->A1_COD+" "+SA1->A1_LOJA )   //inicio
-        //Carrego dados do cliente e valores zerados em variaveis para calculo
-        _oSaldoLC   := Self:GetClientJson( )
-        //Montagem dos calculos referente ao limites de credito e depositos existentes do cliente
+        If .Not. Self:LockProcesso()
+            _cMsg := "Rotina ZFATF014Lock não pode ser concluída para o cliente " + AllTrim(SA1->A1_COD) + ". Já existe um processo em andamento."
+            Self:Gravalog("02", _cMsg)
+            (_cAliasPrc)->(DbSkip())
+            Loop
+        EndIf
+        Self:Gravalog("03", "Atualizando Limite cliente " + AllTrim(SA1->A1_COD) + "/" + AllTrim(SA1->A1_LOJA))
+        _oSaldoLC     := Self:GetClientJson(.F.)
+        Self:oSaldoLC := _oSaldoLC
         _oSaldoLC["calculo"]["valor_aberto"]    := Self:CalcTitulo(.T.)
         _oSaldoLC["calculo"]["valor_atraso"]    := Self:CalcTitulo(.F.)
-        _oSaldoLC["calculo"]["valor_bo"]        := Self:CalcPedBO( .T. )
-        _oSaldoLC["calculo"]["valor_pedido"]    := Self:CalcPedBO( .F. )
-        _nValCalculado := If(SA1->A1_XLCFIL == "1",0,_oSaldoLC["calculo"]["valor_pedido"])  //Para Anapolis deixar valor zerado
+        _oSaldoLC["calculo"]["valor_bo"]        := Self:CalcPedBO(.T.)
+        _oSaldoLC["calculo"]["valor_pedido"]    := Self:CalcPedBO(.F.)
+        _nValCalculado                          := IIf(SA1->A1_XLCFIL == "1", 0, _oSaldoLC["calculo"]["valor_pedido"])
         _oSaldoLC["calculo"]["valor_calculado"] := _nValCalculado
-        //Calcula valores depositados para calculos a vista 
         _oSaldoLC["calculo"]["valor_deposito"]  := Self:CalculaDepositoLC()
-        //Atualização dos valores conforme calculo
         Self:oSaldoLC := _oSaldoLC
-        Self:AtualizaLC()
-        //Caso tenha a indicação para zerar processo dos itens qu não estão relacionados ajustara todos os itens
+        Self:AtualizaLC(.F.)
         If _lZera
             SA1->(DbGoTo(_nRegSA1))
             _oSaldoLC := Self:GetClientJson(.T.)
-            Self:AtualizaLC( _lZera )
+            Self:oSaldoLC := _oSaldoLC
+            Self:AtualizaLC(.T.)
+            SA1->(DbGoTo(_nRegSA1))
         EndIf
         UnLockByName(Self:_cChaveLock, .T., .T.)
         (_cAliasPrc)->(DbSkip())
     EndDo
 End Sequence
-If Select(_cAliasPrc) <> 0
+
+If !Empty(_cAliasPrc) .And. Select(_cAliasPrc) <> 0
     (_cAliasPrc)->(DbCloseArea())
-    Ferase(_cAliasPrc + GetDBExtension())
-Endif
+EndIf
 Return Nil
 
-
 /*/{Protheus.doc} AtualizaLC
-//Responsavel por Atualização dos Valores LC  
-@param      
-@return     Lógico
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		'
-@Historico 
+Calcula o status final do cliente e atualiza a tabela SA1.
 /*/
-Method AtualizaLC(_lVazio) Class ProcessaLCCliente
-Local _oSaldoLC := Self:oSaldoLC               As Object 
-Local _oGrava                                   As Object
-Local _oCalculo                                 As Object
-Local _cMsg                                     As CharacTer
-Local _cKey                                     As CharacTer
-Local _nPos                                     As Numeric 
-Local _nPosCpo                                  As Numeric
-Local _xValor                                   As Variant
-Local _lJob                                     As Logical
+Method AtualizaLC(_lVazio) As Variant Class ProcessaLCCliente
+Local _oSaldoLC := Self:oSaldoLC    As Object
+Local _oGrava   := Nil              As Object
+Local _oCalculo := Nil              As Object
+Local _cMsg     := ""               As Character
+Local _cKey     := ""               As Character
+Local _cQuery   := ""               As Character
+Local _aNames   := {}               As Array
+Local _nPos     := 0                As Numeric
+Local _nPosCpo  := 0                As Numeric
+Local _nSaldo   := 0                As Numeric
+Local _nStatus  := 0                As Numeric
+Local _xValor   := Nil              As Variant
+Local _lErro    := .F.              As Logical
 
 Default _lVazio := .F.
 
 Begin Sequence
-    _lJob := Self:_lJob
-
-    If !_oSaldoLC:HasProperty("grava")
-        _cMsg := "Nao encontrada tag para gravação de dados "
-        Self:Gravalog("01",_cMsg)
-    Endif 
-
-    //Quando indicado vazio zerar os limites de credito das demais lojas caso exista
-    //If _lVazio 
-    //    _oSaldoLC["grava"]["a1_xtpcred"] := "0" // 0 - Nao Possui
-    //Endif 
-
-    _oGrava     := _oSaldoLC:GetJsonObject("grava")
-    _oCalculo   := _oSaldoLC:GetJsonObject("calculo")
-    
-    If _oGrava["a1_xblqlc"] == "1" // 1 - Bloqueio Manual
-        _oGrava["a1_xstafp"]  := "5"
-        _oGrava["status_lc"]  := "5"
-    ElseIf _oGrava["a1_xblqlc"] == "2" // 2 - Descredenciado
+    If ValType(_oSaldoLC) <> "J" .Or. .Not. _oSaldoLC:HasProperty("grava")
+        _cMsg := "Não encontrada tag 'grava' para gravação de dados na SA1."
+        Self:Gravalog("02", _cMsg)
+        Break
+    EndIf
+    _oGrava   := _oSaldoLC:GetJsonObject("grava")
+    _oCalculo := _oSaldoLC:GetJsonObject("calculo")
+    If _lVazio
+        _oGrava["a1_xtpcred"] := "0"
+        _oGrava["a1_xlc"]     := 0
+        _oGrava["a1_xfpsal"]  := 0
+        _oGrava["a1_xfpatr"]  := 0
+        _oGrava["a1_xlmusa"]  := 0
+        _oGrava["a1_xvalbo"]  := 0
+        _oGrava["a1_xpedfp"]  := 0
+        _oGrava["a1_xdtlc"]   := " "
+        _oGrava["a1_xblqven"] := " "
+        _oGrava["a1_xstafp"]  := " "
+    ElseIf _oGrava["a1_xblqlc"] == "1" // 1=Bloqueio Manual
+        _oGrava["a1_xstafp"] := "5"
+    ElseIf _oGrava["a1_xblqlc"] == "2" // 2=Descredenciado
         _oGrava["a1_xtpcred"] := "0"
         _oGrava["a1_xlc"]     := 0
         _oGrava["a1_xfpatr"]  := 0
@@ -283,1079 +268,925 @@ Begin Sequence
         _oGrava["a1_xblqven"] := " "
         _oGrava["a1_xdtlc"]   := " "
         _oGrava["a1_xstafp"]  := "5"
-    ElseIf _oSaldoLC["grava"]["a1_xtpcred"] == "0" // 0 - Nao Possui
+    ElseIf _oGrava["a1_xtpcred"] == "0" // 0=Não Possui
         _oGrava["a1_xlc"]     := 0
         _oGrava["a1_xfpsal"]  := 0
         _oGrava["a1_xdtlc"]   := " "
         _oGrava["a1_xblqven"] := " "
         _oGrava["a1_xstafp"]  := " "
     Else
-        // Corrigido: adicionadas as aspas na chave "valor_calculado"
-        _nSaldo := (SA1->A1_XLC - (_oCalculo["valor_aberto"] + _oCalculo["valor_calculado"]))
-        _oGrava["a1_xfpatr"]  := _oCalculo["valor_atraso"]
-        _oGrava["a1_xlmusa"]  := _oCalculo["valor_aberto"]
-        _oGrava["a1_xvalbo"]  := _oCalculo["valor_bo"]
-        _oGrava["a1_xpedfp"]  := _oCalculo["valor_pedido"]
-        _oGrava["a1_xfpsal"]  := _nSaldo
-        // Corrigido: todas as chaves do objeto agora utilizam string entre colchetes
-        If _nSaldo <= 0                               // FALTA DE SALDO
-            _oGrava["a1_xstafp"]        := "2"
-        ElseIf _oGrava["a1_xdtlc"] < DtoS(Date())
-            _oGrava["a1_xstafp"]        := "4"             // CREDITO VENCIDO
+        _nSaldo := (_oGrava["a1_xlc"] - (_oCalculo["valor_aberto"] + _oCalculo["valor_calculado"]))
+        _oGrava["a1_xfpatr"] := _oCalculo["valor_atraso"]
+        _oGrava["a1_xlmusa"] := _oCalculo["valor_aberto"]
+        _oGrava["a1_xvalbo"] := _oCalculo["valor_bo"]
+        _oGrava["a1_xpedfp"] := _oCalculo["valor_pedido"]
+        _oGrava["a1_xfpsal"] := _nSaldo
+        If _nSaldo <= 0
+            _oGrava["a1_xstafp"] := "2" // Falta de Saldo
+        ElseIf !Empty(_oGrava["a1_xdtlc"]) .And. _oGrava["a1_xdtlc"] < DtoS(Date())
+            _oGrava["a1_xstafp"] := "4" // Crédito Vencido
         ElseIf _oGrava["a1_xfpatr"] > 0
-            If _oGrava["a1_xblqven"] == "1"         // BLOQUEIA POR ATRASO SOMENTE SE O Bloq.Vencido = "1-SIM"
-                _oGrava["a1_xstafp"]    := "3"         // TITULOS EM ATRASO
+            If _oGrava["a1_xblqven"] == "1"
+                _oGrava["a1_xstafp"] := "3" // Títulos em Atraso
             Else
-                _oGrava["a1_xstafp"]    := "1"         // CREDITO DISPONIVEL  
+                _oGrava["a1_xstafp"] := "1" // Crédito Disponível
             EndIf
         Else
-            If _oGrava["a1_xstafp"] <> "1"
-                _oGrava["a1_xstafp"]    := "1"         // CREDITO DISPONIVEL
-            EndIf
+            _oGrava["a1_xstafp"] := "1" // Crédito Disponível
         EndIf
     EndIf
-    //Calcular valores depositados a vista caso exista campo
-    If SA1->(FieldPos("A1_XLCDEPA")) <> 0
-        _oGrava["a1_xlcdepa"] := _oCalculo["valor_deposito"]
-    Endif 
-
+    If SA1->(FieldPos("A1_XLCDEPA")) > 0
+        _oGrava["a1_xlcdepa"] := IIf(_lVazio, 0, _oCalculo["valor_deposito"])
+    EndIf
     _aNames := _oGrava:GetNames()
-	_cQuery := "UPDATE " +RetSqlName("SA1")+ " SA1" 	+ CRLF
-	_cQuery += "SET 	" 								+ CRLF
+    _cQuery := "UPDATE " + RetSqlName("SA1") + " SA1 " + CRLF
+    _cQuery += "SET " + CRLF
     For _nPos := 1 To Len(_aNames)
-        _cKey       := AllTrim(_aNames[_nPos])
-        _xValor     := _oGrava[_cKey]
-        _nPosCpo    := SA1->(FieldPos(Upper(_cKey)))
+        _cKey    := AllTrim(_aNames[_nPos])
+        _xValor  := _oGrava[_cKey]
+        _nPosCpo := SA1->(FieldPos(Upper(_cKey)))
         If _nPosCpo > 0
-            _xValor := ZAjustaCpo(_xValor, Upper(_cKey))  
-            _cQuery += "    SA1."+Upper(_cKey)+" = "+ _xValor + If(_nPos == Len(_aNames)," "," ,") +CRLF          
-        Else 
-            _cMsg := "Problemas na gravação do campo "+_cKey+" campo nao localizado."
-            Self:Gravalog("01", _cMsg)
-            Break
-        Endif
-    Next _nPos
-
-    _cQuery += " WHERE SA1.D_E_L_E_T_    = ' ' " 								            + CRLF
-	_cQuery += " 	AND SA1.A1_FILIAL   = '"	+ _oSaldoLC["a1_filial"]    +"' "  		    + CRLF
-	_cQuery += " 	AND SA1.A1_COD      = '"	+ _oSaldoLC["a1_cod"]       +"' "  			+ CRLF
-    //Limpa todas as lojas que não possuem configuração de LC
-    If _lVazio
-        _cQuery += " 	AND SA1.A1_LOJA     <> '"	+ _oSaldoLC["a1_loja"] +"' "  	        + CRLF
-        //_cQuery += "    AND SA1.A1_XTPCRED  IN ('0',' ') "                                  + CRLF
-    Else 
-        _cQuery += " 	AND SA1.A1_LOJA     = '"	+ _oSaldoLC["a1_loja"] +"'"  			+ CRLF
-        //Avaliar _cQuery += "    AND SA1.A1_XTPCRED NOT IN ('0',' ') "                               + CRLF
-    Endif 
-    Begin Transaction
-	    _nStatus := TcSqlExec(_cQuery)
-		if _nStatus < 0
-            _cMsg := "[ProcessaLCCliente] PROBLEMAS NO SELECT "+ CRLF + TCSQLError()
+            _xValor := ZAjustaCpo(_xValor, Upper(_cKey))
+            _cQuery += "    SA1." + Upper(_cKey) + " = " + _xValor + IIf(_nPos == Len(_aNames), " ", " ,") + CRLF
+        Else
+            _cMsg  := "Campo " + _cKey + " não localizado na tabela SA1."
+            _lErro := .T.
             Self:Gravalog("02", _cMsg)
-        Endif 
-	End Transaction
-    if _nStatus < 0
-        Break 
-    Endif      
-    Self:gravalog("03","cliente atualizado Limite de Credito")   //inicio
-
-End Sequence    
-Return Nil 
-
+            Exit
+        EndIf
+    Next _nPos
+    If _lErro
+        Break
+    EndIf
+    _cQuery += "WHERE SA1.D_E_L_E_T_ = ' ' " + CRLF
+    _cQuery += "  AND SA1.A1_FILIAL  = '" + FWXFilial("SA1") + "' " + CRLF
+    _cQuery += "  AND SA1.A1_COD     = '" + StrTran(_oSaldoLC["a1_cod"], "'", "''") + "' " + CRLF
+    If _lVazio
+        _cQuery += "  AND SA1.A1_LOJA <> '" + StrTran(_oSaldoLC["a1_loja"], "'", "''") + "' " + CRLF
+    Else
+        _cQuery += "  AND SA1.A1_LOJA  = '" + StrTran(_oSaldoLC["a1_loja"], "'", "''") + "' " + CRLF
+    EndIf
+    _nStatus := TcSqlExec(_cQuery)
+    If _nStatus < 0
+        _cMsg := "[ProcessaLCCliente] Erro ao executar UPDATE na SA1: " + CRLF + TCSQLError()
+        Self:Gravalog("02", _cMsg)
+        Break
+    EndIf
+    Self:Gravalog("01", "Cliente " + AllTrim(_oSaldoLC["a1_cod"]) + "/" + AllTrim(_oSaldoLC["a1_loja"]) + " atualizado com sucesso.")
+End Sequence
+Return Nil
 
 /*/{Protheus.doc} GetClientJson
 Serializa os campos de limite de crédito da SA1 para um JsonObject.
-@author     Refatorado para TL++
-@since      2026
 /*/
-Method GetClientJson(_lVazio) Class ProcessaLCCliente
-Local _oJson            := JsonObject():New()   As Object
-Local _oCalculo         := JsonObject():New()   As Object
-Local _oGrava           := JsonObject():New()   As Object
-Local _oSaldoDeposito   := JsonObject():New()   As Object
-Local _oParametro       := JsonObject():New()   As Object
-Local _nRegSA1          := SA1->(Recno())       As Numeric 
-Local _nPos                                     As Numeric
-Local _cFilial                                  As CharacTer
-Local _aFilial                                  As Array
+Method GetClientJson(_lVazio) As Object Class ProcessaLCCliente
+Local _oJson          := JsonObject():New() As Object
+Local _oCalculo       := JsonObject():New() As Object
+Local _oGrava         := JsonObject():New() As Object
+Local _oSaldoDeposito := JsonObject():New() As Object
+Local _oParametro     := JsonObject():New() As Object
+Local _nRegSA1        := SA1->(Recno())     As Numeric
+Local _nPos           := 0                  As Numeric
+Local _cFilial        := ""                 As Character
+Local _aFilial        := Self:_aFilProcessa As Array
 
 Default _lVazio := .F.
-    _aFilial                := Self:_aFilProcessa
-    // Informações iniciais (Raiz - Dados do Cliente)
-    _oJson["a1_filial"]     := SA1->A1_FILIAL       // Filial Cadastro do Cliente    
-    _oJson["a1_cod"]        := SA1->A1_COD          // Codigo do Cliente    
-    _oJson["a1_loja"]       := SA1->A1_LOJA         // Loja do Cliente
-    _oJson["status"]        := SA1->A1_XBLQLC
 
-    If _lVazio 
-        SA1->(DbSetOrder(1)) // Garante a ordenação desejada (Filial + Código + Loja)
-        SA1->(DbGoBottom())  // Vai para o último registro válido
+    _oJson["a1_filial"] := SA1->A1_FILIAL
+    _oJson["a1_cod"]    := SA1->A1_COD
+    _oJson["a1_loja"]   := SA1->A1_LOJA
+    _oJson["nregsa1"]   := _nRegSA1
+    _oJson["status"]    := SA1->A1_XBLQLC
+
+    If _lVazio
+        SA1->(DbSetOrder(1))
+        SA1->(DbGoBottom())
         SA1->(DbSkip(1))
-    Endif 
-    // Preenchendo o nó "Gravar" separadamente
-    _oGrava["a1_xlcfil"]     := SA1->A1_XLCFIL       // Filial do Limite de Credito
-    _oGrava["a1_xlc"]        := SA1->A1_XLC          // Limite Credito 
-    _oGrava["a1_xdtlc"]      := DtoS(SA1->A1_XDTLC)  // Data do Limite de Credito   
-    _oGrava["a1_xtpcred"]    := SA1->A1_XTPCRED      // Tipo de Limite de Credito
-    _oGrava["a1_xfpsal"]     := SA1->A1_XFPSAL       // Saldo de Credito
-    _oGrava["a1_xfpatr"]     := SA1->A1_XFPATR       // Titulos em atraso   
-    _oGrava["a1_xlmusa"]     := SA1->A1_XLMUSA       // Titulos em Aberto 
-    _oGrava["a1_xstafp"]     := SA1->A1_XSTAFP       // Status de Credito     //1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado  
-    _oGrava["a1_xpedfp"]     := SA1->A1_XPEDFP       // Ped.Pecas(Res/Fat/Sep)     
-    _oGrava["a1_xvalbo"]     := SA1->A1_XVALBO       // Pedidos com BO Parados 
-    _oGrava["a1_xblqven"]    := SA1->A1_XBLQVEN      // Bloqueia Vencido 
-    _oGrava["a1_xblqlc"]     := SA1->A1_XBLQLC       // Status do Cliente
-    _oGrava["a1_xlcdepa"]    := SA1->A1_XLCDEPA      // Valores depositados a vista
+    EndIf
 
-    // Preenchendo o nó "calculo" separadamente
-    _oCalculo["valor_atraso"]           := 0
-    _oCalculo["valor_aberto"]           := 0
-    _oCalculo["valor_bo"]               := 0
-    _oCalculo["valor_pedido"]           := 0
-    _oCalculo["valor_calculado"]        := 0
-    _oCalculo["valor_deposito"]         := 0
-   
-    _oSaldoDeposito["saldocli"]         := 0                   //Saldo total do cliente
-    _oSaldoDeposito["saldodisponivel"]  := 0                   //Saldo total a ser utilizado
-    _oSaldoDeposito["valordeposito"]    := 0                   //Valor do deposito
-    _oSaldoDeposito["nregZA8"]          := 0                   //Numero de registro do ZA8
+    _oGrava["a1_xlcfil"]  := SA1->A1_XLCFIL
+    _oGrava["a1_xlc"]     := SA1->A1_XLC
+    _oGrava["a1_xdtlc"]   := DtoS(SA1->A1_XDTLC)
+    _oGrava["a1_xtpcred"] := SA1->A1_XTPCRED
+    _oGrava["a1_xfpsal"]  := SA1->A1_XFPSAL
+    _oGrava["a1_xfpatr"]  := SA1->A1_XFPATR
+    _oGrava["a1_xlmusa"]  := SA1->A1_XLMUSA
+    _oGrava["a1_xstafp"]  := SA1->A1_XSTAFP
+    _oGrava["a1_xpedfp"]  := SA1->A1_XPEDFP
+    _oGrava["a1_xvalbo"]  := SA1->A1_XVALBO
+    _oGrava["a1_xblqven"] := SA1->A1_XBLQVEN
+    _oGrava["a1_xblqlc"]  := SA1->A1_XBLQLC
 
-    If Len( _aFilial ) == 0
-        Add(_aFilial, cFilAnt)  //adicione a filial atual cas não tenha sido informado
-    Endif 
-    For _nPos := 1 To Len( _aFilial ) 
-        _cFilial := AllTrim( _aFilial[_nPos, 2] )
-        _oParametro[_cFilial] := Self:FilParametro( _aFilial[_nPos, 2] )
-    Next
-    // Anexando os nós ao JSON principal de forma segura
-    _oJson["grava"]             := _oGrava
-    _oJson["calculo"]           := _oCalculo
-    _oJson["oSaldoDeposito"]    := _oSaldoDeposito
-    _oJson["oParametro"]        := _oParametro
+    If SA1->(FieldPos("A1_XLCDEPA")) > 0
+        _oGrava["a1_xlcdepa"] := SA1->A1_XLCDEPA
+    EndIf
 
-    If _lVazio 
-        SA1->(DbGoto(_nRegSA1))
-    Endif 
-    //gARANTIR O RETORNO PARA A VARIAVEL PUBLICA QUE CONTEM SALDO
-    Self:oSaldoLC := _oJson  
+    _oCalculo["valor_atraso"]    := 0
+    _oCalculo["valor_aberto"]    := 0
+    _oCalculo["valor_bo"]        := 0
+    _oCalculo["valor_pedido"]    := 0
+    _oCalculo["valor_calculado"] := 0
+    _oCalculo["valor_deposito"]  := 0
+
+    _oSaldoDeposito["saldocli"]        := 0
+    _oSaldoDeposito["saldodisponivel"] := 0
+    _oSaldoDeposito["valordeposito"]   := 0
+    _oSaldoDeposito["itens"]           := {}
+
+    If Len(_aFilial) == 0
+        AAdd(_aFilial, {"9", cFilAnt})
+    EndIf
+
+    For _nPos := 1 To Len(_aFilial)
+        _cFilial := AllTrim(_aFilial[_nPos, 2])
+        _oParametro[_cFilial] := Self:FilParametro(_cFilial)
+    Next _nPos
+
+    _oJson["grava"]          := _oGrava
+    _oJson["calculo"]        := _oCalculo
+    _oJson["oSaldoDeposito"] := _oSaldoDeposito
+    _oJson["oParametro"]     := _oParametro
+
+    If _lVazio
+        SA1->(DbGoTo(_nRegSA1))
+    EndIf
+
 Return _oJson
 
 /*/{Protheus.doc} FilParametro
-//funcionalidade responsavel por retornar em json os parametros da filiais
-@param      
-@return     Lógico
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      03/12/2026
-@Obs		
-@Historico 
+Retorna em JsonObject os parâmetros de Limite de Crédito configurados para a filial.
 /*/
-Method FilParametro(_cFilOri) Class ProcessaLCCliente
-Local _oParametro   := JsonObject():New()                                       As Object
-Local _cPgFP        := AllTrim(SuperGetMV("CMV_PEC018"  ,, "" , _cFilOri))      As Character    //ID de Condicao de Pagamento FORPLAN "005"
-Local _cPgCAOA      := AllTrim(SuperGetMV("CMV_CPFTLC"  ,, "" , _cFilOri))      As Character    //Condição de pagamento CAOA para validação de Limite
-Local _cPgNAval     := AllTrim(SuperGetMV("MV_CPNCLC"   ,, "" , _cFilOri))      As Character    //Condição de pagamento que indicara depositos a vista realizados pelo cliente e deverão ser descontados do processo LC
-Local _cTpgDeposito := AllTrim(SuperGetMV("CMV_DEPCLC"  ,, "" , _cFilOri))      As Character    //Condição de pagamento que indicara pgto a vista possuindo depositos realizados pelo cliente e deverão ser descontados do processo LC
-Local _cTpOper      := AllTrim(SuperGetMV("CAOA_TPLIM"  ,, "" , _cFilOri))      As Character    //Tipos de Operação para analise do crédito - CAOA  
-Local _cTpPgtoEsp	:= AllTrim(SuperGetMV( "CMV_PEC039" ,, "" , _cFilOri ))     As Character    //Condicao de Pagamento a qual liberara sem avaliacao do Limite de CrÃ©dito
-Local _cOrcBalcao 	:= AllTrim(SuperGetMV( "MV_CHKCRE"  ,, "" , _cFilOri ))	    As CharacTer    ///ORCAMENTO BALCAO aceitara caso seja balcao
-Local _nFatorRed    := SuperGetMV("CMV_PEC035"          ,, 0  , _cFilOri)       As Numeric      //SIGAPEC Percentual de valor BO a considerar LimCre
-Local _nDiasAtraso 	:= SuperGetMV("CMV_PEC027"          ,, 3  , _cFilOri)	    As Numeric      //Qtidade de dias para tolerancia
+Method FilParametro(_cFilOri) As Object Class ProcessaLCCliente
+Local _oParametro   := JsonObject():New()                                  As Object
+Local _cPgFP        := AllTrim(SuperGetMV("CMV_PEC018", , "", _cFilOri))   As Character
+Local _cPgCAOA      := AllTrim(SuperGetMV("CMV_CPFTLC", , "", _cFilOri))   As Character
+Local _cPgNAval     := AllTrim(SuperGetMV("MV_CPNCLC" , , "", _cFilOri))   As Character
+Local _cTpgDeposito := AllTrim(SuperGetMV("CMV_DEPCLC", , "", _cFilOri))   As Character
+Local _cTpOper      := AllTrim(SuperGetMV("CAOA_TPLIM", , "", _cFilOri))   As Character
+Local _cTpPgtoEsp   := AllTrim(SuperGetMV("CMV_PEC039", , "", _cFilOri))   As Character
+Local _cOrcBalcao   := AllTrim(SuperGetMV("MV_CHKCRE" , , "", _cFilOri))   As Character
+Local _cTPedTransf 	:= AllTrim(SuperGetMV("CMV_PEC038", , "", _cFilOri))   As Character     //Parametro para indicacao de tipo de pedido de transferencia
+Local _cCliLibCred  := AllTrim(SuperGetMV("CMV_FAT014", , "" ) )           As Character     //Parametro para indicacao de liberar credito para clientes com status 0 ou 9 
+Local _nFatorRed    := SuperGetMV("CMV_PEC035"        , , 0 , _cFilOri)    As Numeric
+Local _nDiasAtraso  := SuperGetMV("CMV_PEC027"        , , 3 , _cFilOri)    As Numeric
 
-    _oParametro["id_forplan"]           := _cPgFP               //_cPgFP        -ID de Condicao de Pagamento FORPLAN "005"
-    _oParametro["condpgto_lc"]          := _cPgCAOA             //_cPgCAOA      -Condição de pagamento CAOA para validação de Limite
-    _oParametro["condpgtonvld_lc"]      := _cPgNAval            //_cPgNAval     -Condição de pagamento que indicara depositos a vista realizados pelo cliente e deverão ser descontados do processo LC
-    _oParametro["condpgespecial_lc"]    := _cTpPgtoEsp          //_cTpPgtoEsp   -Condicao de Pagamento a qual liberara sem avaliacao do Limite de CrÃ©dito
-    _oParametro["condpgtodeposito_lc"]  := _cTpgDeposito         //_cTpgDeposito -Condição de pagamento que indicara pgto a vista possuindo depositos realizados pelo cliente e deverão ser descontados do processo LC
-    _oParametro["tpoper_lc"]            := _cTpOper             //_cTpOper      -Tipos de Operação para analise do crédito - CAOA 
-    _oParametro["farredonda_lc"]        := _nFatorRed           //_nFatorRed    -//SIGAPEC Percentual de valor BO a considerar LimCre 
-    _oParametro["balcao_lc"]            := _cOrcBalcao          //ORCAMENTO BALCAO aceitara caso seja balcao
-    _oParametro["diasatrazo_lc"]        := _nDiasAtraso         //_nDiasAtraso  -//SIGAFAT Tolerancia para dias de atrazo 
-    _oParametro["diasatrazo_lc"]        := _nDiasAtraso         //_nDiasAtraso  -//SIGAFAT Tolerancia para dias de atrazo 
-    _oParametro["log_lc"]               := ""
+    _oParametro["id_forplan"]          := _cPgFP
+    _oParametro["condpgto_lc"]         := _cPgCAOA
+    _oParametro["condpgtonvld_lc"]     := _cPgNAval
+    _oParametro["condpgespecial_lc"]   := _cTpPgtoEsp
+    _oParametro["condpgtodeposito_lc"] := _cTpgDeposito
+    _oParametro["tpoper_lc"]           := _cTpOper
+    _oParametro["farredonda_lc"]       := _nFatorRed
+    _oParametro["balcao_lc"]           := _cOrcBalcao
+    _oParametro["diasatrazo_lc"]       := _nDiasAtraso
+    _oParametro["tpedtransf_lc"]       := _cTPedTransf    
+    _oParametro["clilibcred_lc"]       := _cCliLibCred
+    _oParametro["log_lc"]              := ""
 
 Return _oParametro
 
-
 /*/{Protheus.doc} SelectProcesso
-//Responsavel por selecionar dados de acordo com que foi solicitado para processamento 
-@param      
-@return     Lógico
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		
-@Historico 
+Seleciona os registros da SA1 elegíveis ao cálculo de Limite de Crédito.
 /*/
-Method SelectProcesso() Class ProcessaLCCliente
-Local _cWhere     	:= ""							As CharacTer
-Local _lRet 		:= .T.							As Logical 
-Local _cAliasPesq   := GetNextAlias()               As Character
+Method SelectProcesso() As Logical Class ProcessaLCCliente
+Local _cWhere     := ""             As Character
+Local _lRet       := .T.            As Logical
+Local _cAliasPesq := GetNextAlias() As Character
 
     If !Empty(Self:_cCliFat)
-        _cWhere += " AND SA1.A1_COD = '" + Self:_cCliFat + "' "
-    Endif
-    /*  Não deve indicar a loja
-    If !Empty(Self:_cLoja)
-        _cWhere += " AND SA1.A1_LOJA = '" + Self:_cLoja + "' "
-    Endif
-    */
+        _cWhere += " AND SA1.A1_COD = '" + StrTran(Self:_cCliFat, "'", "''") + "' "
+    EndIf
+
     If Empty(Self:_cTpCred)
-        _cWhere += " AND SA1.A1_XTPCRED NOT IN ('0',' ')"
+        _cWhere += " AND SA1.A1_XTPCRED NOT IN ('0',' ') "
     Else
-        _cWhere += " AND SA1.A1_XTPCRED = '" + Self:_cTpCred + "'"
-    Endif
-    
-	If ! Self:_lJob .And. Val(Self:_cStatusFil) > 0
-        _cWhere += " AND SA1.A1_XLCFIL IN ('9','" + Self:_cStatusFil + "')"   
-	Else 
-        _cWhere += " AND SA1.A1_XLCFIL NOT IN ('0',' ')"   
-	Endif 
+        _cWhere += " AND SA1.A1_XTPCRED = '" + StrTran(Self:_cTpCred, "'", "''") + "' "
+    EndIf
+
+    If .Not. Self:_lJob .And. Val(Self:_cStatusFil) > 0
+        _cWhere += " AND SA1.A1_XLCFIL IN ('9','" + StrTran(Self:_cStatusFil, "'", "''") + "') "
+    Else
+        _cWhere += " AND SA1.A1_XLCFIL NOT IN ('0',' ') "
+    EndIf
 
     _cWhere := "%" + _cWhere + "%"
 
     BeginSql Alias _cAliasPesq
-        SELECT COALESCE(SA1.R_E_C_N_O_, 0) NREGSA1
+        %NoParser%
+        SELECT COALESCE(SA1.R_E_C_N_O_, 0) AS NREGSA1
         FROM %Table:SA1% SA1
         WHERE SA1.%notDel%
-            AND SA1.a1_filial = %XFilial:SA1%
-            %Exp:_cWhere%
-        ORDER BY A1_COD
-    EndSql // Alterado de EndSQL para EndSql
+          AND SA1.A1_FILIAL = %XFilial:SA1%
+          %Exp:_cWhere%
+        ORDER BY SA1.A1_COD, SA1.A1_LOJA
+    EndSql
 
     If (_cAliasPesq)->(!Eof()) .And. (_cAliasPesq)->NREGSA1 > 0
-		Self:_cAliasLC	:= _cAliasPesq  //Guardo a posição do registro
-	Else 
-		_lRet := .F. 	
+        Self:_cAliasLC := _cAliasPesq
+    Else
+        If Select(_cAliasPesq) <> 0
+            (_cAliasPesq)->(DbCloseArea())
+        EndIf
+        _lRet := .F.
     EndIf
 Return _lRet
 
-
-
-/*/{Protheus.doc} CalcAtraso
-//Responsavel pelo Calcular titulos atrasados 
-@param      
-@return     Lógico
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		
-@Historico 
+/*/{Protheus.doc} CalcTitulo
+Calcula títulos em aberto (_lAberto = .T.) ou vencidos/em atraso (_lAberto = .F.) na SE1.
 /*/
-Method CalcTitulo(_lAberto) Class ProcessaLCCliente
-Local _nPos         := 0													As Numeric
-Local _nPosCpo 	    := 0													As Numeric
-Local _nValTitulo  	:= 0													As Numeric	
-Local _nDiasAtraso 	:= SuperGetMV("CMV_PEC027",, 3)							As Numeric 
-Local _cAliasPesq  	:= GetNextAlias()										As CharacTer
-Local _cCliFat 		:= SA1->A1_COD											As CharacTer
-Local _cFilGrupo    := ""                                                   As CharacTer
-Local _cFilOri      := ""                                                   As CharacTer
-Local _cMsg         := ""													As character
-Local _aFilProcessa := Self:_aFilProcessa	                                As Array
-Local _DtAtraso    	:= Date()												As Date		
-Local _lCalculaFil  := .F.                                                  As Logical
+Method CalcTitulo(_lAberto) As Numeric Class ProcessaLCCliente
+Local _nPos         := 0                            As Numeric
+Local _nPosCpo      := 1                            As Numeric
+Local _nValTitulo   := 0                            As Numeric
+Local _nDiasAtraso  := SuperGetMV("CMV_PEC027",, 3) As Numeric
+Local _cAliasPesq   := GetNextAlias()               As Character
+Local _cCliFat      := SA1->A1_COD                  As Character
+Local _cFilGrupo    := ""                           As Character
+Local _cFilOri      := ""                           As Character
+Local _cWhereSE1    := ""                           As Character
+Local _cMsg         := ""                           As Character
+Local _aFilProcessa := Self:_aFilProcessa           As Array
+Local _DtAtraso     := Date()                       As Date
+Local _lCalculaFil  := .F.                          As Logical
 
-Begin Sequence 
-    //0=Nenhum;1=Montadora;2=Pecas;9=Ambos 
-    _nPosCpo := 1
+Begin Sequence
     If SA1->A1_XLCFIL <> "9"
-        _nPosCpo := Ascan(_aFilProcessa,{|x| AllTrim(x[1]) == SA1->A1_XLCFIL})
+        _nPosCpo := AScan(_aFilProcessa, {|x| AllTrim(x[1]) == AllTrim(SA1->A1_XLCFIL)})
         If _nPosCpo > 0
             _lCalculaFil := .T.
-        Else    
-            _cMsg :=  "Filial Status para cliente "+SA1->A1_COD+" não encontrada para processamento, verificar com ADM SISTEMAS."
-            self:gravalog("01",_cMsg)   
+        Else
+            _cMsg := "Filial Status para cliente " + AllTrim(SA1->A1_COD) + " não encontrada para processamento."
+            Self:Gravalog("02", _cMsg)
             Break
-        Endif     
-    Endif         
-    For _nPos := _nPosCpo To Len(_aFilProcessa) 
-        _cFilGrupo  := FwxFilial("SE1", _aFilProcessa[_nPos,2])         
-        _cFilOri    += _aFilProcessa[_nPos,2]+";"               // "'"+_aFilProcessa[_nPos,2]+"',"
-        If _lCalculaFil //se for por filial é somente uma 
-            Exit 
-        Endif                 
-    Next     
-
-    _cFilGrupo  := FormatIn( _cFilGrupo,";" )
-    _cFilOri    := FormatIn( _cFilOri,";" )
-    _DtAtraso   := (_DtAtraso - _nDiasAtraso)
-
+        EndIf
+    EndIf
+    For _nPos := _nPosCpo To Len(_aFilProcessa)
+        _cFilGrupo += FWXFilial("SE1", _aFilProcessa[_nPos, 2]) + ";"
+        _cFilOri   += _aFilProcessa[_nPos, 2] + ";"
+        If _lCalculaFil
+            Exit
+        EndIf
+    Next _nPos
+    _cFilGrupo := "%" + FormatIn(_cFilGrupo, ";") + "%"
+    _cFilOri   := "%" + FormatIn(_cFilOri  , ";") + "%"
+    _DtAtraso  := (_DtAtraso - _nDiasAtraso)
     If _lAberto
-        _cWhereSE1 := "AND SE1.E1_VENCTO   >= '"+DtoS(_DtAtraso)+"' "
-    Else     
-        _cWhereSE1 := "AND SE1.E1_VENCTO   < '"+DtoS(_DtAtraso)+"' "
-    Endif 
-    _cWhereSE1  := "%" + _cWhereSE1 + "%"
-    _cFilGrupo  := "%" + _cFilGrupo + "%"
-    _cFilOri    := "%" + _cFilOri   + "%"
-
+        _cWhereSE1 := " AND SE1.E1_VENCTO >= '" + DtoS(_DtAtraso) + "' "
+    Else
+        _cWhereSE1 := " AND SE1.E1_VENCTO <  '" + DtoS(_DtAtraso) + "' "
+    EndIf
+    _cWhereSE1 := "%" + _cWhereSE1 + "%"
     BeginSql Alias _cAliasPesq
-        SELECT 	SE1.E1_CLIENTE,
-				SUM(SE1.E1_SALDO) AS TIT_VENCIDO 
-        FROM %table:SE1% SE1 
-        WHERE SE1.%notDel%   
-            AND SE1.E1_FILIAL   IN %Exp:_cFilGrupo%    
-            AND SE1.E1_FILORIG  IN %Exp:_cFilOri%                                                     
-            AND SE1.E1_CLIENTE  = %Exp:_cCliFat%     
-            AND SE1.E1_SALDO    > 0     
-            AND SE1.E1_TIPO NOT IN ( 'NCC','RA' )
-            %Exp:_cWhereSE1%
-        GROUP BY SE1.E1_CLIENTE 
-        ORDER BY SE1.E1_CLIENTE 
+        %NoParser%
+        SELECT SE1.E1_CLIENTE,
+               NVL(SUM(SE1.E1_SALDO), 0) AS TIT_VENCIDO
+        FROM %Table:SE1% SE1
+        WHERE SE1.%notDel%
+          AND SE1.E1_FILIAL  IN %Exp:_cFilGrupo%
+          AND SE1.E1_FILORIG IN %Exp:_cFilOri%
+          AND SE1.E1_CLIENTE = %Exp:_cCliFat%
+          AND SE1.E1_SALDO   > 0
+          AND SE1.E1_TIPO    NOT IN ('NCC','RA')
+          %Exp:_cWhereSE1%
+        GROUP BY SE1.E1_CLIENTE
     EndSql
-    //        %Exp:_cWhereFil%
     If (_cAliasPesq)->(!Eof()) .And. (_cAliasPesq)->TIT_VENCIDO > 0
         _nValTitulo := (_cAliasPesq)->TIT_VENCIDO
     EndIf
+End Sequence
 
-End Sequence    
 If Select(_cAliasPesq) <> 0
     (_cAliasPesq)->(DbCloseArea())
-    Ferase(_cAliasPesq + GetDBExtension())
-Endif
+EndIf
 Return _nValTitulo
 
-
-/*/{Protheus.doc} CalcAtraso
-//Responsavel pelo Calcular titulos atrasados 
-@param      
-@return     Lógico
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		
-@Historico 
+/*/{Protheus.doc} CalcPedBO
+Consolida valores de pedidos em BO ou abertos por filial configurada no cliente.
 /*/
-Method CalcPedBO( _lBo ) Class ProcessaLCCliente
-Local _nValor       := 0                                                    As Numeric
-Local _cFilAnapolis := AllTrim(SuperGetMV("CMP_FIL201",, "2010022001"))     As Character
-Local _cFilFRocha   := AllTrim(SuperGetMV("CMP_FIL301",, "2010033001"))     As Character
-//Local _aFilProcessa := Self:_aFilProcessa	As Array
-   
-    //Verificar o Tipo para indicar o elect
-    //_nPosCpo := Ascan(_aFilProcessa,{|x| AllTrim(x[1]) == SA1->A1_XLCFIL})
-    If SA1->A1_XLCFIL $ "9_1"               //Anapolis
-        _nValor += Self:CalcPedBOSC5( _cFilAnapolis, _lBo)
-    Endif 
-    If SA1->A1_XLCFIL $ "9_2"           //Franco da Rocha
-        _nValor += Self:CalcPedBOVS1( _cFilFRocha, _lBo)
-    Endif         
+Method CalcPedBO(_lBo) As Numeric Class ProcessaLCCliente
+Local _nValor       := 0                                                As Numeric
+Local _cFilAnapolis := AllTrim(SuperGetMV("CMP_FIL201",, "2010022001")) As Character
+Local _cFilFRocha   := AllTrim(SuperGetMV("CMP_FIL301",, "2010033001")) As Character
+
+    If AllTrim(SA1->A1_XLCFIL) $ "9_1"
+        _nValor += Self:CalcPedBOSC5(_cFilAnapolis, _lBo)
+    EndIf
+    If AllTrim(SA1->A1_XLCFIL) $ "9_2"
+        _nValor += Self:CalcPedBOVS1(_cFilFRocha, _lBo)
+    EndIf
 Return _nValor
 
-
 /*/{Protheus.doc} CalcPedBOSC5
-//Responsavel pelo Calcular valore de titulos em BO baseado no SC5
-@param      
-@return     Lógico
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		Não será tratado Remessa pois para estar no SC5 é necessário gerar nota
-@Historico 
+Calcula valores de pedidos em BO (_lBo = .T.) ou em aberto (_lBo = .F.) na SC5/SC6.
 /*/
-Method CalcPedBOSC5( _cFilOri, _lBo) Class ProcessaLCCliente
-Local _nValPedBo       := 0                                                 As Numeric
-Local _nDias                                                                As Numeric
-Local _nFatorRed                                                            As Numeric      //:= SuperGetMV("CMV_PEC035",, 0, _cFilOri)
-Local _cPgFP                                                                As Character    //ID de Condicao de Pagamento FORPLAN "005"  := AllTrim(SuperGetMV("CMV_PEC018",, "", _cFilOri))
-//Parametro não se refere ao processo LC 
-//Local _cPgCAOA     := AllTrim(SuperGetMV("CMV_FAT007",, ""))            As Character      //Parametro se indica se processa a rotina ou nao .T = Valida a Exclusao ou .F. = Nao Valida a Exclusao
-Local _cPgCAOA                                                              As Character    //Condição de pagamento CAOA para validação de Limite  AllTrim(SuperGetMV("CMV_CPFTLC"  ,, "", _cFilOri))
-Local _cPgNAval                                                             As Character    //Condição de pagamento não será avaliado LC (Vazio_)  AllTrim(SuperGetMV("CMV_DEPCLC" ,, "", _cFilOri))
-Local _cTpOper                                                              As Character    //Tipos de Operação para analise do crédito - CAOA   AllTrim(SuperGetMV("CAOA_TPLIM"  ,, "", _cFilOri)) 
-Local _cTpPgtoEsp                                                           As CharacTer    //Condicao de Pagamento a qual liberara sem avaliacao do Limite de CrÃ©dito
-Local _cTpgDeposito                                                         As CharacTer    
-Local _cCliFat      := SA1->A1_COD									        As CharacTer
-Local _cAliasPesq   := GetNextAlias()                                       As Character
-Local _cFilSF4      := ""                                                   As CharacTer
-Local _cWhereSC5    := ""                                                   As Character
-Local _cWhereSC6    := ""                                                   As Character
-Local _oParametro   := JsonObject():New()                                   As Object
+Method CalcPedBOSC5(_cFilOri, _lBo) As Numeric Class ProcessaLCCliente
+Local _nValPedBo    := 0                    As Numeric
+Local _nFatorRed    := 0                    As Numeric
+Local _cPgFP        := ""                   As Character
+Local _cPgCAOA      := ""                   As Character
+Local _cPgNAval     := ""                   As Character
+Local _cTpOper      := ""                   As Character
+Local _cTpPgtoEsp   := ""                   As Character
+Local _cTpgDeposito := ""                   As Character
+Local _cCliFat      := SA1->A1_COD          As Character
+Local _cAliasPesq   := GetNextAlias()       As Character
+Local _cFilSC5      := ""                   As Character
+Local _cFilSC6      := ""                   As Character
+Local _cFilSC9      := ""                   As Character
+Local _cFilSF4      := ""                   As Character
+Local _cWhereSC5    := ""                   As Character
+Local _cWhereSC6    := ""                   As Character
+Local _oParametro   := JsonObject():New()   As Object
 
-Default _lBo         := .F. //Verdadeiro para BO ou Falso para Pedido Aberto
+Default _lBo := .F.
 
-    If Self:oSaldoLC["oParametro"]:HasProperty( _cFilOri )
+    If Self:oSaldoLC["oParametro"]:HasProperty(_cFilOri)
         _oParametro := Self:oSaldoLC["oParametro"][_cFilOri]
+    Else
+        _oParametro := Self:FilParametro(_cFilOri)
     EndIf
-    _cPgFP          := _oParametro["id_forplan"]
-    _cPgCAOA        := _oParametro["condpgto_lc"]
-    _cPgNAval       := _oParametro["condpgtonvld_lc"]
-    _cTpOper        := _oParametro["tpoper_lc"]
-    _cTpgDeposito   := _oParametro["condpgtodeposito_lc"]
-    _cTpPgtoEsp     := _oParametro["condpgespecial_lc"]
-    _nDias          := _oParametro["diasatrazo_lc"]
-    _nFatorRed      := _oParametro["farredonda_lc"]
-    _cFilSF4        := FwxFilial("SF4", _cFilOri)         
-                                                              
-    //0=Nao Possui;1=FloorPlan;2=Caoa                                                                                       
-    If SA1->A1_XTPCRED == '1' .And. !Empty(_cPgFP)                               //Condição pagamento Forplan
-        _cWhereSC5 += " AND SC5.C5_CONDPAG IN " + FormatIn(_cPgFP, ";")+" "
-    ElseIf SA1->A1_XTPCRED == '2' .And. !Empty(_cPgCAOA)
-        _cWhereSC5 += " AND SC5.C5_CONDPAG IN " + FormatIn(_cPgCAOA, ";")+" "   //Condição Pagamento CAOA
+
+    _cPgFP        := _oParametro["id_forplan"]
+    _cPgCAOA      := _oParametro["condpgto_lc"]
+    _cPgNAval     := _oParametro["condpgtonvld_lc"]
+    _cTpOper      := _oParametro["tpoper_lc"]
+    _cTpgDeposito := _oParametro["condpgtodeposito_lc"]
+    _cTpPgtoEsp   := _oParametro["condpgespecial_lc"]
+    _nFatorRed    := _oParametro["farredonda_lc"]
+
+    _cFilSC5 := FWXFilial("SC5", _cFilOri)
+    _cFilSC6 := FWXFilial("SC6", _cFilOri)
+    _cFilSC9 := FWXFilial("SC9", _cFilOri)
+    _cFilSF4 := FWXFilial("SF4", _cFilOri)
+
+    // 0=Nao Possui;1=FloorPlan;2=Caoa
+    If SA1->A1_XTPCRED == "1" .And. !Empty(_cPgFP)
+        _cWhereSC5 += " AND SC5.C5_CONDPAG IN " + FormatIn(_cPgFP, ";") + " "
+    ElseIf SA1->A1_XTPCRED == "2" .And. !Empty(_cPgCAOA)
+        _cWhereSC5 += " AND SC5.C5_CONDPAG IN " + FormatIn(_cPgCAOA, ";") + " "
     EndIf
-    //Condição de pagamento não será avaliado LC (Vazio_)  
+
     If !Empty(_cPgNAval)
-        _cWhereSC5 += " AND SC5.C5_CONDPAG NOT IN " + FormatIn(_cPgNAval, ";")+" "
-    Endif
-    //Condicao de Pagamento a qual liberara sem avaliacao do Limite de CrÃ©dito
+        _cWhereSC5 += " AND SC5.C5_CONDPAG NOT IN " + FormatIn(_cPgNAval, ";") + " "
+    EndIf
+
     If !Empty(_cTpPgtoEsp)
-        _cWhereSC5 += " AND SC5.C5_CONDPAG NOT IN " + FormatIn(_cTpPgtoEsp, ";")+" "
-    Endif
-    //Condição de pagamento a Vista conforme deposito do cliente 
+        _cWhereSC5 += " AND SC5.C5_CONDPAG NOT IN " + FormatIn(_cTpPgtoEsp, ";") + " "
+    EndIf
+
     If !Empty(_cTpgDeposito)
-        _cWhereSC5 += " AND SC5.C5_CONDPAG NOT IN " + FormatIn(_cTpgDeposito, ";")+ " "
-    Endif
-    //Tratamento do item 
+        _cWhereSC5 += " AND SC5.C5_CONDPAG NOT IN " + FormatIn(_cTpgDeposito, ";") + " "
+    EndIf
+
     If !Empty(_cTpOper)
         _cWhereSC6 += " AND SC6.C6_OPER IN " + FormatIn(_cTpOper, ";") + " "
-    Endif
+    EndIf
 
     If _lBo
-        _cWhereSC6 += "     AND SC6.C6_QTDENT    > 0 "                  
-        _cWhereSC6 += "     AND SC6.C6_QTDVEN    > SC6.C6_QTDENT "     
-        _cWhereSC6 += "     AND EXISTS ( "
-        _cWhereSC6 += "                 SELECT 1 "
-        _cWhereSC6 += "                 FROM " +RetSqlName("SC9")+ " SC9 "
-        _cWhereSC6 += "                 WHERE SC9.D_E_L_E_T_ = ' ' " 
-        _cWhereSC6 += "                     AND SC9.C9_FILIAL   = SC6.C6_FILIAL " 
-        _cWhereSC6 += "                     AND SC9.C9_PEDIDO   = SC6.C6_NUM    " 
-        _cWhereSC6 += "                     AND SC9.C9_ITEM     = SC6.C6_ITEM   " 
-        _cWhereSC6 += "                     AND SC9.C9_BLOQUEI  <> ' '          "   
-        _cWhereSC6 += "                    ) "
-    Else 
-        _cWhereSC6 += "     AND NOT EXISTS ( "
-        _cWhereSC6 += "                 SELECT 1 "
-        _cWhereSC6 += "                 FROM " +RetSqlName("SC9")+ " SC9 "
-        _cWhereSC6 += "                 WHERE SC9.D_E_L_E_T_ = ' ' "
-        _cWhereSC6 += "                     AND SC9.C9_FILIAL   = SC6.C6_FILIAL " 
-        _cWhereSC6 += "                     AND SC9.C9_PEDIDO   = SC6.C6_NUM    " 
-        _cWhereSC6 += "                     AND SC9.C9_ITEM     = SC6.C6_ITEM   " 
-        _cWhereSC6 += "                     AND SC9.C9_BLOQUEI  <> ' ' "            
-        _cWhereSC6 += "                    ) "
-    Endif     
-    _cWhereSC5  := "%" + _cWhereSC5 + "%"
-    _cWhereSC6  := "%" + _cWhereSC6 + "%"
+        _cWhereSC6 += " AND SC6.C6_QTDENT > 0 "
+        _cWhereSC6 += " AND SC6.C6_QTDVEN > SC6.C6_QTDENT "
+        _cWhereSC6 += " AND EXISTS ( "
+        _cWhereSC6 += "     SELECT 1 FROM " + RetSqlName("SC9") + " SC9 "
+        _cWhereSC6 += "     WHERE SC9.D_E_L_E_T_ = ' ' "
+        _cWhereSC6 += "       AND SC9.C9_FILIAL  = '" + _cFilSC9 + "' "
+        _cWhereSC6 += "       AND SC9.C9_PEDIDO  = SC6.C6_NUM "
+        _cWhereSC6 += "       AND SC9.C9_ITEM    = SC6.C6_ITEM "
+        _cWhereSC6 += "       AND SC9.C9_BLOQUEI <> ' ' "
+        _cWhereSC6 += " ) "
+    Else
+        _cWhereSC6 += " AND NOT EXISTS ( "
+        _cWhereSC6 += "     SELECT 1 FROM " + RetSqlName("SC9") + " SC9 "
+        _cWhereSC6 += "     WHERE SC9.D_E_L_E_T_ = ' ' "
+        _cWhereSC6 += "       AND SC9.C9_FILIAL  = '" + _cFilSC9 + "' "
+        _cWhereSC6 += "       AND SC9.C9_PEDIDO  = SC6.C6_NUM "
+        _cWhereSC6 += "       AND SC9.C9_ITEM    = SC6.C6_ITEM "
+        _cWhereSC6 += "       AND SC9.C9_BLOQUEI <> ' ' "
+        _cWhereSC6 += " ) "
+    EndIf
+
+    _cWhereSC5 := "%" + _cWhereSC5 + "%"
+    _cWhereSC6 := "%" + _cWhereSC6 + "%"
 
     BeginSql Alias _cAliasPesq
         %NoParser%
-        SELECT NVL(SUM(SC6.C6_VALOR), 0) AS TIT_SC6BO  
-        FROM %Table:SC6% SC6          
-        JOIN %Table:SC5% SC5 
-            ON SC5.%notDel%      
-            AND SC5.C5_FILIAL  = SC6.C6_FILIAL 
-            AND SC5.C5_NUM     = SC6.C6_NUM    
-            AND SC5.C5_CLIENTE = SC6.C6_CLI 
-            AND SC5.C5_LOJACLI = SC6.C6_LOJA 
-            AND SC5.C5_NOTA    = ' '
-            AND SC5.C5_BLQ     = ' '  
-            AND SC5.C5_LIBEROK NOT IN ('E')
-            %Exp:_cWhereSC5%
-        JOIN %Table:SF4% SF4 
-            ON SF4.%notDel% 
-            AND SF4.F4_FILIAL   = %Exp:_cFilSF4%
-            AND SF4.F4_CODIGO   = SC6.C6_TES 
-            AND SF4.F4_DUPLIC   = 'S' 
+        SELECT NVL(SUM(SC6.C6_VALOR), 0) AS TIT_SC6BO
+        FROM %Table:SC6% SC6
+        JOIN %Table:SC5% SC5
+          ON SC5.%notDel%
+         AND SC5.C5_FILIAL  = %Exp:_cFilSC5%
+         AND SC5.C5_NUM     = SC6.C6_NUM
+         AND SC5.C5_CLIENTE = SC6.C6_CLI
+         AND SC5.C5_LOJACLI = SC6.C6_LOJA
+         AND SC5.C5_NOTA    = ' '
+         AND SC5.C5_BLQ     = ' '
+         AND SC5.C5_LIBEROK NOT IN ('E')
+         %Exp:_cWhereSC5%
+        JOIN %Table:SF4% SF4
+          ON SF4.%notDel%
+         AND SF4.F4_FILIAL  = %Exp:_cFilSF4%
+         AND SF4.F4_CODIGO  = SC6.C6_TES
+         AND SF4.F4_DUPLIC  = 'S'
         WHERE SC6.%notDel%
-            AND SC6.C6_FILIAL   = %Exp:_cFilOri%  
-            AND SC6.C6_CLI      = %Exp:_cCliFat%
-            AND SC6.C6_NOTA     = ' '    
-            AND SC6.C6_BLQ      = ' '                  
-            %Exp:_cWhereSC6%
+          AND SC6.C6_FILIAL  = %Exp:_cFilSC6%
+          AND SC6.C6_CLI     = %Exp:_cCliFat%
+          AND SC6.C6_NOTA    = ' '
+          AND SC6.C6_BLQ     = ' '
+          %Exp:_cWhereSC6%
     EndSql
+
     If (_cAliasPesq)->(!Eof()) .And. (_cAliasPesq)->TIT_SC6BO > 0
         If _nFatorRed > 0
-            If _nFatorRed > 100
-                _nFatorRed := 100
-            Endif
+            _nFatorRed := IIf(_nFatorRed > 100, 100, _nFatorRed)
             _nValPedBo := (_cAliasPesq)->TIT_SC6BO * (_nFatorRed / 100)
         Else
             _nValPedBo := (_cAliasPesq)->TIT_SC6BO
-        Endif
-    Endif 
-If Select(_cAliasPesq) <> 0
-    (_cAliasPesq)->(DbCloseArea())
-    Ferase(_cAliasPesq + GetDBExtension())
-Endif
+        EndIf
+    EndIf
+
+    If Select(_cAliasPesq) <> 0
+        (_cAliasPesq)->(DbCloseArea())
+    EndIf
 Return _nValPedBo
 
-
 /*/{Protheus.doc} CalcPedBOVS1
-//Responsavel pelo Calcular valore de titulos em BO baseado no VS1
-@param      
-@return     Lógico
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		Não será tratado Remessa pois para estar no SC5 é necessário gerar nota
-@Historico 
+Calcula valores de orçamentos/BO na VS1/VS3 para a filial informada.
 /*/
-Method CalcPedBOVS1(  _cFilOri, _lBo ) Class ProcessaLCCliente
-Local _cAliasPesq   := GetNextAlias()                                       As Character
-Local _cWhereVS1    := ""                                                   As Character
-Local _cWhereVS3    := ""                                                   As Character
-Local _cFilSF4      := ""                                                   As CharacTer
-Local _cCliFat      := SA1->A1_COD									        As CharacTer
-Local _cFaseOrc 	:= AllTrim(GetNewPar("MV_FASEORC","023R45F"))           As CharacTer    // Faser do orçamento
-Local _cFaseConf 	:= Alltrim(GetNewPar("MV_MIL0095","4"))                 As CharacTer    // Fase de Conferencia e Separacao
-Local _cPgFP                                                                As Character    //ID de Condicao de Pagamento FORPLAN "005"  AllTrim(SuperGetMV("CMV_PEC018",, "", _cFilOri))
-//Parametro não se refere ao processo LC 
-//Local _cPgCAOA     := AllTrim(SuperGetMV("CMV_FAT007",, ""))            As Character      //Parametro se indica se processa a rotina ou nao .T = Valida a Exclusao ou .F. = Nao Valida a Exclusao
-Local _cPgCAOA                                                              As Character    //Condição de pagamento CAOA para validação de Limite  AllTrim(SuperGetMV("CMV_CPFTLC"  ,, "", _cFilOri))
-Local _cPgNAval                                                             As Character    //Condição de pagamento que indicara depositos a vista realizados pelo cliente e deverão ser descontados do processo LC  AllTrim(SuperGetMV("MV_CPNCLC"   ,, "", _cFilOri))
-Local _cTpOper                                                              As Character    //Tipos de Operação para analise do crédito - CAOA  AllTrim(SuperGetMV("CAOA_TPLIM"  ,, "", _cFilOri))
-Local _cTpPgtoEsp                                                           As CharacTer    //Condicao de Pagamento a qual liberara sem avaliacao do Limite de CrÃ©dito
-Local _cTpgDeposito                                                         As Character    //Condição de pagamento que indicara pgto a vista possuindo depositos realizados pelo cliente e deverão ser descontados do processo LC  := AllTrim(SuperGetMV("CMV_DEPCLC"  ,, "", _cFilOri))
-Local _cFasePrd                                                             As CharacTer
-Local _cFaseRet                                                             As CharacTer
-Local _nFatorRed                                                            As Numeric      //Fator de arredondamento SuperGetMV("CMV_PEC035"          ,, 0 , _cFilOri)
-Local _nDias                                                                As Numeric
-Local _nValPedBo    := 0                                                    As Numeric
-Local _nPosCpo                                                              As Numeric
-Local _nPos                                                                 As Numeric
-Local _oParametro   := JsonObject():New()                                   As Object
+Method CalcPedBOVS1(_cFilOri, _lBo) As Numeric Class ProcessaLCCliente
+Local _cAliasPesq   := GetNextAlias()                                     As Character
+Local _cWhereVS1    := ""                                                As Character
+Local _cWhereVS3    := ""                                                As Character
+Local _cFilVS1      := ""                                                As Character
+Local _cFilVS3      := ""                                                As Character
+Local _cFilSF4      := ""                                                As Character
+Local _cCliFat      := SA1->A1_COD                                       As Character
+Local _cFaseOrc     := AllTrim(GetNewPar("MV_FASEORC", "023R45F"))      As Character
+Local _cFaseConf    := AllTrim(GetNewPar("MV_MIL0095", "4"))            As Character
+Local _cPgFP        := ""                                                As Character
+Local _cPgCAOA      := ""                                                As Character
+Local _cPgNAval     := ""                                                As Character
+Local _cTpOper      := ""                                                As Character
+Local _cTpPgtoEsp   := ""                                                As Character
+Local _cTpgDeposito := ""                                                As Character
+Local _cFasePrd     := ""                                                As Character
+Local _cFaseRet     := ""                                                As Character
+Local _nFatorRed    := 0                                                 As Numeric
+Local _nValPedBo    := 0                                                 As Numeric
+Local _nPosCpo      := 0                                                 As Numeric
+Local _nPos         := 0                                                 As Numeric
+Local _oParametro   := JsonObject():New()                                As Object
 
-	//Definir as fases que serao atendidas no processo
-	_nPosCpo := AT(_cFaseConf, _cFaseOrc)
-	If _nPosCpo == 0 
-        Self:gravalog("01", "Nao existe fase de orcamento no parametro Fase")   
+Default _lBo := .F.
+
+Begin Sequence
+    _nPosCpo := AT(_cFaseConf, _cFaseOrc)
+    If _nPosCpo == 0
+        Self:Gravalog("02", "Não existe fase de orçamento configurada no parâmetro MV_MIL0095/MV_FASEORC.")
         Break
-	Endif
-	//identifico os status que posso apagar
-	_cFasePrd := SubsTr(_cFaseOrc, 1, _nPosCpo -1)+ " "
+    EndIf
+    _cFasePrd := SubStr(_cFaseOrc, 1, _nPosCpo - 1)
     _cFaseRet := ""
     For _nPos := 1 To Len(_cFasePrd)
-        _cFaseRet += SubsTr(_cFasePrd, _nPos, 1)+";"
-    Next 
-
-    If Self:oSaldoLC["oParametro"]:HasProperty( _cFilOri )
+        _cFaseRet += SubStr(_cFasePrd, _nPos, 1) + ";"
+    Next _nPos
+    If Self:oSaldoLC["oParametro"]:HasProperty(_cFilOri)
         _oParametro := Self:oSaldoLC["oParametro"][_cFilOri]
+    Else
+        _oParametro := Self:FilParametro(_cFilOri)
     EndIf
-    _cPgFP          := _oParametro["id_forplan"]
-    _cPgCAOA        := _oParametro["condpgto_lc"]
-    _cPgNAval       := _oParametro["condpgtonvld_lc"]
-    _cTpOper        := _oParametro["tpoper_lc"]
-    _cTpPgtoEsp     := _oParametro["condpgespecial_lc"]
-    _cTpgDeposito   := _oParametro["condpgtodeposito_lc"]
-    _nFatorRed      := _oParametro["farredonda_lc"]
-    _nDias          := _oParametro["diasatrazo_lc"]
-
-    //Prepara VS1
-    //0=Nao Possui;1=FloorPlan;2=Caoa                
-    _cFilSF4      := FwxFilial("SF4", _cFilOri)                                                                       
-    If SA1->A1_XTPCRED == '2' .And. !Empty(_cPgFP)       //Filial Credit                            o | ID Forplan
-        _cWhereVS1 += " AND VS1.VS1_FORPAG IN " + FormatIn(_cPgFP, ";")+ " "
-    ElseIf SA1->A1_XTPCRED == '2' .And. !Empty(_cPgCAOA)
-        _cWhereVS1 += " AND VS1.VS1_FORPAG IN " + FormatIn(_cPgCAOA, ";")+ " "
+    _cPgFP        := _oParametro["id_forplan"]
+    _cPgCAOA      := _oParametro["condpgto_lc"]
+    _cPgNAval     := _oParametro["condpgtonvld_lc"]
+    _cTpOper      := _oParametro["tpoper_lc"]
+    _cTpPgtoEsp   := _oParametro["condpgespecial_lc"]
+    _cTpgDeposito := _oParametro["condpgtodeposito_lc"]
+    _nFatorRed    := _oParametro["farredonda_lc"]
+    _cFilVS1 := FWXFilial("VS1", _cFilOri)
+    _cFilVS3 := FWXFilial("VS3", _cFilOri)
+    _cFilSF4 := FWXFilial("SF4", _cFilOri)
+    If SA1->A1_XTPCRED == "2" .And. !Empty(_cPgFP)
+        _cWhereVS1 += " AND VS1.VS1_FORPAG IN " + FormatIn(_cPgFP, ";") + " "
+    ElseIf SA1->A1_XTPCRED == "2" .And. !Empty(_cPgCAOA)
+        _cWhereVS1 += " AND VS1.VS1_FORPAG IN " + FormatIn(_cPgCAOA, ";") + " "
     EndIf
-    //Condição de pagamento a vista não avaliado LC
     If !Empty(_cPgNAval)
-        _cWhereVS1 += " AND VS1.VS1_FORPAG NOT IN " + FormatIn(_cPgNAval, ";")+ " "
-    Endif
-    //Condicao de Pagamento a qual liberara sem avaliacao do Limite de CrÃ©dito
+        _cWhereVS1 += " AND VS1.VS1_FORPAG NOT IN " + FormatIn(_cPgNAval, ";") + " "
+    EndIf
     If !Empty(_cTpPgtoEsp)
-        _cWhereVS1 += " AND VS1.VS1_FORPAG NOT IN " + FormatIn(_cTpPgtoEsp, ";")+" "
-    Endif
-    //Condição de pagamento a Vista conforme deposito do cliente 
+        _cWhereVS1 += " AND VS1.VS1_FORPAG NOT IN " + FormatIn(_cTpPgtoEsp, ";") + " "
+    EndIf
     If !Empty(_cTpgDeposito)
-        _cWhereVS1 += " AND VS1.VS1_FORPAG NOT IN " + FormatIn(_cTpgDeposito, ";")+ " "
-    Endif
-
-    If _lBo 
+        _cWhereVS1 += " AND VS1.VS1_FORPAG NOT IN " + FormatIn(_cTpgDeposito, ";") + " "
+    EndIf
+    If _lBo
         _cWhereVS1 += " AND VS1.VS1_STATUS IN ('0','3') "
-    Else 
+    Else
         _cWhereVS1 += " AND VS1.VS1_STATUS IN ('R','F','4') "
-    Endif
-    //Prepara VS3
-    //Tipos de Operação para analise do crédito - CAOA  
+    EndIf
     If !Empty(_cTpOper)
-        _cWhereVS3 += " AND VS3.VS3_OPER IN " + FormatIn(_cTpOper, ";") 
-    Endif
-    _cWhereVS1  := "%" + _cWhereVS1 + "%"
-    _cWhereVS3  := "%" + _cWhereVS3 + "%"
-
+        _cWhereVS3 += " AND VS3.VS3_OPER IN " + FormatIn(_cTpOper, ";") + " "
+    EndIf
+    _cFaseRet  := "%" + FormatIn(_cFaseRet, ";") + "%"
+    _cWhereVS1 := "%" + _cWhereVS1 + "%"
+    _cWhereVS3 := "%" + _cWhereVS3 + "%"
     BeginSql Alias _cAliasPesq
+        %NoParser%
         SELECT NVL(SUM(VS1.VS1_VTOTNF), 0) AS TIT_VS1BO
-        FROM %table:VS1% VS1 
-        WHERE VS1.%notDel%                                                              
-            AND VS1.VS1_FILIAL =  %Exp:_cFilOri%
-            AND VS1.VS1_CLIFAT =  %Exp:_cCliFat%
-            AND VS1.VS1_STATUS IN %Exp:_cFaseRet%    
-            AND VS1.VS1_FORPAG <> ' '
-            AND EXISTS (  
-                        SELECT 1  
-                        FROM %table:VS3% VS3  
-                        JOIN %table:SF4% SF4  
-                            ON SF4.%notDel% 
-                            AND SF4.F4_FILIAL   = %Exp:_cFilSF4%                     
-                            AND SF4.F4_CODIGO   = VS3.VS3_CODTES  
-                            AND SF4.F4_DUPLIC   = 'S' 
-                        WHERE VS3.%notDel%  
-                            AND VS3.VS3_FILIAL  = VS1.VS1_FILIAL                        
-                            AND VS3.VS3_NUMORC  = VS1.VS1_NUMORC   
-                            %Exp:_cWhereVS3%
-                        )
-            %Exp:_cWhereVS1%
+        FROM %Table:VS1% VS1
+        WHERE VS1.%notDel%
+          AND VS1.VS1_FILIAL = %Exp:_cFilVS1%
+          AND VS1.VS1_CLIFAT = %Exp:_cCliFat%
+          AND VS1.VS1_STATUS IN %Exp:_cFaseRet%
+          AND VS1.VS1_FORPAG <> ' '
+          AND EXISTS (
+              SELECT 1
+              FROM %Table:VS3% VS3
+              JOIN %Table:SF4% SF4
+                ON SF4.%notDel%
+               AND SF4.F4_FILIAL = %Exp:_cFilSF4%
+               AND SF4.F4_CODIGO = VS3.VS3_CODTES
+               AND SF4.F4_DUPLIC = 'S'
+              WHERE VS3.%notDel%
+                AND VS3.VS3_FILIAL = %Exp:_cFilVS3%
+                AND VS3.VS3_NUMORC = VS1.VS1_NUMORC
+                %Exp:_cWhereVS3%
+          )
+          %Exp:_cWhereVS1%
     EndSql
     If (_cAliasPesq)->(!Eof()) .And. (_cAliasPesq)->TIT_VS1BO > 0
         If _nFatorRed > 0
-            If _nFatorRed > 100
-                _nFatorRed := 100
-            Endif
+            _nFatorRed := IIf(_nFatorRed > 100, 100, _nFatorRed)
             _nValPedBo := (_cAliasPesq)->TIT_VS1BO * (_nFatorRed / 100)
         Else
             _nValPedBo := (_cAliasPesq)->TIT_VS1BO
-        Endif
-    Endif
+        EndIf
+    EndIf
+End Sequence
+
 If Select(_cAliasPesq) <> 0
     (_cAliasPesq)->(DbCloseArea())
-    Ferase(_cAliasPesq + GetDBExtension())
-Endif
+EndIf
 Return _nValPedBo
 
-
 /*/{Protheus.doc} GetFiliaisProcessa
-//Responsavel por montar as filiais 
-@param      
-@return     Lógico
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		
-@Historico 
+Carrega as filiais configuradas para o processamento de Limite de Crédito.
 /*/
-Method GetFiliaisProcessa() Class ProcessaLCCliente
-Local _cFilAnapolis := AllTrim(SuperGetMV("CMP_FIL201",, "2010022001"))			As CharacTer
-Local _cFilFRocha   := AllTrim(SuperGetMV("CMP_FIL301",, "2010033001"))			As CharacTer
-Local _aRet        := {}													    As Array
-    //0=Nenhum;1=Montadora;2=Pecas;9=Ambos 
-    //                    Filial           
-    Aadd ( _aRet, {"1"  , _cFilAnapolis  })              //Montadora
-	Aadd ( _aRet, {"2"  , _cFilFRocha    })              //Franco da Rocha
+Method GetFiliaisProcessa() As Logical Class ProcessaLCCliente
+Local _cFilAnapolis := AllTrim(SuperGetMV("CMP_FIL201",, "2010022001")) As Character
+Local _cFilFRocha   := AllTrim(SuperGetMV("CMP_FIL301",, "2010033001")) As Character
+Local _aRet        := {}                                                 As Array
+
+    AAdd(_aRet, {"1", _cFilAnapolis})
+    AAdd(_aRet, {"2", _cFilFRocha})
 
     Self:_aFilProcessa := _aRet
-Return .T.	
-
+Return .T.
 
 /*/{Protheus.doc} LockProcesso
-//Responsavel por BLOQUEAR CLIENTE 
-@param      
-@return     Lógico
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		
-@Historico 
+Efetua bloqueio concorrente por filial + cliente + loja.
 /*/
-Method LockProcesso() Class ProcessaLCCliente
-Local _lRet         := .T.                          As Logical
-Local _cFilialLC    := AllTrim(SA1->A1_FILIAL)      As CharacTer
-Local _cCliFat      := AllTrim(SA1->A1_COD)         As CharacTer
-Local _cLoja        := AllTrim(SA1->A1_LOJA)        As CharacTer
+Method LockProcesso() As Logical Class ProcessaLCCliente
+Local _lRet      := .T.                     As Logical
+Local _cFilialLC := AllTrim(SA1->A1_FILIAL) As Character
+Local _cCliFat   := AllTrim(SA1->A1_COD)    As Character
+Local _cLoja     := AllTrim(SA1->A1_LOJA)   As Character
+
     Self:_cChaveLock := "ZFATF014JOB" + _cFilialLC + _cCliFat + _cLoja
-    If !LockByName(Self:_cChaveLock, .T., .T.)
-        If !_lJob
+    If .Not. LockByName(Self:_cChaveLock, .T., .T.)
+        If .Not. Self:_lJob
             FWMsgRun(, {|| _lRet := Self:ProcessaLock(Self:_cChaveLock)}, "Processando", "Outra atualização em andamento, por favor aguarde...")
-        Else 
+        Else
             _lRet := Self:ProcessaLock(Self:_cChaveLock)
-        Endif 
+        EndIf
     EndIf
 Return _lRet
 
-
 /*/{Protheus.doc} ProcessaLock
-//Responsavel por BLOQUEAR CLIENTE 
-@param      
-@return     Lógico
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		
-@Historico 
+Tenta obter o lock do cliente em até 3 tentativas.
 /*/
-Method ProcessaLock(_cChaveLock) Class ProcessaLCCliente
-    Local _lRet  := .F.
-    Local _nCont := 0
-    While (_nCont < 3) .and. (!_lRet)
+Method ProcessaLock(_cChaveLock) As Logical Class ProcessaLCCliente
+Local _lRet  := .F. As Logical
+Local _nCont := 0    As Numeric
+
+    While (_nCont < 3) .And. (.Not. _lRet)
         Sleep(5000)
         If LockByName(_cChaveLock, .T., .T.)
             _lRet := .T.
         EndIf
         _nCont++
-    EndDo  // Alterado de ENDDO para EndDo
+    EndDo
 Return _lRet
 
-
 /*/{Protheus.doc} Gravalog
-//Responsavel por gravar log utilizando metodo ZMntMsJson 
-@param      
-@return     Lógico
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		
-@Historico 
+Envia mensagem de log para o objeto ZMntMsgJson associado.
 /*/
-Method Gravalog(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson) Class ProcessaLCCliente
-    Self:oMntMsgJson:AddMsgByRef(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
-Return Nil    
+Method Gravalog(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson) As Variant Class ProcessaLCCliente
+Default _nLinha    := 0
+Default _cCampo    := ""
+Default _xValorCpo := ""
+Default _xValorXls := ""
+Default _nReg      := 0
+Default _cDoc      := ""
+Default _oJson     := Nil
 
-
-/*/{Protheus.doc} ZAjustaCpo
-//Responsavel por retornar campo comm formatação para gravvar a query  
-@param      
-@return     Variavel
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		'
-@Historico 
-/*/
-Static Function ZAjustaCpo(_xValor, _cCampo)
-Local _xRet     := _xValor          As Variant
-Local _cTipo    :=  ""              As CharacTer
-    _cTipo := TamSX3(_cCampo)[3]
-    If _cTipo == "N"
-        _xRet := cValToChar(_xValor)
-    ElseIf _cTipo == "D"
-        _xRet := "'"+_xValor+"'"
-    ElseIf _cTipo == "L"
-        If _xValor
-            _xRet := "'T'"
-        Else 
-            _xRet := "'F'"
-        Endif
-    Else 
-        _xRet := "'"+_xValor+"'"
-    Endif 
-Return  _xRet   
-
+    If ValType(Self:oMntMsgJson) == "O"
+        Self:oMntMsgJson:AddMsgByRef(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
+    EndIf
+Return Nil
 
 /*/{Protheus.doc} CalculaDepositoLC
-//localizar valore disponivei conforme deposito do cliente
-@param      
-@return     Numerico
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		
-@Historico 
+Consulta saldos ativos de depósito à vista do cliente na tabela ZA8.
 /*/
-Method CalculaDepositoLC() Class ProcessaLCCliente
-Local _cFilFRocha   := AllTrim(SuperGetMV("CMP_FIL301",, "2010033001"))		As CharacTer  //pro enquanto somente funcionara para filial franco da rocha
-Local _cAliasPesq   := GetNextAlias()                                       As CharacTer
-Local _cUtilizado   := "U"                                                  As CharacTer
-Local _cCodCli                                                              As CharacTer 
-Local _cLojaCli                                                             As CharacTer
-Local _cFilial                                                              As CharacTer
-Local _cFilPrc                                                              As CharacTer
-Local _nValDeposito := 0                                                    As Numeric
-Local _aFilProcessa := Self:_aFilProcessa                                   As Array
+Method CalculaDepositoLC() As Numeric Class ProcessaLCCliente
+Local _cFilFRocha   := AllTrim(SuperGetMV("CMP_FIL301",, "2010033001")) As Character
+Local _cAliasPesq   := GetNextAlias()                                     As Character
+Local _cUtilizado   := "U"                                                As Character
+Local _cCodCli      := ""                                                 As Character
+Local _cLojaCli     := ""                                                 As Character
+Local _cFilZA8      := ""                                                 As Character
+Local _nValDeposito := 0                                                 As Numeric
+Local _nPosCpo      := 0                                                 As Numeric
+Local _aFilProcessa := Self:_aFilProcessa                                 As Array
+Local _aItens       := {}                                                 As Array
+Local _oItemDep     := Nil                                                As Object
 
 Begin Sequence
-    //Tem que existir campo
-    If SA1->(FieldPos("A1_XLCDEPA")) == 0
-        Break 
-    Endif 
-    //Caso não esteja criado a tabela
-    If !ExisteSX2( "ZA8" )
+    If SA1->(FieldPos("A1_XLCDEPA")) == 0 .Or. .Not. AliasInDic("ZA8")
         Break
-    Endif 
-    _cFilial    := Self:oSaldoLC["a1_filial"]               // Filial Cadastro do Cliente    
-    _cCodCli    := Self:oSaldoLC["a1_cod"]                  // Codigo do Cliente    
-    _cLojaCli   := Self:oSaldoLC["a1_loja"]                 // Loja do Cliente
-    _cFilPrc    := Self:oSaldoLC["grava"]["a1_xlcfil"]      //Filial para processamento 
-	If Empty(_cCodCli) .Or. Empty(_cLojaCli) 
-		Break 
-	Endif
-    //Indicação de filial do limite de credito, atualmente será utilizado para Filial Franco da Rocha
-    _nPosCpo := Ascan(_aFilProcessa,{|x| AllTrim(x[2]) == AllTrim(_cFilFRocha) })
-    If _nPosCpo == 0
-        Break 
-    Endif 
-    If !SA1->A1_XLCFIL $ "9_"+_aFilProcessa[_nPosCpo,1]
+    EndIf
+    _cCodCli  := AllTrim(Self:oSaldoLC["a1_cod"])
+    _cLojaCli := AllTrim(Self:oSaldoLC["a1_loja"])
+    If Empty(_cCodCli) .Or. Empty(_cLojaCli)
         Break
-    Endif 
-	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
-		SELECT 	ZA8.R_E_C_N_O_ AS NREGZA8
-				, ZA8.ZA8_DTDEP
-				, ZA8.ZA8_SALDO
-				, SUM(NVL(ZA8.ZA8_SALDO, 0)) OVER() AS SALDOLC
-		FROM  %Table:ZA8% ZA8
-		WHERE 	ZA8.%notDel%
-			AND ZA8.ZA8_FILIAL  = %Exp:_cFilial%
-			AND ZA8.ZA8_CODCLI  = %Exp:_cCodCli%
-			AND ZA8.ZA8_LOJACL 	= %Exp:_cLojaCli%
-			AND ZA8.ZA8_SALDO 	> 0
-			AND ZA8.ZA8_ATIVO 	= '1'
-			AND ZA8.ZA8_STATUS 	<> %Exp:_cUtilizado% 
-		ORDER BY ZA8.ZA8_DTDEP  
-	EndSQL	
-	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->SALDOLC == 0
-		Break 
-	Endif 	
-	While (_cAliasPesq)->(!Eof())
-        Self:oSaldoLC[oSaldoDeposito] ["saldocli"]          += (_cAliasPesq)->SALDOLC       //Saldo total do cliente
-        Self:oSaldoLC[oSaldoDeposito] ["saldodisponivel"]   += (_cAliasPesq)->ZA8_SALDO       //Saldo total a ser utilizado
-        Self:oSaldoLC[oSaldoDeposito] ["valordeposito"]     += (_cAliasPesq)->ZA8_DTDEP     //Valor do deposito
-        Self:oSaldoLC[oSaldoDeposito] ["nregZA8"]           += (_cAliasPesq)->NREGZA8       //Numero de registro do ZA8
-	    (_cAliasPesq)->(DbSkip())
-	EndDo
-    _nValDeposito := Self:oSaldoLC[oSaldoDeposito] [saldocli]
+    EndIf
+    _nPosCpo := AScan(_aFilProcessa, {|x| AllTrim(x[2]) == _cFilFRocha})
+    If _nPosCpo == 0 .Or. .Not. (AllTrim(SA1->A1_XLCFIL) $ "9_" + AllTrim(_aFilProcessa[_nPosCpo, 1]))
+        Break
+    EndIf
+    _cFilZA8 := FWXFilial("ZA8", _cFilFRocha)
+    BeginSql Alias _cAliasPesq
+        %NoParser%
+        SELECT ZA8.R_E_C_N_O_ AS NREGZA8,
+               ZA8.ZA8_COD,
+               ZA8.ZA8_DTDEP,
+               ZA8.ZA8_SALDO,
+               SUM(NVL(ZA8.ZA8_SALDO, 0)) OVER() AS SALDOLC
+        FROM %Table:ZA8% ZA8
+        WHERE ZA8.%notDel%
+          AND ZA8.ZA8_FILIAL = %Exp:_cFilZA8%
+          AND ZA8.ZA8_CODCLI = %Exp:_cCodCli%
+          AND ZA8.ZA8_LOJACL = %Exp:_cLojaCli%
+          AND ZA8.ZA8_SALDO  > 0
+          AND ZA8.ZA8_ATIVO  = '1'
+          AND ZA8.ZA8_STATUS <> %Exp:_cUtilizado%
+        ORDER BY ZA8.ZA8_DTDEP, ZA8.ZA8_COD
+    EndSql
+    If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->SALDOLC <= 0
+        Break
+    EndIf
+    _nValDeposito := (_cAliasPesq)->SALDOLC
+    While (_cAliasPesq)->(!Eof())
+        _oItemDep := JsonObject():New()
+        _oItemDep["nregza8"] := (_cAliasPesq)->NREGZA8
+        _oItemDep["cod"]     := AllTrim((_cAliasPesq)->ZA8_COD)
+        _oItemDep["dtdep"]   := (_cAliasPesq)->ZA8_DTDEP
+        _oItemDep["saldo"]   := (_cAliasPesq)->ZA8_SALDO
+        AAdd(_aItens, _oItemDep)
+        (_cAliasPesq)->(DbSkip())
+    EndDo
+    Self:oSaldoLC["oSaldoDeposito"]["saldocli"]        := _nValDeposito
+    Self:oSaldoLC["oSaldoDeposito"]["saldodisponivel"] := _nValDeposito
+    Self:oSaldoLC["oSaldoDeposito"]["valordeposito"]   := _nValDeposito
+    Self:oSaldoLC["oSaldoDeposito"]["itens"]           := _aItens
 End Sequence
-Return  _nValDeposito 
 
+If Select(_cAliasPesq) <> 0
+    (_cAliasPesq)->(DbCloseArea())
+EndIf
+Return _nValDeposito
 
-/*/{Protheus.doc} ZAtuLCVista
-Responsavel por avaliar os saldos a vista para Limite de Credito e abater caso existam
-@param      
-@return     Lógico
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		'
-@Historico 
+/*/{Protheus.doc} ZAtuLCDeposito
+Abate o valor do documento nos depósitos à vista disponíveis (ZA8) e registra em ZA9.
 /*/
-Method ZAtuLCDeposito( _cFilial, _nValTotPed, _cCodCli, _cLojaCli) Class ProcessaLCCliente
-Local _cAliasPesq   := GetNextAlias()               As Character
-Local _cStatus		:= ""					        As Character
-Local _cMsg         := ""                           As CharacTer
-Local _cUtilizado   := "U"					        As Character
-
-Local _lRet 		:= .T. 				            As Logical
-Local _nSaldo 		:= 0				            As Numeric
-Local _nSaldoLib	:= 0				            As Numeric
-Local _nSaldoFinal	:= 0				            As Numeric
-Local _nPos 							            As Numeric
+Method ZAtuLCDeposito(_nValTotPed, _cCodCli, _cLojaCli, _cTpoDoc, _cNumDoc) As Logical Class ProcessaLCCliente
+Local _cFilFRocha  := AllTrim(SuperGetMV("CMP_FIL301",, "2010033001")) As Character
+Local _cAliasPesq  := GetNextAlias()                                     As Character
+Local _cUtilizado  := "U"                                                As Character
+Local _cFilZA8     := ""                                                 As Character
+Local _cStatus     := ""                                                 As Character
+Local _cMsg        := ""                                                 As Character
+Local _lRet        := .T.                                                As Logical
+Local _nSaldo      := 0                                                 As Numeric
+Local _nSaldoLib   := 0                                                 As Numeric
+Local _nSaldoRest  := 0                                                 As Numeric
+Local _nSaldoFinal := 0                                                 As Numeric
 
 Default _nValTotPed := 0
 Default _cCodCli    := Self:_cCliFat
 Default _cLojaCli   := Self:_cLoja
-Default _cFilial    := ""
-Default _cTpoDoc    := ""
+Default _cTpoDoc    := "DOC"
+Default _cNumDoc    := ""
 
 Begin Sequence
-    If _nValTotPed == 0
-        _cMsg := "Não informado valor do documento, verificar com ADM Sistemas "
+    If _nValTotPed <= 0 .Or. Empty(_cCodCli) .Or. Empty(_cLojaCli)
+        _cMsg := "Valor do documento ou cliente/loja inválidos para abate de depósito à vista."
+        Self:Gravalog("02", _cMsg)
+        _lRet := .F.
         Break
-    Endif
-
-    //localizar deposito em abertos
-	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 
-		SELECT 	ZA8.R_E_C_N_O_ AS NREGZA8
-				, ZA8.ZA8_DTDEP
-				, ZA8.ZA8_SALDO
-				, SUM(NVL(ZA8.ZA8_SALDO, 0)) OVER() AS SALDOLC
-		FROM  %Table:ZA8% ZA8
-		WHERE 	ZA8.%notDel%
-			AND ZA8.ZA8_FILIAL  = %Exp:_cFilial%
-			AND ZA8.ZA8_CODCLI  = %Exp:_cCodCli%
-			AND ZA8.ZA8_LOJACL 	= %Exp:_cLojaCli%
-			AND ZA8.ZA8_SALDO 	> 0
-			AND ZA8.ZA8_ATIVO 	= '1'
-			AND ZA8.ZA8_STATUS 	<> %Exp:_cUtilizado% 
-		ORDER BY ZA8.ZA8_DTDEP  
-	EndSQL	
-	If (_cAliasPesq)->(Eof()) .Or. (_cAliasPesq)->SALDOLC == 0
-		Break 
-	Endif 	
-
-	_nSaldo := _nValTotPed	
-    While (_cAliasPesq)->(!Eof())
-		_nSaldoLib := 0
-		If (_cAliasPesq)->ZA8_SALDO == _nSaldo
-			_cStatus 	:= "1" 	//Utilizado
-			_nSaldoLib  := (_cAliasPesq)->ZA8_SALDO
-			_nSaldo 	:= 0
-		//quando o valor existente for menor que o pedido (saldo) 	
-		ElseIf (_cAliasPesq)->ZA8_SALDO <> 0 .And. (_cAliasPesq)->ZA8_SALDO < _nSaldo
-			_cStatus 	:= "1" 	//Utilizado
-			_nSaldoLib  := (_cAliasPesq)->ZA8_SALDO
-			_nSaldo 	:= _nSaldo - (_cAliasPesq)->ZA8_SALDO
-		 ElseIf (_cAliasPesq)->ZA8_SALDO > _nSaldo
-			_cStatus 	:= "2" 	//Parcial
-			_nSaldoLib  := _nSaldo
-			_nSaldo		:= 0
-		Endif
-		ZGrvLCVista((_cAliasPesq)->SALDOLC , _nSaldoLib, _nValTotPed, _cStatus)
-		//Somente somar saldofinal
-		//se zerou saldo posso sair
-		If _nSaldo == 0
-			Exit
-		Endif 
-    EndDo     
-
-	//Chamo a somatória dos valores para ter o saldo atual
-	_nSaldoFinal := 0
-	For _nPos := 1 To Len(_aSaldo)
-		_nSaldoFinal += _aSaldo[_nPos, 1]
-	Next _nPos
-	//Atualizar saldo no SA1
-	// montar select ZA8 para pegar o saldo novamente
-	If SA1->(RecLock("SA1",.F.))
-		SA1->(FieldPut(	FieldPos("A1_XLCDEPA")	, _nSaldoFinal	))
-		SA1->(MsUnlock())
-	Endif
-
+    EndIf
+    _cFilZA8 := FWXFilial("ZA8", _cFilFRocha)
+    BeginSql Alias _cAliasPesq
+        %NoParser%
+        SELECT ZA8.R_E_C_N_O_ AS NREGZA8,
+               ZA8.ZA8_SALDO
+        FROM %Table:ZA8% ZA8
+        WHERE ZA8.%notDel%
+          AND ZA8.ZA8_FILIAL = %Exp:_cFilZA8%
+          AND ZA8.ZA8_CODCLI = %Exp:_cCodCli%
+          AND ZA8.ZA8_LOJACL = %Exp:_cLojaCli%
+          AND ZA8.ZA8_SALDO  > 0
+          AND ZA8.ZA8_ATIVO  = '1'
+          AND ZA8.ZA8_STATUS <> %Exp:_cUtilizado%
+        ORDER BY ZA8.ZA8_DTDEP, ZA8.R_E_C_N_O_
+    EndSql
+    If (_cAliasPesq)->(Eof())
+        Break
+    EndIf
+    _nSaldo := _nValTotPed
+    While (_cAliasPesq)->(!Eof()) .And. _nSaldo > 0
+        If (_cAliasPesq)->ZA8_SALDO <= _nSaldo
+            _cStatus    := "U" // Utilizado Total
+            _nSaldoLib  := (_cAliasPesq)->ZA8_SALDO
+            _nSaldoRest := 0
+            _nSaldo     := _nSaldo - _nSaldoLib
+        Else
+            _cStatus    := "P" // Saldo Parcial
+            _nSaldoLib  := _nSaldo
+            _nSaldoRest := (_cAliasPesq)->ZA8_SALDO - _nSaldoLib
+            _nSaldo     := 0
+        EndIf
+        Self:ZGrvLCVista((_cAliasPesq)->NREGZA8, _nSaldoRest, _nSaldoLib, _nValTotPed, _cStatus, _cTpoDoc, _cNumDoc)
+        (_cAliasPesq)->(DbSkip())
+    EndDo
+    _nSaldoFinal := Self:CalculaDepositoLC()
+    If SA1->(FieldPos("A1_XLCDEPA")) > 0 .And. SA1->(RecLock("SA1", .F.))
+        SA1->A1_XLCDEPA := _nSaldoFinal
+        SA1->(MsUnlock())
+    EndIf
 End Sequence
 
-Return _lRet	
-
+If Select(_cAliasPesq) <> 0
+    (_cAliasPesq)->(DbCloseArea())
+EndIf
+Return _lRet
 
 /*/{Protheus.doc} ZGrvLCVista
-Responsavel por Ação de Gravar valores utilizados na LC credito a vista
-@param      
-@return     
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		'
-@Historico 
+Atualiza o saldo/status do depósito na ZA8 e grava o histórico na ZA9.
 /*/
-Static Function ZGrvLCVista(_nSaldo, _nSaldoLib, _nValTotPed, _cStatus)
-Local _cObs		:= ""					As Character
+Method ZGrvLCVista(_nRegZA8, _nSaldoRest, _nSaldoLib, _nValTotPed, _cStatus, _cTpoDoc, _cNumDoc) As Logical Class ProcessaLCCliente
+Local _cObs := "" As Character
 
-	ZA8->(DbGoto(_aSaldo[4]))  //posicionar numero de registro
-    If Empty(ZA8->ZA8_COD)
-        _cMsg := "Nenhum registro selecionado para cancelamento."
-        Return nil
-    Endif
-    If !Empty(ZA8->ZA8_DTCANC)
-        _cMsg := "Este registro já se encontra cancelado!"
-        Return nil
-    Endif
+    ZA8->(DbGoTo(_nRegZA8))
+    If Empty(ZA8->ZA8_COD) .Or. !Empty(ZA8->ZA8_DTCANC)
+        Return .F.
+    EndIf
 
-    If ZA9->(RecLock("ZA9", .T.))
-		_cObs := "Utilizado: "+AllTrim(cValtoChar(_nSaldoLib))+" Tipo "+If(_cStatus=="1","Total","Parcial") +" Saldo deposito: "+AllTrim(cValtoChar(_aSaldo[2]))+" Abatido do Valor Total: "+AllTrim(cValtoChar(_aSaldo[1]))
-		ZA9->(FieldPut(	FieldPos("ZA9_FILIAL")	, FwXFilial("ZA9")	))
-		ZA9->(FieldPut(	FieldPos("ZA9_COD")		, ZA8->ZA8_COD		))
-		ZA9->(FieldPut(	FieldPos("ZA9_CODCLI")	, ZA8->ZA8_CODCLI	))
-		ZA9->(FieldPut(	FieldPos("ZA9_LOJACL")	, ZA8->ZA8_LOJACL	))
-		ZA9->(FieldPut(	FieldPos("ZA9_TPDOC")	, cTpoDoc	        ))
-		ZA9->(FieldPut(	FieldPos("ZA9_NRDOC")	, VS1->VS1_NUMORC	))
-		ZA9->(FieldPut(	FieldPos("ZA9_VLRDOC")	, VS1->VS1_VTOTNF	))
-		ZA9->(FieldPut(	FieldPos("ZA9_DTDOC")	, Date()			))
-		ZA9->(FieldPut(	FieldPos("ZA9_SLDLC")	, _nSaldo		    ))
-		ZA9->(FieldPut(	FieldPos("ZA9_VLRUTIL")	, _nSaldoLib		))
-//		ZA9->(FieldPut(	FieldPos("ZA9_DTEXT")	, 					))
-//		ZA9->(FieldPut(	FieldPos("ZA9_DTCANC")	,					))
-//		ZA9->(FieldPut(	FieldPos("ZA9_USUCAN")	,					))
-		ZA9->(FieldPut(	FieldPos("ZA9_OBS")		, _cObs				))
-		ZA9->(FieldPut(	FieldPos("ZA9_STATUS")	, _cStatus		))
-		ZA9->(MsUnLock())
-	Endif 
-	//Atualizo o registro do depósito
-    If ZA8->(RecLock("ZA8", F.))
-		_cObs := ZA8->ZA8_OBS + _cObs
-		ZA8->(FieldPut(	FieldPos("ZA8_STATUS")	, _cStatus		))
-		ZA8->(FieldPut(	FieldPos("ZA8_SALDO")	, _aSaldo[2]	))
-		ZA8->(FieldPut(	FieldPos("ZA8_OBS")		, _cObs			))
-		ZA8->(MsUnLock())
-    Endif
-Return nil
+    _cObs := "Utilizado: " + AllTrim(cValToChar(_nSaldoLib)) + ;
+             " | Tipo: " + IIf(_cStatus == "U", "Total", "Parcial") + ;
+             " | Saldo Restante: " + AllTrim(cValToChar(_nSaldoRest)) + ;
+             " | Doc: " + AllTrim(_cNumDoc)
 
+    If AliasInDic("ZA9") .And. ZA9->(RecLock("ZA9", .T.))
+        ZA9->ZA9_FILIAL  := FWXFilial("ZA9")
+        ZA9->ZA9_COD     := ZA8->ZA8_COD
+        ZA9->ZA9_CODCLI  := ZA8->ZA8_CODCLI
+        ZA9->ZA9_LOJACL  := ZA8->ZA8_LOJACL
+        ZA9->ZA9_TPDOC   := _cTpoDoc
+        ZA9->ZA9_NRDOC   := _cNumDoc
+        ZA9->ZA9_VLRDOC  := _nValTotPed
+        ZA9->ZA9_DTDOC   := Date()
+        ZA9->ZA9_SLDLC   := _nSaldoRest
+        ZA9->ZA9_VLRUTIL := _nSaldoLib
+        ZA9->ZA9_OBS     := _cObs
+        ZA9->ZA9_STATUS  := _cStatus
+        ZA9->(MsUnlock())
+    EndIf
+
+    If ZA8->(RecLock("ZA8", .F.))
+        ZA8->ZA8_STATUS := _cStatus
+        ZA8->ZA8_SALDO  := _nSaldoRest
+        ZA8->ZA8_OBS    := AllTrim(ZA8->ZA8_OBS) + " " + _cObs
+        ZA8->(MsUnlock())
+    EndIf
+Return .T.
 
 /*/{Protheus.doc} LocalizaCliLC
-Responsavel por retornar os parametros utilizados no processo LC, este metodo poderá ser chamado externamente
-@param      
-@return     
-@author     CAOA - DAC Denilso
-@project    GAP758 - Melhoria Limite de Credito a vista
-@since      29/09/2026
-@Obs		'
-@Historico 
+Retorna os parâmetros de Limite de Crédito para o cliente/filial informados.
 /*/
-Method LocalizaCliLC(_cCliFat As CharacTer, _cFilOri)  Class ProcessaLCCliente
-Local _nRegSA1                                      As Numeric
-Local _nPos                                         As Numeric
-Local _nPosCpo                                      As Numeric 
-Local _cAliasPrc                                    As CharacTer
-Local _cMsg         := ""                           As Character
-Local _aFilProcessa := {}                           As Array
-Local _oParametro   := JsonObject():New()           As Object
+Method LocalizaCliLC(_cCliFat, _cFilOri) As Object Class ProcessaLCCliente
+Local _nRegSA1      := 0                    As Numeric
+Local _nPos         := 0                    As Numeric
+Local _nPosCpo      := 0                    As Numeric
+Local _cAliasPrc    := ""                   As Character
+Local _cMsg         := ""                   As Character
+Local _cFilial      := ""                   As Character
+Local _aFilProcessa := {}                   As Array
+Local _oParametro   := JsonObject():New()   As Object
 
-Default _cCliFat    := ""
-Default _cFilOri    := ""
+Default _cCliFat := ""
+Default _cFilOri := ""
 
 Begin Sequence
-    Self:_cCliFat	:= _cCliFat  
-    If Empty(_cCliFat)
-        _cMsg := "Necessario informar cliente para localizar filiais e parametros, não veio informado o, comunicar ADM Sistemas."
-       Break 
-    Endif 
-
-    //Carrega as filiais de acordo com a Filial que deverá estar no cliente independente de ter ou não a filial 
-    If ! Self:GetFiliaisProcessa()
-        _cMsg := "Erro ao carregar filiais para processamento nao encontradas, comunicar ADM Sistemas."
+    Self:_cCliFat := AllTrim(_cCliFat)
+    _cFilOri      := AllTrim(_cFilOri)
+    If Empty(Self:_cCliFat)
+        _cMsg := "Necessário informar o cliente para localizar filiais e parâmetros de LC."
         Break
-    Endif
+    EndIf
+    If .Not. Self:GetFiliaisProcessa()
+        _cMsg := "Erro ao carregar filiais para processamento de LC. Comunicar ADM Sistemas."
+        Break
+    EndIf
     _aFilProcessa := Self:_aFilProcessa
-    //No caso seja enviado a filial procuro a filial no parametro para posterior selecao
     If !Empty(_cFilOri)
-        _nPosCpo := Ascan(_aFilProcessa,{|x| AllTrim(x[2]) == _cFilOri})
+        _nPosCpo := AScan(_aFilProcessa, {|x| AllTrim(x[2]) == _cFilOri})
         If _nPosCpo == 0
-            _cMsg := "Não localizada a Filial "+_cFilOri+" para o processo na seleção de filiais para LC."
-            Break 
-        Endif 
-    Endif 
-    If !Self:SelectProcesso()
-        _cMsg := "Nao Localizado cliente "+_cCliFat+" encontrado com os critérios informados para LC."
+            _cMsg := "Filial " + _cFilOri + " não localizada na relação de filiais de LC."
+            Break
+        EndIf
+    EndIf
+    If .Not. Self:SelectProcesso()
+        _cMsg := "Cliente " + Self:_cCliFat + " não localizado com os critérios informados para LC."
         Break
-    Endif 
-    _cAliasPrc  := Self:_cAliasLC
-    //certifica que existe a seleção do SA1
-    If ValType(_cAliasPrc) <> "C".Or. Select(_cAliasPrc) == 0
-        _cMsg := "Não foi localizado LC para o cliente "+_cCliFat+" de acordo com o retorno de seleção processo, comunicar ADM Sistemas."
+    EndIf
+    _cAliasPrc := Self:_cAliasLC
+    If Empty(_cAliasPrc) .Or. Select(_cAliasPrc) == 0
+        _cMsg := "Seleção da SA1 não disponível para o cliente " + Self:_cCliFat + "."
         Break
-    Endif 
-    _nRegSA1    := (_cAliasPrc)->NREGSA1
+    EndIf
+    _nRegSA1 := (_cAliasPrc)->NREGSA1
+    (_cAliasPrc)->(DbCloseArea())
     SA1->(DbGoTo(_nRegSA1))
-    //0=Nenhum;1=Montadora;2=Pecas;9=Ambos 
-    If Empty(SA1->A1_XLCFIL) .Or. SA1->A1_XLCFIL == "0" 
-        _cMsg :=  "Cliente "+SA1->A1_COD+" não possui Filial Status indicada para LC."
-        Break 
-    Endif
-    //Irei verificar se estiver informado a filial somente a seleção do mesmo 
-    If _nPosCpo > 0  //Significa que foi selecionada uma filial
-        If SA1->A1_XLCFIL <> "9" .And. AllTrim( _aFilProcessa[_nPosCpo, 2]) <> SA1->A1_XLCFIL  //se não for a filial que esta no processo LC e for diferente de todas
-            _cMsg   := "A indicação "+SA1->A1_XLCFIL+" no cadastro de Cliente esta diferente da seleção de filiais "+_aFilProcessa[_nPosCpo, 2]+", para filial "+_cFilOri+" nao atendendo a filial indicada do cadastro de clientes do processo LC."
-            Break 
-        Endif 
-        _cFilial    := AllTrim( _aFilProcessa[_nPosCpo, 2] )
-        _oParametro[_cFilial] := Self:FilParametro( _aFilProcessa[_nPos, 2] )
-    //Caso contrario enviar todas 
-    Else 
-        For _nPos := 1 To Len( _aFilProcessa ) 
-            _cFilial := AllTrim( _aFilProcessa[_nPos, 2] )
-            _oParametro[_cFilial] := Self:FilParametro( _aFilProcessa[_nPos, 2] )
-        Next
-    Endif     
-End Sequence 
+    If Empty(SA1->A1_XLCFIL) .Or. SA1->A1_XLCFIL == "0"
+        _cMsg := "Cliente " + AllTrim(SA1->A1_COD) + " não possui Filial Status indicada (A1_XLCFIL)."
+        Break
+    EndIf
+    If _nPosCpo > 0
+        If SA1->A1_XLCFIL <> "9" .And. AllTrim(_aFilProcessa[_nPosCpo, 1]) <> AllTrim(SA1->A1_XLCFIL)
+            _cMsg := "Indicação A1_XLCFIL (" + AllTrim(SA1->A1_XLCFIL) + ") do cliente diverge da filial " + _cFilOri + "."
+            Break
+        EndIf
+        _cFilial              := AllTrim(_aFilProcessa[_nPosCpo, 2])
+        _oParametro[_cFilial] := Self:FilParametro(_cFilial)
+    Else
+        For _nPos := 1 To Len(_aFilProcessa)
+            _cFilial              := AllTrim(_aFilProcessa[_nPos, 2])
+            _oParametro[_cFilial] := Self:FilParametro(_cFilial)
+        Next _nPos
+    EndIf
+End Sequence
+
 If !Empty(_cMsg)
     _oParametro["log_lc"] := _cMsg
-Endif 
-Return _oParametro 
+EndIf
+Return _oParametro
 
+/*/{Protheus.doc} MntLayout
+Define o layout personalizado de colunas e legendas no ZMntMsgJson para ProcessaLCCliente.
+/*/
+Method MntLayout() As Variant Class ProcessaLCCliente
+Local _aCabecLay := {}                 As Array
+Local _aOpcao    := {}                 As Array
+Local _cClasse   := GetClassName(Self) As Character
 
-//Layout que será utilizado log
-Method MntLayout() Class ProcessaLCCliente
-Local _aCabecLay    := {}                   As Array
-Local _aOpcao       := {}                   As Array
-Local _cClasse      := GetClassName(Self)       As Character
+    // Json            Campo         Titulo        Tp   Tam  Dec  Pict   Ord  Visualiza
+    AAdd(_aCabecLay, {"Descricao" , "LOG_DESC" , "Descrição" , "C", 150, 00, "@!", 01, .T.})
+    AAdd(_aCabecLay, {"Referencia", "LOG_REF"  , "Status"    , "C", 002, 00, ""  , 06, .T.})
 
-                    // Json           Campo          Titulo              Tp  Tam  Dec Pict    Ord  Viualiza 
-    AAdd(_aCabecLay, {"Descricao"   , "LOG_DESC"    ,"Descrição"        ,"C", 150, 00, "@!"  , 01, .T. })
-    AAdd(_aCabecLay, {"Referencia"  , "LOG_REF"     ,"Status"           ,"C", 002, 00,       , 02, .T. })
+    // Regra              Cor          Titulo
+    AAdd(_aOpcao, {"LOG_REF == '00'", "WHITE" , "Início"})
+    AAdd(_aOpcao, {"LOG_REF == '01'", "GREEN" , "Alterado Registro"})
+    AAdd(_aOpcao, {"LOG_REF == '02'", "RED"   , "Reg Tabela com Inconsistências"})
+    AAdd(_aOpcao, {"LOG_REF == '03'", "BLUE"  , "Informativo"})
+    AAdd(_aOpcao, {"LOG_REF == '99'", "BLACK" , "Final"})
 
-                // Regra             Cor             Titulo
-    Aadd(_aOpcao,{"LOG_REF == '00'", "WHITE"      , "Inicio"                         , })
-    Aadd(_aOpcao,{"LOG_REF == '01'", "GREEN"      , "Alterado Registro"})
-    Aadd(_aOpcao,{"LOG_REF == '02'", "RED"        , "Reg Tabela com Inconsistências"})
-    Aadd(_aOpcao,{"LOG_REF == '03'", "BLUE"       , "Informativo"})
-    Aadd(_aOpcao,{"LOG_REF == '99'", "BLACK"      , "Final"})
+    Self:oMntMsgJson:IncluiLayout(_aCabecLay, _aOpcao, _cClasse)
+Return Nil
 
-    Self:oMntMsgJson:IncluiLayout( _aCabecLay, _aOpcao, _cClasse )
-Return Nil     
+/*/{Protheus.doc} ZAjustaCpo
+Formata o valor de acordo com o tipo do campo no dicionário para montagem de SQL.
+/*/
+Static Function ZAjustaCpo(_xValor, _cCampo)
+Local _xRet  := _xValor As Variant
+Local _cTipo := ""      As Character
 
-
-
+    _cTipo := TamSX3(_cCampo)[3]
+    If _cTipo == "N"
+        _xRet := cValToChar(IIf(ValType(_xValor) == "N", _xValor, Val(cValToChar(_xValor))))
+    ElseIf _cTipo == "D"
+        _xRet := "'" + AllTrim(cValToChar(_xValor)) + "'"
+    ElseIf _cTipo == "L"
+        _xRet := IIf(_xValor, "'T'", "'F'")
+    Else
+        _xRet := "'" + StrTran(AllTrim(cValToChar(_xValor)), "'", "''") + "'"
+    EndIf
+Return _xRet

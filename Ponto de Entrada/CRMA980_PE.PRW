@@ -3,10 +3,10 @@
 
 /*/{Protheus.doc} CRMA980
 Ponto de Entrada para Cadastro de cliente MVC
-@author CAOA
+@author 	CAOA
 @since 
-@version V.03 
-@project
+@version 	V.03 
+@project	GAP758 - Melhoria Limite de Credito a vista  DAC 17/11/2026
 @history    DAC Denilso - 24/02/2023 
             GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalizacao Limite de Credito)
             Revictalizacao processo limite de Credito, anteriormente iniciariam o processo com um campo Matriz, apos analise

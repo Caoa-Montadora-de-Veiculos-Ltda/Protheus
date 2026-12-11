@@ -15,11 +15,38 @@ Obs......:
             GRUPO CAOA GAP FIN108 - Revitalização Credito [ Montadora ]
             Unificação Peças com Montadora
 			DAC Denilso - 19/10/20256
-			GAP758 - Melhoria Limite de Credito a vista
+			GAP758 - Melhoria Limite de Credito a vista e processo de calculo de limite de credito
+					Montado classe para calcular 
 =====================================================================================
 */
+User Function FATF014(_cCliFat, _cTpCred, _cLoja, _lZera, _cStatusFil, _lViewLog)
+Local _nRegSA1 		:= SA1->(Recno()) 		As Numeric
+Local _oController 	 						As Object 
+Local _oRetLC								As Object 
+Local _lJob 								As Logical
 
-User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
+Default _cCliFat			:= "" 
+Default _cTpCred			:= "" 
+Default _cLoja				:= ""
+Default _cLoja				:= "" 
+Default _lZera				:= .F. 
+Default _cStatusFil			:= ""
+Default _lViewLog			:= .not. IsBlind() 
+
+	_lJob := IsBlind()
+	If Empty(_cCliFat)  .And. _lViewLog
+		MsgStop("Cliente não informado, não é possível processar o limite de crédito.", "Erro", 1, 0, 1)
+		Return Nil
+	Endif 	
+	_oController 	:= ProcessaLCCliente():New()
+	_oRetLC			:= _oController:CalculaLC( _cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lViewLog )
+	SA1->(DbGoto(_nRegSA1))
+Return _oRetLC
+
+
+
+
+User Function XXXZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 
 	Local _aArea      	:= GetArea()
 	Local _nValAtr 		:= 0
@@ -51,11 +78,6 @@ User Function ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera)
 	Default _cTpCred	:= ""
 	Default _lZera		:= .F.
 
-	_lDebug := .F. 
-	If _lDebug 
-		U_ZFT14NOV()
-		Return Nil
-	Endif 
 
 	_cChaveLock := "ZFATF014" + _cFilial + alltrim(str(_nRecno))
 
@@ -1290,51 +1312,9 @@ Default _cTpCred			:= ""
 Default _cLoja				:= "" 
 Default _cStatusFil			:= ""
 Default _lZera				:= .F. 
-Default _lViewLog			:= .T. 
+Default _lViewLog			:= .not. IsBlind() 
 
-	//_oController 	:= ProcessaFaseLC():New()
-	//_oGrava 		:= _oController:RetornaFase("VS1" /*_cTabela*/, 1000 /*_nRegPrc*/, .t. /*_lViewLog*/) 
-	U_XFASEORC()
-	Return Nil
-	
-	_cCliFat := "000002"
 	_oController 	:= ProcessaLCCliente():New()
 	_oGrava			:= _oController:CalculaLC( _cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lViewLog )
-    
-	//_oGrava["a1_xstafp"]  //_cRet
-	//_oGrava["a1_xfpatr"]  //Valor atraso
-	//_oGrava["a1_xlmusa"]  //Valor em aberto
-	//_oGrava["a1_xvalbo"]	//Valores BO
-	//_oGrava["a1_xpedfp"]	//Valores Pedido
-	//_oGrava["a1_xfpsal"]  //Saldo  [Valor credito]
-
-	//		_nLimAvalia := (SA1->A1_XLC +  SA1->A1_XFPSAL) -( SA1->A1_XLMUSA + SA1->A1_XVALBO  + SA1->A1_XVALBO )  ////retirar NCC (06) caso exista pois Ã© crÃ©dito cliente DAC 05/04/2023
-
-/*
-		AADD(_aRet, _cRet    )
-		AADD(_aRet, _nValAtr )
-		AADD(_aRet, _nValAbe )
-		AADD(_aRet, 0 //_nValBo) //BO não faz parte do calculo do limite disponivel
-		AADD(_aRet, _nValPed )
-		AADD(_aRet, _nValCred)
-
-        _oGrava["a1_xtpcred"] := "0"
-        _oGrava["a1_xlc"]     := 0
-        _oGrava["a1_xfpatr"]  := 0
-        _oGrava["a1_xlmusa"]  := 0
-        _oGrava["a1_xvalbo"]  := 0
-        _oGrava["a1_xpedfp"]  := 0
-        _oGrava["a1_xfpsal"]  := 0
-        _oGrava["a1_xblqven"] := " "
-        _oGrava["a1_xdtlc"]   := " "
-        _oGrava["a1_xstafp"]  := "5"
-
-        _oGrava["a1_xfpatr"]  := _oCalculo["valor_atraso"]
-        _oGrava["a1_xlmusa"]  := _oCalculo["valor_aberto"]
-        _oGrava["a1_xvalbo"]  := _oCalculo["valor_bo"]
-        _oGrava["a1_xpedfp"]  := _oCalculo["valor_pedido"]
-        _oGrava["a1_xfpsal"]  := _nSaldo
-
-*/
 	SA1->(DbGoto(_nRegSA1))
 Return _oGrava
