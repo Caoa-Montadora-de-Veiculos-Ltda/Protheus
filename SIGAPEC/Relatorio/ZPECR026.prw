@@ -31,7 +31,7 @@ User Function RZPECR26()
 	Local aRet 			:= {}
 	Local nTotReg		:= 0
 	Local nRegAtual		:= 0
-	Local cDescri 		:=  ""
+	//Local cDescri 		:=  ""
 
 	aAdd(aParamBox, {1 ,"Data De:" 		,cTod("")						,""  ,"",""   ,"", 80	,.T.}) // Tipo caractere
 	aAdd(aParamBox, {1 ,"Data Ate:" 	,cTod("")						,""  ,"",""   ,"", 80	,.T.}) // Tipo caractere
@@ -58,12 +58,13 @@ User Function RZPECR26()
 		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Compras"            , 1 )
 		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Qtde Separada"      , 1 )
 		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "Qtde Pedida"        , 1 )
+		oFWMsExcel:AddColumn( "Relatorio" , "Planilha01" , "BO"         		, 1 )
 
 		If Select( (cAliasTRB) ) > 0
 			(cAliasTRB)->(DbCloseArea())
 		EndIf
 
-		cQuery := "	"																										+ CRLF
+		/*cQuery := "	"																										+ CRLF
 		cQuery += "SELECT "																									+ CRLF
 		cQuery += "    SB9.B9_FILIAL  AS FILIAL, "																			+ CRLF
 		cQuery += "    SB1.B1_ITEMCC  AS MARCA, "																			+ CRLF
@@ -73,7 +74,7 @@ User Function RZPECR26()
 		cQuery += "    (SC7.C7_QUANT - SC7.C7_QUJE) AS COMPRADO, "															+ CRLF
 		cQuery += "    SUM(CASE WHEN VS1.VS1_STATUS = '4' THEN NVL(VS3.VS3_QTDITE, 0) ELSE 0 END) AS QTD_SEP, "				+ CRLF
 		cQuery += "    SUM(CASE WHEN VS1.VS1_STATUS = '0' THEN NVL(VS3.VS3_QTDITE, 0) ELSE 0 END) AS QTD_PED, "				+ CRLF
-		cQuery += "    (SELECT " 																							+ CRLF  ///*+ LEADING(VS1) USE_NL(VS1 VS3) INDEX(VS1) INDEX(VS3) */
+		cQuery += "    (SELECT " 																							+ CRLF  //+ LEADING(VS1) USE_NL(VS1 VS3) INDEX(VS1) INDEX(VS3) 
 		cQuery += "        SUM(VS3.VS3_QTDITE) AS VS3_QTDITE " 																+ CRLF
 		cQuery += "    FROM " +  RetSQLName("VS1") + " VS1 " 																+ CRLF
 		cQuery += "        INNER JOIN " +  RetSQLName("VS3") + " VS3 " 														+ CRLF
@@ -117,18 +118,96 @@ User Function RZPECR26()
 		cQuery += "    SB9.B9_QINI, "																						+ CRLF
 		cQuery += "    (SC7.C7_QUANT - SC7.C7_QUJE), "																		+ CRLF
 		cQuery += "    SB1.B1_ITEMCC "																						+ CRLF
-		cQuery += "ORDER BY SB9.B9_COD "																					+ CRLF
+		cQuery += "ORDER BY SB9.B9_COD "																					+ CRLF*/
 
-		//cQuery := "    --VS3.VS3_NUMORC AS ORCAMENTO,            "
-		//cQuery := "    --SB9.B9_LOCAL   AS ARMAZEM,              "
-		//cQuery := "    --SC7.C7_NUM     AS PEDIDO,               "   
-		//cQuery := "    --SC7.C7_NUM,                             "
-		//cQuery := "    --SB9.B9_LOCAL,                           "
-		//cQuery := "    --VS3.VS3_NUMORC                          "
-		//cQuery := "    SB9.B9_LOCAL                              "
-		//cQuery := "    --VS3.VS3_NUMORC                          "
+		cQuery := "	"																											+ CRLF
+		cQuery += "WITH "																										+ CRLF
+		cQuery += "BO AS ( "																									+ CRLF
+		cQuery += "    SELECT "																									+ CRLF
+		cQuery += "        VS3.VS3_CODITE, "																					+ CRLF
+		cQuery += "        SUM(VS3.VS3_QTDITE) AS VS3_QTDITE "																	+ CRLF
+		cQuery += "    FROM " +  RetSQLName("VS1") + " VS1 "																	+ CRLF
+		cQuery += "        INNER JOIN " +  RetSQLName("VS3") + " VS3 "															+ CRLF
+		cQuery += "            ON VS3.VS3_FILIAL = '"+FwXFilial("VS3")+"' "														+ CRLF
+		cQuery += "            AND VS3.VS3_NUMORC = VS1.VS1_NUMORC "															+ CRLF
+		cQuery += "            AND VS3.D_E_L_E_T_ = ' ' "																		+ CRLF
+		cQuery += "    WHERE VS1.VS1_FILIAL = '"+FwXFilial("VS1")+"' "															+ CRLF
+		cQuery += "            AND ( "																							+ CRLF
+		cQuery += "                (VS1.VS1_STATUS = '0' AND VS1.VS1_XBO = ' ') OR "											+ CRLF
+		cQuery += "                (VS1.VS1_STATUS = '3') OR "																	+ CRLF
+		cQuery += "                (VS1.VS1_STATUS = '0' AND VS1.VS1_XBO = 'S') "												+ CRLF
+		cQuery += "                ) "																							+ CRLF
+		cQuery += "            AND VS1.D_E_L_E_T_ = ' ' "																		+ CRLF
+		cQuery += "    GROUP BY VS3.VS3_CODITE "																				+ CRLF
+		cQuery += "), "																											+ CRLF
+		cQuery += "EST AS ( "																									+ CRLF
+		cQuery += "    SELECT "																									+ CRLF
+		cQuery += "	    SB9.B9_FILIAL, "																						+ CRLF
+		cQuery += "		SB9.B9_COD, "																							+ CRLF
+		cQuery += "		SUM(SB9.B9_QINI) AS ESTOQUE "																			+ CRLF
+		cQuery += "    FROM " +  RetSQLName("SB9") + " SB9 "																	+ CRLF
+		cQuery += "    WHERE SB9.B9_FILIAL = '"+FwXFilial("SB9")+"' "															+ CRLF
+		cQuery += "        AND SB9.B9_LOCAL IN ('02', '10', '11', '90') "														+ CRLF
+		cQuery += "        AND SB9.B9_DATA = TO_CHAR(TRUNC(TO_DATE('"+DTOS(mv_par01)+"', 'YYYYMMDD'), 'MM') - 1, 'YYYYMMDD') "	+ CRLF
+		cQuery += "        AND SB9.D_E_L_E_T_ = ' ' "																			+ CRLF
+		cQuery += "    GROUP BY SB9.B9_FILIAL, SB9.B9_COD "																		+ CRLF
+		cQuery += "), "																											+ CRLF
+		cQuery += "COMPRAS AS ( "																								+ CRLF
+		cQuery += "    SELECT "																									+ CRLF
+		cQuery += "	    SC7.C7_PRODUTO, "																						+ CRLF
+		cQuery += "		SUM(SC7.C7_QUANT - SC7.C7_QUJE) AS COMPRADO "															+ CRLF
+		cQuery += "    FROM " +  RetSQLName("SC7") + " SC7 "																	+ CRLF
+		cQuery += "    WHERE SC7.C7_FILIAL = '"+FwXFilial("SC7")+"' "															+ CRLF
+		cQuery += "        AND (SC7.C7_QUANT - SC7.C7_QUJE) > 0 "																+ CRLF
+		cQuery += "        AND SC7.C7_EMISSAO BETWEEN '"+DTOS(mv_par01)+"' AND '"+DTOS(mv_par02)+"' "							+ CRLF
+		cQuery += "        AND SC7.D_E_L_E_T_ = ' ' "																			+ CRLF
+		cQuery += "    GROUP BY SC7.C7_PRODUTO "																				+ CRLF
+		cQuery += "), "																											+ CRLF
+		cQuery += "ORC AS ( "																									+ CRLF
+		cQuery += "    SELECT "																									+ CRLF
+		cQuery += "	    VS3.VS3_CODITE, "																						+ CRLF
+		cQuery += "        SUM(CASE WHEN VS1.VS1_STATUS = '4' THEN NVL(VS3.VS3_QTDITE, 0) ELSE 0 END) AS QTD_SEP, "				+ CRLF
+		cQuery += "        SUM(CASE WHEN VS1.VS1_STATUS = '0' THEN NVL(VS3.VS3_QTDITE, 0) ELSE 0 END) AS QTD_PED "				+ CRLF
+		cQuery += "    FROM " +  RetSQLName("VS3") + " VS3 "																	+ CRLF
+		cQuery += "    INNER JOIN " +  RetSQLName("VS1") + " VS1 "																+ CRLF
+		cQuery += "        ON VS1.VS1_FILIAL = VS3.VS3_FILIAL "																	+ CRLF
+		cQuery += "        AND VS1.VS1_NUMORC = VS3.VS3_NUMORC "																+ CRLF
+		cQuery += "        AND VS1.D_E_L_E_T_ = ' ' "																			+ CRLF
+		cQuery += "    WHERE VS3.VS3_FILIAL = '"+FwXFilial("VS3")+"' "															+ CRLF
+		cQuery += "        AND VS1.VS1_STATUS IN ('4', '0') "																	+ CRLF
+		cQuery += "        AND VS3.D_E_L_E_T_ = ' ' "																			+ CRLF
+		cQuery += "    GROUP BY VS3.VS3_CODITE "																				+ CRLF
+		cQuery += ") "																											+ CRLF
+		cQuery += "SELECT "																										+ CRLF
+		cQuery += "    EST.B9_FILIAL          AS FILIAL, "																		+ CRLF
+		cQuery += "    SB1.B1_ITEMCC          AS MARCA, "																		+ CRLF
+		cQuery += "    EST.B9_COD             AS CODIGO, "																		+ CRLF
+		cQuery += "    SB1.B1_DESC            AS DESCRICAO, "																	+ CRLF
+		cQuery += "    EST.ESTOQUE			  AS ESTOQUE, "																		+ CRLF
+		cQuery += "    COMPRAS.COMPRADO       AS COMPRADO, "																	+ CRLF
+		cQuery += "    ORC.QTD_SEP            AS QTD_SEP, "																	 	+ CRLF
+		cQuery += "    ORC.QTD_PED            AS QTD_PED, "																		+ CRLF
+		cQuery += "    NVL(BO.VS3_QTDITE, 0)  AS BO "																			+ CRLF
+		cQuery += "FROM EST "																									+ CRLF
+		cQuery += "INNER JOIN " +  RetSQLName("SB1") + " SB1 "																	+ CRLF
+		cQuery += "    ON SUBSTR(SB1.B1_FILIAL, 1, 6) = SUBSTR(EST.B9_FILIAL, 1, 6) "											+ CRLF
+		cQuery += "    AND SB1.B1_COD = EST.B9_COD "																			+ CRLF
+		cQuery += "    AND SB1.D_E_L_E_T_ = ' ' "																				+ CRLF
+		cQuery += "INNER JOIN COMPRAS "																							+ CRLF
+		cQuery += "    ON COMPRAS.C7_PRODUTO = EST.B9_COD "																		+ CRLF
+		cQuery += "INNER JOIN ORC "																								+ CRLF
+		cQuery += "    ON ORC.VS3_CODITE = EST.B9_COD "																			+ CRLF
+		cQuery += "LEFT JOIN BO "																								+ CRLF
+		cQuery += "    ON BO.VS3_CODITE = EST.B9_COD "																			+ CRLF
+		cQuery += "WHERE "																										+ CRLF
+		cQuery += "    SB1.B1_ITEMCC = 'CH' "																					+ CRLF
+		cQuery += "ORDER BY EST.B9_COD "																						+ CRLF
 
-		cQuery := ChangeQuery(cQuery)
+		//Alert("Antes do ChangeQuery " + cQuery)
+
+		//cQuery := ChangeQuery(cQuery)
+
+		//Alert("Passou do ChangeQuery " + cQuery)
 
 		// Executa a consulta.
 		DbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAliasTRB, .T., .T. )
@@ -139,7 +218,7 @@ User Function RZPECR26()
 		(cAliasTRB)->(dbGoTop())
    
 		While !(cAliasTRB)->(EoF())
-			cDescri := Posicione("SB1",1,FWxFilial('SB1') + (cAliasTRB)->COD,"B1_DESC")
+			//cDescri := Posicione("SB1",1,FWxFilial('SB1') + (cAliasTRB)->DESCRICAO,"B1_DESC")
 			// Incrementa a mensagem na régua.
 			nRegAtual++
 			IncProc("Exportando informacoes para Excel... Registo: " + alltrim(Str(nRegAtual)) + " de "+ alltrim(Str(nTotReg)) )
@@ -149,9 +228,6 @@ User Function RZPECR26()
 								(cAliasTRB)->MARCA,;
 								(cAliasTRB)->CODIGO,;
 								(cAliasTRB)->DESCRICAO,;
-								(cAliasTRB)->ORCAMENTO,;
-								(cAliasTRB)->ARMAZEM,;
-								(cAliasTRB)->PEDIDO,;
 								(cAliasTRB)->ESTOQUE,;
 								(cAliasTRB)->COMPRADO,;
 								(cAliasTRB)->QTD_SEP,;
