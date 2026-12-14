@@ -28,7 +28,7 @@ Local _oSaldoLC							    As Object
     //IF SA1->A1_XLC > 0 
     //_aRetLc := U_ZFATF014(cCodcli,cTipoCred) //Verifica saldo usado
     //GAP758 - Melhoria Limite de Credito a vista
-    FATF014(_cCliFat, _cTpCred, _cLoja, _lZera, _cStatusFil, _lViewLog)
+    //ZFATF014(_cCliFat, _cTpCred, _cLoja, _lZera, _cStatusFil, _lViewLog)
     _oCalculoLC := U_ZFATF014( _cCodcli, /*_cTpCred*/, /*_cLoja*/, /*_lZera*/, /*_cStatusFil*/, /*_lViewLog*/ ) //Verifica saldo usado, não mandar o tipo para que localize
     _oSaldoLC   := _oCalculoLC:GetJsonObject("grava")
     _cStatus    := _oSaldoLC["a1_xstafp"]   //SA1->A1_XSTAFP

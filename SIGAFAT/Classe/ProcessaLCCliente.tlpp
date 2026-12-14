@@ -11,22 +11,23 @@ Classe responsável pelo cálculo, validação e atualização dos limites de crédito 
 /*/
 Class ProcessaLCCliente
 
-    Private Data _cChaveLock       As Character
-    Private Data _cFilialLC        As Character
-    Private Data _cLoja            As Character
-    Private Data _lCalculaDeposito As Logical
-    Private Data _lZera            As Logical
-    Private Data _lViewLog         As Logical
-    Private Data _lExternalLogger  As Logical
-    Private Data oSaldoLC          As Object
-    Private Data oMntMsgJson       As Object
+    Private Data _cChaveLock        As Character
+    Private Data _cFilialLC         As Character
+    Private Data _lCalculaDeposito  As Logical
+    Private Data _lZera             As Logical
+    Private Data _lViewLog          As Logical
+    Private Data _lExternalLogger   As Logical
 
-    Public Data _aFilProcessa      As Array
-    Public Data _cAliasLC          As Character
-    Public Data _cCliFat           As Character
-    Public Data _cTpCred           As Character
-    Public Data _cStatusFil        As Character
-    Public Data _lJob              As Logical
+    Private Data oSaldoLC           As Object
+    Private Data oMntMsgJson        As Object
+
+    Public Data _aFilProcessa       As Array
+    Public Data _cAliasLC           As Character
+    Public Data _cCliFat            As Character
+    Public Data _cLojaFat           As Character
+    Public Data _cTpCred            As Character
+    Public Data _cStatusFil         As Character
+    Public Data _lJob               As Logical
 
     Public Method New(_oLogger) Constructor
     Public Method SetLogger(_oLogger As Object) As Variant
@@ -58,18 +59,18 @@ EndClass
 Construtor da classe ProcessaLCCliente.
 /*/
 Method New(_oLogger) Class ProcessaLCCliente
-    Self:_aFilProcessa     := {}
-    Self:_cChaveLock       := ""
-    Self:_cAliasLC         := ""
-    Self:_cCliFat          := ""
-    Self:_cLoja            := ""
-    Self:_cTpCred          := ""
-    Self:_cStatusFil       := ""
-    Self:_cFilialLC        := FWCodFil()
-    Self:_lZera            := .F.
-    Self:_lViewLog         := .F.
-    Self:_lCalculaDeposito := .F.
-    Self:_lJob             := IsBlind()
+    Self:_aFilProcessa      := {}
+    Self:_cChaveLock        := ""
+    Self:_cAliasLC          := ""
+    Self:_cCliFat           := ""
+    Self:_cLojaFat          := ""
+    Self:_cTpCred           := ""
+    Self:_cStatusFil        := ""
+    Self:_cFilialLC         := FWCodFil()
+    Self:_lZera             := .F.
+    Self:_lViewLog          := .F.
+    Self:_lCalculaDeposito  := .F.
+    Self:_lJob              := IsBlind()
 
     Self:GetFiliaisProcessa()
     Self:oSaldoLC := Self:GetClientJson(.T.)
@@ -115,13 +116,13 @@ Default _cStatusFil := ""
 Default _lZera      := .F.
 Default _lViewLog   := .F.
 
-    Self:_lJob       := IsBlind()
-    Self:_cCliFat    := AllTrim(_cCliFat)
-    Self:_cTpCred    := AllTrim(_cTpCred)
-    Self:_cLoja      := AllTrim(_cLoja)
-    Self:_cStatusFil := AllTrim(_cStatusFil)
-    Self:_lZera      := IIf(Self:_lJob, .T., _lZera)
-    Self:_lViewLog   := IIf(Self:_lJob, .F., _lViewLog)
+    Self:_lJob          := IsBlind()
+    Self:_cCliFat       := AllTrim(_cCliFat)
+    Self:_cTpCred       := AllTrim(_cTpCred)
+    Self:_cLojaFat      := AllTrim(_cLoja)
+    Self:_cStatusFil    := AllTrim(_cStatusFil)
+    Self:_lZera         := IIf(Self:_lJob, .T., _lZera)
+    Self:_lViewLog      := IIf(Self:_lJob, .F., _lViewLog)
 
 Begin Sequence
     If .Not. Self:_lExternalLogger
@@ -418,30 +419,34 @@ Retorna em JsonObject os parâmetros de Limite de Crédito configurados para a fil
 /*/
 Method FilParametro(_cFilOri) As Object Class ProcessaLCCliente
 Local _oParametro   := JsonObject():New()                                  As Object
-Local _cPgFP        := AllTrim(SuperGetMV("CMV_PEC018", , "", _cFilOri))   As Character
-Local _cPgCAOA      := AllTrim(SuperGetMV("CMV_CPFTLC", , "", _cFilOri))   As Character
-Local _cPgNAval     := AllTrim(SuperGetMV("MV_CPNCLC" , , "", _cFilOri))   As Character
-Local _cTpgDeposito := AllTrim(SuperGetMV("CMV_DEPCLC", , "", _cFilOri))   As Character
-Local _cTpOper      := AllTrim(SuperGetMV("CAOA_TPLIM", , "", _cFilOri))   As Character
-Local _cTpPgtoEsp   := AllTrim(SuperGetMV("CMV_PEC039", , "", _cFilOri))   As Character
-Local _cOrcBalcao   := AllTrim(SuperGetMV("MV_CHKCRE" , , "", _cFilOri))   As Character
-Local _cTPedTransf 	:= AllTrim(SuperGetMV("CMV_PEC038", , "", _cFilOri))   As Character     //Parametro para indicacao de tipo de pedido de transferencia
-Local _cCliLibCred  := AllTrim(SuperGetMV("CMV_FAT014", , "" ) )           As Character     //Parametro para indicacao de liberar credito para clientes com status 0 ou 9 
-Local _nFatorRed    := SuperGetMV("CMV_PEC035"        , , 0 , _cFilOri)    As Numeric
-Local _nDiasAtraso  := SuperGetMV("CMV_PEC027"        , , 3 , _cFilOri)    As Numeric
+Local _cPgFP        := AllTrim(SuperGetMV("CMV_PEC018", , ""        , _cFilOri))    As Character
+Local _cPgCAOA      := AllTrim(SuperGetMV("CMV_CPFTLC", , ""        , _cFilOri))    As Character
+Local _cPgNAval     := AllTrim(SuperGetMV("MV_CPNCLC" , , ""        , _cFilOri))    As Character
+Local _cTpgDeposito := AllTrim(SuperGetMV("CMV_DEPCLC", , ""        , _cFilOri))    As Character
+Local _cTpOper      := AllTrim(SuperGetMV("CAOA_TPLIM", , ""        , _cFilOri))    As Character
+Local _cTpPgtoEsp   := AllTrim(SuperGetMV("CMV_PEC039", , ""        , _cFilOri))    As Character
+Local _cOrcBalcao   := AllTrim(SuperGetMV("MV_CHKCRE" , , ""        , _cFilOri))    As Character
+Local _cTPedTransf 	:= AllTrim(SuperGetMV("CMV_PEC038", , ""        , _cFilOri))    As Character     //Parametro para indicacao de tipo de pedido de transferencia
+Local _cCliLibCred  := AllTrim(SuperGetMV("CMV_FAT014", , ""        , _cFilOri))    As Character     //Parametro para indicacao de liberar credito para clientes com status 0 ou 9 
+Local _cTipoPedGar	:= AllTrim(SuperGetMV( "CMV_PEC51", ,"012;022"  , _cFilOri))    As Character	 //Pedidos de Garantia
+Local _nFatorRed    := SuperGetMV("CMV_PEC035"        , , 0         , _cFilOri)     As Numeric
+Local _nDiasAtraso  := SuperGetMV("CMV_PEC027"        , , 3         , _cFilOri)     As Numeric
 
-    _oParametro["id_forplan"]          := _cPgFP
-    _oParametro["condpgto_lc"]         := _cPgCAOA
-    _oParametro["condpgtonvld_lc"]     := _cPgNAval
-    _oParametro["condpgespecial_lc"]   := _cTpPgtoEsp
-    _oParametro["condpgtodeposito_lc"] := _cTpgDeposito
-    _oParametro["tpoper_lc"]           := _cTpOper
-    _oParametro["farredonda_lc"]       := _nFatorRed
-    _oParametro["balcao_lc"]           := _cOrcBalcao
-    _oParametro["diasatrazo_lc"]       := _nDiasAtraso
-    _oParametro["tpedtransf_lc"]       := _cTPedTransf    
-    _oParametro["clilibcred_lc"]       := _cCliLibCred
-    _oParametro["log_lc"]              := ""
+    _oParametro["id_forplan"]           := _cPgFP
+    _oParametro["condpgto_lc"]          := _cPgCAOA
+    _oParametro["condpgtonvld_lc"]      := _cPgNAval
+    _oParametro["condpgespecial_lc"]    := _cTpPgtoEsp
+    _oParametro["condpgtodeposito_lc"]  := _cTpgDeposito
+    _oParametro["tpoper_lc"]            := _cTpOper
+    _oParametro["farredonda_lc"]        := _nFatorRed
+    _oParametro["balcao_lc"]            := _cOrcBalcao
+    _oParametro["diasatrazo_lc"]        := _nDiasAtraso
+    _oParametro["tpedtransf_lc"]        := _cTPedTransf    
+    _oParametro["clilibcred_lc"]        := _cCliLibCred
+    _oParametro["pedidogarntia_lc"]     := _cTipoPedGar
+    _oParametro["clifat"]               := Self:_cCliFat
+    _oParametro["lojafat"]              := Self:_cLojaFat
+    _oParametro["log_lc"]               := ""
 
 Return _oParametro
 
@@ -982,7 +987,7 @@ Local _nSaldoFinal := 0                                                 As Numer
 
 Default _nValTotPed := 0
 Default _cCodCli    := Self:_cCliFat
-Default _cLojaCli   := Self:_cLoja
+Default _cLojaCli   := Self:_cLojaFat
 Default _cTpoDoc    := "DOC"
 Default _cNumDoc    := ""
 
@@ -1096,7 +1101,7 @@ Default _cCliFat := ""
 Default _cFilOri := ""
 
 Begin Sequence
-    Self:_cCliFat := AllTrim(_cCliFat)
+    Self:_cCliFat   := AllTrim(_cCliFat)
     _cFilOri      := AllTrim(_cFilOri)
     If Empty(Self:_cCliFat)
         _cMsg := "Necessário informar o cliente para localizar filiais e parâmetros de LC."
@@ -1126,6 +1131,7 @@ Begin Sequence
     _nRegSA1 := (_cAliasPrc)->NREGSA1
     (_cAliasPrc)->(DbCloseArea())
     SA1->(DbGoTo(_nRegSA1))
+    Self:_cLojaFat  := SA1->A1_LOJA
     If Empty(SA1->A1_XLCFIL) .Or. SA1->A1_XLCFIL == "0"
         _cMsg := "Cliente " + AllTrim(SA1->A1_COD) + " não possui Filial Status indicada (A1_XLCFIL)."
         Break

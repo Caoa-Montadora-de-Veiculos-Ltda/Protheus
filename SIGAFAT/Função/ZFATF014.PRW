@@ -39,7 +39,8 @@ Default _lViewLog			:= .not. IsBlind()
 		Return Nil
 	Endif 	
 	_oController 	:= ProcessaLCCliente():New()
-	_oRetLC			:= _oController:CalculaLC( _cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lViewLog )
+	_oCalcula		:= _oController:CalculaLC( _cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lViewLog )
+	_oRetLC 		:= _oCalcula:GetJsonObject("grava")
 	SA1->(DbGoto(_nRegSA1))
 Return _oRetLC
 

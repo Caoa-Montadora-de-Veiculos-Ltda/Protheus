@@ -331,6 +331,8 @@ Local _cCdEmpWIS
 Local _cLojaCredito
 Local _cFaseRet
 Local _cTP
+Local oFaseDcto
+
 Private _lZerado      := .F.
 _dInicio 	:= Date()
 _cHsInicio 	:= SubsTr(Time(),1,5)
@@ -624,34 +626,31 @@ Begin Sequence
 			Loop
 		EndIf
 	    If _cLocal == '02'
+			If Select(_cAliasTP) <> 0
+				(_cAliasTP)->(DbCloseArea())
+			Endif  
 			
-				If Select(_cAliasTP) <> 0
-					(_cAliasTP)->(DbCloseArea())
-				Endif  
-				
-				BeginSql Alias _cAliasTP //Define o nome do alias temporario 
-					SELECT 	VX5.VX5_CHAVE,
-							VX5.VX5_CODIGO,
-							VX5.VX5_DESCRI
-					FROM  %Table:VX5% VX5 
-					WHERE 	VX5.VX5_FILIAL 	=  %xFilial:VX5% 
-						AND VX5.VX5_CHAVE 	= 'Z06'
-						AND VX5.%notDel%
-					ORDER BY VX5.VX5_CHAVE, VX5.VX5_CODIGO	
-				EndSql
-
-				_Arm02 := .F.
-				While (_cAliasTP)->(!Eof())
-					iF (_cAliasTP)->VX5_CODIGO = (_cAliasTRB)->VS1_XTPPED
-					_Arm02 := .T.
-					Endif
-					(_cAliasTP)->(DbSkip())
-				EndDo	
-				If !_Arm02
-					(_cAliasTRB)->(DbSkip())
-					Loop
+			BeginSql Alias _cAliasTP //Define o nome do alias temporario 
+				SELECT 	VX5.VX5_CHAVE,
+						VX5.VX5_CODIGO,
+						VX5.VX5_DESCRI
+				FROM  %Table:VX5% VX5 
+				WHERE 	VX5.VX5_FILIAL 	=  %xFilial:VX5% 
+					AND VX5.VX5_CHAVE 	= 'Z06'
+					AND VX5.%notDel%
+				ORDER BY VX5.VX5_CHAVE, VX5.VX5_CODIGO	
+			EndSql
+			_Arm02 := .F.
+			While (_cAliasTP)->(!Eof())
+				iF (_cAliasTP)->VX5_CODIGO = (_cAliasTRB)->VS1_XTPPED
+				_Arm02 := .T.
 				Endif
-				
+				(_cAliasTP)->(DbSkip())
+			EndDo	
+			If !_Arm02
+				(_cAliasTRB)->(DbSkip())
+				Loop
+			Endif
         Endif
 
 		//organizar para geracao do Picking apos o acumuo dos orcamentos DAC 14/06/2022
@@ -745,8 +744,16 @@ Begin Sequence
                 //ENDIF
 				//Verificar Fases
 				If "2" $ _cFaseOrc  //somente se estiver na fase do orcamento conforme alinhado com Ze 30/11/2021
-					U_XFASEORC("2")  //Verifica se passa pela Fase MARGEM DE LUCRO
-					If VS1->VS1_STATUS == "2"
+					//GAP758 - DAC 14/12/2026
+					_cFaseRet := ""
+					oFaseDcto := U_XFASEORC("2")  //Verifica se passa pela Fase MARGEM DE LUCRO
+					If oFaseDcto:HasProperty("fase")   //quando retorna em branco nao conseguiu definir limite de credito
+						_cFaseRet := oFaseDcto["fase"] 
+					Else 
+						Aadd(_aMensAglu,"Ocorrerao problemas para montagem da classe na chxamada U_XFASEORC 2,  <ZPECF08CAR> !")
+					Endif 	
+					//VS1->VS1_STATUS == "2"
+					If oFaseDcto["fase"]  == "2"
 						_lRet := .F. 
 					EndIf	
 				Else
@@ -791,12 +798,18 @@ Begin Sequence
 							Else
 							//AJUSTE PARA UTILIZAR LIMITE DE CR?DITO PARCIAL - RETIRADO CALCULO DAC 09/12/2022
 								If "3" $ _cFaseOrc  //somente se estiver na fase do orcamento conforme alinhado com Ze 30/11/2021
-									_cFaseRet := U_XFASEORC("3" /*_cFase*/, /*_cGrupo*/, /*_cCodPro*/, @_nLimAvalia) //Verifica se passa pela Fase Limite de Credito
-									If Empty(_cFaseRet)  //quando retorna em branco nao conseguiu definir limite de credito
+									_cFaseRet 	:= ""
+									oFaseDcto 	:= U_XFASEORC("3" /*_cFase*/, /*_cGrupo*/, /*_cCodPro*/, @_nLimAvalia) //Verifica se passa pela Fase Limite de Credito
+									If oFaseDcto:HasProperty("fase")    //quando retorna em branco nao conseguiu definir limite de credito
+										_cFaseRet := oFaseDcto["fase"] 
+									Else
+										Aadd(_aMensAglu,"Ocorrerao problemas para montagem da classe na chxamada U_XFASEORC 3,  <ZPECF08CAR> !")
+									Endif 
+									If Empty(_cFaseRet)
 										_lRet 		:= .F.   
 										_lValCred 	:= .F.
 										Disarmtransaction()
-									EndIf
+									Endif
 								Else
 									//Conforme Jose TOTVS caso esteja nesta fase voltar para zero se nao 01/12/2021 
 									If VS1->VS1_STATUS == "3"
@@ -814,12 +827,14 @@ Begin Sequence
 							//Utilizar limite de credito Parcial
 							//PEC031 - Limite de Credito - Revitalizacao
 							If _lRet .And. "3" $ _cFaseOrc  .And. _cFaseRet == "3" //somente se estiver na fase do orcamento conforme alinhado com Ze 30/11/2021
+								
 								_cLojaCredito := U_XLJLCREDito(_cCliFat)  //funcao ja posiciona SA1
 								//"1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado
 								If Empty(_cLojaCredito)
 									_lRet     := .F.
 									_lValCred := .F.
-								Else	
+								Else
+									
 									_Tipo := U_zTpPed( VS1->VS1_XTPPED )
 									//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado
 									If  VS1->VS1_XTPPED == _Tipo  //  Cintia Araujo 17/03/2025
@@ -1986,12 +2001,23 @@ Static Function ZPECF08CAR(_cNumOrc, _aBackOrder, _aSeqVS3, _nRegVS1, _aVS3Reg, 
 			//AJUSTAR VALORES E IMPOSTOS
 			//U_ORCCALFIS(/*_cNumOrc*/,/*_lAtuaPreco*/)
 			If VS1->VS1_STATUS <> "3"  //deixo passar caso seja bloqueio
+				/*/  GAP758 DAC 14/12/2026				
 				U_XFASEORC("4")
-				If VS1->VS1_STATUS <> "4" 
+				If VS1->VS1_STATUS <> "4"
+				*/  
+				_cFaseRet := ""
+				oFaseDcto := U_XFASEORC("4")  //Verifica se passa pela Fase MARGEM DE LUCRO
+				If oFaseDcto:HasProperty("fase")   //quando retorna em branco nao conseguiu definir limite de credito
+					_cFaseRet := oFaseDcto["fase"] 
+				Else 
+					Aadd(_aMensAglu,"Ocorrerao problemas para montagem da classe na chxamada U_XFASEORC 4,  <ZPECF08CAR> !")
+				Endif 	
+				If _cFaseRet["fase"]  <> "4"
 					_lRet	:= .F.
 					Aadd(_aMensAglu,"Ocorrerao problemas para mudanca de status carregamento <ZPECF08CAR> !")
 					Break
 				EndIf
+
 			Endif	
 		Endif
 
@@ -2938,7 +2964,7 @@ Local _nValPrd 		:= 0
 Local _nFatorLimite	:= 0
 
 Begin Sequence
-	_cObs 	:= "[ZPECF08LCC] OR?AMENTO COM LIMITE DE CR?DITO "+AllTrim(Transform(_nLimAvalia,PesqPict("VS1","VS1_VTOTNF ")))+" AVALIANDO LIBERA?ao POR LIMITE DE CR?DITO"
+	_cObs 	:= "[ZPECF08LCC] OR?AMENTO COM LIMITE DE CREDITO "+AllTrim(Transform(_nLimAvalia,PesqPict("VS1","VS1_VTOTNF ")))+" AVALIANDO LIBERA?ao POR LIMITE DE CR?DITO"
 	_cObs 	+= CRLF
 	//Necessario fazer o select e avaliar se gerou orcamentos que atendam os limites
 	BeginSql Alias _cAliasPesq //Define o nome do alias temporario 

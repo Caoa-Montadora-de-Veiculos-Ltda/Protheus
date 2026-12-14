@@ -1219,10 +1219,13 @@ End Sequence
 	_cFaseRet 		:= _oFaseDcto["fase"]
 
 	VS1->(DbGoto(_nRegVS1))  //reposicionar VS1 DAC 20/06/2022	
+	/*
 	If _cFase == "4" // Separacao conferencia
 		_cFaseRet := XFASSEPARA(@_cMsg)
+		_cFaseRet := "4"
 		Break
 	EndIf
+	*/
 	If !Empty(_cFaseRet) .And. _cFaseRet <> VS1->VS1_STATUS  //adcionar nas msg
 		If VS1->(RecLock("VS1",.F.))	
 			VS1->VS1_STATUS := _cFaseRet
@@ -1235,7 +1238,7 @@ End Sequence
 If !Empty(_cMsg) .and. Type("_aMensAglu") == "A"
 	Aadd(_aMensAglu,_cMsg)
 EndIf	
-Return _cFaseRet
+Return _oFaseDcto
 
 
 /*/{Protheus.doc} XFASMARGEM
@@ -1625,161 +1628,6 @@ Return _cFaseRet
 
 
 
-/*/{Protheus.doc} XFLCREDITO
-Responsavel por verificar limite de crédito Floor Plan
-@author 	DAC-Denilso
-@since 		28/03/2022
-@version 	undefined
-@param 		_cFaseRet	- Fase orcamento
-			_cMsg		- Mensagens que serao gravadas no orcamento
-@type 		user function
-@project    MIT044-GAP_PECCD07-08-09 Aglutinar  V3
-@menu       Nao Informado
-@return		_cFaseRet 
-@ Obs		
-@history    24/05/2022 DAC	- Alterado para verificar pela loja principal (01) conforme solicitacao Antonio o 
-							  limite referente a Forplan sera verificado na loja principal	
-    		DAC 02/03/2023
-			GRUPO CAOA - GAP FIN100 - Campo Matriz Clientes (Revitalizacao Limite de Crédito)
-            Revitalicao processo limite de crédito, ajuste na informacao de LOJA anteriormente estava fixo
-
-/*/
-Static Function XFLCREDITO(_lAvaliaPecas, _cCliente, _cLoja, _cPedido, _nValTotPed, _cCondPgtoPed, _cFaseRet, _nLimAvalia, _aMsg)
-	Local _nLcUsado  	:= 0
-	Local _aRetLc		:= {}
-	Local _nFatorRed    := SuperGetMV( "CMV_PEC035" ,, 0 )					//Fator de reducao para calculo do Limite de Crédito	
-	Local _cForplan		:= AllTrim( SuperGetMV( 'CMV_PEC018' ,, "" ) ) 	//condicao de pagamento Forplan = 005
-	Local _cTpPgtoEsp	:= AllTrim( SuperGetMV( "CMV_PEC039" ,, "" ) ) 	//Condicao de Pagamento a qual liberara sem avaliacao do Limite de Crédito
-	Local _nSalDiposnivel := 0
-	Begin Sequence
-		//nao deixar ultrapassar 100 %
-		If _nFatorRed > 100
-			_nFatorRed := 100
-		Endif
-
-		_nLimAvalia := 0   
-    	//GAP758 - Melhoria Limite de Credito a vista  DAC 17/11/2026
-		//			Retirado ser� calculado na nova funcionalidade
-		/*
-		//Alterado para procurar por limite de crédito DAC 20/03/2023
-
-		If EmpTy(_cLoja) .Or. SA1->A1_COD <> _cCliente .Or. SA1->A1_LOJA <> _cLoja
-			_cLoja := U_XLJLCREDito(_cCliente)
-			If Empty(_cLoja)
-				Aadd(_aMsg, "nao localizado cliente contendo Limite de Crédito com código "+_cCliente+" com a loja "+_cLoja )		
-				_cFaseRet := ""
-				Break
-			Endif
-		EndIf	
-
-		If SA1->A1_XTPCRED == "0"
-				Aadd(_aMsg, "Cliente possui Tipo limite de crédito [0]")
-				_cFaseRet 	:= ""
-				Break
-		ElseIf SA1->A1_XTPCRED == "1" //floorplan
-		*/
-		If SA1->A1_XTPCRED == "1" //floorplan
-			//Se nao estiver preenchido nao validar
-			If Empty(_cForplan)
-				_cFaseRet 	:= ""
-				Aadd(_aMsg, "nao informado condicao de pgto no parametro ForPlan !")
-				Break
-			Endif
-		
-			//quando indicado forplan no parametro tem que ter a mesma condicao pgto e nao estar na condicao de pgto especial
-			If !AllTrim(_cCondPgtoPed) $ _cForplan  
-				If !Empty(_cTpPgtoEsp) .And. AllTrim(_cCondPgtoPed) $ _cTpPgtoEsp
-					_cFaseRet 	:= "0"  //neste caso posso sair sem validar pois a condicao especial nao deve avaliar crédito
-				Else
-					_cFaseRet 	:= ""
-					Aadd(_aMsg, "Condicao de pgto "+_cCondPgtoPed+" ForPlan nao esta informada no parametro CMV_PEC018 !")
-				Endif	
-				Break
-			EndIf
-		EndIf
-		Aadd(_aMsg,"Avaliando Limite de Credito para o cliente "+_cCliente+" loja "+_cLoja+" - Matriz")
-		_nLimAvalia := 0   //Zero a avaliacao de crédito onde constara o limite a ser utilizado
-    	//GAP758 - Melhoria Limite de Credito a vista  DAC 17/11/2026
-		//_aRetLc := U_ZFATF014(_cCliente, SA1->A1_XTPCRED, _cLoja)
-		U_ZFATF014(_cCliente)
-		
-		_nSalDiposnivel := SA1->A1_XFPSAL + (_nValTotPed * (If(_nFatorRed > 0 ,_nFatorRed/100, 1)))
-
-		//GAP096  Nic CAOA 21/11/2023
-		//1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado                                         
-    	//GAP758 - Melhoria Limite de Credito a vista  DAC 17/11/2026
-		//If ValType(_aRetLc) <> "A" .Or. Len(_aRetLc) == 0 
-		If Empty(SA1->A1_XSTAFP)
-			Aadd(_aMsg, "nao foi possi�vel verificar limite de credito disponivel")
-			_cFaseRet 	:= "3" 
-			Break
-		SA1->A1_XSTAFP
-		ElseIf SA1->A1_XSTAFP  == "2" //_aRetLc[01] == "2"
-			//enviar o limite para ser avaliado DAC 14/11/2022
-			// NCC ( Titulos em Aberto + Pedidos em Bo + (Em Reserva + Em faturamento + Em Separacao))
-			//_nLimAvalia := (SA1->A1_XLC +_aRetLc[06]) - ( _aRetLc[03] + _aRetLc[04]  + _aRetLc[05] )  ////retirar NCC (06) caso exista pois é crédito cliente DAC 05/04/2023
-			_nLimAvalia := (SA1->A1_XLC +  SA1->A1_XFPSAL) -( SA1->A1_XLMUSA + SA1->A1_XVALBO  + SA1->A1_XVALBO )  ////retirar NCC (06) caso exista pois é crédito cliente DAC 05/04/2023
-			//Quando for B.o. somo novamente ao saldo que tenho a utilizar  o valor pois ja somou no acumulado de B.o. e o mesmo é crédito ainda para utilizar
-			//Conforme revitalizacao sempre somar o que esta pendente sera sempre B.O. DAC 02/03/2023
-			If ( _cFaseRet == "0" .OR. _cFaseRet == "3" ) //VS1->VS1_XBO == 'S' //BO e Em analise consomem limite de crédito 12/2022
-				//_nLimAvalia += _nValTotPed
-				//neste caso deduzo o limite para que possa avaliar, pois na somatório dos BO's o mesmo foi somado DAC 21/03/2023
-				_nLimAvalia +=  ( _nValTotPed * (If(_nFatorRed > 0,_nFatorRed/100,1)) )
-			EndIf
-			Aadd(_aMsg, "Cliente nao possui limite de credito disponível Status [2]")   
-			_cFaseRet 	:= "3" 
-			Break
-		ElseIf _aRetLc[01] == "3" //.or. _aRetLc[02] > 0
-			Aadd(_aMsg, "Cliente possui algum titulo com mais de 3 dias em atraso Status[3]")
-			_cFaseRet 	:= ""
-			Break
-		ElseIf _aRetLc[01] == "4"
-			Aadd(_aMsg, "Cliente possui limite de credito vencido Status[4]")
-			_cFaseRet 	:= ""
-			Break
-		ElseIf _aRetLc[01] == "5"
-			Aadd(_aMsg, "Cliente possui limite de credito bloqueado Status[5]")
-			_cFaseRet 	:= ""
-			Break
-		EndIf
-		//_nValDup := ( Titulos em Aberto + Pedidos em Bo + (Em Reserva + Em faturamento + Em Separacao))
-		//Alterado conforme alinhamento com Zé e Reinaldo feito revitalizacao para validar somente quando for na Onda DAC 21/03/2023
-		//_nLcUsado := ( _aRetLc[03] + _aRetLc[04]  + _aRetLc[05] ) + (VS1->VS1_VTOTNF * (_nRedBO/100)) //************************************************ verificar avaliacao
-		_nLcUsado := ( _aRetLc[03] + _aRetLc[04] + _aRetLc[05]) - _aRetLc[06] //retirar NCC caso exista pois é crédito cliente DAC 05/04/2023 
-		//DAC 06/12/2022
-		_nLimAvalia := SA1->A1_XLC - _nLcUsado 
-		//Quando for B.o. deduzu o valor pois ja somou no acumulado de B.o.
-		// nao utilizar no momento/* nao deduzir ja esta na somatória dos BOs com fator de reducao validar com o orcamento em questao DAC 21/03/2023
-
-		If ( _cFaseRet == "0" .OR. _cFaseRet == "3" ) //.And. VS1->VS1_XBO == 'S'
-			_nLcUsado 	:= _nLcUsado - ( _nValTotPed * (If(_nFatorRed > 0 ,_nFatorRed/100, 1)) ) 
-			//somo o valor novamente pois estara na somatória dos BO's e necessitarei utilizar o valor do mesmo para compor a diferenca DAC 15/12
-			_nLimAvalia +=  ( _nValTotPed * (If(_nFatorRed > 0 , _nFatorRed/100, 1)) ) 
-		EndIf
-
-		//Esta opcao é somente para avaliacao pecas DAC 05/04/2023
-		If _lAvaliaPecas .and. (_nLcUsado > SA1->A1_XLC )  //.Or. SA1->A1_XDTLC < DATE())
-			//Faco a gravacao com a loja originada do VS1 para garantir integridade das bases DAC 24/05/2022	
-			If !XFLPESQVSW(_cPedido, _cCliente, _cLoja, Iif(SA1->A1_XTPCRED == "1",.T.,.F.),  @_aMsg)  //caso passe  nao tem bloqueios
-				//_cFaseRet := XFLCREVSWG( VS1->VS1_NUMORC, VS1->VS1_CLIFAT, VS1->VS1_LOJA, "BLOQUEIO FORPLAN", @_aMsg )  //inclui registro de liberacao Forplan, verifica se ja possui liberacao para mudanca de status	
-				_cFaseRet 	:= "3"
-				Break
-			EndIf	
-		//EndIf
-		//DAC 20/03/2023
-		//neste caso tenho que somar o titulo para que tenha o valor do limite de crédito correto se passou pela linha acima existe valores ainda no limite que podem ou nao ser utilizados
-		//tenho que somar todo o processo pois tem que retornar como bloqueado fase 3 para verificar se pode utilizar parcial
-		ElseIf _nSalDiposnivel < 0//(_nLcUsado + _nValTotPed) > SA1->A1_XLC   
-			_cFaseRet 	:= "3"
-			_nLimAvalia := SA1->A1_XFPSAL //_nSalDiposnivel - _nLimAvalia
-			Break
-				
-		EndIf
-		//caso passe pela validacao do limite de crédito a fase é a inicial
-		_cFaseRet := "0"
-	End Sequence
-Return _cFaseRet
-
 
 
 /*/{Protheus.doc} XLJLCREDito
@@ -1920,7 +1768,7 @@ Responsavel por liberar para transferencia FASE 4
 @history    
 /*/
 Static Function XFASSEPARA(_cMsg)
-	Local _cFaseRet	:= VS1->VS1_STATUS
+Local _cFaseRet	:= VS1->VS1_STATUS
 
 	Begin Sequence
 		If _cFaseRet == "0"  //somente passa a fase para separacao se estiver na fase 0

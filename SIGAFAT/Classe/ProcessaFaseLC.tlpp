@@ -13,6 +13,7 @@ de Limite de Crédito (ProcessaLCCliente) e definição da fase de retorno.
 Class ProcessaFaseLC
 
     Private Data _cTabela                               As Character
+    Private Data _cFaseDcto                              As Character
     Private Data _nRegPrc                               As Numeric
     Private Data _lExternalLogger                       As Logical
     Private Data oMntMsgJson                            As Object
@@ -25,7 +26,7 @@ Class ProcessaFaseLC
     Public Method New(_oLogger) Constructor
     Public Method SetLogger(_oLogger As Object)         As Variant
     Public Method GetLogger()                           As Object
-    Public Method RetornaFase(_cTabela As Character, _nRegPrc As Numeric, _lViewLog As Logical) As Character
+    Public Method RetornaFase(_cFaseDcto As Character, _cTabela As Character, _nRegPrc As Numeric, _lViewLog As Logical) As Variant
     Public Method ProcessData()                         As Variant
 
     Private Method MntLayout()                          As Variant
@@ -41,11 +42,12 @@ EndClass
 Construtor da classe ProcessaFaseLC.
 /*/
 Method New(_oLogger) Class ProcessaFaseLC
-    Self:_cCliFat  := ""
-    Self:_cTabela  := ""
-    Self:_nRegPrc  := 0
-    Self:_lJob     := IsBlind()
-    Self:_lViewLog := .F.
+    Self:_cCliFat   := ""
+    Self:_cTabela   := ""
+    Self:_nRegPrc   := 0
+    Self:_lJob      := IsBlind()
+    Self:_lViewLog  := .F.
+    Self:_cFaseDcto := ""
     Self:oFaseDcto := JsonObject():New()
 
     If ValType(_oLogger) == "O"
@@ -77,20 +79,22 @@ Return Self:oMntMsgJson
 /*/{Protheus.doc} RetornaFase
 Executa a validação do documento e retorna a fase calculada ("0" liberado ou fase pendente/bloqueio).
 /*/
-Method RetornaFase(_cTabela, _nRegPrc, _lViewLog) As Character Class ProcessaFaseLC
+Method RetornaFase(_cFaseDcto, _cTabela, _nRegPrc, _lViewLog) As Variant Class ProcessaFaseLC
 Local _aArea    := GetArea() As Array
 Local _cMsg     := ""        As Character
 Local _cDoc     := ""        As Character
 Local _cFaseRet := ""        As Character
 
-Default _cTabela  := ""
-Default _nRegPrc  := 0
-Default _lViewLog := .F.
+Default _cFaseDcto  := ""
+Default _cTabela    := ""
+Default _nRegPrc    := 0
+Default _lViewLog   := .F.
 
-    Self:_lJob     := IsBlind()
-    Self:_cTabela  := Upper(AllTrim(_cTabela))
-    Self:_nRegPrc  := _nRegPrc
-    Self:_lViewLog := IIf(Self:_lJob, .F., _lViewLog)
+    Self:_lJob      := IsBlind()
+    Self:_cTabela   := Upper(AllTrim(_cTabela))
+    Self:_nRegPrc   := _nRegPrc
+    Self:_lViewLog  := IIf(Self:_lJob, .F., _lViewLog)
+    Self:_cFaseDcto := AllTrim(_cFaseDcto)
 
 Begin Sequence
     If .Not. Self:_lExternalLogger
@@ -133,36 +137,38 @@ If .Not. Self:_lExternalLogger .And. Self:_lViewLog
     Self:oMntMsgJson:ExibirBrowseLogs(Self:_lViewLog, GetClassName(Self))
 EndIf
 RestArea(_aArea)
-Return _cFaseRet
+Return Self:oFaseDcto
 
 /*/{Protheus.doc} ProcessData
 Valida o documento, consulta parâmetros da filial, invoca ProcessaLCCliente e define a fase.
 /*/
 Method ProcessData() As Variant Class ProcessaFaseLC
-Local _cMsg         := ""               As Character
-Local _cFilOri      := ""               As Character
-Local _cCliFat      := ""               As Character
-Local _cCliente     := ""               As Character
-Local _cLojaCli     := ""               As Character
-Local _cStatusCli   := ""               As Character
-Local _cTpOper      := ""               As Character
-Local _cBalcao      := ""               As Character
-Local _cTpPgtoEsp   := ""               As Character
-Local _cTpgDeposito := ""               As Character
-Local _cOpcoe       := ""               As Character
-Local _cCliLibCred  := ""               As Character            //AllTrim(SuperGetMV("CMV_FAT014", , ""))
-Local _aOpcao       := {}               As Array
-Local _nPosCpo      := 0                As Numeric
-Local _nVlrDepCli   := 0                As Numeric
-Local _nVlrDepCalc  := 0                As Numeric
-Local _lAvaliaPecas := .F.              As Logical
-Local _oParametro   := Nil              As Object
-Local _oParFil      := Nil              As Object
-Local _oFaseDcto    := Nil              As Object
-Local _oFaseRet     := Nil              As Object
-Local _oFaseCalculo := Nil              As Object
-Local _oFaseGrava   := Nil              As Object
-Local _oCalculoLC   := Nil              As Object
+Local _cMsg         := ""                                       As Character
+Local _cFilOri      := ""                                       As Character
+Local _cCliFat      := ""                                       As Character
+Local _cCliente     := ""                                       As Character
+Local _cLojaCli     := ""                                       As Character
+Local _cStatusCli   := ""                                       As Character
+Local _cTpOper      := ""                                       As Character
+Local _cBalcao      := ""                                       As Character
+Local _cTpPgtoEsp   := ""                                       As Character
+Local _cTpgDeposito := ""                                       As Character
+Local _cOpcoe       := ""                                       As Character
+Local _cCliLibCred  := ""                                       As Character     
+Local _cFaseRet     := ""                                       As Character
+Local _cFaseSepara  := AllTrim(GetNewPar("MV_MIL0095", "4"))    As Character
+Local _aOpcao       := {}                                       As Array
+Local _nPosCpo      := 0                                        As Numeric
+Local _nVlrDepCli   := 0                                        As Numeric
+Local _nVlrDepCalc  := 0                                        As Numeric
+Local _lAvaliaPecas := .F.                                      As Logical
+Local _oParametro   := Nil                                      As Object
+Local _oParFil      := Nil                                      As Object
+Local _oFaseDcto    := Nil                                      As Object
+Local _oFaseRet     := Nil                                      As Object
+Local _oFaseCalculo := Nil                                      As Object
+Local _oFaseGrava   := Nil                                      As Object
+Local _oCalculoLC   := Nil                                      As Object
 
 Begin Sequence
     _lAvaliaPecas := (AllTrim(Self:_cTabela) == "VS1")
@@ -175,11 +181,12 @@ Begin Sequence
     Else
         _oFaseDcto := Self:GetSC5Json(.F.)
     EndIf
+ 
     Self:oFaseDcto  := _oFaseDcto
-    _cFaseDcto      := ""
+    _cFaseRet       := _oFaseDcto["fase"]
     //Neste caso não é para validar calculo de docto
     If !_oFaseDcto["montacalculolc"] 
-        _cFaseDcto := "0"
+        _cFaseRet := "0"
         _cMsg := _oFaseDcto["log"]
         Self:Gravalog("03", _cMsg, , , , , _oFaseDcto["registro"], _oFaseDcto["pedido"])
         Break
@@ -198,10 +205,15 @@ Begin Sequence
         Break
     EndIf
 
-    _oFaseDcto["fase"] := ""
-    _cFilOri   := AllTrim(_oFaseDcto["filial"])
-    _cCliFat   := AllTrim(_oFaseDcto["clifat"])
-    Self:_cCliFat := _cCliFat
+    //Caso esteja indor masa a fase de separação liberar 
+    If _cFaseRet $ _cFaseSepara
+        Break
+    Endif
+
+    _oFaseDcto["fase"]  := ""
+    _cFilOri            := AllTrim(_oFaseDcto["filial"])
+    _cCliFat            := AllTrim(_oFaseDcto["clifat"])
+    Self:_cCliFat       := _cCliFat
 
     // Compartilha a mesma instância de logger com ProcessaLCCliente
     _oCalculoLC := ProcessaLCCliente():New(Self:oMntMsgJson)
@@ -225,9 +237,13 @@ Begin Sequence
     _cTpPgtoEsp   := AllTrim(_oParametro["condpgespecial_lc"])
     _cTpgDeposito := AllTrim(_oParametro["condpgtodeposito_lc"])
     _cCliLibCred  := AllTrim(_oParametro["clilibcred_lc"])
+    //Atualizar de acordo com parametros podera ser pequisado inclusiva no retorno
+    _oFaseDcto["clifat"]    := _oParametro["clifat"]
+    _oFaseDcto["lojafat"]   := _oParametro["lojafat"]
+
     //parametro para liberação cliente utilizado na Fabrica AllTrim(SuperGetMV("CMV_FAT014", , ""))
     If !Empty(_cCliLibCred) .And. SA1->A1_COD == _cCliLibCred
-        _cFaseDcto := "0"
+        _cFaseRet := "0"
         _cMsg := "Liberado: de acordo " + AllTrim(_oFaseDcto["tpoperacao"]) + " Transferencia não exige validação conforme CMV_PEC038."
         Self:Gravalog("03", _cMsg, , , , , _oFaseDcto["registro"], _oFaseDcto["pedido"])
         Break
@@ -235,14 +251,14 @@ Begin Sequence
 
     // Tipo de operação Transferencia não exige validação conforme CMV_PEC038
     If !Empty(_oParametro["tpedtransf_lc"]) .And. !Empty(_oFaseDcto["tpoperacao"]) .And. (_oFaseDcto["tpoperacao"] $ _oParametro["tpedtransf_lc"])
-        _cFaseDcto := "0"
+        _cFaseRet := "0"
         _cMsg := "Liberado: tipo de operação " + AllTrim(_oFaseDcto["tpoperacao"]) + " Transferencia não exige validação conforme CMV_PEC038."
         Self:Gravalog("03", _cMsg, , , , , _oFaseDcto["registro"], _oFaseDcto["pedido"])
         Break
     EndIf
     // Tipo de operação fora dos parâmetros de análise libera automaticamente
     If !Empty(_cTpOper) .And. !Empty(_oFaseDcto["tpoperacao"]) .And. .Not. (AllTrim(_oFaseDcto["tpoperacao"]) $ _cTpOper)
-        _cFaseDcto := "0"
+        _cFaseRet := "0"
         _cMsg := "Liberado: tipo de operação " + AllTrim(_oFaseDcto["tpoperacao"]) + " não exige validação conforme CAOA_TPLIM."
         Self:Gravalog("03", _cMsg, , , , , _oFaseDcto["registro"], _oFaseDcto["pedido"])
         Break
@@ -251,11 +267,11 @@ Begin Sequence
     // Condição de pagamento vazia: verifica indicação de balcão (MV_CHKCRE)
     If Empty(_oFaseDcto["condpag"])
         If !Empty(_cBalcao) .And. .Not. ("B" $ _cBalcao)
-            _cFaseDcto := "0"
+            _cFaseRet := "0"
             _cMsg := "Liberado: condição de pagamento não informada para orçamento balcão conforme MV_CHKCRE."
             Self:Gravalog("03", _cMsg, , , , , _oFaseDcto["registro"], _oFaseDcto["pedido"])
         Else
-            _cFaseDcto := "3"
+            _cFaseRet := "3"
             _cMsg := "Bloqueado/Pendente: condição de pagamento não informada conforme indicação MV_CHKCRE."
             Self:Gravalog("02", _cMsg, , , , , _oFaseDcto["registro"], _oFaseDcto["pedido"])
         EndIf
@@ -264,7 +280,7 @@ Begin Sequence
 
     // Condição de pagamento especial sem avaliação de limite (CMV_PEC039)
     If !Empty(_cTpPgtoEsp) .And. (AllTrim(_oFaseDcto["condpag"]) $ _cTpPgtoEsp)
-        _cFaseDcto := "0"
+        _cFaseRet := "0"
         _cMsg := "Liberado: condição de pagamento especial conforme parâmetro CMV_PEC039."
         Self:Gravalog("03", _cMsg, , , , , _oFaseDcto["registro"], _oFaseDcto["pedido"])
         Break
@@ -296,7 +312,7 @@ Begin Sequence
     // Depósito à vista válido cobre o valor do documento / depósito disponível
     If _oFaseDcto["vldeposito"] > 0 .And. (_nVlrDepCli > 0 .Or. _nVlrDepCalc > 0) .And. ;
        (_oFaseDcto["vldeposito"] <= _nVlrDepCalc .Or. _oFaseDcto["vldeposito"] <= _nVlrDepCli)
-        _cFaseDcto := "0"
+        _cFaseRet := "0"  //retornar para calcular
         _cMsg := "Liberado: existência de depósito à vista disponível (Saldo: " + AllTrim(cValToChar(Max(_nVlrDepCli, _nVlrDepCalc))) + ")."
         Self:Gravalog("03", _cMsg, , , , , _oFaseDcto["registro"], _oFaseDcto["pedido"])
         Break
@@ -304,31 +320,30 @@ Begin Sequence
 
     // 1=Credito Disponivel; 2=Falta de Saldo; 3=Titulos Em Atraso; 4=Credito Vencido; 5=Bloqueado
     If _cStatusCli == "1"
-        _cFaseDcto := "0"
-        _cMsg := "Liberado: crédito disponível para o cliente " + _cCliente + " loja " + _cLojaCli + "."
+        _cFaseRet := "0"  
+        _cMsg := "Liberado: credito disponível para o cliente " + _cCliente + " loja " + _cLojaCli + "."
         Self:Gravalog("03", _cMsg, , , , , _oFaseDcto["registro"], _oFaseDcto["pedido"])
         Break
     Else
         _cOpcoe  := GetSX3Cache("A1_XSTAFP", "X3_CBOX")
         _aOpcao  := StrTokArr(_cOpcoe, ";")
         _nPosCpo := AScan(_aOpcao, {|x| Left(AllTrim(x), 1) == _cStatusCli})
-
         If _nPosCpo == 0
-            _cFaseDcto := "3"
+            _cFaseRet := "3"
             _cMsg := "Status de crédito não gerado para o cliente " + _cCliente + " loja " + _cLojaCli + ". Verificar com ADM Sistemas."
             Self:Gravalog("02", _cMsg, , , , , _oFaseDcto["registro"], _oFaseDcto["pedido"])
         Else
-            _cFaseDcto := "3"
+            _cFaseRet := "3"
             _cMsg := "Documento em fase de análise/bloqueio (" + AllTrim(_aOpcao[_nPosCpo]) + ") - Cliente " + _cCliente + " loja " + _cLojaCli + "."
             Self:Gravalog("02", _cMsg, , , , , _oFaseDcto["registro"], _oFaseDcto["pedido"])
         EndIf
         Break
     EndIf
 End Sequence
-If ValType(_oFaseDcto) == "J"
-    Self:oFaseDcto := _oFaseDcto
+If _oFaseDcto:HasProperty("fase") 
+    Self:oFaseDcto["fase"]  := _cFaseRet
 EndIf
-Return _cFaseDcto
+Return _cFaseRet
 
 /*/{Protheus.doc} GetVS1Json
 Valida e serializa os campos do orçamento VS1 para um JsonObject.
@@ -339,6 +354,7 @@ Local _oCalculoLC  := JsonObject():New()                                As Objec
 Local _nTotPed     := 0                                                 As Numeric
 Local _cTpOper     := ""                                                As Character
 Local _cLog        := ""                                                As Character
+Local _cFaseRet     := ""                                               As Character
 Local _cFaseSepara := AllTrim(GetNewPar("MV_MIL0095", "4"))             As Character
 
 Default _lVazio := .F.
@@ -347,6 +363,7 @@ Begin Sequence
     If _lVazio
         Break
     EndIf
+    _cFaseRet := AllTrim(VS1->VS1_STATUS)
     If VS1->VS1_STATUS == "X"
         _cLog := "Orçamento Fechado!"
         Break
@@ -371,17 +388,23 @@ Begin Sequence
         _cLog := "Orçamento já está liberado para faturamento!"
         Break
     EndIf
+    If !Empty(Self:_cFaseDcto) .And. Self:_cFaseDcto $ _cFaseSepara
+        _cFaseRet := _cFaseSepara
+        Break
+    EndIf
+
 End Sequence
 
 _oJson["filial"]            := VS1->VS1_FILIAL
 _oJson["pedido"]            := AllTrim(VS1->VS1_NUMORC)
 _oJson["clifat"]            := AllTrim(VS1->VS1_CLIFAT)
+_oJson["lojafat"]           := AllTrim(VS1->VS1_LOJA)
 _oJson["vlrdoc"]            := _nTotPed
 _oJson["tpoperacao"]        := AllTrim(_cTpOper)
 _oJson["condpag"]           := AllTrim(VS1->VS1_FORPAG)
-_oJson["status"]            := AllTrim(VS1->VS1_STATUS)
+_oJson["status"]            := _cFaseRet
 _oJson["vldeposito"]        := 0
-_oJson["fase"]              := ""
+_oJson["fase"]              := _cFaseRet
 _oJson["log"]               := _cLog
 _oJson["registro"]          := VS1->(Recno())
 _oJson["calculolc"]         := _oCalculoLC
@@ -431,6 +454,7 @@ End Sequence
 _oJson["filial"]            := SC5->C5_FILIAL
 _oJson["pedido"]            := AllTrim(SC5->C5_NUM)
 _oJson["clifat"]            := AllTrim(SC5->C5_CLIENTE)
+_oJson["lojafat"]            := AllTrim(SC5->C5_LOJA)
 _oJson["vlrdoc"]            := _nTotPed
 _oJson["tpoperacao"]        := AllTrim(_cTpOper)
 _oJson["condpag"]           := AllTrim(SC5->C5_CONDPAG)
