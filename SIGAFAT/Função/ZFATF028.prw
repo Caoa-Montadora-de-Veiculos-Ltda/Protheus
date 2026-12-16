@@ -138,7 +138,7 @@ AAdd(aCampos,{"SD2" , "D2_PEDIDO"  , .T.})
 AAdd(aCampos,{"VV3" , "VV3_DESCRI" ,  "C","REDE"    ,  20,  0, "@!",.T. })
 AAdd(aCampos,{"VRK" , "VRK_CHASSI" , .T.}) 
 AAdd(aCampos,{"VV1" , "VV1_CODMAR" , .T.})
-AAdd(aCampos,{"  "  , "COREXT"     ,  "C","COREXT"  ,  03,  0, "@!",.T. })
+AAdd(aCampos,{"  "  , "COREXT"     ,  "C","COREXT"  ,  TamSx3("VX5_DESCRI")[1],  0, "@!",.T. })
 AAdd(aCampos,{"VRK" , "VRK_FABMOD" , .T.}) 
 AAdd(aCampos,{"VV2" , "VV2_OPCION" ,  "C","OPC"     ,  06,  0, "@!",.T. })  
 AAdd(aCampos,{"SD2" , "D2_COD"     , .T.})
@@ -289,7 +289,7 @@ _cQuery += "    D2_PEDIDO  , "                                                  
 _cQuery += "    VV3_DESCRI AS REDE, "                                                                   + CRLF
 _cQuery += "    VRK_CHASSI , "                                                                          + CRLF 
 _cQuery += "    VV1_CODMAR , "                                                                          + CRLF     
-_cQuery += "    VV2_COREXT AS COREXT, "                                                                 + CRLF
+_cQuery += "    TRIM(VX5_DESCRI) AS COREXT, "                                                           + CRLF
 _cQuery += "    VRK_FABMOD , "                                                                          + CRLF 
 _cQuery += "    VV2_OPCION AS OPC, "                                                                    + CRLF
 _cQuery += "    D2_COD     , "                                                                          + CRLF 
@@ -356,9 +356,9 @@ _cQuery += " 	ON  VV3.VV3_FILIAL = VV0.VV0_FILIAL "                             
 _cQuery += " 	AND VV3.D_E_L_E_T_ = ' ' "                                                              + CRLF
 _cQuery += " 	AND VV3.VV3_TIPVEN = COALESCE(NULLIF(TRIM(CTE.C5_XTIPVEN), ''), TRIM(VRJ.VRJ_TIPVEN)) " + CRLF
 _cQuery += "LEFT JOIN " + RetSqlName( "VX5" ) + " VX5 "                                                 + CRLF
-_cQuery += " 	ON  VX5.VX5_FILIAL = SD2.D2_FILIAL "                                                    + CRLF
-_cQuery += " 	AND VX5.VX5_CHAVE  = '068' "                                                            + CRLF
-_cQuery += " 	AND VX5.VX5_CODIGO = VV2.VV2_OPCION "                                                   + CRLF
+_cQuery += " 	ON  VX5.VX5_FILIAL = '" + FWxFilial('VX5')  + "' "                                      + CRLF
+_cQuery += " 	AND VX5.VX5_CHAVE  = '067' "                                                            + CRLF
+_cQuery += " 	AND VX5.VX5_CODIGO = VV2.VV2_COREXT "                                                   + CRLF
 _cQuery += " 	AND VX5.D_E_L_E_T_ = ' ' "                                                              + CRLF
 _cQuery += "LEFT JOIN " + RetSqlName( "VRL" ) + " VRL "                                                 + CRLF
 _cQuery += " 	ON  VRL.VRL_FILIAL = VRK.VRK_FILIAL "                                                   + CRLF
@@ -467,7 +467,7 @@ Else
 
 EndIf
 
-//oBrowse:Refresh(.T.)
+oBrowse:Refresh(.T.)
     
 Return Nil  
 
@@ -486,6 +486,7 @@ Obs......:
 Static Function ZFATF028G()
 
 Local lOk       := .F.              As Logical
+Local lReenv    := .F.              As Logical
 Local cMark     := oBrowse:Mark()   As CharacTer
 Local cEmail    := ""               As Character    //Space(Len(SA1->A1_EMAIL))
 Local _nLin1                        As Numeric
@@ -503,6 +504,34 @@ _nLin2 := 200
 _nCol1 := 20
 _nCol2 := 600
 _nSize := 50
+
+(cAliasSQL)->(dbGoTop())
+
+While !(cAliasSQL)->(Eof())
+
+    If !oBrowse:IsMark(cMark) .OR. !Empty(D2_XDTEMA)  //Se diferente de vazio, é porque foi marcado
+
+        lReenv := .T.
+        (cAliasSQL)->(DbSkip())
+        Loop
+
+    Endif
+
+    (cAliasSQL)->( DbSkip() )
+
+EndDo
+
+If lReenv
+
+    lOk := MsgYesNo( "Existem liberações selecionadas que já foram enviadas. Deseja Reenviar?", cCadastro )
+
+    If !lOk
+
+        Return Nil 
+
+    Endif 
+
+EndIf
 
 Define Font oFont Name "Mono AS" Size 5, 20
 @ _nLin1    , _nCol1 To _nLin2,_nCol2 Dialog oDlg Title OemToAnsi("Liberação de Acesso")
@@ -619,6 +648,7 @@ oFWMsExcel:AddTable( cAba1	,cTabela1	)
 oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Num. Pedido"					,2	,1	,.F.	) // Center - Texto
 oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Rede"				            ,2	,1	,.F.	) // Center - Texto
 oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Chassi"			            ,2	,1	,.F.	) // Center - Texto
+oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cod. Marca"                    ,2	,1	,.F.	) // Center - Texto
 oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Opcional"			            ,2	,1	,.F.	) // Center - Texto
 oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Cor Externa"                  ,2	,1	,.F.	) // Center - Texto
 oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Ano Fabr/Mod"                 ,2	,1	,.F.	) // Center - Texto
@@ -669,8 +699,9 @@ While !(cAliasSQL)->(Eof())
 	oFWMSExcel:AddRow( cAba1,cTabela1,{ (cAliasSQL)->D2_PEDIDO ,;   //--Num. Pedido
 										(cAliasSQL)->VV3_DESCRI,;    //--Rede
                                         (cAliasSQL)->VRK_CHASSI,;    //--Chassi
+                                        (cAliasSQL)->VV1_CODMAR,;    //--Cod. Marca
                                         (cAliasSQL)->VV2_OPCION,;    //--Opcional	
-                                        (cAliasSQL)->COREXT,;        //--Descr. Cor Externa
+                                        AllTrim((cAliasSQL)->COREXT),;        //--Descr. Cor Externa
                                         IIF(!Empty( (cAliasSQL)->VRK_FABMOD ) , (cAliasSQL)->VRK_FABMOD , (cAliasSQL)->C6_XFABMOD ) ,;    //--Ano Fabr/Mod
                                         (cAliasSQL)->VV0_NUMNFI,;    //--Numero NF             
                                         (cAliasSQL)->F2_VALFAT,;     //--Vlr Faturado
