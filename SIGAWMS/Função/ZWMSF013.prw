@@ -1589,14 +1589,6 @@ Static Function zQrySBF(cLocal)
         AND SBF.BF_QUANT <> %exp:0%
         AND SBF.BF_PRODUTO <> %exp:' '%
         AND SBF.BF_LOCALIZ <> %exp:' '%
-        AND NOT EXISTS ( SELECT 1 FROM %Table:ZZK% ZZK
-                         WHERE ZZK_FILIAL = %xFilial:ZZK%
-                         AND ZZK_LOCAL = BF_LOCAL
-                         AND ZZK_LOTE = BF_LOTECTL
-                         AND ZZK_ENDER = BF_LOCALIZ
-                         AND ZZK_NUMSER = BF_NUMSERI
-                         AND ZZK_PRODUT = BF_PRODUTO
-                         AND ZZK.%NotDel% )
         AND SBF.%NotDel%
         GROUP BY BF_LOCAL, BF_LOTECTL, BF_LOCALIZ, BF_NUMSERI, BF_PRODUTO
         ORDER BY BF_LOCAL, BF_LOTECTL, BF_LOCALIZ, BF_NUMSERI, BF_PRODUTO
@@ -1623,12 +1615,6 @@ Static Function zQrySB8(cLocal)
         AND SB8.B8_PRODUTO <> %exp:' '%
         AND SB8.B8_LOTECTL <> %exp:' '%
         AND SB8.%NotDel%
-        AND NOT EXISTS ( SELECT 1 FROM %Table:ZZK% ZZK
-                        WHERE ZZK_FILIAL = %xFilial:ZZK%
-                        AND ZZK_LOCAL = B8_LOCAL
-                        AND ZZK_LOTE = B8_LOTECTL
-                        AND ZZK_PRODUT = B8_PRODUTO
-                        AND ZZK.%NotDel% )
         GROUP BY B8_LOCAL, B8_LOTECTL, B8_PRODUTO 
         ORDER BY B8_LOCAL, B8_LOTECTL, B8_PRODUTO 
     EndSql
@@ -1653,11 +1639,6 @@ Static Function zQrySB2(cLocal)
         AND SB2.B2_QATU <> %exp:0%
         AND SB2.B2_COD <> %exp:' '%
         AND SB2.%NotDel%
-        AND NOT EXISTS ( SELECT 1 FROM %Table:ZZK% ZZK
-                        WHERE ZZK_FILIAL = %xFilial:ZZK%
-                        AND ZZK_LOCAL = B2_LOCAL
-                        AND ZZK_PRODUT = B2_COD
-                        AND ZZK.%NotDel% )
         GROUP BY B2_LOCAL, B2_COD 
         ORDER BY B2_LOCAL, B2_COD
     EndSql
