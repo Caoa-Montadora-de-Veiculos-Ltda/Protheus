@@ -486,7 +486,7 @@ Obs......:
 Static Function ZFATF028G()
 
 Local lOk       := .F.              As Logical
-Local lReenv    := .F.              As Logical
+Local lReenvia  := .F.              As Logical
 Local cMark     := oBrowse:Mark()   As CharacTer
 Local cEmail    := ""               As Character    //Space(Len(SA1->A1_EMAIL))
 Local _nLin1                        As Numeric
@@ -505,32 +505,39 @@ _nCol1 := 20
 _nCol2 := 600
 _nSize := 50
 
-(cAliasSQL)->(dbGoTop())
+If (cAliasSQL)->(Eof()) .Or. (cAliasSQL)->D2REGIS == 0
 
-While !(cAliasSQL)->(Eof())
+    return nil
 
-    If !oBrowse:IsMark(cMark) .OR. !Empty(D2_XDTEMA)  //Se diferente de vazio, é porque foi marcado
+Endif
 
-        lReenv := .T.
-        (cAliasSQL)->(DbSkip())
-        Loop
+(cAliasSQL)->(DbGotop())
 
-    Endif
+While (cAliasSQL)->(!Eof())
 
-    (cAliasSQL)->( DbSkip() )
+    SD2->(DbGoto((cAliasSQL)->D2REGIS))
+
+    If !Empty(SD2->D2_XDTEMA) .AND. (cAliasSQL)->D2_XMARKFP == cMark // Verifica o documento ja foi enviado
+
+        lReenvia := .T.
+
+    EndIf
+
+    (cAliasSQL)->(DbSkip()) 
 
 EndDo
 
-If lReenv
+If lReenvia
 
-    lOk := MsgYesNo( "Existem liberações selecionadas que já foram enviadas. Deseja Reenviar?", cCadastro )
+	If !MsgYesNo("Atenção, existem documentos que já foram enviados, deseja enviar novamente?", "Atenção")
+					
+		MsgInfo("Envio de arquivos cancelado!", "Atenção")
+		lOk := .F.
+        oBrowse:Refresh(.T.)
+	    return nil
 
-    If !lOk
-
-        Return Nil 
-
-    Endif 
-
+	EndIf
+	
 EndIf
 
 Define Font oFont Name "Mono AS" Size 5, 20
@@ -544,6 +551,7 @@ Activate Dialog oDlg CENTERED
 
 If !lOk
 
+    oBrowse:Refresh(.T.)
     Return Nil 
 
 Endif 
@@ -551,6 +559,7 @@ Endif
 If !ZFTF028Vld(cEmail)
 
     ApMsgInfo("Existe e-mail Invalido !","EMAIL")
+    oBrowse:Refresh(.T.)
     Return Nil 
     
 Endif
@@ -687,7 +696,7 @@ oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome Fantasia"                ,2	,1	,.F.
 
 While !(cAliasSQL)->(Eof())
 
-    If !oBrowse:IsMark(cMark) .OR. !Empty(D2_XDTEMA)  //Se diferente de vazio, é porque foi marcado
+    If !oBrowse:IsMark(cMark) //.OR. !Empty(D2_XDTEMA)  //Se diferente de vazio, é porque foi marcado
 
         (cAliasSQL)->(DbSkip())
         Loop
@@ -841,6 +850,8 @@ Else
     EndIf
 
 Endif 
+
+oBrowse:Refresh(.T.)
 
 Return Nil    
 
