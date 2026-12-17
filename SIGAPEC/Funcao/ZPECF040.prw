@@ -701,7 +701,9 @@ Begin Sequence
 	Endif 
 	_cQuery += "    AND SB1.D_E_L_E_T_ 	= ' ' " + CRLF
 	_cQuery += " ORDER BY SB1.B1_COD " + CRLF
-
+	
+	Memowrite('C:\TEMP\ZPECF040.SQL', _cQuery)
+	
 	_nStatus := TCSqlExec(_cQuery)
     If (_nStatus < 0)
         MsgStop("TCSQLError() " + TCSQLError(), "Registros Cabecalho")
@@ -869,6 +871,65 @@ Local _cTipo
 Local _nPos
 Local _nCount 
 Local _cArqXML
+Local _aSays	    := {}
+Local _aButtons	    := {}
+Local _cCadastro    := OemToAnsi("Curva ABC CAOA")   
+Local _cTitle  	    := OemToAnsi("Curva ABC CAOA")   
+Local _aPar    	    := {}
+Local _aRet    	    := {}
+Local _dData 		:= Date()
+Local _cProd1		:= Space(TamSx3("B1_COD")[1]) 
+Local _cProd2		:= Replicate("Z",TamSx3("B1_COD")[1]) 
+Local _cMarca		:= Space(TamSx3("BM_CODMAR")[1])   
+Local _aRetSZO    	:= {}
+Local _nRet			:= 0
+
+DbSelectArea("SZO")
+aAdd(_aPar,{1,OemToAnsi("Produto de     : ") ,_cProd1		,"@!"		,".T."	,"SB1" 	,".T."	,100,.F.}) 
+aAdd(_aPar,{1,OemToAnsi("Produto ate    : ") ,_cProd2	    ,"@!"		,".T."	,"SB1"	,".T."	,100,.T.}) 
+aAdd(_aPar,{1,OemToAnsi("Marca          : ") ,_cMarca       ,"@!"		,".T."	,"VE1"	,".T."	,100,.F.}) 
+aAdd(_aPar,{1,OemToAnsi("Data Curva     : ") ,_dData 	    ,"@D"		,".T."	,	    ,".T."	,100,.T.}) 
+
+	// Monta Tela principal
+aAdd(_aSays,OemToAnsi("Este Programa tem  como  a visualizacao da Curva ABC CAOA")) 
+aAdd(_aSays,OemToAnsi("podendo ser reprocessada esta Curva com todos os Parametros.")) 
+aAdd(_aSays,OemToAnsi("Tambem Sera possivel Gerar Excel dos dados processados para a Curva.")) 
+
+aAdd(_aButtons, { 1,.T.,{|o| FechaBatch(),_nRet:=1											}})
+aAdd(_aButtons, { 2,.T.,{|o| FechaBatch()													}})
+aAdd(_aButtons, { 5,.T.,{|o| ParamBox(_aPar,_cTitle,@_aRet,,,.T.,,,,"ZPECF040",.T.,.T.) 	}})
+
+FormBatch( _cCadastro, _aSays, _aButtons )
+If _nRet <> 1
+	Break
+Endif
+If Len(_aRet) == 0
+	Help( , ,OemToAnsi("Atencao"),,OemToAnsi("Necessario informar os parametros"),4,1)   
+	Break 
+Endif
+
+_cProd1		:= _aRet[1]
+_cProd2		:= _aRet[2]
+_cMarca		:= _aRet[3]
+_dData		:= _aRet[4]
+
+SB1->(DbSetOrder(1))
+If !Empty(_cProd1) .And. !SB1->(DbSeek(FwXFilial("SB1")+_cProd1))
+	Help( , ,OemToAnsi("Atencao"),,OemToAnsi("Codigo Produto "+AllTrim(_cProd1)+" nao cadastrado"),4,1)   
+	Break 
+Endif
+If !Empty(_cProd2) .And. AllTrim(_cProd2) <> Replicate("Z",Len(AllTrim(_cProd2))) 
+	If !SB1->(DbSeek(FwXFilial("SB1")+_cProd2))
+		Help( , ,OemToAnsi("Atencao"),,OemToAnsi("Codigo Produto "+AllTrim(_cProd2)+" nao cadastrado"),4,1)   
+		Break 
+	Endif
+Endif
+VE1->(DbSetOrder(1))
+If !Empty(_cMarca) .And. !VE1->(DbSeek(FwXFilial("VE1")+_cMarca))
+	Help( , ,OemToAnsi("Atencao"),,OemToAnsi("Codigo Veiculo "+AllTrim(_cMarca)+" nao cadastrado"),4,1)   
+	Break 
+Endif 
+
 
 Begin Sequence
 	If _oBrw:LogicLen() <= 0
@@ -887,48 +948,53 @@ Begin Sequence
 		MSGInfo("Necessario informar uma pasta para a Geracao do arquivo  !","ATENCAO")
 		Break
 	Endif
+
 	_cArqXML := _cDir + If(SubsTr(_cDir,Len(_cDir),1) <> "\","\","")+_cNomeArqXML
-	If File(_cArqXML+".xml")
-		If !MsgYesNo("Arquivo ja existe deseja sobrepor "+_cArqXML+".xml ?") 
+	
+	If File(_cArqXML+".xlsx")
+	
+		If !MsgYesNo("Arquivo ja existe deseja sobrepor "+_cArqXML+".xlsx ?") 
 			_lRet := .F.
 			Break 
 		Endif 
-		If Ferase(_cArqXML+".xml") == -1	
+	
+		If Ferase(_cArqXML+".xlsx") == -1	
 			MSGInfo("Nao foi possivel apagar arquivo "+_cArqXML+"  !","ATENCAO")
 			_lRet := .F.
 			Break
 		EndIf
+	
 	Endif
 
 	_oSay:SetText( "Verificando registros aguarde..." ) 
 	ProcessMessage()
-	_oFwExcel := FWMSEXCEL():New()
+	//_oFwExcel := FWMSEXCEL():New()
+	_oFwExcel := FWMsExcelXlsx():New()
+	_oFwExcel:SetWriteinFile(.T.) 
 	_oFwExcel:AddworkSheet(_cSheet)
 	_oFwExcel:AddTable(_cSheet,_cTable)
 
 
-	BeginSql Alias _cAliasPesq //Define o nome do alias temporário 
-		SELECT 	NVL(SZO.R_E_C_N_O_,0) NREGSZO
-		FROM  	%Table:SZO% SZO
-		WHERE 	SZO.ZO_FILIAL 	= %xFilial:SZO%
-		ORDER BY SZO.ZO_COD	
-	EndSql
-	If (_cAliasPesq)->(Eof()) .or. (_cAliasPesq)->NREGSZO == 0
+	_aRetSZO := GetSZO(_dData,_cProd1,_cProd2,_cMarca)
+
+	_nRegProcess := _aRetSZO[2]
+	_cAliasPesq  := _aRetSZO[1]
+	
+	If _nRegProcess == 0
 		MSGInfo("Nao Existem Registros para gerar Planilha  !","ATENCAO")
 		Break
 	Endif
 
-
 	DbSelectArea(_cAliasPesq)
 	(_cAliasPesq)->(DbGotop())
 	Count To _nRegProcess	
-	(_cAliasPesq)->(DbGotop())
-
+	
 	//montar o Cabecalho
 	_nColunas	:= Len(_oBrw:aColumns)
 	_lTotalizar := .F.
-	lExit := .F.
+	lExit       := .F.
 	
+
 	For _nPos := 1 to _nColunas
 		_cTipo      := _oBrw:GetColumn(_nPos):GetType()
 		_oFwExcel:AddColumn( ;
@@ -941,45 +1007,54 @@ Begin Sequence
 	Next _nPos
 
 	_oBrw:GoTop()
-	_nUltimoReg	:= _oBrw:LogicLen()
+	_nUltimoReg	:= _oBrw:LogicLen()//len(_oBrw:aVisibleReg)//
 	_nReg 		:= _oBrw:At()
 	_oBrw:GoTop()
 	lExit := .F.
+	(_cAliasPesq)->(DbGotop())
+	while (_cAliasPesq)->(!Eof())
+		
+		//_oBrw:GoTo(_oBrw:aVisibleReg[_nPos])
+		//_aLinha := Aclone(Array(_nColunas))		
+		_aLinha := aClone(Array(LEN(_oBrw:AmapField)))
 
-	For _nPos := 1 To _nUltimoReg
-		_aLinha := Aclone(Array(_nColunas))
 		For _nCount := 1 To Len(_aLinha)
-			//cIdField := oBrwPEC23:GetColumn(nPosCol):GetID()
-			_aLinha[_nCount] := AllTrim(_oBrw:GetColumnData(_nCount))
+		
+			_xValor := (_cAliasPesq)->&(_oBrw:AmapField[_nCount])
+	
+			_aLinha[_nCount] := _xValor
+
 		Next _nCount
+		
 		_oFwExcel:AddRow(_cSheet ,_cTable, _aLinha) 
-		_oSay:SetText( "Lendo Registo " +cValToChar(_nPos) + " de "+cValToChar(_nUltimoReg)+" aguarde..." ) 
+		_oSay:SetText( "Lendo Registo " +cValToChar(_nPos) + " de "+cValToChar(_nRegProcess)+" aguarde..." ) 
 		ProcessMessage()
-		_oBrw:GoDown()
+		_nPos++
 		If lExit
 			Exit
 		Endif
-	Next _nPos
+		(_cAliasPesq)->(DbSkip())
+	EndDo
 
-	_oSay:SetText( "Gravando Planilha com "+cValToChar(_nUltimoReg)+" registro(s) aguarde..." ) 
+	_oSay:SetText( "Gravando Planilha com "+cValToChar(_nRegProcess)+" registro(s) aguarde..." ) 
 	
 	ProcessMessage()
 	
-	_oFwExcel:AddRow(_cSheet ,_cTable, _aLinha) 
+	//_oFwExcel:AddRow(_cSheet ,_cTable, _aLinha) 
 	_oFwExcel:Activate()
-	_oFwExcel:GetXMLFile(AllTrim(_cArqXML)+".xml")
+	_oFwExcel:GetXMLFile(AllTrim(_cArqXML)+".xlsx")
 	_oFwExcel:DeActivate()
 	_oBrw:GoTo( _nReg, .T. )
 	
 	FreeObj(_oFwExcel)
 
 	// Abrindo o excel e abrindo o arquivo xml.
-	_oSay:SetText( "Abrindo Planilha com "+cValToChar(_nUltimoReg)+" registro(s) aguarde..." ) 
+	_oSay:SetText( "Abrindo Planilha com "+cValToChar(_nRegProcess)+" registro(s) aguarde..." ) 
 	
 	ProcessMessage()
 	
 	_oExcel := MsExcel():New()           // Abre uma nova conexo com Excel.
-	_oExcel:WorkBooks:Open(_cArqXML+".xml")     // Abre uma planilha.
+	_oExcel:WorkBooks:Open(_cArqXML+".xlsx")     // Abre uma planilha.
 	_oExcel:SetVisible(.T.)              // Visualiza a planilha.
 	_oExcel:Destroy()                    // Encerra o processo do gerenciador de tarefas.
 
@@ -1066,5 +1141,67 @@ Static Function ViewDef()
 
 Return oView
 
+/*/{Protheus.doc} GetSZO
+Função para pegar as informações da CURVA ABC processada  		
+@author 	Reinaldo Rabelo
+@since 		14/12/2026
+@version 	undefined
+@param 		_dData		Data Base de Processamentro
+			_cProd1     Codigo do Produto De
+			_cProd2     Codigo do Produto Até		
+			_cMarca		Marca do Produto
+@type 		Static function
+@ Obs		
+@history    
+/*/
 
+Static Function GetSZO(_dData,_cProd1,_cProd2,_cMarca)
+Local _cAliasSKO := ""
+Local _cQuery    := ""
+Local _nCount    := 0	
+
+Default _dData  := Date()
+Default _cProd1 := " "
+Default _cProd2 := Replicate('Z',30)
+Default _cMarca := " "
+
+// Query para verificar quantos Registros processados existe para a data informada
+_cQuery := " SELECT COUNT(ZO_COD) AS TOTAL FROM " + RetSqlName('SZO') + " "
+_cQuery += " WHERE   ZO_FILIAL   = '" + FWxFilial('SZO') + "' "
+_cQuery += "     AND ZO_DTBASEC  = '" + DtoS(_dData) + "' "
+_cQuery += "     AND ZO_COD BETWEEN '" + _cProd1 + "' AND '" + _cProd2 + "' "
+
+if !Empty(_cMarca)
+	_cQuery += "     AND ZO_MARCA = '" + _cMarca + "' "
+endif
+_cQuery += "     AND D_E_L_E_T_ = ' ' "
+ 
+_cAliasSKO := FwExecCachedQuery():OpenQuery(_cQuery,/*cAlias*/, /*aSetField*/, /*cDriver*/, "120", "60")
+DbSelectArea(_cAliasSKO)
+
+IF (_cAliasSKO)->(!Eof()) .and. (_cAliasSKO)->TOTAL > 0
+	
+	_nCount := (_cAliasSKO)->TOTAL
+	
+	If Select(_cAliasSKO) > 0
+		DbSelectArea(_cAliasSKO)
+		(_cAliasSKO)->(DbCloseArea())
+	EndIF
+	// Consulta para pegar as Inflrmações 
+	_cQuery := " SELECT  * FROM " + RetSqlName('SZO') + " "
+	_cQuery += "     WHERE   ZO_FILIAL   = '" + FWxFilial('SZO') + "' "
+	_cQuery += "         AND ZO_DTBASEC  = '" + DtoS(_dData) + "' "
+	_cQuery += "         AND ZO_COD BETWEEN '" + _cProd1 + "' AND '" + _cProd2 + "' "
+	if !Empty(_cMarca)
+		_cQuery += "         AND ZO_MARCA = '" + _cMarca + "' "
+	endif
+	_cQuery += "         AND D_E_L_E_T_ = ' ' "
+	_cQuery += " ORDER BY ZO_COD "
+
+	_cAliasSKO := FwExecCachedQuery():OpenQuery(_cQuery,/*cAlias*/, /*aSetField*/, /*cDriver*/, "120", "60")
+
+endif
+
+
+Return{_cAliasSKO, _nCount}
 
