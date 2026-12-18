@@ -45,6 +45,11 @@ Static Function zFMontadora()
 	Local aAreaSD2  := SD2->(GetArea())
 	Local aAreaSD1  := SD1->(GetArea())
 
+	//CD2_FILIAL+CD2_TPMOV+CD2_SERIE+CD2_DOC+CD2_CODCLI+CD2_LOJCLI+CD2_ITEM+CD2_CODPRO+CD2_IMP 
+	CD2->(dbSelectArea("CD2"))
+	CD2->(dbSetOrder(1))
+	CD2->(dbGotop())
+
 	SD2->(dbSetOrder(3))
 	SD1->(dbSetOrder(1))
 	SB1->(dbSetOrder(1))
@@ -53,16 +58,16 @@ Static Function zFMontadora()
 	If Empty(cCli)
 		cCli      := CD2->CD2_CODFOR
 		cLoja     := CD2->CD2_LOJFOR
-		nRecCD2   := CD2->(RecNo())
 		cChaveCD2 := "CD2->(CD2_FILIAL+CD2_TPMOV+CD2_SERIE+CD2_DOC+CD2_CODFOR+CD2_LOJFOR)"		
 		CD2->(dbSetOrder(2))
-		CD2->(DBGoTo(nRecCD2))
 	Else
 		cChaveCD2 := "CD2->(CD2_FILIAL+CD2_TPMOV+CD2_SERIE+CD2_DOC+CD2_CODCLI+CD2_LOJCLI)"
 	EndIf
 
+	RestArea(aAreaCD2)
+
 	If CD2->CD2_TPMOV == "S"
-		CD2->(DBGoTop())
+
 		If CD2->(MsSeek(FWxFilial("CD2")+"S"+cSerie+cDoc+cCli+cLoja))
 			While !Eof() .And.;
 				&(cChaveCD2) == FWxFilial("CD2")+"S"+cSerie+cDoc+cCli+cLoja
@@ -85,49 +90,27 @@ Static Function zFMontadora()
 			End
 		EndIf
 	Else
-		CD2->(DBGoTop())
 		If CD2->(MsSeek(FWxFilial("CD2")+"E"+cSerie+cDoc+cCli+cLoja))
-			// MsgAlert("Achou a CD2 de Entrada")
 			While CD2->(!Eof()) .And.;
 				&(cChaveCD2) == FWxFilial("CD2")+"E"+cSerie+cDoc+cCli+cLoja
 				
-				// MsgAlert("Item " + FWxFilial("CD2")+"E"+cSerie+cDoc+cCli+cLoja)
 				If CD2->CD2_TPMOV == "E" .And. Alltrim(CD2->CD2_IMP) == "SOL"
-					// MsgAlert("Achou a CD2 de Entrada com IMP = SOL")
 					SB1->(MsSeek(FWxFilial("SB1")+CD2->CD2_CODPRO))
 					If SB1->B1_GRUPO == "VEIA"
-						// MsgAlert("Achou o produto do grupo VEIA")
 						If SD1->(MsSeek(FWxFilial("SD1")+CD2->(CD2_DOC+CD2_SERIE+cCli+cLoja+CD2_CODPRO+CD2_ITEM)))
-							// MsgAlert("Achou a SD1 - " + CD2->(CD2_DOC+CD2_SERIE+cCli+cLoja+CD2_CODPRO+CD2_ITEM))
 							If !Empty(SD1->D1_NFORI) // soh faz para devolucao de vendas
-								// MsgAlert("Achou a SD1 com D1_NFORI preenchido")
 								SF4->(MsSeek(FWxFilial("SF4")+SD1->D1_TES))
 								If SF4->F4_DUPLIC == "S"
 									RecLock("CD2",.F.)
 									CD2->CD2_MODBC := "0"
 									CD2->(MsUnlock())
-								// Else
-								// 	MsgAlert("Nao achou a SF4 com F4_DUPLIC = S")
 								EndIf
-							// Else
-							// 	MsgAlert("Nao achou a SD1 com D1_NFORI preenchido")
 							Endif	
-						// Else
-						// 	MsgAlert("Nao achou a SD1 - " + CD2->(CD2_DOC+CD2_SERIE+cCli+cLoja+CD2_CODPRO+CD2_ITEM))
 						Endif
-					// Else
-					// 	MsgAlert("Nao achou o produto do grupo VEIA")
 					Endif
-				// Else
-				// 	MsgAlert("Nao achou a CD2 de Entrada com IMP = SOL")
 				Endif
-				// MsgAlert("Pulando para o próximo item")
 				CD2->(dbSkip())
 			End
-		// Else
-		// 	MsgAlert("Nao achou a CD2 de Entrada")
-		// 	MsgAlert("Chave procurada: " + FWxFilial("CD2")+"E"+cSerie+cDoc+cCli+cLoja)
-		// 	MsgAlert("Chave atual: " + CD2->(IndexKey()))
 		EndIf
 	Endif
 

@@ -2919,100 +2919,332 @@ Descricao / Objetivo: Calculo Reverso
 
 Static Function CalcRev(nValorPre,cCabAlias)
 
-Local aArea   := {SA1->(GetArea()),GetArea()}
-Local jPar    := JsonObject():New()
-Local jRet    := Nil
-Local nVlrRet := nValorPre      //Valor Total vindo da tabela de preco
+Local nVlrRet	:= nValorPre      //Valor Total vindo da tabela de preco
+Local nAlqIPI	:= 0
+Local nAlqIcmSt	:= 0
+Local nAlqOpIcm	:= 0
+Local nBaseSt	:= 0 
+Local nAlqBIcms	:= 0
+Local cTes		:= ""    
+Local nVlIcmDev	:= 0
+Local nAliqStPi	:= 0
+Local nAliqStCo	:= 0
+Local nRedBPist	:= 0
+Local nRedBCoSt	:= 0
+Local nAux1		:= 0
+Local nAux2		:= 0
+Local nAux3		:= 0
+Local lSuframa	:= .F.
+Local nPercZFre	:= 0.01 // Tratar Pari¢metro
+Local nVlrDesFr	:= 0
+Local nVlrUnit	:= 0
+Local aArea		:= {SA1->(GetArea()),GetArea()}	
+Local aAreaSF4	:= {}
+Local nPerComs	:= 0
+Local nValComs	:= 0
+Local cTESTSD	:= SuperGetMV("CMV_TESTSD",.F.,"")
+Local aExcecao	:= {}
+Local cGrupo1	:= GetMv("MV_XVEI011",,"000003"	) // grupo que nao pode ter a variavel nAux3 calculada no calculo reverso. OBS: se precisar incluir mais grupos, criar outros parametros, nao inserir o grupo neste mesmo parametro, para evitar cruzamento de logicas entre grupos X marcas, deixando o cruzamento exponencial e errado
+Local cMarca1	:= GetMv("MV_XVEI012",,"HYU"	) // marca que nao pode ter a variavel nAux3 calculada no calculo reverso. OBS: se precisar incluir mais marcas, criar outros parametros, nao inserir a marca neste mesmo parametro, para evitar cruzamento de logicas entre grupos X marcas, deixando o cruzamento exponencial e errado
+Local cGrupo2	:= GetMv("MV_XVEI014",,"000003"	) // venda de caminhao HD80, base icms st deve estar zerada
+Local cMarca2	:= GetMv("MV_XVEI015",,"HYU"	) // venda de caminhao HD80, base icms st deve estar zerada
+Local lPassa	:= .T.
+//Local oModel	:= FWModelActive()
+Local nY		:= 1
 
-//A regra do calculo reverso fica em U_ZVEIF010 (ZVEIF010.tlpp)
-jPar["nItem"]    := 1
-jPar["nValor"]   := nValorPre
-jPar["cTipVen"]  := (cCabAlias)->C5_XTIPVEN
-jPar["cCliente"] := (cCabAlias)->C5_CLIENTE
-jPar["cLoja"]    := (cCabAlias)->C5_LOJACLI
-jPar["cCodMar"]  := (cCabAlias)->C6_XCODMAR
-jPar["cModVei"]  := (cCabAlias)->C6_XMODVEI
-jPar["cSegMod"]  := (cCabAlias)->C6_XSEGMOD
-jPar["cFabMod"]  := (cCabAlias)->C6_XFABMOD
-jPar["cGrpMod"]  := (cCabAlias)->C6_XGRPMOD
+//Variaveis para calculo do Zona Franca
+Local nVlrNormal	:= 0	//preco de venda normal
+Local nBSICMSST		:= 0	//Base do ICMS ST - conferir com a tabela
+Local nAlqIcms		:= 0	//Aliquota de ICMS OP
+Local nAlqIcmsST	:= 0	//Aliquota de ICMS ST
+Local nVlrIcms		:= 0	//Valor ICMS
+Local nAlqPCC		:= 0	//Aliquota de Pis+Cofins ST
+Local nRedPCC		:= 0	//ReducaoPis / Cofins
+Local nRedIcms		:= 0	//Reducaobase ICMS
+Local nAlqIpiZF		:= 0	//Aliquota de IPI Zona Franca
+Local nVlrDescFr	:= 0	//Desconto frete 1% ZF 	
+Local nVlrFator1	:= 0	//Calculo do Fator 1
+Local nVlrFator2	:= 0	//Calculo do Fator 2
+Local nvlrFator3	:= 0	//Calculo do Fator 3 
+Local nDIcmsZF		:= 0	//Desconto do ICMS Normal Zona Franca
+Local nDIpiZF		:= 0 	//Desconto do IPI Zona Franca
+Local nDPccZF		:= 0	//Desconto do PIS / COFINS Zona Franca
+Local nVlrAbtTrb	:= 0	//Abatimentos tributos ZF
+Local nVlrPCCST		:= 0	//PIS/COFINS ST
+Local nPrecoZF		:= 0	//preco de venda Zona Franca
 
-jRet := U_ZVEIF010(jPar, {|| F19AplST(cCabAlias)}, {|| F19Carga(cCabAlias, nValorPre)})
+// venda para consumidor final dentro do mesmo estado, nao tem ST
+If (cCabAlias)->C5_XTIPVEN $ "04"
+	SA1->(dbSetOrder(1))
+	If SA1->(MsSeek(FWxFilial("SA1")+(cCabAlias)->C5_CLIENTE+(cCabAlias)->C5_LOJACLI))
+		If Alltrim(GetMv("MV_ESTADO"))  == Alltrim(SA1->A1_EST) .And. Alltrim(GetMv("MV_ESTADO"))  == "GO" ;
+          .And. SA1->A1_TIPO            == "F"                  .And. Alltrim(SA1->A1_GRPTRIB)     == "VDD"
+			lPassa := .F.
+		Endif
+	Endif		
+Endif
 
-Do Case
-Case jRet["cMetodo"] == "DIRETA"
-	//Venda Direta convenio 51/00
-	nVlrRet := jRet["nPrecoUnit"]
-	MaFisRecal("",1)
+// Tratativa Venda Direta
+If (cCabAlias)->C5_XTIPVEN  $ "02/03/04/06"
+	If !(Alltrim((cCabAlias)->C6_XCODMAR) $ Alltrim(cMarca2) .And. Alltrim((cCabAlias)->C6_XGRPMOD) $ Alltrim(cGrupo2))
+		If lPassa
+			RecLock(cCabAlias,.f.) //FWFldPut("VRK_XBASST", FWFldGet("VRK_VALPRE"))
+            (cCabAlias)->C6_XBASST := (cCabAlias)->C6_XVLRVDA
+            (cCabAlias)->(MsUnlock())
+			//ConOut("            Recalculando item fiscal - " + cValToChar(FWFldGet("ITEMFISCAL") ) )
+			//("",n)//FWFldGet("ITEMFISCAL"))
+		Endif	
+	Endif	
+EndIf
 
-Case jRet["cMetodo"] == "ATACADO"
-	//Venda Atacado nao Suframa
-	nVlrRet := Round(jRet["nPrecoUnit"],2)
-	RecLock(cCabAlias,.F.)
-	(cCabAlias)->C6_XVLRVDA := (cCabAlias)->C6_XVLRPRD
-	(cCabAlias)->C6_PRCVEN  := nVlrRet
-	If !(ReadVar() $ "C6_TES|C6_OPER")
-		(cCabAlias)->C6_XVLRPRD := nVlrRet
+//Venda PCD/Taxi nao tem reverso.
+If (cCabAlias)->C5_XTIPVEN  $ "02/03/05"
+	aEval(aArea,{|x| RestArea(x)})
+	Return nVlrRet
+Endif
+
+SA1->(DbSetOrder(1)) ; SA1->(MsSeek(FWxFilial("SA1")+(cCabAlias)->C5_CLIENTE+(cCabAlias)->C5_LOJACLI))
+SB1->(DbSetOrder(1)) ; SB1->(MsSeek(FWxFilial("SB1")+(cCabAlias)->C6_PRODUTO                        ))
+SF4->(DbSetOrder(1)) ; SF4->(MsSeek(FWxFilial("SF4")+(cCabAlias)->C6_TES                            ))
+
+MaFisIni((cCabAlias)->C5_CLIENTE, (cCabAlias)->C5_LOJACLI, 'C', 'N', SA1->A1_TIPO,  MaFisRelImp("MATA460", {"SF2","SD2"}))//MaFisRelImp("VA060", {"VRJ","VRK"}) )
+MaFisClear()
+
+MaFisIniLoad(nY								,;
+			{ SB1->B1_COD					,; // IT_PRODUTO
+ 	 		(cCabAlias)->C6_TES				,; // IT_TES
+	 		Space(TamSX3("D1_CODISS")[1])	,; // IT_VALISS - Valor do ISS do item sem aplicar o arredondamento
+	 		1								,; // IT_QUANT - Quantidade do Item
+	 		""								,; // IT_NFORI - Numero da NF Original
+	 		""								,; // IT_SERORI - Serie da NF Original
+	 		SB1->(RecNo()) 					,; // IT_RECNOSB1
+	 		SF4->(RecNo()) 					,; // IT_RECNOSF4
+	 		0 })        					   //IT_RECORI
+MaFisTes((cCabAlias)->C6_TES,SF4->(RecNo()),nY)
+
+//Venda Direta conviªnio 51/00
+If (cCabAlias)->C5_XTIPVEN  $ "04"
+	Default cCoadMr := (cCabAlias)->C6_XCODMAR
+	Default cModVei := (cCabAlias)->C6_XMODVEI
+	Default cSegMod := (cCabAlias)->C6_XSEGMOD
+	Default nValTab := (cCabAlias)->C6_XPRCTAB
+	Default nValPre := (cCabAlias)->C6_XVLRPRD
+    Default nValMov := (cCabAlias)->C6_XVLRMVT
+
+	MaFisLoad("IT_PRODUTO"  , SB1->B1_COD        , nY)
+    MaFisLoad("IT_QUANT"    , 1                  , nY)
+	MaFisLoad("IT_TES"      , (cCabAlias)->C6_TES, nY)
+    MaFisLoad("IT_PRCUNI"   , nValorPre          , nY)
+	MaFisLoad("IT_VALMERC"  , nValorPre          , nY)
+    MaFisEndLoad(nY,1)
+	MaFisRecal("",nY)
+	
+    aExcecao := MaExcecao(nY)
+    u_RelImp()
+	
+    nAlqIPI   := MaFisRet(nY,"IT_ALIQIPI")/100  			//Aliquota de IPI ja em Percentual  
+	nAlqOpIcm := MaFisRet(nY,"IT_ALIQICM")/100  			//Aliquota de ICMS OP em Percentual
+	nPerComs  := FatComis(MaFisRet(nY,"IT_PRODUTO"))/100	//Percentual de comissao conforme modelo do vei­culo
+    
+	If !(MaFisRet(nY,"IT_TES") $ cTESTSD)	//-- TES de faturamento p/ vei­culo test drive (nao tem comissao)
+		nValComs := ROUND(nVlrRet * nPerComs,2)
 	EndIf
-	(cCabAlias)->C6_XVLRMVT := nVlrRet
-	(cCabAlias)->C6_VALOR   := nVlrRet
-	(cCabAlias)->(MsUnLock())
+	
+	nVlrUnit  := ROUND((nVlrRet - nValComs)/(1+nAlqIPI),2) 
+	nVlrUnit  +=  nValComs
+	nVlrRet   := nVlrUnit 
+	
+	MaFisRecal("",nY)  //Recalcula tudo com a tela atualizada
+	
+	aEval(aArea,{|x| RestArea(x)})
+	
+	Return nVlrRet
+EndIf
 
-Case jRet["cMetodo"] == "ZFM"
-	//Venda Zona Franca de Manaus
-	nVlrRet := Round(jRet["nPrecoUnit"],2)
-	RecLock(cCabAlias,.F.)
-	(cCabAlias)->C6_XVLRPRD := nVlrRet
-	(cCabAlias)->C6_XVLRMVT := nVlrRet
-	(cCabAlias)->C6_XVLRVDA := nValorPre
-	(cCabAlias)->C6_PRCVEN  := nVlrRet
-	(cCabAlias)->C6_VALOR   := nVlrRet
-	(cCabAlias)->(MsUnLock())
-EndCase
+lSuframa := MaFisRet(N,"NF_SUFRAMA")
+
+If !lSuframa 
+	/******************************************************************
+	**Venda Atacado nao Suframa Planilha de Referencia para       *****
+	**chegar no calculo Unitario- Calculadora Concessionaria.xls *****
+	*******************************************************************/
+
+	SB1->(DbSetOrder(1)) 
+    SB1->(MsSeek(FWxFilial("SB1")+(cCabAlias)->C6_PRODUTO  ))
+    SF4->(DbSetOrder(1))
+    SF4->(MsSeek(FWxFilial("SF4")+(cCabAlias)->C6_TES      ))
+	
+    MaFisClear()
+	MaFisIniLoad(nY								,;
+				{ SB1->B1_COD					,; // IT_PRODUTO
+		 		(cCabAlias)->C6_TES 			,; // IT_TES
+		 		Space(TamSX3("D1_CODISS")[1])	,; // IT_VALISS - Valor do ISS do item sem aplicar o arredondamento
+		 		1								,; // IT_QUANT - Quantidade do Item
+		 		""								,; // IT_NFORI - Numero da NF Original
+		 		""								,; // IT_SERORI - Serie da NF Original
+		 		SB1->(RecNo()) 					,; // IT_RECNOSB1
+		 		SF4->(RecNo()) 					,; // IT_RECNOSF4
+		 		0 })        					   //IT_RECORI
+
+	MaFisTes((cCabAlias)->C6_TES ,SF4->(RecNo()),nY)
+	
+    MaFisLoad("IT_PRODUTO"  , SB1->B1_COD         , nY) 
+    MaFisLoad("IT_QUANT"    , 1                   , nY)
+	MaFisLoad("IT_TES"      , (cCabAlias)->C6_TES , nY) 
+    MaFisLoad("IT_PRCUNI"   , nValorPre           , nY)
+	MaFisLoad("IT_VALMERC"  , nValorPre           , nY)
+    
+    MaFisEndLoad(nY,1)
+	MaFisRecal("",nY)
+	
+    aExcecao := MaExcecao(nY)
+    u_RelImp()	
+	
+    nAlqIPI  := MaFisRet(nY,"IT_ALIQIPI")/100  		//Aliquota de IPI ja em Percentual  
+	nAlqIcmSt:= MaFisRet(nY,"IT_ALIQSOL")/100  		//Aliquota de ICMS ST ja em Percentual
+	nAlqOpIcm:= MaFisRet(nY,"IT_ALIQICM")/100  		//Aliquota de ICMS OP em Percentual 
+    nBaseSt  := MaFisRet(nY,"IT_BASESOL")      		// Base de ST Fixa, que esta no produto. (Usado o Conceito de ICMS Pauta)
+    //nBaseSt  := (cCabAlias)->C6_XBASST      		// Base de ST Fixa, que esta no produto. (Usado o Conceito de ICMS Pauta)
+	cTes     := MaFisRet(nY,"IT_TES"    )          		// Tes para buscar a Reducaode Base de ICMS Pois nao encontrei na MaFisRet
+	nAliqStPi:= MaFisRet(nY,"IT_ALIQPS3")/100  		// Aliquota de Pis    ST em Percentual
+	nAliqStCo:= MaFisRet(nY,"IT_ALIQCF3")/100  		// Aliquota de Cofins ST em Percentual
+    nAlqBIcms:= MaFisRet(nY,"IT_PREDIC" )      		// Reducaode Base de ICMS
+    
+	nVlIcmDev := nBaseSt*nAlqIcmSt					// Valor do ICMS devido (Necessario para o calculo Reverso)
+	nVlrDesFr := 0									// Valor de Desconto de Frete, somente ZF e fixo de 1% sobre preco total de Venda
+	nAux1     := nVlrRet-nVlrDesfr - nVlIcmDev		// Variavel Auxiliar para calculo do Valor Unitario            
+	nAux2     := 1+nAlqIPI							// Variavel Auxiliar para calculo do Valor Unitario
+	nAux3     := ((nAlqBIcms/100)*nAlqOpIcm)		// Variavel Auxiliar para calculo do Valor Unitario
+	
+	// grupo e marca de produtos que nao devem ter esta variavel incrementada ao calculo
+	If FatNAux3(MaFisRet(nY,"IT_PRODUTO"),cGrupo1,cMarca1)
+		nAux3 := 0
+	Endif	
+	
+	nVlrUnit  := nAux1/(nAux2-nAux3)
+	nVlrRet   := nVlrUnit
+   
+    (cCabAlias)->(RecLock(cCabAlias),.F.)
+        (cCabAlias)->C6_XVLRVDA := (cCabAlias)->C6_XVLRPRD//nValorPre
+        (cCabAlias)->C6_PRCVEN  := Round(nVlrRet,2) 
+        (cCabAlias)->C6_XVLRPRD := iif(Readvar()$ "C6_TES|C6_OPER",(cCabAlias)->C6_XVLRPRD , Round(nVlrRet,2))//Round(nVlrRet,2)
+        (cCabAlias)->C6_XVLRMVT := Round(nVlrRet,2)
+        (cCabAlias)->C6_VALOR   := Round(nVlrRet,2)
+        //(cCabAlias)->B6_XBASST 
+    (cCabAlias)->(MsUnLock())
+Else
+	******************************************************************
+	** Programa de Calculo Reverso Baseado na Planilha de Calculo    *
+	** precos de Venda CAOA x Revenda  - Zona Franca  de Manaus      *
+	******************************************************************
+
+	cTes := MaFisRet(nY,"IT_TES") 
+	SF4->(DbSetOrder(1))
+    SF4->(MsSeek(FWxFilial("SF4")+cTes))
+
+	MaFisClear()
+	SB1->(DbSetOrder(1)) 
+    SB1->(MsSeek(FWxFilial("SB1")+(cCabAlias)->C6_PRODUTO  ))
+    SF4->(DbSetOrder(1))
+    SF4->(MsSeek(FWxFilial("SF4")+(cCabAlias)->C6_TES      ))
+
+	MaFisIniLoad(nY								,;
+				{ SB1->B1_COD					,; // IT_PRODUTO
+		 		cTes							,; // IT_TES
+		 		Space(TamSX3("D1_CODISS")[1])	,; // IT_VALISS - Valor do ISS do item sem aplicar o arredondamento
+		 		1								,; // IT_QUANT - Quantidade do Item
+		 		""								,; // IT_NFORI - Numero da NF Original
+		 		""								,; // IT_SERORI - Serie da NF Original
+		 		SB1->(RecNo()) 					,; // IT_RECNOSB1
+		 		SF4->(RecNo()) 					,; // IT_RECNOSF4
+		 		0 })        					   //IT_RECORI
+
+	MaFisTes(cTes,SF4->(RecNo()),nY)
+	
+    MaFisLoad("IT_PRODUTO"  , SB1->B1_COD , nY)
+    MaFisLoad("IT_QUANT"    , 1           , nY)
+	MaFisLoad("IT_TES"      , cTes	      , nY)
+    MaFisLoad("IT_PRCUNI"   , nValorPre   , nY)
+	MaFisLoad("IT_VALMERC"  , nValorPre   , nY) 
+	
+    MaFisEndLoad(nY,1) 
+    
+    MaFisRecal("",nY)
+	
+    aExcecao := MaExcecao(nY)
+	u_RelImp()	
+	
+    aAreaSF4 := GetArea()
+	SF4->(DbSetOrder(1))
+	
+    If SF4->(MsSeek( FWxFilial("SF4")+cTes))		
+		nRedBPist := SF4->F4_BASEPIS						// Reducaoda Base de Pis
+		nRedBCoSt := SF4->F4_BASECOF						// Reducaoda Base de Cofins 
+		// verifica se tem excecao fiscal e pega de lah quando tiver
+		If Len(MaFisRet(nY,"IT_EXCECAO")) > 0
+			aExcecao := MaFisRet(nY,"IT_EXCECAO")
+			If !Empty(aExcecao[18])
+				nRedBPist := aExcecao[18]					// Reducaoda Base de Pis
+			Endif	
+			If !Empty(aExcecao[19])
+				nRedBCoSt := aExcecao[19]					// Reducaoda Base de Cofins 
+			Endif	
+		Endif	
+	Endif
+	
+    RestArea(aAreaSF4)
+
+	VVPLastSeq((cCabAlias)->C6_XCODMAR,(cCabAlias)->C6_XMODVEI,(cCabAlias)->C6_XSEGMOD,(cCabAlias)->C6_XFABMOD)
+	nVlrNormal	:= VVP->VVP_VALTAB
+	nBSICMSST	:= VVP->VVP_BASEST
+	nAlqIcms	:= MaFisRet(N,"IT_ALIQICM")											//Aliquota de ICMS OP
+	nAlqIcmsST	:= MaFisRet(N,"IT_ALIQSOL")											//Aliquota de ICMS ST
+	nVlrIcms	:= (VVP->VVP_BASEST * (nAlqIcmsST/100))								//Valor ICMS
+	
+    If MaFisRet(nY,"IT_ALIQPS3") <> 0 .And. MaFisRet(nY,"IT_ALIQCF3") <> 0
+		nAlqPCC	:= (MaFisRet(nY,"IT_ALIQPS3") + MaFisRet(nY,"IT_ALIQCF3"))			//Aliquota de Pis+Cofins ST
+	Else
+		nAlqPCC	:= (aExcecao[12]+aExcecao[13])										//Aliquota de Pis+Cofins ST
+	EndIf
+	
+    nRedPCC		:= 0																//ReducaoPis / Cofins
+	nRedIcms	:= MaFisRet(nY,"IT_PREDIC")											//Reducaobase ICMS
+	nAlqIpi		:= MaFisRet(nY,"IT_ALIQIPI")											//Aliquota de IPI
+	nAlqIpiZF	:= 0																//Aliquota de IPI Zona Franca
+	nVlrDescFr	:= Round((nVlrNormal * nPercZFre),0)								//Desconto frete 1% ZF 
+	
+	nVlrFator1	:= ((1+(nAlqIpi /100))/100)											//Calculo do Fator 1
+	nVlrFator2	:= (   (nRedIcms/100 )/100) /*((1-(nRedIcms/100))/100)*/			//Calculo do Fator 2
+	nvlrFator3  := (nVlrFator1 -nVlrFator2 * ((nAlqIcms /100)))/100					//Calculo do Fator 3 
+
+	nVlrUnit	:= ((((nVlrNormal - nVlrDescFr)-nVlrIcms) / nVlrFator3)/10000)		//Valor Unitarionormal
+	nDIcmsZF	:= 0																//Desconto do ICMS Normal Zona Franca
+	nDIpiZF		:= (nVlrUnit * nAlqIpiZF)											//Desconto do IPI Zona Franca
+
+	nVlrFator1	:= (nVlrUnit * (1 - (nRedPCC/100)))									//Calculo do Fator 1
+	nVlrFator2  := (nVlrUnit * (nRedIcms/100)) * (nAlqIcms/100)						//Calculo do Fator 2
+	nVlrFator3  := (nVlrFator1 - nVlrFator2) 										//Calculo do Fator 3
+	nDPccZF		:= (nVlrFator3 * (nAlqPCC /100))									//Desconto do PIS / COFINS Zona Franca
+	nVlrAbtTrb	:= (nDIcmsZF + nDIpiZF + nDPccZF)									//Abatimentos tributos ZF
+
+	nVlrPCCST	:= 0																//PIS/COFINS ST
+	nPrecoZF	:= (nVlrNormal - nVlrDescFr - nVlrAbtTrb + nVlrPCCST)				//preco de venda Zona Franca
+	nVlrRet		:= Round((nPrecoZF- (nBSICMSST*(nAlqIcmsST/100))) / ;
+	                     (((100+nAlqIpi)-((nRedIcms/100)*nAlqIcms))/100),2)			//Valor Unitariofinal Zona Franca
+
+    (cCabAlias)->(RecLock(cCabAlias),.F.)
+        (cCabAlias)->C6_XVLRPRD := Round(nVlrRet,2)
+        (cCabAlias)->C6_XVLRMVT := Round(nVlrRet,2)
+        (cCabAlias)->C6_XVLRVDA := nValorPre
+        (cCabAlias)->C6_PRCVEN  := Round(nVlrRet,2) 
+        (cCabAlias)->C6_VALOR   := Round(nVlrRet,2) 
+    (cCabAlias)->(MsUnLock())
+
+Endif
 
 aEval(aArea,{|x| RestArea(x)})
 
-Return nVlrRet
-
-/*
-=======================================================================================
-Programa.:            F19AplST
-Descricao / Objetivo: Venda direta: base de ICMS ST igual ao valor de venda
-=======================================================================================
-*/
-
-Static Function F19AplST(cCabAlias)
-
-RecLock(cCabAlias,.F.)
-(cCabAlias)->C6_XBASST := (cCabAlias)->C6_XVLRVDA
-(cCabAlias)->(MsUnlock())
-
-Return
-
-/*
-=======================================================================================
-Programa.:            F19Carga
-Descricao / Objetivo: Carrega o item do pedido na MATXFIS para o calculo reverso
-=======================================================================================
-*/
-
-Static Function F19Carga(cCabAlias, nValorPre)
-
-Local jCarga   := JsonObject():New()
-Local aExcecao := Nil
-
-jCarga["nItem"]    := 1
-jCarga["nValor"]   := nValorPre
-jCarga["cCliente"] := (cCabAlias)->C5_CLIENTE
-jCarga["cLoja"]    := (cCabAlias)->C5_LOJACLI
-jCarga["cProduto"] := (cCabAlias)->C6_PRODUTO
-jCarga["cTes"]     := (cCabAlias)->C6_TES
-jCarga["cRotRel"]  := "MATA460"
-jCarga["aTabRel"]  := {"SF2","SD2"}
-
-aExcecao := U_ZVF10FIS(jCarga)
-u_RelImp()
-
-Return aExcecao
+Return Round(nVlrRet,2)
 
 /* 
 =======================================================================================
@@ -3040,6 +3272,124 @@ Endif
 aEval(aArea,{|x| RestArea(x)})
 
 Return(nRet)
+
+/*
+=======================================================================================
+Programa.:            FatNAux3  
+Autor....:              
+Data.....:              
+Descricao / Objetivo: Funcao Auxiliar para Calculo de Impostos conforme a Marca   
+=======================================================================================
+*/
+
+Static Function FatNAux3(cProd,cGrupo1,cMarca1)
+
+Local aArea := {VV2->(GetArea()),GetArea()}	
+Local lRet := .F.
+
+VV2->(dbSetOrder(7))
+If VV2->(MsSeek(FWxFilial("VV2")+cProd))
+	If Alltrim(VV2->VV2_GRUMOD) $ Alltrim(cGrupo1) .and. Alltrim(VV2->VV2_CODMAR) $ Alltrim(cMarca1)
+		lRet := .T.
+	Endif	
+Endif
+
+aEval(aArea,{|x| RestArea(x)})
+
+Return(lRet)
+
+/*
+=======================================================================================
+Programa.:            Vei01IcmZF  
+Autor....:              
+Data.....:              
+Descricao / Objetivo: Nao utilizada  
+=======================================================================================
+*/
+
+Static Function Vei01IcmZF(cProd,cGrupo,cMarca)
+
+Local aArea := {VV2->(GetArea()),GetArea()}	
+Local lRet := .F.
+
+VV2->(dbSetOrder(7))
+If VV2->(MsSeek(FWxFilial("VV2")+cProd))
+	If Alltrim(VV2->VV2_GRUMOD) $ Alltrim(cGrupo) .and. Alltrim(VV2->VV2_CODMAR) == Alltrim(cMarca)
+		lRet := .T.
+	Endif	
+Endif
+
+aEval(aArea,{|x| RestArea(x)})
+
+Return(lRet)
+
+/*
+=======================================================================================
+Programa.:             VVPLastSeq 
+Autor....:              
+Data.....:              
+Descricao / Objetivo: Pega a BaseST  
+=======================================================================================
+*/
+
+static function VVPLastSeq(cCodMar,cModVei,cSegMod,cFabMod)
+local cQuery as char
+local cSeq   as char
+local cAlias as char
+
+//Guarda a workarea corrente
+cAlias := Alias()
+
+//Gera um alias aleatorio somente para abrir a query
+cQuery := GetNextAlias()
+
+//Cria a query
+BeginSql Alias cQuery
+    SELECT VVP_BASEST,VVP_DATPRC
+    FROM %Table:VVP% VVP
+    WHERE
+    VVP.%NotDel%
+    AND VVP_FILIAL = %Exp:FWxFilial("VVP")%
+	AND VVP.VVP_CODMAR = %exp:cCodMar%
+	AND VVP.VVP_MODVEI = %exp:cModVei%
+	AND VVP.VVP_SEGMOD =  %exp:cSegMod%
+	AND VVP_DATPRC = 
+	(
+		SELECT MAX(VVP_DATPRC) VVP_DATPRC
+		FROM %Table:VVP% VVP1
+		WHERE
+		VVP1.%NotDel%
+		AND VVP1.VVP_FILIAL = VVP.VVP_FILIAL
+		AND VVP1.VVP_CODMAR = VVP.VVP_CODMAR
+		AND VVP1.VVP_MODVEI = VVP.VVP_MODVEI
+		AND VVP1.VVP_SEGMOD = VVP.VVP_SEGMOD
+		AND VVP1.VVP_FABMOD = %exp:cFabMod%
+		
+	)
+    GROUP BY VVP_BASEST,VVP_DATPRC
+	ORDER BY VVP_BASEST,VVP_DATPRC
+    EndSql
+
+//Se existir registro, retorna o mesmo
+if !(cQuery)->(Eof())
+    cSeq := (cQuery)->VVP_BASEST
+else
+    cSeq := ""
+endif
+
+dbSelectArea("VVP")
+VVP->(dbSetOrder(1))
+VVP->(MsSeek(FWxFilial("VVP")+VV2->VV2_CODMAR+VV2->VV2_MODVEI+VV2->VV2_SEGMOD+(cQuery)->VVP_DATPRC))
+
+//Fecha a query, boa pratica, tudo que vociª abriu, vociª fecha... E tambi©m existem limites de workareas abertas no Protheus
+(cQuery)->(DBCloseArea())
+
+//Retorna a workarea corrente, protegido, pois um dbselectarea com valor vazio gera excecao
+if !Empty(cAlias)
+    DBSelectArea(cAlias)
+endif
+
+return cSeq
 
 /*
 =======================================================================================
