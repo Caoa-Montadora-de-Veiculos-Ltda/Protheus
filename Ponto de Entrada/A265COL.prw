@@ -1,5 +1,6 @@
 #Include "Protheus.CH"
 #include "totvs.ch"
+
 /*/{Protheus.doc} A265COL
 	         Ponto de entrada do ACOLS do grid da rotina MATA265
 	@type    User Function
@@ -16,6 +17,9 @@ User function A265COL()
 	Local nPosRecno  := GDFieldPos('DB_REC_WT' ,aHeader)
 	Local nRecSDB_01 := aCols[1][nPosRecno]
 
+	Private nQtd     := 0 // GAP765 - Variavel que ira receber a quantidade da SD3, ou SD1
+	Private cLocal   := ' '
+
 	For nX := 1  To Len(aCols)
 		cNumSer := ' '
 		nRecSDB := aCols[nX][nPosRecno]
@@ -25,7 +29,9 @@ User function A265COL()
 		cNumSer := PadR(cNumSer, GetSx3Cache('DB_NUMSERI', 'X3_TAMANHO') )
 
 		If Empty(aCols[nX][nPosNumSer]) .and. !Empty(cNumSer)
-			GdFieldPut( "DB_NUMSERI", cNumSer , nX )
+			GdFieldPut( "DB_NUMSERI" , cNumSer , nX )
+			GdFieldPut( "DB_QUANT"   , nQtd    , nX ) // GAP765 - Grava quantidade da SD3, ou SD1 no enderecamento
+			GdFieldPut( "DB_LOCALIZ" , cLocal  , nX ) // GAP765 - Grava localização no enderecamento
 		EndIf
 	Next nX
 
@@ -46,17 +52,29 @@ User Function fVldNumSer(nRecSDB)
 
 	Default nRecSDB := 0
 
-	cCampo := Iif(SDA->DA_ORIGEM == 'SD3', 'D3_XCHASSI', Iif(SDA->DA_ORIGEM == 'SD1','D1_CHASSI', 'D2_NUMSERI' ))
+	Do Case
+		Case SDA->DA_ORIGEM == 'SD3'
+			cCampo := 'D3_XCHASSI'
+			cQuant := 'D3_QUANT'
+		Case SDA->DA_ORIGEM == 'SD1'
+			cCampo := 'D1_CHASSI'
+			cQuant := 'D1_QUANT'
+	EndCase
 
-	cQuery := " SELECT SDA.DA_PRODUTO, SDA.DA_LOCAL, SDA.DA_DOC, SDA.DA_ORIGEM, SDA.DA_NUMSEQ "
-	cQuery +=  CRLF + "   , "+AllTrim(cCampo)+" , "+AllTrim(SDA->DA_ORIGEM)+".*"
+	cQuery := " SELECT SDA.DA_PRODUTO, SDA.DA_LOCAL, NNR.NNR_DESCRI, SDA.DA_DOC, SDA.DA_ORIGEM, SDA.DA_NUMSEQ "
+	cQuery +=  CRLF + "   , "+AllTrim(cCampo)+" , "+AllTrim(cQuant)+" , "+AllTrim(SDA->DA_ORIGEM)+".*"
 	cQuery +=  CRLF + "   FROM " + RetSqlName("SDA") + " SDA
 
 	If SDA->DA_ORIGEM == 'SD3'
 		cQuery +=  CRLF + "   LEFT JOIN " + RetSqlName("SD3") + " SD3
 		cQuery +=  CRLF + "     ON SD3.D3_FILIAL   = SDA.DA_FILIAL
 		cQuery +=  CRLF + "    AND SD3.D3_NUMSEQ   = SDA.DA_NUMSEQ
+		cQuery +=  CRLF + "    AND SD3.D3_GRUPO    = 'VEIA' " // GAP765 - Validar apenas para Veiculos Acabados
 		cQuery +=  CRLF + "    AND SD3.D_E_L_E_T_  = ' '
+		cQuery +=  CRLF + "   LEFT JOIN " + RetSqlName("NNR") + " NNR " // GAP765 - Adicionada a tabela NNR para trazer a descrição do local de endereçamento
+    	cQuery +=  CRLF + "     ON NNR.NNR_FILIAL = SDA.DA_FILIAL
+    	cQuery +=  CRLF + "     AND NNR.NNR_CODIGO = SDA.DA_LOCAL
+    	cQuery +=  CRLF + "     AND NNR.D_E_L_E_T_ = ' '
 	EndIf
 
 	If SDA->DA_ORIGEM == 'SD1'
@@ -64,6 +82,10 @@ User Function fVldNumSer(nRecSDB)
 		cQuery +=  CRLF + "     ON SD1.D1_FILIAL   = SDA.DA_FILIAL
 		cQuery +=  CRLF + "    AND SD1.D1_NUMSEQ   = SDA.DA_NUMSEQ
 		cQuery +=  CRLF + "    AND SD1.D_E_L_E_T_  = ' '
+		cQuery +=  CRLF + "   LEFT JOIN " + RetSqlName("NNR") + " NNR " // GAP765 - Adicionada a tabela NNR para trazer a descrição do local de endereçamento
+    	cQuery +=  CRLF + "     ON NNR.NNR_FILIAL = SDA.DA_FILIAL
+    	cQuery +=  CRLF + "     AND NNR.NNR_CODIGO = SDA.DA_LOCAL
+    	cQuery +=  CRLF + "     AND NNR.D_E_L_E_T_ = ' '
 	EndIf
 
 	If SDA->DA_ORIGEM == 'SD2'
@@ -81,7 +103,9 @@ User Function fVldNumSer(nRecSDB)
 
 	DbSelectArea(cTmpx)
 	If !(cTmpx)->(Eof())
-		cRet := (cTmpx)->&(cCampo)
+		cRet   := (cTmpx)->&(cCampo)
+		nQtd   := (cTmpx)->&(cQuant) // GAP765 - Variavel que ira receber a quantidade da SD3, ou SD1
+		cLocal := (cTmpx)->NNR_DESCRI // GAP765 - Variavel que ira receber a descrição do local de endereçamento
 	EndIf
 
 	(cTmpx)->(DbCloseArea())

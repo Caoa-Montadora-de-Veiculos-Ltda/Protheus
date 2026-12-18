@@ -1,4 +1,4 @@
-#INCLUDE "TOTVS.CH"
+#INCLUDE "PROTHEUS.CH"
 #INCLUDE "COLORS.CH"
 #INCLUDE "TBICONN.CH"
 
@@ -498,6 +498,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 	local lMV_NFSEPCC	:= SuperGetMV("MV_NFSEPCC",,.F.)
 	local cDesc99		:= "" //Descrição da forma de pagamento quando 99 - outros faturamento
 	Local cDscIcms 		:= SuperGetMv("MV_DSCICMS",, .F.,"")
+	Local cR20921		:= SuperGetMv( "MV_R20921", , "" ) // Indica a descrição especifica em produtos de nota de Complemento de ICMS "Correção de destaque de ICMS" de acordo com Resolução SEFAZ/RJ nº 209/2021, em seu art. 158, §1º, inciso V.
 	Local cTpNf 		:= ""
 	Local nValIcmsC 	:= 0
 	Local cNcmProd      := ""
@@ -2099,7 +2100,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 								EndIf
 								// OBS: Verificar comportamento
 								lSAgrgICM	:= ValType(oICMSCfg['regras_escrituracao']) == "J" .AND. oICMSCfg['regras_escrituracao']['acao_total_nf'] $ '5/6'
-								lNAgrgICM	:= (cAliasSD2)->D2_TIPO $ "P/I" .Or. lRegB2580 .or. IIF(SF2->(FieldPos("F2_GOVOPER")) > 0, SF2->F2_GOVOPER=="2",.F.)
+								lNAgrgICM	:= SF4->F4_AGREG == "N" .Or. lRegB2580 .Or. IIF(SF2->(FieldPos("F2_GOVOPER")) > 0, SF2->F2_GOVOPER=="2",.F.)
 								// Verificar como identificar  F4_AGREG = D
 								lDAgrgICM	:= oICMSCfg['codigo_tributo_relacionado'] == '000050'// 'DED   '
 								lICMSDif	:= ValType(oICMSCfg['regras_escrituracao']) == "J" .AND. oICMSCfg['regras_escrituracao']['perc_diferimento'] > 0
@@ -2132,7 +2133,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 
 								If lConfTrib .AND. (oCPSTCfg <> NIL .OR. oCPCTCfg <> NIL .or. (oCPCfg <> NIL .and. ValType(oCPCfg['regras_escrituracao']) == "J" .and. oCPCfg['regras_escrituracao']['acao_total_nf'] <> '1'))
 									lICMCP	:= .T.
-								Else
+								ElseIf !lConfTrib
 									lICMCP	:= SF4->F4_AGREGCP $ "1|S"
 								EndIf
 
@@ -3010,6 +3011,11 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 										EndIf
 									EndIf
 								EndIf
+								// Indica a descrição especifica em produtos de nota de Complemento de ICMS "Correção de destaque de ICMS" 
+								// de acordo com Resolução SEFAZ/RJ nº 209/2021, em seu art. 158, §1º, inciso V.
+								If SM0->M0_ESTENT == "RJ" .AND. !empty(cR20921) .AND.  alltrim((cAliasSD2)->D2_TIPO) == "I" .AND. (cAliasSD2)->D2_VALICM <> 0
+									cDescProd := cR20921
+								EndIf
 
 								nDescZF := (cAliasSD2)->D2_DESCZFR
 
@@ -3241,7 +3247,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 								
 								cIndTot := "1"
 								
-								IF ( lNAgrgICM .And. !AllTrim(SF4->F4_CF) $ cMVCfopTran ) .Or. ( lIssSim .And. !lCalICM )
+								IF lNAgrgICM
 									cIndTot := "0"
 								EndIf
 
@@ -5273,7 +5279,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 						If ValType(oICMSCfg['regras_escrituracao']) == "J" .AND. oICMSCfg['regras_escrituracao']['tabela_cst'] == '000002'
 							cSitICMSN	:= oICMSCfg['regras_escrituracao']['cst']
 						EndIf
-						lNAgrgICM	:= (cAliasSD1)->D1_TIPO $ "I/P/C" .Or. lRegB2580 .or. iif(SF1->(FieldPos("F1_OPGOV")) > 0, SF1->F1_OPGOV == "2", .F.)
+						lNAgrgICM	:= SF4->F4_AGREG == "N" .Or. lRegB2580 .Or. iif(SF1->(FieldPos("F1_OPGOV")) > 0, SF1->F1_OPGOV == "2", .F.)
 						// Verificar como identificar  F4_AGREG = D
 						lDAgrgICM	:= oICMSCfg['codigo_tributo_relacionado'] == '000050'// 'DED   '
 						lICMSDif	:= ValType(oICMSCfg['regras_escrituracao']) == "J" .AND. oICMSCfg['regras_escrituracao']['perc_diferimento'] > 0
@@ -5291,9 +5297,9 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 						lDifExp		:= "66.66" $ Alltrim(Str(SF4->F4_PICMDIF))
 					EndIf
 
-					If lConfTrib .AND. ( oCPCfg <> NIL .OR. oCPSTCfg <> NIL .OR. oCPCTCfg <> NIL )
+					If lConfTrib .AND. (oCPSTCfg <> NIL .OR. oCPCTCfg <> NIL .or. (oCPCfg <> NIL .and. ValType(oCPCfg['regras_escrituracao']) == "J" .and. oCPCfg['regras_escrituracao']['acao_total_nf'] <> '1'))
 						lICMCP	:= .T.
-					Else
+					ElseIf !lConfTrib
 						lICMCP	:= SF4->F4_AGREGCP $ "1|S"
 					EndIf
 
@@ -5813,8 +5819,8 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 
 					If (SFT->(ColumnPos("FT_CRDPRES")) <> 0 .And. SFT->FT_CRDPRES > 0)
 						nTotCrdP += SFT->FT_CRDPRES
-						If	( lICMCP )
-						nCrdPres := SFT->FT_CRDPRES
+						If (lICMCP)
+							nCrdPres := SFT->FT_CRDPRES
 						Endif
 					EndIf
 
@@ -6042,9 +6048,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 
 					cIndTot := "1"
 
-					IF !lNAgrgICM .And. lIssSim
-						cIndTot := "1"
-					ElseIf  lNAgrgICM .OR. (lIssSim .And. !lCalICM)
+					If lNAgrgICM
 						cIndTot := "0"
 					EndIf
 
@@ -7157,7 +7161,7 @@ User Function XmlNfeSef(cTipo,cSerie,cNota,cClieFor,cLoja,cNotaOri,cSerieOri)
 		cString += '<?xml version="1.0" encoding="UTF-8"?>'
 		cString += NfeIde(@cNFe,aNota,cNatOper,aDupl,aNfVinc,cVerAmb,aNfVincRur,aRefECF,cIndPres,aDest,aProd,aExp,aComb,cIndIntermed,lChvCdd,aNfVCdd,lExpCDL,CCST,cModalid,oNfTciIntg)
 		cString += NfeEmit(aIEST,cVerAmb,aDest, aISSQN)
-		cString += NfeDest(aDest,cVerAmb,aTransp,aCST,lBrinde,@cMunDest, aISSQN)
+		cString += NfeDest(aDest,cVerAmb,aTransp,aCST,lBrinde,@cMunDest, aISSQN, aProd)
 
 		If !Empty(cAutXml) .or. len(aCnpjPart) > 0
 			cString += NfeAutXml(cAutXml,aCnpjPart)
@@ -7332,6 +7336,7 @@ Static Function NfeIde(cChave,aNota,cNatOper,aDupl,aNfVinc,cVerAmb,aNfVincRur,aR
 	Local aEntGov		:= {}
 	Local cindop		:= ''
 	Local cAmbiente		:= PARAMIXB[3]
+	local lHasNewTrib	:= .F.
 		
 	Default cCST		:= ""
 	default cModalid	:= ""
@@ -7385,7 +7390,8 @@ Static Function NfeIde(cChave,aNota,cNatOper,aDupl,aNfVinc,cVerAmb,aNfVincRur,aR
 
 	//Operação Interna/Interestadual, pois apesar de CFOP 3 ou 7, porem UF de cliente diferente de EX/ Rejeição 731 e 520 (NT 2013/005 v 1.10)/(NT 2010/007)
 	//Conforme entendimento com a equipe, ao analisar o campo de UF da variavel aComb, devo verificar apenas a primeira linha, sendo a mesma tratativa feita anteriormente no tocante ao codigo da CFOP
-	If cOper == "3" .And. Len(aComb) > 0 .And. aDest[9] != "EX" .And. aComb[1][4] == "EX"
+	//NT 2022.002 v1.30 - Ajuste 1: excecao para o CFOP 7667 (exportacao equiparada de combustiveis).O CFOP 7667 deve manter idDest = 3 (Exterior) mesmo com destinatario nacional.
+	If ( cOper == "3" .And. Len(aComb) > 0 .And. aDest[9] != "EX" .And. aComb[1][4] == "EX" .And. cCFOP != "7667" )
 		If aDest[9] == IIF(!GetNewPar("MV_SPEDEND",.F.),ConvType(SM0->M0_ESTCOB),ConvType(SM0->M0_ESTENT))
 			cOper:= "1"
 		Else
@@ -7411,7 +7417,7 @@ Static Function NfeIde(cChave,aNota,cNatOper,aDupl,aNfVinc,cVerAmb,aNfVincRur,aR
 	EndIf
 
 	//Para essas regras específicas, o documento referenciado deve ser informado na tag <NfRef>
-	If lExisteDkn .and. ( aNota[05] == '5' .or. (aNota[05] == '6' .and. !aNota[11] $ '3|4|6|7') )
+	If lExisteDkn .and. ( (aNota[05] == '5' .And. !aNota[11] $ "6") .or. (aNota[05] == '6' .and. !aNota[11] $ '3|4|6|7') )
 		cAliasRef := GetDocRef(aNota)
 		while (cAliasRef)->(!eof())
 			if (cAliasRef)->(RecNo()) = 1
@@ -7432,7 +7438,7 @@ Static Function NfeIde(cChave,aNota,cNatOper,aDupl,aNfVinc,cVerAmb,aNfVincRur,aR
 		(cAliasRef)->(DbCloseArea())
 	endif
 	
-	If(!Empty(aNfVinc)	.or. !empty(aNfVCdd)) 
+	If( ( !Empty(aNfVinc) .or. !empty(aNfVCdd) ) .And. !( lExisteDkn .And. aNota[05] $ '5|6' ) )
 		if (!aNota[12] .or. !Nt2500240(cAmbiente))  .and. (cTpNota != '4' .or. !Nt250024D(cAmbiente))
  			if !lChvCdd  //preenchimento da tag usando a tabela CDD
 				cString += '<NFRef>'
@@ -7613,14 +7619,15 @@ Static Function NfeIde(cChave,aNota,cNatOper,aDupl,aNfVinc,cVerAmb,aNfVincRur,aR
 		Next nX
 
 	EndIf
-
-	If !Empty(aExp[1]) .and. !Empty(cChaveRef)
+    
+	cTPNota := NfeTpNota(aNota,aNfVinc,cVerAmb,aNfVincRur,aRefECF,aProd[1,7],aNfVCdd, cCST)
+	
+	//Se for nota de devolução, a nota de origem deve ser referenciada no grupo de referenciamento por item
+	If !Empty(aExp[1]) .and. !Empty(cChaveRef) .and. !(cTpNota == '4' .and. Nt250024D(cAmbiente))
 		cString += '<NFRef>'
 		cString += cChaveRef
 		cString += '</NFRef>'
 	EndIf
-
-	cTPNota := NfeTpNota(aNota,aNfVinc,cVerAmb,aNfVincRur,aRefECF,aProd[1,7],aNfVCdd, cCST)
 
 	/*Verificação do conteudo da tag IndIeDest para atribuir valor 1 na tag indFinal - rej 696-NT2015/003_v1.71*/
 	If ConvType(aDest[17]) <> "2" .and. !Empty(aDest[14])
@@ -7691,9 +7698,11 @@ Static Function NfeIde(cChave,aNota,cNatOper,aDupl,aNfVinc,cVerAmb,aNfVincRur,aR
 			//aEntGov[2] - Tipo de Operação
 			//aEntGov[3] - Percentual de redução
 			//aEntGov[4] - Array com chave de acesso de documentos fiscais anteriores
-			aEntGov := DadosTagCG(aNota[4], oNfTciIntg)
-			cString += CompraGov(aEntGov)
-		endif	
+			aEntGov := DadosTagCG(aNota[4], oNfTciIntg, @lHasNewTrib)
+			if len(aEntGov) > 0 .and. lHasNewTrib
+				cString += CompraGov(aEntGov)
+			endIf
+		endif
 
 		//Nota (modelo 55) que contém pagamento antecipado
 		if !(aNota[5] $ '5|6')
@@ -7837,16 +7846,23 @@ Static Function NfeEmit(aIEST, cVerAmb, aDest, aISSQN)
 	cString += '</emit>'
 Return(cString)
 
-Static Function NfeDest(aDest,cVerAmb,aTransp,aCST,lBrinde,cMunDest, aISSQN)
+Static Function NfeDest(aDest,cVerAmb,aTransp,aCST,lBrinde,cMunDest, aISSQN, aProd)
 	Local cString		:= ""
 	Local cMailTrans 	:= ""
 	Local cFoneDest		:= ""
 	Local cIndicador	:= ""
 	Local lMontaIM		:= .F.
 	Local nX			:= 0
+	Local lExcExport	:= .F.	//NT 2022.002 v1.30 - nota com CFOP 7552 ou 7501
 
 	Default cMunDest	:= ""
 	Default aISSQN		:= {}
+	Default aProd		:= {}
+
+	//NT 2022.002 - excecao 2 das RV E03a-10, E12-10, E14-10 e E16a-20: CFOP 7552 (v1.20) e CFOP 7501 - Considera somente o CFOP da primeira nota, mesmo criterio do cCFOP em NfeIde
+	If Len(aProd) > 0 .And. Len(aProd[01]) >= 7
+		lExcExport := AllTrim(aProd[01][07]) == "7552" .Or. AllTrim(aProd[01][07]) == "7501"
+	EndIf
 
 	cVerAmb	:= PARAMIXB[2]
 	cMunDest	:= iIf(!lBrinde,IIf(Len(aDest[07])>5,aDest[07],aUF[aScan(aUF,{|x| x[1] == aDest[09]})][02]+aDest[07]),SM0->M0_CODMUN)
@@ -7861,7 +7877,7 @@ Static Function NfeDest(aDest,cVerAmb,aTransp,aCST,lBrinde,cMunDest, aISSQN)
 				cString += '<CPF>' +iIf(!lBrinde,AllTrim(aDest[01]),SM0->M0_CGC)+'</CPF>'
 			EndIf
 		Else
-			If !Empty(aDest[21])
+			If !Empty(aDest[21]) .And. !lExcExport
 				cString += '<idEstrangeiro>'+aDest[21]+'</idEstrangeiro>'
 			Else
 				cString += '<idEstrangeiro></idEstrangeiro>'
@@ -8317,8 +8333,10 @@ Static Function NfeItem(aProd		, aICMS			, aICMSST	, aIPI			, aPIS	   		, aPISST
 		cString += '</DI>'
 		/*Impressão dos dados da DI nas informações complementares do Danfe - CH:TELKDV*/
 		If lDInoDanfe
-			cMsgDI  := " "
-			cMsgDI += "(Numero DI: "+ConvType(aDI[04][03])+ ", "
+			cMsgDI  := "(Numero DI: "+ConvType(aDI[04][03])+ ", "
+			If Len(AllTrim(aDI[04][03])) >= 15
+				cMsgDI := "(Numero DUIMP: "+ConvType(aDI[04][03])+ ", "
+			EndIf
 			cMsgDI += "Local do Desembaraco: "+ConvType(aDI[06][03])+ ", "
 			cMsgDI += "UF do Desembaraco: "+ConvType(aDI[07][03])+", "
 			cMsgDI += "Data do Desembaraco: "+ConvType(aDI[08][03])+ ") "	
@@ -8353,8 +8371,10 @@ Static Function NfeItem(aProd		, aICMS			, aICMSST	, aIPI			, aPIS	   		, aPISST
 		cString += '</DI>'
 		/*Impressão dos dados da DI nas informações complementares do Danfe - CH:TELKDV*/
 		If lDInoDanfe
-			cMsgDI := " "
-			cMsgDI += "(Numero DI: "+ConvType(aDI[02][03])+ ", "
+			cMsgDI  := "(Numero DI: "+ConvType(aDI[04][03])+ ", "
+			If Len(AllTrim(aDI[04][03])) >= 15
+				cMsgDI := "(Numero DUIMP: "+ConvType(aDI[04][03])+ ", "
+			EndIf
 			cMsgDI += "Local do Desembaraco: "+ConvType(aDI[04][03])+ ", "
 			cMsgDI += "UF do Desembaraco: "+ConvType(aDI[05][03])+", "
 			cMsgDI += "Data do Desembaraco: "+ConvType(aDI[06][03])+ ") "	
@@ -9996,15 +10016,15 @@ Static Function NfeItem(aProd		, aICMS			, aICMSST	, aIPI			, aPIS	   		, aPISST
 		cString += '<vItem>' + ConvType(nTotalItem,15,2) + '</vItem>'
 	endif	
 
-	if aNota[05] == '6' .and. aNota[11] $ '3|4|7'
-		cString += GetTagRef(aNota, aProd[55])
+	if aNota[05] == '6' .and. aNota[11] $ '3|4|7' .Or. aNota[05] == '5' .and. aNota[11] $ '6'
+		cString += GetTagRef(aNota, aProd[55]) 
 	endif	
 	
 	//Se for nota de devolução, a nota de origem deve ser referenciada no grupo de referenciamento por item
 	if cTpNota == '4'  .and. Nt250024D(cAmbiente)
         cString += ' <DFeReferenciado>'
         cString += '     <chaveAcesso>' + aProd[61] + '</chaveAcesso>'
-        cString += '     <nItem>' + alltrim(str(val(aProd[60]),3)) + '</nItem>
+		cString += '     <nItem>' +  cValtoChar(FTNItRef(aProd[60])) + '</nItem>
         cString += ' </DFeReferenciado>'	
 	endif
 
@@ -14307,20 +14327,25 @@ Retorna o grupo gPagAntecipado
 static function GetTagPAnt(aDocDebito)
 	Local cString	:= ''
 	Local cAliasPA 	:= ''
+	Local cChvPAnt	:= ''		
+	Local cTagsRef	:= ''		
 
 	cAliasPA := GetDocRef(aDocDebito)
 
-	If (cAliasPA)->(!eof())
-		cString += '<gPagAntecipado>'
-		while (cAliasPA)->(!eof())
-			cString += '<refNFe>' + (cAliasPA)->DKN_CHVNFE + '</refNFe>'
-			(cAliasPA)->(dbSkip())
-		enddo
-		cString +='</gPagAntecipado>'
+	while (cAliasPA)->(!eof())
+		If !Empty((cAliasPA)->DKN_CHVNFE) .And. !( (cAliasPA)->DKN_CHVNFE $ cChvPAnt )
+			cTagsRef += '<refNFe>' + (cAliasPA)->DKN_CHVNFE + '</refNFe>'
+			cChvPAnt += (cAliasPA)->DKN_CHVNFE + '-'
+		EndIf
+		(cAliasPA)->(dbSkip())
+	enddo
+
+	If !Empty(cTagsRef)
+		cString := '<gPagAntecipado>' + cTagsRef + '</gPagAntecipado>'
 	EndIf
 
 	(cAliasPA)->(DbCloseArea())
-	
+
 return cString
 
 //-----------------------------------------------------------------------
@@ -14346,7 +14371,7 @@ static function GetTagRef(aNotaAjuste, cItemDoc)
 
 				//So gravar a tag de item se existir
 				if !empty((cAliasRef)->DKN_ITXML)
-					cStrRet += '<nItem>' + cValtoChar(val((cAliasRef)->DKN_ITXML)) + '</nItem>'
+					cStrRet += '<nItem>' + cValtoChar(FTNItRef((cAliasRef)->DKN_ITXML)) + '</nItem>'
 				endif
 
 				(cAliasRef)->(dbSkip())
@@ -14356,6 +14381,61 @@ static function GetTagRef(aNotaAjuste, cItemDoc)
 		(cAliasRef)->(DbCloseArea())
 	endif
 return cStrRet
+
+//-----------------------------------------------------------------------
+/*/{Protheus.doc} FTNItRef
+Converte o codigo do item gravado no DKN_ITXML
+
+@param  cItXml, Character, Codigo do item gravado no DKN_ITXML
+@return nItem,  Numeric,   Numero ordinal do item (1 a 990)
+@author Valter Silva
+@since  22/09/2026
+@version 1.0
+/*/
+//-----------------------------------------------------------------------
+Static Function FTNItRef(cItXml)
+	Local nItem   := 0
+	Local nSeq    := 0
+	Local cSeq    := ''
+	Local cCodAlv := ''
+	Local nTam    := 0
+
+	Default cItXml := ""
+
+	cCodAlv := AllTrim(cItXml)
+	nTam    := Len(cCodAlv)
+
+	//Codigo vazio nao gera item.
+	if Empty(cCodAlv)
+		return 0
+	endif
+
+	//Codigo puramente numerico (itens ate 99 e itens vindos do D1_ITXML, que ja
+	//armazena o nItem do XML de origem): o ordinal e o proprio valor, dispensando
+	//a varredura da sequencia Soma1.
+	if cCodAlv == StrZero(Val(cCodAlv), nTam)
+		return Val(cCodAlv)
+	endif
+
+	//Percorre a sequencia Soma1 a partir de "01" ate encontrar o codigo alvo,
+	//respeitando o tamanho do campo de origem. Teto de 990 (dominio do nItem).
+	cSeq := PadL('1', nTam, '0')
+	nSeq := 1
+	while nSeq <= 990
+		if cSeq == cCodAlv
+			nItem := nSeq
+			exit
+		endif
+		cSeq := Soma1(cSeq)
+		nSeq++
+	enddo
+
+	//Fallback: se nao localizou na sequencia, usa a conversao antiga.
+	if nItem == 0
+		nItem := Val(cCodAlv)
+	endif
+
+return nItem
 
 /*/{Protheus.doc} getEICTpNFEnt
 Funcao que retorna o tipo da nota de entrada (utilizado para COMEX).
@@ -14407,7 +14487,7 @@ Static Function GetDocRef(aDocAjuste, cItem)
 	//Se for entrada o tipo de movimento da DKN é 1, se for saída é 2, execto os que invertem cliente e fornecedores:
 	//5-Credito com 3-Transferencia de Credito na sucessao
 	//6-Nota de Debito e 7-Perda em estoque
-	if (aDocAjuste[5] $ '5|6') .and. ((aDocAjuste[4] == '0' .and. !aDocAjuste[11] $ "3,4,5") .or. (aDocAjuste[4] == '1' .and. aDocAjuste[11] $ "1,2,5,7"))
+	if (aDocAjuste[5] $ '5|6') .and. ((aDocAjuste[4] == '0' .and. !aDocAjuste[11] $ "3,4,5,6") .or. (aDocAjuste[4] == '1' .and. aDocAjuste[11] $ "1,2,5,7"))
 		cTipoMov := '1'
 	endIf
 
@@ -14570,7 +14650,7 @@ Static Function RegB2580(aNota, cAmbiente)
         If  (aNota[05] == "5")
             lRet := !(aNota[11] $ "3|4|6")
         ElseIf  (aNota[05] $ "6")
-            lRet := !(aNota[11] == "7")
+            lRet := !(aNota[11] $ "6|7")
         Else
             lRet:=.F.
         EndIf
@@ -14621,24 +14701,27 @@ Valida se deve ou não ser gerada a tag gCompraGov no XML
 @param cTipoNF, caracter, 0 = Entrada e 1 = Saida
 @param oCfgTrib, objeto, Informações relacionadas aos impostos gerados através do configurador de tributos
 @return aDadosRet, array, Array com dados para gerar a tag*/
-Static Function DadosTagCG(cTipoNF, oCfgTrib)
-	Local aDadosRet  := {}
-	Local oDadosIdNf := oCfgTrib:GetNfDataId()
-	Local cCodRegra  := ''
-	Local cPercRedu  := ''
-	Local cQuery := ''
-	Local oQryOrigem := FwExecStatement():New()
-	Local nSeqBind := 0
-	Local cAliasQry := ''
-	Local aChvOrigem := {}
-	Local i := 0
-	Local aIdsTrib := oDadosIdNf['dados_Id']:GetNames()
+Static Function DadosTagCG(cTipoNF, oCfgTrib, lHasNewTrib)
+	Local aDadosRet  	:= {}
+	Local aChvOrigem 	:= {}
+	Local cCodRegra  	:= ''
+	Local cQuery 		:= ''
+	Local cAliasQry 	:= ''
+	Local nSeqBind 		:= 0
+	Local nPercRedu  	:= 0
+	Local i 			:= 0
+	Local oQryOrigem 	:= FwExecStatement():New()
+	Local oDadosIdNf 	:= oCfgTrib:GetNfDataId()
+	Local aIdsTrib 		:= oDadosIdNf['dados_Id']:GetNames()
+	
+	default lHasNewTrib	:= .F.
 
 	for i := 1 to len(aIdsTrib)
 		cCodRegra := GetRegRTC(oDadosIdNf,aIdsTrib[i]) 
-		if !empty(cCodRegra)
+		If !empty(cCodRegra)
+			lHasNewTrib := .T.
 			if oDadosIdNf['dados_Id'][aIdsTrib[i]][cCodRegra]['dados_escriturados']:HasProperty('perc_red_adc')
-				cPercRedu := oDadosIdNf['dados_Id'][aIdsTrib[i]][cCodRegra]['dados_escriturados']['perc_red_adc']
+				nPercRedu := oDadosIdNf['dados_Id'][aIdsTrib[i]][cCodRegra]['dados_escriturados']['perc_red_adc']
 			endif
 		endif
 	next
@@ -14675,7 +14758,7 @@ Static Function DadosTagCG(cTipoNF, oCfgTrib)
 
 		aadd(aDadosRet, SuperGetMv('MV_GSENTGV', .f., ''))
 		aadd(aDadosRet, iIf(SF1->(FieldPos("F1_OPGOV")) > 0, SF1->F1_OPGOV, ""))
-		aadd(aDadosRet, cPercRedu )
+		aadd(aDadosRet, nPercRedu )
 		aadd(aDadosRet, aChvOrigem)
 	else
 		//Tipos 2 ou 3 devem levar a chave do documento de origem.
@@ -14728,7 +14811,7 @@ Static Function DadosTagCG(cTipoNF, oCfgTrib)
 
 		aadd( aDadosRet, GetAdvFVal('AI0','AI0_ENTGOV', xFilial( 'AI0' ) + SF2->(F2_CLIENTE+F2_LOJA), 1))
 		aadd( aDadosRet, IIF(SF2->(FieldPos("F2_GOVOPER")) > 0, SF2->F2_GOVOPER,''))
-		aadd( aDadosRet, cPercRedu)
+		aadd( aDadosRet, nPercRedu)
 		aadd( aDadosRet, aChvOrigem)
 
 	endif
