@@ -1808,7 +1808,8 @@ Static Function fGeraDocs(cCabAlias,cIteAlias,oSay,cIteTable)
                     _cXClien    :=  _aDad2Step[1]   //Código do Cliente
                     _cXTrans    :=  Iif(Len(_aDad2Step) > 1, _aDad2Step[2], Space(TamSX3("A4_COD")[1]))   //Código da Transportadora
                     _cXTPfre    :=  Upper(Iif(Len(_aDad2Step) > 2, _aDad2Step[3], "C"))  //Tipo do Frete. Caso nao localize traz tipo de Frete como CIF  
-                    AADD(_cArrclTr,{ _cXClien, _cXTrans, _cXTPfre })    //  Adiciono para a Array o DE-PARA Clientes x Transportadora
+                    _cXLOja     :=  Iif(Len(_aDad2Step) > 3      , _aDad2Step[4], Space(TamSX3("A1_LOJA")[1]))   //Loja do Cliente
+                    AADD(_cArrclTr,{ _cXClien, _cXTrans, _cXTPfre,_cXLOja })    //  Adiciono para a Array o DE-PARA Clientes x Transportadora
             Next nxi
         Endif
     Endif
@@ -1830,9 +1831,10 @@ Static Function fGeraDocs(cCabAlias,cIteAlias,oSay,cIteTable)
                 _aEx2Step := StrTokArr(_aEx1Step[nxi],";")
                     _cXCliUf    :=  _aEx2Step[1]   //UF Exceção
                     _cXClien    :=  _aEx2Step[2]   //Código do Cliente
-                    _cXTrans    :=  Iif(Len(_aEx2Step) > 2, _aEx2Step[3], Space(TamSX3("A4_COD")[1]))   //Código da Transportadora
+                    _cXTrans    :=  Iif(Len(_aEx2Step) > 2      , _aEx2Step[3], Space(TamSX3("A4_COD")[1]))   //Código da Transportadora
                     _cXTPfre    :=  Upper(Iif(Len(_aEx2Step) > 3, _aEx2Step[4], "C"))  //Tipo do Frete. Caso nao localize traz tipo de Frete como CIF  
-                    AADD(_cArcExUf,{ _cXCliUf, _cXClien, _cXTrans, _cXTPfre })    //  Adiciono para a Array o DE-PARA Clientes x Transportadora
+                    _cXLOja     :=  Iif(Len(_aEx2Step) > 4      , _aEx2Step[5], Space(TamSX3("A1_LOJA")[1]))   //Loja do Cliente
+                    AADD(_cArcExUf,{ _cXCliUf, _cXClien, _cXTrans, _cXTPfre,_cXLOja })    //  Adiciono para a Array o DE-PARA Clientes x Transportadora
             Next nxi
         Endif
     Endif
@@ -1909,7 +1911,10 @@ Static Function fGeraDocs(cCabAlias,cIteAlias,oSay,cIteTable)
                         //INC0161904 
                         //Caso o cliente seja o relacionado no parametro CMV_XCLTRA traz a transpotadora  
                         If Len(_cArrclTr) > 0
-                            nPosCli := aScan(_cArrclTr, {|x| AllTrim(Upper(x[1])) == _cXcliente }) // Pesquisa a Cliente
+                            nPosCli := aScan(_cArrclTr, {|x| AllTrim(Upper(x[1])) == _cXcliente  .AND. AllTrim(Upper(x[4])) == _cXlojClie }) // Pesquisa a Cliente
+                            if nPosCli ==0
+                                nPosCli := aScan(_cArrclTr, {|x| AllTrim(Upper(x[1])) == _cXcliente }) // Pesquisa a Cliente
+                            endif
                             If nPosCli > 0
                                 If .Not.Empty(_cArrclTr[nPosCli,2])
                                     _cTransp    :=  _cArrclTr[nPosCli,2]
@@ -1920,7 +1925,12 @@ Static Function fGeraDocs(cCabAlias,cIteAlias,oSay,cIteTable)
                                 //Inclusão de Nova Transportadora para o Cliente Changan SP  '000025'
                                 If Len(_cArcExUf) > 0
                                     _cXUfcli    :=  Posicione("SA1",1,FWxFilial("SA1")+_cXcliente+_cXlojClie,"A1_EST")
-                                    nPosCli     :=  aScan(_cArcExUf, {|x| AllTrim(Upper(x[1]))+AllTrim(Upper(x[2])) == AllTrim(Upper(_cXUfcli))+AllTrim(Upper(_cXcliente)) }) // Pesquisa a Cliente
+                                   
+                                    nPosCli     :=  aScan(_cArcExUf, {|x| AllTrim(Upper(x[1]))+AllTrim(Upper(x[2]))+AllTrim(Upper(x[5])) == AllTrim(Upper(_cXUfcli))+AllTrim(Upper(_cXcliente)) + AllTrim(Upper(_cXlojClie)) }) // Pesquisa a Cliente
+							        IF nPosCli == 0
+                                        nPosCli     :=  aScan(_cArcExUf, {|x| AllTrim(Upper(x[1]))+AllTrim(Upper(x[2])) == AllTrim(Upper(_cXUfcli))+AllTrim(Upper(_cXcliente)) }) // Pesquisa a Cliente
+                                    EndIF
+                                    
                                     If nPosCli > 0
                                         If .Not.Empty(_cArcExUf[nPosCli,3])
                                             _cTransp    :=  _cArcExUf[nPosCli,3]

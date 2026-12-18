@@ -28,6 +28,7 @@ User Function VEIA060()
     Local   _aDad2Step  AS Array 
     Local   _cArrclTr   AS Array 
     Local   _cXClien    As Character
+	Local	_cXLOja	    As Character	
     Local   _cXTrans    As Character
     Local   _cXTPfre    As Character
     Local   nxi         As Numeric
@@ -165,7 +166,7 @@ User Function VEIA060()
                 _cXClien    :=  ""   //Codigo do Cliente
                 _cXTrans    :=  ""   //Codigo da Transportadora
                 _cXTPfre    :=  ""  //Tipo do Frete. Caso nao localize traz tipo de Frete como CIF 
-
+				_cXLOja     :=  ""   //Loja do Cliente
                 //Para pegar a Transportadora para cliente Changan
 				If !Empty(_cPxcliTra)
                     _aDad1Step := StrTokArr(_cPxcliTra,"|")
@@ -173,9 +174,10 @@ User Function VEIA060()
             			For nxi := 1 To Len(_aDad1Step)
                 			_aDad2Step := StrTokArr(_aDad1Step[nxi],";")
                     		_cXClien    :=  _aDad2Step[1]   //Codigo do Cliente
-                    		_cXTrans    :=  Iif(Len(_aDad2Step) > 1, _aDad2Step[2], Space(TamSX3("A4_COD")[1]))   //Codigo da Transportadora
-                    		_cXTPfre    :=  Upper(Iif(Len(_aDad2Step) > 2, _aDad2Step[3], "C"))  //Tipo do Frete. Caso nao localize traz tipo de Frete como CIF  
-                    		AADD(_cArrclTr,{ _cXClien, _cXTrans, _cXTPfre })    //  Adiciono para a Array o DE-PARA Clientes x Transportadora
+                    		_cXTrans    :=  Iif(Len(_aDad2Step) > 1      , _aDad2Step[2], Space(TamSX3("A4_COD")[1] ))   //Codigo da Transportadora
+                    		_cXTPfre    :=  Upper(Iif(Len(_aDad2Step) > 2, _aDad2Step[3], "C"                       ))  //Tipo do Frete. Caso nao localize traz tipo de Frete como CIF  
+                    		_cXLOja     :=  Iif(Len(_aDad2Step) > 3      , _aDad2Step[4], Space(TamSX3("A1_LOJA")[1]))   //Loja do Cliente
+                    		AADD(_cArrclTr,{ _cXClien, _cXTrans, _cXTPfre, _cXLOja })    //  Adiciono para a Array o DE-PARA Clientes x Transportadora
             			Next nxi
         			Endif
     			Endif
@@ -189,6 +191,7 @@ User Function VEIA060()
     			_cXClien    :=  ""   //Codigo do Cliente
     			_cXTrans    :=  ""   //Codigo da Transportadora
     			_cXTPfre    :=  ""  //Tipo do Frete. Caso nao localize traz tipo de Frete como CIF  
+    			_cXLOja     :=  ""   //Loja do Cliente
 
                 //Para pegar a Transportadora para cliente Changan Por UF
     			If !Empty(_cPxExclTr)
@@ -198,9 +201,10 @@ User Function VEIA060()
                 			_aEx2Step := StrTokArr(_aEx1Step[nxi],";")
                     		_cXCliUf    :=  _aEx2Step[1]   //UF Excecao
                     		_cXClien    :=  _aEx2Step[2]   //Codigo do Cliente
-                    		_cXTrans    :=  Iif(Len(_aEx2Step) > 2, _aEx2Step[3], Space(TamSX3("A4_COD")[1]))   //Codigo da Transportadora
-                    		_cXTPfre    :=  Upper(Iif(Len(_aEx2Step) > 3, _aEx2Step[4], "C"))  //Tipo do Frete. Caso nao localize traz tipo de Frete como CIF  
-                    		AADD(_cArcExUf,{ _cXCliUf, _cXClien, _cXTrans, _cXTPfre })    //  Adiciono para a Array o DE-PARA Clientes x Transportadora
+                    		_cXTrans    :=  Iif(Len(_aEx2Step) > 2      , _aEx2Step[3], Space(TamSX3("A4_COD")[1] ))   //Codigo da Transportadora
+                    		_cXTPfre    :=  Upper(Iif(Len(_aEx2Step) > 3, _aEx2Step[4], "C"                       ))  //Tipo do Frete. Caso nao localize traz tipo de Frete como CIF  
+                    		_cXLOja     :=  Iif(Len(_aEx2Step) > 4      , _aEx2Step[5], Space(TamSX3("A1_LOJA")[1]))   //Loja do Cliente
+                    		AADD(_cArcExUf,{ _cXCliUf, _cXClien, _cXTrans, _cXTPfre, _cXLOja })    //  Adiciono para a Array o DE-PARA Clientes x Transportadora
             			Next nxi
         			Endif
     			Endif
@@ -217,19 +221,33 @@ User Function VEIA060()
 				//INC0161904 
                 //Caso o cliente seja o relacionado no parametro CMV_XCLTRA traz a transpotadora  
                 If Len(_cArrclTr) > 0
-                	nPosCli := aScan(_cArrclTr, {|x| AllTrim(Upper(x[1])) == _cXcliente }) // Pesquisa a Cliente
-                    If nPosCli > 0
+                	
+					nPosCli := aScan(_cArrclTr, {|x| AllTrim(Upper(x[1])) == _cXcliente .AND. AllTrim(Upper(x[4])) == _cXlojClie }) // Pesquisa a Cliente
+                    
+					IF nPosCli == 0
+						nPosCli := aScan(_cArrclTr, {|x| AllTrim(Upper(x[1])) == _cXcliente  }) // Pesquisa a Cliente
+					ENDIF
+
+					If nPosCli > 0
                     	If .Not.Empty(_cArrclTr[nPosCli,2])
-                        	_cTransp    :=  _cArrclTr[nPosCli,2]
+                    
+					    	_cTransp    :=  _cArrclTr[nPosCli,2]
                             _cTpFre     :=  _cArrclTr[nPosCli,3]
+                           
                         Endif
 
                         //INC0167885 (Validar por regiao se existe uma transportadora diferente para esse cliente)
                         //Inclusao de Nova Transportadora para o Cliente Changan SP  '000025'
                         If Len(_cArcExUf) > 0
                         	_cXUfcli    :=  Posicione("SA1",1,FWxFilial("SA1")+_cXcliente+_cXlojClie,"A1_EST")
-                            nPosCli     :=  aScan(_cArcExUf, {|x| AllTrim(Upper(x[1]))+AllTrim(Upper(x[2])) == AllTrim(Upper(_cXUfcli))+AllTrim(Upper(_cXcliente)) }) // Pesquisa a Cliente
-                            If nPosCli > 0
+                            
+							nPosCli     :=  aScan(_cArcExUf, {|x| AllTrim(Upper(x[1]))+AllTrim(Upper(x[2]))+AllTrim(Upper(x[5])) == AllTrim(Upper(_cXUfcli))+AllTrim(Upper(_cXcliente)) + AllTrim(Upper(_cXlojClie)) }) // Pesquisa a Cliente
+							
+							IF nPosCli == 0
+						    	nPosCli     :=  aScan(_cArcExUf, {|x| AllTrim(Upper(x[1]))+AllTrim(Upper(x[2])) == AllTrim(Upper(_cXUfcli))+AllTrim(Upper(_cXcliente)) }) // Pesquisa a Cliente
+							EndIF
+							
+							If nPosCli > 0
                             	If .Not.Empty(_cArcExUf[nPosCli,3])
                                 	_cTransp    :=  _cArcExUf[nPosCli,3]
                                     _cTpFre     :=  _cArcExUf[nPosCli,4]
@@ -1023,7 +1041,7 @@ Static Function fFinVei()
 	local aKeySe1	 := {}
 	Local _cParcela  := "Z0"
 	Local x 		 := 1
-	Local nI         := 0
+	//Local nI         := 0
 	Local cChaveZ7   := ""
 
 	cQuery += CRLF + " select "
