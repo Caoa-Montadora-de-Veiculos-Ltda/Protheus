@@ -172,116 +172,51 @@ aEval(aArea,{|x| RestArea(x)})
 Return({nBaseNovoImp,nAliqImp,nValNovoImp})
 
 
-Static Function Vei02Comis(cProd)
-
-Local aArea := {VV2->(GetArea()),GetArea()}	
-Local nRet := 0
-
-VV2->(dbSetOrder(7))
-If VV2->(dbSeek(xFilial("VV2")+cProd))
-	nRet := VV2->&('VV2_XCOM'+StrZero(Val(VRJ->VRJ_TIPVEN),1))
-
-	If nRet <= 0
-		nRet := VV2->VV2_XCOMIS
-	EndIf
-Endif
-
-aEval(aArea,{|x| RestArea(x)})
-
-Return(nRet)
-
-
+/*/{Protheus.doc} Vei02Calc
+Base reversa de PIS/COFINS/IPI dos PEs MaPISVeic, MaCOFVeic e MaIPIVeic.
+A regra fica em U_ZVF10BAS (ZVEIF010.tlpp); aqui só são montados os parâmetros.
+@type Function
+@author TOTVS
+@since 11/2019
+@param nPercComis, numeric, (referência) percentual de comissão em fração
+@param nBaseNovoImp, numeric, (referência) base do imposto
+@param nValNovoImp, numeric, (referência) valor do imposto
+@param cFunc, character, Nome do PE (ProcName)
+@param nValVDA, numeric, Valor de venda (VRK_VALVDA)
+@param cOper, character, Tipo de venda (VRJ_TIPVEN)
+@param nValPret, numeric, Valor pretendido (VRK_VALPRE)
+/*/
 Static Function Vei02Calc(nPercComis,nBaseNovoImp,nValNovoImp,cFunc,nValVDA,cOper,nValPret)
 
-Local nItem     	:= ParamIxb[1] //Item
-Local nBaseImp  	:= ParamIxb[2] //Base do imposto
-Local nAliqImp  	:= ParamIxb[3] //Alíquota do imposto
-Local nValImp   	:= ParamIxb[4] //Valor do Imposto
-Local nValComis		:= 0
-Local lArredCof 	:= GetMv("MV_RNDCF2") 
-Local lArredPis 	:= GetMv("MV_RNDPS2")
-Local lArredIpi 	:= GetMv("MV_RNDIPI")
-Local cTesHD80 		:= AllTrim( GetMv("CMV_VEI013") )
-Local nCasasArred 	:= GetMv("MV_RNDPREC")
-Local bFormBas    	:= Nil
-Local bFormImp    	:= Nil
-Local lArred      	:= .F.
-Local lTiraST     	:= .F.
-//Local lPisCof		:= Nil
-//Local nVlPrete		:= VRK->VRK_VALPRE
-Local cTESTSD 	  	:= SuperGetMV("CMV_TESTSD",.F.,"")
-Local lTESTSD 	  	:= (MaFisRet(nItem,"IT_TES") $ cTESTSD)
+Local jPar     := JsonObject():New()
+Local jRet     := Nil
+Local cTributo := ""
 
-Local lPisCof	  := .F.
-Local nIcms		  := 0
-Local nDeduCom	  := 0
-Local nAliqDed	  := 0
-Local nValDed	  := 0
-Local nVlPrete    := nValPret	
-Local aExcecao	  := {}
+Do Case
+Case Alltrim(Upper(cFunc)) == "U_MACOFVEIC"
+	cTributo := "COF"
+Case Alltrim(Upper(cFunc)) == "U_MAPISVEIC"
+	cTributo := "PIS"
+Case Alltrim(Upper(cFunc)) == "U_MAIPIVEIC"
+	cTributo := "IPI"
+EndCase
 
-nBaseImp  		:= ParamIxb[2] //Base do imposto
-nAliqImp  		:= ParamIxb[3] //AlÃ­quota do imposto
-nValImp   		:= ParamIxb[4] //Valor do Imposto
-nCasasArred 	:= GetMv("MV_RNDPREC")
-nPercComis 		:= Vei02Comis(MaFisRet(nItem,"IT_PRODUTO")) / 100
+jPar["nItem"]    := ParamIxb[1] //Item
+jPar["nBaseImp"] := ParamIxb[2] //Base do imposto
+jPar["nAliqImp"] := ParamIxb[3] //Alíquota do imposto
+jPar["nValImp"]  := ParamIxb[4] //Valor do Imposto
+jPar["cTributo"] := cTributo
+jPar["cTipVen"]  := cOper
+jPar["nValVda"]  := nValVDA
+jPar["nValPre"]  := nValPret
 
-If !lTESTSD	//-- TES de faturamento p/ veículo test drive (não tem comissão)
-	nValComis := nPercComis * nValVDA
+jRet := U_ZVF10BAS(jPar)
+
+nPercComis := jRet["nPercComis"] / 100
+If jRet["lAlterou"]
+	nBaseNovoImp := jRet["nBase"]
+	nValNovoImp  := jRet["nValor"]
 EndIf
-
-//If !Empty(nPercComis) .or. lTESTSD
-	If Alltrim(Upper(cFunc)) == "U_MACOFVEIC"	
-		lArred := lArredCof
-		lTiraST := .T.
-		lPisCof := .T.
-	Endif	
-
-	If Alltrim(Upper(cFunc)) == "U_MAPISVEIC"	
-		lArred := lArredPis
-		lTiraST := .T.
-		lPisCof := .T.
-	Endif	
-
-	If Alltrim(Upper(cFunc)) == "U_MAIPIVEIC"	
-		lArred := lArredIpi
-	Endif
-
-	If !Empty(nPercComis) .or. (lTESTSD .and. lTiraST) .or. (cOper == "04" .and. lTiraST)
-
-		//FATURAMENTO VENDA DIRETA HD80 e HR COM COMISSAO
-		aExcecao := MaFisRet(nItem,"IT_EXCECAO") // Executa somente se existe uma excecao fiscal. Evandro/Montilha/Silvana - 06.11.2020
-		If MaFisRet(nItem,"IT_TES") $ cTesHD80 .And. cOper == "04" .And. Len(aExcecao) > 0
-			If lPisCof
-
-				nIcms 			:= MaFisRet(nItem,"IT_VALICM" )
-				If !Empty(aExcecao[18])
-					nAliqDed := aExcecao[18] // DEDUÃ‡ÃƒO
-				Else 
-					nAliqDed := 1 //caso não encontre aliq de dedução, multiplica por 01. Evandro/Montilha/Silvana - 06.11.2020
-				Endif	
-				nValComis		:= nPercComis * nVlPrete
-				nDeduCom 		:= ( nVlPrete - nIcms - nValComis - MAFISRET(nItem,"IT_VALSOL") )
-				nValDed			:= nDeduCom * ( nAliqDed / 100 )
-				
-				nBaseNovoImp	:= nDeduCom - nValDed
-				bFormImp 		:= "{|| IIf(lArred,Round(nBaseNovoImp*(nAliqImp/100),nCasasArred),NoRound(nBaseNovoImp*(nAliqImp/100),nCasasArred))}"	
-				nValNovoImp 	:= Eval(&bFormImp)
-			Else
-				bFormBas := "{|| IIf(lArred,Round(nBaseImp-nValComis,nCasasArred),NoRound(nBaseImp-nValComis,nCasasArred))}"
-				bFormImp := "{|| IIf(lArred,Round(nBaseNovoImp*(nAliqImp/100),nCasasArred),NoRound(nBaseNovoImp*(nAliqImp/100),nCasasArred))}"		
-
-				nBaseNovoImp := Eval(&bFormBas) - IIF((lTiraST .and. !Empty(MAFISRET(nItem,"IT_BASESOL")) .and. MAFISRET(nItem,"IT_VALSOL") > 0),MAFISRET(nItem,"IT_VALSOL"),0)
-				nValNovoImp := Eval(&bFormImp)
-			EndIf
-		Else
-			bFormBas := "{|| IIf(lArred,Round(nBaseImp-nValComis,nCasasArred),NoRound(nBaseImp-nValComis,nCasasArred))}"
-			bFormImp := "{|| IIf(lArred,Round(nBaseNovoImp*(nAliqImp/100),nCasasArred),NoRound(nBaseNovoImp*(nAliqImp/100),nCasasArred))}"		
-
-			nBaseNovoImp := Eval(&bFormBas) - IIF((lTiraST .and. !Empty(MAFISRET(nItem,"IT_BASESOL")) .and. MAFISRET(nItem,"IT_VALSOL") > 0),MAFISRET(nItem,"IT_VALSOL"),0)
-			nValNovoImp := Eval(&bFormImp)
-		EndIf	
-	Endif
 
 Return()
 
