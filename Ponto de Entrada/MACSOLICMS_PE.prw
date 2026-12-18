@@ -339,6 +339,8 @@ return(aRet)
 Carrega o ICMS ST da NF de saida de origem no Documento de Entrada (MATA103) com NF de origem.
 Se o preco unitario da entrada for diferente do preco da NF de origem (ex.: preco reduzido),
 nao altera os valores recebidos e mantem o calculo padrao da TES/MATXFIS.
+Tambem nao busca o ST da origem quando o calculo vem da alteracao direta
+dos campos D1_VUNIT ou D1_TOTAL (mantem o calculo padrao da TES/MATXFIS).
 @type Function
 @author Felizardo Luiz
 @since 01/12/2026
@@ -356,8 +358,13 @@ Local cCliFor  := MaFisRet(,"NF_CODCLIFOR")
 Local cLoja    := MaFisRet(,"NF_LOJA")
 Local cProduto := MaFisRet(nItem,"IT_PRODUTO")
 Local nDecPrc  := TamSX3("D2_PRCVEN")[2]
+Local cCpoEdit := Upper(AllTrim(StrTran(ReadVar(),"M->","")))
+Local lAltDir  := .F.
 
-If !Empty(cNFOri) .And. !Empty(cSerOri) .And. !Empty(cCliFor) .And. !Empty(cLoja) .And. !Empty(cProduto)
+//Alteracao direta do valor unitario ou total do item: mantem o calculo padrao da TES
+lAltDir := cCpoEdit == "D1_VUNIT" .Or. cCpoEdit == "D1_TOTAL"
+
+If !lAltDir .And. !Empty(cNFOri) .And. !Empty(cSerOri) .And. !Empty(cCliFor) .And. !Empty(cLoja) .And. !Empty(cProduto)
 	SD2->(DbSetOrder(3)) //D2_FILIAL+D2_DOC+D2_SERIE+D2_CLIENTE+D2_LOJA+D2_COD+D2_ITEM
 	If SD2->(DbSeek(xFilial("SD2")+cNFOri+cSerOri+cCliFor+cLoja+cProduto))
 		//Preco alterado na entrada: mantem o calculo padrao da TES
