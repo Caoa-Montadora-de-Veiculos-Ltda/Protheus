@@ -20,7 +20,7 @@ Local oImportador as Object
 Default oView := FWViewActive()
 
     oImportador := ZFISF011Importador():New(oView)
-    oImportador:Executar()
+    oImportador:Executar(.T.)
 
     FreeObj(oImportador)
 Return Nil
@@ -32,17 +32,20 @@ Classe responsável pela interface FormBatch, leitura de CSV e carga no Grid MVC.
 /*/
 //------------------------------------------------------------------------------
 Class ZFISF011Importador
-    Public Data lConfirmou  as Logical
+    Public Data lConfirmou                              As Logical
 
-    Private Data oView       as Object
-    Private Data oModel      as Object
-    Private Data oGrid       as Object
-    Private Data jParametro  as Json
-    Private Data jDadosCsv   as Json
-    Private Data aCamposPar  as Array
-    Private Data aParamBox   as Array
-    Private Data aRetParam   as Array
-    Private Data cArquivoCsv as Character
+    Private Data oMntMsgJson                            As Object
+    Private Data oView                                  As Object
+    Private Data oModel                                 As Object
+    Private Data oGrid                                  As Object
+    Private Data jParametro                             As Json
+    Private Data jDadosCsv                              As Json
+    Private Data aCamposPar                             As Array
+    Private Data aParamBox                              As Array
+    Private Data aRetParam                              As Array
+    Private Data cArquivoCsv                            As Character
+    Private Data _lExternalLogger                       As Logical
+    Private Data _lViewLog                              As Logical
 
     Public Method New(oView as Object) 
     Public Method Executar()
@@ -59,29 +62,41 @@ Class ZFISF011Importador
     Private Method VlDArmazem(cLocal As Character, cLocaliza As Character)
     Private Method Vldlocal(cLocal As Character) 
     Private Method PreparaJson(oGrid, aGrvItens) 
+    Private Method MntLayout()  As Variant
+    Private Method Gravalog(_cRef As Character, _cMsgLog As Character, _nLinha As Numeric, _cCampo As Character, _xValorCpo As Variant, _xValorXls As Variant, _nReg As Numeric, _cDoc As Character, _oJson As Object) As Variant
 
 EndClass
 
 Method New(oView as Object) Class ZFISF011Importador
-    Self:oView       := oView
-    Self:oModel      := Nil
-    Self:oGrid       := Nil
-    Self:jParametro  := JsonObject():New()
-    Self:jDadosCsv   := JsonObject():New()
-    Self:aCamposPar  := {}
-    Self:aParamBox   := {}
-    Self:aRetParam   := {}
-    Self:cArquivoCsv := ""
-    Self:lConfirmou  := .F.
+    Self:oView              := oView
+    Self:oModel             := Nil
+    Self:oGrid              := Nil
+    Self:jParametro         := JsonObject():New()
+    Self:jDadosCsv          := JsonObject():New()
+    Self:aCamposPar         := {}
+    Self:aParamBox          := {}
+    Self:aRetParam          := {}
+    Self:cArquivoCsv        := ""
+    Self:lConfirmou         := .F.
+    Self:oMntMsgJson        := ZMntMsgJson():New()
+    Self:_lExternalLogger   := .F.
+    Self:_lViewLog          := .F.
+    Self:MntLayout()
+
 Return Self
 
-Method Executar() Class ZFISF011Importador
-Local aSays     := {} as Array
-Local aButtons  := {} as Array
-Local cCadastro := "Parametros" as Character
+Method Executar(_lViewLog) Class ZFISF011Importador
+Local aSays         := {} as Array
+Local aButtons      := {} as Array
+Local cCadastro     := "Parametros" as Character
+
+Default _lViewLog   := .F.
 
 Begin Sequence
-    If .not.Self:ValidarMVC()
+    Self:_lViewLog := _lViewLog
+    //Carrega Proceso de Log
+    Self:oMntMsgJson:ConfigParametros()
+    If .Not. Self:ValidarMVC()
         Break
     EndIf
 
@@ -107,7 +122,11 @@ Begin Sequence
         FWMsgRun(, { || Self:PreencherGrid() }, "Processando Itens", "Preenchendo grid da nota, aguarde...")
     EndIf
 End Sequence    
-Return
+If Self:_lViewLog
+    Self:oMntMsgJson:ExibirBrowseLogs(Self:_lViewLog, GetClassName(Self))
+EndIf
+
+Return Nil 
 
 Method ValidarMVC() as Logical Class ZFISF011Importador
 Local _lRet := .F. 
@@ -195,22 +214,22 @@ Method CarregarParametros() Class ZFISF011Importador
 Return Nil
 
 Method SelecionarELerCsv()  Class ZFISF011Importador
-    Local oFile      := Nil as Object
-    Local cArquivo   := ""  as Character
-    Local cLinha     := ""  as Character
-    Local cDelim     := ";" as Character
-    Local cCampo     := ""  as Character
-    Local cValor     := ""  as Character
-    Local cCpoSX3    := ""  as Character
-    Local xValor     := Nil as Variant
-    Local aTam       := {}  as Array
-    Local aCabec     := {}  as Array
-    Local aColunas   := {}  as Array
-    Local aItens     := {}  as Array
-    Local oItem      := Nil as Json
-    Local nLinha     := 0   as Numeric
-    Local nPos       := 0   as Numeric
-    Local nRegSB1    := 0   as Numeric
+    Local oFile     := Nil      As Object
+    Local cArquivo  := ""       As Character
+    Local cLinha    := ""       As Character
+    Local cDelim    := ";"      As Character
+    Local cCampo    := ""       As Character
+    Local cValor    := ""       As Character
+    Local cCpoSX3   := ""       As Character
+    Local xValor    := Nil      As Variant
+    Local aTam      := {}       As Array
+    Local aCabec    := {}       As Array
+    Local aColunas  := {}       As Array
+    Local aItens    := {}       As Array
+    Local oItem     := Nil      As Json
+    Local nLinha    := 0        As Numeric
+    Local nPos      := 0        As Numeric
+    Local nRegSB1   := 0        As Numeric
 
 Begin Sequence
 	cArquivo := cGetFile("Arquivos CSV (*.csv)|*.csv", "Selecione o arquivo CSV", 0, "C:\", .T., GETF_LOCALHARD, .T.)
@@ -225,6 +244,9 @@ Begin Sequence
         FreeObj(oFile)
 		Break
     EndIf
+
+    //neste momento ativarei o log para que possa verificar possiveis erros
+    Self:Gravalog("01", "Inicio da Importacao em "+DtoC(Date())+" as "+Time())
 
     While oFile:HasLine()
         cLinha := AllTrim(oFile:GetLine())
@@ -277,16 +299,21 @@ Begin Sequence
             Else
                 xValor := cValor
             EndIf
-            oItem[cCpoSX3] := xValor
             //Quando for produto pegar informações
             If cCpoSX3 == "D2_COD"
                 nRegSB1 := Self:BuscarProduto(xValor, @oItem)
                 If nRegSB1 == 0   //Caso Nao localize produto aborta
+                    Loop
+                Endif     
+                /*
                     Help(Nil, Nil, "CSVPRD", Nil, "Produto " + AllTrim(xValor) + " nao localizado no cadastro de Produtos.", 1, 0)
                     oFile:Close()
                     FreeObj(oFile)
 		            Break
                 EndIf
+                */
+            Else 
+                oItem[cCpoSX3] := xValor
             EndIf
         Next nPos
         //FAZER A SOMATORIA DO VALOR TOTAL 
@@ -304,12 +331,14 @@ Begin Sequence
     Self:jDadosCsv["itens"] := aItens
     FWAlertInfo("Arquivo validado com sucesso! Total de itens: " + cValToChar(Len(aItens)), "CSV Carregado")
 End Sequence
+Self:Gravalog("99", "Final da Importacao em "+DtoC(Date())+" as "+Time())
 Return Nil
 
 Method BuscarProduto(cCodPrd as Character, oItem as Json) as Numeric Class ZFISF011Importador
-    Local cAliasPesq := GetNextAlias() as Character
-    Local nRegSB1    := 0 as Numeric
-
+    Local nRegSB1    := 0                       As Numeric
+    Local cAliasPesq := GetNextAlias()          as Character
+    Local cMsg                                  As Character
+Begin Sequence
     BeginSql Alias cAliasPesq
         SELECT COALESCE(SB1.R_E_C_N_O_, 0) AS NREGSB1
         FROM   %Table:SB1% SB1
@@ -318,26 +347,35 @@ Method BuscarProduto(cCodPrd as Character, oItem as Json) as Numeric Class ZFISF
           AND  SB1.B1_COD    = %Exp:cCodPrd%
     EndSql
 
-    If (cAliasPesq)->(!EoF())
-        If AllTrim(SB1->B1_TIPO) <> 'SV' .AND. AllTrim(SB1->B1_GRUPO) <> 'VEIA'
-            nRegSB1 := (cAliasPesq)->NREGSB1
-            SB1->(DbGoTo(nRegSB1))
-            oItem["D2_UM"]     := SB1->B1_UM
-            oItem["D2_CONTA"]  := SB1->B1_CONTA
-            oItem["D2_ITEMCC"] := SB1->B1_ITEMCC
-            oItem["D2_CLVL"]   := SB1->B1_CLVL
-        Else 
-            Help(Nil, Nil, "VLUNITAR", Nil, "O produto possui tipo ou grupo invalido.", 1, 0)
-        Endif     
-    EndIf
-
+    If (cAliasPesq)->(EoF()) 
+        cMsg   := "O produto possui tipo ou grupo invalido."
+        //Help(Nil, Nil, "VLUNITAR", Nil, _cMsg, 1, 0)
+        Self:Gravalog("02", cMsg)
+        Break 
+    Endif 
+    If AllTrim(SB1->B1_TIPO) == 'SV' .AND. AllTrim(SB1->B1_GRUPO) == 'VEIA'
+        cMsg   := "Tipo SV e grupo do produto VEIA invalido."
+        //Help(Nil, Nil, "VLUNITAR", Nil, _cMsg, 1, 0)
+        Self:Gravalog("02", cMsg)
+        Break 
+    Endif 
+    nRegSB1 := (cAliasPesq)->NREGSB1
+    SB1->(DbGoTo(nRegSB1))
+    oItem["D2_COD"]    := cCodPrd
+    oItem["D2_UM"]     := SB1->B1_UM
+    oItem["D2_CONTA"]  := SB1->B1_CONTA
+    oItem["D2_ITEMCC"] := SB1->B1_ITEMCC
+    oItem["D2_CLVL"]   := SB1->B1_CLVL
 	//Retorna o preço unitario baseado nas regras de cada empresa.
 	nPrcUnit := NoRound(U_ZGENCST(cCodPrd),TamSx3("C6_PRCVEN")[02])
-	If nPrcUnit > 0
-        oItem["D2_PRCVEN"]   := nPrcUnit
-    Else    
-        Help(Nil, Nil, "VLUNITAR", Nil, "O produto esta com o custo zerado, informe o preço unitario manualmente.", 1, 0)
-    EndIf
+	If nPrcUnit == 0
+        cMsg   := "O produto esta com o custo zerado, informe o preço unitario manualmente."
+        //Help(Nil, Nil, "VLUNITAR", Nil, _cMsg, 1, 0)
+        Self:Gravalog("02", cMsg)
+        Break 
+    Endif 
+    oItem["D2_PRCVEN"]   := nPrcUnit
+End Sequence     
 If Select(cAliasPesq) <> 0
     (cAliasPesq)->(DbCloseArea())
 EndIf
@@ -354,7 +392,11 @@ Local nY            := 0            As Numeric
 Local nLinhaGrid    := 0            As Numeric
 Local lLinhaUmVazia := .F.          As Logical
 Local cCampo        := ""           As Character
+Local cMsg                          As Character
 
+
+Begin Sequence
+    Self:Gravalog("01", "Inicio prenchimento grid em "+DtoC(Date())+" as "+Time())
     If Self:jDadosCsv:HasProperty("itens")
         aItens := Self:jDadosCsv["itens"]
     EndIf
@@ -363,9 +405,15 @@ Local cCampo        := ""           As Character
         aChavesParam := Self:jParametro:GetNames()
     EndIf
 
+    If Len(aItens)  == 0 .And. Len(aChavesParam) == 0
+        cMsg   := "Não foram informados registros para processo."
+        //Help(Nil, Nil, "VLUNITAR", Nil, _cMsg, 1, 0)
+        Self:Gravalog("02", cMsg)
+        Break 
+    Endif 
+
     // Limpa o JSON estático antes de uma nova importação
     __jItensSD2 := JsonObject():New()
-
     If Len(aItens) > 0
         lLinhaUmVazia := (Self:oGrid:Length() == 1 .And. Empty(Self:oGrid:GetValue("D2_COD", 1)))
 
@@ -387,8 +435,12 @@ Local cCampo        := ""           As Character
                                 ", ret=" + cValToChar(nLinhaGrid) + "). " + ;
                                 "IdSub=" + AllTrim(cValToChar(aErroMVC[2])) + " | " + ;
                                 "Msg=" + AllTrim(cValToChar(aErroMVC[6]))
-                    FWAlertError(cMsgErro, "ZFISF011 - MVC")
-                    Exit
+                    //FWAlertError(cMsgErro, "ZFISF011 - MVC")
+                    //Exit
+                    cMsg := aErroMVC[6]
+                    //Help(Nil, Nil, "VLUNITAR", Nil, _cMsg, 1, 0)
+                    Self:Gravalog("02", cMsg)
+                    Loop
                 EndIf
                 Self:oGrid:GoLine(nLinhaGrid)
             EndIf
@@ -461,6 +513,8 @@ Local cCampo        := ""           As Character
     If Self:oView <> Nil .And. Self:oView:IsActive()
         Self:oView:Refresh()
     EndIf
+End Sequence
+Self:Gravalog("99", "Final prenchimento grid em "+DtoC(Date())+" as "+Time())
 Return Nil
 
 /* Montar json para gravação no ponto de entrada declarar o json
@@ -572,5 +626,48 @@ Return __jItensSD2
 
 User Function ZFIS11RPar() as Object
 Return __jParametroSD2
+
+
+
+/*/{Protheus.doc} Gravalog
+Envia mensagem de log para o objeto ZMntMsgJson associado.
+/*/
+Method Gravalog(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson) As Variant Class ZFISF011Importador
+Default _nLinha    := 0
+Default _cCampo    := ""
+Default _xValorCpo := ""
+Default _xValorXls := ""
+Default _nReg      := 0
+Default _cDoc      := ""
+Default _oJson     := Nil
+
+    If ValType(Self:oMntMsgJson) == "O"
+        Self:oMntMsgJson:AddMsgByRef(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
+    EndIf
+Return Nil
+
+
+/*/{Protheus.doc} MntLayout
+Define o layout personalizado de colunas e legendas no ZMntMsgJson para ZFISF011Importador.
+/*/
+Method MntLayout() As Variant Class ZFISF011Importador
+Local _aCabecLay := {}                 As Array
+Local _aOpcao    := {}                 As Array
+Local _cClasse   := GetClassName(Self) As Character
+
+    // Json            Campo         Titulo        Tp   Tam  Dec  Pict   Ord  Visualiza
+    AAdd(_aCabecLay, {"Descricao" , "LOG_DESC" , "Descrição" , "C", 150, 00, "@!", 01, .T.})
+    AAdd(_aCabecLay, {"Referencia", "LOG_REF"  , "Status"    , "C", 002, 00, ""  , 06, .T.})
+
+    // Regra              Cor          Titulo
+    AAdd(_aOpcao, {"LOG_REF == '00'", "WHITE" , "Início"})
+    AAdd(_aOpcao, {"LOG_REF == '01'", "GREEN" , "Registro Lido com Sucesso"})
+    AAdd(_aOpcao, {"LOG_REF == '02'", "RED"   , "Registro com Inconsistências"})
+    AAdd(_aOpcao, {"LOG_REF == '03'", "BLUE"  , "Informativo"})
+    AAdd(_aOpcao, {"LOG_REF == '99'", "BLACK" , "Final"})
+
+    Self:oMntMsgJson:IncluiLayout(_aCabecLay, _aOpcao, _cClasse)
+Return Nil
+
 
 
