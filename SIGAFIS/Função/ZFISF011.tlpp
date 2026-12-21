@@ -1,0 +1,576 @@
+#include "tlpp-core.th"
+#include "totvs.ch"
+#include "fwmvcdef.ch"
+
+Static __jItensSD2      := JsonObject():New() As Variant
+Static __jParametroSD2  := JsonObject():New() As Variant
+
+//namespace caoa.custom.fiscal
+
+/*/{Protheus.doc} U_ZFISF011
+Importa um CSV e preenche o grid ITENSDETAIL do modelo ativo de MATA600.
+@type Function
+@author DAC
+@since 16/12/2026
+@project GAP806 - Pedido de Venda Perda em Estoque
+/*/
+User Function ZFISF011(oView as Object)
+Local oImportador as Object
+
+Default oView := FWViewActive()
+
+    oImportador := ZFISF011Importador():New(oView)
+    oImportador:Executar()
+
+    FreeObj(oImportador)
+Return Nil
+
+
+//------------------------------------------------------------------------------
+/*/{Protheus.doc} ZFISF011Importador
+Classe responsável pela interface FormBatch, leitura de CSV e carga no Grid MVC.
+/*/
+//------------------------------------------------------------------------------
+Class ZFISF011Importador
+    Public Data lConfirmou  as Logical
+
+    Private Data oView       as Object
+    Private Data oModel      as Object
+    Private Data oGrid       as Object
+    Private Data jParametro  as Json
+    Private Data jDadosCsv   as Json
+    Private Data aCamposPar  as Array
+    Private Data aParamBox   as Array
+    Private Data aRetParam   as Array
+    Private Data cArquivoCsv as Character
+
+    Public Method New(oView as Object) 
+    Public Method Executar()
+    Public Method AbrirParametros()
+    Public Method SelecionarELerCsv() 
+    Public Method PreencherGrid()
+    Public Method VldConfirmar()
+
+    Private Method ValidarMVC() as Logical
+    Private Method ConfigurarParametros()
+    Private Method CarregarParametros()
+    Private Method BuscarProduto(cCodPrd as Character, oItem as Json) as Numeric
+    Private Method ValorParaChar(xCampo as Variant) as Character
+    Private Method VlDArmazem(cLocal As Character, cLocaliza As Character)
+    Private Method Vldlocal(cLocal As Character) 
+    Private Method PreparaJson(oGrid, aGrvItens) 
+
+EndClass
+
+Method New(oView as Object) Class ZFISF011Importador
+    Self:oView       := oView
+    Self:oModel      := Nil
+    Self:oGrid       := Nil
+    Self:jParametro  := JsonObject():New()
+    Self:jDadosCsv   := JsonObject():New()
+    Self:aCamposPar  := {}
+    Self:aParamBox   := {}
+    Self:aRetParam   := {}
+    Self:cArquivoCsv := ""
+    Self:lConfirmou  := .F.
+Return Self
+
+Method Executar() Class ZFISF011Importador
+Local aSays     := {} as Array
+Local aButtons  := {} as Array
+Local cCadastro := "Parametros" as Character
+
+Begin Sequence
+    If .not.Self:ValidarMVC()
+        Break
+    EndIf
+
+    Self:ConfigurarParametros()
+
+    // Botão 1 = Confirmar | Botão 2 = Cancelar | Botão 5 = Parâmetros | Botão 15 = Abrir CSV
+    aAdd(aButtons, { 1 , .T., { || Self:lConfirmou := .T., FechaBatch() } })
+    aAdd(aButtons, { 2 , .T., { || Self:lConfirmou := .F., FechaBatch() } })
+    aAdd(aButtons, { 5 , .T., { || Self:AbrirParametros() } })
+    aAdd(aButtons, { 14, .T., { || FWMsgRun(, { || Self:SelecionarELerCsv() }, "Selecionando Itens", "Importando CSV, aguarde...") } })
+
+    aAdd(aSays, OemToAnsi("Funcionalidade facilitadora de preenchimento de itens."))
+    aAdd(aSays, OemToAnsi(""))
+    aAdd(aSays, OemToAnsi("1. Clique em Parametros (opcional) para definir dados padrao."))
+    aAdd(aSays, OemToAnsi("2. Clique no botao Abrir para selecionar e validar o CSV."))
+    aAdd(aSays, OemToAnsi("3. Clique em Confirmar(OK) para preencher o grid e finalizar."))
+    aAdd(aSays, OemToAnsi(""))
+    aAdd(aSays, OemToAnsi("Para desprezar os pareametros Clique em Cancelar"))
+
+    FormBatch(cCadastro, aSays, aButtons)
+
+    If Self:lConfirmou
+        FWMsgRun(, { || Self:PreencherGrid() }, "Processando Itens", "Preenchendo grid da nota, aguarde...")
+    EndIf
+End Sequence    
+Return
+
+Method ValidarMVC() as Logical Class ZFISF011Importador
+Local _lRet := .F. 
+Begin Sequence
+    If ValType(Self:oView) <> "O"
+        Help(Nil, Nil, "OVIEWERR", Nil, "Problemas com montagem View MVC.", 1, 0)
+        Break
+    EndIf
+
+    Self:oModel := IIf(Self:oView <> Nil .And. Self:oView:IsActive(), Self:oView:GetModel(), FWModelActive())
+    If Self:oModel == Nil .Or. Self:oModel:GetOperation() <> MODEL_OPERATION_INSERT
+        Help(Nil, Nil, "MODELERR", Nil, "Objeto nao atende especificacoes para montagem Gridew MVC.", 1, 0)
+        Break
+    EndIf
+
+    Self:oGrid := Self:oModel:GetModel("ITENSDETAIL")
+    If Self:oGrid == Nil
+        Help(Nil, Nil, "OGRIDEERR", Nil, "Problemas com montagem Gridew MVC.", 1, 0)
+        Break
+    EndIf
+    _lRet := .T.
+End Sequence    
+Return _lRet  
+
+Method ConfigurarParametros() Class ZFISF011Importador
+Local cLocal	:= Space(tamSx3("D2_LOCAL")[1])							As Character
+Local cOper		:= Space(tamSx3("C6_OPER")[1])                          As Character //Space(tamSx3("D2_OPER")[1])	    					  
+Local cTes		:= Space(tamSx3("D2_TES")[1])							As Character	
+//Local cCCusto	:= Space(tamSx3("D2_CCUSTO")[1])						As Character	
+Local cLocaliza	:= Space(tamSx3("D2_LOCALIZ")[1])						As Character
+
+    //Self:aCamposPar := { "D2_LOCAL", "D2_OPER", "D2_TES",  "D2_CCUSTO", "D2_LOCALIZ" }
+    Self:aCamposPar := { "D2_LOCAL", "D2_OPER", "D2_TES",  "D2_LOCALIZ" }
+   
+    aAdd(Self:aParamBox, { 1, "Armazem"        , cLocal	    , "@!", , "NNR", , 050, .F. })
+    aAdd(Self:aParamBox, { 1, "Tipo Operacao"  , cOper		, "@!",  , "DJ" , , 050, .F. })
+    aAdd(Self:aParamBox, { 1, "TES"            , cTes		, "@!",  , "SF4", , 050, .F. })
+    //aAdd(Self:aParamBox, { 1, "Centro de Custo", cCCusto	, "@!",  , "CTT", , 050, .F. })
+    aAdd(Self:aParamBox, { 1, "Endereco"       , cLocaliza  , "@!",  , "SBE", , 050, .F. })
+
+    // Inicializa aRetParam com valores vazios padrão
+    Self:aRetParam := Array(Len(Self:aParamBox))
+    aFill(Self:aRetParam, "")
+Return Nil
+
+Method AbrirParametros() Class ZFISF011Importador
+Local cTitle := "Dados complementares da Nota / Importação arquivo" as Character
+Local bValidOk := {|| Self:VldConfirmar() }
+    //ParamBox(aParametros , cTitle , @aRet         , /*bOk*/, /*aButtons*/, /*lCentered*/, /*nPosX*/, /*nPosY*/, /*oDlgWizard*/, /*cLoad*/, /*lCanSave*/, /*lUserSave*/)
+    If ParamBox(Self:aParamBox, cTitle, @Self:aRetParam, bValidOk, , .T., , , , "FISF011_3", .T., .T.)
+        Self:CarregarParametros()
+    EndIf
+Return
+
+Method VldConfirmar() Class ZFISF011Importador
+ Local lRet := .T. As Logical
+
+    If .not. Empty(MV_PAR01)         //Local 
+        If .not. Self:Vldlocal(MV_PAR01)
+            lRet := .F.
+        Endif     
+    Endif    
+    If .not. Empty(MV_PAR05)     //Endereco
+        If .not. Self:VldArmazem(MV_PAR01, MV_PAR05)
+            lRet := .F.
+        Endif
+    EndIf
+
+Return lRet
+
+
+
+Method CarregarParametros() Class ZFISF011Importador
+    Local nPos   := 0  as Numeric
+    Local cCampo := "" as Character
+
+    Self:jParametro := JsonObject():New()
+
+    For nPos := 1 To Len(Self:aCamposPar)
+        If nPos <= Len(Self:aRetParam)
+            cCampo := Self:ValorParaChar(Self:aRetParam[nPos])
+            Self:jParametro[Self:aCamposPar[nPos]] := cCampo
+        EndIf
+    Next nPos
+Return Nil
+
+Method SelecionarELerCsv()  Class ZFISF011Importador
+    Local oFile      := Nil as Object
+    Local cArquivo   := ""  as Character
+    Local cLinha     := ""  as Character
+    Local cDelim     := ";" as Character
+    Local cCampo     := ""  as Character
+    Local cValor     := ""  as Character
+    Local cCpoSX3    := ""  as Character
+    Local xValor     := Nil as Variant
+    Local aTam       := {}  as Array
+    Local aCabec     := {}  as Array
+    Local aColunas   := {}  as Array
+    Local aItens     := {}  as Array
+    Local oItem      := Nil as Json
+    Local nLinha     := 0   as Numeric
+    Local nPos       := 0   as Numeric
+    Local nRegSB1    := 0   as Numeric
+
+Begin Sequence
+	cArquivo := cGetFile("Arquivos CSV (*.csv)|*.csv", "Selecione o arquivo CSV", 0, "C:\", .T., GETF_LOCALHARD, .T.)
+	If Empty(cArquivo) .Or. .not. File(cArquivo)
+		Help(Nil, Nil, "CSVARQUIVO", Nil, "Problemas com arquivo csv nao encontrado e ou vazio.", 1, 0)
+		Break
+	EndIf
+
+    oFile := FWFileReader():New(cArquivo)
+    If .not. oFile:Open()
+        Help(Nil, Nil, "CSVERRO", Nil, "Nao foi possivel abrir o arquivo CSV selecionado.", 1, 0)
+        FreeObj(oFile)
+		Break
+    EndIf
+
+    While oFile:HasLine()
+        cLinha := AllTrim(oFile:GetLine())
+        nLinha++
+        If Empty(cLinha)
+            Loop
+        EndIf
+        aColunas := StrTokArr2(cLinha, cDelim, .T.)
+        // Primeira linha: mapeia o cabeçalho para campos SX3
+        If nLinha == 1
+            For nPos := 1 To Len(aColunas)
+                cCampo := AllTrim(Upper(aColunas[nPos]))
+                If cCampo == "PRODUTO"
+                    cCpoSX3 := "D2_COD"
+                ElseIf cCampo == "QUANTIDADE"
+                    cCpoSX3 := "D2_QUANT"
+                Else
+                    Loop
+                EndIf
+                aAdd(aCabec, { nPos, cCpoSX3 })
+            Next nPos
+            Loop
+        EndIf
+        If Len(aCabec) == 0
+            Help(Nil, Nil, "CSVCABEC", Nil, "Cabecalho PRODUTO / QUANTIDADE nao encontrado na primeira linha.", 1, 0)
+            oFile:Close()
+            FreeObj(oFile)
+		    Break
+        EndIf
+        If Len(aColunas) < Len(aCabec)
+            Help(Nil, Nil, "CSVCOLUNA", Nil, "As colunas do item estao divergentes em tamanho do cabecalho na linha " + AllTrim(cValToChar(nLinha)) + ".", 1, 0)
+            oFile:Close()
+            FreeObj(oFile)
+		    Break
+        EndIf
+
+        oItem := JsonObject():New()
+        For nPos := 1 To Len(aCabec)
+            cCpoSX3 := aCabec[nPos][2]
+            cValor  := AllTrim(aColunas[aCabec[nPos][1]])
+            aTam := TamSX3(cCpoSX3)
+            If Len(aTam) > 0
+                If aTam[3] == "N"
+                    xValor := NoRound(Val(StrTran(StrTran(cValor, ".", ""), ",", ".")), aTam[2])
+                ElseIf aTam[3] == "D"
+                    xValor := IIf("/" $ cValor, CToD(cValor), SToD(cValor))
+                Else
+                    xValor := PadR(cValor, aTam[1])
+                EndIf
+            Else
+                xValor := cValor
+            EndIf
+            oItem[cCpoSX3] := xValor
+            //Quando for produto pegar informações
+            If cCpoSX3 == "D2_COD"
+                nRegSB1 := Self:BuscarProduto(xValor, @oItem)
+                If nRegSB1 == 0   //Caso Nao localize produto aborta
+                    Help(Nil, Nil, "CSVPRD", Nil, "Produto " + AllTrim(xValor) + " nao localizado no cadastro de Produtos.", 1, 0)
+                    oFile:Close()
+                    FreeObj(oFile)
+		            Break
+                EndIf
+            EndIf
+        Next nPos
+        //FAZER A SOMATORIA DO VALOR TOTAL 
+        oItem["D2_TOTAL"]    := oItem["D2_QUANT"] * oItem["D2_PRCVEN"]
+        aAdd(aItens, oItem)
+    EndDo
+
+    oFile:Close()
+    FreeObj(oFile)
+    If Len(aItens) == 0
+        Help(Nil, Nil, "CSVVAZIO", Nil, "Nao localizado itens no Arquivo CSV sem cabecalho ou sem registros.", 1, 0)
+		Break
+    EndIf
+    Self:cArquivoCsv        := cArquivo
+    Self:jDadosCsv["itens"] := aItens
+    FWAlertInfo("Arquivo validado com sucesso! Total de itens: " + cValToChar(Len(aItens)), "CSV Carregado")
+End Sequence
+Return Nil
+
+Method BuscarProduto(cCodPrd as Character, oItem as Json) as Numeric Class ZFISF011Importador
+    Local cAliasPesq := GetNextAlias() as Character
+    Local nRegSB1    := 0 as Numeric
+
+    BeginSql Alias cAliasPesq
+        SELECT COALESCE(SB1.R_E_C_N_O_, 0) AS NREGSB1
+        FROM   %Table:SB1% SB1
+        WHERE  SB1.%notDel%
+          AND  SB1.B1_FILIAL = %xFilial:SB1%
+          AND  SB1.B1_COD    = %Exp:cCodPrd%
+    EndSql
+
+    If (cAliasPesq)->(!EoF())
+        If AllTrim(SB1->B1_TIPO) <> 'SV' .AND. AllTrim(SB1->B1_GRUPO) <> 'VEIA'
+            nRegSB1 := (cAliasPesq)->NREGSB1
+            SB1->(DbGoTo(nRegSB1))
+            oItem["D2_UM"]     := SB1->B1_UM
+            oItem["D2_CONTA"]  := SB1->B1_CONTA
+            oItem["D2_ITEMCC"] := SB1->B1_ITEMCC
+            oItem["D2_CLVL"]   := SB1->B1_CLVL
+        Else 
+            Help(Nil, Nil, "VLUNITAR", Nil, "O produto possui tipo ou grupo invalido.", 1, 0)
+        Endif     
+    EndIf
+
+	//Retorna o preço unitario baseado nas regras de cada empresa.
+	nPrcUnit := NoRound(U_ZGENCST(cCodPrd),TamSx3("C6_PRCVEN")[02])
+	If nPrcUnit > 0
+        oItem["D2_PRCVEN"]   := nPrcUnit
+    Else    
+        Help(Nil, Nil, "VLUNITAR", Nil, "O produto esta com o custo zerado, informe o preço unitario manualmente.", 1, 0)
+    EndIf
+If Select(cAliasPesq) <> 0
+    (cAliasPesq)->(DbCloseArea())
+EndIf
+Return nRegSB1
+
+
+Method PreencherGrid() Class ZFISF011Importador
+Local aItens        := {}           As Array
+Local aChavesItem   := {}           As Array
+Local aChavesParam  := {}           As Array
+Local aGrvItens     := {}           As Array
+Local nX            := 0            As Numeric
+Local nY            := 0            As Numeric
+Local nLinhaGrid    := 0            As Numeric
+Local lLinhaUmVazia := .F.          As Logical
+Local cCampo        := ""           As Character
+
+    If Self:jDadosCsv:HasProperty("itens")
+        aItens := Self:jDadosCsv["itens"]
+    EndIf
+
+    If Self:jParametro:HasProperty("D2_LOCAL")
+        aChavesParam := Self:jParametro:GetNames()
+    EndIf
+
+    // Limpa o JSON estático antes de uma nova importação
+    __jItensSD2 := JsonObject():New()
+
+    If Len(aItens) > 0
+        lLinhaUmVazia := (Self:oGrid:Length() == 1 .And. Empty(Self:oGrid:GetValue("D2_COD", 1)))
+
+        For nX := 1 To Len(aItens)
+            // Zera o array a cada novo item para não acumular dados do item anterior
+            aGrvItens := {}
+
+            nLenAntes := Self:oGrid:Length()
+
+            If nX == 1 .And. lLinhaUmVazia
+                nLinhaGrid := 1
+                Self:oGrid:GoLine(1)
+                lLinhaUmVazia := .F.
+            Else
+                nLinhaGrid := Self:oGrid:AddLine()
+                If nLinhaGrid <= nLenAntes
+                    aErroMVC := Self:oModel:GetErrorMessage()
+                    cMsgErro := "AddLine nao avancou (antes=" + cValToChar(nLenAntes) + ;
+                                ", ret=" + cValToChar(nLinhaGrid) + "). " + ;
+                                "IdSub=" + AllTrim(cValToChar(aErroMVC[2])) + " | " + ;
+                                "Msg=" + AllTrim(cValToChar(aErroMVC[6]))
+                    FWAlertError(cMsgErro, "ZFISF011 - MVC")
+                    Exit
+                EndIf
+                Self:oGrid:GoLine(nLinhaGrid)
+            EndIf
+            
+        /*
+            If nX == 1 .And. lLinhaUmVazia
+                nLinhaGrid := 1
+                Self:oGrid:GoLine(1)
+            Else
+                nLinhaGrid := Self:oGrid:AddLine()
+                // Se AddLine falhar por validação da linha anterior, aborta para não sobrescrever
+                If nLinhaGrid <= 0
+                    Help(Nil, Nil, "ADDLINEERR", Nil, "Nao foi possivel adicionar a linha " + cValToChar(nX) + " no grid.", 1, 0)
+                    Exit
+                EndIf
+                Self:oGrid:GoLine(nLinhaGrid)
+            EndIf
+        */
+            // Garante D2_ITEM sequencial baseado na linha real do grid
+            Self:oGrid:LoadValue("D2_ITEM", StrZero(nLinhaGrid, TamSX3("D2_ITEM")[1]))
+
+            // 1. Grava campos lidos do CSV + SB1
+            aChavesItem := aItens[nX]:GetNames()
+            For nY := 1 To Len(aChavesItem)
+                cCampo := aChavesItem[nY]
+                //PARA EVITAR ERROS NO PROCESSO
+                // D2_COD deve ir primeiro para não disparar gatilhos sobre campos já preenchidos
+                //If cCampo $"D2_COD;D2_QUANT"
+                //    Self:oGrid:SetValue(cCampo, aItens[nX][cCampo])
+                //Else 
+                    Self:oGrid:LoadValue(cCampo, aItens[nX][cCampo])
+                //Endif     
+                aAdd(aGrvItens, { cCampo, aItens[nX][cCampo] })
+            Next nY
+
+            // 2. Aplica os parâmetros complementares (TES, Armazém, etc.), se informados
+            For nY := 1 To Len(aChavesParam)
+                cCampo := aChavesParam[nY]
+                If .not. Empty(Self:jParametro[cCampo])
+                    //Self:oGrid:SetValue(cCampo, Self:jParametro[cCampo])
+                    Self:oGrid:LoadValue(cCampo, Self:jParametro[cCampo])
+                    aAdd(aGrvItens, { cCampo, Self:jParametro[cCampo] })
+                EndIf
+            Next nY
+
+            // 3. Só prepara o JSON depois que todos os campos do item (CSV + Parâmetros) estiverem na linha
+            Self:PreparaJson(Self:oGrid, aGrvItens)
+        Next nX
+
+    // Se não carregou CSV, mas preencheu parâmetros, aplica nos itens já existentes no grid
+    ElseIf Len(aChavesParam) > 0
+        For nX := 1 To Self:oGrid:Length()
+            Self:oGrid:GoLine(nX)
+            If .not. Self:oGrid:IsDeleted() .And. .not. Empty(Self:oGrid:GetValue("D2_COD"))
+                For nY := 1 To Len(aChavesParam)
+                    cCampo := aChavesParam[nY]
+                    If .not. Empty(Self:jParametro[cCampo])
+                        Self:oGrid:SetValue(cCampo, Self:jParametro[cCampo])
+                    EndIf
+                Next nY
+            EndIf
+        Next nX
+    EndIf
+
+    If Len(aChavesParam) > 0
+        __jParametroSD2 := Self:jParametro
+    EndIf
+
+    Self:oGrid:GoLine(1)
+    If Self:oView <> Nil .And. Self:oView:IsActive()
+        Self:oView:Refresh()
+    EndIf
+Return Nil
+
+/* Montar json para gravação no ponto de entrada declarar o json
+{
+  "01_FAZ00000": {
+    "D2_TES": "051",
+    "D2_CONTA": "001",
+    "D2_CCUSTO": "C001"
+  }
+}
+*/
+Method PreparaJson(oGrid, aGrvItens) Class ZFISF011Importador
+Local cItem   := oGrid:GetValue("D2_ITEM")  //Guardo o item
+Local cCodPrd := oGrid:GetValue("D2_COD")
+Local cChave := AllTrim(cItem) + "_" + AllTrim(cCodPrd)
+Local nPos 
+
+    __jItensSD2[cChave] := JsonObject():New()
+    For nPos := 1 To Len(aGrvItens)
+        __jItensSD2[cChave][aGrvItens[nPos,1]] := aGrvItens[nPos,2]
+    Next     
+Return Nil
+
+
+Method ValorParaChar(xCampo as Variant) as Character Class ZFISF011Importador
+Local cRet := "" as Character
+
+	If ValType(xCampo) == "D"
+		cRet := DToS(xCampo)
+	ElseIf ValType(xCampo) == "N"
+		cRet := cValToChar(xCampo)
+	ElseIf ValType(xCampo) == "L"
+		cRet := IIf(xCampo, "T", "F")
+	Else
+		cRet := AllTrim(cValToChar(xCampo))
+	EndIf
+Return cRet
+
+
+/*/                                                                                                                                  {Protheus.doc} U_ZFATF005
+@param
+@author Antonio Oliveira
+@version P12.1.23
+@since 11/09/20
+@return
+@obs indice (1) Filial + Local + Localiz (aRetP[2]+aRetP[5])
+@project
+@history Validar o armazï¿½m com o endereï¿½o
+/*/
+Method VlDArmazem(cLocal As Character, cLocaliza As Character)  Class ZFISF011Importador
+Local cAliasPesq    := GetNextAlias()  As Character
+Local lRet          := .T.
+
+Default cLocal      := ""
+Default cLocaliza   := ""
+
+    If Empty(cLocal) .Or. Empty(cLocaliza)
+        Return lRet
+    Endif 
+
+    BeginSql Alias cAliasPesq
+	    SELECT SBE.BE_LOCALIZ 
+	    FROM %Table:SBE% SBE 
+	    WHERE SBE.%notDel%
+            AND  SBE.BE_FILIAL  = %xFilial:SBE%
+	        AND  SBE.BE_LOCAL   = %Exp:cLocal% 
+ 	        AND  SBE.BE_LOCALIZ = %Exp:cLocaliza%
+    EndSql
+    If (cAliasPesq)->(Eof())
+        Help(Nil, Nil, "VLDARMAZEM", Nil, "Local incompati­vel com Endereco. " + cLocal + " X " + cLocaliza, 1, 0)
+        lRet     := .F.
+   Endif
+If Select(cAliasPesq) <> 0
+    (cAliasPesq)->(DbCloseArea())
+EndIf
+
+Return lRet
+
+
+Method Vldlocal(cLocal)  Class ZFISF011Importador
+Local cAliasPesq    := GetNextAlias()  As Character
+Local lRet          := .T.
+
+Default cLocal      := ""
+
+    If Empty(cLocal)
+        Return lRet
+    Endif 
+    BeginSql Alias cAliasPesq
+        SELECT NNR.NNR_CODIGO
+	    FROM %Table:NNR% NNR 
+	    WHERE NNR.%notDel%
+            AND  NNR.NNR_FILIAL = %xFilial:NNR%
+	        AND  NNR.NNR_CODIGO = %Exp:cLocal% 
+    EndSql
+    If (cAliasPesq)->(Eof())
+        Help(Nil, Nil, "VLDLOCAL", Nil, "Local incompati­vel " + cLocal , 1, 0)
+        lRet     := .F.
+   Endif
+If Select(cAliasPesq) <> 0
+    (cAliasPesq)->(DbCloseArea())
+EndIf
+
+Return lRet
+
+//funcao responsavel por retornar para o MATA600_PE os campos que foram alterados  
+User Function ZFIS11RItem() as Object
+Return __jItensSD2
+
+User Function ZFIS11RPar() as Object
+Return __jParametroSD2
+
+
