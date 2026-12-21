@@ -9,14 +9,12 @@
 Static cMarca 	 := GetMark()
 Static CrLf      := (Chr(13)+Chr(10))
 Static lDebug    :=  .F.
-/*
-=======================================================================================
-Programa.:              ZFATF019 
-Autor....:              Leonardo Miranda
-Data.....:              03/03/2022
-Descricao / Objetivo:   Portal Comercial   
-=======================================================================================
-*/
+/*/{Protheus.doc} ZFATF019
+Portal Comercial (Portal de Faturamento de veículos).
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+/*/
 User Function ZFATF019()
 
     Private oSay    As Object
@@ -42,14 +40,18 @@ User Function ZFATF019()
 
 Return(Nil)
 
-/*
-=======================================================================================
-Programa.:              fLibPed()
-Autor....:              
-Data.....:              
-Descricao / Objetivo:   Faz a Liberacao do Pedidos para o Faturamento
-=======================================================================================
-*/
+/*/{Protheus.doc} fLibPed
+Faz a liberação dos pedidos para o faturamento.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+@param oSay, object, Objeto de mensagem do processamento (FWMsgRun)
+@param _aParam, array, Respostas dos parâmetros da rotina (U_XZFT19PA)
+@param _cWhere, character, Filtro adicional da consulta
+@param _cJoin, character, Join adicional da consulta
+@param cOrderTab, character, Ordenação da consulta
+@return logical, .F. quando a rotina é interrompida; Nil nos demais casos
+/*/
 Static Function fLibPed(oSay, _aParam, _cWhere, _cJoin, cOrderTab)
 
     Local bRet          As Logical
@@ -427,15 +429,17 @@ Static Function fLibPed(oSay, _aParam, _cWhere, _cJoin, cOrderTab)
     END TRY
 Return Nil
 
-/*
-=======================================================================================
-Programa.:            fAtuEmp  
-Autor....:              
-Data.....:              
-Descricao / Objetivo: Atualiza os Empenhos
-=======================================================================================
-*/
-
+/*/{Protheus.doc} fAtuEmp
+Atualiza os empenhos.
+@type Function
+@author Reinaldo Rabelo
+@since 24/11/2023
+@param oSay, object, Objeto de mensagem do processamento (FWMsgRun)
+@param cCabAlias, character, Alias da tabela temporária do cabeçalho
+@param cIteAlias, character, Alias da tabela temporária dos itens
+@param lOk, logical, Indica se o processamento anterior foi confirmado
+@return logical, Sempre .T.
+/*/
 Static Function fAtuEmp(oSay,cCabAlias,cIteAlias,lOk)
 
     Local aCabPed   As Array
@@ -659,15 +663,18 @@ Static Function fAtuEmp(oSay,cCabAlias,cIteAlias,lOk)
     Endif
 Return(.T.)
 
-/*
-=======================================================================================
-Programa.:             fConsNSeri 
-Autor....:              
-Data.....:              
-Descricao / Objetivo:   
-=======================================================================================
-*/
-
+/*/{Protheus.doc} fConsNSeri
+Consulta o estoque e, quando o chassi (C6_NUMSERI) da linha for alterado,
+atualiza o pedido com o novo chassi.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+@param cCabAlias, character, Alias da tabela temporária do cabeçalho
+@param cCabTable, character, Nome físico da tabela temporária do cabeçalho
+@param oCabTable, object, Objeto da tabela temporária do cabeçalho
+@param oSay, object, Objeto de mensagem do processamento (FWMsgRun)
+@return logical, Sempre .T.
+/*/
 Static Function fConsNSeri(cCabAlias,cCabTable,oCabTable,oSay)
 
     Local   cChassi   As Character
@@ -682,15 +689,17 @@ Static Function fConsNSeri(cCabAlias,cCabTable,oCabTable,oSay)
 
 Return(.T.)
 
-/*
-=======================================================================================
-Programa.:            fVldCampo  
-Autor....:              
-Data.....:              
-Descricao / Objetivo:  Faz a Validacao dos campos e atualizandu-os
-=======================================================================================
-*/
-
+/*/{Protheus.doc} fVldCampo
+Faz a validação dos campos e os atualiza.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+@param cCabAlias, character, Alias da tabela temporária do cabeçalho
+@param oSay, object, Objeto de mensagem do processamento (FWMsgRun)
+@param cCabTable, character, Nome físico da tabela temporária do cabeçalho
+@param oCabTable, object, Objeto da tabela temporária do cabeçalho
+@return logical, .T. quando a validação foi aceita
+/*/
 Static Function fVldCampo(cCabAlias,oSay,cCabTable,oCabTable)
 
 Local bAction1
@@ -947,15 +956,18 @@ EndIf
 
 Return(lRetorno)
 
-/*
-=======================================================================================
-Programa.:              fVisuPed
-Autor....:              
-Data.....:              
-Descricao / Objetivo: Monta tela para Visualizacao dos Pedidos de Vendas  
-=======================================================================================
-*/
-
+/*/{Protheus.doc} fVisuPed
+Monta a tela para visualização dos pedidos de venda.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+@param cCabAlias, character, Alias da tabela temporária do cabeçalho
+@param aRotina, array, Opções do menu da rotina
+@param nOpc, numeric, Opção selecionada
+@param oSay, object, Objeto de mensagem do processamento (FWMsgRun)
+@param cCabTable, character, Nome físico da tabela temporária do cabeçalho
+@param oCabTable, object, Objeto da tabela temporária do cabeçalho
+/*/
 Static Function fVisuPed(cCabAlias,aRotina,nOpc,oSay,cCabTable,oCabTable)
 
 Local lRetorno    As Logical
@@ -1169,15 +1181,19 @@ EndIf
 RestArea(aArea)
 
 Return()
-/*
-=======================================================================================
-Programa.:            fAtuPeds  
-Autor....:              
-Data.....:              
-Descricao / Objetivo: Faz a Atrualizacao dos Pedidos de Vendas  
-=======================================================================================
-*/
-
+/*/{Protheus.doc} fAtuPeds
+Faz a atualização dos pedidos de venda.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+@param cCabAlias, character, Alias da tabela temporária do cabeçalho
+@param oSay, object, Objeto de mensagem do processamento (FWMsgRun)
+@param cCabTable, character, Nome físico da tabela temporária do cabeçalho
+@param oCabTable, object, Objeto da tabela temporária do cabeçalho
+@param cNumPed, character, Número do pedido de venda
+@param cChassi, character, Chassi do veículo
+@param _aPrevisao, array, (referência) Dados da previsão de faturamento (GAP167)
+/*/
 Static Function fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,cNumPed,cChassi, _aPrevisao)
 
     Local cQuery        As Character
@@ -1693,15 +1709,17 @@ Static Function fAtuPeds(cCabAlias,oSay,cCabTable,oCabTable,cNumPed,cChassi, _aP
 
 Return()
 
-/*
-=======================================================================================
-Programa.:           fGeraDocs   
-Autor....:              
-Data.....:              
-Descricao / Objetivo: Gera os Documentos de Saida  
-=======================================================================================
-*/
-
+/*/{Protheus.doc} fGeraDocs
+Gera os documentos de saída.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+@param cCabAlias, character, Alias da tabela temporária do cabeçalho
+@param cIteAlias, character, Alias da tabela temporária dos itens
+@param oSay, object, Objeto de mensagem do processamento (FWMsgRun)
+@param cIteTable, character, Nome físico da tabela temporária dos itens
+@return logical, .T. ao final da geração; Nil quando interrompida
+/*/
 Static Function fGeraDocs(cCabAlias,cIteAlias,oSay,cIteTable)
 
     Local   aTmpPVl     As Array
@@ -2052,15 +2070,13 @@ Static Function fGeraDocs(cCabAlias,cIteAlias,oSay,cIteTable)
 
 Return(Nil)
 
-/*
-=======================================================================================
-Programa.:             NotaDados 
-Autor....:              
-Data.....:              
-Descricao / Objetivo: Monta Tela de Confirmacao da Notas Geradas
-=======================================================================================
-*/
-
+/*/{Protheus.doc} NotaDados
+Monta a tela de confirmação das notas geradas.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+@param aDadosDoc, array, Dados das notas de saída geradas
+/*/
 Static Function NotaDados(aDadosDoc)
 
 Local   aObjects  As Array
@@ -2098,15 +2114,14 @@ InstObj(@oGerNota,aDadosDoc)
 
 Return
 
-/*
-=======================================================================================
-Programa.:              InstObj
-Autor....:              
-Data.....:              
-Descricao / Objetivo: Monta uma ListBox com as Notas de Saida Geradas
-=======================================================================================
-*/
-
+/*/{Protheus.doc} InstObj
+Monta uma ListBox com as notas de saída geradas.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+@param oGerNota, object, Janela onde a ListBox é criada
+@param aDadosDoc, array, Dados das notas de saída geradas
+/*/
 Static Function InstObj(oGerNota,aDadosDoc)
 
 Local   aSizeAut    As Array
@@ -2138,16 +2153,13 @@ oGerNota:Activate() //Exibe a dialog ao usuario
 
 Return
 
-/*
-=======================================================================================
-Programa.:              fCanNotas
-Autor....:              
-Data.....:              
-Descricao / Objetivo:  Chama a Funcao de Exclusao de Documento de Saida e realiza o 
-                        Estrono dos Chassis
-=======================================================================================
-*/
-
+/*/{Protheus.doc} fCanNotas
+Chama a exclusão do documento de saída e realiza o estorno dos chassis.
+@type Function
+@author Reinaldo Rabelo
+@since 29/09/2023
+@param oSay, object, Objeto de mensagem do processamento (FWMsgRun)
+/*/
 Static Function fCanNotas(oSay)
 
 Mata521A()
@@ -2157,16 +2169,13 @@ endif
 
 Return(Nil)
 
-/*
-=======================================================================================
-Programa.:              fDevNotas
-Autor....:              
-Data.....:              
-Descricao / Objetivo: Geracao das notas de Devolucao  
-=======================================================================================
-*/
-
-
+/*/{Protheus.doc} fDevNotas
+Geração das notas de devolução.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+@return variant, Retorno de U_ZFATF020
+/*/
 Static Function fDevNotas()
 
 Private INCLUI := .T.
@@ -2174,21 +2183,13 @@ Private ALTERA := .F.
 
 Return U_ZFATF020("SF1",1,3)
 
-/*
-=======================================================================================
-Programa.:             FMark 
-Autor....:              
-Data.....:              
-Descricao / Objetivo: Executa a gravacao do retorno da Consulta Especi­fica.
-
-@Param...:	oBrowse     - Objeto da Browse
-			cReadVar	- Campo de retorno da Consulta Especi­fica
-			cChave		- Campo(s) a serem gravados no retorno da Consulta Especi­fica
-			lMult		- Indica se a tela permicao selec de miºltiplos registros
-
-=======================================================================================
-*/
-
+/*/{Protheus.doc} FMark
+Marca ou desmarca o registro posicionado do Browse.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+@param oBrowse, object, Objeto do Browse
+/*/
 Static function FMark(oBrowse)
 
 Local cAlias	:=	oBrowse:Alias()
@@ -2254,16 +2255,13 @@ oTBrwsTot:SetArray(aBrwTot)
 
 Return 
 
-/*
-=======================================================================================
-Programa.:              FMarkAll
-Autor....:              
-Data.....:              
-Descricao / Objetivo:  Inverte a indicacao de selecao de todos registros do Browse.
-@Param...:		       oBrowse	->	Objeto contendo campo de selecao
-=======================================================================================
-*/
-
+/*/{Protheus.doc} FMarkAll
+Inverte a indicação de seleção de todos os registros do Browse.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+@param oBrowse, object, Objeto do Browse com o campo de seleção
+/*/
 Static Function FMarkAll( oBrowse )
 
 Local cAlias	as character
@@ -2336,15 +2334,12 @@ oTBrwsTot:SetArray(aBrwPrd)
 
 Return()
 
-/*
-=======================================================================================
-Programa.:             fResFat 
-Autor....:              
-Data.....:              
-Descricao / Objetivo:  Funcao nao utilizada 
-=======================================================================================
-*/
-
+/*/{Protheus.doc} fResFat
+Função não utilizada.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+/*/
 Static Function fResFat()
 
 Local   aObjects  As Array
@@ -2384,15 +2379,13 @@ oResFat:bLine := {||{aDadosDoc[oResFat:nAt,1],;
 */
 Return
 
-/*
-=======================================================================================
-Programa.:             Boleto 
-Autor....:              
-Data.....:              
-Descricao / Objetivo: Geracao de Boletos  
-=======================================================================================
-*/
-
+/*/{Protheus.doc} Boleto
+Geração de boletos.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+@param cCabAlias, character, Alias da tabela temporária do cabeçalho
+/*/
 Static Function Boleto(cCabAlias)
 
 Local aArea		:= GetArea()
@@ -2421,15 +2414,13 @@ RestArea(aArea)
 
 Return
 
-/*
-=======================================================================================
-Programa.:              ValidPerg
-Autor....:              
-Data.....:              
-Descricao / Objetivo:  Cria as Perguntas para geracao de boletos 
-=======================================================================================
-*/
-
+/*/{Protheus.doc} ValidPerg
+Cria as perguntas para a geração de boletos.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+@param cPerg, character, Código do grupo de perguntas
+/*/
 Static Function ValidPerg(cPerg)
 
 Local _sAlias := Alias()
@@ -2461,15 +2452,13 @@ DbSelectArea(_sAlias)
 
 Return()
 
-/*
-=======================================================================================
-Programa.:              AtuTbPrc
-Autor....:              
-Data.....:              
-Descricao / Objetivo: Funcao nao utilizada  
-=======================================================================================
-*/
-
+/*/{Protheus.doc} AtuTbPrc
+Função não utilizada.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+@return logical, Sempre .T.
+/*/
 Static Function AtuTbPrc()
 
 Private cPerg     := "ZVEIF004"
@@ -2486,15 +2475,13 @@ MsAguarde({|| fBuscPed()}, "Aguarde...", "Selecionando os Pedidos em Abertos..."
 
 Return(.T.)
 
-/*
-=======================================================================================
-Programa.:              fBuscPed
-Autor....:              
-Data.....:              
-Descricao / Objetivo: Busca Pedido em aberto   
-=======================================================================================
-*/
-
+/*/{Protheus.doc} fBuscPed
+Busca os pedidos em aberto.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+@return logical, .T. quando o processamento foi concluído
+/*/
 Static Function fBuscPed()
 
 Local cQuery     := ""
@@ -2611,15 +2598,14 @@ EndIf
 
 Return lRet
 
-/*
-=======================================================================================
-Programa.:             AtualPed 
-Autor....:              
-Data.....:              
-Descricao / Objetivo: Atualiza Pedidos  
-=======================================================================================
-*/
-
+/*/{Protheus.doc} AtualPed
+Atualiza os pedidos (modelo VEIA060).
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+@param aCampos, array, Dados dos pedidos a atualizar
+@return logical, .T. quando a atualização foi concluída
+/*/
 Static Function AtualPed(aCampos)
 
 Local i          := 1
@@ -2697,15 +2683,14 @@ Next i
 
 Return lRet
 
-/*
-=====================================================================================
-Programa.:              AtuXBAS
-Autor....:              CAOA - Sandro Ferreira
-Data.....:              11/02/2022
-Descricao / Objetivo:   Atualiza os Pedidos Selecionados -  Automatica preco de Venda
-===================================================================================== 
-*/
-
+/*/{Protheus.doc} AtuXBAS
+Atualiza os pedidos selecionados - preço de venda automático (modelo VEIA060).
+@type Function
+@author CAOA - Sandro Ferreira
+@since 11/02/2022
+@param aCampos, array, Dados dos pedidos a atualizar
+@return logical, .T. quando a atualização foi concluída
+/*/
 Static Function AtuXBAS( aCampos )
 
 Local i          := 1
@@ -2759,15 +2744,18 @@ Next
 
 Return lRet
 
-/* 
-=====================================================================================
-Funcao...:              BuscaTab
-Autor....:              CAOA - Sandro Ferreira
-Data.....:              11/02/2022
-Descricao / Objetivo:   Busca os precos da tabela de preco de Venda
-===================================================================================== 
-*/
-
+/*/{Protheus.doc} BuscaTab
+Busca o preço na tabela de preço de venda.
+@type Function
+@author CAOA - Sandro Ferreira
+@since 11/02/2022
+@param _cFilial, character, Filial
+@param _cCodMar, character, Marca
+@param _cModVei, character, Modelo
+@param _cSegMod, character, Segmento
+@param _cFabMod, character, Ano fabricação/modelo
+@return numeric, Preço de tabela
+/*/
 Static Function BuscaTab( _cFilial, _cCodMar, _cModVei, _cSegMod, _cFabMod )
 
 Local _nPrecoab  := 0
@@ -2800,15 +2788,18 @@ EndIf
 
 Return _nPrecoab
 
-/* 
-=====================================================================================
-Funcao...:              BuscaSt
-Autor....:              CAOA - Sandro Ferreira
-Data.....:              11/02/2022
-Descricao / Objetivo:   Busca os precos da tabela de preco de Venda
-===================================================================================== 
-*/
-
+/*/{Protheus.doc} BuscaSt
+Busca a base de ICMS ST na tabela de preço de venda.
+@type Function
+@author CAOA - Sandro Ferreira
+@since 11/02/2022
+@param _cFilial, character, Filial
+@param _cCodMar, character, Marca
+@param _cModVei, character, Modelo
+@param _cSegMod, character, Segmento
+@param _cFabMod, character, Ano fabricação/modelo
+@return numeric, Base de ICMS ST
+/*/
 Static Function BuscaSt( _cFilial, _cCodMar, _cModVei, _cSegMod, _cFabMod )
 
 Local _nXBasst      := 0
@@ -2842,15 +2833,12 @@ EndIf
 
 Return _nXBasst
 
-/*
-=======================================================================================
-Programa.:             Criaperg 
-Autor....:              
-Data.....:              
-Descricao / Objetivo:   Cria grupo de perguntas, caso nao exista.
-=======================================================================================
-*/
-
+/*/{Protheus.doc} Criaperg
+Cria o grupo de perguntas, caso não exista.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+/*/
 Static Function Criaperg()
 
 	Local aAreaAnt 	:= GetArea()
@@ -2881,15 +2869,22 @@ Static Function Criaperg()
 
 Return
 
-/*
-=======================================================================================
-Programa.:            VlrPret  
-Autor....:              
-Data.....:              
-Descricao / Objetivo: Calcula o Valor Pretendido
-=======================================================================================
-*/
-
+/*/{Protheus.doc} VlrPret
+Calcula o valor pretendido e, quando MV_MIL0121 estiver preenchido, o valor
+de movimento pelo cálculo reverso (CalcRev).
+@type Function
+@author Reinaldo Rabelo
+@since 29/09/2023
+@param cCodMar, character, Marca
+@param cModVei, character, Modelo
+@param cSegMod, character, Segmento
+@param nValTab, numeric, Valor de tabela
+@param nValPre, numeric, Valor pretendido
+@param nValMov, numeric, Valor de movimento
+@param cCabAlias, character, Alias da tabela temporária do cabeçalho
+@param lCalMov, logical, .T. quando o cálculo parte do valor de movimento
+@return logical, Sempre .T.
+/*/
 Static Function VlrPret(cCodMar, cModVei, cSegMod, nValTab, nValPre,nValMov,cCabAlias,lCalMov)
 
 Local cForm121 As Character
@@ -2918,15 +2913,17 @@ EndIf
 //Return(nValMovimento)
 Return(.T.)
 
-/*
-=======================================================================================
-Programa.:            CalcRev  
-Autor....:              
-Data.....:              
-Descricao / Objetivo: Calculo Reverso  
-=======================================================================================
-*/
-
+/*/{Protheus.doc} CalcRev
+Cálculo reverso do preço do veículo no Portal de Faturamento. A regra fica em
+U_ZVEIF010 (ZVEIF010.tlpp); aqui são lidos e gravados os campos da tabela
+temporária.
+@type Function
+@author felizardo.luiz
+@since 18/12/2026
+@param nValorPre, numeric, Valor final pretendido do veículo
+@param cCabAlias, character, Alias da tabela temporária do cabeçalho
+@return numeric, Valor unitário do veículo
+/*/
 Static Function CalcRev(nValorPre,cCabAlias)
 
 Local aArea   := {SA1->(GetArea()),GetArea()}
@@ -2983,13 +2980,13 @@ aEval(aArea,{|x| RestArea(x)})
 
 Return nVlrRet
 
-/*
-=======================================================================================
-Programa.:            F19AplST
-Descricao / Objetivo: Venda direta: base de ICMS ST igual ao valor de venda
-=======================================================================================
-*/
-
+/*/{Protheus.doc} F19AplST
+Venda direta: grava a base de ICMS ST igual ao valor de venda.
+@type Function
+@author felizardo.luiz
+@since 18/12/2026
+@param cCabAlias, character, Alias da tabela temporária do cabeçalho
+/*/
 Static Function F19AplST(cCabAlias)
 
 RecLock(cCabAlias,.F.)
@@ -2998,13 +2995,15 @@ RecLock(cCabAlias,.F.)
 
 Return
 
-/*
-=======================================================================================
-Programa.:            F19Carga
-Descricao / Objetivo: Carrega o item do pedido na MATXFIS para o calculo reverso
-=======================================================================================
-*/
-
+/*/{Protheus.doc} F19Carga
+Carrega o item do pedido na MATXFIS para o cálculo reverso.
+@type Function
+@author felizardo.luiz
+@since 18/12/2026
+@param cCabAlias, character, Alias da tabela temporária do cabeçalho
+@param nValorPre, numeric, Valor do item
+@return array, Exceção fiscal do item (MaExcecao)
+/*/
 Static Function F19Carga(cCabAlias, nValorPre)
 
 Local jCarga   := JsonObject():New()
@@ -3024,15 +3023,14 @@ u_RelImp()
 
 Return aExcecao
 
-/* 
-=======================================================================================
-Programa.:              FatComis
-Autor....:              
-Data.....:              
-Descricao / Objetivo: Calcula a Comissao para o Calculo Reverso  
-=======================================================================================
-*/
-
+/*/{Protheus.doc} FatComis
+Calcula o percentual de comissão do modelo para o cálculo reverso.
+@type Function
+@author Leonardo Miranda
+@since 03/03/2022
+@param cProd, character, Código do produto do veículo
+@return numeric, Percentual de comissão
+/*/
 Static Function FatComis(cProd)
 
 Local aArea := {VV2->(GetArea()),GetArea()}	
@@ -3051,15 +3049,14 @@ aEval(aArea,{|x| RestArea(x)})
 
 Return(nRet)
 
-/*
-=======================================================================================
-Programa.:             fPedZero 
-Autor....:             Reinaldo Rabelo 
-Data.....:              
-Descricao / Objetivo:  Verifico se tem itens pendentes no pedido 
-=======================================================================================
-*/
-
+/*/{Protheus.doc} fPedZero
+Verifica se o pedido não tem itens faturados.
+@type Function
+@author Reinaldo Rabelo
+@since 29/09/2023
+@param cPed, character, Número do pedido Autoware (VRJ_PEDCOM)
+@return logical, .T. quando nenhum item do pedido foi faturado
+/*/
 User Function fPedZero(cPed)
 Local cQuery := ""
 Local lRet := .F.
@@ -3090,15 +3087,15 @@ endif
 
 Return lRet
 
-/*
-=======================================================================================
-Programa.:             Estor 
-Autor....:             Reinaldo Rabelo 
-Data.....:              
-Descricao / Objetivo:  Realiza o estorno do chassi apos a exclusao da NF 
-=======================================================================================
-*/
-
+/*/{Protheus.doc} Estor
+Realiza o estorno do chassi após a exclusão da nota fiscal.
+@type Function
+@author Reinaldo Rabelo
+@since 29/09/2023
+@param oSay, object, Objeto de mensagem do processamento (FWMsgRun)
+@param _cWhere, character, Filtro adicional da consulta (GAP167)
+@return logical, .T. quando houve chassi estornado
+/*/
 Static Function Estor( oSay, _cWhere )
 Local cQuery  :=  ""
 Local cTabela := GetNextAlias()
@@ -3245,15 +3242,13 @@ Local lRet    := .F.
     if Select(cTabela) > 0; (cTabela)->(DbCloseArea()); endif
 
 Return lRet
-/*
-=======================================================================================
-Programa.:             fLimpaChassi 
-Autor....:             Reinaldo Rabelo 
-Data.....:              
-Descricao / Objetivo:  Limpa o campo de Chassi da SC6  
-=======================================================================================
-*/
-
+/*/{Protheus.doc} fLimpaChassi
+Limpa os campos de chassi da SC6.
+@type Function
+@author Reinaldo Rabelo
+@since 29/09/2023
+@param cTabela, character, Alias da consulta com o item a limpar
+/*/
 Static Function fLimpaChassi(cTabela)
 
 Local cQuery := ""
@@ -3277,14 +3272,15 @@ EndIf
 
 Return
 
-/*
-=======================================================================================
-Programa.:             fLimpaChassi 
-Autor....:             Reinaldo Rabelo 
-Data.....:              
-Descricao / Objetivo:  Limpa o campo de Chassi da SC6  
-=======================================================================================
-*/
+/*/{Protheus.doc} AtuMOv
+Recalcula os impostos do item e atualiza os valores de movimento, venda e
+preço da tabela temporária.
+@type Function
+@author Reinaldo Rabelo
+@since 29/09/2023
+@param nValorPre, numeric, Valor do item
+@return numeric, Valor recebido, quando a venda é PCD/Táxi; Nil nos demais casos
+/*/
 Static Function AtuMOv(nValorPre)
 
 Local nVlrRet	:= nValorPre      //Valor Total vindo da tabela de preco
@@ -3394,15 +3390,12 @@ aEval(aArea,{|x| RestArea(x)})
 
 Return 
 
-/*
-=======================================================================================
-Programa.:             AtuLinhaAtual()
-Autor....:              
-Data.....:              
-Descricao / Objetivo:  Atualiza a Linha posicionada
-=======================================================================================
-*/
-
+/*/{Protheus.doc} AtuLinhaAtual
+Atualiza a linha posicionada.
+@type Function
+@author Reinaldo Rabelo
+@since 29/09/2023
+/*/
 Static Function AtuLinhaAtual()
 	Local nItemFiscal
 	Local nPosAtu
@@ -3415,15 +3408,13 @@ Static Function AtuLinhaAtual()
 
 Return
 
-/*
-=======================================================================================
-Programa.:             fImp()
-Autor....:              
-Data.....:              
-Descricao / Objetivo:  Calcula os Impostos da Linha x
-=======================================================================================
-*/
-
+/*/{Protheus.doc} fImp
+Carrega os impostos do item da MATXFIS no array aImp (relatório de impostos).
+@type Function
+@author Reinaldo Rabelo
+@since 24/11/2023
+@param x, numeric, Item da MATXFIS (padrão 1)
+/*/
 Static Function fImp(x)
 
 DEFAULT x := 1
@@ -3504,15 +3495,12 @@ DEFAULT x := 1
 	
 RETURN
 
-/*
-=======================================================================================
-Programa.:             RelImp()
-Autor....:              
-Data.....:              
-Descricao / Objetivo:  Gera Relatorio de impostos
-=======================================================================================
-*/
-
+/*/{Protheus.doc} RelImp
+Gera o relatório de impostos (somente com lDebug ativo).
+@type Function
+@author Reinaldo Rabelo
+@since 24/11/2023
+/*/
 User Function RelImp()
 Local nY := 1
 Local cTexto := ""
@@ -3545,15 +3533,17 @@ Next nY
 u_zMsgLog(cTexto, "Impostos", 1, .f.)
 
 Return
-/*
-=======================================================================================
-Programa.:             zMsgLog()
-Autor....:              
-Data.....:              
-Descricao / Objetivo:  Monta Tela de Log
-=======================================================================================
-*/
-
+/*/{Protheus.doc} zMsgLog
+Monta a tela de log.
+@type Function
+@author Reinaldo Rabelo
+@since 24/11/2023
+@param cMsg, character, Mensagem a exibir
+@param cTitulo, character, Título da tela
+@param nTipo, numeric, 1 = Ok; 2 = Confirmar e Cancelar
+@param lEdit, logical, Permite editar o texto
+@return logical, .T. quando o usuário confirmou
+/*/
 User Function zMsgLog(cMsg, cTitulo, nTipo, lEdit)
     Local lRetMens := .F.
     Local oDlgMens
@@ -3601,15 +3591,14 @@ User Function zMsgLog(cMsg, cTitulo, nTipo, lEdit)
  
 Return lRetMens
 
- /*
-=======================================================================================
-Programa.:             fSalvArq
-Autor....:              
-Data.....:              
-Descricao / Objetivo:  Funcao para Gerar arquivo de Texto
-=======================================================================================
-*/
-
+/*/{Protheus.doc} fSalvArq
+Gera um arquivo texto com a mensagem.
+@type Function
+@author Reinaldo Rabelo
+@since 24/11/2023
+@param cMsg, character, Conteúdo do arquivo
+@param cTitulo, character, Título usado no arquivo
+/*/
 Static Function fSalvArq(cMsg, cTitulo)
     Local cFileNom :='\x_arq_'+dToS(Date())+StrTran(Time(),":")+".txt"
     Local cQuebra  := CRLF + "+=======================================================================+" + CRLF
@@ -3646,15 +3635,13 @@ Static Function fSalvArq(cMsg, cTitulo)
     EndIf
 Return
 
-/*
-=======================================================================================
-Programa.:             BASSTPortal()
-Autor....:              
-Data.....:              
-Descricao / Objetivo:  Calcula os Impostos da Linha x
-=======================================================================================
-*/
-
+/*/{Protheus.doc} BASSTPortal
+Retorna a base de ICMS ST do modelo da linha posicionada no Portal.
+@type Function
+@author Reinaldo Rabelo
+@since 24/11/2023
+@return numeric, Base de ICMS ST
+/*/
 User Function BASSTPortal()
 
 Local cVRKCODMAR := (cCabAlias)->C6_XCODMAR
@@ -3696,16 +3683,14 @@ EndIf
 
 
 Return nBaseST
-/*
-=======================================================================================
-Programa.:             fTabBackup()
-Autor....:              
-Data.....:              
-Descricao / Objetivo:  Faz Backup da Tebala para retornar os Valores originais ao
-                      cancelar a geracao do Documento
-=======================================================================================
-*/
-
+/*/{Protheus.doc} fTabBackup
+Faz o backup da tabela para retornar os valores originais ao cancelar a geração
+do documento.
+@type Function
+@author Reinaldo Rabelo
+@since 24/11/2023
+@param aCabStru, array, Estrutura da tabela temporária do cabeçalho
+/*/
 Static Function fTabBackup(aCabStru)
 Local nX := 0
 Local aLinha as Array
@@ -3728,10 +3713,16 @@ EndDo
 
 Return 
 
-/////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-//GAP167  Previsao de Faturamento
-//Separado parametro para que possa ser utilizado por outras funcionalidades
+/*/{Protheus.doc} XZFT19PA
+GAP167 - Previsão de Faturamento. Parâmetros da rotina, separados para que
+possam ser usados por outras funcionalidades.
+@type Function
+@author DAC
+@since 10/06/2024
+@param _aRet, array, (referência) Respostas dos parâmetros
+@param _lCarrega, logical, .T. exibe a tela de parâmetros; .F. só devolve os parâmetros (padrão .T.)
+@return logical, .T. quando os parâmetros foram confirmados
+/*/
 User Function XZFT19PA(_aRet, _lCarrega)
 Local _aParamBox    := {}
 Local _dDatIni      := Date() - 360
@@ -3793,10 +3784,21 @@ nLimChassi          := 0   //Adaptacao alteracao realizada pel Totvs DAC 14/05/2
     nLimChassi := _aRet[26]  
 Return _bRet
 
-//GAP167  Previsao de Faturamento
-//Funcionalidade Responsavel por retornar dados da Query podendo ser utilizada por outros fontes
-//Utilizado no ZFAT025
-
+/*/{Protheus.doc} XZFT19QY
+GAP167 - Previsão de Faturamento. Monta a query dos dados, podendo ser usada
+por outros fontes (ZFATF025).
+@type Function
+@author DAC
+@since 10/06/2024
+@param _cSelect, character, Campos do SELECT (padrão "*")
+@param _cOrderTab, character, Ordenação
+@param _aRet, array, Respostas dos parâmetros (U_XZFT19PA)
+@param _cWhere, character, Filtro adicional
+@param _cWhereAll, character, Filtro geral
+@param _cJoin, character, Join adicional
+@param _cGroup, character, Agrupamento
+@return character, Query montada (vazia quando não há parâmetros)
+/*/
 User Function XZFT19QY(_cSelect, _cOrderTab, _aRet, _cWhere, _cWhereAll, _cJoin, _cGroup)
 Local _cQuery   := ""
 //Local _lPrevFat := FWIsInCallStack("U_ZFATF025") 
@@ -3952,7 +3954,13 @@ Default _cGroup     := ""
 Return ChangeQuery(_cQuery)
 
 
-//Campos a serem retornados por Select
+/*/{Protheus.doc} XZFT19CP
+GAP167 - Previsão de Faturamento. Campos retornados pelo SELECT.
+@type Function
+@author DAC
+@since 10/06/2024
+@return array, Lista de campos
+/*/
 User Function XZFT19CP()
 Local _aCab
 _aCab  := { "C6_OK"     ,"CC_STATUS" ,"C6_FILIAL" ,"C6_NUM"    ,"C6_PEDCLI" ,"C5_EMISSAO","C5_CLIENTE","C5_LOJACLI",;
@@ -3968,8 +3976,19 @@ Return _aCab
 
 
 
-//GAP167  Previsao de Faturamento
-//Localizacao Chassi
+/*/{Protheus.doc} XZFT19CH
+GAP167 - Previsão de Faturamento. Monta a query de localização do chassi.
+@type Function
+@author DAC
+@since 10/06/2024
+@param _cProduto, character, Código do produto
+@param _cLocal, character, Armazém (padrão "VN ")
+@param _cNumSerie, character, Número de série
+@param cChassi, character, Chassi
+@param cFabMod, character, Ano fabricação/modelo
+@param _aCampos, array, Campos do SELECT
+@return character, Query montada
+/*/
 User Function XZFT19CH(_cProduto, _cLocal, _cNumSerie, cChassi, cFabMod, _aCampos)
 Local _cQuery 		:= ""
 Local _nPos 
@@ -4064,8 +4083,14 @@ Return _cQuery
 
 
 
-//GAP167  Previsao de Faturamento
-//Realiza o empenho
+/*/{Protheus.doc} XZFT19EP
+GAP167 - Previsão de Faturamento. Realiza o empenho.
+@type Function
+@author DAC
+@since 10/06/2024
+@param _cAlias, character, Alias com os registros a empenhar
+@return array, Dados da previsão de faturamento
+/*/
 User Function XZFT19EP(_cAlias)
 Local _aPrevisao := {}
 Local _oSay
@@ -4073,8 +4098,14 @@ Local _oSay
 Return _aPrevisao
 
 
-//GAP167  Previsao de Faturamento
-//Chamada do Estorno podendo ser xamado de outras funciµes
+/*/{Protheus.doc} XZFT19ET
+GAP167 - Previsão de Faturamento. Chamada do estorno, podendo ser usada por
+outras funções.
+@type Function
+@author DAC
+@since 10/06/2024
+@param _cAlias, character, Alias com os registros a estornar
+/*/
 User Function XZFT19ET(_cAlias)
 Local _oSay
 	//FwMsgRun(,{ |_oSay| Estor( _cAlias, _oSay ) }, "Estornando registros", "Aguarde...")  
@@ -4083,8 +4114,16 @@ Return Nil
 
 
 
-//GAP167  Previsao de Faturamento
-//Chamada do Estorno podendo ser xamado de outras funciµes
+/*/{Protheus.doc} XZFT19FT
+GAP167 - Previsão de Faturamento. Faturamento de uma previsão, podendo ser
+chamado por outras funções.
+@type Function
+@author DAC
+@since 10/06/2024
+@param _cFilPrev, character, Filial da previsão (padrão xFilial("ZZP"))
+@param _cCodPrev, character, Código da previsão
+@param _oSay, object, Objeto de mensagem do processamento (FWMsgRun)
+/*/
 User Function XZFT19FT(_cFilPrev, _cCodPrev, _oSay)
 Local _aRet         := {}
 Local _aParam       := {}
@@ -4145,23 +4184,19 @@ End Sequence
 Return Nil
 
 
-/*
-// GAP167  Previsao de Faturamento 
-//Atualizar dados do Faturamento em Previsao e tabelas caso necessario
-Aadd(_aPrev,{   SC6->C6_XFILPVR, ;  //01
-                SC6->C6_XCODPVR, ;  //02
-                SF2->F2_CLIENTE,;   //03
-                SF2->F2_LOJA,;      //04
-                SD2->D2_COD,;       //05
-                SC6->C6_XMODVEI,;   //06
-                SC6->C6_XFABMOD,;   //07  
-                SF2->F2_DOC,;       //08
-                SF2->F2_SERIE,;     //09
-                SD2->D2_QUANT,;     //10
-                _nRegSC6;           //11
-            })
-//DAC 09/05/2024
-*/
+/*/{Protheus.doc} XZFAT9ATPV
+GAP167 - Previsão de Faturamento. Atualiza os dados do faturamento na previsão
+e nas tabelas relacionadas.
+Estrutura de cada linha de _aPrev:
+  01 C6_XFILPVR, 02 C6_XCODPVR, 03 F2_CLIENTE, 04 F2_LOJA, 05 D2_COD,
+  06 C6_XMODVEI, 07 C6_XFABMOD, 08 F2_DOC, 09 F2_SERIE, 10 D2_QUANT,
+  11 Recno da SC6
+@type Function
+@author DAC
+@since 09/05/2024
+@param _aPrev, array, Itens faturados (estrutura acima)
+@return logical, .T. quando a atualização foi concluída
+/*/
 Static Function XZFAT9ATPV(_aPrev)
 Local _cAliasPesq   := GetNextAlias()
 Local _lRet         := .T.
@@ -4235,20 +4270,17 @@ Endif
 
 Return _lRet  
 
-/*
-//Efetuar a atualizacao da Previsao apos o cancelamento da Nota  DAC 05/06/2024
- _aPrevisao, { SC6->C6_XFILPVR, ;
-              SC6->C6_XCODPVR, ;
-              SC6->C6_CLI, ;
-              SC6->C6_LOJA, ;
-              SC6->C6_PRODUTO, ; 
-              SC6->C6_XFABMOD, ;
-              SC6->C6_QTDVEN, ;
-              SC6->C6_NUM, ;
-              SC6->C6_ITEM, ; 
-              SC6->C6_PEDCLI,; 
-              SC6->(Recno())} )
-*/
+/*/{Protheus.doc} XZFAT9CPRV
+GAP167 - Previsão de Faturamento. Atualiza a previsão após o cancelamento da nota.
+Estrutura de cada linha de _aPrevisao:
+  01 C6_XFILPVR, 02 C6_XCODPVR, 03 C6_CLI, 04 C6_LOJA, 05 C6_PRODUTO,
+  06 C6_XFABMOD, 07 C6_QTDVEN, 08 C6_NUM, 09 C6_ITEM, 10 C6_PEDCLI,
+  11 Recno da SC6
+@type Function
+@author DAC
+@since 05/06/2024
+@param _aPrevisao, array, Itens da nota cancelada (estrutura acima)
+/*/
 Static Function XZFAT9CPRV(_aPrevisao)
 Local _cChave   := "" 
 Local _nQtde    := 0
@@ -4290,7 +4322,22 @@ End Sequence
 Return Nil
 
 
-//Atualizar tabela ZZP quando do cancelamento DAC 05/06/2024
+/*/{Protheus.doc} XZFAT9CPV2
+GAP167 - Previsão de Faturamento. Atualiza a tabela ZZP no cancelamento da nota.
+@type Function
+@author DAC
+@since 05/06/2024
+@param _nQtde, numeric, Quantidade cancelada
+@param _cFilPrev, character, Filial da previsão
+@param _cCodPrev, character, Código da previsão
+@param _cCodCli, character, Cliente
+@param _cLoja, character, Loja
+@param _cCodProd, character, Produto
+@param _cFabMod, character, Ano fabricação/modelo
+@param _aRegSC6, array, Recnos da SC6
+@param _lMens, logical, Exibe mensagens
+@return logical, .T. quando a atualização foi concluída
+/*/
 Static Function XZFAT9CPV2(_nQtde, _cFilPrev, _cCodPrev, _cCodCli, _cLoja, _cCodProd, _cFabMod, _aRegSC6, _lMens ) //atualizar zzpp
 Local _cAliasPesq   := GetNextAlias()
 Local _lRet         := .T.
@@ -4386,10 +4433,22 @@ XZFAT9ZZNC(_cStatus, _cStatusNew, _cFilPrev, _cCodPrev, _nOper, _aObs, _lMens)
 Return _lRet
 
 
-//Funcao para verificar os Status ZZP se estao finalizados e atualizar ZZN
-//Apos o Faturamento atualizar tabela ZZN
-//Apos o cancelamento de nota atualizar tabela ZZN
-//_nOper : 1=Faturamento, 2= Cancelamento de Nota, 3=Devolucao de Nota
+/*/{Protheus.doc} XZFAT9ZZNC
+GAP167 - Previsão de Faturamento. Verifica se os status da ZZP estão
+finalizados e atualiza a ZZN após o faturamento, o cancelamento ou a
+devolução da nota.
+@type Function
+@author DAC
+@since 05/06/2024
+@param _cStatus, character, Status a pesquisar na ZZP
+@param _cStatusNew, character, Novo status da ZZN
+@param _cFilPrev, character, Filial da previsão
+@param _cCodPrev, character, Código da previsão
+@param _nOper, numeric, 1 = Faturamento; 2 = Cancelamento de nota; 3 = Devolução de nota
+@param _aObs, array, Observações a gravar
+@param _lMens, logical, Exibe mensagens (padrão .F.)
+@return logical, .T. quando a atualização foi concluída
+/*/
 Static Function XZFAT9ZZNC( _cStatus, _cStatusNew, _cFilPrev,_cCodPrev, _nOper, _aObs, _lMens )
 Local _cAliasPesq   := GetNextAlias()
 Local _lRet         := .T.
@@ -4822,7 +4881,7 @@ IT_SLDDEP				//Valor de desconto de depedendente fornecedor
 
 /*/{Protheus.doc} fLibSB2
 Valida se o registro SB2 do produto esta disponi­vel para alteracao.
-@type function
+@type Function
 @version 1.00
 @author felizardo.luiz
 @since 15/09/2025
@@ -4861,7 +4920,7 @@ Return lSB2Lib
 
 /*/{Protheus.doc} fMkSQLFil
 Cria um filtro SQL para ser utilizado em consultas com BETWEEN
-@type function
+@type Function
 @version 1.00
 @author felizardo.luiz
 @since 07/10/2025
