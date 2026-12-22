@@ -2945,6 +2945,10 @@ jPar["cGrpMod"]  := (cCabAlias)->C6_XGRPMOD
 
 jRet := U_ZVEIF010(jPar, {|| F19AplST(cCabAlias)}, {|| F19Carga(cCabAlias, nValorPre)})
 
+If !jRet["lCalculado"] .And. !IsBlind()
+	MsgAlert(jRet["cAviso"], "Cálculo reverso")
+EndIf
+
 Do Case
 Case jRet["cMetodo"] == "DIRETA"
 	//Venda Direta convenio 51/00

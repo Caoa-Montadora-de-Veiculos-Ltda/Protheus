@@ -7,6 +7,13 @@
 #define ZV10_ZFM           "ZFM"
 #define ZV10_PERC_FRETE    0.01
 #define ZV10_LOG_GRUPO     "ZVEIF010"
+#define ZV10_TOLERANCIA    0.01
+#define ZV10_MAX_TENTA     10
+#define ZV10_CACHE_SEG     60 // validade do cache de parâmetros e comissão
+
+Static jZV10Cache := JsonObject():New() as json // parâmetros e comissão (ZV10Cache)
+Static nZV10Hora  := 0 as numeric // Seconds() da criação do cache
+Static nZV10Recal := 0 as numeric // recálculos da MATXFIS na chamada atual
 
 /*/{Protheus.doc} ZVEIF010
 Cálculo reverso do preço unitário do veículo. É a regra única usada por
@@ -24,6 +31,8 @@ Fluxo da regra:
      - DIRETA  (04, Convênio 51/00): retira comissão e IPI;
      - ZFM     (cliente Suframa): planilha de preços da Zona Franca;
      - ATACADO (demais): retira ICMS ST, IPI e ICMS próprio reduzido.
+  5. DIRETA e ATACADO: ajusta o preço até o total da MATXFIS (IT_TOTAL) ser
+     igual ao valor pretendido. Não se aplica quando nBaseSt é informado.
 
 O item precisa estar carregado na MATXFIS (pela tela ou por bCarga).
 Quem chama é responsável por gravar o resultado nos seus campos.
@@ -46,7 +55,9 @@ Quem chama é responsável por gravar o resultado nos seus campos.
 @return json, Resultado:
   lCalculado (L), lReverso (L), cMetodo (C), nPrecoUnit (N),
   nPercComis (N, em %), nValComis (N), lComissao (L), nBaseIpi (N),
-  lBaseStVenda (L), nAlqIcm (N, em %), cAviso (C).
+  lBaseStVenda (L), nAlqIcm (N, em %), nTotal (N, total apurado no ajuste),
+  cAviso (C), nRecalc (N, recálculos da MATXFIS), nSegundos (N, tempo gasto).
+  lCalculado = .F. quando o preço não fecha no valor pretendido.
 /*/
 User Function ZVEIF010(jPar as json, bAplicaST as codeblock, bCarga as codeblock) as json
     Local jRet      as json
@@ -58,7 +69,10 @@ User Function ZVEIF010(jPar as json, bAplicaST as codeblock, bCarga as codeblock
     Local cTipVen   := "" as character
     Local lDireta   := .F. as logical
     Local lSuframa  := .F. as logical
+    Local nInicio   := 0  as numeric
 
+    nInicio    := Seconds()
+    nZV10Recal := 0
     aArea   := {SA1->(GetArea()), GetArea()}
     nItem   := ZV10Num(jPar, "nItem", 1)
     nValor  := ZV10Num(jPar, "nValor", 0)
@@ -101,9 +115,17 @@ User Function ZVEIF010(jPar as json, bAplicaST as codeblock, bCarga as codeblock
             EndIf
         EndIf
 
+        // 5. Fecha o preço pelo total da MATXFIS. Com base de ST fixa informada
+        //    (nBaseSt), mantém a fórmula: essa base não está na MATXFIS.
+        If jRet["cMetodo"] <> ZV10_ZFM .And. ValType(jPar["nBaseSt"]) <> "N"
+            ZV10Ajusta(jRet, nItem, nValor)
+        EndIf
+
         jRet["nAlqIcm"] := ZV10FisN(nItem, "IT_ALIQICM")
     EndIf
 
+    jRet["nRecalc"]   := nZV10Recal
+    jRet["nSegundos"] := Round(Seconds() - nInicio, 3)
     ZV10Log(jPar, jRet)
 
     aEval(aArea, {|x| RestArea(x)})
@@ -166,23 +188,23 @@ User Function ZVF10BAS(jPar as json) as json
     jRet["nPercComis"] := 0
     jRet["lAlterou"]   := .F.
 
-    cTesHD80 := AllTrim(GetMv("CMV_VEI013"))
-    nCasas   := GetMv("MV_RNDPREC")
-    cTESTSD  := SuperGetMV("CMV_TESTSD", .F., "")
+    cTesHD80 := AllTrim(ZV10Param("CMV_VEI013"))
+    nCasas   := ZV10Param("MV_RNDPREC")
+    cTESTSD  := ZV10Param("CMV_TESTSD", "")
     cTes     := ZV10FisC(nItem, "IT_TES")
     lTESTSD  := cTes $ cTESTSD
 
     Do Case
         Case cTributo == "COF"
-            lArred  := GetMv("MV_RNDCF2")
+            lArred  := ZV10Param("MV_RNDCF2")
             lTiraST := .T.
             lPisCof := .T.
         Case cTributo == "PIS"
-            lArred  := GetMv("MV_RNDPS2")
+            lArred  := ZV10Param("MV_RNDPS2")
             lTiraST := .T.
             lPisCof := .T.
         Case cTributo == "IPI"
-            lArred  := GetMv("MV_RNDIPI")
+            lArred  := ZV10Param("MV_RNDIPI")
     EndCase
 
     nPercComis := U_ZVF10COM(ZV10FisC(nItem, "IT_PRODUTO"), cTipVen) / 100
@@ -297,24 +319,32 @@ Usa VV2_XCOM<n> (n = tipo de venda); se zerado ou inexistente, usa VV2_XCOMIS.
 User Function ZVF10COM(cProduto as character, cTipVen as character) as numeric
     Local aArea  := {} as array
     Local cCampo := "" as character
+    Local cChave := "" as character
     Local nPos   := 0  as numeric
     Local nRet   := 0  as numeric
 
-    aArea := {VV2->(GetArea()), GetArea()}
+    ZV10Cache()
+    cChave := "COM" + cFilAnt + "|" + cProduto + "|" + cTipVen
+    If ValType(jZV10Cache[cChave]) == "N"
+        nRet := jZV10Cache[cChave]
+    Else
+        aArea := {VV2->(GetArea()), GetArea()}
 
-    VV2->(DbSetOrder(7))
-    If VV2->(MsSeek(FWxFilial("VV2") + cProduto))
-        cCampo := "VV2_XCOM" + StrZero(Val(cTipVen), 1)
-        nPos   := VV2->(FieldPos(cCampo))
-        If nPos > 0
-            nRet := VV2->(FieldGet(nPos))
+        VV2->(DbSetOrder(7))
+        If VV2->(MsSeek(FWxFilial("VV2") + cProduto))
+            cCampo := "VV2_XCOM" + StrZero(Val(cTipVen), 1)
+            nPos   := VV2->(FieldPos(cCampo))
+            If nPos > 0
+                nRet := VV2->(FieldGet(nPos))
+            EndIf
+            If nRet <= 0
+                nRet := VV2->VV2_XCOMIS
+            EndIf
         EndIf
-        If nRet <= 0
-            nRet := VV2->VV2_XCOMIS
-        EndIf
+
+        aEval(aArea, {|x| RestArea(x)})
+        jZV10Cache[cChave] := nRet
     EndIf
-
-    aEval(aArea, {|x| RestArea(x)})
 Return nRet
 
 /*/{Protheus.doc} ZV10BaseStVenda
@@ -375,7 +405,7 @@ Static Function ZV10Direta(jRet as json, nItem as numeric, nValor as numeric, cT
     Local nBaseIpi := 0  as numeric
     Local cTESTSD  := "" as character
 
-    cTESTSD  := SuperGetMV("CMV_TESTSD", .F., "")
+    cTESTSD  := ZV10Param("CMV_TESTSD", "")
     nAlqIPI  := ZV10FisN(nItem, "IT_ALIQIPI") / 100
     nPerComs := U_ZVF10COM(ZV10FisC(nItem, "IT_PRODUTO"), cTipVen) / 100
 
@@ -446,6 +476,156 @@ Static Function ZV10Atacado(jRet as json, jPar as json, nItem as numeric, nValor
         jRet["cAviso"]     := "Divisor do cálculo atacado inválido (IPI/redução de ICMS)."
     EndIf
 Return
+
+/*/{Protheus.doc} ZV10Ajusta
+Ajusta o preço unitário até o total do item na MATXFIS (IT_TOTAL) ser igual ao
+valor final pretendido. Parte do preço calculado pela fórmula do método.
+
+@type Function
+@author felizardo.luiz
+@since 21/12/2026
+@param jRet, json, Resultado do cálculo (alterado por referência)
+@param nItem, numeric, Item da MATXFIS
+@param nValor, numeric, Valor final pretendido
+/*/
+Static Function ZV10Ajusta(jRet as json, nItem as numeric, nValor as numeric)
+    Local nOriginal := 0   as numeric
+    Local nTotalIni := 0   as numeric
+    Local nPreco    := 0   as numeric
+    Local nPrecoAnt := 0   as numeric
+    Local nTotal    := 0   as numeric
+    Local nTotalAnt := 0   as numeric
+    Local nDif      := 0   as numeric
+    Local nPasso    := 0   as numeric
+    Local nFator    := 1   as numeric // variação do total para cada R$ 1,00 de preço
+    Local nTenta    := 0   as numeric
+    Local lTemAnt   := .F. as logical
+    Local lFechou   := .F. as logical
+
+    nOriginal := ZV10FisN(nItem, "IT_VALMERC")
+    nTotalIni := ZV10FisN(nItem, "IT_TOTAL")
+    nPreco    := Round(jRet["nPrecoUnit"], 2)
+    nDif      := Round(nValor - nTotalIni, 2)
+
+    // O item já está no preço que fecha o valor pretendido: não recalcula
+    If nOriginal > 0 .And. Abs(nDif) <= ZV10_TOLERANCIA
+        nPreco  := nOriginal
+        nTotal  := nTotalIni
+        lFechou := .T.
+    Else
+        // A situação atual do item já é um ponto da relação preço x total
+        If nOriginal > 0 .And. nTotalIni > 0
+            nPrecoAnt := nOriginal
+            nTotalAnt := nTotalIni
+            lTemAnt   := .T.
+        EndIf
+
+        For nTenta := 1 To ZV10_MAX_TENTA
+            nTotal := ZV10Total(nItem, nPreco)
+            nDif   := Round(nValor - nTotal, 2)
+
+            If Abs(nDif) <= ZV10_TOLERANCIA
+                lFechou := .T.
+                Exit
+            EndIf
+
+            // Variação real do total entre os dois últimos pontos
+            If (nTenta > 1 .Or. lTemAnt) .And. Abs(nPreco - nPrecoAnt) >= 1
+                nFator := (nTotal - nTotalAnt) / (nPreco - nPrecoAnt)
+                If nFator < 0.1 .Or. nFator > 10
+                    nFator := 1
+                EndIf
+            EndIf
+
+            nPasso := Round(nDif / nFator, 2)
+            If nPasso == 0 .Or. nPreco + nPasso <= 0
+                Exit
+            EndIf
+
+            nPrecoAnt := nPreco
+            nTotalAnt := nTotal
+            nPreco    += nPasso
+        Next nTenta
+    EndIf
+
+    If lFechou
+        jRet["lCalculado"] := .T.
+        jRet["cAviso"]     := ""
+        jRet["nPrecoUnit"] := nPreco
+        If jRet["cMetodo"] == ZV10_DIRETA
+            jRet["nBaseIpi"] := nPreco - jRet["nValComis"]
+        EndIf
+    Else
+        ZV10Total(nItem, nOriginal) // devolve o item ao valor de entrada
+        jRet["lCalculado"] := .F.
+        jRet["cAviso"]     := "O preço não fechou no valor pretendido. Diferença: R$ " + ;
+                              AllTrim(Transform(nDif, "@E 999,999,999.99"))
+    EndIf
+    jRet["nTotal"] := nTotal
+Return
+
+/*/{Protheus.doc} ZV10Total
+Aplica o preço no item da MATXFIS, recalcula e devolve o total com impostos.
+
+@type Function
+@author felizardo.luiz
+@since 21/12/2026
+@param nItem, numeric, Item da MATXFIS
+@param nPreco, numeric, Preço unitário (quantidade 1)
+@return numeric, Total do item (IT_TOTAL)
+/*/
+Static Function ZV10Total(nItem as numeric, nPreco as numeric) as numeric
+    If nPreco <> ZV10FisN(nItem, "IT_VALMERC")
+        MaFisAlt("IT_PRCUNI" , nPreco, nItem)
+        MaFisAlt("IT_VALMERC", nPreco, nItem)
+        MaFisRecal("", nItem)
+        nZV10Recal++
+    EndIf
+Return ZV10FisN(nItem, "IT_TOTAL")
+
+/*/{Protheus.doc} ZV10Cache
+Renova o cache de parâmetros e comissão quando passa da validade
+(ZV10_CACHE_SEG). O cache evita reler parâmetros e a VV2 a cada recálculo
+da MATXFIS, já que os PEs de PIS, COFINS e IPI rodam em todos eles.
+
+@type Function
+@author felizardo.luiz
+@since 22/12/2026
+/*/
+Static Function ZV10Cache()
+    If ValType(jZV10Cache) <> "J" .Or. Abs(Seconds() - nZV10Hora) > ZV10_CACHE_SEG
+        jZV10Cache := JsonObject():New()
+        nZV10Hora  := Seconds()
+    EndIf
+Return
+
+/*/{Protheus.doc} ZV10Param
+Lê um parâmetro (SX6) pelo cache, por filial. Sem valor padrão usa GetMv,
+como antes; com valor padrão usa SuperGetMV.
+
+@type Function
+@author felizardo.luiz
+@since 22/12/2026
+@param cParam, character, Nome do parâmetro
+@param xPadrao, variant, Opcional. Valor padrão quando o parâmetro não existe
+@return variant, Conteúdo do parâmetro
+/*/
+Static Function ZV10Param(cParam as character, xPadrao as variant) as variant
+    Local cChave := "" as character
+    Local xRet   := Nil as variant
+
+    ZV10Cache()
+    cChave := "MV" + cFilAnt + "|" + cParam
+    xRet   := jZV10Cache[cChave]
+    If ValType(xRet) == "U"
+        If ValType(xPadrao) == "U"
+            xRet := GetMv(cParam)
+        Else
+            xRet := SuperGetMV(cParam, .F., xPadrao)
+        EndIf
+        jZV10Cache[cChave] := xRet
+    EndIf
+Return xRet
 
 /*/{Protheus.doc} ZV10Zfm
 Cálculo reverso da venda Suframa (planilha "Preços de Venda CAOA x Revenda -
@@ -627,6 +807,7 @@ Static Function ZV10NovoRet(nValor as numeric) as json
     jRet["nBaseSt"]      := 0
     jRet["lBaseStVenda"] := .F.
     jRet["nAlqIcm"]      := 0
+    jRet["nTotal"]       := 0
     jRet["cAviso"]       := ""
 Return jRet
 

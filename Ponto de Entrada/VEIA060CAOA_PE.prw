@@ -262,6 +262,11 @@ User Function VEIA060()
 			Endif
 
 			If cIdModel == "MODEL_VRK"
+				//Valor de tabela igual ao valor pretendido. LoadValue grava sem disparar
+				//gatilhos nem o recálculo do preço (fórmula MV_MIL0121).
+				If oObj:GetValue("VRK_VALPRE") > 0 .And. oObj:GetValue("VRK_VALTAB") <> oObj:GetValue("VRK_VALPRE")
+					oObj:LoadValue("VRK_VALTAB", oObj:GetValue("VRK_VALPRE"))
+				EndIf
 				If Funname() == "VEIA060" .and. Empty(oObj:GetValue("VRK_OPER")) .AND. !AtIsRotina('VA0600013_CONSULTAMODELO')
 					Help( Nil , Nil ,"TIPOPER" , , "Obrigatorio o Preenchiemto do Tipo de Operacao",1,0,Nil, Nil, Nil, Nil,Nil , {"Informar campo de Operacao."} ) 
 					Return .F. 

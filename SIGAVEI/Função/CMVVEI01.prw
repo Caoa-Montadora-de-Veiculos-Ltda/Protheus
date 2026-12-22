@@ -16,7 +16,8 @@ Obs......:              A regra do calculo reverso fica em U_ZVEIF010 (ZVEIF010.
 /*/{Protheus.doc} CMVVEI01
 Cálculo reverso do preço do veículo no pedido do SIGAVEI (VEIA060), chamado pela
 fórmula do parâmetro MV_MIL0121. A regra fica em U_ZVEIF010; aqui são lidos os
-campos do modelo e gravado o resultado.
+campos do modelo e gravado o resultado. O valor pretendido é o VRK_VALPRE;
+quando zerado, usa o valor da tabela de preço (nValorPre da fórmula).
 @type Function
 @author TOTVS
 @since 12/08/2019
@@ -29,9 +30,17 @@ Local oModel  := FWModelActive()
 Local jPar    := JsonObject():New()
 Local jRet    := Nil
 Local nVlrRet := nValorPre      //Valor Total vindo da tabela de preço (Private da fórmula MV_MIL0121)
+Local nValPre := 0
+
+//Valor pretendido informado no pedido; sem ele, usa o valor da tabela de preço
+nValPre := FWFldGet("VRK_VALPRE")
+If nValPre <= 0
+	nValPre := nValorPre
+EndIf
+nVlrRet := nValPre
 
 jPar["nItem"]    := N
-jPar["nValor"]   := nValorPre
+jPar["nValor"]   := nValPre
 jPar["cTipVen"]  := FWFldGet("VRJ_TIPVEN")
 jPar["cCliente"] := FWFldGet("VRJ_CODCLI")
 jPar["cLoja"]    := FWFldGet("VRJ_LOJA")
@@ -43,6 +52,10 @@ jPar["cGrpMod"]  := FWFldGet("VRK_GRUMOD")
 
 jRet := U_ZVEIF010(jPar, {|| Vei01AplST()}, {|lDireta| Vei01Carga(lDireta, oModel, jPar)})
 
+If !jRet["lCalculado"] .And. !IsBlind()
+	MsgAlert(jRet["cAviso"], "Cálculo reverso")
+EndIf
+
 Do Case
 Case jRet["cMetodo"] == "DIRETA"
 	//Venda Direta convênio 51/00: força atualização da tela
@@ -50,14 +63,21 @@ Case jRet["cMetodo"] == "DIRETA"
 		oModel:SetValue('MODEL_VRK','VRK_XVLCOM',jRet["nValComis"])
 		oModel:SetValue('MODEL_VRK','VRK_XPECOM',jRet["nPercComis"])
 	EndIf
-	oModel:SetValue('MODEL_VRK','VRK_VALVDA',nValorPre)
-	oModel:SetValue('MODEL_VRK','VRK_XBASIP',jRet["nBaseIpi"])
-	oModel:SetValue('MODEL_VRK','VRK_VALMOV',jRet["nPrecoUnit"])
+	oModel:SetValue('MODEL_VRK','VRK_VALVDA', nValPre           )
+	oModel:SetValue('MODEL_VRK','VRK_XBASIP', jRet["nBaseIpi"  ])
+	oModel:SetValue('MODEL_VRK','VRK_VALMOV', jRet["nPrecoUnit"])
+	oModel:SetValue('MODEL_VRK','VRK_VALTAB', nValPre           )
 	nVlrRet := jRet["nPrecoUnit"]
 	MaFisRecal("",FWFldGet("ITEMFISCAL"))  //Recalcula tudo com a tela atualizada
+
 Case jRet["lReverso"]
 	//Venda atacado (não Suframa) ou Zona Franca
 	nVlrRet := Round(jRet["nPrecoUnit"],2)
+	oModel:SetValue('MODEL_VRK','VRK_VALMOV', nVlrRet)
+	oModel:SetValue('MODEL_VRK','VRK_VALVDA', nValPre)
+	oModel:SetValue('MODEL_VRK','VRK_VALTAB', nValPre)
+	MaFisRecal("",FWFldGet("ITEMFISCAL"))
+
 EndCase
 
 aEval(aArea,{|x| RestArea(x)})
@@ -94,6 +114,11 @@ Local aExcecao := Nil
 Local cTes     := ""
 Local nY       := 0
 
+//O PE do IPI calcula a comissão sobre VRK_VALVDA: precisa estar gravado antes do ajuste
+If lDireta
+	oModel:SetValue('MODEL_VRK','VRK_VALVDA',jPar["nValor"])
+EndIf
+
 If !lDireta .And. Upper(Alltrim(FunName())) == "RPC" .And. Len(aItens) <> 0
 	cTes := MaFisRet(N,"IT_TES")
 	N    := oModel:GetValue("MODEL_VRK","ITEMFISCAL")
@@ -119,8 +144,8 @@ If !lDireta .And. Upper(Alltrim(FunName())) == "RPC" .And. Len(aItens) <> 0
 
 		MaFisTes(cTes,SF4->(RecNo()),nY)
 		MaFisLoad("IT_PRODUTO"  , SB1->B1_COD , nY) ; MaFisLoad("IT_QUANT"    , 1           , nY)
-		MaFisLoad("IT_TES"      , cTes	      , nY) ; MaFisLoad("IT_PRCUNI"   , nValorPre   , nY)
-		MaFisLoad("IT_VALMERC"  , nValorPre   , nY) ; MaFisEndLoad(nY,1)
+		MaFisLoad("IT_TES"      , cTes	      , nY) ; MaFisLoad("IT_PRCUNI"   , jPar["nValor"], nY)
+		MaFisLoad("IT_VALMERC"  , jPar["nValor"], nY) ; MaFisEndLoad(nY,1)
 		MaFisRecal("",nY)
 		aExcecao := MaExcecao(N)
 	Next
