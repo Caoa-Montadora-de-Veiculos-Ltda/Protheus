@@ -20,7 +20,7 @@ Local oImportador as Object
 Default oView := FWViewActive()
 
     oImportador := ZFISF011Importador():New(oView)
-    oImportador:Executar(.T.)
+    oImportador:Executar()
 
     FreeObj(oImportador)
 Return Nil
@@ -62,6 +62,10 @@ Class ZFISF011Importador
     Private Method VlDArmazem(cLocal As Character, cLocaliza As Character)
     Private Method Vldlocal(cLocal As Character) 
     Private Method PreparaJson(oGrid, aGrvItens) 
+    Private Method GridTemDados() As Logical
+    Private Method LimpaLinGrid()
+    Private Method LinePre( oGrid As Object, nLine As Numeric, cAction As Character, cField As Character, xValue As Variant, xOldValue As Variant)
+
     Private Method MntLayout()  As Variant
     Private Method Gravalog(_cRef As Character, _cMsgLog As Character, _nLinha As Numeric, _cCampo As Character, _xValorCpo As Variant, _xValorXls As Variant, _nReg As Numeric, _cDoc As Character, _oJson As Object) As Variant
 
@@ -117,8 +121,8 @@ Begin Sequence
     aAdd(aSays, OemToAnsi("Para desprezar os pareametros Clique em Cancelar"))
 
     FormBatch(cCadastro, aSays, aButtons)
-
-    If Self:lConfirmou
+    //Somente gerara se não tiver dados imndormados 
+    If Self:lConfirmou .And. !Self:GridTemDados()
         FWMsgRun(, { || Self:PreencherGrid() }, "Processando Itens", "Preenchendo grid da nota, aguarde...")
     EndIf
 End Sequence    
@@ -147,6 +151,13 @@ Begin Sequence
         Help(Nil, Nil, "OGRIDEERR", Nil, "Problemas com montagem Gridew MVC.", 1, 0)
         Break
     EndIf
+    /*
+     // oSubModel vem do codeblock do MVC e vai como 1º argumento para Self:LinePre
+    Self:oGrid:SetLinePre({|oSubModel, nLine, cAction, cField, xValue, xOldValue| ;
+        Self:LinePre(oSubModel, nLine, cAction, cField, xValue, xOldValue) ;
+    })
+    */
+   
     _lRet := .T.
 End Sequence    
 Return _lRet  
@@ -198,7 +209,6 @@ Method VldConfirmar() Class ZFISF011Importador
 Return lRet
 
 
-
 Method CarregarParametros() Class ZFISF011Importador
     Local nPos   := 0  as Numeric
     Local cCampo := "" as Character
@@ -214,24 +224,28 @@ Method CarregarParametros() Class ZFISF011Importador
 Return Nil
 
 Method SelecionarELerCsv()  Class ZFISF011Importador
-    Local oFile     := Nil      As Object
-    Local cArquivo  := ""       As Character
-    Local cLinha    := ""       As Character
-    Local cDelim    := ";"      As Character
-    Local cCampo    := ""       As Character
-    Local cValor    := ""       As Character
-    Local cCpoSX3   := ""       As Character
-    Local xValor    := Nil      As Variant
-    Local aTam      := {}       As Array
-    Local aCabec    := {}       As Array
-    Local aColunas  := {}       As Array
-    Local aItens    := {}       As Array
-    Local oItem     := Nil      As Json
-    Local nLinha    := 0        As Numeric
-    Local nPos      := 0        As Numeric
-    Local nRegSB1   := 0        As Numeric
+Local oFile     := Nil      As Object
+Local cArquivo  := ""       As Character
+Local cLinha    := ""       As Character
+Local cDelim    := ";"      As Character
+Local cCampo    := ""       As Character
+Local cValor    := ""       As Character
+Local cCpoSX3   := ""       As Character
+Local xValor    := Nil      As Variant
+Local aTam      := {}       As Array
+Local aCabec    := {}       As Array
+Local aColunas  := {}       As Array
+Local aItens    := {}       As Array
+Local oItem     := Nil      As Json
+Local nLinha    := 0        As Numeric
+Local nPos      := 0        As Numeric
+Local nRegSB1   := 0        As Numeric
 
 Begin Sequence
+    If Self:GridTemDados()
+		Help(Nil, Nil, "CSVARQUIVO", Nil, "Ja existe importacao realizada.", 1, 0)
+		Break
+    Endif 
 	cArquivo := cGetFile("Arquivos CSV (*.csv)|*.csv", "Selecione o arquivo CSV", 0, "C:\", .T., GETF_LOCALHARD, .T.)
 	If Empty(cArquivo) .Or. .not. File(cArquivo)
 		Help(Nil, Nil, "CSVARQUIVO", Nil, "Problemas com arquivo csv nao encontrado e ou vazio.", 1, 0)
@@ -348,13 +362,13 @@ Begin Sequence
     EndSql
 
     If (cAliasPesq)->(EoF()) 
-        cMsg   := "O produto possui tipo ou grupo invalido."
+        cMsg   := "O produto "+cCodPrd+" possui tipo ou grupo invalido."
         //Help(Nil, Nil, "VLUNITAR", Nil, _cMsg, 1, 0)
         Self:Gravalog("02", cMsg)
         Break 
     Endif 
     If AllTrim(SB1->B1_TIPO) == 'SV' .AND. AllTrim(SB1->B1_GRUPO) == 'VEIA'
-        cMsg   := "Tipo SV e grupo do produto VEIA invalido."
+        cMsg   := "Tipo SV e grupo do produto VEIA invalido, para o produto codigo "+cCodPrd+"."
         //Help(Nil, Nil, "VLUNITAR", Nil, _cMsg, 1, 0)
         Self:Gravalog("02", cMsg)
         Break 
@@ -369,7 +383,7 @@ Begin Sequence
 	//Retorna o preço unitario baseado nas regras de cada empresa.
 	nPrcUnit := NoRound(U_ZGENCST(cCodPrd),TamSx3("C6_PRCVEN")[02])
 	If nPrcUnit == 0
-        cMsg   := "O produto esta com o custo zerado, informe o preço unitario manualmente."
+        cMsg   := "O produto "+cCodPrd+" esta com o custo zerado, informe o preço unitario manualmente."
         //Help(Nil, Nil, "VLUNITAR", Nil, _cMsg, 1, 0)
         Self:Gravalog("02", cMsg)
         Break 
@@ -381,6 +395,40 @@ If Select(cAliasPesq) <> 0
 EndIf
 Return nRegSB1
 
+
+Method GridTemDados() Class ZFISF011Importador
+    Local lTemDados := .F. As Logical
+    Local nLinha    := 1   As Numeric
+    Local nTotal    := 0   As Numeric
+    Local cCod      := ""  As Character
+    Local nQuant    := 0   As Numeric
+    Local cTes      := ""  As Character
+
+    If Self:oGrid == Nil
+        Return .F.
+    EndIf
+
+    nTotal := Self:oGrid:Length()
+    If nTotal == 0
+        Return .F.
+    EndIf
+
+    For nLinha := 1 To nTotal
+        // Se a linha estiver deletada, não conta como item ativo preenchido
+        If Self:oGrid:IsDeleted(nLinha)
+            Loop
+        EndIf
+
+        cCod   := AllTrim(cValToChar(Self:oGrid:GetValue("D2_COD", nLinha)))
+        nQuant := Self:oGrid:GetValue("D2_QUANT", nLinha)
+        cTes   := AllTrim(cValToChar(Self:oGrid:GetValue("D2_TES", nLinha)))
+
+        If .Not. Empty(cCod) .Or. nQuant > 0 .Or. .Not. Empty(cTes)
+            lTemDados := .T.
+            Exit
+        EndIf
+    Next nLinha
+Return lTemDados
 
 Method PreencherGrid() Class ZFISF011Importador
 Local aItens        := {}           As Array
@@ -420,9 +468,7 @@ Begin Sequence
         For nX := 1 To Len(aItens)
             // Zera o array a cada novo item para não acumular dados do item anterior
             aGrvItens := {}
-
             nLenAntes := Self:oGrid:Length()
-
             If nX == 1 .And. lLinhaUmVazia
                 nLinhaGrid := 1
                 Self:oGrid:GoLine(1)
@@ -431,13 +477,7 @@ Begin Sequence
                 nLinhaGrid := Self:oGrid:AddLine()
                 If nLinhaGrid <= nLenAntes
                     aErroMVC := Self:oModel:GetErrorMessage()
-                    cMsgErro := "AddLine nao avancou (antes=" + cValToChar(nLenAntes) + ;
-                                ", ret=" + cValToChar(nLinhaGrid) + "). " + ;
-                                "IdSub=" + AllTrim(cValToChar(aErroMVC[2])) + " | " + ;
-                                "Msg=" + AllTrim(cValToChar(aErroMVC[6]))
-                    //FWAlertError(cMsgErro, "ZFISF011 - MVC")
-                    //Exit
-                    cMsg := aErroMVC[6]
+                    cMsg := "Produto "+aItens[nX]["D2_COD"]+" : " +AllTrim(cValToChar(aErroMVC[6]))+" Linha "+StrZero(nX,4)
                     //Help(Nil, Nil, "VLUNITAR", Nil, _cMsg, 1, 0)
                     Self:Gravalog("02", cMsg)
                     Loop
@@ -445,41 +485,20 @@ Begin Sequence
                 Self:oGrid:GoLine(nLinhaGrid)
             EndIf
             
-        /*
-            If nX == 1 .And. lLinhaUmVazia
-                nLinhaGrid := 1
-                Self:oGrid:GoLine(1)
-            Else
-                nLinhaGrid := Self:oGrid:AddLine()
-                // Se AddLine falhar por validação da linha anterior, aborta para não sobrescrever
-                If nLinhaGrid <= 0
-                    Help(Nil, Nil, "ADDLINEERR", Nil, "Nao foi possivel adicionar a linha " + cValToChar(nX) + " no grid.", 1, 0)
-                    Exit
-                EndIf
-                Self:oGrid:GoLine(nLinhaGrid)
-            EndIf
-        */
             // Garante D2_ITEM sequencial baseado na linha real do grid
             Self:oGrid:LoadValue("D2_ITEM", StrZero(nLinhaGrid, TamSX3("D2_ITEM")[1]))
-
             // 1. Grava campos lidos do CSV + SB1
             aChavesItem := aItens[nX]:GetNames()
             For nY := 1 To Len(aChavesItem)
                 cCampo := aChavesItem[nY]
-                //PARA EVITAR ERROS NO PROCESSO
-                // D2_COD deve ir primeiro para não disparar gatilhos sobre campos já preenchidos
-                //If cCampo $"D2_COD;D2_QUANT"
-                //    Self:oGrid:SetValue(cCampo, aItens[nX][cCampo])
-                //Else 
-                    Self:oGrid:LoadValue(cCampo, aItens[nX][cCampo])
-                //Endif     
+                Self:oGrid:LoadValue(cCampo, aItens[nX][cCampo])
                 aAdd(aGrvItens, { cCampo, aItens[nX][cCampo] })
             Next nY
 
             // 2. Aplica os parâmetros complementares (TES, Armazém, etc.), se informados
             For nY := 1 To Len(aChavesParam)
                 cCampo := aChavesParam[nY]
-                If .not. Empty(Self:jParametro[cCampo])
+                If .not. Empty(Self:jParametro[cCampo]) .And. Self:oGrid:HasField(cCampo)
                     //Self:oGrid:SetValue(cCampo, Self:jParametro[cCampo])
                     Self:oGrid:LoadValue(cCampo, Self:jParametro[cCampo])
                     aAdd(aGrvItens, { cCampo, Self:jParametro[cCampo] })
@@ -488,6 +507,18 @@ Begin Sequence
 
             // 3. Só prepara o JSON depois que todos os campos do item (CSV + Parâmetros) estiverem na linha
             Self:PreparaJson(Self:oGrid, aGrvItens)
+            //Efetua Validação do processo
+            If .Not. Self:oGrid:VldData() 
+                aErroMVC    := Self:oModel:GetErrorMessage()
+                cMsg := "Produto "+aItens[nX]["D2_COD"]+" : " +AllTrim(cValToChar(aErroMVC[6]))+" Linha "+StrZero(nX,4)
+                Self:Gravalog("02", cMsg)
+                //Self:LimpaLinGrid()
+                Self:oGrid:GoLine(nLinhaGrid)
+                If .Not. Self:oGrid:IsDeleted()
+                    // Em cenários onde o grid exige confirmação de deleção, ajuste conforme a build
+                    Self:oGrid:DeleteLine()
+                Endif
+            EndIf
         Next nX
 
     // Se não carregou CSV, mas preencheu parâmetros, aplica nos itens já existentes no grid
@@ -516,6 +547,109 @@ Begin Sequence
 End Sequence
 Self:Gravalog("99", "Final prenchimento grid em "+DtoC(Date())+" as "+Time())
 Return Nil
+
+
+//Zerar dados da linha
+Method LimpaLinGrid() Class ZFISF011Importador
+    Local aCampos    := {}  As Array
+    Local aStruct    := {}  As Array
+    Local cCampo     := ""  As Character
+    Local cTipo      := ""  As Character
+    Local nTamanho   := 0   As Numeric
+    Local nPos       := 0   As Numeric
+    Local lVirtual   := .F. As Logical
+    Local xValVazio  := Nil As Variant
+    Local oStruModel := Nil As Object
+
+    If Self:oGrid == Nil
+        Return Nil
+    EndIf
+
+    oStruModel := Self:oGrid:GetStruct()
+    If oStruModel == Nil
+        Return Nil
+    EndIf
+
+    // Garante leitura segura dos campos da estrutura do submodelo
+    aStruct := oStruModel:GetFields()
+    If Empty(aStruct)
+        aCampos := Self:oGrid:GetFields()
+    EndIf
+
+    For nPos := 1 To Len(aStruct)
+        // Estrutura padrão de campo no FWFormStruct:
+        // [1] Título, [2] Campo, [3] Tipo, [4] Tamanho, [5] Decimal, ..., [14] Virtual (conforme build)
+        cCampo   := AllTrim(aStruct[nPos][3])
+        cTipo    := aStruct[nPos][4]
+        nTamanho := aStruct[nPos][5]
+        lVirtual := (Len(aStruct[nPos]) >= 14 .And. ValType(aStruct[nPos][14]) == "L" .And. aStruct[nPos][14])
+
+        // Opcional: preserve chave/filial/item se não quiser limpar na linha atual
+        If Empty(cCampo) .Or. cCampo $ "D2_FILIAL_D2_ITEM" .Or. lVirtual
+            Loop
+        EndIf
+
+        Do Case
+            Case cTipo $ "C|M"
+                xValVazio := Space(nTamanho)
+            Case cTipo == "N"
+                xValVazio := 0
+            Case cTipo == "D"
+                xValVazio := CToD("")
+            Case cTipo == "L"
+                xValVazio := .F.
+            Otherwise
+                xValVazio := Nil
+        EndCase
+
+        If xValVazio != Nil .And. Self:oGrid:HasField(cCampo)
+            Self:oGrid:LoadValue(cCampo, xValVazio)
+        EndIf
+    Next nPos
+
+    // Se o grid tiver método Refresh na build ativa, atualiza sem quebrar
+    //If ::__HasMethod("Refresh") // ou proteja com Try/Catch / FWViewActive() conforme seu padrão
+    //    Self:oGrid:Refresh()
+    //EndIf
+
+Return Nil
+
+
+
+/*/{Protheus.doc} methodName
+    (long_description)
+    @author user
+    @since 22/12/2026
+    @version version
+    @param param_name, param_type, param_descr
+    @return return_var, return_type, return_description
+    /*/
+Method LinePre(oGrid As Object, nLine As Numeric, cAction As Character, cField As Character, xValue As Variant, xOldValue As Variant) Class ZFISF011Importador
+Local aCampos    := {}  As Array
+Local nI         := 0   As Numeric
+Local cCampo     := ""  As Character
+Local xParamVal  := Nil As Variant
+
+    If Self:jParametro:HasProperty("D2_LOCAL")
+        aCampos := Self:jParametro:GetNames()
+    EndIf
+
+    If oGrid:IsInserted(nLine) .And. .Not. oGrid:IsDeleted(nLine)
+        For nI := 1 To Len(aCampos)
+            cCampo := aCampos[nI]
+            xParamVal := __jParamsGrid[cCampo]
+            If .Not. Empty(xParamVal) .And. oGrid:HasField(cCampo)
+                If Empty(oGrid:GetValue(cCampo, nLine))
+                    // Em linha nova manual, prefira SetValue se quiser disparar validações/gatilhos;
+                    // use LoadValue apenas se o campo não puder disparar gatilho naquele momento.
+                    oGrid:LoadValue(cCampo, xParamVal)
+                EndIf
+            EndIf
+        Next nI
+    EndIf
+Return .T.
+
+
 
 /* Montar json para gravação no ponto de entrada declarar o json
 {
@@ -643,6 +777,9 @@ Default _oJson     := Nil
 
     If ValType(Self:oMntMsgJson) == "O"
         Self:oMntMsgJson:AddMsgByRef(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
+        If _cRef == "02"
+            Self:_lViewLog := .T.  //Deve Mostrar o Log
+        Endif
     EndIf
 Return Nil
 
@@ -668,6 +805,10 @@ Local _cClasse   := GetClassName(Self) As Character
 
     Self:oMntMsgJson:IncluiLayout(_aCabecLay, _aOpcao, _cClasse)
 Return Nil
+
+
+
+
 
 
 
