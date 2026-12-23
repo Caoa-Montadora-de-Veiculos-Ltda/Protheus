@@ -43,9 +43,11 @@ Class ProcessaEICDuimp
     Private Method ZRetChaveNumeric(_xValor, _cCampo)   As Variant    
     Private Method ZincluiIndice(_aCabecLay)            As Logical
     Private Method ZCarregaDadosPlanilha(_nLinIni As Numeric, _nLinFim As Numeric) As Logical    
-    Private Method Gravalog(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
     Private Method ZverDuplicidade(_cVarCab)
     Private Method ZVALIDCOFINS(_aItens, _xValorNovo, _xValorBase, _cCampo, _nLinha, _nRecnoAlias, _cDoc) As Variant 
+
+    Private Method MntLayout()  As Variant
+    Private Method Gravalog(_cRef As Character, _cMsgLog As Character, _nLinha As Numeric, _cCampo As Character, _xValorCpo As Variant, _xValorXls As Variant, _nReg As Numeric, _cDoc As Character, _oJson As Object) As Variant
 
 EndClass
 
@@ -60,7 +62,7 @@ Method New() As Object Class ProcessaEICDuimp
     ::oJLayouplanilha   := JsonObject():New()
     ::oJCablay          := JsonObject():New()
     ::cHawb             := ""
-    ::oMntMsgJson       := ZMntMsgJson():New()
+    ::oMntMsgJson       := ZMntMsgJson():New()          //objeto de logs
     ::oJDadosPlanilha   := JsonObject():New()
     ::ojLogs            := JsonObject():New()
     ::ojLogs['logs']    := {} // Inicializa o array de logs
@@ -69,6 +71,8 @@ Method New() As Object Class ProcessaEICDuimp
     ::nTotalPlan        := 0
     ::nTotalTab         := 0 
     ::lSimula           := .T.
+    Self:MntLayout()   //Abrir layout para parametros logs
+
 Return self
 
 // Método orquestrador
@@ -85,6 +89,9 @@ Default _oJLayouplanilha    := Nil
 Default lSimula             := .T. 
     
 Begin Sequence
+    //Preparovariveis par informções de gravaçõ log
+    ::oMntMsgJson:ConfigParametros(_oJLayouplanilha)  
+
     //Informar no Inicio quando for simulacao
     iF lSimula 
         _cMsg := 'PROCESSO EM MODO SIMULACAO'
@@ -94,8 +101,6 @@ Begin Sequence
         ::Gravalog("06", _cMsg)
     Endif
 
-    //Preparovariveis par informções de grvaçõ log
-    ::oMntMsgJson:ConfigParametros(_oJLayouplanilha)  
     _cMsg := "Usuario "+Upper(AllTrim(UsrRetName(RetCodUsr())))+" iniciou processo de atualização de dados DUIMP Impostos para o Processo "+AllTrim(_cDoc)+" As "+ Time() + " do dia "+DtoC(Date())
     ::Gravalog("00",_cMsg, /*_nlinha*/, /*_cCampo*/, /*_xValorCpo*/, /*_xValorXls*/, /*_nReg*/, _cDoc, /*_oJson*/)
 
@@ -158,7 +163,7 @@ If !Empty(::cArquivoBco) .And. Select((::cArquivoBco)) <> 0
 Endif      
 
 If !IsBlind()
-    RptStatus({|| ::oMntMsgJson:ExibirBrowseLogs()}, "Aguarde...", "Montando Log...", , _cDoc)
+    RptStatus({|| ::oMntMsgJson:ExibirBrowseLogs(.T.,GetClassName(Self))}, "Aguarde...", "Montando Log...", , _cDoc)
 Else 
     //Visualizar log
     ::oMntMsgJson:ExibirBrowseLogs()
@@ -584,12 +589,6 @@ Default _cDir   := GetTempPath()  //"c:/Temp/"
     EndIf
 Return .T.
 
-/*/{Protheus.doc} Gravalog
-Seleciona leitura arquivo Excel .
-/*/
-Method Gravalog(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson) Class ProcessaEICDuimp
-    ::oMntMsgJson:AddMsgByRef(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
-Return Nil    
 
 /*/{Protheus.doc} ZVerificaFatura
 Verifica se existe a fatura antes de comecar a processar proxim linha
@@ -1116,6 +1115,50 @@ If Select((_cAliasPesq)) <> 0
 	Ferase(_cAliasPesq+GetDBExtension())
 Endif      
 ReturN Nil
+
+
+/*/{Protheus.doc} Gravalog
+Seleciona leitura arquivo Excel .
+/*/
+Method Gravalog(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson) Class ProcessaEICDuimp
+    Self:oMntMsgJson:AddMsgByRef(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
+Return Nil
+
+
+/*/{Protheus.doc} MntLayout
+Define o layout personalizado de colunas e legendas no ZMntMsgJson para ZFISF011Importador.
+/*/
+Method MntLayout() As Variant Class ProcessaEICDuimp
+Local _aCabecLay := {}                 As Array
+Local _aOpcao    := {}                 As Array
+Local _cClasse   := GetClassName(Self) As Character
+
+
+    // Json            Campo         Titulo           Tp   Tam  Dec  Pict   Ord  Visualiza
+    AAdd(_aCabecLay, {"Descricao"       , "LOG_DESC"   , "Descrição"     , "C", 150, 00, "@!", 01, .T.})
+    AAdd(_aCabecLay, {"Posição/Linha"   , "LOG_POS"    , "Posição/Linha" , "C", 010, 00, ""  , 02, .T.})
+    AAdd(_aCabecLay, {"Campo"           , "LOG_CPO"    , "Campo"         , "C", 015, 00, "@!", 03, .T.})
+    AAdd(_aCabecLay, {"Vlr_Original"    , "LOG_VLRORI" , "Original"      , "C", 050, 00, ""  , 04, .T.})
+    AAdd(_aCabecLay, {"Vlr_Planilha"    , "LOG_VLRXLS" , "Vlr Planilha"  , "C", 050, 00, ""  , 05, .T.})
+    AAdd(_aCabecLay, {"Reg_Ajustado"    , "LOG_REG"    , "Reg. Ajustado" , "C", 015, 00, ""  , 06, .T.})
+    AAdd(_aCabecLay, {"Referencia"      , "LOG_REF"    , "Status"        , "C", 002, 00, ""  , 07, .T.})
+
+    // Regra              Cor          Titulo
+    // Habilita o botão de Filtro no menu para o usuário criar filtros dinâmicos
+    AAdd(_aOpcao, {"LOG_REF == '00'", "WHITE"        , "Inicio"})
+    AAdd(_aOpcao, {"LOG_REF == '01'", "RED"          , "Reg Tabela com Inconsistências"})
+    AAdd(_aOpcao, {"LOG_REF == '02'", "BLUE"         , "Excel Arquivo"})
+    AAdd(_aOpcao, {"LOG_REF == '03'", "GREEN"        , "Alterado Registro"})
+    AAdd(_aOpcao, {"LOG_REF == '04'", "YELLOW"       , "Resumo"})
+    AAdd(_aOpcao, {"LOG_REF == '05'", "PINK"         , "Despachante DAT"})
+    AAdd(_aOpcao, {"LOG_REF == '06'", "ORANGE"       , "Aviso"})
+    AAdd(_aOpcao, {"LOG_REF == '07'", "BR_CANCEL"    , "Reg Planilha não utilizado"})
+    AAdd(_aOpcao, {"LOG_REF == '08'", "BROWN"        , "Inconsistencia NCM"})
+    AAdd(_aOpcao, {"LOG_REF == '99'", "BLACK"        , "Final"})
+
+    Self:oMntMsgJson:IncluiLayout(_aCabecLay, _aOpcao, _cClasse)
+Return Nil
+
 
 
 
