@@ -1,0 +1,117 @@
+#include "tlpp-core.th"
+#include "totvs.ch"
+
+/*/{Protheus.doc} ZSimIcms
+Simula a base de ICMS ST (e os demais impostos) de um item usando o valor de
+movimento como preço do produto, com a TES obtida pelo tipo de operação (TES
+Inteligente). Não grava nada. Se houver cálculo fiscal ativo (ex.: tela do
+VEIA060), ele é salvo antes e restaurado no fim (MaFisSave / MaFisRestore).
+O PE MACSOLICMS não altera a base de ST durante a simulação: vale o cálculo
+padrão da TES.
+@type Function
+@author felizardo.luiz
+@since 22/12/2026
+@param cCliente, character, Código do cliente
+@param cLoja, character, Loja do cliente
+@param cProduto, character, Código do produto (B1_COD)
+@param cTpOper, character, Tipo de operação (TES Inteligente)
+@param nValMov, numeric, Opcional. Valor de movimento (preço do produto); se zerado
+  ou ausente, usa o VRK_VALMOV da linha atual do pedido (VEIA060)
+@return json, lOk, cAviso, nValMov (preço usado), nBaseSt, nAliqSt, nValSt, cTes,
+  cCfop, nBaseIcm, nAliqIcm, nValIcm, nRedBase, nValIpi, nTotal
+/*/
+User Function ZSimIcms(cCliente as character, cLoja as character, cProduto as character, ;
+                       cTpOper as character, nValMov as numeric) as json
+    Local aArea  := {} as array
+    Local jRet   as json
+    Local cTes   := "" as character
+    Local lAtivo := .F. as logical
+    Local oErro  as object
+
+    aArea := {SA1->(GetArea()), SB1->(GetArea()), SF4->(GetArea()), GetArea()}
+    jRet  := JsonObject():New()
+    jRet["lOk"]     := .F.
+    jRet["cAviso"]  := ""
+    jRet["nBaseSt"] := 0
+
+    // Valor de movimento: o informado ou o da linha atual do pedido
+    If ValType(nValMov) <> "N" .Or. nValMov <= 0
+        nValMov := ZSimValMov()
+    EndIf
+    jRet["nValMov"] := nValMov
+
+    If nValMov <= 0
+        jRet["cAviso"] := "Valor de movimento não informado."
+    Else
+        SA1->(DbSetOrder(1))
+        SA1->(MsSeek(FWxFilial("SA1") + cCliente + cLoja))
+        SB1->(DbSetOrder(1))
+        SB1->(MsSeek(FWxFilial("SB1") + cProduto))
+
+        cTes := MaTesInt(2, cTpOper, cCliente, cLoja, "C", cProduto) // 2 = saída
+
+        If Empty(cTes)
+            jRet["cAviso"] := "Nenhuma TES encontrada para o tipo de operação."
+        Else
+            SF4->(DbSetOrder(1))
+            SF4->(MsSeek(FWxFilial("SF4") + cTes))
+
+            // Guarda o cálculo da tela, se houver
+            lAtivo := MaFisFound("NF")
+            If lAtivo
+                MaFisSave()
+                MaFisEnd()
+            EndIf
+
+            try
+                MaFisIni(cCliente, cLoja, "C", "N", SA1->A1_TIPO, MaFisRelImp("MATA460", {"SF2", "SD2"}))
+                // Valor de movimento como preço unitário e valor da mercadoria
+                MaFisAdd(SB1->B1_COD, cTes, 1, nValMov, 0, "", "", , 0, 0, 0, 0, nValMov, 0)
+
+                jRet["lOk"]      := .T.
+                jRet["nBaseSt"]  := MaFisRet(1, "IT_BASESOL")
+                jRet["nAliqSt"]  := MaFisRet(1, "IT_ALIQSOL")
+                jRet["nValSt"]   := MaFisRet(1, "IT_VALSOL")
+                jRet["cTes"]     := cTes
+                jRet["cCfop"]    := MaFisRet(1, "IT_CF")
+                jRet["nBaseIcm"] := MaFisRet(1, "IT_BASEICM")
+                jRet["nAliqIcm"] := MaFisRet(1, "IT_ALIQICM")
+                jRet["nValIcm"]  := MaFisRet(1, "IT_VALICM")
+                jRet["nRedBase"] := MaFisRet(1, "IT_PREDIC")
+                jRet["nValIpi"]  := MaFisRet(1, "IT_VALIPI")
+                jRet["nTotal"]   := MaFisRet(1, "IT_TOTAL")
+            catch oErro
+                jRet["lOk"]    := .F.
+                jRet["cAviso"] := "Erro na simulação fiscal: " + oErro:Description
+            endtry
+
+            // Encerra a simulação e devolve o cálculo da tela
+            MaFisEnd()
+            If lAtivo
+                MaFisRestore()
+            EndIf
+        EndIf
+    EndIf
+
+    aEval(aArea, {|x| RestArea(x)})
+Return jRet
+
+/*/{Protheus.doc} ZSimValMov
+Lê o valor de movimento (VRK_VALMOV) da linha atual do pedido no VEIA060.
+@type Function
+@author felizardo.luiz
+@since 22/12/2026
+@return numeric, Valor de movimento, ou zero fora do VEIA060
+/*/
+Static Function ZSimValMov() as numeric
+    Local oModel := FWModelActive() as object
+    Local oVRK   as object
+    Local nRet   := 0 as numeric
+
+    If ValType(oModel) == "O"
+        oVRK := oModel:GetModel("MODEL_VRK")
+        If ValType(oVRK) == "O"
+            nRet := oVRK:GetValue("VRK_VALMOV")
+        EndIf
+    EndIf
+Return nRet

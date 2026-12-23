@@ -21,6 +21,10 @@ Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
 	_aRet := {nBaseSol,nAliqSol,nValsol}
+	//Simulação fiscal (U_ZSimIcms): mantém o cálculo padrão da TES e não altera a tela
+	If FWIsInCallStack("U_ZSIMICMS")
+		Return _aRet
+	EndIf
 	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
 	If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474	
 		_aRet := zFMontadora()

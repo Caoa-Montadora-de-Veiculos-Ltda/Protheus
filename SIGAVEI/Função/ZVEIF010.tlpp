@@ -47,6 +47,7 @@ Quem chama é responsável por gravar o resultado nos seus campos.
   cCliente (C) e cLoja (C) cliente da venda;
   cCodMar, cModVei, cSegMod, cFabMod (C) chave do modelo na VVP (Zona Franca);
   cGrpMod  (C) grupo do modelo (regra HD80);
+  cTpOper  (C, opcional) tipo de operação do item (VRK_OPER / C6_OPER);
   nBaseSt  (N, opcional) base fixa de ICMS ST; se ausente usa IT_BASESOL.
 @param bAplicaST, codeblock, Opcional. Grava a base de ICMS ST igual ao valor de venda.
 @param bCarga, codeblock, Opcional. Carrega o item na MATXFIS. Recebe lDireta (L).
@@ -445,18 +446,31 @@ Static Function ZV10Atacado(jRet as json, jPar as json, nItem as numeric, nValor
     Local nAux3     := 0 as numeric
     Local nDivisor  := 0 as numeric
 
+    nItem    := ZV10Num(jPar, "nItem", 1)
+    nValor   := ZV10Num(jPar, "nValor", 0)
+    cCliente := ZV10Car(jPar, "cCliente")
+    cLoja    := ZV10Car(jPar, "cLoja")
+    cProduto := ZV10Car(jPar, "cProduto")
+    cTes     := ZV10Car(jPar, "cTes")
+    cRotRel  := ZV10Car(jPar, "cRotRel")
+    cTpOper  := ZV10Car(jPar, "cTpOper")
+
+    aVVP := ZV10PrecoVVP(ZV10Car(jPar, "cCodMar"), ZV10Car(jPar, "cModVei"), ;
+                         ZV10Car(jPar, "cSegMod"), ZV10Car(jPar, "cFabMod"))
+
     nAlqIPI   := ZV10FisN(nItem, "IT_ALIQIPI") / 100
     nAlqIcmSt := ZV10FisN(nItem, "IT_ALIQSOL") / 100
     nAlqOpIcm := ZV10FisN(nItem, "IT_ALIQICM") / 100
     nAlqBIcms := ZV10FisN(nItem, "IT_PREDIC")
 
     // Base de ST fixa (conceito de ICMS pauta)
-    If ValType(jPar["nBaseSt"]) == "N"
-        nBaseSt := jPar["nBaseSt"]
-    Else
-        nBaseSt := ZV10FisN(nItem, "IT_BASESOL")
-    EndIf
+    //If ValType(jPar["nBaseSt"]) == "N"
+    //    nBaseSt := jPar["nBaseSt"]
+    //Else
+    //    nBaseSt := ZV10FisN(nItem, "IT_BASESOL")
+    //EndIf
 
+    nBaseSt   := U_ZSimIcms(cCliente, cLoja, cProduto, cTpOper, nValor)
     nVlIcmDev := nBaseSt * nAlqIcmSt
     nAux3     := (nAlqBIcms / 100) * nAlqOpIcm
 

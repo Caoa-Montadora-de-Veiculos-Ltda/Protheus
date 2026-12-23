@@ -49,6 +49,7 @@ jPar["cModVei"]  := FWFldGet("VRK_MODVEI")
 jPar["cSegMod"]  := FWFldGet("VRK_SEGMOD")
 jPar["cFabMod"]  := FWFldGet("VRK_FABMOD")
 jPar["cGrpMod"]  := FWFldGet("VRK_GRUMOD")
+jPar["cTpOper"]  := FWFldGet("VRK_OPER")
 
 jRet := U_ZVEIF010(jPar, {|| Vei01AplST()}, {|lDireta| Vei01Carga(lDireta, oModel, jPar)})
 
@@ -66,7 +67,7 @@ Case jRet["cMetodo"] == "DIRETA"
 	oModel:SetValue('MODEL_VRK','VRK_VALVDA', nValPre           )
 	oModel:SetValue('MODEL_VRK','VRK_XBASIP', jRet["nBaseIpi"  ])
 	oModel:SetValue('MODEL_VRK','VRK_VALMOV', jRet["nPrecoUnit"])
-	oModel:SetValue('MODEL_VRK','VRK_VALTAB', nValPre           )
+	//oModel:SetValue('MODEL_VRK','VRK_VALTAB', nValPre           )
 	nVlrRet := jRet["nPrecoUnit"]
 	MaFisRecal("",FWFldGet("ITEMFISCAL"))  //Recalcula tudo com a tela atualizada
 
@@ -75,7 +76,7 @@ Case jRet["lReverso"]
 	nVlrRet := Round(jRet["nPrecoUnit"],2)
 	oModel:SetValue('MODEL_VRK','VRK_VALMOV', nVlrRet)
 	oModel:SetValue('MODEL_VRK','VRK_VALVDA', nValPre)
-	oModel:SetValue('MODEL_VRK','VRK_VALTAB', nValPre)
+	//oModel:SetValue('MODEL_VRK','VRK_VALTAB', nValPre)
 	MaFisRecal("",FWFldGet("ITEMFISCAL"))
 
 EndCase
