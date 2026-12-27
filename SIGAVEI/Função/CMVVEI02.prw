@@ -33,6 +33,7 @@ Local aArea 		:= {GetArea()}
 Local cNextAlias 	:= GetNextAlias()
 Local cFilSC5 		:= ""
 Local nRecSC5 		:= 0
+Local aAreaVRK      := VRK->(GetArea())
 
 Local nVRK_ValVDA := 0
 
@@ -168,6 +169,8 @@ Elseif FWIsInCallStack("Ma410Impos")	//-- Visualização de pedido (FAT)
 Endif
  
 aEval(aArea,{|x| RestArea(x)})
+
+RestArea(aAreaVRK)
 
 Return({nBaseNovoImp,nAliqImp,nValNovoImp})
 
