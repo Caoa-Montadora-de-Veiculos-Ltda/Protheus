@@ -105,9 +105,10 @@ Return Self:oMntMsgJson
 Orquestra a seleção, recálculo e atualização do limite de crédito do(s) cliente(s).
 /*/
 Method CalculaLC(_cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lViewLog) As Object Class ProcessaLCCliente
-Local _aArea     := GetArea()           As Array
-Local _cMsg      := ""                  As Character
-Local _oSaldoRet := JsonObject():New()  As Object
+Local _aArea        := GetArea()            As Array
+Local _jaRetMsgLog                          As Array
+Local _cMsg         := ""                   As Character
+Local _oSaldoRet    := JsonObject():New()   As Object
 
 Default _cCliFat    := ""
 Default _cLoja      := ""
@@ -151,8 +152,10 @@ If !Empty(Self:_cCliFat)
 EndIf
 Self:Gravalog("99", "Final do cálculo de Limite de Crédito")
 If .Not. Self:_lExternalLogger .And. Self:_lViewLog
-    Self:oMntMsgJson:ExibirBrowseLogs(Self:_lViewLog, GetClassName(Self))
+    _jaRetMsgLog := Self:oMntMsgJson:ExibirBrowseLogs(Self:_lViewLog, GetClassName(Self))
 EndIf
+//Guardo o log e retorno para caso seja necesssario gravar 
+_oSaldoRet["log_lc"] := _jaRetMsgLog
 RestArea(_aArea)
 Return _oSaldoRet
 
@@ -306,6 +309,9 @@ Begin Sequence
         _cKey    := AllTrim(_aNames[_nPos])
         _xValor  := _oGrava[_cKey]
         _nPosCpo := SA1->(FieldPos(Upper(_cKey)))
+        If Upper(_cKey) $ "A1_FILIAL|A1_COD|A1_LOJA"
+            Loop
+        Endif 
         If _nPosCpo > 0
             _xValor := ZAjustaCpo(_xValor, Upper(_cKey))
             _cQuery += "    SA1." + Upper(_cKey) + " = " + _xValor + IIf(_nPos == Len(_aNames), " ", " ,") + CRLF
@@ -406,10 +412,11 @@ Default _lVazio := .F.
         _oParametro[_cFilial] := Self:FilParametro(_cFilial)
     Next _nPos
 
-    _oJson["grava"]          := _oGrava
-    _oJson["calculo"]        := _oCalculo
-    _oJson["oSaldoDeposito"] := _oSaldoDeposito
-    _oJson["oParametro"]     := _oParametro
+    _oJson["grava"]             := _oGrava
+    _oJson["calculo"]           := _oCalculo
+    _oJson["oSaldoDeposito"]    := _oSaldoDeposito
+    _oJson["oparametro"]        := _oParametro
+    _oJson["log_lc"]            := {}
 
     If _lVazio
         SA1->(DbGoTo(_nRegSA1))
@@ -449,7 +456,7 @@ Local _nDiasAtraso  := SuperGetMV("CMV_PEC027"        , , 3         , _cFilOri) 
     _oParametro["pedidogarntia_lc"]     := _cTipoPedGar
     _oParametro["clifat"]               := Self:_cCliFat
     _oParametro["lojafat"]              := Self:_cLojaFat
-    _oParametro["log_lc"]               := ""
+    _oParametro["log_lc"]               := {}               //""
 
 Return _oParametro
 
@@ -1156,7 +1163,8 @@ Begin Sequence
 End Sequence
 
 If !Empty(_cMsg)
-    _oParametro["log_lc"] := _cMsg
+    //_oParametro["log_lc"] := _cMsg
+    aAdd(_oParametro["log_lc"], _cMsg )
 EndIf
 Return _oParametro
 

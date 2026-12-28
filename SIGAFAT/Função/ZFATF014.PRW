@@ -209,3 +209,6 @@ If Select(_cAliasPesq) <> 0
 Endif
 Return _lRet
 
+
+
+

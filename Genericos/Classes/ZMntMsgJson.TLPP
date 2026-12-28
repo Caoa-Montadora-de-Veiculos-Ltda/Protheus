@@ -1,6 +1,8 @@
 #include "tlpp-core.th"
 #include "totvs.ch"
 
+#define CRLF Chr(13) + Chr(10)
+
 /*/{Protheus.doc} ZMntMsgJson
 Classe utilitária dinâmica para registro de logs em JsonObject e exibição em FWMBrowse.
 @author  CAOA - DAC Denilso
@@ -17,13 +19,14 @@ Class ZMntMsgJson
     Public Data oMntMsgJson         As Object
 
     Public Method New() Constructor
-    Public Method IncluiLayout(_aCabecLay As Array, _aOpcao As Array, _cClasse As Character) As Object
-    Public Method GetMsgByRef() As Array
-    Public Method ClearMsg() As Variant
-    Public Method ConfigParametros(_oJson As Variant) As Variant
-    Public Method ExibirBrowseLogs(_lViewLog As Logical, _cClasse As Character) As Variant
-    Public Method MntLayoutPadrao() As Variant
+    Public Method IncluiLayout(_aCabecLay As Array, _aOpcao As Array, _cClasse As Character)    As Object
+    Public Method GetMsgByRef()                                                                 As Array
+    Public Method ClearMsg()                                                                    As Variant
+    Public Method ConfigParametros(_oJson As Variant)                                           As Variant
+    Public Method ExibirBrowseLogs(_lViewLog As Logical, _cClasse As Character)                 As Variant
+    Public Method MntLayoutPadrao()                                                             As Variant
     Public Method AddMsgByRef(_cRef As Character, _cMsg As Character, _nLinha As Numeric, _cCampo As Character, _xValorCpo As Variant, _xValorXls As Variant, _nReg As Numeric, _cDoc As Character, _oJson As Object) As Object
+    Public Method JsonToRetChar( _oJson )                                                       As Variant
 
 EndClass
 
@@ -220,14 +223,17 @@ Local _xVar       := Nil         As Variant
 Default _lViewLog := .F.
 Default _cClasse  := ""
 
+Begin Sequence
     _lViewLog := IIf(IsBlind(), .F., _lViewLog)
     If .Not. _lViewLog
-        Return Nil
+        Break
     EndIf
 
-    If Self:aMsgRetJson == Nil .Or. Len(Self:aMsgRetJson) == 0
-        MsgInfo("Não existem logs registrados para visualização.", "Atenção")
-        Return Nil
+    If Self:aMsgRetJson == Nil .Or. Len(Self:aMsgRetJson) == 0  
+        If _lViewLog
+            MsgInfo("Não existem logs registrados para visualização.", "Atenção")
+        Endif    
+        Break
     EndIf
 
     _oBrwLayout := Self:oBrwLayout
@@ -331,10 +337,33 @@ Default _cClasse  := ""
     If Len(_aRotinaBKP) > 0
         aRotina := _aRotinaBKP
     EndIf
-Return Nil
+End Sequence    
+Return Self:aMsgRetJson
 
 /*/{Protheus.doc} MontaBlocoColuna
 Monta codeblock seguro de leitura de coluna para o FWMBrowse.
 /*/
 Static Function MontaBlocoColuna(cAlias, cCampo)
 Return {|| IIf(Select(cAlias) > 0 .And. (cAlias)->(FieldPos(cCampo)) > 0, (cAlias)->(FieldGet(FieldPos(cCampo))), Nil) }
+
+
+
+/*/{Protheus.doc} AddMsgByRef
+Retornar elemento json em caracter
+/*/
+Method JsonToRetChar( _oJson ) Class ZMntMsgJson
+Local _cRet := ""                           As Character    
+Local _nPos                                 As Numeric
+
+Default _oJson  := JsonObject():New() 
+    
+    If _oJson:HasProperty("log_lc") .Or. Len(_oJson["log_lc"]) == 0 
+        Return _cRet
+    Endif 
+    
+    For _nPos :´= 1 To Len(_oJson["log_lc"])
+        _cRet += AllTrim(_oJson["log_lc"]) + CRLF
+    Next 
+
+Return _cRet
+

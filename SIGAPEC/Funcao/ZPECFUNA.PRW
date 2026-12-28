@@ -1148,7 +1148,7 @@ Responsavel por verificar a Fase que esta sendo enviada analisando a mesma
 			Tem que estar posicionado no VS1
 /*/
 User Function XFASEORC(_cFase, _cGrupo, _cCodPro, _nLimAvalia)
-Local _cMsg			:= ""
+//Local _cMsg			:= ""
 //Local _cTpOperPed   := ""
 //Local _aMsg			:= {}
 Local _cFaseRet		:= VS1->VS1_STATUS
@@ -1157,7 +1157,9 @@ Local _nRegVS1		:= VS1->(Recno())
 //Local _nPos
 //Local _oContr
 Local _oFaseDcto
+Local _nPos
 
+Default _cFase		:= ""
 Default _cGrupo 	:= ""
 Default _cCodPro	:= ""
 Default _nLimAvalia	:= 0
@@ -1215,9 +1217,10 @@ Begin Sequence
 End Sequence
 */
 	_oController 	:= ProcessaFaseLC():New()
-	_oFaseDcto 		:= _oController:RetornaFase("VS1" /*_cTabela*/, 1000 /*_nRegPrc*/, .T. /*_lViewLog*/) 
-	_cFaseRet 		:= _oFaseDcto["fase"]
-
+	_oFaseDcto 		:= _oController:RetornaFase( _cFase, "VS1", _nRegVS1, .T. /*_lViewLog*/) 
+	If _oFaseDcto:HasProperty("fase")
+		_cFaseRet 		:= _oFaseDcto["fase"]
+	Endif 
 	VS1->(DbGoto(_nRegVS1))  //reposicionar VS1 DAC 20/06/2022	
 	/*
 	If _cFase == "4" // Separacao conferencia
@@ -1235,9 +1238,11 @@ End Sequence
 		EndIf
 	EndIf
 //incluo para retorno as msgs de retorno serao array
-If !Empty(_cMsg) .and. Type("_aMensAglu") == "A"
-	Aadd(_aMensAglu,_cMsg)
-EndIf	
+	If _oFaseDcto:HasProperty("log")
+		For _nPos := 1 To Len(_oFaseDcto["fase"])
+			Aadd(_aMensAglu,_oFaseDcto["fase"][_nPos])
+		Next 
+	Endif 		
 Return _oFaseDcto
 
 
