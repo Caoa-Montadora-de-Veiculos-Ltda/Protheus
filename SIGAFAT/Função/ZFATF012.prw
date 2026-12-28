@@ -17,20 +17,20 @@ Obs......:  V.03
 =====================================================================================
 */
 User Function ZFATF012()
-	Local _aArea    := GetArea()
-	Local _lJob     := IsBlind()
-    //Dimensões da janela
-	Local _nAltura  := 180
-	Local _nLargura := 650
-	Local _cChave	:= AllTrim(FWCodEmp())+"ZFATF012"
-    //Objetos da tela
-	Local _oGrpAco
-	Local _oBtnSair
-	Local _oBtnImp
-	Local _nPos
-	Local _lRet
+Local _aArea    := GetArea()
+Local _lJob     := IsBlind()
+//Dimensões da janela
+Local _nAltura  := 180
+Local _nLargura := 650
+Local _cChave	:= AllTrim(FWCodEmp())+"ZFATF012"
+//Objetos da tela
+Local _oGrpAco
+Local _oBtnSair
+Local _oBtnImp
+Local _nPos
+Local _lRet
 
-	Private _oDlgImp
+Private _oDlgImp
 
 	//Garantir que o processamento seja unico
 	If !LockByName(_cChave,.T.,.T.)

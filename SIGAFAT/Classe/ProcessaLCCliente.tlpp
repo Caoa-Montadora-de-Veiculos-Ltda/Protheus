@@ -353,11 +353,11 @@ Local _aFilial        := Self:_aFilProcessa As Array
 
 Default _lVazio := .F.
 
-    _oJson["a1_filial"] := SA1->A1_FILIAL
-    _oJson["a1_cod"]    := SA1->A1_COD
-    _oJson["a1_loja"]   := SA1->A1_LOJA
-    _oJson["nregsa1"]   := _nRegSA1
-    _oJson["status"]    := SA1->A1_XBLQLC
+    _oJson["a1_filial"]     := SA1->A1_FILIAL
+    _oJson["a1_cod"]        := SA1->A1_COD
+    _oJson["a1_loja"]       := SA1->A1_LOJA
+    _oJson["nregsa1"]       := _nRegSA1
+    _oJson["status"]        := SA1->A1_XBLQLC
 
     If _lVazio
         SA1->(DbSetOrder(1))
@@ -365,29 +365,32 @@ Default _lVazio := .F.
         SA1->(DbSkip(1))
     EndIf
 
-    _oGrava["a1_xlcfil"]  := SA1->A1_XLCFIL
-    _oGrava["a1_xlc"]     := SA1->A1_XLC
-    _oGrava["a1_xdtlc"]   := DtoS(SA1->A1_XDTLC)
-    _oGrava["a1_xtpcred"] := SA1->A1_XTPCRED
-    _oGrava["a1_xfpsal"]  := SA1->A1_XFPSAL
-    _oGrava["a1_xfpatr"]  := SA1->A1_XFPATR
-    _oGrava["a1_xlmusa"]  := SA1->A1_XLMUSA
-    _oGrava["a1_xstafp"]  := SA1->A1_XSTAFP
-    _oGrava["a1_xpedfp"]  := SA1->A1_XPEDFP
-    _oGrava["a1_xvalbo"]  := SA1->A1_XVALBO
-    _oGrava["a1_xblqven"] := SA1->A1_XBLQVEN
-    _oGrava["a1_xblqlc"]  := SA1->A1_XBLQLC
+    _oGrava["a1_filial"]    := SA1->A1_FILIAL
+    _oGrava["a1_cod"]       := SA1->A1_COD
+    _oGrava["a1_loja"]      := SA1->A1_LOJA
+    _oGrava["a1_xlcfil"]    := SA1->A1_XLCFIL
+    _oGrava["a1_xlc"]       := SA1->A1_XLC
+    _oGrava["a1_xdtlc"]     := DtoS(SA1->A1_XDTLC)
+    _oGrava["a1_xtpcred"]   := SA1->A1_XTPCRED
+    _oGrava["a1_xfpsal"]    := SA1->A1_XFPSAL
+    _oGrava["a1_xfpatr"]    := SA1->A1_XFPATR
+    _oGrava["a1_xlmusa"]    := SA1->A1_XLMUSA
+    _oGrava["a1_xstafp"]    := SA1->A1_XSTAFP
+    _oGrava["a1_xpedfp"]    := SA1->A1_XPEDFP
+    _oGrava["a1_xvalbo"]    := SA1->A1_XVALBO
+    _oGrava["a1_xblqven"]   := SA1->A1_XBLQVEN
+    _oGrava["a1_xblqlc"]    := SA1->A1_XBLQLC
 
     If SA1->(FieldPos("A1_XLCDEPA")) > 0
         _oGrava["a1_xlcdepa"] := SA1->A1_XLCDEPA
     EndIf
 
-    _oCalculo["valor_atraso"]    := 0
-    _oCalculo["valor_aberto"]    := 0
-    _oCalculo["valor_bo"]        := 0
-    _oCalculo["valor_pedido"]    := 0
-    _oCalculo["valor_calculado"] := 0
-    _oCalculo["valor_deposito"]  := 0
+    _oCalculo["valor_atraso"]           := 0
+    _oCalculo["valor_aberto"]           := 0
+    _oCalculo["valor_bo"]               := 0
+    _oCalculo["valor_pedido"]           := 0
+    _oCalculo["valor_calculado"]        := 0
+    _oCalculo["valor_deposito"]         := 0
 
     _oSaldoDeposito["saldocli"]        := 0
     _oSaldoDeposito["saldodisponivel"] := 0
@@ -576,7 +579,7 @@ Local _cFilFRocha   := AllTrim(SuperGetMV("CMP_FIL301",, "2010033001")) As Chara
     If AllTrim(SA1->A1_XLCFIL) $ "9_1"
         _nValor += Self:CalcPedBOSC5(_cFilAnapolis, _lBo)
     EndIf
-    If AllTrim(SA1->A1_XLCFIL) $ "9_2"
+    If AllTrim(SA1->A1_XLCFIL) $ "2"   
         _nValor += Self:CalcPedBOVS1(_cFilFRocha, _lBo)
     EndIf
 Return _nValor
@@ -743,6 +746,7 @@ Local _oParametro   := JsonObject():New()                                As Obje
 Default _lBo := .F.
 
 Begin Sequence
+
     _nPosCpo := AT(_cFaseConf, _cFaseOrc)
     If _nPosCpo == 0
         Self:Gravalog("02", "Não existe fase de orçamento configurada no parâmetro MV_MIL0095/MV_FASEORC.")
@@ -758,16 +762,16 @@ Begin Sequence
     Else
         _oParametro := Self:FilParametro(_cFilOri)
     EndIf
-    _cPgFP        := _oParametro["id_forplan"]
-    _cPgCAOA      := _oParametro["condpgto_lc"]
-    _cPgNAval     := _oParametro["condpgtonvld_lc"]
-    _cTpOper      := _oParametro["tpoper_lc"]
-    _cTpPgtoEsp   := _oParametro["condpgespecial_lc"]
-    _cTpgDeposito := _oParametro["condpgtodeposito_lc"]
-    _nFatorRed    := _oParametro["farredonda_lc"]
-    _cFilVS1 := FWXFilial("VS1", _cFilOri)
-    _cFilVS3 := FWXFilial("VS3", _cFilOri)
-    _cFilSF4 := FWXFilial("SF4", _cFilOri)
+    _cPgFP          := _oParametro["id_forplan"]
+    _cPgCAOA        := _oParametro["condpgto_lc"]
+    _cPgNAval       := _oParametro["condpgtonvld_lc"]
+    _cTpOper        := _oParametro["tpoper_lc"]
+    _cTpPgtoEsp     := _oParametro["condpgespecial_lc"]
+    _cTpgDeposito   := _oParametro["condpgtodeposito_lc"]
+    _nFatorRed      := _oParametro["farredonda_lc"]
+    _cFilVS1        := FWXFilial("VS1", _cFilOri)
+    _cFilVS3        := FWXFilial("VS3", _cFilOri)
+    _cFilSF4        := FWXFilial("SF4", _cFilOri)
     If SA1->A1_XTPCRED == "2" .And. !Empty(_cPgFP)
         _cWhereVS1 += " AND VS1.VS1_FORPAG IN " + FormatIn(_cPgFP, ";") + " "
     ElseIf SA1->A1_XTPCRED == "2" .And. !Empty(_cPgCAOA)
