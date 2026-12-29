@@ -26,8 +26,6 @@ Class ZMntMsgJson
     Public Method ExibirBrowseLogs(_lViewLog As Logical, _cClasse As Character)                 As Variant
     Public Method MntLayoutPadrao()                                                             As Variant
     Public Method AddMsgByRef(_cRef As Character, _cMsg As Character, _nLinha As Numeric, _cCampo As Character, _xValorCpo As Variant, _xValorXls As Variant, _nReg As Numeric, _cDoc As Character, _oJson As Object) As Object
-    Public Method JsonToRetChar( _oJson )                                                       As Variant
-
 EndClass
 
 /*/{Protheus.doc} New
@@ -93,7 +91,7 @@ Return Nil
 Configura parâmetros iniciais de gravação física/console.
 /*/
 Method ConfigParametros(_oJson) As Variant Class ZMntMsgJson
-    Self:lGravaLogFisico := .T.
+    Self:lGravaLogFisico := .F.
     Self:xJsonLog        := IIf(ValType(_oJson) == "J", _oJson, "")
     Self:cEmpFil         := FWCodEmp() + FWCodFil()
 Return Nil
@@ -345,25 +343,4 @@ Monta codeblock seguro de leitura de coluna para o FWMBrowse.
 /*/
 Static Function MontaBlocoColuna(cAlias, cCampo)
 Return {|| IIf(Select(cAlias) > 0 .And. (cAlias)->(FieldPos(cCampo)) > 0, (cAlias)->(FieldGet(FieldPos(cCampo))), Nil) }
-
-
-
-/*/{Protheus.doc} AddMsgByRef
-Retornar elemento json em caracter
-/*/
-Method JsonToRetChar( _oJson ) Class ZMntMsgJson
-Local _cRet := ""                           As Character    
-Local _nPos                                 As Numeric
-
-Default _oJson  := JsonObject():New() 
-    
-    If _oJson:HasProperty("log_lc") .Or. Len(_oJson["log_lc"]) == 0 
-        Return _cRet
-    Endif 
-    
-    For _nPos :´= 1 To Len(_oJson["log_lc"])
-        _cRet += AllTrim(_oJson["log_lc"]) + CRLF
-    Next 
-
-Return _cRet
 

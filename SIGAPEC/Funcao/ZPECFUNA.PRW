@@ -1238,9 +1238,9 @@ End Sequence
 		EndIf
 	EndIf
 //incluo para retorno as msgs de retorno serao array
-	If _oFaseDcto:HasProperty("log")
-		For _nPos := 1 To Len(_oFaseDcto["fase"])
-			Aadd(_aMensAglu,_oFaseDcto["fase"][_nPos])
+	If _oFaseDcto:HasProperty("logfase")
+		For _nPos := 1 To Len(_oFaseDcto["logfase"])
+			Aadd(_aMensAglu,_oFaseDcto["logfase"][_nPos]["Descricao"])
 		Next 
 	Endif 		
 Return _oFaseDcto
@@ -1263,17 +1263,17 @@ Responsavel por validar a Margem de Lucro FASE 2
 @ Obs		Devera ser enviada fase  e validara e verificara se o mesmo esta ou nao na fase 2 retornando a fase correta
 /*/
 Static Function XFASMARGEM(_cMsg)
-Local _cAliasPesq	:= GetNextAlias()   
-Local _cFaseRet		:= VS1->VS1_STATUS
-Local _lMsg			:= .F.
-Local _lProbMargem	:= .F.
-Local _lProbDesc	:= .F.
-Local _lRetDes		:= .F.	
-Local _lRetMargem	:= .F.
-Local _aVS3Margem	:= {}
-Local _aRetDes 		:= {}
-Local _nValPerm		:= 0
-Local _lRet
+Local _cAliasPesq	:= GetNextAlias()   		As Character
+Local _cFaseRet		:= VS1->VS1_STATUS			As Character
+Local _lMsg			:= .F.						As Logical
+Local _lProbMargem	:= .F.						As Logical
+Local _lProbDesc	:= .F.						As Logical
+Local _lRetDes		:= .F.						As Logical
+Local _lRetMargem	:= .F.						As Logical
+Local _lRet			:= .F.						As Logical
+Local _aVS3Margem	:= {}						As Array
+Local _aRetDes 		:= {}						As Array
+Local _nValPerm		:= 0						As Numeric
 
 //sou obrigado a passar para private pois esta direcionando para formula (001322) onde pede esta variavel
 Private nPercMin   := 0

@@ -106,7 +106,7 @@ Orquestra a seleção, recálculo e atualização do limite de crédito do(s) cliente(
 /*/
 Method CalculaLC(_cCliFat, _cTpCred, _cLoja, _cStatusFil, _lZera, _lViewLog) As Object Class ProcessaLCCliente
 Local _aArea        := GetArea()            As Array
-Local _jaRetMsgLog                          As Array
+Local _aJsonRet                             As Array
 Local _cMsg         := ""                   As Character
 Local _oSaldoRet    := JsonObject():New()   As Object
 
@@ -151,11 +151,11 @@ If !Empty(Self:_cCliFat)
     _oSaldoRet := Self:oSaldoLC
 EndIf
 Self:Gravalog("99", "Final do cálculo de Limite de Crédito")
-If .Not. Self:_lExternalLogger .And. Self:_lViewLog
-    _jaRetMsgLog := Self:oMntMsgJson:ExibirBrowseLogs(Self:_lViewLog, GetClassName(Self))
+If .Not. Self:_lExternalLogger //.And. Self:_lViewLog
+    _aJsonRet := Self:oMntMsgJson:ExibirBrowseLogs(Self:_lViewLog, GetClassName(Self))
+    Self:oSaldoLC["logcalculo"] := _aJsonRet
+    _oSaldoRet := Self:oSaldoLC
 EndIf
-//Guardo o log e retorno para caso seja necesssario gravar 
-_oSaldoRet["log_lc"] := _jaRetMsgLog
 RestArea(_aArea)
 Return _oSaldoRet
 
@@ -198,7 +198,11 @@ Begin Sequence
         _oSaldoLC["calculo"]["valor_atraso"]    := Self:CalcTitulo(.F.)
         _oSaldoLC["calculo"]["valor_bo"]        := Self:CalcPedBO(.T.)
         _oSaldoLC["calculo"]["valor_pedido"]    := Self:CalcPedBO(.F.)
-        _nValCalculado                          := IIf(SA1->A1_XLCFIL == "1", 0, _oSaldoLC["calculo"]["valor_pedido"])
+        //_nValCalculado                          := IIf(SA1->A1_XLCFIL == "1", 0, _oSaldoLC["calculo"]["valor_pedido"])
+        _nValCalculado                          := _oSaldoLC["calculo"]["valor_aberto"]
+        _nValCalculado                          += _oSaldoLC["calculo"]["valor_atraso"]
+        _nValCalculado                          += _oSaldoLC["calculo"]["valor_bo"]
+        _nValCalculado                          += _oSaldoLC["calculo"]["valor_pedido"]
         _oSaldoLC["calculo"]["valor_calculado"] := _nValCalculado
         _oSaldoLC["calculo"]["valor_deposito"]  := Self:CalculaDepositoLC()
         Self:oSaldoLC := _oSaldoLC
@@ -279,7 +283,7 @@ Begin Sequence
         _oGrava["a1_xblqven"] := " "
         _oGrava["a1_xstafp"]  := " "
     Else
-        _nSaldo := (_oGrava["a1_xlc"] - (_oCalculo["valor_aberto"] + _oCalculo["valor_calculado"]))
+        _nSaldo := (_oGrava["a1_xlc"] - (_oCalculo["valor_aberto"] + _oCalculo["valor_atraso"] ))
         _oGrava["a1_xfpatr"] := _oCalculo["valor_atraso"]
         _oGrava["a1_xlmusa"] := _oCalculo["valor_aberto"]
         _oGrava["a1_xvalbo"] := _oCalculo["valor_bo"]
@@ -350,8 +354,8 @@ Method GetClientJson(_lVazio) As Object Class ProcessaLCCliente
 Local _oJson          := JsonObject():New() As Object
 Local _oCalculo       := JsonObject():New() As Object
 Local _oGrava         := JsonObject():New() As Object
-Local _oSaldoDeposito := JsonObject():New() As Object
-Local _oParametro     := JsonObject():New() As Object
+Local _osaldodeposito := JsonObject():New() As Object
+Local _oparametro     := JsonObject():New() As Object
 Local _nRegSA1        := SA1->(Recno())     As Numeric
 Local _nPos           := 0                  As Numeric
 Local _cFilial        := ""                 As Character
@@ -398,10 +402,10 @@ Default _lVazio := .F.
     _oCalculo["valor_calculado"]        := 0
     _oCalculo["valor_deposito"]         := 0
 
-    _oSaldoDeposito["saldocli"]        := 0
-    _oSaldoDeposito["saldodisponivel"] := 0
-    _oSaldoDeposito["valordeposito"]   := 0
-    _oSaldoDeposito["itens"]           := {}
+    _osaldodeposito["saldocli"]        := 0
+    _osaldodeposito["saldodisponivel"] := 0
+    _osaldodeposito["valordeposito"]   := 0
+    _osaldodeposito["itens"]           := {}
 
     If Len(_aFilial) == 0
         AAdd(_aFilial, {"9", cFilAnt})
@@ -409,14 +413,14 @@ Default _lVazio := .F.
 
     For _nPos := 1 To Len(_aFilial)
         _cFilial := AllTrim(_aFilial[_nPos, 2])
-        _oParametro[_cFilial] := Self:FilParametro(_cFilial)
+        _oparametro[_cFilial] := Self:FilParametro(_cFilial)
     Next _nPos
 
     _oJson["grava"]             := _oGrava
     _oJson["calculo"]           := _oCalculo
-    _oJson["oSaldoDeposito"]    := _oSaldoDeposito
-    _oJson["oparametro"]        := _oParametro
-    _oJson["log_lc"]            := {}
+    _oJson["osaldodeposito"]    := _osaldodeposito
+    _oJson["oparametro"]        := _oparametro
+    _oJson["logcalculo"]        := JsonObject():New()
 
     If _lVazio
         SA1->(DbGoTo(_nRegSA1))
@@ -428,7 +432,7 @@ Return _oJson
 Retorna em JsonObject os parâmetros de Limite de Crédito configurados para a filial.
 /*/
 Method FilParametro(_cFilOri) As Object Class ProcessaLCCliente
-Local _oParametro   := JsonObject():New()                                  As Object
+Local _oparametro   := JsonObject():New()                                  As Object
 Local _cPgFP        := AllTrim(SuperGetMV("CMV_PEC018", , ""        , _cFilOri))    As Character
 Local _cPgCAOA      := AllTrim(SuperGetMV("CMV_CPFTLC", , ""        , _cFilOri))    As Character
 Local _cPgNAval     := AllTrim(SuperGetMV("MV_CPNCLC" , , ""        , _cFilOri))    As Character
@@ -442,23 +446,22 @@ Local _cTipoPedGar	:= AllTrim(SuperGetMV( "CMV_PEC51", ,"012;022"  , _cFilOri)) 
 Local _nFatorRed    := SuperGetMV("CMV_PEC035"        , , 0         , _cFilOri)     As Numeric
 Local _nDiasAtraso  := SuperGetMV("CMV_PEC027"        , , 3         , _cFilOri)     As Numeric
 
-    _oParametro["id_forplan"]           := _cPgFP
-    _oParametro["condpgto_lc"]          := _cPgCAOA
-    _oParametro["condpgtonvld_lc"]      := _cPgNAval
-    _oParametro["condpgespecial_lc"]    := _cTpPgtoEsp
-    _oParametro["condpgtodeposito_lc"]  := _cTpgDeposito
-    _oParametro["tpoper_lc"]            := _cTpOper
-    _oParametro["farredonda_lc"]        := _nFatorRed
-    _oParametro["balcao_lc"]            := _cOrcBalcao
-    _oParametro["diasatrazo_lc"]        := _nDiasAtraso
-    _oParametro["tpedtransf_lc"]        := _cTPedTransf    
-    _oParametro["clilibcred_lc"]        := _cCliLibCred
-    _oParametro["pedidogarntia_lc"]     := _cTipoPedGar
-    _oParametro["clifat"]               := Self:_cCliFat
-    _oParametro["lojafat"]              := Self:_cLojaFat
-    _oParametro["log_lc"]               := {}               //""
+    _oparametro["id_forplan"]           := _cPgFP
+    _oparametro["condpgto_lc"]          := _cPgCAOA
+    _oparametro["condpgtonvld_lc"]      := _cPgNAval
+    _oparametro["condpgespecial_lc"]    := _cTpPgtoEsp
+    _oparametro["condpgtodeposito_lc"]  := _cTpgDeposito
+    _oparametro["tpoper_lc"]            := _cTpOper
+    _oparametro["farredonda_lc"]        := _nFatorRed
+    _oparametro["balcao_lc"]            := _cOrcBalcao
+    _oparametro["diasatrazo_lc"]        := _nDiasAtraso
+    _oparametro["tpedtransf_lc"]        := _cTPedTransf    
+    _oparametro["clilibcred_lc"]        := _cCliLibCred
+    _oparametro["pedidogarntia_lc"]     := _cTipoPedGar
+    _oparametro["clifat"]               := Self:_cCliFat
+    _oparametro["lojafat"]              := Self:_cLojaFat
 
-Return _oParametro
+Return _oparametro
 
 /*/{Protheus.doc} SelectProcesso
 Seleciona os registros da SA1 elegíveis ao cálculo de Limite de Crédito.
@@ -603,6 +606,7 @@ Local _cPgNAval     := ""                   As Character
 Local _cTpOper      := ""                   As Character
 Local _cTpPgtoEsp   := ""                   As Character
 Local _cTpgDeposito := ""                   As Character
+Local _cGarantia    := ""                   As Character
 Local _cCliFat      := SA1->A1_COD          As Character
 Local _cAliasPesq   := GetNextAlias()       As Character
 Local _cFilSC5      := ""                   As Character
@@ -611,23 +615,24 @@ Local _cFilSC9      := ""                   As Character
 Local _cFilSF4      := ""                   As Character
 Local _cWhereSC5    := ""                   As Character
 Local _cWhereSC6    := ""                   As Character
-Local _oParametro   := JsonObject():New()   As Object
+Local _oparametro   := JsonObject():New()   As Object
 
 Default _lBo := .F.
 
-    If Self:oSaldoLC["oParametro"]:HasProperty(_cFilOri)
-        _oParametro := Self:oSaldoLC["oParametro"][_cFilOri]
+    If Self:oSaldoLC["oparametro"]:HasProperty(_cFilOri)
+        _oparametro := Self:oSaldoLC["oparametro"][_cFilOri]
     Else
-        _oParametro := Self:FilParametro(_cFilOri)
+        _oparametro := Self:FilParametro(_cFilOri)
     EndIf
 
-    _cPgFP        := _oParametro["id_forplan"]
-    _cPgCAOA      := _oParametro["condpgto_lc"]
-    _cPgNAval     := _oParametro["condpgtonvld_lc"]
-    _cTpOper      := _oParametro["tpoper_lc"]
-    _cTpgDeposito := _oParametro["condpgtodeposito_lc"]
-    _cTpPgtoEsp   := _oParametro["condpgespecial_lc"]
-    _nFatorRed    := _oParametro["farredonda_lc"]
+    _cPgFP          := _oparametro["id_forplan"]
+    _cPgCAOA        := _oparametro["condpgto_lc"]
+    _cPgNAval       := _oparametro["condpgtonvld_lc"]
+    _cTpOper        := _oparametro["tpoper_lc"]
+    _cTpgDeposito   := _oparametro["condpgtodeposito_lc"]
+    _cTpPgtoEsp     := _oparametro["condpgespecial_lc"]
+    _nFatorRed      := _oparametro["farredonda_lc"]
+    _cGarantia      := _oparametro["pedidogarntia_lc"]  
 
     _cFilSC5 := FWXFilial("SC5", _cFilOri)
     _cFilSC6 := FWXFilial("SC6", _cFilOri)
@@ -744,11 +749,12 @@ Local _cTpPgtoEsp   := ""                                                As Char
 Local _cTpgDeposito := ""                                                As Character
 Local _cFasePrd     := ""                                                As Character
 Local _cFaseRet     := ""                                                As Character
+
 Local _nFatorRed    := 0                                                 As Numeric
 Local _nValPedBo    := 0                                                 As Numeric
 Local _nPosCpo      := 0                                                 As Numeric
 Local _nPos         := 0                                                 As Numeric
-Local _oParametro   := JsonObject():New()                                As Object
+Local _oparametro   := JsonObject():New()                                As Object
 
 Default _lBo := .F.
 
@@ -764,21 +770,23 @@ Begin Sequence
     For _nPos := 1 To Len(_cFasePrd)
         _cFaseRet += SubStr(_cFasePrd, _nPos, 1) + ";"
     Next _nPos
-    If Self:oSaldoLC["oParametro"]:HasProperty(_cFilOri)
-        _oParametro := Self:oSaldoLC["oParametro"][_cFilOri]
+    If Self:oSaldoLC["oparametro"]:HasProperty(_cFilOri)
+        _oparametro := Self:oSaldoLC["oparametro"][_cFilOri]
     Else
-        _oParametro := Self:FilParametro(_cFilOri)
+        _oparametro := Self:FilParametro(_cFilOri)
     EndIf
-    _cPgFP          := _oParametro["id_forplan"]
-    _cPgCAOA        := _oParametro["condpgto_lc"]
-    _cPgNAval       := _oParametro["condpgtonvld_lc"]
-    _cTpOper        := _oParametro["tpoper_lc"]
-    _cTpPgtoEsp     := _oParametro["condpgespecial_lc"]
-    _cTpgDeposito   := _oParametro["condpgtodeposito_lc"]
-    _nFatorRed      := _oParametro["farredonda_lc"]
+    _cPgFP          := _oparametro["id_forplan"]
+    _cPgCAOA        := _oparametro["condpgto_lc"]
+    _cPgNAval       := _oparametro["condpgtonvld_lc"]
+    _cTpOper        := _oparametro["tpoper_lc"]
+    _cTpPgtoEsp     := _oparametro["condpgespecial_lc"]
+    _cTpgDeposito   := _oparametro["condpgtodeposito_lc"]
+    _nFatorRed      := _oparametro["farredonda_lc"]
     _cFilVS1        := FWXFilial("VS1", _cFilOri)
     _cFilVS3        := FWXFilial("VS3", _cFilOri)
     _cFilSF4        := FWXFilial("SF4", _cFilOri)
+    _cGarantia      := _oparametro["pedidogarntia_lc"]  
+
     If SA1->A1_XTPCRED == "2" .And. !Empty(_cPgFP)
         _cWhereVS1 += " AND VS1.VS1_FORPAG IN " + FormatIn(_cPgFP, ";") + " "
     ElseIf SA1->A1_XTPCRED == "2" .And. !Empty(_cPgCAOA)
@@ -798,9 +806,15 @@ Begin Sequence
     Else
         _cWhereVS1 += " AND VS1.VS1_STATUS IN ('R','F','4') "
     EndIf
+
+    If !Empty(_cPgNAval)
+        _cWhereVS1 += " AND VS1.VS1_XTPPED NOT IN " + FormatIn(_cGarantia, ";") + " "
+    EndIf
+
     If !Empty(_cTpOper)
         _cWhereVS3 += " AND VS3.VS3_OPER IN " + FormatIn(_cTpOper, ";") + " "
     EndIf
+
     _cFaseRet  := "%" + FormatIn(_cFaseRet, ";") + "%"
     _cWhereVS1 := "%" + _cWhereVS1 + "%"
     _cWhereVS3 := "%" + _cWhereVS3 + "%"
@@ -969,10 +983,10 @@ Begin Sequence
         AAdd(_aItens, _oItemDep)
         (_cAliasPesq)->(DbSkip())
     EndDo
-    Self:oSaldoLC["oSaldoDeposito"]["saldocli"]        := _nValDeposito
-    Self:oSaldoLC["oSaldoDeposito"]["saldodisponivel"] := _nValDeposito
-    Self:oSaldoLC["oSaldoDeposito"]["valordeposito"]   := _nValDeposito
-    Self:oSaldoLC["oSaldoDeposito"]["itens"]           := _aItens
+    Self:oSaldoLC["osaldodeposito"]["saldocli"]        := _nValDeposito
+    Self:oSaldoLC["osaldodeposito"]["saldodisponivel"] := _nValDeposito
+    Self:oSaldoLC["osaldodeposito"]["valordeposito"]   := _nValDeposito
+    Self:oSaldoLC["osaldodeposito"]["itens"]           := _aItens
 End Sequence
 
 If Select(_cAliasPesq) <> 0
@@ -1106,7 +1120,7 @@ Local _cAliasPrc    := ""                   As Character
 Local _cMsg         := ""                   As Character
 Local _cFilial      := ""                   As Character
 Local _aFilProcessa := {}                   As Array
-Local _oParametro   := JsonObject():New()   As Object
+Local _oparametro   := JsonObject():New()   As Object
 
 Default _cCliFat := ""
 Default _cFilOri := ""
@@ -1153,20 +1167,15 @@ Begin Sequence
             Break
         EndIf
         _cFilial              := AllTrim(_aFilProcessa[_nPosCpo, 2])
-        _oParametro[_cFilial] := Self:FilParametro(_cFilial)
+        _oparametro[_cFilial] := Self:FilParametro(_cFilial)
     Else
         For _nPos := 1 To Len(_aFilProcessa)
             _cFilial              := AllTrim(_aFilProcessa[_nPos, 2])
-            _oParametro[_cFilial] := Self:FilParametro(_cFilial)
+            _oparametro[_cFilial] := Self:FilParametro(_cFilial)
         Next _nPos
     EndIf
 End Sequence
-
-If !Empty(_cMsg)
-    //_oParametro["log_lc"] := _cMsg
-    aAdd(_oParametro["log_lc"], _cMsg )
-EndIf
-Return _oParametro
+Return _oparametro
 
 /*/{Protheus.doc} MntLayout
 Define o layout personalizado de colunas e legendas no ZMntMsgJson para ProcessaLCCliente.

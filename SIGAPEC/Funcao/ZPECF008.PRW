@@ -330,14 +330,17 @@ Local _cHsFinal
 Local _cCdEmpWIS
 Local _cLojaCredito
 Local _cFaseRet
+Local _oFaseRet
 Local _cTP
+
 Private _lZerado      := .F.
+
+Begin Sequence
 _dInicio 	:= Date()
 _cHsInicio 	:= SubsTr(Time(),1,5)
 _dFinal 	:= Date() 
 _cHsFinal	:= Substr(Time(),1,5)
 
-Begin Sequence
 	//Definir as fases que serao atendidas no processo
 	_nPosCpo := AT(_cFaseConf, _cFaseOrc)
 	If _nPosCpo == 0 
@@ -783,37 +786,46 @@ Begin Sequence
 						//Caso esteja com bloqueio de limite verificar se e possivel utilizar o limite para os itens existentes em quanto o valor estiver atendendo a quantidade
 						If _lRet 
 							//Verifica Limite de Credito
-
+							/*
 							_Tipo := U_zTpPed( VS1->VS1_XTPPED )
 							If  VS1->VS1_XTPPED == _Tipo  //  Cintia Araujo 17/03/2025
 								_lRet 		:= .T.   
 								_lValCred 	:= .T.
 							Else
+							*/
 							//AJUSTE PARA UTILIZAR LIMITE DE CR?DITO PARCIAL - RETIRADO CALCULO DAC 09/12/2022
-								If "3" $ _cFaseOrc  //somente se estiver na fase do orcamento conforme alinhado com Ze 30/11/2021
-									_cFaseRet := U_XFASEORC("3" /*_cFase*/, /*_cGrupo*/, /*_cCodPro*/, @_nLimAvalia) //Verifica se passa pela Fase Limite de Credito
-									If Empty(_cFaseRet)  //quando retorna em branco nao conseguiu definir limite de credito
-										_lRet 		:= .F.   
-										_lValCred 	:= .F.
-										Disarmtransaction()
-									EndIf
-								Else
-									//Conforme Jose TOTVS caso esteja nesta fase voltar para zero se nao 01/12/2021 
-									If VS1->VS1_STATUS == "3"
-										VS1->(RecLock("VS1",.F.))
-											VS1->VS1_STATUS := "0"
-											VS1->VS1_XBO    := "N"
-											VS1->VS1_DATALT := Date()
-											VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
-										VS1->(MsUnlock())
-										//_lRet	:= .F.  DEIXAR CONTINUAR
-									EndIf
+							
+							_lRet 		:= .T.   
+							_lValCred 	:= .T.
+							If "3" $ _cFaseOrc  //somente se estiver na fase do orcamento conforme alinhado com Ze 30/11/2021
+								_oFaseRet := U_XFASEORC("3" /*_cFase*/, /*_cGrupo*/, /*_cCodPro*/, @_nLimAvalia) //Verifica se passa pela Fase Limite de Credito
+								_oGrava   := _oFaseDcto["calculolc"]:GetJsonObject("grava")
+								_cFaseRet := _oFaseRet["fase"]
+								If Empty(_cFaseRet)  //quando retorna em branco nao conseguiu definir limite de credito
+									_lRet 		:= .F.   
+									_lValCred 	:= .F.
+									Disarmtransaction()
+								EndIf
+							Else
+								//Conforme Jose TOTVS caso esteja nesta fase voltar para zero se nao 01/12/2021 
+								If VS1->VS1_STATUS == "3"
+									VS1->(RecLock("VS1",.F.))
+										VS1->VS1_STATUS := "0"
+										VS1->VS1_XBO    := "N"
+										VS1->VS1_DATALT := Date()
+										VS1->VS1_XHRALT	:= SubsTr(Time(),1,5)
+									VS1->(MsUnlock())
+									//_lRet	:= .F.  DEIXAR CONTINUAR
 								EndIf
 							EndIf
-						
+							//EndIf
+					
 							//Utilizar limite de credito Parcial
 							//PEC031 - Limite de Credito - Revitalizacao
 							If _lRet .And. "3" $ _cFaseOrc  .And. _cFaseRet == "3" //somente se estiver na fase do orcamento conforme alinhado com Ze 30/11/2021
+								If  (SA1->A1_XSTAFP $ "1" .OR. (SA1->A1_XSTAFP == "3" .AND. SA1->A1_XBLQVEN == "2") ) //.AND. _nLimAvalia > 0 
+
+							
 								_cLojaCredito := U_XLJLCREDito(_cCliFat)  //funcao ja posiciona SA1
 								//"1=Credito Disponivel;2=Falta de Saldo;3=Titulos Em Atraso;4=Credito Vencido;5=Bloqueado
 								If Empty(_cLojaCredito)

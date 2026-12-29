@@ -81,10 +81,9 @@ Executa a validação do documento e retorna a fase calculada ("0" liberado ou fas
 /*/
 Method RetornaFase(_cFaseDcto, _cTabela, _nRegPrc, _lViewLog) As Variant Class ProcessaFaseLC
 Local _aArea        := GetArea()    As Array
+Local _aJsonRet                     As Array 
 Local _cMsg         := ""           As Character
 Local _cDoc         := ""           As Character
-Local _cLog                         As Character 
-Local _jaRetMsgLog                  As Json
 
 Default _cFaseDcto  := ""
 Default _cTabela    := ""
@@ -97,6 +96,10 @@ Begin Sequence
     Self:_nRegPrc   := _nRegPrc
     Self:_lViewLog  := IIf(Self:_lJob, .F., _lViewLog)
     Self:_cFaseDcto := AllTrim(_cFaseDcto)
+
+    Self:Gravalog("00", "Usuário " + Upper(AllTrim(UsrRetName(RetCodUsr()))) + ;
+                  " iniciou processo de fase do documento " + _cDoc + ;
+                  " às " + Time() + " do dia " + DtoC(Date()), , , , , , _cDoc)
 
     If .Not. Self:_lExternalLogger
         Self:oMntMsgJson:ConfigParametros()
@@ -118,9 +121,6 @@ Begin Sequence
     Else
         _cDoc := AllTrim(SC5->C5_NUM)
     EndIf
-    Self:Gravalog("00", "Usuário " + Upper(AllTrim(UsrRetName(RetCodUsr()))) + ;
-                  " iniciou processo de fase do documento " + _cDoc + ;
-                  " às " + Time() + " do dia " + DtoC(Date()), , , , , , _cDoc)
     If .Not. Self:_lJob
         FWMsgRun(, {|| Self:ProcessData()}, "Processando", "Analisando Status e Limite de Crédito, por favor aguarde...")
     Else
@@ -128,18 +128,17 @@ Begin Sequence
     EndIf
 End Sequence
 
-If ValType(Self:oFaseDcto) == "J" .Or. Self:oFaseDcto:HasProperty("fase") .Or. ValType(Self:oFaseDcto["fase"]) == "C"
-    _cMsg := "Não montado a Fae do documento, em ProcessaFaseLC."
+If ValType(Self:oFaseDcto) <> "J" .Or. !Self:oFaseDcto:HasProperty("fase") .Or. ValType(Self:oFaseDcto["fase"]) <> "C"
+    _cMsg := "Não montado a Fase do documento, em ProcessaFaseLC."
     Self:Gravalog("02", _cMsg)
-    Self:oFaseDcto["log"]   := {_cMsg}
     Self:oFaseDcto["fase"]  := ""
 EndIf
 Self:Gravalog("99", "Usuário " + Upper(AllTrim(UsrRetName(RetCodUsr()))) + ;
               " finalizou processo de fase do documento " + _cDoc + ;
               " às " + Time() + " do dia " + DtoC(Date()), , , , , , _cDoc)
 If .Not. Self:_lExternalLogger //.And. Self:_lViewLog
-    _jaRetMsgLog := Self:oMntMsgJson:ExibirBrowseLogs(Self:_lViewLog, GetClassName(Self))
-    _cLog       := ""
+    _aJsonRet := Self:oMntMsgJson:ExibirBrowseLogs(Self:_lViewLog, GetClassName(Self))
+    Self:oFaseDcto["logfase"] := _aJsonRet
 EndIf
 RestArea(_aArea)
 Return Self:oFaseDcto
@@ -189,11 +188,7 @@ Begin Sequence
  
     Self:oFaseDcto  := _oFaseDcto
     _cFaseRet       := _oFaseDcto["fase"]
-    //Neste caso não é para validar calculo de docto
-    If !_oFaseDcto["montacalculolc"] 
-        _cFaseRet := "0"
-        _cMsg := _oFaseDcto["log"]
-        Self:Gravalog("03", _cMsg, , , , , _oFaseDcto["registro"], _oFaseDcto["pedido"])
+    If .not. _oFaseDcto["valida"] 
         Break
     Endif 
     
@@ -204,14 +199,8 @@ Begin Sequence
         Break
     EndIf
 
-    If !Empty(_oFaseDcto["log"])
-        _cMsg := _oFaseDcto["log"]
-        Self:Gravalog("02", _cMsg, , , , , _oFaseDcto["registro"], _oFaseDcto["pedido"])
-        Break
-    EndIf
-
     //Caso esteja indor masa a fase de separação liberar 
-    If _cFaseRet $ _cFaseSepara
+    If .not. Empty(_cFaseSepara) .And. _cFaseRet $ _cFaseSepara
         Break
     Endif
 
@@ -224,8 +213,8 @@ Begin Sequence
     _oCalculoLC := ProcessaLCCliente():New(Self:oMntMsgJson)
     _oParFil    := _oCalculoLC:LocalizaCliLC(_cCliFat, _cFilOri)
 
-    If ValType(_oParFil) <> "J" .Or. (_oParFil:HasProperty("log_lc") .And. Len(_oParFil["log_lc"]) > 0)
-        _cMsg := IIf(ValType(_oParFil) == "J" .And. _oParFil:HasProperty("log_lc"), _oParFil["log_lc"], "Falha ao localizar parâmetros de LC.")
+    If ValType(_oParFil) <> "J" 
+        _cMsg := "Falha ao localizar parâmetros de LC."
         Self:Gravalog("02", _cMsg, , , , , _oFaseDcto["registro"], _oFaseDcto["pedido"])
         Break
     EndIf
@@ -306,7 +295,9 @@ Begin Sequence
     EndIf
 
     _oFaseGrava   := _oFaseRet:GetJsonObject("grava")
+    _oFaseDcto["grava"]     := _oFaseGrava
     _oFaseCalculo := _oFaseRet:GetJsonObject("calculo")
+    _oFaseDcto["calculolc"] := _oFaseCalculo
     _cCliente     := AllTrim(_oFaseRet["a1_cod"])
     _cLojaCli     := AllTrim(_oFaseRet["a1_loja"])
     _cStatusCli   := AllTrim(_oFaseGrava["a1_xstafp"])
@@ -354,13 +345,14 @@ Return _cFaseRet
 Valida e serializa os campos do orçamento VS1 para um JsonObject.
 /*/
 Method GetVS1Json(_lVazio) As Object Class ProcessaFaseLC
-Local _oJson       := JsonObject():New()                                As Object
-Local _oCalculoLC  := JsonObject():New()                                As Object
-Local _nTotPed     := 0                                                 As Numeric
-Local _cTpOper     := ""                                                As Character
-Local _cLog        := ""                                                As Character
-Local _cFaseRet    := ""                                                As Character
-Local _cFaseSepara := AllTrim(GetNewPar("MV_MIL0095", "4"))             As Character
+Local _oJson        := JsonObject():New()                                As Object
+Local _oCalculoLC   := JsonObject():New()                                As Object
+Local _oGrava       := JsonObject():New()                                As Object
+Local _nTotPed      := 0                                                 As Numeric
+Local _cTpOper      := ""                                                As Character
+Local _cLog         := ""                                                As Character
+Local _cFaseRet     := ""                                                As Character
+Local _cFaseSepara  := AllTrim(GetNewPar("MV_MIL0095", "4"))             As Character
 
 Default _lVazio := .F.
 
@@ -410,10 +402,17 @@ _oJson["condpag"]           := AllTrim(VS1->VS1_FORPAG)
 _oJson["status"]            := _cFaseRet
 _oJson["vldeposito"]        := 0
 _oJson["fase"]              := _cFaseRet
-_oJson["log"]               := {_cLog}
 _oJson["registro"]          := VS1->(Recno())
 _oJson["calculolc"]         := _oCalculoLC
-_oJson["montacalculolc"]    := Self:FAvaliaVS1(_oJson)  
+_oJson["grava"]             := _oGrava
+_oJson["valida"]            := Self:FAvaliaVS1(_oJson)
+_oJson["logfase"]           := JsonObject():New()
+
+//Caso exista log de erros
+If !Empty(_cLog)
+    Self:Gravalog("02", _cLog, , , , , _oJson["registro"], _oJson["pedido"])
+    _oJson["valida"] := .F.   //Não deixar continuar
+Endif
 
 Return _oJson
 
@@ -421,11 +420,12 @@ Return _oJson
 Valida e serializa os campos do pedido de venda SC5 para um JsonObject.
 /*/
 Method GetSC5Json(_lVazio) As Object Class ProcessaFaseLC
-Local _oJson      := JsonObject():New() As Object
-Local _oCalculoLC := JsonObject():New() As Object
-Local _nTotPed    := 0                  As Numeric
-Local _cTpOper    := ""                 As Character
-Local _cLog       := ""                 As Character
+Local _oJson        := JsonObject():New() As Object
+Local _oCalculoLC   := JsonObject():New() As Object
+Local _oGrava       := JsonObject():New()                                As Object
+Local _nTotPed      := 0                  As Numeric
+Local _cTpOper      := ""                 As Character
+Local _cLog         := ""                 As Character
 
 Default _lVazio := .F.
 
@@ -445,11 +445,6 @@ Begin Sequence
         _cLog := "Pedido Bloqueado por verba!"
         Break
     EndIf
-    Self:FAvaliaSC6()
-    If Empty(_cTpOper)
-        _cLog := "Não localizado Tipo de Operação para o Pedido !"
-        Break
-    Endif     
     If _nTotPed <= 0
         _cLog := "Não localizado Valor Total do Pedido !"
         Break
@@ -459,37 +454,25 @@ End Sequence
 _oJson["filial"]            := SC5->C5_FILIAL
 _oJson["pedido"]            := AllTrim(SC5->C5_NUM)
 _oJson["clifat"]            := AllTrim(SC5->C5_CLIENTE)
-_oJson["lojafat"]            := AllTrim(SC5->C5_LOJA)
+_oJson["lojafat"]           := AllTrim(SC5->C5_LOJA)
 _oJson["vlrdoc"]            := _nTotPed
 _oJson["tpoperacao"]        := AllTrim(_cTpOper)
 _oJson["condpag"]           := AllTrim(SC5->C5_CONDPAG)
 _oJson["status"]            := "0"
 _oJson["vldeposito"]        := 0
 _oJson["fase"]              := ""
-_oJson["log"]               := {_cLog}
 _oJson["registro"]          := SC5->(Recno())
 _oJson["calculolc"]         := _oCalculoLC
-_oJson["montacalculolc"]    := Self:FAvaliaSC6(_oJson)  
+_oJson["grava"]             := _oGrava
+_oJson["valida"]            := Self:FAvaliaSC6(_oJson)
+_oJson["logfase"]           := JsonObject():New()
 
+//Caso exista log de erros
+If Empty(_cLog)
+    Self:Gravalog("02", _cLog, , , , , _oJson["registro"], _oJson["pedido"])
+    _oJson["valida"] := .F.   //Não deixar continuar
+Endif
 Return _oJson
-
-/*/{Protheus.doc} Gravalog
-Envia mensagem de log para o objeto ZMntMsgJson associado.
-/*/
-Method Gravalog(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson) As Variant Class ProcessaFaseLC
-Default _nLinha    := 0
-Default _cCampo    := ""
-Default _xValorCpo := ""
-Default _xValorXls := ""
-Default _nReg      := 0
-Default _cDoc      := ""
-Default _oJson     := Nil
-
-    If ValType(Self:oMntMsgJson) == "O"
-        Self:oMntMsgJson:AddMsgByRef(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
-    EndIf
-Return Nil
-
 
 
 /*/{Protheus.doc} FAvaliaSC6
@@ -502,10 +485,9 @@ Local _cFilSF4      := ""                            As Character
 Local _cFilPed      := ""                            As Character
 Local _cNumPed      := ""                            As Character 
 Local _cLog         := ""                            As Character
-Local _cTpOperacao  := ""                            As Character
-Local _nTotPedido   := 0                             As Numeric
-Local _lRet         := .T.                           As Logical
+Local _lRet         := .F.                           As Logical
 
+Begin Sequence    
     _cFilPed        := SC5->C5_FILIAL
     _cNumPed        := SC5->C5_NUM
     _cFilSC6        := FWXFilial("SC6", _cFilPed)
@@ -529,30 +511,30 @@ Local _lRet         := .T.                           As Logical
                         )          
     EndSql
 
-    If (_cAliasPesq)->(!Eof()) .And. (_cAliasPesq)->TIT_PEDIDO == 0 .AND. Empty((_cAliasPesq)->OPER)
+    If (_cAliasPesq)->(Eof()) .And. (_cAliasPesq)->TIT_PEDIDO == 0 .And. Empty((_cAliasPesq)->OPER)
         _cLog           := "Não localizado Tipo de Operação para o Orçamento, que gera faturamento " + _cNumPed + "!"
-        //_oJson["log"]   := _cLog
-        _lRet           := .F.   //indica que nao devera execurtar calculo de limite de credito, pois nao tem tipo de operacao
-    Else 
-        _cTpOperacao    := AllTrim((_cAliasPesq)->OPER)
-        _nTotPedido     := (_cAliasPesq)->TIT_PEDIDO
-    EndIf
-    //iniciar o log conforme o ultimo (que pode ter informação que aborta) caso exista e não passe nas condições abaixo
-    _cLog := _oJson["log"]  //mantenho o log
-    If _lRet .And. Empty(_cTpOperacao)
-        _cLog := "Não localizado Tipo de Operação para o Orçamento " + _cNumPed + "!"
-    Endif    
-    If _lRet .And. _nTotPedido <= 0
-        _cLog := "Não localizado Valor Total do Orçamento " + _cNumPed + "!"
+        Break
     Endif     
-    _oJson["vlrdoc"]     := _nTotPedido
-    _oJson["tpoperacao"] := _cTpOperacao
-    //_oJson["log"]        := _cLog
-    aAdd(_oParametro["log_lc"], _cLog)     
+    If Empty((_cAliasPesq)->OPER)
+        _cLog := "Não localizado Tipo de Operação para o Orçamento " + _cNumPed + "!"
+        Break 
+    Endif    
+    If (_cAliasPesq)->TIT_PEDIDO <= 0
+        _cLog := "Não localizado Valor Total do Orçamento " + _cNumPed + "!"
+        Break
+    Endif     
+    _oJson["vlrdoc"]        := (_cAliasPesq)->TIT_PEDIDO
+    _oJson["tpoperacao"]    := (_cAliasPesq)->OPER
+    _lRet                   := .T.
+End Sequence 
 
-    If Select(_cAliasPesq) <> 0
-        (_cAliasPesq)->(DbCloseArea())
-    EndIf
+If !Empty(_cLog)
+    Self:Gravalog("02", _cLog, , , , , _oJson["registro"], _oJson["pedido"])
+Endif
+
+If Select(_cAliasPesq) <> 0
+    (_cAliasPesq)->(DbCloseArea())
+EndIf
 Return _lRet
 
 
@@ -567,10 +549,9 @@ Local _cFilSF4     := ""                            As Character
 Local _cFilOrc     := ""                            As Character
 Local _cNumOrc     := ""                            As Character 
 Local _cLog        := ""                            As Character
-Local _cTpOperacao := ""                            As Character
-Local _nTotPedido  := 0                             As Numeric
-Local _lRet        := .T.                           As Logical
+Local _lRet        := .F.                           As Logical
 
+Begin Sequence
     _cFilOrc        := VS1->VS1_FILIAL
     _cNumOrc        := VS1->VS1_NUMORC
     _cFilVS3       := FWXFilial("VS3", _cFilOrc)
@@ -595,29 +576,48 @@ Local _lRet        := .T.                           As Logical
 
     If (_cAliasPesq)->(!Eof()) .And. (_cAliasPesq)->TIT_PEDIDO == 0 .AND. Empty((_cAliasPesq)->OPER)
         _cLog           := "Não localizado Tipo de Operação para o Orçamento, que gera faturamento " + _cNumOrc + "!"
-        //_oJson["log"]   := _cLog
-        _lRet           := .F.   //indica que nao devera execurtar calculo de limite de credito, pois nao tem tipo de operacao
-    Else 
-        _cTpOperacao    := AllTrim((_cAliasPesq)->OPER)
-        _nTotPedido     := (_cAliasPesq)->TIT_PEDIDO
-    EndIf
+        Break
+    Endif         
     //iniciar o log conforme o ultimo (que pode ter informação que aborta) caso exista e não passe nas condições abaixo
-    If _lRet .And. Empty(_cTpOperacao)
+    If Empty((_cAliasPesq)->OPER)
         _cLog := "Não localizado Tipo de Operação para o Orçamento " + _cNumOrc + "!"
+        Break
     Endif    
-    If _lRet .And. _nTotPedido <= 0
+    If _lRet .And. (_cAliasPesq)->TIT_PEDIDO <= 0
         _cLog := "Não localizado Valor Total do Orçamento " + _cNumOrc + "!"
+        Break
     Endif     
-    _oJson["vlrdoc"]     := _nTotPedido
-    _oJson["tpoperacao"] := _cTpOperacao
-    //_oJson["log"]        := _cLog
-    aAdd(_oParametro["log_lc"], _cLog)     
-
-    If Select(_cAliasPesq) <> 0
-        (_cAliasPesq)->(DbCloseArea())
-    EndIf
-
+    _oJson["vlrdoc"]        := (_cAliasPesq)->TIT_PEDIDO
+    _oJson["tpoperacao"]    := (_cAliasPesq)->OPER
+    _lRet                   := .T.
+End Sequence
+If Select(_cAliasPesq) <> 0
+    (_cAliasPesq)->(DbCloseArea())
+EndIf
+If !Empty(_cLog)
+    Self:Gravalog("02", _cLog, , , , , _oJson["registro"], _oJson["pedido"])
+Endif
 Return _lRet
+
+
+
+/*/{Protheus.doc} Gravalog
+Envia mensagem de log para o objeto ZMntMsgJson associado.
+/*/
+Method Gravalog(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson) As Variant Class ProcessaFaseLC
+Default _nLinha    := 0
+Default _cCampo    := ""
+Default _xValorCpo := ""
+Default _xValorXls := ""
+Default _nReg      := 0
+Default _cDoc      := ""
+Default _oJson     := Nil
+
+    If ValType(Self:oMntMsgJson) == "O"
+        Self:oMntMsgJson:AddMsgByRef(_cRef, _cMsgLog, _nLinha, _cCampo, _xValorCpo, _xValorXls, _nReg, _cDoc, _oJson)
+    EndIf
+Return Nil
+
 
 /*/{Protheus.doc} MntLayout
 Define o layout personalizado de colunas e legendas no ZMntMsgJson para ProcessaFaseLC.
