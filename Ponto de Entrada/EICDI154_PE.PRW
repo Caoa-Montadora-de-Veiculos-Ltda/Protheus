@@ -10,6 +10,7 @@ EIC010 - Quebra NF CHASSI-CONTAINER
 @since 07/02/2019
 @return logical, TRUE se executado com sucesso ou FALSE se houver erro.
 @history 16/10/2025, Luiz Alves Felizardo, Adicionado rotina para distribuir os valores dos impostos e totais do item proporcionalmente a quantidade quebrada.
+@history 28/12/2026, Joni Lima, Chamado 001094: ajuste da espera por registro em uso na geracao das notas do processo.
 @see https://start.caoatec.com.br/now/sow/record/incident/fad5d7f33b85ea10f6e903f136e45a79
 */
 user function EICDI154
@@ -455,6 +456,8 @@ user function EICDI154
 				ENDIF
 			EndIf
 		Case cParam == "ANTES_GRAVA_SD1"
+
+			fEsperaNF() //CHAMADO 001094
 			
 			IF Type("aItens") == "A" .AND. Len(aItens) > 0
 				
@@ -492,6 +495,9 @@ user function EICDI154
 				RestOrd(aOrd)
 			Endif
 		Case cParam == "GRAVACAO_SD1" //Ponto de Entrada para preencher a Array que ira gerar os itens do Documento de entrada
+
+			fEsperaNF() //CHAMADO 001094
+
 			//Array aItem vem do fonte padrão cuidado ao manipular a variavel			
 			cCase := SUBSTR(WORK1->WN_XLOTE,nTamLote,nTamCase)
 			
@@ -606,6 +612,23 @@ user function EICDI154
 	RestArea(aArea)
 
 Return lRet
+
+/*/{Protheus.doc} fEsperaNF
+Chamado 001094: na geracao das notas do processo, a gravacao dos itens parava com "Falha na tentativa de bloquear na insercao
+de dados no alias SD1". Nos testes, a parada ocorreu quando houve varias esperas por registro em uso na mesma geracao.
+Com lMsAbendLock .F. cada espera e tratada separadamente. Vale somente durante a DI154GERNF.
+@type function
+@author Joni Lima
+@since 28/12/2026
+@version 12.1.2510
+/*/
+Static Function fEsperaNF()
+
+	If FWIsInCallStack("DI154GERNF") .And. Type("lMsAbendLock") == "U"
+		_SetNamedPrvt("lMsAbendLock", .F., "DI154GERNF")
+	EndIf
+
+Return
 
 Static Function xEstNFVei()
 
@@ -825,3 +848,4 @@ if Select(_cAliasC7)>0
 EndIf
 
 Return _cRet
+
