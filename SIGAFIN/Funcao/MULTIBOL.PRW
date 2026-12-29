@@ -311,6 +311,11 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 			cSubct   := xSubCt
 		Endif
 
+		cBanco   := PadR(xBanco  , TamSX3("EE_CODIGO" )[1])
+		cAgencia := PadR(xAgencia, TamSX3("EE_AGENCIA")[1])
+		cConta   := PadR(xConta  , TamSX3("EE_CONTA"  )[1])
+		cSubct   := PadR(xSubCt  , TamSX3("EE_SUBCTA" )[1])
+
 		//uÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿
 		//³ Posiciona o SA6 (Bancos)    ³
 		//ÀÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÙ
