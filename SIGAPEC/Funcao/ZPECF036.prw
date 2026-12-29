@@ -49,7 +49,7 @@ User Function ZPECF036(_aOrcs, _cPicking, _cEmpresa, _cFilial, _lEnviaEmail, _lT
 				Break
 			Endif
 			Conout("ZPECF036 - Iniciando JOB")
-			If Type("cEmpAnt") <> "C" .or. cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilial
+			If Type("cEmpAnt") <> "C" .or. AllTrim(cEmpAnt) <> AllTrim(_cEmpresa) .or. AllTrim(cFilAnt) <> AllTrim(_cFilial)
 				Conout("ZPECF036 - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
 				RpcClearEnv()
 				//RPCSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963

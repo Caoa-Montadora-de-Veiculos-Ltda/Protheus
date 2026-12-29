@@ -4857,7 +4857,7 @@ User Function XFUNPRRGlog(_cAglutina, _cEmpresa, _cFilial, _nReprocessado, _oSay
 		If _lJob 
 			//Tratar abertura da empresa conforme enviado no parametro
 			Conout("XFUNPRRGlog - Iniciando JOB")
-			If Type("cEmpAnt") <> "C" .or. cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilial
+			If Type("cEmpAnt") <> "C" .or. AllTrim(cEmpAnt) <> AllTrim(_cEmpresa) .or. AllTrim(cFilAnt) <> AllTrim(_cFilial)
 				Conout("XFUNPRRGlog - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
 				RpcClearEnv() 
 				//RPCSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
@@ -5156,7 +5156,7 @@ User Function CAOA_TRFO( _cAglutina, _cEmpresa, _cFilial )
 		EndIf
 		//Abrir empresas
 
-		If _lJob .and. (Type("cEmpAnt") <> "C" .or. cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilial)
+		If _lJob .and. (Type("cEmpAnt") <> "C" .or. AllTrim(cEmpAnt) <> AllTrim(_cEmpresa) .or. AllTrim(cFilAnt) <> AllTrim(_cFilial))
 			Aadd(_aMens,"Orcamento - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
 			RpcClearEnv()
 			//RPCSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963

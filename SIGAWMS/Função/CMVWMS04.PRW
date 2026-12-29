@@ -199,7 +199,7 @@ Local cArqFinal   := ''
 					EndIf
 				EndIf
 				//validação para logar no sistema com empresa e filial para atualiza o xFilial.
-				If (cEmpAntc == " ") .OR. (cEmpAntc <> cEmpresa) .OR. (cFilArq == " ") .OR. (cFilantc <> cFilarq)
+				If (cEmpAntc == " ") .OR. (AllTrim(cEmpAntc) <> AllTrim(cEmpresa)) .OR. (cFilArq == " ") .OR. (AllTrim(cFilantc) <> AllTrim(cFilarq))
 					RpcSetEnv(cEmpresa,cFilArq, , ,"WMS", )
 				Endif
 				cEmpAntc := cEmpresa

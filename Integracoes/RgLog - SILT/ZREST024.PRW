@@ -120,7 +120,7 @@ Begin Sequence
 	Endif
     
 	//Tratar abertura da empresa conforme enviado no parametro
-	If cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilAtu
+	If AllTrim(cEmpAnt) <> AllTrim(_cEmpresa) .or. AllTrim(cFilAnt) <> AllTrim(_cFilAtu)
 
     	RpcClearEnv() 
     	//RPCSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963

@@ -125,7 +125,7 @@ Local _cPedido
     */
 
 	// #Virada-2510 - INICIO - Tratamento a seguir para filial enviada diferente da filial corrente.
-	If cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilAtu
+ 	If cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilAtu
 		U_ZRETMsgJson("Empresa", "A Empresa/Filial enviada na integracao esta divergente do ambiente protheus, verifique a chave PrepareIn da seção URI "+;
 	                  "e indicar no campo tenantId a empresa e filial que devem ser processados no HEADER da requisição ! ")
 		_lRet := .F.

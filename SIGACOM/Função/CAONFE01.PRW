@@ -613,9 +613,9 @@ user function IMPNFET(_aParam)
 	If lMultThre  //Multi-thread
 		// -- Inicia ambiente no modo JOB (Thread)
 		PutGlbValue(cNomeJob, "I")
-		//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
-		RpcSetEnv( _cEmp , _cFil,,cUsrRun, "COM") //, GetEnvServer() ) 
-		//__cUserID := cUsrRun //#VIRADA 2510 - nao sera permitido manipular a variavel __cUserID, tratamento via token
+		// //RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
+		// RpcSetEnv( _cEmp , _cFil,,cUsrRun, "COM") //, GetEnvServer() ) 
+		// //__cUserID := cUsrRun //#VIRADA 2510 - nao sera permitido manipular a variavel __cUserID, tratamento via token
 		SetModulo( "SIGACOM", "COM" )
 	EndIf
 	
