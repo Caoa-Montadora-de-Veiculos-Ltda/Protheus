@@ -104,8 +104,9 @@ Static Function zRel0004(cArquivo)
 	If (cAliasTRB)->(!Eof())
 
 		// Criando o objeto que ir· gerar o conte?do do Excel.
-		oFWMsExcel := FWMSExcelEx():New()
-
+		//oFWMsExcel := FWMSExcelEx():New()
+		oFWMsExcel := FWMsExcelXlsx():New()
+		oFWMsExcel:SetWriteinFile(.T.) 
 		// Aba 01
 		oFWMsExcel:AddworkSheet(cAba1) // N„o utilizar n?mero junto com sinal de menos. Ex.: 1-.
 
@@ -341,10 +342,11 @@ Static Function fQuery()
 	cQuery += CRLF + "   	LEFT JOIN " + RetSqlName( "VX5" ) + " VX5B ON VX5B.VX5_FILIAL = '" + xFilial("VX5") + "' AND VX5B.VX5_CHAVE = '067' AND VX5B.VX5_CODIGO = VV2.VV2_COREXT AND VX5B.D_E_L_E_T_ = ' ' "
 
 	cQuery += CRLF + "		LEFT JOIN " + RetSqlName( "SE1" ) + " SE1   "
-	cQuery += CRLF + "          ON  SE1.E1_FILIAL  = '" + xFilial("SE1") + "'   "
-	cQuery += CRLF + "          AND SE1.E1_NUM     = SD2.D2_DOC   "
-	cQuery += CRLF + "          AND SE1.E1_PREFIXO = SD2.D2_SERIE   "
-	cQuery += CRLF + "          AND SE1.E1_CLIENTE = SD2.D2_CLIENTE   "
+	//cQuery += CRLF + "          ON  SE1.E1_FILIAL  = '" + xFilial("SE1") + "'   "
+	cQuery += CRLF + "          ON  SE1.E1_FILORIG = SD2.D2_FILIAL "
+	cQuery += CRLF + "          AND SE1.E1_NUM     = SD2.D2_DOC "
+	cQuery += CRLF + "          AND SE1.E1_PREFIXO = SD2.D2_SERIE "
+	cQuery += CRLF + "          AND SE1.E1_CLIENTE = SD2.D2_CLIENTE "
 	cQuery += CRLF + "          AND SE1.E1_LOJA    = SD2.D2_LOJA "
 
 	cQuery += CRLF + "		LEFT  JOIN " + RetSqlName( "VRL" ) + " VRL  "
